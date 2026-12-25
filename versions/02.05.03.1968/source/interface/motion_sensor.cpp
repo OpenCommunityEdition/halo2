@@ -142,8 +142,7 @@ bool debug_motion_sensor_draw_all_units;
 
 /* ---------- code */
 
-inline motion_sensor_player_datum *get_motion_sensor_data(
-	long user_index)
+inline motion_sensor_player_datum *get_motion_sensor_data(long user_index)
 {
 	match_assert(THIS_FILE, 142, motion_sensor_globals);
 	match_assert(THIS_FILE, 143, user_index>=0 && user_index<k_number_of_users);
@@ -151,8 +150,7 @@ inline motion_sensor_player_datum *get_motion_sensor_data(
 	return &motion_sensor_globals->motion_sensors[user_index];
 }
 
-void motion_sensor_initialize(
-	void)
+void motion_sensor_initialize(void)
 {
 	motion_sensor_globals = (motion_sensor_globals_definition *)game_state_malloc("motion sensor (radar)", "sensor data", sizeof(*motion_sensor_globals));
 	match_assert(THIS_FILE, 157, motion_sensor_globals);
@@ -160,14 +158,12 @@ void motion_sensor_initialize(
 	return;
 }
 
-void motion_sensor_dispose(
-	void)
+void motion_sensor_dispose(void)
 {
 	return;
 }
 
-void motion_sensor_initialize_for_new_map(
-	void)
+void motion_sensor_initialize_for_new_map(void)
 {
 	long user_index;
 
@@ -193,16 +189,12 @@ void motion_sensor_initialize_for_new_map(
 	return;
 }
 
-void motion_sensor_dispose_from_old_map(
-	void)
+void motion_sensor_dispose_from_old_map(void)
 {
 	return;
 }
 
-void motion_sensor_draw_screen(
-	long user_index,
-	bool in_multiplayer,
-	point2d const *pt)
+void motion_sensor_draw_screen(long user_index, bool in_multiplayer, point2d const *pt)
 {
 	match_assert(THIS_FILE, 511, pt);
 
@@ -215,8 +207,7 @@ void motion_sensor_draw_screen(
 	return;
 }
 
-void motion_sensor_tick(
-	void)
+void motion_sensor_tick(void)
 {
 	static real test = 1.1f;
 	real t = fmod(game_time_get() / 30.0f, 2.1f);
@@ -236,8 +227,7 @@ void motion_sensor_tick(
 	return;
 }
 
-static void motion_sensor_update(
-	void)
+static void motion_sensor_update(void)
 {
 	long game_time = game_time_get();
 	long user_index;
@@ -351,10 +341,7 @@ static void motion_sensor_update(
 	return;
 }
 
-static void motion_sensor_blip_set_type_and_size(
-	long user_index,
-	long unit_index,
-	motion_sensor_blip *blip)
+static void motion_sensor_blip_set_type_and_size(long user_index, long unit_index, motion_sensor_blip *blip)
 {
 	char size_type;
 
@@ -389,9 +376,7 @@ static void motion_sensor_blip_set_type_and_size(
 	return;
 }
 
-static char blip_type_get(
-	long user_index,
-	long object_index)
+static char blip_type_get(long user_index, long object_index)
 {
 	char blip_type = _blip_type_none;
 	long player_index = player_index_from_user_index(user_index);
@@ -484,8 +469,7 @@ static char blip_type_get(
 	return blip_type;
 }
 
-static bool should_track_object(
-	long object_index)
+static bool should_track_object(long object_index)
 {
 	unit_datum *unit = unit_try_and_get(object_index);
 	bool track = false;
@@ -498,8 +482,7 @@ static bool should_track_object(
 	return track;
 }
 
-static bool should_draw_object(
-	long object_index)
+static bool should_draw_object(long object_index)
 {
 	bool draw = false;
 
@@ -535,8 +518,7 @@ static bool should_draw_object(
 	return draw;
 }
 
-static void update_motion_sensor(
-	long user_index)
+static void update_motion_sensor(long user_index)
 {
 	if (motion_sensor_globals->update)
 	{
@@ -634,9 +616,7 @@ static void update_motion_sensor(
 	return;
 }
 
-static void tiny_point2d_set(
-	tiny_point2d *tiny_position,
-	real_point2d const *position)
+static void tiny_point2d_set(tiny_point2d *tiny_position, real_point2d const *position)
 {
 	match_assert(THIS_FILE, 202, fabs(position->x) < hud_globals->defaults.motion_sensor_range);
 	match_assert(THIS_FILE, 203, fabs(position->y) < hud_globals->defaults.motion_sensor_range);
@@ -647,10 +627,7 @@ static void tiny_point2d_set(
 	return;
 }
 
-static void render_motion_sensor(
-	long user_index,
-	bool in_multiplayer,
-	point2d const *reference)
+static void render_motion_sensor(long user_index, bool in_multiplayer, point2d const *reference)
 {
 	short perspective = director_get_perspective(user_index);
 
@@ -708,9 +685,7 @@ static void render_motion_sensor(
 	return;
 }
 
-static void tiny_point2d_get(
-	tiny_point2d const *tiny_position,
-	real_point2d *position)
+static void tiny_point2d_get(tiny_point2d const *tiny_position, real_point2d *position)
 {
 	position->x = tiny_position->x * hud_globals->defaults.motion_sensor_range / 127.0f;
 	position->y = tiny_position->y * hud_globals->defaults.motion_sensor_range / 127.0f;
@@ -718,14 +693,7 @@ static void tiny_point2d_get(
 	return;
 }
 
-static void render_blip(
-	motion_sensor_datum *sensor_datum,
-	char blip_type,
-	char blip_size_type,
-	real_point2d const *point,
-	real relative_scale,
-	real fade,
-	real radius)
+static void render_blip(motion_sensor_datum *sensor_datum, char blip_type, char blip_size_type, real_point2d const *point, real relative_scale, real fade, real radius)
 {
 	real_vector2d relative_diff = *(real_vector2d const *)point;
 
@@ -770,11 +738,7 @@ static void render_blip(
 	return;
 }
 
-static void blip_begin(
-	short num_blips,
-	real_point2d const *reference,
-	bool in_multiplayer,
-	long user_index)
+static void blip_begin(short num_blips, real_point2d const *reference, bool in_multiplayer, long user_index)
 {
 	match_assert(THIS_FILE, 865, reference);
 
@@ -786,8 +750,7 @@ static void blip_begin(
 	return;
 }
 
-real blip_size_get(
-	char size_type)
+real blip_size_get(char size_type)
 {
 	static real sizes[NUMBER_OF_HUD_BLIP_TYPES] = { 0.0f, -0.75f, 1.0f };
 	real size = sizes[size_type];

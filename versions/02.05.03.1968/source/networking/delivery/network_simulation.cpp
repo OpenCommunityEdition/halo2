@@ -13,12 +13,7 @@
 
 /* ---------- public code */
 
-bool c_network_simulation_queue::get_packet_delivery(
-	s_network_simulation_parameters const *parameters,
-	s_network_simulation_state *state,
-	unsigned long current_timestamp,
-	bool incoming_packet,
-	unsigned long *delivery_timestamp)
+bool c_network_simulation_queue::get_packet_delivery(s_network_simulation_parameters const *parameters, s_network_simulation_state *state, unsigned long current_timestamp, bool incoming_packet, unsigned long *delivery_timestamp)
 {
 	long latency_msec;
 	long latency_variation_msec;
@@ -102,10 +97,7 @@ bool c_network_simulation_queue::get_packet_delivery(
 	return !packet_lost;
 }
 
-void c_network_simulation_queue::reset_simulation_state(
-	s_network_simulation_parameters const *parameters,
-	s_network_simulation_state *state,
-	unsigned long current_timestamp)
+void c_network_simulation_queue::reset_simulation_state(s_network_simulation_parameters const *parameters, s_network_simulation_state *state, unsigned long current_timestamp)
 {
 	csmemset(state, 0, sizeof(s_network_simulation_state));
 	state->latency_variation_period_timestamp = current_timestamp;
@@ -115,10 +107,7 @@ void c_network_simulation_queue::reset_simulation_state(
 	state->total_latency_min_msec = 9999;
 }
 
-void c_network_simulation_queue::update_simulation_state(
-	s_network_simulation_parameters const *parameters,
-	s_network_simulation_state *state,
-	unsigned long current_timestamp)
+void c_network_simulation_queue::update_simulation_state(s_network_simulation_parameters const *parameters, s_network_simulation_state *state, unsigned long current_timestamp)
 {
 	match_assert(THIS_FILE, 136, parameters);
 	match_assert(THIS_FILE, 137, state);
@@ -169,10 +158,7 @@ void c_network_simulation_queue::update_simulation_state(
 	}
 }
 
-void c_network_simulation_queue::start_latency_spike(
-	s_network_simulation_parameters const *parameters,
-	s_network_simulation_state *state,
-	unsigned long current_timestamp)
+void c_network_simulation_queue::start_latency_spike(s_network_simulation_parameters const *parameters, s_network_simulation_state *state, unsigned long current_timestamp)
 {
 	match_assert(THIS_FILE, 194, parameters);
 	match_assert(THIS_FILE, 195, state);
@@ -182,10 +168,7 @@ void c_network_simulation_queue::start_latency_spike(
 	state->last_spike_check_timestamp = current_timestamp;
 }
 
-void c_network_simulation_queue::start_loss_spike(
-	s_network_simulation_parameters const *parameters,
-	s_network_simulation_state *state,
-	unsigned long current_timestamp)
+void c_network_simulation_queue::start_loss_spike(s_network_simulation_parameters const *parameters, s_network_simulation_state *state, unsigned long current_timestamp)
 {
 	match_assert(THIS_FILE, 210, parameters);
 	match_assert(THIS_FILE, 211, state);
@@ -208,18 +191,12 @@ bool c_network_simulation_queue::empty() const
 	return m_packets.empty();
 }
 
-bool c_network_simulation_queue::could_add_packet(
-	long packet_data_length) const
+bool c_network_simulation_queue::could_add_packet(long packet_data_length) const
 {
 	return !m_packets.full() && m_payload.can_add_block(packet_data_length);
 }
 
-void c_network_simulation_queue::queue_packet(
-	unsigned long delivery_timestamp,
-	long packet_mode,
-	transport_address const *address,
-	long packet_data_length,
-	void const *packet_data)
+void c_network_simulation_queue::queue_packet(unsigned long delivery_timestamp, long packet_mode, transport_address const *address, long packet_data_length, void const *packet_data)
 {
 	match_assert(THIS_FILE, 254, address);
 	match_assert(THIS_FILE, 255, packet_data_length>0);
@@ -241,14 +218,7 @@ void c_network_simulation_queue::queue_packet(
 	}
 }
 
-bool c_network_simulation_queue::dequeue_packet(
-	unsigned long current_timestamp,
-	bool force_dequeue,
-	long *packet_mode,
-	transport_address *address,
-	long *packet_data_length,
-	byte *packet_buffer,
-	long packet_buffer_size)
+bool c_network_simulation_queue::dequeue_packet(unsigned long current_timestamp, bool force_dequeue, long *packet_mode, transport_address *address, long *packet_data_length, byte *packet_buffer, long packet_buffer_size)
 {
 	bool packet_dequeued = false;
 

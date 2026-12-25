@@ -116,21 +116,21 @@ void network_message_types_register_connect(c_network_message_type_collection *m
 		_network_message_connect_request,
 		"connect-request",
 		0,
-		sizeof(struct s_network_message_connect_request),
+		sizeof(s_network_message_connect_request),
 		c_network_message_connect_request::encode,
 		c_network_message_connect_request::decode);
 	message_collection->register_message_type(
 		_network_message_connect_refuse,
 		"connect-refuse",
 		0,
-		sizeof(struct s_network_message_connect_refuse),
+		sizeof(s_network_message_connect_refuse),
 		c_network_message_connect_refuse::encode,
 		c_network_message_connect_refuse::decode);
 	message_collection->register_message_type(
 		_network_message_connect_establish,
 		"connect-establish",
 		0,
-		sizeof(struct s_network_message_connect_establish),
+		sizeof(s_network_message_connect_establish),
 		c_network_message_connect_establish::encode,
 		c_network_message_connect_establish::decode);
 }

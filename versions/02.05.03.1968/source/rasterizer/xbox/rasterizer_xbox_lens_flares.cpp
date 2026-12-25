@@ -58,8 +58,7 @@ static profile_section rasterizer_sun_glow_draw_profile = { "rasterizer_sun_glow
 
 /* ---------- public code */
 
-void rasterizer_sun_glow_draw(
-	rasterizer_lens_flare_submit_parameters const *flare)
+void rasterizer_sun_glow_draw(rasterizer_lens_flare_submit_parameters const *flare)
 {
 	bool success = true;
 
@@ -265,11 +264,7 @@ void rasterizer_sun_glow_draw(
 
 /* ---------- private code */
 
-static bool rasterizer_project_billboard(
-	real_point3d const *point,
-	real radius,
-	real_point3d *projected_center,
-	real_vector2d *projected_axes)
+static bool rasterizer_project_billboard(real_point3d const *point, real radius, real_point3d *projected_center, real_vector2d *projected_axes)
 {
 	bool result = false;
 
@@ -312,9 +307,7 @@ static bool rasterizer_project_billboard(
 	return result;
 }
 
-static void rasterizer_sun_glow_copy_source(
-	short target,
-	real_rectangle2d const *bounds)
+static void rasterizer_sun_glow_copy_source(short target, real_rectangle2d const *bounds)
 {
 	bool success = true;
 
@@ -400,10 +393,7 @@ static void rasterizer_sun_glow_copy_source(
 	}
 }
 
-static short rasterizer_sun_glow_convolve(
-	short primary_target,
-	short secondary_target,
-	short passes)
+static short rasterizer_sun_glow_convolve(short primary_target, short secondary_target, short passes)
 {
 	bool success = true;
 

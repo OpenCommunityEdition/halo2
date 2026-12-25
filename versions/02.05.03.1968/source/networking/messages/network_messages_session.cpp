@@ -466,63 +466,63 @@ void network_message_types_register_session(c_network_message_type_collection *m
 		_network_message_join_request,
 		"join-request",
 		0,
-		sizeof(struct s_network_message_join_request),
+		sizeof(s_network_message_join_request),
 		c_network_message_join_request::encode,
 		c_network_message_join_request::decode);
 	message_collection->register_message_type(
 		_network_message_join_refuse,
 		"join-refuse",
 		0,
-		sizeof(struct s_network_message_join_refuse),
+		sizeof(s_network_message_join_refuse),
 		c_network_message_join_refuse::encode,
 		c_network_message_join_refuse::decode);
 	message_collection->register_message_type(
 		_network_message_leave_session,
 		"leave-session",
 		0,
-		sizeof(struct s_network_message_leave_session),
+		sizeof(s_network_message_leave_session),
 		c_network_message_leave_session::encode,
 		c_network_message_leave_session::decode);
 	message_collection->register_message_type(
 		_network_message_leave_acknowledge,
 		"leave-acknowledge",
 		0,
-		sizeof(struct s_network_message_leave_acknowledge),
+		sizeof(s_network_message_leave_acknowledge),
 		c_network_message_leave_acknowledge::encode,
 		c_network_message_leave_acknowledge::decode);
 	message_collection->register_message_type(
 		_network_message_peer_add,
 		"peer-add",
 		0,
-		sizeof(struct s_network_message_peer_add),
+		sizeof(s_network_message_peer_add),
 		c_network_message_peer_add::encode,
 		c_network_message_peer_add::decode);
 	message_collection->register_message_type(
 		_network_message_peer_remove,
 		"peer-remove",
 		0,
-		sizeof(struct s_network_message_peer_remove),
+		sizeof(s_network_message_peer_remove),
 		c_network_message_peer_remove::encode,
 		c_network_message_peer_remove::decode);
 	message_collection->register_message_type(
 		_network_message_session_update,
 		"session-update",
 		0,
-		sizeof(struct s_network_message_session_update),
+		sizeof(s_network_message_session_update),
 		c_network_message_session_update::encode,
 		c_network_message_session_update::decode);
 	message_collection->register_message_type(
 		_network_message_test,
 		"test",
 		0,
-		sizeof(struct s_network_message_test),
+		sizeof(s_network_message_test),
 		c_network_message_test::encode,
 		c_network_message_test::decode);
 	message_collection->register_message_type(
 		_network_message_raw_data,
 		"raw-data",
 		FLAG(_network_message_type_variable_length_bit),
-		sizeof(struct s_network_message_raw_data),
+		sizeof(s_network_message_raw_data),
 		c_network_message_raw_data::encode,
 		c_network_message_raw_data::decode);
 }

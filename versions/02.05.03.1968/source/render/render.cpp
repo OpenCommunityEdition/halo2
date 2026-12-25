@@ -345,23 +345,7 @@ static void render_adjust_z_planes_for_fog(long visible_sky_index, render_fog *f
 	}
 }
 
-static void render_view(
-	long player_window_index,
-	render_camera const *render_camera,
-	::render_camera const *rasterizer_camera,
-	long cluster_index,
-	long leaf_index,
-	bool lost_camera,
-	real_rectangle2d const *frustum_bounds,
-	long rasterizer_target,
-	long user_index,
-	char window_index,
-	bool visible_sky_model,
-	long visible_sky_index,
-	render_fog const *fog,
-	real_rgb_color const *ambient_color,
-	bool has_mirror,
-	long mirror_index)
+static void render_view(long player_window_index, render_camera const *render_camera, ::render_camera const *rasterizer_camera, long cluster_index, long leaf_index, bool lost_camera, real_rectangle2d const *frustum_bounds, long rasterizer_target, long user_index, char window_index, bool visible_sky_model, long visible_sky_index, render_fog const *fog, real_rgb_color const *ambient_color, bool has_mirror, long mirror_index)
 {
 	rasterizer_window_begin_parameters parameters;
 	bool success = true;

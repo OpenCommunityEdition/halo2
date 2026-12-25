@@ -51,12 +51,7 @@ struct triangle_buffer
 
 /* ---------- public code */
 
-bool rasterizer_vertex_buffer_lock(
-	rasterizer_vertex_buffer *vertex_buffer,
-	long first_vertex_index,
-	long vertex_count,
-	void **data,
-	long *out_buffer_size)
+bool rasterizer_vertex_buffer_lock(rasterizer_vertex_buffer *vertex_buffer, long first_vertex_index, long vertex_count, void **data, long *out_buffer_size)
 {
 	bool success= true;
 	long stride;
@@ -89,8 +84,7 @@ bool rasterizer_vertex_buffer_lock(
 	return success;
 }
 
-bool rasterizer_vertex_buffer_unlock(
-	rasterizer_vertex_buffer *vertex_buffer)
+bool rasterizer_vertex_buffer_unlock(rasterizer_vertex_buffer *vertex_buffer)
 {
 	bool success= true;
 
@@ -103,11 +97,7 @@ bool rasterizer_vertex_buffer_unlock(
 	return success;
 }
 
-bool rasterizer_vertex_buffer_allocate_cpu_access(
-	rasterizer_vertex_buffer *vertex_buffer,
-	long vertex_count,
-	long stride,
-	long extra_size)
+bool rasterizer_vertex_buffer_allocate_cpu_access(rasterizer_vertex_buffer *vertex_buffer, long vertex_count, long stride, long extra_size)
 {
 	bool success= true;
 	void *data= NULL;
@@ -128,18 +118,14 @@ bool rasterizer_vertex_buffer_allocate_cpu_access(
 	return success;
 }
 
-void rasterizer_vertex_buffer_deallocate_cpu_access(
-	rasterizer_vertex_buffer *vertex_buffer)
+void rasterizer_vertex_buffer_deallocate_cpu_access(rasterizer_vertex_buffer *vertex_buffer)
 {
 	match_assert(THIS_FILE, 103, vertex_buffer);
 
 	vertex_buffer->base_address= NULL;
 }
 
-void rasterizer_vertex_buffer_register(
-	rasterizer_vertex_buffer *vertex_buffer,
-	void *actual_vertex_data,
-	bool block_until_not_busy)
+void rasterizer_vertex_buffer_register(rasterizer_vertex_buffer *vertex_buffer, void *actual_vertex_data, bool block_until_not_busy)
 {
 	D3DVertexBuffer *d3d_vertex_buffer;
 
@@ -161,16 +147,12 @@ void rasterizer_vertex_buffer_register(
 	IDirect3DVertexBuffer8_Register(d3d_vertex_buffer, NULL);
 }
 
-bool rasterizer_vertex_buffer_offsets_available(
-	void)
+bool rasterizer_vertex_buffer_offsets_available(void)
 {
 	return true;
 }
 
-void rasterizer_vertex_buffer_apply_offset(
-	rasterizer_vertex_buffer *vertex_buffer,
-	long actual_vertex_offset_bytes,
-	bool block_until_not_busy)
+void rasterizer_vertex_buffer_apply_offset(rasterizer_vertex_buffer *vertex_buffer, long actual_vertex_offset_bytes, bool block_until_not_busy)
 {
 	D3DVertexBuffer *d3d_vertex_buffer;
 
@@ -194,8 +176,7 @@ void rasterizer_vertex_buffer_apply_offset(
 	d3d_vertex_buffer->Data= d3d_vertex_buffer->Data - vertex_buffer->actual_vertex_offset_bytes;
 }
 
-void rasterizer_vertex_buffer_remove_offset(
-	rasterizer_vertex_buffer *vertex_buffer)
+void rasterizer_vertex_buffer_remove_offset(rasterizer_vertex_buffer *vertex_buffer)
 {
 	match_assert(THIS_FILE, 182, vertex_buffer);
 	match_assert(THIS_FILE, 183, vertex_buffer->hardware_format);
@@ -213,8 +194,7 @@ void rasterizer_vertex_buffer_remove_offset(
 	}
 }
 
-long rasterizer_get_hardware_vertex_format(
-	long type)
+long rasterizer_get_hardware_vertex_format(long type)
 {
 	long hardware_format= NONE;
 
@@ -281,11 +261,7 @@ long rasterizer_get_hardware_vertex_format(
 	return hardware_format;
 }
 
-bool rasterizer_triangle_buffer_new(
-	triangle_buffer *triangle_buffer,
-	short type,
-	long count,
-	void const *triangles)
+bool rasterizer_triangle_buffer_new(triangle_buffer *triangle_buffer, short type, long count, void const *triangles)
 {
 	bool success= true;
 	IDirect3DIndexBuffer8 *d3d_index_buffer= NULL;
@@ -348,8 +324,7 @@ bool rasterizer_triangle_buffer_new(
 	return success;
 }
 
-void rasterizer_triangle_buffer_delete(
-	triangle_buffer *triangle_buffer)
+void rasterizer_triangle_buffer_delete(triangle_buffer *triangle_buffer)
 {
 	if (triangle_buffer && triangle_buffer->hardware_format)
 	{
@@ -361,8 +336,7 @@ void rasterizer_triangle_buffer_delete(
 	}
 }
 
-void rasterizer_index_buffer_delete(
-	void *index_buffer)
+void rasterizer_index_buffer_delete(void *index_buffer)
 {
 	if (global_d3d_device && index_buffer)
 	{

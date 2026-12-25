@@ -54,11 +54,7 @@ char address_string[192];
 
 /* ---------- public code */
 
-bool network_game_server_handle_datagram(
-	network_game_server *server,
-	message_header *message,
-	short datagram_size,
-	transport_address const *source_address)
+bool network_game_server_handle_datagram(network_game_server *server, message_header *message, short datagram_size, transport_address const *source_address)
 {
 	word flags;
 	word message_type;
@@ -181,11 +177,7 @@ bool network_game_server_handle_datagram(
 	return true;
 }
 
-bool network_game_server_handle_client_message(
-	network_game_server *server,
-	network_client_machine *machine,
-	message_header *message,
-	short message_buffer_size)
+bool network_game_server_handle_client_message(network_game_server *server, network_client_machine *machine, message_header *message, short message_buffer_size)
 {
 	word flags;
 	word message_type;
@@ -381,9 +373,7 @@ bool network_game_server_handle_client_message(
 	return result;
 }
 
-bool network_game_server_send_player_joined_info_ingame(
-	network_game_server *server,
-	network_player *player)
+bool network_game_server_send_player_joined_info_ingame(network_game_server *server, network_player *player)
 {
 	bool success = false;
 	message_server_add_player_ingame message_packet;
@@ -411,10 +401,7 @@ bool network_game_server_send_player_joined_info_ingame(
 	return success;
 }
 
-bool network_game_server_send_join_rejection(
-	network_game_server *server,
-	network_client_machine *machine,
-	long rejection_code)
+bool network_game_server_send_join_rejection(network_game_server *server, network_client_machine *machine, long rejection_code)
 {
 	message_server_machine_rejected reply = { (word)rejection_code };
 	bool success = false;
@@ -428,8 +415,7 @@ bool network_game_server_send_join_rejection(
 	return success;
 }
 
-bool network_game_server_send_game_data_pregame(
-	network_game_server *server)
+bool network_game_server_send_game_data_pregame(network_game_server *server)
 {
 	bool success = false;
 	network_game_data *game;
@@ -470,10 +456,7 @@ bool network_game_server_send_game_data_pregame(
 
 /* ---------- private code */
 
-static bool handle_message_client_broadcast_game_search(
-	network_game_server *server,
-	transport_address *source_address,
-	message_client_broadcast_game_search *client_message)
+static bool handle_message_client_broadcast_game_search(network_game_server *server, transport_address *source_address, message_client_broadcast_game_search *client_message)
 {
 	bool success = true;
 
@@ -550,10 +533,7 @@ static bool handle_message_client_broadcast_game_search(
 	return success;
 }
 
-static bool handle_message_client_ping(
-	network_game_server *server,
-	transport_address *source_address,
-	message_client_ping *client_message)
+static bool handle_message_client_ping(network_game_server *server, transport_address *source_address, message_client_ping *client_message)
 {
 	bool success = false;
 	message_server_pong reply;
@@ -584,11 +564,7 @@ static bool handle_message_client_ping(
 	return success;
 }
 
-static bool network_game_server_handle_message_client_join_game_request(
-	network_game_server *server,
-	network_client_machine *machine,
-	message_header *message,
-	short message_buffer_size)
+static bool network_game_server_handle_message_client_join_game_request(network_game_server *server, network_client_machine *machine, message_header *message, short message_buffer_size)
 {
 	bool success = true;
 
@@ -713,11 +689,7 @@ static bool network_game_server_handle_message_client_join_game_request(
 	return success;
 }
 
-static bool network_game_server_handle_message_client_add_player_request_pregame(
-	network_game_server *server,
-	network_client_machine *machine,
-	message_header *message,
-	short message_buffer_size)
+static bool network_game_server_handle_message_client_add_player_request_pregame(network_game_server *server, network_client_machine *machine, message_header *message, short message_buffer_size)
 {
 	bool success = true;
 
@@ -756,11 +728,7 @@ static bool network_game_server_handle_message_client_add_player_request_pregame
 	return success;
 }
 
-static bool network_game_server_handle_message_client_remove_player_request_pregame(
-	network_game_server *server,
-	network_client_machine *machine,
-	message_header *message,
-	short message_buffer_size)
+static bool network_game_server_handle_message_client_remove_player_request_pregame(network_game_server *server, network_client_machine *machine, message_header *message, short message_buffer_size)
 {
 	bool success = true;
 
@@ -798,11 +766,7 @@ static bool network_game_server_handle_message_client_remove_player_request_preg
 	return success;
 }
 
-static bool network_game_server_handle_message_client_settings_request(
-	network_game_server *server,
-	network_client_machine *machine,
-	message_header *message,
-	short message_buffer_size)
+static bool network_game_server_handle_message_client_settings_request(network_game_server *server, network_client_machine *machine, message_header *message, short message_buffer_size)
 {
 	bool success = true;
 
@@ -843,11 +807,7 @@ static bool network_game_server_handle_message_client_settings_request(
 	return success;
 }
 
-static bool network_game_server_handle_message_client_player_settings_request(
-	network_game_server *server,
-	network_client_machine *machine,
-	message_header *message,
-	short message_buffer_size)
+static bool network_game_server_handle_message_client_player_settings_request(network_game_server *server, network_client_machine *machine, message_header *message, short message_buffer_size)
 {
 	bool success = true;
 
@@ -887,11 +847,7 @@ static bool network_game_server_handle_message_client_player_settings_request(
 	return success;
 }
 
-static bool network_game_server_handle_message_client_game_start_request(
-	network_game_server *server,
-	network_client_machine *machine,
-	message_header *message,
-	short message_buffer_size)
+static bool network_game_server_handle_message_client_game_start_request(network_game_server *server, network_client_machine *machine, message_header *message, short message_buffer_size)
 {
 	if (network_game_server_get_state(server, NULL) == _network_game_server_state_pregame)
 	{
@@ -917,11 +873,7 @@ static bool network_game_server_handle_message_client_game_start_request(
 	return true;
 }
 
-static bool network_game_server_handle_message_client_map_is_precached_pregame(
-	network_game_server *server,
-	network_client_machine *machine,
-	message_header *message,
-	short message_buffer_size)
+static bool network_game_server_handle_message_client_map_is_precached_pregame(network_game_server *server, network_client_machine *machine, message_header *message, short message_buffer_size)
 {
 	if (network_game_server_get_state(server, NULL) == _network_game_server_state_pregame)
 	{
@@ -947,11 +899,7 @@ static bool network_game_server_handle_message_client_map_is_precached_pregame(
 	return true;
 }
 
-static bool network_game_server_handle_message_client_graceful_game_exit_pregame(
-	network_game_server *server,
-	network_client_machine *machine,
-	message_header *message,
-	short message_buffer_size)
+static bool network_game_server_handle_message_client_graceful_game_exit_pregame(network_game_server *server, network_client_machine *machine, message_header *message, short message_buffer_size)
 {
 	bool success = true;
 
@@ -989,11 +937,7 @@ static bool network_game_server_handle_message_client_graceful_game_exit_pregame
 	return success;
 }
 
-static bool network_game_server_handle_message_client_loaded(
-	network_game_server *server,
-	network_client_machine *machine,
-	message_header *message,
-	short message_buffer_size)
+static bool network_game_server_handle_message_client_loaded(network_game_server *server, network_client_machine *machine, message_header *message, short message_buffer_size)
 {
 	bool success = true;
 
@@ -1023,11 +967,7 @@ static bool network_game_server_handle_message_client_loaded(
 	return success;
 }
 
-static bool network_game_server_handle_message_client_add_player_request_ingame(
-	network_game_server *server,
-	network_client_machine *machine,
-	message_header *message,
-	short message_buffer_size)
+static bool network_game_server_handle_message_client_add_player_request_ingame(network_game_server *server, network_client_machine *machine, message_header *message, short message_buffer_size)
 {
 	bool success = true;
 
@@ -1055,11 +995,7 @@ static bool network_game_server_handle_message_client_add_player_request_ingame(
 	return success;
 }
 
-static bool network_game_server_handle_message_client_remove_player_request_ingame(
-	network_game_server *server,
-	network_client_machine *machine,
-	message_header *message,
-	short message_buffer_size)
+static bool network_game_server_handle_message_client_remove_player_request_ingame(network_game_server *server, network_client_machine *machine, message_header *message, short message_buffer_size)
 {
 	bool success = true;
 
@@ -1107,11 +1043,7 @@ static bool network_game_server_handle_message_client_remove_player_request_inga
 	return success;
 }
 
-static bool network_game_server_handle_message_client_remove_player_request_postgame(
-	network_game_server *server,
-	network_client_machine *machine,
-	message_header *message,
-	short message_buffer_size)
+static bool network_game_server_handle_message_client_remove_player_request_postgame(network_game_server *server, network_client_machine *machine, message_header *message, short message_buffer_size)
 {
 	bool success = true;
 
@@ -1145,11 +1077,7 @@ static bool network_game_server_handle_message_client_remove_player_request_post
 	return success;
 }
 
-static bool network_game_server_handle_message_client_switch_to_pregame(
-	network_game_server *server,
-	network_client_machine *machine,
-	message_header *message,
-	short message_buffer_size)
+static bool network_game_server_handle_message_client_switch_to_pregame(network_game_server *server, network_client_machine *machine, message_header *message, short message_buffer_size)
 {
 	bool success = true;
 

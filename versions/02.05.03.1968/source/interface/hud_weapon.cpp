@@ -101,8 +101,7 @@ static weapon_hud_globals_definition *weapon_hud_globals;
 
 /* ---------- code */
 
-inline weapon_hud_state *get_hud_state(
-	long user_index)
+inline weapon_hud_state *get_hud_state(long user_index)
 {
 	match_assert(THIS_FILE, 73, weapon_hud_globals);
 	match_assert(THIS_FILE, 74, user_index>=0 && user_index<k_number_of_users);
@@ -110,8 +109,7 @@ inline weapon_hud_state *get_hud_state(
 	return &weapon_hud_globals->hud_state[user_index];
 }
 
-inline crosshair_hud_state *get_crosshair_state(
-	long user_index)
+inline crosshair_hud_state *get_crosshair_state(long user_index)
 {
 	match_assert(THIS_FILE, 82, weapon_hud_globals);
 	match_assert(THIS_FILE, 83, user_index>=0 && user_index<k_number_of_users);
@@ -119,8 +117,7 @@ inline crosshair_hud_state *get_crosshair_state(
 	return &weapon_hud_globals->crosshair_states[user_index];
 }
 
-void hud_initialize_weapon_interface(
-	void)
+void hud_initialize_weapon_interface(void)
 {
 	weapon_hud_globals = (weapon_hud_globals_definition *)game_state_malloc("hud weapon interface", NULL, sizeof(*weapon_hud_globals));
 	match_assert(THIS_FILE, 107, weapon_hud_globals);
@@ -128,8 +125,7 @@ void hud_initialize_weapon_interface(
 	return;
 }
 
-void hud_initialize_weapon_interface_for_new_map(
-	void)
+void hud_initialize_weapon_interface_for_new_map(void)
 {
 	match_assert(THIS_FILE, 115, weapon_hud_globals);
 	csmemset(weapon_hud_globals, NONE, sizeof(*weapon_hud_globals));
@@ -137,21 +133,17 @@ void hud_initialize_weapon_interface_for_new_map(
 	return;
 }
 
-void hud_dispose_weapon_interface_from_old_map(
-	void)
+void hud_dispose_weapon_interface_from_old_map(void)
 {
 	return;
 }
 
-void hud_dispose_weapon_interface(
-	void)
+void hud_dispose_weapon_interface(void)
 {
 	return;
 }
 
-void hud_fix_weapon_data(
-	long old_user_index,
-	long new_user_index)
+void hud_fix_weapon_data(long old_user_index, long new_user_index)
 {
 	match_assert(THIS_FILE, 137, old_user_index>=0 && old_user_index<k_number_of_users);
 	match_assert(THIS_FILE, 138, new_user_index>=0 && new_user_index<k_number_of_users);
@@ -162,13 +154,7 @@ void hud_fix_weapon_data(
 	return;
 }
 
-void hud_build_weapon_state(
-	long user_index,
-	long *out_weapon_index,
-	weapon_definition **out_weapon_definition,
-	weapon_interface_state *out_weapon_state,
-	long *out_hud_index,
-	bool *out_is_driver)
+void hud_build_weapon_state(long user_index, long *out_weapon_index, weapon_definition **out_weapon_definition, weapon_interface_state *out_weapon_state, long *out_hud_index, bool *out_is_driver)
 {
 	long unit_index = USER_GET_UNIT_INDEX(user_index);
 	bool is_driver = false;
@@ -237,8 +223,7 @@ void hud_build_weapon_state(
 	return;
 }
 
-void hud_update_weapon(
-	long user_index)
+void hud_update_weapon(long user_index)
 {
 	long unit_index = USER_GET_UNIT_INDEX(user_index);
 
@@ -259,8 +244,7 @@ void hud_update_weapon(
 	return;
 }
 
-void hud_render_weapon_interface(
-	long user_index)
+void hud_render_weapon_interface(long user_index)
 {
 	long unit_index = USER_GET_UNIT_INDEX(user_index);
 
@@ -296,30 +280,21 @@ void hud_render_weapon_interface(
 	return;
 }
 
-void scripted_hud_show_crosshair(
-	bool show)
+void scripted_hud_show_crosshair(bool show)
 {
 	SET_FLAG(weapon_hud_globals->script_flags, _hud_show_crosshair_bit, show);
 
 	return;
 }
 
-void scripted_hud_show_ammo(
-	bool show)
+void scripted_hud_show_ammo(bool show)
 {
 	SET_FLAG(weapon_hud_globals->script_flags, _hud_show_ammo_bit, show);
 
 	return;
 }
 
-static void render_weapon_hud(
-	long user_index,
-	long hud_index,
-	weapon_definition const *weapon_definition,
-	weapon_interface_state const *weapon_state,
-	short const *new_state_flags,
-	short const *new_overlay_flags,
-	short const *new_numbers)
+static void render_weapon_hud(long user_index, long hud_index, weapon_definition const *weapon_definition, weapon_interface_state const *weapon_state, short const *new_state_flags, short const *new_overlay_flags, short const *new_numbers)
 {
 	weapon_hud_interface_definition *weapon_hud_interface = hud_index != NONE ? weapon_hud_interface_definition_get(hud_index) : NULL;
 	weapon_hud_state *hud_state = get_hud_state(user_index);
@@ -699,10 +674,7 @@ static void render_weapon_hud(
 	return;
 }
 
-static void play_weapon_hud_sounds(
-	long user_index,
-	long hud_index,
-	weapon_interface_state const *weapon_state)
+static void play_weapon_hud_sounds(long user_index, long hud_index, weapon_interface_state const *weapon_state)
 {
 	if (hud_index != NONE)
 	{
@@ -712,9 +684,7 @@ static void play_weapon_hud_sounds(
 	return;
 }
 
-static void render_grenade_hud(
-	long user_index,
-	long unit_index)
+static void render_grenade_hud(long user_index, long unit_index)
 {
 	long weapon_index = unit_inventory_get_weapon(unit_index, unit_get(unit_index)->unit.current_weapon_index);
 	unit_datum *unit = unit_get(unit_index);
@@ -820,9 +790,7 @@ static void render_grenade_hud(
 	return;
 }
 
-bool hud_build_weapon_screen_effect(
-	long user_index,
-	rasterizer_screen_effect_parameters *screen_effect)
+bool hud_build_weapon_screen_effect(long user_index, rasterizer_screen_effect_parameters *screen_effect)
 {
 	bool result = false;
 
@@ -943,12 +911,7 @@ bool hud_build_weapon_screen_effect(
 	return result;
 }
 
-static void crosshairs_draw(
-	long user_index,
-	long unit_index,
-	long weapon_index,
-	long hud_index,
-	weapon_interface_state const *weapon_state)
+static void crosshairs_draw(long user_index, long unit_index, long weapon_index, long hud_index, weapon_interface_state const *weapon_state)
 {
 	if (TEST_FLAG(weapon_hud_globals->script_flags, _hud_show_crosshair_bit) && hud_index != NONE)
 	{
@@ -995,7 +958,7 @@ static void crosshairs_draw(
 
 					if (TEST_FLAG(render_flags, state_type) && TEST_FLAG(map_flags, crosshair_element->use_on_map_type))
 					{
-						union crosshair_state *state = &crosshair->states[crosshair_element->crosshair_type];
+						crosshair_state *state = &crosshair->states[crosshair_element->crosshair_type];
 						short item_index;
 
 						for (item_index = 0; item_index < crosshair_element->crosshairs.items.count; item_index++)
@@ -1208,12 +1171,7 @@ static void crosshairs_draw(
 	return;
 }
 
-static void hud_update_weapon_local_player(
-	long user_index,
-	long unit_index,
-	long weapon_index,
-	long hud_index,
-	weapon_interface_state const *weapon_state)
+static void hud_update_weapon_local_player(long user_index, long unit_index, long weapon_index, long hud_index, weapon_interface_state const *weapon_state)
 {
 	unit_datum *unit = unit_get(unit_index);
 	crosshair_hud_state *crosshair = get_crosshair_state(user_index);
@@ -1253,7 +1211,7 @@ static void hud_update_weapon_local_player(
 	{
 		if (TEST_FLAG(valid_type_flags, state_index))
 		{
-			union crosshair_state *state = &crosshair->states[state_index];
+			crosshair_state *state = &crosshair->states[state_index];
 			short value;
 
 			switch (state_index)

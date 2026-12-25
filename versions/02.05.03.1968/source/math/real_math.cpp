@@ -2288,7 +2288,6 @@ bool point_from_planes3d(real_plane3d const *plane0, real_plane3d const *plane1,
 		cross_product3d(&plane1->n, &plane2->n, &cross);
 		scale_vector3d(&cross, plane0->d, (real_vector3d *)point);
 
-		/* The parentheses around the distances make the compiler pass them through a register. */
 		cross_product3d(&plane2->n, &plane0->n, &cross);
 		point_from_line3d(point, &cross, (plane1->d), point);
 

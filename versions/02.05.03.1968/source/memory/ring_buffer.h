@@ -60,8 +60,6 @@ public:
 	}
 
 	void attach(long storage_size, byte *storage_buffer);
-	void detach();
-	void set_enforcement(bool enforce_block_boundaries);
 	bool attached() const;
 	long size() const;
 	long current_size() const;

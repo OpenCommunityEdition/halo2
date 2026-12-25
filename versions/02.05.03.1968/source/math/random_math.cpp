@@ -181,7 +181,6 @@ void _random_orientation(unsigned long *seed, char const *source_file, unsigned 
 	up->i = -sine_pitch * cosine_yaw;
 	up->j = -sine_pitch * sine_yaw;
 	up->k = cosine_pitch;
-	/* The parentheses make the compiler pass the results through a register. */
 	yaw_vectors(up, forward, (sine(roll)), (cosine(roll)));
 }
 

@@ -31,11 +31,7 @@ static s_network_life_cycle_globals life_cycle_globals;
 
 /* ---------- public code */
 
-bool network_life_cycle_initialize(
-	c_network_message_gateway *message_gateway,
-	c_network_observer *observer,
-	c_network_session *squad_session,
-	c_network_session *game_session)
+bool network_life_cycle_initialize(c_network_message_gateway *message_gateway, c_network_observer *observer, c_network_session *squad_session, c_network_session *game_session)
 {
 	match_assert(THIS_FILE, 52, !life_cycle_globals.initialized);
 	match_assert(THIS_FILE, 53, squad_session && game_session);
@@ -54,8 +50,7 @@ void network_life_cycle_dispose()
 	csmemset(&life_cycle_globals, 0, sizeof(life_cycle_globals));
 }
 
-bool network_life_cycle_hosting_system_link_session(
-	c_network_session **session)
+bool network_life_cycle_hosting_system_link_session(c_network_session **session)
 {
 	bool result = false;
 
@@ -75,8 +70,7 @@ bool network_life_cycle_hosting_system_link_session(
 	return result;
 }
 
-bool network_life_cycle_in_live_advertisable_session(
-	c_network_session **session)
+bool network_life_cycle_in_live_advertisable_session(c_network_session **session)
 {
 	bool result = false;
 
@@ -106,11 +100,7 @@ bool network_life_cycle_create_system_link_squad()
 	return network_life_cycle_create_local_squad(_network_session_class_system_link);
 }
 
-bool network_life_cycle_join_system_link_squad(
-	long secure_key_flags,
-	s_transport_secure_identifier const *session_id,
-	s_transport_secure_key const *key,
-	s_transport_secure_address const *remote_address)
+bool network_life_cycle_join_system_link_squad(long secure_key_flags, s_transport_secure_identifier const *session_id, s_transport_secure_key const *key, s_transport_secure_address const *remote_address)
 {
 	bool success = false;
 
@@ -187,8 +177,7 @@ long network_life_cycle_get_squad_state()
 	return squad_state;
 }
 
-void network_life_cycle_leave_squad(
-	bool graceful)
+void network_life_cycle_leave_squad(bool graceful)
 {
 	match_assert(THIS_FILE, 230, life_cycle_globals.initialized);
 	match_assert(THIS_FILE, 231, life_cycle_globals.squad_session);
@@ -206,9 +195,7 @@ void network_life_cycle_leave_squad(
 	}
 }
 
-long network_life_cycle_add_local_user_to_squad(
-	char controller_index,
-	s_player_configuration const *player_configuration)
+long network_life_cycle_add_local_user_to_squad(char controller_index, s_player_configuration const *player_configuration)
 {
 	long user_index = NONE;
 
@@ -258,8 +245,7 @@ long network_life_cycle_add_local_user_to_squad(
 
 /* ---------- private code */
 
-static bool network_life_cycle_create_local_squad(
-	long squad_session_class)
+static bool network_life_cycle_create_local_squad(long squad_session_class)
 {
 	bool success = false;
 

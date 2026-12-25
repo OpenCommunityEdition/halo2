@@ -90,9 +90,7 @@ static long const function_input_texture_offsets[NUMBER_OF_SHADER_TRANSPARENT_CH
 
 /* ---------- public code */
 
-bool shader_transparent_chicago_create(
-	shader const *base_shader,
-	struct pixel_shader *pixel_shader)
+bool shader_transparent_chicago_create(shader const *base_shader, struct pixel_shader *pixel_shader)
 {
 	bool success = true;
 	_shader_transparent_chicago const *shader_transparent_chicago = NULL;
@@ -153,9 +151,7 @@ bool shader_transparent_chicago_create(
 
 /* ---------- private code */
 
-static bool shader_map_verify(
-	shader_transparent_chicago_map const *map,
-	short map_index)
+static bool shader_map_verify(shader_transparent_chicago_map const *map, short map_index)
 {
 	return true;
 }

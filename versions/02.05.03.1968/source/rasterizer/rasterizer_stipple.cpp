@@ -44,8 +44,7 @@ static unsigned long stipple_patterns[k_stipple_pattern_count][k_stipple_pattern
 
 /* ---------- public code */
 
-void rasterizer_stipple_initialize(
-	void)
+void rasterizer_stipple_initialize(void)
 {
 	long level;
 	long y;
@@ -83,8 +82,7 @@ void rasterizer_stipple_initialize(
 	}
 }
 
-unsigned long const *rasterizer_get_stipple_pattern(
-	real stipple_value)
+unsigned long const *rasterizer_get_stipple_pattern(real stipple_value)
 {
 	long pattern_index;
 

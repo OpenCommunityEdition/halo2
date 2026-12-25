@@ -381,7 +381,7 @@ void main_load_core_name(char const *core_name)
 
 void main_switch_structure_bsp(short new_structure_bsp_index)
 {
-	struct scenario *scenario = global_scenario_get();
+	scenario *scenario = global_scenario_get();
 
 	if (new_structure_bsp_index < 0 || new_structure_bsp_index >= scenario->structure_bsp_references.count)
 	{

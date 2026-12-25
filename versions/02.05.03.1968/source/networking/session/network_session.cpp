@@ -51,11 +51,7 @@ static char const *k_network_session_state_names[k_network_session_state_count] 
 
 /* ---------- public code */
 
-bool c_network_session::initialize_session(
-	long session_type,
-	c_network_message_gateway *message_gateway,
-	c_network_message_handler *message_handler,
-	c_network_observer *observer)
+bool c_network_session::initialize_session(long session_type, c_network_message_gateway *message_gateway, c_network_message_handler *message_handler, c_network_observer *observer)
 {
 	bool success = true;
 
@@ -134,13 +130,7 @@ bool c_network_session::create_session(long session_class, long secure_key_slot,
 	return success;
 }
 
-bool c_network_session::join_remote_session(
-	long session_class,
-	long secure_key_slot,
-	long secure_key_platform,
-	s_transport_secure_identifier const *session_id,
-	s_transport_secure_key const *key,
-	s_transport_secure_address const *remote_address)
+bool c_network_session::join_remote_session(long session_class, long secure_key_slot, long secure_key_platform, s_transport_secure_identifier const *session_id, s_transport_secure_key const *key, s_transport_secure_address const *remote_address)
 {
 	bool success = false;
 	s_transport_secure_address local_address;
@@ -329,13 +319,7 @@ bool c_network_session::join_slots_available(long joining_machine_count, long jo
 	return available;
 }
 
-bool c_network_session::join_accept(
-	long joining_machine_count,
-	long joining_user_count,
-	s_transport_secure_nonce const *join_nonce,
-	char const *joining_machine_user_counts,
-	s_transport_secure_address const *joining_machine_addresses,
-	long *refuse_reason)
+bool c_network_session::join_accept(long joining_machine_count, long joining_user_count, s_transport_secure_nonce const *join_nonce, char const *joining_machine_user_counts, s_transport_secure_address const *joining_machine_addresses, long *refuse_reason)
 {
 	long existing_machine_count = 0;
 	long new_machine_count = 0;
@@ -807,11 +791,7 @@ bool c_network_session::session_key_create(long secure_key_slot, long secure_key
 	return success;
 }
 
-bool c_network_session::session_key_register(
-	long secure_key_slot,
-	long secure_key_platform,
-	s_transport_secure_identifier const *session_id,
-	s_transport_secure_key const *session_key)
+bool c_network_session::session_key_register(long secure_key_slot, long secure_key_platform, s_transport_secure_identifier const *session_id, s_transport_secure_key const *session_key)
 {
 	bool success = false;
 
@@ -844,12 +824,7 @@ void c_network_session::session_key_discard()
 	}
 }
 
-void c_network_session::session_membership_add_peer(
-	long peer_index,
-	s_transport_secure_address const *secure_address,
-	bool remote_peer,
-	transport_address const *usable_address,
-	long observer_index)
+void c_network_session::session_membership_add_peer(long peer_index, s_transport_secure_address const *secure_address, bool remote_peer, transport_address const *usable_address, long observer_index)
 {
 	s_network_session_peer *peer = &m_session_membership.peers[peer_index];
 	s_local_session_peer *local_peer = &m_local_peers[peer_index];
@@ -964,10 +939,7 @@ void c_network_session::change_local_state_internal(long new_state, long state_d
 	m_local_state = new_state;
 }
 
-void c_network_session::change_local_state_peer_joining(
-	s_transport_secure_address const *local_address,
-	s_transport_secure_address const *join_address,
-	transport_address const *join_usable_address)
+void c_network_session::change_local_state_peer_joining(s_transport_secure_address const *local_address, s_transport_secure_address const *join_address, transport_address const *join_usable_address)
 {
 	s_local_state_data_peer_joining state_data;
 

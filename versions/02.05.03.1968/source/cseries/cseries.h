@@ -168,8 +168,7 @@ typedef float real;
 		} \
 	} while (0)
 
-/* The original file and line are spelled out: they are part of the code being matched.
-   The v variants take a message, usually csnzprintf(temporary, sizeof(temporary), "...", ...). */
+/* The v variants take a message, usually csprintf(temporary, "...", ...). */
 #define match_assert(file, line, expression) match_display_assert(file, line, expression, #expression, true)
 #define match_vassert(file, line, expression, string) match_display_assert(file, line, expression, string, true)
 #define match_unreachable(file, line) match_vassert(file, line, false, "unreachable")

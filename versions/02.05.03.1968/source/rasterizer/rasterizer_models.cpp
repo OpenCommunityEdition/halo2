@@ -77,9 +77,7 @@ static void rasterizer_model_build_skinning(long skinning_matrix_count, s_raster
 
 /* ---------- public code */
 
-s_rasterizer_model_region *rasterizer_model_get_region(
-	s_rasterizer_model *rasterizer_model,
-	long region_index)
+s_rasterizer_model_region *rasterizer_model_get_region(s_rasterizer_model *rasterizer_model, long region_index)
 {
 	match_assert(THIS_FILE, 73, rasterizer_model);
 	match_assert(THIS_FILE, 74, region_index>=0 && region_index<NUMBEROF(rasterizer_model->regions));
@@ -87,9 +85,7 @@ s_rasterizer_model_region *rasterizer_model_get_region(
 	return &rasterizer_model->regions[region_index];
 }
 
-s_rasterizer_model_region const *rasterizer_model_get_region_const(
-	s_rasterizer_model const *rasterizer_model,
-	long region_index)
+s_rasterizer_model_region const *rasterizer_model_get_region_const(s_rasterizer_model const *rasterizer_model, long region_index)
 {
 	match_assert(THIS_FILE, 83, rasterizer_model);
 	match_assert(THIS_FILE, 84, region_index>=0 && region_index<NUMBEROF(rasterizer_model->regions));
@@ -97,18 +93,14 @@ s_rasterizer_model_region const *rasterizer_model_get_region_const(
 	return &rasterizer_model->regions[region_index];
 }
 
-s_model_skinning *rasterizer_model_get_skinning(
-	s_rasterizer_model const *model)
+s_model_skinning *rasterizer_model_get_skinning(s_rasterizer_model const *model)
 {
 	match_assert(THIS_FILE, 92, model);
 
 	return (s_model_skinning *)rasterizer_memory_get(model->skinning_memory_index);
 }
 
-void rasterizer_model_compute_cost(
-	s_rendered_model_info const *info,
-	bool ignore_memory,
-	s_rasterizer_memory_cost *cost)
+void rasterizer_model_compute_cost(s_rendered_model_info const *info, bool ignore_memory, s_rasterizer_memory_cost *cost)
 {
 	byte region_section_indices[MAXIMUM_REGIONS_PER_MODEL];
 
@@ -139,8 +131,7 @@ void rasterizer_model_compute_cost(
 	}
 }
 
-void rasterizer_model_degrade_level_of_detail(
-	s_rendered_model_info *info)
+void rasterizer_model_degrade_level_of_detail(s_rendered_model_info *info)
 {
 	render_model_definition const *render_model= NULL;
 	byte old_region_section_indices[MAXIMUM_REGIONS_PER_MODEL];
@@ -161,11 +152,7 @@ void rasterizer_model_degrade_level_of_detail(
 	}
 }
 
-bool rasterizer_model_process(
-	s_render_submission_parameters const *parameters,
-	s_rendered_model_info const *info,
-	bool shadow_carmack_reverse,
-	s_rasterizer_model *model)
+bool rasterizer_model_process(s_render_submission_parameters const *parameters, s_rendered_model_info const *info, bool shadow_carmack_reverse, s_rasterizer_model *model)
 {
 	bool success= true;
 	s_rasterizer_model_memory_usage memory_usage;
@@ -217,9 +204,7 @@ bool rasterizer_model_process(
 	return success;
 }
 
-void rasterizer_model_draw(
-	s_rasterizer_model const *model,
-	long object_index)
+void rasterizer_model_draw(s_rasterizer_model const *model, long object_index)
 {
 	render_model_definition const *render_model= NULL;
 	bool draw_model= true;
@@ -268,9 +253,7 @@ void rasterizer_model_draw(
 
 /* ---------- private code */
 
-static void rasterizer_model_compute_lighting(
-	s_render_submission_parameters const *parameters,
-	s_rasterizer_model *model)
+static void rasterizer_model_compute_lighting(s_render_submission_parameters const *parameters, s_rasterizer_model *model)
 {
 	match_assert(THIS_FILE, 371, parameters);
 	match_assert(THIS_FILE, 372, model);
@@ -308,9 +291,7 @@ static void rasterizer_model_compute_lighting(
 	}
 }
 
-static void rasterizer_model_compute_region_section_indices(
-	s_rendered_model_info const *info,
-	byte *region_section_indices)
+static void rasterizer_model_compute_region_section_indices(s_rendered_model_info const *info, byte *region_section_indices)
 {
 	long region_index;
 	object_datum const *object= NULL;
@@ -337,9 +318,7 @@ static void rasterizer_model_compute_region_section_indices(
 	}
 }
 
-static void rasterizer_model_copy_shader_inputs(
-	s_render_submission_parameters const *parameters,
-	s_rasterizer_model *model)
+static void rasterizer_model_copy_shader_inputs(s_render_submission_parameters const *parameters, s_rasterizer_model *model)
 {
 	long function_index;
 
@@ -364,8 +343,7 @@ static void rasterizer_model_copy_shader_inputs(
 	csmemcpy(model->change_colors, parameters->change_colors, model->change_color_count*sizeof(model->change_colors[0]));
 }
 
-long rasterizer_model_compute_lightmap_index_from_object(
-	long object_index)
+long rasterizer_model_compute_lightmap_index_from_object(long object_index)
 {
 	long lightmap_index= NONE;
 
@@ -405,10 +383,7 @@ long rasterizer_model_compute_lightmap_index_from_object(
 	return lightmap_index;
 }
 
-static void rasterizer_model_compute_memory_usage(
-	s_rendered_model_info const *info,
-	byte const *region_section_indices,
-	s_rasterizer_model_memory_usage *memory_usage)
+static void rasterizer_model_compute_memory_usage(s_rendered_model_info const *info, byte const *region_section_indices, s_rasterizer_model_memory_usage *memory_usage)
 {
 	long region_index;
 	render_model_definition const *render_model= NULL;
@@ -443,9 +418,7 @@ static void rasterizer_model_compute_memory_usage(
 	}
 }
 
-static void rasterizer_model_allocate_memory(
-	s_rasterizer_model_memory_usage const *memory_usage,
-	s_rasterizer_model *model)
+static void rasterizer_model_allocate_memory(s_rasterizer_model_memory_usage const *memory_usage, s_rasterizer_model *model)
 {
 	long region_index;
 	render_model_definition const *render_model= NULL;
@@ -482,8 +455,7 @@ static void rasterizer_model_allocate_memory(
 	}
 }
 
-static bool rasterizer_model_load_sections(
-	s_rasterizer_model const *model)
+static bool rasterizer_model_load_sections(s_rasterizer_model const *model)
 {
 	long region_index;
 	render_model_definition const *render_model= NULL;
@@ -506,9 +478,7 @@ static bool rasterizer_model_load_sections(
 	return success;
 }
 
-static void rasterizer_model_build_skinning(
-	long skinning_matrix_count,
-	s_rasterizer_model *model)
+static void rasterizer_model_build_skinning(long skinning_matrix_count, s_rasterizer_model *model)
 {
 	match_assert(THIS_FILE, 689, model);
 

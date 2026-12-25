@@ -495,20 +495,14 @@ static rasterizer_vertex_declaration const rasterizer_vertex_declaration_table[N
 
 /* ---------- public code */
 
-void rasterizer_vertex_write_skip_bytes(
-	rasterizer_vertex_register_mapping const *register_mapping,
-	geometry_vertex const *vertex,
-	void const **data)
+void rasterizer_vertex_write_skip_bytes(rasterizer_vertex_register_mapping const *register_mapping, geometry_vertex const *vertex, void const **data)
 {
 	match_assert(THIS_FILE, 40, register_mapping);
 	match_assert(THIS_FILE, 41, vertex);
 	match_assert(THIS_FILE, 42, data && *data);
 }
 
-void rasterizer_vertex_write_position(
-	rasterizer_vertex_register_mapping const *register_mapping,
-	geometry_vertex const *vertex,
-	void const **data)
+void rasterizer_vertex_write_position(rasterizer_vertex_register_mapping const *register_mapping, geometry_vertex const *vertex, void const **data)
 {
 	match_assert(THIS_FILE, 53, register_mapping);
 	match_assert(THIS_FILE, 54, vertex);
@@ -534,10 +528,7 @@ void rasterizer_vertex_write_position(
 	}
 }
 
-void rasterizer_vertex_write_node_indices(
-	rasterizer_vertex_register_mapping const *register_mapping,
-	geometry_vertex const *vertex,
-	void const **data)
+void rasterizer_vertex_write_node_indices(rasterizer_vertex_register_mapping const *register_mapping, geometry_vertex const *vertex, void const **data)
 {
 	match_assert(THIS_FILE, 80, register_mapping);
 	match_assert(THIS_FILE, 81, vertex);
@@ -578,10 +569,7 @@ void rasterizer_vertex_write_node_indices(
 	}
 }
 
-void rasterizer_vertex_write_node_weights(
-	rasterizer_vertex_register_mapping const *register_mapping,
-	geometry_vertex const *vertex,
-	void const **data)
+void rasterizer_vertex_write_node_weights(rasterizer_vertex_register_mapping const *register_mapping, geometry_vertex const *vertex, void const **data)
 {
 	match_assert(THIS_FILE, 116, register_mapping);
 	match_assert(THIS_FILE, 117, vertex);
@@ -618,10 +606,7 @@ void rasterizer_vertex_write_node_weights(
 	}
 }
 
-void rasterizer_vertex_write_texcoord(
-	rasterizer_vertex_register_mapping const *register_mapping,
-	geometry_vertex const *vertex,
-	void const **data)
+void rasterizer_vertex_write_texcoord(rasterizer_vertex_register_mapping const *register_mapping, geometry_vertex const *vertex, void const **data)
 {
 	match_assert(THIS_FILE, 149, register_mapping);
 	match_assert(THIS_FILE, 150, vertex);
@@ -645,10 +630,7 @@ void rasterizer_vertex_write_texcoord(
 	}
 }
 
-void rasterizer_vertex_write_normal(
-	rasterizer_vertex_register_mapping const *register_mapping,
-	geometry_vertex const *vertex,
-	void const **data)
+void rasterizer_vertex_write_normal(rasterizer_vertex_register_mapping const *register_mapping, geometry_vertex const *vertex, void const **data)
 {
 	match_assert(THIS_FILE, 175, register_mapping);
 	match_assert(THIS_FILE, 176, vertex);
@@ -677,10 +659,7 @@ void rasterizer_vertex_write_normal(
 	}
 }
 
-void rasterizer_vertex_write_binormal(
-	rasterizer_vertex_register_mapping const *register_mapping,
-	geometry_vertex const *vertex,
-	void const **data)
+void rasterizer_vertex_write_binormal(rasterizer_vertex_register_mapping const *register_mapping, geometry_vertex const *vertex, void const **data)
 {
 	match_assert(THIS_FILE, 204, register_mapping);
 	match_assert(THIS_FILE, 205, vertex);
@@ -709,10 +688,7 @@ void rasterizer_vertex_write_binormal(
 	}
 }
 
-void rasterizer_vertex_write_tangent(
-	rasterizer_vertex_register_mapping const *register_mapping,
-	geometry_vertex const *vertex,
-	void const **data)
+void rasterizer_vertex_write_tangent(rasterizer_vertex_register_mapping const *register_mapping, geometry_vertex const *vertex, void const **data)
 {
 	match_assert(THIS_FILE, 233, register_mapping);
 	match_assert(THIS_FILE, 234, vertex);
@@ -741,10 +717,7 @@ void rasterizer_vertex_write_tangent(
 	}
 }
 
-void rasterizer_vertex_write_anisotropic_binormal(
-	rasterizer_vertex_register_mapping const *register_mapping,
-	geometry_vertex const *vertex,
-	void const **data)
+void rasterizer_vertex_write_anisotropic_binormal(rasterizer_vertex_register_mapping const *register_mapping, geometry_vertex const *vertex, void const **data)
 {
 	match_assert(THIS_FILE, 262, register_mapping);
 	match_assert(THIS_FILE, 263, vertex);
@@ -773,10 +746,7 @@ void rasterizer_vertex_write_anisotropic_binormal(
 	}
 }
 
-void rasterizer_vertex_write_secondary_texcoord(
-	rasterizer_vertex_register_mapping const *register_mapping,
-	geometry_vertex const *vertex,
-	void const **data)
+void rasterizer_vertex_write_secondary_texcoord(rasterizer_vertex_register_mapping const *register_mapping, geometry_vertex const *vertex, void const **data)
 {
 	match_assert(THIS_FILE, 291, register_mapping);
 	match_assert(THIS_FILE, 292, vertex);
@@ -800,10 +770,7 @@ void rasterizer_vertex_write_secondary_texcoord(
 	}
 }
 
-void rasterizer_vertex_write(
-	rasterizer_vertex_declaration const *declaration,
-	geometry_vertex const *vertex,
-	void const **data)
+void rasterizer_vertex_write(rasterizer_vertex_declaration const *declaration, geometry_vertex const *vertex, void const **data)
 {
 	match_assert(THIS_FILE, 321, declaration);
 	match_assert(THIS_FILE, 322, vertex);
@@ -863,8 +830,7 @@ void rasterizer_vertex_write(
 	}
 }
 
-long rasterizer_vertex_get_stride_from_declaration(
-	rasterizer_vertex_declaration const *declaration)
+long rasterizer_vertex_get_stride_from_declaration(rasterizer_vertex_declaration const *declaration)
 {
 	long stride= 0;
 	long register_mapping_index;
@@ -899,8 +865,7 @@ long rasterizer_vertex_get_stride_from_declaration(
 	return stride;
 }
 
-long rasterizer_vertex_get_stride_from_format(
-	long vertex_format)
+long rasterizer_vertex_get_stride_from_format(long vertex_format)
 {
 	long stride= 0;
 
@@ -967,8 +932,7 @@ long rasterizer_vertex_get_stride_from_format(
 	return stride;
 }
 
-long rasterizer_vertex_get_register_from_attribute(
-	long attribute)
+long rasterizer_vertex_get_register_from_attribute(long attribute)
 {
 	long register_index= NONE;
 
@@ -1026,8 +990,7 @@ long rasterizer_vertex_get_register_from_attribute(
 	return register_index;
 }
 
-bool rasterizer_vertex_type_is_always_compressed(
-	long type)
+bool rasterizer_vertex_type_is_always_compressed(long type)
 {
 	bool always_compressed= false;
 
@@ -1047,8 +1010,7 @@ bool rasterizer_vertex_type_is_always_compressed(
 	return always_compressed;
 }
 
-rasterizer_vertex_declaration const *rasterizer_vertex_get_declaration(
-	long vertex_declaration_index)
+rasterizer_vertex_declaration const *rasterizer_vertex_get_declaration(long vertex_declaration_index)
 {
 	match_assert(THIS_FILE, 969, vertex_declaration_index>=0 && vertex_declaration_index<NUMBER_OF_RASTERIZER_VERTEX_DECLARATIONS);
 	match_assert(THIS_FILE, 970, vertex_declaration_index!=_rasterizer_vertex_declaration_none);
@@ -1056,12 +1018,7 @@ rasterizer_vertex_declaration const *rasterizer_vertex_get_declaration(
 	return &rasterizer_vertex_declaration_table[vertex_declaration_index];
 }
 
-long rasterizer_vertex_get_declaration_from_buffer_index(
-	long vertex_buffer_index,
-	long geometry_classification,
-	unsigned long compression_flags,
-	long max_nodes_per_vertex,
-	bool transparent)
+long rasterizer_vertex_get_declaration_from_buffer_index(long vertex_buffer_index, long geometry_classification, unsigned long compression_flags, long max_nodes_per_vertex, bool transparent)
 {
 	long vertex_declaration_index= NONE;
 
@@ -1221,12 +1178,7 @@ long rasterizer_vertex_get_declaration_from_buffer_index(
 	return vertex_declaration_index;
 }
 
-long rasterizer_vertex_get_declaration_from_auxiliary_buffer_index(
-	long vertex_buffer_index,
-	long geometry_classification,
-	long geometry_subclassification,
-	unsigned long compression_flags,
-	bool transparent)
+long rasterizer_vertex_get_declaration_from_auxiliary_buffer_index(long vertex_buffer_index, long geometry_classification, long geometry_subclassification, unsigned long compression_flags, bool transparent)
 {
 	long vertex_declaration_index= NONE;
 
@@ -1304,8 +1256,7 @@ long rasterizer_vertex_get_declaration_from_auxiliary_buffer_index(
 	return vertex_declaration_index;
 }
 
-long rasterizer_vertex_get_type_from_declaration_index(
-	long declaration_index)
+long rasterizer_vertex_get_type_from_declaration_index(long declaration_index)
 {
 	long type;
 
@@ -1419,36 +1370,31 @@ long rasterizer_vertex_get_type_from_declaration_index(
 	return type;
 }
 
-byte compress_real_to_int8(
-	real z)
+byte compress_real_to_int8(real z)
 {
 	match_assert(THIS_FILE, 1381, z>=0.0f && z<=1.0f);
 
 	return (byte)real_to_long_round(z*255.0f);
 }
 
-byte compress_real_to_int8_clamp(
-	real z)
+byte compress_real_to_int8_clamp(real z)
 {
 	return (byte)real_to_long_round(PIN(z, 0.0f, 1.0f)*255.0f);
 }
 
-short compress_real_to_int16(
-	real z)
+short compress_real_to_int16(real z)
 {
 	match_assert(THIS_FILE, 1394, z>=-1.0f && z<=1.0f);
 
 	return (short)real_to_long_floor(z*32767.5f);
 }
 
-short compress_real_to_int16_clamp(
-	real z)
+short compress_real_to_int16_clamp(real z)
 {
 	return (short)real_to_long_floor(PIN(z, -1.0f, 1.0f)*32767.5f);
 }
 
-unsigned long compress_real_vector3d_to_int32(
-	real_vector3d const *v)
+unsigned long compress_real_vector3d_to_int32(real_vector3d const *v)
 {
 	long i;
 	long j;
@@ -1475,8 +1421,7 @@ unsigned long compress_real_vector3d_to_int32(
 	return (k<<22) | (j<<11) | i;
 }
 
-unsigned long compress_real_vector3d_to_int32_clamp(
-	real_vector3d const *v)
+unsigned long compress_real_vector3d_to_int32_clamp(real_vector3d const *v)
 {
 	long i;
 	long j;
@@ -1500,21 +1445,17 @@ unsigned long compress_real_vector3d_to_int32_clamp(
 	return (k<<22) | (j<<11) | i;
 }
 
-real uncompress_int8_to_real(
-	byte i)
+real uncompress_int8_to_real(byte i)
 {
 	return i/255.0f;
 }
 
-real uncompress_int16_to_real(
-	short i)
+real uncompress_int16_to_real(short i)
 {
 	return (2.0f*i + 1.0f)/65535.0f;
 }
 
-void uncompress_int32_to_real_vector3d(
-	unsigned long i,
-	real_vector3d *result)
+void uncompress_int32_to_real_vector3d(unsigned long i, real_vector3d *result)
 {
 	match_assert(THIS_FILE, 1498, result);
 

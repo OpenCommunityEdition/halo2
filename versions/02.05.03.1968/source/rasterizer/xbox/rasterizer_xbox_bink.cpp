@@ -17,15 +17,7 @@
 
 /* ---------- public code */
 
-void const *rasterizer_bink_allocate_frame(
-	long width,
-	long height,
-	long format,
-	void *texture_header_memory,
-	long texture_header_memory_size,
-	void *(*allocator)(unsigned long size, unsigned long alignment),
-	unsigned long *out_frame_memory_size,
-	void const **out_frame_memory_address)
+void const *rasterizer_bink_allocate_frame(long width, long height, long format, void *texture_header_memory, long texture_header_memory_size, void *(*allocator)(unsigned long size, unsigned long alignment), unsigned long *out_frame_memory_size, void const **out_frame_memory_address)
 {
 	unsigned long frame_memory_size= rasterizer_xbox_bitmap_size_get_pixel_data_size((short)width, (short)height, 1, _bitmap_type_2d, (short)format, true, 0);
 	IDirect3DBaseTexture8 *frame_texture;

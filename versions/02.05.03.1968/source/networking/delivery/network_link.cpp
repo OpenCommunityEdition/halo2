@@ -41,11 +41,7 @@ bool c_network_link::initialize_link()
 	return success;
 }
 
-bool c_network_link::create_endpoint(
-	long endpoint_type,
-	long port,
-	bool broadcast,
-	transport_endpoint **out_endpoint)
+bool c_network_link::create_endpoint(long endpoint_type, long port, bool broadcast, transport_endpoint **out_endpoint)
 {
 	transport_endpoint *endpoint = transport_endpoint_create((short)endpoint_type);
 	bool success = true;
@@ -82,8 +78,7 @@ bool c_network_link::create_endpoint(
 	return success;
 }
 
-void c_network_link::attach_out_of_band(
-	c_network_out_of_band_consumer *consumer)
+void c_network_link::attach_out_of_band(c_network_out_of_band_consumer *consumer)
 {
 	match_assert(THIS_FILE, 95, m_initialized);
 	m_out_of_band_consumer = consumer;
@@ -116,14 +111,12 @@ bool c_network_link::physical_link_available() const
 	return transport_network_available();
 }
 
-bool c_network_link::packet_has_voice(
-	long packet_mode) const
+bool c_network_link::packet_has_voice(long packet_mode) const
 {
 	return packet_mode != _network_packet_mode_out_of_band;
 }
 
-void c_network_link::set_simulation_parameters(
-	s_network_simulation_parameters const *parameters)
+void c_network_link::set_simulation_parameters(s_network_simulation_parameters const *parameters)
 {
 	bool simulation_was_enabled = m_simulation_parameters.enabled;
 
@@ -163,22 +156,19 @@ void c_network_link::set_simulation_parameters(
 	}
 }
 
-void c_network_link::get_simulation_parameters(
-	s_network_simulation_parameters *parameters) const
+void c_network_link::get_simulation_parameters(s_network_simulation_parameters *parameters) const
 {
 	match_assert(THIS_FILE, 206, parameters);
 	*parameters = m_simulation_parameters;
 }
 
-void c_network_link::get_simulation_state(
-	s_network_simulation_state *state) const
+void c_network_link::get_simulation_state(s_network_simulation_state *state) const
 {
 	match_assert(THIS_FILE, 215, state);
 	*state = m_simulation_state;
 }
 
-char const *c_network_link::get_packet_mode_string(
-	long packet_mode)
+char const *c_network_link::get_packet_mode_string(long packet_mode)
 {
 	char const *mode_string = "<unknown>";
 
@@ -201,15 +191,7 @@ char const *c_network_link::get_packet_mode_string(
 	return mode_string;
 }
 
-void c_network_link::get_link_status(
-	unsigned __int64 *packets_transmitted,
-	real *packets_transmitted_per_second,
-	real *bytes_transmitted_per_second,
-	unsigned __int64 *packets_received,
-	real *packets_received_per_second,
-	real *bytes_received_per_second,
-	real *current_upstream_bits_per_second,
-	real *current_downstream_bits_per_second)
+void c_network_link::get_link_status(unsigned __int64 *packets_transmitted, real *packets_transmitted_per_second, real *bytes_transmitted_per_second, unsigned __int64 *packets_received, real *packets_received_per_second, real *bytes_received_per_second, real *current_upstream_bits_per_second, real *current_downstream_bits_per_second)
 {
 	match_assert(THIS_FILE, 262, packets_transmitted);
 	match_assert(THIS_FILE, 263, packets_transmitted_per_second);
@@ -230,9 +212,7 @@ void c_network_link::get_link_status(
 	*current_downstream_bits_per_second = m_downstream_bandwidth.average_values_per_second() * 8.0f;
 }
 
-bool c_network_link::add_channel(
-	long channel_index,
-	transport_address const *address)
+bool c_network_link::add_channel(long channel_index, transport_address const *address)
 {
 	c_network_channel *channel = network_channel_get(channel_index);
 	bool success = false;
@@ -276,8 +256,7 @@ bool c_network_link::add_channel(
 	return success;
 }
 
-bool c_network_link::remove_channel(
-	long channel_index)
+bool c_network_link::remove_channel(long channel_index)
 {
 	bool removed = false;
 
@@ -298,9 +277,7 @@ bool c_network_link::remove_channel(
 	return removed;
 }
 
-long c_network_link::get_associated_channel(
-	long packet_mode,
-	transport_address const *address) const
+long c_network_link::get_associated_channel(long packet_mode, transport_address const *address) const
 {
 	long associated_channel_index = NONE;
 	long i;
@@ -418,8 +395,7 @@ void c_network_link::process_all_channels()
 	}
 }
 
-void c_network_link::send_broadcast(
-	c_bitstream const *game_data)
+void c_network_link::send_broadcast(c_bitstream const *game_data)
 {
 	transport_address broadcast_address;
 
@@ -427,9 +403,7 @@ void c_network_link::send_broadcast(
 	send_out_of_band(game_data, &broadcast_address);
 }
 
-void c_network_link::send_out_of_band(
-	c_bitstream const *game_data,
-	transport_address const *address)
+void c_network_link::send_out_of_band(c_bitstream const *game_data, transport_address const *address)
 {
 	bool packet_valid = true;
 
@@ -459,11 +433,7 @@ void c_network_link::send_out_of_band(
 	}
 }
 
-void c_network_link::send_channel(
-	c_bitstream const *game_data,
-	long voice_data_length,
-	byte const *voice_data,
-	long channel_index)
+void c_network_link::send_channel(c_bitstream const *game_data, long voice_data_length, byte const *voice_data, long channel_index)
 {
 	c_network_channel *channel = network_channel_get(channel_index);
 	bool packet_valid = true;
@@ -546,8 +516,7 @@ void c_network_link::send_channel(
 	}
 }
 
-bool c_network_link::read_packet_internal(
-	s_link_packet *packet)
+bool c_network_link::read_packet_internal(s_link_packet *packet)
 {
 	bool simulated_packets = false;
 	bool data_received = false;
@@ -596,8 +565,7 @@ bool c_network_link::read_packet_internal(
 	return data_received;
 }
 
-void c_network_link::send_packet_internal(
-	s_link_packet const *packet)
+void c_network_link::send_packet_internal(s_link_packet const *packet)
 {
 	match_assert(THIS_FILE, 770, packet);
 	match_assert(THIS_FILE, 771, m_initialized);
@@ -633,8 +601,7 @@ void c_network_link::send_packet_internal(
 	}
 }
 
-void c_network_link::process_packet_internal(
-	s_link_packet const *packet)
+void c_network_link::process_packet_internal(s_link_packet const *packet)
 {
 	match_assert(THIS_FILE, 822, packet);
 
@@ -674,11 +641,7 @@ void c_network_link::process_packet_internal(
 	}
 }
 
-void c_network_link::encode_packet(
-	s_link_packet const *packet,
-	long *data_length,
-	byte *data_buffer,
-	long data_buffer_size) const
+void c_network_link::encode_packet(s_link_packet const *packet, long *data_length, byte *data_buffer, long data_buffer_size) const
 {
 	match_assert(THIS_FILE, 877, packet);
 	match_assert(THIS_FILE, 878, data_length);
@@ -706,10 +669,7 @@ void c_network_link::encode_packet(
 	}
 }
 
-bool c_network_link::decode_packet(
-	long data_length,
-	byte const *data_buffer,
-	s_link_packet *packet) const
+bool c_network_link::decode_packet(long data_length, byte const *data_buffer, s_link_packet *packet) const
 {
 	bool packet_valid = true;
 
@@ -767,8 +727,7 @@ bool c_network_link::decode_packet(
 	return packet_valid;
 }
 
-long c_network_link::compute_size_on_wire(
-	s_link_packet const *packet) const
+long c_network_link::compute_size_on_wire(s_link_packet const *packet) const
 {
 	match_assert(THIS_FILE, 984, packet);
 
@@ -783,12 +742,7 @@ long c_network_link::compute_size_on_wire(
 	return transport_get_packet_overhead(transport_type) + padded_game_data + packet->voice_data_length;
 }
 
-bool c_network_link::read_data_immediate(
-	long packet_mode,
-	transport_address *address,
-	long *packet_data_length,
-	byte *packet_buffer,
-	long packet_buffer_size) const
+bool c_network_link::read_data_immediate(long packet_mode, transport_address *address, long *packet_data_length, byte *packet_buffer, long packet_buffer_size) const
 {
 	long bytes_read;
 	bool packet_received = false;
@@ -832,11 +786,7 @@ bool c_network_link::read_data_immediate(
 	return packet_received;
 }
 
-void c_network_link::send_data_immediate(
-	long packet_mode,
-	transport_address const *address,
-	long packet_data_length,
-	void const *packet_data) const
+void c_network_link::send_data_immediate(long packet_mode, transport_address const *address, long packet_data_length, void const *packet_data) const
 {
 	match_assert(THIS_FILE, 1060, packet_mode>=0 && packet_mode<k_network_packet_mode_count);
 	match_assert(THIS_FILE, 1061, transport_address_valid(address));
@@ -899,8 +849,7 @@ void c_network_link::start_loss_spike()
 	c_network_simulation_queue::start_loss_spike(&m_simulation_parameters, &m_simulation_state, network_time_get());
 }
 
-void c_network_link::send_pending_simulated_packets(
-	unsigned long current_timestamp)
+void c_network_link::send_pending_simulated_packets(unsigned long current_timestamp)
 {
 	byte send_packet_buffer[k_network_link_maximum_encoded_packet_size];
 	long send_packet_length;
@@ -913,13 +862,7 @@ void c_network_link::send_pending_simulated_packets(
 	}
 }
 
-void c_network_link::add_packet_to_simulation_queue(
-	bool incoming_packet,
-	unsigned long delivery_timestamp,
-	long packet_mode,
-	transport_address const *address,
-	long packet_length,
-	void const *packet_data)
+void c_network_link::add_packet_to_simulation_queue(bool incoming_packet, unsigned long delivery_timestamp, long packet_mode, transport_address const *address, long packet_length, void const *packet_data)
 {
 	c_network_simulation_queue *queue = incoming_packet ? &m_incoming_queue : &m_outgoing_queue;
 

@@ -14,12 +14,7 @@ HUD_SOUNDS.CPP
 
 /* ---------- public code */
 
-void hud_play_sound(
-	long user_index,
-	long type_flags,
-	tag_block *sounds,
-	long *sound_handles,
-	word *sound_flags)
+void hud_play_sound(long user_index, long type_flags, tag_block *sounds, long *sound_handles, word *sound_flags)
 {
 	short sound_index;
 

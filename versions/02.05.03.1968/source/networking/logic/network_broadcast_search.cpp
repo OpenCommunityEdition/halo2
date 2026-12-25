@@ -41,9 +41,7 @@ static s_network_broadcast_search_globals broadcast_search_globals;
 
 /* ---------- public code */
 
-bool network_broadcast_search_initialize(
-	c_network_link *link,
-	c_network_message_gateway *message_gateway)
+bool network_broadcast_search_initialize(c_network_link *link, c_network_message_gateway *message_gateway)
 {
 	match_assert(THIS_FILE, 50, !broadcast_search_globals.initialized);
 	match_assert(THIS_FILE, 51, link && message_gateway);
@@ -60,9 +58,7 @@ void network_broadcast_search_dispose()
 	csmemset(&broadcast_search_globals, 0, sizeof(broadcast_search_globals));
 }
 
-bool network_broadcast_search_begin(
-	long maximum_session_count,
-	s_broadcast_session *session_storage)
+bool network_broadcast_search_begin(long maximum_session_count, s_broadcast_session *session_storage)
 {
 	match_assert(THIS_FILE, 75, broadcast_search_globals.initialized);
 	match_assert(THIS_FILE, 76, maximum_session_count>0);
@@ -88,8 +84,7 @@ bool network_broadcast_search_begin(
 	return broadcast_search_globals.search_active;
 }
 
-bool network_broadcast_search_active(
-	s_transport_secure_nonce *search_nonce)
+bool network_broadcast_search_active(s_transport_secure_nonce *search_nonce)
 {
 	match_assert(THIS_FILE, 105, broadcast_search_globals.initialized);
 
@@ -135,9 +130,7 @@ void network_broadcast_search_update()
 	}
 }
 
-void network_broadcast_search_handle_reply(
-	transport_address const *incoming_address,
-	s_network_message_broadcast_reply const *message)
+void network_broadcast_search_handle_reply(transport_address const *incoming_address, s_network_message_broadcast_reply const *message)
 {
 	match_assert(THIS_FILE, 165, broadcast_search_globals.initialized);
 
@@ -229,8 +222,7 @@ bool network_broadcast_search_sessions_updated()
 	return sessions_updated;
 }
 
-bool network_broadcast_search_session_valid(
-	s_broadcast_session const *session)
+bool network_broadcast_search_session_valid(s_broadcast_session const *session)
 {
 	bool valid = true;
 

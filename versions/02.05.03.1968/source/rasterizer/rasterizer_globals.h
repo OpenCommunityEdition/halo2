@@ -367,6 +367,7 @@ void rasterizer_get_screen_bounds(rectangle2d *screen_bounds);
 void *rasterizer_get_default_bitmap_hardware_format(bitmap_data const *bitmap);
 void rasterizer_get_z_planes(real *z_near, real *z_far);
 bool rasterizer_multiple_page_screenshot_in_progress(void);
+bool rasterizer_get_bloom_enabled(void);
 
 /* ---------- globals */
 
@@ -379,10 +380,6 @@ extern s_rasterizer_globals rasterizer_globals;
 extern s_game_globals_rasterizer_data const *global_rasterizer_data;
 extern rasterizer_scene_begin_parameters global_scene_parameters;
 extern rasterizer_frame_begin_parameters global_frame_parameters;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-bool rasterizer_get_bloom_enabled(void);
 
 /* ---------- inline code */
 

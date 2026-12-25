@@ -24,9 +24,7 @@ char const *k_network_message_experimental_packet_header = "bexp";
 
 /* ---------- public code */
 
-bool c_network_message_gateway::initialize_gateway(
-	c_network_link *link,
-	c_network_message_type_collection const *message_types)
+bool c_network_message_gateway::initialize_gateway(c_network_link *link, c_network_message_type_collection const *message_types)
 {
 	bool success = true;
 
@@ -46,8 +44,7 @@ bool c_network_message_gateway::initialize_gateway(
 	return success;
 }
 
-void c_network_message_gateway::attach_handler(
-	c_network_message_handler *message_handler)
+void c_network_message_gateway::attach_handler(c_network_message_handler *message_handler)
 {
 	m_message_handler = message_handler;
 }
@@ -67,9 +64,7 @@ void c_network_message_gateway::destroy_gateway()
 	}
 }
 
-bool c_network_message_gateway::receive_out_of_band_packet(
-	transport_address const *incoming_address,
-	c_bitstream *packet)
+bool c_network_message_gateway::receive_out_of_band_packet(transport_address const *incoming_address, c_bitstream *packet)
 {
 	bool parse_success = true;
 
@@ -157,10 +152,7 @@ bool c_network_message_gateway::receive_out_of_band_packet(
 	return parse_success;
 }
 
-bool c_network_message_gateway::send_message_broadcast(
-	long message_type,
-	long message_size,
-	void const *message_data)
+bool c_network_message_gateway::send_message_broadcast(long message_type, long message_size, void const *message_data)
 {
 	transport_address address;
 
@@ -169,11 +161,7 @@ bool c_network_message_gateway::send_message_broadcast(
 	return send_message_directed(&address, message_type, message_size, message_data);
 }
 
-bool c_network_message_gateway::send_message_directed(
-	transport_address const *outgoing_address,
-	long message_type,
-	long message_size,
-	void const *message_data)
+bool c_network_message_gateway::send_message_directed(transport_address const *outgoing_address, long message_type, long message_size, void const *message_data)
 {
 	bool message_sent = false;
 
@@ -277,8 +265,7 @@ void c_network_message_gateway::send_pending_messages()
 	}
 }
 
-bool c_network_message_gateway::read_packet_header(
-	c_bitstream *packet)
+bool c_network_message_gateway::read_packet_header(c_bitstream *packet)
 {
 	bool header_error = false;
 

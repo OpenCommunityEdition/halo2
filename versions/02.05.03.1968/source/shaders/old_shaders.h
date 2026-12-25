@@ -26,7 +26,7 @@ bool shader_type_is_valid_for_model(short shader_type);
 bool shader_type_is_valid_for_modifier(short shader_type);
 void shader_texture_animation_evaluate(shader_texture_animation const *texture_animation, render_animation const *render_animation, real u_scale, real v_scale, real u_offset, real v_offset, real r_offset, real time_value, real_vector4d *u_transform_reference, real_vector4d *v_transform_reference);
 void shader_environment_texture_animation_evaluate(shader const *shader, real time_value, real *u_offset, real *v_offset);
-bool shader_stencilshadow_get_environment_map_properties(long, long *, real_rgb_color *, real *, real_rgb_color *, real *);
+bool shader_stencilshadow_get_environment_map_properties(long shader_index, long *out_environment_map_index, real_rgb_color *out_perpendicular_color, real *out_perpendicular_brightness, real_rgb_color *out_parallel_color, real *out_parallel_brightness);
 void numeric_countdown_timer_set(long milliseconds, bool auto_start);
 short numeric_countdown_timer_get(short digit_index);
 void numeric_countdown_timer_stop(void);

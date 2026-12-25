@@ -6,28 +6,6 @@
 
 #include "cseries/cseries.h"
 
-/* ---------- types */
-
-/* The triangle a collision hit, for sampling its lightmap: of a cluster, an instance or an object, whose index is set.
-   s and t are the position in the triangle. */
-struct geometry_lightmap_lookup
-{
-	long cluster_index;
-	long instance_index;
-	long object_index;
-	long render_model_index;
-	long collision_model_index;
-	long section_index;
-	long lightmap_group_index;
-	long region_index;
-	long part_index;
-	long strip_index;
-	long triangle_index;
-	long node_index;
-	real s;
-	real t;
-};
-
 /* ---------- forward declarations */
 
 struct cluster_portal;
@@ -36,6 +14,7 @@ union real_point3d;
 union real_rgb_color;
 union real_vector3d;
 struct structure_bsp;
+struct render_fog;
 
 /* ---------- prototypes */
 
@@ -50,21 +29,16 @@ void structure_cluster_marker_begin(void);
 bool structure_cluster_unmarked(short cluster_index);
 bool structure_cluster_mark(short cluster_index);
 void structure_cluster_marker_end(void);
-bool structure_render_surface_from_point_and_leaf(real_point3d const *, long, long, long *, long *, long *, long *, long *, real *, real *);
-bool structure_test_vector(real_point3d const *, real_vector3d const *, real_point3d *, bool, long *, long *, long *, long *, long *, real *, real *);
-bool structure_get_sky(long, long *);
+bool structure_render_surface_from_point_and_leaf(real_point3d const *point, long leaf_index, long plane_index, long *out_lightmap_index, long *out_cluster_index, long *out_part_index, long *out_part_strip_index, long *out_lightmap_triangle_index, real *s, real *t);
+bool structure_test_vector(real_point3d const *p, real_vector3d const *v, real_point3d *collision_point, bool require_lightmap, long *lightmap_index, long *cluster_index, long *part_index, long *part_strip_index, long *lightmap_triangle_index, real *s, real *t);
+bool structure_get_sky(long cluster_index, long *visible_sky_index);
 void render_debug_fog_planes(void);
+long structure_get_planar_fog_definition_index(structure_bsp const *structure, short cluster_index, bool get_fog_from_sky);
+void structure_get_planar_fog(short cluster_index, render_fog *fog);
 
 /* ---------- globals */
 
 extern bool debug_fog_planes;
 extern bool debug_structure_sampling;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-struct render_fog;
-
-long structure_get_planar_fog_definition_index(structure_bsp const *structure, short cluster_index, bool get_fog_from_sky);
-void structure_get_planar_fog(short cluster_index, render_fog *fog);
 
 #endif // __STRUCTURES_H__

@@ -79,27 +79,11 @@ static void rasterizer_legacy_dynamic_geometry_draw(byte *render_func_data);
 
 /* ---------- code */
 
-void rasterizer_dynamic_unlit_geometry_draw(
-	shader const *shader,
-	bitmap_data const *primary_map,
-	render_animation const *animation,
-	long dynamic_triangle_buffer_index,
-	long dynamic_vertex_buffer_index,
-	long triangle_count,
-	real_point3d const *centroid,
-	unsigned long geometry_flags)
+void rasterizer_dynamic_unlit_geometry_draw(shader const *shader, bitmap_data const *primary_map, render_animation const *animation, long dynamic_triangle_buffer_index, long dynamic_vertex_buffer_index, long triangle_count, real_point3d const *centroid, unsigned long geometry_flags)
 {
 }
 
-void rasterizer_dynamic_unlit_geometry_draw_stopgate(
-	shader const *shader,
-	bitmap_data const *primary_map,
-	render_animation const *animation,
-	long dynamic_vertex_buffer_index,
-	long vertex_count,
-	real_point3d const *centroid,
-	unsigned long geometry_flags,
-	short sprite_orientation)
+void rasterizer_dynamic_unlit_geometry_draw_stopgate(shader const *shader, bitmap_data const *primary_map, render_animation const *animation, long dynamic_vertex_buffer_index, long vertex_count, real_point3d const *centroid, unsigned long geometry_flags, short sprite_orientation)
 {
 	s_rasterizer_transparent_node *node;
 
@@ -143,9 +127,7 @@ void rasterizer_dynamic_unlit_geometry_draw_stopgate(
 	}
 }
 
-void rasterizer_dynamic_screen_geometry_add_multitexture_params_to_base(
-	rasterizer_dynamic_screen_geometry_parameters *base,
-	rasterizer_dynamic_screen_geometry_parameters const *multitex_params)
+void rasterizer_dynamic_screen_geometry_add_multitexture_params_to_base(rasterizer_dynamic_screen_geometry_parameters *base, rasterizer_dynamic_screen_geometry_parameters const *multitex_params)
 {
 	match_assert(THIS_FILE, 104, base);
 	match_assert(THIS_FILE, 105, multitex_params);
@@ -173,9 +155,7 @@ void rasterizer_dynamic_screen_geometry_add_multitexture_params_to_base(
 	base->map1_to_2_blend_function = multitex_params->map1_to_2_blend_function;
 }
 
-void rasterizer_psuedo_dynamic_screen_quad_draw(
-	rasterizer_dynamic_screen_geometry_parameters const *parameters,
-	dynamic_screen_vertex *vertices)
+void rasterizer_psuedo_dynamic_screen_quad_draw(rasterizer_dynamic_screen_geometry_parameters const *parameters, dynamic_screen_vertex *vertices)
 {
 	bool success = true;
 
@@ -469,10 +449,7 @@ void rasterizer_psuedo_dynamic_screen_quad_draw(
 	}
 }
 
-bool screen_quad_build_vertices(
-	void *data,
-	unsigned long size,
-	void *context)
+bool screen_quad_build_vertices(void *data, unsigned long size, void *context)
 {
 	csmemcpy(data, context, k_screen_quad_vertex_count * sizeof(dynamic_screen_vertex));
 

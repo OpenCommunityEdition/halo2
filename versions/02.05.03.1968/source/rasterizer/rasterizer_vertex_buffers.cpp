@@ -13,8 +13,7 @@
 
 /* ---------- public code */
 
-long rasterizer_vertex_buffer_get_stride(
-	rasterizer_vertex_buffer const *vertex_buffer)
+long rasterizer_vertex_buffer_get_stride(rasterizer_vertex_buffer const *vertex_buffer)
 {
 	rasterizer_vertex_declaration const *declaration= NULL;
 	long stride= 0;
@@ -27,8 +26,7 @@ long rasterizer_vertex_buffer_get_stride(
 	return stride;
 }
 
-long rasterizer_vertex_buffer_get_size(
-	rasterizer_vertex_buffer const *vertex_buffer)
+long rasterizer_vertex_buffer_get_size(rasterizer_vertex_buffer const *vertex_buffer)
 {
 	long size= 0;
 
@@ -42,16 +40,7 @@ long rasterizer_vertex_buffer_get_size(
 	return size;
 }
 
-bool rasterizer_vertex_buffer_new(
-	rasterizer_vertex_buffer *vertex_buffer,
-	rasterizer_vertex_declaration const *declaration,
-	long count,
-	long actual_vertex_offset_bytes,
-	long default_vertex_offset_bytes,
-	bool cpu_access,
-	void const *vertex_data,
-	long vertex_data_size,
-	long flags)
+bool rasterizer_vertex_buffer_new(rasterizer_vertex_buffer *vertex_buffer, rasterizer_vertex_declaration const *declaration, long count, long actual_vertex_offset_bytes, long default_vertex_offset_bytes, bool cpu_access, void const *vertex_data, long vertex_data_size, long flags)
 {
 	bool success= true;
 	long stride= rasterizer_vertex_get_stride_from_declaration(declaration);
@@ -127,12 +116,7 @@ bool rasterizer_vertex_buffer_new(
 	return success;
 }
 
-bool rasterizer_vertex_buffer_write_vertices(
-	rasterizer_vertex_buffer *vertex_buffer,
-	long first_vertex_index,
-	long vertex_count,
-	void const *vertex_data,
-	long vertex_data_size)
+bool rasterizer_vertex_buffer_write_vertices(rasterizer_vertex_buffer *vertex_buffer, long first_vertex_index, long vertex_count, void const *vertex_data, long vertex_data_size)
 {
 	bool success= true;
 	long stride= rasterizer_vertex_buffer_get_stride(vertex_buffer);
@@ -162,16 +146,12 @@ bool rasterizer_vertex_buffer_write_vertices(
 	return success;
 }
 
-void rasterizer_vertex_buffer_delete(
-	rasterizer_vertex_buffer *vertex_buffer)
+void rasterizer_vertex_buffer_delete(rasterizer_vertex_buffer *vertex_buffer)
 {
 	match_unreachable(THIS_FILE, 205);
 }
 
-bool rasterizer_vertex_buffer_valid_range(
-	rasterizer_vertex_buffer const *vertex_buffer,
-	long first_vertex_index,
-	long vertex_count)
+bool rasterizer_vertex_buffer_valid_range(rasterizer_vertex_buffer const *vertex_buffer, long first_vertex_index, long vertex_count)
 {
 	bool success= true;
 	long stride= rasterizer_vertex_buffer_get_stride(vertex_buffer);

@@ -104,8 +104,7 @@ bool network_game_server_memory_do_not_use_directly_in_use = false;
 
 /* ---------- public code */
 
-network_game_server *network_game_server_create(
-	void)
+network_game_server *network_game_server_create(void)
 {
 	network_game_server *server = &network_game_server_memory_do_not_use_directly;
 	long machine_index;
@@ -152,8 +151,7 @@ network_game_server *network_game_server_create(
 	return server;
 }
 
-void network_game_server_dispose(
-	network_game_server *server)
+void network_game_server_dispose(network_game_server *server)
 {
 	match_assert(THIS_FILE, 220, server);
 
@@ -229,8 +227,7 @@ void network_game_server_dispose(
 	network_event("network server disposed");
 }
 
-bool network_game_server_idle(
-	network_game_server *server)
+bool network_game_server_idle(network_game_server *server)
 {
 	bool success = true;
 
@@ -297,9 +294,7 @@ bool network_game_server_idle(
 	return success;
 }
 
-bool network_game_server_set_game_name(
-	network_game_server *server,
-	wchar_t *const name)
+bool network_game_server_set_game_name(network_game_server *server, wchar_t *const name)
 {
 	match_assert(THIS_FILE, 396, server);
 	match_assert(THIS_FILE, 397, name);
@@ -309,17 +304,14 @@ bool network_game_server_set_game_name(
 	return false;
 }
 
-wchar_t *network_game_server_get_game_name(
-	network_game_server *server)
+wchar_t *network_game_server_get_game_name(network_game_server *server)
 {
 	match_assert(THIS_FILE, 407, server);
 
 	return server->game.name;
 }
 
-word network_game_server_get_state(
-	network_game_server *server,
-	word *progress)
+word network_game_server_get_state(network_game_server *server, word *progress)
 {
 	match_assert(THIS_FILE, 416, server);
 
@@ -331,8 +323,7 @@ word network_game_server_get_state(
 	return server->state;
 }
 
-void network_game_server_open_game(
-	network_game_server *server)
+void network_game_server_open_game(network_game_server *server)
 {
 	match_assert(THIS_FILE, 426, server);
 
@@ -340,8 +331,7 @@ void network_game_server_open_game(
 	network_event("opening game");
 }
 
-void network_game_server_close_game(
-	network_game_server *server)
+void network_game_server_close_game(network_game_server *server)
 {
 	match_assert(THIS_FILE, 437, server);
 
@@ -349,25 +339,21 @@ void network_game_server_close_game(
 	network_event("closing game");
 }
 
-bool network_game_server_game_is_open(
-	network_game_server *server)
+bool network_game_server_game_is_open(network_game_server *server)
 {
 	match_assert(THIS_FILE, 447, server);
 
 	return TEST_FLAG(server->flags, _network_game_server_game_open_bit);
 }
 
-bool network_game_server_game_is_valid(
-	network_game_server *server)
+bool network_game_server_game_is_valid(network_game_server *server)
 {
 	match_assert(THIS_FILE, 455, server);
 
 	return TEST_FLAG(server->flags, _network_game_server_game_valid_bit);
 }
 
-bool network_game_server_desire_new_client(
-	network_game_server *server,
-	transport_address const *client_address)
+bool network_game_server_desire_new_client(network_game_server *server, transport_address const *client_address)
 {
 	bool desired = false;
 
@@ -394,11 +380,7 @@ bool network_game_server_desire_new_client(
 	return desired;
 }
 
-bool network_game_server_add_new_client(
-	network_game_server *server,
-	transport_address const *new_address,
-	network_connection *new_connection,
-	long new_channel_index)
+bool network_game_server_add_new_client(network_game_server *server, transport_address const *new_address, network_connection *new_connection, long new_channel_index)
 {
 	bool success = false;
 	long client_machine_index;
@@ -430,9 +412,7 @@ bool network_game_server_add_new_client(
 	return success;
 }
 
-bool network_game_server_remove_client_machine_from_game(
-	network_game_server *server,
-	network_client_machine *client)
+bool network_game_server_remove_client_machine_from_game(network_game_server *server, network_client_machine *client)
 {
 	long index;
 	bool success = false;
@@ -479,9 +459,7 @@ bool network_game_server_remove_client_machine_from_game(
 	return success;
 }
 
-static void network_game_server_remove_players_from_machine_ingame(
-	network_game_server *server,
-	network_client_machine *client_machine)
+static void network_game_server_remove_players_from_machine_ingame(network_game_server *server, network_client_machine *client_machine)
 {
 	network_game_data *game;
 	network_player *player;
@@ -520,9 +498,7 @@ static void network_game_server_remove_players_from_machine_ingame(
 	}
 }
 
-bool network_game_server_remove_machine_from_game(
-	network_game_server *server,
-	network_machine *machine)
+bool network_game_server_remove_machine_from_game(network_game_server *server, network_machine *machine)
 {
 	bool success = false;
 
@@ -587,8 +563,7 @@ bool network_game_server_remove_machine_from_game(
 	return success;
 }
 
-bool network_game_server_start_network_game(
-	network_game_server *server)
+bool network_game_server_start_network_game(network_game_server *server)
 {
 	bool success = true;
 
@@ -622,8 +597,7 @@ bool network_game_server_start_network_game(
 	return success;
 }
 
-void network_game_server_switch_to_postgame(
-	network_game_server *server)
+void network_game_server_switch_to_postgame(network_game_server *server)
 {
 	match_assert(THIS_FILE, 742, server);
 
@@ -653,8 +627,7 @@ void network_game_server_switch_to_postgame(
 	}
 }
 
-bool network_game_server_reset_to_pregame(
-	network_game_server *server)
+bool network_game_server_reset_to_pregame(network_game_server *server)
 {
 	bool success = false;
 	message_server_switch_to_pregame message_packet = { 0 };
@@ -771,8 +744,7 @@ bool network_game_server_reset_to_pregame(
 	return success;
 }
 
-bool network_game_server_graceful_shutdown(
-	network_game_server *server)
+bool network_game_server_graceful_shutdown(network_game_server *server)
 {
 	bool success = false;
 	message_header *message = NULL;
@@ -824,9 +796,7 @@ bool network_game_server_graceful_shutdown(
 	return success;
 }
 
-bool network_game_server_client_machine_is_joined_to_game(
-	network_game_server *server,
-	network_client_machine *machine)
+bool network_game_server_client_machine_is_joined_to_game(network_game_server *server, network_client_machine *machine)
 {
 	match_assert(THIS_FILE, 955, server);
 	match_assert(THIS_FILE, 956, machine);
@@ -834,9 +804,7 @@ bool network_game_server_client_machine_is_joined_to_game(
 	return TEST_FLAG(machine->flags, _client_machine_joined_bit);
 }
 
-bool network_game_server_accept_client_machine_into_game(
-	network_game_server *server,
-	network_client_machine *machine)
+bool network_game_server_accept_client_machine_into_game(network_game_server *server, network_client_machine *machine)
 {
 	long i;
 	bool success = false;
@@ -891,9 +859,7 @@ bool network_game_server_accept_client_machine_into_game(
 	return success;
 }
 
-void get_unique_random_name(
-	network_game_server *server,
-	network_player *player)
+void get_unique_random_name(network_game_server *server, network_player *player)
 {
 	wchar_t name[MAXIMUM_NETWORK_GAME_PLAYER_NAME_LENGTH];
 	bool unique = false;
@@ -934,9 +900,7 @@ void get_unique_random_name(
 	ustrnzcpy(player->name, name, NUMBEROF(player->name));
 }
 
-void get_unique_random_color(
-	network_game_server *server,
-	network_player *player)
+void get_unique_random_color(network_game_server *server, network_player *player)
 {
 	bool unique = false;
 	long retries = 0;
@@ -975,11 +939,7 @@ void get_unique_random_color(
 	player->primary_color_index = (char)color_index;
 }
 
-bool network_game_server_add_player_to_game(
-	network_game_server *server,
-	network_client_machine *machine,
-	network_player *player,
-	bool *game_updated)
+bool network_game_server_add_player_to_game(network_game_server *server, network_client_machine *machine, network_player *player, bool *game_updated)
 {
 	static long next_team_index = 0;
 	bool success = false;
@@ -1036,9 +996,7 @@ bool network_game_server_add_player_to_game(
 	return success;
 }
 
-static bool is_name_unique(
-	network_game_server *server,
-	wchar_t const *name)
+static bool is_name_unique(network_game_server *server, wchar_t const *name)
 {
 	wchar_t const *test_name = L"";
 	long duplicate_count;
@@ -1058,10 +1016,7 @@ static bool is_name_unique(
 	return true;
 }
 
-bool network_game_server_remove_player_from_game(
-	network_game_server *server,
-	network_client_machine *machine,
-	network_player *player)
+bool network_game_server_remove_player_from_game(network_game_server *server, network_client_machine *machine, network_player *player)
 {
 	bool success = false;
 
@@ -1090,10 +1045,7 @@ bool network_game_server_remove_player_from_game(
 	return success;
 }
 
-bool network_game_server_adjust_machine_settings(
-	network_game_server *server,
-	network_client_machine *machine,
-	network_machine *machine_description)
+bool network_game_server_adjust_machine_settings(network_game_server *server, network_client_machine *machine, network_machine *machine_description)
 {
 	bool success = false;
 
@@ -1120,8 +1072,7 @@ bool network_game_server_adjust_machine_settings(
 	return success;
 }
 
-void network_game_server_all_machines_have_loaded(
-	network_game_server *server)
+void network_game_server_all_machines_have_loaded(network_game_server *server)
 {
 	network_event("all machines have successfully loaded");
 	server->state = _network_game_server_state_ingame;
@@ -1129,9 +1080,7 @@ void network_game_server_all_machines_have_loaded(
 	match_vassert(THIS_FILE, 1262, network_game_client_has_loaded_game(global_network_game_client_get()), "server has not loaded the game");
 }
 
-void network_game_server_client_machine_game_loading_complete(
-	network_game_server *server,
-	network_client_machine *machine)
+void network_game_server_client_machine_game_loading_complete(network_game_server *server, network_client_machine *machine)
 {
 	bool all_machines_loaded = true;
 	long i;
@@ -1162,10 +1111,7 @@ void network_game_server_client_machine_game_loading_complete(
 	}
 }
 
-void network_game_server_client_machine_is_precached(
-	network_game_server *server,
-	network_client_machine *machine,
-	char *map_name)
+void network_game_server_client_machine_is_precached(network_game_server *server, network_client_machine *machine, char *map_name)
 {
 	if (strcmp(server->game.map_name, map_name) == 0)
 	{
@@ -1173,10 +1119,7 @@ void network_game_server_client_machine_is_precached(
 	}
 }
 
-void network_game_server_handle_client_update_packet(
-	network_game_server *server,
-	network_client_machine *machine,
-	message_client_game_update *message_packet)
+void network_game_server_handle_client_update_packet(network_game_server *server, network_client_machine *machine, message_client_game_update *message_packet)
 {
 	match_assert(THIS_FILE, 1321, server);
 	match_assert(THIS_FILE, 1322, machine);
@@ -1211,9 +1154,7 @@ void network_game_server_handle_client_update_packet(
 	}
 }
 
-bool network_game_server_switch_machine_from_postgame_to_pregame(
-	network_game_server *server,
-	network_client_machine *machine)
+bool network_game_server_switch_machine_from_postgame_to_pregame(network_game_server *server, network_client_machine *machine)
 {
 	bool success = true;
 
@@ -1225,9 +1166,7 @@ bool network_game_server_switch_machine_from_postgame_to_pregame(
 	return success;
 }
 
-void network_game_server_update_ticks(
-	network_game_server *server,
-	short tick_count)
+void network_game_server_update_ticks(network_game_server *server, short tick_count)
 {
 	match_assert(THIS_FILE, 1375, server);
 
@@ -1302,9 +1241,7 @@ void network_game_server_update_ticks(
 	}
 }
 
-void network_game_server_stalled_on_client(
-	network_game_server *server,
-	bool stalled)
+void network_game_server_stalled_on_client(network_game_server *server, bool stalled)
 {
 	long i;
 
@@ -1363,9 +1300,7 @@ void network_game_server_stalled_on_client(
 	}
 }
 
-void network_game_server_queue_player_for_addition(
-	network_game_server *server,
-	network_player *player)
+void network_game_server_queue_player_for_addition(network_game_server *server, network_player *player)
 {
 	match_assert(THIS_FILE, 1532, server && player);
 
@@ -1376,9 +1311,7 @@ void network_game_server_queue_player_for_addition(
 	}
 }
 
-void network_game_server_begin_game_start_countdown(
-	network_game_server *server,
-	unsigned long time_remaining)
+void network_game_server_begin_game_start_countdown(network_game_server *server, unsigned long time_remaining)
 {
 	match_assert(THIS_FILE, 1547, server);
 
@@ -1391,8 +1324,7 @@ void network_game_server_begin_game_start_countdown(
 	}
 }
 
-bool server_needs_more_teams(
-	network_game_server *server)
+bool server_needs_more_teams(network_game_server *server)
 {
 	bool needs_more_teams = false;
 
@@ -1424,8 +1356,7 @@ bool server_needs_more_teams(
 	return needs_more_teams;
 }
 
-bool server_has_a_player_on_each_machine(
-	network_game_server *server)
+bool server_has_a_player_on_each_machine(network_game_server *server)
 {
 	bool result = true;
 	long machine_index;
@@ -1459,8 +1390,7 @@ bool server_has_a_player_on_each_machine(
 	return result;
 }
 
-bool server_has_enough_machines(
-	network_game_server *server)
+bool server_has_enough_machines(network_game_server *server)
 {
 	bool has_enough_machines;
 	long required_machines = network_game_is_splitscreen_local() ? 1 : 2;
@@ -1482,8 +1412,7 @@ bool server_has_enough_machines(
 	return has_enough_machines;
 }
 
-bool server_ok_to_countdown(
-	network_game_server *server)
+bool server_ok_to_countdown(network_game_server *server)
 {
 	bool result = true;
 
@@ -1495,9 +1424,7 @@ bool server_ok_to_countdown(
 	return result;
 }
 
-void network_game_server_update_countdown(
-	network_game_server *server,
-	short countdown_event)
+void network_game_server_update_countdown(network_game_server *server, short countdown_event)
 {
 	match_assert(THIS_FILE, 1676, server && server->state == _network_game_server_state_pregame);
 
@@ -1570,8 +1497,7 @@ void network_game_server_update_countdown(
 	}
 }
 
-void network_game_server_invalidate_network_machine(
-	network_machine *machine)
+void network_game_server_invalidate_network_machine(network_machine *machine)
 {
 	match_assert(THIS_FILE, 1765, machine);
 
@@ -1579,8 +1505,7 @@ void network_game_server_invalidate_network_machine(
 	machine->machine_index = NONE;
 }
 
-void network_game_generate_join_game_token(
-	byte *const join_token)
+void network_game_generate_join_game_token(byte *const join_token)
 {
 	char const join_token_seed[19] = { 'm', 'e', 's', 's', 'a', 'g', 'e', ' ', 'i', 'n', ' ', 'a', ' ', 'b', 'o', 't', 't', 'l', 'e' };
 
@@ -1591,9 +1516,7 @@ void network_game_generate_join_game_token(
 	csmemcpy(join_token, join_token_seed, MIN(NETWORK_JOIN_GAME_TOKEN_SIZE, sizeof(join_token_seed)));
 }
 
-void network_game_server_get_nonce(
-	network_game_server *server,
-	s_transport_secure_nonce *nonce)
+void network_game_server_get_nonce(network_game_server *server, s_transport_secure_nonce *nonce)
 {
 	match_assert(THIS_FILE, 1818, server);
 	match_assert(THIS_FILE, 1819, nonce);
@@ -1601,9 +1524,7 @@ void network_game_server_get_nonce(
 	*nonce = server->nonce;
 }
 
-network_machine *network_game_server_get_client_machine(
-	network_game_server *server,
-	network_client_machine *client_machine)
+network_machine *network_game_server_get_client_machine(network_game_server *server, network_client_machine *client_machine)
 {
 	network_machine *machine;
 
@@ -1616,26 +1537,19 @@ network_machine *network_game_server_get_client_machine(
 	return machine;
 }
 
-void network_game_server_get_client_machine_address(
-	network_game_server *server,
-	network_client_machine *client_machine,
-	transport_address *address)
+void network_game_server_get_client_machine_address(network_game_server *server, network_client_machine *client_machine, transport_address *address)
 {
 	network_game_server_client_channel_get_address(server, client_machine, address);
 }
 
-network_client_machine *network_game_server_get_client_machine_at_index(
-	network_game_server *server,
-	int index)
+network_client_machine *network_game_server_get_client_machine_at_index(network_game_server *server, int index)
 {
 	match_assert(THIS_FILE, 1855, server && (index<MAXIMUM_NETWORK_MACHINE_COUNT));
 
 	return &server->client_machines[index];
 }
 
-network_client_machine *network_game_server_get_client_machine_at_address(
-	network_game_server *server,
-	transport_address const *client_address)
+network_client_machine *network_game_server_get_client_machine_at_address(network_game_server *server, transport_address const *client_address)
 {
 	network_client_machine *result = NULL;
 	long i;
@@ -1668,10 +1582,7 @@ network_client_machine *network_game_server_get_client_machine_at_address(
 	return result;
 }
 
-network_client_machine *network_game_server_get_client_machine_at_connection(
-	network_game_server *server,
-	network_connection const *connection,
-	long channel_index)
+network_client_machine *network_game_server_get_client_machine_at_connection(network_game_server *server, network_connection const *connection, long channel_index)
 {
 	network_client_machine *result = NULL;
 	long i;
@@ -1702,16 +1613,14 @@ network_client_machine *network_game_server_get_client_machine_at_connection(
 	return result;
 }
 
-network_game_data *network_game_server_get_game(
-	network_game_server *server)
+network_game_data *network_game_server_get_game(network_game_server *server)
 {
 	match_assert(THIS_FILE, 1937, server);
 
 	return &server->game;
 }
 
-unsigned long network_game_server_get_oldest_client_update_received(
-	network_game_server *server)
+unsigned long network_game_server_get_oldest_client_update_received(network_game_server *server)
 {
 	unsigned long oldest_update = LONG_MAX;
 	long i;
@@ -1729,17 +1638,14 @@ unsigned long network_game_server_get_oldest_client_update_received(
 	return oldest_update;
 }
 
-bool network_game_server_game_can_start(
-	network_game_server *server)
+bool network_game_server_game_can_start(network_game_server *server)
 {
 	match_assert(THIS_FILE, 1963, server);
 
 	return server->state == _network_game_server_state_pregame && server->game.player_count >= server->game.minimum_players;
 }
 
-void network_game_server_pause_countdown(
-	network_game_server *server,
-	bool pause)
+void network_game_server_pause_countdown(network_game_server *server, bool pause)
 {
 	match_assert(THIS_FILE, 1973, server);
 
@@ -1751,9 +1657,7 @@ void network_game_server_pause_countdown(
 	server->countdown.paused = pause;
 }
 
-void network_game_server_change_map_name(
-	network_game_server *server,
-	char const *map_name)
+void network_game_server_change_map_name(network_game_server *server, char const *map_name)
 {
 	long machine_index;
 
@@ -1778,9 +1682,7 @@ void network_game_server_change_map_name(
 	}
 }
 
-void network_game_server_change_game_variant(
-	network_game_server *server,
-	game_variant *variant)
+void network_game_server_change_game_variant(network_game_server *server, game_variant *variant)
 {
 	match_assert(THIS_FILE, 2020, server && variant);
 	match_assert(THIS_FILE, 2021, server->state == _network_game_server_state_pregame);
@@ -1793,10 +1695,7 @@ void network_game_server_change_game_variant(
 	}
 }
 
-bool network_game_server_build_rejection_message(
-	long message_buffer_size,
-	long *message_length,
-	void *message_buffer)
+bool network_game_server_build_rejection_message(long message_buffer_size, long *message_length, void *message_buffer)
 {
 	message_server_machine_rejected rejection = { _rejection_code_game_is_full };
 	bool success = false;
@@ -1821,9 +1720,7 @@ bool network_game_server_build_rejection_message(
 	return success;
 }
 
-bool network_game_server_send_message_to_all_machines(
-	network_game_server *server,
-	unsigned short *message)
+bool network_game_server_send_message_to_all_machines(network_game_server *server, unsigned short *message)
 {
 	bool success = true;
 	long i;
@@ -1854,10 +1751,7 @@ bool network_game_server_send_message_to_all_machines(
 	return success;
 }
 
-bool network_game_server_send_message_to_machine(
-	network_game_server *server,
-	network_client_machine *client_machine,
-	unsigned short *message)
+bool network_game_server_send_message_to_machine(network_game_server *server, network_client_machine *client_machine, unsigned short *message)
 {
 	match_assert(THIS_FILE, 2102, server);
 	match_assert(THIS_FILE, 2103, client_machine);
@@ -1866,10 +1760,7 @@ bool network_game_server_send_message_to_machine(
 	return network_game_server_client_channel_send_reliable(server, client_machine, message);
 }
 
-bool network_game_server_send_message_unreliable(
-	network_game_server *server,
-	transport_address const *address,
-	unsigned short *message)
+bool network_game_server_send_message_unreliable(network_game_server *server, transport_address const *address, unsigned short *message)
 {
 	match_assert(THIS_FILE, 2114, server);
 	match_assert(THIS_FILE, 2115, address);
@@ -1880,8 +1771,7 @@ bool network_game_server_send_message_unreliable(
 
 /* ---------- private code */
 
-static long network_game_server_find_free_client_machine_index(
-	network_game_server *server)
+static long network_game_server_find_free_client_machine_index(network_game_server *server)
 {
 	long result = NONE;
 	long i;
@@ -1898,8 +1788,7 @@ static long network_game_server_find_free_client_machine_index(
 	return result;
 }
 
-static bool network_game_server_handle_public_endpoint(
-	network_game_server *server)
+static bool network_game_server_handle_public_endpoint(network_game_server *server)
 {
 	byte datagram_buffer[MAXIMUM_SERVER_DATAGRAM_SIZE];
 	message_header *message = (message_header *)datagram_buffer;
@@ -1922,8 +1811,7 @@ static bool network_game_server_handle_public_endpoint(
 	return success;
 }
 
-static void network_game_server_clear_client_machine(
-	network_client_machine *client_machine)
+static void network_game_server_clear_client_machine(network_client_machine *client_machine)
 {
 	match_assert(THIS_FILE, 2170, client_machine);
 
@@ -1935,8 +1823,7 @@ static void network_game_server_clear_client_machine(
 	client_machine->flags = 0;
 }
 
-static bool network_game_server_handle_client_machines(
-	network_game_server *server)
+static bool network_game_server_handle_client_machines(network_game_server *server)
 {
 	bool success = true;
 	long i;
@@ -2004,8 +1891,7 @@ static bool network_game_server_handle_client_machines(
 	return success;
 }
 
-static bool network_game_server_idle_postgame_tasks(
-	network_game_server *server)
+static bool network_game_server_idle_postgame_tasks(network_game_server *server)
 {
 	unsigned long now = system_milliseconds();
 	bool success = true;
@@ -2025,8 +1911,7 @@ static bool network_game_server_idle_postgame_tasks(
 	return success;
 }
 
-static bool network_game_server_idle_pregame_tasks(
-	network_game_server *server)
+static bool network_game_server_idle_pregame_tasks(network_game_server *server)
 {
 	long now = system_milliseconds();
 	bool success = true;
@@ -2142,8 +2027,7 @@ static bool network_game_server_idle_pregame_tasks(
 	return success;
 }
 
-static bool network_game_server_have_all_machines_have_precached(
-	network_game_server *server)
+static bool network_game_server_have_all_machines_have_precached(network_game_server *server)
 {
 	bool all_machines_have_precached = true;
 	long i;
@@ -2167,8 +2051,7 @@ static bool network_game_server_have_all_machines_have_precached(
 	return all_machines_have_precached;
 }
 
-static bool network_game_server_setup_game_from_playlist(
-	network_game_server *server)
+static bool network_game_server_setup_game_from_playlist(network_game_server *server)
 {
 	bool succeeded = false;
 	char const *user_selected_map;
@@ -2203,8 +2086,7 @@ static bool network_game_server_setup_game_from_playlist(
 	return succeeded;
 }
 
-static short network_game_server_number_of_machines_connected(
-	network_game_server *server)
+static short network_game_server_number_of_machines_connected(network_game_server *server)
 {
 	short machine_count = 0;
 	long machine_index;
@@ -2222,8 +2104,7 @@ static short network_game_server_number_of_machines_connected(
 	return machine_count;
 }
 
-static void network_game_server_dump(
-	network_game_server *server)
+static void network_game_server_dump(network_game_server *server)
 {
 	long machine_index;
 
@@ -2265,9 +2146,7 @@ static void network_game_server_dump(
 	network_event("*************END*************");
 }
 
-static void dump_network_game_data(
-	char *prefix,
-	network_game_data *game)
+static void dump_network_game_data(char *prefix, network_game_data *game)
 {
 	long i;
 	long player_index;
@@ -2295,8 +2174,7 @@ static void dump_network_game_data(
 	network_event("%snumber_of_games_played %d", prefix, game->number_of_games_played);
 }
 
-static long countdown_timer_get_time_remaining(
-	countdown_timer *timer)
+static long countdown_timer_get_time_remaining(countdown_timer *timer)
 {
 	long time_remaining;
 
@@ -2307,8 +2185,7 @@ static long countdown_timer_get_time_remaining(
 	return time_remaining;
 }
 
-static void countdown_timer_update(
-	countdown_timer *timer)
+static void countdown_timer_update(countdown_timer *timer)
 {
 	long current_time = system_milliseconds();
 
@@ -2329,10 +2206,7 @@ static void countdown_timer_update(
 	timer->last_update_time = current_time;
 }
 
-static void countdown_timer_increment(
-	countdown_timer *timer,
-	long adjustment,
-	long maximum)
+static void countdown_timer_increment(countdown_timer *timer, long adjustment, long maximum)
 {
 	countdown_timer_update(timer);
 	match_assert(THIS_FILE, 2659, adjustment >= 0);
@@ -2350,9 +2224,7 @@ static void countdown_timer_increment(
 	match_assert(THIS_FILE, 2672, timer->time_remaining >= 0);
 }
 
-static void countdown_timer_decrement(
-	countdown_timer *timer,
-	long adjustment)
+static void countdown_timer_decrement(countdown_timer *timer, long adjustment)
 {
 	countdown_timer_update(timer);
 	match_assert(THIS_FILE, 2683, adjustment >= 0);
@@ -2369,9 +2241,7 @@ static void countdown_timer_decrement(
 	match_assert(THIS_FILE, 2694, timer->time_remaining >= 0);
 }
 
-static void countdown_timer_set_time_remaining(
-	countdown_timer *timer,
-	long time_remaining)
+static void countdown_timer_set_time_remaining(countdown_timer *timer, long time_remaining)
 {
 	long current_time = system_milliseconds();
 
@@ -2380,18 +2250,14 @@ static void countdown_timer_set_time_remaining(
 	match_assert(THIS_FILE, 2708, timer->time_remaining >= 0);
 }
 
-static bool network_game_server_client_channel_exists(
-	network_game_server *server,
-	network_client_machine *client_machine)
+static bool network_game_server_client_channel_exists(network_game_server *server, network_client_machine *client_machine)
 {
 	match_assert(THIS_FILE, 2721, client_machine);
 
 	return client_machine->channel_index != NONE;
 }
 
-static bool network_game_server_client_channel_connected(
-	network_game_server *server,
-	network_client_machine *client_machine)
+static bool network_game_server_client_channel_connected(network_game_server *server, network_client_machine *client_machine)
 {
 	bool connected = false;
 
@@ -2406,9 +2272,7 @@ static bool network_game_server_client_channel_connected(
 	return connected;
 }
 
-static bool network_game_server_client_channel_closed(
-	network_game_server *server,
-	network_client_machine *client_machine)
+static bool network_game_server_client_channel_closed(network_game_server *server, network_client_machine *client_machine)
 {
 	bool closed = true;
 
@@ -2424,9 +2288,7 @@ static bool network_game_server_client_channel_closed(
 	return closed;
 }
 
-static void network_game_server_client_channel_close(
-	network_game_server *server,
-	network_client_machine *client_machine)
+static void network_game_server_client_channel_close(network_game_server *server, network_client_machine *client_machine)
 {
 	match_assert(THIS_FILE, 2763, client_machine);
 
@@ -2441,9 +2303,7 @@ static void network_game_server_client_channel_close(
 	}
 }
 
-static void network_game_server_client_channel_delete(
-	network_game_server *server,
-	network_client_machine *client_machine)
+static void network_game_server_client_channel_delete(network_game_server *server, network_client_machine *client_machine)
 {
 	match_assert(THIS_FILE, 2781, client_machine);
 
@@ -2454,10 +2314,7 @@ static void network_game_server_client_channel_delete(
 	}
 }
 
-static void network_game_server_client_channel_get_address(
-	network_game_server *server,
-	network_client_machine *client_machine,
-	transport_address *address)
+static void network_game_server_client_channel_get_address(network_game_server *server, network_client_machine *client_machine, transport_address *address)
 {
 	c_network_channel *channel;
 
@@ -2474,9 +2331,7 @@ static void network_game_server_client_channel_get_address(
 	}
 }
 
-static bool network_game_server_client_channel_idle(
-	network_game_server *server,
-	network_client_machine *client_machine)
+static bool network_game_server_client_channel_idle(network_game_server *server, network_client_machine *client_machine)
 {
 	c_network_channel *channel;
 
@@ -2487,10 +2342,7 @@ static bool network_game_server_client_channel_idle(
 	return !channel->closed();
 }
 
-static bool network_game_server_client_channel_send_reliable(
-	network_game_server *server,
-	network_client_machine *client_machine,
-	message_header *message)
+static bool network_game_server_client_channel_send_reliable(network_game_server *server, network_client_machine *client_machine, message_header *message)
 {
 	bool success = false;
 	c_network_channel *channel;
@@ -2544,37 +2396,26 @@ static bool network_game_server_client_channel_send_reliable(
 	return success;
 }
 
-static bool network_game_server_client_channel_read(
-	network_game_server *server,
-	network_client_machine *client_machine,
-	message_header *message_buffer,
-	long message_buffer_size,
-	long *message_size)
+static bool network_game_server_client_channel_read(network_game_server *server, network_client_machine *client_machine, message_header *message_buffer, long message_buffer_size, long *message_size)
 {
 	return false;
 }
 
-static bool network_game_server_out_of_band_channel_create(
-	network_game_server *server)
+static bool network_game_server_out_of_band_channel_create(network_game_server *server)
 {
 	return true;
 }
 
-static void network_game_server_out_of_band_channel_delete(
-	network_game_server *server)
+static void network_game_server_out_of_band_channel_delete(network_game_server *server)
 {
 }
 
-static bool network_game_server_out_of_band_channel_idle(
-	network_game_server *server)
+static bool network_game_server_out_of_band_channel_idle(network_game_server *server)
 {
 	return true;
 }
 
-static bool network_game_server_out_of_band_channel_send_unreliable(
-	network_game_server *server,
-	transport_address const *address,
-	message_header *message)
+static bool network_game_server_out_of_band_channel_send_unreliable(network_game_server *server, transport_address const *address, message_header *message)
 {
 	c_network_message_gateway *gateway = network_message_gateway_get();
 	bool success = false;
@@ -2597,12 +2438,7 @@ static bool network_game_server_out_of_band_channel_send_unreliable(
 	return success;
 }
 
-static bool network_game_server_out_of_band_channel_read(
-	network_game_server *server,
-	message_header *message_buffer,
-	long message_buffer_size,
-	long *message_size,
-	transport_address *address)
+static bool network_game_server_out_of_band_channel_read(network_game_server *server, message_header *message_buffer, long message_buffer_size, long *message_size, transport_address *address)
 {
 	return false;
 }

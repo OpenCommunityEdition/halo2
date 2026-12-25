@@ -35,6 +35,8 @@ enum
 struct bitmap_data;
 union point2d;
 union real_rectangle2d;
+union argb_color;
+union real_argb_color;
 
 /* ---------- types */
 
@@ -57,12 +59,6 @@ void interface_initialize_for_new_map(void);
 void interface_dispose_from_old_map(void);
 long interface_get_tag_index(short interface_tag_index);
 void interface_draw_bitmap(bitmap_data const *bitmap, point2d const *point, real_rectangle2d const *clip, real scale, real theta, real fade);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-union argb_color;
-union real_argb_color;
-
 argb_color *interface_get_rgb_color(short interface_color_table_index, short color_index, argb_color *color);
 real_argb_color *interface_get_real_argb_color(short interface_color_table_index, short color_index, real_argb_color *color);
 void interface_draw_bitmap_modulated(bitmap_data const *bitmap, point2d const *point, real_rectangle2d const *clip, real scale, real theta, real_argb_color const *modulated_color, short shader_type);

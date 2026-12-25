@@ -15,7 +15,6 @@
 		debug_xbox_memory_consumer(name, THIS_FILE, line); \
 	} while (0)
 
-/* The original file and line are spelled out: they are part of the code being matched. */
 #define match_malloc(file, line, size) debug_malloc(size, false, file, line, NULL, NULL, NULL)
 #define match_free(file, line, pointer) debug_free(pointer, file, line)
 

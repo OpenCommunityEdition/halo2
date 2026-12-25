@@ -15,13 +15,7 @@ void c_network_message_type_collection::clear_message_types()
 	csmemset(m_message_types, 0, sizeof(m_message_types));
 }
 
-void c_network_message_type_collection::register_message_type(
-	long message_type,
-	char const *message_type_name,
-	long message_type_flags,
-	long message_size,
-	t_encode_function encode_function,
-	t_decode_function decode_function)
+void c_network_message_type_collection::register_message_type(long message_type, char const *message_type_name, long message_type_flags, long message_size, t_encode_function encode_function, t_decode_function decode_function)
 {
 	match_assert(THIS_FILE, 33, message_type>=0 && message_type<k_network_message_type_count);
 	match_assert(THIS_FILE, 34, message_type_name);

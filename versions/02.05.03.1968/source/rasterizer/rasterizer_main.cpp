@@ -26,8 +26,7 @@
 
 /* ---------- public code */
 
-void rasterizer_initialize_for_new_map(
-	void)
+void rasterizer_initialize_for_new_map(void)
 {
 	s_game_globals *game_globals= scenario_get_game_globals();
 
@@ -45,19 +44,16 @@ void rasterizer_initialize_for_new_map(
 	global_rasterizer_state.pass_index= _render_layer_none;
 }
 
-void rasterizer_initialize_for_new_structure_bsp(
-	void)
+void rasterizer_initialize_for_new_structure_bsp(void)
 {
 	rasterizer_flush_palettes_for_new_bsp();
 }
 
-void rasterizer_dispose_from_old_structure_bsp(
-	void)
+void rasterizer_dispose_from_old_structure_bsp(void)
 {
 }
 
-void rasterizer_dispose_from_old_map(
-	void)
+void rasterizer_dispose_from_old_map(void)
 {
 	c_rasterizer_primitive_list::dispose_from_map();
 	rasterizer_cinematics_dispose_from_old_map();
@@ -65,8 +61,7 @@ void rasterizer_dispose_from_old_map(
 	global_rasterizer_data= NULL;
 }
 
-void rasterizer_frame_update(
-	real dt)
+void rasterizer_frame_update(real dt)
 {
 	global_frame_parameters.dt= dt;
 	if (!rasterizer_recreate_device())
@@ -76,8 +71,7 @@ void rasterizer_frame_update(
 	rasterizer_plasma_lights_update(dt);
 }
 
-bool rasterizer_lightmaps_available(
-	void)
+bool rasterizer_lightmaps_available(void)
 {
 	bool lightmaps_available= stencilshadow_control.lightmaps && global_structure_lightmap_get();
 

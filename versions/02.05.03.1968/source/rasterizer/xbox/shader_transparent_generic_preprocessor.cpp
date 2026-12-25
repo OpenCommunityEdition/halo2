@@ -166,9 +166,7 @@ static long const alpha_output_mappings[NUMBER_OF_SHADER_TRANSPARENT_GENERIC_STA
 
 /* ---------- public code */
 
-bool shader_transparent_generic_create(
-	shader const *base_shader,
-	struct pixel_shader *pixel_shader)
+bool shader_transparent_generic_create(shader const *base_shader, struct pixel_shader *pixel_shader)
 {
 	bool success = true;
 	_shader_transparent_generic const *generic = NULL;
@@ -267,9 +265,7 @@ bool shader_transparent_generic_create(
 
 /* ---------- private code */
 
-static long shader_stage_color_input(
-	short register_index,
-	short mapping_index)
+static long shader_stage_color_input(short register_index, short mapping_index)
 {
 	long result = 0;
 
@@ -288,8 +284,7 @@ static long shader_stage_color_input(
 	return result;
 }
 
-static long shader_stage_color_output(
-	short register_index)
+static long shader_stage_color_output(short register_index)
 {
 	long result = 0;
 
@@ -300,8 +295,7 @@ static long shader_stage_color_output(
 	return result;
 }
 
-static long shader_stage_color_output_flags(
-	shader_transparent_generic_stage const *stage)
+static long shader_stage_color_output_flags(shader_transparent_generic_stage const *stage)
 {
 	long flags = 0;
 
@@ -330,9 +324,7 @@ static long shader_stage_color_output_flags(
 	return flags;
 }
 
-static long shader_stage_alpha_input(
-	short register_index,
-	short mapping_index)
+static long shader_stage_alpha_input(short register_index, short mapping_index)
 {
 	long result = 0;
 
@@ -351,8 +343,7 @@ static long shader_stage_alpha_input(
 	return result;
 }
 
-static long shader_stage_alpha_output(
-	short register_index)
+static long shader_stage_alpha_output(short register_index)
 {
 	long result = 0;
 
@@ -363,8 +354,7 @@ static long shader_stage_alpha_output(
 	return result;
 }
 
-static long shader_stage_alpha_output_flags(
-	shader_transparent_generic_stage const *stage)
+static long shader_stage_alpha_output_flags(shader_transparent_generic_stage const *stage)
 {
 	long flags = 0;
 
@@ -381,9 +371,7 @@ static long shader_stage_alpha_output_flags(
 	return flags;
 }
 
-static bool shader_map_verify(
-	shader_transparent_generic_map const *map,
-	short map_index)
+static bool shader_map_verify(shader_transparent_generic_map const *map, short map_index)
 {
 	bool success = true;
 
@@ -398,9 +386,7 @@ static bool shader_map_verify(
 	return success;
 }
 
-static bool shader_stage_verify(
-	shader_transparent_generic_stage const *stage,
-	short stage_index)
+static bool shader_stage_verify(shader_transparent_generic_stage const *stage, short stage_index)
 {
 	bool success = true;
 

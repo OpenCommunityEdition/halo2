@@ -199,20 +199,17 @@ static s_render_target_state render_target_state;
 
 /* ---------- public code */
 
-void vertex_shader_lruv_delete_block_proc(
-	long block_index)
+void vertex_shader_lruv_delete_block_proc(long block_index)
 {
 	submit_globals.gpu_frontend.delete_cached_vertex_shader_block(block_index);
 }
 
-bool vertex_shader_lruv_locked_block_proc(
-	long block_index)
+bool vertex_shader_lruv_locked_block_proc(long block_index)
 {
 	return false;
 }
 
-void rasterizer_submit_initialize(
-	void)
+void rasterizer_submit_initialize(void)
 {
 	render_target_state.valid= false;
 	render_target_state.target= NULL;
@@ -225,11 +222,7 @@ void rasterizer_submit_initialize(
 		vertex_shader_lruv_delete_block_proc, vertex_shader_lruv_locked_block_proc, NULL);
 }
 
-bool rasterizer_submit_indices(
-	unsigned long type,
-	word const *indices,
-	long index_count,
-	long shader_index)
+bool rasterizer_submit_indices(unsigned long type, word const *indices, long index_count, long shader_index)
 {
 	bool success= true;
 
@@ -244,10 +237,7 @@ bool rasterizer_submit_indices(
 	return success;
 }
 
-bool rasterizer_submit_primitive(
-	unsigned long type,
-	short start_vertex,
-	long primitive_count)
+bool rasterizer_submit_primitive(unsigned long type, short start_vertex, long primitive_count)
 {
 	bool success= true;
 
@@ -257,8 +247,7 @@ bool rasterizer_submit_primitive(
 	return success;
 }
 
-bool rasterizer_submit_vertex_shader(
-	short vertex_shader_index)
+bool rasterizer_submit_vertex_shader(short vertex_shader_index)
 {
 	bool success= true;
 	vertex_shader_desc const *desc= &vertex_shader_table[vertex_shader_index];
@@ -273,9 +262,7 @@ bool rasterizer_submit_vertex_shader(
 	return success;
 }
 
-inline long c_gpu_frontend::get_shader_start_index(
-	long vertex_shader_index,
-	bool *shader_cached)
+inline long c_gpu_frontend::get_shader_start_index(long vertex_shader_index, bool *shader_cached)
 {
 	bool success= false;
 	long shader_start_index= NONE;
@@ -328,8 +315,7 @@ inline long c_gpu_frontend::get_shader_start_index(
 	return shader_start_index;
 }
 
-inline void c_gpu_frontend::resolve(
-	void)
+inline void c_gpu_frontend::resolve(void)
 {
 	bool resolved= false;
 
@@ -362,8 +348,7 @@ inline void c_gpu_frontend::resolve(
 	}
 }
 
-inline void c_gpu_frontend::build_declarations(
-	D3DVERTEXATTRIBUTEFORMAT *attribute_format)
+inline void c_gpu_frontend::build_declarations(D3DVERTEXATTRIBUTEFORMAT *attribute_format)
 {
 	long input_index;
 	long stream_index;
@@ -421,18 +406,14 @@ inline void c_gpu_frontend::build_declarations(
 	clear_shader_inputs();
 }
 
-bool rasterizer_submit_vertex_shader_code(
-	short vertex_shader_index)
+bool rasterizer_submit_vertex_shader_code(short vertex_shader_index)
 {
 	submit_globals.gpu_frontend.set_shader_code(vertex_shader_index);
 
 	return true;
 }
 
-bool rasterizer_submit_vertex_shader_constant(
-	long register_index,
-	void const *data,
-	unsigned long count)
+bool rasterizer_submit_vertex_shader_constant(long register_index, void const *data, unsigned long count)
 {
 	bool success= true;
 
@@ -441,8 +422,7 @@ bool rasterizer_submit_vertex_shader_constant(
 	return success;
 }
 
-bool rasterizer_submit_pixel_shader(
-	pixel_shader *pixel_shader)
+bool rasterizer_submit_pixel_shader(pixel_shader *pixel_shader)
 {
 	bool success= true;
 
@@ -451,8 +431,7 @@ bool rasterizer_submit_pixel_shader(
 	return success;
 }
 
-bool rasterizer_submit_viewport(
-	D3DVIEWPORT8 *viewport)
+bool rasterizer_submit_viewport(D3DVIEWPORT8 *viewport)
 {
 	bool success= true;
 
@@ -461,9 +440,7 @@ bool rasterizer_submit_viewport(
 	return success;
 }
 
-bool rasterizer_submit_texture(
-	unsigned long stage,
-	D3DBaseTexture *texture)
+bool rasterizer_submit_texture(unsigned long stage, D3DBaseTexture *texture)
 {
 	bool success= true;
 
@@ -472,10 +449,7 @@ bool rasterizer_submit_texture(
 	return success;
 }
 
-bool rasterizer_submit_render_target(
-	D3DSurface const *target,
-	D3DSurface const *z_stencil,
-	bool tiled)
+bool rasterizer_submit_render_target(D3DSurface const *target, D3DSurface const *z_stencil, bool tiled)
 {
 	bool success= true;
 
@@ -498,30 +472,22 @@ bool rasterizer_submit_render_target(
 	return success;
 }
 
-void rasterizer_submit_stream_and_declaration_flush(
-	void)
+void rasterizer_submit_stream_and_declaration_flush(void)
 {
 	submit_globals.gpu_frontend.resolve();
 }
 
-void rasterizer_submit_declaration(
-	rasterizer_vertex_declaration const *declaration,
-	long stream_index)
+void rasterizer_submit_declaration(rasterizer_vertex_declaration const *declaration, long stream_index)
 {
 	submit_globals.gpu_frontend.set_shader_input_declaration(declaration, stream_index);
 }
 
-void rasterizer_submit_stream_and_declaration(
-	D3DVertexBuffer *vertex_buffer,
-	unsigned long stride,
-	unsigned long offset,
-	rasterizer_vertex_declaration const *declaration)
+void rasterizer_submit_stream_and_declaration(D3DVertexBuffer *vertex_buffer, unsigned long stride, unsigned long offset, rasterizer_vertex_declaration const *declaration)
 {
 	submit_globals.gpu_frontend.set_stream_and_declaration(vertex_buffer, stride, offset, declaration);
 }
 
-void rasterizer_submit_vertex_buffer(
-	rasterizer_vertex_buffer const *vertex_buffer)
+void rasterizer_submit_vertex_buffer(rasterizer_vertex_buffer const *vertex_buffer)
 {
 	match_assert(THIS_FILE, 654, vertex_buffer);
 
@@ -531,8 +497,7 @@ void rasterizer_submit_vertex_buffer(
 		vertex_buffer->default_vertex_offset_bytes, rasterizer_vertex_get_declaration(vertex_buffer->type));
 }
 
-void rasterizer_synchronize_textures(
-	void)
+void rasterizer_synchronize_textures(void)
 {
 	for (long stage= 0; stage<k_maximum_submit_textures; stage++)
 	{

@@ -134,15 +134,7 @@ void main_render_pregame(void)
 	render_frame_pregame(&pregame_window);
 }
 
-static void main_render_window_update(
-	render_window *window,
-	long window_type,
-	long player_window_index,
-	long player_window_count,
-	long user_index,
-	char controller_index,
-	observer_result const *observer,
-	real_matrix4x3 const *camera_effect_matrix)
+static void main_render_window_update(render_window *window, long window_type, long player_window_index, long player_window_count, long user_index, char controller_index, observer_result const *observer, real_matrix4x3 const *camera_effect_matrix)
 {
 	window->window_type = window_type;
 	window->player_window_index = player_window_index;

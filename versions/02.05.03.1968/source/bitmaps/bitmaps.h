@@ -199,7 +199,7 @@ short bitmap_format_get_bits_per_pixel(short format);
 bool bitmap_format_is_compressed(short format);
 unsigned long bitmap_format_to_a8r8g8b8(short format, void const *mipmap_address, long pixel_index);
 unsigned long bitmap_2d_get_pixel(bitmap_data const *bitmap, real_point2d const *point, real lod);
-unsigned long bitmap_cube_map_get_pixel(bitmap_data const *, real_vector3d const *);
+unsigned long bitmap_cube_map_get_pixel(bitmap_data const *bitmap, real_vector3d const *vector);
 void bitmap_3d_slice_extract(bitmap_data const *source_bitmap, short source_mipmap_index, short source_slice_index, bitmap_data *slice_bitmap);
 void bitmap_3d_slice_insert(bitmap_data const *slice_bitmap, bitmap_data *destination_bitmap, short destination_mipmap_index, short destination_slice_index);
 void bitmap_cube_map_face_extract(bitmap_data const *source_bitmap, short source_mipmap_index, short source_face_index, bitmap_data *face_bitmap);

@@ -360,12 +360,9 @@ struct s_structure_precomputed_lighting
 /* ---------- prototypes */
 
 unsigned long *structure_bsp_get_cluster_pvs(structure_bsp const *structure_bsp, short cluster_index);
-void structure_bsp_find_material_for_strip_index(structure_bsp *, long, long, long *, long *, long *);
+void structure_bsp_find_material_for_strip_index(structure_bsp *structure_bsp, long cluster_index, long section_strip_index, long *lightmap_group_index, long *part_index, long *part_strip_index);
 bool structure_bsp_cluster_data_available(structure_cluster const *cluster);
 structure_cluster_data const *structure_bsp_cluster_get_cached_data(structure_cluster const *cluster);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
 unsigned char *structure_bsp_get_cluster_encoded_sound_data(structure_bsp *structure_bsp, short row_index, short column_index);
 unsigned char structure_bsp_get_cluster_encoded_sound_distance(structure_bsp *structure_bsp, short from_cluster_index, short to_cluster_index);
 

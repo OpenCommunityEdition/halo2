@@ -12,10 +12,7 @@
 
 /* ---------- public code */
 
-void rasterizer_error(
-	HRESULT hr,
-	char const *format,
-	...)
+void rasterizer_error(HRESULT hr, char const *format, ...)
 {
 	char const *error_name_string= "<unknown error>";
 	char error_line_string[1024];

@@ -68,8 +68,7 @@ static s_rasterizer_memory_globals rasterizer_memory_globals;
 
 /* ---------- public code */
 
-void rasterizer_memory_initialize(
-	void)
+void rasterizer_memory_initialize(void)
 {
 	long pool_index;
 
@@ -100,12 +99,7 @@ void rasterizer_memory_initialize(
 	rasterizer_memory_globals.initialized= true;
 }
 
-void rasterizer_memory_set_cost(
-	s_rasterizer_memory_cost *cost,
-	real cost_scale,
-	long CPU_memory_in_bytes,
-	long GPU_memory_in_bytes,
-	real GPU_frontend_cost)
+void rasterizer_memory_set_cost(s_rasterizer_memory_cost *cost, real cost_scale, long CPU_memory_in_bytes, long GPU_memory_in_bytes, real GPU_frontend_cost)
 {
 	match_assert(THIS_FILE, 123, cost);
 	match_assert(THIS_FILE, 124, cost_scale>0.0f && cost_scale<=1.0f);
@@ -128,17 +122,14 @@ void rasterizer_memory_set_cost(
 	cost->GPU_frontend_cost= GPU_frontend_cost;
 }
 
-void rasterizer_memory_zero_cost(
-	s_rasterizer_memory_cost *result)
+void rasterizer_memory_zero_cost(s_rasterizer_memory_cost *result)
 {
 	match_assert(THIS_FILE, 151, result);
 
 	csmemset(result, 0, sizeof(*result));
 }
 
-void rasterizer_memory_add_cost(
-	s_rasterizer_memory_cost const *cost,
-	s_rasterizer_memory_cost *result)
+void rasterizer_memory_add_cost(s_rasterizer_memory_cost const *cost, s_rasterizer_memory_cost *result)
 {
 	match_assert(THIS_FILE, 161, cost);
 	match_assert(THIS_FILE, 162, result);
@@ -148,10 +139,7 @@ void rasterizer_memory_add_cost(
 	result->GPU_frontend_cost+= cost->GPU_frontend_cost;
 }
 
-void rasterizer_memory_add_cost_difference(
-	s_rasterizer_memory_cost const *higher_cost,
-	s_rasterizer_memory_cost const *lower_cost,
-	s_rasterizer_memory_cost *result)
+void rasterizer_memory_add_cost_difference(s_rasterizer_memory_cost const *higher_cost, s_rasterizer_memory_cost const *lower_cost, s_rasterizer_memory_cost *result)
 {
 	match_assert(THIS_FILE, 176, higher_cost);
 	match_assert(THIS_FILE, 177, lower_cost);
@@ -162,10 +150,7 @@ void rasterizer_memory_add_cost_difference(
 	result->GPU_frontend_cost+= higher_cost->GPU_frontend_cost - lower_cost->GPU_frontend_cost;
 }
 
-bool rasterizer_memory_compare_costs(
-	s_rasterizer_memory_cost const *cost,
-	s_rasterizer_memory_cost const *target_cost,
-	bool ignore_GPU_frontend_cost)
+bool rasterizer_memory_compare_costs(s_rasterizer_memory_cost const *cost, s_rasterizer_memory_cost const *target_cost, bool ignore_GPU_frontend_cost)
 {
 	bool result= false;
 
@@ -182,8 +167,7 @@ bool rasterizer_memory_compare_costs(
 	return result;
 }
 
-long rasterizer_memory_bytes_remaining(
-	long pool)
+long rasterizer_memory_bytes_remaining(long pool)
 {
 	long bytes_available= 0;
 
@@ -206,8 +190,7 @@ long rasterizer_memory_bytes_remaining(
 	return bytes_available;
 }
 
-void rasterizer_memory_reset(
-	bool swap_GPU_memory_pools)
+void rasterizer_memory_reset(bool swap_GPU_memory_pools)
 {
 	match_assert(THIS_FILE, 239, rasterizer_memory_globals.initialized);
 
@@ -236,16 +219,14 @@ void rasterizer_memory_reset(
 	}
 }
 
-real rasterizer_memory_GPU_frontend_remaining(
-	void)
+real rasterizer_memory_GPU_frontend_remaining(void)
 {
 	match_assert(THIS_FILE, 283, rasterizer_memory_globals.GPU_frontend_remaining>=0.0f);
 
 	return rasterizer_memory_globals.GPU_frontend_remaining;
 }
 
-void rasterizer_memory_GPU_frontend_allocate_from_cost(
-	s_rasterizer_memory_cost const *cost)
+void rasterizer_memory_GPU_frontend_allocate_from_cost(s_rasterizer_memory_cost const *cost)
 {
 	match_assert(THIS_FILE, 290, cost);
 	match_assert(THIS_FILE, 291, cost->GPU_frontend_cost>=0.0f);
@@ -257,10 +238,7 @@ void rasterizer_memory_GPU_frontend_allocate_from_cost(
 	}
 }
 
-long rasterizer_memory_allocate(
-	long pool,
-	long element_count,
-	long element_size)
+long rasterizer_memory_allocate(long pool, long element_count, long element_size)
 {
 	long result= NONE;
 	long block_size= element_count*element_size;
@@ -294,11 +272,7 @@ long rasterizer_memory_allocate(
 	return result;
 }
 
-long rasterizer_memory_allocate_vertex_buffer(
-	long vertex_type,
-	long vertex_count,
-	long vertex_data_designator,
-	long actual_vertex_offset_bytes)
+long rasterizer_memory_allocate_vertex_buffer(long vertex_type, long vertex_count, long vertex_data_designator, long actual_vertex_offset_bytes)
 {
 	long vertex_buffer_index= NONE;
 	rasterizer_vertex_buffer *vertex_buffer= NULL;
@@ -328,9 +302,7 @@ long rasterizer_memory_allocate_vertex_buffer(
 	return vertex_buffer_index;
 }
 
-void *rasterizer_memory_allocate_from_CPU_puddle(
-	long element_count,
-	long element_size)
+void *rasterizer_memory_allocate_from_CPU_puddle(long element_count, long element_size)
 {
 	void *result= NULL;
 
@@ -347,8 +319,7 @@ void *rasterizer_memory_allocate_from_CPU_puddle(
 	return result;
 }
 
-void *rasterizer_memory_get(
-	long designator)
+void *rasterizer_memory_get(long designator)
 {
 	void *result= NULL;
 
@@ -380,8 +351,7 @@ void *rasterizer_memory_get(
 	return result;
 }
 
-rasterizer_vertex_buffer *rasterizer_memory_get_vertex_buffer(
-	long vertex_buffer_index)
+rasterizer_vertex_buffer *rasterizer_memory_get_vertex_buffer(long vertex_buffer_index)
 {
 	match_assert(THIS_FILE, 430, rasterizer_memory_globals.initialized);
 	match_assert(THIS_FILE, 431, vertex_buffer_index>=0 && vertex_buffer_index<k_rasterizer_vertex_buffer_pool_size);
@@ -389,8 +359,7 @@ rasterizer_vertex_buffer *rasterizer_memory_get_vertex_buffer(
 	return &rasterizer_memory_globals.vertex_buffers[vertex_buffer_index];
 }
 
-void *rasterizer_memory_get_vertex_buffer_data(
-	long vertex_buffer_index)
+void *rasterizer_memory_get_vertex_buffer_data(long vertex_buffer_index)
 {
 	rasterizer_vertex_buffer *vertex_buffer= NULL;
 
@@ -402,8 +371,7 @@ void *rasterizer_memory_get_vertex_buffer_data(
 	return vertex_buffer->base_address;
 }
 
-void rasterizer_memory_flush_cache(
-	void)
+void rasterizer_memory_flush_cache(void)
 {
 	if (rasterizer_memory_globals.GPU_cache_dirty)
 	{

@@ -2,9 +2,16 @@
 #define __SHADERS_H__
 #pragma once
 
-#include "tag_files/string_ids.h"
+/* ---------- headers */
+
 #include "cseries/cseries.h"
 #include "shaders/shader_definitions.h"
+#include "tag_files/string_ids.h"
+
+/* ---------- forward declarations */
+
+struct real_matrix4x3;
+struct s_shader_runtime_constant;
 
 /* ---------- prototypes */
 
@@ -22,14 +29,7 @@ void shader_get_property(tag_block const *shader_parameter_block, long shader_te
 long shader_find_parameter_by_name(tag_block const *shader_parameter_block, long parameter_type, string_id parameter_name);
 long shader_template_find_default_parameter_by_name(long shader_template_index, long parameter_type, string_id parameter_name, long *category_index);
 long shader_pass_find_default_parameter_by_name(long shader_pass_index, long parameter_type, string_id parameter_name);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-struct real_matrix4x3;
-struct s_shader_runtime_constant;
-struct tag_block;
-
-bool shader_get_bitmap_animation_xform_by_name(tag_block const *, string_id, real_matrix4x3 *);
-long shader_build_runtime_constants(tag_block const *, long, long, bool, s_shader_runtime_constant *);
+bool shader_get_bitmap_animation_xform_by_name(tag_block const *shader_parameter_block, string_id parameter_name, real_matrix4x3 *bitmap_xform);
+long shader_build_runtime_constants(tag_block const *shader_parameter_block, long shader_template_index, long shader_pass_index, bool vs_ps, s_shader_runtime_constant *runtime_constants);
 
 #endif // __SHADERS_H__

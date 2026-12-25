@@ -87,16 +87,7 @@ void rasterizer_dynamic_geometry_frame_begin(void)
 	rasterizer_dynamic_geometry_globals.geometry_count= 0;
 }
 
-long rasterizer_dynamic_geometry_new(
-	long type,
-	long usage,
-	long primitive_type,
-	long vertex_declaration_index,
-	long vertex_count,
-	dynamic_geometry_builder vertex_builder,
-	long index_count,
-	dynamic_geometry_builder index_builder,
-	void *data)
+long rasterizer_dynamic_geometry_new(long type, long usage, long primitive_type, long vertex_declaration_index, long vertex_count, dynamic_geometry_builder vertex_builder, long index_count, dynamic_geometry_builder index_builder, void *data)
 {
 	bool success= true;
 	long dynamic_geometry_index= NONE;
@@ -232,8 +223,7 @@ long rasterizer_dynamic_geometry_new(
 	return dynamic_geometry_index;
 }
 
-bool rasterizer_dynamic_geometry_draw(
-	long geometry_index)
+bool rasterizer_dynamic_geometry_draw(long geometry_index)
 {
 	bool result= false;
 
@@ -247,10 +237,7 @@ bool rasterizer_dynamic_geometry_draw(
 	return result;
 }
 
-bool rasterizer_dynamic_geometry_draw_subset(
-	long geometry_index,
-	long first_vertex_index,
-	long vertex_count)
+bool rasterizer_dynamic_geometry_draw_subset(long geometry_index, long first_vertex_index, long vertex_count)
 {
 	bool result= false;
 
@@ -274,32 +261,22 @@ bool rasterizer_dynamic_geometry_draw_subset(
 	return result;
 }
 
-bool rasterizer_dynamic_geometry_draw_indexed(
-	long geometry_index,
-	long first_index,
-	long index_count)
+bool rasterizer_dynamic_geometry_draw_indexed(long geometry_index, long first_index, long index_count)
 {
 	return false;
 }
 
-bool rasterizer_dynamic_geometry_draw_indexed_submit(
-	long geometry_index,
-	long index_count,
-	unsigned short *indices)
+bool rasterizer_dynamic_geometry_draw_indexed_submit(long geometry_index, long index_count, unsigned short *indices)
 {
 	return false;
 }
 
-bool rasterizer_dynamic_geometry_delete(
-	long geometry_index)
+bool rasterizer_dynamic_geometry_delete(long geometry_index)
 {
 	return false;
 }
 
-bool rasterizer_dynamic_geometry_build_vertices_default(
-	void *data,
-	unsigned long size,
-	void *context)
+bool rasterizer_dynamic_geometry_build_vertices_default(void *data, unsigned long size, void *context)
 {
 	match_assert(THIS_FILE, 319, data);
 	match_assert(THIS_FILE, 320, context);
@@ -311,9 +288,7 @@ bool rasterizer_dynamic_geometry_build_vertices_default(
 
 /* ---------- private code */
 
-static long primitive_count_from_vertex_count(
-	long primitive_type,
-	long vertex_count)
+static long primitive_count_from_vertex_count(long primitive_type, long vertex_count)
 {
 	long primitive_count= 0;
 

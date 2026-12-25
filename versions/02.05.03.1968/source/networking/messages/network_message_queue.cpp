@@ -86,11 +86,7 @@ long c_network_message_queue::space_required_bits(long packet_size_bits, long pa
 	return k_network_message_queue_minimum_bits;
 }
 
-void c_network_message_queue::write_to_packet(
-	long packet_sequence_number,
-	c_bitstream *packet,
-	long reserved_space_bits,
-	long must_leave_space_bits)
+void c_network_message_queue::write_to_packet(long packet_sequence_number, c_bitstream *packet, long reserved_space_bits, long must_leave_space_bits)
 {
 	match_assert(THIS_FILE, 129, packet_sequence_number!=NONE);
 	match_assert(THIS_FILE, 130, packet);
@@ -445,11 +441,7 @@ void c_network_message_queue::send_message(long message_type, long message_size,
 	}
 }
 
-bool c_network_message_queue::retrieve_message(
-	long *message_type,
-	long *message_size,
-	long message_buffer_size,
-	void *message_buffer)
+bool c_network_message_queue::retrieve_message(long *message_type, long *message_size, long message_buffer_size, void *message_buffer)
 {
 	bool message_available = false;
 
@@ -515,16 +507,7 @@ bool c_network_message_queue::retrieve_message(
 	return message_available;
 }
 
-void c_network_message_queue::get_connection_status(
-	long *in_sequence_number,
-	long *in_trailing_edge,
-	long *in_window_size,
-	long *in_payload_queue_size,
-	long *in_payload_percentage,
-	long *out_sequence_number,
-	long *out_trailing_edge,
-	long *out_window_size,
-	long *out_payload_percentage) const
+void c_network_message_queue::get_connection_status(long *in_sequence_number, long *in_trailing_edge, long *in_window_size, long *in_payload_queue_size, long *in_payload_percentage, long *out_sequence_number, long *out_trailing_edge, long *out_window_size, long *out_payload_percentage) const
 {
 	match_assert(THIS_FILE, 648, in_sequence_number);
 	match_assert(THIS_FILE, 649, in_trailing_edge);
@@ -616,11 +599,7 @@ c_network_message_queue::s_incoming_message_record const *c_network_message_queu
 	return message;
 }
 
-bool c_network_message_queue::handle_message(
-	long message_sequence_number,
-	long message_type,
-	long message_size,
-	void const *message_payload)
+bool c_network_message_queue::handle_message(long message_sequence_number, long message_type, long message_size, void const *message_payload)
 {
 	bool message_handled = false;
 

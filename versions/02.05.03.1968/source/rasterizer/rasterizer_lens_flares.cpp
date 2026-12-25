@@ -47,16 +47,14 @@ static long local_lens_flare_count;
 
 /* ---------- code */
 
-static inline rasterizer_lens_flare_submit_parameters *lens_flare_parameters_get(
-	short lens_flare_index)
+static inline rasterizer_lens_flare_submit_parameters *lens_flare_parameters_get(short lens_flare_index)
 {
 	match_assert(THIS_FILE, 56, lens_flare_index>=0 && lens_flare_index<local_lens_flare_count);
 
 	return &local_lens_flare_parameters[lens_flare_index];
 }
 
-static byte *lens_flare_occlusion_test_results_get(
-	rasterizer_lens_flare_submit_parameters const *lens_flare_parameters)
+static byte *lens_flare_occlusion_test_results_get(rasterizer_lens_flare_submit_parameters const *lens_flare_parameters)
 {
 	byte *result;
 
@@ -82,9 +80,7 @@ static byte *lens_flare_occlusion_test_results_get(
 	return result;
 }
 
-static real lens_flare_evaluate_corona_rotation_function(
-	short function,
-	rasterizer_lens_flare_submit_parameters const *lens_flare_parameters)
+static real lens_flare_evaluate_corona_rotation_function(short function, rasterizer_lens_flare_submit_parameters const *lens_flare_parameters)
 {
 	real_vector3d direction_vector;
 	real_vector3d forward_vector;
@@ -137,16 +133,14 @@ static real lens_flare_evaluate_corona_rotation_function(
 	return result;
 }
 
-void rasterizer_lens_flares_reset_for_new_map(
-	void)
+void rasterizer_lens_flares_reset_for_new_map(void)
 {
 	csmemset(local_lens_flare_occlusion_test_results, 0, sizeof(local_lens_flare_occlusion_test_results));
 	csmemset(local_lens_flare_occlusion_test_results2, 0, sizeof(local_lens_flare_occlusion_test_results2));
 	local_lens_flare_count = 0;
 }
 
-void rasterizer_lens_flares_begin_for_new_frame(
-	void)
+void rasterizer_lens_flares_begin_for_new_frame(void)
 {
 	rasterizer_profile_begin(_rasterizer_profile_lens_flare_query);
 
@@ -192,8 +186,7 @@ void rasterizer_lens_flares_begin_for_new_frame(
 	rasterizer_profile_end(_rasterizer_profile_lens_flare_query);
 }
 
-void rasterizer_lens_flare_submit(
-	rasterizer_lens_flare_submit_parameters const *parameters)
+void rasterizer_lens_flare_submit(rasterizer_lens_flare_submit_parameters const *parameters)
 {
 	static bool warned = false;
 
@@ -255,8 +248,7 @@ void rasterizer_lens_flare_submit(
 	}
 }
 
-void rasterizer_lens_flares_submit_occlusion_tests(
-	void)
+void rasterizer_lens_flares_submit_occlusion_tests(void)
 {
 	rasterizer_profile_begin(_rasterizer_profile_lens_flare_submit);
 
@@ -302,8 +294,7 @@ void rasterizer_lens_flares_submit_occlusion_tests(
 	rasterizer_profile_end(_rasterizer_profile_lens_flare_submit);
 }
 
-void rasterizer_lens_flares_draw(
-	void)
+void rasterizer_lens_flares_draw(void)
 {
 	rasterizer_profile_begin(_rasterizer_profile_lens_flare);
 

@@ -20,9 +20,7 @@ NETWORK_UTILITIES.CPP
 
 /* ---------- public code */
 
-bool network_get_random_player_name(
-	wchar_t *name,
-	long name_length)
+bool network_get_random_player_name(wchar_t *name, long name_length)
 {
 	short string_index = _random_range(get_global_local_random_seed_address(), THIS_FILE, 24, 226, 289);
 	wchar_t const *random_name = user_interface_global_string_get(string_index);
@@ -32,8 +30,7 @@ bool network_get_random_player_name(
 	return true;
 }
 
-void network_set_machine_name_ascii(
-	char const *name)
+void network_set_machine_name_ascii(char const *name)
 {
 	wchar_t machine_name[16];
 
@@ -50,8 +47,7 @@ void network_set_machine_name_ascii(
 	}
 }
 
-void network_set_machine_name(
-	wchar_t const *name)
+void network_set_machine_name(wchar_t const *name)
 {
 	if (!XSetNicknameW(name, true))
 	{
@@ -59,9 +55,7 @@ void network_set_machine_name(
 	}
 }
 
-void network_get_machine_name(
-	wchar_t *name,
-	long name_length)
+void network_get_machine_name(wchar_t *name, long name_length)
 {
 	bool success = false;
 	HANDLE nickname;

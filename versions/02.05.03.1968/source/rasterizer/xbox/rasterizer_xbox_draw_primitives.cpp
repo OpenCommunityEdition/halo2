@@ -24,12 +24,7 @@ enum
 
 /* ---------- code */
 
-void rasterizer_draw_fullscreen_quad(
-	real_rectangle2d const *bounds,
-	fullscreen_quad_callback setup,
-	fullscreen_quad_get_register_callback get_register,
-	fullscreen_quad_callback cleanup,
-	void *data)
+void rasterizer_draw_fullscreen_quad(real_rectangle2d const *bounds, fullscreen_quad_callback setup, fullscreen_quad_get_register_callback get_register, fullscreen_quad_callback cleanup, void *data)
 {
 	bool draw = true;
 	long vertex_index;

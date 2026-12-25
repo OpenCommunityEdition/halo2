@@ -80,8 +80,7 @@ static unit_hud_globals_definition *unit_hud_globals;
 
 /* ---------- code */
 
-inline unit_hud_state *get_hud_state(
-	long user_index)
+inline unit_hud_state *get_hud_state(long user_index)
 {
 	match_assert(THIS_FILE, 89, unit_hud_globals);
 	match_assert(THIS_FILE, 90, user_index>=0 && user_index<k_number_of_users);
@@ -89,8 +88,7 @@ inline unit_hud_state *get_hud_state(
 	return &unit_hud_globals->hud_states[user_index];
 }
 
-inline void initialize_hud_state(
-	unit_hud_state *hud_state)
+inline void initialize_hud_state(unit_hud_state *hud_state)
 {
 	csmemset(hud_state->auxilary_flash_time, NONE, sizeof(hud_state->auxilary_flash_time));
 	hud_state->last_shield_vitality = hud_state->last_body_vitality = -1.0f;
@@ -102,8 +100,7 @@ inline void initialize_hud_state(
 	return;
 }
 
-void hud_initialize_unit_interface(
-	void)
+void hud_initialize_unit_interface(void)
 {
 	unit_hud_globals = (unit_hud_globals_definition *)game_state_malloc("hud unit interface", NULL, sizeof(*unit_hud_globals));
 	match_assert(THIS_FILE, 118, unit_hud_globals);
@@ -111,8 +108,7 @@ void hud_initialize_unit_interface(
 	return;
 }
 
-void hud_initialize_unit_interface_for_new_map(
-	void)
+void hud_initialize_unit_interface_for_new_map(void)
 {
 	match_assert(THIS_FILE, 128, unit_hud_globals);
 	csmemset(unit_hud_globals, 0, sizeof(*unit_hud_globals));
@@ -129,68 +125,59 @@ void hud_initialize_unit_interface_for_new_map(
 	return;
 }
 
-void hud_dispose_unit_interface_from_old_map(
-	void)
+void hud_dispose_unit_interface_from_old_map(void)
 {
 	return;
 }
 
-void hud_dispose_unit_interface(
-	void)
+void hud_dispose_unit_interface(void)
 {
 	return;
 }
 
-void scripted_hud_show_health(
-	bool show)
+void scripted_hud_show_health(bool show)
 {
 	SET_FLAG(unit_hud_globals->script_flags, _hud_panel_health_dont_show_bit, !show);
 
 	return;
 }
 
-void scripted_hud_blink_health(
-	bool blink)
+void scripted_hud_blink_health(bool blink)
 {
 	SET_FLAG(unit_hud_globals->script_flags, _hud_panel_health_blink_bit, blink);
 
 	return;
 }
 
-void scripted_hud_show_shield(
-	bool show)
+void scripted_hud_show_shield(bool show)
 {
 	SET_FLAG(unit_hud_globals->script_flags, _hud_panel_shield_dont_show_bit, !show);
 
 	return;
 }
 
-void scripted_hud_blink_shield(
-	bool blink)
+void scripted_hud_blink_shield(bool blink)
 {
 	SET_FLAG(unit_hud_globals->script_flags, _hud_panel_shield_blink_bit, blink);
 
 	return;
 }
 
-void scripted_hud_show_motion_sensor(
-	bool show)
+void scripted_hud_show_motion_sensor(bool show)
 {
 	SET_FLAG(unit_hud_globals->script_flags, _hud_panel_motion_sensor_dont_show_bit, !show);
 
 	return;
 }
 
-void scripted_hud_blink_motion_sensor(
-	bool blink)
+void scripted_hud_blink_motion_sensor(bool blink)
 {
 	SET_FLAG(unit_hud_globals->script_flags, _hud_panel_motion_sensor_blink_bit, blink);
 
 	return;
 }
 
-void hud_play_unit_sounds(
-	long user_index)
+void hud_play_unit_sounds(long user_index)
 {
 	unit_hud_state *hud_state = get_hud_state(user_index);
 	long player_index = player_index_from_user_index(user_index);
@@ -262,9 +249,7 @@ void hud_play_unit_sounds(
 	return;
 }
 
-void hud_fix_unit_data(
-	long old_user_index,
-	long new_user_index)
+void hud_fix_unit_data(long old_user_index, long new_user_index)
 {
 	match_assert(THIS_FILE, 285, old_user_index>=0 && old_user_index<k_number_of_users);
 	match_assert(THIS_FILE, 286, new_user_index>=0 && new_user_index<k_number_of_users);
@@ -274,8 +259,7 @@ void hud_fix_unit_data(
 	return;
 }
 
-void hud_update_unit(
-	long user_index)
+void hud_update_unit(long user_index)
 {
 	long unit_index = USER_GET_UNIT_INDEX(user_index);
 
@@ -330,8 +314,7 @@ void hud_update_unit(
 	return;
 }
 
-void hud_render_unit_interface(
-	long user_index)
+void hud_render_unit_interface(long user_index)
 {
 	long unit_index = USER_GET_UNIT_INDEX(user_index);
 
@@ -673,8 +656,7 @@ void hud_render_unit_interface(
 	return;
 }
 
-void hud_render_damage_indicators(
-	long user_index)
+void hud_render_damage_indicators(long user_index)
 {
 	if (user_index != NONE)
 	{
@@ -758,9 +740,7 @@ void hud_render_damage_indicators(
 	return;
 }
 
-void hud_tick_shield(
-	long player_index,
-	real amount)
+void hud_tick_shield(long player_index, real amount)
 {
 	long user_index = player_get(player_index)->user_index;
 

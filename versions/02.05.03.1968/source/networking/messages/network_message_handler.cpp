@@ -47,10 +47,7 @@ enum e_legacy_message_destination
 
 /* ---------- public code */
 
-bool c_network_message_handler::initialize_handler(
-	c_network_link *link,
-	c_network_message_type_collection const *message_types,
-	c_network_message_gateway *message_gateway)
+bool c_network_message_handler::initialize_handler(c_network_link *link, c_network_message_type_collection const *message_types, c_network_message_gateway *message_gateway)
 {
 	match_assert(THIS_FILE, 52, !m_initialized);
 	match_assert(THIS_FILE, 53, link);
@@ -67,9 +64,7 @@ bool c_network_message_handler::initialize_handler(
 	return m_initialized;
 }
 
-void c_network_message_handler::register_session(
-	long session_type,
-	c_network_session *session)
+void c_network_message_handler::register_session(long session_type, c_network_session *session)
 {
 	match_assert(THIS_FILE, 77, m_initialized);
 	match_assert(THIS_FILE, 78, session);
@@ -95,11 +90,7 @@ void c_network_message_handler::destroy_handler()
 	}
 }
 
-void c_network_message_handler::handle_out_of_band_message(
-	transport_address const *incoming_address,
-	long message_type,
-	long message_storage_size,
-	void const *message_storage)
+void c_network_message_handler::handle_out_of_band_message(transport_address const *incoming_address, long message_type, long message_storage_size, void const *message_storage)
 {
 	match_assert(THIS_FILE, 119, m_initialized);
 
@@ -169,11 +160,7 @@ void c_network_message_handler::handle_out_of_band_message(
 	}
 }
 
-void c_network_message_handler::handle_channel_message(
-	long channel_index,
-	long message_type,
-	long message_storage_size,
-	void const *message_storage)
+void c_network_message_handler::handle_channel_message(long channel_index, long message_type, long message_storage_size, void const *message_storage)
 {
 	match_assert(THIS_FILE, 214, m_initialized);
 
@@ -232,9 +219,7 @@ void c_network_message_handler::handle_channel_message(
 
 /* ---------- private code */
 
-void c_network_message_handler::handle_ping(
-	transport_address const *incoming_address,
-	s_network_message_ping const *message)
+void c_network_message_handler::handle_ping(transport_address const *incoming_address, s_network_message_ping const *message)
 {
 	if (false)
 	{
@@ -249,9 +234,7 @@ void c_network_message_handler::handle_ping(
 	m_message_gateway->send_message_directed(incoming_address, _network_message_pong, sizeof(pong), &pong);
 }
 
-void c_network_message_handler::handle_pong(
-	transport_address const *incoming_address,
-	s_network_message_pong const *message)
+void c_network_message_handler::handle_pong(transport_address const *incoming_address, s_network_message_pong const *message)
 {
 	long latency_msec = network_time_since(message->origin_timestamp);
 	char stringbuf[256];
@@ -260,9 +243,7 @@ void c_network_message_handler::handle_pong(
 	network_test_handle_ping_reply(incoming_address);
 }
 
-void c_network_message_handler::handle_broadcast_search(
-	transport_address const *incoming_address,
-	s_network_message_broadcast_search const *message)
+void c_network_message_handler::handle_broadcast_search(transport_address const *incoming_address, s_network_message_broadcast_search const *message)
 {
 	if (false)
 	{
@@ -318,9 +299,7 @@ void c_network_message_handler::handle_broadcast_search(
 	}
 }
 
-void c_network_message_handler::handle_broadcast_reply(
-	transport_address const *incoming_address,
-	s_network_message_broadcast_reply const *message)
+void c_network_message_handler::handle_broadcast_reply(transport_address const *incoming_address, s_network_message_broadcast_reply const *message)
 {
 	if (false)
 	{
@@ -343,9 +322,7 @@ void c_network_message_handler::handle_broadcast_reply(
 	}
 }
 
-void c_network_message_handler::handle_join_request(
-	transport_address const *incoming_address,
-	s_network_message_join_request const *message)
+void c_network_message_handler::handle_join_request(transport_address const *incoming_address, s_network_message_join_request const *message)
 {
 	if (false)
 	{
@@ -413,9 +390,7 @@ void c_network_message_handler::handle_join_request(
 	}
 }
 
-void c_network_message_handler::handle_join_refuse(
-	transport_address const *incoming_address,
-	s_network_message_join_refuse const *message)
+void c_network_message_handler::handle_join_refuse(transport_address const *incoming_address, s_network_message_join_refuse const *message)
 {
 	c_network_session *session = get_session(message->session_type);
 
@@ -435,9 +410,7 @@ void c_network_message_handler::handle_join_refuse(
 	}
 }
 
-void c_network_message_handler::handle_leave_session(
-	long channel_index,
-	s_network_message_leave_session const *message)
+void c_network_message_handler::handle_leave_session(long channel_index, s_network_message_leave_session const *message)
 {
 	c_network_channel *channel = network_channel_get(channel_index);
 	c_network_session *session = get_session(message->session_type);
@@ -473,9 +446,7 @@ void c_network_message_handler::handle_leave_session(
 	}
 }
 
-void c_network_message_handler::handle_leave_acknowledge(
-	transport_address const *incoming_address,
-	s_network_message_leave_acknowledge const *message)
+void c_network_message_handler::handle_leave_acknowledge(transport_address const *incoming_address, s_network_message_leave_acknowledge const *message)
 {
 	c_network_session *session = get_session(message->session_type);
 
@@ -498,16 +469,14 @@ void c_network_message_handler::handle_leave_acknowledge(
 	}
 }
 
-void c_network_message_handler::handle_peer_add(
-	long channel_index,
-	s_network_message_peer_add const *message)
+void c_network_message_handler::handle_peer_add(long channel_index, s_network_message_peer_add const *message)
 {
 	c_network_channel *channel = network_channel_get(channel_index);
 	c_network_session *session = get_session(message->session_type);
 
 	if (true)
 	{
-		/* the index of the peer is missing in the original */
+		/* an original bug: the index of the peer is not passed */
 		error(_error_silent, "### NET received peer add (%s peer %d) from '%s'", c_network_session::get_type_string(message->session_type), channel->get_name());
 	}
 
@@ -528,16 +497,14 @@ void c_network_message_handler::handle_peer_add(
 	}
 }
 
-void c_network_message_handler::handle_peer_remove(
-	long channel_index,
-	s_network_message_peer_remove const *message)
+void c_network_message_handler::handle_peer_remove(long channel_index, s_network_message_peer_remove const *message)
 {
 	c_network_channel *channel = network_channel_get(channel_index);
 	c_network_session *session = get_session(message->session_type);
 
 	if (true)
 	{
-		/* the index of the peer is missing in the original */
+		/* an original bug: the index of the peer is not passed */
 		error(_error_silent, "### NET received peer remove (%s peer %d) from '%s'", c_network_session::get_type_string(message->session_type), channel->get_name());
 	}
 
@@ -558,9 +525,7 @@ void c_network_message_handler::handle_peer_remove(
 	}
 }
 
-void c_network_message_handler::handle_session_update(
-	long channel_index,
-	s_network_message_session_update const *message)
+void c_network_message_handler::handle_session_update(long channel_index, s_network_message_session_update const *message)
 {
 	c_network_channel *channel = network_channel_get(channel_index);
 	c_network_session *session = get_session(message->session_type);
@@ -587,9 +552,7 @@ void c_network_message_handler::handle_session_update(
 	}
 }
 
-void c_network_message_handler::handle_connect_request(
-	transport_address const *incoming_address,
-	s_network_message_connect_request const *message)
+void c_network_message_handler::handle_connect_request(transport_address const *incoming_address, s_network_message_connect_request const *message)
 {
 	network_game_server *server = global_network_game_server_get();
 	long refuse_reason = _network_connect_refuse_reason_none;
@@ -753,9 +716,7 @@ void c_network_message_handler::handle_connect_request(
 	}
 }
 
-void c_network_message_handler::handle_connect_refuse(
-	long channel_index,
-	s_network_message_connect_refuse const *message)
+void c_network_message_handler::handle_connect_refuse(long channel_index, s_network_message_connect_refuse const *message)
 {
 	c_network_channel *channel = network_channel_get(channel_index);
 
@@ -770,9 +731,7 @@ void c_network_message_handler::handle_connect_refuse(
 	}
 }
 
-void c_network_message_handler::handle_connect_establish(
-	long channel_index,
-	s_network_message_connect_establish const *message)
+void c_network_message_handler::handle_connect_establish(long channel_index, s_network_message_connect_establish const *message)
 {
 	c_network_channel *channel = network_channel_get(channel_index);
 
@@ -787,18 +746,12 @@ void c_network_message_handler::handle_connect_establish(
 	}
 }
 
-void c_network_message_handler::handle_test(
-	long channel_index,
-	s_network_message_test const *message)
+void c_network_message_handler::handle_test(long channel_index, s_network_message_test const *message)
 {
 	network_test_messages_handle_message(channel_index, message->in_sequence, message->identifier);
 }
 
-void c_network_message_handler::handle_raw_data(
-	long channel_index,
-	transport_address const *incoming_address,
-	long message_storage_size,
-	s_network_message_raw_data const *message)
+void c_network_message_handler::handle_raw_data(long channel_index, transport_address const *incoming_address, long message_storage_size, s_network_message_raw_data const *message)
 {
 	c_network_channel *channel = channel_index == NONE ? NULL : network_channel_get(channel_index);
 	bool discard_message = false;
@@ -901,8 +854,7 @@ void c_network_message_handler::handle_raw_data(
 	}
 }
 
-c_network_session *c_network_message_handler::get_session(
-	long session_type)
+c_network_session *c_network_message_handler::get_session(long session_type)
 {
 	c_network_session *session = NULL;
 

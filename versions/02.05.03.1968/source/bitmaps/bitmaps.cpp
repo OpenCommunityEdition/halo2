@@ -630,7 +630,6 @@ static unsigned long bitmap_get_pixel_internal(void const *base_address, long pi
 	return pixel;
 }
 
-//// too many lines in the source  ?bitmap_cube_map_get_pixel@@YAKPBUbitmap_data@@PBTreal_vector3d@@@Z
 unsigned long bitmap_cube_map_get_pixel(bitmap_data const *bitmap, real_vector3d const *vector)
 {
 	long major_axis = projection_from_vector3d(vector);

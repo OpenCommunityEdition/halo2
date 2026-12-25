@@ -125,11 +125,6 @@ public:
 		return m_iterator.index;
 	}
 
-	short get_absolute_index()
-	{
-		return (short)DATUM_INDEX_TO_ABSOLUTE_INDEX(m_iterator.index);
-	}
-
 	t_type *m_datum;
 	s_data_iterator m_iterator;
 };

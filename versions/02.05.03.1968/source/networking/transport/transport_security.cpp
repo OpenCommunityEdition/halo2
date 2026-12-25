@@ -56,8 +56,7 @@ static s_transport_security_globals transport_security_globals;
 
 /* ---------- code */
 
-bool transport_security_initialize(
-	void)
+bool transport_security_initialize(void)
 {
 	csmemset(&transport_security_globals, 0, sizeof(transport_security_globals));
 
@@ -71,8 +70,7 @@ bool transport_security_initialize(
 	return true;
 }
 
-void transport_security_dispose(
-	void)
+void transport_security_dispose(void)
 {
 	for (long key_slot = 0; key_slot < k_transport_secure_key_slot_count; key_slot++)
 	{
@@ -80,9 +78,7 @@ void transport_security_dispose(
 	}
 }
 
-bool transport_secure_key_create(
-	long key_slot,
-	long key_platform)
+bool transport_secure_key_create(long key_slot, long key_platform)
 {
 	s_transport_secure_identifier key_id;
 	s_transport_secure_key key;
@@ -105,12 +101,7 @@ bool transport_secure_key_create(
 	return success;
 }
 
-bool transport_secure_key_register(
-	long key_slot,
-	long key_platform,
-	bool generated_locally,
-	s_transport_secure_identifier const *key_id,
-	s_transport_secure_key const *key)
+bool transport_secure_key_register(long key_slot, long key_platform, bool generated_locally, s_transport_secure_identifier const *key_id, s_transport_secure_key const *key)
 {
 	s_transport_security_key *key_entry = &transport_security_globals.keys[key_slot];
 	bool succeeded = false;
@@ -156,10 +147,7 @@ bool transport_secure_key_register(
 	return succeeded;
 }
 
-bool transport_secure_key_get(
-	long key_slot,
-	s_transport_secure_identifier *key_id,
-	s_transport_secure_key *key)
+bool transport_secure_key_get(long key_slot, s_transport_secure_identifier *key_id, s_transport_secure_key *key)
 {
 	s_transport_security_key const *slot_data = &transport_security_globals.keys[key_slot];
 	bool valid = false;
@@ -178,8 +166,7 @@ bool transport_secure_key_get(
 	return valid;
 }
 
-void transport_secure_key_discard(
-	long key_slot)
+void transport_secure_key_discard(long key_slot)
 {
 	s_transport_security_key *key_entry = &transport_security_globals.keys[key_slot];
 
@@ -192,14 +179,12 @@ void transport_secure_key_discard(
 	}
 }
 
-bool transport_secure_address_pending(
-	void)
+bool transport_secure_address_pending(void)
 {
 	return !transport_security_globals.local_address_resolved;
 }
 
-bool transport_secure_address_resolve(
-	void)
+bool transport_secure_address_resolve(void)
 {
 	if (!transport_security_globals.local_address_resolved)
 	{
@@ -235,9 +220,7 @@ bool transport_secure_address_resolve(
 	return transport_security_globals.local_address_resolved;
 }
 
-bool transport_secure_address_get(
-	s_transport_secure_address *secure_address,
-	transport_address *insecure_address)
+bool transport_secure_address_get(s_transport_secure_address *secure_address, transport_address *insecure_address)
 {
 	match_assert(THIS_FILE, 314, transport_security_globals.initialized);
 
@@ -276,12 +259,7 @@ bool transport_secure_address_get(
 	return transport_security_globals.local_address_valid;
 }
 
-bool transport_secure_address_decode(
-	long key_slot,
-	long key_platform,
-	s_transport_secure_address const *secure_address,
-	unsigned short port,
-	transport_address *usable_address)
+bool transport_secure_address_decode(long key_slot, long key_platform, s_transport_secure_address const *secure_address, unsigned short port, transport_address *usable_address)
 {
 	bool success = false;
 
@@ -304,11 +282,7 @@ bool transport_secure_address_decode(
 	return success;
 }
 
-bool transport_secure_address_retrieve(
-	transport_address const *usable_address,
-	long address_platform,
-	long *key_slot_out,
-	s_transport_secure_address *secure_address)
+bool transport_secure_address_retrieve(transport_address const *usable_address, long address_platform, long *key_slot_out, s_transport_secure_address *secure_address)
 {
 	bool success = false;
 	long found_slot = NONE;
@@ -358,27 +332,19 @@ bool transport_secure_address_retrieve(
 	return success;
 }
 
-void transport_secure_nonce_generate(
-	s_transport_secure_nonce *nonce)
+void transport_secure_nonce_generate(s_transport_secure_nonce *nonce)
 {
 	match_assert(THIS_FILE, 446, nonce);
 	XNetRandom((byte *)nonce, sizeof(*nonce));
 }
 
-bool transport_secure_nonce_compare(
-	s_transport_secure_nonce const *nonce1,
-	s_transport_secure_nonce const *nonce2)
+bool transport_secure_nonce_compare(s_transport_secure_nonce const *nonce1, s_transport_secure_nonce const *nonce2)
 {
 	match_assert(THIS_FILE, 471, nonce1 && nonce2);
 	return csmemcmp(nonce1, nonce2, sizeof(*nonce1)) == 0;
 }
 
-static bool transport_secure_address_decode_internal(
-	long key_slot,
-	long key_platform,
-	s_transport_secure_address const *secure_address,
-	unsigned short port,
-	transport_address *usable_address)
+static bool transport_secure_address_decode_internal(long key_slot, long key_platform, s_transport_secure_address const *secure_address, unsigned short port, transport_address *usable_address)
 {
 	s_transport_security_key const *key_entry = &transport_security_globals.keys[key_slot];
 	bool succeeded = false;

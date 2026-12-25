@@ -14,8 +14,7 @@ NETWORK_STATISTICS.CPP
 
 /* ---------- public code */
 
-void c_network_statistics::reset(
-	void)
+void c_network_statistics::reset(void)
 {
 	m_total_events = 0;
 	m_total_values = 0;
@@ -26,8 +25,7 @@ void c_network_statistics::reset(
 	csmemset(&m_stored_total, 0, sizeof(m_stored_total));
 }
 
-void c_network_statistics::add_event(
-	long value)
+void c_network_statistics::add_event(long value)
 {
 	match_assert(THIS_FILE, 35, value>=0);
 
@@ -38,34 +36,29 @@ void c_network_statistics::add_event(
 	m_current_interval.total_values += value;
 }
 
-unsigned __int64 c_network_statistics::total_events(
-	void) const
+unsigned __int64 c_network_statistics::total_events(void) const
 {
 	return m_total_events;
 }
 
-unsigned __int64 c_network_statistics::total_values(
-	void) const
+unsigned __int64 c_network_statistics::total_values(void) const
 {
 	return m_total_values;
 }
 
-real c_network_statistics::average_events_per_second(
-	void)
+real c_network_statistics::average_events_per_second(void)
 {
 	check_interval_rollover();
 	return (real)m_stored_total.events * m_period_inverse_seconds;
 }
 
-real c_network_statistics::average_values_per_second(
-	void)
+real c_network_statistics::average_values_per_second(void)
 {
 	check_interval_rollover();
 	return (real)m_stored_total.total_values * m_period_inverse_seconds;
 }
 
-void c_network_statistics::check_interval_rollover(
-	void)
+void c_network_statistics::check_interval_rollover(void)
 {
 	unsigned long current_timestamp = network_time_get();
 

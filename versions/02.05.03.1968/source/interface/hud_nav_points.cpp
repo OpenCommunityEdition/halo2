@@ -76,8 +76,7 @@ static hud_nav_point_player_datum *nav_point_data;
 
 /* ---------- code */
 
-short find_nav_point(
-	char const *name)
+short find_nav_point(char const *name)
 {
 	short nav_index = NONE;
 
@@ -103,8 +102,7 @@ short find_nav_point(
 	return nav_index;
 }
 
-void hud_initialize_nav_points(
-	void)
+void hud_initialize_nav_points(void)
 {
 	nav_point_data = (hud_nav_point_player_datum *)game_state_malloc("hud nav points", NULL, k_number_of_users * sizeof(hud_nav_point_player_datum));
 
@@ -113,43 +111,31 @@ void hud_initialize_nav_points(
 	return;
 }
 
-void hud_initialize_nav_points_for_new_map(
-	void)
+void hud_initialize_nav_points_for_new_map(void)
 {
 	csmemset(nav_point_data, NONE, k_number_of_users * sizeof(hud_nav_point_player_datum));
 
 	return;
 }
 
-void hud_dispose_nav_points_from_old_map(
-	void)
+void hud_dispose_nav_points_from_old_map(void)
 {
 	return;
 }
 
-void hud_dispose_nav_points(
-	void)
+void hud_dispose_nav_points(void)
 {
 	return;
 }
 
-void hud_activate_nav_point_with_game_engine_flag(
-	short nav_index,
-	long player_index,
-	short flag_index,
-	real vertical_offset)
+void hud_activate_nav_point_with_game_engine_flag(short nav_index, long player_index, short flag_index, real vertical_offset)
 {
 	hud_activate_nav_point(nav_index, player_index, _nav_point_game_engine_flag, flag_index, vertical_offset);
 
 	return;
 }
 
-static void hud_activate_nav_point(
-	short nav_index,
-	long player_index,
-	short type,
-	long reference_index,
-	real vertical_offset)
+static void hud_activate_nav_point(short nav_index, long player_index, short type, long reference_index, real vertical_offset)
 {
 	if (player_index != NONE)
 	{
@@ -196,8 +182,7 @@ static void hud_activate_nav_point(
 	return;
 }
 
-static hud_nav_point_player_datum *get_nav_point_datum(
-	long user_index)
+static hud_nav_point_player_datum *get_nav_point_datum(long user_index)
 {
 	match_assert(THIS_FILE, 66, nav_point_data);
 	match_assert(THIS_FILE, 67, user_index>=0 && user_index<k_number_of_users);
@@ -205,45 +190,28 @@ static hud_nav_point_player_datum *get_nav_point_datum(
 	return &nav_point_data[user_index];
 }
 
-void hud_activate_nav_point_with_flag(
-	short nav_index,
-	long player_index,
-	short flag_index,
-	real vertical_offset)
+void hud_activate_nav_point_with_flag(short nav_index, long player_index, short flag_index, real vertical_offset)
 {
 	hud_activate_nav_point(nav_index, player_index, _nav_point_flag, flag_index, vertical_offset);
 
 	return;
 }
 
-void hud_activate_nav_point_with_object(
-	short nav_index,
-	long player_index,
-	long object_index,
-	real vertical_offset)
+void hud_activate_nav_point_with_object(short nav_index, long player_index, long object_index, real vertical_offset)
 {
 	hud_activate_nav_point(nav_index, player_index, _nav_point_object, object_index, vertical_offset);
 
 	return;
 }
 
-void hud_activate_team_nav_point_with_game_engine_flag(
-	short nav_index,
-	short team_index,
-	short flag_index,
-	real vertical_offset)
+void hud_activate_team_nav_point_with_game_engine_flag(short nav_index, short team_index, short flag_index, real vertical_offset)
 {
 	hud_activate_team_nav_point(nav_index, team_index, _nav_point_game_engine_flag, flag_index, vertical_offset);
 
 	return;
 }
 
-static void hud_activate_team_nav_point(
-	short nav_index,
-	short team_index,
-	short type,
-	long reference_index,
-	real vertical_offset)
+static void hud_activate_team_nav_point(short nav_index, short team_index, short type, long reference_index, real vertical_offset)
 {
 	c_data_iterator<player_datum> player_iterator;
 
@@ -261,43 +229,28 @@ static void hud_activate_team_nav_point(
 	return;
 }
 
-void hud_activate_team_nav_point_with_flag(
-	short nav_index,
-	short team_index,
-	short flag_index,
-	real vertical_offset)
+void hud_activate_team_nav_point_with_flag(short nav_index, short team_index, short flag_index, real vertical_offset)
 {
 	hud_activate_team_nav_point(nav_index, team_index, _nav_point_flag, flag_index, vertical_offset);
 
 	return;
 }
 
-void hud_activate_team_nav_point_with_object(
-	short nav_index,
-	short team_index,
-	long object_index,
-	real vertical_offset)
+void hud_activate_team_nav_point_with_object(short nav_index, short team_index, long object_index, real vertical_offset)
 {
 	hud_activate_team_nav_point(nav_index, team_index, _nav_point_object, object_index, vertical_offset);
 
 	return;
 }
 
-void hud_activate_global_nav_point_with_game_engine_flag(
-	short nav_index,
-	short flag_index,
-	real vertical_offset)
+void hud_activate_global_nav_point_with_game_engine_flag(short nav_index, short flag_index, real vertical_offset)
 {
 	hud_activate_global_nav_point(nav_index, _nav_point_game_engine_flag, flag_index, vertical_offset);
 
 	return;
 }
 
-static void hud_activate_global_nav_point(
-	short nav_index,
-	short type,
-	short reference_index,
-	real vertical_offset)
+static void hud_activate_global_nav_point(short nav_index, short type, short reference_index, real vertical_offset)
 {
 	c_data_iterator<player_datum> player_iterator;
 
@@ -315,19 +268,14 @@ static void hud_activate_global_nav_point(
 	return;
 }
 
-void hud_deactivate_nav_point_with_game_engine_flag(
-	long player_index,
-	short flag_index)
+void hud_deactivate_nav_point_with_game_engine_flag(long player_index, short flag_index)
 {
 	hud_deactivate_nav_point(player_index, _nav_point_game_engine_flag, flag_index);
 
 	return;
 }
 
-static void hud_deactivate_nav_point(
-	long player_index,
-	short type,
-	long reference_index)
+static void hud_deactivate_nav_point(long player_index, short type, long reference_index)
 {
 	if (player_index != NONE)
 	{
@@ -356,37 +304,28 @@ static void hud_deactivate_nav_point(
 	return;
 }
 
-void hud_deactivate_nav_point_with_flag(
-	long player_index,
-	short flag_index)
+void hud_deactivate_nav_point_with_flag(long player_index, short flag_index)
 {
 	hud_deactivate_nav_point(player_index, _nav_point_flag, flag_index);
 
 	return;
 }
 
-void hud_deactivate_nav_point_with_object(
-	long player_index,
-	long object_index)
+void hud_deactivate_nav_point_with_object(long player_index, long object_index)
 {
 	hud_deactivate_nav_point(player_index, _nav_point_object, object_index);
 
 	return;
 }
 
-void hud_deactivate_team_nav_point_with_flag(
-	short team_index,
-	short flag_index)
+void hud_deactivate_team_nav_point_with_flag(short team_index, short flag_index)
 {
 	hud_deactivate_team_nav_point(team_index, _nav_point_flag, flag_index);
 
 	return;
 }
 
-static void hud_deactivate_team_nav_point(
-	short team_index,
-	short type,
-	long reference_index)
+static void hud_deactivate_team_nav_point(short team_index, short type, long reference_index)
 {
 	c_data_iterator<player_datum> player_iterator;
 
@@ -404,17 +343,14 @@ static void hud_deactivate_team_nav_point(
 	return;
 }
 
-void hud_deactivate_team_nav_point_with_object(
-	short team_index,
-	long object_index)
+void hud_deactivate_team_nav_point_with_object(short team_index, long object_index)
 {
 	hud_deactivate_team_nav_point(team_index, _nav_point_object, object_index);
 
 	return;
 }
 
-void hud_update_nav_points(
-	long user_index)
+void hud_update_nav_points(long user_index)
 {
 	hud_nav_point_player_datum *nav_data = get_nav_point_datum(user_index);
 	long unit_index = USER_GET_UNIT_INDEX(user_index);
@@ -475,11 +411,7 @@ void hud_update_nav_points(
 	return;
 }
 
-short hud_get_nav_point_render_type(
-	long user_index,
-	real_point3d const *head,
-	real_point3d const *position,
-	long reference_object_index)
+short hud_get_nav_point_render_type(long user_index, real_point3d const *head, real_point3d const *position, long reference_object_index)
 {
 	collision_result result;
 	short type = _waypoint_occluded;
@@ -506,11 +438,7 @@ short hud_get_nav_point_render_type(
 	return type;
 }
 
-void custom_render_nav_point(
-	long user_index,
-	real_point3d const *position_pointer,
-	short nav_index,
-	short waypoint_type)
+void custom_render_nav_point(long user_index, real_point3d const *position_pointer, short nav_index, short waypoint_type)
 {
 	if (nav_index != NONE)
 	{
@@ -626,8 +554,7 @@ void custom_render_nav_point(
 	return;
 }
 
-void hud_render_nav_points(
-	long user_index)
+void hud_render_nav_points(long user_index)
 {
 	if (user_index != NONE &&
 		USER_GET_UNIT_INDEX(user_index) != NONE &&
@@ -684,11 +611,7 @@ void hud_render_nav_points(
 	return;
 }
 
-void hud_unit_activate_nav_point_with_flag(
-	short nav_index,
-	long unit_index,
-	short flag_index,
-	real vertical_offset)
+void hud_unit_activate_nav_point_with_flag(short nav_index, long unit_index, short flag_index, real vertical_offset)
 {
 	long player_index = player_index_from_unit_index(unit_index);
 
@@ -700,11 +623,7 @@ void hud_unit_activate_nav_point_with_flag(
 	return;
 }
 
-void hud_unit_activate_nav_point_with_object(
-	short nav_index,
-	long unit_index,
-	long object_index,
-	real vertical_offset)
+void hud_unit_activate_nav_point_with_object(short nav_index, long unit_index, long object_index, real vertical_offset)
 {
 	long player_index = player_index_from_unit_index(unit_index);
 
@@ -716,9 +635,7 @@ void hud_unit_activate_nav_point_with_object(
 	return;
 }
 
-void hud_unit_deactivate_nav_point_with_flag(
-	long unit_index,
-	short flag_index)
+void hud_unit_deactivate_nav_point_with_flag(long unit_index, short flag_index)
 {
 	long player_index = player_index_from_unit_index(unit_index);
 
@@ -730,9 +647,7 @@ void hud_unit_deactivate_nav_point_with_flag(
 	return;
 }
 
-void hud_unit_deactivate_nav_point_with_object(
-	long unit_index,
-	long object_index)
+void hud_unit_deactivate_nav_point_with_object(long unit_index, long object_index)
 {
 	long player_index = player_index_from_unit_index(unit_index);
 

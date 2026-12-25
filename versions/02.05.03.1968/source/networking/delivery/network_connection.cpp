@@ -37,8 +37,7 @@ enum
 
 /* ---------- public code */
 
-void c_network_connection::allocate(
-	char const *name)
+void c_network_connection::allocate(char const *name)
 {
 	match_assert(THIS_FILE, 60, !m_allocated);
 
@@ -108,9 +107,7 @@ bool c_network_connection::has_data_to_transmit() const
 	return must_transmit;
 }
 
-long c_network_connection::space_required_bits(
-	long packet_size_bits,
-	long packet_remaining_bits)
+long c_network_connection::space_required_bits(long packet_size_bits, long packet_remaining_bits)
 {
 	long space_required = 0;
 
@@ -144,11 +141,7 @@ long c_network_connection::space_required_bits(
 	return space_required;
 }
 
-void c_network_connection::write_to_packet(
-	long packet_sequence_number,
-	c_bitstream *packet,
-	long reserved_space_bits,
-	long must_leave_space_bits)
+void c_network_connection::write_to_packet(long packet_sequence_number, c_bitstream *packet, long reserved_space_bits, long must_leave_space_bits)
 {
 	match_assert(THIS_FILE, 208, packet_sequence_number!=NONE);
 	match_assert(THIS_FILE, 209, packet);
@@ -253,9 +246,7 @@ void c_network_connection::write_to_packet(
 	match_assert(THIS_FILE, 363, packet->get_space_left_in_bits() >= must_leave_space_bits);
 }
 
-long c_network_connection::read_from_packet(
-	long *packet_sequence_number,
-	c_bitstream *packet)
+long c_network_connection::read_from_packet(long *packet_sequence_number, c_bitstream *packet)
 {
 	long read_result = _network_read_result_ok;
 
@@ -345,21 +336,17 @@ long c_network_connection::read_from_packet(
 	return read_result;
 }
 
-void c_network_connection::notify_packet_acknowledged(
-	long outgoing_packet_sequence_number)
+void c_network_connection::notify_packet_acknowledged(long outgoing_packet_sequence_number)
 {
 	match_unreachable(THIS_FILE, 537);
 }
 
-void c_network_connection::notify_packet_retired(
-	long outgoing_packet_sequence_number,
-	bool delivered)
+void c_network_connection::notify_packet_retired(long outgoing_packet_sequence_number, bool delivered)
 {
 	match_unreachable(THIS_FILE, 546);
 }
 
-long c_network_connection::generate_sequence_number(
-	unsigned long send_timestamp)
+long c_network_connection::generate_sequence_number(unsigned long send_timestamp)
 {
 	long sequence_number = NONE;
 
@@ -456,8 +443,7 @@ void c_network_connection::update_packet_events()
 #endif
 }
 
-long c_network_connection::get_packet_event(
-	long *sequence_number)
+long c_network_connection::get_packet_event(long *sequence_number)
 {
 	long packet_event = _network_packet_event_none;
 
@@ -513,14 +499,7 @@ long c_network_connection::get_timeout_backoff() const
 	return m_current_timeout_backoff_msec;
 }
 
-void c_network_connection::get_connection_status(
-	long *in_sequence_number,
-	long *in_trailing_edge,
-	long *in_window_size,
-	long *out_sequence_number,
-	long *out_trailing_edge,
-	long *out_unretired_size,
-	long *out_window_size) const
+void c_network_connection::get_connection_status(long *in_sequence_number, long *in_trailing_edge, long *in_window_size, long *out_sequence_number, long *out_trailing_edge, long *out_unretired_size, long *out_window_size) const
 {
 	match_assert(THIS_FILE, 744, in_sequence_number);
 	match_assert(THIS_FILE, 745, in_trailing_edge);
@@ -557,11 +536,7 @@ void c_network_connection::get_connection_status(
 	}
 }
 
-void c_network_connection::get_connection_stats(
-	long *packets_generated,
-	long *packets_delivered,
-	long *packets_lost,
-	long *packets_acknowledged_after_lost) const
+void c_network_connection::get_connection_stats(long *packets_generated, long *packets_delivered, long *packets_lost, long *packets_acknowledged_after_lost) const
 {
 	match_assert(THIS_FILE, 787, packets_generated);
 	match_assert(THIS_FILE, 788, packets_delivered);
@@ -582,9 +557,7 @@ void c_network_connection::get_connection_stats(
 	}
 }
 
-unsigned long c_network_connection::get_last_acknowledgement_timestamp(
-	long *latency,
-	long *sequence_number) const
+unsigned long c_network_connection::get_last_acknowledgement_timestamp(long *latency, long *sequence_number) const
 {
 	unsigned long timestamp = 0;
 
@@ -604,8 +577,7 @@ unsigned long c_network_connection::get_last_acknowledgement_timestamp(
 	return timestamp;
 }
 
-c_network_connection::s_connection_incoming_packet *c_network_connection::get_incoming_packet(
-	long sequence_number)
+c_network_connection::s_connection_incoming_packet *c_network_connection::get_incoming_packet(long sequence_number)
 {
 	long storage_index = m_incoming_window.get_storage_index(sequence_number);
 	s_connection_incoming_packet *packet = NULL;
@@ -619,8 +591,7 @@ c_network_connection::s_connection_incoming_packet *c_network_connection::get_in
 	return packet;
 }
 
-c_network_connection::s_connection_outgoing_packet *c_network_connection::get_outgoing_packet(
-	long sequence_number)
+c_network_connection::s_connection_outgoing_packet *c_network_connection::get_outgoing_packet(long sequence_number)
 {
 	long storage_index = m_outgoing_window.get_storage_index(sequence_number);
 	s_connection_outgoing_packet *packet = NULL;
@@ -634,10 +605,7 @@ c_network_connection::s_connection_outgoing_packet *c_network_connection::get_ou
 	return packet;
 }
 
-long c_network_connection::handle_sequence_number(
-	long incoming_sequence_identifier,
-	long incoming_window_size,
-	long *incoming_sequence_number)
+long c_network_connection::handle_sequence_number(long incoming_sequence_identifier, long incoming_window_size, long *incoming_sequence_number)
 {
 	long read_result = _network_read_result_ok;
 
@@ -700,8 +668,7 @@ long c_network_connection::handle_sequence_number(
 	return read_result;
 }
 
-void c_network_connection::notify_packet_received(
-	long incoming_packet_sequence_number)
+void c_network_connection::notify_packet_received(long incoming_packet_sequence_number)
 {
 	match_assert(THIS_FILE, 966, incoming_packet_sequence_number > m_incoming_window.trailing_edge());
 
@@ -725,11 +692,7 @@ void c_network_connection::notify_packet_received(
 	}
 }
 
-long c_network_connection::handle_acknowledgements(
-	long packet_sequence_number,
-	long remote_sequence_identifier,
-	long missing_packet_bitvector_size,
-	unsigned long *missing_packet_bitvector)
+long c_network_connection::handle_acknowledgements(long packet_sequence_number, long remote_sequence_identifier, long missing_packet_bitvector_size, unsigned long *missing_packet_bitvector)
 {
 	long read_result = _network_read_result_ok;
 	long sequence_identifier_range = 1 << k_network_connection_sequence_identifier_bits;
@@ -840,9 +803,7 @@ long c_network_connection::handle_acknowledgements(
 	return read_result;
 }
 
-bool c_network_connection::retire_packet(
-	long *packet_event,
-	long *sequence_number)
+bool c_network_connection::retire_packet(long *packet_event, long *sequence_number)
 {
 	long packet_sequence_number = m_outgoing_retired_sequence_number + 1;
 	s_connection_outgoing_packet *packet = get_outgoing_packet(packet_sequence_number);
@@ -923,10 +884,7 @@ void c_network_connection::retire_incoming_packets()
 	}
 }
 
-bool c_network_connection::remove_retired_packet(
-	bool window_critical,
-	long *packet_event,
-	long *sequence_number)
+bool c_network_connection::remove_retired_packet(bool window_critical, long *packet_event, long *sequence_number)
 {
 	bool remove_packet = false;
 
@@ -987,11 +945,7 @@ bool c_network_connection::remove_retired_packet(
 	return remove_packet;
 }
 
-void c_network_connection::update_latency(
-	long sequence_number,
-	long packet_event,
-	unsigned long send_timestamp,
-	unsigned long receive_timestamp)
+void c_network_connection::update_latency(long sequence_number, long packet_event, unsigned long send_timestamp, unsigned long receive_timestamp)
 {
 	long latency_msec = network_time_difference_msec(send_timestamp, receive_timestamp);
 
@@ -1032,8 +986,7 @@ void c_network_connection::update_latency(
 	}
 }
 
-char const *c_network_connection::get_packet_event_string(
-	long packet_event)
+char const *c_network_connection::get_packet_event_string(long packet_event)
 {
 	char const *event_string = "<unknown>";
 

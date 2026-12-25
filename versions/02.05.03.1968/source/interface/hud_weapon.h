@@ -15,11 +15,11 @@ void hud_initialize_weapon_interface_for_new_map(void);
 void hud_dispose_weapon_interface_from_old_map(void);
 void hud_dispose_weapon_interface(void);
 void hud_fix_weapon_data(long old_local_player_index, long new_local_player_index);
-void hud_build_weapon_state(long, long *, weapon_definition **, weapon_interface_state *, long *, bool *);
-void hud_update_weapon(long);
+void hud_build_weapon_state(long user_index, long *out_weapon_index, weapon_definition **out_weapon_definition, weapon_interface_state *out_weapon_state, long *out_hud_index, bool *out_is_driver);
+void hud_update_weapon(long user_index);
 void hud_render_weapon_interface(long player);
 void scripted_hud_show_crosshair(bool show);
 void scripted_hud_show_ammo(bool show);
-bool hud_build_weapon_screen_effect(long, rasterizer_screen_effect_parameters *);
+bool hud_build_weapon_screen_effect(long user_index, rasterizer_screen_effect_parameters *screen_effect);
 
 #endif // __HUD_WEAPON_H__

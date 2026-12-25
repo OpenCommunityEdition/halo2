@@ -19,9 +19,6 @@ void rasterizer_bitmap_delete(bitmap_data *bitmap);
 bool rasterizer_default_bitmaps_initialize(void);
 void rasterizer_default_bitmaps_dispose(void);
 bool rasterizer_palette_new(long palette_type, unsigned long const *palette_data, void **hardware_palette);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
 void rasterizer_palette_delete(void *hardware_palette);
 
 #endif // __RASTERIZER_XBOX_BITMAPS_H__

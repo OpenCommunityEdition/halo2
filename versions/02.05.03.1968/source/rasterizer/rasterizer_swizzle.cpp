@@ -25,12 +25,7 @@ static unsigned long az;
 
 /* ---------- public code */
 
-void bitmap_swizzle_vector2d(
-	short dim_x,
-	short dim_y,
-	short x,
-	short y,
-	long *const result)
+void bitmap_swizzle_vector2d(short dim_x, short dim_y, short x, short y, long *const result)
 {
 	static word const swizzle_table[64]=
 	{
@@ -77,14 +72,7 @@ void bitmap_swizzle_vector2d(
 	result[1]= result_y;
 }
 
-void bitmap_swizzle_vector3d(
-	short dim_x,
-	short dim_y,
-	short dim_z,
-	short x,
-	short y,
-	short z,
-	long *const result)
+void bitmap_swizzle_vector3d(short dim_x, short dim_y, short dim_z, short x, short y, short z, long *const result)
 {
 	long result_x= 0;
 	long result_y= 0;
@@ -125,11 +113,7 @@ void bitmap_swizzle_vector3d(
 	result[2]= result_z;
 }
 
-void rasterizer_xbox_bitmap_swizzle2d_byte(
-	void *dst,
-	void const *src,
-	short width,
-	short height)
+void rasterizer_xbox_bitmap_swizzle2d_byte(void *dst, void const *src, short width, short height)
 {
 	long offset= 0;
 	unsigned long sx= 0;
@@ -153,11 +137,7 @@ void rasterizer_xbox_bitmap_swizzle2d_byte(
 	}
 }
 
-void rasterizer_xbox_bitmap_swizzle2d_word(
-	void *dst,
-	void const *src,
-	short width,
-	short height)
+void rasterizer_xbox_bitmap_swizzle2d_word(void *dst, void const *src, short width, short height)
 {
 	long offset= 0;
 	unsigned long sx= 0;
@@ -181,11 +161,7 @@ void rasterizer_xbox_bitmap_swizzle2d_word(
 	}
 }
 
-void rasterizer_xbox_bitmap_swizzle2d_long(
-	void *dst,
-	void const *src,
-	short width,
-	short height)
+void rasterizer_xbox_bitmap_swizzle2d_long(void *dst, void const *src, short width, short height)
 {
 	long offset= 0;
 	unsigned long sx= 0;
@@ -209,12 +185,7 @@ void rasterizer_xbox_bitmap_swizzle2d_long(
 	}
 }
 
-void rasterizer_xbox_bitmap_swizzle3d_byte(
-	void *dst,
-	void const *src,
-	short width,
-	short height,
-	short depth)
+void rasterizer_xbox_bitmap_swizzle3d_byte(void *dst, void const *src, short width, short height, short depth)
 {
 	long offset= 0;
 	unsigned long sx= 0;
@@ -244,12 +215,7 @@ void rasterizer_xbox_bitmap_swizzle3d_byte(
 	}
 }
 
-void rasterizer_xbox_bitmap_swizzle3d_word(
-	void *dst,
-	void const *src,
-	short width,
-	short height,
-	short depth)
+void rasterizer_xbox_bitmap_swizzle3d_word(void *dst, void const *src, short width, short height, short depth)
 {
 	long offset= 0;
 	unsigned long sx= 0;
@@ -279,12 +245,7 @@ void rasterizer_xbox_bitmap_swizzle3d_word(
 	}
 }
 
-void rasterizer_xbox_bitmap_swizzle3d_long(
-	void *dst,
-	void const *src,
-	short width,
-	short height,
-	short depth)
+void rasterizer_xbox_bitmap_swizzle3d_long(void *dst, void const *src, short width, short height, short depth)
 {
 	long offset= 0;
 	unsigned long sx= 0;
@@ -314,8 +275,7 @@ void rasterizer_xbox_bitmap_swizzle3d_long(
 	}
 }
 
-void rasterizer_xbox_bitmap_swizzle(
-	bitmap_data *bitmap)
+void rasterizer_xbox_bitmap_swizzle(bitmap_data *bitmap)
 {
 	short mipmap_index;
 
@@ -417,16 +377,14 @@ void rasterizer_xbox_bitmap_swizzle(
 	}
 }
 
-short rasterizer_xbox_bitmap_get_max_mipmap_count(
-	bitmap_data const *bitmap)
+short rasterizer_xbox_bitmap_get_max_mipmap_count(bitmap_data const *bitmap)
 {
 	match_assert(THIS_FILE, 460, bitmap_verify(bitmap, false));
 
 	return rasterizer_xbox_bitmap_size_get_max_mipmap_count(bitmap->width, bitmap->height, bitmap->depth, bitmap->format, TEST_FLAG(bitmap->flags, _bitmap_linear_bit), bitmap->mipmap_count);
 }
 
-short rasterizer_xbox_bitmap_get_low_detail_max_mipmap_count(
-	bitmap_data const *bitmap)
+short rasterizer_xbox_bitmap_get_low_detail_max_mipmap_count(bitmap_data const *bitmap)
 {
 	match_assert(THIS_FILE, 474, bitmap_verify(bitmap, false));
 	match_assert(THIS_FILE, 475, !bitmap->low_detail_format.initialized);
@@ -434,13 +392,7 @@ short rasterizer_xbox_bitmap_get_low_detail_max_mipmap_count(
 	return rasterizer_xbox_bitmap_size_get_max_mipmap_count(bitmap->low_detail_format.width, bitmap->low_detail_format.height, bitmap->low_detail_format.depth, bitmap->low_detail_format.format, TEST_FLAG(bitmap->flags, _bitmap_linear_bit), bitmap->low_detail_mipmap_count);
 }
 
-short rasterizer_xbox_bitmap_size_get_max_mipmap_count(
-	short width,
-	short height,
-	short depth,
-	short bitmap_format,
-	bool linear,
-	short mipmap_count)
+short rasterizer_xbox_bitmap_size_get_max_mipmap_count(short width, short height, short depth, short bitmap_format, bool linear, short mipmap_count)
 {
 	short max_mipmap_count= 0;
 
@@ -463,14 +415,7 @@ short rasterizer_xbox_bitmap_size_get_max_mipmap_count(
 	return MIN(mipmap_count, max_mipmap_count);
 }
 
-long rasterizer_xbox_bitmap_size_get_pixel_data_size(
-	short width,
-	short height,
-	short depth,
-	short type,
-	short bitmap_format,
-	bool linear,
-	short mipmap_count)
+long rasterizer_xbox_bitmap_size_get_pixel_data_size(short width, short height, short depth, short type, short bitmap_format, bool linear, short mipmap_count)
 {
 	short row_byte_alignment= 0;
 	long size;
@@ -498,15 +443,12 @@ long rasterizer_xbox_bitmap_size_get_pixel_data_size(
 	return size;
 }
 
-long rasterizer_xbox_bitmap_get_pixel_data_size(
-	bitmap_data const *bitmap)
+long rasterizer_xbox_bitmap_get_pixel_data_size(bitmap_data const *bitmap)
 {
 	return rasterizer_xbox_bitmap_size_get_pixel_data_size(bitmap->width, bitmap->height, bitmap->depth, bitmap->type, bitmap->format, TEST_FLAG(bitmap->flags, _bitmap_linear_bit), bitmap->mipmap_count);
 }
 
-bool rasterizer_xbox_bitmap_rebuild_hardware_format(
-	bitmap_data *hardware_bitmap,
-	e_texture_size texture_size)
+bool rasterizer_xbox_bitmap_rebuild_hardware_format(bitmap_data *hardware_bitmap, e_texture_size texture_size)
 {
 	static short const face_mapping_inverse_table[k_cube_map_faces_count]= { 0, 2, 1, 3, 4, 5 };
 	bitmap_data const *bitmap= hardware_bitmap;
@@ -599,10 +541,7 @@ bool rasterizer_xbox_bitmap_rebuild_hardware_format(
 
 /* ---------- private code */
 
-static void compute_swizzle_masks(
-	short width,
-	short height,
-	short depth)
+static void compute_swizzle_masks(short width, short height, short depth)
 {
 	unsigned long i= 1;
 	unsigned long j= 1;

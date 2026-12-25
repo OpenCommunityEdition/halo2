@@ -9,6 +9,7 @@
 #include "models/model_definitions.h"
 #include "objects/damage.h"
 #include "objects/damage_resistances.h"
+#include "physics/collision_model_definitions.h"
 #include "tag_files/string_ids.h"
 #include "tag_files/tag_groups.h"
 

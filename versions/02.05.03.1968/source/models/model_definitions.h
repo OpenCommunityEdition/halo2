@@ -17,7 +17,6 @@
 enum
 {
 	MODEL_ROOT_NODE_INDEX = 0,
-	MAXIMUM_MATERIALS_PER_MODEL = 32,
 	k_maximum_variants_per_model = 64
 };
 

@@ -204,6 +204,30 @@ bool rasterizer_dynamic_geometry_draw_subset(long geometry_index, long first_ver
 	return result;
 }
 
+bool rasterizer_dynamic_geometry_draw_indexed(long geometry_index, long first_index, long index_count)
+{
+	return false;
+}
+
+bool rasterizer_dynamic_geometry_draw_indexed_submit(long geometry_index, long index_count, unsigned short *indices)
+{
+	return false;
+}
+
+bool rasterizer_dynamic_geometry_delete(long geometry_index)
+{
+	return false;
+}
+
+bool rasterizer_dynamic_geometry_build_vertices_default(void *data, unsigned long size, void *context)
+{
+	match_assert(THIS_FILE, 311, data);
+	match_assert(THIS_FILE, 312, context);
+	csmemcpy(data, context, size);
+
+	return true;
+}
+
 /* ---------- private code */
 
 static long primitive_count_from_vertex_count(long primitive_type, long vertex_count)

@@ -113,6 +113,11 @@ void rasterizer_vertex_buffer_deallocate_cpu_access(rasterizer_vertex_buffer *ve
 	}
 }
 
+void rasterizer_vertex_buffer_register(rasterizer_vertex_buffer *vertex_buffer, void *actual_vertex_data, bool block_until_not_busy)
+{
+	match_vassert(THIS_FILE, 132, false, "rasterizer_vertex_buffer_register not supported under dx8");
+}
+
 void rasterizer_vertex_buffer_apply_offset(rasterizer_vertex_buffer *vertex_buffer, long actual_vertex_offset_bytes, bool block_until_not_busy)
 {
 	match_vassert(THIS_FILE, 143, false, "rasterizer_vertex_buffer_apply_offset not supported under dx8");
@@ -221,6 +226,15 @@ bool rasterizer_triangle_buffer_new(triangle_buffer *triangle_buffer, short type
 	}
 
 	return success;
+}
+
+void rasterizer_triangle_buffer_delete(triangle_buffer *triangle_buffer)
+{
+	if (triangle_buffer && triangle_buffer->hardware_format)
+	{
+		rasterizer_deallocate_index_buffer(triangle_buffer->hardware_format);
+		triangle_buffer->hardware_format= NULL;
+	}
 }
 
 void rasterizer_index_buffer_delete(void *index_buffer)

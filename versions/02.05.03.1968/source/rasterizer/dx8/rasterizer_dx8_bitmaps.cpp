@@ -16,6 +16,7 @@
 /* ---------- prototypes */
 
 static void rasterizer_bitmap_2d_changed(bitmap_data *bitmap);
+static void rasterizer_bitmap_3d_changed(bitmap_data *bitmap);
 static void rasterizer_bitmap_cm_changed(bitmap_data *bitmap);
 
 /* ---------- public code */
@@ -80,6 +81,7 @@ void rasterizer_bitmap_changed(bitmap_data *bitmap)
 		rasterizer_bitmap_2d_changed(bitmap);
 		break;
 	case _bitmap_type_3d:
+		rasterizer_bitmap_3d_changed(bitmap);
 		break;
 	case _bitmap_type_cube_map:
 		rasterizer_bitmap_cm_changed(bitmap);
@@ -146,6 +148,10 @@ static void rasterizer_bitmap_2d_changed(bitmap_data *bitmap)
 	{
 		error(_error_silent, "### ERROR failed to change bitmap hardware format");
 	}
+}
+
+static void rasterizer_bitmap_3d_changed(bitmap_data *bitmap)
+{
 }
 
 static void rasterizer_bitmap_cm_changed(bitmap_data *bitmap)
@@ -338,4 +344,16 @@ void rasterizer_bitmap_delete(bitmap_data *bitmap)
 		rasterizer_deallocate_texture(bitmap->hardware_format);
 		bitmap->hardware_format= NULL;
 	}
+}
+
+bool rasterizer_palette_new(long palette_type, unsigned long const *palette_data, void **hardware_palette)
+{
+	match_vassert(THIS_FILE, 424, false, "### palettes are not supported under dx8");
+
+	return false;
+}
+
+void rasterizer_palette_delete(void *hardware_palette)
+{
+	match_vassert(THIS_FILE, 432, false, "### palettes are not supported under dx8");
 }

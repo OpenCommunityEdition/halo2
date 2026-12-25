@@ -17,7 +17,8 @@
 enum
 {
 	k_vertices_per_line_count = 2,
-	k_vertices_per_triangle_count = 3
+	k_vertices_per_triangle_count = 3,
+	k_maximum_immediate_vertices = 4
 };
 
 /* ---------- types */
@@ -91,6 +92,35 @@ void rasterizer_debug_drawing_end(void)
 	}
 }
 
+void rasterizer_debug_immediate_begin(void)
+{
+	bool success= true;
+	short vertex_size= (short)OLD_rasterizer_vertex_get_size_from_type(_OLD_rasterizer_vertex_type_debug);
+
+	match_assert(THIS_FILE, 89, global_d3d_device);
+
+	RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_CULLMODE, D3DCULL_NONE));
+	RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_ALPHABLENDENABLE, false));
+	RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_ALPHATESTENABLE, false));
+	RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_ZFUNC, D3DCMP_LESSEQUAL));
+	RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_ZENABLE, D3DZB_TRUE));
+	RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_ZWRITEENABLE, true));
+	RASTERIZER_DX8_CALL(IDirect3DDevice8_SetTextureStageState(global_d3d_device, 0, D3DTSS_COLOROP, D3DTOP_SELECTARG1));
+	RASTERIZER_DX8_CALL(IDirect3DDevice8_SetTextureStageState(global_d3d_device, 0, D3DTSS_COLORARG1, D3DTA_DIFFUSE));
+	RASTERIZER_DX8_CALL(IDirect3DDevice8_SetTextureStageState(global_d3d_device, 1, D3DTSS_COLOROP, D3DTOP_DISABLE));
+
+	rasterizer_set_vertex_shader(_vertex_shader_debug);
+
+	if (!local_d3d_vertex_buffer)
+	{
+		success= rasterizer_allocate_vertex_buffer(k_maximum_immediate_vertices, sizeof(debug_vertex), 0, 1, (void**)&local_d3d_vertex_buffer);
+		match_assert(THIS_FILE, 114, success);
+		match_assert(THIS_FILE, 115, local_d3d_vertex_buffer);
+	}
+
+	RASTERIZER_DX8_CALL(IDirect3DDevice8_SetStreamSource(global_d3d_device, 0, local_d3d_vertex_buffer, vertex_size));
+}
+
 void rasterizer_debug_immediate_line(real_point3d const *p0, real_point3d const *p1, real_rgb_color const *color0, real_rgb_color const *color1)
 {
 	bool success= true;
@@ -151,11 +181,23 @@ void rasterizer_debug_immediate_triangle(real_point3d const *p0, real_point3d co
 	}
 }
 
+void rasterizer_debug_immediate_end(void)
+{
+}
+
 void rasterizer_debug_immediate_begin_screenspace(void)
 {
 }
 
+void rasterizer_debug_immediate_line_screenspace(point2d const *p0, point2d const *p1, real_rgb_color const *color0, real_rgb_color const *color1)
+{
+}
+
 void rasterizer_debug_immediate_linestrip_screenspace(point2d const *points, short point_count, real_rgb_color const *color)
+{
+}
+
+void rasterizer_debug_immediate_quad_screenspace(point2d const *points, real_rgb_color const *colors, long color_count)
 {
 }
 

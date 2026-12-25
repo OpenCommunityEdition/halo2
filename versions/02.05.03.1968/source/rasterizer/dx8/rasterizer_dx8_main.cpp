@@ -1,14 +1,18 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "bitmaps/bitmap_group.h"
 #include "bitmaps/bitmaps.h"
 #include "bitmaps/bitmaps_inlines.h"
 #include "cache/geometry_cache.h"
 #include "cache/texture_cache.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/debug_memory.h"
+#include "cseries/profile.h"
+#include "game/game_globals.h"
 #include "math/color_math.h"
 #include "math/real_math.h"
+#include "models/model_skinning.h"
 #include "rasterizer/dx8/rasterizer_dx8.h"
 #include "rasterizer/dx8/rasterizer_dx8_errors.h"
 #include "rasterizer/rasterizer.h"
@@ -50,7 +54,37 @@
 enum
 {
 	RASTERIZER_MAXIMUM_STREAMS = 1,
-	NUMBER_OF_RASTERIZER_BUFFER_USAGES = 3
+	NUMBER_OF_RASTERIZER_BUFFER_USAGES = 3,
+	MAXIMUM_RENDERED_POINT_LIGHTS = 2,
+	MAXIMUM_RENDERED_DISTANT_LIGHTS = 2
+};
+
+/* ---------- types */
+
+struct rasterizer_point_light_constants
+{
+	real_point3d position;
+	real inverse_radius_squared;
+	real_vector3d forward;
+	real spot_falloff_coefficient_A;
+	real_rgb_color color;
+	real spot_falloff_coefficient_B;
+};
+
+struct rasterizer_distant_light_constants
+{
+	real_vector3d forward;
+	real pad0;
+	real_rgb_color color;
+	real pad1;
+};
+
+struct rasterizer_model_lighting_constants
+{
+	rasterizer_point_light_constants point_lights[MAXIMUM_RENDERED_POINT_LIGHTS];
+	rasterizer_distant_light_constants distant_lights[MAXIMUM_RENDERED_DISTANT_LIGHTS];
+	real_rgb_color ambient;
+	real pad;
 };
 
 /* ---------- prototypes */
@@ -153,6 +187,11 @@ HWND rasterizer_window_initialize(void)
 bool rasterizer_is_initialized(void)
 {
 	return rasterizer_globals.initialized && global_d3d_device;
+}
+
+bool rasterizer_preinitialize(void)
+{
+	return true;
 }
 
 void rasterizer_initialize(void)
@@ -387,6 +426,11 @@ void rasterizer_initialize(void)
 	}
 }
 
+bool rasterizer_recreate_device(void)
+{
+	return true;
+}
+
 void rasterizer_frame_begin(rasterizer_frame_begin_parameters const *parameters)
 {
 	bool success= true;
@@ -567,6 +611,44 @@ bool rasterizer_window_begin(rasterizer_window_begin_parameters const *parameter
 	return true;
 }
 
+void rasterizer_window_get_fog(render_fog *fog)
+{
+	match_assert(THIS_FILE, 750, fog);
+	*fog= global_window_parameters.fog;
+}
+
+void rasterizer_window_set_fog(render_fog const *fog)
+{
+}
+
+bool rasterizer_scene_begin(rasterizer_scene_begin_parameters const *parameters)
+{
+	match_assert(THIS_FILE, 766, parameters);
+	global_scene_parameters= *parameters;
+
+	return true;
+}
+
+bool rasterizer_scene_end(void)
+{
+	return true;
+}
+
+void rasterizer_render_scene(void)
+{
+	profile_attribute_enter_private(_profile_system_render, _profile_render_subsystem_rasterizer);
+	render_scene(_render_scene_type_untextured, true, true, false, _render_scene_depth_range_all, 0.0f);
+	profile_attribute_exit_private(_profile_system_render, _profile_render_subsystem_rasterizer);
+}
+
+void rasterizer_postprocess_scene(long user_index, bool draw_lens_flares, bool draw_bloom)
+{
+	if (draw_lens_flares)
+	{
+		rasterizer_lens_flares_draw();
+	}
+}
+
 void rasterizer_window_end(void)
 {
 	match_assert(THIS_FILE, 830, global_d3d_device);
@@ -693,6 +775,47 @@ void rasterizer_dispose(void)
 	}
 }
 
+void rasterizer_set_vblank_callback(void (*callback)(void const *))
+{
+	match_vassert(THIS_FILE, 1012, false, "vertical blank callback not supported in DX8");
+}
+
+void rasterizer_set_wait_callback(void (*wait_proc)(unsigned long))
+{
+	match_vassert(THIS_FILE, 1019, false, "wait callback not supported in DX8");
+}
+
+bool rasterizer_wait_complete(void)
+{
+	return true;
+}
+
+long rasterizer_vblank_callback(void const *data)
+{
+	return 1;
+}
+
+void rasterizer_hud_begin(void)
+{
+}
+
+void rasterizer_hud_end(void)
+{
+}
+
+void rasterizer_ui_begin(void)
+{
+}
+
+void rasterizer_ui_end(void)
+{
+}
+
+real rasterizer_distance_to_z_value(real distance, long z_value_type)
+{
+	return 0.0f;
+}
+
 void rasterizer_set_framebuffer_blend_function(short framebuffer_blend_function)
 {
 	static long const srcblend_table[NUMBER_OF_SHADER_FRAMEBUFFER_BLEND_FUNCTIONS + 1]=
@@ -770,6 +893,96 @@ bool rasterizer_set_texture_bitmap_data(short stage, bitmap_data const *bitmap, 
 	return success;
 }
 
+bool rasterizer_set_texture_direct(short stage, long bitmap_group_index, short bitmap_index, real lod_bias)
+{
+	bool success= false;
+
+	match_assert(THIS_FILE, 1182, stage>=0 && stage<RASTERIZER_MAXIMUM_TEXTURE_STAGES);
+	if (bitmap_group_index!=NONE)
+	{
+		bitmap_group const *group= bitmap_group_get(bitmap_group_index);
+
+		if (group->bitmaps.count>0)
+		{
+			bitmap_data *bitmap= bitmap_group_try_and_get_bitmap(bitmap_group_index, (short)(bitmap_index%group->bitmaps.count));
+
+			if (bitmap)
+			{
+				success= rasterizer_set_texture_bitmap_data(stage, bitmap, 0.0f);
+			}
+		}
+	}
+	if (!success)
+	{
+		error(_error_silent, "### ERROR rasterizer_set_texture_direct failed (bitmap %s, index %d, stage %d)", tag_get_name(bitmap_group_index), bitmap_index, stage);
+	}
+
+	return success;
+}
+
+bool rasterizer_set_texture_direct_non_blocking(short stage, long bitmap_group_index, short bitmap_index, real lod_bias)
+{
+	return !rasterizer_set_texture_direct(stage, bitmap_group_index, bitmap_index, lod_bias);
+}
+
+void rasterizer_set_texture(short stage, short type, short usage, long bitmap_group_index, short bitmap_index, real lod_bias)
+{
+	bool success= false;
+
+	match_assert(THIS_FILE, 1229, stage>=0 && stage<RASTERIZER_MAXIMUM_TEXTURE_STAGES);
+	match_assert(THIS_FILE, 1230, type>=0 && type<NUMBER_OF_BITMAP_TYPES);
+	match_assert(THIS_FILE, 1231, usage>=0 && usage<NUMBER_OF_BITMAP_USAGES);
+	if ((rasterizer_debug_options.bump_mapping || usage!=_bitmap_usage_vector) && bitmap_group_index!=NONE)
+	{
+		bitmap_group const *group= bitmap_group_get(bitmap_group_index);
+
+		if (group->bitmaps.count>0)
+		{
+			bitmap_data *bitmap= bitmap_group_try_and_get_bitmap(bitmap_group_index, (short)(bitmap_index%group->bitmaps.count));
+
+			if (bitmap->type==type)
+			{
+				rasterizer_set_texture_bitmap_data(stage, bitmap, 0.0f);
+				success= true;
+			}
+			else
+			{
+				error(_error_silent, "### ERROR incompatible bitmap type in shader");
+			}
+		}
+	}
+	if (!success)
+	{
+		long default_bitmap_group_index= global_rasterizer_data->default_textures[type].index;
+
+		if (default_bitmap_group_index!=NONE)
+		{
+			bitmap_data *bitmap= bitmap_group_try_and_get_bitmap(default_bitmap_group_index, usage);
+
+			if (bitmap)
+			{
+				rasterizer_set_texture_bitmap_data(stage, bitmap, 0.0f);
+				success= true;
+			}
+		}
+		if (!success)
+		{
+			error(_error_silent, "### ERROR default texture not found (stage=%d, type=%d, usage=%d)", stage, type, usage);
+		}
+	}
+	if (!success)
+	{
+		error(_error_silent, "### ERROR rasterizer_set_texture failed");
+	}
+}
+
+bool rasterizer_set_texture_non_blocking(short stage, short type, short usage, long bitmap_group_index, short bitmap_index)
+{
+	rasterizer_set_texture(stage, type, usage, bitmap_group_index, bitmap_index, 0.0f);
+
+	return false;
+}
+
 void rasterizer_set_vertex_shader(short vertex_shader_index)
 {
 	bool success= true;
@@ -791,6 +1004,49 @@ void rasterizer_set_vertex_shader(short vertex_shader_index)
 	{
 		error(_error_silent, "### ERROR rasterizer_set_vertex_shader failed");
 	}
+}
+
+void rasterizer_set_model_skinning(long region_index)
+{
+	bool success= true;
+	long count;
+	s_model_skinning_matrix const *matrices= model_skinning_get_region_matrices(global_rasterizer_state.model_skinning, region_index, &count);
+
+	RASTERIZER_DX8_CALL(IDirect3DDevice8_SetVertexShaderConstant(global_d3d_device, VSH_CONSTANTS__NODEMATRIX_OFFSET, matrices, count*3));
+}
+
+void rasterizer_set_model_lighting_point_light(long light_index, short point_light_index, rasterizer_model_lighting_constants *lighting_constants)
+{
+}
+
+void rasterizer_set_model_lighting_distant_light(render_distant_light const *light, short distant_light_index, rasterizer_model_lighting_constants *lighting_constants)
+{
+	match_assert(THIS_FILE, 1468, lighting_constants);
+	if (light)
+	{
+		lighting_constants->distant_lights[distant_light_index].forward= light->direction;
+		lighting_constants->distant_lights[distant_light_index].color= light->color;
+	}
+	else
+	{
+		csmemset(&lighting_constants->distant_lights[distant_light_index], 0, sizeof(lighting_constants->distant_lights[distant_light_index]));
+	}
+}
+
+void rasterizer_set_model_lighting(render_lighting const *lighting)
+{
+}
+
+void rasterizer_set_frustum_z(real z_near, real z_far)
+{
+}
+
+void rasterizer_set_stencil_mode(short stencil_mode)
+{
+}
+
+void rasterizer_set_z_clipping(bool enable, real z_near, real z_far)
+{
 }
 
 bool rasterizer_allocate_texture(long width, long height, long mipmap_count, long usage, short format, bool linear, void **out_hardware_format)
@@ -845,6 +1101,40 @@ bool rasterizer_allocate_cube_texture(long size, long mipmap_count, long usage, 
 	*out_hardware_format= pTexture;
 
 	return success;
+}
+
+bool rasterizer_allocate_volume_texture(long width, long height, long depth, long mipmap_count, long usage, short format, void **out_hardware_format)
+{
+	IDirect3DVolumeTexture8 *pTexture= NULL;
+	bool success= true;
+
+	match_assert(THIS_FILE, 1710, out_hardware_format);
+	match_assert(THIS_FILE, 1711, (usage >= 0) && (usage < NUMBER_OF_RASTERIZER_TEXTURE_USAGES));
+	RASTERIZER_DX8_CALL(IDirect3DDevice8_CreateVolumeTexture(
+		global_d3d_device,
+		width,
+		height,
+		depth,
+		mipmap_count+1,
+		d3d_texture_usage[usage],
+		(D3DFORMAT)rasterizer_bitmap_format_to_hardware_format(format, 0, false),
+		(D3DPOOL)d3d_texture_pool[usage],
+		&pTexture));
+	success= success && pTexture!=NULL;
+	if (success)
+	{
+		debug_track_nonheap_alloc(pTexture, rasterizer_xbox_bitmap_size_get_pixel_data_size((short)width, (short)height, (short)depth, _bitmap_type_3d, format, false, (short)mipmap_count), _debug_memory_type_normal, THIS_FILE, 1739, "texture", "volume", NULL);
+	}
+	*out_hardware_format= pTexture;
+
+	return success;
+}
+
+bool rasterizer_allocate_palette(long palette_type, void **out_hardware_format)
+{
+	match_vassert(THIS_FILE, 1750, false, "### palettes are not supported under dx8");
+
+	return false;
 }
 
 bool rasterizer_allocate_index_buffer(long index_count, long usage, void **out_hardware_format)
@@ -909,6 +1199,11 @@ void rasterizer_deallocate_texture(void *hardware_format)
 	}
 }
 
+void rasterizer_deallocate_palette(void *hardware_format)
+{
+	match_vassert(THIS_FILE, 1846, false, "### palettes are not supported under dx8");
+}
+
 void rasterizer_deallocate_index_buffer(void *hardware_format)
 {
 	match_assert(THIS_FILE, 1854, hardware_format);
@@ -931,6 +1226,44 @@ void rasterizer_deallocate_vertex_buffer(void *hardware_format)
 	}
 }
 
+long rasterizer_palette_type_get_data_size(long palette_type)
+{
+	match_vassert(THIS_FILE, 1874, false, "### palettes are not supported under dx8");
+
+	return 0;
+}
+
+void rasterizer_set_target(short rasterizer_target, short mipmap_index, bool use_z)
+{
+	match_vassert(THIS_FILE, 1886, false, "### multiple render targets are not supported under dx8");
+}
+
+void *rasterizer_get_target(short rasterizer_target, short mipmap_index)
+{
+	match_vassert(THIS_FILE, 1895, false, "### multiple render targets are not supported under dx8");
+
+	return NULL;
+}
+
+void rasterizer_set_target_as_texture(short stage, short rasterizer_target, short max_mipmap)
+{
+	match_vassert(THIS_FILE, 1905, false, "### multiple render targets are not supported under dx8");
+}
+
+void rasterizer_secondary_render_target_debug(rectangle2d const *bounds)
+{
+	match_vassert(THIS_FILE, 1913, false, "### multiple render targets are not supported under dx8");
+}
+
+unsigned long rasterizer_insert_fence(void)
+{
+	return 0;
+}
+
+void rasterizer_block_on_fence(unsigned long fence)
+{
+}
+
 unsigned long rasterizer_sample_hack_palette(long palette_index, long entry)
 {
 	match_vassert(THIS_FILE, 1964, false, "palette hack invalid");
@@ -941,4 +1274,14 @@ unsigned long rasterizer_sample_hack_palette(long palette_index, long entry)
 long rasterizer_build_hack_palette(unsigned long *palette_data)
 {
 	return NONE;
+}
+
+void rasterizer_set_hack_palette(long stage_index, long palette_index)
+{
+	match_vassert(THIS_FILE, 1951, false, "palette hack invalid");
+}
+
+void rasterizer_unset_hack_palette(long stage_index)
+{
+	match_vassert(THIS_FILE, 1957, false, "palette hack invalid");
 }

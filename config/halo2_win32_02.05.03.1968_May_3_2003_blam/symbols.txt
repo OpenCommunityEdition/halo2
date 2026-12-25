@@ -12698,3 +12698,6 @@ outside 0x0086D761 old_render_debug.obj ?global_vector_palette@@3PAKA +0x401
 ?profile_section_rsgp_render_layer_texaccum@?BN@??render_scene@@YAXJ_N00JM@Z@4Uprofile_section@@A = 0x0082A160 render.obj size:0x5F8
 ?profile_section_rsgp_render_layer_debug_view@?BB@??render_scene@@YAXJ_N00JM@Z@4Uprofile_section@@A = 0x0082A758 render.obj size:0x5F8
 ?profile_section_rsgp_render_layer_bumpaccum@?5??render_scene@@YAXJ_N00JM@Z@4Uprofile_section@@A = 0x0082AD50 render.obj size:0x5F8
+# cVSS.obj
+__TI2?AVuse_count_is_zero@boost@@ = 0x00813554 cVSS.obj size:0x10
+??_R0?AVuse_count_is_zero@boost@@@8 = 0x0089FFB4 cVSS.obj size:0x26

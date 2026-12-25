@@ -30,6 +30,14 @@ void rasterizer_decals_update_function_pointers(void)
 {
 }
 
+void rasterizer_decal_vertices_begin_update(void)
+{
+}
+
+void rasterizer_decal_vertices_end_update(void)
+{
+}
+
 long rasterizer_decal_vertices_new(long cache_size)
 {
 	return NONE;
@@ -45,5 +53,17 @@ void *rasterizer_decal_vertices_lock(long cache_index, long cache_size)
 }
 
 void rasterizer_decal_vertices_unlock(void)
+{
+}
+
+void rasterizer_decals_begin(long layer)
+{
+}
+
+void rasterizer_decals_draw(long cluster_index)
+{
+}
+
+void rasterizer_decals_end(void)
 {
 }

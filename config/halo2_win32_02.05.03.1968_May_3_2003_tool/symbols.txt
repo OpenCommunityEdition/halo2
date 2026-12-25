@@ -11124,3 +11124,4 @@ _hud_messages_block = 0x007DBAA8 hud_messaging_definitions.obj size:0x30
 _hud_message_text_block_fields = 0x007DBAD8 hud_messaging_definitions.obj size:0x50
 _hud_message_text_block_field_sets = 0x007DBB28 hud_messaging_definitions.obj size:0x38
 _hud_message_text_block = 0x007DBB60 hud_messaging_definitions.obj size:0x30
+constant 0x007A1200 lightmaps.obj

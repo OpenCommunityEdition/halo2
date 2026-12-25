@@ -1139,9 +1139,9 @@ void squad_update_activation_cluster_bit_vector(long squad_index, bool update_ac
 				while (unit_index != NONE)
 				{
 					unit_datum *unit = unit_get(unit_index);
-					long ultimate_parent_index = object_get_ultimate_parent(unit_index);
-					object_datum *object = object_get(ultimate_parent_index);
-					cluster_index = object->object.location.cluster_index;
+					long parent_object_index = object_get_ultimate_parent(unit_index);
+					object_datum *parent_object = object_get(parent_object_index);
+					cluster_index = parent_object->object.location.cluster_index;
 
 					if (cluster_index != NONE)
 					{
@@ -1160,9 +1160,9 @@ void squad_update_activation_cluster_bit_vector(long squad_index, bool update_ac
 			}
 			else
 			{
-				long ultimate_parent_index = object_get_ultimate_parent(actor->meta.unit_index);
-				object_datum *object = object_get(ultimate_parent_index);
-				cluster_index = object->object.location.cluster_index;
+				long parent_object_index = object_get_ultimate_parent(actor->meta.unit_index);
+				object_datum *parent_object = object_get(parent_object_index);
+				cluster_index = parent_object->object.location.cluster_index;
 
 				if (cluster_index != NONE)
 				{
@@ -1642,12 +1642,12 @@ void squad_update_status(long squad_index)
 
 			if (actor->target.target_prop_index != NONE)
 			{
-				prop_ref_datum *pref = prop_ref_get(actor->target.target_prop_index);
-				prop_state *state = prop_state_get(pref);
+				prop_ref_datum *target_pref = prop_ref_get(actor->target.target_prop_index);
+				prop_state *state = prop_state_get(target_pref);
 
 				squad->enemy_target = true;
 
-				if (!game_team_is_ally(actor->meta.team_index, prop_get(pref->prop_index)->team_index))
+				if (!game_team_is_ally(actor->meta.team_index, prop_get(target_pref->prop_index)->team_index))
 				{
 					non_traitors_visible = true;
 				}
@@ -1672,13 +1672,13 @@ void squad_update_status(long squad_index)
 					squad->enemy_visible = true;
 					squad->enemy_alive = true;
 				}
-				else if (prop_acknowledged(pref) && !state->dead)
+				else if (prop_acknowledged(target_pref) && !state->dead)
 				{
 					squad->enemy_alive = true;
 				}
 				else
 				{
-					unit_datum *unit = unit_get(pref->object_index);
+					unit_datum *unit = unit_get(target_pref->object_index);
 					if (!TEST_FLAG(unit->object.damage_flags, _object_dead_bit))
 					{
 						squad->enemy_alive = true;

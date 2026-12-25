@@ -23,12 +23,12 @@ long render_visibility_get_visible_light(long light_index);
 long render_sphere_visible(real_point3d const *center, real radius);
 void visibility_profile_display(char *);
 long render_visible_lights_iterate(void (*)(long));
+void debug_pvs(bool on);
 
 /* ---------- globals */
 
 extern bool debug_pvs_activation;
 extern bool debug_pvs_render_all;
-extern bool debug_pvs;
 extern bool debug_portals;
 
 /* ---------- prototypes, from the map: names of parameters and place may be wrong */
@@ -42,7 +42,6 @@ struct real_plane3d;
 union real_rectangle3d;
 struct visibility_region;
 
-// does not compile yet: void debug_pvs(bool on);
 bool render_triangle_visible(real_point3d const *, real_point3d const *, real_point3d const *);
 long render_cube_visible(real_rectangle3d const *, bool);
 bool render_location_visible(location *location);

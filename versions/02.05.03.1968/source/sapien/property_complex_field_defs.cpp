@@ -105,7 +105,6 @@ static CDC check_box_dc;
 
 HWND create_flags_check_box(HWND window, field_information *field_info, flags_definition *definition)
 {
-	CWindow dialog(window);
 	HFONT font;
 	HWND check_box_window;
 	HWND border_window;
@@ -121,7 +120,7 @@ HWND create_flags_check_box(HWND window, field_information *field_info, flags_de
 
 	CStatic border;
 
-	font = dialog.GetFont();
+	font = CWindow(window).GetFont();
 	match_assert(THIS_FILE, 37, definition);
 	check_box_window = GetDlgItem(window, IDC_FLAG_CHECK_BOX);
 	GetWindowRect(check_box_window, &client_rect);
@@ -135,21 +134,21 @@ HWND create_flags_check_box(HWND window, field_information *field_info, flags_de
 
 		GetWindowRect(border_window, &rect);
 		GetClientRect(border_window, &client_rect);
-		dialog.GetParent().ScreenToClient(&rect.TopLeft());
-		dialog.GetParent().ScreenToClient(&rect.BottomRight());
+		CWindow(window).GetParent().ScreenToClient(&rect.TopLeft());
+		CWindow(window).GetParent().ScreenToClient(&rect.BottomRight());
 		border_height = rect.Height() - client_rect.Height();
 		rect.bottom = rect.top + definition->count * check_box_height + border_height;
 		border.Create(window, rect, NULL, WS_CHILD | WS_VISIBLE, WS_EX_CLIENTEDGE);
 		SetProp(window, "index", (HANDLE)NONE);
 		GetWindowRect(window, &rect);
 		rect.bottom = rect.top + definition->count * check_box_height + border_height;
-		dialog.GetParent().ScreenToClient(&rect.TopLeft());
-		dialog.GetParent().ScreenToClient(&rect.BottomRight());
-		dialog.MoveWindow(&rect);
+		CWindow(window).GetParent().ScreenToClient(&rect.TopLeft());
+		CWindow(window).GetParent().ScreenToClient(&rect.BottomRight());
+		CWindow(window).MoveWindow(&rect);
 	}
 	else
 	{
-		dialog.GetDlgItem(IDC_FIELD_NAME).ShowWindow(SW_HIDE);
+		CWindow(window).GetDlgItem(IDC_FIELD_NAME).ShowWindow(SW_HIDE);
 	}
 
 	ShowWindow(border_window, SW_HIDE);
@@ -497,10 +496,9 @@ static void field_color_convert(BOOL to_real_argb, tag_field const *field, void 
 
 bool field_color_color_control(HWND window, UINT message, WPARAM wparam, LPARAM lparam, long &result)
 {
-	DRAWITEMSTRUCT *draw_item = (DRAWITEMSTRUCT *)lparam;
-
-	if (message == WM_DRAWITEM && draw_item->CtlID == IDC_COLOR_BUTTON)
+	if (message == WM_DRAWITEM && ((DRAWITEMSTRUCT *)lparam)->CtlID == IDC_COLOR_BUTTON)
 	{
+		DRAWITEMSTRUCT *draw_item = (DRAWITEMSTRUCT *)lparam;
 		CDCHandle dc(draw_item->hDC);
 		CRect rect(draw_item->rcItem);
 		COLORREF outer_top_left;

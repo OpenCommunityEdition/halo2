@@ -68,7 +68,7 @@ static short collision_log_get_current_user(short collision_function);
 
 /* ---------- globals */
 
-char const *global_collision_function_names[] =
+char const *global_collision_function_names[NUMBER_OF_COLLISION_FUNCTION_TYPES + 1] =
 {
 	"vector-structure",
 	"vector-objects",
@@ -82,7 +82,7 @@ char const *global_collision_function_names[] =
 };
 
 /* an original bug: _collision_user_effects has no name, the log shows it as "debug", and _collision_user_debugging as the NULL behind it */
-char const *global_collision_user_names[] =
+char const *global_collision_user_names[NUMBER_OF_COLLISION_USER_TYPES + 1] =
 {
 	"????",
 	"ai-look",

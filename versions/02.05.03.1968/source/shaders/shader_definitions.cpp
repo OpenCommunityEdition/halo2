@@ -230,6 +230,24 @@ TAG_BLOCK_NAMED(shader_template_pass_reference_block, "pass", k_maximum_pass_ref
 	FIELD_TERMINATOR
 };
 
+static tag_field shader_template_definitions_fields_v1[] =
+{
+	{ _field_data, "documentation", &shader_text_definition },
+	FIELD_USELESS_PAD(32),
+	{ _field_string_id, "default material name" },
+	{ _field_word_flags, "runtime flags*", &shader_template_runtime_flags },
+	FIELD_PAD(2),
+	FIELD_USELESS_PAD(12),
+	{ _field_block, "properties", &shader_template_property_block },
+	{ _field_block, "categories", &shader_template_category_block },
+	FIELD_USELESS_PAD(48),
+	FIELD_EXPLANATION("LIGHT RESPONSE", ""),
+	{ _field_tag_reference, "light response", &global_shader_light_response_reference },
+	{ _field_block, "passes", &shader_template_pass_reference_block },
+	FIELD_USELESS_PAD(128),
+	FIELD_TERMINATOR
+};
+
 static char const *shader_template_global_lighting_model_enum_strings[] =
 {
 	"legacy",
@@ -246,24 +264,6 @@ TAG_BLOCK(shader_template_global_lighting_model_block, k_shader_global_lighting_
 	{ _field_enum, "lighting model", &shader_template_global_lighting_model_enum },
 	FIELD_PAD(2),
 	{ _field_block, "pass", &shader_template_pass_reference_block },
-	FIELD_TERMINATOR
-};
-
-static tag_field shader_template_definitions_fields_v1[] =
-{
-	{ _field_data, "documentation", &shader_text_definition },
-	FIELD_USELESS_PAD(32),
-	{ _field_string_id, "default material name" },
-	{ _field_word_flags, "runtime flags*", &shader_template_runtime_flags },
-	FIELD_PAD(2),
-	FIELD_USELESS_PAD(12),
-	{ _field_block, "properties", &shader_template_property_block },
-	{ _field_block, "categories", &shader_template_category_block },
-	FIELD_USELESS_PAD(48),
-	FIELD_EXPLANATION("LIGHT RESPONSE", ""),
-	{ _field_tag_reference, "light response", &global_shader_light_response_reference },
-	{ _field_block, "passes", &shader_template_pass_reference_block },
-	FIELD_USELESS_PAD(128),
 	FIELD_TERMINATOR
 };
 

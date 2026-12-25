@@ -100,19 +100,6 @@ async_task_times task_timings[k_async_task_timing_count] = { 0 };
 async_queue_element *current_thread = NULL;
 long global_id = 1;
 
-static char const *async_priority_names[NUMBER_OF_ASYNC_PRIORITIES] =
-{
-	"background",
-	"predicted resources",
-	"stalls",
-	"generic blocking",
-	"save game",
-	"blocking bsp switch",
-	"sound",
-	"blocking render",
-	"blocking sound"
-};
-
 /* ---------- code */
 
 void async_initialize(void)
@@ -670,6 +657,19 @@ void async_yield_until_done(bool volatile *done, bool idle_sound)
 
 void async_statistics_display(void)
 {
+	static char const *async_priority_names[NUMBER_OF_ASYNC_PRIORITIES] =
+	{
+		"background",
+		"predicted resources",
+		"stalls",
+		"generic blocking",
+		"save game",
+		"blocking bsp switch",
+		"sound",
+		"blocking render",
+		"blocking sound"
+	};
+
 	static long last_time;
 
 	async_statistics current_statistics;

@@ -52,7 +52,6 @@ enum
 	_shader_model_not_alpha_tested_bit,
 	_shader_model_alpha_blended_decal_bit,
 	_shader_model_true_atmospheric_fog_bit,
-	_shader_model_nocull_two_sided_bit,
 	NUMBER_OF_SHADER_MODEL_FLAGS
 };
 

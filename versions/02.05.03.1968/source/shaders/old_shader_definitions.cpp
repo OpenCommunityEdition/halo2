@@ -123,6 +123,22 @@ char const *shader_type_names[NUMBER_OF_SHADER_TYPES] =
 	"stencilshadow"
 };
 
+/* no field uses these two any more */
+TAG_FLAGS(shader_radiosity_flags, 3)
+{
+	"simple parameterization#lightmap texture parametrization should correspond to diffuse texture parametrization",
+	"ignore normals#light independent of normals (trees)",
+	"transparent lit"
+};
+
+TAG_ENUM(shader_detail_level_enum, 4)
+{
+	"high",
+	"medium",
+	"low",
+	"turd"
+};
+
 TAG_FLAGS(old_shader_flags, 0)
 {
 	"none"
@@ -506,7 +522,7 @@ TAG_BLOCK(shader_transparent_generic_map_block, MAXIMUM_MAPS_PER_SHADER_TRANSPAR
 	FIELD_TERMINATOR
 };
 
-TAG_FLAGS(shader_transparent_generic_stage_flags, NUMBER_OF_SHADER_TRANSPARENT_GENERIC_STAGE_FLAGS)
+TAG_ENUM(shader_transparent_generic_stage_flags, NUMBER_OF_SHADER_TRANSPARENT_GENERIC_STAGE_FLAGS)
 {
 	"color mux",
 	"alpha mux",
@@ -711,7 +727,7 @@ TAG_GROUP_FULL(shader_transparent_generic, SHADER_TRANSPARENT_GENERIC_DEFINITION
 	FIELD_TERMINATOR
 };
 
-TAG_FLAGS(shader_transparent_chicago_map_flags, NUMBER_OF_SHADER_TRANSPARENT_CHICAGO_MAP_USER_FLAGS)
+TAG_ENUM(shader_transparent_chicago_map_flags, NUMBER_OF_SHADER_TRANSPARENT_CHICAGO_MAP_USER_FLAGS)
 {
 	"unfiltered",
 	"alpha replicate",
@@ -752,6 +768,14 @@ TAG_BLOCK(shader_transparent_chicago_map_block, MAXIMUM_MAPS_PER_SHADER_TRANSPAR
 	{ _field_tag_reference, "map^", &global_bitmap_reference },
 	FIELD_PAD(96),
 	FIELD_TERMINATOR
+};
+
+/* the field uses those of the generic shader instead */
+TAG_FLAGS(shader_transparent_chicago_flags, 3)
+{
+	"alpha-tested",
+	"decal",
+	"two-sided"
 };
 
 TAG_ENUM(shader_transparent_chicago_first_map_type_enum, NUMBER_OF_SHADER_TRANSPARENT_CHICAGO_TYPES)
@@ -1011,7 +1035,7 @@ TAG_BLOCK(shader_stencilshadow_self_illumination_block, NUMBER_OF_SHADER_STENCIL
 	FIELD_TERMINATOR
 };
 
-TAG_GROUP(shader_stencilshadow, SHADER_STENCILSHADOW_DEFINITION_TAG, 1, sizeof(shader_stencilshadow), FLAG(_tag_group_can_be_reloaded_bit), OLD_SHADER_DEFINITION_TAG, NULL)
+TAG_GROUP(shader_stencilshadow, SHADER_STENCILSHADOW_DEFINITION_TAG, 1, sizeof(_shader_stencilshadow), FLAG(_tag_group_can_be_reloaded_bit), OLD_SHADER_DEFINITION_TAG, NULL)
 {
 	FIELD_EXPLANATION("stencilshadow shader", ""),
 	{ _field_word_flags, "flags", &shader_stencilshadow_flags },

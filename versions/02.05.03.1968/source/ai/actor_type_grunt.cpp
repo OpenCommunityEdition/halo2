@@ -21,14 +21,14 @@
 
 /* ---------- globals */
 
+long behavior_scared_by_leader_condition_flags = COMBAT_STATUS_CONDITIONS(_actor_combat_status_asleep, _actor_combat_status_idle) | VEHICLE_CONDITION(_vehicle_none);
+
 actor_type_definition actor_type_grunt =
 {
 	"grunt",
 	_race_covenant,
 	false
 };
-
-long behavior_scared_by_leader_condition_flags = COMBAT_STATUS_CONDITIONS(_actor_combat_status_asleep, _actor_combat_status_idle) | VEHICLE_CONDITION(_vehicle_none);
 
 Joint_primitive_behavior scared_by_leader_behavior(
 	_scared_by_leader_behavior,

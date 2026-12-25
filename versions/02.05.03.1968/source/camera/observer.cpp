@@ -114,6 +114,7 @@ static bool observer_collision_test_differential(real_point3d const *origin, rea
 
 /* ---------- globals */
 
+real g_camera_speed = 1.0f;
 static short observer_parameter_real_counts[k_observer_parameters_count] = {3, 3, 1, 1, 6};
 static short observer_parameter_derivative_real_counts[k_observer_parameters_count] = {3, 3, 1, 1, 3};
 
@@ -124,7 +125,6 @@ static real const observer_maximum_accelerations[k_observer_parameters_count] =
 
 static s_observer_globals observer_globals;
 
-real g_camera_speed = 1.0f;
 bool observer_meter_display;
 status_line observer_meters[k_number_of_observer_lines];
 

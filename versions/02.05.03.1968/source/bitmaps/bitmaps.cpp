@@ -36,14 +36,6 @@ static unsigned long bitmap_get_pixel_internal(void const *base_address, long pi
 
 /* ---------- globals */
 
-static char const *bitmap_type_string_table[NUMBER_OF_BITMAP_TYPES + 1] =
-{
-	"2d texture",
-	"3d texture",
-	"cube map",
-	NULL
-};
-
 static char const *bitmap_format_string_table[NUMBER_OF_BITMAP_FORMATS + 1] =
 {
 	"alpha",
@@ -96,6 +88,14 @@ static char const bitmap_format_bits_per_pixel_table[NUMBER_OF_BITMAP_FORMATS + 
 
 char const *bitmap_type_get_string(short type)
 {
+	static char const *bitmap_type_string_table[NUMBER_OF_BITMAP_TYPES + 1] =
+	{
+		"2d texture",
+		"3d texture",
+		"cube map",
+		NULL
+	};
+
 	match_assert(THIS_FILE, 43, type>=0 && type<NUMBER_OF_BITMAP_TYPES);
 	match_assert(THIS_FILE, 44, bitmap_type_string_table[NUMBER_OF_BITMAP_TYPES]==NULL);
 

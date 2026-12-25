@@ -52,6 +52,7 @@ typedef hkReal hkSimdReal;
 
 namespace hkMath
 {
+	const hkReal HK_REAL_EPSILON = FLT_EPSILON;
 	const hkReal HK_REAL_MAX = FLT_MAX;
 
 	inline hkReal fabs(hkReal r)

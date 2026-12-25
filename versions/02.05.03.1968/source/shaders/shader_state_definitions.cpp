@@ -185,7 +185,7 @@ GLOBAL_TAG_BLOCK_NAMED(shader_state_cull_state_block, "cull state", 1, sizeof(s_
 	FIELD_TERMINATOR
 };
 
-TAG_FLAGS(shader_state_fill_state_flags, k_shader_state_fill_flag_count)
+TAG_ENUM(shader_state_fill_state_flags, k_shader_state_fill_flag_count)
 {
 	"flat shading",
 	"edge antialiasing"

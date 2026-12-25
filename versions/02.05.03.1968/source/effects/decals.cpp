@@ -38,8 +38,6 @@ enum
 	k_vertices_per_quad_count = 4
 };
 
-static real const k_seconds_per_tick = 1.0f / TICKS_PER_SECOND;
-
 #define DECAL_TEXCOORD_SCALE 32768.0f
 #define DECAL_TEXCOORD_MAXIMUM 32767.0f
 #define DECAL_LOCAL_RANDOM_SEED_SALT 0xDEADC0DE
@@ -398,6 +396,8 @@ void decals_update(void)
 
 static void decal_update(long decal_index)
 {
+	static real const k_seconds_per_tick = 1.0f / TICKS_PER_SECOND;
+
 	decal_definition const *definition;
 	static bool locked_count_warning_issued = false;
 	decal_datum *decal = decal_get(decal_index);

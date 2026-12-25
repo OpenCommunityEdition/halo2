@@ -67,9 +67,6 @@ enum
 	k_number_of_director_script_camera_record_camera_modes = 4
 };
 
-static real const friction = 5.0f;
-static real const acceleration_scale = 25.0f;
-
 static short const director_game_camera_modes[k_number_of_director_game_camera_modes] =
 {
 	_camera_first_person,
@@ -84,6 +81,9 @@ static short const director_script_camera_record_camera_modes[k_number_of_direct
 	_camera_following,
 	_camera_orbiting
 };
+
+static real const friction = 5.0f;
+static real const acceleration_scale = 25.0f;
 
 /* ---------- types */
 

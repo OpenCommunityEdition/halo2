@@ -92,7 +92,7 @@
             "flags": ["/DMSDOS", "/Dopen=_open", "/Dclose=_close", "/Dread=_read", "/Dwrite=_write", "/Dlseek=_lseek", "/Dfstat=_fstat"]
         },
         "zlib": {
-            "flags": ["/nologo", "/TC", "/O2", "/Oy-", "/GF-", "/DWIN32"]
+            "flags": ["/nologo", "/TC", "/O2", "/Oy-", "/DWIN32"]
         }
     }
 }

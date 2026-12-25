@@ -23,13 +23,13 @@ enum
 /* ---------- macros */
 
 /* An edge knows the triangle on each of its two sides: the triangle's index, which of the triangle's sides the edge is, and the edge's side. */
-#define EDGE_TRIANGLE_DESIGNATOR_BUILD(triangle_index, triangle_side, edge_side) (((edge_side) ? 0x80000000 : 0) | (((triangle_side) & 3) << 29) | ((triangle_index) & 0x1FFFFFFF))
+#define EDGE_TRIANGLE_DESIGNATOR_BUILD(triangle_index, triangle_side, edge_side) (((edge_side) ? FLAG(31) : 0) | (((triangle_side) & 3) << 29) | ((triangle_index) & 0x1FFFFFFF))
 #define EDGE_TRIANGLE_DESIGNATOR_INDEX(designator) ((designator) & 0x1FFFFFFF)
 #define EDGE_TRIANGLE_DESIGNATOR_TRIANGLE_SIDE(designator) (((designator) >> 29) & 3)
 #define EDGE_TRIANGLE_DESIGNATOR_EDGE_SIDE(designator) (TEST_FLAG(designator, 31))
 
 /* A triangle knows its three edges: the edge's index and the side of the edge the triangle is on. */
-#define TRIANGLE_EDGE_DESIGNATOR_BUILD(edge_index, edge_side) (((edge_side) ? 0x80000000 : 0) | ((edge_index) & 0x7FFFFFFF))
+#define TRIANGLE_EDGE_DESIGNATOR_BUILD(edge_index, edge_side) (((edge_side) ? FLAG(31) : 0) | ((edge_index) & 0x7FFFFFFF))
 #define TRIANGLE_EDGE_DESIGNATOR_INDEX(designator) ((designator) & 0x7FFFFFFF)
 #define TRIANGLE_EDGE_DESIGNATOR_SIDE(designator) (TEST_FLAG(designator, 31))
 
@@ -57,20 +57,13 @@ class c_lightmap_intermediate_edge
 public:
 	c_lightmap_intermediate_edge(long vertex_index0, long vertex_index1)
 	{
-		if (vertex_index0 > vertex_index1)
-		{
-			m_vertex_indices[0] = vertex_index1;
-			m_vertex_indices[1] = vertex_index0;
-		}
-		else
-		{
-			m_vertex_indices[0] = vertex_index0;
-			m_vertex_indices[1] = vertex_index1;
-		}
-		m_triangle_index_count = 0;
+		m_vertex_indices[0] = MIN(vertex_index0, vertex_index1);
+		m_vertex_indices[1] = MAX(vertex_index0, vertex_index1);
+		m_triangle_designators[0] = NONE;
+		m_triangle_designators[1] = NONE;
 		m_shared_edge_index = NONE;
+		m_triangle_index_count = 0;
 		memset(m_triangle_indices, NONE, sizeof(m_triangle_indices));
-		memset(m_triangle_designators, NONE, sizeof(m_triangle_designators));
 	}
 
 	void add_triangle_index(long triangle_index)
@@ -98,10 +91,11 @@ public:
 
 	void add_triangle_designator(long triangle_index, long triangle_side, bool edge_side)
 	{
+		long triangle_designator = EDGE_TRIANGLE_DESIGNATOR_BUILD(triangle_index, triangle_side, edge_side);
 		long destination_side = edge_side ? 1 : 0;
 
 		match_assert("c:\\prophets\\source\\tool\\lightmaps\\lightmap_intermediate_geometry.h", 128, m_triangle_designators[destination_side]==NONE);
-		m_triangle_designators[destination_side] = EDGE_TRIANGLE_DESIGNATOR_BUILD(triangle_index, triangle_side, edge_side);
+		m_triangle_designators[destination_side] = triangle_designator;
 	}
 
 	long m_vertex_indices[k_vertices_per_edge_count];
@@ -117,11 +111,12 @@ class c_lightmap_intermediate_triangle
 public:
 	c_lightmap_intermediate_triangle(void)
 	{
-		for (long side_index = 0; side_index < k_vertices_per_triangle_count; side_index++)
-		{
-			m_edge_indices[side_index] = NONE;
-			m_edge_designators[side_index] = NONE;
-		}
+		m_edge_indices[0] = NONE;
+		m_edge_indices[1] = NONE;
+		m_edge_indices[2] = NONE;
+		m_edge_designators[0] = NONE;
+		m_edge_designators[1] = NONE;
+		m_edge_designators[2] = NONE;
 		m_valid = true;
 	}
 

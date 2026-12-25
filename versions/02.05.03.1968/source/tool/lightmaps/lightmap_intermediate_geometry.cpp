@@ -24,6 +24,10 @@
 
 struct s_add_part_data
 {
+	s_add_part_data(void)
+	{
+	}
+
 	tag_block const *raw_vertices;
 	real_vector2d bitmap_size;
 	long material_index;
@@ -40,25 +44,25 @@ struct s_add_part_data
 
 /* ---------- code */
 
-static real_vector2d material_get_bitmap_size(geometry_material const *material)
+static void material_get_bitmap_size(geometry_material const *material, real_vector2d *size)
 {
-	real_vector2d size;
 	long bitmap_group_index = geometry_material_get_diffuse_map_index(material);
 
-	size.i = 128.0f;
-	size.j = 128.0f;
+	set_real_vector2d(size, 128.0f, 128.0f);
 	if (bitmap_group_index != NONE && bitmap_group_get(bitmap_group_index)->bitmaps.count > 0)
 	{
 		bitmap_data *bitmap = bitmap_group_try_and_get_bitmap(bitmap_group_index, 0);
 
 		if (bitmap)
 		{
-			size.i = bitmap->width;
-			size.j = bitmap->height;
+			set_real_vector2d(size, bitmap->width, bitmap->height);
 		}
 	}
+}
 
-	return size;
+static real edge_get_length(c_lightmap_intermediate_edge const *edge, std::vector<c_lightmap_intermediate_vertex> const &vertices)
+{
+	return distance3d(&vertices[edge->m_vertex_indices[0]].m_position, &vertices[edge->m_vertex_indices[1]].m_position);
 }
 
 c_lightmap_intermediate_geometry::c_lightmap_intermediate_geometry(void)
@@ -135,7 +139,7 @@ void c_lightmap_intermediate_geometry::resolve_non_manifold_edges(void)
 			{
 				real_vector3d paired_normal = m_triangles[edge->m_triangle_indices[triangle_num]].m_plane.n;
 
-				if (dot_product3d(&normal, &paired_normal) > -1.1f)
+				if (dot_product3d(&paired_normal, &normal) > -1.1f)
 				{
 					paired_triangle_num = triangle_num;
 				}
@@ -179,7 +183,10 @@ static long compare_edges_full(long edge_index0, long edge_index1, c_lightmap_in
 
 static bool compare_edges(void const *a, void const *b, void const *compare_data)
 {
-	return compare_edges_full(*(long const *)a, *(long const *)b, (c_lightmap_intermediate_geometry const *)compare_data) < 0;
+	long edge_index0 = *(long const *)a;
+	long edge_index1 = *(long const *)b;
+
+	return compare_edges_full(edge_index0, edge_index1, (c_lightmap_intermediate_geometry const *)compare_data) < 0;
 }
 
 void c_lightmap_intermediate_geometry::find_shared_edges(void)
@@ -188,16 +195,15 @@ void c_lightmap_intermediate_geometry::find_shared_edges(void)
 	{
 		long edge_count = m_edges.size();
 		std::vector<long> sorted_edge_indices(edge_count);
-		long index;
 
-		for (index = 0; index < edge_count; index++)
+		for (long unsorted_index = 0; unsorted_index < edge_count; unsorted_index++)
 		{
-			sorted_edge_indices[index] = index;
+			sorted_edge_indices[unsorted_index] = unsorted_index;
 		}
 		qsort_elements(&sorted_edge_indices[0], edge_count, sizeof(long), compare_edges, this);
 
 		progress_new("building shared edges");
-		for (index = 0; index < edge_count; index++)
+		for (long index = 0; index < edge_count; index++)
 		{
 			long edge_index = sorted_edge_indices[index];
 			c_lightmap_intermediate_edge *edge = &m_edges[edge_index];
@@ -376,7 +382,8 @@ bool c_lightmap_intermediate_geometry::add_section(geometry_section const *secti
 			word const *strip_indices = TAG_BLOCK_GET_ELEMENT(&section->strip_indices, part->strip_start_index, word const);
 			match_assert(THIS_FILE, 459, solid_triangle_count==previous_part_triangles);
 
-			real_vector2d bitmap_size = material_get_bitmap_size(material);
+			real_vector2d bitmap_size;
+			material_get_bitmap_size(material, &bitmap_size);
 			match_assert(THIS_FILE, 463, section->raw_vertices.count>0);
 
 			data.vertex_indices.resize(section->raw_vertices.count, NONE);
@@ -393,15 +400,11 @@ bool c_lightmap_intermediate_geometry::add_section(geometry_section const *secti
 				add_vertex(&data, strip_indices[strip_index]);
 				if (strip_index >= 2)
 				{
-					word index0 = strip_indices[strip_index - 2];
-					word index1 = strip_indices[strip_index - 1];
-					word index2 = strip_indices[strip_index];
-
-					if (index0 != index1 && index1 != index2 && index2 != index0)
+					if (strip_indices[strip_index - 2] != strip_indices[strip_index - 1] && strip_indices[strip_index - 1] != strip_indices[strip_index] && strip_indices[strip_index] != strip_indices[strip_index - 2])
 					{
 						bool flip = (strip_index & 1) != 0;
 
-						add_triangle(&data, strip_index, flip ? index1 : index0, flip ? index0 : index1, index2);
+						add_triangle(&data, strip_index, flip ? strip_indices[strip_index - 1] : strip_indices[strip_index - 2], flip ? strip_indices[strip_index - 2] : strip_indices[strip_index - 1], strip_indices[strip_index]);
 					}
 				}
 			}
@@ -421,11 +424,15 @@ void c_lightmap_intermediate_geometry::add_vertex(s_add_part_data *data, long ra
 		long vertex_index = m_vertices.size();
 		c_lightmap_intermediate_vertex vertex;
 
-		vertex.m_section_index = data->section_index;
 		vertex.m_material_index = data->material_index;
 		vertex.m_part_index = data->part_index;
+		vertex.m_section_index = data->section_index;
 		vertex.m_raw_vertex_index = raw_vertex_index;
 		matrix4x3_transform_point(&m_transform, &TAG_BLOCK_GET_ELEMENT(data->raw_vertices, raw_vertex_index, geometry_vertex const)->position, &vertex.m_position);
+		matrix4x3_transform_vector(&m_transform, &TAG_BLOCK_GET_ELEMENT(data->raw_vertices, raw_vertex_index, geometry_vertex const)->normal, &vertex.m_normal);
+		vertex.m_texcoord = TAG_BLOCK_GET_ELEMENT(data->raw_vertices, raw_vertex_index, geometry_vertex const)->texcoord;
+		vertex.m_texcoord.x *= data->bitmap_size.i;
+		vertex.m_texcoord.y *= data->bitmap_size.j;
 		m_vertices.push_back(vertex);
 		data->vertex_indices[raw_vertex_index] = vertex_index;
 	}
@@ -442,14 +449,14 @@ void c_lightmap_intermediate_geometry::add_triangle(s_add_part_data *data, long 
 
 	long triangle_index = m_triangles.size();
 
-	triangle.m_solid_triangle_index = data->solid_triangle_count++;
-	triangle.m_strip_index = strip_index;
-	triangle.m_section_index = data->section_index;
-	triangle.m_material_index = data->material_index;
-	triangle.m_part_index = data->part_index;
 	triangle.m_vertex_indices[0] = vertex_indices[0];
 	triangle.m_vertex_indices[1] = vertex_indices[1];
 	triangle.m_vertex_indices[2] = vertex_indices[2];
+	triangle.m_section_index = data->section_index;
+	triangle.m_solid_triangle_index = data->solid_triangle_count++;
+	triangle.m_strip_index = strip_index;
+	triangle.m_material_index = data->material_index;
+	triangle.m_part_index = data->part_index;
 	plane3d_from_points(&triangle.m_plane, &m_vertices[vertex_indices[0]].m_position, &m_vertices[vertex_indices[2]].m_position, &m_vertices[vertex_indices[1]].m_position);
 
 	for (long side_index = 0; side_index < k_vertices_per_triangle_count; side_index++)
@@ -457,7 +464,7 @@ void c_lightmap_intermediate_geometry::add_triangle(s_add_part_data *data, long 
 		long edge_index = m_edges.size();
 		c_lightmap_intermediate_edge edge(vertex_indices[side_index], vertex_indices[(side_index + 1) % k_vertices_per_triangle_count]);
 
-		edge.m_length = distance3d(&m_vertices[edge.m_vertex_indices[0]].m_position, &m_vertices[edge.m_vertex_indices[1]].m_position);
+		edge.m_length = edge_get_length(&edge, m_vertices);
 		if (data->edge_indices.find(edge.m_vertex_indices[0]) == data->edge_indices.end())
 		{
 			std::vector<long> edge_indices(1, edge_index);
@@ -520,7 +527,7 @@ long c_lightmap_intermediate_geometry::other_triangle_index_from_edge(long edge_
 	{
 		long other_triangle_designator = edge->m_triangle_designators[other_triangle_side];
 
-		other_triangle_index = other_triangle_designator == NONE ? NONE : EDGE_TRIANGLE_DESIGNATOR_INDEX(other_triangle_designator);
+		other_triangle_index = other_triangle_designator != NONE ? EDGE_TRIANGLE_DESIGNATOR_INDEX(other_triangle_designator) : NONE;
 	}
 
 	return other_triangle_index;

@@ -32,6 +32,23 @@ enum
 class c_vertex_shader_classification
 {
 public:
+#ifdef TAG_BUILD
+	enum
+	{
+		k_register_count = 16,
+		k_maximum_vertex_shader_size = 2048
+	};
+
+	void delete_vertex_attributes(void);
+	void add_vertex_attribute(word vertex_attribute);
+	void set_shader(void const *shader, unsigned long size_in_bytes, char const *code, long code_size);
+
+	void delete_code(void)
+	{
+		tag_data_resize(&m_code, 0);
+	}
+
+#endif
 	unsigned long const *get_compiled_shader(void) const
 	{
 		return (unsigned long const *)m_compiled_shader.address;
@@ -86,6 +103,15 @@ private:
 class c_vertex_shader_definition
 {
 public:
+#ifdef TAG_BUILD
+	enum
+	{
+		k_vertex_shader_classification_count = 12
+	};
+
+	void set_classification_count(unsigned long count);
+
+#endif
 	static c_vertex_shader_definition const *get(long definition_index)
 	{
 		return (c_vertex_shader_definition const *)tag_get(VERTEX_SHADER_DEFINITION_TAG, definition_index);

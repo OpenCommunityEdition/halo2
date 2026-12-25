@@ -20,7 +20,7 @@ long rasterizer_vertex_buffer_get_size(rasterizer_vertex_buffer const *vertex_bu
 	return vertex_buffer->count * vertex_buffer->stride + vertex_buffer->default_vertex_offset_bytes;
 }
 
-bool rasterizer_vertex_buffer_new(rasterizer_vertex_buffer *vertex_buffer, rasterizer_vertex_declaration const *declaration, long count, long actual_vertex_offset_bytes, long default_vertex_offset_bytes, bool cpu_access, void const *vertex_data, long vertex_data_size)
+bool rasterizer_vertex_buffer_new(rasterizer_vertex_buffer *vertex_buffer, rasterizer_vertex_declaration const *declaration, long count, long actual_vertex_offset_bytes, long default_vertex_offset_bytes, bool cpu_access, void const *vertex_data, long vertex_data_size, long flags)
 {
 	bool success= true;
 

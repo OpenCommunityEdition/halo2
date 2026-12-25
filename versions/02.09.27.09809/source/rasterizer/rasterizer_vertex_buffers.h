@@ -60,7 +60,6 @@ bool rasterizer_triangle_buffer_new(triangle_buffer *triangle_buffer, short type
 void rasterizer_triangle_buffer_delete(triangle_buffer *triangle_buffer);
 #endif
 #ifndef _XBOX
-bool rasterizer_vertex_buffer_new(rasterizer_vertex_buffer *vertex_buffer, rasterizer_vertex_declaration const *declaration, long count, long actual_vertex_offset_bytes, long default_vertex_offset_bytes, bool cpu_access, void const *vertex_data, long vertex_data_size);
 bool rasterizer_vertex_buffer_write_vertices(rasterizer_vertex_buffer *vertex_buffer, long first_vertex_index, long vertex_count, void const *vertex_data, long vertex_data_size);
 bool rasterizer_vertex_buffer_offsets_available(void);
 bool rasterizer_vertex_buffer_allocate_cpu_access(rasterizer_vertex_buffer *vertex_buffer, long vertex_count, long stride, long extra_size);

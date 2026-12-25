@@ -407,16 +407,18 @@ static void contrail_add_points(long contrail_index, short contrail_point_count,
 							point->time = 0.0f;
 							point->delta = 0.0f;
 							point->density = contrail->density;
-							real_vector3d direction;
-							real_vector3d object_velocity;
+							{
+								real_vector3d direction;
+								real_vector3d object_velocity;
 
-							_random_vector_in_cone3d(get_global_local_random_seed_address(), THIS_FILE, 481, &marker->matrix.forward, 0.0f, cone_angle, &direction);
-							point->position = marker->matrix.position;
-							scenario_location_from_point(&point->location, &point->position);
-							object_get_velocities(contrail->object_index, &object_velocity, NULL);
-							point->velocity.i = velocity * direction.i + inherited_velocity_fraction * object_velocity.i;
-							point->velocity.j = velocity * direction.j + inherited_velocity_fraction * object_velocity.j;
-							point->velocity.k = velocity * direction.k + inherited_velocity_fraction * object_velocity.k;
+								_random_vector_in_cone3d(get_global_local_random_seed_address(), THIS_FILE, 481, &marker->matrix.forward, 0.0f, cone_angle, &direction);
+								point->position = marker->matrix.position;
+								scenario_location_from_point(&point->location, &point->position);
+								object_get_velocities(contrail->object_index, &object_velocity, NULL);
+								point->velocity.i = velocity * direction.i + inherited_velocity_fraction * object_velocity.i;
+								point->velocity.j = velocity * direction.j + inherited_velocity_fraction * object_velocity.j;
+								point->velocity.k = velocity * direction.k + inherited_velocity_fraction * object_velocity.k;
+							}
 
 							if (instance_contrail_point_index < instance_contrail_point_count)
 							{

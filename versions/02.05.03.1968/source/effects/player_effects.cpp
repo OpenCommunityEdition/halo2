@@ -701,8 +701,8 @@ static void player_effect_update_camera_impulse(long user_index, player_effect_d
 			datum->camera_impulse.temporary_zero_scale_factor = temporary_scale;
 			datum->camera_impulse.temporary_duration = true_time_scale * datum->camera_impulse.temporary_duration;
 			datum->camera_impulse_time_left = (short)datum->camera_impulse.temporary_duration;
-			datum->direction.i = cosine(angle);
-			datum->direction.j = sine(angle);
+			datum->direction.i = (cosine(angle));
+			datum->direction.j = (sine(angle));
 			datum->direction.k = 0.0f;
 
 			{
@@ -711,7 +711,7 @@ static void player_effect_update_camera_impulse(long user_index, player_effect_d
 
 				cross_product3d(&datum->direction, global_up3d, &datum->jitter);
 				normalize3d(&datum->jitter);
-				rotate_vector_about_axis(&datum->jitter, &datum->direction, sine(jitter_angle), cosine(jitter_angle));
+				rotate_vector_about_axis(&datum->jitter, &datum->direction, sine(jitter_angle), (cosine(jitter_angle)));
 				scale_vector3d(&datum->jitter, scale, &datum->jitter);
 			}
 
@@ -720,7 +720,7 @@ static void player_effect_update_camera_impulse(long user_index, player_effect_d
 	}
 
 	{
-		real permanent_scale = effect_scale_factor(camera_impulse->permanent_zero_scale_factor, scale);
+		real permanent_scale = (effect_scale_factor(camera_impulse->permanent_zero_scale_factor, scale));
 		real_vector3d facing;
 		real_vector3d perp;
 		real_euler_angles2d permanent_impulse;

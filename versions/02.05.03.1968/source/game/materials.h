@@ -52,4 +52,8 @@ s_global_material_index global_old_material_get_material_index(short old_materia
 s_global_material_definition *global_old_material_get_material(short old_material_type);
 short global_material_index_get_old_material_type(s_global_material_index index);
 
+/* ---------- globals */
+
+static s_global_material_index const k_global_material_index_none = { NONE };
+
 #endif // __MATERIALS_H__

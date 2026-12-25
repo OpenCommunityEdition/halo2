@@ -226,7 +226,7 @@ struct unit_definition
 
 /* ---------- macros */
 
-#define unit_definition_get(index) ((unit_definition *)tag_get('unit', index))
+#define unit_definition_get(index) ((struct unit_definition *)tag_get('unit', index))
 
 /* ---------- prototypes */
 

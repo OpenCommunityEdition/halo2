@@ -25,7 +25,7 @@ enum
 	_damage_draw_indicators_down_bit,
 	_damage_skips_shields_bit,
 	_damage_does_not_hurt_infection_forms_bit,
-	_damage_transfer_apply_minimum_always_bit,
+	_damage_can_cause_multiplayer_headshots_bit,
 	_damage_infection_form_pop_bit,
 	_damage_ignores_seat_scales_for_direct_damage_bit,
 	_damage_forces_hard_ping_if_body_damaged_bit,
@@ -97,7 +97,7 @@ enum
 
 /* ---------- macros */
 
-#define damage_effect_definition_get(index) ((damage_effect_definition *)tag_get(DAMAGE_EFFECT_DEFINITION_TAG, index))
+#define damage_effect_definition_get(index) ((struct damage_effect_definition *)tag_get(DAMAGE_EFFECT_DEFINITION_TAG, index))
 #define continuous_damage_effect_definition_get(index) ((continuous_damage_effect_definition *)tag_get(CONTINUOUS_DAMAGE_EFFECT_DEFINITION_TAG, index))
 
 /* ---------- types */

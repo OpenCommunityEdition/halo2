@@ -5,6 +5,7 @@
 #include "ai/ai.h"
 #include "ai/character_definitions.h"
 #include "cseries/cseries_errors.h"
+#include "cache/cache_files.h"
 #include "cseries/profile.h"
 #include "cseries/sort.h"
 #include "effects/effects.h"
@@ -19,6 +20,7 @@
 #include "game/materials.h"
 #include "game/players.h"
 #include "hs/object_lists.h"
+#include "input/input.h"
 #include "input/input_xbox.h"
 #include "interface/hud_unit.h"
 #include "items/items.h"
@@ -27,6 +29,7 @@
 #include "math/random_math.h"
 #include "math/real_math.h"
 #include "models/model_definitions.h"
+#include "models/render_models.h"
 #include "objects/damage.h"
 #include "objects/damage_effect_definitions.h"
 #include "objects/damage_resistances.h"
@@ -49,6 +52,8 @@
 #include "units/unit_definitions.h"
 #include "units/units.h"
 #include "units/vehicles.h"
+
+#include <stdio.h>
 
 /* ---------- constants */
 
@@ -721,7 +726,7 @@ void object_damage_update(long object_index)
 			{
 				if (!TEST_FLAG(object->object.damage_flags, _object_dead_bit))
 				{
-					game_globals_falling_damage *falling_damage = TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->falling_damage, 0, game_globals_falling_damage);
+					s_game_globals_falling_damage *falling_damage = TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->falling_damage, 0, s_game_globals_falling_damage);
 
 					if (falling_damage->falling_damage.index != NONE)
 					{
@@ -924,7 +929,7 @@ void damage_data_new(damage_data *damage_data, long definition_index)
 {
 	csmemset(damage_data, 0, sizeof(*damage_data));
 	damage_data->definition_index = definition_index;
-	damage_data->global_material_index = global_material_index_none;
+	damage_data->global_material_index = k_global_material_index_none;
 	damage_data->owner_player_index = NONE;
 	damage_data->owner_object_index = NONE;
 	damage_data->owner_team_index = NONE;
@@ -1377,7 +1382,7 @@ void object_cause_damage(damage_data *damage_data, long object_index, short node
 	}
 	else if (damage_data->owner_team_index != NONE &&
 		game_is_campaign() &&
-		game_team_is_enemy(damage_data->owner_team_index, _game_team_player) &&
+		game_team_is_enemy(damage_data->owner_team_index, _campaign_team_player) &&
 		TEST_FLAG(global_damage_control_flags, _damage_control_adjust_campaign_bit))
 	{
 		real damage_multiplier = game_difficulty_get_value(_game_difficulty_enemy_damage_scale);
@@ -1717,7 +1722,7 @@ void object_set_melee_attack_inhibited(long object_index, bool inhibited)
 void object_get_material(long object_index, long collision_material_index, short *model_material_index, s_global_material_index *global_material_index)
 {
 	long material_index = NONE;
-	s_global_material_index material_type = global_material_index_none;
+	s_global_material_index material_type = k_global_material_index_none;
 
 	if (object_index != NONE)
 	{
@@ -1750,7 +1755,7 @@ void object_get_material(long object_index, long collision_material_index, short
 			structure_collision_material *collision_material = TAG_BLOCK_GET_ELEMENT(&structure_bsp->collision_materials, collision_material_index, structure_collision_material);
 
 			material_index = collision_material_index;
-			material_type = collision_material->runtime_global_material_index;
+			material_type = collision_material->runtime_global_material_type;
 		}
 	}
 
@@ -2508,7 +2513,7 @@ void render_debug_object_damage(void)
 		{
 			collision_result collision;
 			real_vector3d v;
-			long unit_index = user_get_unit_index(render.user_index);
+			long unit_index = USER_GET_UNIT_INDEX(render.user_index);
 
 			scale_vector3d(&render.camera.forward, 50.0f, &v);
 

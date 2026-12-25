@@ -42,7 +42,7 @@ enum
 
 struct damage_region
 {
-	char name[TAG_STRING_LENGTH + 1];
+	char name[32];
 	unsigned long flags;
 	long pad;
 	real damage_threshold;

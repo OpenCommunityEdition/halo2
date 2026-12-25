@@ -12,10 +12,6 @@
 
 #define THIS_FILE "\\prophets\\source\\game\\materials.cpp"
 
-/* ---------- globals */
-
-static s_global_material_index const k_global_material_index_none = { NONE };
-
 /* ---------- public code */
 
 s_global_material_index global_material_name_resolve(string_id name)

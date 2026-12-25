@@ -488,7 +488,7 @@ void rasterizer_submit_vertex_buffer(rasterizer_vertex_buffer const *vertex_buff
 	long stride= rasterizer_vertex_buffer_get_stride(vertex_buffer);
 
 	rasterizer_submit_stream_and_declaration((D3DVertexBuffer *)vertex_buffer->hardware_format, stride,
-		vertex_buffer->default_vertex_offset_bytes, rasterizer_vertex_get_declaration(vertex_buffer->type));
+		vertex_buffer->default_vertex_offset_bytes, rasterizer_vertex_get_declaration(vertex_buffer->declaration_index));
 }
 
 void rasterizer_synchronize_textures(void)

@@ -20,7 +20,7 @@ long rasterizer_vertex_buffer_get_stride(rasterizer_vertex_buffer const *vertex_
 
 	match_assert(THIS_FILE, 19, vertex_buffer);
 
-	declaration= rasterizer_vertex_get_declaration(vertex_buffer->type);
+	declaration= rasterizer_vertex_get_declaration(vertex_buffer->declaration_index);
 	stride= rasterizer_vertex_get_stride_from_declaration(declaration);
 
 	return stride;
@@ -69,7 +69,7 @@ bool rasterizer_vertex_buffer_new(rasterizer_vertex_buffer *vertex_buffer, raste
 		success= success && rasterizer_allocate_vertex_buffer(count, stride, extra_size, 2, &vertex_buffer->hardware_format);
 		if (success)
 		{
-			vertex_buffer->type= declaration->declaration_index;
+			vertex_buffer->declaration_index= declaration->declaration_index;
 			vertex_buffer->count= (word)count;
 			vertex_buffer->actual_vertex_offset_bytes= 0;
 			vertex_buffer->default_vertex_offset_bytes= default_vertex_offset_bytes;

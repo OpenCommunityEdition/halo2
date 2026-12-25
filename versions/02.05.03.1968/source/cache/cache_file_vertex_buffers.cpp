@@ -188,7 +188,7 @@ bool cache_file_vertex_buffer_region::vertex_buffer_new(rasterizer_vertex_buffer
 	{
 		if (allocate_vertex_buffer(count, stride, default_vertex_offset_bytes, 0, flags, &vertex_buffer->hardware_format))
 		{
-			vertex_buffer->type = declaration->declaration_index;
+			vertex_buffer->declaration_index = declaration->declaration_index;
 			vertex_buffer->count = (word)count;
 			vertex_buffer->actual_vertex_offset_bytes = 0;
 			vertex_buffer->default_vertex_offset_bytes = default_vertex_offset_bytes;
@@ -614,7 +614,7 @@ void cache_file_vertex_buffer_region::create_vertex_buffer(rasterizer_vertex_buf
 
 	new_vertex_buffer->flags = flags;
 	new_vertex_buffer->vertex_count = tag_vertex_buffer->count;
-	new_vertex_buffer->declaration_index = tag_vertex_buffer->type;
+	new_vertex_buffer->declaration_index = tag_vertex_buffer->declaration_index;
 	new_vertex_buffer->tag_vertex_buffer = tag_vertex_buffer;
 	match_assert(THIS_FILE, 828, ((long)tag_vertex_buffer->hardware_format & HARDWARE_FORMAT_MASK)==HARDWARE_FORMAT_MASK);
 	match_assert(THIS_FILE, 829, hardware_vertex_buffers.is_valid_index((long)tag_vertex_buffer->hardware_format & ~HARDWARE_FORMAT_MASK));
@@ -631,7 +631,7 @@ rasterizer_vertex_buffer *cache_file_vertex_buffer_region::get_tag_vertex_buffer
 	rasterizer_vertex_buffer *tag_vertex_buffer = cache_file_vertex_buffer->tag_vertex_buffer;
 
 	match_assert(THIS_FILE, 844, tag_vertex_buffer);
-	match_vassert(THIS_FILE, 845, tag_vertex_buffer->type==cache_file_vertex_buffer->declaration_index, "tag_vertex_buffer->declaration_index==cache_file_vertex_buffer->declaration_index");
+	match_assert(THIS_FILE, 845, tag_vertex_buffer->declaration_index==cache_file_vertex_buffer->declaration_index);
 	match_assert(THIS_FILE, 846, tag_vertex_buffer->count==cache_file_vertex_buffer->vertex_count);
 
 	return tag_vertex_buffer;

@@ -290,7 +290,7 @@ long rasterizer_memory_allocate_vertex_buffer(long vertex_type, long vertex_coun
 	vertex_buffer_index= rasterizer_memory_globals.vertex_buffer_index;
 	vertex_buffer= &rasterizer_memory_globals.vertex_buffers[vertex_buffer_index];
 	csmemset(vertex_buffer, 0, sizeof(*vertex_buffer));
-	vertex_buffer->type= (word)vertex_type;
+	vertex_buffer->declaration_index= (word)vertex_type;
 	vertex_buffer->count= (word)vertex_count;
 	vertex_buffer->actual_vertex_offset_bytes= actual_vertex_offset_bytes;
 	vertex_buffer->hardware_format= &vertex_buffer->local_d3d_vertex_buffer;

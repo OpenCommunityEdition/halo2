@@ -15045,3 +15045,8 @@ _k_hash_polynomial = 0x007587C4 hashtable.obj size:0x3C
 
 # texture_page.obj
 _qsort_texture_page = 0x009542B8 texture_page.obj size:0x4
+
+# intermediate_animation_compression.obj
+?default_compression_settings_low@@3PAUD3DXVECTOR2@@A = 0x007C9468 intermediate_animation_compression.obj size:0x20
+_global_compressed_frame_count = 0x00861A24 intermediate_animation_compression.obj size:0x4
+_global_compressed_animation_count = 0x00861A28 intermediate_animation_compression.obj size:0x4

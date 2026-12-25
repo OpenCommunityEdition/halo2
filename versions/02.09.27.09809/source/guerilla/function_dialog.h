@@ -38,7 +38,7 @@ public:
 	virtual ~c_function_dialog();
 
 	virtual bool create(long tag_index, c_function_editor_definition* editor_definition, const char* name, CWnd* parent);
-	void set_function(c_function_definition* function);
+	void set_function(c_function_definition* function, bool enable);
 
 	virtual c_function_definition* get_function();
 	virtual void update(bool modified);
@@ -64,7 +64,7 @@ protected:
 	afx_msg void OnRButtonDblClk(UINT flags, CPoint point);
 	afx_msg void OnRButtonUp(UINT flags, CPoint point);
 	afx_msg void OnMouseMove(UINT flags, CPoint point);
-	afx_msg void OnVScroll(UINT code, UINT position, CScrollBar* scroll_bar);
+	afx_msg void OnSpinnerChange(UINT control_id, NMHDR* header, LRESULT* result);
 	afx_msg void SetModifiedFlag();
 	afx_msg void OnChangeMasterType();
 	afx_msg void OnChangeColorCount();
@@ -83,7 +83,7 @@ private:
 
 	enum
 	{
-		k_spinner_count = 12,
+		k_spinner_count = 16,
 		k_first_spinner_id = 0xbaba,
 		k_last_spinner_id = k_first_spinner_id + k_spinner_count - 1,
 
@@ -107,6 +107,7 @@ private:
 		on_graph_draw(&dc);
 	}
 	void update_function_graph();
+	void update_window_size();
 	void update_output_text(const CRect& rect, const CPoint& point, e_function_graph_rect graph_rect, real_point2d* out_point);
 	void process_task_command(c_function_editor_task* (c_function_editor_task::*command)(c_function_editor_task_controller*, const real_point2d&), CPoint point);
 
@@ -120,6 +121,10 @@ private:
 	static const c_dialog_control_list k_input_value_range_id_list;
 	static const c_dialog_control_list k_output_op_id_list;
 	static const c_dialog_control_list k_output_modifier_id_list;
+	static const c_dialog_control_list k_constant_id_list;
+	static const c_dialog_control_list k_function_index_id_list;
+	static const c_dialog_control_list k_exponent_id_list1;
+	static const c_dialog_control_list k_exponent_id_list2;
 
 	c_function_dialog_parent* m_parent;
 	c_function_editor_definition* m_editor_definition;
@@ -143,6 +148,9 @@ private:
 	CRect m_colors_rect;
 	CSize m_expanded_size;
 	CSize m_collapsed_size;
+	CSize m_constant_size;
+	CSize m_old_size;
+	CSize m_size;
 
 	CComboBox m_input;
 	CComboBox m_range_input;
@@ -154,13 +162,17 @@ private:
 	CEdit m_phase[c_function_definition::k_maximum_graph_count];
 	CEdit m_amplitude_min[c_function_definition::k_maximum_graph_count];
 	CEdit m_amplitude_max[c_function_definition::k_maximum_graph_count];
+	CEdit m_exponent[c_function_definition::k_maximum_graph_count];
 	CEdit m_control_point_x;
 	CEdit m_control_point_y;
 	CEdit m_clamp_min;
 	CEdit m_clamp_max;
+	CEdit m_constant_min;
+	CEdit m_constant_max;
 	CSpinButtonCtrl m_value_spinners[k_spinner_count];
 	CButton m_color_buttons[c_function_definition::k_maximum_colors_per_function_field];
 
+	bool m_controls_invalid;
 	bool m_point_selected;
 	bool m_point_hilighted;
 	s_function_point m_selected_point;

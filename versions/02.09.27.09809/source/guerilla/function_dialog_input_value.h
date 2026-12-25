@@ -29,7 +29,7 @@ public:
 	{
 		tag_block const *m_block;
 		enum_definition const *m_enum;
-		char const *const *m_strings;
+		enum_definition const *m_string_list;
 	};
 };
 

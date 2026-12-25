@@ -12,6 +12,7 @@
 #include "animations/animation_compute_orientations.h"
 #include "animations/animation_constants.h"
 #include "animations/animation_data.h"
+#include "animations/animation_definitions.h"
 #include "tag_files/string_ids.h"
 #include "tag_files/tag_groups.h"
 #include <stdio.h>

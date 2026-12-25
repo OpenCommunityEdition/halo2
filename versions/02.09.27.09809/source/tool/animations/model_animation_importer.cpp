@@ -57,7 +57,7 @@ static void restore_old_suspensions(tag_block const *old_block, tag_block *new_b
 static void restore_old_object_overlays(tag_block const *old_block, tag_block *new_block);
 static void restore_old_weapon_classes(tag_block const *old_block, tag_block *new_block);
 static void restore_old_modes(tag_block const *old_block, tag_block *new_block);
-static void get_node_root_relative_orientation(long frame_index, long node_index, real_orientation *orientation, c_model_animation_graph const *graph, intermediate_animation_actor const *actor);
+static void get_node_root_relative_orientation(long node_index, long frame_index, real_orientation *orientation, c_model_animation_graph const *graph, intermediate_animation_actor const *actor);
 static bool add_transition(c_animation_graph_tokens *token_string, c_weapon_type *weapon_type, unsigned long source_index, unsigned long destination_index, short animation_index);
 
 /* ---------- globals */
@@ -193,7 +193,7 @@ bool c_model_animation_importer::should_skip_file(s_file_reference const *file)
 
 		file_reference_get_name(file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), name);
 
-		while (fgets(line, sizeof(line), skip_file))
+		while (!skip && fgets(line, sizeof(line), skip_file))
 		{
 			if (strchr(line, '\n'))
 			{
@@ -204,7 +204,6 @@ bool c_model_animation_importer::should_skip_file(s_file_reference const *file)
 			{
 				print(_import_message_warning, "Skipping '%s' - it appears in the %s file", name, k_skip_file_name);
 				skip = true;
-				break;
 			}
 		}
 
@@ -370,6 +369,7 @@ bool c_model_animation_importer::add_animation_entry(tag_block *block, string_id
 
 static bool add_damage_animation(string_id name, c_weapon_type *weapon_type, long direction, long region, short subgraph, short animation_index)
 {
+	bool result = false;
 	s_animation_damage_actions *damage_actions = (s_animation_damage_actions *)find_or_add_named_block_entry(&weapon_type->damage_animations, name);
 
 	if (damage_actions)
@@ -393,11 +393,11 @@ static bool add_damage_animation(string_id name, c_weapon_type *weapon_type, lon
 		{
 			s_animation_damage_direction *damage_direction = (s_animation_damage_direction *)tag_block_get_element(&damage_actions->direction, direction);
 
-			return set_animation_id_in_block(&damage_direction->region, region, subgraph, animation_index);
+			result = set_animation_id_in_block(&damage_direction->region, region, subgraph, animation_index);
 		}
 	}
 
-	return false;
+	return result;
 }
 
 bool c_model_animation_importer::add_suspension(tag_block *block, string_id name, short animation_index)
@@ -551,21 +551,20 @@ void c_model_animation_importer::restore_old_graph_data()
 	}
 }
 
-static void get_node_root_relative_orientation(long frame_index, long node_index, real_orientation *orientation, c_model_animation_graph const *graph, intermediate_animation_actor const *actor)
+static void get_node_root_relative_orientation(long node_index, long frame_index, real_orientation *orientation, c_model_animation_graph const *graph, intermediate_animation_actor const *actor)
 {
+	long actor_node_index = *graph_node_to_actor_node.get_element(node_index);
 	intermediate_animation_frame const *frame = &actor->frames.elements[frame_index];
-	real_orientation const *local_orientation = &actor->frames.elements[frame_index].nodes.elements[*graph_node_to_actor_node.get_element(node_index)].orientation;
+	real_orientation const *local_orientation = &frame->nodes.elements[actor_node_index].orientation;
 	animation_graph_node const *node = graph->get_node(node_index);
 
 	*orientation = *local_orientation;
-	while (node->parent_node_index != NONE)
+	for (long parent_node_index = node->parent_node_index; parent_node_index != NONE; parent_node_index = graph->get_node(parent_node_index)->parent_node_index)
 	{
-		long parent_node_index = node->parent_node_index;
-		long actor_node_index = *graph_node_to_actor_node.get_element(parent_node_index);
+		long parent_actor_node_index = *graph_node_to_actor_node.get_element(parent_node_index);
 
-		orientations_multiply(&frame->nodes.elements[actor_node_index].orientation, orientation, orientation);
+		orientations_multiply(&frame->nodes.elements[parent_actor_node_index].orientation, orientation, orientation);
 		quaternion_normalize(&orientation->rotation);
-		node = graph->get_node(parent_node_index);
 	}
 }
 
@@ -590,9 +589,6 @@ static bool add_transition(c_animation_graph_tokens *token_string, c_weapon_type
 
 		if (source)
 		{
-			s_animation_transition_destination destination;
-			string_id destination_name;
-
 			source->state.name = token_string->get_token(source_index);
 			source->state.index_a = NONE;
 			source->state.index_b = NONE;
@@ -606,14 +602,16 @@ static bool add_transition(c_animation_graph_tokens *token_string, c_weapon_type
 				}
 			}
 
-			destination_name = token_string->combine_tokens(destination_index, destination_token_count);
+			string_id destination_name = token_string->combine_tokens(destination_index, destination_token_count);
+			s_animation_transition_destination destination;
+
 			csmemset(&destination, 0, sizeof(destination));
 			destination.full_name = token_string->get_name();
 			destination.mode_name = token_string->get_token(destination_index);
 			destination.state.name = token_string->get_token(destination_index + 1);
-			destination.state.transition_type = (char)token_string->get_transition_variant();
 			destination.state.index_a = NONE;
 			destination.state.index_b = NONE;
+			destination.state.transition_type = (char)token_string->get_transition_variant();
 			destination.animation.set_subgraph(NONE);
 			destination.animation.set_index(animation_index);
 			if (destination_token_count > 2)
@@ -698,12 +696,13 @@ bool c_model_animation_importer::add_to_weapon_type(c_model_animation_graph *gra
 
 bool c_model_animation_importer::add_to_modes(c_model_animation_graph *animation_graph, char const *animation_name, c_animation_graph_tokens *token_string, short animation_index, long animation_type)
 {
-	bool result = false;
+	bool result;
 
 	match_assert(THIS_FILE, 1589, animation_graph);
 	match_assert(THIS_FILE, 1590, animation_name);
 	match_assert(THIS_FILE, 1591, token_string);
 
+	result = false;
 	if (token_string->get_token_count() >= 4)
 	{
 		c_animation_mode *mode = (c_animation_mode *)find_or_add_named_block_entry(&animation_graph->contents.modes, token_string->get_token(0));
@@ -752,7 +751,9 @@ bool c_model_animation_importer::add_animation_to_graph(c_model_animation_graph 
 
 		if (token_type == _animation_token_object)
 		{
-			result = add_object_overlay(&graph->contents.object_overlays, tokens.get_token(1), animation_index);
+			string_id object_name = tokens.get_token(1);
+
+			result = add_object_overlay(&graph->contents.object_overlays, object_name, animation_index);
 		}
 		else if (token_type == _animation_token_vehicle_part)
 		{
@@ -842,19 +843,27 @@ bool c_model_animation_importer::process_rename_file()
 					{
 						c_animation_graph_tokens new_tokens(new_name);
 						c_animation_graph_tokens old_tokens(old_name);
-						short animation_index = (short)find_named_block_entry_index(&graph->resources.animations, old_tokens.get_name());
+						short entry_index = (short)find_named_block_entry_index(&graph->resources.animations, old_tokens.get_name());
 
-						if (animation_index != NONE)
+						if (entry_index != NONE)
 						{
+							long animation_index = entry_index;
 							c_model_animation const *animation = (c_model_animation const *)tag_block_get_element(&graph->resources.animations, animation_index);
+							char const *animation_name = string_id_get_string_const(new_tokens.get_name());
 
-							if (add_animation_to_graph(graph, string_id_get_string_const(new_tokens.get_name()), animation_index, animation->animation_type))
+							if (add_animation_to_graph(graph, animation_name, animation_index, animation->animation_type))
 							{
-								print(_import_message_comment, "### renamed \"%s\" ==> \"%s\"", string_id_get_string_const(old_tokens.get_name()), string_id_get_string_const(new_tokens.get_name()));
+								char const *old_animation_name = string_id_get_string_const(old_tokens.get_name());
+								char const *new_animation_name = string_id_get_string_const(new_tokens.get_name());
+
+								print(_import_message_comment, "### renamed \"%s\" ==> \"%s\"", old_animation_name, new_animation_name);
 							}
 							else
 							{
-								print(_import_message_warning, "failed to add %s into the animation graph as a rename of %s.", string_id_get_string_const(new_tokens.get_name()), string_id_get_string_const(old_tokens.get_name()));
+								char const *new_animation_name = string_id_get_string_const(new_tokens.get_name());
+								char const *old_animation_name = string_id_get_string_const(old_tokens.get_name());
+
+								print(_import_message_warning, "failed to add %s into the animation graph as a rename of %s.", new_animation_name, old_animation_name);
 							}
 						}
 						else
@@ -862,7 +871,7 @@ bool c_model_animation_importer::process_rename_file()
 							print(_import_message_warning, "failed to find animation %s referenced in rename.txt.", string_id_get_string_const(old_tokens.get_name()));
 						}
 					}
-					else if (strlen(new_name) || strlen(old_name))
+					else if (strlen(new_name) > 0 || strlen(old_name) > 0)
 					{
 						parse_error = true;
 					}
@@ -910,15 +919,15 @@ bool c_model_animation_importer::populate_graph()
 	if (graph)
 	{
 		long animation_count;
-		c_animation_id animation_id;
 
 		print(_import_message_comment, "populating animation graph...");
 		animation_count = graph->resources.animations.count;
-		animation_id.set_subgraph(NONE);
 		for (long animation_index = 0; animation_index < animation_count; animation_index++)
 		{
+			c_animation_id animation_id;
 			c_model_animation const *animation;
 
+			animation_id.set_subgraph(NONE);
 			animation_id.set_index((short)animation_index);
 			animation = graph->get_animation(animation_id);
 
@@ -940,40 +949,6 @@ bool c_model_animation_importer::populate_graph()
 	}
 
 	return result;
-}
-
-static __forceinline void import_graph_node(c_model_animation_graph *graph, long node_index, intermediate_node const *source_node, long first_node_index, long model_bit)
-{
-	animation_graph_node *node = TAG_BLOCK_GET_ELEMENT(&graph->resources.node_list, node_index, animation_graph_node);
-	s_additional_node_data *additional_node_data = TAG_BLOCK_GET_ELEMENT(&graph->additional_node_data, node_index, s_additional_node_data);
-
-	node->name = string_id_new(source_node->name);
-	node->first_child_node_index = (short)source_node->first_child_node_index;
-	node->next_sibling_node_index = (short)source_node->next_sibling_node_index;
-	node->parent_node_index = (short)source_node->parent_node_index;
-	node->z_pos = source_node->orientation.translation.z;
-	node->model_flags |= FLAG(model_bit);
-	SET_FLAG(node->model_flags, k_animation_node_model_left_hand_bit, node->name == _string_id_l_hand);
-	SET_FLAG(node->model_flags, k_animation_node_model_right_hand_bit, node->name == _string_id_r_hand);
-	SET_FLAG(node->model_flags, k_animation_node_model_root_bit, source_node->parent_node_index == NONE);
-
-	if (node->first_child_node_index != NONE)
-	{
-		node->first_child_node_index += (short)first_node_index;
-	}
-	if (node->next_sibling_node_index != NONE)
-	{
-		node->next_sibling_node_index += (short)first_node_index;
-	}
-	if (node->parent_node_index != NONE)
-	{
-		node->parent_node_index += (short)first_node_index;
-	}
-
-	additional_node_data->name = node->name;
-	additional_node_data->default_orientation = source_node->orientation;
-	additional_node_data->max_corner = source_node->bounds_maximum;
-	additional_node_data->min_corner = source_node->bounds_minimum;
 }
 
 bool c_model_animation_importer::open_graphs(char const *character_path, char const *weapon_path, unsigned long flags)
@@ -1007,11 +982,11 @@ bool c_model_animation_importer::open_graphs(char const *character_path, char co
 		model_directory = m_directory;
 		if (TEST_FLAG(flags, _import_animations_first_person_bit) && character_path && weapon_path)
 		{
-			char character_directory_name[256];
 			char weapon_directory_name[256];
+			char character_directory_name[256];
 
-			m_nodes.hands.enabled = true;
-			m_nodes.model.enabled = true;
+			m_nodes.hands_enabled = true;
+			m_nodes.model_enabled = true;
 			csnzprintf(character_directory_name, sizeof(character_directory_name), "data\\%s", character_path);
 			csnzprintf(weapon_directory_name, sizeof(weapon_directory_name), "data\\%s", weapon_path);
 			file_reference_create_from_path(&hands_directory, character_directory_name, true);
@@ -1019,48 +994,100 @@ bool c_model_animation_importer::open_graphs(char const *character_path, char co
 		}
 		else
 		{
-			m_nodes.hands.enabled = false;
-			m_nodes.model.enabled = false;
+			m_nodes.hands_enabled = false;
+			m_nodes.model_enabled = false;
 		}
 
-		m_nodes.model.nodes.resize_fill(0, 0);
-		m_nodes.hands.nodes.resize_fill(0, 0);
+		m_nodes.model_nodes.resize(0);
+		m_nodes.hands_nodes.resize(0);
 
-		if (find_model_nodes(&model_directory, &m_nodes.model.nodes, &m_nodes.model.checksum))
+		if (find_model_nodes(&model_directory, &m_nodes.model_nodes, &m_nodes.model_checksum))
 		{
-			if (!m_nodes.hands.enabled || find_model_nodes(&hands_directory, &m_nodes.hands.nodes, &m_nodes.hands.checksum))
+			if (!m_nodes.hands_enabled || find_model_nodes(&hands_directory, &m_nodes.hands_nodes, &m_nodes.hands_checksum))
 			{
 				graph = m_new_graph.get_graph();
 				if (prepare_graph(graph))
 				{
-					node_count = m_nodes.model.nodes.count + m_nodes.hands.nodes.count;
+					node_count = m_nodes.model_nodes.count + m_nodes.hands_nodes.count;
 					if (tag_block_resize(&graph->resources.node_list, node_count) && tag_block_resize(&graph->additional_node_data, node_count))
 					{
-						long model_bit = k_animation_node_primary_model_bit;
-						long first_model_node_index = m_nodes.hands.nodes.count;
-						long i;
+						long model_bit;
+						long first_model_node_index;
+						short i;
 
 						for (short node_index = 0; node_index < node_count; node_index++)
 						{
 							TAG_BLOCK_GET_ELEMENT(&graph->resources.node_list, node_index, animation_graph_node)->model_flags = 0;
 						}
 
+						model_bit = k_animation_node_primary_model_bit;
+
 						/* the hands come first, the weapon is the secondary model behind them */
-						for (i = 0; i < m_nodes.hands.nodes.count; i++)
+						if (m_nodes.hands_nodes.count > 0)
 						{
-							import_graph_node(graph, i, m_nodes.hands.nodes.get_element(i), 0, k_animation_node_primary_model_bit);
+							for (i = 0; i < m_nodes.hands_nodes.count; i++)
+							{
+								animation_graph_node *node = TAG_BLOCK_GET_ELEMENT(&graph->resources.node_list, i, animation_graph_node);
+								s_additional_node_data *additional_node_data = TAG_BLOCK_GET_ELEMENT(&graph->additional_node_data, i, s_additional_node_data);
+								intermediate_node const *source_node = m_nodes.hands_nodes.get_element(i);
+
+								node->name = string_id_new(source_node->name);
+								node->first_child_node_index = (short)source_node->first_child_node_index;
+								node->next_sibling_node_index = (short)source_node->next_sibling_node_index;
+								node->parent_node_index = (short)source_node->parent_node_index;
+								node->z_pos = source_node->orientation.translation.z;
+								node->model_flags |= FLAG(k_animation_node_primary_model_bit);
+								SET_FLAG(node->model_flags, k_animation_node_model_left_hand_bit, node->name == _string_id_l_hand);
+								SET_FLAG(node->model_flags, k_animation_node_model_right_hand_bit, node->name == _string_id_r_hand);
+								SET_FLAG(node->model_flags, k_animation_node_model_root_bit, source_node->parent_node_index == NONE);
+
+								additional_node_data->name = node->name;
+								additional_node_data->default_orientation = source_node->orientation;
+								additional_node_data->max_corner = source_node->bounds_maximum;
+								additional_node_data->min_corner = source_node->bounds_minimum;
+							}
 							model_bit = k_animation_node_secondary_model_bit;
 						}
 
-						for (i = 0; i < m_nodes.model.nodes.count; i++)
+						first_model_node_index = m_nodes.hands_nodes.count;
+						for (i = 0; i < m_nodes.model_nodes.count; i++)
 						{
-							intermediate_node const *source_node = m_nodes.model.nodes.get_element(i);
+							long node_index = first_model_node_index + i;
+							animation_graph_node *node = TAG_BLOCK_GET_ELEMENT(&graph->resources.node_list, node_index, animation_graph_node);
+							s_additional_node_data *additional_node_data = TAG_BLOCK_GET_ELEMENT(&graph->additional_node_data, node_index, s_additional_node_data);
+							intermediate_node const *source_node = m_nodes.model_nodes.get_element(i);
 
-							import_graph_node(graph, first_model_node_index + i, source_node, first_model_node_index, model_bit);
-							if (source_node->parent_node_index == NONE && m_nodes.hands.nodes.count)
+							node->name = string_id_new(source_node->name);
+							node->first_child_node_index = (short)source_node->first_child_node_index;
+							node->next_sibling_node_index = (short)source_node->next_sibling_node_index;
+							node->parent_node_index = (short)source_node->parent_node_index;
+							node->z_pos = source_node->orientation.translation.z;
+							node->model_flags |= FLAG(model_bit);
+							SET_FLAG(node->model_flags, k_animation_node_model_left_hand_bit, node->name == _string_id_l_hand);
+							SET_FLAG(node->model_flags, k_animation_node_model_right_hand_bit, node->name == _string_id_r_hand);
+							SET_FLAG(node->model_flags, k_animation_node_model_root_bit, source_node->parent_node_index == NONE);
+
+							if (node->first_child_node_index != NONE)
 							{
-								m_weapon_root_node_index = first_model_node_index + i;
+								node->first_child_node_index += (short)first_model_node_index;
 							}
+							if (node->next_sibling_node_index != NONE)
+							{
+								node->next_sibling_node_index += (short)first_model_node_index;
+							}
+							if (node->parent_node_index != NONE)
+							{
+								node->parent_node_index += (short)first_model_node_index;
+							}
+							else if (m_nodes.hands_nodes.count)
+							{
+								m_weapon_root_node_index = node_index;
+							}
+
+							additional_node_data->name = node->name;
+							additional_node_data->default_orientation = source_node->orientation;
+							additional_node_data->max_corner = source_node->bounds_maximum;
+							additional_node_data->min_corner = source_node->bounds_minimum;
 						}
 					}
 
@@ -1092,26 +1119,27 @@ bool c_model_animation_importer::open_graphs(char const *character_path, char co
 
 void c_model_animation_importer::build_pill_offsets(c_model_animation_graph const *graph, intermediate_animation_actor const *actor, c_model_animation *animation)
 {
-	c_animation_data animation_data;
-	long physics_control_node_index;
-
 	if (animation->data_sizes.contains_pill_offset_data())
 	{
 		animation->remove_pill_offset_data();
 	}
 
+	c_animation_data animation_data;
+	long physics_control_node_index;
+
 	animation->get_local_animation_data(&animation_data);
 	physics_control_node_index = graph->find_node(_string_id_physics_control);
 	if (physics_control_node_index != NONE && animation_data.node_contains_animated_translation_data((short)physics_control_node_index))
 	{
+		animation_data.get_uncompressed_data();
+
 		array_template<real_point3d> pill_offsets;
 
-		animation_data.get_uncompressed_data();
 		for (long frame_index = 0; frame_index < animation->frame_count; frame_index++)
 		{
-			real_orientation orientation;
+			real_orientation orientation = *global_identity_orientation;
 
-			get_node_root_relative_orientation(frame_index, physics_control_node_index, &orientation, graph, actor);
+			get_node_root_relative_orientation(physics_control_node_index, frame_index, &orientation, graph, actor);
 			*pill_offsets.get_element(pill_offsets.new_element_index()) = orientation.translation;
 		}
 
@@ -1139,15 +1167,15 @@ bool c_model_animation_importer::close_graphs()
 
 intermediate_node const *c_model_animation_importer::get_model_node(long node_index) const
 {
-	long hand_node_count = m_nodes.hands.nodes.count;
+	long hand_node_count = m_nodes.hands_nodes.count;
 
 	if (node_index < hand_node_count && hand_node_count)
 	{
-		return m_nodes.hands.nodes.get_element(node_index);
+		return m_nodes.hands_nodes.get_element(node_index);
 	}
-	if (node_index - hand_node_count < m_nodes.model.nodes.count)
+	if (node_index - hand_node_count < m_nodes.model_nodes.count)
 	{
-		return m_nodes.model.nodes.get_element(node_index - hand_node_count);
+		return m_nodes.model_nodes.get_element(node_index - hand_node_count);
 	}
 
 	return NULL;
@@ -1264,9 +1292,10 @@ bool c_model_animation_importer::import(char const *import_path, char const *cha
 {
 	match_assert(THIS_FILE, 383, import_path);
 
-	bool result = false;
+	bool result;
 
 	m_flags = flags;
+	result = false;
 	if (tool_build_paths(import_path, "animations", &m_directory, m_tag_directory, m_tag_name))
 	{
 		if (open_graphs(character_path, weapon_path, flags)
@@ -1976,7 +2005,7 @@ bool c_model_animation_importer::import_animation(s_file_reference *file, char a
 										s_object_space_node_data object_space_node;
 										long object_space_node_index;
 
-										get_node_root_relative_orientation(0, node->parent_node_index, &parent_orientation, graph, first_actor);
+										get_node_root_relative_orientation(node->parent_node_index, 0, &parent_orientation, graph, first_actor);
 										object_space_node.node_index = node->parent_node_index;
 										object_space_node.component_flags = component_flags;
 										object_space_node.orientation.compress(&parent_orientation);

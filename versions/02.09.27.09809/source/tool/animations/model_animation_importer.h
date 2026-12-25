@@ -44,18 +44,16 @@ class intermediate_animation;
 class intermediate_animation_actor;
 struct intermediate_node;
 
-struct s_import_model_nodes
-{
-	bool enabled;
-	array_template<intermediate_node> nodes;
-	array_template<long> node_remap;
-	unsigned long checksum;
-};
-
 struct s_import_node_lists
 {
-	s_import_model_nodes model;
-	s_import_model_nodes hands;
+	bool model_enabled;
+	array_template<intermediate_node> model_nodes;
+	array_template<long> model_node_remap;
+	unsigned long model_checksum;
+	bool hands_enabled;
+	array_template<intermediate_node> hands_nodes;
+	array_template<long> hands_node_remap;
+	unsigned long hands_checksum;
 	array_template<intermediate_node> export_nodes;
 	array_template<intermediate_node> import_nodes;
 };

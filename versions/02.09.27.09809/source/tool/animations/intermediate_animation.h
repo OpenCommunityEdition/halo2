@@ -90,7 +90,7 @@ public:
 		descendant_touches_world = false;
 	}
 
-	intermediate_animation_actor_node &operator=(intermediate_animation_actor_node const &node)
+	void operator=(intermediate_animation_actor_node const &node)
 	{
 		long index;
 
@@ -118,8 +118,6 @@ public:
 				*keyframe_frame_indices[stream_index].get_element(index) = *node.keyframe_frame_indices[stream_index].get_element(index);
 			}
 		}
-
-		return *this;
 	}
 
 	char name[32];

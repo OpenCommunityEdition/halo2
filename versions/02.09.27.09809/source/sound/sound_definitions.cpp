@@ -864,9 +864,8 @@ static void sound_extra_info_delete(tag_block *block, long extra_info_index)
 
 static tag_block *sound_permutation_info_block_search(long tag_index, tag_field const *field, void const *block_index_reference, void const *parent_element_address)
 {
-	s_cache_file_sound_definition *sound = sound_definition_get(tag_index);
-
 	tag_block *language_permutation_infos = NULL;
+	s_cache_file_sound_definition *sound = sound_definition_get(tag_index);
 
 	if (sound->extra_infos.count > 0)
 	{
@@ -1571,8 +1570,8 @@ static bool sound_permutation_postprocess(long sound_definition_index, s_cache_f
 /* Puts the mouth data and the lipsync data of all permutations into one section, which the geometry cache loads. */
 static bool sound_definition_postprocess_dialogue(long sound_definition_index)
 {
-	s_cache_file_sound_definition *sound = sound_definition_get(sound_definition_index);
 	bool success = false;
+	s_cache_file_sound_definition *sound = sound_definition_get(sound_definition_index);
 
 	if (sound_class_get_default(sound->class_index)->is_speech())
 	{
@@ -1588,14 +1587,12 @@ static bool sound_definition_postprocess_dialogue(long sound_definition_index)
 			s_sound_encoded_dialogue_section *dialogue_section = TAG_BLOCK_GET_ELEMENT(&extra_info->encoded_dialogue_section, 0, s_sound_encoded_dialogue_section);
 			long mouth_data_size = 0;
 			long lipsync_data_size = 0;
-			long range_index;
-			long permutation_index;
 
-			for (range_index = 0; range_index < sound->pitch_ranges.count; range_index++)
+			for (long range_index = 0; range_index < sound->pitch_ranges.count; range_index++)
 			{
 				s_cache_file_sound_pitch_range const *range = TAG_BLOCK_GET_ELEMENT(&sound->pitch_ranges, range_index, s_cache_file_sound_pitch_range);
 
-				for (permutation_index = 0; permutation_index < range->permutations.count; permutation_index++)
+				for (long permutation_index = 0; permutation_index < range->permutations.count; permutation_index++)
 				{
 					s_cache_file_sound_permutation const *permutation = TAG_BLOCK_GET_ELEMENT(&range->permutations, permutation_index, s_cache_file_sound_permutation);
 					s_sound_permutation_raw_info const *raw_info = sound_definition_get_current_permutation_raw_info(sound_definition_index, permutation->permutation_info_index);
@@ -1607,14 +1604,14 @@ static bool sound_definition_postprocess_dialogue(long sound_definition_index)
 
 			if (tag_block_resize(&dialogue_section->permutation_dialogue_info, extra_info->language_permutation_infos.count) && tag_data_resize(&dialogue_section->encoded_data, mouth_data_size + lipsync_data_size))
 			{
-				long mouth_data_offset = lipsync_data_size;
 				long lipsync_data_offset = 0;
+				long mouth_data_offset = lipsync_data_size;
 
-				for (range_index = 0; range_index < sound->pitch_ranges.count; range_index++)
+				for (long range_index = 0; range_index < sound->pitch_ranges.count; range_index++)
 				{
 					s_cache_file_sound_pitch_range const *range = TAG_BLOCK_GET_ELEMENT(&sound->pitch_ranges, range_index, s_cache_file_sound_pitch_range);
 
-					for (permutation_index = 0; permutation_index < range->permutations.count; permutation_index++)
+					for (long permutation_index = 0; permutation_index < range->permutations.count; permutation_index++)
 					{
 						s_cache_file_sound_permutation const *permutation = TAG_BLOCK_GET_ELEMENT(&range->permutations, permutation_index, s_cache_file_sound_permutation);
 						s_sound_permutation_raw_info *raw_info = sound_definition_get_current_permutation_raw_info(sound_definition_index, permutation->permutation_info_index);
@@ -1656,7 +1653,7 @@ static bool sound_definition_postprocess_dialogue(long sound_definition_index)
 	if (!success)
 	{
 		tag_block_delete_all_elements(&sound->extra_infos);
-		success = true;
+		return true;
 	}
 
 	return success;
@@ -1888,6 +1885,7 @@ static bool sound_definition_postprocess(long sound_definition_index, bool for_e
 static bool sound_definition_postprocess_for_sync(long sound_definition_index, c_geometry_block_cache_interface *tag_file_cache)
 {
 	s_cache_file_sound_definition *sound = sound_definition_get(sound_definition_index);
+	bool success = true;
 
 	for (long range_index = 0; range_index < sound->pitch_ranges.count; range_index++)
 	{
@@ -1934,7 +1932,7 @@ static bool sound_definition_postprocess_for_sync(long sound_definition_index, c
 						return false;
 					}
 
-					chunk->set_flags(chunk->get_flags() | FLAG(_sound_chunk_address_valid_bit));
+					chunk->set_flag(_sound_chunk_address_valid_bit, true);
 					sample_offset += chunk->get_sample_size();
 				}
 				else
@@ -1951,8 +1949,6 @@ static bool sound_definition_postprocess_for_sync(long sound_definition_index, c
 	{
 		return false;
 	}
-
-	bool success = true;
 
 	if (sound->extra_infos.count)
 	{

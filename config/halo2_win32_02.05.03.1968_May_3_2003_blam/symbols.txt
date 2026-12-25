@@ -811,6 +811,8 @@ _k_full_circle = 0x00F01544 ai_script.obj size:0x4
 _k_half_circle = 0x00F01548 ai_script.obj size:0x4
 _k_quarter_circle = 0x00F0154C ai_script.obj size:0x4
 _k_eighth_circle = 0x00F01550 ai_script.obj size:0x4
+# tif_compress.obj
+_CompressionSchemes = 0x008AA38C tif_compress.obj size:0x30
 
 # aim_assist.obj
 _k_2pi = 0x007AF4AC aim_assist.obj size:0x4
@@ -1808,6 +1810,9 @@ _k_full_circle = 0x00EE0C14 bsp3d.obj size:0x4
 _k_half_circle = 0x00EE0C18 bsp3d.obj size:0x4
 _k_quarter_circle = 0x00EE0C1C bsp3d.obj size:0x4
 _k_eighth_circle = 0x00EE0C20 bsp3d.obj size:0x4
+
+# bitstream.obj
+_g_bitstream_value_names = 0x0087FF74 bitstream.obj size:0x1C
 
 # byte_swapping.obj
 _byte_bs_codes = 0x00833908 byte_swapping.obj size:0x10
@@ -5823,6 +5828,9 @@ _k_half_circle = 0x00F0CB24 light_volumes.obj size:0x4
 _k_quarter_circle = 0x00F0CB28 light_volumes.obj size:0x4
 _k_eighth_circle = 0x00F0CB2C light_volumes.obj size:0x4
 ?frame_storage@?1??light_volume_interpolate_frames@@YAPAUlight_volume_frame@@PBUlight_volume_definition@@J@Z@4U2@A = 0x00F0CB30 light_volumes.obj size:0xB0
+
+# hashtable.obj
+_k_hash_polynomial = 0x00799984 hashtable.obj size:0x3C
 
 # lightning.obj
 _k_2pi = 0x007E9BD0 lightning.obj size:0x4
@@ -11029,6 +11037,12 @@ _rcsid = 0x008A9D10 tif_dirinfo.obj size:0x60
 _tiffDataWidth = 0x008AA2FC tif_dirinfo.obj size:0x34
 ?last@?1??TIFFFindFieldInfo@@9@9 = 0x00F19A3C tif_dirinfo.obj size:0x4
 
+# texture_page.obj
+_qsort_texture_page = 0x00F0EAB8 texture_page.obj size:0x4
+
+# tif_dir.obj
+?module@?1??TIFFSetDirectory@@9@9 = 0x008A98C0 tif_dir.obj size:0x11
+
 # tif_dirread.obj
 ?mesg@?1??TIFFFetchNormalTag@@9@9 = 0x008AA41C tif_dirread.obj size:0x13
 
@@ -12421,6 +12435,9 @@ _explanation_byte_swap_codes = 0x00AD6640 tag_groups.obj size:0x4
 _custom_byte_swap_codes = 0x00AD6644 tag_groups.obj size:0x4
 _struct_byte_swap_codes = 0x00AD6648 tag_groups.obj size:0x4
 
+# data_packet_groups.obj
+_packet_header_bs_codes = 0x008802C0 data_packet_groups.obj size:0x10
+
 # tif_compress.obj
 _rcsid = 0x008AA330 tif_compress.obj size:0x5C
 
@@ -12561,3 +12578,8 @@ outside 0x00B354C8 director.obj _director_globals +0x4D0 in ?director_dispose_fr
 outside 0x00B3550C director.obj _director_globals +0x514
 outside 0x00B355BC director.obj _director_globals +0x5C4
 outside 0x00EFAD20 screen_single_player_profile_select.obj _g_displayed_profile_names -0x100
+outside 0x008AA3BC tif_compress.obj _CompressionSchemes +0x30
+outside 0x00EE2658 cheats.obj _cheat_strings +0xC80 in ?cheats_process_gamepad@@YA_NJPBUgamepad_state@@@Z
+outside 0x00BEEE40 game_engine.obj ?global_goal@@3PAUnetgame_goal@@A +0x400 in ?game_engine_player_get_custom_motion_sensor_positions@@YAFJPATreal_point2d@@PADF@Z
+outside 0x00BEEE40 game_engine.obj ?global_goal@@3PAUnetgame_goal@@A +0x400 in ?game_engine_render_nav_points@@YAXJ@Z
+outside 0x00F0D3B4 game_engine_oddball.obj _oddball_globals +0x104 in ?update_ball_ownership@@YAXJ@Z

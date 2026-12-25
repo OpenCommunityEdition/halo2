@@ -1797,6 +1797,9 @@ _k_half_circle = 0x009AF240 bsp3d.obj size:0x4
 _k_quarter_circle = 0x009AF244 bsp3d.obj size:0x4
 _k_eighth_circle = 0x009AF248 bsp3d.obj size:0x4
 
+# bitstream.obj
+_g_bitstream_value_names = 0x00893030 bitstream.obj size:0x1C
+
 # byte_swapping.obj
 _byte_bs_codes = 0x0085ABA0 byte_swapping.obj size:0x10
 ?byte_bs_definition@@3Ubyte_swap_definition@@A = 0x0085ABB0 byte_swapping.obj size:0x14
@@ -5811,6 +5814,9 @@ _k_half_circle = 0x00F0405C light_volumes.obj size:0x4
 _k_quarter_circle = 0x00F04060 light_volumes.obj size:0x4
 _k_eighth_circle = 0x00F04064 light_volumes.obj size:0x4
 ?frame_storage@?1??light_volume_interpolate_frames@@YAPAUlight_volume_frame@@PBUlight_volume_definition@@J@Z@4U2@A = 0x00F04068 light_volumes.obj size:0xB0
+
+# hashtable.obj
+_k_hash_polynomial = 0x00775B14 hashtable.obj size:0x3C
 
 # lightning.obj
 _k_2pi = 0x007BAC84 lightning.obj size:0x4
@@ -10997,6 +11003,9 @@ _CompressionSchemes = 0x00895A74 tif_compress.obj size:0x30
 _rcsid = 0x008953F8 tif_dirinfo.obj size:0x60
 _tiffDataWidth = 0x008959E4 tif_dirinfo.obj size:0x34
 ?last@?1??TIFFFindFieldInfo@@9@9 = 0x00F0537C tif_dirinfo.obj size:0x4
+
+# tif_compress.obj
+_CompressionSchemes = 0x00895A74 tif_compress.obj size:0x30
 
 # tif_dirread.obj
 ?mesg@?1??TIFFFetchNormalTag@@9@9 = 0x00895B04 tif_dirread.obj size:0x13

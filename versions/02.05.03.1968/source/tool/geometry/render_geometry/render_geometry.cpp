@@ -292,28 +292,31 @@ long render_geometry::process_connected_triangle(long section_index, long part_i
 
 		if (section->connected_material_part_indices.element(c_triangle->material_index) == NONE)
 		{
-			part_index = section->parts.new_element_index();
-			part = section->parts.get_element(part_index);
+			long new_part_index = section->parts.new_element_index();
+			render_part *new_part = section->parts.get_element(new_part_index);
 
-			part->geometry_part_type = get_part_type_from_connected_material_flags(c_material->flags);
-			part->connected_material_index = c_triangle->material_index;
-			part->section_first_vertex_index = NONE;
-			part->section_first_triangle_index = NONE;
-			part->section_strip_start_index = NONE;
-			part->section_first_strip_segment_index = NONE;
-			part->vertex_count = 0;
-			part->triangle_count = 0;
-			part->strip_index_count = 0;
-			part->strip_segment_count = 0;
-			part->vertex_info.software_transform_flags = 0;
-			part->vertex_info.rigid_node_index = NONE;
-			part->vertex_info.triangles_are_rigid = false;
-			part->vertex_info.max_nodes_per_vertex = NONE;
-			section->connected_material_part_indices.element(c_triangle->material_index) = part_index;
-			part->flags = geometry_part_type_is_transparent(part->geometry_part_type) ? FLAG(_render_part_transparent_bit) : 0;
-			csmemset(&part->bounds, 0, sizeof(part->bounds));
-			csmemset(part->centroid_node_indices, NONE, sizeof(part->centroid_node_indices));
-			csmemset(part->centroid_node_weights, 0, sizeof(part->centroid_node_weights));
+			new_part->geometry_part_type = get_part_type_from_connected_material_flags(c_material->flags);
+			new_part->connected_material_index = c_triangle->material_index;
+			new_part->section_first_vertex_index = NONE;
+			new_part->section_first_triangle_index = NONE;
+			new_part->section_strip_start_index = NONE;
+			new_part->section_first_strip_segment_index = NONE;
+			new_part->vertex_count = 0;
+			new_part->triangle_count = 0;
+			new_part->strip_index_count = 0;
+			new_part->strip_segment_count = 0;
+			new_part->vertex_info.software_transform_flags = 0;
+			new_part->vertex_info.rigid_node_index = NONE;
+			new_part->vertex_info.triangles_are_rigid = false;
+			new_part->vertex_info.max_nodes_per_vertex = NONE;
+			section->connected_material_part_indices.element(c_triangle->material_index) = new_part_index;
+			new_part->flags = geometry_part_type_is_transparent(new_part->geometry_part_type) ? FLAG(_render_part_transparent_bit) : 0;
+			csmemset(&new_part->bounds, 0, sizeof(new_part->bounds));
+			csmemset(new_part->centroid_node_indices, NONE, sizeof(new_part->centroid_node_indices));
+			csmemset(new_part->centroid_node_weights, 0, sizeof(new_part->centroid_node_weights));
+
+			part_index = new_part_index;
+			part = new_part;
 		}
 		else
 		{
@@ -353,9 +356,9 @@ long render_geometry::process_connected_triangle(long section_index, long part_i
 						long vertex_index = part->vertices.new_element_index();
 						render_vertex *vertex = part->vertices.get_element(vertex_index);
 
-						vertex->connected_vertex_designator = CONNECTED_VERTEX_DESIGNATOR(c_triangle->vertex_indices[vertex_number], side > _render_side_front);
 						vertex->compound_node_index = NONE;
 						vertex->section_point_index = NONE;
+						vertex->connected_vertex_designator = CONNECTED_VERTEX_DESIGNATOR(c_triangle->vertex_indices[vertex_number], side > _render_side_front);
 						vertex->position = c_point->position;
 						vertex->normal = c_vertex->normal;
 						csmemcpy(vertex->texcoords, c_vertex->texcoords, sizeof(vertex->texcoords));
@@ -630,6 +633,8 @@ void render_geometry::build_materials()
 
 		if (TEST_FLAG(c_material->flags, _connected_material_render_bit) && TEST_FLAG(c_material->flags, _connected_material_has_shader_bit))
 		{
+			bool found = false;
+
 			for (material_index = 0; material_index < materials.count; material_index++)
 			{
 				render_material const *material = materials.get_element(material_index);
@@ -644,18 +649,20 @@ void render_geometry::build_materials()
 					connected_material_property const *c_property = c_material->properties.get_element(property_index);
 					render_material_property const *property = material->properties.get_element(property_index);
 
-					equal = property->type == c_property->type &&
+					equal = equal &&
+						property->type == c_property->type &&
 						property->int_value == c_property->integer_value &&
 						property->real_value == c_property->real_value;
 				}
 
 				if (equal)
 				{
+					found = true;
 					break;
 				}
 			}
 
-			if (material_index == materials.count)
+			if (!found)
 			{
 				render_material *material;
 				long property_index;
@@ -1178,10 +1185,9 @@ long render_geometry::split_compound_nodes(long section_group_index, long maximu
 	render_section_group *section_group = section_groups.get_element(section_group_index);
 	array_template<long> forward_map_table;
 	long compound_node_index;
-	long section_number;
 
 	forward_map_table.resize_fill(section_group->compound_nodes.count, NONE);
-	maximum_compound_node_count = MIN(maximum_compound_node_count, section_group->compound_nodes.count);
+	maximum_compound_node_count = MIN(section_group->compound_nodes.count, maximum_compound_node_count);
 
 	for (compound_node_index = 0; compound_node_index < section_group->compound_nodes.count; compound_node_index++)
 	{
@@ -1194,8 +1200,9 @@ long render_geometry::split_compound_nodes(long section_group_index, long maximu
 		else
 		{
 			long node_index = compound_node_index + geometry->nodes.count;
+			long section_number;
 
-			maximum_compound_node_count = MIN(maximum_compound_node_count, compound_node_index);
+			maximum_compound_node_count = MIN(compound_node_index, maximum_compound_node_count);
 
 			for (section_number = 0; section_number < section_group->section_indices.count; section_number++)
 			{
@@ -1203,8 +1210,9 @@ long render_geometry::split_compound_nodes(long section_group_index, long maximu
 
 				if (section->node_map.count > 0 && section->inverse_node_map.element(node_index) != NONE)
 				{
-					render_compound_node const *compound_node = section_group->compound_nodes.get_element(compound_node_index);
 					long influence_index;
+
+					compound_node = section_group->compound_nodes.get_element(compound_node_index);
 
 					for (influence_index = 0; influence_index < compound_node->influences.count; influence_index++)
 					{
@@ -1227,6 +1235,8 @@ long render_geometry::split_compound_nodes(long section_group_index, long maximu
 
 	if (maximum_compound_node_count < section_group->compound_nodes.count)
 	{
+		long section_number;
+
 		for (section_number = 0; section_number < section_group->section_indices.count; section_number++)
 		{
 			render_section *section = sections.get_element(section_group->section_indices.element(section_number));
@@ -1828,7 +1838,9 @@ void render_geometry::sort_part_vertices_in_strip_order(long section_index, long
 
 	for (index = 0; index < part->strip_indices.count; index++)
 	{
-		part->strip_indices.element(index) = forward_map_table.element(part->strip_indices.element(index));
+		long vertex_index = forward_map_table.element(part->strip_indices.element(index));
+
+		part->strip_indices.element(index) = vertex_index;
 	}
 
 	for (index = 0; index < part->triangles.count; index++)
@@ -2009,6 +2021,7 @@ void render_geometry::build_marker_groups()
 		connected_marker const *c_marker = geometry->markers.get_element(connected_marker_index);
 		render_marker_group *marker_group = NULL;
 		render_marker *marker;
+		bool found = false;
 		long marker_group_index;
 
 		progress_update(connected_marker_index, geometry->markers.count);
@@ -2019,11 +2032,12 @@ void render_geometry::build_marker_groups()
 
 			if (csstricmp(c_marker->name, marker_group->name) == 0)
 			{
+				found = true;
 				break;
 			}
 		}
 
-		if (marker_group_index == marker_groups.count)
+		if (!found)
 		{
 			marker_group = marker_groups.get_new_element();
 			csstrnzcpy(marker_group->name, c_marker->name, sizeof(marker_group->name));
@@ -2513,14 +2527,14 @@ void render_geometry::find_adjacent_regions_from_triangle_references(long connec
 			render_triangle_reference const *triangle_reference = triangle_references->get_element(index);
 			connected_triangle const *c_triangle = geometry->triangles.get_element(triangle_reference->connected_triangle_index);
 
-			if (last_section_index == c_triangle->section_index)
+			if (last_section_index != c_triangle->section_index)
 			{
-				out_open_triangle_references->append(triangle_reference, 1);
-				triangle_references->delete_element(index);
+				last_section_index = c_triangle->section_index;
 			}
 			else
 			{
-				last_section_index = c_triangle->section_index;
+				out_open_triangle_references->append(triangle_reference, 1);
+				triangle_references->delete_element(index);
 			}
 		}
 
@@ -3856,7 +3870,7 @@ void render_geometry::split_shared_edge_groups_by_subcluster()
 
 void render_geometry::split_shared_edge_group_by_subcluster(array_template<render_shared_edge_group> *shared_edge_groups, long shared_edge_group_index, long triangle_reference_index, array_template<render_shared_edge> const *shared_edges, array_template<render_shared_edge_reference> *out_shared_edge_references)
 {
-	render_shared_edge_group *shared_edge_group = NULL;
+	render_shared_edge_group *shared_edge_group;
 	long index;
 
 	match_assert(THIS_FILE, 5279, shared_edge_groups);
@@ -3872,11 +3886,12 @@ void render_geometry::split_shared_edge_group_by_subcluster(array_template<rende
 		render_triangle_reference const *triangle_reference = shared_edge->adjacent_triangle_references.get_element(triangle_reference_index);
 		render_triangle const *triangle = get_triangle_from_triangle_reference_const(triangle_reference);
 
-		shared_edge_reference->shared_edge_index = index;
 		shared_edge_reference->subcluster_index = triangle->subcluster_index;
+		shared_edge_reference->shared_edge_index = index;
 	}
 
 	out_shared_edge_references->sort(compare_shared_edge_references_by_subcluster_and_index, this);
+	shared_edge_group = NULL;
 
 	for (index = 0; index < shared_edges->count; index++)
 	{
@@ -4034,17 +4049,17 @@ void render_geometry::merge_section_geometry()
 
 				for (node_number = 0; node_number < MAXIMUM_NODE_INDICES_PER_RENDER_VERTEX && vertex->node_indices[node_number] != NONE; node_number++)
 				{
-					part->vertex_info.max_nodes_per_vertex = MAX(part->vertex_info.max_nodes_per_vertex, node_number + 1);
+					part->vertex_info.max_nodes_per_vertex = MAX(node_number + 1, part->vertex_info.max_nodes_per_vertex);
 				}
 			}
 
 			if (geometry_part_type_is_opaque(part->geometry_part_type))
 			{
-				section->opaque_max_nodes_per_vertex = MAX(section->opaque_max_nodes_per_vertex, part->vertex_info.max_nodes_per_vertex);
+				section->opaque_max_nodes_per_vertex = MAX(part->vertex_info.max_nodes_per_vertex, section->opaque_max_nodes_per_vertex);
 			}
 			else
 			{
-				section->transparent_max_nodes_per_vertex = MAX(section->transparent_max_nodes_per_vertex, part->vertex_info.max_nodes_per_vertex);
+				section->transparent_max_nodes_per_vertex = MAX(part->vertex_info.max_nodes_per_vertex, section->transparent_max_nodes_per_vertex);
 			}
 
 			section->vertices.append(&part->vertices);
@@ -4227,7 +4242,7 @@ void render_geometry::build_points()
 				array_template<long> inverse_map_table;
 				array_template<long> forward_map_table;
 				array_template<long> connected_point_indices;
-				render_point *current_point = NULL;
+				render_point *current_point;
 
 				section->opaque_point_count = 0;
 				connected_point_indices.resize_fill(section->vertices.count, NONE);
@@ -4241,6 +4256,7 @@ void render_geometry::build_points()
 				}
 
 				connected_point_indices.map_sort(compare_long_indices, this, &inverse_map_table, &forward_map_table);
+				current_point = NULL;
 
 				for (index = 0; index < section->vertices.count; index++)
 				{
@@ -4250,11 +4266,13 @@ void render_geometry::build_points()
 
 					if (!current_point || current_point->connected_point_index != connected_point_index)
 					{
-						current_point = section->points.get_new_element();
-						current_point->connected_point_index = connected_point_index;
-						current_point->opaque = false;
-						current_point->rigid_node_index = has_skinning ? NONE : 0;
-						current_point->nodes_per_point = has_skinning ? NONE : 0;
+						render_point *new_point = section->points.get_new_element();
+
+						new_point->connected_point_index = connected_point_index;
+						new_point->opaque = false;
+						new_point->rigid_node_index = has_skinning ? NONE : 0;
+						new_point->nodes_per_point = has_skinning ? NONE : 0;
+						current_point = new_point;
 					}
 
 					current_point->vertex_indices.new_element() = vertex_index;
@@ -4283,7 +4301,12 @@ void render_geometry::build_points()
 							point->rigid_node_index = geometry->nodes.count + vertex->compound_node_index;
 							point->nodes_per_point = 1;
 						}
-						else if (vertex->node_indices[1] != NONE)
+						else if (vertex->node_indices[1] == NONE)
+						{
+							point->rigid_node_index = vertex->node_indices[0];
+							point->nodes_per_point = 1;
+						}
+						else
 						{
 							long node_number;
 
@@ -4299,17 +4322,14 @@ void render_geometry::build_points()
 
 							point->nodes_per_point = node_number;
 						}
-						else
-						{
-							point->rigid_node_index = vertex->node_indices[0];
-							point->nodes_per_point = 1;
-						}
 					}
 				}
 
 				for (index = 0; index < section->points.count; index++)
 				{
-					section->points.element(index).vertex_indices.sort(compare_long_indices, this);
+					render_point *point = section->points.get_element(index);
+
+					point->vertex_indices.sort(compare_long_indices, this);
 				}
 
 				if (optimizations.sort_points_by_node)
@@ -4345,18 +4365,21 @@ void render_geometry::build_points()
 				if (optimizations.sort_points_by_node)
 				{
 					render_rigid_point_group *rigid_point_group = NULL;
+					long point_index;
 
-					for (index = 0; index < section->opaque_point_count; index++)
+					for (point_index = 0; point_index < section->opaque_point_count; point_index++)
 					{
-						render_point const *point = section->points.get_element(index);
+						render_point const *point = section->points.get_element(point_index);
 
 						if (!rigid_point_group || rigid_point_group->rigid_node_index != point->rigid_node_index || rigid_point_group->max_nodes_per_point != point->nodes_per_point)
 						{
-							rigid_point_group = section->rigid_point_groups.get_new_element();
-							rigid_point_group->first_point_index = index;
-							rigid_point_group->point_count = 0;
-							rigid_point_group->rigid_node_index = point->rigid_node_index;
-							rigid_point_group->max_nodes_per_point = point->nodes_per_point;
+							render_rigid_point_group *new_rigid_point_group = section->rigid_point_groups.get_new_element();
+
+							new_rigid_point_group->first_point_index = point_index;
+							new_rigid_point_group->point_count = 0;
+							new_rigid_point_group->rigid_node_index = point->rigid_node_index;
+							new_rigid_point_group->max_nodes_per_point = point->nodes_per_point;
+							rigid_point_group = new_rigid_point_group;
 						}
 
 						rigid_point_group->point_count++;

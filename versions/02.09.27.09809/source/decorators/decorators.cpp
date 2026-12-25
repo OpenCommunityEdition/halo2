@@ -761,13 +761,12 @@ long c_decorator_cell_collection::get_group(
 		if (m_decorator_group_count > 0)
 		{
 			result = m_first_group_index + m_decorator_group_count;
-			group = &placement_definition.insert_group(result);
+			group = &placement_definition.insert_group(m_first_group_index + m_decorator_group_count);
 			m_decorator_group_count++;
 		}
 		else
 		{
-			result = placement_definition.add_group();
-			m_first_group_index = result;
+			result = m_first_group_index = placement_definition.add_group();
 			m_decorator_group_count = 1;
 			group = &placement_definition.get_decorator_group(result);
 		}
@@ -1145,7 +1144,13 @@ void c_decorator_placement_definition::for_each_cell(t_cell_function function)
 
 	if (m_decorator_cell_collections.count > 0)
 	{
-		for_each_cell_helper(function, 0, get_first_cell_x(), get_first_cell_y(), get_first_cell_z(), m_cell_count_per_dimension);
+		for_each_cell_helper(
+			function,
+			0,
+			real_to_long_floor(m_grid_origin.x * k_decorator_block_inverse_size) - (m_cell_count_per_dimension >> 1),
+			real_to_long_floor(m_grid_origin.y * k_decorator_block_inverse_size) - (m_cell_count_per_dimension >> 1),
+			get_first_cell_z(),
+			m_cell_count_per_dimension);
 	}
 }
 
@@ -1729,7 +1734,9 @@ void c_decorator_placement_definition::build_buffers(long owner_tag_index)
 {
 	for (long cache_block_index = 0; cache_block_index < m_cache_blocks.count; cache_block_index++)
 	{
-		get_decorator_cache_block(cache_block_index).build_buffers(owner_tag_index);
+		c_decorator_cache_block &cache_block = get_decorator_cache_block(cache_block_index);
+
+		cache_block.build_buffers(owner_tag_index);
 	}
 }
 
@@ -1752,7 +1759,7 @@ long c_decorator_cell_collection::add_placement_to_group(
 	if (decorator_group.placement_count > 0)
 	{
 		result = decorator_group.first_placement_index + decorator_group.placement_count;
-		cache_block.insert_placement(placement, result);
+		cache_block.insert_placement(placement, decorator_group.first_placement_index + decorator_group.placement_count);
 		decorator_group.placement_count++;
 
 		for (long group_index = 0; group_index < m_decorator_group_count; group_index++)
@@ -1970,19 +1977,34 @@ static void merge_groups_of_cell(
 
 	for (group_index = collection.m_decorator_group_count - 1; group_index >= 0; group_index--)
 	{
+		bool delete_group = true;
 		s_decorator_group const &group = placement_definition.get_decorator_group(collection.m_first_group_index + group_index);
-		c_decorator_set_definition const *decorator_set = decorator_set_get_from_palette(scenario, group.decorator_set_index);
-		bool valid = false;
 
-		if (decorator_set != NULL && group.class_index < decorator_set->get_class_count())
+		if (group.decorator_set_index >= 0 && group.decorator_set_index < scenario->decorator_palette.count)
 		{
-			c_decorator_class_definition const &decorator_class = decorator_set->get_class(group.class_index);
+			tag_reference *palette_entry = TAG_BLOCK_GET_ELEMENT(&scenario->decorator_palette, group.decorator_set_index, tag_reference);
 
-			valid = (group.placement_count != 0 || decorator_class.get_type() == _decorator_type_projected_decal) &&
-				group.permutation_index < decorator_class.get_permutation_count();
+			if (palette_entry->index != NONE)
+			{
+				c_decorator_set_definition const *decorator_set = c_decorator_set_definition::get(palette_entry->index);
+
+				if (group.class_index < decorator_set->get_class_count())
+				{
+					c_decorator_class_definition const &decorator_class = decorator_set->get_class(group.class_index);
+
+					if (group.permutation_index < decorator_class.get_permutation_count())
+					{
+						delete_group = false;
+					}
+					if (group.placement_count == 0 && decorator_class.get_type() != _decorator_type_projected_decal)
+					{
+						delete_group = true;
+					}
+				}
+			}
 		}
 
-		if (!valid)
+		if (delete_group)
 		{
 			placement_definition.delete_group(collection.m_first_group_index + group_index);
 		}
@@ -1991,26 +2013,27 @@ static void merge_groups_of_cell(
 	for (group_index = 0; group_index < collection.m_decorator_group_count; group_index++)
 	{
 		s_decorator_group const &group = placement_definition.get_decorator_group(collection.m_first_group_index + group_index);
-		c_decorator_set_definition const *decorator_set = c_decorator_set_definition::get(
-			TAG_BLOCK_GET_ELEMENT(&scenario->decorator_palette, group.decorator_set_index, tag_reference)->index);
-		c_decorator_permutation_definition const &permutation = decorator_set->get_class(group.class_index).get_permutation(group.permutation_index);
 		long decorator_set_index = group.decorator_set_index;
-		long class_index = group.class_index;
+		c_decorator_set_definition const *decorator_set = c_decorator_set_definition::get(
+			TAG_BLOCK_GET_ELEMENT(&scenario->decorator_palette, decorator_set_index, tag_reference)->index);
+		c_decorator_permutation_definition const &permutation = decorator_set->get_class(group.class_index).get_permutation(group.permutation_index);
 		long shader_index = permutation.get_shader_index();
+		long class_index = group.class_index;
 		long fade_distance = permutation.get_fade_distance();
 
 		for (long other_index = collection.m_decorator_group_count - 1; other_index > group_index; other_index--)
 		{
 			s_decorator_group const &other_group = placement_definition.get_decorator_group(collection.m_first_group_index + other_index);
+			long other_set_index = other_group.decorator_set_index;
 			c_decorator_set_definition const *other_set = c_decorator_set_definition::get(
-				TAG_BLOCK_GET_ELEMENT(&scenario->decorator_palette, other_group.decorator_set_index, tag_reference)->index);
+				TAG_BLOCK_GET_ELEMENT(&scenario->decorator_palette, other_set_index, tag_reference)->index);
 			c_decorator_permutation_definition const &other_permutation = other_set->get_class(other_group.class_index).get_permutation(other_group.permutation_index);
 			c_decorator_cache_block &cache_block = placement_definition.get_decorator_cache_block(other_group.cache_block_index);
 
-			if (other_group.decorator_set_index == decorator_set_index &&
-				other_permutation.get_shader_index() == shader_index &&
-				other_group.class_index == class_index &&
-				other_permutation.get_fade_distance() == fade_distance)
+			if (decorator_set_index == other_set_index &&
+				shader_index == other_permutation.get_shader_index() &&
+				class_index == other_group.class_index &&
+				fade_distance == other_permutation.get_fade_distance())
 			{
 				for (long placement_index = other_group.placement_count - 1; placement_index >= 0; placement_index--)
 				{
@@ -2281,8 +2304,8 @@ s_decorator_placement_reference c_decorator_cell_collection::add_placement(
 		m_decorator_cache_block_index = (short)placement_definition.add_cache_block();
 	}
 
-	group.cache_block_index = m_decorator_cache_block_index;
 	reference.cache_block_index = m_decorator_cache_block_index;
+	group.cache_block_index = m_decorator_cache_block_index;
 	reference.group_index = group_index;
 	reference.placement_index = add_placement_to_group(placement_definition, group, placement);
 
@@ -2304,20 +2327,24 @@ long c_decorator_placement_definition::get_cell(
 	}
 
 	/* the grid grows until it contains the cell: the old root becomes a child of a new one */
+	if (cell_x < origin_x || cell_x >= origin_x + m_cell_count_per_dimension ||
+		cell_y < origin_y || cell_y >= origin_y + m_cell_count_per_dimension ||
+		cell_z < origin_z || cell_z >= origin_z + m_cell_count_per_dimension)
+	{
+		long old_origin_x = origin_x;
+		long old_origin_y = origin_y;
+		long old_origin_z = origin_z;
 	while (cell_x < origin_x || cell_x >= origin_x + m_cell_count_per_dimension ||
 		cell_y < origin_y || cell_y >= origin_y + m_cell_count_per_dimension ||
 		cell_z < origin_z || cell_z >= origin_z + m_cell_count_per_dimension)
 	{
 		c_decorator_cell_collection &root = insert_cell_collection(0);
-		long old_dimension = m_cell_count_per_dimension;
-		long old_origin_x = origin_x;
-		long old_origin_y = origin_y;
-		long old_origin_z = origin_z;
 		long child_index = 0;
+		long old_dimension = m_cell_count_per_dimension;
 
-		m_grid_origin.x = (cell_x >= origin_x ? origin_x + old_dimension : origin_x) * k_decorator_block_size;
-		m_grid_origin.y = (cell_y >= origin_y ? origin_y + old_dimension : origin_y) * k_decorator_block_size;
-		m_grid_origin.z = (cell_z >= origin_z ? origin_z + old_dimension : origin_z) * k_decorator_block_size;
+		m_grid_origin.x = (cell_x < origin_x ? origin_x : origin_x + old_dimension) * k_decorator_block_size;
+		m_grid_origin.y = (cell_y < origin_y ? origin_y : origin_y + old_dimension) * k_decorator_block_size;
+		m_grid_origin.z = (cell_z < origin_z ? origin_z : origin_z + old_dimension) * k_decorator_block_size;
 		m_cell_count_per_dimension = 2 * old_dimension;
 
 		origin_x = get_first_cell_x();
@@ -2337,6 +2364,7 @@ long c_decorator_placement_definition::get_cell(
 			child_index += 1;
 		}
 		root.m_child_indices[child_index] = 1;
+	}
 	}
 
 	return get_cell_helper(0, cell_x, cell_y, cell_z, origin_x, origin_y, origin_z, m_cell_count_per_dimension);
@@ -2658,8 +2686,8 @@ void c_decorator_placement_definition::add_placements_in_bounds(
 			source,
 			bounds,
 			0,
-			source.get_first_cell_x(),
-			source.get_first_cell_y(),
+			real_to_long_floor(source.m_grid_origin.x * k_decorator_block_inverse_size) - (source.m_cell_count_per_dimension >> 1),
+			real_to_long_floor(source.m_grid_origin.y * k_decorator_block_inverse_size) - (source.m_cell_count_per_dimension >> 1),
 			source.get_first_cell_z(),
 			source.m_cell_count_per_dimension);
 	}

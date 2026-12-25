@@ -1551,3 +1551,7 @@ outside 0x00ED84A4 transport_security.obj _transport_security_globals +0x7C
 _memory_dynamic_array_resize_section = 0x007FC4C0 array.obj size:0x5F8
 _memory_dynamic_array_add_element_section = 0x007FCAB8 array.obj size:0x5F8
 _memory_dynamic_array_delete_element_section = 0x007FD0B0 array.obj size:0x5F8
+
+# game.obj
+_game_globals = 0x008D7EF8 game.obj size:0x4
+_g_game_systems = 0x0074B630 game.obj size:0x5B0

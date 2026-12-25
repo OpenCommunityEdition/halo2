@@ -77,7 +77,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include "cseries/cseries_platform.h"
+#ifdef _XBOX
 #include <xbdm.h>
+#endif // _XBOX
 
 /* ---------- constants */
 
@@ -117,8 +119,8 @@ struct s_game_system
 
 static void game_globals_initialize_for_new_map(game_options const *options);
 static void game_globals_dispose_from_old_map(void);
-static void game_create_ui_shell_player(void);
-static void game_create_local_players(void);
+static void create_dummy_player(void);
+static void create_players_non_networked(void);
 static int __cdecl sort_controllers_ascending(void const *p1, void const *p2);
 static void game_loss_update(void);
 static void game_remote_debug_reporting_initialize(void);
@@ -500,14 +502,14 @@ bool game_options_match(game_options const *options1, game_options const *option
 	return match;
 }
 
-static void game_create_ui_shell_player(void)
+static void create_dummy_player(void)
 {
 	long player_index = player_new(0, 0, _controller0, true, NULL);
 
 	match_assert(THIS_FILE, 708, player_index!=NONE);
 }
 
-static void game_create_local_players(void)
+static void create_players_non_networked(void)
 {
 	long player_index;
 	long player_count;
@@ -630,7 +632,7 @@ void game_create_players(word local_machine_index, network_player *network_playe
 	{
 	case _game_mode_ui_shell:
 	case _game_mode_editor:
-		game_create_ui_shell_player();
+		create_dummy_player();
 		break;
 	default:
 		if (local_machine_index >= 0 && local_machine_index < 4)
@@ -650,7 +652,7 @@ void game_create_players(word local_machine_index, network_player *network_playe
 		else
 		{
 			match_assert(THIS_FILE, 863, network_players==NULL);
-			game_create_local_players();
+			create_players_non_networked();
 		}
 		break;
 	}
@@ -787,12 +789,21 @@ static void game_loss_update(void)
 
 static void game_remote_debug_reporting_initialize(void)
 {
+#ifdef _XBOX
 	char *title_string = "halo2";
 	char *build_identifier_string = "02.05.03.1968__symbols";
+#else // _XBOX
+	char *title_string = "blamlib";
+	char *build_identifier_string = "02.05.03.1968__debug";
+#endif // _XBOX
 	char system_identifier_string[32];
 	DWORD system_identifier_string_length = sizeof(system_identifier_string);
 
+#ifdef _XBOX
 	if (DmGetXboxName(system_identifier_string, &system_identifier_string_length) != XBDM_NOERR)
+#else // _XBOX
+	if (!GetUserName(system_identifier_string, &system_identifier_string_length))
+#endif // _XBOX
 	{
 		strncpy(system_identifier_string, "unknown_system", sizeof(system_identifier_string) - 1);
 	}

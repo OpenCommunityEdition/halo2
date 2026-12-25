@@ -2028,8 +2028,8 @@ _k_behavior_return_continue = 0x0081D6A4 behavior_avoid.obj size:0x4
 # game.obj
 ?game_globals_initialize_for_new_map@@YAXPBUgame_options@@@Z = 0x000AA9B0 game.obj
 ?game_globals_dispose_from_old_map@@YAXXZ = 0x000AAAA0 game.obj
-?game_create_ui_shell_player@@YAXXZ = 0x000AB590 game.obj
-?game_create_local_players@@YAXXZ = 0x000AB610 game.obj
+?create_dummy_player@@YAXXZ = 0x000AB590 game.obj
+?create_players_non_networked@@YAXXZ = 0x000AB610 game.obj
 ?sort_controllers_ascending@@YAHPBX0@Z = 0x000ABA90 game.obj
 ?game_loss_update@@YAXXZ = 0x000ABE70 game.obj
 ?game_remote_debug_reporting_initialize@@YAXXZ = 0x000ABF00 game.obj

@@ -83,15 +83,6 @@ struct coordinated_ambush_data
 	bool finished;
 };
 
-struct crossfire_data
-{
-	byte unknown0[0x4];
-	real_point3d position;
-	long start_time;
-	long ticks;
-	bool finished;
-};
-
 struct joint_vehicle_data
 {
 	long vehicle_index;
@@ -139,7 +130,6 @@ struct joint_state_datum
 		joint_formation_data formation;
 		joint_scared_by_leader_data scared_by_leader;
 		coordinated_ambush_data coordinated_ambush;
-		crossfire_data crossfire;
 		joint_vehicle_data vehicle;
 		joint_vehicle_flip_data vehicle_flip;
 		joint_presearch_data presearch;

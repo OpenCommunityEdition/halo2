@@ -45,7 +45,6 @@ enum e_network_session_class
 enum e_network_read_result
 {
 	_network_read_result_ok = 0,
-	_network_read_result_premature_stop,
 	_network_read_result_discard,
 	_network_read_result_corrupt,
 	k_network_read_result_count

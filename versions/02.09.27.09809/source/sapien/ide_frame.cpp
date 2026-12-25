@@ -301,7 +301,6 @@ void editor_facade_push_ui_state(void);
 void editor_facade_pop_ui_state(void);
 bool editor_save_scenario(bool check_read_only);
 bool editor_save_scenario_resources(long scenario_index, bool create_resources, bool check_read_only, bool save_ai);
-bool validate_names(CString *errors);
 
 static void export_hs_names(void);
 static bool save_current_tag(void);
@@ -1185,7 +1184,7 @@ LRESULT CMainFrame::OnEditExpertMode(WORD wNotifyCode, WORD wID, HWND hWndCtl, B
 
 LRESULT CMainFrame::OnViewHexadecimalMode(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 {
-	editor_globals.sort_hierarchy = !editor_globals.hexadecimal_integers;
+	editor_globals.sort_hierarchy = !editor_globals.sort_hierarchy;
 	global_editor_facade->reset_views(true);
 
 	return 0;

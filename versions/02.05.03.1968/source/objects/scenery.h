@@ -35,7 +35,7 @@ struct _scenery_datum
 {
 	unsigned long flags;
 	short pathfinding_object_index;
-	short pathfinding_policy;
+	short rigid_body_index;
 	long lightmap_object_index;
 	long animation_relative_object_index;
 };

@@ -47,8 +47,7 @@ namespace hkMath
 		return 1.0f / ::sqrtf(r);
 	}
 
-	template <typename T>
-	inline T max2(T x, T y)
+	inline hkReal max2(hkReal x, hkReal y)
 	{
 		return x > y ? x : y;
 	}
@@ -91,6 +90,8 @@ private:
 	hkQuadReal m_real;
 };
 
+class hkMatrix3;
+class hkRotation;
 class hkTransform;
 
 class hkVector4
@@ -102,7 +103,7 @@ public:
 
 	HK_FORCE_INLINE hkVector4(hkReal x, hkReal y, hkReal z, hkReal w = 0)
 	{
-		m_quad = _mm_setr_ps(x, y, z, w);
+		m_quad = _mm_set_ps(w, z, y, x);
 	}
 
 	HK_FORCE_INLINE hkVector4(hkVector4 const &v)
@@ -117,7 +118,7 @@ public:
 
 	HK_FORCE_INLINE void set(hkReal x, hkReal y, hkReal z, hkReal w = 0)
 	{
-		m_quad = _mm_setr_ps(x, y, z, w);
+		m_quad = _mm_set_ps(w, z, y, x);
 	}
 
 	HK_FORCE_INLINE void setAll(hkReal x)
@@ -164,6 +165,8 @@ public:
 	{
 		m_quad = _mm_mul_ps(r.broadcast(), a.m_quad);
 	}
+
+	void setMul3(hkMatrix3 const &a, hkVector4 const &b);
 
 	HK_FORCE_INLINE bool equals3(hkVector4 const &a, hkReal epsilon = 1e-3f) const
 	{
@@ -289,6 +292,8 @@ public:
 		(*this)(2, 2) = m22;
 	}
 
+	void setMulInverse(hkMatrix3 const &a, hkRotation const &b);
+
 protected:
 	hkVector4 m_col[3];
 };
@@ -300,6 +305,53 @@ public:
 	HK_FORCE_INLINE hkRotation()
 	{
 	}
+};
+
+class hkQuaternion
+{
+public:
+	HK_FORCE_INLINE hkQuaternion()
+	{
+	}
+
+	HK_FORCE_INLINE explicit hkQuaternion(hkRotation const &rotation)
+	{
+		set(rotation);
+	}
+
+	HK_FORCE_INLINE void operator=(hkQuaternion const &q)
+	{
+		m_vec = q.m_vec;
+	}
+
+	void set(hkRotation const &rotation);
+
+	HK_FORCE_INLINE void setIdentity()
+	{
+		m_vec.set(0.0f, 0.0f, 0.0f, 1.0f);
+	}
+
+	HK_FORCE_INLINE hkReal getReal() const
+	{
+		return m_vec(3);
+	}
+
+	/* Not defined for a rotation by zero. */
+	HK_FORCE_INLINE void getAxis(hkVector4 &axis) const
+	{
+		hkReal cosi = 1.0f - m_vec(3) * m_vec(3);
+		HK_ASSERT2(HK_INCLUDE_PATH "hkmath2/linear/impl/hkFpuQuaternion.inl", 159, cosi > 0.0f, "Cannot extract axis from a Quaternion representing the Identity rotation (or Quaternion may not be normalized)");
+
+		hkReal n = hkMath::sqrtInverse(cosi);
+		if (m_vec(3) < 0.0f)
+		{
+			n = -n;
+		}
+
+		axis.setMul4(n, m_vec);
+	}
+
+	hkVector4 m_vec;
 };
 
 class hkTransform

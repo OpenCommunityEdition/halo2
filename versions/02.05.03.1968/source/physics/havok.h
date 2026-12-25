@@ -17,61 +17,22 @@ enum
 	k_havok_debug_mode_count
 };
 
-enum e_havok_reclaim_memory_level
+enum
 {
-	_havok_reclaim_memory_level_garbage = 0,
-	_havok_reclaim_memory_level_crates,
-	_havok_reclaim_memory_level_units,
+	_havok_environment_type_list = 0,
+	_havok_environment_type_surface_mopp,
+	_havok_environment_type_bsp,
 
-	k_havok_reclaim_memory_level_count
+	k_havok_environment_type_count
 };
-
-/* ---------- macros */
-
-#ifndef DEBUG
-#define get_havok_constants() (&g_havok_constants)
-#define havok_can_modify_state() true
-#endif
 
 /* ---------- forward declarations */
 
-class hkCdBody;
-class hkConstraint;
-class hkEntity;
-class hkMoppBvTreeShape;
-class hkPhantom;
 class hkRigidBody;
-class hkShape;
-class hkWorld;
-enum e_havok_group;
-struct real_matrix4x3;
+struct collision_model;
+struct physics_definition;
 union real_point3d;
-union real_rectangle3d;
 union real_vector3d;
-
-/* ---------- types */
-
-struct s_havok_constants
-{
-	s_havok_constants();
-
-	real havok_collision_tolerance;
-	long havok_environment_type;
-	long havok_debug_mode;
-	real havok_shape_radius;
-	bool havok_jumping_beans;
-	bool havok_weld_environment;
-	bool havok_enable_back_stepping;
-	bool havok_enable_sweep_shapes;
-	bool havok_display_stats;
-	real havok_back_step_penetration_depth;
-	bool havok_render_impacts;
-	bool havok_render_collision_damage;
-	bool havok_play_impact_effects;
-	bool havok_play_biped_impact_effects;
-	bool havok_render_shape_properties;
-	bool havok_cleanup_inactive_agents;
-};
 
 /* ---------- prototypes */
 
@@ -81,42 +42,29 @@ void havok_initialize_for_new_map();
 void havok_dispose_from_old_map();
 void havok_initialize_for_new_structure_bsp();
 void havok_dispose_from_old_structure_bsp();
-void havok_save_to_game_state(void);
-void havok_load_from_game_state(void);
-void havok_object_new(long object_index);
-void havok_object_delete(long object_index);
-void havok_update(real);
+void havok_save_to_game_state();
+void havok_load_from_game_state();
+void havok_update(real dt);
 void havok_debug_render();
-void havok_display_stats(bool error_output);
-void havok_object_set_position(long, real_point3d const *, real_vector3d const *, real_vector3d const *);
-void havok_object_set_velocities(long, real_vector3d const *, real_vector3d const *);
-
-#ifdef DEBUG
-s_havok_constants const *get_havok_constants();
-bool havok_can_modify_state();
-#endif
+void havok_physics_definition_new(physics_definition *physics);
+void havok_physics_definition_delete(physics_definition *physics);
+void havok_collision_model_new(collision_model *model);
+void havok_collision_model_delete(collision_model *model);
+void havok_object_new(long object_index);
+void havok_object_update(long object_index);
+void havok_object_delete(long object_index);
+hkRigidBody *havok_object_get_entity(long object_index);
+void havok_object_connect_entity(long object_index, hkRigidBody *entity);
+hkRigidBody *havok_object_disconnect_entity(long object_index);
+void havok_object_set_position(long object_index, real_point3d const *position, real_vector3d const *forward, real_vector3d const *up);
+void havok_object_set_velocities(long object_index, real_vector3d const *translational_velocity, real_vector3d const *angular_velocity);
 
 /* ---------- globals */
 
-extern s_havok_constants g_havok_constants;
-extern hkMoppBvTreeShape *g_breakable_surface_mopp_bv_tree;
-extern hkWorld *g_havok_world;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-struct collision_model;
-struct physics_definition;
-
-// does not compile yet: void hkDeallocateChunk(char *data, int count, HK_MEMORY_CLASS memory_class);
-// does not compile yet: void hkDeallocateChunk(long *data, int count, HK_MEMORY_CLASS memory_class);
-// does not compile yet: void hkDeallocateChunk(hkRigidBody **data, int count, HK_MEMORY_CLASS memory_class);
-void havok_physics_definition_new(physics_definition *);
-void havok_physics_definition_delete(physics_definition *);
-void havok_collision_model_new(collision_model *);
-void havok_collision_model_delete(collision_model *);
-void havok_object_update(long);
-hkRigidBody *havok_object_get_entity(long);
-void havok_object_connect_entity(long, hkRigidBody *);
-hkRigidBody *havok_object_disconnect_entity(long);
+extern real g_havok_collision_tolerance;
+extern long g_havok_debug_mode;
+extern long g_havok_environment_type;
+extern bool g_havok_memory_statistics;
+extern bool g_havok_jumping_beans;
 
 #endif // __HAVOK_H__

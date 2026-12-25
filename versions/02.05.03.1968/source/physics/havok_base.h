@@ -91,6 +91,21 @@ enum HK_MEMORY_CLASS
 		} \
 	} while (0)
 
+/* With a message. */
+#undef HK_ASSERT2
+#define HK_ASSERT2(file, line, expression, text) \
+	do \
+	{ \
+		if (!(expression)) \
+		{ \
+			hkStringStreambuf buffer; \
+			hkOstream stream(&buffer); \
+			stream << #expression << "\n"; \
+			stream << text; \
+			hkError::getInstance().assertMessage("Assert failed", buffer.getString(), file, line); \
+		} \
+	} while (0)
+
 /* Havok's warnings are compiled out. */
 #undef HK_WARN
 #define HK_WARN(text)
@@ -140,9 +155,16 @@ enum HK_MEMORY_CLASS
 typedef bool hkBool;
 
 class hkOstream;
-struct hkMemoryStatistics;
 
 /* ---------- memory */
+
+struct hkMemoryStatistics
+{
+	int m_poolMemoryTotal;
+	int m_poolMemoryUsed;
+	int m_osMemoryTotal;
+	int m_osHighMark;
+};
 
 class hkMemory
 {
@@ -247,6 +269,13 @@ public:
 	virtual void disableAssert(char const *file, int line) = 0;
 };
 
+class hkBaseSystem
+{
+public:
+	static hkResult (*init)();
+	static hkResult (*quit)();
+};
+
 /* ---------- arrays */
 
 struct hkArrayUtil
@@ -328,9 +357,7 @@ public:
 	{
 		if (m_size == getCapacity())
 		{
-			int new_capacity = m_size ? 2 * m_size : 1;
-
-			hkArrayUtil::_reserve(this, new_capacity, sizeof(T));
+			hkArrayUtil::_reserve(this, m_size ? 2 * m_size : 1, sizeof(T));
 		}
 		m_data[m_size++] = element;
 	}
@@ -408,6 +435,77 @@ public:
 
 protected:
 	T m_storage[N];
+};
+
+/* ---------- streams */
+
+class hkStreambuf :
+	public hkReferencedObject
+{
+public:
+	enum SeekWhence
+	{
+		STREAM_SET = 0,
+		STREAM_CUR,
+		STREAM_END
+	};
+
+	hkStreambuf();
+
+protected:
+	class BufArea
+	{
+	public:
+		BufArea();
+
+	private:
+		char *m_base;
+		int m_used;
+		int m_size;
+		int m_capacity;
+	};
+
+	virtual int sysWrite(char const *buffer, int count) = 0;
+	virtual int sysRead(char *buffer, int count) = 0;
+	virtual void sysFlush() = 0;
+	virtual hkResult sysSeek(long offset, SeekWhence whence);
+	virtual int sysTell();
+	virtual int sysGetFileSize();
+
+	int m_error;
+	BufArea m_readArea;
+	BufArea m_writeArea;
+};
+
+class hkStringStreambuf :
+	public hkStreambuf
+{
+public:
+	hkStringStreambuf();
+
+	char const *getString();
+
+protected:
+	virtual int sysWrite(char const *buffer, int count);
+	virtual int sysRead(char *buffer, int count);
+	virtual void sysFlush();
+
+	hkArray<char> m_writeBuffer;
+	hkArray<char> m_readBuffer;
+	int unknown_44;
+};
+
+class hkOstream :
+	public hkBaseObject
+{
+public:
+	hkOstream(hkStreambuf *streambuf);
+	virtual ~hkOstream();
+
+	hkOstream &operator<<(char const *string);
+
+protected:
+	hkStreambuf *m_streambuf;
 };
 
 #endif // HKBASE_HKBASE_H

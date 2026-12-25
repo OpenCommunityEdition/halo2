@@ -144,7 +144,7 @@ public:
 protected:
 	HK_FORCE_INLINE hkConvexShape(hkReal radius)
 	{
-		m_radius = radius;
+		m_radius = hkMath::max2(radius, 0.0f);
 	}
 
 	HK_FORCE_INLINE hkConvexShape(bool finish) :
@@ -536,6 +536,8 @@ class hkMoppBvTreeShape :
 	public hkBvTreeShape
 {
 public:
+	hkMoppBvTreeShape(hkShapeCollection const *shape_collection, hkMoppCode *code);
+
 	hkMoppBvTreeShape(bool finish) :
 		hkBvTreeShape(finish)
 	{

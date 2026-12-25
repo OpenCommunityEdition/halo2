@@ -4458,3 +4458,15 @@ _text_bounds_globals = 0x00AA5260 draw_string.obj size:0xC
 
 # shader_setup.obj
 _shader_setup_section = 0x0080B2C8 shader_setup.obj size:0x5F8
+
+# havok.obj
+?HK_KEYCODE@@3PBDB = 0x007F9CA0 havok.obj size:0x4
+_g_havok_update_object_profile_section = 0x007F9CA8 havok.obj size:0x5F8
+_g_havok_profile_section = 0x007FA2A0 havok.obj size:0x5F8
+_g_debugger = 0x00F6FCDC havok.obj size:0x4
+_g_world = 0x00F6FCE0 havok.obj size:0x4
+_g_environment_bodies = 0x00F6FD08 havok.obj size:0xC
+_g_object_indices = 0x00F6FD14 havok.obj size:0xC
+?havok_build_environment_surface_list@@YAXXZ = 0x001B42F0 havok.obj
+?havok_build_environment_surface_mopp@@YAXXZ = 0x001B4B40 havok.obj
+?havok_build_environment_bsp@@YAXXZ = 0x001B4E80 havok.obj

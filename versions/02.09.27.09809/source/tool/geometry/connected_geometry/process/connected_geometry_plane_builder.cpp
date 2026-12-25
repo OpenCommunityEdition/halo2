@@ -1719,12 +1719,23 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 	real_plane3d unchanged_plane;
 	real_plane3d changed_plane;
 	real_plane3d original_plane;
+	real_plane3d current_plane;
 	long incorrect_triangle_count = 0;
 	long correct_triangle_count = 0;
 	long worst_triangle_index_index = NONE;
+	long on_plane_triangle_count = 0;
+	long off_plane_triangle_count = 0;
 	bool split = false;
+	bool debug = false;
+	bool debug_triangles = false;
 	long changed_triangle_count;
 	long unchanged_triangle_count;
+
+	if (plane->debug)
+	{
+		debug = true;
+		debug_triangles = true;
+	}
 
 	/* divide the triangles, and fit a plane through each half */
 	{
@@ -1738,8 +1749,9 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 		real best_error = REAL_MAX;
 		real worst_error = REAL_MIN;
 		bool any_incorrect_points = false;
+		bool unchanged_plane_degenerate = false;
+		bool changed_plane_degenerate = false;
 		long triangle_index_index;
-		real_plane3d current_plane;
 
 		clear_plane_fit_information(&changed_plane_fit);
 		clear_plane_fit_information(&unchanged_plane_fit);
@@ -1797,7 +1809,25 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 
 			correct = triangle_error < tolerance;
 			correct_triangle_bitvector.bit_vector_set_flag(triangle_index_index, correct);
+
+			if (correct)
+			{
+				on_plane_triangle_count++;
+			}
+			else
+			{
+				off_plane_triangle_count++;
+			}
+
 			incorrect_point_triangle_bitvector.bit_vector_set_flag(triangle_index_index, incorrect_points);
+
+			if (debug && debug_triangles)
+			{
+				error(_error_silent, "triangle %d %s plane, %s error",
+					triangle_index,
+					correct ? "on" : "off",
+					incorrect_points ? "caused" : "didn't cause");
+			}
 		}
 
 		if (any_incorrect_points)
@@ -1936,11 +1966,21 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 			}
 		}
 
+		if (debug && debug_triangles)
+		{
+			error(_error_silent, "plane has existing %d tri / fit %d, new %d tri / fit %d",
+				correct_triangle_count,
+				unchanged_plane_fit.real_points.count,
+				incorrect_triangle_count,
+				changed_plane_fit.real_points.count);
+		}
+
 		if (correct_triangle_count <= 0 || !least_squares_fit_plane_through_points(&unchanged_plane_fit, &original_plane, false, &unchanged_plane))
 		{
 			connected_triangle const *triangle = geometry->triangles.get_element(best_triangle_index);
 
 			build_triangle_plane(best_triangle_index, false, &unchanged_plane);
+			unchanged_plane_degenerate = true;
 
 			if (TRIANGLE_PLANE_DESIGNATOR_REVERSED(triangle->plane_designator))
 			{
@@ -1953,11 +1993,31 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 			connected_triangle const *triangle = geometry->triangles.get_element(worst_triangle_index);
 
 			build_triangle_plane(worst_triangle_index, false, &changed_plane);
+			changed_plane_degenerate = true;
 
 			if (TRIANGLE_PLANE_DESIGNATOR_REVERSED(triangle->plane_designator))
 			{
 				plane3d_negate(&changed_plane, &changed_plane);
 			}
+		}
+
+		if (debug && debug_triangles)
+		{
+			error(_error_silent, "built planes: previous (%f %f %f / %f), existing (%f %f %f / %f)%s, new (%f %f %f / %f)%s\n",
+				original_plane.n.i,
+				original_plane.n.j,
+				original_plane.n.k,
+				original_plane.d,
+				unchanged_plane.n.i,
+				unchanged_plane.n.j,
+				unchanged_plane.n.k,
+				unchanged_plane.d,
+				unchanged_plane_degenerate ? " (degen)" : "",
+				changed_plane.n.i,
+				changed_plane.n.j,
+				changed_plane.n.k,
+				changed_plane.d,
+				changed_plane_degenerate ? " (degen)" : "");
 		}
 	}
 
@@ -1972,6 +2032,8 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 		real maximum_changed_portal_error = 0.0f;
 		real maximum_unchanged_portal_error = 0.0f;
 		bool portals_changed;
+		long segment_count = 0;
+		long changed_segment_count = 0;
 		long pass_index;
 
 		closer_triangle_bitvector.resize(BIT_VECTOR_SIZE_IN_LONGS(plane->triangle_indices.count));
@@ -2026,7 +2088,9 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 					bool closer;
 
 					split_find_plane_segment_recursive(plane_index, plane->triangle_indices.element(triangle_index_index), &unchanged_plane, &unchanged_error, &changed_plane, &changed_error, &segment_bitvector);
+					segment_count++;
 					closer = changed_error < unchanged_error;
+					changed_segment_count += closer;
 
 					for (long index = 0; index < plane->triangle_indices.count; index++)
 					{
@@ -2040,6 +2104,14 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 						}
 					}
 				}
+			}
+
+			if (debug && debug_triangles)
+			{
+				error(_error_silent, "plane %d found %d segments (%d new plane)...",
+					plane_index,
+					segment_count,
+					changed_segment_count);
 			}
 		}
 
@@ -2055,6 +2127,14 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 			unchanged_triangle_count = 0;
 			maximum_changed_error = 0.0f;
 			maximum_unchanged_error = 0.0f;
+
+			if (debug && debug_triangles)
+			{
+				error(_error_silent, "plane %d pass %d classifying %d triangles...",
+					plane_index,
+					pass_index,
+					plane->triangle_indices.count);
+			}
 
 			for (long triangle_index_index = 0; triangle_index_index < plane->triangle_indices.count; triangle_index_index++)
 			{
@@ -2103,6 +2183,17 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 					}
 				}
 
+				if (debug && debug_triangles)
+				{
+					error(_error_silent, "  #%d: tri %d (was %s) errors %f / %f -> %s",
+						triangle_index_index,
+						plane->triangle_indices.element(triangle_index_index),
+						correct_triangle_bitvector.bit_vector_test_flag(triangle_index_index) ? "on" : "off",
+						changed_errors.element(triangle_index_index),
+						unchanged_errors.element(triangle_index_index),
+						changed ? "changed" : "unchanged");
+				}
+
 				changed_triangle_bitvector.bit_vector_set_flag(triangle_index_index, changed);
 
 				if (changed)
@@ -2117,8 +2208,61 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 				}
 			}
 
+			if (debug)
+			{
+				error(_error_silent, "split-plane %d %c%c pass %d on/off %d/%d exist/new %d/%d segs %d/%d o(%f %f %f / %f) m(%f %f %f / %f) -> %d tri stay with existing plane (max-err %f) (%f %f %f / %f), %d tri move to new plane (max-err %f) (%f %f %f / %f)",
+					plane_index,
+					unused ? 'C' : ' ',
+					keep_portals_together ? 'P' : ' ',
+					pass_index,
+					on_plane_triangle_count,
+					off_plane_triangle_count,
+					correct_triangle_count,
+					incorrect_triangle_count,
+					segment_count - changed_segment_count,
+					changed_segment_count,
+					original_plane.n.i,
+					original_plane.n.j,
+					original_plane.n.k,
+					original_plane.d,
+					current_plane.n.i,
+					current_plane.n.j,
+					current_plane.n.k,
+					current_plane.d,
+					unchanged_triangle_count,
+					maximum_unchanged_error,
+					unchanged_plane.n.i,
+					unchanged_plane.n.j,
+					unchanged_plane.n.k,
+					unchanged_plane.d,
+					changed_triangle_count,
+					maximum_changed_error,
+					changed_plane.n.i,
+					changed_plane.n.j,
+					changed_plane.n.k,
+					changed_plane.d);
+			}
+
 			if (changed_triangle_count > 0 && unchanged_triangle_count > 0)
 			{
+				if (debug)
+				{
+					error(_error_silent, "  splitting plane %d: existing plane %d tri (max-err %f) (%f %f %f / %f), new plane %d tri (max-err %f) (%f %f %f / %f)",
+						plane_index,
+						unchanged_triangle_count,
+						maximum_unchanged_error,
+						unchanged_plane.n.i,
+						unchanged_plane.n.j,
+						unchanged_plane.n.k,
+						unchanged_plane.d,
+						changed_triangle_count,
+						maximum_changed_error,
+						changed_plane.n.i,
+						changed_plane.n.j,
+						changed_plane.n.k,
+						changed_plane.d);
+				}
+
 				split = true;
 				break;
 			}
@@ -2149,6 +2293,7 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 			new_plane->contains_nonportal = false;
 			existing_plane->contains_nonportal = false;
 			new_plane->rigid = existing_plane->rigid;
+			new_plane->debug = existing_plane->debug;
 			csmemcpy(new_plane->node_indices, existing_plane->node_indices, sizeof(new_plane->node_indices));
 			csmemcpy(new_plane->node_weights, existing_plane->node_weights, sizeof(new_plane->node_weights));
 
@@ -2272,11 +2417,45 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 
 			if (!least_squares_fit_plane_through_points(&new_plane->original_plane_fit, &original_plane, false, &new_plane->original_plane))
 			{
+				if (debug)
+				{
+					error(_error_silent, "plane %d new-plane %d: tri_count %d point_count %d can't build new original plane equation, using approximation (%f %f %f / %f), previous (%f %f %f / %f)",
+						plane_index,
+						new_plane_index,
+						new_plane->triangle_indices.count,
+						new_plane->point_designators.count,
+						changed_plane.n.i,
+						changed_plane.n.j,
+						changed_plane.n.k,
+						changed_plane.d,
+						original_plane.n.i,
+						original_plane.n.j,
+						original_plane.n.k,
+						original_plane.d);
+				}
+
 				new_plane->original_plane = changed_plane;
 			}
 
 			if (!least_squares_fit_plane_through_points(&existing_plane->original_plane_fit, &original_plane, false, &existing_plane->original_plane))
 			{
+				if (debug)
+				{
+					error(_error_silent, "plane %d existing-plane %d: tri_count %d point_count %d can't build new original plane equation, using approximation (%f %f %f / %f), previous (%f %f %f / %f)",
+						plane_index,
+						existing_plane_index,
+						existing_plane->triangle_indices.count,
+						existing_plane->point_designators.count,
+						unchanged_plane.n.i,
+						unchanged_plane.n.j,
+						unchanged_plane.n.k,
+						unchanged_plane.d,
+						original_plane.n.i,
+						original_plane.n.j,
+						original_plane.n.k,
+						original_plane.d);
+				}
+
 				existing_plane->original_plane = unchanged_plane;
 			}
 
@@ -2342,6 +2521,23 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 			match_assert(THIS_FILE, 5774, existing_plane->triangle_indices.count >= 1);
 			match_assert(THIS_FILE, 5775, new_plane->point_designators.count >= 3);
 			match_assert(THIS_FILE, 5776, existing_plane->point_designators.count >= 3);
+
+			if (debug)
+			{
+				error(_error_silent, "  split plane %d (new %d): existing tri %d (%f %f %f / %f), new tri %d (%f %f %f / %f)",
+					plane_index,
+					new_plane_index,
+					existing_plane->triangle_indices.count,
+					existing_plane->original_plane.n.i,
+					existing_plane->original_plane.n.j,
+					existing_plane->original_plane.n.k,
+					existing_plane->original_plane.d,
+					new_plane->triangle_indices.count,
+					new_plane->original_plane.n.i,
+					new_plane->original_plane.n.j,
+					new_plane->original_plane.n.k,
+					new_plane->original_plane.d);
+			}
 		}
 	}
 

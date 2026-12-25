@@ -92,8 +92,9 @@ struct s_saved_light_probe
 	real_vector3d rotation_axis;
 	real rotation_speed;
 	long procedural_override;
-	real procedural_parameters0[4];
-	real procedural_parameters1[3];
+	real_vector3d procedural_parameter0;
+	real_vector3d procedural_parameter1;
+	real procedural_parameter1_w;
 	real red_coefficients[k_light_probe_coefficient_count];
 	real green_coefficients[k_light_probe_coefficient_count];
 	real blue_coefficients[k_light_probe_coefficient_count];
@@ -1216,13 +1217,9 @@ static void compute_light_probes()
 					probe->bump_direction = saved_probe.bump_direction;
 					probe->rotation_axis = saved_probe.rotation_axis;
 					probe->rotation_speed = saved_probe.rotation_speed;
-					probe->procedural_parameters0[0] = saved_probe.procedural_parameters0[0];
-					probe->procedural_parameters0[1] = saved_probe.procedural_parameters0[1];
-					probe->procedural_parameters0[2] = saved_probe.procedural_parameters0[2];
-					probe->procedural_parameters0[3] = saved_probe.procedural_parameters0[3];
-					probe->procedural_parameters1[0] = saved_probe.procedural_parameters1[0];
-					probe->procedural_parameters1[1] = saved_probe.procedural_parameters1[1];
-					probe->procedural_parameters1[2] = saved_probe.procedural_parameters1[2];
+					probe->procedural_parameter0 = saved_probe.procedural_parameter0;
+					probe->procedural_parameter1 = saved_probe.procedural_parameter1;
+					probe->procedural_parameter1_w = saved_probe.procedural_parameter1_w;
 					probe->procedural_override = (short)saved_probe.procedural_override;
 					probe->flags = saved_probe.flags;
 					if (probe->procedural_override)

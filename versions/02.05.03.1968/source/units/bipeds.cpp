@@ -629,7 +629,7 @@ void biped_postprocess_node_orientations(long biped_index, real_matrix4x3 *node_
 				object_inverse_kinematics(biped_index, ik_point->marker, unit_get_current_weapon(biped_index), ik_point->attach_to_marker, node_matrices);
 			}
 
-			SET_FLAG(unit->unit.animation.flags, 0, false);
+			SET_FLAG(unit->unit.animation.flags, _unit_animation_postpone_weapon_ik_until_interpolation_ends_bit, false);
 		}
 	}
 }
@@ -2150,7 +2150,7 @@ static void biped_update_moving(long biped_index, unit_animation_update_data *an
 
 						point_from_line3d(&physics.position, &movement_vector, vector_result.bsp_result.t, &collision_point);
 						matrix4x3_transform_plane(&instance.matrices[vector_result.node_index], vector_result.bsp_result.plane, &collision_plane);
-						if (vector_result.bsp_result.plane_designator & 0x8000)
+						if (vector_result.bsp_result.plane_designator & k_bsp3d_plane_designator_back_flag)
 						{
 							plane3d_negate(&collision_plane, &collision_plane);
 						}
@@ -2202,7 +2202,7 @@ static real biped_sprint_scale(long biped_index, biped_datum *biped)
 		{
 			sprint_rate = instant_decay;
 		}
-		else if (TEST_FLAG(biped->unit.control_flags, _unit_control_action_bit) && !TEST_FLAG(biped->unit.control_flags, 10))
+		else if (TEST_FLAG(biped->unit.control_flags, _unit_control_action_bit) && !TEST_FLAG(biped->unit.control_flags, _unit_control_weapon_reload_bit))
 		{
 			sprint_rate = instant_decay;
 		}
@@ -2543,17 +2543,17 @@ static void biped_apply_rotation(long biped_index)
 	biped_datum *biped = biped_get(biped_index);
 	real_vector3d axis = biped->object.angular_velocity;
 	real angle = normalize3d(&axis);
-	real angle_cosine = cosine(angle);
-	real angle_sine = sine(angle);
+	real cosine_angle = cosine(angle);
+	real sine_angle = sine(angle);
 
-	rotate_vector_about_axis(&biped->object.forward, &axis, angle_sine, angle_cosine);
+	rotate_vector_about_axis(&biped->object.forward, &axis, sine_angle, cosine_angle);
 	normalize3d(&biped->object.forward);
 	{
 		real_vector3d new_up;
 		real_vector3d new_right;
 
 		new_up = biped->object.up;
-		rotate_vector_about_axis(&new_up, &axis, angle_sine, angle_cosine);
+		rotate_vector_about_axis(&new_up, &axis, sine_angle, cosine_angle);
 		cross_product3d(&biped->object.forward, &new_up, &new_right);
 		cross_product3d(&new_right, &biped->object.forward, &biped->object.up);
 	}
@@ -2630,7 +2630,7 @@ static void biped_start_landing(long biped_index, real landing_velocity)
 	biped_definition *biped_definition = biped_definition_get(biped->definition_index);
 	real minimum_soft_landing_velocity = biped_definition->biped.minimum_soft_landing_velocity * SECONDS_PER_TICK;
 	real minimum_hard_landing_velocity = biped_definition->biped.minimum_hard_landing_velocity * SECONDS_PER_TICK;
-	real maximum_landing_velocity = biped_definition->biped.maximum_hard_landing_velocity * SECONDS_PER_TICK;
+	real maximum_hard_landing_velocity = biped_definition->biped.maximum_hard_landing_velocity * SECONDS_PER_TICK;
 
 	if (landing_velocity < minimum_soft_landing_velocity)
 	{
@@ -2652,7 +2652,7 @@ static void biped_start_landing(long biped_index, real landing_velocity)
 		else
 		{
 			landing_scale = landing_velocity;
-			velocity_range = maximum_landing_velocity - minimum_hard_landing_velocity;
+			velocity_range = maximum_hard_landing_velocity - minimum_hard_landing_velocity;
 			maximum_landing_time = biped_definition->biped.maximum_hard_landing_time * TICKS_PER_SECOND;
 			landing = _biped_landing_hard;
 		}
@@ -3632,7 +3632,7 @@ static void biped_find_nearby_structure_surface(long biped_index)
 
 	collision_log_begin_user(THIS_FILE, 4596, _collision_user_bipeds);
 
-	if (collision_bsp_test_sphere(collision_bsp, 256, breakable_surface_flags_get(), &center, width + 0.05f, &sphere_test_result))
+	if (collision_bsp_test_sphere(collision_bsp, MAXIMUM_BREAKABLE_SURFACES_PER_MAP, breakable_surface_flags_get(), &center, width + 0.05f, &sphere_test_result))
 	{
 		long best_surface_index = NONE;
 		real best_distance = REAL_MAX;
@@ -3762,23 +3762,23 @@ static void biped_snap_facing(long biped_index)
 	}
 	else if (TEST_FLAG(biped->object.damage_flags, _object_dead_bit) && !TEST_FLAG(biped->biped.flags, _biped_airborne_bit))
 	{
-		real cosine_angle;
+		real cos_rotation;
 
 		biped_verify_object_vectors(biped_index, "pre-deadplane-snapfacing");
-		cosine_angle = dot_product3d(&biped->object.up, &biped->biped.ground_plane.n);
-		if (!(fabs(cosine_angle - 1.0f) < _real_epsilon))
+		cos_rotation = dot_product3d(&biped->object.up, &biped->biped.ground_plane.n);
+		if (!(fabs(cos_rotation - 1.0f) < _real_epsilon))
 		{
-			real angle = acos(cosine_angle);
+			real rotation = acos(cos_rotation);
 
-			if (angle != 0.0f)
+			if (rotation != 0.0f)
 			{
 				real_vector3d rotation_axis;
 
 				cross_product3d(&biped->object.up, &biped->biped.ground_plane.n, &rotation_axis);
 				if (normalize3d(&rotation_axis) != 0.0f)
 				{
-					rotate_vector_about_axis(&biped->object.up, &rotation_axis, sine(angle), cosine(angle));
-					rotate_vector_about_axis(&biped->object.forward, &rotation_axis, sine(angle), cosine(angle));
+					rotate_vector_about_axis(&biped->object.up, &rotation_axis, sine(rotation), cosine(rotation));
+					rotate_vector_about_axis(&biped->object.forward, &rotation_axis, sine(rotation), cosine(rotation));
 					normalize3d(&biped->object.up);
 					normalize3d(&biped->object.forward);
 				}

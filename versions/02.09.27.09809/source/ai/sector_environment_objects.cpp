@@ -50,19 +50,19 @@
 
 short environment_object_get_node_count(long runtime_object_index);
 #ifdef TAG_BUILD
-static void environment_object_set_pathfinding_ref_index(scenario *scenario, short index, pathfinding_data *pf_data, short object_ref_index);
-static s_scenario_object *environment_object_get_scenario_object(scenario *scenario, short index);
-static char const *environment_object_get_name(scenario *scenario, short index);
+void environment_object_set_pathfinding_ref_index(scenario *scenario, short index, pathfinding_data *pf_data, short object_ref_index);
+s_scenario_object *environment_object_get_scenario_object(scenario *scenario, short index);
+char const *environment_object_get_name(scenario *scenario, short index);
 static bool environment_object_bsp_iterator_new(long definition_index, collision_model_bsp_iterator *iterator);
-static bool environment_object_get_bounding_sphere(scenario *scenario, short index, long const *object_indices, real_point3d *center, real *radius);
-static bool environment_object_placed_in_bsp(scenario *scenario, short index, short bsp_index);
-static bool test_environment_object(scenario *scenario, short index, long runtime_object_index, short bsp_index, short *policy_out, collision_model_bsp_iterator *iterator);
-static bool create_sectors_from_bsp(scenario *scenario, short environment_object_index, pathfinding_object_reference *object_ref, unsigned long bsp_reference, short node_index, collision_bsp const *bsp, real_matrix4x3 const *matrix, bool cut_out_policy, environment_object_bounds *bounds);
+bool environment_object_get_bounding_sphere(scenario *scenario, short index, long const *object_indices, real_point3d *center, real *radius);
+bool environment_object_placed_in_bsp(scenario *scenario, short index, short bsp_index);
+bool test_environment_object(scenario *scenario, short index, long runtime_object_index, short bsp_index, short *policy_out, collision_model_bsp_iterator *iterator);
+bool create_sectors_from_bsp(scenario *scenario, short environment_object_index, pathfinding_object_reference *object_ref, unsigned long bsp_reference, short node_index, collision_bsp const *bsp, real_matrix4x3 const *matrix, bool cut_out_policy, environment_object_bounds *bounds);
 static bool quick_sphere_sector_intersection(real_point3d const *center, real radius, long sector_index);
-static real point_to_line_segment_distance_squared3d(real_point3d const *point, real_point3d const *base, real_vector3d const *height);
-static bool mark_intersection_link(long link_index, long sector_index, long other_sector_index, short object_index, real dot, bool make_hint, bool crouchable);
-static bool break_intersection_links(long sector_index, short object_index, real dot, real_vector3d const *normal, long first_link_index, short link_count, real_point3d *intersection_point1, real_point3d *intersection_point2, bool point1_bounded, bool point2_bounded, long other_sector_index, bool other_sector_incident, bool make_hints, bool crouchable);
-static bool sectors_generate_intersection(long sector1_index, long sector2_index, short object_index, bool make_hints, bool crouchable);
+real point_to_line_segment_distance_squared3d(real_point3d const *point, real_point3d const *base, real_vector3d const *height);
+bool mark_intersection_link(long link_index, long sector_index, long other_sector_index, short object_index, real dot, bool make_hint, bool crouchable);
+bool break_intersection_links(long sector_index, short object_index, real dot, real_vector3d const *normal, long first_link_index, short link_count, real_point3d *intersection_point1, real_point3d *intersection_point2, bool point1_bounded, bool point2_bounded, long other_sector_index, bool other_sector_incident, bool make_hints, bool crouchable);
+bool sectors_generate_intersection(long sector1_index, long sector2_index, short object_index, bool make_hints, bool crouchable);
 bool test_collinearity(real_point3d const *point0, real_point3d const *point1, real_point3d const *point2);
 bool create_sector_cap(long sector_index, long link_index, real_point3d *point, long *new_vertex_index, long *new_link_index);
 bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d const *cutting_plane, long *new_link_index, bool point1_bounded, bool point2_bounded, real_point3d *intersection_point1, real_point3d *intersection_point2);
@@ -517,7 +517,7 @@ bool generate_sectors_from_environment_objects(scenario *scenario, short structu
 }
 
 /* Turns a collision bsp into sectors. The sectors of an object that is only cut out are not kept. */
-static bool create_sectors_from_bsp(scenario *scenario, short environment_object_index, pathfinding_object_reference *object_ref, unsigned long bsp_reference, short node_index, collision_bsp const *bsp, real_matrix4x3 const *matrix, bool cut_out_policy, environment_object_bounds *bounds)
+bool create_sectors_from_bsp(scenario *scenario, short environment_object_index, pathfinding_object_reference *object_ref, unsigned long bsp_reference, short node_index, collision_bsp const *bsp, real_matrix4x3 const *matrix, bool cut_out_policy, environment_object_bounds *bounds)
 {
 	long first_sector_index = global_num_sectors;
 	long first_vertex_index = global_num_vertices;
@@ -819,7 +819,7 @@ done:
 	return true;
 }
 
-static bool sectors_generate_intersection(long sector1_index, long sector2_index, short object_index, bool make_hints, bool crouchable)
+bool sectors_generate_intersection(long sector1_index, long sector2_index, short object_index, bool make_hints, bool crouchable)
 {
 	real_point3d intersection_point1;
 	real_point3d intersection_point2;
@@ -1044,7 +1044,7 @@ static bool sectors_generate_intersection(long sector1_index, long sector2_index
 	return result;
 }
 
-static bool mark_intersection_link(long link_index, long sector_index, long other_sector_index, short object_index, real dot, bool make_hint, bool crouchable)
+bool mark_intersection_link(long link_index, long sector_index, long other_sector_index, short object_index, real dot, bool make_hint, bool crouchable)
 {
 	link_constructor *link = link_constructor_get(link_index);
 	real_vector3d link_vector;
@@ -1100,7 +1100,7 @@ static inline void move_link_hint(long link_index, long new_link_index)
 
 /* Marks the links of a sector between two points as intersections with another sector, and breaks the first and the last where
    the points are inside of them. */
-static bool break_intersection_links(long sector_index, short object_index, real dot, real_vector3d const *normal, long first_link_index, short link_count, real_point3d *intersection_point1, real_point3d *intersection_point2, bool point1_bounded, bool point2_bounded, long other_sector_index, bool other_sector_incident, bool make_hints, bool crouchable)
+bool break_intersection_links(long sector_index, short object_index, real dot, real_vector3d const *normal, long first_link_index, short link_count, real_point3d *intersection_point1, real_point3d *intersection_point2, bool point1_bounded, bool point2_bounded, long other_sector_index, bool other_sector_incident, bool make_hints, bool crouchable)
 {
 	link_constructor *first_link = link_constructor_get(first_link_index);
 	long first_broken_link_index = NONE;
@@ -1261,7 +1261,7 @@ static bool break_intersection_links(long sector_index, short object_index, real
 	return success;
 }
 
-static real point_to_line_segment_distance_squared3d(real_point3d const *point, real_point3d const *base, real_vector3d const *height)
+real point_to_line_segment_distance_squared3d(real_point3d const *point, real_point3d const *base, real_vector3d const *height)
 {
 	if (magnitude_squared3d(height) > k_real_epsilon)
 	{
@@ -1635,7 +1635,7 @@ static bool environment_object_bsp_iterator_new(long definition_index, collision
 }
 
 /* Whether an environment object gets sectors, and how. */
-static bool test_environment_object(scenario *scenario, short index, long runtime_object_index, short bsp_index, short *policy_out, collision_model_bsp_iterator *iterator)
+bool test_environment_object(scenario *scenario, short index, long runtime_object_index, short bsp_index, short *policy_out, collision_model_bsp_iterator *iterator)
 {
 	bool valid = false;
 	short policy = _pathfinding_policy_none;
@@ -1723,7 +1723,7 @@ static bool test_environment_object(scenario *scenario, short index, long runtim
 }
 
 /* Whether an object of the scenario exists when a structure bsp is loaded, and actors walk on it or around it. */
-static bool environment_object_placed_in_bsp(scenario *scenario, short index, short bsp_index)
+bool environment_object_placed_in_bsp(scenario *scenario, short index, short bsp_index)
 {
 	s_scenario_object *scenario_object = environment_object_get_scenario_object(scenario, index);
 	bool placed = false;
@@ -1780,7 +1780,7 @@ static bool environment_object_placed_in_bsp(scenario *scenario, short index, sh
 	return placed;
 }
 
-static bool environment_object_get_bounding_sphere(scenario *scenario, short index, long const *object_indices, real_point3d *center, real *radius)
+bool environment_object_get_bounding_sphere(scenario *scenario, short index, long const *object_indices, real_point3d *center, real *radius)
 {
 	bool success = false;
 
@@ -1816,7 +1816,7 @@ static bool environment_object_get_bounding_sphere(scenario *scenario, short ind
 }
 
 /* Stores in the scenario, or for instanced geometry in the pathfinding data, which reference belongs to an environment object. */
-static void environment_object_set_pathfinding_ref_index(scenario *scenario, short index, pathfinding_data *pf_data, short object_ref_index)
+void environment_object_set_pathfinding_ref_index(scenario *scenario, short index, pathfinding_data *pf_data, short object_ref_index)
 {
 	short placement_index = environment_object_get_placement_index(scenario, index);
 
@@ -1863,23 +1863,26 @@ static void environment_object_set_pathfinding_ref_index(scenario *scenario, sho
 	}
 }
 
-static s_scenario_object *environment_object_get_scenario_object(scenario *scenario, short index)
+s_scenario_object *environment_object_get_scenario_object(scenario *scenario, short index)
 {
 	short placement_index = environment_object_get_placement_index(scenario, index);
+	s_scenario_object *scenario_object = NULL;
 
 	switch (environment_object_get_type(scenario, index))
 	{
 	case _object_type_scenery:
-		return (s_scenario_object *)TAG_BLOCK_GET_ELEMENT(&scenario->scenery, placement_index, s_scenario_scenery);
+		scenario_object = (s_scenario_object *)TAG_BLOCK_GET_ELEMENT(&scenario->scenery, placement_index, s_scenario_scenery);
+		break;
 	case _object_type_machine:
-		return (s_scenario_object *)TAG_BLOCK_GET_ELEMENT(&scenario->machines, placement_index, s_scenario_machine);
+		scenario_object = (s_scenario_object *)TAG_BLOCK_GET_ELEMENT(&scenario->machines, placement_index, s_scenario_machine);
+		break;
 	}
 
-	return NULL;
+	return scenario_object;
 }
 
 /* The name stays unset for instanced geometry, as in the original. */
-static char const *environment_object_get_name(scenario *scenario, short index)
+char const *environment_object_get_name(scenario *scenario, short index)
 {
 	short placement_index = environment_object_get_placement_index(scenario, index);
 	scenario_object_palette_entry *palette_entry = NULL;

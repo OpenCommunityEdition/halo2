@@ -1865,7 +1865,7 @@ bool squad_get_available_firing_positions(long actor_index, long squad_index, fi
 			result = true;
 			for (short i = 0; i < orders->area_set.count; i++)
 			{
-				order_area_reference *area_ref = TAG_BLOCK_GET_ELEMENT(&orders->area_set, i, order_area_reference);
+				orders_area_reference_definition *area_ref = TAG_BLOCK_GET_ELEMENT(&orders->area_set, i, orders_area_reference_definition);
 				if (TEST_BIT(area_ref->flags, _order_area_search_bit) && !actor->state.searching)
 				{
 					continue;

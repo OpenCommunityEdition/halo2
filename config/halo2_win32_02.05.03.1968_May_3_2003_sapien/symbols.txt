@@ -15263,3 +15263,49 @@ _editor_window_globals = 0x0089FD38 editor_windows.obj size:0x20
 ?initialized@?8??shell_idle@@YAXXZ@4_NA = 0x0089FD58 editor_windows.obj size:0x1
 ?camera_point_proxy@?8??shell_idle@@YAXXZ@4Veditor_camera_point_proxy@@A = 0x0089FD5C editor_windows.obj size:0x4
 ?$S23@?8??shell_idle@@YAXXZ@4IA = 0x0089FD60 editor_windows.obj size:0x4
+# generic_node_information.obj
+_k_2pi = 0x007142F0 generic_node_information.obj size:0x4
+_k_pi = 0x007142F4 generic_node_information.obj size:0x4
+_k_half_pi = 0x007142F8 generic_node_information.obj size:0x4
+_k_quarter_pi = 0x007142FC generic_node_information.obj size:0x4
+_k_one_over_root2 = 0x00714300 generic_node_information.obj size:0x4
+_k_cosine30 = 0x00714304 generic_node_information.obj size:0x4
+_k_sine30 = 0x00714308 generic_node_information.obj size:0x4
+??_7node_information_facade@@6B@ = 0x00714314 generic_node_information.obj size:0x54
+??_7generic_node_information_facade@@6B@ = 0x0071436C generic_node_information.obj size:0x58
+??_R2node_information_facade@@8 = 0x007E7950 generic_node_information.obj size:0x5
+??_R2generic_node_information_facade@@8 = 0x007E79C4 generic_node_information.obj size:0x11
+??_R0?AVnode_information_facade@@@8 = 0x0080528C generic_node_information.obj size:0x26
+??_R0?AUnode_information_instance_data@@@8 = 0x008052D8 generic_node_information.obj size:0x2D
+??_R0?AVgeneric_node_information_facade@@@8 = 0x00805308 generic_node_information.obj size:0x2E
+__1 = 0x008A12FC generic_node_information.obj size:0x4
+_k_cosine45 = 0x008A1300 generic_node_information.obj size:0x4
+_k_sine45 = 0x008A1304 generic_node_information.obj size:0x4
+_k_cosine60 = 0x008A1308 generic_node_information.obj size:0x4
+_k_sine60 = 0x008A130C generic_node_information.obj size:0x4
+_k_full_circle = 0x008A1310 generic_node_information.obj size:0x4
+_k_half_circle = 0x008A1314 generic_node_information.obj size:0x4
+_k_quarter_circle = 0x008A1318 generic_node_information.obj size:0x4
+_k_eighth_circle = 0x008A131C generic_node_information.obj size:0x4
+
+# scenario_object_datum_game_view_message_handler.obj
+??_7scenario_object_game_view_message_handler@@6B@ = 0x00714DA4 scenario_object_datum_game_view_message_handler.obj size:0xC
+??_R2scenario_object_game_view_message_handler@@8 = 0x007E8204 scenario_object_datum_game_view_message_handler.obj size:0xD
+
+# scenario_object_datum_game_view_message_handler.obj
+_k_2pi = 0x00714D84 scenario_object_datum_game_view_message_handler.obj size:0x4
+_k_pi = 0x00714D88 scenario_object_datum_game_view_message_handler.obj size:0x4
+_k_half_pi = 0x00714D8C scenario_object_datum_game_view_message_handler.obj size:0x4
+_k_quarter_pi = 0x00714D90 scenario_object_datum_game_view_message_handler.obj size:0x4
+_k_one_over_root2 = 0x00714D94 scenario_object_datum_game_view_message_handler.obj size:0x4
+_k_cosine30 = 0x00714D98 scenario_object_datum_game_view_message_handler.obj size:0x4
+_k_sine30 = 0x00714D9C scenario_object_datum_game_view_message_handler.obj size:0x4
+_k_cosine45 = 0x008A1578 scenario_object_datum_game_view_message_handler.obj size:0x4
+_k_sine45 = 0x008A157C scenario_object_datum_game_view_message_handler.obj size:0x4
+_k_cosine60 = 0x008A1580 scenario_object_datum_game_view_message_handler.obj size:0x4
+_k_sine60 = 0x008A1584 scenario_object_datum_game_view_message_handler.obj size:0x4
+_k_full_circle = 0x008A1588 scenario_object_datum_game_view_message_handler.obj size:0x4
+_k_half_circle = 0x008A158C scenario_object_datum_game_view_message_handler.obj size:0x4
+_k_quarter_circle = 0x008A1590 scenario_object_datum_game_view_message_handler.obj size:0x4
+_k_eighth_circle = 0x008A1594 scenario_object_datum_game_view_message_handler.obj size:0x4
+_scenario_object_handler = 0x008A1598 scenario_object_datum_game_view_message_handler.obj size:0x4

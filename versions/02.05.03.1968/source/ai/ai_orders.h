@@ -57,7 +57,7 @@ enum
 
 /* ---------- types */
 
-struct order_area_reference
+struct orders_area_reference_definition
 {
 	dword flags;
 	short zone_index;
@@ -89,7 +89,7 @@ struct orders_definition
 	short enter_script_index;
 	short follow_squad_index;
 	real follow_radius;
-	tag_block area_set;                           /* order_area_reference */
+	tag_block area_set;                           /* orders_area_reference_definition */
 	byte unknown68[0x18];
 	tag_block order_endings;                      /* order_ending_definition */
 };

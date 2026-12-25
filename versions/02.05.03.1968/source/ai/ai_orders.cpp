@@ -100,7 +100,7 @@ struct orders_definition_v1
 	short follow_squad_index;
 	real follow_radius;
 	tag_block old_area_set;                       /* order_area_v1 */
-	tag_block area_set;                           /* order_area_reference */
+	tag_block area_set;                           /* orders_area_reference_definition */
 	byte unknown74[0x24];
 	tag_block completions;                        /* order_completion_v1 */
 	byte unknownA4[0x30];
@@ -211,7 +211,7 @@ TAG_FLAGS(zone_set_flags, NUMBER_OF_ORDER_AREA_FLAGS)
 
 static s_block_index_custom_search_definition zone_set_area_search = { custom_area_block_search, custom_area_block_matches };
 
-TAG_BLOCK(zone_set_block, 32, sizeof(order_area_reference), NULL, NULL, NULL)
+TAG_BLOCK(zone_set_block, 32, sizeof(orders_area_reference_definition), NULL, NULL, NULL)
 {
 	{ _field_long_flags, "flags", &zone_set_flags },
 	{ _field_short_block_index, "zone^", &zone_block },
@@ -350,7 +350,7 @@ static tag_block *custom_area_block_search(long tag_index, tag_field const *fiel
 	if (tag_get_group_tag(tag_index) == SCENARIO_GROUP_TAG)
 	{
 		scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, tag_index);
-		order_area_reference const *area_reference = (order_area_reference const *)parent_element;
+		orders_area_reference_definition const *area_reference = (orders_area_reference_definition const *)parent_element;
 
 		if (area_reference->zone_index != NONE)
 		{

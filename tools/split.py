@@ -47,7 +47,8 @@ EXCEPT_LIST = "__except_list"  # absolute symbol, value 0: the compiler writes f
 RAW = re.compile(r"\S+\s*=\s*0x([0-9A-Fa-f]+)\s+\S+\s+size:0x([0-9A-Fa-f]+)\s+raw")
 FROM = re.compile(r"\S+\s*=\s*0x([0-9A-Fa-f]+)\s+\S+\s+size:0x[0-9A-Fa-f]+\s+from:0x([0-9A-Fa-f]+)")
 CONSTANT = re.compile(r"constant\s+0x([0-9A-Fa-f]+)\s+(\S+)")
-OUTSIDE = re.compile(r"outside\s+0x([0-9A-Fa-f]+)\s+(\S+)\s+(\S+)\s+([+-]0x[0-9A-Fa-f]+)(?:\s+in\s+(\S+))?")
+OUTSIDE = re.compile(r"outside\s+0x([0-9A-Fa-f]+)\s+(\S+)\s+(\S+)\s+([+-]0x[0-9A-Fa-f]+)(?:\s+in\s+(\S+?)(?:\s+at\s+0x([0-9A-Fa-f]+))?)?")
+HOME = re.compile(r"home\s+(\S+)\s+(\S+)")
 
 
 def load_constants(path):
@@ -75,13 +76,21 @@ def load_first_indices(path):
 
 
 def load_outside(path):
-    """{(address, object, function): (variable, addend)} for the lines `outside 0xADDRESS object.obj variable +0xN`: a pointer
+    """{(address, object, function, place): (variable, addend)} for the lines `outside 0xADDRESS object.obj variable +0xN`: a pointer
     to the end of an array, or before its start, that a loop compares with. When another variable starts there, `in function`
-    at the end of the line says who means the array."""
+    at the end of the line says who means the array, and `at 0xOFFSET` after it which of the function's pointers."""
     if not path.exists():
         return {}
     lines = (line.split("#", 1)[0].strip() for line in path.read_text(encoding="utf-8").splitlines())
-    return {(int(m[1], 16), m[2], m[5]): (m[3], int(m[4], 16)) for m in map(OUTSIDE.fullmatch, lines) if m}
+    return {(int(m[1], 16), m[2], m[5], int(m[6], 16) if m[6] else None): (m[3], int(m[4], 16))
+            for m in map(OUTSIDE.fullmatch, lines) if m}
+
+
+def load_homes(path):
+    """[(function, object)] for the lines `home FUNCTION object.obj`: a static function the linker merged with an equal one of another
+    object, under which the map lists it."""
+    lines = (line.split("#", 1)[0].strip() for line in path.read_text(encoding="utf-8").splitlines())
+    return [(m[1], m[2]) for m in map(HOME.fullmatch, lines) if m]
 
 
 def load_extra_symbols(path):
@@ -91,7 +100,7 @@ def load_extra_symbols(path):
         return extra
     for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         line = line.split("#", 1)[0].strip()
-        if not line or CONSTANT.fullmatch(line) or OUTSIDE.fullmatch(line):
+        if not line or CONSTANT.fullmatch(line) or OUTSIDE.fullmatch(line) or HOME.fullmatch(line):
             continue
         m = re.fullmatch(r"(\S+)\s*=\s*0x([0-9A-Fa-f]+)\s+(\S+)(?:\s+size:0x([0-9A-Fa-f]+))?(?:\s+raw|\s+from:0x[0-9A-Fa-f]+)?", line)
         if not m:
@@ -411,7 +420,7 @@ class Splitter:
             temporary.replace(path)
         by_object = collections.defaultdict(list)
         forced = set()
-        for value, obj, _ in self.outside:
+        for value, obj, _, _ in self.outside:
             by_object[obj].append(value)
         for start, size in self.functions.items():
             for value in {v for s in self.by_address[start] for v in by_object.get(s.object, ())}:
@@ -687,8 +696,8 @@ def main():
     xbe = load_executable(args.xbe)
     linker_map = LinkerMap(args.map)
     if args.homes:
-        linker_map.correct_homes(LinkerMap(args.homes), [(name, obj) for name, obj, size in load_extra_symbols(args.home_symbols).values()
-                                                         if size is None] if args.home_symbols else ())
+        more = [(name, obj) for name, obj, size in load_extra_symbols(args.home_symbols).values() if size is None] if args.home_symbols else []
+        linker_map.correct_homes(LinkerMap(args.homes), more + load_homes(args.symbols))
     splitter = Splitter(xbe, linker_map, load_extra_symbols(args.symbols), set(args.library),
                         load_constants(args.symbols), load_raw(args.symbols),
                         load_first_indices(args.symbols), load_outside(args.symbols))
@@ -733,7 +742,8 @@ def main():
                 continue
             for a in inside(e):
                 place = relocs[a], unit.split("/")[-1]
-                outside = splitter.outside.get((*place, name)) or splitter.outside.get((*place, None))
+                outside = (splitter.outside.get((*place, name, a - e["address"])) or splitter.outside.get((*place, name, None))
+                           or splitter.outside.get((*place, None, None)))
                 if outside:
                     targets[name, a - e["address"]] = outside
                     continue

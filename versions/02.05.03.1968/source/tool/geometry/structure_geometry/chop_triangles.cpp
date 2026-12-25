@@ -73,8 +73,7 @@ triangle_cluster_axe_s::triangle_cluster_axe_s(structure_builder &builder) :
 
 bool triangle_cluster_axe_s::triangle_should_be_chopped(long triangle_index)
 {
-	connected_triangle const &triangle = connected->triangles.element(triangle_index);
-	connected_material const &material = connected->materials.element(triangle.material_index);
+	connected_material const &material = connected->materials.element(connected->triangles.element(triangle_index).material_index);
 
 	return TEST_FLAG(material.flags, _connected_material_render_bit) || TEST_FLAG(material.flags, _connected_material_collision_bit);
 }

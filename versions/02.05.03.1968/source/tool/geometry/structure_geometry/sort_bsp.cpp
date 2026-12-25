@@ -304,7 +304,9 @@ void bsp_sorter_s::update_plane_mappings()
 
 		for (plane_index = 0; plane_index < bsp_to_connected_plane_indices.count; plane_index++)
 		{
-			sorted_bsp_to_connected_plane_indices.element(plane_remap_table.element(plane_index)) = bsp_to_connected_plane_indices.element(plane_index);
+			long sorted_plane_index = plane_remap_table.element(plane_index);
+
+			sorted_bsp_to_connected_plane_indices.element(sorted_plane_index) = bsp_to_connected_plane_indices.element(plane_index);
 		}
 
 		bsp_to_connected_plane_indices.swap(&sorted_bsp_to_connected_plane_indices);

@@ -157,9 +157,10 @@ void structure_builder::ensure_winding2d(long point_count, real_point2d *points)
 
 	for (point_index = 0; point_index < point_count; point_index++)
 	{
+		long next_point_index = point_index + 1;
 		real_point2d const *point0 = &points[point_index];
-		real_point2d const *point1 = &points[(point_index + 1) % point_count];
-		real_point2d const *point2 = &points[(point_index + 2) % point_count];
+		real_point2d const *point1 = &points[next_point_index % point_count];
+		real_point2d const *point2 = &points[(next_point_index + 1) % point_count];
 		real_vector2d edge0;
 		real_vector2d edge1;
 		real cross_product;
@@ -629,7 +630,9 @@ void structure_builder::link_portal_to_cluster(long portal_designator, long clus
 
 	for (index = 0; index < cluster.portal_designators.count; index++)
 	{
-		if (cluster.portal_designators.element(index) == portal_designator)
+		long existing_designator = cluster.portal_designators.element(index);
+
+		if (existing_designator == portal_designator)
 		{
 			existing_link = true;
 			break;
@@ -1023,8 +1026,8 @@ bool structure_builder::build_cluster_bounds()
 
 		for (index = 0; index < leaf->connection_designators.count; index++)
 		{
-			long connection_designator = *TAG_BLOCK_GET_ELEMENT(&leaf->connection_designators, index, long);
-			leaf_connection const *connection = TAG_BLOCK_GET_ELEMENT(&leaf_map.connections, connection_designator & k_leaf_connection_designator_index_mask, leaf_connection);
+			long const *connection_designator = TAG_BLOCK_GET_ELEMENT(&leaf->connection_designators, index, long);
+			leaf_connection const *connection = TAG_BLOCK_GET_ELEMENT(&leaf_map.connections, *connection_designator & k_leaf_connection_designator_index_mask, leaf_connection);
 
 			real_rectangle3d_enclose_points(&cluster.bounds, connection->vertices.count, (real_point3d const *)connection->vertices.address);
 		}

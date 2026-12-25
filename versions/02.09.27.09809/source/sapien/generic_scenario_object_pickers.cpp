@@ -38,21 +38,19 @@ long generic_scenario_object_picker_container::hit_test(long object_index, real_
 {
 	long selected_type = NONE;
 	unsigned long flags = m_collection.get_movement_flags(object_index);
-	real_point3d position;
+	generic_object_picker_datum datum;
 
-	if (m_collection.position_from_index(object_index, &position))
+	if (m_collection.position_from_index(object_index, &datum.position))
 	{
-		real_quaternion orientation;
 		real_point3d point;
-		real radius;
 		long type;
 
-		m_collection.active_basis_from_index(object_index, &orientation);
-		radius = m_collection.get_object_radius(object_index);
+		m_collection.active_basis_from_index(object_index, &datum.orientation);
+		datum.radius = m_collection.get_object_radius(object_index);
 
 		for (type = 0; type < NUMBER_OF_GENERIC_OBJECT_PICKERS; type++)
 		{
-			if (TEST_FLAG(flags, type) && simple_marker_hit_test(position, orientation, origin, direction, radius, type, m_ignore_marker_options, &point))
+			if (TEST_FLAG(flags, type) && simple_marker_hit_test(datum.position, datum.orientation, origin, direction, datum.radius, type, m_ignore_marker_options, &point))
 			{
 				update_selection_type(&selected_type, 0, type, origin, point, hit_distance);
 			}
@@ -69,28 +67,34 @@ long generic_scenario_object_picker_container::hit_test(long object_index, real_
 
 create_tool_move_task *generic_scenario_object_picker_container::get_move_task(long type) const
 {
+	create_tool_move_task *task = NULL;
+
 	switch (type)
 	{
 		case _generic_object_picker_free_move:
-			return m_free_move_task.get();
+			task = m_free_move_task.get();
+			break;
 		case _generic_object_picker_translate_x:
 		case _generic_object_picker_translate_y:
 		case _generic_object_picker_translate_z:
 			m_translate_task->set_axis(type - _generic_object_picker_translate_x);
-			return m_translate_task.get();
+			task = m_translate_task.get();
+			break;
 		case _generic_object_picker_rotate_x:
 		case _generic_object_picker_rotate_y:
 		case _generic_object_picker_rotate_z:
 			m_rotate_task->set_plane(type - _generic_object_picker_rotate_x);
-			return m_rotate_task.get();
+			task = m_rotate_task.get();
+			break;
 		case _generic_object_picker_rotate_world_z:
 			m_rotate_task->set_world_plane(0);
-			return m_rotate_task.get();
+			task = m_rotate_task.get();
+			break;
 		default:
 			match_unreachable(THIS_FILE, 121);
 	}
 
-	return NULL;
+	return task;
 }
 
 bool generic_scenario_object_picker_container::initialize_object(long object_index, editor_collision_result const &collision) const

@@ -30,6 +30,13 @@ class generic_free_move_task;
 class generic_translate_task;
 class generic_rotate_task;
 
+struct generic_object_picker_datum
+{
+	real_point3d position;
+	real_quaternion orientation;
+	real radius;
+};
+
 /* The handles that move and rotate the objects of a collection. */
 class generic_scenario_object_picker_container : public scenario_object_picker_container
 {

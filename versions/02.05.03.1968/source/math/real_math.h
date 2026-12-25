@@ -1053,7 +1053,11 @@ inline real vector_intersect_plane3d(real_point3d const *point, real_vector3d co
 	}
 	else
 	{
+#ifdef _XBOX
 		match_vwarn(REAL_MATH_H, 1601, false, "vector intersecting a parallel plane, no valid result");
+#else
+		error(_error_silent, "vector intersecting a parallel plane, no valid result");
+#endif
 		result = 0.0f;
 	}
 

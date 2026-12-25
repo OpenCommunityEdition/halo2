@@ -16,7 +16,7 @@ struct game_object_orientation;
 /* ---------- classes */
 
 /* How the elements of a block are placed in the game view: where they are, and whether and how they can be moved. */
-class scenario_object_collection_helper
+class __declspec(novtable) scenario_object_collection_helper
 {
 public:
 	virtual ~scenario_object_collection_helper()

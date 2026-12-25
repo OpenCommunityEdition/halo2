@@ -1557,3 +1557,6 @@ _game_globals = 0x008D7EF8 game.obj size:0x4
 _g_game_systems = 0x0074B630 game.obj size:0x5B0
 _dynamic_geometry_globals = 0x0093BC78 rasterizer_dx8_dynamic_geometry.obj size:0x18174
 outside 0x00953DEC rasterizer_dx8_dynamic_geometry.obj _dynamic_geometry_globals +0x18174 in ?rasterizer_dynamic_geometry_initialize@@YAXXZ
+
+# lightmaps.obj
+?global_lightmap_control@@3Us_lightmap_control@@A = 0x00861B00 lightmaps.obj size:0x80

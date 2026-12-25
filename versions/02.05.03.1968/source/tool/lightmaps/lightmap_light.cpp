@@ -25,7 +25,7 @@
 
 #define THIS_FILE "lightmaps\\lightmap_light.cpp"
 
-#define RADIANS_TO_DEGREES(radians) ((radians) * (180.0f / _pi))
+#define RADIANS_TO_DEGREES(radians) ((radians) * 57.29578f)
 
 /* ---------- prototypes */
 
@@ -143,32 +143,31 @@ void c_point_light_lightmap_light::internal_direct_radiance_at_point(real_point3
 		real_vector3d light_vector;
 		real_point3d light_point;
 		real_vector3d direction;
-		bool visible = true;
 
 		if (m_geometry.geometry_type == _light_type_projective)
 		{
 			real t;
 
-			visible = false;
-
-			if (plane3d_distance_to_point(&m_near_plane, &origin) > _real_epsilon)
+			if (!(plane3d_distance_to_point(&m_near_plane, &origin) > _real_epsilon))
 			{
-				vector_from_points3d(&origin, &m_geometry.intermediate.origin, &light_vector);
-				t = vector_intersect_plane3d(&origin, &light_vector, &m_near_plane);
-
-				if (t > _real_epsilon && t < 1.0f - _real_epsilon)
-				{
-					point_from_line3d(&origin, &light_vector, t, &light_point);
-					visible = true;
-				}
+				return;
 			}
+
+			vector_from_points3d(&origin, &m_geometry.intermediate.origin, &light_vector);
+			t = vector_intersect_plane3d(&origin, &light_vector, &m_near_plane);
+
+			if (!(t > _real_epsilon && t < 1.0f - _real_epsilon))
+			{
+				return;
+			}
+
+			point_from_line3d(&origin, &light_vector, t, &light_point);
 		}
 		else
 		{
 			light_point = m_light->state.position;
 		}
 
-		if (visible)
 		{
 			real_plane3d plane;
 
@@ -539,7 +538,7 @@ void c_surface_lightmap_light::get_tint_color_from_texcoord(real_point2d const *
 
 real c_surface_lightmap_light::approximate_solid_angle(real_point3d const *point)
 {
-	real angle = (real)atan2(m_bounding_radius, distance3d(point, &m_center));
+	real angle = arctangent(m_bounding_radius, distance3d(point, &m_center));
 
 	return angle * angle * (8.0f * _pi);
 }
@@ -783,11 +782,12 @@ void c_sky_lightmap_light::direct_radiance_at_point(real_point3d const *point, r
 
 bool c_sky_lightmap_light::submit_sky(real_vector3d const *direction, real_rgb_color const *radiance, real solid_angle)
 {
+	bool success = true;
 	real relevant_area;
 
 	m_area = photon_quad_from_vector(direction, m_quad);
 	m_casts_photons = true;
-	m_casts_direct_light = global_lightmap_control.store_direct_photons;
+	m_casts_direct_light = global_lightmap_control.store_direct_photons ? true : false;
 	m_direction = *direction;
 	m_radiance = *radiance;
 	m_photon_power = m_radiance;
@@ -795,17 +795,18 @@ bool c_sky_lightmap_light::submit_sky(real_vector3d const *direction, real_rgb_c
 	csmemset(m_sky_relevance, 0, sizeof(m_sky_relevance));
 	relevant_area = compute_relevant_area();
 
-	if (relevant_area > 0.01f)
+	if (relevant_area <= 0.01f)
+	{
+		error_report_location(_error_report_type_silent, THIS_FILE, 1179)(global_lightmap_control.error_report, "light generation", "sky light didn't touch enough structure and was discarded\n");
+		success = false;
+	}
+	else
 	{
 		m_area *= relevant_area;
 		m_power *= relevant_area;
-
-		return true;
 	}
 
-	error_report_location(_error_report_type_silent, THIS_FILE, 1179)(global_lightmap_control.error_report, "light generation", "sky light didn't touch enough structure and was discarded\n");
-
-	return false;
+	return success;
 }
 
 /* ---------- suns */
@@ -834,7 +835,7 @@ void c_sun_lightmap_light::direct_radiance_at_point(real_point3d const *point, r
 
 			jittered_vector_by_degrees(&sun_vector, RADIANS_TO_DEGREES(m_angular_radius), &vector);
 
-			if (dot_product3d(&vector, geometric_normal) >= 0.0f && !lightmap_test_vector_ignore_sky(point, &vector, true, true, NULL, NULL, NULL))
+			if (dot_product3d(geometric_normal, &vector) >= 0.0f && !lightmap_test_vector_ignore_sky(point, &vector, true, true, NULL, NULL, NULL))
 			{
 				real cosine = dot_product3d(&vector, normal);
 
@@ -860,7 +861,8 @@ bool c_sun_lightmap_light::submit_sky_sun(real_vector3d const *direction, real_r
 	m_angular_radius = angular_radius;
 	m_area = compute_relevant_area() * area;
 	m_photon_power = m_radiance;
-	m_power = normalize_photon_power(&m_photon_power) / global_lightmap_control.global_diffuse_reflection * m_area;
+	m_power = normalize_photon_power(&m_photon_power) / global_lightmap_control.global_diffuse_reflection;
+	m_power *= m_area;
 
 	return true;
 }
@@ -996,9 +998,9 @@ void c_lightmap_light_glowing_surface_builder::build_lights()
 static bool collision_edge_is_sky_edge(collision_bsp *bsp, long edge_index)
 {
 	structure_bsp *structure = global_structure_bsp_get();
-	collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, collision_edge);
-	collision_surface const *surface0 = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, edge->surface_indices[0], collision_surface);
-	collision_surface const *surface1 = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, edge->surface_indices[1], collision_surface);
+	small_collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, small_collision_edge);
+	small_collision_surface const *surface0 = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, edge->surface_indices[0], small_collision_surface);
+	small_collision_surface const *surface1 = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, edge->surface_indices[1], small_collision_surface);
 	structure_collision_material const *material0 = surface0->material_index == NONE ? NULL : TAG_BLOCK_GET_ELEMENT(&structure->collision_materials, surface0->material_index, structure_collision_material);
 	structure_collision_material const *material1 = surface1->material_index == NONE ? NULL : TAG_BLOCK_GET_ELEMENT(&structure->collision_materials, surface1->material_index, structure_collision_material);
 	bool sky0 = !material0 || (material0->shader.index == NONE && material0->old_shader.index == NONE);
@@ -1023,12 +1025,12 @@ static real photon_quad_from_vector(real_vector3d const *vector, real_point3d *q
 	{
 		if (collision_edge_is_sky_edge(bsp, edge_index))
 		{
-			collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, collision_edge);
+			small_collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, small_collision_edge);
 			long vertex_index;
 
 			for (vertex_index = 0; vertex_index < 2; vertex_index++)
 			{
-				collision_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[vertex_index], collision_vertex);
+				small_collision_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[vertex_index], small_collision_vertex);
 				real_point3d basis_point;
 
 				matrix3x3_inverse_transform_vector(&basis, (real_vector3d const *)&vertex->point, (real_vector3d *)&basis_point);

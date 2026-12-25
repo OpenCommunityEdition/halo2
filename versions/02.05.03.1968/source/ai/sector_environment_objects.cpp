@@ -693,9 +693,28 @@ bool break_intersection_links(pathfinding_data *pf_data, long sector_index, real
 	return true;
 }
 
-/* Gives the sector on the other side of each intersection link a link and a hint of its own. */
 /* Sectors of the structure behind intersections with environment objects are inside of the objects. */
-/* Gives each side of an intersection link a hint of its own, and finds the links on the other side that go through its ends. */
+void mark_interior_sectors(void)
+{
+	long link_index;
+
+	for (link_index = 0; link_index < global_num_links; link_index++)
+	{
+		link_constructor *link = link_constructor_get(link_index);
+
+		if (TEST_FLAG(link->flags, _sector_link_intersection_edge) && !TEST_FLAG(link->flags, _sector_link_both_sectors_walkable) && link->sectors[1] != NONE)
+		{
+			sector_constructor *sector = sector_constructor_get(link->sectors[1]);
+
+			if (TEST_FLAG(sector->flags, _sector_source_environment))
+			{
+				SET_FLAG(sector->flags, _sector_walkable, false);
+			}
+		}
+	}
+}
+
+/* Splits each hint of an intersection into two, one for each of the sectors that meet there, and finds the links beside it. */
 void generate_pathfinding_hints(pathfinding_data *pf_data)
 {
 	long link_count = global_num_links;
@@ -704,34 +723,28 @@ void generate_pathfinding_hints(pathfinding_data *pf_data)
 	for (link_index = 0; link_index < link_count; link_index++)
 	{
 		link_constructor *link = link_constructor_get(link_index);
-		short hint_index = link->hint_index;
+		short next_hint_index = link->hint_index;
 
-		while (hint_index != NONE)
+		while (next_hint_index != NONE)
 		{
-			pathfinding_hint_data *hint0 = TAG_BLOCK_GET_ELEMENT(&pf_data->hints, hint_index, pathfinding_hint_data);
-			short hint0_index = hint_index;
+			pathfinding_hint_data *hint0 = TAG_BLOCK_GET_ELEMENT(&pf_data->hints, next_hint_index, pathfinding_hint_data);
+			short hint_index = next_hint_index;
 
-			hint_index = hint0->next_hint;
+			next_hint_index = hint0->next_hint;
 
 			if (TEST_FLAG(link->flags, _sector_link_intersection_edge))
 			{
-				long sector_index0;
-				long sector_index1;
-				sector_constructor *sector0;
-				sector_constructor *sector1;
-				long hint1_index;
-
 				match_assert(THIS_FILE, 1103, _hint_type_intersection == hint0->type);
 
-				sector_index0 = link->sectors[0];
-				sector_index1 = hint0->intersection.link_index;
-				sector0 = sector_constructor_get(sector_index0);
-				sector1 = sector_constructor_get(sector_index1);
-				hint1_index = create_hint();
+				long sector_index0 = link->sectors[0];
+				long sector_index1 = hint0->intersection.link_index;
+				sector_constructor *sector0 = sector_constructor_get(sector_index0);
+				sector_constructor *sector1 = sector_constructor_get(sector_index1);
+				long new_hint_index = create_hint();
 
-				if (hint1_index != NONE)
+				if (new_hint_index != NONE)
 				{
-					pathfinding_hint_data *hint1 = TAG_BLOCK_GET_ELEMENT(&pf_data->hints, hint1_index, pathfinding_hint_data);
+					pathfinding_hint_data *hint1 = TAG_BLOCK_GET_ELEMENT(&pf_data->hints, new_hint_index, pathfinding_hint_data);
 					long new_link_index;
 					link_constructor *new_link;
 
@@ -748,10 +761,10 @@ void generate_pathfinding_hints(pathfinding_data *pf_data)
 					*new_link = *link;
 					match_assert(THIS_FILE, 1132, new_link->sectors[0] == sector_index0);
 					new_link->sectors[1] = sector_index1;
-					new_link->links[0] = link_index;
-					new_link->hint_index = NONE;
-					new_link->links[1] = NONE;
 					SET_FLAG(new_link->flags, _sector_link_environment_edge, false);
+					new_link->hint_index = NONE;
+					new_link->links[0] = link_index;
+					new_link->links[1] = NONE;
 
 					hint0->intersection.link_index = new_link_index;
 					*hint1 = *hint0;
@@ -765,34 +778,29 @@ void generate_pathfinding_hints(pathfinding_data *pf_data)
 					}
 
 					hint0->next_hint = sector0->hint_index;
-					sector0->hint_index = hint0_index;
+					sector0->hint_index = hint_index;
 					hint1->next_hint = sector1->hint_index;
-					sector1->hint_index = (short)hint1_index;
+					sector1->hint_index = (short)new_hint_index;
 
 					if (!TEST_FLAG(link->flags, _sector_link_magic_hanging_link))
 					{
-						sector_link_iterator iterator;
-						link_constructor *sector_link;
 						real_vector3d normal;
+						real_vector3d vector;
 						real_vector3d cross;
 						real_plane3d plane;
-						long vertex_index0;
-						long vertex_index1;
-						real distance1;
-						real distance0;
+						sector_link_iterator iterator;
+						link_constructor *sector_link;
 
 						calculate_sector_normal(sector_index1, &normal);
-						vertex_index1 = new_link->index2;
-						vertex_index0 = new_link->index;
-						distance1 = 0.01f;
-						distance0 = 0.01f;
-						{
-							real_vector3d vector;
 
-							vector_from_points3d(&vertex_constructor_get(vertex_index1)->point, &vertex_constructor_get(vertex_index0)->point, &vector);
-							cross_product3d(&normal, &vector, &cross);
-							plane3d_from_point_and_normal(&plane, &vertex_constructor_get(vertex_index1)->point, &cross);
-						}
+						long vertex_index1 = new_link->index2;
+						long vertex_index0 = new_link->index;
+						real distance1 = 0.01f;
+						real distance0 = 0.01f;
+
+						vector_from_points3d(&vertex_constructor_get(vertex_index1)->point, &vertex_constructor_get(vertex_index0)->point, &vector);
+						cross_product3d(&normal, &vector, &cross);
+						plane3d_from_point_and_normal(&plane, &vertex_constructor_get(vertex_index1)->point, &cross);
 
 						hint1->intersection.adjacent_object_links[0] = NONE;
 						hint1->intersection.adjacent_object_links[1] = NONE;
@@ -800,30 +808,30 @@ void generate_pathfinding_hints(pathfinding_data *pf_data)
 						sector_link_iterator_new(&iterator, sector_index1, NONE);
 						while ((sector_link = sector_link_iterator_next(&iterator)) != NULL)
 						{
-							real_point3d *point0;
-							real_point3d *point1;
+							real_point3d *start;
+							real_point3d *end;
 
 							if (iterator.reversed)
 							{
-								point0 = &vertex_constructor_get(sector_link->index2)->point;
-								point1 = &vertex_constructor_get(sector_link->index)->point;
+								start = &vertex_constructor_get(sector_link->index2)->point;
+								end = &vertex_constructor_get(sector_link->index)->point;
 							}
 							else
 							{
-								point0 = &vertex_constructor_get(sector_link->index)->point;
-								point1 = &vertex_constructor_get(sector_link->index2)->point;
+								start = &vertex_constructor_get(sector_link->index)->point;
+								end = &vertex_constructor_get(sector_link->index2)->point;
 							}
 
-							if (plane3d_distance_to_point(&plane, point0) * plane3d_distance_to_point(&plane, point1) < 0.0f)
+							if (plane3d_distance_to_point(&plane, end) * plane3d_distance_to_point(&plane, start) < 0.0f)
 							{
-								real distance;
 								real_plane3d link_plane;
-								real_vector3d vector;
+								real distance;
 
-								vector_from_points3d(point0, point1, &vector);
+								vector_from_points3d(start, end, &vector);
 								cross_product3d(&normal, &vector, &cross);
 								normalize3d(&cross);
-								plane3d_from_point_and_normal(&link_plane, point0, &cross);
+								link_plane.n = cross;
+								link_plane.d = dot_product3d(&link_plane.n, (real_vector3d *)start);
 
 								distance = fabs(plane3d_distance_to_point(&link_plane, &vertex_constructor_get(vertex_index1)->point));
 								if (distance < distance1)
@@ -852,27 +860,6 @@ void generate_pathfinding_hints(pathfinding_data *pf_data)
 	}
 }
 
-void mark_interior_sectors(void)
-{
-	long link_index;
-
-	for (link_index = 0; link_index < global_num_links; link_index++)
-	{
-		link_constructor *link = link_constructor_get(link_index);
-
-		if (TEST_FLAG(link->flags, _sector_link_intersection_edge) && !TEST_FLAG(link->flags, _sector_link_both_sectors_walkable) && link->sectors[1] != NONE)
-		{
-			sector_constructor *sector = sector_constructor_get(link->sectors[1]);
-
-			if (TEST_FLAG(sector->flags, _sector_source_environment))
-			{
-				SET_FLAG(sector->flags, _sector_walkable, false);
-			}
-		}
-	}
-}
-
-/* Splits each hint of an intersection into two, one for each of the sectors that meet there, and finds the links beside it. */
 /* Gives the references of the environment objects and the hints the final indices of the sectors. */
 void environment_objects_fix_sector_indices(pathfinding_data *pf_data, long *sector_indices)
 {

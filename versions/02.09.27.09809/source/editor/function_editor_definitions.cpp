@@ -322,7 +322,7 @@ c_function_default_scalar_editor::c_function_default_scalar_editor(tag_block_def
 {
 }
 
-bool c_function_default_scalar_editor::get_valid_color_types(c_function_definition *function, unsigned long *out_valid_color_types)
+bool c_function_default_scalar_editor::get_valid_color_types(long tag_index, c_function_definition *function, unsigned long *out_valid_color_types)
 {
 	*out_valid_color_types = FLAG(c_function_definition::_function_color_graph_type_scalar);
 
@@ -334,7 +334,7 @@ c_function_default_color_editor::c_function_default_color_editor(tag_block_defin
 {
 }
 
-bool c_function_default_color_editor::get_valid_color_types(c_function_definition *function, unsigned long *out_valid_color_types)
+bool c_function_default_color_editor::get_valid_color_types(long tag_index, c_function_definition *function, unsigned long *out_valid_color_types)
 {
 	*out_valid_color_types = FLAG(c_function_definition::_function_color_graph_type_two_color) | FLAG(c_function_definition::_function_color_graph_type_three_color) | FLAG(c_function_definition::_function_color_graph_type_four_color);
 
@@ -382,7 +382,7 @@ bool c_function_default_editor::get_miscellaneous_parameter_definition(c_functio
 	return false;
 }
 
-bool c_function_default_editor::get_valid_color_types(c_function_definition *function, unsigned long *out_valid_color_types)
+bool c_function_default_editor::get_valid_color_types(long tag_index, c_function_definition *function, unsigned long *out_valid_color_types)
 {
 	*out_valid_color_types = MASK(6);
 

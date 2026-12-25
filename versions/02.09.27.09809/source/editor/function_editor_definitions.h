@@ -63,7 +63,7 @@ public:
 	virtual bool get_valid_parameters(c_function_definition *function, unsigned long *out_valid_parameters) = 0;
 	virtual long get_miscellaneous_parameter_count(c_function_definition *function) = 0;
 	virtual bool get_miscellaneous_parameter_definition(c_function_definition *function, long parameter_index, s_function_miscellaneous_value_definition *out_misc_value_definition) = 0;
-	virtual bool get_valid_color_types(c_function_definition *function, unsigned long *out_valid_color_types) = 0;
+	virtual bool get_valid_color_types(long tag_index, c_function_definition *function, unsigned long *out_valid_color_types) = 0;
 };
 
 /* a function without parameters */
@@ -78,7 +78,7 @@ public:
 	virtual bool get_valid_parameters(c_function_definition *function, unsigned long *out_valid_parameters);
 	virtual long get_miscellaneous_parameter_count(c_function_definition *function);
 	virtual bool get_miscellaneous_parameter_definition(c_function_definition *function, long parameter_index, s_function_miscellaneous_value_definition *out_misc_value_definition);
-	virtual bool get_valid_color_types(c_function_definition *function, unsigned long *out_valid_color_types);
+	virtual bool get_valid_color_types(long tag_index, c_function_definition *function, unsigned long *out_valid_color_types);
 };
 
 /* a function in a block whose other fields are its parameters */
@@ -115,7 +115,7 @@ class c_function_default_scalar_editor : public c_function_default_editor_base
 public:
 	c_function_default_scalar_editor(tag_block_definition const *block_definition);
 
-	virtual bool get_valid_color_types(c_function_definition *function, unsigned long *out_valid_color_types);
+	virtual bool get_valid_color_types(long tag_index, c_function_definition *function, unsigned long *out_valid_color_types);
 };
 
 class c_function_default_color_editor : public c_function_default_editor_base
@@ -123,7 +123,7 @@ class c_function_default_color_editor : public c_function_default_editor_base
 public:
 	c_function_default_color_editor(tag_block_definition const *block_definition);
 
-	virtual bool get_valid_color_types(c_function_definition *function, unsigned long *out_valid_color_types);
+	virtual bool get_valid_color_types(long tag_index, c_function_definition *function, unsigned long *out_valid_color_types);
 };
 
 /* ---------- globals */

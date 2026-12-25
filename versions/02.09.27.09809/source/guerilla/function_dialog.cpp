@@ -654,7 +654,7 @@ void c_function_dialog::reset_function_context_controls()
 {
 	if (m_function)
 	{
-		unsigned char function_type = m_function->get_function_type();
+		long function_type = m_function->get_function_type();
 		bool ranged = m_function->get_ranged();
 
 		switch (function_type)

@@ -1306,8 +1306,8 @@ void CGridCtrl::OnChar(UINT nChar, UINT nRepCnt, UINT nFlags)
 	NMCHAR character;
 
 	character.ch = nChar;
-	character.dwItemPrev = 0;
 	character.dwItemNext = 0;
+	character.dwItemPrev = 0;
 	SendNotifyToParent(NM_CHAR, &character.hdr);
 
 	// EFW - BUG FIX

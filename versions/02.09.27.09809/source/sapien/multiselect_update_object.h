@@ -12,6 +12,7 @@
 
 /* ---------- forward declarations */
 
+class c_selection_updater;
 class tag_block_interface;
 
 /* ---------- classes */
@@ -25,8 +26,8 @@ public:
 	~multiselect_update_object();
 
 	void reset(tag_block_interface *new_block);
-	void set_selection(long focus_index, bit_vector const &selected_items);
-	void update_selection(tag_field const *field, void const *old_data, void *data, bit_vector const &selected_items);
+	void set_selection(long focus_index, bit_vector const &selected_items, bool update_field_flags);
+	void update_selection(tag_field const *field, void const *old_data, c_selection_updater const &updater, bit_vector const &selected_items);
 	bool can_display_field_data(tag_field const *field, void const *address) const;
 	void initialize_new_element(void *element);
 	void *get_address();

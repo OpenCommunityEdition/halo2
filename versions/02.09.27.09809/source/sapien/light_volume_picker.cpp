@@ -48,7 +48,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "light_volume_picker.cpp"
+#define THIS_FILE ".\\light_volume_picker.cpp"
 
 #define CUTOFF_PLANE_FLAGS (FLAG(_volume_pick_cutoff_distance) | FLAG(_volume_pick_projection))
 

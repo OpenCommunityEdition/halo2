@@ -3,12 +3,15 @@
 #include "stdafx.h"
 #include "multiselect_update_object.h"
 
+#include "sapien/selection_updater.h"
 #include "sapien/tag_block_interface.h"
+#include "tag_files/tag_group_editing.h"
+#include "toolbox/tag_helpers.h"
 #include "tag_files/tag_field_scan.h"
 
 /* ---------- constants */
 
-#define THIS_FILE "multiselect_update_object.cpp"
+#define THIS_FILE ".\\multiselect_update_object.cpp"
 
 /* ---------- classes */
 
@@ -46,7 +49,7 @@ private:
 
 /* ---------- prototypes */
 
-static void fill_selected_item_indices(bit_vector const &selected_items);
+void fill_selected_item_indices(bit_vector const &selected_items);
 
 /* ---------- globals */
 
@@ -90,7 +93,7 @@ void multiselect_update_object::create_multiselect_object()
 			element_size += tag_field_size(state.field);
 		}
 
-		match_assert(THIS_FILE, 83, field_list.size()==field_count);
+		match_assert(THIS_FILE, 84, (long)field_list.size()==field_count);
 
 		displayable_fields.resize(field_count);
 		displayable_fields.set();
@@ -134,7 +137,7 @@ bool multiselect_update_object::can_display_field_data(tag_field const *field, v
 	long offset = (char const *)address - (char const *)multiselect_block.address;
 	long field_index;
 
-	match_assert(THIS_FILE, 152, IN_RANGE(offset, 0, element_size));
+	match_assert(THIS_FILE, 153, IN_RANGE(offset, 0, element_size));
 
 	for (field_index = 0; field_index < field_count; field_index++)
 	{
@@ -147,7 +150,7 @@ bool multiselect_update_object::can_display_field_data(tag_field const *field, v
 	return field_index < field_count ? displayable_fields[field_index] : false;
 }
 
-static void fill_selected_item_indices(bit_vector const &selected_items)
+void fill_selected_item_indices(bit_vector const &selected_items)
 {
 	selected_item_indices.resize(0);
 
@@ -217,7 +220,7 @@ void multiselect_update_object::set_selection_internal(long focus_index, bit_vec
 
 				if (selected_item_count == 1)
 				{
-					match_assert(THIS_FILE, 237, focus_address);
+					match_assert(THIS_FILE, 227, focus_address);
 					tag_data_resize(data, ((tag_data *)source)->size);
 					csmemcpy(data->address, ((tag_data *)source)->address, ((tag_data *)source)->size);
 				}
@@ -270,17 +273,33 @@ void multiselect_update_object::set_selection_internal(long focus_index, bit_vec
 			}
 		}
 	}
+	else
+	{
+		c_tag_field_scanner scanner(block->get_fields(), multiselect_block.address);
+
+		scanner.add_scan_type(_field_short_block_index);
+		scanner.add_scan_type(_field_long_block_index);
+
+		while (scanner.next())
+		{
+			tag_block_interface *referenced_block = block->resolve_block_reference((tag_block_definition const *)scanner.definition());
+			long block_index = tag_field_get_block_index(scanner.field(), scanner.address());
+
+			if (!referenced_block || PIN(block_index, 0, referenced_block->count() - 1) != block_index)
+			{
+				tag_field_set_block_index(scanner.field(), (void *)scanner.address(), NONE);
+			}
+		}
+	}
 }
 
-void multiselect_update_object::set_selection(long focus_index, bit_vector const &selected_items)
+void multiselect_update_object::set_selection(long focus_index, bit_vector const &selected_items, bool update_field_flags)
 {
-	set_selection_internal(focus_index, selected_items, true);
+	set_selection_internal(focus_index, selected_items, update_field_flags);
 }
 
-void multiselect_update_object::update_selection(tag_field const *field, void const *old_data, void *data, bit_vector const &selected_items)
+void multiselect_update_object::update_selection(tag_field const *field, void const *old_data, c_selection_updater const &updater, bit_vector const &selected_items)
 {
-	selected_items.first_set_flag();
-
 	if (field->type != _field_data)
 	{
 		long offset = (char const *)old_data - (char const *)multiselect_block.address;
@@ -289,10 +308,7 @@ void multiselect_update_object::update_selection(tag_field const *field, void co
 
 		if (tag_field_size(field) > 0)
 		{
-			if (old_data != data)
-			{
-				tag_field_copy(field, (void *)old_data, data);
-			}
+			updater.update(field, (void *)old_data);
 
 			for (selected_item_iterator iterator(selected_item_indices.begin(), selected_item_indices.end()); iterator; ++iterator)
 			{
@@ -303,16 +319,16 @@ void multiselect_update_object::update_selection(tag_field const *field, void co
 				case _field_block:
 					if (selected_item_indices.size() == 1)
 					{
-						csmemcpy(address, old_data, tag_field_size(field));
+						updater.update(field, address);
 					}
 					break;
 
 				case _field_data:
-					match_assert(THIS_FILE, 334, FALSE);
+					match_assert(THIS_FILE, 337, FALSE);
 					break;
 
 				default:
-					tag_field_copy(field, address, old_data);
+					updater.update(field, address);
 					break;
 				}
 			}

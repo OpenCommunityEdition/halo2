@@ -321,25 +321,25 @@ void target_animations(char **arguments)
 							import_skeleton.create(import_animation_globals->import_model_nodes.elements, import_animation_globals->import_model_nodes.size());
 
 							intermediate_skeleton export_skeleton;
-							export_skeleton.create(import_animation_globals->export_model_nodes.get_elements(), import_animation_globals->export_model_nodes.size());
+							export_skeleton.create(import_animation_globals->export_model_nodes.elements, import_animation_globals->export_model_nodes.size());
 
 							intermediate_animation export_animation;
-							export_animation.export_time = import_animation->export_time;
 							export_animation.frame_count = import_animation->frame_count;
 							export_animation.frame_rate = import_animation->frame_rate;
+							export_animation.export_time = import_animation->export_time;
 							export_animation.actors.resize_fill(1, 0);
 
 							import_actor = &import_animation->actors[0];
 							export_actor = &export_animation.actors[0];
 
 							strcpy(export_actor->name, import_actor->name);
-							export_actor->frames.resize_fill(import_actor->frames.count, 0);
+							export_actor->frames.resize_fill(import_actor->frames.size(), 0);
 							export_actor->node_count = export_skeleton.nodes.count;
 							export_actor->nodes.resize_fill(export_skeleton.nodes.count, 0);
 							export_skeleton.apply_node_remap(export_actor->nodes.elements, export_actor->nodes.size());
 
-							import_skeleton.process_match(import_actor->nodes.get_elements(), import_actor->nodes.count);
-							export_skeleton.process_match(import_actor->nodes.get_elements(), import_actor->nodes.count);
+							import_skeleton.process_match(import_actor->nodes.elements, import_actor->nodes.count);
+							export_skeleton.process_match(import_actor->nodes.elements, import_actor->nodes.count);
 
 							for (frame_index = 0; frame_index < export_animation.frame_count; frame_index++)
 							{
@@ -353,7 +353,7 @@ void target_animations(char **arguments)
 								export_frame = &export_actor->frames[frame_index];
 								match_assert(THIS_FILE, 405, export_frame);
 
-								export_frame->nodes.resize_fill(export_actor->node_count, 0);
+								export_frame->nodes.resize(export_actor->node_count);
 
 								for (node_index = 0; node_index < export_actor->node_count; node_index++)
 								{

@@ -60,7 +60,7 @@ struct array_template
 
 	~array_template()
 	{
-		resize_fill(0, 0);
+		resize(0);
 		dynamic_array_delete((dynamic_array *)this);
 	}
 
@@ -223,6 +223,14 @@ struct array_template
 	void resize(long new_count)
 	{
 		resize_fill(new_count, 0);
+	}
+
+	void fill(long value)
+	{
+		if (count > 0)
+		{
+			csmemset(elements, value, count * element_size);
+		}
 	}
 
 	void resize_fill(long new_count, long fill)

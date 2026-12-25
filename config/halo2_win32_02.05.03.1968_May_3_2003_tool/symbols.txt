@@ -12738,3 +12738,14 @@ constant 0x800000 units.obj
 
 # synchronize_environment_objects.obj: the catch block of basic_string::_Copy returns the address where to go on
 outside 0x0040A15D synchronize_environment_objects.obj ?_Copy@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AAEXII@Z +0x6D
+
+# import_bitmaps.obj
+_import_bitmaps_definitions = 0x007C6F18 import_bitmaps.obj size:0x20
+_import_bitmaps_with_type_definitions = 0x007C6F38 import_bitmaps.obj size:0x20
+_monitor_changed_bitmaps_definitions = 0x007C6F58 import_bitmaps.obj size:0x20
+_tag_directory_name = 0x008402C0 import_bitmaps.obj size:0x100
+_write_debug_plate = 0x008403C0 import_bitmaps.obj size:0x4
+
+# import_text.obj
+_import_unicode_strings_definitions = 0x007C708C import_text.obj size:0x10
+_tag_directory_name = 0x008405E8 import_text.obj size:0x100

@@ -115,10 +115,11 @@ bool c_tag_group_loader::read_recursive_tag_block(tag_block_definition const *bl
 
 					if (definition.element_size < field_set->element_size)
 					{
-						byte *element = elements;
+						byte *element;
 						long element_index;
 
 						csmemset(elements, 0, field_set->element_size * block->count);
+						element = elements;
 
 						for (element_index = 0; element_index < definition.count; element_index++)
 						{
@@ -137,11 +138,12 @@ bool c_tag_group_loader::read_recursive_tag_block(tag_block_definition const *bl
 
 					if (read_success)
 					{
-						byte *old_element = elements;
 						long element_index;
 
 						for (element_index = 0; element_index < block->count; element_index++)
 						{
+							byte *old_element = &elements[element_index * element_size];
+
 							success = read_recursive_tag_block_element_children(old_element, field_set, definition.element_size);
 							if (success)
 							{
@@ -177,8 +179,6 @@ bool c_tag_group_loader::read_recursive_tag_block(tag_block_definition const *bl
 									}
 								}
 							}
-
-							old_element += element_size;
 						}
 					}
 

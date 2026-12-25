@@ -2052,7 +2052,7 @@ void c_shader_postprocess_builder::get_parameter_values(s_shader_bitmap_transfor
 
 void c_shader_postprocess_builder::evaluate_vertex_shader_constant(s_vertex_shader_constant const *constant, s_shader_bitmap_transform const *bitmap_transforms, real const *values, real_rgb_color const *colors, real_vector4d *result) const
 {
-	if (constant->component_mask <= _shader_component_mask_xyz_rgb_color)
+	if (constant->component_mask < _shader_component_mask_x_uniform_scale)
 	{
 		if (constant->component_mask != _shader_component_mask_xyz_rgb_color)
 		{
@@ -2074,7 +2074,7 @@ void c_shader_postprocess_builder::evaluate_vertex_shader_constant(s_vertex_shad
 
 		csmemset(&matrix, 0, sizeof(matrix));
 
-		if (fabs(bitmap_transform->rotation_angle) >= k_real_epsilon)
+		if (!(fabs(bitmap_transform->rotation_angle) < k_real_epsilon))
 		{
 			rotation_sine = (real)sin(bitmap_transform->rotation_angle * k_2pi);
 			rotation_cosine = (real)cos(bitmap_transform->rotation_angle * k_2pi);
@@ -5006,8 +5006,8 @@ bool c_shader_postprocess_builder_new::build_vertex_shader_constants(void)
 
 		constant.vertex_constant.constant_index = source_constant->register_index;
 		constant.vertex_constant.constant_bank = source_constant->register_bank;
-		constant.vertex_constant.component_mask = source_constant->component_mask;
 		constant.vertex_constant.transform_index = find_parameter(&m_bitmap_parameters, source_constant->parameter_name);
+		constant.vertex_constant.component_mask = source_constant->component_mask;
 		constant.vertex_constant.texture_stage_index = source_constant->scale_by_texture_stage;
 
 		if (constant.vertex_constant.texture_stage_index != 0)
@@ -5016,8 +5016,8 @@ bool c_shader_postprocess_builder_new::build_vertex_shader_constants(void)
 
 			if (texture_stage_index < m_source_implementation->textures.count)
 			{
-				s_shader_pass_texture const *source_texture = TAG_BLOCK_GET_ELEMENT(&m_source_implementation->textures, constant.vertex_constant.texture_stage_index - 1, s_shader_pass_texture);
-				long bitmap_parameter_index = find_parameter(&m_bitmap_parameters, source_texture->source_parameter_name);
+				s_shader_pass_texture const *source_texture = TAG_BLOCK_GET_ELEMENT(&m_source_implementation->textures, texture_stage_index, s_shader_pass_texture);
+				short bitmap_parameter_index = find_parameter(&m_bitmap_parameters, source_texture->source_parameter_name);
 
 				if (bitmap_parameter_index != NONE)
 				{
@@ -5661,7 +5661,7 @@ bool c_shader_postprocess_builder_new::build_pixel_shader_combiners(void)
 
 void c_shader_postprocess_builder_new::evaluate_constant(s_shader_pass_postprocess_constant_new const *constant, real_vector4d *result) const
 {
-	if (constant->component_mask <= _shader_component_mask_xyz_rgb_color)
+	if (constant->component_mask < _shader_component_mask_x_uniform_scale)
 	{
 		if (constant->component_mask != _shader_component_mask_xyz_rgb_color)
 		{
@@ -5672,7 +5672,9 @@ void c_shader_postprocess_builder_new::evaluate_constant(s_shader_pass_postproce
 			real_rgb_color color;
 
 			evaluate_color(constant->parameter_name, &color);
-			*(real_rgb_color *)result = color;
+			result->i = color.red;
+			result->j = color.green;
+			result->k = color.blue;
 		}
 	}
 	else
@@ -5688,7 +5690,7 @@ void c_shader_postprocess_builder_new::evaluate_constant(s_shader_pass_postproce
 
 		csmemset(&matrix, 0, sizeof(matrix));
 
-		if (fabs(bitmap_transform.rotation_angle) >= k_real_epsilon)
+		if (!(fabs(bitmap_transform.rotation_angle) < k_real_epsilon))
 		{
 			rotation_sine = (real)sin(bitmap_transform.rotation_angle * k_2pi);
 			rotation_cosine = (real)cos(bitmap_transform.rotation_angle * k_2pi);

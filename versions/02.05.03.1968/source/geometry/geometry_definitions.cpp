@@ -18,7 +18,6 @@
 #include "structures/structure_lightmap_definitions.h"
 #include "tag_files/tag_group_tags.h"
 
-
 /* ---------- constants */
 
 #define THIS_FILE "\\prophets\\source\\geometry\\geometry_definitions.cpp"

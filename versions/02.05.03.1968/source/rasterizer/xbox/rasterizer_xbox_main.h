@@ -137,7 +137,6 @@ void rasterizer_set_vertex_shader(short vertex_shader_index);
 void rasterizer_set_z_clipping(bool enable, real z_near, real z_far);
 void rasterizer_flush_palettes_for_new_bsp(void);
 bool rasterizer_recreate_device(void);
-bool rasterizer_is_initialized(void);
 bool rasterizer_preinitialize(void);
 bool rasterizer_allocate_vertex_buffer(long vertex_count, long vertex_size, long extra_size, long usage, void **out_hardware_format);
 bool rasterizer_allocate_texture(long width, long height, long mipmap_count, long usage, short format, bool linear, void **out_hardware_format);

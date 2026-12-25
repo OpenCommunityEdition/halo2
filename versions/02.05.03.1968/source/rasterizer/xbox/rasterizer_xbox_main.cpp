@@ -17,6 +17,7 @@
 #include "math/real_math.h"
 #include "models/model_skinning.h"
 #include "models/render_model_definitions.h"
+#include "rasterizer/rasterizer_main.h"
 #include "rasterizer/rasterizer.h"
 #include "rasterizer/rasterizer_cinematics.h"
 #include "rasterizer/rasterizer_debug.h"

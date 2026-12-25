@@ -8,6 +8,7 @@
 #include "cseries/runtime_state.h"
 #include "input/input_xbox.h"
 #include "math/real_math.h"
+#include "rasterizer/rasterizer_main.h"
 #include "rasterizer/xbox/rasterizer_xbox_main.h"
 #include "saved_games/game_state.h"
 #include "shell/shell.h"

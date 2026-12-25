@@ -15462,11 +15462,6 @@ home ?debug_key_play_animation@@YAXE@Z debug_keys.obj
 
 # light_volume_picker.obj
 __1 = 0x0089F11C light_volume_picker.obj size:0x4
-?$S30@?1??get_light_volume_offset_attribute@@YAPBV?$light_volume_attribute@Treal_vector3d@@@@W4volume_pick_type@@_N@Z@4IA = 0x0089F160 light_volume_picker.obj size:0x4
-?$S26@?1??get_attribute_wrapper@@YAPAV?$light_volume_attribute@Treal_point3d@@@@PATreal_point3d@@@Z@4IA = 0x0089F17C light_volume_picker.obj size:0x4
-?$S28@?1??get_attribute_wrapper@@YAPAV?$light_volume_attribute@M@@PAM@Z@4IA = 0x0089F18C light_volume_picker.obj size:0x4
-?$S32@?1??get_pickers@@YAAAY0BC@V?$function@PAVlight_volume_attribute_picker@@Uunusable@0detail@boost@@U2034@U2034@U2034@U2034@U2034@U2034@U2034@U2034@U2034@@boost@@XZ@4IA = 0x0089F2E0 light_volume_picker.obj size:0x4
-?$S35@?N@??get_move_task@light_volume_picker@@UBEPAVcreate_tool_move_task@@J@Z@4IA = 0x0089F30C light_volume_picker.obj size:0x4
 constant 0x800000 new_hierarchy_items.obj
 
 constant 0x00800000 new_hierarchy_items.obj
@@ -15537,3 +15532,13 @@ outside 0x0041BAA4 recorded_animation_compress.obj ??6?$basic_ostream@DU?$char_t
 outside 0x0041BC18 recorded_animation_compress.obj ??6?$basic_ostream@DU?$char_traits@D@std@@@std@@QAEAAV01@M@Z +0x118
 outside 0x00403B2D tags_interface.obj ?_Copy@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AAEXII@Z +0x6D
 outside 0x00936EA0 decals.obj _decal_geometry -0x18
+
+# light_volume_picker.obj
+outside 0x007120FC light_volume_picker.obj _light_volume_offset_vectors -0xC in ?get_value@light_volume_constant_offset@@UBE?ATreal_vector3d@@ABUs_scenario_light@@@Z
+
+# light_volume_picker.obj
+?$S23@?1??get_light_volume_offset_attribute@@YAPBV?$light_volume_attribute@Treal_vector3d@@@@W4volume_pick_type@@_N@Z@4IA = 0x0089F160 light_volume_picker.obj size:0x4
+?$S32@?1??get_attribute_wrapper@@YAPAV?$light_volume_attribute@Treal_point3d@@@@PATreal_point3d@@@Z@4IA = 0x0089F17C light_volume_picker.obj size:0x4
+?$S34@?1??get_attribute_wrapper@@YAPAV?$light_volume_attribute@M@@PAM@Z@4IA = 0x0089F18C light_volume_picker.obj size:0x4
+?$S29@?1??get_pickers@@YAAAY0BC@V?$function@PAVlight_volume_attribute_picker@@Uunusable@0detail@boost@@U2034@U2034@U2034@U2034@U2034@U2034@U2034@U2034@U2034@@boost@@XZ@4IA = 0x0089F2E0 light_volume_picker.obj size:0x4
+?$S31@?N@??get_move_task@light_volume_picker@@UBEPAVcreate_tool_move_task@@J@Z@4IA = 0x0089F30C light_volume_picker.obj size:0x4

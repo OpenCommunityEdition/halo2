@@ -22,29 +22,23 @@ enum e_profile_mode
 	_profile_mode_render,
 	_profile_mode_game,
 	_profile_mode_object_types,
-	_profile_mode_object_definitions,
-	_profile_mode_collision,
-	_profile_mode_collision_vector,
 	_profile_mode_gpu,
+	_profile_mode_gpu_shader,
 	_profile_mode_pushbuffer,
 	_profile_mode_d3d_stalls,
-	_profile_mode_io,
-	_profile_mode_fastcap,
-	_profile_mode_fastcap_render,
-	_profile_mode_fastcap_game,
 	k_profile_mode_count,
 	_profile_mode_none = NONE
 };
 
-enum e_profile_sort_mode
+enum
 {
 	_profile_sort_name = 0,
 	_profile_sort_average_time,
 	_profile_sort_total_time,
-	k_profile_sort_mode_count
+	NUMBER_OF_PROFILE_SORT_MODES
 };
 
-enum e_profile_dump_format
+enum
 {
 	_profile_dump_format_text = 0,
 	_profile_dump_format_table,
@@ -107,17 +101,7 @@ enum
 	_profile_game_subsystem_game = 0,
 	_profile_game_subsystem_script,
 	_profile_game_subsystem_ai,
-	_profile_game_subsystem_object_update,
-	_profile_game_subsystem_object_move,
-	_profile_game_subsystem_object_postupdate,
-	_profile_game_subsystem_havok,
-	_profile_game_subsystem_impacts,
-	_profile_game_subsystem_players,
-	_profile_game_subsystem_simulation,
-	_profile_game_subsystem_effects,
-	_profile_game_subsystem_lights,
-	_profile_game_subsystem_game_engine,
-	_profile_game_subsystem_interface,
+	_profile_game_subsystem_objects,
 	k_profile_game_subsystem_count
 };
 
@@ -145,7 +129,6 @@ struct profile_section
 	short stack_depth;
 	short recursion_count;
 	__int64 start_time;
-	__int64 start_perf_count[2];
 	long duration_total_calls;
 	__int64 duration_total_time;
 	long duration_calls[k_profile_history_count];
@@ -153,12 +136,11 @@ struct profile_section
 	long interval_count;
 	long interval_calls;
 	__int64 interval_time;
-	__int64 inclusive_perf_count[2];
+	long total_calls;
+	__int64 total_time;
+	long peak_interval_calls;
+	__int64 peak_interval_time;
 };
-
-/* ---------- forward declarations */
-
-struct file_reference;
 
 /* ---------- prototypes */
 
@@ -181,7 +163,7 @@ void profile_game_tick_end(void);
 void profile_attribute_enter_private(long system, long subsystem);
 void profile_attribute_exit_private(long system, long subsystem);
 void profile_attribute_direct(long system, long subsystem, real subsystem_msec);
-void profile_dump(char const *, short, short, short, char *, short *, bool);
+void profile_dump(char const *name, short sort_mode, short format_mode, short maximum_section_count, char *buffer, short *section_indices, bool active_only);
 void profile_sections_activate(char const *name);
 void profile_sections_deactivate(char const *name);
 void profile_enter_private(profile_section *section);
@@ -195,12 +177,6 @@ extern bool profile_summary_graphics_enabled;
 extern bool profile_summary_ai_enabled;
 extern bool profile_global_enable;
 extern bool profile_rasterizer_enabled;
-extern bool profile_dump_one_frame;
-extern bool profile_interval_dump_enable;
-extern real profile_interval_dump_threshold;
-extern real profile_interval_dump_suppression_timeout;
-extern long profile_fastcap_profile_buffer_size_bytes;
-extern char const *profile_dump_directory;
 
 /* ---------- classes */
 
@@ -250,35 +226,7 @@ private:
 	long m_subsystem;
 };
 
-class c_stop_watch
-{
-public:
-	c_stop_watch();
-	~c_stop_watch() {}
-
-	__int64 start();
-	__int64 hold();
-	__int64 reset();
-	__int64 stop();
-
-	static __int64 cycles_per_second();
-	static real cycles_to_seconds(__int64 cycles);
-
-	__int64 total_elapsed_time_in_cycles() const;
-	real total_elapsed_time_in_seconds() const;
-
-private:
-	__int64 get_current_delta() const;
-	static __int64 get_absolute_time();
-
-	__int64 m_total_time;
-	__int64 m_start_time;
-	bool m_paused;
-};
-
 /* ---------- inline code */
-
-inline ENUM_POSTFIX_INCREMENT(e_profile_mode)
 
 inline __int64 RDTSC(void)
 {

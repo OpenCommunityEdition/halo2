@@ -447,7 +447,7 @@ _g_task_data = 0x00F8C430 online_task_xbox.obj size:0x4
 _player_effect_globals = 0x00E8ABF8 player_effects.obj size:0x4
 
 # profile.obj
-_profile_globals = 0x0087D6E8 profile.obj size:0x1534
+_profile_globals = 0x0087F2E8 profile.obj size:0x548
 _g_profile_summary_mode = 0x0087F834 profile.obj size:0x4
 
 # rasterizer_dynamic_reflect.obj
@@ -3795,3 +3795,23 @@ _k_seconds_per_tick = 0x00719C80 decals.obj size:0x4
 ?locked_count_warning_issued@?1??decal_update@@YAXJ@Z@4_NA = 0x00F8C2EA decals.obj size:0x1
 ?locked_count_warning_issued@?1??decal_insert@@YAJJFFJ_N@Z@4_NA = 0x00F8C2ED decals.obj size:0x1
 ?decal_points2d_temp@?JA@??decal_clip_to_surface@@YAXPBUdecal_projection@@PAUs_decal_geometry@@J_NMFPAJPAF34@Z@4PAY0M@Treal_point2d@@A = 0x00F8C2F0 decals.obj size:0xC0
+?profile_timesection_begin@@YAXPAUprofile_timesection@@_J@Z = 0x00026F00 profile.obj
+?profile_timesection_end@@YAXPAUprofile_timesection@@_J_N@Z = 0x00026F20 profile.obj
+?compare_profile_sections@@YAHPBX0@Z = 0x000276C0 profile.obj
+?profile_reset_immediate@@YAXXZ = 0x00027970 profile.obj
+?profile_section_register@@YAXPAUprofile_section@@@Z = 0x00028E00 profile.obj
+?profile_timesection_accrue@@YAXPAUprofile_timesection@@M@Z = 0x00028FE0 profile.obj
+?profile_sections_change_activation@@YAXPBD_N@Z = 0x000290D0 profile.obj
+?profile_get_value_scale@@YAMJ@Z = 0x00029250 profile.obj
+_g_profile_sort_mode = 0x0087F830 profile.obj size:0x2
+_g_profile_attribution_definitions = 0x007C4CF8 profile.obj size:0x4E0
+_k_profile_cpu_scale_msec = 0x006E3C10 profile.obj size:0x4
+_k_profile_gpu_scale_msec = 0x006E3C14 profile.obj size:0x4
+_k_profile_30fps_msec = 0x006E3C18 profile.obj size:0x4
+# profile_render.obj
+?profile_render_find_value@@YAJK@Z = 0x0005AE90 profile_render.obj
+?profile_render_build_cumulative_indices@@YAXJ@Z = 0x0005B0B0 profile_render.obj
+?profile_render_get_historical_cumulative_value@@YAMJJMPAK@Z = 0x0005B300 profile_render.obj
+_profile_render_globals = 0x008897B0 profile_render.obj size:0x739B8
+_k_profile_graph_seconds = 0x006EC29C profile_render.obj size:0x4
+?tab_stops@?CA@??profile_render@@YAXXZ@4QBFB = 0x006EC608 profile_render.obj size:0x8

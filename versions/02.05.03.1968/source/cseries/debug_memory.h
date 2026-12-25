@@ -40,7 +40,7 @@
 #define XMemFree_Internal(pointer, allocation_attributes) XMemFreeDefault(pointer, allocation_attributes)
 #define XMemSize_Internal(pointer, allocation_attributes) XMemSizeDefault(pointer, allocation_attributes)
 #define debug_xbox_memory_consumer(consumer, file, line) ((void)0)
-#define system_debug_memory_internal(place, file, line) ((void)0)
+#define system_debug_memory(place) ((void)0)
 #define xbox_memory_consumer_end() ((void)0)
 #endif
 
@@ -55,7 +55,6 @@ enum debug_memory_type
 
 /* ---------- forward declarations */
 
-struct file_reference;
 struct s_system_memory_information;
 
 /* ---------- types */
@@ -86,7 +85,7 @@ void debug_dump_memory_for_file(char const *source_file_substring);
 void debug_dump_memory_by_file(void);
 void debug_memory_get_tracked_sizes(long *current_heap_size, long *current_nonheap_size);
 void check_memory_status(memory_status *status, char const *string);
-void system_debug_memory_internal(char const *place, char const *source_file, long source_line);
+void system_debug_memory(char const *place);
 void debug_xbox_memory_consumer(char const *consumer, char const *source_file, long source_line);
 void *XMemAlloc_Internal(unsigned long size, unsigned long allocation_attributes);
 void XMemFree_Internal(void *pointer, unsigned long allocation_attributes);
@@ -95,9 +94,5 @@ void *debug_malloc(unsigned int size, long alignment_bits, char const *source_fi
 void debug_free(void *pointer, char const *source_file, long source_line);
 void xbox_memory_consumer_end(void);
 #endif
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-void system_debug_memory(char const *);
 
 #endif // __DEBUG_MEMORY_H__

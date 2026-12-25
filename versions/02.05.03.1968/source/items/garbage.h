@@ -13,6 +13,7 @@ struct _garbage_datum
 {
 	short destroy_timer;
 	short pad;
+	long unused[5];
 };
 
 struct garbage_datum

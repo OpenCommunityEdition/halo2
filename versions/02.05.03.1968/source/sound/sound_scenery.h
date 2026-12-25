@@ -34,33 +34,15 @@ struct sound_scenery_definition
 	_sound_scenery_definition sound_scenery;
 };
 
-struct s_scenario_sound_scenery_datum
-{
-	e_sound_volume_type volume_type;
-	real height;
-	real override_minimum_distance;
-	real override_maximum_distance;
-	real override_inner_cone_angle;
-	real override_outer_cone_angle;
-	real_decibel override_outer_cone_gain_db;
-};
-
 struct s_scenario_sound_scenery
 {
 	s_scenario_object_header header;
 	s_scenario_object_datum object;
-	s_scenario_sound_scenery_datum sound_scenery;
 };
 
 struct _sound_scenery_datum
 {
-	e_sound_volume_type volume_type;
-	real height;
-	real override_minimum_distance;
-	real override_maximum_distance;
-	real override_inner_cone_angle;
-	real override_outer_cone_angle;
-	real_decibel override_outer_cone_gain_db;
+	long unused;
 };
 
 struct sound_scenery_datum

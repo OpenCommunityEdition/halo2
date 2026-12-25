@@ -38,6 +38,10 @@ enum
 	NUMBER_OF_DAMAGE_REGION_FLAGS
 };
 
+/* ---------- forward declarations */
+
+enum string_id;
+
 /* ---------- types */
 
 struct damage_region
@@ -107,5 +111,9 @@ struct damage_resistance
 	tag_block regions;                            /* damage_region */
 	tag_block modifiers;
 };
+
+/* ---------- globals */
+
+extern string_id damage_part_string_id_list[];
 
 #endif // __DAMAGE_RESISTANCES_H__

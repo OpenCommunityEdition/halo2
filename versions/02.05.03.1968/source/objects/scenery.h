@@ -37,7 +37,6 @@ struct _scenery_datum
 	short pathfinding_object_index;
 	short rigid_body_index;
 	long lightmap_object_index;
-	long animation_relative_object_index;
 };
 
 struct scenery_datum

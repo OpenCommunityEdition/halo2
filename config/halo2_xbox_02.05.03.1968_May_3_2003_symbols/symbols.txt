@@ -4985,3 +4985,4 @@ _k_behavior_return_continue = 0x0081D75C actor_type_custom_behavior.obj size:0x4
 _k_behavior_return_none = 0x00803AB0 actor_types.obj size:0x4
 _k_behavior_return_continue = 0x00803AB4 actor_types.obj size:0x4
 _actor_type_definitions = 0x00803AB8 actor_types.obj size:0x40
+?default_projectile_material_response@@3Uprojectile_material_response_definition@@A = 0x00C06E48 projectile_definitions.obj size:0xA0

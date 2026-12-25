@@ -77,9 +77,14 @@ inline bool online_users_are_identical(s_xuid const *a, s_xuid const *b, bool in
 
 	if (a != NULL && b != NULL)
 	{
+#ifdef _XBOX
 		identical = include_guest_index
 			? a->userid == b->userid && (a->user_flags & k_online_xuid_guest_mask) == (b->user_flags & k_online_xuid_guest_mask)
 			: a->userid == b->userid;
+#else
+		/* the Windows programs have no guests of accounts */
+		identical = a->userid == b->userid;
+#endif
 	}
 
 	return identical;

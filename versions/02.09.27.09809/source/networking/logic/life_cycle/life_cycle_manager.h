@@ -46,7 +46,7 @@ public:
 
 	c_network_session_manager *get_session_manager() const
 	{
-		match_assert("..\\..\\source\\networking\\logic\\life_cycle\\life_cycle_manager.h", 134, m_session_manager!=NULL);
+		match_assert("..\\..\\source\\networking\\logic\\life_cycle\\life_cycle_manager.h", 135, m_session_manager!=NULL);
 		return m_session_manager;
 	}
 

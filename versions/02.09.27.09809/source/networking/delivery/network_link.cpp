@@ -886,7 +886,9 @@ void c_network_link::process_packet_internal(
 			}
 			if (packet->voice_data_length > 0)
 			{
+#ifdef _XBOX
 				network_process_voice_data(packet->voice_data_buffer, packet->voice_data_length);
+#endif
 				channel->update_activity(_network_channel_activity_receive_voice);
 			}
 		}

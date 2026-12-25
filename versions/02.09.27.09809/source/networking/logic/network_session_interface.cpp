@@ -1400,7 +1400,7 @@ bool network_squad_session_build_status(
 
 		csmemset(game_status, 0, sizeof(*game_status));
 		game_status->protocol = k_network_protocol_version;
-		game_status->platform = _transport_platform_xbox;
+		game_status->platform = k_transport_platform_local;
 		network_get_build_identifiers(&game_status->executable_type, &game_status->executable_version, &game_status->compatible_version);
 		game_status->session_class = (short)session->session_class();
 		game_status->session_type = (short)session->session_type();
@@ -1743,7 +1743,7 @@ static void network_session_interface_update_local_state()
 	session_interface_globals.current_map_progress_percentage = (long)(progress * 100.0f);
 	session_interface_globals.current_hopper = hopper;
 
-	match_assert(THIS_FILE, 2046, progress!=1.0f||(session_interface_globals.current_map_progress_percentage==100));
+	match_assert(THIS_FILE, 2019, progress!=1.0f||(session_interface_globals.current_map_progress_percentage==100));
 
 	for (long user_index = 0; user_index < k_number_of_users; user_index++)
 	{
@@ -1973,7 +1973,7 @@ void network_session_update_properties(
 				network_session_update_user_removal(session, user_index, player_index, player);
 				break;
 			default:
-				match_unreachable(THIS_FILE, 2281);
+				match_unreachable(THIS_FILE, 2255);
 				break;
 			}
 		}

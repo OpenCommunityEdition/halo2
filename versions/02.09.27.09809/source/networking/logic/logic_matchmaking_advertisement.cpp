@@ -304,7 +304,7 @@ void c_session_advertiser::update_advertisement_creation()
 
 				if (transport_secure_key_register(
 					m_session_slot,
-					_transport_platform_xbox,
+					k_transport_platform_local,
 					true,
 					false,
 					&m_advertised_game_session.id,
@@ -719,10 +719,10 @@ long c_matchmaking_advertiser::get_qos_reply_block(
 		s_network_matchmaking_status_data decoded_matchmaking_status;
 		csmemset(&decoded_matchmaking_status, 0, sizeof(decoded_matchmaking_status));
 		bool decode_success = matchmaking_status_decode(&reply_bitstream, &decoded_matchmaking_status);
-		match_assert(THIS_FILE, 862, decode_success);
+		match_assert(THIS_FILE, 823, decode_success);
 		match_display_assert(
 			THIS_FILE,
-			863,
+			824,
 			csmemcmp(&matchmaking_status, &decoded_matchmaking_status, sizeof(matchmaking_status)) == 0,
 			"memcmp(&matchmaking_status, &decoded_matchmaking_status, sizeof(matchmaking_status))==0",
 			true);
@@ -796,7 +796,7 @@ void c_matchmaking_advertiser::build_matchmaking_status(
 
 	csmemset(status_data, 0, sizeof(s_network_matchmaking_status_data));
 	status_data->protocol = k_network_matchmaking_status_version;
-	status_data->platform = _transport_platform_xbox;
+	status_data->platform = k_transport_platform_local;
 
 	network_get_build_identifiers(
 		&status_data->executable_type,
@@ -1021,7 +1021,7 @@ long c_gateway_advertiser::get_qos_reply_block(
 				match_assert(THIS_FILE, 1121, decode_success);
 				match_display_assert(
 					THIS_FILE,
-					1163,
+					1122,
 					csmemcmp(&game_status, &decoded_game_status, sizeof(game_status)) == 0,
 					"memcmp(&game_status, &decoded_game_status, sizeof(game_status))==0",
 					true);

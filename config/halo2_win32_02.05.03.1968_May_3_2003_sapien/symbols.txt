@@ -14201,6 +14201,7 @@ _k_quarter_circle = 0x008A15D4 structure_markers_game_view_message_handler.obj s
 _k_eighth_circle = 0x008A15D8 structure_markers_game_view_message_handler.obj size:0x4
 _structure_markers_handler = 0x008A15DC structure_markers_game_view_message_handler.obj size:0x4
 # property_field_default_dialogs.obj
+constant 0x808080 property_field_default_dialogs.obj
 _k_2pi = 0x0070FE54 property_field_default_dialogs.obj size:0x4
 _k_pi = 0x0070FE58 property_field_default_dialogs.obj size:0x4
 _k_half_pi = 0x0070FE5C property_field_default_dialogs.obj size:0x4

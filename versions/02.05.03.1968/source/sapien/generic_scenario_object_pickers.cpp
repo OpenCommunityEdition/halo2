@@ -1,7 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
-#include "sapien/generic_scenario_object_pickers.h"
+#include "generic_scenario_object_pickers.h"
 
 #include "sapien/create_tool_cursor.h"
 #include "sapien/create_tool_handler.h"
@@ -18,20 +18,6 @@
 /* ---------- code */
 
 /* Where the line enters the sphere of a handle. */
-static inline bool hit_test_sphere(const real_point3d &origin, const real_vector3d &direction, const real_point3d &center, real radius, real_point3d *hit_point)
-{
-	real distance = fast_vector_intersection_with_sphere(&origin, &direction, &center, radius);
-
-	if (distance < REAL_MAX)
-	{
-		point_from_line3d(&origin, &direction, distance, hit_point);
-
-		return true;
-	}
-
-	return false;
-}
-
 void generic_scenario_object_picker_container::get_render_sphere(long object_index, real_point3d *center, real *radius) const
 {
 	collection.position_from_index(object_index, center);
@@ -80,7 +66,14 @@ bool generic_object_free_move_picker::hit_test(const generic_object_picker_datum
 
 	if (marker_config.center_position)
 	{
-		hit = hit_test_sphere(origin, direction, datum.position, editor_get_world_size(datum.position, marker_config.center_handle_size / marker_config.axis_length * datum.radius, marker_config.center_handle_size) * marker_config.hit_test_scale, hit_point);
+		real distance = fast_vector_intersection_with_sphere(&origin, &direction, &datum.position, editor_get_world_size(datum.position, (marker_config.center_handle_size / marker_config.axis_length) * datum.radius, marker_config.center_handle_size) * marker_config.hit_test_scale);
+
+		hit = distance < REAL_MAX;
+
+		if (hit)
+		{
+			point_from_line3d(&origin, &direction, distance, hit_point);
+		}
 	}
 
 	return hit;
@@ -90,7 +83,7 @@ bool generic_object_translate_picker::hit_test(const generic_object_picker_datum
 {
 	bool hit = false;
 
-	if (marker_config.translation && !marker_config.lock_selection)
+	if (marker_config.translation && !marker_config.gravity)
 	{
 		real_point3d center;
 
@@ -98,7 +91,15 @@ bool generic_object_translate_picker::hit_test(const generic_object_picker_datum
 		center.n[type - _generic_object_picker_translate_x] = editor_get_world_size(datum.position, datum.radius, marker_config.axis_length);
 		quaternion_transform_point(&datum.orientation, &center, &center);
 		add_vectors3d((real_vector3d *)&center, (const real_vector3d *)&datum.position, (real_vector3d *)&center);
-		hit = hit_test_sphere(origin, direction, center, editor_get_world_size(datum.position, datum.radius / marker_config.axis_length * marker_config.axis_handle_size, marker_config.axis_handle_size) * marker_config.hit_test_scale, hit_point);
+
+		real distance = fast_vector_intersection_with_sphere(&origin, &direction, &center, editor_get_world_size(datum.position, datum.radius / marker_config.axis_length * marker_config.axis_handle_size, marker_config.axis_handle_size) * marker_config.hit_test_scale);
+
+		hit = distance < REAL_MAX;
+
+		if (hit)
+		{
+			point_from_line3d(&origin, &direction, distance, hit_point);
+		}
 	}
 
 	return hit;
@@ -110,13 +111,22 @@ bool generic_object_rotate_picker::hit_test(const generic_object_picker_datum &d
 
 	if (marker_config.rotation)
 	{
+		long axis = type - _generic_object_picker_rotate_x;
 		real_point3d center = { 0.0f, 0.0f, 0.0f };
 
-		center.n[type - _generic_object_picker_rotate_x] = editor_get_world_size(datum.position, datum.radius, marker_config.axis_length) / sqrt(2.0);
-		center.n[(type - _generic_object_picker_rotate_x + 1) % 3] = editor_get_world_size(datum.position, datum.radius, marker_config.axis_length) / sqrt(2.0);
+		center.n[axis] = editor_get_world_size(datum.position, datum.radius, marker_config.axis_length) / sqrt(2.0);
+		center.n[(axis + 1) % 3] = editor_get_world_size(datum.position, datum.radius, marker_config.axis_length) / sqrt(2.0);
 		quaternion_transform_point(&datum.orientation, &center, &center);
 		add_vectors3d((real_vector3d *)&center, (const real_vector3d *)&datum.position, (real_vector3d *)&center);
-		hit = hit_test_sphere(origin, direction, center, editor_get_world_size(datum.position, datum.radius / marker_config.axis_length * marker_config.plane_hit_test_size, marker_config.plane_hit_test_size) * marker_config.hit_test_scale, hit_point);
+
+		real distance = fast_vector_intersection_with_sphere(&origin, &direction, &center, editor_get_world_size(datum.position, datum.radius / marker_config.axis_length * marker_config.plane_hit_test_size, marker_config.plane_hit_test_size) * marker_config.hit_test_scale);
+
+		hit = distance < REAL_MAX;
+
+		if (hit)
+		{
+			point_from_line3d(&origin, &direction, distance, hit_point);
+		}
 	}
 
 	return hit;

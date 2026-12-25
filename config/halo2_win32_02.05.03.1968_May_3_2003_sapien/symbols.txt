@@ -12999,3 +12999,21 @@ _k_full_circle = 0x0089ED68 decal_tool_handler.obj size:0x4
 _k_half_circle = 0x0089ED6C decal_tool_handler.obj size:0x4
 _k_quarter_circle = 0x0089ED70 decal_tool_handler.obj size:0x4
 _k_eighth_circle = 0x0089ED74 decal_tool_handler.obj size:0x4
+
+# editor_render_marker_info.obj
+_k_2pi = 0x007129FC editor_render_marker_info.obj size:0x4
+_k_pi = 0x00712A00 editor_render_marker_info.obj size:0x4
+_k_half_pi = 0x00712A04 editor_render_marker_info.obj size:0x4
+_k_quarter_pi = 0x00712A08 editor_render_marker_info.obj size:0x4
+_k_one_over_root2 = 0x00712A0C editor_render_marker_info.obj size:0x4
+_k_cosine30 = 0x00712A10 editor_render_marker_info.obj size:0x4
+_k_sine30 = 0x00712A14 editor_render_marker_info.obj size:0x4
+_k_cosine45 = 0x0089FB44 editor_render_marker_info.obj size:0x4
+_k_sine45 = 0x0089FB48 editor_render_marker_info.obj size:0x4
+_k_cosine60 = 0x0089FB4C editor_render_marker_info.obj size:0x4
+_k_sine60 = 0x0089FB50 editor_render_marker_info.obj size:0x4
+_k_full_circle = 0x0089FB54 editor_render_marker_info.obj size:0x4
+_k_half_circle = 0x0089FB58 editor_render_marker_info.obj size:0x4
+_k_quarter_circle = 0x0089FB5C editor_render_marker_info.obj size:0x4
+_k_eighth_circle = 0x0089FB60 editor_render_marker_info.obj size:0x4
+

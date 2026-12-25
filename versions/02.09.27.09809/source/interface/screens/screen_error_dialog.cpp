@@ -193,7 +193,7 @@ void display_error_dialog_ok_cancel(
 	parameters.initialize(controller_mask, channel, window_index, &c_screen_error_dialog_ok_cancel::load);
 	c_screen_error_dialog_ok_cancel *screen = static_cast<c_screen_error_dialog_ok_cancel *>(parameters.load());
 
-	match_assert(THIS_FILE, 83, screen != NULL);
+	match_assert(THIS_FILE, 82, screen != NULL);
 
 	if (screen != NULL)
 	{

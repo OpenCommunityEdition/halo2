@@ -170,7 +170,7 @@ bool network_webstats_submit_game_results(
 {
 	s_lsp_game_results lsp_game_results;
 
-	match_assert(THIS_FILE, 211, game_results);
+	match_assert(THIS_FILE, 210, game_results);
 
 	load_game_results_into_webstats_structures(game_results, &lsp_game_results);
 
@@ -182,7 +182,7 @@ bool network_webstats_submit_campaign_level_complete_results(
 {
 	s_lsp_campaign_level_complete_results lsp_results;
 
-	match_assert(THIS_FILE, 222, options);
+	match_assert(THIS_FILE, 221, options);
 
 	load_campaign_level_complete_results_into_webstats_structures(options, &lsp_results);
 

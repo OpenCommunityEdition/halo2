@@ -102,7 +102,7 @@ bool c_xbox_live_main_menu_list::handle_event(s_event_record *event)
 {
 	bool handled = false;
 
-	match_assert(THIS_FILE, 104, event!=NULL);
+	match_assert(THIS_FILE, 103, event!=NULL);
 
 	if (event->type == _event_type_automation)
 	{

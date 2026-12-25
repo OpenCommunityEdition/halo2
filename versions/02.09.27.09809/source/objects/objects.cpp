@@ -1403,10 +1403,10 @@ long object_new(object_placement_data *data)
 	long object_index = NONE;
 	bool out_of_memory = false;
 
-	match_assert_valid_real_point3d(THIS_FILE, 1833, &data->position);
-	match_assert_valid_real_vector3d_axes2(THIS_FILE, 1834, &data->forward, &data->up);
-	match_assert_valid_real_vector3d(THIS_FILE, 1835, &data->angular_velocity);
-	match_assert_valid_real_vector3d(THIS_FILE, 1836, &data->translational_velocity);
+	match_assert_valid_real_point3d(THIS_FILE, 1810, &data->position);
+	match_assert_valid_real_vector3d_axes2(THIS_FILE, 1811, &data->forward, &data->up);
+	match_assert_valid_real_vector3d(THIS_FILE, 1812, &data->angular_velocity);
+	match_assert_valid_real_vector3d(THIS_FILE, 1813, &data->translational_velocity);
 	match_assert(THIS_FILE, 1814, data->scale>0.0f);
 
 	if (!TEST_BIT(data->flags, _new_object_exact_placement_bit) && data->definition_index != NONE)
@@ -2405,7 +2405,7 @@ void object_align_marker_to_matrix(long object_index, object_marker const *child
 	match_assert(THIS_FILE, 3076, object);
 	match_assert(THIS_FILE, 3077, child_marker);
 	match_assert(THIS_FILE, 3078, destination_matrix);
-	match_assert_valid_real_matrix4x3(THIS_FILE, 3095, destination_matrix);
+	match_assert_valid_real_matrix4x3(THIS_FILE, 3080, destination_matrix);
 
 	matrix4x3_from_point_and_vectors(&final_matrix, &object->object.relative_position, &object->object.forward, &object->object.up);
 	matrix4x3_inverse(&final_matrix, &marker_transform_matrix);
@@ -2429,8 +2429,8 @@ void object_attach_to_node(long parent_object_index, long child_object_index, sh
 
 	if (child_object->object.parent_object_index != NONE || child_object->object.next_object_index != NONE)
 	{
-		match_vassert(THIS_FILE, 3135, child_object->object.parent_object_index == NONE, "cannot attach an object that is already a child");
-		match_vassert(THIS_FILE, 3136, child_object->object.next_object_index == NONE, "cannot attach an object that is already part of a sibling chain");
+		match_vassert(THIS_FILE, 3120, child_object->object.parent_object_index == NONE, "cannot attach an object that is already a child");
+		match_vassert(THIS_FILE, 3121, child_object->object.next_object_index == NONE, "cannot attach an object that is already part of a sibling chain");
 		valid_attach = false;
 	}
 
@@ -2440,7 +2440,7 @@ void object_attach_to_node(long parent_object_index, long child_object_index, sh
 
 		if (child_item->item.flags.test(_item_in_unit_inventory_bit) && child_item->item.inventory_unit_index != parent_object_index)
 		{
-			match_vassert(THIS_FILE, 3146, false, "cannot attach an item that is in some other object's inventory");
+			match_vassert(THIS_FILE, 3133, false, "cannot attach an item that is in some other object's inventory");
 			valid_attach = false;
 		}
 	}
@@ -2458,7 +2458,7 @@ void object_attach_to_node(long parent_object_index, long child_object_index, sh
 		object_index = object->object.parent_object_index;
 	}
 
-	match_vassert(THIS_FILE, 3157, valid_attach, "cannot attach an object to one of its children");
+	match_vassert(THIS_FILE, 3155, valid_attach, "cannot attach an object to one of its children");
 
 	if (valid_attach)
 	{
@@ -5663,7 +5663,7 @@ static void object_compute_origin_matrix(long object_index, real_point3d const *
 				tag_get_name(object_get(object_get(object_index)->object.parent_object_index)->definition_index),
 				tag_get_name(object_get(object_index)->definition_index));
 
-			match_assert_valid_real_matrix4x3_named(THIS_FILE, 7146, parent_node_matrix, parentbuf);
+			match_assert_valid_real_matrix4x3_named(THIS_FILE, 7144, parent_node_matrix, parentbuf);
 		}
 #endif
 

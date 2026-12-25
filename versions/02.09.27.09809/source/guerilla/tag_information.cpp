@@ -204,7 +204,7 @@ void field_information::copy_to_address(void *destination) const
 
 void field_information::copy_field_a_to_b(tag_field const *field, long size, void const *a, void *b)
 {
-	match_assert(THIS_FILE, 153, size!=NONE);
+	match_assert(THIS_FILE, 158, size!=NONE);
 
 	switch (field->type)
 	{
@@ -965,7 +965,7 @@ void block_information::reset_address(void *element_address)
 
 field_information *block_information::get_first_child_field()
 {
-	match_assert(THIS_FILE, 1051, field->type==_field_block);
+	match_assert(THIS_FILE, 837, field->type==_field_block);
 
 	return first_child_field;
 }
@@ -999,10 +999,10 @@ void block_information::set_element(long new_index)
 	void *element;
 	field_information *child_field;
 
-	match_assert(THIS_FILE, 1086, field);
-	match_assert(THIS_FILE, 1087, field->type==_field_block);
-	match_assert(THIS_FILE, 1088, field->definition);
-	match_vassert(THIS_FILE, 1089, new_index==NONE || (address && new_index>=0 && new_index<((tag_block *)address)->count), "new_index==NONE || (address && new_index>=0 && new_index<((struct tag_block *)address)->count)");
+	match_assert(THIS_FILE, 872, field);
+	match_assert(THIS_FILE, 873, field->type==_field_block);
+	match_assert(THIS_FILE, 874, field->definition);
+	match_vassert(THIS_FILE, 875, new_index==NONE || (address && new_index>=0 && new_index<((tag_block *)address)->count), "new_index==NONE || (address && new_index>=0 && new_index<((struct tag_block *)address)->count)");
 
 	child_field = get_first_child_field();
 	element = new_index != NONE ? tag_block_get_element((tag_block *)address, new_index) : NULL;
@@ -1141,7 +1141,7 @@ tag_group const *tag_information::get_group() const
 {
 	tag_group const *group = tag_group_get(get_group_tag());
 
-	match_assert(THIS_FILE, 1273, group);
+	match_assert(THIS_FILE, 1050, group);
 
 	return group;
 }
@@ -1447,7 +1447,7 @@ bool tag_information::create_tag_fields()
 	root_field->definition = group->header_block_definition;
 	root_field->type = _field_block;
 
-	match_assert(THIS_FILE, 1714, fields==NULL);
+	match_assert(THIS_FILE, 1427, fields==NULL);
 
 	root_block = new block_information(NULL, root_field, 0, sizeof(tag_block), address ? tag_get_root_block(tag_index) : NULL, this);
 
@@ -1567,7 +1567,7 @@ void tag_information::delete_element(tag_block *block, long index)
 
 void tag_information::delete_all_elements(tag_block *block)
 {
-	match_assert(THIS_FILE, 1998, block);
+	match_assert(THIS_FILE, 1734, block);
 
 	delete_element_recursive(block, NONE);
 	tag_block_delete_all_elements(block);

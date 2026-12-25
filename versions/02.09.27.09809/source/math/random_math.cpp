@@ -59,7 +59,7 @@ static real_vector3d const random_direction_table[RANDOM_DIRECTION_TABLE_SIZE] =
 void random_math_initialize(void)
 {
 	random_globals = (s_random_math_globals *)game_state_malloc("random math", "globals", sizeof(s_random_math_globals));
-	match_assert(THIS_FILE, 131, random_globals);
+	match_assert(THIS_FILE, 62, random_globals);
 
 	random_globals->random_seed = DEFAULT_RANDOM_SEED;
 	random_globals->local_random_seed = generate_random_seed();
@@ -93,7 +93,7 @@ void set_random_seed(unsigned long seed)
 
 unsigned long get_random_seed(void)
 {
-	match_assert(THIS_FILE, 146, random_globals);
+	match_assert(THIS_FILE, 116, random_globals);
 
 	return random_globals->random_seed;
 }
@@ -118,7 +118,7 @@ void set_local_random_seed(unsigned long seed)
 
 unsigned long get_local_random_seed(void)
 {
-	match_assert(THIS_FILE, 146, random_globals);
+	match_assert(THIS_FILE, 116, random_globals);
 
 	return random_globals->local_random_seed;
 }

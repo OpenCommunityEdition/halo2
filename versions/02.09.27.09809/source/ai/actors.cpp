@@ -610,7 +610,7 @@ long actor_place(
 	if (general_properties)
 	{
 		bool initially_braindead = false;
-		match_assert(THIS_FILE, 858, starting_location);
+		match_assert(THIS_FILE, 862, starting_location);
 		if (squad_definition)
 		{
 			initially_braindead = TEST_BIT(squad_definition->flags, _squad_braindead_bit);
@@ -890,7 +890,7 @@ static void actor_attach_unit(
 {
 	actor_datum *actor = actor_get(actor_index);
 	unit_datum *unit = unit_get(unit_index);
-	match_assert(THIS_FILE, 1101, !actor->meta.swarm);
+	match_assert(THIS_FILE, 1105, !actor->meta.swarm);
 	if (unit->unit.actor_index == actor_index)
 	{
 		return;
@@ -903,8 +903,8 @@ static void actor_attach_unit(
 	{
 		actor_detach_from_unit(actor_index);
 	}
-	match_assert(THIS_FILE, 1120, actor->meta.unit_index == NONE);
-	match_assert(THIS_FILE, 1121, unit->unit.actor_index == NONE);
+	match_assert(THIS_FILE, 1124, actor->meta.unit_index == NONE);
+	match_assert(THIS_FILE, 1125, unit->unit.actor_index == NONE);
 	actor->meta.unit_index = unit_index;
 	unit->unit.actor_index = actor_index;
 	unit_set_actively_controlled(unit_index, true);
@@ -1085,7 +1085,7 @@ static void actor_detach_from_unit(
 	{
 		unit_datum *unit = unit_get(actor->meta.unit_index);
 		long unit_index = actor->meta.unit_index;
-		match_assert(THIS_FILE, 1355, unit->unit.actor_index == actor_index);
+		match_assert(THIS_FILE, 1363, unit->unit.actor_index == actor_index);
 		unit->unit.actor_index = NONE;
 		actor->meta.unit_index = NONE;
 		unit_set_actively_controlled(unit_index, false);
@@ -1116,7 +1116,7 @@ bool actor_test_activation_cluster_bit_vector(
 					cluster_index = parent_object->object.location.cluster_index;
 					if (cluster_index != NONE)
 					{
-						match_assert(THIS_FILE, 1397, (cluster_index >= 0) && (cluster_index < bit_vector_size));
+						match_assert(THIS_FILE, 1405, (cluster_index >= 0) && (cluster_index < bit_vector_size));
 						result = BIT_VECTOR_TEST_FLAG(bit_vector, cluster_index);
 						if (result)
 						{
@@ -1133,7 +1133,7 @@ bool actor_test_activation_cluster_bit_vector(
 			cluster_index = parent_object->object.location.cluster_index;
 			if (cluster_index != NONE)
 			{
-				match_assert(THIS_FILE, 1417, (cluster_index >= 0) && (cluster_index < bit_vector_size));
+				match_assert(THIS_FILE, 1425, (cluster_index >= 0) && (cluster_index < bit_vector_size));
 				result = BIT_VECTOR_TEST_FLAG(bit_vector, cluster_index);
 			}
 		}
@@ -1304,7 +1304,7 @@ void actor_delete(
 {
 	profile_enter(g_profile_actor_delete);
 	actor_datum *actor = actor_get(actor_index);
-	match_assert(THIS_FILE, 1653, actor_index != global_updating_actor_index);
+	match_assert(THIS_FILE, 1665, actor_index != global_updating_actor_index);
 #ifdef DEBUG
 	if (ai_debug.selected_actor_index == actor_index)
 	{
@@ -1486,7 +1486,7 @@ bool actor_attacking_target(
 {
 	actor_datum *actor = actor_get(actor_index);
 	bool attacking = false;
-	match_assert(THIS_FILE, 1851, attack_vector);
+	match_assert(THIS_FILE, 1863, attack_vector);
 	if (target_get_prop_class(actor) > _prop_class_visible_enemy && actor_executing(actor_index, _engage_behavior) && actor->control.current_fire_target_type > _actor_fire_target_none)
 	{
 		*attack_vector = actor->control.current_fire_target_aim_vector;
@@ -2068,14 +2068,14 @@ void actors_update(
 			long list_actor_index;
 			if (actor->meta.squad_index == NONE)
 			{
-				match_assert(THIS_FILE, 2574, actor->meta.squadless);
+				match_assert(THIS_FILE, 2586, actor->meta.squadless);
 				list_actor_index = ai_globals->first_squadless_actor_index;
 			}
 			else
 			{
 				squad_datum *squad = DATUM_GET_ABSOLUTE(squad_data, DATUM_INDEX_TO_ABSOLUTE_INDEX(actor->meta.squad_index), squad_datum);
-				match_assert(THIS_FILE, 2580, actor->meta.active == TEST_BIT(squad->flags, _squad_runtime_active_bit));
-				match_assert(THIS_FILE, 2581, !actor->meta.force_active);
+				match_assert(THIS_FILE, 2592, actor->meta.active == TEST_BIT(squad->flags, _squad_runtime_active_bit));
+				match_assert(THIS_FILE, 2593, !actor->meta.force_active);
 				list_actor_index = squad->first_actor_index;
 			}
 			{
@@ -2090,7 +2090,7 @@ void actors_update(
 					}
 					list_actor_index = list_actor->meta.next_actor_index;
 				}
-				match_assert(THIS_FILE, 2599, found);
+				match_assert(THIS_FILE, 2611, found);
 			}
 		}
 	}
@@ -2241,7 +2241,7 @@ bool actor_get_running_blind_vector(
 {
 	actor_datum *actor = actor_get(actor_index);
 	bool found_vector = false;
-	match_assert(THIS_FILE, 2781, run_vector);
+	match_assert(THIS_FILE, 2793, run_vector);
 	if (actor->meta.swarm)
 	{
 	}
@@ -2462,7 +2462,7 @@ static bool actor_general_update(
 	}
 	if (actor->meta.swarm && actor->meta.swarm_index == NONE)
 	{
-		match_vwarn(THIS_FILE, 3138, actor->meta.swarm_index != NONE, csnzprintf(temporary, sizeof(temporary), "tried to update a swarm actor without a swarm datum, erasing actor"));
+		match_vwarn(THIS_FILE, 3150, actor->meta.swarm_index != NONE, csnzprintf(temporary, sizeof(temporary), "tried to update a swarm actor without a swarm datum, erasing actor"));
 		actor_erase(actor_index, false);
 		success = false;
 	}
@@ -2690,7 +2690,7 @@ static void actor_input_update(
 	else
 	{
 		character_general_properties *general_properties = character_definition_general_properties_get(actor->meta.character_definition_index);
-		match_assert(THIS_FILE, 3409, general_properties);
+		match_assert(THIS_FILE, 3421, general_properties);
 		unit_datum *actor_unit = unit_get(actor->meta.unit_index);
 		long parent_object_index = actor_unit->object.parent_object_index;
 		object_datum *parent_object = parent_object_index == NONE ? NULL : object_get(parent_object_index);
@@ -2848,13 +2848,13 @@ static void actor_input_update(
 		cross_product3d(global_up3d, &actor->input.looking_vector, &actor->input.looking_left_vector);
 		normalize3d(&actor->input.looking_left_vector);
 		cross_product3d(&actor->input.looking_vector, &actor->input.looking_left_vector, &actor->input.looking_up_vector);
-		match_assert_valid_real_normal3d(THIS_FILE, 3660, &actor->input.facing_vector);
-		match_assert_valid_real_normal3d(THIS_FILE, 3661, &actor->input.aiming_vector);
-		match_assert_valid_real_normal3d(THIS_FILE, 3662, &actor->input.looking_vector);
+		match_assert_valid_real_normal3d(THIS_FILE, 3673, &actor->input.facing_vector);
+		match_assert_valid_real_normal3d(THIS_FILE, 3674, &actor->input.aiming_vector);
+		match_assert_valid_real_normal3d(THIS_FILE, 3675, &actor->input.looking_vector);
 		if (!actor->state.flying)
 		{
-			match_assert_valid_real_normal2d(THIS_FILE, 3665, (real_vector2d *) &actor->input.facing_vector);
-			match_assert(THIS_FILE, 3666, realcmp(actor->input.facing_vector.k, 0.0f));
+			match_assert_valid_real_normal2d(THIS_FILE, 3678, (real_vector2d *) &actor->input.facing_vector);
+			match_assert(THIS_FILE, 3679, realcmp(actor->input.facing_vector.k, 0.0f));
 		}
 		actor->input.body_vitality = actor_unit->object.body_vitality;
 		actor->input.shield_vitality = actor_unit->object.shield_vitality;
@@ -2969,12 +2969,12 @@ static void actor_unit_control(
 		control_data.gaze_position = actor->output.gaze_position;
 		if (!actor->state.flying)
 		{
-			match_assert_valid_real_normal2d(THIS_FILE, 3810, (real_vector2d *) &control_data.facing_vector);
+			match_assert_valid_real_normal2d(THIS_FILE, 3823, (real_vector2d *) &control_data.facing_vector);
 		}
-		match_assert_valid_real_normal3d(THIS_FILE, 3812, &control_data.facing_vector);
-		match_assert_valid_real_normal3d(THIS_FILE, 3813, &control_data.aiming_vector);
-		match_assert_valid_real_normal3d(THIS_FILE, 3814, &control_data.looking_vector);
-		match_assert(THIS_FILE, 3815, (fabs(control_data.throttle.i) <= 1.0f) && (fabs(control_data.throttle.j) <= 1.0f) && (fabs(control_data.throttle.k) <= 1.0f));
+		match_assert_valid_real_normal3d(THIS_FILE, 3825, &control_data.facing_vector);
+		match_assert_valid_real_normal3d(THIS_FILE, 3826, &control_data.aiming_vector);
+		match_assert_valid_real_normal3d(THIS_FILE, 3827, &control_data.looking_vector);
+		match_assert(THIS_FILE, 3828, (fabs(control_data.throttle.i) <= 1.0f) && (fabs(control_data.throttle.j) <= 1.0f) && (fabs(control_data.throttle.k) <= 1.0f));
 		if (actor->meta.frozen)
 		{
 			unit_set_actively_controlled(actor->meta.unit_index, true);
@@ -3105,7 +3105,7 @@ actor_datum *actor_iterator_next(
 		}
 		iterator->index = iterator->iterator.get_index();
 	}
-	match_assert(THIS_FILE, 3988, ((iterator->index == NONE) && (actor == NULL)) || ((iterator->index != NONE) && (actor != NULL)));
+	match_assert(THIS_FILE, 4001, ((iterator->index == NONE) && (actor == NULL)) || ((iterator->index != NONE) && (actor != NULL)));
 	return actor;
 }
 

@@ -212,10 +212,10 @@ void c_character_physics_mode_melee_datum::update_internal(s_character_physics_u
 				real deceleration;
 
 				match_assert(THIS_FILE, 283, k_deceleration_ticks>_valid_real_epsilon);
-				match_assert(THIS_FILE, 284, m_started_decelerating);
+				match_assert(THIS_FILE, 283, m_started_decelerating);
 
 				deceleration = m_deceleration_speed / (k_deceleration_ticks + 1.0f);
-				match_assert(THIS_FILE, 288, deceleration>0.0f);
+				match_assert(THIS_FILE, 287, deceleration>0.0f);
 
 				if (velocity_magnitude > _valid_real_epsilon)
 				{
@@ -251,7 +251,7 @@ void c_character_physics_mode_melee_datum::update_internal(s_character_physics_u
 
 			point_from_line3d((real_point3d const *)&current_velocity_per_tick, &m_target_vector, MIN(standard_acceleration_per_tick, FLOOR(maximum_speed_per_tick - FLOOR(current_speed_towards_target_per_tick, 0.0f), 0.0f)), (real_point3d *)&physics_output->new_velocity);
 			scale_vector3d(&physics_output->new_velocity, game_seconds_to_ticks_real(1.0f), &physics_output->new_velocity);
-			match_assert(THIS_FILE, 328, maximum_speed_per_tick>=_valid_real_epsilon);
+			match_assert(THIS_FILE, 327, maximum_speed_per_tick>=_valid_real_epsilon);
 
 			distance_left_to_accelerate = 0.5f * maximum_speed_per_tick * (k_acceleration_ticks - counter - 0.5f);
 			remaining_distance = target_distance - (distance_left_to_accelerate + projected_distance_to_decelerate);
@@ -262,14 +262,14 @@ void c_character_physics_mode_melee_datum::update_internal(s_character_physics_u
 		{
 			physics_output->new_velocity = current_velocity_per_tick;
 			scale_vector3d(&physics_output->new_velocity, game_seconds_to_ticks_real(1.0f), &physics_output->new_velocity);
-			match_assert(THIS_FILE, 342, maximum_speed_per_tick>_valid_real_epsilon);
+			match_assert(THIS_FILE, 341, maximum_speed_per_tick>_valid_real_epsilon);
 
 			m_time_to_target = (long)((target_distance - projected_distance_to_decelerate) / maximum_speed_per_tick + k_deceleration_ticks - 0.5f);
 		}
 	}
 
 	m_counter++;
-	match_assert(THIS_FILE, 353, m_has_target||m_time_to_target==0);
+	match_assert(THIS_FILE, 352, m_has_target||m_time_to_target==0);
 
 	SET_BIT(physics_output->flags, s_character_physics_update_output_datum::_mode_failed_bit, finished || m_time_to_target <= 0 || m_counter >= m_maximum_counter + 6);
 }

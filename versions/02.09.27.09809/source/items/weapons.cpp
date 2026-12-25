@@ -1761,7 +1761,7 @@ bool weapon_is_age_based(long weapon_index)
 {
 	bool age_based_weapon = false;
 
-	match_assert(THIS_FILE, 3378, weapon_index != NONE);
+	match_assert(THIS_FILE, 3389, weapon_index != NONE);
 
 	weapon_datum *weapon = weapon_get(weapon_index);
 	weapon_definition *weapon_definition = weapon_definition_get(weapon->definition_index);
@@ -2247,8 +2247,8 @@ static bool weapon_tracked_on_something_trackable(long weapon_index, long *locka
 	real k_lock_gimme_time = 1.0f;
 	bool result = false;
 
-	match_assert(THIS_FILE, 6527, lockable_object_index);
-	match_assert(THIS_FILE, 6528, lockable_model_target_index);
+	match_assert(THIS_FILE, 6529, lockable_object_index);
+	match_assert(THIS_FILE, 6530, lockable_model_target_index);
 
 	if (game_time_get() - weapon->weapon.tracked_object_last_target_acquisition_time < game_seconds_to_ticks_round(k_lock_gimme_time) &&
 		weapon->weapon.tracked_object_index != NONE)
@@ -2895,8 +2895,8 @@ bool weapon_get_trigger_position(long weapon_index, short barrel_index, real_poi
 	object_marker markers[MAXIMUM_MARKERS_PER_OBJECT];
 	short marker_count;
 
-	match_assert(THIS_FILE, 3290, (barrel_index >= 0) && (barrel_index < k_weapon_barrel_count));
-	match_assert(THIS_FILE, 3291, gun_position);
+	match_assert(THIS_FILE, 3301, (barrel_index >= 0) && (barrel_index < k_weapon_barrel_count));
+	match_assert(THIS_FILE, 3302, gun_position);
 
 	marker_count = object_get_markers_by_string_id(weapon_object_index, barrel_marker_name, markers, NUMBEROF(markers));
 
@@ -2972,7 +2972,7 @@ static weapon_barrel *weapon_barrel_get(weapon_datum *weapon, short barrel_index
 {
 	struct weapon_definition const *weapon_definition = weapon_definition_get(weapon->definition_index);
 
-	match_assert(THIS_FILE, 3458, barrel_index>=0 && barrel_index<weapon_definition->weapon.barrels.count);
+	match_assert(THIS_FILE, 3469, barrel_index>=0 && barrel_index<weapon_definition->weapon.barrels.count);
 
 	return &weapon->weapon.barrels[barrel_index];
 }
@@ -2981,7 +2981,7 @@ static weapon_trigger *weapon_trigger_get(weapon_datum *weapon, short trigger_in
 {
 	struct weapon_definition const *weapon_definition = weapon_definition_get(weapon->definition_index);
 
-	match_assert(THIS_FILE, 3469, trigger_index>=0 && trigger_index<weapon_definition->weapon.triggers.count);
+	match_assert(THIS_FILE, 3480, trigger_index>=0 && trigger_index<weapon_definition->weapon.triggers.count);
 
 	return &weapon->weapon.triggers[trigger_index];
 }
@@ -2990,7 +2990,7 @@ static weapon_magazine *weapon_magazine_get(weapon_datum *weapon, short magazine
 {
 	struct weapon_definition const *weapon_definition = weapon_definition_get(weapon->definition_index);
 
-	match_assert(THIS_FILE, 3480, magazine_index>=0 && magazine_index<weapon_definition->weapon.magazines.count);
+	match_assert(THIS_FILE, 3491, magazine_index>=0 && magazine_index<weapon_definition->weapon.magazines.count);
 
 	return &weapon->weapon.magazines[magazine_index];
 }
@@ -3028,7 +3028,7 @@ long weapon_get_owner_unit_inventory_index(long weapon_index)
 			}
 		}
 
-		match_assert(THIS_FILE, 3565, owner_unit_inventory_index!=NONE);
+		match_assert(THIS_FILE, 3576, owner_unit_inventory_index!=NONE);
 	}
 
 	return owner_unit_inventory_index;
@@ -4512,7 +4512,7 @@ bool weapon_handle_potential_inventory_item(long weapon_index, long item_index, 
 	bool item_used = false;
 	short magazine_index;
 
-	match_assert(THIS_FILE, 1827, rounds_picked_up);
+	match_assert(THIS_FILE, 1838, rounds_picked_up);
 
 	*rounds_picked_up = 0;
 
@@ -4557,7 +4557,7 @@ bool weapon_handle_potential_inventory_item(long weapon_index, long item_index, 
 					short pickup_inventory_rounds = MIN(pickup_magazine->rounds_inventory, rounds_available);
 					short pickup_loaded_rounds = MIN(pickup_magazine->rounds_loaded, rounds_available - pickup_inventory_rounds);
 
-					match_assert(THIS_FILE, 1882, pickup_inventory_rounds+pickup_loaded_rounds==rounds_available);
+					match_assert(THIS_FILE, 1893, pickup_inventory_rounds+pickup_loaded_rounds==rounds_available);
 
 					pickup_magazine->rounds_inventory -= pickup_inventory_rounds;
 					pickup_magazine->rounds_loaded -= pickup_loaded_rounds;
@@ -4581,7 +4581,7 @@ bool weapon_handle_potential_inventory_item(long weapon_index, long item_index, 
 
 		if (game_is_predicted())
 		{
-			match_assert(THIS_FILE, 1915, (*rounds_picked_up)==0);
+			match_assert(THIS_FILE, 1926, (*rounds_picked_up)==0);
 
 			simulation_request_pickup_ammo(weapon->item.inventory_unit_index, weapon_index, item_index);
 			item_used = false;
@@ -4715,7 +4715,7 @@ void weapon_owner_update(long weapon_index, c_weapon_control_flags control_flags
 		object_wake(weapon_index);
 	}
 
-	match_assert_valid_real(THIS_FILE, 2162, weapon->weapon.primary_trigger);
+	match_assert_valid_real(THIS_FILE, 2173, weapon->weapon.primary_trigger);
 }
 
 long weapon_get_rounds_inventory(long weapon_index, long magazine_index, bool this_weapon_only)
@@ -4850,7 +4850,7 @@ bool weapon_take_inventory_rounds(long weapon_index, long magazine_index, long r
 
 		if (!has_infinite_ammo)
 		{
-			match_assert(THIS_FILE, 2475, total_rounds_taken==round_count);
+			match_assert(THIS_FILE, 2486, total_rounds_taken==round_count);
 		}
 
 		valid = true;

@@ -4710,7 +4710,7 @@ static bool unit_action_resurrect_submit(long unit_index, unit_action_request co
 			real_quaternion original_unit_rotation;
 			real_quaternion inverse_new_rotation;
 
-			match_assert(THIS_FILE, 5729, MODEL_ROOT_NODE_INDEX<original_node_orientation_count);
+			match_assert(THIS_FILE, 5730, MODEL_ROOT_NODE_INDEX<original_node_orientation_count);
 
 			matrix4x3_from_point_and_vectors(&new_matrix, &world_matrix.position, &forward, &up);
 			matrix4x3_transform_point(&world_matrix, &original_node_orientations[MODEL_ROOT_NODE_INDEX].translation, &new_translation);
@@ -4776,7 +4776,7 @@ static bool unit_action_emit_ai_submit(long vehicle_index, unit_action_request c
 	string_id seat_name;
 	string_id state_name;
 
-	match_assert(THIS_FILE, 5846, request->emit_ai.squad_index!=NONE);
+	match_assert(THIS_FILE, 5847, request->emit_ai.squad_index!=NONE);
 
 	action_state->emit_ai_squad_index = request->emit_ai.squad_index;
 	action_state->emit_ai_starting_location_index = request->emit_ai.starting_location_index;
@@ -4810,7 +4810,7 @@ static bool launch_emit_animation(long vehicle_index, s_unit_action_state *actio
 	{
 		real primary_key_time;
 
-		match_assert(THIS_FILE, 5821, animation_channel);
+		match_assert(THIS_FILE, 5822, animation_channel);
 
 		primary_key_time = animation_channel->get_primary_key_time();
 
@@ -4854,7 +4854,7 @@ static bool unit_action_emit_ai_update(long unit_index, long action_type)
 
 		if (unit_action_state->emit_ai_ticks <= 0)
 		{
-			match_assert(THIS_FILE, 5905, unit_action_state->emit_ai_squad_index != NONE);
+			match_assert(THIS_FILE, 5906, unit_action_state->emit_ai_squad_index != NONE);
 
 			if (!unit->object.damage_flags.test(_object_dead_bit))
 			{
@@ -4893,7 +4893,7 @@ static bool unit_action_berserk_submit(long unit_index, unit_action_request cons
 		c_animation_channel const *animation_channel = animation_manager->get_animation_channel();
 		real primary_key_time;
 
-		match_assert(THIS_FILE, 5961, animation_channel);
+		match_assert(THIS_FILE, 5962, animation_channel);
 
 		primary_key_time = animation_channel->get_primary_key_time();
 
@@ -5164,10 +5164,10 @@ static void unit_align_facing(long unit_index, real_vector2d const *alignment_ve
 
 	if (unit->object.parent_object_index == NONE)
 	{
-		match_assert_valid_real_normal2d(THIS_FILE, 6281, alignment_vector);
+		match_assert_valid_real_normal2d(THIS_FILE, 6282, alignment_vector);
 		set_real_vector3d(&unit->object.forward, alignment_vector->i, alignment_vector->j, 0.0f);
 		unit->object.up = *global_up3d;
-		match_assert_valid_real_vector3d_axes2(THIS_FILE, 6285, &unit->object.forward, &unit->object.up);
+		match_assert_valid_real_vector3d_axes2(THIS_FILE, 6286, &unit->object.forward, &unit->object.up);
 	}
 }
 
@@ -5193,7 +5193,7 @@ static bool unit_action_set_posture(long unit_index, e_unit_posture posture_inde
 	unit_datum *unit = unit_get(unit_index);
 	s_unit_action_state *unit_action_state = unit_action_state_get(unit_index, unit);
 
-	match_assert(THIS_FILE, 6344, posture_index>_unit_posture_none && posture_index<k_unit_posture_count);
+	match_assert(THIS_FILE, 6345, posture_index>_unit_posture_none && posture_index<k_unit_posture_count);
 
 	result = unit_animation_set_seat_and_state(unit_index, mode_name, state_name, k_unit_interpolation_time_short, 0);
 
@@ -5239,7 +5239,7 @@ static bool unit_action_set_posture(long unit_index, e_unit_posture posture_inde
 				real_quaternion original_unit_rotation;
 				real_quaternion inverse_new_rotation;
 
-				match_assert(THIS_FILE, 6398, MODEL_ROOT_NODE_INDEX<original_node_orientation_count);
+				match_assert(THIS_FILE, 6399, MODEL_ROOT_NODE_INDEX<original_node_orientation_count);
 
 				matrix4x3_from_point_and_vectors(&new_matrix, position, alignment, global_up3d);
 				matrix4x3_transform_point(&world_matrix, &original_node_orientations[MODEL_ROOT_NODE_INDEX].translation, &new_translation);
@@ -5267,7 +5267,7 @@ static bool unit_action_fix_pill(long unit_index, string_id mode_name, string_id
 	real_matrix4x3 inverse_matrix;
 	render_model_node *root_node;
 
-	match_assert(THIS_FILE, 6446, unit->object.parent_object_index == NONE);
+	match_assert(THIS_FILE, 6447, unit->object.parent_object_index == NONE);
 
 	node_matrix = object_get_node_matrix(unit_index, MODEL_ROOT_NODE_INDEX);
 
@@ -5310,7 +5310,7 @@ static bool unit_action_fix_pill(long unit_index, string_id mode_name, string_id
 			long original_node_orientation_count;
 			real_orientation *original_node_orientations = (real_orientation *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(unit_index, unit, &unit->object.original_node_orientations, sizeof(real_orientation), &original_node_orientation_count);
 
-			match_assert(THIS_FILE, 6494, MODEL_ROOT_NODE_INDEX<original_node_orientation_count);
+			match_assert(THIS_FILE, 6495, MODEL_ROOT_NODE_INDEX<original_node_orientation_count);
 
 			original_node_orientations[MODEL_ROOT_NODE_INDEX].translation = default_translation;
 			original_node_orientations[MODEL_ROOT_NODE_INDEX].rotation = default_rotation;

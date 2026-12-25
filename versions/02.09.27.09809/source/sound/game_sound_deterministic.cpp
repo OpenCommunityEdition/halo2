@@ -136,7 +136,7 @@ static long get_game_sound_deterministic_random_range(long lower_bound, long upp
 
 void game_sound_deterministic_pick_permutation(long sound_definition_index, s_game_sound_deterministic_permutation *out_deterministic_permutation, bool *exhausted_permutations)
 {
-	match_assert(THIS_FILE, 147, out_deterministic_permutation);
+	match_assert(THIS_FILE, 172, out_deterministic_permutation);
 
 	bool success = false;
 
@@ -224,7 +224,7 @@ real game_sound_deterministic_get_permutation_playing_time(long sound_definition
 {
 	real game_time = 0.0f;
 
-	match_assert(THIS_FILE, 257, deterministic_permutation);
+	match_assert(THIS_FILE, 282, deterministic_permutation);
 
 	if (sound_definition_index != NONE)
 	{

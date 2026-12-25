@@ -59,19 +59,19 @@ public:
 
 	c_network_session *get_active_squad_session() const
 	{
-		match_assert("..\\..\\source\\networking\\logic\\life_cycle\\life_cycle_manager.h", 149, m_active_squad_session!=NULL);
+		match_assert("..\\..\\source\\networking\\logic\\life_cycle\\life_cycle_manager.h", 150, m_active_squad_session!=NULL);
 		return m_active_squad_session;
 	}
 
 	c_network_session *get_target_squad_session() const
 	{
-		match_assert("..\\..\\source\\networking\\logic\\life_cycle\\life_cycle_manager.h", 156, m_target_squad_session!=NULL);
+		match_assert("..\\..\\source\\networking\\logic\\life_cycle\\life_cycle_manager.h", 157, m_target_squad_session!=NULL);
 		return m_target_squad_session;
 	}
 
 	c_network_session *get_group_session() const
 	{
-		match_assert("..\\..\\source\\networking\\logic\\life_cycle\\life_cycle_manager.h", 163, m_group_session!=NULL);
+		match_assert("..\\..\\source\\networking\\logic\\life_cycle\\life_cycle_manager.h", 164, m_group_session!=NULL);
 		return m_group_session;
 	}
 
@@ -83,13 +83,13 @@ public:
 
 	c_network_observer *get_observer() const
 	{
-		match_assert("..\\..\\source\\networking\\logic\\life_cycle\\life_cycle_manager.h", 184, m_observer!=NULL);
+		match_assert("..\\..\\source\\networking\\logic\\life_cycle\\life_cycle_manager.h", 185, m_observer!=NULL);
 		return m_observer;
 	}
 
 	e_life_cycle_state get_current_state() const
 	{
-		match_assert("..\\..\\source\\networking\\logic\\life_cycle\\life_cycle_manager.h", 191, m_current_state>=0&&m_current_state<k_life_cycle_state_count);
+		match_assert("..\\..\\source\\networking\\logic\\life_cycle\\life_cycle_manager.h", 192, m_current_state>=0&&m_current_state<k_life_cycle_state_count);
 		return m_current_state;
 	}
 
@@ -137,7 +137,7 @@ protected:
 
 	c_life_cycle_state_manager *get_manager() const
 	{
-		match_assert("..\\..\\source\\networking\\logic\\life_cycle\\life_cycle_manager.h", 204, m_manager!=NULL);
+		match_assert("..\\..\\source\\networking\\logic\\life_cycle\\life_cycle_manager.h", 205, m_manager!=NULL);
 		return m_manager;
 	}
 

@@ -3176,7 +3176,7 @@ void actor_set_current_firing_position(long actor_index, firing_position_ref fpi
 #ifdef DEBUG
 			long dbg_index = NONE;
 			g_actor_firing_position_hash.find(FIRING_POSITION_REF_KEY(fpindex), &dbg_index);
-			match_vassert(THIS_FILE, 4231, dbg_index == actor_index, "debug_index == actor_index");
+			match_vassert(THIS_FILE, 4256, dbg_index == actor_index, "debug_index == actor_index");
 #endif
 		}
 		else
@@ -3185,7 +3185,7 @@ void actor_set_current_firing_position(long actor_index, firing_position_ref fpi
 #ifdef DEBUG
 			long debug_index = NONE;
 			g_actor_firing_position_hash.find(FIRING_POSITION_REF_KEY(fpindex), &debug_index);
-			match_assert(THIS_FILE, 4256, debug_index == actor_index);
+			match_assert(THIS_FILE, 4268, debug_index == actor_index);
 #endif
 		}
 	}

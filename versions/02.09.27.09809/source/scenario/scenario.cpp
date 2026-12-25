@@ -173,7 +173,7 @@ static void scenario_invalidate_structure_bsp_internal(void)
 #ifdef DEBUG
 scenario *global_scenario_get(void)
 {
-	match_assert(THIS_FILE, 281, global_scenario);
+	match_assert(THIS_FILE, 278, global_scenario);
 
 	return global_scenario;
 }
@@ -185,7 +185,7 @@ scenario *global_scenario_try_and_get(void)
 
 structure_bsp *global_structure_bsp_get(void)
 {
-	match_assert(THIS_FILE, 295, global_structure_bsp);
+	match_assert(THIS_FILE, 292, global_structure_bsp);
 
 	return global_structure_bsp;
 }
@@ -197,21 +197,21 @@ structure_lightmap *global_structure_lightmap_get(void)
 
 collision_bsp *global_collision_bsp_get(void)
 {
-	match_assert(THIS_FILE, 309, global_collision_bsp);
+	match_assert(THIS_FILE, 306, global_collision_bsp);
 
 	return global_collision_bsp;
 }
 
 bsp3d *global_bsp3d_get(void)
 {
-	match_assert(THIS_FILE, 317, global_bsp3d);
+	match_assert(THIS_FILE, 314, global_bsp3d);
 
 	return global_bsp3d;
 }
 
 s_game_globals *scenario_get_game_globals(void)
 {
-	match_assert(THIS_FILE, 325, global_game_globals);
+	match_assert(THIS_FILE, 322, global_game_globals);
 
 	return global_game_globals;
 }
@@ -266,7 +266,7 @@ bool scenario_location_valid(location *location)
 
 void scenario_location_from_leaf(location *location, long leaf_index)
 {
-	match_assert(THIS_FILE, 399, leaf_index==NONE || IN_RANGE(leaf_index, 0, global_structure_bsp_get()->leaves.count-1));
+	match_assert(THIS_FILE, 396, leaf_index==NONE || IN_RANGE(leaf_index, 0, global_structure_bsp_get()->leaves.count-1));
 
 	location->leaf_index = leaf_index;
 	location->cluster_index = (short)scenario_cluster_index_from_leaf_index(leaf_index);
@@ -275,7 +275,7 @@ void scenario_location_from_leaf(location *location, long leaf_index)
 
 void scenario_location_from_cluster(location *location, long cluster_index)
 {
-	match_assert(THIS_FILE, 412, cluster_index==NONE || IN_RANGE(cluster_index, 0, global_structure_bsp_get()->clusters.count-1));
+	match_assert(THIS_FILE, 409, cluster_index==NONE || IN_RANGE(cluster_index, 0, global_structure_bsp_get()->clusters.count-1));
 
 	location->leaf_index = NONE;
 	location->cluster_index = (short)cluster_index;
@@ -427,7 +427,7 @@ bool scenario_test_pvs(short cluster_index0, short cluster_index1)
 	structure_bsp *structure_bsp = global_structure_bsp_get();
 	unsigned long const *pvs = structure_bsp_get_cluster_pvs(structure_bsp, cluster_index0);
 
-	match_assert(THIS_FILE, 570, cluster_index1>=0 && cluster_index1<structure_bsp->clusters.count);
+	match_assert(THIS_FILE, 567, cluster_index1>=0 && cluster_index1<structure_bsp->clusters.count);
 
 	return BIT_VECTOR_TEST_FLAG(pvs, cluster_index1);
 }
@@ -474,8 +474,8 @@ bool scenario_location_underwater(location const *location, real_point3d const *
 {
 	bool underwater = false;
 
-	match_assert(THIS_FILE, 628, location!=NULL);
-	match_assert(THIS_FILE, 629, position);
+	match_assert(THIS_FILE, 625, location!=NULL);
+	match_assert(THIS_FILE, 626, position);
 
 	if (location->cluster_index != NONE)
 	{
@@ -528,9 +528,9 @@ bool scenario_switch_initial_structure_bsp(short structure_bsp_index)
 {
 	bool result = false;
 
-	match_assert(THIS_FILE, 731, global_scenario_index!=NONE);
-	match_assert(THIS_FILE, 732, global_scenario);
-	match_assert(THIS_FILE, 737, global_structure_bsp_index==NONE || global_structure_bsp_index==structure_bsp_index);
+	match_assert(THIS_FILE, 728, global_scenario_index!=NONE);
+	match_assert(THIS_FILE, 729, global_scenario);
+	match_assert(THIS_FILE, 734, global_structure_bsp_index==NONE || global_structure_bsp_index==structure_bsp_index);
 
 	if (scenario_switch_structure_bsp_internal(structure_bsp_index, true))
 	{
@@ -549,9 +549,9 @@ static bool scenario_switch_structure_bsp_internal(short structure_bsp_index, bo
 	short game_structure_bsp_index = game_get_active_structure_bsp_index();
 	bool success = false;
 
-	match_assert(THIS_FILE, 759, game_structure_bsp_index==NONE || (game_structure_bsp_index>=0 && game_structure_bsp_index<global_scenario->structure_bsp_references.count));
-	match_assert(THIS_FILE, 760, global_structure_bsp_index==NONE || (global_structure_bsp_index>=0 && global_structure_bsp_index<global_scenario->structure_bsp_references.count));
-	match_assert(THIS_FILE, 764, game_structure_bsp_index==NONE || (global_structure_bsp_index!=NONE && game_structure_bsp_index==global_structure_bsp_index));
+	match_assert(THIS_FILE, 756, game_structure_bsp_index==NONE || (game_structure_bsp_index>=0 && game_structure_bsp_index<global_scenario->structure_bsp_references.count));
+	match_assert(THIS_FILE, 757, global_structure_bsp_index==NONE || (global_structure_bsp_index>=0 && global_structure_bsp_index<global_scenario->structure_bsp_references.count));
+	match_assert(THIS_FILE, 761, game_structure_bsp_index==NONE || (global_structure_bsp_index!=NONE && game_structure_bsp_index==global_structure_bsp_index));
 
 	if (structure_bsp_index == NONE || (structure_bsp_index >= 0 && structure_bsp_index < global_scenario->structure_bsp_references.count))
 	{
@@ -561,7 +561,7 @@ static bool scenario_switch_structure_bsp_internal(short structure_bsp_index, bo
 		}
 		else
 		{
-			match_assert(THIS_FILE, 776, global_scenario);
+			match_assert(THIS_FILE, 773, global_scenario);
 
 			game_prepare_to_switch_structure_bsp(structure_bsp_index);
 
@@ -570,7 +570,7 @@ static bool scenario_switch_structure_bsp_internal(short structure_bsp_index, bo
 				game_dispose_from_old_structure_bsp();
 				game_structure_bsp_index = game_get_active_structure_bsp_index();
 
-				match_assert(THIS_FILE, 788, game_structure_bsp_index==NONE);
+				match_assert(THIS_FILE, 785, game_structure_bsp_index==NONE);
 			}
 
 			if (global_structure_bsp_index != NONE && global_structure_bsp_index != structure_bsp_index)
@@ -584,7 +584,7 @@ static bool scenario_switch_structure_bsp_internal(short structure_bsp_index, bo
 			}
 
 			match_assert(THIS_FILE, 809, global_structure_bsp_index==NONE || global_structure_bsp_index==structure_bsp_index);
-			match_assert(THIS_FILE, 810, game_structure_bsp_index==NONE || game_structure_bsp_index==structure_bsp_index);
+			match_assert(THIS_FILE, 807, game_structure_bsp_index==NONE || game_structure_bsp_index==structure_bsp_index);
 
 			success = true;
 
@@ -627,7 +627,7 @@ static bool scenario_switch_structure_bsp_internal(short structure_bsp_index, bo
 		error(_error_silent, "tried to load structure bsp #%d out of range [0, %d)", structure_bsp_index, global_scenario->structure_bsp_references.count);
 	}
 
-	match_assert(THIS_FILE, 867, success || structure_bsp_index!=NONE);
+	match_assert(THIS_FILE, 864, success || structure_bsp_index!=NONE);
 
 	return success;
 }
@@ -666,7 +666,7 @@ bool scenario_trigger_volume_get_matrix(long trigger_volume_index, real_matrix4x
 	bool success = false;
 	scenario_trigger_volume *volume = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->trigger_volumes, trigger_volume_index, scenario_trigger_volume);
 
-	match_assert(THIS_FILE, 926, matrix);
+	match_assert(THIS_FILE, 923, matrix);
 
 	if (volume->object_name_index != NONE)
 	{
@@ -785,7 +785,7 @@ long scenario_trigger_volume_return_objects_by_type(long trigger_volume_index, l
 
 void scenario_player_get_position_and_facing(scenario_player const *player, real_point3d *position, real *facing)
 {
-	match_assert(THIS_FILE, 1067, player);
+	match_assert(THIS_FILE, 1064, player);
 
 	if (position)
 	{

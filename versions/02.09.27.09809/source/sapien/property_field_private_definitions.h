@@ -24,7 +24,7 @@ public:
 protected:
 	property_view_interface *parent_view()
 	{
-		match_assert("..\\..\\source\\sapien\\property_field_private_definitions.h", 36, parent_view_);
+		match_assert("..\\..\\source\\sapien\\property_field_private_definitions.h", 41, parent_view_);
 
 		return parent_view_;
 	}

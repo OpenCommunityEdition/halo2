@@ -1064,7 +1064,7 @@ static void vehicle_process_animation_channels(long vehicle_index, void (*callba
 			{
 				if (animation_manager->setup_animation_channel_from_vehicle_suspension_iterator(&temp_channel, &iterator))
 				{
-					match_assert(THIS_FILE, 1352, iterator.suspension_index>=0 && iterator.suspension_index<MAXIMUM_NUMBER_OF_SUSPENSION_ANIMATIONS);
+					match_assert(THIS_FILE, 1353, iterator.suspension_index>=0 && iterator.suspension_index<MAXIMUM_NUMBER_OF_SUSPENSION_ANIMATIONS);
 
 					real suspension_fraction = dequantize_byte_to_real(0.0f, 1.0f, vehicle->vehicle.suspension[iterator.suspension_index]);
 
@@ -1253,7 +1253,7 @@ void vehicle_find_pathfinding_location(long vehicle_index, long *surface_index_r
 			point_from_line3d(&collision_origin, global_up3d, 0.4f, &collision_origin);
 			scale_vector3d(global_down3d, 2.0f, &collision_vector);
 
-			collision_log_begin_user(THIS_FILE, 1622, _collision_user_ai_path);
+			collision_log_begin_user(THIS_FILE, 1623, _collision_user_ai_path);
 			collided = collision_test_vector(_collision_test_pathfinding_flags, &collision_origin, &collision_vector, NONE, NONE, &result);
 			collision_log_end_user(THIS_FILE, 1624);
 
@@ -1445,7 +1445,7 @@ static short vehicle_engine_get_desired_gear(long vehicle_index, real input_thro
 			}
 			else
 			{
-				match_assert(THIS_FILE, 1910, throttle>0.0f);
+				match_assert(THIS_FILE, 1911, throttle>0.0f);
 
 				if (vehicle->vehicle.gear < _vehicle_gear_1st)
 				{
@@ -1462,14 +1462,14 @@ static short vehicle_engine_get_desired_gear(long vehicle_index, real input_thro
 						throttle >= angular_velocity_scale &&
 						angular_velocity_scale > vehicle_gear->up_shift_engine_scale)
 					{
-						match_assert(THIS_FILE, 1927, vehicle->vehicle.gear>=_vehicle_gear_1st);
+						match_assert(THIS_FILE, 1928, vehicle->vehicle.gear>=_vehicle_gear_1st);
 						desired_gear = (short)PIN(vehicle->vehicle.gear + 1, _vehicle_gear_1st, vehicle_definition->vehicle.gears.count - 1);
 					}
 
 					if (game_ticks_to_seconds(vehicle->vehicle.ticks_below_shift_threshold) > vehicle_gear->minimum_time_below_threshold_to_downshift &&
 						angular_velocity_scale < vehicle_gear->down_shift_engine_scale)
 					{
-						match_assert(THIS_FILE, 1936, vehicle->vehicle.gear>=_vehicle_gear_1st);
+						match_assert(THIS_FILE, 1937, vehicle->vehicle.gear>=_vehicle_gear_1st);
 						desired_gear = (short)(desired_gear <= _vehicle_gear_reverse ? _vehicle_gear_1st : PIN(vehicle->vehicle.gear - 1, _vehicle_gear_1st, vehicle_definition->vehicle.gears.count - 1));
 					}
 				}
@@ -1518,7 +1518,7 @@ static void vehicle_update_engine(long vehicle_index, real input_throttle, short
 			}
 			else if (vehicle->vehicle.clutch_in_ticks == clutch_shift_ticks)
 			{
-				match_assert(THIS_FILE, 1993, vehicle->vehicle.desired_gear != _vehicle_gear_none);
+				match_assert(THIS_FILE, 1994, vehicle->vehicle.desired_gear != _vehicle_gear_none);
 				vehicle->vehicle.gear = vehicle->vehicle.desired_gear;
 				vehicle->vehicle.desired_gear = _vehicle_gear_none;
 				vehicle->vehicle.ticks_in_gear = 0;
@@ -1528,7 +1528,7 @@ static void vehicle_update_engine(long vehicle_index, real input_throttle, short
 			}
 			else
 			{
-				match_assert(THIS_FILE, 2003, IN_RANGE(vehicle->vehicle.clutch_in_ticks, 0, clutch_shift_ticks - 1));
+				match_assert(THIS_FILE, 2004, IN_RANGE(vehicle->vehicle.clutch_in_ticks, 0, clutch_shift_ticks - 1));
 				vehicle->vehicle.clutch_in_ticks++;
 			}
 		}
@@ -1562,7 +1562,7 @@ static void vehicle_update_engine(long vehicle_index, real input_throttle, short
 
 		if (vehicle->vehicle.gear >= _vehicle_gear_reverse)
 		{
-			match_assert(THIS_FILE, 2038, vehicle_definition->vehicle.engine_moment > _real_epsilon);
+			match_assert(THIS_FILE, 2039, vehicle_definition->vehicle.engine_moment > _real_epsilon);
 
 			real engine_torque = vehicle_get_torque_from_angular_velocity(vehicle_index, vehicle->vehicle.gear, vehicle->vehicle.engine_angular_velocity, throttle);
 			real ground_torque = gear_ratio * vehicle->vehicle.torque_from_wheels;
@@ -2385,7 +2385,7 @@ bool vehicle_start_trick(long vehicle_index, e_vehicle_trick_type vehicle_trick_
 {
 	vehicle_datum *vehicle = vehicle_get(vehicle_index);
 
-	match_assert(THIS_FILE, 3212, IN_RANGE(vehicle_trick_type, 0, k_vehicle_trick_type_count-1));
+	match_assert(THIS_FILE, 3213, IN_RANGE(vehicle_trick_type, 0, k_vehicle_trick_type_count-1));
 
 	vehicle->vehicle.trick_type = vehicle_trick_type;
 	vehicle->vehicle.trick_ticks = 0;
@@ -3166,7 +3166,7 @@ bool vehicle_moving_near_any_player(long *dangerous_object_index)
 			{
 				real radius;
 
-				match_assert(THIS_FILE, 4330, player_count>=0 && player_count<k_maximum_players);
+				match_assert(THIS_FILE, 4331, player_count>=0 && player_count<k_maximum_players);
 				unit_indices[player_count] = player->unit_index;
 				object_get_bounding_sphere(player->unit_index, &players_centers[player_count], &radius);
 				player_count++;
@@ -3217,7 +3217,7 @@ bool vehicle_about_to_detonate_near_any_player(long *dangerous_object_index)
 			{
 				real radius;
 
-				match_assert(THIS_FILE, 4387, player_count>=0 && player_count<k_maximum_players);
+				match_assert(THIS_FILE, 4388, player_count>=0 && player_count<k_maximum_players);
 				unit_indices[player_count] = player->unit_index;
 				object_get_bounding_sphere(player->unit_index, &players_centers[player_count], &radius);
 				player_count++;
@@ -3317,7 +3317,7 @@ void vehicle_adjust_gravity(long vehicle_index, real_vector3d *gravity_accelerat
 	{
 		vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
 
-		match_assert(THIS_FILE, 4547, gravity_acceleration!=NULL);
+		match_assert(THIS_FILE, 4548, gravity_acceleration!=NULL);
 		scale_vector3d(gravity_acceleration, vehicle_definition->vehicle.physics.gravity_scale, gravity_acceleration);
 
 		switch (vehicle_definition->vehicle.type)

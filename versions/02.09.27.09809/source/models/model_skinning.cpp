@@ -169,7 +169,7 @@ void render_model_build_skinning(long object_index, long render_model_index, rea
 		{
 			long node_index = compound_node->node_indices[node_num];
 
-			match_assert(THIS_FILE, 222, node_index==255 || (node_index>=0 && node_index<render_model->nodes.count));
+			match_assert(THIS_FILE, 282, node_index==255 || (node_index>=0 && node_index<render_model->nodes.count));
 
 			if (node_index != 255)
 			{
@@ -186,8 +186,8 @@ void render_model_build_skinning(long object_index, long render_model_index, rea
 					node_weight = 1.0f - node_weight_sum;
 				}
 
-				match_assert(THIS_FILE, 238, node_index>=0 && node_index<render_model->nodes.count);
-				match_assert(THIS_FILE, 239, node_weight>=0.0f && node_weight<=1.0f);
+				match_assert(THIS_FILE, 299, node_index>=0 && node_index<render_model->nodes.count);
+				match_assert(THIS_FILE, 300, node_weight>=0.0f && node_weight<=1.0f);
 
 				offset_vector4d(&compound_matrix.x, &node_matrix->x, node_weight, &compound_matrix.x);
 				offset_vector4d(&compound_matrix.y, &node_matrix->y, node_weight, &compound_matrix.y);
@@ -197,13 +197,13 @@ void render_model_build_skinning(long object_index, long render_model_index, rea
 			}
 			else
 			{
-				match_assert(THIS_FILE, 261, node_num>=2);
+				match_assert(THIS_FILE, 317, node_num>=2);
 				break;
 			}
 		}
 
-		match_assert(THIS_FILE, 266, fabsf(node_weight_sum - 1.0f)<_real_epsilon);
-		match_assert(THIS_FILE, 267, base_node_matrix_count<NUMBEROF(skinning->matrices));
+		match_assert(THIS_FILE, 322, fabsf(node_weight_sum - 1.0f)<_real_epsilon);
+		match_assert(THIS_FILE, 323, base_node_matrix_count<NUMBEROF(skinning->matrices));
 
 		base_node_matrices[base_node_matrix_count++] = compound_matrix;
 	}

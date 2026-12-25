@@ -1663,7 +1663,7 @@ bool user_interface_game_settings_set_game_variant(s_game_variant const *variant
 	if (variant != NULL)
 	{
 		variant_valid = (variant->game_engine_index == _game_engine_type_none || game_engine_variant_is_valid(variant));
-		match_assert(THIS_FILE, 1934, variant_valid);
+		match_assert(THIS_FILE, 1928, variant_valid);
 	}
 
 	if (variant == NULL || variant_valid)
@@ -1710,7 +1710,7 @@ bool user_interface_squad_start_countdown_timer(e_controller_index controller_in
 		{
 			if (network_life_cycle_squad_is_leader())
 			{
-				match_assert(THIS_FILE, 1994, countdown_timer>=0);
+				match_assert(THIS_FILE, 1988, countdown_timer>=0);
 
 				if (network_squad_session_set_countdown_timer(true, countdown_timer, _network_game_countdown_delayed_reason_none, user_index))
 				{
@@ -1760,7 +1760,7 @@ bool user_interface_squad_stop_countdown_timer(e_controller_index controller_ind
 	long user_index = user_interface_controller_get_user_index(controller_index);
 	bool success = false;
 
-	match_assert(THIS_FILE, 2046, countdown_timer>=0);
+	match_assert(THIS_FILE, 2040, countdown_timer>=0);
 
 	if (user_index != NONE)
 	{
@@ -1953,7 +1953,7 @@ s_transport_secure_identifier const *user_interface_game_settings_get_session_ga
 
 bool user_interface_networking_player_in_current_session(s_player_identifier const *player)
 {
-	match_assert(THIS_FILE, 2336, player!=NULL);
+	match_assert(THIS_FILE, 2330, player!=NULL);
 
 	return network_life_cycle_is_player_in_session(player);
 }
@@ -1985,7 +1985,7 @@ bool user_interface_squad_is_player_valid(long session_player_index)
 		long absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(session_player_index);
 		dword player_valid_flags;
 
-		match_assert(THIS_FILE, 2396, absolute_index>=0 && absolute_index<k_network_maximum_players_per_session);
+		match_assert(THIS_FILE, 2390, absolute_index>=0 && absolute_index<k_network_maximum_players_per_session);
 
 		if (network_squad_session_get_membership(NULL, NULL, NULL, NULL, NULL, NULL, NULL, &player_valid_flags, NULL))
 		{
@@ -2006,7 +2006,7 @@ bool user_interface_group_is_player_valid(long session_player_index)
 		long absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(session_player_index);
 		dword player_valid_flags;
 
-		match_assert(THIS_FILE, 2417, absolute_index>=0 && absolute_index<k_network_maximum_players_per_session);
+		match_assert(THIS_FILE, 2411, absolute_index>=0 && absolute_index<k_network_maximum_players_per_session);
 
 		if (network_group_session_get_membership(NULL, NULL, NULL, NULL, NULL, NULL, NULL, &player_valid_flags, NULL))
 		{
@@ -2190,7 +2190,7 @@ bool user_interface_network_player_is_in_squad(s_player_identifier const *identi
 {
 	bool player_in_squad = false;
 
-	match_assert(THIS_FILE, 2622, identifier!=NULL);
+	match_assert(THIS_FILE, 2616, identifier!=NULL);
 
 	dword squad_player_valid_flags;
 	s_network_session_player const *squad_players;
@@ -2878,7 +2878,7 @@ static void user_interface_recent_players_update()
 				{
 					s_network_session_player const *player = &players[player_index];
 
-					match_assert(THIS_FILE, 3489, player!=NULL);
+					match_assert(THIS_FILE, 3483, player!=NULL);
 
 					bool should_add = (player->peer_index != local_peer_index &&
 						!player_identifier_is_guest(&player->player_identifier) &&

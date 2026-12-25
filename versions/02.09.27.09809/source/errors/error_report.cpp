@@ -266,8 +266,8 @@ bool error_report_state::add_skinned_vertex(long report_index, real_point3d cons
 	bool success = true;
 	error_report *report = get_report(report_index);
 
-	match_assert(THIS_FILE, 450, position);
-	match_assert(THIS_FILE, 451, size>0.0f);
+	match_assert(THIS_FILE, 546, position);
+	match_assert(THIS_FILE, 547, size>0.0f);
 
 	if (report)
 	{
@@ -440,8 +440,8 @@ bool error_report_state::add_skinned_polygon(long report_index, real_point3d con
 	bool success = true;
 	error_report *report = get_report(report_index);
 
-	match_assert(THIS_FILE, 679, positions);
-	match_assert(THIS_FILE, 680, count>=k_vertices_per_triangle_count);
+	match_assert(THIS_FILE, 775, positions);
+	match_assert(THIS_FILE, 776, count>=k_vertices_per_triangle_count);
 
 	if (report)
 	{

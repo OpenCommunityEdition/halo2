@@ -287,9 +287,9 @@ bool c_network_observer::get_bandwidth_results(
 {
 	bool results_available = false;
 
-	match_assert(THIS_FILE, 349, bandwidth_successful_bps);
-	match_assert(THIS_FILE, 350, bandwidth_satiation_fraction);
-	match_assert(THIS_FILE, 351, bandwidth_unsafe_bps);
+	match_assert(THIS_FILE, 343, bandwidth_successful_bps);
+	match_assert(THIS_FILE, 344, bandwidth_satiation_fraction);
+	match_assert(THIS_FILE, 345, bandwidth_unsafe_bps);
 
 	if (m_bandwidth_maximum_throughput_bps != NONE &&
 		m_bandwidth_congestion_bps != NONE &&
@@ -317,7 +317,7 @@ long c_network_observer::observer_channel_request(
 	e_network_observer_owner owner_type,
 	s_transport_secure_address const *remote_secure_address)
 {
-	match_assert(THIS_FILE, 378, owner_type>=0 && owner_type<k_network_observer_owner_count);
+	match_assert(THIS_FILE, 372, owner_type>=0 && owner_type<k_network_observer_owner_count);
 	return allocate_observer(owner_type, remote_secure_address);
 }
 
@@ -345,8 +345,8 @@ long c_network_observer::observer_channel_find_by_network_channel(
 {
 	long test_observer_index = NONE;
 
-	match_assert(THIS_FILE, 432, owner_type>=0 && owner_type<k_network_observer_owner_count);
-	match_assert(THIS_FILE, 433, channel_index!=NONE);
+	match_assert(THIS_FILE, 409, owner_type>=0 && owner_type<k_network_observer_owner_count);
+	match_assert(THIS_FILE, 410, channel_index!=NONE);
 
 	for (long observer_index = 0; observer_index < k_network_maximum_observers; observer_index++)
 	{
@@ -369,8 +369,8 @@ long c_network_observer::observer_channel_find_by_machine_identifier(
 {
 	long test_observer_index = NONE;
 
-	match_assert(THIS_FILE, 460, owner_type>=0 && owner_type<k_network_observer_owner_count);
-	match_assert(THIS_FILE, 461, remote_identifier);
+	match_assert(THIS_FILE, 437, owner_type>=0 && owner_type<k_network_observer_owner_count);
+	match_assert(THIS_FILE, 438, remote_identifier);
 
 	for (long observer_index = 0; observer_index < k_network_maximum_observers; observer_index++)
 	{
@@ -403,9 +403,9 @@ void c_network_observer::observer_channel_release(
 {
 	s_channel_observer *observer = &m_channel_observers[observer_index];
 
-	match_assert(THIS_FILE, 502, observer_index>=0 && observer_index<k_network_maximum_observers);
-	match_assert(THIS_FILE, 503, owner_type>=0 && owner_type<k_network_observer_owner_count);
-	match_assert(THIS_FILE, 506, TEST_BIT(observer->owner_flags, owner_type));
+	match_assert(THIS_FILE, 479, observer_index>=0 && observer_index<k_network_maximum_observers);
+	match_assert(THIS_FILE, 480, owner_type>=0 && owner_type<k_network_observer_owner_count);
+	match_assert(THIS_FILE, 483, TEST_BIT(observer->owner_flags, owner_type));
 
 	SET_BIT(observer->owner_flags, owner_type, false);
 }
@@ -1337,7 +1337,7 @@ void c_network_observer::clear_observer(
 	long observer_index)
 {
 	s_channel_observer *observer = &m_channel_observers[observer_index];
-	match_assert(THIS_FILE, 1756, observer_index>=0 && observer_index<k_network_maximum_observers);
+	match_assert(THIS_FILE, 1733, observer_index>=0 && observer_index<k_network_maximum_observers);
 
 	csmemset(observer, 0, sizeof(s_channel_observer));
 	observer->network_channel_index = NONE;
@@ -1348,7 +1348,7 @@ void c_network_observer::release_observer(
 	long observer_index)
 {
 	s_channel_observer *observer = &m_channel_observers[observer_index];
-	match_assert(THIS_FILE, 1770, observer->state!=_observer_state_none);
+	match_assert(THIS_FILE, 1747, observer->state!=_observer_state_none);
 
 	discard_secure_connection(observer_index, false, _network_channel_reason_observer_owners_released);
 	if (observer->network_channel_index != NONE)
@@ -1368,7 +1368,7 @@ long c_network_observer::find_observer_by_channel(
 	long channel_index) const
 {
 	long test_observer_index = NONE;
-	match_assert(THIS_FILE, 1802, channel_index!=NONE);
+	match_assert(THIS_FILE, 1779, channel_index!=NONE);
 
 	for (long observer_index = 0; observer_index < k_network_maximum_observers; observer_index++)
 	{
@@ -1415,7 +1415,7 @@ void c_network_observer::update_observer_secure_state(
 		{
 		case _observer_state_dead:
 		case _observer_state_idle:
-			match_assert(THIS_FILE, 1858, !transport_address_valid(&observer->secure_connection_address));
+			match_assert(THIS_FILE, 1835, !transport_address_valid(&observer->secure_connection_address));
 			break;
 		case _observer_state_securing:
 			{
@@ -1478,7 +1478,7 @@ void c_network_observer::update_observer_connection_state(
 			case _observer_state_waiting:
 			case _observer_state_connect_ready:
 			case _observer_state_disconnected:
-				match_assert(THIS_FILE, 1943, channel->closed());
+				match_assert(THIS_FILE, 1920, channel->closed());
 				break;
 			case _observer_state_connecting:
 			case _observer_state_reconnecting:
@@ -1545,11 +1545,11 @@ void c_network_observer::update_observer_connection_state(
 			change_observer_state(observer_index, _observer_state_dead);
 		}
 
-		match_assert(THIS_FILE, 2026, (observer->state==_observer_state_connected)==(channel && channel->connected()));
+		match_assert(THIS_FILE, 2003, (observer->state==_observer_state_connected)==(channel && channel->connected()));
 
 		if (TEST_BIT(observer->flags, _observer_owners_connected_bit))
 		{
-			match_assert(THIS_FILE, 2034, observer->owner_connection_identifier!=NONE);
+			match_assert(THIS_FILE, 2011, observer->owner_connection_identifier!=NONE);
 			if (channel == NULL || !channel->connected() || channel->get_identifier() != observer->owner_connection_identifier)
 			{
 				for (long owner_index = 0; owner_index < k_network_observer_owner_count; owner_index++)
@@ -1557,7 +1557,7 @@ void c_network_observer::update_observer_connection_state(
 					if (TEST_BIT(observer->owner_flags, owner_index))
 					{
 						c_network_channel_owner *owner = m_owners[owner_index].owner;
-						match_assert(THIS_FILE, 2048, owner!=NULL);
+						match_assert(THIS_FILE, 2025, owner!=NULL);
 						owner->notify_channel_connection(observer_index, observer->owner_connection_identifier, false);
 					}
 				}
@@ -1569,8 +1569,8 @@ void c_network_observer::update_observer_connection_state(
 
 		if (!TEST_BIT(observer->flags, _observer_owners_connected_bit) && observer->state == _observer_state_connected)
 		{
-			match_assert(THIS_FILE, 2064, channel);
-			match_assert(THIS_FILE, 2065, channel->connected());
+			match_assert(THIS_FILE, 2041, channel);
+			match_assert(THIS_FILE, 2042, channel->connected());
 
 			observer->last_inactive_timestamp = network_time_get();
 			observer->received_bytes_statistics.reset();
@@ -1594,14 +1594,14 @@ void c_network_observer::update_observer_connection_state(
 				if (TEST_BIT(observer->owner_flags, owner_type))
 				{
 					c_network_channel_owner *owner = m_owners[owner_type].owner;
-					match_assert(THIS_FILE, 2105, owner!=NULL);
+					match_assert(THIS_FILE, 2082, owner!=NULL);
 					owner->notify_channel_connection(observer_index, observer->owner_connection_identifier, true);
 				}
 			}
 		}
 
-		match_assert(THIS_FILE, 2113, TEST_BIT(observer->flags, _observer_owners_connected_bit)==(observer->state==_observer_state_connected));
-		match_assert(THIS_FILE, 2114, TEST_BIT(observer->flags, _observer_owners_connected_bit)==(observer->owner_connection_identifier!=NONE));
+		match_assert(THIS_FILE, 2090, TEST_BIT(observer->flags, _observer_owners_connected_bit)==(observer->state==_observer_state_connected));
+		match_assert(THIS_FILE, 2091, TEST_BIT(observer->flags, _observer_owners_connected_bit)==(observer->owner_connection_identifier!=NONE));
 	}
 }
 
@@ -1611,9 +1611,9 @@ void c_network_observer::change_observer_state(
 {
 	s_channel_observer *observer = &m_channel_observers[observer_index];
 
-	match_assert(THIS_FILE, 2127, observer_index>=0 && observer_index<k_network_maximum_observers);
-	match_assert(THIS_FILE, 2128, observer->state!=_observer_state_none);
-	match_assert(THIS_FILE, 2129, new_state!=_observer_state_none);
+	match_assert(THIS_FILE, 2104, observer_index>=0 && observer_index<k_network_maximum_observers);
+	match_assert(THIS_FILE, 2105, observer->state!=_observer_state_none);
+	match_assert(THIS_FILE, 2106, new_state!=_observer_state_none);
 
 	if (observer->state != new_state)
 	{
@@ -1622,7 +1622,7 @@ void c_network_observer::change_observer_state(
 
 		if (observer->state < _observer_state_securing)
 		{
-			match_assert(THIS_FILE, 2141, !transport_address_valid(&observer->secure_connection_address));
+			match_assert(THIS_FILE, 2118, !transport_address_valid(&observer->secure_connection_address));
 		}
 
 		if (observer->state == _observer_state_dead)
@@ -1632,7 +1632,7 @@ void c_network_observer::change_observer_state(
 				if (TEST_BIT(observer->owner_flags, owner_type))
 				{
 					c_network_channel_owner *owner = m_owners[owner_type].owner;
-					match_assert(THIS_FILE, 2157, owner!=NULL);
+					match_assert(THIS_FILE, 2134, owner!=NULL);
 					owner->notify_channel_died(observer_index);
 				}
 			}
@@ -1785,7 +1785,7 @@ bool c_network_observer::update_undesired_connection_timers(
 	long channel_closure_reason)
 {
 	s_channel_observer *observer = &m_channel_observers[observer_index];
-	match_assert(THIS_FILE, 2346, observer->state!=_observer_state_none);
+	match_assert(THIS_FILE, 2323, observer->state!=_observer_state_none);
 
 	bool channel_is_empty = true;
 	if (observer->network_channel_index != NONE)
@@ -1834,7 +1834,7 @@ void c_network_observer::clear_undesired_connection_timers(
 	long observer_index)
 {
 	s_channel_observer *observer = &m_channel_observers[observer_index];
-	match_assert(THIS_FILE, 2404, observer->state!=_observer_state_none);
+	match_assert(THIS_FILE, 2381, observer->state!=_observer_state_none);
 
 	observer->undesired_connection_timestamp = 0;
 	observer->undesired_connection_empty_timestamp = 0;
@@ -1906,7 +1906,7 @@ void c_network_observer::update_observer_connection_initiation(
 					if (TEST_BIT(observer->owner_flags, owner_type))
 					{
 						c_network_channel_owner *owner = m_owners[owner_type].owner;
-						match_assert(THIS_FILE, 2495, owner!=NULL);
+						match_assert(THIS_FILE, 2472, owner!=NULL);
 						if (owner->attempt_channel_reconnection(observer_index, TEST_BIT(observer->flags, _observer_ever_connected_bit)))
 						{
 							desire_connection = true;
@@ -2472,11 +2472,11 @@ bool c_network_observer::build_secure_connection(
 {
 	bool use_new_security_key = false;
 
-	match_assert(THIS_FILE, 3248, owner_type>=0 && owner_type<k_network_observer_owner_count);
-	match_assert(THIS_FILE, 3249, secure_connection_key_slot);
-	match_assert(THIS_FILE, 3250, secure_connection_identifier);
-	match_assert(THIS_FILE, 3251, secure_connection_key);
-	match_assert(THIS_FILE, 3252, secure_connection_address);
+	match_assert(THIS_FILE, 3225, owner_type>=0 && owner_type<k_network_observer_owner_count);
+	match_assert(THIS_FILE, 3226, secure_connection_key_slot);
+	match_assert(THIS_FILE, 3227, secure_connection_identifier);
+	match_assert(THIS_FILE, 3228, secure_connection_key);
+	match_assert(THIS_FILE, 3229, secure_connection_address);
 
 	if (m_owners[owner_type].owner != NULL && m_owners[owner_type].secure_key_slot != NONE)
 	{
@@ -2488,7 +2488,7 @@ bool c_network_observer::build_secure_connection(
 			k_network_port_channel,
 			&remote_usable_address))
 		{
-			match_assert(THIS_FILE, 3268, transport_address_valid(&remote_usable_address));
+			match_assert(THIS_FILE, 3245, transport_address_valid(&remote_usable_address));
 
 			if (transport_secure_connection_initiate(&remote_usable_address))
 			{
@@ -2522,7 +2522,7 @@ bool c_network_observer::build_secure_connection(
 
 	if (use_new_security_key)
 	{
-		match_assert(THIS_FILE, 3295, transport_address_valid(secure_connection_address));
+		match_assert(THIS_FILE, 3272, transport_address_valid(secure_connection_address));
 	}
 	else
 	{
@@ -2574,8 +2574,8 @@ long c_network_observer::get_secure_connection_status(
 	s_channel_observer const *observer = &m_channel_observers[observer_index];
 	long secure_connection_status = _transport_secure_connection_none;
 
-	match_assert(THIS_FILE, 3359, observer_index>=0 && observer_index<k_network_maximum_observers);
-	match_assert(THIS_FILE, 3360, observer->state!=_observer_state_none);
+	match_assert(THIS_FILE, 3336, observer_index>=0 && observer_index<k_network_maximum_observers);
+	match_assert(THIS_FILE, 3337, observer->state!=_observer_state_none);
 
 	if (transport_address_valid(&observer->secure_connection_address))
 	{
@@ -2593,7 +2593,7 @@ void c_network_observer::handle_connect_request(
 
 	if (transport_secure_connection_status(incoming_address) != _transport_secure_connection_established)
 	{
-		match_assert(THIS_FILE, 3384, transport_secure_connection_status(incoming_address)==_transport_secure_connection_lost);
+		match_assert(THIS_FILE, 3361, transport_secure_connection_status(incoming_address)==_transport_secure_connection_lost);
 		refuse_reason = _network_connect_refuse_reason_security_failed;
 	}
 
@@ -2661,7 +2661,7 @@ void c_network_observer::handle_connect_request(
 					}
 					else
 					{
-						match_assert(THIS_FILE, 3458, existing_channel_address_valid);
+						match_assert(THIS_FILE, 3435, existing_channel_address_valid);
 
 						if (!transport_address_equivalent(&existing_channel_address, incoming_address, false))
 						{
@@ -2677,7 +2677,7 @@ void c_network_observer::handle_connect_request(
 								NULL,
 								&existing_secure_address))
 							{
-								match_assert(THIS_FILE, 3470, transport_secure_address_compare(&existing_secure_address, &incoming_secure_address));
+								match_assert(THIS_FILE, 3447, transport_secure_address_compare(&existing_secure_address, &incoming_secure_address));
 							}
 
 							if (transport_secure_connection_status(&existing_channel_address) == _transport_secure_connection_established)
@@ -2760,12 +2760,12 @@ void c_network_observer::handle_connect_request(
 
 							channel->open(incoming_address, false);
 
-							match_assert(THIS_FILE, 3550, !TEST_BIT(new_channel_flags, _network_channel_transmit_only_bit) && !channel->is_transmit_only());
-							match_assert(THIS_FILE, 3551, !TEST_BIT(new_channel_flags, _network_channel_receive_only_bit) && !channel->is_receive_only());
-							match_assert(THIS_FILE, 3552, !TEST_BIT(new_channel_flags, _network_channel_voice_only_bit) && !channel->is_voice_only());
-							match_assert(THIS_FILE, 3554, TEST_BIT(new_channel_flags, _network_channel_reliable_messages_bit) && channel->has_reliable_messaging());
-							match_assert(THIS_FILE, 3555, TEST_BIT(new_channel_flags, _network_channel_delivery_notification_bit) && channel->has_delivery_notification());
-							match_assert(THIS_FILE, 3556, TEST_BIT(new_channel_flags, _network_channel_simulation_bit) && channel->simulation_can_be_established());
+							match_assert(THIS_FILE, 3527, !TEST_BIT(new_channel_flags, _network_channel_transmit_only_bit) && !channel->is_transmit_only());
+							match_assert(THIS_FILE, 3528, !TEST_BIT(new_channel_flags, _network_channel_receive_only_bit) && !channel->is_receive_only());
+							match_assert(THIS_FILE, 3529, !TEST_BIT(new_channel_flags, _network_channel_voice_only_bit) && !channel->is_voice_only());
+							match_assert(THIS_FILE, 3531, TEST_BIT(new_channel_flags, _network_channel_reliable_messages_bit) && channel->has_reliable_messaging());
+							match_assert(THIS_FILE, 3532, TEST_BIT(new_channel_flags, _network_channel_delivery_notification_bit) && channel->has_delivery_notification());
+							match_assert(THIS_FILE, 3533, TEST_BIT(new_channel_flags, _network_channel_simulation_bit) && channel->simulation_can_be_established());
 
 							change_observer_state(observer_index, _observer_state_connecting);
 							observer->connection_attempts = 0;
@@ -2776,10 +2776,10 @@ void c_network_observer::handle_connect_request(
 						transport_address channel_address;
 						bool channel_address_valid = channel->get_remote_address(&channel_address);
 
-						match_assert(THIS_FILE, 3576, channel_address_valid);
-						match_assert(THIS_FILE, 3577, transport_address_equivalent(&channel_address, incoming_address, false));
-						match_assert(THIS_FILE, 3578, transport_address_equivalent(&observer->secure_connection_address, incoming_address, false));
-						match_assert(THIS_FILE, 3579, channel_remote_identifier==NONE || channel_remote_identifier==message->channel_identifier);
+						match_assert(THIS_FILE, 3553, channel_address_valid);
+						match_assert(THIS_FILE, 3554, transport_address_equivalent(&channel_address, incoming_address, false));
+						match_assert(THIS_FILE, 3555, transport_address_equivalent(&observer->secure_connection_address, incoming_address, false));
+						match_assert(THIS_FILE, 3556, channel_remote_identifier==NONE || channel_remote_identifier==message->channel_identifier);
 
 						NETWORK_EVENT(_network_event_level_message, (
 							"channel:connect: incoming connection established (local %d) to '%s'/%d",
@@ -2921,10 +2921,10 @@ bool c_network_observer::get_simple_status(
 {
 	bool observer_valid = false;
 
-	match_assert(THIS_FILE, 3712, current_rtt_msec);
-	match_assert(THIS_FILE, 3713, current_packet_rate);
-	match_assert(THIS_FILE, 3714, current_throughput_bps);
-	match_assert(THIS_FILE, 3715, current_packet_loss_percentage);
+	match_assert(THIS_FILE, 3689, current_rtt_msec);
+	match_assert(THIS_FILE, 3690, current_packet_rate);
+	match_assert(THIS_FILE, 3691, current_throughput_bps);
+	match_assert(THIS_FILE, 3692, current_packet_loss_percentage);
 
 	if (observer_index >= 0 && observer_index < k_network_maximum_observers)
 	{
@@ -2972,11 +2972,11 @@ bool c_network_observer::get_global_status(
 	real *transmission_rate,
 	long *transmission_bps)
 {
-	match_assert(THIS_FILE, 3771, estimated_bps);
-	match_assert(THIS_FILE, 3772, maximum_throughput_bps);
-	match_assert(THIS_FILE, 3773, congestion_bps);
-	match_assert(THIS_FILE, 3774, transmission_rate);
-	match_assert(THIS_FILE, 3775, transmission_bps);
+	match_assert(THIS_FILE, 3748, estimated_bps);
+	match_assert(THIS_FILE, 3749, maximum_throughput_bps);
+	match_assert(THIS_FILE, 3750, congestion_bps);
+	match_assert(THIS_FILE, 3751, transmission_rate);
+	match_assert(THIS_FILE, 3752, transmission_bps);
 
 	*estimated_bps = m_bandwidth_estimated_bps;
 	*estimated_bandwidth_reliable = m_bandwidth_estimate_reliable;
@@ -3028,41 +3028,41 @@ bool c_network_observer::get_observer_status(
 {
 	bool observer_valid = false;
 
-	match_assert(THIS_FILE, 3827, channel_name);
-	match_assert(THIS_FILE, 3828, state_string);
-	match_assert(THIS_FILE, 3829, brief_state_string);
-	match_assert(THIS_FILE, 3830, target_packet_rate);
-	match_assert(THIS_FILE, 3831, target_bandwidth_bps);
-	match_assert(THIS_FILE, 3832, target_packet_window_bytes);
-	match_assert(THIS_FILE, 3833, packets_received_per_second);
-	match_assert(THIS_FILE, 3834, incoming_bandwidth_bps);
-	match_assert(THIS_FILE, 3835, packets_transmitted_per_second);
-	match_assert(THIS_FILE, 3836, outgoing_bandwidth_bps);
-	match_assert(THIS_FILE, 3837, outgoing_window_size_packets);
-	match_assert(THIS_FILE, 3838, outgoing_window_size_bytes);
-	match_assert(THIS_FILE, 3839, flood_window_size);
-	match_assert(THIS_FILE, 3840, flood_window_aperture_seconds);
-	match_assert(THIS_FILE, 3841, flood_window_loss_percentage);
-	match_assert(THIS_FILE, 3842, flood_window_latency_average_msec);
-	match_assert(THIS_FILE, 3843, flood_window_warning_fraction);
-	match_assert(THIS_FILE, 3844, expansion_state_string);
-	match_assert(THIS_FILE, 3845, known_good_rtt);
-	match_assert(THIS_FILE, 3846, known_good_rtt_blocking_events);
-	match_assert(THIS_FILE, 3847, current_rtt);
-	match_assert(THIS_FILE, 3848, current_transmission_bps);
-	match_assert(THIS_FILE, 3849, current_throughput_bps);
-	match_assert(THIS_FILE, 3850, throttled);
-	match_assert(THIS_FILE, 3851, throttle_restore_bps);
-	match_assert(THIS_FILE, 3852, throttle_restore_window_size);
-	match_assert(THIS_FILE, 3853, throttle_restore_packet_rate);
-	match_assert(THIS_FILE, 3854, throttle_cookie_count);
-	match_assert(THIS_FILE, 3855, growing);
-	match_assert(THIS_FILE, 3856, growth_baseline_valid);
-	match_assert(THIS_FILE, 3857, growth_baseline_bps);
-	match_assert(THIS_FILE, 3858, growth_baseline_window_size);
-	match_assert(THIS_FILE, 3859, growth_baseline_packet_rate);
-	match_assert(THIS_FILE, 3860, growth_baseline_rtt);
-	match_assert(THIS_FILE, 3861, growth_baseline_throughput_bps);
+	match_assert(THIS_FILE, 3804, channel_name);
+	match_assert(THIS_FILE, 3805, state_string);
+	match_assert(THIS_FILE, 3806, brief_state_string);
+	match_assert(THIS_FILE, 3807, target_packet_rate);
+	match_assert(THIS_FILE, 3808, target_bandwidth_bps);
+	match_assert(THIS_FILE, 3809, target_packet_window_bytes);
+	match_assert(THIS_FILE, 3810, packets_received_per_second);
+	match_assert(THIS_FILE, 3811, incoming_bandwidth_bps);
+	match_assert(THIS_FILE, 3812, packets_transmitted_per_second);
+	match_assert(THIS_FILE, 3813, outgoing_bandwidth_bps);
+	match_assert(THIS_FILE, 3814, outgoing_window_size_packets);
+	match_assert(THIS_FILE, 3815, outgoing_window_size_bytes);
+	match_assert(THIS_FILE, 3816, flood_window_size);
+	match_assert(THIS_FILE, 3817, flood_window_aperture_seconds);
+	match_assert(THIS_FILE, 3818, flood_window_loss_percentage);
+	match_assert(THIS_FILE, 3819, flood_window_latency_average_msec);
+	match_assert(THIS_FILE, 3820, flood_window_warning_fraction);
+	match_assert(THIS_FILE, 3821, expansion_state_string);
+	match_assert(THIS_FILE, 3822, known_good_rtt);
+	match_assert(THIS_FILE, 3823, known_good_rtt_blocking_events);
+	match_assert(THIS_FILE, 3824, current_rtt);
+	match_assert(THIS_FILE, 3825, current_transmission_bps);
+	match_assert(THIS_FILE, 3826, current_throughput_bps);
+	match_assert(THIS_FILE, 3827, throttled);
+	match_assert(THIS_FILE, 3828, throttle_restore_bps);
+	match_assert(THIS_FILE, 3829, throttle_restore_window_size);
+	match_assert(THIS_FILE, 3830, throttle_restore_packet_rate);
+	match_assert(THIS_FILE, 3831, throttle_cookie_count);
+	match_assert(THIS_FILE, 3832, growing);
+	match_assert(THIS_FILE, 3833, growth_baseline_valid);
+	match_assert(THIS_FILE, 3834, growth_baseline_bps);
+	match_assert(THIS_FILE, 3835, growth_baseline_window_size);
+	match_assert(THIS_FILE, 3836, growth_baseline_packet_rate);
+	match_assert(THIS_FILE, 3837, growth_baseline_rtt);
+	match_assert(THIS_FILE, 3838, growth_baseline_throughput_bps);
 
 	if (observer_index >= 0 && observer_index < k_network_maximum_observers)
 	{
@@ -3070,7 +3070,7 @@ bool c_network_observer::get_observer_status(
 		if (observer->state != _observer_state_none)
 		{
 			c_network_channel *channel = network_channel_get(observer->network_channel_index);
-			match_assert(THIS_FILE, 3871, observer->state>=0 && observer->state<k_observer_state_count);
+			match_assert(THIS_FILE, 3848, observer->state>=0 && observer->state<k_observer_state_count);
 
 			*channel_name = channel->get_name();
 			*state_string = g_observer_state_strings[observer->state];
@@ -3120,7 +3120,7 @@ bool c_network_observer::get_observer_status(
 
 			if (observer->stream.active)
 			{
-				match_assert(THIS_FILE, 3920, observer->stream.expansion_state>=0 && observer->stream.expansion_state<k_observer_stream_expansion_state_count);
+				match_assert(THIS_FILE, 3897, observer->stream.expansion_state>=0 && observer->stream.expansion_state<k_observer_stream_expansion_state_count);
 
 				*expansion_state_string = g_observer_brief_expansion_state_strings[observer->stream.expansion_state];
 				*known_good_rtt = observer->stream.known_good_rtt;
@@ -3319,8 +3319,8 @@ char const *c_network_observer::get_name(
 {
 	s_channel_observer const *observer = &m_channel_observers[observer_index];
 
-	match_assert(THIS_FILE, 4053, observer_index>=0 && observer_index<k_network_maximum_observers);
-	match_assert(THIS_FILE, 4054, observer->state!=_observer_state_none);
+	match_assert(THIS_FILE, 4030, observer_index>=0 && observer_index<k_network_maximum_observers);
+	match_assert(THIS_FILE, 4031, observer->state!=_observer_state_none);
 
 	c_network_channel *channel = network_channel_get(observer->network_channel_index);
 	return channel->get_name();
@@ -3600,8 +3600,8 @@ void c_network_observer::stream_dispose(
 {
 	s_channel_observer *observer = &m_channel_observers[observer_index];
 
-	match_assert(THIS_FILE, 4428, observer_index>=0 && observer_index<k_network_maximum_observers);
-	match_assert(THIS_FILE, 4429, observer->stream.active);
+	match_assert(THIS_FILE, 4399, observer_index>=0 && observer_index<k_network_maximum_observers);
+	match_assert(THIS_FILE, 4400, observer->stream.active);
 
 	observer->stream.active = false;
 
@@ -3826,8 +3826,8 @@ long c_network_observer::stream_get_current_throughput_bps(
 	s_channel_observer *observer = &m_channel_observers[observer_index];
 	long period_throughput_bps = 0;
 
-	match_assert(THIS_FILE, 4733, observer_index>=0 && observer_index<k_network_maximum_observers);
-	match_assert(THIS_FILE, 4734, observer->stream.active);
+	match_assert(THIS_FILE, 4678, observer_index>=0 && observer_index<k_network_maximum_observers);
+	match_assert(THIS_FILE, 4679, observer->stream.active);
 
 	long period_msec = network_time_since(m_stream_period_start_timestamp);
 	if (period_msec > 0)
@@ -3844,8 +3844,8 @@ long c_network_observer::stream_get_current_transmission_bps(
 	s_channel_observer *observer = &m_channel_observers[observer_index];
 	long period_transmission_bps = 0;
 
-	match_assert(THIS_FILE, 4753, observer_index>=0 && observer_index<k_network_maximum_observers);
-	match_assert(THIS_FILE, 4754, observer->stream.active);
+	match_assert(THIS_FILE, 4698, observer_index>=0 && observer_index<k_network_maximum_observers);
+	match_assert(THIS_FILE, 4699, observer->stream.active);
 
 	long period_msec = network_time_since(m_stream_period_start_timestamp);
 	if (period_msec > 0)
@@ -4555,8 +4555,8 @@ void c_network_observer::stream_expansion_abort_growth(
 {
 	s_channel_observer *observer = &m_channel_observers[observer_index];
 
-	match_assert(THIS_FILE, 5585, observer_index>=0 && observer_index<k_network_maximum_observers);
-	match_assert(THIS_FILE, 5586, observer->stream.active);
+	match_assert(THIS_FILE, 5530, observer_index>=0 && observer_index<k_network_maximum_observers);
+	match_assert(THIS_FILE, 5531, observer->stream.active);
 
 	if (observer->stream.growth_baseline_valid)
 	{

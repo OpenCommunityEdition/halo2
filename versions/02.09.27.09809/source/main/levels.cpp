@@ -699,7 +699,7 @@ static void sort_and_build_level_handles(s_data_array *map_handles, e_map_id *ma
 	{
 		long datum_index = datum_new(map_handles);
 
-		match_assert(THIS_FILE, 873, datum_index != NONE);
+		match_assert(THIS_FILE, 791, datum_index != NONE);
 
 		if (datum_index != NONE)
 		{

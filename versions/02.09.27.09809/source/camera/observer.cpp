@@ -338,7 +338,7 @@ static void observer_apply_camera_effect(long user_index)
 			}
 		}
 
-		match_assert_valid_real_vector3d_axes2(THIS_FILE, 285, &forward, &up);
+		match_assert_valid_real_vector3d_axes2(THIS_FILE, 286, &forward, &up);
 
 		if (!TEST_BIT(observer->last_command.flags, _observer_command_ignore_obstructions_bit))
 		{

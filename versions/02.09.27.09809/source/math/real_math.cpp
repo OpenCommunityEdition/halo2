@@ -3347,7 +3347,7 @@ long plane2d_clip_polygon(real_plane2d const *plane, bool clip_above, real epsil
 
 			if (above != last_above)
 			{
-				match_assert(THIS_FILE, 4119, clipped_point_count<maximum_clipped_point_count);
+				match_assert(THIS_FILE, 4126, clipped_point_count<maximum_clipped_point_count);
 
 				if (clipped_point_count >= maximum_clipped_point_count)
 				{
@@ -3404,7 +3404,7 @@ long plane3d_clip_polygon(real_plane3d const *plane, bool clip_above, real epsil
 
 			if (above != last_above)
 			{
-				match_assert(THIS_FILE, 4176, clipped_point_count<maximum_clipped_point_count);
+				match_assert(THIS_FILE, 4183, clipped_point_count<maximum_clipped_point_count);
 				if (clipped_point_count >= maximum_clipped_point_count)
 				{
 					break;

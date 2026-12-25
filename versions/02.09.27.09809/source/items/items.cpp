@@ -690,11 +690,11 @@ void item_in_unit_inventory(long item_index, long owner_unit_index)
 			object_freeze_node_orientations(item_index, false);
 		}
 
-		match_assert(THIS_FILE, 798, item->object.parent_object_index==NONE);
-		match_assert(THIS_FILE, 799, !TEST_FLAG(item->object.flags, _object_in_limbo_bit));
-		match_assert(THIS_FILE, 800, item->item.inventory_unit_index==NONE);
-		match_assert(THIS_FILE, 801, !TEST_FLAG(item->item.flags, _item_in_unit_inventory_bit));
-		match_assert(THIS_FILE, 802, !TEST_FLAG(item->item.flags, _item_hidden_in_unit_inventory_bit));
+		match_assert(THIS_FILE, 796, item->object.parent_object_index==NONE);
+		match_assert(THIS_FILE, 797, !TEST_FLAG(item->object.flags, _object_in_limbo_bit));
+		match_assert(THIS_FILE, 798, item->item.inventory_unit_index==NONE);
+		match_assert(THIS_FILE, 799, !TEST_FLAG(item->item.flags, _item_in_unit_inventory_bit));
+		match_assert(THIS_FILE, 800, !TEST_FLAG(item->item.flags, _item_hidden_in_unit_inventory_bit));
 
 		item->item.flags.set(_item_in_unit_inventory_bit, true);
 		item->item.flags.set(_item_ever_in_unit_inventory_bit, true);
@@ -728,9 +728,9 @@ void item_in_unit_inventory(long item_index, long owner_unit_index)
 	{
 		long previous_unit_index = item->item.inventory_unit_index;
 
-		match_assert(THIS_FILE, 849, TEST_FLAG(item->item.flags, _item_in_unit_inventory_bit));
-		match_assert(THIS_FILE, 850, !TEST_FLAG(item->item.flags, _item_hidden_in_unit_inventory_bit));
-		match_assert(THIS_FILE, 851, previous_unit_index!=NONE);
+		match_assert(THIS_FILE, 847, TEST_FLAG(item->item.flags, _item_in_unit_inventory_bit));
+		match_assert(THIS_FILE, 848, !TEST_FLAG(item->item.flags, _item_hidden_in_unit_inventory_bit));
+		match_assert(THIS_FILE, 849, previous_unit_index!=NONE);
 
 		if (game_is_campaign())
 		{
@@ -807,9 +807,9 @@ void item_hide_inventory(long item_index)
 {
 	item_datum *item = item_get(item_index);
 
-	match_assert(THIS_FILE, 948, TEST_FLAG(item->item.flags, _item_in_unit_inventory_bit));
-	match_assert(THIS_FILE, 949, !TEST_FLAG(item->item.flags, _item_hidden_in_unit_inventory_bit));
-	match_assert(THIS_FILE, 950, !TEST_FLAG(item->object.flags, _object_hidden_bit) || unit_does_not_show_readied_weapon(item->item.inventory_unit_index));
+	match_assert(THIS_FILE, 946, TEST_FLAG(item->item.flags, _item_in_unit_inventory_bit));
+	match_assert(THIS_FILE, 947, !TEST_FLAG(item->item.flags, _item_hidden_in_unit_inventory_bit));
+	match_assert(THIS_FILE, 948, !TEST_FLAG(item->object.flags, _object_hidden_bit) || unit_does_not_show_readied_weapon(item->item.inventory_unit_index));
 
 	if (item->object.parent_object_index != NONE)
 	{
@@ -826,10 +826,10 @@ void item_show_inventory_unattached(long item_index, long owner_unit_index)
 {
 	item_datum *item = item_get(item_index);
 
-	match_assert(THIS_FILE, 978, TEST_FLAG(item->item.flags, _item_in_unit_inventory_bit));
-	match_assert(THIS_FILE, 979, TEST_FLAG(item->item.flags, _item_hidden_in_unit_inventory_bit));
-	match_assert(THIS_FILE, 980, TEST_FLAG(item->object.flags, _object_hidden_bit));
-	match_assert(THIS_FILE, 981, item->object.parent_object_index==NONE);
+	match_assert(THIS_FILE, 976, TEST_FLAG(item->item.flags, _item_in_unit_inventory_bit));
+	match_assert(THIS_FILE, 977, TEST_FLAG(item->item.flags, _item_hidden_in_unit_inventory_bit));
+	match_assert(THIS_FILE, 978, TEST_FLAG(item->object.flags, _object_hidden_bit));
+	match_assert(THIS_FILE, 979, item->object.parent_object_index==NONE);
 
 	object_definition_predict_low(item->definition_index);
 
@@ -856,8 +856,8 @@ bool item_in_hand(long item_index)
 
 	if (item->item.flags.test(_item_in_unit_inventory_bit) && !item->item.flags.test(_item_hidden_in_unit_inventory_bit))
 	{
-		match_assert(THIS_FILE, 1021, item->item.inventory_unit_index!=NONE);
-		match_assert(THIS_FILE, 1022, !TEST_FLAG(item->object.flags, _object_hidden_bit) || unit_does_not_show_readied_weapon(item->item.inventory_unit_index));
+		match_assert(THIS_FILE, 1019, item->item.inventory_unit_index!=NONE);
+		match_assert(THIS_FILE, 1020, !TEST_FLAG(item->object.flags, _object_hidden_bit) || unit_does_not_show_readied_weapon(item->item.inventory_unit_index));
 
 		in_hand = true;
 	}
@@ -1031,7 +1031,7 @@ static void item_align_to_normal_and_point(long item_index, real_vector3d const 
 	item_datum *item = item_get(item_index);
 	object_marker marker;
 
-	match_assert(THIS_FILE, 1217, normal);
+	match_assert(THIS_FILE, 1236, normal);
 
 	if (item->object.parent_object_index == NONE
 		&& !item->item.flags.test(_item_in_unit_inventory_bit)
@@ -1074,7 +1074,7 @@ static void item_align_to_normal_and_point(long item_index, real_vector3d const 
 		normalize3d(&forward);
 		matrix4x3_from_point_and_vectors(&ground_point_matrix, position, &forward, normal);
 		ground_point_matrix.scale = item->object.scale;
-		match_assert_valid_real_matrix4x3(THIS_FILE, 1261, &ground_point_matrix);
+		match_assert_valid_real_matrix4x3(THIS_FILE, 1280, &ground_point_matrix);
 
 		object_align_marker_to_matrix(item_index, &marker, &ground_point_matrix);
 		*new_position = item->object.relative_position;

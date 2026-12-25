@@ -998,7 +998,7 @@ static bool bringing_party_upon_squad_join_item_selection_callback(e_controller_
 	bool result = true;
 	s_target_online_player target_player;
 	user_interface_get_target_player(&target_player);
-	match_assert(THIS_FILE, 1232, target_player.type==_target_online_player_type_online_friend);
+	match_assert(THIS_FILE, 1200, target_player.type==_target_online_player_type_online_friend);
 
 	switch (selected_index)
 	{

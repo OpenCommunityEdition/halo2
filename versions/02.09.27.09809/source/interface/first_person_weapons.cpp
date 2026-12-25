@@ -231,7 +231,7 @@ void first_person_weapons_initialize(void)
 		NULL,
 		sizeof(s_first_person_orientations) * k_number_of_users,
 		4);
-	match_assert(THIS_FILE, 285, first_person_weapons);
+	match_assert(THIS_FILE, 288, first_person_weapons);
 	status_lines_initialize(
 		g_first_person_weapon_status,
 		&debug_first_person_weapons,
@@ -514,7 +514,7 @@ long first_person_weapon_build_models(
 		}
 	}
 
-	match_assert(THIS_FILE, 689, model_count <= maximum_model_count);
+	match_assert(THIS_FILE, 692, model_count <= maximum_model_count);
 	return model_count;
 }
 
@@ -830,13 +830,13 @@ void first_person_weapons_handle_deleted_object(long object_index)
 
 static first_person_weapon *first_person_weapon_get(long user_index)
 {
-	match_assert(THIS_FILE, 1061, user_index>=0 && user_index<k_number_of_users);
+	match_assert(THIS_FILE, 1060, user_index>=0 && user_index<k_number_of_users);
 	return &first_person_weapons[user_index];
 }
 
 static first_person_weapon_data *first_person_weapon_get_weapon_data(struct first_person_weapon *first_person_weapon, long weapon_slot)
 {
-	match_assert(THIS_FILE, 1069, weapon_slot>=0 && weapon_slot<k_first_person_max_weapons);
+	match_assert(THIS_FILE, 1068, weapon_slot>=0 && weapon_slot<k_first_person_max_weapons);
 	return &first_person_weapon->weapon[weapon_slot];
 }
 
@@ -986,7 +986,7 @@ static void first_person_weapon_update(long user_index)
 
 		{
 			real_euler_angles2d const *player_facing = player_control_get_facing_angles(user_index);
-			match_assert(THIS_FILE, 1603, player_facing);
+			match_assert(THIS_FILE, 1602, player_facing);
 
 			if (TEST_BIT(first_person_weapon->flags, _first_person_facing_valid_bit))
 			{
@@ -1508,7 +1508,7 @@ static void first_person_weapon_start_interpolation(long user_index, long weapon
 	struct first_person_weapon *first_person_weapon = first_person_weapon_get(user_index);
 	first_person_weapon_data *weapon_data = first_person_weapon_get_weapon_data(first_person_weapon, weapon_slot);
 
-	match_assert(THIS_FILE, 1455, interpolation_time>0.0f);
+	match_assert(THIS_FILE, 1454, interpolation_time>0.0f);
 
 	if (TEST_BIT(first_person_weapon->flags, _first_person_node_orientations_valid_bit))
 	{
@@ -2149,7 +2149,7 @@ static void first_person_weapon_set_visibility(long user_index, long weapon_slot
 	{
 		if (visible)
 		{
-			match_assert(THIS_FILE, 2495, weapon_data->weapon_index!=NONE);
+			match_assert(THIS_FILE, 2498, weapon_data->weapon_index!=NONE);
 		}
 		SET_BIT(weapon_data->flags, _weapon_visible_bit, visible);
 	}

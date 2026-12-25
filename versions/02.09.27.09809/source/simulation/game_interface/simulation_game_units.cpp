@@ -1246,8 +1246,8 @@ real c_simulation_unit_enter_vehicle_event_definition::calculate_relevance(
 {
 	real relevance = 0.0f;
 
-	match_assert(THIS_FILE, 1699, event);
-	match_assert(THIS_FILE, 1700, telemetry_data);
+	match_assert(THIS_FILE, 1695, event);
+	match_assert(THIS_FILE, 1696, telemetry_data);
 
 	relevance = simulation_calculate_event_relevance(this, event, zero_relevance_distance, telemetry_data, NULL);
 
@@ -1586,8 +1586,8 @@ real c_simulation_unit_board_vehicle_event_definition::calculate_relevance(
 {
 	real relevance = 0.0f;
 
-	match_assert(THIS_FILE, 2136, event);
-	match_assert(THIS_FILE, 2137, telemetry_data);
+	match_assert(THIS_FILE, 2123, event);
+	match_assert(THIS_FILE, 2124, telemetry_data);
 
 	relevance = simulation_calculate_event_relevance(this, event, zero_relevance_distance, telemetry_data, NULL);
 
@@ -1803,8 +1803,8 @@ real c_simulation_unit_grenade_initiate_event_definition::calculate_relevance(
 {
 	real relevance = 0.0f;
 
-	match_assert(THIS_FILE, 2412, event);
-	match_assert(THIS_FILE, 2413, telemetry_data);
+	match_assert(THIS_FILE, 2399, event);
+	match_assert(THIS_FILE, 2400, telemetry_data);
 
 	relevance = simulation_calculate_event_relevance(this, event, zero_relevance_distance, telemetry_data, NULL);
 
@@ -1954,8 +1954,8 @@ real c_simulation_unit_grenade_release_event_definition::calculate_relevance(
 {
 	real relevance = 0.0f;
 
-	match_assert(THIS_FILE, 2601, event);
-	match_assert(THIS_FILE, 2602, telemetry_data);
+	match_assert(THIS_FILE, 2588, event);
+	match_assert(THIS_FILE, 2589, telemetry_data);
 
 	relevance = simulation_calculate_event_relevance(this, event, zero_relevance_distance, telemetry_data, NULL);
 
@@ -1981,11 +1981,11 @@ void c_simulation_unit_grenade_release_event_definition::event_payload_encode(
 {
 	s_simulation_unit_grenade_release_event_data const *unit_grenade_release_data = (s_simulation_unit_grenade_release_event_data const *)payload;
 
-	match_assert(THIS_FILE, 2649, payload_size==sizeof(struct s_simulation_unit_grenade_release_event_data));
-	match_assert(THIS_FILE, 2650, payload);
-	match_assert(THIS_FILE, 2651, packet);
+	match_assert(THIS_FILE, 2636, payload_size==sizeof(struct s_simulation_unit_grenade_release_event_data));
+	match_assert(THIS_FILE, 2637, payload);
+	match_assert(THIS_FILE, 2638, packet);
 
-	match_assert(THIS_FILE, 2653, unit_grenade_release_data->grenade_type>=0 && unit_grenade_release_data->grenade_type<k_unit_grenade_types_count);
+	match_assert(THIS_FILE, 2640, unit_grenade_release_data->grenade_type>=0 && unit_grenade_release_data->grenade_type<k_unit_grenade_types_count);
 	packet->write_integer("grenade-type", unit_grenade_release_data->grenade_type, 1);
 	simulation_write_quantized_position(packet, &unit_grenade_release_data->aiming_origin, 16, false);
 	packet->write_unit_vector("aiming-vector", &unit_grenade_release_data->aiming_vector);
@@ -1999,9 +1999,9 @@ bool c_simulation_unit_grenade_release_event_definition::event_payload_decode(
 	s_simulation_unit_grenade_release_event_data *unit_grenade_release_data = (s_simulation_unit_grenade_release_event_data *)payload;
 	bool decode_success = true;
 
-	match_assert(THIS_FILE, 2672, payload_size==sizeof(struct s_simulation_unit_grenade_release_event_data));
-	match_assert(THIS_FILE, 2673, payload);
-	match_assert(THIS_FILE, 2674, packet);
+	match_assert(THIS_FILE, 2659, payload_size==sizeof(struct s_simulation_unit_grenade_release_event_data));
+	match_assert(THIS_FILE, 2660, payload);
+	match_assert(THIS_FILE, 2661, packet);
 
 	unit_grenade_release_data->grenade_type = (short)packet->read_integer("grenade-type", 1);
 	simulation_read_quantized_position(packet, &unit_grenade_release_data->aiming_origin, 16);
@@ -2112,8 +2112,8 @@ real c_simulation_unit_melee_damage_event_definition::calculate_relevance(
 {
 	real relevance = 0.0f;
 
-	match_assert(THIS_FILE, 2810, event);
-	match_assert(THIS_FILE, 2811, telemetry_data);
+	match_assert(THIS_FILE, 2797, event);
+	match_assert(THIS_FILE, 2798, telemetry_data);
 
 	relevance = simulation_calculate_event_relevance(this, event, zero_relevance_distance, telemetry_data, NULL);
 
@@ -2338,8 +2338,8 @@ real c_simulation_unit_melee_initiate_event_definition::calculate_relevance(
 {
 	real relevance = 0.0f;
 
-	match_assert(THIS_FILE, 3091, event);
-	match_assert(THIS_FILE, 3092, telemetry_data);
+	match_assert(THIS_FILE, 3074, event);
+	match_assert(THIS_FILE, 3075, telemetry_data);
 
 	relevance = simulation_calculate_event_relevance(this, event, zero_relevance_distance, telemetry_data, NULL);
 
@@ -2497,8 +2497,8 @@ real c_simulation_vehicle_flip_event_definition::calculate_relevance(
 {
 	real relevance = 0.0f;
 
-	match_assert(THIS_FILE, 3293, event);
-	match_assert(THIS_FILE, 3294, telemetry_data);
+	match_assert(THIS_FILE, 3276, event);
+	match_assert(THIS_FILE, 3277, telemetry_data);
 
 	relevance = simulation_calculate_event_relevance(this, event, zero_relevance_distance, telemetry_data, NULL);
 

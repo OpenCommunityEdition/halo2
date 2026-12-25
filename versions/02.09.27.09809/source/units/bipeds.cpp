@@ -2848,7 +2848,7 @@ static bool biped_start_relaxation(long biped_index, bool perform_z_fixup)
 		object_disconnect_from_physics(biped_index);
 	}
 
-	match_assert(THIS_FILE, 3638, !havok_component->is_physics_model_havok_component());
+	match_assert(THIS_FILE, 3640, !havok_component->is_physics_model_havok_component());
 
 	object_get_origin(biped_index, &safe_position);
 	point_from_line3d(&safe_position, real_vector3d_from_hkVector4_in_place(&dead_sphere->transform_shape.getTransform().getTranslation()), 1.0f, &safe_position);
@@ -2895,7 +2895,7 @@ static void biped_exit_relaxation(long biped_index, bool fixup_position)
 	biped_datum *biped = biped_get(biped_index);
 	bool const was_in_ragdoll = biped->biped.relaxation_state == _biped_relaxation_state_in_progress;
 
-	match_assert(THIS_FILE, 3690, biped->object.parent_object_index==NONE);
+	match_assert(THIS_FILE, 3692, biped->object.parent_object_index==NONE);
 
 	if (object_node_orientations_frozen(biped_index))
 	{
@@ -3032,14 +3032,14 @@ static bool biped_bring_rigid_body_to_safe_position(long biped_index, real_point
 
 				if (!pivot_is_inside)
 				{
-					collision_log_begin_user(THIS_FILE, 3852, _collision_user_ragdoll);
+					collision_log_begin_user(THIS_FILE, 3854, _collision_user_ragdoll);
 					pivot_collided = collision_test_vector(_collision_test_ragdoll_bring_inside_world_flags, safe_position, &safe_position_to_pivot_vector, biped_index, NONE, &collision);
 					collision_log_end_user(THIS_FILE, 3854);
 				}
 
 				if (pivot_collided)
 				{
-					match_assert(THIS_FILE, 3859, pivot_distance>_valid_real_epsilon);
+					match_assert(THIS_FILE, 3861, pivot_distance>_valid_real_epsilon);
 
 					real collision_distance = collision.t * pivot_distance;
 
@@ -3116,8 +3116,8 @@ static bool biped_bring_ragdoll_inside_world_recursive(long biped_index, real_po
 	c_havok_component *havok_component = havok_component_get(biped->object.havok_component_index);
 	bool success = true;
 
-	match_assert(THIS_FILE, 3947, IN_RANGE(parent_rigid_body_index, 0, havok_component->get_rigid_body_count()-1));
-	match_assert(THIS_FILE, 3948, BIT_VECTOR_TEST_FLAG(havok_componet_rigid_bodies_fixed_bit_vector, parent_rigid_body_index));
+	match_assert(THIS_FILE, 3949, IN_RANGE(parent_rigid_body_index, 0, havok_component->get_rigid_body_count()-1));
+	match_assert(THIS_FILE, 3950, BIT_VECTOR_TEST_FLAG(havok_componet_rigid_bodies_fixed_bit_vector, parent_rigid_body_index));
 
 	for (long constraint_index = 0; constraint_index < havok_component->get_constraint_count(); constraint_index++)
 	{
@@ -3127,7 +3127,7 @@ static bool biped_bring_ragdoll_inside_world_recursive(long biped_index, real_po
 
 		havok_component->get_constraint_rigid_bodies(constraint_index, &rigid_body_index_a, &rigid_body_index_b);
 
-		match_assert(THIS_FILE, 3958, rigid_body_index_a!=rigid_body_index_b);
+		match_assert(THIS_FILE, 3960, rigid_body_index_a!=rigid_body_index_b);
 
 		if (rigid_body_index_a == parent_rigid_body_index)
 		{
@@ -3140,7 +3140,7 @@ static bool biped_bring_ragdoll_inside_world_recursive(long biped_index, real_po
 
 		if (next_rigid_body_index != NONE)
 		{
-			match_assert(THIS_FILE, 3972, IN_RANGE(next_rigid_body_index, 0, havok_component->get_rigid_body_count()-1));
+			match_assert(THIS_FILE, 3974, IN_RANGE(next_rigid_body_index, 0, havok_component->get_rigid_body_count()-1));
 
 			if (!BIT_VECTOR_TEST_FLAG(havok_componet_rigid_bodies_fixed_bit_vector, next_rigid_body_index))
 			{
@@ -3316,7 +3316,7 @@ static bool biped_update_moving(long biped_index, unit_animation_control_data *a
 
 				havok_object_rebuild(biped_index);
 				biped->biped.flags.set(_biped_invisible_crouched_uber_melee_bit, true);
-				match_assert(THIS_FILE, 4190, IN_RANGE(iteratons, CHAR_MIN, CHAR_MAX));
+				match_assert(THIS_FILE, 4192, IN_RANGE(iteratons, CHAR_MIN, CHAR_MAX));
 				biped->biped.uber_melee_offset_ticks = (char)iteratons;
 				biped->biped.flags.set(_biped_invisible_crouched_uber_melee_offset_bit, true);
 			}
@@ -3499,7 +3499,7 @@ static bool biped_update_stun(long biped_index)
 		biped_enter_default_physics(biped_index);
 		unit_animation_set_seat_and_state(biped_index, _string_id_default, _string_id_default, 0.0f, FLAG(_allow_default_state_bit));
 		object_freeze_node_orientations(biped_index, false);
-		match_assert(THIS_FILE, 4297, biped->biped.physics.get_mode()!=c_character_physics_component::_mode_dead);
+		match_assert(THIS_FILE, 4300, biped->biped.physics.get_mode()!=c_character_physics_component::_mode_dead);
 		if (biped->biped.physics.get_mode() == c_character_physics_component::_mode_flying)
 		{
 			biped->biped.physics.get_mode_flying()->disable_turning();
@@ -3667,7 +3667,7 @@ static void biped_falling_danger(long biped_index)
 
 				falling_to_death = true;
 
-				collision_log_begin_user(THIS_FILE, 4505, _collision_user_bipeds);
+				collision_log_begin_user(THIS_FILE, 4508, _collision_user_bipeds);
 				found_surface = biped_find_surface(biped_index, NONE, NONE, 6.0f, NULL, global_down3d, &ground_point, NULL, NULL, NULL, NULL, NULL);
 				collision_log_end_user(THIS_FILE, 4507);
 
@@ -3741,7 +3741,7 @@ static void biped_vehicle_speech(long biped_index)
 
 				biped->biped.last_falling_communication_time = current_time;
 
-				collision_log_begin_user(THIS_FILE, 4585, _collision_user_bipeds);
+				collision_log_begin_user(THIS_FILE, 4588, _collision_user_bipeds);
 				if (!biped_find_surface(biped_index, NONE, NONE, 8.0f, NULL, global_down3d, NULL, NULL, NULL, NULL, NULL, NULL))
 				{
 					real_vector3d falling_direction;
@@ -3836,7 +3836,7 @@ static void biped_falling_damage(long biped_index)
 			}
 		}
 
-		match_assert(THIS_FILE, 4732, !game_is_predicted());
+		match_assert(THIS_FILE, 4735, !game_is_predicted());
 
 		if (cheat.jetpack && biped->unit.player_index != NONE)
 		{
@@ -4158,7 +4158,7 @@ static void biped_update_landing(long biped_index, unit_animation_control_data *
 	biped_datum *biped = biped_get(biped_index);
 	bool finished;
 
-	match_assert(THIS_FILE, 5119, biped->biped.landing!=NONE);
+	match_assert(THIS_FILE, 5123, biped->biped.landing!=NONE);
 
 	biped->biped.landing_recovery_counter = biped->biped.landing_recovery_counter + 1;
 	finished = IN_RANGE(biped->biped.landing_recovery_counter, biped->biped.landing_recovery_time, 1);
@@ -4377,7 +4377,7 @@ void biped_died(long biped_index, long death_acceleration_node_index, real_vecto
 	c_profile_section_scoped profile_scope(&profile_section_biped_died);
 	biped_datum *biped = biped_get(biped_index);
 
-	match_assert(THIS_FILE, 5401, game_is_predicted()||TEST_FLAG(biped->object.damage_flags, _object_dead_bit));
+	match_assert(THIS_FILE, 5405, game_is_predicted()||TEST_FLAG(biped->object.damage_flags, _object_dead_bit));
 
 	if (biped->biped.physics.get_mode() != c_character_physics_component::_mode_dead)
 	{
@@ -4510,7 +4510,7 @@ static void biped_make_footstep(long biped_index, e_effect_type effect_type, e_c
 	biped_definition *biped_definition = biped_definition_get(biped->definition_index);
 	real_point3d contact_point;
 
-	collision_log_begin_user(THIS_FILE, 5562, _collision_user_bipeds);
+	collision_log_begin_user(THIS_FILE, 5566, _collision_user_bipeds);
 
 	if (biped->biped.physics.get_mode() == c_character_physics_component::_mode_ground && biped_definition->object.material_effects.index != NONE)
 	{
@@ -4977,8 +4977,8 @@ static c_character_physics_component::e_mode biped_get_default_movement_type(lon
 
 static void biped_get_sentinel_animation_node_position_and_velocity(long biped_index, real_point3d *position, real_vector3d *velocity)
 {
-	match_assert(THIS_FILE, 6071, position);
-	match_assert(THIS_FILE, 6072, velocity);
+	match_assert(THIS_FILE, 6075, position);
+	match_assert(THIS_FILE, 6076, velocity);
 
 	biped_datum *biped = biped_get(biped_index);
 	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(biped_index, biped, &biped->object.animation_manager);
@@ -5061,7 +5061,7 @@ static void biped_calculate_melee_target_parameters(long biped_index, long biped
 	real_point3d target_position;
 	real_vector3d aim_vector_to_target;
 
-	match_assert(THIS_FILE, 6166, parameters!=NULL);
+	match_assert(THIS_FILE, 6170, parameters!=NULL);
 
 	biped_get_physics_pill_from_definition(biped_index, &base, &height, &width);
 	biped_get_sight_position(biped_index, _unit_estimate_none, NULL, NULL, NULL, &sight_position);
@@ -5078,7 +5078,7 @@ static void biped_calculate_melee_target_parameters(long biped_index, long biped
 		real_point3d closest_object_point;
 		real closest_point_distance;
 
-		match_assert(THIS_FILE, 6180, TEST_BIT(_object_mask_physically_simulated, object_get_type(biped_melee_target_index)));
+		match_assert(THIS_FILE, 6184, TEST_BIT(_object_mask_physically_simulated, object_get_type(biped_melee_target_index)));
 
 		if (calculate_closest_points_between_havok_components(biped->object.havok_component_index, target_object->object.havok_component_index, &closest_biped_point, &closest_object_point, &closest_point_distance))
 		{

@@ -1102,7 +1102,7 @@ static bool aim_assist_clear_line_of_sight(real_point3d const *p0, real_point3d 
 {
 	bool visible = false;
 
-	collision_log_begin_user(THIS_FILE, 1296, _collision_user_aim_assist);
+	collision_log_begin_user(THIS_FILE, 1300, _collision_user_aim_assist);
 
 	collision_result collision;
 

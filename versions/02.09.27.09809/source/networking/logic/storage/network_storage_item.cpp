@@ -90,7 +90,7 @@ c_network_storage_item_interface::c_network_storage_item_interface(
 
 c_network_storage_item_interface::~c_network_storage_item_interface()
 {
-	match_assert(THIS_FILE, 102, TEST_BIT(m_state_flags, _network_storage_item_state_static) || m_type == _network_storage_item_invalid_type);
+	match_assert(THIS_FILE, 92, TEST_BIT(m_state_flags, _network_storage_item_state_static) || m_type == _network_storage_item_invalid_type);
 }
 
 void c_network_storage_item_interface::initialize_with_temp_buffer_use(
@@ -107,22 +107,22 @@ void c_network_storage_item_interface::initialize(
 	s_network_storage_file_header *buffer,
 	unsigned long buffer_size)
 {
-	match_assert(THIS_FILE, 120, m_type == _network_storage_item_invalid_type);
-	match_assert(THIS_FILE, 121, type != _network_storage_item_invalid_type);
-	match_assert(THIS_FILE, 122, definition != NULL);
-	match_assert(THIS_FILE, 123, definition->online_filename != NULL);
+	match_assert(THIS_FILE, 109, m_type == _network_storage_item_invalid_type);
+	match_assert(THIS_FILE, 110, type != _network_storage_item_invalid_type);
+	match_assert(THIS_FILE, 111, definition != NULL);
+	match_assert(THIS_FILE, 112, definition->online_filename != NULL);
 
 	if (type == _network_storage_item_package_file)
 	{
-		match_assert(THIS_FILE, 128, definition->local_directory != NULL);
-		match_assert(THIS_FILE, 129, buffer == NULL);
-		match_assert(THIS_FILE, 130, buffer_size == 0);
+		match_assert(THIS_FILE, 117, definition->local_directory != NULL);
+		match_assert(THIS_FILE, 118, buffer == NULL);
+		match_assert(THIS_FILE, 119, buffer_size == 0);
 	}
 	else
 	{
-		match_assert(THIS_FILE, 134, definition->local_directory == NULL);
-		match_assert(THIS_FILE, 135, type==_network_storage_item_temp_buffer || buffer != NULL);
-		match_assert(THIS_FILE, 136, type==_network_storage_item_temp_buffer || buffer_size > sizeof(s_network_storage_file_header));
+		match_assert(THIS_FILE, 123, definition->local_directory == NULL);
+		match_assert(THIS_FILE, 124, type==_network_storage_item_temp_buffer || buffer != NULL);
+		match_assert(THIS_FILE, 125, type==_network_storage_item_temp_buffer || buffer_size > sizeof(s_network_storage_file_header));
 	}
 
 	m_definition = definition;
@@ -165,9 +165,9 @@ void c_network_storage_item_interface::dispose()
 
 void c_network_storage_item_interface::set_temp_buffer_size(unsigned long size)
 {
-	match_assert(THIS_FILE, 189, valid());
-	match_assert(THIS_FILE, 190, m_type == _network_storage_item_temp_buffer);
-	match_assert(THIS_FILE, 191, m_buffer == NULL);
+	match_assert(THIS_FILE, 173, valid());
+	match_assert(THIS_FILE, 174, m_type == _network_storage_item_temp_buffer);
+	match_assert(THIS_FILE, 175, m_buffer == NULL);
 	match_assert(THIS_FILE, 176, size>=sizeof(s_network_storage_file_header));
 
 	m_temp_buffer_size = size;
@@ -212,8 +212,8 @@ bool c_network_storage_item_interface::allocate_temp_buffer(s_network_storage_fi
 
 void c_network_storage_item_interface::dispose_temp_buffer()
 {
-	match_assert(THIS_FILE, 262, valid());
-	match_assert(THIS_FILE, 263, m_type == _network_storage_item_temp_buffer);
+	match_assert(THIS_FILE, 216, valid());
+	match_assert(THIS_FILE, 217, m_type == _network_storage_item_temp_buffer);
 
 	if (m_buffer != NULL)
 	{
@@ -253,7 +253,7 @@ bool c_network_storage_item_interface::locked() const
 
 bool c_network_storage_item_interface::download_in_progress() const
 {
-	match_assert(THIS_FILE, 308, valid());
+	match_assert(THIS_FILE, 257, valid());
 	return m_current_action == _network_storage_item_downloading;
 }
 
@@ -277,7 +277,7 @@ word c_network_storage_item_interface::get_state_flags() const
 
 short c_network_storage_item_interface::get_type() const
 {
-	match_assert(THIS_FILE, 332, valid());
+	match_assert(THIS_FILE, 281, valid());
 	return m_type;
 }
 
@@ -289,7 +289,7 @@ word c_network_storage_item_interface::get_online_action_flags() const
 
 short c_network_storage_item_interface::get_current_action() const
 {
-	match_assert(THIS_FILE, 344, valid());
+	match_assert(THIS_FILE, 293, valid());
 	return m_current_action;
 }
 
@@ -301,13 +301,13 @@ short c_network_storage_item_interface::get_last_action() const
 
 short c_network_storage_item_interface::get_last_result() const
 {
-	match_assert(THIS_FILE, 356, valid());
+	match_assert(THIS_FILE, 305, valid());
 	return m_last_result;
 }
 
 e_controller_index c_network_storage_item_interface::get_controller_index() const
 {
-	match_assert(THIS_FILE, 362, valid());
+	match_assert(THIS_FILE, 311, valid());
 	return m_controller_index;
 }
 
@@ -319,13 +319,13 @@ s_xuid c_network_storage_item_interface::get_source_xuid() const
 
 long c_network_storage_item_interface::get_queue_id() const
 {
-	match_assert(THIS_FILE, 374, valid());
+	match_assert(THIS_FILE, 323, valid());
 	return m_queue_id;
 }
 
 long c_network_storage_item_interface::get_online_task_status() const
 {
-	match_assert(THIS_FILE, 396, valid());
+	match_assert(THIS_FILE, 330, valid());
 
 	long online_task_status = 0;
 
@@ -339,8 +339,8 @@ long c_network_storage_item_interface::get_online_task_status() const
 
 bool c_network_storage_item_interface::get_online_progress_ratio(real *progress_ratio) const
 {
-	match_assert(THIS_FILE, 410, valid());
-	match_assert(THIS_FILE, 411, progress_ratio);
+	match_assert(THIS_FILE, 344, valid());
+	match_assert(THIS_FILE, 345, progress_ratio);
 
 	bool result = false;
 
@@ -356,13 +356,13 @@ bool c_network_storage_item_interface::begin_download(e_controller_index control
 {
 	bool success = false;
 
-	match_assert(THIS_FILE, 431, valid());
-	match_assert(THIS_FILE, 432, controller_index>=0);
-	match_assert(THIS_FILE, 433, controller_index<k_number_of_controllers);
+	match_assert(THIS_FILE, 365, valid());
+	match_assert(THIS_FILE, 366, controller_index>=0);
+	match_assert(THIS_FILE, 367, controller_index<k_number_of_controllers);
 
 	if (get_current_action() == _network_storage_item_idle)
 	{
-		match_assert(THIS_FILE, 439, m_queue_id == NONE);
+		match_assert(THIS_FILE, 373, m_queue_id == NONE);
 
 		m_controller_index = controller_index;
 		m_source_xuid = source_xuid;
@@ -448,8 +448,8 @@ void c_network_storage_item_interface::notify_task_completed(e_network_storage_q
 {
 	static long x_download_warning_count = 0;
 
-	match_assert(THIS_FILE, 543, valid());
-	match_assert(THIS_FILE, 545, m_current_action != _network_storage_item_idle);
+	match_assert(THIS_FILE, 477, valid());
+	match_assert(THIS_FILE, 479, m_current_action != _network_storage_item_idle);
 
 	bool success = false;
 	m_last_action = m_current_action;
@@ -636,9 +636,9 @@ e_network_storage_queue_task_result c_network_storage_item_interface::validate_b
 
 unsigned long c_network_storage_item_interface::get_total_size() const
 {
-	match_assert(THIS_FILE, 803, valid());
-	match_assert(THIS_FILE, 804, m_buffer);
-	match_assert(THIS_FILE, 805, m_buffer_size>sizeof(s_network_storage_file_header));
+	match_assert(THIS_FILE, 727, valid());
+	match_assert(THIS_FILE, 728, m_buffer);
+	match_assert(THIS_FILE, 729, m_buffer_size>sizeof(s_network_storage_file_header));
 
 	return m_buffer_size;
 }
@@ -654,8 +654,8 @@ unsigned long c_network_storage_item_interface::get_payload_size() const
 
 s_network_storage_file_header const *c_network_storage_item_interface::get_file_header() const
 {
-	match_assert(THIS_FILE, 846, valid());
-	match_assert(THIS_FILE, 847, m_buffer);
+	match_assert(THIS_FILE, 745, valid());
+	match_assert(THIS_FILE, 746, m_buffer);
 
 	return m_buffer;
 }
@@ -701,8 +701,8 @@ char const *c_network_storage_item_interface::get_local_package_directory() cons
 
 unsigned long generate_checksum_for_network_storage_file(s_network_storage_file_header const *buffer, long buffer_size)
 {
-	match_assert(THIS_FILE, 921, buffer_size > sizeof(s_network_storage_file_header));
-	match_assert(THIS_FILE, 922, buffer);
+	match_assert(THIS_FILE, 820, buffer_size > sizeof(s_network_storage_file_header));
+	match_assert(THIS_FILE, 821, buffer);
 
 	long crc_byte_count = buffer_size - sizeof(buffer->network_storage_crc_value);
 	byte const *crc_buffer = (byte const *)buffer;
@@ -721,8 +721,8 @@ bool create_network_storage_buffer_file(
 	s_network_storage_file_header *file_contents,
 	long file_size)
 {
-	match_assert(THIS_FILE, 943, file_size>0);
-	match_assert(THIS_FILE, 944, file_contents);
+	match_assert(THIS_FILE, 842, file_size>0);
+	match_assert(THIS_FILE, 843, file_contents);
 
 	bool result = false;
 
@@ -780,9 +780,9 @@ void c_network_storage_item_interface::fake_successful_download_settings()
 
 void c_network_storage_item_interface::fake_successful_download_using_default_proc()
 {
-	match_assert(THIS_FILE, 1018, valid());
-	match_assert(THIS_FILE, 1019, m_definition!=NULL);
-	match_assert(THIS_FILE, 1020, m_definition->online_filename!=NULL);
+	match_assert(THIS_FILE, 917, valid());
+	match_assert(THIS_FILE, 918, m_definition!=NULL);
+	match_assert(THIS_FILE, 919, m_definition->online_filename!=NULL);
 
 	if (use_default_data_proc())
 	{

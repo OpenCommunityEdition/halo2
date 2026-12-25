@@ -290,7 +290,7 @@ void c_custom_game_profile_list::custom_game_profile_selected(s_event_record *co
 							{
 								user_interface_begin_variant_editing(new_variant_index, &new_variant);
 								edit_variant = user_interface_get_edit_variant();
-								match_assert(THIS_FILE, 297, edit_variant!=NULL);
+								match_assert(THIS_FILE, 329, edit_variant!=NULL);
 
 								if (edit_variant != NULL)
 								{

@@ -356,7 +356,7 @@ unsigned long c_function_definition::evaluate_color(real input) const
 	{
 		s_function_definition_internal const *internal = get_internal(m_data.address);
 
-		match_vassert(THIS_FILE, 530, internal->m_color_graph_type < k_function_color_graph_type_count,
+		match_vassert(THIS_FILE, 532, internal->m_color_graph_type < k_function_color_graph_type_count,
 			"c_function_definition::evaluate_color - invalid field type");
 
 		if (internal->m_function_type != _function_type_constant ||

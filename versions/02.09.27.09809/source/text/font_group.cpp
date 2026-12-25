@@ -203,7 +203,7 @@ void font_initialize(void)
 		}
 		else
 		{
-			match_vwarn(THIS_FILE, 592, false, "NO FONTS (or you need to set your working directory!) - failed to load maps\\fonts\\font_table.txt");
+			match_vwarn(THIS_FILE, 601, false, "NO FONTS (or you need to set your working directory!) - failed to load maps\\fonts\\font_table.txt");
 		}
 
 		g_fonts_initialized = true;

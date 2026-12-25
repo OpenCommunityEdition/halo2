@@ -26,7 +26,7 @@ file_parser::file_parser(char *file_data)
 
 bool file_parser::try_to_advance_line(void)
 {
-	match_assert(THIS_FILE, 30, data);
+	match_assert(THIS_FILE, 33, data);
 
 	line = NULL;
 	end_of_line = false;

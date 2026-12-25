@@ -177,8 +177,8 @@ bool c_simulation_item_entity_definition::get_object_interpolation_data(long sta
 {
 	s_simulation_item_state_data const *item_state_data = (s_simulation_item_state_data const *)state_data;
 
-	match_assert(THIS_FILE, 272, state_data_size==sizeof(struct s_simulation_item_state_data));
-	match_assert(THIS_FILE, 273, object_interpolation_data_out);
+	match_assert(THIS_FILE, 251, state_data_size==sizeof(struct s_simulation_item_state_data));
+	match_assert(THIS_FILE, 252, object_interpolation_data_out);
 
 	*object_interpolation_data_out = item_state_data->object_state.interpolation_data;
 
@@ -189,8 +189,8 @@ void c_simulation_item_entity_definition::set_object_interpolation_data(long sta
 {
 	s_simulation_item_state_data *item_state_data = (s_simulation_item_state_data *)state_data;
 
-	match_assert(THIS_FILE, 287, state_data_size==sizeof(struct s_simulation_item_state_data));
-	match_assert(THIS_FILE, 288, object_interpolation_data);
+	match_assert(THIS_FILE, 266, state_data_size==sizeof(struct s_simulation_item_state_data));
+	match_assert(THIS_FILE, 267, object_interpolation_data);
 
 	item_state_data->object_state.interpolation_data = *object_interpolation_data;
 }
@@ -202,7 +202,7 @@ bool c_simulation_item_entity_definition::entity_can_be_created(s_simulation_ent
 
 void c_simulation_item_entity_definition::creation_minimum_required_bits(s_simulation_entity const *entity, s_simulation_view_telemetry_data const *telemetry_data, long *minimum_required_bits)
 {
-	match_assert(THIS_FILE, 307, minimum_required_bits);
+	match_assert(THIS_FILE, 286, minimum_required_bits);
 
 	*minimum_required_bits = object_creation_required_bits();
 }
@@ -211,7 +211,7 @@ void c_simulation_item_entity_definition::write_creation_description_to_string(s
 {
 	real relevance = 0.0f;
 
-	match_assert(THIS_FILE, 344, buffer);
+	match_assert(THIS_FILE, 323, buffer);
 
 	simulation_calculate_entity_creation_priority(entity, telemetry_data, &relevance);
 	csnzprintf(buffer, buffer_length, "item creation: relevance=%5.3f", relevance);
@@ -221,9 +221,9 @@ void c_simulation_item_entity_definition::entity_creation_encode(long creation_d
 {
 	s_simulation_item_creation_data const *item_creation_data = (s_simulation_item_creation_data const *)creation_data;
 
-	match_assert(THIS_FILE, 362, creation_data_size==sizeof(struct s_simulation_item_creation_data));
-	match_assert(THIS_FILE, 363, creation_data);
-	match_assert(THIS_FILE, 364, packet);
+	match_assert(THIS_FILE, 341, creation_data_size==sizeof(struct s_simulation_item_creation_data));
+	match_assert(THIS_FILE, 342, creation_data);
+	match_assert(THIS_FILE, 343, packet);
 
 	packet->push_structure("item-creation", NONE, 0);
 	object_creation_encode(&item_creation_data->object_creation, packet);
@@ -234,9 +234,9 @@ bool c_simulation_item_entity_definition::entity_creation_decode(long creation_d
 {
 	s_simulation_item_creation_data *item_creation_data = (s_simulation_item_creation_data *)creation_data;
 
-	match_assert(THIS_FILE, 385, creation_data_size==sizeof(struct s_simulation_item_creation_data));
-	match_assert(THIS_FILE, 386, creation_data);
-	match_assert(THIS_FILE, 387, packet);
+	match_assert(THIS_FILE, 364, creation_data_size==sizeof(struct s_simulation_item_creation_data));
+	match_assert(THIS_FILE, 365, creation_data);
+	match_assert(THIS_FILE, 366, packet);
 
 	packet->push_structure("item-creation", NONE, 0);
 	bool object_success = object_creation_decode(&item_creation_data->object_creation, packet);
@@ -253,7 +253,7 @@ bool c_simulation_item_entity_definition::entity_creation_lossy_compare(void *cr
 	s_simulation_item_creation_data *item_creation_data_a = (s_simulation_item_creation_data *)creation_data_a;
 	s_simulation_item_creation_data *item_creation_data_b = (s_simulation_item_creation_data *)creation_data_b;
 
-	match_assert(THIS_FILE, 410, creation_data_size==sizeof(struct s_simulation_item_creation_data));
+	match_assert(THIS_FILE, 389, creation_data_size==sizeof(struct s_simulation_item_creation_data));
 
 	return object_creation_compare(&item_creation_data_a->object_creation, &item_creation_data_b->object_creation);
 }

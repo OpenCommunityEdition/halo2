@@ -127,8 +127,8 @@ void c_life_cycle_state_handler_pre_game::enter(
 	long entry_data_size,
 	void *entry_data)
 {
-	match_assert(THIS_FILE, 132, entry_data_size==0);
-	match_assert(THIS_FILE, 133, entry_data==NULL);
+	match_assert(THIS_FILE, 131, entry_data_size==0);
+	match_assert(THIS_FILE, 132, entry_data==NULL);
 	c_life_cycle_state_handler::enter(from, 0, NULL);
 	m_last_countdown_timer = NONE;
 	m_last_countdown_timestamp = 0;

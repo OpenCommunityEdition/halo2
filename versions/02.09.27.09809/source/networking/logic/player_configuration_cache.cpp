@@ -1226,7 +1226,7 @@ void player_configuration_cache_add_upload_requests(
 	long *stats_used,
 	long *stat_strings_used)
 {
-	match_assert(THIS_FILE, 1398, g_player_configuration_cache_initialized);
+	match_assert(THIS_FILE, 1358, g_player_configuration_cache_initialized);
 
 	long spec_index = 0;
 	long stat_index = 0;
@@ -1253,8 +1253,8 @@ void player_configuration_cache_add_upload_requests(
 				spec_index++;
 				available_spec_slots--;
 
-				match_assert(THIS_FILE, 1435, available_stat_slots);
-				match_assert(THIS_FILE, 1436, available_stat_strings);
+				match_assert(THIS_FILE, 1388, available_stat_slots);
+				match_assert(THIS_FILE, 1389, available_stat_strings);
 				csmemcpy(stat_strings[string_index].string, member->player_name, sizeof(member->player_name));
 				stats[stat_index].identifier = _leaderboard_statistic_player_name;
 				stats[stat_index].type = _online_stat_type_string;
@@ -1266,7 +1266,7 @@ void player_configuration_cache_add_upload_requests(
 
 				for (long long_index = 0; long_index < k_online_player_configuration_long_stat_count; long_index++)
 				{
-					match_assert(THIS_FILE, 1453, available_stat_slots);
+					match_assert(THIS_FILE, 1406, available_stat_slots);
 					stats[stat_index].identifier = (e_leaderboard_statistic)(long_index + 1);
 					stats[stat_index].type = _online_stat_type_long;
 					stats[stat_index].long_value = long_values.values[long_index];
@@ -1299,7 +1299,7 @@ void player_configuration_cache_add_upload_requests(
 
 void player_configuration_cache_process_uploaded_stats(long spec_count, s_online_stat_spec *specs)
 {
-	match_assert(THIS_FILE, 1488, g_player_configuration_cache_initialized);
+	match_assert(THIS_FILE, 1440, g_player_configuration_cache_initialized);
 
 	for (long index = 0; index < spec_count; index++)
 	{
@@ -1341,8 +1341,8 @@ void player_configuration_cache_process_uploaded_stats(long spec_count, s_online
 
 void player_configuration_cache_fill_appearance_data(s_player_appearance *player_appearance, s_cached_player_configuration const *player_data)
 {
-	match_assert(THIS_FILE, 1533, player_appearance);
-	match_assert(THIS_FILE, 1534, player_data);
+	match_assert(THIS_FILE, 1485, player_appearance);
+	match_assert(THIS_FILE, 1486, player_data);
 
 	player_appearance_initialize(player_appearance);
 	csmemcpy(player_appearance->change_color_index, player_data->leaderboard_data.change_color_index, sizeof(player_appearance->change_color_index));
@@ -1351,5 +1351,5 @@ void player_configuration_cache_fill_appearance_data(s_player_appearance *player
 	player_appearance->emblem_info.background_emblem_index = player_data->leaderboard_data.emblem_info.background_emblem_index;
 	player_appearance->emblem_info.flags = player_data->leaderboard_data.emblem_info.flags;
 
-	match_assert(THIS_FILE, 1543, player_appearance_valid(player_appearance));
+	match_assert(THIS_FILE, 1495, player_appearance_valid(player_appearance));
 }

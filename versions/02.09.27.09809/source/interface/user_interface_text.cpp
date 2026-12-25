@@ -1355,7 +1355,7 @@ static void parse_coop_level_name(e_utf32 character, c_static_wchar_string<256> 
 {
 	e_campaign_id campaign_id = _campaign_id_none;
 	e_map_id campaign_map_id = _map_id_none;
-	match_assert(THIS_FILE, 1618, text);
+	match_assert(THIS_FILE, 1613, text);
 	text->clear();
 	user_interface_game_settings_get_map(&campaign_id, &campaign_map_id);
 	if (campaign_id != _campaign_id_none && campaign_map_id != _map_id_none)
@@ -1373,7 +1373,7 @@ static void parse_coop_level_description(e_utf32 character, c_static_wchar_strin
 {
 	e_campaign_id campaign_id = _campaign_id_none;
 	e_map_id campaign_map_id = _map_id_none;
-	match_assert(THIS_FILE, 1645, text);
+	match_assert(THIS_FILE, 1640, text);
 	text->clear();
 	user_interface_game_settings_get_map(&campaign_id, &campaign_map_id);
 	if (campaign_id != _campaign_id_none && campaign_map_id != _map_id_none)

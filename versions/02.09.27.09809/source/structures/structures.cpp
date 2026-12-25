@@ -426,7 +426,7 @@ bool structure_render_surface_from_point_and_leaf(collision_result const *collis
 	}
 	else
 	{
-		match_vassert(THIS_FILE, 726, false, "someone called structure_render_surface_from_point_and_leaf() with an unsupported collision result type");
+		match_vassert(THIS_FILE, 731, false, "someone called structure_render_surface_from_point_and_leaf() with an unsupported collision result type");
 	}
 
 	geometry->lightmap_group_index = 0;

@@ -872,11 +872,11 @@ real_matrix3x3 *matrix3x3_inverse(real_matrix3x3 const *matrix, real determinant
 		short i;
 		short j;
 
-		match_assert_valid_real(THIS_FILE, 1187, determinant);
+		match_assert_valid_real(THIS_FILE, 1252, determinant);
 
 		real oodeterminant = 1.0f / determinant;
 
-		match_assert_valid_real(THIS_FILE, 1193, oodeterminant);
+		match_assert_valid_real(THIS_FILE, 1258, oodeterminant);
 
 		for (i = 0; i < 3; i++)
 		{

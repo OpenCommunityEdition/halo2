@@ -15,7 +15,9 @@
 
 /* ---------- globals */
 
+#ifndef TAG_BUILD
 long const c_single_tag_file::k_max_buffer_size = 0x40000;
+#endif // TAG_BUILD
 
 /* ---------- public code */
 

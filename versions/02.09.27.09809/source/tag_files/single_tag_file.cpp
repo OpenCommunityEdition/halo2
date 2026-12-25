@@ -174,7 +174,7 @@ bool c_single_tag_file::open(unsigned long group_tag, char const *name, bool wri
 
 	if (file_get_size(&m_file, &file_size) && m_buffer)
 	{
-		m_buffer_size = MIN(file_size, (unsigned long)k_max_buffer_size);
+		m_buffer_size = MIN(file_size, k_max_buffer_size);
 
 		if (!file_read_from_position(&m_file, 0, m_buffer_size, true, m_buffer))
 		{
@@ -397,12 +397,11 @@ bool c_single_tag_file::seek(long position)
 
 bool c_single_tag_file::read_from_buffer_or_file(long position, long size, bool fail_silently, void *buffer)
 {
-	bool success;
+	bool success = true;
 
 	if (m_buffer && position + size <= m_buffer_size)
 	{
 		csmemcpy(buffer, m_buffer + position, size);
-		success = true;
 	}
 	else
 	{

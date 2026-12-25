@@ -75,7 +75,7 @@ private:
 	bool write_header_internal(tag_header *header);
 	bool read_from_buffer_or_file(long position, long size, bool fail_silently, void *buffer);
 
-	static long const k_max_buffer_size;
+	static long const k_max_buffer_size = 0x40000;
 
 	bool m_tag_is_open;
 	bool m_write_permission;

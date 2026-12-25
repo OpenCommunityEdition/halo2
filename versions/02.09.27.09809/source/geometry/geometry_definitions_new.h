@@ -52,6 +52,40 @@ enum e_geometry_compression_flags
 	NUMBER_OF_GEOMETRY_COMPRESSION_FLAGS
 };
 
+#ifdef TAG_BUILD
+
+enum
+{
+	_geometry_part_decalable_bit = 0,
+	_geometry_part_new_part_types_bit,
+	_geometry_part_dislikes_photons_bit,
+	_geometry_part_override_triangle_list_bit,
+
+	/* it has no name in the definition of the tag; this one is from what the lightmapper does with it */
+	_geometry_part_ignored_by_lightmapper_bit,
+	NUMBER_OF_GEOMETRY_PART_FLAGS
+};
+
+enum
+{
+	_geometry_section_has_lightmap_texcoords_bit = 0,
+	_geometry_section_has_lightmap_incident_radiosity_bit,
+	_geometry_section_has_lightmap_colors_bit,
+	_geometry_section_has_lightmap_prt_bit,
+	NUMBER_OF_GEOMETRY_SECTION_LIGHTING_FLAGS
+};
+
+#endif
+
+/* ---------- forward declarations */
+
+union real_rgb_color;
+
+#ifdef TAG_BUILD
+struct rasterizer_vertex_buffer;
+struct rasterizer_vertex_declaration;
+#endif
+
 /* ---------- types */
 
 struct geometry_material_property
@@ -138,12 +172,43 @@ struct geometry_visibility_bounds
 	byte pad[3];
 };
 
+#ifdef TAG_BUILD
+
+struct geometry_point
+{
+	real_point3d position;
+	long node_indices_OLD[MAXIMUM_NODES_PER_GEOMETRY_VERTEX];
+	real node_weights[MAXIMUM_NODES_PER_GEOMETRY_VERTEX];
+	long node_indices_NEW[MAXIMUM_NODES_PER_GEOMETRY_VERTEX];
+	long use_new_node_indices;
+	long adjusted_compound_node_index;
+};
+
 /* What the importer has before there are vertex buffers. */
+struct geometry_raw_vertex :
+	geometry_point
+{
+	real_point2d texcoord;
+	real_vector3d normal;
+	real_vector3d binormal;
+	real_vector3d tangent;
+	real_vector3d anisotropic_binormal;
+	real_point2d secondary_texcoord;
+	real primary_lightmap_color[3];
+	real_point2d primary_lightmap_texcoord;
+	real_vector3d primary_lightmap_incident_direction;
+	byte unknownA4[0x20];
+};
+
+#else
+
 struct geometry_raw_vertex
 {
 	real_point3d position;
 	byte unknownC[0xB8];
 };
+
+#endif
 
 struct geometry_section
 {
@@ -170,14 +235,35 @@ struct geometry_section
 	/* rasterizer_vertex_buffer */
 	tag_block vertex_buffers;
 
-	byte unknown40[0x4];
+	/* a Direct3D index buffer, only on the PC */
+	void *index_buffer;
 };
 
-/* ---------- forward declarations */
-
-union real_rgb_color;
+#ifdef TAG_BUILD
+/* How the postprocessing makes the vertex buffers: for the rasterizer, or for a cache file. */
+struct geometry_vertex_buffer_interface
+{
+	/* true: the tag already has its geometry block, which only has to be verified. May be NULL. */
+	bool (*geometry_is_prebuilt)(void);
+	bool (*vertex_buffer_new)(rasterizer_vertex_buffer *vertex_buffer, rasterizer_vertex_declaration const *declaration, long count, long actual_vertex_offset_bytes, long default_vertex_offset_bytes, bool cpu_access, void const *vertex_data, long vertex_data_size, long flags);
+	void (*vertex_buffer_delete)(rasterizer_vertex_buffer *vertex_buffer);
+	bool (*vertex_buffer_lock)(rasterizer_vertex_buffer *vertex_buffer, long first_vertex_index, long vertex_count, void **data, long *data_size);
+	bool (*vertex_buffer_unlock)(rasterizer_vertex_buffer *vertex_buffer);
+};
+#endif
 
 /* ---------- prototypes */
+
+#ifdef TAG_BUILD
+geometry_vertex_buffer_interface const *geometry_vertex_buffer_interface_set(geometry_vertex_buffer_interface const *vertex_buffer_interface);
+geometry_vertex_buffer_interface const *geometry_vertex_buffer_interface_get(void);
+bool geometry_postprocess_check_material_transparency(long tag_index, geometry_section const *geometry, tag_block *materials);
+void geometry_postprocess_materials(long tag_index, tag_block *materials);
+real geometry_postprocess_analyze_uv_space_per_world_unit(real *uv_space_per_world_unit_list, long list_size);
+bool geometry_postprocess(long tag_index, geometry_section *geometry, geometry_section_info const *section_info);
+void geometry_section_move(geometry_section *destination, geometry_section *source);
+void geometry_delete(geometry_section *geometry);
+#endif
 
 long geometry_classification_get_max_nodes_per_vertex(long classification);
 bool geometry_classification_is_software_skinned(long classification);

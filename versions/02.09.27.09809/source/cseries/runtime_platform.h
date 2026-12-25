@@ -30,6 +30,11 @@ bool runtime_platform_set_language_by_name(char const *language_name);
 void runtime_platform_select_language(char const *language_name);
 #endif
 
+#ifdef TAG_BUILD
+bool runtime_platform_building_for_cache_file(void);
+void runtime_platform_set_building_for_cache_file(bool building_for_cache_file);
+#endif
+
 /* ---------- globals */
 
 extern e_runtime_platform_type active_type;

@@ -8,6 +8,12 @@
 
 #include "cseries/system_headers.h"
 
+/* ---------- forward declarations */
+
+#ifndef _XBOX
+struct rasterizer_vertex_declaration;
+#endif
+
 /* ---------- types */
 
 struct rasterizer_vertex_buffer
@@ -32,5 +38,13 @@ bool rasterizer_vertex_buffer_in_use(rasterizer_vertex_buffer *vertex_buffer);
 void rasterizer_vertex_buffer_block_until_idle(rasterizer_vertex_buffer *vertex_buffer);
 void rasterizer_vertex_buffer_register(rasterizer_vertex_buffer *vertex_buffer, void *actual_vertex_data, bool block_until_not_busy);
 bool rasterizer_vertex_buffer_valid_range(rasterizer_vertex_buffer const *vertex_buffer, long first_vertex_index, long vertex_count);
+
+#ifndef _XBOX
+long rasterizer_vertex_buffer_get_size(rasterizer_vertex_buffer const *vertex_buffer);
+bool rasterizer_vertex_buffer_new(rasterizer_vertex_buffer *vertex_buffer, rasterizer_vertex_declaration const *declaration, long count, long actual_vertex_offset_bytes, long default_vertex_offset_bytes, bool cpu_access, void const *vertex_data, long vertex_data_size, long flags);
+bool rasterizer_vertex_buffer_lock(rasterizer_vertex_buffer *vertex_buffer, long first_vertex_index, long vertex_count, void **data, long *out_buffer_size);
+bool rasterizer_vertex_buffer_unlock(rasterizer_vertex_buffer *vertex_buffer);
+void rasterizer_vertex_buffer_delete(rasterizer_vertex_buffer *vertex_buffer);
+#endif
 
 #endif // __RASTERIZER_VERTEX_BUFFERS_H__

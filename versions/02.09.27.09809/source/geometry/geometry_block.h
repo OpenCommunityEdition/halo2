@@ -17,16 +17,24 @@ enum e_geometry_block_resource_type
 	k_geometry_block_resource_count
 };
 
+#ifdef TAG_BUILD
+enum
+{
+	_tag_file_cache_invalid = NONE
+};
+#endif
+
 /* ---------- structures */
 
 /* One piece of a block's resource data. The primary locator is the offset, in the section data, of the tag block, tag data
    or vertex buffer that refers to it. The secondary locator is the element size of a tag block, or the index of a vertex
-   buffer in the tag block at the primary locator (NONE when the vertex buffer itself is there). */
+   buffer in the tag block at the primary locator (NONE when the vertex buffer itself is there). The cache file locator is what
+   the primary locator becomes in a cache file, where the structures are shorter. */
 struct geometry_block_resource
 {
 	c_enum<e_geometry_block_resource_type, unsigned char, _geometry_block_resource_tag_block, k_geometry_block_resource_count> type;
 	char alignment_bits;
-	word pad;
+	word cache_file_locator;
 	word primary_locator;
 	word secondary_locator;
 	long resource_data_size;
@@ -37,7 +45,37 @@ struct geometry_block_resource
 
 struct geometry_block_info;
 
+#ifdef TAG_BUILD
+struct tag_block;
+struct tag_block_definition;
+#endif
+
+/* ---------- classes */
+
+#ifdef TAG_BUILD
+
+/* Where geometry_section_prepare_for_cache writes a block to. */
+class c_geometry_block_cache_interface
+{
+public:
+	virtual long align_size(long size) = 0;
+	virtual void *get_scratch_space(long size, long *actual_size) = 0;
+	virtual bool write(long cache_file_type, void const *data, long size, long *offset) = 0;
+};
+
+#endif
+
 /* ---------- prototypes */
+
+#ifdef TAG_BUILD
+void geometry_block_info_initialize(geometry_block_info *block_info);
+bool geometry_section_verify_block_info(long tag_index, tag_block *tag_section, geometry_block_info *block_info);
+bool geometry_section_build_block_info(long tag_index, tag_block *tag_section, geometry_block_info *block_info);
+long geometry_section_stream_to_block(long tag_index, tag_block *tag_section, geometry_block_info const *block_info, byte *block_data);
+bool geometry_section_prepare_for_cache(long tag_index, void *owner_structure, long owner_structure_size, tag_block *tag_section, geometry_block_info *block_info, long cache_file_type, c_geometry_block_cache_interface *cache_interface);
+void geometry_block_link(long tag_index, void *owner_structure, long owner_structure_size, tag_block_definition const *owner_block_definition, tag_block *tag_section, geometry_block_info *block_info);
+void geometry_block_unlink(geometry_block_info *block_info);
+#endif
 
 bool geometry_block_info_valid(geometry_block_info const *block_info);
 void geometry_section_reconstruct_from_block(geometry_block_info const *block_info, long block_data_size, byte const *block_data);

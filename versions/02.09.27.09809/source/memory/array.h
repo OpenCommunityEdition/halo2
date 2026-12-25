@@ -205,18 +205,28 @@ struct array_template
 		}
 	}
 
+	void bit_vector_resize(long bit_count)
+	{
+		match_assert(ARRAY_H, 219, bit_count>=0);
+
+		resize_fill(BIT_VECTOR_SIZE_IN_LONGS(bit_count), 0);
+
+		if (bit_count > 0)
+		{
+			csmemset(elements, 0, BIT_VECTOR_SIZE_IN_LONGS(count * LONG_BITS) * sizeof(unsigned long));
+		}
+	}
+
 	bool bit_vector_test_flag(long bit) const
 	{
-		match_assert(ARRAY_H, 207, bit>=0 && bit<count*LONG_BITS);
-		match_assert(ARRAY_H, 208, element_size==sizeof(unsigned long));
+		match_assert(ARRAY_H, 250, bit>=0 && bit<count*LONG_BITS);
 
 		return BIT_VECTOR_TEST_FLAG((unsigned long const *)elements, bit);
 	}
 
 	void bit_vector_set_flag(long bit, bool value)
 	{
-		match_assert(ARRAY_H, 216, bit>=0 && bit<count*LONG_BITS);
-		match_assert(ARRAY_H, 217, element_size==sizeof(unsigned long));
+		match_assert(ARRAY_H, 259, bit>=0 && bit<count*LONG_BITS);
 
 		BIT_VECTOR_SET_FLAG((unsigned long *)elements, bit, value);
 	}
@@ -266,7 +276,7 @@ struct array_template
 	{
 		long old_count = count;
 
-		match_assert(ARRAY_H, 259, add_count>=0);
+		match_assert(ARRAY_H, 302, add_count>=0);
 
 		resize_fill(count + add_count, fill);
 
@@ -289,21 +299,21 @@ struct array_template
 	{
 		resize(source_count);
 
-		match_assert(ARRAY_H, 305, source);
+		match_assert(ARRAY_H, 348, source);
 
 		csmemcpy(elements, source, count * element_size);
 	}
 
 	void copy_from(array_template<t_type> const *source)
 	{
-		match_assert(ARRAY_H, 313, source);
+		match_assert(ARRAY_H, 356, source);
 
 		resize_fill(source->count, 0);
 
 		if (source->count > 0)
 		{
-			match_assert(ARRAY_H, 317, source->count>=count);
-			match_assert(ARRAY_H, 318, source->element_size==element_size);
+			match_assert(ARRAY_H, 360, source->count>=count);
+			match_assert(ARRAY_H, 361, source->element_size==element_size);
 
 			csmemcpy(elements, source->elements, count * element_size);
 		}
@@ -315,7 +325,7 @@ struct array_template
 		{
 			long old_count = count;
 
-			match_assert(ARRAY_H, 331, source);
+			match_assert(ARRAY_H, 374, source);
 
 			grow_fill(source_count, 0);
 			csmemcpy(get_element(old_count), source, source_count * element_size);
@@ -324,13 +334,13 @@ struct array_template
 
 	void append(array_template<t_type> const *source)
 	{
-		match_assert(ARRAY_H, 340, source);
+		match_assert(ARRAY_H, 383, source);
 
 		if (source->count > 0)
 		{
 			long old_count = count;
 
-			match_assert(ARRAY_H, 345, source->element_size==element_size);
+			match_assert(ARRAY_H, 388, source->element_size==element_size);
 
 			grow_fill(source->count, 0);
 			csmemcpy(get_element(old_count), source->elements, source->count * element_size);
@@ -345,7 +355,7 @@ struct array_template
 	/* sorts the elements; inverse_map_table: old index of each new element, forward_map_table: new index of each old element */
 	void map_sort(bool (*compare)(t_type const *a, t_type const *b, void const *compare_data), void const *compare_data, array_template<long> *inverse_map_table, array_template<long> *forward_map_table)
 	{
-		match_assert(ARRAY_H, 382, inverse_map_table);
+		match_assert(ARRAY_H, 426, inverse_map_table);
 
 		inverse_map_table->resize_fill(count, 0);
 
@@ -376,19 +386,19 @@ struct array_template
 
 			temp_buffer = new byte[count * element_size];
 
-			match_assert(ARRAY_H, 419, temp_buffer);
+			match_assert(ARRAY_H, 463, temp_buffer);
 
 			for (index = 0; index < count; index++)
 			{
 				long map_index = inverse_map_table->element(index);
 
-				match_assert(ARRAY_H, 426, map_index>=0 && map_index<count);
+				match_assert(ARRAY_H, 470, map_index>=0 && map_index<count);
 
 				csmemcpy(temp_buffer + index * element_size, get_element(map_index), element_size);
 
 				if (forward_map_table)
 				{
-					match_assert(ARRAY_H, 434, forward_map_table->element(map_index)==NONE);
+					match_assert(ARRAY_H, 478, forward_map_table->element(map_index)==NONE);
 
 					forward_map_table->element(map_index) = index;
 				}

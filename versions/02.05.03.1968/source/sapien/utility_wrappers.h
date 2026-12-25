@@ -33,11 +33,11 @@ struct dynamic_array_wrapper : public dynamic_array
 	dynamic_array_wrapper(dynamic_array_wrapper<t_type> const &other)
 	{
 		dynamic_array_new(this, sizeof(t_type));
-		resize(other.size());
+		dynamic_array_resize(this, other.count);
 
-		if (other.size())
+		if (other.count)
 		{
-			csmemcpy(elements, other.elements, other.size() * sizeof(t_type));
+			csmemcpy(elements, other.elements, other.count * sizeof(t_type));
 		}
 	}
 

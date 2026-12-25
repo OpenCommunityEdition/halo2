@@ -1,4 +1,5 @@
 #ifndef __TAG_GROUP_TAGS_H__
+#define ACTOR_VARIANT_DEFINITION_TAG 'actv'
 #define __TAG_GROUP_TAGS_H__
 #pragma once
 
@@ -24,7 +25,7 @@
 #define GAME_GLOBALS_DEFINITION_TAG 'matg'
 #define LIGHT_DEFINITION_TAG 'ligh'
 #define LOOPING_SOUND_DEFINITION_TAG 'lsnd'
-#define MODEL_ANIMATION_GRAPH_TAG 'jmad'
+#define MODEL_ANIMATION_GRAPH_TAG 'antr'
 #define MODEL_DEFINITION_TAG 'hlmt'
 #define OBJECT_DEFINITION_TAG 'obje'
 #define PARTICLE_DEFINITION_TAG 'prt3'

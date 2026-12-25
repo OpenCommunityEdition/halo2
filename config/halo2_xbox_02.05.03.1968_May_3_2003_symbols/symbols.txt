@@ -1930,3 +1930,36 @@ _bitmap_format_string_table = 0x007E07E8 bitmaps.obj size:0x50
 _tiff_errorbuf = 0x00FA8808 tiff_file.obj size:0x200
 ?physical_memory_globals@@3Us_physical_memory_globals@@A = 0x00887B30 physical_memory_map.obj size:0x3AC
 constant 0x61000 physical_memory_map.obj
+?hs_enumerate_script_type_names@@YAXXZ = 0x00106FA0 hs.obj
+?hs_enumerate_type_names@@YAXXZ = 0x00107000 hs.obj
+?hs_enumerate_script_names@@YAXXZ = 0x00107060 hs.obj
+?hs_enumerate_scenario_data@@YAXFFJ@Z = 0x00107080 hs.obj
+?hs_enumerate_variable_names@@YAXXZ = 0x00107120 hs.obj
+?hs_enumerate_ai_names@@YAXXZ = 0x00107180 hs.obj
+?hs_enumerate_ai_command_list_names@@YAXXZ = 0x00107190 hs.obj
+?hs_enumerate_ai_command_script_names@@YAXXZ = 0x001071A0 hs.obj
+?hs_enumerate_ai_behavior_names@@YAXXZ = 0x00107220 hs.obj
+?hs_enumerate_starting_profile_names@@YAXXZ = 0x00107260 hs.obj
+?hs_enumerate_conversation_names@@YAXXZ = 0x00107280 hs.obj
+?hs_enumerate_object_names@@YAXXZ = 0x001072A0 hs.obj
+?hs_enumerate_trigger_volume_names@@YAXXZ = 0x001072C0 hs.obj
+?hs_enumerate_cutscene_flag_names@@YAXXZ = 0x001072E0 hs.obj
+?hs_enumerate_cutscene_camera_point_names@@YAXXZ = 0x00107300 hs.obj
+?hs_enumerate_cutscene_title_names@@YAXXZ = 0x00107320 hs.obj
+?hs_enumerate_cutscene_recording_names@@YAXXZ = 0x00107340 hs.obj
+?hs_enumerate_navpoints@@YAXXZ = 0x00107360 hs.obj
+?hs_enumerate_hud_messages@@YAXXZ = 0x001073B0 hs.obj
+?hs_get_function_parameters_string@@YAXFPAD@Z = 0x00107750 hs.obj
+?hs_get_function_documentation_string@@YAXFPAD@Z = 0x00107830 hs.obj
+?hs_compile_source_error@@YAXPBD000@Z = 0x00107BD0 hs.obj
+?hs_compile_source@@YA_N_N@Z = 0x00107D40 hs.obj
+
+# hs.obj
+?hs_object_type_masks@@3QBFB = 0x007054CC hs.obj size:0xC
+?hs_type_names@@3PAPBDA = 0x007E6020 hs.obj size:0xDC
+?_hs_type_string_default@@3PBDB = 0x007E6114 hs.obj size:0x4
+_hs_token_enumerators = 0x007E6120 hs.obj size:0x50
+_enumeration_count = 0x00CFCB30 hs.obj size:0x4
+_enumeration_maximum_count = 0x00CFCB34 hs.obj size:0x4
+_enumeration_results = 0x00CFCB38 hs.obj size:0x4
+_enumeration_substring = 0x00CFCB3C hs.obj size:0x4

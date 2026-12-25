@@ -240,7 +240,9 @@ struct hs_global_internal
 	char name[32];
 	short type;
 	word pad;
+	long pad2;
 	long initialization_expression_index;
+	long unused[12];
 };
 
 struct hs_global_external

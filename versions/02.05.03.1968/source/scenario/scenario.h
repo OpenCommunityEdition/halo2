@@ -247,20 +247,16 @@ struct scenario_netgame_flag
 	long unused[32];
 };
 
-/* A box. Its position is relative to a node of an object when it has one. */
 struct scenario_trigger_volume
 {
-	string_id name;
-	short object_name_index;
-	short runtime_node_index;
-	string_id node_name;
+	short type;
+	word pad;
+	char name[32];
+	long unused[3];
 	real_vector3d forward;
 	real_vector3d up;
 	real_point3d position;
 	real_vector3d extents;
-	real runtime_radius;
-	short kill_trigger_volume_index;
-	short editor_folder_index;
 };
 
 struct scenario_bsp_switch_trigger_volume
@@ -301,6 +297,7 @@ struct scenario_starting_profile
 	real starting_shield_damage;
 	starting_weapon_info starting_weapons[k_maximum_starting_weapons];
 	byte starting_grenade_counts[4];
+	long unused[5];
 };
 
 struct scenario_cutscene_flag
@@ -320,19 +317,27 @@ struct scenario_cutscene_camera_point
 	long pad;
 	real_point3d position;
 	real_euler_angles3d orientation;
+	real field_of_view;
+	long unused[9];
 };
 
 struct scenario_cutscene_title
 {
-	string_id name;
+	long flags;
+	char name[32];
+	long pad0;
 	rectangle2d bounds;
+	short text_index;
+	short style;
 	short justification;
-	short font;
+	short pad1;
+	unsigned long text_flags;
 	pixel32 foreground_color;
 	pixel32 shadow_color;
 	real fade_in_time;
 	real up_time;
 	real fade_out_time;
+	long unused[4];
 };
 
 /* bsp_index_key is made of the indices of both bsps, see object_placement_bsp_index_key_from_bsp_indices. The block is sorted by it. */

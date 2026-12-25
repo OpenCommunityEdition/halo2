@@ -9567,3 +9567,16 @@ _k_eighth_circle = 0x008617B4 build_pvs.obj size:0x4
 ??_7triangle_cluster_axe_s@@6B@ = 0x006EFE84 chop_triangles.obj size:0x10
 # data_packet_groups.obj
 _global_data_packet_groups_error_string = 0x00ED801C data_packet_groups.obj size:0x4
+
+# bitstream.obj
+_g_bitstream_value_names = 0x0083426C bitstream.obj size:0x1C
+
+# data_packet_groups.obj
+_packet_header_bs_codes = 0x00834598 data_packet_groups.obj size:0x10
+_packet_header_bs_definition = 0x008345A8 data_packet_groups.obj size:0x14
+
+# hashtable.obj
+_k_hash_polynomial = 0x007587C4 hashtable.obj size:0x3C
+
+# texture_page.obj
+_qsort_texture_page = 0x009542B8 texture_page.obj size:0x4

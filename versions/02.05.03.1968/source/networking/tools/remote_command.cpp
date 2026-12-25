@@ -1,13 +1,19 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "cache/cache_files.h"
 #include "camera/director.h"
 #include "camera/observer.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/cseries_windows.h"
+#include "editor/editor_stubs.h"
 #include "game/game.h"
+#include "game/game_time.h"
 #include "game/players.h"
+#include "hs/hs_remote.h"
+#include "main/console.h"
 #include "main/main.h"
+#include "math/random_math.h"
 #include "math/real_math.h"
 #include "memory/data_packet_groups.h"
 #include "networking/tools/remote_command.h"
@@ -16,15 +22,23 @@
 #include "networking/transport/transport_dns_winsock.h"
 #include "networking/transport/transport_endpoint_winsock.h"
 #include "objects/lights.h"
+#include "objects/object_definitions.h"
 #include "objects/object_placement.h"
 #include "objects/object_scenario_definitions.h"
+#include "objects/objects.h"
 #include "scenario/scenario.h"
 #include "scenario/scenario_lights.h"
+#include "sound/sound_remote.h"
+#include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef TAG_BUILD
+#include "cseries/cseries_platform.h"
+#include <xboxdbg.h>
+#endif
 
 /* The game only has the functions: the scenario can be changed where there are tags. */
 #ifdef TAG_BUILD
@@ -76,6 +90,29 @@ enum
 	NUMBER_OF_REMOTE_PLACEMENT_TYPES
 };
 
+enum
+{
+	REMOTE_CAMERA_SYNCH_TICKS = 4,
+	REMOTE_OBJECT_SYNCH_TICKS = 2
+};
+
+#define REMOTE_COMMAND_REAL_EPSILON 0.01f
+#define REMOTE_COMMAND_ANGLE_EPSILON (0.5f * _pi / 180.0f)
+
+/* ---------- macros */
+
+#define REMOTE_COMMAND_REALS_EQUAL(a, b, epsilon) (fabs((a) - (b)) < epsilon)
+
+#define REMOTE_COMMAND_POINTS_EQUAL(a, b) \
+	(REMOTE_COMMAND_REALS_EQUAL((a).x, (b).x, REMOTE_COMMAND_REAL_EPSILON) && \
+	REMOTE_COMMAND_REALS_EQUAL((a).y, (b).y, REMOTE_COMMAND_REAL_EPSILON) && \
+	REMOTE_COMMAND_REALS_EQUAL((a).z, (b).z, REMOTE_COMMAND_REAL_EPSILON))
+
+#define REMOTE_COMMAND_VECTORS_EQUAL(a, b) \
+	(REMOTE_COMMAND_REALS_EQUAL((a).i, (b).i, REMOTE_COMMAND_REAL_EPSILON) && \
+	REMOTE_COMMAND_REALS_EQUAL((a).j, (b).j, REMOTE_COMMAND_REAL_EPSILON) && \
+	REMOTE_COMMAND_REALS_EQUAL((a).k, (b).k, REMOTE_COMMAND_REAL_EPSILON))
+
 /* ---------- types */
 
 struct remote_synchronize_map
@@ -83,28 +120,29 @@ struct remote_synchronize_map
 	short bsp_index;
 };
 
-struct remote_object_add
+/* the functions that send these three have the same names */
+struct remote_add_object
 {
 	long placement_type;
+	long object_count; // before the change, as in the next two
 	long object_type;
-	long new_count;
 };
 
-struct remote_object_modify
+struct remote_modify_object
 {
 	long placement_type;
+	long object_count;
 	long object_type;
-	long current_count;
 	long datum_index;
 	long palette_index;
 	char palette_name[256];
 };
 
-struct remote_object_delete
+struct remote_delete_object
 {
 	long placement_type;
+	long object_count;
 	long object_type;
-	long original_count;
 	long datum_index;
 };
 
@@ -118,14 +156,14 @@ struct remote_hs_expression
 	char expression[MAXIMUM_REMOTE_HS_EXPRESSION_LENGTH + 1];
 };
 
-struct remote_tag_placement_data
+struct s_remote_tag_placement
 {
 	unsigned long group_tag;
 	char tag_path[256];
 };
 
 /* what the scenario can place, and how a remote command changes it */
-struct remote_placement_definition
+struct remote_command_placement_handler
 {
 	long placement_type;
 	char const *name;
@@ -147,7 +185,7 @@ struct remote_command_globals_s
 	long reception_packet_payload_size;
 	long reception_packet_received;
 	char reception_packet_buffer[MAXIMUM_ENCODED_REMOTE_COMMAND_PACKET_SIZE + MAXIMUM_REMOTE_COMMAND_PAYLOAD_SIZE];
-	long last_camera_sync_milliseconds;
+	long last_camera_synch_time;
 	observer_result last_camera_synch_state;
 	long last_light_modify_index;
 	long last_light_modify_time;
@@ -160,10 +198,14 @@ static void remote_command_disconnect(void);
 static bool remote_command_send_encoded(long encoded_command_size, void const *encoded_command_buffer, long payload_size, void const *payload);
 static bool remote_command_process_received_chunk(char *buffer, long buffer_length);
 static bool remote_command_process_command(long command_type, void const *command_buffer, long payload_size, void const *payload);
-static remote_placement_definition const *remote_placement_definition_get(long placement_type);
-static bool remote_placement_add(long placement_type, long type, long new_count);
-static bool remote_placement_modify(long placement_type, long type, long current_count, long datum_index);
-static bool remote_placement_delete(long placement_type, long type, long original_count, long datum_index);
+static bool remote_command_get_object_handler(char const *command_name, long placement_type, long object_type, remote_command_placement_handler const **out_handler, tag_block **out_datum_tag_block, tag_block **out_palette_tag_block, long *out_element_size);
+static bool remote_command_process_add_object(struct remote_add_object const *command);
+static bool remote_command_process_modify_object(struct remote_modify_object const *command, long placement_data_size, void const *placement_data);
+static bool remote_command_process_delete_object(struct remote_delete_object const *command);
+static bool remote_command_process_tag_placement(s_remote_tag_placement const *command);
+static bool require_camera_transmission(observer_result const *new_result, observer_result const *old_result);
+static bool require_object_transmission(s_scenario_object const *new_object, s_scenario_object const *old_object);
+static bool require_light_transmission(s_scenario_light_datum const *new_light, s_scenario_light_datum const *old_light);
 static bool find_scenario_datum_block(long type, tag_block **block, tag_block **palette, long *element_size);
 static bool apply_object_addition(long type);
 static bool apply_object_modification(long type, long datum_index, void const *placement_data);
@@ -182,7 +224,7 @@ char const *REMOTE_COMMAND_HEADER_TAG = "RCN";
 
 static remote_command_globals_s remote_command_globals;
 
-static remote_placement_definition const remote_placement_definitions[NUMBER_OF_REMOTE_PLACEMENT_TYPES] =
+static remote_command_placement_handler const remote_command_placement_handlers[NUMBER_OF_REMOTE_PLACEMENT_TYPES] =
 {
 	{ _remote_placement_light, "light", find_light_block, apply_light_addition, apply_light_modification, apply_light_update, apply_light_deletion },
 	{ _remote_placement_object, "object", find_scenario_datum_block, apply_object_addition, apply_object_modification, apply_object_update, apply_object_deletion },
@@ -250,7 +292,7 @@ static data_packet_definition remote_command_packet_add_object =
 {
 	"remote_command_packet_add_object",
 	0,
-	sizeof(remote_object_add),
+	sizeof(struct remote_add_object),
 	REMOTE_COMMAND_PACKET_VERSION,
 	remote_command_packet_add_object_fields,
 };
@@ -270,7 +312,7 @@ static data_packet_definition remote_command_packet_modify_object =
 {
 	"remote_command_packet_modify_object",
 	0,
-	sizeof(remote_object_modify),
+	sizeof(struct remote_modify_object),
 	REMOTE_COMMAND_PACKET_VERSION,
 	remote_command_packet_modify_object_fields,
 };
@@ -288,7 +330,7 @@ static data_packet_definition remote_command_packet_delete_object =
 {
 	"remote_command_packet_delete_object",
 	0,
-	sizeof(remote_object_delete),
+	sizeof(struct remote_delete_object),
 	REMOTE_COMMAND_PACKET_VERSION,
 	remote_command_packet_delete_object_fields,
 };
@@ -334,7 +376,7 @@ static data_packet_definition remote_command_packet_tag_placement =
 {
 	"remote_command_packet_tag_placement",
 	0,
-	sizeof(remote_tag_placement_data),
+	sizeof(s_remote_tag_placement),
 	REMOTE_COMMAND_PACKET_VERSION,
 	remote_command_packet_tag_placement_fields,
 };
@@ -401,42 +443,84 @@ static void remote_command_disconnect(void)
 bool remote_command_connect(char const *client_name)
 {
 	bool success = false;
-	dns_result client;
+	transport_address address;
+	unsigned long ipv4_address;
+	dns_result result;
 
-	remote_command_disconnect();
-
-	csmemset(&client, 0, sizeof(client));
-	strncpy(client.name, client_name, sizeof(client.name) - 1);
-
-	if (transport_dns_name_to_address(&client))
+	csmemset(&address, 0, sizeof(address));
+	if (client_name)
 	{
-		transport_endpoint *endpoint = transport_endpoint_create(_transport_type_tcp);
+		DmSetXboxNameNoRegister(client_name);
+	}
+	if (DmGetAltAddress(&ipv4_address) == XBDM_NOERR)
+	{
+		transport_address_ipv4_build(&address, ipv4_address, REMOTE_COMMAND_PORT);
+	}
 
-		if (endpoint != NULL)
+	if (!transport_address_valid(&address) && client_name)
+	{
+		csmemset(&result, 0, sizeof(result));
+		csstrnzcpy(result.name, client_name, sizeof(result.name));
+		if (transport_dns_name_to_address(&result))
 		{
-			client.addresses[0].port = REMOTE_COMMAND_PORT;
-
-			if (transport_endpoint_connect(endpoint, &client.addresses[0]))
+			for (long address_index = 0; address_index < k_maximum_dns_addresses; address_index++)
 			{
-				remote_command_globals.send_endpoint = endpoint;
-				remote_command_globals.receive_endpoint = endpoint;
+				if (transport_address_valid(&result.addresses[address_index]))
+				{
+					csmemcpy(&address, &result.addresses[address_index], sizeof(address));
+					address.port = REMOTE_COMMAND_PORT;
+					break;
+				}
+			}
+		}
+		else
+		{
+			error(_error_silent, "### ERROR remote_command_connect: dns lookup on '%s' failed", client_name);
+		}
+	}
+
+	if (transport_address_valid(&address))
+	{
+		remote_command_disconnect();
+		match_assert(THIS_FILE, 573, remote_command_globals.send_endpoint == NULL);
+
+		remote_command_globals.send_endpoint = transport_endpoint_create(_transport_type_tcp);
+		if (remote_command_globals.send_endpoint)
+		{
+			if (transport_endpoint_connect(remote_command_globals.send_endpoint, &address))
+			{
+				transport_endpoint_set_blocking(remote_command_globals.send_endpoint, false);
+				console_printf("connected to remote xbox '%s'...", transport_address_to_string(&address, result.name, sizeof(result.name), false, false));
 				success = true;
 			}
 			else
 			{
-				transport_endpoint_delete(endpoint);
+				error(_error_silent, "### couldn't connect to remote xbox '%s'", transport_address_to_string(&address, result.name, sizeof(result.name), false, false));
 			}
 		}
+		else
+		{
+			error(_error_silent, "### ERROR remote_command_connect couldn't create an endpoint");
+		}
+	}
+	else
+	{
+		error(_error_silent, "### ERROR remote_command_connect couldn't find '%s'", client_name ? client_name : "default xbox");
 	}
 
 	return success;
+}
+
+bool remote_command_connected(void)
+{
+	return remote_command_globals.send_endpoint != NULL;
 }
 
 bool remote_command_send(long command_type, void const *command_structure, long payload_size, void const *payload)
 {
 	bool success = false;
 
-	match_assert(THIS_FILE, 674, (command_type >= 0) && (command_type < NUMBER_OF_REMOTE_COMMANDS));
+	match_assert(THIS_FILE, 673, (command_type >= 0) && (command_type < NUMBER_OF_REMOTE_COMMANDS));
 
 	if (remote_command_globals.send_endpoint != NULL)
 	{
@@ -501,25 +585,48 @@ static bool remote_command_send_encoded(long encoded_command_size, void const *e
 
 void remote_command_process(void)
 {
+	if (remote_command_globals.receive_endpoint == NULL)
+	{
+		if (remote_command_globals.send_endpoint != NULL && transport_endpoint_readable(remote_command_globals.send_endpoint))
+		{
+			remote_command_globals.receive_endpoint = remote_command_globals.send_endpoint;
+			error(_error_silent, "can receive commands from remote xbox");
+		}
+	}
+
 	if (remote_command_globals.receive_endpoint != NULL)
 	{
 		while (transport_endpoint_connected(remote_command_globals.receive_endpoint) &&
 			transport_endpoint_readable(remote_command_globals.receive_endpoint))
 		{
 			char buffer[REMOTE_COMMAND_CHUNK_SIZE];
-			short buffer_length = transport_endpoint_read(remote_command_globals.receive_endpoint, buffer, sizeof(buffer));
+			long buffer_length = transport_endpoint_read(remote_command_globals.receive_endpoint, buffer, sizeof(buffer));
 
-			if (buffer_length <= 0)
+			if (buffer_length > 0)
+			{
+				if (!remote_command_process_received_chunk(buffer, buffer_length))
+				{
+					error(_error_silent, "### ERROR remote command client couldn't process received command");
+					remote_command_disconnect();
+					break;
+				}
+			}
+			else
 			{
 				error(_error_silent, "### lost connection to remote host");
 				remote_command_disconnect();
 				break;
 			}
-			else if (!remote_command_process_received_chunk(buffer, buffer_length))
+		}
+	}
+
+	if (game_in_progress())
+	{
+		for (long user_index = 0; user_index < k_number_of_users; user_index++)
+		{
+			if (players_user_is_active(user_index))
 			{
-				error(_error_silent, "### ERROR remote command client couldn't process received command");
-				remote_command_disconnect();
-				break;
+				remote_camera_update(user_index, observer_get_camera(user_index));
 			}
 		}
 	}
@@ -527,7 +634,9 @@ void remote_command_process(void)
 
 static bool remote_command_process_received_chunk(char *buffer, long buffer_length)
 {
-	bool success = true;
+	match_assert(THIS_FILE, 963, buffer);
+	match_assert(THIS_FILE, 964, buffer_length > 0);
+
 	long buffer_index = 0;
 
 	while (buffer_index < buffer_length)
@@ -550,11 +659,15 @@ static bool remote_command_process_received_chunk(char *buffer, long buffer_leng
 					char const *packet_length_string = &header[1 + REMOTE_COMMAND_HEADER_TAG_LENGTH];
 					char const *payload_length_string = strchr(packet_length_string, REMOTE_COMMAND_HEADER_PAYLOAD);
 					long packet_length = atoi(packet_length_string);
-					long payload_size = payload_length_string != NULL ? atoi(payload_length_string + 1) : 0;
-					long encoded_packet_length = packet_length - payload_size;
+					long payload_size = 0;
 
-					if (encoded_packet_length > 0 && encoded_packet_length <= MAXIMUM_ENCODED_REMOTE_COMMAND_PACKET_SIZE &&
-						payload_size >= 0 && payload_size <= MAXIMUM_REMOTE_COMMAND_PAYLOAD_SIZE)
+					if (payload_length_string)
+					{
+						payload_size = atoi(payload_length_string + 1);
+					}
+
+					if (packet_length - payload_size > 0 && packet_length - payload_size <= MAXIMUM_ENCODED_REMOTE_COMMAND_PACKET_SIZE &&
+						payload_size < MAXIMUM_REMOTE_COMMAND_PAYLOAD_SIZE)
 					{
 						remote_command_globals.reception_packet_total_size = packet_length;
 						remote_command_globals.reception_packet_payload_size = payload_size;
@@ -573,6 +686,9 @@ static bool remote_command_process_received_chunk(char *buffer, long buffer_leng
 				else
 				{
 					remote_command_globals.reception_header_size = NONE;
+					remote_command_globals.reception_packet_total_size = 0;
+					remote_command_globals.reception_packet_payload_size = 0;
+					remote_command_globals.reception_packet_received = 0;
 				}
 			}
 		}
@@ -582,32 +698,41 @@ static bool remote_command_process_received_chunk(char *buffer, long buffer_leng
 			long expected_length = remote_command_globals.reception_packet_total_size - remote_command_globals.reception_packet_received;
 			long add_length = MIN(expected_length, buffer_length - buffer_index);
 
+			match_assert(THIS_FILE, 1043, remote_command_globals.reception_packet_received + add_length <= MAXIMUM_ENCODED_REMOTE_COMMAND_PACKET_SIZE + MAXIMUM_REMOTE_COMMAND_PAYLOAD_SIZE);
 			csmemcpy(&remote_command_globals.reception_packet_buffer[remote_command_globals.reception_packet_received], &buffer[buffer_index], add_length);
-			buffer_index += add_length;
 			remote_command_globals.reception_packet_received += add_length;
+			buffer_index += add_length;
+			match_assert(THIS_FILE, 1049, remote_command_globals.reception_packet_received <= remote_command_globals.reception_packet_total_size);
 
 			if (remote_command_globals.reception_packet_received == remote_command_globals.reception_packet_total_size)
 			{
-				long payload_size = remote_command_globals.reception_packet_payload_size;
-				long payload_offset = remote_command_globals.reception_packet_total_size - payload_size;
-				short encoded_packet_size = (short)payload_offset;
+				long encoded_command_size = remote_command_globals.reception_packet_total_size - remote_command_globals.reception_packet_payload_size;
+				short encoded_packet_size = (short)encoded_command_size;
 				short packet_type;
 				short packet_version;
 				char decoded_packet[MAXIMUM_DECODED_REMOTE_COMMAND_PACKET_SIZE];
 
 				if (data_packet_group_decode_packet(&remote_command_packets_group, decoded_packet, remote_command_globals.reception_packet_buffer, &encoded_packet_size, &packet_type, &packet_version, _packet_class_remote_command))
 				{
-					void const *payload = payload_size > 0 ? &remote_command_globals.reception_packet_buffer[payload_offset] : NULL;
+					void const *payload = remote_command_globals.reception_packet_payload_size ? &remote_command_globals.reception_packet_buffer[encoded_command_size] : NULL;
 
-					if (!remote_command_process_command(packet_type, decoded_packet, payload_size, payload))
+					if (packet_version == REMOTE_COMMAND_PACKET_VERSION)
 					{
-						error(_error_silent, "### ERROR remote command client couldn't process command type %d (range [0, %d)", packet_type, NUMBER_OF_REMOTE_COMMANDS);
+						if (!remote_command_process_command(packet_type, decoded_packet, remote_command_globals.reception_packet_payload_size, payload))
+						{
+							error(_error_silent, "### ERROR remote command client couldn't process command type %d (range [0, %d)", packet_type, NUMBER_OF_REMOTE_COMMANDS);
+						}
+					}
+					else
+					{
+						error(_error_silent, "### ERROR remote command client received packet of wrong version (%d != REMOTE_COMMAND_PACKET_VERSION %d)", packet_version, REMOTE_COMMAND_PACKET_VERSION);
 					}
 				}
 				else
 				{
-					error(_error_silent, "### ERROR remote command client couldn't decode packet; reason '%s'", data_packet_groups_get_error());
-					success = false;
+					char const *reason = data_packet_groups_get_error();
+
+					error(_error_silent, "### ERROR remote command client couldn't decode packet; reason '%s'", reason ? reason : "unknown");
 				}
 
 				remote_command_globals.reception_header_size = NONE;
@@ -618,7 +743,7 @@ static bool remote_command_process_received_chunk(char *buffer, long buffer_leng
 		}
 	}
 
-	return success;
+	return true;
 }
 
 static bool remote_command_process_command(long command_type, void const *command_buffer, long payload_size, void const *payload)
@@ -636,51 +761,32 @@ static bool remote_command_process_command(long command_type, void const *comman
 
 		case _remote_command_camera:
 			director_synchronize_with_remote_camera((observer_result const *)command_buffer);
-			remote_command_globals.last_camera_sync_milliseconds = system_milliseconds();
+			remote_command_globals.last_camera_synch_time = game_time_get() + TICKS_PER_SECOND;
 			success = true;
 			break;
 
 		case _remote_command_add_object:
-			{
-				remote_object_add const *command = (remote_object_add const *)command_buffer;
-				remote_placement_definition const *definition = remote_placement_definition_get(command->placement_type);
-
-				if (definition != NULL)
-				{
-					success = definition->apply_addition(command->object_type);
-				}
-			}
+			success = remote_command_process_add_object((struct remote_add_object const *)command_buffer);
 			break;
 
 		case _remote_command_modify_object:
-			{
-				remote_object_modify const *command = (remote_object_modify const *)command_buffer;
-				remote_placement_definition const *definition = remote_placement_definition_get(command->placement_type);
-				tag_block *block;
-				tag_block *palette;
-				long element_size;
-
-				if (definition != NULL &&
-					definition->find_block(command->object_type, &block, &palette, &element_size) &&
-					payload_size == element_size &&
-					command->datum_index >= 0 && command->datum_index < block->count)
-				{
-					success = definition->apply_modification(command->object_type, command->datum_index, payload) &&
-						definition->apply_update(command->object_type, command->datum_index);
-				}
-			}
+			success = remote_command_process_modify_object((struct remote_modify_object const *)command_buffer, payload_size, payload);
 			break;
 
 		case _remote_command_delete_object:
-			{
-				remote_object_delete const *command = (remote_object_delete const *)command_buffer;
-				remote_placement_definition const *definition = remote_placement_definition_get(command->placement_type);
+			success = remote_command_process_delete_object((struct remote_delete_object const *)command_buffer);
+			break;
 
-				if (definition != NULL)
-				{
-					success = definition->apply_deletion(command->object_type, command->datum_index);
-				}
-			}
+		case _remote_command_sound_command:
+			success = process_remote_sound_command(((remote_sound_command_data const *)command_buffer)->sound_command, payload, payload_size);
+			break;
+
+		case _remote_command_hs_expression:
+			success = hs_process_remote_command(((remote_hs_expression const *)command_buffer)->expression);
+			break;
+
+		case _remote_command_tag_placement:
+			success = remote_command_process_tag_placement((s_remote_tag_placement const *)command_buffer);
 			break;
 		}
 	}
@@ -688,22 +794,255 @@ static bool remote_command_process_command(long command_type, void const *comman
 	return success;
 }
 
+static bool remote_command_get_object_handler(char const *command_name, long placement_type, long object_type, remote_command_placement_handler const **out_handler, tag_block **out_datum_tag_block, tag_block **out_palette_tag_block, long *out_element_size)
+{
+	bool success = false;
+	remote_command_placement_handler const *handler = NULL;
+	tag_block *datum_tag_block = NULL;
+	tag_block *palette_tag_block = NULL;
+	long element_size = NONE;
+
+	if (placement_type >= 0 && placement_type < NUMBER_OF_REMOTE_PLACEMENT_TYPES)
+	{
+		handler = &remote_command_placement_handlers[placement_type];
+		match_assert(THIS_FILE, 1198, handler->placement_type == placement_type);
+
+		handler->find_block(object_type, &datum_tag_block, &palette_tag_block, &element_size);
+		match_assert(THIS_FILE, 1206, palette_tag_block->definition->current_field_set->element_size == sizeof(struct scenario_object_palette_entry));
+		success = true;
+	}
+	else
+	{
+		error(_error_silent, "### ERROR remote command client %s: unknown placement type type %d (range [0, %d)", command_name, placement_type, NUMBER_OF_REMOTE_PLACEMENT_TYPES);
+	}
+
+	*out_handler = handler;
+	*out_datum_tag_block = datum_tag_block;
+	*out_palette_tag_block = palette_tag_block;
+	*out_element_size = element_size;
+
+	return success;
+}
+
+static bool remote_command_process_add_object(struct remote_add_object const *command)
+{
+	remote_command_placement_handler const *handler;
+	tag_block *datum_tag_block;
+	tag_block *palette_tag_block;
+	long element_size;
+
+	bool success = remote_command_get_object_handler("add-object", command->placement_type, command->object_type, &handler, &datum_tag_block, &palette_tag_block, &element_size);
+
+	if (success)
+	{
+		if (datum_tag_block->count != command->object_count)
+		{
+			error(_error_silent, "### cannot remotely add %s object - editor scenario does not match xbox", handler->name);
+			success = false;
+		}
+		else
+		{
+			success = handler->apply_addition(command->object_type);
+		}
+	}
+
+	return success;
+}
+
+static bool remote_command_process_modify_object(struct remote_modify_object const *command, long placement_data_size, void const *placement_data)
+{
+	remote_command_placement_handler const *handler;
+	tag_block *datum_tag_block;
+	tag_block *palette_tag_block;
+	long element_size = NONE;
+
+	bool success = remote_command_get_object_handler("modify-object", command->placement_type, command->object_type, &handler, &datum_tag_block, &palette_tag_block, &element_size);
+
+	if (success)
+	{
+		if (datum_tag_block->count != command->object_count)
+		{
+			error(_error_silent, "### cannot remotely modify %s object - editor scenario does not match xbox", handler->name);
+			success = false;
+		}
+		else if (command->datum_index < 0 || command->datum_index >= datum_tag_block->count)
+		{
+			error(_error_silent, "### ERROR remote command client modify-object: object index %d outside scenario range [0, %d)", command->datum_index, datum_tag_block->count);
+			success = false;
+		}
+		else if (placement_data_size != element_size)
+		{
+			error(_error_silent, "### ERROR remote command client modify-object: placement data size %d bytes does not match expected %d bytes", placement_data_size, element_size);
+			success = false;
+		}
+		else
+		{
+			success = handler->apply_modification(command->object_type, command->datum_index, placement_data) &&
+				handler->apply_update(command->object_type, command->datum_index);
+		}
+	}
+
+	return success;
+}
+
+static bool remote_command_process_delete_object(struct remote_delete_object const *command)
+{
+	remote_command_placement_handler const *handler;
+	tag_block *datum_tag_block;
+	tag_block *palette_tag_block;
+	long element_size;
+
+	bool success = remote_command_get_object_handler("delete-object", command->placement_type, command->object_type, &handler, &datum_tag_block, &palette_tag_block, &element_size);
+
+	if (success)
+	{
+		if (datum_tag_block->count != command->object_count)
+		{
+			error(_error_silent, "### cannot remotely delete %s object - editor scenario does not match xbox", handler->name);
+			success = false;
+		}
+		else if (command->datum_index < 0 || command->datum_index >= datum_tag_block->count)
+		{
+			error(_error_silent, "### ERROR remote command client delete-object: object index %d outside scenario range [0, %d)", command->datum_index, datum_tag_block->count);
+			success = false;
+		}
+		else
+		{
+			success = handler->apply_deletion(command->object_type, command->datum_index);
+		}
+	}
+
+	return success;
+}
+
+static bool remote_command_process_tag_placement(s_remote_tag_placement const *command)
+{
+	bool success = false;
+	tag_group *group = tag_group_get(command->group_tag);
+	char const *group_name = group == NULL ? "unknown" : group->name;
+	char const *tag_path = command->tag_path;
+	long tag_index = tag_loaded(command->group_tag, tag_path);
+
+	if (tag_index == NONE)
+	{
+		tag_index = tag_load(command->group_tag, tag_path, 0);
+	}
+
+	if (tag_index != NONE)
+	{
+		long user_index = players_first_active_user();
+
+		if (user_index != NONE)
+		{
+			observer_result const *camera = observer_get_camera(user_index);
+			unsigned long base_group_tag = tag_group_get_base_class(command->group_tag);
+
+			if (base_group_tag == OBJECT_DEFINITION_TAG && tag_index != NONE)
+			{
+				object_definition const *definition = (object_definition const *)tag_get(base_group_tag, tag_index);
+				object_placement_data data;
+
+				global_random_seed_allow_use();
+				object_placement_data_new(&data, tag_index, NONE);
+				point_from_line3d(&camera->position, &camera->forward, definition->object.bounding_radius + 1.0f, &data.position);
+
+				long object_index = object_new(&data);
+
+				if (object_index != NONE)
+				{
+					object_force_inside_bsp(object_index, &camera->position);
+					console_printf("placed '%s.%s'", tag_path, group_name);
+					success = true;
+				}
+				else
+				{
+					error(_error_silent, "### ERROR couldn't place '%s.%s'", tag_path, group_name);
+				}
+				global_random_seed_disallow_use();
+			}
+			else
+			{
+				error(_error_silent, "### ERROR don't know how to place tags of type '%s'", group_name);
+			}
+		}
+	}
+	else
+	{
+		error(_error_silent, "### ERROR couldn't load tag '%s.%s' to place", tag_path, group_name);
+	}
+
+	return success;
+}
+
+static bool require_camera_transmission(observer_result const *new_result, observer_result const *old_result)
+{
+	bool equal =
+		REMOTE_COMMAND_POINTS_EQUAL(new_result->position, old_result->position) &&
+		REMOTE_COMMAND_VECTORS_EQUAL(new_result->velocity, old_result->velocity) &&
+		REMOTE_COMMAND_VECTORS_EQUAL(new_result->forward, old_result->forward) &&
+		REMOTE_COMMAND_VECTORS_EQUAL(new_result->up, old_result->up) &&
+		REMOTE_COMMAND_REALS_EQUAL(new_result->horizontal_field_of_view, old_result->horizontal_field_of_view, REMOTE_COMMAND_REAL_EPSILON);
+
+	return !equal;
+}
+
+static bool require_object_transmission(s_scenario_object const *new_object, s_scenario_object const *old_object)
+{
+	bool equal =
+		new_object->header.palette_entry_index == old_object->header.palette_entry_index &&
+		new_object->header.name_index == old_object->header.name_index &&
+		new_object->object.placement_flags == old_object->object.placement_flags &&
+		new_object->object.scale == old_object->object.scale &&
+		new_object->object.manual_bsp_flags == old_object->object.manual_bsp_flags &&
+		REMOTE_COMMAND_POINTS_EQUAL(new_object->object.position, old_object->object.position) &&
+		REMOTE_COMMAND_REALS_EQUAL(new_object->object.rotation.yaw, old_object->object.rotation.yaw, REMOTE_COMMAND_ANGLE_EPSILON) &&
+		REMOTE_COMMAND_REALS_EQUAL(new_object->object.rotation.pitch, old_object->object.rotation.pitch, REMOTE_COMMAND_ANGLE_EPSILON) &&
+		REMOTE_COMMAND_REALS_EQUAL(new_object->object.rotation.roll, old_object->object.rotation.roll, REMOTE_COMMAND_ANGLE_EPSILON);
+
+	return !equal;
+}
+
+static bool require_light_transmission(s_scenario_light_datum const *new_light, s_scenario_light_datum const *old_light)
+{
+	bool equal =
+		new_light->type == old_light->type &&
+		new_light->flags == old_light->flags &&
+		REMOTE_COMMAND_REALS_EQUAL(new_light->width, old_light->width, REMOTE_COMMAND_REAL_EPSILON) &&
+		REMOTE_COMMAND_REALS_EQUAL(new_light->height_scale, old_light->height_scale, REMOTE_COMMAND_REAL_EPSILON) &&
+		REMOTE_COMMAND_REALS_EQUAL(new_light->field_of_view, old_light->field_of_view, REMOTE_COMMAND_REAL_EPSILON) &&
+		REMOTE_COMMAND_REALS_EQUAL(*(real const *)&new_light->unused1, *(real const *)&old_light->unused1, REMOTE_COMMAND_REAL_EPSILON) &&
+		REMOTE_COMMAND_REALS_EQUAL(new_light->falloff_distance, old_light->falloff_distance, REMOTE_COMMAND_REAL_EPSILON) &&
+		REMOTE_COMMAND_REALS_EQUAL(new_light->cutoff_distance, old_light->cutoff_distance, REMOTE_COMMAND_REAL_EPSILON) &&
+		distance_squared3d(&new_light->target_point, &old_light->target_point) < REMOTE_COMMAND_REAL_EPSILON * REMOTE_COMMAND_REAL_EPSILON;
+
+	return !equal;
+}
+
 bool remote_scenario_update(void)
 {
 	remote_synchronize_map command;
 
 	command.bsp_index = global_structure_bsp_index_get();
+	remote_command_send(_remote_command_map_synch, &command, 0, NULL);
 
-	return remote_command_send(_remote_command_map_synch, &command, 0, NULL);
+	return true;
 }
 
 bool remote_camera_update(long user_index, observer_result const *result)
 {
 	bool success = false;
 
-	if (user_index == players_first_active_user() && csmemcmp(result, &remote_command_globals.last_camera_synch_state, sizeof(*result)) != 0)
+	if (!game_in_editor() && user_index == players_first_active_user())
 	{
-		success = remote_command_send(_remote_command_camera, result, 0, NULL);
+		long game_time = game_time_get();
+
+		if (game_time >= remote_command_globals.last_camera_synch_time + REMOTE_CAMERA_SYNCH_TICKS &&
+			require_camera_transmission(result, &remote_command_globals.last_camera_synch_state) &&
+			!observer_command_has_finished(user_index))
+		{
+			remote_command_send(_remote_command_camera, result, 0, NULL);
+			remote_command_globals.last_camera_synch_time = game_time;
+		}
 		remote_command_globals.last_camera_synch_state = *result;
 	}
 
@@ -720,87 +1059,60 @@ void remote_camera_force_update(void)
 	}
 }
 
-static remote_placement_definition const *remote_placement_definition_get(long placement_type)
+bool remote_add_object(long object_type, long new_object_count)
 {
-	remote_placement_definition const *definition = NULL;
+	struct remote_add_object command;
 
-	if (placement_type >= 0 && placement_type < NUMBER_OF_REMOTE_PLACEMENT_TYPES)
-	{
-		definition = &remote_placement_definitions[placement_type];
-	}
-
-	return definition;
-}
-
-static bool remote_placement_add(long placement_type, long type, long new_count)
-{
-	remote_object_add command;
-
-	command.placement_type = placement_type;
-	command.object_type = type;
-	command.new_count = new_count;
+	command.placement_type = _remote_placement_object;
+	command.object_count = new_object_count;
+	command.object_type = object_type;
 
 	return remote_command_send(_remote_command_add_object, &command, 0, NULL);
 }
 
-static bool remote_placement_modify(long placement_type, long type, long current_count, long datum_index)
+bool remote_modify_object(long object_type, long current_object_count, long scenario_datum_index, bool force_transmission)
 {
 	bool success = false;
-	remote_placement_definition const *definition = remote_placement_definition_get(placement_type);
-	tag_block *block;
-	tag_block *palette;
-	long element_size;
+	scenario *scenario = global_scenario_get();
+	long element_size = NONE;
+	tag_block *datum_block = scenario_get_object_type_scenario_datums(scenario, (short)object_type, &element_size);
+	tag_block *palette_block = scenario_get_object_type_scenario_palette(scenario, (short)object_type);
+	s_scenario_object const *object = (s_scenario_object const *)tag_block_get_element(datum_block, scenario_datum_index);
+	long game_time = game_time_get();
 
-	if (definition != NULL && definition->find_block(type, &block, &palette, &element_size))
+	match_assert(THIS_FILE, 1636, current_object_count==datum_block->count);
+
+	if (force_transmission || game_time % REMOTE_OBJECT_SYNCH_TICKS == 0)
 	{
-		/* a placement begins with the index of its palette entry, an entry with a reference to the tag */
-		void const *placement_data = tag_block_get_element_with_size(block, datum_index, element_size);
-		remote_object_modify command;
+		scenario_object_palette_entry const *palette_entry = object->header.palette_entry_index == NONE ?
+			NULL : (scenario_object_palette_entry const *)tag_block_get_element(palette_block, object->header.palette_entry_index);
+		struct remote_modify_object command;
 
-		csmemset(&command, 0, sizeof(command));
-		command.placement_type = placement_type;
-		command.object_type = type;
-		command.current_count = current_count;
-		command.datum_index = datum_index;
-		command.palette_index = *(short const *)placement_data;
-		if (command.palette_index != NONE)
-		{
-			tag_reference const *reference = (tag_reference const *)tag_block_get_element(palette, command.palette_index);
+		command.placement_type = _remote_placement_object;
+		command.object_count = datum_block->count;
+		command.object_type = object_type;
+		command.datum_index = scenario_datum_index;
+		command.palette_index = object->header.palette_entry_index;
+		csstrnzcpy(command.palette_name, palette_entry == NULL ? "" : palette_entry->reference.name, sizeof(command.palette_name) - 1);
 
-			strncpy(command.palette_name, reference->name, sizeof(command.palette_name) - 1);
-		}
-
-		success = remote_command_send(_remote_command_modify_object, &command, element_size, placement_data);
+		success = remote_command_send(_remote_command_modify_object, &command, element_size, object);
 	}
 
 	return success;
 }
 
-static bool remote_placement_delete(long placement_type, long type, long original_count, long datum_index)
-{
-	remote_object_delete command;
-
-	command.placement_type = placement_type;
-	command.object_type = type;
-	command.original_count = original_count;
-	command.datum_index = datum_index;
-
-	return remote_command_send(_remote_command_delete_object, &command, 0, NULL);
-}
-
-bool remote_add_object(long object_type, long new_object_count)
-{
-	return remote_placement_add(_remote_placement_object, object_type, new_object_count);
-}
-
-bool remote_modify_object(long object_type, long current_object_count, long scenario_datum_index, bool force_transmission)
-{
-	return remote_placement_modify(_remote_placement_object, object_type, current_object_count, scenario_datum_index);
-}
-
 bool remote_delete_object(long object_type, long pre_deletion_object_count, long deleted_scenario_datum_index)
 {
-	return remote_placement_delete(_remote_placement_object, object_type, pre_deletion_object_count, deleted_scenario_datum_index);
+	struct remote_delete_object command;
+
+	match_assert(THIS_FILE, 1682, IN_RANGE(deleted_scenario_datum_index, 0, pre_deletion_object_count-1));
+
+	command.placement_type = _remote_placement_object;
+	command.object_count = pre_deletion_object_count;
+	command.object_type = object_type;
+	command.datum_index = deleted_scenario_datum_index;
+
+	return remote_command_send(_remote_command_delete_object, &command, 0, NULL);
 }
 
 static bool find_scenario_datum_block(long type, tag_block **block, tag_block **palette, long *element_size)
@@ -862,21 +1174,46 @@ static bool apply_object_deletion(long type, long datum_index)
 
 bool remote_add_light(long original_light_count)
 {
-	return remote_placement_add(_remote_placement_light, 0, original_light_count);
+	struct remote_add_object command;
+
+	command.placement_type = _remote_placement_light;
+	command.object_count = original_light_count;
+	command.object_type = NONE;
+
+	return remote_command_send(_remote_command_add_object, &command, 0, NULL);
 }
 
 bool remote_modify_light(long current_light_count, long scenario_light_index, bool force_transmission)
 {
 	bool success = false;
-	s_scenario_light const *light = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->lights, scenario_light_index, s_scenario_light);
+	scenario *scenario = global_scenario_get();
+	long game_time = game_time_get();
 
+	match_assert(THIS_FILE, 1792, current_light_count == scenario->lights.count);
+
+	s_scenario_light const *light = TAG_BLOCK_GET_ELEMENT(&scenario->lights, scenario_light_index, s_scenario_light);
+
+	/* an original bug: the comparison of the object starts behind the header of the old light, not at it */
 	if (force_transmission ||
 		scenario_light_index != remote_command_globals.last_light_modify_index ||
-		csmemcmp(light, &remote_command_globals.last_light_modify_state, sizeof(*light)) != 0)
+		(require_object_transmission((s_scenario_object const *)light, (s_scenario_object const *)&remote_command_globals.last_light_modify_state.object) ||
+			require_light_transmission(&light->light, &remote_command_globals.last_light_modify_state.light)) &&
+		game_time >= remote_command_globals.last_light_modify_time + REMOTE_OBJECT_SYNCH_TICKS)
 	{
-		success = remote_placement_modify(_remote_placement_light, 0, current_light_count, scenario_light_index);
+		scenario_object_palette_entry const *palette_entry = light->header.palette_entry_index == NONE ?
+			NULL : TAG_BLOCK_GET_ELEMENT(&scenario->lights_palette, light->header.palette_entry_index, scenario_object_palette_entry);
+		struct remote_modify_object command;
+
+		command.placement_type = _remote_placement_light;
+		command.object_count = scenario->lights.count;
+		command.object_type = NONE;
+		command.datum_index = scenario_light_index;
+		command.palette_index = light->header.palette_entry_index;
+		csstrnzcpy(command.palette_name, palette_entry == NULL ? "" : palette_entry->reference.name, sizeof(command.palette_name) - 1);
+
+		success = remote_command_send(_remote_command_modify_object, &command, sizeof(s_scenario_light), light);
 		remote_command_globals.last_light_modify_index = scenario_light_index;
-		remote_command_globals.last_light_modify_time = system_milliseconds();
+		remote_command_globals.last_light_modify_time = game_time;
 		remote_command_globals.last_light_modify_state = *light;
 	}
 
@@ -885,7 +1222,16 @@ bool remote_modify_light(long current_light_count, long scenario_light_index, bo
 
 bool remote_delete_light(long original_light_count, long scenario_light_index)
 {
-	return remote_placement_delete(_remote_placement_light, 0, original_light_count, scenario_light_index);
+	struct remote_delete_object command;
+
+	match_assert(THIS_FILE, 1853, (scenario_light_index >= 0) && (scenario_light_index < original_light_count));
+
+	command.placement_type = _remote_placement_light;
+	command.object_count = original_light_count;
+	command.object_type = NONE;
+	command.datum_index = scenario_light_index;
+
+	return remote_command_send(_remote_command_delete_object, &command, 0, NULL);
 }
 
 static bool find_light_block(long type, tag_block **block, tag_block **palette, long *element_size)
@@ -950,21 +1296,25 @@ bool remote_sound_command(long sound_command, void *command_data, long command_l
 
 bool remote_hs_expression_send(char const *expression)
 {
-	remote_hs_expression command;
+	bool success = false;
 
-	csmemset(&command, 0, sizeof(command));
-	strncpy(command.expression, expression, sizeof(command.expression) - 1);
+	if (strlen(expression) <= MAXIMUM_REMOTE_HS_EXPRESSION_LENGTH)
+	{
+		success = remote_command_send(_remote_command_hs_expression, expression, 0, NULL);
+	}
 
-	return remote_command_send(_remote_command_hs_expression, &command, 0, NULL);
+	return success;
 }
 
 bool remote_tag_placement(unsigned long group_tag, char const *tag_path)
 {
-	remote_tag_placement_data command;
+	s_remote_tag_placement command;
 
-	csmemset(&command, 0, sizeof(command));
+	match_assert(THIS_FILE, 1884, group_tag!=NONE);
+	match_assert(THIS_FILE, 1885, tag_path);
+
 	command.group_tag = group_tag;
-	strncpy(command.tag_path, tag_path, sizeof(command.tag_path) - 1);
+	csstrnzcpy(command.tag_path, tag_path, sizeof(command.tag_path));
 
 	return remote_command_send(_remote_command_tag_placement, &command, 0, NULL);
 }

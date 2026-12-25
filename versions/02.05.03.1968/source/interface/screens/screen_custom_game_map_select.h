@@ -14,7 +14,7 @@
 
 enum
 {
-	k_custom_game_map_list_item_count = 8
+	k_custom_game_map_list_item_count = 9
 };
 
 /* ---------- forward declarations */

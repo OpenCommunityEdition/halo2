@@ -4213,3 +4213,6 @@ _debug_obstacles = 0x00F94B50 path_obstacle_avoidance.obj size:0xC08
 _debug_path = 0x00F93618 path_obstacle_avoidance.obj size:0x1534
 ?debug_obstacle_path_start_point@@3Treal_point3d@@A = 0x00F95774 path_obstacle_avoidance.obj size:0xC
 ?debug_obstacle_path_goal_point@@3Treal_point3d@@A = 0x00F95764 path_obstacle_avoidance.obj size:0xC
+?sign_out_confirmed@@YAXXZ = 0x00312F10 controller_signout_process.obj
+?sign_out_cancelled@@YAXXZ = 0x00313010 controller_signout_process.obj
+_g_waiting_for_confirmation = 0x00FAA098 controller_signout_process.obj size:0x1

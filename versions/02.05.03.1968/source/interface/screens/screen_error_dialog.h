@@ -12,6 +12,7 @@
 /* what the dialog says: the number of a string in the string list of the screen */
 enum e_error_message
 {
+	_error_message_confirm_controller_sign_out = 12,
 	k_number_of_user_interface_error_messages = 35
 };
 

@@ -294,6 +294,12 @@ struct scenario_decal_palette_entry
 	tag_reference reference;
 };
 
+struct scenario_detail_object_collection_palette_entry
+{
+	tag_reference collection;
+	long unused[8];
+};
+
 struct starting_weapon_info
 {
 	tag_reference weapon;

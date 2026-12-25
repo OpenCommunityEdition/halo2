@@ -1167,18 +1167,23 @@ bool c_model_animation_importer::close_graphs()
 
 intermediate_node const *c_model_animation_importer::get_model_node(long node_index) const
 {
+	intermediate_node const *node = NULL;
 	long hand_node_count = m_nodes.hands_nodes.count;
 
 	if (node_index < hand_node_count && hand_node_count)
 	{
-		return m_nodes.hands_nodes.get_element(node_index);
+		node = m_nodes.hands_nodes.get_element(node_index);
 	}
-	if (node_index - hand_node_count < m_nodes.model_nodes.count)
+	else
 	{
-		return m_nodes.model_nodes.get_element(node_index - hand_node_count);
+		node_index -= hand_node_count;
+		if (node_index < m_nodes.model_nodes.count)
+		{
+			node = m_nodes.model_nodes.get_element(node_index);
+		}
 	}
 
-	return NULL;
+	return node;
 }
 
 /* the nodes without animation that do not stand as in the model get the orientation of the first frame */
@@ -1187,7 +1192,7 @@ bool c_model_animation_importer::build_static_data(unsigned long const *animated
 	long flags_size = BIT_VECTOR_SIZE_IN_LONGS(node_count) * sizeof(unsigned long);
 	intermediate_animation_frame const *intermediate_first_frame = actor->frames.elements;
 	s_animation_codec_header *static_header;
-	long node_index;
+	short node_index;
 
 	csmemset(static_translation_flags, 0, flags_size);
 	csmemset(static_rotation_flags, 0, flags_size);
@@ -1230,17 +1235,15 @@ bool c_model_animation_importer::build_static_data(unsigned long const *animated
 
 		if (!BIT_VECTOR_TEST_FLAG(animated_translation_flags, node_index))
 		{
-			real_point3d const *translation = &intermediate_first_frame_node->orientation.translation;
-
 			match_assert_valid_real_point3d(THIS_FILE, 2310, &intermediate_first_frame_node->orientation.translation);
 
 			if (!model_node
-				|| !realcmp(model_node->orientation.translation.x, translation->x)
-				|| !realcmp(model_node->orientation.translation.y, translation->y)
-				|| !realcmp(model_node->orientation.translation.z, translation->z))
+				|| !realcmp(model_node->orientation.translation.x, intermediate_first_frame_node->orientation.translation.x)
+				|| !realcmp(model_node->orientation.translation.y, intermediate_first_frame_node->orientation.translation.y)
+				|| !realcmp(model_node->orientation.translation.z, intermediate_first_frame_node->orientation.translation.z))
 			{
 				BIT_VECTOR_SET_FLAG(static_translation_flags, node_index, true);
-				static_data->append(translation, sizeof(*translation));
+				static_data->append(&intermediate_first_frame_node->orientation.translation, sizeof(intermediate_first_frame_node->orientation.translation));
 			}
 		}
 	}
@@ -1565,226 +1568,235 @@ void import_first_person_model_animations_verbose(char **arguments)
 /* The nodes of the actor get the order of the nodes in the graph. Nodes that only the animation has are dropped, except the two for the control of the camera and the pill. */
 bool c_model_animation_importer::match_nodes(c_model_animation_graph *new_graph, string_id animation_name, intermediate_animation_actor *intermediate_actor, unsigned long *node_flags, long bit_count)
 {
-	long matching_node_count = 0;
+	long dest_node_index;
+	long matching_node_count;
 	long total_model_nodes;
 	long total_actor_nodes;
 	long node_index;
-	long actor_node_index;
 
 	match_assert(THIS_FILE, 1999, new_graph);
 	match_assert(THIS_FILE, 2000, intermediate_actor);
 	match_assert(THIS_FILE, 2001, node_flags);
 
+	dest_node_index = 0;
 	total_model_nodes = new_graph->get_node_count();
 	total_actor_nodes = intermediate_actor->nodes.count;
 	match_assert(THIS_FILE, 2006, bit_count>=total_model_nodes);
 
 	csmemset(node_flags, 0, BIT_VECTOR_SIZE_IN_LONGS(bit_count) * sizeof(unsigned long));
-	actor_node_to_graph_node.resize_fill(total_actor_nodes, 0);
-	graph_node_to_actor_node.resize_fill(total_model_nodes, 0);
-	if (actor_node_to_graph_node.count > 0)
-	{
-		csmemset(actor_node_to_graph_node.elements, NONE, actor_node_to_graph_node.element_size * actor_node_to_graph_node.count);
-	}
-	if (graph_node_to_actor_node.count > 0)
-	{
-		csmemset(graph_node_to_actor_node.elements, NONE, graph_node_to_actor_node.element_size * graph_node_to_actor_node.count);
-	}
+	matching_node_count = 0;
+	actor_node_to_graph_node.resize(total_actor_nodes);
+	graph_node_to_actor_node.resize(total_model_nodes);
+	actor_node_to_graph_node.fill(NONE);
+	graph_node_to_actor_node.fill(NONE);
 
-	for (node_index = 0; node_index < total_model_nodes; node_index++)
+	if (total_model_nodes > 0)
 	{
-		animation_graph_node *node = new_graph->get_node(node_index);
-		long *table_entry = graph_node_to_actor_node.get_element(node_index);
-
-		match_assert(THIS_FILE, 2026, *table_entry == NONE);
-
-		for (actor_node_index = 0; actor_node_index < total_actor_nodes; actor_node_index++)
+		for (node_index = 0; node_index < total_model_nodes; node_index++)
 		{
-			intermediate_animation_actor_node const *actor_node = intermediate_actor->nodes.get_element(actor_node_index);
-			string_id actor_node_name = string_id_new(actor_node->name);
+			animation_graph_node *node = new_graph->get_node(node_index);
+			long *table_entry = graph_node_to_actor_node.get_element(node_index);
 
-			if (actor_node_name == node->name)
+			match_assert(THIS_FILE, 2026, *table_entry == NONE);
+
+			for (long actor_node_index = 0; actor_node_index < total_actor_nodes; actor_node_index++)
 			{
-				animation_graph_node *parent_node = node->parent_node_index == NONE ? NULL : new_graph->get_node(node->parent_node_index);
-				intermediate_animation_actor_node const *actor_parent_node = actor_node->parent_node_index == NONE ? NULL : intermediate_actor->nodes.get_element(actor_node->parent_node_index);
+				intermediate_animation_actor_node const *actor_node = intermediate_actor->nodes.get_element(actor_node_index);
+				string_id actor_node_name = string_id_new(actor_node->name);
 
-				/* the first animation tells where the weapon is attached to the hands */
-				if (node_index == m_weapon_root_node_index)
+				if (actor_node_name == node->name)
 				{
-					long parent_node_index = NONE;
+					animation_graph_node *parent_node = node->parent_node_index != NONE ? new_graph->get_node(node->parent_node_index) : NULL;
+					intermediate_animation_actor_node const *actor_parent_node = actor_node->parent_node_index != NONE ? intermediate_actor->nodes.get_element(actor_node->parent_node_index) : NULL;
+
+					/* the first animation tells where the weapon is attached to the hands */
+					if (node_index == m_weapon_root_node_index)
+					{
+						long parent_node_index = NONE;
+
+						if (actor_node->parent_node_index != NONE)
+						{
+							parent_node_index = *actor_node_to_graph_node.get_element(actor_node->parent_node_index);
+						}
+
+						if (node->parent_node_index == NONE)
+						{
+							node->parent_node_index = (short)parent_node_index;
+							if (node->parent_node_index != NONE)
+							{
+								parent_node = new_graph->get_node(node->parent_node_index);
+								if (parent_node)
+								{
+									node->next_sibling_node_index = parent_node->first_child_node_index;
+									parent_node->first_child_node_index = (short)node_index;
+								}
+							}
+							else
+							{
+								parent_node = NULL;
+							}
+						}
+						else if (node->parent_node_index != parent_node_index)
+						{
+							print(_import_message_error, "%s has a node [%s] that has a different parent than other animations", string_id_get_string_const(animation_name), actor_node->name);
+						}
+					}
+
+					if ((!parent_node && !actor_parent_node)
+						|| (parent_node && actor_parent_node && parent_node->name == string_id_new(actor_parent_node->name)))
+					{
+						*table_entry = actor_node_index;
+						matching_node_count++;
+						*actor_node_to_graph_node.get_element(actor_node_index) = node_index;
+						break;
+					}
+
+					if (actor_node_name != _string_id_camera_control && actor_node_name != _string_id_physics_control)
+					{
+						print(_import_message_error, "%s has a node [%s] that exists in the model, but they have different parent nodes", string_id_get_string_const(animation_name), actor_node->name);
+					}
+				}
+			}
+
+			BIT_VECTOR_SET_FLAG(node_flags, node_index, *table_entry != NONE);
+		}
+
+		for (long actor_node_index = 0; actor_node_index < total_actor_nodes; actor_node_index++)
+		{
+			long *table_entry = actor_node_to_graph_node.get_element(actor_node_index);
+
+			if (*table_entry == NONE)
+			{
+				intermediate_animation_actor_node const *actor_node = intermediate_actor->nodes.get_element(actor_node_index);
+				string_id actor_node_name = string_id_new(actor_node->name);
+
+				if (actor_node_name == _string_id_camera_control || actor_node_name == _string_id_physics_control)
+				{
+					animation_graph_node *node;
+
+					node_index = tag_block_add_element(&new_graph->resources.node_list);
+					match_assert(THIS_FILE, 2108, node_index!=NONE);
+
+					total_model_nodes++;
+					matching_node_count++;
+					BIT_VECTOR_SET_FLAG(node_flags, node_index, true);
+					*graph_node_to_actor_node.get_element(graph_node_to_actor_node.new_element_index()) = actor_node_index;
+					*table_entry = node_index;
+
+					node = TAG_BLOCK_GET_ELEMENT(&new_graph->resources.node_list, node_index, animation_graph_node);
+					node->name = string_id_new(actor_node->name);
+					node->parent_node_index = NONE;
+					node->first_child_node_index = NONE;
+					node->next_sibling_node_index = NONE;
 
 					if (actor_node->parent_node_index != NONE)
 					{
-						parent_node_index = *actor_node_to_graph_node.get_element(actor_node->parent_node_index);
-					}
+						long parent_node_index = *actor_node_to_graph_node.get_element(actor_node->parent_node_index);
 
-					if (node->parent_node_index == NONE)
-					{
-						node->parent_node_index = (short)parent_node_index;
-						if (node->parent_node_index == NONE)
+						if (parent_node_index != NONE)
 						{
-							parent_node = NULL;
-						}
-						else
-						{
-							parent_node = new_graph->get_node(node->parent_node_index);
-							if (parent_node)
-							{
-								node->next_sibling_node_index = parent_node->first_child_node_index;
-								parent_node->first_child_node_index = (short)node_index;
-							}
+							animation_graph_node *parent_node = new_graph->get_node(parent_node_index);
+
+							node->parent_node_index = (short)parent_node_index;
+							node->next_sibling_node_index = parent_node->first_child_node_index;
+							parent_node->first_child_node_index = (short)node_index;
 						}
 					}
-					else if (node->parent_node_index != parent_node_index)
+
+					if (actor_node->first_child_node_index != NONE)
 					{
-						print(_import_message_error, "%s has a node [%s] that has a different parent than other animations", string_id_get_string_const(animation_name), actor_node->name);
+						long first_child_node_index = *actor_node_to_graph_node.get_element(actor_node->first_child_node_index);
+
+						if (first_child_node_index != NONE)
+						{
+							node->first_child_node_index = (short)first_child_node_index;
+						}
 					}
 				}
-
-				if ((!parent_node && !actor_parent_node)
-					|| (parent_node && actor_parent_node && parent_node->name == string_id_new(actor_parent_node->name)))
+				else
 				{
-					*table_entry = actor_node_index;
-					matching_node_count++;
-					*actor_node_to_graph_node.get_element(actor_node_index) = node_index;
-					break;
-				}
-
-				if (actor_node_name != _string_id_camera_control && actor_node_name != _string_id_physics_control)
-				{
-					print(_import_message_error, "%s has a node [%s] that exists in the model, but they have different parent nodes", string_id_get_string_const(animation_name), actor_node->name);
+					print(_import_message_warning, "%s has a node [%s] that does not exist in the model", string_id_get_string_const(animation_name), actor_node->name);
 				}
 			}
 		}
 
-		BIT_VECTOR_SET_FLAG(node_flags, node_index, *table_entry != NONE);
-	}
-
-	for (actor_node_index = 0; actor_node_index < total_actor_nodes; actor_node_index++)
-	{
-		long *table_entry = actor_node_to_graph_node.get_element(actor_node_index);
-
-		if (*table_entry == NONE)
 		{
-			intermediate_animation_actor_node const *actor_node = intermediate_actor->nodes.get_element(actor_node_index);
-			string_id actor_node_name = string_id_new(actor_node->name);
+			array_template<intermediate_animation_frame> frames;
+			array_template<intermediate_animation_actor_node> nodes;
 
-			if (actor_node_name == _string_id_camera_control || actor_node_name == _string_id_physics_control)
-			{
-				animation_graph_node *node;
+			nodes.resize(matching_node_count);
+			frames.resize(intermediate_actor->frames.count);
 
-				node_index = tag_block_add_element(&new_graph->resources.node_list);
-				match_assert(THIS_FILE, 2108, node_index!=NONE);
-
-				total_model_nodes++;
-				matching_node_count++;
-				BIT_VECTOR_SET_FLAG(node_flags, node_index, true);
-				*graph_node_to_actor_node.get_element(graph_node_to_actor_node.new_element_index()) = actor_node_index;
-				*table_entry = node_index;
-
-				node = TAG_BLOCK_GET_ELEMENT(&new_graph->resources.node_list, node_index, animation_graph_node);
-				node->name = string_id_new(actor_node->name);
-				node->parent_node_index = NONE;
-				node->first_child_node_index = NONE;
-				node->next_sibling_node_index = NONE;
-
-				if (actor_node->parent_node_index != NONE)
-				{
-					long parent_node_index = *actor_node_to_graph_node.get_element(actor_node->parent_node_index);
-
-					if (parent_node_index != NONE)
-					{
-						animation_graph_node *parent_node = new_graph->get_node(parent_node_index);
-
-						node->parent_node_index = (short)parent_node_index;
-						node->next_sibling_node_index = parent_node->first_child_node_index;
-						parent_node->first_child_node_index = (short)node_index;
-					}
-				}
-
-				if (actor_node->first_child_node_index != NONE)
-				{
-					long first_child_node_index = *actor_node_to_graph_node.get_element(actor_node->first_child_node_index);
-
-					if (first_child_node_index != NONE)
-					{
-						node->first_child_node_index = (short)first_child_node_index;
-					}
-				}
-			}
-			else
-			{
-				print(_import_message_warning, "%s has a node [%s] that does not exist in the model", string_id_get_string_const(animation_name), actor_node->name);
-			}
-		}
-	}
-
-	{
-		array_template<intermediate_animation_frame> frames;
-		array_template<intermediate_animation_actor_node> nodes;
-		long dest_node_index = 0;
-		long frame_index;
-
-		nodes.resize_fill(matching_node_count, 0);
-		frames.resize_fill(intermediate_actor->frames.count, 0);
-
-		for (node_index = 0; node_index < total_model_nodes; node_index++)
-		{
-			long table_entry = *graph_node_to_actor_node.get_element(node_index);
-
-			if (table_entry != NONE)
-			{
-				match_assert(THIS_FILE, 2172, table_entry<intermediate_actor->nodes.count);
-
-				*nodes.get_element(dest_node_index) = *intermediate_actor->nodes.get_element(table_entry);
-				dest_node_index++;
-			}
-		}
-		match_assert(THIS_FILE, 2179, dest_node_index==matching_node_count);
-
-		for (frame_index = 0; frame_index < intermediate_actor->frames.count; frame_index++)
-		{
-			intermediate_animation_frame const *src_frame = intermediate_actor->frames.get_element(frame_index);
-			intermediate_animation_frame *dest_frame = frames.get_element(frame_index);
-
-			dest_node_index = 0;
-			dest_frame->nodes.resize_fill(matching_node_count, 0);
 			for (node_index = 0; node_index < total_model_nodes; node_index++)
 			{
 				long table_entry = *graph_node_to_actor_node.get_element(node_index);
 
 				if (table_entry != NONE)
 				{
-					match_assert(THIS_FILE, 2195, table_entry<src_frame->nodes.count);
+					match_assert(THIS_FILE, 2172, table_entry<intermediate_actor->nodes.count);
 
-					csmemcpy(dest_frame->nodes.get_element(dest_node_index), src_frame->nodes.get_element(table_entry), sizeof(intermediate_animation_frame_node));
+					intermediate_animation_actor_node const *src_node = intermediate_actor->nodes.get_element(table_entry);
+					intermediate_animation_actor_node *dest_node = nodes.get_element(dest_node_index);
+
+					*dest_node = *src_node;
 					dest_node_index++;
 				}
 			}
-			match_assert(THIS_FILE, 2202, dest_node_index==matching_node_count);
-		}
+			match_assert(THIS_FILE, 2179, dest_node_index==matching_node_count);
 
-		intermediate_actor->frames.resize_fill(frames.count, 0);
-		intermediate_actor->nodes.resize_fill(nodes.count, 0);
-
-		for (node_index = 0; node_index < nodes.count; node_index++)
-		{
-			*intermediate_actor->nodes.get_element(node_index) = *nodes.get_element(node_index);
-		}
-
-		for (frame_index = 0; frame_index < frames.count; frame_index++)
-		{
-			intermediate_animation_frame const *src_frame = frames.get_element(frame_index);
-			intermediate_animation_frame *dest_frame = intermediate_actor->frames.get_element(frame_index);
-
-			dest_frame->nodes.resize_fill(src_frame->nodes.count, 0);
-			for (node_index = 0; node_index < src_frame->nodes.count; node_index++)
+			for (long frame_index = 0; frame_index < intermediate_actor->frames.count; frame_index++)
 			{
-				csmemcpy(dest_frame->nodes.get_element(node_index), src_frame->nodes.get_element(node_index), sizeof(intermediate_animation_frame_node));
-			}
-		}
+				intermediate_animation_frame const *src_frame = intermediate_actor->frames.get_element(frame_index);
+				intermediate_animation_frame *dest_frame = frames.get_element(frame_index);
+				long dest_node_index = 0;
 
-		intermediate_actor->node_count = (short)nodes.count;
+				dest_frame->nodes.resize(matching_node_count);
+				for (node_index = 0; node_index < total_model_nodes; node_index++)
+				{
+					long table_entry = *graph_node_to_actor_node.get_element(node_index);
+
+					if (table_entry != NONE)
+					{
+						match_assert(THIS_FILE, 2195, table_entry<src_frame->nodes.count);
+
+						intermediate_animation_frame_node const *src_node = src_frame->nodes.get_element(table_entry);
+						intermediate_animation_frame_node *dest_node = dest_frame->nodes.get_element(dest_node_index);
+
+						csmemcpy(dest_node, src_node, sizeof(*dest_node));
+						dest_node_index++;
+					}
+				}
+				match_assert(THIS_FILE, 2202, dest_node_index==matching_node_count);
+			}
+
+			intermediate_actor->frames.resize(frames.count);
+			intermediate_actor->nodes.resize(nodes.count);
+
+			for (node_index = 0; node_index < nodes.count; node_index++)
+			{
+				intermediate_animation_actor_node const *src_node = nodes.get_element(node_index);
+				intermediate_animation_actor_node *dest_node = intermediate_actor->nodes.get_element(node_index);
+
+				*dest_node = *src_node;
+			}
+
+			for (long frame_index = 0; frame_index < frames.count; frame_index++)
+			{
+				intermediate_animation_frame const *src_frame = frames.get_element(frame_index);
+				intermediate_animation_frame *dest_frame = intermediate_actor->frames.get_element(frame_index);
+
+				dest_frame->nodes.resize(src_frame->nodes.count);
+				for (node_index = 0; node_index < src_frame->nodes.count; node_index++)
+				{
+					intermediate_animation_frame_node const *src_node = src_frame->nodes.get_element(node_index);
+					intermediate_animation_frame_node *dest_node = dest_frame->nodes.get_element(node_index);
+
+					csmemcpy(dest_node, src_node, sizeof(*dest_node));
+				}
+			}
+
+			intermediate_actor->node_count = (short)nodes.count;
+		}
 	}
 
 	return matching_node_count > 0;

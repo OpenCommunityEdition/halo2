@@ -526,7 +526,7 @@ public:
 		}
 		else
 		{
-			light->light.cutoff_distance = MAX(light->light.near_distance + MINIMUM_LIGHT_FALLOFF_LENGTH, light->light.cutoff_distance);
+			light->light.cutoff_distance = MAX(light->light.cutoff_distance, light->light.near_distance + MINIMUM_LIGHT_FALLOFF_LENGTH);
 			light->light.falloff_distance = light->light.falloff_distance < light->light.near_distance ? light->light.near_distance :
 				MIN(light->light.falloff_distance, light->light.cutoff_distance - MINIMUM_LIGHT_FALLOFF_LENGTH);
 		}

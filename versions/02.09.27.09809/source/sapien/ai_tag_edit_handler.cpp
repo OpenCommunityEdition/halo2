@@ -48,13 +48,17 @@ private:
 	bit_vector m_invalid_items;
 };
 
+/* ---------- prototypes */
+
+bool ai_verify_order(long order_index, bool report_errors);
+bool ai_verify_trigger(long trigger_index, bool report_errors);
+void squads_build_hierarchy(void);
+
 /* ---------- globals */
 
 extern tag_block_definition squad_groups_block;
 extern tag_block_definition squads_block;
 extern tag_block_definition zone_block;
-
-void squads_build_hierarchy(void);
 
 static ai_update_handler global_ai_update_handler;
 static c_ai_verify_update_handler global_ai_verify_update_handler;

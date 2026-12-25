@@ -6,40 +6,48 @@
 
 #include "boost/scoped_ptr.hpp"
 #include "math/real_math.h"
-#include "sapien/create_tool_move_task.h"
 
 /* ---------- types */
 
-struct collision_result;
+struct editor_collision_result;
+
+/* What a drag with the mouse does with a point or an angle, without knowing what it belongs to. */
+class c_simple_move_task
+{
+public:
+	virtual void set_position(real_point3d const &value) = 0;
+	virtual void get_position(real_point3d *value) = 0;
+	virtual void initialize(point2d const &screen_point) = 0;
+	virtual void move_to(point2d const &screen_point) = 0;
+};
 
 /* moves a point along the structure below the mouse */
-class simple_free_move_task : public create_tool_move_task
+class simple_free_move_task : public c_simple_move_task
 {
 public:
 	simple_free_move_task();
 
-	virtual void initialize(create_tool_interface *tool, point2d const &screen_point);
-	virtual void move_to(create_tool_interface *tool, point2d const &screen_point);
-
 	virtual void set_position(real_point3d const &value);
 	virtual void get_position(real_point3d *value);
-	virtual void get_collision_point(collision_result *result);
+	virtual void initialize(point2d const &screen_point);
+	virtual void move_to(point2d const &screen_point);
+	virtual void get_collision_point(editor_collision_result *result);
 
 private:
 	real_vector2d screen_offset;
 	real_point3d position;
-	boost::scoped_ptr<collision_result> collision;
+	boost::scoped_ptr<editor_collision_result> collision;
 };
 
 /* moves a point within a plane */
-class simple_free_move_on_plane_task : public create_tool_move_task
+class simple_free_move_on_plane_task : public c_simple_move_task
 {
 public:
-	virtual void initialize(create_tool_interface *tool, point2d const &screen_point);
-	virtual void move_to(create_tool_interface *tool, point2d const &screen_point);
-
-	virtual void set_position_and_plane(real_point3d const &new_position, real_plane3d const &new_plane);
+	virtual void set_position(real_point3d const &value);
 	virtual void get_position(real_point3d *value);
+	virtual void initialize(point2d const &screen_point);
+	virtual void move_to(point2d const &screen_point);
+	virtual void set_plane(real_plane3d const &new_plane);
 
 private:
 	real_vector2d screen_offset;
@@ -48,30 +56,30 @@ private:
 };
 
 /* moves a point along a line */
-class simple_axis_translate_task : public create_tool_move_task
+class simple_axis_translate_task : public c_simple_move_task
 {
 public:
-	virtual void initialize(create_tool_interface *tool, point2d const &screen_point);
-	virtual void move_to(create_tool_interface *tool, point2d const &screen_point);
-
-	virtual void set_position_and_vector(real_vector3d const &new_axis, real_point3d const &new_position, real new_offset);
+	virtual void set_position(real_point3d const &value);
 	virtual void get_position(real_point3d *value);
+	virtual void initialize(point2d const &screen_point);
+	virtual void move_to(point2d const &screen_point);
+	virtual void set_axis(real_vector3d const &new_axis);
 
 private:
 	real_vector3d axis;
 	real_point3d position;
+	real initial_offset;
 	real offset;
 };
 
 /* turns an angle around a point, within a plane */
-class simple_rotate_angle_task : public create_tool_move_task
+class simple_rotate_angle_task
 {
 public:
-	virtual void initialize(create_tool_interface *tool, point2d const &screen_point);
-	virtual void move_to(create_tool_interface *tool, point2d const &screen_point);
-
 	virtual void set_angle(real_point3d const &new_center, real_vector3d const &axis, real value);
 	virtual void get_angle(real_vector3d *axis, real *value);
+	virtual void initialize(point2d const &screen_point);
+	virtual void move_to(point2d const &screen_point);
 
 private:
 	void calculate_planar_vector(real_point3d const &point, real_vector3d const &direction, real_vector3d *vector);

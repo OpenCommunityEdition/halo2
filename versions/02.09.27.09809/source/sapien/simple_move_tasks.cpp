@@ -3,7 +3,7 @@
 #include "stdafx.h"
 #include "sapien/simple_move_tasks.h"
 #include "math/real_math.h"
-#include "physics/collisions.h"
+#include "sapien/create_tool_cursor.h"
 #include "sapien/game_view_interface.h"
 #include "sapien/generic_scenario_object_move_tasks.h"
 
@@ -14,7 +14,7 @@
 /* ---------- code */
 
 simple_free_move_task::simple_free_move_task() :
-	collision(new collision_result)
+	collision(new editor_collision_result)
 {
 }
 
@@ -25,18 +25,15 @@ void simple_free_move_task::set_position(real_point3d const &value)
 
 void simple_free_move_task::get_position(real_point3d *value)
 {
-	match_assert(THIS_FILE, 24, value);
 	*value = position;
 }
 
-void simple_free_move_task::get_collision_point(collision_result *result)
+void simple_free_move_task::get_collision_point(editor_collision_result *result)
 {
-	match_assert(THIS_FILE, 30, result);
-	match_assert(THIS_FILE, 31, collision.get());
 	*result = *collision.get();
 }
 
-void simple_free_move_task::initialize(create_tool_interface *tool, point2d const &screen_point)
+void simple_free_move_task::initialize(point2d const &screen_point)
 {
 	real_point2d position_on_screen;
 
@@ -45,36 +42,38 @@ void simple_free_move_task::initialize(create_tool_interface *tool, point2d cons
 	screen_offset.j = position_on_screen.y - screen_point.y;
 }
 
-void simple_free_move_task::move_to(create_tool_interface *tool, point2d const &screen_point)
+void simple_free_move_task::move_to(point2d const &screen_point)
 {
 	real_point3d point;
 	real_vector3d vector;
 	point2d adjusted_point;
 
-	match_assert(THIS_FILE, 50, collision.get());
 	adjusted_point = screen_point;
 	adjusted_point.x = (short)(adjusted_point.x + screen_offset.i);
 	adjusted_point.y = (short)(adjusted_point.y + screen_offset.j);
 	global_game_view->inverse_transform_screen_point(adjusted_point, &point, &vector);
-	if (global_game_view->collide_vector(point, vector, collision.get()))
+	if (global_game_view->collide_vector(point, vector, 0, NONE, collision.get()))
 	{
 		position = collision->point;
 	}
 }
 
-void simple_free_move_on_plane_task::set_position_and_plane(real_point3d const &new_position, real_plane3d const &new_plane)
+void simple_free_move_on_plane_task::set_position(real_point3d const &value)
 {
-	position = new_position;
+	position = value;
+}
+
+void simple_free_move_on_plane_task::set_plane(real_plane3d const &new_plane)
+{
 	plane = new_plane;
 }
 
 void simple_free_move_on_plane_task::get_position(real_point3d *value)
 {
-	match_assert(THIS_FILE, 80, value);
 	*value = position;
 }
 
-void simple_free_move_on_plane_task::initialize(create_tool_interface *tool, point2d const &screen_point)
+void simple_free_move_on_plane_task::initialize(point2d const &screen_point)
 {
 	real_point2d position_on_screen;
 
@@ -83,7 +82,7 @@ void simple_free_move_on_plane_task::initialize(create_tool_interface *tool, poi
 	screen_offset.j = position_on_screen.y - screen_point.y;
 }
 
-void simple_free_move_on_plane_task::move_to(create_tool_interface *tool, point2d const &screen_point)
+void simple_free_move_on_plane_task::move_to(point2d const &screen_point)
 {
 	real_point3d point;
 	real_vector3d vector;
@@ -101,35 +100,39 @@ void simple_free_move_on_plane_task::move_to(create_tool_interface *tool, point2
 	}
 }
 
-void simple_axis_translate_task::set_position_and_vector(real_vector3d const &new_axis, real_point3d const &new_position, real new_offset)
+void simple_axis_translate_task::set_axis(real_vector3d const &new_axis)
 {
 	axis = new_axis;
-	position = new_position;
-	offset = new_offset;
+}
+
+void simple_axis_translate_task::set_position(real_point3d const &value)
+{
+	position = value;
 }
 
 void simple_axis_translate_task::get_position(real_point3d *value)
 {
-	match_assert(THIS_FILE, 133, value);
 	*value = position;
 }
 
-void simple_axis_translate_task::initialize(create_tool_interface *tool, point2d const &screen_point)
+void simple_axis_translate_task::initialize(point2d const &screen_point)
 {
 	real_point3d point;
 	real_vector3d vector;
 
 	global_game_view->inverse_transform_screen_point(screen_point, &point, &vector);
-	offset = find_closest_point_to_ray_from_ray(&position, &axis, &point, &vector);
+	initial_offset = find_closest_point_to_ray_from_ray(&position, &axis, &point, &vector);
+	offset = 0.0f;
 }
 
-void simple_axis_translate_task::move_to(create_tool_interface *tool, point2d const &screen_point)
+void simple_axis_translate_task::move_to(point2d const &screen_point)
 {
 	real_point3d point;
 	real_vector3d vector;
 
 	global_game_view->inverse_transform_screen_point(screen_point, &point, &vector);
-	point_from_line3d(&position, &axis, find_closest_point_to_ray_from_ray(&position, &axis, &point, &vector) - offset, &position);
+	offset = find_closest_point_to_ray_from_ray(&position, &axis, &point, &vector) - initial_offset;
+	point_from_line3d(&position, &axis, offset, &position);
 }
 
 void simple_rotate_angle_task::set_angle(real_point3d const &new_center, real_vector3d const &axis, real value)
@@ -142,13 +145,11 @@ void simple_rotate_angle_task::set_angle(real_point3d const &new_center, real_ve
 
 void simple_rotate_angle_task::get_angle(real_vector3d *axis, real *value)
 {
-	match_assert(THIS_FILE, 172, axis);
-	match_assert(THIS_FILE, 173, value);
 	*axis = plane.n;
 	*value = angle;
 }
 
-void simple_rotate_angle_task::initialize(create_tool_interface *tool, point2d const &screen_point)
+void simple_rotate_angle_task::initialize(point2d const &screen_point)
 {
 	real_point3d point;
 	real_vector3d direction;
@@ -157,7 +158,7 @@ void simple_rotate_angle_task::initialize(create_tool_interface *tool, point2d c
 	calculate_planar_vector(point, direction, &initial_vector);
 }
 
-void simple_rotate_angle_task::move_to(create_tool_interface *tool, point2d const &screen_point)
+void simple_rotate_angle_task::move_to(point2d const &screen_point)
 {
 	real_point3d point;
 	real_vector3d direction;
@@ -184,7 +185,6 @@ void simple_rotate_angle_task::calculate_planar_vector(real_point3d const &point
 {
 	real_point3d planar_point;
 
-	match_assert(THIS_FILE, 240, vector);
 	point_from_line3d(&point, &direction, vector_intersect_plane3d(&point, &direction, &plane), &planar_point);
 	vector_from_points3d(&center, &planar_point, vector);
 }

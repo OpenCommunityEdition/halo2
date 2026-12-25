@@ -123,12 +123,24 @@ bool object_picker_container_composite::ignore_sphere_center_for_culling() const
 	return result;
 }
 
-void object_picker_container_composite::initialize_object(long object_index, collision_result const &collision) const
+long object_picker_container_composite::get_default_type() const
 {
-	std::for_each(child_containers.begin(), child_containers.end(), boost::bind(&scenario_object_picker_container::initialize_object, _1, object_index, boost::cref(collision)));
+	return child_containers[0]->get_default_type() + first_types[0];
 }
 
-void object_picker_container_composite::position_object(long object_index, collision_result const &collision) const
+bool object_picker_container_composite::initialize_object(long object_index, editor_collision_result const &collision) const
+{
+	bool result = true;
+
+	for (scenario_object_picker_container const *const *container = child_containers.begin(); container != child_containers.end(); ++container)
+	{
+		result = result && (*container)->initialize_object(object_index, collision);
+	}
+
+	return result;
+}
+
+void object_picker_container_composite::position_object(long object_index, editor_collision_result const &collision) const
 {
 	std::for_each(child_containers.begin(), child_containers.end(), boost::bind(&scenario_object_picker_container::position_object, _1, object_index, boost::cref(collision)));
 }
@@ -153,23 +165,28 @@ long object_picker_container_composite::get_container_index_and_relative_type(lo
 	return container_index;
 }
 
-void object_picker_container_composite::get_render_sphere(long object_index, real_point3d *position, real *radius) const
+bool object_picker_container_composite::get_render_sphere(long object_index, real_point3d *position, real *radius) const
 {
-	match_assert(THIS_FILE, 193, position);
-	match_assert(THIS_FILE, 194, radius);
+	match_assert(THIS_FILE, 230, position);
+	match_assert(THIS_FILE, 231, radius);
 
-	real_point3d total_position;
-	real total_radius;
+	bool result = false;
+	real_point3d total_position = *global_origin3d;
+	real total_radius = 0.0f;
 	long container_count = child_containers.size();
+	long sphere_count = 0;
 
 	for (long container_index = 0; container_index < container_count; container_index++)
 	{
 		real_point3d container_position;
 		real container_radius;
 
-		child_containers[container_index]->get_render_sphere(object_index, &container_position, &container_radius);
+		if (!child_containers[container_index]->get_render_sphere(object_index, &container_position, &container_radius))
+		{
+			continue;
+		}
 
-		if (container_index > 0)
+		if (sphere_count > 0)
 		{
 			real_vector3d offset;
 			real distance;
@@ -192,10 +209,15 @@ void object_picker_container_composite::get_render_sphere(long object_index, rea
 			total_position = container_position;
 			total_radius = container_radius;
 		}
+
+		++sphere_count;
+		result = true;
 	}
 
 	*position = total_position;
 	*radius = total_radius;
+
+	return result;
 }
 
 void object_picker_container_composite::render_object(long object_index, real_point3d const &camera_position, long selected_type, bool selected, bool highlighted) const

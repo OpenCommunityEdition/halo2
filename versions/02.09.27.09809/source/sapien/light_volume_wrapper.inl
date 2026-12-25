@@ -161,7 +161,7 @@ real light_definition_get_aspect_ratio(light_definition const *definition)
 	{
 		bitmap_group *group = bitmap_group_get(definition->gel.map.index);
 
-		if (group->type == _bitmap_group_type_2d_textures)
+		if (group->type == _bitmap_group_type_2d_textures || group->type == _bitmap_group_type_interface_bitmaps)
 		{
 			bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, 0, bitmap_data);
 
@@ -188,17 +188,7 @@ real light_definition_get_default_height_scale(light_definition const *definitio
 
 real light_definition_get_default_field_of_view(light_definition const *definition)
 {
-	if (definition)
-	{
-		real field_of_view = RADIANS_TO_DEGREES(definition->geometry.frustum.field_of_view);
-
-		if (15.0f <= field_of_view && field_of_view <= 120.0f)
-		{
-			return definition->geometry.frustum.field_of_view;
-		}
-	}
-
-	return DEGREES_TO_RADIANS(60.0f);
+	return DEGREES_TO_RADIANS(definition ? RADIANS_TO_DEGREES(definition->geometry.frustum.field_of_view) : 60.0f);
 }
 
 real light_definition_get_default_cutoff(light_definition const *definition)
@@ -728,7 +718,7 @@ public:
 		move_target_point_to_cutoff_plane(light);
 		light_get_local_transform(*light, &transform);
 		matrix4x3_inverse_transform_point(&transform, &light->light.target_point, (real_point3d *)&local_target_direction);
-		falloff_fraction = light->light.falloff_distance / light->light.cutoff_distance;
+		falloff_fraction = light->light.falloff_distance / MAX(light->light.cutoff_distance, MINIMUM_LIGHT_FALLOFF_LENGTH);
 
 		if (!valid_light_local_target_point(*(real_point3d *)&local_target_direction) || normalize3d(&local_target_direction) == 0.0f ||
 			light_get_type(*new_light) == _light_type_spherical)

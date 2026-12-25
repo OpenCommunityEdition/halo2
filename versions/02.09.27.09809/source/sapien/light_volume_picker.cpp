@@ -16,6 +16,7 @@
 #include "math/real_math.h"
 #include "networking/tools/remote_command.h"
 #include "objects/light_definitions.h"
+#include "objects/lights.h"
 #include "physics/collision_bsp.h"
 #include "physics/collision_bsp_definitions.h"
 #include "physics/collisions.h"
@@ -62,7 +63,7 @@ static long const light_volume_rotation_axes[] = { 2, 0, 1 };
 
 /* ---------- types */
 
-class light_volume_move_task : public create_tool_move_task
+class light_volume_move_task : public create_tool_default_move_task
 {
 public:
 	light_volume_move_task(scenario_object_collection &new_collection) :
@@ -70,9 +71,11 @@ public:
 	{
 	}
 
-	virtual void dispose(create_tool_interface *tool)
+	virtual bool dispose(create_tool_interface *tool, point2d const &screen_point)
 	{
 		remote_modify_light(collection.size(), tool->get_focus_index(), true);
+
+		return true;
 	}
 
 protected:
@@ -125,10 +128,9 @@ public:
 
 		real_point3d position = point_attribute->get_value(*light);
 
-		real distance = find_closest_point_to_ray_from_ray(&position, &direction, &ray_origin, &ray_direction);
-
-		translate_task.set_position_and_vector(direction, position, -distance);
-		translate_task.initialize(tool, screen_point);
+		translate_task.set_axis(direction);
+		translate_task.set_position(position);
+		translate_task.initialize(screen_point);
 	}
 
 	virtual void move_to(create_tool_interface *tool, point2d const &screen_point)
@@ -137,7 +139,7 @@ public:
 		long light_index;
 		s_scenario_light *light;
 
-		translate_task.move_to(tool, screen_point);
+		translate_task.move_to(screen_point);
 		translate_task.get_position(&position);
 		light_index = tool->get_focus_index();
 		light = get_light(light_index);
@@ -283,6 +285,7 @@ private:
 	light_volume_attribute<real_point3d> *point_attribute;
 	real_point3d hit_point;
 	real_vector3d direction;
+	real original_near_distance;
 	real original_falloff_distance;
 	real original_cutoff_distance;
 	real falloff_fraction;
@@ -402,15 +405,16 @@ public:
 
 			light_get_local_transform(*light, &transform);
 			plane3d_from_point_and_normal(&plane, &light->light.target_point, &transform.up);
-			move_task.set_position_and_plane(light->light.target_point, plane);
+			move_task.set_plane(plane);
+			move_task.set_position(light->light.target_point);
 		}
 
-		move_task.initialize(tool, screen_point);
+		move_task.initialize(screen_point);
 	}
 
 	virtual void move_to(create_tool_interface *tool, point2d const &screen_point)
 	{
-		move_task.move_to(tool, screen_point);
+		move_task.move_to(screen_point);
 
 		long light_index = tool->get_focus_index();
 		s_scenario_light *light = get_light(light_index);
@@ -481,7 +485,7 @@ public:
 		}
 
 		rotate_task.set_angle(light->object.position, axis, 0.0f);
-		rotate_task.initialize(tool, screen_point);
+		rotate_task.initialize(screen_point);
 	}
 
 	virtual void move_to(create_tool_interface *tool, point2d const &screen_point)
@@ -490,7 +494,7 @@ public:
 		real new_angle;
 		real angle_change;
 
-		rotate_task.move_to(tool, screen_point);
+		rotate_task.move_to(screen_point);
 		rotate_task.get_angle(&rotation_axis, &new_angle);
 		angle_change = new_angle - angle;
 		angle = new_angle;
@@ -521,15 +525,15 @@ public:
 		s_scenario_light *light = get_light(light_index);
 		real_point3d ray_origin;
 		real_vector3d ray_direction;
-		collision_result collision;
+		editor_collision_result collision;
 
 		original_light = *light;
 		editor.set_light(collection.size(), light_index, light, global_light_volume_editing_flags);
 		move_task.set_position(light->object.position);
-		move_task.initialize(tool, screen_point);
+		move_task.initialize(screen_point);
 		global_game_view->inverse_transform_screen_point(screen_point, &ray_origin, &ray_direction);
 
-		if (global_game_view->collide_vector(ray_origin, ray_direction, &collision))
+		if (global_game_view->collide_vector(ray_origin, ray_direction, 0, NONE, &collision))
 		{
 			original_normal = collision.plane.n;
 		}
@@ -542,10 +546,10 @@ public:
 	virtual void move_to(create_tool_interface *tool, point2d const &screen_point)
 	{
 		real_point3d position;
-		collision_result collision;
+		editor_collision_result collision;
 		real_quaternion rotation;
 
-		move_task.move_to(tool, screen_point);
+		move_task.move_to(screen_point);
 		*get_light(tool->get_focus_index()) = original_light;
 		move_task.get_position(&position);
 		move_task.get_collision_point(&collision);
@@ -597,7 +601,7 @@ public:
 			light_get_render_sphere(light, &center, &radius);
 			distance = fast_vector_intersection_with_sphere(&origin, &direction, &position,
 				editor_get_world_size(position, marker_config.center_handle_size / marker_config.axis_length * radius, marker_config.center_handle_size) * marker_config.hit_test_scale);
-			hit = distance < FLT_MAX;
+			hit = IN_RANGE(distance, 0.0f, 1.05f);
 
 			if (hit)
 			{
@@ -649,7 +653,7 @@ public:
 			light_get_render_sphere(light, &center, &radius);
 			radius = editor_get_world_size(position, marker_config.axis_handle_size / marker_config.axis_length * radius, marker_config.axis_handle_size) * marker_config.hit_test_scale;
 			distance = fast_vector_intersection_with_sphere(&origin, &direction, &position, radius);
-			hit = distance < FLT_MAX;
+			hit = IN_RANGE(distance, 0.0f, 1.05f);
 
 			if (hit)
 			{
@@ -728,7 +732,7 @@ public:
 			point_from_line3d(&origin, &direction, 1.0f, &end);
 			t = fast_vector_intersection_with_sphere(&end, &back, &light.object.position, distance + border);
 
-			hit = t < FLT_MAX;
+			hit = IN_RANGE(t, 0.0f, 1.05f);
 
 			if (hit)
 			{
@@ -748,9 +752,11 @@ private:
 class scenario_light_helper : public scenario_object_collection_helper
 {
 public:
-	virtual void get_position(tag_block_interface *block, void const *element, real_point3d *position) const
+	virtual bool get_position(tag_block_interface *block, void const *element, real_point3d *position) const
 	{
 		*position = ((s_scenario_light const *)element)->object.position;
+
+		return true;
 	}
 
 	virtual void get_orientation(tag_block_interface *block, void const *element, game_object_orientation *orientation) const
@@ -794,7 +800,7 @@ public:
 
 	virtual unsigned long get_movement_flags(tag_block_interface *block, void const *element) const
 	{
-		return FLAG_RANGE(0, 6);
+		return FLAG_RANGE(0, 7);
 	}
 
 	virtual bool force_local_axes(tag_block_interface *block) const
@@ -804,11 +810,11 @@ public:
 
 	virtual bool is_valid(tag_block_interface *block, void const *element, game_view_interface *game_view) const
 	{
-		real_point3d position;
+		s_scenario_light const *light = (s_scenario_light const *)element;
+		real_point3d valid_position;
+		real offset_distance;
 
-		get_position(block, element, &position);
-
-		return game_view->cluster_index_from_point(position) != NONE;
+		return light_find_valid_point(&light->object.position, &light->light.target_point, &valid_position, &offset_distance);
 	}
 };
 
@@ -1228,7 +1234,7 @@ bitmap_data *light_get_rendered_gel(s_scenario_light const &light)
 	{
 		bitmap_group *group = bitmap_group_get(definition->gel.map.index);
 
-		if (group->type == _bitmap_group_type_2d_textures)
+		if (group->type == _bitmap_group_type_2d_textures || group->type == _bitmap_group_type_interface_bitmaps)
 		{
 			bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, 0, bitmap_data);
 		}
@@ -1835,13 +1841,13 @@ bool light_volume_picker::is_valid_type(long type) const
 	return type >= 0 && type < NUMBER_OF_VOLUME_PICK_TYPES;
 }
 
-void light_volume_picker::initialize_object(long object_index, collision_result const &collision) const
+bool light_volume_picker::initialize_object(long object_index, editor_collision_result const &collision) const
 {
 	s_scenario_light *light = (s_scenario_light *)collection.get_element_direct_only_use_for_extreme_measures(object_index, &scenario_light_block);
 
 	initialize_scenario_light(light);
 
-	if (collision.surface_index != NONE)
+	if (collision.type != NONE)
 	{
 		real_quaternion rotation;
 
@@ -1862,13 +1868,17 @@ void light_volume_picker::initialize_object(long object_index, collision_result 
 		editor.set_light(collection.size(), object_index, light, flags);
 		editor.set_origin(collision.point, rotation);
 	}
+
+	return true;
 }
 
-void light_volume_picker::get_render_sphere(long object_index, real_point3d *center, real *radius) const
+bool light_volume_picker::get_render_sphere(long object_index, real_point3d *center, real *radius) const
 {
 	s_scenario_light const *light = (s_scenario_light const *)collection.get_element_direct_only_use_for_extreme_measures(object_index, &scenario_light_block);
 
 	light_get_render_sphere(*light, center, radius);
+
+	return true;
 }
 
 long light_volume_picker::get_picker_count() const

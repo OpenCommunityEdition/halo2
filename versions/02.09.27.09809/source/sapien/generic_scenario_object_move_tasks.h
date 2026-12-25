@@ -12,7 +12,7 @@
 class scenario_object_collection;
 
 /* Moves the selected objects along one axis of the object that has the focus. */
-class generic_translate_task : public create_tool_move_task
+class generic_translate_task : public create_tool_default_move_task
 {
 public:
 	generic_translate_task(scenario_object_collection &collection);
@@ -30,7 +30,7 @@ private:
 };
 
 /* Turns the selected objects in one plane of the object that has the focus. */
-class generic_rotate_task : public create_tool_move_task
+class generic_rotate_task : public create_tool_default_move_task
 {
 public:
 	generic_rotate_task(scenario_object_collection &collection);
@@ -50,7 +50,7 @@ private:
 };
 
 /* Moves the selected objects to the place in the level below the mouse. */
-class generic_free_move_task : public create_tool_move_task
+class generic_free_move_task : public create_tool_default_move_task
 {
 public:
 	generic_free_move_task(scenario_object_collection &collection);

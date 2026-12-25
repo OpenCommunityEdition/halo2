@@ -436,7 +436,7 @@ long create_tool_implementation::index_from_ray(real_point3d const &origin, real
 {
 	if (object_collection)
 	{
-		return object_collection->index_from_ray(origin, direction, hit_selection_type, marker_config.lock_selection ? get_focus_index() : NONE);
+		return object_collection->index_from_ray(origin, direction, hit_selection_type, &selected_items);
 	}
 
 	return NONE;

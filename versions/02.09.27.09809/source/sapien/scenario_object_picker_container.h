@@ -10,7 +10,7 @@
 
 class create_tool_move_task;
 
-struct collision_result;
+struct editor_collision_result;
 
 /* ---------- classes */
 
@@ -28,9 +28,26 @@ public:
 	virtual bool suppress_modifier_keys_for_selection() const = 0;
 	virtual bool ignore_sphere_center_for_culling() const = 0;
 	virtual bool dont_clip_selection_ray() const;
-	virtual void initialize_object(long object_index, collision_result const &collision) const = 0;
-	virtual void position_object(long object_index, collision_result const &collision) const = 0;
-	virtual void get_render_sphere(long object_index, real_point3d *center, real *radius) const = 0;
+
+	/* the flags of editor_collision_test_vector for the surfaces on which an object can lie */
+	virtual unsigned long get_collision_flags() const
+	{
+		return 0;
+	}
+
+	/* the handle that moves a new object */
+	virtual long get_default_type() const
+	{
+		return 0;
+	}
+
+	virtual bool initialize_object(long object_index, editor_collision_result const &collision) const = 0;
+
+	virtual void position_object(long object_index, editor_collision_result const &collision) const
+	{
+	}
+
+	virtual bool get_render_sphere(long object_index, real_point3d *center, real *radius) const = 0;
 	virtual void render_object(long object_index, real_point3d const &camera_position, long selected_type, bool selected, bool highlighted) const = 0;
 
 protected:

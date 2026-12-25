@@ -28,7 +28,7 @@ void scenario_object_node_helper::reset(node_information_facade *facade)
 	{
 		block->resolve_block_reference(referenced_block);
 	}
-	collection->set_block_information(block, helper.get(), pickers.get());
+	collection->set_block_information(facade->get_field_extractor(), block, helper.get(), pickers.get());
 	if (create_tool)
 	{
 		create_tool->set_object_collection(collection.get());

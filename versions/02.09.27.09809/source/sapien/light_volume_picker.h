@@ -51,13 +51,9 @@ public:
 		return true;
 	}
 
-	virtual void initialize_object(long object_index, collision_result const &collision) const;
+	virtual bool initialize_object(long object_index, editor_collision_result const &collision) const;
 
-	virtual void position_object(long object_index, collision_result const &collision) const
-	{
-	}
-
-	virtual void get_render_sphere(long object_index, real_point3d *center, real *radius) const;
+	virtual bool get_render_sphere(long object_index, real_point3d *center, real *radius) const;
 	virtual void render_object(long object_index, real_point3d const &camera_position, long selected_type, bool selected, bool highlighted) const;
 
 protected:

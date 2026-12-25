@@ -158,7 +158,7 @@ void generic_rotate_task::move_to(create_tool_interface *tool, point2d const &po
 
 		csmemset(&axis, 0, sizeof(axis));
 		axis.n[(m_plane + 2) % 3] = 1.0f;
-		m_collection.rotate_selected_objects_with_vector_and_angle(axis, angle, tool->get_selected_items());
+		m_collection.rotate_selected_objects_with_vector_and_angle(axis, angle, tool->get_selected_items(), false);
 		m_planar_vector = planar_vector;
 	}
 }

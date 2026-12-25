@@ -23,7 +23,7 @@ public:
 	{
 	}
 
-	virtual void get_position(tag_block_interface *block, void const *element, real_point3d *position) const = 0;
+	virtual bool get_position(tag_block_interface *block, void const *element, real_point3d *position) const = 0;
 	virtual void get_orientation(tag_block_interface *block, void const *element, game_object_orientation *orientation) const = 0;
 	virtual void set_position(tag_block_interface *block, void *element, real_point3d const &position) = 0;
 	virtual void set_orientation(tag_block_interface *block, void *element, game_object_orientation const &orientation) = 0;
@@ -31,9 +31,33 @@ public:
 	virtual bool force_local_axes(tag_block_interface *block) const = 0;
 	virtual bool is_valid(tag_block_interface *block, void const *element, game_view_interface *game_view) const = 0;
 
+	/* A guess from its place: the collection asks it as well for each object, and no helper says no. */
+	virtual bool is_visible(tag_block_interface *block, void const *element, game_view_interface *game_view) const
+	{
+		return true;
+	}
+
 	virtual bool ignore_environment_for_placement(tag_block_interface *block) const
 	{
 		return true;
+	}
+
+	/* What it is for is unknown: nothing in sapien overrides or calls it. */
+	virtual long get_flags(tag_block_interface *block) const
+	{
+		return 0;
+	}
+
+	/* the object that is not in the way when the element is placed */
+	virtual long get_ignored_object_index(tag_block_interface *block, void const *element) const
+	{
+		return NONE;
+	}
+
+	/* the distance from the surface on which an element is placed */
+	virtual real get_surface_offset() const
+	{
+		return 1.0f / 4096.0f;
 	}
 };
 

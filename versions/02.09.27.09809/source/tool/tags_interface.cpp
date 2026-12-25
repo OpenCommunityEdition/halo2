@@ -158,6 +158,24 @@ static void send_tag_notification(long tag_index, long message)
 	}
 }
 
+void tags_interface::suspend_notifications()
+{
+	tag_notification_suspend_count++;
+}
+
+void tags_interface::resume_notifications()
+{
+	if (--tag_notification_suspend_count <= 0)
+	{
+		for (pending_tag_notification_set_type::iterator i = pending_tag_notifications.begin(); i != pending_tag_notifications.end(); ++i)
+		{
+			send_tag_notification(i->first, i->second);
+		}
+
+		pending_tag_notifications.clear();
+	}
+}
+
 void tags_interface::tag_reload(long tag_index)
 {
 	if (tag_index != NONE)

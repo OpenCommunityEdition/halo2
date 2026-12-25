@@ -197,6 +197,8 @@ CString text_grid::text_at(long row, long column) const
 
 void edit_grid_edit_state::impl::paste_text_internal(long first_row, long first_column, long row_count, long column_count, const text_grid& text)
 {
+	tags_interface::suspend_notifications();
+
 	long text_row_count = text.get_row_count();
 	long paste_row_count = text_row_count == 1 && row_count > 0 ? row_count : text_row_count;
 
@@ -260,6 +262,7 @@ void edit_grid_edit_state::impl::paste_text_internal(long first_row, long first_
 	}
 
 	m_grid->Invalidate();
+	tags_interface::resume_notifications();
 }
 
 CString edit_grid_edit_state::impl::copy_text_from_selection()

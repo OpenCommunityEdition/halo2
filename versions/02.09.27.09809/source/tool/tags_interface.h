@@ -45,6 +45,9 @@ public:
 	static void tag_add_notify_callback(long tag_index, void (*callback)(void *user_data, long tag_index, long message), void *user_data);
 	static void tag_remove_notify_callback(long tag_index, void (*callback)(void *user_data, long tag_index, long message), void *user_data);
 
+	static void suspend_notifications(); // until resume_notifications the messages are collected
+	static void resume_notifications();
+
 	static tag_group const *find_tag_group(char const *path);
 };
 

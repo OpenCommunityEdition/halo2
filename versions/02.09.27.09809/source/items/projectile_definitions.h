@@ -13,11 +13,6 @@
 
 /* ---------- constants */
 
-enum
-{
-	k_maximum_material_responses = 200
-};
-
 enum e_projectile_definition_flags
 {
 	_projectile_oriented_along_velocity_bit = 0,
@@ -53,12 +48,6 @@ enum e_projectile_material_response
 	_projectile_response_bounce_dud,
 	_projectile_response_fizzle_ricochet,
 	NUMBER_OF_PROJECTILE_MATERIAL_RESPONSES
-};
-
-enum
-{
-	_projectile_material_response_cannot_be_overpenetrated_bit = 0,
-	NUMBER_OF_PROJECTILE_MATERIAL_RESPONSE_FLAGS
 };
 
 enum

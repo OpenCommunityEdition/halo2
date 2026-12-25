@@ -51,45 +51,6 @@ enum
 	NUMBER_OF_GAME_DIFFICULTY_VALUES
 };
 
-/* the material types of old times */
-enum
-{
-	_material_type_dirt = 0,
-	_material_type_sand,
-	_material_type_stone,
-	_material_type_snow,
-	_material_type_wood,
-	_material_type_metal_hollow,
-	_material_type_metal_thin,
-	_material_type_metal_thick,
-	_material_type_rubber,
-	_material_type_glass,
-	_material_type_force_field,
-	_material_type_grunt,
-	_material_type_hunter_armor,
-	_material_type_hunter_skin,
-	_material_type_elite,
-	_material_type_jackal,
-	_material_type_jackal_energy_shield,
-	_material_type_engineer_skin,
-	_material_type_engineer_force_field,
-	_material_type_flood_combat_form,
-	_material_type_flood_carrier_form,
-	_material_type_cyborg_armor,
-	_material_type_cyborg_energy_shield,
-	_material_type_human_armor,
-	_material_type_human_skin,
-	_material_type_sentinel,
-	_material_type_monitor,
-	_material_type_plastic,
-	_material_type_water,
-	_material_type_leaves,
-	_material_type_elite_energy_shield,
-	_material_type_ice,
-	_material_type_hunter_shield,
-	NUMBER_OF_MATERIAL_TYPES
-};
-
 /* ---------- types */
 
 struct s_game_globals_rasterizer_data
@@ -202,6 +163,7 @@ struct s_ai_globals_definition
 	real berserking_actor_scariness;
 };
 
+#ifdef TAG_BUILD
 struct s_game_globals_collision_damage
 {
 	tag_reference collision_damage;
@@ -215,6 +177,7 @@ struct s_game_globals_collision_damage
 	real maximum_absolute_scale;
 	long unused[8];
 };
+#endif
 
 struct s_game_globals
 {
@@ -250,6 +213,7 @@ struct s_game_globals
 	c_language_pack language_packs[k_language_count];
 };
 
+#ifdef TAG_BUILD
 /* An element of the materials of old times, in the order of the old material types. */
 struct material_definition
 {
@@ -262,6 +226,7 @@ struct material_definition
 	real ground_damp_fraction_scale;
 	tag_reference melee_hit_sound;
 };
+#endif
 
 struct s_game_globals_falling_damage
 {

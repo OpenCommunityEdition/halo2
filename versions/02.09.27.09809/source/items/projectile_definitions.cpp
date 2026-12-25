@@ -26,6 +26,23 @@
 
 #ifdef TAG_BUILD
 
+/* ---------- constants */
+
+enum
+{
+	/* the material types of old times, see game_globals.cpp */
+	NUMBER_OF_MATERIAL_TYPES = 33,
+
+	k_maximum_material_responses = 200
+};
+
+/* s_projectile_material_response_definition.flags */
+enum
+{
+	_projectile_material_response_cannot_be_overpenetrated_bit = 0,
+	NUMBER_OF_PROJECTILE_MATERIAL_RESPONSE_FLAGS
+};
+
 /* ---------- structures */
 
 /* before the guided angular velocity had a lower bound and before the effects of the detonation were sorted */

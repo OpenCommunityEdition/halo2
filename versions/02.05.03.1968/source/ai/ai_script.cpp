@@ -5,6 +5,7 @@
 #include "ai/actor_combat.h"
 #include "ai/actor_looking.h"
 #include "ai/actor_moving.h"
+#include "ai/actor_perception.h"
 #include "ai/actors.h"
 #include "ai/ai.h"
 #include "ai/ai_communication.h"

@@ -13941,3 +13941,4 @@ _k_eighth_circle = 0x008A12C0 new_hierarchy_items.obj size:0x4
 _object_helper_map = 0x008A12C4 new_hierarchy_items.obj size:0xC
 _cluster_palette_helper_map = 0x008A12D0 new_hierarchy_items.obj size:0xC
 _unused_functions = 0x007FD980 recorded_animation_compress.obj size:0x8
+?_Fpz@std@@3_JA = 0x00F0B720 ios.obj size:0x8

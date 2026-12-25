@@ -39,7 +39,6 @@
 /* half a texel of a bitmap with 256 pixels */
 #define SHARED_EDGE_TEXCOORD_TOLERANCE (1.0f / 512.0f)
 
-#define TWO_SIDED_TRIANGLE_POSITION_TOLERANCE 0.0001f
 #define INDIRECT_ILLUMINATION_ENTRY_OFFSET 0.0001f
 #define INDIRECT_ILLUMINATION_SURFACE_OFFSET 0.001f
 
@@ -126,9 +125,17 @@ inline real degrees_to_radians(real angle)
 	return angle * 0.017453292f;
 }
 
+static inline bool points_match(real_point3d const *point0, real_point3d const *point1)
+{
+	bool match = csmemcmp(point0, point1, sizeof(real_point3d)) == 0;
+
+	return match;
+}
+
 static bool normals_match(real_vector3d const *normal0, real_vector3d const *normal1)
 {
-	bool match = dot_product3d(normal0, normal1) > cos(MAXIMUM_SHARED_EDGE_NORMAL_ANGLE);
+	real angle_cosine = cos(MAXIMUM_SHARED_EDGE_NORMAL_ANGLE);
+	bool match = dot_product3d(normal0, normal1) > angle_cosine;
 
 	return match;
 }
@@ -249,7 +256,11 @@ static long sky_index_from_surface(long surface_index)
 	}
 	while (edge_index != surface->first_edge_index);
 
-	scale_vector3d((real_vector3d *)&center, 1.0f / corner_count, (real_vector3d *)&center);
+	double scale = 1.0f / corner_count;
+
+	center.x *= scale;
+	center.y *= scale;
+	center.z *= scale;
 
 	for (long side_index = 0; side_index < 2; side_index++)
 	{
@@ -330,10 +341,7 @@ bool c_lightmap_intermediate_geometry::add_materials(tag_block const *materials)
 			if (geometry_material->shader.index != NONE)
 			{
 				s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, geometry_material->shader.index);
-				s_shader_postprocess_definition_new const *postprocess_definition = shader_postprocess_definition_get(geometry_material->shader.index);
-				s_shader_template const *shader_template = (s_shader_template const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, postprocess_definition->shader_template_index);
-				s_shader_template_postprocess_definition_new const *template_postprocess_definition = TAG_BLOCK_GET_ELEMENT(&shader_template->postprocess_definition, 0, s_shader_template_postprocess_definition_new const);
-				unsigned long available_layer_flags = template_postprocess_definition->get_level_of_detail(0)->available_layer_flags;
+				unsigned long available_layer_flags = shader_get_available_layers(geometry_material->shader.index, 0);
 				real_rgb_color translucent_color;
 
 				set_real_rgb_color(&translucent_color, 1.0f, 1.0f, 1.0f);
@@ -591,8 +599,8 @@ void c_lightmap_intermediate_geometry::find_shared_edges()
 						long other_side = get_filled_triangle_side(other_edge_index, other_edge->m_triangle_indices[0]);
 						bool shared = false;
 
-						if (csmemcmp(&m_vertices[edge->m_vertex_indices[0]].m_position, &m_vertices[other_edge->m_vertex_indices[0]].m_position, sizeof(real_point3d)) == 0
-							&& csmemcmp(&m_vertices[edge->m_vertex_indices[1]].m_position, &m_vertices[other_edge->m_vertex_indices[1]].m_position, sizeof(real_point3d)) == 0
+						if (points_match(&m_vertices[edge->m_vertex_indices[0]].m_position, &m_vertices[other_edge->m_vertex_indices[0]].m_position)
+							&& points_match(&m_vertices[edge->m_vertex_indices[1]].m_position, &m_vertices[other_edge->m_vertex_indices[1]].m_position)
 							&& normals_match(&m_vertices[edge->m_vertex_indices[0]].m_normal, &m_vertices[other_edge->m_vertex_indices[0]].m_normal)
 							&& normals_match(&m_vertices[edge->m_vertex_indices[1]].m_normal, &m_vertices[other_edge->m_vertex_indices[1]].m_normal)
 							&& texcoords_match(&m_vertices[edge->m_vertex_indices[0]].m_texcoord, &m_vertices[other_edge->m_vertex_indices[0]].m_texcoord)
@@ -601,8 +609,8 @@ void c_lightmap_intermediate_geometry::find_shared_edges()
 						{
 							shared = true;
 						}
-						else if (csmemcmp(&m_vertices[edge->m_vertex_indices[0]].m_position, &m_vertices[other_edge->m_vertex_indices[1]].m_position, sizeof(real_point3d)) == 0
-							&& csmemcmp(&m_vertices[edge->m_vertex_indices[1]].m_position, &m_vertices[other_edge->m_vertex_indices[0]].m_position, sizeof(real_point3d)) == 0
+						else if (points_match(&m_vertices[edge->m_vertex_indices[0]].m_position, &m_vertices[other_edge->m_vertex_indices[1]].m_position)
+							&& points_match(&m_vertices[edge->m_vertex_indices[1]].m_position, &m_vertices[other_edge->m_vertex_indices[0]].m_position)
 							&& normals_match(&m_vertices[edge->m_vertex_indices[0]].m_normal, &m_vertices[other_edge->m_vertex_indices[1]].m_normal)
 							&& normals_match(&m_vertices[edge->m_vertex_indices[1]].m_normal, &m_vertices[other_edge->m_vertex_indices[0]].m_normal)
 							&& texcoords_match(&m_vertices[edge->m_vertex_indices[0]].m_texcoord, &m_vertices[other_edge->m_vertex_indices[1]].m_texcoord)
@@ -711,12 +719,7 @@ void c_lightmap_intermediate_geometry::compute_two_sided_triangles(long first_tr
 
 					for (other_corner = 0; other_corner < k_vertices_per_triangle_count; other_corner++)
 					{
-						real_point3d const *position = &m_vertices[triangle->m_vertex_indices[0]].m_position;
-						real_point3d const *other_position = &m_vertices[other_triangle->m_vertex_indices[other_corner]].m_position;
-
-						if (fabs(position->x - other_position->x) < TWO_SIDED_TRIANGLE_POSITION_TOLERANCE
-							&& fabs(position->y - other_position->y) < TWO_SIDED_TRIANGLE_POSITION_TOLERANCE
-							&& fabs(position->z - other_position->z) < TWO_SIDED_TRIANGLE_POSITION_TOLERANCE)
+						if (realpoint3dcmp(&m_vertices[triangle->m_vertex_indices[0]].m_position, &m_vertices[other_triangle->m_vertex_indices[other_corner]].m_position))
 						{
 							break;
 						}
@@ -734,12 +737,7 @@ void c_lightmap_intermediate_geometry::compute_two_sided_triangles(long first_tr
 								other_corner = k_vertices_per_triangle_count - 1;
 							}
 
-							real_point3d const *position = &m_vertices[triangle->m_vertex_indices[corner]].m_position;
-							real_point3d const *other_position = &m_vertices[other_triangle->m_vertex_indices[other_corner]].m_position;
-
-							if (!(fabs(position->x - other_position->x) < TWO_SIDED_TRIANGLE_POSITION_TOLERANCE
-								&& fabs(position->y - other_position->y) < TWO_SIDED_TRIANGLE_POSITION_TOLERANCE
-								&& fabs(position->z - other_position->z) < TWO_SIDED_TRIANGLE_POSITION_TOLERANCE))
+							if (!realpoint3dcmp(&m_vertices[triangle->m_vertex_indices[corner]].m_position, &m_vertices[other_triangle->m_vertex_indices[other_corner]].m_position))
 							{
 								break;
 							}
@@ -799,9 +797,11 @@ void c_lightmap_intermediate_geometry::compute_plucker_coordinates()
 	for (long edge_index = 0; edge_index < edge_count; edge_index++)
 	{
 		c_lightmap_intermediate_edge const *edge = &m_edges[edge_index];
+		c_lightmap_mesh_vertex const *vertex0 = &m_vertices[edge->m_vertex_indices[0]];
+		c_lightmap_mesh_vertex const *vertex1 = &m_vertices[edge->m_vertex_indices[1]];
 		s_plucker_coordinates plucker_coordinates;
 
-		plucker_coordinates_from_points(&m_vertices[edge->m_vertex_indices[0]].m_position, &m_vertices[edge->m_vertex_indices[1]].m_position, &plucker_coordinates);
+		plucker_coordinates_from_points(&vertex0->m_position, &vertex1->m_position, &plucker_coordinates);
 		for (long edge_side = 0; edge_side < k_sides_per_edge_count; edge_side++)
 		{
 			long triangle_designator = edge->m_triangle_designators[edge_side];
@@ -809,8 +809,8 @@ void c_lightmap_intermediate_geometry::compute_plucker_coordinates()
 			if (triangle_designator != NONE)
 			{
 				long triangle_index = EDGE_TRIANGLE_DESIGNATOR_INDEX(triangle_designator);
-				c_lightmap_intermediate_triangle const *triangle = &m_triangles[triangle_index];
 				c_lightmap_mesh_triangle *mesh_triangle = &m_mesh_triangles[triangle_index];
+				c_lightmap_intermediate_triangle const *triangle = &m_triangles[triangle_index];
 
 				for (long side_index = 0; side_index < k_edges_per_triangle_count; side_index++)
 				{
@@ -1430,7 +1430,8 @@ long c_lightmap_intermediate_geometry::other_triangle_index_from_edge(long edge_
 
 	if (edge->m_shared_edge_index != NONE)
 	{
-		long other_triangle_designator = m_edges[edge->m_shared_edge_index].m_triangle_designators[other_triangle_side];
+		c_lightmap_intermediate_edge const *shared_edge = &m_edges[edge->m_shared_edge_index];
+		long other_triangle_designator = shared_edge->m_triangle_designators[other_triangle_side];
 		match_assert(THIS_FILE, 2100, other_triangle_designator!=NONE);
 
 		other_triangle_index = EDGE_TRIANGLE_DESIGNATOR_INDEX(other_triangle_designator);

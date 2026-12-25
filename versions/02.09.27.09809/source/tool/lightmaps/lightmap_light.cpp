@@ -556,7 +556,8 @@ real c_area_lightmap_light::get_attenuation(real distance) const
 
 real c_area_lightmap_light::approximate_solid_angle(real_point3d const *point) const
 {
-	real angle = atan2(m_bounding_radius, distance3d(point, &m_center));
+	real distance = distance3d(point, &m_center);
+	real angle = atan2(m_bounding_radius, distance);
 
 	return angle * angle * 8.0f * _pi;
 }

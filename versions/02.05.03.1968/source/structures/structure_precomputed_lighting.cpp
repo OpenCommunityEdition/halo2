@@ -64,7 +64,7 @@ void precomputed_lighting_initialize_for_new_structure_bsp(void)
 			short absolute_index;
 			object_header_datum *object_header;
 
-			for (absolute_index = 0, object_header = (object_header_datum *)object_header_data->data; absolute_index < object_header_data->first_possibly_free_absolute_index; absolute_index++, object_header++)
+			for (absolute_index = 0, object_header = (object_header_datum *)object_header_data->data; absolute_index < object_header_data->count; absolute_index++, object_header++)
 			{
 				if (object_header->identifier)
 				{

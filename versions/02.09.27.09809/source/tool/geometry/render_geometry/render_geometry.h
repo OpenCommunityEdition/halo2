@@ -221,7 +221,7 @@ struct render_part
 	long section_first_vertex_index;
 	long section_first_triangle_index;
 	long section_start_index;
-	long section_first_strip_segment_index;
+	long section_first_indices_segment_index;
 	array_template<render_vertex> vertices;
 	array_template<render_triangle> triangles;
 	array_template<long> indices;
@@ -540,7 +540,7 @@ public:
 	~render_geometry();
 
 	void setup(connected_geometry const *geometry, structure_builder const *builder, array_template<structure_builder_cluster> const *clusters, array_template<render_material> *auxillary_override_render_materials, error_report_state *error_state);
-	bool process(unsigned long tag_group, bool geometry_is_stripified, bool force_node_maps, bool split_subparts_by_rigid_node, long unknown48);
+	bool process(unsigned long tag_group, bool is_stripified, bool force_node_maps, bool split_subparts_by_rigid_node, long unknown48);
 	void report_summary(render_geometry_summary *out_summary) const;
 	void write_to_render_model_tag(render_model_definition *render_model) const;
 	void write_to_structure_tag(structure_bsp *structure) const;
@@ -615,7 +615,6 @@ private:
 	void build_strip_segments_and_subclusters();
 	void build_section_strip_segments_and_assign_to_subclusters(long section_index);
 	void build_section_strip_segment_references(long section_index);
-	void build_section_subcluster_boundaries(long section_index);
 	bool build_subparts(real maximum_subpart_size);
 	bool build_part_subparts(long section_index, long part_index, real maximum_subpart_size);
 	static long get_triangle_rigid_node_index(render_section const *section, render_part const *part, long triangle_index);

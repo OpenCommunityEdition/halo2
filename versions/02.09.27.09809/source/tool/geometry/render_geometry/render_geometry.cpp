@@ -84,7 +84,7 @@ void render_geometry::setup(connected_geometry const *geometry, structure_builde
 	csstrnzcpy(name, geometry->name, sizeof(name));
 }
 
-bool render_geometry::process(unsigned long tag_group, bool geometry_is_stripified, bool force_node_maps, bool split_subparts_by_rigid_node, long unknown48)
+bool render_geometry::process(unsigned long tag_group, bool is_stripified, bool force_node_maps, bool split_subparts_by_rigid_node, long unknown48)
 {
 	long section_count = 0;
 	bool success = true;
@@ -93,7 +93,7 @@ bool render_geometry::process(unsigned long tag_group, bool geometry_is_stripifi
 	match_assert(THIS_FILE, 242, status_flags==0);
 	assert_connected_geometry_is_valid();
 
-	this->geometry_is_stripified = geometry_is_stripified;
+	geometry_is_stripified = is_stripified;
 	node_relative = false;
 	this->force_node_maps = force_node_maps || optimizations.force_node_maps;
 	this->split_subparts_by_rigid_node = split_subparts_by_rigid_node;
@@ -106,7 +106,7 @@ bool render_geometry::process(unsigned long tag_group, bool geometry_is_stripifi
 		match_assert(THIS_FILE, 255, builder->not_in_world_section_index==(geometry->sections.count - 1));
 		match_assert(THIS_FILE, 256, builder->sky_section_index==(geometry->sections.count - 2));
 		match_assert(THIS_FILE, 257, builder->clusters.count==(geometry->sections.count - 2));
-		match_assert(THIS_FILE, 278, geometry->regions.count==geometry->sections.count);
+		match_assert(THIS_FILE, 258, geometry->regions.count==geometry->sections.count);
 		match_assert(THIS_FILE, 279, geometry->nodes.count==0);
 		match_vassert(THIS_FILE, 260, geometry->forced_geometry_classification == _geometry_classification_worldspace, "geometry->forced_geometry_classification==_geometry_classification_world");
 		match_assert(THIS_FILE, 261, TEST_BIT(geometry->parameter_flags, _connected_geometry_parameter_ignore_LODs_bit));
@@ -120,8 +120,8 @@ bool render_geometry::process(unsigned long tag_group, bool geometry_is_stripifi
 		has_dsq_info = false;
 		has_open_edges = true;
 		has_auxillary_override_render_materials = false;
-		has_transparent_planes = true;
 		sky_section_index = builder->sky_section_index;
+		has_transparent_planes = true;
 		section_count = geometry->sections.count - 2;
 
 		match_assert(THIS_FILE, 274, geometry_is_stripified==false);
@@ -129,7 +129,7 @@ bool render_geometry::process(unsigned long tag_group, bool geometry_is_stripifi
 
 	case RENDER_MODEL_DEFINITION_TAG:
 		match_assert(THIS_FILE, 277, builder==NULL);
-		match_assert(THIS_FILE, 258, geometry->regions.count<=geometry->sections.count);
+		match_assert(THIS_FILE, 278, geometry->regions.count<=geometry->sections.count);
 		match_assert(THIS_FILE, 259, geometry->nodes.count>0);
 
 		has_shadow_manifolds = true;
@@ -141,8 +141,8 @@ bool render_geometry::process(unsigned long tag_group, bool geometry_is_stripifi
 		has_dsq_info = true;
 		has_open_edges = true;
 		has_auxillary_override_render_materials = false;
-		has_transparent_planes = false;
 		sky_section_index = NONE;
+		has_transparent_planes = false;
 		section_count = geometry->sections.count;
 		break;
 
@@ -161,8 +161,8 @@ bool render_geometry::process(unsigned long tag_group, bool geometry_is_stripifi
 		has_dsq_info = false;
 		has_open_edges = true;
 		has_auxillary_override_render_materials = true;
-		has_transparent_planes = false;
 		sky_section_index = NONE;
+		has_transparent_planes = false;
 		section_count = geometry->sections.count;
 
 		match_assert(THIS_FILE, 313, geometry_is_stripified==false);
@@ -170,7 +170,7 @@ bool render_geometry::process(unsigned long tag_group, bool geometry_is_stripifi
 		break;
 
 	default:
-		match_unreachable(THIS_FILE, 263);
+		match_unreachable(THIS_FILE, 317);
 	}
 
 	if (connected_geometry_valid_for_tag(tag_group))
@@ -180,7 +180,7 @@ bool render_geometry::process(unsigned long tag_group, bool geometry_is_stripifi
 		build_node_maps(MAXIMUM_NODES_PER_RENDER_MODEL, MAXIMUM_NODES_PER_RENDER_SECTION);
 		build_vertex_info();
 		status_update(_render_geometry_status_assigned_software_transform_flags_bit, false);
-		if (geometry_is_stripified)
+		if (is_stripified)
 		{
 			build_triangle_strips();
 		}
@@ -356,7 +356,7 @@ long render_geometry::process_connected_triangle(long section_index, long part_i
 			new_part->section_first_vertex_index = NONE;
 			new_part->section_first_triangle_index = NONE;
 			new_part->section_start_index = NONE;
-			new_part->section_first_strip_segment_index = NONE;
+			new_part->section_first_indices_segment_index = NONE;
 			new_part->vertex_count = 0;
 			new_part->triangle_count = 0;
 			new_part->indices_length = 0;
@@ -1043,7 +1043,7 @@ void render_geometry::build_node_maps(long maximum_nodes_per_model, long maximum
 			csnzappendf(message, sizeof(message), "\r\n\t'%s'", geometry->nodes.get_element(node_index)->name);
 		}
 
-		match_report_warning(THIS_FILE, 1352)(error_state, message, "");
+		match_report_warning(THIS_FILE, 1488)(error_state, message, "");
 
 		// all vertices follow the first node
 		for (long section_index = 0; section_index < sections.count; section_index++)
@@ -1173,7 +1173,7 @@ void render_geometry::build_compound_nodes(long section_group_index)
 
 				long influence_count_index = compound_node->influences.count - 1;
 
-				if (influence_count_index >= section_group->compound_node_counts.count)
+				if (section_group->compound_node_counts.count <= influence_count_index)
 				{
 					section_group->compound_node_counts.resize_fill(influence_count_index + 1, 0);
 				}
@@ -1321,14 +1321,19 @@ void render_geometry::prioritize_and_sort_compound_nodes(long section_group_inde
 
 					if (vertex->compound_node_index == NONE)
 					{
-						long node_count;
+						long node_count = NONE;
 
-						for (node_count = 0; node_count < MAXIMUM_NODE_INDICES_PER_RENDER_VERTEX; node_count++)
+						for (unsigned long index = 0; index < NUMBEROF(vertex->node_indices); index++)
 						{
-							if (vertex->node_indices[node_count] == NONE)
+							if (vertex->node_indices[index] == NONE)
 							{
+								node_count = index;
 								break;
 							}
+						}
+						if (node_count == NONE)
+						{
+							node_count = NUMBEROF(vertex->node_indices);
 						}
 
 						maximum_node_count = MAX(node_count, maximum_node_count);
@@ -1996,7 +2001,7 @@ void render_geometry::build_part_triangle_strip(long section_index, long part_in
 
 			match_assert(THIS_FILE, 2851, strip_start_index==part->indices.count);
 
-			debug_free(temp_strip_indices, THIS_FILE, 2506);
+			debug_free(temp_strip_indices, THIS_FILE, 2854);
 		}
 
 		first_triangle_index += triangle_count;
@@ -2433,40 +2438,6 @@ void render_geometry::build_implicit_and_explicit_edges()
 			{
 				add_explicit_edge_to_section(section_index, manifold_edge_index);
 			}
-		}
-
-		if (has_subclusters)
-		{
-			long explicit_edge_index;
-
-			match_assert(THIS_FILE, 3728, builder);
-
-			for (explicit_edge_index = 0; explicit_edge_index < section->explicit_edges.count; explicit_edge_index++)
-			{
-				render_explicit_edge *explicit_edge = section->explicit_edges.get_element(explicit_edge_index);
-				render_manifold_edge const *manifold_edge = section->manifold_edges[_render_manifold_edge_class_shadow].get_element(explicit_edge->manifold_edge_index);
-				long triangle1_index = EDGE_TRIANGLE_DESIGNATOR_INDEX(manifold_edge->triangle_references[0].triangle_designator);
-				long triangle2_index = EDGE_TRIANGLE_DESIGNATOR_INDEX(manifold_edge->triangle_references[1].triangle_designator);
-				render_part const *part1 = section->parts.get_element(manifold_edge->triangle_references[0].part_index);
-				render_part const *part2 = section->parts.get_element(manifold_edge->triangle_references[1].part_index);
-				render_triangle const *triangle1 = part1->triangles.get_element(triangle1_index);
-				render_triangle const *triangle2 = part2->triangles.get_element(triangle2_index);
-
-				if (triangle1->subcluster_index > triangle2->subcluster_index)
-				{
-					long temporary_index;
-
-					temporary_index = explicit_edge->vertex_indices[0];
-					explicit_edge->vertex_indices[0] = explicit_edge->vertex_indices[1];
-					explicit_edge->vertex_indices[1] = temporary_index;
-
-					temporary_index = explicit_edge->triangle_indices[0];
-					explicit_edge->triangle_indices[0] = explicit_edge->triangle_indices[1];
-					explicit_edge->triangle_indices[1] = temporary_index;
-				}
-			}
-
-			section->explicit_edges.sort(compare_explicit_edges_by_subcluster, section);
 		}
 	}
 
@@ -3065,7 +3036,7 @@ void render_geometry::clean_section_shadow_manifold(long section_index)
 				break;
 
 			default:
-				match_unreachable(THIS_FILE, 4536);
+				match_unreachable(THIS_FILE, 4903);
 			}
 		}
 	}
@@ -3105,10 +3076,10 @@ void render_geometry::delete_shadow_only_part(long section_index, long part_inde
 			match_assert(THIS_FILE, 4948, part2->section_start_index>=0);
 		}
 
-		if (part2->section_first_strip_segment_index != NONE)
+		if (part2->section_first_indices_segment_index != NONE)
 		{
-			part2->section_first_strip_segment_index -= part->strip_segment_count;
-			match_assert(THIS_FILE, 4587, part2->section_first_strip_segment_index>=0);
+			part2->section_first_indices_segment_index -= part->strip_segment_count;
+			match_assert(THIS_FILE, 4954, part2->section_first_indices_segment_index>=0);
 		}
 	}
 
@@ -3190,8 +3161,8 @@ void render_geometry::report_invalid_shadow_manifolds()
 	char section_names[2][4096];
 	long section_index;
 
-	strcpy(section_names[0], "");
-	strcpy(section_names[1], "");
+	csstrnzcpy(section_names[0], "", sizeof(section_names[0]));
+	csstrnzcpy(section_names[1], "", sizeof(section_names[1]));
 
 	for (section_index = 0; section_index < sections.count; section_index++)
 	{
@@ -3226,12 +3197,12 @@ void render_geometry::report_invalid_shadow_manifolds()
 
 	if (strlen(section_names[0]) > 0)
 	{
-		match_report_warning(THIS_FILE, 4716)(error_state, "*sections have open edges", "the following sections will not cast shadows because they contain open or unresolvable edges:\r\n%s", section_names[0]);
+		match_report_warning(THIS_FILE, 5083)(error_state, "*sections have open edges", "the following sections will not cast shadows because they contain open or unresolvable edges:\r\n%s", section_names[0]);
 	}
 
 	if (strlen(section_names[1]) > 0)
 	{
-		match_report_warning(THIS_FILE, 4724)(error_state, "*sections are connected to open sections", "the following sections will not cast shadows because they are connected to sections with open or unresolvable edges:\r\n%s", section_names[1]);
+		match_report_warning(THIS_FILE, 5091)(error_state, "*sections are connected to open sections", "the following sections will not cast shadows because they are connected to sections with open or unresolvable edges:\r\n%s", section_names[1]);
 	}
 }
 
@@ -3414,7 +3385,12 @@ void render_geometry::merge_section_geometry()
 			for (index = 0; index < part->indices.count; index++)
 			{
 				long strip_index = part->indices.element(index);
-				long triangle_designator = part->strip_triangle_designators.element(index);
+				long triangle_designator = NONE;
+
+				if (geometry_is_stripified)
+				{
+					triangle_designator = part->strip_triangle_designators.element(index);
+				}
 
 				part->indices.element(index) = strip_index + part->section_first_vertex_index;
 
@@ -3875,21 +3851,23 @@ void render_geometry::build_strip_segments_and_subclusters()
 	{
 		long section_index;
 
-		match_assert(THIS_FILE, 6358, builder);
-
 		progress_new("building strip segments and subclusters");
 
 		for (section_index = 0; section_index < sections.count; section_index++)
 		{
 			render_section *section = sections.get_element(section_index);
-			long subcluster_count = 1;
+			long subcluster_count;
 			long subcluster_index;
 
 			progress_update(section_index, sections.count);
 
-			if (section_index != builder->sky_section_index)
+			if (builder && section_index == builder->sky_section_index)
 			{
-				subcluster_count = builder->clusters.element(section_index).subclusters.count;
+				subcluster_count = 1;
+			}
+			else
+			{
+				subcluster_count = clusters->element(section_index).subclusters.count;
 			}
 
 			section->subclusters.resize_fill(subcluster_count, NONE);
@@ -3901,7 +3879,6 @@ void render_geometry::build_strip_segments_and_subclusters()
 
 			build_section_strip_segments_and_assign_to_subclusters(section_index);
 			build_section_strip_segment_references(section_index);
-			build_section_subcluster_boundaries(section_index);
 		}
 
 		progress_done();
@@ -3922,7 +3899,7 @@ void render_geometry::build_section_strip_segments_and_assign_to_subclusters(lon
 		long current_subcluster_index = NONE;
 		long part_triangle_index;
 
-		part->section_first_strip_segment_index = section->strip_segments.count;
+		part->section_first_indices_segment_index = section->strip_segments.count;
 		part->strip_segment_count = 0;
 
 		for (part_triangle_index = 0; part_triangle_index < part->triangle_count; part_triangle_index++)
@@ -3979,51 +3956,6 @@ void render_geometry::build_section_strip_segment_references(long section_index)
 		subcluster->first_strip_segment_reference_index = first_strip_segment_reference_index;
 		subcluster->strip_segment_reference_count = subcluster->strip_segment_indices.count;
 		first_strip_segment_reference_index += subcluster->strip_segment_indices.count;
-	}
-}
-
-void render_geometry::build_section_subcluster_boundaries(long section_index)
-{
-	render_section *section = sections.get_element(section_index);
-	render_subcluster_boundary *subcluster_boundary = NULL;
-
-	for (long explicit_edge_index = 0; explicit_edge_index < section->explicit_edges.count; explicit_edge_index++)
-	{
-		render_explicit_edge const *explicit_edge = section->explicit_edges.get_element(explicit_edge_index);
-
-		if (explicit_edge->subcluster_index != NONE)
-		{
-			render_subcluster *subcluster = section->subclusters.get_element(explicit_edge->subcluster_index);
-
-			if (subcluster->first_explicit_edge_index == NONE)
-			{
-				subcluster->first_explicit_edge_index = explicit_edge_index;
-			}
-
-			subcluster->explicit_edge_count++;
-		}
-		else
-		{
-			render_triangle const *lower_triangle = section->triangles.get_element(explicit_edge->triangle_indices[0]);
-			render_triangle const *upper_triangle = section->triangles.get_element(explicit_edge->triangle_indices[1]);
-
-			match_assert(THIS_FILE, 6514, lower_triangle->subcluster_index<=upper_triangle->subcluster_index);
-
-			if (!subcluster_boundary ||
-				subcluster_boundary->lower_subcluster_index != lower_triangle->subcluster_index ||
-				subcluster_boundary->upper_subcluster_index != upper_triangle->subcluster_index)
-			{
-				render_subcluster_boundary *new_subcluster_boundary = section->subcluster_boundaries.get_new_element();
-
-				new_subcluster_boundary->lower_subcluster_index = lower_triangle->subcluster_index;
-				new_subcluster_boundary->upper_subcluster_index = upper_triangle->subcluster_index;
-				new_subcluster_boundary->first_explicit_edge_index = explicit_edge_index;
-				new_subcluster_boundary->explicit_edge_count = 0;
-				subcluster_boundary = new_subcluster_boundary;
-			}
-
-			subcluster_boundary->explicit_edge_count++;
-		}
 	}
 }
 
@@ -4173,9 +4105,10 @@ real render_geometry::evaluate_subpart(long triangle_count, real_rectangle3d con
 	real width = bounds->x1 - bounds->x0;
 	real depth = bounds->y1 - bounds->y0;
 	real height = bounds->z1 - bounds->z0;
+	real largest_dimension = MAX(width, MAX(depth, height));
 	real volume = height * depth * width;
 	real volume_difference = fabsf(maximum_subpart_size - volume);
-	real excess = FLOOR(MAX(width, MAX(depth, height)) - maximum_subpart_size * 0.75f, 0.0f);
+	real excess = FLOOR(largest_dimension - maximum_subpart_size * 0.75f, 0.0f);
 	real excess_squared = excess * excess;
 	real shape_difference = fabsf(width - depth) + fabsf(depth - height) + fabsf(height - width);
 
@@ -4390,11 +4323,11 @@ void render_geometry::status_update(long new_status_flag, bool performed)
 	{
 		if (status_bit < new_status_flag)
 		{
-			match_assert(THIS_FILE, 7407, TEST_BIT(status_flags, status_bit));
+			match_assert(THIS_FILE, 7403, TEST_BIT(status_flags, status_bit));
 		}
 		else
 		{
-			match_assert(THIS_FILE, 7403, !TEST_BIT(status_flags, status_bit));
+			match_assert(THIS_FILE, 7407, !TEST_BIT(status_flags, status_bit));
 		}
 	}
 
@@ -4533,11 +4466,13 @@ long render_geometry::get_part_type_from_connected_material_flags(unsigned long 
 
 		part_type = _geometry_part_type_transparent;
 	}
+	else if (TEST_FLAG(connected_material_flags, _connected_material_render_visible_bit))
+	{
+		part_type = _geometry_part_type_opaque_non_shadowing;
+	}
 	else
 	{
-		match_assert(THIS_FILE, 7612, TEST_BIT(connected_material_flags, _connected_material_render_visible_bit));
-
-		part_type = _geometry_part_type_opaque_non_shadowing;
+		part_type = _geometry_part_type_lightmap_only;
 	}
 
 	return part_type;
@@ -4619,7 +4554,7 @@ bool render_geometry::connected_geometry_valid_for_tag(unsigned long tag_group) 
 		break;
 
 	default:
-		match_unreachable(THIS_FILE, 6972);
+		match_unreachable(THIS_FILE, 7804);
 	}
 
 	if (geometry->regions.count > maximum_region_count && maximum_region_count != NONE)
@@ -4869,8 +4804,6 @@ void render_geometry::print_section_diagnostics() const
 	{
 		render_section const *section = sections.get_element(section_index);
 		connected_section const *c_section = geometry->sections.get_element(section_index);
-		connected_region const *c_region = geometry->regions.get_element(c_section->region_index);
-		connected_permutation const *c_permutation = c_region->permutations.get_element(c_section->permutation_index);
 		long section_possible_implicit_edge_count = 0;
 		long triangle_index;
 		long section_actual_implicit_edge_count = 0;

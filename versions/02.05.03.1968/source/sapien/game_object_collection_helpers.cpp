@@ -29,8 +29,6 @@ struct move_position_definition
 
 template<typename t_member> struct member_from_offset_getter
 {
-	typedef t_member member_type;
-
 	member_from_offset_getter(t_member *offset) :
 		m_offset(reinterpret_cast<long>(offset))
 	{
@@ -60,12 +58,29 @@ template<typename t_type, unsigned long t_movement_flags = 'ugh!'> struct moveme
 
 template<> struct movement_flags_getter<cs_point>
 {
-	static unsigned long invoke(tag_block_interface *block, cs_point const *element);
+	static unsigned long invoke(tag_block_interface *block, cs_point const *element)
+	{
+		return 0xdf;
+	}
 };
 
 template<> struct movement_flags_getter<firing_position_definition>
 {
-	static unsigned long invoke(tag_block_interface *block, firing_position_definition const *element);
+	static unsigned long invoke(tag_block_interface *block, firing_position_definition const *element)
+	{
+		unsigned long movement_flags = 0x01;
+
+		if (editor_is_key_down(VK_MENU))
+		{
+			movement_flags |= 0x08;
+			if (editor_is_key_down(VK_SHIFT))
+			{
+				movement_flags |= 0x06;
+			}
+		}
+
+		return movement_flags;
+	}
 };
 
 template<typename t_type, typename t_position_getter> class game_object_position_helper
@@ -152,12 +167,12 @@ public:
 
 	virtual void get_orientation(tag_block_interface *block, void const *element, game_object_orientation *orientation) const
 	{
-		converter<typename t_orientation_getter::member_type, game_object_orientation>::get_u_from_t(m_orientation_getter(element), orientation);
+		convert(m_orientation_getter(element), orientation);
 	}
 
 	virtual void set_orientation(tag_block_interface *block, void *element, game_object_orientation const &orientation)
 	{
-		converter<typename t_orientation_getter::member_type, game_object_orientation>::set_t_from_u(orientation, &m_orientation_getter(element));
+		convert_back(orientation, &m_orientation_getter(element));
 	}
 
 	virtual bool ignore_environment_for_placement(tag_block_interface *block) const
@@ -201,7 +216,7 @@ public:
 
 	virtual void get_orientation(tag_block_interface *block, void const *element, game_object_orientation *orientation) const
 	{
-		converter<real_euler_angles3d, game_object_orientation>::get_u_from_t(static_cast<s_scenario_object const *>(element)->object.rotation, orientation);
+		convert(static_cast<s_scenario_object const *>(element)->object.rotation, orientation);
 	}
 
 	virtual void set_position(tag_block_interface *block, void *element, real_point3d const &position)
@@ -220,7 +235,7 @@ public:
 
 		if (!TEST_FLAG(scenario_object->object.placement_flags, _scenario_object_placement_editor_lock_position_and_rotation_bit))
 		{
-			converter<real_euler_angles3d, game_object_orientation>::set_t_from_u(orientation, &scenario_object->object.rotation);
+			convert_back(orientation, &scenario_object->object.rotation);
 		}
 	}
 
@@ -310,27 +325,6 @@ boost::shared_ptr<scenario_object_collection_helper> cs_point_helper(create_help
 	false));
 
 /* ---------- code */
-
-unsigned long movement_flags_getter<cs_point>::invoke(tag_block_interface *block, cs_point const *element)
-{
-	return 0xdf;
-}
-
-unsigned long movement_flags_getter<firing_position_definition>::invoke(tag_block_interface *block, firing_position_definition const *element)
-{
-	unsigned long movement_flags = 0x01;
-
-	if (editor_is_key_down(VK_MENU))
-	{
-		movement_flags |= 0x08;
-		if (editor_is_key_down(VK_SHIFT))
-		{
-			movement_flags |= 0x06;
-		}
-	}
-
-	return movement_flags;
-}
 
 void converter<real_euler_angles3d, game_object_orientation>::get_u_from_t(real_euler_angles3d const &angles, game_object_orientation *orientation)
 {

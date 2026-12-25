@@ -66,4 +66,16 @@ template<> struct converter<real_quaternion, game_object_orientation>
 	static void get_u_from_t(real_quaternion const &rotation, game_object_orientation *orientation);
 };
 
+/* ---------- templates */
+
+template<typename t_type, typename u_type> inline void convert(t_type const &value, u_type *result)
+{
+	converter<t_type, u_type>::get_u_from_t(value, result);
+}
+
+template<typename t_type, typename u_type> inline void convert_back(u_type const &value, t_type *result)
+{
+	converter<t_type, u_type>::set_t_from_u(value, result);
+}
+
 #endif // __GAME_OBJECT_ORIENTATION_H__

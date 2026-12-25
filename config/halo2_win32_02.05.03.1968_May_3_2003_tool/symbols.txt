@@ -1062,7 +1062,7 @@ _network_game_message_buffer = 0x00ED7C18 network_messages.obj size:0x404
 ?object_type_definitions@@3PAPAUobject_type_definition@@A = 0x007FC494 object_types.obj size:0x2C
 
 # objects.obj
-?debug_objects_physics_models@@3_NA = 0x00801C35 objects.obj size:0x5
+?debug_objects_physics_models@@3_NA = 0x00801C35 objects.obj size:0x1
 _object_memory_pool = 0x008D8AEC objects.obj size:0x4
 _object_globals = 0x008D8AF4 objects.obj size:0x4
 
@@ -1408,3 +1408,5 @@ _private_real_argb_colors = 0x00705740 cseries.obj size:0x110
 
 # runtime_state.obj
 ?g_runtime_state_globals@@3Us_runtime_state_globals@@A = 0x00900B8C runtime_state.obj size:0x10
+# objects.obj
+$L83458 = 0x006C7192 objects.obj size:0xA

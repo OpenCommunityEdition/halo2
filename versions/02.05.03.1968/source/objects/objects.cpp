@@ -80,6 +80,12 @@
 
 #define THIS_FILE "\\prophets\\source\\objects\\objects.cpp"
 
+#ifdef _XBOX
+#define OBJECT_MEMORY_DUMP_FILE_NAME "d:\\object_memory.txt"
+#else
+#define OBJECT_MEMORY_DUMP_FILE_NAME "object_memory.txt"
+#endif
+
 enum
 {
 	OBJECT_ITERATOR_SIGNATURE = 0x86868686,
@@ -2271,10 +2277,12 @@ short objects_get_activating_cluster_index(void)
 
 void object_definition_predict(long definition_index)
 {
+#ifndef TAG_BUILD
 	if (definition_index != NONE)
 	{
 		predicted_resources_precache(&object_definition_get(definition_index)->object.predicted_resources);
 	}
+#endif
 }
 
 void object_predict(long object_index)
@@ -4107,7 +4115,7 @@ void objects_garbage_collection(void)
 						}
 						else
 						{
-							sprintf(warningbuf, "%4.2f%% memory free", memory_free * 100.0f / (real)OBJECT_MEMORY_POOL_SIZE);
+							sprintf(warningbuf, "%4.2f%% memory free", (memory_free * 100.0f) / OBJECT_MEMORY_POOL_SIZE);
 						}
 					}
 					break;
@@ -4326,13 +4334,15 @@ void objects_dump_memory(void)
 	qsort(dumps_by_type, NUMBER_OF_OBJECT_TYPES, sizeof(dump_datum), sort_dumps);
 
 	{
-		FILE *file = fopen("d:\\object_memory.txt", "a+b");
+		FILE *file = fopen(OBJECT_MEMORY_DUMP_FILE_NAME, "a+b");
 		if (file)
 		{
-			objects_information information;
+			{
+				objects_information information;
 
-			objects_information_get(&information);
-			fprintf(file, "#%d objects (#%d active) using %3.2f%% of available memory\n\n", information.object_count, information.active_object_count, 100.0f * information.used_memory);
+				objects_information_get(&information);
+				fprintf(file, "#%d objects (#%d active) using %3.2f%% of available memory\n\n", information.object_count, information.active_object_count, 100.0f * information.used_memory);
+			}
 
 			fprintf(file, "OBJECTS BY TYPE\n");
 			fprintf(file, "number (active) [garbage/   dead/outside/at-rest] maxsize totsize\n");

@@ -4230,10 +4230,15 @@ void render_geometry::sort_part_triangles_by_subpart(long section_index, long pa
 			long section_triangle_index = subpart->triangle_indices.element(index);
 			render_triangle const *triangle = section->triangles.get_element(section_triangle_index);
 
-			new_indices.new_element() = (word)triangle->vertex_indices[0];
-			new_indices.new_element() = (word)triangle->vertex_indices[1];
-			new_indices.new_element() = (word)triangle->vertex_indices[2];
-			new_section_triangles.new_element() = *section->triangles.get_element(section_triangle_index);
+			word vertex_index;
+
+			vertex_index = (word)triangle->vertex_indices[0];
+			new_indices.new_element() = vertex_index;
+			vertex_index = (word)triangle->vertex_indices[1];
+			new_indices.new_element() = vertex_index;
+			vertex_index = (word)triangle->vertex_indices[2];
+			new_indices.new_element() = vertex_index;
+			new_section_triangles.add_element(section->triangles.get_element(section_triangle_index));
 		}
 
 		subpart->triangle_indices.clear();

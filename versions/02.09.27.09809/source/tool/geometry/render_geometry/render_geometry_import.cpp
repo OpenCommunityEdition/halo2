@@ -3,8 +3,10 @@
 #include "cseries/cseries.h"
 #include "geometry/geometry_definitions_new.h"
 #include "math/real_math.h"
+#include "structures/structure_bsp_definitions.h"
 #include "tool/geometry/connected_geometry/connected_geometry.h"
 #include "tool/geometry/render_geometry/render_geometry.h"
+#include "tool/geometry/structure_geometry/structure_builder.h"
 #include "tool/tool.h"
 
 /* ---------- constants */
@@ -107,6 +109,64 @@ void render_geometry::build_visibility_bounds(geometry_section *out_geometry_sec
 				visibility_bounds->radius = square_root(maximum_distance_squared);
 			}
 		}
+	}
+}
+
+void render_geometry::write_to_geometry_point(geometry_point *out_geometry_point, long section_index, long vertex_index, bool use_node_map) const
+{
+	render_section const *r_section = sections.get_element(section_index);
+	render_vertex const *r_vertex = r_section->vertices.get_element(vertex_index);
+
+	out_geometry_point->position = r_vertex->position;
+
+	if (has_skinning)
+	{
+		connected_section const *c_section = geometry->sections.get_element(section_index);
+		render_region const *r_region = regions.get_element(c_section->region_index);
+		render_section_group const *r_section_group = section_groups.get_element(r_section->section_group_index);
+
+		if (r_vertex->compound_node_index != NONE)
+		{
+			long node_index = geometry->nodes.count + r_vertex->compound_node_index;
+			long node_count = geometry->nodes.count + r_section_group->compound_nodes.count;
+
+			if (r_section->inverse_node_map.count > 0 && use_node_map)
+			{
+				node_index = r_section->node_map.element(node_index);
+				node_count = r_section->inverse_node_map.count;
+			}
+
+			tag_set_long(&out_geometry_point->adjusted_compound_node_index, node_index, node_count, false);
+		}
+		else
+		{
+			out_geometry_point->adjusted_compound_node_index = NONE;
+		}
+
+		for (long influence_index = 0; influence_index < NUMBEROF(out_geometry_point->node_indices_NEW); influence_index++)
+		{
+			long node_index = r_vertex->node_indices[influence_index];
+			long node_count = geometry->nodes.count;
+
+			if (node_index != NONE && r_section->inverse_node_map.count > 0 && use_node_map)
+			{
+				node_index = r_section->node_map.element(node_index);
+				node_count = r_section->inverse_node_map.count;
+			}
+
+			tag_set_long(&out_geometry_point->node_indices_NEW[influence_index], node_index, node_count, true);
+
+			if (influence_index < NUMBEROF(out_geometry_point->node_weights))
+			{
+				out_geometry_point->node_weights[influence_index] = r_vertex->node_weights[influence_index];
+			}
+		}
+
+		out_geometry_point->use_new_node_indices = true;
+	}
+	else
+	{
+		out_geometry_point->use_new_node_indices = true;
 	}
 }
 
@@ -300,3 +360,14 @@ void render_geometry::write_to_geometry_point_data(long section_index, geometry_
 	match_assert(THIS_FILE, 329, has_points && has_skinning);
 }
 
+void render_geometry::write_to_instanced_geometry_definition(geometry_section *out_geometry_section, structure_instanced_geometry_definition *definition, array_template<structure_builder_cluster> const *clusters) const
+{
+	for (long section_index = 0; section_index < sections.count; section_index++)
+	{
+		render_section const *r_section = sections.get_element(section_index);
+		connected_section const *c_section = geometry->sections.get_element(section_index);
+		structure_builder_cluster const *builder_cluster = clusters->get_element(section_index);
+
+		write_to_geometry_section(section_index, &definition->section_info, out_geometry_section, 0, _render_geometry_visibility_mopp);
+	}
+}

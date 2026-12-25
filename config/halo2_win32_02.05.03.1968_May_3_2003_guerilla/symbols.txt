@@ -12394,3 +12394,10 @@ _alpha_names = 0x007B0DD0 bitmap_view.obj size:0x8
 ??_R0?AVCBrush@@@8 = 0x007AF4FC block_indent.obj size:0x15
 ?super_window_proc@?1??GetSuperWndProcAddr@block_indent@@UAEPAP6GJPAUHWND__@@IIJ@ZXZ@4P6GJ0IIJ@ZA = 0x0082B1E0 block_indent.obj size:0x4
 ?m_bRegistered@block_indent@@1HA = 0x0082B1E4 block_indent.obj size:0x4
+
+# PropTree.obj
+?_messageEntries@CPropTree@@0QBUAFX_MSGMAP_ENTRY@@B = 0x006CBDA8 PropTree.obj size:0x78
+??_R2CPropTree@@8 = 0x00796A18 PropTree.obj size:0x11
+?s_nInstanceCount@CPropTree@@1IA = 0x0082BC00 PropTree.obj size:0x4
+_strOfficeFontName = 0x0082BC04 PropTree.obj size:0x4
+_strDefaultFontName = 0x0082BC08 PropTree.obj size:0x4

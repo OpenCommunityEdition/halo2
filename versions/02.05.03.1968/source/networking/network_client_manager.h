@@ -158,4 +158,8 @@ void network_game_client_countdown_timer_update(network_game_client *client, sho
 bool network_game_client_advertised_game_is_valid(advertised_game_data *advertised_game);
 bool network_game_client_advertised_game_is_available(advertised_game_data *advertised_game);
 
+/* ---------- globals */
+
+extern bool allow_out_of_sync;
+
 #endif // __NETWORK_CLIENT_MANAGER_H__

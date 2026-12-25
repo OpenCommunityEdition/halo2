@@ -16,4 +16,9 @@ void error_report_hide_all(void);
 void error_report_list(void);
 void error_report_render(tag_block const *, s_model_skinning const *);
 
+/* ---------- globals */
+
+extern bool error_geometry_draw_names;
+extern long error_geometry_tangent_space;
+
 #endif // __ERROR_REPORT_RENDER_H__

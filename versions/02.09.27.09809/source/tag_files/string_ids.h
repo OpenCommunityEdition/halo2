@@ -182,7 +182,9 @@ enum string_id
 #endif
 	_string_id_sprint = 0x060000d8,
 	_string_id_any = 0x030000d9,
+#ifdef TAG_BUILD
 	_string_id_first_person = 0x0c0000da,
+#endif
 	_string_id_primary_trigger = 0x0f0000db,
 	_string_id_secondary_trigger = 0x110000dc,
 	_string_id_fp_body_cam = 0x0b0000dd,

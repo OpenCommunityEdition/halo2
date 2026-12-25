@@ -11,6 +11,7 @@
 /* ---------- forward declarations */
 
 class hkShape;
+#ifdef TAG_BUILD
 
 /* ---------- constants */
 
@@ -19,6 +20,7 @@ enum
 	k_character_physics_dead_size = 0,
 	k_character_physics_sentinel_size = 0
 };
+#endif
 
 /* ---------- types */
 

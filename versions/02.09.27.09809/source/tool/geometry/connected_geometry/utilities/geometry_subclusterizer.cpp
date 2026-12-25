@@ -418,11 +418,11 @@ static void print_subcluster_diagnostics(char const *description, array_template
 	long histogram[k_subcluster_histogram_size];
 	long cluster_count = 0;
 	long subcluster_count = 0;
-	long total_surface_count = 0;
 	real minimum_size = REAL_MAX;
 	real maximum_size = -REAL_MAX;
 	real total_small_size = 0.0f;
 	real total_size = 0.0f;
+	long total_surface_count = 0;
 	real median = 0.0f;
 	long mode = 0;
 	long cluster_index;
@@ -430,8 +430,9 @@ static void print_subcluster_diagnostics(char const *description, array_template
 
 	for (index = 0; index < k_subcluster_histogram_size; index++)
 	{
-		maximum_sizes[index] = -REAL_MAX;
+		histogram[index] = 0;
 		minimum_sizes[index] = REAL_MAX;
+		maximum_sizes[index] = -REAL_MAX;
 	}
 	csmemset(histogram, 0, sizeof(histogram));
 
@@ -451,26 +452,24 @@ static void print_subcluster_diagnostics(char const *description, array_template
 				structure_builder_subcluster const *subcluster = cluster->subclusters.get_element(subcluster_index);
 				long histogram_index = MIN(subcluster->surface_count, k_subcluster_histogram_size - 1);
 
+				if (!subcluster->discarded && subcluster->surface_count != 0)
+				{
+					real sizes[3] = { subcluster->bounds.x1 - subcluster->bounds.x0, subcluster->bounds.y1 - subcluster->bounds.y0, subcluster->bounds.z1 - subcluster->bounds.z0 };
+					real small_size = MIN(sizes[0], MIN(sizes[1], sizes[2]));
+					real size = MAX(sizes[0], MAX(sizes[1], sizes[2]));
+
+					minimum_size = MIN(minimum_size, size);
+					maximum_size = MAX(maximum_size, size);
+					minimum_sizes[histogram_index] = MIN(minimum_sizes[histogram_index], size);
+					maximum_sizes[histogram_index] = MAX(maximum_sizes[histogram_index], size);
+					total_small_size += small_size;
+					total_size += size;
+					subcluster_count++;
+					cluster_subcluster_count++;
+				}
+
 				if (!subcluster->discarded)
 				{
-					if (subcluster->surface_count)
-					{
-						real width = subcluster->bounds.x1 - subcluster->bounds.x0;
-						real depth = subcluster->bounds.y1 - subcluster->bounds.y0;
-						real height = subcluster->bounds.z1 - subcluster->bounds.z0;
-						real small_size = MIN(width, MIN(depth, height));
-						real size = MAX(width, MAX(depth, height));
-
-						minimum_size = MIN(minimum_size, size);
-						maximum_size = MAX(maximum_size, size);
-						minimum_sizes[histogram_index] = MIN(size, minimum_sizes[histogram_index]);
-						maximum_sizes[histogram_index] = MAX(size, maximum_sizes[histogram_index]);
-						total_small_size += small_size;
-						total_size += size;
-						subcluster_count++;
-						cluster_subcluster_count++;
-					}
-
 					minimum_surface_count = MIN(minimum_surface_count, subcluster->surface_count);
 					maximum_surface_count = MAX(maximum_surface_count, subcluster->surface_count);
 					total_surface_count += subcluster->surface_count;
@@ -495,16 +494,16 @@ static void print_subcluster_diagnostics(char const *description, array_template
 
 			if (count < median_count && count + histogram_count >= median_count)
 			{
-				if (index > 0)
+				if (index == 0)
+				{
+					median = 0.0f;
+				}
+				else
 				{
 					real interp = (real)(median_count - count) / (real)histogram_count;
 
 					match_assert(THIS_FILE, 753, (interp >= 0.0f) && (interp <= 1.0f));
 					median = (real)(index - 1) + interp;
-				}
-				else
-				{
-					median = 0.0f;
 				}
 			}
 			count += histogram_count;
@@ -518,10 +517,10 @@ static void print_subcluster_diagnostics(char const *description, array_template
 	}
 
 	printf("=== printing subcluster diagnostics for %s\n", description);
-	printf("  %d clusters have %d subclusters (counts [%d, %d])\n", cluster_count, subcluster_count, minimum_subcluster_count, maximum_subcluster_count);
+	printf("    %d clusters have %d subclusters (counts [%d, %d])\n", cluster_count, subcluster_count, minimum_subcluster_count, maximum_subcluster_count);
 	if (subcluster_count > 0)
 	{
-		printf("  subcluster size range %.2f - %.2f (avg %.2f, avg minsize %.2f)\n", minimum_size, maximum_size, total_size / (real)subcluster_count, total_small_size / (real)subcluster_count);
-		printf("  surface count range %d - %d (mean %.2f, median %.2f, mode %d)\n", minimum_surface_count, maximum_surface_count, (real)total_surface_count / (real)subcluster_count, median, mode);
+		printf("    subcluster size range %.2f - %.2f (avg %.2f, avg minsize %.2f)\n", minimum_size, maximum_size, total_size / (real)subcluster_count, total_small_size / (real)subcluster_count);
+		printf("    surface count range %d - %d (mean %.2f, median %.2f, mode %d)\n", minimum_surface_count, maximum_surface_count, (real)total_surface_count / (real)subcluster_count, median, mode);
 	}
 }

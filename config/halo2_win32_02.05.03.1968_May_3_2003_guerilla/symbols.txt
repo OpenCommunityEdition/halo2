@@ -12366,3 +12366,16 @@ constant 0xCC0020 bitmap_view.obj
 ??_R0?AVCScrollView@@@8 = 0x007B0D80 bitmap_view.obj size:0x1A
 ??_R0?AVbitmap_view@@@8 = 0x007B0DB4 bitmap_view.obj size:0x1A
 _alpha_names = 0x007B0DD0 bitmap_view.obj size:0x8
+
+# error_dialog.obj
+?messageMap@error_dialog@@1UAFX_MSGMAP@@B = 0x006BBE64 error_dialog.obj size:0x8
+??_R2error_dialog@@8 = 0x00792884 error_dialog.obj size:0x15
+??_R0?AVerror_dialog@@@8 = 0x007AF518 error_dialog.obj size:0x1B
+?IDOK_es_b@?GE@??__ES__RepositionControls@error_dialog@@AAEXH@Z@4HA = 0x0082B1E8 error_dialog.obj size:0x4
+?IDOK_es_r@?GE@??__ES__RepositionControls@error_dialog@@AAEXH@Z@4HA = 0x0082B1EC error_dialog.obj size:0x4
+?IDOK_es_t@?GE@??__ES__RepositionControls@error_dialog@@AAEXH@Z@4HA = 0x0082B1F0 error_dialog.obj size:0x4
+?IDOK_es_l@?GE@??__ES__RepositionControls@error_dialog@@AAEXH@Z@4HA = 0x0082B1F4 error_dialog.obj size:0x4
+?IDC_ERROR_TEXT_es_b@?1??__ES__RepositionControls@error_dialog@@AAEXH@Z@4HA = 0x0082B1F8 error_dialog.obj size:0x4
+?IDC_ERROR_TEXT_es_t@?1??__ES__RepositionControls@error_dialog@@AAEXH@Z@4HA = 0x0082B1FC error_dialog.obj size:0x4
+?IDC_ERROR_TEXT_es_l@?1??__ES__RepositionControls@error_dialog@@AAEXH@Z@4HA = 0x0082B200 error_dialog.obj size:0x4
+?IDC_ERROR_TEXT_es_r@?1??__ES__RepositionControls@error_dialog@@AAEXH@Z@4HA = 0x0082B204 error_dialog.obj size:0x4

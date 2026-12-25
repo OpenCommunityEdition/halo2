@@ -39,7 +39,6 @@ MEMORY = re.compile(r"\[([^\]]*)\]")
 CHUNK = 1500
 SCAN_VERSION = 1  # of what Scanner.instructions keeps
 FILL = b"\xCC\x90"  # between functions, from the linker and, when an object has them all in one section, from the compiler
-BYTE_TABLE = re.compile(rb"(?:\x8A|\x0F\xB6)[\x80-\x83\x85-\x8B\x8D-\x93\x95-\x9B\x9D-\x9F](....)", re.S)  # mov cl, [eax + table]
 DIR32, REL32 = 6, 20
 EXECUTABLE = "executable"
 EXCEPT_LIST = "__except_list"  # absolute symbol, value 0: the compiler writes fs:[0] as fs:[__except_list]
@@ -361,11 +360,6 @@ class Splitter:
                 if 5 <= size < len(code) and code[size - 5] == 0xE8 \
                         and start + size + int.from_bytes(code[size - 4:size], "little", signed=True) in real:
                     size += 1
-                # A `switch` with a table of bytes ends the function with it, and Visual C++ 7.0 fills that up to 16 bytes itself.
-                if any(start <= int.from_bytes(m[1], "little") < start + size for m in BYTE_TABLE.finditer(code[:size])):
-                    full = size + -(start + size) % 16
-                    if code[size:full] == b"\x90" * (full - size):
-                        size = full
                 if size:
                     self.functions[start] = size
 

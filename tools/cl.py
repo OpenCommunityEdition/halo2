@@ -135,6 +135,14 @@ def link_names(path):
                     addend, = struct.unpack_from("<I", data, code + at)
                     struct.pack_into("<I", data, code + at, addend + value - begin)
                     struct.pack_into("<I", data, relocations + i * 10 + 4, numbers[section, begin])
+        # A `switch` ends its function with tables, of addresses or of bytes: mov cl, [eax + table] or movzx. The compiler fills them up to
+        # 16 bytes, and what objdiff makes of that depends on the table. tools/split.py leaves it out, so do it here too.
+        size, code = struct.unpack_from("<2I", data, header(section) + 16)
+        full = data[code:code + size]
+        used = len(full.rstrip(b"\x90"))
+        if 0 < size - used < 16 and any(label(target)[1] == section and (
+                at + 4 == used or full[at - 2] in (0x8A, 0xB6) and 0x80 <= full[at - 1] < 0xC0) for at, target in places):
+            struct.pack_into("<I", data, header(section) + 16, used)
         if data[header(section):header(section) + 6] == b".text$":  # $x: handlers, $yd: destructors of statics
             data[header(section):header(section) + 8] = b".text\0\0\0"
     for index, new in renamed.items():

@@ -135,7 +135,6 @@ struct stencilshadow_control_info
 	bool bloom2;
 	short radiosity_hack;
 	bool radiosity_hack_shadow;
-	long unknownE0; /* 0xE0 */
 };
 
 /* rasterizer_debug_options.lens_flares_dof_region: the pass that draws the lens flares when there is depth of field */
@@ -232,7 +231,7 @@ struct rasterizer_debug_options
 	real g9;
 	real g10;
 	real g11;
-	byte unknownB8[0x4C]; /* 0xB8 */
+	real unknownB8[19]; /* 0xB8 */
 	bool frame_dump;
 	byte unknown105; /* 0x105 */
 	bool transparent_pixel_counter;
@@ -268,11 +267,9 @@ struct rasterizer_window_begin_parameters
 	render_camera camera;
 	render_projection projection;
 	render_fog fog;
-	bool fog_valid;
+	long unknown19C[3]; /* 0x19C */
 	render_screen_flash screen_flash;
 	render_screen_effect screen_effect;
-	class c_rasterizer_autoexposure_settings *autoexposure_settings;
-	bool vision_mode;
 };
 
 struct rasterizer_light_constants
@@ -335,7 +332,12 @@ struct rasterizer_state
 	render_model_section const *model_section;
 	long object_index;
 	char const *object_name;
-	byte unknown180[0x10]; /* 0x180 */
+	long unknown180; /* 0x180 */
+
+	/* counted for the error report of the model */
+	long error_report_vertex_count;
+	long error_report_triangle_count;
+	long error_report_section_count;
 };
 
 struct rasterizer_clip_planes

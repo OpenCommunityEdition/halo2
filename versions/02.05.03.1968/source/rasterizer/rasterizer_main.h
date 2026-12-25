@@ -14,8 +14,4 @@ void rasterizer_initialize_for_new_structure_bsp(void);
 void rasterizer_dispose_from_old_structure_bsp(void);
 void rasterizer_frame_update(real dt);
 
-/* ---------- globals */
-
-extern real g_screen_distortion_distance;
-
 #endif // __RASTERIZER_MAIN_H__

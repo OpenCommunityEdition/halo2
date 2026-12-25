@@ -12,15 +12,17 @@
 
 /* ---------- constants */
 
-enum e_render_fog_mode
+enum
 {
-	_render_fog_mode_none = 0,
-	_render_fog_mode_atmospheric,
-	_render_fog_mode_sky_only,
-	_render_fog_mode_planar,
-	_render_fog_mode_planar_immersed,
-	_render_fog_mode_planar_immersed_secondary,
-	k_render_fog_mode_count
+	_render_fog_runtime_screen_use_sky_interpolator_bit = 0
+};
+
+/* render_fog.planar_mode */
+enum
+{
+	_render_fog_planar_mode_none = 0,
+	_render_fog_planar_mode_surface,
+	_render_fog_planar_mode_immersed
 };
 
 enum e_scenario_atmospheric_fog_camera_immersion_flags
@@ -35,74 +37,25 @@ enum e_scenario_atmospheric_fog_camera_immersion_flags
 
 /* ---------- types */
 
+struct fog_screen;
+
 struct render_fog
 {
-	long mode;
-	real_rgb_color clear_color;
-	bool draw_sky;
-	bool draw_sky_fog;
-	real view_max_distance;
-	bool view_max_distance_valid;
-
+	word fog_definition_flags;
+	word runtime_flags;
 	real_rgb_color atmospheric_color;
-	real atmospheric_max_density;
-	real atmospheric_min_distance;
-	real atmospheric_max_distance;
-
-	real_rgb_color secondary_color;
-	real secondary_max_density;
-	real secondary_min_distance;
-	real secondary_max_distance;
-
-	real_rgb_color sky_fog_color;
-	real sky_fog_max_density;
-	/* blended with the planar fog */
-	real_rgb_color sky_fog_color_adjusted;
-	real sky_fog_alpha;
-
-	long patchy_fog_definition_index;
-	real_rgb_color patchy_color0;
-	real_rgb_color patchy_color1;
-	real patchy_min_density;
-	real patchy_max_density;
-	real patchy_min_distance;
-	real patchy_max_distance;
-	/* bit 1 of the patchy fog definition's flags */
-	bool patchy_fog_sort_behind_transparents;
-
-	long planar_fog_definition_index;
+	real atmospheric_maximum_density;
+	real atmospheric_minimum_distance;
+	real atmospheric_maximum_distance;
+	long planar_mode;
+	real_plane3d plane;
 	real_rgb_color planar_color;
-	real planar_max_density;
-	real planar_max_distance;
-	real planar_max_depth;
-	real planar_min_atmospheric_depth;
-	real planar_max_atmospheric_depth;
-	/* the definition has no range of atmospheric depths */
-	bool planar_atmospheric_depth_unlimited;
-	real planar_eye_offset_scale;
-
-	/* what the atmospheric fog changes about the planar fog */
-	real_rgb_color planar_override_color;
-	real planar_override_max_density;
-	real planar_override_min_distance_bias;
-	real planar_override_amount;
-
-	real bloom_override_amount;
-	real bloom_override_threshold;
-	real bloom_override_brightness;
-	real bloom_override_gamma_power;
-
-	unsigned long camera_immersion_flags;
-
-	real_plane3d fog_plane;
-	bool fog_plane_valid;
-	real planar_eye_distance_to_plane;
-	real planar_eye_density;
-	real planar_min_distance;
-	bool planar_separate_mode;
-
-	real atmospheric_planar_blend;
-	real atmospheric_secondary_blend;
+	real planar_maximum_density;
+	real planar_maximum_distance;
+	real planar_maximum_depth;
+	real_vector3d planar_eye_offset;
+	fog_screen const *screen;
+	real screen_external_intensity;
 };
 
 struct s_scenario_patchy_fog

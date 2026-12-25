@@ -1982,3 +1982,11 @@ _IDirect3DDevice8_SetVertexData2s@16 = 0x002F2650 rasterizer_xbox_motion_sensor.
 _IDirect3DDevice8_Begin@8 = 0x002F2670 rasterizer_xbox_motion_sensor.obj
 _IDirect3DDevice8_End@4 = 0x002F2690 rasterizer_xbox_motion_sensor.obj
 _rasterizer_motion_sensor_begin_said_to_draw = 0x00FA9144 rasterizer_xbox_motion_sensor.obj size:0x1
+# rasterizer_globals.obj
+?rasterizer_debug_options@@3U0@A = 0x007D0D88 rasterizer_globals.obj size:0x120
+?stencilshadow_control@@3Ustencilshadow_control_info@@A = 0x007D0EA8 rasterizer_globals.obj size:0xE0
+?global_scene_parameters@@3Urasterizer_scene_begin_parameters@@A = 0x00AA4E60 rasterizer_globals.obj size:0xC
+?global_window_parameters@@3Urasterizer_window_begin_parameters@@A = 0x00AA4E70 rasterizer_globals.obj size:0x1C8
+?global_rasterizer_state@@3Urasterizer_state@@A = 0x00AA5038 rasterizer_globals.obj size:0x190
+?global_frame_parameters@@3Urasterizer_frame_begin_parameters@@A = 0x00AA5230 rasterizer_globals.obj size:0xC
+?rasterizer_clip_defaults@@3Urasterizer_clip_planes@@A = 0x007D0D80 rasterizer_globals.obj size:0x8

@@ -105,10 +105,8 @@ typedef void (__cdecl *rasterizer_wait_proc)(unsigned long fence);
 struct rasterizer_frame_begin_parameters
 {
 	long frame_type;
-	double time;
-
-	/* Nothing reads this. It has to be an array of bytes, for the security cookies of the functions that have one of these on the stack. */
-	byte unknown10[0x8];
+	real time;
+	real dt;
 };
 
 struct rasterizer_scene_begin_parameters

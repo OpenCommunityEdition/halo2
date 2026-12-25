@@ -2,6 +2,18 @@
 #define __RASTERIZER_MODELS_H__
 #pragma once
 
+/* ---------- headers */
+
+#include "cseries/cseries.h"
+#include "math/real_math.h"
+
+/* ---------- constants */
+
+enum
+{
+	k_maximum_regions_per_rasterizer_model = 16
+};
+
 /* ---------- types */
 
 union real_point3d;
@@ -12,6 +24,29 @@ struct s_rasterizer_model;
 struct s_rasterizer_model_region;
 struct s_render_submission_parameters;
 struct s_rendered_model_info;
+
+struct s_rasterizer_model_region
+{
+	byte unknown00[8];
+};
+
+struct s_rasterizer_model
+{
+	long render_model_index;
+	real_matrix4x3 const *object_node_matrices;
+	byte unknown08[2];
+	byte level_of_detail;
+	byte unknown0b;
+	byte model_alpha;
+	byte shadow_alpha;
+	byte unknown0e[0x2A];
+	byte region_section_indices[k_maximum_regions_per_rasterizer_model];
+	s_rasterizer_model_region regions[k_maximum_regions_per_rasterizer_model];
+	long skinning_memory_index;
+	byte unknowncc[8];
+	real diameter_in_pixels;
+	long object_index;
+};
 
 /* ---------- prototypes/RASTERIZER_MODELS.CPP */
 

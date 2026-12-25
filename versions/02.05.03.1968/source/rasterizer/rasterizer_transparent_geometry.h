@@ -35,12 +35,9 @@ struct s_rasterizer_transparent_node
 	long sort_layer;
 	real z_sort;
 	long sort_order;
-	bool has_sort_plane;
-	real_plane3d sort_plane;
 	rasterizer_transparent_render_func render_func;
 	byte render_func_data[k_rasterizer_transparent_node_data_size];
 	real_point3d centroid;
-	char name[256];
 };
 
 /* The render_func_data of the nodes of rasterizer_submit_transparent_dynamic_geometry. */

@@ -246,8 +246,11 @@ struct s_shader_definition
 	byte unknown14[2];
 	word flags;
 	tag_block parameters;
+
+	/* s_shader_postprocess_global_lighting_model */
 	tag_block postprocess_definition;
-	byte unknown28[4];
+
+	byte unknown3c[4];
 	tag_block predicted_resources;
 	tag_reference light_response;
 	word level_of_detail_bias;
@@ -259,6 +262,20 @@ struct s_shader_definition
 	tag_block postprocess_properties;
 	real added_depth_bias_offset;
 	real added_depth_bias_slope_scale;
+};
+
+/* What a shader draws with one of the global lighting models. */
+struct s_shader_postprocess_global_lighting_model
+{
+	tag_block unknown00;
+
+	/* s_shader_postprocess_layer */
+	tag_block layers;
+};
+
+struct s_shader_postprocess_layer
+{
+	tag_block passes;
 };
 
 struct s_shader_template_property

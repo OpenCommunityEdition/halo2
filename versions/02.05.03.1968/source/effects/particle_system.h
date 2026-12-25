@@ -76,7 +76,7 @@ public:
 	}
 
 	static real shader_context_function(long user_data, string_id function_name);
-	static void submit_systems(bool first_person);
+	static void submit_systems(long scene_type);
 	static void submit(long particle_system_index, bool first_person, bool in_camera_space, bool always_visible);
 	static void update_all(real delta_time);
 

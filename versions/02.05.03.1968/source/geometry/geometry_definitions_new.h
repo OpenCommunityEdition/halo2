@@ -67,7 +67,6 @@ struct geometry_material
 	tag_reference old_shader;
 	tag_reference shader;
 	tag_block properties;
-	long imported_material_index;
 	char breakable_surface_index;
 	byte pad[3];
 };

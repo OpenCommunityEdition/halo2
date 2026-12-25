@@ -2,15 +2,44 @@
 #define __RENDER_STRUCTURE_H__
 #pragma once
 
+/* ---------- headers */
+
+#include "cseries/cseries.h"
+
+/* ---------- constants */
+
+enum
+{
+	k_maximum_render_structure_material_strips = 4096,
+	k_maximum_render_structure_strip_indices = 128 * 1024
+};
+
 /* ---------- types */
 
 struct geometry_part;
 struct render_camera;
 struct render_mirror;
 struct render_projection;
-struct s_render_structure_built_geometry;
 struct structure_cluster;
 struct structure_cluster_data;
+
+/* The visible sections of the strip of a part, joined. */
+struct s_render_structure_material_strip
+{
+	long cluster_index;
+	long part_index;
+	long strip_index_count;
+	long first_strip_index_offset;
+};
+
+struct s_render_structure_built_geometry
+{
+	long material_strip_count;
+	s_render_structure_material_strip material_strips[k_maximum_render_structure_material_strips];
+	long strip_index_count;
+	word strip_indices[k_maximum_render_structure_strip_indices];
+	real diameter_in_pixels;
+};
 
 /* ---------- prototypes/RENDER_STRUCTURE.CPP */
 

@@ -45,7 +45,7 @@ enum e_render_layer
 { \
 	static profile_section profile_section_rsgp##render_layer = { "rsgp" #render_layer, NONE, true }; \
 	profile_enter(profile_section_rsgp##render_layer); \
-	render_scene_geometry(collection_type, render_layer, NONE); \
+	render_scene_geometry(collection_type, render_layer); \
 	profile_exit(profile_section_rsgp##render_layer); \
 }
 

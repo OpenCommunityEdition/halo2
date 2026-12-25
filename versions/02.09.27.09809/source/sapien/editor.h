@@ -33,6 +33,7 @@ real_rgb_color *editor_get_palette_color(int color_index, real_rgb_color *color)
 long editor_get_structure_bsp_index(void);
 void editor_get_scenario(bool keep_current);
 bool editor_exit_requested(void);
+long editor_get_object_index_from_scenario_datum(e_object_type object_type, long scenario_datum_index);
 
 /* ---------- prototypes/EDITOR_REGISTRY.CPP */
 

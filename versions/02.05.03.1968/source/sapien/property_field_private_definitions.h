@@ -11,7 +11,7 @@
 /* ---------- types */
 
 /* The dialog of a field in the property view; the derived classes add the window. */
-class field_info_dialog_base : public field_info_dialog_handler
+class ATL_NO_VTABLE field_info_dialog_base : public field_info_dialog_handler
 {
 public:
 	field_info_dialog_base() :

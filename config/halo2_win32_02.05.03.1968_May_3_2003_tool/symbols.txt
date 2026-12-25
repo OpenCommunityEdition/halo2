@@ -11799,3 +11799,106 @@ _k_full_circle = 0x008619D4 import_animations.obj size:0x4
 _k_half_circle = 0x008619D8 import_animations.obj size:0x4
 _k_quarter_circle = 0x008619DC import_animations.obj size:0x4
 _k_eighth_circle = 0x008619E0 import_animations.obj size:0x4
+
+# scenario_resource_definitions.obj
+_k_2pi = 0x00717870 scenario_resource_definitions.obj size:0x4
+_k_pi = 0x00717874 scenario_resource_definitions.obj size:0x4
+_k_half_pi = 0x00717878 scenario_resource_definitions.obj size:0x4
+_k_quarter_pi = 0x0071787C scenario_resource_definitions.obj size:0x4
+_k_one_over_root2 = 0x00717880 scenario_resource_definitions.obj size:0x4
+_k_cosine30 = 0x00717884 scenario_resource_definitions.obj size:0x4
+_k_sine30 = 0x00717888 scenario_resource_definitions.obj size:0x4
+_scenario_resource_names = 0x007D5E58 scenario_resource_definitions.obj size:0x38
+?scenery_resource_private_definition@@3Uscenario_resource_private_definition@@A = 0x007D5E90 scenario_resource_definitions.obj size:0x80
+_scenario_scenery_resource_block = 0x007D5FA8 scenario_resource_definitions.obj size:0x30
+?biped_resource_private_definition@@3Uscenario_resource_private_definition@@A = 0x007D6038 scenario_resource_definitions.obj size:0x80
+_scenario_bipeds_resource_block = 0x007D6150 scenario_resource_definitions.obj size:0x30
+?vehicle_resource_private_definition@@3Uscenario_resource_private_definition@@A = 0x007D61E0 scenario_resource_definitions.obj size:0x80
+_scenario_vehicles_resource_block = 0x007D62F8 scenario_resource_definitions.obj size:0x30
+?equipment_resource_private_definition@@3Uscenario_resource_private_definition@@A = 0x007D6388 scenario_resource_definitions.obj size:0x80
+_scenario_equipment_resource_block = 0x007D64A0 scenario_resource_definitions.obj size:0x30
+?weapon_resource_private_definition@@3Uscenario_resource_private_definition@@A = 0x007D6530 scenario_resource_definitions.obj size:0x80
+_scenario_weapons_resource_block = 0x007D6648 scenario_resource_definitions.obj size:0x30
+?sound_scenery_resource_private_definition@@3Uscenario_resource_private_definition@@A = 0x007D66D8 scenario_resource_definitions.obj size:0x80
+_scenario_sound_scenery_resource_block = 0x007D67F0 scenario_resource_definitions.obj size:0x30
+?lights_resource_private_definition@@3Uscenario_resource_private_definition@@A = 0x007D6880 scenario_resource_definitions.obj size:0x80
+_scenario_lights_resource_block = 0x007D6998 scenario_resource_definitions.obj size:0x30
+?devices_resource_private_definition@@3Uscenario_resource_private_definition@@A = 0x007D6A28 scenario_resource_definitions.obj size:0xD0
+_scenario_devices_resource_block = 0x007D6BE0 scenario_resource_definitions.obj size:0x30
+?decal_resource_private_definition@@3Uscenario_resource_private_definition@@A = 0x007D6C70 scenario_resource_definitions.obj size:0x44
+_scenario_decals_resource_block = 0x007D6D1C scenario_resource_definitions.obj size:0x34
+?cinematic_resource_private_definition@@3Uscenario_resource_private_definition@@A = 0x007D6DB0 scenario_resource_definitions.obj size:0x58
+_scenario_cinematics_resource_block = 0x007D6E80 scenario_resource_definitions.obj size:0x30
+?trigger_volume_resource_private_definition@@3Uscenario_resource_private_definition@@A = 0x007D6F10 scenario_resource_definitions.obj size:0x30
+_scenario_trigger_volumes_resource_block = 0x007D6F98 scenario_resource_definitions.obj size:0x30
+?cluster_data_resource_private_definition@@3Uscenario_resource_private_definition@@A = 0x007D7028 scenario_resource_definitions.obj size:0x58
+_scenario_cluster_data_resource_block = 0x007D70F8 scenario_resource_definitions.obj size:0x30
+?scenario_hs_source_file_group@@3Utag_group@@A = 0x007D7188 scenario_resource_definitions.obj size:0x60
+_scenario_ai_resource_block = 0x007D72F0 scenario_resource_definitions.obj size:0x30
+?scenario_ai_resource_group@@3Utag_group@@A = 0x007D7320 scenario_resource_definitions.obj size:0x60
+_split_ai_recursive_blocks = 0x007D7380 scenario_resource_definitions.obj size:0x4
+?scenario_ai_resource_reference_definition@@3Utag_reference_definition@@A = 0x007D739C scenario_resource_definitions.obj size:0xC
+_scenario_resources_block_field_sets = 0x007D7580 scenario_resource_definitions.obj size:0x38
+?scenario_resources_block@@3Utag_block_definition@@A = 0x007D75B8 scenario_resource_definitions.obj size:0x30
+_k_cosine45 = 0x008B81A4 scenario_resource_definitions.obj size:0x4
+_k_sine45 = 0x008B81A8 scenario_resource_definitions.obj size:0x4
+_k_cosine60 = 0x008B81AC scenario_resource_definitions.obj size:0x4
+_k_sine60 = 0x008B81B0 scenario_resource_definitions.obj size:0x4
+_k_full_circle = 0x008B81B4 scenario_resource_definitions.obj size:0x4
+_k_half_circle = 0x008B81B8 scenario_resource_definitions.obj size:0x4
+_k_quarter_circle = 0x008B81BC scenario_resource_definitions.obj size:0x4
+_k_eighth_circle = 0x008B81C0 scenario_resource_definitions.obj size:0x4
+
+# scenario_resource_definitions.obj
+_scenario_scenery_resource_block_field_sets = 0x007D5F70 scenario_resource_definitions.obj size:0x38
+_scenario_bipeds_resource_block_field_sets = 0x007D6118 scenario_resource_definitions.obj size:0x38
+_scenario_vehicles_resource_block_field_sets = 0x007D62C0 scenario_resource_definitions.obj size:0x38
+_scenario_equipment_resource_block_field_sets = 0x007D6468 scenario_resource_definitions.obj size:0x38
+_scenario_weapons_resource_block_field_sets = 0x007D6610 scenario_resource_definitions.obj size:0x38
+_scenario_sound_scenery_resource_block_field_sets = 0x007D67B8 scenario_resource_definitions.obj size:0x38
+_scenario_lights_resource_block_field_sets = 0x007D6960 scenario_resource_definitions.obj size:0x38
+_scenario_devices_resource_block_field_sets = 0x007D6BA8 scenario_resource_definitions.obj size:0x38
+_scenario_decals_resource_block_field_sets = 0x007D6CE4 scenario_resource_definitions.obj size:0x38
+_scenario_cinematics_resource_block_field_sets = 0x007D6E48 scenario_resource_definitions.obj size:0x38
+_scenario_trigger_volumes_resource_block_field_sets = 0x007D6F60 scenario_resource_definitions.obj size:0x38
+_scenario_cluster_data_resource_block_field_sets = 0x007D70C0 scenario_resource_definitions.obj size:0x38
+_scenario_ai_resource_block_field_sets = 0x007D72B8 scenario_resource_definitions.obj size:0x38
+_scenario_resources_block_fields = 0x007D7540 scenario_resource_definitions.obj size:0x40
+
+# scenario_resource_definitions.obj
+_scenario_scenery_resource_block_fields = 0x007D5F10 scenario_resource_definitions.obj size:0x60
+_scenario_bipeds_resource_block_fields = 0x007D60B8 scenario_resource_definitions.obj size:0x60
+_scenario_vehicles_resource_block_fields = 0x007D6260 scenario_resource_definitions.obj size:0x60
+_scenario_equipment_resource_block_fields = 0x007D6408 scenario_resource_definitions.obj size:0x60
+_scenario_weapons_resource_block_fields = 0x007D65B0 scenario_resource_definitions.obj size:0x60
+_scenario_sound_scenery_resource_block_fields = 0x007D6758 scenario_resource_definitions.obj size:0x60
+_scenario_lights_resource_block_fields = 0x007D6900 scenario_resource_definitions.obj size:0x60
+_scenario_devices_resource_block_fields = 0x007D6AF8 scenario_resource_definitions.obj size:0xB0
+_scenario_decals_resource_block_fields = 0x007D6CB4 scenario_resource_definitions.obj size:0x30
+_scenario_cinematics_resource_block_fields = 0x007D6E08 scenario_resource_definitions.obj size:0x40
+_scenario_trigger_volumes_resource_block_fields = 0x007D6F40 scenario_resource_definitions.obj size:0x20
+_scenario_cluster_data_resource_block_fields = 0x007D7080 scenario_resource_definitions.obj size:0x40
+_scenario_ai_resource_block_fields = 0x007D71E8 scenario_resource_definitions.obj size:0xD0
+_scenario_resource_reference_block = 0x007D7400 scenario_resource_definitions.obj size:0x30
+_scenario_hs_source_reference_block = 0x007D7488 scenario_resource_definitions.obj size:0x30
+_scenario_ai_resource_reference_block = 0x007D7510 scenario_resource_definitions.obj size:0x30
+
+# scenario_resource_definitions.obj
+_scenario_resource_reference_block_field_sets = 0x007D73C8 scenario_resource_definitions.obj size:0x38
+_scenario_hs_source_reference_block_field_sets = 0x007D7450 scenario_resource_definitions.obj size:0x38
+_scenario_ai_resource_reference_block_field_sets = 0x007D74D8 scenario_resource_definitions.obj size:0x38
+
+# scenario_resource_definitions.obj
+_scenario_resource_reference_block_fields = 0x007D73A8 scenario_resource_definitions.obj size:0x20
+_scenario_hs_source_reference_block_fields = 0x007D7430 scenario_resource_definitions.obj size:0x20
+_scenario_ai_resource_reference_block_fields = 0x007D74B8 scenario_resource_definitions.obj size:0x20
+
+# scenario_resource_definitions.obj
+_scenario_resource_reference = 0x007D7384 scenario_resource_definitions.obj size:0xC
+_scenario_hs_source_reference = 0x007D7390 scenario_resource_definitions.obj size:0xC
+
+# scenario_resource_definitions.obj
+_scenario_resource_private_definitions = 0x007D75E8 scenario_resource_definitions.obj size:0x30
+
+# scenario.obj
+_scenario_new_name = 0x008B8758 scenario.obj size:0x100

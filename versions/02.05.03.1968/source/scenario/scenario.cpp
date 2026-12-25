@@ -14,6 +14,7 @@
 #include "game/game.h"
 #include "game/game_globals.h"
 #include "game/players.h"
+#include "interface/user_interface.h"
 #include "main/main.h"
 #include "math/color_math.h"
 #include "math/integer_math.h"
@@ -29,6 +30,7 @@
 #include "scenario/fog_definitions.h"
 #include "scenario/scenario.h"
 #include "scenario/scenario_fog.h"
+#include "scenario/scenario_resource_definitions.h"
 #include "scenario/sky_definitions.h"
 #include "scenario/wind.h"
 #include "sound/sound_definitions.h"
@@ -41,6 +43,7 @@
 #include "units/units.h"
 
 #include <stdio.h>
+#include <string.h>
 
 /* ---------- constants */
 
@@ -75,11 +78,17 @@ struct scenario_global_data
 
 /* ---------- prototypes */
 
+#ifdef TAG_BUILD
+void game_globals_discard_unused_resources(long scenario_type, s_game_globals *game_globals);
+#endif
+
 static void scenario_invalidate(void);
 static bool scenario_switch_structure_bsp_internal(short structure_bsp_index, bool unload_old_structure_bsp);
 static void interpolate_real_rgb_color(real_rgb_color *current, real_rgb_color const *desired, real maximum_speed);
 static bool scenario_lightmap_is_valid(void);
+#ifdef _XBOX
 static void scenario_tags_fixup(void);
+#endif
 
 /* ---------- globals */
 
@@ -94,6 +103,13 @@ bsp3d *global_bsp3d;
 bool global_caches_open;
 s_game_globals *global_game_globals;
 scenario_global_data *scenario_globals;
+
+#ifdef TAG_BUILD
+extern long global_lightmap_tag_index_HACK;
+
+/* the scenario gets this name when it is loaded, if it is not empty */
+static char scenario_new_name[TAG_FILE_NAME_LENGTH + 1];
+#endif
 bool debug_sound_environment;
 
 /* ---------- code */
@@ -102,6 +118,10 @@ void scenario_initialize(void)
 {
 	scenario_globals = (scenario_global_data *)game_state_malloc("scenario globals", NULL, sizeof(scenario_global_data));
 	csmemset(scenario_globals, 0, sizeof(scenario_global_data));
+
+#ifdef TAG_BUILD
+	scenario_resources_initialize();
+#endif
 }
 
 void scenario_dispose(void)
@@ -128,8 +148,11 @@ void scenario_frame_update(real dt)
 
 bool scenario_load(char const *name)
 {
+#ifdef _XBOX
 	static memory_status status = { UNSIGNED_LONG_MAX, 0 };
+#endif
 	bool success = false;
+#ifdef _XBOX
 	s_system_memory_information info;
 	long physical_memory_remaining;
 
@@ -139,9 +162,17 @@ bool scenario_load(char const *name)
 	{
 		physical_memory_stage_push(_memory_stage_level_initialize);
 	}
+#endif
+
+#ifdef TAG_BUILD
+	global_lightmap_tag_index_HACK = NONE;
+#endif
 
 	scenario_tags_load(name);
+
+#ifdef _XBOX
 	scenario_tags_fixup();
+#endif
 
 	if (!global_caches_open)
 	{
@@ -161,10 +192,12 @@ bool scenario_load(char const *name)
 		error(_error_delayed, "failed to load scenario '%s'", name);
 	}
 
+#ifdef _XBOX
 	system_memory_information_get(&info);
 	physical_memory_remaining = physical_memory_get_remaining();
 	error(_error_silent, "free physical memory= %d", physical_memory_remaining);
 	error(_error_silent, "system memory info: free= %d, total= %d, tracked heap= %d, tracked nonheap= %d", info.free, info.total, info.tracked_heap_size, info.tracked_nonheap_size);
+#endif
 
 	return success;
 }
@@ -186,10 +219,25 @@ void scenario_unload(void)
 
 	if (global_caches_open)
 	{
+#ifdef _XBOX
 		physical_memory_stage_pop(_memory_stage_level_initialize);
+#endif
 		global_caches_open = false;
 	}
 }
+
+#ifdef TAG_BUILD
+void scenario_unload_level_only(void)
+{
+	if (global_structure_bsp_index != NONE)
+	{
+		scenario_structure_bsp_unload(TAG_BLOCK_GET_ELEMENT(&global_scenario->structure_bsp_references, global_structure_bsp_index, scenario_structure_bsp_reference));
+	}
+
+	tag_unload(global_scenario_index);
+	scenario_invalidate();
+}
+#endif
 
 static void scenario_invalidate(void)
 {
@@ -1118,6 +1166,7 @@ static bool scenario_lightmap_is_valid(void)
 	return valid;
 }
 
+#ifdef _XBOX
 static void scenario_tags_fixup(void)
 {
 	tag_iterator iterator;
@@ -1135,3 +1184,90 @@ static void scenario_tags_fixup(void)
 		}
 	}
 }
+#endif
+
+#ifdef TAG_BUILD
+
+/* the tags come from their own files, not from a map */
+
+void scenario_tags_load(char const *name)
+{
+	long game_globals_index;
+
+	global_scenario_index = NONE;
+	global_scenario = NULL;
+	global_game_globals = NULL;
+
+	game_globals_index = tag_load(GAME_GLOBALS_DEFINITION_TAG, "globals\\globals", FLAG(_tag_load_without_children_bit));
+
+	if (game_globals_index == NONE)
+	{
+		error(_error_delayed, "unable to load game globals '%s', cannot load scenario", "globals\\globals");
+	}
+	else
+	{
+		long scenario_index;
+
+		global_game_globals = (s_game_globals *)tag_get(GAME_GLOBALS_DEFINITION_TAG, game_globals_index);
+		scenario_index = tag_load(SCENARIO_GROUP_TAG, name, 0);
+
+		if (scenario_index == NONE)
+		{
+			global_game_globals = NULL;
+			tag_unload(game_globals_index);
+		}
+		else
+		{
+			scenario *scenario;
+
+			global_scenario_index = scenario_index;
+			global_scenario = scenario_get(scenario_index);
+
+			if (strlen(scenario_new_name))
+			{
+				tag_rename(scenario_index, scenario_new_name);
+			}
+
+			scenario = scenario_get(scenario_index);
+			game_globals_discard_unused_resources(scenario->type, (s_game_globals *)tag_get(GAME_GLOBALS_DEFINITION_TAG, game_globals_index));
+			tag_load_children(game_globals_index);
+			user_interface_load_tags_for_scenario(scenario_index);
+		}
+	}
+
+	scenario_new_name[0] = '\0';
+}
+
+void scenario_tags_unload(void)
+{
+	if (global_scenario_index != NONE)
+	{
+		tag_groups_dispose_from_old_map();
+		user_interface_unload_tags();
+	}
+}
+
+bool scenario_structure_bsp_load(scenario_structure_bsp_reference *reference)
+{
+	geometry_cache_flush();
+	resolve_tag_reference(&reference->structure_lightmap);
+
+	return resolve_tag_reference(&reference->structure_bsp);
+}
+
+void scenario_structure_bsp_unload(scenario_structure_bsp_reference *reference)
+{
+	if (reference->structure_lightmap.index != NONE)
+	{
+		tag_unload(reference->structure_lightmap.index);
+		reference->structure_lightmap.index = NONE;
+	}
+
+	if (reference->structure_bsp.index != NONE)
+	{
+		tag_unload(reference->structure_bsp.index);
+		reference->structure_bsp.index = NONE;
+	}
+}
+
+#endif // TAG_BUILD

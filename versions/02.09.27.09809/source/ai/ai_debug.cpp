@@ -141,6 +141,15 @@ void render_command_scripts(void);
 
 long ai_debug_get_this_actor(void);
 
+void ai_debug_highlight_unit(long unit_index, bool render_exclusive, real_argb_color const *color);
+void ai_debug_render_path_line(real_point3d const *start_point, short step_count, path_step *steps, real_argb_color const *color);
+void ai_debug_render_path_node(pathfinding_data const *pf_data, bool bsp_access_allowed, path_state const *state, path_node const *node, path_node const *child_node, real_point3d const *child_point, real_argb_color const *path_color, real_argb_color const *polygon_color, real_argb_color const *cost_color, real_argb_color const *attractor_distance_color, real_argb_color const *attractor_weight_color, real_argb_color const *closest_color);
+void ai_debug_render_path_nodes(path_state *path_state, bool bsp_access_allowed, bool render_all_nodes, bool render_polygons, bool render_costs, bool render_closest);
+void ai_debug_render_path_storage(path_debug_storage *path);
+void ai_debug_render_path(void);
+void ai_debug_render_paths_failed(void);
+void ai_debug_render_idle_look(long actor_index);
+
 /* ---------- globals */
 
 real global_ai_debug_drawstack_height;
@@ -1953,6 +1962,505 @@ void ai_debug_render_clumps(void)
 					}
 				}
 			}
+		}
+	}
+}
+
+void ai_debug_highlight_unit(long unit_index, bool render_exclusive, real_argb_color const *color)
+{
+	object_datum *object = (object_datum *)object_get_and_verify_type(unit_index, _object_mask_all);
+	biped_datum *biped = (biped_datum *)object_try_and_get_and_verify_type(unit_index, _object_mask_biped);
+	object_datum *parent_object = NULL;
+	unit_datum *parent_unit = NULL;
+	real_point3d base;
+	real pill_height;
+	real radius;
+
+	if (object->object.parent_object_index != NONE)
+	{
+		parent_object = (object_datum *)object_get_and_verify_type(object->object.parent_object_index, _object_mask_all);
+		parent_unit = (unit_datum *)object_try_and_get_and_verify_type(object->object.parent_object_index, _object_mask_unit);
+	}
+
+	if (parent_unit != NULL && parent_unit->unit.motion_control_unit_index == unit_index)
+	{
+		object_get_bounding_sphere(biped->object.parent_object_index, &base, &radius);
+		pill_height = 0.0f;
+	}
+	else if (biped != NULL)
+	{
+		biped_get_physics_pill(unit_index, &base, &pill_height, &radius);
+	}
+	else
+	{
+		object_get_bounding_sphere(unit_index, &base, &radius);
+		pill_height = 0.0f;
+	}
+
+	if (render_exclusive && pill_height > 0.0f)
+	{
+		real_vector3d directedheight;
+		set_real_vector3d(&directedheight, 0.0f, 0.0f, pill_height);
+		render_debug_pill(true, &base, &directedheight, radius, color);
+	}
+	else
+	{
+		render_debug_sphere(true, &base, 0.75f * radius, color);
+	}
+
+	if (render_exclusive)
+	{
+		render_debug_point(true, &base, 1.8f * radius, color);
+	}
+}
+
+void ai_debug_render_path_line(real_point3d const *start_point, short step_count, path_step *steps, real_argb_color const *color)
+{
+	short index;
+	real_point3d position;
+
+	if (step_count > 0)
+	{
+		render_debug_line_offset(true, start_point, ai_point_get_position(&steps[0].point, &position), steps[0].type == NONE ? color : global_real_argb_white, 0.1f);
+	}
+
+	for (index = 0; index < step_count; index++)
+	{
+		if (index > 0)
+		{
+			real_point3d next_position;
+
+			render_debug_line_offset(true, ai_point_get_position(&steps[index - 1].point, &position), ai_point_get_position(&steps[index].point, &next_position), steps[index].type == NONE ? color : global_real_argb_white, 0.1f);
+		}
+
+		render_debug_tick(true, ai_point_get_position(&steps[index].point, &position), global_up3d, 0.02f, color);
+	}
+}
+
+void ai_debug_render_path_node(
+	pathfinding_data const *pf_data,
+	bool bsp_access_allowed,
+	path_state const *state,
+	path_node const *node,
+	path_node const *child_node,
+	real_point3d const *child_point,
+	real_argb_color const *path_color,
+	real_argb_color const *polygon_color,
+	real_argb_color const *cost_color,
+	real_argb_color const *attractor_distance_color,
+	real_argb_color const *attractor_weight_color,
+	real_argb_color const *closest_color)
+{
+	s_observer_result const *camera = observer_get_camera(0);
+	real_point3d text_point;
+	real text_increment_height;
+	real_point3d position;
+
+	midpoint3d(ai_point_get_position(&node->entry_point, &position), child_point, &text_point);
+	point_from_line3d(&text_point, global_up3d, 0.1f, &text_point);
+
+	if (camera != NULL)
+	{
+		real_vector3d camera_vector;
+		vector_from_points3d(&text_point, &camera->position, &camera_vector);
+		text_increment_height = magnitude3d(&camera_vector) / 40.0f;
+	}
+	else
+	{
+		text_increment_height = 0.05f;
+	}
+
+	if (path_color != NULL)
+	{
+		render_debug_line_offset(true, ai_point_get_position(&node->entry_point, &position), child_point, path_color, 0.03f);
+		render_debug_tick(true, ai_point_get_position(&node->entry_point, &position), global_up3d, 0.02f, path_color);
+		if (child_node == NULL)
+		{
+			render_debug_tick(true, child_point, global_up3d, 0.02f, path_color);
+		}
+	}
+
+	if (polygon_color != NULL && bsp_access_allowed)
+	{
+		sector_render_debug(node->sector_index, pf_data, polygon_color);
+	}
+
+	if (cost_color != NULL)
+	{
+		render_debug_string_at_point(&text_point, csnzprintf(temporary, sizeof(temporary), "%.1f", node->linear_distance_to_entry_point), cost_color);
+		point_from_line3d(&text_point, global_up3d, text_increment_height, &text_point);
+	}
+
+	if (closest_color != NULL && node->closest_distance < k_real_max)
+	{
+		real_point3d closest_text_point = *ai_point_get_position(&node->closest_point, &position);
+		real closest_text_increment_height;
+		if (camera != NULL)
+		{
+			real_vector3d camera_vector;
+			vector_from_points3d(&closest_text_point, &camera->position, &camera_vector);
+			closest_text_increment_height = magnitude3d(&camera_vector) / 40.0f;
+		}
+		else
+		{
+			closest_text_increment_height = 0.05f;
+		}
+
+		render_debug_point(true, ai_point_get_position(&node->closest_point, &position), 0.15f, closest_color);
+		point_from_line3d(&closest_text_point, global_up3d, 0.15f + closest_text_increment_height, &closest_text_point);
+		render_debug_string_at_point(&closest_text_point, csnzprintf(temporary, sizeof(temporary), "%.1f", node->closest_distance), closest_color);
+	}
+
+	if (state != NULL && state->input.attractor_valid)
+	{
+		real attractor_distance = k_real_max;
+		ai_point3d child_ai_point;
+
+		child_ai_point.point = *child_point;
+		child_ai_point.reference_frame = NONE;
+		real attractor_weight = path_attractor_weight(state, &node->entry_point, &child_ai_point, &attractor_distance);
+
+		if (attractor_distance_color != NULL)
+		{
+			render_debug_string_at_point(&text_point, csnzprintf(temporary, sizeof(temporary), "%.1f", attractor_distance), global_real_argb_yellow);
+			point_from_line3d(&text_point, global_up3d, text_increment_height, &text_point);
+		}
+		if (attractor_weight_color != NULL && attractor_weight > 0.0f)
+		{
+			render_debug_string_at_point(&text_point, csnzprintf(temporary, sizeof(temporary), "%.1f", state->input.attractor_weight), global_real_argb_red);
+			if (attractor_distance_color != NULL)
+			{
+				point_from_line3d(&text_point, global_up3d, text_increment_height, &text_point);
+			}
+		}
+	}
+}
+
+void ai_debug_render_path_nodes(path_state *path_state, bool bsp_access_allowed, bool render_all_nodes, bool render_polygons, bool render_costs, bool render_closest)
+{
+	real_argb_color const *polygon_color = render_polygons ? global_real_argb_purple : NULL;
+	real_argb_color const *cost_color = render_costs ? global_real_argb_white : NULL;
+	real_argb_color const *attractor_distance_color = render_costs ? global_real_argb_yellow : NULL;
+	real_argb_color const *attractor_weight_color = render_costs ? global_real_argb_red : NULL;
+	real_argb_color const *closest_color = render_closest ? global_real_argb_yellow : NULL;
+	real_point3d position;
+	real_point3d next_position;
+	static short current_traverse_index = 0;
+
+	current_traverse_index++;
+
+	if (path_state->destination_valid)
+	{
+		path_node *node;
+		path_node const *previous_node = NULL;
+		short node_index = path_node_from_hash_table(path_state, path_state->destination.sector_index);
+		while (node_index != NONE)
+		{
+			node = path_get_node(path_state, node_index);
+
+			ai_debug_render_path_node(
+				path_state->pf_data,
+				bsp_access_allowed,
+				path_state,
+				node,
+				previous_node,
+				previous_node == NULL ? ai_point_get_position(&path_state->destination.point, &position) : ai_point_get_position(&previous_node->entry_point, &position),
+				global_real_argb_red,
+				polygon_color,
+				cost_color,
+				attractor_distance_color,
+				attractor_weight_color,
+				closest_color);
+			node->debug_render_traverse_index = current_traverse_index;
+			previous_node = node;
+			node_index = node->parent_node_index;
+		}
+	}
+
+	if (render_all_nodes)
+	{
+		for (short node_iterator_index = path_state->node_count - 1; node_iterator_index >= 0; node_iterator_index--)
+		{
+			path_node *node;
+			path_node const *previous_node = NULL;
+			short node_index = node_iterator_index;
+			while (node_index != NONE)
+			{
+				node = path_get_node(path_state, node_index);
+				if (node->debug_render_traverse_index == current_traverse_index)
+				{
+					if (previous_node != NULL)
+					{
+						render_debug_line_offset(true, ai_point_get_position(&previous_node->entry_point, &position), ai_point_get_position(&node->entry_point, &next_position), global_real_argb_blue, 0.1f);
+					}
+					break;
+				}
+
+				ai_point3d midpoint;
+				if (previous_node == NULL)
+				{
+					if (bsp_access_allowed)
+					{
+						pathfinding_data const *pf_data = path_state->pf_data;
+						struct sector *sect = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, node->sector_index, struct sector);
+						short reference_frame = sector_find_reference_frame(node->sector_index);
+						long link_index = sect->first_link_index;
+						short num_links = 0;
+						/* an original bug: link_index never advances, so one vertex is added */
+						do
+						{
+							sector_link *link = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_links, link_index, sector_link);
+							bool rev = link->sectors[1] == node->sector_index;
+							long vindex;
+							if (rev)
+							{
+								vindex = link->index;
+							}
+							else
+							{
+								vindex = link->index2;
+							}
+							real_vector3d *vertex0 = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, vindex, real_vector3d);
+							num_links++;
+							add_vectors3d(vertex0, (real_vector3d *)&midpoint.point, (real_vector3d *)&midpoint.point);
+						}
+						while (link_index != sect->first_link_index);
+						scale_vector3d((real_vector3d *)&midpoint.point, 1.0f / (real)num_links, (real_vector3d *)&midpoint.point);
+						midpoint.reference_frame = reference_frame;
+					}
+					else
+					{
+						midpoint = node->closest_point;
+					}
+				}
+
+				/* an original bug: the child point is node's own entry point instead of previous_node's, so its line has no length */
+				ai_debug_render_path_node(
+					path_state->pf_data,
+					bsp_access_allowed,
+					path_state,
+					node,
+					previous_node,
+					previous_node == NULL ? ai_point_get_position(&midpoint, &position) : ai_point_get_position(&node->entry_point, &position),
+					global_real_argb_blue,
+					polygon_color,
+					cost_color,
+					attractor_distance_color,
+					attractor_weight_color,
+					closest_color);
+				node->debug_render_traverse_index = current_traverse_index;
+				previous_node = node;
+				node_index = node->parent_node_index;
+			}
+		}
+	}
+}
+
+void ai_debug_render_path_storage(path_debug_storage *path)
+{
+	if (path != NULL && path->valid && path->last_render_id != ai_debug.current_render_id)
+	{
+		char const *traverse_strings[NUMBER_OF_PATH_TRAVERSE_RESULTS] =
+		{
+			"none",
+			"invalid start",
+			"not close enough",
+			"exhausted search",
+			"overflowed nodes",
+			"success"
+		};
+		char const *build_strings[NUMBER_OF_PATH_BUILD_RESULTS] =
+		{
+			"none",
+			"no destination",
+			"cached node missing",
+			"not close enough",
+			"obstacles blocked",
+			"success"
+		};
+
+		real_point3d position;
+		real_point3d destination_position;
+		bool valid_bsp = path->structure_bsp_index == global_structure_bsp_index_get();
+
+		match_assert(THIS_FILE, 3899, (path->path_traverse_result >= 0) && (path->path_traverse_result < NUMBER_OF_PATH_TRAVERSE_RESULTS));
+		match_assert(THIS_FILE, 3900, (path->path_build_result >= 0) && (path->path_build_result < NUMBER_OF_PATH_BUILD_RESULTS));
+
+		render_debug_string_at_point(ai_debug_drawstack(),
+			csnzprintf(temporary, sizeof(temporary), "error stage: %d", path->result.error_info.error_stage), global_real_argb_red);
+		render_debug_string_at_point(
+			ai_debug_drawstack(),
+			csnzprintf(temporary, sizeof(temporary), "%s / %s (%d)",
+				traverse_strings[path->path_traverse_result],
+				build_strings[path->path_build_result],
+				game_time_get() - path->path_time),
+			(path->path_traverse_result == _path_traverse_result_success && path->path_build_result == _path_build_result_success)
+				? global_real_argb_green
+				: global_real_argb_red);
+
+		if (ai_debug.render_paths_destination)
+		{
+			if (path->path_state.destination_valid)
+			{
+				render_debug_line_offset(true, ai_point_get_position(&path->path_state.input.start_point, &position), ai_point_get_position(&path->path_state.destination.point, &destination_position), global_real_argb_pink, 0.1f);
+				render_debug_point(true, ai_point_get_position(&path->path_state.destination.point, &position), 0.3f, global_real_argb_green);
+				if (path->path_state.destination.target_radius > 0.0f)
+				{
+					render_debug_sphere(true, ai_point_get_position(&path->path_state.destination.point, &position), path->path_state.destination.target_radius, global_real_argb_green);
+				}
+				if (path->path_state.destination.sector_index != NONE && valid_bsp)
+				{
+					ai_debug_render_sector(path->path_state.pf_data, path->path_state.destination.sector_index, 0.05f, global_real_argb_green);
+				}
+			}
+			else
+			{
+				render_debug_string_at_point(ai_debug_drawstack(), "undirected", global_real_argb_green);
+			}
+		}
+
+		if (ai_debug.render_paths_raw)
+		{
+			ai_debug_render_path_line(ai_point_get_position(&path->path_state.input.start_point, &position), path->raw_step_count, path->raw_steps, global_real_argb_red);
+		}
+		if (ai_debug.render_paths_smoothed)
+		{
+			ai_debug_render_path_line(ai_point_get_position(&path->path_state.input.start_point, &position), path->smoothed_step_count, path->smoothed_steps, global_real_argb_green);
+		}
+		if (ai_debug.render_paths_avoided)
+		{
+			ai_debug_render_path_line(ai_point_get_position(&path->path_state.input.start_point, &position), path->avoided_step_count, path->avoided_steps, global_real_argb_blue);
+		}
+
+		for (short step_index = 0; step_index < path->stored_obstacle_step_count; step_index++)
+		{
+			if (ai_debug.render_paths_avoidance_obstacles)
+			{
+				render_debug_obstacles(&path->path_obstacles[step_index], path->path_obstacle_paths[step_index].radius);
+			}
+
+			if (ai_debug.render_paths_avoidance_search && valid_bsp)
+			{
+				render_debug_path(&path->path_obstacle_paths[step_index]);
+			}
+		}
+
+		if (ai_debug.render_paths_error_thresholds)
+		{
+			for (short threshold_index = 0; threshold_index < path->result.error_info.num_thresholds; threshold_index++)
+			{
+				if (TEST_FLAG(path->result.error_info.error_stage, threshold_index))
+				{
+					ai_debug_render_failed_link(&path->result.error_info.failed_threshold[threshold_index]);
+				}
+			}
+		}
+
+		if (ai_debug.render_paths_nodes)
+		{
+			ai_debug_render_path_nodes(
+				&path->path_state,
+				valid_bsp,
+				ai_debug.render_paths_nodes_all,
+				ai_debug.render_paths_nodes_polygons,
+				ai_debug.render_paths_nodes_costs,
+				ai_debug.render_paths_nodes_closest);
+		}
+
+		path->last_render_id = ai_debug.current_render_id;
+	}
+}
+
+void ai_debug_render_path(void)
+{
+	real_point3d position;
+	real_point3d destination_position;
+
+	if (ai_debug.path_start_valid && ai_debug.path_destination_valid && !ai_debug.path.valid)
+	{
+		real_argb_color const *color;
+		if (!ai_debug.path_flood && !ai_debug.path_state.destination_valid)
+		{
+			color = global_real_argb_blue;
+		}
+		else if (ai_debug.path_state.node_count == 0)
+		{
+			color = global_real_argb_green;
+		}
+		else if (ai_debug.path_state.node_count >= PATH_NODE_LIST_SIZE)
+		{
+			color = global_real_argb_yellow;
+		}
+		else
+		{
+			color = global_real_argb_pink;
+		}
+
+		render_debug_line(true, ai_point_get_position(&ai_debug.path_start_point, &position), ai_point_get_position(&ai_debug.path_destination.point, &destination_position), color);
+	}
+
+	if (ai_debug.path_debug.valid)
+	{
+		ai_debug_drawstack_setup(ai_point_get_position(&ai_debug.path_debug.path_state.input.start_point, &position));
+		ai_debug_render_path_storage(&ai_debug.path_debug);
+	}
+}
+
+void ai_debug_render_paths_failed(void)
+{
+	short path_index;
+
+	for (path_index = 0; path_index < MAXIMUM_PATH_DEBUG_STORAGE; path_index++)
+	{
+		path_debug_storage *path = &actor_path_debug_array[path_index];
+		if (path->valid && path->failure)
+		{
+			real_point3d drawstack_base;
+			char aibuf[256];
+			real_point3d start_point;
+
+			point_from_line3d(ai_point_get_position(&path->path_state.input.start_point, &start_point), global_up3d, 1.0f, &drawstack_base);
+			ai_debug_drawstack_setup(&drawstack_base);
+			ai_describe_actor(path->actor_index, NONE, true, aibuf, sizeof(aibuf));
+			render_debug_string_at_point(ai_debug_drawstack(), aibuf, global_real_argb_red);
+			ai_debug_render_path_storage(path);
+		}
+	}
+}
+
+void ai_debug_render_idle_look(long actor_index)
+{
+	actor_datum *actor = actor_get(actor_index);
+
+	if (actor->control.idle_major_timer > 0)
+	{
+		real_vector3d direction;
+		if (actor_look_decode_direction(actor_index, &actor->control.idle_major_direction, NULL, &direction, NULL, NULL))
+		{
+			real_point3d end_point;
+			point_from_line3d(&actor->input.position.head_position, &direction, 0.5f, &end_point);
+			render_debug_line(true, &actor->input.position.head_position, &end_point, global_real_argb_blue);
+			render_debug_string_at_point(&end_point, "Major direction", global_real_argb_blue);
+		}
+		else
+		{
+			render_debug_string_at_point(ai_debug_drawstack(), "Invalid major idle look axis", global_real_argb_red);
+		}
+	}
+
+	if (actor->control.idle_minor_timer > 0)
+	{
+		real_vector3d direction;
+		if (actor_look_decode_direction(actor_index, &actor->control.idle_minor_direction, NULL, &direction, NULL, NULL))
+		{
+			real_point3d end_point;
+			point_from_line3d(&actor->input.position.head_position, &direction, 0.5f, &end_point);
+			render_debug_line(true, &actor->input.position.head_position, &end_point, global_real_argb_green);
+			render_debug_string_at_point(&end_point, "Minor direction", global_real_argb_green);
+		}
+		else
+		{
+			render_debug_string_at_point(ai_debug_drawstack(), "Invalid minor idle look axis", global_real_argb_red);
 		}
 	}
 }

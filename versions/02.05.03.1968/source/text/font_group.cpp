@@ -167,7 +167,7 @@ void font_character_deallocate_pixels(void *reference)
 void font_initialize(void)
 {
 	char const *map_directory;
-	char path[256];
+	char font_table_file_name[256];
 	char buffer[MAXIMUM_FONT_TABLE_SIZE];
 	bool volatile success;
 	unsigned long volatile file_size;
@@ -176,8 +176,8 @@ void font_initialize(void)
 	csmemset(font_header_globals, 0, sizeof(font_header_globals));
 
 	map_directory = cache_files_map_directory();
-	sprintf(path, "%sfonts\\font_table.txt", map_directory);
-	async_read_entire_file(path, buffer, sizeof(buffer) - 1, &file_size, _async_category_none, _async_priority_generic_blocking, &success, &done);
+	sprintf(font_table_file_name, "%sfonts\\font_table.txt", map_directory);
+	async_read_entire_file(font_table_file_name, buffer, sizeof(buffer) - 1, &file_size, _async_category_none, _async_priority_generic_blocking, &success, &done);
 	async_yield_until_done_attributed(&done, false, _yield_for_font_cache);
 
 	if (success)
@@ -317,9 +317,9 @@ static async_completion font_load_callback(async_task *in_task)
 
 static async_completion font_character_load_callback(async_task *in_task)
 {
-	async_completion result;
-	font_character_load_parameters *parameters = (font_character_load_parameters *)in_task;
 	bool failed = false;
+	async_completion callback_status;
+	font_character_load_parameters *parameters = (font_character_load_parameters *)in_task;
 
 	match_assert(THIS_FILE, 347, parameters->font >= 0);
 	match_assert(THIS_FILE, 348, parameters->font < MAXIMUM_LOADED_FONTS);
@@ -341,7 +341,7 @@ static async_completion font_character_load_callback(async_task *in_task)
 		}
 
 		parameters->state++;
-		result = _async_completion_retry;
+		callback_status = _async_completion_retry;
 	}
 	else if (parameters->state == _character_load_state_character)
 	{
@@ -357,7 +357,7 @@ static async_completion font_character_load_callback(async_task *in_task)
 
 		font_character_validate(parameters->font_character);
 		parameters->state++;
-		result = _async_completion_retry;
+		callback_status = _async_completion_retry;
 	}
 	else if (parameters->state == _character_load_state_pixels)
 	{
@@ -375,51 +375,51 @@ static async_completion font_character_load_callback(async_task *in_task)
 		}
 
 		parameters->state++;
-		result = _async_completion_defer;
+		callback_status = _async_completion_defer;
 	}
 	else if (parameters->state == _character_load_state_done)
 	{
 		lra_unlock(font_pixels_cache, parameters->font_character->compressed_pixels);
 		parameters->state++;
-		result = _async_completion_done;
+		callback_status = _async_completion_done;
 	}
 
 cleanup:
 	if (failed)
 	{
 		parameters->state = _character_load_state_done;
-		result = _async_completion_defer;
+		callback_status = _async_completion_defer;
 	}
 
-	return result;
+	return callback_status;
 }
 
 void font_character_request_proc(long block_index, void *block, async_task *task)
 {
-	long font = block_index >> UTF32_BITS;
+	long font_index = block_index >> UTF32_BITS;
 	word utf16_character = (word)(block_index & MAXIMUM_UTF_16);
-	font_header *header = font_get_header_internal(font);
-	font_header_global *font_header = (font_header_global *)header;
-	font_character *character = (font_character *)block;
+	font_header *public_header = font_get_header_internal(font_index);
+	font_header_global *font_header = (font_header_global *)public_header;
+	font_character *new_character = (font_character *)block;
 	font_character_load_parameters *parameters;
 
 	match_assert(THIS_FILE, 455, font_header->loading_finished);
 
-	csmemset(character, 0, sizeof(*character));
-	character->hardware_hook.hardware_character_index = NONE;
+	csmemset(new_character, 0, sizeof(*new_character));
+	new_character->hardware_hook.hardware_character_index = NONE;
 
 	parameters = (font_character_load_parameters *)task;
 	csmemset(parameters, 0, sizeof(*task));
-	parameters->font = font;
+	parameters->font = font_index;
 	parameters->character = utf16_character;
-	parameters->font_character = character;
+	parameters->font_character = new_character;
 	parameters->state = _character_load_state_index;
 
-	character->compressed_pixels = NULL;
-	character->compressed_pixels = lra_allocate(font_pixels_cache, header->maximum_packed_character_size, character);
-	if (character->compressed_pixels)
+	new_character->compressed_pixels = NULL;
+	new_character->compressed_pixels = lra_allocate(font_pixels_cache, public_header->maximum_packed_character_size, new_character);
+	if (new_character->compressed_pixels)
 	{
-		lra_lock(font_pixels_cache, character->compressed_pixels);
+		lra_lock(font_pixels_cache, new_character->compressed_pixels);
 	}
 }
 
@@ -444,7 +444,7 @@ void font_get_character_pixels(font_header *header, font_character *character, v
 {
 	font_header_global *font_header = (font_header_global *)header;
 	font_character *font_character = character;
-	long result = 1;
+	long bpp = 1;
 
 	match_assert(THIS_FILE, 515, font_header != NULL);
 	match_assert(THIS_FILE, 516, font_character != NULL);
@@ -592,9 +592,7 @@ short font_get_kerning_pair_offset(font_header *header, unsigned long first_char
 
 utf32 const_utf16_to_utf32(wchar_t const *src, wchar_t const **next)
 {
-	utf32 result = utf16_to_utf32((wchar_t *)src, (wchar_t **)next);
-
-	return result;
+	return utf16_to_utf32((wchar_t *)src, (wchar_t **)next);
 }
 
 /* Returns the count of characters written, 0 if there is no space. */
@@ -695,8 +693,8 @@ font_character *font_character_load(font_header *header, utf32 character)
 		character = font_map_private_character(header, character);
 	}
 
-	long block_index = font_character_get_block_index(header, character);
-	font_character *result = (font_character *)async_cache_block_load(font_character_cache, block_index);
+	long character_id = font_character_get_block_index(header, character);
+	font_character *result = (font_character *)async_cache_block_load(font_character_cache, character_id);
 
 	return result;
 }
@@ -732,8 +730,8 @@ font_character *font_character_precache(font_header *header, utf32 character)
 		character = font_map_private_character(header, character);
 	}
 
-	long block_index = font_character_get_block_index(header, character);
-	font_character *result = (font_character *)async_cache_block_precache(font_character_cache, block_index);
+	long character_id = font_character_get_block_index(header, character);
+	font_character *result = (font_character *)async_cache_block_precache(font_character_cache, character_id);
 
 	return result;
 }
@@ -745,8 +743,8 @@ font_character *font_character_loaded(font_header *header, utf32 character)
 		character = font_map_private_character(header, character);
 	}
 
-	long block_index = font_character_get_block_index(header, character);
-	font_character *result = (font_character *)async_cache_block_loaded(font_character_cache, block_index);
+	long character_id = font_character_get_block_index(header, character);
+	font_character *result = (font_character *)async_cache_block_loaded(font_character_cache, character_id);
 
 	return result;
 }

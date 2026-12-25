@@ -1014,7 +1014,7 @@ void ai_communication_event(short communication_type, long subject_unit_index, l
 			(subject_actor->target.since_any_target_visible_timer == NONE || subject_actor->target.since_any_target_visible_timer >= (5 * TICKS_PER_SECOND) / 2) &&
 			(subject_actor->target.target_really_alive || subject_actor->state.combat_status > _actor_combat_status_idle);
 		enemy_status_enabled[_comm_enemy_not_dangerous] = subject_actor->state.combat_status < _actor_combat_status_dangerous;
-		enemy_status_enabled[_comm_enemy_visible] = target_get_prop_class(subject_actor) >= _prop_class_nearby_enemy && subject_actor->target.target_really_alive;
+		enemy_status_enabled[_comm_enemy_visible] = target_get_prop_class(subject_actor) >= _prop_class_visible_enemy && subject_actor->target.target_really_alive;
 	}
 	else
 	{

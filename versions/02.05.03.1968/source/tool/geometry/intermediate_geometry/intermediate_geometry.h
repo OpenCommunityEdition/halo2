@@ -126,6 +126,7 @@ struct intermediate_convex_shape
 	array_template<real_point3d> points;
 };
 
+/* No tool reads the limits of the constraints. Going by the number and the types of the values, those of the ragdoll and those of the hinge look exchanged. */
 struct intermediate_ragdoll_constraint
 {
 	long node_index_a;
@@ -133,9 +134,9 @@ struct intermediate_ragdoll_constraint
 	real_orientation orientation_a;
 	real_orientation orientation_b;
 	long is_limited;
-	real twist_limit_minimum;
-	real twist_limit_maximum;
-	real cone_angle;
+	real friction_limit;
+	real minimum_angle;
+	real maximum_angle;
 };
 
 struct intermediate_hinge_constraint
@@ -144,7 +145,12 @@ struct intermediate_hinge_constraint
 	long node_index_b;
 	real_orientation orientation_a;
 	real_orientation orientation_b;
-	real limits[6];
+	real minimum_twist;
+	real maximum_twist;
+	real minimum_cone;
+	real maximum_cone;
+	real minimum_plane;
+	real maximum_plane;
 };
 
 struct intermediate_node_influence

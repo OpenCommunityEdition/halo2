@@ -668,31 +668,36 @@ bool intermediate_geometry::parse_string(char *result, long length)
 		char *string;
 
 		token_end = strpbrk(parse_string_ptr, "\n\r");
+		string = parse_string_ptr;
 		token = parse_string_ptr;
 		parse_string_ptr = NULL;
 
-		for (string = token; string != token_end && isspace(*string); string++)
+		while (string != token_end && isspace(*string))
 		{
+			string++;
 		}
 
-		/* comments take a whole line */
-		if (*string != ';')
+		if (*string == ';')
+		{
+			/* a comment takes the whole line */
+			if (token_end)
+			{
+				parse_string_ptr = token_end + strspn(token_end, "\n\r");
+			}
+		}
+		else
 		{
 			char *new_token_end = strpbrk(token, "\n\r\t");
 
 			if (new_token_end)
 			{
 				match_assert(THIS_FILE, 816, !new_token_end || new_token_end<=token_end);
+
 				*new_token_end = '\0';
 				new_token_end++;
 				parse_string_ptr = new_token_end + strspn(new_token_end, "\n\r\t");
 			}
 			break;
-		}
-
-		if (token_end)
-		{
-			parse_string_ptr = token_end + strspn(token_end, "\n\r");
 		}
 	}
 	while (token);
@@ -924,12 +929,12 @@ bool intermediate_geometry::parse_hinge_constraints()
 			parse_success = parse_success && parse_integer(&constraint->node_index_b);
 			parse_success = parse_success && parse_real_orientation(&constraint->orientation_a);
 			parse_success = parse_success && parse_real_orientation(&constraint->orientation_b);
-			parse_success = parse_success && parse_real(&constraint->limits[0]);
-			parse_success = parse_success && parse_real(&constraint->limits[1]);
-			parse_success = parse_success && parse_real(&constraint->limits[2]);
-			parse_success = parse_success && parse_real(&constraint->limits[3]);
-			parse_success = parse_success && parse_real(&constraint->limits[4]);
-			parse_success = parse_success && parse_real(&constraint->limits[5]);
+			parse_success = parse_success && parse_real(&constraint->minimum_twist);
+			parse_success = parse_success && parse_real(&constraint->maximum_twist);
+			parse_success = parse_success && parse_real(&constraint->minimum_cone);
+			parse_success = parse_success && parse_real(&constraint->maximum_cone);
+			parse_success = parse_success && parse_real(&constraint->minimum_plane);
+			parse_success = parse_success && parse_real(&constraint->maximum_plane);
 		}
 	}
 
@@ -958,9 +963,9 @@ bool intermediate_geometry::parse_ragdoll_constraints()
 			parse_success = parse_success && parse_real_orientation(&constraint->orientation_a);
 			parse_success = parse_success && parse_real_orientation(&constraint->orientation_b);
 			parse_success = parse_success && parse_integer(&constraint->is_limited);
-			parse_success = parse_success && parse_real(&constraint->twist_limit_minimum);
-			parse_success = parse_success && parse_real(&constraint->twist_limit_maximum);
-			parse_success = parse_success && parse_real(&constraint->cone_angle);
+			parse_success = parse_success && parse_real(&constraint->friction_limit);
+			parse_success = parse_success && parse_real(&constraint->minimum_angle);
+			parse_success = parse_success && parse_real(&constraint->maximum_angle);
 		}
 	}
 

@@ -1038,14 +1038,19 @@ bool c_lightmap_intermediate_geometry::add_section(geometry_section const *secti
 	m_maximum_section_index = MAX(section_index, m_maximum_section_index);
 	m_transform = *transform;
 
-	c_lightmap_vector<bool> vertices_used(section->raw_vertices.count, false);
+	std::vector<bool, c_lightmap_allocator<bool> > vertices_used(section->raw_vertices.count, false);
 
 	for (long part_index = 0; part_index < section->parts.count; part_index++)
 	{
 		geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&section->parts, part_index, geometry_part const);
 		long material_index = part->material_index;
 		geometry_material const *material = TAG_BLOCK_GET_ELEMENT(m_material_block, material_index, geometry_material const);
-		bool triangle_strip = !force_triangle_list && !TEST_FLAG(part->flags, _geometry_part_override_triangle_list_bit);
+		bool triangle_strip = false;
+
+		if (!force_triangle_list)
+		{
+			triangle_strip = !TEST_FLAG(part->flags, _geometry_part_override_triangle_list_bit);
+		}
 
 		if (geometry_part_is_solid(part))
 		{
@@ -1068,13 +1073,15 @@ bool c_lightmap_intermediate_geometry::add_section(geometry_section const *secti
 			data.opaque = part->type == _geometry_part_type_opaque_shadow_casting || part->type == _geometry_part_type_opaque_non_shadowing;
 			data.transparent = part->type == _geometry_part_type_transparent;
 			data.dislikes_photons = TEST_FLAG(part->flags, _geometry_part_dislikes_photons_bit);
-			data.ignored_by_lightmapper = TEST_FLAG(part->flags, _geometry_part_ignored_by_lightmapper_bit);
 			data.alpha_tested = false;
 			data.culled = culled;
 			data.unlit = unlit;
+			data.ignored_by_lightmapper = TEST_FLAG(part->flags, _geometry_part_ignored_by_lightmapper_bit);
 			if (material_index != NONE)
 			{
-				data.alpha_tested = m_materials[material_index].m_alphatest_map != NULL;
+				bitmap_data const *alphatest_map = m_materials[material_index].m_alphatest_map;
+
+				data.alpha_tested = alphatest_map != NULL;
 				data.ignored_by_lightmapper = data.ignored_by_lightmapper || m_materials[material_index].m_ignored_by_lightmapper;
 			}
 			result = result || part->strip_length > 0;
@@ -1083,7 +1090,9 @@ bool c_lightmap_intermediate_geometry::add_section(geometry_section const *secti
 			{
 				for (long strip_index = 0; strip_index < part->strip_length; strip_index++)
 				{
-					add_section_vertex(&data, indices[strip_index]);
+					long vertex_index = indices[strip_index];
+
+					add_section_vertex(&data, vertex_index);
 					if (strip_index >= 2)
 					{
 						word const *triangle_indices = &indices[strip_index - 2];
@@ -1103,7 +1112,9 @@ bool c_lightmap_intermediate_geometry::add_section(geometry_section const *secti
 				{
 					for (long corner = 0; corner < k_vertices_per_triangle_count; corner++)
 					{
-						add_section_vertex(&data, indices[strip_index + corner]);
+						long vertex_index = indices[strip_index + corner];
+
+						add_section_vertex(&data, vertex_index);
 					}
 					add_triangle(&data, strip_index, indices[strip_index], indices[strip_index + 1], indices[strip_index + 2]);
 				}

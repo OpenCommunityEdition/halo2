@@ -1652,6 +1652,7 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 		real best_error = REAL_MAX;
 		real worst_error = REAL_MIN;
 		bool any_incorrect_points = false;
+		long triangle_index_index;
 		real_plane3d current_plane;
 
 		clear_plane_fit_information(&changed_plane_fit);
@@ -1665,7 +1666,7 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 		original_plane = plane->original_plane;
 		current_plane = plane->plane;
 
-		for (long triangle_index_index = 0; triangle_index_index < plane->triangle_indices.count; triangle_index_index++)
+		for (triangle_index_index = 0; triangle_index_index < plane->triangle_indices.count; triangle_index_index++)
 		{
 			long triangle_index = plane->triangle_indices.element(triangle_index_index);
 			connected_triangle const *triangle = geometry->triangles.get_element(triangle_index);
@@ -1721,7 +1722,7 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 
 			flattest_neighbor_indices.resize(plane->triangle_indices.count);
 
-			for (long triangle_index_index = 0; triangle_index_index < plane->triangle_indices.count; triangle_index_index++)
+			for (triangle_index_index = 0; triangle_index_index < plane->triangle_indices.count; triangle_index_index++)
 			{
 				long triangle_index = plane->triangle_indices.element(triangle_index_index);
 				connected_triangle const *triangle = geometry->triangles.get_element(triangle_index);
@@ -1816,13 +1817,13 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 			bit_vector_not(plane->triangle_indices.count, correct_triangle_bitvector.elements, incorrect_triangle_bitvector.elements);
 		}
 
-		for (long index = 0; index < plane->triangle_indices.count; index++)
+		for (triangle_index_index = 0; triangle_index_index < plane->triangle_indices.count; triangle_index_index++)
 		{
-			connected_triangle const *triangle = geometry->triangles.get_element(plane->triangle_indices.element(index));
+			connected_triangle const *triangle = geometry->triangles.get_element(plane->triangle_indices.element(triangle_index_index));
 			plane_fit_info *fit_info;
 			array_template<unsigned long> *point_bitvector;
 
-			if (incorrect_triangle_bitvector.bit_vector_test_flag(index))
+			if (incorrect_triangle_bitvector.bit_vector_test_flag(triangle_index_index))
 			{
 				incorrect_triangle_count++;
 				fit_info = &changed_plane_fit;
@@ -1914,8 +1915,8 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 			if (material->type == _connected_material_type_portal)
 			{
 				portal_triangle_bitvector.bit_vector_set_flag(triangle_index_index, true);
-				maximum_changed_portal_error = MAX(maximum_changed_portal_error, changed_error);
 				maximum_unchanged_portal_error = MAX(maximum_unchanged_portal_error, unchanged_error);
+				maximum_changed_portal_error = MAX(maximum_changed_portal_error, changed_error);
 			}
 
 			changed_errors.element(triangle_index_index) = changed_error;
@@ -2050,6 +2051,7 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 			array_template<long> point_designators;
 			long starting_triangle_index = existing_plane->starting_triangle_index;
 			long starting_plane_index;
+			long designator_index;
 
 			triangle_indices.swap(&existing_plane->triangle_indices);
 			point_designators.swap(&existing_plane->point_designators);
@@ -2085,7 +2087,7 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 			planes_bitvector->bit_vector_set_flag(existing_plane_index, true);
 			planes_bitvector->bit_vector_set_flag(new_plane_index, true);
 
-			for (long designator_index = 0; designator_index < point_designators.count; designator_index++)
+			for (designator_index = 0; designator_index < point_designators.count; designator_index++)
 			{
 				long point_designator = point_designators.element(designator_index);
 				long point_index = PLANE_POINT_DESIGNATOR_INDEX(point_designator);
@@ -2196,9 +2198,9 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 			match_assert(THIS_FILE, 5510, new_plane->point_designators.count == 0);
 			match_assert(THIS_FILE, 5511, existing_plane->point_designators.count == 0);
 
-			for (long point_designator_index = 0; point_designator_index < point_designators.count; point_designator_index++)
+			for (designator_index = 0; designator_index < point_designators.count; designator_index++)
 			{
-				long point_designator = point_designators.element(point_designator_index);
+				long point_designator = point_designators.element(designator_index);
 				long point_index = PLANE_POINT_DESIGNATOR_INDEX(point_designator);
 				connected_point const *point = geometry->points.get_element(point_index);
 				point_plane_set *plane_set = point_plane_sets.get_element(point_index);

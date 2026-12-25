@@ -33,7 +33,7 @@ struct s_model_part_reference
 
 /* ---------- public code */
 
-void rasterizer_dx8_model_draw_part(render_model_definition const *definition, render_model_section const *section, long part_index)
+static void rasterizer_dx8_model_draw_part(render_model_definition const *definition, render_model_section const *section, long part_index)
 {
 	render_model_section_data const *section_data= render_model_section_get_cached_section_data(section);
 	geometry_part const *part= TAG_BLOCK_GET_ELEMENT(&section_data->geometry.parts, part_index, geometry_part);

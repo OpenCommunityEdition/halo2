@@ -37,7 +37,7 @@
     "source_cflags": {},
     "cflags": {
         "common": {
-            "flags": ["/nologo", "/Od", "/Gy", "/GF", "/arch:SSE", "/D_XBOX", "/DDEBUG", "/DASSERTS_ENABLED", "/I..\\..\\source"]
+            "flags": ["/nologo", "/Od", "/Gy", "/GF", "/D_XBOX", "/DDEBUG", "/DASSERTS_ENABLED", "/I..\\..\\source"]
         },
         "game_executable": {
             "base": "common",
@@ -48,7 +48,7 @@
             "flags": ["/GS"]
         },
         "library": {
-            "flags": ["/nologo", "/TC", "/Od", "/Gy", "/GF", "/arch:SSE", "/D_XBOX"]
+            "flags": ["/nologo", "/TC", "/Od", "/Gy", "/GF", "/D_XBOX"]
         },
         "libtiff": {
             "base": "library",

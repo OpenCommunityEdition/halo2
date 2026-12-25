@@ -45,6 +45,7 @@
 #include "saved_games/game_variant.h"
 #include "saved_games/player_profile.h"
 #include "sound/sound_cache_file_definitions.h"
+#include "tag_files/file_change_monitor.h"
 #include "tag_files/files.h"
 #include "tag_files/tag_files.h"
 #include "tag_files/tag_group_tags.h"
@@ -842,6 +843,11 @@ char const *k_user_experience_default_string = "NONE";
 char const *k_data_mine_directory = DATA_MINE_ROOT "test\\data_mining\\";
 char const *k_data_mine_upload_cache_directory = DATA_MINE_ROOT "test\\data_mine_upload_cache\\";
 char const *k_data_mine_default_playback_file_path = DATA_MINE_ROOT "test\\data_mining\\current.dmd";
+#ifdef TAG_BUILD
+char const *k_data_mine_daemon_source_directory = "test\\data_mining\\daemon_source\\";
+char const *k_data_mine_daemon_destination_directory = "test\\data_mining\\daemon_destination\\";
+char const *k_data_mine_daemon_failure_directory = "test\\data_mining\\daemon_failure\\";
+#endif
 char const *k_data_mine_default_playback_file = "current";
 char const *k_data_mine_xml_file_header = "data_mine_records";
 char const *k_data_mine_xml_record = "record";
@@ -907,6 +913,9 @@ unsigned long g_sp_debug_menu_update_interval = 0;
 unsigned long g_sp_player_update_interval = 0;
 
 _data_mine_globals data_mine_globals;
+#ifdef TAG_BUILD
+static bool g_data_mine_daemon_running;
+#endif
 
 /* ---------- code */
 
@@ -3633,6 +3642,191 @@ bool data_mine_write_records_xml(s_file_reference *out_file_reference)
 
 	return success;
 }
+
+#ifdef TAG_BUILD
+/* The daemon turns the files that arrive in its source directory into files for the database. The names of its functions are inferred. */
+
+static void data_mine_convert_data_file_to_xml(s_file_reference *source_file_reference, s_file_reference *destination_file_reference)
+{
+	match_assert(THIS_FILE, 2877, source_file_reference);
+	match_assert(THIS_FILE, 2878, destination_file_reference);
+
+	if (!file_exists(source_file_reference))
+	{
+		error(_error_silent, "source data mine file does not exist");
+	}
+	else
+	{
+		if (data_mine_load_data_file(source_file_reference))
+		{
+			if (!data_mine_write_records_xml(destination_file_reference))
+			{
+				error(_error_silent, "failed to write records to file");
+			}
+		}
+		else
+		{
+			c_static_string<256> failure_path;
+			char file_name[256];
+			s_file_reference failure_file_reference;
+
+			file_reference_get_name(source_file_reference, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), file_name);
+			error(_error_silent, "failed to load data file %s", file_name);
+			failure_path.append_print("%s%s", k_data_mine_daemon_failure_directory, file_name);
+			file_reference_create_from_path(&failure_file_reference, failure_path.get_string(), false);
+			file_copy_to(source_file_reference, &failure_file_reference, true);
+		}
+	}
+}
+
+static void data_mine_convert_data_file_to_bcp_xml(s_file_reference *source_file_reference, s_file_reference *destination_bcp_file_reference, s_file_reference *destination_xml_file_reference)
+{
+	match_assert(THIS_FILE, 2919, source_file_reference);
+	match_assert(THIS_FILE, 2920, destination_bcp_file_reference);
+	match_assert(THIS_FILE, 2921, destination_xml_file_reference);
+
+	if (!file_exists(source_file_reference))
+	{
+		error(_error_silent, "source data mine file does not exist");
+	}
+	else
+	{
+		if (data_mine_load_data_file(source_file_reference))
+		{
+			if (!data_mine_write_records_bcp_xml(destination_bcp_file_reference, destination_xml_file_reference))
+			{
+				error(_error_silent, "failed to write records to file");
+			}
+		}
+		else
+		{
+			c_static_string<256> failure_path;
+			char file_name[256];
+			s_file_reference failure_file_reference;
+
+			file_reference_get_name(source_file_reference, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), file_name);
+			error(_error_silent, "failed to load data file %s", file_name);
+			failure_path.append_print("%s%s", k_data_mine_daemon_failure_directory, file_name);
+			file_reference_create_from_path(&failure_file_reference, failure_path.get_string(), false);
+			file_copy_to(source_file_reference, &failure_file_reference, true);
+		}
+	}
+}
+
+void data_mine_convert_data_file_command(char const *const *argv)
+{
+	s_file_reference source_file_reference;
+	s_file_reference destination_file_reference;
+
+	match_assert(THIS_FILE, 2963, argv);
+
+	file_reference_create_from_path(&source_file_reference, argv[0], false);
+	file_reference_create_from_path(&destination_file_reference, argv[1], false);
+	data_mine_convert_data_file_to_xml(&source_file_reference, &destination_file_reference);
+}
+
+static void data_mine_daemon_create_directories(s_file_reference *source_directory, s_file_reference *destination_directory)
+{
+	s_file_reference failure_directory;
+
+	match_assert(THIS_FILE, 2979, source_directory);
+	match_assert(THIS_FILE, 2980, destination_directory);
+
+	file_reference_create_from_path(source_directory, k_data_mine_daemon_source_directory, true);
+	file_reference_create_from_path(destination_directory, k_data_mine_daemon_destination_directory, true);
+	file_reference_create_from_path(&failure_directory, k_data_mine_daemon_failure_directory, true);
+
+	if (!file_exists(source_directory))
+	{
+		file_create_parent_directories_if_not_present(source_directory);
+	}
+	if (!file_exists(destination_directory))
+	{
+		file_create_parent_directories_if_not_present(destination_directory);
+	}
+	if (!file_exists(&failure_directory))
+	{
+		file_create_parent_directories_if_not_present(&failure_directory);
+	}
+}
+
+static void data_mine_daemon_process_files(void *source_directory, long action, s_file_reference const *changed_file)
+{
+	s_find_file_data find_file_data = { 0 };
+	s_file_reference file;
+
+	find_files_start(&find_file_data, 0, (s_file_reference const *)source_directory);
+	while (find_files_next(&find_file_data, &file, NULL))
+	{
+		char file_name[256] = { 0 };
+
+		file_reference_get_name(&file, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), file_name);
+		if (strstr(file_name, k_data_mine_file_type))
+		{
+			c_static_string<256> xml_path;
+			c_static_string<256> bcp_path;
+			s_file_reference xml_file;
+			s_file_reference bcp_file;
+			char *file_index_string;
+			long file_index;
+
+			xml_path.set(k_data_mine_daemon_destination_directory);
+			bcp_path.set(k_data_mine_daemon_destination_directory);
+			file_reference_get_name(&file, FLAG(_name_filename_bit), file_name);
+
+			/* the name ends with the index of the file */
+			file_index = 0;
+			file_index_string = strrchr(file_name, '_');
+			if (file_index_string)
+			{
+				char index_string[128];
+
+				csstrnzcpy(index_string, file_index_string + 1, sizeof(index_string));
+				file_index = atoi(index_string);
+			}
+			data_mine_globals.record_index_high_word = file_index;
+
+			xml_path.append_print("%s.xml", file_name);
+			bcp_path.append_print("%s.bcp", file_name);
+			file_reference_create_from_path(&xml_file, xml_path.get_string(), false);
+			file_reference_create_from_path(&bcp_file, bcp_path.get_string(), false);
+			data_mine_convert_data_file_to_bcp_xml(&file, &bcp_file, &xml_file);
+		}
+
+		file_delete(&file);
+	}
+	find_files_end(&find_file_data);
+}
+
+void data_mine_daemon(void)
+{
+	s_file_reference source_directory;
+	s_file_reference destination_directory;
+	c_file_change_monitor *monitor;
+
+	data_mine_daemon_create_directories(&source_directory, &destination_directory);
+	g_data_mine_daemon_running = true;
+	data_mine_daemon_process_files(&source_directory, 0, NULL);
+
+	file_change_monitor_initialize();
+	monitor = file_change_monitor_new(&source_directory, false);
+	if (monitor == (c_file_change_monitor *)NONE)
+	{
+		error(_error_silent, "failed to create file change handle!");
+	}
+	else
+	{
+		bool return_pressed = false;
+
+		printf("daemon ready to process data mine files:\nSOURCE: %s\nDEST  : %s\n", k_data_mine_daemon_source_directory, k_data_mine_daemon_destination_directory);
+		while (!return_pressed)
+		{
+			file_change_monitor_update(monitor, data_mine_daemon_process_files, &source_directory, true, &return_pressed);
+		}
+	}
+	file_change_monitor_dispose();
+}
+#endif // TAG_BUILD
 
 static void data_mine_data_file_update_callback(long current_count, long total_count)
 {

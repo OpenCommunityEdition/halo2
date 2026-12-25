@@ -74,7 +74,9 @@ void collision_geometry::setup(connected_geometry *geometry, long geometry_secti
 	}
 	else
 	{
-		csstrnzcpy(name, geometry->sections.element(geometry_section_index).name, sizeof(name));
+		connected_section const *section = geometry->sections.get_element(geometry_section_index);
+
+		csstrnzcpy(name, section->name, sizeof(name));
 	}
 }
 
@@ -123,15 +125,19 @@ bool collision_geometry::check_geometry() const
 
 long collision_geometry::bsp3d_find_maximum_depth(long node_index) const
 {
-	long depth = 0;
+	long depth;
 
-	if (node_index >= 0)
+	if (!LARGE_BSP3D_CHILD_INDEX_IS_LEAF(node_index))
 	{
 		large_bsp3d_node const *node = bsp3d_nodes.get_element(node_index);
 		long back_depth = bsp3d_find_maximum_depth(node->child_indices[0]);
 		long front_depth = bsp3d_find_maximum_depth(node->child_indices[1]);
 
 		depth = MAX(back_depth, front_depth) + 1;
+	}
+	else
+	{
+		depth = 0;
 	}
 
 	return depth;
@@ -143,7 +149,8 @@ bool collision_geometry::check_bsp() const
 
 	if (bsp3d_nodes.count > 0)
 	{
-		long node_depth = bsp3d_find_maximum_depth(0);
+		long root_node_index = 0;
+		long node_depth = bsp3d_find_maximum_depth(root_node_index);
 
 		match_assert(THIS_FILE, 706, node_depth >= 1);
 		if (node_depth > MAXIMUM_BSP3D_DEPTH)
@@ -222,14 +229,18 @@ real collision_geometry::collision_surface_area(long surface_index) const
 
 void collision_geometry::error_add_collision_vertex(long report_index, long vertex_index, real size, real_argb_color const *color) const
 {
-	error_state->add_vertex(report_index, &vertices.get_element(vertex_index)->point, size, color);
+	large_collision_vertex const *vertex = vertices.get_element(vertex_index);
+
+	error_state->add_vertex(report_index, &vertex->point, size, color);
 }
 
 void collision_geometry::error_add_collision_edge(long report_index, long edge_index, real_argb_color const *color) const
 {
 	large_collision_edge const *edge = edges.get_element(edge_index);
+	large_collision_vertex const *vertex0 = vertices.get_element(edge->vertex_indices[0]);
+	large_collision_vertex const *vertex1 = vertices.get_element(edge->vertex_indices[1]);
 
-	error_state->add_line(report_index, &vertices.get_element(edge->vertex_indices[0])->point, &vertices.get_element(edge->vertex_indices[1])->point, color);
+	error_state->add_line(report_index, &vertex0->point, &vertex1->point, color);
 }
 
 void collision_geometry::error_add_collision_surface(long report_index, long surface_index, real_argb_color const *color) const
@@ -252,7 +263,9 @@ void collision_geometry::error_add_collision_surface(long report_index, long sur
 
 			if (pass == 1)
 			{
-				points.element(point_count) = vertices.get_element(edge->vertex_indices[edge_reversed])->point;
+				large_collision_vertex const *vertex = vertices.get_element(edge->vertex_indices[edge_reversed]);
+
+				points.element(point_count) = vertex->point;
 			}
 			point_count++;
 			edge_index = next_edge_index;

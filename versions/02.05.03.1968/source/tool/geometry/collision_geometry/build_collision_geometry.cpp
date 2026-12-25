@@ -57,48 +57,48 @@ bool collision_geometry::build_collision_geometry()
 				geometry->error_add_edge(report_index, geometry->error_state, connected_edge_index, global_real_argb_red);
 
 				{
-				connected_edge const *edge = geometry->edges.get_element(connected_edge_index);
-				array_template<long> material_indices;
-				long triangle_index;
-				long set_index;
+					connected_edge const *edge = geometry->edges.get_element(connected_edge_index);
+					array_template<long> material_indices;
+					long triangle_index;
+					long set_index;
 
-				for (triangle_index = 0; triangle_index < edge->adjacent_triangle_designators.count; triangle_index++)
-				{
-					connected_triangle const *triangle = geometry->triangles.get_element(EDGE_TRIANGLE_DESIGNATOR_INDEX(edge->adjacent_triangle_designators.element(triangle_index)));
-
-					material_indices.new_element() = triangle->material_index;
-				}
-				qsort_elements(material_indices.elements, material_indices.count, material_indices.element_size, reinterpret_cast<sort_elements_compare_function>(material_index_compare_function), NULL);
-
-				for (set_index = 0; set_index < open_edge_material_sets.count; set_index++)
-				{
-					open_edge_material_set const *set = open_edge_material_sets.get_element(set_index);
-
-					if (set->material_indices.count == material_indices.count)
+					for (triangle_index = 0; triangle_index < edge->adjacent_triangle_designators.count; triangle_index++)
 					{
-						bool same_materials = true;
-						long index;
+						connected_triangle const *triangle = geometry->triangles.get_element(EDGE_TRIANGLE_DESIGNATOR_INDEX(edge->adjacent_triangle_designators.element(triangle_index)));
 
-						for (index = 0; index < material_indices.count; index++)
+						material_indices.new_element() = triangle->material_index;
+					}
+					material_indices.sort(material_index_compare_function, NULL);
+
+					for (set_index = 0; set_index < open_edge_material_sets.count; set_index++)
+					{
+						open_edge_material_set const *set = open_edge_material_sets.get_element(set_index);
+
+						if (set->material_indices.count == material_indices.count)
 						{
-							if (set->material_indices.element(index) != material_indices.element(index))
+							bool same_materials = true;
+							long index;
+
+							for (index = 0; index < material_indices.count; index++)
 							{
-								same_materials = false;
+								if (set->material_indices.element(index) != material_indices.element(index))
+								{
+									same_materials = false;
+									break;
+								}
+							}
+							if (same_materials)
+							{
 								break;
 							}
 						}
-						if (same_materials)
-						{
-							break;
-						}
 					}
-				}
-				if (set_index >= open_edge_material_sets.count)
-				{
-					set_index = open_edge_material_sets.new_element_index();
-					open_edge_material_sets.get_element(set_index)->material_indices.copy_from(&material_indices);
-				}
-				open_edge_material_sets.get_element(set_index)->edge_count++;
+					if (set_index >= open_edge_material_sets.count)
+					{
+						set_index = open_edge_material_sets.new_element_index();
+						open_edge_material_sets.get_element(set_index)->material_indices.copy_from(&material_indices);
+					}
+					open_edge_material_sets.get_element(set_index)->edge_count++;
 				}
 
 				success = false;
@@ -441,8 +441,8 @@ long collision_geometry::add_surface_to_edge(long edge_index, bool collision_edg
 
 bool edge_tracker::create_from_edge(connected_geometry *connected_geom, collision_geometry *collision_geom, long connected_edge_index)
 {
-	bool success = true;
 	connected_edge const *edge = connected_geom->edges.get_element(connected_edge_index);
+	bool success = true;
 	long index;
 
 	this->connected_geom = connected_geom;
@@ -654,12 +654,12 @@ void edge_tracker::join_triangle_entries(long entry0_index, long entry1_index, l
 	edge->triangle_entry_indices[0] = entry0_index;
 	edge->triangle_entry_indices[1] = entry1_index;
 
-	entry0->edge_entry_index = edge_entry_index;
 	entry0->edge_type = edge_type;
+	entry0->edge_entry_index = edge_entry_index;
 	entry0->expected_collision_edge_index = edge->collision_edge_index;
 
-	entry1->edge_entry_index = edge_entry_index;
 	entry1->edge_type = edge_type;
+	entry1->edge_entry_index = edge_entry_index;
 	entry1->expected_collision_edge_index = edge->collision_edge_index;
 }
 
@@ -678,15 +678,15 @@ void edge_tracker::create_open_triangle_entry(long entry_index, long edge_type)
 	edge->triangle_entry_indices[0] = entry_index;
 	edge->triangle_entry_indices[1] = NONE;
 
-	entry->edge_entry_index = edge_entry_index;
 	entry->edge_type = edge_type;
+	entry->edge_entry_index = edge_entry_index;
 	entry->expected_collision_edge_index = edge->collision_edge_index;
 }
 
 long edge_tracker::add_edge_for_surface(long surface_index, bool reversed, long vertex0_index, long vertex1_index)
 {
 	connected_triangle_designators const *triangle_designators = collision_geom->surface_to_connected_triangle_designators.get_element(surface_index);
-	edge_tracker_triangle_entry const *triangle_entry = NULL;
+	edge_tracker_triangle_entry const *triangle_entry;
 	long connected_triangle_index;
 	long collision_edge_index;
 	bool collision_edge_side;
@@ -697,6 +697,7 @@ long edge_tracker::add_edge_for_surface(long surface_index, bool reversed, long 
 	match_assert(THIS_FILE, 920, triangle_designators->triangle_designators.count == 1);
 	connected_triangle_index = LARGE_BSP3D_DESIGNATOR_INDEX(triangle_designators->triangle_designators.element(0));
 
+	triangle_entry = NULL;
 	for (index = 0; index < triangles.count; index++)
 	{
 		edge_tracker_triangle_entry const *entry = triangles.get_element(index);

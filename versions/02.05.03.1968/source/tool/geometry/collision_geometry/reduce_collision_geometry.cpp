@@ -120,7 +120,7 @@ void collision_geometry::build_edge_references(array_template<edge_reference> *e
 		reference->edge_index = edge_index;
 		reference->length_squared = distance_squared3d(&vertex0->point, &vertex1->point);
 	}
-	qsort_elements(edge_references->elements, edge_references->count, edge_references->element_size, reinterpret_cast<sort_elements_compare_function>(compare_edge_references), NULL);
+	edge_references->sort(compare_edge_references, NULL);
 	progress_done();
 }
 

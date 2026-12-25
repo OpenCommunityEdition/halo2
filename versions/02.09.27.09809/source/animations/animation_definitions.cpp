@@ -273,7 +273,7 @@ static bool convert_model_animation_v3(unsigned long version, tag_field const *o
 static bool convert_animation_graph_resources_v0(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 static bool convert_animation_graph_resources_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 static long align_animation_data_offset(long offset);
-static char const *string_list_get_string(string_list const *list, short index);
+char const *string_list_get_string(string_list const *list, short index);
 static void animation_cache_block_construct(void *element);
 static void animation_cache_block_delete_element(tag_block *block, long element_index);
 static char *damage_region_block_format(long tag_index, tag_block *block, long element_index, char *string, long string_size);
@@ -1127,7 +1127,7 @@ static long align_animation_data_offset(long offset)
 	return result;
 }
 
-static char const *string_list_get_string(string_list const *list, short index)
+char const *string_list_get_string(string_list const *list, short index)
 {
 	match_assert(THIS_FILE, 110, list);
 	match_assert(THIS_FILE, 111, index >= 0);
@@ -1181,7 +1181,7 @@ static bool convert_effect_event_v0(unsigned long version, tag_field const *old_
 }
 
 template<typename t_type>
-static void move_block_elements(tag_block *destination_block, tag_block *source_block)
+void move_block_elements(tag_block *destination_block, tag_block *source_block)
 {
 	tag_block_resize(destination_block, source_block->count);
 
@@ -1513,13 +1513,15 @@ static char *damage_direction_block_format(long tag_index, tag_block *block, lon
 /* the button beside an animation in guerilla: the game that is connected plays the animation */
 static long play_animation_on_player(long tag_index, __int64 field_offset)
 {
-	long result = 4;
+	long result = 0;
 
-	if (remote_command_connected())
+	if (!remote_command_connected())
+	{
+		result = 4;
+	}
+	else
 	{
 		s_tag_block_offset_result offset_result;
-
-		result = 0;
 
 		if (tag_find_block_from_offset(tag_index, field_offset, &offset_result) && offset_result.block)
 		{
@@ -1561,16 +1563,22 @@ static bool model_animation_graph_postprocess_for_sync(long tag_index, c_tag_fil
 
 	match_vassert(THIS_FILE, 2057, animation_graph, "failed to locate c_model_animation_graph\n");
 
-	return animation_graph->prepare_for_cache(tag_index, true) && animation_graph->write_to_cache(tag_index, tag_file_cache_writer);
+	bool success = false;
+
+	if (animation_graph->prepare_for_cache(tag_index, true) && animation_graph->write_to_cache(tag_index, tag_file_cache_writer))
+	{
+		success = true;
+	}
+
+	return success;
 }
 
 string_id *find_or_add_named_block_entry(tag_block *block, string_id label)
 {
-	string_id *entry = NULL;
-
 	match_assert(THIS_FILE, 2126, block);
 	match_assert(THIS_FILE, 2127, block->definition->field_sets->field_ptr->type == _field_string_id);
 
+	string_id *entry = NULL;
 	long index = find_named_block_entry_index(block, label);
 
 	if (index == NONE)
@@ -1591,13 +1599,13 @@ string_id *find_or_add_named_block_entry(tag_block *block, string_id label)
 
 bool add_transition_destination(tag_block *block, string_id label, s_animation_transition_destination const *destination)
 {
-	bool found = false;
 	bool success = false;
 
 	match_assert(THIS_FILE, 2154, block);
 	match_assert(THIS_FILE, 2155, block->definition->field_sets->field_ptr->type == _field_string_id);
 
 	long index = find_named_block_entry_index(block, label);
+	bool found = false;
 
 	while (index != NONE && !found)
 	{
@@ -1622,7 +1630,9 @@ bool add_transition_destination(tag_block *block, string_id label, s_animation_t
 
 	if (index != NONE)
 	{
-		csmemcpy(tag_block_get_element(block, index), destination, sizeof(*destination));
+		void *entry = tag_block_get_element(block, index);
+
+		csmemcpy(entry, destination, sizeof(*destination));
 		success = true;
 	}
 
@@ -3490,14 +3500,13 @@ animation_graph_effect_reference const *c_model_animation_graph::get_effect_refe
 
 long find_next_named_block_entry_index(tag_block const *block, string_id label, long previous_index)
 {
-	long result = NONE;
-
 	match_assert(THIS_FILE, 5985, block);
 	match_assert(THIS_FILE, 5986, block->definition->field_sets->field_ptr->type == _field_string_id);
 
+	long result = NONE;
 	long count = block->count;
 
-	for (long index = previous_index + 1; index < count && result == NONE; index++)
+	for (long index = previous_index + 1; result == NONE && index < count; index++)
 	{
 		if (*(string_id const *)tag_block_get_element(block, index) == label)
 		{
@@ -3518,12 +3527,11 @@ long find_named_block_entry_index(tag_block const *block, string_id label)
 
 void *find_named_block_entry_with_size(tag_block const *block, string_id label, long size)
 {
-	void *result = NULL;
-
 	match_assert(THIS_FILE, 6043, block);
 	match_assert(THIS_FILE, 6044, block->definition->field_sets->field_ptr->type == _field_string_id);
 
 	long index = find_named_block_entry_index(block, label);
+	void *result = NULL;
 
 	if (index != NONE)
 	{
@@ -4020,7 +4028,18 @@ void c_model_animation_graph::precache_all_animations() const
 
 void c_model_animation::get_local_animation_data(c_animation_data *animation_data) const
 {
+#ifdef TAG_BUILD
+	c_profile_section_scoped profile_scope(&profile_section_get_animation_data);
+
+	match_assert(THIS_FILE, 7956, animation_data);
+	match_assert(THIS_FILE, 7957, animation_tag_data.size != 0);
+
+	byte const *data_address = TAG_DATA_GET_POINTER(&animation_tag_data, 0, 0, byte);
+
+	animation_data->setup(data_address, node_count, frame_info_type, frame_count, &data_sizes);
+#else
 	match_unreachable(THIS_FILE, 7962);
+#endif
 }
 
 void c_model_animation_graph::get_animation_data(c_animation_id animation_id, c_animation_data *animation_data) const
@@ -4169,14 +4188,16 @@ void c_model_animation_graph::sort_animations(short *output_list, unsigned long 
 		{
 			c_model_animation const *animation_a = get_local_writable_animation(index_a);
 			c_model_animation const *animation_b = get_local_writable_animation(index_b);
+			char const *name_a = string_id_get_string_const(animation_a->name);
+			char const *name_b = string_id_get_string_const(animation_b->name);
 
-			if (strcmp(animation_a->get_name(), animation_b->get_name()) > 0)
+			if (strcmp(name_a, name_b) > 0)
 			{
 				tag_block_swap_elements(&resources.animations, index_a, index_b);
-				short swap_index = old_indices[index_a];
+				long swap_index = old_indices[index_a];
 
 				old_indices[index_a] = old_indices[index_b];
-				old_indices[index_b] = swap_index;
+				old_indices[index_b] = (short)swap_index;
 			}
 		}
 	}
@@ -4209,14 +4230,14 @@ bool c_model_animation_graph::validate_variation_links(long graph_index)
 
 		if (animation->next_animation_index != NONE && animation->next_animation_index >= total_animations)
 		{
-			error(_error_category_animation, _error_silent, "Invalid variant link for animation '%s' in graph [%s]", animation->get_name(), tag_get_name(graph_index));
+			error(_error_category_animation, _error_silent, "Invalid variant link for animation '%s' in graph [%s]", string_id_get_string_const(animation->name), tag_get_name(graph_index));
 			animation->next_animation_index = NONE;
 			result = false;
 		}
 
 		if (animation->runtime_parent_animation_index != NONE && animation->runtime_parent_animation_index >= total_animations)
 		{
-			error(_error_category_animation, _error_silent, "Invalid runtime parent for animation '%s' in graph [%s]", animation->get_name(), tag_get_name(graph_index));
+			error(_error_category_animation, _error_silent, "Invalid runtime parent for animation '%s' in graph [%s]", string_id_get_string_const(animation->name), tag_get_name(graph_index));
 			animation->runtime_parent_animation_index = NONE;
 			result = false;
 		}
@@ -4254,14 +4275,15 @@ void c_model_animation_graph::build_variation_links()
 			_strrev(reversed_name);
 
 			char const *reversed_suffix = strstr(reversed_name, reversed_variation_suffix);
+			long name_length = strlen(name);
 
 			if (reversed_suffix)
 			{
-				compare_length = strlen(name) - (reversed_suffix - reversed_name);
+				compare_length = name_length - (reversed_suffix - reversed_name);
 			}
 			else
 			{
-				csstrnzcat(name, variation_suffix, sizeof(name) - strlen(variation_suffix));
+				strncat_debug(name, variation_suffix, sizeof(name) - strlen(variation_suffix));
 				compare_length = strlen(name);
 			}
 
@@ -4273,15 +4295,20 @@ void c_model_animation_graph::build_variation_links()
 				{
 					c_model_animation *test_animation = get_local_writable_animation(test_index);
 
-					if (test_animation->runtime_parent_animation_index == NONE && strncmp(name, test_animation->get_name(), compare_length) == 0)
+					if (test_animation->runtime_parent_animation_index == NONE)
 					{
-						match_assert(THIS_FILE, 4611, test_index >=0 && test_index<total_animations);
+						char const *test_name = string_id_get_string_const(test_animation->name);
 
-						previous_animation->next_animation_index = (short)test_index;
-						test_animation->runtime_parent_animation_index = (short)index;
-						previous_animation = test_animation;
-						animation->weight = MAX(animation->weight, k_real_epsilon);
-						test_animation->weight = MAX(test_animation->weight, k_real_epsilon);
+						if (strncmp(name, test_name, compare_length) == 0)
+						{
+							match_assert(THIS_FILE, 4611, test_index >=0 && test_index<total_animations);
+
+							previous_animation->next_animation_index = (short)test_index;
+							test_animation->runtime_parent_animation_index = (short)index;
+							previous_animation = test_animation;
+							animation->weight = MAX(animation->weight, k_real_epsilon);
+							test_animation->weight = MAX(test_animation->weight, k_real_epsilon);
+						}
 					}
 				}
 			}
@@ -4301,25 +4328,34 @@ void c_model_animation_graph::normalize_variation_weights()
 		if (animation->runtime_parent_animation_index == NONE && animation->next_animation_index != NONE)
 		{
 			real total_weight = 0.0f;
-			long variation_index;
+			long variation_index = index;
 
-			for (variation_index = index; variation_index != NONE; variation_index = animation->next_animation_index)
+			while (variation_index != NONE)
 			{
-				animation = get_local_writable_animation(variation_index);
-				animation->weight = MAX(animation->weight, k_real_epsilon);
-				total_weight += animation->weight;
+				c_model_animation *variation = get_local_writable_animation(variation_index);
+
+				variation->weight = MAX(variation->weight, k_real_epsilon);
+				total_weight += variation->weight;
+				variation_index = variation->next_animation_index;
 			}
 
 			real cumulative_weight = 0.0f;
+			c_model_animation *last_variation = NULL;
 
-			for (variation_index = index; variation_index != NONE; variation_index = animation->next_animation_index)
+			variation_index = index;
+
+			while (variation_index != NONE)
 			{
-				animation = get_local_writable_animation(variation_index);
-				cumulative_weight += animation->weight;
-				animation->weight = (1.0f / total_weight) * cumulative_weight;
+				last_variation = get_local_writable_animation(variation_index);
+				cumulative_weight += last_variation->weight;
+				last_variation->weight = (1.0f / total_weight) * cumulative_weight;
+				variation_index = last_variation->next_animation_index;
 			}
 
-			animation->weight = 1.0f;
+			if (last_variation)
+			{
+				last_variation->weight = 1.0f;
+			}
 		}
 	}
 }
@@ -4567,9 +4603,10 @@ void c_model_animation_graph::build_weapon_list()
 /* the animations of an element that comes from the parent are in the next graph of the inheritance list */
 static void increment_animation_subgraphs(tag_block *block, long element_index)
 {
+	tag_block_definition const *definition = block->definition;
 	tag_field_scan_state state;
 
-	tag_field_scan_state_new(&state, block->definition->current_field_set->field_ptr, tag_block_get_element(block, element_index));
+	tag_field_scan_state_new(&state, definition->current_field_set->field_ptr, tag_block_get_element(block, element_index));
 	tag_field_scan_state_add_all_field_types(&state);
 
 	while (tag_field_scan(&state))
@@ -4771,18 +4808,14 @@ bool c_model_animation_graph::recompress_animations(long graph_index, bool force
 {
 	long animation_index;
 
-	switch ((word)resources.compression_codec_version)
+	if (resources.compression_codec_version == 0 || resources.compression_codec_version == 1)
 	{
-	case 0:
-	case 1:
 		choose_desired_compression_settings();
 		force = true;
-		break;
-	case k_current_animation_codec_pack:
-		break;
-	default:
+	}
+	else if (resources.compression_codec_version != k_current_animation_codec_pack)
+	{
 		force = true;
-		break;
 	}
 
 	if (force)
@@ -4813,7 +4846,7 @@ bool c_model_animation_graph::recompress_animations(long graph_index, bool force
 			}
 			else if (animation->desired_compression_setting != _animation_compression_best_accuracy)
 			{
-				if (strstr(animation->get_name(), ":acc_") && animation->frame_count < 10)
+				if (strstr(string_id_get_string_const(animation->name), ":acc_") && animation->frame_count < 10)
 				{
 					animation->desired_compression_setting = _animation_compression_best_accuracy;
 					compress_animation(graph_index, animation, _animation_compression_best_accuracy);
@@ -4888,13 +4921,13 @@ void c_model_animation_graph::validate_blend_screens(long graph_index)
 				if (yaw_frame_count * pitch_frame_count != animation->frame_count)
 				{
 					error(_error_category_animation, _error_silent, "Animation '%s' in graph [%s] linked to an invalid blend screen. (The blend screen dimensions do not match the frame count of the animation)",
-						animation->get_name(), tag_get_name(graph_index));
+						string_id_get_string_const(animation->name), tag_get_name(graph_index));
 					animation->blend_screen_index = NONE;
 				}
 			}
 			else
 			{
-				error(_error_category_animation, _error_silent, "Animation '%s' in graph [%s] has bad blend screen index", animation->get_name(), tag_get_name(graph_index));
+				error(_error_category_animation, _error_silent, "Animation '%s' in graph [%s] has bad blend screen index", string_id_get_string_const(animation->name), tag_get_name(graph_index));
 				animation->blend_screen_index = NONE;
 			}
 		}
@@ -4982,7 +5015,7 @@ bool c_model_animation_graph::postprocess(long graph_index, bool for_editing)
 		validate_blend_screens(graph_index);
 		remove_unused_blend_screens();
 		build_variation_links();
-		result &= validate_variation_links(graph_index);
+		result = validate_variation_links(graph_index) && result;
 		normalize_variation_weights();
 		tag_data_resize(&last_import_results, 0);
 		build_inheritance_list(graph_index);
@@ -5040,11 +5073,13 @@ static void adjust_animation_id_for_removal(c_model_animation_graph *graph, c_mo
 {
 	if (animation_id->subgraph() == NONE)
 	{
-		if (animation_id->index() > data)
+		long index = animation_id->index();
+
+		if (index > data)
 		{
-			animation_id->set_index(animation_id->index() - 1);
+			animation_id->set_index((short)(index - 1));
 		}
-		else if (animation_id->index() == data)
+		else if (index == data)
 		{
 			animation_id->set_index(NONE);
 		}
@@ -5064,7 +5099,9 @@ void c_model_animation_graph::for_each_animation_id(for_each_animation_id_proc c
 		if (anim_entry->animation.valid())
 		{
 			match_assert(THIS_FILE, 5504, anim_entry->animation.subgraph() == NONE);
-			callback(this, get_local_writable_animation(anim_entry->animation.index()), &anim_entry->animation, data);
+			c_model_animation *animation = get_local_writable_animation(anim_entry->animation.index());
+
+			callback(this, animation, &anim_entry->animation, data);
 		}
 	}
 
@@ -5075,7 +5112,9 @@ void c_model_animation_graph::for_each_animation_id(for_each_animation_id_proc c
 		if (anim_entry->animation.valid())
 		{
 			match_assert(THIS_FILE, 5515, anim_entry->animation.subgraph() == NONE);
-			callback(this, get_local_writable_animation(anim_entry->animation.index()), &anim_entry->animation, data);
+			c_model_animation *animation = get_local_writable_animation(anim_entry->animation.index());
+
+			callback(this, animation, &anim_entry->animation, data);
 		}
 	}
 
@@ -5098,7 +5137,9 @@ void c_model_animation_graph::for_each_animation_id(for_each_animation_id_proc c
 					if (anim_entry->animation.valid())
 					{
 						match_assert(THIS_FILE, 5536, anim_entry->animation.subgraph() == NONE);
-						callback(this, get_local_writable_animation(anim_entry->animation.index()), &anim_entry->animation, data);
+						c_model_animation *animation = get_local_writable_animation(anim_entry->animation.index());
+
+						callback(this, animation, &anim_entry->animation, data);
 					}
 				}
 
@@ -5109,7 +5150,9 @@ void c_model_animation_graph::for_each_animation_id(for_each_animation_id_proc c
 					if (anim_entry->animation.valid())
 					{
 						match_assert(THIS_FILE, 5546, anim_entry->animation.subgraph() == NONE);
-						callback(this, get_local_writable_animation(anim_entry->animation.index()), &anim_entry->animation, data);
+						c_model_animation *animation = get_local_writable_animation(anim_entry->animation.index());
+
+						callback(this, animation, &anim_entry->animation, data);
 					}
 				}
 
@@ -5128,7 +5171,9 @@ void c_model_animation_graph::for_each_animation_id(for_each_animation_id_proc c
 							if (animation_id->valid())
 							{
 								match_assert(THIS_FILE, 5562, animation_id->subgraph() == NONE);
-								callback(this, get_local_writable_animation(animation_id->index()), animation_id, data);
+								c_model_animation *animation = get_local_writable_animation(animation_id->index());
+
+								callback(this, animation, animation_id, data);
 							}
 						}
 					}
@@ -5145,7 +5190,9 @@ void c_model_animation_graph::for_each_animation_id(for_each_animation_id_proc c
 						if (anim_entry->animation.valid())
 						{
 							match_assert(THIS_FILE, 5577, anim_entry->animation.subgraph() == NONE);
-							callback(this, get_local_writable_animation(anim_entry->animation.index()), &anim_entry->animation, data);
+							c_model_animation *animation = get_local_writable_animation(anim_entry->animation.index());
+
+							callback(this, animation, &anim_entry->animation, data);
 						}
 					}
 				}
@@ -5354,7 +5401,7 @@ void c_model_animation_graph::remove_animation(s_file_reference *file, long anim
 
 	if (file)
 	{
-		file_printf(file, "  removed animation %s\r\n", animation->get_name());
+		file_printf(file, "  removed animation %s\r\n", string_id_get_string_const(animation->name));
 	}
 
 	tag_block_delete_element(&resources.animations, animation_index);
@@ -5402,42 +5449,46 @@ long c_model_animation_graph::find_blend_screen(animation_aiming_screen_bounds c
 /* also those that are equal to one before them */
 void c_model_animation_graph::remove_unused_blend_screens()
 {
-	for (long index = 1; index < resources.blend_screens.count; index++)
+	if (resources.blend_screens.count > 0)
 	{
-		s_animation_blend_screen const *blend_screen = (s_animation_blend_screen const *)tag_block_get_element(&resources.blend_screens, index);
-		bool block_is_used = false;
-		long equal_index = NONE;
-		long animation_index;
-
-		for (animation_index = 0; animation_index < resources.animations.count; animation_index++)
+		for (long index = 1; index < resources.blend_screens.count; index++)
 		{
-			if (get_local_animation(animation_index)->blend_screen_index == index)
-			{
-				block_is_used = true;
-			}
-		}
-
-		if (block_is_used)
-		{
-			equal_index = find_blend_screen(&blend_screen->bounds);
-		}
-
-		if (!block_is_used || (equal_index != NONE && equal_index < index))
-		{
-			tag_block_delete_element(&resources.blend_screens, index);
+			s_animation_blend_screen const *blend_screen = (s_animation_blend_screen const *)tag_block_get_element(&resources.blend_screens, index);
+			bool block_is_used = false;
+			long animation_index;
 
 			for (animation_index = 0; animation_index < resources.animations.count; animation_index++)
 			{
-				c_model_animation *animation = get_local_writable_animation(animation_index);
-
-				if (animation->blend_screen_index == index)
+				if (get_local_animation(animation_index)->blend_screen_index == index)
 				{
-					match_assert(THIS_FILE, 5926, block_is_used);
-					animation->blend_screen_index = (char)equal_index;
+					block_is_used = true;
 				}
-				else if (animation->blend_screen_index > index)
+			}
+
+			long equal_index = NONE;
+
+			if (block_is_used)
+			{
+				equal_index = find_blend_screen(&blend_screen->bounds);
+			}
+
+			if (!block_is_used || (equal_index != NONE && equal_index < index))
+			{
+				tag_block_delete_element(&resources.blend_screens, index);
+
+				for (animation_index = 0; animation_index < resources.animations.count; animation_index++)
 				{
-					animation->blend_screen_index--;
+					c_model_animation *animation = get_local_writable_animation(animation_index);
+
+					if (animation->blend_screen_index == index)
+					{
+						match_assert(THIS_FILE, 5926, block_is_used);
+						animation->blend_screen_index = (char)equal_index;
+					}
+					else if (animation->blend_screen_index > index)
+					{
+						animation->blend_screen_index--;
+					}
 				}
 			}
 		}
@@ -5510,7 +5561,7 @@ void c_model_animation_graph::report_unverified_sounds(long graph_index)
 			TEST_BIT(animation->production_flags, _animation_verify_sound_events_bit) &&
 			!TEST_BIT(animation->production_flags, _animation_do_not_monitor_changes_bit))
 		{
-			error(_error_category_animation_audio_content, _error_silent, "Animation '%s' in graph [%s] needs to have its sound assets verified.", animation->get_name(), tag_get_name(graph_index));
+			error(_error_category_animation_audio_content, _error_silent, "Animation '%s' in graph [%s] needs to have its sound assets verified.", string_id_get_string_const(animation->name), tag_get_name(graph_index));
 		}
 	}
 }
@@ -5687,7 +5738,7 @@ bool c_model_animation::convert_old_uncompressed_data()
 
 						if (!valid_real_quaternion(&rotation))
 						{
-							error(_error_category_animation, _error_silent, "Animation '%s' contained a bad rotation value. Reimport the animation graph.", get_name());
+							error(_error_category_animation, _error_silent, "Animation '%s' contained a bad rotation value. Reimport the animation graph.", string_id_get_string_const(name));
 							return false;
 						}
 
@@ -5702,7 +5753,7 @@ bool c_model_animation::convert_old_uncompressed_data()
 
 						if (!valid_real_vector3d(&translation))
 						{
-							error(_error_category_animation, _error_silent, "Animation '%s' contained a bad translation value. Reimport the animation graph.", get_name());
+							error(_error_category_animation, _error_silent, "Animation '%s' contained a bad translation value. Reimport the animation graph.", string_id_get_string_const(name));
 							return false;
 						}
 
@@ -5716,7 +5767,7 @@ bool c_model_animation::convert_old_uncompressed_data()
 
 						if (!valid_real(scale))
 						{
-							error(_error_category_animation, _error_silent, "Animation '%s' contained a bad scale value. Reimport the animation graph.", get_name());
+							error(_error_category_animation, _error_silent, "Animation '%s' contained a bad scale value. Reimport the animation graph.", string_id_get_string_const(name));
 							return false;
 						}
 
@@ -5792,24 +5843,24 @@ bool c_model_animation::convert_old_uncompressed_data()
 
 					if (!result)
 					{
-						error(_error_category_animation, _error_silent, "Animation '%s' failed to insert uncompressed animation", get_name());
+						error(_error_category_animation, _error_silent, "Animation '%s' failed to insert uncompressed animation", string_id_get_string_const(name));
 					}
 
 					match_assert(THIS_FILE, 6643, result);
 				}
 				else
 				{
-					error(_error_category_animation, _error_silent, "Animation '%s' processing old uncompressed data size error", get_name());
+					error(_error_category_animation, _error_silent, "Animation '%s' processing old uncompressed data size error", string_id_get_string_const(name));
 				}
 			}
 			else
 			{
-				error(_error_category_animation, _error_silent, "Animation '%s' error processing old uncompressed data read error", get_name());
+				error(_error_category_animation, _error_silent, "Animation '%s' error processing old uncompressed data read error", string_id_get_string_const(name));
 			}
 		}
 		else
 		{
-			error(_error_category_animation, _error_silent, "Animation '%s' old uncompressed data failed to validate ", get_name());
+			error(_error_category_animation, _error_silent, "Animation '%s' old uncompressed data failed to validate ", string_id_get_string_const(name));
 		}
 	}
 	else
@@ -5946,27 +5997,27 @@ bool c_model_animation::convert_old_default_data()
 						}
 						else
 						{
-							error(_error_category_animation, _error_silent, "Animation '%s' unable to insert new static flags.", get_name());
+							error(_error_category_animation, _error_silent, "Animation '%s' unable to insert new static flags.", string_id_get_string_const(name));
 						}
 					}
 					else
 					{
-						error(_error_category_animation, _error_silent, "Animation '%s' unable to insert new static data.", get_name());
+						error(_error_category_animation, _error_silent, "Animation '%s' unable to insert new static data.", string_id_get_string_const(name));
 					}
 				}
 				else
 				{
-					error(_error_category_animation, _error_silent, "Animation '%s' data did not process correctly.", get_name());
+					error(_error_category_animation, _error_silent, "Animation '%s' data did not process correctly.", string_id_get_string_const(name));
 				}
 			}
 			else
 			{
-				error(_error_category_animation, _error_silent, "Animation '%s' data did not convert correctly.", get_name());
+				error(_error_category_animation, _error_silent, "Animation '%s' data did not convert correctly.", string_id_get_string_const(name));
 			}
 		}
 		else
 		{
-			error(_error_category_animation, _error_silent, "Animation '%s' old data did not convert correctly.", get_name());
+			error(_error_category_animation, _error_silent, "Animation '%s' old data did not convert correctly.", string_id_get_string_const(name));
 		}
 	}
 	else
@@ -6380,7 +6431,15 @@ bool c_model_animation_graph::animation_block_written_to_cache(long subblock_ind
 	match_assert(THIS_FILE, 7776, subblock_index != NONE);
 	match_assert(THIS_FILE, 7777, subblock_index < animation_cache_blocks.count);
 
-	return TAG_BLOCK_GET_ELEMENT(&animation_cache_blocks, subblock_index, s_animation_block_info)->written_to_cache;
+	bool written_to_cache = false;
+	s_animation_block_info const *animation_info = TAG_BLOCK_GET_ELEMENT(&animation_cache_blocks, subblock_index, s_animation_block_info);
+
+	if (animation_info->written_to_cache)
+	{
+		written_to_cache = true;
+	}
+
+	return written_to_cache;
 }
 
 void c_model_animation_graph::add_animation_to_precache_list(tag_block *precache_list, c_animation_id animation_id) const
@@ -6396,7 +6455,10 @@ void c_model_animation_graph::add_animation_to_precache_list(tag_block *precache
 
 			for (long index = 0; index < precache_list->count && !found; index++)
 			{
-				found = *TAG_BLOCK_GET_ELEMENT(precache_list, index, long) == subblock_index;
+				if (*TAG_BLOCK_GET_ELEMENT(precache_list, index, long) == subblock_index)
+				{
+					found = true;
+				}
 			}
 
 			if (!found)

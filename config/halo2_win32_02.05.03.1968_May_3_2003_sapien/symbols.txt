@@ -15334,3 +15334,10 @@ _k_eighth_circle = 0x008A1540 order_game_view_message_handler.obj size:0x4
 outside 0x008A1C48 file_change_watch.obj ?file_change_overlapped@@3U_OVERLAPPED@@A +0x10
 outside 0x00EF968C network_debug_dump1.obj _g_netdebug_globals +0x1684 in ?netdebug_queue_task@@YAEPAUnetdebug_task@@@Z
 outside 0x00EF968C network_debug_dump1.obj _g_netdebug_globals +0x1684 in ?netdebug_get_next_task@@YAXXZ
+outside 0x00721634 hs_compile.obj ?hs_tag_reference_type_group_tags@@3QBJB -0x74 in ?hs_parse_tag_reference@@YA_NJ@Z
+outside 0x0072163A hs_compile.obj ?hs_object_type_masks@@3QBFB -0x62 in ?hs_parse_object_name@@YA_NJ@Z
+constant 0x800000 weapons.obj
+constant 0x800000 model_animations.obj
+constant 0x7FFFFF model_animations.obj
+# function_definitions.obj
+_g_true_color_indices = 0x007B1B38 function_definitions.obj size:0x14

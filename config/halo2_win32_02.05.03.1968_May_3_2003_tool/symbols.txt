@@ -15212,3 +15212,5 @@ _remote_sound_command_packets_group_packets = 0x008346B0 sound_remote.obj size:0
 _remote_sound_command_packets_group = 0x008346D0 sound_remote.obj size:0x14
 # render_layers.obj
 _g_layers_which_use_primitive_lists = 0x007794CC render_layers.obj size:0x4
+# function_definitions.obj
+_g_true_color_indices = 0x0075A988 function_definitions.obj size:0x14

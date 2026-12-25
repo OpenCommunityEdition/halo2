@@ -13408,3 +13408,9 @@ outside 0x0072F83C actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray
 outside 0x008DCB54 network_debug_dump1.obj _g_netdebug_globals +0x1684 in ?netdebug_queue_task@@YAEPAUnetdebug_task@@@Z
 outside 0x008DCB54 network_debug_dump1.obj _g_netdebug_globals +0x1684 in ?netdebug_get_next_task@@YAXXZ
 constant 0x780000 rasterizer_debug.obj
+outside 0x006DD2B4 hs_compile.obj ?hs_tag_reference_type_group_tags@@3QBJB -0x74 in ?hs_parse_tag_reference@@YA_NJ@Z
+outside 0x006DD2BA hs_compile.obj ?hs_object_type_masks@@3QBFB -0x62 in ?hs_parse_object_name@@YA_NJ@Z
+home ?damage_armor_modifier_compare_proc@@YA_NPBX00@Z game_globals.obj
+home ?damage_group_compare_proc@@YA_NPBX00@Z game_globals.obj
+# function_definitions.obj
+_g_true_color_indices = 0x006D9654 function_definitions.obj size:0x14

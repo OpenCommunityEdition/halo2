@@ -2610,7 +2610,7 @@ long connected_plane_builder::generate_starting_plane(long triangle_index)
 	plane->starting_triangle_index = triangle_index;
 	plane->contains_portal = material->type == _connected_material_type_portal;
 	plane->contains_nonportal = !plane->contains_portal;
-	plane->precise = TEST_FLAG(material->flags, _connected_material_unknown3_bit);
+	plane->precise = TEST_FLAG(material->flags, _connected_material_precise_bit);
 
 	if (!plane3d_from_points_precise(&plane->original_plane, &points[0]->position, &points[1]->position, &points[2]->position))
 	{

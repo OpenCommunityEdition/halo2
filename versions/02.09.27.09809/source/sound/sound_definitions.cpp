@@ -2306,7 +2306,7 @@ void clamp_decibel_fields(long tag_index, tag_field const *fields, void *element
 
 	while (tag_field_scan(&decibel_field_state))
 	{
-		match_vassert(THIS_FILE, 2840, IN_RANGE(decibel_field_state.field_offset, 0, element_size-tag_field_size(decibel_field_state.field)), "IN_RANGE(decibel_field_state.base_address_offset, 0, element_size-tag_field_size(decibel_field_state.field))");
+		match_vassert(THIS_FILE, 2840, IN_RANGE(decibel_field_state.base_address_offset, 0, element_size-tag_field_size(decibel_field_state.field)), "IN_RANGE(decibel_field_state.base_address_offset, 0, element_size-tag_field_size(decibel_field_state.field))");
 
 		if (decibel_field_state.field->id == DECIBEL_FIELD_ID)
 		{

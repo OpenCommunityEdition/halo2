@@ -10,6 +10,7 @@
 #include "math/real_math_types.h"
 #include "memory/static_arrays.h"
 #include "physics/collision_bsp_definitions.h"
+#include "structures/leaf_map.h"
 #include "tag_files/tag_groups.h"
 
 /* ---------- constants */
@@ -61,13 +62,6 @@ struct s_structure_physics
 	tag_block breakable_surface_key_table;
 };
 
-struct leaf_map
-{
-	long unused;
-	tag_block leaves;
-	tag_block connections;
-};
-
 struct structure_bsp
 {
 	tag_block import_info;
@@ -103,7 +97,7 @@ struct structure_bsp
 	tag_block environment_object_palette;
 	tag_block environment_objects;
 	tag_block lightmaps;
-	struct leaf_map leaf_map;
+	leaf_map leaf_map;
 	tag_block errors;
 	tag_block precomputed_lighting;
 	tag_block instanced_geometry_definitions;

@@ -32,6 +32,7 @@ void editor_set_active_commands(dword commands);
 real_rgb_color *editor_get_palette_color(int color_index, real_rgb_color *color);
 long editor_get_structure_bsp_index(void);
 void editor_get_scenario(bool keep_current);
+bool editor_exit_requested(void);
 
 /* ---------- prototypes/EDITOR_REGISTRY.CPP */
 

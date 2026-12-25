@@ -119,8 +119,20 @@ struct s_scripted_camera_globals
 	};
 };
 
+#ifdef TAG_BUILD
+/* Which object the camera points placed in the editor are relative to. */
+struct s_scripted_camera_placement
+{
+	bool relative;
+	long relative_object_index;
+};
+#endif
+
 /* ---------- prototypes */
 
+#ifdef TAG_BUILD
+static void scripted_camera_print_placement(void);
+#endif
 static void scripted_camera_initialize_for_control_point(void);
 static void scripted_camera_initialize_for_constant_pan(void);
 static void scripted_camera_initialize_for_animation(void);
@@ -134,6 +146,9 @@ static real scripted_camera_get_field_of_view(void);
 /* ---------- globals */
 
 s_scripted_camera_globals *g_camera_script_globals;
+#ifdef TAG_BUILD
+static s_scripted_camera_placement g_camera_script_placement;
+#endif
 
 /* ---------- public code */
 
@@ -514,6 +529,97 @@ void scripted_camera_pan(short start_camera_point_index, short end_camera_point_
 		scripted_camera_set_pan(end_camera_point_index, total_hs_ticks);
 	}
 }
+
+#ifdef TAG_BUILD
+void scripted_camera_set_camera_point_relative(real_point3d const *position, real_vector3d const *forward, real_vector3d const *up, short hs_tick_count, long relative_to_object_index, bool update)
+{
+	s_scripted_camera_control_point *control_point;
+	real interpolation_seconds;
+
+	scripted_camera_initialize_for_control_point();
+	control_point = scripted_camera_get_control_point();
+	interpolation_seconds = hs_ticks_to_seconds(hs_tick_count);
+	control_point->camera_type = _scenario_camera_type_target_relative;
+	control_point->camera_point_index = NONE;
+	g_camera_script_globals->point = *position;
+	g_camera_script_globals->forward = *forward;
+	g_camera_script_globals->up = *up;
+	g_camera_script_globals->game_tick_timer = game_seconds_to_ticks_round(interpolation_seconds);
+	g_camera_script_globals->relative_object_index = relative_to_object_index;
+
+	if (update)
+	{
+		director_update(0.0f);
+		observer_update(_real_epsilon);
+	}
+}
+
+void scripted_camera_set_camera_point_absolute(real_point3d const *position, real_vector3d const *forward, real_vector3d const *up, short hs_tick_count, bool update)
+{
+	scripted_camera_set_camera_point_relative(position, forward, up, hs_tick_count, NONE, update);
+}
+
+void scripted_camera_set_camera_point_absolute_adjust_to_relative(real_point3d const *absolute_position, real_vector3d const *absolute_forward, real_vector3d const *absolute_up, short hs_tick_count, long relative_to_object_index, bool update)
+{
+	if (object_try_and_get(relative_to_object_index))
+	{
+		real_matrix4x3 object_space;
+		real_point3d position;
+		real_vector3d forward;
+		real_vector3d up;
+
+		scripted_camera_get_relative_object_space(relative_to_object_index, &object_space);
+		matrix4x3_inverse_transform_point(&object_space, absolute_position, &position);
+		matrix4x3_inverse_transform_vector(&object_space, absolute_forward, &forward);
+		matrix4x3_inverse_transform_vector(&object_space, absolute_up, &up);
+		scripted_camera_set_camera_point_relative(&position, &forward, &up, hs_tick_count, relative_to_object_index, update);
+	}
+	else
+	{
+		scripted_camera_set_camera_point_absolute(absolute_position, absolute_forward, absolute_up, hs_tick_count, update);
+	}
+}
+
+void scripted_camera_adjust_placement(real_point3d *position)
+{
+	if (g_camera_script_placement.relative)
+	{
+		object_datum const *object = object_try_and_get(g_camera_script_placement.relative_object_index);
+
+		if (!object)
+		{
+			long chief_index = object_index_from_name_index(scenario_object_name_index_from_string(global_scenario_get(), "chief"));
+
+			object = object_try_and_get(chief_index);
+		}
+
+		if (object)
+		{
+			position->x -= object->object.bounding_sphere_center.x;
+			position->y -= object->object.bounding_sphere_center.y;
+			position->z -= object->object.bounding_sphere_center.z;
+		}
+		else
+		{
+			console_printf("### WARNING couldn't find an object to adjust camera placement for");
+		}
+	}
+}
+
+void scripted_camera_set_placement_relative(long object_index)
+{
+	g_camera_script_placement.relative_object_index = object_index;
+	g_camera_script_placement.relative = object_index != NONE;
+	scripted_camera_print_placement();
+}
+
+void scripted_camera_set_placement_absolute(void)
+{
+	g_camera_script_placement.relative_object_index = NONE;
+	g_camera_script_placement.relative = false;
+	scripted_camera_print_placement();
+}
+#endif
 
 void scripted_camera_get_relative_object_space(long relative_object_index, real_matrix4x3 *out_object_space)
 {
@@ -919,3 +1025,28 @@ static real scripted_camera_get_field_of_view(void)
 
 	return horizontal_field_of_view;
 }
+
+#ifdef TAG_BUILD
+static void scripted_camera_print_placement(void)
+{
+	if (g_camera_script_placement.relative)
+	{
+		object_datum const *object = object_try_and_get(g_camera_script_placement.relative_object_index);
+
+		if (object)
+		{
+			scenario_object_name const *object_name = object->object.name_index != NONE ? TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->object_names, object->object.name_index, scenario_object_name) : NULL;
+
+			console_printf("camera point setting is now RELATIVE to %s", object_name ? object_name->name : "<unnamed>");
+		}
+		else
+		{
+			console_printf("camera point setting is now CHIEF-RELATIVE");
+		}
+	}
+	else
+	{
+		console_printf("camera point setting is now WORLDSPACE");
+	}
+}
+#endif

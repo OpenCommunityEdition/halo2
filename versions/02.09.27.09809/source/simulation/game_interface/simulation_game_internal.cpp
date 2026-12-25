@@ -161,7 +161,7 @@ long simulation_evaluate_position_update(long object_index, long update_context,
 			}
 			break;
 		default:
-			match_unreachable(THIS_FILE, 194);
+			match_unreachable(THIS_FILE, 197);
 			break;
 		}
 	}
@@ -282,7 +282,7 @@ void simulation_apply_position_update(long object_index, long update_context, lo
 		simulation_warp_object(object_index, position, forward, up, linear_velocity, angular_velocity);
 		break;
 	default:
-		match_unreachable(THIS_FILE, 359);
+		match_unreachable(THIS_FILE, 363);
 		break;
 	}
 }

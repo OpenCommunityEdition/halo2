@@ -2798,8 +2798,8 @@ real c_simulation_unit_pickup_event_definition::calculate_relevance(
 {
 	real relevance = 0.0f;
 
-	match_assert(THIS_FILE, 3693, event);
-	match_assert(THIS_FILE, 3694, telemetry_data);
+	match_assert(THIS_FILE, 3671, event);
+	match_assert(THIS_FILE, 3672, telemetry_data);
 
 	relevance = simulation_calculate_event_relevance(this, event, zero_relevance_distance, telemetry_data, NULL);
 

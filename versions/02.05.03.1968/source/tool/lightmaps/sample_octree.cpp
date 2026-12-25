@@ -188,7 +188,7 @@ long c_sample_octree_node::classify_point_with_radius(real_point3d const *positi
 
 bool c_sample_octree_node::query_sample(real_point3d const *position, real_vector3d const *normal, real radius, real *distance_squared, real_rgb_color *radiance)
 {
-	real closest_distance_squared = radius * radius;
+	real closest_distance_squared = (radius * radius);
 	bool found = false;
 
 	if (m_is_leaf)

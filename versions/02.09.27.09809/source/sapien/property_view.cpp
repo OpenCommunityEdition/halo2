@@ -73,7 +73,7 @@ void CDialogScrollView::on_activate_selection(select_item_transaction const &tra
 void CDialogScrollView::update_field(tag_field const *field, void const *address, void *data)
 {
 	m_updating_field = true;
-	global_editor_facade->update_views(get_master_tag_field(field), address, data);
+	global_editor_facade->update_views(get_master_tag_field(field), address, static_cast<c_selection_updater const *>(data));
 	m_updating_field = false;
 }
 

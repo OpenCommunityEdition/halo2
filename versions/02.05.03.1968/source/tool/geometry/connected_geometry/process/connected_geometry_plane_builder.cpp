@@ -3286,17 +3286,23 @@ long connected_plane_builder::merge_plane_in_bucket(long plane_index, plane_merg
 		match_assert_valid_real_normal3d(THIS_FILE, 2196, &entry->merge_info.plane.n);
 		match_assert_valid_real_normal3d(THIS_FILE, 2197, &merge_info->plane.n);
 
-		if (entry->plane_index != plane_index && entry->plane_index != NONE)
-		{
-			real normal_cosine = dot_product3d(&entry->merge_info.plane.n, &merge_info->plane.n);
-			real normal_cosine_tolerance = cos(merge_plane_normal_angle_tolerance[portal]);
+		long other_plane_index = entry->plane_index;
 
-			if (normal_cosine > normal_cosine_tolerance || -normal_cosine_tolerance > normal_cosine)
+		if (other_plane_index != plane_index && other_plane_index != NONE)
+		{
+			real_vector3d const *normal = &merge_info->plane.n;
+			real normal_cosine = dot_product3d(&entry->merge_info.plane.n, normal);
+			double normal_cosine_tolerance = cos(merge_plane_normal_angle_tolerance[portal]);
+			bool normals_match = normal_cosine > normal_cosine_tolerance || normal_cosine < -normal_cosine_tolerance;
+
+			if (normals_match)
 			{
 				if ((real)fabs(dot_product3d(&entry->merge_info.plane.n, (real_vector3d const *)&merge_info->centroid) - dot_product3d(&entry->merge_info.plane.n, (real_vector3d const *)&entry->merge_info.centroid)) < merge_plane_distance_tolerance ||
-					(real)fabs(dot_product3d((real_vector3d const *)&merge_info->centroid, &merge_info->plane.n) - dot_product3d((real_vector3d const *)&entry->merge_info.centroid, &merge_info->plane.n)) < merge_plane_distance_tolerance)
+					(real)fabs(dot_product3d((real_vector3d const *)&merge_info->centroid, normal) - dot_product3d((real_vector3d const *)&entry->merge_info.centroid, normal)) < merge_plane_distance_tolerance)
 				{
-					if (merge_planes(plane_index, entry->plane_index, merge_phase))
+					bool merged = merge_planes(plane_index, other_plane_index, merge_phase);
+
+					if (merged)
 					{
 						entry->plane_index = NONE;
 						merged_plane_count++;

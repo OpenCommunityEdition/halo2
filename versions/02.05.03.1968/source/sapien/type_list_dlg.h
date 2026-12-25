@@ -4,22 +4,9 @@
 
 /* ---------- headers */
 
+#include "sapien/resource.h"
 #include "objects/object_scenario_definitions.h"
 #include "toolbox/tag_helpers.h"
-
-/* ---------- constants */
-
-/* The numbers of the resources. */
-enum
-{
-	_type_list_dialog = 224,
-	_type_list_embedded_dialog = 20006,
-
-	_type_list_add_button = 1006,
-	_type_list_delete_button = 1007,
-	_type_list_unknown_button = 1008,
-	_type_list_list = 1011
-};
 
 /* ---------- types */
 
@@ -41,9 +28,9 @@ public:
 		NOTIFY_CODE_HANDLER(NM_SETFOCUS, OnSetFocus)
 		COMMAND_ID_HANDLER(IDOK, OnCloseCmd)
 		COMMAND_ID_HANDLER(IDCANCEL, OnCloseCmd)
-		COMMAND_ID_HANDLER(_type_list_add_button, OnAddType)
-		COMMAND_ID_HANDLER(_type_list_unknown_button, OnUnknown)
-		COMMAND_ID_HANDLER(_type_list_delete_button, OnDeleteType)
+		COMMAND_ID_HANDLER(IDC_ADD_TYPE, OnAddType)
+		COMMAND_ID_HANDLER(IDC_EDIT_TYPE, OnEditType)
+		COMMAND_ID_HANDLER(IDC_DELETE_TYPE, OnDeleteType)
 	END_MSG_MAP()
 
 	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled);
@@ -62,7 +49,7 @@ public:
 		return 0;
 	}
 
-	LRESULT OnUnknown(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
+	LRESULT OnEditType(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 	{
 		return 0;
 	}

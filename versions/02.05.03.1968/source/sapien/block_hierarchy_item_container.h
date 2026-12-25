@@ -13,7 +13,6 @@ class block_hierarchy_item_container : public hierarchy_item_container
 {
 public:
 	block_hierarchy_item_container(WTL::CTreeItem const &tree_item, hierarchy_item_base *parent, node_information_facade *information, node_information_factory *factory, unsigned long flags);
-	virtual ~block_hierarchy_item_container();
 
 	virtual void on_update(CTreelistviewView &view, bit_vector const &selected_items);
 	virtual new_hierarchy_item *find_node(dword const *path, long path_length);

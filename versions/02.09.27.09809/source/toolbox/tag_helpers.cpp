@@ -27,13 +27,15 @@ void recursive_field_finder::find(tag_field const *fields)
 bool recursive_field_finder::find_recursive(tag_field const *fields, tag_block_definition const *definition)
 {
 	bool found = false;
-	tag_field const *field;
+	tag_field_scan_state state;
 
-	for (field = fields; field->type != _field_terminator; field++)
+	tag_field_scan_state_new(&state, fields, NULL);
+	tag_field_scan_state_add_all_field_types(&state);
+	while (tag_field_scan(&state))
 	{
-		if (field->type == _field_block)
+		if (state.field->type == _field_block)
 		{
-			tag_block_definition const *block_definition = (tag_block_definition const *)field->definition;
+			tag_block_definition const *block_definition = (tag_block_definition const *)state.field->definition;
 
 			if (find_recursive(block_definition->current_field_set->field_ptr, block_definition) && !found)
 			{
@@ -41,7 +43,7 @@ bool recursive_field_finder::find_recursive(tag_field const *fields, tag_block_d
 				blocks->new_element() = definition;
 			}
 		}
-		else if (!found && BIT_VECTOR_TEST_FLAG(field_types, field->type))
+		else if (!found && BIT_VECTOR_TEST_FLAG(field_types, state.field->type))
 		{
 			found = true;
 			blocks->new_element() = definition;
@@ -83,8 +85,8 @@ bool recursive_field_iterator::next(void)
 		blocks_found = true;
 	}
 
-	match_assert(THIS_FILE, 110, top+1==(long)scan_state_stack.size());
-	match_assert(THIS_FILE, 111, top+1==(long)block_indices.size());
+	match_assert(THIS_FILE, 111, top+1==(long)scan_state_stack.size());
+	match_assert(THIS_FILE, 112, top+1==(long)block_indices.size());
 
 	do
 	{
@@ -164,16 +166,16 @@ bool recursive_field_iterator::next(void)
 	}
 	while (top != NONE && !found);
 
-	match_assert(THIS_FILE, 191, top+1==(long)scan_state_stack.size());
-	match_assert(THIS_FILE, 192, top+1==(long)block_indices.size());
+	match_assert(THIS_FILE, 192, top+1==(long)scan_state_stack.size());
+	match_assert(THIS_FILE, 193, top+1==(long)block_indices.size());
 
 	return found;
 }
 
 void recursive_field_iterator::add_scan_type(short type)
 {
-	match_assert(THIS_FILE, 199, top==0);
-	match_assert(THIS_FILE, 200, type!=_field_block);
+	match_assert(THIS_FILE, 200, top==0);
+	match_assert(THIS_FILE, 201, type!=_field_block);
 
 	tag_field_scan_state_add_field_type(&scan_state_stack.element(0), type);
 	scan_types.new_element() = type;

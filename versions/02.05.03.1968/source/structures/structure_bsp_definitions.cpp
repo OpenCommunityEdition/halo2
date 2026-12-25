@@ -873,6 +873,28 @@ static void adjust_decal_position(scenario_decal const *decal, real_point3d *pos
 	position->z = decal->position.z - direction.k * DECAL_CLUSTER_TEST_DISTANCE;
 }
 
+static __forceinline long decal_get_cluster_index(structure_bsp *structure_bsp, scenario_decal const *decal)
+{
+	real_point3d position;
+
+	adjust_decal_position(decal, &position);
+
+	return structure_bsp_cluster_index_from_leaf_index(structure_bsp, structure_bsp_leaf_index_from_point(structure_bsp, &position));
+}
+
+static void offset_decal_position(char yaw, char pitch, real_point3d *position)
+{
+	real_euler_angles2d angles;
+	real_vector3d direction;
+
+	angles.yaw = yaw * DECAL_YAW_SCALE;
+	angles.pitch = pitch * DECAL_PITCH_SCALE;
+	vector3d_from_euler_angles2d(&direction, &angles);
+	position->x -= direction.i * DECAL_CLUSTER_TEST_DISTANCE;
+	position->y -= direction.j * DECAL_CLUSTER_TEST_DISTANCE;
+	position->z -= direction.k * DECAL_CLUSTER_TEST_DISTANCE;
+}
+
 static int __cdecl compare_decals(void const *lhs, void const *rhs)
 {
 	real_point3d position_a;
@@ -1151,11 +1173,8 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 
 							if (palette_entry && palette_entry->reference.index != NONE)
 							{
-								real_point3d position;
-								long current_cluster_index;
+								long current_cluster_index = decal_get_cluster_index(structure_bsp, decal);
 
-								adjust_decal_position(decal, &position);
-								current_cluster_index = structure_bsp_cluster_index_from_leaf_index(structure_bsp, structure_bsp_leaf_index_from_point(structure_bsp, &position));
 								match_assert(THIS_FILE, 600, current_cluster_index==last_cluster_index || (current_cluster_index!=NONE && !BIT_VECTOR_TEST_FLAG(touched_clusters, current_cluster_index)));
 
 								if (current_cluster_index != NONE)
@@ -1163,8 +1182,6 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 									structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, current_cluster_index, structure_cluster);
 									long new_index = tag_block_add_element(&structure_bsp->runtime_decals);
 									structure_runtime_decal *runtime_decal;
-									real_euler_angles2d angles;
-									real_vector3d direction;
 
 									match_assert(THIS_FILE, 607, new_index==next_index);
 
@@ -1181,12 +1198,7 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 									runtime_decal->yaw = decal->yaw;
 									runtime_decal->pitch = decal->pitch;
 
-									angles.yaw = decal->yaw * DECAL_YAW_SCALE;
-									angles.pitch = decal->pitch * DECAL_PITCH_SCALE;
-									vector3d_from_euler_angles2d(&direction, &angles);
-									runtime_decal->position.x -= direction.i * DECAL_CLUSTER_TEST_DISTANCE;
-									runtime_decal->position.y -= direction.j * DECAL_CLUSTER_TEST_DISTANCE;
-									runtime_decal->position.z -= direction.k * DECAL_CLUSTER_TEST_DISTANCE;
+									offset_decal_position(decal->yaw, decal->pitch, &runtime_decal->position);
 
 									next_index++;
 									BIT_VECTOR_SET_FLAG(touched_clusters, current_cluster_index, true);

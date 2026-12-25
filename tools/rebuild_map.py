@@ -481,6 +481,7 @@ def assemble(arguments):
         for key, address in keys.items():
             if real(key) and program.is_start(address):
                 names[address].setdefault(key, evidence)
+    folded = sum(program.function(at) == b"\xC3" for at in program.starts) < 100  # empty functions: otherwise each has its own
     objects_of_old = {}
     foreign = {address for address, kind, evidence, home, _ in old if evidence == "hand" and home == "library:-"}  # a person says so
     for address, kind, evidence, home, name in old:
@@ -489,7 +490,7 @@ def assemble(arguments):
             objects_of_old[address] = obj
             key = obj if kind.endswith("s") else "", name
             if evidence == "hand":  # more than one: the linker folded equal functions
-                names[address] = {k: e for k, e in names[address].items() if e == "hand"} | {key: evidence}
+                names[address] = {k: e for k, e in names[address].items() if e == "hand" or e == "code" and folded} | {key: evidence}
             elif evidence in ("code", "ref", "place") and key not in everywhere and "hand" not in names[address].values() and \
                     not (evidence == "place" and names[address]):
                 names[address][key] = evidence

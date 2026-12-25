@@ -2898,4 +2898,6 @@ _profile_section_game_ai_unit_effects = 0x007F5178 ai.obj size:0x5F8
 ?ai_conversation_find_participant@@YA_NJFPA_N00PAM@Z = 0x0028F790 ai_communication.obj
 ?verify_item_location@@YAXJ@Z = 0x001A9780 items.obj
 ?item_adjust_for_angular_velocity_change@@YAXJ@Z = 0x001AA330 items.obj
-?item_align_to_normal_and_point@@YAXJPBTreal_vector3d@@PBTreal_point3d@@PATreal_point3d@@@Z = 0x001AA480 items.obj
+?item_align_to_normal_and_point@@YAXJPBTreal_vector3d@@PBTreal_point3d@@PAT2@@Z = 0x001AA480 items.obj
+_item_update_section = 0x007F95C8 items.obj
+?item_maximum_speed@?1??item_update@@YA_NJ@Z@4MB = 0x0071492C items.obj

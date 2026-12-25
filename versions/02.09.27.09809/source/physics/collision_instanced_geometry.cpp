@@ -313,27 +313,22 @@ hkShapeKey c_cluster_instanced_geometry_shape::getNextKey(hkShapeKey old_key) co
 	hkShapeKey key = HK_INVALID_SHAPE_KEY;
 
 #ifdef TAG_BUILD
-	long old_instance_index = instance_index_from_key(old_key);
-
-	long index;
-
-	for (index = 0; index < m_cluster->instanced_geometry_indices.count; index++)
+	for (long index = 0; index < m_cluster->instanced_geometry_indices.count; index++)
 	{
 		long instance_index = *TAG_BLOCK_GET_ELEMENT(&m_cluster->instanced_geometry_indices, index, short);
 
-		if (instance_index == old_instance_index)
+		if (key_from_instance_index(instance_index) == old_key)
 		{
-			index++;
-			break;
-		}
-	}
-	for (; index < m_cluster->instanced_geometry_indices.count; index++)
-	{
-		long instance_index = *TAG_BLOCK_GET_ELEMENT(&m_cluster->instanced_geometry_indices, index, short);
+			for (long next_index = index + 1; next_index < m_cluster->instanced_geometry_indices.count; next_index++)
+			{
+				long next_instance_index = *TAG_BLOCK_GET_ELEMENT(&m_cluster->instanced_geometry_indices, next_index, short);
 
-		if (instanced_geometry_instance_is_collidable(m_structure_bsp, instance_index))
-		{
-			key = key_from_instance_index(instance_index);
+				if (instanced_geometry_instance_is_collidable(m_structure_bsp, next_instance_index))
+				{
+					key = key_from_instance_index(next_instance_index);
+					break;
+				}
+			}
 			break;
 		}
 	}

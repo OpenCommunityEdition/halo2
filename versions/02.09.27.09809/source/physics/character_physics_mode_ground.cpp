@@ -1075,7 +1075,7 @@ static bool contact_point_within_range(real_point3d const *position, real collis
 
 		if (localized_physics)
 		{
-			point_from_line3d(&contact_point_position, localized_physics_velocity, game_tick_length(), &contact_point_position);
+			point_from_line3d(&contact_point_position, localized_physics_velocity, (game_tick_length()), &contact_point_position);
 		}
 
 		set_real_point3d(&sphere_center, position->x, position->y, position->z + collision_radius);

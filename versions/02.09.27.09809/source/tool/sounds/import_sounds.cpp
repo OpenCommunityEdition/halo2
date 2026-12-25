@@ -165,7 +165,7 @@ static void print_and_clear_error(long indent);
 static long tag_block_find_element_with_name(tag_block const *block, char const *name);
 static long tag_block_find_or_create_element_with_name(tag_block *block, char const *name, bool *created);
 static bool sound_is_single_file(long tag_index);
-static bool file_is_sound(s_file_reference const *reference);
+bool file_is_sound(s_file_reference const *reference);
 static bool file_reference_from_sound_tag(long tag_index, s_file_reference *reference, bool directory);
 static void file_reference_create_localized(s_file_reference const *original_file_reference, e_language language, s_file_reference *out_file_reference);
 static long find_output_effect(char const *name);
@@ -1176,11 +1176,12 @@ static byte *sound_wrap_seamless(byte *data, long size)
 {
 	match_assert(THIS_FILE, 952, size+2*SEAMLESS_LEAD_IN_BYTES<=MAXIMUM_INTERMEDIATE_SOUND_DATA_SIZE);
 
-	csmemmove(data + SEAMLESS_LEAD_IN_BYTES, data, size);
-	csmemmove(data, data + size, SEAMLESS_LEAD_IN_BYTES);
-	csmemmove(data + size + SEAMLESS_LEAD_IN_BYTES, data + SEAMLESS_LEAD_IN_BYTES, SEAMLESS_LEAD_IN_BYTES);
+	byte *seamless_data = data + SEAMLESS_LEAD_IN_BYTES;
 
-	return data + SEAMLESS_LEAD_IN_BYTES;
+	csmemmove(seamless_data, data, size);
+	csmemmove(data, seamless_data + size, SEAMLESS_LEAD_IN_BYTES);
+	csmemmove(seamless_data + size, seamless_data, SEAMLESS_LEAD_IN_BYTES);
+	return seamless_data;
 }
 
 static long import_sound_begin(s_file_reference const *reference, unsigned long group_tag, unsigned long flags, long indent)
@@ -1839,16 +1840,26 @@ static long tag_block_find_element_with_name(tag_block const *block, char const 
 
 	match_assert(THIS_FILE, 2134, name_id!=_string_id_invalid);
 
-	for (long element_index = 0; element_index < block->count; element_index++)
+	bool found = false;
+	long element_index;
+
+	for (element_index = 0; element_index < block->count; element_index++)
 	{
 		byte *element = (byte *)tag_block_get_element(block, element_index);
 
-		if (name_id == string_id_exists(tag_field_get_string_const(scanner.field(), element + (long)scanner.address())))
+		char const *element_name = tag_field_get_string_const(scanner.field(), element + scanner.offset());
+		found = name_id == string_id_exists(element_name);
+		if (found)
 		{
-			match_assert(THIS_FILE, 2155, IN_RANGE(element_index, 0, element_count-1));
-
-			return element_index;
+			break;
 		}
+	}
+
+	if (found)
+	{
+		match_assert(THIS_FILE, 2155, IN_RANGE(element_index, 0, element_count-1));
+
+		return element_index;
 	}
 
 	return NONE;
@@ -1869,7 +1880,7 @@ static long tag_block_find_or_create_element_with_name(tag_block *block, char co
 
 		if (element_index != NONE)
 		{
-			unsigned short first_field_type = (unsigned short)block->definition->current_field_set->field_ptr->type;
+			short first_field_type = (short)block->definition->current_field_set->field_ptr->type;
 			void *element;
 
 			match_assert(THIS_FILE, 2183, first_field_type==_field_string || first_field_type==_field_long_string || first_field_type==_field_string_id);
@@ -1910,13 +1921,18 @@ static bool sound_is_single_file(long tag_index)
 	}
 	else if (sound->pitch_ranges.count == 1 && tag_block_find_element_with_name(&sound->pitch_ranges, default_name) == 0)
 	{
-		single_file = sound_definition_get_pitch_range(sound, 0)->permutations.count == 1;
+		s_cache_file_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(sound, 0);
+
+		if (pitch_range->permutations.count == 1)
+		{
+			single_file = true;
+		}
 	}
 
 	return single_file;
 }
 
-static bool file_is_sound(s_file_reference const *reference)
+bool file_is_sound(s_file_reference const *reference)
 {
 	s_file_reference file;
 	sound_file_info info;

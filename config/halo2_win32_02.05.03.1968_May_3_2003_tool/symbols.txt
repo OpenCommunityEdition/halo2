@@ -1568,3 +1568,7 @@ outside 0x004A65E4 file_change_watch.obj ?AllocBuffer@CString@WTL@@IAEHH@Z +0x44
 
 # render_geometry.obj
 ?error_name_open_edge_inconsistent_windings@@3PBDB = 0x007C7C3C render_geometry.obj size:0x4
+
+# bitmaps_quantitize.obj
+?bits_per_channel_a4r4g4b4@@3PAFA = 0x00807934 bitmaps_quantitize.obj size:0x8 raw
+?reversed_bits_per_channel@?1??bitmap_quantitize@@YAXPAUbitmap_data@@PBF@Z@4PAFA = 0x009542BC bitmaps_quantitize.obj size:0x8

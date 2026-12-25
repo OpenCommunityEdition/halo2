@@ -16,9 +16,12 @@
 
 /* ---------- constants */
 
-/* The original has __DATE__ and __TIME__. */
-#define BUILD_DATE "May  3 2003"
+#ifdef _XBOX
 #define BUILD_TIME "23:54:15"
+#else
+#define BUILD_APPLICATION "tool"
+#define BUILD_TIME "23:54:04"
+#endif
 
 /* ---------- globals */
 
@@ -41,12 +44,15 @@ unsigned char shell_initialize(void)
 		system_debug_memory("after real_math_initialize()");
 		async_initialize();
 		system_debug_memory("after async_initialize()");
+#ifdef _XBOX
 		font_initialize();
 		system_debug_memory("after font_initialize()");
+#endif
 		errors_initialize();
 		system_debug_memory("after errors_initialize()");
 		tag_files_open();
 		system_debug_memory("after tag_files_open()");
+#ifdef _XBOX
 		game_state_initialize();
 		system_debug_memory("after game_state_initialize()");
 		rasterizer_initialize();
@@ -61,6 +67,9 @@ unsigned char shell_initialize(void)
 
 			success = true;
 		}
+#else
+		success = true;
+#endif
 
 		shell_platform_verify();
 	}
@@ -70,13 +79,17 @@ unsigned char shell_initialize(void)
 
 void shell_dispose(void)
 {
+#ifdef _XBOX
 	sound_dispose();
 	input_dispose();
 	rasterizer_dispose();
+#endif
 	real_math_dispose();
 	tag_files_close();
 	errors_dispose();
+#ifdef _XBOX
 	font_dispose();
+#endif
 	async_dispose();
 	shell_platform_dispose();
 	runtime_state_dispose();
@@ -99,12 +112,16 @@ void shell_application_pause(unsigned char paused)
 
 long shell_application_type(void)
 {
+#ifdef _XBOX
 	long application_type = _shell_application_game;
+#else
+	long application_type = _shell_application_tool;
+#endif
 
 	return application_type;
 }
 
 char const *shell_get_version(void)
 {
-	return "halo2  " BUILD_CONFIGURATION " xbox " BUILD_STRING "  " BUILD_DATE " " BUILD_TIME;
+	return BUILD_VERSION_STRING;
 }

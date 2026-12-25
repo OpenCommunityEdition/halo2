@@ -84,7 +84,7 @@ struct array_template
 
 	t_type *end()
 	{
-		return begin() + count;
+		return begin() + size();
 	}
 
 	bool is_valid_index(long index) const

@@ -34,7 +34,7 @@ public:
 		return *this;
 	}
 
-	long operator*() const
+	long const &operator*() const
 	{
 		return *current;
 	}
@@ -187,13 +187,13 @@ void multiselect_update_object::set_selection_internal(long focus_index, bit_vec
 			{
 				focus_index = selected_item_indices[0];
 			}
+
+			focus_address = block->get_element(focus_index);
 		}
 		else
 		{
-			focus_index = selected_item_indices[0];
+			focus_address = block->get_element(selected_item_indices[0]);
 		}
-
-		focus_address = block->get_element(focus_index);
 
 		for (field_index = 0; tag_field_scan(&state); field_index++)
 		{

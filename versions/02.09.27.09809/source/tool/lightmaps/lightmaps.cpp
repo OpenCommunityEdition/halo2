@@ -799,13 +799,9 @@ static void save_light_probes()
 		saved_probe.rotation_axis = probe->rotation_axis;
 		saved_probe.rotation_speed = probe->rotation_speed;
 		saved_probe.procedural_override = probe->procedural_override;
-		saved_probe.procedural_parameters0[0] = probe->procedural_parameters0[0];
-		saved_probe.procedural_parameters0[1] = probe->procedural_parameters0[1];
-		saved_probe.procedural_parameters0[2] = probe->procedural_parameters0[2];
-		saved_probe.procedural_parameters0[3] = probe->procedural_parameters0[3];
-		saved_probe.procedural_parameters1[0] = probe->procedural_parameters1[0];
-		saved_probe.procedural_parameters1[1] = probe->procedural_parameters1[1];
-		saved_probe.procedural_parameters1[2] = probe->procedural_parameters1[2];
+		saved_probe.procedural_parameter0 = probe->procedural_parameter0;
+		saved_probe.procedural_parameter1 = probe->procedural_parameter1;
+		saved_probe.procedural_parameter1_w = probe->procedural_parameter1_w;
 		saved_probe.flags = probe->flags;
 		csmemcpy(saved_probe.red_coefficients, probe->red_coefficients, sizeof(saved_probe.red_coefficients));
 		csmemcpy(saved_probe.green_coefficients, probe->green_coefficients, sizeof(saved_probe.green_coefficients));

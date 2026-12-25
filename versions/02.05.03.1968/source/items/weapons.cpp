@@ -58,7 +58,7 @@ void projectile_distribute(real_vector3d *forward, real_vector3d *up, short dist
 
 void weapon_trigger_idle(long weapon_index, short trigger_index) // static, but nothing calls it yet
 {
-	weapon_trigger_change_state(weapon_index, trigger_index, _trigger_state_idle, 0);
+	weapon_trigger_change_state(weapon_index, trigger_index, _trigger_idle, 0);
 }
 
 bool weapon_state_interruptable(long old_state, long new_state) // static, but nothing calls it yet

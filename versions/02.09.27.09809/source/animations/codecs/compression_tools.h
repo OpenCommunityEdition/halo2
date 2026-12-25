@@ -7,7 +7,6 @@
 #include "cseries/cseries.h"
 #include "animations/animation_compute_orientations.h"
 #include "math/real_math.h"
-#include "memory/array.h"
 
 #include <xmmintrin.h>
 
@@ -27,6 +26,9 @@ enum
 
 class c_model_animation;
 class c_model_animation_graph;
+#ifdef TAG_BUILD
+template<typename t_type> struct array_template;
+#endif
 
 /* ---------- types */
 

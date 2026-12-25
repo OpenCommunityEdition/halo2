@@ -12598,3 +12598,7 @@ _remote_sound_command_packets_group_packets = 0x008803D8 sound_remote.obj size:0
 _remote_sound_command_packets_group = 0x008803F8 sound_remote.obj size:0x14
 _rasterizer_particle_globals = 0x00F03430 rasterizer_dx8_particles.obj size:0x4
 ?global_window_parameters@@3Urasterizer_window_begin_parameters@@A = 0x00AD6680 rasterizer_globals.obj size:0x1C8
+# player_control.obj
+_k_mouse_yaw_scale = 0x007581CC player_control.obj size:0x4
+_k_mouse_pitch_scale = 0x007581D0 player_control.obj size:0x4
+?profile_section_player_control_update@?1??player_control_update@@YA_NM@Z@4Uprofile_section@@A = 0x00838438 player_control.obj size:0x5F8

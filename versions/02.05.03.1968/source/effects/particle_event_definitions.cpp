@@ -104,10 +104,10 @@ void c_particle_action_definition::run(c_particle_system *system) const
 {
 	switch (m_type)
 	{
-	case 0:
+	case _action_fire_particle_event:
 		system->fire_event(_particle_event_user);
 		break;
-	case 1:
+	case _action_kill:
 		system->disable();
 		break;
 	}

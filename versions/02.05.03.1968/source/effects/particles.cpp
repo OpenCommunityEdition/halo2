@@ -576,7 +576,7 @@ static bool particle_update_physics(long particle_index, real dt)
 					{
 						material_effect_new(
 							definition->collision_material_effects.index,
-							8,
+							_material_effect_impact,
 							global_material_index_get_old_material_type(collision_material_index),
 							&particle->position,
 							&collision_normal,

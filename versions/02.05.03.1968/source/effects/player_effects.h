@@ -19,21 +19,22 @@ enum
 
 /* ---------- forward declarations */
 
+struct damage_data;
 struct real_matrix4x3;
-union real_vector3d;
 struct render_screen_flash;
-struct s_damage_owner;
 struct screen_flash_definition;
+union real_point3d;
+union real_vector3d;
 
 /* ---------- prototypes */
-
-struct damage_data;
 
 void player_effect_initialize(void);
 void player_effect_dispose(void);
 void player_effect_initialize_for_new_map(void);
 void player_effect_dispose_from_old_map(void);
 void player_effect_update(void);
+void player_effect_add_continuous_effect(long user_index, long effect_index, real distance);
+void player_effect_continuous_refresh(long effect_index, real_point3d const *origin);
 void scripted_player_effect_set_translation(real x, real y, real z);
 void scripted_player_effect_set_rotation(real yaw, real pitch, real roll);
 void scripted_player_effect_set_rumble(real left_frequency, real right_frequency);
@@ -43,18 +44,11 @@ void player_effect_screen_flash(long user_index, screen_flash_definition *screen
 void player_telefrag_effect_start(long user_index, real scale);
 void player_telefrag_effect_stop(long player_index);
 void player_effect_start(long user_index, damage_data const *damage, real_vector3d const *direction, real scale, real damage_amount);
+void player_effect_screen_fade_in(real red, real green, real blue, short ticks);
+void player_effect_screen_fade_out(real red, real green, real blue, short ticks);
 void player_effect_get_screen_flash(long user_index, render_screen_flash *screen_flash);
 void player_effect_get_damage_indicators(long user_index, unsigned char *damage_indicators);
 void player_effect_clear_damage_indicators(long user_index);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-union real_point3d;
-
-void player_effect_add_continuous_effect(long user_index, long effect_index, real distance);
-void player_effect_continuous_refresh(long effect_index, real_point3d const *origin);
-void player_effect_screen_fade_in(real red, real green, real blue, short ticks);
-void player_effect_screen_fade_out(real red, real green, real blue, short ticks);
 void player_effect_get_camera_effect_matrix(long user_index, real_matrix4x3 *matrix);
 
 #endif // __PLAYER_EFFECTS_H__

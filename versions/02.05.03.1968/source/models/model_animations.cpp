@@ -376,7 +376,7 @@ void animation_get_keyframe_rotation(animation const *animation, real real_frame
 {
 	animation_compression_table_of_contents *compressed_data_header = (animation_compression_table_of_contents *)tag_data_get_pointer(&animation->data, animation->compressed_data_offset, 0);
 	compressed_quaternion_6byte *default_rotations = (compressed_quaternion_6byte *)((byte *)compressed_data_header + compressed_data_header->rotation_first_frame_data_offset);
-	unsigned long node_count_and_index = compressed_data_header->rotation_keyframe_info[adjusted_node_index];
+	unsigned long node_count_and_index = ((unsigned long *)(compressed_data_header + 1))[adjusted_node_index];
 	short first_keyframe_index = (short)(node_count_and_index >> 12);
 	short keyframe_count = (short)(node_count_and_index & 0xfff);
 	long long_frame_index;

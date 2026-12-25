@@ -117,7 +117,6 @@ struct animation_compression_table_of_contents
 	long scale_keyframe_indices_offset;
 	long scale_first_frame_data_offset;
 	long scale_keyframe_data_offset;
-	unsigned long rotation_keyframe_info[1];
 };
 
 struct compressed_quaternion_8byte

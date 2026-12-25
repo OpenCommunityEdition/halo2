@@ -583,8 +583,8 @@ void unit_euler_axis_buildplan(
 
 			if (estimated_p < 0.0f)
 			{
-				match_assert(THIS_FILE, 2672, plan->initial_p > -1e-03f);
-				match_assert(THIS_FILE, 2673, plan->initial_v < 0);
+				match_assert(THIS_FILE, 2676, plan->initial_p > -1e-03f);
+				match_assert(THIS_FILE, 2677, plan->initial_v < 0);
 
 				plan->accel_a = 0.0f;
 				plan->accel_t = 0.0f;
@@ -611,7 +611,7 @@ void unit_euler_axis_buildplan(
 					real t0;
 					real t1;
 
-					match_assert(THIS_FILE, 2724, disc >= 0);
+					match_assert(THIS_FILE, 2728, disc >= 0);
 
 					t0 = (-b - square_root(disc)) / (2.0f * a);
 					t1 = (-b + square_root(disc)) / (2.0f * a);
@@ -626,7 +626,7 @@ void unit_euler_axis_buildplan(
 					}
 				}
 
-				match_assert(THIS_FILE, 2739, t >= 0);
+				match_assert(THIS_FILE, 2743, t >= 0);
 
 				if (velocity_limit > 0.0f)
 				{
@@ -666,10 +666,10 @@ void unit_euler_axis_buildplan(
 					real coasting_vel = plan->accel_a * plan->accel_t + plan->initial_v;
 					real extra_d = coasting_vel * 2.0f * (t - actual_t) - (t - actual_t) * acceleration_limit * (t - actual_t);
 
-					match_assert(THIS_FILE, 2824, coasting_vel < 0);
+					match_assert(THIS_FILE, 2828, coasting_vel < 0);
 					plan->coast_t = extra_d / coasting_vel;
-					match_assert(THIS_FILE, 2826, plan->coast_t >= 0);
-					match_assert(THIS_FILE, 2827, plan->coast_t + actual_t >= t);
+					match_assert(THIS_FILE, 2830, plan->coast_t >= 0);
+					match_assert(THIS_FILE, 2831, plan->coast_t + actual_t >= t);
 				}
 				else
 				{
@@ -678,11 +678,11 @@ void unit_euler_axis_buildplan(
 			}
 		}
 
-		match_assert(THIS_FILE, 2836, REAL_MAX != plan->accel_a);
-		match_assert(THIS_FILE, 2837, REAL_MAX != plan->accel_t);
-		match_assert(THIS_FILE, 2838, REAL_MAX != plan->coast_t);
-		match_assert(THIS_FILE, 2839, REAL_MAX != plan->decel_a);
-		match_assert(THIS_FILE, 2840, REAL_MAX != plan->decel_t);
+		match_assert(THIS_FILE, 2840, REAL_MAX != plan->accel_a);
+		match_assert(THIS_FILE, 2841, REAL_MAX != plan->accel_t);
+		match_assert(THIS_FILE, 2842, REAL_MAX != plan->coast_t);
+		match_assert(THIS_FILE, 2843, REAL_MAX != plan->decel_a);
+		match_assert(THIS_FILE, 2844, REAL_MAX != plan->decel_t);
 	}
 }
 
@@ -1783,7 +1783,7 @@ void unit_start_flaming_to_death(long unit_index, long attacker_object_index)
 
 	if (unit->unit.flaming_death_delay == 0)
 	{
-		real delay_seconds = _real_random_range(get_random_seed_address(), "flaming-death-time", THIS_FILE, 9401, 2.0f, 5.0f);
+		real delay_seconds = _real_random_range(get_random_seed_address(), "flaming-death-time", THIS_FILE, 9409, 2.0f, 5.0f);
 		short delay = (short)game_seconds_to_ticks_round(delay_seconds);
 
 		unit->unit.flaming_death_delay = PIN(delay, 1, UNSIGNED_CHAR_MAX);
@@ -2810,7 +2810,6 @@ bool unit_fix_position(long unit_index, long line_of_site_object_index, real_poi
 	}
 	else
 	{
-		match_vassert(THIS_FILE, 1227, false, "Trying to fix the position of a unit while havok rigid bodies aren't active. WTF?");
 		error(_error_silent, "Trying to fix the position of a unit while havok rigid bodies aren't active.  Most likely this is during an xsync.");
 
 		if (new_position)
@@ -4585,7 +4584,7 @@ void unit_cause_ai_melee_attack(long unit_index, short melee_type)
 							melee_origin = unit->object.bounding_sphere_center;
 						}
 
-						collision_log_end_user(THIS_FILE, 8873);
+						collision_log_end_user(THIS_FILE, 8881);
 						break;
 					}
 				}
@@ -4734,10 +4733,15 @@ static void unit_flame_to_death(long unit_index)
 
 static void unit_correct_dual_wield_state(long unit_index)
 {
+	match_assert(THIS_FILE, 10765, unit_index != NONE);
+
 	if (unit_is_dual_wielding(unit_index))
 	{
 		long primary_weapon_index = unit_get_current_primary_weapon(unit_index);
 		long secondary_weapon_index = unit_get_current_secondary_weapon(unit_index);
+
+		match_assert(THIS_FILE, 10772, primary_weapon_index != NONE);
+		match_assert(THIS_FILE, 10773, secondary_weapon_index != NONE);
 
 		if (!weapon_can_be_dual_wielded(primary_weapon_index) || !weapon_can_be_dual_wielded(secondary_weapon_index))
 		{
@@ -6717,7 +6721,7 @@ bool unit_can_pickup_weapon(long unit_index, long weapon_index, unit_weapon_pick
 
 					if ((new_weapon->definition_index == current_weapon->definition_index
 							|| new_weapon_definition->weapon.aged_weapon.index == current_weapon->definition_index)
-						&& current_weapon->weapon.age > new_weapon->weapon.age)
+						&& new_weapon->weapon.age < current_weapon->weapon.age)
 					{
 						/* the same weapon in a better condition */
 					}
@@ -7100,7 +7104,7 @@ void unit_cause_player_melee_attack(long unit_index, long unit_action, bool mele
 			}
 		}
 
-		collision_log_end_user(THIS_FILE, 9062);
+		collision_log_end_user(THIS_FILE, 9070);
 
 		{
 			s_melee_damage_effects *melee_damage_effects = NULL;
@@ -8538,7 +8542,7 @@ void unit_damage_aftermath_apply(long unit_index, s_damage_aftermath_result_data
 	if (!game_is_predicted() &&
 		unit->unit.actor_index != NONE &&
 		TEST_BIT(result_data->flags, _object_damage_aftermath_area_of_effect_bit) &&
-		damage_effect_definition->ai_stun_radius > result_data->area_of_effect_distance)
+		result_data->area_of_effect_distance < damage_effect_definition->ai_stun_radius)
 	{
 		match_assert(THIS_FILE, 5157, damage_effect_definition->ai_stun_radius > 0);
 
@@ -8601,7 +8605,9 @@ void unit_damage_aftermath_apply(long unit_index, s_damage_aftermath_result_data
 		if (game_is_multiplayer() && unit->unit.player_index != NONE && data_mine_tracking_event(_event_multiplayer_death))
 		{
 			data_mine_insert_multiplayer_death(unit->unit.player_index, result_data);
+#ifdef _XBOX
 			test_telnet_multiplayer_death(unit->unit.player_index, result_data);
+#endif
 		}
 
 		if (game_is_campaign())

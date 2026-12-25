@@ -40,7 +40,7 @@ enum
 
 static short device_group_new(real desired_value, unsigned long flags);
 static void device_group_delete(short device_group_index);
-void create_initial_device_groups(void);
+static void create_initial_device_groups(void);
 
 /* ---------- globals */
 
@@ -688,7 +688,7 @@ void device_effect_new(long device_index, long effect_index)
 			object_impulse_sound_new(device_index, effect_index, NONE, global_origin3d, global_forward3d, 1.0f);
 			break;
 		default:
-			match_vassert(THIS_FILE, 804, false, NULL);
+			match_halt(THIS_FILE, 804);
 		}
 	}
 }

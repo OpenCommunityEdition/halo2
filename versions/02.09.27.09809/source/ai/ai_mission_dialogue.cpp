@@ -18,6 +18,9 @@
 #include "saved_games/game_state.h"
 #include "scenario/scenario.h"
 #include "sound/game_sound.h"
+#ifdef TAG_BUILD
+#include "tag_files/files.h"
+#endif
 #include "tag_files/string_ids.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
@@ -26,10 +29,23 @@
 #include "units/unit_dialogue.h"
 #include "units/units.h"
 
+#ifdef TAG_BUILD
+#include <stdio.h>
+#include <string.h>
+#endif
+
 /* ---------- constants */
 
 #define THIS_FILE "\\halo2\\source\\ai\\ai_mission_dialogue.cpp"
 #define MISSION_DIALOGUE_DEFINITION_TAG 'mdlg'
+
+enum
+{
+	k_max_variants_per_line = 10,
+	k_max_lines_per_scenario = 500,
+	k_max_roles_per_scene = 10,
+	k_max_scenes_per_scenario = 100
+};
 
 enum
 {
@@ -53,7 +69,8 @@ enum
 {
 	_ai_scene_role_group1 = 0,
 	_ai_scene_role_group2,
-	_ai_scene_role_group3
+	_ai_scene_role_group3,
+	k_ai_scene_role_group_count
 };
 
 /* ---------- types */
@@ -68,6 +85,11 @@ struct ai_scene_trigger_condition
 {
 	short combination_rule;
 	tag_block triggers;
+};
+
+struct ai_scene_role_variant
+{
+	string_id variant_designation;
 };
 
 struct ai_scenario_mission_dialogue
@@ -109,11 +131,337 @@ static real actor_can_fill_role(long actor_index, ai_scene_role *role, role_set 
 static string_id get_appropriate_dialogue_sound_effect_id(string_id current_string_id, string_id potential_string_id);
 static string_id get_default_mission_dialogue_sound_effect_id(void);
 
+/* ---------- tag definitions */
+
+#ifdef TAG_BUILD
+
+static tag_reference_definition mission_dialogue_variants_sound_reference = { 4, SOUND_DEFINITION_TAG };
+
+static TAG_REFERENCE_DEFINITION(ai_scenario_mission_dialogue_mission_dialogue_reference, MISSION_DIALOGUE_DEFINITION_TAG);
+
+TAG_BLOCK(mission_dialogue_variants_block, k_max_variants_per_line, sizeof(struct mission_dialogue_variant), NULL, NULL, NULL)
+{
+	{ _field_string_id, "variant designation#3-letter designation for the character^" },
+	{ _field_tag_reference, "sound", &mission_dialogue_variants_sound_reference },
+	{ _field_string_id, "sound effect" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(mission_dialogue_lines_block, k_max_lines_per_scenario, sizeof(struct mission_dialogue_line), NULL, NULL, NULL)
+{
+	{ _field_string_id, "name^" },
+	{ _field_block, "variants", &mission_dialogue_variants_block },
+	{ _field_string_id, "default sound effect" },
+	FIELD_TERMINATOR
+};
+
+TAG_GROUP(ai_mission_dialogue, MISSION_DIALOGUE_DEFINITION_TAG, 1, sizeof(struct ai_mission_dialogue), FLAG(_tag_group_can_be_reloaded_bit), NONE, NULL)
+{
+	{ _field_block, "lines", &mission_dialogue_lines_block },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(ai_scene_role_variants_block, k_max_variants_per_line, sizeof(struct ai_scene_role_variant), NULL, NULL, NULL)
+{
+	{ _field_string_id, "variant designation^" },
+	FIELD_TERMINATOR
+};
+
+TAG_ENUM(ai_scene_role_group_enum, k_ai_scene_role_group_count)
+{
+	"group 1",
+	"group 2",
+	"group 3"
+};
+
+TAG_BLOCK(ai_scene_role_block, k_max_roles_per_scene, sizeof(struct ai_scene_role), NULL, NULL, NULL)
+{
+	{ _field_string_id, "name^" },
+	{ _field_enum, "group", &ai_scene_role_group_enum },
+	FIELD_PAD(2),
+	FIELD_USELESS_PAD(36),
+	{ _field_block, "role variants", &ai_scene_role_variants_block },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(ai_scene_trigger_block, 1, sizeof(struct ai_scene_trigger_condition), NULL, NULL, NULL)
+{
+	{ _field_enum, "combination rule", &trigger_combination_rule_enum },
+	FIELD_PAD(2),
+	{ _field_block, "triggers", &trigger_references },
+	FIELD_TERMINATOR
+};
+
+TAG_FLAGS(ai_scene_flags, k_ai_scene_flags_count)
+{
+	"scene can play multiple times",
+	"enable combat dialogue"
+};
+
+GLOBAL_TAG_BLOCK(ai_scene_block, k_max_scenes_per_scenario, sizeof(struct ai_scene), NULL, NULL, NULL)
+{
+	{ _field_string_id, "name^" },
+	{ _field_long_flags, "flags", &ai_scene_flags },
+	{ _field_block, "trigger conditions", &ai_scene_trigger_block },
+	FIELD_USELESS_PAD(32),
+	{ _field_block, "roles", &ai_scene_role_block },
+	FIELD_TERMINATOR
+};
+
+GLOBAL_TAG_BLOCK(ai_scenario_mission_dialogue_block, 1, sizeof(struct ai_scenario_mission_dialogue), NULL, NULL, NULL)
+{
+	{ _field_tag_reference, "mission dialogue", &ai_scenario_mission_dialogue_mission_dialogue_reference },
+	FIELD_TERMINATOR
+};
+
+#endif
+
 /* ---------- globals */
 
 unsigned long *g_scenes_played;
 
 /* ---------- public code */
+
+#ifdef TAG_BUILD
+
+static mission_dialogue_line *mission_dialogue_find_line_by_name(ai_mission_dialogue *mission_dialogue, char const *line_name)
+{
+	mission_dialogue_line *result = NULL;
+
+	for (short i = 0; i < mission_dialogue->lines.count; i++)
+	{
+		mission_dialogue_line *line = TAG_BLOCK_GET_ELEMENT(&mission_dialogue->lines, i, mission_dialogue_line);
+		char string[k_maximum_string_id_length];
+
+		if (string_id_get_string(line->name, string) && csstrnicmp(string, line_name, k_maximum_string_id_length) == 0)
+		{
+			result = line;
+			break;
+		}
+	}
+
+	return result;
+}
+
+static mission_dialogue_line *mission_dialogue_find_line(ai_mission_dialogue *mission_dialogue, string_id line_name)
+{
+	mission_dialogue_line *result = NULL;
+
+	for (short i = 0; i < mission_dialogue->lines.count; i++)
+	{
+		mission_dialogue_line *line = TAG_BLOCK_GET_ELEMENT(&mission_dialogue->lines, i, mission_dialogue_line);
+
+		if (line->name == line_name)
+		{
+			result = line;
+			break;
+		}
+	}
+
+	return result;
+}
+
+static mission_dialogue_variant *mission_dialogue_line_find_variant_by_name(mission_dialogue_line *line, char const *variant_name)
+{
+	mission_dialogue_variant *result = NULL;
+
+	for (short i = 0; i < line->variants.count; i++)
+	{
+		mission_dialogue_variant *variant = TAG_BLOCK_GET_ELEMENT(&line->variants, i, mission_dialogue_variant);
+		char string[k_maximum_string_id_length];
+
+		if (string_id_get_string(variant->variant_name, string) && csstrnicmp(string, variant_name, k_maximum_string_id_length) == 0)
+		{
+			result = variant;
+			break;
+		}
+	}
+
+	return result;
+}
+
+static mission_dialogue_variant *mission_dialogue_line_find_variant(mission_dialogue_line *line, string_id variant_name)
+{
+	mission_dialogue_variant *result = NULL;
+
+	for (short i = 0; i < line->variants.count; i++)
+	{
+		mission_dialogue_variant *variant = TAG_BLOCK_GET_ELEMENT(&line->variants, i, mission_dialogue_variant);
+
+		if (variant->variant_name == variant_name)
+		{
+			result = variant;
+			break;
+		}
+	}
+
+	return result;
+}
+
+void import_mission_dialogue(char **arguments)
+{
+	char path[256];
+	s_file_reference directory;
+
+	printf("Importing mission dialogue sounds for path %s\n", arguments[0]);
+	csnzprintf(path, sizeof(path), "tags\\%s\\mission", arguments[0]);
+
+	if (file_reference_create_from_path(&directory, path, true))
+	{
+		long old_tag_index = NONE;
+		char const *directory_name;
+
+		printf("found subfolder %s\n", path);
+		directory_name = strrchr(arguments[0], '\\');
+		if (directory_name)
+		{
+			long tag_index;
+			char name[256];
+
+			csnzprintf(name, sizeof(name), "%s\\%s", arguments[0], directory_name + 1);
+
+			if (tag_exists(MISSION_DIALOGUE_DEFINITION_TAG, name))
+			{
+				printf("...loading sound tag %s.dialogue\n", name);
+				tag_index = tag_load(MISSION_DIALOGUE_DEFINITION_TAG, name, 0);
+				old_tag_index = tag_new(MISSION_DIALOGUE_DEFINITION_TAG, "booby");
+			}
+			else
+			{
+				printf("...creating sound tag %s.dialogue\n", name);
+				tag_index = tag_new(MISSION_DIALOGUE_DEFINITION_TAG, name);
+			}
+
+			if (tag_index != NONE)
+			{
+				ai_mission_dialogue *mission_dialogue;
+				ai_mission_dialogue *old_mission_dialogue = NULL;
+				s_find_file_data find_file_data;
+				s_file_reference file;
+
+				printf("...success\n");
+				mission_dialogue = (ai_mission_dialogue *)tag_get(MISSION_DIALOGUE_DEFINITION_TAG, tag_index);
+
+				if (mission_dialogue->lines.count > 0)
+				{
+					if (old_tag_index != NONE)
+					{
+						old_mission_dialogue = (ai_mission_dialogue *)tag_get(MISSION_DIALOGUE_DEFINITION_TAG, old_tag_index);
+						tag_block_move(&old_mission_dialogue->lines, &mission_dialogue->lines);
+					}
+					tag_block_delete_all_elements(&mission_dialogue->lines);
+				}
+
+				find_files_start(&find_file_data, FLAG(_find_files_recursive_bit), &directory);
+				while (find_files_next(&find_file_data, &file, NULL))
+				{
+					char *extension;
+
+					file_reference_get_name(&file, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), name);
+					extension = strrchr(name, '.');
+
+					if (extension && csstricmp(extension + 1, "sound") == 0)
+					{
+						char *line_separator;
+
+						*extension = '\0';
+						csstrnlen(name, sizeof(name));
+						line_separator = strchr(name, '_');
+						if (line_separator && line_separator + 1 < extension)
+						{
+							char *line_name = line_separator + 1;
+							char *variant_separator = strrchr(line_name, '_');
+
+							if (variant_separator && variant_separator + 1 < extension)
+							{
+								char *variant_name = variant_separator + 1;
+								mission_dialogue_line *line;
+								mission_dialogue_line *old_line = NULL;
+
+								*variant_separator = '\0';
+
+								line = mission_dialogue_find_line_by_name(mission_dialogue, line_name);
+								if (!line)
+								{
+									long line_index = tag_block_add_element(&mission_dialogue->lines);
+
+									if (line_index != NONE)
+									{
+										line = TAG_BLOCK_GET_ELEMENT(&mission_dialogue->lines, line_index, mission_dialogue_line);
+										line->name = string_id_new(line_name);
+									}
+								}
+
+								if (old_mission_dialogue && line)
+								{
+									old_line = mission_dialogue_find_line(old_mission_dialogue, line->name);
+									if (old_line)
+									{
+										line->default_sound_effect_id = old_line->default_sound_effect_id;
+									}
+								}
+
+								if (line)
+								{
+									mission_dialogue_variant *variant = mission_dialogue_line_find_variant_by_name(line, variant_name);
+
+									if (variant)
+									{
+										error(_error_category_ai, _error_silent, "AI WARNING: character designation %s aready exists for line %s", variant_name, line_name);
+									}
+									else
+									{
+										long variant_index = tag_block_add_element(&line->variants);
+
+										if (variant_index != NONE)
+										{
+											variant = TAG_BLOCK_GET_ELEMENT(&line->variants, variant_index, mission_dialogue_variant);
+											variant->variant_name = string_id_new(variant_name);
+										}
+									}
+
+									if (variant)
+									{
+										char sound_name[256];
+
+										if (old_line)
+										{
+											mission_dialogue_variant *old_variant = mission_dialogue_line_find_variant(old_line, variant->variant_name);
+
+											if (old_variant)
+											{
+												variant->sound_effect_id = old_variant->sound_effect_id;
+											}
+										}
+
+										file_reference_get_name(&file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), sound_name);
+										tag_reference_set(&variant->sound, SOUND_DEFINITION_TAG, strncmp(sound_name, "tags\\", 5) == 0 ? sound_name + 5 : sound_name);
+									}
+								}
+							}
+						}
+					}
+				}
+
+				if (tag_save(tag_index))
+				{
+					printf("...mission dialogue tag successfully imported\n");
+				}
+				else
+				{
+					printf("...error saving tag\n");
+				}
+			}
+
+			if (old_tag_index != NONE)
+			{
+				tag_unload(old_tag_index);
+			}
+		}
+	}
+}
+
+#endif
 
 void mission_dialogue_initialize(void)
 {

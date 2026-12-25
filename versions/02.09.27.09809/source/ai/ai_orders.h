@@ -121,9 +121,9 @@ struct trigger_definition
 
 void orders_initialize(void);
 void orders_initialize_for_new_map(void);
-bool orders_verify_script_references(orders_definition *orders, bool report_errors);
+bool orders_verify_script_references(orders_definition *orders, bool suppress_errors);
 void verify_orders(void);
-bool trigger_verify_script_references(trigger_definition *trigger, bool report_errors);
+bool trigger_verify_script_references(trigger_definition *trigger, bool suppress_errors);
 bool trigger_test(short trigger_index, long squad_index, long squad_group_index);
 short trigger_get_by_name(char const *name);
 bool order_locked(short order_index);
@@ -131,5 +131,14 @@ short order_next_order(long squad_index, long squad_group_index, short order_ind
 short order_dialogue_type_convert(short type);
 void run_entry_script(long ai_index, short order_index);
 short orders_get_by_name(char const *name);
+
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+extern enum_definition trigger_combination_rule_enum;
+extern tag_block_definition trigger_references;
+extern tag_block_definition triggers_block;
+extern tag_block_definition orders_block;
+#endif
 
 #endif // __AI_ORDERS_H__

@@ -17,6 +17,13 @@ enum
 	k_flock_flags_count
 };
 
+enum
+{
+	k_max_sources_per_flock = 10,
+	k_max_sinks_per_flock = 10,
+	k_max_flock_definitions_per_map = 20
+};
+
 /* ---------- forward declarations */
 
 struct s_data_array;
@@ -122,5 +129,9 @@ long flock_get_by_name(string_id flock_name);
 /* ---------- globals */
 
 extern s_data_array *flocks_data;
+
+#ifdef TAG_BUILD
+extern tag_block_definition flock_definition_block;
+#endif
 
 #endif // __AI_FLOCKS_H__

@@ -171,8 +171,8 @@ static bool region_name_greater_than(void const *a, void const *b, void const *u
 static bool parse_region_and_permutation(char const *material, char *region_name, unsigned long region_name_size, char *permutation_name, unsigned long permutation_name_size)
 {
 	char const *source = material;
-	char permutation_buffer[k_maximum_intermediate_material_name_length + 1];
-	char region_buffer[k_maximum_intermediate_material_name_length + 1];
+	char permutation_buffer[k_maximum_intermediate_material_name_length];
+	char region_buffer[k_maximum_intermediate_material_name_length];
 	char *permutation = permutation_buffer;
 	char *region = region_buffer;
 
@@ -441,12 +441,7 @@ bool c_physics_model_engineer::build_node_constraint_edges()
 				edge_index = tag_block_add_element(&m_physics_model->node_constraint_edges);
 			}
 
-			if (edge_index == NONE)
-			{
-				error(_error_silent, "### ERROR could not add another rigid body edge to phyiscs model");
-				success = false;
-			}
-			else
+			if (edge_index != NONE)
 			{
 				s_physics_model_node_constraint_edge *edge = TAG_BLOCK_GET_ELEMENT(&m_physics_model->node_constraint_edges, edge_index, s_physics_model_node_constraint_edge);
 				long constraint_index;
@@ -455,12 +450,7 @@ bool c_physics_model_engineer::build_node_constraint_edges()
 				edge->node_index_b = bodies->node_index_b;
 
 				constraint_index = tag_block_add_element(&edge->constraint_references);
-				if (constraint_index == NONE)
-				{
-					error(_error_silent, "### ERROR could not add another constraint to rigid body edge");
-					success = false;
-				}
-				else
+				if (constraint_index != NONE)
 				{
 					s_physics_model_node_constraint_edge_constraint *constraint = TAG_BLOCK_GET_ELEMENT(&edge->constraint_references, constraint_index, s_physics_model_node_constraint_edge_constraint);
 
@@ -495,6 +485,16 @@ bool c_physics_model_engineer::build_node_constraint_edges()
 						}
 					}
 				}
+				else
+				{
+					error(_error_silent, "### ERROR could not add another constraint to rigid body edge");
+					success = false;
+				}
+			}
+			else
+			{
+				error(_error_silent, "### ERROR could not add another rigid body edge to phyiscs model");
+				success = false;
 			}
 
 			iterator.next();
@@ -510,19 +510,22 @@ bool c_physics_model_engineer::build_node_constraint_edges()
 		{
 			s_physics_model_rigid_body *rigid_body = TAG_BLOCK_GET_ELEMENT(&m_physics_model->rigid_bodies, rigid_body_index, s_physics_model_rigid_body);
 
-			if (rigid_body->node_index == NONE)
+			if (rigid_body->node_index != NONE)
+			{
+				if (root_node_index == NONE || rigid_body->node_index < root_node_index)
+				{
+					root_node_index = rigid_body->node_index;
+				}
+			}
+			else
 			{
 				object_space_rigid_body_count++;
-			}
-			else if (root_node_index == NONE || rigid_body->node_index < root_node_index)
-			{
-				root_node_index = rigid_body->node_index;
 			}
 		}
 
 		if (object_space_rigid_body_count && object_space_rigid_body_count != m_physics_model->rigid_bodies.count)
 		{
-			error(_error_silent, "### ERROR this physics model is invalid. Either all the rigid bodies should be attached to the object space (bang) node or none of them them should be.");
+			error(_error_silent, "### ERROR this physics model is invalid.  Either all the rigid bodies should be attached to the object space (bang) node or none of them them should be.");
 		}
 
 		if (root_node_index != NONE)
@@ -608,8 +611,7 @@ bool c_physics_model_engineer::preserve_old_materials()
 			{
 				material->global_name = old_material->global_name;
 				material->phantom_type_block_index = old_material->phantom_type_block_index;
-				material->proxy_collision_group = old_material->proxy_collision_group;
-				material->pad = old_material->pad;
+				material->flags = old_material->flags;
 				break;
 			}
 		}
@@ -659,6 +661,7 @@ bool c_physics_model_engineer::preserve_old_primitives()
 							primitive->relative_mass_scale = old_primitive->relative_mass_scale;
 							primitive->friction = old_primitive->friction;
 							primitive->restitution = old_primitive->restitution;
+							primitive->phantom_block_index = old_primitive->phantom_block_index;
 							BIT_VECTOR_SET_FLAG(unused_primitives[type], primitive_index, false);
 							break;
 						}
@@ -685,6 +688,8 @@ bool c_physics_model_engineer::preserve_old_primitives()
 
 long c_physics_model_engineer::find_rigid_body_from_old_rigid_body(long old_rigid_body_index)
 {
+	long result = NONE;
+
 	if (old_rigid_body_index != NONE)
 	{
 		s_physics_model_rigid_body *old_rigid_body = TAG_BLOCK_GET_ELEMENT(&m_old_physics_model->rigid_bodies, old_rigid_body_index, s_physics_model_rigid_body);
@@ -701,12 +706,13 @@ long c_physics_model_engineer::find_rigid_body_from_old_rigid_body(long old_rigi
 
 			if (node_name == old_node_name && region->name == old_region->name && permutation->name == old_permutation->name)
 			{
-				return rigid_body_index;
+				result = rigid_body_index;
+				break;
 			}
 		}
 	}
 
-	return NONE;
+	return result;
 }
 
 bool c_physics_model_engineer::preserve_old_nodes()
@@ -716,20 +722,21 @@ bool c_physics_model_engineer::preserve_old_nodes()
 	for (long old_node_index = 0; old_node_index < m_old_physics_model->nodes.count; old_node_index++)
 	{
 		s_physics_model_node *old_node = TAG_BLOCK_GET_ELEMENT(&m_old_physics_model->nodes, old_node_index, s_physics_model_node);
-		long node_index;
+		bool found = false;
 
-		for (node_index = 0; node_index < m_physics_model->nodes.count; node_index++)
+		for (long node_index = 0; node_index < m_physics_model->nodes.count; node_index++)
 		{
 			s_physics_model_node *node = TAG_BLOCK_GET_ELEMENT(&m_physics_model->nodes, node_index, s_physics_model_node);
 
 			if (old_node->name == node->name)
 			{
 				node->flags = old_node->flags;
+				found = true;
 				break;
 			}
 		}
 
-		if (node_index >= m_physics_model->nodes.count)
+		if (!found)
 		{
 			error(_error_silent, "### WARNING discarded unused old node ('%s')", old_node->name != NONE ? string_id_get_string_const(old_node->name) : "NONE");
 		}
@@ -757,13 +764,13 @@ bool c_physics_model_engineer::import_jma(s_file_reference *file, void *user_dat
 					long curve_index = tag_block_add_element(&engineer->m_physics_model->point_to_path_curves);
 					s_physics_model_point_to_path_curve *curve = TAG_BLOCK_GET_ELEMENT(&engineer->m_physics_model->point_to_path_curves, curve_index, s_physics_model_point_to_path_curve);
 					char name[1024];
-					real curve_length = 0.0f;
-					real distance = 0.0f;
 
 					csnzprintf(name, sizeof(name), "%s", node->name);
 					string_id_convert_string(name);
 					curve->name = string_id_new(name);
 					curve->node_index = (short)node_index;
+
+					real curve_length = 0.0f;
 
 					for (long frame_index = 0; (unsigned long)frame_index < actor->frames.count; frame_index++)
 					{
@@ -782,6 +789,8 @@ bool c_physics_model_engineer::import_jma(s_file_reference *file, void *user_dat
 							curve_length += distance3d(&previous_point->position, &point->position);
 						}
 					}
+
+					real distance = 0.0f;
 
 					for (long point_index = 0; point_index < curve->points.count; point_index++)
 					{
@@ -895,6 +904,8 @@ bool c_physics_model_engineer::add_or_verify_nodes()
 
 bool c_physics_model_engineer::add_hinge_constraints()
 {
+	bool success = true;
+
 	for (long constraint_index = 0; (unsigned long)constraint_index < m_geometry->hinge_constraints.count; constraint_index++)
 	{
 		intermediate_hinge_constraint const *source = m_geometry->hinge_constraints.get_element(constraint_index);
@@ -906,7 +917,8 @@ bool c_physics_model_engineer::add_hinge_constraints()
 			if (index == NONE)
 			{
 				error(_error_silent, "### ERROR couldn't another limited hinge constraint to physics model, exeeded maximum count");
-				return false;
+				success = false;
+				break;
 			}
 
 			s_physics_model_limited_hinge_constraint *constraint = TAG_BLOCK_GET_ELEMENT(&m_physics_model->limited_hinge_constraints, index, s_physics_model_limited_hinge_constraint);
@@ -927,7 +939,8 @@ bool c_physics_model_engineer::add_hinge_constraints()
 			if (index == NONE)
 			{
 				error(_error_silent, "### ERROR couldn't another hinge constraint to physics model, exeeded maximum count");
-				return false;
+				success = false;
+				break;
 			}
 
 			s_physics_model_hinge_constraint *constraint = TAG_BLOCK_GET_ELEMENT(&m_physics_model->hinge_constraints, index, s_physics_model_hinge_constraint);
@@ -940,11 +953,13 @@ bool c_physics_model_engineer::add_hinge_constraints()
 		}
 	}
 
-	return true;
+	return success;
 }
 
 bool c_physics_model_engineer::add_ragdoll_constraints()
 {
+	bool success = true;
+
 	for (long constraint_index = 0; (unsigned long)constraint_index < m_geometry->ragdoll_constraints.count; constraint_index++)
 	{
 		intermediate_ragdoll_constraint const *source = m_geometry->ragdoll_constraints.get_element(constraint_index);
@@ -953,7 +968,8 @@ bool c_physics_model_engineer::add_ragdoll_constraints()
 		if (index == NONE)
 		{
 			error(_error_silent, "### ERROR couldn't another ragdoll constraints to physics model, exeeded maximum count");
-			return false;
+			success = false;
+				break;
 		}
 
 		s_physics_model_ragdoll_constraint *constraint = TAG_BLOCK_GET_ELEMENT(&m_physics_model->ragdoll_constraints, index, s_physics_model_ragdoll_constraint);
@@ -972,50 +988,26 @@ bool c_physics_model_engineer::add_ragdoll_constraints()
 		constraint->max_plane = source->maximum_plane;
 	}
 
-	return true;
+	return success;
 }
 
 bool c_physics_model_engineer::add_point_to_point_constraints()
 {
+	bool success = true;
+
 	for (long constraint_index = 0; (unsigned long)constraint_index < m_geometry->point_to_point_constraints.count; constraint_index++)
 	{
 		intermediate_point_to_point_constraint const *source = m_geometry->point_to_point_constraints.get_element(constraint_index);
 
-		if (source->constraint_type)
-		{
-			real spring_length = source->spring_length * 0.01f;
-
-			if (spring_length < 0.01f)
-			{
-				error(_error_silent, "### ERROR stiff spring constraint %s has a spring length of %f, must be at least %f", source->name, spring_length, 0.01f);
-				return false;
-			}
-
-			long index = tag_block_add_element(&m_physics_model->stiff_spring_constraints);
-
-			if (index == NONE)
-			{
-				error(_error_silent, "### ERROR couldn't another stiff spring constraints to physics model, exeeded maximum count");
-				return false;
-			}
-
-			s_physics_model_stiff_spring_constraint *constraint = TAG_BLOCK_GET_ELEMENT(&m_physics_model->stiff_spring_constraints, index, s_physics_model_stiff_spring_constraint);
-
-			constraint->bodies.name = string_id_new(source->name);
-			constraint->bodies.node_index_a = (short)source->node_index_a;
-			constraint->bodies.node_index_b = (short)source->node_index_b;
-			matrix4x3_from_orientation(&constraint->bodies.transform_a, &source->orientation_a);
-			matrix4x3_from_orientation(&constraint->bodies.transform_b, &source->orientation_b);
-			constraint->spring_length = spring_length;
-		}
-		else
+		if (!source->constraint_type)
 		{
 			long index = tag_block_add_element(&m_physics_model->ball_and_socket_constraints);
 
 			if (index == NONE)
 			{
 				error(_error_silent, "### ERROR couldn't another ball socket constraint to physics model, exeeded maximum count");
-				return false;
+				success = false;
+				break;
 			}
 
 			s_physics_model_ball_and_socket_constraint *constraint = TAG_BLOCK_GET_ELEMENT(&m_physics_model->ball_and_socket_constraints, index, s_physics_model_ball_and_socket_constraint);
@@ -1026,13 +1018,46 @@ bool c_physics_model_engineer::add_point_to_point_constraints()
 			matrix4x3_from_orientation(&constraint->bodies.transform_a, &source->orientation_a);
 			matrix4x3_from_orientation(&constraint->bodies.transform_b, &source->orientation_b);
 		}
+		else
+		{
+			real spring_length = source->spring_length * 0.01f;
+
+			if (spring_length >= 0.01f)
+			{
+				long index = tag_block_add_element(&m_physics_model->stiff_spring_constraints);
+
+				if (index == NONE)
+				{
+					error(_error_silent, "### ERROR couldn't another stiff spring constraints to physics model, exeeded maximum count");
+					success = false;
+					break;
+				}
+
+				s_physics_model_stiff_spring_constraint *constraint = TAG_BLOCK_GET_ELEMENT(&m_physics_model->stiff_spring_constraints, index, s_physics_model_stiff_spring_constraint);
+
+				constraint->bodies.name = string_id_new(source->name);
+				constraint->bodies.node_index_a = (short)source->node_index_a;
+				constraint->bodies.node_index_b = (short)source->node_index_b;
+				matrix4x3_from_orientation(&constraint->bodies.transform_a, &source->orientation_a);
+				matrix4x3_from_orientation(&constraint->bodies.transform_b, &source->orientation_b);
+				constraint->spring_length = spring_length;
+			}
+			else
+			{
+				error(_error_silent, "### ERROR stiff spring constraint %s has a spring length of %f, must be at least %f", source->name, spring_length, 0.01f);
+				success = false;
+				break;
+			}
+		}
 	}
 
-	return true;
+	return success;
 }
 
 bool c_physics_model_engineer::add_prismatic_constraints()
 {
+	bool success = true;
+
 	for (long constraint_index = 0; (unsigned long)constraint_index < m_geometry->prismatic_constraints.count; constraint_index++)
 	{
 		intermediate_prismatic_constraint const *source = m_geometry->prismatic_constraints.get_element(constraint_index);
@@ -1041,7 +1066,8 @@ bool c_physics_model_engineer::add_prismatic_constraints()
 		if (index == NONE)
 		{
 			error(_error_silent, "### ERROR couldn't another prismatic constraints to physics model, exceeded maximum count");
-			return false;
+			success = false;
+				break;
 		}
 
 		s_physics_model_prismatic_constraint *constraint = TAG_BLOCK_GET_ELEMENT(&m_physics_model->prismatic_constraints, index, s_physics_model_prismatic_constraint);
@@ -1064,7 +1090,7 @@ bool c_physics_model_engineer::add_prismatic_constraints()
 		}
 	}
 
-	return true;
+	return success;
 }
 
 bool c_physics_model_engineer::preserve_old_rigid_bodies()
@@ -1434,7 +1460,7 @@ bool c_physics_model_engineer::build_rigid_bodies()
 
 				if (index == NONE)
 				{
-					error(_error_silent, "couldn't add rigid body (node #%d) to region '%s' permutation '%s'", rigid_body->node_index, string_id_get_string_const(region->name), string_id_get_string_const(permutation->name));
+					error(_error_silent, "couldn't add rigid body (node #%d) to region '%s' permutation '%s'", rigid_body->node_index, rigid_body->region_index, rigid_body->permutation_index);
 					success = false;
 					break;
 				}
@@ -1451,27 +1477,25 @@ bool c_physics_model_engineer::build_rigid_bodies()
 
 bool c_physics_model_engineer::build(s_file_reference *directory)
 {
-	bool success = false;
+	bool success;
 
 	if (tag_import_check_previous_version(&m_physics_model->import_info) &&
 		tool_import_files_needed(&m_physics_model->import_info, physics_model_import_definitions, NUMBEROF(physics_model_import_definitions), directory) &&
-		tag_import_begin(&m_physics_model->import_info))
+		tag_import_begin(&m_physics_model->import_info) &&
+		use_import_definitions(physics_model_import_definitions, NUMBEROF(physics_model_import_definitions), directory, this, false))
 	{
-		if (use_import_definitions(physics_model_import_definitions, NUMBEROF(physics_model_import_definitions), directory, this, false))
-		{
-			physics_model_fixup(m_physics_model_index, false);
+		physics_model_fixup(m_physics_model_index, false);
 
-			if (build_rigid_bodies() &&
-				build_node_constraint_edges() &&
-				preserve_old_physics_model() &&
-				m_report_state.write_to_tag(false, &m_physics_model->errors))
-			{
-				success = true;
-			}
-		}
-
-		tag_import_end(&m_physics_model->import_info);
+		success = build_rigid_bodies() &&
+			build_node_constraint_edges() &&
+			preserve_old_physics_model() &&
+			m_report_state.write_to_tag(false, &m_physics_model->errors);
 	}
+	else
+	{
+		success = false;
+	}
+	tag_import_end(&m_physics_model->import_info);
 
 	return success;
 }
@@ -1500,11 +1524,7 @@ bool c_physics_model_engineer::update_or_add_rigid_body_blueprint(long node_inde
 		rigid_body_blueprint->region_index = region_index;
 		rigid_body_blueprint->permutation_index = permutation_index;
 
-		if (node_index == NONE)
-		{
-			rigid_body_blueprint->node_matrix = *global_identity4x3;
-		}
-		else
+		if (node_index != NONE)
 		{
 			intermediate_node const *node = m_geometry->nodes.get_element(node_index);
 			real_orientation orientation = node->orientation;
@@ -1517,9 +1537,13 @@ bool c_physics_model_engineer::update_or_add_rigid_body_blueprint(long node_inde
 
 			matrix4x3_from_orientation(&rigid_body_blueprint->node_matrix, &orientation);
 		}
+		else
+		{
+			rigid_body_blueprint->node_matrix = *global_identity4x3;
+		}
 	}
 
-	match_assert(THIS_FILE, 1269, rigid_body_blueprint);
+	match_assert(THIS_FILE, 1269, rigid_body_blueprint!=NULL);
 
 	rigid_body_blueprint->shapes.new_element() = shape_pointer_from_type_and_index(shape_type, shape_index);
 
@@ -1703,17 +1727,17 @@ bool c_physics_model_engineer::add_pills()
 		hkVector4_from_real_point3d(&top_vector, point_from_line3d(&bottom, &matrix.up, source_pill->height, &top));
 		new(&pill->pill_shape) hkCapsuleShape(bottom_vector, top_vector, source_pill->radius);
 
-		if (csstricmp(source_pill->name, "null"))
+		if (!csstricmp(source_pill->name, "null"))
+		{
+			tag_block_resize(&m_physics_model->pills, m_physics_model->pills.count - 1);
+		}
+		else
 		{
 			if (!build_primitive(_physics_shape_type_pill, (short)pill_index, pill, source_pill->name, source_pill->material_index, source_pill->node_index, &pill->pill_shape))
 			{
 				success = false;
 				break;
 			}
-		}
-		else
-		{
-			tag_block_resize(&m_physics_model->pills, m_physics_model->pills.count - 1);
 		}
 	}
 
@@ -1751,17 +1775,17 @@ bool c_physics_model_engineer::add_boxes()
 		matrix4x3_from_orientation(&matrix, &source_box->orientation);
 		hkTransform_from_matrix4x3(&box->transform_shape.getTransform(), &matrix);
 
-		if (csstricmp(source_box->name, "null"))
+		if (!csstricmp(source_box->name, "null"))
+		{
+			tag_block_resize(&m_physics_model->boxes, m_physics_model->boxes.count - 1);
+		}
+		else
 		{
 			if (!build_primitive(_physics_shape_type_box, (short)box_index, box, source_box->name, source_box->material_index, source_box->node_index, &box->transform_shape))
 			{
 				success = false;
 				break;
 			}
-		}
-		else
-		{
-			tag_block_resize(&m_physics_model->boxes, m_physics_model->boxes.count - 1);
 		}
 	}
 
@@ -1948,10 +1972,21 @@ bool c_physics_model_engineer::add_triangles_and_polyhedra()
 
 		if (csstricmp(convex_shape->name, "null"))
 		{
-			if (!(convex_shape->points.count == 3 ? add_triangle(convex_shape) : add_polyhedron(convex_shape)))
+			if (convex_shape->points.count == 3)
 			{
-				success = false;
-				break;
+				if (!add_triangle(convex_shape))
+				{
+					success = false;
+					break;
+				}
+			}
+			else
+			{
+				if (!add_polyhedron(convex_shape))
+				{
+					success = false;
+					break;
+				}
 			}
 		}
 	}

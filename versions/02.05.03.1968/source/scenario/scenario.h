@@ -257,19 +257,21 @@ struct scenario_netgame_flag
 
 struct scenario_trigger_volume
 {
+	struct arbitrary_box
+	{
+		long unused[3];
+		real_vector3d forward;
+		real_vector3d up;
+		real_point3d position;
+		real_vector3d extents;
+	};
+
 	short type;
 	word pad;
 	char name[32];
 	union
 	{
-		struct
-		{
-			long unused[3];
-			real_vector3d forward;
-			real_vector3d up;
-			real_point3d position;
-			real_vector3d extents;
-		} bounding_box;
+		arbitrary_box bounding_box;
 		struct
 		{
 			long unused[9];

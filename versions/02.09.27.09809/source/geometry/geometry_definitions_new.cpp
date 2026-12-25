@@ -662,10 +662,10 @@ static bool convert_geometry_section(unsigned long version, tag_field const *old
 	geometry_section_old *old_section = (geometry_section_old *)old_elements;
 	geometry_section *new_section = (geometry_section *)new_elements;
 
-	reassign_tag_block_and_memory(&new_section->indices, &old_section->strip_indices);
+	tag_block_move(&new_section->indices, &old_section->strip_indices);
 	convert_geometry_parts(&new_section->parts, &old_section->parts);
 	convert_geometry_subparts(&new_section->subparts, &new_section->parts);
-	reassign_tag_block_and_memory(&new_section->raw_vertices, &old_section->raw_vertices);
+	tag_block_move(&new_section->raw_vertices, &old_section->raw_vertices);
 	tag_block_resize(&old_section->parts, 0);
 
 	return true;
@@ -1578,14 +1578,14 @@ static void geometry_postprocess_get_point_skinning(geometry_point const *point,
 
 void geometry_section_move(geometry_section *destination, geometry_section *source)
 {
-	reassign_tag_block_and_memory(&destination->parts, &source->parts);
-	reassign_tag_block_and_memory(&destination->subparts, &source->subparts);
-	reassign_tag_block_and_memory(&destination->indices, &source->indices);
-	reassign_tag_block_and_memory(&destination->visibility_bounds, &source->visibility_bounds);
-	reassign_tag_block_and_memory(&destination->raw_vertices, &source->raw_vertices);
+	tag_block_move(&destination->parts, &source->parts);
+	tag_block_move(&destination->subparts, &source->subparts);
+	tag_block_move(&destination->indices, &source->indices);
+	tag_block_move(&destination->visibility_bounds, &source->visibility_bounds);
+	tag_block_move(&destination->raw_vertices, &source->raw_vertices);
 	reassign_tag_data_and_memory(&destination->visibility_mopp_code, &source->visibility_mopp_code);
-	reassign_tag_block_and_memory(&destination->mopp_reorder_table, &source->mopp_reorder_table);
-	reassign_tag_block_and_memory(&destination->vertex_buffers, &source->vertex_buffers);
+	tag_block_move(&destination->mopp_reorder_table, &source->mopp_reorder_table);
+	tag_block_move(&destination->vertex_buffers, &source->vertex_buffers);
 	destination->index_buffer = source->index_buffer;
 }
 

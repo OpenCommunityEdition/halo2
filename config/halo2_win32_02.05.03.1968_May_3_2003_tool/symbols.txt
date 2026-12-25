@@ -12749,3 +12749,19 @@ _write_debug_plate = 0x008403C0 import_bitmaps.obj size:0x4
 # import_text.obj
 _import_unicode_strings_definitions = 0x007C708C import_text.obj size:0x10
 _tag_directory_name = 0x008405E8 import_text.obj size:0x100
+# file_change_watch.obj
+_k_2pi = 0x006F855C file_change_watch.obj size:0x4
+_k_pi = 0x006F8560 file_change_watch.obj size:0x4
+_k_half_pi = 0x006F8564 file_change_watch.obj size:0x4
+_k_quarter_pi = 0x006F8568 file_change_watch.obj size:0x4
+_k_one_over_root2 = 0x006F856C file_change_watch.obj size:0x4
+_k_cosine30 = 0x006F8570 file_change_watch.obj size:0x4
+_k_sine30 = 0x006F8574 file_change_watch.obj size:0x4
+_k_cosine45 = 0x00868860 file_change_watch.obj size:0x4
+_k_sine45 = 0x00868864 file_change_watch.obj size:0x4
+_k_cosine60 = 0x00868868 file_change_watch.obj size:0x4
+_k_sine60 = 0x0086886C file_change_watch.obj size:0x4
+_k_full_circle = 0x00868870 file_change_watch.obj size:0x4
+_k_half_circle = 0x00868874 file_change_watch.obj size:0x4
+_k_quarter_circle = 0x00868878 file_change_watch.obj size:0x4
+_k_eighth_circle = 0x0086887C file_change_watch.obj size:0x4

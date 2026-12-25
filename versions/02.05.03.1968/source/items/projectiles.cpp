@@ -215,11 +215,9 @@ bool projectile_update(long projectile_index)
 	if (!TEST_FLAG(projectile->projectile.flags, _projectile_tracer_bit) &&
 		projectile->projectile.tracer_attachment_index_index != NONE)
 	{
-		long contrail_index = projectile->object.attachment_indices[projectile->projectile.tracer_attachment_index_index];
-
-		if (contrail_index != NONE)
+		if (projectile->object.attachment_indices[projectile->projectile.tracer_attachment_index_index] != NONE)
 		{
-			contrail_delete(contrail_index);
+			contrail_delete(projectile->object.attachment_indices[projectile->projectile.tracer_attachment_index_index]);
 		}
 
 		projectile->object.attachment_indices[projectile->projectile.tracer_attachment_index_index] = NONE;
@@ -353,22 +351,22 @@ bool projectile_update(long projectile_index)
 		{
 			if (speed > projectile_definition->projectile.final_velocity && projectile->projectile.deceleration != 0.0f)
 			{
-				new_speed = speed - projectile->projectile.deceleration * time_left;
+				new_speed = speed - time_left * projectile->projectile.deceleration;
 
 				if (new_speed <= projectile_definition->projectile.final_velocity)
 				{
-					real fraction = (speed - projectile_definition->projectile.final_velocity) / (projectile->projectile.deceleration * time_left);
+					real fraction = (speed - projectile_definition->projectile.final_velocity) / (time_left * projectile->projectile.deceleration);
 
-					new_speed = projectile_definition->projectile.final_velocity * 0.99f;
-					average_speed = (new_speed + speed) * fraction * 0.5f + (1.0f - fraction) * projectile_definition->projectile.final_velocity;
+					new_speed = 0.99f * projectile_definition->projectile.final_velocity;
+					average_speed = fraction * 0.5f * (speed + new_speed) + (1.0f - fraction) * projectile_definition->projectile.final_velocity;
 					scale_vector3d(&new_velocity, new_speed / speed, &new_velocity);
-					average_velocity.i = (new_velocity.i + projectile->object.translational_velocity.i) * fraction * 0.5f + (1.0f - fraction) * new_velocity.i;
-					average_velocity.j = (new_velocity.j + projectile->object.translational_velocity.j) * fraction * 0.5f + (1.0f - fraction) * new_velocity.j;
-					average_velocity.k = (new_velocity.k + projectile->object.translational_velocity.k) * fraction * 0.5f + (1.0f - fraction) * new_velocity.k;
+					average_velocity.i = fraction * 0.5f * (new_velocity.i + projectile->object.translational_velocity.i) + (1.0f - fraction) * new_velocity.i;
+					average_velocity.j = fraction * 0.5f * (new_velocity.j + projectile->object.translational_velocity.j) + (1.0f - fraction) * new_velocity.j;
+					average_velocity.k = fraction * 0.5f * (new_velocity.k + projectile->object.translational_velocity.k) + (1.0f - fraction) * new_velocity.k;
 				}
 				else
 				{
-					average_speed = speed - projectile->projectile.deceleration * time_left * 0.5f;
+					average_speed = speed - 0.5f * projectile->projectile.deceleration * time_left;
 					scale_vector3d(&new_velocity, new_speed / speed, &new_velocity);
 					average_velocity.i = (new_velocity.i + projectile->object.translational_velocity.i) * 0.5f;
 					average_velocity.j = (new_velocity.j + projectile->object.translational_velocity.j) * 0.5f;
@@ -384,7 +382,7 @@ bool projectile_update(long projectile_index)
 			}
 			else if (speed < projectile_definition->projectile.final_velocity && speed > 0.0f)
 			{
-				scale_vector3d(&new_velocity, projectile_definition->projectile.final_velocity / speed * 0.99f, &new_velocity);
+				scale_vector3d(&new_velocity, 0.99f * projectile_definition->projectile.final_velocity / speed, &new_velocity);
 			}
 		}
 
@@ -400,7 +398,7 @@ bool projectile_update(long projectile_index)
 		}
 
 		new_velocity.k -= gravity * time_left;
-		average_velocity.k -= gravity * time_left * 0.5f;
+		average_velocity.k -= 0.5f * gravity * time_left;
 		match_vassert(THIS_FILE, 479, valid_real_vector3d(&new_velocity), "projectile velocity is bad after gravity.");
 
 		{
@@ -441,10 +439,10 @@ bool projectile_update(long projectile_index)
 
 			if (new_speed != 0.0f)
 			{
-				real collision_speed = projectile->projectile.deceleration * time_left + new_speed;
+				real collision_speed = time_left * projectile->projectile.deceleration + new_speed;
 
 				collision_speed = CEILING(collision_speed, speed);
-				scale_vector3d(&new_velocity, CEILING(time_left * projectile->projectile.deceleration + new_speed, speed) / new_speed, &new_velocity);
+				scale_vector3d(&new_velocity, collision_speed / new_speed, &new_velocity);
 			}
 
 			if (collision.plane.n.k > 0.3f)
@@ -1061,9 +1059,9 @@ static void projectile_collision(long projectile_index, collision_result *collis
 
 	if (material_response_definition->velocity_noise != 0.0f)
 	{
-		real new_velocity_speed = normalize3d(new_velocity);
+		real new_velocity_speed;
 
-		if (new_velocity_speed != 0.0f)
+		if ((new_velocity_speed = normalize3d(new_velocity)) != 0.0f)
 		{
 			scale_vector3d(
 				new_velocity,
@@ -1099,11 +1097,11 @@ static void projectile_collision(long projectile_index, collision_result *collis
 
 	switch (material_response_definition->scale_effects_by)
 	{
+	case _projectile_material_response_scale_effects_by_angle:
+		material_effect_scale = angle_of_incidence * (1.0f / (_pi / 2));
+		break;
 	case _projectile_material_response_scale_effects_by_damage:
 		material_effect_scale = damage_scale;
-		break;
-	case _projectile_material_response_scale_effects_by_angle:
-		material_effect_scale = angle_of_incidence * (1.0f / _pi / 2);
 		break;
 	}
 
@@ -1115,8 +1113,8 @@ static void projectile_collision(long projectile_index, collision_result *collis
 		real_point3d effect_points[NUMBER_OF_EFFECT_MARKERS];
 		short marker_index;
 
-		scale_vector3d(&original_direction, -1.0f, &effect_vectors[_effect_vector_incident]);
 		effect_vectors[_effect_vector_negative_incident] = original_direction;
+		scale_vector3d(&original_direction, -1.0f, &effect_vectors[_effect_vector_incident]);
 		effect_vectors[_effect_vector_gravity] = *global_down3d;
 		effect_vectors[_effect_vector_up] = *global_up3d;
 		effect_vectors[_effect_vector_normal] = collision->plane.n;
@@ -1154,36 +1152,34 @@ static void projectile_collision(long projectile_index, collision_result *collis
 	case _projectile_response_detonate:
 		projectile_set_action(projectile_index, _projectile_action_detonate);
 		break;
-	case _projectile_response_reflect:
-	case _projectile_response_penetrate:
-		break;
 	case _projectile_response_attach:
 		if (collision->type == _collision_result_object && TEST_FLAG(projectile_definition->projectile.flags, _projectile_super_combining_explosion_bit))
 		{
-			long child_index = object_get(collision->object_index)->object.first_child_object_index;
-			short attached_count = 0;
+			object_datum *collision_object = object_get(collision->object_index);
+			long child_projectile_index = collision_object->object.first_child_object_index;
+			short child_projectile_count = 0;
 
-			while (child_index != NONE)
+			while (child_projectile_index != NONE)
 			{
-				object_datum *child = object_get(child_index);
+				object_datum *child_object = object_get(child_projectile_index);
 
-				if (child->definition_index == projectile->definition_index &&
-					!TEST_FLAG(projectile_get(child_index)->projectile.flags, _projectile_already_super_exploded_bit))
+				if (child_object->definition_index == projectile->definition_index &&
+					!TEST_FLAG(projectile_get(child_projectile_index)->projectile.flags, _projectile_already_super_exploded_bit))
 				{
-					projectile_datum *child_projectile = projectile_get(child_index);
+					projectile_datum *child_projectile = projectile_get(child_projectile_index);
 
 					child_projectile->projectile.arming_time = 0.0f;
 					child_projectile->projectile.detonation_timer = 0.0f;
-					attached_count++;
+					child_projectile_count += 1;
 				}
 
-				if (attached_count >= SUPER_DETONATION_PROJECTILE_COUNT)
+				if (child_projectile_count >= SUPER_DETONATION_PROJECTILE_COUNT)
 				{
 					SET_FLAG(projectile->projectile.flags, _projectile_will_super_explode_bit, true);
 					break;
 				}
 
-				child_index = child->object.next_object_index;
+				child_projectile_index = child_object->object.next_object_index;
 			}
 		}
 
@@ -1198,12 +1194,19 @@ static void projectile_collision(long projectile_index, collision_result *collis
 			object_attach_to_node(collision->object_index, projectile_index, collision->node_index);
 		}
 
-		if (TEST_FLAG(projectile_definition->projectile.flags, _projectile_detonation_max_time_if_attached_bit) &&
-			projectile_definition->projectile.detonation_maximum_time * TICKS_PER_SECOND >= 1.0f)
+		if (TEST_FLAG(projectile_definition->projectile.flags, _projectile_detonation_max_time_if_attached_bit))
 		{
-			projectile->projectile.detonation_timer_delta = 1.0f / (projectile_definition->projectile.detonation_maximum_time * TICKS_PER_SECOND);
+			real detonation_time_in_ticks = projectile_definition->projectile.detonation_maximum_time * TICKS_PER_SECOND;
+
+			if (detonation_time_in_ticks >= 1.0f)
+			{
+				projectile->projectile.detonation_timer_delta = 1.0f / detonation_time_in_ticks;
+			}
 		}
 
+		break;
+	case _projectile_response_reflect:
+	case _projectile_response_penetrate:
 		break;
 	default:
 		match_halt(THIS_FILE, 1506);

@@ -84,7 +84,7 @@ static real k_one_over_golden_ratio = 1.0f / ((1.0f + k_root_5) * 0.5f);
 		"%s: assert_valid_real_vector2d(%f, %f)", #vector, (vector)->i, (vector)->j))
 #define match_assert_valid_real_vector3d(file, line, vector) \
 	match_vassert(file, line, valid_real_vector3d(vector), csprintf(temporary, \
-		"%s: assert_valid_real_vector3d(%f, %f, %f)", #vector, (vector)->i, (vector)->j, (vector)->k))
+		"%s: assert_valid_real_vector2d(%f, %f, %f)", #vector, (vector)->i, (vector)->j, (vector)->k))
 #define match_assert_valid_real_normal2d(file, line, normal) \
 	match_vassert(file, line, valid_real_normal2d(normal), csprintf(temporary, \
 		"%s: assert_valid_real_normal2d(%f, %f)", #normal, (normal)->i, (normal)->j))

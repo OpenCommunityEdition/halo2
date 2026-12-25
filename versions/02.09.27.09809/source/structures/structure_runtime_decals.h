@@ -5,6 +5,28 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "math/real_math.h"
+
+/* ---------- constants */
+
+#define DECAL_YAW_SCALE (3.1415927f / 127.f)
+#define DECAL_PITCH_SCALE (3.1415927f / 2.f / 127.f)
+
+/* ---------- structures */
+
+struct scenario_decal
+{
+	short palette_index;                          /* scenario_decal_palette_entry */
+	char yaw;
+	char pitch;
+	real_point3d position;
+};
+
+/* ---------- globals */
+
+struct tag_block_definition;
+
+extern tag_block_definition scenario_decals_block;
 
 /* ---------- prototypes */
 

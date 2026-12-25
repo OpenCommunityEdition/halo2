@@ -968,8 +968,9 @@ void c_lightmap_light_glowing_surface_builder::build_lights()
 		do
 		{
 			found = false;
+			triangle_index = 0;
 
-			for (triangle_index = 0; triangle_index < triangle_count; triangle_index++)
+			while (triangle_index < triangle_count)
 			{
 				if (!triangle_used[triangle_index])
 				{
@@ -985,6 +986,8 @@ void c_lightmap_light_glowing_surface_builder::build_lights()
 						found = true;
 					}
 				}
+
+				triangle_index++;
 			}
 		}
 		while (found);

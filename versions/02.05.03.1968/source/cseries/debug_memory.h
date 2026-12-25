@@ -18,6 +18,8 @@
 #define match_malloc(file, line, size) debug_malloc(size, false, file, line, NULL, NULL, NULL)
 #define match_realloc(file, line, pointer, size) debug_realloc(pointer, size, false, file, line, NULL, NULL, NULL)
 #define match_free(file, line, pointer) debug_free(pointer, file, line)
+#define match_new(file, line, type) new (file, line, 0) type
+#define match_new_array(file, line, type, count) new (file, line, 0) type[count]
 #define match_delete_array(file, line, array) track_delete_array_internal(file, line, array)
 
 // Release versions don't track memory: every block comes straight from the system.
@@ -101,6 +103,28 @@ void xbox_memory_consumer_end(void);
 #define xbox_memory_consumer_end() ((void)0)
 #endif
 #endif
+
+/* ---------- inline code */
+
+inline void *operator new(unsigned int size, char const *file, long line, long alignment_bits)
+{
+	return debug_malloc(size, alignment_bits, file, line, NULL, NULL, NULL);
+}
+
+inline void operator delete(void *pointer, char const *file, long line, long alignment_bits)
+{
+	debug_free(pointer, file, line);
+}
+
+inline void *operator new[](unsigned int size, char const *file, long line, long alignment_bits)
+{
+	return debug_malloc(size, alignment_bits, file, line, NULL, NULL, NULL);
+}
+
+inline void operator delete[](void *pointer, char const *file, long line, long alignment_bits)
+{
+	debug_free(pointer, file, line);
+}
 
 /* ---------- templates */
 

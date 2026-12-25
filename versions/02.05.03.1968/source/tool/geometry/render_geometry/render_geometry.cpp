@@ -1090,8 +1090,8 @@ void render_geometry::build_compound_nodes(long section_group_index)
 
 void render_geometry::remap_vertex_compound_node_indices(long section_group_index, array_template<long> const *forward_map_table)
 {
-	render_section_group *section_group = section_groups.get_element(section_group_index);
 	long section_group_section_index;
+	render_section_group *section_group = section_groups.get_element(section_group_index);
 
 	match_assert(THIS_FILE, 1436, forward_map_table);
 

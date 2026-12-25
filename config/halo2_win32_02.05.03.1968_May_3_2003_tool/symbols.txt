@@ -1567,6 +1567,8 @@ _console_input = 0x00868408 file_change_watch.obj size:0x4
 outside 0x004A65E4 file_change_watch.obj ?AllocBuffer@CString@WTL@@IAEHH@Z +0x44
 
 # render_geometry.obj
+?render_triangle_vertex_table@@3QAY02$$CBJA = 0x006EBB88 render_geometry.obj size:0x18
+?render_triangle_edge_table@@3QAY02$$CBJA = 0x006EBBA0 render_geometry.obj size:0x18
 ?error_name_open_edge_inconsistent_windings@@3PBDB = 0x007C7C3C render_geometry.obj size:0x4
 
 # bitmaps_quantitize.obj
@@ -1679,3 +1681,19 @@ _d3d_buffer_usage = 0x007689D8 rasterizer_dx8_main.obj size:0xC
 _d3d_buffer_pool = 0x007689E4 rasterizer_dx8_main.obj size:0xC
 _stipple_bit_order = 0x00799FE0 rasterizer_stipple.obj size:0x40
 _stipple_patterns = 0x00E89AF0 rasterizer_stipple.obj size:0x880
+# render_geometry.obj
+_k_2pi = 0x006EBB6C render_geometry.obj size:0x4
+_k_pi = 0x006EBB70 render_geometry.obj size:0x4
+_k_half_pi = 0x006EBB74 render_geometry.obj size:0x4
+_k_quarter_pi = 0x006EBB78 render_geometry.obj size:0x4
+_k_one_over_root2 = 0x006EBB7C render_geometry.obj size:0x4
+_k_cosine30 = 0x006EBB80 render_geometry.obj size:0x4
+_k_sine30 = 0x006EBB84 render_geometry.obj size:0x4
+_k_cosine45 = 0x008616A4 render_geometry.obj size:0x4
+_k_sine45 = 0x008616A8 render_geometry.obj size:0x4
+_k_cosine60 = 0x008616AC render_geometry.obj size:0x4
+_k_sine60 = 0x008616B0 render_geometry.obj size:0x4
+_k_full_circle = 0x008616B4 render_geometry.obj size:0x4
+_k_half_circle = 0x008616B8 render_geometry.obj size:0x4
+_k_quarter_circle = 0x008616BC render_geometry.obj size:0x4
+_k_eighth_circle = 0x008616C0 render_geometry.obj size:0x4

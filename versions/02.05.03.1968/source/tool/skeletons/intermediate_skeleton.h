@@ -97,6 +97,9 @@ bool intermediate_skeleton::create(t_node *source_nodes, long node_count)
 	has_child_indices = false;
 	has_sibling_indices = false;
 
+	has_parent_indices = false;
+	has_child_indices = false;
+	has_sibling_indices = false;
 	for (source_index = 0; source_index < node_count; source_index++)
 	{
 		has_parent_indices = has_parent_indices || source_nodes[source_index].parent_node_index != NONE;
@@ -136,12 +139,14 @@ bool intermediate_skeleton::create(t_node *source_nodes, long node_count)
 	result = remove_duplicate_node_names();
 	if (result)
 	{
-		result = find_root_node(&root_node_index);
-		if (result)
+		bool found_root_node = find_root_node(&root_node_index);
+
+		if (found_root_node)
 		{
 			compute_checksum();
 			created = true;
 		}
+		result = found_root_node;
 	}
 
 	return result;
@@ -199,16 +204,20 @@ bool intermediate_skeleton::apply_array_reorder(t_element *elements, long elemen
 		reordered_elements.resize_fill(element_count, 0);
 		for (index = 0; index < nodes.size(); index++)
 		{
-			long original_index = sorted_to_original_indices[index];
+			t_element *reordered_element = &reordered_elements[index];
 
-			if (original_index != NONE)
+			if (sorted_to_original_indices[index] != NONE)
 			{
-				csmemcpy(&reordered_elements[index], &elements[original_index], sizeof(t_element));
+				t_element const *element = &elements[sorted_to_original_indices[index]];
+
+				csmemcpy(reordered_element, element, sizeof(t_element));
 			}
 		}
 		for (index = 0; index < nodes.size(); index++)
 		{
-			csmemcpy(&elements[index], &reordered_elements[index], sizeof(t_element));
+			t_element const *reordered_element = &reordered_elements[index];
+
+			csmemcpy(&elements[index], reordered_element, sizeof(t_element));
 		}
 
 		return true;

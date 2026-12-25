@@ -9769,3 +9769,6 @@ _geometry_part_flags_definition_strings = 0x007FEAE8 geometry_definitions.obj si
 _geometry_material_property_type_enum_definition_strings = 0x007FEAF8 geometry_definitions.obj size:0x4
 _geometry_part_vertex_usage_flags_definition_strings = 0x007FEC98 geometry_definitions.obj size:0x18
 _geometry_block_resource_type_enum_definition_strings = 0x007FF990 geometry_definitions.obj size:0xC
+
+# intermediate_geometry.obj
+?intermediate_geometry_import_definitions@@3PAUimport_definition@@A = 0x007C7C00 intermediate_geometry.obj size:0x10

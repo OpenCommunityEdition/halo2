@@ -17,8 +17,8 @@
 
 #define THIS_FILE "geometry\\intermediate_geometry\\intermediate_geometry.cpp"
 
-#define MAXIMUM_INTERMEDIATE_VERTEX_POSITION 1000000.0f
-#define MAXIMUM_INTERMEDIATE_VERTEX_TEXCOORD 1000.0f
+static real const k_maximum_vertex_position = 1000000.0f;
+static real const k_maximum_vertex_texcoord = 1000.0f;
 
 #define NODE_WEIGHT_TOLERANCE (1.0f / 128.0f)
 
@@ -63,13 +63,14 @@ intermediate_geometry::~intermediate_geometry()
 
 bool intermediate_geometry::parse_jms(file_reference *file)
 {
-	bool success = false;
+	bool success = true;
 
 	file_reference_copy(&this->file, file);
 	file_reference_get_name(&this->file, FLAG(_name_filename_bit), name);
 	csstrlwr(name);
 
-	if (parse())
+	success = success && parse();
+	if (success)
 	{
 		fix_nodes();
 		if (!TEST_FLAG(flags, _intermediate_geometry_nodes_only_bit))
@@ -80,8 +81,6 @@ bool intermediate_geometry::parse_jms(file_reference *file)
 			fix_triangles();
 		}
 		assert_is_valid();
-
-		success = true;
 	}
 
 	return success;
@@ -113,7 +112,7 @@ void intermediate_geometry::remap_marker_node_indices(array_template<long> const
 	{
 		intermediate_marker *marker = markers.get_element(marker_index);
 
-		if (nodes.is_valid_index(marker->node_index))
+		if (marker->node_index != NONE && nodes.is_valid_index(marker->node_index))
 		{
 			marker->node_index = node_remap->element(marker->node_index);
 		}
@@ -146,9 +145,9 @@ void intermediate_geometry::fix_nodes()
 		intermediate_skeleton skeleton;
 		long node_index;
 
-		skeleton.create(nodes.elements, nodes.count);
+		skeleton.create(nodes.elements, nodes.size());
 		skeleton.process_sorted_order();
-		skeleton.apply_node_remap(nodes.elements, nodes.count);
+		skeleton.apply_node_remap(nodes.elements, nodes.size());
 		node_checksum = skeleton.get_checksum();
 
 		if (format.worldspace_nodes)
@@ -230,9 +229,9 @@ void intermediate_geometry::fix_vertices()
 		fix_vertex_nodes(vertex_index, &invalid_node_index_count, &invalid_node_weight_count, &worldspace_attached_count);
 
 		if (!valid_real_point3d(&vertex->position) ||
-			!IN_RANGE_INCLUSIVE(vertex->position.x, -MAXIMUM_INTERMEDIATE_VERTEX_POSITION, MAXIMUM_INTERMEDIATE_VERTEX_POSITION) ||
-			!IN_RANGE_INCLUSIVE(vertex->position.y, -MAXIMUM_INTERMEDIATE_VERTEX_POSITION, MAXIMUM_INTERMEDIATE_VERTEX_POSITION) ||
-			!IN_RANGE_INCLUSIVE(vertex->position.z, -MAXIMUM_INTERMEDIATE_VERTEX_POSITION, MAXIMUM_INTERMEDIATE_VERTEX_POSITION))
+			vertex->position.x < -k_maximum_vertex_position || vertex->position.x > k_maximum_vertex_position ||
+			vertex->position.y < -k_maximum_vertex_position || vertex->position.y > k_maximum_vertex_position ||
+			vertex->position.z < -k_maximum_vertex_position || vertex->position.z > k_maximum_vertex_position)
 		{
 			vertex->position = *global_origin3d;
 			invalid_position_count++;
@@ -255,8 +254,8 @@ void intermediate_geometry::fix_vertices()
 			real_point2d *texcoord = &vertex->texcoords[texcoord_index];
 
 			if (!valid_real_point2d(texcoord) ||
-				!IN_RANGE_INCLUSIVE(texcoord->x, -MAXIMUM_INTERMEDIATE_VERTEX_TEXCOORD, MAXIMUM_INTERMEDIATE_VERTEX_TEXCOORD) ||
-				!IN_RANGE_INCLUSIVE(texcoord->y, -MAXIMUM_INTERMEDIATE_VERTEX_TEXCOORD, MAXIMUM_INTERMEDIATE_VERTEX_TEXCOORD))
+				texcoord->x < -k_maximum_vertex_texcoord || texcoord->x > k_maximum_vertex_texcoord ||
+				texcoord->y < -k_maximum_vertex_texcoord || texcoord->y > k_maximum_vertex_texcoord)
 			{
 				*texcoord = *global_origin2d;
 				invalid_texcoord = true;
@@ -311,8 +310,8 @@ void intermediate_geometry::fix_vertex_nodes(long vertex_index, long *out_invali
 	array_template<intermediate_node_influence> influences;
 	real node_weight_sum = 0.0f;
 	bool removed_influence = false;
-	bool invalid_node_index = false;
-	bool invalid_node_weight = false;
+	bool invalid_node_index;
+	bool invalid_node_weight;
 	long node_num;
 	long influence_index;
 
@@ -320,34 +319,39 @@ void intermediate_geometry::fix_vertex_nodes(long vertex_index, long *out_invali
 	match_assert(THIS_FILE, 452, out_invalid_node_weight_count);
 	match_assert(THIS_FILE, 453, out_worldspace_attached_count);
 
+	invalid_node_index = false;
+	invalid_node_weight = false;
+
 	for (node_num = 0; node_num < MAXIMUM_NODES_PER_INTERMEDIATE_VERTEX; node_num++)
 	{
-		bool valid = false;
-
 		if (vertex->node_indices[node_num] != NONE)
 		{
-			if (!nodes.is_valid_index(vertex->node_indices[node_num]))
+			bool invalid = false;
+
+			if (nodes.is_valid_index(vertex->node_indices[node_num]))
 			{
-				invalid_node_index = true;
-			}
-			else if (!valid_real(vertex->node_weights[node_num]) ||
-				!IN_RANGE_INCLUSIVE(vertex->node_weights[node_num], -NODE_WEIGHT_TOLERANCE, 1.0f + NODE_WEIGHT_TOLERANCE))
-			{
-				invalid_node_weight = true;
+				real node_weight = vertex->node_weights[node_num];
+
+				if (!valid_real(node_weight) || node_weight < -NODE_WEIGHT_TOLERANCE || node_weight > 1.0f + NODE_WEIGHT_TOLERANCE)
+				{
+					invalid_node_weight = true;
+					invalid = true;
+				}
 			}
 			else
 			{
-				valid = true;
+				invalid_node_index = true;
+				invalid = true;
 			}
 
-			if (!valid)
+			if (invalid)
 			{
 				vertex->node_indices[node_num] = NONE;
+				vertex->node_weights[node_num] = 0.0f;
 				removed_influence = true;
 			}
 		}
-
-		if (!valid)
+		else
 		{
 			vertex->node_weights[node_num] = 0.0f;
 		}
@@ -591,20 +595,17 @@ bool intermediate_geometry_import_jms(file_reference *file, void *user_data)
 	intermediate_geometry_import_data *data = (intermediate_geometry_import_data *)user_data;
 	intermediate_geometry geometry(data->geometry->error_state, 0);
 	char filename[k_maximum_filename_length];
-	bool success = false;
+	bool success = true;
 
 	match_assert(THIS_FILE, 780, data->geometry);
 
 	file_reference_get_name(file, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), filename);
 
-	if (geometry.parse_jms(file))
+	success = success && geometry.parse_jms(file);
+	if (success && data->verbose)
 	{
-		if (data->verbose)
-		{
-			printf("=== successfully loaded JMS file '%s':\n", filename);
-			printf("    %d triangles and %d vertices\n\n", geometry.triangles.count, geometry.vertices.count);
-		}
-		success = true;
+		printf("=== successfully loaded JMS file '%s':\n", filename);
+		printf("    %d triangles and %d vertices\n\n", geometry.triangles.count, geometry.vertices.count);
 	}
 
 	if (data->import_info)

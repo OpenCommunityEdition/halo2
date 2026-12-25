@@ -91,4 +91,9 @@ private:
 	real_vector3d initial_vector;
 };
 
+/* ---------- prototypes */
+
+bool simple_marker_hit_test(real_point3d const &position, real_quaternion const &rotation, real_point3d const &point, real_vector3d const &vector, real size, long handle_index, bool exact_size, real_point3d *hit_position);
+long simple_marker_hit_test_handles(real_point3d const &position, real_quaternion const &rotation, real_point3d const &point, real_vector3d const &vector, real size, unsigned long handle_flags, bool exact_size, real_point3d *hit_position, real *hit_distance_squared);
+
 #endif // __SIMPLE_MOVE_TASKS_H__

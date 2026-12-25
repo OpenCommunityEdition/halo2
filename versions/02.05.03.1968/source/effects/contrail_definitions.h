@@ -111,6 +111,7 @@ struct contrail_point_state
 	real transition_duration_lower_bound;
 	real transition_duration_upper_bound;
 	tag_reference physics;
+	long unused0[8];
 	real width;
 	real_argb_color color_lower_bound;
 	real_argb_color color_upper_bound;
@@ -136,6 +137,7 @@ struct contrail_definition
 	tag_reference bitmap;
 	short first_sequence_index;
 	short sequence_count;
+	long unused1[16];
 	shader_effect shader;
 	tag_block states;                             /* contrail_point_state */
 };

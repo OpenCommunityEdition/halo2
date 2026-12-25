@@ -149,7 +149,7 @@ class c_vertex_fragment_real_vector3d
 public:
 	void set(real *src)
 	{
-		match_assert("..\\..\\source\\rasterizer\\rasterizer_vertex_definitions.h", 306, src);
+		match_assert("..\\..\\source\\rasterizer\\rasterizer_vertex_definitions.h", 270, src);
 
 		m_values[0] = src[0];
 		m_values[1] = src[1];
@@ -165,20 +165,35 @@ class c_vertex_fragment_color
 public:
 	void get(unsigned long *dest) const
 	{
-		match_assert("..\\..\\source\\rasterizer\\rasterizer_vertex_definitions.h", 343, dest);
+		match_assert("..\\..\\source\\rasterizer\\rasterizer_vertex_definitions.h", 307, dest);
 
 		dest[0] = m_values[0];
 	}
 
 	void set(unsigned long *src)
 	{
-		match_assert("..\\..\\source\\rasterizer\\rasterizer_vertex_definitions.h", 348, src);
+		match_assert("..\\..\\source\\rasterizer\\rasterizer_vertex_definitions.h", 312, src);
 
 		m_values[0] = src[0];
 	}
 
 private:
 	unsigned long m_values[1];
+};
+
+class c_vertex_fragment_normshort2
+{
+public:
+	void set(short *src)
+	{
+		match_assert("..\\..\\source\\rasterizer\\rasterizer_vertex_definitions.h", 336, src);
+
+		m_values[0] = src[0];
+		m_values[1] = src[1];
+	}
+
+private:
+	short m_values[2];
 };
 
 /* ---------- prototypes */

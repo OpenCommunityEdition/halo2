@@ -1867,3 +1867,6 @@ _game_statistics_active = 0x00F960EC game_statistics.obj size:0x4
 
 # game_time.obj
 _game_time_statistics = 0x00AEE464 game_time.obj size:0x1C
+# render_contrails.obj
+?render_contrail@@YAXPAUcontrail_datum@@PAUcontrail_definition@@F@Z = 0x0014A310 render_contrails.obj
+?contrail_vertex_builder@@YA_NPAXK0@Z = 0x0014A480 render_contrails.obj

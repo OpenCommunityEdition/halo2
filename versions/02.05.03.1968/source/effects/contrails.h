@@ -39,10 +39,6 @@ enum
 #define contrail_get(index) (DATUM_GET(contrail_data, index, contrail_datum))
 #define contrail_point_get(index) (DATUM_GET(contrail_point_data, index, contrail_point_datum))
 
-/* ---------- forward declarations */
-
-enum string_id;
-
 /* ---------- types */
 
 struct contrail_datum
@@ -52,7 +48,7 @@ struct contrail_datum
 	long definition_index;
 	long object_index;
 	short attachment_index;
-	string_id density_function_reference;
+	short density_function_index;
 	real density;
 	short sequence_index;
 	short frame_index;

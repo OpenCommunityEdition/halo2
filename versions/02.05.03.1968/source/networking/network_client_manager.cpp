@@ -1464,6 +1464,10 @@ static bool network_game_client_idle_pregame(network_game_client *client)
 		}
 	}
 
+	if (client->error)
+	{
+	}
+
 	if (!success || !network_game_client_channel_connected(client))
 	{
 		success = false;

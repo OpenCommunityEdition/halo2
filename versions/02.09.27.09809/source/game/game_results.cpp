@@ -1161,7 +1161,7 @@ long game_results_get_final_player_score(long player_absolute_index)
 	long result = 0;
 	if (game_results->initialized && game_results->finalized && player_absolute_index != NONE)
 	{
-		match_assert(THIS_FILE, 1503, player_absolute_index>=0 && player_absolute_index<NUMBEROF(game_results_globals.results.players));
+		match_assert(THIS_FILE, 1454, player_absolute_index>=0 && player_absolute_index<NUMBEROF(game_results_globals.results.players));
 
 		if (game_results_globals.results.players[player_absolute_index].exists)
 		{
@@ -1245,7 +1245,7 @@ wchar_t *game_results_get_final_player_name(long player_absolute_index)
 	wchar_t *result = L"";
 	if (game_results->initialized && game_results->finalized && player_absolute_index != NONE)
 	{
-		match_assert(THIS_FILE, 1618, player_absolute_index>=0 && player_absolute_index<NUMBEROF(game_results_globals.results.players));
+		match_assert(THIS_FILE, 1569, player_absolute_index>=0 && player_absolute_index<NUMBEROF(game_results_globals.results.players));
 
 		if (game_results_globals.results.players[player_absolute_index].exists)
 		{
@@ -1262,7 +1262,7 @@ s_player_identifier *game_results_get_final_player_identifier(long player_absolu
 	s_player_identifier *result = NULL;
 	if (game_results->initialized && game_results->finalized && player_absolute_index != NONE)
 	{
-		match_assert(THIS_FILE, 1640, player_absolute_index>=0 && player_absolute_index<NUMBEROF(game_results_globals.results.players));
+		match_assert(THIS_FILE, 1591, player_absolute_index>=0 && player_absolute_index<NUMBEROF(game_results_globals.results.players));
 
 		if (game_results_globals.results.players[player_absolute_index].exists)
 		{
@@ -1515,8 +1515,8 @@ void game_results_insert_event(s_game_results_event const *event)
 	{
 		long event_index = game_results_globals.next_game_event_index;
 		match_assert(THIS_FILE, 1802, event);
-		match_assert(THIS_FILE, 1852, event_index>=0&&event_index<NUMBEROF(game_results_globals.results.events.events));
-		match_assert(THIS_FILE, 1853, event->type>_game_results_event_type_none&&event->type<k_game_results_event_type_count);
+		match_assert(THIS_FILE, 1803, event_index>=0&&event_index<NUMBEROF(game_results_globals.results.events.events));
+		match_assert(THIS_FILE, 1804, event->type>_game_results_event_type_none&&event->type<k_game_results_event_type_count);
 
 		game_results_globals.results.events.events[event_index] = *event;
 		game_results_globals.next_game_event_index = (event_index + 1) % NUMBEROF(game_results_globals.results.events.events);

@@ -1301,7 +1301,7 @@ static void player_submit_event_response_sounds(long player_index, s_game_engine
 			s_multiplayer_event_sound_response_definition *sound_permutation = TAG_BLOCK_GET_ELEMENT(&response_definition->sound_permutations, sound_permutation_index, s_multiplayer_event_sound_response_definition);
 
 			total += sound_permutation->probability;
-			if (random_value > total)
+			if (total < random_value)
 			{
 				sound_tag_index = sound_permutation->sounds[sound_language].index;
 				sound_is_announcer = TEST_BIT(sound_permutation->flags, _multiplayer_event_sound_announcer_bit);
@@ -1399,7 +1399,7 @@ long find_netpoints(real_point3d *center, real radius, real height, short type, 
 			count++;
 		}
 		/* an original bug: closest_distance_squared is still 0 here, so the first netpoint is never replaced by a closer one */
-		else if (count == 1 && closest_distance_squared > distance_squared)
+		else if (count == 1 && distance_squared < closest_distance_squared)
 		{
 			netpoint_indices[0] = netpoint_index;
 			closest_distance_squared = distance_squared;
@@ -1882,14 +1882,14 @@ long c_player_with_unit_iterator::get_index()
 
 c_game_engine const *current_game_engine(void)
 {
-	match_assert(THIS_FILE, 2227, game_engine_globals->game_engine_index>=0 && game_engine_globals->game_engine_index<k_number_of_game_engine_types);
+	match_assert(THIS_FILE, 2146, game_engine_globals->game_engine_index>=0 && game_engine_globals->game_engine_index<k_number_of_game_engine_types);
 
 	return game_engines[game_engine_globals->game_engine_index];
 }
 
 s_game_variant const *current_game_variant(void)
 {
-	match_assert(THIS_FILE, 2235, game_options_get()!=NULL);
+	match_assert(THIS_FILE, 2154, game_options_get()!=NULL);
 
 	return &game_options_get()->game_variant;
 }
@@ -1951,6 +1951,7 @@ void game_engine_handle_time_messages(long player_index, long new_score)
 
 void game_engine_render_ring(long shader_index, short part_index, long level_of_detail, long layer_index, long pass_index, long user_data, s_rendered_geometry const *geometry, real_point2d const *points, long point_count, real_point3d const *center, real radius, real length, real_rgb_color const *color, real height)
 {
+#ifdef _XBOX
 	real ring_inner_radius = 0.0f;
 	real ring_outer_radius = radius - 0.0001f;
 	bool visible = true;
@@ -2046,6 +2047,7 @@ void game_engine_render_ring(long shader_index, short part_index, long level_of_
 		D3DDevice::End();
 		D3DDevice::SetRenderState(D3DRS_CULLMODE, previous_cull_mode);
 	}
+#endif // _XBOX
 }
 
 void game_engine_get_scenario_string(string_id string, c_static_wchar_string<256> *text)

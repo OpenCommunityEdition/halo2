@@ -326,8 +326,8 @@ struct array_template
 			data.element_base = elements;
 			data.element_count = count;
 			data.element_size = element_size;
-			data.compare = (sort_elements_compare_function)compare;
 			data.compare_data = compare_data;
+			data.compare = (sort_elements_compare_function)compare;
 
 			qsort_4byte(inverse_map_table->elements, count, map_sort_compare_function, &data);
 

@@ -96,7 +96,7 @@ static void bink_get_memory_available(char const *message);
 static void bink_free_texture_cache(void);
 static void *bink_alloc_permanent(unsigned long size_in_bytes, unsigned long alignment_in_bytes);
 static bool is_all_bink_memory_free(void);
-static void *RADLINK bink_alloc(unsigned int size_in_bytes);
+static void *RADLINK bink_alloc(unsigned long size_in_bytes);
 static void RADLINK bink_free(void *pointer);
 static void bink_decompress_audio_frame(void);
 static void bink_decompress_video_frame(void);
@@ -490,7 +490,7 @@ static bool is_all_bink_memory_free(void)
 	return all_bink_memory_is_free;
 }
 
-static void *RADLINK bink_alloc(unsigned int size_in_bytes)
+static void *RADLINK bink_alloc(unsigned long size_in_bytes)
 {
 	char *pointer = NULL;
 	bool fail_to_allocate;

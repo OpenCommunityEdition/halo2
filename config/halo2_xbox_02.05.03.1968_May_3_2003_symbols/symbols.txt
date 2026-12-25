@@ -1792,7 +1792,7 @@ _bink_memory_available = 0x007E5DB8 bink_playback.obj size:0x4
 _bink_bitmap = 0x00CFBF00 bink_playback.obj size:0x64
 ?bink_get_memory_available@@YAXPBD@Z = 0x000FE0A0 bink_playback.obj
 ?bink_alloc_permanent@@YAPAXKK@Z = 0x000FE240 bink_playback.obj
-?bink_alloc@@YGPAXI@Z = 0x000FE4A0 bink_playback.obj
+?bink_alloc@@YGPAXK@Z = 0x000FE4A0 bink_playback.obj
 ?bink_free@@YGXPAX@Z = 0x000FE840 bink_playback.obj
 ?bink_query_analog_controller_buttons@@YA_NXZ = 0x000FEF30 bink_playback.obj
 

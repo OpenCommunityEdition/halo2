@@ -43,7 +43,7 @@ void scripted_player_effect_stop(real decay);
 void player_effect_screen_flash(long user_index, screen_flash_definition *screen_flash, real scale);
 void player_telefrag_effect_start(long user_index, real scale);
 void player_telefrag_effect_stop(long player_index);
-void player_effect_start(long user_index, damage_data const *damage, real_vector3d const *direction, real scale, real damage_amount);
+void player_effect_start(long user_index, damage_data const *damage, real_vector3d const *direction, real scale, real total_damage);
 void player_effect_screen_fade_in(real red, real green, real blue, short ticks);
 void player_effect_screen_fade_out(real red, real green, real blue, short ticks);
 void player_effect_get_screen_flash(long user_index, render_screen_flash *screen_flash);

@@ -97,7 +97,7 @@ typedef struct BINKSUMMARY
 typedef void *BINKSNDOPEN;
 typedef BINKSNDOPEN (RADLINK *BINKSNDSYSOPEN)(U32 param);
 
-typedef void *(RADLINK *BINKMEMALLOC)(unsigned int bytes);
+typedef void *(RADLINK *BINKMEMALLOC)(U32 bytes);
 typedef void (RADLINK *BINKMEMFREE)(void *ptr);
 
 /* ---------- prototypes */

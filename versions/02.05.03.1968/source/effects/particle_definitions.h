@@ -109,7 +109,7 @@ private:
 	byte unknown1A4[0x80];
 	tag_block m_events;                           /* c_particle_event_definition */
 	tag_block m_particle_systems;                 /* c_particle_system_definition */
-	tag_block m_runtime_postprocess;              /* s_particle_runtime_postprocess */
+	tag_block m_runtime_postprocess;              /* s_shader_postprocess_global_lighting_model */
 	tag_block m_runtime_global_lighting_models;   /* long */
 };
 

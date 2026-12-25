@@ -37,21 +37,22 @@ void c_object_function_string_editor::initialize(long tag_index)
 	unsigned long group_tag;
 	e_object_type object_type;
 	bool has_tag_functions;
-	long menu_count = 0;
-	long menu_index = 0;
+	long menu_count;
+	long menu_index;
 	long root_index;
 
 	clear();
 
 	group_tag = tag_get_group_tag(tag_index);
+	menu_count = 0;
 	object_type = object_type_from_group_tag(group_tag);
 	if (object_type != NONE)
 	{
 		object_type_definition *type_definition = object_type_definition_get(object_type);
 
-		for (object_type_definition **part = type_definition->part_definitions; *part; part++)
+		for (long i = 0; type_definition->part_definitions[i]; i++)
 		{
-			if ((*part)->export_functions)
+			if (type_definition->part_definitions[i]->export_functions)
 			{
 				menu_count++;
 			}
@@ -68,6 +69,7 @@ void c_object_function_string_editor::initialize(long tag_index)
 	}
 
 	root_index = add_root(menu_count);
+	menu_index = 0;
 
 	if (has_tag_functions && ((object_definition *)tag_get(OBJECT_DEFINITION_TAG, tag_index))->object.functions.count > 0)
 	{
@@ -85,15 +87,17 @@ void c_object_function_string_editor::initialize(long tag_index)
 
 	if (object_type != NONE)
 	{
-		object_type_definition *type_definition = object_type_definition_get(object_type);
+		object_type_definition **part_definitions = object_type_definition_get(object_type)->part_definitions;
 
-		for (object_type_definition **part = type_definition->part_definitions; *part; part++)
+		for (long i = 0; part_definitions[i]; i++)
 		{
-			enum_definition const *export_functions = (*part)->export_functions;
+			enum_definition const *export_functions = part_definitions[i]->export_functions;
 
 			if (export_functions)
 			{
-				add_strings(add_child(root_index, menu_index, export_functions->count, (*part)->name, false), export_functions);
+				long parent_index = add_child(root_index, menu_index, export_functions->count, part_definitions[i]->name, false);
+
+				add_strings(parent_index, export_functions);
 				menu_index++;
 			}
 		}

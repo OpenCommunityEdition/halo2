@@ -17,10 +17,12 @@ c_vocalization_string_editor g_vocalization_string_editor;
 void c_vocalization_string_editor::initialize(long tag_index)
 {
 	ai_dialogue_definitions *dialogue_globals;
+	long root_index;
 
 	clear();
 	dialogue_globals = (ai_dialogue_definitions *)tag_get(AI_DIALOGUE_DEFINITION_TAG, tag_index);
-	add_vocalizations(add_root(dialogue_globals->vocalizations.count), &dialogue_globals->vocalizations);
+	root_index = add_root(dialogue_globals->vocalizations.count);
+	add_vocalizations(root_index, &dialogue_globals->vocalizations);
 	sort();
 }
 
@@ -35,10 +37,9 @@ void c_vocalization_string_editor::add_vocalizations(long parent_index, tag_bloc
 	{
 		vocalization *vocalization = TAG_BLOCK_GET_ELEMENT(vocalizations, i, struct vocalization);
 		tag_block const *children = &vocalization->vocalization_children;
+		long child_index = add_child(parent_index, i, children->count, string_id_get_string_const(vocalization->vocalization_name), children->count > 0);
 
-		add_vocalizations(
-			add_child(parent_index, i, children->count, string_id_get_string_const(vocalization->vocalization_name), children->count > 0),
-			children);
+		add_vocalizations(child_index, children);
 	}
 }
 

@@ -57,7 +57,7 @@ static inline long string_editor_item_new(long index, bool menu)
 
 bool c_string_editor_base::is_menu(long item) const
 {
-	return (item & STRING_EDITOR_MENU_FLAG) ? true : false;
+	return TEST_MASK(item, STRING_EDITOR_MENU_FLAG);
 }
 
 long c_string_editor_base::get_child_count(long item) const
@@ -177,10 +177,7 @@ void c_string_editor_base::sort(void)
 
 bool c_string_editor_base::string_exists(char const *string) const
 {
-	c_string_entry_compare compare(&entries);
-	array_template<long> *indices = (array_template<long> *)&sorted_indices;
-
-	return std::binary_search(indices->begin(), indices->end(), string, compare);
+	return std::binary_search(const_cast<array_template<long> &>(sorted_indices).begin(), const_cast<array_template<long> &>(sorted_indices).end(), string, c_string_entry_compare(&entries));
 }
 
 #endif // TAG_BUILD

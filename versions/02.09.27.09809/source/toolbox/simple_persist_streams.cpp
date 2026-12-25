@@ -348,20 +348,18 @@ void c_persist_chunk_reader::read_chunks(c_persist_stream *persist_stream)
 		{
 			s_persist_chunk_header header;
 
-			if (!persist_stream->set_position(position) || !persist_stream->read(&header, sizeof(header)))
+			if (persist_stream->set_position(position) && persist_stream->read(&header, sizeof(header)))
 			{
-				break;
-			}
+				position += sizeof(header);
+				if (position + header.size > total_size)
+				{
+					break;
+				}
 
-			position += sizeof(header);
-			if (position + header.size > total_size)
-			{
-				break;
+				c_nested_persist_stream chunk_stream(persist_stream, position, header.size);
+				handle_chunk(header.signature, header.version, &chunk_stream);
+				position += header.size;
 			}
-
-			c_nested_persist_stream chunk_stream(persist_stream, position, header.size);
-			handle_chunk(header.signature, header.version, &chunk_stream);
-			position += header.size;
 		}
 	}
 }

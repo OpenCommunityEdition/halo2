@@ -118,6 +118,15 @@ public:
 	virtual bool get_valid_color_types(long tag_index, c_function_definition *function, unsigned long *out_valid_color_types);
 };
 
+/* a scalar function whose other fields are not shown as its parameters; the name of the class is not known */
+class c_function_default_scalar_editor_without_parameters : public c_function_default_scalar_editor
+{
+public:
+	c_function_default_scalar_editor_without_parameters(tag_block_definition const *block_definition);
+
+	virtual bool get_valid_parameters(c_function_definition *function, unsigned long *out_valid_parameters);
+};
+
 class c_function_default_color_editor : public c_function_default_editor_base
 {
 public:

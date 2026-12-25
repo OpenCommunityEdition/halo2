@@ -3,6 +3,7 @@
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/progress.h"
+#include "shaders/old_shader_definitions.h"
 #include "shaders/old_shaders.h"
 #include "tag_files/files.h"
 #include "tag_files/tag_file_index.h"
@@ -279,7 +280,7 @@ long connected_geometry::find_shader_in_collection(long collection_index, char c
 		match_count = find_shader_tags(collection, shader_name, SHADER_DEFINITION_TAG, out_shader_tag_group, out_shader_path);
 		if (match_count == 0)
 		{
-			match_count = find_shader_tags(collection, shader_name, 'shdr', out_shader_tag_group, out_shader_path);
+			match_count = find_shader_tags(collection, shader_name, OLD_SHADER_DEFINITION_TAG, out_shader_tag_group, out_shader_path);
 		}
 	}
 

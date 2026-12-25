@@ -38,6 +38,7 @@ struct s_list_reference
 	short skin_index;
 	short number_of_visible_items;
 	point2d bottom_left;
+	byte unknownC[0x10];
 };
 
 struct s_single_animation_reference

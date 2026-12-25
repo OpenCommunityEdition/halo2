@@ -6,62 +6,16 @@
 
 #include "cseries/cseries.h"
 
-/* ---------- constants */
-
-enum e_ui_allocation_marker
-{
-	_ui_allocation_marker_dummy = 0
-};
-
-/* ---------- macros */
-
-// Release versions leave out where the allocation was made.
-#ifdef DEBUG
-#define UI_NEW(file, line) new(file, line, _ui_allocation_marker_dummy)
-#define UI_MALLOC(size, file, line) user_interface_malloc_tracked(size, file, line)
-#else
-#define UI_NEW(file, line) new(_ui_allocation_marker_dummy)
-#define UI_MALLOC(size, file, line) user_interface_malloc(size)
-#define user_interface_data_new_tracked(name, maximum_count, size, file, line) user_interface_data_new(name, maximum_count, size)
-#endif
-
-/* ---------- forward declarations */
-
-class c_allocation_base;
-enum e_map_memory_configuration;
-struct s_data_array;
-
 /* ---------- prototypes */
 
-void user_interface_memory_initialize(e_map_memory_configuration memory_configuration);
+bool user_interface_memory_initialize(unsigned int size);
 void user_interface_memory_dispose(void);
-void *user_interface_malloc_tracked(unsigned int size, char const *file, long line);
-s_data_array *user_interface_data_new_tracked(char const *name, long maximum_count, long size, char const *file, long line);
-#ifdef DEBUG
-void *operator new(unsigned int size, char const *file, long line, e_ui_allocation_marker marker);
-void operator delete(void *ptr, char const *file, long line, e_ui_allocation_marker marker);
-#else
 void *user_interface_malloc(unsigned int size);
-void *operator new(unsigned int size, e_ui_allocation_marker marker);
-void operator delete(void *ptr, e_ui_allocation_marker marker);
-#endif
+void *user_interface_calloc(unsigned int size);
+void *user_interface_realloc(void *ptr, unsigned int size);
 void user_interface_free(void *ptr);
-
-template<typename t_type>
-inline void ui_track_delete(t_type *pointer)
-{
-	pointer->~t_type();
-	user_interface_free(pointer);
-}
-
-/* ---------- globals */
-
-extern bool g_display_ui_memory;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-void *user_interface_calloc(unsigned int);
-void *user_interface_realloc(void *, unsigned int);
 void user_interface_memory_pool_verify(void);
+void *operator new(unsigned int size, long unused0, long unused1);
+void operator delete(void *ptr, long unused0, long unused1);
 
 #endif // __USER_INTERFACE_MEMORY_H__

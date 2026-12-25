@@ -12,15 +12,10 @@
 
 enum e_user_interface_channel
 {
-	_user_interface_channel_none = NONE,
-
-	_user_interface_channel_hardware_error = 0,
-	_user_interface_channel_game_error,
-	_user_interface_channel_virtual_keyboard,
-	_user_interface_channel_gameshell_dialog,
-	_user_interface_channel_online_menu,
-	_user_interface_channel_gameshell_screen,
-	_user_interface_channel_gameshell_background,
+	_error_dialog_channel = 0,
+	_gameshell_dialog_channel,
+	_gameshell_screen_channel,
+	_gameshell_background_channel,
 	k_number_of_user_interface_channels
 };
 

@@ -147,7 +147,6 @@ void biped_get_autoaim_pill(long biped_index, real_point3d *base, real_vector3d 
 bool biped_fix_position(long biped_index, long line_of_site_object_index, real_point3d const *new_position, real_point3d *final_position, real max_radius_fudge_factor, bool fix_below_new_position, bool dont_teleport, bool use_radius_as_multiplier);
 void biped_render_debug(long biped_index);
 bool biped_approximate_surface_index(long biped_index, real_point3d *surface_point, long *surface_index, long *object_index, unsigned long *bsp_reference);
-void biped_reset_pathfinding_location(long biped_index);
 void biped_find_pathfinding_location(long biped_index, long *surface_index, long *sector_index, real_point3d *pathfinding_point);
 bool biped_verify_surface_reference(long surface_index, long object_index, long bsp_reference);
 void biped_stop_melee_attack(long biped_index);

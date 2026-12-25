@@ -18,8 +18,7 @@ enum
 	MAXIMUM_MULTIPLAYER_PLAYERS = 16,
 	k_maximum_campaign_players = 2,
 	k_maximum_players = 16,
-	MAXIMUM_PLAYERS_PER_GAME = k_maximum_players,
-	k_maximum_machines = 16
+	MAXIMUM_PLAYERS_PER_GAME = k_maximum_players
 };
 
 enum e_game_mode
@@ -68,11 +67,6 @@ struct game_options;
 struct network_player;
 
 /* ---------- types */
-
-struct s_player_identifier
-{
-	byte identifier[12];
-};
 
 struct s_player_configuration
 {

@@ -146,6 +146,7 @@ static bool biped_state_allows_mode_inverse_kinematics(string_id state_name);
 static bool biped_allows_weapon_inverse_kinematics(long biped_index);
 static bool biped_find_surface(long biped_index, real ground_distance, real_vector3d const *ground_direction, real_point3d *surface_point, real_vector3d *surface_normal, long *surface_index, long *object_index, unsigned long *bsp_reference);
 static void biped_verify_object_vectors(long biped_index, char const *debug_string);
+static void biped_reset_pathfinding_location(long biped_index);
 static void biped_update_turning(long biped_index, unit_animation_update_data *animation);
 static void biped_update_moving(long biped_index, unit_animation_update_data *animation);
 static real biped_get_sprint_speed_scale(long biped_index, biped_datum *biped);
@@ -1181,7 +1182,7 @@ static bool biped_find_surface(long biped_index, real ground_distance, real_vect
 	return success;
 }
 
-void biped_reset_pathfinding_location(long biped_index)
+static void biped_reset_pathfinding_location(long biped_index)
 {
 	biped_datum *biped = biped_get(biped_index);
 

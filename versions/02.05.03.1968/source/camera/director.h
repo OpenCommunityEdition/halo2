@@ -94,8 +94,6 @@ short director_camera_deterministic(long unit_index, real_point3d *position, rea
 short director_desired_perspective(long unit_index, short *seat_state);
 void director_script_camera(bool enabled);
 short director_get_perspective(long user_index);
-void director_choose_game_perspective(long user_index, bool force);
-void director_set_camera(long user_index, camera_update_proc camera_proc, bool interpolate);
 
 /* ---------- globals */
 

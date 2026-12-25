@@ -131,6 +131,8 @@ struct s_director_globals
 /* ---------- prototypes */
 
 static s_director *director_get(long user_index);
+static void director_choose_game_perspective(long user_index, bool force);
+static void director_set_camera(long user_index, camera_update_proc camera_proc, bool interpolate);
 static void director_choose_camera(long user_index, bool initialize, bool key);
 static void director_set_flying_camera_direct(real_point3d const *position, real_vector3d const *forward, real_vector3d const *up, real field_of_view);
 static void director_choose_camera_game(long user_index, bool initialize, bool key);
@@ -549,7 +551,7 @@ void director_script_camera(bool enabled)
 	}
 }
 
-void director_choose_game_perspective(long user_index, bool force)
+static void director_choose_game_perspective(long user_index, bool force)
 {
 	s_director *director = director_get(user_index);
 	long unit_index = player_control_get_unit_index(user_index);
@@ -679,7 +681,7 @@ static void director_choose_camera_script_camera_record(long user_index, bool in
 	}
 }
 
-void director_set_camera(long user_index, camera_update_proc camera_proc, bool interpolate)
+static void director_set_camera(long user_index, camera_update_proc camera_proc, bool interpolate)
 {
 	s_director *director = director_get(user_index);
 

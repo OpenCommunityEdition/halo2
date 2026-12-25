@@ -146,11 +146,6 @@ public:
 
 	bool test(long index) const;
 
-	unsigned long const *get_bits_direct() const
-	{
-		return m_flags;
-	}
-
 	static long const MAX_COUNT = k_maximum_count;
 
 private:

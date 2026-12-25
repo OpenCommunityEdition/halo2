@@ -111,6 +111,12 @@ All functions match and all variables that can be compared have the original's v
   one, its text and line are inferred, and a comment says so (seven places: four in `tool`'s own files, two in
   `animations/animation_graph_definitions.cpp`, one in `sapien/scenario_light_volume_game_view_message_handler.cpp`).
 - **Structure members** that no function uses come from 2004 or Halo 1, or are called `unknown_XX`.
+- **Static variables** are in none of the maps, so their names come from Halo 1 or 2004 or are invented, and the addresses do not show whether
+  a variable directly behind a `*_globals` structure is its last member or a static of its own. In `cseries/profile.cpp` `sort_mode` and
+  `summary_mode` are members of `profile_globals`, because `profile_dump` of `blam` only matches with the first as a member, and the second then
+  lies inside the structure's size. The two versions of September 2004 have the same two variables at the same place behind `profile_globals`,
+  there still as the statics `g_profile_sort_mode` and `g_profile_summary_mode`: candidates for members, but Halo 3 has a variable
+  `g_profile_summary_mode` of its own.
 - **String ids**: the strings are not in the executable. Names were chosen by their length and order in `string_ids.h`.
 - **Folders** of 16 files are guesses, because no assertion names them and neither the game of 2004 nor Halo 1 has a file of that name:
   most of `ai/behavior_*`, `damage_resistance_definitions`, `particle_variable_definitions`, `user_interface_process`,

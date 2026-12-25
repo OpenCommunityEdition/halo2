@@ -117,7 +117,7 @@ void convert_geometry_subparts(tag_block *subparts, tag_block const *parts);
 static bool convert_geometry_section(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 static bool geometry_is_prebuilt(void);
 static void geometry_postprocess_compute_lod_mipmap_magic_numbers(geometry_section *geometry, geometry_section_info const *section_info);
-static bool geometry_postprocess_write_lightmap_vertex_buffer(long tag_index, geometry_section *geometry, geometry_section_info const *section_info, long lighting_flag, long vertex_buffer_index);
+static bool geometry_postprocess_write_lightmap_vertex_buffer(long lighting_flag, geometry_section *geometry, geometry_section_info const *section_info, long tag_index, long vertex_buffer_index);
 static bool geometry_postprocess_precompress_raw_vertices(geometry_section *geometry, geometry_section_info const *section_info);
 static bool geometry_postprocess_write_vertex_buffers(long tag_index, geometry_section *geometry, geometry_section_info const *section_info);
 static bool geometry_postprocess_create_vertex_buffer(long tag_index, rasterizer_vertex_buffer *vertex_buffer, rasterizer_vertex_declaration const *declaration, long vertex_count, long actual_vertex_offset, long default_vertex_offset);
@@ -872,17 +872,17 @@ bool geometry_postprocess(long tag_index, geometry_section *geometry, geometry_s
 		vertex_buffer_index = NUMBER_OF_GEOMETRY_VERTEX_BUFFERS;
 		if (TEST_FLAG(section_info->section_lighting_flags, _geometry_section_has_lightmap_texcoords_bit))
 		{
-			success = success && geometry_postprocess_write_lightmap_vertex_buffer(tag_index, geometry, section_info, _geometry_section_has_lightmap_texcoords_bit, vertex_buffer_index);
+			success = success && geometry_postprocess_write_lightmap_vertex_buffer(_geometry_section_has_lightmap_texcoords_bit, geometry, section_info, tag_index, vertex_buffer_index);
 			vertex_buffer_index++;
 		}
 		if (TEST_FLAG(section_info->section_lighting_flags, _geometry_section_has_lightmap_incident_radiosity_bit))
 		{
-			success = success && geometry_postprocess_write_lightmap_vertex_buffer(tag_index, geometry, section_info, _geometry_section_has_lightmap_incident_radiosity_bit, vertex_buffer_index);
+			success = success && geometry_postprocess_write_lightmap_vertex_buffer(_geometry_section_has_lightmap_incident_radiosity_bit, geometry, section_info, tag_index, vertex_buffer_index);
 			vertex_buffer_index++;
 		}
 		if (TEST_FLAG(section_info->section_lighting_flags, _geometry_section_has_lightmap_colors_bit))
 		{
-			success = success && geometry_postprocess_write_lightmap_vertex_buffer(tag_index, geometry, section_info, _geometry_section_has_lightmap_colors_bit, vertex_buffer_index);
+			success = success && geometry_postprocess_write_lightmap_vertex_buffer(_geometry_section_has_lightmap_colors_bit, geometry, section_info, tag_index, vertex_buffer_index);
 			vertex_buffer_index++;
 		}
 	}
@@ -1001,7 +1001,7 @@ static void geometry_postprocess_compute_lod_mipmap_magic_numbers(geometry_secti
 	}
 }
 
-static bool geometry_postprocess_write_lightmap_vertex_buffer(long tag_index, geometry_section *geometry, geometry_section_info const *section_info, long lighting_flag, long vertex_buffer_index)
+static bool geometry_postprocess_write_lightmap_vertex_buffer(long lighting_flag, geometry_section *geometry, geometry_section_info const *section_info, long tag_index, long vertex_buffer_index)
 {
 	bool success = true;
 	bool compressed = TEST_FLAG(section_info->geometry_compression_flags, _geometry_compression_secondary_texcoord_bit);
@@ -1016,17 +1016,17 @@ static bool geometry_postprocess_write_lightmap_vertex_buffer(long tag_index, ge
 		{
 			case _geometry_section_has_lightmap_texcoords_bit:
 			{
-				if (compressed)
-				{
-					declaration = rasterizer_vertex_get_declaration(_rasterizer_vertex_declaration_secondary_texcoord_compressed);
-					byte stride = rasterizer_vertex_get_stride_from_declaration(declaration);
-					match_assert(THIS_FILE, 1496, stride== sizeof(compressed_lightmap_uv));
-				}
-				else
+				if (!compressed)
 				{
 					declaration = rasterizer_vertex_get_declaration(_rasterizer_vertex_declaration_secondary_texcoord);
 					byte stride = rasterizer_vertex_get_stride_from_declaration(declaration);
 					match_assert(THIS_FILE, 1490, stride== sizeof(real_vector2d));
+				}
+				else
+				{
+					declaration = rasterizer_vertex_get_declaration(_rasterizer_vertex_declaration_secondary_texcoord_compressed);
+					byte stride = rasterizer_vertex_get_stride_from_declaration(declaration);
+					match_assert(THIS_FILE, 1496, stride== sizeof(compressed_lightmap_uv));
 				}
 				break;
 			}
@@ -1066,7 +1066,12 @@ static bool geometry_postprocess_write_lightmap_vertex_buffer(long tag_index, ge
 					{
 						case _geometry_section_has_lightmap_texcoords_bit:
 						{
-							if (compressed)
+							if (!compressed)
+							{
+								((real_point2d *)data)[vertex_index] = vertex->primary_lightmap_texcoord;
+								bytes_written += sizeof(real_point2d);
+							}
+							else
 							{
 								compressed_lightmap_uv *uv = (compressed_lightmap_uv *)data + vertex_index;
 
@@ -1074,16 +1079,13 @@ static bool geometry_postprocess_write_lightmap_vertex_buffer(long tag_index, ge
 								uv->v = compress_real_to_int16_clamp(vertex->primary_lightmap_texcoord.y);
 								bytes_written += sizeof(compressed_lightmap_uv);
 							}
-							else
-							{
-								((real_point2d *)data)[vertex_index] = vertex->primary_lightmap_texcoord;
-								bytes_written += sizeof(real_point2d);
-							}
 							break;
 						}
 						case _geometry_section_has_lightmap_incident_radiosity_bit:
 						{
-							((unsigned long *)data)[vertex_index] = compress_real_vector3d_to_int32_clamp(&vertex->primary_lightmap_incident_direction);
+							unsigned long *incident_direction = (unsigned long *)data + vertex_index;
+
+							*incident_direction = compress_real_vector3d_to_int32_clamp(&vertex->primary_lightmap_incident_direction);
 							bytes_written += sizeof(unsigned long);
 							break;
 						}

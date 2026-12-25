@@ -231,22 +231,22 @@ void c_lightmap_intermediate_geometry::find_shared_edges(void)
 						bool shared = false;
 						long other_side = get_filled_triangle_side(other_edge_index, other_edge->m_triangle_indices[0]);
 
-						if (csmemcmp(&m_vertices[edge->m_vertex_indices[0]].m_position, &m_vertices[other_edge->m_vertex_indices[0]].m_position, sizeof(real_point3d)) == 0
-							&& csmemcmp(&m_vertices[edge->m_vertex_indices[1]].m_position, &m_vertices[other_edge->m_vertex_indices[1]].m_position, sizeof(real_point3d)) == 0
-							&& csmemcmp(&m_vertices[edge->m_vertex_indices[0]].m_texcoord, &m_vertices[other_edge->m_vertex_indices[0]].m_texcoord, sizeof(real_point2d)) == 0
-							&& csmemcmp(&m_vertices[edge->m_vertex_indices[1]].m_texcoord, &m_vertices[other_edge->m_vertex_indices[1]].m_texcoord, sizeof(real_point2d)) == 0
-							&& dot_product3d(&m_vertices[edge->m_vertex_indices[0]].m_normal, &m_vertices[other_edge->m_vertex_indices[0]].m_normal) > MINIMUM_SHARED_EDGE_NORMAL_DOT_PRODUCT
-							&& dot_product3d(&m_vertices[edge->m_vertex_indices[1]].m_normal, &m_vertices[other_edge->m_vertex_indices[1]].m_normal) > MINIMUM_SHARED_EDGE_NORMAL_DOT_PRODUCT
+						if (csmemcmp(&m_vertices.begin()[edge->m_vertex_indices[0]].m_position, &m_vertices.begin()[other_edge->m_vertex_indices[0]].m_position, sizeof(real_point3d)) == 0
+							&& csmemcmp(&m_vertices.begin()[edge->m_vertex_indices[1]].m_position, &m_vertices.begin()[other_edge->m_vertex_indices[1]].m_position, sizeof(real_point3d)) == 0
+							&& csmemcmp(&m_vertices.begin()[edge->m_vertex_indices[0]].m_texcoord, &m_vertices.begin()[other_edge->m_vertex_indices[0]].m_texcoord, sizeof(real_point2d)) == 0
+							&& csmemcmp(&m_vertices.begin()[edge->m_vertex_indices[1]].m_texcoord, &m_vertices.begin()[other_edge->m_vertex_indices[1]].m_texcoord, sizeof(real_point2d)) == 0
+							&& dot_product3d(&m_vertices.begin()[edge->m_vertex_indices[0]].m_normal, &m_vertices.begin()[other_edge->m_vertex_indices[0]].m_normal) > MINIMUM_SHARED_EDGE_NORMAL_DOT_PRODUCT
+							&& dot_product3d(&m_vertices.begin()[edge->m_vertex_indices[1]].m_normal, &m_vertices.begin()[other_edge->m_vertex_indices[1]].m_normal) > MINIMUM_SHARED_EDGE_NORMAL_DOT_PRODUCT
 							&& side != other_side)
 						{
 							shared = true;
 						}
-						else if (csmemcmp(&m_vertices[edge->m_vertex_indices[0]].m_position, &m_vertices[other_edge->m_vertex_indices[1]].m_position, sizeof(real_point3d)) == 0
-							&& csmemcmp(&m_vertices[edge->m_vertex_indices[1]].m_position, &m_vertices[other_edge->m_vertex_indices[0]].m_position, sizeof(real_point3d)) == 0
-							&& csmemcmp(&m_vertices[edge->m_vertex_indices[0]].m_texcoord, &m_vertices[other_edge->m_vertex_indices[1]].m_texcoord, sizeof(real_point2d)) == 0
-							&& csmemcmp(&m_vertices[edge->m_vertex_indices[1]].m_texcoord, &m_vertices[other_edge->m_vertex_indices[0]].m_texcoord, sizeof(real_point2d)) == 0
-							&& dot_product3d(&m_vertices[edge->m_vertex_indices[0]].m_normal, &m_vertices[other_edge->m_vertex_indices[1]].m_normal) > MINIMUM_SHARED_EDGE_NORMAL_DOT_PRODUCT
-							&& dot_product3d(&m_vertices[edge->m_vertex_indices[1]].m_normal, &m_vertices[other_edge->m_vertex_indices[0]].m_normal) > MINIMUM_SHARED_EDGE_NORMAL_DOT_PRODUCT
+						else if (csmemcmp(&m_vertices.begin()[edge->m_vertex_indices[0]].m_position, &m_vertices.begin()[other_edge->m_vertex_indices[1]].m_position, sizeof(real_point3d)) == 0
+							&& csmemcmp(&m_vertices.begin()[edge->m_vertex_indices[1]].m_position, &m_vertices.begin()[other_edge->m_vertex_indices[0]].m_position, sizeof(real_point3d)) == 0
+							&& csmemcmp(&m_vertices.begin()[edge->m_vertex_indices[0]].m_texcoord, &m_vertices.begin()[other_edge->m_vertex_indices[1]].m_texcoord, sizeof(real_point2d)) == 0
+							&& csmemcmp(&m_vertices.begin()[edge->m_vertex_indices[1]].m_texcoord, &m_vertices.begin()[other_edge->m_vertex_indices[0]].m_texcoord, sizeof(real_point2d)) == 0
+							&& dot_product3d(&m_vertices.begin()[edge->m_vertex_indices[0]].m_normal, &m_vertices.begin()[other_edge->m_vertex_indices[1]].m_normal) > MINIMUM_SHARED_EDGE_NORMAL_DOT_PRODUCT
+							&& dot_product3d(&m_vertices.begin()[edge->m_vertex_indices[1]].m_normal, &m_vertices.begin()[other_edge->m_vertex_indices[0]].m_normal) > MINIMUM_SHARED_EDGE_NORMAL_DOT_PRODUCT
 							&& side == other_side)
 						{
 							std::swap(other_edge->m_vertex_indices[0], other_edge->m_vertex_indices[1]);

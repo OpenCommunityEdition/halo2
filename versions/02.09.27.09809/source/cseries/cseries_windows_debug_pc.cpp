@@ -53,7 +53,6 @@ static c_static_stack<c_static_string<256>, k_maximum_crash_related_files> g_cra
 bool create_windows_minidump(_EXCEPTION_POINTERS *exception_pointers, bool interactive)
 {
 	bool success = false;
-	bool dump_written = false;
 	char const *result_message = NULL;
 	s_file_reference minidump_file;
 	s_file_reference stream_file;
@@ -70,11 +69,7 @@ bool create_windows_minidump(_EXCEPTION_POINTERS *exception_pointers, bool inter
 	}
 
 	minidump_write_dump = (minidump_write_dump_proc)get_library_procedure("dbghelp.dll", "MiniDumpWriteDump");
-	if (!minidump_write_dump)
-	{
-		result_message = "can't dump";
-	}
-	else
+	if (minidump_write_dump)
 	{
 		char file_name[MAX_PATH];
 		char message[MAX_PATH];
@@ -96,10 +91,10 @@ bool create_windows_minidump(_EXCEPTION_POINTERS *exception_pointers, bool inter
 
 				if (strncmp(shell_get_target(), "guerilla", 8) == 0)
 				{
+					dump_type = MiniDumpWithFullMemory;
 					include_debug_memory = false;
 					include_runtime_state = false;
 					include_game_state = false;
-					dump_type = MiniDumpWithFullMemory;
 				}
 				else
 				{
@@ -113,7 +108,7 @@ bool create_windows_minidump(_EXCEPTION_POINTERS *exception_pointers, bool inter
 				if (minidump_write_dump(GetCurrentProcess(), GetCurrentProcessId(), file, dump_type, exception_pointers ? &exception_information : NULL, NULL, NULL))
 				{
 					csnzprintf(message, sizeof(message), "Saved dump file to '%s'", file_name);
-					dump_written = true;
+					success = true;
 				}
 				else
 				{
@@ -123,7 +118,7 @@ bool create_windows_minidump(_EXCEPTION_POINTERS *exception_pointers, bool inter
 				result_message = message;
 				CloseHandle(file);
 
-				if (dump_written && (include_debug_memory || include_runtime_state || include_game_state))
+				if (success && (include_debug_memory || include_runtime_state || include_game_state))
 				{
 					long memory_block_count = 0;
 
@@ -161,8 +156,6 @@ bool create_windows_minidump(_EXCEPTION_POINTERS *exception_pointers, bool inter
 						stream.write_memory_block_to_stream(buffer, buffer_size);
 					}
 				}
-
-				success = dump_written;
 			}
 			else
 			{
@@ -170,6 +163,10 @@ bool create_windows_minidump(_EXCEPTION_POINTERS *exception_pointers, bool inter
 				result_message = message;
 			}
 		}
+	}
+	else
+	{
+		result_message = "can't dump";
 	}
 
 	if (interactive && result_message)

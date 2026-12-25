@@ -59,7 +59,7 @@ struct tag_block_definition;
 class c_geometry_block_cache_interface
 {
 public:
-	virtual long align_size(long size) = 0;
+	virtual long round_up_read_size(long size) = 0;
 	virtual void *get_scratch_space(long size, long *actual_size) = 0;
 	virtual bool write(long cache_file_type, void const *data, long size, long *offset) = 0;
 };

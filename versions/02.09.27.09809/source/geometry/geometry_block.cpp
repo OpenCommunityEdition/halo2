@@ -70,7 +70,7 @@ class c_dynamic_cache_file_interface :
 	public c_geometry_block_cache_interface
 {
 public:
-	virtual long align_size(long size)
+	virtual long round_up_read_size(long size)
 	{
 		return align_address(size, 9);
 	}

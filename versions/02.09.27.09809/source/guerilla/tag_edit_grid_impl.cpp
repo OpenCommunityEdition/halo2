@@ -25,6 +25,7 @@
 #include "guerilla/tag_template_information.h"
 #include "guerilla/tags_source_safe.h"
 #include "memory/array.h"
+#include "networking/tools/remote_command.h"
 #include "source_control/source_control.h"
 #include "tag_files/files.h"
 #include "tag_files/tag_files.h"
@@ -79,6 +80,7 @@ enum
 long tag_block_duplicate_element(tag_block* block, long element_index);
 
 long get_cell_click_character(edit_grid_ui_state* ui_state, long row, long column, field_information* field, void* data, CRect const& cell_rect, CPoint point, long button);
+CString get_cell_tip_text(edit_grid_ui_state* ui_state, long row, long column, field_information* field, CRect const& cell_rect, CPoint point);
 
 /* ---------- globals */
 
@@ -197,7 +199,7 @@ public:
 		header_cell.reset(new tag_header_grid_cell(&header_canvas, button_names, buttons_end - buttons_begin));
 		field_cell.reset(new tag_field_grid_cell(this, cell_canvas.get(), header_canvas.GetColumnHeaderSize()));
 
-		InsertColumn(NULL);
+		InsertColumn("");
 		SetColumnWidth(0, 1);
 		SetFixedColumnCount(1);
 		SetFixedRowCount(2);
@@ -220,7 +222,7 @@ public:
 		{
 			match_assert(THIS_FILE, 282, ui_state->get_field_info(field_info_index));
 
-			int row = InsertRow(NULL);
+			int row = InsertRow("");
 			int height = edit_grid_get_cell_height(*this, field_info, NULL, m_cellDefault);
 
 			SetRowHeight(row, height);
@@ -502,22 +504,24 @@ public:
 
 	virtual CString GetCellTipText(int row, int column)
 	{
+		CString text;
+
 		if (row >= GetFixedRowCount())
 		{
 			long logical_row = physical_row_to_logical_row(row);
 
 			if (PIN(logical_row, 0, row_tip_texts.size() - 1) == logical_row && column == 0)
 			{
-				LPCTSTR text = *(row_tip_texts.begin() + logical_row);
-
-				if (text)
-				{
-					return text;
-				}
+				text = *(row_tip_texts.begin() + logical_row);
 			}
 		}
 
-		return CGridCtrl::GetCellTipText(row, column);
+		if (text.IsEmpty())
+		{
+			text = CGridCtrl::GetCellTipText(row, column);
+		}
+
+		return text;
 	}
 
 	virtual BOOL GetCellTipTextRect(int row, int column, LPRECT rect)
@@ -682,19 +686,43 @@ public:
 		return this;
 	}
 
-	void update_tip_text()
+	CString get_tip_text(const CCellID& cell, CPoint point)
 	{
-		CPoint point(GetMessagePos());
-		ScreenToClient(&point);
+		CRect cell_rect;
 
-		CCellID cell = GetCellFromPt(point);
-		CGridCellBase* grid_cell = GetCell(cell.row, cell.col);
-		tag_header_grid_cell* header = dynamic_cast<tag_header_grid_cell*>(grid_cell);
+		GetCellRect(cell.row, cell.col, &cell_rect);
+
+		if (cell.row >= GetFixedRowCount() && cell.col >= GetFixedColumnCount())
+		{
+			long logical_row = physical_row_to_logical_row(cell.row);
+			long logical_column = physical_column_to_logical_column(cell.col);
+
+			return get_cell_tip_text(get_ui_state(), logical_row, logical_column, get_ui_state()->get_field_info(logical_row), cell_rect, point);
+		}
+
+		return CString();
+	}
+
+	void update_tip_text(CPoint point)
+	{
+		CPoint message_point(GetMessagePos());
+		ScreenToClient(&message_point);
+
+		CCellID cell = GetCellFromPt(message_point);
+		tag_header_grid_cell* header = dynamic_cast<tag_header_grid_cell*>(GetCell(cell.row, cell.col));
+		CString text;
 
 		if (header)
 		{
-			CString text = header->GetButtonTipText();
+			text = header->GetButtonTipText();
+		}
+		else
+		{
+			text = get_tip_text(cell, point);
+		}
 
+		if (!text.IsEmpty())
+		{
 			if (text != tip_text)
 			{
 				CToolInfo tool_info;
@@ -731,7 +759,7 @@ public:
 	afx_msg void OnMouseMove(UINT flags, CPoint point)
 	{
 		CGridCtrl::OnMouseMove(flags, point);
-		update_tip_text();
+		update_tip_text(point);
 	}
 
 	afx_msg LRESULT OnXButtonDown(WPARAM wParam, LPARAM lParam)
@@ -915,6 +943,12 @@ public:
 
 	virtual ~tag_edit_grid_impl()
 	{
+		long tag_count = tag_ui_state->get_tag_count();
+
+		for (long column = 0; column < tag_count; ++column)
+		{
+			tags_interface::tag_remove_notify_callback(tag_ui_state->get_tag_index_from_column(column), update_on_ss_notification, this);
+		}
 	}
 
 	virtual void set_template_block_offset(__int64 block_offset)
@@ -1013,7 +1047,7 @@ public:
 					++next_column;
 				}
 
-				match_assert(THIS_FILE, 1180, saved_tag_index==tag_ui_state->get_tag_index_from_column(next_column));
+				match_assert(THIS_FILE, 1274, saved_tag_index==tag_ui_state->get_tag_index_from_column(next_column));
 
 				if (tags_interface::tag_get_modified(saved_tag_index) && !tag_ui_state->save_tag(next_column))
 				{
@@ -1529,6 +1563,32 @@ private:
 		}
 	}
 
+	afx_msg void OnEditPlaceTag()
+	{
+		if (check_xbox_connection())
+		{
+			tag_select_dialog dialog;
+			long tag_count = get_valid_tag_count();
+
+			for (long column = 0; column < tag_count; ++column)
+			{
+				dialog.m_tags.push_back(get_valid_tag_index(column));
+			}
+
+			if (tag_count > 0 && (tag_count == 1 || dialog.DoModal() == IDOK))
+			{
+				long selected_tag_count = dialog.m_tags.size();
+
+				for (long selected_tag = 0; selected_tag < selected_tag_count; ++selected_tag)
+				{
+					long tag_index = dialog.m_tags[selected_tag];
+
+					remote_tag_placement(tag_get_group_tag(tag_index), tag_get_name(tag_index));
+				}
+			}
+		}
+	}
+
 	afx_msg void OnUpdateSourceControlShowHistory(CCmdUI* command_ui)
 	{
 		BOOL enable = std::count_if(source_safe_objects.begin(), source_safe_objects.end(), tag_ss_exists) == 1;
@@ -2023,6 +2083,10 @@ protected:
 				set_template(reference ? tags_interface::tag_open_weak(reference->group_tag, reference->name) : NONE);
 				get_ui_state()->reset();
 				frame->set_document_name(path_from_name_and_group(tag_get_name(template_owner_index), tag_group_get(tag_get_group_tag(template_owner_index))));
+
+				/* both numbers are asked for and not used */
+				get_ui_state()->get_row_count();
+				static_cast<edit_grid_visual_state*>(this)->get_row_count();
 				template_changed = true;
 			}
 
@@ -2171,6 +2235,7 @@ BEGIN_MESSAGE_MAP(tag_edit_grid_impl, edit_grid_impl_base)
 	ON_WM_SETFOCUS()
 	ON_UPDATE_COMMAND_UI(ID_FILE_SAVE_AS, OnUpdateFileSaveAs)
 	ON_COMMAND(ID_FILE_SAVE_AS, OnFileSaveAs)
+	ON_COMMAND(ID_EDIT_PLACE_TAG, OnEditPlaceTag)
 END_MESSAGE_MAP()
 
 BEGIN_MESSAGE_MAP(block_edit_grid_impl, edit_grid_impl_base)

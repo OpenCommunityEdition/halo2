@@ -321,7 +321,10 @@ public:
 			real_vector3d direction = transform.up;
 
 			center = point_attribute->get_value(*light);
-			point_from_line3d(&center, &direction, distance_attribute->get_value(*light), &center);
+
+			double distance = distance_attribute->get_value(*light);
+
+			point_from_line3d(&center, &direction, distance, &center);
 			plane3d_from_point_and_normal(&plane, &center, &direction);
 		}
 

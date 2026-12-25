@@ -6360,19 +6360,24 @@ bool c_model_animation_graph::write_to_cache(long graph_index, c_tag_file_cache_
 		temp_animation_cache.clear();
 		build_animation_cache(graph_index, &temp_animation_cache);
 
-		for (long block_index = 0; block_index < animation_cache_blocks.count; block_index++)
+		bool success = true;
+
+		for (long block_index = 0; success && block_index < animation_cache_blocks.count; block_index++)
 		{
 			s_animation_block_info *animation_block = TAG_BLOCK_GET_ELEMENT(&animation_cache_blocks, block_index, s_animation_block_info);
 
 			if (animation_block->animation_block_size > 0)
 			{
-				unsigned long cache_file_offset = 0;
-
 				match_assert(THIS_FILE, 7655, animation_block->animation_block_size + animation_block->animation_block_offset <= temp_animation_cache.size());
 
-				if (!tag_file_cache_writer->write_data(6, temp_animation_cache.elements + animation_block->animation_block_offset, animation_block->animation_block_size, &cache_file_offset))
+				unsigned long cache_file_offset = 0;
+
+				byte const *block_data = temp_animation_cache.elements + animation_block->animation_block_offset;
+
+				if (!tag_file_cache_writer->write_data(6, block_data, animation_block->animation_block_size, &cache_file_offset))
 				{
 					error(_error_category_animation, _error_silent, "failed to add animation graph to dynamic cache file.\n");
+					success = false;
 					break;
 				}
 

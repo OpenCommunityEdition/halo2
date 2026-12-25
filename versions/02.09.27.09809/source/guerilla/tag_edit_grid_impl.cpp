@@ -239,7 +239,7 @@ public:
 	{
 		if (GetRowCount())
 		{
-			CCellID top_left_cell = m_idTopLeftCell;
+			CCellID current_cell = m_idCurrentCell;
 			field_information* field_info;
 
 			for (long field_info_index = 0; (field_info = get_ui_state()->get_field_info(field_info_index)) != NULL && field_info_index < GetRowCount(); field_info_index++)
@@ -267,9 +267,9 @@ public:
 				}
 			}
 
-			if (top_left_cell.row >= 0 && top_left_cell.col >= 0)
+			if (current_cell.row >= 0 && current_cell.col >= 0)
 			{
-				EnsureVisible(top_left_cell);
+				EnsureVisible(current_cell);
 			}
 		}
 	}
@@ -1285,6 +1285,11 @@ private:
 		return object.get() && object->exists();
 	}
 
+	static bool tag_ss_can_write(boost::shared_ptr<tag_source_safe_object> object)
+	{
+		return object.get() && object->can_write();
+	}
+
 	static bool tag_ss_can_checkin(boost::shared_ptr<tag_source_safe_object> object)
 	{
 		return object.get() && object->is_checked_out_to_me();
@@ -1481,7 +1486,9 @@ private:
 			{
 				if (tags_interface::tag_save(tag_index, new_name))
 				{
-					frame->set_document_name(path_from_name_and_group(tag_get_name(tag_index), tag_group_get(tag_get_group_tag(tag_index))));
+					CString document_name = path_from_name_and_group(tag_get_name(tag_index), tag_group_get(tag_get_group_tag(tag_index)));
+
+					frame->set_document_name(document_name);
 				}
 				else
 				{
@@ -1535,9 +1542,11 @@ private:
 		{
 			boost::shared_ptr<tag_source_safe_object> object = source_safe_objects[column];
 
-			if (tag_ss_can_checkin(object))
+			if (tag_ss_can_write(object))
 			{
-				tag_get_full_path(tag_ui_state->get_tag_index_from_column(column), paths.element(paths.new_element_index()));
+				long tag_index = tag_ui_state->get_tag_index_from_column(column);
+
+				tag_get_full_path(tag_index, paths.element(paths.new_element_index()));
 				object->save();
 			}
 		}
@@ -1552,7 +1561,7 @@ private:
 			{
 				boost::shared_ptr<tag_source_safe_object> object = source_safe_objects[column];
 
-				if (tag_ss_can_checkin(object))
+				if (tag_ss_can_write(object))
 				{
 					object->sync();
 				}
@@ -1560,6 +1569,22 @@ private:
 
 			Invalidate();
 			frame->refresh();
+		}
+	}
+
+	afx_msg void OnEditHoldTag()
+	{
+		if (get_valid_tag_count() == 1)
+		{
+			tags_interface::tag_hold(get_first_valid_tag_index());
+		}
+	}
+
+	afx_msg void OnEditFetchTag()
+	{
+		if (get_valid_tag_count() == 1 && tags_interface::tag_fetch(get_first_valid_tag_index()))
+		{
+			Invalidate(FALSE);
 		}
 	}
 
@@ -1841,11 +1866,7 @@ protected:
 			tag_block* block = path->get_block();
 			long element_count = block ? block->count : 0;
 
-			if (GetColumnCount() - GetFixedColumnCount() == element_count)
-			{
-				Invalidate();
-			}
-			else
+			if (GetColumnCount() - GetFixedColumnCount() != element_count)
 			{
 				SetColumnCount(GetFixedColumnCount());
 
@@ -1857,6 +1878,10 @@ protected:
 				AutoSizeColumns();
 				Invalidate();
 				ResetScrollBars();
+			}
+			else
+			{
+				Invalidate();
 			}
 		}
 	}
@@ -2082,7 +2107,10 @@ protected:
 
 				set_template(reference ? tags_interface::tag_open_weak(reference->group_tag, reference->name) : NONE);
 				get_ui_state()->reset();
-				frame->set_document_name(path_from_name_and_group(tag_get_name(template_owner_index), tag_group_get(tag_get_group_tag(template_owner_index))));
+
+				CString document_name = path_from_name_and_group(tag_get_name(template_owner_index), tag_group_get(tag_get_group_tag(template_owner_index)));
+
+				frame->set_document_name(document_name);
 
 				/* both numbers are asked for and not used */
 				get_ui_state()->get_row_count();
@@ -2235,6 +2263,8 @@ BEGIN_MESSAGE_MAP(tag_edit_grid_impl, edit_grid_impl_base)
 	ON_WM_SETFOCUS()
 	ON_UPDATE_COMMAND_UI(ID_FILE_SAVE_AS, OnUpdateFileSaveAs)
 	ON_COMMAND(ID_FILE_SAVE_AS, OnFileSaveAs)
+	ON_COMMAND(ID_EDIT_HOLD_TAG, OnEditHoldTag)
+	ON_COMMAND(ID_EDIT_FETCH_TAG, OnEditFetchTag)
 	ON_COMMAND(ID_EDIT_PLACE_TAG, OnEditPlaceTag)
 END_MESSAGE_MAP()
 
@@ -2255,7 +2285,7 @@ END_MESSAGE_MAP()
 
 /* ---------- code */
 
-static tag_edit_grid_impl* create_tag_with_template_edit_grid(tag_grid_frame_facade* frame, const CRect& rect, CWnd* parent, int id, unsigned long style, unsigned long extended_style, const s_tag_grid_definition* definition, const s_tag_template_definition* template_definition)
+tag_edit_grid_impl* create_tag_with_template_edit_grid(tag_grid_frame_facade* frame, const CRect& rect, CWnd* parent, int id, unsigned long style, unsigned long extended_style, const s_tag_grid_definition* definition, const s_tag_template_definition* template_definition)
 {
 	c_tag_template_interface* new_interface = template_definition && template_definition->create_interface ? template_definition->create_interface() : NULL;
 	boost::shared_ptr<c_tag_template_interface> template_interface(new_interface);

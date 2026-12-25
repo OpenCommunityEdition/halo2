@@ -3202,3 +3202,4 @@ _profile_color_table = 0x007E5DC8 player_profile.obj size:0x48
 ?game_variant_write@@YA_NJPAUgame_variant@@@Z = 0x001F5040 game_variant.obj
 ?game_variant_write_thread_proc@@YAJPAX@Z = 0x001F5140 game_variant.obj
 _default_variant_building_functions = 0x007FFEA8 game_variant.obj size:0x68
+?first_time@?1??game_variants_enumerate_available_to_controller@@YAXDPAGQAJ@Z@4_NA = 0x007FFF10 game_variant.obj size:0x1

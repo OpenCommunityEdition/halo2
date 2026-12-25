@@ -703,9 +703,9 @@ void game_state_set_revert_time(void)
 
 static bool game_state_write_core(char const *name, void *buffer, unsigned long buffer_size)
 {
+	file_reference file;
 	bool success = false;
 	unsigned long error;
-	file_reference file;
 
 	game_state_get_core_file_reference(name, &file);
 	file_create_parent_directories_if_not_present(&file);
@@ -737,9 +737,9 @@ static void game_state_get_core_file_reference(char const *core_name, file_refer
 
 static bool game_state_read_core(char const *name, void *buffer, unsigned long buffer_size)
 {
+	file_reference file;
 	bool success = false;
 	unsigned long error;
-	file_reference file;
 
 	game_state_get_core_file_reference(name, &file);
 	if (file_open(&file, FLAG(_permission_read_bit), &error))

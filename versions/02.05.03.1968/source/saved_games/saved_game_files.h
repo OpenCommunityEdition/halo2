@@ -53,6 +53,9 @@ enum
 #define PLAYER_PROFILE_FILE_NAME "blam.sav"
 #define GAME_VARIANT_FILE_NAME "blam.var"
 
+#define saved_game_file_index_is_default(index) (((index) & FLAG(_saved_game_file_index_default_bit)) ? 1 : 0)
+#define saved_game_file_index_checksum_valid(index) (((index) & FLAG(_saved_game_file_index_checksum_valid_bit)) ? 1 : 0)
+
 /* ---------- forward declarations */
 
 struct file_reference;

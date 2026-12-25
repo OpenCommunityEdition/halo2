@@ -136,23 +136,21 @@ void player_profiles_enumerate_available_to_controller(char controller_index, wo
 
 long player_profile_new(char controller_index, wchar_t *const name)
 {
+	file_reference profile_file;
 	long player_profile_index = create_enumerated_saved_game_file(_saved_game_file_type_player_profile, controller_index, name);
 
 	if (player_profile_index != NONE)
 	{
-		file_reference profile_file;
-
 		if (saved_game_file_open(&profile_file, player_profile_index))
 		{
 			player_profile_block block;
-			long level;
 
 			build_default_profile(&block.profile, 0);
 			block.profile.flags = 0;
 			ustrnzcpy(block.profile.player_name, name, NUMBEROF(block.profile.player_name));
 
 			error(_error_silent, "### DEBUG unlocking all campaign levels for newly created profile");
-			for (level = 0; level < k_player_profile_single_player_level_count; level++)
+			for (long level = 0; level < k_player_profile_single_player_level_count; level++)
 			{
 				for (long difficulty = 0; difficulty < k_campaign_difficulty_levels_count; difficulty++)
 				{
@@ -248,16 +246,16 @@ real_rgb_color player_profile_get_rgb_color(long index)
 {
 	real_rgb_color color;
 	real scale;
-	long pixel;
+	long pixel32;
 
 	index = MIN(NUMBER_OF_PRIMARY_COLORS - 1, index);
 	index = MAX(0, index);
 
 	scale = 1.0f / 255.0f;
-	pixel = profile_color_table[index];
-	color.red = ((pixel >> 16) & 0xFF) * scale;
-	color.green = ((pixel >> 8) & 0xFF) * scale;
-	color.blue = (pixel & 0xFF) * scale;
+	pixel32 = profile_color_table[index];
+	color.red = ((pixel32 >> 16) & 0xFF) * scale;
+	color.green = ((pixel32 >> 8) & 0xFF) * scale;
+	color.blue = (pixel32 & 0xFF) * scale;
 
 	return color;
 }
@@ -325,11 +323,11 @@ void player_profile_get_highest_completed_solo_level(player_profile *profile, sh
 
 void player_profile_create_from_command_line(char const *name, short look_sensitivity, short primary_color_index, bool invert_look)
 {
-	wchar_t unicode_name[128];
+	wchar_t wide_name[128];
 	long player_profile_index;
 
-	usnzprintf(unicode_name, NUMBEROF(unicode_name), L"%hs", name);
-	player_profile_index = player_profile_new(0, unicode_name);
+	usnzprintf(wide_name, NUMBEROF(wide_name), L"%hs", name);
+	player_profile_index = player_profile_new(0, wide_name);
 	if (player_profile_index != NONE)
 	{
 		player_profile profile;
@@ -356,23 +354,23 @@ static void player_profile_create_default_profiles_on_disk(void)
 {
 	for (long i = 0; i < NUMBER_OF_DEFAULT_PROFILES; i++)
 	{
-		player_profile_block block;
-		bool success = true;
-		bool written = false;
-		unsigned long error_code = 0;
 		char full_path[256];
 		file_reference file;
+		player_profile_block block;
+		bool built = true;
+		bool success = false;
+		unsigned long error_code = 0;
 
 		build_default_profile(&block.profile, i);
 		_snprintf(full_path, sizeof(full_path) - 1, DEFAULT_PLAYER_PROFILE_PATH_FORMAT, i);
 
 		if (file_reference_create_from_path(&file, full_path, false)
-			&& success
+			&& built
 			&& saved_game_file_generate_checksum_for_buffer(block.header.checksummed_data(), sizeof(block.profile), block.header.checksum)
 			&& file_create(&file)
 			&& file_open(&file, FLAG(_permission_write_bit), &error_code))
 		{
-			written = file_set_position(&file, 0, false) && file_write(&file, sizeof(block), &block);
+			success = file_set_position(&file, 0, false) && file_write(&file, sizeof(block), &block);
 			file_close(&file);
 		}
 	}
@@ -429,7 +427,7 @@ static bool player_profile_read(long index, player_profile *profile)
 		player_profile_globals.thread = NULL;
 	}
 
-	if (TEST_FLAG(index, _saved_game_file_index_checksum_valid_bit))
+	if (saved_game_file_index_checksum_valid(index))
 	{
 		if (saved_game_files_take_mutex())
 		{
@@ -547,16 +545,16 @@ static long player_profile_write_thread_proc(void *input)
 
 	if (saved_game_files_take_mutex())
 	{
-		bool failed = false;
-		player_profile_write_internal_input *thread_input = (player_profile_write_internal_input *)input;
-		long index = thread_input->index;
+		bool delete_profile = false;
+		player_profile_write_internal_input *profile_data = (player_profile_write_internal_input *)input;
+		long index = profile_data->index;
 		file_reference profile_file;
 
 		if (saved_game_file_open(&profile_file, index))
 		{
 			player_profile_block block;
 
-			block.profile = thread_input->profile;
+			block.profile = profile_data->profile;
 			if (saved_game_file_generate_checksum_for_buffer(block.header.checksummed_data(), sizeof(block.profile), block.header.checksum)
 				&& file_set_position(&profile_file, 0, false)
 				&& file_write(&profile_file, sizeof(block), &block))
@@ -565,7 +563,7 @@ static long player_profile_write_thread_proc(void *input)
 			else
 			{
 				error(_error_silent, "failed to write player profile to file");
-				failed = true;
+				delete_profile = true;
 			}
 
 			if (saved_game_file_close(&profile_file, index)
@@ -575,7 +573,7 @@ static long player_profile_write_thread_proc(void *input)
 			}
 		}
 
-		if (failed)
+		if (delete_profile)
 		{
 			delete_enumerated_saved_game_file(index);
 		}

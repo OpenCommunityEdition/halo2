@@ -207,26 +207,26 @@ bool game_variant_get_by_name(char const *name, game_variant *variant)
 {
 	long variant_index = NONE;
 	bool success = true;
-	long variant_indices[k_maximum_game_variants];
-	word variant_count;
-	long i;
+	word game_variant_count;
+	long list_index;
+	long game_variant_indices[k_maximum_game_variants];
 
 	match_assert(THIS_FILE, 260, name);
 	match_assert(THIS_FILE, 261, variant);
 
-	variant_count = NUMBEROF(variant_indices);
-	game_variants_enumerate_available_to_controller(k_no_controller, &variant_count, variant_indices);
+	game_variant_count = NUMBEROF(game_variant_indices);
+	game_variants_enumerate_available_to_controller(k_no_controller, &game_variant_count, game_variant_indices);
 
-	for (i = 0; i < variant_count; i++)
+	for (list_index = 0; list_index < game_variant_count; list_index++)
 	{
-		wchar_t *display_name = saved_game_file_get_display_name(variant_indices[i]);
+		wchar_t *variant_display_name = saved_game_file_get_display_name(game_variant_indices[list_index]);
 		char ascii_name[1024];
 
-		if (display_name
-			&& wide_to_ascii(display_name, ascii_name, sizeof(ascii_name))
+		if (variant_display_name
+			&& wide_to_ascii(variant_display_name, ascii_name, sizeof(ascii_name))
 			&& stricmp(name, ascii_name) == 0)
 		{
-			variant_index = variant_indices[i];
+			variant_index = game_variant_indices[list_index];
 			break;
 		}
 	}
@@ -268,21 +268,21 @@ static void game_variant_create_default_variants_on_disk(void)
 {
 	for (long i = 0; i < NUMBER_OF_DEFAULT_VARIANTS; i++)
 	{
-		game_variant_block block;
-		bool written = false;
-		unsigned long error_code = 0;
-		game_variant variant;
 		char full_path[256];
+		game_variant new_default_variant;
 		file_reference file;
+		game_variant_block block;
+		bool success = false;
+		unsigned long error_code = 0;
 
-		default_variant_building_functions[i](&variant);
+		default_variant_building_functions[i](&new_default_variant);
 		_snprintf(full_path, sizeof(full_path) - 1, DEFAULT_GAME_VARIANT_DIRECTORY_FORMAT, i);
 		full_path[sizeof(full_path) - 1] = '\0';
 		directory_create_or_delete_contents(full_path);
 		strncat(full_path, "\\" GAME_VARIANT_FILE_NAME, sizeof(full_path) - 1);
 		full_path[sizeof(full_path) - 1] = '\0';
 
-		csmemcpy(&block.variant, &variant, sizeof(block.variant));
+		csmemcpy(&block.variant, &new_default_variant, sizeof(block.variant));
 		block.variant.flags |= (i << CHAR_BITS) & 0xFF00;
 
 		if (saved_game_file_generate_checksum_for_buffer(block.header.checksummed_data(), sizeof(block.variant), block.header.checksum)
@@ -291,13 +291,13 @@ static void game_variant_create_default_variants_on_disk(void)
 			&& file_open(&file, FLAG(_permission_write_bit), &error_code)
 			&& file_set_position(&file, 0, false))
 		{
-			written = file_write(&file, sizeof(block), &block);
+			success = file_write(&file, sizeof(block), &block);
 			file_close(&file);
 		}
 
-		if (written == true)
+		if (success == true)
 		{
-			game_variant_globals.number_of_default_variants_on_disk++;
+			game_variant_globals.number_of_default_variants_on_disk += 1;
 		}
 		else
 		{
@@ -327,7 +327,7 @@ static bool game_variant_read(long index, game_variant *variant)
 		game_variant_globals.thread = NULL;
 	}
 
-	if (TEST_FLAG(index, _saved_game_file_index_checksum_valid_bit))
+	if (saved_game_file_index_checksum_valid(index))
 	{
 		if (saved_game_files_take_mutex())
 		{
@@ -426,16 +426,16 @@ static long game_variant_write_thread_proc(void *input)
 
 	if (saved_game_files_take_mutex())
 	{
-		bool failed = false;
-		game_variant_write_internal_input *thread_input = (game_variant_write_internal_input *)input;
-		long index = thread_input->index;
+		bool delete_variant = false;
+		game_variant_write_internal_input *variant_data = (game_variant_write_internal_input *)input;
+		long index = variant_data->index;
 		file_reference variant_file;
 
 		if (saved_game_file_open(&variant_file, index))
 		{
 			game_variant_block block;
 
-			block.variant = thread_input->variant;
+			block.variant = variant_data->variant;
 			if (saved_game_file_generate_checksum_for_buffer(block.header.checksummed_data(), sizeof(block.variant), block.header.checksum)
 				&& file_set_position(&variant_file, 0, false)
 				&& file_write(&variant_file, sizeof(block), &block))
@@ -444,7 +444,7 @@ static long game_variant_write_thread_proc(void *input)
 			else
 			{
 				error(_error_silent, "failed to write variant to file");
-				failed = true;
+				delete_variant = true;
 			}
 
 			if (saved_game_file_close(&variant_file, index)
@@ -458,7 +458,7 @@ static long game_variant_write_thread_proc(void *input)
 			error(_error_silent, "failed to open variant file");
 		}
 
-		if (failed)
+		if (delete_variant)
 		{
 			delete_enumerated_saved_game_file(index);
 		}

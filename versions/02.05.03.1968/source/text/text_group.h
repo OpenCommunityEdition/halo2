@@ -51,6 +51,7 @@ wchar_t *unicode_string_list_get_string(long tag_index, short string_index);
 #ifdef TAG_BUILD
 void string_list_add_string(string_list_group_header *string_list, char *string);
 void unicode_string_list_add_string(unicode_string_list_group_header *string_list, wchar_t *string);
+void byteswap_unicode_data(void *block_element, wchar_t *string, long size);
 void import_unicode(void *data, long size);
 #endif
 

@@ -11,7 +11,7 @@
 #include "guerilla/tag_database.h"
 #include "guerilla/tag_mover.h"
 #include "guerilla/tags_source_safe.h"
-#include "source_control/source_control_source_depot.h"
+#include "source_control/source_control.h"
 #include "tag_files/files.h"
 #include "tag_files/tag_file_index.h"
 #include "tag_files/tag_files.h"
@@ -188,7 +188,7 @@ void tag_mover::move_tags()
 
 			boost::shared_ptr<tag_source_safe_object> object = tag_source_safe_object_get_from_name_and_group(m_entries[index].name, m_entries[index].group_tag);
 
-			if (!source_depot_move_file(path_from_name_and_group(m_entries[index].name, tag_group_get(m_entries[index].group_tag)), path_from_name_and_group(m_entries[index].new_name, tag_group_get(m_entries[index].group_tag))))
+			if (!source_control_move_file(path_from_name_and_group(m_entries[index].name, tag_group_get(m_entries[index].group_tag)), path_from_name_and_group(m_entries[index].new_name, tag_group_get(m_entries[index].group_tag))))
 			{
 				message += "\t" + m_entries[index].name;
 				message += ".";
@@ -197,7 +197,7 @@ void tag_mover::move_tags()
 				failed = true;
 			}
 
-			if (!source_depot_edit_file(path_from_name_and_group(m_entries[index].new_name, tag_group_get(m_entries[index].group_tag))))
+			if (!source_control_checkout_file(path_from_name_and_group(m_entries[index].new_name, tag_group_get(m_entries[index].group_tag))))
 			{
 				message += "\t" + m_entries[index].new_name;
 				message += ".";

@@ -26,6 +26,14 @@
 
 #ifdef TAG_BUILD
 static bool shader_postprocess(long shader_index, bool for_editing);
+static void shader_screen_postprocess(shader *base_shader, bool for_editing);
+static void shader_effect_postprocess(shader *base_shader, bool for_editing);
+static void shader_decal_postprocess(shader *base_shader, bool for_editing);
+static void shader_model_postprocess(shader *base_shader, bool for_editing);
+static void shader_transparent_water_postprocess(shader *base_shader, bool for_editing);
+static void shader_transparent_glass_postprocess(shader *base_shader, bool for_editing);
+static void shader_transparent_meter_postprocess(shader *base_shader, bool for_editing);
+static void shader_transparent_plasma_postprocess(shader *base_shader, bool for_editing);
 static void shader_environment_postprocess(shader *base_shader, bool for_editing);
 static void shader_transparent_generic_postprocess(shader *base_shader, bool for_editing);
 static void shader_transparent_chicago_postprocess(shader *base_shader, bool for_editing);
@@ -1131,6 +1139,42 @@ shader_effect global_shader_effect_alpha_blended =
 
 /* ---------- code */
 
+#ifdef TAG_BUILD
+
+static void shader_screen_postprocess(shader *base_shader, bool for_editing)
+{
+}
+
+static void shader_effect_postprocess(shader *base_shader, bool for_editing)
+{
+}
+
+static void shader_decal_postprocess(shader *base_shader, bool for_editing)
+{
+}
+
+static void shader_model_postprocess(shader *base_shader, bool for_editing)
+{
+}
+
+static void shader_transparent_water_postprocess(shader *base_shader, bool for_editing)
+{
+}
+
+static void shader_transparent_glass_postprocess(shader *base_shader, bool for_editing)
+{
+}
+
+static void shader_transparent_meter_postprocess(shader *base_shader, bool for_editing)
+{
+}
+
+static void shader_transparent_plasma_postprocess(shader *base_shader, bool for_editing)
+{
+}
+
+#endif
+
 shader *shader_get_and_verify_type(shader const *shader, short shader_type)
 {
 	match_assert(THIS_FILE, 2447, shader);
@@ -1165,13 +1209,28 @@ static bool shader_postprocess(long shader_index, bool for_editing)
 	switch (shader->base.type)
 	{
 	case _shader_type_screen:
+		shader_screen_postprocess(shader, for_editing);
+		break;
 	case _shader_type_effect:
+		shader_effect_postprocess(shader, for_editing);
+		break;
 	case _shader_type_decal:
+		shader_decal_postprocess(shader, for_editing);
+		break;
 	case _shader_type_model:
+		shader_model_postprocess(shader, for_editing);
+		break;
 	case _shader_type_transparent_water:
+		shader_transparent_water_postprocess(shader, for_editing);
+		break;
 	case _shader_type_transparent_glass:
+		shader_transparent_glass_postprocess(shader, for_editing);
+		break;
 	case _shader_type_transparent_meter:
+		shader_transparent_meter_postprocess(shader, for_editing);
+		break;
 	case _shader_type_transparent_plasma:
+		shader_transparent_plasma_postprocess(shader, for_editing);
 		break;
 	case _shader_type_environment:
 		shader_environment_postprocess(shader, for_editing);

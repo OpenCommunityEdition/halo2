@@ -823,7 +823,8 @@ long create_surface_bsp2d_node(long first_node_index)
 	long child_index;
 
 	/* the edge that divides the others best */
-	for (node_index = first_node_index; node_index != NONE; node_index = node->next_node_index)
+	node_index = first_node_index;
+	while (node_index != NONE)
 	{
 		short cost;
 
@@ -834,6 +835,8 @@ long create_surface_bsp2d_node(long first_node_index)
 			best_cost = cost;
 			best_node_index = node_index;
 		}
+
+		node_index = node->next_node_index;
 	}
 
 	node = bsp2d_node_constructor_get(best_node_index);
@@ -844,7 +847,8 @@ long create_surface_bsp2d_node(long first_node_index)
 		/* too short: go on without it */
 		long remaining_node_index = NONE;
 
-		for (node_index = first_node_index; node_index != NONE; node_index = next_node_index)
+		node_index = first_node_index;
+		while (node_index != NONE)
 		{
 			node = bsp2d_node_constructor_get(node_index);
 			next_node_index = node->next_node_index;
@@ -853,6 +857,8 @@ long create_surface_bsp2d_node(long first_node_index)
 				node->next_node_index = remaining_node_index;
 				remaining_node_index = node_index;
 			}
+
+			node_index = next_node_index;
 		}
 
 		if (remaining_node_index != NONE)
@@ -866,8 +872,10 @@ long create_surface_bsp2d_node(long first_node_index)
 	above_node_index = NONE;
 	below_node_index = NONE;
 
-	for (node_index = first_node_index; node_index != NONE; node_index = next_node_index)
+	next_node_index = first_node_index;
+	while (next_node_index != NONE)
 	{
+		node_index = next_node_index;
 		node = bsp2d_node_constructor_get(node_index);
 		next_node_index = node->next_node_index;
 

@@ -1073,6 +1073,7 @@ bool quick_intersection(long sector_index0, long sector_index1)
 
 bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d const *normal0, real_vector3d const *normal1, real_point3d *p0, real_point3d *p1, bool *sector0_bounds_p0, bool *sector0_bounds_p1, bool *sector1_bounds_p0, bool *sector1_bounds_p1, long *collinear_link_index0, short *collinear_link_count0, long *collinear_link_index1, short *collinear_link_count1)
 {
+	bool success = true;
 	sector_constructor *sector0 = sector_constructor_get(sector_index0);
 	sector_constructor *sector1 = sector_constructor_get(sector_index1);
 	real t0;
@@ -1105,130 +1106,141 @@ bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d con
 
 	if (!line_from_planes3d(&plane0, &plane1, &point, &vector) && !intersect_coplanar_sectors(sector_index0, sector_index1, &point, &vector))
 	{
-		return false;
+		success = false;
 	}
-	normalize3d(&vector);
 
-	last_collinear = false;
-	sector_link_iterator_new(&iterator, sector_index0, NONE);
-	for (link = sector_link_iterator_next(&iterator); link != NULL; link = sector_link_iterator_next(&iterator))
+	if (success)
 	{
-		clip = clip_line_against_link(&point, &vector, sector0, link, normal0, &t0, &t1, &collinear);
-		if (clip == _clip_line_outside)
-		{
-			return false;
-		}
+		normalize3d(&vector);
 
-		if (clip == _clip_line_none)
+		last_collinear = false;
+		sector_link_iterator_new(&iterator, sector_index0, NONE);
+		while ((link = sector_link_iterator_next(&iterator)) != NULL)
 		{
-			if (collinear)
+			clip = clip_line_against_link(&point, &vector, sector0, link, normal0, &t0, &t1, &collinear);
+			if (clip == _clip_line_outside)
 			{
-				(*collinear_link_count0)++;
-				if (!last_collinear)
+				success = false;
+				break;
+			}
+
+			if (clip == _clip_line_none)
+			{
+				if (collinear)
 				{
-					*collinear_link_index0 = iterator.link_index;
+					(*collinear_link_count0)++;
+					if (!last_collinear)
+					{
+						*collinear_link_index0 = iterator.link_index;
+					}
 				}
 			}
-		}
-		else
-		{
-			if (t1 - 0.002f <= t0)
+			else
 			{
-				return false;
-			}
-			if (clip == _clip_line_start || clip == _clip_line_touches_start)
-			{
-				*sector0_bounds_p0 = true;
-			}
-			else if (clip == _clip_line_end || clip == _clip_line_touches_end)
-			{
-				*sector0_bounds_p1 = true;
-			}
-		}
-		last_collinear = collinear;
-	}
-
-	last_collinear = false;
-	sector_link_iterator_new(&iterator, sector_index1, NONE);
-	for (link = sector_link_iterator_next(&iterator); link != NULL; link = sector_link_iterator_next(&iterator))
-	{
-		clip = clip_line_against_link(&point, &vector, sector1, link, normal1, &t0, &t1, &collinear);
-		if (clip == _clip_line_outside)
-		{
-			return false;
-		}
-
-		if (clip == _clip_line_none)
-		{
-			if (collinear)
-			{
-				(*collinear_link_count1)++;
-				if (!last_collinear)
+				if (t1 - 0.002f <= t0)
 				{
-					*collinear_link_index1 = iterator.link_index;
+					success = false;
+					break;
+				}
+				if (clip == _clip_line_start || clip == _clip_line_touches_start)
+				{
+					*sector0_bounds_p0 = true;
+				}
+				else if (clip == _clip_line_end || clip == _clip_line_touches_end)
+				{
+					*sector0_bounds_p1 = true;
 				}
 			}
+			last_collinear = collinear;
 		}
-		else
-		{
-			if (t1 - 0.002f <= t0)
-			{
-				return false;
-			}
-			if (clip == _clip_line_start)
-			{
-				*sector0_bounds_p0 = false;
-				*sector1_bounds_p0 = true;
-			}
-			else if (clip == _clip_line_touches_start)
-			{
-				*sector1_bounds_p0 = true;
-			}
-			else if (clip == _clip_line_end)
-			{
-				*sector0_bounds_p1 = false;
-				*sector1_bounds_p1 = true;
-			}
-			else if (clip == _clip_line_touches_end)
-			{
-				*sector1_bounds_p1 = true;
-			}
-		}
-		last_collinear = collinear;
 	}
 
-	if (*collinear_link_index0 == NONE)
+	if (success)
 	{
-		if (*collinear_link_index1 != NONE)
+		last_collinear = false;
+		sector_link_iterator_new(&iterator, sector_index1, NONE);
+		while ((link = sector_link_iterator_next(&iterator)) != NULL)
+		{
+			clip = clip_line_against_link(&point, &vector, sector1, link, normal1, &t0, &t1, &collinear);
+			if (clip == _clip_line_outside)
+			{
+				success = false;
+				break;
+			}
+
+			if (clip == _clip_line_none)
+			{
+				if (collinear)
+				{
+					(*collinear_link_count1)++;
+					if (!last_collinear)
+					{
+						*collinear_link_index1 = iterator.link_index;
+					}
+				}
+			}
+			else
+			{
+				if (t1 - 0.002f <= t0)
+				{
+					success = false;
+					break;
+				}
+				if (clip == _clip_line_start)
+				{
+					*sector0_bounds_p0 = false;
+					*sector1_bounds_p0 = true;
+				}
+				else if (clip == _clip_line_touches_start)
+				{
+					*sector1_bounds_p0 = true;
+				}
+				else if (clip == _clip_line_end)
+				{
+					*sector0_bounds_p1 = false;
+					*sector1_bounds_p1 = true;
+				}
+				else if (clip == _clip_line_touches_end)
+				{
+					*sector1_bounds_p1 = true;
+				}
+			}
+			last_collinear = collinear;
+		}
+	}
+
+	if (success)
+	{
+		if (*collinear_link_index0 == NONE && *collinear_link_index1 != NONE)
 		{
 			sector_centroid(sector_index1, &centroid);
 			if (plane3d_distance_to_point(&plane0, &centroid) < 0.0f)
 			{
-				return false;
+				success = false;
+			}
+		}
+		else if (*collinear_link_index0 != NONE && *collinear_link_index1 == NONE)
+		{
+			sector_centroid(sector_index0, &centroid);
+			if (plane3d_distance_to_point(&plane1, &centroid) < 0.0f)
+			{
+				success = false;
 			}
 		}
 	}
-	else if (*collinear_link_index1 == NONE)
+
+	if (success)
 	{
-		sector_centroid(sector_index0, &centroid);
-		if (plane3d_distance_to_point(&plane1, &centroid) < 0.0f)
-		{
-			return false;
-		}
+		point_from_line3d(&point, &vector, t0, p0);
+		point_from_line3d(&point, &vector, t1, p1);
+
+		success = plane3d_distance_to_point(&plane0, p0) < 0.05 &&
+			plane3d_distance_to_point(&plane0, p1) < 0.05 &&
+			plane3d_distance_to_point(&plane1, p0) < 0.05 &&
+			plane3d_distance_to_point(&plane1, p1) < 0.05;
 	}
 
-	point_from_line3d(&point, &vector, t0, p0);
-	point_from_line3d(&point, &vector, t1, p1);
-
-	if (plane3d_distance_to_point(&plane0, p0) < 0.05 &&
-		plane3d_distance_to_point(&plane0, p1) < 0.05 &&
-		plane3d_distance_to_point(&plane1, p0) < 0.05 &&
-		plane3d_distance_to_point(&plane1, p1) < 0.05)
-	{
-		return true;
-	}
-
-	return false;
+	return success;
 }
 
 bool intersect_coplanar_sectors(long sector_index0, long sector_index1, real_point3d *point, real_vector3d *vector)

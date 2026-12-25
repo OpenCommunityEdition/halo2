@@ -357,7 +357,7 @@ void breakable_surface_damage_area_of_effect(s_damage_data const *damage_data)
 				hkInplaceArray<hkShapeKey, k_maximum_breakable_surface_hits> hits(k_initial_breakable_surface_hit_count);
 
 				havok_prepare_fpu_for_update();
-				g_breakable_surface_mopp_bv_tree->querySphere(hkSphere(center, MAX(0.0f, radius)), hits);
+				g_breakable_surface_mopp_bv_tree->querySphere(hkSphere(center, FLOOR(radius, 0.0f)), hits);
 				havok_restore_fpu_from_update();
 
 				match_assert(THIS_FILE, 439, hits.getCapacity()==k_maximum_breakable_surface_hits);

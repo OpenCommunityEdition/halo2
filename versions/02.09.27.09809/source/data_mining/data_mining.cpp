@@ -65,6 +65,12 @@
 
 #define THIS_FILE "\\halo2\\source\\data_mining\\data_mining.cpp"
 
+#ifdef _XBOX
+#define DATA_MINE_ROOT "d:\\"
+#else
+#define DATA_MINE_ROOT
+#endif
+
 /* The name of a constant next to its value, for the tables. */
 #define DATA_MINE_EVENT(event) event, #event
 #define DATA_MINE_MEMBER(type) #type, type
@@ -127,7 +133,11 @@ enum
 	k_data_type_max_members = 64,
 	k_data_mine_max_header_entries = 64,
 	k_data_mine_xml_line_count = 1024,
+#ifdef _XBOX
 	k_data_mine_record_data_bytes_reserve = 0x10000,
+#else
+	k_data_mine_record_data_bytes_reserve = 0x40000,
+#endif
 
 	k_data_mine_max_player_name_length = 32,
 	k_data_mine_max_object_name_length = 32,
@@ -829,9 +839,9 @@ static long const k_data_mining_data_index_count = k_number_of_data_types;
 char const *k_data_mine_file_type = ".dmd";
 char const *k_sp_default_mission_segment = "NONE";
 char const *k_user_experience_default_string = "NONE";
-char const *k_data_mine_directory = "d:\\test\\data_mining\\";
-char const *k_data_mine_upload_cache_directory = "d:\\test\\data_mine_upload_cache\\";
-char const *k_data_mine_default_playback_file_path = "d:\\test\\data_mining\\current.dmd";
+char const *k_data_mine_directory = DATA_MINE_ROOT "test\\data_mining\\";
+char const *k_data_mine_upload_cache_directory = DATA_MINE_ROOT "test\\data_mine_upload_cache\\";
+char const *k_data_mine_default_playback_file_path = DATA_MINE_ROOT "test\\data_mining\\current.dmd";
 char const *k_data_mine_default_playback_file = "current";
 char const *k_data_mine_xml_file_header = "data_mine_records";
 char const *k_data_mine_xml_record = "record";
@@ -2519,7 +2529,7 @@ void data_mine_initialize_record_storage(void)
 
 void data_mine_get_archive_file_name(char *archive_file_name, long archive_file_name_size, long file_index)
 {
-	csnzprintf(archive_file_name, archive_file_name_size, "%s%s_%i.zip", "d:\\test\\data_mining\\", data_mine_globals.session_id, file_index);
+	csnzprintf(archive_file_name, archive_file_name_size, "%s%s_%i.zip", DATA_MINE_ROOT "test\\data_mining\\", data_mine_globals.session_id, file_index);
 }
 
 void build_data_file_name(char *out, long out_size, long file_index)

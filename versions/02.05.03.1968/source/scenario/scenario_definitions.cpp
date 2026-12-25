@@ -144,15 +144,17 @@ bool trigger_volume_postprocess(long tag_index, void *element, bool for_editing)
 bool cutscene_title_postprocess(long tag_index, void *element, bool for_editing);
 bool load_old_scenario_structure_bsp_reference(unsigned long version, tag_field const *old_fields, long old_count, long old_size, void *old_address, tag_field const *new_fields, long new_count, long new_size, void *new_address);
 bool load_old_scenario(unsigned long version, tag_field const *old_fields, long old_count, long old_size, void *old_address, tag_field const *new_fields, long new_count, long new_size, void *new_address);
-char *format_netgame_flags(long tag_index, tag_block *block, long element_index, char *string);
-char *format_netgame_equipment(long tag_index, tag_block *block, long element_index, char *string);
-bool scenario_environment_object_postprocess(long tag_index, scenario_environment_object *environment_object, bool for_editing);
-bool scenario_environment_object_custom_search_matches_definition(tag_field const *block_index_field, tag_block_definition const *block_definition);
-tag_block *scenario_environment_object_custom_search_object_block(long tag_index, tag_field const *block_index_field, void const *block_index_reference, void const *parent_element_address);
-bool scenario_postprocess(long tag_index, bool for_editing);
+static char *format_netgame_flags(long tag_index, tag_block *block, long element_index, char *string);
+static char *format_netgame_equipment(long tag_index, tag_block *block, long element_index, char *string);
+static bool scenario_environment_object_postprocess(long tag_index, scenario_environment_object *environment_object, bool for_editing);
+static bool scenario_environment_object_custom_search_matches_definition(tag_field const *block_index_field, tag_block_definition const *block_definition);
+static tag_block *scenario_environment_object_custom_search_object_block(long tag_index, tag_field const *block_index_field, void const *block_index_reference, void const *parent_element_address);
+static bool scenario_postprocess(long tag_index, bool for_editing);
 
 static void scenario_build_bsp_switch_triggers(long tag_index, bool for_editing);
+static bool scenario_block_can_be_merged(tag_block *block);
 static void merge_scenario(long tag_index, scenario *scenario);
+static void merge_scenario_resources(long tag_index);
 static void update_scenario_cluster_data(long tag_index);
 static void fixup_scenario_datums(scenario *scenario);
 static s_scenario_object *find_scenario_object_from_environment_object(scenario *scenario, scenario_environment_object const *environment_object);
@@ -1024,7 +1026,7 @@ static void scenario_build_bsp_switch_triggers(long tag_index, bool for_editing)
 	}
 }
 
-inline bool scenario_block_is_merged(tag_block const *block)
+static bool scenario_block_can_be_merged(tag_block *block)
 {
 	short index;
 
@@ -1092,7 +1094,7 @@ static void merge_scenario(long tag_index, scenario *scenario)
 					parent_block = (tag_block *)parent_scan_state.address;
 					child_block = (tag_block *)child_scan_state.address;
 
-					if (scenario_block_is_merged(child_block))
+					if (scenario_block_can_be_merged(child_block))
 					{
 						long *new_indexes = (long *)_alloca(child_block->count * sizeof(long));
 						short element_index;
@@ -1127,7 +1129,7 @@ static void merge_scenario(long tag_index, scenario *scenario)
 					parent_block = (tag_block *)parent_scan_state.address;
 					child_block = (tag_block *)child_scan_state.address;
 
-					if (scenario_block_is_merged(child_block))
+					if (scenario_block_can_be_merged(child_block))
 					{
 						short element_index;
 
@@ -1156,6 +1158,13 @@ static void merge_scenario(long tag_index, scenario *scenario)
 			error(_error_silent, "WARNING WARNING WARNING!!!! %s was included twice in the scenario. ARE YOU SURE YOU WANT TO DO THIS? (NO, YOU'RE NOT!!!)", reference->scenario.name);
 		}
 	}
+}
+
+static void merge_scenario_resources(long tag_index)
+{
+	scenario_merge_scenario_resources(tag_index);
+	scenario_merge_hs_source(tag_index);
+	scenario_merge_ai_resources(tag_index, game_in_editor());
 }
 
 static void update_scenario_cluster_data(long tag_index)
@@ -1282,7 +1291,7 @@ static s_scenario_object *find_scenario_object_from_environment_object(scenario 
 	return scenario_object;
 }
 
-char *format_netgame_flags(long tag_index, tag_block *block, long element_index, char *string)
+static char *format_netgame_flags(long tag_index, tag_block *block, long element_index, char *string)
 {
 	scenario_netgame_flag *flag = TAG_BLOCK_GET_ELEMENT(block, element_index, scenario_netgame_flag);
 	char const *type_name = "unknown";
@@ -1323,7 +1332,7 @@ char *format_netgame_flags(long tag_index, tag_block *block, long element_index,
 	return string;
 }
 
-char *format_netgame_equipment(long tag_index, tag_block *block, long element_index, char *string)
+static char *format_netgame_equipment(long tag_index, tag_block *block, long element_index, char *string)
 {
 	scenario_netgame_equipment *equipment = TAG_BLOCK_GET_ELEMENT(block, element_index, scenario_netgame_equipment);
 	char const *game_type_name = "unknown";
@@ -1408,7 +1417,7 @@ char *format_netgame_equipment(long tag_index, tag_block *block, long element_in
 	return string;
 }
 
-bool scenario_environment_object_postprocess(long tag_index, scenario_environment_object *environment_object, bool for_editing)
+static bool scenario_environment_object_postprocess(long tag_index, scenario_environment_object *environment_object, bool for_editing)
 {
 	if (environment_object->object_definition_tag != NONE && environment_object->structure_bsp_index != NONE)
 	{
@@ -1427,7 +1436,7 @@ bool scenario_environment_object_postprocess(long tag_index, scenario_environmen
 	return true;
 }
 
-bool scenario_environment_object_custom_search_matches_definition(tag_field const *block_index_field, tag_block_definition const *block_definition)
+static bool scenario_environment_object_custom_search_matches_definition(tag_field const *block_index_field, tag_block_definition const *block_definition)
 {
 	bool matches = false;
 	long object_type;
@@ -1515,14 +1524,14 @@ static void resolve_environment_object_references(long tag_index, scenario *scen
 	}
 }
 
-tag_block *scenario_environment_object_custom_search_object_block(long tag_index, tag_field const *block_index_field, void const *block_index_reference, void const *parent_element_address)
+static tag_block *scenario_environment_object_custom_search_object_block(long tag_index, tag_field const *block_index_field, void const *block_index_reference, void const *parent_element_address)
 {
 	match_assert(THIS_FILE, 2031, block_index_field==PIN(block_index_field, scenario_environment_object_block_fields, scenario_environment_object_block_fields+NUMBEROF(scenario_environment_object_block_fields)));
 
 	return scenario_environment_object_find_object_block(tag_index, (scenario_environment_object const *)parent_element_address);
 }
 
-bool scenario_postprocess(long tag_index, bool for_editing)
+static bool scenario_postprocess(long tag_index, bool for_editing)
 {
 	scenario *scenario = scenario_get(tag_index);
 	short structure_reference_index;
@@ -1534,9 +1543,7 @@ bool scenario_postprocess(long tag_index, bool for_editing)
 
 	if (!for_editing)
 	{
-		scenario_merge_scenario_resources(tag_index);
-		scenario_merge_hs_source(tag_index);
-		scenario_merge_ai_resources(tag_index, game_in_editor());
+		merge_scenario_resources(tag_index);
 		fixup_scenario_datums(scenario);
 		resolve_environment_object_references(tag_index, scenario);
 	}

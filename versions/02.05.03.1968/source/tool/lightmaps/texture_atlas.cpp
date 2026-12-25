@@ -43,12 +43,6 @@ enum
 /* The pixels that no triangle covers are not opaque: they may be used by other subcharts. */
 #define PIXEL32_IS_OPAQUE(pixel) (PIXEL32_ALPHA_BITS(pixel) == 0xff000000)
 
-#define PIXEL32_TO_PIXEL16_1555(pixel) \
-	((word)((((((((pixel) & 0xff000000) ? 0x80 : 0) << 1) | \
-		(((pixel) >> 16) & 0xf8)) << 5) | \
-		(((pixel) >> 8) & 0xf8)) << 2) | \
-		(((pixel) & 0xff) >> 3))
-
 enum
 {
 	k_empty_subbox_seed_count = 9,
@@ -129,11 +123,6 @@ struct s_textured_lightmap_vertex_info
 	real incident_intensity;
 	real_rgb_color color;
 };
-
-/* ---------- prototypes */
-
-bool tag_block_resize(tag_block *block, long element_count);
-short bitmap_group_add_bitmap(bitmap_group *group, short width, short height, short depth, short type, short format, short mipmap_count);
 
 /* ---------- code */
 

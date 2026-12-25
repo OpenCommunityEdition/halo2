@@ -95,6 +95,16 @@ static char const *xref_directory_name = "\\xref\\";
 
 /* ---------- code */
 
+static inline char const *strip_prefix(char const *name, char prefix)
+{
+	if (*name == prefix)
+	{
+		name++;
+	}
+
+	return name;
+}
+
 structure_poop_definition::structure_poop_definition()
 {
 	render_geometry = NULL;
@@ -164,6 +174,7 @@ bool structure_scene_builder::process_scene()
 /* A scene without nodes gets one. */
 long structure_scene_builder::add_root_node()
 {
+	long root_node_index = NONE;
 	long object_index;
 
 	for (object_index = 0; object_index < scene->get_instance_count(); object_index++)
@@ -174,12 +185,12 @@ long structure_scene_builder::add_root_node()
 		}
 	}
 
-	if (object_index < scene->get_instance_count())
+	if (object_index >= scene->get_instance_count())
 	{
-		return NONE;
+		root_node_index = munger.add_node(global_identity_orientation, "fake root", NONE);
 	}
 
-	return munger.add_node(global_identity_orientation, "fake root", NONE);
+	return root_node_index;
 }
 
 bool structure_scene_builder::process_unattached_object(long object_index)
@@ -220,7 +231,9 @@ bool structure_scene_builder::process_unattached_object_children(long object_ind
 
 	for (index = 0; index < object->child_instance_indices.count; index++)
 	{
-		if (!process_unattached_object(object->child_instance_indices.element(index)))
+		long child_object_index = object->child_instance_indices.element(index);
+
+		if (!process_unattached_object(child_object_index))
 		{
 			break;
 		}
@@ -255,7 +268,7 @@ bool structure_scene_builder::process_object(long object_index, long node_index)
 		}
 		else if (scene->get_instance(object_index)->name[0] == _object_name_prefix_marker)
 		{
-			munger.add_marker(object_index, name[0] == _object_name_prefix_marker ? name + 1 : name, node_index);
+			munger.add_marker(object_index, strip_prefix(name, _object_name_prefix_marker), node_index);
 		}
 		else if (object_is_collision(object_index) || object_is_physics(object_index))
 		{
@@ -287,7 +300,9 @@ bool structure_scene_builder::process_object_children(long object_index, long no
 
 	for (index = 0; index < object->child_instance_indices.count; index++)
 	{
-		if (!process_object(object->child_instance_indices.element(index), node_index))
+		long child_object_index = object->child_instance_indices.element(index);
+
+		if (!process_object(child_object_index, node_index))
 		{
 			break;
 		}
@@ -333,7 +348,9 @@ bool structure_scene_builder::add_poop_children(long object_index, long poop_obj
 
 	for (index = 0; index < object->child_instance_indices.count; index++)
 	{
-		if (!add_poop_child(object->child_instance_indices.element(index), poop_object_index))
+		long child_object_index = object->child_instance_indices.element(index);
+
+		if (!add_poop_child(child_object_index, poop_object_index))
 		{
 			break;
 		}
@@ -427,7 +444,7 @@ long structure_scene_builder::find_defining_poop_object(long group_index)
 
 		if (child_count > 0)
 		{
-			if (child_count > maximum_child_count)
+			if (maximum_child_count < child_count)
 			{
 				defining_poop_object_index = poop_object_index;
 				maximum_child_count = child_count;
@@ -462,7 +479,7 @@ long structure_scene_builder::create_poop_definition(long poop_object_index)
 	intermediate_object_instance const *object = scene->get_instance(defining_poop_instance->object_index);
 	long index;
 
-	csstrnzcpy(poop_definition->name, object->name[0] == _object_name_prefix_poop ? object->name + 1 : object->name, sizeof(poop_definition->name));
+	csstrnzcpy(poop_definition->name, strip_prefix(object->name, _object_name_prefix_poop), sizeof(poop_definition->name));
 	poop_definition->orientation = object->geometry_world_relative_orientation;
 
 	match_vassert(THIS_FILE, 586, defining_poop_instance->render_object_instance_indices.count > 0, "defining_poop_instance->render_object_instance_indices.count>0");
@@ -470,7 +487,7 @@ long structure_scene_builder::create_poop_definition(long poop_object_index)
 	if (poop_definition->render_geometry)
 	{
 		intermediate_scene_geometry_munger render_munger(scene, poop_definition->render_geometry);
-		long node_index = render_munger.add_node(&object->object_world_relative_orientation, object->name[0] == _object_name_prefix_poop ? object->name + 1 : object->name, NONE);
+		long node_index = render_munger.add_node(&object->object_world_relative_orientation, strip_prefix(object->name, _object_name_prefix_poop), NONE);
 
 		for (index = 0; index < defining_poop_instance->render_object_instance_indices.count; index++)
 		{
@@ -479,11 +496,11 @@ long structure_scene_builder::create_poop_definition(long poop_object_index)
 
 			if (scene->get_instance(object_index)->name[0] == _object_name_prefix_marker)
 			{
-				render_munger.add_marker(object_index, name[0] == _object_name_prefix_marker ? name + 1 : name, node_index);
+				render_munger.add_marker(object_index, strip_prefix(name, _object_name_prefix_marker), node_index);
 			}
 			else
 			{
-				render_munger.add_object(object_index, name[0] == _object_name_prefix_poop ? name + 1 : name, node_index, true);
+				render_munger.add_object(object_index, strip_prefix(name, _object_name_prefix_poop), node_index, true);
 			}
 		}
 	}
@@ -494,14 +511,14 @@ long structure_scene_builder::create_poop_definition(long poop_object_index)
 		if (poop_definition->collision_geometry)
 		{
 			intermediate_scene_geometry_munger collision_munger(scene, poop_definition->collision_geometry);
-			long node_index = collision_munger.add_node(&object->object_world_relative_orientation, object->name[0] == _object_name_prefix_poop ? object->name + 1 : object->name, NONE);
+			long node_index = collision_munger.add_node(&object->object_world_relative_orientation, strip_prefix(object->name, _object_name_prefix_poop), NONE);
 
 			for (index = 0; index < defining_poop_instance->collision_object_instance_indices.count; index++)
 			{
 				long object_index = defining_poop_instance->collision_object_instance_indices.element(index);
 				char const *name = scene->get_instance(object_index)->name;
 
-				collision_munger.add_object(object_index, name[0] == _object_name_prefix_collision ? name + 1 : name, node_index, true);
+				collision_munger.add_object(object_index, strip_prefix(name, _object_name_prefix_collision), node_index, true);
 			}
 		}
 	}
@@ -512,14 +529,14 @@ long structure_scene_builder::create_poop_definition(long poop_object_index)
 		if (poop_definition->physics_geometry)
 		{
 			intermediate_scene_geometry_munger physics_munger(scene, poop_definition->physics_geometry);
-			long node_index = physics_munger.add_node(&object->object_world_relative_orientation, object->name[0] == _object_name_prefix_poop ? object->name + 1 : object->name, NONE);
+			long node_index = physics_munger.add_node(&object->object_world_relative_orientation, strip_prefix(object->name, _object_name_prefix_poop), NONE);
 
 			for (index = 0; index < defining_poop_instance->physics_object_instance_indices.count; index++)
 			{
 				long object_index = defining_poop_instance->physics_object_instance_indices.element(index);
 				char const *name = scene->get_instance(object_index)->name;
 
-				physics_munger.add_object(object_index, name[0] == _object_name_prefix_physics ? name + 1 : name, node_index, true);
+				physics_munger.add_object(object_index, strip_prefix(name, _object_name_prefix_physics), node_index, true);
 			}
 		}
 	}
@@ -541,16 +558,11 @@ bool structure_scene_builder::create_poop_instances(long group_index, long poop_
 		{
 			intermediate_object_instance const *object = scene->get_instance(poop_object->object_index);
 			structure_poop_instance *poop_instance = structure->poop_instances.get_new_element();
-			char const *name = object->name;
+			char const *name = strip_prefix(object->name, _object_name_prefix_poop);
 			long pathfinding_policy = _structure_poop_pathfinding_policy_cutout;
 			long lightmapping_policy = _structure_poop_lightmapping_policy_by_size;
 			bool not_in_lightprobes = false;
 			bool done;
-
-			if (*name == _object_name_prefix_poop)
-			{
-				name++;
-			}
 
 			do
 			{

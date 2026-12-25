@@ -42,7 +42,6 @@
 #include "hs/hs_library_external.h"
 #include "hs/hs_runtime.h"
 #include "hs/object_lists.h"
-#include "input/input_xbox.h"
 #include "interface/attract_mode.h"
 #include "interface/hud.h"
 #include "interface/hud_messaging.h"
@@ -63,8 +62,6 @@
 #include "networking/network_event.h"
 #include "networking/network_globals.h"
 #include "networking/network_utilities.h"
-#include "networking/online/online_task_xbox.h"
-#include "networking/online/voice_xbox.h"
 #include "networking/tools/network_debug_dump.h"
 #include "networking/tools/network_webstats.h"
 #include "networking/tools/remote_command.h"
@@ -105,9 +102,7 @@
 #include "simulation/simulation.h"
 #include "sound/game_sound.h"
 #include "sound/game_sound_player_effects.h"
-#include "sound/platform_sound_effects_xbox.h"
 #include "sound/sound_classes.h"
-#include "sound/sound_dsound_xbox.h"
 #include "sound/sound_manager.h"
 #include "structures/structure_lightmap_definitions.h"
 #include "tag_files/tag_groups.h"
@@ -121,6 +116,14 @@
 #include "units/unit_scripting.h"
 #include "units/units.h"
 #include "units/vehicles.h"
+
+#ifdef _XBOX
+#include "input/input_xbox.h"
+#include "networking/online/online_task_xbox.h"
+#include "networking/online/voice_xbox.h"
+#include "sound/platform_sound_effects_xbox.h"
+#include "sound/sound_dsound_xbox.h"
+#endif
 
 /* ---------- constants */
 

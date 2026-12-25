@@ -1039,6 +1039,7 @@ static real photon_quad_from_vector(real_vector3d const *vector, real_point3d *q
 	long edge_count = bsp->edges.count;
 	long sky_edge_count = 0;
 	real area = 0.0f;
+	real const quad_offset = 0.5f;
 	real_matrix3x3 basis;
 	long edge_index;
 
@@ -1046,14 +1047,17 @@ static real photon_quad_from_vector(real_vector3d const *vector, real_point3d *q
 
 	for (edge_index = 0; edge_index < edge_count; edge_index++)
 	{
-		if (collision_edge_is_sky_edge(bsp, edge_index))
+		bool sky_edge = collision_edge_is_sky_edge(bsp, edge_index);
+
+		if (sky_edge)
 		{
 			small_collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, small_collision_edge);
+			word const *vertex_indices = edge->vertex_indices;
 			long vertex_index;
 
 			for (vertex_index = 0; vertex_index < 2; vertex_index++)
 			{
-				small_collision_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[vertex_index], small_collision_vertex);
+				small_collision_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, vertex_indices[vertex_index], small_collision_vertex);
 				real_point3d basis_point;
 
 				matrix3x3_inverse_transform_vector(&basis, (real_vector3d const *)&vertex->point, (real_vector3d *)&basis_point);
@@ -1072,10 +1076,10 @@ static real photon_quad_from_vector(real_vector3d const *vector, real_point3d *q
 		match_assert(THIS_FILE, 1488, basis_level_bounds.x0<=basis_level_bounds.x1);
 		match_assert(THIS_FILE, 1489, basis_level_bounds.y0<=basis_level_bounds.y1);
 
-		set_real_point3d(&basis_quad[0], basis_level_bounds.x0, basis_level_bounds.y0, basis_level_bounds.z0 - 0.5f);
-		set_real_point3d(&basis_quad[1], basis_level_bounds.x0, basis_level_bounds.y1, basis_level_bounds.z0 - 0.5f);
-		set_real_point3d(&basis_quad[2], basis_level_bounds.x1, basis_level_bounds.y0, basis_level_bounds.z0 - 0.5f);
-		set_real_point3d(&basis_quad[3], basis_level_bounds.x1, basis_level_bounds.y1, basis_level_bounds.z0 - 0.5f);
+		set_real_point3d(&basis_quad[0], basis_level_bounds.x0, basis_level_bounds.y0, basis_level_bounds.z0 - quad_offset);
+		set_real_point3d(&basis_quad[1], basis_level_bounds.x0, basis_level_bounds.y1, basis_level_bounds.z0 - quad_offset);
+		set_real_point3d(&basis_quad[2], basis_level_bounds.x1, basis_level_bounds.y0, basis_level_bounds.z0 - quad_offset);
+		set_real_point3d(&basis_quad[3], basis_level_bounds.x1, basis_level_bounds.y1, basis_level_bounds.z0 - quad_offset);
 
 		for (point_index = 0; point_index < 4; point_index++)
 		{

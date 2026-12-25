@@ -15,7 +15,6 @@ struct s_platform_sound_status;
 struct s_platform_sound_voice_properties;
 struct sound_location;
 struct sound_permutation;
-struct IDirectSound;
 struct sound_preferences;
 
 /* ---------- prototypes */

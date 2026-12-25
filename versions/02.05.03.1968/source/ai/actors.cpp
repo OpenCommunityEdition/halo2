@@ -395,25 +395,25 @@ long actor_place(
 	actor_starting_location_definition *starting_location,
 	bool allow_major_upgrade)
 {
-	character_definition *definition;
+	struct character_definition *character_definition;
 	long unit_index;
 	character_general_properties *general_properties;
 	long actor_index = NONE;
 	match_assert(THIS_FILE, 670, starting_location);
 	objects_garbage_collection();
-	definition = character_definition_get(character_definition_index);
+	character_definition = character_definition_get(character_definition_index);
 	general_properties = character_definition_general_properties_get(character_definition_index);
 	match_assert(THIS_FILE, 677, general_properties);
-	if (allow_major_upgrade && definition->major_character_reference.index != NONE)
+	if (allow_major_upgrade && character_definition->major_character_reference.index != NONE)
 	{
-		character_definition_index = definition->major_character_reference.index;
-		definition = character_definition_get(character_definition_index);
+		character_definition_index = character_definition->major_character_reference.index;
+		character_definition = character_definition_get(character_definition_index);
 	}
 	{
 		object_placement_data placement_data;
-		object_placement_data_new(&placement_data, definition->unit_reference.index, NONE);
+		object_placement_data_new(&placement_data, character_definition->unit_reference.index, NONE);
 		placement_data.position = starting_location->position;
-		placement_data.variant_name = definition->variant_name;
+		placement_data.variant_name = character_definition->variant_name;
 		vector3d_from_angle(&placement_data.forward, starting_location->facing);
 		unit_index = object_new(&placement_data);
 	}
@@ -988,12 +988,12 @@ void actor_delete(
 	{
 		ai_debug.aiming_validity_actor_index = NONE;
 	}
-	for (short layer = 0; layer <= actor->state.leaf_layer; layer++)
+	for (short layer_index = 0; layer_index <= actor->state.leaf_layer; layer_index++)
 	{
-		Behavior *behavior = (Behavior *)global_behavior_list[actor->state.behavior_states[layer].behavior_index];
+		Behavior *behavior = (Behavior *)global_behavior_list[actor->state.behavior_states[layer_index].behavior_index];
 		if (behavior->deactivate)
 		{
-			behavior->deactivate(actor_index, layer < MAX_BEHAVIOR_LAYERS ? &actor->state.behavior_states[layer] : NULL);
+			behavior->deactivate(actor_index, layer_index < MAX_BEHAVIOR_LAYERS ? &actor->state.behavior_states[layer_index] : NULL);
 		}
 	}
 	cs_remove_all(actor_index);
@@ -1370,19 +1370,19 @@ void actor_handle_damage(
 {
 	if (aggressor_unit_index != NONE)
 	{
-		long pref_index = prop_ref_get_base_by_unit_index(actor_index, aggressor_unit_index, true, false);
-		if (pref_index != NONE)
+		long aggressor_prop_index = prop_ref_get_base_by_unit_index(actor_index, aggressor_unit_index, true, false);
+		if (aggressor_prop_index != NONE)
 		{
-			prop_ref_datum *pref = prop_ref_get(pref_index);
+			prop_ref_datum *pref = prop_ref_get(aggressor_prop_index);
 			actor_position_data sense_position;
 			prop_view *view;
 			prop_datum *cprop;
 			if (!tracking_prop_ref(pref) && track_prop_ref(pref))
 			{
-				track_prop_ref(actor_index, pref_index, 3);
+				track_prop_ref(actor_index, aggressor_prop_index, 3);
 			}
 			actor_perception_find_sense_position(actor_index, &prop_state_get(pref)->body_position, &sense_position);
-			actor_prop_state_refresh(actor_index, pref_index, &sense_position, NULL, true);
+			actor_prop_state_refresh(actor_index, aggressor_prop_index, &sense_position, NULL, true);
 			view = prop_view_get(pref);
 			cprop = prop_get(pref->prop_index);
 			if (view)
@@ -1401,10 +1401,10 @@ void actor_handle_damage(
 			cprop->damage_inflicted += damage_fraction;
 			if (!prop_acknowledged(pref))
 			{
-				pref_index = NONE;
+				aggressor_prop_index = NONE;
 			}
 		}
-		actor_stimulus_damage(actor_index, damage_category, pref_index, damage_fraction, damage_velocity);
+		actor_stimulus_damage(actor_index, damage_category, aggressor_prop_index, damage_fraction, damage_velocity);
 	}
 }
 
@@ -1616,36 +1616,36 @@ void actors_update(
 	ai_globals->selected_firing_position_this_tick = false;
 	ai_globals->built_path_this_tick = false;
 	{
-		c_data_iterator<actor_datum> data_iterator;
-		data_iterator.begin(actor_data);
-		while (data_iterator.next())
+		c_data_iterator<actor_datum> iterator;
+		iterator.begin(actor_data);
+		while (iterator.next())
 		{
-			actor_datum *actor = data_iterator.get_datum();
-			long actor_index;
-			actor_verify_activation(data_iterator.get_index());
+			actor_datum *actor = iterator.get_datum();
+			long list_actor_index;
+			actor_verify_activation(iterator.get_index());
 			if (actor->meta.squad_index == NONE)
 			{
 				match_assert(THIS_FILE, 2425, actor->meta.squadless);
-				actor_index = ai_globals->first_squadless_actor_index;
+				list_actor_index = ai_globals->first_squadless_actor_index;
 			}
 			else
 			{
 				squad_datum *squad = squad_get(actor->meta.squad_index);
 				match_assert(THIS_FILE, 2431, actor->meta.active == squad->active);
 				match_assert(THIS_FILE, 2432, !actor->meta.force_active);
-				actor_index = squad->first_actor_index;
+				list_actor_index = squad->first_actor_index;
 			}
 			{
 				bool found = false;
-				while (actor_index != NONE)
+				while (list_actor_index != NONE)
 				{
-					actor_datum *list_actor = actor_get(actor_index);
-					if (actor_index == data_iterator.get_index())
+					actor_datum *list_actor = actor_get(list_actor_index);
+					if (list_actor_index == iterator.get_index())
 					{
 						found = true;
 						break;
 					}
-					actor_index = list_actor->meta.next_actor_index;
+					list_actor_index = list_actor->meta.next_actor_index;
 				}
 				match_assert(THIS_FILE, 2452, found);
 			}

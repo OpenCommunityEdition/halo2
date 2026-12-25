@@ -1938,7 +1938,7 @@ static void scenario_build_bsp_switch_triggers(long tag_index, bool for_editing)
 			scenario_trigger_volume *trigger_volume = TAG_BLOCK_GET_ELEMENT(&scenario->trigger_volumes, trigger_volume_index, scenario_trigger_volume);
 			char const *trigger_name = string_id_get_string_const(trigger_volume->name);
 			bool is_bsp_switch = csstrnicmp(trigger_name, "bsp", strlen_debug("bsp")) == 0;
-			bool is_transition = csstrnicmp(trigger_name, "trans", strlen_debug("trans")) == 0;
+			bool is_transition = csstrnicmp(trigger_name, "trans", strlen_debug("bsp")) == 0;
 			bool is_kill_trigger = csstrnicmp(trigger_name, "kill", strlen_debug("kill")) == 0;
 			char const *separator = strchr(trigger_name, ',');
 
@@ -1946,10 +1946,10 @@ static void scenario_build_bsp_switch_triggers(long tag_index, bool for_editing)
 
 			if (is_kill_trigger)
 			{
-				short kill_trigger_volume_index = (short)tag_block_add_element(&scenario->kill_trigger_volumes);
+				long kill_trigger_volume_index = tag_block_add_element(&scenario->kill_trigger_volumes);
 				s_scenario_kill_trigger_volume *kill_trigger_volume = TAG_BLOCK_GET_ELEMENT(&scenario->kill_trigger_volumes, kill_trigger_volume_index, s_scenario_kill_trigger_volume);
 
-				trigger_volume->kill_trigger_volume_index = kill_trigger_volume_index;
+				trigger_volume->kill_trigger_volume_index = (short)kill_trigger_volume_index;
 				kill_trigger_volume->trigger_volume_index = (short)trigger_volume_index;
 			}
 			else if ((is_bsp_switch || is_transition) && separator)
@@ -1996,8 +1996,7 @@ static void scenario_build_bsp_switch_triggers(long tag_index, bool for_editing)
 					{
 						if (is_bsp_switch)
 						{
-							long switch_index = tag_block_add_element(&scenario->bsp_switch_trigger_volumes);
-							scenario_bsp_switch_trigger_volume *bsp_switch = TAG_BLOCK_GET_ELEMENT(&scenario->bsp_switch_trigger_volumes, switch_index, scenario_bsp_switch_trigger_volume);
+							scenario_bsp_switch_trigger_volume *bsp_switch = TAG_BLOCK_GET_ELEMENT(&scenario->bsp_switch_trigger_volumes, tag_block_add_element(&scenario->bsp_switch_trigger_volumes), scenario_bsp_switch_trigger_volume);
 							bool report_offset_flags = true;
 							bool report_safe_flags = true;
 							bool report_garage_flags = true;
@@ -2074,8 +2073,7 @@ static void scenario_build_bsp_switch_triggers(long tag_index, bool for_editing)
 
 						if (is_transition)
 						{
-							long transition_index = tag_block_add_element(&scenario->bsp_switch_transition_volumes);
-							s_scenario_bsp_switch_transition_volume *transition = TAG_BLOCK_GET_ELEMENT(&scenario->bsp_switch_transition_volumes, transition_index, s_scenario_bsp_switch_transition_volume);
+							s_scenario_bsp_switch_transition_volume *transition = TAG_BLOCK_GET_ELEMENT(&scenario->bsp_switch_transition_volumes, tag_block_add_element(&scenario->bsp_switch_transition_volumes), s_scenario_bsp_switch_transition_volume);
 
 							transition->bsp_index_key = object_placement_bsp_index_key_from_bsp_indices(source_bsp_index, destination_bsp_index);
 							transition->trigger_volume_index = (short)trigger_volume_index;
@@ -2083,7 +2081,7 @@ static void scenario_build_bsp_switch_triggers(long tag_index, bool for_editing)
 					}
 					else
 					{
-						error(_error_silent, "### BUSTED caught a filthy designer attempting to attach a bsp switch trigger or transition to an object (trigger volume '%s')", trigger_name);
+						error(_error_category_design, _error_silent, "### BUSTED caught a filthy designer attempting to attach a bsp switch trigger or transition to an object (trigger volume '%s')", trigger_name);
 					}
 				}
 				else

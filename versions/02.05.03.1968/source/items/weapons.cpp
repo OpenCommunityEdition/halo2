@@ -717,7 +717,7 @@ bool weapon_update(long weapon_index)
 	return true;
 }
 
-void weapon_export_magnitudes(long weapon_index)
+void weapon_export_function_values(long weapon_index)
 {
 	weapon_datum *weapon = weapon_get(weapon_index);
 	weapon_definition *weapon_definition = weapon_definition_get(weapon->definition_index);

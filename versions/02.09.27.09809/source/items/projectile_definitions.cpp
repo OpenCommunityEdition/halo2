@@ -16,6 +16,14 @@
 #include "tag_files/tag_files.h"
 #endif
 
+/* ---------- macros */
+
+#ifdef TAG_BUILD
+#define NO_EFFECT_REFERENCE { EFFECT_DEFINITION_TAG, "", 0, NONE }
+#else
+#define NO_EFFECT_REFERENCE { EFFECT_DEFINITION_TAG, NONE }
+#endif
+
 #ifdef TAG_BUILD
 
 /* ---------- structures */
@@ -71,7 +79,7 @@ s_global_material_definition *global_get_material_internal(s_game_globals const 
 
 static char *projectile_material_response_format(long tag_index, tag_block *block, long material_response_index, char *buffer, unsigned int buffer_size);
 static void projectile_delete_invalid_material_responses(tag_block *material_responses);
-static bool projectile_convert_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, projectile_definition_v1 *old_projectile, tag_field const *new_fields, long new_count, long new_element_size, projectile_definition *new_projectile);
+static bool projectile_convert_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 static bool projectile_postprocess(long tag_index, projectile_definition *projectile, bool for_editing);
 
 #endif // TAG_BUILD
@@ -82,7 +90,7 @@ s_projectile_material_response_definition default_projectile_material_response =
 {
 	0,
 	_projectile_response_detonate,
-	{ EFFECT_DEFINITION_TAG, NONE },
+	NO_EFFECT_REFERENCE,
 	_string_id_empty_string,
 	k_global_material_type_default,
 	0,
@@ -93,12 +101,12 @@ s_projectile_material_response_definition default_projectile_material_response =
 	0.0f,
 	0.0f,
 	0.0f,
-	{ EFFECT_DEFINITION_TAG, NONE },
+	NO_EFFECT_REFERENCE,
 	_projectile_material_response_scale_effects_by_damage,
 	0,
 	0.0f,
 	0.0f,
-	{ EFFECT_DEFINITION_TAG, NONE },
+	NO_EFFECT_REFERENCE,
 	0.0f,
 	0.0f,
 	0.0f,
@@ -396,8 +404,11 @@ static void projectile_delete_invalid_material_responses(tag_block *material_res
 	while (deleted);
 }
 
-static bool projectile_convert_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, projectile_definition_v1 *old_projectile, tag_field const *new_fields, long new_count, long new_element_size, projectile_definition *new_projectile)
+static bool projectile_convert_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
+	projectile_definition_v1 *old_projectile = (projectile_definition_v1 *)old_elements;
+	projectile_definition *new_projectile = (projectile_definition *)new_elements;
+
 	new_projectile->object = old_projectile->object;
 	*(unsigned long *)&new_projectile->projectile.flags = old_projectile->projectile.flags;
 	new_projectile->projectile.detonation_timer_mode = old_projectile->projectile.detonation_timer_mode;
@@ -457,7 +468,8 @@ static bool projectile_postprocess(long tag_index, projectile_definition *projec
 		if (material_response->material_name == _string_id_empty_string && material_response_index < NUMBER_OF_MATERIAL_TYPES)
 		{
 			material_definition *old_material = TAG_BLOCK_GET_ELEMENT(&game_globals->old_materials, material_response_index, material_definition);
-			s_global_material_definition *material = global_get_material_internal(game_globals, global_material_name_resolve_internal(game_globals, old_material->general_material_name));
+			c_global_material_type old_material_type = global_material_name_resolve_internal(game_globals, old_material->general_material_name);
+			s_global_material_definition *material = global_get_material_internal(game_globals, old_material_type);
 
 			if (material)
 			{
@@ -472,7 +484,7 @@ static bool projectile_postprocess(long tag_index, projectile_definition *projec
 	{
 		real acceleration_distance = projectile->projectile.final_velocity_start_distance - projectile->projectile.initial_velocity_end_distance;
 
-		projectile->projectile.runtime_oo_acceleration_distance = fabs(acceleration_distance) < k_real_epsilon ? 1.0f : 1.0f / acceleration_distance;
+		projectile->projectile.runtime_oo_acceleration_distance = fabs(acceleration_distance) < _real_epsilon ? 1.0f : 1.0f / acceleration_distance;
 		projectile_delete_invalid_material_responses(&projectile->projectile.material_responses);
 	}
 

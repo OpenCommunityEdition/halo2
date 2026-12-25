@@ -51,6 +51,45 @@ enum
 	NUMBER_OF_GAME_DIFFICULTY_VALUES
 };
 
+/* the material types of old times */
+enum
+{
+	_material_type_dirt = 0,
+	_material_type_sand,
+	_material_type_stone,
+	_material_type_snow,
+	_material_type_wood,
+	_material_type_metal_hollow,
+	_material_type_metal_thin,
+	_material_type_metal_thick,
+	_material_type_rubber,
+	_material_type_glass,
+	_material_type_force_field,
+	_material_type_grunt,
+	_material_type_hunter_armor,
+	_material_type_hunter_skin,
+	_material_type_elite,
+	_material_type_jackal,
+	_material_type_jackal_energy_shield,
+	_material_type_engineer_skin,
+	_material_type_engineer_force_field,
+	_material_type_flood_combat_form,
+	_material_type_flood_carrier_form,
+	_material_type_cyborg_armor,
+	_material_type_cyborg_energy_shield,
+	_material_type_human_armor,
+	_material_type_human_skin,
+	_material_type_sentinel,
+	_material_type_monitor,
+	_material_type_plastic,
+	_material_type_water,
+	_material_type_leaves,
+	_material_type_elite_energy_shield,
+	_material_type_ice,
+	_material_type_hunter_shield,
+	NUMBER_OF_MATERIAL_TYPES
+};
+
 /* ---------- types */
 
 struct s_game_globals_rasterizer_data
@@ -200,7 +239,7 @@ struct s_game_globals
 	tag_block player_information;                 /* s_game_globals_player_information */
 	tag_block player_representation;              /* s_game_globals_player_representation, by e_player_character_type */
 	tag_block falling_damage;                     /* s_game_globals_falling_damage */
-	tag_block old_materials;
+	tag_block old_materials;                      /* material_definition */
 	tag_block materials;
 	tag_block multiplayer_ui;
 	tag_block profile_colors;                     /* real_rgb_color */
@@ -209,6 +248,19 @@ struct s_game_globals
 	tag_block ui_levels;
 	tag_reference default_global_lighting;
 	c_language_pack language_packs[k_language_count];
+};
+
+/* An element of the materials of old times, in the order of the old material types. */
+struct material_definition
+{
+	string_id material_name;
+	string_id general_material_name;
+	real ground_friction_scale;
+	real ground_friction_normal_k1_scale;
+	real ground_friction_normal_k0_scale;
+	real ground_depth_scale;
+	real ground_damp_fraction_scale;
+	tag_reference melee_hit_sound;
 };
 
 struct s_game_globals_falling_damage

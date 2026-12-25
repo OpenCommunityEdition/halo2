@@ -6,6 +6,10 @@
 
 #include "cseries/cseries.h"
 
+#ifdef TAG_BUILD
+#include "tag_files/tag_groups.h"
+#endif
+
 /* ---------- constants */
 
 enum

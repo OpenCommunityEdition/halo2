@@ -213,6 +213,15 @@ enum
 	k_maximum_implementations_per_shader_pass = 16
 };
 
+/* ---------- forward declarations */
+
+#ifdef TAG_BUILD
+struct enum_definition;
+struct tag_block_definition;
+struct tag_group;
+struct tag_reference_definition;
+#endif
+
 /* ---------- types */
 
 struct s_shader_runtime_constant

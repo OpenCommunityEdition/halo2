@@ -26,6 +26,12 @@ enum
 	_shader_postprocess_texture_no_mipmap_lod_bit = 0
 };
 
+/* ---------- forward declarations */
+
+#ifdef TAG_BUILD
+struct tag_block_definition;
+#endif
+
 /* ---------- types */
 
 /* What a shader draws with one of the global lighting models. */

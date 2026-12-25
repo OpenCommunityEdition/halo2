@@ -254,6 +254,13 @@ enum e_shader_texture_state_constant
 	k_number_of_shader_texture_state_constants
 };
 
+/* ---------- forward declarations */
+
+#ifdef TAG_BUILD
+struct enum_definition;
+struct tag_block_definition;
+#endif
+
 /* ---------- types */
 
 struct s_shader_state_channels_state

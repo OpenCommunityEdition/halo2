@@ -215,7 +215,9 @@ void display_assert(char const *information, char const *file, long line, bool f
 #endif
 
 #ifdef DEBUG
+#undef memcpy
 #undef memmove
+#undef memset
 
 void *csmemcpy(void *destination, void const *source, unsigned int size)
 {

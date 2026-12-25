@@ -3619,11 +3619,15 @@ void connected_plane_builder::detach_incorrect_triangles()
 		{
 			connected_vertex const *vertex = geometry->vertices.get_element(triangle->vertex_indices[i]);
 
-			points[i] = moved_points.get_element(vertex->point_index);
+			moved_point const *point = moved_points.get_element(vertex->point_index);
+
+			points[i] = point;
 			point_indices[i] = vertex->point_index;
 			normals[i] = &vertex->normal;
-			point_errors[i] = fabs(plane3d_distance_to_point(&plane->plane, &points[i]->position));
-			triangle_error = MAX(triangle_error, point_errors[i]);
+			real error = fabs(plane3d_distance_to_point(&plane->plane, &point->position));
+
+			point_errors[i] = error;
+			triangle_error = MAX(triangle_error, error);
 		}
 
 		original_triangle_error = triangle_error;
@@ -3646,7 +3650,8 @@ void connected_plane_builder::detach_incorrect_triangles()
 
 			for (i = 0; i < k_vertices_per_triangle_count; i++)
 			{
-				double error = fabs(plane3d_distance_to_point(&new_plane->plane, &points[i]->position));
+				real_point3d const *position = &points[i]->position;
+				double error = fabs(plane3d_distance_to_point(&new_plane->plane, position));
 
 				triangle_error = MAX(triangle_error, error);
 			}

@@ -9565,3 +9565,5 @@ _k_eighth_circle = 0x008617B4 build_pvs.obj size:0x4
 
 # chop_triangles.obj
 ??_7triangle_cluster_axe_s@@6B@ = 0x006EFE84 chop_triangles.obj size:0x10
+# data_packet_groups.obj
+_global_data_packet_groups_error_string = 0x00ED801C data_packet_groups.obj size:0x4

@@ -12162,3 +12162,6 @@ _k_eighth_circle = 0x00955530 cache_files.obj size:0x4
 # sector_geometry.obj
 ?test_ray_2d_failure_direction@@3Treal_vector3d@@A = 0x00E8007C sector_geometry.obj size:0xC
 ?test_ray_2d_failure_start_point@@3Treal_point3d@@A = 0x00E80088 sector_geometry.obj size:0xC
+
+# ai_script.obj
+?global_script_context@@3Uai_script_context@@A = 0x00E6B314 ai_script.obj size:0x8

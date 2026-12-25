@@ -3039,3 +3039,38 @@ _profile_section_unit_speak = 0x007F57A8 unit_dialogue.obj
 
 # cseries_windows.obj
 ?exception_code_get_string@@YAPBDK@Z = 0x00024020 cseries_windows.obj
+
+# async.obj
+?work_list_lock_internal@@YAXJ@Z = 0x000494C0 async.obj
+?work_list_unlock@@YAXXZ = 0x00049550 async.obj
+?free_list_get_and_remove@@YAPAUasync_queue_element@@XZ = 0x00049690 async.obj
+?free_list_lock_internal@@YAXJ@Z = 0x00049800 async.obj
+?free_list_unlock@@YAXXZ = 0x00049890 async.obj
+?work_list_add@@YAXPAUasync_queue_element@@@Z = 0x00049910 async.obj
+?work_list_add_internal_assumes_locked_does_not_set_id_does_not_resume@@YAXPAUasync_queue_element@@@Z = 0x000499E0 async.obj
+?async_main@@YGKPAX@Z = 0x00049BE0 async.obj
+?update_priority_timings@@YAXJJ@Z = 0x00049E60 async.obj
+?free_list_add@@YAXPAUasync_queue_element@@@Z = 0x0004A070 async.obj
+?work_list_remove@@YAXPAUasync_queue_element@@@Z = 0x0004A110 async.obj
+?work_list_remove_internal_assumes_locked_does_not_clear_id_does_not_suspend@@YAXPAUasync_queue_element@@@Z = 0x0004A140 async.obj
+?work_list_get@@YAPAUasync_queue_element@@XZ = 0x0004A200 async.obj
+_async_priority_names = 0x007D0B88 async.obj size:0x24
+?profile_section_blocking_io_sound_cache@?1??async_yield_until_done_function@@YAXPAXP6A_N0@Z_NW4e_yield_reason@@@Z@4Uprofile_section@@A = 0x007D0590 async.obj size:0x5F8
+?profile_section_blocking_io_texture_cache@?1??async_yield_until_done_function@@YAXPAXP6A_N0@Z_NW4e_yield_reason@@@Z@4Uprofile_section@@A = 0x007CFF98 async.obj size:0x5F8
+?profile_section_blocking_io_geometry_cache@?1??async_yield_until_done_function@@YAXPAXP6A_N0@Z_NW4e_yield_reason@@@Z@4Uprofile_section@@A = 0x007CF9A0 async.obj size:0x5F8
+?profile_section_blocking_io_font_cache@?1??async_yield_until_done_function@@YAXPAXP6A_N0@Z_NW4e_yield_reason@@@Z@4Uprofile_section@@A = 0x007CF3A8 async.obj size:0x5F8
+?profile_section_blocking_io_other@?1??async_yield_until_done_function@@YAXPAXP6A_N0@Z_NW4e_yield_reason@@@Z@4Uprofile_section@@A = 0x007CEDB0 async.obj size:0x5F8
+?delta_statistics@@3Uasync_statistics@@A = 0x00882C10 async.obj size:0x20
+?cached_statistics@@3Uasync_statistics@@A = 0x00882C30 async.obj size:0x20
+_g_async_statistics = 0x00882C5C async.obj size:0x20
+_g_async_priority_statistics = 0x00882C80 async.obj size:0x6C
+?free_list_blocks@@3PAUasync_queue_element@@A = 0x00883180 async.obj size:0x2580
+?async_status_lines@@3PAUstatus_line@@A = 0x00886100 async.obj size:0x11C0
+?task_timings@@3PAUasync_task_times@@A = 0x008872F8 async.obj size:0x800
+?last_time@?1??async_statistics_display@@YAXXZ@4JA = 0x00887AFC async.obj size:0x4
+
+# async_helpers.obj
+?async_read_position_callback@@YA?AW4async_completion@@PAUasync_task@@@Z = 0x000E5D00 async_helpers.obj
+?async_write_position_callback@@YA?AW4async_completion@@PAUasync_task@@@Z = 0x000E5FD0 async_helpers.obj
+?set_file_size_callback@@YA?AW4async_completion@@PAUasync_task@@@Z = 0x000E61D0 async_helpers.obj
+?read_entire_file_callback@@YA?AW4async_completion@@PAUasync_task@@@Z = 0x000E6310 async_helpers.obj

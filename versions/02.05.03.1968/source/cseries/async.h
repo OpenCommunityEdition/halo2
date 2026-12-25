@@ -15,7 +15,8 @@
 enum async_completion
 {
 	_async_completion_retry = 0,
-	_async_completion_done
+	_async_completion_done,
+	_async_completion_defer
 };
 
 enum async_category
@@ -34,16 +35,16 @@ enum async_category
 
 enum async_priority
 {
-	_async_priority_background_loading = 0,
-	_async_priority_predicted,
+	_async_priority_background = 0,
+	_async_priority_predicted_resources,
 	_async_priority_stalls,
-	_async_priority_blocking_generic,
+	_async_priority_generic_blocking,
 	_async_priority_save_game,
 	_async_priority_blocking_bsp_switch,
 	_async_priority_sound,
 	_async_priority_blocking_render,
 	_async_priority_blocking_sound,
-	k_async_priorities_count
+	NUMBER_OF_ASYNC_PRIORITIES
 };
 
 enum e_yield_reason
@@ -52,10 +53,7 @@ enum e_yield_reason
 	_yield_for_sound_cache,
 	_yield_for_texture_cache,
 	_yield_for_geometry_cache,
-	_yield_for_font_cache,
-
-	/* The profile section of this one has the name of the font cache as well. */
-	_yield_for_animation_cache
+	_yield_for_font_cache
 };
 
 /* ---------- types */
@@ -65,8 +63,6 @@ struct async_task
 {
 	long data[10];
 };
-
-/* An assert spells it like this. */
 
 struct async_statistics
 {
@@ -78,11 +74,6 @@ struct async_statistics
 	long empty_queue_sleeps;
 	long free_list_get_stalls;
 	long last_semaphore_count;
-	long seeks;
-	long read_bytes;
-	long write_bytes;
-	long reads;
-	long writes;
 };
 
 struct s_async_priority_level_statistics
@@ -94,20 +85,15 @@ struct s_async_priority_level_statistics
 
 struct async_priority_statistics
 {
-	s_async_priority_level_statistics priority_level_stats[k_async_priorities_count];
+	s_async_priority_level_statistics priority_level_stats[NUMBER_OF_ASYNC_PRIORITIES];
 };
-
-inline ENUM_POSTFIX_INCREMENT(async_category)
-
-/* ---------- forward declarations */
-
-struct _EXCEPTION_POINTERS;
 
 /* ---------- prototypes */
 
 void async_initialize(void);
 void async_dispose(void);
 void async_idle(void);
+bool async_defer_work(async_completion (*callback)(async_task *), async_task *task, bool volatile *done);
 bool async_category_in_queue(async_category category);
 long async_task_add(async_priority priority, async_task *task, async_category category, async_completion (*callback)(async_task *), bool volatile *done);
 long async_tasks_in_queue(void);
@@ -133,15 +119,8 @@ inline bool async_test_completion_flag(void *flag);
 
 /* ---------- globals */
 
-extern bool g_async_display_statistics;
-extern bool g_async_record_statistics;
-extern bool g_async_display_timings;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-struct async_task;
-
-bool async_defer_work(async_completion (*)(async_task *), async_task *, bool volatile *);
+extern bool async_display_statistics;
+extern bool async_display_timings;
 
 /* ---------- inline code */
 

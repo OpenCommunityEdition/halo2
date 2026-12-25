@@ -248,29 +248,29 @@ static bool import_font(char const *file_name)
 				L"right-stick"
 			};
 
-			for (short icon_index = 0; icon_index < NUMBER_OF_FONT_ICONS; icon_index++)
+			for (short i = 0; i < NUMBER_OF_FONT_ICONS; i++)
 			{
 				char icon_name[256];
 				char icon_file_name[256];
 				file_reference icon_file;
 
-				_snprintf(icon_file_name, sizeof(icon_file_name), "data\\font_icons\\%s.tga", wide_to_ascii(icon_names[icon_index], icon_name, sizeof(icon_name)));
-				icon_bitmaps[icon_index] = targa_import(file_reference_create_from_path(&icon_file, icon_file_name, false));
+				_snprintf(icon_file_name, sizeof(icon_file_name), "data\\font_icons\\%s.tga", wide_to_ascii(icon_names[i], icon_name, sizeof(icon_name)));
+				icon_bitmaps[i] = targa_import(file_reference_create_from_path(&icon_file, icon_file_name, false));
 
-				if (icon_bitmaps[icon_index])
+				if (icon_bitmaps[i])
 				{
 					pixel32 swap_buffer[MAXIMUM_ICON_WIDTH];
 
-					match_assert(THIS_FILE, 309, icon_bitmaps[icon_index]->width<=256);
+					match_assert(THIS_FILE, 309, icon_bitmaps[i]->width<=256);
 
-					for (long top = 0, bottom = icon_bitmaps[icon_index]->height - 1; top < bottom; top++, bottom--)
+					for (long top = 0, bottom = icon_bitmaps[i]->height - 1; top < bottom; top++, bottom--)
 					{
-						void *top_row = bitmap_2d_address(icon_bitmaps[icon_index], 0, (short)top, 0);
-						void *bottom_row = bitmap_2d_address(icon_bitmaps[icon_index], 0, (short)bottom, 0);
+						void *top_row = bitmap_2d_address(icon_bitmaps[i], 0, (short)top, 0);
+						void *bottom_row = bitmap_2d_address(icon_bitmaps[i], 0, (short)bottom, 0);
 
-						csmemcpy(swap_buffer, top_row, icon_bitmaps[icon_index]->width * sizeof(pixel32));
-						csmemcpy(top_row, bottom_row, icon_bitmaps[icon_index]->width * sizeof(pixel32));
-						csmemcpy(bottom_row, swap_buffer, icon_bitmaps[icon_index]->width * sizeof(pixel32));
+						csmemcpy(swap_buffer, top_row, icon_bitmaps[i]->width * sizeof(pixel32));
+						csmemcpy(top_row, bottom_row, icon_bitmaps[i]->width * sizeof(pixel32));
+						csmemcpy(bottom_row, swap_buffer, icon_bitmaps[i]->width * sizeof(pixel32));
 					}
 				}
 				else

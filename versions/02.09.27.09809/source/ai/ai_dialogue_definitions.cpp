@@ -1056,13 +1056,13 @@ static bool resolve_vocalization_names(ai_dialogue_definitions *dialogue_globals
 		{
 			response *response = TAG_BLOCK_GET_ELEMENT(&vocalization->responses, j, struct response);
 
-			if (TEST_BIT(response->flags, _response_trigger_bit))
+			if (!TEST_BIT(response->flags, _response_trigger_bit))
 			{
-				response->vocalization_index = NONE;
+				response->vocalization_index = vocalization_find_by_name(dialogue_globals, response->vocalization_name);
 			}
 			else
 			{
-				response->vocalization_index = vocalization_find_by_name(dialogue_globals, response->vocalization_name);
+				response->vocalization_index = NONE;
 			}
 		}
 	}

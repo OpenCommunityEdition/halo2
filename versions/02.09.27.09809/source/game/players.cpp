@@ -361,7 +361,7 @@ void player_positions_initialize_for_new_structure_bsp(void)
 	{
 		scenario *scenario = global_scenario_get();
 		scenario_bsp_switch_trigger_volume *switch_trigger = TAG_BLOCK_GET_ELEMENT(&scenario->bsp_switch_trigger_volumes, players_globals->bsp_switch_trigger_volume_index, scenario_bsp_switch_trigger_volume);
-		player_datum *switching_player = player_get(players_globals->bsp_switch_player_index);
+		player_datum const *switching_player = player_get(players_globals->bsp_switch_player_index);
 
 		if (switch_trigger->cutscene_flag_indices[1] != NONE)
 		{

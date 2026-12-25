@@ -813,7 +813,7 @@ long font_pack_character_pixels(long size, word *in_src, void *in_dst)
 					case 2: extra = _pack_single_extra_2_7; break;
 					case 3: extra = _pack_single_extra_3_7; break;
 					case 4: extra = _pack_single_extra_4_7; break;
-					default: match_unreachable(THIS_FILE, 1059); break;
+					default: match_unreachable(THIS_FILE, 1059);
 					}
 				}
 			}
@@ -1017,7 +1017,6 @@ long font_unpack_character_pixels(long size, void *in_src, word *in_dst)
 
 		default:
 			match_unreachable(THIS_FILE, 1266);
-			break;
 		}
 
 		bytes_remaining -= bytes_decoded;

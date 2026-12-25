@@ -2818,7 +2818,7 @@ void c_structure_object_updater::create_objects(e_object_type object_type, array
 long c_structure_object_updater::find_moved_object(long structure_object_index)
 {
 	long result = NONE;
-	long moved_object_count = m_moved_objects.count;
+	long moved_object_count = m_moved_objects.size();
 
 	for (long moved_object_index = 0; moved_object_index < moved_object_count; moved_object_index++)
 	{

@@ -465,12 +465,12 @@ bool c_tag_group_loader::read_recursive_tag_block_element_children(void *element
 
 		while (tag_field_scan(&state))
 		{
-			bool success = true;
-
 			if (byteswapping_manually)
 			{
 				byte_swap_field(state.field, state.address);
 			}
+
+			bool success = true;
 
 			switch (state.field->type)
 			{
@@ -526,9 +526,8 @@ bool c_tag_group_loader::read_recursive_tag_block_element_children(void *element
 				if (tag_file_has_old_string_ids())
 				{
 					c_file_old_string_id *old_string_id = (c_file_old_string_id *)state.address;
-					long remaining_size = element_size - state.base_address_offset - sizeof(c_file_old_string_id);
-
 					success = read_old_string_id(old_string_id);
+					long remaining_size = element_size - state.base_address_offset - sizeof(c_file_old_string_id);
 
 					/* only the id is left of the string and its id */
 					csmemmove(state.address, &old_string_id->m_id, sizeof(string_id));
@@ -546,7 +545,7 @@ bool c_tag_group_loader::read_recursive_tag_block_element_children(void *element
 				{
 					long padding_size = tag_field_useless_padding_size(state.field);
 					long new_element_size = element_size - padding_size;
-					long remaining_size = new_element_size - state.base_address_offset;
+					long remaining_size = element_size - padding_size - state.base_address_offset;
 
 					if (remaining_size >= 0)
 					{

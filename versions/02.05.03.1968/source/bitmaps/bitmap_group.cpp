@@ -361,7 +361,9 @@ static bool postprocess_bitmap_group(long bitmap_group_index, bool editing)
 	{
 		for (short bitmap_index = 0; bitmap_index < group->bitmaps.count; bitmap_index++)
 		{
-			bitmap_rebuild(TAG_BLOCK_GET_ELEMENT(&group->bitmaps, bitmap_index, bitmap_data));
+			bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, bitmap_index, bitmap_data);
+
+			bitmap_rebuild(bitmap);
 		}
 	}
 

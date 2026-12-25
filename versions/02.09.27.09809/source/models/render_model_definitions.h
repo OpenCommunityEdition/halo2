@@ -92,8 +92,7 @@ struct render_model_definition
 struct render_model_region
 {
 	c_old_string_id name;
-	short old_node_map_offset;
-	short old_node_map_size;
+	short old_node_map_bounds[2]; /* offset and size */
 
 	/* render_model_permutation */
 	tag_block permutations;

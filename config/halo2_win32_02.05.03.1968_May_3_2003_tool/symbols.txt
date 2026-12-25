@@ -15192,3 +15192,5 @@ _before_save_procs = 0x0082C520 game_state_procs.obj size:0x4
 _after_save_procs = 0x0082C524 game_state_procs.obj size:0x4
 _before_load_procs = 0x0082C528 game_state_procs.obj size:0xC
 _after_load_procs = 0x0082C534 game_state_procs.obj size:0x38
+?g_sector_array@@3Udynamic_array@@A = 0x00AFED4C sector.obj size:0xc
+_tiffFieldInfo = 0x0083F510 tif_dirinfo.obj size:0x58C

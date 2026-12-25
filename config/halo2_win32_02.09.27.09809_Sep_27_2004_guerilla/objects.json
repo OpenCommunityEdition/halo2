@@ -149,7 +149,6 @@
             "versions/02.09.27.09809/source/guerilla/tool_interface_dialog.cpp": "executable/tool_interface_dialog.obj",
             "versions/02.09.27.09809/source/guerilla/transparent_static.cpp": "executable/transparent_static.obj",
             "versions/02.09.27.09809/source/guerilla/xbox_connect_dialog.cpp": "executable/xbox_connect_dialog.obj",
-            "versions/02.09.27.09809/source/sapien/block_list_view_node.cpp": "executable/block_list_view_node.obj",
             "versions/02.09.27.09809/source/sapien/tag_block_format_element.cpp": "executable/tag_block_format_element.obj",
             "versions/02.09.27.09809/source/shell/shell.cpp": "executable/shell.obj",
             "versions/02.09.27.09809/source/shell/shell_xbox.cpp": "executable/shell_xbox.obj",

@@ -17,6 +17,8 @@ void main_game_initialize(void);
 void main_game_launch_default(void);
 void main_game_unload(void);
 void main_game_reset_map(void);
+void main_game_reload_map(void);
+void main_game_reload_map_by_name(char const *map_name);
 void main_game_change(long game_connection, game_options const *options);
 bool main_game_change_in_progress(void);
 void main_game_change_abort(void);

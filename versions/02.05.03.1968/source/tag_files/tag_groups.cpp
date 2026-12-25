@@ -1156,7 +1156,6 @@ static long tag_load_internal(unsigned long parent_group_tag, char const *parent
 				if (tag_index != NONE)
 				{
 					s_tag_instance_datum *instance = TAG_INSTANCE_GET(tag_index);
-					bool for_editing;
 					bool success = false;
 					c_tag_group_loader loader(group_tag, name, tag_index, flags);
 
@@ -1165,8 +1164,7 @@ static long tag_load_internal(unsigned long parent_group_tag, char const *parent
 					instance->group_tag = group_tag;
 					instance->parent_group_tags[0] = group->parent_tag;
 					instance->parent_group_tags[1] = group->parent_tag == NONE ? NONE : tag_group_get(group->parent_tag)->parent_tag;
-					for_editing = TEST_FLAG(flags, _tag_load_for_editing_bit);
-					instance->for_editing = for_editing;
+					instance->for_editing = TEST_FLAG(flags, _tag_load_for_editing_bit);
 					instance->orphan = TEST_FLAG(flags, _tag_load_orphan_bit);
 					instance->postprocessed = !TEST_FLAG(flags, _tag_load_without_postprocess_bit);
 					instance->unused_index = NONE;
@@ -1194,7 +1192,7 @@ static long tag_load_internal(unsigned long parent_group_tag, char const *parent
 							g_tag_load_group_name = group->name;
 							g_tag_load_tag_name = instance->name;
 
-							if (TEST_FLAG(flags, _tag_load_without_postprocess_bit) || group_postprocess_tag(tag_index, for_editing))
+							if (TEST_FLAG(flags, _tag_load_without_postprocess_bit) || group_postprocess_tag(tag_index, TEST_FLAG(flags, _tag_load_for_editing_bit)))
 							{
 								success = true;
 							}
@@ -1297,7 +1295,7 @@ static long tag_load_internal(unsigned long parent_group_tag, char const *parent
 	}
 	else
 	{
-		char group_string[8];
+		char group_string[5];
 
 		error(_error_silent, "the group tag '%s' does not exist (can't load '%s').", tag_to_string(group_tag, group_string), name);
 	}

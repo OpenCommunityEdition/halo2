@@ -3607,3 +3607,44 @@ _slayer_globals = 0x00FA8ED0 game_engine_slayer.obj size:0x80
 # game_engine_multiplayer_sounds.obj
 _sound_is_queueable = 0x008036B4 game_engine_multiplayer_sounds.obj size:0x2B
 _multiplayer_sound_globals = 0x00F96110 game_engine_multiplayer_sounds.obj size:0x2C
+
+# game_engine_oddball.obj
+?oddball_engine_initialize_for_new_map@@YA_NXZ = 0x002DCFC0 game_engine_oddball.obj
+?create_the_ball@@YAXJ@Z = 0x002DD120 game_engine_oddball.obj
+?find_position_for_ball@@YA?ATreal_point3d@@J@Z = 0x002DD210 game_engine_oddball.obj
+?oddball_engine_dispose_from_old_map@@YAXXZ = 0x002DD410 game_engine_oddball.obj
+?oddball_engine_player_added@@YAXJ@Z = 0x002DD420 game_engine_oddball.obj
+?oddball_engine_game_ending@@YAXXZ = 0x002DD430 game_engine_oddball.obj
+?oddball_engine_game_starting@@YAXXZ = 0x002DD440 game_engine_oddball.obj
+?oddball_engine_statistics_append@@YAXPAUgame_statistics@@0@Z = 0x002DD450 game_engine_oddball.obj
+?oddball_engine_handle_client_message@@YAXJPAXF@Z = 0x002DD460 game_engine_oddball.obj
+?oddball_engine_handle_server_message@@YAXPAXF@Z = 0x002DD470 game_engine_oddball.obj
+?oddball_engine_pregame_post_rasterize@@YAXXZ = 0x002DD480 game_engine_oddball.obj
+?oddball_engine_post_rasterize@@YAXXZ = 0x002DD490 game_engine_oddball.obj
+?oddball_engine_player_update@@YAXJ@Z = 0x002DD4A0 game_engine_oddball.obj
+?oddball_add_time_with_ball@@YAXJ@Z = 0x002DD6A0 game_engine_oddball.obj
+?oddball_add_score@@YAXJ@Z = 0x002DD700 game_engine_oddball.obj
+?player_ball_count@@YAJJ@Z = 0x002DD820 game_engine_oddball.obj
+?update_ball_ownership@@YAXJ@Z = 0x002DD880 game_engine_oddball.obj
+?oddball_engine_weapon_update@@YAXJPAUweapon_datum@@@Z = 0x002DD970 game_engine_oddball.obj
+?reset_ball@@YAXJ@Z = 0x002DDAC0 game_engine_oddball.obj
+?oddball_engine_update@@YAXXZ = 0x002DDB90 game_engine_oddball.obj
+?oddball_engine_player_damaged_player@@YAXJJ_N@Z = 0x002DDCF0 game_engine_oddball.obj
+?oddball_engine_player_killed_player@@YAXJJJ_N@Z = 0x002DDDB0 game_engine_oddball.obj
+?oddball_engine_display_score@@YA_NJJJPAGJ@Z = 0x002DE070 game_engine_oddball.obj
+?oddball_engine_prespawn_player_update@@YAXJ@Z = 0x002DE300 game_engine_oddball.obj
+?oddball_weapon_pickup@@YA_NJJ@Z = 0x002DE310 game_engine_oddball.obj
+?oddball_weapon_drop@@YAXJ@Z = 0x002DE460 game_engine_oddball.obj
+?oddball_get_score@@YAJJW4get_score_type@@@Z = 0x002DE4E0 game_engine_oddball.obj
+?oddball_ball_transfer_by_killing@@YA_NXZ = 0x002DE530 game_engine_oddball.obj
+?accumulate_score_by_time@@YA_NXZ = 0x002DE560 game_engine_oddball.obj
+?terminator_scoring_rules@@YA_NXZ = 0x002DE590 game_engine_oddball.obj
+?oddball_test_flag@@YA_NJ@Z = 0x002DE5C0 game_engine_oddball.obj
+?oddball_test_trait@@YA_NJJ@Z = 0x002DE5F0 game_engine_oddball.obj
+?oddball_get_score_string@@YAPAGJJPAG@Z = 0x002DE640 game_engine_oddball.obj
+?oddball_get_score_header_string@@YAPAGJPAG@Z = 0x002DE6A0 game_engine_oddball.obj
+?oddball_get_team_score_string@@YAPAGJJPAG@Z = 0x002DE6F0 game_engine_oddball.obj
+
+# game_engine_oddball.obj
+?oddball_engine@@3Ugame_engine@@A = 0x00818FD0 game_engine_oddball.obj size:0x84
+_oddball_globals = 0x00FA8DA8 game_engine_oddball.obj size:0x104

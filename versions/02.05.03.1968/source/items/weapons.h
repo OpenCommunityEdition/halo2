@@ -15,7 +15,6 @@
 
 enum
 {
-	k_barrels_per_weapon_datum = 2,
 	k_magazines_per_weapon_datum = 2,
 	k_triggers_per_weapon_datum = 2
 };
@@ -23,10 +22,7 @@ enum
 enum
 {
 	_magazine_idle = 0,
-	_magazine_reloading_single,
-	_magazine_reloading_continuous_starting,
-	_magazine_reloading_continuous_underway,
-	_magazine_reloading_continuous_ending,
+	_magazine_reloading,
 	_magazine_unchambered,
 	_magazine_chambering,
 	NUMBER_OF_WEAPON_MAGAZINE_STATES
@@ -34,50 +30,27 @@ enum
 
 enum
 {
-	_barrel_state_idle = 0,
-	_barrel_state_firing,
-	_barrel_state_locked_recovering,
-	_barrel_state_recovering,
-	k_barrel_state_count
-};
-
-enum
-{
-	_weapon_barrel_fire_bit = 0,
-	_weapon_barrel_create_projectiles_bit,
-	_weapon_barrel_destroyed_bit,
-	_weapon_barrel_blurred_bit,
-	_weapon_barrel_fired_before_charging_bit,
-	_weapon_barrel_damaged_bit,
-	_weapon_barrel_did_empty_click_bit,
-	_weapon_barrel_did_firing_effect_this_burst_bit,
-	k_weapon_barrel_flag_count
-};
-
-enum
-{
-	_trigger_state_idle = 0,
-	_trigger_state_charging,
-	_trigger_state_charged,
-	_trigger_state_tracking,
-	_trigger_state_spewing,
-	_trigger_state_locking,
-	_trigger_state_locked,
-	_trigger_state_safe_tracking,
-	k_trigger_state_count
+	_trigger_idle = 0,
+	_trigger_overloading,
+	_trigger_charging,
+	_trigger_charged,
+	_trigger_recovering,
+	_trigger_tracking,
+	_trigger_spewing,
+	_trigger_locked,
+	_trigger_uninitialized,
+	NUMBER_OF_TRIGGER_STATES
 };
 
 enum
 {
 	_weapon_trigger_released_since_last_shot_bit = 0,
-	_weapon_trigger_destroyed_bit,
+	_weapon_trigger_was_down_bit,
+	_weapon_trigger_toggled_bit,
+	_weapon_trigger_useless_bit,
+	_weapon_trigger_blurred_bit,
 	_weapon_trigger_fired_before_charging_bit,
-	_weapon_trigger_did_primary_autofire_action_bit,
-	_weapon_trigger_did_secondary_autofire_action_bit,
-	_weapon_trigger_spewing_bit,
-	_weapon_trigger_charge_from_predicted_trigger_bit,
-	_weapon_trigger_held_from_script_bit,
-	k_weapon_trigger_flag_count
+	NUMBER_OF_WEAPON_TRIGGER_DATUM_FLAGS
 };
 
 enum
@@ -96,7 +69,7 @@ enum
 	NUMBER_OF_WEAPON_STATES
 };
 
-enum e_weapon_flags
+enum
 {
 	_weapon_overheated_bit = 0,
 	_weapon_overheated_exit_bit,
@@ -104,10 +77,11 @@ enum e_weapon_flags
 	_weapon_needs_to_reload_bit,
 	_weapon_integrated_light_on_bit,
 	_weapon_multiplayer_inventory_flag,
-	NUMBER_OF_WEAPON_DATUM_FLAGS
+	_weapon_multiplayer_flag,
+	NUMBER_OF_WEAPON_FLAGS
 };
 
-enum e_weapon_control_flags
+enum
 {
 	_weapon_control_integrated_light_bit = 0,
 	_weapon_control_primary_trigger_bit,
@@ -116,7 +90,7 @@ enum e_weapon_control_flags
 	_weapon_control_user_busy_bit,
 	_weapon_control_user_switching_weapons_bit,
 	_weapon_control_zoomed_bit,
-	k_weapon_control_flags_count
+	NUMBER_OF_WEAPON_CONTROL_FLAGS
 };
 
 enum
@@ -141,38 +115,21 @@ struct s_scenario_weapon;
 union real_point3d;
 union real_vector3d;
 
-typedef c_flags<e_weapon_control_flags, unsigned short, k_weapon_control_flags_count> c_weapon_control_flags;
-
-struct weapon_barrel
+struct weapon_trigger
 {
-	char firing_idle_ticks;
+	char idle_ticks;
 	char state;
 	short state_timer;
-	unsigned short flags;
-	unsigned short fire_count;
-	unsigned short firing_effects_used_flags;
+	unsigned long flags;
+	word firing_effects_used_flags;
 	short firing_effect_index;
 	short firing_effect_shots_remaining;
 	short sequential_non_tracer_rounds;
 	real rate_of_fire;
 	real ejection_port_position;
 	real illumination;
-	real current_error;
+	real error;
 	real angle_change_scale;
-	real bonus_shot_fraction;
-	real recovery_overflow;
-	unsigned short bonus_shot_count;
-	byte staggered_marker_offset;
-	byte pad;
-	long effect_index;
-};
-
-struct weapon_trigger
-{
-	char state;
-	byte pad;
-	short state_timer;
-	unsigned long flags;
 	long charging_effect_index;
 };
 
@@ -181,53 +138,34 @@ struct weapon_magazine
 	short state;
 	short state_timer;
 	short original_time;
-	short rounds_inventory;
+	short rounds_total;
 	short rounds_loaded;
 	short rounds_fractional_recharged;
-	short reload_timer;
-	short reload_duration;
-};
-
-struct weapon_first_person_emulation
-{
-	long graph_index;
-	c_animation_id animation_id;
-	real animation_time;
 };
 
 struct _weapon_datum
 {
-	unsigned long flags;                             /* e_weapon_flags */
-	word control_flags;                              /* e_weapon_control_flags */
-	byte primary_trigger;
-	byte last_primary_trigger;
-	byte last_hill_or_valley;
-	char primary_trigger_direction;
-	char primary_trigger_down_ticks;
-	byte barrel_spin;
-	byte pad;
-	char tracked_model_target_index;
+	unsigned long flags;
+	word control_flags;
+	real primary_trigger;
 	long state;
 	short state_timer;
-	short multiplayer_weapon_identifier;
 	real heat;
 	real age;
 	real overcharged;
-	real current_power;
-	real desired_power;
+	real integrated_light_power;
+	char integrated_light_delay_ticks;
 	long tracked_object_index;
 	real recoil_angular_velocity;
 	short recoil_recovery_time;
-	short turn_on_timer;
 	short shots_until_demotion;
 	short alternate_shots_loaded;
-	weapon_barrel barrels[k_barrels_per_weapon_datum];
 	weapon_trigger triggers[k_triggers_per_weapon_datum];
 	weapon_magazine magazines[k_magazines_per_weapon_datum];
+	short animation_index;
+	short animation_frame_index;
 	long overheated_effect_index;
 	long game_time_last_fired;
-	long tracked_object_last_target_acquisition_time;
-	weapon_first_person_emulation first_person_emulation;
 };
 
 struct weapon_datum
@@ -271,7 +209,7 @@ string_id weapon_get_label(long weapon_index);
 bool weapon_handle_potential_inventory_item(long weapon_index, long item_index, long local_player_parent_index, short *rounds_picked_up);
 void weapon_ready(long weapon_index);
 bool weapon_put_away(long weapon_index, bool immediate);
-void weapon_owner_update(long weapon_index, c_weapon_control_flags control_flags, real primary_trigger);
+void weapon_owner_update(long weapon_index, unsigned long control_flags, real primary_trigger);
 void weapon_build_weapon_interface_state(long weapon_index, weapon_interface_state *state);
 bool weapon_reloading(long weapon_index);
 bool weapon_aim(long weapon_index, short trigger_index, real_point3d const *origin, real_point3d const *target_point, bool lob, real_vector3d *result_aim_vector, real *result_ticks, real *result_distance, bool *result_linear);

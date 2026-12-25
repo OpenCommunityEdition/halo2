@@ -437,15 +437,20 @@ static void source_depot_flags_from_vars(ISDVars *vars, unsigned long *flags)
 
 	SET_FLAG(*flags, _source_control_file_checked_out_by_others_bit, vars->GetVar("otherOpen", &value, NULL, NULL) == S_OK);
 
-	bool checked_out = vars->GetVar("action", &value, NULL, NULL) == S_OK;
-
-	SET_FLAG(*flags, _source_control_file_checked_out_bit, checked_out);
-
-	if (checked_out && !csstricmp(value, "add"))
+	if (vars->GetVar("action", &value, NULL, NULL) == S_OK)
 	{
-		*flags &= ~FLAG(_source_control_file_controlled_bit);
+		SET_FLAG(*flags, _source_control_file_checked_out_bit, true);
 
-		return;
+		if (!csstricmp(value, "add"))
+		{
+			*flags &= ~FLAG(_source_control_file_controlled_bit);
+
+			return;
+		}
+	}
+	else
+	{
+		SET_FLAG(*flags, _source_control_file_checked_out_bit, false);
 	}
 
 	*flags |= FLAG(_source_control_file_controlled_bit);
@@ -520,6 +525,7 @@ static bool source_depot_edit_changelist_text(CAtlString *in_out_changelist_text
 	{
 		c_source_depot_lock lock;
 		char const *editor;
+		unsigned long error_code;
 
 		match_assert(THIS_FILE, 946, in_out_changelist_text);
 
@@ -536,8 +542,6 @@ static bool source_depot_edit_changelist_text(CAtlString *in_out_changelist_text
 
 		if (file_reference_create_temporary(&file))
 		{
-			unsigned long error_code;
-
 			if (file_open(&file, FLAG(_permission_write_bit), &error_code))
 			{
 				file_write(&file, in_out_changelist_text->GetLength(), static_cast<char const *>(*in_out_changelist_text));

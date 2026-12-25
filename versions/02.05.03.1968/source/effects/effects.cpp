@@ -522,10 +522,10 @@ static void effect_destroy(long effect_index)
 			while (location_datum_index != NONE)
 			{
 				effect_location_datum *location = effect_location_get(location_datum_index);
-				long next_index = location->next_instance_location_index;
+				long next_instance_location_index = location->next_instance_location_index;
 
 				datum_delete(effect_location_data, location_datum_index);
-				location_datum_index = next_index;
+				location_datum_index = next_instance_location_index;
 			}
 		}
 
@@ -580,10 +580,10 @@ void effects_notify_first_person(long user_index, long object_index, bool first_
 
 					if (location->node_designator != NONE && TEST_FLAG(location->node_designator, _effect_location_first_person_bit))
 					{
-						long next_location_datum_index = location->next_instance_location_index;
+						long next_instance_location_index = location->next_instance_location_index;
 
 						datum_delete(effect_location_data, *location_datum_index);
-						*location_datum_index = next_location_datum_index;
+						*location_datum_index = next_instance_location_index;
 					}
 					else
 					{
@@ -628,13 +628,13 @@ bool dangerous_effects_near_player(void)
 
 		if (!TEST_FLAG(effect->flags, _effect_stopped_bit) && definition->runtime_danger_radius != 0.0f)
 		{
-			c_data_iterator<player_datum> iterator;
+			c_data_iterator<player_datum> player_iterator;
 
-			iterator.begin(player_data);
+			player_iterator.begin(player_data);
 
-			while (iterator.next())
+			while (player_iterator.next())
 			{
-				player_datum const *player = iterator.get_datum();
+				player_datum const *player = player_iterator.get_datum();
 
 				if (player->unit_index != NONE)
 				{
@@ -701,15 +701,15 @@ static unsigned long *effect_get_random_seed(long effect_definition_index)
 
 static real effect_real_random_range(unsigned long *seed, effect_datum const *effect, real lower_bound, real upper_bound, unsigned long a_scale_flags, unsigned long b_scale_flags, short first_bit_index)
 {
-	real minimum = effect_scale(effect, lower_bound, a_scale_flags, b_scale_flags, first_bit_index);
-	real delta = effect_scale(effect, upper_bound - lower_bound, a_scale_flags, b_scale_flags, first_bit_index + 1);
+	real scaled_lower_bound = effect_scale(effect, lower_bound, a_scale_flags, b_scale_flags, first_bit_index);
+	real scaled_range = effect_scale(effect, upper_bound - lower_bound, a_scale_flags, b_scale_flags, first_bit_index + 1);
 
-	return _real_random_range(seed, THIS_FILE, 909, 0.0f, delta) + minimum;
+	return _real_random_range(seed, THIS_FILE, 909, 0.0f, scaled_range) + scaled_lower_bound;
 }
 
 static void effect_random_translational_velocity(unsigned long *seed, effect_datum const *effect, real_vector3d const *forward, real_vector3d *direction, real_vector3d *velocity, real lower_bound, real upper_bound, real cone_angle, unsigned long a_scale_flags, unsigned long b_scale_flags)
 {
-	real magnitude = effect_real_random_range(seed, effect, lower_bound, upper_bound, a_scale_flags, b_scale_flags, _effect_velocity_bit);
+	real speed = effect_real_random_range(seed, effect, lower_bound, upper_bound, a_scale_flags, b_scale_flags, _effect_velocity_bit);
 
 	cone_angle = effect_scale(effect, cone_angle, a_scale_flags, b_scale_flags, _effect_velocity_cone_bit) * _real_random(seed, THIS_FILE, 926);
 	*direction = *forward;
@@ -721,9 +721,9 @@ static void effect_random_translational_velocity(unsigned long *seed, effect_dat
 		rotate_vector_about_axis(direction, _random_direction3d(seed, THIS_FILE, 935, &random_axis), sine(cone_angle), cosine(cone_angle));
 	}
 
-	velocity->i = magnitude * direction->i;
-	velocity->j = magnitude * direction->j;
-	velocity->k = magnitude * direction->k;
+	velocity->i = speed * direction->i;
+	velocity->j = speed * direction->j;
+	velocity->k = speed * direction->k;
 }
 
 static void effect_random_angular_velocity(unsigned long *seed, effect_datum const *effect, real_vector3d *result, real lower_bound, real upper_bound, unsigned long a_scale_flags, unsigned long b_scale_flags)
@@ -1235,17 +1235,17 @@ static void effect_update(long effect_index, real dt)
 	for (event_count = 0; dt >= 0.0f && !TEST_FLAG(effect->flags, _effect_stopped_bit) && event_count < MAXIMUM_EFFECT_EVENTS_PER_UPDATE; event_count++)
 	{
 		real event_time_remaining = effect->event_duration - effect->event_time;
-		bool event_completed;
+		bool change_states;
 
 		if (event_time_remaining <= dt)
 		{
-			event_completed = true;
+			change_states = true;
 			effect->event_time = effect->event_duration;
 			dt -= event_time_remaining;
 		}
 		else
 		{
-			event_completed = false;
+			change_states = false;
 			effect->event_time += dt;
 			dt = -1.0f;
 		}
@@ -1257,7 +1257,7 @@ static void effect_update(long effect_index, real dt)
 				effect_generate_particles(effect);
 			}
 
-			if (event_completed)
+			if (change_states)
 			{
 				short next_event_index;
 
@@ -1295,7 +1295,7 @@ static void effect_update(long effect_index, real dt)
 				}
 			}
 		}
-		else if (event_completed)
+		else if (change_states)
 		{
 			short particles_index;
 			effect_event_definition const *event_definition = TAG_BLOCK_GET_ELEMENT(&definition->events, effect->event_index, effect_event_definition);
@@ -1339,9 +1339,9 @@ static void effect_generate_particles(effect_datum *effect)
 {
 	effect_definition const *definition = effect_definition_get(effect->definition_index);
 	effect_event_definition const *event_definition = TAG_BLOCK_GET_ELEMENT(&definition->events, effect->event_index, effect_event_definition);
-	real last_event_fraction = effect->last_event_fraction;
+	real old_event_fraction = effect->last_event_fraction;
 	short particles_index;
-	real event_fraction = effect->event_duration > 0.0f ? effect->event_time / effect->event_duration : 1.0f;
+	real new_event_fraction = effect->event_duration > 0.0f ? effect->event_time / effect->event_duration : 1.0f;
 
 	for (particles_index = 0; particles_index < event_definition->particles.count; particles_index++)
 	{
@@ -1351,8 +1351,8 @@ static void effect_generate_particles(effect_datum *effect)
 			particles->location_index < definition->locations.count &&
 			effect_part_allowed_by_disposition(TEST_FLAG(effect->flags, _effect_nonviolent_bit), particles->disposition))
 		{
-			short last_particle_count = (short)(effect->particles_counts[particles_index] * effect_evaluate_function_integral(particles->distribution_function, last_event_fraction));
-			short this_particle_count = (short)(effect->particles_counts[particles_index] * effect_evaluate_function_integral(particles->distribution_function, event_fraction));
+			short last_particle_count = (short)(effect->particles_counts[particles_index] * effect_evaluate_function_integral(particles->distribution_function, old_event_fraction));
+			short this_particle_count = (short)(effect->particles_counts[particles_index] * effect_evaluate_function_integral(particles->distribution_function, new_event_fraction));
 			short count_delta = this_particle_count - last_particle_count;
 
 			match_assert(THIS_FILE, 1683, count_delta>=0);
@@ -1420,7 +1420,7 @@ static void effect_generate_particles(effect_datum *effect)
 						if (effect_allowed_by_environment(particles->environment, &effect->location, &world_point))
 						{
 							unsigned long interpolation_flags;
-							real tint_interpolation;
+							real tint_scalar;
 
 							data.definition_index = particles->particle.index;
 
@@ -1472,7 +1472,7 @@ static void effect_generate_particles(effect_datum *effect)
 
 							if (TEST_FLAG(particles->a_scales, _effect_particle_tint_bit) || TEST_FLAG(particles->b_scales, _effect_particle_tint_bit))
 							{
-								tint_interpolation = effect_scale(
+								tint_scalar = effect_scale(
 									effect,
 									1.0f,
 									particles->a_scales,
@@ -1481,12 +1481,12 @@ static void effect_generate_particles(effect_datum *effect)
 							}
 							else
 							{
-								tint_interpolation = _real_random(get_global_local_random_seed_address(), THIS_FILE, 1782);
+								tint_scalar = _real_random(get_global_local_random_seed_address(), THIS_FILE, 1782);
 							}
 
 							interpolation_flags = (particles->flags >> _effect_particle_tint_interpolate_hsv_bit) & MASK(2);
-							rgb_colors_interpolate(&data.color.rgb, interpolation_flags, &particles->tint_lower_bound.rgb, &particles->tint_upper_bound.rgb, tint_interpolation);
-							data.color.alpha = (1.0f - tint_interpolation) * particles->tint_lower_bound.alpha + tint_interpolation * particles->tint_upper_bound.alpha;
+							rgb_colors_interpolate(&data.color.rgb, interpolation_flags, &particles->tint_lower_bound.rgb, &particles->tint_upper_bound.rgb, tint_scalar);
+							data.color.alpha = (1.0f - tint_scalar) * particles->tint_lower_bound.alpha + tint_scalar * particles->tint_upper_bound.alpha;
 
 							if (TEST_FLAG(particles->flags, _effect_particle_tint_from_change_color_bit))
 							{
@@ -1507,7 +1507,7 @@ static void effect_generate_particles(effect_datum *effect)
 		}
 	}
 
-	effect->last_event_fraction = event_fraction;
+	effect->last_event_fraction = new_event_fraction;
 }
 
 static void effect_generate_parts(effect_datum *effect)
@@ -1558,11 +1558,11 @@ static void effect_generate_parts(effect_datum *effect)
 
 				if (TEST_FLAG(part_definition->flags, _effect_part_definition_offset_from_walls_bit))
 				{
-					real radius = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 1871, part_definition->radius_modifier_lower_bound, part_definition->radius_modifier_upper_bound);
-					unsigned long flags = FLAG(_collision_test_front_facing_surfaces_bit) | FLAG(_collision_test_back_facing_surfaces_bit) | FLAG(_collision_test_ignore_invisible_surfaces_bit) | FLAG(_collision_test_ignore_breakable_surfaces_bit) | FLAG(_collision_test_structure_bit);
-					real length;
+					real radius_modifier = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 1871, part_definition->radius_modifier_lower_bound, part_definition->radius_modifier_upper_bound);
+					unsigned long collision_flags = FLAG(_collision_test_front_facing_surfaces_bit) | FLAG(_collision_test_back_facing_surfaces_bit) | FLAG(_collision_test_ignore_invisible_surfaces_bit) | FLAG(_collision_test_ignore_breakable_surfaces_bit) | FLAG(_collision_test_structure_bit);
+					real unobstructed_distance;
 
-					collision_get_unobstructed_point(flags, &world_point, radius, effect->object_index, &world_point, &length);
+					collision_get_unobstructed_point(collision_flags, &world_point, radius_modifier, effect->object_index, &world_point, &unobstructed_distance);
 					force_unattached = true;
 				}
 
@@ -1705,20 +1705,20 @@ static void effect_generate_part(effect_datum const *effect, effect_part_definit
 	case DECAL_DEFINITION_TAG:
 	{
 		real_vector3d direction;
-		real_vector3d velocity;
+		real_vector3d cast_vector;
 
 		effect_random_translational_velocity(
 			get_global_local_random_seed_address(),
 			effect,
 			world_forward,
 			&direction,
-			&velocity,
+			&cast_vector,
 			part_definition->velocity_lower_bound,
 			part_definition->velocity_upper_bound,
 			part_definition->velocity_cone_angle,
 			part_definition->a_scales,
 			part_definition->b_scales);
-		decal_new(part_definition->reference.index, world_point, &velocity, _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 2033, part_definition->radius_modifier_lower_bound, part_definition->radius_modifier_upper_bound), false, NONE, NULL);
+		decal_new(part_definition->reference.index, world_point, &cast_vector, _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 2033, part_definition->radius_modifier_lower_bound, part_definition->radius_modifier_upper_bound), false, NONE, NULL);
 		break;
 	}
 	default:
@@ -1848,13 +1848,13 @@ static effect_location_datum *effect_location_get_next_instance(effect_datum con
 
 	if (*location_datum_index != NONE)
 	{
-		bool wants_first_person = false;
+		bool want_first_person = false;
 		bool first_person;
 
 		switch (camera_mode)
 		{
 		case _effect_camera_mode_first_person_only:
-			wants_first_person = true;
+			want_first_person = true;
 			break;
 		case _effect_camera_mode_both:
 			if (players_user_active_count() > 1)
@@ -1862,7 +1862,7 @@ static effect_location_datum *effect_location_get_next_instance(effect_datum con
 				break;
 			}
 
-			wants_first_person = effect->first_person_user_index != NONE;
+			want_first_person = effect->first_person_user_index != NONE;
 			break;
 		}
 
@@ -1870,7 +1870,7 @@ static effect_location_datum *effect_location_get_next_instance(effect_datum con
 		*location_datum_index = location->next_instance_location_index;
 		first_person = location->node_designator != NONE && TEST_FLAG(location->node_designator, _effect_location_first_person_bit);
 
-		if (first_person != wants_first_person)
+		if (first_person != want_first_person)
 		{
 			location = effect_location_get_next_instance(effect, location_datum_index, camera_mode);
 		}

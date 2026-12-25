@@ -1869,4 +1869,26 @@ inline real approximate_square_root(real x)
 	return *(real *)&result;
 }
 
+#ifndef _XBOX
+inline long get_real_vector3d_checksum(real_vector3d const *vector)
+{
+	long checksum;
+
+	match_assert(REAL_MATH_H, 2272, vector);
+	checksum = *(long const *)&vector->i ^ *(long const *)&vector->j ^ *(long const *)&vector->k;
+
+	return checksum;
+}
+
+inline long get_real_point3d_checksum(real_point3d const *point)
+{
+	long checksum;
+
+	match_assert(REAL_MATH_H, 2284, point);
+	checksum = *(long const *)&point->x ^ *(long const *)&point->y ^ *(long const *)&point->z;
+
+	return checksum;
+}
+#endif
+
 #endif // __REAL_MATH_H__

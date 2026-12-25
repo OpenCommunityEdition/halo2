@@ -31,6 +31,11 @@ struct simple_import_definition
 	argument_proc get_argument;
 	long option_count;
 	char const** options;
+
+	char const* get_option(long index) const
+	{
+		return options[index];
+	}
 };
 
 class simple_directory_importer : public importer
@@ -81,7 +86,9 @@ public:
 
 		if (m_definition->option_count)
 		{
-			options->add_option_group(_import_option_list, m_definition->name, &m_enabled, false)->set_option_list(m_definition->options, m_definition->option_count, &m_selection);
+			boost::shared_ptr<import_options> option_list = options->add_option_group(_import_option_list, m_definition->name, &m_enabled, false);
+
+			option_list->set_option_list(m_definition->options, m_definition->option_count, &m_selection);
 		}
 		else
 		{
@@ -305,7 +312,7 @@ CString animation_arg_from_tag(simple_import_definition const* definition, char 
 
 	if (selection >= 0 && selection <= definition->option_count && group_tag == 'antr')
 	{
-		argument.Format("%s %s", definition->options[selection], (char const*)tag_name_get_path(tag_name));
+		argument.Format("%s %s", definition->get_option(selection), (char const*)tag_name_get_path(tag_name));
 	}
 
 	return argument;
@@ -317,7 +324,7 @@ CString bitmaps_arg_from_tag(simple_import_definition const* definition, char co
 
 	if (selection >= 0 && selection <= definition->option_count && group_tag == 'bitm')
 	{
-		argument.Format("%s %s", definition->options[selection], (char const*)tag_name_get_path(tag_name));
+		argument.Format("%s %s", definition->get_option(selection), (char const*)tag_name_get_path(tag_name));
 	}
 
 	return argument;
@@ -329,7 +336,7 @@ CString render_model_arg_from_tag(simple_import_definition const* definition, ch
 
 	if (selection >= 0 && selection <= definition->option_count && group_tag == 'mode')
 	{
-		argument.Format("%s %s", definition->options[selection], (char const*)tag_name_get_path(tag_name));
+		argument.Format("%s %s", definition->get_option(selection), (char const*)tag_name_get_path(tag_name));
 	}
 
 	return argument;
@@ -341,7 +348,7 @@ CString physics_arg_from_tag(simple_import_definition const* definition, char co
 
 	if (selection >= 0 && selection <= definition->option_count && group_tag == 'phys')
 	{
-		argument.Format("%s %s", definition->options[selection], (char const*)tag_name_get_path(tag_name));
+		argument.Format("%s %s", definition->get_option(selection), (char const*)tag_name_get_path(tag_name));
 	}
 
 	return argument;
@@ -353,7 +360,7 @@ CString collision_model_arg_from_tag(simple_import_definition const* definition,
 
 	if (selection >= 0 && selection <= definition->option_count && group_tag == 'coll')
 	{
-		argument.Format("%s %s", definition->options[selection], (char const*)tag_name_get_path(tag_name));
+		argument.Format("%s %s", definition->get_option(selection), (char const*)tag_name_get_path(tag_name));
 	}
 
 	return argument;
@@ -365,7 +372,7 @@ CString unicode_string_list_arg_from_tag(simple_import_definition const* definit
 
 	if (selection >= 0 && selection <= definition->option_count && group_tag == 'ustr')
 	{
-		argument.Format("%s %s", definition->options[selection], (char const*)tag_name_get_path(tag_name));
+		argument.Format("%s %s", definition->get_option(selection), (char const*)tag_name_get_path(tag_name));
 	}
 
 	return argument;

@@ -2,6 +2,13 @@
 
 #include "cseries/cseries.h"
 #include "bink/bink_playback.h"
+
+/* ---------- globals */
+
+bool debug_bink;
+
+#ifdef _XBOX
+
 #include "bink/bink_sdk.h"
 #include "bitmaps/bitmaps.h"
 #include "cache/cache_files_windows.h"
@@ -103,7 +110,6 @@ static long bink_memory_available = NONE;
 
 static void *bink_pointer_list[k_maximum_bink_pointer_blocks];
 _bink_globals bink_globals;
-bool debug_bink;
 static long bink_pointer_count;
 static bitmap_data bink_bitmap;
 
@@ -714,3 +720,30 @@ void play_bink_movie(char const *name)
 	sprintf(full_path, "d:\\bink\\%s.bik", name);
 	bink_playback_start(full_path, FLAG(_bink_playback_prevent_events_to_ui_bit) | FLAG(_bink_playback_dont_render_ui_bit) | FLAG(_bink_playback_return_to_main_menu_when_finished_bit));
 }
+
+#else
+
+/* ---------- code */
+
+void bink_playback_initialize(void)
+{
+}
+
+void bink_playback_dispose(void)
+{
+}
+
+bool bink_playback_active(void)
+{
+	return false;
+}
+
+void bink_playback_start(char const *full_pathname, unsigned long flags)
+{
+}
+
+void play_bink_movie(char const *name)
+{
+}
+
+#endif

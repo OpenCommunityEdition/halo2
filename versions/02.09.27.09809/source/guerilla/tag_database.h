@@ -34,6 +34,7 @@ public:
 	void load();
 	void save();
 	void update();
+	void add_tag(c_tag_description const &description);
 
 	void get_referrent_tags(c_tag_description const &description, std::deque<c_tag_description> *out_referrent_tags) const;
 	void get_invalid_tag_references(std::deque<c_tag_description> *out_invalid_references) const;

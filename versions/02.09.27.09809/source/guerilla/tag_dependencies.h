@@ -48,5 +48,6 @@ typedef bool (*tag_dependency_filter_proc)(void* context, unsigned long group_ta
 /* ---------- prototypes */
 
 bool get_dependent_tag_references(char const* name, unsigned long group_tag, std::set<c_tag_description>* dependencies, std::set<c_tag_description>* missing_dependencies, tag_dependency_filter_proc filter, void* filter_context, long depth);
+bool get_immediate_dependent_tag_references(char const* name, unsigned long group_tag, std::set<c_tag_description>* immediate_dependency_list, tag_dependency_filter_proc filter, void* filter_context);
 
 #endif // __TAG_DEPENDENCIES_H__

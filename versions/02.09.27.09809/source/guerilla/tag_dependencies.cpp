@@ -8,6 +8,10 @@
 #include "toolbox/tag_helpers.h"
 #include "zlib/zlib.h"
 
+/* ---------- constants */
+
+#define THIS_FILE ".\\tag_dependencies.cpp"
+
 /* ---------- types */
 
 class tag_dependency_worker
@@ -106,7 +110,7 @@ bool tag_dependency_worker::find_dependent_tag_references(CString name, unsigned
 	else if (!check_tag_descrption_list_for_tag(m_dependencies, name, group_tag) && !check_tag_descrption_list_for_tag(m_missing_dependencies, name, group_tag))
 	{
 		bool unload = tag_loaded_exact(group_tag, name) == NONE;
-		long tag_index = tag_load(group_tag, name, 5);
+		long tag_index = tag_load(group_tag, name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_without_children_bit));
 
 		if (tag_index != NONE)
 		{
@@ -126,4 +130,47 @@ bool tag_dependency_worker::find_dependent_tag_references(CString name, unsigned
 bool get_dependent_tag_references(char const* name, unsigned long group_tag, std::set<c_tag_description>* dependencies, std::set<c_tag_description>* missing_dependencies, tag_dependency_filter_proc filter, void* filter_context, long depth)
 {
 	return tag_dependency_worker(dependencies, missing_dependencies, filter, filter_context).find_dependent_tag_references(CString(name), group_tag, depth);
+}
+
+bool get_immediate_dependent_tag_references(char const* name, unsigned long group_tag, std::set<c_tag_description>* immediate_dependency_list, tag_dependency_filter_proc filter, void* filter_context)
+{
+	bool success = false;
+
+	match_assert(THIS_FILE, 220, immediate_dependency_list);
+
+	if (tag_file_exists(group_tag, name))
+	{
+		bool unload = tag_loaded(group_tag, name) == NONE;
+		long tag_index = tag_load(group_tag, name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_without_children_bit) | FLAG(_tag_load_without_default_bit));
+
+		if (tag_index != NONE)
+		{
+			{
+				recursive_field_iterator iterator(tag_index);
+
+				iterator.add_scan_type(_field_tag_reference);
+				while (iterator.next())
+				{
+					tag_reference const* reference = (tag_reference const*)iterator.get().address;
+					tag_field const* field = iterator.get().field;
+
+					if (reference && reference->group_tag != NONE && reference->name_length > 0)
+					{
+						if (!filter || filter(filter_context, reference->group_tag, reference->name))
+						{
+							update_tag_description_list(immediate_dependency_list, CString(reference->name), reference->group_tag);
+						}
+					}
+				}
+			}
+
+			success = true;
+			if (unload)
+			{
+				tag_unload(tag_index);
+			}
+		}
+	}
+
+	return success;
 }

@@ -1253,7 +1253,7 @@ bool tag_information::tag_import(char const *path)
 	{
 		data[size - 1] = 0;
 
-		file_parser parser(data);
+		file_parser parser(data, size, "\r\n");
 		char group_name[MAXIMUM_TEXT_NAME_LENGTH + 1];
 		tag_group const *group;
 

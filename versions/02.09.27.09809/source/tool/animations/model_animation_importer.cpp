@@ -136,7 +136,7 @@ void c_model_animation_importer::append_report(char const *prefix, char const *f
 
 				strncat_debug(m_report, line, length);
 				size = strlen(m_report);
-				if (size < sizeof(m_report))
+				if (size < (long)sizeof(m_report))
 				{
 					tag_data_resize(&graph->last_import_results, size);
 					csstrnzcpy((char *)tag_data_get_pointer(&graph->last_import_results, 0, 0), m_report, size - 1);

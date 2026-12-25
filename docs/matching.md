@@ -279,30 +279,30 @@ Found while matching the last functions of the profile builds. None of this is v
 - The compiler is cl 13.00.9466. It rejects `= {}`, `long long` and `ULL`.
 - `wchar_t` is `unsigned short`, `interface` is not compiled for size. `config.json` has the evidence.
 - Assertions name their file as `\\prophets\\source\\...` instead of `\\halo2\\source\\...`: see `THIS_FILE`.
+- The few objects of the executable itself (`executable` in `config.json`) have `/RTC1`: their locals lie in order of declaration, not by hash.
+- The map has no static functions. One that `symbols.txt` does not name is called `sub_XXXXXXXX`: add `name = 0xADDRESS object.obj`, with
+  the mangled name, and run `python bootstrap.py`. `python tools/name_statics.py -v may03` names variables from functions that match.
 
-To match a function:
+What helped most:
 
-1. `ninja progress` shows how far each folder is. `config/halo2_xbox_02.05.03.1968_May_3_2003_symbols/objects.json` lists all files; many
-   have no source yet. Create the file at that path and run `python bootstrap.py`, which adds it to the build.
-2. Print the original with `python tools/match.py -v may03 -u ai/actors.cpp --asm actor_delete`, and look for the function in
-   `versions/02.09.15.09656/source`. Often only a few lines changed in between.
-3. Compare with `python tools/match.py -v may03 ai/actors.cpp actor_delete` until it matches.
-4. For a static function that is still called `sub_XXXXXXXX`, add `name = 0xADDRESS object.obj` to `symbols.txt`, with the mangled name,
-   and run `python bootstrap.py`. `python tools/name_statics.py -v may03` names variables from the functions that match.
+- **Empty `if`s and registers**: `if (!local) {}` uses up one register, `if (p->member) {}` two. 2004 or Halo 1 often show what stood there.
+- **Data in the middle of a structure** shows as `data_XXXXXXXX` until the structure has its `size:` in `symbols.txt`. A number that only
+  looks like an address needs `constant 0x... object.obj`.
+- **`*(c ? p : q)`** has one pointer temporary less than `c ? *p : *q`.
+- **`dist < x * 2.0`** ends in `fcompp`, `dist < x * 2.0f` in `fcomp [mem]`.
+- **A local declared in a `case` without braces** belongs to the scope of the `switch`, after those of the function.
+- **A local with the name of its type** (`weapon *weapon`) needs `struct weapon` for the type from there on.
+- **Script globals**: the table in `hs/hs_globals_external.cpp` names many variables and members, with their types.
 
 About 135 files no longer exist in 2004, and many of those come from **Halo 1**: `actor_type_*`, `particles`, `model_animations`,
-`physics`, the `hud_*` files, the network managers. Two references help with them:
+`physics`, the `hud_*` files, the network managers. Two references helped with them:
 
 - [The Halo 1 decomp](https://github.com/punpckhdq/halo) has source for 75 of them.
-- The `.pdb` of the Halo PC trial (`01.00.00.0578`) has the original structures, parameters and local variables, which that source does
-  not always use. More than 1,700 functions of May 2003 have the same name there. The names of locals decide their order on the stack, so
-  try the original ones first. That build is optimized: variables the compiler removed are missing.
+- The `.pdb` of the Halo PC trial (`01.00.00.0578`) has the original structures, parameters and local variables. More than 1,700 functions
+  of May 2003 have the same name there. That build is optimized: variables the compiler removed are missing.
 
 ```shell
 python tools/read_pdb.py halo.pdb type particle_datum      # members with their offsets
 python tools/read_pdb.py halo.pdb function particle_new    # parameters and locals
 python tools/read_pdb.py halo.pdb file particles.c         # all functions of a file
 ```
-
-A comment `// static, not matched yet` marks the declaration of a static function that a matching one calls. Put `static` back when
-you add the function. In the same way, `// static, but nothing calls it yet` marks a function the compiler would leave out.

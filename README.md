@@ -22,7 +22,7 @@
 <hr>
 
 Three builds of the game, each with its own folder in `versions/`: `02.09.15.09656` from Sep 15 2004 and `02.09.27.09809` from Sep 27 2004,
-which match completely, and the prototype `02.05.03.1968` from May 3 2003, **which has just begun and is where help is wanted**:
+and the prototype `02.05.03.1968` from May 3 2003. Every function of all three matches:
 
 | Version | Source | Executable | Main flags | |
 |---|---|---|---|---|
@@ -290,8 +290,8 @@ A complete build also needs the Havok, Xbox and Rockall SDKs: see [docs/setup.md
 
 ## Contributing
 
-The work left is in **may03**, the prototype of May 2003: [Working on May 2003](docs/matching.md#working-on-may-2003) explains how to start.
-Most of its functions only differ a little from those of 2004, which are finished and serve as a reference.
+All functions match, but matching does not prove every name. Good places to help are the guesses in **may03**, the prototype of May 2003:
+members called `unknown_XX`, static functions, locals and empty `if`s. [About the prototype](docs/project.md#the-prototype-of-may-2003) lists them.
 
 1. Find the file you want to work on in `versions/<build>/source`. `config/<build>/objects.json` lists which original object it belongs to.
 2. Open this folder as a project in [objdiff](https://github.com/encounter/objdiff) 3.x, which rebuilds on save, or run

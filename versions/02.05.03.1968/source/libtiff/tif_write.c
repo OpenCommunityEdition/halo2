@@ -1,5 +1,5 @@
 /* halo compiles libtiff in its own folder: this is the file name its asserts have */
-#line 1 ".\\tif_write.c"
+#line 1 "tif_write.c"
 #ifndef lint
 static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_write.c,v 1.41 92/02/10 19:06:47 sam Exp $";
 #endif

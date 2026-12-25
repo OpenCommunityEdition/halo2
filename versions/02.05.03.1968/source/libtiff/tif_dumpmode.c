@@ -1,5 +1,5 @@
 /* halo compiles libtiff in its own folder: this is the file name its asserts have */
-#line 1 ".\\tif_dumpmode.c"
+#line 1 "tif_dumpmode.c"
 #ifndef lint
 static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_dumpmode.c,v 1.23 92/02/10 19:06:35 sam Exp $";
 #endif

@@ -185,7 +185,7 @@ void CPropTreeItemCombo::OnKillfocus()
 }
 
 
-void CPropTreeItemCombo::SetDropHeight(LONG nDropHeight)
+void CPropTreeItemCombo::SetResult(LONG* plResult)
 {
-	m_nDropHeight = nDropHeight;
+	m_plResult = plResult;
 }

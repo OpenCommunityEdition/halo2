@@ -9580,3 +9580,6 @@ _k_hash_polynomial = 0x007587C4 hashtable.obj size:0x3C
 
 # texture_page.obj
 _qsort_texture_page = 0x009542B8 texture_page.obj size:0x4
+
+# lightmaps.obj
+?global_lightmap_control@@3Us_lightmap_control@@A = 0x00861B00 lightmaps.obj size:0x80

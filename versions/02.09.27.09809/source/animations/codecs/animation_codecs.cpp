@@ -171,31 +171,29 @@ bool compress_animation(long graph_index, c_model_animation *animation, long com
 							best_accuracy_codec = codec;
 						}
 
-						switch (g_codec_descriptions[codec].type)
+						if (g_codec_descriptions[codec].type == k_full_frame_codec)
 						{
-							case k_full_frame_codec:
-								if (score <= best_fullframe_score)
-								{
-									best_fullframe_score = score;
-									best_fullframe_codec = codec;
-								}
-								break;
-
-							case k_large_key_frame_codec:
-								if (score <= best_large_keyframe_score)
-								{
-									best_large_keyframe_score = score;
-									best_large_keyframe_codec = codec;
-								}
-								break;
-
-							case k_small_key_frame_codec:
-								if (score <= best_small_keyframe_score)
-								{
-									best_small_keyframe_score = score;
-									best_small_keyframe_codec = codec;
-								}
-								break;
+							if (score <= best_fullframe_score)
+							{
+								best_fullframe_score = score;
+								best_fullframe_codec = codec;
+							}
+						}
+						else if (g_codec_descriptions[codec].type == k_large_key_frame_codec)
+						{
+							if (score <= best_large_keyframe_score)
+							{
+								best_large_keyframe_score = score;
+								best_large_keyframe_codec = codec;
+							}
+						}
+						else if (g_codec_descriptions[codec].type == k_small_key_frame_codec)
+						{
+							if (score <= best_small_keyframe_score)
+							{
+								best_small_keyframe_score = score;
+								best_small_keyframe_codec = codec;
+							}
 						}
 					}
 				}
@@ -247,19 +245,17 @@ bool compress_animation(long graph_index, c_model_animation *animation, long com
 
 		if (!success)
 		{
-			switch (compression_setting)
+			if (compression_setting == _animation_compression_best_accuracy)
 			{
-				case _animation_compression_best_accuracy:
-					success = animation->set_compressed_data((dynamic_array const *)&compressed_data[best_accuracy_codec]);
-					break;
-
-				case _animation_compression_best_compression:
-					success = animation->set_compressed_data((dynamic_array const *)&compressed_data[best_compressing_codec]);
-					break;
-
-				default:
-					success = animation->set_compressed_data((dynamic_array const *)&compressed_data[best_overall_scoring_codec]);
-					break;
+				success = animation->set_compressed_data((dynamic_array const *)&compressed_data[best_accuracy_codec]);
+			}
+			else if (compression_setting == _animation_compression_best_compression)
+			{
+				success = animation->set_compressed_data((dynamic_array const *)&compressed_data[best_compressing_codec]);
+			}
+			else if (compression_setting == _animation_compression_best_score)
+			{
+				success = animation->set_compressed_data((dynamic_array const *)&compressed_data[best_overall_scoring_codec]);
 			}
 
 			if (!success)

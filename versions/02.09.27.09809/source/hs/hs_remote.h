@@ -6,6 +6,8 @@
 
 #include "cseries/cseries.h"
 
+#include <stdio.h>
+
 /* ---------- constants */
 
 /* the names are guesses; the numbers are those that the dialogs of guerilla pass */
@@ -24,7 +26,7 @@ enum hs_remote_type
 
 struct s_hs_remote_real_bounds
 {
-	long unknown_0;
+	real initial_value;
 	real lower;
 	real upper;
 	long step_count;
@@ -33,7 +35,7 @@ struct s_hs_remote_real_bounds
 
 struct s_hs_remote_long_bounds
 {
-	long unknown_0;
+	long initial_value;
 	long lower;
 	long upper;
 	long page_size;
@@ -43,15 +45,42 @@ struct s_hs_remote_long_bounds
 class c_hs_remote_command_field
 {
 public:
-	virtual hs_remote_type get_type() = 0;
+	virtual ~c_hs_remote_command_field()
+	{
+	}
+
 	virtual char const *get_name() = 0;
 	virtual void update(bool active, bool *changed) = 0;
 	virtual bool needs_connection() = 0;
-	virtual void unknown_10() = 0;
-	virtual void to_string(char *string, long string_size) = 0;
+	virtual void unknown_10(bool active) = 0;
+
+	virtual void to_string(char *string, long string_size)
+	{
+		get_string(string, string_size);
+	}
+
 	virtual void get_string(char *string, long string_size) = 0;
-	virtual void get_real(real *value) = 0;
-	virtual void get_long(long *value) = 0;
+
+	virtual bool get_real(real *out_real_value)
+	{
+		char string[64];
+
+		match_assert("..\\..\\source\\hs\\remote\\hs_remote.h", 79, out_real_value);
+		get_string(string, sizeof(string));
+
+		return sscanf(string, "%f", out_real_value) == 1;
+	}
+
+	virtual bool get_long(long *out_integer_value)
+	{
+		char string[64];
+
+		match_assert("..\\..\\source\\hs\\remote\\hs_remote.h", 87, out_integer_value);
+		get_string(string, sizeof(string));
+
+		return sscanf(string, "%d", out_integer_value) == 1;
+	}
+
 	virtual void unknown_24() = 0;
 	virtual void unknown_28() = 0;
 	virtual bool set_value(bool active, hs_remote_type type, void const *value) = 0;

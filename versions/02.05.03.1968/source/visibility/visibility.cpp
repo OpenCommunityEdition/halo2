@@ -472,8 +472,8 @@ static bool build_working_portal_stack_add_working_portal_to_region(cluster_work
 		region_cluster->cluster_index = (short)cluster_index;
 		csmemset(region_cluster->volume_counts, 0, sizeof(region_cluster->volume_counts));
 		csmemset(region_cluster->first_volume_indices, NONE, sizeof(region_cluster->first_volume_indices));
-		csmemset(region_cluster->subcluster_counts, 0, sizeof(region_cluster->subcluster_counts));
-		csmemset(region_cluster->first_subcluster_indices, NONE, sizeof(region_cluster->first_subcluster_indices));
+		csmemset(region_cluster->intersection_counts, 0, sizeof(region_cluster->intersection_counts));
+		csmemset(region_cluster->first_intersection_indices, NONE, sizeof(region_cluster->first_intersection_indices));
 	}
 	else
 	{

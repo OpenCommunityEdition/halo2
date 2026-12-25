@@ -504,7 +504,6 @@ _mapRGB3 = 0x008036A4 s3tc.obj size:0x10
 _sound_class_data_valid = 0x00AA6A0C sound_classes.obj size:0x4
 
 # stack_walk_windows.obj
-_stack_walk_globals = 0x0087A27C stack_walk_windows.obj size:0x118
 
 # terminal.obj
 _terminal_globals = 0x0087F888 terminal.obj size:0x1C
@@ -1885,3 +1884,22 @@ _mutexes = 0x00887F68 threads_windows.obj size:0x900
 _threads = 0x00888868 threads_windows.obj size:0x140
 _internal_mutex = 0x008889A8 threads_windows.obj size:0x4
 _inside_critical_section = 0x008889AC threads_windows.obj size:0x1
+# stack_walk_windows.obj
+?stack_walk_with_context_internal@@YAXPAU_iobuf@@FPAU_CONTEXT@@JPAKPAJ@Z = 0x00012E20 stack_walk_windows.obj
+?symbol_sort_proc@@YAHPBX0@Z = 0x00013FBD stack_walk_windows.obj
+?initialize_section_table@@YA_NXZ = 0x00014327 stack_walk_windows.obj
+?dispose_section_table@@YAXXZ = 0x00014551 stack_walk_windows.obj
+?initialize_stack_walk_no_context@@YAXXZ = 0x000145B1 stack_walk_windows.obj
+?initialize_stack_walk_with_context@@YAXPAU_CONTEXT@@@Z = 0x000145BD stack_walk_windows.obj
+?walk_stack@@YAXPAKKK0@Z = 0x000145E6 stack_walk_windows.obj
+?is_valid_ebp@@YA_NXZ = 0x00014688 stack_walk_windows.obj
+?walk_up@@YAKXZ = 0x000146C4 stack_walk_windows.obj
+?find_symbol_by_name@@YAJPBUdebug_symbol_table@@PBD@Z = 0x00014744 stack_walk_windows.obj
+?find_symbol_offset@@YAJK@Z = 0x000147CA stack_walk_windows.obj
+?offset_from_section@@YAKK@Z = 0x000147E3 stack_walk_windows.obj
+_current_ebp = 0x0087A278 stack_walk_windows.obj size:0x4
+_old_ebp = 0x0087A27C stack_walk_windows.obj size:0x4
+_stack_walk_globals = 0x0087A280 stack_walk_windows.obj size:0x114
+_section_reference_table = 0x0087A394 stack_walk_windows.obj size:0x10
+_stack_frame_valid = 0x0087A3A5 stack_walk_windows.obj size:0x1
+?symbol_buffer@?1??symbol_name_from_address@@YAPADKPAUdebug_symbol_table@@PAJ@Z@4PADA = 0x0087A3E8 stack_walk_windows.obj size:0x4000

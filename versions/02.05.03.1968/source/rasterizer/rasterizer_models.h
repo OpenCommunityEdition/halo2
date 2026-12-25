@@ -15,6 +15,12 @@ enum
 	k_maximum_rasterizer_model_change_colors = 2
 };
 
+/* flags of the functions that fill s_render_submission_parameters */
+enum
+{
+	_render_submission_parameters_shader_inputs_bit = 0
+};
+
 /* ---------- forward declarations */
 
 struct render_lighting;
@@ -46,7 +52,7 @@ struct s_rendered_model_info
 	real shadow_alpha;
 	long render_model_index;
 	real_matrix4x3 const *node_matrices;
-	long unknown18; /* 0x18 */
+	char const *region_permutation_indices;
 };
 
 struct s_rasterizer_model_function_value
@@ -69,7 +75,7 @@ struct s_rasterizer_model
 	real_matrix4x3 const *object_node_matrices;
 	short lightmap_index;
 	char level_of_detail;
-	bool first_person;
+	bool shadow_carmack_reverse;
 	byte model_alpha;
 	byte shadow_alpha;
 	byte function_value_count;
@@ -95,7 +101,7 @@ s_rasterizer_model_region const *rasterizer_model_get_region_const(s_rasterizer_
 s_model_skinning *rasterizer_model_get_skinning(s_rasterizer_model const *model);
 void rasterizer_model_compute_cost(s_rendered_model_info const *info, bool ignore_memory, s_rasterizer_memory_cost *cost);
 void rasterizer_model_degrade_level_of_detail(s_rendered_model_info *info);
-bool rasterizer_model_process(s_render_submission_parameters const *parameters, s_rendered_model_info const *info, bool lit, s_rasterizer_model *model);
+bool rasterizer_model_process(s_render_submission_parameters const *parameters, s_rendered_model_info const *info, bool shadow_carmack_reverse, s_rasterizer_model *model);
 void rasterizer_model_draw(s_rasterizer_model const *model, long object_index);
 long rasterizer_model_compute_lightmap_index_from_object(long object_index);
 

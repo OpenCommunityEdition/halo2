@@ -242,10 +242,8 @@ struct object_header_block_reference
 
 struct s_rendered_model_storage
 {
-	long unknown_00;
-	long unknown_04;
-	long unknown_08;
-	long unknown_0c;
+	/* the group in the upper bits, the rendered model in the lower ones; one for each player window */
+	long rendered_model_identifiers[4];
 };
 
 /* What follows the definition index in every object. */

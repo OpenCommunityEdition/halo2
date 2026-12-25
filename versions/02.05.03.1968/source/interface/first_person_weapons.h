@@ -42,7 +42,7 @@ enum
 
 enum
 {
-	MAXIMUM_NUMBER_OF_FIRST_PERSON_MODELS = 4
+	MAXIMUM_NUMBER_OF_FIRST_PERSON_MODELS = 2
 };
 
 /* ---------- forward declarations */

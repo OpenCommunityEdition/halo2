@@ -15,7 +15,7 @@ enum
 {
 	_distant_lighting_raycast_sideways_bit = 0,
 	_distant_lighting_block_on_textures_bit,
-	_distant_lighting_use_input_vector_bit,
+	_distant_lighting_artificially_bright_bit,
 	NUMBER_OF_STATIC_LIGHTING_FLAGS
 };
 

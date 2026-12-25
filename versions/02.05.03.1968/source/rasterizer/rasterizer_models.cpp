@@ -164,7 +164,7 @@ void rasterizer_model_degrade_level_of_detail(
 bool rasterizer_model_process(
 	s_render_submission_parameters const *parameters,
 	s_rendered_model_info const *info,
-	bool lit,
+	bool shadow_carmack_reverse,
 	s_rasterizer_model *model)
 {
 	bool success= true;
@@ -247,7 +247,7 @@ void rasterizer_model_draw(
 		global_rasterizer_state.lighting= model->lighting;
 		global_rasterizer_state.object_index= object_index;
 		global_rasterizer_state.object_name= object_index==NONE ? NULL : tag_get_name(object_get(object_index)->definition_index);
-		if (rasterizer_model_begin(render_model, model->first_person))
+		if (rasterizer_model_begin(render_model, model->shadow_carmack_reverse))
 		{
 			long region_index;
 

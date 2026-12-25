@@ -91,8 +91,10 @@ struct render_parameters
 struct render_radiosity
 {
 	real_vector3d incident_radiosity_vector;
+	real_vector3d normal;
 	pixel32 diffuse_color;
 	pixel32 lightmap_color;
+	pixel32 ambient_color;
 };
 
 struct render_window

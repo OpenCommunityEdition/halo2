@@ -4216,3 +4216,46 @@ _debug_path = 0x00F93618 path_obstacle_avoidance.obj size:0x1534
 ?sign_out_confirmed@@YAXXZ = 0x00312F10 controller_signout_process.obj
 ?sign_out_cancelled@@YAXXZ = 0x00313010 controller_signout_process.obj
 _g_waiting_for_confirmation = 0x00FAA098 controller_signout_process.obj size:0x1
+?render_build_submission_parameters_from_object@@YAXJPAUs_render_submission_parameters@@@Z = 0x0012DBE0 render_objects.obj
+?render_submit_visible_object@@YAXJ@Z = 0x0012E0E0 render_objects.obj
+?render_submit_lit_object@@YAXJ_N00@Z = 0x0012E250 render_objects.obj
+?object_get_cached_render_state@@YAJJM@Z = 0x0012E6D0 render_objects.obj
+?object_render_state_refresh@@YAXJJM_N@Z = 0x0012E830 render_objects.obj
+?interpolate_normal@@YAXPATreal_vector3d@@0M@Z = 0x0012EC60 render_objects.obj
+?interpolate_vector@@YAXPATreal_vector3d@@0M@Z = 0x0012EC90 render_objects.obj
+_render_object_globals = 0x00D93950 render_objects.obj size:0x67DC
+?render_lod_compute_alpha_and_shadow_alpha@@YAXPBUs_model_level_of_detail@@MJMPAM1@Z = 0x001123A0 render_lod.obj
+?render_lod_compute_level_of_detail@@YAJPBUs_model_level_of_detail@@MPAM@Z = 0x00112620 render_lod.obj
+?render_lod_model_should_be_submitted@@YA_NJJPAK@Z = 0x00112A40 render_lod.obj
+?render_lod_set_target_cost@@YAXM@Z = 0x00112E40 render_lod.obj
+?incoming_model_compute_cost@@YAXPBUs_incoming_model@@_NPAUs_rasterizer_memory_cost@@@Z = 0x00112FF0 render_lod.obj
+?render_lod_compute_cost@@YAXPBUs_render_submission_parameters@@J_NPAUs_rasterizer_memory_cost@@@Z = 0x001130F0 render_lod.obj
+?rendered_model_info_build@@YAXJJMMJPBUreal_matrix4x3@@PBDPAUs_rendered_model_info@@@Z = 0x00113200 render_lod.obj
+?incoming_model_get@@YAPAUs_incoming_model@@J@Z = 0x001132B0 render_lod.obj
+?render_lod_degrade_incoming_models@@YAXXZ = 0x001133F0 render_lod.obj
+?incoming_model_reference_compare@@YA_NPBX00@Z = 0x00113860 render_lod.obj
+?render_lod_compute_benefit_scales@@YAXXZ = 0x00113950 render_lod.obj
+?incoming_model_reference_compute@@YAXPAUs_incoming_model_reference@@@Z = 0x00113D20 render_lod.obj
+?render_lod_compute_cost_benefit@@YAMPBUs_rasterizer_memory_cost@@0@Z = 0x00113F10 render_lod.obj
+?rendered_model_find@@YAJPBUs_rendered_model_storage@@J@Z = 0x00114180 render_lod.obj
+?rendered_model_get@@YAPAUs_rendered_model@@J@Z = 0x00114310 render_lod.obj
+?render_lod_process_model@@YA_NPBUs_render_lod_model_header@@PBUs_render_submission_parameters@@J@Z = 0x00114450 render_lod.obj
+?rendered_model_storage_set@@YAXJPAUs_rendered_model_storage@@@Z = 0x001148C0 render_lod.obj
+?rendered_model_new@@YAJJ@Z = 0x001149C0 render_lod.obj
+?rendered_model_delete@@YAXJ@Z = 0x00114A00 render_lod.obj
+?render_lod_visible_models_iterate@@YAJJP6AXJJ@Z@Z = 0x00114C80 render_lod.obj
+?render_lod_visible_lit_models_iterate@@YAJJP6AXJJ@Z@Z = 0x00114CF0 render_lod.obj
+?render_lod_shadow_casting_models_iterate@@YAJJP6AXJJ@Z@Z = 0x00114D80 render_lod.obj
+?rendered_model_draw@@YAXJJ@Z = 0x00114E10 render_lod.obj
+?render_lod_profile_update@@YAX_N0@Z = 0x00114FF0 render_lod.obj
+_render_lod_globals = 0x00D6FCD0 render_lod.obj size:0x220CC
+_render_lod_profile_globals = 0x00D6FC88 render_lod.obj size:0x48
+
+# render_lod.obj
+_k_visible_models_memory_scale = 0x007071F8 render_lod.obj size:0x4
+_k_lit_models_memory_scale = 0x007071FC render_lod.obj size:0x4
+_k_default_lod_distances = 0x00707200 render_lod.obj size:0x18
+?render_lod_debug_globals@@3Us_render_lod_debug_globals@@A = 0x00D6FC70 render_lod.obj size:0x18
+
+# render_objects.obj
+?render_objects_submit_lit_objects_section@?1??render_objects_submit_lit_objects@@YAXPBUlight_definition@@JJ@Z@4Uprofile_section@@A = 0x007E9EB8 render_objects.obj size:0x5F8

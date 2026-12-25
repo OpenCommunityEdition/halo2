@@ -4,6 +4,7 @@
 #include "tool/tag_block_format_element.h"
 #include "cseries/cseries_platform.h"
 #include "math/real_math.h"
+#include "memory/crc.h"
 #include "tag_files/tag_files.h"
 #include "tag_files/tag_field_scan.h"
 #include "tag_files/tag_field_values.h"
@@ -13,12 +14,7 @@
 
 /* ---------- constants */
 
-/* the file belongs to the project of sapien, whose compiler got no path */
-#ifdef SAPIEN_BUILD
-#define THIS_FILE "tag_block_format_element.cpp"
-#else
-#define THIS_FILE "\\halo2\\source\\sapien\\tag_block_format_element.cpp"
-#endif
+#define THIS_FILE ".\\tag_block_format_element.cpp"
 
 #define RADIANS_TO_DEGREES 57.29578f
 
@@ -94,12 +90,9 @@ char *format_block_element_name(long tag_index, tag_block const *block, long ele
 		return NULL;
 	}
 
-	char string[256];
-
 	if (block->definition->format_block)
 	{
-		block->definition->format_block(tag_index, (tag_block *)block, element_index, string, sizeof(string));
-		csstrnzcpy(buffer, string, buffer_size);
+		block->definition->format_block(tag_index, (tag_block *)block, element_index, buffer, buffer_size);
 		return buffer;
 	}
 
@@ -107,8 +100,7 @@ char *format_block_element_name(long tag_index, tag_block const *block, long ele
 
 	if (!formatter.format())
 	{
-		format_tag_block_element(tag_index, (tag_block *)block, element_index, string, sizeof(string));
-		csstrnzcpy(buffer, string, buffer_size);
+		format_tag_block_element(tag_index, (tag_block *)block, element_index, buffer, buffer_size);
 	}
 
 	return buffer;
@@ -116,9 +108,14 @@ char *format_block_element_name(long tag_index, tag_block const *block, long ele
 
 char *field_formatter::format(void)
 {
-	match_assert(THIS_FILE, 208, data);
-
 	real scale = 1.0f;
+
+	if (!data)
+	{
+		csstrnzcpy(buffer, field->type == _field_explanation ? "" : " ", buffer_size);
+
+		return buffer;
+	}
 
 	switch (field->type)
 	{
@@ -127,6 +124,7 @@ char *field_formatter::format(void)
 			csstrnzcpy(buffer, (char const *)data, buffer_size);
 			break;
 		case _field_string_id:
+		case _field_old_string_id:
 		{
 			char string[128];
 
@@ -134,50 +132,59 @@ char *field_formatter::format(void)
 			csstrnzcpy(buffer, string, buffer_size);
 			break;
 		}
-		case _field_old_string_id:
-		{
-			char string[128];
-
-			string_id_get_string(((c_old_string_id const *)data)->m_id, string);
-			csstrnzcpy(buffer, string, buffer_size);
-			break;
-		}
 		case _field_char_integer:
+			csnzprintf(buffer, buffer_size, "%d", *(char const *)data);
+			break;
 		case _field_byte_flags:
-			_snprintf(buffer, buffer_size, "%d", *(byte const *)data);
+		case _field_byte_block_flags:
+			csnzprintf(buffer, buffer_size, "%d", *(byte const *)data);
 			break;
 		case _field_short_integer:
 		case _field_word_flags:
-			_snprintf(buffer, buffer_size, "%d", *(short const *)data);
+		case _field_word_block_flags:
+			csnzprintf(buffer, buffer_size, "%d", *(short const *)data);
 			break;
 		case _field_long_integer:
 		case _field_long_flags:
+		case _field_long_block_flags:
 		case _field_rgb_color:
 		case _field_argb_color:
-			_snprintf(buffer, buffer_size, "%d", *(long const *)data);
-			break;
-		case _field_angle:
-		case _field_real:
-			_snprintf(buffer, buffer_size, "%.2f", tag_field_get_real(field, data, 0));
-			break;
-		case _field_real_bounds:
-			_snprintf(buffer, buffer_size, "%.2f%c%.2f", tag_field_get_real(field, data, 0), separator, tag_field_get_real(field, data, 1));
-			break;
-		case _field_real_fraction:
-			_snprintf(buffer, buffer_size, "%.2f", *(real const *)data);
+			csnzprintf(buffer, buffer_size, "%d", *(long const *)data);
 			break;
 		case _field_tag:
 			tag_to_string(*(unsigned long const *)data, buffer);
 			break;
+		case _field_char_enum:
 		case _field_enum:
-			csstrnzcpy(buffer, ((enum_definition const *)field->definition)->strings[*(short const *)data], buffer_size);
+		case _field_long_enum:
+		{
+			long value = tag_field_get_enum(field, data);
+			enum_definition const *definition = (enum_definition const *)field->definition;
+
+			if (definition && value == PIN(value, 0, definition->count - 1))
+			{
+				csstrnzcpy(buffer, definition->strings[value], buffer_size);
+			}
+			else
+			{
+				csstrnzcpy(buffer, " ", buffer_size);
+			}
 			break;
+		}
 		case _field_point2d:
 		case _field_short_integer_bounds:
-			_snprintf(buffer, buffer_size, "%d%c%d", ((short const *)data)[0], separator, ((short const *)data)[1]);
+			csnzprintf(buffer, buffer_size, "%d%c%d", ((short const *)data)[0], separator, ((short const *)data)[1]);
 			break;
 		case _field_rectangle2d:
-			_snprintf(buffer, buffer_size, "%d%c%d%c%d%c%d", ((short const *)data)[0], separator, ((short const *)data)[1], separator, ((short const *)data)[2], separator, ((short const *)data)[3]);
+			csnzprintf(buffer, buffer_size, "%d%c%d%c%d%c%d", ((short const *)data)[0], separator, ((short const *)data)[1], separator, ((short const *)data)[2], separator, ((short const *)data)[3]);
+			break;
+		case _field_angle:
+			scale = RADIANS_TO_DEGREES;
+		case _field_real:
+			csnzprintf(buffer, buffer_size, "%.6g", scale * *(real const *)data);
+			break;
+		case _field_real_fraction:
+			csnzprintf(buffer, buffer_size, "%.6g", *(real const *)data);
 			break;
 		case _field_real_euler_angles2d:
 		case _field_angle_bounds:
@@ -185,7 +192,10 @@ char *field_formatter::format(void)
 		case _field_real_point2d:
 		case _field_real_vector2d:
 		case _field_real_fraction_bounds:
-			_snprintf(buffer, buffer_size, "%.2f%c%.2f", scale * ((real const *)data)[0], separator, scale * ((real const *)data)[1]);
+			csnzprintf(buffer, buffer_size, "%.6g%c%.6g", scale * ((real const *)data)[0], separator, scale * ((real const *)data)[1]);
+			break;
+		case _field_real_bounds:
+			csnzprintf(buffer, buffer_size, "%.6g%c%.6g", tag_field_get_real(field, data, 0), separator, tag_field_get_real(field, data, 1));
 			break;
 		case _field_real_euler_angles3d:
 			scale = RADIANS_TO_DEGREES;
@@ -194,63 +204,71 @@ char *field_formatter::format(void)
 		case _field_real_plane2d:
 		case _field_real_rgb_color:
 		case _field_real_hsv_color:
-			_snprintf(buffer, buffer_size, "%.2f%c%.2f%c%.2f", scale * ((real const *)data)[0], separator, scale * ((real const *)data)[1], separator, scale * ((real const *)data)[2]);
+			csnzprintf(buffer, buffer_size, "%.6g%c%.6g%c%.6g", scale * ((real const *)data)[0], separator, scale * ((real const *)data)[1], separator, scale * ((real const *)data)[2]);
 			break;
 		case _field_real_quaternion:
 		case _field_real_plane3d:
 		case _field_real_argb_color:
 		case _field_real_ahsv_color:
-			_snprintf(buffer, buffer_size, "%.2f%c%.2f%c%.2f%c%.2f", ((real const *)data)[0], separator, ((real const *)data)[1], separator, ((real const *)data)[2], separator, ((real const *)data)[3]);
+			csnzprintf(buffer, buffer_size, "%.6g%c%.6g%c%.6g%c%.6g", ((real const *)data)[0], separator, ((real const *)data)[1], separator, ((real const *)data)[2], separator, ((real const *)data)[3]);
 			break;
 		case _field_tag_reference:
 			if (verbose)
 			{
 				char group_name[5];
 
-				sprintf(buffer, "%s%c%s", ((tag_reference const *)data)->name, separator, tag_to_string(((tag_reference const *)data)->group_tag, group_name));
+				csnzprintf(buffer, buffer_size, "%s%c%s", ((tag_reference const *)data)->name, separator, tag_to_string(((tag_reference const *)data)->group_tag, group_name));
 			}
 			else
 			{
-				char const *name = tag_name_strip_path(((tag_reference const *)data)->name);
-
-				lstrcpyn(buffer, name, buffer_size);
+				csstrnzcpy(buffer, tag_name_strip_path(((tag_reference const *)data)->name), buffer_size);
 			}
 			break;
 		case _field_block:
 			if (verbose)
 			{
-				/* the original forgets the separator, too */
-				_snprintf(buffer, buffer_size, "$$$%c%d", ((tag_block const *)data)->count);
+				csnzprintf(buffer, buffer_size, "%s%c%d", ((tag_block const *)data)->definition->name, separator, ((tag_block const *)data)->count);
 			}
 			else
 			{
-				_snprintf(buffer, buffer_size, "%d", ((tag_block const *)data)->count);
+				csnzprintf(buffer, buffer_size, "%d", ((tag_block const *)data)->count);
 			}
 			break;
-		case _field_data:
-			_snprintf(buffer, buffer_size, "%d", ((tag_data_definition const *)field->definition)->maximum_size);
-			break;
+		case _field_char_block_index:
+		case _field_custom_char_block_index:
 		case _field_short_block_index:
 		case _field_custom_short_block_index:
 		case _field_long_block_index:
 		case _field_custom_long_block_index:
 		{
 			tag_block *block = tag_block_index_resolve(tag_index, field, data, parent_element);
-			long block_index = field->type == _field_long_block_index ? *(long const *)data : *(short const *)data;
+			long block_index = tag_field_get_block_index(field, data);
 
 			if (!format_block_element_name(tag_index, block, block_index, buffer, buffer_size))
 			{
-				strcpy(buffer, block_index == NONE ? "NONE" : "BAD");
+				csstrnzcpy(buffer, block_index == NONE ? "NONE" : "BAD", buffer_size);
 			}
 
 			if (verbose)
 			{
-				char *end = strchr(buffer, '\0');
-
-				sprintf(end, "%c%ld", separator, block_index);
+				csnzappendf(buffer, buffer_size, "%c%ld", separator, block_index);
 			}
 			break;
 		}
+		case _field_data:
+			if (verbose && ((tag_data const *)data)->address)
+			{
+				unsigned long checksum;
+
+				crc_new(&checksum);
+				crc_checksum_buffer(&checksum, ((tag_data const *)data)->address, ((tag_data const *)data)->size);
+				csnzprintf(buffer, buffer_size, "checksum: %x", checksum);
+			}
+			else
+			{
+				csnzprintf(buffer, buffer_size, "%d", ((tag_data const *)data)->size);
+			}
+			break;
 		case _field_vertex_buffer:
 		case _field_array_start:
 		case _field_array_end:
@@ -262,7 +280,7 @@ char *field_formatter::format(void)
 			csstrnzcpy(buffer, " ", buffer_size);
 			break;
 		default:
-			match_unreachable(THIS_FILE, 384);
+			match_unreachable(THIS_FILE, 426);
 	}
 
 	return buffer;
@@ -270,10 +288,17 @@ char *field_formatter::format(void)
 
 char *field_formatter::format_with_block_reference(tag_block const *parent_block)
 {
-	match_assert(THIS_FILE, 392, data);
+	if (!data)
+	{
+		csstrnzcpy(buffer, field->type == _field_explanation ? "" : " ", buffer_size);
+
+		return buffer;
+	}
 
 	switch (field->type)
 	{
+		case _field_char_block_index:
+		case _field_custom_char_block_index:
 		case _field_short_block_index:
 		case _field_custom_short_block_index:
 		case _field_long_block_index:
@@ -289,9 +314,7 @@ char *field_formatter::format_with_block_reference(tag_block const *parent_block
 
 			if (verbose)
 			{
-				char *end = strchr(buffer, '\0');
-
-				sprintf(end, "%c%ld", separator, block_index);
+				csnzappendf(buffer, buffer_size, "%c%ld", separator, block_index);
 			}
 			break;
 		}

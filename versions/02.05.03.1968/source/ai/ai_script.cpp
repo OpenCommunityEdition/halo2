@@ -1234,7 +1234,7 @@ void ai_scripting_allegiance(short team1_index, short team2_index)
 		short player_ally_team_index = NONE;
 		short incident_threshold = NONE;
 		short incident_decay_timer = NONE;
-		bool requires_communication = false;
+		bool allegiance_requires_communication = false;
 		bool ally_suspicious = false;
 
 		if (team1_index == _campaign_team_player)
@@ -1251,11 +1251,11 @@ void ai_scripting_allegiance(short team1_index, short team2_index)
 		case _campaign_team_human:
 		case _campaign_team_sentinel:
 			{
-				short traitor_timer[] = { 300, 450, 1200, 2700 };
+				short const traitor_timer[] = { 300, 450, 1200, 2700 };
 				ally_suspicious = true;
 				incident_threshold = 5;
 				incident_decay_timer = traitor_timer[game_difficulty_level_get()];
-				requires_communication = player_ally_team_index == _campaign_team_human;
+				allegiance_requires_communication = player_ally_team_index == _campaign_team_human;
 			}
 			break;
 		}
@@ -1267,7 +1267,7 @@ void ai_scripting_allegiance(short team1_index, short team2_index)
 			ally_suspicious && team2_index == player_ally_team_index,
 			incident_threshold,
 			incident_decay_timer,
-			requires_communication);
+			allegiance_requires_communication);
 	}
 }
 

@@ -11,10 +11,9 @@
 #include "interface/user_interface_controller.h"
 #include "main/console.h"
 #include "math/integer_math.h"
+#include "networking/online/online_xbox.h"
 #include "networking/online/voice_xbox.h"
 #include "saved_games/player_profile.h"
-#include <xtl.h>
-#include <xonline.h>
 
 /* ---------- constants */
 
@@ -205,13 +204,13 @@ void user_interface_controller_set_xbox_live_account(char controller_index, _XON
 
 	match_assert(THIS_FILE, 250, account!=NULL);
 
-	if (account->xuid.qwUserID != 0 && account->szGamertag[0] != '\0')
+	if (account->xuid.userid != 0 && account->szGamertag[0] != '\0')
 	{
 		match_vassert(THIS_FILE, 255, TEST_BIT(controller->flags, _user_interface_controller_profile_chosen_bit), "player profile must be chosen prior to selecting gamertag");
 
 		SET_FLAG(controller->flags, _user_interface_controller_live_account_chosen_bit, true);
 		csmemcpy(&controller->online_user, account, sizeof(controller->online_user));
-		console_printf("controller #%d is using live account '%s'%s", controller_index, account->szGamertag, XOnlineIsUserGuest(account->xuid.dwUserFlags) ? " (guest)" : "");
+		console_printf("controller #%d is using live account '%s'%s", controller_index, account->szGamertag, (account->xuid.user_flags & XONLINE_USER_GUEST_MASK) != 0 ? " (guest)" : "");
 	}
 	else
 	{

@@ -26,11 +26,10 @@
 #include "math/integer_math.h"
 #include "networking/online/online_account_xbox.h"
 #include "networking/online/online_task_xbox.h"
+#include "networking/online/online_xbox.h"
 #include "scenario/scenario.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
-#include <xtl.h>
-#include <xonline.h>
 
 /* ---------- constants */
 
@@ -49,6 +48,7 @@ struct s_user_interface_globals
 	s_user_interface_tag_globals *tag_globals;
 	bool background_rendered;
 	bool game_shell_active;
+	bool unknown6;
 	short loaded_scenario_type;
 	real near_clip_plane_distance;
 	real projection_plane_distance;
@@ -139,7 +139,7 @@ void user_interface_dispose()
 
 void user_interface_initialize_for_new_map()
 {
-	char const *tag_names[] =
+	char const *interface_tag_names[] =
 	{
 		"ui\\single_player",
 		"ui\\multiplayer",
@@ -150,7 +150,7 @@ void user_interface_initialize_for_new_map()
 
 	if (scenario != NULL)
 	{
-		long tag_index = tag_loaded(USER_INTERFACE_GLOBALS_DEFINITION_TAG, tag_names[scenario->type]);
+		long tag_index = tag_loaded(USER_INTERFACE_GLOBALS_DEFINITION_TAG, interface_tag_names[scenario->type]);
 
 		if (tag_index != NONE)
 		{
@@ -483,14 +483,14 @@ long user_interface_locate_tag(e_screen_id screen_id)
 
 void user_interface_dispose_screen(c_screen_widget *screen)
 {
-	bool found = false;
+	bool already_queued = false;
 	long i;
 
 	for (i = 0; i < k_maximum_screens_to_dispose; i++)
 	{
 		if (g_user_interface_globals.screens_to_dispose[i] == screen)
 		{
-			found = true;
+			already_queued = true;
 			break;
 		}
 		if (g_user_interface_globals.screens_to_dispose[i] == NULL)
@@ -499,7 +499,7 @@ void user_interface_dispose_screen(c_screen_widget *screen)
 		}
 	}
 
-	if (!found)
+	if (!already_queued)
 	{
 		for (i = 0; i < k_maximum_screens_to_dispose; i++)
 		{
@@ -537,7 +537,7 @@ void user_interface_dispose_screen_internal(c_screen_widget *screen)
 	e_window_index window_index;
 	e_user_interface_channel channel_type;
 	c_user_interface_channel *channel;
-	bool active;
+	bool still_active;
 
 	match_assert(THIS_FILE, 649, screen!=NULL);
 	match_assert(THIS_FILE, 650, screen->get_parent()==NULL);
@@ -566,13 +566,13 @@ void user_interface_dispose_screen_internal(c_screen_widget *screen)
 
 	channel->dispose_screen(screen);
 
-	active = g_user_interface_globals.gameshell_background_channel.active();
-	for (long i = 0; !active && i < k_number_of_render_windows; i++)
+	still_active = g_user_interface_globals.gameshell_background_channel.active();
+	for (long i = 0; !still_active && i < k_number_of_render_windows; i++)
 	{
-		active = g_user_interface_globals.gameshell_channels[i].active() || g_user_interface_globals.gameshell_dialog_channels[i].active() || g_user_interface_globals.error_dialog_channels[i].active();
+		still_active = g_user_interface_globals.gameshell_channels[i].active() || g_user_interface_globals.gameshell_dialog_channels[i].active() || g_user_interface_globals.error_dialog_channels[i].active();
 	}
 
-	if (!active)
+	if (!still_active)
 	{
 		g_user_interface_globals.game_shell_active = false;
 	}
@@ -669,13 +669,13 @@ void user_interface_load_postgame_stats()
 
 void user_interface_online_logon(void)
 {
-	bool any_players = false;
-	_XONLINE_USER players[k_number_of_controllers];
+	bool need_to_logon = false;
+	_XONLINE_USER online_users[k_number_of_controllers];
 	char controller_index;
 
 	match_assert(THIS_FILE, 817, g_user_interface_globals.online_logon_task_index==NONE);
 
-	csmemset(players, 0, sizeof(players));
+	csmemset(online_users, 0, sizeof(online_users));
 
 	for (controller_index = user_interface_controller_get_next_controller(k_no_controller);
 		controller_index != k_no_controller;
@@ -683,14 +683,14 @@ void user_interface_online_logon(void)
 	{
 		if (user_interface_controller_xbox_live_account_selected(controller_index) && user_interface_controller_xbox_live_account_passcode_verified(controller_index))
 		{
-			user_interface_controller_get_xbox_live_account(controller_index, &players[controller_index]);
-			any_players = true;
+			user_interface_controller_get_xbox_live_account(controller_index, &online_users[controller_index]);
+			need_to_logon = true;
 		}
 	}
 
-	if (any_players)
+	if (need_to_logon)
 	{
-		g_user_interface_globals.online_logon_task_index = online_logon_players(players);
+		g_user_interface_globals.online_logon_task_index = online_logon_players(online_users);
 	}
 }
 

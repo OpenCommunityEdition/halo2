@@ -3454,3 +3454,10 @@ _last_decal_index_queried_by_lruv_cache = 0x007EE6D0 rasterizer_xbox_decals.obj 
 _permanent_warning_issued = 0x00ED646C rasterizer_xbox_decals.obj size:0x1
 _locked_warning_issued = 0x00ED646D rasterizer_xbox_decals.obj size:0x1
 ?rasterizer_legacy_dynamic_geometry_draw@@YAXPAE@Z = 0x0023E140 rasterizer_xbox_dynavobgeom.obj
+?user_interface_process_unhandled_event@@YAXPAUs_event_record@@@Z = 0x00100DF0 user_interface.obj
+
+# user_interface.obj
+?g_user_interface_globals@@3Us_user_interface_globals@@A = 0x00CFBF88 user_interface.obj size:0x9E8
+
+# screen_single_player_profile_select.obj
+_g_displayed_profile_names = 0x00F973F0 screen_single_player_profile_select.obj size:0x6400

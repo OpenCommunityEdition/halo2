@@ -12,15 +12,15 @@ enum e_transport_platform
 {
 	_transport_platform_xbox = 0,
 	_transport_platform_pc,
-	k_transport_platform_count,
-
-	/* the platform that the program itself runs on */
-#ifdef _XBOX
-	k_transport_platform_local = _transport_platform_xbox
-#else
-	k_transport_platform_local = _transport_platform_pc
-#endif
+	k_transport_platform_count
 };
+
+/* the platform that the program itself runs on */
+#ifdef _XBOX
+#define k_transport_platform_local _transport_platform_xbox
+#else
+#define k_transport_platform_local _transport_platform_pc
+#endif
 
 enum e_transport_type
 {

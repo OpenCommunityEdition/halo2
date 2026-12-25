@@ -1486,7 +1486,7 @@ void object_cause_damage(damage_data *damage_data, long object_index, short node
 
 			if (unit != NULL)
 			{
-				long user_index = user_index_from_unit_index(damaged_object_indices[damaged_object_number]);
+				long user_index = USER_INDEX_FROM_UNIT_INDEX(damaged_object_indices[damaged_object_number]);
 
 				if (user_index != NONE)
 				{

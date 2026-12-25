@@ -372,7 +372,7 @@ void player_effect_start(long user_index, damage_data const *damage, real_vector
 			unspatialized_impulse_sound_new(definition->sound.index, 1.0f);
 		}
 
-		if (damage_amount > 0.0f && damage->damage_owner.damage_owner_object_index != NONE)
+		if (damage_amount > 0.0f && damage->owner_object_index != NONE)
 		{
 			if (TEST_BIT(definition->damage.flags, _damage_draw_indicators_down_bit))
 			{
@@ -382,7 +382,7 @@ void player_effect_start(long user_index, damage_data const *damage, real_vector
 			{
 				long unit_index = USER_GET_UNIT_INDEX(user_index);
 				unit_datum const *unit = unit_try_and_get(unit_index);
-				object_datum const *source_object = (object_datum const *)object_try_and_get_and_verify_type(damage->damage_owner.damage_owner_object_index, _object_mask_all);
+				object_datum const *source_object = (object_datum const *)object_try_and_get_and_verify_type(damage->owner_object_index, _object_mask_all);
 
 				if (unit && source_object)
 				{
@@ -397,7 +397,7 @@ void player_effect_start(long user_index, damage_data const *damage, real_vector
 						real_vector3d right;
 
 						unit_get_head_position(unit_index, &position);
-						object_get_origin(damage->damage_owner.damage_owner_object_index, &source_object_position);
+						object_get_origin(damage->owner_object_index, &source_object_position);
 						vector_from_points3d(&position, &source_object_position, &line_of_sight_direction);
 						cross_product3d(&camera->forward, &camera->up, &right);
 						set_real_vector3d(

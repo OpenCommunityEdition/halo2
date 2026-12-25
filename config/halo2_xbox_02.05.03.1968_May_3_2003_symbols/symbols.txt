@@ -472,7 +472,7 @@ _ay = 0x00C8F97C rasterizer_swizzle.obj size:0x4
 _ax = 0x00C8F980 rasterizer_swizzle.obj size:0x4
 
 # rasterizer_text.obj
-_hardware_character_cache_globals = 0x00AA52E8 rasterizer_text.obj size:0x838
+_hardware_character_cache = 0x00AA52E8 rasterizer_text.obj size:0x810
 
 # rasterizer_xbox_lights.obj
 ?global_plasma_matrix@@3PATreal_vector3d@@A = 0x00801280 rasterizer_xbox_lights.obj size:0x24
@@ -2738,3 +2738,15 @@ _g_number_of_bytes_allocated = 0x00F973CC user_interface_memory.obj size:0x4
 ?event_manager_tab@@YAXDPBTpoint2d@@KW4e_controller_component@@@Z = 0x000B31A0 user_interface_controller.obj
 ?event_manager_button_pressed@@YAXDE@Z = 0x000B3450 user_interface_controller.obj
 ?set_local_player_controls_from_player_profile@@YAXD@Z = 0x000B35C0 user_interface_controller.obj
+?rasterizer_draw_character@@YAXPAUparse_string_state@@PAUfont_header@@PAUfont_character@@KKFFFFFFM@Z = 0x000649D0 rasterizer_text.obj
+?rasterizer_draw_character_internal@@YAXPAUfont_hardware_hook@@Treal_point2d@@KJJJJM@Z = 0x00064AD0 rasterizer_text.obj
+?hardware_character_cache_get_bitmap@@YAPAUbitmap_data@@XZ = 0x00064BC0 rasterizer_text.obj
+?hardware_character_cache_get_origin@@YAXFPAF0@Z = 0x00064BE0 rasterizer_text.obj
+?cache_hardware_format_character@@YAXPAUfont_header@@PAUfont_character@@@Z = 0x00064D50 rasterizer_text.obj
+?flush_hardware_character@@YAXPAUhardware_character@@@Z = 0x00065380 rasterizer_text.obj
+_magic_number = 0x007D0F88 rasterizer_text.obj size:0x2
+?font_drawing_globals@@3Us_font_drawing_globals@@A = 0x00AA5270 draw_string.obj size:0x54
+# rasterizer_xbox_active_camouflage.obj
+_local_active_camouflage_visibility_flag = 0x00C8F88C rasterizer_xbox_active_camouflage.obj size:0x1
+_local_active_camouflage_debug_cached_flag = 0x00C8F88D rasterizer_xbox_active_camouflage.obj size:0x1
+_local_active_camouflage_debug_cache_count = 0x00C8F890 rasterizer_xbox_active_camouflage.obj size:0x2

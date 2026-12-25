@@ -70,6 +70,12 @@ struct font_header
 	unsigned long kerned_first_characters[BIT_VECTOR_SIZE_IN_LONGS(k_font_maximum_kerned_character + 1)];
 };
 
+/* What the rasterizer keeps with a character: its place in the hardware character cache. */
+struct font_hardware_hook
+{
+	long hardware_character_index;
+};
+
 struct font_character
 {
 	short character_width;

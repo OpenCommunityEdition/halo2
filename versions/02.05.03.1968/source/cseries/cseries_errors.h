@@ -46,7 +46,7 @@ enum e_error_category
 
 /* ---------- types */
 
-struct s_file_reference;
+struct file_reference;
 
 /* ---------- forward declarations */
 
@@ -54,8 +54,8 @@ union real_rgb_color;
 
 /* ---------- prototypes */
 
-s_file_reference *create_report_file_reference(s_file_reference *reference, char const *name);
-s_file_reference *acquire_report_file_reference(e_error_category category);
+file_reference *create_report_file_reference(file_reference *reference, char const *name);
+file_reference *acquire_report_file_reference(e_error_category category);
 void release_report_file_reference(e_error_category category, bool close_reference);
 void error_specificy_subfolder(char const *subfolder);
 void errors_initialize(void);

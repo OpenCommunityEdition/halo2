@@ -178,9 +178,10 @@ def main():
     CWD = os.path.join(os.environ.get("HALO2_FOLDER", own[0] if own else ""), "build", "cl")
     os.makedirs(CWD, exist_ok=True)
     cache = Cache(source, command)
-    kept = cache.load(obj, folded_names(obj))
+    kept = cache.load(obj)
     if kept:
         headers, messages = kept
+        folded.rewrite(obj, folded.load(folded_names(obj)))
         for message in messages:
             print(message)
         write_depfile(depfile, obj, source, headers)
@@ -203,9 +204,9 @@ def main():
             messages.append(line)
     if result.returncode == 0:
         link_names(obj)
+        cache.save(obj, headers, messages)
         folded.rewrite(obj, folded.load(folded_names(obj)))
         write_depfile(depfile, obj, source, headers)
-        cache.save(obj, headers, messages, folded_names(obj))
     return result.returncode
 
 

@@ -13,6 +13,18 @@ All three link `blamlibWin32Tag_Debug`, the same library as `tool.exe`, so most 
 December 25 2026, before any work on them; `ninja progress` shows the present ones. They are built from the same folder,
 `versions/02.05.03.1968/source`.
 
+## Who works on what
+
+Look here before you start, and pull often. Put your name behind what you take and push that first.
+
+| Part | Taken by | Since |
+|---|---|---|
+| `guerilla`, `sapien`, `blam`: all files, new and shared | MrBruh's agents | December 25 2026, 20:20 NZDT |
+| `tool`: `import_font`, `build_atlas`, `sectors_generate_intersection` | MrBruh's agents | the same |
+| `tool`: names and sizes of data in `symbols.txt` | bnunu | seen in the commits of the same evening |
+
+If you are already working on a file of the first line, write it into a line of its own: it is left to you then.
+
 ## Setting up
 
 You need the files of the prototype of May 3 2003, build `02.05.03.1968`, in one folder: `guerilla.exe` and `guerilladebug.map`, `blam.exe`

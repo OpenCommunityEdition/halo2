@@ -153,8 +153,18 @@ void c_parameterized_geometry::parametrize()
 void c_parameterized_geometry::place_initial_triangle(long intermediate_triangle_index)
 {
 	c_lightmap_intermediate_triangle const *intermediate_triangle = &m_intermediate_geometry->m_triangles[intermediate_triangle_index];
-	bool edge_sides[k_vertices_per_triangle_count] = {TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_triangle->m_edge_designators[0]), TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_triangle->m_edge_designators[1]), TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_triangle->m_edge_designators[2])};
-	long intermediate_edge_indices[k_vertices_per_triangle_count] = {TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_triangle->m_edge_designators[0]), TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_triangle->m_edge_designators[1]), TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_triangle->m_edge_designators[2])};
+	bool edge_sides[k_vertices_per_triangle_count] =
+	{
+		TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_triangle->m_edge_designators[0]),
+		TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_triangle->m_edge_designators[1]),
+		TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_triangle->m_edge_designators[2])
+	};
+	long intermediate_edge_indices[k_vertices_per_triangle_count] =
+	{
+		TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_triangle->m_edge_designators[0]),
+		TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_triangle->m_edge_designators[1]),
+		TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_triangle->m_edge_designators[2])
+	};
 	long vertex_indices[k_vertices_per_triangle_count];
 	long edge_indices[k_vertices_per_triangle_count];
 
@@ -247,8 +257,18 @@ void c_parameterized_geometry::apply_candidate(s_triangle_candidate *candidate)
 	if (candidate)
 	{
 		c_lightmap_intermediate_triangle const *intermediate_triangle = &m_intermediate_geometry->m_triangles[candidate->intermediate_triangle_index];
-		bool edge_sides[k_vertices_per_triangle_count] = {TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_triangle->m_edge_designators[0]), TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_triangle->m_edge_designators[1]), TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_triangle->m_edge_designators[2])};
-		long intermediate_edge_indices[k_vertices_per_triangle_count] = {TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_triangle->m_edge_designators[0]), TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_triangle->m_edge_designators[1]), TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_triangle->m_edge_designators[2])};
+		bool edge_sides[k_vertices_per_triangle_count] =
+		{
+			TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_triangle->m_edge_designators[0]),
+			TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_triangle->m_edge_designators[1]),
+			TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_triangle->m_edge_designators[2])
+		};
+		long intermediate_edge_indices[k_vertices_per_triangle_count] =
+		{
+			TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_triangle->m_edge_designators[0]),
+			TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_triangle->m_edge_designators[1]),
+			TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_triangle->m_edge_designators[2])
+		};
 		long edge_triangle_sides[k_vertices_per_triangle_count] = {edge_sides[0] ? 1 : 0, edge_sides[1] ? 1 : 0, edge_sides[2] ? 1 : 0};
 
 		if (candidate->type == _candidate_shares_one_edge)
@@ -622,7 +642,6 @@ void c_parameterized_geometry::place_second_vertex(long intermediate_triangle_in
 	real_plane3d plane;
 	real_point3d line_point;
 	real_vector3d line_vector;
-
 	real length = m_intermediate_geometry->get_triangle_lightmap_scale(intermediate_triangle_index) * distance3d(&m_intermediate_geometry->m_vertices[intermediate_triangle->m_vertex_indices[0]].m_position, &m_intermediate_geometry->m_vertices[intermediate_triangle->m_vertex_indices[1]].m_position) * global_lightmap_control.luminels_per_world_unit;
 
 	if (fabs(dot_product3d(&intermediate_triangle->m_plane.n, global_up3d)) > k_horizontal_triangle_cosine)

@@ -14,7 +14,7 @@ enum
 {
 	MAXIMUM_FRAMES_PER_INTERMEDIATE_ANIMATION = 2048,
 	MAXIMUM_ACTORS_PER_INTERMEDIATE_ANIMATION = 32,
-	MAXIMUM_NODES_PER_INTERMEDIATE_ANIMATION = 128
+	MAXIMUM_NODES_PER_INTERMEDIATE_ANIMATION = 256
 };
 
 /* global_version_number: the versions of the exported files */
@@ -23,7 +23,8 @@ enum
 	FIRST_INTERMEDIATE_ANIMATION_VERSION = 16390,
 	INTERMEDIATE_ANIMATION_NODE_NAMES_VERSION = 16391,
 	INTERMEDIATE_ANIMATION_NODE_HIERARCHY_VERSION = 16392,
-	INTERMEDIATE_ANIMATION_VERSION = 16394
+	INTERMEDIATE_ANIMATION_VERSION = 16394,
+	INTERMEDIATE_ANIMATION_BIPED_CONTROL_VERSION = 16395
 };
 
 /* intermediate_animation_actor_node.keyframe_frame_indices */
@@ -37,6 +38,7 @@ enum
 
 /* ---------- types */
 
+enum string_id;
 struct animation;
 struct s_file_reference;
 
@@ -47,6 +49,7 @@ public:
 
 	real_orientation orientation;
 	real_orientation compressed_orientation;
+	real_orientation exported_orientation;
 	real_matrix4x3 local_matrix;
 	real_matrix4x3 world_matrix;
 	real_matrix4x3 compressed_local_matrix;
@@ -66,6 +69,7 @@ class intermediate_animation_actor_node
 {
 public:
 	intermediate_animation_actor_node();
+	intermediate_animation_actor_node &operator=(intermediate_animation_actor_node const &node);
 
 	char name[32];
 	short parent_node_index;
@@ -82,12 +86,14 @@ class intermediate_animation_actor
 {
 public:
 	intermediate_animation_actor();
+	real_orientation *get_biped_control_orientation(long frame_index);
 
 	char name[32];
 	short node_count;
 	long node_list_checksum;
 	array_template<intermediate_animation_frame> frames;
 	array_template<intermediate_animation_actor_node> nodes;
+	array_template<real_orientation> biped_control_orientations;
 };
 
 class intermediate_animation
@@ -95,10 +101,10 @@ class intermediate_animation
 public:
 	intermediate_animation();
 
-	animation *animation;
 	char parent_directory_name[256];
 	char name[256];
 	long export_time;
+	unsigned long file_checksum;
 	real frame_rate;
 	short frame_count;
 	array_template<intermediate_animation_actor> actors;
@@ -108,6 +114,9 @@ public:
 
 intermediate_animation *intermediate_animation_new_from_jma(s_file_reference *file);
 void intermediate_animation_delete(intermediate_animation *animation);
+void intermediate_actor_get_animated_node_flags(long animation_type, unsigned long *translation_flags, unsigned long *rotation_flags, unsigned long *scale_flags, long bit_count, intermediate_animation_actor const *intermediate_actor);
+bool intermediate_actor_build_frame_info(long frame_info_type, long animation_type, long frame_count, dynamic_array *frame_info_data, intermediate_animation_actor *intermediate_actor, string_id root_node_name);
+bool intermediate_actor_build_uncompressed_data(unsigned long const *translation_flags, unsigned long const *rotation_flags, unsigned long const *scale_flags, array_template<byte> *uncompressed_data, long node_count, long frame_count, long animation_type, intermediate_animation_actor const *intermediate_actor);
 
 /* ---------- globals */
 

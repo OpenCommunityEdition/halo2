@@ -130,7 +130,24 @@ enum string_id
 	_string_id_s_kill = 0x0600008d,
 	_string_id_h_kill = 0x0600008e,
 	_string_id_front = 0x0500008f,
+#ifdef TAG_BUILD
+	_string_id_left = 0x04000090,
+	_string_id_right = 0x05000091,
+	_string_id_back = 0x04000092,
+	_string_id_gut = 0x03000093,
+	_string_id_chest = 0x05000094,
+#endif
 	_string_id_head = 0x04000095,
+#ifdef TAG_BUILD
+	_string_id_l_arm = 0x05000096,
+	_string_id_l_hand = 0x06000097,
+	_string_id_l_leg = 0x05000098,
+	_string_id_l_foot = 0x06000099,
+	_string_id_r_arm = 0x0500009a,
+	_string_id_r_hand = 0x0600009b,
+	_string_id_r_leg = 0x0500009c,
+	_string_id_r_foot = 0x0600009d,
+#endif
 	_string_id_soft_terrain_dirt = 0x110000b5,
 	_string_id_flashlight = 0x0a0000b6,
 #ifdef TAG_BUILD
@@ -156,6 +173,13 @@ enum string_id
 	_string_id_climb = 0x050000cb,
 	_string_id_attach = 0x060000cc,
 	_string_id_detach = 0x060000cd,
+#ifdef TAG_BUILD
+	_string_id_weapon = 0x060000ce,
+	_string_id_vehicle = 0x070000cf,
+	_string_id_suspension = 0x0a0000d0,
+	_string_id_device = 0x060000d1,
+	_string_id_object = 0x060000d2,
+#endif
 	_string_id_sprint = 0x060000d8,
 	_string_id_any = 0x030000d9,
 	_string_id_first_person = 0x0c0000da,
@@ -163,6 +187,9 @@ enum string_id
 	_string_id_secondary_trigger = 0x110000dc,
 	_string_id_fp_body_cam = 0x0b0000dd,
 	_string_id_pitch_and_turn = 0x0e0000de,
+#ifdef TAG_BUILD
+	_string_id_tread = 0x050000df,
+#endif
 	_string_id_camera_control = 0x0e0000e0,
 	_string_id_mp_1st_place = 0x0c0000ec,
 	_string_id_mp_2nd_place = 0x0c0000ed,

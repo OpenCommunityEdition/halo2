@@ -1,0 +1,2112 @@
+/* ---------- headers */
+
+#include "cseries/cseries.h"
+#include "tool/animations/model_animation_importer.h"
+
+#include "animations/animation_compute_orientations.h"
+#include "animations/animation_data.h"
+#include "animations/codecs/animation_codecs.h"
+#include "cseries/cseries_errors.h"
+#include "source_control/source_control.h"
+#include "tag_files/string_ids.h"
+#include "tag_files/tag_field_values.h"
+#include "tag_files/tag_file_index.h"
+#include "tag_files/tag_files.h"
+#include "tag_files/tag_group_tags.h"
+#include "tag_files/tag_groups.h"
+#include "tool/animations/animation_graph_tokens.h"
+#include "tool/animations/intermediate_animation.h"
+#include "tool/animations/model_node_search.h"
+#include "tool/geometry/intermediate_geometry/intermediate_geometry.h"
+#include "tool/tool.h"
+
+#include <ctype.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <string.h>
+
+/* ---------- constants */
+
+#define THIS_FILE ".\\animations\\model_animation_importer.cpp"
+
+#define k_skip_file_name "import animation skip.txt"
+#define k_invalid_name_characters "*^&"
+
+enum
+{
+	k_maximum_frames_per_imported_animation = 2000,
+	k_maximum_nodes_per_imported_animation = 255,
+	k_model_animation_codec_version = 6,
+	k_node_flags_longs = BIT_VECTOR_SIZE_IN_LONGS(k_max_nodes_per_animation)
+};
+
+/* ---------- prototypes */
+
+/* in source_control_source_depot.cpp and animation_compression_stats.cpp, no header has them yet */
+bool source_control_force_latest_file(char const *path);
+void source_control_initialize(void);
+bool source_control_connect(bool connect);
+void source_control_dispose(void);
+bool print_animation_compression_stats(bool verbose, long animation_graph_index);
+
+static bool import_jma(s_file_reference *file, void *user_data);
+static bool import_jmm(s_file_reference *file, void *user_data);
+static bool import_jmt(s_file_reference *file, void *user_data);
+static bool import_jmo(s_file_reference *file, void *user_data);
+static bool import_jmr(s_file_reference *file, void *user_data);
+static bool import_jmrx(s_file_reference *file, void *user_data);
+static bool import_jmz(s_file_reference *file, void *user_data);
+static bool import_jmw(s_file_reference *file, void *user_data);
+
+static bool add_damage_animation(string_id name, c_weapon_type *weapon_type, long direction, long region, short subgraph, short animation_index);
+static void restore_old_suspensions(tag_block const *old_block, tag_block *new_block);
+static void restore_old_object_overlays(tag_block const *old_block, tag_block *new_block);
+static void restore_old_weapon_classes(tag_block const *old_block, tag_block *new_block);
+static void restore_old_modes(tag_block const *old_block, tag_block *new_block);
+static void get_node_root_relative_orientation(long frame_index, long node_index, real_orientation *orientation, c_model_animation_graph const *graph, intermediate_animation_actor const *actor);
+static bool add_transition(c_animation_graph_tokens *token_string, c_weapon_type *weapon_type, unsigned long source_index, unsigned long destination_index, short animation_index);
+
+/* ---------- globals */
+
+/* the node of the graph for each node of the actor, and the other way round */
+static array_template<long> actor_node_to_graph_node;
+static array_template<long> graph_node_to_actor_node;
+
+static import_definition import_definitions[] =
+{
+	{ "jma", import_jma },
+	{ "jmm", import_jmm },
+	{ "jmt", import_jmt },
+	{ "jmo", import_jmo },
+	{ "jmr", import_jmr },
+	{ "jmrx", import_jmrx },
+	{ "jmz", import_jmz },
+	{ "jmw", import_jmw }
+};
+
+static char const *message_prefixes[k_import_message_type_count] =
+{
+	">",
+	"[WARNING]",
+	"[ERROR]"
+};
+
+/* ---------- code */
+
+void model_animation_reset_compression(char **arguments)
+{
+	long animation_graph_index = tag_load(MODEL_ANIMATION_GRAPH_TAG, arguments[0], FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit));
+
+	if (animation_graph_index != NONE)
+	{
+		long old_size = tag_size(animation_graph_index);
+		long new_size;
+
+		c_model_animation_graph::get_writable(animation_graph_index)->choose_desired_compression_settings();
+		tag_save(animation_graph_index);
+		new_size = tag_size(animation_graph_index);
+		printf("graph compression reset: old= %i, new= %i (%02f%%)", old_size, new_size, new_size * 100.0 / old_size);
+	}
+	else
+	{
+		printf("unable to find graph [%s]", arguments[0]);
+	}
+}
+
+void c_model_animation_importer::append_report(char const *prefix, char const *format, char **arguments)
+{
+	if (prefix && format)
+	{
+		char message[1024];
+		char line[1024];
+
+		csmemset(message, 0, sizeof(message));
+		cvsnzprintf(message, sizeof(message), format, *arguments);
+		csnzprintf(line, sizeof(line), "%s %s\r\n", prefix, message);
+		printf(line);
+
+		if (m_new_graph.tag_is_open())
+		{
+			c_model_animation_graph *graph = m_new_graph.get_graph();
+			long used_size = strlen(m_report) + 1;
+			long length = MIN(strlen(line), (unsigned long)(sizeof(m_report) - used_size));
+
+			if (length > 0)
+			{
+				long size;
+
+				strncat_debug(m_report, line, length);
+				size = strlen(m_report);
+				if (size < sizeof(m_report))
+				{
+					tag_data_resize(&graph->last_import_results, size);
+					csstrnzcpy((char *)tag_data_get_pointer(&graph->last_import_results, 0, 0), m_report, size - 1);
+				}
+			}
+		}
+	}
+}
+
+void c_model_animation_importer::print(long message_type, char const *format, ...)
+{
+	va_list arguments;
+
+	va_start(arguments, format);
+	if (format)
+	{
+		append_report(message_prefixes[message_type], format, &arguments);
+		m_message_counts[message_type]++;
+		error_va(_error_category_generic, _error_log, format, arguments);
+	}
+	va_end(arguments);
+}
+
+void c_model_animation_importer::print_results()
+{
+	print(_import_message_comment, "RESULTS %i errors, %i warnings\n", m_message_counts[_import_message_error], m_message_counts[_import_message_warning]);
+}
+
+bool c_model_animation_importer::prepare_graph(c_model_animation_graph *graph)
+{
+	if (graph)
+	{
+		tag_block_delete_all_elements(&graph->resources.node_list);
+		tag_block_delete_all_elements(&graph->resources.animations);
+		tag_block_delete_all_elements(&graph->contents.modes);
+		tag_block_delete_all_elements(&graph->contents.object_overlays);
+		tag_block_delete_all_elements(&graph->contents.suspensions);
+		tag_block_delete_all_elements(&graph->runtime_data.inheritence_block);
+		tag_data_resize(&graph->last_import_results, 0);
+	}
+
+	return true;
+}
+
+bool c_model_animation_importer::should_skip_file(s_file_reference const *file)
+{
+	bool skip = false;
+	FILE *skip_file = fopen(k_skip_file_name, "r");
+
+	if (skip_file)
+	{
+		char name[256];
+		char line[256];
+
+		file_reference_get_name(file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), name);
+
+		while (fgets(line, sizeof(line), skip_file))
+		{
+			if (strchr(line, '\n'))
+			{
+				*strchr(line, '\n') = '\0';
+			}
+
+			if (csstrnicmp(line, name, sizeof(name)) == 0)
+			{
+				print(_import_message_warning, "Skipping '%s' - it appears in the %s file", name, k_skip_file_name);
+				skip = true;
+				break;
+			}
+		}
+
+		fclose(skip_file);
+	}
+
+	return skip;
+}
+
+bool c_model_animation_importer::can_import_file(s_file_reference const *file)
+{
+	bool result = false;
+
+	if (!should_skip_file(file))
+	{
+		char name[256];
+		long invalid_index;
+		long length;
+
+		file_reference_get_name(file, FLAG(_name_filename_bit), name);
+		invalid_index = strcspn(name, k_invalid_name_characters);
+		length = strlen(name);
+		if (invalid_index >= 0 && invalid_index < length)
+		{
+			print(_import_message_error, "Skipping '%s' - it contains invalid characters (%s)", name, k_invalid_name_characters);
+		}
+		else
+		{
+			result = true;
+		}
+	}
+
+	return result;
+}
+
+bool c_model_animation_importer::load_intermediate_animation(s_file_reference *file, intermediate_animation **pp_intermediate, long flags)
+{
+	bool result = false;
+	intermediate_animation *intermediate;
+
+	match_assert(THIS_FILE, 725, file);
+	match_assert(THIS_FILE, 726, pp_intermediate);
+
+	intermediate = intermediate_animation_new_from_jma(file);
+	*pp_intermediate = intermediate;
+	if (intermediate)
+	{
+		if (global_version_number < INTERMEDIATE_ANIMATION_VERSION)
+		{
+			print(_import_message_error, "\nYOUR ANIMATION FILES ARE OUTDATED!\nPLEASE RUN \"animations-export\" TO UPDATE YOUR FILES!!!\n)");
+		}
+		else if (intermediate->actors.count != 1)
+		{
+			print(_import_message_error, "animations must have exactly one actor");
+		}
+		else
+		{
+			intermediate_animation_actor *actor = intermediate->actors.elements;
+
+			if (intermediate->frame_count <= 0 || intermediate->frame_count >= k_maximum_frames_per_imported_animation)
+			{
+				print(_import_message_error, "too many frames for animation");
+			}
+			else if (actor->node_count <= 0 || actor->node_count >= k_maximum_nodes_per_imported_animation)
+			{
+				print(_import_message_error, "too many nodes for animation");
+			}
+			else
+			{
+				result = true;
+			}
+		}
+	}
+
+	return result;
+}
+
+c_model_animation const *c_model_animation_importer::find_old_animation(c_model_animation const *animation)
+{
+	c_model_animation const *old_animation = NULL;
+
+	if (m_old_graph.tag_is_open())
+	{
+		c_model_animation_graph const *graph = m_old_graph.get_graph_for_reading();
+		c_animation_id animation_id = graph->find_animation(animation->name);
+
+		if (animation_id.valid() && animation_id.subgraph() == NONE)
+		{
+			old_animation = graph->get_animation(animation_id);
+		}
+	}
+
+	return old_animation;
+}
+
+void c_model_animation_importer::restore_old_animation_settings(c_model_animation *animation)
+{
+	if (m_old_graph.tag_is_open())
+	{
+		c_model_animation_graph const *graph = m_old_graph.get_graph_for_reading();
+		c_model_animation const *old_animation = find_old_animation(animation);
+
+		if (old_animation && old_animation->name == animation->name)
+		{
+			animation->playback_flags = old_animation->playback_flags;
+			animation->weight = old_animation->weight;
+			animation->private_loop_frame_index = old_animation->private_loop_frame_index;
+			animation->blend_screen_index = old_animation->blend_screen_index;
+			animation->production_flags = old_animation->production_flags;
+			animation->desired_compression_setting = old_animation->desired_compression_setting;
+			duplicate_recursive_tag_block_elements(&old_animation->frame_events, &animation->frame_events);
+			duplicate_recursive_tag_block_elements(&old_animation->sound_events, &animation->sound_events);
+			duplicate_recursive_tag_block_elements(&old_animation->effect_events, &animation->effect_events);
+
+			if (graph->resources.compression_codec_version == 0)
+			{
+				animation->choose_desired_compression_setting();
+			}
+
+			if (!TEST_FLAG(animation->production_flags, _animation_do_not_monitor_changes_bit) && animation->sound_events.count != 0 && old_animation->production_checksum != 0)
+			{
+				if (TEST_FLAG(animation->production_flags, _animation_verify_sound_events_bit))
+				{
+					print(_import_message_warning, "Animation '%s' still waiting for sound events to be checked.", string_id_get_string_const(animation->name));
+				}
+				else if (animation->sound_events.count > 0
+					&& TEST_FLAG(graph->resources.flags, k_imported_with_codec_compressors_bit)
+					&& TEST_FLAG(old_animation->internal_flags, _animation_valid_production_checksum_bit)
+					&& old_animation->production_checksum != animation->production_checksum)
+				{
+					print(_import_message_warning, "Animation '%s' has changed. Its sound events must be checked.", string_id_get_string_const(animation->name));
+					animation->production_flags |= FLAG(_animation_verify_sound_events_bit);
+				}
+			}
+			else
+			{
+				animation->production_flags &= ~FLAG(_animation_verify_sound_events_bit);
+			}
+		}
+	}
+}
+
+bool c_model_animation_importer::add_animation_entry(tag_block *block, string_id name, short animation_index)
+{
+	bool result = false;
+
+	if (find_named_block_entry_index(block, name) == NONE)
+	{
+		result = set_animation_entry_in_block(block, tag_block_add_element(block), name, NONE, animation_index);
+	}
+
+	return result;
+}
+
+static bool add_damage_animation(string_id name, c_weapon_type *weapon_type, long direction, long region, short subgraph, short animation_index)
+{
+	s_animation_damage_actions *damage_actions = (s_animation_damage_actions *)find_or_add_named_block_entry(&weapon_type->damage_animations, name);
+
+	if (damage_actions)
+	{
+		if (damage_actions->direction.count == 0)
+		{
+			for (long i = 0; i < k_total_damage_directions; i++)
+			{
+				s_animation_damage_direction *damage_direction;
+
+				tag_block_add_element(&damage_actions->direction);
+				damage_direction = (s_animation_damage_direction *)tag_block_get_element(&damage_actions->direction, i);
+				for (long j = 0; j < k_total_damage_regions; j++)
+				{
+					tag_block_add_element(&damage_direction->region);
+				}
+			}
+		}
+
+		if (direction != NONE && region != NONE)
+		{
+			s_animation_damage_direction *damage_direction = (s_animation_damage_direction *)tag_block_get_element(&damage_actions->direction, direction);
+
+			return set_animation_id_in_block(&damage_direction->region, region, subgraph, animation_index);
+		}
+	}
+
+	return false;
+}
+
+bool c_model_animation_importer::add_suspension(tag_block *block, string_id name, short animation_index)
+{
+	bool result = false;
+
+	if (find_named_block_entry_index(block, name) == NONE)
+	{
+		c_vehicle_suspension *suspension = (c_vehicle_suspension *)tag_block_get_element(block, tag_block_add_element(block));
+
+		suspension->name = name;
+		suspension->marker_name = _string_id_empty_string;
+		suspension->offset = 0.0f;
+		suspension->extension_distance = 0.0f;
+		suspension->compression_distance = 0.0f;
+		suspension->region_name = _string_id_empty_string;
+		suspension->destroyed_offset = 0.0f;
+		suspension->destroyed_extension_distance = 0.0f;
+		suspension->destroyed_compression_distance = 0.0f;
+		suspension->animation.set_subgraph(NONE);
+		suspension->animation.set_index(animation_index);
+		result = true;
+	}
+
+	return result;
+}
+
+bool c_model_animation_importer::add_object_overlay(tag_block *block, string_id name, short animation_index)
+{
+	bool result = false;
+
+	if (find_named_block_entry_index(block, name) == NONE)
+	{
+		s_object_overlay *object_overlay = (s_object_overlay *)tag_block_get_element(block, tag_block_add_element(block));
+
+		object_overlay->name = name;
+		object_overlay->animation.set_subgraph(NONE);
+		object_overlay->animation.set_index(animation_index);
+		object_overlay->object_function_reference = _string_id_empty_string;
+		object_overlay->mode = _object_overlay_mode_frame;
+		result = true;
+	}
+
+	return result;
+}
+
+bool c_model_animation_importer::finish_animations()
+{
+	c_model_animation_graph *graph = m_new_graph.get_graph();
+
+	if (graph)
+	{
+		graph->sort_animations(NULL, 0);
+		graph->build_variation_links();
+		graph->resources.flags |= FLAG(k_imported_with_codec_compressors_bit);
+		graph->resources.compression_codec_version = k_model_animation_codec_version;
+
+		return true;
+	}
+
+	return false;
+}
+
+static void restore_old_suspensions(tag_block const *old_block, tag_block *new_block)
+{
+	for (long i = 0; i < new_block->count; i++)
+	{
+		c_vehicle_suspension *new_suspension = (c_vehicle_suspension *)tag_block_get_element(new_block, i);
+		long old_index = find_named_block_entry_index(old_block, new_suspension->name);
+
+		if (old_index != NONE)
+		{
+			c_vehicle_suspension const *old_suspension = (c_vehicle_suspension const *)tag_block_get_element(old_block, old_index);
+
+			new_suspension->marker_name = old_suspension->marker_name;
+			new_suspension->offset = old_suspension->offset;
+			new_suspension->extension_distance = old_suspension->extension_distance;
+			new_suspension->compression_distance = old_suspension->compression_distance;
+			new_suspension->region_name = old_suspension->region_name;
+			new_suspension->destroyed_offset = old_suspension->destroyed_offset;
+			new_suspension->destroyed_extension_distance = old_suspension->destroyed_extension_distance;
+			new_suspension->destroyed_compression_distance = old_suspension->destroyed_compression_distance;
+		}
+	}
+}
+
+static void restore_old_object_overlays(tag_block const *old_block, tag_block *new_block)
+{
+	for (long i = 0; i < new_block->count; i++)
+	{
+		s_object_overlay *new_overlay = (s_object_overlay *)tag_block_get_element(new_block, i);
+		long old_index = find_named_block_entry_index(old_block, new_overlay->name);
+
+		if (old_index != NONE)
+		{
+			s_object_overlay const *old_overlay = (s_object_overlay const *)tag_block_get_element(old_block, old_index);
+
+			new_overlay->object_function_reference = old_overlay->object_function_reference;
+			new_overlay->mode = old_overlay->mode;
+		}
+	}
+}
+
+static void restore_old_weapon_classes(tag_block const *old_block, tag_block *new_block)
+{
+	for (long i = 0; i < new_block->count; i++)
+	{
+		c_weapon_class *new_class = (c_weapon_class *)tag_block_get_element(new_block, i);
+		long old_index = find_named_block_entry_index(old_block, new_class->name);
+
+		if (old_index != NONE)
+		{
+			c_weapon_class const *old_class = (c_weapon_class const *)tag_block_get_element(old_block, old_index);
+
+			tag_block_delete_all_elements(&new_class->ik_points);
+			duplicate_recursive_tag_block_elements(&old_class->ik_points, &new_class->ik_points);
+		}
+	}
+}
+
+static void restore_old_modes(tag_block const *old_block, tag_block *new_block)
+{
+	for (long i = 0; i < new_block->count; i++)
+	{
+		c_animation_mode *new_mode = (c_animation_mode *)tag_block_get_element(new_block, i);
+		long old_index = find_named_block_entry_index(old_block, new_mode->name);
+
+		if (old_index != NONE)
+		{
+			c_animation_mode const *old_mode = (c_animation_mode const *)tag_block_get_element(old_block, old_index);
+
+			tag_block_delete_all_elements(&new_mode->ik_points);
+			duplicate_recursive_tag_block_elements(&old_mode->ik_points, &new_mode->ik_points);
+			restore_old_weapon_classes(&old_mode->weapon_class, &new_mode->weapon_class);
+		}
+	}
+}
+
+void c_model_animation_importer::restore_old_graph_data()
+{
+	if (m_old_graph.tag_is_open())
+	{
+		c_model_animation_graph const *old_graph;
+		c_model_animation_graph *new_graph;
+
+		print(_import_message_comment, "restoring old animation graph data...");
+		old_graph = m_old_graph.get_graph_for_reading();
+		new_graph = m_new_graph.get_graph();
+		restore_old_object_overlays(&old_graph->contents.object_overlays, &new_graph->contents.object_overlays);
+		restore_old_suspensions(&old_graph->contents.suspensions, &new_graph->contents.suspensions);
+		restore_old_modes(&old_graph->contents.modes, &new_graph->contents.modes);
+	}
+}
+
+static void get_node_root_relative_orientation(long frame_index, long node_index, real_orientation *orientation, c_model_animation_graph const *graph, intermediate_animation_actor const *actor)
+{
+	intermediate_animation_frame const *frame = &actor->frames.elements[frame_index];
+	long actor_node_index = *graph_node_to_actor_node.get_element(node_index);
+	animation_graph_node const *node = graph->get_node(node_index);
+
+	*orientation = frame->nodes.elements[actor_node_index].orientation;
+	while (node->parent_node_index != NONE)
+	{
+		long parent_node_index = node->parent_node_index;
+
+		actor_node_index = *graph_node_to_actor_node.get_element(parent_node_index);
+		orientations_multiply(&frame->nodes.elements[actor_node_index].orientation, orientation, orientation);
+		quaternion_normalize(&orientation->rotation);
+		node = graph->get_node(parent_node_index);
+	}
+}
+
+static bool add_transition(c_animation_graph_tokens *token_string, c_weapon_type *weapon_type, unsigned long source_index, unsigned long destination_index, short animation_index)
+{
+	bool result = false;
+	long source_token_count;
+	long destination_token_count;
+
+	match_assert(THIS_FILE, 1444, weapon_type);
+	match_assert(THIS_FILE, 1445, token_string);
+
+	source_token_count = destination_index - source_index - 1;
+	destination_token_count = token_string->get_token_count() - destination_index;
+	source_token_count = MIN(source_token_count, 3);
+	destination_token_count = MIN(destination_token_count, 3);
+
+	if (source_token_count != 0 && destination_token_count >= 2)
+	{
+		s_animation_transition_source *source = (s_animation_transition_source *)find_or_add_named_block_entry(&weapon_type->transitions, token_string->combine_tokens(source_index, source_token_count));
+
+		if (source)
+		{
+			s_animation_transition_destination destination;
+			string_id destination_name;
+
+			source->state.name = token_string->get_token(source_index);
+			source->state.index_a = NONE;
+			source->state.index_b = NONE;
+			source->state.transition_type = 0;
+			if (source_token_count > 1)
+			{
+				source->state.index_a = (char)token_string->get_damage_direction(source_index + 1);
+				if (source->state.index_a != NONE && source_token_count > 2)
+				{
+					source->state.index_b = (char)token_string->get_damage_region(source_index + 2);
+				}
+			}
+
+			destination_name = token_string->combine_tokens(destination_index, destination_token_count);
+			csmemset(&destination, 0, sizeof(destination));
+			destination.full_name = token_string->get_name();
+			destination.mode_name = token_string->get_token(destination_index);
+			destination.state.name = token_string->get_token(destination_index + 1);
+			destination.state.transition_type = (char)token_string->get_transition_variant();
+			destination.state.index_a = NONE;
+			destination.state.index_b = NONE;
+			destination.animation.set_subgraph(NONE);
+			destination.animation.set_index(animation_index);
+			if (destination_token_count > 2)
+			{
+				/* an original bug: this belongs to the destination */
+				source->state.index_a = (char)token_string->get_damage_direction(destination_index + 2);
+				if (source->state.index_a != NONE && destination_token_count > 3)
+				{
+					destination.state.index_b = (char)token_string->get_damage_region(destination_index + 3);
+				}
+			}
+
+			result = add_transition_destination(&source->destinations, destination_name, &destination);
+		}
+	}
+
+	return result;
+}
+
+bool c_model_animation_importer::add_to_weapon_type(c_model_animation_graph *graph, c_weapon_type *weapon_type, c_animation_graph_tokens *token_string, short animation_index, unsigned long token_index)
+{
+	bool result = false;
+	string_id token = token_string->get_token(token_index);
+	char const *token_name = token_string->get_token_string(token_index);
+	long token_type = token_string->get_token_type(token_index);
+	long transition_index = token_string->find_token_type(_animation_token_transition);
+
+	if (transition_index != NONE)
+	{
+		result = add_transition(token_string, weapon_type, token_index, transition_index + 1, animation_index);
+	}
+	else if (token_type == _animation_token_damage)
+	{
+		if (token_string->get_token_count() < token_index + 2)
+		{
+			print(_import_message_error, "Not enough tokens found in death/damage animation '%s'", string_id_get_string_const(token_string->get_name()));
+		}
+		else
+		{
+			long direction = token_string->get_damage_direction(token_index + 1);
+			long region = token_string->get_damage_region(token_index + 2);
+
+			if (direction == NONE)
+			{
+				print(_import_message_error, "'%s' is not a valid damage direction in animation '%s'.", token_string->get_token_string(token_index + 1), string_id_get_string_const(token_string->get_name()));
+			}
+			else if (region == NONE)
+			{
+				print(_import_message_error, "'%s' is not a valid damage region in animation '%s'.", token_string->get_token_string(token_index + 2), string_id_get_string_const(token_string->get_name()));
+			}
+			else
+			{
+				result = add_damage_animation(token, weapon_type, direction, region, NONE, animation_index);
+			}
+		}
+	}
+	else
+	{
+		c_animation_id animation_id;
+		c_model_animation const *animation;
+
+		animation_id.set_subgraph(NONE);
+		animation_id.set_index(animation_index);
+		animation = graph->get_animation(animation_id);
+		match_assert(THIS_FILE, 1565, animation);
+
+		if (animation->animation_type == _animation_base)
+		{
+			result = add_animation_entry(&weapon_type->actions, token, animation_index);
+		}
+		else
+		{
+			result = add_animation_entry(&weapon_type->overlays, token, animation_index);
+		}
+	}
+
+	return result;
+}
+
+bool c_model_animation_importer::add_to_modes(c_model_animation_graph *animation_graph, char const *animation_name, c_animation_graph_tokens *token_string, short animation_index, long animation_type)
+{
+	bool result = false;
+
+	match_assert(THIS_FILE, 1589, animation_graph);
+	match_assert(THIS_FILE, 1590, animation_name);
+	match_assert(THIS_FILE, 1591, token_string);
+
+	if (token_string->get_token_count() >= 4)
+	{
+		c_animation_mode *mode = (c_animation_mode *)find_or_add_named_block_entry(&animation_graph->contents.modes, token_string->get_token(0));
+
+		if (mode)
+		{
+			c_weapon_class *weapon_class = (c_weapon_class *)find_or_add_named_block_entry(&mode->weapon_class, token_string->get_token(1));
+
+			if (weapon_class)
+			{
+				c_weapon_type *weapon_type = (c_weapon_type *)find_or_add_named_block_entry(&weapon_class->types, token_string->get_token(2));
+
+				if (weapon_type)
+				{
+					result = add_to_weapon_type(animation_graph, weapon_type, token_string, animation_index, 3);
+				}
+				else
+				{
+					print(_import_message_error, "unable to add '%s' to list '%s:%s' for animation '%s'", token_string->get_token_string(2), token_string->get_token_string(0), token_string->get_token_string(1), animation_name);
+				}
+			}
+			else
+			{
+				print(_import_message_error, "unable to add '%s' to third-person mode list '%s' for animation '%s'", token_string->get_token_string(1), token_string->get_token_string(0), animation_name);
+			}
+		}
+		else
+		{
+			print(_import_message_error, "unable to add '%s' to third-person mode list for animation '%s'", token_string->get_token_string(0), animation_name);
+		}
+	}
+
+	return result;
+}
+
+bool c_model_animation_importer::add_animation_to_graph(c_model_animation_graph *graph, char const *animation_name, short animation_index, long animation_type)
+{
+	bool result = false;
+	c_animation_graph_tokens tokens(animation_name);
+
+	tokens.add_default_tokens();
+	if (tokens.get_token_count() >= 2)
+	{
+		switch (tokens.get_token_type(0))
+		{
+			case _animation_token_object:
+				result = add_object_overlay(&graph->contents.object_overlays, tokens.get_token(1), animation_index);
+				break;
+
+			case _animation_token_vehicle_part:
+				tokens.get_token(1);
+				result = add_suspension(&graph->contents.suspensions, tokens.get_name(), animation_index);
+				break;
+
+			default:
+				result = add_to_modes(graph, animation_name, &tokens, animation_index, animation_type);
+				break;
+		}
+
+		tokens.get_token(1);
+		tokens.get_token_string(0);
+		tokens.get_token_string(1);
+
+		if (!result)
+		{
+			print(_import_message_warning, "unable to add '%s' to animation graph. Entry '%s' may already be in use", animation_name, string_id_get_string_const(tokens.combine_tokens(0, tokens.get_token_count())));
+		}
+	}
+
+	return result;
+}
+
+bool c_model_animation_importer::process_rename_file()
+{
+	bool result = false;
+	c_model_animation_graph *graph = m_new_graph.get_graph();
+	c_model_animation_graph const *old_graph = m_old_graph.get_graph_for_reading();
+
+	if (graph)
+	{
+		s_file_reference rename_file;
+		char rename_file_name[256];
+		FILE *file;
+
+		file_reference_copy(&rename_file, &m_directory);
+		file_reference_set_name(&rename_file, "rename.txt");
+		file_reference_get_name(&rename_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), rename_file_name);
+		file = fopen(rename_file_name, "r");
+		if (file)
+		{
+			char line[512];
+
+			print(_import_message_comment, "processing rename.txt...");
+			while (fgets(line, sizeof(line) - 1, file))
+			{
+				char buffer[512];
+				char *separator;
+				bool parse_error = false;
+
+				csstrnzcpy(buffer, line, sizeof(buffer));
+
+				/* the rest is a comment */
+				separator = strchr(buffer, ';');
+				if (separator)
+				{
+					*separator = '\0';
+				}
+
+				separator = strchr(buffer, '=');
+				if (separator)
+				{
+					char *new_name = buffer;
+					char *old_name = separator + 1;
+					char *end;
+
+					*separator = '\0';
+					while (isspace(*new_name) && *new_name)
+					{
+						new_name++;
+					}
+					while (isspace(*old_name) && *old_name)
+					{
+						old_name++;
+					}
+					for (end = &new_name[strlen(new_name) - 1]; end >= new_name && isspace(*end); end--)
+					{
+						*end = '\0';
+					}
+					for (end = &old_name[strlen(old_name) - 1]; end >= old_name && isspace(*end); end--)
+					{
+						*end = '\0';
+					}
+
+					if (new_name && strlen(new_name) && old_name && strlen(old_name))
+					{
+						c_animation_graph_tokens new_tokens(new_name);
+						c_animation_graph_tokens old_tokens(old_name);
+						long animation_index = find_named_block_entry_index(&graph->resources.animations, old_tokens.get_name());
+
+						if (animation_index == NONE)
+						{
+							print(_import_message_warning, "failed to find animation %s referenced in rename.txt.", string_id_get_string_const(old_tokens.get_name()));
+						}
+						else
+						{
+							c_model_animation const *animation = (c_model_animation const *)tag_block_get_element(&graph->resources.animations, animation_index);
+
+							if (add_animation_to_graph(graph, string_id_get_string_const(new_tokens.get_name()), (short)animation_index, animation->animation_type))
+							{
+								print(_import_message_comment, "### renamed \"%s\" ==> \"%s\"", string_id_get_string_const(old_tokens.get_name()), string_id_get_string_const(new_tokens.get_name()));
+							}
+							else
+							{
+								print(_import_message_warning, "failed to add %s into the animation graph as a rename of %s.", string_id_get_string_const(new_tokens.get_name()), string_id_get_string_const(old_tokens.get_name()));
+							}
+						}
+					}
+					else if (strlen(new_name) || strlen(old_name))
+					{
+						parse_error = true;
+					}
+				}
+				else
+				{
+					for (char const *character = buffer; *character; character++)
+					{
+						if (!isspace(*character))
+						{
+							parse_error = true;
+							break;
+						}
+					}
+				}
+
+				if (parse_error)
+				{
+					for (char *character = line; *character; character++)
+					{
+						if (*character == '\r' || *character == '\n')
+						{
+							*character = '\0';
+							break;
+						}
+					}
+					print(_import_message_error, "couldn't parse rename.txt line: \"%s\"", line);
+				}
+			}
+
+			fclose(file);
+		}
+
+		result = true;
+	}
+
+	return result;
+}
+
+bool c_model_animation_importer::populate_graph()
+{
+	bool result = false;
+	c_model_animation_graph *graph = m_new_graph.get_graph();
+
+	if (graph)
+	{
+		long animation_count;
+		c_animation_id animation_id;
+
+		print(_import_message_comment, "populating animation graph...");
+		animation_count = graph->resources.animations.count;
+		animation_id.set_subgraph(NONE);
+		for (long animation_index = 0; animation_index < animation_count; animation_index++)
+		{
+			c_model_animation const *animation;
+
+			animation_id.set_index((short)animation_index);
+			animation = graph->get_animation(animation_id);
+
+			/* only the first of the variations of an animation is in the graph */
+			if (animation->runtime_parent_animation_index == NONE)
+			{
+				char animation_name[128];
+
+				string_id_get_string(animation->name, animation_name);
+				add_animation_to_graph(graph, animation_name, (short)animation_index, animation->animation_type);
+			}
+		}
+
+		process_rename_file();
+		restore_old_graph_data();
+		print(_import_message_comment, "sorting graph entries...");
+		graph->sort_contents();
+		result = true;
+	}
+
+	return result;
+}
+
+static void import_graph_node(c_model_animation_graph *graph, long node_index, intermediate_node const *source_node, long first_node_index, long model_bit)
+{
+	animation_graph_node *node = TAG_BLOCK_GET_ELEMENT(&graph->resources.node_list, node_index, animation_graph_node);
+	s_additional_node_data *additional_node_data = TAG_BLOCK_GET_ELEMENT(&graph->additional_node_data, node_index, s_additional_node_data);
+
+	node->name = string_id_new(source_node->name);
+	node->first_child_node_index = (short)source_node->first_child_node_index;
+	node->next_sibling_node_index = (short)source_node->next_sibling_node_index;
+	node->parent_node_index = (short)source_node->parent_node_index;
+	node->z_pos = source_node->orientation.translation.z;
+	node->model_flags |= FLAG(model_bit);
+	SET_FLAG(node->model_flags, k_animation_node_model_left_hand_bit, node->name == _string_id_l_hand);
+	SET_FLAG(node->model_flags, k_animation_node_model_right_hand_bit, node->name == _string_id_r_hand);
+	SET_FLAG(node->model_flags, k_animation_node_model_root_bit, source_node->parent_node_index == NONE);
+
+	if (node->first_child_node_index != NONE)
+	{
+		node->first_child_node_index += (short)first_node_index;
+	}
+	if (node->next_sibling_node_index != NONE)
+	{
+		node->next_sibling_node_index += (short)first_node_index;
+	}
+	if (node->parent_node_index != NONE)
+	{
+		node->parent_node_index += (short)first_node_index;
+	}
+
+	additional_node_data->name = node->name;
+	additional_node_data->default_orientation = source_node->orientation;
+	additional_node_data->max_corner = source_node->bounds_maximum;
+	additional_node_data->min_corner = source_node->bounds_minimum;
+}
+
+bool c_model_animation_importer::open_graphs(char const *character_path, char const *weapon_path, unsigned long flags)
+{
+	bool result = false;
+	s_file_reference model_directory;
+	s_file_reference hands_directory;
+	c_model_animation_graph *graph;
+	long node_count;
+
+	m_last_report.clear();
+
+	if (m_old_graph.exists(m_tag_name))
+	{
+		if (!m_old_graph.open_for_reading(m_tag_name))
+		{
+			print(_import_message_error, "IMPORT FAILED: Unable to open the current '%s' tag. Roll back to the last known good version.", m_tag_name);
+
+			return false;
+		}
+	}
+	else
+	{
+		print(_import_message_warning, "This is a new tag being made from scratch. Are you sure you intended to do this? (%s)", m_tag_name);
+	}
+
+	m_weapon_root_node_index = NONE;
+
+	if (!m_new_graph.open_for_writing(m_tag_name))
+	{
+		print(_import_message_error, "Failed to load or create animation graph '%s', cannot import animations", m_tag_name);
+
+		return result;
+	}
+
+	model_directory = m_directory;
+	if (TEST_FLAG(flags, _import_animations_first_person_bit) && character_path && weapon_path)
+	{
+		char character_directory_name[256];
+		char weapon_directory_name[256];
+
+		m_nodes.hands.enabled = true;
+		m_nodes.model.enabled = true;
+		csnzprintf(character_directory_name, sizeof(character_directory_name), "data\\%s", character_path);
+		csnzprintf(weapon_directory_name, sizeof(weapon_directory_name), "data\\%s", weapon_path);
+		file_reference_create_from_path(&hands_directory, character_directory_name, true);
+		file_reference_create_from_path(&model_directory, weapon_directory_name, true);
+	}
+	else
+	{
+		m_nodes.hands.enabled = false;
+		m_nodes.model.enabled = false;
+	}
+
+	m_nodes.model.nodes.clear();
+	m_nodes.hands.nodes.clear();
+
+	if (!find_model_nodes(&model_directory, &m_nodes.model.nodes, &m_nodes.model.checksum))
+	{
+		print(_import_message_error, "no corresponding JMS file found for animation graph '%s', cannot import animations", m_tag_name);
+
+		return result;
+	}
+
+	if (m_nodes.hands.enabled && !find_model_nodes(&hands_directory, &m_nodes.hands.nodes, &m_nodes.hands.checksum))
+	{
+		print(_import_message_error, "no corresponding JMS file found for first-person hands animation graph '%s', cannot import animations", "objects\\characters\\masterchief\\fp");
+
+		return result;
+	}
+
+	graph = m_new_graph.get_graph();
+	if (!prepare_graph(graph))
+	{
+		print(_import_message_error, "Unable to prepare '%s' tag for import", m_tag_name);
+
+		return result;
+	}
+
+	node_count = m_nodes.hands.nodes.count + m_nodes.model.nodes.count;
+	if (tag_block_resize(&graph->resources.node_list, node_count) && tag_block_resize(&graph->additional_node_data, node_count))
+	{
+		long model_bit = k_animation_node_primary_model_bit;
+		long first_model_node_index = m_nodes.hands.nodes.count;
+		long i;
+
+		for (i = 0; i < node_count; i++)
+		{
+			TAG_BLOCK_GET_ELEMENT(&graph->resources.node_list, i, animation_graph_node)->model_flags = 0;
+		}
+
+		/* the hands come first, the weapon is the secondary model behind them */
+		for (i = 0; i < m_nodes.hands.nodes.count; i++)
+		{
+			import_graph_node(graph, i, m_nodes.hands.nodes.get_element(i), 0, k_animation_node_primary_model_bit);
+			model_bit = k_animation_node_secondary_model_bit;
+		}
+
+		for (i = 0; i < m_nodes.model.nodes.count; i++)
+		{
+			intermediate_node const *source_node = m_nodes.model.nodes.get_element(i);
+
+			import_graph_node(graph, first_model_node_index + i, source_node, first_model_node_index, model_bit);
+			if (source_node->parent_node_index == NONE && m_nodes.hands.nodes.count)
+			{
+				m_weapon_root_node_index = first_model_node_index + i;
+			}
+		}
+	}
+
+	graph->build_left_arm_node_flags();
+	result = true;
+
+	return result;
+}
+
+void c_model_animation_importer::build_pill_offsets(c_model_animation_graph const *graph, intermediate_animation_actor const *actor, c_model_animation *animation)
+{
+	c_animation_data animation_data;
+	long physics_control_node_index;
+
+	if (animation->data_sizes.contains_pill_offset_data())
+	{
+		animation->remove_pill_offset_data();
+	}
+
+	animation->get_local_animation_data(&animation_data);
+	physics_control_node_index = graph->find_node(_string_id_physics_control);
+	if (physics_control_node_index != NONE && animation_data.node_contains_animated_translation_data((short)physics_control_node_index))
+	{
+		array_template<real_point3d> pill_offsets;
+
+		animation_data.get_uncompressed_data();
+		for (long frame_index = 0; frame_index < animation->frame_count; frame_index++)
+		{
+			real_orientation orientation;
+
+			get_node_root_relative_orientation(frame_index, physics_control_node_index, &orientation, graph, actor);
+			*pill_offsets.get_element(pill_offsets.new_element_index()) = orientation.translation;
+		}
+
+		animation->set_pill_offset_data((dynamic_array const *)&pill_offsets);
+	}
+}
+
+c_model_animation_importer::~c_model_animation_importer()
+{
+	m_last_report.clear();
+}
+
+bool c_model_animation_importer::close_graphs()
+{
+	if (m_new_graph.tag_is_open() && m_new_graph.get_graph_for_reading()->last_import_results.size > 0)
+	{
+		m_last_report.append(m_new_graph.get_graph_for_reading()->last_import_results.address, m_new_graph.get_graph_for_reading()->last_import_results.size);
+	}
+
+	m_old_graph.close();
+	m_new_graph.close();
+
+	return true;
+}
+
+intermediate_node const *c_model_animation_importer::get_model_node(long node_index) const
+{
+	long hand_node_count = m_nodes.hands.nodes.count;
+
+	if (node_index < hand_node_count && hand_node_count)
+	{
+		return m_nodes.hands.nodes.get_element(node_index);
+	}
+	if (node_index - hand_node_count < m_nodes.model.nodes.count)
+	{
+		return m_nodes.model.nodes.get_element(node_index - hand_node_count);
+	}
+
+	return NULL;
+}
+
+static bool rotation_is_valid(real_quaternion const *q)
+{
+	real length_error = q->v.i * q->v.i + q->v.j * q->v.j + q->v.k * q->v.k + q->w * q->w - 1.0f;
+
+	return valid_real(length_error) && fabs(length_error) < k_valid_real_epsilon;
+}
+
+/* the nodes without animation that do not stand as in the model get the orientation of the first frame */
+bool c_model_animation_importer::build_static_data(unsigned long const *animated_translation_flags, unsigned long const *animated_rotation_flags, unsigned long const *animated_scale_flags, unsigned long *static_translation_flags, unsigned long *static_rotation_flags, unsigned long *static_scale_flags, array_template<byte> *static_data, long node_count, intermediate_animation_actor const *actor)
+{
+	long flags_size = BIT_VECTOR_SIZE_IN_LONGS(node_count) * sizeof(unsigned long);
+	intermediate_animation_frame const *intermediate_first_frame = actor->frames.elements;
+	s_animation_codec_header *static_header;
+	long node_index;
+
+	csmemset(static_translation_flags, 0, flags_size);
+	csmemset(static_rotation_flags, 0, flags_size);
+	csmemset(static_scale_flags, 0, flags_size);
+
+	/* the codecs align their data to 32 bytes */
+	static_data->resize_fill(32, 0);
+
+	for (node_index = 0; node_index < node_count; node_index++)
+	{
+		intermediate_node const *model_node = get_model_node(node_index);
+		intermediate_animation_frame_node const *intermediate_first_frame_node = &intermediate_first_frame->nodes.elements[node_index];
+
+		if (!BIT_VECTOR_TEST_FLAG(animated_rotation_flags, node_index))
+		{
+			real_quaternion const *rotation = &intermediate_first_frame_node->orientation.rotation;
+
+			match_vassert(THIS_FILE, 2290, rotation_is_valid(&intermediate_first_frame_node->orientation.rotation), csnzprintf(temporary, sizeof(temporary),
+				"%s: assert_valid_real_quaternion(%f, %f, %f / %f)", "&intermediate_first_frame_node->orientation.rotation", rotation->v.i, rotation->v.j, rotation->v.k, rotation->w));
+
+			if (!model_node
+				|| !realcmp(model_node->orientation.rotation.w, rotation->w)
+				|| !realcmp(model_node->orientation.rotation.v.i, rotation->v.i)
+				|| !realcmp(model_node->orientation.rotation.v.j, rotation->v.j)
+				|| !realcmp(model_node->orientation.rotation.v.k, rotation->v.k))
+			{
+				c_quantized_quaternion_8byte quantized_rotation;
+
+				BIT_VECTOR_SET_FLAG(static_rotation_flags, node_index, true);
+				quantized_rotation.compress(rotation);
+				static_data->append(&quantized_rotation, sizeof(quantized_rotation));
+			}
+		}
+	}
+
+	for (node_index = 0; node_index < node_count; node_index++)
+	{
+		intermediate_node const *model_node = get_model_node(node_index);
+		intermediate_animation_frame_node const *intermediate_first_frame_node = &intermediate_first_frame->nodes.elements[node_index];
+
+		if (!BIT_VECTOR_TEST_FLAG(animated_translation_flags, node_index))
+		{
+			real_point3d const *translation = &intermediate_first_frame_node->orientation.translation;
+
+			match_assert_valid_real_point3d(THIS_FILE, 2310, &intermediate_first_frame_node->orientation.translation);
+
+			if (!model_node
+				|| !realcmp(model_node->orientation.translation.x, translation->x)
+				|| !realcmp(model_node->orientation.translation.y, translation->y)
+				|| !realcmp(model_node->orientation.translation.z, translation->z))
+			{
+				BIT_VECTOR_SET_FLAG(static_translation_flags, node_index, true);
+				static_data->append(translation, sizeof(*translation));
+			}
+		}
+	}
+
+	for (node_index = 0; node_index < node_count; node_index++)
+	{
+		intermediate_node const *model_node = get_model_node(node_index);
+		intermediate_animation_frame_node const *intermediate_first_frame_node = &intermediate_first_frame->nodes.elements[node_index];
+
+		if (!BIT_VECTOR_TEST_FLAG(animated_scale_flags, node_index))
+		{
+			match_vassert(THIS_FILE, 2328, valid_real(intermediate_first_frame_node->orientation.scale), csnzprintf(temporary, sizeof(temporary),
+				"%s: assert_valid_real(0x%08X %f)", "intermediate_first_frame_node->orientation.scale", *(long const *)&intermediate_first_frame_node->orientation.scale, intermediate_first_frame_node->orientation.scale));
+
+			if (!model_node || !realcmp(intermediate_first_frame_node->orientation.scale, 1.0f))
+			{
+				BIT_VECTOR_SET_FLAG(static_scale_flags, node_index, true);
+				static_data->append(&intermediate_first_frame_node->orientation.scale, sizeof(real));
+			}
+		}
+	}
+
+	static_header = (s_animation_codec_header *)static_data->elements;
+	csmemset(static_header, 0, 32);
+	static_header->compression_type = 1;
+	static_header->total_rotated_nodes = (byte)bit_vector_count_bits(static_rotation_flags, node_count);
+	static_header->total_translated_nodes = (byte)bit_vector_count_bits(static_translation_flags, node_count);
+	static_header->total_scaled_nodes = (byte)bit_vector_count_bits(static_scale_flags, node_count);
+	static_header->translation_offset = 32 + static_header->total_rotated_nodes * sizeof(c_quantized_quaternion_8byte);
+	static_header->scale_offset = static_header->translation_offset + static_header->total_translated_nodes * sizeof(real_point3d);
+	match_assert(THIS_FILE, 2347, static_header->scale_offset + (static_header->total_scaled_nodes*sizeof(real)) == static_data->count);
+
+	return true;
+}
+
+c_model_animation_importer::c_model_animation_importer()
+	: m_flags(0),
+	m_weapon_root_node_index(0),
+	unknown_2038C(0)
+{
+	csmemset(m_tag_directory, 0, sizeof(m_tag_directory));
+	csmemset(m_tag_name, 0, sizeof(m_tag_name));
+	csmemset(m_message_counts, 0, sizeof(m_message_counts));
+	csmemset(m_report, 0, sizeof(m_report));
+	m_last_report.clear();
+}
+
+bool c_model_animation_importer::import(char const *import_path, char const *character_path, char const *weapon_path, unsigned long flags)
+{
+	bool result = false;
+
+	match_assert(THIS_FILE, 383, import_path);
+
+	m_flags = flags;
+	if (tool_build_paths(import_path, "animations", &m_directory, m_tag_directory, m_tag_name))
+	{
+		if (open_graphs(character_path, weapon_path, flags)
+			&& use_import_definitions(import_definitions, NUMBEROF(import_definitions), &m_directory, this, false))
+		{
+			if (!finish_animations())
+			{
+				print(_import_message_error, "failed to load all animations for %s", m_tag_directory);
+			}
+			else if (!populate_graph())
+			{
+				print(_import_message_error, "failed to prepare animation tag for %s", m_tag_directory);
+			}
+			else
+			{
+				print_results();
+				if (TEST_FLAG(m_flags, _import_animations_verbose_bit))
+				{
+					print_animation_compression_stats(true, m_new_graph.get_tag_index());
+				}
+
+				if (m_new_graph.save())
+				{
+					result = m_message_counts[_import_message_error] == 0;
+				}
+				else
+				{
+					print(_import_message_error, "failed to save animation tag for %s", m_tag_directory);
+				}
+			}
+		}
+
+		close_graphs();
+	}
+	else
+	{
+		print(_import_message_error, "failed to build path to animation folder for %s", m_tag_directory);
+		print_results();
+	}
+
+	return result;
+}
+
+void reimport_model_animations(char **arguments)
+{
+	s_file_reference report_file;
+	unsigned long error_code;
+
+	file_reference_create_from_path(&report_file, "reimport_result.txt", false);
+	if (file_create(&report_file) && file_open(&report_file, FLAG(_permission_write_bit), &error_code))
+	{
+		source_control_initialize();
+		if (source_control_connect(true))
+		{
+			void *tag_file_index;
+
+			source_control_force_latest_file("c:\\halo2\\tags\\....model_animation_graph");
+			tag_file_index = tag_file_index_build(NULL, NULL, NULL, false);
+			if (tag_file_index)
+			{
+				tag_file_index_iterator iterator;
+				tag_file_index_file file;
+
+				tag_file_index_iterator_new(&iterator, tag_file_index, MODEL_ANIMATION_GRAPH_TAG, NULL, false);
+				while (tag_file_index_iterator_next(&iterator, &file))
+				{
+					s_file_reference tag_file;
+					char tag_path[256];
+
+					if (tag_file_get_file_reference(&tag_file, file.group_tag, file.name))
+					{
+						error(_error_silent, " ");
+						error(_error_silent, "PROCESSING : %s", file.name);
+						error(_error_silent, "-----------------------------------------------------------------------");
+						file_printf(&report_file, "\r\n");
+						file_printf(&report_file, "PROCESSING : %s... ", file.name);
+
+						file_reference_get_fullpath(&tag_file, tag_path);
+						if (source_control_checkout_file(tag_path))
+						{
+							char tag_directory[256];
+							char data_directory[256];
+							char animation_files[256];
+							char render_files[256];
+							char character_render_files[256];
+							char weapon_directory[256];
+							char hands_directory[256];
+							char character_directory[256];
+							bool success;
+
+							csmemset(tag_directory, 0, sizeof(tag_directory));
+							csmemset(data_directory, 0, sizeof(data_directory));
+							csmemset(animation_files, 0, sizeof(animation_files));
+							csmemset(render_files, 0, sizeof(render_files));
+							csmemset(character_render_files, 0, sizeof(character_render_files));
+							csmemset(weapon_directory, 0, sizeof(weapon_directory));
+							csmemset(hands_directory, 0, sizeof(hands_directory));
+							csmemset(character_directory, 0, sizeof(character_directory));
+
+							/* without "tags\" and "data\" in front */
+							file_reference_get_name(&tag_file, FLAG(_name_directory_bit), tag_directory);
+							csnzprintf(data_directory, sizeof(data_directory), "data\\%s", &tag_directory[5]);
+							csnzprintf(animation_files, sizeof(animation_files), "c:\\halo2\\%s\\animations\\*.*", data_directory);
+
+							{
+								c_model_animation_importer importer;
+
+								if (strstr(tag_path, "\\fp\\"))
+								{
+									char *weapon_name;
+									char *character_name;
+									char *first_person_name;
+
+									csmemcpy(render_files, data_directory, sizeof(render_files));
+									csmemcpy(character_render_files, data_directory, sizeof(character_render_files));
+									csmemcpy(weapon_directory, data_directory, sizeof(weapon_directory));
+									csmemcpy(hands_directory, data_directory, sizeof(hands_directory));
+									csmemcpy(character_directory, data_directory, sizeof(character_directory));
+
+									/* objects\characters\masterchief\fp\weapons\rifle\fp_battle_rifle: the weapon is in objects\weapons\rifle\battle_rifle */
+									weapon_name = strstr(data_directory, "\\weapons\\");
+									character_name = strstr(character_directory, "\\characters\\");
+									if (weapon_name && character_name)
+									{
+										csnzprintf(character_name, sizeof(character_directory) - (character_name - character_directory), "%s", weapon_name);
+										first_person_name = strstr(character_directory, "fp_");
+										if (first_person_name)
+										{
+											char name[256];
+											char rest[256];
+											long offset = first_person_name - character_directory;
+											long name_length = sizeof(character_directory) - offset;
+											char *name_end = strstr(first_person_name, "\\");
+
+											if (name_end)
+											{
+												name_length = name_end - first_person_name;
+											}
+											csnzprintf(name, name_length, first_person_name);
+											csnzprintf(rest, sizeof(rest), first_person_name);
+											csnzprintf(first_person_name, sizeof(character_directory) - offset, "%s\\%s", &name[3], rest);
+										}
+										csnzprintf(character_render_files, sizeof(character_render_files), "c:\\halo2\\%s\\render\\*.*", character_directory);
+									}
+
+									first_person_name = strstr(hands_directory, "\\fp\\");
+									if (first_person_name)
+									{
+										csnzprintf(first_person_name, sizeof(hands_directory) - (first_person_name - hands_directory), "\\fp");
+										csnzprintf(render_files, sizeof(render_files), "c:\\halo2\\%s\\render\\*.*", hands_directory);
+									}
+
+									if (render_files[0])
+									{
+										source_control_get_latest_file(render_files);
+									}
+									if (character_render_files[0])
+									{
+										source_control_get_latest_file(character_render_files);
+									}
+									if (animation_files[0])
+									{
+										source_control_get_latest_file(animation_files);
+									}
+
+									success = importer.import(&weapon_directory[5], &hands_directory[5], &character_directory[5], FLAG(_import_animations_first_person_bit));
+								}
+								else
+								{
+									s_file_reference directory;
+									s_file_reference render_directory;
+
+									file_reference_create_from_path(&directory, data_directory, true);
+									find_render_directory(&directory, &render_directory, true);
+									if (animation_files[0])
+									{
+										source_control_get_latest_file(animation_files);
+									}
+
+									success = importer.import(&data_directory[5], NULL, NULL, 0);
+								}
+
+								if (success)
+								{
+									file_printf(&report_file, "success\r\n");
+								}
+								else
+								{
+									file_printf(&report_file, "*FAILED*\r\n");
+									source_control_undo_checkout_file(tag_path);
+								}
+
+								if (importer.get_report()->count > 0)
+								{
+									file_printf(&report_file, "-- REPORT ---------------------------------------------------------------\r\n");
+									file_printf(&report_file, importer.get_report()->elements);
+									file_printf(&report_file, "\r\n");
+									file_printf(&report_file, "-------------------------------------------------------------------------\r\n");
+								}
+							}
+						}
+					}
+				}
+			}
+
+			source_control_connect(false);
+		}
+
+		source_control_dispose();
+	}
+
+	file_close(&report_file);
+}
+
+void import_model_animations(char **arguments)
+{
+	c_model_animation_importer importer;
+
+	importer.import(arguments[0], NULL, NULL, 0);
+}
+
+void import_model_animations_uncompressed(char **arguments)
+{
+	c_model_animation_importer importer;
+
+	importer.import(arguments[0], NULL, NULL, FLAG(_import_animations_uncompressed_bit));
+}
+
+void import_model_animations_verbose(char **arguments)
+{
+	c_model_animation_importer importer;
+
+	importer.import(arguments[0], NULL, NULL, FLAG(_import_animations_verbose_bit));
+}
+
+void import_model_animations_reset(char **arguments)
+{
+	c_model_animation_importer importer;
+
+	importer.import(arguments[0], NULL, NULL, FLAG(_import_animations_reset_compression_bit));
+}
+
+void import_first_person_model_animations(char **arguments)
+{
+	c_model_animation_importer importer;
+
+	importer.import(arguments[0], arguments[1], arguments[2], FLAG(_import_animations_first_person_bit));
+}
+
+void import_first_person_model_animations_uncompressed(char **arguments)
+{
+	c_model_animation_importer importer;
+
+	importer.import(arguments[0], arguments[1], arguments[2], FLAG(_import_animations_first_person_bit) | FLAG(_import_animations_uncompressed_bit));
+}
+
+void import_first_person_model_animations_verbose(char **arguments)
+{
+	c_model_animation_importer importer;
+
+	importer.import(arguments[0], arguments[1], arguments[2], FLAG(_import_animations_first_person_bit) | FLAG(_import_animations_verbose_bit));
+}
+
+/* The nodes of the actor get the order of the nodes in the graph. Nodes that only the animation has are dropped, except the two for the control of the camera and the pill. */
+bool c_model_animation_importer::match_nodes(c_model_animation_graph *new_graph, string_id animation_name, intermediate_animation_actor *intermediate_actor, unsigned long *node_flags, long bit_count)
+{
+	long matching_node_count = 0;
+	long total_model_nodes;
+	long total_actor_nodes;
+	long node_index;
+	long actor_node_index;
+
+	match_assert(THIS_FILE, 1999, new_graph);
+	match_assert(THIS_FILE, 2000, intermediate_actor);
+	match_assert(THIS_FILE, 2001, node_flags);
+
+	total_model_nodes = new_graph->get_node_count();
+	total_actor_nodes = intermediate_actor->nodes.count;
+	match_assert(THIS_FILE, 2006, bit_count>=total_model_nodes);
+
+	csmemset(node_flags, 0, BIT_VECTOR_SIZE_IN_LONGS(bit_count) * sizeof(unsigned long));
+	actor_node_to_graph_node.resize_fill(total_actor_nodes, 0);
+	graph_node_to_actor_node.resize_fill(total_model_nodes, 0);
+	if (actor_node_to_graph_node.count > 0)
+	{
+		csmemset(actor_node_to_graph_node.elements, NONE, actor_node_to_graph_node.element_size * actor_node_to_graph_node.count);
+	}
+	if (graph_node_to_actor_node.count > 0)
+	{
+		csmemset(graph_node_to_actor_node.elements, NONE, graph_node_to_actor_node.element_size * graph_node_to_actor_node.count);
+	}
+
+	for (node_index = 0; node_index < total_model_nodes; node_index++)
+	{
+		animation_graph_node *node = new_graph->get_node(node_index);
+		long *table_entry = graph_node_to_actor_node.get_element(node_index);
+
+		match_assert(THIS_FILE, 2026, *table_entry == NONE);
+
+		for (actor_node_index = 0; actor_node_index < total_actor_nodes; actor_node_index++)
+		{
+			intermediate_animation_actor_node const *actor_node = intermediate_actor->nodes.get_element(actor_node_index);
+			string_id actor_node_name = string_id_new(actor_node->name);
+
+			if (actor_node_name == node->name)
+			{
+				animation_graph_node *parent_node = node->parent_node_index == NONE ? NULL : new_graph->get_node(node->parent_node_index);
+				intermediate_animation_actor_node const *actor_parent_node = actor_node->parent_node_index == NONE ? NULL : intermediate_actor->nodes.get_element(actor_node->parent_node_index);
+
+				/* the first animation tells where the weapon is attached to the hands */
+				if (node_index == m_weapon_root_node_index)
+				{
+					long parent_node_index = NONE;
+
+					if (actor_node->parent_node_index != NONE)
+					{
+						parent_node_index = *actor_node_to_graph_node.get_element(actor_node->parent_node_index);
+					}
+
+					if (node->parent_node_index == NONE)
+					{
+						node->parent_node_index = (short)parent_node_index;
+						if (node->parent_node_index == NONE)
+						{
+							parent_node = NULL;
+						}
+						else
+						{
+							parent_node = new_graph->get_node(node->parent_node_index);
+							if (parent_node)
+							{
+								node->next_sibling_node_index = parent_node->first_child_node_index;
+								parent_node->first_child_node_index = (short)node_index;
+							}
+						}
+					}
+					else if (node->parent_node_index != parent_node_index)
+					{
+						print(_import_message_error, "%s has a node [%s] that has a different parent than other animations", string_id_get_string_const(animation_name), actor_node->name);
+					}
+				}
+
+				if ((!parent_node && !actor_parent_node)
+					|| (parent_node && actor_parent_node && parent_node->name == string_id_new(actor_parent_node->name)))
+				{
+					*table_entry = actor_node_index;
+					matching_node_count++;
+					*actor_node_to_graph_node.get_element(actor_node_index) = node_index;
+					break;
+				}
+
+				if (actor_node_name != _string_id_camera_control && actor_node_name != _string_id_physics_control)
+				{
+					print(_import_message_error, "%s has a node [%s] that exists in the model, but they have different parent nodes", string_id_get_string_const(animation_name), actor_node->name);
+				}
+			}
+		}
+
+		BIT_VECTOR_SET_FLAG(node_flags, node_index, *table_entry != NONE);
+	}
+
+	for (actor_node_index = 0; actor_node_index < total_actor_nodes; actor_node_index++)
+	{
+		long *table_entry = actor_node_to_graph_node.get_element(actor_node_index);
+
+		if (*table_entry == NONE)
+		{
+			intermediate_animation_actor_node const *actor_node = intermediate_actor->nodes.get_element(actor_node_index);
+			string_id actor_node_name = string_id_new(actor_node->name);
+
+			if (actor_node_name == _string_id_camera_control || actor_node_name == _string_id_physics_control)
+			{
+				animation_graph_node *node;
+
+				node_index = tag_block_add_element(&new_graph->resources.node_list);
+				match_assert(THIS_FILE, 2108, node_index!=NONE);
+
+				total_model_nodes++;
+				matching_node_count++;
+				BIT_VECTOR_SET_FLAG(node_flags, node_index, true);
+				*graph_node_to_actor_node.get_element(graph_node_to_actor_node.new_element_index()) = actor_node_index;
+				*table_entry = node_index;
+
+				node = TAG_BLOCK_GET_ELEMENT(&new_graph->resources.node_list, node_index, animation_graph_node);
+				node->name = string_id_new(actor_node->name);
+				node->parent_node_index = NONE;
+				node->first_child_node_index = NONE;
+				node->next_sibling_node_index = NONE;
+
+				if (actor_node->parent_node_index != NONE)
+				{
+					long parent_node_index = *actor_node_to_graph_node.get_element(actor_node->parent_node_index);
+
+					if (parent_node_index != NONE)
+					{
+						animation_graph_node *parent_node = new_graph->get_node(parent_node_index);
+
+						node->parent_node_index = (short)parent_node_index;
+						node->next_sibling_node_index = parent_node->first_child_node_index;
+						parent_node->first_child_node_index = (short)node_index;
+					}
+				}
+
+				if (actor_node->first_child_node_index != NONE)
+				{
+					long first_child_node_index = *actor_node_to_graph_node.get_element(actor_node->first_child_node_index);
+
+					if (first_child_node_index != NONE)
+					{
+						node->first_child_node_index = (short)first_child_node_index;
+					}
+				}
+			}
+			else
+			{
+				print(_import_message_warning, "%s has a node [%s] that does not exist in the model", string_id_get_string_const(animation_name), actor_node->name);
+			}
+		}
+	}
+
+	{
+		array_template<intermediate_animation_frame> frames;
+		array_template<intermediate_animation_actor_node> nodes;
+		long dest_node_index = 0;
+		long frame_index;
+
+		nodes.resize_fill(matching_node_count, 0);
+		frames.resize_fill(intermediate_actor->frames.count, 0);
+
+		for (node_index = 0; node_index < total_model_nodes; node_index++)
+		{
+			long table_entry = *graph_node_to_actor_node.get_element(node_index);
+
+			if (table_entry != NONE)
+			{
+				match_assert(THIS_FILE, 2172, table_entry<intermediate_actor->nodes.count);
+
+				*nodes.get_element(dest_node_index) = *intermediate_actor->nodes.get_element(table_entry);
+				dest_node_index++;
+			}
+		}
+		match_assert(THIS_FILE, 2179, dest_node_index==matching_node_count);
+
+		for (frame_index = 0; frame_index < intermediate_actor->frames.count; frame_index++)
+		{
+			intermediate_animation_frame const *src_frame = intermediate_actor->frames.get_element(frame_index);
+			intermediate_animation_frame *dest_frame = frames.get_element(frame_index);
+
+			dest_node_index = 0;
+			dest_frame->nodes.resize_fill(matching_node_count, 0);
+			for (node_index = 0; node_index < total_model_nodes; node_index++)
+			{
+				long table_entry = *graph_node_to_actor_node.get_element(node_index);
+
+				if (table_entry != NONE)
+				{
+					match_assert(THIS_FILE, 2195, table_entry<src_frame->nodes.count);
+
+					csmemcpy(dest_frame->nodes.get_element(dest_node_index), src_frame->nodes.get_element(table_entry), sizeof(intermediate_animation_frame_node));
+					dest_node_index++;
+				}
+			}
+			match_assert(THIS_FILE, 2202, dest_node_index==matching_node_count);
+		}
+
+		intermediate_actor->frames.resize_fill(frames.count, 0);
+		intermediate_actor->nodes.resize_fill(nodes.count, 0);
+
+		for (node_index = 0; node_index < nodes.count; node_index++)
+		{
+			*intermediate_actor->nodes.get_element(node_index) = *nodes.get_element(node_index);
+		}
+
+		for (frame_index = 0; frame_index < frames.count; frame_index++)
+		{
+			intermediate_animation_frame const *src_frame = frames.get_element(frame_index);
+			intermediate_animation_frame *dest_frame = intermediate_actor->frames.get_element(frame_index);
+
+			dest_frame->nodes.resize_fill(src_frame->nodes.count, 0);
+			for (node_index = 0; node_index < src_frame->nodes.count; node_index++)
+			{
+				csmemcpy(dest_frame->nodes.get_element(node_index), src_frame->nodes.get_element(node_index), sizeof(intermediate_animation_frame_node));
+			}
+		}
+
+		intermediate_actor->node_count = (short)nodes.count;
+	}
+
+	return matching_node_count > 0;
+}
+
+bool c_model_animation_importer::import_animation(s_file_reference *file, char animation_type, short frame_info_type, word flags)
+{
+	bool result = false;
+	intermediate_animation *intermediate;
+	intermediate_animation_actor *first_actor;
+	c_model_animation_graph *graph;
+	string_id animation_name;
+	unsigned long import_checksum;
+	unsigned long node_flags[k_node_flags_longs];
+	char name[256];
+
+	if (!can_import_file(file))
+	{
+		return false;
+	}
+
+	file_reference_get_name(file, FLAG(_name_filename_bit), name);
+
+	c_animation_graph_tokens tokens(name);
+
+	if (strstr(string_id_get_string_const(tokens.get_name()), "idle")
+		|| strstr(string_id_get_string_const(tokens.get_name()), "enter")
+		|| strstr(string_id_get_string_const(tokens.get_name()), "exit"))
+	{
+		if (tokens.get_transition_variant() == NONE && frame_info_type != _animation_frame_info_none)
+		{
+			print(_import_message_warning, "'%s' should be a JMM file.", name);
+			frame_info_type = _animation_frame_info_none;
+		}
+	}
+
+	if (!load_intermediate_animation(file, &intermediate, flags))
+	{
+		return false;
+	}
+
+	first_actor = intermediate->actors.elements;
+	import_checksum = intermediate->file_checksum;
+	graph = m_new_graph.get_graph();
+	animation_name = tokens.get_name();
+
+	if (find_named_block_entry_index(&graph->resources.animations, animation_name) != NONE)
+	{
+		print(_import_message_error, "there is more than one animation named '%s'. There can be only one!", name);
+
+		return result;
+	}
+
+	if (!match_nodes(graph, animation_name, first_actor, node_flags, k_max_nodes_per_animation))
+	{
+		print(_import_message_error, "failed to add new animation to the animation block for '%s'.", name);
+	}
+	else
+	{
+		long animation_index = tag_block_add_element(&graph->resources.animations);
+
+		if (animation_index == NONE)
+		{
+			print(_import_message_error, "failed to import node list for '%s'.", name);
+		}
+		else
+		{
+			c_animation_id animation_id;
+			c_model_animation *animation;
+			array_template<byte> movement_data;
+
+			animation_id.set_subgraph(NONE);
+			animation_id.set_index((short)animation_index);
+			animation = (c_model_animation *)graph->get_animation(animation_id);
+			animation->clear();
+			animation->animation_type = animation_type;
+			animation->name = animation_name;
+			animation->internal_flags = 0;
+			animation->frame_info_type = (char)frame_info_type;
+			animation->playback_flags = 0;
+			animation->production_flags = 0;
+			animation->node_count = (byte)graph->resources.node_list.count;
+			animation->frame_count = intermediate->frame_count - 1;
+			animation->node_list_checksum = first_actor->node_list_checksum;
+			animation->production_checksum = import_checksum;
+			animation->internal_flags = FLAG(_animation_valid_production_checksum_bit);
+			if (tokens.find_token_type(_animation_token_overlay) != NONE || tokens.find_token_type(_animation_token_vehicle_part) != NONE)
+			{
+				animation->desired_compression_setting = _animation_compression_best_fullframe;
+			}
+			SET_FLAG(animation->internal_flags, _animation_world_relative_bit, TEST_FLAG(flags, _import_animations_world_relative_bit));
+
+			if (intermediate_actor_build_frame_info(animation->frame_info_type, animation->animation_type, animation->frame_count, (dynamic_array *)&movement_data, first_actor, graph->get_node(0)->name))
+			{
+				unsigned long actor_animated_translation_flags[k_node_flags_longs];
+				unsigned long actor_animated_rotation_flags[k_node_flags_longs];
+				unsigned long actor_animated_scale_flags[k_node_flags_longs];
+				array_template<byte> static_data;
+				array_template<byte> uncompressed_data;
+
+				animation->set_movement_data((dynamic_array const *)&movement_data);
+				intermediate_actor_get_animated_node_flags(animation->animation_type, actor_animated_translation_flags, actor_animated_rotation_flags, actor_animated_scale_flags, k_max_nodes_per_animation, first_actor);
+
+				if (!intermediate_actor_build_uncompressed_data(actor_animated_translation_flags, actor_animated_rotation_flags, actor_animated_scale_flags, &uncompressed_data, first_actor->nodes.count, animation->frame_count, animation->animation_type, first_actor))
+				{
+					print(_import_message_error, "failed to import animation frame data for '%s'.", name);
+				}
+				else
+				{
+					unsigned long actor_static_translation_flags[k_node_flags_longs];
+					unsigned long actor_static_rotation_flags[k_node_flags_longs];
+					unsigned long actor_static_scale_flags[k_node_flags_longs];
+
+					if (!build_static_data(actor_animated_translation_flags, actor_animated_rotation_flags, actor_animated_scale_flags, actor_static_translation_flags, actor_static_rotation_flags, actor_static_scale_flags, &static_data, first_actor->nodes.count, first_actor))
+					{
+						print(_import_message_error, "failed to import static frame data for '%s'.", name);
+					}
+					else
+					{
+						unsigned long animated_rotation_flags[k_node_flags_longs];
+						unsigned long animated_translation_flags[k_node_flags_longs];
+						unsigned long animated_scale_flags[k_node_flags_longs];
+						unsigned long static_rotation_flags[k_node_flags_longs];
+						unsigned long static_translation_flags[k_node_flags_longs];
+						unsigned long static_scale_flags[k_node_flags_longs];
+						long total_nodes = graph->resources.node_list.count;
+						long size_in_longs = BIT_VECTOR_SIZE_IN_LONGS(total_nodes);
+						long actor_node_index = 0;
+						long animated_node_count = 0;
+						long matching_node_count = 0;
+						long compression_setting;
+
+						csmemset(animated_rotation_flags, 0, size_in_longs * sizeof(unsigned long));
+						csmemset(animated_translation_flags, 0, size_in_longs * sizeof(unsigned long));
+						csmemset(animated_scale_flags, 0, size_in_longs * sizeof(unsigned long));
+						csmemset(static_rotation_flags, 0, size_in_longs * sizeof(unsigned long));
+						csmemset(static_translation_flags, 0, size_in_longs * sizeof(unsigned long));
+						csmemset(static_scale_flags, 0, size_in_longs * sizeof(unsigned long));
+
+						for (long node_index = 0; node_index < total_nodes; node_index++)
+						{
+							if (BIT_VECTOR_TEST_FLAG(node_flags, node_index))
+							{
+								bool rotation_animated = BIT_VECTOR_TEST_FLAG(actor_animated_rotation_flags, actor_node_index);
+								bool translation_animated = BIT_VECTOR_TEST_FLAG(actor_animated_translation_flags, actor_node_index);
+								bool scale_animated = BIT_VECTOR_TEST_FLAG(actor_animated_scale_flags, actor_node_index);
+								bool rotation_static = BIT_VECTOR_TEST_FLAG(actor_static_rotation_flags, actor_node_index);
+								bool translation_static = BIT_VECTOR_TEST_FLAG(actor_static_translation_flags, actor_node_index);
+								bool scale_static = BIT_VECTOR_TEST_FLAG(actor_static_scale_flags, actor_node_index);
+
+								actor_node_index++;
+								BIT_VECTOR_SET_FLAG(animated_rotation_flags, node_index, rotation_animated);
+								BIT_VECTOR_SET_FLAG(animated_translation_flags, node_index, translation_animated);
+								BIT_VECTOR_SET_FLAG(animated_scale_flags, node_index, scale_animated);
+								BIT_VECTOR_SET_FLAG(static_rotation_flags, node_index, rotation_static);
+								BIT_VECTOR_SET_FLAG(static_translation_flags, node_index, translation_static);
+								BIT_VECTOR_SET_FLAG(static_scale_flags, node_index, scale_static);
+
+								if (rotation_animated || translation_animated || scale_animated)
+								{
+									animated_node_count++;
+								}
+								matching_node_count++;
+							}
+						}
+
+						if (matching_node_count == 0)
+						{
+							print(_import_message_warning, "Failed to find any matching nodes '%s'.", name);
+						}
+						if (animated_node_count == 0)
+						{
+							print(_import_message_warning, "Failed to find any animated nodes '%s'.", name);
+						}
+						match_assert(THIS_FILE, 1109, actor_node_index == first_actor->nodes.count);
+
+						animation->set_animated_node_flags(animated_rotation_flags, animated_translation_flags, animated_scale_flags, size_in_longs);
+						animation->set_static_node_flags(static_rotation_flags, static_translation_flags, static_scale_flags, size_in_longs);
+						animation->set_default_data((dynamic_array const *)&static_data);
+						animation->set_uncompressed_data((dynamic_array const *)&uncompressed_data);
+
+						if (animated_node_count != 0 && TEST_FLAG(flags, _import_animations_object_space_bit))
+						{
+							for (long node_index = 0; node_index < total_nodes; node_index++)
+							{
+								animation_graph_node const *node = graph->get_node(node_index);
+
+								if (node->parent_node_index != NONE)
+								{
+									word component_flags = 0;
+									long parent_node_index = node->parent_node_index;
+
+									SET_FLAG(component_flags, _orientation_component_rotation, BIT_VECTOR_TEST_FLAG(animated_rotation_flags, node_index));
+									SET_FLAG(component_flags, _orientation_component_translation, BIT_VECTOR_TEST_FLAG(animated_translation_flags, node_index));
+									SET_FLAG(component_flags, _orientation_component_scale, BIT_VECTOR_TEST_FLAG(animated_scale_flags, node_index));
+
+									/* only the topmost animated nodes */
+									while (component_flags && parent_node_index != NONE)
+									{
+										if (BIT_VECTOR_TEST_FLAG(animated_rotation_flags, parent_node_index))
+										{
+											component_flags &= ~FLAG(_orientation_component_rotation);
+										}
+										if (BIT_VECTOR_TEST_FLAG(animated_translation_flags, parent_node_index))
+										{
+											component_flags &= ~FLAG(_orientation_component_translation);
+										}
+										if (BIT_VECTOR_TEST_FLAG(animated_scale_flags, parent_node_index))
+										{
+											component_flags &= ~FLAG(_orientation_component_scale);
+										}
+										parent_node_index = graph->get_node(parent_node_index)->parent_node_index;
+									}
+
+									if (component_flags)
+									{
+										real_orientation parent_orientation;
+										s_object_space_node_data object_space_node;
+										long object_space_node_index;
+
+										get_node_root_relative_orientation(0, node->parent_node_index, &parent_orientation, graph, first_actor);
+										object_space_node.node_index = node->parent_node_index;
+										object_space_node.component_flags = component_flags;
+										object_space_node.orientation.compress(&parent_orientation);
+										object_space_node_index = tag_block_add_element(&animation->object_space_nodes);
+										if (object_space_node_index != NONE)
+										{
+											csmemcpy(TAG_BLOCK_GET_ELEMENT(&animation->object_space_nodes, object_space_node_index, s_object_space_node_data), &object_space_node, sizeof(object_space_node));
+										}
+									}
+								}
+							}
+						}
+
+						restore_old_animation_settings(animation);
+						if (TEST_FLAG(flags, _import_animations_reset_compression_bit))
+						{
+							animation->choose_desired_compression_setting();
+						}
+
+						compression_setting = animation->desired_compression_setting;
+						if (compression_setting < 0 || compression_setting >= k_total_animation_compression_settings)
+						{
+							compression_setting = _animation_compression_best_score;
+						}
+						SET_FLAG(animation->internal_flags, _animation_compression_disabled_bit, TEST_FLAG(flags, _import_animations_uncompressed_bit));
+						if (TEST_FLAG(animation->internal_flags, _animation_compression_disabled_bit))
+						{
+							compression_setting = _animation_compression_best_accuracy;
+						}
+
+						build_pill_offsets(graph, first_actor, animation);
+						animation->import_checksum = animation->production_checksum
+							+ animation->data_sizes.get_static_node_flags_data_size()
+							+ animation->data_sizes.get_animated_node_flags_data_size()
+							+ animation->data_sizes.get_movement_data_size()
+							+ animation->data_sizes.get_pill_offset_data_size()
+							+ animation->data_sizes.get_default_data_size()
+							+ animation->data_sizes.get_uncompressed_data_size()
+							+ compression_setting
+							+ k_model_animation_codec_version;
+						find_old_animation(animation);
+
+						if (compress_animation(m_new_graph.get_tag_index(), animation, compression_setting))
+						{
+							result = true;
+						}
+						else
+						{
+							print(_import_message_warning, "Failed to compress '%s'.", name);
+						}
+					}
+				}
+			}
+			else
+			{
+				print(_import_message_error, "failed to import animation frame info for '%s'.", name);
+			}
+
+			if (!result)
+			{
+				tag_block_delete_element(&m_new_graph.get_graph()->resources.animations, animation_index);
+			}
+		}
+	}
+
+	intermediate_animation_delete(intermediate);
+
+	return result;
+}
+
+static bool import_jmo(s_file_reference *file, void *user_data)
+{
+	c_model_animation_importer *importer = (c_model_animation_importer *)user_data;
+
+	match_assert(THIS_FILE, 151, user_data);
+
+	return importer->import_animation(file, _animation_overlay, _animation_frame_info_none, (word)importer->get_flags());
+}
+
+static bool import_jmr(s_file_reference *file, void *user_data)
+{
+	c_model_animation_importer *importer = (c_model_animation_importer *)user_data;
+
+	match_assert(THIS_FILE, 160, user_data);
+
+	return importer->import_animation(file, _animation_replacement, _animation_frame_info_none, (word)importer->get_flags());
+}
+
+static bool import_jmrx(s_file_reference *file, void *user_data)
+{
+	c_model_animation_importer *importer = (c_model_animation_importer *)user_data;
+
+	match_assert(THIS_FILE, 169, user_data);
+
+	return importer->import_animation(file, _animation_replacement, _animation_frame_info_none, (word)importer->get_flags() | FLAG(_import_animations_object_space_bit));
+}
+
+static bool import_jma(s_file_reference *file, void *user_data)
+{
+	c_model_animation_importer *importer = (c_model_animation_importer *)user_data;
+
+	match_assert(THIS_FILE, 179, user_data);
+
+	return importer->import_animation(file, _animation_base, _animation_frame_info_xy_translation, (word)importer->get_flags());
+}
+
+static bool import_jmt(s_file_reference *file, void *user_data)
+{
+	c_model_animation_importer *importer = (c_model_animation_importer *)user_data;
+
+	match_assert(THIS_FILE, 188, user_data);
+
+	return importer->import_animation(file, _animation_base, _animation_frame_info_xy_translation_yaw_rotation, (word)importer->get_flags());
+}
+
+static bool import_jmm(s_file_reference *file, void *user_data)
+{
+	c_model_animation_importer *importer = (c_model_animation_importer *)user_data;
+
+	match_assert(THIS_FILE, 197, user_data);
+
+	return importer->import_animation(file, _animation_base, _animation_frame_info_none, (word)importer->get_flags());
+}
+
+static bool import_jmz(s_file_reference *file, void *user_data)
+{
+	c_model_animation_importer *importer = (c_model_animation_importer *)user_data;
+
+	match_assert(THIS_FILE, 206, user_data);
+
+	return importer->import_animation(file, _animation_base, _animation_frame_info_xyz_translation_yaw_rotation, (word)importer->get_flags());
+}
+
+static bool import_jmw(s_file_reference *file, void *user_data)
+{
+	c_model_animation_importer *importer = (c_model_animation_importer *)user_data;
+
+	match_assert(THIS_FILE, 215, user_data);
+
+	return importer->import_animation(file, _animation_base, _animation_frame_info_none, (word)importer->get_flags() | FLAG(_import_animations_world_relative_bit));
+}

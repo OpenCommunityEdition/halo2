@@ -588,6 +588,7 @@ public:
 	/* editing */
 	void reset();
 	void sort_contents();
+	void build_variation_links();
 	void sort_animations(short *output_list, unsigned long buffer_size);
 	void remove_animation(s_file_reference *file, long animation_index);
 	void for_each_animation_id(for_each_animation_id_proc callback, long data);
@@ -666,7 +667,6 @@ public:
 private:
 #ifdef TAG_BUILD
 	bool validate_variation_links(long graph_index);
-	void build_variation_links();
 	void normalize_variation_weights();
 	bool build_node_remap(long graph_index, long parent_graph_index, s_animation_inheritence *inheritence_data, c_model_animation_graph const *parent_graph) const;
 	void build_inheritance_list(long graph_index);

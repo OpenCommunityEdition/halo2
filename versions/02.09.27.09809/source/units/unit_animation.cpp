@@ -2519,6 +2519,17 @@ void unit_animation_apply_eye_tracking(long unit_index, c_static_flags<255> cons
 	}
 }
 
+#ifdef DEBUG
+bool unit_animation_handle_graph_change(long unit_index)
+{
+	unit_stop_custom_animation(unit_index, _string_id_current);
+	unit_animation_reset(unit_index);
+	unit_animation_update_impulses_on_mode_change(unit_index);
+
+	return true;
+}
+#endif
+
 static void aim_eye_matrix_at_world_point(real_point3d const *focus_point, real_matrix4x3 *eye_matrix, real_matrix4x3 *head_matrix)
 {
 	match_assert(THIS_FILE, 2983, focus_point);

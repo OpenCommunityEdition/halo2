@@ -101,8 +101,8 @@ long calculate_baggage_recursive(const char *group_name, const char *block_name,
 			CString name;
 
 			name.Format("%s::%s", group_name, block_name);
-			bloat_sizes[name] += state.field_size * element_count;
-			total += state.field_size * element_count;
+			bloat_sizes[name] += state.size * element_count;
+			total += state.size * element_count;
 			break;
 		}
 

@@ -58,7 +58,7 @@ block_element_formatter::t_block_name_map::iterator block_element_formatter::ret
 				block_name_field_data name_field;
 
 				name_field.field = state.field;
-				name_field.offset = state.offset - state.field_size;
+				name_field.offset = state.offset - state.size;
 
 				std::pair<t_block_name_map::iterator, bool> insert_retval = map.insert(t_block_name_map::value_type(definition, name_field));
 

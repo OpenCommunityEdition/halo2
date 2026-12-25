@@ -236,7 +236,7 @@ block_field_extractor *block_field_extractor_factory::create(field_information_e
 		{
 			match_assert(THIS_FILE, 272, scan.field->type==_field_block);
 
-			if (scan.offset - scan.field_size == block_offset)
+			if (scan.offset - scan.size == block_offset)
 			{
 				block_data.definition = (tag_block_definition const *)scan.field->definition;
 				block_data.name = scan.field->name;

@@ -1959,8 +1959,8 @@ bool tag_field_scan(tag_field_scan_state *state)
 
 		state->field = field;
 		state->address = state->base_address ? (byte *)state->base_address + state->offset : NULL;
-		state->field_size = tag_field_size(field);
-		state->offset += state->field_size;
+		state->size = tag_field_size(field);
+		state->offset += state->size;
 
 		if (field->type == _field_terminator)
 		{
@@ -3127,7 +3127,7 @@ static bool verify_recursive_tag_block(tag_block_definition const *definition, t
 					break;
 				}
 				case _field_pad:
-					csmemset(state.address, 0, state.field_size);
+					csmemset(state.address, 0, state.size);
 					break;
 				case _field_block:
 					if (!verify_recursive_tag_block((tag_block_definition const *)state.field->definition, (tag_block *)state.address, report_errors))

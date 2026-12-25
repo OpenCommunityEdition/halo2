@@ -102,9 +102,8 @@ void connected_vertex_welder::weld_vertices(void)
 						connected_vertex const *vertex2 = geometry->vertices.get_element(vertex_index2);
 						real texcoord_deltas[MAXIMUM_TEXCOORDS_PER_CONNECTED_VERTEX];
 						bool weld = true;
-						long texcoord_index;
 
-						for (texcoord_index = 0; texcoord_index < MAXIMUM_TEXCOORDS_PER_CONNECTED_VERTEX; texcoord_index++)
+						for (long texcoord_index = 0; texcoord_index < MAXIMUM_TEXCOORDS_PER_CONNECTED_VERTEX; texcoord_index++)
 						{
 							real u_delta = fabs(vertex2->texcoords[texcoord_index].u - vertex->texcoords[texcoord_index].u);
 							real v_delta = fabs(vertex2->texcoords[texcoord_index].v - vertex->texcoords[texcoord_index].v);
@@ -127,22 +126,15 @@ void connected_vertex_welder::weld_vertices(void)
 						{
 							real normal_cosine = PIN(dot_product3d(&vertex2->normal, &vertex->normal), -1.0f, 1.0f);
 
-							if (normal_cosine <= normal_tolerance_cosine
-								|| (normal_cosine == normal_tolerance_cosine && normal_tolerance_cosine == 1.0f))
+							if (!(normal_cosine <= normal_tolerance_cosine
+								|| (normal_cosine == normal_tolerance_cosine && normal_tolerance_cosine == 1.0f)))
 							{
-								weld = false;
-							}
-
-							if (weld)
-							{
-								real normal_delta;
-
 								geometry->merge_vertex(vertex_index2, vertex_index);
 								match_assert(THIS_FILE, 175, !geometry->is_vertex_discarded(vertex_index));
 								match_assert(THIS_FILE, 176, geometry->is_vertex_discarded(vertex_index2));
 								j--;
 
-								normal_delta = arccosine(normal_cosine);
+								real normal_delta = arccosine(normal_cosine);
 								normal_delta *= 57.2957795f;
 								diagnostics.normal_merge_delta_sum += normal_delta;
 								diagnostics.maximum_normal_merge_delta = MAX(normal_delta, diagnostics.maximum_normal_merge_delta);
@@ -159,7 +151,7 @@ void connected_vertex_welder::weld_vertices(void)
 									diagnostics.normal_merge_count++;
 								}
 
-								for (texcoord_index = 0; texcoord_index < MAXIMUM_TEXCOORDS_PER_CONNECTED_VERTEX; texcoord_index++)
+								for (long texcoord_index = 0; texcoord_index < MAXIMUM_TEXCOORDS_PER_CONNECTED_VERTEX; texcoord_index++)
 								{
 									real texcoord_delta = texcoord_deltas[texcoord_index];
 

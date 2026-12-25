@@ -24,8 +24,14 @@ enum e_dashboard_launch_reason
 
 /* ---------- prototypes */
 
+#ifdef _XBOX
 bool xbox_demos_available(void);
 void xbox_demos_launch(void);
 void xbox_dashboard_launch(e_dashboard_launch_reason reason);
+#else
+#define xbox_demos_available() false
+#define xbox_demos_launch()
+#define xbox_dashboard_launch(reason)
+#endif
 
 #endif // __MARKETING_AND_STRATEGIC_BUSINESS_DEVELOPMENT_H__

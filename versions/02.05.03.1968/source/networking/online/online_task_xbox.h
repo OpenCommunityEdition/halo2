@@ -5,15 +5,13 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "networking/online/online.h"
 #include "networking/online/online_task.h"
 #include "networking/online/online_xbox.h"
 
 /* ---------- prototypes */
 
-void online_initialize(void);
-void online_dispose(void);
 void online_update(void);
-void online_begin_title_update(void);
 e_online_task_status online_task_get_status(long task_index);
 void online_task_dispose(long task_index);
 long online_get_new_task(void);

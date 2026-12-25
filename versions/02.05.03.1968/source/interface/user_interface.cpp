@@ -21,12 +21,20 @@
 #include "interface/user_interface_memory.h"
 #include "interface/user_interface_text.h"
 #include "interface/user_interface_widget.h"
+#include "interface/user_interface_widget_button.h"
+#include "interface/user_interface_widget_list.h"
+#include "interface/user_interface_widget_list_item.h"
+#include "interface/user_interface_widget_tab_view.h"
+#include "interface/user_interface_widget_table_view.h"
 #include "interface/user_interface_widget_window.h"
 #include "main/console.h"
 #include "math/integer_math.h"
+#include "networking/online/online.h"
+#ifdef _XBOX
 #include "networking/online/online_account_xbox.h"
 #include "networking/online/online_task_xbox.h"
 #include "networking/online/online_xbox.h"
+#endif
 #include "scenario/scenario.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
@@ -670,7 +678,7 @@ void user_interface_load_postgame_stats()
 void user_interface_online_logon(void)
 {
 	bool need_to_logon = false;
-	_XONLINE_USER online_users[k_number_of_controllers];
+	s_online_user online_users[k_number_of_controllers];
 	char controller_index;
 
 	match_assert(THIS_FILE, 817, g_user_interface_globals.online_logon_task_index==NONE);

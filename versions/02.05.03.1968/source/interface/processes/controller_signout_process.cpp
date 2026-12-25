@@ -93,7 +93,7 @@ void c_controller_sign_out_process::set_process_complete(short actions)
 {
 	if (TEST_FLAG(actions, _sign_out_xbox_live_account_bit))
 	{
-		_XONLINE_USER account;
+		s_online_user account;
 
 		csmemset(&account, 0, sizeof(account));
 		console_printf("need to call XOnlineChangeLoggedOnUsers() here");

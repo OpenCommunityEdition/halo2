@@ -1449,3 +1449,8 @@ _riff_chunk_bs_definition = 0x00825248 sound_wave.obj size:0x14
 
 # sound_manager.obj
 ?sound_fade_exponent@@3MA = 0x008197A8 sound_manager.obj size:0x4
+# screen_press_start_introduction.obj
+$L8021 = 0x006C7AF1 screen_press_start_introduction.obj
+
+# rasterizer_globals.obj
+?rasterizer_globals@@3Us_rasterizer_globals@@A = 0x009541E0 rasterizer_globals.obj size:0x60

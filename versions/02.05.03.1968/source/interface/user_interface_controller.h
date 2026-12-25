@@ -7,6 +7,7 @@
 #include "game/campaign.h"
 #include "input/controllers.h"
 #include "main/levels.h"
+#include "networking/online/online.h"
 #include "saved_games/player_profile.h"
 
 /* ---------- constants */
@@ -48,7 +49,6 @@ enum e_controller_component
 
 /* ---------- forward declarations */
 
-struct _XONLINE_USER;
 struct player_profile;
 struct s_user_interface_controller;
 
@@ -73,8 +73,8 @@ bool user_interface_controller_connected(char controller_index);
 short user_interface_controller_get_signed_in_controller_count(void);
 void user_interface_controller_set_player_profile(char controller_index, player_profile *profile);
 void user_interface_controller_get_player_profile(char controller_index, player_profile *profile);
-void user_interface_controller_set_xbox_live_account(char controller_index, _XONLINE_USER *account);
-void user_interface_controller_get_xbox_live_account(char controller_index, _XONLINE_USER *account);
+void user_interface_controller_set_xbox_live_account(char controller_index, s_online_user *account);
+void user_interface_controller_get_xbox_live_account(char controller_index, s_online_user *account);
 bool user_interface_controller_xbox_live_account_selected(char controller_index);
 void user_interface_controller_verify_xbox_live_account_passcode(char controller_index, unsigned char *const passcode);
 bool user_interface_controller_xbox_live_account_passcode_verified(char controller_index);

@@ -34,9 +34,6 @@ word online_enumerate_accounts(char controller_index, _XONLINE_USER accounts[XON
 bool online_account_requires_passcode(_XONLINE_USER *account);
 byte online_gamepad_button_to_passcode_byte(byte button);
 void online_set_pin_for_user(char controller_index, byte pin[XONLINE_PASSCODE_LENGTH]);
-long online_logon_players(_XONLINE_USER players[k_number_of_controllers]);
-e_online_logon_result online_get_player_logon_results(long task_index);
-void online_logout_players(long task_index);
 void online_update_player_status(char controller_index, dword flags);
 e_online_notification_type online_notification_retrieve(char controller_index);
 bool online_get_logged_in_player(char controller_index, _XONLINE_USER *online_user);

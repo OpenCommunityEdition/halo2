@@ -13,10 +13,14 @@
 #include "interface/user_interface_text.h"
 #include "interface/user_interface_text_block.h"
 #include "interface/user_interface_widget_list_item.h"
+#include "main/console.h"
 #include "math/integer_math.h"
 #include "memory/data.h"
+#include "networking/online/online.h"
+#ifdef _XBOX
 #include "networking/online/online_account_xbox.h"
 #include "networking/online/online_xbox.h"
+#endif
 #include "text/unicode.h"
 
 /* ---------- constants */
@@ -38,7 +42,7 @@ enum
 
 struct s_gamertag_datum : s_datum_header
 {
-	_XONLINE_USER account;
+	s_online_user account;
 };
 
 /* ---------- public code */
@@ -62,12 +66,14 @@ c_gamertag_list::c_gamertag_list(short controller_mask) :
 
 void c_gamertag_list::initialize()
 {
+#ifdef _XBOX
 	_XONLINE_USER all_accounts[k_maximum_online_accounts];
 	_XONLINE_USER signed_in_live_accounts[k_number_of_controllers];
+	word live_account_count;
+#endif
 	s_gamertag_datum *list_item_datum;
 	long index;
 	long absolute_index;
-	word live_account_count;
 
 	connect(&m_item_selected_signal, &m_gamertag_selected_slot);
 	remove_all_items();
@@ -86,6 +92,7 @@ void c_gamertag_list::initialize()
 	csmemset(&list_item_datum->account, 0, sizeof(list_item_datum->account));
 	insert_item(m_list_items[absolute_index]);
 
+#ifdef _XBOX
 	live_account_count = online_enumerate_accounts(0, all_accounts);
 
 	char controller_index;
@@ -147,6 +154,7 @@ void c_gamertag_list::initialize()
 			}
 		}
 	}
+#endif
 
 	c_list_widget::initialize();
 }
@@ -207,6 +215,7 @@ void c_gamertag_list::gamertag_selected(s_event_record *const &event, long const
 	}
 	else
 	{
+#ifdef _XBOX
 		s_gamertag_datum *gamertag = (s_gamertag_datum *)datum_get(m_list_data, datum_index);
 
 		user_interface_controller_set_xbox_live_account(event->controller, &gamertag->account);
@@ -237,6 +246,9 @@ void c_gamertag_list::gamertag_selected(s_event_record *const &event, long const
 			user_interface_controller_verify_xbox_live_account_passcode(event->controller, null_passcode);
 			user_interface_dispose_screen(get_parent_screen());
 		}
+#else
+		console_printf("there is no gamertag sign in on this platform");
+#endif
 	}
 }
 

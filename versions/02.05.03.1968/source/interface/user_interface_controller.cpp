@@ -48,7 +48,7 @@ struct s_user_interface_controller
 	long unknown4;
 	long campaign_player_index;
 	player_profile player_profile;
-	_XONLINE_USER online_user;
+	s_online_user online_user;
 };
 
 struct s_user_interface_controller_globals
@@ -199,12 +199,13 @@ void user_interface_controller_get_player_profile(char controller_index, player_
 	}
 }
 
-void user_interface_controller_set_xbox_live_account(char controller_index, _XONLINE_USER *account)
+void user_interface_controller_set_xbox_live_account(char controller_index, s_online_user *account)
 {
 	s_user_interface_controller *controller = user_interface_controller_get(controller_index);
 
 	match_assert(THIS_FILE, 250, account!=NULL);
 
+#ifdef _XBOX
 	if (account->xuid.userid != 0 && account->szGamertag[0] != '\0')
 	{
 		match_vassert(THIS_FILE, 255, TEST_BIT(controller->flags, _user_interface_controller_profile_chosen_bit), "player profile must be chosen prior to selecting gamertag");
@@ -214,6 +215,7 @@ void user_interface_controller_set_xbox_live_account(char controller_index, _XON
 		console_printf("controller #%d is using live account '%s'%s", controller_index, account->szGamertag, (account->xuid.user_flags & XONLINE_USER_GUEST_MASK) != 0 ? " (guest)" : "");
 	}
 	else
+#endif
 	{
 		csmemset(&controller->online_user, 0, sizeof(controller->online_user));
 		SET_FLAG(controller->flags, _user_interface_controller_live_account_chosen_bit, false);
@@ -223,7 +225,7 @@ void user_interface_controller_set_xbox_live_account(char controller_index, _XON
 	}
 }
 
-void user_interface_controller_get_xbox_live_account(char controller_index, _XONLINE_USER *account)
+void user_interface_controller_get_xbox_live_account(char controller_index, s_online_user *account)
 {
 	s_user_interface_controller *controller = user_interface_controller_get(controller_index);
 
@@ -245,11 +247,13 @@ void user_interface_controller_verify_xbox_live_account_passcode(char controller
 
 	match_vassert(THIS_FILE, 305, TEST_BIT(controller->flags, _user_interface_controller_live_account_chosen_bit), "xbox live account must be chosen prior to verifying passcode");
 
+#ifdef _XBOX
 	if (memcmp(controller->online_user.passcode, passcode, sizeof(controller->online_user.passcode)) == 0)
 	{
 		SET_FLAG(controller->flags, _user_interface_controller_live_account_passcode_verified_bit, true);
 	}
 	else
+#endif
 	{
 		SET_FLAG(controller->flags, _user_interface_controller_live_account_passcode_verified_bit, false);
 	}

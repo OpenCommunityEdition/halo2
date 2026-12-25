@@ -134,7 +134,7 @@ bool c_user_interface_widget::should_render(void)
 
 bool c_user_interface_widget::widget_animation_delay_in_effect(void)
 {
-	return system_milliseconds() < (unsigned long)m_current_animation.delayed_start_time;
+	return (unsigned long)m_current_animation.delayed_start_time > system_milliseconds();
 }
 
 void c_user_interface_widget::render(rectangle2d const *window_bounds)

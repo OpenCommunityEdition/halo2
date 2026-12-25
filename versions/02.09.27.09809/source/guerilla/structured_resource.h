@@ -152,6 +152,9 @@ public:
 
 	structured_resource_node const* load_data() const;
 	structured_resource_node& edit_data();
+
+	/* the data of the file, or new data if there is none */
+	structured_resource_node& edit_existing_data();
 	void save_data();
 
 private:

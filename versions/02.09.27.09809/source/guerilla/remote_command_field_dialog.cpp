@@ -2,6 +2,7 @@
 
 #include "stdafx.h"
 #include "guerilla/remote_command_field_dialog.h"
+#include "guerilla/guerilla_application.h"
 #include "guerilla/tag_remote_command_view.h"
 #include "hs/hs_remote.h"
 
@@ -34,6 +35,11 @@ void c_remote_command_field_dialog::update(bool active, bool* changed)
 {
 	if (UpdateData(TRUE))
 	{
+		if (m_field->needs_connection())
+		{
+			check_xbox_connection();
+		}
+
 		m_field->update(active, changed);
 	}
 }

@@ -631,6 +631,7 @@ bool tag_rename(long tag_index, char const *name);
 bool tag_verify(long tag_index);
 bool tag_reprocess(unsigned long group_tag, char const *name);
 void tag_unload(long tag_index);
+void tag_groups_unload_all();
 void tag_orphan(long tag_index);
 void tag_suppress_load_errors(long tag_index);
 bool tag_is_orphan(long tag_index);
@@ -711,6 +712,9 @@ long tag_field_get_block_index(tag_field const *field, void const *address);
 void tag_field_set_block_index(tag_field const *field, void *address, long index);
 void tag_field_get_string(tag_field const *field, void const *address, char *out_string, long out_string_size);
 void tag_field_set_string(tag_field const *field, void *address, char const *in_string);
+
+/* without the terminating zero */
+long tag_field_get_maximum_string_length(tag_field const *field);
 tag_block *tag_block_index_resolve(long tag_index, tag_field const *field, void const *block_index_reference, void const *parent_element_address);
 tag_block *tag_block_index_resolve_with_reference(long tag_index, tag_field const *field, void const *block_index_reference, void const *parent_element_address, tag_block *parent_block);
 void tag_block_indexes_adjust(long tag_index, tag_block *block, long *new_indexes, long count);

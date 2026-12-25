@@ -10,7 +10,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "structured_resource.cpp"
+#define THIS_FILE "\\halo2\\source\\guerilla\\structured_resource.cpp"
 
 /* ---------- types */
 
@@ -20,7 +20,7 @@ public:
 	structured_resource_node_implementation(IXMLDOMElementPtr new_element) :
 		m_element(new_element)
 	{
-		match_assert(THIS_FILE, 42, new_element.GetInterfacePtr());
+		match_assert(THIS_FILE, 37, new_element.GetInterfacePtr());
 	}
 
 	virtual structured_resource_node& operator[](char const* name)
@@ -32,7 +32,7 @@ public:
 
 		structured_resource_node* node = get_node_ref(name, false).get();
 
-		match_assert(THIS_FILE, 54, node);
+		match_assert(THIS_FILE, 49, node);
 
 		return *node;
 	}
@@ -56,7 +56,7 @@ public:
 		IXMLDOMDocumentPtr doc;
 
 		m_element->get_ownerDocument(&doc);
-		match_assert(THIS_FILE, 76, doc.GetInterfacePtr());
+		match_assert(THIS_FILE, 71, doc.GetInterfacePtr());
 
 		structured_resource_node_implementation* first_child = get_node_ref(name, true).get();
 
@@ -203,7 +203,7 @@ public:
 	{
 		HRESULT hr = m_document.CreateInstance(CLSID_DOMDocument2);
 
-		match_assert(THIS_FILE, 227, SUCCEEDED(hr));
+		match_assert(THIS_FILE, 219, SUCCEEDED(hr));
 	}
 
 	IXMLDOMDocumentPtr m_document;
@@ -246,7 +246,7 @@ structured_resource_node const* structured_resource_document::load_data() const
 
 		bstr_t node_name(tag_name, false);
 
-		match_assert(THIS_FILE, 264, node_name==bstr_t("ROOT"));
+		match_assert(THIS_FILE, 256, node_name==bstr_t("ROOT"));
 
 		m_implementation->m_root.reset(new structured_resource_node_implementation(root));
 
@@ -279,6 +279,42 @@ structured_resource_node& structured_resource_document::edit_data()
 	return *m_implementation->m_root;
 }
 
+structured_resource_node& structured_resource_document::edit_existing_data()
+{
+	VARIANT_BOOL success = VARIANT_FALSE;
+	structured_resource_node* retval = NULL;
+
+	if (!m_implementation->m_file_name.IsEmpty() && PathFileExists(m_implementation->m_file_name))
+	{
+		m_implementation->m_document->load(variant_t(m_implementation->m_file_name), &success);
+
+		if (success)
+		{
+			IXMLDOMElementPtr root;
+			BSTR tag_name;
+
+			m_implementation->m_document->get_documentElement(&root);
+			root->get_tagName(&tag_name);
+
+			bstr_t node_name(tag_name, false);
+
+			if (node_name == bstr_t("ROOT"))
+			{
+				m_implementation->m_root.reset(new structured_resource_node_implementation(root));
+				retval = m_implementation->m_root.get();
+			}
+		}
+	}
+
+	if (!retval)
+	{
+		retval = &edit_data();
+		match_assert(THIS_FILE, 322, retval);
+	}
+
+	return *retval;
+}
+
 void structured_resource_document::save_data()
 {
 	m_implementation->m_document->save(variant_t(m_implementation->m_file_name));
@@ -289,7 +325,7 @@ structured_resource_node& operator<<(structured_resource_node& node, bool value)
 	variant_t datum;
 
 	datum.vt = VT_BOOL;
-	datum.bVal = value;
+	datum.boolVal = value ? VARIANT_TRUE : VARIANT_FALSE;
 	node.store_datum(datum);
 
 	return node;
@@ -354,7 +390,7 @@ structured_resource_node const& operator>>(structured_resource_node const& node,
 	variant_t datum = node.retrieve_datum();
 
 	datum.ChangeType(VT_BOOL);
-	value = datum.bVal != 0;
+	value = datum.boolVal != VARIANT_FALSE;
 
 	return node;
 }

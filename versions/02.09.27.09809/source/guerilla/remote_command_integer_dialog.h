@@ -25,6 +25,7 @@ public:
 	virtual bool size_recursive(tag_remote_command_view* view, CPoint* position);
 
 	afx_msg void OnHScroll(UINT code, UINT position, CScrollBar* scroll_bar);
+	afx_msg void OnChangeText();
 
 protected:
 	virtual void DoDataExchange(CDataExchange* data_exchange);
@@ -32,6 +33,8 @@ protected:
 	DECLARE_MESSAGE_MAP()
 
 	long m_value;
+	CEdit m_edit;
+	CSliderCtrl m_slider;
 	s_hs_remote_long_bounds const* m_bounds;
 };
 

@@ -12,16 +12,20 @@
 
 /* ---------- types */
 
+struct s_data_array;
+struct tag_group;
+
 /* A tag of the database. The tags refer to each other by their unique ids. */
 struct tag_entry
 {
-	CString unique_id;
+	long unique_id;
 	CString name;
 	CString unknown_8;
 	unsigned long group_tag;
-	bool missing;
-	std::set<CString> child_ids;
-	std::set<CString> parent_ids;
+	tag_group const *group;
+	long file_state;
+	std::set<long> child_ids;
+	std::set<long> parent_ids;
 };
 
 /* Knows which tags refer to which, for all tags on the disk. */
@@ -45,21 +49,22 @@ public:
 	void remove_tag_reference(c_tag_description const &description);
 
 private:
-	tag_entry *find_tag_entry(CString unique_id) const;
-	CString find_unique_id(c_tag_description const &description) const;
+	tag_entry *find_tag_entry(long unique_id) const;
+	long find_unique_id(c_tag_description const &description) const;
 
-	bool add_tag_internal(CString parent_id, c_tag_description const &description);
-	void add_tag_recursive(CString parent_id, c_tag_description const &description);
+	bool add_tag_internal(long parent_id, c_tag_description const &description, long file_state);
+	void add_tag_with_children(long parent_id, c_tag_description const &description);
 	void update_tag(c_tag_description const &description);
-	void update_tag_missing_status(CString unique_id);
+	void set_file_state(long unique_id, long file_state);
 	void mark_tag_as_missing(c_tag_description const &description);
-	void refresh_tag(c_tag_description const &description, CString unique_id);
+	void refresh_tag(c_tag_description const &description, long unique_id);
 	bool update_tag_references(c_tag_description const &old_description, c_tag_description const &new_description);
 	void reset_file_lookup_map();
 
-	std::set<CString> m_missing_ids;
-	std::map<c_tag_description, CString> m_unique_ids;
-	std::map<CString, tag_entry> m_entries;
+	std::set<long> m_missing_ids;
+	s_data_array *m_unique_id_data;
+	std::map<c_tag_description, long> m_unique_ids;
+	std::map<long, tag_entry> m_entries;
 	void *m_tag_file_index;
 };
 

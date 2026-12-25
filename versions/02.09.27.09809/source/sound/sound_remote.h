@@ -25,6 +25,32 @@ struct s_sound_command_header
 	char tag_name[256];
 };
 
+struct s_start_sound_command
+{
+	s_sound_command_header header;
+	real scale;
+};
+
+struct s_stop_sound_command
+{
+	s_sound_command_header header;
+	bool immediately; // a guess: set when the dialog is closed
+	byte pad[3];
+};
+
+struct s_set_scale_sound_command
+{
+	s_sound_command_header header;
+	real scale;
+};
+
+struct s_set_alternate_sound_command
+{
+	s_sound_command_header header;
+	bool alternate;
+	byte pad[3];
+};
+
 /* ---------- prototypes */
 
 bool process_remote_sound_command(long sound_command, void const *command_data, long command_length);

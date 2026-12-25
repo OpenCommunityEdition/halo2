@@ -5,6 +5,13 @@
 #include "guerilla/tag_remote_command_view.h"
 #include "hs/hs_remote.h"
 
+/* ---------- constants */
+
+enum
+{
+	MAXIMUM_REMOTE_STRING_LENGTH = 261
+};
+
 /* ---------- message map */
 
 IMPLEMENT_DYNCREATE(c_remote_command_string_dialog, c_remote_command_field_dialog)
@@ -19,11 +26,12 @@ void c_remote_command_string_dialog::DoDataExchange(CDataExchange* data_exchange
 {
 	c_remote_command_field_dialog::DoDataExchange(data_exchange);
 
-	CString value = m_value;
-	DDX_Text(data_exchange, IDC_REMOTE_COMMAND_STRING, value);
-
 	if (data_exchange->m_bSaveAndValidate)
 	{
+		CString value = m_value;
+
+		DDX_Text(data_exchange, IDC_REMOTE_COMMAND_STRING, value);
+
 		const char* string = value;
 		bool active = m_view->commands_active();
 
@@ -39,6 +47,15 @@ void c_remote_command_string_dialog::DoDataExchange(CDataExchange* data_exchange
 			DDX_Text(data_exchange, IDC_REMOTE_COMMAND_STRING, m_value);
 			data_exchange->m_bSaveAndValidate = save_and_validate;
 		}
+	}
+	else
+	{
+		m_field->get_string(m_value.GetBuffer(MAXIMUM_REMOTE_STRING_LENGTH), MAXIMUM_REMOTE_STRING_LENGTH);
+		m_value.ReleaseBuffer();
+
+		CString value = m_value;
+
+		DDX_Text(data_exchange, IDC_REMOTE_COMMAND_STRING, value);
 	}
 }
 

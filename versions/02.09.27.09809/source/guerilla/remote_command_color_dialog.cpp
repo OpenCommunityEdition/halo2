@@ -1,0 +1,122 @@
+/* ---------- headers */
+
+#include "stdafx.h"
+#include "cseries/cseries.h"
+#include "guerilla/remote_command_color_dialog.h"
+#include "guerilla/tag_remote_command_view.h"
+#include "guerilla/tolerant_data_exchange.h"
+#include "hs/hs_remote.h"
+
+#include <afxdlgs.h>
+
+/* ---------- message map */
+
+IMPLEMENT_DYNCREATE(c_remote_command_color_dialog, c_remote_command_field_dialog)
+
+BEGIN_MESSAGE_MAP(c_remote_command_color_dialog, CDialog)
+	ON_BN_CLICKED(IDC_COLOR_BUTTON, OnColorButton)
+	ON_EN_CHANGE(IDC_COLOR_EDIT_0, OnChangeText)
+	ON_EN_CHANGE(IDC_COLOR_EDIT_1, OnChangeText)
+	ON_EN_CHANGE(IDC_COLOR_EDIT_2, OnChangeText)
+	ON_WM_DRAWITEM()
+END_MESSAGE_MAP()
+
+/* ---------- code */
+
+bool c_remote_command_color_dialog::create(tag_remote_command_view* view, c_hs_remote_command_field* field)
+{
+	m_color = 0;
+
+	return c_remote_command_field_dialog::create(view, IDD, field);
+}
+
+void c_remote_command_color_dialog::DoDataExchange(CDataExchange* data_exchange)
+{
+	real_rgb_color color;
+
+	DDX_Control(data_exchange, IDC_COLOR_EDIT_0, m_red_edit);
+	DDX_Control(data_exchange, IDC_COLOR_EDIT_1, m_green_edit);
+	DDX_Control(data_exchange, IDC_COLOR_EDIT_2, m_blue_edit);
+	pixel32_to_real_rgb_color(m_color, &color);
+	TolerantDDX_Text(data_exchange, IDC_COLOR_EDIT_0, color.red);
+	TolerantDDX_Text(data_exchange, IDC_COLOR_EDIT_1, color.green);
+	TolerantDDX_Text(data_exchange, IDC_COLOR_EDIT_2, color.blue);
+	m_color = real_rgb_color_to_pixel32(&color);
+}
+
+void c_remote_command_color_dialog::on_color_changed(bool save_and_validate)
+{
+	UpdateData(save_and_validate);
+
+	CWnd* button = GetDlgItem(IDC_COLOR_BUTTON);
+
+	if (button)
+	{
+		button->Invalidate(FALSE);
+	}
+
+	pixel32 value = m_color;
+
+	m_field->set_value(m_view->commands_active(), _hs_remote_type_color, &value);
+	on_change();
+}
+
+void c_remote_command_color_dialog::OnDrawItem(int control_id, LPDRAWITEMSTRUCT draw_item)
+{
+	if (control_id == IDC_COLOR_BUTTON)
+	{
+		CDC* dc = CDC::FromHandle(draw_item->hDC);
+		CRect rect(draw_item->rcItem);
+		COLORREF outer_top_left;
+		COLORREF outer_bottom_right;
+		COLORREF inner_top_left;
+		COLORREF inner_bottom_right;
+
+		if (draw_item->itemState & ODS_SELECTED)
+		{
+			outer_top_left = GetSysColor(COLOR_3DDKSHADOW);
+			outer_bottom_right = GetSysColor(COLOR_3DHILIGHT);
+			inner_top_left = GetSysColor(COLOR_3DSHADOW);
+			inner_bottom_right = GetSysColor(COLOR_3DLIGHT);
+		}
+		else
+		{
+			outer_top_left = GetSysColor(COLOR_3DHILIGHT);
+			outer_bottom_right = GetSysColor(COLOR_3DDKSHADOW);
+			inner_top_left = GetSysColor(COLOR_3DLIGHT);
+			inner_bottom_right = GetSysColor(COLOR_3DSHADOW);
+		}
+
+		dc->FillSolidRect(rect, GetSysColor(COLOR_3DFACE));
+		dc->Draw3dRect(rect, outer_top_left, outer_bottom_right);
+		rect.InflateRect(-1, -1);
+		dc->Draw3dRect(rect, inner_top_left, inner_bottom_right);
+		rect.InflateRect(-1, -1);
+		dc->FillSolidRect(rect, RGB((m_color >> 16) & 0xFF, (m_color >> 8) & 0xFF, m_color & 0xFF));
+	}
+	else
+	{
+		CWnd::OnDrawItem(control_id, draw_item);
+	}
+}
+
+void c_remote_command_color_dialog::OnColorButton()
+{
+	CColorDialog dialog;
+
+	dialog.m_cc.Flags |= CC_RGBINIT | CC_FULLOPEN;
+	dialog.m_cc.rgbResult = RGB((m_color >> 16) & 0xFF, (m_color >> 8) & 0xFF, m_color & 0xFF);
+
+	if (dialog.DoModal() == IDOK)
+	{
+		COLORREF color = dialog.m_cc.rgbResult;
+
+		m_color = 0xFF000000 | (GetRValue(color) << 16) | (GetGValue(color) << 8) | GetBValue(color);
+		on_color_changed(false);
+	}
+}
+
+void c_remote_command_color_dialog::OnChangeText()
+{
+	on_color_changed(true);
+}

@@ -8,47 +8,56 @@
 
 /* ---------- constants */
 
-/* the types that follow name references to tags and objects */
+/* the names are guesses; the numbers are those that the dialogs of guerilla pass */
 enum hs_remote_type
 {
 	_hs_remote_type_string = 0,
 	_hs_remote_type_bool,
 	_hs_remote_type_real,
 	_hs_remote_type_long,
+	_hs_remote_type_color,
 	_hs_remote_type_command,
-
-	/* how the dialogs of the following fields are arranged; which of the two is vertical is a guess */
-	_hs_remote_type_vertical_layout,
-	_hs_remote_type_horizontal_layout,
-	_hs_remote_type_end_layout
+	_hs_remote_type_explanation
 };
 
 /* ---------- types */
 
 struct s_hs_remote_real_bounds
 {
+	long unknown_0;
 	real lower;
 	real upper;
 	long step_count;
+	long page_size;
 };
 
 struct s_hs_remote_long_bounds
 {
+	long unknown_0;
 	long lower;
 	long upper;
+	long page_size;
 };
 
-/* a parameter of a remote command, which a dialog of guerilla edits */
+/* A parameter of a remote command, which a dialog of guerilla edits. No program shows what the methods with 'unknown' do. */
 class c_hs_remote_command_field
 {
 public:
 	virtual hs_remote_type get_type() = 0;
 	virtual char const *get_name() = 0;
 	virtual void update(bool active, bool *changed) = 0;
+	virtual bool needs_connection() = 0;
+	virtual void unknown_10() = 0;
 	virtual void to_string(char *string, long string_size) = 0;
-	virtual void const *get_value(hs_remote_type type) = 0;
+	virtual void get_string(char *string, long string_size) = 0;
+	virtual void get_real(real *value) = 0;
+	virtual void get_long(long *value) = 0;
+	virtual void unknown_24() = 0;
+	virtual void unknown_28() = 0;
 	virtual bool set_value(bool active, hs_remote_type type, void const *value) = 0;
-	virtual void const *get_bounds(hs_remote_type type) = 0;
+
+	/* the bounds of a number (NULL: none), the text of an explanation */
+	virtual void const *get_data(hs_remote_type type) = 0;
 };
 
 /* ---------- prototypes */

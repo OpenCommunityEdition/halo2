@@ -615,8 +615,8 @@ static char *model_material_format(long tag_index, tag_block *block, long elemen
 
 static tag_block *model_damage_section_block_search(long tag_index, tag_field const *field, void const *block_index_reference, void const *parent_element_address)
 {
-	s_model_definition *model = model_definition_get(tag_index);
 	tag_block *result = NULL;
+	s_model_definition *model = model_definition_get(tag_index);
 
 	if (model->damage_info.count > 0)
 	{
@@ -689,12 +689,10 @@ static c_global_material_type model_find_material_type_from_shaders(long render_
 
 				if (name_length >= shader_name_length && csstricmp(name + name_length - shader_name_length, shader_name) == 0)
 				{
-					long tracked_tag_index = tag_group_dependencies_get_tracked_tag_index();
-
 					/* the model does not depend on the shader */
-					tag_group_dependencies_set_tracked_tag_index(NONE);
+					c_tag_group_dependencies_tracking_suspender tracking_suspender;
+
 					result = global_material_name_resolve(((s_shader_definition *)tag_get(SHADER_DEFINITION_TAG, material->shader.index))->material_name);
-					tag_group_dependencies_set_tracked_tag_index(tracked_tag_index);
 					break;
 				}
 			}
@@ -706,18 +704,18 @@ static c_global_material_type model_find_material_type_from_shaders(long render_
 
 static bool model_lod_distances_valid(real const *max_distances)
 {
-	bool result = true;
+	bool result = false;
 
 	match_assert(THIS_FILE, 1239, max_distances);
 
-	if (max_distances[0] <= 0.0f ||
-		max_distances[1] > max_distances[0] ||
-		max_distances[2] > max_distances[1] ||
-		max_distances[3] > max_distances[2] ||
-		max_distances[4] > max_distances[3] ||
-		max_distances[5] != 0.0f)
+	if (max_distances[0] > 0.0f &&
+		max_distances[1] <= max_distances[0] &&
+		max_distances[2] <= max_distances[1] &&
+		max_distances[3] <= max_distances[2] &&
+		max_distances[4] <= max_distances[3] &&
+		max_distances[5] == 0.0f)
 	{
-		result = false;
+		result = true;
 	}
 
 	return result;
@@ -1702,20 +1700,26 @@ long model_count_render_only_nodes(long model_index)
 static bool compare_permutation_states(long a, long b, void const *compare_data)
 {
 	c_permutation_states const *permutation_states = (c_permutation_states const *)compare_data;
-	bool result = true;
 
 	match_assert(THIS_FILE, 1731, compare_data!=NULL);
 
+	bool result = true;
 	s_model_variant_state const *state_a = &(*permutation_states)[a];
 	s_model_variant_state const *state_b = &(*permutation_states)[b];
 
 	if (state_b->state != state_a->state)
 	{
-		result = state_b->state <= state_a->state;
+		if (state_b->state > state_a->state)
+		{
+			result = false;
+		}
 	}
 	else if (state_b->state_property_flags != state_a->state_property_flags)
 	{
-		result = state_b->state_property_flags <= state_a->state_property_flags;
+		if (state_b->state_property_flags > state_a->state_property_flags)
+		{
+			result = false;
+		}
 	}
 
 	return result;
@@ -1730,117 +1734,120 @@ static bool model_region_sort_permutations_by_state(long model_index, long regio
 
 	permutation_order->set_all(NONE);
 
-	if (model->render_model.index == NONE)
+	if (model->render_model.index != NONE)
 	{
-		return false;
-	}
+		s_model_region *region = TAG_BLOCK_GET_ELEMENT(&model->runtime_regions, region_index, s_model_region);
+		c_static_flags<MAXIMUM_PERMUTATIONS_PER_MODEL_REGION> permutation_found_flags;
+		c_permutation_states permutation_states;
+		long variant_index;
+		long permutation_index;
 
-	s_model_region *region = TAG_BLOCK_GET_ELEMENT(&model->runtime_regions, region_index, s_model_region);
-	c_static_flags<MAXIMUM_PERMUTATIONS_PER_MODEL_REGION> permutation_found_flags;
-	c_permutation_states permutation_states;
-	long variant_index;
-	long permutation_index;
+		permutation_found_flags.clear();
 
-	permutation_found_flags.clear();
-
-	for (variant_index = 0; variant_index < model->variants.count; variant_index++)
-	{
-		/* an original bug: this is always the first variant */
-		s_model_variant *variant = TAG_BLOCK_GET_ELEMENT(&model->variants, 0, s_model_variant);
-		long variant_region_index;
-
-		for (variant_region_index = 0; variant_region_index < variant->regions.count; variant_region_index++)
+		for (variant_index = 0; variant_index < model->variants.count; variant_index++)
 		{
-			s_model_variant_region *variant_region = TAG_BLOCK_GET_ELEMENT(&variant->regions, variant_region_index, s_model_variant_region);
+			/* an original bug: this is always the first variant */
+			s_model_variant *variant = TAG_BLOCK_GET_ELEMENT(&model->variants, 0, s_model_variant);
+			long variant_region_index;
 
-			if (variant_region->region_name == region->name)
+			for (variant_region_index = 0; variant_region_index < variant->regions.count; variant_region_index++)
 			{
-				for (permutation_index = 0; permutation_index < region->permutations.count; permutation_index++)
+				s_model_variant_region *variant_region = TAG_BLOCK_GET_ELEMENT(&variant->regions, variant_region_index, s_model_variant_region);
+
+				if (variant_region->region_name == region->name)
 				{
-					s_model_permutation *permutation = TAG_BLOCK_GET_ELEMENT(&region->permutations, permutation_index, s_model_permutation);
-					bool found = false;
-					long variant_permutation_index;
-
-					for (variant_permutation_index = 0; !found && variant_permutation_index < variant_region->permutations.count; variant_permutation_index++)
+					for (permutation_index = 0; permutation_index < region->permutations.count; permutation_index++)
 					{
-						s_model_variant_permutation *variant_permutation = TAG_BLOCK_GET_ELEMENT(&variant_region->permutations, variant_permutation_index, s_model_variant_permutation);
+						s_model_permutation *permutation = TAG_BLOCK_GET_ELEMENT(&region->permutations, permutation_index, s_model_permutation);
+						bool found = false;
+						long variant_permutation_index;
 
-						if (variant_permutation->states.count == 0)
+						for (variant_permutation_index = 0; !found && variant_permutation_index < variant_region->permutations.count; variant_permutation_index++)
 						{
-							if (variant_permutation->permutation_name == permutation->name)
+							s_model_variant_permutation *variant_permutation = TAG_BLOCK_GET_ELEMENT(&variant_region->permutations, variant_permutation_index, s_model_variant_permutation);
+
+							if (variant_permutation->states.count == 0)
 							{
-								permutation_found_flags.set(permutation_index, true);
-								csmemset(&permutation_states[permutation_index], 0, sizeof(s_model_variant_state));
-								permutation_states[permutation_index].permutation_name = variant_permutation->permutation_name;
-								permutation_states[permutation_index].state = _model_state_default;
-								found = true;
-							}
-						}
-						else if (variant_permutation->states.count == 1 &&
-							strlen(string_id_get_string_const(TAG_BLOCK_GET_ELEMENT(&variant_permutation->states, 0, s_model_variant_state)->permutation_name)) == 0)
-						{
-							found = true;
-						}
-						else
-						{
-							bool default_state_found = false;
-							long state_index;
-
-							match_assert(THIS_FILE, 1825, variant_permutation->states.count>0);
-
-							for (state_index = 0; state_index < variant_permutation->states.count; state_index++)
-							{
-								if (TAG_BLOCK_GET_ELEMENT(&variant_permutation->states, state_index, s_model_variant_state)->state == _model_state_default)
+								if (variant_permutation->permutation_name == permutation->name)
 								{
-									default_state_found = true;
-									break;
+									permutation_found_flags.set(permutation_index, true);
+									csmemset(&permutation_states[permutation_index], 0, sizeof(s_model_variant_state));
+									permutation_states[permutation_index].permutation_name = variant_permutation->permutation_name;
+									permutation_states[permutation_index].state = _model_state_default;
+									found = true;
 								}
-							}
-
-							if (!default_state_found && variant_permutation->permutation_name == permutation->name)
-							{
-								permutation_found_flags.set(permutation_index, true);
-								csmemset(&permutation_states[permutation_index], 0, sizeof(s_model_variant_state));
-								permutation_states[permutation_index].permutation_name = variant_permutation->permutation_name;
-								permutation_states[permutation_index].state = _model_state_default;
-								found = true;
 							}
 							else
 							{
-								for (state_index = 0; !found && state_index < variant_permutation->states.count; state_index++)
+								if (variant_permutation->states.count == 1 &&
+									strlen(string_id_get_string_const(TAG_BLOCK_GET_ELEMENT(&variant_permutation->states, 0, s_model_variant_state)->permutation_name)) == 0)
 								{
-									s_model_variant_state *variant_state = TAG_BLOCK_GET_ELEMENT(&variant_permutation->states, state_index, s_model_variant_state);
+									found = true;
+								}
 
-									if (variant_state->permutation_name == permutation->name)
+								if (!found)
+								{
+									bool default_state_found = false;
+									long state_index;
+
+									match_assert(THIS_FILE, 1825, variant_permutation->states.count>0);
+
+									for (state_index = 0; !default_state_found && state_index < variant_permutation->states.count; state_index++)
+									{
+										if (TAG_BLOCK_GET_ELEMENT(&variant_permutation->states, state_index, s_model_variant_state)->state == _model_state_default)
+										{
+											default_state_found = true;
+											break;
+										}
+									}
+
+									if (!default_state_found && variant_permutation->permutation_name == permutation->name)
 									{
 										permutation_found_flags.set(permutation_index, true);
-										permutation_states[permutation_index] = *variant_state;
+										csmemset(&permutation_states[permutation_index], 0, sizeof(s_model_variant_state));
+										permutation_states[permutation_index].permutation_name = variant_permutation->permutation_name;
+										permutation_states[permutation_index].state = _model_state_default;
 										found = true;
+									}
+									else
+									{
+										for (state_index = 0; !found && state_index < variant_permutation->states.count; state_index++)
+										{
+											s_model_variant_state *variant_state = TAG_BLOCK_GET_ELEMENT(&variant_permutation->states, state_index, s_model_variant_state);
+
+											if (variant_state->permutation_name == permutation->name)
+											{
+												permutation_found_flags.set(permutation_index, true);
+												permutation_states[permutation_index] = *variant_state;
+												found = true;
+											}
+										}
 									}
 								}
 							}
 						}
 					}
-				}
 
-				region_found = true;
+					region_found = true;
+				}
 			}
 		}
+
+		if (!region_found && model->variants.count > 0)
+		{
+			csnzprintf(error_string, sizeof(error_string), "model has variants, but no variant regions named %s", string_id_get_string_const(region->name));
+		}
+
+		for (permutation_index = 0; permutation_index < region->permutations.count; permutation_index++)
+		{
+			(*permutation_order)[permutation_index] = permutation_index;
+		}
+
+		qsort_4byte(permutation_order, region->permutations.count, compare_permutation_states, &permutation_states);
+		region_found = true;
 	}
 
-	if (!region_found && model->variants.count > 0)
-	{
-		csnzprintf(error_string, sizeof(error_string), "model has variants, but no variant regions named %s", string_id_get_string_const(region->name));
-	}
-
-	for (permutation_index = 0; permutation_index < region->permutations.count; permutation_index++)
-	{
-		(*permutation_order)[permutation_index] = permutation_index;
-	}
-
-	qsort_4byte(permutation_order, region->permutations.count, compare_permutation_states, &permutation_states);
-
-	return true;
+	return region_found;
 }
 
 static void model_postprocess_validate_physics_model(long model_index)
@@ -1851,9 +1858,11 @@ static void model_postprocess_validate_physics_model(long model_index)
 	{
 		s_physics_model_definition *physics_model = physics_model_definition_get(model->physics_model.index);
 		char error_string[k_model_error_length] = "";
+		bool valid = true;
 		long phantom_type_index;
 		long node_index;
 		long region_index;
+		long model_region_index;
 		long physics_region_index;
 
 		for (phantom_type_index = 0; phantom_type_index < physics_model->phantom_types.count; phantom_type_index++)
@@ -1865,13 +1874,15 @@ static void model_postprocess_validate_physics_model(long model_index)
 				if (model->render_model.index == NONE)
 				{
 					csnzprintf(error_string, sizeof(error_string), "phantom references marker, but there is no render model attached to model tag");
-					goto invalid;
+					valid = false;
+					goto done;
 				}
 
 				if (render_model_find_marker_group_by_name(model->render_model.index, phantom_type->marker_name) == NONE)
 				{
 					csnzprintf(error_string, sizeof(error_string), "phantom can not find marker named %s in render model", string_id_get_string_const(phantom_type->marker_name));
-					goto invalid;
+					valid = false;
+					goto done;
 				}
 			}
 		}
@@ -1881,7 +1892,8 @@ static void model_postprocess_validate_physics_model(long model_index)
 			if (physics_model->nodes.count != model->runtime_nodes.count)
 			{
 				csstrnzcpy(error_string, "node counts don't match", sizeof(error_string));
-				goto invalid;
+				valid = false;
+				goto done;
 			}
 
 			for (node_index = 0; node_index < model->runtime_nodes.count; node_index++)
@@ -1894,7 +1906,8 @@ static void model_postprocess_validate_physics_model(long model_index)
 					physics_node->next_sibling_node_index != node->next_sibling_node_index)
 				{
 					csstrnzcpy(error_string, "node graph doesn't match", sizeof(error_string));
-					goto invalid;
+					valid = false;
+					goto done;
 				}
 			}
 		}
@@ -1932,16 +1945,17 @@ static void model_postprocess_validate_physics_model(long model_index)
 			if (!found)
 			{
 				csnzprintf(error_string, sizeof(error_string), "region '%s' has no corresponding model region", string_id_get_string_const(physics_region->name));
-				goto invalid;
+				valid = false;
+				goto done;
 			}
 		}
 
-		for (region_index = 0; region_index < model->runtime_regions.count; region_index++)
+		for (model_region_index = 0; model_region_index < model->runtime_regions.count; model_region_index++)
 		{
-			s_model_region *region = TAG_BLOCK_GET_ELEMENT(&model->runtime_regions, region_index, s_model_region);
+			s_model_region *region = TAG_BLOCK_GET_ELEMENT(&model->runtime_regions, model_region_index, s_model_region);
 			c_permutation_order permutation_order;
 
-			if (region->physics_region_index != NONE && model_region_sort_permutations_by_state(model_index, region_index, &permutation_order))
+			if (region->physics_region_index != NONE && model_region_sort_permutations_by_state(model_index, model_region_index, &permutation_order))
 			{
 				s_physics_model_region *physics_region = TAG_BLOCK_GET_ELEMENT(&physics_model->regions, region->physics_region_index, s_physics_model_region);
 				long last_physics_permutation_index = NONE;
@@ -2001,11 +2015,12 @@ static void model_postprocess_validate_physics_model(long model_index)
 			}
 		}
 
-		return;
-
-invalid:
-		error(_error_category_objects, _error_silent, "### WARNING model '%s' physics model %s (will not be physical)", tag_get_name(model_index), error_string);
-		model->physics_model.index = NONE;
+done:
+		if (!valid)
+		{
+			error(_error_category_objects, _error_silent, "### WARNING model '%s' physics model %s (will not be physical)", tag_get_name(model_index), error_string);
+			model->physics_model.index = NONE;
+		}
 	}
 }
 

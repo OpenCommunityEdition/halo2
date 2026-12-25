@@ -1055,10 +1055,6 @@ struct flags_definition;
 struct tag_reference_definition;
 
 extern char const *shader_type_names[NUMBER_OF_SHADER_TYPES];
-extern enum_definition shader_framebuffer_blend_functions_enum;
-extern enum_definition shader_framebuffer_fade_modes_enum;
-extern flags_definition shader_effect_flags;
-extern flags_definition shader_effect_map_flags;
 extern tag_reference_definition global_shader_reference_old;
 extern flags_definition shader_bump_map_flags_definition;
 extern flags_definition shader_environment_self_illumination_flags;

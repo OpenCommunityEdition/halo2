@@ -210,12 +210,6 @@ struct light_definition
 	long unused[31];
 };
 
-/* ---------- globals */
-
-#ifdef TAG_BUILD
-extern enum_definition light_type_enum_definition;
-#endif
-
 /* ---------- inline code */
 
 inline bool light_type_is_spherical(short light_type)

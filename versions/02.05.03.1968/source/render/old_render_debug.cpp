@@ -162,7 +162,7 @@ struct cache_entry
 		struct
 		{
 			char *string;
-			short tab_stops[k_maximum_number_of_tab_stops];
+			short tab_stops[MAXIMUM_NUMBER_OF_TAB_STOPS];
 			short tab_stop_count;
 		} string;
 
@@ -1126,7 +1126,7 @@ static void render_debug_add_cache_entry(short type, ...)
 
 			if (string)
 			{
-				entry->string.tab_stop_count = MIN(font_drawing_globals.tab_stop_count, k_maximum_number_of_tab_stops);
+				entry->string.tab_stop_count = MIN(font_drawing_globals.tab_stop_count, MAXIMUM_NUMBER_OF_TAB_STOPS);
 				if (entry->string.tab_stop_count > 0)
 				{
 					csmemcpy(entry->string.tab_stops, font_drawing_globals.tab_stops, entry->string.tab_stop_count * sizeof(short));

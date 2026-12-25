@@ -75,18 +75,17 @@ public:
 	void swap(hkArray<T> &array)
 	{
 		T *data = m_data;
-		int size = m_size;
-		int capacity_and_flag = m_capacityAndDeallocateFlag;
-
 		m_data = array.m_data;
-		m_size = array.m_size;
-		m_capacityAndDeallocateFlag = array.m_capacityAndDeallocateFlag;
 		array.m_data = data;
+		int size = m_size;
+		m_size = array.m_size;
 		array.m_size = size;
+		int capacity_and_flag = m_capacityAndDeallocateFlag;
+		m_capacityAndDeallocateFlag = array.m_capacityAndDeallocateFlag;
 		array.m_capacityAndDeallocateFlag = capacity_and_flag;
 	}
 
-	static void copy(T *destination, T const *source, int count)
+	static __forceinline void copy(T *destination, T const *source, int count)
 	{
 		for (int index = 0; index < count; index++)
 		{
@@ -395,10 +394,9 @@ class hkTriangleShape :
 {
 public:
 #ifdef TAG_BUILD
-	hkTriangleShape(hkVector4 const &v0, hkVector4 const &v1, hkVector4 const &v2, hkReal radius = hkConvexShapeDefaultRadius) :
-		hkConvexShape(true)
+	__forceinline hkTriangleShape(hkVector4 const &v0, hkVector4 const &v1, hkVector4 const &v2, hkReal radius = hkConvexShapeDefaultRadius) :
+		hkConvexShape(true, NULL)
 	{
-		m_userData = 0;
 		m_radius = radius;
 		m_vertexA = v0;
 		m_vertexB = v1;
@@ -616,7 +614,7 @@ public:
 	};
 
 #ifdef TAG_BUILD
-	hkListShape(hkShape *const *shapeArray, int numShapes);
+	hkListShape(hkShape *shapeArray[], int numShapes);
 #endif
 	hkListShape(bool finish) :
 		hkShapeCollection(finish),

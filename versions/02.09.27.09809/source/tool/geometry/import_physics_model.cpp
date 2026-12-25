@@ -22,6 +22,7 @@
 #include "tag_files/tag_groups.h"
 #include "tag_files/tag_import_definitions.h"
 #include "tool/animations/intermediate_animation.h"
+#include "tool/bulk_import/bulk_import_framework.h"
 #include "tool/geometry/import_physics_model.h"
 #include "tool/geometry/intermediate_geometry/intermediate_geometry.h"
 #include "tool/tool.h"
@@ -139,7 +140,8 @@ private:
 /* ---------- prototypes */
 
 static bool region_name_greater_than(void const *a, void const *b, void const *user_data);
-static bool parse_region_and_permutation(char const *material, char *region_name, unsigned long region_name_size, char *permutation_name, unsigned long permutation_name_size);
+static bool bulk_import_physics_model(char const *directory, char const *name, char const *message);
+bool parse_region_and_permutation(char const *material, char *region_name, unsigned long region_name_size, char *permutation_name, unsigned long permutation_name_size);
 long get_motion_type_for_shape(hkShape const *shape);
 static void mark_connected_nodes(s_physics_model_definition *physics_model, unsigned long *connected_nodes_bit_vector, long node_index);
 
@@ -151,6 +153,8 @@ short shape_type_from_pointer(hkShape const *shape);
 short shape_index_from_pointer(hkShape const *shape);
 
 /* ---------- globals */
+
+hkShape const *invalid_shape = (hkShape const *)NONE;
 
 import_definition physics_model_import_definitions[] =
 {
@@ -168,13 +172,13 @@ static bool region_name_greater_than(void const *a, void const *b, void const *u
 	return strcmp(string_id_get_string_const(region_a->name), string_id_get_string_const(region_b->name)) > 0;
 }
 
-static bool parse_region_and_permutation(char const *material, char *region_name, unsigned long region_name_size, char *permutation_name, unsigned long permutation_name_size)
+bool parse_region_and_permutation(char const *material, char *region_name, unsigned long region_name_size, char *permutation_name, unsigned long permutation_name_size)
 {
 	char const *source = material;
 	char permutation_buffer[k_maximum_intermediate_material_name_length];
 	char region_buffer[k_maximum_intermediate_material_name_length];
-	char *permutation = permutation_buffer;
 	char *region = region_buffer;
+	char *permutation = permutation_buffer;
 
 	match_assert(THIS_FILE, 535, strlen(material)<=k_maximum_intermediate_material_name_length);
 
@@ -213,8 +217,8 @@ static bool parse_region_and_permutation(char const *material, char *region_name
 	}
 	*region = 0;
 
-	csstrnzcpy(region_name, region_buffer[0] ? region_buffer : "default", region_name_size);
-	csstrnzcpy(permutation_name, permutation_buffer[0] ? permutation_buffer : "default", permutation_name_size);
+	csstrnzcpy(region_name, region_buffer[0] == 0 ? "default" : region_buffer, region_name_size);
+	csstrnzcpy(permutation_name, permutation_buffer[0] == 0 ? "default" : permutation_buffer, permutation_name_size);
 
 	return true;
 }
@@ -1214,14 +1218,14 @@ bool c_physics_model_engineer::add_materials_regions_and_permutations()
 
 bool c_physics_model_engineer::build_polyhedron_vertices(s_physics_model_polyhedron *polyhedron)
 {
+	bool success = true;
 	hkConvexVerticesShape *polyhedron_shape = &polyhedron->polyhedron_shape;
 
 	if (polyhedron_shape->m_rotatedVertices.useInternalStorage(polyhedron_shape->m_rotatedVertices.getSize()) && !polyhedron_shape->m_rotatedVertices.usesInternalStorage())
 	{
-		long vertex_count = polyhedron_shape->m_rotatedVertices.getSize();
-		hkArray<hkConvexVerticesShape::FourVectors> array(polyhedron_shape->m_rotatedVertices.getInternalStorage(), vertex_count, vertex_count);
+		hkArray<hkConvexVerticesShape::FourVectors> array(polyhedron_shape->m_rotatedVertices.getInternalStorage(), polyhedron_shape->m_rotatedVertices.getSize(), polyhedron_shape->m_rotatedVertices.getSize());
 
-		hkArray<hkConvexVerticesShape::FourVectors>::copy(array.begin(), polyhedron_shape->m_rotatedVertices.begin(), vertex_count);
+		hkArray<hkConvexVerticesShape::FourVectors>::copy(array.begin(), polyhedron_shape->m_rotatedVertices.begin(), polyhedron_shape->m_rotatedVertices.getSize());
 		array.swap(polyhedron_shape->m_rotatedVertices);
 	}
 
@@ -1235,20 +1239,23 @@ bool c_physics_model_engineer::build_polyhedron_vertices(s_physics_model_polyhed
 		if (!tag_block_resize(&m_physics_model->polyhedron_vertices, first_vertex_index + vertex_count))
 		{
 			error(_error_silent, "### ERROR couldn't add %d vertices for polyhedron '%s'", vertex_count, string_id_get_string_const(polyhedron->name));
-			return false;
+			success = false;
 		}
+		else
+		{
+			hkArray<hkConvexVerticesShape::FourVectors> array(TAG_BLOCK_GET_ELEMENT(&m_physics_model->polyhedron_vertices, first_vertex_index, hkConvexVerticesShape::FourVectors), vertex_count, vertex_count);
 
-		hkArray<hkConvexVerticesShape::FourVectors> array(TAG_BLOCK_GET_ELEMENT(&m_physics_model->polyhedron_vertices, first_vertex_index, hkConvexVerticesShape::FourVectors), vertex_count, vertex_count);
-
-		hkArray<hkConvexVerticesShape::FourVectors>::copy(array.begin(), polyhedron_shape->m_rotatedVertices.begin(), vertex_count);
-		array.swap(polyhedron_shape->m_rotatedVertices);
+			hkArray<hkConvexVerticesShape::FourVectors>::copy(array.begin(), polyhedron_shape->m_rotatedVertices.begin(), vertex_count);
+			array.swap(polyhedron_shape->m_rotatedVertices);
+		}
 	}
 
-	return true;
+	return success;
 }
 
 bool c_physics_model_engineer::build_polyhedron_planes(s_physics_model_polyhedron *polyhedron)
 {
+	bool success = true;
 	hkConvexVerticesShape *polyhedron_shape = &polyhedron->polyhedron_shape;
 	long plane_count = polyhedron_shape->m_planeEquations.getSize();
 	long first_plane_index = m_physics_model->polyhedron_planes.count;
@@ -1256,25 +1263,27 @@ bool c_physics_model_engineer::build_polyhedron_planes(s_physics_model_polyhedro
 	if (!tag_block_resize(&m_physics_model->polyhedron_planes, first_plane_index + plane_count))
 	{
 		error(_error_silent, "### ERROR couldn't add %d planes for polyhedron '%s'", plane_count, string_id_get_string_const(polyhedron->name));
-		return false;
+		success = false;
+	}
+	else
+	{
+		hkArray<hkVector4> array(TAG_BLOCK_GET_ELEMENT(&m_physics_model->polyhedron_planes, first_plane_index, hkVector4), plane_count, plane_count);
+
+		hkArray<hkVector4>::copy(array.begin(), polyhedron_shape->m_planeEquations.begin(), plane_count);
+		array.swap(polyhedron_shape->m_planeEquations);
 	}
 
-	hkArray<hkVector4> array(TAG_BLOCK_GET_ELEMENT(&m_physics_model->polyhedron_planes, first_plane_index, hkVector4), plane_count, plane_count);
-
-	hkArray<hkVector4>::copy(array.begin(), polyhedron_shape->m_planeEquations.begin(), plane_count);
-	array.swap(polyhedron_shape->m_planeEquations);
-
-	return true;
+	return success;
 }
 
 bool c_physics_model_engineer::build_list_child_shapes(hkListShape *list_shape)
 {
+	bool success = true;
 	if (list_shape->m_childInfo.useInternalStorage(list_shape->m_childInfo.getSize()) && !list_shape->m_childInfo.usesInternalStorage())
 	{
-		long child_count = list_shape->m_childInfo.getSize();
-		hkArray<hkListShape::ChildInfo> array(list_shape->m_childInfo.getInternalStorage(), child_count, child_count);
+		hkArray<hkListShape::ChildInfo> array(list_shape->m_childInfo.getInternalStorage(), list_shape->m_childInfo.getSize(), list_shape->m_childInfo.getSize());
 
-		hkArray<hkListShape::ChildInfo>::copy(array.begin(), list_shape->m_childInfo.begin(), child_count);
+		hkArray<hkListShape::ChildInfo>::copy(array.begin(), list_shape->m_childInfo.begin(), list_shape->m_childInfo.getSize());
 		array.swap(list_shape->m_childInfo);
 	}
 
@@ -1288,21 +1297,23 @@ bool c_physics_model_engineer::build_list_child_shapes(hkListShape *list_shape)
 		if (!tag_block_resize(&m_physics_model->list_shapes, first_child_index + child_count))
 		{
 			error(_error_silent, "### ERROR couldn't add %d child shapes for list", child_count);
-			return false;
+			success = false;
 		}
+		else
+		{
+			hkArray<hkListShape::ChildInfo> array(TAG_BLOCK_GET_ELEMENT(&m_physics_model->list_shapes, first_child_index, hkListShape::ChildInfo), child_count, child_count);
 
-		hkArray<hkListShape::ChildInfo> array(TAG_BLOCK_GET_ELEMENT(&m_physics_model->list_shapes, first_child_index, hkListShape::ChildInfo), child_count, child_count);
-
-		hkArray<hkListShape::ChildInfo>::copy(array.begin(), list_shape->m_childInfo.begin(), child_count);
-		array.swap(list_shape->m_childInfo);
+			hkArray<hkListShape::ChildInfo>::copy(array.begin(), list_shape->m_childInfo.begin(), child_count);
+			array.swap(list_shape->m_childInfo);
+		}
 	}
 
-	return true;
+	return success;
 }
 
 hkShape const *c_physics_model_engineer::build_rigid_body_shape(s_rigid_body_blueprint const *rigid_body_blueprint, real_point3d *bounding_sphere_offset, real *bounding_sphere_radius, long *motion_type)
 {
-	hkShape const *result = (hkShape const *)NONE;
+	hkShape const *result = invalid_shape;
 
 	match_assert(THIS_FILE, 1606, bounding_sphere_offset!=NULL);
 	match_assert(THIS_FILE, 1607, bounding_sphere_radius!=NULL);
@@ -1312,9 +1323,13 @@ hkShape const *c_physics_model_engineer::build_rigid_body_shape(s_rigid_body_blu
 	if (rigid_body_blueprint->shapes.count == 1)
 	{
 		hkShape const *shape;
+		short shape_type;
+		short shape_index;
 
 		result = *rigid_body_blueprint->shapes.get_element(0);
-		shape = physics_model_get_shape_from_type_and_index(m_physics_model, shape_type_from_pointer(result), shape_index_from_pointer(result));
+		shape_type = shape_type_from_pointer(result);
+		shape_index = shape_index_from_pointer(result);
+		shape = physics_model_get_shape_from_type_and_index(m_physics_model, shape_type, shape_index);
 
 		if (shape->getType() == HK_SHAPE_TRANSFORM)
 		{
@@ -1354,7 +1369,11 @@ hkShape const *c_physics_model_engineer::build_rigid_body_shape(s_rigid_body_blu
 
 			if (build_list_child_shapes(list_shape))
 			{
-				if (!list_shape->m_childInfo.usesInternalStorage())
+				if (list_shape->m_childInfo.usesInternalStorage())
+				{
+					result = shape_pointer_from_type_and_index(_physics_shape_type_list, (short)list_index);
+				}
+				else
 				{
 					hkMoppFitToleranceRequirements requirements;
 					hkMoppCode *mopp_code;
@@ -1390,16 +1409,12 @@ hkShape const *c_physics_model_engineer::build_rigid_body_shape(s_rigid_body_blu
 
 					mopp_code->removeReference();
 				}
-				else
-				{
-					result = shape_pointer_from_type_and_index(_physics_shape_type_list, (short)list_index);
-				}
 
 				*bounding_sphere_offset = *global_origin3d;
 				*bounding_sphere_radius = calculate_havok_shape_bounding_sphere_radius(list_shape);
 				*motion_type = get_motion_type_for_shape(list_shape);
 
-				if (result != (hkShape const *)NONE)
+				if (result != invalid_shape)
 				{
 					for (long shape_index = 0; shape_index < rigid_body_blueprint->shapes.count; shape_index++)
 					{
@@ -1442,7 +1457,7 @@ bool c_physics_model_engineer::build_rigid_bodies()
 			rigid_body->permutation_index = (short)rigid_body_blueprint->permutation_index;
 			rigid_body->shape = build_rigid_body_shape(rigid_body_blueprint, &bounding_sphere_offset, &bounding_sphere_radius, &motion_type);
 
-			if (rigid_body->shape == (hkShape const *)NONE)
+			if (rigid_body->shape == invalid_shape)
 			{
 				error(_error_silent, "rigid body has invalid shape");
 				success = false;
@@ -1580,9 +1595,10 @@ c_physics_model_engineer::c_physics_model_engineer(long physics_model_index, lon
 bool c_physics_model_engineer::add_spheres()
 {
 	bool success = true;
-	char const *error_string = NULL;
 
 	progress_new("adding spheres");
+
+	char const *error_string = NULL;
 
 	for (long sphere_index = 0; !error_string && sphere_index < m_geometry->spheres.count; sphere_index++)
 	{
@@ -1590,12 +1606,7 @@ bool c_physics_model_engineer::add_spheres()
 
 		progress_update(sphere_index, m_geometry->spheres.count);
 
-		if (source_sphere->radius <= 0.0f)
-		{
-			error_string = "can not import spheres with radius less than or equal to 0";
-			success = false;
-		}
-		else
+		if (source_sphere->radius > 0.0f)
 		{
 			long selected_multi_sphere_blueprint_index = m_multi_sphere_blueprints.new_element_index();
 			s_multi_sphere_blueprint *new_blueprint = m_multi_sphere_blueprints.get_element(selected_multi_sphere_blueprint_index);
@@ -1615,6 +1626,11 @@ bool c_physics_model_engineer::add_spheres()
 				hkVector4_from_real_point3d(&point, &matrix.position);
 				point(3) = source_sphere->radius;
 			}
+		}
+		else
+		{
+			error_string = "can not import spheres with radius less than or equal to 0";
+			success = false;
 		}
 	}
 
@@ -1648,17 +1664,17 @@ bool c_physics_model_engineer::add_spheres()
 				sphere->sphere_shape.removeReference();
 				hkTransform_from_matrix4x3(&sphere->transform_shape.getTransform(), &matrix);
 
-				if (csstricmp(multi_sphere_blueprint->name, "null"))
+				if (!csstricmp(multi_sphere_blueprint->name, "null"))
+				{
+					tag_block_resize(&m_physics_model->spheres, m_physics_model->spheres.count - 1);
+				}
+				else
 				{
 					if (!build_primitive(_physics_shape_type_sphere, (short)new_sphere_index++, sphere, multi_sphere_blueprint->name, multi_sphere_blueprint->material_index, multi_sphere_blueprint->node_index, &sphere->transform_shape))
 					{
 						success = false;
 						break;
 					}
-				}
-				else
-				{
-					tag_block_resize(&m_physics_model->spheres, m_physics_model->spheres.count - 1);
 				}
 			}
 			else
@@ -1676,17 +1692,17 @@ bool c_physics_model_engineer::add_spheres()
 
 				new(&multi_sphere->multi_sphere_shape) c_multi_sphere_shape(multi_sphere_blueprint->m_points.get_elements(), multi_sphere_blueprint->m_points.count);
 
-				if (csstricmp(multi_sphere_blueprint->name, "null"))
+				if (!csstricmp(multi_sphere_blueprint->name, "null"))
+				{
+					tag_block_resize(&m_physics_model->multi_spheres, m_physics_model->multi_spheres.count - 1);
+				}
+				else
 				{
 					if (!build_primitive(_physics_shape_type_multi_sphere, (short)new_multi_sphere_index++, multi_sphere, multi_sphere_blueprint->name, multi_sphere_blueprint->material_index, multi_sphere_blueprint->node_index, &multi_sphere->multi_sphere_shape))
 					{
 						success = false;
 						break;
 					}
-				}
-				else
-				{
-					tag_block_resize(&m_physics_model->multi_spheres, m_physics_model->multi_spheres.count - 1);
 				}
 			}
 		}
@@ -1811,14 +1827,16 @@ bool c_physics_model_engineer::add_triangle(intermediate_convex_shape const *con
 		{
 			real_matrix4x3 matrix;
 			real_point3d point;
-			hkVector4 vertices[3];
+			hkVector4 vertex0;
+			hkVector4 vertex1;
+			hkVector4 vertex2;
 
 			matrix4x3_from_orientation(&matrix, &convex_shape->orientation);
-			hkVector4_from_real_point3d(&vertices[0], matrix4x3_transform_point(&matrix, convex_shape->points.get_element(0), &point));
-			hkVector4_from_real_point3d(&vertices[1], matrix4x3_transform_point(&matrix, convex_shape->points.get_element(1), &point));
-			hkVector4_from_real_point3d(&vertices[2], matrix4x3_transform_point(&matrix, convex_shape->points.get_element(2), &point));
+			hkVector4_from_real_point3d(&vertex0, matrix4x3_transform_point(&matrix, convex_shape->points.get_element(0), &point));
+			hkVector4_from_real_point3d(&vertex1, matrix4x3_transform_point(&matrix, convex_shape->points.get_element(1), &point));
+			hkVector4_from_real_point3d(&vertex2, matrix4x3_transform_point(&matrix, convex_shape->points.get_element(2), &point));
 
-			new(&triangle->triangle_shape) hkTriangleShape(vertices[0], vertices[1], vertices[2]);
+			new(&triangle->triangle_shape) hkTriangleShape(vertex0, vertex1, vertex2);
 		}
 		triangle->triangle_shape.setRadius(0.0f);
 
@@ -1833,12 +1851,13 @@ bool c_physics_model_engineer::add_triangle(intermediate_convex_shape const *con
 
 bool c_physics_model_engineer::add_polyhedron(intermediate_convex_shape const *convex_shape)
 {
-	bool success = false;
+	bool success = true;
 	long polyhedron_index = tag_block_add_element(&m_physics_model->polyhedra);
 
 	if (polyhedron_index == NONE)
 	{
 		error(_error_silent, "couldn't add polyhedron '%s'", convex_shape->name);
+		success = false;
 	}
 	else
 	{
@@ -1854,6 +1873,7 @@ bool c_physics_model_engineer::add_polyhedron(intermediate_convex_shape const *c
 		if (!hkGeometryUtil::computePlanesFromVertices((float const *)points.get_elements(), points.count, sizeof(real_point3d), construction_info.m_planeEquations, construction_info.m_vertices))
 		{
 			error(_error_silent, "couldn't compute convex hull for polyhedron '%s'", convex_shape->name);
+			success = false;
 		}
 		else
 		{
@@ -1949,6 +1969,22 @@ void import_physics_model(char **arguments)
 	{
 		havok_memory_update_initialize();
 	}
+}
+
+static bool bulk_import_physics_model(char const *directory, char const *name, char const *message)
+{
+	char path[512];
+	char *arguments = path;
+
+	csnzprintf(path, sizeof(path), "%s\\%s", directory, name);
+	import_physics_model(&arguments);
+
+	return true;
+}
+
+void bulk_physics(char **arguments)
+{
+	bulk_import(arguments[0], bulk_import_physics_model);
 }
 
 bool c_physics_model_engineer::add_triangles_and_polyhedra()

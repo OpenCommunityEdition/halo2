@@ -883,7 +883,7 @@ void connected_plane_builder::move_point_multiplane(moved_point *point, array_te
 		plane_equations.element(index) = plane->original_plane;
 
 		error = fabs(plane3d_distance_to_point(&plane->original_plane, &point->original_position));
-		point->original_error = MAX(point->original_error, error);
+		point->original_error = MAX(error, point->original_error);
 	}
 
 	if (least_squares_find_point_on_planes(&plane_equations, &point->original_position, &point->solution_position))
@@ -895,7 +895,7 @@ void connected_plane_builder::move_point_multiplane(moved_point *point, array_te
 			planar_geometry const *plane = planes.get_element(plane_indices->element(index));
 			real error = fabs(plane3d_distance_to_point(&plane->original_plane, &point->solution_position));
 
-			point->solution_error = MAX(point->solution_error, error);
+			point->solution_error = MAX(error, point->solution_error);
 		}
 
 		match_assert(THIS_FILE, 3701, point->solution_error <= 10.0f * point->original_error);
@@ -2927,6 +2927,20 @@ long connected_plane_builder::generate_starting_plane(long triangle_index)
 	plane->triangle_indices.new_element() = triangle_index;
 	diagnostics.triangle_count++;
 
+	if (plane_index == NONE)
+	{
+		error(_error_silent, "DEBUG PLANE %d: generate_starting_plane tri #%d plane (%f %f %f / %f) %s %s",
+			plane_index,
+			triangle_index,
+			plane->original_plane.n.i,
+			plane->original_plane.n.j,
+			plane->original_plane.n.k,
+			plane->original_plane.d,
+			plane->rigid ? "RIGID" : "SKINNED",
+			plane->enforced ? "ENFORCED" : "NON-ENFORCED");
+		plane->debug = true;
+	}
+
 	return plane_index;
 }
 
@@ -3707,7 +3721,7 @@ long connected_plane_builder::merge_plane_in_bucket(long plane_index, plane_merg
 			real_vector3d const *normal = &merge_info->plane.n;
 			real normal_cosine = dot_product3d(&entry->merge_info.plane.n, normal);
 			double normal_cosine_tolerance = cos(merge_plane_normal_angle_tolerance[portal]);
-			bool normals_match = normal_cosine > normal_cosine_tolerance || normal_cosine < -normal_cosine_tolerance;
+			bool normals_match = normal_cosine > normal_cosine_tolerance || -normal_cosine_tolerance > normal_cosine;
 
 			if (normals_match)
 			{
@@ -4107,7 +4121,7 @@ void connected_plane_builder::detach_incorrect_triangles()
 			for (i = 0; i < k_vertices_per_triangle_count; i++)
 			{
 				real_point3d const *position = &points[i]->position;
-				double error = fabs(plane3d_distance_to_point(&new_plane->plane, position));
+				real error = fabs(plane3d_distance_to_point(&new_plane->plane, position));
 
 				triangle_error = MAX(triangle_error, error);
 			}

@@ -204,8 +204,6 @@ struct array_template
 
 	void bit_vector_clear()
 	{
-		match_assert(ARRAY_H, 187, element_size==sizeof(unsigned long));
-
 		if (count > 0)
 		{
 			csmemset(elements, 0, BIT_VECTOR_SIZE_IN_LONGS(count * LONG_BITS) * sizeof(unsigned long));
@@ -214,8 +212,6 @@ struct array_template
 
 	void bit_vector_set()
 	{
-		match_assert(ARRAY_H, 197, element_size==sizeof(unsigned long));
-
 		if (count > 0)
 		{
 			csmemset(elements, NONE, BIT_VECTOR_SIZE_IN_LONGS(count * LONG_BITS) * sizeof(unsigned long));

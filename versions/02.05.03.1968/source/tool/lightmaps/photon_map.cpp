@@ -358,18 +358,17 @@ static void median_split(s_photon **photons, long start_index, long end_index, l
 
 static void balance_segment(s_photon **balanced_photons, s_photon **photons, long index, long start_index, long end_index, real_rectangle3d *bounds)
 {
-	long photon_count = end_index - start_index + 1;
 	long median_index = 1;
 	long axis;
 	real_rectangle3d lower_bounds;
 	real_rectangle3d upper_bounds;
 
-	while (4 * median_index <= photon_count)
+	while (4 * median_index <= end_index - start_index + 1)
 	{
 		median_index += median_index;
 	}
 
-	if (3 * median_index <= photon_count)
+	if (3 * median_index <= end_index - start_index + 1)
 	{
 		median_index = start_index + 2 * median_index - 1;
 	}

@@ -9869,3 +9869,4 @@ _global_parse_error = 0x008619E8 intermediate_animation.obj size:0x4
 _sound_encoding_oo_channel_counts = 0x00738650 sound_definitions.obj size:0x8
 _sound_compression_samples_per_byte = 0x00738658 sound_definitions.obj size:0x10
 _oo_unsigned_char_max = 0x00738668 sound_definitions.obj size:0x4
+outside 0x0075B78C hs_compile.obj ?hs_tag_reference_type_group_tags@@3QBJB -0x74

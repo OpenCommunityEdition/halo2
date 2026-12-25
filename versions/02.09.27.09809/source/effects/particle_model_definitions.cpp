@@ -477,8 +477,8 @@ void c_particle_model_definition::add_indices(
 {
 	long first_index = m_indices.count;
 
-	match_assert(THIS_FILE, 540, indices!=NULL);
-	match_assert(THIS_FILE, 541, count>= 0);
+	match_assert(THIS_FILE, 539, indices!=NULL);
+	match_assert(THIS_FILE, 540, count>= 0);
 
 	tag_block_resize(&m_indices, m_indices.count + count);
 	if (count > 0)
@@ -643,7 +643,7 @@ bool c_particle_model_definition::postprocess(
 		if (get_runtime_platform_type() == _runtime_platform_xbox)
 		{
 			geometry_section_build_block_info(tag_index, &definition->m_cached_data, &definition->m_geometry_block_info);
-			geometry_section_prepare_for_cache(tag_index, definition, sizeof(c_particle_model_definition), &definition->m_cached_data, &definition->m_geometry_block_info, NONE, NULL);
+			geometry_section_prepare_for_cache(tag_index, definition, sizeof(c_particle_model_definition), &definition->m_cached_data, &definition->m_geometry_block_info, _tag_file_cache_invalid, NULL);
 		}
 
 		definition->m_scale_x.postprocess(true);

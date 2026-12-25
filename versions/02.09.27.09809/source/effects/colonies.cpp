@@ -2954,7 +2954,7 @@ static void floaters_update(real delta_time)
 					real normal_velocity = dot_product3d(&floater->velocity, &collision.plane.n);
 
 					floater->position = collision.point;
-					point_from_line3d((real_point3d *)&floater->velocity, &collision.plane.n, -normal_velocity * (1.0f + elasticity), (real_point3d *)&floater->velocity);
+					point_from_line3d((real_point3d *)&floater->velocity, &collision.plane.n, (-normal_velocity * (1.0f + elasticity)), (real_point3d *)&floater->velocity);
 
 					scale_vector3d(&floater->velocity, (1.0f - collision.t) * delta_time, &vector);
 					if (collision_test_vector(_collision_test_for_colony_floater_slide_flags, &floater->position, &vector, NONE, NONE, &collision))

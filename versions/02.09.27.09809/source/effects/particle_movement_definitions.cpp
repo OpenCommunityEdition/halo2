@@ -100,7 +100,7 @@ TAG_GROUP(particle_physics, PARTICLE_MOVEMENT_DEFINITION_TAG, 1, sizeof(c_partic
 };
 
 /* the order in which the controllers of a definition work */
-static long const particle_controller_order[c_particle_controller::k_type_count] =
+static long particle_controller_order[c_particle_controller::k_type_count] =
 {
 	c_particle_controller::_type_wind,
 	c_particle_controller::_type_flocking,
@@ -805,29 +805,27 @@ c_particle_property *c_particle_movement_definition::add_property(
 	{
 		parameter = controller->add_parameter(parameter_id);
 
-		if (!parameter)
+		if (parameter)
 		{
-			return NULL;
-		}
+			c_particle_property const *template_property = find_template_property(type, parameter_id);
 
-		c_particle_property const *template_property = find_template_property(type, parameter_id);
+			if (template_property)
+			{
+				parameter->get_property().duplicate(template_property);
+			}
+			else
+			{
+				c_function_definition &function = parameter->get_property().get_function();
 
-		if (template_property)
-		{
-			parameter->get_property().duplicate(template_property);
-		}
-		else
-		{
-			c_function_definition &function = parameter->get_property().get_function();
-
-			function.set_function_type(c_function_definition::_function_type_constant);
-			function.set_ranged(false);
-			function.set_clamp_range_min(1.0f);
-			function.set_clamp_range_max(1.0f);
+				function.set_function_type(c_function_definition::_function_type_constant);
+				function.set_ranged(false);
+				function.set_clamp_range_min(1.0f);
+				function.set_clamp_range_max(1.0f);
+			}
 		}
 	}
 
-	return &parameter->get_property();
+	return parameter ? &parameter->get_property() : NULL;
 }
 
 void c_particle_movement_definition::delete_property(
@@ -853,25 +851,27 @@ void c_particle_movement_definition::sort_properties(
 	}
 }
 
-static inline long particle_controller_get_order(
-	long type)
-{
-	long order = 0;
-
-	while (particle_controller_order[order] != type && order < NUMBEROF(particle_controller_order))
-	{
-		order++;
-	}
-
-	return order;
-}
-
 bool __cdecl c_particle_controller::sort_function(
 	void const *a,
 	void const *b,
 	void const *data)
 {
-	return particle_controller_get_order(((c_particle_controller const *)a)->get_type()) > particle_controller_get_order(((c_particle_controller const *)b)->get_type());
+	c_particle_controller const *controller_a = (c_particle_controller const *)a;
+	c_particle_controller const *controller_b = (c_particle_controller const *)b;
+	long order_a = 0;
+	long order_b = 0;
+
+	while (particle_controller_order[order_a] != controller_a->get_type() && order_a < NUMBEROF(particle_controller_order))
+	{
+		order_a++;
+	}
+
+	while (particle_controller_order[order_b] != controller_b->get_type() && order_b < NUMBEROF(particle_controller_order))
+	{
+		order_b++;
+	}
+
+	return order_a > order_b;
 }
 
 void c_particle_movement_definition::sort_controllers(void)
@@ -887,9 +887,11 @@ void c_particle_movement_definition::delete_controller(
 {
 	c_particle_controller *controller = find_controller(type);
 
-	if (controller && m_controllers.address)
+	c_particle_controller *controllers = (c_particle_controller *)m_controllers.address;
+
+	if (controller && controllers)
 	{
-		tag_block_delete_element(&m_controllers, controller - (c_particle_controller *)m_controllers.address);
+		tag_block_delete_element(&m_controllers, controller - controllers);
 	}
 }
 

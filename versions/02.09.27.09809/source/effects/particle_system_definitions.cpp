@@ -581,7 +581,7 @@ char *c_particle_system_definition::format(
 {
 	c_particle_system_definition const *definition = TAG_BLOCK_GET_ELEMENT(block, element_index, c_particle_system_definition const);
 
-	if (strlen(definition->m_particle.name) != 0)
+	if (strlen(definition->m_particle.name) > 0)
 	{
 		csstrnzcpy(string, tag_name_strip_path(definition->m_particle.name), string_size);
 	}
@@ -625,7 +625,7 @@ bool c_particle_system_definition::postprocess(
 
 			if (realcmp(definition->m_lod_in_feather_distance, 0.0f))
 			{
-				definition->m_lod_in_feather_distance = interpolate_linear(1.0f, 3.0f, density);
+				definition->m_lod_in_feather_distance = (1.0f - density) * 1.0f + density * 3.0f;
 			}
 		}
 

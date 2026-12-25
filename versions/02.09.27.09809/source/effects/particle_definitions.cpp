@@ -566,46 +566,51 @@ bool c_particle_definition::postprocess(
 	{
 		c_particle_definition *definition = (c_particle_definition *)tag_get(PARTICLE_DEFINITION_TAG, tag_index);
 
+		bool success = false;
+
 		if (definition->m_shader_template.index != NONE)
 		{
-			if (shader_postprocess(tag_index, &definition->m_shader_parameters, definition->m_shader_template.index, 0, &definition->m_postprocess_definition))
-			{
-				/* a particle that is never visible was not meant */
-				c_function_definition &alpha = definition->m_alpha.get_function();
-
-				if (realcmp(alpha.get_clamp_range_min(), 0.0f) && realcmp(alpha.get_clamp_range_max(), 0.0f))
-				{
-					alpha.set_function_type(c_function_definition::_function_type_constant);
-					alpha.set_ranged(false);
-					alpha.set_clamp_range_min(1.0f);
-					alpha.set_clamp_range_max(1.0f);
-				}
-
-				definition->m_alpha.postprocess(true);
-				definition->m_color.postprocess(false);
-				definition->m_frame_index.postprocess(true);
-				definition->m_rotation.postprocess(true);
-				definition->m_scale.postprocess(true);
-				definition->m_used_particle_states = 0;
-				definition->m_unknown_flags = 0;
-				definition->m_used_particle_states |= definition->m_alpha.get_used_particle_states();
-				definition->m_used_particle_states |= definition->m_color.get_used_particle_states();
-				definition->m_used_particle_states |= definition->m_frame_index.get_used_particle_states();
-				definition->m_used_particle_states |= definition->m_rotation.get_used_particle_states();
-				definition->m_used_particle_states |= definition->m_scale.get_used_particle_states();
-				definition->calculate_runtime_sprite();
-				return definition->m_postprocess_definition.count > 0;
-			}
+			success = shader_postprocess(tag_index, &definition->m_shader_parameters, definition->m_shader_template.index, 0, &definition->m_postprocess_definition);
 		}
 		else
 		{
 			error(_error_silent, "###ERROR particle '%s' does not have a shader template", tag_get_name(tag_index));
 		}
 
-		definition->m_used_particle_states = 0;
-		definition->m_unknown_flags = 0;
+		if (success)
+		{
+			/* a particle that is never visible was not meant */
+			c_function_definition &alpha = definition->m_alpha.get_function();
 
-		return false;
+			if (realcmp(alpha.get_clamp_range_min(), 0.0f) && realcmp(alpha.get_clamp_range_max(), 0.0f))
+			{
+				alpha.set_function_type(c_function_definition::_function_type_constant);
+				alpha.set_ranged(false);
+				alpha.set_clamp_range_min(1.0f);
+				alpha.set_clamp_range_max(1.0f);
+			}
+
+			definition->m_alpha.postprocess(true);
+			definition->m_color.postprocess(false);
+			definition->m_frame_index.postprocess(true);
+			definition->m_rotation.postprocess(true);
+			definition->m_scale.postprocess(true);
+			definition->m_used_particle_states = 0;
+			definition->m_unknown_flags = 0;
+			definition->m_used_particle_states |= definition->m_alpha.get_used_particle_states();
+			definition->m_used_particle_states |= definition->m_color.get_used_particle_states();
+			definition->m_used_particle_states |= definition->m_frame_index.get_used_particle_states();
+			definition->m_used_particle_states |= definition->m_rotation.get_used_particle_states();
+			definition->m_used_particle_states |= definition->m_scale.get_used_particle_states();
+			definition->calculate_runtime_sprite();
+		}
+		else
+		{
+			definition->m_used_particle_states = 0;
+			definition->m_unknown_flags = 0;
+		}
+
+		return success && definition->m_postprocess_definition.count > 0;
 	}
 
 	return true;
@@ -630,6 +635,7 @@ long c_particle_definition::get_vertex_shader_index(void) const
 	case 4:
 		vertex_shader_index = 11;
 		break;
+	case 0:
 	default:
 		vertex_shader_index = 7;
 		break;

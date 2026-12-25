@@ -334,7 +334,7 @@ void player_telefrag_effect_start(long user_index, real scale)
 		csmemset(&camera_shake, 0, sizeof(camera_shake));
 
 		camera_shake.duration = 1.0f;
-		camera_shake.random_translation_magnitude = (real)(scale * 0.01);
+		camera_shake.random_translation_magnitude = scale * 0.01;
 		camera_shake.periodic_period = 1.0f;
 
 		screen_flash.type = _screen_flash_type_lighten;
@@ -691,8 +691,8 @@ void player_effect_apply_camera_effect_matrix(long user_index, real_matrix4x3 *m
 					real_vector3d axis;
 
 					cross_product3d(global_up3d, &datum->direction, &axis);
-					matrix4x3_rotation_from_axis_and_angle(&impulse_matrix, &axis, sine(scale * impulse->temporary_rotation), cosine((scale * impulse->temporary_rotation)));
-					scale_vector3d(&datum->direction, (scale * impulse->temporary_translation), (real_vector3d *)&impulse_matrix.position);
+					matrix4x3_rotation_from_axis_and_angle(&impulse_matrix, &axis, sine(scale * impulse->temporary_rotation), cosine(scale * impulse->temporary_rotation));
+					scale_vector3d(&datum->direction, scale * impulse->temporary_translation, (real_vector3d *)&impulse_matrix.position);
 					point_from_line3d(&impulse_matrix.position, &datum->jitter, scale, &impulse_matrix.position);
 				}
 

@@ -23,7 +23,6 @@ struct sound_preferences
 	short virtual_source_counts[k_number_of_sound_channel_source_types];
 	short physical_3d_voice_count;
 	short virtual_3d_voice_count;
-	short virtual_3d_voice_count;
 };
 
 /* ---------- prototypes */

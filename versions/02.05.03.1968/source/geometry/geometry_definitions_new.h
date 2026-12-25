@@ -13,6 +13,12 @@
 
 enum
 {
+	MAXIMUM_SHARED_EDGES_PER_GEOMETRY_SECTION = 16384,
+	MAXIMUM_SHARED_EDGE_GROUPS_PER_GEOMETRY_SECTION = 512
+};
+
+enum
+{
 	_geometry_classification_worldspace = 0,
 	_geometry_classification_rigid,
 	_geometry_classification_rigid_boned,
@@ -341,6 +347,7 @@ struct geometry_vertex_buffer_interface
 
 #ifdef TAG_BUILD
 extern enum_definition global_geometry_classification_enum_definition;
+extern tag_block_definition global_geometry_compression_info_block;
 extern tag_block_definition global_geometry_material_block;
 extern tag_block_definition global_geometry_section_raw_vertex_block;
 extern tag_struct_definition global_geometry_section_struct;

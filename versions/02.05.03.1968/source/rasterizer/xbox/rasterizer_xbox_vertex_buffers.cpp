@@ -16,14 +16,6 @@
 
 #define THIS_FILE "\\prophets\\source\\rasterizer\\xbox\\rasterizer_xbox_vertex_buffers.cpp"
 
-enum e_triangle_buffer_type
-{
-	_triangle_buffer_type_triangles= 0,
-	_triangle_buffer_type_precompiled_strip,
-
-	k_number_of_triangle_buffer_types
-};
-
 /* ---------- macros */
 
 #define D3DCALL(success, call, line) \
@@ -38,16 +30,6 @@ enum e_triangle_buffer_type
 			rasterizer_error(result, #call); \
 		} \
 	}
-
-/* ---------- structures */
-
-struct triangle_buffer
-{
-	short type;
-	long count;
-	void const *triangles;
-	void *hardware_format;
-};
 
 /* ---------- public code */
 

@@ -6,10 +6,29 @@
 
 #include "cseries/cseries.h"
 
+/* ---------- constants */
+
+enum e_triangle_buffer_type
+{
+	_triangle_buffer_type_triangles= 0,
+	_triangle_buffer_type_precompiled_strip,
+
+	k_number_of_triangle_buffer_types
+};
+
 /* ---------- forward declarations */
 
 struct rasterizer_vertex_buffer;
-struct triangle_buffer;
+
+/* ---------- types */
+
+struct triangle_buffer
+{
+	short type;
+	long count;
+	void const *triangles;
+	void *hardware_format;
+};
 
 /* ---------- prototypes */
 

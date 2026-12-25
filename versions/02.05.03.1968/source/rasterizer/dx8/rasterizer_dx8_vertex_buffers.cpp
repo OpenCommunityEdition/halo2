@@ -14,24 +14,6 @@
 
 #define THIS_FILE "\\prophets\\source\\rasterizer\\dx8\\rasterizer_dx8_vertex_buffers.cpp"
 
-enum e_triangle_buffer_type
-{
-	_triangle_buffer_type_triangles= 0,
-	_triangle_buffer_type_precompiled_strip,
-
-	k_number_of_triangle_buffer_types
-};
-
-/* ---------- structures */
-
-struct triangle_buffer
-{
-	short type;
-	long count;
-	void const *triangles;
-	void *hardware_format;
-};
-
 /* ---------- globals */
 
 static rasterizer_vertex_buffer *current_lock_vertex_buffer= NULL;

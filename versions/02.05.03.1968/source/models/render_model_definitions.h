@@ -16,13 +16,22 @@ enum
 {
 	MAXIMUM_NODES_PER_MODEL = 255,
 	MAXIMUM_REGIONS_PER_MODEL = 16,
+	MAXIMUM_PERMUTATIONS_PER_MODEL_REGION = 32,
+	MAXIMUM_SECTIONS_PER_RENDER_MODEL = 3072,
+	MAXIMUM_NODES_PER_RENDER_MODEL_SECTION = 36,
+	MAXIMUM_DSQ_VERTICES_PER_RENDER_MODEL_SECTION = 65536,
+	MAXIMUM_DSQ_STRIP_INDICES_PER_RENDER_MODEL_SECTION = 262144,
+	MAXIMUM_DSQ_SILHOUETTE_QUADS_PER_RENDER_MODEL_SECTION = 65536,
+	MAXIMUM_MARKER_GROUPS_PER_RENDER_MODEL = 4096,
+	MAXIMUM_MARKERS_PER_RENDER_MODEL_MARKER_GROUP = 256,
 	NUMBER_OF_GEOMETRY_DETAIL_LEVELS = 6
 };
 
 enum
 {
-	_render_model_force_carmack_reverse_bit = 1,
-	_render_model_force_node_maps_bit
+	_render_model_unused_bit = 0,
+	_render_model_force_carmack_reverse_bit,
+	NUMBER_OF_RENDER_MODEL_FLAGS
 };
 
 /* These index section_indices; the sixth level is never used by name. */
@@ -79,21 +88,16 @@ struct render_model_definition
 	/* geometry_material */
 	tag_block materials;
 
+	/* error_report_category */
 	tag_block errors;
-	real dont_draw_over_cosine_angle;
-
-	/* prt_info */
-	tag_block prt_info;
-
-	/* render_model_section_render_leaves */
-	tag_block section_render_leaves;
+	byte padb8[4];
 };
 
 struct render_model_region
 {
 	c_old_string_id name;
 	short node_map_offset_OLD;
-	short node_map_size_OLD;
+	word node_map_size_OLD;
 
 	/* render_model_permutation */
 	tag_block permutations;
@@ -150,7 +154,7 @@ struct render_model_dsq_info
 
 	word carmack_silhouette_quad_count;
 	word pad26;
-	byte pad28[4];
+	void *runtime_strip_index_buffer;
 };
 
 /* Loaded by the geometry cache. */
@@ -245,63 +249,6 @@ struct render_model_marker
 	byte pad03;
 	real_point3d translation;
 	real_quaternion rotation;
-};
-
-struct render_model_section_render_leaves
-{
-	/* render_model_node_render_leaves */
-	tag_block node_render_leaves;
-};
-
-struct render_model_node_render_leaves
-{
-	/* structure_leaf */
-	tag_block leaves;
-
-	/* structure_surface_reference */
-	tag_block surface_references;
-};
-
-/* What precomputed radiance transfer needs. */
-struct prt_info
-{
-	short sh_order;
-	short number_of_clusters;
-	short pca_vectors_per_cluster;
-	short number_of_rays;
-	short number_of_bounces;
-	short subsurface_scattering_material_index;
-	real length_scale;
-	short number_of_lods_in_model;
-	word pad12;
-
-	/* prt_lod_info */
-	tag_block lod_info;
-
-	/* real */
-	tag_block cluster_basis;
-
-	/* real */
-	tag_block raw_pca_data;
-
-	/* rasterizer_vertex_buffer */
-	tag_block vertex_buffers;
-
-	geometry_block_info block_info;
-};
-
-struct prt_lod_info
-{
-	long cluster_offset;
-
-	/* prt_section_info */
-	tag_block section_info;
-};
-
-struct prt_section_info
-{
-	long section_index;
-	long pca_data_offset;
 };
 
 /* ---------- prototypes */

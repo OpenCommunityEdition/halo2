@@ -326,6 +326,7 @@ static void intermediate_animation_actor__build_worldspace_info(intermediate_ani
 void intermediate_animation_node__correct_compressed_info(intermediate_animation *animation, intermediate_animation_actor *actor, short node_index)
 {
 	intermediate_animation_actor_node *node = &actor->nodes[node_index];
+	intermediate_animation_actor_node *child_node;
 	short child_node_index;
 	long frame_index;
 
@@ -346,15 +347,17 @@ void intermediate_animation_node__correct_compressed_info(intermediate_animation
 		}
 	}
 
-	for (child_node_index = node->first_child_node_index; child_node_index!=NONE; child_node_index = actor->nodes[child_node_index].next_sibling_node_index)
+	for (child_node_index = node->first_child_node_index; child_node_index!=NONE; child_node_index = child_node->next_sibling_node_index)
 	{
+		child_node = &actor->nodes[child_node_index];
+
 		if (BIT_VECTOR_TEST_FLAG(animation->animation->nodes_with_rotation_flags, child_node_index))
 		{
 			for (frame_index = 0; frame_index<actor->frames.count; frame_index++)
 			{
 				intermediate_animation_frame *frame = &actor->frames[frame_index];
 				intermediate_animation_frame_node *frame_node = &frame->nodes[node_index];
-				intermediate_animation_frame_node *child_frame_node = &frame->nodes[child_node_index];
+				intermediate_animation_frame_node *child_frame_node;
 				real_vector3d original_vector;
 				real_vector3d compressed_vector;
 
@@ -363,6 +366,7 @@ void intermediate_animation_node__correct_compressed_info(intermediate_animation
 					matrix4x3_multiply(&frame->nodes[node->parent_node_index].compressed_world_matrix, &frame_node->compressed_local_matrix, &frame_node->compressed_world_matrix);
 				}
 
+				child_frame_node = &frame->nodes[child_node_index];
 				matrix4x3_multiply(&frame_node->compressed_world_matrix, &child_frame_node->compressed_local_matrix, &child_frame_node->compressed_world_matrix);
 				matrix4x3_inverse_transform_point(&frame_node->compressed_world_matrix, &child_frame_node->world_matrix.position, (real_point3d *)&original_vector);
 				matrix4x3_inverse_transform_point(&frame_node->compressed_world_matrix, &child_frame_node->compressed_world_matrix.position, (real_point3d *)&compressed_vector);
@@ -918,7 +922,7 @@ bool intermediate_animation__frame_compressed_data(animation *animation, interme
 static bool intermediate_animation_node__compress_builder(intermediate_animation *animation, intermediate_animation_actor *actor, short node_index, intermediate_animation_keyframe_tolerance const *tolerance)
 {
 	intermediate_animation_actor_node *node;
-	bool success = true;
+	bool success;
 	short stream_type;
 
 	match_assert(THIS_FILE, 2119, animation);
@@ -926,6 +930,8 @@ static bool intermediate_animation_node__compress_builder(intermediate_animation
 
 	node = &actor->nodes[node_index];
 	match_assert(THIS_FILE, 2124, node);
+
+	success = true;
 
 	for (stream_type = 0; success && stream_type<NUMBER_OF_INTERMEDIATE_ANIMATION_STREAMS; stream_type++)
 	{
@@ -972,8 +978,8 @@ static bool intermediate_animation_node__compress_builder(intermediate_animation
 		fix_quaternion_flips(&stream);
 		calc_stream_velocities(&stream);
 
-		stream.keyframe_count = 1;
 		stream.keyframe_frame_indices[0] = stream.first_frame_index;
+		stream.keyframe_count = 1;
 
 		match_assert(THIS_FILE, 2184, stream.keyframe_frame_indices[stream.keyframe_count-1]!=NONE);
 
@@ -988,7 +994,10 @@ static bool intermediate_animation_node__compress_builder(intermediate_animation
 
 		match_assert(THIS_FILE, 2195, stream.keyframe_frame_indices[stream.keyframe_count-1]==stream.last_frame_index);
 
-		success = success && intermediate_animation_node__save_compressed_keyframes(&stream);
+		if (success)
+		{
+			success = intermediate_animation_node__save_compressed_keyframes(&stream) ? true : false;
+		}
 	}
 
 	return success;

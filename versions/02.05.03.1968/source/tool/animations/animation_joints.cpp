@@ -178,8 +178,8 @@ static void calc_joint_statistics(ball_and_socket_data *primary_axes, ball_and_s
 				qsort(bs->sorted_indices, bs->number_vectors, sizeof(long), reinterpret_cast<int (__cdecl *)(void const *, void const *)>(global_qsort_current_bs_rotations));
 
 				bs->unknown_445DC = 0;
-				bs->average_range = bs->rotations[bs->number_vectors-1]/bs->number_vectors;
-				bs->average_range *= bs->number_vectors*BALL_AND_SOCKET_RANGE_SCALE;
+				real average_range = bs->rotations[bs->number_vectors-1]/bs->number_vectors;
+				bs->average_range = average_range*(bs->number_vectors*BALL_AND_SOCKET_RANGE_SCALE);
 
 				if (realcmp(bs->average_range, 0.0f))
 				{

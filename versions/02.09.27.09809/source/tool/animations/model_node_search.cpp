@@ -6,7 +6,6 @@
 #include "cseries/cseries_errors.h"
 #include "errors/error_report.h"
 #include "source_control/source_control.h"
-#include "source_control/source_control_source_depot.h"
 #include "tag_files/files.h"
 #include "tool/geometry/intermediate_geometry/intermediate_geometry.h"
 #include "tool/tool.h"
@@ -69,7 +68,7 @@ bool find_render_directory(s_file_reference const *directory, s_file_reference *
 				file_reference_get_name(render_directory, FLAG(_name_directory_bit), directory_name);
 				/* without the "data\" in front */
 				csnzprintf(name, sizeof(name), "c:\\halo2\\data\\%s\\*.*", &directory_name[5]);
-				source_depot_sync_file(name);
+				source_control_update_file(name);
 			}
 
 			if (file_exists(render_directory))

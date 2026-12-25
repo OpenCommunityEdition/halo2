@@ -3,12 +3,12 @@
 #include "cseries/cseries.h"
 #include "tool/animations/model_animation_importer.h"
 
+#include "animations/animation_compression_stats.h"
 #include "animations/animation_compute_orientations.h"
 #include "animations/animation_data.h"
 #include "animations/codecs/animation_codecs.h"
 #include "cseries/cseries_errors.h"
 #include "source_control/source_control.h"
-#include "source_control/source_control_source_depot.h"
 #include "tag_files/string_ids.h"
 #include "tag_files/tag_field_values.h"
 #include "tag_files/tag_file_index.h"
@@ -42,9 +42,6 @@ enum
 };
 
 /* ---------- prototypes */
-
-/* no header has them yet */
-void animation_compression_write_statistics(bool verbose, long animation_graph_index);
 
 static bool import_jma(s_file_reference *file, void *user_data);
 static bool import_jmm(s_file_reference *file, void *user_data);
@@ -1336,7 +1333,7 @@ void reimport_model_animations(char **arguments)
 		{
 			void *tag_file_index;
 
-			source_depot_force_sync_file("c:\\halo2\\tags\\....model_animation_graph");
+			source_control_get_latest_file("c:\\halo2\\tags\\....model_animation_graph");
 			tag_file_index = tag_file_index_build(NULL, NULL, NULL, false);
 			if (tag_file_index)
 			{
@@ -1434,15 +1431,15 @@ void reimport_model_animations(char **arguments)
 
 									if (render_files[0])
 									{
-										source_depot_sync_file(render_files);
+										source_control_update_file(render_files);
 									}
 									if (character_render_files[0])
 									{
-										source_depot_sync_file(character_render_files);
+										source_control_update_file(character_render_files);
 									}
 									if (animation_files[0])
 									{
-										source_depot_sync_file(animation_files);
+										source_control_update_file(animation_files);
 									}
 
 									success = importer.import(&weapon_directory[5], &hands_directory[5], &character_directory[5], FLAG(_import_animations_first_person_bit));
@@ -1456,7 +1453,7 @@ void reimport_model_animations(char **arguments)
 									find_render_directory(&directory, &render_directory, true);
 									if (animation_files[0])
 									{
-										source_depot_sync_file(animation_files);
+										source_control_update_file(animation_files);
 									}
 
 									success = importer.import(&data_directory[5], NULL, NULL, 0);
@@ -1469,7 +1466,7 @@ void reimport_model_animations(char **arguments)
 								else
 								{
 									file_printf(&report_file, "*FAILED*\r\n");
-									source_depot_revert_file(tag_path);
+									source_control_undo_checkout_file(tag_path);
 								}
 
 								if (importer.get_report()->count > 0)

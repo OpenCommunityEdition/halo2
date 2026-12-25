@@ -114,6 +114,7 @@ static char const *rasterizer_scale_environment_variable= "BLAM_SCREEN_SCALE";
 
 void rasterizer_flush_palettes_for_bsp_load(void)
 {
+	g_rasterizer_e3_hack_palette_count= 0;
 }
 
 void rasterizer_flush_palettes_for_new_bsp(void)
@@ -839,6 +840,9 @@ void rasterizer_set_framebuffer_blend_function(short framebuffer_blend_function)
 		D3DBLEND_ONE,
 		D3DBLEND_ONE,
 		D3DBLEND_ONE,
+		D3DBLEND_ONE,
+		D3DBLEND_ONE,
+		NONE,
 		NONE
 	};
 	static long const destblend_table[NUMBER_OF_SHADER_FRAMEBUFFER_BLEND_FUNCTIONS + 1]=
@@ -851,6 +855,9 @@ void rasterizer_set_framebuffer_blend_function(short framebuffer_blend_function)
 		D3DBLEND_ONE,
 		D3DBLEND_ONE,
 		D3DBLEND_INVSRCALPHA,
+		D3DBLEND_ONE,
+		D3DBLEND_ONE,
+		NONE,
 		NONE
 	};
 	static long const blendop_table[NUMBER_OF_SHADER_FRAMEBUFFER_BLEND_FUNCTIONS + 1]=
@@ -863,20 +870,19 @@ void rasterizer_set_framebuffer_blend_function(short framebuffer_blend_function)
 		D3DBLENDOP_MIN,
 		D3DBLENDOP_MAX,
 		D3DBLENDOP_ADD,
+		D3DBLENDOP_ADD,
+		D3DBLENDOP_ADD,
+		NONE,
 		NONE
 	};
-	bool success= true;
 
 	match_assert(THIS_FILE, 1266, framebuffer_blend_function>=0 && framebuffer_blend_function<NUMBER_OF_SHADER_FRAMEBUFFER_BLEND_FUNCTIONS);
-	match_assert(THIS_FILE, 1125, srcblend_table[NUMBER_OF_SHADER_FRAMEBUFFER_BLEND_FUNCTIONS]==NONE);
-	match_assert(THIS_FILE, 1126, destblend_table[NUMBER_OF_SHADER_FRAMEBUFFER_BLEND_FUNCTIONS]==NONE);
-	match_assert(THIS_FILE, 1127, blendop_table[NUMBER_OF_SHADER_FRAMEBUFFER_BLEND_FUNCTIONS]==NONE);
-	RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_SRCBLEND, srcblend_table[framebuffer_blend_function]));
-	RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_DESTBLEND, destblend_table[framebuffer_blend_function]));
-	RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_BLENDOP, blendop_table[framebuffer_blend_function]));
-	if (!success)
+	IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_ALPHABLENDENABLE, framebuffer_blend_function!=_shader_framebuffer_blend_function_none);
+	if (framebuffer_blend_function!=_shader_framebuffer_blend_function_none)
 	{
-		error(_error_silent, "### ERROR rasterizer_set_framebuffer_blend_function failed");
+		IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_SRCBLEND, srcblend_table[framebuffer_blend_function]);
+		IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_DESTBLEND, destblend_table[framebuffer_blend_function]);
+		IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_BLENDOP, blendop_table[framebuffer_blend_function]);
 	}
 }
 
@@ -1018,7 +1024,7 @@ void rasterizer_set_vertex_shader(short vertex_shader_index)
 }
 
 /* the vertex shaders of Windows take a node as an orientation: a rotation, a translation and a scale */
-static void rasterizer_set_node_orientations(s_model_skinning_matrix const *matrices, long count)
+__forceinline void rasterizer_set_node_orientations(s_model_skinning_matrix const *matrices, long count)
 {
 	bool success= true;
 	real_orientation orientations[MAXIMUM_NODES_PER_RENDER_MODEL_SECTION];
@@ -1136,7 +1142,7 @@ bool rasterizer_allocate_texture(long width, long height, long mipmap_count, lon
 	success= success && pTexture!=NULL;
 	if (success)
 	{
-		debug_track_nonheap_alloc(pTexture, rasterizer_xbox_bitmap_size_get_pixel_data_size((short)width, (short)height, 1, _bitmap_type_2d, format, linear, (short)mipmap_count), _debug_memory_type_normal, THIS_FILE, 1646, "texture", "2d", NULL);
+		debug_track_nonheap_alloc(pTexture, rasterizer_xbox_bitmap_size_get_pixel_data_size((short)width, (short)height, 1, _bitmap_type_2d, format, linear, (short)mipmap_count), _debug_memory_type_normal, THIS_FILE, 1882, "texture", "2d", NULL);
 	}
 	*out_hardware_format= pTexture;
 
@@ -1161,7 +1167,7 @@ bool rasterizer_allocate_cube_texture(long size, long mipmap_count, long usage, 
 	success= success && pTexture!=NULL;
 	if (success)
 	{
-		debug_track_nonheap_alloc(pTexture, rasterizer_xbox_bitmap_size_get_pixel_data_size((short)size, (short)size, 1, _bitmap_type_cube_map, format, false, (short)mipmap_count), _debug_memory_type_normal, THIS_FILE, 1691, "texture", "cubemap", NULL);
+		debug_track_nonheap_alloc(pTexture, rasterizer_xbox_bitmap_size_get_pixel_data_size((short)size, (short)size, 1, _bitmap_type_cube_map, format, false, (short)mipmap_count), _debug_memory_type_normal, THIS_FILE, 1932, "texture", "cubemap", NULL);
 	}
 	*out_hardware_format= pTexture;
 
@@ -1188,7 +1194,7 @@ bool rasterizer_allocate_volume_texture(long width, long height, long depth, lon
 	success= success && pTexture!=NULL;
 	if (success)
 	{
-		debug_track_nonheap_alloc(pTexture, rasterizer_xbox_bitmap_size_get_pixel_data_size((short)width, (short)height, (short)depth, _bitmap_type_3d, format, false, (short)mipmap_count), _debug_memory_type_normal, THIS_FILE, 1739, "texture", "volume", NULL);
+		debug_track_nonheap_alloc(pTexture, rasterizer_xbox_bitmap_size_get_pixel_data_size((short)width, (short)height, (short)depth, _bitmap_type_3d, format, false, (short)mipmap_count), _debug_memory_type_normal, THIS_FILE, 1980, "texture", "volume", NULL);
 	}
 	*out_hardware_format= pTexture;
 
@@ -1197,7 +1203,7 @@ bool rasterizer_allocate_volume_texture(long width, long height, long depth, lon
 
 bool rasterizer_allocate_palette(long palette_type, void **out_hardware_format)
 {
-	match_vassert(THIS_FILE, 1750, false, "### palettes are not supported under dx8");
+	match_vassert(THIS_FILE, 1991, false, "### palettes are not supported under dx8");
 
 	return false;
 }
@@ -1220,7 +1226,7 @@ bool rasterizer_allocate_index_buffer(long index_count, long usage, void **out_h
 	success= success && pIndexBuffer!=NULL;
 	if (success)
 	{
-		debug_track_nonheap_alloc(pIndexBuffer, buffer_size, _debug_memory_type_normal, THIS_FILE, 1783, "indexbuffer", NULL, NULL);
+		debug_track_nonheap_alloc(pIndexBuffer, buffer_size, _debug_memory_type_normal, THIS_FILE, 2024, "indexbuffer", NULL, NULL);
 	}
 	*out_hardware_format= pIndexBuffer;
 
@@ -1246,17 +1252,42 @@ bool rasterizer_allocate_vertex_buffer(long vertex_count, long vertex_size, long
 	success= success && pVertexBuffer!=NULL;
 	if (success)
 	{
-		debug_track_nonheap_alloc(pVertexBuffer, buffer_size, _debug_memory_type_normal, THIS_FILE, 1824, "vertex buffer", "", NULL);
+		debug_track_nonheap_alloc(pVertexBuffer, buffer_size, _debug_memory_type_normal, THIS_FILE, 2100, "vertex buffer", "", NULL);
 	}
 	*out_hardware_format= pVertexBuffer;
 
 	return success;
 }
 
+void *rasterizer_index_buffer_new(tag_block const *indices)
+{
+	IDirect3DIndexBuffer8 *index_buffer= NULL;
+
+	if (indices->count>0 && global_d3d_device)
+	{
+		IDirect3DDevice8_CreateIndexBuffer(global_d3d_device, indices->count * sizeof(word), 0, D3DFMT_INDEX16, D3DPOOL_MANAGED, &index_buffer);
+		if (index_buffer)
+		{
+			void *data= NULL;
+
+			IDirect3DIndexBuffer8_Lock(index_buffer, 0, 0, (BYTE **)&data, 0);
+			csmemcpy(data, indices->address, indices->count * sizeof(word));
+			IDirect3DIndexBuffer8_Unlock(index_buffer);
+		}
+	}
+
+	return index_buffer;
+}
+
+void rasterizer_index_buffer_delete(void *index_buffer)
+{
+	IDirect3DIndexBuffer8_Release((IDirect3DIndexBuffer8 *)index_buffer);
+}
+
 void rasterizer_deallocate_texture(void *hardware_format)
 {
 	match_assert(THIS_FILE, 2112, hardware_format);
-	debug_track_nonheap_free(hardware_format, THIS_FILE, 1837);
+	debug_track_nonheap_free(hardware_format, THIS_FILE, 2113);
 	if (hardware_format)
 	{
 		IDirect3DBaseTexture8_Release((IDirect3DBaseTexture8 *)hardware_format);
@@ -1266,13 +1297,13 @@ void rasterizer_deallocate_texture(void *hardware_format)
 
 void rasterizer_deallocate_palette(void *hardware_format)
 {
-	match_vassert(THIS_FILE, 1846, false, "### palettes are not supported under dx8");
+	match_vassert(THIS_FILE, 2122, false, "### palettes are not supported under dx8");
 }
 
 void rasterizer_deallocate_index_buffer(void *hardware_format)
 {
-	match_assert(THIS_FILE, 1854, hardware_format);
-	debug_track_nonheap_free(hardware_format, THIS_FILE, 1855);
+	match_assert(THIS_FILE, 2130, hardware_format);
+	debug_track_nonheap_free(hardware_format, THIS_FILE, 2131);
 	if (hardware_format)
 	{
 		IDirect3DIndexBuffer8_Release((IDirect3DIndexBuffer8 *)hardware_format);
@@ -1283,7 +1314,7 @@ void rasterizer_deallocate_index_buffer(void *hardware_format)
 void rasterizer_deallocate_vertex_buffer(void *hardware_format)
 {
 	match_assert(THIS_FILE, 2140, hardware_format);
-	debug_track_nonheap_free(hardware_format, THIS_FILE, 1865);
+	debug_track_nonheap_free(hardware_format, THIS_FILE, 2141);
 	if (hardware_format)
 	{
 		IDirect3DVertexBuffer8_Release((IDirect3DVertexBuffer8 *)hardware_format);
@@ -1293,26 +1324,25 @@ void rasterizer_deallocate_vertex_buffer(void *hardware_format)
 
 long rasterizer_palette_type_get_data_size(long palette_type)
 {
-	match_vassert(THIS_FILE, 1874, false, "### palettes are not supported under dx8");
+	match_vassert(THIS_FILE, 2150, false, "### palettes are not supported under dx8");
 
 	return 0;
 }
 
 void rasterizer_set_target(short rasterizer_target, short mipmap_index, bool use_z)
 {
-	match_vassert(THIS_FILE, 1886, false, "### multiple render targets are not supported under dx8");
 }
 
 void *rasterizer_get_target(short rasterizer_target, short mipmap_index)
 {
-	match_vassert(THIS_FILE, 1895, false, "### multiple render targets are not supported under dx8");
+	match_vassert(THIS_FILE, 2200, false, "### multiple render targets are not supported under dx8");
 
 	return NULL;
 }
 
 void rasterizer_set_target_as_texture(short stage, short rasterizer_target, short max_mipmap)
 {
-	match_vassert(THIS_FILE, 1905, false, "### multiple render targets are not supported under dx8");
+	match_vassert(THIS_FILE, 2210, false, "### multiple render targets are not supported under dx8");
 }
 
 void rasterizer_secondary_render_target_debug(rectangle2d const *bounds)
@@ -1350,7 +1380,7 @@ unsigned long rasterizer_sample_hack_palette(long palette_index, long color_inde
 	return color;
 }
 
-long rasterizer_build_hack_palette(unsigned long *palette_data)
+long rasterizer_e3_hack_palette_new(void const *palette_data)
 {
 	long palette_index= NONE;
 
@@ -1383,11 +1413,9 @@ void rasterizer_unset_hack_palette(long stage_index)
 void rasterizer_clear(long clear_flags, unsigned long color_clear, real depth_clear, byte stencil_clear)
 {
 	bool success= true;
-	unsigned long flags= 0;
+	/* the bits of target, z and stencil in the order of Direct3D */
+	unsigned long flags= (clear_flags & D3DCLEAR_TARGET) | (((unsigned long)clear_flags >> 4) & (D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL));
 
-	if (TEST_BIT(clear_flags, _rasterizer_clear_target_bit)) flags|= D3DCLEAR_TARGET;
-	if (TEST_BIT(clear_flags, _rasterizer_clear_z_bit)) flags|= D3DCLEAR_ZBUFFER;
-	if (TEST_BIT(clear_flags, _rasterizer_clear_stencil_bit)) flags|= D3DCLEAR_STENCIL;
 	if (flags)
 	{
 		RASTERIZER_DX8_CALL(IDirect3DDevice8_Clear(global_d3d_device, 0, NULL, flags, color_clear, depth_clear, stencil_clear));

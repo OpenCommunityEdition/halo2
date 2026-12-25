@@ -367,6 +367,31 @@ void connected_plane_builder::remove_triangle_from_plane(long triangle_index)
 			remove_point_from_plane(plane->point_designators.element(index), plane_index);
 		}
 	}
+
+	{
+		bool contains_portal = false;
+		bool contains_nonportal = false;
+
+		for (index = 0; index < plane->triangle_indices.count; index++)
+		{
+			connected_triangle const *triangle = geometry->triangles.get_element(plane->triangle_indices.element(index));
+			connected_material const *material = geometry->materials.get_element(triangle->material_index);
+
+			match_assert(THIS_FILE, 1845, TRIANGLE_PLANE_DESIGNATOR_INDEX(triangle->plane_designator) == plane_index);
+
+			if (material->type == _connected_material_type_portal)
+			{
+				contains_portal = true;
+			}
+			else
+			{
+				contains_nonportal = true;
+			}
+		}
+
+		plane->contains_nonportal = contains_nonportal;
+		plane->contains_portal = contains_portal;
+	}
 }
 
 void connected_plane_builder::add_plane_to_grid(long plane_index, plane_merge_info const *merge_info, plane_grid *grid) const
@@ -3113,8 +3138,19 @@ bool connected_plane_builder::merge_planes(long plane_index, long other_plane_in
 	planar_geometry *plane = planes.get_element(plane_index);
 	planar_geometry *other_plane = planes.get_element(other_plane_index);
 	bool success = false;
+	bool debug = false;
 
-	if (!plane->degenerate && !other_plane->degenerate &&
+	if (plane->debug || other_plane->debug)
+	{
+		error(_error_silent, "DEBUG PLANE %d/%d: attempting merge (%s phase)",
+			plane_index,
+			other_plane_index,
+			merge_phase == _plane_builder_merge_phase_initial ? "initial" : merge_phase == _plane_builder_merge_phase_post_split ? "postsplit" : "final");
+		debug = true;
+	}
+
+	if (plane->precise == other_plane->precise &&
+		!plane->degenerate && !other_plane->degenerate &&
 		plane->rigid && other_plane->rigid &&
 		plane->triangle_indices.count > 0 && other_plane->triangle_indices.count > 0 &&
 		geometry->compare_node_weighting(plane->node_indices, plane->node_weights, other_plane->node_indices, other_plane->node_weights, node_weight_epsilon))
@@ -3207,11 +3243,13 @@ bool connected_plane_builder::merge_planes(long plane_index, long other_plane_in
 		if (least_squares_fit_plane_through_points(&merged_plane_fit, &plane->original_plane, false, &merged_plane))
 		{
 			real maximum_merged_error;
+			real error_threshold;
+			char const *error_type;
 			bool merge;
 
 			match_assert(THIS_FILE, 2003, dot_product3d(&plane->original_plane.n, &merged_plane.n) > 0.0f);
 
-			if (merge_phase == _plane_builder_merge_phase_final)
+			if (plane->precise || merge_phase == _plane_builder_merge_phase_final)
 			{
 				maximum_merged_error = 0.0f;
 
@@ -3219,12 +3257,14 @@ bool connected_plane_builder::merge_planes(long plane_index, long other_plane_in
 				{
 					long point_index = *merged_plane_fit.point_indices.get_element(i);
 					real_point3d const *position = merged_plane_fit.real_points.get_element(i);
-					real error = fabs(merged_plane.n.i * position->x + merged_plane.n.j * position->y + merged_plane.n.k * position->z - merged_plane.d);
+					real error = fabs(plane3d_distance_to_point(&merged_plane, position));
 
 					maximum_merged_error = MAX(maximum_merged_error, error);
 				}
 
 				merge = plane_point_tolerance(&merged_plane) > maximum_merged_error;
+				error_threshold = plane_point_tolerance(&merged_plane);
+				error_type = "absolute";
 			}
 			else
 			{
@@ -3254,13 +3294,48 @@ bool connected_plane_builder::merge_planes(long plane_index, long other_plane_in
 					maximum_merged_error = MAX(maximum_merged_error, error);
 				}
 
-				merge = maximum_merged_error < merge_plane_tolerance_scale || maximum_existing_error * _merge_plane_error_scale > maximum_merged_error;
+				if (maximum_merged_error < merge_plane_tolerance_scale)
+				{
+					merge = true;
+					error_threshold = merge_plane_tolerance_scale;
+					error_type = "relative";
+				}
+				else
+				{
+					merge = maximum_existing_error * _merge_plane_error_scale > maximum_merged_error;
+					error_threshold = maximum_existing_error * _merge_plane_error_scale;
+					error_type = "increased";
+				}
 			}
 
 			if (merge)
 			{
 				bool enforced = plane_index == current_plane_index || plane->triangle_indices.count + other_plane->triangle_indices.count > 1;
-				bool flipped = dot_product3d(&other_plane->original_plane.n, &plane->original_plane.n) < 0.0f;
+				bool flipped;
+
+				if (debug)
+				{
+					error(_error_silent, "### merging plane %d (%f %f %f / %f) with plane %d (%f %f %f / %f) -> new plane (%f %f %f / %f) %s error %f < %f",
+						plane_index,
+						plane->original_plane.n.i,
+						plane->original_plane.n.j,
+						plane->original_plane.n.k,
+						plane->original_plane.d,
+						other_plane_index,
+						other_plane->original_plane.n.i,
+						other_plane->original_plane.n.j,
+						other_plane->original_plane.n.k,
+						other_plane->original_plane.d,
+						merged_plane.n.i,
+						merged_plane.n.j,
+						merged_plane.n.k,
+						merged_plane.d,
+						error_type,
+						maximum_merged_error,
+						error_threshold);
+				}
+
+				flipped = dot_product3d(&other_plane->original_plane.n, &plane->original_plane.n) < 0.0f;
 
 				for (i = 0; i < other_plane->triangle_indices.count; i++)
 				{
@@ -3348,6 +3423,7 @@ bool connected_plane_builder::merge_planes(long plane_index, long other_plane_in
 				plane->enforced = plane->triangle_indices.count > 1;
 				plane->contains_portal |= other_plane->contains_portal;
 				plane->contains_nonportal |= other_plane->contains_nonportal;
+				plane->debug |= other_plane->debug;
 				copy_plane_fit_information(&plane->allpoint_plane_fit, &merged_allpoint_plane_fit);
 
 				switch (merge_phase)
@@ -3374,6 +3450,41 @@ bool connected_plane_builder::merge_planes(long plane_index, long other_plane_in
 
 				success = true;
 			}
+			else if (debug)
+			{
+				error(_error_silent, "### not merging plane %d (%f %f %f / %f) with plane %d (%f %f %f / %f) -> new plane (%f %f %f / %f) %s error %f > %f",
+					plane_index,
+					plane->original_plane.n.i,
+					plane->original_plane.n.j,
+					plane->original_plane.n.k,
+					plane->original_plane.d,
+					other_plane_index,
+					other_plane->original_plane.n.i,
+					other_plane->original_plane.n.j,
+					other_plane->original_plane.n.k,
+					other_plane->original_plane.d,
+					merged_plane.n.i,
+					merged_plane.n.j,
+					merged_plane.n.k,
+					merged_plane.d,
+					error_type,
+					maximum_merged_error,
+					error_threshold);
+			}
+		}
+		else if (debug)
+		{
+			error(_error_silent, "### not merging plane %d (%f %f %f / %f) with plane %d (%f %f %f / %f) -> plane fitting was not possible",
+				plane_index,
+				plane->original_plane.n.i,
+				plane->original_plane.n.j,
+				plane->original_plane.n.k,
+				plane->original_plane.d,
+				other_plane_index,
+				other_plane->original_plane.n.i,
+				other_plane->original_plane.n.j,
+				other_plane->original_plane.n.k,
+				other_plane->original_plane.d);
 		}
 	}
 
@@ -3823,7 +3934,7 @@ void connected_plane_builder::detach_incorrect_triangles()
 				long plane_triangle_index = old_plane->triangle_indices.count > 0 ? *old_plane->triangle_indices.get_element(0) : old_plane->starting_triangle_index;
 				long report_index;
 
-				report_index = match_report_warning(THIS_FILE, 5893)(geometry->error_state, "triangle off plane",
+				report_index = match_report_warning(THIS_FILE, 6103)(geometry->error_state, "triangle off plane",
 					"triangle #%d points %d(%d/%d/%.5f) %d(%d/%d/%.5f) %d(%d/%d/%.5f) [%f %f %f / %f] had to be detached from plane #%d [%f %f %f / %f] due to error of %f (new error %f)",
 					triangle_index,
 					point_indices[0], plane_set0->enforced_plane_indices.count, plane_set0->total_plane_count, point_errors[0],

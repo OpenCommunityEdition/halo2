@@ -345,7 +345,7 @@ static char *format_netpoint(long tag_index, tag_block *block, long element_inde
 static char *format_netgame_equipment(long tag_index, tag_block *block, long element_index, char *string, long string_size);
 static void scenario_convert_simulated_scenery_to_crates(long tag_index);
 static void scenario_postprocess_object_identifiers(long tag_index);
-static long scenario_new_object_identifier(long tag_index, e_object_type object_type);
+long scenario_new_object_identifier(long tag_index, e_object_type object_type);
 static bool scenario_object_name_postprocess(long tag_index, void *element, bool for_editing);
 static tag_block *scenario_object_name_search_object_block(long tag_index, tag_field const *field, void const *block_index_reference, void const *element_address);
 static bool scenario_object_name_search_matches_definition(tag_field const *field, tag_block_definition const *block_definition);
@@ -1534,7 +1534,7 @@ bool scenario_write_patch_file(long scenario_index)
 	return true;
 }
 
-void scenario_update_structure_objects(long scenario_index, long structure_bsp_index, short structure_bsp_reference_index)
+void scenario_attach_structure_bsp(long scenario_index, long structure_bsp_index, short structure_bsp_reference_index)
 {
 	c_structure_object_updater updater(scenario_index, structure_bsp_index, structure_bsp_reference_index);
 }
@@ -1762,7 +1762,7 @@ bool c_scenario_player_game_type_filter::element_has_value(void const *element, 
 	scenario_player const *player = (scenario_player const *)element;
 	bool has_value = false;
 
-	for (long index = 0; index < NUMBEROF(player->game_types); index++)
+	for (long index = 0; index < (long)NUMBEROF(player->game_types); index++)
 	{
 		if (player->game_types[index] == value)
 		{
@@ -2028,7 +2028,7 @@ static void scenario_build_bsp_switch_triggers(long tag_index, bool for_editing)
 										}
 										else if (report_offset_flags)
 										{
-											error(_error_silent, "### WARNING bsp switch '%s' has multiple offset source flags", trigger_name);
+											error(_error_category_design, _error_silent, "### WARNING bsp switch '%s' has multiple offset source flags", trigger_name);
 											report_offset_flags = false;
 										}
 									}
@@ -2040,7 +2040,7 @@ static void scenario_build_bsp_switch_triggers(long tag_index, bool for_editing)
 										}
 										else if (report_offset_flags)
 										{
-											error(_error_silent, "### WARNING bsp switch '%s' has multiple offset destination flags", trigger_name);
+											error(_error_category_design, _error_silent, "### WARNING bsp switch '%s' has multiple offset destination flags", trigger_name);
 											report_offset_flags = false;
 										}
 									}
@@ -2052,7 +2052,7 @@ static void scenario_build_bsp_switch_triggers(long tag_index, bool for_editing)
 										}
 										else if (report_safe_flags)
 										{
-											error(_error_silent, "### WARNING bsp switch '%s' has multiple safe flags", trigger_name);
+											error(_error_category_design, _error_silent, "### WARNING bsp switch '%s' has multiple safe flags", trigger_name);
 											report_safe_flags = false;
 										}
 									}
@@ -2064,7 +2064,7 @@ static void scenario_build_bsp_switch_triggers(long tag_index, bool for_editing)
 										}
 										else if (report_garage_flags)
 										{
-											error(_error_silent, "### WARNING bsp switch '%s' has multiple vehicle garage flags", trigger_name);
+											error(_error_category_design, _error_silent, "### WARNING bsp switch '%s' has multiple vehicle garage flags", trigger_name);
 											report_garage_flags = false;
 										}
 									}
@@ -2088,7 +2088,7 @@ static void scenario_build_bsp_switch_triggers(long tag_index, bool for_editing)
 				}
 				else
 				{
-					error(_error_silent, "### WARNING trigger volume '%s' looks like a bsp switch trigger or transition but is badly formed", trigger_name);
+					error(_error_category_design, _error_silent, "### WARNING trigger volume '%s' looks like a bsp switch trigger or transition but is badly formed", trigger_name);
 				}
 			}
 		}
@@ -2597,7 +2597,7 @@ long c_structure_object_updater::get_palette_entry_index(e_object_type object_ty
 
 			if (!resolve_tag_reference(&palette_entry->reference))
 			{
-				error(_error_silent, "### ERROR: structure object palette entry %s.%s could not be loaded", palette_entry->reference.name, tag_group_get(palette_entry->reference.group_tag)->name);
+				error(_error_category_environment, _error_silent, "### ERROR: structure object palette entry %s.%s could not be loaded", palette_entry->reference.name, tag_group_get(palette_entry->reference.group_tag)->name);
 			}
 		}
 	}
@@ -2948,19 +2948,9 @@ static char *format_netpoint(long tag_index, tag_block *block, long element_inde
 		break;
 	}
 
-	switch (netpoint->team_index)
+	if (netpoint->team_index >= 0 && netpoint->team_index < _netpoint_team_neutral + 1)
 	{
-	case 0:
-	case 1:
-	case 2:
-	case 3:
-	case 4:
-	case 5:
-	case 6:
-	case 7:
-	case _netpoint_team_neutral:
 		team_name = scenario_team_designator_enum.strings[netpoint->team_index];
-		break;
 	}
 
 	csnzprintf(string, string_size, "%s [%s]", type_name, team_name);
@@ -3095,7 +3085,7 @@ static void scenario_convert_simulated_scenery_to_crates(long tag_index)
 
 						if (!resolve_tag_reference(&crate_palette_entry->reference))
 						{
-							error(_error_silent, "### WARNING: physically simulating scenery tag '%s' does not have a crate tag to map to", scenery_palette_entry->reference.name);
+							error(_error_category_tags, _error_silent, "### WARNING: physically simulating scenery tag '%s' does not have a crate tag to map to", scenery_palette_entry->reference.name);
 						}
 
 						scenery_to_crate_palette_map[palette_entry_index] = crate_palette_entry_index;
@@ -3126,7 +3116,7 @@ static void scenario_convert_simulated_scenery_to_crates(long tag_index)
 			}
 			else
 			{
-				error(_error_silent, "### WARNING: physically simulating scenery element '%d' could not be converted to a crate", scenery_index);
+				error(_error_category_tags, _error_silent, "### WARNING: physically simulating scenery element '%d' could not be converted to a crate", scenery_index);
 			}
 		}
 	}
@@ -3309,7 +3299,7 @@ static void scenario_postprocess_object_identifiers(long tag_index)
 	}
 }
 
-static long scenario_new_object_identifier(long tag_index, e_object_type object_type)
+long scenario_new_object_identifier(long tag_index, e_object_type object_type)
 {
 	scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, tag_index);
 	long result = NONE;

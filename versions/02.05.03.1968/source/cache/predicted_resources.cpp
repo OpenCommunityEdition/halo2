@@ -89,7 +89,7 @@ static void predicted_resources_lightmap_cluster_geometry_precache(long structur
 		scenario_structure_bsp_reference *reference = TAG_BLOCK_GET_ELEMENT(&scenario->structure_bsp_references, structure_bsp_block_index, scenario_structure_bsp_reference);
 		structure_lightmap *lightmap = (structure_lightmap *)tag_get(STRUCTURE_LIGHTMAP_TAG, reference->structure_lightmap.index);
 		structure_lightmap_group *lightmap_group = TAG_BLOCK_GET_ELEMENT(&lightmap->groups, 0, structure_lightmap_group);
-		structure_lightmap_section *lightmap_cluster = TAG_BLOCK_GET_ELEMENT(&lightmap_group->clusters, cluster_index, structure_lightmap_section);
+		structure_lightmap_section *lightmap_cluster = TAG_BLOCK_GET_ELEMENT(&lightmap_group->sections, cluster_index, structure_lightmap_section);
 
 		geometry_cache_predict(&lightmap_cluster->block_info);
 	}

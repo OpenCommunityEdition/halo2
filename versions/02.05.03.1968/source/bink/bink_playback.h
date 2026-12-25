@@ -18,12 +18,7 @@ enum
 	_bink_playback_full_screen_bit,
 	_bink_playback_return_to_main_menu_when_finished_bit,
 	_bink_playback_dont_allow_skipping_if_filesystem_check_thread_is_active_bit,
-	_bink_playback_unused7_bit,
-
-	/* Takes more memory, to load the whole movie before the map. Can only be skipped once the map is there. */
-	_bink_playback_mask_loading_times_bit,
-
-	_bink_playback_starting_before_a_map_load_bit,
+	_bink_playback_eat_up_memory_like_a_goddamn_beaver_bit,
 	k_bink_playback_flag_count
 };
 

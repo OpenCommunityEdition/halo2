@@ -714,9 +714,9 @@ void user_hint_well_classify_point(user_hint_well *well, short point_index)
 {
 	user_hint_well_point *point = TAG_BLOCK_GET_ELEMENT(&well->points, point_index, user_hint_well_point);
 	user_hint_well_point *previous_point = NULL;
-	real_vector3d normal;
-	real_vector3d previous_normal;
 	real_vector3d local_normal;
+	real_vector3d previous_normal;
+	real_vector3d normal;
 
 	vector3d_from_euler_angles2d(&local_normal, &point->normal);
 	if (!ai_reference_frame_transform_vector(point->position.reference_frame, &local_normal, &normal))
@@ -742,12 +742,11 @@ void user_hint_well_classify_point(user_hint_well *well, short point_index)
 		{
 			real_point3d position;
 			real_point3d previous_position;
-			real_vector3d vector;
 
 			ai_point_get_position(&point->position, &position);
 			ai_point_get_position(&previous_point->position, &previous_position);
-			vector_from_points3d(&previous_position, &position, &vector);
-			if (normalize3d(&vector) > 0.0f && fabs(dot_product3d(&vector, global_up3d)) > 0.95)
+			vector_from_points3d(&previous_position, &position, &local_normal);
+			if (normalize3d(&local_normal) > 0.0f && fabs(dot_product3d(&local_normal, global_up3d)) > 0.95)
 			{
 				point->type = _user_hint_well_point_climb;
 			}
@@ -1854,8 +1853,8 @@ static bool climb_hint_find_wall_normal(real_vector3d const *direction, real_vec
 
 short jump_hint_get_height_flags(real_point3d *point0, real_point3d *point1, real_point3d *point2, real_point3d *point3)
 {
-	long flags = 0;
 	bool success = false;
+	long flags = 0;
 
 	for (short height_index = 0; height_index < k_jump_height_count; height_index++)
 	{
@@ -2182,7 +2181,7 @@ bool create_climb_hints(pathfinding_data *pf_data, collision_bsp *bsp, user_hint
 	return result;
 }
 
-static void jump_hint_set_flags(pathfinding_hint_data *hint, real_point3d *point0, real_point3d *point1, real_point3d *point2, real_point3d *point3, unsigned long const *jump_height_flags, bool magic_lift)
+static __forceinline void jump_hint_set_flags(pathfinding_hint_data *hint, real_point3d *point0, real_point3d *point1, real_point3d *point2, real_point3d *point3, unsigned long const *jump_height_flags, bool magic_lift)
 {
 	hint->jump.control_flags = 0;
 
@@ -2516,8 +2515,8 @@ void create_user_climb_hint(pathfinding_data *pf_data, user_hint_data *hint_data
 void create_user_jump_hint(pathfinding_data *pf_data, user_hint_data *hint_data, collision_bsp *bsp, short hint_index)
 {
 	char name[1024];
-	unsigned long jump_height_flags = 0;
 	bool force_jump_height = false;
+	unsigned long jump_height_flags = 0;
 	user_hint_jump *jump;
 	long parallelogram_index;
 
@@ -2566,13 +2565,14 @@ void create_user_jump_hint(pathfinding_data *pf_data, user_hint_data *hint_data,
 
 void create_object_climb_hints(pathfinding_data *pf_data, collision_bsp *bsp, long object_index)
 {
+	short marker_index = 1;
 	short maximum_marker_index = 10;
 	char name[1024];
 
 	describe_object_hint(object_index, name, sizeof(name));
 
 	/* the markers may have gaps, but not of more than 10 */
-	for (short marker_index = 1; marker_index <= maximum_marker_index; marker_index++)
+	for (; marker_index <= maximum_marker_index; marker_index++)
 	{
 		char marker_name[50];
 		object_marker marker;
@@ -2602,12 +2602,13 @@ void create_object_climb_hints(pathfinding_data *pf_data, collision_bsp *bsp, lo
 
 void create_object_jump_hints(pathfinding_data *pf_data, collision_bsp *bsp, long object_index)
 {
+	short marker_index = 1;
 	short maximum_marker_index = 10;
 	char name[1024];
 
 	describe_object_hint(object_index, name, sizeof(name));
 
-	for (short marker_index = 1; marker_index <= maximum_marker_index; marker_index++)
+	for (; marker_index <= maximum_marker_index; marker_index++)
 	{
 		char marker_name[50];
 		object_marker marker;

@@ -338,7 +338,7 @@ void *rasterizer_memory_allocate_from_CPU_puddle(
 	match_assert(THIS_FILE, 384, element_count>=0);
 	match_assert(THIS_FILE, 385, element_size>0);
 
-	if (element_count*element_size + rasterizer_memory_globals.CPU_puddle_size<=k_rasterizer_CPU_puddle_size_in_bytes)
+	if (rasterizer_memory_globals.CPU_puddle_size + element_count*element_size<=k_rasterizer_CPU_puddle_size_in_bytes)
 	{
 		result= &rasterizer_memory_globals.CPU_puddle[rasterizer_memory_globals.CPU_puddle_size];
 		rasterizer_memory_globals.CPU_puddle_size+= element_count*element_size;
@@ -371,7 +371,7 @@ void *rasterizer_memory_get(
 		else
 		{
 			match_assert(THIS_FILE, 418, pool_index==0);
-			match_assert(THIS_FILE, 413, offset_in_bytes>=0 && offset_in_bytes<rasterizer_memory_globals.CPU_memory_pool_size);
+			match_assert(THIS_FILE, 419, offset_in_bytes>=0 && offset_in_bytes<rasterizer_memory_globals.CPU_memory_pool_size);
 
 			result= &rasterizer_memory_globals.CPU_memory_pool[offset_in_bytes];
 		}

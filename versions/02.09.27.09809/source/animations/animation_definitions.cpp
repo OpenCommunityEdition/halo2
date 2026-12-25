@@ -4269,11 +4269,11 @@ void c_model_animation_graph::build_variation_links()
 			_strrev(reversed_name);
 
 			char const *reversed_suffix = strstr(reversed_name, reversed_variation_suffix);
-			long name_length = strlen(name);
 
+			compare_length = strlen(name);
 			if (reversed_suffix)
 			{
-				compare_length = reversed_name - reversed_suffix + name_length;
+				compare_length -= reversed_suffix - reversed_name;
 			}
 			else
 			{
@@ -6252,12 +6252,16 @@ void c_model_animation_graph::build_animation_cache(long graph_index, array_temp
 
 	for (index = 0; index < contents.suspensions.count; index++)
 	{
-		add_animation_to_cache(graph_index, TAG_BLOCK_GET_ELEMENT(&contents.suspensions, index, c_vehicle_suspension)->animation, animation_cache);
+		c_vehicle_suspension const *suspension = TAG_BLOCK_GET_ELEMENT(&contents.suspensions, index, c_vehicle_suspension);
+
+		add_animation_to_cache(graph_index, suspension->animation, animation_cache);
 	}
 
 	for (index = 0; index < contents.object_overlays.count; index++)
 	{
-		add_animation_to_cache(graph_index, TAG_BLOCK_GET_ELEMENT(&contents.object_overlays, index, s_object_overlay)->animation, animation_cache);
+		s_object_overlay const *object_overlay = TAG_BLOCK_GET_ELEMENT(&contents.object_overlays, index, s_object_overlay);
+
+		add_animation_to_cache(graph_index, object_overlay->animation, animation_cache);
 	}
 
 	for (long mode_index = 0; mode_index < contents.modes.count; mode_index++)
@@ -6274,12 +6278,16 @@ void c_model_animation_graph::build_animation_cache(long graph_index, array_temp
 
 				for (index = 0; index < weapon_type->actions.count; index++)
 				{
-					add_animation_to_cache(graph_index, TAG_BLOCK_GET_ELEMENT(&weapon_type->actions, index, s_animation_entry)->animation, animation_cache);
+					s_animation_entry const *action = TAG_BLOCK_GET_ELEMENT(&weapon_type->actions, index, s_animation_entry);
+
+					add_animation_to_cache(graph_index, action->animation, animation_cache);
 				}
 
 				for (index = 0; index < weapon_type->overlays.count; index++)
 				{
-					add_animation_to_cache(graph_index, TAG_BLOCK_GET_ELEMENT(&weapon_type->overlays, index, s_animation_entry)->animation, animation_cache);
+					s_animation_entry const *overlay = TAG_BLOCK_GET_ELEMENT(&weapon_type->overlays, index, s_animation_entry);
+
+					add_animation_to_cache(graph_index, overlay->animation, animation_cache);
 				}
 
 				for (index = 0; index < weapon_type->damage_animations.count; index++)
@@ -6303,7 +6311,9 @@ void c_model_animation_graph::build_animation_cache(long graph_index, array_temp
 
 					for (long destination_index = 0; destination_index < transition->destinations.count; destination_index++)
 					{
-						add_animation_to_cache(graph_index, TAG_BLOCK_GET_ELEMENT(&transition->destinations, destination_index, s_animation_transition_destination)->animation, animation_cache);
+						s_animation_transition_destination const *destination = TAG_BLOCK_GET_ELEMENT(&transition->destinations, destination_index, s_animation_transition_destination);
+
+						add_animation_to_cache(graph_index, destination->animation, animation_cache);
 					}
 				}
 			}
@@ -6497,6 +6507,7 @@ void c_model_animation_graph::build_precache_lists_for_weapon_type(string_id mod
 {
 	tag_block *high_precache_list = &weapon_type->high_precache_list;
 	c_animation_id animation_id;
+	long index;
 
 	tag_block_resize(high_precache_list, 0);
 
@@ -6571,17 +6582,21 @@ void c_model_animation_graph::build_precache_lists_for_weapon_type(string_id mod
 	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_airborne_dead, NULL, NULL, NULL);
 	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
 
-	for (long index = 0; index < weapon_type->actions.count; index++)
+	for (index = 0; index < weapon_type->actions.count; index++)
 	{
-		add_animation_and_variations_to_precache_list(low_precache_list, TAG_BLOCK_GET_ELEMENT(&weapon_type->actions, index, s_animation_entry)->animation);
+		s_animation_entry const *action = TAG_BLOCK_GET_ELEMENT(&weapon_type->actions, index, s_animation_entry);
+
+		add_animation_and_variations_to_precache_list(low_precache_list, action->animation);
 	}
 
-	for (long index = 0; index < weapon_type->overlays.count; index++)
+	for (index = 0; index < weapon_type->overlays.count; index++)
 	{
-		add_animation_and_variations_to_precache_list(low_precache_list, TAG_BLOCK_GET_ELEMENT(&weapon_type->overlays, index, s_animation_entry)->animation);
+		s_animation_entry const *overlay = TAG_BLOCK_GET_ELEMENT(&weapon_type->overlays, index, s_animation_entry);
+
+		add_animation_and_variations_to_precache_list(low_precache_list, overlay->animation);
 	}
 
-	for (long index = 0; index < weapon_type->damage_animations.count; index++)
+	for (index = 0; index < weapon_type->damage_animations.count; index++)
 	{
 		s_animation_damage_actions const *damage_actions = TAG_BLOCK_GET_ELEMENT(&weapon_type->damage_animations, index, s_animation_damage_actions);
 
@@ -6596,13 +6611,15 @@ void c_model_animation_graph::build_precache_lists_for_weapon_type(string_id mod
 		}
 	}
 
-	for (long index = 0; index < weapon_type->transitions.count; index++)
+	for (index = 0; index < weapon_type->transitions.count; index++)
 	{
 		s_animation_transition_source const *transition = TAG_BLOCK_GET_ELEMENT(&weapon_type->transitions, index, s_animation_transition_source);
 
 		for (long destination_index = 0; destination_index < transition->destinations.count; destination_index++)
 		{
-			add_animation_and_variations_to_precache_list(low_precache_list, TAG_BLOCK_GET_ELEMENT(&transition->destinations, destination_index, s_animation_transition_destination)->animation);
+			s_animation_transition_destination const *destination = TAG_BLOCK_GET_ELEMENT(&transition->destinations, destination_index, s_animation_transition_destination);
+
+			add_animation_and_variations_to_precache_list(low_precache_list, destination->animation);
 		}
 	}
 }

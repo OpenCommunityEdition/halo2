@@ -47,6 +47,10 @@
 #undef THIS_FILE
 #define THIS_FILE "\\prophets\\source\\ai\\actor_moving.cpp"
 
+/* ---------- globals */
+
+obstacles g_obstacles_cache;
+
 /* ---------- code */
 
 void actor_destination_update(long actor_index)

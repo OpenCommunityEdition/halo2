@@ -865,6 +865,152 @@ void mark_interior_sectors(void)
 	}
 }
 
+/* Splits each hint of an intersection into two, one for each of the sectors that meet there, and finds the links beside it. */
+void generate_pathfinding_hints(pathfinding_data *pf_data)
+{
+	long link_count = global_num_links;
+	long link_index;
+
+	for (link_index = 0; link_index < link_count; link_index++)
+	{
+		link_constructor *link = link_constructor_get(link_index);
+		short next_hint_index = link->hint_index;
+
+		while (next_hint_index != NONE)
+		{
+			pathfinding_hint_data *hint0 = TAG_BLOCK_GET_ELEMENT(&pf_data->hints, next_hint_index, pathfinding_hint_data);
+			short hint_index = next_hint_index;
+
+			next_hint_index = hint0->next_hint;
+
+			if (TEST_FLAG(link->flags, _sector_link_intersection_edge))
+			{
+				match_assert(THIS_FILE, 1103, _hint_type_intersection == hint0->type);
+
+				long sector_index0 = link->sectors[0];
+				long sector_index1 = hint0->intersection.link_index;
+				sector_constructor *sector0 = sector_constructor_get(sector_index0);
+				sector_constructor *sector1 = sector_constructor_get(sector_index1);
+				long new_hint_index = create_hint();
+
+				if (new_hint_index != NONE)
+				{
+					pathfinding_hint_data *hint1 = TAG_BLOCK_GET_ELEMENT(&pf_data->hints, new_hint_index, pathfinding_hint_data);
+					long new_link_index;
+					link_constructor *new_link;
+
+					if (!TEST_FLAG(link->flags, _sector_link_magic_hanging_link))
+					{
+						new_link_index = create_link(link->index);
+					}
+					else
+					{
+						new_link_index = link_index;
+					}
+
+					new_link = link_constructor_get(new_link_index);
+					*new_link = *link;
+					match_assert(THIS_FILE, 1132, new_link->sectors[0] == sector_index0);
+					new_link->sectors[1] = sector_index1;
+					SET_FLAG(new_link->flags, _sector_link_environment_edge, false);
+					new_link->hint_index = NONE;
+					new_link->links[0] = link_index;
+					new_link->links[1] = NONE;
+
+					hint0->intersection.link_index = new_link_index;
+					*hint1 = *hint0;
+					if (!TEST_FLAG(link->flags, _sector_link_magic_hanging_link))
+					{
+						hint1->intersection.environment_link_index = link_index;
+					}
+					else
+					{
+						hint1->intersection.environment_link_index = NONE;
+					}
+
+					hint0->next_hint = sector0->hint_index;
+					sector0->hint_index = hint_index;
+					hint1->next_hint = sector1->hint_index;
+					sector1->hint_index = (short)new_hint_index;
+
+					if (!TEST_FLAG(link->flags, _sector_link_magic_hanging_link))
+					{
+						real_vector3d normal;
+						real_vector3d vector;
+						real_vector3d cross;
+						real_plane3d plane;
+						sector_link_iterator iterator;
+						link_constructor *sector_link;
+
+						calculate_sector_normal(sector_index1, &normal);
+
+						long vertex_index1 = new_link->index2;
+						long vertex_index0 = new_link->index;
+						real distance1 = 0.01f;
+						real distance0 = 0.01f;
+
+						vector_from_points3d(&vertex_constructor_get(vertex_index1)->point, &vertex_constructor_get(vertex_index0)->point, &vector);
+						cross_product3d(&normal, &vector, &cross);
+						plane3d_from_point_and_normal(&plane, &vertex_constructor_get(vertex_index1)->point, &cross);
+
+						hint1->intersection.adjacent_object_links[0] = NONE;
+						hint1->intersection.adjacent_object_links[1] = NONE;
+
+						sector_link_iterator_new(&iterator, sector_index1, NONE);
+						while ((sector_link = sector_link_iterator_next(&iterator)) != NULL)
+						{
+							real_point3d *start;
+							real_point3d *end;
+
+							if (iterator.reversed)
+							{
+								start = &vertex_constructor_get(sector_link->index2)->point;
+								end = &vertex_constructor_get(sector_link->index)->point;
+							}
+							else
+							{
+								start = &vertex_constructor_get(sector_link->index)->point;
+								end = &vertex_constructor_get(sector_link->index2)->point;
+							}
+
+							if (plane3d_distance_to_point(&plane, end) * plane3d_distance_to_point(&plane, start) < 0.0f)
+							{
+								real_plane3d link_plane;
+								real distance;
+
+								vector_from_points3d(start, end, &vector);
+								cross_product3d(&normal, &vector, &cross);
+								normalize3d(&cross);
+								link_plane.n = cross;
+								link_plane.d = dot_product3d(&link_plane.n, (real_vector3d *)start);
+
+								distance = fabs(plane3d_distance_to_point(&link_plane, &vertex_constructor_get(vertex_index1)->point));
+								if (distance < distance1)
+								{
+									distance1 = distance;
+									hint1->intersection.adjacent_object_links[1] = iterator.link_index;
+								}
+
+								distance = fabs(plane3d_distance_to_point(&link_plane, &vertex_constructor_get(vertex_index0)->point));
+								if (distance < distance0)
+								{
+									distance0 = distance;
+									hint1->intersection.adjacent_object_links[0] = iterator.link_index;
+								}
+							}
+						}
+					}
+					else
+					{
+						hint1->intersection.adjacent_object_links[0] = NONE;
+						hint1->intersection.adjacent_object_links[1] = NONE;
+					}
+				}
+			}
+		}
+	}
+}
+
 /* Gives the references of the environment objects and the hints the final indices of the sectors. */
 void environment_objects_fix_sector_indices(pathfinding_data *pf_data, long *sector_indices)
 {
@@ -1030,9 +1176,9 @@ static bool environment_object_bsp_iterator_new(scenario *scenario, short scener
 
 static bool environment_object_get_bounding_sphere(scenario *scenario, pathfinding_data *pf_data, short object_ref_index, real_point3d *center, real *radius)
 {
+	bool success = false;
 	environment_object_reference *object_ref = TAG_BLOCK_GET_ELEMENT(&pf_data->object_refs, object_ref_index, environment_object_reference);
 	s_scenario_scenery *scenery = TAG_BLOCK_GET_ELEMENT(&scenario->scenery, object_ref->scenery_index, s_scenario_scenery);
-	bool success = false;
 
 	if (scenery->scenery.object_index != NONE && object_try_and_get(scenery->scenery.object_index))
 	{
@@ -1084,8 +1230,8 @@ static void environment_objects_fix_runtime_references(pathfinding_data *pf_data
 
 static bool test_environment_object(scenario *scenario, long scenery_index, long structure_bsp_index, collision_model_bsp_iterator *iterator)
 {
-	s_scenario_scenery *scenery = TAG_BLOCK_GET_ELEMENT(&scenario->scenery, scenery_index, s_scenario_scenery);
 	bool valid = false;
+	s_scenario_scenery *scenery = TAG_BLOCK_GET_ELEMENT(&scenario->scenery, scenery_index, s_scenario_scenery);
 
 	if (scenery->scenery.object_index != NONE)
 	{

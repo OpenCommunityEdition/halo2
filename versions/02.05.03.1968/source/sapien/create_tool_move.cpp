@@ -84,18 +84,23 @@ void placement_datum::reset_object_z(real z_range, e_reset_object_z_direction di
 
 	switch (direction)
 	{
+		case _reset_object_z_both:
+			if (editor_collision_test_vector(&position, &up_vector, FLAG(_editor_collision_back_facing_surfaces_bit), &collision))
+			{
+				up_point = collision.point;
+			}
+
+			if (editor_collision_test_vector(&position, &down_vector, 0, &collision))
+			{
+				down_point = collision.point;
+			}
+			break;
 		case _reset_object_z_up:
 			if (editor_collision_test_vector(&position, &up_vector, FLAG(_editor_collision_back_facing_surfaces_bit), &collision))
 			{
 				up_point = collision.point;
 			}
 			break;
-		case _reset_object_z_both:
-			if (editor_collision_test_vector(&position, &up_vector, FLAG(_editor_collision_back_facing_surfaces_bit), &collision))
-			{
-				up_point = collision.point;
-			}
-			/* fall through */
 		case _reset_object_z_down:
 			if (editor_collision_test_vector(&position, &down_vector, 0, &collision))
 			{

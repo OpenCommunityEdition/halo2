@@ -95,7 +95,7 @@ enum
 	_bitmap_group_force_format_dxt1,
 	_bitmap_group_force_format_dxt3,
 	_bitmap_group_force_format_dxt5,
-	_bitmap_group_force_format_a8y8,
+	_bitmap_group_force_format_ay8,
 	_bitmap_group_force_format_a4r4g4b4,
 	k_bitmap_group_force_format_count
 };

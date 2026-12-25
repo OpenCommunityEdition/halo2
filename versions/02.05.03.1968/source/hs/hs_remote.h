@@ -14,7 +14,13 @@ enum hs_remote_type
 	_hs_remote_type_string = 0,
 	_hs_remote_type_bool,
 	_hs_remote_type_real,
-	_hs_remote_type_long
+	_hs_remote_type_long,
+	_hs_remote_type_command,
+
+	/* how the dialogs of the following fields are arranged; which of the two is vertical is a guess */
+	_hs_remote_type_vertical_layout,
+	_hs_remote_type_horizontal_layout,
+	_hs_remote_type_end_layout
 };
 
 /* ---------- types */

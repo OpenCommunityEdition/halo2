@@ -62,14 +62,6 @@ enum
 
 enum
 {
-	_damage_effect_player_response_type_shielded = 0,
-	_damage_effect_player_response_type_unshielded,
-	_damage_effect_player_response_type_all,
-	k_number_of_damage_effect_player_response_types
-};
-
-enum
-{
 	_damage_side_effect_none = 0,
 	_damage_side_effect_harmless,
 	_damage_side_effect_lethal_to_the_unsuspecting,
@@ -95,7 +87,7 @@ enum
 	NUMBER_OF_DAMAGE_CATEGORIES
 };
 
-/* s_damage_effect_definition.flags */
+/* damage_effect_definition.flags */
 enum
 {
 	_damage_effect_dont_scale_damage_by_distance_bit = 0,
@@ -105,32 +97,43 @@ enum
 
 /* ---------- macros */
 
-#define damage_effect_definition_get(index) ((struct s_damage_effect_definition *)tag_get(DAMAGE_EFFECT_DEFINITION_TAG, index))
+#define damage_effect_definition_get(index) ((damage_effect_definition *)tag_get(DAMAGE_EFFECT_DEFINITION_TAG, index))
+#define continuous_damage_effect_definition_get(index) ((continuous_damage_effect_definition *)tag_get(CONTINUOUS_DAMAGE_EFFECT_DEFINITION_TAG, index))
 
 /* ---------- types */
 
-enum string_id;
-
-struct screen_flash_definition
+struct damage_definition
 {
-	short type;
-	short priority;
-	real duration;
-	short fade_function;
-	word pad;
-	real max_intensity;
-	real_argb_color screen_flash_color;
+	short side_effect;
+	short category;
+	unsigned long flags;
+	real area_of_effect_core_radius;
+	real damage_minimum;
+	real damage_lower_bound;
+	real damage_upper_bound;
+	real vehicle_passthrough_penalty;
+	real active_camouflage_damage;
+	real stun;
+	real maximum_stun;
+	real stun_time;
+	unsigned long stun_unused[1];
+	real instantaneous_acceleration;
+	real instantaneous_acceleration_zero_scale_factor;
+	unsigned long instantaneous_acceleration_unused[1];
+	real material_modifiers[40];
 };
 
-struct s_rumble_frequency_definition
+struct continuous_camera_shake_definition
 {
-	real time_period_in_seconds;
-	c_function_definition rumble_function;
-};
-
-struct rumble_definition
-{
-	s_rumble_frequency_definition rumble_frequencies[NUMBER_OF_RUMBLE_FREQUENCIES];
+	real random_translation_magnitude;
+	real random_rotation_magnitude;
+	long unused_motion_scales[3];
+	short periodic_function;
+	word pad1;
+	real periodic_period;
+	real periodic_weight;
+	real zero_scale_factor;
+	long unused[7];
 };
 
 struct camera_impulse_definition
@@ -142,6 +145,11 @@ struct camera_impulse_definition
 	real temporary_translation;
 	real temporary_jitter_lower_bound;
 	real temporary_jitter_upper_bound;
+	real temporary_zero_scale_factor;
+	unsigned long temporary_unused[1];
+	real permanent_angle;
+	real permanent_zero_scale_factor;
+	unsigned long permanent_unused[3];
 };
 
 struct camera_shake_definition
@@ -151,33 +159,61 @@ struct camera_shake_definition
 	word pad0;
 	real random_translation_magnitude;
 	real random_rotation_magnitude;
+	long unused_motion_scales[3];
 	short periodic_function;
 	word pad1;
 	real periodic_period;
 	real periodic_weight;
+	real zero_scale_factor;
+	long unused[7];
 };
 
-struct damage_definition
+struct screen_flash_definition
 {
-	short side_effect;
-	short category;
-	unsigned long flags;
-	real area_of_effect_core_radius;
-	real damage_minimum;
-	real damage_lower_bound;
-	real damage_upper_bound;
-	real area_of_effect_inner_cone_angle;
-	real area_of_effect_outer_cone_angle;
-	real active_camouflage_damage;
-	real stun;
-	real maximum_stun;
-	real stun_time;
-	real instantaneous_acceleration;
-	real rider_direct_damage_scale;
-	real rider_maximum_transfer_damage_scale;
-	real rider_minimum_transfer_damage_scale;
-	string_id general_damage;
-	string_id specific_damage;
+	short type;
+	short priority;
+	unsigned long unused1[3];
+	real duration;
+	short fade_function;
+	word pad;
+	unsigned long unused2[2];
+	real max_intensity;
+	real zero_scale_factor;
+	real_argb_color screen_flash_color;
+};
+
+struct continuous_rumble_definition
+{
+	real frequencies[NUMBER_OF_RUMBLE_FREQUENCIES];
+	unsigned long unused[6];
+};
+
+struct continuous_damage_effect_definition
+{
+	real falloff_radius;
+	real cutoff_radius;
+	real cutoff_scale;
+	unsigned long area_of_effect_unused[6];
+	continuous_rumble_definition rumble;
+	continuous_camera_shake_definition camera_shake;
+	unsigned long unused[40];
+	damage_definition damage;
+};
+
+struct rumble_frequency_definition
+{
+	real frequency;
+	real duration;
+	short fade_function;
+	word pad;
+	unsigned long unused[2];
+};
+
+struct rumble_definition
+{
+	rumble_frequency_definition rumble_frequencies[NUMBER_OF_RUMBLE_FREQUENCIES];
+	real zero_scale_factor;
+	unsigned long unused[4];
 };
 
 struct damage_breaking_effect_definition
@@ -185,44 +221,28 @@ struct damage_breaking_effect_definition
 	real forward_velocity;
 	real forward_radius;
 	real forward_exponent;
+	long forward_unused[3];
 	real outward_velocity;
 	real outward_radius;
 	real outward_exponent;
+	long outward_unused[3];
 };
 
-struct s_damage_effect_sound_effect_definition
-{
-	string_id effect_id;
-	real effect_time;
-	c_function_definition scale_function;
-};
-
-struct s_damage_effect_player_response_definition
-{
-	word type;
-	word pad;
-	screen_flash_definition screen_flash;
-	rumble_definition rumble;
-	s_damage_effect_sound_effect_definition sound_effect;
-};
-
-struct s_damage_effect_definition
+struct damage_effect_definition
 {
 	real falloff_radius;
 	real cutoff_radius;
 	real cutoff_scale;
 	unsigned long flags;
-	damage_definition damage;
-	real ai_stun_radius;
-	real ai_stun_min;
-	real ai_stun_max;
-	real shake_radius;
-	real emp_radius;
-	tag_block player_responses;                   /* s_damage_effect_player_response_definition */
+	unsigned long area_of_effect_unused[5];
+	screen_flash_definition screen_flash;
+	rumble_definition rumble;
 	camera_impulse_definition camera_impulse;
 	camera_shake_definition camera_shake;
 	tag_reference sound;
+	unsigned long unused1[28];
 	damage_breaking_effect_definition breaking_effect;
+	damage_definition damage;
 };
 
 #endif // __DAMAGE_EFFECT_DEFINITIONS_H__

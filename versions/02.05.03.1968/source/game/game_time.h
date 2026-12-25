@@ -6,6 +6,13 @@
 
 #include "cseries/cseries.h"
 
+/* ---------- constants */
+
+enum
+{
+	TICKS_PER_SECOND = 30
+};
+
 /* ---------- prototypes */
 
 long game_time_get(void);

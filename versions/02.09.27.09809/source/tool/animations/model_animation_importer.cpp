@@ -1153,13 +1153,6 @@ intermediate_node const *c_model_animation_importer::get_model_node(long node_in
 	return NULL;
 }
 
-static bool rotation_is_valid(real_quaternion const *q)
-{
-	real length_error = q->v.i * q->v.i + q->v.j * q->v.j + q->v.k * q->v.k + q->w * q->w - 1.0f;
-
-	return valid_real(length_error) && fabs(length_error) < k_valid_real_epsilon;
-}
-
 /* the nodes without animation that do not stand as in the model get the orientation of the first frame */
 bool c_model_animation_importer::build_static_data(unsigned long const *animated_translation_flags, unsigned long const *animated_rotation_flags, unsigned long const *animated_scale_flags, unsigned long *static_translation_flags, unsigned long *static_rotation_flags, unsigned long *static_scale_flags, array_template<byte> *static_data, long node_count, intermediate_animation_actor const *actor)
 {
@@ -1184,7 +1177,7 @@ bool c_model_animation_importer::build_static_data(unsigned long const *animated
 		{
 			real_quaternion const *rotation = &intermediate_first_frame_node->orientation.rotation;
 
-			match_vassert(THIS_FILE, 2290, rotation_is_valid(&intermediate_first_frame_node->orientation.rotation), csnzprintf(temporary, sizeof(temporary),
+			match_vassert(THIS_FILE, 2290, valid_real_quaternion(&intermediate_first_frame_node->orientation.rotation), csnzprintf(temporary, sizeof(temporary),
 				"%s: assert_valid_real_quaternion(%f, %f, %f / %f)", "&intermediate_first_frame_node->orientation.rotation", rotation->v.i, rotation->v.j, rotation->v.k, rotation->w));
 
 			if (!model_node

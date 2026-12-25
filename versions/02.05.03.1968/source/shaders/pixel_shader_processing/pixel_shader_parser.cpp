@@ -5,6 +5,7 @@
 #include "cseries/debug_memory.h"
 #include "memory/static_arrays.h"
 #include "shaders/pixel_shader_processing/pixel_shader_parser.h"
+#include "tag_files/tag_groups.h"
 
 #include <ctype.h>
 #include <stdio.h>

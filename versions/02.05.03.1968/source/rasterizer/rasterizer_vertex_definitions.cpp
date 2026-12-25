@@ -1381,9 +1381,9 @@ void uncompress_int32_to_real_vector3d(unsigned long i, real_vector3d *result)
 {
 	match_assert(THIS_FILE, 1498, result);
 
-	result->i= ((real)(long)((i&0x7ff)<<21)/1048576.0f + 1.0f)/2047.0f;
+	result->i= (((real)(long)((i&0x7ff)<<21))/1048576.0f + 1.0f)/2047.0f;
 	i>>= 11;
-	result->j= ((real)(long)((i&0x7ff)<<21)/1048576.0f + 1.0f)/2047.0f;
+	result->j= (((real)(long)((i&0x7ff)<<21))/1048576.0f + 1.0f)/2047.0f;
 	i>>= 11;
-	result->k= ((real)(long)(i<<22)/2097152.0f + 1.0f)/1023.0f;
+	result->k= (((real)(long)(i<<22))/2097152.0f + 1.0f)/1023.0f;
 }

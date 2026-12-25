@@ -55,6 +55,11 @@ struct s_main_game_globals
 
 /* ---------- prototypes */
 
+#ifndef _XBOX
+void main_game_reload_map(void);
+void main_game_reload_map_by_name(char const *map_name);
+#endif
+
 static bool main_game_start(long game_connection, game_options const *options, unsigned short player_count, network_player *players);
 static void main_game_campaign_loaded(game_options const *options);
 static void main_menu_launch_internal(long entry_point);

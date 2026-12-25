@@ -83,7 +83,12 @@ public:
 
 	virtual int castAabb(hkVector4 const &from, hkVector4 const &to, hkRotation const &rotation, hkVector4 const &halfExtents, hkRayResults &results) const;
 
-	void *getUserData() const
+	void *getUserData()
+	{
+		return m_userData;
+	}
+
+	void const *getUserData() const
 	{
 		return m_userData;
 	}

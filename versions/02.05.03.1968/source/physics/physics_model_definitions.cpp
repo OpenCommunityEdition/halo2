@@ -664,9 +664,19 @@ s_physics_model_primitive *physics_model_get_primitive(tag_block *primitives, sh
 	return (s_physics_model_primitive *)tag_block_get_element(primitives, primitive_index);
 }
 
+s_physics_model_primitive *physics_model_get_primitive_from_type_and_index(s_physics_model_definition *physics_model, short shape_type, short primitive_index)
+{
+	return physics_model_get_primitive(physics_model_get_primitives(physics_model, shape_type), primitive_index);
+}
+
 s_physics_model_primitive const *physics_model_get_primitive(tag_block const *primitives, short primitive_index)
 {
 	return (s_physics_model_primitive const *)tag_block_get_element(primitives, primitive_index);
+}
+
+s_physics_model_primitive const *physics_model_get_primitive_from_type_and_index(s_physics_model_definition const *physics_model, short shape_type, short primitive_index)
+{
+	return physics_model_get_primitive(physics_model_get_primitives(physics_model, shape_type), primitive_index);
 }
 
 char const *physics_shape_type_string(short primitive_type)
@@ -932,6 +942,16 @@ short shape_index_from_pointer(hkShape const *shape)
 
 #ifdef TAG_BUILD
 
+hkShape *physics_model_breakdown_shape_pointer_hack(s_physics_model_definition const *physics_model, hkShape const *shape)
+{
+	short shape_type;
+	short shape_index;
+
+	physics_model_get_type_and_index_from_shape_hack(physics_model, shape, shape_type, shape_index);
+
+	return const_cast<hkShape *>(shape_pointer_from_type_and_index(shape_type, shape_index));
+}
+
 /* The reverse of physics_model_fixup, for a model that is saved again. */
 void physics_model_breakdown_hack(long physics_model_definition_index)
 {
@@ -940,11 +960,8 @@ void physics_model_breakdown_hack(long physics_model_definition_index)
 	for (long rigid_body_index = 0; rigid_body_index < physics_model->rigid_bodies.count; rigid_body_index++)
 	{
 		s_physics_model_rigid_body *rigid_body = TAG_BLOCK_GET_ELEMENT(&physics_model->rigid_bodies, rigid_body_index, s_physics_model_rigid_body);
-		short shape_type;
-		short shape_index;
 
-		physics_model_get_type_and_index_from_shape_hack(physics_model, rigid_body->shape, shape_type, shape_index);
-		rigid_body->shape = const_cast<hkShape *>(shape_pointer_from_type_and_index(shape_type, shape_index));
+		rigid_body->shape = physics_model_breakdown_shape_pointer_hack(physics_model, rigid_body->shape);
 	}
 
 	for (long list_index = 0; list_index < physics_model->lists.count; list_index++)
@@ -953,22 +970,15 @@ void physics_model_breakdown_hack(long physics_model_definition_index)
 
 		for (long child_shape_index = 0; child_shape_index < list_shape->m_childShapes.getSize(); child_shape_index++)
 		{
-			short shape_type;
-			short shape_index;
-
-			physics_model_get_type_and_index_from_shape_hack(physics_model, list_shape->m_childShapes[child_shape_index], shape_type, shape_index);
-			list_shape->m_childShapes[child_shape_index] = const_cast<hkShape *>(shape_pointer_from_type_and_index(shape_type, shape_index));
+			list_shape->m_childShapes[child_shape_index] = physics_model_breakdown_shape_pointer_hack(physics_model, list_shape->m_childShapes[child_shape_index]);
 		}
 	}
 
 	for (long mopp_index = 0; mopp_index < physics_model->mopps.count; mopp_index++)
 	{
 		hkMoppBvTreeShape *mopp_shape = TAG_BLOCK_GET_ELEMENT(&physics_model->mopps, mopp_index, hkMoppBvTreeShape);
-		short shape_type;
-		short shape_index;
 
-		physics_model_get_type_and_index_from_shape_hack(physics_model, mopp_shape->getShapeCollection(), shape_type, shape_index);
-		mopp_shape->setShapeCollection(static_cast<hkShapeCollection const *>(shape_pointer_from_type_and_index(shape_type, shape_index)));
+		mopp_shape->setShapeCollection(static_cast<hkShapeCollection const *>(physics_model_breakdown_shape_pointer_hack(physics_model, mopp_shape->getShapeCollection())));
 	}
 }
 

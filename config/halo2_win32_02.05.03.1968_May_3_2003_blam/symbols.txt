@@ -12723,3 +12723,6 @@ outside 0x008B1678 async.obj _g_async_priority_statistics +0x70 in ?async_statis
 
 # profile.obj
 outside 0x00819154 profile.obj ?k_profile_mode_names@@3PAPBDA +0x2C in ?profile_set_mode_by_name@@YAXPBD@Z
+
+# hkVector4.obj
+?hkVector4Zero@@3VhkVector4@@B = 0x00F17DD0 hkVector4.obj size:0x10

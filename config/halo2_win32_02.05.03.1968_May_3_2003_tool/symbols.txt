@@ -1450,8 +1450,6 @@ _riff_chunk_bs_definition = 0x00825248 sound_wave.obj size:0x14
 
 # sound_manager.obj
 ?sound_fade_exponent@@3MA = 0x008197A8 sound_manager.obj size:0x4
-# screen_press_start_introduction.obj
-$L8021 = 0x006C7AF1 screen_press_start_introduction.obj
 
 # rasterizer_globals.obj
 ?rasterizer_globals@@3Us_rasterizer_globals@@A = 0x009541E0 rasterizer_globals.obj size:0x60
@@ -1533,7 +1531,6 @@ _progress_globals = 0x008B88A0 progress.obj size:0x12C
 
 # cseries_windows_debug.obj
 _dead_mans_handle_event = 0x007FD814 cseries_windows_debug.obj size:0x4
-# game_state_pc.obj
 # transport_security.obj
 _transport_security_globals = 0x00ED8428 transport_security.obj size:0x7C
 
@@ -1575,8 +1572,6 @@ outside 0x004A65E4 file_change_watch.obj ?AllocBuffer@CString@WTL@@IAEHH@Z +0x44
 # bitmaps_quantitize.obj
 ?bits_per_channel_a4r4g4b4@@3PAFA = 0x00807934 bitmaps_quantitize.obj size:0x8 raw
 ?reversed_bits_per_channel@?1??bitmap_quantitize@@YAXPAUbitmap_data@@PBF@Z@4PAFA = 0x009542BC bitmaps_quantitize.obj size:0x8
-# cheats.obj
-# files_windows.obj
 
 # tag_import_definitions.obj
 _global_tag_import_info_block_field_sets = 0x007FD9C0 tag_import_definitions.obj size:0x38
@@ -1611,7 +1606,6 @@ _tag_file_globals = 0x008B51D0 tag_files.obj size:0x258
 
 # tag_files_xbox.obj
 _temporary_scenario_directory = 0x0074AC18 tag_files_xbox.obj size:0xE
-# cache_files_windows.obj
 
 # cache_file_vertex_buffers.obj
 _cache_file_builder_vertex_buffer_interface = 0x0076F778 cache_file_vertex_buffers.obj size:0x10
@@ -4532,8 +4526,6 @@ _hs_objects_distance_to_flag_definition = 0x0077CF10 hs_function.obj size:0x24
 _hs_recompile_definition = 0x0077CF34 hs_function.obj size:0x20
 _hs_doc_definition = 0x0077CF54 hs_function.obj size:0x20
 _hs_help_definition = 0x0077CF74 hs_function.obj size:0x24
-_hs_random_range_definition = 0x0077CF98 hs_function.obj size:0x24
-_hs_real_random_range_definition = 0x0077CFBC hs_function.obj size:0x24
 _random_range_definition = 0x0077CF98 hs_function.obj size:0x24
 _real_random_range_definition = 0x0077CFBC hs_function.obj size:0x24
 _numeric_countdown_timer_set_definition = 0x0077CFE0 hs_function.obj size:0x24
@@ -5304,7 +5296,6 @@ _k_quarter_circle = 0x00ED84E8 light_volumes.obj size:0x4
 _k_eighth_circle = 0x00ED84EC light_volumes.obj size:0x4
 ?frame_storage@?1??light_volume_interpolate_frames@@YAPAUlight_volume_frame@@PBUlight_volume_definition@@J@Z@4U2@A = 0x00ED84F0 light_volumes.obj size:0xB0
 
-# lightmap_datum.obj
 # lightmap_datum.obj
 ??_7c_per_pixel_lightmap_datum@@6B@ = 0x006F56F0 lightmap_datum.obj size:0x1C
 _k_2pi = 0x006F5620 lightmap_datum.obj size:0x4
@@ -8525,7 +8516,6 @@ _k_half_circle = 0x008D7F4C terminal.obj size:0x4
 _k_quarter_circle = 0x008D7F50 terminal.obj size:0x4
 _k_eighth_circle = 0x008D7F54 terminal.obj size:0x4
 
-# texture_atlas.obj
 
 # texture_page.obj
 _qsort_texture_page = 0x009542B8 texture_page.obj size:0x4
@@ -9177,7 +9167,6 @@ _remote_command_packet_tag_placement_fields = 0x0081EDEC remote_command.obj size
 _remote_command_packet_tag_placement = 0x0081EE0C remote_command.obj size:0x14
 _remote_command_packets_group_packets = 0x0081EE20 remote_command.obj size:0x48
 _remote_command_packets_group = 0x0081EE68 remote_command.obj size:0x14
-# data_packet_groups.obj
 
 # camera_track_definitions.obj
 _camera_track_flags_strings = 0x007EE208 camera_track_definitions.obj size:0x4
@@ -9189,14 +9178,11 @@ _camera_track_block_fields = 0x007EE2C0 camera_track_definitions.obj size:0x40
 _camera_track_block_field_sets = 0x007EE300 camera_track_definitions.obj size:0x38
 _camera_track_block = 0x007EE338 camera_track_definitions.obj size:0x30
 ?global_camera_track_reference@@3Utag_reference_definition@@A = 0x007EE3C8 camera_track_definitions.obj size:0xC
-# cache_files_windows.obj
 
-# cache_file_vertex_buffers.obj
 
 # render.obj
 ?render_weather_particle_systems_enabled@@3_NA = 0x008073CA render.obj size:0x1
 
-# havok.obj
 
 # point_physics.obj
 ?global_point_physics_reference@@3Utag_reference_definition@@A = 0x007EC520 point_physics.obj size:0xC
@@ -9206,7 +9192,6 @@ _point_physics_block = 0x007EC628 point_physics.obj size:0x30
 # physics_definitions.obj
 _physics_block = 0x007F37B0 physics_definitions.obj size:0x30
 ?physics_group@@3Utag_group@@A = 0x007F37E0 physics_definitions.obj size:0x60
-# structure_build_subclusters.obj
 
 # structure_build_render_bsp.obj
 _k_2pi = 0x006F207C structure_build_render_bsp.obj size:0x4
@@ -9347,7 +9332,6 @@ _hs_source_files_block_fields = 0x0080A070 hs_scenario_definitions.obj size:0x30
 _hs_tag_reference_definition = 0x00809FB0 hs_scenario_definitions.obj size:0xC
 _hs_source_data_definition = 0x0080A054 hs_scenario_definitions.obj size:0x1C
 
-# connected_geometry_plane_builder.obj
 
 # connected_geometry_plane_builder.obj
 __plane_normal_precise_epsilon = 0x006E4958 connected_geometry_plane_builder.obj size:0x4
@@ -9836,9 +9820,7 @@ _k_eighth_circle = 0x008617B4 build_pvs.obj size:0x4
 
 # chop_triangles.obj
 ??_7triangle_cluster_axe_s@@6B@ = 0x006EFE84 chop_triangles.obj size:0x10
-# data_packet_groups.obj
 
-# bitstream.obj
 
 # data_packet_groups.obj
 _packet_header_bs_codes = 0x00834598 data_packet_groups.obj size:0x10
@@ -9846,9 +9828,7 @@ _packet_header_bs_codes = 0x00834598 data_packet_groups.obj size:0x10
 # hashtable.obj
 _k_hash_polynomial = 0x007587C4 hashtable.obj size:0x3C
 
-# texture_page.obj
 
-# lightmaps.obj
 
 # sector_environment_objects.obj
 _k_2pi = 0x007994CC sector_environment_objects.obj size:0x4
@@ -10043,8 +10023,6 @@ _geometry_block_resource_type_enum_definition_strings = 0x007FF990 geometry_defi
 _k_maximum_vertex_position = 0x006DF1EC intermediate_geometry.obj size:0x4
 _k_maximum_vertex_texcoord = 0x006DF1F0 intermediate_geometry.obj size:0x4
 
-# intermediate_geometry_jms.obj
-# lightmaps.obj
 # intermediate_animation.obj
 _sound_encoding_oo_channel_counts = 0x00738650 sound_definitions.obj size:0x8
 _sound_compression_samples_per_byte = 0x00738658 sound_definitions.obj size:0x10
@@ -10552,7 +10530,6 @@ _unit_camera_track_block_fields = 0x007F44F0 unit_definitions.obj size:0x30
 _unit_seat_block_fields = 0x007F45E0 unit_definitions.obj size:0x190
 _powered_seat_block_fields = 0x007F4888 unit_definitions.obj size:0x50
 _dialogue_variant_block_fields = 0x007F4950 unit_definitions.obj size:0x50
-# cache_files_windows.obj
 
 # cache_file_vertex_buffers.obj
 
@@ -10797,7 +10774,6 @@ constant 0xBFE500 tag_file_index.obj
 _tag_file_index_file_packet_fields = 0x007C97B0 tag_file_index.obj size:0x32
 _tag_file_index_file_packet = 0x007C97E4 tag_file_index.obj size:0x14
 
-# lightmaps.obj
 # main.obj
 ?x_recursion_lock@?1??main_halt_and_catch_fire@@YAXXZ@4_NA = 0x008D7ED0 main.obj size:0x1
 
@@ -10992,7 +10968,6 @@ _k_full_circle = 0x00AFE4E4 shader_postprocess.obj size:0x4
 _k_half_circle = 0x00AFE4E8 shader_postprocess.obj size:0x4
 _k_quarter_circle = 0x00AFE4EC shader_postprocess.obj size:0x4
 _k_eighth_circle = 0x00AFE4F0 shader_postprocess.obj size:0x4
-# user_interface.obj
 
 # hud_definitions.obj
 _global_hud_anchor_enum_definition_strings = 0x007DC474 hud_definitions.obj size:0x14
@@ -11270,7 +11245,6 @@ _hud_message_text_block_fields = 0x007DBAD8 hud_messaging_definitions.obj size:0
 _hud_message_text_block_field_sets = 0x007DBB28 hud_messaging_definitions.obj size:0x38
 _hud_message_text_block = 0x007DBB60 hud_messaging_definitions.obj size:0x30
 
-# projectiles.obj
 # sky_definitions.obj
 _sky_block = 0x007E3B88 sky_definitions.obj size:0x30
 ?sky_group@@3Utag_group@@A = 0x007E3BB8 sky_definitions.obj size:0x60
@@ -11518,10 +11492,7 @@ _scenario_device_flags_definition = 0x0080B60C scenario_object_definitions.obj s
 _scenario_equipment_flags_definition_strings = 0x0080A890 scenario_object_definitions.obj size:0xC
 _scenario_unit_flags_definition_strings = 0x0080AED0 scenario_object_definitions.obj size:0x4
 _scenario_device_flags_definition_strings = 0x0080B5F8 scenario_object_definitions.obj size:0x14
-# cache_files_windows.obj
 
-# cache_file_vertex_buffers.obj
-# weather_particle_systems.obj
 
 # effect_definitions.obj
 _effect_dispositions_strings = 0x007F12D0 effect_definitions.obj size:0xC
@@ -11916,7 +11887,6 @@ _ragdoll_constraints_block_fields = 0x007F8D94 physics_model_definitions.obj siz
 ?palette_vectors@?1??bitmap_palette_find_closest_match@@YAE_NPBKPBTreal_argb_color@@@Z@4PATreal_vector3d@@A = 0x008B5660 bitmap_palettes.obj size:0xC00
 ?palette_vectors_initialized@?1??bitmap_palette_find_closest_match@@YAE_NPBKPBTreal_argb_color@@@Z@4_NA = 0x008B6260 bitmap_palettes.obj size:0x1
 
-# lightmaps.obj
 
 # import_animations.obj
 _k_2pi = 0x006F3AEC import_animations.obj size:0x4
@@ -12039,7 +12009,6 @@ _scenario_resource_private_definitions = 0x007D75E8 scenario_resource_definition
 
 # scenario.obj
 _scenario_new_name = 0x008B8758 scenario.obj size:0x100
-# particles.obj
 
 # Zone.obj
 _areas_block_field_sets = 0x00809188 Zone.obj size:0x38
@@ -12273,13 +12242,9 @@ _environment_object_bsp_refs_fields = 0x00812BB0 sector.obj size:0x40
 
 # ai_script.obj
 ?global_script_context@@3Uai_script_context@@A = 0x00E6B314 ai_script.obj size:0x8
-# data_packet_groups.obj
 
-# bitstream.obj
 
-# data_packet_groups.obj
 
-# hashtable.obj
 
 # texture_page.obj
 constant 0x7FFFFF animation_graph_definitions.obj
@@ -12318,8 +12283,6 @@ home ?postprocess_hud_globals@@YA_NJ_N@Z hud_definitions.obj
 outside 0x007A6214 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergence +0x0 in ?actor_move_initialize@@YAXXZ at 0x48
 outside 0x00861270 tool.obj ?command_line@@3PADA +0x100 in ?get_command_line@@YAFPAPAPAD@Z at 0x2F
 outside 0x00863944 NEUQUANT.obj _lengthcount +0x0 in ?initnet@@YAXPAEHH@Z at 0x11
-# cheats.obj
-# intermediate_animation.obj
 
 # animation_joints.obj
 _global_parent_directory_name = 0x00861898 animation_joints.obj size:0x100
@@ -12416,9 +12379,7 @@ _k_full_circle = 0x00955524 cache_files.obj size:0x4
 _k_half_circle = 0x00955528 cache_files.obj size:0x4
 _k_quarter_circle = 0x0095552C cache_files.obj size:0x4
 _k_eighth_circle = 0x00955530 cache_files.obj size:0x4
-# sector_geometry.obj
 
-# ai_script.obj
 # model_definitions.obj
 _model_render_model_reference = 0x007FA934 model_definitions.obj size:0xC
 _model_collision_model_reference = 0x007FA940 model_definitions.obj size:0xC
@@ -12731,7 +12692,6 @@ outside 0x007E80A0 scenario_definitions.obj _scenario_environment_object_block_f
 constant 0x800000 units.obj
 
 # synchronize_environment_objects.obj: the catch block of basic_string::_Copy returns the address where to go on
-outside 0x0040A15D synchronize_environment_objects.obj ?_Copy@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AAEXII@Z +0x6D
 # NEUQUANT.obj
 ?alphadec@@3HA = 0x0086394C NEUQUANT.obj size:0x4
 
@@ -13552,13 +13512,7 @@ _k_full_circle = 0x00868870 file_change_watch.obj size:0x4
 _k_half_circle = 0x00868874 file_change_watch.obj size:0x4
 _k_quarter_circle = 0x00868878 file_change_watch.obj size:0x4
 _k_eighth_circle = 0x0086887C file_change_watch.obj size:0x4
-# intermediate_animation.obj
 
-# animation_joints.obj
-_global_parent_directory_name = 0x00861898 animation_joints.obj size:0x100
-_global_model_index = 0x00861998 animation_joints.obj size:0x4
-_global_bs = 0x0086199C animation_joints.obj size:0x4
-outside 0x00861897 animation_joints.obj _global_parent_directory_name -0x1
 
 # intermediate_animation_compression.obj
 _global_unflagged_node_count = 0x00861A10 intermediate_animation_compression.obj size:0x4

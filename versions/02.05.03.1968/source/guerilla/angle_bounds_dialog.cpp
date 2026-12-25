@@ -1,0 +1,49 @@
+/* ---------- headers */
+
+#include "stdafx.h"
+#include "guerilla/angle_bounds_dialog.h"
+#include "guerilla/angle_conversions.h"
+#include "guerilla/tag_information.h"
+#include "guerilla/tolerant_data_exchange.h"
+#include "math/real_math.h"
+#include "tag_files/tag_groups.h"
+
+/* ---------- message map */
+
+IMPLEMENT_DYNCREATE(angle_bounds_dialog, field_dialog_named_with_units)
+
+BEGIN_MESSAGE_MAP(angle_bounds_dialog, field_dialog_named_with_units)
+	ON_EN_CHANGE(IDC_ANGLE_LOWER_BOUND, SetModifiedFlag)
+	ON_EN_CHANGE(IDC_ANGLE_UPPER_BOUND, SetModifiedFlag)
+END_MESSAGE_MAP()
+
+/* ---------- code */
+
+angle_bounds_dialog::angle_bounds_dialog()
+{
+}
+
+void angle_bounds_dialog::DoDataExchange(CDataExchange* data_exchange)
+{
+	field_dialog_named_with_units::DoDataExchange(data_exchange);
+	DDX_Control(data_exchange, IDC_ANGLE_LOWER_BOUND, m_lower_bound);
+	DDX_Control(data_exchange, IDC_ANGLE_UPPER_BOUND, m_upper_bound);
+	CheckEnablement(data_exchange);
+
+	if (field_info->address)
+	{
+		real lower_bound = radians_to_degrees(((real*)field_info->address)[0]);
+		real upper_bound = radians_to_degrees(((real*)field_info->address)[1]);
+
+		TolerantDDX_Text(data_exchange, IDC_ANGLE_LOWER_BOUND, lower_bound);
+		TolerantDDX_Text(data_exchange, IDC_ANGLE_UPPER_BOUND, upper_bound);
+
+		((real*)field_info->address)[0] = degrees_to_radians(lower_bound);
+		((real*)field_info->address)[1] = degrees_to_radians(upper_bound);
+	}
+}
+
+BOOL angle_bounds_dialog::create(CWnd* parent, field_information* field_info)
+{
+	return field_dialog_named_with_units::create(parent, IDD, field_info, _field_angle_bounds);
+}

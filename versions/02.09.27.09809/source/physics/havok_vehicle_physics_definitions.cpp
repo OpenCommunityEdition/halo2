@@ -570,8 +570,8 @@ void havok_vehicle_physics_definition_postprocess(long vehicle_definition_index)
 			s_physics_model_definition *physics_model = physics_model_definition_get(model_definition->physics_model.index);
 			s_physics_model_rigid_body *rigid_body = TAG_BLOCK_GET_ELEMENT(&physics_model->rigid_bodies, 0, s_physics_model_rigid_body);
 
-			physics->ground_maximum_slope0 = (real)cos((double)(physics->ground_maximum_slope0 * (_pi / 180.0f)));
-			physics->ground_maximum_slope1 = (real)cos((double)(physics->ground_maximum_slope1 * (_pi / 180.0f)));
+			physics->ground_maximum_slope0 = (real)cos((physics->ground_maximum_slope0 * (_pi / 180.0f)));
+			physics->ground_maximum_slope1 = (real)cos((physics->ground_maximum_slope1 * (_pi / 180.0f)));
 			physics->ground_maximum_slope1 = MIN(physics->ground_maximum_slope1, physics->ground_maximum_slope0);
 			real maximum_slope = physics->ground_maximum_slope0 - 0.001f;
 			if (physics->ground_maximum_slope1 > maximum_slope)

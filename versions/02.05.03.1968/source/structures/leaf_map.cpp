@@ -746,6 +746,72 @@ void leaf_map_close_connection(leaf_map *map, long connection_index)
 	}
 }
 
+bool leaf_map_closure(leaf_map const *map, unsigned long const *marked_leaves, unsigned long *result)
+{
+	long leaf_index;
+
+	if (marked_leaves != result)
+	{
+		csmemcpy(result, marked_leaves, BIT_VECTOR_SIZE_IN_LONGS(map->leaves.count) * sizeof(unsigned long));
+	}
+
+	for (leaf_index = 0; leaf_index < map->leaves.count; leaf_index++)
+	{
+		if (BIT_VECTOR_TEST_FLAG(result, leaf_index))
+		{
+			leaf_map_family_mark(map, result, leaf_index);
+		}
+	}
+
+	return true;
+}
+
+static void leaf_map_family_mark(leaf_map const *map, unsigned long *marked_leaves, long leaf_index)
+{
+	map_leaf const *leaf = TAG_BLOCK_GET_ELEMENT(&map->leaves, leaf_index & k_leaf_connection_designator_index_mask, map_leaf);
+	short designator_index;
+
+	for (designator_index = 0; designator_index < leaf->connection_designators.count; designator_index++)
+	{
+		leaf_connection const *connection = TAG_BLOCK_GET_ELEMENT(&map->connections, *TAG_BLOCK_GET_ELEMENT(&leaf->connection_designators, designator_index, long) & k_leaf_connection_designator_index_mask, leaf_connection);
+		long other_leaf_index = connection->leaf_indices[0] == leaf_index ? connection->leaf_indices[1] : connection->leaf_indices[0];
+
+		if (!BIT_VECTOR_TEST_FLAG(marked_leaves, other_leaf_index))
+		{
+			BIT_VECTOR_SET_FLAG(marked_leaves, other_leaf_index, true);
+			leaf_map_family_mark(map, marked_leaves, other_leaf_index);
+		}
+	}
+}
+
+void render_debug_leaf_connection(leaf_map const *map, long connection_index, bool draw_outline, bool draw_faces)
+{
+	/* open and closed */
+	real_argb_color colors[2] =
+	{
+		{ 0.1f, 0.0f, 1.0f, 0.0f },
+		{ 0.1f, 1.0f, 0.0f, 0.0f }
+	};
+	leaf_connection const *connection = TAG_BLOCK_GET_ELEMENT(&map->connections, connection_index & k_leaf_connection_designator_index_mask, leaf_connection);
+	real_argb_color const *color = &colors[(connection_index & k_leaf_connection_designator_closed_flag) != 0];
+	long vertex_index;
+
+	for (vertex_index = 0; vertex_index < connection->vertices.count; vertex_index++)
+	{
+		if (draw_outline)
+		{
+			long next_vertex_index = vertex_index + 1 < connection->vertices.count ? vertex_index + 1 : 0;
+
+			OLD_render_debug_line(true, TAG_BLOCK_GET_ELEMENT(&connection->vertices, vertex_index, real_point3d), TAG_BLOCK_GET_ELEMENT(&connection->vertices, next_vertex_index, real_point3d), global_real_argb_red);
+		}
+
+		if (draw_faces && vertex_index >= 1 && vertex_index + 1 < connection->vertices.count)
+		{
+			OLD_render_debug_triangle(true, TAG_BLOCK_GET_ELEMENT(&connection->vertices, 0, real_point3d), TAG_BLOCK_GET_ELEMENT(&connection->vertices, vertex_index, real_point3d), TAG_BLOCK_GET_ELEMENT(&connection->vertices, vertex_index + 1, real_point3d), color);
+		}
+	}
+}
+
 long leaf_map_find_path(leaf_map const *map, long leaf0_index, long leaf1_index, long maximum_leaf_storage, visited_leaf_storage *leaf_storage, long maximum_path_length, long *path_leaf_indices, long *path_connection_indices, real_point3d *path_leaf_centroids, real_point3d *path_connection_centroids)
 {
 	unsigned long visited_leaves[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_LEAVES_PER_BSP3D)];
@@ -907,72 +973,6 @@ long leaf_map_find_path(leaf_map const *map, long leaf0_index, long leaf1_index,
 	}
 
 	return found_path_length;
-}
-
-bool leaf_map_closure(leaf_map const *map, unsigned long const *marked_leaves, unsigned long *result)
-{
-	long leaf_index;
-
-	if (marked_leaves != result)
-	{
-		csmemcpy(result, marked_leaves, BIT_VECTOR_SIZE_IN_LONGS(map->leaves.count) * sizeof(unsigned long));
-	}
-
-	for (leaf_index = 0; leaf_index < map->leaves.count; leaf_index++)
-	{
-		if (BIT_VECTOR_TEST_FLAG(result, leaf_index))
-		{
-			leaf_map_family_mark(map, result, leaf_index);
-		}
-	}
-
-	return true;
-}
-
-static void leaf_map_family_mark(leaf_map const *map, unsigned long *marked_leaves, long leaf_index)
-{
-	map_leaf const *leaf = TAG_BLOCK_GET_ELEMENT(&map->leaves, leaf_index & k_leaf_connection_designator_index_mask, map_leaf);
-	short designator_index;
-
-	for (designator_index = 0; designator_index < leaf->connection_designators.count; designator_index++)
-	{
-		leaf_connection const *connection = TAG_BLOCK_GET_ELEMENT(&map->connections, *TAG_BLOCK_GET_ELEMENT(&leaf->connection_designators, designator_index, long) & k_leaf_connection_designator_index_mask, leaf_connection);
-		long other_leaf_index = connection->leaf_indices[0] == leaf_index ? connection->leaf_indices[1] : connection->leaf_indices[0];
-
-		if (!BIT_VECTOR_TEST_FLAG(marked_leaves, other_leaf_index))
-		{
-			BIT_VECTOR_SET_FLAG(marked_leaves, other_leaf_index, true);
-			leaf_map_family_mark(map, marked_leaves, other_leaf_index);
-		}
-	}
-}
-
-void render_debug_leaf_connection(leaf_map const *map, long connection_index, bool draw_outline, bool draw_faces)
-{
-	/* open and closed */
-	real_argb_color colors[2] =
-	{
-		{ 0.1f, 0.0f, 1.0f, 0.0f },
-		{ 0.1f, 1.0f, 0.0f, 0.0f }
-	};
-	leaf_connection const *connection = TAG_BLOCK_GET_ELEMENT(&map->connections, connection_index & k_leaf_connection_designator_index_mask, leaf_connection);
-	real_argb_color const *color = &colors[(connection_index & k_leaf_connection_designator_closed_flag) != 0];
-	long vertex_index;
-
-	for (vertex_index = 0; vertex_index < connection->vertices.count; vertex_index++)
-	{
-		if (draw_outline)
-		{
-			long next_vertex_index = vertex_index + 1 < connection->vertices.count ? vertex_index + 1 : 0;
-
-			OLD_render_debug_line(true, TAG_BLOCK_GET_ELEMENT(&connection->vertices, vertex_index, real_point3d), TAG_BLOCK_GET_ELEMENT(&connection->vertices, next_vertex_index, real_point3d), global_real_argb_red);
-		}
-
-		if (draw_faces && vertex_index >= 1 && vertex_index + 1 < connection->vertices.count)
-		{
-			OLD_render_debug_triangle(true, TAG_BLOCK_GET_ELEMENT(&connection->vertices, 0, real_point3d), TAG_BLOCK_GET_ELEMENT(&connection->vertices, vertex_index, real_point3d), TAG_BLOCK_GET_ELEMENT(&connection->vertices, vertex_index + 1, real_point3d), color);
-		}
-	}
 }
 
 void render_debug_leaf(leaf_map const *map, long leaf_index, bool draw_outline, bool draw_faces, bool draw_connection_outlines, bool draw_connection_faces)

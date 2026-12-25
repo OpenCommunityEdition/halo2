@@ -6493,7 +6493,6 @@ void c_model_animation_graph::add_animation_and_variations_to_precache_list(tag_
 void c_model_animation_graph::build_precache_lists_for_weapon_type(string_id mode_name, string_id weapon_class_name, string_id weapon_type_name, c_weapon_type *weapon_type) const
 {
 	tag_block *high_precache_list = &weapon_type->high_precache_list;
-	long index;
 	c_animation_id animation_id;
 
 	tag_block_resize(high_precache_list, 0);
@@ -6569,17 +6568,17 @@ void c_model_animation_graph::build_precache_lists_for_weapon_type(string_id mod
 	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_airborne_dead, NULL, NULL, NULL);
 	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
 
-	for (index = 0; index < weapon_type->actions.count; index++)
+	for (long index = 0; index < weapon_type->actions.count; index++)
 	{
 		add_animation_and_variations_to_precache_list(low_precache_list, TAG_BLOCK_GET_ELEMENT(&weapon_type->actions, index, s_animation_entry)->animation);
 	}
 
-	for (index = 0; index < weapon_type->overlays.count; index++)
+	for (long index = 0; index < weapon_type->overlays.count; index++)
 	{
 		add_animation_and_variations_to_precache_list(low_precache_list, TAG_BLOCK_GET_ELEMENT(&weapon_type->overlays, index, s_animation_entry)->animation);
 	}
 
-	for (index = 0; index < weapon_type->damage_animations.count; index++)
+	for (long index = 0; index < weapon_type->damage_animations.count; index++)
 	{
 		s_animation_damage_actions const *damage_actions = TAG_BLOCK_GET_ELEMENT(&weapon_type->damage_animations, index, s_animation_damage_actions);
 
@@ -6594,7 +6593,7 @@ void c_model_animation_graph::build_precache_lists_for_weapon_type(string_id mod
 		}
 	}
 
-	for (index = 0; index < weapon_type->transitions.count; index++)
+	for (long index = 0; index < weapon_type->transitions.count; index++)
 	{
 		s_animation_transition_source const *transition = TAG_BLOCK_GET_ELEMENT(&weapon_type->transitions, index, s_animation_transition_source);
 

@@ -4308,3 +4308,6 @@ _profile_section_ai_action_selection_child_list = 0x00807070 behavior.obj size:0
 _profile_section_ai_action_selection_decision = 0x00808258 behavior.obj size:0x5F8
 _profile_section_ai_action_selection_performance = 0x00808850 behavior.obj size:0x5F8
 _profile_section_ai_general_action_selection = 0x00808E48 behavior.obj size:0x5F8
+
+# rasterizer_lights.obj
+?rasterizer_build_light_constants@@YAXPBUlight_state@@PBUlight_definition@@PBUlight_geometry@@PBTreal_rgb_color@@3MMPAJPAUrasterizer_light_constants@@@Z = 0x000D0F40 rasterizer_lights.obj

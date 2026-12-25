@@ -66,12 +66,9 @@ struct light_state
 	real_rgb_color diffuse_color;
 	real_rgb_color specular_color;
 	real brightness;
-	real_vector2d gel_translation;
+	real bloom;
 	real shadow_fade;
-	real shadow_quality_fade;
 	real illumination_fade;
-	real specular_fade;
-	real shadow_tap_fade;
 };
 
 struct light_intermediate_spherical_geometry
@@ -129,22 +126,19 @@ struct light_datum
 	word flags;
 	long definition_index;
 	long scenario_light_index;
+	long rasterizer_light_index;
 	long marker;
 	long first_cluster_reference_index;
 	long creation_time;
-	long unknown18;
 	real_point3d bounding_center;
 	real bounding_radius;
-	real_point3d lod_sphere_center;
-	real lod_sphere_radius;
 	real_point3d origin;
 	location location;
-	long attached_object_index;
-	string_id object_function_reference;
+	long object_index;
 	short object_attachment_index;
-	short object_change_color_reference;
-	long unattached_object_index;
-	short object_node_index;
+	short object_function_index;
+	short object_change_color_index;
+	short node_index;
 	real_point3d node_relative_position;
 	real_vector3d node_relative_forward;
 	real_vector3d node_relative_up;

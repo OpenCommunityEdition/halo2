@@ -283,7 +283,9 @@ struct rasterizer_light_constants
 	real_plane3d gel_x;
 	real_plane3d gel_y;
 	real_plane3d falloff;
-	real_plane3d cutoff;
+	real_vector2d unknown50; /* 0x50 */
+	real shadow_offset;
+	real shadow_extrusion;
 	real_rgb_color diffuse_color;
 	real diffuse_color_alpha;
 	real_rgb_color specular_color;
@@ -304,7 +306,7 @@ struct rasterizer_light
 	real_rgb_color diffuse_color;
 	real_rgb_color specular_color;
 	real brightness;
-	real unknownA4; /* 0xA4 */
+	real bloom;
 	real_rectangle3d projected_bounds;
 	union
 	{
@@ -313,7 +315,7 @@ struct rasterizer_light
 	};
 	long overbrighten_scale;
 	real shadow_fade;
-	real shadow_quality_fade;
+	real illumination_fade;
 };
 
 struct rasterizer_state

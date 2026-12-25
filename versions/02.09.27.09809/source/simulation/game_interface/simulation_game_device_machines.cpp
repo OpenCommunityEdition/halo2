@@ -619,9 +619,9 @@ void c_simulation_device_touch_event_definition::event_payload_encode(
 	void const *payload,
 	c_bitstream *packet)
 {
-	match_assert(THIS_FILE, 865, payload_size==0);
-	match_assert(THIS_FILE, 866, payload==NULL);
-	match_assert(THIS_FILE, 867, packet);
+	match_assert(THIS_FILE, 863, payload_size==0);
+	match_assert(THIS_FILE, 864, payload==NULL);
+	match_assert(THIS_FILE, 865, packet);
 }
 
 bool c_simulation_device_touch_event_definition::event_payload_decode(
@@ -629,9 +629,9 @@ bool c_simulation_device_touch_event_definition::event_payload_decode(
 	void *payload,
 	c_bitstream *packet)
 {
-	match_assert(THIS_FILE, 880, payload_size==0);
-	match_assert(THIS_FILE, 881, payload==NULL);
-	match_assert(THIS_FILE, 882, packet);
+	match_assert(THIS_FILE, 878, payload_size==0);
+	match_assert(THIS_FILE, 879, payload==NULL);
+	match_assert(THIS_FILE, 880, packet);
 
 	return true;
 }

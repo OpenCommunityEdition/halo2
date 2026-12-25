@@ -238,9 +238,9 @@ unsigned long c_simulation_unit_entity_definition::handle_object_update(
 	unsigned long valid_update_mask = 0;
 	unsigned long object_update_mask;
 
-	match_assert(THIS_FILE, 281, (update_mask & ~MASK(k_simulation_unit_update_flag_count))==0);
-	match_assert(THIS_FILE, 282, state_data_size==sizeof(struct s_simulation_unit_state_data));
-	match_assert(THIS_FILE, 283, state_data);
+	match_assert(THIS_FILE, 277, (update_mask & ~MASK(k_simulation_unit_update_flag_count))==0);
+	match_assert(THIS_FILE, 278, state_data_size==sizeof(struct s_simulation_unit_state_data));
+	match_assert(THIS_FILE, 279, state_data);
 
 	object_update_mask = update_mask & MASK(k_simulation_object_update_flag_count);
 	valid_update_mask |= object_handle_update(unit_index, object_update_mask, &unit_state_data->object_state);
@@ -786,7 +786,7 @@ void c_simulation_unit_entity_definition::update_minimum_required_bits(
 	if (update_mask & FLAG_RANGE(_simulation_unit_update_first_weapon_type_bit, _simulation_unit_update_last_weapon_type_bit))
 	{
 		long required_bits = 30;
-		required_bits += simulation_definition_table_index_bits();
+		required_bits += simulation_definition_index_bits();
 		minimum_required_bits = MIN(minimum_required_bits, required_bits);
 	}
 
@@ -926,7 +926,7 @@ bool c_simulation_unit_entity_definition::entity_update_encode(
 				{
 					s_simulation_unit_weapon_state_data const *weapon_state_data = &unit_state_data->weapons[weapon_num];
 
-					simulation_write_definition_index("weapon-definition-index", packet, weapon_state_data->weapon_definition_index);
+					simulation_definition_index_encode("weapon-definition-index", packet, weapon_state_data->weapon_definition_index);
 					packet->write_integer("multiplayer-team-index", weapon_state_data->multiplayer_weapon_identifier + 1, 4);
 				}
 				update.finish_component();
@@ -1097,7 +1097,7 @@ bool c_simulation_unit_entity_definition::entity_update_decode(
 		{
 			s_simulation_unit_weapon_state_data *weapon_state_data = &unit_state_data->weapons[weapon_num];
 
-			weapon_state_data->weapon_definition_index = simulation_read_definition_index("weapon-definition-index", packet);
+			weapon_state_data->weapon_definition_index = simulation_definition_index_decode("weapon-definition-index", packet);
 			weapon_state_data->multiplayer_weapon_identifier = (short)(packet->read_integer("multiplayer-team-index", 4) - 1);
 			SET_FLAG(*update_mask, _simulation_unit_update_first_weapon_type_bit + weapon_num, true);
 
@@ -1233,8 +1233,8 @@ void c_simulation_unit_enter_vehicle_event_definition::minimum_required_bits(
 	s_simulation_view_telemetry_data const *telemetry_data,
 	long *out_minimum_required_bits)
 {
-	match_assert(THIS_FILE, 1684, event);
-	match_assert(THIS_FILE, 1685, out_minimum_required_bits);
+	match_assert(THIS_FILE, 1680, event);
+	match_assert(THIS_FILE, 1681, out_minimum_required_bits);
 
 	*out_minimum_required_bits = 5;
 }
@@ -1273,9 +1273,9 @@ void c_simulation_unit_enter_vehicle_event_definition::event_payload_encode(
 {
 	s_simulation_unit_enter_vehicle_event_data const *unit_enter_vehicle_data = (s_simulation_unit_enter_vehicle_event_data const *)payload;
 
-	match_assert(THIS_FILE, 1744, payload_size==sizeof(struct s_simulation_unit_enter_vehicle_event_data));
-	match_assert(THIS_FILE, 1745, payload);
-	match_assert(THIS_FILE, 1746, packet);
+	match_assert(THIS_FILE, 1740, payload_size==sizeof(struct s_simulation_unit_enter_vehicle_event_data));
+	match_assert(THIS_FILE, 1741, payload);
+	match_assert(THIS_FILE, 1742, packet);
 
 	packet->write_integer("parent-seat-index", unit_enter_vehicle_data->parent_seat_index, 5);
 }
@@ -1287,9 +1287,9 @@ bool c_simulation_unit_enter_vehicle_event_definition::event_payload_decode(
 {
 	s_simulation_unit_enter_vehicle_event_data *unit_enter_vehicle_data = (s_simulation_unit_enter_vehicle_event_data *)payload;
 
-	match_assert(THIS_FILE, 1760, payload_size==sizeof(struct s_simulation_unit_enter_vehicle_event_data));
-	match_assert(THIS_FILE, 1761, payload);
-	match_assert(THIS_FILE, 1762, packet);
+	match_assert(THIS_FILE, 1756, payload_size==sizeof(struct s_simulation_unit_enter_vehicle_event_data));
+	match_assert(THIS_FILE, 1757, payload);
+	match_assert(THIS_FILE, 1758, packet);
 
 	unit_enter_vehicle_data->parent_seat_index = packet->read_integer("parent-seat-index", 5);
 
@@ -1412,8 +1412,8 @@ void c_simulation_unit_exit_vehicle_event_definition::minimum_required_bits(
 	s_simulation_view_telemetry_data const *telemetry_data,
 	long *out_minimum_required_bits)
 {
-	match_assert(THIS_FILE, 1917, event);
-	match_assert(THIS_FILE, 1918, out_minimum_required_bits);
+	match_assert(THIS_FILE, 1904, event);
+	match_assert(THIS_FILE, 1905, out_minimum_required_bits);
 
 	*out_minimum_required_bits = 5;
 }
@@ -1425,8 +1425,8 @@ real c_simulation_unit_exit_vehicle_event_definition::calculate_relevance(
 {
 	real relevance = 0.0f;
 
-	match_assert(THIS_FILE, 1932, event);
-	match_assert(THIS_FILE, 1933, telemetry_data);
+	match_assert(THIS_FILE, 1919, event);
+	match_assert(THIS_FILE, 1920, telemetry_data);
 
 	relevance = simulation_calculate_event_relevance(this, event, zero_relevance_distance, telemetry_data, NULL);
 
@@ -1452,9 +1452,9 @@ void c_simulation_unit_exit_vehicle_event_definition::event_payload_encode(
 {
 	s_simulation_unit_exit_vehicle_event_data const *unit_exit_vehicle_data = (s_simulation_unit_exit_vehicle_event_data const *)payload;
 
-	match_assert(THIS_FILE, 1977, payload_size==sizeof(struct s_simulation_unit_exit_vehicle_event_data));
-	match_assert(THIS_FILE, 1978, payload);
-	match_assert(THIS_FILE, 1979, packet);
+	match_assert(THIS_FILE, 1964, payload_size==sizeof(struct s_simulation_unit_exit_vehicle_event_data));
+	match_assert(THIS_FILE, 1965, payload);
+	match_assert(THIS_FILE, 1966, packet);
 
 	packet->write_integer("parent-seat-index", unit_exit_vehicle_data->parent_seat_index, 5);
 }
@@ -1466,9 +1466,9 @@ bool c_simulation_unit_exit_vehicle_event_definition::event_payload_decode(
 {
 	s_simulation_unit_exit_vehicle_event_data *unit_exit_vehicle_data = (s_simulation_unit_exit_vehicle_event_data *)payload;
 
-	match_assert(THIS_FILE, 1993, payload_size==sizeof(struct s_simulation_unit_exit_vehicle_event_data));
-	match_assert(THIS_FILE, 1994, payload);
-	match_assert(THIS_FILE, 1995, packet);
+	match_assert(THIS_FILE, 1980, payload_size==sizeof(struct s_simulation_unit_exit_vehicle_event_data));
+	match_assert(THIS_FILE, 1981, payload);
+	match_assert(THIS_FILE, 1982, packet);
 
 	unit_exit_vehicle_data->parent_seat_index = packet->read_integer("parent-seat-index", 5);
 
@@ -1613,9 +1613,9 @@ void c_simulation_unit_board_vehicle_event_definition::event_payload_encode(
 {
 	s_simulation_unit_board_vehicle_event_data const *unit_board_vehicle_data = (s_simulation_unit_board_vehicle_event_data const *)payload;
 
-	match_assert(THIS_FILE, 2181, payload_size==sizeof(struct s_simulation_unit_board_vehicle_event_data));
-	match_assert(THIS_FILE, 2182, payload);
-	match_assert(THIS_FILE, 2183, packet);
+	match_assert(THIS_FILE, 2168, payload_size==sizeof(struct s_simulation_unit_board_vehicle_event_data));
+	match_assert(THIS_FILE, 2169, payload);
+	match_assert(THIS_FILE, 2170, packet);
 
 	packet->write_integer("boarding-seat-index", unit_board_vehicle_data->boarding_seat_index, 5);
 }
@@ -1627,9 +1627,9 @@ bool c_simulation_unit_board_vehicle_event_definition::event_payload_decode(
 {
 	s_simulation_unit_board_vehicle_event_data *unit_board_vehicle_data = (s_simulation_unit_board_vehicle_event_data *)payload;
 
-	match_assert(THIS_FILE, 2197, payload_size==sizeof(struct s_simulation_unit_board_vehicle_event_data));
-	match_assert(THIS_FILE, 2198, payload);
-	match_assert(THIS_FILE, 2199, packet);
+	match_assert(THIS_FILE, 2184, payload_size==sizeof(struct s_simulation_unit_board_vehicle_event_data));
+	match_assert(THIS_FILE, 2185, payload);
+	match_assert(THIS_FILE, 2186, packet);
 
 	unit_board_vehicle_data->boarding_seat_index = packet->read_integer("boarding-seat-index", 5);
 
@@ -1790,8 +1790,8 @@ void c_simulation_unit_grenade_initiate_event_definition::minimum_required_bits(
 	s_simulation_view_telemetry_data const *telemetry_data,
 	long *out_minimum_required_bits)
 {
-	match_assert(THIS_FILE, 2397, event);
-	match_assert(THIS_FILE, 2398, out_minimum_required_bits);
+	match_assert(THIS_FILE, 2384, event);
+	match_assert(THIS_FILE, 2385, out_minimum_required_bits);
 
 	*out_minimum_required_bits = 1;
 }
@@ -1941,8 +1941,8 @@ void c_simulation_unit_grenade_release_event_definition::minimum_required_bits(
 	s_simulation_view_telemetry_data const *telemetry_data,
 	long *out_minimum_required_bits)
 {
-	match_assert(THIS_FILE, 2583, event);
-	match_assert(THIS_FILE, 2584, out_minimum_required_bits);
+	match_assert(THIS_FILE, 2570, event);
+	match_assert(THIS_FILE, 2571, out_minimum_required_bits);
 
 	*out_minimum_required_bits = 66;
 }
@@ -2098,11 +2098,11 @@ void c_simulation_unit_melee_damage_event_definition::minimum_required_bits(
 	s_simulation_view_telemetry_data const *telemetry_data,
 	long *out_minimum_required_bits)
 {
-	match_assert(THIS_FILE, 2786, event);
-	match_assert(THIS_FILE, 2787, out_minimum_required_bits);
+	match_assert(THIS_FILE, 2773, event);
+	match_assert(THIS_FILE, 2774, out_minimum_required_bits);
 
 	*out_minimum_required_bits = 33;
-	*out_minimum_required_bits += simulation_definition_table_index_bits();
+	*out_minimum_required_bits += simulation_definition_index_bits();
 }
 
 real c_simulation_unit_melee_damage_event_definition::calculate_relevance(
@@ -2143,7 +2143,7 @@ void c_simulation_unit_melee_damage_event_definition::event_payload_encode(
 	match_assert(THIS_FILE, 2843, payload);
 	match_assert(THIS_FILE, 2844, packet);
 
-	simulation_write_definition_index("damage-definition-index", packet, unit_melee_damage_data->damage_definition_index);
+	simulation_definition_index_encode_raw("damage-definition-index", packet, &unit_melee_damage_data->damage_definition_index);
 	packet->write_bool("breakable-surface-exists", unit_melee_damage_data->breakable_surface_index != NONE);
 	if (unit_melee_damage_data->breakable_surface_index != NONE)
 	{
@@ -2173,7 +2173,7 @@ bool c_simulation_unit_melee_damage_event_definition::event_payload_decode(
 	match_assert(THIS_FILE, 2881, payload);
 	match_assert(THIS_FILE, 2882, packet);
 
-	unit_melee_damage_data->damage_definition_index = simulation_read_definition_index("damage-definition-index", packet);
+	simulation_definition_index_decode_raw("damage-definition-index", packet, &unit_melee_damage_data->damage_definition_index);
 	if (packet->read_bool("breakable-surface-exists"))
 	{
 		unit_melee_damage_data->breakable_surface_index = packet->read_integer("breakable-surface-index", 8);
@@ -2325,8 +2325,8 @@ void c_simulation_unit_melee_initiate_event_definition::minimum_required_bits(
 	s_simulation_view_telemetry_data const *telemetry_data,
 	long *out_minimum_required_bits)
 {
-	match_assert(THIS_FILE, 3076, event);
-	match_assert(THIS_FILE, 3077, out_minimum_required_bits);
+	match_assert(THIS_FILE, 3059, event);
+	match_assert(THIS_FILE, 3060, out_minimum_required_bits);
 
 	*out_minimum_required_bits = 2;
 }
@@ -2484,8 +2484,8 @@ void c_simulation_vehicle_flip_event_definition::minimum_required_bits(
 	s_simulation_view_telemetry_data const *telemetry_data,
 	long *out_minimum_required_bits)
 {
-	match_assert(THIS_FILE, 3278, event);
-	match_assert(THIS_FILE, 3279, out_minimum_required_bits);
+	match_assert(THIS_FILE, 3261, event);
+	match_assert(THIS_FILE, 3262, out_minimum_required_bits);
 
 	*out_minimum_required_bits = 0;
 }
@@ -2522,9 +2522,9 @@ void c_simulation_vehicle_flip_event_definition::event_payload_encode(
 	void const *payload,
 	c_bitstream *packet)
 {
-	match_assert(THIS_FILE, 3336, payload_size==0);
-	match_assert(THIS_FILE, 3337, payload==NULL);
-	match_assert(THIS_FILE, 3338, packet);
+	match_assert(THIS_FILE, 3319, payload_size==0);
+	match_assert(THIS_FILE, 3320, payload==NULL);
+	match_assert(THIS_FILE, 3321, packet);
 }
 
 bool c_simulation_vehicle_flip_event_definition::event_payload_decode(
@@ -2532,9 +2532,9 @@ bool c_simulation_vehicle_flip_event_definition::event_payload_decode(
 	void *payload,
 	c_bitstream *packet)
 {
-	match_assert(THIS_FILE, 3351, payload_size==0);
-	match_assert(THIS_FILE, 3352, payload==NULL);
-	match_assert(THIS_FILE, 3353, packet);
+	match_assert(THIS_FILE, 3334, payload_size==0);
+	match_assert(THIS_FILE, 3335, payload==NULL);
+	match_assert(THIS_FILE, 3336, packet);
 
 	return true;
 }
@@ -2633,8 +2633,8 @@ void c_simulation_vehicle_trick_event_definition::minimum_required_bits(
 	s_simulation_view_telemetry_data const *telemetry_data,
 	long *out_minimum_required_bits)
 {
-	match_assert(THIS_FILE, 3480, event);
-	match_assert(THIS_FILE, 3481, out_minimum_required_bits);
+	match_assert(THIS_FILE, 3458, event);
+	match_assert(THIS_FILE, 3459, out_minimum_required_bits);
 
 	*out_minimum_required_bits = 0;
 }
@@ -2646,8 +2646,8 @@ real c_simulation_vehicle_trick_event_definition::calculate_relevance(
 {
 	real relevance = 0.0f;
 
-	match_assert(THIS_FILE, 3495, event);
-	match_assert(THIS_FILE, 3496, telemetry_data);
+	match_assert(THIS_FILE, 3473, event);
+	match_assert(THIS_FILE, 3474, telemetry_data);
 
 	relevance = simulation_calculate_event_relevance(this, event, zero_relevance_distance, telemetry_data, NULL);
 
@@ -2782,7 +2782,7 @@ void c_simulation_unit_pickup_event_definition::minimum_required_bits(
 	match_assert(THIS_FILE, 3644, out_minimum_required_bits);
 
 	required_bits = 3;
-	required_bits += simulation_definition_table_index_bits();
+	required_bits += simulation_definition_index_bits();
 	if (simulation_unit_pickup_event_data->pickup_type == _simulation_unit_pickup_type_ammo)
 	{
 		required_bits += 16;
@@ -2829,7 +2829,7 @@ void c_simulation_unit_pickup_event_definition::event_payload_encode(
 	match_assert(THIS_FILE, 3728, packet);
 
 	packet->write_integer("unit-pickup-type", simulation_unit_pickup_event_data->pickup_type, 3);
-	simulation_write_definition_index("unit-pickup-definition-index", packet, simulation_unit_pickup_event_data->definition_index);
+	simulation_definition_index_encode_raw("unit-pickup-definition-index", packet, &simulation_unit_pickup_event_data->definition_index);
 	if (simulation_unit_pickup_event_data->pickup_type == _simulation_unit_pickup_type_ammo)
 	{
 		packet->write_raw_data("count", &simulation_unit_pickup_event_data->count, SIZEOF_BITS(simulation_unit_pickup_event_data->count));
@@ -2847,7 +2847,7 @@ bool c_simulation_unit_pickup_event_definition::event_payload_decode(
 	match_assert(THIS_FILE, 3755, packet);
 
 	simulation_unit_pickup_event_data->pickup_type = (short)packet->read_integer("unit-pickup-type", 3);
-	simulation_unit_pickup_event_data->definition_index = simulation_read_definition_index("unit-pickup-definition-index", packet);
+	simulation_definition_index_decode_raw("unit-pickup-definition-index", packet, &simulation_unit_pickup_event_data->definition_index);
 	if (simulation_unit_pickup_event_data->pickup_type == _simulation_unit_pickup_type_ammo)
 	{
 		packet->read_raw_data("count", &simulation_unit_pickup_event_data->count, SIZEOF_BITS(simulation_unit_pickup_event_data->count));

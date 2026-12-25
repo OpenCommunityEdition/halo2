@@ -15092,3 +15092,41 @@ _k_half_circle = 0x008A150C firing_point_game_view_message_handler.obj size:0x4
 _k_quarter_circle = 0x008A1510 firing_point_game_view_message_handler.obj size:0x4
 _k_eighth_circle = 0x008A1514 firing_point_game_view_message_handler.obj size:0x4
 ?firing_point_handler@@3Vai_point_game_view_message_handler@@A = 0x008A1518 firing_point_game_view_message_handler.obj size:0xC
+
+# generic_tag_block_interface.obj
+??_R2generic_tag_block_interface@@8 = 0x007E8C54 generic_tag_block_interface.obj size:0x9
+??_R0?AVgeneric_tag_block_interface@@@8 = 0x00807350 generic_tag_block_interface.obj size:0x2A
+
+# editor_can_edit.obj
+_k_2pi = 0x007127C8 editor_can_edit.obj size:0x4
+_k_pi = 0x007127CC editor_can_edit.obj size:0x4
+_k_half_pi = 0x007127D0 editor_can_edit.obj size:0x4
+_k_quarter_pi = 0x007127D4 editor_can_edit.obj size:0x4
+_k_one_over_root2 = 0x007127D8 editor_can_edit.obj size:0x4
+_k_cosine30 = 0x007127DC editor_can_edit.obj size:0x4
+_k_sine30 = 0x007127E0 editor_can_edit.obj size:0x4
+_k_cosine45 = 0x0089F92C editor_can_edit.obj size:0x4
+_k_sine45 = 0x0089F930 editor_can_edit.obj size:0x4
+_k_cosine60 = 0x0089F934 editor_can_edit.obj size:0x4
+_k_sine60 = 0x0089F938 editor_can_edit.obj size:0x4
+_k_full_circle = 0x0089F93C editor_can_edit.obj size:0x4
+_k_half_circle = 0x0089F940 editor_can_edit.obj size:0x4
+_k_quarter_circle = 0x0089F944 editor_can_edit.obj size:0x4
+_k_eighth_circle = 0x0089F948 editor_can_edit.obj size:0x4
+
+# squad_starting_point_game_view_message_handler.obj
+_k_2pi = 0x00714DB0 squad_starting_point_game_view_message_handler.obj size:0x4
+_k_pi = 0x00714DB4 squad_starting_point_game_view_message_handler.obj size:0x4
+_k_half_pi = 0x00714DB8 squad_starting_point_game_view_message_handler.obj size:0x4
+_k_quarter_pi = 0x00714DBC squad_starting_point_game_view_message_handler.obj size:0x4
+_k_one_over_root2 = 0x00714DC0 squad_starting_point_game_view_message_handler.obj size:0x4
+_k_cosine30 = 0x00714DC4 squad_starting_point_game_view_message_handler.obj size:0x4
+_k_sine30 = 0x00714DC8 squad_starting_point_game_view_message_handler.obj size:0x4
+_k_cosine45 = 0x008A159C squad_starting_point_game_view_message_handler.obj size:0x4
+_k_sine45 = 0x008A15A0 squad_starting_point_game_view_message_handler.obj size:0x4
+_k_cosine60 = 0x008A15A4 squad_starting_point_game_view_message_handler.obj size:0x4
+_k_sine60 = 0x008A15A8 squad_starting_point_game_view_message_handler.obj size:0x4
+_k_full_circle = 0x008A15AC squad_starting_point_game_view_message_handler.obj size:0x4
+_k_half_circle = 0x008A15B0 squad_starting_point_game_view_message_handler.obj size:0x4
+_k_quarter_circle = 0x008A15B4 squad_starting_point_game_view_message_handler.obj size:0x4
+_k_eighth_circle = 0x008A15B8 squad_starting_point_game_view_message_handler.obj size:0x4

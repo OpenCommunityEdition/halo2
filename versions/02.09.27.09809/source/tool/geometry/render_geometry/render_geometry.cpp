@@ -107,7 +107,7 @@ bool render_geometry::process(unsigned long tag_group, bool is_stripified, bool 
 		match_assert(THIS_FILE, 256, builder->sky_section_index==(geometry->sections.count - 2));
 		match_assert(THIS_FILE, 257, builder->clusters.count==(geometry->sections.count - 2));
 		match_assert(THIS_FILE, 258, geometry->regions.count==geometry->sections.count);
-		match_assert(THIS_FILE, 279, geometry->nodes.count==0);
+		match_assert(THIS_FILE, 259, geometry->nodes.count==0);
 		match_vassert(THIS_FILE, 260, geometry->forced_geometry_classification == _geometry_classification_worldspace, "geometry->forced_geometry_classification==_geometry_classification_world");
 		match_assert(THIS_FILE, 261, TEST_BIT(geometry->parameter_flags, _connected_geometry_parameter_ignore_LODs_bit));
 
@@ -130,7 +130,7 @@ bool render_geometry::process(unsigned long tag_group, bool is_stripified, bool 
 	case RENDER_MODEL_DEFINITION_TAG:
 		match_assert(THIS_FILE, 277, builder==NULL);
 		match_assert(THIS_FILE, 278, geometry->regions.count<=geometry->sections.count);
-		match_assert(THIS_FILE, 259, geometry->nodes.count>0);
+		match_assert(THIS_FILE, 279, geometry->nodes.count>0);
 
 		has_shadow_manifolds = true;
 		has_permutations = true;
@@ -141,8 +141,8 @@ bool render_geometry::process(unsigned long tag_group, bool is_stripified, bool 
 		has_dsq_info = true;
 		has_open_edges = true;
 		has_auxillary_override_render_materials = false;
-		sky_section_index = NONE;
 		has_transparent_planes = false;
+		sky_section_index = NONE;
 		section_count = geometry->sections.count;
 		break;
 
@@ -161,8 +161,8 @@ bool render_geometry::process(unsigned long tag_group, bool is_stripified, bool 
 		has_dsq_info = false;
 		has_open_edges = true;
 		has_auxillary_override_render_materials = true;
-		sky_section_index = NONE;
 		has_transparent_planes = false;
+		sky_section_index = NONE;
 		section_count = geometry->sections.count;
 
 		match_assert(THIS_FILE, 313, geometry_is_stripified==false);
@@ -3856,16 +3856,12 @@ void render_geometry::build_strip_segments_and_subclusters()
 		for (section_index = 0; section_index < sections.count; section_index++)
 		{
 			render_section *section = sections.get_element(section_index);
-			long subcluster_count;
+			long subcluster_count = 1;
 			long subcluster_index;
 
 			progress_update(section_index, sections.count);
 
-			if (builder && section_index == builder->sky_section_index)
-			{
-				subcluster_count = 1;
-			}
-			else
+			if (!builder || section_index != builder->sky_section_index)
 			{
 				subcluster_count = clusters->element(section_index).subclusters.count;
 			}
@@ -4111,18 +4107,18 @@ real render_geometry::evaluate_subpart(long triangle_count, real_rectangle3d con
 	real excess = FLOOR(largest_dimension - maximum_subpart_size * 0.75f, 0.0f);
 	real excess_squared = excess * excess;
 	real shape_difference = fabsf(width - depth) + fabsf(depth - height) + fabsf(height - width);
+	real value = 0.0f;
 
 	if (shape_difference > 0.0f || volume_difference > 0.0f || excess_squared > 0.0f)
 	{
-		return (real)triangle_count / (excess_squared + shape_difference + volume_difference);
+		value = (real)triangle_count / (excess_squared + shape_difference + volume_difference);
 	}
-
-	if (shape_difference == 0.0f && volume_difference == 0.0f && volume != 0.0f)
+	else if (shape_difference == 0.0f && volume_difference == 0.0f && volume != 0.0f)
 	{
-		return REAL_MAX;
+		value = REAL_MAX;
 	}
 
-	return 0.0f;
+	return value;
 }
 
 bool render_geometry::find_best_triangle_for_subpart(long section_index, long part_index, long subpart_index, long *out_triangle_index, real_rectangle3d *out_bounds, array_template<long> const *triangle_subpart_indices, real maximum_subpart_size, long rigid_node_index) const
@@ -4130,6 +4126,7 @@ bool render_geometry::find_best_triangle_for_subpart(long section_index, long pa
 	render_section const *section = sections.get_element(section_index);
 	render_part const *part = section->parts.get_element(part_index);
 	render_subpart const *subpart = part->subparts.get_element(subpart_index);
+	bool found = false;
 	real_rectangle3d best_bounds;
 	long best_triangle_index = NONE;
 	real best_value = evaluate_subpart(subpart->triangle_indices.count, &subpart->bounds, maximum_subpart_size);
@@ -4193,11 +4190,10 @@ bool render_geometry::find_best_triangle_for_subpart(long section_index, long pa
 	{
 		*out_triangle_index = best_triangle_index;
 		*out_bounds = best_bounds;
-
-		return true;
+		found = true;
 	}
 
-	return false;
+	return found;
 }
 
 void render_geometry::sort_triangles_by_subpart()

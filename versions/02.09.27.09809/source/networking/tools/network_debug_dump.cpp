@@ -67,7 +67,9 @@ struct s_netdebug_globals
 /* ---------- prototypes */
 
 static unsigned long __stdcall netdebug_thread_function(void *input);
+#ifdef _XBOX
 static void fix_system_name_if_needed(void);
+#endif
 static void netdebug_process_next_task(void);
 static void remove_current_task(void);
 static bool netdebug_process_file_upload(s_netdebug_upload_task *task);
@@ -131,7 +133,9 @@ bool netdebug_initialize(
 	csstrnzcpy(g_netdebug_globals.build, build_identifier_string, NUMBEROF(g_netdebug_globals.build));
 	csstrnzcpy(g_netdebug_globals.system_name, system_identifier_string, NUMBEROF(g_netdebug_globals.system_name));
 	g_netdebug_globals.current_task.active = false;
+#ifdef _XBOX
 	fix_system_name_if_needed();
+#endif
 	create_sessionid();
 	main_status("session_id", "%s", g_netdebug_globals.sessionid);
 
@@ -281,6 +285,7 @@ static unsigned long __stdcall netdebug_thread_function(
 	return 0;
 }
 
+#ifdef _XBOX
 static void fix_system_name_if_needed(
 	void)
 {
@@ -301,6 +306,7 @@ static void fix_system_name_if_needed(
 			xnaddr.abEnet[5]);
 	}
 }
+#endif
 
 static void netdebug_process_next_task(
 	void)

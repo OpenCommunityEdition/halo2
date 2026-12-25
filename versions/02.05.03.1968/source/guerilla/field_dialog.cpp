@@ -8,6 +8,10 @@
 #include "guerilla/resource.h"
 #include "guerilla/tag_information.h"
 
+/* ---------- constants */
+
+static const char static_text_class_name[] = "Static";
+
 /* ---------- globals */
 
 bool field_dialog::expert_mode;
@@ -150,7 +154,7 @@ int field_dialog::post_create_initialize(tag_view_interface* view)
 		next_window = window->GetNextWindow();
 		GetClassName(window->GetSafeHwnd(), class_name, sizeof(class_name));
 
-		if (!csstricmp(class_name, "Static"))
+		if (!csstricmp(class_name, static_text_class_name))
 		{
 			m_static_texts[m_static_text_count++] = field_dialog_static_text(this, window);
 			window->DestroyWindow();

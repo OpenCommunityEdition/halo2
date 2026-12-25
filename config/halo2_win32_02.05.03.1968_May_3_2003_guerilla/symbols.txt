@@ -13114,3 +13114,5 @@ _k_eighth_circle = 0x0082B574 color_grid_field_editor.obj size:0x4
 # bitmap_show_dialog.obj
 ??_R2bitmap_show_dialog@@8 = 0x00796110 bitmap_show_dialog.obj size:0x19
 ??_R0?AVbitmap_show_dialog@@@8 = 0x007B17D0 bitmap_show_dialog.obj size:0x21
+# field_dialog.obj
+_static_text_class_name = 0x006C5260 field_dialog.obj size:0x7

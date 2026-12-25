@@ -464,6 +464,10 @@ bool g_use_dynamic_object_obstruction;
 
 c_static_flags<MAXIMUM_CLUSTERS_PER_STRUCTURE> g_combined_pas;
 
+#ifdef TAG_BUILD
+extern tag_data_definition sound_lipsync_data;
+#endif
+
 s_status_line background_sound_meters[k_number_of_background_sound_meters];
 s_status_line reverb_meters[k_number_of_reverb_meters];
 
@@ -2421,7 +2425,7 @@ static void game_sound_update_listeners(real dt)
 							if (reverb_index_index == 0 || reverb_tag_index != NONE)
 							{
 								s_sound_azimuth_image const *azimuth_image = &environment.reverbs[reverb_index_index].azimuth_image;
-								real azimuth_gain = interpolate_linear(environment.reverbs[reverb_index_index].azimuth_image.gain_fraction, 1.0f, environment.reverbs[reverb_index_index].azimuth_image.pitch_factor);
+								real azimuth_gain = interpolate_linear(azimuth_image->gain_fraction, 1.0f, azimuth_image->pitch_factor);
 
 								azimuth_gain = PIN(azimuth_gain, 0.0f, 1.0f);
 
@@ -2848,7 +2852,7 @@ void game_sound_find_cluster_attributes(
 
 			distance = distance + cluster_distance;
 
-			if (closest_so_far >= distance && starting_cluster->*palette_index != NONE)
+			if (distance <= closest_so_far && starting_cluster->*palette_index != NONE)
 			{
 				closest_portal_indices[starting_cluster->*palette_index] = portal_index;
 				closest_so_far = distance;
@@ -2859,11 +2863,11 @@ void game_sound_find_cluster_attributes(
 				t_palette_entry *palette_entry = adjacent_cluster->*palette_index != NONE ? TAG_BLOCK_GET_ELEMENT(cluster_palette_block, adjacent_cluster->*palette_index, t_palette_entry) : NULL;
 				real cutoff_distance = palette_entry ? palette_entry->cutoff_distance : default_cutoff_distance;
 
-				if (cutoff_distance >= cluster_distance)
+				if (cluster_distance <= cutoff_distance)
 				{
 					real old_distance = palette_valid_flags.test(adjacent_cluster->*palette_index) ? minimum_distances[adjacent_cluster->*palette_index] : cutoff_distance;
 
-					if (old_distance >= distance)
+					if (distance <= old_distance)
 					{
 						minimum_distances[adjacent_cluster->*palette_index] = distance;
 						closest_portal_indices[adjacent_cluster->*palette_index] = portal_index;
@@ -3314,6 +3318,9 @@ void game_sound_set_lipsync_data(
 			dialogue_info->lipsync_data_size,
 			void);
 		lipsync_data.size = dialogue_info->lipsync_data_size;
+#ifdef TAG_BUILD
+		lipsync_data.definition = &sound_lipsync_data;
+#endif
 
 		unit_animation_process_lipsync_data(object_index, sound_definition_index, &lipsync_data, elapsed_time);
 	}

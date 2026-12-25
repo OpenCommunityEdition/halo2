@@ -526,7 +526,7 @@ bool sound_refresh_looping(long definition_index, unsigned long playback_flags, 
 
 						for (long speaker_index = 0; speaker_index < k_number_of_positional_speakers; speaker_index++)
 						{
-							loop->override_speaker_gains[speaker_index] += speaker_gains[speaker_index] * attenuation * power_attenuation;
+							loop->override_speaker_gains[speaker_index] += attenuation * power_attenuation * speaker_gains[speaker_index];
 						}
 					}
 

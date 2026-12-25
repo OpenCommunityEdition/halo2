@@ -1585,7 +1585,7 @@ static void biped_update_turning(long biped_index, unit_animation_update_data *a
 			if (biped->biped.state == _biped_state_moving || TEST_FLAG(definition->biped.flags, _biped_turns_without_animating_bit))
 			{
 				{
-					real turning_speed = definition->biped.moving_turning_speed * SECONDS_PER_TICK;
+					real turning_speed = (definition->biped.moving_turning_speed * SECONDS_PER_TICK);
 					real cosine_turning_speed = cosine(turning_speed);
 					real sine_turning_speed = sine(turning_speed);
 

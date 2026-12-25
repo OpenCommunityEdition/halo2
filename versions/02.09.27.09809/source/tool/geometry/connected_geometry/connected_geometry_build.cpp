@@ -1869,7 +1869,6 @@ bool connected_geometry::create_sections(intermediate_geometry const *intermedia
 bool connected_geometry::add_intermediate_nodes(intermediate_geometry const *intermediate_geometry)
 {
 	bool success = true;
-	long node_index;
 
 	match_assert(THIS_FILE, 2322, intermediate_geometry);
 
@@ -1879,7 +1878,7 @@ bool connected_geometry::add_intermediate_nodes(intermediate_geometry const *int
 
 		nodes.resize(intermediate_geometry->nodes.count);
 
-		for (node_index = 0; node_index < intermediate_geometry->nodes.count; node_index++)
+		for (long node_index = 0; node_index < intermediate_geometry->nodes.count; node_index++)
 		{
 			intermediate_node const *intermediate_node = intermediate_geometry->nodes.get_element(node_index);
 			connected_node *node = nodes.get_element(node_index);
@@ -1909,7 +1908,7 @@ bool connected_geometry::add_intermediate_nodes(intermediate_geometry const *int
 	}
 	else if (nodes.count == intermediate_geometry->nodes.count)
 	{
-		for (node_index = 0; success && node_index < intermediate_geometry->nodes.count; node_index++)
+		for (long node_index = 0; success && node_index < intermediate_geometry->nodes.count; node_index++)
 		{
 			intermediate_node const *intermediate_node = intermediate_geometry->nodes.get_element(node_index);
 			connected_node *node = nodes.get_element(node_index);

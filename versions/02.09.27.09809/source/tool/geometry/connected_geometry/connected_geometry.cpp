@@ -1687,8 +1687,8 @@ long connected_geometry::find_or_add_vertex(long first_vertex_index, array_templ
 
 		if (vertex_edge->vertex0_index == vertex0_index && vertex_edge->vertex1_index == vertex1_index)
 		{
-			vertex_index = first_vertex_index + vertex_edge_index;
 			*added = false;
+			vertex_index = first_vertex_index + vertex_edge_index;
 			break;
 		}
 	}
@@ -2292,16 +2292,16 @@ void connected_geometry::reorganize_section_status_relation(unsigned long status
 			}
 		}
 
-		for (long point_index = 0; point_index < points.count; point_index++)
+		for (index = 0; index < points.count; index++)
 		{
-			connected_point *point = points.get_element(point_index);
+			connected_point *point = points.get_element(index);
 
 			remap_designator_array(&point->associated_vertex_indices, NONE, &remap_table);
 		}
 
-		for (long triangle_index = 0; triangle_index < triangles.count; triangle_index++)
+		for (index = 0; index < triangles.count; index++)
 		{
-			connected_triangle *triangle = triangles.get_element(triangle_index);
+			connected_triangle *triangle = triangles.get_element(index);
 
 			triangle->vertex_indices[0] = remap_table.element(triangle->vertex_indices[0]);
 			triangle->vertex_indices[1] = remap_table.element(triangle->vertex_indices[1]);
@@ -2357,16 +2357,16 @@ void connected_geometry::reorganize_section_status_relation(unsigned long status
 			}
 		}
 
-		for (long point_index = 0; point_index < points.count; point_index++)
+		for (index = 0; index < points.count; index++)
 		{
-			connected_point *point = points.get_element(point_index);
+			connected_point *point = points.get_element(index);
 
 			remap_designator_array(&point->adjacent_edge_designators, POINT_EDGE_DESIGNATOR_INDEX_MASK, &remap_table);
 		}
 
-		for (long triangle_index = 0; triangle_index < triangles.count; triangle_index++)
+		for (index = 0; index < triangles.count; index++)
 		{
-			connected_triangle *triangle = triangles.get_element(triangle_index);
+			connected_triangle *triangle = triangles.get_element(index);
 
 			triangle->edge_designators[0] = remap_designator(triangle->edge_designators[0], TRIANGLE_EDGE_DESIGNATOR_INDEX_MASK, &remap_table);
 			triangle->edge_designators[1] = remap_designator(triangle->edge_designators[1], TRIANGLE_EDGE_DESIGNATOR_INDEX_MASK, &remap_table);
@@ -2422,16 +2422,16 @@ void connected_geometry::reorganize_section_status_relation(unsigned long status
 			}
 		}
 
-		for (long vertex_index = 0; vertex_index < vertices.count; vertex_index++)
+		for (index = 0; index < vertices.count; index++)
 		{
-			connected_vertex *vertex = vertices.get_element(vertex_index);
+			connected_vertex *vertex = vertices.get_element(index);
 
 			remap_designator_array(&vertex->associated_triangle_designators, VERTEX_TRIANGLE_DESIGNATOR_INDEX_MASK, &remap_table);
 		}
 
-		for (long edge_index = 0; edge_index < edges.count; edge_index++)
+		for (index = 0; index < edges.count; index++)
 		{
-			connected_edge *edge = edges.get_element(edge_index);
+			connected_edge *edge = edges.get_element(index);
 
 			remap_designator_array(&edge->adjacent_triangle_designators, EDGE_TRIANGLE_DESIGNATOR_INDEX_MASK, &remap_table);
 		}

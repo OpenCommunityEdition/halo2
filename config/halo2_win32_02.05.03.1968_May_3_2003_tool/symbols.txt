@@ -8913,14 +8913,14 @@ outside 0x007A6214 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray
 outside 0x007A6238 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergences -0x4
 outside 0x007A625C actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_angles -0x4
 outside 0x00863944 NEUQUANT.obj _lengthcount +0x0
-outside 0x008D86AE bitmap_utilities.obj ?negative_table@?1??bitmap_sharpen@@YAXPAUbitmap_data@@M@Z@4PAFA -0x2
+outside 0x008D86AE bitmap_utilities.obj ?negative_table@?1??bitmap_sharpen@@YAXPAUbitmap_data@@M@Z@4PAFA -0x2 in ?bitmap_sharpen@@YAXPAUbitmap_data@@M@Z
 outside 0x008D88AE bitmap_utilities.obj ?positive_table@?1??bitmap_sharpen@@YAXPAUbitmap_data@@M@Z@4PAFA -0x2
 outside 0x00B02B3E collision_usage.obj ?global_collision_periods@@3PAFA -0x2
 outside 0x00B02B4E collision_usage.obj ?global_current_collision_users@@3PAFA -0x2
 outside 0x00ED04E8 screen_single_player_profile_select.obj _g_displayed_profile_names -0x100
 outside 0x00ED8FDC game_engine_oddball.obj _oddball_globals +0x104 in ?update_ball_ownership@@YAXJ@Z
 outside 0x007A6214 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergence +0x0
-outside 0x008D86AE bitmap_utilities.obj ?filter_coefficients@?1??bitmap_smooth@@YAXPAUbitmap_data@@M@Z@4PAFA +0x12
+outside 0x008D86AE bitmap_utilities.obj ?filter_coefficients@?1??bitmap_smooth@@YAXPAUbitmap_data@@M@Z@4PAFA +0x12 in ?bitmap_smooth@@YAXPAUbitmap_data@@M@Z
 # remote_command.obj
 ?REMOTE_COMMAND_HEADER_TAG@@3PBDB = 0x0081EC08 remote_command.obj size:0x4
 _remote_command_globals = 0x00B87AC8 remote_command.obj size:0x105E0

@@ -11,6 +11,7 @@
 #include "game/players.h"
 #include "interface/user_interface_utilities.h"
 #include "items/weapons.h"
+#include "main/console.h"
 #include "math/random_math.h"
 #include "math/real_math.h"
 #include "objects/objects.h"

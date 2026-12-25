@@ -46,15 +46,15 @@ c_xbox_live_main_menu_list::c_xbox_live_main_menu_list(short controller_mask) :
 	m_list_items(),
 	m_item_selected_slot(this, &c_xbox_live_main_menu_list::item_selected)
 {
+#ifdef TAG_BUILD
+	m_list_data = user_interface_data_new_tracked("xbox live menu list", k_number_of_xbox_live_main_menu_items, sizeof(s_list_item_datum), THIS_FILE, 44);
+	match_assert(THIS_FILE, 45, m_list_data!=NULL);
+#else
 	m_list_data = user_interface_data_new_tracked(
 		"xbox live menu list",
 		k_number_of_xbox_live_main_menu_items,
 		sizeof(s_list_item_datum),
 		THIS_FILE,
-#ifdef TAG_BUILD
-		44);
-	match_assert(THIS_FILE, 45, m_list_data!=NULL);
-#else
 		45);
 	match_assert(THIS_FILE, 46, m_list_data!=NULL);
 #endif

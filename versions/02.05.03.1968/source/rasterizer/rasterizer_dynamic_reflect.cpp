@@ -7,12 +7,14 @@
 #include "objects/objects.h"
 #include "rasterizer/rasterizer_dynamic_reflect.h"
 #include "rasterizer/rasterizer_globals.h"
+#include "render/render_cameras.h"
+#ifdef _XBOX
 #include "rasterizer/xbox/rasterizer_xbox_main.h"
 #include "rasterizer/xbox/rasterizer_xbox_pixel_shader.h"
 #include "rasterizer/xbox/rasterizer_xbox_shader_submit.h"
 #include "rasterizer/xbox/rasterizer_xbox_submit.h"
 #include "rasterizer/xbox/rasterizer_xbox_targets.h"
-#include "render/render_cameras.h"
+#endif
 
 #include <stdio.h>
 #include "cseries/cseries_platform.h"
@@ -156,6 +158,8 @@ void rasterizer_dynamic_reflect_begin_face(long face, render_camera *camera)
 	}
 }
 
+#ifdef _XBOX
+
 void rasterizer_dynamic_reflect_end_face(long face)
 {
 	rasterizer_dynamic_reflect_copy_face(face);
@@ -249,3 +253,5 @@ static void rasterizer_dynamic_reflect_copy_face(long face)
 	rasterizer_submit_texture(0, NULL);
 	rasterizer_set_vertex_shader(0);
 }
+
+#endif // _XBOX

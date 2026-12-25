@@ -4261,4 +4261,6 @@ _k_default_lod_distances = 0x00707200 render_lod.obj size:0x18
 ?render_objects_submit_lit_objects_section@?1??render_objects_submit_lit_objects@@YAXPBUlight_definition@@JJ@Z@4Uprofile_section@@A = 0x007E9EB8 render_objects.obj size:0x5F8
 ?verify_item_location@@YAXJ@Z = 0x001A9780 items.obj
 ?item_adjust_for_angular_velocity_change@@YAXJ@Z = 0x001AA330 items.obj
-?item_align_to_normal_and_point@@YAXJPBTreal_vector3d@@PBTreal_point3d@@PATreal_point3d@@@Z = 0x001AA480 items.obj
+?item_align_to_normal_and_point@@YAXJPBTreal_vector3d@@PBTreal_point3d@@PAT2@@Z = 0x001AA480 items.obj
+_item_update_section = 0x007F95C8 items.obj
+?item_maximum_speed@?1??item_update@@YA_NJ@Z@4MB = 0x0071492C items.obj

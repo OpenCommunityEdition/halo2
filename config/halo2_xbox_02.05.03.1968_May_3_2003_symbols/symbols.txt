@@ -3648,3 +3648,44 @@ _multiplayer_sound_globals = 0x00F96110 game_engine_multiplayer_sounds.obj size:
 # game_engine_oddball.obj
 ?oddball_engine@@3Ugame_engine@@A = 0x00818FD0 game_engine_oddball.obj size:0x84
 _oddball_globals = 0x00FA8DA8 game_engine_oddball.obj size:0x104
+
+# game_engine_race.obj
+?race_engine_initialize_for_new_map@@YA_NXZ = 0x002D9E50 game_engine_race.obj
+?race_engine_dispose_from_old_map@@YAXXZ = 0x002DA000 game_engine_race.obj
+?race_engine_player_added@@YAXJ@Z = 0x002DA010 game_engine_race.obj
+?race_engine_game_ending@@YAXXZ = 0x002DA040 game_engine_race.obj
+?race_engine_game_starting@@YAXXZ = 0x002DA050 game_engine_race.obj
+?race_engine_statistics_append@@YAXPAUgame_statistics@@0@Z = 0x002DA100 game_engine_race.obj
+?race_engine_handle_client_message@@YAXJPAXF@Z = 0x002DA110 game_engine_race.obj
+?race_engine_handle_server_message@@YAXPAXF@Z = 0x002DA120 game_engine_race.obj
+?race_engine_pregame_post_rasterize@@YAXXZ = 0x002DA130 game_engine_race.obj
+?race_engine_post_rasterize@@YAXXZ = 0x002DA140 game_engine_race.obj
+?new_rally_flag@@YAJJ@Z = 0x002DA150 game_engine_race.obj
+?race_engine_player_update@@YAXJ@Z = 0x002DA2F0 game_engine_race.obj
+?race_touch_flag@@YAXJJ@Z = 0x002DA3E0 game_engine_race.obj
+?race_complete_lap@@YAXJ@Z = 0x002DA650 game_engine_race.obj
+?can_touch_team@@YA_NJJ@Z = 0x002DA8F0 game_engine_race.obj
+?race_engine_weapon_update@@YAXJPAUweapon_datum@@@Z = 0x002DAA90 game_engine_race.obj
+?race_engine_update@@YAXXZ = 0x002DAAA0 game_engine_race.obj
+?delete_all_vehicles@@YAXXZ = 0x002DABA0 game_engine_race.obj
+?create_race_vehicles@@YAXXZ = 0x002DAC30 game_engine_race.obj
+?find_closest_vehicle@@YAJPBTreal_point3d@@PAJJ@Z = 0x002DADF0 game_engine_race.obj
+?race_get_vehicle_to_spawn@@YAJJ@Z = 0x002DAEE0 game_engine_race.obj
+?race_team_can_win_game@@YA_NJ@Z = 0x002DB020 game_engine_race.obj
+?build_player_speeds@@YAXXZ = 0x002DB0C0 game_engine_race.obj
+?race_engine_player_damaged_player@@YAXJJ_N@Z = 0x002DB1B0 game_engine_race.obj
+?race_engine_player_killed_player@@YAXJJJ_N@Z = 0x002DB1C0 game_engine_race.obj
+?race_engine_display_score@@YA_NJJJPAGJ@Z = 0x002DB1D0 game_engine_race.obj
+?race_engine_prespawn_player_update@@YAXJ@Z = 0x002DB5D0 game_engine_race.obj
+?race_goal_matches_player@@YA_NJJ@Z = 0x002DB5E0 game_engine_race.obj
+?count_bits_32@@YAJK@Z = 0x002DB680 game_engine_race.obj
+?race_engine_get_score@@YAJJW4get_score_type@@@Z = 0x002DB6D0 game_engine_race.obj
+?race_get_score_string@@YAPAGJJPAG@Z = 0x002DB750 game_engine_race.obj
+?race_get_score_header_string@@YAPAGJPAG@Z = 0x002DB7A0 game_engine_race.obj
+?race_get_team_score_string@@YAPAGJJPAG@Z = 0x002DB7F0 game_engine_race.obj
+?race_engine_did_player_win@@YAJJ@Z = 0x002DB820 game_engine_race.obj
+?race_engine_starting_location_rating@@YAMJPAUscenario_player@@@Z = 0x002DB930 game_engine_race.obj
+
+# game_engine_race.obj
+?race_engine@@3Ugame_engine@@A = 0x00818E80 game_engine_race.obj size:0x84
+_race_globals = 0x00FA8A28 game_engine_race.obj size:0xD0

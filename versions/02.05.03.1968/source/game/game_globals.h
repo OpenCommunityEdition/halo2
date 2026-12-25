@@ -139,6 +139,15 @@ enum
 	NUMBER_OF_MULTIPLAYER_SOUNDS
 };
 
+/* s_game_globals_multiplayer_information.vehicles */
+enum
+{
+	_multiplayer_vehicle_warthog = 0,
+	_multiplayer_vehicle_ghost,
+	_multiplayer_vehicle_scorpion,
+	NUMBER_OF_MULTIPLAYER_VEHICLES
+};
+
 /* ---------- types */
 
 struct s_game_globals_tag_reference

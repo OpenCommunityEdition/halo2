@@ -12902,6 +12902,7 @@ _k_half_circle = 0x0089EAA4 custom_field_dialogs.obj size:0x4
 _k_quarter_circle = 0x0089EAA8 custom_field_dialogs.obj size:0x4
 _k_eighth_circle = 0x0089EAAC custom_field_dialogs.obj size:0x4
 ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A = 0x00F0BE14 atls:atlbase.obj size:0x3C
+
 # scenario_light_volume_game_view_message_handler.obj
 _k_2pi = 0x007160AC scenario_light_volume_game_view_message_handler.obj size:0x4
 _k_pi = 0x007160B0 scenario_light_volume_game_view_message_handler.obj size:0x4

@@ -273,9 +273,12 @@ class Splitter:
         result = []
         for s in self.symbols:
             if s.function and self.ours(s) and self.text.va <= s.address + self.delta < self.text.end:
-                code = self.xbe.read(s.address + self.delta, 36)
-                frame = next((n for n in (0, 3, 22) if code[n:n + 3] == b"\x6A\xFF\x68" and code[n + 7:n + 9] == b"\x64\xA1"), None)
-                if frame:
+                # Near its start, after setting up the frame if it has one: `push -1; push handler; mov eax, fs:[0]`, or with the
+                # last one first.
+                code = self.xbe.read(s.address + self.delta, 44)
+                frame = code.find(b"\x6A\xFF\x68", 0, 36)
+                if frame >= 0 and (code[frame + 7:frame + 9] == b"\x64\xA1" or
+                                   frame >= 6 and code[frame - 6:frame] == b"\x64\xA1\0\0\0\0"):
                     at = int.from_bytes(code[frame + 3:frame + 7], "little") - self.delta
                     result.append(dataclasses.replace(s, name="__ehhandler$" + s.name, address=at, static=True, inline=False,
                                                       offset=s.offset + at - s.address))

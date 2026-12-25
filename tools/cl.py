@@ -86,16 +86,20 @@ def link_names(path):
             functions.append((value, section, kind, name(index)))
             numbers[section, value] = index
         index += 1 + aux
-    # Visual C++ 7.0 calls the handlers $L10503. A function that has one starts with `push -1; push handler; mov eax, fs:[0]`,
-    # after setting up its frame, which takes 3 bytes, 22 when it aligns the stack, or none without a frame pointer.
-    begins = {(section, value): function for value, section, _, function in functions}
+    # Visual C++ 7.0 calls the handlers $L10503. A function that has one does this near its start, after setting up its frame if it has
+    # one: `push -1; push handler; mov eax, fs:[0]`, or with the last one first.
+    starts = {}
+    for value, section, _, function in functions:
+        starts.setdefault(section, []).append((value, function))
     for section in range(1, sections + 1):
         code, relocations, _, relocation_count = struct.unpack_from("<3IH", data, header(section) + 20)
         for i in range(relocation_count):
             offset, handler, _ = struct.unpack_from("<2IH", data, relocations + i * 10)
-            function = next(filter(None, (begins.get((section, offset - 3 - frame)) for frame in (0, 3, 22))), None)
-            if function and name(handler).startswith(b"$L") and data[code + offset - 3:code + offset] == b"\x6A\xFF\x68" \
-                    and data[code + offset + 4:code + offset + 6] == b"\x64\xA1":
+            if not name(handler).startswith(b"$L") or data[code + offset - 3:code + offset] != b"\x6A\xFF\x68" or not (
+                    data[code + offset + 4:code + offset + 6] == b"\x64\xA1" or data[code + offset - 9:code + offset - 7] == b"\x64\xA1"):
+                continue
+            begin, function = max((f for f in starts.get(section, ()) if f[0] < offset), default=(0, None))
+            if function and offset - begin <= 39:
                 renamed[handler] = b"__ehhandler$" + function
                 at = symbols + handler * 18
                 value, place = struct.unpack_from("<Ih", data, at + 8)

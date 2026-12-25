@@ -376,6 +376,34 @@ struct structure_instanced_geometry_instance
 	short lightmapping_policy;
 };
 
+#ifdef TAG_BUILD
+struct structure_marker
+{
+	char name[32];
+	real_quaternion rotation;
+	real_point3d position;
+};
+
+struct structure_environment_object_palette_entry
+{
+	tag_reference definition;
+	tag_reference model;
+	long unused;
+};
+
+struct structure_environment_object
+{
+	char name[32];
+	real_quaternion rotation;
+	real_point3d position;
+	short palette_index;
+	word pad;
+	long unique_id;
+	unsigned long exported_object_type;
+	char scenario_object_name[32];
+};
+#endif
+
 struct structure_weather_polyhedron
 {
 	real_point3d bounding_sphere_center;

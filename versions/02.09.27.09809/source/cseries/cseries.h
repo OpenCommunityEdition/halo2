@@ -124,6 +124,7 @@ typedef float real;
 #define MASK(count) (FLAG(count) - 1)
 
 #define BIT_VECTOR_SIZE_IN_LONGS(bit_count) (((bit_count) + (LONG_BITS - 1)) >> LONG_BITS_BITS)
+#define BIT_VECTOR_SIZE_IN_BYTES(bit_count) (BIT_VECTOR_SIZE_IN_LONGS(bit_count) * sizeof(unsigned long))
 #define BIT_VECTOR_TEST_FLAG(vector, bit) (((vector)[(bit) >> LONG_BITS_BITS] & FLAG((bit) & (LONG_BITS - 1))) != 0)
 #define BIT_VECTOR_SET_FLAG(vector, bit, value) \
 	((value) ? ((vector)[(bit) >> LONG_BITS_BITS] |= FLAG((bit) & (LONG_BITS - 1))) \

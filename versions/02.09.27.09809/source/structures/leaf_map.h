@@ -6,6 +6,7 @@
 
 #include "math/real_math.h"
 #include "physics/collision_bsp_definitions.h"
+#include "structures/structure_bsp_definitions.h"
 #include "tag_files/tag_groups.h"
 
 /* ---------- constants */
@@ -26,13 +27,6 @@ enum
 };
 
 /* ---------- types */
-
-struct leaf_map
-{
-	long unused;
-	tag_block leaves;                             /* map_leaf */
-	tag_block connections;                        /* leaf_connection */
-};
 
 struct map_leaf
 {

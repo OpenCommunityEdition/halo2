@@ -99,7 +99,7 @@ bool tag_import_check_previous_version(tag_block const *import_info_block)
 	{
 		tag_import_info const *import_info = TAG_BLOCK_GET_ELEMENT(import_info_block, 0, tag_import_info);
 
-		if (import_info->build > BUILD_NUMBER)
+		if (import_info->build != NONE && import_info->build > BUILD_NUMBER)
 		{
 			error(_error_silent, "### ERROR importing with older tool version %d (was %d)", BUILD_NUMBER, import_info->build);
 			success = false;

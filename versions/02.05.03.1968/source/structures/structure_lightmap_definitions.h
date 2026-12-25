@@ -44,9 +44,11 @@ struct structure_lightmap_scenery_object
 
 struct structure_lightmap_group
 {
-	byte unknown0[148];
+	byte unknown0[0x84];
+	tag_reference bitmap_group;
 	tag_block scenery_objects;
-	byte unknowna0[140];
+	tag_block sections;
+	byte unknownAC[0x80]; /* 0xAC */
 };
 
 /* A light probe: incident light as spherical harmonics of order 3. */
@@ -72,7 +74,12 @@ struct structure_lightmap_lighting_environment
 
 struct structure_lightmap_section
 {
-	byte unknown0[28];
+	byte unknown0[0x8]; /* 0x00 */
+	long bitmap_index;
+	long palette_type;
+	unsigned long *palette_data;
+	byte unknown14[0x4]; /* 0x14 */
+	long hack_palette_index;
 	geometry_block_info block_info;
 	tag_block section_data;
 };

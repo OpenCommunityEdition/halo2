@@ -31,10 +31,6 @@ enum e_texture_stage_usage
 enum
 {
 	_rasterizer_clear_target_bit = 0,
-	_rasterizer_clear_target_red_bit,
-	_rasterizer_clear_target_green_bit,
-	_rasterizer_clear_target_blue_bit,
-	_rasterizer_clear_target_alpha_bit,
 	_rasterizer_clear_z_bit,
 	_rasterizer_clear_stencil_bit
 };
@@ -42,19 +38,11 @@ enum
 enum e_rasterizer_stencil_mode
 {
 	_rasterizer_stencil_mode_none = 0,
-	_rasterizer_stencil_mode_world,
-	_rasterizer_stencil_mode_sky,
+	_rasterizer_stencil_mode_write,
 	_rasterizer_stencil_mode_reject,
 	_rasterizer_stencil_mode_reject_invert,
 	_rasterizer_stencil_mode_write_alpha_tested_decal,
 	_rasterizer_stencil_mode_reject_alpha_tested_decal
-};
-
-enum e_rasterizer_stipple_mode
-{
-	_rasterizer_stipple_mode_disabled = 0,
-	_rasterizer_stipple_mode_enabled,
-	_rasterizer_stipple_mode_multisample
 };
 
 /* rasterizer_window_begin_parameters.clear_mode */
@@ -62,7 +50,7 @@ enum e_rasterizer_window_clear_mode
 {
 	_rasterizer_window_clear_none = 0,
 	_rasterizer_window_clear_color,
-	_rasterizer_window_clear_fog_color
+	_rasterizer_window_clear_accumulate
 };
 
 enum e_rasterizer_texture_usage
@@ -89,12 +77,8 @@ struct bitmap_data;
 struct D3DDevice;
 struct pixel_shader;
 struct rasterizer_window_begin_parameters;
-struct render_camera;
-struct render_projection;
-struct s_model_skinning_matrix;
-struct s_pushbuffer_handle;
-enum e_bitmap_type;
-enum e_bitmap_usage;
+struct render_fog;
+struct render_lighting;
 union rectangle2d;
 
 /* ---------- types */
@@ -124,7 +108,7 @@ void rasterizer_set_target(short rasterizer_target, short mipmap_index, bool use
 void rasterizer_set_target_as_texture(short stage, short rasterizer_target, short max_mipmap);
 bool rasterizer_set_texture_direct(short stage, long bitmap_group_index, short bitmap_index, real lod_bias);
 void rasterizer_set_model_skinning(long region_index);
-unsigned long rasterizer_sample_hack_palette(long palette_index, long color_index);
+unsigned long rasterizer_sample_hack_palette(long palette_index, long entry);
 void rasterizer_set_vblank_callback(void (*callback)(void const *));
 void rasterizer_set_wait_callback(void (*wait_proc)(unsigned long));
 bool rasterizer_wait_complete(void);
@@ -132,7 +116,7 @@ long rasterizer_vblank_callback(void const *data);
 void rasterizer_set_pixel_shader(struct pixel_shader const *pixel_shader);
 bool rasterizer_set_texture_direct_non_blocking(short stage, long bitmap_group_index, short bitmap_index);
 void rasterizer_clear(long clear_flags, unsigned long color_clear, real depth_clear, byte stencil_clear);
-void rasterizer_present(bitmap_data *);
+void rasterizer_present(bitmap_data *screenshot_bitmap);
 void rasterizer_frame_begin(rasterizer_frame_begin_parameters const *parameters);
 void rasterizer_frame_end(void);
 bool rasterizer_window_begin(rasterizer_window_begin_parameters const *parameters);
@@ -168,20 +152,7 @@ void rasterizer_set_texture_stage_usage(long stage, long usage);
 bool rasterizer_allocate_index_buffer(long index_count, long usage, void **out_hardware_format);
 void rasterizer_set_hack_palette(long stage_index, long palette_index);
 bool rasterizer_set_texture_non_blocking(short stage, short type, short usage, long bitmap_group_index, short bitmap_index);
-
-/* ---------- globals */
-
-extern D3DDevice *global_d3d_device;
-extern long _cull_front;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-struct render_fog;
-struct render_lighting;
-
 void rasterizer_progress_bar_initialize(void);
-// does not compile yet: void SetRenderStateSmart(_D3DRENDERSTATETYPE State, unsigned long Value);
-// does not compile yet: void SetTextureStageStateSmart(unsigned long stage, _D3DTEXTURESTAGESTATETYPE State, unsigned long Value);
 void rasterizer_window_get_fog(render_fog *fog);
 void rasterizer_window_set_fog(render_fog const *fog);
 void rasterizer_progress_bar_dispose(void);
@@ -201,8 +172,14 @@ unsigned long rasterizer_insert_fence(void);
 void rasterizer_block_on_fence(unsigned long fence);
 void rasterizer_begin_visibility_test(void);
 void rasterizer_end_visibility_test(long visibility_test_index);
-long rasterizer_get_visibility_test_result(long visibility_test_index, bool wait, unsigned __int64 *result);
+long rasterizer_get_visibility_test_result(long visibility_test_index, bool wait, unsigned __int64 *out_timestamp);
 void rasterizer_flush_palettes_for_bsp_load(void);
 long rasterizer_build_hack_palette(unsigned long *palette_data);
+
+/* ---------- globals */
+
+extern D3DDevice *global_d3d_device;
+extern long _cull_front;
+extern long _cull_back;
 
 #endif // __RASTERIZER_XBOX_MAIN_H__

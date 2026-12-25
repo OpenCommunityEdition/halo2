@@ -2,9 +2,20 @@
 
 #include "cseries/cseries.h"
 #include "math/real_math.h"
+#include "objects/light_definitions.h"
 #include "rasterizer/rasterizer_globals.h"
 #include "rasterizer/xbox/rasterizer_xbox_lights.h"
+#include "rasterizer/xbox/rasterizer_xbox_main.h"
+#include "rasterizer/xbox/rasterizer_xbox_submit.h"
+#include "render/render.h"
 #include <xtl.h>
+
+/* ---------- constants */
+
+enum
+{
+	VSH_CONSTANTS__LIGHT_OFFSET = -81
+};
 
 /* ---------- globals */
 
@@ -40,4 +51,25 @@ void rasterizer_plasma_lights_update(real dt)
 	matrix4x3_transform_normal(&matrix_2, &global_plasma_matrix[0], &global_plasma_matrix[0]);
 	matrix4x3_transform_normal(&matrix_2, &global_plasma_matrix[1], &global_plasma_matrix[1]);
 	matrix4x3_transform_normal(&matrix_2, &global_plasma_matrix[2], &global_plasma_matrix[2]);
+}
+
+void rasterizer_light_submit(void)
+{
+	bool animated_gel;
+
+	rasterizer_submit_vertex_shader_constant(VSH_CONSTANTS__LIGHT_OFFSET, global_rasterizer_state.light.vertex_shader_constants, NUMBEROF(global_rasterizer_state.light.vertex_shader_constants));
+	animated_gel = TEST_FLAG(global_rasterizer_state.light.definition->flags, _light_animated_gel_bit);
+
+	if (animated_gel)
+	{
+		real time = render_globals.frame_index / 30.0f;
+		real x_offset = time / global_rasterizer_state.light.definition->gel_u_animation_period;
+		real y_offset = time / global_rasterizer_state.light.definition->gel_v_animation_period;
+
+		global_d3d_device->SetVertexData2f(9, fmod(x_offset, 1.0f), fmod(y_offset, 1.0f));
+	}
+	else
+	{
+		global_d3d_device->SetVertexData2f(9, 0.0f, 0.0f);
+	}
 }

@@ -173,9 +173,6 @@ enum e_shader_framebuffer_blend_function
 	_shader_framebuffer_blend_function_component_min,
 	_shader_framebuffer_blend_function_component_max,
 	_shader_framebuffer_blend_function_alpha_multiply_add,
-	_shader_framebuffer_blend_function_constant_color_blend,
-	_shader_framebuffer_blend_function_inverse_constant_color_blend,
-	_shader_framebuffer_blend_function_none,
 	NUMBER_OF_SHADER_FRAMEBUFFER_BLEND_FUNCTIONS
 };
 

@@ -13,7 +13,7 @@ bool rasterizer_light_visible(long light_index, light_state const *state, light_
 {
 	bool visible = true;
 
-	if (TEST_BIT(definition->flags, _light_only_in_dynamic_environment_map_bit) && global_window_parameters.rasterizer_target != _rasterizer_target_dynamic_environment_map)
+	if (TEST_BIT(definition->flags, _light_only_in_dynamic_environment_map_bit) && global_window_parameters.rasterizer_target != _rasterizer_window_target_dynamic_environment_map)
 	{
 		visible = false;
 	}

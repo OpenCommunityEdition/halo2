@@ -210,7 +210,13 @@ struct light_definition
 	unsigned long flags;
 	light_geometry_parameters geometry;
 	light_color_parameters color;
+	byte unknown78[0x54]; /* 0x78 */
 	light_gel_parameters gel;
+	byte unknownE4[0x60]; /* 0xE4 */
+	real gel_u_animation_period;
+	byte unknown148[0x8]; /* 0x148 */
+	real gel_v_animation_period;
+	byte unknown154[0x20]; /* 0x154 */
 	light_falloff_parameters falloff;
 	tag_reference lens_flare;                     /* 'lens' */
 	real minimum_bounding_radius;
@@ -226,7 +232,7 @@ struct light_definition
 
 inline bool light_type_is_spherical(short light_type)
 {
-	match_assert(LIGHT_DEFINITIONS_H, 402, (light_type >= 0) && (light_type < NUMBER_OF_LIGHT_TYPES));
+	match_assert(LIGHT_DEFINITIONS_H, 411, (light_type >= 0) && (light_type < NUMBER_OF_LIGHT_TYPES));
 
 	return light_type == _light_type_spherical;
 }

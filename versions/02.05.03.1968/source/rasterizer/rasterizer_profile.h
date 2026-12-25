@@ -9,11 +9,6 @@
 
 /* ---------- constants */
 
-enum
-{
-	k_rasterizer_profile_stall_count = 26
-};
-
 enum e_rasterizer_profile_mode
 {
 	_rasterizer_profile_mode_none = 0,
@@ -48,6 +43,38 @@ enum e_rasterizer_profile
 	_rasterizer_profile_debug,
 	_rasterizer_profile_interface_overlay,
 	k_rasterizer_profile_count
+};
+
+/* The order of rasterizer_profile_stall_descriptions. An object lock stalls as its e_rasterizer_lock plus one. */
+enum e_rasterizer_profile_stall
+{
+	_rasterizer_profile_stall_unknown = 0,
+	_rasterizer_profile_stall_object_unknown,
+	_rasterizer_profile_stall_texture,
+	_rasterizer_profile_stall_vertex_buffer,
+	_rasterizer_profile_stall_detail_object,
+	_rasterizer_profile_stall_decal_update,
+	_rasterizer_profile_stall_decal_vertices,
+	_rasterizer_profile_stall_bink,
+	_rasterizer_profile_stall_ui,
+	_rasterizer_profile_stall_cinema,
+	_rasterizer_profile_stall_koth,
+	_rasterizer_profile_stall_hud,
+	_rasterizer_profile_stall_flag,
+	_rasterizer_profile_stall_lightning,
+	_rasterizer_profile_stall_debug,
+	_rasterizer_profile_stall_text,
+	_rasterizer_profile_stall_contrail,
+	_rasterizer_profile_stall_sprite,
+	_rasterizer_profile_stall_bsp,
+	_rasterizer_profile_stall_pushbuffer,
+	_rasterizer_profile_stall_present,
+	_rasterizer_profile_stall_block_until_idle,
+	_rasterizer_profile_stall_block_until_vertical_blank,
+	_rasterizer_profile_stall_block_on_fence,
+	_rasterizer_profile_stall_cpu,
+	_rasterizer_profile_stall_occlusion_test,
+	k_rasterizer_profile_stall_count
 };
 
 /* What rasterizer_profile_lock_begin is given. The order of rasterizer_profile_stall_descriptions. */

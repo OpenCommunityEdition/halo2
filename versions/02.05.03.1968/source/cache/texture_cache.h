@@ -106,104 +106,39 @@ extern c_texture_cache_allocation *g_texture_cache_allocation;
 
 /* ---------- inline code */
 
-__forceinline void *_texture_cache_bitmap_get_hardware_format_very_fast(bitmap_data *bitmap)
-{
-	void *hardware_format = NULL;
-
-#ifdef DEBUG
-	if (g_texture_cache_allow_fast_path && bitmap->hardware_format_lruv_age > g_texture_cache_lruv_age)
-#else
-	if (bitmap->hardware_format_lruv_age > g_texture_cache_lruv_age)
-#endif
-	{
-		hardware_format = bitmap->hardware_format;
-	}
-
-	return hardware_format;
-}
-
 inline void *texture_cache_bitmap_load(bitmap_data *bitmap, real lod_bias)
 {
-	void *hardware_format = _texture_cache_bitmap_get_hardware_format_very_fast(bitmap);
-
-	if (!hardware_format)
-	{
-		hardware_format = _texture_cache_bitmap_get_hardware_format(bitmap, FLAG(_texture_cache_block_bit) | FLAG(_texture_cache_load_bit), lod_bias);
-	}
-
-	return hardware_format;
+	return _texture_cache_bitmap_get_hardware_format(bitmap, FLAG(_texture_cache_block_bit) | FLAG(_texture_cache_load_bit), lod_bias);
 }
 
 inline void *texture_cache_bitmap_precache(bitmap_data *bitmap, real lod_bias)
 {
-	void *hardware_format = _texture_cache_bitmap_get_hardware_format_very_fast(bitmap);
-
-	if (!hardware_format)
-	{
-		hardware_format = _texture_cache_bitmap_get_hardware_format(bitmap, FLAG(_texture_cache_load_bit), lod_bias);
-	}
-
-	return hardware_format;
+	return _texture_cache_bitmap_get_hardware_format(bitmap, FLAG(_texture_cache_load_bit), lod_bias);
 }
 
 inline void *texture_cache_bitmap_loaded(bitmap_data *bitmap, real lod_bias)
 {
-	void *hardware_format = _texture_cache_bitmap_get_hardware_format_very_fast(bitmap);
-
-	if (!hardware_format)
-	{
-		hardware_format = _texture_cache_bitmap_get_hardware_format(bitmap, 0, lod_bias);
-	}
-
-	return hardware_format;
+	return _texture_cache_bitmap_get_hardware_format(bitmap, 0, lod_bias);
 }
 
 inline void *texture_cache_bitmap_high_resolution_load(bitmap_data *bitmap)
 {
-	void *hardware_format = _texture_cache_bitmap_get_hardware_format_very_fast(bitmap);
-
-	if (!hardware_format)
-	{
-		hardware_format = _texture_cache_bitmap_get_hardware_format(bitmap, FLAG(_texture_cache_block_bit) | FLAG(_texture_cache_load_bit) | FLAG(_texture_cache_high_resolution_only_bit), 0.0f);
-	}
-
-	return hardware_format;
+	return _texture_cache_bitmap_get_hardware_format(bitmap, FLAG(_texture_cache_block_bit) | FLAG(_texture_cache_load_bit) | FLAG(_texture_cache_high_resolution_only_bit), 0.0f);
 }
 
 inline void *texture_cache_bitmap_high_resolution_precache(bitmap_data *bitmap)
 {
-	void *hardware_format = _texture_cache_bitmap_get_hardware_format_very_fast(bitmap);
-
-	if (!hardware_format)
-	{
-		hardware_format = _texture_cache_bitmap_get_hardware_format(bitmap, FLAG(_texture_cache_load_bit) | FLAG(_texture_cache_high_resolution_only_bit), 0.0f);
-	}
-
-	return hardware_format;
+	return _texture_cache_bitmap_get_hardware_format(bitmap, FLAG(_texture_cache_load_bit) | FLAG(_texture_cache_high_resolution_only_bit), 0.0f);
 }
 
 inline void *texture_cache_bitmap_high_resolution_important_precache(bitmap_data *bitmap)
 {
-	void *hardware_format = _texture_cache_bitmap_get_hardware_format_very_fast(bitmap);
-
-	if (!hardware_format)
-	{
-		hardware_format = _texture_cache_bitmap_get_hardware_format(bitmap, FLAG(_texture_cache_load_bit) | FLAG(_texture_cache_high_resolution_only_bit) | FLAG(_texture_cache_important_bit), 0.0f);
-	}
-
-	return hardware_format;
+	return _texture_cache_bitmap_get_hardware_format(bitmap, FLAG(_texture_cache_load_bit) | FLAG(_texture_cache_high_resolution_only_bit) | FLAG(_texture_cache_important_bit), 0.0f);
 }
 
 inline void *texture_cache_bitmap_high_resolution_loaded(bitmap_data *bitmap)
 {
-	void *hardware_format = _texture_cache_bitmap_get_hardware_format_very_fast(bitmap);
-
-	if (!hardware_format)
-	{
-		hardware_format = _texture_cache_bitmap_get_hardware_format(bitmap, FLAG(_texture_cache_high_resolution_only_bit), 0.0f);
-	}
-
-	return hardware_format;
+	return _texture_cache_bitmap_get_hardware_format(bitmap, FLAG(_texture_cache_high_resolution_only_bit), 0.0f);
 }
 
 #endif // __TEXTURE_CACHE_H__

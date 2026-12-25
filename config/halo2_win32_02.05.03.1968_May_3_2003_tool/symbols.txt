@@ -12135,3 +12135,6 @@ _pathfinding_hint_type_enum_strings = 0x00812D00 sector.obj size:0x4
 # sector.obj
 _environment_object_bsp_refs_fields = 0x00812BB0 sector.obj size:0x40
 _player_control_globals = 0x00B87AA0 player_control.obj size:0x4
+
+# ai_script.obj
+?global_script_context@@3Uai_script_context@@A = 0x00E6B314 ai_script.obj size:0x8

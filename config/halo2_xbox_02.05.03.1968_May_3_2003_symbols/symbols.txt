@@ -2290,3 +2290,7 @@ _item_update_section = 0x007F95C8 items.obj
 ?item_maximum_speed@?1??item_update@@YA_NJ@Z@4MB = 0x0071492C items.obj
 
 ?sound_class_datum_get@@YAPAUsound_class_datum@@F@Z = 0x00072E20 sound_classes.obj
+
+# sound_definitions.obj
+?sound_sample_rate_samples_per_second@@3QBJB = 0x006F01D4 sound_definitions.obj size:0x8
+_oo_unsigned_char_max = 0x006F01DC sound_definitions.obj size:0x4

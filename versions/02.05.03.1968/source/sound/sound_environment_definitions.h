@@ -5,13 +5,11 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "sound/game_sound_definitions.h"
 
 /* ---------- macros */
 
 #define SOUND_ENVIRONMENT_DEFINITION_TAG 'snde'
-
-#define sound_environment_get(index) ((sound_environment *)tag_get(SOUND_ENVIRONMENT_DEFINITION_TAG, index))
+#define sound_environment_get(index) ((index) == NONE ? &default_sound_environment : (sound_environment const *)tag_get(SOUND_ENVIRONMENT_DEFINITION_TAG, index))
 
 /* ---------- types */
 
@@ -20,22 +18,20 @@ struct sound_environment
 	long pad1;
 	short priority;
 	unsigned short pad2;
-	real_decibel room_intensity_db;
-	real_decibel room_intensity_hf_db;
+	real room_intensity;
+	real room_intensity_hf;
 	real room_rolloff_factor;
 	real decay_time;
 	real decay_hf_ratio;
-	real_decibel reflections_intensity_db;
+	real reflections_intensity;
 	real reflections_delay;
-	real_decibel reverb_intensity_db;
+	real reverb_intensity;
 	real reverb_delay;
 	real diffusion;
 	real density;
 	real hf_reference;
 	long unused[4];
 };
-
-/* ---------- prototypes */
 
 /* ---------- globals */
 

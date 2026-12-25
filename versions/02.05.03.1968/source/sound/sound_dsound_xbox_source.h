@@ -7,13 +7,14 @@
 #include <xtl.h>
 #include "cseries/cseries.h"
 #include "sound/platform_sound.h"
-#include "sound/sound_preferences.h"
+#include "sound/sound_dsound_xbox_packets.h"
 
-/* ---------- forward declarations */
+/* ---------- constants */
 
-class c_platform_source_packet_controller;
-class c_sound_cache_debugger;
-struct s_sound_permutation_chunk;
+enum
+{
+	k_maximum_queued_packets = 4
+};
 
 /* ---------- classes */
 
@@ -21,111 +22,45 @@ struct s_sound_permutation_chunk;
 class c_platform_source_datum
 {
 public:
-	enum
-	{
-		k_maximum_queued_sounds = 2
-	};
-
-	enum e_platform_source_bit
-	{
-		_platform_source_initialized_bit = 0,
-		_platform_source_can_show_in_debug_bit,
-		_platform_source_flushing_bit,
-		_platform_source_finished_bit,
-		_platform_source_in_use_bit,
-		_platform_source_suppress_default_output_bit,
-		k_number_of_platform_source_flags
-	};
-
-	bool initialize(DSSTREAMDESC *stream_description, c_platform_source_packet_controller *packet_controller, short channel_type);
+	bool is_idle_async();
+	short get_state();
+	void stop();
+	void queue_sound(sound_permutation const *sound);
+	bool verify_sounds(sound_permutation const *sound, sound_permutation const *queued_sound);
+	bool initialize(DSSTREAMDESC *stream_description, short channel_type);
 	void dispose();
 	void flush();
-
-	bool is_idle_async();
-	long get_state();
-	e_sound_channel_type get_sound_channel_type() const;
-	void stop();
-	void signal_complete();
-
-	void queue_sound(s_sound_permutation_chunk *new_sound);
-	void dequeue_sound(s_sound_permutation_chunk *finished_sound);
-	bool verify_sounds(s_sound_permutation_chunk const *sound, s_sound_permutation_chunk const *queued_sound);
-
-	void initialize_channel(long hardware_synch_id);
 	void pause_channel();
-	void prepare_for_unpause(long start_offset);
 	void clear_channel();
 	void restart_channel();
 	void verify_channel();
 	bool update_stopped_status(bool force_stop);
-	void fill();
-	void debug_sound_cache(c_sound_cache_debugger *debugger);
-	void completion_callback(void *packet_context, unsigned long status);
+	void fill(bool fetch_packets_too);
+	void completion_callback(void *packet_context, unsigned long status, bool paused);
 
-	void set_initialized(bool initialized)
-	{
-		SET_FLAG(m_flags, _platform_source_initialized_bit, initialized);
-	}
-
-	bool initialized() const
-	{
-		return TEST_FLAG(m_flags, _platform_source_initialized_bit);
-	}
-
-	void set_can_show_in_debug(bool can_show_in_debug)
-	{
-		SET_FLAG(m_flags, _platform_source_can_show_in_debug_bit, can_show_in_debug);
-	}
-
-	bool can_show_in_debug() const
-	{
-		return TEST_FLAG(m_flags, _platform_source_can_show_in_debug_bit);
-	}
-
-	bool flushing() const
-	{
-		return TEST_FLAG(m_flags, _platform_source_flushing_bit);
-	}
-
-	bool finished() const
-	{
-		return TEST_FLAG(m_flags, _platform_source_finished_bit);
-	}
-
-	char m_output_voice_index;
-	char m_state : 3;
-	char m_channel_type : 3;
-	char m_queued_sound_count : 3;
-	char m_playing_sound_count : 3;
-	byte m_flags;
-	real m_playback_scale;
-	long m_pitch;
-	real_decibel m_gain_db;
-	real_decibel m_first_person_gain_db;
-	real_decibel m_output_3d_gain_db;
-	real_decibel m_reverb_gain_db;
-	s_sound_permutation_chunk *m_sound_queue[k_maximum_queued_sounds];
+	short m_state;
+	short m_queued_packet_count;
+	short m_channel_type;
+	bool m_properties_valid;
+	real m_gain;
+	real m_pitch;
+	real m_first_person_gain;
+	real m_output_3d_gain;
+	real m_reverb_damping_factor;
+	sound_permutation const *m_sound;
+	sound_permutation const *m_queued_sound;
 	IDirectSoundStream *m_stream;
+	unsigned long m_last_completed_packet_id;
+	unsigned long m_last_queued_packet_id;
+	c_sound_packet_manager m_packet_manager;
 	long m_hardware_synch_id;
-	long m_start_offset;
-	c_platform_source_packet_controller *m_packet_controller;
 
 private:
-	void set_envelope(real attack_time, real release_time);
 	bool can_queue_packets();
-	bool queue_packet(bool more_packets_queued);
-	void release_sound_data();
+	bool fetch_packets();
+	bool queue_packet(bool not_in_callback);
+	bool packets_available();
+	unsigned long get_next_packet_id();
 };
-
-/* ---------- globals */
-
-extern "C" BOOL g_fDirectSoundDisableBusyWaitWarning;
-
-/* ---------- inline code */
-
-inline void disable_busy_wait_warning(bool disable)
-{
-	g_fDirectSoundDisableBusyWaitWarning = disable;
-}
 
 #endif // __SOUND_DSOUND_XBOX_SOURCE_H__

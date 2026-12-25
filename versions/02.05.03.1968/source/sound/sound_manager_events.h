@@ -20,7 +20,6 @@ enum
 enum sound_event_stop_reason
 {
 	_sound_stopped_unknown = 0,
-	_sound_stopped_scripting,
 	_sound_stopped_ended,
 	_sound_stopped_inaudible,
 	_sound_stopped_fade_out,

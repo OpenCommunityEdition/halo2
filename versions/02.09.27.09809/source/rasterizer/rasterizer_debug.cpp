@@ -517,7 +517,7 @@ bool rasterizer_debug_get_cluster_texture_coordinate(structure_cluster_data cons
 		if (texcoords && vertex_index >= 0 && vertex_index < vb->count)
 		{
 			*texcoord = texcoords[vertex_index];
-			match_assert_valid_real_point2d(THIS_FILE, 589, texcoord);
+			match_assert_valid_real_point2d(THIS_FILE, 577, texcoord);
 			success = true;
 		}
 	}

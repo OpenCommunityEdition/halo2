@@ -117,7 +117,7 @@ void rasterizer_liquid_draw(byte *render_data)
 
 			vector_from_points3d(&data->origin, &render.camera.position, &camera_vector);
 			distance = normalize3d(&camera_vector);
-			if (definition->cutoff_distance > definition->falloff_distance)
+			if (definition->falloff_distance < definition->cutoff_distance)
 			{
 				fade = PIN((definition->cutoff_distance - distance) / (definition->cutoff_distance - definition->falloff_distance), 0.0f, 1.0f);
 			}
@@ -248,7 +248,7 @@ void rasterizer_liquid_draw(byte *render_data)
 										}
 									}
 								}
-								collision_log_end_user(THIS_FILE, 361);
+								collision_log_end_user(THIS_FILE, 362);
 							}
 
 							collision_fraction = PIN(collision_fraction, 0.0f, 1.0f);

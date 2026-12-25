@@ -656,27 +656,24 @@ static long rasterizer_lens_flare_draw_func(void const *occlusion, void *user_da
 							failed = rasterizer_widget_set_texture(0, lens_flare->bitmap.index, reflection->bitmap_index, 0);
 							if (!failed)
 							{
+#ifdef _XBOX
 								if (TEST_BIT(reflection->flags, _lens_flare_reflection_occluded_by_solid_objects_bit))
 								{
 									if (!g_rasterizer_lens_flare_globals.z_buffer_enabled)
 									{
-#ifdef _XBOX
 										rasterizer_submit_renderstate(D3DRS_ZENABLE, D3DZB_USEW);
-#endif
 										g_rasterizer_lens_flare_globals.z_buffer_enabled = true;
 									}
 								}
 								else if (g_rasterizer_lens_flare_globals.z_buffer_enabled)
 								{
-#ifdef _XBOX
 									rasterizer_submit_renderstate(D3DRS_ZENABLE, D3DZB_FALSE);
-#endif
 									g_rasterizer_lens_flare_globals.z_buffer_enabled = false;
 								}
 
-#ifdef _XBOX
 								D3DDevice::SetVertexData2f(D3DVSDE_BACKSPECULAR, PIN(1.0f - reflection->modulation_factor, 0.0f, 1.0f), 0.0f);
 #endif
+
 								rasterizer_widget_draw_sprite3d_rotated(&reflection_position,
 									reflection_scale.i * reflection_radius,
 									reflection_scale.j * reflection_radius,

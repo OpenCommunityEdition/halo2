@@ -271,9 +271,6 @@ long rasterizer_memory_allocate(
 					long k_reached= (long)((real)rasterizer_memory_globals.CPU_memory_pool_size/1024.0f);
 
 					data_mine_insert_memory_usage("CPU MEMORY POOL", k_reached);
-#ifdef DEBUG
-					error(_error_silent, "passed %dK in cpu memory pool", k_reached);
-#endif
 					CPU_memory_pool_warning_size= rasterizer_memory_globals.CPU_memory_pool_size + 2048;
 				}
 			}
@@ -406,7 +403,9 @@ void rasterizer_memory_flush_cache(
 {
 	if (rasterizer_memory_globals.GPU_cache_dirty)
 	{
+#ifdef _XBOX
 		__asm wbinvd
+#endif
 		rasterizer_memory_globals.GPU_cache_dirty= false;
 	}
 }

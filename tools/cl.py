@@ -85,6 +85,24 @@ def link_names(path):
         if section > 0 and kind == 0x20:
             functions.append((value, section, kind, name(index)))
         index += 1 + aux
+    # Visual C++ 7.0 calls the handlers $L10503. A function that has one starts with `push -1; push handler`.
+    begins = {(section, value): function for value, section, _, function in functions}
+    for section in range(1, sections + 1):
+        code, relocations, _, relocation_count = struct.unpack_from("<3IH", data, header(section) + 20)
+        for i in range(relocation_count):
+            offset, handler, _ = struct.unpack_from("<2IH", data, relocations + i * 10)
+            function = begins.get((section, offset - 6))
+            if function and name(handler).startswith(b"$L") and \
+                    data[code + offset - 6:code + offset] == b"\x55\x8B\xEC\x6A\xFF\x68":
+                renamed[handler] = b"__ehhandler$" + function
+                at = symbols + handler * 18
+                value, place = struct.unpack_from("<Ih", data, at + 8)
+                struct.pack_into("<H", data, at + 14, 0x20)  # a function
+                tables, _, table_count = struct.unpack_from("<2IH", data, header(place) + 24)
+                for j in range(table_count):
+                    field, table, _ = struct.unpack_from("<2IH", data, tables + j * 10)
+                    if field == value + 1:  # mov eax, table
+                        renamed[table] = b"__ehfuncinfo$" + function
     for section in range(1, sections + 1):
         relocations, _, relocation_count = struct.unpack_from("<2IH", data, header(section) + 24)
         # A function with __try starts with `push -1; push table; push ___except_handler3`.

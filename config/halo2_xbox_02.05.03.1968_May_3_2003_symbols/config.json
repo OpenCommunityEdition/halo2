@@ -11,7 +11,7 @@
     // Known from the binary:
     //   no /Gs100  frames of up to 3120 bytes have no stack probe, those of 4104 bytes and more do: the compiler's default
     //   no /Zc:wchar_t  wchar_t is unsigned short (mangled as G)
-    //   no /GX     no game function has a C++ exception handler
+    //   /GX        131 game functions have a C++ exception handler
     // Not proven: /Gy, /GF and the structure packing. They make no difference to the functions that match.
     // Paths are relative to build/cl, where tools/cl.py runs the compiler.
     "name": "may03",
@@ -37,15 +37,16 @@
     "source_cflags": {},
     "cflags": {
         "common": {
-            "flags": ["/nologo", "/Od", "/Gy", "/GF", "/D_XBOX", "/DDEBUG", "/DASSERTS_ENABLED", "/I..\\..\\source"]
-        },
-        "game_executable": {
-            "base": "common",
-            "flags": ["/Z7", "/D_DEBUG", "/TP"]
+            "flags": ["/nologo", "/Od", "/D_XBOX", "/DDEBUG", "/DASSERTS_ENABLED", "/I..\\..\\source"]
         },
         "game": {
-            "base": "game_executable",
-            "flags": ["/GS"]
+            "base": "common",
+            "flags": ["/Gy", "/GF", "/Z7", "/D_DEBUG", "/TP", "/GX", "/GS"]
+        },
+        // The executable's own project has run-time checks, does not pool strings and is linked incrementally.
+        "game_executable": {
+            "base": "common",
+            "flags": ["/Z7", "/D_DEBUG", "/TP", "/GX", "/GS", "/RTC1"]
         },
         "library": {
             "flags": ["/nologo", "/TC", "/Od", "/Gy", "/GF", "/D_XBOX"]

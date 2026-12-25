@@ -130,6 +130,17 @@ class Scanner:
                 and any(self.low <= int(n, 16) < self.high for n in HEX.findall(i[3]))]
         return self.kept[key]
 
+    @staticmethod
+    def checked_variables(va, table):
+        """The pointers in the table that /RTCs puts after a function: a count and the address of the variables, each with its
+        offset, size and name."""
+        if len(table) < 8:
+            return []
+        count, first = struct.unpack_from("<2I", table)
+        if first != va + 8 or not 0 < count <= (len(table) - 8) // 12:
+            return []
+        return [(va + 4, first)] + [(first + 12 * i + 8, *struct.unpack_from("<I", table, 8 + 12 * i + 8)) for i in range(count)]
+
     def scan(self, va, code):
         """Returns [(address of the field, target)]."""
         found = []
@@ -157,6 +168,8 @@ class Scanner:
                     limit = min(limit, value)
                     if mnemonic[0] == "j":
                         tables.add(value)
+                    elif mnemonic == "lea":
+                        found += self.checked_variables(value, code[value - va:])
                 elif value not in self.exact and not in_memory and not self.inside(value):
                     # An immediate: the address of an unnamed static, or a number that looks like one.
                     if mnemonic not in ("push", "mov", "add") or not self.data_low <= value < self.data_high \
@@ -230,6 +243,8 @@ class Splitter:
         self.text = xbe.section(".text")
         self.rdata = xbe.section(".rdata")
         self.data = xbe.section(".data")
+        if not any(s.name.startswith("__ehhandler$") for s in self.symbols):
+            self.symbols += self.handlers()
         self.names = {}  # address -> the name references use
         self.functions = {}  # address -> size
         self.sized = None  # [(begin, end, name, object)], see variable_at
@@ -243,6 +258,26 @@ class Splitter:
         for s in found:
             name, obj, _ = self.extra.pop(s.address + self.delta, (s.name, s.object, None))
             result.append(dataclasses.replace(s, name=name, object=obj, library=libraries[obj]))
+        # Those that are not aligned are not found, but symbols.txt can list them.
+        known = {s.address + self.delta for s in self.symbols if s.function}
+        some = next(s for s in self.symbols if s.function and self.ours(s))
+        text = self.xbe.section(".text")
+        for address in [a for a in self.extra if text.va <= a < text.end and a not in known]:
+            name, obj, _ = self.extra.pop(address)
+            result.append(dataclasses.replace(some, name=name, object=obj, library=libraries[obj], address=address - self.delta,
+                                              offset=some.offset + address - self.delta - some.address, static=True, inline=False))
+        return result
+
+    def handlers(self):
+        """The exception handlers of our functions, which are static too: such a function starts with `push -1; push handler`."""
+        result = []
+        for s in self.symbols:
+            if s.function and self.ours(s) and self.text.va <= s.address + self.delta < self.text.end:
+                code = self.xbe.read(s.address + self.delta, 16)
+                if code[:6] == b"\x55\x8B\xEC\x6A\xFF\x68" and code[10:12] == b"\x64\xA1":
+                    at = int.from_bytes(code[6:10], "little") - self.delta
+                    result.append(dataclasses.replace(s, name="__ehhandler$" + s.name, address=at, static=True, inline=False,
+                                                      offset=s.offset + at - s.address))
         return result
 
     def ours(self, symbol):
@@ -252,7 +287,8 @@ class Splitter:
     def collect(self):
         def preference(s):
             # Of several names for one address, references use an ordinary public game function.
-            return (not self.ours(s), s.static, s.inline, s.name.startswith(("??_E", "??_G")), s.name.startswith("??_E"), s.name)
+            return (not self.ours(s), s.static, s.inline, s.name.startswith(("??_E", "??_G")), s.name.startswith("??_E"), s.name == "__alloca_probe",
+                    s.name)
 
         by_address = collections.defaultdict(list)
         for s in self.symbols:
@@ -293,6 +329,8 @@ class Splitter:
             if start in real:
                 code = self.xbe.read(start, end - start)
                 size = len(code.rstrip(bytes([FILL])))
+                if self.names[start].startswith("__ehhandler$") and code[0] == 0xB8:
+                    size = 10  # `mov eax, table; jmp ___CxxFrameHandler`. What follows are unwinding funclets.
                 # After a last call that doesn't return the compiler puts an int3, the same byte as the padding.
                 if 5 <= size < len(code) and code[size - 5] == 0xE8 \
                         and start + size + int.from_bytes(code[size - 4:size], "little", signed=True) in real:

@@ -277,7 +277,7 @@ Found while matching the last functions of the profile builds. None of this is v
 `may03` is unoptimized like `symbols`, so nearly everything in this guide applies. What is different:
 
 - The compiler is cl 13.00.9466. It rejects `= {}`, `long long` and `ULL`.
-- `wchar_t` is `unsigned short`, `interface` is not compiled for size, and there are no C++ exceptions. `config.json` has the evidence.
+- `wchar_t` is `unsigned short`, `interface` is not compiled for size. `config.json` has the evidence.
 - Assertions name their file as `\\prophets\\source\\...` instead of `\\halo2\\source\\...`: see `THIS_FILE`.
 
 To match a function:

@@ -29,6 +29,21 @@ struct s_sort_filter_predicate
 
 /* ---------- code */
 
+long c_sorted_element_map::size() const
+{
+	return m_order_to_element_map.count;
+}
+
+long c_sorted_element_map::get_order(long element_index) const
+{
+	return m_element_to_order_map[element_index];
+}
+
+long c_sorted_element_map::get_element_index(long order) const
+{
+	return m_order_to_element_map[order];
+}
+
 void c_sorted_element_map::build(long const &element_count, c_sort_filter *sort_filter)
 {
 	m_order_to_element_map.resize(0);

@@ -9,11 +9,37 @@
 #include "tag_files/tag_groups.h"
 #include "tool/tag_block_format_element.h"
 
+#undef THIS_FILE
+#define THIS_FILE ".\\block_dialog.cpp"
+
 /* ---------- constants */
 
 enum
 {
-	k_maximum_block_name_length = 64
+	k_maximum_block_name_length = 64,
+	k_maximum_element_name_length = 128,
+	k_wide_block_id = 'wide',
+	k_sorted_block_id = 'sort'
+};
+
+/* ---------- types */
+
+struct s_block_element_name
+{
+	char text[k_maximum_element_name_length];
+};
+
+/* sorts the elements of a block by their names */
+class block_dialog::c_tag_block_filter_proc_wrapper : public c_sort_filter
+{
+public:
+	c_tag_block_filter_proc_wrapper(long tag_index, tag_block const *source_block);
+
+	virtual bool sorts_before(long element_index0, long element_index1);
+	virtual bool includes(long element_index);
+
+private:
+	array_template<s_block_element_name> m_name_strings;
 };
 
 /* ---------- globals */
@@ -40,10 +66,34 @@ BEGIN_MESSAGE_MAP(block_dialog, field_dialog)
 	ON_WM_ENABLE()
 	ON_STN_DBLCLK(IDC_BLOCK_NAME, OnToggleBlock)
 	ON_BN_CLICKED(IDC_BLOCK_TOGGLE, OnToggleBlock)
+	ON_BN_CLICKED(IDC_BLOCK_TOGGLE_WIDE, OnToggleWide)
 	ON_WM_WINDOWPOSCHANGED()
 END_MESSAGE_MAP()
 
 /* ---------- code */
+
+block_dialog::c_tag_block_filter_proc_wrapper::c_tag_block_filter_proc_wrapper(long tag_index, tag_block const *source_block)
+{
+	for (long element_index = 0; element_index < source_block->count; element_index++)
+	{
+		char name[k_maximum_element_name_length];
+
+		format_block_element_name(tag_index, source_block, element_index, name, k_maximum_element_name_length);
+		csstrnzcpy(m_name_strings.new_element().text, name, k_maximum_element_name_length);
+	}
+
+	match_assert(THIS_FILE, 177, m_name_strings.size()==source_block->count);
+}
+
+bool block_dialog::c_tag_block_filter_proc_wrapper::sorts_before(long element_index0, long element_index1)
+{
+	return strcmp(m_name_strings[element_index0].text, m_name_strings[element_index1].text) < 0;
+}
+
+bool block_dialog::c_tag_block_filter_proc_wrapper::includes(long element_index)
+{
+	return true;
+}
 
 BOOL block_dialog::create(CWnd* parent, field_information* field)
 {
@@ -63,7 +113,20 @@ BOOL block_dialog::create(CWnd* parent, field_information* field)
 			}
 
 			m_block_name.SetWindowText(name);
-			m_block_name.set_single_line(TRUE);
+		}
+
+		m_block_name.set_single_line(TRUE);
+
+		m_wide = field->field->id == k_wide_block_id;
+		if (field->field->id != k_wide_block_id)
+		{
+			GetDlgItem(IDC_BLOCK_TOGGLE_WIDE)->ShowWindow(SW_HIDE);
+		}
+
+		if (field_info->field->id == k_sorted_block_id)
+		{
+			m_sorted_elements.reset(new c_sorted_element_map);
+			refresh_block_list();
 		}
 
 		success = TRUE;
@@ -80,9 +143,24 @@ void block_dialog::OnWindowPosChanged(WINDOWPOS* window_position)
 	}
 }
 
+void block_dialog::set_height(int height)
+{
+	m_expanded_size.cy = height;
+
+	if (m_expanded)
+	{
+		SetWindowPos(NULL, 0, 0, m_expanded_size.cx, height, SWP_NOMOVE | SWP_NOOWNERZORDER | SWP_NOZORDER);
+	}
+}
+
 void block_dialog::SetModifiedFlag()
 {
 	field_info->tag_info->get_document()->set_modified();
+
+	if (get_block() && get_block_information()->get_element() != NONE)
+	{
+		m_field_parent->on_block_element_modified(get_block(), get_block_information()->get_element());
+	}
 }
 
 void block_dialog::postprocess()
@@ -105,43 +183,67 @@ void block_dialog::postprocess()
 	}
 }
 
-void block_dialog::OnPrevBlockElement()
+void block_dialog::change_element(int delta)
 {
-	long element_index = get_block_information()->get_element();
-
-	if (get_block()->count && update(TRUE))
+	if (GetCurrentMessage()->hwnd == GetSafeHwnd())
 	{
+		block_information* parent_field = field_info->get_parent_field();
+
+		if (parent_field)
+		{
+			static_cast<block_dialog*>(parent_field->dialog)->change_element(delta);
+		}
+	}
+	else if (get_element_count() && update(TRUE))
+	{
+		long element_index = get_block_information()->get_element();
+
 		postprocess();
-		get_block_information()->set_element(FLOOR(element_index - 1, 0));
+		get_block_information()->set_element(PIN(element_index + delta, 0, get_block()->count - 1));
 		update(FALSE);
 	}
+
+	CWnd* focus = GetFocus();
+
+	if (focus && focus->IsKindOf(RUNTIME_CLASS(CEdit)))
+	{
+		static_cast<CEdit*>(focus)->SetSel(0, -1);
+	}
+}
+
+void block_dialog::OnPrevBlockElement()
+{
+	change_element(-1);
 }
 
 void block_dialog::OnNextBlockElement()
 {
-	long element_index = get_block_information()->get_element();
+	change_element(1);
+}
 
-	if (get_block()->count && update(TRUE))
-	{
-		postprocess();
-		get_block_information()->set_element(MIN(get_block()->count - 1, element_index + 1));
-		update(FALSE);
-	}
+long block_dialog::get_element_index_from_list(long list_index)
+{
+	return m_sorted_elements.get() ? m_sorted_elements->get_element_index(list_index) : list_index;
 }
 
 void block_dialog::OnDrawItem(int control_id, LPDRAWITEMSTRUCT draw_item)
 {
 	if (draw_item && control_id == IDC_BLOCK_LIST)
 	{
-		char name[k_maximum_block_name_length + 1] = "";
-		tag_block* block = get_block();
-
-		if (block && PIN(draw_item->itemID, 0, block->count - 1) == draw_item->itemID)
+		if (is_visible())
 		{
-			format_block_element_name(field_info->tag_info->get_tag_index(), block, draw_item->itemID, name, k_maximum_block_name_length);
-		}
+			char name[k_maximum_element_name_length] = { 0 };
+			tag_block* block = get_block();
 
-		draw_combo_box_item(draw_item, name);
+			if (block && (MIN(draw_item->itemID, block->count - 1) == draw_item->itemID || TEST_MASK(draw_item->itemState, ODS_COMBOBOXEDIT)))
+			{
+				long element_index = TEST_MASK(draw_item->itemState, ODS_COMBOBOXEDIT) ? get_block_information()->get_element() : get_element_index_from_list(draw_item->itemID);
+
+				format_block_element_name(field_info->tag_info->get_tag_index(), get_block(), element_index, name, k_maximum_element_name_length);
+			}
+
+			draw_combo_box_item(draw_item, name);
+		}
 	}
 	else
 	{
@@ -163,7 +265,10 @@ void block_dialog::OnMeasureItem(int control_id, LPMEASUREITEMSTRUCT measure_ite
 
 block_dialog::block_dialog() :
 	m_last_child(NULL),
-	m_expanded(true)
+	m_wide(false),
+	m_expanded(true),
+	m_empty(false),
+	m_updating(false)
 {
 }
 
@@ -173,7 +278,7 @@ void block_dialog::update_block_list()
 
 	if (!m_block_list.GetCount())
 	{
-		m_block_list.InitStorage(get_element_count(), 0);
+		m_block_list.InitStorage(get_list_count(), 0);
 	}
 
 	for (long item_index = m_block_list.GetCount(); item_index >= element_count; item_index--)
@@ -186,13 +291,43 @@ void block_dialog::update_block_list()
 		m_block_list.AddString(NULL);
 	}
 
-	m_block_list.SetCurSel(get_block_information()->get_element());
+	long element_index = get_block_information()->get_element();
+
+	if (m_sorted_elements.get())
+	{
+		element_index = m_sorted_elements->get_order(element_index);
+	}
+
+	m_block_list.SetCurSel(element_index);
 	m_block_list.InvalidateRect(NULL, FALSE);
+}
+
+void block_dialog::refresh_block_list()
+{
+	if (get_element_count())
+	{
+		m_block_list.InvalidateRect(NULL, FALSE);
+
+		if (m_sorted_elements.get())
+		{
+			c_tag_block_filter_proc_wrapper filter(field_info->tag_info->get_tag_index(), get_block());
+
+			m_sorted_elements->build(get_block()->count, &filter);
+		}
+	}
 }
 
 void block_dialog::check_blockname(field_information* field)
 {
-	m_block_list.InvalidateRect(NULL, FALSE);
+	if (!m_updating)
+	{
+		refresh_block_list();
+
+		if (get_block() && get_block_information()->get_element() != NONE)
+		{
+			m_field_parent->on_block_element_modified(get_block(), get_block_information()->get_element());
+		}
+	}
 }
 
 BOOL block_dialog::post_create_initialize(tag_view_interface* tag_view)
@@ -227,8 +362,9 @@ BOOL block_dialog::size_recursive(tag_view_interface* tag_view, CPoint* position
 	fields_frame->GetWindowRect(&frame_rect);
 	ScreenToClient(&frame_rect);
 
-	CRect children_rect = tag_view->get_field_dialog_rect_recursive(m_last_child, this);
-	CSize children_size = children_rect.Size();
+	CRect child_field_rect = tag_view->get_field_dialog_rect_recursive(m_last_child, this);
+	match_assert(THIS_FILE, 323, child_field_rect.top>=0);
+	CSize children_size = child_field_rect.Size();
 
 	GetWindowRect(&window_rect);
 	m_top_indent.GetWindowRect(&top_indent_rect);
@@ -246,20 +382,29 @@ BOOL block_dialog::size_recursive(tag_view_interface* tag_view, CPoint* position
 		children_border_size.cx = top_indent_rect.Size().cx - frame_rect.Size().cx;
 		children_border_size.cy = left_indent_rect.Size().cy - frame_rect.Size().cy;
 
-		m_top_indent.SetWindowPos(NULL, 0, 0, MAX(children_border_size.cx + children_size.cx, top_indent_rect.Size().cx), top_indent_rect.Size().cy, SWP_NOMOVE | SWP_NOZORDER);
-		m_left_indent.SetWindowPos(NULL, 0, 0, left_indent_rect.Size().cx, children_border_size.cy + children_size.cy, SWP_NOMOVE | SWP_NOZORDER);
+		m_top_indent.ModifyStyle(0, WS_CLIPSIBLINGS);
+		m_top_indent.SetWindowPos(&wndBottom, 0, 0, MAX(children_border_size.cx + children_size.cx, top_indent_rect.Size().cx), top_indent_rect.Size().cy, SWP_NOMOVE | SWP_NOOWNERZORDER);
+		m_left_indent.SetWindowPos(NULL, 0, 0, left_indent_rect.Size().cx, children_border_size.cy + children_size.cy, SWP_NOMOVE | SWP_NOOWNERZORDER | SWP_NOZORDER);
 	}
 
 	m_top_indent.GetWindowRect(&top_indent_rect);
 	m_left_indent.GetWindowRect(&left_indent_rect);
 
+	match_assert(THIS_FILE, 344, position->y!=32767);
+
 	if (top_indent_rect.Size().cx + border_size.cx > window_rect.Size().cx)
 	{
-		SetWindowPos(NULL, position->x, position->y, top_indent_rect.Size().cx + border_size.cx, top_indent_rect.Size().cy + left_indent_rect.Size().cy + border_size.cy, SWP_NOZORDER | SWP_SHOWWINDOW);
+		SetWindowPos(NULL, position->x, position->y, top_indent_rect.Size().cx + border_size.cx, top_indent_rect.Size().cy + left_indent_rect.Size().cy + border_size.cy, SWP_DEFERERASE | SWP_NOOWNERZORDER | SWP_SHOWWINDOW | SWP_NOZORDER);
 	}
 	else
 	{
-		SetWindowPos(NULL, position->x, position->y, window_rect.Size().cx, top_indent_rect.Size().cy + left_indent_rect.Size().cy + border_size.cy, SWP_NOZORDER | SWP_SHOWWINDOW);
+		SetWindowPos(NULL, position->x, position->y, window_rect.Size().cx, top_indent_rect.Size().cy + left_indent_rect.Size().cy + border_size.cy, SWP_DEFERERASE | SWP_NOOWNERZORDER | SWP_SHOWWINDOW | SWP_NOZORDER);
+	}
+
+	if (m_color)
+	{
+		m_left_indent.set_colors(m_color, GetSysColor(COLOR_3DDKSHADOW), GetSysColor(COLOR_3DHIGHLIGHT));
+		m_top_indent.set_colors(m_color, GetSysColor(COLOR_3DDKSHADOW), GetSysColor(COLOR_3DHIGHLIGHT));
 	}
 
 	{
@@ -284,19 +429,25 @@ void block_dialog::OnToggleBlock()
 
 	if (was_expanded)
 	{
-		SetWindowPos(NULL, 0, 0, m_collapsed_size.cx, m_collapsed_size.cy, SWP_NOMOVE | SWP_NOOWNERZORDER | SWP_NOZORDER);
+		SetWindowPos(NULL, 0, 0, m_collapsed_size.cx, m_collapsed_size.cy, SWP_DEFERERASE | SWP_NOMOVE | SWP_NOOWNERZORDER | SWP_NOZORDER);
 		old_size = m_expanded_size;
 		new_size = m_collapsed_size;
 	}
 	else
 	{
-		SetWindowPos(NULL, 0, 0, m_expanded_size.cx, m_expanded_size.cy, SWP_NOMOVE | SWP_NOOWNERZORDER | SWP_NOZORDER);
+		SetWindowPos(NULL, 0, 0, m_expanded_size.cx, m_expanded_size.cy, SWP_DEFERERASE | SWP_NOMOVE | SWP_NOOWNERZORDER | SWP_NOZORDER);
 		old_size = m_collapsed_size;
 		new_size = m_expanded_size;
 	}
 
 	GetDlgItem(IDC_BLOCK_TOGGLE)->SetWindowText(m_expanded ? "-" : "+");
 	m_field_parent->on_child_size_change(this, old_size, new_size);
+}
+
+void block_dialog::OnToggleWide()
+{
+	m_wide = !m_wide;
+	UpdateData(FALSE);
 }
 
 void block_dialog::OnBlockDropdown()
@@ -307,7 +458,7 @@ void block_dialog::OnBlockDropdown()
 void block_dialog::OnBlockSelectionOK()
 {
 	long element_count = get_block()->count;
-	long element_index = MIN(m_block_list.GetCurSel(), element_count - 1);
+	long element_index = get_element_index_from_list(MIN(m_block_list.GetCurSel(), element_count - 1));
 
 	if (element_index != get_block_information()->get_element() && update(TRUE))
 	{
@@ -412,16 +563,18 @@ void block_dialog::OnDeleteAll()
 
 void block_dialog::OnSelchangeBlock()
 {
-	long element_count = get_element_count();
+	long element_count = get_list_count();
 
 	if (m_block_list.GetCurSel() >= element_count)
 	{
-		m_block_list.SetCurSel(get_element_count() - 1);
+		m_block_list.SetCurSel(get_list_count() - 1);
 	}
 }
 
 void block_dialog::DoDataExchange(CDataExchange* data_exchange)
 {
+	BOOL has_controls = m_block_list.GetSafeHwnd() != NULL;
+
 	DDX_Control(data_exchange, IDC_BLOCK_NAME, m_block_name);
 	DDX_Control(data_exchange, IDC_BLOCK_LIST, m_block_list);
 	DDX_Control(data_exchange, IDC_BLOCK_ADD, m_add_button);
@@ -432,19 +585,45 @@ void block_dialog::DoDataExchange(CDataExchange* data_exchange)
 	DDX_Control(data_exchange, IDC_BLOCK_FIELDS, m_fields_frame);
 	DDX_Control(data_exchange, IDC_BLOCK_TOP_INDENT, m_top_indent);
 	DDX_Control(data_exchange, IDC_BLOCK_LEFT_INDENT, m_left_indent);
+	DDX_Control(data_exchange, IDC_BLOCK_TOGGLE, m_toggle_button);
+
+	if (!has_controls)
+	{
+		m_block_list.GetWindowRect(&m_block_list_rect);
+		ScreenToClient(&m_block_list_rect);
+	}
 
 	if (!data_exchange->m_bSaveAndValidate)
 	{
 		bool read_only = !can_be_modified();
-		tag_block* block = get_block();
+		bool hide_buttons = m_wide || read_only;
 
-		m_block_list.EnableWindow(block && block->count > 0);
-		m_add_button.EnableWindow(!read_only && get_block() && get_block()->count < get_block_information()->get_block_definition()->maximum_element_count);
-		m_insert_button.EnableWindow(!read_only && get_block() && get_block()->count > 0 && get_block()->count < get_block_information()->get_block_definition()->maximum_element_count);
-		m_duplicate_button.EnableWindow(!read_only && get_block() && get_block()->count > 0 && get_block()->count < get_block_information()->get_block_definition()->maximum_element_count);
-		m_delete_button.EnableWindow(!read_only && get_block() && get_block()->count > 0);
-		m_delete_all_button.EnableWindow(!read_only && get_block() && get_block()->count > 0);
-		update_block_list();
+		m_block_list.EnableWindow(get_element_count() > 0 ? SW_SHOW : SW_HIDE);
+		m_add_button.ShowWindow(hide_buttons ? SW_HIDE : SW_SHOW);
+		m_insert_button.ShowWindow(hide_buttons ? SW_HIDE : SW_SHOW);
+		m_duplicate_button.ShowWindow(hide_buttons ? SW_HIDE : SW_SHOW);
+		m_delete_button.ShowWindow(hide_buttons ? SW_HIDE : SW_SHOW);
+		m_delete_all_button.ShowWindow(hide_buttons ? SW_HIDE : SW_SHOW);
+		m_add_button.EnableWindow(!hide_buttons && get_block() && get_block()->count < get_block_information()->get_block_definition()->maximum_element_count);
+		m_insert_button.EnableWindow(!hide_buttons && get_block() && get_block()->count > 0 && get_block()->count < get_block_information()->get_block_definition()->maximum_element_count);
+		m_duplicate_button.EnableWindow(!hide_buttons && get_block() && get_block()->count > 0 && get_block()->count < get_block_information()->get_block_definition()->maximum_element_count);
+		m_delete_button.EnableWindow(!hide_buttons && get_block() && get_block()->count > 0);
+		m_delete_all_button.EnableWindow(!hide_buttons && get_block() && get_block()->count > 0);
+
+		if (hide_buttons)
+		{
+			CRect client_rect;
+
+			GetClientRect(&client_rect);
+			m_block_list.SetWindowPos(NULL, 0, 0, client_rect.right - m_block_list_rect.left - 4, m_block_list_rect.Height(), SWP_NOMOVE | SWP_NOOWNERZORDER | SWP_NOZORDER);
+		}
+		else
+		{
+			m_block_list.SetWindowPos(NULL, 0, 0, m_block_list_rect.Width(), m_block_list_rect.Height(), SWP_NOMOVE | SWP_NOOWNERZORDER | SWP_NOZORDER);
+		}
+
+		refresh_block_list();
+		GetDlgItem(IDC_BLOCK_TOGGLE_WIDE)->SetWindowText(hide_buttons ? "<-" : "->");
 	}
 }
 
@@ -452,10 +631,10 @@ BOOL block_dialog::update(BOOL save)
 {
 	BOOL success = FALSE;
 
+	m_updating = true;
+
 	if (!save)
 	{
-		update_block_list();
-
 		char name[k_maximum_block_name_length + 1];
 		CString window_text;
 
@@ -502,6 +681,17 @@ BOOL block_dialog::update(BOOL save)
 			}
 		}
 	}
+
+	bool empty = !get_element_count();
+
+	// a block closes when its last element goes and opens when it gets its first
+	if ((empty && !m_empty && m_expanded) || (!empty && m_empty && !m_expanded))
+	{
+		OnToggleBlock();
+	}
+
+	m_empty = empty;
+	m_updating = false;
 
 	return success;
 }

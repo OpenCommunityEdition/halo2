@@ -1994,7 +1994,14 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 		bool unchanged_plane_degenerate = false;
 		bool changed_plane_degenerate = false;
 
-		if (correct_triangle_count <= 0 || !least_squares_fit_plane_through_points(&unchanged_plane_fit, &original_plane, false, &unchanged_plane))
+		bool unchanged_plane_built = false;
+
+		if (correct_triangle_count > 0)
+		{
+			unchanged_plane_built = least_squares_fit_plane_through_points(&unchanged_plane_fit, &original_plane, false, &unchanged_plane);
+		}
+
+		if (!unchanged_plane_built)
 		{
 			connected_triangle const *triangle = geometry->triangles.get_element(best_triangle_index);
 
@@ -2007,7 +2014,14 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 			}
 		}
 
-		if (incorrect_triangle_count <= 0 || !least_squares_fit_plane_through_points(&changed_plane_fit, &original_plane, false, &changed_plane))
+		bool changed_plane_built = false;
+
+		if (incorrect_triangle_count > 0)
+		{
+			changed_plane_built = least_squares_fit_plane_through_points(&changed_plane_fit, &original_plane, false, &changed_plane);
+		}
+
+		if (!changed_plane_built)
 		{
 			connected_triangle const *triangle = geometry->triangles.get_element(worst_triangle_index);
 
@@ -2929,7 +2943,9 @@ long connected_plane_builder::generate_starting_plane(long triangle_index)
 		long point_index = point_indices[vertex_index_index];
 		point_plane_set *plane_set = point_plane_sets.get_element(point_index);
 
-		*plane->point_designators.get_element(vertex_index_index) = PLANE_POINT_DESIGNATOR(point_index, true);
+		long *point_designator = plane->point_designators.get_element(vertex_index_index);
+
+		*point_designator = PLANE_POINT_DESIGNATOR(point_index, true);
 		current_point_bitvector.bit_vector_set_flag(point_index, true);
 		current_point_on_triangle_bitvector.bit_vector_set_flag(point_index, true);
 
@@ -2969,15 +2985,14 @@ bool connected_plane_builder::add_triangle_to_plane(long plane_index, long trian
 	planar_geometry *plane = planes.get_element(plane_index);
 	connected_triangle *triangle = geometry->triangles.get_element(triangle_index);
 	connected_material const *material = geometry->materials.get_element(triangle->material_index);
+	bool success = false;
 	bool portal = material->type == _connected_material_type_portal;
 	bool triangle_is_precise = TEST_FLAG(material->flags, _connected_material_precise_bit);
-	bool success = false;
 	long point_indices[k_vertices_per_triangle_count];
 	real_point3d const *positions[k_vertices_per_triangle_count];
 	real_plane3d triangle_plane;
-	long vertex_index_index;
 
-	for (vertex_index_index = 0; vertex_index_index < k_vertices_per_triangle_count; vertex_index_index++)
+	for (long vertex_index_index = 0; vertex_index_index < k_vertices_per_triangle_count; vertex_index_index++)
 	{
 		connected_vertex const *vertex = geometry->vertices.get_element(triangle->vertex_indices[vertex_index_index]);
 		connected_point const *point = geometry->points.get_element(vertex->point_index);
@@ -2997,16 +3012,16 @@ bool connected_plane_builder::add_triangle_to_plane(long plane_index, long trian
 		{
 			real tolerance = plane_point_tolerance(&plane->original_plane);
 			real maximum_error = 0.0f;
-			long j;
 
-			for (j = 0; j < k_vertices_per_triangle_count; j++)
+			for (long j = 0; j < k_vertices_per_triangle_count; j++)
 			{
-				real error = plane3d_distance_to_point(&plane->original_plane, positions[j]);
+				real_point3d const *position = positions[j];
+				real error = plane3d_distance_to_point(&plane->original_plane, position);
 
 				maximum_error = MAX(maximum_error, error);
 			}
 
-			if (!plane->precise || maximum_error <= tolerance)
+			if (!(plane->precise && maximum_error > tolerance))
 			{
 				long other_plane_index = triangle->plane_designator;
 
@@ -3019,9 +3034,10 @@ bool connected_plane_builder::add_triangle_to_plane(long plane_index, long trian
 						planar_geometry const *other_plane = planes.get_element(other_plane_index);
 						real maximum_other_error = 0.0f;
 
-						for (j = 0; j < k_vertices_per_triangle_count; j++)
+						for (long j = 0; j < k_vertices_per_triangle_count; j++)
 						{
-							real other_error = plane3d_distance_to_point(&other_plane->original_plane, positions[j]);
+							real_point3d const *position = positions[j];
+							real other_error = plane3d_distance_to_point(&other_plane->original_plane, position);
 
 							maximum_other_error = MAX(maximum_other_error, other_error);
 						}
@@ -3042,11 +3058,11 @@ bool connected_plane_builder::add_triangle_to_plane(long plane_index, long trian
 					diagnostics.triangle_count++;
 					success = true;
 
+					bool added_points = false;
+
 					match_assert(THIS_FILE, 1103, triangle_is_precise==plane->precise);
 
-					bool added_points = false;
 					bool found_points[k_vertices_per_triangle_count];
-					long i;
 
 					if (portal)
 					{
@@ -3060,14 +3076,13 @@ bool connected_plane_builder::add_triangle_to_plane(long plane_index, long trian
 					found_points[1] = found_points[2] = false;
 					found_points[0] = false;
 
-					for (i = 0; i < plane->point_designators.count; i++)
+					for (long i = 0; i < plane->point_designators.count; i++)
 					{
 						long point_designator = *plane->point_designators.get_element(i);
 						long point_index = PLANE_POINT_DESIGNATOR_INDEX(point_designator);
 						bool point_on_triangle = PLANE_POINT_DESIGNATOR_ONTRIANGLE(point_designator);
-						long vertex_num;
 
-						for (vertex_num = 0; vertex_num < k_vertices_per_triangle_count; vertex_num++)
+						for (long vertex_num = 0; vertex_num < k_vertices_per_triangle_count; vertex_num++)
 						{
 							if (point_index == point_indices[vertex_num])
 							{
@@ -3171,8 +3186,6 @@ bool connected_plane_builder::add_point_to_plane(long plane_index, long point_in
 	connected_point const *point = geometry->points.get_element(point_index);
 	bool success = true;
 	bool added_triangle = false;
-	point_plane_set *plane_set;
-	long i;
 
 	match_assert(THIS_FILE, 1302, !current_point_bitvector.bit_vector_test_flag(point_index));
 	match_assert(THIS_FILE, 1303, !current_point_on_triangle_bitvector.bit_vector_test_flag(point_index));
@@ -3181,32 +3194,30 @@ bool connected_plane_builder::add_point_to_plane(long plane_index, long point_in
 	match_assert(THIS_FILE, 1307, plane->point_designators.count >= 3);
 	match_assert(THIS_FILE, 1308, plane->allpoint_plane_fit.real_points.count >= 3);
 
-	plane_set = point_plane_sets.get_element(point_index);
+	point_plane_set *plane_set = point_plane_sets.get_element(point_index);
 	current_point_bitvector.bit_vector_set_flag(point_index, true);
 	plane->point_designators.new_element() = PLANE_POINT_DESIGNATOR(point_index, false);
 	plane_set->total_plane_count++;
 	plane_set->enforced_plane_indices.new_element() = plane_index;
 	add_point_to_plane_fit_information(&plane->allpoint_plane_fit, point_index, &point->position);
 
-	for (i = 0; i < point->associated_vertex_indices.count; i++)
+	for (long i = 0; i < point->associated_vertex_indices.count; i++)
 	{
 		long vertex_index = *point->associated_vertex_indices.get_element(i);
 		connected_vertex const *vertex = geometry->vertices.get_element(vertex_index);
-		long j;
 
-		for (j = 0; j < vertex->associated_triangle_designators.count; j++)
+		for (long j = 0; j < vertex->associated_triangle_designators.count; j++)
 		{
 			long triangle_designator = *vertex->associated_triangle_designators.get_element(j);
 			long triangle_index = VERTEX_TRIANGLE_DESIGNATOR_INDEX(triangle_designator);
 			long triangle_vertex_num = VERTEX_TRIANGLE_DESIGNATOR_VERTEX(triangle_designator);
 			connected_triangle const *triangle = geometry->triangles.get_element(triangle_index);
 			bool all_points_on_plane = true;
-			long k;
 
 			match_assert(THIS_FILE, 1342, (triangle_vertex_num >= 0) && (triangle_vertex_num < k_vertices_per_triangle_count));
 			match_assert(THIS_FILE, 1343, triangle->vertex_indices[triangle_vertex_num] == vertex_index);
 
-			for (k = 0; k < k_vertices_per_triangle_count; k++)
+			for (long k = 0; k < k_vertices_per_triangle_count; k++)
 			{
 				if (k != triangle_vertex_num)
 				{
@@ -3230,7 +3241,7 @@ bool connected_plane_builder::add_point_to_plane(long plane_index, long point_in
 
 	if (!added_triangle && !TEST_FLAG(flags, _connected_plane_builder_keep_points_without_triangles_bit))
 	{
-		plane_set = point_plane_sets.get_element(point_index);
+		point_plane_set *plane_set = point_plane_sets.get_element(point_index);
 		current_point_bitvector.bit_vector_set_flag(point_index, false);
 
 		match_assert(THIS_FILE, 1383, plane->point_designators.element(plane->point_designators.count - 1) == PLANE_POINT_DESIGNATOR(point_index, false));
@@ -3740,7 +3751,8 @@ long connected_plane_builder::merge_plane_in_bucket(long plane_index, plane_merg
 
 			if (normals_match)
 			{
-				real distance0 = fabs(dot_product3d(&entry->merge_info.plane.n, (real_vector3d const *)&merge_info->centroid) - dot_product3d(&entry->merge_info.plane.n, (real_vector3d const *)&entry->merge_info.centroid));
+				real difference0 = dot_product3d(&entry->merge_info.plane.n, (real_vector3d const *)&merge_info->centroid) - dot_product3d(&entry->merge_info.plane.n, (real_vector3d const *)&entry->merge_info.centroid);
+				real distance0 = fabs(difference0);
 				real distance1 = fabs(dot_product3d(normal, (real_vector3d const *)&merge_info->centroid) - dot_product3d(normal, (real_vector3d const *)&entry->merge_info.centroid));
 
 				if ((merge_info->debug || entry->merge_info.debug) &&
@@ -3833,7 +3845,9 @@ long connected_plane_builder::merge_plane_in_grid(long plane_index, plane_merge_
 							{
 								long bucket_index = ((z + grid->radius) * grid->width + (y + grid->radius)) * grid->width + (x + grid->radius);
 
-								merged_plane_count += merge_plane_in_bucket(plane_index, merge_info, portal, merge_phase, grid->buckets.get_element(bucket_index));
+								plane_bucket *bucket = grid->buckets.get_element(bucket_index);
+
+								merged_plane_count += merge_plane_in_bucket(plane_index, merge_info, portal, merge_phase, bucket);
 							}
 						}
 					}
@@ -4104,15 +4118,14 @@ void connected_plane_builder::detach_incorrect_triangles()
 		{
 			connected_vertex const *vertex = geometry->vertices.get_element(triangle->vertex_indices[i]);
 
-			moved_point const *point = moved_points.get_element(vertex->point_index);
+			long point_index = vertex->point_index;
+			moved_point const *point = moved_points.get_element(point_index);
 
 			points[i] = point;
 			point_indices[i] = vertex->point_index;
 			normals[i] = &vertex->normal;
-			real error = fabs(plane3d_distance_to_point(&plane->plane, &point->position));
-
-			point_errors[i] = error;
-			triangle_error = MAX(triangle_error, error);
+			point_errors[i] = fabs(plane3d_distance_to_point(&plane->plane, &point->position));
+			triangle_error = MAX(triangle_error, point_errors[i]);
 		}
 
 		original_triangle_error = triangle_error;

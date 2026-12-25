@@ -8,8 +8,8 @@
 
 /* ---------- constants */
 
-#define BUILD_NUMBER 9656
-#define BUILD_STRING "02.09.15.09656"
+#define BUILD_NUMBER 1968
+#define BUILD_STRING "02.05.03.1968"
 #ifdef DEBUG
 #define BUILD_CONFIGURATION "symbols"
 #else

@@ -10,7 +10,7 @@
 
 enum
 {
-	k_runtime_state_size = 0x23000
+	k_runtime_state_size = 0x26000
 };
 
 /* ---------- forward declarations */

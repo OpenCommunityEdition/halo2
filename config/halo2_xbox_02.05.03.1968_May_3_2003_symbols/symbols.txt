@@ -490,7 +490,7 @@ _unit_control_data_map = 0x0081DF70 recorded_animation_initialize.obj size:0x10
 _animation_threads = 0x00F84A60 recorded_animations.obj size:0x4
 
 # runtime_state.obj
-?g_runtime_state_globals@@3Us_runtime_state_globals@@A = 0x00887B21 runtime_state.obj size:0xF
+?g_runtime_state_globals@@3Us_runtime_state_globals@@A = 0x00887B20 runtime_state.obj size:0x10
 
 # s3tc.obj
 _wtPrimary = 0x00803688 s3tc.obj size:0xC

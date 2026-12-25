@@ -2,8 +2,13 @@
 
 #include "cseries/cseries.h"
 #include "editor/editor_stubs.h"
+#include "math/color_math.h"
 
 /* ---------- public code */
+
+void editor_render(void)
+{
+}
 
 bool game_in_editor(void)
 {
@@ -55,4 +60,9 @@ bool editor_should_resolve_tag_reference(tag_field const *reference_field)
 
 void editor_save_progress(void)
 {
+}
+
+void editor_get_cluster_color(structure_cluster const *cluster, real_rgb_color *color)
+{
+	*color = *global_real_rgb_grey;
 }

@@ -78,7 +78,8 @@ void errors_idle(void);
 void write_to_error_file(e_error_category category, error_priority priority, char const *string, bool date);
 void errors_close_and_restrict_streaming(void);
 void errors_allow_streaming(void);
-long upload_error_file_start(long maximum_file_count, s_file_reference *out_file_list);
+bool upload_error_file_start(file_reference *reference);
+bool upload_error_file_query(file_reference *reference);
 void upload_error_file_complete(void);
 
 /* ---------- globals */

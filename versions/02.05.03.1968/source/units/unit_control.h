@@ -72,18 +72,15 @@ struct unit_control_data
 {
 	long animation_seat;                             /* a string_id */
 	short aiming_speed;
-	s_unit_weapon_set weapon_set;
+	short weapon_index;
 	short grenade_index;
 	short zoom_level;
 	unsigned long control_flags;                     /* e_unit_control_flags */
 	real_vector3d throttle;
 	real primary_trigger;
-	real secondary_trigger;
 	real_vector3d facing_vector;
 	real_vector3d aiming_vector;
 	real_vector3d looking_vector;
-	real_point3d gaze_position;
-	long aim_assist_data[9];                         /* s_aim_assist_targeting_result */
 };
 
 #endif // __UNIT_CONTROL_H__

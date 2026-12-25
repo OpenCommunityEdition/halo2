@@ -1737,3 +1737,7 @@ _localized_movie_path = 0x00CFCA88 attract_mode.obj size:0x80
 ?player_effect_update_camera_impulse@@YAXJPAUplayer_effect_datum@@PBUcamera_impulse_definition@@PBTreal_vector3d@@MM@Z = 0x0013E230 player_effects.obj
 ?player_effect_update_camera_shake@@YAXJPAUplayer_effect_datum@@PBUcamera_shake_definition@@MM@Z = 0x0013E5A0 player_effects.obj
 _render_screen_flash_type_map = 0x007EBCB8 player_effects.obj size:0xE
+?upload_debug_completion_callback@@YAXPAX@Z = 0x001057E0 upload_debug.obj
+
+# upload_debug.obj
+?g_upload_debug_table@@3PAUs_upload_debug_datum@@A = 0x007E5E74 upload_debug.obj size:0x20

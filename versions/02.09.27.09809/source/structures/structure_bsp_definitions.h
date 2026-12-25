@@ -134,6 +134,7 @@ struct leaf_map
 	tag_block connections;
 };
 
+#ifdef TAG_BUILD
 struct structure_marker
 {
 	char name[32];
@@ -141,6 +142,7 @@ struct structure_marker
 	real_point3d position;
 };
 
+#endif
 struct structure_bsp
 {
 	tag_block import_info;
@@ -170,7 +172,11 @@ struct structure_bsp
 	tag_block background_sound_palette;
 	tag_block sound_environment_palette;
 	tag_data sound_cluster_data;
+#ifdef TAG_BUILD
 	tag_block markers;                            /* structure_marker */
+#else
+	tag_block markers;
+#endif
 	tag_block runtime_decals;
 	tag_block environment_object_palette;
 	tag_block environment_objects;

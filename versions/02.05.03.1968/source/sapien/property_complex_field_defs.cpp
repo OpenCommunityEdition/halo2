@@ -653,8 +653,10 @@ void field_explanation_exchange(bool save, tag_field const *field, void *address
 
 		if (!has_title)
 		{
-			text_offset.y -= title_rect.Height();
-			text_margin.cy -= title_rect.Height();
+			long height = title_rect.Height();
+
+			text_offset.y -= height;
+			text_margin.cy -= height;
 		}
 
 		border_margin = parent_rect.Size() - border_rect.Size();
@@ -663,23 +665,26 @@ void field_explanation_exchange(bool save, tag_field const *field, void *address
 		parent_height = has_text ? text_margin.cy + text_height : text_margin.cy;
 		ScreenToClient(GetParent(parent_win), &parent_rect.TopLeft());
 		ScreenToClient(GetParent(parent_win), &parent_rect.BottomRight());
-		SetWindowPos(parent_win, NULL, 0, 0, parent_rect.Width(), parent_height, SWP_NOOWNERZORDER | SWP_NOZORDER | SWP_NOMOVE);
+		CWindow(parent_win).SetWindowPos(NULL, 0, 0, parent_rect.Width(), parent_height, SWP_NOOWNERZORDER | SWP_NOZORDER | SWP_NOMOVE);
 		GetWindowRect(parent_win, &parent_rect);
-		SetWindowPos(text, NULL, text_offset.x, text_offset.y, text_rect.Width(), text_height, SWP_SHOWWINDOW | SWP_NOZORDER);
-		SetWindowPos(title, NULL, 0, 0, title_rect.Width(), title_height, SWP_SHOWWINDOW | SWP_NOZORDER | SWP_NOMOVE);
-		SetWindowPos(border, NULL, 0, 0, parent_rect.Width() - border_margin.cx, parent_rect.Height() - border_margin.cy, SWP_SHOWWINDOW | SWP_NOZORDER | SWP_NOMOVE);
+		CWindow(text).SetWindowPos(NULL, text_offset.x, text_offset.y, text_rect.Width(), text_height, SWP_SHOWWINDOW | SWP_NOZORDER);
+		CWindow(title).SetWindowPos(NULL, 0, 0, title_rect.Width(), title_height, SWP_SHOWWINDOW | SWP_NOZORDER | SWP_NOMOVE);
+		CWindow(border).SetWindowPos(NULL, 0, 0, parent_rect.Width() - border_margin.cx, parent_rect.Height() - border_margin.cy, SWP_SHOWWINDOW | SWP_NOZORDER | SWP_NOMOVE);
 
-		CFontHandle font = (HFONT)SendMessage(parent_win, WM_GETFONT, 0, 0);
-		CFontHandle title_font;
-		CString title_text(field_info->field->name);
-		LOGFONT log_font;
+		{
+			CFontHandle font(CWindow(parent_win).GetFont());
+			CFontHandle title_font;
+			CString title_text(field_info->field->name);
+			LOGFONT log_font;
 
-		title_text.MakeUpper();
-		SetWindowText(title, title_text);
-		font.GetLogFont(&log_font);
-		log_font.lfWeight = FW_BOLD;
-		title_font.CreateFontIndirect(&log_font);
-		SendMessage(title, WM_SETFONT, (WPARAM)title_font.m_hFont, TRUE);
+			title_text.MakeUpper();
+			SetWindowText(title, title_text);
+			font.GetLogFont(&log_font);
+			log_font.lfWeight = FW_BOLD;
+			title_font.CreateFontIndirect(&log_font);
+			SendMessage(title, WM_SETFONT, (WPARAM)title_font.m_hFont, TRUE);
+		}
+
 		SetWindowText(text, explanation);
 	}
 }

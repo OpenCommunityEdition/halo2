@@ -171,16 +171,15 @@ struct pathfinding_test_pill2d_result
 
 struct runtime_link_iterator
 {
-	word link_index;
-	word first_link_index;
-	word next_link_index;
 	long sector_index;
+	long link_index;
+	long next_link_index;
 	long vertex_index;
 	long hint_index;
 	long next_hint_index;
+	long first_link_index;
 	bool reversed;
 	pathfinding_data const *pf_data;
-	short iteration_count;
 };
 
 /* ---------- prototypes */

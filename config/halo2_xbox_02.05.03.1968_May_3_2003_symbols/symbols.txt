@@ -4011,3 +4011,16 @@ _k_real_epsilon = 0x00713228 animation_graph_definitions.obj size:0x4
 # animation_graph_definitions.obj
 _k_real_epsilon = 0x00713228 animation_graph_definitions.obj size:0x4
 ?warn_about_missing_nodes@?M@??build_model_mapping_table@c_animation2_rig_definition@@QAE_NJPAJ@Z@4_NA = 0x007F7D5C animation_graph_definitions.obj size:0x1
+# convex_hulls.obj
+_geosphere_primitive_vertices = 0x0070EDD0 convex_hulls.obj size:0x48
+_geosphere_primitive_triangles = 0x0070EE18 convex_hulls.obj size:0x30
+_convex_hull2d_intersect_section = 0x007EFFA8 convex_hulls.obj size:0x5F8
+?subdivide_triangle@@YAXPAUgeosphere@@FFFPAF11@Z = 0x0015B630 convex_hulls.obj
+?get_face_vertex@@YAFPAUgeosphere@@FFFFFPAF11@Z = 0x0015BDE0 convex_hulls.obj
+?get_edge_vertex@@YAFPAUgeosphere@@FFFPAF1@Z = 0x0015C0D0 convex_hulls.obj
+?calculate_vertex@@YAXPAUgeosphere@@FFFFF@Z = 0x0015C3F0 convex_hulls.obj
+
+# path_smoothing.obj
+?choose_turning_point@@YA_NPBTreal_point2d@@0000PAT1@@Z = 0x0030F6D0 path_smoothing.obj
+?find_turning_point@@YA_NPBUpathfinding_data@@PBTreal_point2d@@MJJ_N2PAT2@@Z = 0x0030F820 path_smoothing.obj
+_ai_path_smoothing_section = 0x0081D870 path_smoothing.obj size:0x5F8

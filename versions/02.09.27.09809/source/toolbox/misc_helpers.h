@@ -2,6 +2,47 @@
 #define __MISC_HELPERS_H__
 #pragma once
 
+/* ---------- headers */
+
+#include "cseries/cseries.h"
+
+/* ---------- classes */
+
+#ifdef TAG_BUILD
+/* Sets a flag for as long as it exists, unless somebody else has set it already. */
+class c_reentrancy_guard
+{
+public:
+	c_reentrancy_guard(bool *cookie) :
+		m_cookie(cookie)
+	{
+		match_assert("..\\..\\source\\toolbox\\misc_helpers.h", 24, cookie);
+		m_already_entered = *cookie;
+		if (!m_already_entered)
+		{
+			*m_cookie = true;
+		}
+	}
+
+	~c_reentrancy_guard()
+	{
+		if (!m_already_entered)
+		{
+			*m_cookie = false;
+		}
+	}
+
+	bool already_entered(void) const
+	{
+		return m_already_entered;
+	}
+
+private:
+	bool *m_cookie;
+	bool m_already_entered;
+};
+#endif
+
 /* ---------- prototypes */
 
 char const *path_add_parent_directory(char const *original_path, char const *stripped_path);

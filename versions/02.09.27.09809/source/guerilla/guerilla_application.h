@@ -12,6 +12,7 @@
 
 class idle_handler;
 class guerilla_frame;
+class tag_document;
 
 class guerilla_application : public CWinApp
 {
@@ -24,7 +25,6 @@ public:
 	static void display_error(char* error_message);
 
 	CDocTemplate* FindDocTemplate(CString const& file_type_id);
-	bool LoggedOnToSourceControl();
 	void save_current_workspace();
 	void add_idle_handler(idle_handler* handler);
 	void remove_idle_handler(idle_handler* handler);
@@ -36,12 +36,13 @@ public:
 	afx_msg void OnFileFixDependencies();
 	afx_msg void OnFileRebootXbox();
 	afx_msg void OnFileRebootXboxToGame();
-	afx_msg void OnEditPlacetag();
 
 	CMultiDocTemplate* multi_tag_template;
 	CMultiDocTemplate* tag_template;
 	CMultiDocTemplate* bitmap_template;
 	CMultiDocTemplate* hud_interface_template;
+	CMultiDocTemplate* remote_command_template;
+	CMultiDocTemplate* ai_dialogue_template;
 	CImageList m_tag_image_list;
 	CImageList m_source_control_image_list;
 	CImageList m_unknown_image_list;
@@ -55,14 +56,21 @@ protected:
 	afx_msg void OnFileXSync();
 	afx_msg void OnFileXSyncOpenFiles();
 	afx_msg void OnAbout();
+	afx_msg void OnSourceControlConnect();
+	afx_msg void OnUpdateSourceControlConnect(CCmdUI* command_ui);
+	afx_msg void OnSourceControlSuppressDialogs();
+	afx_msg void OnUpdateSourceControlSuppressDialogs(CCmdUI* command_ui);
+	afx_msg void OnFileOpenMixingBoard();
 	afx_msg void OnSourceControlCheckout();
 	afx_msg void OnSourceControlCheckin();
 	afx_msg void OnSourceControlUndocheckout();
 	afx_msg void OnSourceControlGetLatest();
+	afx_msg void OnSourceControlHistory();
 	afx_msg void OnUpdateSourceControlCheckin(CCmdUI* command_ui);
 	afx_msg void OnUpdateSourceControlCheckout(CCmdUI* command_ui);
 	afx_msg void OnUpdateSourceControlGetLatest(CCmdUI* command_ui);
 	afx_msg void OnUpdateSourceControlUndoCheckout(CCmdUI* command_ui);
+	afx_msg void OnUpdateSourceControlHistory(CCmdUI* command_ui);
 	afx_msg void OnConnectToXbox();
 	afx_msg void OnEditExpertMode();
 	afx_msg void OnUpdateEditExpertMode(CCmdUI* command_ui);
@@ -71,18 +79,20 @@ protected:
 	afx_msg void OnFileSaveWorkspace();
 	afx_msg void OnFileRunTool();
 	afx_msg void OnFileNew();
+	afx_msg void OnViewRemoteConsole();
 
 	DECLARE_MESSAGE_MAP()
 
 private:
-	static UINT logon_to_source_control(void* parameter);
-
-	void InitSourceControl();
+	void update_vss_item(tag_document* document, bool synchronize);
 	void load_workspace(CString path);
 	void save_workspace(CString path);
 
-	HANDLE m_source_control_logged_on_event;
+	bool m_loading_workspace;
 	bool m_save_silently;
+	bool m_initialized;
+	bool m_xsync_running;
+	CDialog* m_remote_console;
 };
 
 /* ---------- globals */

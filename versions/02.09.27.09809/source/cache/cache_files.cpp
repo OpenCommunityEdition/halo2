@@ -691,6 +691,7 @@ long cache_file_globals_get_tag_header_size(void)
 	return g_cache_file_globals.header.tags_header_size;
 }
 
+#ifdef _XBOX
 void cache_files_enable_writes(void)
 {
 	match_assert(THIS_FILE, 845, ((dword)g_cache_file_globals.tag_cache_base_address)%k_physical_memory_page_size==0);
@@ -734,6 +735,7 @@ void cache_files_disable_writes(void)
 		cache_files_enable_write_range(g_cache_file_globals.structure_bsp_header, cache_files_get_structure_bsp_total_size());
 	}
 }
+#endif
 
 bool valid_cache_files_address(void *address)
 {
@@ -741,6 +743,7 @@ bool valid_cache_files_address(void *address)
 		offset_pointer(g_cache_file_globals.tag_cache_base_address, g_cache_file_globals.header.total_tags_size));
 }
 
+#ifdef _XBOX
 void cache_files_enable_write_range(void *address, long size)
 {
 	void *base = address;
@@ -753,6 +756,7 @@ void cache_files_enable_write_range(void *address, long size)
 		XPhysicalProtect(address, size, PAGE_READWRITE);
 	}
 }
+#endif
 
 void tag_iterator_new(tag_iterator *iterator, unsigned long key_group_tag)
 {

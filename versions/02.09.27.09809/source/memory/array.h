@@ -45,6 +45,7 @@ bool dynamic_array_insert_element(dynamic_array *array, long index);
 void dynamic_array_delete_element(dynamic_array *array, long index);
 void dynamic_array_swap_elements(dynamic_array *array0, dynamic_array *array1);
 void *dynamic_array_get_element(dynamic_array const *array, long index, long element_size);
+long dynamic_array_get_size_in_bytes(dynamic_array const *array);
 bool map_sort_compare_function(long inA, long inB, void const *compare_data);
 
 /* ---------- templates */
@@ -70,6 +71,11 @@ struct array_template
 		csmemcpy(elements, source.elements, source.count * source.element_size);
 
 		return *this;
+	}
+
+	void throw_out_of_memory()
+	{
+		throw "out of memory";
 	}
 
 	unsigned int size() const
@@ -143,7 +149,7 @@ struct array_template
 
 		if (index == NONE)
 		{
-			throw "out of memory";
+			throw_out_of_memory();
 		}
 
 		new (get_element(index)) t_type;
@@ -165,7 +171,7 @@ struct array_template
 	{
 		if (!dynamic_array_insert_element((dynamic_array *)this, index))
 		{
-			throw "out of memory";
+			throw_out_of_memory();
 		}
 
 		new (get_element(index)) t_type;
@@ -247,7 +253,7 @@ struct array_template
 
 		if (!dynamic_array_resize_fill((dynamic_array *)this, new_count, fill))
 		{
-			throw "out of memory";
+			throw_out_of_memory();
 		}
 
 		for (index = old_count; index < new_count; index++)

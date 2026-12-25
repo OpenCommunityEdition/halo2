@@ -117,6 +117,16 @@ struct array_template
 		return *(t_type const *)dynamic_array_get_element((dynamic_array const *)this, index, sizeof(t_type));
 	}
 
+	t_type *get_elements()
+	{
+		return elements;
+	}
+
+	t_type const *get_elements() const
+	{
+		return elements;
+	}
+
 	t_type &operator[](long index)
 	{
 		return elements[index];

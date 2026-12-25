@@ -439,9 +439,9 @@ void bsp3d_engineer_s::build_planes()
 {
 	long plane_count = 0;
 
-	geometry->planes.resize_fill(geometry->geometry->planes.count, 0);
+	geometry->planes.resize(geometry->geometry->planes.count);
 	geometry->connected_to_bsp_plane_indices.resize_fill(geometry->geometry->planes.count, NONE);
-	geometry->bsp_to_connected_plane_indices.resize_fill(geometry->geometry->planes.count, 0);
+	geometry->bsp_to_connected_plane_indices.resize(geometry->geometry->planes.count);
 
 	for (long triangle_index = 0; triangle_index < geometry->geometry->triangles.count; triangle_index++)
 	{
@@ -463,13 +463,13 @@ void bsp3d_engineer_s::build_planes()
 		}
 	}
 
-	geometry->planes.resize_fill(plane_count, 0);
-	geometry->bsp_to_connected_plane_indices.resize_fill(plane_count, 0);
+	geometry->planes.resize(plane_count);
+	geometry->bsp_to_connected_plane_indices.resize(plane_count);
 }
 
 void bsp3d_engineer_s::build_polygon_planes(array_template<polygon_plane_s> &polygon_planes)
 {
-	polygon_planes.resize_fill(geometry->planes.count, 0);
+	polygon_planes.resize(geometry->planes.count);
 
 	for (long polygon_plane_index = 0; polygon_plane_index < polygon_planes.count; polygon_plane_index++)
 	{
@@ -500,7 +500,7 @@ void bsp3d_engineer_s::build_polygon_planes(array_template<polygon_plane_s> &pol
 				match_assert(THIS_FILE, 463, polygon.below==NULL);
 				match_assert(THIS_FILE, 464, polygon.above==NULL);
 
-				polygon.resize_fill(k_vertices_per_triangle_count, 0);
+				polygon.resize(k_vertices_per_triangle_count);
 				for (long point_index = 0; point_index < polygon.count; point_index++)
 				{
 					connected_vertex const &vertex = geometry->geometry->vertices.element(triangle.vertex_indices[point_index]);
@@ -705,7 +705,7 @@ double bsp3d_engineer_s::compute_axis_split_cost(array_template<polygon_plane_s>
 		for (long polygon_index = 0; polygon_index < polygon_plane.polygons.count; polygon_index++)
 		{
 			polygon_s const &polygon = polygon_plane.polygons.element(polygon_index);
-			real_point3d const *points = (real_point3d const *)polygon.elements;
+			real_point3d const *points = polygon.elements;
 			extent_s &minimum = extents.element(extent_index++);
 			extent_s &maximum = extents.element(extent_index++);
 
@@ -848,7 +848,7 @@ void bsp3d_engineer_s::split_polygons(long plane_index, array_template<polygon_p
 		}
 	}
 
-	polygon_planes.resize_fill(1, 0);
+	polygon_planes.resize(1);
 
 	{
 		polygon_plane_s &polygon_plane = polygon_planes.element(0);
@@ -870,8 +870,8 @@ void bsp3d_engineer_s::build_connection_polygon(node_s const &node, array_templa
 	bool projection_sign = projection_sign_from_vector3d(&plane.n, (short)projection_axis) ? true : false;
 	child_s const *child;
 
-	polygon.resize_fill(4, 0);
-	project_polygon2d(4, connection_points[projection_axis][projection_sign], &plane, projection_axis, projection_sign, (real_point3d *)polygon.elements);
+	polygon.resize(4);
+	project_polygon2d(4, connection_points[projection_axis][projection_sign], &plane, projection_axis, projection_sign, polygon.elements);
 
 	match_assert(THIS_FILE, 930, projection_axis>=0 && projection_axis<3);
 	polygon.clip(bounding_planes[projection_axis][0], true, 0.0f, false);
@@ -1075,7 +1075,7 @@ child_s::contents_e leaf_s::trim(child_s *&child)
 
 void bsp3d_engineer_s::build_bsp3d()
 {
-	geometry->bsp3d_nodes.resize_fill(0, 0);
+	geometry->bsp3d_nodes.resize(0);
 	geometry->leaf_count = 0;
 
 	if (root)

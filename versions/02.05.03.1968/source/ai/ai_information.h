@@ -26,7 +26,7 @@ struct ai_allegiance_information_data
 {
 	short team1_index;
 	short team2_index;
-	short type;
+	bool broken;
 };
 
 struct ai_information_target_knowledge_data
@@ -44,7 +44,7 @@ struct invitation_data
 
 struct ai_information_data
 {
-	long information_type;
+	short information_type;
 	long pref_index;
 	union
 	{
@@ -54,10 +54,25 @@ struct ai_information_data
 	};
 };
 
+struct ai_information_look_data
+{
+	union
+	{
+		long unit_index;
+		long object_index;
+	};
+};
+
 struct ai_information_packet
 {
-	short dialogue_index;
-	long listener_object_index;
+	long target_unit_index;
+	short communication_type;
+	short dialogue_type_index;
+	short damage_category;
+	bool updated_dialogue_timers;
+	short look_priority;
+	short look_type;
+	ai_information_look_data look_data;
 	ai_information_data information_data;
 };
 

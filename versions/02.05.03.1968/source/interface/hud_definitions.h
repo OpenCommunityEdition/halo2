@@ -13,6 +13,22 @@
 /* ---------- constants */
 
 #define HUD_GLOBALS_DEFINITION_TAG 'hudg'
+#define HUD_NUMBER_DEFINITION_TAG 'hud#'
+
+enum
+{
+	_hud_draw_flashing_bit = 0,
+	_hud_draw_disabled_bit,
+	_hud_draw_in_multiplayer_bit,
+	NUMBER_OF_HUD_DRAW_FLAGS,
+};
+
+enum
+{
+	MAXIMUM_NUMBER_OF_HUD_SOUNDS = 12,
+	MAXIMUM_NUMBER_OF_WAYPOINTS = 16,
+	MAXIMUM_NUMBER_OF_HUD_DECIMAL_DIGITS = 4,
+};
 
 enum
 {
@@ -26,7 +42,7 @@ enum
 
 enum
 {
-	_waypoint_on_screen = 0,
+	_waypoint_on_screen,
 	_waypoint_off_screen,
 	_waypoint_occluded,
 	NUMBER_OF_WAYPOINT_TYPES,
@@ -34,9 +50,103 @@ enum
 
 enum
 {
+	_hud_waypoint_dont_rotate_offscreen,
+	NUMBER_OF_WAYPOINT_FLAGS,
+};
+
+enum
+{
+	_hud_number_show_all_leading_zeros_bit,
+	_hud_number_show_only_when_zoomed,
+	_hud_number_show_trailing_m,
+	NUMBER_OF_HUD_NUMBER_FLAGS,
+};
+
+enum
+{
 	_hud_flash_reverse_colors_bit = 0,
 	NUMBER_OF_HUD_FLASH_FLAGS,
 };
+
+enum
+{
+	_hud_icon_use_text_bit = 0,
+	_hud_icon_use_color_bit,
+	_hud_icon_absolute_width_bit,
+	NUMBER_OF_ICON_FLAGS,
+};
+
+enum
+{
+	_hud_dont_scale_offset_bit = 0,
+	_hud_dont_scale_size_bit,
+	NUMBER_OF_HUD_SCALING_FLAGS = 3,
+};
+
+enum
+{
+	_hud_number_decimal_index = 10,
+	_hud_number_colon_index,
+	_hud_number_negative_sign_index,
+	_hud_number_meters_index,
+	_hud_number_kilometers_index,
+};
+
+enum
+{
+	_hud_meter_switch_color_on_state_change = 0,
+	_hud_meter_interpolates_between_min_max_bit,
+	_hud_meter_interpolate_in_hsv_space_bit,
+	_hud_meter_interpolate_along_farthest_hue_path_bit,
+	_hud_meter_invert_interpolation_value_bit,
+	NUMBER_OF_HUD_METER_FLAGS,
+};
+
+enum
+{
+	_hud_multitexture_overlay_effector_type_tint = 0,
+	_hud_multitexture_overlay_effector_type_horizontal_offset,
+	_hud_multitexture_overlay_effector_type_vertical_offset,
+	_hud_multitexture_overlay_effector_type_alpha,
+	NUMBER_OF_HUD_MULTITEXTURE_OVERLAY_EFFECTOR_TYPES,
+};
+
+enum
+{
+	_hud_multitexture_overlay_effector_destination_geometry_offset = 0,
+	_hud_multitexture_overlay_effector_destination_primary_map,
+	_hud_multitexture_overlay_effector_destination_secondary_map,
+	_hud_multitexture_overlay_effector_destination_tertiary_map,
+	NUMBER_OF_HUD_MULTITEXTURE_OVERLAY_EFFECTOR_DESTINATIONS,
+};
+
+enum
+{
+	_hud_multitexture_overlay_effector_source_player_pitch = 0,
+	_hud_multitexture_overlay_effector_source_player_pitch_tangent,
+	_hud_multitexture_overlay_effector_source_player_yaw,
+	_hud_multitexture_overlay_effector_source_weapon_ammo_loaded,
+	_hud_multitexture_overlay_effector_source_weapon_ammo_total,
+	_hud_multitexture_overlay_effector_source_weapon_heat,
+	_hud_multitexture_overlay_effector_source_explicit,
+	_hud_multitexture_overlay_effector_source_zoom_level,
+	NUMBER_OF_HUD_MULTITEXTURE_OVERLAY_EFFECTOR_SOURCES,
+};
+
+enum
+{
+	_hud_multitexture_overlay_hud_element_blend_function_add = 0,
+	_hud_multitexture_overlay_hud_element_blend_function_subtract,
+	_hud_multitexture_overlay_hud_element_blend_function_multiply,
+	_hud_multitexture_overlay_hud_element_blend_function_multiply2x,
+	_hud_multitexture_overlay_hud_element_blend_function_dot,
+	NUMBER_OF_HUD_MULTITEXTURE_OVERLAY_BLEND_MODES,
+};
+
+/* ---------- macros */
+
+#define hud_globals_definition_get(index) ((hud_globals_definition *)tag_get(HUD_GLOBALS_DEFINITION_TAG, (index)))
+#define hud_number_definition_get(index) ((hud_number_definition *)tag_get(HUD_NUMBER_DEFINITION_TAG, (index)))
 
 /* ---------- types */
 
@@ -165,11 +275,123 @@ struct hud_timer_definition
 	long unused[10];
 };
 
+struct sound_hud_element_definition
+{
+	tag_reference sound;
+	long type_flags;
+	real scale;
+	long unused[3];
+	byte pad0;
+	byte pad[3];
+	long unused2[4];
+};
+
+struct static_hud_element_definition
+{
+	hud_placement_definition placement;
+	tag_reference interface_bitmap;
+	hud_color_definition colors;
+	short sequence_index;
+	short pad;
+	tag_block multitexture_overlays; /* multitexture_overlay_hud_element_definition */
+	long unused0[1];
+};
+
+struct meter_hud_element_definition
+{
+	hud_placement_definition placement;
+	tag_reference meter_bitmap;
+	pixel32 min_color;
+	pixel32 max_color;
+	pixel32 flash_color;
+	pixel32 empty_color;
+	byte meter_flags;
+	byte minimum_value;
+	short sequence_index;
+	byte alpha_multiplier;
+	byte alpha_bias;
+	short value_scale;
+	real opacity;
+	real fade;
+	pixel32 disabled_color;
+	tag_block multitexture_overlays; /* multitexture_overlay_hud_element_definition */
+	long unused0[1];
+};
+
+struct number_hud_element_definition
+{
+	hud_placement_definition placement;
+	hud_color_definition colors;
+	char digits;
+	byte number_flags;
+	char fractional_digits;
+	byte pad;
+	long unused1[3];
+};
+
+struct hud_number_definition
+{
+	tag_reference number_bitmap; /* bitmap_group */
+	char character_width;
+	char screen_width;
+	char x_offset;
+	char y_offset;
+	char decimal_point_width;
+	char colon_width;
+	word pad;
+	long unused[19];
+};
+
+struct multitexture_overlay_hud_element_effector_definition
+{
+	long unused1[16];
+	short destination_type;
+	short destination;
+	short source;
+	word pad1;
+	real in_bounds[2];
+	real out_bounds[2];
+	long unused2[16];
+	real_rgb_color tint_color_lower_bounds;
+	real_rgb_color tint_color_upper_bounds;
+	short periodic_function;
+	word pad2;
+	real periodic_function_period;
+	real periodic_function_phase;
+	long unused3[8];
+};
+
+struct multitexture_overlay_hud_element_definition
+{
+	word flags;
+	short type;
+	short framebuffer_blend_function;
+	word pad1;
+	long unused1[8];
+	word map_flags[3];
+	short map_blending_function[2];
+	word pad2;
+	real_vector2d map_scale[3];
+	real_vector2d map_offset[3];
+	tag_reference map[3]; /* bitmap_group */
+	short map_clamp[3];
+	word pad3;
+	long unused2[46];
+	tag_block functions; /* multitexture_overlay_hud_element_effector_definition */
+	long unused3[32];
+};
+
+struct hud_multiplayer_parameters_definition
+{
+	real hud_scale;
+	long unused[64];
+};
+
 struct hud_globals_definition
 {
 	hud_messaging_parameters_definition messaging;
 	hud_waypoint_definition waypoint;
-	byte unknown17C[0x10C];
+	hud_multiplayer_parameters_definition multiplayer;
 	hud_defaults_definition defaults;
 	hud_damage_indicators_definition damage_indicators;
 	hud_timer_definition timer_definition;
@@ -180,25 +402,6 @@ struct hud_globals_definition
 	short checkpoint_end_index;
 	tag_reference checkpoint_sound;
 	long unused2[24];
-	tag_reference hud_strings;
-	tag_block dashlights; /* s_hud_dashlight_definition */
-	tag_block waypoint_arrows; /* s_hud_waypoint_arrow_definition */
-	tag_block waypoints; /* s_hud_waypoint_definition */
-	tag_block sounds; /* sound_hud_element_definition */
-	tag_block player_training_data; /* s_player_training_entry_data */
-	tag_reference primary_message_sound;
-	tag_reference secondary_message_sound;
-	string_id boot_griefer_string;
-	string_id cannot_boot_griefer_string;
-	tag_reference training_shader;
-	tag_reference human_training_top_right;
-	tag_reference human_training_top_center;
-	tag_reference human_training_top_left;
-	tag_reference human_training_middle;
-	tag_reference elite_training_top_right;
-	tag_reference elite_training_top_center;
-	tag_reference elite_training_top_left;
-	tag_reference elite_training_middle;
 };
 
 /* ---------- globals */

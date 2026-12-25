@@ -32,6 +32,7 @@
 #include "physics/collision_bsp_definitions.h"
 #include "saved_games/game_state.h"
 #include "scenario/scenario.h"
+#include "scenario/scenario_constants.h"
 #include "scenario/scenario_object_definitions.h"
 #include "structures/structure_bsp_definitions.h"
 #include "tag_files/tag_group_tags.h"

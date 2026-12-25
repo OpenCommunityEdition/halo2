@@ -11,6 +11,7 @@
 
 enum field_address_type;
 
+class c_tag_template_interface;
 class field_information;
 class structured_resource_node;
 class tag_block_path;
@@ -27,7 +28,7 @@ public:
 	virtual field_information* get_field_info(long row) const = 0;
 	virtual long get_row_count() const = 0;
 	virtual void* get_cell_data(long row, long column, field_address_type address_type) const = 0;
-	virtual void format_cell_data(long row, long column, CString& string, bool a4, char a5) const = 0;
+	virtual void format_cell_data(long row, long column, CString& string, bool advanced, void* address, char separator) const = 0;
 	virtual long get_tag_index_from_column(long column) const = 0;
 };
 
@@ -42,11 +43,13 @@ public:
 
 	virtual void save_preferences(structured_resource_node& node) const = 0;
 	virtual void load_preferences(const structured_resource_node& node) = 0;
+	virtual void set_template_block_offset(__int64 block_offset) = 0;
 };
 
 /* ---------- prototypes */
 
 edit_grid_ui_state* create_block_ui_state(const boost::shared_ptr<tag_block_path>& block_path);
 tag_edit_grid_ui_state* create_tag_ui_state(const s_tag_grid_definition* definition);
+tag_edit_grid_ui_state* create_tag_with_template_ui_state(const s_tag_grid_definition* definition, boost::shared_ptr<c_tag_template_interface> template_interface);
 
 #endif // __EDIT_GRID_UI_STATE_H__

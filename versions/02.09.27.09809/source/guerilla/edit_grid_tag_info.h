@@ -10,6 +10,7 @@
 /* ---------- types */
 
 class field_information;
+class c_tag_template_interface;
 class tag_block_path;
 struct s_tag_grid_definition;
 
@@ -26,10 +27,10 @@ public:
 	virtual bool is_read_only(long column) const = 0;
 	virtual long get_column_count() const = 0;
 	virtual void* get_base_address(long column) const = 0;
-	virtual void set_modified(long column, bool modified) = 0;
+	virtual void set_modified(long row, long column, bool modified) = 0;
 	virtual bool is_modified(long column) const = 0;
 
-	virtual void format_cell_data(long row, long column, CString& string, bool advanced, char separator) const = 0;
+	virtual void format_cell_data(long row, long column, CString& string, bool advanced, void* address, char separator) const = 0;
 	virtual long get_tag_index(long column) const = 0;
 };
 
@@ -40,11 +41,13 @@ public:
 	virtual bool save_tag(long column) = 0;
 	virtual void close_tag(long column) = 0;
 	virtual void reset_fields() = 0;
+	virtual void set_template_block_offset(__int64 block_offset) = 0;
 };
 
 /* ---------- prototypes */
 
 tag_grid_info* create_tag_grid_info(const s_tag_grid_definition* definition);
+tag_grid_info* create_tag_with_template_grid_info(const s_tag_grid_definition* definition, boost::shared_ptr<c_tag_template_interface> template_interface);
 edit_grid_tag_info* create_block_grid_info(const boost::shared_ptr<tag_block_path>& block_path);
 
 #endif // __EDIT_GRID_TAG_INFO_H__

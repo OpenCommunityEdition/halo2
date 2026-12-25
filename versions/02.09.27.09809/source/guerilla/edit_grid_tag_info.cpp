@@ -2,6 +2,7 @@
 
 #include "stdafx.h"
 #include "cseries/cseries.h"
+#include "cseries/cseries_errors.h"
 #include "guerilla/edit_grid_tag_info.h"
 #include "guerilla/guerilla_application.h"
 #include "guerilla/tag_block_path.h"
@@ -20,7 +21,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "edit_grid_tag_info.cpp"
+#define THIS_FILE ".\\edit_grid_tag_info.cpp"
 
 enum
 {
@@ -40,7 +41,7 @@ public:
 	tag_column(long index) :
 		tag_index(index)
 	{
-		match_assert(THIS_FILE, 33, tag_index!=NONE);
+		match_assert(THIS_FILE, 40, tag_index!=NONE);
 	}
 
 	~tag_column()
@@ -125,7 +126,7 @@ public:
 	{
 		bool tag_info_init = m_tag_info.tag_new(group_tag, NULL);
 
-		match_assert(THIS_FILE, 155, tag_info_init);
+		match_assert(THIS_FILE, 161, tag_info_init);
 		initialize_fields(m_tag_info.get_first_field_filtered(edit_grid_field_filter));
 	}
 
@@ -171,7 +172,7 @@ public:
 		return NULL;
 	}
 
-	virtual void set_modified(long column, bool modified)
+	virtual void set_modified(long row, long column, bool modified)
 	{
 		tags_interface::tag_set_modified(m_columns[column]->tag_index, modified);
 	}
@@ -181,12 +182,21 @@ public:
 		return tags_interface::tag_get_modified(m_columns[column]->tag_index);
 	}
 
-	virtual void format_cell_data(long row, long column, CString& string, bool advanced, char separator) const
+	virtual void format_cell_data(long row, long column, CString& string, bool advanced, void* address, char separator) const
 	{
 		field_information* field_info = get_row_field_info(row);
-		void* address = field_info->fixup_address(get_base_address(column), _field_address_type_1);
+		long tag_index;
+		tag_block* block;
 
-		format_field_name(get_tag_index(column), field_info->field, address, get_base_address(column), string.GetBuffer(MAXIMUM_CELL_STRING_LENGTH + 1), MAXIMUM_CELL_STRING_LENGTH, advanced, separator);
+		if (!address)
+		{
+			address = field_info->fixup_address(get_base_address(column), _field_address_type_1);
+		}
+
+		tag_index = get_tag_index(column);
+		block = tag_index != NONE ? tag_get_root_block(tag_index) : NULL;
+
+		format_field_name_with_block_reference(tag_index, field_info->field, address, get_base_address(column), block, string.GetBuffer(MAXIMUM_CELL_STRING_LENGTH + 1), MAXIMUM_CELL_STRING_LENGTH, advanced, separator);
 		string.ReleaseBuffer();
 	}
 
@@ -243,8 +253,12 @@ public:
 	{
 		bool success = m_tag_info.tag_reset();
 
-		match_assert(THIS_FILE, 264, success);
+		match_assert(THIS_FILE, 279, success);
 		initialize_fields(m_tag_info.get_first_field_filtered(edit_grid_field_filter));
+	}
+
+	virtual void set_template_block_offset(__int64 block_offset)
+	{
 	}
 
 private:
@@ -309,11 +323,16 @@ public:
 		return NULL;
 	}
 
-	virtual void set_modified(long column, bool modified)
+	virtual void set_modified(long row, long column, bool modified)
 	{
 		if (column == 1)
 		{
 			tags_interface::tag_set_modified(m_tag_template_info.tag_index, true);
+
+			if (get_row_field_info(row)->field->id == 'rfsh')
+			{
+				reset_fields();
+			}
 		}
 	}
 
@@ -322,12 +341,21 @@ public:
 		return column == 1 && tags_interface::tag_get_modified(m_tag_template_info.tag_index);
 	}
 
-	virtual void format_cell_data(long row, long column, CString& string, bool advanced, char separator) const
+	virtual void format_cell_data(long row, long column, CString& string, bool advanced, void* address, char separator) const
 	{
 		field_information* field_info = get_row_field_info(row);
-		void* address = field_info->fixup_address(get_base_address(column), _field_address_type_1);
+		long tag_index;
+		tag_block* block;
 
-		format_field_name(get_tag_index(column), field_info->field, address, get_base_address(column), string.GetBuffer(MAXIMUM_CELL_STRING_LENGTH + 1), MAXIMUM_CELL_STRING_LENGTH, advanced, separator);
+		if (!address)
+		{
+			address = field_info->fixup_address(get_base_address(column), _field_address_type_1);
+		}
+
+		tag_index = get_tag_index(column);
+		block = tag_index != NONE ? tag_get_root_block(tag_index) : NULL;
+
+		format_field_name_with_block_reference(tag_index, field_info->field, address, get_base_address(column), block, string.GetBuffer(MAXIMUM_CELL_STRING_LENGTH + 1), MAXIMUM_CELL_STRING_LENGTH, advanced, separator);
 		string.ReleaseBuffer();
 	}
 
@@ -351,7 +379,22 @@ public:
 		{
 			if (m_tag_template_info.tag_index != NONE)
 			{
-				match_assert(THIS_FILE, 352, m_tag_template_info.tag_index==tag_loaded_exact(group->group_tag, name));
+				long tag_index = tag_loaded_exact(group->group_tag, name);
+
+				if (m_tag_template_info.tag_index != tag_index)
+				{
+					error(_error_silent, "### ERROR: templated tag editor: loading '%s.%s'", (const char*)name, group->name);
+					error(_error_silent, "### ERROR: templated tag editor: loading path '%s'", path);
+					error(_error_silent, "### ERROR: templated tag editor: expected '0x%x', got '0x%x'", m_tag_template_info.tag_index, tag_index);
+					error(_error_silent, "### ERROR: templated tag editor: expected name: '%s'", tag_get_name(m_tag_template_info.tag_index));
+
+					if (tag_index != NONE)
+					{
+						error(_error_silent, "### ERROR: templated tag editor: loaded name: '%s'", tag_get_name(tag_index));
+					}
+
+					match_vassert(THIS_FILE, 386, false, "tag template editor in bad state");
+				}
 			}
 			else if (m_tag_template_info.tag_open(group->group_tag, name))
 			{
@@ -381,8 +424,14 @@ public:
 	{
 		bool success = m_tag_template_info.tag_reset();
 
-		match_assert(THIS_FILE, 392, success);
+		match_assert(THIS_FILE, 447, success);
 		initialize_fields(m_tag_template_info.get_first_field_filtered(edit_grid_field_filter));
+	}
+
+	virtual void set_template_block_offset(__int64 block_offset)
+	{
+		m_tag_template_info.set_template_block_offset(block_offset);
+		reset_fields();
 	}
 
 private:
@@ -424,17 +473,19 @@ public:
 
 	virtual long get_column_count() const
 	{
-		return get_valid_tag_block()->count;
+		tag_block* block = m_block_path->get_block();
+
+		return block ? block->count : 0;
 	}
 
 	virtual void* get_base_address(long column) const
 	{
-		tag_block* block = get_valid_tag_block();
+		tag_block* block = m_block_path->get_block();
 
-		return column < block->count ? tag_block_get_element(block, column) : NULL;
+		return block && column < block->count ? tag_block_get_element(block, column) : NULL;
 	}
 
-	virtual void set_modified(long column, bool modified)
+	virtual void set_modified(long row, long column, bool modified)
 	{
 		tags_interface::tag_set_modified(m_block_path->get_tag_index(), modified);
 	}
@@ -444,14 +495,23 @@ public:
 		return tags_interface::tag_get_modified(m_block_path->get_tag_index());
 	}
 
-	virtual void format_cell_data(long row, long column, CString& string, bool advanced, char separator) const
+	virtual void format_cell_data(long row, long column, CString& string, bool advanced, void* address, char separator) const
 	{
 		field_information* field_info = get_row_field_info(row);
-		void* address = field_info->fixup_address(get_base_address(column), _field_address_type_1);
-		char* buffer = string.GetBuffer(MAXIMUM_CELL_STRING_LENGTH + 1);
-		long tag_index = m_block_path->get_tag_index();
+		char* buffer;
+		tag_block* block;
+		long tag_index;
 
-		format_field_name_with_block_reference(tag_index, field_info->field, address, get_base_address(column), get_valid_tag_block(), buffer, MAXIMUM_CELL_STRING_LENGTH, advanced, separator);
+		if (!address)
+		{
+			address = field_info->fixup_address(get_base_address(column), _field_address_type_1);
+		}
+
+		buffer = string.GetBuffer(MAXIMUM_CELL_STRING_LENGTH + 1);
+		block = m_block_path->get_block();
+		tag_index = m_block_path->get_tag_index();
+
+		format_field_name_with_block_reference(tag_index, field_info->field, address, get_base_address(column), block, buffer, MAXIMUM_CELL_STRING_LENGTH, advanced, separator);
 		string.ReleaseBuffer();
 	}
 
@@ -461,14 +521,6 @@ public:
 	}
 
 private:
-	tag_block* get_valid_tag_block() const
-	{
-		tag_block* block = m_block_path->get_block();
-
-		match_assert(THIS_FILE, 484, block);
-		return block;
-	}
-
 	boost::shared_ptr<tag_block_path> m_block_path;
 };
 
@@ -476,25 +528,18 @@ private:
 
 bool edit_grid_field_filter(field_information* field_info)
 {
-	return (!field_info->is_invisible() && strlen(field_info->get_visible_name(temporary, sizeof(temporary) - 1)) > 0) ||
-		field_info->field->type == _field_explanation ||
+	return (!field_info->is_invisible() && field_info->get_visible_name(temporary, sizeof(temporary) - 1)[0] != '\0') ||
+		(field_info->field->type == _field_explanation && field_info->field->definition && ((char const*)field_info->field->definition)[0] != '\0') ||
 		field_info->field->type == _field_custom;
 }
 
-static tag_grid_info* create_tag_with_template_grid_info(const s_tag_grid_definition* definition, boost::shared_ptr<c_tag_template_interface> template_interface)
+tag_grid_info* create_tag_with_template_grid_info(const s_tag_grid_definition* definition, boost::shared_ptr<c_tag_template_interface> template_interface)
 {
 	return new c_tag_with_template_grid_info_impl(definition->group_tag, template_interface);
 }
 
 tag_grid_info* create_tag_grid_info(const s_tag_grid_definition* definition)
 {
-	const s_tag_template_definition* template_definition = tag_template_definition_get(definition->group_tag);
-
-	if (template_definition)
-	{
-		return create_tag_with_template_grid_info(definition, boost::shared_ptr<c_tag_template_interface>(template_definition->create_interface()));
-	}
-
 	return new tag_grid_info_impl(definition->group_tag);
 }
 

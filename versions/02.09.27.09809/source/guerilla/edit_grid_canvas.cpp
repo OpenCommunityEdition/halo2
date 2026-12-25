@@ -10,7 +10,7 @@
 /* ---------- constants */
 
 #undef THIS_FILE
-#define THIS_FILE "edit_grid_canvas.cpp"
+#define THIS_FILE ".\\edit_grid_canvas.cpp"
 
 /* the button of the header cell that is under the mouse is held down */
 #define HEADER_BUTTON_PRESSED 0x80000000

@@ -16,7 +16,7 @@ enum
 	_playback_v1_animation_seat_set,
 	_playback_v1_aiming_speed_set,
 	_playback_v1_control_flags_set,
-	_playback_v1_primary_weapon_index_set,
+	_playback_v1_weapon_index_set,
 	_playback_v1_throttle_set,
 	_playback_v1_vectors_synchronize,
 	_playback_v1_vectors_desynchronize,
@@ -34,7 +34,6 @@ enum
 	_playback_v1_facing_looking_angles_set,
 	_playback_v1_aiming_looking_angles_set,
 	_playback_v1_facing_aiming_looking_angles_set,
-	_playback_v1_secondary_weapon_index_set,
 	NUMBER_OF_PLAYBACK_V1_EVENTS
 };
 
@@ -67,14 +66,7 @@ struct control_flags_set_event_v1
 	word control_flags;
 };
 
-struct primary_weapon_index_set_event_v1
-{
-	short type;
-	word time_delta;
-	short weapon_index;
-};
-
-struct secondary_weapon_index_set_event_v1
+struct weapon_index_set_event_v1
 {
 	short type;
 	word time_delta;

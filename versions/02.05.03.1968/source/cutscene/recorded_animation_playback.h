@@ -25,12 +25,11 @@ enum
 	_playback_animation_seat_set,
 	_playback_aiming_speed_set,
 	_playback_control_flags_set,
-	_playback_primary_weapon_index_set,
+	_playback_weapon_index_set,
 	_playback_throttle_set,
 	_playback_vector_char_difference_set,
 	_playback_vector_short_difference_set = _playback_vector_char_difference_set + FLAG(NUMBER_OF_CONTROL_VECTORS),
-	_playback_secondary_weapon_index_set,
-	NUMBER_OF_PLAYBACK_EVENTS = _playback_vector_short_difference_set + FLAG(NUMBER_OF_CONTROL_VECTORS) + 1
+	NUMBER_OF_PLAYBACK_EVENTS = _playback_vector_short_difference_set + FLAG(NUMBER_OF_CONTROL_VECTORS)
 };
 
 enum
@@ -65,12 +64,7 @@ struct control_flags_event_data
 	unsigned long control_flags;
 };
 
-struct primary_weapon_index_event_data
-{
-	short weapon_index;
-};
-
-struct secondary_weapon_index_event_data
+struct weapon_index_event_data
 {
 	short weapon_index;
 };

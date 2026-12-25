@@ -1990,3 +1990,36 @@ _rasterizer_motion_sensor_begin_said_to_draw = 0x00FA9144 rasterizer_xbox_motion
 ?global_rasterizer_state@@3Urasterizer_state@@A = 0x00AA5038 rasterizer_globals.obj size:0x190
 ?global_frame_parameters@@3Urasterizer_frame_begin_parameters@@A = 0x00AA5230 rasterizer_globals.obj size:0xC
 ?rasterizer_clip_defaults@@3Urasterizer_clip_planes@@A = 0x007D0D80 rasterizer_globals.obj size:0x8
+?apply_animation_seat@@YAXPAUanimation_playback_controller@@PAUunit_control_data@@PBUanimation_event_header@@PAPBD@Z = 0x002D33A0 recorded_animation_playback.obj
+?apply_aiming_speed@@YAXPAUanimation_playback_controller@@PAUunit_control_data@@PBUanimation_event_header@@PAPBD@Z = 0x002D3550 recorded_animation_playback.obj
+?apply_control_flags@@YAXPAUanimation_playback_controller@@PAUunit_control_data@@PBUanimation_event_header@@PAPBD@Z = 0x002D3700 recorded_animation_playback.obj
+?apply_weapon_index@@YAXPAUanimation_playback_controller@@PAUunit_control_data@@PBUanimation_event_header@@PAPBD@Z = 0x002D38B0 recorded_animation_playback.obj
+?apply_throttle@@YAXPAUanimation_playback_controller@@PAUunit_control_data@@PBUanimation_event_header@@PAPBD@Z = 0x002D3A60 recorded_animation_playback.obj
+?apply_vector_char_difference@@YAXPAUanimation_playback_controller@@PAUunit_control_data@@PBUanimation_event_header@@PAPBD@Z = 0x002D3C20 recorded_animation_playback.obj
+?apply_vector_short_difference@@YAXPAUanimation_playback_controller@@PAUunit_control_data@@PBUanimation_event_header@@PAPBD@Z = 0x002D4000 recorded_animation_playback.obj
+?apply_animation_seat@@YAXPAUunit_control_data@@PBUanimation_event_v1@@PAPBD@Z = 0x002D1F90 recorded_animation_playback_v1.obj
+?apply_aiming_speed@@YAXPAUunit_control_data@@PBUanimation_event_v1@@PAPBD@Z = 0x002D2130 recorded_animation_playback_v1.obj
+?apply_control_flags@@YAXPAUunit_control_data@@PBUanimation_event_v1@@PAPBD@Z = 0x002D22D0 recorded_animation_playback_v1.obj
+?apply_weapon_index@@YAXPAUunit_control_data@@PBUanimation_event_v1@@PAPBD@Z = 0x002D2470 recorded_animation_playback_v1.obj
+?apply_throttle@@YAXPAUunit_control_data@@PBUanimation_event_v1@@PAPBD@Z = 0x002D2610 recorded_animation_playback_v1.obj
+?apply_facing_vector@@YAXPAUunit_control_data@@PBUanimation_event_v1@@PAPBD@Z = 0x002D27D0 recorded_animation_playback_v1.obj
+?apply_aiming_vector@@YAXPAUunit_control_data@@PBUanimation_event_v1@@PAPBD@Z = 0x002D2980 recorded_animation_playback_v1.obj
+?apply_looking_vector@@YAXPAUunit_control_data@@PBUanimation_event_v1@@PAPBD@Z = 0x002D2B30 recorded_animation_playback_v1.obj
+?apply_angle_vector@@YAXPAUunit_control_data@@PBUanimation_event_v1@@PAPBD@Z = 0x002D2CE0 recorded_animation_playback_v1.obj
+?apply_multi_vector@@YAXPAUunit_control_data@@PBUanimation_event_v1@@PAPBD@Z = 0x002D2F20 recorded_animation_playback_v1.obj
+
+# recorded_animation_playback.obj
+_apply_funcs = 0x00818B78 recorded_animation_playback.obj size:0x5C
+
+# recorded_animation_playback_v1.obj
+_apply_funcs = 0x00818A48 recorded_animation_playback_v1.obj size:0x5C
+
+# recorded_animation_initialize.obj
+_unit_control_v1_map = 0x0081DEB0 recorded_animation_initialize.obj size:0x78
+_unit_control_v2_map = 0x0081DF28 recorded_animation_initialize.obj size:0x18
+_unit_control_v3_map = 0x0081DF40 recorded_animation_initialize.obj size:0x18
+_unit_control_v4_map = 0x0081DF58 recorded_animation_initialize.obj size:0x18
+
+# recorded_animations.obj
+_playback_codec = 0x007FC258 recorded_animations.obj size:0x10
+_animation_threads_debug = 0x00F84A68 recorded_animations.obj size:0x4

@@ -464,7 +464,7 @@ bool unit_has_weapon_with_flag(long unit_index, long flag);
 void unit_start_running_blindly(long unit_index);
 void unit_stop_running_blindly(long unit_index);
 void unit_get_camera_position(long unit_index, real_point3d *camera_position);
-void unit_control(long unit_index, unit_control_data const *control_data);
+void unit_control(long unit_index, unit_control_data *control_data);
 bool unit_controllable(long unit_index);
 void unit_set_controllable(long unit_index, bool controllable);
 void unit_set_possessed(long unit_index, bool possessed);

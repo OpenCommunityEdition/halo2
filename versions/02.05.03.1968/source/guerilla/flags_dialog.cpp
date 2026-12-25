@@ -6,6 +6,7 @@
 
 /* ---------- constants */
 
+#undef THIS_FILE
 #define THIS_FILE "flags_dialog.cpp"
 
 enum
@@ -121,17 +122,17 @@ int flags_dialog::create(CWnd* parent, field_information* field_info)
 
 		short height = rect.Height() - 4;
 
-		for (short flag_index = 0; flag_index < ((flags_definition const*)field_info->field->definition)->count; flag_index++)
+		for (short flag_index = 0; flag_index < ((flags_definition const*)this->field_info->field->definition)->count; flag_index++)
 		{
 			char name[MAXIMUM_FLAG_NAME_LENGTH + 1];
 			char help[MAXIMUM_FLAG_HELP_LENGTH + 1];
 
-			field_info->unpack_name_field(name, ((flags_definition const*)field_info->field->definition)->strings[flag_index], MAXIMUM_FLAG_NAME_LENGTH, NONE);
-			m_flag_can_be_modified[flag_index] = can_field_name_be_modified(((flags_definition const*)field_info->field->definition)->strings[flag_index]);
+			field_info->unpack_name_field(name, ((flags_definition const*)this->field_info->field->definition)->strings[flag_index], MAXIMUM_FLAG_NAME_LENGTH, NONE);
+			m_flag_can_be_modified[flag_index] = can_field_name_be_modified(((flags_definition const*)this->field_info->field->definition)->strings[flag_index]);
 			m_flags_list.InsertString(flag_index, name);
 
 			help[MAXIMUM_FLAG_HELP_LENGTH] = '\0';
-			field_info->unpack_name_field(help, ((flags_definition const*)field_info->field->definition)->strings[flag_index], MAXIMUM_FLAG_HELP_LENGTH, '#');
+			this->field_info->unpack_name_field(help, ((flags_definition const*)this->field_info->field->definition)->strings[flag_index], MAXIMUM_FLAG_HELP_LENGTH, '#');
 			m_tool_tip->AddTool(&m_flags_list, help, &rect, 1);
 
 			rect.top += height;

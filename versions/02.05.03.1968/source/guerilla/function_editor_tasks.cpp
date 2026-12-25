@@ -7,6 +7,7 @@
 
 /* ---------- constants */
 
+#undef THIS_FILE
 #define THIS_FILE "function_editor_tasks.cpp"
 
 /* ---------- types */

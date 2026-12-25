@@ -16,7 +16,6 @@ class real_dialog : public field_dialog_named_with_units
 
 public:
 	real_dialog();
-	virtual ~real_dialog();
 
 	virtual int create(CWnd* parent, field_information* field_info);
 

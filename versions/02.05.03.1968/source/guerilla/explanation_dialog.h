@@ -17,7 +17,6 @@ class explanation_dialog : public field_dialog
 
 public:
 	explanation_dialog();
-	virtual ~explanation_dialog();
 
 	virtual int create(CWnd* parent, field_information* field_info);
 

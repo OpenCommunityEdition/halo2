@@ -442,7 +442,7 @@ static bool create_pathfinding_data(scenario *scenario, short structure_bsp_inde
 	long new_sector_count;
 	long new_link_count;
 	long new_vertex_count;
-	long sector_index;
+	long sector_index = NONE;
 	long c;
 	word index;
 

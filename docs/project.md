@@ -47,6 +47,7 @@ has five more, only in `versions/02.05.03.1968/source`:
 | `tool/geometry/render_geometry/PT_CustomArray.*` | `CustomArray` from "Creating Efficient Triangle Strips" by Pierre Terdiman, 2000 | `Strips.zip` of [the article](http://www.codercorner.com/Strips.htm), only the include lines and types changed |
 | `tool/lightmaps/NEUQUANT.*` | NeuQuant by Anthony Dekker, 1994, with the license in the file | the author's page is gone; compared with the copy in [libgd](https://github.com/libgd/libgd/blob/master/src/gd_nnquant.c), which is based on it |
 | `sapien/ProgressWindow.*` | `CProgressWnd` by Chris Maunder, 1998, with the notice in the files | "A Popup Progress Window" on [CodeProject](https://www.codeproject.com/Articles/73/A-Popup-Progress-Window), compared with the copy in [RenLib](https://github.com/gomoku/RenLib/blob/master/ProgressWnd.cpp); changed to WTL as in the original |
+| `guerilla/PropTree.*`, `PropTreeList`, `PropTreeInfo`, `PropTreeItem`, `PropTreeItemColor`, `PropTreeItemCombo`, `PropTreeItemEdit`, `PropTreeItemStatic` | `CPropTree` 1.0 by Scott Ramsay, 1998-2001, with the notice in the files; changed by Bungie | [CodeProject](https://www.codeproject.com/articles/1703), compared with the copy in the [Doom 3 source](https://github.com/id-Software/DOOM-3) (`neo/tools/common/PropTree`) |
 
 In libtiff, the calls to Halo 1's `match_malloc`, `match_realloc` and `match_free` are changed back to the plain `malloc`,
 `realloc` and `free` that Halo 2 uses. `tiffcompat.h` has a block that was added for Halo 1, marked `halo decomp add`.

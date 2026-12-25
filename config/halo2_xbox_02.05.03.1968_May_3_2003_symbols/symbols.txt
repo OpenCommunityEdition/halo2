@@ -638,7 +638,6 @@ _g_network_time_locked_timestamp = 0x00C9E910 network_time.obj size:0x4
 ?hs_sound_get_gain_reference@@YAPAMPBD@Z = 0x002D5A50 hs_library_external.obj
 
 # calls of these go through the thunks of the incremental linker
-?error@@YAXW4error_priority@@PBDZZ = 0x00012050 cseries_errors.obj
 ?network_client_reliable_connection_read@@YA_NPAUnetwork_connection@@PAG1PAUtransport_address@@@Z = 0x002F8340 network_connection.obj
 ?network_client_unreliable_connection_read@@YA_NPAUnetwork_connection@@PAG1PAUtransport_address@@@Z = 0x002F86A0 network_connection.obj
 ?network_connection_idle_server_reliable_endpoint@@YA_NPAUserver_network_connection@@PAPAUnetwork_connection@@@Z = 0x002F8A40 network_connection.obj

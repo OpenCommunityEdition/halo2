@@ -154,20 +154,20 @@ void breakable_surface_damage(short breakable_surface_index, damage_data const *
 		if (surface->vitality > 0.0f)
 		{
 			s_global_material_definition *material = global_get_material(damage_data->global_material_index);
-			s_breakable_surface_definition *breakable_surface = NULL;
+			s_breakable_surface_definition *breakable_surface_definition = NULL;
 
 			if (material && material->breakable_surface.index != NONE)
 			{
 			}
 
-			if (material && breakable_surface && breakable_surface->maximum_vitality > 0.0f)
+			if (material && breakable_surface_definition && breakable_surface_definition->maximum_vitality > 0.0f)
 			{
 				damage_definition *damage_definition = &damage_effect_definition_get(damage_data->definition_index)->damage;
 				real damage_fraction = (_real_random_range(get_global_random_seed_address(), THIS_FILE, 204, damage_definition->damage_lower_bound, damage_definition->damage_upper_bound) - damage_definition->damage_minimum) * damage_data->scale + damage_definition->damage_minimum;
 				real armor_modifier = damage_armor_table_lookup(damage_definition->general_damage, damage_definition->specific_damage, material->general_armor, material->specific_armor);
 
 				damage_fraction *= armor_modifier;
-				damage_fraction /= breakable_surface->maximum_vitality;
+				damage_fraction /= breakable_surface_definition->maximum_vitality;
 				surface->vitality -= damage_fraction;
 
 				if (surface->vitality <= 0.0f)
@@ -182,7 +182,7 @@ void breakable_surface_damage(short breakable_surface_index, damage_data const *
 
 void breakable_surface_damage_area_of_effect(damage_data const *damage_data)
 {
-	structure_bsp *structure_bsp = global_structure_bsp_get();
+	structure_bsp *structure = global_structure_bsp_get();
 	damage_effect_definition *damage_effect_definition = damage_effect_definition_get(damage_data->definition_index);
 
 	if (globals->enabled &&
@@ -197,11 +197,11 @@ void breakable_surface_damage_area_of_effect(damage_data const *damage_data)
 			error(_error_silent, "WARNING: area of effect breakable surface damage with radius %d", radius);
 		}
 
-		for (breakable_surface_index = 0; breakable_surface_index < structure_bsp->breakable_surfaces.count; breakable_surface_index++)
+		for (breakable_surface_index = 0; breakable_surface_index < structure->breakable_surfaces.count; breakable_surface_index++)
 		{
 			if (breakable_surface_extant(breakable_surface_index))
 			{
-				structure_breakable_surface *breakable_surface = TAG_BLOCK_GET_ELEMENT(&structure_bsp->breakable_surfaces, breakable_surface_index, structure_breakable_surface);
+				structure_breakable_surface *breakable_surface = TAG_BLOCK_GET_ELEMENT(&structure->breakable_surfaces, breakable_surface_index, structure_breakable_surface);
 
 				if (point_in_sphere(&breakable_surface->centroid, &damage_data->epicenter, (breakable_surface->bounding_radius) + radius))
 				{
@@ -302,7 +302,7 @@ static void breakable_surface_effect(short breakable_surface_index, damage_data 
 
 				if (surface_vertex_index==0)
 				{
-					real_point3d const *next_vertex_point = &TAG_BLOCK_GET_ELEMENT(&collision_bsp->vertices, surface_edge->vertex_indices[surface_edge_reversed], small_collision_vertex)->point;
+					small_collision_vertex const *next_surface_vertex = TAG_BLOCK_GET_ELEMENT(&collision_bsp->vertices, surface_edge->vertex_indices[surface_edge_reversed], small_collision_vertex);
 					real_vector3d t_normal;
 					real_vector3d s_normal;
 
@@ -317,7 +317,7 @@ static void breakable_surface_effect(short breakable_surface_index, damage_data 
 						origin = *vertex_point;
 					}
 
-					vector_from_points3d(vertex_point, next_vertex_point, &s_normal);
+					vector_from_points3d(vertex_point, &next_surface_vertex->point, &s_normal);
 					normalize3d(&s_normal);
 
 					cross_product3d(&s_normal, &surface_plane.n, &t_normal);
@@ -373,10 +373,10 @@ static void breakable_surface_effect(short breakable_surface_index, damage_data 
 
 				if (neighbor_surface_index!=NONE)
 				{
-					small_collision_surface const *neighbor_surface = TAG_BLOCK_GET_ELEMENT(&collision_bsp->surfaces, neighbor_surface_index, small_collision_surface);
+					small_collision_surface const *shared_surface = TAG_BLOCK_GET_ELEMENT(&collision_bsp->surfaces, neighbor_surface_index, small_collision_surface);
 
-					if (neighbor_surface->breakable_surface_index==breakable_surface_index &&
-						neighbor_surface->material_index==collision_surface->material_index)
+					if (shared_surface->breakable_surface_index==breakable_surface_index &&
+						shared_surface->material_index==collision_surface->material_index)
 					{
 						match_assert(THIS_FILE, 441, surface_queue_write_index<MAXIMUM_BREAKABLE_SURFACE_QUEUE_SIZE);
 						surface_queue[surface_queue_write_index++] = neighbor_surface_index;
@@ -427,14 +427,14 @@ static void breakable_surface_effect(short breakable_surface_index, damage_data 
 							real_point2d position_2d_test;
 
 							{
-								real const jitter_radius = 0.75f;
-								real_point2d jitter;
+								real const k_randomness = 0.75f;
+								real_point2d random_offset;
 
-								jitter.x = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 500, -jitter_radius, jitter_radius);
-								jitter.y = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 501, -jitter_radius, jitter_radius);
+								random_offset.x = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 500, -k_randomness, k_randomness);
+								random_offset.y = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 501, -k_randomness, k_randomness);
 
-								point_from_line3d(&position, &s_plane.n, ((real)s_index + jitter.x) * particle_effect->density, &position);
-								point_from_line3d(&position, &t_plane.n, ((real)t_index + jitter.y) * particle_effect->density, &position);
+								point_from_line3d(&position, &s_plane.n, ((real)s_index + random_offset.x) * particle_effect->density, &position);
+								point_from_line3d(&position, &t_plane.n, ((real)t_index + random_offset.y) * particle_effect->density, &position);
 							}
 
 							project_point3d(&position, projection, projection_sign, &position_2d_test);
@@ -443,18 +443,18 @@ static void breakable_surface_effect(short breakable_surface_index, damage_data 
 							{
 								damage_breaking_effect_definition const *breaking_effect;
 								real_vector3d outward_vector;
-								real outward_distance;
+								real damage_distance;
 								new_old_particle_data particle;
 								real_vector3d velocity;
 
 								velocity = *global_zero_vector3d;
 								breaking_effect = &damage_effect_definition_get(damage_data->definition_index)->breaking_effect;
 								vector_from_points3d(&damage_data->epicenter, &position, &outward_vector);
-								outward_distance = normalize3d(&outward_vector);
+								damage_distance = normalize3d(&outward_vector);
 
 								if (breaking_effect->outward_radius>0.0f)
 								{
-									real outward_scale = PIN(1.0f - outward_distance / breaking_effect->outward_radius, 0.0f, 1.0f);
+									real outward_scale = PIN(1.0f - damage_distance / breaking_effect->outward_radius, 0.0f, 1.0f);
 
 									if (breaking_effect->outward_exponent != 0.0f)
 									{
@@ -466,7 +466,7 @@ static void breakable_surface_effect(short breakable_surface_index, damage_data 
 
 								if (breaking_effect->forward_radius > 0.0f)
 								{
-									real forward_scale = PIN(1.0f - outward_distance / breaking_effect->forward_radius, 0.0f, 1.0f);
+									real forward_scale = PIN(1.0f - damage_distance / breaking_effect->forward_radius, 0.0f, 1.0f);
 
 									if (breaking_effect->forward_exponent != 0.0f)
 									{

@@ -140,7 +140,11 @@ struct s_global_material_sweeteners_definition
 	tag_reference grinding_effect;
 	tag_reference melee_effect;
 	tag_reference unused_effect;
+#ifdef TAG_BUILD
 	c_flags<e_sweetener_inheritance_bit, unsigned long, k_number_of_sweetener_inheritance_bits> inheritance_flags;
+#else
+	unsigned long inheritance_flags;
+#endif
 };
 
 struct s_material_physics_properties

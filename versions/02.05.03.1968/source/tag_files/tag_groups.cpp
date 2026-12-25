@@ -82,6 +82,25 @@ struct tag_field_type_definition
 	byte_swap_code *byte_swap_codes;
 };
 
+union real_ahsv_color
+{
+	real n[4];
+	struct
+	{
+		real alpha;
+		union
+		{
+			real_hsv_color hsv;
+			struct
+			{
+				real hue;
+				real saturation;
+				real value;
+			};
+		};
+	};
+};
+
 struct tag_chain_element
 {
 	tag_group *group;
@@ -100,6 +119,10 @@ struct string_id_constant
 /* ---------- prototypes */
 
 #ifdef TAG_BUILD
+real tag_field_get_real(tag_field const *field, void const *address, long index, bool fatal);
+void tag_field_set_real(tag_field const *field, void *address, long index, real value, bool fatal);
+void tag_field_get_color(tag_field const *field, void const *address, real_argb_color *color, bool fatal);
+void tag_field_set_color(tag_field const *field, void *address, real_argb_color const *color, bool fatal);
 extern "C" unsigned long adler32(unsigned long adler, byte const *buffer, unsigned int size);
 
 static void string_id_initialize(void);
@@ -2577,6 +2600,177 @@ void tag_field_set_block_index(tag_field const *field, void *address, long index
 			if (fatal)
 			{
 				match_vassert(THIS_FILE, 2861, false, "tried to set the index on a non-block-index field");
+			}
+			break;
+	}
+}
+
+real tag_field_get_real(tag_field const *field, void const *address, long index, bool fatal)
+{
+	real value = 0.0f;
+
+	switch (field->type)
+	{
+		case _field_real:
+			if (index == 0)
+			{
+				real_definition const *definition = (real_definition const *)field->definition;
+
+				if (definition)
+				{
+					value = definition->convert_to_shown(*(real const *)address);
+				}
+				else
+				{
+					value = *(real const *)address;
+				}
+			}
+			else if (fatal)
+			{
+				match_vassert(THIS_FILE, 2996, false, "trying to get a real with an index!=0 on a _field_real");
+			}
+			break;
+		case _field_real_bounds:
+			if (IN_RANGE(index, 0, 1))
+			{
+				real_definition const *definition = (real_definition const *)field->definition;
+
+				if (definition)
+				{
+					value = definition->convert_to_shown(((real const *)address)[index]);
+				}
+				else
+				{
+					value = ((real const *)address)[index];
+				}
+			}
+			else if (fatal)
+			{
+				match_vassert(THIS_FILE, 3015, false, "trying to get a real with an index out of range on a _field_real_bounds");
+			}
+			break;
+		default:
+			if (fatal)
+			{
+				match_vassert(THIS_FILE, 3020, false, "trying to get a real from a non-real field");
+			}
+			break;
+	}
+
+	return value;
+}
+
+void tag_field_set_real(tag_field const *field, void *address, long index, real value, bool fatal)
+{
+	switch (field->type)
+	{
+		case _field_real:
+			if (index == 0)
+			{
+				real_definition const *definition = (real_definition const *)field->definition;
+
+				if (definition)
+				{
+					*(real *)address = definition->convert_from_shown(value);
+				}
+				else
+				{
+					*(real *)address = value;
+				}
+			}
+			else if (fatal)
+			{
+				match_vassert(THIS_FILE, 3050, false, "trying to set a real with an index!=0 on a _field_real");
+			}
+			break;
+		case _field_real_bounds:
+			if (IN_RANGE(index, 0, 1))
+			{
+				real_definition const *definition = (real_definition const *)field->definition;
+
+				if (definition)
+				{
+					((real *)address)[index] = definition->convert_from_shown(value);
+				}
+				else
+				{
+					((real *)address)[index] = value;
+				}
+			}
+			else if (fatal)
+			{
+				match_vassert(THIS_FILE, 3069, false, "trying to get a real with an index out of range on a _field_real_bounds");
+			}
+			break;
+		default:
+			if (fatal)
+			{
+				match_vassert(THIS_FILE, 3074, false, "trying to set a real from a non-real field");
+			}
+			break;
+	}
+}
+
+void tag_field_get_color(tag_field const *field, void const *address, real_argb_color *color, bool fatal)
+{
+	switch (field->type)
+	{
+		case _field_real_rgb_color:
+			color->alpha = 1.0f;
+			color->rgb = *(real_rgb_color const *)address;
+			break;
+		case _field_real_argb_color:
+			*color = *(real_argb_color const *)address;
+			break;
+		case _field_real_hsv_color:
+			color->alpha = 1.0f;
+			real_hsv_color_to_real_rgb_color((real_hsv_color const *)address, &color->rgb);
+			break;
+		case _field_real_ahsv_color:
+			color->alpha = ((real_ahsv_color const *)address)->alpha;
+			real_hsv_color_to_real_rgb_color(&((real_ahsv_color const *)address)->hsv, &color->rgb);
+			break;
+		case _field_rgb_color:
+		case _field_argb_color:
+			pixel32_to_real_argb_color(*(unsigned long const *)address, color);
+			break;
+		default:
+			if (fatal)
+			{
+				match_vassert(THIS_FILE, 3113, false, "trying to get a color from a non-color field");
+			}
+			*color = *global_real_argb_black;
+			break;
+	}
+}
+
+void tag_field_set_color(tag_field const *field, void *address, real_argb_color const *color, bool fatal)
+{
+	switch (field->type)
+	{
+		case _field_real_rgb_color:
+			*(real_rgb_color *)address = color->rgb;
+			break;
+		case _field_real_argb_color:
+			*(real_argb_color *)address = *color;
+			break;
+		case _field_real_hsv_color:
+			real_rgb_color_to_real_hsv_color(&color->rgb, (real_hsv_color *)address);
+			break;
+		case _field_real_ahsv_color:
+			((real_ahsv_color *)address)->alpha = color->alpha;
+			real_rgb_color_to_real_hsv_color(&color->rgb, &((real_ahsv_color *)address)->hsv);
+			break;
+		case _field_rgb_color:
+			*(unsigned long *)address = real_rgb_color_to_pixel32(&color->rgb);
+			break;
+		case _field_argb_color:
+			*(unsigned long *)address = real_argb_color_to_pixel32(color);
+			break;
+		default:
+			if (fatal)
+			{
+				match_vassert(THIS_FILE, 3149, false, "trying to set a color on a non-color field");
 			}
 			break;
 	}

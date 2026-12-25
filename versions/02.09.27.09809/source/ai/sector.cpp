@@ -169,7 +169,7 @@ static long recursive_traverse_sector_bsp2d_node(long ref, real_point2d const *p
 
 /* ---------- globals */
 
-extern bool ai_generating_pathfinding;
+extern bool g_suppress_pathfinding_generation;
 
 long global_num_sectors;
 long global_num_links;
@@ -680,7 +680,7 @@ bool pathfinding_data_generate_all(void)
 	scenario *scenario = global_scenario_get();
 	short old_structure_bsp_index;
 	short structure_bsp_index;
-	bool old_generating;
+	bool old_suppress_pathfinding_generation;
 
 	if (game_in_editor())
 	{
@@ -710,8 +710,8 @@ bool pathfinding_data_generate_all(void)
 	}
 
 	old_structure_bsp_index = global_structure_bsp_index;
-	old_generating = ai_generating_pathfinding;
-	ai_generating_pathfinding = true;
+	old_suppress_pathfinding_generation = g_suppress_pathfinding_generation;
+	g_suppress_pathfinding_generation = true;
 
 	for (structure_bsp_index = 0; structure_bsp_index < scenario->structure_bsp_references.count; structure_bsp_index++)
 	{
@@ -727,7 +727,7 @@ bool pathfinding_data_generate_all(void)
 	}
 
 	ai_refresh_reference_frames();
-	ai_generating_pathfinding = old_generating;
+	g_suppress_pathfinding_generation = old_suppress_pathfinding_generation;
 
 	return success;
 #else

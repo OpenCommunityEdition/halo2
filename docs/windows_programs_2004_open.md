@@ -102,7 +102,7 @@ A function that is not listed here and differs has not been looked at closely. S
 - `sapien/block_list_view_node.cpp`: new file, sapien04 0x40fae0-0x4149c0, no source yet; start from May 2003 (160 lines), much was added in 2004: columns, sorting, two more arrays (13, not begun)
 - `sapien/create_tool_old_markers.cpp`: render_marker_plane, render_marker_horizontal_plane: fabs() of a cosine is `and eax,7FFFFFFFh` on the stored float, ours is fabs; fabs/fabsf/cosine/(real) tried; order of stack slots in the second
 - `sapien/create_tool_tasks.cpp`: no_selection_task::on_right_button_down: the original tests item_index twice, ours threads the jump
-- `sapien/decal_picker.cpp`: 0x4463b0-0x448110 are the pickers of the ai hints (c_ai_flight_hint_picker, c_ai_hint_line_picker, _quad_, _well_: another file, not written); d3dview.cpp: 0x44a970-0x44ac80 belong to visual node infos of squads and areas
+- d3dview.cpp: 0x44a970-0x44ac80 belong to visual node infos of squads and areas
 - `sapien/editor_facade.cpp`: move_selected_items, set_selection_internal, set_multi_selection_internal, delete_selected_items, on_leave_active_node written from the decompiler, details open; ctor: order of members
 - `sapien/editor_persist.cpp`: editor_save.cpp: 2004 keeps its data in a structured_resource_document (prefs\sapien.cfg), not in the bit streams of May 2003: do not copy the May file, write from dec
 - `sapien/field_editing_blackboard.cpp`: constructor and destructor of std::set and its insert/erase: the original calls _Tree::_Init (0x41b4a0) where ours inlines _Buynode; the same in every file with a generic_blackboard

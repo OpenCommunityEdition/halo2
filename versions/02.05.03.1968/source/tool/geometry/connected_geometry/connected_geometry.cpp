@@ -3,7 +3,10 @@
 #include "tool/geometry/connected_geometry/connected_geometry.h"
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
+#include "cseries/progress.h"
+#include "errors/error_report.h"
 #include "geometry/geometry_definitions_new.h"
+#include "models/render_model_definitions.h"
 #include "math/color_math.h"
 #include "math/real_math.h"
 

@@ -39,7 +39,7 @@ private:
 };
 
 /* Keeps the objects of the netgame equipment in the game like the block of the scenario that is edited. */
-class c_netgame_equipment_field_edit_handler : public self_registered_post_handler<field_editing_message, field_editing_descriptor>
+class c_netgame_equipment_update_handler : public self_registered_post_handler<field_editing_message, field_editing_descriptor>
 {
 private:
 	virtual bool can_handle_type(field_editing_descriptor const &descriptor);
@@ -58,7 +58,7 @@ long first_object_from_collection(long collection_tag_index);
 
 extern tag_block_definition scenario_netgame_equipment_block;
 
-static c_netgame_equipment_field_edit_handler global_netgame_equipment_field_edit_handler;
+static c_netgame_equipment_update_handler global_netgame_equipment_update_handler;
 
 /* ---------- code */
 
@@ -71,7 +71,7 @@ inline void c_netgame_equipment_object::destroy()
 	}
 }
 
-inline bool c_netgame_equipment_field_edit_handler::can_handle_type(field_editing_descriptor const &descriptor)
+inline bool c_netgame_equipment_update_handler::can_handle_type(field_editing_descriptor const &descriptor)
 {
 	tag_block_interface *block = descriptor.block;
 
@@ -146,7 +146,7 @@ void c_netgame_equipment_object::create(scenario_netgame_equipment const *equipm
 	}
 }
 
-inline void c_netgame_equipment_field_edit_handler::process_post(field_editing_message const &msg)
+inline void c_netgame_equipment_update_handler::process_post(field_editing_message const &msg)
 {
 	tag_block_interface *block = msg.block;
 
@@ -187,7 +187,7 @@ inline void c_netgame_equipment_field_edit_handler::process_post(field_editing_m
 	}
 }
 
-inline void c_netgame_equipment_field_edit_handler::cleanup_handler()
+inline void c_netgame_equipment_update_handler::cleanup_handler()
 {
 	m_objects.clear();
 }

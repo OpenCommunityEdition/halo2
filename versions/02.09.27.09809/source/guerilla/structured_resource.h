@@ -68,6 +68,12 @@ public:
 			return m_node.get() != NULL;
 		}
 
+		/* the first child of the node, or nothing if the node does not exist */
+		const_iterator operator[](char const* name) const
+		{
+			return m_node.get() ? m_node->get_first_child(name) : const_iterator();
+		}
+
 		/* the datum of the node, or zero if the node does not exist */
 		template<typename t_type>
 		const_iterator& operator>>(t_type& value)
@@ -158,6 +164,24 @@ public:
 	virtual boost::shared_ptr<structured_resource_node const> get_sibling(char const* name) const = 0;
 	virtual void store_datum(_variant_t const& datum) = 0;
 	virtual _variant_t retrieve_datum() const = 0;
+};
+
+/* reads nodes that do not have to exist */
+class structured_resource_node_reader
+{
+public:
+	structured_resource_node_reader(structured_resource_node const& node) :
+		m_node(&node)
+	{
+	}
+
+	structured_resource_node::const_iterator operator[](char const* name) const
+	{
+		return m_node->get_first_child(name);
+	}
+
+private:
+	structured_resource_node const* m_node;
 };
 
 class structured_resource_document

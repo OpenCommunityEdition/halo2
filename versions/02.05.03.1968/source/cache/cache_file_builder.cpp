@@ -814,7 +814,6 @@ static bool build_cache_file_add_geometry_blocks(void *scratch)
 	long geometry_block_size = 0;
 	unsigned long old_region_index;
 	unsigned long new_region_index;
-	tag_iterator iterator;
 	long render_model_index;
 	long reference_index;
 
@@ -824,6 +823,7 @@ static bool build_cache_file_add_geometry_blocks(void *scratch)
 	match_assert(THIS_FILE, 1107, new_region_index!=NONE);
 	old_region_index = set_active_cache_file_vertex_buffer_region(new_region_index);
 
+	tag_iterator iterator;
 	tag_iterator_new(&iterator, RENDER_MODEL_DEFINITION_TAG);
 
 	for (render_model_index = tag_iterator_next(&iterator); render_model_index != NONE; render_model_index = tag_iterator_next(&iterator))

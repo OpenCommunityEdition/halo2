@@ -19,6 +19,7 @@
 #define _real_epsilon 0.0001f
 #define _valid_real_epsilon 0.001f
 #define _cosine30 0.8660254f
+#define _full_circle (2.0f * _pi)
 
 #define REAL_MAX FLT_MAX
 #define REAL_MIN -FLT_MAX

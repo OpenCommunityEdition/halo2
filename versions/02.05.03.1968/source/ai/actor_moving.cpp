@@ -1192,24 +1192,23 @@ void actor_move_calculate_movement(long actor_index, real_vector3d const *desire
 
 			if (steering_maximum_angle > 0.0f || oversteer_maximum_angle > 0.0f)
 			{
-				real facing_angle;
-				real steer_angle;
-				real angle_delta;
+				real current_angle;
+				real steering_angle;
 
 				if (facing_projection >= 1.0f)
 				{
-					facing_angle = 0.0f;
+					current_angle = 0.0f;
 				}
 				else if (facing_projection <= -1.0f)
 				{
-					facing_angle = _pi;
+					current_angle = _pi;
 				}
 				else
 				{
-					facing_angle = arccosine(facing_projection);
+					current_angle = arccosine(facing_projection);
 				}
 
-				steer_angle = facing_angle;
+				steering_angle = current_angle;
 
 				if (steering_maximum_angle > 0.0f)
 				{
@@ -1221,32 +1220,32 @@ void actor_move_calculate_movement(long actor_index, real_vector3d const *desire
 						limit_angle *= MIN(rotation_emergency_amount, 1.5f);
 					}
 
-					emergency_angle = MIN(3.0f * steer_angle, emergency_angle);
-					steer_angle = PIN(steer_angle, emergency_angle, limit_angle);
+					emergency_angle = MIN(3.0f * steering_angle, emergency_angle);
+					steering_angle = PIN(steering_angle, emergency_angle, limit_angle);
 				}
 
-				if (steer_angle > actor->control.face_exactly_oversteer_angle)
+				if (steering_angle > actor->control.face_exactly_oversteer_angle)
 				{
-					if (actor->control.face_exactly && steer_angle > oversteer_minimum_angle)
+					if (actor->control.face_exactly && steering_angle > oversteer_minimum_angle)
 					{
-						actor->control.face_exactly_oversteer_angle = MIN(steer_angle, oversteer_maximum_angle);
+						actor->control.face_exactly_oversteer_angle = MIN(steering_angle, oversteer_maximum_angle);
 						if (ai_debug.print_oversteer)
 						{
-							console_printf("steer %.4f (set oversteer %.4f)", steer_angle, actor->control.face_exactly_oversteer_angle);
+							console_printf("steer %.4f (set oversteer %.4f)", steering_angle, actor->control.face_exactly_oversteer_angle);
 						}
 					}
 					else if (ai_debug.print_oversteer)
 					{
-						console_printf("steer %.4f", steer_angle);
+						console_printf("steer %.4f", steering_angle);
 					}
 				}
 				else if (actor->control.face_exactly_oversteer_angle > 0.0f)
 				{
-					if (steer_angle < oversteer_minimum_angle)
+					if (steering_angle < oversteer_minimum_angle)
 					{
 						if (ai_debug.print_oversteer)
 						{
-							console_printf("steer %.4f < %.4f - clear oversteer %.4f", steer_angle, oversteer_minimum_angle, actor->control.face_exactly_oversteer_angle);
+							console_printf("steer %.4f < %.4f - clear oversteer %.4f", steering_angle, oversteer_minimum_angle, actor->control.face_exactly_oversteer_angle);
 						}
 						actor->control.face_exactly_oversteer_angle = 0.0f;
 					}
@@ -1254,25 +1253,27 @@ void actor_move_calculate_movement(long actor_index, real_vector3d const *desire
 					{
 						if (ai_debug.print_oversteer)
 						{
-							console_printf("steer %.4f - oversteer to %.4f", steer_angle, actor->control.face_exactly_oversteer_angle);
+							console_printf("steer %.4f - oversteer to %.4f", steering_angle, actor->control.face_exactly_oversteer_angle);
 						}
-						steer_angle = actor->control.face_exactly_oversteer_angle;
+						steering_angle = actor->control.face_exactly_oversteer_angle;
 					}
 				}
 
-				angle_delta = steer_angle - facing_angle;
-
-				if (fabs(angle_delta) > _real_epsilon)
 				{
-					real_vector3d rotation_axis;
+					real angle_delta = steering_angle - current_angle;
 
-					cross_product3d(&actor->input.facing_vector, &facing_vector, &rotation_axis);
-					if (normalize3d(&rotation_axis) > 0.0f)
+					if (fabs(angle_delta) > _real_epsilon)
 					{
-						rotate_vector_about_axis(&facing_vector, &rotation_axis, sine(angle_delta), cosine(angle_delta));
-						if (ai_debug.print_oversteer)
+						real_vector3d rotation_axis;
+
+						cross_product3d(&actor->input.facing_vector, &facing_vector, &rotation_axis);
+						if (normalize3d(&rotation_axis) > 0.0f)
 						{
-							console_printf("adjust angle %.4f -> %.4f (%.4f)", facing_angle, steer_angle, angle_delta);
+							rotate_vector_about_axis(&facing_vector, &rotation_axis, sine(angle_delta), cosine(angle_delta));
+							if (ai_debug.print_oversteer)
+							{
+								console_printf("adjust angle %.4f -> %.4f (%.4f)", current_angle, steering_angle, angle_delta);
+							}
 						}
 					}
 				}

@@ -465,9 +465,9 @@ struct turn_info
 	real angle;
 	real rating;
 	real_vector2d expected_facing;
+	real unknown14;		/* 0x14 */
 	real world_orientation;
 	short turn_index;
-	real current_throttle;
 	real last_throttle;
 	bool valid;
 };
@@ -729,7 +729,6 @@ extern s_data_array *actor_data;
 extern s_data_array *swarm_data;
 extern c_hash_table<long, long> g_actor_firing_position_hash;
 extern long global_updating_actor_index;
-extern long g_movement_mode_names[k_actor_movement_mode_count];
 extern short g_combat_status_values[NUMBER_OF_ACTOR_COMBAT_STATUS_LEVELS];
 extern short g_movement_mode_numbers[k_actor_movement_mode_count];
 

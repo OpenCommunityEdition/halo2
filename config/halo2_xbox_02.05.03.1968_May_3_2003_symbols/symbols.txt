@@ -4137,3 +4137,28 @@ _local_lens_flare_count = 0x00C8F840 rasterizer_lens_flares.obj size:0x4
 _object_name_list = 0x00ACBB50 objects.obj size:0x4
 _object_memory_pool = 0x00ACBB6C objects.obj size:0x4
 _object_globals = 0x00ACBB74 objects.obj size:0x4
+?actor_move_avoidance_setup@@YAXPAUvector_avoidance_data@@@Z = 0x00286D10 actor_moving_flying_vehicle_obstacle_avoidance.obj
+?actor_move_test_avoidance_vector@@YAFMMPAUvector_avoidance_data@@PBUvector_avoidance_ray@@PATreal_point3d@@PATreal_vector3d@@PAMPAE@Z = 0x00287160 actor_moving_flying_vehicle_obstacle_avoidance.obj
+?actor_move_vector_avoidance_find_direction@@YA_NFPBTreal_vector3d@@PBM0PAM2@Z = 0x002875D0 actor_moving_flying_vehicle_obstacle_avoidance.obj
+
+# actor_moving_flying_vehicle_obstacle_avoidance.obj
+_sense_ray_avoidance_weights = 0x007563F8 actor_moving_flying_vehicle_obstacle_avoidance.obj size:0x120
+_avoid_ray_avoidance_weights = 0x00756518 actor_moving_flying_vehicle_obstacle_avoidance.obj size:0x8
+_avoid_ray_adjacent_fractions = 0x00756520 actor_moving_flying_vehicle_obstacle_avoidance.obj size:0x8
+
+# actor_moving_flying_vehicle_obstacle_avoidance.obj
+_sense_ray_divergence = 0x00756354 actor_moving_flying_vehicle_obstacle_avoidance.obj size:0x4
+
+# actor_moving_vehicle_nondirectional_ground.obj
+?g_ghost_mode_names@@3PAPADA = 0x00814BA8 actor_moving_vehicle_nondirectional_ground.obj size:0x8
+
+# actor_moving_vehicle_nondirectional_flying.obj
+_k_half_pi = 0x0075D8DC actor_moving_vehicle_nondirectional_flying.obj size:0x4
+_k_rad = 0x0075D8F0 actor_moving_vehicle_nondirectional_flying.obj size:0x4
+?round_turn_collision_point@@3Treal_point3d@@A = 0x00FA0424 actor_moving_vehicle_directional_ground.obj size:0xC
+?ideal_round_aim_point@@3Treal_point3d@@A = 0x00FA0434 actor_moving_vehicle_directional_ground.obj size:0xC
+?round_aim_point@@3Treal_point3d@@A = 0x00FA0440 actor_moving_vehicle_directional_ground.obj size:0xC
+?round_turn_center@@3Treal_point3d@@A = 0x00FA0450 actor_moving_vehicle_directional_ground.obj size:0xC
+?generate_turns@@YAXJPAUvehicle_datum@@PAUvehicle_definition@@PATreal_point3d@@PATreal_vector2d@@33MPBTreal_vector3d@@@Z = 0x002B93B0 actor_moving_vehicle_directional_ground.obj
+?rate_turn@@YAXJPAUvehicle_datum@@PAUvehicle_definition@@PAUturn_info@@MPATreal_point2d@@PATreal_vector2d@@M4@Z = 0x002B9AF0 actor_moving_vehicle_directional_ground.obj
+?test_turn@@YA_NJPAUturn_info@@PAUvehicle_datum@@PATreal_point3d@@PATreal_vector3d@@3MPAUobstacles@@@Z = 0x002B9C30 actor_moving_vehicle_directional_ground.obj

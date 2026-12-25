@@ -74,6 +74,15 @@ struct
 
 /* ---------- private code */
 
+inline real distance_squared(real_point3d const *a, real_point3d const *b)
+{
+	real dx = a->x - b->x;
+	real dy = a->y - b->y;
+	real dz = a->z - b->z;
+
+	return dx * dx + dy * dy + dz * dz;
+}
+
 static real get_distance_to_photon_plane(real_point3d const *point, s_photon const *photon)
 {
 	match_assert(THIS_FILE, 64, photon->axis != _photon_axis_invalid);
@@ -430,9 +439,10 @@ void c_photon_map::balance()
 		}
 
 		m_bounds = *global_null_rectangle3d;
-		for (index = 0; index < photon_count; index++)
+		index = 0;
+		while (index < photon_count)
 		{
-			real_rectangle3d_enclose_point(&m_bounds, &photons[index + 1]->position);
+			real_rectangle3d_enclose_point(&m_bounds, &photons[++index]->position);
 		}
 
 		balance_segment(&balanced_photons[0], &photons[0], 1, 1, photon_count, &m_bounds);
@@ -542,13 +552,12 @@ long c_photon_map_group::collect_photons(real radius, long maximum_search_count,
 		}
 	}
 
-	while (remaining_search_count != 0)
+	while (remaining_search_count-- != 0)
 	{
 		short cluster_indices[k_maximum_clusters_per_photon_search];
 		long cluster_count;
 		long index;
 
-		remaining_search_count--;
 		found_count = 0;
 		cluster_count = structure_clusters_in_sphere(center_cluster_index, position, search_radius, k_maximum_clusters_per_photon_search, cluster_indices);
 
@@ -588,7 +597,7 @@ long c_photon_map_group::collect_photons(real radius, long maximum_search_count,
 
 		if (found_count == maximum_photon_count)
 		{
-			break;
+			return found_count;
 		}
 		search_radius *= 2.0f;
 	}
@@ -603,12 +612,7 @@ static real estimate_area(long photon_count, real_point3d const *point, s_found_
 
 	for (long photon_index = 0; photon_index < photon_count; photon_index++)
 	{
-		s_photon const *photon = found_photons[photon_index].photon;
-		real dx = point->x - photon->position.x;
-		real dy = point->y - photon->position.y;
-		real dz = point->z - photon->position.z;
-
-		maximum_distance_squared = MAX(maximum_distance_squared, dx * dx + dy * dy + dz * dz);
+		maximum_distance_squared = MAX(maximum_distance_squared, distance_squared(point, &found_photons[photon_index].photon->position));
 	}
 
 	return maximum_distance_squared * _pi;
@@ -617,6 +621,7 @@ static real estimate_area(long photon_count, real_point3d const *point, s_found_
 void c_photon_map_group::radiance_estimate(real radius, long maximum_search_count, long maximum_photon_count, long cluster_index, real_point3d const *position, real_vector3d const *normal, real_rgb_color *radiance)
 {
 	long found_count = collect_photons(radius, maximum_search_count, maximum_photon_count, cluster_index, position, normal);
+	real power_per_photon;
 
 	*radiance = *global_real_rgb_black;
 	match_assert(THIS_FILE, 986, found_count>=0 && found_count<=m_found_photons.size());
@@ -651,9 +656,10 @@ void c_photon_map_group::radiance_estimate(real radius, long maximum_search_coun
 		radiance->blue *= inverse_area;
 	}
 
-	radiance->red *= global_lightmap_control.power_per_photon;
-	radiance->green *= global_lightmap_control.power_per_photon;
-	radiance->blue *= global_lightmap_control.power_per_photon;
+	power_per_photon = global_lightmap_control.power_per_photon;
+	radiance->red *= power_per_photon;
+	radiance->green *= power_per_photon;
+	radiance->blue *= power_per_photon;
 }
 
 /* The mean direction that light comes from, and how much of it comes from about there: 1 if 70% of the photons come from the same direction, 0 if they come from all sides. */
@@ -696,7 +702,9 @@ void c_photon_map_group::incident_radiosity_vector(real radius, long maximum_sea
 			angle = arccosine(cosine);
 			angle = PIN(angle, 0.0f, 0.5f * _pi);
 
-			histogram_index = real_to_long_chop(angle / (0.5f * _pi) * k_incident_angle_histogram_size);
+			angle /= 0.5f * _pi;
+
+			histogram_index = real_to_long_chop(angle * k_incident_angle_histogram_size);
 			histogram[PIN(histogram_index, 0, k_incident_angle_histogram_size - 1)]++;
 		}
 

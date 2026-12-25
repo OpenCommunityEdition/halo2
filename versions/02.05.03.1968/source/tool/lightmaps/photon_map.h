@@ -40,8 +40,10 @@ public:
 		real pitch = PIN(angles->pitch, -(0.5f * _pi), (0.5f * _pi));
 		real yaw = PIN(angles->yaw, -_pi, _pi);
 
-		m_pitch = (char)(pitch * 127.0f / (0.5f * _pi));
-		m_yaw = (char)(yaw * 127.0f / _pi);
+		pitch *= 127.0f;
+		m_pitch = (char)(pitch / (0.5f * _pi));
+		yaw *= 127.0f;
+		m_yaw = (char)(yaw / _pi);
 	}
 
 	void get(real_euler_angles2d *angles) const

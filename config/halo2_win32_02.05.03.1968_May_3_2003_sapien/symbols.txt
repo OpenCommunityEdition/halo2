@@ -13940,3 +13940,4 @@ _k_quarter_circle = 0x008A12BC new_hierarchy_items.obj size:0x4
 _k_eighth_circle = 0x008A12C0 new_hierarchy_items.obj size:0x4
 _object_helper_map = 0x008A12C4 new_hierarchy_items.obj size:0xC
 _cluster_palette_helper_map = 0x008A12D0 new_hierarchy_items.obj size:0xC
+_unused_functions = 0x007FD980 recorded_animation_compress.obj size:0x8

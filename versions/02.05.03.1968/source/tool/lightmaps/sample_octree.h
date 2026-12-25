@@ -32,7 +32,10 @@ public:
 	c_sample_octree_node()
 	{
 		m_element_count = 0;
-		memset(m_children, 0, sizeof(m_children));
+		for (long child_index = 0; child_index < k_octree_node_count; child_index++)
+		{
+			m_children[child_index] = NULL;
+		}
 	}
 
 	void init(real_rectangle3d const *bounds)

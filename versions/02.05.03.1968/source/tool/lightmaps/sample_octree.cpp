@@ -57,7 +57,7 @@ long c_sample_octree_node::classify_point(real_point3d const *position)
 
 void c_sample_octree_node::add_element(s_sample_octree_element const *element)
 {
-	static long recursion_depth = 0;
+	static long recursion_depth;
 
 	recursion_depth++;
 	if (recursion_depth < 32)
@@ -132,13 +132,64 @@ long c_sample_octree_node::classify_point_with_radius(real_point3d const *positi
 	center.y = (m_bounds.y0 + m_bounds.y1) * 0.5f;
 	center.z = (m_bounds.z0 + m_bounds.z1) * 0.5f;
 
+	if (center.x >= position->x - radius)
+	{
+		if (center.y >= position->y - radius)
+		{
+			if (center.z >= position->z - radius)
+			{
+				child_indices[child_count++] = 0;
+			}
+			else if (center.z < position->z + radius)
+			{
+				child_indices[child_count++] = 1;
+			}
+		}
+		else if (center.y < position->y + radius)
+		{
+			if (center.z >= position->z - radius)
+			{
+				child_indices[child_count++] = 2;
+			}
+			else if (center.z < position->z + radius)
+			{
+				child_indices[child_count++] = 3;
+			}
+		}
+	}
+	else if (center.x < position->x + radius)
+	{
+		if (center.y >= position->y - radius)
+		{
+			if (center.z >= position->z - radius)
+			{
+				child_indices[child_count++] = 4;
+			}
+			else if (center.z < position->z + radius)
+			{
+				child_indices[child_count++] = 5;
+			}
+		}
+		else if (center.y < position->y + radius)
+		{
+			if (center.z >= position->z - radius)
+			{
+				child_indices[child_count++] = 6;
+			}
+			else if (center.z < position->z + radius)
+			{
+				child_indices[child_count++] = 7;
+			}
+		}
+	}
+
 	return child_count;
 }
 
 bool c_sample_octree_node::query_sample(real_point3d const *position, real_vector3d const *normal, real radius, real *distance_squared, real_rgb_color *radiance)
 {
-	bool found = false;
 	real closest_distance_squared = radius * radius;
+	bool found = false;
 
 	if (m_is_leaf)
 	{

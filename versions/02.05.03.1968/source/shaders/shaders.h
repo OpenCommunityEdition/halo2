@@ -31,5 +31,8 @@ long shader_template_find_default_parameter_by_name(long shader_template_index, 
 long shader_pass_find_default_parameter_by_name(long shader_pass_index, long parameter_type, string_id parameter_name);
 bool shader_get_bitmap_animation_xform_by_name(tag_block const *shader_parameter_block, string_id parameter_name, real_matrix4x3 *bitmap_xform);
 long shader_build_runtime_constants(tag_block const *shader_parameter_block, long shader_template_index, long shader_pass_index, bool vs_ps, s_shader_runtime_constant *runtime_constants);
+#ifdef TAG_BUILD
+bool shader_transparency_from_path(char const *path);
+#endif
 
 #endif // __SHADERS_H__

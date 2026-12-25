@@ -4264,3 +4264,30 @@ _k_default_lod_distances = 0x00707200 render_lod.obj size:0x18
 ?item_align_to_normal_and_point@@YAXJPBTreal_vector3d@@PBTreal_point3d@@PAT2@@Z = 0x001AA480 items.obj
 _item_update_section = 0x007F95C8 items.obj
 ?item_maximum_speed@?1??item_update@@YA_NJ@Z@4MB = 0x0071492C items.obj
+# ai_script.obj
+?ai_scripting_kill_internal@@YAXJ_N@Z = 0x00252CE0 ai_script.obj
+?ai_scripting_migrate_internal@@YAXJJ_N0@Z = 0x00253FE0 ai_script.obj
+?ai_scripting_migrate_by_unit_internal@@YAXJJ_N0@Z = 0x002541C0 ai_script.obj
+?ai_scripting_go_to_vehicle_internal@@YAXJJPBD_N@Z = 0x00254590 ai_script.obj
+?ai_scripting_teleport_starting_location_private@@YAXJ_N@Z = 0x00254E60 ai_script.obj
+?global_script_context@@3Uai_script_context@@A = 0x00F9D9E0 ai_script.obj size:0x8
+
+# ai_profile.obj
+?count_actors@@YAJ_N@Z = 0x001155C0 ai_profile.obj
+?ai_profile_render_spray@@YAXXZ = 0x001156E0 ai_profile.obj
+?ai_meter_unit@@YAFXZ = 0x00115860 ai_profile.obj
+?ai_profile_show_stats@@YAXXZ = 0x00115950 ai_profile.obj
+?ai_profile_string@@YAXPBDFPBFPBTreal_argb_color@@@Z = 0x00115980 ai_profile.obj
+?ai_profile_show_actors@@YAXXZ = 0x00115A40 ai_profile.obj
+?ai_profile_show_swarms@@YAXXZ = 0x00115AB0 ai_profile.obj
+?ai_profile_show_prop_types@@YAXXZ = 0x00115B10 ai_profile.obj
+?ai_profile_show_line_of_sight@@YAXXZ = 0x00115BC0 ai_profile.obj
+?ai_profile_show_paths@@YAXXZ = 0x00115C40 ai_profile.obj
+?ai_meter_actor@@YAFXZ = 0x00115850 ai_profile.obj
+?ai_meter_prop@@YAFXZ = 0x001158D0 ai_profile.obj
+?ai_meter_swarm_cache@@YAFXZ = 0x001158E0 ai_profile.obj
+?ai_meter_swarm_component@@YAFXZ = 0x00115940 ai_profile.obj
+
+# ai_profile.obj
+?global_ai_meter_definitions@@3PAUai_meter_definition@@A = 0x007E91D0 ai_profile.obj size:0xD8
+?spray_mode_names@?1??ai_profile_change_render_spray@@YAFXZ@4PAPBDA = 0x007E92A8 ai_profile.obj size:0xC

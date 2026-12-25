@@ -25,7 +25,8 @@ short behavior_avoid_get_desire(long actor_index)
 	{
 		real_vector3d danger_vector;
 		vector_from_points3d(&actor->danger_zone.position, &actor->danger_zone.predict_danger_position, &danger_vector);
-		bool in_danger = SQR(actor->danger_zone.danger_radius + 3.5f) > point_to_line_distance_squared3d(&actor->input.position.body_position, &actor->danger_zone.position, &danger_vector);
+		real dist = point_to_line_distance_squared3d(&actor->input.position.body_position, &actor->danger_zone.position, &danger_vector);
+		bool in_danger = dist < SQR(actor->danger_zone.danger_radius + 3.5f);
 		if (in_danger && (actor_path_at_destination(actor_index) || !actor->control.moving))
 		{
 			result = _desire_important;

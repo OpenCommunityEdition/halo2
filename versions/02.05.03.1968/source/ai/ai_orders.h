@@ -72,19 +72,11 @@ struct order_trigger_reference
 	short trigger_index;
 };
 
-struct order_secondary_set_trigger
-{
-	short combination_rule;
-	short dialogue_type;
-	tag_block triggers;                           /* order_trigger_reference */
-};
-
 struct order_ending_definition
 {
 	short next_order_index;
 	short combination_rule;
-	real delay_time;
-	short dialogue_type;
+	byte unknown04[0x18];
 	tag_block triggers;                           /* order_trigger_reference */
 };
 
@@ -109,28 +101,20 @@ struct trigger_definition
 	char name[32];
 	dword flags;
 	short combination_rule;
+	byte unknown26[0x1A];
 	tag_block conditions;                         /* order_completion_condition_definition */
 };
 
-/* ---------- prototypes */
+/* ---------- prototypes/AI_ORDERS.CPP */
 
 void orders_initialize(void);
 void orders_initialize_for_new_map(void);
-bool orders_verify_script_references(orders_definition *);
-bool trigger_verify_script_references(trigger_definition *);
+short order_next_order(long squad_index, long squad_group_index, short order_index);
 bool trigger_test(short trigger_index, long squad_index, long squad_group_index);
-bool order_locked(short order_index);
-short order_next_order(long, long, short);
 void run_entry_script(long ai_index, short order_index);
+bool orders_verify_script_references(orders_definition *orders);
+bool trigger_verify_script_references(trigger_definition *trigger);
 short orders_get_by_name(char const *name);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-struct order_completion_condition_definition;
-
-bool orders_complete(order_ending_definition *ending, long squad_index, long squad_group_index);
-bool squad_condition_satisfied(order_completion_condition_definition *, long);
-bool group_condition_satisfied(order_completion_condition_definition *, long);
-bool players_in_trigger_volume(short trigger_volume_index, bool all);
+bool order_locked(short order_index);
 
 #endif // __AI_ORDERS_H__

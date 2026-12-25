@@ -20,7 +20,12 @@ enum
 {
 	_mouse_button_middle = 1,
 
-	KEY_WAS_DOWN_BIT = 0x40000000 // of the lParam of WM_KEYDOWN
+	KEY_WAS_DOWN_BIT = 0x40000000, // of the lParam of WM_KEYDOWN
+
+	/* the extra buttons of the mouse, which the headers only have for Windows 2000 */
+	_message_extra_button_up = 0x20C,
+	_extra_button_back = 1,
+	_extra_button_forward
 };
 
 /* ---------- types */
@@ -47,7 +52,14 @@ static bool editor_translate_message(MSG &message);
 
 static bool editor_processes_keys = true;
 static HWND main_status_bar;
-static editor_window_globals editor_window_globals;
+static editor_window_globals editor_window_globals = { true };
+
+static profile_section profile_section_editor_translate_message = { "editor_translate_message", NONE, true };
+static profile_section profile_section_editor_dispatch = { "editor_dispatch", NONE, true };
+static profile_section profile_section_editor_translate = { "editor_translate", NONE, true };
+static profile_section profile_section_editor_dispatch_present_target = { "editor_dispatch_present_target", NONE, true };
+static profile_section profile_section_editor_message_pump = { "editor_message_pump", NONE, true };
+static profile_section profile_section_shell_idle = { "shell_idle", NONE, true };
 
 /* ---------- code */
 
@@ -138,7 +150,7 @@ static bool editor_translate_message(MSG &message)
 		return false;
 	}
 
-	profile_function_enter(editor_translate_message);
+	profile_enter(profile_section_editor_translate_message);
 
 	if (message.message == WM_MBUTTONDOWN && !console_is_active() && editor_window_globals.editor_has_focus)
 	{
@@ -184,14 +196,14 @@ static bool editor_translate_message(MSG &message)
 		}
 	}
 
-	profile_function_exit(editor_translate_message);
+	profile_exit(profile_section_editor_translate_message);
 
 	return handled;
 }
 
 void shell_idle(void)
 {
-	profile_function_enter(shell_idle);
+	profile_enter(profile_section_shell_idle);
 
 	if (!shell_application_is_paused())
 	{
@@ -226,43 +238,43 @@ void shell_idle(void)
 			editor_window_globals.needs_idle = false;
 		}
 
-		profile_function_enter(editor_message_pump);
+		profile_enter(profile_section_editor_message_pump);
 
 		while (PeekMessage(&message, NULL, 0, 0, PM_REMOVE))
 		{
 			if (!editor_translate_message(message))
 			{
-				if (message.message == WM_XBUTTONUP)
+				if (message.message == _message_extra_button_up)
 				{
-					if (HIWORD(message.wParam) == XBUTTON1)
+					if (HIWORD(message.wParam) == _extra_button_back)
 					{
 						global_editor_facade->navigate_back();
 					}
-					else if (HIWORD(message.wParam) == XBUTTON2)
+					else if (HIWORD(message.wParam) == _extra_button_forward)
 					{
 						global_editor_facade->navigate_forward();
 					}
 				}
 				else if (message.message == WM_MOUSEMOVE && message.hwnd == window_globals.hWndPresentTarget)
 				{
-					profile_function_enter(editor_dispatch_present_target);
+					profile_enter(profile_section_editor_dispatch_present_target);
 					DispatchMessage(&message);
-					profile_function_exit(editor_dispatch_present_target);
+					profile_exit(profile_section_editor_dispatch_present_target);
 				}
 				else if (!editor_window_globals.editor_has_focus || !_Module.GetMessageLoop()->PreTranslateMessage(&message))
 				{
-					profile_function_enter(editor_translate);
+					profile_enter(profile_section_editor_translate);
 					TranslateMessage(&message);
-					profile_function_exit(editor_translate);
+					profile_exit(profile_section_editor_translate);
 
-					profile_function_enter(editor_dispatch);
+					profile_enter(profile_section_editor_dispatch);
 					DispatchMessage(&message);
-					profile_function_exit(editor_dispatch);
+					profile_exit(profile_section_editor_dispatch);
 				}
 			}
 		}
 
-		profile_function_exit(editor_message_pump);
+		profile_exit(profile_section_editor_message_pump);
 
 		editor_window_globals.needs_idle = _Module.GetMessageLoop()->IsIdleMessage(&message) != FALSE;
 
@@ -304,7 +316,7 @@ void shell_idle(void)
 
 	global_editor_facade->perform_navigation();
 
-	profile_function_exit(shell_idle);
+	profile_exit(profile_section_shell_idle);
 
 	if (editor_exit_requested())
 	{

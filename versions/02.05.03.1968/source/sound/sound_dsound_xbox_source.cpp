@@ -16,18 +16,18 @@
 
 bool c_platform_source_datum::is_idle_async()
 {
-	bool result;
+	bool idle;
 
 	if (m_state == _sound_source_stopping)
 	{
-		result = update_stopped_status(false);
+		idle = update_stopped_status(false);
 	}
 	else
 	{
-		result = m_state == _sound_source_idle;
+		idle = m_state == _sound_source_idle;
 	}
 
-	return result;
+	return idle;
 }
 
 short c_platform_source_datum::get_state()
@@ -109,21 +109,21 @@ bool c_platform_source_datum::verify_sounds(sound_permutation const *sound, soun
 bool c_platform_source_datum::initialize(DSSTREAMDESC *stream_description, short channel_type)
 {
 	bool success = false;
-	HRESULT hr;
+	HRESULT hresult;
 
 	m_channel_type = channel_type;
 	m_sound = NULL;
 	m_queued_sound = NULL;
 
-	hr = ((IDirectSound *)dsound_get())->CreateSoundStream(stream_description, &m_stream, NULL);
+	hresult = ((IDirectSound *)dsound_get())->CreateSoundStream(stream_description, &m_stream, NULL);
 
-	if (SUCCEEDED(hr))
+	if (SUCCEEDED(hresult))
 	{
 		success = true;
 	}
 	else
 	{
-		dsound_error_internal(hr, "couldn't create sound stream.");
+		dsound_error_internal(hresult, "couldn't create sound stream.");
 	}
 
 	m_stream->SetHeadroom(0);
@@ -220,7 +220,7 @@ void c_platform_source_datum::verify_channel()
 bool c_platform_source_datum::update_stopped_status(bool force_stop)
 {
 	bool stopped = false;
-	unsigned long status;
+	DWORD status;
 
 	match_assert(THIS_FILE, 270, m_state==_sound_source_stopping);
 
@@ -247,7 +247,7 @@ bool c_platform_source_datum::can_queue_packets()
 
 	if (TEST_MASK(k_needs_packet_states, FLAG(m_state)))
 	{
-		unsigned long status;
+		DWORD status;
 		HRESULT hresult = m_stream->GetStatus(&status);
 
 		if (SUCCEEDED(hresult))
@@ -289,7 +289,7 @@ void c_platform_source_datum::fill(bool not_in_callback)
 
 bool c_platform_source_datum::queue_packet(bool not_in_callback)
 {
-	bool result = false;
+	bool success = false;
 
 	if (m_queued_packet_count < k_maximum_queued_packets && packets_available())
 	{
@@ -299,7 +299,7 @@ bool c_platform_source_datum::queue_packet(bool not_in_callback)
 		{
 			s_sound_packet sound_packet;
 			XMEDIAPACKET packet;
-			HRESULT hr;
+			HRESULT hresult;
 
 			m_packet_manager.acquire_sound_packet(packet_id, &sound_packet);
 			packet.pvBuffer = sound_packet.data;
@@ -318,18 +318,18 @@ bool c_platform_source_datum::queue_packet(bool not_in_callback)
 
 			if (packet.dwMaxSize)
 			{
-				hr = m_stream->Process(&packet, NULL);
+				hresult = m_stream->Process(&packet, NULL);
 
-				if (SUCCEEDED(hr))
+				if (SUCCEEDED(hresult))
 				{
 					m_last_queued_packet_id = packet_id;
 					m_queued_packet_count += 1;
-					result = true;
+					success = true;
 				}
 				else
 				{
 					m_packet_manager.release_sound_packet(packet_id, true);
-					error(_error_silent, "DSOUND(%x): couldn't queue sound packet.", hr);
+					error(_error_silent, "DSOUND(%x): couldn't queue sound packet.", hresult);
 				}
 			}
 
@@ -345,7 +345,7 @@ bool c_platform_source_datum::queue_packet(bool not_in_callback)
 		}
 	}
 
-	return result;
+	return success;
 }
 
 bool c_platform_source_datum::packets_available()

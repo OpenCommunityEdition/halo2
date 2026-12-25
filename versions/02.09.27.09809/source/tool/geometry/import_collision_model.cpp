@@ -363,7 +363,7 @@ void write_collision_model_regions(connected_geometry const *geometry, collision
 	match_assert(THIS_FILE, 501, geometry);
 	match_assert(THIS_FILE, 502, collision_model);
 
-	tool_tag_block_resize(THIS_FILE, 454, &collision_model->regions, geometry->regions.count);
+	tool_tag_block_resize(THIS_FILE, 504, &collision_model->regions, geometry->regions.count);
 
 	for (long region_index = 0; region_index < geometry->regions.count; region_index++)
 	{
@@ -372,7 +372,7 @@ void write_collision_model_regions(connected_geometry const *geometry, collision
 
 		collision_region->name = string_id_new(region->name);
 
-		tool_tag_block_resize(THIS_FILE, 464, &collision_region->permutations, region->permutations.count);
+		tool_tag_block_resize(THIS_FILE, 514, &collision_region->permutations, region->permutations.count);
 
 		for (long permutation_index = 0; permutation_index < region->permutations.count; permutation_index++)
 		{
@@ -389,7 +389,7 @@ void write_collision_model_nodes(connected_geometry const *geometry, collision_m
 	match_assert(THIS_FILE, 534, geometry);
 	match_assert(THIS_FILE, 535, collision_model);
 
-	tool_tag_block_resize(THIS_FILE, 487, &collision_model->nodes, geometry->nodes.count);
+	tool_tag_block_resize(THIS_FILE, 537, &collision_model->nodes, geometry->nodes.count);
 
 	for (long node_index = 0; node_index < geometry->nodes.count; node_index++)
 	{
@@ -447,7 +447,7 @@ void write_collision_model_pathfinding_spheres(connected_geometry const *geometr
 				deleted_old_spheres = true;
 			}
 
-			sphere_index = tool_tag_block_add_element(THIS_FILE, 564, &collision_model->pathfinding_spheres);
+			sphere_index = tool_tag_block_add_element(THIS_FILE, 614, &collision_model->pathfinding_spheres);
 			sphere = TAG_BLOCK_GET_ELEMENT(&collision_model->pathfinding_spheres, sphere_index, collision_model_pathfinding_sphere);
 			sphere->node_index = (short)marker->node_index;
 			sphere->center = marker->orientation.translation;

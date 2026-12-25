@@ -2305,3 +2305,11 @@ _oo_unsigned_char_max = 0x006F01DC sound_definitions.obj size:0x4
 
 # collision_models.obj
 ?collision_start_time@?2??collision_model_test_vector@@YA_NPBUcollision_model_instance@@KPBTreal_point3d@@PBTreal_vector3d@@PAUcollision_model_test_vector_result@@@Z@4_JA = 0x00F6FBF8 collision_models.obj size:0x8
+?get_hud_state@@YAPAUweapon_hud_state@@J@Z = 0x00249160 hud_weapon.obj
+?get_crosshair_state@@YAPAUcrosshair_hud_state@@J@Z = 0x00249240 hud_weapon.obj
+?render_weapon_hud@@YAXJJPBUweapon_definition@@PBUweapon_interface_state@@PBF22@Z = 0x00249840 hud_weapon.obj
+?play_weapon_hud_sounds@@YAXJJPBUweapon_interface_state@@@Z = 0x0024AD70 hud_weapon.obj
+?render_grenade_hud@@YAXJJ@Z = 0x0024ADD0 hud_weapon.obj
+?crosshairs_draw@@YAXJJJJPBUweapon_interface_state@@@Z = 0x0024B790 hud_weapon.obj
+?hud_update_weapon_local_player@@YAXJJJJPBUweapon_interface_state@@@Z = 0x0024C530 hud_weapon.obj
+_weapon_hud_globals = 0x00F9D918 hud_weapon.obj size:0x4

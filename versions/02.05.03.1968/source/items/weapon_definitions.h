@@ -400,7 +400,7 @@ struct weapon_interface_definition
 {
 	long unused[4];
 	tag_block first_person;                         /* weapon_first_person_interface_definition, by e_player_character_type */
-	tag_reference new_hud_interface;
+	tag_reference hud_interface;
 };
 
 struct _weapon_definition

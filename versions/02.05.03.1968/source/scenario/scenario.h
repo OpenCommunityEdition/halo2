@@ -93,7 +93,7 @@ struct scenario
 {
 	tag_reference unused0;
 	tag_block sky_references;                     /* tag_reference 'sky ' */
-	c_enum<e_scenario_type, short, _scenario_type_solo, k_scenario_type_count> type;
+	short type;                                      /* e_scenario_type */
 	word flags;
 	tag_block scenario_references;
 	real local_north;

@@ -11,6 +11,14 @@
 
 enum
 {
+	_rasterizer_screen_effect_convolution_type_none = 0,
+	_rasterizer_screen_effect_convolution_type_blur,
+	_rasterizer_screen_effect_convolution_type_warp,
+	NUMBER_OF_RASTERIZER_SCREEN_EFFECT_CONVOLUTION_TYPES
+};
+
+enum
+{
 	k_cinematic_bloom_layer_count = 4
 };
 

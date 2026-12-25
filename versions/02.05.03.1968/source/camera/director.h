@@ -101,7 +101,7 @@ void director_synchronize_with_remote_camera(observer_result const *remote_camer
 short director_camera_deterministic(long unit_index, real_point3d *position, real_vector3d *forward);
 short director_desired_perspective(long unit_index, short *seat_state);
 void director_script_camera(bool enabled);
-e_director_perspective director_get_perspective(long user_index);
+short director_get_perspective(long user_index);
 
 /* ---------- globals */
 

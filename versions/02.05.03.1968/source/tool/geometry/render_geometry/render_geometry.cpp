@@ -909,14 +909,14 @@ void render_geometry::prioritize_and_sort_compound_nodes(long section_group_inde
 		render_section const *section = sections.get_element(section_index);
 		connected_section const *c_section = geometry->sections.get_element(section_index);
 		connected_region const *c_region = geometry->regions.get_element(c_section->region_index);
-		long level_of_detail_count = 0;
-		unsigned long level_of_detail_flags = section_group->level_of_detail_flags & c_section->valid_LOD_flags;
+		long LOD_count = 0;
+		unsigned long LOD_flags = section_group->LOD_flags & c_section->valid_LOD_flags;
 
-		for (long level_of_detail = 0; level_of_detail < MAXIMUM_LOD_SECTIONS_PER_CONNECTED_PERMUTATION; level_of_detail++)
+		for (long LOD_index = 0; LOD_index < MAXIMUM_LOD_SECTIONS_PER_CONNECTED_PERMUTATION; LOD_index++)
 		{
-			if (TEST_FLAG(level_of_detail_flags, level_of_detail))
+			if (TEST_FLAG(LOD_flags, LOD_index))
 			{
-				level_of_detail_count++;
+				LOD_count++;
 			}
 		}
 
@@ -934,7 +934,7 @@ void render_geometry::prioritize_and_sort_compound_nodes(long section_group_inde
 
 					match_assert(THIS_FILE, 1664, c_region->permutations.count>0);
 
-					compound_node->priority += (real)level_of_detail_count / (real)(c_region->permutations.count * MAXIMUM_LOD_SECTIONS_PER_CONNECTED_PERMUTATION);
+					compound_node->priority += (real)LOD_count / (real)(c_region->permutations.count * MAXIMUM_LOD_SECTIONS_PER_CONNECTED_PERMUTATION);
 				}
 			}
 		}
@@ -1478,7 +1478,7 @@ void render_geometry::sort_part_triangles_in_strip_order(long section_index, lon
 
 		if (triangle_designator != NONE)
 		{
-			triangle_designator = geometry->remap_designator(triangle_designator, TRIANGLE_DESIGNATOR_INDEX_MASK, &forward_map_table);
+			triangle_designator = geometry->remap_designator(triangle_designator, EDGE_TRIANGLE_DESIGNATOR_INDEX_MASK, &forward_map_table);
 			part->strip_triangle_designators.element(strip_index) = triangle_designator;
 		}
 	}
@@ -2294,10 +2294,10 @@ void render_geometry::build_region_adjacency_invalid_permutation_pairs(long regi
 			connected_permutation const *upper_c_permutation = upper_c_region->permutations.get_element(upper_permutation_index);
 			long permutation_pair_index = lower_permutation_index + upper_permutation_index * lower_c_region->permutations.count;
 
-			for (long level_of_detail = 0; level_of_detail < MAXIMUM_LOD_SECTIONS_PER_CONNECTED_PERMUTATION; level_of_detail++)
+			for (long LOD_index = 0; LOD_index < MAXIMUM_LOD_SECTIONS_PER_CONNECTED_PERMUTATION; LOD_index++)
 			{
-				long section_index1 = get_section_index_from_connected_permutation(lower_c_permutation, level_of_detail);
-				long section_index2 = get_section_index_from_connected_permutation(upper_c_permutation, level_of_detail);
+				long section_index1 = get_section_index_from_connected_permutation(lower_c_permutation, LOD_index);
+				long section_index2 = get_section_index_from_connected_permutation(upper_c_permutation, LOD_index);
 				long lower_section_index = MIN(section_index1, section_index2);
 				long upper_section_index = MAX(section_index1, section_index2);
 
@@ -2307,7 +2307,7 @@ void render_geometry::build_region_adjacency_invalid_permutation_pairs(long regi
 					break;
 				}
 
-				if (!has_levels_of_detail)
+				if (!has_LODs)
 				{
 					break;
 				}

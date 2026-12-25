@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include <new>
 #include "guerilla/multi_tag_interface.h"
 #include "guerilla/tag_information.h"
 #include "tag_files/files.h"
@@ -95,10 +96,15 @@ public:
 		check_fields();
 	}
 
+	field_information* get_first()
+	{
+		return fields[0];
+	}
+
 	bool valid()
 	{
 		check_fields();
-		return fields[0] != NULL;
+		return get_first() != NULL;
 	}
 
 	void next()

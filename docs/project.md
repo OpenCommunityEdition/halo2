@@ -65,6 +65,10 @@ long macro split into several, because the compiler crashes on it under wibo. Th
 ([A DevStudio like CControlBar(2)](https://www.codeguru.com/windows/a-devstudio-like-ccontrolbar2/)). The published file was not available, so
 it is decompiled here like Bungie's own code: a notice or terms of its author may be missing, and members that the original's code does not name have our names.
 
+`guerilla/ProgressWnd.*` is `CProgressWnd` by Chris Maunder, 1998, published as
+[A Popup Progress Window](https://www.codeproject.com/Articles/73/A-Popup-Progress-Window), with small changes by Bungie. The published file
+could not be downloaded, so the source has not been compared with it, and the notice in the header gives the author's terms in our words.
+
 Havok 2.3.0, the Xbox SDK, the Windows and DirectX headers and the compiler are not in this repository. `source_safe/ssauto.h`
 is written for this project: it declares the four functions of the SourceSafe interfaces that tool calls, and only counts the others.
 

@@ -166,7 +166,7 @@ void tool_interface_dialog::OnOK()
 
 	if (!output_generator.m_output.IsEmpty())
 	{
-		error_dialog dialog(IDD_TOOL_OUTPUT, NULL);
+		error_dialog dialog(IDD_TOOL_OUTPUT);
 
 		dialog.message = output_generator.m_output;
 		dialog.DoModal();

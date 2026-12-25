@@ -12,7 +12,10 @@
 class error_dialog : public CDialog
 {
 public:
-	error_dialog(int id, CWnd* parent = NULL);
+	error_dialog(int id, CRect const& window_rectangle = CRect(0, 0, 0, 0), CWnd* parent = NULL);
+
+	/* where the window was when it was closed */
+	CRect get_window_rectangle() const;
 
 	char const* message;
 
@@ -22,10 +25,13 @@ protected:
 
 	afx_msg void OnSize(UINT type, int width, int height);
 	afx_msg void OnSizing(UINT side, RECT* rectangle);
+	afx_msg void OnButton(UINT id);
 
 	DECLARE_MESSAGE_MAP()
 
 private:
+	CRect m_window_rectangle;
+
 	DECLARE_EASYSIZE
 };
 

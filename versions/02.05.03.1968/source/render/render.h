@@ -4,7 +4,6 @@
 
 /* ---------- headers */
 
-#include "rasterizer/xbox/rasterizer_xbox_autoexposure.h"
 #include "render/render_cameras.h"
 #include "math/real_math.h"
 #include "render/render_screen_flash.h"
@@ -35,15 +34,17 @@ enum
 enum
 {
 	_render_window_type_player = 0,
-	_render_window_type_console
+	_render_window_type_console,
+	_render_window_type_game_engine
 };
 
 enum
 {
 	_render_scene_type_untextured = 0,
 	_render_scene_type_normal,
-	_render_scene_type_ui,
-	_render_scene_type_stencil_shadows = 4,
+	_render_scene_type_dynamic_environment_map,
+	NUMBER_OF_RENDER_SCENE_TYPES,
+	_render_scene_type_bumpaccum = NUMBER_OF_RENDER_SCENE_TYPES,
 	_render_scene_type_debug_view
 };
 
@@ -57,8 +58,7 @@ enum
 
 enum
 {
-	MAXIMUM_PLAYER_WINDOWS = 4,
-	MAXIMUM_CINEMATIC_SHADOWS = 16
+	MAXIMUM_PLAYER_WINDOWS = 4
 };
 
 /* ---------- forward declarations */
@@ -72,39 +72,20 @@ union real_vector3d;
 
 /* ---------- types */
 
-/* What render_compute_split_screen_lod_parameters sets for the number of windows on the screen. */
-struct render_split_screen_lod_parameters
-{
-	long maximum_level_of_detail;
-	bool light_shadows_enabled;
-	bool splitscreen_lights_only;
-	bool draw_environment_maps;
-	bool draw_overlays;
-	bool draw_selfibloomination;
-	bool draw_decorators;
-	real object_screen_pixels_scale;
-	real window_scale;
-};
-
 struct render_parameters
 {
 	render_camera camera;
 	render_projection projection;
 	long player_window_index;
 	long user_index;
-	long controller_index;
+	char window_index;
 	long leaf_index;
 	long camera_cluster_index;
 	bool lost_camera;
 	bool visible_sky_model;
 	long visible_sky_index;
 	render_fog fog;
-	bool is_ui_view;
-	unsigned long __render_light_flags;
-	bool __render_light_flags_are_enabled;
-	bool force_highest_level_of_detail;
-	render_split_screen_lod_parameters split_screen_lod;
-	real time_delta_since_tick_sec;
+	real_rgb_color ambient_color;
 };
 
 struct render_radiosity
@@ -119,9 +100,9 @@ struct render_window
 	long window_type;
 	long player_window_index;
 	long user_index;
+	char window_index;
 	::render_camera render_camera;
 	::render_camera rasterizer_camera;
-	c_rasterizer_autoexposure_settings autoexposure_settings;
 };
 
 struct render_distant_light
@@ -148,13 +129,6 @@ struct render_lighting
 	word pad;
 };
 
-struct s_render_cinematic_shadow
-{
-	long object_index;
-	string_id marker_id;
-	real radius;
-};
-
 struct render_globals
 {
 	long frame_type;
@@ -162,21 +136,11 @@ struct render_globals
 	long view_index;
 	long scene_index;
 	long player_window_count;
-	long player_window_index;
+	real time_delta_since_tick_sec;
 
 	/* where the camera of each window was last inside of the structure */
 	long camera_cluster_indices[MAXIMUM_PLAYER_WINDOWS];
 	long camera_leaf_indices[MAXIMUM_PLAYER_WINDOWS];
-
-	s_render_cinematic_shadow cinematic_shadows[MAXIMUM_CINEMATIC_SHADOWS];
-	long cinematic_shadow_count;
-};
-
-struct s_render_fullscreen_text_context
-{
-	char const *text;
-	real_rgb_color const *text_color;
-	real_rgb_color const *shadow_color;
 };
 
 /* ---------- prototypes */
@@ -186,17 +150,18 @@ void render_initialize_for_new_map(void);
 void render_dispose_from_old_map(void);
 void render_dispose(void);
 bool render_structure_find_camera(render_camera const *camera, long *out_cluster_index, long *out_leaf_index);
-void render_scene(long, bool, bool, bool, long, real);
+void render_scene(long scene_type, bool draw_transparent_geometry, bool draw_lens_flares, bool draw_bloom, long depth_range, real depth);
 void render_effects(bool enable);
 void render_frame_present(bitmap_data *screenshot_bitmap);
-void render_scene_geometry(long, long);
-void render_frame(long frame_type, long window_count, long player_window_count, render_window const *player_window_arrangement, real windows);
+void render_scene_geometry(long scene_type, long render_layer);
+void render_frame(long frame_type, long window_count, long player_window_count, render_window const *windows, real time_delta_since_tick_sec);
 void render_frame_pregame(render_window const *window);
-void render_blank_frame(char const *, real_rgb_color const *, real_rgb_color const *, real_rgb_color const *, long, long);
+void render_blank_frame(char const *text, real_rgb_color const *background_color, real_rgb_color const *text_color, real_rgb_color const *shadow_color, long, long);
 
 /* ---------- globals */
 
 extern render_parameters render;
+extern bool render_old_rasterizer;
 extern long global_profile_lights_total;
 extern long global_profile_lights_active;
 extern long global_profile_objects_lit;
@@ -213,6 +178,7 @@ extern bool render_fog_enabled;
 extern bool render_patchy_fog_enabled;
 extern bool render_lens_flares_enabled;
 extern bool render_decals_enabled;
+extern bool render_lights_enabled;
 extern bool render_particles_enabled;
 extern bool render_weather_particle_systems_enabled;
 extern bool render_old_dof;

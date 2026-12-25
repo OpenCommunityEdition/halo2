@@ -64,7 +64,8 @@ struct render_mirror
 	real_plane3d plane;
 	real index_of_refraction;
 	real depth;
-	short cluster_index;
+	long cluster_index;
+	long leaf_index;
 };
 
 /* ---------- forward declarations */

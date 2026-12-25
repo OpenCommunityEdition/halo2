@@ -25,13 +25,11 @@ enum e_decal_flags
 /* The order of k_decal_layer_names. */
 enum e_decal_layer
 {
-	_decal_layer_lit_alpha_blend_prelight = 0,
-	_decal_layer_lit_alpha_blend,
-	_decal_layer_double_multiply,
-	_decal_layer_multiply,
-	_decal_layer_max,
-	_decal_layer_add,
-	_decal_layer_error,
+	_decal_layer_primary = 0,
+	_decal_layer_secondary,
+	_decal_layer_light,
+	_decal_layer_alpha_tested,
+	_decal_layer_water,
 	k_decal_layer_count
 };
 

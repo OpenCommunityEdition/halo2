@@ -266,7 +266,7 @@ struct rasterizer_window_begin_parameters
 	render_camera camera;
 	render_projection projection;
 	render_fog fog;
-	long unknown19C[3]; /* 0x19C */
+	real_rgb_color ambient_color;
 	render_screen_flash screen_flash;
 	render_screen_effect screen_effect;
 };

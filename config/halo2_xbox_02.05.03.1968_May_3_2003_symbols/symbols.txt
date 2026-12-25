@@ -2499,3 +2499,19 @@ _rasterizer_vertex_declaration_table = 0x0071CFD0 rasterizer_vertex_definitions.
 ?rasterizer_model_allocate_memory@@YAXPBUs_rasterizer_model_memory_usage@@PAUs_rasterizer_model@@@Z = 0x0026B690 rasterizer_models.obj
 ?rasterizer_model_load_sections@@YA_NPBUs_rasterizer_model@@@Z = 0x0026B870 rasterizer_models.obj
 ?rasterizer_model_build_skinning@@YAXJPAUs_rasterizer_model@@@Z = 0x0026B960 rasterizer_models.obj
+# render.obj
+?render_player_window@@YAXPAUrender_window@@@Z = 0x000661F0 render.obj
+?render_adjust_z_planes_for_fog@@YAXJPAUrender_fog@@PAM1@Z = 0x000666C0 render.obj
+?render_view@@YAXJPBUrender_camera@@0JJ_NPBTreal_rectangle2d@@JJD1JPBUrender_fog@@PBTreal_rgb_color@@1J@Z = 0x00066800 render.obj
+?render_prepare_for_window@@YAXXZ = 0x00066C10 render.obj
+?render_submit_lens_flares@@YAX_N@Z = 0x000670D0 render.obj
+?render_decals@@YAXJ@Z = 0x00067100 render.obj
+?render_nonplayer_window@@YAXPAUrender_window@@@Z = 0x000672E0 render.obj
+?render_fullscreen_text@@YAXPBDPBTreal_rgb_color@@1@Z = 0x00067670 render.obj
+
+# render.obj
+?render_weather_particle_systems_enabled@@3_NA = 0x007D0FD6 render.obj size:0x1
+?profile_section_render_scene_geometry@?1??render_scene_geometry@@YAXJJ@Z@4Uprofile_section@@A = 0x007D5D70 render.obj size:0x5F8
+
+# render.obj
+?warned@?1??render_adjust_z_planes_for_fog@@YAXJPAUrender_fog@@PAM1@Z@4_NA = 0x00AA5D38 render.obj size:0x1

@@ -411,7 +411,7 @@ static void glow_update(glow_datum *glow, long object_index)
 								object_index,
 								glow,
 								particle,
-								render.time_delta_since_tick_sec * effect_translational_velocity,
+								render_globals.time_delta_since_tick_sec * effect_translational_velocity,
 								rotation_per_unit_t);
 							glow_normal_particle_update_color(object_index, glow, particle);
 							glow_normal_particle_update_size(object_index, glow, particle);
@@ -427,7 +427,7 @@ static void glow_update(glow_datum *glow, long object_index)
 						glow_trailing_particle_update_color(glow, particle);
 						glow_trailing_particle_update_size(glow, particle);
 						glow_trailing_particle_update_velocity(glow, particle);
-						glow_trailing_particle_update_position(glow, particle, render.time_delta_since_tick_sec);
+						glow_trailing_particle_update_position(glow, particle, render_globals.time_delta_since_tick_sec);
 						glow_trailing_particle_age(glow, particle);
 					}
 				}

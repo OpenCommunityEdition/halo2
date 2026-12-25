@@ -1419,7 +1419,7 @@ unsigned char *structure_bsp_get_cluster_encoded_sound_data(structure_bsp *struc
 	match_assert(THIS_FILE, 2135, row_index<column_index);
 	match_assert(THIS_FILE, 2136, offset>=0 && offset<structure_bsp->sound_cluster_data.size);
 
-	return &((byte *)structure_bsp->sound_cluster_data.address)[offset];
+	return (byte *)structure_bsp->sound_cluster_data.address + offset;
 }
 
 unsigned char structure_bsp_get_cluster_encoded_sound_distance(structure_bsp *structure_bsp, short from_cluster_index, short to_cluster_index)

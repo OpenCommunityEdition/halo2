@@ -17,8 +17,7 @@ class c_persist_stream;
 enum
 {
 	TAG_FILE_INDEX_VERSION = 3,
-	k_maximum_tag_files_per_index = 48000,
-	k_tag_file_name_length = 256
+	k_maximum_tag_files_per_index = 48000
 };
 
 /* ---------- types */

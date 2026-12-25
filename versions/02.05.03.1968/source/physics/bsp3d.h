@@ -40,6 +40,17 @@ enum
 	_bsp3d_plane_test_on
 };
 
+/* ---------- macros */
+
+#define LARGE_BSP3D_CHILD_INDEX_IS_LEAF(child_index) TEST_MASK(child_index, k_large_bsp3d_leaf_flag)
+#define LARGE_BSP3D_CHILD_INDEX_FROM_LEAF_INDEX(leaf_index) ((leaf_index) | k_large_bsp3d_leaf_flag)
+#define LARGE_BSP3D_LEAF_INDEX_FROM_CHILD_INDEX(child_index) ((child_index) != NONE ? ((child_index) & k_large_bsp3d_child_index_mask) : NONE)
+
+/* The designators of a large bsp3d: the highest bit is the back side of a plane, or the front child of a node. */
+#define LARGE_BSP3D_DESIGNATOR(index, flag) (((index) & MASK(31)) | ((flag) ? FLAG(31) : 0))
+#define LARGE_BSP3D_DESIGNATOR_INDEX(designator) ((designator) & MASK(31))
+#define LARGE_BSP3D_DESIGNATOR_FLAG(designator) TEST_FLAG(designator, 31)
+
 /* ---------- forward declarations */
 
 struct bsp3d;

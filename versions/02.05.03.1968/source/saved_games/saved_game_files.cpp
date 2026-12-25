@@ -633,9 +633,9 @@ void saved_game_file_get_useable_untitled_profile_name(wchar_t *const display_na
 
 	*display_name = L'\0';
 
-#ifdef _XBOX
 	if (input_gamepad_has_memory_unit(_memory_unit_hard_drive, &drive_letter))
 	{
+#ifdef _XBOX
 		long string_list_index = tag_loaded(UNICODE_STRING_LISTS_GROUP_TAG, SAVED_GAME_FILE_STRINGS_TAG_NAME);
 
 		if (string_list_index != NONE)
@@ -676,8 +676,8 @@ void saved_game_file_get_useable_untitled_profile_name(wchar_t *const display_na
 		{
 			error(_error_silent, "unicode string lis tag '%s' not loaded", SAVED_GAME_FILE_STRINGS_TAG_NAME);
 		}
-	}
 #endif
+	}
 }
 
 bool synchronize_metadata_display_name_with_profile_name(long index, wchar_t *game_display_name)
@@ -936,7 +936,7 @@ bool saved_game_file_name_unique(wchar_t *name)
 
 	return success;
 #else
-	return true;
+	return false;
 #endif
 }
 

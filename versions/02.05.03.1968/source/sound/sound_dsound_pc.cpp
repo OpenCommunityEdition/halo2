@@ -48,7 +48,7 @@ void platform_sound_source_queue_sound(short source_index, sound_permutation con
 
 bool platform_sound_source_verify_sounds(short source_index, sound_permutation const *sound, sound_permutation const *queued_sound)
 {
-	return false;
+	return true;
 }
 
 void platform_sound_source_stop(short source_index)

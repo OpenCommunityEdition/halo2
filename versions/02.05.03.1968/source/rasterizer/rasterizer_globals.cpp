@@ -235,7 +235,9 @@ bool rasterizer_get_bloom_enabled(void)
 {
 	bool result = false;
 
+#ifdef _XBOX
 	result = stencilshadow_control.bloom;
+#endif
 	return result;
 }
 

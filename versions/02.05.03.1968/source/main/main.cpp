@@ -402,7 +402,9 @@ void main_switch_structure_bsp(short new_structure_bsp_index)
 
 void main_run_demos(void)
 {
+#ifdef _XBOX
 	main_globals.run_demos = true;
+#endif
 }
 
 void main_roll_credits(void)
@@ -709,7 +711,9 @@ void main_prepare_for_xlaunch_new_image(void)
 {
 	error(_error_silent, "preparing for XLaunchNewImage()...");
 	saved_game_files_take_mutex();
+#ifdef _XBOX
 	cache_files_copy_halt();
+#endif
 }
 
 bool main_startup_sequence(void)

@@ -63,7 +63,54 @@ static char file_last_cd_drive_name[DRIVE_NAME_LENGTH] = "?:\\";
 
 bool file_location_is_valid(short location)
 {
+#ifdef _XBOX
 	return true;
+#else
+	bool valid = false;
+
+	match_assert(THIS_FILE, 119, location>=NONE && location<NUMBER_OF_FILE_REFERENCE_LOCATIONS);
+	match_assert(THIS_FILE, 120, location<=_file_reference_application_relative || strlen(file_location_volume_names[location])>0);
+
+	if (location > _file_reference_application_relative)
+	{
+		char location_volume_name[MAXIMUM_FILENAME_LENGTH + 1] = "";
+		char drive_name[DRIVE_NAME_LENGTH] = "?:\\";
+		unsigned long logical_drives;
+		short drive_index;
+
+		strcpy(location_volume_name, file_location_volume_names[location]);
+		csstrlwr(location_volume_name);
+		logical_drives = GetLogicalDrives();
+
+		for (drive_index = 0; drive_index <= 'Z' - 'A'; drive_index++)
+		{
+			drive_name[0] = 'A' + drive_index;
+
+			if (TEST_FLAG(logical_drives, drive_index) && GetDriveType(drive_name) == DRIVE_CDROM)
+			{
+				char volume_name[MAXIMUM_FILENAME_LENGTH + 1] = "";
+
+				if (GetVolumeInformation(drive_name, volume_name, MAXIMUM_FILENAME_LENGTH, NULL, NULL, NULL, NULL, 0))
+				{
+					csstrlwr(volume_name);
+
+					if (strcmp(location_volume_name, volume_name) == 0)
+					{
+						file_last_cd_drive_name[0] = drive_name[0];
+						valid = true;
+						break;
+					}
+				}
+			}
+		}
+	}
+	else
+	{
+		valid = true;
+	}
+
+	return valid;
+#endif
 }
 
 bool file_create(file_reference *file)

@@ -9,6 +9,9 @@
 #include "editor/editor_stubs.h"
 #include "main/main.h"
 #include "shell/shell.h"
+#ifndef _XBOX
+#include "text/unicode.h"
+#endif
 
 #include "cseries/cseries_platform.h"
 #ifdef _XBOX
@@ -170,11 +173,24 @@ bool system_unique_identifiers_equal(system_unique_identifier const *identifier1
 		&& csmemcmp(identifier1, identifier2, sizeof(*identifier1)) == 0;
 }
 
-bool system_unique_identifier_to_string(system_unique_identifier const *identifier, char *string, long maximum_length)
+bool system_unique_identifier_to_string(system_unique_identifier const *in_identifier, char *out_string, long maximum_length)
 {
 	bool success = false;
 
+#ifdef _XBOX
 	match_vwarn(THIS_FILE, 205, false, NULL);
+#else
+	wchar_t wide_string[64];
+
+	match_assert(THIS_FILE, 208, in_identifier);
+	match_assert(THIS_FILE, 209, out_string);
+
+	if (StringFromGUID2(*(GUID const *)in_identifier, wide_string, maximum_length - 1) >= 0 &&
+		wide_to_ascii(wide_string, out_string, maximum_length))
+	{
+		success = true;
+	}
+#endif
 
 	return success;
 }
@@ -183,7 +199,16 @@ bool system_unique_identifier_from_string(char const *string, system_unique_iden
 {
 	bool success = false;
 
+#ifdef _XBOX
 	match_vwarn(THIS_FILE, 231, false, NULL);
+#else
+	wchar_t wide_string[64];
+
+	if (ascii_to_wide(string, wide_string, sizeof(wide_string)))
+	{
+		success = SUCCEEDED(CLSIDFromString(wide_string, (CLSID *)identifier));
+	}
+#endif
 
 	return success;
 }
@@ -396,10 +421,21 @@ void system_memory_information_get(s_system_memory_information *information)
 
 void system_show_wait_cursor(void)
 {
+#ifndef _XBOX
+	HCURSOR cursor = LoadCursor(NULL, IDC_WAIT);
+
+	if (cursor)
+	{
+		SetCursor(cursor);
+	}
+#endif
 }
 
 void system_alert(char const *error_message)
 {
+#ifndef _XBOX
+	MessageBox(NULL, error_message, "Error", MB_OK);
+#endif
 }
 
 #ifdef DEBUG

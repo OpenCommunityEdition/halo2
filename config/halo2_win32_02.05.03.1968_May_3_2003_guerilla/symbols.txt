@@ -12991,3 +12991,9 @@ outside 0x0084BBA8 cheats.obj _cheat_strings +0xC80 in ?cheats_process_gamepad@@
 outside 0x00878DA0 game_engine.obj ?global_goal@@3PAUnetgame_goal@@A +0x400 in ?game_engine_player_get_custom_motion_sensor_positions@@YAFJPATreal_point2d@@PADF@Z
 outside 0x00878DA0 game_engine.obj ?global_goal@@3PAUnetgame_goal@@A +0x400 in ?game_engine_render_nav_points@@YAXJ@Z
 outside 0x00E8016C game_engine_oddball.obj _oddball_globals +0x104 in ?update_ball_ownership@@YAXJ@Z
+# GridDropTarget.obj
+?_messageEntries@CGridDropTarget@@0QBUAFX_MSGMAP_ENTRY@@B = 0x006BE238 GridDropTarget.obj size:0x18
+??_R2CGridDropTarget@@8 = 0x00793248 GridDropTarget.obj size:0x11
+??_R0?AVCOleDropTarget@@@8 = 0x007AFACC GridDropTarget.obj size:0x1D
+??_R0?AVCGridDropTarget@@@8 = 0x007AFAEC GridDropTarget.obj size:0x1E
+?bInProcedure@?3??Register@CGridDropTarget@@QAEHPAVCGridCtrl@@@Z@4HA = 0x0082B410 GridDropTarget.obj size:0x4

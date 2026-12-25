@@ -24,30 +24,30 @@ void real_fraction_bounds_dialog::DoDataExchange(CDataExchange* data_exchange)
 	DDX_Control(data_exchange, IDC_REAL_FRACTION_UPPER_BOUND, m_upper_bound);
 	CheckEnablement(data_exchange);
 
-	if (m_field_info->address)
+	if (field_info->address)
 	{
-		TolerantDDX_Text(data_exchange, IDC_REAL_FRACTION_LOWER_BOUND, ((real*)m_field_info->address)[0]);
-		TolerantDDX_Text(data_exchange, IDC_REAL_FRACTION_UPPER_BOUND, ((real*)m_field_info->address)[1]);
+		TolerantDDX_Text(data_exchange, IDC_REAL_FRACTION_LOWER_BOUND, ((real*)field_info->address)[0]);
+		TolerantDDX_Text(data_exchange, IDC_REAL_FRACTION_UPPER_BOUND, ((real*)field_info->address)[1]);
 
 		if (data_exchange->m_bSaveAndValidate)
 		{
-			real* bounds = (real*)m_field_info->address;
+			real* bounds = (real*)field_info->address;
 
 			if (PIN(bounds[0], 0.0f, 1.0f) != bounds[0])
 			{
 				bounds[0] = PIN(bounds[0], 0.0f, 1.0f);
 				data_exchange->m_bSaveAndValidate = FALSE;
-				TolerantDDX_Text(data_exchange, IDC_REAL_FRACTION_LOWER_BOUND, ((real*)m_field_info->address)[0]);
+				TolerantDDX_Text(data_exchange, IDC_REAL_FRACTION_LOWER_BOUND, ((real*)field_info->address)[0]);
 				data_exchange->m_bSaveAndValidate = TRUE;
 			}
 
-			bounds = (real*)m_field_info->address;
+			bounds = (real*)field_info->address;
 
 			if (PIN(bounds[1], 0.0f, 1.0f) != bounds[1])
 			{
 				bounds[1] = PIN(bounds[1], 0.0f, 1.0f);
 				data_exchange->m_bSaveAndValidate = FALSE;
-				TolerantDDX_Text(data_exchange, IDC_REAL_FRACTION_UPPER_BOUND, ((real*)m_field_info->address)[1]);
+				TolerantDDX_Text(data_exchange, IDC_REAL_FRACTION_UPPER_BOUND, ((real*)field_info->address)[1]);
 				data_exchange->m_bSaveAndValidate = TRUE;
 			}
 		}

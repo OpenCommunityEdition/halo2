@@ -31,12 +31,12 @@ void string_dialog::DoDataExchange(CDataExchange* data_exchange)
 	DDX_Control(data_exchange, IDC_STRING_EDIT, m_edit);
 	CheckEnablement(data_exchange);
 
-	if (m_field_info->address)
+	if (field_info->address)
 	{
-		CString string(static_cast<char*>(m_field_info->address));
+		CString string(static_cast<char*>(field_info->address));
 
 		DDX_Text(data_exchange, IDC_STRING_EDIT, string);
 		DDV_MaxChars(data_exchange, string, TAG_STRING_LENGTH);
-		strcpy(static_cast<char*>(m_field_info->address), string);
+		strcpy(static_cast<char*>(field_info->address), string);
 	}
 }

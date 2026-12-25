@@ -36,7 +36,7 @@ int field_dialog_named_with_units::create(CWnd* parent, UINT template_id, field_
 	{
 		char units[MAXIMUM_UNITS_LENGTH + 1];
 
-		m_field_info->get_units(units, MAXIMUM_UNITS_LENGTH);
+		field_info->get_units(units, MAXIMUM_UNITS_LENGTH);
 
 		if (strlen(units))
 		{

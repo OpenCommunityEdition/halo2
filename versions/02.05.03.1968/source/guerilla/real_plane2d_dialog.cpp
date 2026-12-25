@@ -27,20 +27,20 @@ void real_plane2d_dialog::DoDataExchange(CDataExchange* data_exchange)
 	DDX_Control(data_exchange, IDC_PLANE2D_J, m_j_edit);
 	DDX_Control(data_exchange, IDC_PLANE2D_D, m_d_edit);
 	CheckEnablement(data_exchange);
-	if (m_field_info->address)
+	if (field_info->address)
 	{
-		TolerantDDX_Text(data_exchange, IDC_PLANE2D_I, ((real_plane2d*)m_field_info->address)->n.i);
-		TolerantDDX_Text(data_exchange, IDC_PLANE2D_J, ((real_plane2d*)m_field_info->address)->n.j);
-		TolerantDDX_Text(data_exchange, IDC_PLANE2D_D, ((real_plane2d*)m_field_info->address)->d);
+		TolerantDDX_Text(data_exchange, IDC_PLANE2D_I, ((real_plane2d*)field_info->address)->n.i);
+		TolerantDDX_Text(data_exchange, IDC_PLANE2D_J, ((real_plane2d*)field_info->address)->n.j);
+		TolerantDDX_Text(data_exchange, IDC_PLANE2D_D, ((real_plane2d*)field_info->address)->d);
 	}
 }
 
 void real_plane2d_dialog::postprocess()
 {
 	field_dialog_named::postprocess();
-	if (m_field_info->address)
+	if (field_info->address)
 	{
-		normalize2d(&((real_plane2d*)m_field_info->address)->n);
+		normalize2d(&((real_plane2d*)field_info->address)->n);
 	}
 }
 

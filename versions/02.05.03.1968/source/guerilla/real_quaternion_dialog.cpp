@@ -39,11 +39,11 @@ void real_quaternion_dialog::DoDataExchange(CDataExchange* data_exchange)
 	DDX_Control(data_exchange, IDC_REAL_QUATERNION_W, m_w_edit);
 	CheckEnablement(data_exchange);
 
-	if (m_field_info->address)
+	if (field_info->address)
 	{
-		TolerantDDX_Text(data_exchange, IDC_REAL_QUATERNION_I, ((real_quaternion*)m_field_info->address)->v.i);
-		TolerantDDX_Text(data_exchange, IDC_REAL_QUATERNION_J, ((real_quaternion*)m_field_info->address)->v.j);
-		TolerantDDX_Text(data_exchange, IDC_REAL_QUATERNION_K, ((real_quaternion*)m_field_info->address)->v.k);
-		TolerantDDX_Text(data_exchange, IDC_REAL_QUATERNION_W, ((real_quaternion*)m_field_info->address)->w);
+		TolerantDDX_Text(data_exchange, IDC_REAL_QUATERNION_I, ((real_quaternion*)field_info->address)->v.i);
+		TolerantDDX_Text(data_exchange, IDC_REAL_QUATERNION_J, ((real_quaternion*)field_info->address)->v.j);
+		TolerantDDX_Text(data_exchange, IDC_REAL_QUATERNION_K, ((real_quaternion*)field_info->address)->v.k);
+		TolerantDDX_Text(data_exchange, IDC_REAL_QUATERNION_W, ((real_quaternion*)field_info->address)->w);
 	}
 }

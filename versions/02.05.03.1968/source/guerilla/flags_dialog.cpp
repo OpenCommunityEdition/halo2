@@ -37,33 +37,33 @@ void flags_dialog::DoDataExchange(CDataExchange* data_exchange)
 	{
 		m_flags_list.EnableWindow(TRUE);
 
-		for (short flag_index = 0; flag_index < ((flags_definition const*)m_field_info->field->definition)->count; flag_index++)
+		for (short flag_index = 0; flag_index < ((flags_definition const*)field_info->field->definition)->count; flag_index++)
 		{
-			m_flags_list.Enable(flag_index, m_field_info->address && can_field_name_be_modified(((flags_definition const*)m_field_info->field->definition)->strings[flag_index]));
+			m_flags_list.Enable(flag_index, field_info->address && can_field_name_be_modified(((flags_definition const*)field_info->field->definition)->strings[flag_index]));
 
-			if (!m_field_info->address)
+			if (!field_info->address)
 			{
 				m_flags_list.SetCheck(flag_index, 0);
 			}
 		}
 	}
 
-	if (m_field_info->address)
+	if (field_info->address)
 	{
-		for (short flag_index = 0; flag_index < ((flags_definition const*)m_field_info->field->definition)->count; flag_index++)
+		for (short flag_index = 0; flag_index < ((flags_definition const*)field_info->field->definition)->count; flag_index++)
 		{
 			long value;
 
-			switch (m_field_info->field->type)
+			switch (field_info->field->type)
 			{
 			case _field_long_flags:
-				value = TEST_FLAG(*(unsigned long*)m_field_info->address, flag_index);
+				value = TEST_FLAG(*(unsigned long*)field_info->address, flag_index);
 				break;
 			case _field_word_flags:
-				value = TEST_FLAG(*(unsigned short*)m_field_info->address, flag_index);
+				value = TEST_FLAG(*(unsigned short*)field_info->address, flag_index);
 				break;
 			case _field_byte_flags:
-				value = TEST_FLAG(*(unsigned char*)m_field_info->address, flag_index);
+				value = TEST_FLAG(*(unsigned char*)field_info->address, flag_index);
 				break;
 			default:
 				match_halt(THIS_FILE, 79);
@@ -79,18 +79,18 @@ void flags_dialog::DoDataExchange(CDataExchange* data_exchange)
 				m_flags_list.SetCheck(flag_index, value);
 			}
 
-			if (can_field_name_be_modified(((flags_definition const*)m_field_info->field->definition)->strings[flag_index]))
+			if (can_field_name_be_modified(((flags_definition const*)field_info->field->definition)->strings[flag_index]))
 			{
-				switch (m_field_info->field->type)
+				switch (field_info->field->type)
 				{
 				case _field_long_flags:
-					value = SET_FLAG(*(unsigned long*)m_field_info->address, flag_index, value);
+					value = SET_FLAG(*(unsigned long*)field_info->address, flag_index, value);
 					break;
 				case _field_word_flags:
-					value = SET_FLAG(*(unsigned short*)m_field_info->address, flag_index, value);
+					value = SET_FLAG(*(unsigned short*)field_info->address, flag_index, value);
 					break;
 				case _field_byte_flags:
-					value = SET_FLAG(*(unsigned char*)m_field_info->address, flag_index, value);
+					value = SET_FLAG(*(unsigned char*)field_info->address, flag_index, value);
 					break;
 				default:
 					match_halt(THIS_FILE, 105);
@@ -121,17 +121,17 @@ int flags_dialog::create(CWnd* parent, field_information* field_info)
 
 		short height = rect.Height() - 4;
 
-		for (short flag_index = 0; flag_index < ((flags_definition const*)m_field_info->field->definition)->count; flag_index++)
+		for (short flag_index = 0; flag_index < ((flags_definition const*)field_info->field->definition)->count; flag_index++)
 		{
 			char name[MAXIMUM_FLAG_NAME_LENGTH + 1];
 			char help[MAXIMUM_FLAG_HELP_LENGTH + 1];
 
-			field_info->unpack_name_field(name, ((flags_definition const*)m_field_info->field->definition)->strings[flag_index], MAXIMUM_FLAG_NAME_LENGTH, NONE);
-			m_flag_can_be_modified[flag_index] = can_field_name_be_modified(((flags_definition const*)m_field_info->field->definition)->strings[flag_index]);
+			field_info->unpack_name_field(name, ((flags_definition const*)field_info->field->definition)->strings[flag_index], MAXIMUM_FLAG_NAME_LENGTH, NONE);
+			m_flag_can_be_modified[flag_index] = can_field_name_be_modified(((flags_definition const*)field_info->field->definition)->strings[flag_index]);
 			m_flags_list.InsertString(flag_index, name);
 
 			help[MAXIMUM_FLAG_HELP_LENGTH] = '\0';
-			m_field_info->unpack_name_field(help, ((flags_definition const*)m_field_info->field->definition)->strings[flag_index], MAXIMUM_FLAG_HELP_LENGTH, '#');
+			field_info->unpack_name_field(help, ((flags_definition const*)field_info->field->definition)->strings[flag_index], MAXIMUM_FLAG_HELP_LENGTH, '#');
 			m_tool_tip->AddTool(&m_flags_list, help, &rect, 1);
 
 			rect.top += height;
@@ -152,7 +152,7 @@ BOOL flags_dialog::OnInitDialog()
 
 	field_dialog::OnInitDialog();
 
-	short visible_flag_count = PIN(((flags_definition const*)m_field_info->field->definition)->count, 0, MAXIMUM_VISIBLE_FLAGS);
+	short visible_flag_count = PIN(((flags_definition const*)field_info->field->definition)->count, 0, MAXIMUM_VISIBLE_FLAGS);
 
 	m_flags_list.GetWindowRect(&rect);
 	ScreenToClient(&rect);

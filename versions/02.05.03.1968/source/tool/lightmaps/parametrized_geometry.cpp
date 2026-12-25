@@ -153,16 +153,10 @@ void c_parameterized_geometry::parametrize()
 void c_parameterized_geometry::place_initial_triangle(long intermediate_triangle_index)
 {
 	c_lightmap_intermediate_triangle const *intermediate_triangle = &m_intermediate_geometry->m_triangles[intermediate_triangle_index];
-	long intermediate_edge_indices[k_vertices_per_triangle_count];
-	bool edge_sides[k_vertices_per_triangle_count];
+	bool edge_sides[k_vertices_per_triangle_count] = {TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_triangle->m_edge_designators[0]), TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_triangle->m_edge_designators[1]), TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_triangle->m_edge_designators[2])};
+	long intermediate_edge_indices[k_vertices_per_triangle_count] = {TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_triangle->m_edge_designators[0]), TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_triangle->m_edge_designators[1]), TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_triangle->m_edge_designators[2])};
 	long vertex_indices[k_vertices_per_triangle_count];
 	long edge_indices[k_vertices_per_triangle_count];
-
-	for (long side_index = 0; side_index < k_vertices_per_triangle_count; side_index++)
-	{
-		edge_sides[side_index] = TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_triangle->m_edge_designators[side_index]);
-		intermediate_edge_indices[side_index] = TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_triangle->m_edge_designators[side_index]);
-	}
 
 	{
 		c_parameterized_vertex vertex;
@@ -181,9 +175,9 @@ void c_parameterized_geometry::place_initial_triangle(long intermediate_triangle
 	{
 		c_parameterized_edge edge;
 
-		edge.m_intermediate_edge_index = intermediate_edge_indices[0];
 		edge.m_vertex_indices[0] = edge_sides[0] ? vertex_indices[1] : vertex_indices[0];
 		edge.m_vertex_indices[1] = edge_sides[0] ? vertex_indices[0] : vertex_indices[1];
+		edge.m_intermediate_edge_index = intermediate_edge_indices[0];
 		edge.m_length = vertex_distance(vertex_indices[0], vertex_indices[1]);
 		edge_indices[0] = m_edges.size();
 		m_edges.push_back(edge);
@@ -191,10 +185,11 @@ void c_parameterized_geometry::place_initial_triangle(long intermediate_triangle
 	}
 
 	{
+		long intermediate_vertex_index = intermediate_triangle->m_vertex_indices[2];
 		c_parameterized_vertex vertex;
 
-		vertex.m_intermediate_vertex_index = intermediate_triangle->m_vertex_indices[2];
-		place_third_vertex(&m_intermediate_geometry->m_triangles[intermediate_triangle_index].m_plane.n, intermediate_triangle_index, vertex_indices[0], vertex_indices[1], vertex.m_intermediate_vertex_index, &vertex.m_point);
+		place_third_vertex(&m_intermediate_geometry->m_triangles[intermediate_triangle_index].m_plane.n, intermediate_triangle_index, vertex_indices[0], vertex_indices[1], intermediate_vertex_index, &vertex.m_point);
+		vertex.m_intermediate_vertex_index = intermediate_vertex_index;
 		vertex_indices[2] = m_vertices.size();
 		m_vertices.push_back(vertex);
 	}
@@ -202,9 +197,9 @@ void c_parameterized_geometry::place_initial_triangle(long intermediate_triangle
 	{
 		c_parameterized_edge edge;
 
-		edge.m_intermediate_edge_index = intermediate_edge_indices[1];
 		edge.m_vertex_indices[0] = edge_sides[1] ? vertex_indices[2] : vertex_indices[1];
 		edge.m_vertex_indices[1] = edge_sides[1] ? vertex_indices[1] : vertex_indices[2];
+		edge.m_intermediate_edge_index = intermediate_edge_indices[1];
 		edge.m_length = vertex_distance(vertex_indices[1], vertex_indices[2]);
 		edge_indices[1] = m_edges.size();
 		m_edges.push_back(edge);
@@ -214,9 +209,9 @@ void c_parameterized_geometry::place_initial_triangle(long intermediate_triangle
 	{
 		c_parameterized_edge edge;
 
-		edge.m_intermediate_edge_index = intermediate_edge_indices[2];
 		edge.m_vertex_indices[0] = edge_sides[2] ? vertex_indices[0] : vertex_indices[2];
 		edge.m_vertex_indices[1] = edge_sides[2] ? vertex_indices[2] : vertex_indices[0];
+		edge.m_intermediate_edge_index = intermediate_edge_indices[2];
 		edge.m_length = vertex_distance(vertex_indices[2], vertex_indices[0]);
 		edge_indices[2] = m_edges.size();
 		m_edges.push_back(edge);
@@ -226,13 +221,13 @@ void c_parameterized_geometry::place_initial_triangle(long intermediate_triangle
 	{
 		c_parameterized_triangle triangle;
 
-		triangle.m_intermediate_triangle_index = intermediate_triangle_index;
 		triangle.m_vertex_indices[0] = vertex_indices[0];
 		triangle.m_vertex_indices[1] = vertex_indices[1];
 		triangle.m_vertex_indices[2] = vertex_indices[2];
 		triangle.m_edge_indices[0] = edge_indices[0];
 		triangle.m_edge_indices[1] = edge_indices[1];
 		triangle.m_edge_indices[2] = edge_indices[2];
+		triangle.m_intermediate_triangle_index = intermediate_triangle_index;
 		triangle.m_valid = true;
 
 		long triangle_index = m_triangles.size();
@@ -252,17 +247,9 @@ void c_parameterized_geometry::apply_candidate(s_triangle_candidate *candidate)
 	if (candidate)
 	{
 		c_lightmap_intermediate_triangle const *intermediate_triangle = &m_intermediate_geometry->m_triangles[candidate->intermediate_triangle_index];
-		long intermediate_edge_indices[k_vertices_per_triangle_count];
-		bool edge_sides[k_vertices_per_triangle_count];
-		long edge_triangle_sides[k_vertices_per_triangle_count];
-		long side_index;
-
-		for (side_index = 0; side_index < k_vertices_per_triangle_count; side_index++)
-		{
-			intermediate_edge_indices[side_index] = TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_triangle->m_edge_designators[side_index]);
-			edge_sides[side_index] = TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_triangle->m_edge_designators[side_index]);
-			edge_triangle_sides[side_index] = edge_sides[side_index] ? 1 : 0;
-		}
+		bool edge_sides[k_vertices_per_triangle_count] = {TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_triangle->m_edge_designators[0]), TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_triangle->m_edge_designators[1]), TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_triangle->m_edge_designators[2])};
+		long intermediate_edge_indices[k_vertices_per_triangle_count] = {TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_triangle->m_edge_designators[0]), TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_triangle->m_edge_designators[1]), TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_triangle->m_edge_designators[2])};
+		long edge_triangle_sides[k_vertices_per_triangle_count] = {edge_sides[0] ? 1 : 0, edge_sides[1] ? 1 : 0, edge_sides[2] ? 1 : 0};
 
 		if (candidate->type == _candidate_shares_one_edge)
 		{
@@ -284,7 +271,7 @@ void c_parameterized_geometry::apply_candidate(s_triangle_candidate *candidate)
 
 		match_assert(THIS_FILE, 435, candidate->vertex_indices[0]!=NONE && candidate->vertex_indices[1]!=NONE && candidate->vertex_indices[2]!=NONE);
 
-		for (side_index = 0; side_index < k_vertices_per_triangle_count; side_index++)
+		for (long side_index = 0; side_index < k_vertices_per_triangle_count; side_index++)
 		{
 			if (candidate->edge_indices[side_index] == NONE)
 			{
@@ -369,8 +356,7 @@ void c_parameterized_geometry::append_neighbors(s_parametrize_data *data, long i
 
 		match_assert(THIS_FILE, 580, edge_designator!=NONE);
 
-		bool edge_side = TRIANGLE_EDGE_DESIGNATOR_SIDE(edge_designator);
-		long neighbor_index = m_intermediate_geometry->other_triangle_index_from_edge(TRIANGLE_EDGE_DESIGNATOR_INDEX(edge_designator), intermediate_triangle_index, edge_side);
+		long neighbor_index = m_intermediate_geometry->other_triangle_index_from_edge(TRIANGLE_EDGE_DESIGNATOR_INDEX(edge_designator), intermediate_triangle_index, TRIANGLE_EDGE_DESIGNATOR_SIDE(edge_designator));
 
 		if (neighbor_index != NONE && !data->m_triangles_visited[neighbor_index])
 		{
@@ -434,116 +420,121 @@ void c_parameterized_geometry::find_candidates(s_parametrize_data *data, long in
 /* Whether the edges meet each other in shared vertices; fills in the candidate. */
 bool c_parameterized_geometry::permutation_is_valid(long *edge_indices, long *intermediate_edge_designators, s_triangle_candidate *candidate)
 {
-	bool valid = true;
+	bool valid = false;
 
 	match_assert(THIS_FILE, 664, edge_indices);
 	match_assert(THIS_FILE, 665, intermediate_edge_designators);
 	match_assert(THIS_FILE, 666, candidate);
 
-	if (edge_indices[0] == NONE && edge_indices[1] == NONE && edge_indices[2] == NONE)
+	if (edge_indices[0] != NONE || edge_indices[1] != NONE || edge_indices[2] != NONE)
 	{
-		valid = false;
-	}
-	else if (edge_indices[0] != NONE && edge_indices[1] != NONE && edge_indices[2] != NONE)
-	{
-		long vertex_index0 = shared_vertex_index(edge_indices[2], edge_indices[0]);
-		long vertex_index1 = shared_vertex_index(edge_indices[0], edge_indices[1]);
-		long vertex_index2 = shared_vertex_index(edge_indices[1], edge_indices[2]);
-
-		if (vertex_index0 != NONE && vertex_index1 != NONE && vertex_index2 != NONE)
+		if (edge_indices[0] != NONE)
 		{
-			candidate->vertex_indices[0] = vertex_index0;
-			candidate->vertex_indices[1] = vertex_index1;
-			candidate->vertex_indices[2] = vertex_index2;
-			candidate->type = _candidate_shares_three_edges;
+			if (edge_indices[1] != NONE)
+			{
+				if (edge_indices[2] != NONE)
+				{
+					long vertex_index0 = shared_vertex_index(edge_indices[2], edge_indices[0]);
+					long vertex_index1 = shared_vertex_index(edge_indices[0], edge_indices[1]);
+					long vertex_index2 = shared_vertex_index(edge_indices[1], edge_indices[2]);
+
+					if (vertex_index0 != NONE && vertex_index1 != NONE && vertex_index2 != NONE)
+					{
+						candidate->vertex_indices[0] = vertex_index0;
+						candidate->vertex_indices[1] = vertex_index1;
+						candidate->vertex_indices[2] = vertex_index2;
+						candidate->type = _candidate_shares_three_edges;
+						valid = true;
+					}
+				}
+				else
+				{
+					long shared_index = shared_vertex_index(edge_indices[0], edge_indices[1]);
+
+					if (shared_index != NONE)
+					{
+						candidate->vertex_indices[0] = m_edges[edge_indices[0]].other_vertex_index(shared_index);
+						candidate->vertex_indices[1] = shared_index;
+						candidate->vertex_indices[2] = m_edges[edge_indices[1]].other_vertex_index(shared_index);
+						candidate->type = _candidate_shares_two_edges;
+						valid = true;
+					}
+				}
+			}
+			else
+			{
+				if (edge_indices[2] != NONE)
+				{
+					long shared_index = shared_vertex_index(edge_indices[2], edge_indices[0]);
+
+					if (shared_index != NONE)
+					{
+						candidate->vertex_indices[0] = shared_index;
+						candidate->vertex_indices[1] = m_edges[edge_indices[0]].other_vertex_index(shared_index);
+						candidate->vertex_indices[2] = m_edges[edge_indices[2]].other_vertex_index(shared_index);
+						candidate->type = _candidate_shares_two_edges;
+						valid = true;
+					}
+				}
+				else
+				{
+					bool edge_side = TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_edge_designators[0]);
+					c_parameterized_edge const *edge = &m_edges[edge_indices[0]];
+
+					candidate->vertex_indices[0] = edge->m_vertex_indices[edge_side ? 1 : 0];
+					candidate->vertex_indices[1] = edge->m_vertex_indices[edge_side ? 0 : 1];
+					candidate->vertex_indices[2] = NONE;
+					candidate->new_intermediate_vertex_index = m_intermediate_geometry->m_edges[TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_edge_designators[1])].m_vertex_indices[TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_edge_designators[1]) ? 0 : 1];
+					candidate->type = _candidate_shares_one_edge;
+					valid = true;
+				}
+			}
 		}
 		else
 		{
-			valid = false;
-		}
-	}
-	else if (edge_indices[0] != NONE && edge_indices[1] != NONE)
-	{
-		long shared_index = shared_vertex_index(edge_indices[0], edge_indices[1]);
+			if (edge_indices[1] != NONE)
+			{
+				if (edge_indices[2] != NONE)
+				{
+					long shared_index = shared_vertex_index(edge_indices[1], edge_indices[2]);
 
-		if (shared_index != NONE)
-		{
-			candidate->vertex_indices[0] = m_edges[edge_indices[0]].other_vertex_index(shared_index);
-			candidate->vertex_indices[1] = shared_index;
-			candidate->vertex_indices[2] = m_edges[edge_indices[1]].other_vertex_index(shared_index);
-			candidate->type = _candidate_shares_two_edges;
-		}
-		else
-		{
-			valid = false;
-		}
-	}
-	else if (edge_indices[1] != NONE && edge_indices[2] != NONE)
-	{
-		long shared_index = shared_vertex_index(edge_indices[1], edge_indices[2]);
+					if (shared_index != NONE)
+					{
+						candidate->vertex_indices[0] = m_edges[edge_indices[2]].other_vertex_index(shared_index);
+						candidate->vertex_indices[1] = m_edges[edge_indices[1]].other_vertex_index(shared_index);
+						candidate->vertex_indices[2] = shared_index;
+						candidate->type = _candidate_shares_two_edges;
+						valid = true;
+					}
+				}
+				else
+				{
+					bool edge_side = TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_edge_designators[1]);
+					c_parameterized_edge const *edge = &m_edges[edge_indices[1]];
 
-		if (shared_index != NONE)
-		{
-			candidate->vertex_indices[0] = m_edges[edge_indices[2]].other_vertex_index(shared_index);
-			candidate->vertex_indices[1] = m_edges[edge_indices[1]].other_vertex_index(shared_index);
-			candidate->vertex_indices[2] = shared_index;
-			candidate->type = _candidate_shares_two_edges;
+					candidate->vertex_indices[0] = NONE;
+					candidate->vertex_indices[1] = edge->m_vertex_indices[edge_side ? 1 : 0];
+					candidate->vertex_indices[2] = edge->m_vertex_indices[edge_side ? 0 : 1];
+					candidate->new_intermediate_vertex_index = m_intermediate_geometry->m_edges[TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_edge_designators[2])].m_vertex_indices[TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_edge_designators[2]) ? 0 : 1];
+					candidate->type = _candidate_shares_one_edge;
+					valid = true;
+				}
+			}
+			else
+			{
+				match_assert(THIS_FILE, 797, edge_indices[2]!=NONE);
+
+				bool edge_side = TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_edge_designators[2]);
+				c_parameterized_edge const *edge = &m_edges[edge_indices[2]];
+
+				candidate->vertex_indices[0] = edge->m_vertex_indices[edge_side ? 0 : 1];
+				candidate->vertex_indices[1] = NONE;
+				candidate->vertex_indices[2] = edge->m_vertex_indices[edge_side ? 1 : 0];
+				candidate->new_intermediate_vertex_index = m_intermediate_geometry->m_edges[TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_edge_designators[0])].m_vertex_indices[TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_edge_designators[0]) ? 0 : 1];
+				candidate->type = _candidate_shares_one_edge;
+				valid = true;
+			}
 		}
-		else
-		{
-			valid = false;
-		}
-	}
-	else if (edge_indices[2] != NONE && edge_indices[0] != NONE)
-	{
-		long shared_index = shared_vertex_index(edge_indices[2], edge_indices[0]);
-
-		if (shared_index != NONE)
-		{
-			candidate->vertex_indices[0] = shared_index;
-			candidate->vertex_indices[1] = m_edges[edge_indices[0]].other_vertex_index(shared_index);
-			candidate->vertex_indices[2] = m_edges[edge_indices[2]].other_vertex_index(shared_index);
-			candidate->type = _candidate_shares_two_edges;
-		}
-		else
-		{
-			valid = false;
-		}
-	}
-	else if (edge_indices[0] != NONE)
-	{
-		c_parameterized_edge const *edge = &m_edges[edge_indices[0]];
-		bool edge_side = TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_edge_designators[0]);
-
-		candidate->vertex_indices[0] = edge->m_vertex_indices[edge_side ? 1 : 0];
-		candidate->vertex_indices[1] = edge->m_vertex_indices[edge_side ? 0 : 1];
-		candidate->vertex_indices[2] = NONE;
-		candidate->new_intermediate_vertex_index = m_intermediate_geometry->m_edges[TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_edge_designators[1])].m_vertex_indices[TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_edge_designators[1]) ? 0 : 1];
-		candidate->type = _candidate_shares_one_edge;
-	}
-	else if (edge_indices[1] != NONE)
-	{
-		c_parameterized_edge const *edge = &m_edges[edge_indices[1]];
-		bool edge_side = TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_edge_designators[1]);
-
-		candidate->vertex_indices[0] = NONE;
-		candidate->vertex_indices[1] = edge->m_vertex_indices[edge_side ? 1 : 0];
-		candidate->vertex_indices[2] = edge->m_vertex_indices[edge_side ? 0 : 1];
-		candidate->new_intermediate_vertex_index = m_intermediate_geometry->m_edges[TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_edge_designators[2])].m_vertex_indices[TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_edge_designators[2]) ? 0 : 1];
-		candidate->type = _candidate_shares_one_edge;
-	}
-	else
-	{
-		match_assert(THIS_FILE, 797, edge_indices[2]!=NONE);
-
-		c_parameterized_edge const *edge = &m_edges[edge_indices[2]];
-		bool edge_side = TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_edge_designators[2]);
-
-		candidate->vertex_indices[0] = edge->m_vertex_indices[edge_side ? 0 : 1];
-		candidate->vertex_indices[1] = NONE;
-		candidate->vertex_indices[2] = edge->m_vertex_indices[edge_side ? 1 : 0];
-		candidate->new_intermediate_vertex_index = m_intermediate_geometry->m_edges[TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_edge_designators[0])].m_vertex_indices[TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_edge_designators[0]) ? 0 : 1];
-		candidate->type = _candidate_shares_one_edge;
 	}
 
 	if (valid)
@@ -628,15 +619,11 @@ bool c_parameterized_geometry::candidate_is_valid(s_triangle_candidate *candidat
 void c_parameterized_geometry::place_second_vertex(long intermediate_triangle_index, real_point2d *point)
 {
 	c_lightmap_intermediate_triangle const *intermediate_triangle = &m_intermediate_geometry->m_triangles[intermediate_triangle_index];
-	real_vector3d vector;
 	real_plane3d plane;
 	real_point3d line_point;
 	real_vector3d line_vector;
 
-	vector_from_points3d(&m_intermediate_geometry->m_vertices[intermediate_triangle->m_vertex_indices[0]].m_position, &m_intermediate_geometry->m_vertices[intermediate_triangle->m_vertex_indices[1]].m_position, &vector);
-
-	real lightmap_scale = m_intermediate_geometry->get_triangle_lightmap_scale(intermediate_triangle_index);
-	real length = lightmap_scale * magnitude3d(&vector) * global_lightmap_control.luminels_per_world_unit;
+	real length = m_intermediate_geometry->get_triangle_lightmap_scale(intermediate_triangle_index) * distance3d(&m_intermediate_geometry->m_vertices[intermediate_triangle->m_vertex_indices[0]].m_position, &m_intermediate_geometry->m_vertices[intermediate_triangle->m_vertex_indices[1]].m_position) * global_lightmap_control.luminels_per_world_unit;
 
 	if (fabs(dot_product3d(&intermediate_triangle->m_plane.n, global_up3d)) > k_horizontal_triangle_cosine)
 	{
@@ -650,6 +637,7 @@ void c_parameterized_geometry::place_second_vertex(long intermediate_triangle_in
 	if (line_from_planes3d(&intermediate_triangle->m_plane, &plane, &line_point, &line_vector))
 	{
 		real_matrix4x3 matrix;
+		real_vector3d vector;
 
 		normalize3d(&line_vector);
 		matrix4x3_from_point_and_vectors(&matrix, &m_intermediate_geometry->m_vertices[intermediate_triangle->m_vertex_indices[0]].m_position, &line_vector, &intermediate_triangle->m_plane.n);

@@ -26,12 +26,12 @@ enum
 #define EDGE_TRIANGLE_DESIGNATOR_BUILD(triangle_index, triangle_side, edge_side) (((edge_side) ? 0x80000000 : 0) | (((triangle_side) & 3) << 29) | ((triangle_index) & 0x1FFFFFFF))
 #define EDGE_TRIANGLE_DESIGNATOR_INDEX(designator) ((designator) & 0x1FFFFFFF)
 #define EDGE_TRIANGLE_DESIGNATOR_TRIANGLE_SIDE(designator) (((designator) >> 29) & 3)
-#define EDGE_TRIANGLE_DESIGNATOR_EDGE_SIDE(designator) (((designator) & 0x80000000) != 0)
+#define EDGE_TRIANGLE_DESIGNATOR_EDGE_SIDE(designator) (TEST_FLAG(designator, 31))
 
 /* A triangle knows its three edges: the edge's index and the side of the edge the triangle is on. */
 #define TRIANGLE_EDGE_DESIGNATOR_BUILD(edge_index, edge_side) (((edge_side) ? 0x80000000 : 0) | ((edge_index) & 0x7FFFFFFF))
 #define TRIANGLE_EDGE_DESIGNATOR_INDEX(designator) ((designator) & 0x7FFFFFFF)
-#define TRIANGLE_EDGE_DESIGNATOR_SIDE(designator) (((designator) & 0x80000000) != 0)
+#define TRIANGLE_EDGE_DESIGNATOR_SIDE(designator) (TEST_FLAG(designator, 31))
 
 /* ---------- types */
 

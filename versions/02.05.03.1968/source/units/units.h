@@ -123,6 +123,7 @@ enum
 	_unit_animation_showing_acceleration_bit,
 	_unit_animation_ignore_translation_bit,
 	_unit_animation_fallen_on_front_bit,
+	_unit_animation_custom_bit,
 	NUMBER_OF_UNIT_ANIMATION_FLAGS
 };
 
@@ -341,8 +342,12 @@ union real_argb_color;
 struct real_matrix4x3;
 union real_point3d;
 union real_rectangle2d;
+union real_vector2d;
 union real_vector3d;
+struct animation;
 struct damage_data;
+struct location;
+struct real_orientation;
 struct s_scenario_unit_datum;
 struct unit_seat;
 
@@ -425,56 +430,22 @@ void unit_handle_weapon_state_change(long unit_index, long new_weapon_state);
 void unit_unzoom(long unit_index);
 void unit_create_reflexive_damage(long unit_index, long damage_effect_index);
 void unit_adjust_projectile_ray(long unit_index, real_point3d *origin, real_vector3d *forward, real *inherited_velocity, bool offset_origin, bool offset_aim);
-
-/* ---------- globals */
-
-extern bool debug_player_melee_attack;
-extern bool debug_objects_unit_vectors;
-extern bool debug_boarding_force_enemy;
-extern bool debug_objects_unit_acceleration;
-extern bool debug_objects_unit_camera;
-extern bool debug_objects_unit_emotion;
-extern bool debug_objects_unit_firing;
-extern bool debug_objects_unit_lipsync;
-extern bool debug_objects_unit_lipsync_verbose;
-extern bool debug_objects_unit_mouth_apeture;
-extern bool debug_objects_unit_seats;
-extern bool debug_objects_unit_state;
-extern real debug_unit_active_camo_frequency_modulator;
-extern real debug_unit_active_camo_frequency_modulator_bias;
-extern bool debug_unit_all_animations;
-extern bool debug_unit_animations;
-extern bool debug_unit_illumination;
-extern bool stun_enable;
-extern bool debug_damage_taken;
-extern short magic_base_animation_seat_index;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-struct animation;
-struct damage_data;
-struct location;
-struct real_orientation;
-union real_vector2d;
-
 void units_initialize(void);
 void units_initialize_for_new_map(void);
 void units_dispose_from_old_map(void);
 void units_dispose(void);
 void units_update(void);
 void unit_export_function_values(long unit_index);
-short animation_loop_frame_index(animation const *animation);
 void unit_preprocess_node_orientations(long object_index, real_orientation *node_orientations);
 bool unit_get_seat_entrance_point(long unit_index, long parent_unit_index, short seat_index, real_point3d *entrance_point, real_point3d *seat_point, real_point3d *hint_point);
 bool unit_get_melee_range_and_ticks(long unit_index, bool airborne, short *start_tick_count, real *start_range, short *end_tick_count, real *end_range);
-short animation_key_frame_index(animation const *animation);
 short unit_get_animation_frames_remaining(long unit_index, short *animation_state);
 void unit_postprocess_node_matrices(long object_index, real_matrix4x3 *node_matrices);
-bool unit_set_or_test_weapon_label(long, string_id, bool);
-short unit_animation_update_navigators(long);
+bool unit_set_or_test_weapon_label(long unit_index, string_id weapon_label, bool change_flag);
+short unit_animation_update_navigators(long unit_index);
 void unit_abort_animation(long unit_index);
 void unit_impulse(long unit_index, real_point3d const *origin, real_vector3d const *velocity, real mass);
-void unit_damage_aftermath(long, damage_data *, unsigned long, real, real, short);
+void unit_damage_aftermath(long unit_index, damage_data *damage_data, unsigned long being_damaged_flags, real shield_damage, real body_damage, short body_part);
 short unit_test_spawning(long unit_index);
 void unit_destroy(long unit_index);
 void unit_died(long unit_index, bool feigned);
@@ -527,5 +498,28 @@ bool unit_start_user_animation(long unit_index, long animation_graph_index, char
 bool unit_has_weapon(long unit_index, long weapon_index);
 void unit_flame_to_death(long unit_index);
 bool unit_flying_through_air(long unit_index);
+
+/* ---------- globals */
+
+extern bool debug_player_melee_attack;
+extern bool debug_objects_unit_vectors;
+extern bool debug_boarding_force_enemy;
+extern bool debug_objects_unit_acceleration;
+extern bool debug_objects_unit_camera;
+extern bool debug_objects_unit_emotion;
+extern bool debug_objects_unit_firing;
+extern bool debug_objects_unit_lipsync;
+extern bool debug_objects_unit_lipsync_verbose;
+extern bool debug_objects_unit_mouth_apeture;
+extern bool debug_objects_unit_seats;
+extern bool debug_objects_unit_state;
+extern real debug_unit_active_camo_frequency_modulator;
+extern real debug_unit_active_camo_frequency_modulator_bias;
+extern bool debug_unit_all_animations;
+extern bool debug_unit_animations;
+extern bool debug_unit_illumination;
+extern bool stun_enable;
+extern bool debug_damage_taken;
+extern short magic_base_animation_seat_index;
 
 #endif // __UNITS_H__

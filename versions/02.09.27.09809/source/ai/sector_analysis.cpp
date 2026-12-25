@@ -57,7 +57,7 @@ static bool runtime_leanable_wall_alignment(pathfinding_data *pf_data, long link
 #ifdef TAG_BUILD
 bool test_point_set_attachment(cs_point_set *point_set, short structure_bsp_index, structure_bsp *bsp);
 static long link_get_wall_sector(long link_index);
-static bool wall_high_enough(real_point3d const *point, long wall_sector_index);
+static bool wall_high_enough(real_point3d const *point, long sector_index);
 static void mark_wall_base(long link_index);
 static bool wall_leanable(long link_index, long wall_sector_index, bool *start_corner, bool *end_corner);
 static void mark_leanable_walls(void);
@@ -396,43 +396,44 @@ static long link_get_wall_sector(long link_index)
 }
 
 /* Goes up from the base of a wall, from one sector of the wall to the next. */
-static bool wall_high_enough(real_point3d const *point, long wall_sector_index)
+static bool wall_high_enough(real_point3d const *point, long sector_index)
 {
 	bool high_enough;
 	bool test_again;
 	real height = k_minimum_leanable_wall_height;
-	real_point3d test_point = *point;
-	long sector_index = wall_sector_index;
 	short iteration_count = 0;
+	real_point3d test_point = *point;
 
 	do
 	{
 		path_collision_result result;
 		long next_sector_index;
 
-		test_again = false;
 		if (sector_test_ray(&test_point, sector_index, global_up3d, height, &result, &next_sector_index))
 		{
 			if (result.collision)
 			{
+				test_again = false;
 				high_enough = false;
 				if (next_sector_index != NONE && TEST_MASK(sector_constructor_get(next_sector_index)->flags, _sector_wall_mask))
 				{
+					high_enough = true;
+					test_again = true;
 					height -= result.t;
 					test_point = result.point;
 					sector_index = next_sector_index;
-					high_enough = true;
-					test_again = true;
 				}
 			}
 			else
 			{
 				high_enough = true;
+				test_again = false;
 			}
 		}
 		else
 		{
 			high_enough = false;
+			test_again = false;
 		}
 
 		iteration_count++;
@@ -533,7 +534,7 @@ static bool wall_leanable(long link_index, long wall_sector_index, bool *start_c
 		bool start_leanable = true;
 		bool end_leanable = true;
 
-		test_length = CEILING(test_length, 0.45f);
+		test_length = MIN(0.45f, test_length);
 		step_count = (short)(test_length * 50.0f);
 		if (step_count > 0)
 		{
@@ -550,7 +551,7 @@ static bool wall_leanable(long link_index, long wall_sector_index, bool *start_c
 				break;
 			}
 		}
-		if (step_index > step_count)
+		if (start_leanable)
 		{
 			*start_corner = true;
 		}
@@ -564,7 +565,7 @@ static bool wall_leanable(long link_index, long wall_sector_index, bool *start_c
 				break;
 			}
 		}
-		if (step_index > step_count)
+		if (end_leanable)
 		{
 			*end_corner = true;
 		}
@@ -573,6 +574,11 @@ static bool wall_leanable(long link_index, long wall_sector_index, bool *start_c
 	}
 
 	return leanable;
+}
+
+static inline bool sector_walkable(sector_constructor const *sector)
+{
+	return TEST_BIT(sector->flags, _sector_walkable);
 }
 
 static void mark_leanable_walls(void)
@@ -590,14 +596,24 @@ static void mark_leanable_walls(void)
 				sector_constructor *s0 = sector_constructor_get(link->sectors[0]);
 				sector_constructor *s1 = sector_constructor_get(link->sectors[1]);
 
-				if (TEST_BIT(s0->flags, _sector_walkable) != TEST_BIT(s1->flags, _sector_walkable))
+				if (TEST_BIT(s0->flags ^ s1->flags, _sector_walkable))
 				{
-					bool start_corner;
 					bool end_corner;
+					bool start_corner;
 
 					if (!TEST_BIT(s0->flags, _sector_walkable))
 					{
-						reverse_link(link);
+						long temp;
+
+						temp = link->index;
+						link->index = link->index2;
+						link->index2 = temp;
+						temp = link->links[0];
+						link->links[0] = link->links[1];
+						link->links[1] = temp;
+						temp = link->sectors[0];
+						link->sectors[0] = link->sectors[1];
+						link->sectors[1] = temp;
 						match_vassert(THIS_FILE, 372, TEST_BIT(sector_constructor_get(link->sectors[0])->flags, _sector_walkable), "sector_walkable(sector_constructor_get(link->sectors[0]))");
 					}
 
@@ -764,6 +780,8 @@ static bool wall_base_get_normal(pathfinding_data *pf_data, long link_index, rea
 	sector *s0 = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, link->sectors[0], sector);
 	sector *s1 = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, link->sectors[1], sector);
 
+	bool success = false;
+
 	*normal = *global_zero_vector3d;
 
 	if (TEST_BIT(s0->flags, _sector_walkable) != TEST_BIT(s1->flags, _sector_walkable))
@@ -775,13 +793,13 @@ static bool wall_base_get_normal(pathfinding_data *pf_data, long link_index, rea
 
 		if (TEST_BIT(s0->flags, _sector_walkable))
 		{
-			normal->i = y;
-			normal->j = -x;
+			normal->i = -y;
+			normal->j = x;
 		}
 		else if (TEST_BIT(s1->flags, _sector_walkable))
 		{
-			normal->i = -y;
-			normal->j = x;
+			normal->i = y;
+			normal->j = -x;
 		}
 		else
 		{
@@ -790,11 +808,11 @@ static bool wall_base_get_normal(pathfinding_data *pf_data, long link_index, rea
 
 		if (normalize3d(normal) > 0.0f)
 		{
-			return true;
+			success = true;
 		}
 	}
 
-	return false;
+	return success;
 }
 
 /* The end of a leanable wall is a corner only where the next wall turns away from it. */
@@ -824,8 +842,6 @@ static void verify_leanable_corners(pathfinding_data *pf_data)
 		if (TEST_BIT(link->flags, _sector_link_leanable_wall) && wall_base_get_normal(pf_data, link_index, &normal))
 		{
 			real_vector3d link_vector;
-			real_vector3d other_normal;
-			long other_link_index;
 
 			vector_from_points3d(
 				&TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, link->index, sector_vertex)->point,
@@ -834,10 +850,12 @@ static void verify_leanable_corners(pathfinding_data *pf_data)
 
 			if (TEST_BIT(link->flags, _sector_link_leanable_start_corner))
 			{
-				other_link_index = wall_base_vertex_get_other_link(&vertices[link->index], link_index);
+				long other_link_index = wall_base_vertex_get_other_link(&vertices[link->index], link_index);
+				real_vector3d other_normal;
+
 				SET_BIT(link->flags, _sector_link_leanable_start_corner, false);
 				if (other_link_index != NONE && wall_base_get_normal(pf_data, other_link_index, &other_normal) &&
-					dot_product3d(&normal, &other_normal) < 0.75f && dot_product3d(&link_vector, &other_normal) < 0.0f)
+					dot_product3d(&other_normal, &normal) < 0.75f && dot_product3d(&link_vector, &other_normal) < 0.0f)
 				{
 					SET_BIT(link->flags, _sector_link_leanable_start_corner, true);
 				}
@@ -845,7 +863,9 @@ static void verify_leanable_corners(pathfinding_data *pf_data)
 
 			if (TEST_BIT(link->flags, _sector_link_leanable_end_corner))
 			{
-				other_link_index = wall_base_vertex_get_other_link(&vertices[link->index2], link_index);
+				long other_link_index = wall_base_vertex_get_other_link(&vertices[link->index2], link_index);
+				real_vector3d other_normal;
+
 				SET_BIT(link->flags, _sector_link_leanable_end_corner, false);
 				if (other_link_index != NONE && wall_base_get_normal(pf_data, other_link_index, &other_normal) &&
 					dot_product3d(&normal, &other_normal) < 0.75f && dot_product3d(&link_vector, &other_normal) > 0.0f)
@@ -945,10 +965,10 @@ void sector_analysis_clear(void)
 }
 
 /* A sector that actors do not walk on but can stand on. */
-static inline bool sector_is_perch(pathfinding_data *pf_data, firing_position_definition *firing_position, long sector_index)
+bool sector_is_perch(pathfinding_data *pf_data, firing_position_definition *firing_position, long sector_index)
 {
-	bool perch = false;
 	sector *current_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, sector_index, sector);
+	bool perch = false;
 
 	if (!TEST_BIT(current_sector->flags, _sector_walkable) && TEST_BIT(current_sector->flags, _sector_aligned))
 	{
@@ -970,13 +990,12 @@ static void firing_position_classify(pathfinding_data *pf_data, firing_position_
 	if (firing_position->sector_index >= 0 && firing_position->sector_index < pf_data->sectors.count)
 	{
 		short blocked_count = 0;
+		bool blocked[k_firing_position_test_direction_count];
 		sector *current_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, firing_position->sector_index, sector);
 
 		if (TEST_BIT(current_sector->flags, _sector_walkable))
 		{
-			bool blocked[k_firing_position_test_direction_count];
-
-			for (long direction_index = 0; direction_index < k_firing_position_test_direction_count; direction_index++)
+			for (short direction_index = 0; direction_index < k_firing_position_test_direction_count; direction_index++)
 			{
 				real angle = direction_index * (_pi / 10.0f);
 				real_vector3d direction = *global_forward3d;
@@ -1005,37 +1024,33 @@ static void firing_position_classify(pathfinding_data *pf_data, firing_position_
 					}
 				}
 			}
+		}
 
-			if (blocked_count == 0)
-			{
-				SET_BIT(firing_position->flags, _firing_position_open_bit, true);
-			}
-			else
-			{
-				short direction_index;
-
-				/* closed on two opposite sides, or only on one */
-				for (direction_index = 0; direction_index < k_firing_position_test_direction_count / 2; direction_index++)
-				{
-					if (blocked[direction_index] && blocked[direction_index + k_firing_position_test_direction_count / 2])
-					{
-						break;
-					}
-				}
-
-				if (direction_index < k_firing_position_test_direction_count / 2)
-				{
-					SET_BIT(firing_position->flags, _firing_position_closed_bit, true);
-				}
-				else
-				{
-					SET_BIT(firing_position->flags, _firing_position_partial_bit, true);
-				}
-			}
+		if (blocked_count == 0)
+		{
+			SET_BIT(firing_position->flags, _firing_position_open_bit, true);
 		}
 		else
 		{
-			SET_BIT(firing_position->flags, _firing_position_open_bit, true);
+			short direction_index;
+
+			/* closed on two opposite sides, or only on one */
+			for (direction_index = 0; direction_index < k_firing_position_test_direction_count / 2; direction_index++)
+			{
+				if (blocked[direction_index] && blocked[direction_index + k_firing_position_test_direction_count / 2])
+				{
+					break;
+				}
+			}
+
+			if (direction_index < k_firing_position_test_direction_count / 2)
+			{
+				SET_BIT(firing_position->flags, _firing_position_closed_bit, true);
+			}
+			else
+			{
+				SET_BIT(firing_position->flags, _firing_position_partial_bit, true);
+			}
 		}
 
 		if (sector_is_perch(pf_data, firing_position, firing_position->sector_index))
@@ -1063,8 +1078,6 @@ bool pathfinding_attach_firing_position(pathfinding_data *pf_data, short zone_in
 	firing_position_definition *firing_position = TAG_BLOCK_GET_ELEMENT(&zone->firing_points, firing_position_index, firing_position_definition);
 	area_definition *area = NULL;
 	collision_result result;
-
-	result.type = (e_collision_result_type)NONE;
 
 	if (ai_reference_frame_verify(firing_position->position.reference_frame))
 	{
@@ -1100,10 +1113,14 @@ bool pathfinding_attach_firing_position(pathfinding_data *pf_data, short zone_in
 			firing_position->position.point = position;
 		}
 
-		if (firing_position->position.reference_frame != NONE &&
-			ai_reference_frame_inverse_transform_vector(firing_position->position.reference_frame, &normal, &local_normal))
+		if (firing_position->position.reference_frame != NONE)
 		{
-			euler_angles2d_from_vector3d(&firing_position->normal, &local_normal);
+			real_vector3d relative_normal;
+
+			if (ai_reference_frame_inverse_transform_vector(firing_position->position.reference_frame, &normal, &relative_normal))
+			{
+				euler_angles2d_from_vector3d(&firing_position->normal, &relative_normal);
+			}
 		}
 
 		firing_position_classify(pf_data, firing_position, &result);

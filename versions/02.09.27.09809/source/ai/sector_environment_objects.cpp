@@ -50,16 +50,16 @@
 
 short environment_object_get_node_count(long runtime_object_index);
 #ifdef TAG_BUILD
-void environment_object_set_pathfinding_ref_index(scenario *scenario, short index, pathfinding_data *pf_data, short object_ref_index);
+static void environment_object_set_pathfinding_ref_index(scenario *scenario, short index, pathfinding_data *pf_data, short object_ref_index);
 s_scenario_object *environment_object_get_scenario_object(scenario *scenario, short index);
 char const *environment_object_get_name(scenario *scenario, short index);
 static bool environment_object_bsp_iterator_new(long definition_index, collision_model_bsp_iterator *iterator);
-bool environment_object_get_bounding_sphere(scenario *scenario, short index, long const *object_indices, real_point3d *center, real *radius);
+static bool environment_object_get_bounding_sphere(scenario *scenario, short index, long const *object_indices, real_point3d *center, real *radius);
 bool environment_object_placed_in_bsp(scenario *scenario, short index, short bsp_index);
 bool test_environment_object(scenario *scenario, short index, long runtime_object_index, short bsp_index, short *policy_out, collision_model_bsp_iterator *iterator);
-bool create_sectors_from_bsp(scenario *scenario, short environment_object_index, pathfinding_object_reference *object_ref, unsigned long bsp_reference, short node_index, collision_bsp const *bsp, real_matrix4x3 const *matrix, bool cut_out_policy, environment_object_bounds *bounds);
+static bool create_sectors_from_bsp(scenario *scenario, short environment_object_index, pathfinding_object_reference *object_ref, unsigned long bsp_reference, short node_index, collision_bsp const *bsp, real_matrix4x3 const *matrix, bool cut_out_policy, environment_object_bounds *bounds);
 static bool quick_sphere_sector_intersection(real_point3d const *center, real radius, long sector_index);
-real point_to_line_segment_distance_squared3d(real_point3d const *point, real_point3d const *base, real_vector3d const *height);
+static real point_to_line_segment_distance_squared3d(real_point3d const *point, real_point3d const *base, real_vector3d const *height);
 bool mark_intersection_link(long link_index, long sector_index, long other_sector_index, short object_index, real dot, bool make_hint, bool crouchable);
 bool break_intersection_links(long sector_index, short object_index, real dot, real_vector3d const *normal, long first_link_index, short link_count, real_point3d *intersection_point1, real_point3d *intersection_point2, bool point1_bounded, bool point2_bounded, long other_sector_index, bool other_sector_incident, bool make_hints, bool crouchable);
 bool sectors_generate_intersection(long sector1_index, long sector2_index, short object_index, bool make_hints, bool crouchable);
@@ -517,7 +517,7 @@ bool generate_sectors_from_environment_objects(scenario *scenario, short structu
 }
 
 /* Turns a collision bsp into sectors. The sectors of an object that is only cut out are not kept. */
-bool create_sectors_from_bsp(scenario *scenario, short environment_object_index, pathfinding_object_reference *object_ref, unsigned long bsp_reference, short node_index, collision_bsp const *bsp, real_matrix4x3 const *matrix, bool cut_out_policy, environment_object_bounds *bounds)
+static bool create_sectors_from_bsp(scenario *scenario, short environment_object_index, pathfinding_object_reference *object_ref, unsigned long bsp_reference, short node_index, collision_bsp const *bsp, real_matrix4x3 const *matrix, bool cut_out_policy, environment_object_bounds *bounds)
 {
 	long first_sector_index = global_num_sectors;
 	long first_vertex_index = global_num_vertices;
@@ -1241,13 +1241,16 @@ bool break_intersection_links(long sector_index, short object_index, real dot, r
 		}
 		else if (t2 + VERTEX_WELD_DISTANCE < length)
 		{
-			return false;
+			success = false;
+			break;
 		}
 
 		link = link_constructor_get(link_index);
 
-		if (point_to_line_segment_distance_squared3d(&vertex_constructor_get(link->index)->point, intersection_point1, &intersection_vector) < 0.1f &&
-			point_to_line_segment_distance_squared3d(&vertex_constructor_get(link->index2)->point, intersection_point1, &intersection_vector) < 0.1f)
+		real distance1 = point_to_line_segment_distance_squared3d(&vertex_constructor_get(link->index)->point, intersection_point1, &intersection_vector);
+		real distance2 = point_to_line_segment_distance_squared3d(&vertex_constructor_get(link->index2)->point, intersection_point1, &intersection_vector);
+
+		if (distance1 < 0.1f && distance2 < 0.1f)
 		{
 			mark_intersection_link(link_index, sector_index, other_sector_index, object_index, dot, make_hints, crouchable);
 		}
@@ -1261,36 +1264,32 @@ bool break_intersection_links(long sector_index, short object_index, real dot, r
 	return success;
 }
 
-real point_to_line_segment_distance_squared3d(real_point3d const *point, real_point3d const *base, real_vector3d const *height)
+static real point_to_line_segment_distance_squared3d(real_point3d const *point, real_point3d const *base, real_vector3d const *height)
 {
 	if (magnitude_squared3d(height) > k_real_epsilon)
 	{
 		real_vector3d vector;
 		real t;
 
-		match_assert(REAL_MATH_H, 3580, magnitude_squared3d(height) > 0.f);
+		match_assert(THIS_FILE, 3580, magnitude_squared3d(height) > 0.f);
 
 		vector_from_points3d(base, point, &vector);
 		t = dot_product3d(&vector, height) / magnitude_squared3d(height);
 
-		if (t >= 0.0f)
+		if (t < 0.0f)
 		{
-			if (t > 1.0f)
-			{
-				real_point3d end;
-
-				add_vectors3d((real_vector3d *)base, height, (real_vector3d *)&end);
-
-				return distance_squared3d(point, &end);
-			}
-
-			t = PIN(t, 0.0f, 1.0f);
-			vector.i -= t * height->i;
-			vector.j -= t * height->j;
-			vector.k -= t * height->k;
-
-			return magnitude_squared3d(&vector);
+			return distance_squared3d(point, base);
 		}
+		if (t > 1.0f)
+		{
+			real_point3d end;
+
+			add_vectors3d((real_vector3d *)base, height, (real_vector3d *)&end);
+			return distance_squared3d(point, &end);
+		}
+
+		point_from_line3d((real_point3d *)&vector, height, -PIN(t, 0.0f, 1.0f), (real_point3d *)&vector);
+		return magnitude_squared3d(&vector);
 	}
 
 	return distance_squared3d(point, base);
@@ -1592,8 +1591,11 @@ bool environment_objects_pathfinding_possible(scenario *scenario, short bsp_inde
 	long object_indices[k_maximum_runtime_environment_objects];
 	short object_count = (short)find_runtime_environment_objects(scenario, object_indices, k_maximum_runtime_environment_objects);
 
-	for (short index = 0; index < object_count; index++)
+	bool possible = true;
+
+	for (short environment_object_index = 0; environment_object_index < object_count; environment_object_index++)
 	{
+		long index = environment_object_index;
 		long object_index = object_indices[index];
 
 		if (object_index != NONE && object_get_type(object_index) == _object_type_machine &&
@@ -1604,13 +1606,13 @@ bool environment_objects_pathfinding_possible(scenario *scenario, short bsp_inde
 			if (machine->device.position != 0.0f)
 			{
 				error(_error_silent, "AI ERROR: Pathfindable machine must be in 0 position to generate pathfinding! (try resetting the map)");
-
-				return false;
+				possible = false;
+				break;
 			}
 		}
 	}
 
-	return true;
+	return possible;
 }
 
 static bool environment_object_bsp_iterator_new(long definition_index, collision_model_bsp_iterator *iterator)
@@ -1639,7 +1641,7 @@ bool test_environment_object(scenario *scenario, short index, long runtime_objec
 {
 	bool valid = false;
 	short policy = _pathfinding_policy_none;
-	e_object_type type = environment_object_get_type(scenario, index);
+	short type = environment_object_get_type(scenario, index);
 	short placement_index = environment_object_get_placement_index(scenario, index);
 
 	if (ENVIRONMENT_OBJECT_IS_POOP(scenario, index))
@@ -1725,8 +1727,8 @@ bool test_environment_object(scenario *scenario, short index, long runtime_objec
 /* Whether an object of the scenario exists when a structure bsp is loaded, and actors walk on it or around it. */
 bool environment_object_placed_in_bsp(scenario *scenario, short index, short bsp_index)
 {
-	s_scenario_object *scenario_object = environment_object_get_scenario_object(scenario, index);
 	bool placed = false;
+	s_scenario_object *scenario_object = environment_object_get_scenario_object(scenario, index);
 
 	if (scenario_object && scenario_object->header.palette_entry_index != NONE)
 	{
@@ -1736,58 +1738,62 @@ bool environment_object_placed_in_bsp(scenario *scenario, short index, short bsp
 			placed = true;
 			break;
 		case _object_bsp_placement_policy_only_on_origin_bsp:
-			placed = scenario_object->object.object_identifier.get_origin_bsp() == bsp_index;
+			placed = bsp_index == scenario_object->object.object_identifier.get_origin_bsp();
 			break;
 		case _object_bsp_placement_policy_manual_bsp_flags:
 			placed = TEST_BIT(scenario_object->object.manual_bsp_flags, bsp_index);
 			break;
 		}
+	}
 
-		if (placed)
+	if (placed)
+	{
+		short placement_index = environment_object_get_placement_index(scenario, index);
+		short policy = _pathfinding_policy_none;
+
+		switch (environment_object_get_type(scenario, index))
 		{
-			short placement_index = environment_object_get_placement_index(scenario, index);
-			short palette_index = scenario_object->header.palette_entry_index;
-			short policy = _pathfinding_policy_none;
+		case _object_type_scenery:
+		{
+			s_scenario_scenery *scenery = TAG_BLOCK_GET_ELEMENT(&scenario->scenery, placement_index, s_scenario_scenery);
 
-			switch (environment_object_get_type(scenario, index))
+			if (scenario_object->header.palette_entry_index >= 0 && scenario_object->header.palette_entry_index < scenario->scenery_palette.count)
 			{
-			case _object_type_scenery:
-			{
-				s_scenario_scenery *scenery = TAG_BLOCK_GET_ELEMENT(&scenario->scenery, placement_index, s_scenario_scenery);
+				scenario_object_palette_entry *palette_entry = TAG_BLOCK_GET_ELEMENT(&scenario->scenery_palette, scenario_object->header.palette_entry_index, scenario_object_palette_entry);
 
-				if (palette_index >= 0 && palette_index < scenario->scenery_palette.count)
-				{
-					policy = scenery_pathfinding_policy(TAG_BLOCK_GET_ELEMENT(&scenario->scenery_palette, palette_index, scenario_object_palette_entry)->reference.index, scenery);
-				}
-				break;
+				policy = scenery_pathfinding_policy(palette_entry->reference.index, scenery);
 			}
-			case _object_type_machine:
-			{
-				s_scenario_machine *machine = TAG_BLOCK_GET_ELEMENT(&scenario->machines, placement_index, s_scenario_machine);
-
-				if (palette_index >= 0 && palette_index < scenario->machine_palette.count)
-				{
-					policy = machine_pathfinding_policy(TAG_BLOCK_GET_ELEMENT(&scenario->machine_palette, palette_index, scenario_object_palette_entry)->reference.index, machine);
-				}
-				break;
-			}
-			}
-
-			placed = policy == _pathfinding_policy_cut_out || policy == _pathfinding_policy_static;
+			break;
 		}
+		case _object_type_machine:
+		{
+			s_scenario_machine *machine = TAG_BLOCK_GET_ELEMENT(&scenario->machines, placement_index, s_scenario_machine);
+
+			if (scenario_object->header.palette_entry_index >= 0 && scenario_object->header.palette_entry_index < scenario->machine_palette.count)
+			{
+				scenario_object_palette_entry *palette_entry = TAG_BLOCK_GET_ELEMENT(&scenario->machine_palette, scenario_object->header.palette_entry_index, scenario_object_palette_entry);
+
+				policy = machine_pathfinding_policy(palette_entry->reference.index, machine);
+			}
+			break;
+		}
+		}
+
+		placed = policy == _pathfinding_policy_cut_out || policy == _pathfinding_policy_static;
 	}
 
 	return placed;
 }
 
-bool environment_object_get_bounding_sphere(scenario *scenario, short index, long const *object_indices, real_point3d *center, real *radius)
+static bool environment_object_get_bounding_sphere(scenario *scenario, short index, long const *object_indices, real_point3d *center, real *radius)
 {
-	bool success = false;
+	bool success;
 
 	if (ENVIRONMENT_OBJECT_IS_POOP(scenario, index))
 	{
 		structure_bsp *bsp = global_structure_bsp_get();
-		structure_instanced_geometry_instance *poop = TAG_BLOCK_GET_ELEMENT(&bsp->instanced_geometry_instances, environment_object_get_placement_index(scenario, index), structure_instanced_geometry_instance);
+		short placement_index = environment_object_get_placement_index(scenario, index);
+		structure_instanced_geometry_instance *poop = TAG_BLOCK_GET_ELEMENT(&bsp->instanced_geometry_instances, placement_index, structure_instanced_geometry_instance);
 
 		*center = poop->world_bounding_sphere_center;
 		*radius = poop->world_bounding_sphere_radius;
@@ -1810,13 +1816,17 @@ bool environment_object_get_bounding_sphere(scenario *scenario, short index, lon
 				object_get_bounding_sphere(object_index, center, radius);
 			}
 		}
+		else
+		{
+			success = false;
+		}
 	}
 
 	return success;
 }
 
 /* Stores in the scenario, or for instanced geometry in the pathfinding data, which reference belongs to an environment object. */
-void environment_object_set_pathfinding_ref_index(scenario *scenario, short index, pathfinding_data *pf_data, short object_ref_index)
+static void environment_object_set_pathfinding_ref_index(scenario *scenario, short index, pathfinding_data *pf_data, short object_ref_index)
 {
 	short placement_index = environment_object_get_placement_index(scenario, index);
 
@@ -1825,38 +1835,66 @@ void environment_object_set_pathfinding_ref_index(scenario *scenario, short inde
 		match_assert(THIS_FILE, 2156, (placement_index >= 0) && (placement_index < pf_data->instanced_geometry_refs.count));
 		TAG_BLOCK_GET_ELEMENT(&pf_data->instanced_geometry_refs, placement_index, instanced_geometry_reference)->environment_object_index = object_ref_index;
 	}
-	else
+	else if (ENVIRONMENT_OBJECT_IS_MACHINE(scenario, index))
 	{
-		tag_block *list = NULL;
+		s_scenario_machine *machine = TAG_BLOCK_GET_ELEMENT(&scenario->machines, placement_index, s_scenario_machine);
 
-		if (ENVIRONMENT_OBJECT_IS_MACHINE(scenario, index))
+		if (machine->machine.pathfinding_object_indices.count <= global_structure_bsp_index)
 		{
-			list = &TAG_BLOCK_GET_ELEMENT(&scenario->machines, placement_index, s_scenario_machine)->machine.pathfinding_object_indices;
-		}
-		else
-		{
-			list = &TAG_BLOCK_GET_ELEMENT(&scenario->scenery, placement_index, s_scenario_scenery)->scenery.pathfinding_object_indices;
-		}
-
-		if (list->count <= global_structure_bsp_index)
-		{
-			short bsp_index = (short)list->count;
-
-			if (object_ref_index == NONE || !tag_block_resize(list, global_structure_bsp_index + 1))
+			if (object_ref_index == NONE)
 			{
 				return;
 			}
 
-			for (; bsp_index < list->count; bsp_index++)
+			short bsp_index = (short)machine->machine.pathfinding_object_indices.count;
+
+			if (!tag_block_resize(&machine->machine.pathfinding_object_indices, global_structure_bsp_index + 1))
 			{
-				pathfinding_object_index_list *element = TAG_BLOCK_GET_ELEMENT(list, bsp_index, pathfinding_object_index_list);
+				return;
+			}
+
+			for (; bsp_index < machine->machine.pathfinding_object_indices.count; bsp_index++)
+			{
+				pathfinding_object_index_list *element = TAG_BLOCK_GET_ELEMENT(&machine->machine.pathfinding_object_indices, bsp_index, pathfinding_object_index_list);
 
 				element->bsp_index = NONE;
 				element->pathfinding_object_index = NONE;
 			}
 		}
 
-		pathfinding_object_index_list *element = TAG_BLOCK_GET_ELEMENT(list, global_structure_bsp_index, pathfinding_object_index_list);
+		pathfinding_object_index_list *element = TAG_BLOCK_GET_ELEMENT(&machine->machine.pathfinding_object_indices, global_structure_bsp_index, pathfinding_object_index_list);
+
+		element->bsp_index = global_structure_bsp_index;
+		element->pathfinding_object_index = object_ref_index;
+	}
+	else if (ENVIRONMENT_OBJECT_IS_SCENERY(scenario, index))
+	{
+		s_scenario_scenery *scenery = TAG_BLOCK_GET_ELEMENT(&scenario->scenery, placement_index, s_scenario_scenery);
+
+		if (scenery->scenery.pathfinding_object_indices.count <= global_structure_bsp_index)
+		{
+			if (object_ref_index == NONE)
+			{
+				return;
+			}
+
+			short bsp_index = (short)scenery->scenery.pathfinding_object_indices.count;
+
+			if (!tag_block_resize(&scenery->scenery.pathfinding_object_indices, global_structure_bsp_index + 1))
+			{
+				return;
+			}
+
+			for (; bsp_index < scenery->scenery.pathfinding_object_indices.count; bsp_index++)
+			{
+				pathfinding_object_index_list *element = TAG_BLOCK_GET_ELEMENT(&scenery->scenery.pathfinding_object_indices, bsp_index, pathfinding_object_index_list);
+
+				element->bsp_index = NONE;
+				element->pathfinding_object_index = NONE;
+			}
+		}
+
+		pathfinding_object_index_list *element = TAG_BLOCK_GET_ELEMENT(&scenery->scenery.pathfinding_object_indices, global_structure_bsp_index, pathfinding_object_index_list);
 
 		element->bsp_index = global_structure_bsp_index;
 		element->pathfinding_object_index = object_ref_index;
@@ -2015,6 +2053,8 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 	long end_vertex_index = NONE;
 	real t_start = -REAL_MAX;
 	real t_end = REAL_MAX;
+	bool break_start = false;
+	bool break_end = false;
 	real_point3d start_intersection;
 	real_point3d end_intersection;
 	sector_constructor *sector = sector_constructor_get(sector_index);
@@ -2055,6 +2095,10 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 				{
 					link1_index = iterator.link_index;
 				}
+				else
+				{
+					t_start = old_t_start;
+				}
 			}
 		}
 		else if (clip == _clip_line_end || clip == _clip_line_touches_end)
@@ -2075,6 +2119,10 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 				{
 					link2_index = iterator.link_index;
 				}
+				else
+				{
+					t_end = old_t_end;
+				}
 			}
 		}
 	}
@@ -2084,8 +2132,6 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 		real_vector3d split_vector;
 		real_vector3d cross;
 		link_constructor *links[2];
-		bool break_start;
-		bool break_end;
 
 		point_from_line3d(&point, &vector, t_start, &start_intersection);
 		point_from_line3d(&point, &vector, t_end, &end_intersection);
@@ -2181,9 +2227,6 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 			return false;
 		}
 
-		break_start = false;
-		break_end = false;
-
 		if (!point1_bounded)
 		{
 			real_vector3d link_vector;
@@ -2214,7 +2257,7 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 		}
 		else if (distance3d(&start_intersection, intersection_point1) > MAXIMUM_INTERSECTION_ERROR)
 		{
-			return false;
+			point1_bounded = false;
 		}
 
 		if (start_vertex_index == NONE)
@@ -2266,7 +2309,7 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 			}
 
 			cross_product3d(normal, &link_vector, &internal_normal);
-			if (magnitude3d(&internal_normal) > 0.001)
+			if (magnitude3d(&internal_normal) > 0.001f)
 			{
 				real_plane3d internal_plane;
 
@@ -2281,7 +2324,7 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 		}
 		else if (distance3d(&end_intersection, intersection_point2) > MAXIMUM_INTERSECTION_ERROR)
 		{
-			return false;
+			point2_bounded = false;
 		}
 
 		if (end_vertex_index == NONE)

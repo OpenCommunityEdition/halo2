@@ -7,12 +7,14 @@
 #include "cseries/cseries.h"
 
 #include "cseries/system_headers.h"
+#ifdef TAG_BUILD
 
 /* ---------- forward declarations */
 
 #ifndef _XBOX
 struct rasterizer_vertex_declaration;
 struct tag_block;
+#endif
 #endif
 
 /* ---------- types */
@@ -40,6 +42,7 @@ void rasterizer_vertex_buffer_block_until_idle(rasterizer_vertex_buffer *vertex_
 void rasterizer_vertex_buffer_register(rasterizer_vertex_buffer *vertex_buffer, void *actual_vertex_data, bool block_until_not_busy);
 bool rasterizer_vertex_buffer_valid_range(rasterizer_vertex_buffer const *vertex_buffer, long first_vertex_index, long vertex_count);
 
+#ifdef TAG_BUILD
 #ifndef _XBOX
 long rasterizer_vertex_buffer_get_size(rasterizer_vertex_buffer const *vertex_buffer);
 bool rasterizer_vertex_buffer_new(rasterizer_vertex_buffer *vertex_buffer, rasterizer_vertex_declaration const *declaration, long count, long actual_vertex_offset_bytes, long default_vertex_offset_bytes, bool cpu_access, void const *vertex_data, long vertex_data_size, long flags);
@@ -52,4 +55,5 @@ void *rasterizer_index_buffer_new(tag_block const *indices);
 void rasterizer_index_buffer_delete(void *index_buffer);
 #endif
 
+#endif
 #endif // __RASTERIZER_VERTEX_BUFFERS_H__

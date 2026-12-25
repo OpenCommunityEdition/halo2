@@ -445,15 +445,15 @@ bool c_network_session::join_accept(long joining_machine_count, long joining_use
 
 bool c_network_session::waiting_for_host_connection(transport_address const *incoming_address) const
 {
-	bool waiting = false;
+	bool waiting_for_connection = false;
 
 	if (current_local_state() == _network_session_state_peer_joining)
 	{
 		match_assert(THIS_FILE, 620, transport_address_valid(&m_local_state_data.peer_joining.join_usable_address));
-		waiting = transport_address_equivalent(incoming_address, &m_local_state_data.peer_joining.join_usable_address, false);
+		waiting_for_connection = transport_address_equivalent(incoming_address, &m_local_state_data.peer_joining.join_usable_address, false);
 	}
 
-	return waiting;
+	return waiting_for_connection;
 }
 
 bool c_network_session::host_connection_accept(transport_address const *incoming_address, long channel_index)
@@ -498,7 +498,7 @@ void c_network_session::host_connection_refused(transport_address const *incomin
 
 bool c_network_session::handle_leave_request(long observer_index)
 {
-	bool success = false;
+	bool left_successfully = false;
 
 	if (is_host())
 	{
@@ -506,19 +506,19 @@ bool c_network_session::handle_leave_request(long observer_index)
 
 		if (peer_index != NONE && peer_index != m_local_peer_index)
 		{
-			s_network_session_peer *session_peer = get_peer(peer_index);
-			s_local_session_peer *local_session_peer = get_local_peer(peer_index);
-			s_transport_secure_address peer_address = session_peer->secure_address;
-			transport_address leaving_usable_address = local_session_peer->usable_address;
+			s_network_session_peer *peer = get_peer(peer_index);
+			s_local_session_peer *local_peer = get_local_peer(peer_index);
+			s_transport_secure_address peer_address = peer->secure_address;
+			transport_address leaving_usable_address = local_peer->usable_address;
 
 			session_membership_remove_peer(peer_index);
 
 			{
-				s_network_message_leave_acknowledge acknowledge_leave_message;
+				s_network_message_leave_acknowledge message;
 
-				csmemset(&acknowledge_leave_message, 0, sizeof(acknowledge_leave_message));
-				acknowledge_leave_message.session_type = (word)session_type();
-				m_message_gateway->send_message_directed(&leaving_usable_address, _network_message_leave_acknowledge, sizeof(acknowledge_leave_message), &acknowledge_leave_message);
+				csmemset(&message, 0, sizeof(message));
+				message.session_type = (word)session_type();
+				m_message_gateway->send_message_directed(&leaving_usable_address, _network_message_leave_acknowledge, sizeof(message), &message);
 			}
 			{
 				s_network_message_peer_remove peer_remove_message;
@@ -530,20 +530,20 @@ bool c_network_session::handle_leave_request(long observer_index)
 				send_message_to_all_peers(_network_message_peer_remove, sizeof(peer_remove_message), &peer_remove_message);
 			}
 
-			success = true;
+			left_successfully = true;
 		}
 	}
 
-	return success;
+	return left_successfully;
 }
 
 void c_network_session::handle_leave_acknowledgement(transport_address const *incoming_address)
 {
 	if (current_local_state() == _network_session_state_peer_leaving)
 	{
-		s_local_session_peer *host_peer = get_local_peer(m_session_host_peer_index);
+		s_local_session_peer *local_host_peer = get_local_peer(m_session_host_peer_index);
 
-		if (transport_address_equivalent(&host_peer->usable_address, incoming_address, false))
+		if (transport_address_equivalent(&local_host_peer->usable_address, incoming_address, false))
 		{
 			disconnect();
 		}
@@ -684,7 +684,7 @@ long c_network_session::find_channel(long channel_index)
 
 bool c_network_session::channel_is_authoritative(long channel_index)
 {
-	bool authoritative = false;
+	bool channel_authoritative = false;
 
 	if (established() && !is_host())
 	{
@@ -693,11 +693,11 @@ bool c_network_session::channel_is_authoritative(long channel_index)
 
 		if (peer_index != NONE && peer_index == m_session_host_peer_index)
 		{
-			authoritative = true;
+			channel_authoritative = true;
 		}
 	}
 
-	return authoritative;
+	return channel_authoritative;
 }
 
 char const *c_network_session::get_type_string(long session_type)
@@ -748,18 +748,18 @@ c_network_session::s_local_session_peer *c_network_session::get_local_peer(long 
 
 long c_network_session::get_peer_from_channel(long observer_index)
 {
-	long peer_index = NONE;
+	long result = NONE;
 
-	for (long i = 0; i < k_network_maximum_machines_per_session; i++)
+	for (long peer_index = 0; peer_index < k_network_maximum_machines_per_session; peer_index++)
 	{
-		if (m_local_peers[i].peer_valid && m_local_peers[i].observer_index == observer_index)
+		if (m_local_peers[peer_index].peer_valid && m_local_peers[peer_index].observer_index == observer_index)
 		{
-			peer_index = i;
+			result = peer_index;
 			break;
 		}
 	}
 
-	return peer_index;
+	return result;
 }
 
 void c_network_session::disconnect_local_peer(long peer_index)
@@ -777,17 +777,17 @@ void c_network_session::disconnect_local_peer(long peer_index)
 bool c_network_session::session_key_create(long secure_key_slot, long secure_key_platform)
 {
 	bool success = false;
-	s_transport_secure_identifier key_id;
-	s_transport_secure_key key;
+	s_transport_secure_identifier secure_identifier;
+	s_transport_secure_key secure_key;
 
 	session_key_discard();
 	match_assert(THIS_FILE, 1066, !m_secure_key_active);
 
-	if (transport_secure_key_create(secure_key_slot, secure_key_platform) && transport_secure_key_get(secure_key_slot, &key_id, &key))
+	if (transport_secure_key_create(secure_key_slot, secure_key_platform) && transport_secure_key_get(secure_key_slot, &secure_identifier, &secure_key))
 	{
 		m_secure_key_active = true;
-		m_session_id = key_id;
-		m_session_key = key;
+		m_session_id = secure_identifier;
+		m_session_key = secure_key;
 		m_secure_key_slot = secure_key_slot;
 		m_secure_key_platform = secure_key_platform;
 		success = true;
@@ -873,7 +873,7 @@ void c_network_session::session_membership_add_peer(long peer_index, s_transport
 
 void c_network_session::session_membership_remove_peer(long peer_index)
 {
-	long peers_after = m_session_membership.peer_count - 1 - peer_index;
+	long peers_to_move = m_session_membership.peer_count - 1 - peer_index;
 
 	match_assert(THIS_FILE, 1191, peer_index>=0 && peer_index<m_session_membership.peer_count);
 	match_assert(THIS_FILE, 1192, peer_index!=m_local_peer_index);
@@ -886,11 +886,11 @@ void c_network_session::session_membership_remove_peer(long peer_index)
 		// the players of the peer stay
 	}
 
-	if (peers_after > 0)
+	if (peers_to_move > 0)
 	{
 		/* an original bug: this is the number of peers, not of bytes */
-		csmemmove(&m_session_membership.peers[peer_index], &m_session_membership.peers[peer_index + 1], peers_after);
-		csmemmove(&m_local_peers[peer_index], &m_local_peers[peer_index + 1], peers_after);
+		csmemmove(&m_session_membership.peers[peer_index], &m_session_membership.peers[peer_index + 1], peers_to_move);
+		csmemmove(&m_local_peers[peer_index], &m_local_peers[peer_index + 1], peers_to_move);
 
 		if (m_session_host_peer_index >= peer_index)
 		{

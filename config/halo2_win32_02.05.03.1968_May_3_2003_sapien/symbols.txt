@@ -15230,3 +15230,36 @@ outside 0x007AB8F4 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray
 outside 0x007AB918 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergences -0x4
 outside 0x007AB93C actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_angles -0x4
 outside 0x007AB8F4 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergence +0x0 in ?actor_move_initialize@@YAXXZ at 0x48
+# editor_windows.obj
+_k_2pi = 0x007133F4 editor_windows.obj size:0x4
+_k_pi = 0x007133F8 editor_windows.obj size:0x4
+_k_half_pi = 0x007133FC editor_windows.obj size:0x4
+_k_quarter_pi = 0x00713400 editor_windows.obj size:0x4
+_k_one_over_root2 = 0x00713404 editor_windows.obj size:0x4
+_k_cosine30 = 0x00713408 editor_windows.obj size:0x4
+_k_sine30 = 0x0071340C editor_windows.obj size:0x4
+??_R2editor_camera_point_proxy@@8 = 0x007E6C30 editor_windows.obj size:0x9
+_editor_processes_keys = 0x00800F51 editor_windows.obj size:0x1
+??_R0?AVeditor_scenario_data@@@8 = 0x00800F54 editor_windows.obj size:0x23
+??_R0?AVeditor_camera_point_proxy@@@8 = 0x00800F78 editor_windows.obj size:0x28
+?profile_section_editor_translate_message@?5??editor_translate_message@@YA_NAAUtagMSG@@@Z@4Uprofile_section@@A = 0x00800FA0 editor_windows.obj size:0x5F8
+?profile_section_editor_peek_message@?EF@??shell_idle@@YAXXZ@4Uprofile_section@@A = 0x00801598 editor_windows.obj size:0x5F8
+?profile_section_editor_dispatch@?DO@??shell_idle@@YAXXZ@4Uprofile_section@@A = 0x00801B90 editor_windows.obj size:0x5F8
+?profile_section_editor_translate@?DH@??shell_idle@@YAXXZ@4Uprofile_section@@A = 0x00802188 editor_windows.obj size:0x5F8
+?profile_section_editor_dispatch_present_target@?CM@??shell_idle@@YAXXZ@4Uprofile_section@@A = 0x00802780 editor_windows.obj size:0x5F8
+?profile_section_editor_peek_message@?BN@??shell_idle@@YAXXZ@4Uprofile_section@@A = 0x00802D78 editor_windows.obj size:0x5F8
+?profile_section_editor_message_pump@?BI@??shell_idle@@YAXXZ@4Uprofile_section@@A = 0x00803370 editor_windows.obj size:0x5F8
+?profile_section_shell_idle@?2??shell_idle@@YAXXZ@4Uprofile_section@@A = 0x00803968 editor_windows.obj size:0x5F8
+_main_status_bar = 0x0089FD14 editor_windows.obj size:0x4
+_k_cosine45 = 0x0089FD18 editor_windows.obj size:0x4
+_k_sine45 = 0x0089FD1C editor_windows.obj size:0x4
+_k_cosine60 = 0x0089FD20 editor_windows.obj size:0x4
+_k_sine60 = 0x0089FD24 editor_windows.obj size:0x4
+_k_full_circle = 0x0089FD28 editor_windows.obj size:0x4
+_k_half_circle = 0x0089FD2C editor_windows.obj size:0x4
+_k_quarter_circle = 0x0089FD30 editor_windows.obj size:0x4
+_k_eighth_circle = 0x0089FD34 editor_windows.obj size:0x4
+_editor_window_globals = 0x0089FD38 editor_windows.obj size:0x20
+?initialized@?8??shell_idle@@YAXXZ@4_NA = 0x0089FD58 editor_windows.obj size:0x1
+?camera_point_proxy@?8??shell_idle@@YAXXZ@4Veditor_camera_point_proxy@@A = 0x0089FD5C editor_windows.obj size:0x4
+?$S23@?8??shell_idle@@YAXXZ@4IA = 0x0089FD60 editor_windows.obj size:0x4

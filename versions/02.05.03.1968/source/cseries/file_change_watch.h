@@ -29,5 +29,6 @@ void file_change_watch_dispose(void);
 unsigned long file_change_watch_create(file_reference const *directory);
 void file_change_watch_delete(unsigned long watch);
 void file_change_watch_do_work(unsigned long watch, file_change_callback callback, void *context, bool wait, bool *enter_pressed);
+void file_change_watch_update(bool *tags_changed, bool *scenario_changed);
 
 #endif // __FILE_CHANGE_WATCH_H__

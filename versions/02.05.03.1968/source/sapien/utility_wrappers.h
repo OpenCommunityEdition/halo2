@@ -109,12 +109,12 @@ struct dynamic_array_wrapper : public dynamic_array
 
 	iterator end()
 	{
-		return begin() + count;
+		return (iterator)elements + count;
 	}
 
 	const_iterator end() const
 	{
-		return begin() + count;
+		return (const_iterator)elements + count;
 	}
 
 	long size() const

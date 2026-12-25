@@ -6,6 +6,8 @@
 #include "cseries/debug_memory.h"
 #include "cseries/cseries_platform.h"
 #include "math/real_math.h"
+#include "sapien/editor.h"
+#include "sapien/editor_names.h"
 #include "scenario/scenario.h"
 #include "tag_files/files.h"
 #include "tag_files/tag_groups.h"
@@ -17,11 +19,6 @@
 #define THIS_FILE "editor_persist.cpp"
 
 #define SAPIEN_CONFIGURATION_FILE "prefs\\sapien.config"
-
-struct editor_data { long a; long b; char map_name[256]; };
-extern editor_data editor_globals;
-extern char old_map_name[256];
-void editor_names_preprocess_before_save();
 
 /* ---------- types */
 
@@ -274,7 +271,7 @@ private:
 
 		for (iter = data.begin(); iter != data.end(); ++iter)
 		{
-			if (strcmp((*iter)->map_name, editor_globals.map_name) == 0)
+			if (strcmp((*iter)->map_name, editor_globals.options.map_name) == 0)
 			{
 				break;
 			}

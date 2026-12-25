@@ -130,6 +130,11 @@ public:
 	}
 
 #ifdef TAG_BUILD
+	void set_index(long index)
+	{
+		m_index = (byte)index;
+	}
+
 	long get_distribution_weight() const
 	{
 		return m_distribution_weight;
@@ -230,6 +235,13 @@ public:
 	{
 		return *TAG_BLOCK_GET_ELEMENT(&m_permutations, permutation_index, c_decorator_permutation_definition);
 	}
+
+#ifdef TAG_BUILD
+	c_decorator_permutation_definition &get_permutation(long permutation_index)
+	{
+		return *TAG_BLOCK_GET_ELEMENT(&m_permutations, permutation_index, c_decorator_permutation_definition);
+	}
+#endif
 
 #ifdef TAG_BUILD
 	static char *format(long tag_index, tag_block *block, long element_index, char *string, long string_size);
@@ -367,6 +379,26 @@ public:
 	bool loaded_in_cache() const;
 
 #ifdef TAG_BUILD
+	c_decorator_class_definition &get_class(long class_index)
+	{
+		return *TAG_BLOCK_GET_ELEMENT(&m_classes, class_index, c_decorator_class_definition);
+	}
+
+	c_decorator_model_definition &get_model(long model_index)
+	{
+		return *TAG_BLOCK_GET_ELEMENT(&m_models, model_index, c_decorator_model_definition);
+	}
+
+	long get_vertex_count() const
+	{
+		return m_raw_vertices.count;
+	}
+
+	long get_index_count() const
+	{
+		return m_indices.count;
+	}
+
 	void append_model_indices(word const *indices, long count);
 	void append_model_vertices(s_decorator_model_vertex const *vertices, long count);
 	void delete_model_geometry();

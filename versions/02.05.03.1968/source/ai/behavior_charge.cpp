@@ -679,7 +679,7 @@ bool behavior_melee_leaping_charge_perform(long actor_index, behavior_state *dat
 					lead_amount = 0.5f * lead_amount + 0.5f;
 				}
 
-				point_from_line3d(&state->body_position, &state->velocity, (real)charge_data->melee_ticks_until_dangerous * lead_amount, &estimated_target_position);
+				point_from_line3d(&state->body_position, &state->velocity, ((real)charge_data->melee_ticks_until_dangerous * lead_amount), &estimated_target_position);
 				vector_from_points3d(&actor->input.position.body_position, &estimated_target_position, &vector_to_target);
 
 				if (dot_product3d(&view->actor_to_prop, &vector_to_target) < 0.0f)

@@ -80,6 +80,11 @@ long number_of_flood_filled_surfaces;
 
 /* ---------- code */
 
+inline long collision_edge_get_next_edge_index(small_collision_edge const *edge, long surface_index)
+{
+	return edge->edge_indices[(bool)(edge->surface_indices[1] == surface_index)];
+}
+
 inline void vertex_edge_iterator_new(vertex_edge_iterator *iterator, long vertex_index)
 {
 	iterator->vertex_index = vertex_index;
@@ -124,14 +129,21 @@ bool sector_generate_bsp2ds(pathfinding_data *pf_data, long *vertex_indices, boo
 
 		for (short i = 0; i < 2; i++)
 		{
+			long vertex_index;
+
 			ev_refs[2 * index + i].edge_index = index;
 			ev_refs[2 * index + i].next = NULL;
 
-			if (vertex_look_up_table[edge->vertex_indices[i]] != NULL)
+			vertex_index = edge->vertex_indices[i];
+			if (vertex_look_up_table[vertex_index] != NULL)
 			{
-				ev_refs[2 * index + i].next = vertex_look_up_table[edge->vertex_indices[i]];
+				ev_refs[2 * index + i].next = vertex_look_up_table[vertex_index];
+				vertex_look_up_table[vertex_index] = &ev_refs[2 * index + i];
 			}
-			vertex_look_up_table[edge->vertex_indices[i]] = &ev_refs[2 * index + i];
+			else
+			{
+				vertex_look_up_table[vertex_index] = &ev_refs[2 * index + i];
+			}
 		}
 	}
 
@@ -338,7 +350,8 @@ static void find_edge_normal(pathfinding_data *pf_data, long link_index, real_ve
 
 	get_sector_normal(TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, link->sectors[0], sector), &normal0);
 	get_sector_normal(TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, link->sectors[1], sector), &normal1);
-	midpoint3d((real_point3d *)&normal0, (real_point3d *)&normal1, (real_point3d *)normal);
+	add_vectors3d(&normal0, &normal1, normal);
+	scale_vector3d(normal, 0.5f, normal);
 
 	if (magnitude3d(normal) < 0.00001)
 	{
@@ -388,7 +401,6 @@ static void recursive_create_edge_refs(pathfinding_data *pf_data, sector_link *l
 		best_alignment = -0.01f;
 		while ((edge = vertex_edge_iterator_next(&vertex_iterator)) != NULL)
 		{
-			bool surface_reversed;
 			long other_edge_index;
 			small_collision_edge *other_edge;
 			real_vector3d vector0;
@@ -413,8 +425,7 @@ static void recursive_create_edge_refs(pathfinding_data *pf_data, sector_link *l
 				}
 			}
 
-			surface_reversed = edge->surface_indices[1] == vertex_iterator.surface_index;
-			other_edge_index = edge->edge_indices[surface_reversed];
+			other_edge_index = collision_edge_get_next_edge_index(edge, vertex_iterator.surface_index);
 			other_edge = collision_edge_get(global_sector_bsp, other_edge_index);
 			match_assert(THIS_FILE, 543, other_edge_index != NONE);
 
@@ -536,8 +547,8 @@ static void recursive_create_edge_refs(pathfinding_data *pf_data, sector_link *l
 
 				if (on_link)
 				{
-					found = true;
 					new_point = vertex->point;
+					found = true;
 					new_vertex_index = iterator.vertex_index;
 					new_surface_index = NONE;
 					new_edge_index = NONE;
@@ -550,8 +561,7 @@ static void recursive_create_edge_refs(pathfinding_data *pf_data, sector_link *l
 						}
 						else
 						{
-							bool surface_reversed = edge->surface_indices[1] == surface_index;
-							long next_edge_index = edge->edge_indices[surface_reversed];
+							long next_edge_index = collision_edge_get_next_edge_index(edge, surface_index);
 							small_collision_edge *next_edge = collision_edge_get(global_sector_bsp, next_edge_index);
 
 							if (next_edge->vertex_indices[0] == vertex_index || next_edge->vertex_indices[1] == vertex_index)
@@ -566,14 +576,9 @@ static void recursive_create_edge_refs(pathfinding_data *pf_data, sector_link *l
 						{
 							new_edge_index = edge_index;
 						}
-						else
+						else if (collision_edge_get_next_edge_index(edge, surface_index) == edge_index)
 						{
-							bool surface_reversed = edge->surface_indices[1] == surface_index;
-
-							if (edge->edge_indices[surface_reversed] == edge_index)
-							{
-								new_edge_index = edge_index;
-							}
+							new_edge_index = edge_index;
 						}
 					}
 

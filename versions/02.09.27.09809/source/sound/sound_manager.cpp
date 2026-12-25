@@ -341,7 +341,9 @@ void sound_dispose(void)
 
 void sound_initialize_for_new_map(void)
 {
+#ifndef TAG_BUILD
 	cache_file_sound_definitions_initialize_for_new_map();
+#endif
 
 	g_sound_manager_globals->game_fade_scale = 1.0f;
 	g_sound_manager_globals->game_active = true;
@@ -403,7 +405,9 @@ void sound_dispose_from_old_map(void)
 		sound_debug_state();
 	}
 
+#ifndef TAG_BUILD
 	cache_file_sound_definitions_dispose_from_old_map();
+#endif
 	platform_sound_reset();
 }
 
@@ -1193,14 +1197,14 @@ static void sound_update_time(void)
 
 			if (g_sound_manager_globals->game_fade_timer == 0)
 			{
-				real fade_out_speed = g_sound_manager_globals->seconds_elapsed / FLOOR(g_sound_manager_globals->game_fade_out_time, k_valid_real_epsilon);
+				real fade_out_speed = g_sound_manager_globals->seconds_elapsed / MAX(k_valid_real_epsilon, g_sound_manager_globals->game_fade_out_time);
 
 				interpolate_scalar(&g_sound_manager_globals->game_fade_scale, 0.0f, fade_out_speed);
 			}
 		}
 		else if (!main_events_pending())
 		{
-			real fade_in_speed = g_sound_manager_globals->seconds_elapsed / FLOOR(g_sound_manager_globals->game_fade_in_time, k_valid_real_epsilon);
+			real fade_in_speed = g_sound_manager_globals->seconds_elapsed / MAX(k_valid_real_epsilon, g_sound_manager_globals->game_fade_in_time);
 
 			interpolate_scalar(&g_sound_manager_globals->game_fade_scale, 1.0f, fade_in_speed);
 			g_sound_manager_globals->game_fade_timer = NONE;
@@ -1322,13 +1326,13 @@ static e_sound_promotion_result sound_definition_promote(long definition_index, 
 	e_sound_promotion_result result = _sound_promotion_do;
 	s_cache_file_sound_definition *definition = sound_definition_get(definition_index);
 
-	match_assert(THIS_FILE, 1589, out_promotion_rule_index);
+	match_assert(THIS_FILE, 1599, out_promotion_rule_index);
 
 	s_sound_promotion_parameters *promotion = sound_definition_try_and_get_promotion_parameters(definition);
 
 	if (promotion)
 	{
-		match_assert(THIS_FILE, 1597, promotion->runtime_active_promotion_index==NONE || IN_RANGE(promotion->runtime_active_promotion_index, 0, promotion->rules.count-1));
+		match_assert(THIS_FILE, 1607, promotion->runtime_active_promotion_index==NONE || IN_RANGE(promotion->runtime_active_promotion_index, 0, promotion->rules.count-1));
 
 		if (promotion->runtime_suppression_timeout <= g_sound_manager_globals->render_time)
 		{
@@ -2179,7 +2183,7 @@ static short sound_find_best_channel(long sound_index, e_sound_event_stop_reason
 	long best_sound_index = NONE;
 	real sound_distance_squared = source_distance_squared(sound->listener_index, &sound->source);
 
-	match_assert(THIS_FILE, 2687, out_stop_reason);
+	match_assert(THIS_FILE, 2697, out_stop_reason);
 
 	*out_stop_reason = _sound_stopped_unknown;
 

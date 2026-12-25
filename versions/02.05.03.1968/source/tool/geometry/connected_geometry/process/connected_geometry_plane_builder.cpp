@@ -3841,7 +3841,7 @@ void connected_plane_builder::compact_final_planes()
 			quartiles[1] = 2 * multitri_plane_count / 4;
 			quartiles[2] = 3 * multitri_plane_count / 4;
 
-			diagnostics.multitri_average = (real)multitri_triangle_count / (real)multitri_plane_count;
+			diagnostics.multitri_average = ((real)multitri_triangle_count) / (real)multitri_plane_count;
 
 			for (triangle_count = 2; triangle_count <= maximum_triangle_count; triangle_count++)
 			{
@@ -3850,17 +3850,17 @@ void connected_plane_builder::compact_final_planes()
 
 				if (cumulative_count < quartiles[0] && new_cumulative_count >= quartiles[0])
 				{
-					diagnostics.multitri_lower_quartile = (real)(quartiles[0] - cumulative_count) / (real)plane_count + (real)triangle_count;
+					diagnostics.multitri_lower_quartile = ((real)(quartiles[0] - cumulative_count)) / (real)plane_count + (real)triangle_count;
 				}
 
 				if (cumulative_count < quartiles[1] && new_cumulative_count >= quartiles[1])
 				{
-					diagnostics.multitri_median = (real)(quartiles[1] - cumulative_count) / (real)plane_count + (real)triangle_count;
+					diagnostics.multitri_median = ((real)(quartiles[1] - cumulative_count)) / (real)plane_count + (real)triangle_count;
 				}
 
 				if (cumulative_count < quartiles[2] && new_cumulative_count >= quartiles[2])
 				{
-					diagnostics.multitri_upper_quartile = (real)(quartiles[2] - cumulative_count) / (real)plane_count + (real)triangle_count;
+					diagnostics.multitri_upper_quartile = ((real)(quartiles[2] - cumulative_count)) / (real)plane_count + (real)triangle_count;
 				}
 
 				cumulative_count = new_cumulative_count;

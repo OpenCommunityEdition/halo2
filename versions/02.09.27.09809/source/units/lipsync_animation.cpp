@@ -303,7 +303,7 @@ void lipsync_pack_data_for_frame(s_lipsync_packed_data *packed_data, long sound_
 					lipsync_unpack_key_data(header, first_key, &first_time, &first_weight);
 					lipsync_unpack_key_data(header, last_key, &last_time, &last_weight);
 
-					if (first_time >= time || track->key_count == 1)
+					if (time <= first_time || track->key_count == 1)
 					{
 						weight = first_weight;
 					}

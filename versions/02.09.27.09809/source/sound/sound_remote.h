@@ -55,6 +55,9 @@ struct s_set_alternate_sound_command
 
 bool process_remote_sound_command(long sound_command, void const *command_data, long command_length);
 bool send_remote_sound_command(long sound_command, void const *command_data, long command_length);
+#ifdef TAG_BUILD
+void remote_sound_set_tag_parameter(long tag_index, long parameter_type, long parameter_index, long parameter_subindex, real value0, real value1, real value2);
+#endif
 
 #ifdef TAG_BUILD
 /* tells the Xbox on the other side of the connection a value that changed in a tag */

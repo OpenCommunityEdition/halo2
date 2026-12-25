@@ -254,6 +254,9 @@ struct s_shader_parameter
 {
 	string_id name;
 	word type;
+#ifdef TAG_BUILD
+	word flags;
+#endif
 	tag_reference bitmap;
 	real value;
 	real_rgb_color color;

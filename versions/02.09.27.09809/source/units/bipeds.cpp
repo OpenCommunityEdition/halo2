@@ -1505,7 +1505,7 @@ static void biped_offset_first_person_camera(long biped_index, real_point3d *cam
 	match_assert_valid_real_point3d(THIS_FILE, 1951, camera_position);
 	valid_real_vector3d_axes2(camera_forward, camera_up);
 
-	if (biped_definition->biped.fp_camera_interpolation_end_angle > biped_definition->biped.fp_camera_interpolation_start_angle)
+	if (biped_definition->biped.fp_camera_interpolation_start_angle < biped_definition->biped.fp_camera_interpolation_end_angle)
 	{
 		real angle_range = biped_definition->biped.fp_camera_interpolation_end_angle - biped_definition->biped.fp_camera_interpolation_start_angle;
 
@@ -2792,7 +2792,7 @@ static bool biped_update_relaxation(long biped_index)
 		break;
 
 	default:
-		match_unreachable(THIS_FILE, 3581);
+		match_unreachable(THIS_FILE, 3583);
 		break;
 	}
 
@@ -3026,7 +3026,7 @@ static bool biped_bring_rigid_body_to_safe_position(long biped_index, real_point
 
 			{
 				real pivot_distance = magnitude3d(&safe_position_to_pivot_vector);
-				bool pivot_is_inside = safe_radius - k_safe_distance > pivot_distance ? true : false;
+				bool pivot_is_inside = pivot_distance < safe_radius - k_safe_distance ? true : false;
 				bool pivot_collided = false;
 				real_point3d safe_world_pivot_point = parent_world_pivot_point;
 
@@ -3034,7 +3034,7 @@ static bool biped_bring_rigid_body_to_safe_position(long biped_index, real_point
 				{
 					collision_log_begin_user(THIS_FILE, 3854, _collision_user_ragdoll);
 					pivot_collided = collision_test_vector(_collision_test_ragdoll_bring_inside_world_flags, safe_position, &safe_position_to_pivot_vector, biped_index, NONE, &collision);
-					collision_log_end_user(THIS_FILE, 3854);
+					collision_log_end_user(THIS_FILE, 3856);
 				}
 
 				if (pivot_collided)
@@ -3669,7 +3669,7 @@ static void biped_falling_danger(long biped_index)
 
 				collision_log_begin_user(THIS_FILE, 4508, _collision_user_bipeds);
 				found_surface = biped_find_surface(biped_index, NONE, NONE, 6.0f, NULL, global_down3d, &ground_point, NULL, NULL, NULL, NULL, NULL);
-				collision_log_end_user(THIS_FILE, 4507);
+				collision_log_end_user(THIS_FILE, 4510);
 
 				if (found_surface)
 				{
@@ -3757,7 +3757,7 @@ static void biped_vehicle_speech(long biped_index)
 						falling_to_our_deaths = false;
 					}
 				}
-				collision_log_end_user(THIS_FILE, 4609);
+				collision_log_end_user(THIS_FILE, 4612);
 
 				if (biped->unit.actor_index != NONE)
 				{
@@ -4339,7 +4339,7 @@ bool biped_jump(long biped_index)
 			}
 
 			existing_jump_magnitude = dot_product3d(&relative_velocity, &biped->object.up);
-			if (jump_magnitude > existing_jump_magnitude)
+			if (existing_jump_magnitude < jump_magnitude)
 			{
 				point_from_line3d((real_point3d *)&new_velocity, &biped->object.up, jump_magnitude - existing_jump_magnitude, (real_point3d *)&new_velocity);
 			}
@@ -4596,7 +4596,7 @@ static void biped_make_footstep(long biped_index, e_effect_type effect_type, e_c
 		}
 	}
 
-	collision_log_end_user(THIS_FILE, 5631);
+	collision_log_end_user(THIS_FILE, 5635);
 }
 
 void biped_handle_footfall_events(long biped_index, real event_scale, s_animation_key_event const *key_event)
@@ -4727,7 +4727,7 @@ void biped_impulse_vehicle_seat(long biped_index, e_biped_seat_impulse_type bipe
 				acceleration_scale = vehicle_defintion->vehicle.seat_entrance_acceleration_scale;
 				break;
 			default:
-				match_unreachable(THIS_FILE, 5780);
+				match_unreachable(THIS_FILE, 5784);
 				break;
 			}
 
@@ -4833,9 +4833,9 @@ bool biped_test_position(long biped_index, real_point3d const *position)
 	}
 	else
 	{
-		match_assert(THIS_FILE, 5891, shape->getType()==HK_SHAPE_TRANSFORM);
+		match_assert(THIS_FILE, 5895, shape->getType()==HK_SHAPE_TRANSFORM);
 		hkTransformShape const *transform_shape = static_cast<hkTransformShape const *>(shape);
-		match_assert(THIS_FILE, 5893, transform_shape->getChildShape()->getType()==HK_SHAPE_SPHERE);
+		match_assert(THIS_FILE, 5897, transform_shape->getChildShape()->getType()==HK_SHAPE_SPHERE);
 		hkSphereShape const *sphere = static_cast<hkSphereShape const *>(transform_shape->getChildShape());
 		hkSphereShape inset_sphere_shape(sphere->getRadius() - radius_inset);
 		hkTransformShape inset_sphere_transform(&inset_sphere_shape);
@@ -4952,7 +4952,7 @@ void biped_enter_default_physics(long biped_index)
 		biped_enter_dead_physics(biped_index);
 		break;
 	default:
-		match_unreachable(THIS_FILE, 6040);
+		match_unreachable(THIS_FILE, 6044);
 		break;
 	}
 }

@@ -962,7 +962,7 @@ static bool creature_try_to_impact(long creature_index)
 						&& collision.type == _collision_result_object
 						&& object_get_type(collision.object_index) == _object_type_biped)
 					{
-						if (closest_collision_t > collision.t)
+						if (collision.t < closest_collision_t)
 						{
 							impact_biped_index = collision.object_index;
 							impact_node_index = collision.node_index;

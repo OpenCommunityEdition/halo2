@@ -170,22 +170,13 @@ unsigned char sound_file_wave_info_get(s_file_reference *file, sound_file_info *
 
 					if (file_read_from_position(file, offset, sizeof(format_info), false, &format_info))
 					{
-						if (format_info.samples_per_second == 11025
-							|| format_info.samples_per_second == 22050
-							|| format_info.samples_per_second == 44100)
-						{
-							info->samples_per_second = format_info.samples_per_second;
-							info->channel_count = format_info.channel_count;
-							info->significant_bits_per_sample = format_info.bits_per_sample;
+						info->samples_per_second = format_info.samples_per_second;
+						info->channel_count = format_info.channel_count;
+						info->significant_bits_per_sample = format_info.bits_per_sample;
 
-							if (format_info.format_tag == WAVE_FORMAT_TAG_PCM)
-							{
-								success = true;
-							}
-						}
-						else
+						if (format_info.format_tag == WAVE_FORMAT_TAG_PCM)
 						{
-							info->samples_per_second = NONE;
+							success = true;
 						}
 					}
 
@@ -270,6 +261,6 @@ void sound_file_wave_format(sound_file_info const *info, long *size, void *buffe
 	}
 	else
 	{
-		match_assert(THIS_FILE, 283, info->significant_bits_per_sample==16);
+		match_assert(THIS_FILE, 277, info->significant_bits_per_sample==16);
 	}
 }

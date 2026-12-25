@@ -61,7 +61,7 @@ field_dialog::field_dialog() :
 	m_next_field_dialog(NULL),
 	m_field_parent(NULL)
 {
-	m_field_info = NULL;
+	field_info = NULL;
 	m_tool_tip = new CToolTipCtrl;
 	m_created = FALSE;
 	m_static_text_count = 0;
@@ -74,7 +74,7 @@ field_dialog::~field_dialog()
 
 bool field_dialog::reset_field_info(field_information* field_info)
 {
-	m_field_info = field_info;
+	this->field_info = field_info;
 	update(FALSE);
 
 	return true;

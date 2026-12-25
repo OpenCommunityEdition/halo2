@@ -67,12 +67,12 @@ protected:
 
 	const tag_reference_definition* get_definition() const
 	{
-		return (const tag_reference_definition*)m_field_info->field->definition;
+		return (const tag_reference_definition*)field_info->field->definition;
 	}
 
 	tag_reference* get_reference() const
 	{
-		return (tag_reference*)m_field_info->address;
+		return (tag_reference*)field_info->address;
 	}
 
 	short build_groups(short maximum_group_count, const tag_group** const groups);

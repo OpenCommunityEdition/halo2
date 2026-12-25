@@ -18,10 +18,10 @@ public:
 	enum { IDD = IDD_HIERARCHY_DIALOG_BAR };
 
 	BEGIN_MSG_MAP(CHierarchyDialogBar)
-		COMMAND_HANDLER(IDC_NEW_INSTANCE, BN_CLICKED, OnButtonClick)
-		COMMAND_HANDLER(IDC_DELETE_INSTANCE, BN_CLICKED, OnButtonClick)
-		COMMAND_HANDLER(IDC_GO_TO_SELECTION, BN_CLICKED, OnButtonClick)
-		COMMAND_HANDLER(IDC_EDIT_TYPES, BN_CLICKED, OnButtonClick)
+		COMMAND_HANDLER(IDC_HIERARCHY_ADD, BN_CLICKED, OnButtonClick)
+		COMMAND_HANDLER(IDC_HIERARCHY_DELETE, BN_CLICKED, OnButtonClick)
+		COMMAND_HANDLER(IDC_HIERARCHY_GO_TO_SELECTION, BN_CLICKED, OnButtonClick)
+		COMMAND_HANDLER(IDC_HIERARCHY_EDIT_TYPES, BN_CLICKED, OnButtonClick)
 	END_MSG_MAP()
 
 	LRESULT OnButtonClick(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
@@ -30,17 +30,17 @@ public:
 
 		switch (wID)
 		{
-		case IDC_NEW_INSTANCE:
-			notify_code = ID_NEW_INSTANCE;
+		case IDC_HIERARCHY_ADD:
+			notify_code = ID_HIERARCHY_ADD;
 			break;
-		case IDC_DELETE_INSTANCE:
-			notify_code = ID_DELETE_INSTANCE;
+		case IDC_HIERARCHY_DELETE:
+			notify_code = ID_HIERARCHY_DELETE;
 			break;
-		case IDC_GO_TO_SELECTION:
-			notify_code = ID_GO_TO_SELECTION;
+		case IDC_HIERARCHY_GO_TO_SELECTION:
+			notify_code = ID_HIERARCHY_GO_TO_SELECTION;
 			break;
-		case IDC_EDIT_TYPES:
-			notify_code = ID_EDIT_TYPES;
+		case IDC_HIERARCHY_EDIT_TYPES:
+			notify_code = ID_HIERARCHY_EDIT_TYPES;
 			break;
 		default:
 			match_vassert("..\\..\\source\\sapien\\hierarchy_frame.h", 46, 0, "notify_code");
@@ -86,9 +86,9 @@ public:
 		MESSAGE_HANDLER(WM_DESTROY, OnDestroy)
 		MESSAGE_HANDLER(WM_CLOSE, OnClose)
 		MESSAGE_HANDLER(WM_FORWARDMSG, OnForwardMsg)
-		COMMAND_ID_HANDLER(ID_NEW_INSTANCE, m_view.OnAddItem)
-		COMMAND_ID_HANDLER(ID_DELETE_INSTANCE, m_view.OnDelete)
-		COMMAND_ID_HANDLER(ID_EDIT_TYPES, m_view.OnEditTypes)
+		COMMAND_ID_HANDLER(ID_HIERARCHY_ADD, m_view.OnAddItem)
+		COMMAND_ID_HANDLER(ID_HIERARCHY_DELETE, m_view.OnDelete)
+		COMMAND_ID_HANDLER(ID_HIERARCHY_EDIT_TYPES, m_view.OnEditTypes)
 		COMMAND_ID_HANDLER(ID_EDIT_COPY, m_view.OnEditCommand)
 		COMMAND_ID_HANDLER(ID_EDIT_CUT, m_view.OnEditCommand)
 		COMMAND_ID_HANDLER(ID_EDIT_PASTE, m_view.OnEditCommand)
@@ -101,8 +101,8 @@ public:
 		load_window_pref(*this);
 		m_dialog_bar.Create(m_hWnd);
 		SetWindowText("Hierarchy view");
-		::EnableWindow(m_dialog_bar.GetDlgItem(IDC_NEW_INSTANCE), FALSE);
-		::EnableWindow(m_dialog_bar.GetDlgItem(IDC_DELETE_INSTANCE), FALSE);
+		::EnableWindow(m_dialog_bar.GetDlgItem(IDC_HIERARCHY_ADD), FALSE);
+		::EnableWindow(m_dialog_bar.GetDlgItem(IDC_HIERARCHY_DELETE), FALSE);
 		CreateSimpleReBar(ATL_SIMPLE_REBAR_NOBORDER_STYLE);
 		AddSimpleReBarBand(m_dialog_bar);
 		CreateSimpleStatusBar();
@@ -112,7 +112,10 @@ public:
 		UIAddToolBar(m_toolbar);
 		UISetCheck(ATL_IDW_TOOLBAR, TRUE);
 		UISetCheck(ATL_IDW_STATUS_BAR, TRUE);
-		_Module.GetMessageLoop()->AddMessageFilter(this);
+
+		CMessageLoop *message_loop = _Module.GetMessageLoop();
+
+		message_loop->AddMessageFilter(this);
 		m_hAccel = LoadAccelerators(_Module.GetResourceInstance(), MAKEINTRESOURCE(IDR_HIERARCHYFRAME));
 		global_editor_facade->add_view(&m_view);
 

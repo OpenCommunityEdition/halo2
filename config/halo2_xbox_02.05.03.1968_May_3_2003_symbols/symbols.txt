@@ -597,3 +597,15 @@ _render_debug_globals = 0x00E8ABA4 render_debug.obj size:0x14
 ?quadrilateral_compute_center@@YAXPBTreal_point3d@@000PAT1@@Z = 0x00138F60 render_debug.obj
 ?polygon_compute_center@@YAXPBTreal_point3d@@JPAT1@@Z = 0x00138FC0 render_debug.obj
 ?render@@3Urender_parameters@@A = 0x00AA5B20 render.obj size:0x1AC
+?collision_log_store_period@@YAXF@Z = 0x0010ED50 collision_usage.obj
+?collision_log_format_usage@@YAXPBUcollision_log@@PAD@Z = 0x0010F830 collision_usage.obj
+?collision_log_get_current_user@@YAFF@Z = 0x0010F970 collision_usage.obj
+
+# collision_usage.obj
+?global_collision_user_names@@3PAPBDA = 0x007E9160 collision_usage.obj size:0x5C
+?global_collision_log_enable@@3_NA = 0x007E91C0 collision_usage.obj size:0x1
+?collision_usage_buffer@@3PAUcollision_period@@A = 0x00D6BFC8 collision_usage.obj size:0x3020
+?collision_usage_current@@3Ucollision_period@@A = 0x00D6EFE8 collision_usage.obj size:0xC08
+?global_current_collision_users@@3PAFA = 0x00D6FC00 collision_usage.obj size:0x40
+outside 0x00D6FBEE collision_usage.obj ?global_collision_periods@@3PAFA -0x2
+outside 0x00D6FBFE collision_usage.obj ?global_current_collision_users@@3PAFA -0x2

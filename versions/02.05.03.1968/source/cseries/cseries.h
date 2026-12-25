@@ -61,7 +61,9 @@ typedef float real;
 #define stricmp csstricmp
 #ifdef DEBUG
 #define memcmp csmemcmp
+#define strcat strcat_debug
 #define strcmp strcmp_debug
+#define strcpy strcpy_debug
 #define strlen strlen_debug
 #define strncmp strncmp_debug
 #define strncpy strncpy_debug
@@ -70,7 +72,9 @@ typedef float real;
 #define csmemcpy memcpy
 #define csmemmove memmove
 #define csmemset memset
+#define strcat_debug strcat
 #define strcmp_debug strcmp
+#define strcpy_debug strcpy
 #define strlen_debug strlen
 #define strncat_debug strncat
 #define strncmp_debug strncmp
@@ -261,7 +265,9 @@ extern "C"
 	int strncmp_debug(char const *s1, char const *s2, unsigned int size);
 	char *strncat_debug(char *s1, char const *s2, unsigned int size);
 	char *strtok_debug(char *s, char const *delimiters);
+	char *strcat_debug(char *s1, char const *s2);
 	int strcmp_debug(char const *s1, char const *s2);
+	char *strcpy_debug(char *s1, char const *s2);
 	char *strncpy_debug(char *s1, char const *s2, unsigned int size);
 }
 #endif

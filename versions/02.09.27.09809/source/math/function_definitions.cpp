@@ -39,6 +39,7 @@ struct s_function_definition_internal
 	union
 	{
 		unsigned long m_colors[c_function_definition::k_maximum_colors_per_function_field];
+		real m_constants[c_function_definition::k_maximum_graph_count];
 		struct
 		{
 			real m_clamp_range_min;
@@ -814,14 +815,10 @@ bool c_function_definition::is_constant(void) const
 
 			values += 4;
 			constant_range = constant_range && realcmp(values[3], values[2]);
-			constant_function = constant_function
-				&& (internal->m_function_index[1] == _periodic_function_one || internal->m_function_index[1] == _periodic_function_zero);
-			result = (constant_range && realcmp(values[3], value)) || constant_function;
+			constant_function = constant_function && (internal->m_function_index[1] == _periodic_function_one || internal->m_function_index[1] == _periodic_function_zero);
+			constant_range = constant_range && realcmp(values[3], value);
 		}
-		else
-		{
-			result = constant_range || constant_function;
-		}
+		result = constant_range || constant_function;
 	}
 	break;
 	case _function_type_linear:
@@ -933,7 +930,7 @@ real c_function_definition::get_constant(unsigned char graph_index) const
 	{
 	case _function_type_constant:
 	{
-		result = internal->get_data()[graph_index];
+		result = internal->m_constants[graph_index];
 	}
 	break;
 	default:
@@ -1256,7 +1253,7 @@ void c_function_definition::set_constant(unsigned char graph_index, real constan
 	{
 	case _function_type_constant:
 	{
-		internal->get_data()[graph_index] = constant;
+		internal->m_constants[graph_index] = constant;
 	}
 	break;
 	default:
@@ -1622,16 +1619,25 @@ void c_function_definition::calc_default_values(void)
 
 		switch (internal->m_function_type)
 		{
-		case _function_type_constant:
-		{
-			values[0] = 1.0f;
-		}
-		break;
 		case _function_type_transition:
 		{
 			values[0] = 0.0f;
 			values[1] = 1.0f;
 			internal->m_function_index[graph_index] = 0;
+		}
+		break;
+		case _function_type_exponent:
+		{
+			values[0] = 0.0f;
+			values[1] = 1.0f;
+			values[2] = 5.0f;
+			internal->m_function_index[graph_index] = 0;
+		}
+		break;
+		case _function_type_multi_linear_key:
+		case _function_type_multi_spline:
+		{
+			internal->m_control_point_count[graph_index] = 0;
 		}
 		break;
 		case _function_type_periodic:
@@ -1674,18 +1680,9 @@ void c_function_definition::calc_default_values(void)
 			values[1] = 1.0f;
 		}
 		break;
-		case _function_type_exponent:
+		case _function_type_constant:
 		{
-			values[0] = 0.0f;
-			values[1] = 1.0f;
-			values[2] = 5.0f;
-			internal->m_function_index[graph_index] = 0;
-		}
-		break;
-		case _function_type_multi_linear_key:
-		case _function_type_multi_spline:
-		{
-			internal->m_control_point_count[graph_index] = 0;
+			values[0] = 1.0f;
 		}
 		break;
 		}

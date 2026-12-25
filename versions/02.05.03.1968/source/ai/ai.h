@@ -134,7 +134,7 @@ void ai_handle_allegiance_status_changed(short team1_index, short team2_index, b
 void ai_update_team_status(void);
 void ai_handle_bump(long biped_index, long object_index, real_vector3d const *old_velocity);
 void ai_handle_damage(long unit_index, long damage_owner_object_index, short damage_category, real fraction, real_vector3d const *damage_velocity, bool delayed);
-void ai_handle_stun(long unit_index, real stun, real_vector3d const *damage_velocity);
+void ai_handle_stun(long unit_index, real stun, real_vector3d *damage_velocity);
 void ai_create_mounted_weapons_for_unit(long unit_index);
 void ai_handle_deleted_object(long deleted_object_index);
 void ai_reset(void);

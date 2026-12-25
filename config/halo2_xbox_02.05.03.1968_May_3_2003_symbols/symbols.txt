@@ -2532,3 +2532,6 @@ _rasterizer_vertex_declaration_table = 0x0071CFD0 rasterizer_vertex_definitions.
 _k_global_material_index_none = 0x0070FC48 damage.obj size:0x4
 ?global_damage_control_flags@@3JA = 0x007F0FC4 damage.obj size:0x4
 ?profile_section_object_damage_aftermath@?1??object_damage_aftermath@@YAXJPAUdamage_data@@KMMF@Z@4Uprofile_section@@A = 0x007F15C0 damage.obj size:0x5F8
+
+# damage.obj
+?profile_section_object_cause_damage@?1??object_cause_damage@@YAXPAUdamage_data@@JFFFPBTreal_vector3d@@@Z@4Uprofile_section@@A = 0x007F0FC8 damage.obj size:0x5F8

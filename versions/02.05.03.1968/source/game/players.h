@@ -107,7 +107,7 @@ struct s_player_information
 #define USER_GET_UNIT_INDEX(user_index) \
 	(players_user_is_active(user_index) ? player_get(player_index_from_user_index(user_index))->unit_index : NONE)
 #define USER_INDEX_FROM_UNIT_INDEX(unit_index) \
-	(player_index_from_unit_index(unit_index) == NONE ? NONE : player_get(player_index_from_unit_index(unit_index))->local_player_index)
+	(player_index_from_unit_index(unit_index) == NONE ? NONE : player_get(player_index_from_unit_index(unit_index))->user_index)
 
 #define player_try_and_get(index) ((player_datum *)datum_try_and_get(player_data, index))
 

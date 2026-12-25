@@ -12796,3 +12796,35 @@ _compound_to_single_field_map_values = 0x007B0830 text_list_grid_field_editor.ob
 ?cell@?BC@??GetCell@CGridCtrl@@UBEPAVCGridCellBase@@HH@Z@4VCGridCell@@A = 0x0082B360 GridCtrl.obj size:0x34
 ?gvdi@?6??GetCell@CGridCtrl@@UBEPAVCGridCellBase@@HH@Z@4UtagGV_DISPINFO@@A = 0x0082B398 GridCtrl.obj size:0x74
 ??_B?6??GetCell@CGridCtrl@@UBEPAVCGridCellBase@@HH@Z@56 = 0x0082B40C GridCtrl.obj size:0x4
+# function_dialog_id_lists.obj
+_function_ids1 = 0x006CD50C function_dialog_id_lists.obj size:0x18
+_function_ids2 = 0x006CD524 function_dialog_id_lists.obj size:0x18
+_periodic_ids1 = 0x006CD53C function_dialog_id_lists.obj size:0x10
+_periodic_ids2 = 0x006CD54C function_dialog_id_lists.obj size:0x10
+_control_point_ids = 0x006CD55C function_dialog_id_lists.obj size:0x10
+_clamp_ids = 0x006CD56C function_dialog_id_lists.obj size:0x8
+_input_value_ids = 0x006CD574 function_dialog_id_lists.obj size:0x8
+_input_value_range_ids = 0x006CD57C function_dialog_id_lists.obj size:0x8
+_output_op_ids = 0x006CD584 function_dialog_id_lists.obj size:0x8
+_output_modifier_ids = 0x006CD58C function_dialog_id_lists.obj size:0x4
+?k_output_modifier_id_list@c_function_dialog@@0Vc_dialog_control_list@@B = 0x006CD5D8 function_dialog_id_lists.obj size:0x8
+
+# real_plane3d_dialog.obj
+?messageMap@real_plane3d_dialog@@1UAFX_MSGMAP@@B = 0x006C707C real_plane3d_dialog.obj size:0x8
+_k_2pi = 0x006C7130 real_plane3d_dialog.obj size:0x4
+_k_pi = 0x006C7134 real_plane3d_dialog.obj size:0x4
+_k_half_pi = 0x006C7138 real_plane3d_dialog.obj size:0x4
+_k_quarter_pi = 0x006C713C real_plane3d_dialog.obj size:0x4
+_k_one_over_root2 = 0x006C7140 real_plane3d_dialog.obj size:0x4
+_k_cosine30 = 0x006C7144 real_plane3d_dialog.obj size:0x4
+_k_sine30 = 0x006C7148 real_plane3d_dialog.obj size:0x4
+??_R2real_plane3d_dialog@@8 = 0x00795BFC real_plane3d_dialog.obj size:0x1D
+??_R0?AVreal_plane3d_dialog@@@8 = 0x007B15E0 real_plane3d_dialog.obj size:0x22
+_k_cosine45 = 0x0082B6B8 real_plane3d_dialog.obj size:0x4
+_k_sine45 = 0x0082B6BC real_plane3d_dialog.obj size:0x4
+_k_cosine60 = 0x0082B6C0 real_plane3d_dialog.obj size:0x4
+_k_sine60 = 0x0082B6C4 real_plane3d_dialog.obj size:0x4
+_k_full_circle = 0x0082B6C8 real_plane3d_dialog.obj size:0x4
+_k_half_circle = 0x0082B6CC real_plane3d_dialog.obj size:0x4
+_k_quarter_circle = 0x0082B6D0 real_plane3d_dialog.obj size:0x4
+_k_eighth_circle = 0x0082B6D4 real_plane3d_dialog.obj size:0x4

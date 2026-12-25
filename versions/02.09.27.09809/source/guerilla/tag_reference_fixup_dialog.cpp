@@ -4,6 +4,7 @@
 #include "cseries/cseries.h"
 #include "cseries/progress.h"
 #include "guerilla/tag_reference_fixup_dialog.h"
+#include "guerilla/tag_utilities.h"
 #include "guerilla/PropTree.h"
 #include "guerilla/PropTreeItemStatic.h"
 #include "guerilla/PropTreeItemTagList.h"
@@ -34,7 +35,7 @@ void tag_reference_fixup_dialog::OnDumpToFile()
 		const c_tag_description& reference = m_invalid_references[index];
 
 		progress_update_with_description(index, count, reference.name);
-		fprintf(file.m_pStream, "%s %s: %s\n", tag_group_get(reference.group_tag)->name, reference.name, item->GetInfoText());
+		fprintf(file.m_pStream, "%s %s: %s\n", tag_group_get_name(reference.group_tag), reference.name, item->GetInfoText());
 		progress_update_with_description(index + 1, count, reference.name);
 	}
 	progress_done();
@@ -88,7 +89,7 @@ void tag_reference_fixup_dialog::OnOK()
 			for (std::set<c_tag_description>::const_iterator tag = failed_tags.begin(); tag != end; ++tag)
 			{
 				tag_names += "\t";
-				tag_names += tag_group_get(tag->group_tag)->name;
+				tag_names += tag_group_get_name(tag->group_tag);
 				tag_names += " ";
 				tag_names += tag->name;
 				tag_names += "\n";
@@ -189,7 +190,7 @@ void tag_reference_fixup_dialog::initialize_property_tree(CPropTree* property_tr
 		property_tree->InsertItem(item, m_root_item);
 		item->HasCheckBox(NULL, TRUE);
 		item->Check(FALSE);
-		item->SetLabelText(CString(tag_group_get(reference.group_tag)->name) + " " + reference.name);
+		item->SetLabelText(tag_group_get_name(reference.group_tag) + " " + reference.name);
 		item->CreateComboBox(WS_CHILD | WS_VSCROLL | CBS_DROPDOWNLIST, NULL);
 
 		long matching_reference_count = matching_references.size();
@@ -215,7 +216,7 @@ void tag_reference_fixup_dialog::initialize_property_tree(CPropTree* property_tr
 				const c_tag_description& referrent = referrent_tags.at(referrent_index);
 
 				info_text += "   ";
-				info_text += tag_group_get(referrent.group_tag)->name;
+				info_text += tag_group_get_name(referrent.group_tag);
 				info_text += ' ';
 				info_text += referrent.name;
 				info_text += '\n';

@@ -13,7 +13,7 @@ public:
 	virtual ~transparent_static();
 
 	void set_single_line(BOOL single_line);
-	short get_preferred_height();
+	int get_preferred_height();
 
 	virtual WNDPROC* GetSuperWndProcAddr();
 

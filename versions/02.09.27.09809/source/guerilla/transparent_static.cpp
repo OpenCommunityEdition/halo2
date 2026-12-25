@@ -99,7 +99,7 @@ void transparent_static::set_single_line(BOOL single_line)
 	m_single_line = single_line;
 }
 
-short transparent_static::get_preferred_height()
+int transparent_static::get_preferred_height()
 {
 	CPaintDC dc(this);
 	CString text;
@@ -112,7 +112,7 @@ short transparent_static::get_preferred_height()
 
 	COLORREF old_color = dc.SetTextColor(GetSysColor(COLOR_WINDOWTEXT));
 	CFont* old_font = dc.SelectObject(m_font);
-	short height = dc.DrawTextEx((LPTSTR)(LPCTSTR)text, -1, &rect, m_single_line ? DT_WORDBREAK | DT_VCENTER | DT_SINGLELINE | DT_CALCRECT : DT_WORDBREAK | DT_VCENTER | DT_CALCRECT, NULL);
+	int height = dc.DrawTextEx((LPTSTR)(LPCTSTR)text, -1, &rect, m_single_line ? DT_WORDBREAK | DT_VCENTER | DT_SINGLELINE | DT_CALCRECT : DT_WORDBREAK | DT_VCENTER | DT_CALCRECT, NULL);
 
 	dc.SelectObject(old_font);
 	dc.SetTextColor(old_color);

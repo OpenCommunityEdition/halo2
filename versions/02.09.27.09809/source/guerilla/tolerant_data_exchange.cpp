@@ -159,6 +159,19 @@ void AFXAPI TolerantDDX_Text(CDataExchange* pDX, int nIDC, short& value)
 	}
 }
 
+void AFXAPI TolerantDDX_Text(CDataExchange* pDX, int nIDC, int& value)
+{
+	if (pDX->m_bSaveAndValidate)
+	{
+		value = 0;
+		TolerantAfx_DDX_TextWithFormat(pDX, nIDC, _T("%d"), AFX_IDP_PARSE_INT, &value);
+	}
+	else
+	{
+		TolerantAfx_DDX_TextWithFormat(pDX, nIDC, _T("%d"), AFX_IDP_PARSE_INT, value);
+	}
+}
+
 void AFXAPI TolerantDDX_Text(CDataExchange* pDX, int nIDC, long& value)
 {
 	if (pDX->m_bSaveAndValidate)

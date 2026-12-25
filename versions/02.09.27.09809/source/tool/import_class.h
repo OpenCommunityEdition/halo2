@@ -17,7 +17,8 @@ enum import_argument_type
 	_import_argument_unused8,
 	_import_argument_string,
 	_import_argument_enum,
-	_import_argument_options
+	_import_argument_options,
+	_import_argument_flag
 };
 
 /* ---------- macros */

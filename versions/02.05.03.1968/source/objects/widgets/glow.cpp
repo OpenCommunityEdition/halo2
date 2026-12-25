@@ -843,7 +843,7 @@ static glow_particle *glow_trailing_particle_new(glow_datum *glow)
 		particle->initial_size = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 1029, definition->particle_size_lower_bound, definition->particle_size_upper_bound);
 		particle->initial_size = particle->initial_size / glow->bitmap_dimension;
 		particle->lifetime = (short)(definition->trailing_particle_lifetime * TICKS_PER_SECOND);
-		scale = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 1034, 0.0f, 1.0f);
+		scale = (_real_random_range(get_global_local_random_seed_address(), THIS_FILE, 1034, 0.0f, 1.0f));
 		particle->color.alpha = 1.0f;
 		particle->color.red = (definition->color_bound_1.red - definition->color_bound_0.red) * scale + definition->color_bound_0.red;
 		particle->color.green = (definition->color_bound_1.green - definition->color_bound_0.green) * scale + definition->color_bound_0.green;

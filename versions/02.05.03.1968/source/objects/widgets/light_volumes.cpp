@@ -247,7 +247,7 @@ void light_volume_render(long object_index, long widget_index)
 							&frame->color_hither.rgb,
 							&frame->color_yon.rgb,
 							color_gradient);
-						color.alpha = (1.0f - brightness_gradient) * frame->color_hither.alpha + brightness_gradient * frame->color_yon.alpha;
+						color.alpha = ((1.0f - brightness_gradient) * frame->color_hither.alpha + brightness_gradient * frame->color_yon.alpha);
 						color.alpha *= brightness_scale;
 						rasterizer_widget_draw_sprite3d(&position, radius, NULL, 0.0f, real_argb_color_to_pixel32(&color));
 					}

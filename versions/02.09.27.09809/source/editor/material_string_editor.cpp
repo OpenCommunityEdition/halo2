@@ -19,7 +19,12 @@
 /* ---------- constants */
 
 #define THIS_FILE "\\halo2\\source\\editor\\material_string_editor.cpp"
-#define MATERIAL_STRING_MENU_FLAG 0x80000000
+
+/* an item is the index of a string and this bit, if it has children */
+enum
+{
+	_material_string_item_menu_bit = 31
+};
 
 enum
 {
@@ -63,7 +68,7 @@ c_material_string_editor g_material_string_editor;
 
 static inline long material_string_item_get_index(long item)
 {
-	return item == NONE ? 0 : item & ~MATERIAL_STRING_MENU_FLAG;
+	return item == NONE ? 0 : item & ~FLAG(_material_string_item_menu_bit);
 }
 
 /* frees the strings before the memory of the program is checked */
@@ -82,47 +87,48 @@ void c_material_string_editor::dispose(void)
 {
 }
 
-bool c_material_string_editor::is_menu(long item) const
+long c_material_string_editor::get_item_type(long item) const
 {
-	return TEST_MASK(item, MATERIAL_STRING_MENU_FLAG);
+	return TEST_FLAG(item, _material_string_item_menu_bit) ? _tag_string_item_group : _tag_string_item_string;
 }
 
 long c_material_string_editor::get_child_count(long item) const
 {
-	long child_count = 0;
-	bool is_menu = (item & MATERIAL_STRING_MENU_FLAG) != 0;
+	bool is_menu = TEST_FLAG(item, _material_string_item_menu_bit);
 	long index = material_string_item_get_index(item);
 	long self_count = item != NONE ? 1 : 0;
 
 	if (is_menu && IN_RANGE(index, 0, strings.count - 1))
 	{
-		child_count = strings.get_element(index)->child_count + self_count;
+		return strings.get_element(index)->child_count + self_count;
 	}
 
-	return child_count;
+	return 0;
 }
 
 long c_material_string_editor::get_child(long item, long child_index) const
 {
-	bool is_menu = (item & MATERIAL_STRING_MENU_FLAG) != 0;
+	bool is_menu = TEST_FLAG(item, _material_string_item_menu_bit);
 	long index;
+	long self_count;
 	long result;
 	bool has_children;
 
 	match_assert(THIS_FILE, 268, is_menu);
 
 	index = material_string_item_get_index(item);
+	self_count = item != NONE ? 1 : 0;
 	if (child_index == 0 && item != NONE)
 	{
 		result = index;
 	}
 	else
 	{
-		result = strings.get_element(index)->first_child_index - (item != NONE ? 1 : 0) + child_index;
+		result = strings.get_element(index)->first_child_index - self_count + child_index;
 	}
 	has_children = result != index && strings.get_element(result)->child_count > 0;
 
-	return (result & ~MATERIAL_STRING_MENU_FLAG) | (has_children ? MATERIAL_STRING_MENU_FLAG : 0);
+	return (result & ~FLAG(_material_string_item_menu_bit)) | (has_children ? FLAG(_material_string_item_menu_bit) : 0);
 }
 
 bool c_material_string_editor::get_string(long item, char *string, unsigned long size) const
@@ -159,7 +165,11 @@ void c_material_string_editor::initialize(long tag_index)
 	}
 
 	/* only when the globals changed */
-	if (strings.count)
+	if (strings.count == 0)
+	{
+		get_current_file_time(&current_modification_date);
+	}
+	else
 	{
 		s_file_reference file;
 
@@ -169,10 +179,6 @@ void c_material_string_editor::initialize(long tag_index)
 		{
 			return;
 		}
-	}
-	else
-	{
-		get_current_file_time(&current_modification_date);
 	}
 
 	globals_index = tag_load(GAME_GLOBALS_DEFINITION_TAG, "globals\\globals", FLAG(_tag_load_without_children_bit) | FLAG(_tag_load_orphan_bit));

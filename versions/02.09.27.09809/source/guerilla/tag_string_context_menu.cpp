@@ -21,13 +21,13 @@ c_string_context_menu::c_string_context_menu(long tag_index, CWnd* parent, CPoin
 	c_dynamic_context_menu(parent, position),
 	m_string_editor(string_editor)
 {
-	m_string_editor->begin(tag_index);
+	m_string_editor->initialize(tag_index);
 	add_items(NONE, get_menu());
 }
 
 c_string_context_menu::~c_string_context_menu()
 {
-	m_string_editor->end();
+	m_string_editor->dispose();
 }
 
 void c_string_context_menu::track()
@@ -50,17 +50,17 @@ void c_string_context_menu::on_open_submenu(CMenu* menu, long data, UINT index)
 
 void c_string_context_menu::on_select(long data)
 {
-	m_string_editor->get_item_string(data, m_string.GetBuffer(MAXIMUM_MENU_STRING_LENGTH), MAXIMUM_MENU_STRING_LENGTH);
+	m_string_editor->get_string(data, m_string.GetBuffer(MAXIMUM_MENU_STRING_LENGTH), MAXIMUM_MENU_STRING_LENGTH);
 	m_string.ReleaseBuffer();
 }
 
 void c_string_context_menu::add_items(long parent_item, CMenu* menu)
 {
-	long item_count = m_string_editor->get_item_count(parent_item);
+	long item_count = m_string_editor->get_child_count(parent_item);
 
 	for (long index = 0; index < item_count; index++)
 	{
-		long item = m_string_editor->get_item(parent_item, index);
+		long item = m_string_editor->get_child(parent_item, index);
 		long type = m_string_editor->get_item_type(item);
 
 		switch (type)
@@ -70,7 +70,7 @@ void c_string_context_menu::add_items(long parent_item, CMenu* menu)
 			{
 				CString string;
 
-				m_string_editor->get_item_string(item, string.GetBuffer(MAXIMUM_MENU_STRING_LENGTH), MAXIMUM_MENU_STRING_LENGTH);
+				m_string_editor->get_string(item, string.GetBuffer(MAXIMUM_MENU_STRING_LENGTH), MAXIMUM_MENU_STRING_LENGTH);
 				string.ReleaseBuffer();
 
 				switch (type)

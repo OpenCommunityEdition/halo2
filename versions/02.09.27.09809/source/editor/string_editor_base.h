@@ -6,6 +6,7 @@
 
 #include "cseries/cseries.h"
 #include "memory/array.h"
+#include "tag_files/tag_string_editor.h"
 
 #ifdef TAG_BUILD
 
@@ -36,14 +37,12 @@ The strings that an editor offers for a field of a tag, in a hierarchy of menus.
 The names of the class and of its members are not known.
 An item is the index of an entry, with the topmost bit for a menu; NONE is the root.
 */
-class c_string_editor_base
+class c_string_editor_base : public c_tag_string_editor
 {
 public:
-	virtual void initialize(long tag_index) = 0;
-	virtual void dispose(void) = 0;
 	virtual long get_child_count(long item) const;
 	virtual long get_child(long item, long child_index) const;
-	virtual bool is_menu(long item) const;
+	virtual long get_item_type(long item) const;
 	virtual bool get_string(long item, char *string, unsigned long size) const;
 	virtual bool string_exists(char const *string) const;
 

@@ -7,6 +7,7 @@
 #include "cseries/cseries.h"
 #include "memory/array.h"
 #include "tag_files/files.h"
+#include "tag_files/tag_string_editor.h"
 
 #ifdef TAG_BUILD
 
@@ -29,18 +30,18 @@ struct s_material_string
 /* ---------- classes */
 
 /*
-The names of the global materials, in their hierarchy. It has the interface of c_string_editor_base, but its own strings.
+The names of the global materials, in their hierarchy. It does not use c_string_editor_base, but has its own strings.
 Every menu but the root is its own first child, because a material with children is a material, too.
 The names of the class and of its members are not known.
 */
-class c_material_string_editor
+class c_material_string_editor : public c_tag_string_editor
 {
 public:
 	virtual void initialize(long tag_index);
 	virtual void dispose(void);
 	virtual long get_child_count(long item) const;
 	virtual long get_child(long item, long child_index) const;
-	virtual bool is_menu(long item) const;
+	virtual long get_item_type(long item) const;
 	virtual bool get_string(long item, char *string, unsigned long size) const;
 	virtual bool string_exists(char const *string) const;
 

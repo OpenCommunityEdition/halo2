@@ -62,7 +62,9 @@ bool string_to_color(char const *string, real_argb_color *out_color)
 			{
 				if (csstricmp(string, color_names[color_index]) == 0)
 				{
-					*out_color = global_real_argb_color_table[color_index];
+					real_argb_color const *colors = global_real_argb_color_table;
+
+					*out_color = colors[color_index];
 					return true;
 				}
 			}
@@ -76,6 +78,8 @@ bool string_to_color(char const *string, real_argb_color *out_color)
 			pixel32_to_real_argb_color(pixel, out_color);
 			return true;
 		}
+
+		return false;
 	}
 
 	return false;

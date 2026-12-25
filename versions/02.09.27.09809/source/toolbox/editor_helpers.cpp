@@ -36,12 +36,12 @@ long c_sorted_element_map::size() const
 
 long c_sorted_element_map::get_order(long element_index) const
 {
-	return m_element_to_order_map[element_index];
+	return m_element_to_order_map.element(element_index);
 }
 
 long c_sorted_element_map::get_element_index(long order) const
 {
-	return m_order_to_element_map[order];
+	return m_order_to_element_map.element(order);
 }
 
 void c_sorted_element_map::build(long const &element_count, c_sort_filter *sort_filter)

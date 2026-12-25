@@ -112,7 +112,9 @@ bool c_communication_packet_manager::receive(char const *buffer, long buffer_len
 						payload_size = atoi(payload_size_string + 1);
 					}
 
-					if (IN_RANGE(total_size - payload_size, 0, k_maximum_encoded_communication_packet_size) && payload_size < k_maximum_communication_payload_size)
+					long encoded_size = total_size - payload_size;
+
+					if (IN_RANGE(encoded_size, 0, k_maximum_encoded_communication_packet_size) && payload_size < k_maximum_communication_payload_size)
 					{
 						m_packet_total_size = total_size;
 						m_packet_payload_size = payload_size;
@@ -142,8 +144,8 @@ bool c_communication_packet_manager::receive(char const *buffer, long buffer_len
 
 			match_assert(THIS_FILE, 180, m_packet_received + add_length <= k_maximum_encoded_communication_packet_size + k_maximum_communication_payload_size);
 			csmemcpy(&m_packet[m_packet_received], &buffer[buffer_position], add_length);
-			m_packet_received += add_length;
 			buffer_position += add_length;
+			m_packet_received += add_length;
 
 			match_assert(THIS_FILE, 186, m_packet_received <= m_packet_total_size);
 			if (m_packet_received == m_packet_total_size)

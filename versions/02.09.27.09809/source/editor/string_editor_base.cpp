@@ -10,7 +10,12 @@
 /* ---------- constants */
 
 #define THIS_FILE "\\halo2\\source\\editor\\string_editor_base.cpp"
-#define STRING_EDITOR_MENU_FLAG 0x80000000
+
+/* an item is the index of an entry and this bit, if it is a menu */
+enum
+{
+	_string_editor_item_menu_bit = 31
+};
 
 /* ---------- classes */
 
@@ -45,19 +50,19 @@ private:
 
 static inline long string_editor_item_get_index(long item)
 {
-	return item == NONE ? k_root_menu_index : item & ~STRING_EDITOR_MENU_FLAG;
+	return item == NONE ? k_root_menu_index : item & ~FLAG(_string_editor_item_menu_bit);
 }
 
 static inline long string_editor_item_new(long index, bool menu)
 {
-	return (index & ~STRING_EDITOR_MENU_FLAG) | (menu ? STRING_EDITOR_MENU_FLAG : 0);
+	return (index & ~FLAG(_string_editor_item_menu_bit)) | (menu ? FLAG(_string_editor_item_menu_bit) : 0);
 }
 
 /* ---------- code */
 
-bool c_string_editor_base::is_menu(long item) const
+long c_string_editor_base::get_item_type(long item) const
 {
-	return TEST_MASK(item, STRING_EDITOR_MENU_FLAG);
+	return TEST_FLAG(item, _string_editor_item_menu_bit) ? _tag_string_item_group : _tag_string_item_string;
 }
 
 long c_string_editor_base::get_child_count(long item) const

@@ -20,15 +20,15 @@ enum e_tag_string_item_type
 class c_tag_string_editor
 {
 public:
-	virtual void begin(long tag_index) = 0;
-	virtual void end() = 0;
+	virtual void initialize(long tag_index) = 0;
+	virtual void dispose(void) = 0;
 
-	/* the parent of the first level is NONE */
-	virtual long get_item_count(long parent_item) = 0;
-	virtual long get_item(long parent_item, long index) = 0;
-	virtual long get_item_type(long item) = 0;
-	virtual void get_item_string(long item, char *string, long string_size) = 0;
-	virtual bool string_is_valid(char const *string) = 0;
+	/* the root is NONE */
+	virtual long get_child_count(long item) const = 0;
+	virtual long get_child(long item, long child_index) const = 0;
+	virtual long get_item_type(long item) const = 0;
+	virtual bool get_string(long item, char *string, unsigned long size) const = 0;
+	virtual bool string_exists(char const *string) const = 0;
 };
 
 #endif // __TAG_STRING_EDITOR_H__

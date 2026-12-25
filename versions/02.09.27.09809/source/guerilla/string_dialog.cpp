@@ -64,7 +64,7 @@ void string_dialog::DoDataExchange(CDataExchange* data_exchange)
 
 		if (string_editor)
 		{
-			string_editor->begin(field_info->tag_info->tag_index);
+			string_editor->initialize(field_info->tag_info->tag_index);
 		}
 
 		long maximum_length = tag_field_max_string_size(field_info->field);
@@ -73,13 +73,13 @@ void string_dialog::DoDataExchange(CDataExchange* data_exchange)
 		tag_field_get_string(field_info->field, field_info->address, string.GetBuffer(maximum_length + 1), maximum_length + 1);
 		string.ReleaseBuffer();
 
-		bool was_valid = string_editor ? string_editor->string_is_valid(string) : true;
+		bool was_valid = string_editor ? string_editor->string_exists(string) : true;
 
 		DDX_Text(data_exchange, IDC_STRING_EDIT, string);
 		DDV_MaxChars(data_exchange, string, maximum_length);
 		tag_field_set_string(field_info->field, field_info->address, string);
 
-		bool is_valid = string_editor ? string_editor->string_is_valid(string) : true;
+		bool is_valid = string_editor ? string_editor->string_exists(string) : true;
 
 		if (was_valid != is_valid)
 		{
@@ -123,7 +123,7 @@ HBRUSH string_dialog::OnCtlColor(CDC* dc, CWnd* window, UINT control_type)
 
 		if (string_editor)
 		{
-			string_editor->begin(field_info->tag_info->tag_index);
+			string_editor->initialize(field_info->tag_info->tag_index);
 
 			long maximum_length = tag_field_max_string_size(field_info->field);
 			CString string;
@@ -131,7 +131,7 @@ HBRUSH string_dialog::OnCtlColor(CDC* dc, CWnd* window, UINT control_type)
 			tag_field_get_string(field_info->field, field_info->address, string.GetBuffer(maximum_length + 1), maximum_length + 1);
 			string.ReleaseBuffer();
 
-			if (window->GetDlgCtrlID() == IDC_STRING_EDIT && !string_editor->string_is_valid(string))
+			if (window->GetDlgCtrlID() == IDC_STRING_EDIT && !string_editor->string_exists(string))
 			{
 				dc->SetTextColor(RGB(255, 0, 0));
 			}

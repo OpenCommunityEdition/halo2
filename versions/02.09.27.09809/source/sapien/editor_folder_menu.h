@@ -4,8 +4,8 @@
 
 /* ---------- types */
 
-/* The menu of the main window with the folders of the scenario. */
-class c_editor_folder_menu
+/* Commands of the main window that work on the whole scenario, with their accelerators. */
+class c_editor_folder_menu : public CMessageFilter
 {
 public:
 	c_editor_folder_menu(HWND window);
@@ -15,7 +15,10 @@ public:
 	BOOL on_command(int id);
 
 private:
-	long unknown0[3];
+	virtual BOOL PreTranslateMessage(MSG *message);
+
+	HACCEL m_accelerators;
+	HWND m_window;
 };
 
 #endif // __EDITOR_FOLDER_MENU_H__

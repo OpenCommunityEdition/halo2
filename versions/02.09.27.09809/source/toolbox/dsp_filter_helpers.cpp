@@ -61,7 +61,7 @@ void calculate_biquad_filter(s_biquad_filter *out_biquad_filter, e_iir_filter_ty
 	case _iir_filter_type_all_pass:
 		out_biquad_filter->b0 = (1.0f - alpha) * scale;
 		out_biquad_filter->b1 = -2.0f * cosine * scale;
-		out_biquad_filter->b2 = a0 * scale;
+		out_biquad_filter->b2 = (1.0f + alpha) * scale;
 		break;
 	}
 

@@ -144,6 +144,14 @@ void c_vertex_shader_classification::set_shader(void const *shader, unsigned lon
 	}
 }
 
+void c_vertex_shader_classification::clear(void)
+{
+	unknown0 = 0;
+	tag_block_resize(&m_vertex_attributes, 0);
+	tag_data_resize(&m_compiled_shader, 0);
+	tag_data_resize(&m_code, 0);
+}
+
 void c_vertex_shader_definition::set_classification_count(unsigned long count)
 {
 	match_assert(THIS_FILE, 204, count<=k_vertex_shader_classification_count);

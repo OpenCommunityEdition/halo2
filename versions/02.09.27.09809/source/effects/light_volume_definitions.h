@@ -74,7 +74,7 @@ struct s_light_volume
 	byte unknown68[0x30]; /* 0x68 */
 };
 
-struct light_volume_definition
+struct s_light_volume_definition
 {
 	real falloff_distance_from_camera;
 	real cutoff_distance_from_camera;

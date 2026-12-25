@@ -2454,7 +2454,7 @@ static void effect_generate_lens_flares(effect_datum *effect, long effect_index)
 				{
 					if (effect->event_duration != 0.0f)
 					{
-						light_volume_definition const *light_volume_definition = (::light_volume_definition *)tag_get(LIGHT_VOLUME_DEFINITION_TAG, part->reference.index);
+						s_light_volume_definition const *light_volume_definition = (s_light_volume_definition *)tag_get(LIGHT_VOLUME_DEFINITION_TAG, part->reference.index);
 
 						if (light_volume_definition->volumes.count > 0)
 						{

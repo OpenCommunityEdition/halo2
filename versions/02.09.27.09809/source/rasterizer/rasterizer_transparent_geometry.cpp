@@ -416,7 +416,7 @@ static bool compare_transparent_nodes(short node_index_a, short node_index_b, vo
 		}
 		else
 		{
-			result = node_a->z_sort > node_b->z_sort ? 1 : node_b->z_sort > node_a->z_sort ? -1 : 0;
+			result = node_a->z_sort > node_b->z_sort ? 1 : node_a->z_sort < node_b->z_sort ? -1 : 0;
 			if (result == 0)
 			{
 				result = node_a->sort_order - node_b->sort_order;

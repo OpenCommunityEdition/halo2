@@ -707,7 +707,7 @@ void render_submit_lens_flares_and_light_volumes(short collection_type, long obj
 					}
 					else if (attachment->type.group_tag == LIGHT_VOLUME_DEFINITION_TAG)
 					{
-						light_volume_definition const *light_volume = (light_volume_definition const *)tag_get(LIGHT_VOLUME_DEFINITION_TAG, attachment->type.index);
+						s_light_volume_definition const *light_volume = (s_light_volume_definition const *)tag_get(LIGHT_VOLUME_DEFINITION_TAG, attachment->type.index);
 						real scale = 1.0f;
 
 						if (light_volume->volumes.count > 0)

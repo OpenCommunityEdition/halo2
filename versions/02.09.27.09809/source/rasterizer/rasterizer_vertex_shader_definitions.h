@@ -36,6 +36,7 @@ public:
 	void delete_vertex_attributes(void);
 	void add_vertex_attribute(word vertex_attribute);
 	void set_shader(void const *shader, unsigned long size_in_bytes, char const *code, long code_size);
+	void clear(void);
 
 	void delete_code(void)
 	{
@@ -82,7 +83,7 @@ public:
 	}
 
 private:
-	byte unknown0[4];
+	long unknown0;
 	tag_block m_vertex_attributes;
 	tag_data m_compiled_shader;
 	tag_data m_code; // the source, which only the tag files have

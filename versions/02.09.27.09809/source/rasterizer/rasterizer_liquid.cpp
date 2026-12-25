@@ -349,8 +349,10 @@ static long rasterizer_liquid_arc_build_sprites(bool low_detail, long random_see
 					seed = octave * 3 + random_seed + state->octave_seeds[octave];
 					for (i = 0; i < sprite_count; i += step)
 					{
-						octave_offsets[i].i = (2.0f * _real_random(&seed, NULL, THIS_FILE, 512) + -1.0f) * amplitudes.i;
-						octave_offsets[i].j = (2.0f * _real_random(&seed, NULL, THIS_FILE, 513) + -1.0f) * amplitudes.i;
+						real amplitude = amplitudes.i;
+
+						octave_offsets[i].i = (2.0f * _real_random(&seed, NULL, THIS_FILE, 512) + -1.0f) * amplitude;
+						octave_offsets[i].j = (2.0f * _real_random(&seed, NULL, THIS_FILE, 513) + -1.0f) * amplitude;
 					}
 
 					seed = octave * 3 + random_seed + state->octave_seeds[octave] + 1;
@@ -376,8 +378,8 @@ static long rasterizer_liquid_arc_build_sprites(bool low_detail, long random_see
 					{
 						match_assert(THIS_FILE, 540, IN_RANGE(i - step/2, 0, sprite_count - 1));
 						match_assert(THIS_FILE, 541, IN_RANGE(i + step/2, 0, sprite_count - 1));
-						octave_offsets[i].i = (octave_offsets[i - step / 2].i + octave_offsets[i + step / 2].i) * 0.5f;
-						octave_offsets[i].j = (octave_offsets[i - step / 2].j + octave_offsets[i + step / 2].j) * 0.5f;
+						octave_offsets[i].i = (octave_offsets[i + step / 2].i + octave_offsets[i - step / 2].i) * 0.5f;
+						octave_offsets[i].j = (octave_offsets[i + step / 2].j + octave_offsets[i - step / 2].j) * 0.5f;
 					}
 
 					if (step > 2)
@@ -467,11 +469,11 @@ static long rasterizer_liquid_arc_build_sprites(bool low_detail, long random_see
 
 			if (arc->vertical_negative_scale != 1.0f)
 			{
+				real c = (1.0f - arc->vertical_negative_scale) / 4.0f;
 				real a = (1.0f - arc->vertical_negative_scale) / 4.0f;
 				real b = (1.0f + arc->vertical_negative_scale) / 2.0f;
-				real c = (1.0f - arc->vertical_negative_scale) / 4.0f;
 
-				vertical_offset = (vertical_offset * a + b) * vertical_offset + c;
+				vertical_offset = (a * vertical_offset + b) * vertical_offset + c;
 			}
 
 			point_from_line3d(&marker0->position, &delta, t, &sprites[sprite_index].position);

@@ -1,13 +1,23 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "effects/decals.h"
 #include "rasterizer/dx8/rasterizer_dx8.h"
 #include "rasterizer/rasterizer_decals.h"
+#include "saved_games/game_state.h"
+
+/* ---------- constants */
+
+enum
+{
+	k_maximum_decal_vertices = 5120
+};
 
 /* ---------- code */
 
 void rasterizer_decals_initialize(void)
 {
+	game_state_gpu_malloc("decal vertices", NULL, k_maximum_decal_vertices * sizeof(decal_vertex));
 }
 
 void rasterizer_decals_dispose(void)
@@ -26,7 +36,7 @@ void rasterizer_decals_flush(void)
 {
 }
 
-void rasterizer_decals_update_function_pointers(void)
+void rasterizer_decals_update_function_pointers(long game_state_proc_flags)
 {
 }
 

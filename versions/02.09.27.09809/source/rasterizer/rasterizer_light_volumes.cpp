@@ -76,7 +76,7 @@ void rasterizer_light_volume_draw(byte *render_data)
 
 	if (data->definition_index != NONE)
 	{
-		light_volume_definition const *definition = (light_volume_definition const *)tag_get(LIGHT_VOLUME_DEFINITION_TAG, data->definition_index);
+		s_light_volume_definition const *definition = (s_light_volume_definition const *)tag_get(LIGHT_VOLUME_DEFINITION_TAG, data->definition_index);
 		if (definition->volumes.count > 0)
 		{
 			real_vector3d camera_vector;

@@ -1,3 +1,5 @@
+#ifdef _XBOX
+
 /* ---------- headers */
 
 #include "cseries/cseries.h"
@@ -639,3 +641,39 @@ void rasterizer_fullscreen_quad_copy_backbuffer_to_target(long rasterizer_target
 
 	rasterizer_fullscreen_quad_draw2(rasterizer_target, _shader_framebuffer_blend_function_none, D3DCOLORWRITEENABLE_ALL, false, false, 1.0f, filter ? filter_texel_offset : 0.0f, 1.0f, stage_count, true, true);
 }
+
+#else
+
+/* ---------- headers */
+
+#include "cseries/cseries.h"
+#include "math/real_math.h"
+#include "rasterizer/xbox/rasterizer_xbox_fullscreen_passes.h"
+
+/* ---------- code */
+
+void rasterizer_fullscreen_quad_draw(real_rectangle2d const *bounds, fullscreen_quad_callback begin_callback, fullscreen_quad_get_register_callback get_register_callback, fullscreen_quad_callback end_callback, void *data)
+{
+}
+
+void rasterizer_fullscreen_quad_set_position(real_rectangle2d const *bounds, real_point2d const *location, real z, real_vector4d *output)
+{
+}
+
+void rasterizer_fullscreen_quad_set_fullscreen_texture(real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output)
+{
+}
+
+void rasterizer_fullscreen_quad_copy_rendertarget(long source_rasterizer_target, long destination_rasterizer_target)
+{
+}
+
+void rasterizer_fullscreen_quad_display_alpha_channel(long source_rasterizer_target, long destination_rasterizer_target)
+{
+}
+
+void rasterizer_fullscreen_quad_color_blend_with_render_target(long rasterizer_target, unsigned long color, long framebuffer_blend_function, unsigned long blend_color)
+{
+}
+
+#endif // _XBOX

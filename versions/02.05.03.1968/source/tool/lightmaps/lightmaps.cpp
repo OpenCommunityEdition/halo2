@@ -104,13 +104,18 @@ s_lightmap_quality_setting g_quality_settings[] =
 
 s_lightmap_control global_lightmap_control;
 
+std::vector<real_point3d> texture_samples;
+std::vector<real_point3d> g_sample_lines;
+
 /* ---------- code */
 
 inline void sky_radiance_along_vector(real_vector3d const *vector, real_rgb_color *radiance)
 {
 	if (global_lightmap_control.sky_cube_map)
 	{
-		pixel32_to_real_rgb_color(bitmap_cube_map_get_pixel(global_lightmap_control.sky_cube_map, vector), radiance);
+		unsigned long pixel = bitmap_cube_map_get_pixel(global_lightmap_control.sky_cube_map, vector);
+
+		pixel32_to_real_rgb_color(pixel, radiance);
 		radiance->red *= 0.5f;
 		radiance->green *= 0.5f;
 		radiance->blue *= 0.5f;
@@ -203,7 +208,9 @@ static void process_sky(long sky_index)
 			}
 			else
 			{
-				global_lightmap_control.sky_cube_map = TAG_BLOCK_GET_ELEMENT(&bitmap_group_get(bitmap_group_index)->bitmaps, 0, bitmap_data);
+				bitmap_group *cube_map_group = bitmap_group_get(bitmap_group_index);
+
+				global_lightmap_control.sky_cube_map = TAG_BLOCK_GET_ELEMENT(&cube_map_group->bitmaps, 0, bitmap_data);
 				build_sky_lights(!TEST_FLAG(definition->flags, _sky_casts_light_from_below_bit));
 			}
 		}
@@ -215,14 +222,14 @@ static void process_sky(long sky_index)
 
 			for (light_index = 0; light_index < light_count; light_index++)
 			{
-				sky_radiosity_light const *sun = &TAG_BLOCK_GET_ELEMENT(&definition->lights, light_index, sky_light)->radiosity;
+				sky_light const *sun = TAG_BLOCK_GET_ELEMENT(&definition->lights, light_index, sky_light);
 
-				if (TEST_FLAG(sun->flags, _sky_radiosity_light_direct_illumination_in_lightmaps_bit) || TEST_FLAG(sun->flags, _sky_radiosity_light_indirect_illumination_in_lightmaps_bit))
+				if (TEST_FLAG(sun->radiosity.flags, _sky_radiosity_light_direct_illumination_in_lightmaps_bit) || TEST_FLAG(sun->radiosity.flags, _sky_radiosity_light_indirect_illumination_in_lightmaps_bit))
 				{
 					c_sun_lightmap_light *light = new c_sun_lightmap_light();
-					real diameter = sun->diameter;
-					real_rgb_color color = sun->color;
-					real power = sun->power == 0.0f ? 1.0f : sun->power;
+					real diameter = sun->radiosity.diameter;
+					real_rgb_color color = sun->radiosity.color;
+					real power = sun->radiosity.power == 0.0f ? 1.0f : sun->radiosity.power;
 					real_rgb_color radiance;
 					real_vector3d direction;
 
@@ -231,10 +238,10 @@ static void process_sky(long sky_index)
 					color.blue *= power;
 					color_to_radiance(&color, &radiance);
 
-					vector3d_from_euler_angles2d(&direction, &sun->direction);
+					vector3d_from_euler_angles2d(&direction, &sun->radiosity.direction);
 					negate_vector3d(&direction, &direction);
 
-					if (light->submit_sky_sun(&direction, &radiance, diameter, TEST_FLAG(sun->flags, _sky_radiosity_light_direct_illumination_in_lightmaps_bit), TEST_FLAG(sun->flags, _sky_radiosity_light_indirect_illumination_in_lightmaps_bit)))
+					if (light->submit_sky_sun(&direction, &radiance, diameter, TEST_FLAG(sun->radiosity.flags, _sky_radiosity_light_direct_illumination_in_lightmaps_bit), TEST_FLAG(sun->radiosity.flags, _sky_radiosity_light_indirect_illumination_in_lightmaps_bit)))
 					{
 						global_lightmap_control.lights.push_back(light);
 					}
@@ -262,6 +269,7 @@ void generate_lightmaps(char **arguments)
 	char const *structure_name = arguments[1];
 	long quality_index;
 	unsigned long start_time;
+	unsigned long end_time;
 	game_options options;
 
 	initialize_lightmap_globals(false);
@@ -374,8 +382,6 @@ void generate_lightmaps(char **arguments)
 					{
 						unsigned long datum_index;
 						real_rectangle3d bounds;
-						long rasterized_pixel_count;
-						long progress;
 
 						tag_block_resize(&structure_lightmap_definition_get(global_lightmap_control.structure_lightmap_index)->groups, 1);
 						global_random_seed_allow_use();
@@ -422,15 +428,18 @@ void generate_lightmaps(char **arguments)
 						progress_done();
 
 						progress_new("rasterizing");
-						progress = 0;
-						rasterized_pixel_count = 0;
-						for (datum_index = 0; datum_index < global_lightmap_control.lightmap_data.size(); datum_index++)
 						{
-							rasterized_pixel_count += global_lightmap_control.lightmap_data[datum_index]->compute_rasterized_pixel_count();
-						}
-						for (datum_index = 0; datum_index < global_lightmap_control.lightmap_data.size(); datum_index++)
-						{
-							global_lightmap_control.lightmap_data[datum_index]->rasterize(&progress, rasterized_pixel_count);
+							long progress = 0;
+							long rasterized_pixel_count = 0;
+
+							for (datum_index = 0; datum_index < global_lightmap_control.lightmap_data.size(); datum_index++)
+							{
+								rasterized_pixel_count += global_lightmap_control.lightmap_data[datum_index]->compute_rasterized_pixel_count();
+							}
+							for (datum_index = 0; datum_index < global_lightmap_control.lightmap_data.size(); datum_index++)
+							{
+								global_lightmap_control.lightmap_data[datum_index]->rasterize(&progress, rasterized_pixel_count);
+							}
 						}
 						progress_done();
 
@@ -445,7 +454,11 @@ void generate_lightmaps(char **arguments)
 						global_lightmap_control.error_report->write_to_tag(false, &structure_lightmap_definition_get(global_lightmap_control.structure_lightmap_index)->errors);
 						progress_done();
 
-						TAG_BLOCK_GET_ELEMENT(&structure_lightmap_definition_get(global_lightmap_control.structure_lightmap_index)->groups, 0, structure_lightmap_group)->structure_checksum = global_structure_bsp_get()->import_info_checksum;
+						{
+							long structure_checksum = global_structure_bsp_get()->import_info_checksum;
+
+							TAG_BLOCK_GET_ELEMENT(&structure_lightmap_definition_get(global_lightmap_control.structure_lightmap_index)->groups, 0, structure_lightmap_group)->structure_checksum = structure_checksum;
+						}
 
 						for (datum_index = 0; datum_index < global_lightmap_control.lightmap_data.size(); datum_index++)
 						{
@@ -457,7 +470,11 @@ void generate_lightmaps(char **arguments)
 
 						tag_save(global_lightmap_control.truecolor_bitmap_group_index);
 						tag_save(global_lightmap_control.bitmap_group_index);
-						tag_reference_set(&TAG_BLOCK_GET_ELEMENT(&structure_lightmap_definition_get(global_lightmap_control.structure_lightmap_index)->groups, 0, structure_lightmap_group)->bitmap_group, BITMAP_GROUP_TAG, bitmap_group_name);
+						{
+							structure_lightmap_group *group = TAG_BLOCK_GET_ELEMENT(&structure_lightmap_definition_get(global_lightmap_control.structure_lightmap_index)->groups, 0, structure_lightmap_group);
+
+							tag_reference_set(&group->bitmap_group, BITMAP_GROUP_TAG, bitmap_group_name);
+						}
 						tag_save(global_lightmap_control.structure_lightmap_index);
 						success = true;
 
@@ -485,7 +502,8 @@ void generate_lightmaps(char **arguments)
 
 				tag_orphan(global_scenario_index);
 				scenario_index = tag_load(SCENARIO_GROUP_TAG, scenario_name, 0);
-				structure_bsp_references = &((struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index))->structure_bsp_references;
+				scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
+				structure_bsp_references = &scenario->structure_bsp_references;
 
 				for (structure_bsp_index = 0; structure_bsp_index < structure_bsp_references->count; structure_bsp_index++)
 				{
@@ -508,17 +526,14 @@ void generate_lightmaps(char **arguments)
 		}
 	}
 
+	end_time = system_milliseconds();
+	if (success)
 	{
-		unsigned long elapsed_time = system_milliseconds() - start_time;
+		long seconds = (end_time - start_time) / 1000;
+		long minutes = seconds / 60;
+		long hours = minutes / 60;
 
-		if (success)
-		{
-			long seconds = elapsed_time / 1000;
-			long minutes = seconds / 60;
-			long hours = minutes / 60;
-
-			printf("done! took %.2d:%.2d:%.2d\n(hours:minutes:seconds)\n", hours, minutes % 60, seconds % 60);
-		}
+		printf("done! took %.2d:%.2d:%.2d\n(hours:minutes:seconds)\n", hours, minutes - hours * 60, seconds - minutes * 60);
 	}
 }
 
@@ -580,7 +595,8 @@ static void sample_diffuse_reflectance(collision_result const *collision, unsign
 
 				if (bitmap_group_index != NONE)
 				{
-					bitmap_data const *bitmap = TAG_BLOCK_GET_ELEMENT(&bitmap_group_get(bitmap_group_index)->bitmaps, 0, bitmap_data);
+					bitmap_group const *group = bitmap_group_get(bitmap_group_index);
+					bitmap_data const *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, 0, bitmap_data);
 					structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->clusters, cluster_index, structure_cluster);
 					structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(cluster);
 					geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.parts, part_index, geometry_part);
@@ -604,7 +620,7 @@ static void sample_diffuse_reflectance(collision_result const *collision, unsign
 
 void indirect_radiance_estimate(real_point3d const *point, real_vector3d const *normal, real_vector3d const *shading_normal, real_rgb_color *radiance)
 {
-	real sample_scale = 1.0f / (global_lightmap_control.monte_carlo_phi_sample_count * global_lightmap_control.monte_carlo_theta_sample_count);
+	real sample_scale = 1.0f / (global_lightmap_control.monte_carlo_theta_sample_count * global_lightmap_control.monte_carlo_phi_sample_count);
 	long phi_index;
 	long theta_index;
 
@@ -661,9 +677,9 @@ static bool cast_photon(real_point3d const *point, real_vector3d const *vector, 
 {
 	real_point3d photon_point = *point;
 	real_vector3d photon_vector = *vector;
-	real_rgb_color photon_power = *power;
 	bool absorbed = false;
 	long bounce_count = 0;
+	real_rgb_color photon_power = *power;
 
 	while (!absorbed)
 	{
@@ -714,7 +730,7 @@ static bool cast_photon(real_point3d const *point, real_vector3d const *vector, 
 			store_photon = global_lightmap_control.current_light->m_casts_direct_light || bounce_count != 0;
 		}
 
-		if (real_random() < MIN(k_maximum_photon_survival_probability, survival_probability))
+		if (real_random() < MIN(survival_probability, k_maximum_photon_survival_probability))
 		{
 			real_vector3d reflected_vector;
 			real_euler_angles2d reflected_angles;
@@ -758,8 +774,8 @@ static void cast_photons()
 	for (light_index = 0; light_index < light_count; light_index++)
 	{
 		c_lightmap_light *light = global_lightmap_control.lights[light_index];
-		long photon_count = light->m_photon_count;
 		long cast_count = 0;
+		long photon_count = light->m_photon_count;
 		long photon_index;
 		char description[256];
 
@@ -822,10 +838,10 @@ void compute_dynamic_direct_radiance_at_point(real_point3d const *point, real_ve
 void compute_light_value(real_point3d const *point, real_vector3d const *normal, real_vector3d const *shading_normal, real_rgb_color *color)
 {
 	real_rgb_color radiance = *global_real_rgb_black;
+	real pixel_size = 1.0f / (global_lightmap_control.pixel_sample_count * global_lightmap_control.luminels_per_world_unit);
 	real_rgb_color sample_radiance;
-	real_rgb_color light_radiance;
 
-	if (global_lightmap_control.sample_octree->query_sample(point, normal, 1.0f / (global_lightmap_control.pixel_sample_count * global_lightmap_control.luminels_per_world_unit) * 0.33f, &sample_radiance))
+	if (global_lightmap_control.sample_octree->query_sample(point, normal, pixel_size * 0.33f, &sample_radiance))
 	{
 		radiance = sample_radiance;
 	}
@@ -842,23 +858,29 @@ void compute_light_value(real_point3d const *point, real_vector3d const *normal,
 
 				if (light->m_casts_direct_light)
 				{
-					light->direct_radiance_at_point(point, normal, shading_normal, NONE, &light_radiance);
-					radiance.red += global_lightmap_control.global_diffuse_reflection * light_radiance.red;
-					radiance.green += global_lightmap_control.global_diffuse_reflection * light_radiance.green;
-					radiance.blue += global_lightmap_control.global_diffuse_reflection * light_radiance.blue;
+					real_rgb_color direct_radiance;
+
+					light->direct_radiance_at_point(point, normal, shading_normal, NONE, &direct_radiance);
+					radiance.red += global_lightmap_control.global_diffuse_reflection * direct_radiance.red;
+					radiance.green += global_lightmap_control.global_diffuse_reflection * direct_radiance.green;
+					radiance.blue += global_lightmap_control.global_diffuse_reflection * direct_radiance.blue;
 				}
 			}
 
 			if (global_lightmap_control.monte_carlo_theta_sample_count > 0)
 			{
-				indirect_radiance_estimate(point, normal, shading_normal, &light_radiance);
-				radiance.red += global_lightmap_control.global_diffuse_reflection * light_radiance.red;
-				radiance.green += global_lightmap_control.global_diffuse_reflection * light_radiance.green;
-				radiance.blue += global_lightmap_control.global_diffuse_reflection * light_radiance.blue;
+				real_rgb_color indirect_radiance;
+
+				indirect_radiance_estimate(point, normal, shading_normal, &indirect_radiance);
+				radiance.red += global_lightmap_control.global_diffuse_reflection * indirect_radiance.red;
+				radiance.green += global_lightmap_control.global_diffuse_reflection * indirect_radiance.green;
+				radiance.blue += global_lightmap_control.global_diffuse_reflection * indirect_radiance.blue;
 			}
 		}
 		else
 		{
+			real_rgb_color photon_radiance;
+
 			global_lightmap_control.photon_maps->radiance_estimate(
 				global_lightmap_control.radiance_estimate_search_distance,
 				global_lightmap_control.radiance_estimate_minimum_photon_count,
@@ -866,10 +888,10 @@ void compute_light_value(real_point3d const *point, real_vector3d const *normal,
 				NONE,
 				point,
 				normal,
-				&light_radiance);
-			radiance.red = global_lightmap_control.global_diffuse_reflection * light_radiance.red;
-			radiance.green = global_lightmap_control.global_diffuse_reflection * light_radiance.green;
-			radiance.blue = global_lightmap_control.global_diffuse_reflection * light_radiance.blue;
+				&photon_radiance);
+			radiance.red = global_lightmap_control.global_diffuse_reflection * photon_radiance.red;
+			radiance.green = global_lightmap_control.global_diffuse_reflection * photon_radiance.green;
+			radiance.blue = global_lightmap_control.global_diffuse_reflection * photon_radiance.blue;
 		}
 
 		global_lightmap_control.sample_octree->add_sample(point, normal, &radiance);
@@ -928,7 +950,9 @@ void assign_photon_counts()
 	{
 		c_lightmap_light *light = global_lightmap_control.lights[light_index];
 
-		light->m_photon_count = (long)MAX(1.0f / total_power * light->m_power * global_lightmap_control.photon_count, (real)global_lightmap_control.minimum_photon_count_per_light);
+		real power_fraction = 1.0f / total_power * light->m_power;
+
+		light->m_photon_count = (long)MAX(power_fraction * global_lightmap_control.photon_count, (real)global_lightmap_control.minimum_photon_count_per_light);
 		error_report_location(_error_report_type_silent, THIS_FILE, 1240)(global_lightmap_control.error_report, "light generation", "light %d gets %d photons\n", light_index, light->m_photon_count);
 	}
 

@@ -9505,3 +9505,27 @@ _parse_operand_tokens = 0x00765EC8 pixel_shader_parser.obj size:0x28
 # shader_postprocess.obj
 _fallback_lighting_models = 0x00812550 shader_postprocess.obj size:0x14
 ?shader_type_names@@3PAPBDA = 0x007D0D90 old_shader_definitions.obj size:0x30
+
+# lightmaps.obj
+?global_lightmap_control@@3Us_lightmap_control@@A = 0x00861B00 lightmaps.obj size:0x80
+?texture_samples@@3V?$vector@Treal_point3d@@V?$allocator@Treal_point3d@@@std@@@std@@A = 0x00861B80 lightmaps.obj size:0x10
+?g_sample_lines@@3V?$vector@Treal_point3d@@V?$allocator@Treal_point3d@@@std@@@std@@A = 0x00861B90 lightmaps.obj size:0x10
+?g_quality_settings@@3PAUs_lightmap_quality_setting@@A = 0x007C94C0 lightmaps.obj size:0xC8
+_k_maximum_photon_survival_probability = 0x006F5F94 lightmaps.obj size:0x4
+constant 0x00C0C0C0 lightmaps.obj
+_k_2pi = 0x006F5F78 lightmaps.obj size:0x4
+_k_pi = 0x006F5F7C lightmaps.obj size:0x4
+_k_half_pi = 0x006F5F80 lightmaps.obj size:0x4
+_k_quarter_pi = 0x006F5F84 lightmaps.obj size:0x4
+_k_one_over_root2 = 0x006F5F88 lightmaps.obj size:0x4
+_k_cosine30 = 0x006F5F8C lightmaps.obj size:0x4
+_k_sine30 = 0x006F5F90 lightmaps.obj size:0x4
+_k_cosine45 = 0x00861AE0 lightmaps.obj size:0x4
+_k_sine45 = 0x00861AE4 lightmaps.obj size:0x4
+_k_cosine60 = 0x00861AE8 lightmaps.obj size:0x4
+_k_sine60 = 0x00861AEC lightmaps.obj size:0x4
+_k_full_circle = 0x00861AF0 lightmaps.obj size:0x4
+_k_half_circle = 0x00861AF4 lightmaps.obj size:0x4
+_k_quarter_circle = 0x00861AF8 lightmaps.obj size:0x4
+_k_eighth_circle = 0x00861AFC lightmaps.obj size:0x4
+constant 0x007A1200 lightmaps.obj

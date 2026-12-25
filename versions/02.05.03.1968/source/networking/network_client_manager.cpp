@@ -87,9 +87,9 @@ static bool network_game_client_channel_idle(network_game_client *client, long t
 
 /* ---------- globals */
 
+network_game_client network_game_client_dont_use_directly;
 bool allow_out_of_sync = false;
 bool network_game_client_dont_use_directly_in_use = false;
-network_game_client network_game_client_dont_use_directly;
 
 /* ---------- public code */
 
@@ -1407,7 +1407,7 @@ static void network_game_client_update_precache_status(network_game_client *clie
 			bool precaching = false;
 			short status = cache_files_get_file_status(client->game.map_name);
 
-			if (status != _cache_file_loaded && status != _cache_file_loading)
+			if (status != _cache_file_failed_to_load && status != _cache_file_loaded)
 			{
 				precaching = true;
 			}

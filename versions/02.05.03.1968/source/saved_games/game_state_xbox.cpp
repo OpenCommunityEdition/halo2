@@ -25,7 +25,7 @@
 enum
 {
 	CPU_PAGE_SIZE = 4096,
-	k_game_state_storage_file_size = 0x40B000
+	k_game_state_temporary_storage_file_size = 0x40B000
 };
 
 /* ---------- types */
@@ -100,7 +100,7 @@ void game_state_create_or_open_file(void)
 	success = file_handle_is_valid(xbox_game_state_globals.file);
 	if (success)
 	{
-		async_set_file_size(xbox_game_state_globals.file, k_game_state_storage_file_size, _async_category_none, _async_priority_generic_blocking, &success, &done);
+		async_set_file_size(xbox_game_state_globals.file, k_game_state_temporary_storage_file_size, _async_category_none, _async_priority_generic_blocking, &success, &done);
 		async_yield_until_done(&done, false);
 	}
 
@@ -366,7 +366,7 @@ static HANDLE game_state_open_persistent_storage(char const *directory)
 		handle = CreateFile(path, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_ALWAYS, 0, NULL);
 		if (handle != INVALID_HANDLE_VALUE)
 		{
-			if (GetFileSize(handle, NULL) == k_game_state_storage_file_size)
+			if (GetFileSize(handle, NULL) == k_game_state_temporary_storage_file_size)
 			{
 				success = true;
 			}
@@ -379,7 +379,7 @@ static HANDLE game_state_open_persistent_storage(char const *directory)
 
 				if (WriteFile(handle, empty_header, sizeof(empty_header), &bytes_written, NULL)
 					&& bytes_written == sizeof(empty_header)
-					&& SetFilePointer(handle, k_game_state_storage_file_size, NULL, FILE_BEGIN) != INVALID_SET_FILE_POINTER
+					&& SetFilePointer(handle, k_game_state_temporary_storage_file_size, NULL, FILE_BEGIN) != INVALID_SET_FILE_POINTER
 					&& SetEndOfFile(handle))
 				{
 					success = true;

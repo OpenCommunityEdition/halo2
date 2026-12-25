@@ -2,6 +2,18 @@
 #define __TAGS_INTERFACE_H__
 #pragma once
 
+/* ---------- constants */
+
+/* what a notify callback is told */
+enum
+{
+	_tag_notify_modified = 0,
+	_tag_notify_reloaded,
+	_tag_notify_saving,
+	_tag_notify_saved,
+	_tag_notify_closed
+};
+
 /* ---------- types */
 
 struct tag_group;

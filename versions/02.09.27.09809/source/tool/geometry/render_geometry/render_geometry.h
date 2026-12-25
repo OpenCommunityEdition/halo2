@@ -15,24 +15,24 @@ enum
 	MAXIMUM_NODE_INDICES_PER_RENDER_VERTEX = 4,
 	MAXIMUM_TEXCOORDS_PER_RENDER_VERTEX = 4,
 	MAXIMUM_NODES_PER_RENDER_MODEL = 255,
-	MAXIMUM_NODES_PER_RENDER_SECTION = 24
+	MAXIMUM_NODES_PER_RENDER_SECTION = 40
 };
 
 /* what the tags can hold */
 enum
 {
-	MAXIMUM_VERTICES_PER_RENDER_SECTION = 0x3FFF,
-	MAXIMUM_TRIANGLES_PER_RENDER_SECTION = SHORT_MAX,
-	MAXIMUM_STRIP_INDICES_PER_RENDER_SECTION = SHORT_MAX,
+	MAXIMUM_VERTICES_PER_RENDER_SECTION = SHORT_MAX,
+	MAXIMUM_TRIANGLES_PER_RENDER_SECTION = UNSIGNED_SHORT_MAX,
+	MAXIMUM_STRIP_INDICES_PER_RENDER_SECTION = UNSIGNED_SHORT_MAX,
 	MAXIMUM_STRIP_SEGMENTS_PER_RENDER_SECTION = 0x4000,
 	MAXIMUM_STRIP_SEGMENT_REFERENCES_PER_RENDER_SECTION = 0x4000,
-	MAXIMUM_EXPLICIT_EDGES_PER_RENDER_SECTION = SHORT_MAX,
+	MAXIMUM_EXPLICIT_EDGES_PER_RENDER_SECTION = UNSIGNED_SHORT_MAX,
 	MAXIMUM_FORWARD_SHARED_EDGE_GROUPS_PER_RENDER_SECTION = 512,
 	MAXIMUM_FORWARD_SHARED_EDGES_PER_RENDER_SECTION = 0x4000,
 	MAXIMUM_BACKWARD_SHARED_EDGE_GROUPS_PER_RENDER_SECTION = 512,
 	MAXIMUM_BACKWARD_SHARED_EDGES_PER_RENDER_SECTION = 0x4000,
 	MAXIMUM_SUBCLUSTERS_PER_RENDER_SECTION = 0x8000,
-	MAXIMUM_SUBCLUSTER_BOUNDARIES_PER_RENDER_SECTION = 4096,
+	MAXIMUM_SUBCLUSTER_BOUNDARIES_PER_RENDER_SECTION = 6144,
 	MAXIMUM_RIGID_PLANE_GROUPS_PER_RENDER_SECTION = 65280,
 	MAXIMUM_DSQ_VERTICES_PER_RENDER_SECTION = 0x10000,
 	MAXIMUM_DSQ_STRIP_INDICES_PER_RENDER_SECTION = 0x40000,
@@ -183,7 +183,7 @@ struct render_triangle
 	long manifold_edge_designators[NUMBER_OF_RENDER_MANIFOLD_EDGE_CLASSES][k_edges_per_triangle_count];
 	long subcluster_index;
 	long implicit_edge_triangle_index;
-	long strip_start_index;
+	long indices_start_index;
 	long rigid_node_index;
 };
 
@@ -206,9 +206,9 @@ struct render_vertex_info
 struct render_subpart
 {
 	array_template<long> triangle_indices;
-	long subcluster_index;
-	long strip_start_index;
-	long strip_index_count;
+	long section_start_index;
+	long indices_length;
+	long unknown14;
 	real_rectangle3d bounds;
 };
 
@@ -220,16 +220,16 @@ struct render_part
 	render_vertex_info vertex_info;
 	long section_first_vertex_index;
 	long section_first_triangle_index;
-	long section_strip_start_index;
+	long section_start_index;
 	long section_first_strip_segment_index;
 	array_template<render_vertex> vertices;
 	array_template<render_triangle> triangles;
-	array_template<long> strip_indices;
+	array_template<long> indices;
 	array_template<long> strip_triangle_designators;
 	array_template<render_subpart> subparts;
 	long vertex_count;
 	long triangle_count;
-	long strip_index_count;
+	long indices_length;
 	long strip_segment_count;
 	real_rectangle3d bounds;
 	long centroid_node_indices[MAXIMUM_NODE_INDICES_PER_RENDER_VERTEX];
@@ -494,7 +494,7 @@ struct render_material
 	char shader_name[256];
 	long permutation_index;
 	array_template<render_material_property> properties;
-	byte unknown114;
+	byte breakable_surface_index;
 };
 
 struct render_marker
@@ -539,8 +539,8 @@ public:
 	render_geometry();
 	~render_geometry();
 
-	void setup(connected_geometry const *geometry, structure_builder const *builder, error_report_state *error_state);
-	bool process(unsigned long tag_group);
+	void setup(connected_geometry const *geometry, structure_builder const *builder, array_template<structure_builder_cluster> const *clusters, array_template<render_material> *auxillary_override_render_materials, error_report_state *error_state);
+	bool process(unsigned long tag_group, bool geometry_is_stripified, bool force_node_maps, bool split_subparts_by_rigid_node, long unknown48);
 	void report_summary(render_geometry_summary *out_summary) const;
 	void write_to_render_model_tag(render_model_definition *render_model) const;
 	void write_to_structure_tag(structure_bsp *structure) const;
@@ -578,7 +578,10 @@ private:
 	void build_section_vertex_info(long section_index);
 	void build_part_vertex_info(long section_index, long part_index);
 	void assign_software_transform_flags();
+	void offset_section_vertices(render_section *section);
 	void build_triangle_strips();
+	void build_triangle_lists();
+	void build_part_triangle_list(long section_index, long part_index);
 	void build_part_triangle_strip(long section_index, long part_index);
 	long find_triangle_in_strip(long section_index, long part_index, long strip_index) const;
 	void sort_part_vertices_in_strip_order(long section_index, long part_index);
@@ -611,11 +614,6 @@ private:
 	void build_connected_edge_mappings();
 	void report_invalid_shadow_manifolds();
 	void clean_region_adjacencies();
-	void build_shared_edge_groups();
-	long add_shared_edge_group_to_section(long section_index, long region_adjacency_index, long shared_edge_section_set_index, long section_reference_index);
-	void split_shared_edge_groups_by_subcluster();
-	void split_shared_edge_group_by_subcluster(array_template<render_shared_edge_group> *shared_edge_groups, long shared_edge_group_index, long triangle_reference_index, array_template<render_shared_edge> const *shared_edges, array_template<render_shared_edge_reference> *out_shared_edge_references);
-	void merge_open_edge_groups_into_shared_edge_groups();
 	void merge_section_geometry();
 	void remap_everything();
 	void build_points();
@@ -625,6 +623,16 @@ private:
 	void build_section_strip_segments_and_assign_to_subclusters(long section_index);
 	void build_section_strip_segment_references(long section_index);
 	void build_section_subcluster_boundaries(long section_index);
+	bool build_subparts(real maximum_subpart_size);
+	bool build_part_subparts(long section_index, long part_index, real maximum_subpart_size);
+	static long get_triangle_rigid_node_index(render_section const *section, render_part const *part, long triangle_index);
+	void get_triangle_bounds(long section_index, long part_index, long triangle_index, real_rectangle3d *out_bounds) const;
+	void add_triangle_to_subpart(long section_index, long part_index, long subpart_index, long triangle_index, array_template<long> *triangle_subpart_indices);
+	real evaluate_subpart(long triangle_count, real_rectangle3d const *bounds, real maximum_subpart_size) const;
+	bool find_best_triangle_for_subpart(long section_index, long part_index, long subpart_index, long *out_triangle_index, real_rectangle3d *out_bounds, array_template<long> const *triangle_subpart_indices, real maximum_subpart_size, long rigid_node_index) const;
+	void sort_triangles_by_subpart();
+	void sort_part_triangles_by_subpart(long section_index, long part_index);
+	void build_transparent_planes();
 	bool section_pair_test_flag(array_template<unsigned long> const *bitvector, long section_index1, long section_index2) const;
 	void section_pair_set_flag(array_template<unsigned long> *bitvector, long section_index1, long section_index2, bool value) const;
 	void status_update(long new_status_flag, bool performed);
@@ -636,8 +644,8 @@ private:
 	render_triangle const *get_triangle_const(render_section const *section, render_part const *part, long triangle_index, bool part_relative) const;
 	render_triangle const *get_triangle_from_triangle_reference_const(render_triangle_reference const *triangle_reference);
 	bool connected_geometry_valid_for_tag(unsigned long tag_group) const;
-	bool valid_for_tag(unsigned long tag_group) const;
-	bool section_valid_for_tag(long section_index, unsigned long tag_group) const;
+	bool valid_for_tag(unsigned long tag_group);
+	bool section_valid_for_tag(long section_index, unsigned long tag_group);
 	void tag_set_char(char *dest, long value, long range) const;
 	void tag_set_byte(byte *dest, long value, long range) const;
 	void tag_set_word(word *dest, long value, long range) const;
@@ -678,10 +686,10 @@ public:
 	bool has_subclusters;
 	bool split_subparts_by_rigid_node;
 	bool has_dsq_info;
-	bool unknown3c;
+	bool has_open_edges;
 	bool geometry_is_stripified;
 	bool has_auxillary_override_render_materials;
-	bool has_open_edges;
+	bool has_transparent_planes;
 	long sky_section_index;
 	bool force_node_maps;
 	long unknown48;

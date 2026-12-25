@@ -47,6 +47,26 @@ enum
 	NUMBER_OF_CHANGE_COLOR_REFERENCES = 5
 };
 
+/* _object_definition.function_modes */
+enum
+{
+	_object_function_none = 0,
+	_object_function_body_vitality,
+	_object_function_shield_vitality,
+	_object_function_recent_body_damage,
+	_object_function_recent_shield_damage,
+	_object_function_random_constant,
+	_object_function_umbrella_shield_vitality,
+	_object_function_shield_stun,
+	_object_function_recent_umbrella_shield_vitality,
+	_object_function_umbrella_shield_stun,
+	_object_function_first_region_damage,
+	_object_function_last_region_damage = _object_function_first_region_damage + 15,
+	_object_function_alive,
+	_object_function_compass,
+	NUMBER_OF_OBJECT_FUNCTION_MODES
+};
+
 /* ---------- macros */
 
 #define object_definition_get(index) ((struct object_definition *)tag_get(OBJECT_DEFINITION_TAG, index))

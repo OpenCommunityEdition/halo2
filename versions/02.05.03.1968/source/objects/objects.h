@@ -19,7 +19,7 @@
 
 enum
 {
-	k_maximum_objects_per_map = 2048,
+	MAXIMUM_OBJECTS_PER_MAP = 2048,
 	NUMBER_OF_OBJECT_CHANGE_COLORS = 4,
 	NUMBER_OF_OUTGOING_OBJECT_FUNCTIONS = 4,
 	NUMBER_OF_INCOMING_OBJECT_FUNCTIONS = 4,
@@ -92,6 +92,7 @@ enum
 	_object_do_not_recompute_node_matrices_bit,
 	_object_no_collisions_bit,
 	_object_static_pathfinding_bit,
+	_object_reconnect_when_moved_bit,
 	NUMBER_OF_OBJECT_DATA_FLAGS
 };
 

@@ -17,6 +17,12 @@ enum
 	ANIMATION2_GRAPH_DEFINITION_TAG = 'ant2'
 };
 
+/* c_animation2_impulse_definition.m_flags */
+enum
+{
+	_impulse_follows_object_function_bit = 0
+};
+
 /* c_animation2_impulse_definition.m_type: what the index of the child depends on */
 enum
 {
@@ -116,7 +122,7 @@ public:
 	c_indexing_list_definition m_weapon_type_list;
 	c_indexing_list_definition m_weapon_class_list;
 	c_indexing_list_definition m_parallel_impulse_list;
-	c_indexing_list_definition m_device_impulse_list;  /* what devices play by their position and power */
+	c_indexing_list_definition m_device_impulse_list;  /* overlays that follow the functions of an object, or the position and power of a device */
 	byte m_unknown_58[24];
 	tag_block m_nodes;                               /* animation_graph_node */
 	unsigned long m_node_list_checksum;
@@ -184,7 +190,11 @@ public:
 	char m_type;
 	long m_unknown_8;
 	c_indexing_list_definition m_child_list;
-	long m_blend_screen_index;                       /* a list of them unless the type is _impulse_type_single */
+	union
+	{
+		long m_blend_screen_index;                   /* a list of them unless the type is _impulse_type_single */
+		long m_object_function_index;                /* with _impulse_follows_object_function_bit */
+	};
 
 private:
 	long *get_pointer_to_child_index(long weapon_class_offset, long weapon_type_offset) const;

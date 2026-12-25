@@ -4103,3 +4103,37 @@ _local_lens_flare_count = 0x00C8F840 rasterizer_lens_flares.obj size:0x4
 
 # rasterizer_lens_flares.obj
 ?warned@?1??rasterizer_lens_flare_submit@@YAXPBUrasterizer_lens_flare_submit_parameters@@@Z@4_NA = 0x00C8F864 rasterizer_lens_flares.obj size:0x1
+?object_delete_initial_recursive@@YAXJ_N@Z = 0x00096730 objects.obj
+?object_get_cluster_partition@@YAPAUcluster_partition@@J@Z = 0x00096DF0 objects.obj
+?object_choose_variant@@YAXJW4string_id@@@Z = 0x000988B0 objects.obj
+?object_choose_initial_permutation@@YAXJ@Z = 0x000988F0 objects.obj
+?object_header_new@@YAJPAUs_data_array@@JF@Z = 0x0009A380 objects.obj
+?object_header_delete@@YAXPAUs_data_array@@J@Z = 0x0009A440 objects.obj
+?object_update@@YA_NJ@Z = 0x0009A820 objects.obj
+?object_postprocess_node_matrices@@YAXJ@Z = 0x0009D8F0 objects.obj
+?object_choose_random_change_colors@@YAXJPATreal_rgb_color@@@Z = 0x0009D980 objects.obj
+?object_add_to_list@@YAXPAJJ@Z = 0x0009DCB0 objects.obj
+?object_remove_from_list@@YAXPAJJ@Z = 0x0009DCE0 objects.obj
+?object_delete_recursive@@YAXJ_N@Z = 0x0009DDA0 objects.obj
+?object_create_attachments@@YAXJ@Z = 0x0009DE90 objects.obj
+?object_delete_attachments@@YAXJ@Z = 0x0009DEB0 objects.obj
+?object_compute_change_colors@@YAXJ@Z = 0x0009DED0 objects.obj
+?object_compute_function_values@@YAXJ@Z = 0x0009E200 objects.obj
+?attachments_new@@YAXJ@Z = 0x0009F770 objects.obj
+?attachments_delete@@YAXJ@Z = 0x0009FA20 objects.obj
+?object_connect_lights@@YAXJ_N0@Z = 0x0009FB90 objects.obj
+?object_name_list_allocate@@YAXXZ = 0x0009FC60 objects.obj
+?object_name_list_free@@YAXXZ = 0x0009FCE0 objects.obj
+?object_name_list_clear@@YAXXZ = 0x0009FCF0 objects.obj
+?object_name_list_delete@@YAXJ@Z = 0x0009FD10 objects.obj
+?object_name_list_new@@YAXJF@Z = 0x0009FEA0 objects.obj
+?recursive_object_adder@@YAJJP6A_NJPAX@Z0JJPAJ@Z = 0x000A09B0 objects.obj
+?sort_dumps@@YAHPBX0@Z = 0x000A0F30 objects.obj
+?object_add_to_dump@@YAXJPAUdump_datum@@@Z = 0x000A0F70 objects.obj
+?object_dump_write@@YAXPAU_iobuf@@PAUdump_datum@@@Z = 0x000A10C0 objects.obj
+
+# objects.obj
+?debug_objects_physics_models@@3_NA = 0x007DA31D objects.obj size:0x5
+_object_name_list = 0x00ACBB50 objects.obj size:0x4
+_object_memory_pool = 0x00ACBB6C objects.obj size:0x4
+_object_globals = 0x00ACBB74 objects.obj size:0x4

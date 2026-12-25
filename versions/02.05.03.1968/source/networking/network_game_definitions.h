@@ -142,7 +142,7 @@ struct s_network_squad_status_data
 	short current_private_players;
 	short network_game_type;
 	short life_cycle_state;
-	e_game_engine_type game_engine_type;
+	long game_engine_type;
 	e_campaign_id campaign_id;
 	e_campaign_difficulty_level campaign_difficulty_level;
 	e_map_id map_id;

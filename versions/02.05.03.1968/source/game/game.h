@@ -14,6 +14,8 @@
 
 enum
 {
+	MAXIMUM_PLAYER_NAME_LENGTH = 12,
+	MAXIMUM_MULTIPLAYER_PLAYERS = 16,
 	k_maximum_players = 16,
 	k_maximum_machines = 16
 };
@@ -136,20 +138,9 @@ struct s_clan_identifier
 
 struct s_player_configuration
 {
-	wchar_t name[k_maximum_player_profile_name_length];
-	s_player_appearance appearance;
-	wchar_t clan_name[16];
-	s_clan_identifier clan;
-	char team_index;
-	char handicap_level;
-	char displayed_skill;
-	char overall_skill;
-	char is_griefer;
-	char bungienet_user_role;
-	long hopper;
-	short hopper_adjusted_skill_level;
-	short hopper_skill_level;
-	long hopper_experience;
+	wchar_t name[MAXIMUM_PLAYER_NAME_LENGTH];
+	char primary_color_index;
+	short team_index;
 };
 
 struct s_date_and_time

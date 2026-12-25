@@ -61,9 +61,10 @@ struct item_definition
 
 struct item_permutation_definition
 {
+	long unused1[8];
 	real weight;
 	tag_reference item;
-	string_id variant_name;
+	long unused2[8];
 };
 
 struct item_collection_definition
@@ -71,6 +72,7 @@ struct item_collection_definition
 	tag_block permutations;                       /* item_permutation_definition */
 	short spawn_time;
 	short pad;
+	long unused[19];
 };
 
 /* ---------- macros */

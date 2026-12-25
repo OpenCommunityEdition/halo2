@@ -6,6 +6,7 @@
 
 #include "memory/data.h"
 #include "game/game.h"
+#include "game/game_statistics.h"
 #include "input/controllers.h"
 #include "saved_games/player_profile.h"
 
@@ -15,8 +16,7 @@ enum
 {
 	k_number_of_users = 4,
 	MAXIMUM_NUMBER_OF_LOCAL_PLAYERS = 4,
-	k_maximum_multiplayer_players = 16,
-	k_shot_entries_per_player = 8
+	k_maximum_multiplayer_players = 16
 };
 
 enum e_player_powerup
@@ -24,25 +24,6 @@ enum e_player_powerup
 	_player_powerup_active_camouflage = 0,
 	_player_powerup_full_spectrum_vision,
 	k_player_powerup_count
-};
-
-/* Bit 6 is not used. */
-enum e_player_flags
-{
-	_player_active_in_game_bit = 0,
-	_player_left_game_bit,
-	_player_blocking_teleporter_bit,
-	_player_initial_spawn_bit,
-	_player_action_suppress_primary_bit,
-	_player_action_suppress_secondary_bit,
-	_player_standing_in_teleporter_bit = 7,
-	_player_standing_in_teleporter_teleported_bit,
-	_player_griefer_boot_latch_bit,                  /* the button that boots a griefer is still down */
-	_player_griefer_boot_ready_bit,                  /* it was up since the player died */
-	_player_vehicle_entrance_ban_bit,
-	_player_betrayed_by_griefer_bit,
-	_player_play_coop_spawn_effect_bit,
-	_player_sitting_out_bit
 };
 
 /* players_get_respawn_failure */
@@ -70,37 +51,16 @@ struct unit_weapon_pickup_result;
 
 /* ---------- types */
 
-struct s_king_player_info
-{
-	short ticks_on_hill;
-	short pad;
-};
-
 struct multiplayer_player_info
 {
 	real speed_multiplier;
+	long teleporter_index;
+	long state_message;                              /* game_engine_message */
+	long state_message_data;
 	long player_display_index;
-	short teleporter_index;
-	char in_vehicle_timer;
-	char without_unit_timer;
-	char with_unit_timer;
-	short player_display_count;
-	short remaining_lives;
-	long last_betrayer_player_index;
+	long player_display_count;
 	long time_of_death;
-	union
-	{
-		long target_player_index;                    /* slayer, kill in order */
-		s_king_player_info king_player_info;
-	};
-};
-
-struct s_player_shot_info
-{
-	short shot_id;
-	byte damage_reporting_info;
-	byte pad;
-	long game_time;
+	long special;
 };
 
 struct player_datum
@@ -112,38 +72,27 @@ struct player_datum
 	char controller_index;
 	short user_index;
 	short team_index;
-	byte unknownC[0x10];
+	long action_object_index;
+	short action_result;
+	short action_seat_index;
+	long respawn_timer;
+	long respawn_penalty;
 	long unit_index;
 	long dead_unit_index;
 	long failed_teleport_unit_index;
-	unsigned long latched_control_flags;             /* e_unit_control_flags */
-	word latched_action_flags;                       /* e_player_action_flags */
-	byte illegal_position_timer;
-	char sword_exploit_timer;
-	char melee_suppression_timer;
-	s_player_configuration configuration;
-	s_player_configuration desired_configuration;
-	long respawn_timer;
-	long respawn_penalty;
-	long telefrag_timer;
-	long respawn_timer_seconds;
-	long aim_assist_object_index;
+	short cluster_index;
+	bool swapped_weapons;
+	long aim_assist_unit_index;
 	long aim_assist_timestamp;
-	short sprint_timer;
-	short sprint_decay_timer;
-	short vehicle_ban_timer;
-	long cached_target_object_index;
-	short cached_target_model_target_index;
-	long cached_target_untargeted_ticks;
-	long time_of_betrayal;
-	long recently_spawned_timer;
+	wchar_t name[MAXIMUM_PLAYER_NAME_LENGTH];
+	char primary_color_index;
 	short powerup_durations[k_player_powerup_count];
 	multiplayer_player_info multiplayer;
-	byte unknown1BC[0x8];
-	short friendly_fire_kills;
-	byte unknown1C6[0x12];
-	s_player_shot_info shot_info[k_shot_entries_per_player];
-	short spawn_count;
+	game_statistics statistics;
+	long telefrag_timeout;
+	long quit_out_of_game_time;
+	bool is_blocking_teleporter;
+	bool quit_out_of_game;
 };
 
 struct s_player_information

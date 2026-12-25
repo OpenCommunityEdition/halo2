@@ -6,15 +6,14 @@
 
 #include "cseries/cseries.h"
 
-/* ---------- forward declarations */
-
-enum sound_event_stop_reason;
-struct s_game_engine_event_data;
-
 /* ---------- prototypes */
 
 void game_engine_intialize_queued_sounds(void);
 void game_engine_update_multiplayer_sound(void);
 void game_engine_play_multiplayer_sound(long index);
+
+/* ---------- globals */
+
+extern long timeout_for_endgame_sound;
 
 #endif // __GAME_ENGINE_MULTIPLAYER_SOUNDS_H__

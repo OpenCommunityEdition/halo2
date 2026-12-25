@@ -5,16 +5,19 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "saved_games/game_variant.h"
 
 /* ---------- forward declarations */
 
-class game_engine;
-
-/* ---------- prototypes */
+struct game_engine;
 
 /* ---------- globals */
 
-extern game_engine *game_engines[k_number_of_game_engine_types];
+extern game_engine *game_engines[];
+extern game_engine ctf_engine;
+extern game_engine slayer_engine;
+extern game_engine oddball_engine;
+extern game_engine king_engine;
+extern game_engine race_engine;
+extern game_engine stub_engine;
 
 #endif // __GAME_ENGINE_LIST_H__

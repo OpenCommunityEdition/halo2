@@ -64,29 +64,15 @@ struct game_machine_options
 struct game_options
 {
 	long game_mode;
-	char game_simulation;
-	char game_network_type;
-	short game_tick_rate;
-	unsigned __int64 game_instance;
 	unsigned long random_seed;
-	e_campaign_id campaign_id;
-	e_map_id map_id;
-	char scenario_path[260];
-	short initial_bsp_index;
-	byte unknown122[2];
-	bool load_level_only;
-	char dump_machine_index;
-	bool dump_object_log;
-	bool dump_random_seeds;
-	bool playtest_mode;
+	char scenario_path[256];
 	short campaign_difficulty;
-	bool campaign_is_cooperative;
-	bool campaign_allow_persistent_storage;
-	e_network_game_hopper hopper;
+	char campaign_player_count;
+	bool unknown10B;
+	char unknown10C;
+	byte unknown10D[0x3];
 	game_variant game_variant;
-	e_main_menu_entry_point main_menu_entry_point;
-	game_machine_options machines;
-	game_player_options players[k_maximum_players];
+	byte unknown178[0x8];
 };
 
 #endif // __GAME_OPTIONS_H__

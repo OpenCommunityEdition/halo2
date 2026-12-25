@@ -88,7 +88,7 @@ struct location
 /* The comments name the type of the elements of a block, or the group of a reference. */
 struct scenario
 {
-	tag_block unused0;
+	tag_reference unused0;
 	tag_block sky_references;                     /* tag_reference 'sky ' */
 	c_enum<e_scenario_type, short, _scenario_type_solo, k_scenario_type_count> type;
 	word flags;
@@ -127,9 +127,9 @@ struct scenario
 	tag_block players;                            /* scenario_player */
 	tag_block trigger_volumes;                    /* scenario_trigger_volume */
 	tag_block recorded_animations;
-	tag_block netgame_flags;                      /* scenario_netpoint */
-	tag_block netgame_equipment;
-	tag_block starting_equipment;
+	tag_block netgame_flags;                      /* scenario_netgame_flag */
+	tag_block netgame_equipment;                  /* scenario_netgame_equipment */
+	tag_block starting_equipment;                 /* scenario_starting_equipment */
 	tag_block bsp_switch_trigger_volumes;         /* scenario_bsp_switch_trigger_volume */
 	tag_block decals;
 	tag_block decal_palette;                      /* scenario_decal_palette_entry */
@@ -234,24 +234,17 @@ struct scenario_player
 	real facing;
 	short team_index;
 	short bsp_index;
-	short game_types[4];
-	short spawn_types[4];
-	string_id unused_names[2];
-	short campaign_player_type;
-	word pad[3];
+	short game_type[4];
+	long unused[6];
 };
 
-/* A netgame flag: a flag stand, hill corner, teleporter and so on. */
-struct scenario_netpoint
+struct scenario_netgame_flag
 {
 	real_point3d position;
 	real facing;
-	short type;
+	short type;                                   /* netgame_flag_type */
 	short team_index;
-	short identifier;
-	word flags;
-	string_id spawn_object_name;
-	string_id spawn_marker_name;
+	long unused[32];
 };
 
 /* A box. Its position is relative to a node of an object when it has one. */
@@ -351,32 +344,60 @@ struct s_scenario_bsp_switch_transition_volume
 
 enum
 {
+	MAXIMUM_NETGAME_EQUIPMENT_GAME_TYPES = 4,
+	MAXIMUM_STARTING_EQUIPMENT_GAME_TYPES = 4,
 	MAXIMUM_STARTING_EQUIPMENT_ITEM_COLLECTIONS = 5
+};
+
+/* scenario_netgame_flag.type */
+enum netgame_flag_type
+{
+	_netgame_flag_ctf_flag = 0,
+	_netgame_flag_ctf_vehicle,
+	_netgame_flag_oddball_ball_spawn,
+	_netgame_flag_race_track,
+	_netgame_flag_race_vehicle,
+	_netgame_flag_vegas_bank,
+	_netgame_flag_teleporter_source,
+	_netgame_flag_teleporter_target,
+	_netgame_flag_hill,
+	NUMBER_OF_NETGAME_FLAG_TYPES
+};
+
+/* scenario_netgame_equipment.flags */
+enum
+{
+	_netgame_equipment_flag_float_bit = 0
+};
+
+/* scenario_starting_equipment.flags */
+enum
+{
+	_netgame_starting_equipment_flag_no_grenades_bit = 0,
+	_netgame_starting_equipment_flag_plasma_grenades_bit
 };
 
 struct scenario_starting_equipment
 {
 	unsigned long flags;
-	short game_types[4];
+	short game_type[MAXIMUM_STARTING_EQUIPMENT_GAME_TYPES];
 	long unused1[12];
-	tag_reference item_collections[MAXIMUM_STARTING_EQUIPMENT_ITEM_COLLECTIONS];
-	long unused2[14];
+	tag_reference item_collection[MAXIMUM_STARTING_EQUIPMENT_ITEM_COLLECTIONS];
+	long unused2[16];
 };
 
 struct scenario_netgame_equipment
 {
 	unsigned long flags;
-	short game_types[4];
-	byte unknownC[0x2];
+	short game_type[MAXIMUM_NETGAME_EQUIPMENT_GAME_TYPES];
+	short team_index;
 	short spawn_time;
-	short respawn_on_empty_time;
-	short respawn_timer_starts;
-	char classification;
-	byte unknown15[0x2B];
+	long run_time_spawned_item_index;
+	long unused1[11];
 	real_point3d position;
-	real_euler_angles3d orientation;
-	tag_reference item_vehicle_collection;
-	byte unknown60[0x30];
+	real facing;
+	tag_reference item_collection;
+	long unused2[12];
 };
 
 /* ---------- forward declarations */

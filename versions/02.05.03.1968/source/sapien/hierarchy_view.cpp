@@ -194,14 +194,14 @@ void CTreelistviewView::on_set_selection(select_item_transaction const &transact
 	if (!started_operations.at(_selection_changed))
 	{
 		started_operations.set(_selection_changed);
-		queued_selection = transaction.items;
+		queued_selection = transaction.current_selected_items;
 		selection_queued = false;
 		m_list_view.OnSetSelection(transaction);
 		selected_node_handler().on_select_item(*this, transaction);
 		started_operations.reset(_selection_changed);
 	}
 
-	validate_list_selection_state(m_list_view, transaction.items);
+	validate_list_selection_state(m_list_view, transaction.current_selected_items);
 }
 
 void CTreelistviewView::on_invalidate_items(invalidate_item_transaction const &transaction)
@@ -538,7 +538,7 @@ void CInstanceListView::OnSetSelection(select_item_transaction const &transactio
 
 	SetItemState(transaction.focus_index, LVIS_FOCUSED, LVIS_FOCUSED);
 
-	bit_vector new_items(transaction.items);
+	bit_vector new_items(transaction.current_selected_items);
 
 	for (int list_index = GetNextItem(NONE, LVNI_SELECTED); list_index != NONE; list_index = GetNextItem(NONE, LVNI_SELECTED))
 	{
@@ -552,7 +552,7 @@ void CInstanceListView::OnSetSelection(select_item_transaction const &transactio
 		}
 	}
 
-	for (long item_index = transaction.items.first_set_flag(); item_index != NONE; item_index = transaction.items.next_set_flag(item_index))
+	for (long item_index = transaction.current_selected_items.first_set_flag(); item_index != NONE; item_index = transaction.current_selected_items.next_set_flag(item_index))
 	{
 		SetItemState(item_index, LVIS_SELECTED, LVIS_SELECTED);
 	}

@@ -28,6 +28,14 @@
 
 enum
 {
+	_geometry_vertex_buffer_position = 0,
+	_geometry_vertex_buffer_texcoord,
+	_geometry_vertex_buffer_tangent_space,
+	NUMBER_OF_GEOMETRY_VERTEX_BUFFERS
+};
+
+enum
+{
 	k_maximum_structure_bsp_cluster_visibility_mopp_size = 393216,
 	MAXIMUM_RESOURCES_PER_GEOMETRY_BLOCK = 1024
 };

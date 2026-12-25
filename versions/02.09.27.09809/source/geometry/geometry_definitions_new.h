@@ -75,14 +75,6 @@ enum
 
 enum
 {
-	_geometry_vertex_buffer_position = 0,
-	_geometry_vertex_buffer_texcoord,
-	_geometry_vertex_buffer_tangent_space,
-	NUMBER_OF_GEOMETRY_VERTEX_BUFFERS
-};
-
-enum
-{
 	MAXIMUM_PROPERTIES_PER_MATERIAL = 16,
 	MAXIMUM_MATERIALS_PER_GEOMETRY = 1024,
 	MAXIMUM_VERTICES_PER_GEOMETRY_SECTION = 32767,

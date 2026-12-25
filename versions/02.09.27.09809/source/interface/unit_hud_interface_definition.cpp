@@ -47,7 +47,7 @@ TAG_FLAGS(unit_hud_auxilary_meter_flags, NUMBER_OF_UNIT_AUXILARY_METER_FLAGS)
 	"flash once if activated while disabled"
 };
 
-TAG_BLOCK(unit_hud_sound_block, MAXIMUM_NUMBER_OF_HUD_SOUNDS, sizeof(sound_hud_element_definition), postprocess_hud_sound, NULL, NULL)
+TAG_BLOCK(unit_hud_sound_block, MAXIMUM_NUMBER_OF_HUD_SOUNDS, sizeof(struct sound_hud_element_definition), postprocess_hud_sound, NULL, NULL)
 {
 	{ _field_tag_reference, "sound^", &global_hud_sound_reference },
 	{ _field_long_flags, "latched to", &unit_hud_sound_latched_to_flags },
@@ -66,7 +66,7 @@ TAG_FLAGS(unit_hud_auxilary_overlay_flags, NUMBER_OF_UNIT_AUXILARY_OVERLAY_FLAGS
 	"use team color"
 };
 
-TAG_BLOCK(unit_hud_auxilary_overlay_block, 16, sizeof(auxilary_overlay_definition), NULL, NULL, NULL)
+TAG_BLOCK(unit_hud_auxilary_overlay_block, 16, sizeof(struct auxilary_overlay_definition), NULL, NULL, NULL)
 {
 	STATIC_HUD_ELEMENT_FIELDS,
 	{ _field_enum, "type", &unit_hud_auxilary_overlay_type_enum },
@@ -75,7 +75,7 @@ TAG_BLOCK(unit_hud_auxilary_overlay_block, 16, sizeof(auxilary_overlay_definitio
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(unit_hud_auxilary_panel_block, 16, sizeof(auxilary_meter_definition), NULL, NULL, NULL)
+TAG_BLOCK(unit_hud_auxilary_panel_block, 16, sizeof(struct auxilary_meter_definition), NULL, NULL, NULL)
 {
 	{ _field_enum, "type", &unit_hud_auxilary_meter_type_enum },
 	FIELD_PAD(2),
@@ -91,7 +91,7 @@ TAG_BLOCK(unit_hud_auxilary_panel_block, 16, sizeof(auxilary_meter_definition), 
 	FIELD_TERMINATOR
 };
 
-TAG_GROUP(unit_hud_interface, UNIT_HUD_INTERFACE_TAG, 1, sizeof(unit_hud_interface_definition), FLAG(_tag_group_can_be_reloaded_bit), NONE, postprocess_unit_hud_interface)
+TAG_GROUP(unit_hud_interface, UNIT_HUD_INTERFACE_TAG, 1, sizeof(struct unit_hud_interface_definition), FLAG(_tag_group_can_be_reloaded_bit), NONE, postprocess_unit_hud_interface)
 {
 	FIELD_CUSTOM('uhis'),
 	FIELD_EXPLANATION("Weapon hud screen alignment", ""),

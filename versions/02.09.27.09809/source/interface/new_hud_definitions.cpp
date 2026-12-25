@@ -26,9 +26,10 @@ extern tag_reference_definition global_sound_reference;
 extern tag_reference_definition global_unicode_string_list_reference;
 extern tag_block_definition player_training_entry_data_block;
 extern tag_struct_definition scalar_function_struct;
-extern bool global_building_cache_file;
+extern bool g_cache_file_build_in_progress;
 
-bool scenario_is_quick_loading(void);
+bool global_scenario_quick_load_get(void);
+e_scenario_type global_scenario_type_get(void);
 
 /* ---------- prototypes */
 
@@ -113,7 +114,7 @@ TAG_FLAGS(hud_widget_game_engine_flags, k_hud_widget_game_engine_flags_count)
 	"player talking"
 };
 
-TAG_STRUCT(hud_widget_state_definition_struct, 'hwsd', "", sizeof(s_hud_widget_state_definition))
+TAG_STRUCT(hud_widget_state_definition_struct, 'hwsd', "", sizeof(struct s_hud_widget_state_definition))
 {
 	FIELD_EXPLANATION("widget state", "this section is split up into YES and NO flags.\na widget will draw if any of it's YES flags are true,\nbut it will NOT draw if any of it's NO flags are true.\n"),
 	{ _field_word_flags, "[Y] unit flags", &hud_widget_unit_flags },
@@ -250,7 +251,7 @@ TAG_FLAGS(hud_widget_effect_flags, k_hud_widget_effect_flags_count)
 	"apply offset"
 };
 
-TAG_STRUCT(hud_widget_effect_function_struct, 'hwef', "", sizeof(s_hud_widget_effect_function))
+TAG_STRUCT(hud_widget_effect_function_struct, 'hwef', "", sizeof(struct s_hud_widget_effect_function))
 {
 	{ _field_string_id, "input name" },
 	{ _field_string_id, "range name" },
@@ -259,7 +260,7 @@ TAG_STRUCT(hud_widget_effect_function_struct, 'hwef', "", sizeof(s_hud_widget_ef
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(hud_widget_effect_block, 1, sizeof(s_hud_widget_effect_definition), NULL, NULL, NULL)
+TAG_BLOCK(hud_widget_effect_block, 1, sizeof(struct s_hud_widget_effect_definition), NULL, NULL, NULL)
 {
 	FIELD_EXPLANATION("WIDGET EFFECTS", "allow the scaling, rotation, and offsetting of widgets"),
 	{ _field_word_flags, "flags", &hud_widget_effect_flags },
@@ -296,7 +297,7 @@ TAG_ENUM(special_hud_type_enum, k_special_hud_type_count)
 	"territory meter"
 };
 
-TAG_BLOCK(hud_bitmap_widgets, k_maximum_hud_bitmap_widgets_per_tag, sizeof(s_hud_bitmap_widget_definition), NULL, format_hud_bitmap_widget, NULL)
+TAG_BLOCK(hud_bitmap_widgets, k_maximum_hud_bitmap_widgets_per_tag, sizeof(struct s_hud_bitmap_widget_definition), NULL, format_hud_bitmap_widget, NULL)
 {
 	{ _field_string_id, "name" },
 	{ _field_struct, "", &hud_widget_inputs_struct },
@@ -342,7 +343,7 @@ TAG_ENUM(hud_text_widget_justification_enum, k_hud_text_widget_justification_cou
 	"right"
 };
 
-TAG_BLOCK(hud_text_widgets, k_maximum_hud_text_widgets_per_tag, sizeof(s_hud_text_widget_definition), NULL, format_hud_text_widget, NULL)
+TAG_BLOCK(hud_text_widgets, k_maximum_hud_text_widgets_per_tag, sizeof(struct s_hud_text_widget_definition), NULL, format_hud_text_widget, NULL)
 {
 	{ _field_string_id, "name" },
 	{ _field_struct, "", &hud_widget_inputs_struct },
@@ -396,7 +397,7 @@ static TAG_BLOCK_WITH_FIELD_SETS(screen_effect_bonus_struct_block, "screen_effec
 
 static tag_struct_definition screen_effect_bonus_struct = { "screen_effect_bonus_struct", 'sebs', "", &screen_effect_bonus_struct_block };
 
-TAG_BLOCK(hud_screen_effect_widgets, k_maximum_hud_screen_effect_widgets_per_tag, sizeof(s_hud_screen_effect_widget_definition), NULL, format_hud_screen_effect_widget, NULL)
+TAG_BLOCK(hud_screen_effect_widgets, k_maximum_hud_screen_effect_widgets_per_tag, sizeof(struct s_hud_screen_effect_widget_definition), NULL, format_hud_screen_effect_widget, NULL)
 {
 	{ _field_string_id, "name" },
 	{ _field_struct, "", &hud_widget_inputs_struct },
@@ -416,7 +417,7 @@ TAG_BLOCK(hud_screen_effect_widgets, k_maximum_hud_screen_effect_widgets_per_tag
 	FIELD_TERMINATOR
 };
 
-TAG_STRUCT(new_hud_dashlight_data_struct, 'nhd2', "", sizeof(s_new_hud_dashlight_data))
+TAG_STRUCT(new_hud_dashlight_data_struct, 'nhd2', "", sizeof(struct s_new_hud_dashlight_data))
 {
 	FIELD_EXPLANATION("dashlight data", "only relevant to new hud tags for weapons"),
 	{ _field_short_integer, "low clip cutoff#the cutoff for showing the reload dashlight" },
@@ -425,7 +426,7 @@ TAG_STRUCT(new_hud_dashlight_data_struct, 'nhd2', "", sizeof(s_new_hud_dashlight
 	FIELD_TERMINATOR
 };
 
-TAG_GROUP_FULL(new_hud_definition, NEW_HUD_DEFINITION_TAG, 1, sizeof(s_new_hud_definition), FLAG(_tag_group_can_be_reloaded_bit), NONE, postprocess_new_hud, postprocess_new_hud_definition, NULL, NULL, NULL)
+TAG_GROUP_FULL(new_hud_definition, NEW_HUD_DEFINITION_TAG, 1, sizeof(struct s_new_hud_definition), FLAG(_tag_group_can_be_reloaded_bit), NONE, postprocess_new_hud, postprocess_new_hud_definition, NULL, NULL, NULL)
 {
 	{ _field_tag_reference, "DO NOT USE", &global_new_hud_definition_reference },
 	{ _field_block, "bitmap widgets", &hud_bitmap_widgets },
@@ -440,7 +441,7 @@ TAG_FLAGS(hud_dashlights_flags, 1)
 	"don't scale when pulsing"
 };
 
-TAG_BLOCK(hud_dashlights_block, k_hud_dashlight_count, sizeof(s_new_hud_dashlight_definition), NULL, format_hud_dashlight, NULL)
+TAG_BLOCK(hud_dashlights_block, k_hud_dashlight_count, sizeof(struct s_new_hud_dashlight_definition), NULL, format_hud_dashlight, NULL)
 {
 	{ _field_tag_reference, "bitmap", &global_bitmap_reference },
 	{ _field_tag_reference, "shader", &global_shader_reference },
@@ -458,7 +459,7 @@ TAG_ENUM(hud_waypoint_arrow_type_enum, k_hud_waypoint_arrow_type_count)
 	"dead friendly"
 };
 
-TAG_BLOCK(hud_waypoint_arrow_block, k_hud_waypoint_arrow_type_count, sizeof(s_new_hud_waypoint_arrow_definition), NULL, format_hud_waypoint_arrow, NULL)
+TAG_BLOCK(hud_waypoint_arrow_block, k_hud_waypoint_arrow_type_count, sizeof(struct s_new_hud_waypoint_arrow_definition), NULL, format_hud_waypoint_arrow, NULL)
 {
 	{ _field_tag_reference, "bitmap", &global_bitmap_reference },
 	{ _field_tag_reference, "shader", &global_shader_reference },
@@ -482,7 +483,7 @@ TAG_ENUM(hud_waypoint_type_enum, k_hud_waypoint_type_count)
 	"territories territory"
 };
 
-TAG_BLOCK(hud_waypoint_block, k_hud_waypoint_type_count, sizeof(s_new_hud_waypoint_definition), NULL, format_hud_waypoint, NULL)
+TAG_BLOCK(hud_waypoint_block, k_hud_waypoint_type_count, sizeof(struct s_new_hud_waypoint_definition), NULL, format_hud_waypoint, NULL)
 {
 	{ _field_tag_reference, "bitmap", &global_bitmap_reference },
 	{ _field_tag_reference, "shader", &global_shader_reference },
@@ -507,7 +508,7 @@ TAG_FLAGS(new_hud_sound_latched_to_flags, k_hud_sound_flags_count)
 	"rocket locked"
 };
 
-TAG_BLOCK(new_hud_sound_block, k_maximum_hud_sounds, sizeof(new_hud_sound_element_definition), NULL, NULL, NULL)
+TAG_BLOCK(new_hud_sound_block, k_maximum_hud_sounds, sizeof(struct new_hud_sound_element_definition), NULL, NULL, NULL)
 {
 	{ _field_tag_reference, "chief sound^", &global_hud_sound_reference },
 	{ _field_long_flags, "latched to", &new_hud_sound_latched_to_flags },
@@ -516,7 +517,7 @@ TAG_BLOCK(new_hud_sound_block, k_maximum_hud_sounds, sizeof(new_hud_sound_elemen
 	FIELD_TERMINATOR
 };
 
-TAG_STRUCT(global_new_hud_globals_constants_struct, 'nhgs', "", sizeof(s_new_hud_globals_constants))
+TAG_STRUCT(global_new_hud_globals_constants_struct, 'nhgs', "", sizeof(struct s_new_hud_globals_constants))
 {
 	{ _field_tag_reference, "primary message sound", &global_hud_sound_reference },
 	{ _field_tag_reference, "secondary message sound", &global_hud_sound_reference },
@@ -534,7 +535,7 @@ TAG_STRUCT(global_new_hud_globals_constants_struct, 'nhgs', "", sizeof(s_new_hud
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_STRUCT(global_new_hud_globals_struct, 'nhgs', "", sizeof(s_new_hud_globals))
+GLOBAL_TAG_STRUCT(global_new_hud_globals_struct, 'nhgs', "", sizeof(struct s_new_hud_globals))
 {
 	{ _field_tag_reference, "hud text", &global_unicode_string_list_reference },
 	{ _field_block, "dashlights", &hud_dashlights_block },
@@ -563,21 +564,27 @@ static char const *hud_dashlight_names[k_hud_dashlight_count] =
 
 static char *format_hud_bitmap_widget(long tag_index, tag_block *block, long element_index, char *string, long string_size)
 {
-	csnzprintf(string, string_size, "%s", string_id_get_string_const(((s_hud_bitmap_widget_definition *)block->address)[element_index].name));
+	s_hud_bitmap_widget_definition const *definition = &((s_hud_bitmap_widget_definition *)block->address)[element_index];
+
+	csnzprintf(string, string_size, "%s", string_id_get_string_const(definition->name));
 
 	return string;
 }
 
 static char *format_hud_text_widget(long tag_index, tag_block *block, long element_index, char *string, long string_size)
 {
-	csnzprintf(string, string_size, "%s", string_id_get_string_const(((s_hud_text_widget_definition *)block->address)[element_index].name));
+	s_hud_text_widget_definition const *definition = &((s_hud_text_widget_definition *)block->address)[element_index];
+
+	csnzprintf(string, string_size, "%s", string_id_get_string_const(definition->name));
 
 	return string;
 }
 
 static char *format_hud_screen_effect_widget(long tag_index, tag_block *block, long element_index, char *string, long string_size)
 {
-	csnzprintf(string, string_size, "%s", string_id_get_string_const(((s_hud_screen_effect_widget_definition *)block->address)[element_index].name));
+	s_hud_screen_effect_widget_definition const *definition = &((s_hud_screen_effect_widget_definition *)block->address)[element_index];
+
+	csnzprintf(string, string_size, "%s", string_id_get_string_const(definition->name));
 
 	return string;
 }
@@ -605,7 +612,7 @@ static char *format_hud_waypoint(long tag_index, tag_block *block, long waypoint
 
 static bool postprocess_new_hud_definition(long tag_index, s_new_hud_definition *definition, bool for_editing)
 {
-	if (!for_editing && global_building_cache_file && (global_scenario_type_get() == _scenario_type_main_menu || scenario_is_quick_loading()))
+	if (!for_editing && g_cache_file_build_in_progress && (global_scenario_type_get() == _scenario_type_main_menu || global_scenario_quick_load_get()))
 	{
 		tag_block_delete_all_elements(&definition->bitmap_widgets);
 		tag_block_delete_all_elements(&definition->text_widgets);

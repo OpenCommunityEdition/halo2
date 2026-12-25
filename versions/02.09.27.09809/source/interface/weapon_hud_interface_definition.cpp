@@ -117,7 +117,7 @@ TAG_FLAGS(weapon_hud_number_flags, NUMBER_OF_WEAPON_NUMBER_FLAGS)
 	"divide number by clip size"
 };
 
-TAG_BLOCK(weapon_hud_overlay_block, MAXIMUM_NUMBER_OF_WEAPON_PANEL_OVERLAYS, sizeof(weapon_hud_overlay_item), NULL, NULL, NULL)
+TAG_BLOCK(weapon_hud_overlay_block, MAXIMUM_NUMBER_OF_WEAPON_PANEL_OVERLAYS, sizeof(struct weapon_hud_overlay_item), NULL, NULL, NULL)
 {
 	HUD_PLACEMENT_FIELDS,
 	HUD_COLOR_FIELDS,
@@ -132,7 +132,7 @@ TAG_BLOCK(weapon_hud_overlay_block, MAXIMUM_NUMBER_OF_WEAPON_PANEL_OVERLAYS, siz
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(weapon_hud_static_block, MAXIMUM_NUMBER_OF_WEAPON_HUD_ELEMENTS, sizeof(weapon_hud_static_element), NULL, NULL, NULL)
+TAG_BLOCK(weapon_hud_static_block, MAXIMUM_NUMBER_OF_WEAPON_HUD_ELEMENTS, sizeof(struct weapon_hud_static_element), NULL, NULL, NULL)
 {
 	{ _field_enum, "state attached to", &weapon_hud_state_enum },
 	WEAPON_HUD_ELEMENT_HEADER_FIELDS,
@@ -141,7 +141,7 @@ TAG_BLOCK(weapon_hud_static_block, MAXIMUM_NUMBER_OF_WEAPON_HUD_ELEMENTS, sizeof
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(weapon_hud_meter_block, MAXIMUM_NUMBER_OF_WEAPON_HUD_ELEMENTS, sizeof(weapon_hud_meter_element), NULL, NULL, NULL)
+TAG_BLOCK(weapon_hud_meter_block, MAXIMUM_NUMBER_OF_WEAPON_HUD_ELEMENTS, sizeof(struct weapon_hud_meter_element), NULL, NULL, NULL)
 {
 	{ _field_enum, "state attached to", &weapon_hud_state_enum },
 	WEAPON_HUD_ELEMENT_HEADER_FIELDS,
@@ -150,7 +150,7 @@ TAG_BLOCK(weapon_hud_meter_block, MAXIMUM_NUMBER_OF_WEAPON_HUD_ELEMENTS, sizeof(
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(weapon_hud_number_block, MAXIMUM_NUMBER_OF_WEAPON_HUD_ELEMENTS, sizeof(weapon_hud_number_element), NULL, NULL, NULL)
+TAG_BLOCK(weapon_hud_number_block, MAXIMUM_NUMBER_OF_WEAPON_HUD_ELEMENTS, sizeof(struct weapon_hud_number_element), NULL, NULL, NULL)
 {
 	{ _field_enum, "state attached to", &weapon_hud_state_enum },
 	WEAPON_HUD_ELEMENT_HEADER_FIELDS,
@@ -161,7 +161,7 @@ TAG_BLOCK(weapon_hud_number_block, MAXIMUM_NUMBER_OF_WEAPON_HUD_ELEMENTS, sizeof
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(weapon_hud_overlays_block, MAXIMUM_NUMBER_OF_WEAPON_HUD_ELEMENTS, sizeof(weapon_hud_overlays_element), NULL, NULL, NULL)
+TAG_BLOCK(weapon_hud_overlays_block, MAXIMUM_NUMBER_OF_WEAPON_HUD_ELEMENTS, sizeof(struct weapon_hud_overlays_element), NULL, NULL, NULL)
 {
 	{ _field_enum, "state attached to", &weapon_hud_state_enum },
 	WEAPON_HUD_ELEMENT_HEADER_FIELDS,
@@ -171,7 +171,7 @@ TAG_BLOCK(weapon_hud_overlays_block, MAXIMUM_NUMBER_OF_WEAPON_HUD_ELEMENTS, size
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(weapon_hud_crosshair_item_block, MAXIMUM_NUMBER_OF_CROSSHAIR_OVERLAYS, sizeof(weapon_hud_crosshair_item), NULL, NULL, NULL)
+TAG_BLOCK(weapon_hud_crosshair_item_block, MAXIMUM_NUMBER_OF_CROSSHAIR_OVERLAYS, sizeof(struct weapon_hud_crosshair_item), NULL, NULL, NULL)
 {
 	HUD_PLACEMENT_FIELDS,
 	HUD_COLOR_FIELDS,
@@ -183,7 +183,7 @@ TAG_BLOCK(weapon_hud_crosshair_item_block, MAXIMUM_NUMBER_OF_CROSSHAIR_OVERLAYS,
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(weapon_hud_crosshair_block, NUMBER_OF_CROSSHAIR_STATES, sizeof(weapon_hud_crosshairs_element), NULL, NULL, NULL)
+TAG_BLOCK(weapon_hud_crosshair_block, NUMBER_OF_CROSSHAIR_STATES, sizeof(struct weapon_hud_crosshairs_element), NULL, NULL, NULL)
 {
 	{ _field_enum, "crosshair type", &weapon_hud_crosshair_type_enum },
 	WEAPON_HUD_ELEMENT_HEADER_FIELDS,
@@ -193,7 +193,7 @@ TAG_BLOCK(weapon_hud_crosshair_block, NUMBER_OF_CROSSHAIR_STATES, sizeof(weapon_
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(weapon_hud_sound_block, MAXIMUM_NUMBER_OF_HUD_SOUNDS, sizeof(sound_hud_element_definition), postprocess_hud_sound, NULL, NULL)
+TAG_BLOCK(weapon_hud_sound_block, MAXIMUM_NUMBER_OF_HUD_SOUNDS, sizeof(struct sound_hud_element_definition), postprocess_hud_sound, NULL, NULL)
 {
 	{ _field_tag_reference, "sound^", &global_hud_sound_reference },
 	{ _field_long_flags, "latched to", &weapon_hud_sound_latched_to_flags },
@@ -202,7 +202,7 @@ TAG_BLOCK(weapon_hud_sound_block, MAXIMUM_NUMBER_OF_HUD_SOUNDS, sizeof(sound_hud
 	FIELD_TERMINATOR
 };
 
-TAG_GROUP(weapon_hud_interface, WEAPON_HUD_INTERFACE_TAG, WEAPON_HUD_INTERFACE_VERSION, sizeof(weapon_hud_interface_definition), FLAG(_tag_group_can_be_reloaded_bit), NONE, postprocess_weapon_hud_interface)
+TAG_GROUP(weapon_hud_interface, WEAPON_HUD_INTERFACE_TAG, WEAPON_HUD_INTERFACE_VERSION, sizeof(struct weapon_hud_interface_definition), FLAG(_tag_group_can_be_reloaded_bit), NONE, postprocess_weapon_hud_interface)
 {
 	{ _field_tag_reference, "child hud", &global_weapon_hud_interface_reference },
 	FIELD_EXPLANATION("Flash cutoffs", ""),
@@ -239,7 +239,7 @@ TAG_GROUP(weapon_hud_interface, WEAPON_HUD_INTERFACE_TAG, WEAPON_HUD_INTERFACE_V
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(grenade_hud_overlay_block, MAXIMUM_NUMBER_OF_WEAPON_PANEL_OVERLAYS, sizeof(weapon_hud_overlay_item), NULL, NULL, NULL)
+TAG_BLOCK(grenade_hud_overlay_block, MAXIMUM_NUMBER_OF_WEAPON_PANEL_OVERLAYS, sizeof(struct weapon_hud_overlay_item), NULL, NULL, NULL)
 {
 	HUD_PLACEMENT_FIELDS,
 	HUD_COLOR_FIELDS,
@@ -262,7 +262,7 @@ TAG_FLAGS(grenade_hud_sound_latched_to_flags, NUMBER_OF_GRENADE_HUD_SOUND_FLAGS)
 	"throw on no grenades"
 };
 
-TAG_BLOCK(grenade_hud_sound_block, MAXIMUM_NUMBER_OF_HUD_SOUNDS, sizeof(sound_hud_element_definition), postprocess_hud_sound, NULL, NULL)
+TAG_BLOCK(grenade_hud_sound_block, MAXIMUM_NUMBER_OF_HUD_SOUNDS, sizeof(struct sound_hud_element_definition), postprocess_hud_sound, NULL, NULL)
 {
 	{ _field_tag_reference, "sound^", &global_hud_sound_reference },
 	{ _field_long_flags, "latched to", &grenade_hud_sound_latched_to_flags },
@@ -271,7 +271,7 @@ TAG_BLOCK(grenade_hud_sound_block, MAXIMUM_NUMBER_OF_HUD_SOUNDS, sizeof(sound_hu
 	FIELD_TERMINATOR
 };
 
-TAG_GROUP(grenade_hud_interface, GRENADE_HUD_INTERFACE_TAG, GRENADE_HUD_INTERFACE_VERSION, sizeof(grenade_hud_interface_definition), FLAG(_tag_group_can_be_reloaded_bit), NONE, postprocess_grenade_hud_interface)
+TAG_GROUP(grenade_hud_interface, GRENADE_HUD_INTERFACE_TAG, GRENADE_HUD_INTERFACE_VERSION, sizeof(struct grenade_hud_interface_definition), FLAG(_tag_group_can_be_reloaded_bit), NONE, postprocess_grenade_hud_interface)
 {
 	FIELD_CUSTOM('ghis'),
 	FIELD_EXPLANATION("Grenade hud screen alignment", ""),

@@ -138,7 +138,7 @@ TAG_FLAGS(hud_screen_effect_flags, NUMBER_OF_HUD_SCREEN_EFFECT_FLAGS)
 	"only when zoomed"
 };
 
-GLOBAL_TAG_BLOCK(global_hud_screen_effect_definition, MAXIMUM_NUMBER_OF_HUD_SCREEN_EFFECTS, sizeof(hud_screen_effect_definition), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(global_hud_screen_effect_definition, MAXIMUM_NUMBER_OF_HUD_SCREEN_EFFECTS, sizeof(struct hud_screen_effect_definition), NULL, NULL, NULL)
 {
 	FIELD_PAD(4),
 	FIELD_EXPLANATION("Mask", "Mask bitmap overlay. Use either a 2D bitmap or an interface bitmap."),
@@ -216,7 +216,7 @@ TAG_ENUM(hud_multitexture_overlay_wrap_mode_enum, NUMBER_OF_HUD_MULTITEXTURE_OVE
 	"wrap"
 };
 
-GLOBAL_TAG_BLOCK(global_hud_multitexture_overlay_effector_definition, MAXIMUM_NUMBER_OF_MULTITEXTURE_OVERLAY_EFFECTORS, sizeof(multitexture_overlay_hud_element_effector_definition), hud_multitexture_overlay_effector_postprocess, NULL, NULL)
+GLOBAL_TAG_BLOCK(global_hud_multitexture_overlay_effector_definition, MAXIMUM_NUMBER_OF_MULTITEXTURE_OVERLAY_EFFECTORS, sizeof(struct multitexture_overlay_hud_element_effector_definition), hud_multitexture_overlay_effector_postprocess, NULL, NULL)
 {
 	FIELD_PAD(64),
 	FIELD_EXPLANATION("source/destination",
@@ -244,7 +244,7 @@ GLOBAL_TAG_BLOCK(global_hud_multitexture_overlay_effector_definition, MAXIMUM_NU
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK(global_hud_multitexture_overlay_definition, MAXIMUM_NUMBER_OF_MULTITEXTURE_OVERLAYS, sizeof(multitexture_overlay_hud_element_definition), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(global_hud_multitexture_overlay_definition, MAXIMUM_NUMBER_OF_MULTITEXTURE_OVERLAYS, sizeof(struct multitexture_overlay_hud_element_definition), NULL, NULL, NULL)
 {
 	FIELD_PAD(2),
 	{ _field_short_integer, "type" },
@@ -318,7 +318,7 @@ static unsigned long global_hud_sound_reference_group_tags[] =
 
 tag_reference_definition global_hud_sound_reference = { 0, NONE, global_hud_sound_reference_group_tags };
 
-TAG_GROUP(hud_number, HUD_NUMBER_DEFINITION_TAG, 1, sizeof(hud_number_definition), FLAG(_tag_group_can_be_reloaded_bit), NONE, NULL)
+TAG_GROUP(hud_number, HUD_NUMBER_DEFINITION_TAG, 1, sizeof(struct hud_number_definition), FLAG(_tag_group_can_be_reloaded_bit), NONE, NULL)
 {
 	{ _field_tag_reference, "digits bitmap", &global_bitmap_reference },
 	{ _field_char_integer, "bitmap digit width" },
@@ -332,13 +332,13 @@ TAG_GROUP(hud_number, HUD_NUMBER_DEFINITION_TAG, 1, sizeof(hud_number_definition
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(hud_button_icon_block, NUMBER_OF_GAMEPAD_BUTTONS+NUMBER_OF_GAMEPAD_STICKS, sizeof(icon_hud_element_definition), NULL, format_hud_icon, NULL)
+TAG_BLOCK(hud_button_icon_block, NUMBER_OF_GAMEPAD_BUTTONS+NUMBER_OF_GAMEPAD_STICKS, sizeof(struct icon_hud_element_definition), NULL, format_hud_icon, NULL)
 {
 	ICON_HUD_ELEMENT_FIELDS,
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(hud_waypoint_arrow_block, MAXIMUM_NUMBER_OF_WAYPOINTS, sizeof(hud_waypoint_arrow), postprocess_waypoint, NULL, NULL)
+TAG_BLOCK(hud_waypoint_arrow_block, MAXIMUM_NUMBER_OF_WAYPOINTS, sizeof(struct hud_waypoint_arrow), postprocess_waypoint, NULL, NULL)
 {
 	{ _field_string, "name^" },
 	FIELD_PAD(8),
@@ -357,7 +357,7 @@ TAG_BLOCK(hud_waypoint_arrow_block, MAXIMUM_NUMBER_OF_WAYPOINTS, sizeof(hud_wayp
 
 static TAG_REFERENCE_DEFINITION(hud_globals_hud_messages_reference, HUD_STATE_MESSAGES_TAG);
 
-TAG_GROUP(hud_globals, HUD_GLOBALS_DEFINITION_TAG, 1, sizeof(hud_globals_definition), FLAG(_tag_group_can_be_reloaded_bit), NONE, postprocess_hud_globals)
+TAG_GROUP(hud_globals, HUD_GLOBALS_DEFINITION_TAG, 1, sizeof(struct hud_globals_definition), FLAG(_tag_group_can_be_reloaded_bit), NONE, postprocess_hud_globals)
 {
 	FIELD_EXPLANATION("Messaging parameters", ""),
 	HUD_ABSOLUTE_PLACEMENT_FIELDS,

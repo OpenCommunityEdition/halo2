@@ -52,7 +52,7 @@ TAG_ENUM(meter_anchor_colors_enum, NUMBER_OF_METER_COLOR_ANCHORS)
 
 static TAG_DATA_DEFINITION(meter_stencil_data_definition, 0, 0, MAXIMUM_METER_DEFINITION_ENCODED_STENCIL_SIZE, (byte_swap_tag_data_proc)byte_swap_meter_stencil_data, NULL);
 
-TAG_GROUP(meter, METER_DEFINITION_TAG, METER_DEFINITION_VERSION, sizeof(meter_definition), FLAG(_tag_group_can_be_reloaded_bit), NONE, meter_definition_postprocess)
+TAG_GROUP(meter, METER_DEFINITION_TAG, METER_DEFINITION_VERSION, sizeof(struct meter_definition), FLAG(_tag_group_can_be_reloaded_bit), NONE, meter_definition_postprocess)
 {
 	{ _field_long_flags, "flags", &meter_flags },
 	{ _field_tag_reference, "stencil bitmaps#two bitmaps specifying the mask and the meter levels", &meter_stencil_bitmaps_reference },

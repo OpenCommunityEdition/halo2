@@ -12,14 +12,14 @@
 
 static TAG_DATA_DEFINITION(string_data_definition, FLAG(_tag_data_is_text_bit), 0, MAXIMUM_MESSAGE_STRING_DATA_SIZE, NULL, NULL);
 
-TAG_BLOCK(hud_message_elements_block, MAX_STATE_MESSAGES*MAX_STATE_TEXT_PANELS, sizeof(hud_state_message_element), NULL, NULL, NULL)
+TAG_BLOCK(hud_message_elements_block, MAX_STATE_MESSAGES*MAX_STATE_TEXT_PANELS, sizeof(struct hud_state_message_element), NULL, NULL, NULL)
 {
 	{ _field_char_integer, "type*" },
 	{ _field_char_integer, "data*" },
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(hud_messages_block, MAX_STATE_MESSAGES, sizeof(hud_state_message_definition), NULL, NULL, NULL)
+TAG_BLOCK(hud_messages_block, MAX_STATE_MESSAGES, sizeof(struct hud_state_message_definition), NULL, NULL, NULL)
 {
 	{ _field_string, "name*" },
 	{ _field_short_integer, "start index into text blob*" },
@@ -30,7 +30,7 @@ TAG_BLOCK(hud_messages_block, MAX_STATE_MESSAGES, sizeof(hud_state_message_defin
 	FIELD_TERMINATOR
 };
 
-TAG_GROUP(hud_message_text, HUD_STATE_MESSAGES_TAG, 1, sizeof(hud_state_messages), FLAG(_tag_group_can_be_reloaded_bit), NONE, NULL)
+TAG_GROUP(hud_message_text, HUD_STATE_MESSAGES_TAG, 1, sizeof(struct hud_state_messages), FLAG(_tag_group_can_be_reloaded_bit), NONE, NULL)
 {
 	{ _field_data, "text data*", &string_data_definition },
 	{ _field_block, "message elements*", &hud_message_elements_block },

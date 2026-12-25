@@ -4,6 +4,7 @@
 
 /* ---------- headers */
 
+#include "math/real_math_types.h"
 #include "sapien/selection_user_interface.h"
 
 /* ---------- types */

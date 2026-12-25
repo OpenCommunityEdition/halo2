@@ -13034,3 +13034,22 @@ _k_half_circle = 0x0089EED0 create_tool_move.obj size:0x4
 _k_quarter_circle = 0x0089EED4 create_tool_move.obj size:0x4
 _k_eighth_circle = 0x0089EED8 create_tool_move.obj size:0x4
 _structure_markers = 0x0089EEDC create_tool_move.obj size:0xC
+
+# simple_move_tasks.obj
+_k_2pi = 0x00711C84 simple_move_tasks.obj size:0x4
+_k_pi = 0x00711C88 simple_move_tasks.obj size:0x4
+_k_half_pi = 0x00711C8C simple_move_tasks.obj size:0x4
+_k_quarter_pi = 0x00711C90 simple_move_tasks.obj size:0x4
+_k_one_over_root2 = 0x00711C94 simple_move_tasks.obj size:0x4
+_k_cosine30 = 0x00711C98 simple_move_tasks.obj size:0x4
+_k_sine30 = 0x00711C9C simple_move_tasks.obj size:0x4
+??_7simple_free_move_task@@6B@ = 0x00711D24 simple_move_tasks.obj size:0x1C
+??_R2simple_free_move_task@@8 = 0x007E4B6C simple_move_tasks.obj size:0x9
+_k_cosine45 = 0x0089F078 simple_move_tasks.obj size:0x4
+_k_sine45 = 0x0089F07C simple_move_tasks.obj size:0x4
+_k_cosine60 = 0x0089F080 simple_move_tasks.obj size:0x4
+_k_sine60 = 0x0089F084 simple_move_tasks.obj size:0x4
+_k_full_circle = 0x0089F088 simple_move_tasks.obj size:0x4
+_k_half_circle = 0x0089F08C simple_move_tasks.obj size:0x4
+_k_quarter_circle = 0x0089F090 simple_move_tasks.obj size:0x4
+_k_eighth_circle = 0x0089F094 simple_move_tasks.obj size:0x4

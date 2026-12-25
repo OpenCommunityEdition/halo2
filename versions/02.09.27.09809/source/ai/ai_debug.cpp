@@ -161,7 +161,6 @@ void ai_debug_render_sectors(void);
 void ai_debug_render_unit_speech(void);
 
 void ai_debug_render_scenes(void);
-/* not written yet */
 void ai_debug_render_actor(long actor_index, bool render_exclusive, long *pursuit_history_start_time);
 void ai_render_object_properties(void);
 
@@ -350,6 +349,13 @@ void ai_debug_select_squad(long squad_index)
 	}
 }
 
+#ifdef TAG_BUILD
+long ai_debug_get_selected_squad(void)
+{
+	return ai_debug.selected_squad_index;
+}
+#endif
+
 void ai_debug_select_zone(long zone_index)
 {
 	if (ai_debug.selected_zone_index != zone_index)
@@ -386,6 +392,13 @@ void ai_debug_select_actor(long squad_index, long actor_index)
 		ai_debug_idle_look_clear(actor_index);
 	}
 }
+
+#ifdef TAG_BUILD
+long ai_debug_get_selected_actor(void)
+{
+	return ai_debug.selected_actor_index;
+}
+#endif
 
 void ai_debug_change_selected_squad(bool search_forwards)
 {
@@ -1459,6 +1472,38 @@ void ai_debug_select_and_describe_actor(long actor_index)
 		ai_debug_select_actor(NONE, NONE);
 	}
 }
+
+#ifdef TAG_BUILD
+void ai_debug_select_actor_by_object(long object_index)
+{
+	long actor_index = NONE;
+	object_datum *object = (object_datum *)object_get_and_verify_type(object_index, _object_mask_all);
+
+	if (TEST_FLAG(_object_mask_unit, object->object.object_identifier.get_type()))
+	{
+		unit_datum *unit = (unit_datum *)object;
+
+		actor_index = unit->unit.actor_index;
+	}
+	else if (object->object.object_identifier.get_type() == _object_type_creature)
+	{
+		creature_datum *creature = (creature_datum *)object;
+		swarm_creature_state *ai = creature->creature.ai_state_type == _ai_creature_state_swarm ? (swarm_creature_state *)object_header_block_get(object_index, &creature->creature.ai_state_storage) : NULL;
+
+		if (ai != NULL)
+		{
+			actor_index = ai->actor_index;
+		}
+	}
+
+	if (actor_index != NONE)
+	{
+		actor_datum *actor = actor_get(actor_index);
+
+		ai_debug_select_actor(actor->meta.squad_index, actor_index);
+	}
+}
+#endif
 
 void ai_debug_render_speech(void)
 {
@@ -2837,6 +2882,1726 @@ void ai_debug_render_scenes(void)
 		}
 	}
 }
+
+#ifdef TAG_BUILD
+static real_argb_color global_temporary_render_color;
+
+real_argb_color *actor_action_debug_color(long actor_index)
+{
+	global_temporary_render_color = *global_real_argb_black;
+	return &global_temporary_render_color;
+}
+
+void ai_debug_render_actor(long actor_index, bool render_exclusive, long *pursuit_history_start_time)
+{
+	actor_datum *actor = actor_get(actor_index);
+	actor_debug_info *actor_debug = &actor_debug_array[DATUM_INDEX_TO_ABSOLUTE_INDEX(actor_index)];
+
+	real_point3d temp_point, temp_point2;
+
+	if (actor->meta.clump_index != NONE)
+	{
+		ai_debug.selected_clump_index = actor->meta.clump_index;
+	}
+
+	if (actor_debug->last_render_id != ai_debug.current_render_id)
+	{
+		ai_debug_render_firing_positions(actor_index);
+		path_debug_storage *path = ai_debug_get_last_path(actor_index);
+
+		unit_datum *unit = NULL;
+		struct unit_definition *unit_definition = NULL;
+		if (actor->meta.unit_index != NONE)
+		{
+			unit = unit_get(actor->meta.unit_index);
+			unit_definition = (struct unit_definition *)tag_get(UNIT_DEFINITION_TAG, unit->definition_index);
+		}
+
+		actor_debug->last_render_id = ai_debug.current_render_id;
+
+		if (pursuit_history_start_time != NULL && actor->state.combat_status >= _actor_combat_status_active && actor->target.target_prop_index != NONE)
+		{
+			prop_ref_datum *target_prop = prop_ref_get(actor->target.target_prop_index);
+			prop_view *view = prop_view_get(target_prop);
+			if (*pursuit_history_start_time == NONE || (view != NULL && view->last_perceived_time < *pursuit_history_start_time))
+			{
+				*pursuit_history_start_time = view->last_perceived_time;
+			}
+		}
+
+		{
+			real_point3d stack_base;
+			point_from_line3d(&actor->input.position.head_position, global_up3d, 0.1f, &stack_base);
+			ai_debug_drawstack_setup(&stack_base);
+		}
+
+		if (actor->meta.swarm)
+		{
+			if (actor->meta.swarm_index != NONE)
+			{
+				swarm_creature_iterator iterator;
+				swarm_creature_iterator_new(actor->meta.swarm_index, &iterator);
+				creature_datum *creature;
+				while ((creature = swarm_creature_iterator_next(&iterator)) != NULL)
+				{
+					ai_debug_highlight_unit(iterator.creature_index, render_exclusive, actor_action_debug_color(actor_index));
+				}
+			}
+		}
+		else
+		{
+			ai_debug_highlight_unit(actor->meta.unit_index, render_exclusive, actor_action_debug_color(actor_index));
+		}
+
+		if (ai_debug.render_lineoffire_crouching)
+		{
+			if (actor->emotions.crouch_blocking_line_of_fire || actor->emotions.crouch_friends_in_line_of_fire || actor->emotions.crouch_blocking_player_line_of_fire)
+			{
+				render_debug_string_at_point(
+					ai_debug_drawstack(),
+					csnzprintf(temporary, sizeof(temporary), "%s%s",
+						actor->emotions.crouch_blocking_player_line_of_fire ? "blocking-player " : (actor->emotions.crouch_blocking_line_of_fire ? "blocking " : ""),
+						actor->emotions.crouch_friends_in_line_of_fire ? "friends-blocking" : ""),
+					global_real_argb_orange);
+			}
+			if (actor->emotions.moving_into_player_line_of_fire)
+			{
+				render_debug_string_at_point(
+					ai_debug_drawstack(),
+					csnzprintf(temporary, sizeof(temporary), "%sforce-stop %d",
+						actor->emotions.moving_into_player_line_of_fire ? "moving-into-fire" : "",
+						actor->emotions.crouch_timer),
+					global_real_argb_pink);
+			}
+		}
+
+		if (ai_debug.render_player_aiming_blocked)
+		{
+			short player_obstruction = _actor_aiming_clear;
+			bool found_player = false;
+			actor_prop_ref_iterator iterator;
+			actor_prop_ref_iterator_new(&iterator, actor_index);
+			prop_ref_datum *pref;
+			while ((pref = actor_prop_ref_iterator_next(&iterator)) != NULL)
+			{
+				prop_state *state = prop_state_get(pref);
+				prop_datum *cprop = PROP_GET(pref->prop_index);
+				if (prop_acknowledged(pref) && !cprop->enemy && cprop->player)
+				{
+					found_player = true;
+					real_vector3d aiming_vector;
+					unit_get_aiming_vector(pref->object_index, &aiming_vector);
+					short obstruction = actor_perception_aiming_vector_test_blockage(&state->body_position, &aiming_vector, &actor->input.position.body_position, NULL, NULL);
+					player_obstruction = player_obstruction > obstruction ? player_obstruction : obstruction;
+				}
+			}
+
+			if (found_player)
+			{
+				switch (player_obstruction)
+				{
+				case _actor_aiming_clear:
+					render_debug_string_at_point(ai_debug_drawstack(), "not-occluding-player", global_real_argb_green);
+					break;
+				case _actor_aiming_occluded:
+					render_debug_string_at_point(ai_debug_drawstack(), "occluding-player", global_real_argb_blue);
+					break;
+				case _actor_aiming_blocked:
+					render_debug_string_at_point(ai_debug_drawstack(), "blocking-player", global_real_argb_red);
+					break;
+				default:
+					render_debug_string_at_point(ai_debug_drawstack(), "aiming occlusion error", global_real_argb_pink);
+					break;
+				}
+			}
+		}
+
+		if (ai_debug.render_vector_avoidance
+			&& ai_debug.vector_avoidance.actor_index == actor_index
+			&& ai_debug.vector_avoidance.time != NONE
+			&& ai_debug.vector_avoidance.time + game_seconds_integer_to_ticks(1) > game_time_get())
+		{
+			if (ai_debug.render_vector_avoidance_rays)
+			{
+				for (short ray_index = 0; ray_index < VECTOR_AVOIDANCE_NUMBER_OF_SENSE_RAYS; ray_index++)
+				{
+					real_argb_color const *color = global_real_argb_white;
+					switch (ai_debug.vector_avoidance.sense_ray_result[ray_index])
+					{
+					case _actor_vector_avoidance_obstructed_object:
+						color = global_real_argb_magenta;
+						break;
+					case _actor_vector_avoidance_obstructed_structure:
+						color = global_real_argb_red;
+						break;
+					}
+
+					if (ai_debug.vector_avoidance.sense_ray_result[ray_index] > _actor_vector_avoidance_clear)
+					{
+						real_point3d hit_point;
+						real_point3d end_point;
+						point_from_line3d(&ai_debug.vector_avoidance.sense_ray_origin[ray_index], &ai_debug.vector_avoidance.sense_ray_direction[ray_index], (ai_debug.vector_avoidance.sense_ray_t[ray_index]), &hit_point);
+						point_from_line3d(&ai_debug.vector_avoidance.sense_ray_origin[ray_index], &ai_debug.vector_avoidance.sense_ray_direction[ray_index], 1.0f, &end_point);
+						render_debug_line(true, &ai_debug.vector_avoidance.sense_ray_origin[ray_index], &hit_point, global_real_argb_white);
+						render_debug_point(true, &hit_point, 0.2f, color);
+						render_debug_line(true, &hit_point, &end_point, color);
+
+						if (ai_debug.render_vector_avoidance_sense_t)
+						{
+							point_from_line3d(&hit_point, global_up3d, 0.25f, &hit_point);
+							render_debug_string_at_point(&hit_point, csnzprintf(temporary, sizeof(temporary), "%.3f", ai_debug.vector_avoidance.sense_ray_t[ray_index]), color);
+						}
+					}
+					else
+					{
+						render_debug_vector(true, &ai_debug.vector_avoidance.sense_ray_origin[ray_index], &ai_debug.vector_avoidance.sense_ray_direction[ray_index], 1.0f, global_real_argb_white);
+					}
+				}
+			}
+
+			for (short direction_index = 0; direction_index < VECTOR_AVOIDANCE_NUMBER_OF_DIRECTIONS; direction_index++)
+			{
+				for (short ray_index = 0; ray_index < VECTOR_AVOIDANCE_NUMBER_OF_AVOID_RAYS; ray_index++)
+				{
+					if (ai_debug.render_vector_avoidance_rays)
+					{
+						real_argb_color const *color = global_real_argb_white;
+						switch (ai_debug.vector_avoidance.avoid_ray_result[direction_index][ray_index])
+						{
+						case _actor_vector_avoidance_obstructed_object:
+							color = global_real_argb_aqua;
+							break;
+						case _actor_vector_avoidance_obstructed_structure:
+							color = global_real_argb_yellow;
+							break;
+						}
+
+						if (ai_debug.vector_avoidance.avoid_ray_result[direction_index][ray_index] > _actor_vector_avoidance_clear)
+						{
+							real_point3d hit_point;
+							real_point3d end_point;
+							point_from_line3d(&ai_debug.vector_avoidance.avoid_ray_origin[direction_index][ray_index], &ai_debug.vector_avoidance.avoid_ray_direction[direction_index][ray_index], (ai_debug.vector_avoidance.avoid_ray_t[direction_index][ray_index]), &hit_point);
+							point_from_line3d(&ai_debug.vector_avoidance.avoid_ray_origin[direction_index][ray_index], &ai_debug.vector_avoidance.avoid_ray_direction[direction_index][ray_index], 1.0f, &end_point);
+							render_debug_line(true, &ai_debug.vector_avoidance.avoid_ray_origin[direction_index][ray_index], &hit_point, global_real_argb_blue);
+							render_debug_point(true, &hit_point, 0.2f, color);
+							render_debug_line(true, &hit_point, &end_point, color);
+
+							if (ai_debug.render_vector_avoidance_avoid_t)
+							{
+								point_from_line3d(&hit_point, global_up3d, 0.25f, &hit_point);
+								render_debug_string_at_point(&hit_point, csnzprintf(temporary, sizeof(temporary), "%.3f", ai_debug.vector_avoidance.avoid_ray_t[direction_index][ray_index]), color);
+							}
+						}
+						else
+						{
+							render_debug_vector(true, &ai_debug.vector_avoidance.avoid_ray_origin[direction_index][ray_index], &ai_debug.vector_avoidance.avoid_ray_direction[direction_index][ray_index], 1.0f, global_real_argb_blue);
+						}
+					}
+
+					if (ai_debug.render_vector_avoidance_weights && ray_index == 1)
+					{
+						real_point3d string_point;
+						point_from_line3d(&ai_debug.vector_avoidance.avoid_ray_origin[direction_index][ray_index], &ai_debug.vector_avoidance.avoid_ray_direction[direction_index][ray_index], 0.25f, &string_point);
+						point_from_line3d(&string_point, global_up3d, 0.15f, &string_point);
+						render_debug_string_at_point(&string_point, csnzprintf(temporary, sizeof(temporary), "%d: w%.2f", direction_index, ai_debug.vector_avoidance.avoidance_weights[direction_index]), global_real_argb_green);
+					}
+				}
+			}
+
+			if (ai_debug.render_vector_avoidance_intermediate)
+			{
+				real_argb_color const *best_color = ai_debug.vector_avoidance.sharp_turn ? global_real_argb_magenta : global_real_argb_cyan;
+				render_debug_vector(true, &ai_debug.vector_avoidance.avoidance_data.origin, &ai_debug.vector_avoidance.forward, 5.0f, global_real_argb_yellow);
+				render_debug_vector(true, &ai_debug.vector_avoidance.avoidance_data.origin, &ai_debug.vector_avoidance.movement_direction, 1.0f, global_real_argb_purple);
+
+				real_vector3d avoidance_direction;
+				actor_move_get_avoidance_direction(&ai_debug.vector_avoidance.avoidance_data, (real)ai_debug.vector_avoidance.best_avoidance_direction, &avoidance_direction);
+				render_debug_string_at_point(ai_debug_drawstack(), csnzprintf(temporary, sizeof(temporary), "best %.2f at %d", ai_debug.vector_avoidance.best_avoidance_weight, ai_debug.vector_avoidance.best_avoidance_direction), best_color);
+				render_debug_vector(true, &ai_debug.vector_avoidance.avoidance_data.origin, &avoidance_direction, 2.0f, best_color);
+
+				actor_move_get_avoidance_direction(&ai_debug.vector_avoidance.avoidance_data, ai_debug.vector_avoidance.movement_direction_approximation, &avoidance_direction);
+				render_debug_string_at_point(ai_debug_drawstack(), csnzprintf(temporary, sizeof(temporary), "curr ~%.2f at %.2f", ai_debug.vector_avoidance.movement_avoidance_weight_approximation, ai_debug.vector_avoidance.movement_direction_approximation), global_real_argb_green);
+				render_debug_vector(true, &ai_debug.vector_avoidance.avoidance_data.origin, &avoidance_direction, 2.0f, global_real_argb_green);
+
+				render_debug_string_at_point(ai_debug_drawstack(), csnzprintf(temporary, sizeof(temporary), "danger %.2f turncos %.2f", ai_debug.vector_avoidance.avoidance_weight_difference, ai_debug.vector_avoidance.forward_projection), global_real_argb_yellow);
+
+				if (ai_debug.vector_avoidance.turn_valid)
+				{
+					actor_move_transform_avoidance_vector(&ai_debug.vector_avoidance.avoidance_data, &ai_debug.vector_avoidance.turn_direction, &avoidance_direction);
+					render_debug_vector(true, &ai_debug.vector_avoidance.avoidance_data.origin, &avoidance_direction, 2.0f, global_real_argb_darkgreen);
+					render_debug_string_at_point(ai_debug_drawstack(), csnzprintf(temporary, sizeof(temporary), "turn angvel %.2f danger %.2f bonus %.2f", ai_debug.vector_avoidance.turn_speed, ai_debug.vector_avoidance.turn_avoidance_weight_approximation, ai_debug.vector_avoidance.turn_weight), global_real_argb_darkgreen);
+				}
+			}
+
+			if (ai_debug.render_vector_avoidance_objects)
+			{
+				for (short avoidance_object_index = 0; avoidance_object_index < ai_debug.vector_avoidance.avoidance_data.avoidance_object_count; avoidance_object_index++)
+				{
+					vehicle_avoidance_cylinder *avoidance_object = &ai_debug.vector_avoidance.avoidance_data.avoidance_objects[avoidance_object_index];
+					real_vector3d height;
+					set_real_vector3d(&height, 0.0f, 0.0f, avoidance_object->height);
+					render_debug_pill(true, &avoidance_object->base, &height, avoidance_object->width, global_real_argb_aqua);
+				}
+			}
+
+			{
+				bool show_emergency = false;
+				switch (ai_debug.vector_avoidance.decision)
+				{
+				case _vector_avoidance_decision_clear:
+					csnzprintf(temporary, sizeof(temporary), "clear");
+					break;
+				case _vector_avoidance_decision_sensed:
+					csnzprintf(temporary, sizeof(temporary), "sensed at %f, turn %f", ai_debug.vector_avoidance.maximum_obstruction, ai_debug.vector_avoidance.turn_rotation_angle);
+					show_emergency = true;
+					break;
+				case _vector_avoidance_decision_sign_no_danger:
+					csnzprintf(temporary, sizeof(temporary), "sign no-danger %f < %f", ai_debug.vector_avoidance.avoidance_weight_difference, 1.2999999523162842);
+					break;
+				case _vector_avoidance_decision_sign_too_far:
+					csnzprintf(temporary, sizeof(temporary), "sign too-far cosangle %f < %f", ai_debug.vector_avoidance.direction_cosangle, 0.5);
+					break;
+				case _vector_avoidance_decision_sign_rotated:
+					csnzprintf(temporary, sizeof(temporary), "sign rotated %f", ai_debug.vector_avoidance.rotation_angle);
+					show_emergency = true;
+					break;
+				case _vector_avoidance_decision_sharp_new_turn:
+					csnzprintf(temporary, sizeof(temporary), "sharp new-turn");
+					show_emergency = true;
+					break;
+				case _vector_avoidance_decision_sharp_change_direction:
+					csnzprintf(temporary, sizeof(temporary), "sharp change-dir");
+					show_emergency = true;
+					break;
+				case _vector_avoidance_decision_sharp_continue:
+					csnzprintf(temporary, sizeof(temporary), "sharp continue");
+					show_emergency = true;
+					break;
+				default:
+					csnzprintf(temporary, sizeof(temporary), "<error>");
+					break;
+				}
+				render_debug_string_at_point(ai_debug_drawstack(), temporary, global_real_argb_orange);
+
+				if (show_emergency)
+				{
+					render_debug_vector(true, &ai_debug.vector_avoidance.avoidance_data.origin, &ai_debug.vector_avoidance.avoidance_rotation, 4.0f, global_real_argb_pink);
+					render_debug_string_at_point(ai_debug_drawstack(), csnzprintf(temporary, sizeof(temporary), "move emergency %.2f", ai_debug.vector_avoidance.emergency_amount), global_real_argb_pink);
+				}
+			}
+		}
+
+		if (ai_debug.render_activation)
+		{
+			{
+				char squadbuf[256];
+				real_argb_color const *squad_color;
+				if (actor->meta.squad_index != NONE)
+				{
+					squad_definition const *squad_definition = (::squad_definition const *)tag_block_get_element_with_size(&global_scenario_get()->ai_squads, DATUM_INDEX_TO_ABSOLUTE_INDEX(actor->meta.squad_index), sizeof(::squad_definition));
+					squad_datum *squad = DATUM_GET_ABSOLUTE(squad_data, DATUM_INDEX_TO_ABSOLUTE_INDEX(actor->meta.squad_index), squad_datum);
+					bool outside_bsp = false;
+
+					if (squad_get_runtime_structure_bsp_reference_index(actor->meta.squad_index) == NONE)
+					{
+						squad_color = global_real_argb_green;
+						csnzprintf(squadbuf, sizeof(squadbuf), "%s (no-bsp)", squad_definition->name);
+					}
+					else
+					{
+						outside_bsp = squad_get_runtime_structure_bsp_reference_index(actor->meta.squad_index) != global_structure_bsp_index;
+						csnzprintf(squadbuf, sizeof(squadbuf), "%s (bsp %d)", squad_definition->name, squad_get_runtime_structure_bsp_reference_index(actor->meta.squad_index));
+					}
+
+					squad_color = TEST_FLAG(squad->flags, _squad_runtime_active_bit)
+						? global_real_argb_green
+						: (outside_bsp ? global_real_argb_red : global_real_argb_purple);
+				}
+				else
+				{
+					squad_color = global_real_argb_blue;
+					csstrnzcpy(squadbuf, "squadless", sizeof(squadbuf));
+				}
+
+				render_debug_string_at_point(ai_debug_drawstack(), squadbuf, squad_color);
+			}
+
+			{
+				real_argb_color const *actor_color = actor_activation_debug_color(actor_index);
+				/* this assignment is needed for the match */
+				actor_color = actor_color;
+				unsigned long const *active_clusters;
+				long unit_index = actor->meta.unit_index;
+				s_observer_result const *camera = observer_get_camera(players_first_active_user());
+				active_clusters = game_get_cluster_activation();
+
+				if (unit_index != NONE)
+				{
+					real_point3d base_point;
+					unit_get_head_position(unit_index, &base_point);
+					point_from_line3d(&base_point, global_up3d, 0.2f, &base_point);
+
+					real_vector3d offset_vector;
+					if (camera == NULL)
+					{
+						offset_vector = *global_forward3d;
+					}
+					else
+					{
+						cross_product3d(&camera->forward, global_up3d, &offset_vector);
+						if (normalize3d(&offset_vector) == 0.0f)
+						{
+							offset_vector = *global_forward3d;
+						}
+					}
+
+					short cluster_index = object_get(object_get_ultimate_parent(unit_index))->object.location.cluster_index;
+
+					if (cluster_index == NONE)
+					{
+						real_point3d p0, p1, p2, p3;
+						point_from_line3d(&base_point, &offset_vector, 0.1f, &p0);
+						point_from_line3d(&base_point, &offset_vector, -0.1f, &p3);
+						point_from_line3d(&p0, global_up3d, 0.2f, &p1);
+						point_from_line3d(&p3, global_up3d, 0.2f, &p2);
+						render_debug_line(true, &p0, &p1, actor_color);
+						render_debug_line(true, &p1, &p2, actor_color);
+						render_debug_line(true, &p2, &p3, actor_color);
+						render_debug_line(true, &p3, &p0, actor_color);
+					}
+					else if (BIT_VECTOR_TEST_FLAG(active_clusters, cluster_index))
+					{
+						real_point3d mid_point;
+						real_point3d p1, p2, p3;
+						real_point3d p0 = base_point;
+						point_from_line3d(&base_point, global_up3d, 0.2f, &p2);
+						point_from_line3d(&base_point, global_up3d, 0.1f, &mid_point);
+						point_from_line3d(&mid_point, &offset_vector, 0.1f, &p1);
+						point_from_line3d(&mid_point, &offset_vector, -0.1f, &p3);
+						render_debug_line(true, &p0, &p1, actor_color);
+						render_debug_line(true, &p1, &p2, actor_color);
+						render_debug_line(true, &p2, &p3, actor_color);
+						render_debug_line(true, &p3, &p0, actor_color);
+					}
+					else
+					{
+						real_point3d p0, p1, p2, p3;
+						point_from_line3d(&base_point, &offset_vector, 0.1f, &p0);
+						point_from_line3d(&base_point, &offset_vector, -0.1f, &p3);
+						point_from_line3d(&p0, global_up3d, 0.2f, &p1);
+						point_from_line3d(&p3, global_up3d, 0.2f, &p2);
+						render_debug_line(true, &p0, &p2, actor_color);
+						render_debug_line(true, &p1, &p3, actor_color);
+					}
+				}
+			}
+		}
+
+		if (ai_debug.render_vitality)
+		{
+			if (actor->input.body_vitality > 0.0f)
+			{
+				render_debug_string_at_point(ai_debug_drawstack(), csnzprintf(temporary, sizeof(temporary), "body %3.2f", actor->input.body_vitality), global_real_argb_red);
+			}
+			if (actor->input.shield_vitality > 0.0f)
+			{
+				render_debug_string_at_point(ai_debug_drawstack(), csnzprintf(temporary, sizeof(temporary), "shld %3.2f", actor->input.shield_vitality), global_real_argb_blue);
+			}
+		}
+
+		if (ai_debug.render_recent_damage)
+		{
+			if (actor->input.recent_body_damage > 0.0f)
+			{
+				render_debug_string_at_point(ai_debug_drawstack(), csnzprintf(temporary, sizeof(temporary), "b/dmg %3.2f", actor->input.recent_body_damage), global_real_argb_yellow);
+			}
+			if (actor->input.recent_shield_damage > 0.0f)
+			{
+				render_debug_string_at_point(ai_debug_drawstack(), csnzprintf(temporary, sizeof(temporary), "s/dmg %3.2f", actor->input.recent_shield_damage), global_real_argb_green);
+			}
+		}
+
+		if (ai_debug.render_current_damage)
+		{
+			unit_datum *unit_data = unit_get(actor->meta.unit_index);
+			if (unit_data->object.current_body_damage > 0.0f)
+			{
+				render_debug_string_at_point(ai_debug_drawstack(), csnzprintf(temporary, sizeof(temporary), "b/dmg %3.2f", unit_data->object.current_body_damage), global_real_argb_red);
+			}
+			if (unit_data->object.current_shield_damage > 0.0f)
+			{
+				render_debug_string_at_point(ai_debug_drawstack(), csnzprintf(temporary, sizeof(temporary), "s/dmg %3.2f", unit_data->object.current_shield_damage), global_real_argb_yellow);
+			}
+		}
+
+		if (ai_debug.render_active_cover_seeking && actor_debug->active_cover_valid)
+		{
+			char const *decision_names[NUMBER_OF_ACTOR_DEBUG_ACTIVE_COVER_DECISIONS] = {
+				"wrongaction",
+				"visibletarget",
+				"repeattimer",
+				"visibletimer",
+				"shielded",
+				"unavailable",
+				"success",
+				"panic"
+			};
+			render_debug_string_at_point(
+				ai_debug_drawstack(),
+				csnzprintf(temporary, sizeof(temporary), "%s %d %.2f", decision_names[actor_debug->active_cover_decision], actor_debug->active_cover_target_visible_ticks, actor_debug->active_cover_shield_vitality),
+				global_real_argb_yellow);
+		}
+
+		if (ai_debug.render_threats && actor->situation.known_enemies != 0)
+		{
+			render_debug_string_at_point(ai_debug_drawstack(), csnzprintf(temporary, sizeof(temporary), "enemy %d", actor->situation.known_enemies), global_real_argb_red);
+		}
+
+		if (ai_debug.render_emotions)
+		{
+			render_debug_string_at_point(ai_debug_drawstack(), csnzprintf(temporary, sizeof(temporary), "dngr %3.2f/%3.2f", actor->emotions.instantaneous_danger, actor->emotions.perceived_danger), global_real_argb_yellow);
+		}
+
+		if (ai_debug.render_teams)
+		{
+			render_debug_string_at_point(
+				ai_debug_drawstack(),
+				(actor->meta.team_index >= 0 && actor->meta.team_index < k_campaign_team_count)
+					? global_campaign_team_names[actor->meta.team_index]
+					: "none",
+				global_real_argb_green);
+		}
+
+		if (ai_debug.render_audibility && actor_debug->audibility_valid)
+		{
+			char const *aud_type;
+			real_argb_color const *color;
+			if (actor_debug->audibility_result == _actor_perception_none)
+			{
+				color = global_real_argb_red;
+				aud_type = "none";
+			}
+			else if (actor_debug->audibility_result == _actor_perception_partial)
+			{
+				color = global_real_argb_blue;
+				aud_type = "part";
+			}
+			else
+			{
+				color = global_real_argb_green;
+				aud_type = "full";
+			}
+
+			char textstring[512];
+			csnzprintf(textstring, sizeof(textstring), "aud/%s %.1fp/%.1fd", aud_type, actor_debug->audibility_perception_distance, actor_debug->audibility_straight_distance);
+			if (actor_debug->audibility_propagation_distance != -1.0f)
+			{
+				csnzappendf(textstring, sizeof(textstring), "/%.1fs/%.1ff", actor_debug->audibility_propagation_distance, actor_debug->audibility_final_distance);
+			}
+			render_debug_string_at_point(ai_debug_drawstack(), textstring, color);
+		}
+
+		if (ai_debug.render_props || ai_debug.render_props_web)
+		{
+			actor_prop_ref_iterator iterator;
+			prop_ref_datum *pref;
+			real_point3d prop_start_point;
+
+			short dead_count = 0;
+			short friend_count = 0;
+			short enemy_count = 0;
+			short orphan_count = 0;
+			short total_count = 0;
+
+			point_from_line3d(&actor->input.position.head_position, global_up3d, 0.2f, &prop_start_point);
+
+			actor_prop_ref_iterator_new(&iterator, actor_index);
+			while ((pref = actor_prop_ref_iterator_next(&iterator)) != NULL)
+			{
+				prop_state *state = prop_state_get(pref);
+				prop_view *view = prop_view_get(pref);
+				prop_datum *cprop = PROP_GET(pref->prop_index);
+
+				total_count++;
+				if (state->dead)
+				{
+					dead_count++;
+				}
+				else if (pref->status >= _prop_status_orphan)
+				{
+					orphan_count++;
+				}
+				else if (cprop->enemy)
+				{
+					enemy_count++;
+				}
+				else
+				{
+					friend_count++;
+				}
+
+				if ((render_exclusive || ai_debug.render_props_web) && (cprop->enemy || !ai_debug.render_props_no_friends))
+				{
+					real_point3d string_point;
+					point_from_line3d(&state->head_position, global_up3d, 0.2f, &string_point);
+
+					switch (pref->status)
+					{
+					case _prop_status_acknowledged:
+					case _prop_status_becoming_orphaned:
+						render_debug_line(true, &prop_start_point, &state->head_position, global_real_argb_yellow);
+						break;
+					case _prop_status_unacknowledged:
+					case _prop_status_becoming_acknowledged:
+						{
+							real_point3d obj_origin;
+							object_get_origin(pref->object_index, &obj_origin);
+							real_point3d origin;
+							set_real_point3d(
+								&origin,
+								(1.0f - pref->awareness) * prop_start_point.x + pref->awareness * obj_origin.x,
+								(1.0f - pref->awareness) * prop_start_point.y + pref->awareness * obj_origin.y,
+								(1.0f - pref->awareness) * prop_start_point.z + pref->awareness * obj_origin.z);
+							render_debug_line(true, &prop_start_point, &origin, global_real_argb_yellow);
+							render_debug_line(true, &origin, &obj_origin, global_real_argb_black);
+						}
+						break;
+					case _prop_status_orphan:
+						{
+							real_argb_color const *color = global_real_argb_blue;
+							real_argb_color const *alt_color = global_real_argb_yellow;
+							if (view != NULL && view->orphan_inspected)
+							{
+								color = global_real_argb_purple;
+								alt_color = global_real_argb_blue;
+							}
+							render_debug_line(true, &prop_start_point, &state->head_position, color);
+							render_debug_sphere(true, &state->head_position, 0.2f, alt_color);
+							if (view != NULL)
+							{
+								real_vector3d hint_vector;
+								set_real_vector3d(&hint_vector, view->orphan_hint_vector.i, view->orphan_hint_vector.j, 0.0f);
+								render_debug_vector(true, &state->head_position, &hint_vector, 1.0f, alt_color);
+							}
+						}
+						break;
+					}
+
+					point_from_line3d(&prop_start_point, global_up3d, 0.03f, &prop_start_point);
+
+					if (pref->status >= _prop_status_orphan && view != NULL)
+					{
+						csstrnzcpy(temporary, "", sizeof(temporary));
+						if (pref->status >= _prop_status_orphan)
+						{
+							csnzappendf(temporary, sizeof(temporary), "o%d ", view->orphan_lifespan_ticks);
+						}
+						if (uninspected_orphan(pref))
+						{
+							csnzappendf(temporary, sizeof(temporary), "i%d ", view->orphan_inspection_ticks);
+						}
+						render_debug_string_at_point(&string_point, temporary, global_real_argb_pink);
+						point_from_line3d(&string_point, global_up3d, 0.05f, &string_point);
+					}
+
+					if (ai_debug.render_props_target_weight)
+					{
+						real w = 0.0f;
+						if (view != NULL)
+						{
+							w = view->target_weight;
+						}
+						render_debug_string_at_point(
+							&string_point,
+							csnzprintf(temporary, sizeof(temporary), "%.2f", w),
+							cprop->ignore ? global_real_argb_blue : (state->preferred_target ? global_real_argb_pink : global_real_argb_red));
+						point_from_line3d(&string_point, global_up3d, 0.05f, &string_point);
+
+						if (iterator.index == actor->target.target_prop_index)
+						{
+							render_debug_string_at_point(&string_point, "target", global_real_argb_white);
+							point_from_line3d(&string_point, global_up3d, 0.05f, &string_point);
+						}
+					}
+
+					if (ai_debug.render_props_unreachable && view != NULL && view->last_unreachable_time != NONE)
+					{
+						render_debug_string_at_point(
+							&string_point,
+							csnzprintf(temporary, sizeof(temporary), "unr %d", view->last_unreachable_time == NONE ? NONE : game_time_get() - view->last_unreachable_time),
+							global_real_argb_darkgreen);
+						point_from_line3d(&string_point, global_up3d, 0.05f, &string_point);
+					}
+				}
+			}
+
+			if (render_exclusive || ai_debug.render_props_web)
+			{
+				csnzprintf(temporary, sizeof(temporary), "d%d o%d e%d f%d", dead_count, orphan_count, enemy_count, friend_count);
+			}
+			else
+			{
+				csnzprintf(temporary, sizeof(temporary), "%d", total_count);
+			}
+			render_debug_string_at_point(ai_debug_drawstack(), temporary, global_real_argb_green);
+		}
+
+		if (ai_debug.render_pursuit)
+		{
+			struct pursuit_location *pursuit_location = actor_get_pursuit_location(actor_index);
+			if (pursuit_location != NULL)
+			{
+				real_vector3d *hint_vector = NULL;
+				if (actor->target.target_prop_index != NONE)
+				{
+					prop_ref_datum *pref = prop_ref_get(actor->target.target_prop_index);
+					prop_view *view = prop_view_get(pref);
+					if (view != NULL)
+					{
+						hint_vector = &view->orphan_hint_vector;
+					}
+				}
+
+				if (pursuit_location->type == _pursuit_location_target && actor->target.target_prop_index != NONE)
+				{
+					prop_state *state = prop_state_get(actor->target.target_prop_index);
+					render_debug_line(true, &actor->input.position.head_position, &state->body_position, global_real_argb_red);
+					render_debug_string_at_point(&state->body_position, "target", global_real_argb_red);
+					render_debug_sphere(true, &state->body_position, 0.4f, global_real_argb_red);
+					if (hint_vector != NULL)
+					{
+						render_debug_vector(true, &state->body_position, hint_vector, 0.5f, global_real_argb_red);
+					}
+				}
+				else if (pursuit_location->type == _pursuit_location_position)
+				{
+					render_debug_line(true, &actor->input.position.head_position, ai_point_get_position(&pursuit_location->position, &temp_point), global_real_argb_red);
+					render_debug_string_at_point(ai_point_get_position(&pursuit_location->position, &temp_point), "firing position", global_real_argb_red);
+					render_debug_sphere(true, ai_point_get_position(&pursuit_location->position, &temp_point), 0.4f, global_real_argb_red);
+					if (hint_vector != NULL)
+					{
+						render_debug_vector(true, ai_point_get_position(&pursuit_location->position, &temp_point), hint_vector, 0.5f, global_real_argb_red);
+					}
+				}
+			}
+		}
+
+		if (ai_debug.render_idle_look)
+		{
+			ai_debug_render_idle_look(actor_index);
+		}
+
+		if (ai_debug.render_aiming_vectors && actor->meta.unit_index != NONE)
+		{
+			real_point3d p0;
+			real_point3d p1;
+			real_vector3d facing_vector;
+			real_vector3d planar_left;
+
+			if (actor->input.root_vehicle_index == NONE)
+			{
+				p0 = actor->input.position.head_position;
+			}
+			else
+			{
+				object_get_origin(actor->input.root_vehicle_index, &p0);
+			}
+
+			point_from_line3d(&p0, &actor->control.desired_facing_vector, 1.5f * unit->object.bounding_sphere_radius, &p1);
+			render_debug_line(true, &p0, &p1, global_real_argb_orange);
+			render_debug_string_at_point(&p1, "facing", global_real_argb_orange);
+
+			point_from_line3d(&p0, &actor->control.desired_aiming_vector, 1.4f * unit->object.bounding_sphere_radius, &p1);
+			render_debug_line(true, &p0, &p1, global_real_argb_green);
+			render_debug_string_at_point(&p1, "aiming", global_real_argb_green);
+
+			point_from_line3d(&p0, &actor->control.desired_looking_vector, 1.3f * unit->object.bounding_sphere_radius, &p1);
+			render_debug_line(true, &p0, &p1, global_real_argb_cyan);
+			render_debug_string_at_point(&p1, "looking", global_real_argb_cyan);
+
+			point_from_line3d(&p0, &actor->control.moving_towards_vector, 1.0f, &p1);
+			render_debug_line(true, &p0, &p1, global_real_argb_blue);
+			render_debug_string_at_point(&p1, "destination", global_real_argb_blue);
+
+			point_from_line3d(&p0, global_up3d, -0.04f, &p0);
+			unit_get_facing_vector(actor->meta.unit_index, &facing_vector);
+			render_debug_vector(true, &p0, &facing_vector, 1.0f * unit->object.bounding_sphere_radius, global_real_argb_red);
+			render_debug_vector(true, &p0, &unit->unit.aiming_vector, 1.0f * unit->object.bounding_sphere_radius, global_real_argb_darkgreen);
+			render_debug_vector(true, &p0, &unit->unit.looking_vector, 1.0f * unit->object.bounding_sphere_radius, global_real_argb_blue);
+
+			if (actor->control.moving_facing_direction == _actor_facing_forward)
+			{
+				render_debug_string_at_point(ai_debug_drawstack(), "facing forward", global_real_argb_blue);
+			}
+			else if (actor->control.moving_facing_direction == _actor_facing_backward)
+			{
+				render_debug_string_at_point(ai_debug_drawstack(), "facing backward", global_real_argb_blue);
+			}
+			else if (actor->control.moving_facing_direction == _actor_facing_left)
+			{
+				render_debug_string_at_point(ai_debug_drawstack(), "facing left", global_real_argb_blue);
+			}
+			else if (actor->control.moving_facing_direction == _actor_facing_right)
+			{
+				render_debug_string_at_point(ai_debug_drawstack(), "facing right", global_real_argb_blue);
+			}
+			else if (actor->control.moving_facing_direction == NUMBER_OF_ACTOR_FACINGS)
+			{
+				render_debug_string_at_point(ai_debug_drawstack(), "facing free", global_real_argb_blue);
+			}
+
+			if (unit->object.object_identifier.get_type() == _object_type_biped && unit->object.parent_object_index == NONE)
+			{
+				biped_datum *biped = biped_get(actor->meta.unit_index);
+				unit_get_facing_vector(actor->meta.unit_index, &facing_vector);
+				real_vector3d throttle_vector;
+
+				if (biped->biped.physics.get_mode() == c_character_physics_component::_mode_flying)
+				{
+					real_vector3d left_vector, up_vector;
+					real_vector3d_build_axes_from_forward(&facing_vector, &left_vector, &up_vector);
+					scale_vector3d(&facing_vector, actor->output.throttle.i, &throttle_vector);
+					point_from_line3d((real_point3d *)&throttle_vector, &left_vector, (actor->output.throttle.j), (real_point3d *)&throttle_vector);
+					point_from_line3d((real_point3d *)&throttle_vector, &up_vector, (actor->output.throttle.k), (real_point3d *)&throttle_vector);
+				}
+				else
+				{
+					set_real_vector3d(&planar_left, -facing_vector.j, facing_vector.i, 0.0f);
+					scale_vector3d(&facing_vector, actor->output.throttle.i, &throttle_vector);
+					point_from_line3d((real_point3d *)&throttle_vector, &planar_left, (actor->output.throttle.j), (real_point3d *)&throttle_vector);
+				}
+
+				point_from_line3d(&actor->input.position.body_position, global_up3d, 0.1f, &p0);
+				point_from_line3d(&p0, &throttle_vector, 1.6f, &p1);
+				render_debug_vector(true, &p0, &throttle_vector, 1.6f, global_real_argb_pink);
+				render_debug_string_at_point(&p1, "throttle", global_real_argb_pink);
+			}
+		}
+
+		if (ai_debug.render_gun_positions && actor->meta.unit_index != NONE)
+		{
+			real_vector3d *gun_offset = NULL;
+			real_argb_color const *color = global_real_argb_red;
+			character_weapon_properties *weapon_properties = actor_weapon_properties_get(actor_index);
+			real_vector3d aiming_facing = actor->input.aiming_vector;
+
+			if (normalize2d((real_vector2d *)&aiming_facing) > 0.0f)
+			{
+				aiming_facing.k = 0.0f;
+			}
+			else
+			{
+				aiming_facing = actor->input.facing_vector;
+			}
+
+			if (weapon_properties != NULL)
+			{
+				if (actor->control.crouching)
+				{
+					if (magnitude_squared3d(&weapon_properties->gun_offset_crouch) > 0.0001f)
+					{
+						gun_offset = &weapon_properties->gun_offset_crouch;
+						color = global_real_argb_magenta;
+					}
+				}
+				else if (magnitude_squared3d(&weapon_properties->gun_offset_stand) > 0.0001f)
+				{
+					gun_offset = &weapon_properties->gun_offset_stand;
+					color = global_real_argb_magenta;
+				}
+			}
+
+			real_point3d gun_point;
+			if (gun_offset == NULL)
+			{
+				gun_point = actor->input.position.head_position;
+			}
+			else
+			{
+				actor_estimate_position(actor->meta.unit_index, 3, &actor->input.position.body_position, &aiming_facing, gun_offset, &gun_point);
+			}
+			render_debug_vector(true, &gun_point, &actor->input.aiming_vector, 1.0f, color);
+		}
+
+		if ((ai_debug.render_targets || ai_debug.render_targets_last_visible) && actor->target.target_prop_index != NONE)
+		{
+			real_point3d p0;
+			real_point3d p1;
+			prop_ref_datum *pref = prop_ref_get(actor->target.target_prop_index);
+			real_argb_color const *target_color = global_real_argb_white;
+
+			switch (target_get_prop_class(actor))
+			{
+			case _prop_class_dead_enemy: target_color = global_real_argb_green; break;
+			case _prop_class_disregarded_orphan: target_color = global_real_argb_salmon; break;
+			case _prop_class_inspected_orphan: target_color = global_real_argb_blue; break;
+			case _prop_class_uninspected_orphan: target_color = global_real_argb_lightblue; break;
+			case _prop_class_certain_orphan: target_color = global_real_argb_cyan; break;
+			case _prop_class_visible_enemy: target_color = global_real_argb_yellow; break;
+			case _prop_class_potentially_dangerous_enemy: target_color = global_real_argb_orange; break;
+			case _prop_class_dangerous_enemy: target_color = global_real_argb_red; break;
+			case _prop_class_damaging_enemy: target_color = global_real_argb_magenta; break;
+			default: target_color = global_real_argb_black; break;
+			}
+
+			prop_state *state = prop_state_get(pref);
+			prop_view *view = prop_view_get(pref);
+			point_from_line3d(&actor->input.position.head_position, global_down3d, 0.01f, &p0);
+			point_from_line3d(&state->head_position, global_down3d, 0.01f, &p1);
+			render_debug_line(true, &p0, &p1, target_color);
+
+			if (ai_debug.render_targets_last_visible && view != NULL && view->last_visible_time != NONE)
+			{
+				render_debug_sphere(true, &state->head_position, 0.2f, target_color);
+			}
+
+			if (view != NULL && view->last_unreachable_time != NONE && (!ai_debug.render_props || !ai_debug.render_props_unreachable))
+			{
+				render_debug_string_at_point(
+					ai_debug_drawstack(),
+					csnzprintf(temporary, sizeof(temporary), "unr %d", view->last_unreachable_time == NONE ? NONE : game_time_get() - view->last_unreachable_time),
+					global_real_argb_darkgreen);
+			}
+		}
+
+		if (ai_debug.render_states)
+		{
+			s_observer_result const *camera = observer_get_camera(0);
+			if (camera != NULL)
+			{
+				real_point3d from_point;
+				point_from_line3d(&camera->position, &camera->forward, 0.05f, &from_point);
+				render_debug_line(true, &from_point, &actor->input.position.head_position, actor_action_debug_color(actor_index));
+			}
+		}
+
+		if (ai_debug.render_shooting)
+		{
+			if (actor_debug->firing_decision != _firing_decision_no_target)
+			{
+				render_debug_string_at_point(
+					ai_debug_drawstack(),
+					csnzprintf(temporary, sizeof(temporary), "blocked projectiles count: %i", actor->control.blocked_projectiles_count),
+					global_real_argb_white);
+				render_debug_string_at_point(
+					ai_debug_drawstack(),
+					csnzprintf(temporary, sizeof(temporary), "%srof %.1f err %.1f dmg %.1f blk %d",
+						actor_move_animation_busy(actor_index) ? "busy " : "",
+						actor_debug->shooting_rof,
+						actor->control.burst_error,
+						actor->control.burst_damage_modifier,
+						actor->control.blocked_timer),
+					global_real_argb_white);
+
+				if (actor->state.berserk)
+				{
+					render_debug_string_at_point(ai_debug_drawstack(), "berserk", global_real_argb_yellow);
+				}
+
+				switch (actor->control.fire_state)
+				{
+				case _actor_fire_state_none:
+					render_debug_string_at_point(ai_debug_drawstack(), "none", global_real_argb_red);
+					break;
+				case _actor_fire_state_holding:
+					render_debug_string_at_point(ai_debug_drawstack(), csnzprintf(temporary, sizeof(temporary), "delay %d", actor->control.fire_state_timer), global_real_argb_red);
+					break;
+				case _actor_fire_state_bursting:
+					render_debug_string_at_point(ai_debug_drawstack(), csnzprintf(temporary, sizeof(temporary), "burst %d", actor->control.fire_state_timer), global_real_argb_red);
+					break;
+				case _actor_fire_state_pausing:
+					render_debug_string_at_point(ai_debug_drawstack(), csnzprintf(temporary, sizeof(temporary), "pause %d", actor->control.fire_state_timer), global_real_argb_red);
+					break;
+				case _actor_fire_state_wild:
+					render_debug_string_at_point(ai_debug_drawstack(), csnzprintf(temporary, sizeof(temporary), "wildfire %d", actor->control.fire_state_timer), global_real_argb_red);
+					break;
+				default:
+					match_halt(THIS_FILE, 2903);
+					break;
+				}
+
+				render_debug_string_at_point(
+					ai_debug_drawstack(),
+					csnzprintf(temporary, sizeof(temporary), "accuracy: %f", actor->control.accuracy),
+					global_real_argb_red);
+			}
+
+			if (actor_debug->firing_decision >= 0 && actor_debug->firing_decision < NUMBER_OF_FIRING_DECISIONS)
+			{
+				char const *firing_decision_names[NUMBER_OF_FIRING_DECISIONS] =
+				{
+					"firing disabled",
+					"animation busy",
+					"wrong target",
+					"no target",
+					"outside active region",
+					"not visible",
+					"outside range",
+					"blocked",
+					"first burst align",
+					"first burst delay",
+					"burst pause align",
+					"burst pause",
+					"firing wildly",
+					"bursting",
+					"in midair",
+					"not crouching",
+					"not standing",
+					"not stationary",
+					"underwater",
+					"minimum range"
+				};
+				render_debug_string_at_point(ai_debug_drawstack(), firing_decision_names[actor_debug->firing_decision], global_real_argb_blue);
+			}
+		}
+
+		if (ai_debug.render_grenades)
+		{
+			if (actor_debug->grenade_eval_time != NONE && actor_debug->grenade_eval_time + game_seconds_to_ticks_round(0.25f) >= game_time_get())
+			{
+				switch (actor_debug->grenade_decision)
+				{
+				case _grenade_vehicle: csstrnzcpy(temporary, "in vehicle", sizeof(temporary)); break;
+				case _grenade_unit_busy: csstrnzcpy(temporary, "unit busy", sizeof(temporary)); break;
+				case _grenade_being_hurt: csnzprintf(temporary, sizeof(temporary), "dmg %.2f", actor_debug->grenade_current_damage); break;
+				case _grenade_no_grenades: csstrnzcpy(temporary, "no grenades", sizeof(temporary)); break;
+				case _grenade_random_failed: csnzprintf(temporary, sizeof(temporary), "random %.2f > %.2f", actor_debug->grenade_random_value, actor_debug->grenade_random_chance); break;
+				case _grenade_encounter_timeout: csnzprintf(temporary, sizeof(temporary), "encounter time %d", actor_debug->grenade_encounter_timeout_ticks); break;
+				case _grenade_target_failed: csstrnzcpy(temporary, "no target", sizeof(temporary)); break;
+				case _grenade_not_enough_enemies: csnzprintf(temporary, sizeof(temporary), "not enough enemy %d < %d", actor_debug->grenade_enemy_count, actor_debug->grenade_required_enemy_count); break;
+				case _grenade_collateral_damage: csstrnzcpy(temporary, "collateral dmg", sizeof(temporary)); break;
+				case _grenade_trajectory_failed: csstrnzcpy(temporary, "no trajectory", sizeof(temporary)); break;
+				case _grenade_success: csstrnzcpy(temporary, "success", sizeof(temporary)); break;
+				default: csstrnzcpy(temporary, "<unknown>", sizeof(temporary)); break;
+				}
+				render_debug_string_at_point(ai_debug_drawstack(), temporary, global_real_argb_pink);
+			}
+
+			if (actor_debug->grenade_attempt_valid)
+			{
+				render_debug_sphere(true, &actor_debug->last_grenade_attempt, 0.3f, global_real_argb_orange);
+				render_debug_string_at_point(&actor_debug->last_grenade_attempt, "grenade attempt", global_real_argb_orange);
+			}
+		}
+
+		if (ai_debug.render_danger_zones && actor->danger_zone.danger_type > _actor_danger_zone_none)
+		{
+			real_argb_color const *color = prop_acknowledged(prop_ref_get(actor->danger_zone.pref_index))
+				? global_real_argb_yellow
+				: global_real_argb_darkgreen;
+
+			render_debug_line(true, &actor->input.position.head_position, &actor->danger_zone.position, color);
+			render_debug_sphere(true, &actor->danger_zone.position, actor->danger_zone.danger_radius, global_real_argb_red);
+			render_debug_line(true, &actor->danger_zone.position, &actor->danger_zone.predict_danger_position, global_real_argb_red);
+			render_debug_sphere(true, &actor->danger_zone.bounding_sphere_center, actor->danger_zone.bounding_sphere_radius, global_real_argb_orange);
+
+			if (actor->danger_zone.danger_type == _actor_danger_zone_projectile)
+			{
+				render_debug_string_at_point(
+					&actor->danger_zone.position,
+					actor->danger_zone.time_until_explosion == NONE ? "NONE" : csnzprintf(temporary, sizeof(temporary), "%d", actor->danger_zone.time_until_explosion),
+					color);
+			}
+			if (actor->danger_zone.danger_type == _actor_danger_vehicle_explosion)
+			{
+				render_debug_string_at_point(
+					&actor->danger_zone.position,
+					actor->danger_zone.time_until_explosion == NONE ? "NONE" : csnzprintf(temporary, sizeof(temporary), "%d", actor->danger_zone.time_until_explosion),
+					color);
+			}
+			if (actor->danger_zone.danger_type == _actor_danger_zone_suicide)
+			{
+				render_debug_string_at_point(
+					&actor->danger_zone.position,
+					actor->danger_zone.time_until_explosion == NONE ? "NONE" : csnzprintf(temporary, sizeof(temporary), "%d", actor->danger_zone.time_until_explosion),
+					color);
+			}
+
+			if (actor_debug->danger_avoidance_time != NONE && actor_debug->danger_avoidance_time + game_seconds_to_ticks_round(0.5f) >= game_time_get())
+			{
+				if (actor_debug->danger_abandoned_path)
+				{
+					render_debug_string_at_point(ai_debug_drawstack(), "discarded fp", global_real_argb_magenta);
+				}
+
+				bool render_decision = true;
+				switch (actor_debug->danger_decision)
+				{
+				case _danger_avoidance_none: render_decision = false; break;
+				case _danger_avoidance_unnoticed: csstrnzcpy(temporary, "unnoticed", sizeof(temporary)); break;
+				case _danger_avoidance_animation_busy: csstrnzcpy(temporary, "animation busy", sizeof(temporary)); break;
+				case _danger_avoidance_vehicle: csstrnzcpy(temporary, "in vehicle", sizeof(temporary)); break;
+				case _danger_avoidance_far_away: csnzprintf(temporary, sizeof(temporary), "far away (%.1f > %.1f)", actor_debug->danger_far_dist, actor_debug->danger_far_radius); break;
+				case _danger_avoidance_outside_zone: csnzprintf(temporary, sizeof(temporary), "outside (%.1f > %.1f)", actor_debug->danger_zone_dist, actor_debug->danger_zone_radius); break;
+				case _danger_avoidance_evasion_disallowed: csstrnzcpy(temporary, "evasion not allowed", sizeof(temporary)); break;
+				case _danger_avoidance_no_safe_direction: csstrnzcpy(temporary, "no safe direction", sizeof(temporary)); break;
+				case _danger_avoidance_no_desire:
+					if (actor_debug->danger_intersect_time == k_real_max)
+					{
+						csstrnzcpy(temporary, "no desire (no int'n)", sizeof(temporary));
+					}
+					else
+					{
+						csnzprintf(temporary, sizeof(temporary), "no desire (int'n %.1f)", actor_debug->danger_intersect_time);
+					}
+					break;
+				case _danger_avoidance_can_avoid: csstrnzcpy(temporary, "can avoid", sizeof(temporary)); break;
+				case _danger_avoidance_imminent_explosion: csstrnzcpy(temporary, "imminent explosion", sizeof(temporary)); break;
+				case _danger_avoidance_imminent_impact: csstrnzcpy(temporary, "imminent impact", sizeof(temporary)); break;
+				case _danger_avoidance_no_animation: csstrnzcpy(temporary, "no animation", sizeof(temporary)); break;
+				case _danger_avoidance_attached_to_us: csstrnzcpy(temporary, "attached to us", sizeof(temporary)); break;
+				default: csstrnzcpy(temporary, "<error>", sizeof(temporary)); break;
+				}
+
+				if (render_decision)
+				{
+					render_debug_string_at_point(ai_debug_drawstack(), temporary, global_real_argb_magenta);
+				}
+			}
+
+			if (actor_debug->dive_decision_time != NONE && actor_debug->dive_decision_time + game_seconds_to_ticks_round(0.5f) >= game_time_get())
+			{
+				switch (actor_debug->dive_decision)
+				{
+				case _dive_not_attempted: csstrnzcpy(temporary, "not attempted", sizeof(temporary)); break;
+				case _dive_cannot_move: csstrnzcpy(temporary, "cannot move", sizeof(temporary)); break;
+				case _dive_no_animation: csstrnzcpy(temporary, "animation unavailable", sizeof(temporary)); break;
+				case _dive_animation_failure: csstrnzcpy(temporary, "animation failed", sizeof(temporary)); break;
+				case _dive_success: csstrnzcpy(temporary, "success", sizeof(temporary)); break;
+				default: csstrnzcpy(temporary, "<error>", sizeof(temporary)); break;
+				}
+				render_debug_string_at_point(ai_debug_drawstack(), temporary, global_real_argb_purple);
+			}
+		}
+
+		if (ai_debug.render_trigger && TEST_BIT(actor->output.control_flags, _unit_control_primary_weapon_primary_trigger_bit))
+		{
+			render_debug_string_at_point(ai_debug_drawstack(), csnzprintf(temporary, sizeof(temporary), "trigger %.1f", actor->output.analog_primary_trigger), global_real_argb_yellow);
+		}
+
+		if (ai_debug.render_control && actor->meta.unit_index != NONE)
+		{
+			char const *control_flag_names[k_unit_control_flags_count] = {
+				"crouch",
+				"jump",
+				"light",
+				"exactfacing",
+				"equipment",
+				"melee",
+				"melee lunge",
+				"leanleft",
+				"leanright",
+				"lunge",
+				"jetpack",
+				"boost",
+				"turn boost",
+				"phantoms active",
+				"e-brake",
+				"gaze",
+				"p-trigger",
+				"p-trigger2",
+				"p-pred-p-trigger",
+				"p-pred-s-trigger",
+				"p-power-toggle",
+				"s-trigger",
+				"s-trigger2",
+				"s-pred-p-trigger",
+				"s-pred-s-trigger",
+				"s-power-toggle",
+				"grenade",
+				"lower-weapon",
+				"reload",
+				"tertiary-weapon",
+				"p-fire-empty",
+				"s-fire-empty"
+			};
+
+			short num_flags = 0;
+			short i;
+			csstrnzcpy(temporary, "", sizeof(temporary));
+			for (i = 0; i < k_unit_control_flags_count; i++)
+			{
+				if (TEST_BIT(actor->output.control_flags, i))
+				{
+					if (num_flags > 0)
+					{
+						csstrnzcat(temporary, " ", sizeof(temporary));
+					}
+					if (i < NUMBEROF(control_flag_names))
+					{
+						csstrnzcat(temporary, control_flag_names[i], sizeof(temporary));
+					}
+					else
+					{
+						csnzappendf(temporary, sizeof(temporary), "<unknown %d>", i);
+					}
+					num_flags++;
+				}
+			}
+
+			if (num_flags > 0)
+			{
+				render_debug_string_at_point(ai_debug_drawstack(), temporary, global_real_argb_yellow);
+			}
+
+			/* an original bug: movement_type is a string_id, not an index, so movement_names is read far out of bounds */
+			char const *movement_names[7] = { "noncombat", "asleep", "combat", "flee" };
+			char const *aiming_speed_names[k_unit_aiming_speeds_count] = { "alert", "casual" };
+			render_debug_string_at_point(
+				ai_debug_drawstack(),
+				csnzprintf(temporary, sizeof(temporary), "m-%s a-%s",
+					movement_names[actor->output.movement_type],
+					aiming_speed_names[actor->output.aiming_speed]),
+				global_real_argb_magenta);
+
+			if (TEST_BIT(actor->output.control_flags, _unit_control_primary_weapon_primary_trigger_bit))
+			{
+				render_debug_string_at_point(ai_debug_drawstack(), csnzprintf(temporary, sizeof(temporary), "analog %.2f", actor->output.analog_primary_trigger), global_real_argb_cyan);
+			}
+
+			if (actor->output.animation.impulse != NONE)
+			{
+				real_point3d base_point;
+				point_from_line3d(&actor->input.position.body_position, global_up3d, 0.2f, &base_point);
+				real_vector3d alignment_vector_3d;
+				*(real_vector2d *)&alignment_vector_3d = actor->output.animation.alignment_vector;
+				alignment_vector_3d.k = 0.0f;
+				render_debug_string_at_point(ai_debug_drawstack(), csnzprintf(temporary, sizeof(temporary), "animation %d", actor->output.animation.impulse), global_real_argb_pink);
+				render_debug_vector(true, &base_point, &alignment_vector_3d, 1.0f, global_real_argb_pink);
+			}
+
+			{
+				real_point3d p1, p0;
+				point_from_line3d(&actor->input.position.head_position, global_up3d, 0.01f, &p0);
+				point_from_line3d(&actor->input.position.head_position, &actor->output.facing_vector, 1.3f, &p1);
+				point_from_line3d(&p1, global_up3d, 0.01f, &p1);
+				render_debug_line(true, &p0, &p1, global_real_argb_red);
+
+				point_from_line3d(&actor->input.position.head_position, &actor->output.aiming_vector, 1.2f, &p1);
+				point_from_line3d(&p1, global_up3d, 0.02f, &p1);
+				render_debug_line(true, &p0, &p1, global_real_argb_green);
+
+				point_from_line3d(&actor->input.position.head_position, &actor->output.looking_vector, 1.1f, &p1);
+				point_from_line3d(&p1, global_up3d, 0.03f, &p1);
+				render_debug_line(true, &p0, &p1, global_real_argb_blue);
+
+				if (unit->object.object_identifier.get_type() == _object_type_biped && unit->object.parent_object_index == NONE)
+				{
+					biped_datum *biped = biped_get(actor->meta.unit_index);
+					real_vector3d facing_vector;
+					unit_get_facing_vector(actor->meta.unit_index, &facing_vector);
+					real_vector3d planar_left, throttle_vector;
+
+					if (biped->biped.physics.get_mode() == c_character_physics_component::_mode_flying)
+					{
+						real_vector3d left_vector, up_vector;
+						real_vector3d_build_axes_from_forward(&facing_vector, &left_vector, &up_vector);
+						scale_vector3d(&facing_vector, actor->output.throttle.i, &throttle_vector);
+						point_from_line3d((real_point3d *)&throttle_vector, &left_vector, (actor->output.throttle.j), (real_point3d *)&throttle_vector);
+						point_from_line3d((real_point3d *)&throttle_vector, &up_vector, (actor->output.throttle.k), (real_point3d *)&throttle_vector);
+					}
+					else
+					{
+						set_real_vector3d(&planar_left, -facing_vector.j, facing_vector.i, 0.0f);
+						scale_vector3d(&facing_vector, actor->output.throttle.i, &throttle_vector);
+						point_from_line3d((real_point3d *)&throttle_vector, &planar_left, (actor->output.throttle.j), (real_point3d *)&throttle_vector);
+					}
+
+					point_from_line3d(&actor->input.position.body_position, global_up3d, 0.1f, &p0);
+					render_debug_vector(true, &p0, &throttle_vector, 1.0f, global_real_argb_purple);
+				}
+			}
+		}
+
+		if (ai_debug.render_charge_decisions
+			&& actor_debug->charge_last_time != NONE
+			&& actor_debug->charge_last_time + game_seconds_integer_to_ticks(1) >= game_time_get())
+		{
+			switch (actor_debug->charge_decision)
+			{
+			case _charge_vehicle_success: csstrnzcpy(temporary, "vehicle-success", sizeof(temporary)); break;
+			case _charge_vehicle_not_driver: csstrnzcpy(temporary, "vehicle-notdriver", sizeof(temporary)); break;
+			case _charge_melee_swarm_cant: csstrnzcpy(temporary, "melee-swarmcan't", sizeof(temporary)); break;
+			case _charge_melee_inhibited: csstrnzcpy(temporary, "melee-inhibited", sizeof(temporary)); break;
+			case _charge_melee_notarget: csstrnzcpy(temporary, "melee-notarget", sizeof(temporary)); break;
+			case _charge_melee_no_animation: csnzprintf(temporary, sizeof(temporary), "melee-noanimation (%sairborne)", actor_debug->charge_leaping ? "" : "not-"); break;
+			case _charge_melee_cannot_move: csnzprintf(temporary, sizeof(temporary), "melee-cannotmove (%f)", actor_debug->charge_accept_radius); break;
+			case _charge_melee_success: csnzprintf(temporary, sizeof(temporary), "melee-success (%sairborne)", actor_debug->charge_leaping ? "" : "not-"); break;
+			case _charge_stalking_success: csstrnzcpy(temporary, "stalking-success", sizeof(temporary)); break;
+			case _charge_close_success: csstrnzcpy(temporary, "close-success", sizeof(temporary)); break;
+			default: csnzprintf(temporary, sizeof(temporary), "<unknown charge-setup decision %d>", actor_debug->charge_decision); break;
+			}
+			render_debug_string_at_point(ai_debug_drawstack(), temporary, global_real_argb_red);
+		}
+
+		if (ai_debug.render_melee_check
+			&& actor_debug->last_melee_time != NONE
+			&& actor_debug->last_melee_time + game_seconds_integer_to_ticks(1) >= game_time_get())
+		{
+			render_debug_vector(true, &actor_debug->melee_origin, &actor_debug->melee_facing_vector, 1.5f, global_real_argb_red);
+			render_debug_point(true, &actor_debug->melee_target_position, 0.2f, global_real_argb_red);
+			if (!actor_debug->melee_point_blank)
+			{
+				render_debug_line(true, &actor_debug->melee_target_position, &actor_debug->melee_estimated_target_position, global_real_argb_purple);
+				render_debug_sphere(true, &actor_debug->melee_estimated_target_position, 0.2f, global_real_argb_purple);
+
+				real_point3d p0, p1, center;
+				point_from_line3d(&actor_debug->melee_origin, &actor_debug->melee_vector_to_target, (actor_debug->melee_maximum_range), &p0);
+				render_debug_line(true, &actor_debug->melee_origin, &p0, global_real_argb_green);
+				point_from_line3d(&actor_debug->melee_origin, &actor_debug->melee_vector_to_target, (actor_debug->melee_minimum_range), &center);
+				real_vector3d perp;
+				perpendicular3d(&actor_debug->melee_vector_to_target, &perp);
+				point_from_line3d(&center, &perp, 0.3f, &p0);
+				point_from_line3d(&center, &perp, -0.3f, &p1);
+				render_debug_line(true, &p0, &p1, global_real_argb_green);
+			}
+			render_debug_vector(true, &actor_debug->melee_origin, &actor_debug->melee_vector_to_target, 2.0f,
+				actor_debug->melee_attack
+					? (actor_debug->melee_point_blank ? global_real_argb_yellow : global_real_argb_purple)
+					: global_real_argb_white);
+		}
+
+		if (ai_debug.render_vehicle_avoidance
+			&& actor_debug->vehicle_avoidance_time != NONE
+			&& actor_debug->vehicle_avoidance_time + game_seconds_integer_to_ticks(1) >= game_time_get())
+		{
+			render_debug_line(true, &actor_debug->vehicle_avoidance_point, &actor_debug->vehicle_intended_entry_point, global_real_argb_green);
+			render_debug_sphere(true, &actor_debug->vehicle_center, actor_debug->vehicle_radius, global_real_argb_yellow);
+
+			real_point3d p0, p1;
+			p0 = p1 = actor_debug->vehicle_intended_entry_point;
+			p0.x -= 0.2f; p1.x += 0.2f;
+			render_debug_line(true, &p0, &p1, global_real_argb_red);
+			p0.x += 0.2f; p1.x -= 0.2f;
+			p0.y -= 0.2f; p1.y += 0.2f;
+			render_debug_line(true, &p0, &p1, global_real_argb_red);
+			p0.y += 0.2f; p1.y -= 0.2f;
+			p0.z -= 0.2f; p1.z += 0.2f;
+			render_debug_line(true, &p0, &p1, global_real_argb_red);
+
+			real_vector3d vector;
+			vector_from_points3d(&actor_debug->vehicle_avoidance_point, &actor_debug->vehicle_intended_entry_point, &vector);
+			real_point3d hit_point;
+			point_from_line3d(&actor_debug->vehicle_avoidance_point, &vector, (actor_debug->vehicle_intersect_t), &hit_point);
+			p0 = p1 = hit_point;
+			p0.x -= 0.2f; p1.x += 0.2f;
+			render_debug_line(true, &p0, &p1, global_real_argb_blue);
+			p0.x += 0.2f; p1.x -= 0.2f;
+			p0.y -= 0.2f; p1.y += 0.2f;
+			render_debug_line(true, &p0, &p1, global_real_argb_blue);
+			p0.y += 0.2f; p1.y -= 0.2f;
+			p0.z -= 0.2f; p1.z += 0.2f;
+			render_debug_line(true, &p0, &p1, global_real_argb_blue);
+
+			if (actor_debug->vehicle_modified)
+			{
+				render_debug_line(true, &actor_debug->vehicle_center, &actor_debug->vehicle_modified_point, global_real_argb_yellow);
+				render_debug_line(true, &actor_debug->vehicle_avoidance_point, &actor_debug->vehicle_modified_point, global_real_argb_red);
+				real_point3d p0, p1;
+				p0 = p1 = actor_debug->vehicle_modified_point;
+				p0.x -= 0.2f; p1.x += 0.2f;
+				render_debug_line(true, &p0, &p1, global_real_argb_blue);
+				p0.x += 0.2f; p1.x -= 0.2f;
+				p0.y -= 0.2f; p1.y += 0.2f;
+				render_debug_line(true, &p0, &p1, global_real_argb_blue);
+				p0.y += 0.2f; p1.y -= 0.2f;
+				p0.z -= 0.2f; p1.z += 0.2f;
+				render_debug_line(true, &p0, &p1, global_real_argb_blue);
+			}
+		}
+
+		if (ai_debug.render_projectile_aiming
+			&& actor_debug->aim_last_time != NONE
+			&& actor_debug->aim_last_time + game_seconds_to_ticks_round(0.5f) >= game_time_get())
+		{
+			real_point3d p0, p1;
+			p0 = p1 = actor_debug->aim_last_origin;
+			p0.x -= 0.2f; p1.x += 0.2f;
+			render_debug_line(true, &p0, &p1, global_real_argb_blue);
+			p0.x += 0.2f; p1.x -= 0.2f;
+			p0.y -= 0.2f; p1.y += 0.2f;
+			render_debug_line(true, &p0, &p1, global_real_argb_blue);
+			p0.y += 0.2f; p1.y -= 0.2f;
+			p0.z -= 0.2f; p1.z += 0.2f;
+			render_debug_line(true, &p0, &p1, global_real_argb_blue);
+
+			render_debug_vector(true, &actor_debug->aim_last_origin, &actor_debug->aim_last_vector, 2.0f, actor_debug->aim_last_by_vector ? global_real_argb_blue : global_real_argb_red);
+			if (!actor_debug->aim_last_by_vector)
+			{
+				render_debug_sphere(true, &actor_debug->aim_last_target, 0.2f, global_real_argb_red);
+			}
+			if (actor_debug->aim_last_rotated)
+			{
+				render_debug_vector(true, &actor->input.position.head_position, &actor_debug->aim_last_rotated_original_vector, 1.0f, global_real_argb_white);
+				render_debug_vector(true, &actor_debug->aim_last_origin, &actor_debug->aim_last_rotated_vector, 2.0f, global_real_argb_purple);
+			}
+		}
+
+		if (ai_debug.render_burst_geometry && actor->control.fire_state == _actor_fire_state_bursting)
+		{
+			real_point3d initial_burst_position;
+			ai_point_get_position(&actor->control.burst_initial_position, &initial_burst_position);
+			render_debug_line(true, &initial_burst_position, &actor_debug->burst_last_known_position, global_real_argb_green);
+			if (magnitude_squared3d(&actor_debug->burst_lead_vector) > 0.0001f)
+			{
+				render_debug_vector(true, &actor_debug->burst_tracked_position, &actor_debug->burst_lead_vector, 1.0f, global_real_argb_purple);
+			}
+
+			real_point3d p1 = actor->control.burst_origin;
+			real_point3d p0 = p1;
+			p0.x -= 0.2f;
+			p1.x += 0.2f;
+			render_debug_line(true, &p0, &p1, global_real_argb_blue);
+			p0.x += 0.2f;
+			p1.x -= 0.2f;
+			p0.y -= 0.2f;
+			p1.y += 0.2f;
+			render_debug_line(true, &p0, &p1, global_real_argb_blue);
+			p0.y += 0.2f;
+			p1.y -= 0.2f;
+			p0.z -= 0.2f;
+			p1.z += 0.2f;
+			render_debug_line(true, &p0, &p1, global_real_argb_blue);
+
+			render_debug_sphere(true, &actor->control.burst_target, 0.1f, global_real_argb_red);
+			render_debug_vector(true, &actor->control.burst_target, &actor->control.burst_adjustment, 5.0f, global_real_argb_red);
+		}
+
+		if (render_exclusive && ai_debug.render_vision_cones)
+		{
+			real max_distance;
+			real perception_factor;
+			real_point3d last_points[2][2][2];
+			real const angle_step = 5.0f * k_degrees_to_radians;
+			real_argb_color const *const *colors[2] = { &global_real_argb_red, &global_real_argb_blue };
+			real angle_itr;
+			character_perception_properties *perception_properties = actor_perception_properties_get(actor_index);
+			if (perception_properties != NULL)
+			{
+				if (actor_debug->vision_last_time != NONE && actor_debug->vision_last_time + game_seconds_to_ticks_round(0.5f) >= game_time_get())
+				{
+					max_distance = actor_debug->vision_last_maximum_distance;
+					perception_factor = actor_debug->vision_last_perception_factor;
+				}
+				else
+				{
+					max_distance = perception_properties->maximum_vision_distance;
+					perception_factor = 1.0f;
+				}
+
+				render_debug_vector(true, &actor->input.position.head_position, &actor->input.looking_vector, max_distance * perception_factor, global_real_argb_yellow);
+
+				for (angle_itr = 0.0f; angle_itr < perception_properties->peripheral_vision_angle + angle_step; angle_itr += angle_step)
+				{
+					real_point3d current_points[2][2][2];
+					real distances[2];
+					real_vector3d direction_vector[2][2];
+					short ring_index;
+					short side_index;
+					short height_index;
+					real actual_angle = MIN(angle_itr, perception_properties->peripheral_vision_angle);
+
+					{
+						real cosine_vertical_angle[2];
+						real cosine_horizontal_angle = cosine(actual_angle);
+						real sine_horizontal_angle = sine(actual_angle);
+						real sine_vertical_angle[2];
+
+						cosine_vertical_angle[0] = cosine(30.0f * k_degrees_to_radians);
+						sine_vertical_angle[0] = sine(30.0f * k_degrees_to_radians);
+						cosine_vertical_angle[1] = cosine(45.0f * k_degrees_to_radians);
+						sine_vertical_angle[1] = -sine(45.0f * k_degrees_to_radians);
+
+						for (side_index = 0; side_index < 2; side_index++)
+						{
+							for (height_index = 0; height_index < 2; height_index++)
+							{
+								real_vector3d headspace_vector;
+								headspace_vector.i = cosine_horizontal_angle * cosine_vertical_angle[height_index];
+								headspace_vector.j = (real)(side_index == 0 ? 1 : -1) * sine_horizontal_angle * cosine_vertical_angle[height_index];
+								headspace_vector.k = sine_vertical_angle[height_index];
+
+								direction_vector[side_index][height_index] = *global_zero_vector3d;
+								point_from_line3d(
+									(real_point3d *)&direction_vector[side_index][height_index],
+									&actor->input.looking_vector,
+									headspace_vector.i,
+									(real_point3d *)&direction_vector[side_index][height_index]);
+								point_from_line3d(
+									(real_point3d *)&direction_vector[side_index][height_index],
+									&actor->input.looking_left_vector,
+									headspace_vector.j,
+									(real_point3d *)&direction_vector[side_index][height_index]);
+								point_from_line3d(
+									(real_point3d *)&direction_vector[side_index][height_index],
+									&actor->input.looking_up_vector,
+									headspace_vector.k,
+									(real_point3d *)&direction_vector[side_index][height_index]);
+							}
+						}
+					}
+
+					actor_get_vision_distances(actor_index, max_distance, perception_factor, actual_angle, &distances[0], &distances[1]);
+
+					for (ring_index = 0; ring_index < 2; ring_index++)
+					{
+						for (side_index = 0; side_index < 2; side_index++)
+						{
+							for (height_index = 0; height_index < 2; height_index++)
+							{
+								point_from_line3d(
+									&actor->input.position.head_position,
+									&direction_vector[side_index][height_index],
+									(distances[ring_index]),
+									&current_points[ring_index][side_index][height_index]);
+								if (angle_itr > 0.0f || side_index == 0)
+								{
+									render_debug_line(true, &current_points[ring_index][side_index][height_index], &actor->input.position.head_position, *colors[ring_index]);
+								}
+								if (angle_itr > 0.0f)
+								{
+									render_debug_line(
+										true,
+										&last_points[ring_index][side_index][height_index],
+										&current_points[ring_index][side_index][height_index],
+										*colors[ring_index]);
+								}
+							}
+							if (angle_itr > 0.0f || side_index == 0)
+							{
+								render_debug_line(true, &current_points[ring_index][side_index][0], &current_points[ring_index][side_index][1], *colors[ring_index]);
+							}
+						}
+					}
+					csmemcpy(last_points, current_points, sizeof(last_points));
+				}
+			}
+		}
+
+		if (render_exclusive && ai_debug.render_detailed_state)
+		{
+			short tabs[] = { 100, 175, 250, 325, 400, 475, 550 };
+			char detail_buffer[1024];
+			csstrnzcpy(detail_buffer, "|n|n|n|n", sizeof(detail_buffer));
+
+			if (actor->meta.unit_index != NONE)
+			{
+				csnzappendf(detail_buffer, sizeof(detail_buffer), "body|t%3.2f|t[0.0,%3.2f]|nshield|t%3.2f|t[0.0,%3.2f]|n|n",
+					object_get_actual_body_vitality(actor->meta.unit_index, false),
+					object_get_maximum_body_vitality(actor->meta.unit_index, false),
+					object_get_actual_shield_vitality(actor->meta.unit_index, false),
+					object_get_maximum_shield_vitality(actor->meta.unit_index, false));
+			}
+
+			csnzappendf(detail_buffer, sizeof(detail_buffer), "|ntype|tstate|tvis|taud|tlos|ttarget|tlook|n");
+
+			actor_prop_ref_iterator iterator;
+			actor_prop_ref_iterator_new(&iterator, actor_index);
+			prop_ref_datum *pref;
+			while ((pref = actor_prop_ref_iterator_next(&iterator)) != NULL)
+			{
+				prop_state *state = prop_state_get(pref);
+				prop_view *view = prop_view_get(pref);
+				if (view != NULL)
+				{
+					char const *states[NUMBER_OF_PROP_STATES] = { "-----", "->ack", "ack->", " ack ", "orph" };
+					char const *perceptions[NUMBER_OF_ACTOR_PERCEPTION_TYPES] = { "", "part", "full" };
+					char const *los[NUMBER_OF_AI_LINE_OF_SIGHTS] = { "clear", "occl", "f/cvr", "to/cvr", "obstr" };
+					char const *light_levels[NUMBER_OF_PROP_LIGHTING_STATES] = { " (dark)", " (dim)", "" };
+
+					csnzappendf(detail_buffer, sizeof(detail_buffer), "%s|t%s|t%s%s|t%s|t%s|t%3.2f|t%3.2f|n",
+						tag_get_name(object_get(pref->object_index)->definition_index),
+						states[pref->status],
+						perceptions[pref->visibility],
+						light_levels[state->lighting],
+						perceptions[view->audibility],
+						los[view->line_of_sight],
+						view->target_weight,
+						view->look_interest);
+				}
+			}
+
+			draw_string_set_tab_stops(tabs, NUMBEROF(tabs));
+			draw_string_set_color(global_real_argb_white);
+			rasterizer_draw_string(NULL, NULL, NULL, 0, detail_buffer);
+			draw_string_reset_state();
+		}
+
+		if (ai_debug.render_paths && (!ai_debug.render_paths_selected_only || render_exclusive))
+		{
+			if (ai_debug.render_paths_current && actor_path_has_path(actor_index))
+			{
+				real_argb_color const *color = actor_path_finished(actor_index)
+					? global_real_argb_yellow
+					: (actor->control.path.path.steps_finish_path ? global_real_argb_pink : global_real_argb_purple);
+				short first_index = actor->control.path.path.step_index;
+				real_point3d offset_point;
+
+				render_debug_line_offset(true, &actor->input.position.body_position, ai_point_get_position(&actor->control.path.path.steps[first_index].point, &temp_point), color, 0.1f);
+				for (short index = first_index; index < actor->control.path.path.step_count; index++)
+				{
+					if (index > first_index)
+					{
+						render_debug_line_offset(
+							true,
+							ai_point_get_position(&actor->control.path.path.steps[index - 1].point, &temp_point),
+							ai_point_get_position(&actor->control.path.path.steps[index].point, &temp_point2),
+							color,
+							0.1f);
+					}
+					point_from_line3d(ai_point_get_position(&actor->control.path.path.steps[index].point, &temp_point), global_up3d, 0.1f, &offset_point);
+					render_debug_tick(true, &offset_point, global_up3d, 0.02f, color);
+				}
+
+				point_from_line3d(ai_point_get_position(&actor->control.path.path.endpoint.point, &temp_point), global_up3d, 0.1f, &offset_point);
+				render_debug_sphere(true, &offset_point, 0.15f, color);
+			}
+
+			if (actor_path_has_path(actor_index))
+			{
+				csnzprintf(temporary, sizeof(temporary), "following path (%d/%d%s)",
+					actor->control.path.path.step_index,
+					actor->control.path.path.step_count,
+					actor_path_finished(actor_index) ? " (at destination)" : "");
+			}
+			else
+			{
+				csstrnzcpy(temporary, "no current path", sizeof(temporary));
+			}
+
+			if (actor->emotions.ignorant_of_broken_surfaces)
+			{
+				csstrnzcat(temporary, " [ignorant]", sizeof(temporary));
+			}
+			render_debug_string_at_point(ai_debug_drawstack(), temporary, global_real_argb_orange);
+
+			if (actor_debug->last_path_refresh == NONE || actor_debug->last_path_refresh + game_seconds_integer_to_ticks(5) < game_time_get())
+			{
+				render_debug_string_at_point(ai_debug_drawstack(), "not refreshing path", global_real_argb_blue);
+			}
+			else
+			{
+				render_debug_string_at_point(
+					ai_debug_drawstack(),
+					csnzprintf(temporary, sizeof(temporary), "path refreshed (%d)", game_time_get() - actor_debug->last_path_refresh),
+					global_real_argb_blue);
+
+				if (path == NULL || !path->valid)
+				{
+					render_debug_string_at_point(ai_debug_drawstack(), "path debugging not available", global_real_argb_red);
+				}
+				else
+				{
+					ai_debug_render_path_storage(path);
+				}
+			}
+		}
+
+		if (ai_debug.render_postcombat)
+		{
+			/* the postcombat display was removed, but its script flag remains */
+		}
+
+		if (ai_debug.render_hints_movement)
+		{
+			debug_hints_movement(actor_index);
+		}
+
+		if (ai_debug.render_behavior_stack)
+		{
+			for (short layer = 0; layer <= actor->state.leaf_layer; layer++)
+			{
+				short bindex = actor->state.behavior_states[layer].behavior_index;
+				render_debug_string_at_point(ai_debug_drawstack(), behavior_names[bindex], global_real_argb_green);
+			}
+		}
+
+		if (ai_debug.render_swarm && actor->meta.swarm_index != NONE)
+		{
+			swarm_render_debug(actor_index);
+		}
+
+		if (ai_debug.render_dynamic_firing_positions)
+		{
+			ai_debug_render_dynamic_firing_set(actor_index);
+		}
+
+		if (ai_debug.render_combat_status)
+		{
+			render_debug_string_at_point(ai_debug_drawstack(), csnzprintf(temporary, sizeof(temporary), "Combat status: %i", actor->state.combat_status), global_real_argb_red);
+		}
+
+		if (ai_debug.render_vehicle_turns)
+		{
+			if (actor->input.vehicle_driver_type == _actor_vehicle_driver_directional_ground && ai_debug.valid_turn_info)
+			{
+				debug_warthog_turn_info(actor_index);
+			}
+			else if (actor->input.vehicle_driver_type == _actor_vehicle_driver_nondirectional_flying)
+			{
+				debug_nondirectional_flying_turn_info(actor_index);
+			}
+			else if (actor->input.vehicle_driver_type == _actor_vehicle_driver_nondirectional_ground)
+			{
+				debug_nondirectional_ground_turn_info(actor_index);
+			}
+			else if (actor->input.root_vehicle_index == NONE)
+			{
+				character_general_properties *general = character_definition_general_properties_get(actor->meta.character_definition_index);
+				if (TEST_BIT(general->flags, _character_general_flying_bit))
+				{
+					debug_nondirectional_flying_turn_info(actor_index);
+				}
+			}
+		}
+
+		if (ai_debug.debug_prop_refresh && ai_debug.refreshed_prop_index != NONE)
+		{
+			prop_ref_datum *pref = PROP_REF_TRY_AND_GET(ai_debug.refreshed_prop_index);
+			if (pref != NULL)
+			{
+				object_datum *object = object_try_and_get(pref->object_index);
+				if (object != NULL)
+				{
+					real_point3d object_position;
+					object_get_origin(pref->object_index, &object_position);
+					render_debug_line(true, &actor->input.position.head_position, &object_position, global_real_argb_yellow);
+					ai_debug.refreshed_prop_index = NONE;
+				}
+			}
+		}
+
+		if (ai_debug.render_tracked_props)
+		{
+			actor_prop_ref_iterator iterator;
+			actor_prop_ref_iterator_new(&iterator, actor_index);
+			prop_ref_datum *pref;
+			while ((pref = actor_prop_ref_iterator_next(&iterator)) != NULL)
+			{
+				prop_view *view = prop_view_get(pref);
+				if (view != NULL)
+				{
+					prop_datum *cprop = PROP_GET(pref->prop_index);
+					real_point3d object_position;
+					object_get_origin(cprop->object_index, &object_position);
+					real_point3d head;
+					point_from_line3d(&object_position, global_up3d, 0.5f, &head);
+					ai_debug_drawstack_setup(&head);
+					render_debug_string_at_point(ai_debug_drawstack(), csnzprintf(temporary, sizeof(temporary), "Awareness: %.4f", view->awareness_of_me), global_real_argb_green);
+					render_debug_string_at_point(ai_debug_drawstack(), csnzprintf(temporary, sizeof(temporary), "Scariness: %.4f", view->scariness), global_real_argb_green);
+					if (cprop != NULL)
+					{
+						render_debug_string_at_point(ai_debug_drawstack(), csnzprintf(temporary, sizeof(temporary), "Damage sustained: %.4f", cprop->damage_sustained), global_real_argb_green);
+						render_debug_string_at_point(ai_debug_drawstack(), csnzprintf(temporary, sizeof(temporary), "Damage inflicted: %.4f", cprop->damage_inflicted), global_real_argb_green);
+					}
+					render_debug_string_at_point(ai_debug_drawstack(), csnzprintf(temporary, sizeof(temporary), "Target weight: %.4f", view->target_weight), global_real_argb_green);
+					render_debug_line(true, &actor->input.position.head_position, &object_position, global_real_argb_green);
+				}
+			}
+		}
+	}
+}
+#endif
 
 void ai_debug_render_squad(long squad_index)
 {

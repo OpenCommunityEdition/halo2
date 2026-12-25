@@ -704,7 +704,7 @@ bool render_visibility_find_visible_lit_region(bool create_convex_hull)
 			}
 			else
 			{
-bool visible = false;
+				bool visible = false;
 
 				if (camera_visibility_cluster->volume_counts[0] > 0 && light_visibility_cluster->volume_counts[projection_index] > 0)
 				{

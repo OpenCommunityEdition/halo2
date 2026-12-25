@@ -58,8 +58,10 @@
 #include "text/text_group.h"
 #include "units/unit_definitions.h"
 
+#include <atlstr.h>
 #include <direct.h>
 #include <map>
+#include <set>
 #include <stdarg.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -232,6 +234,33 @@ private:
 	static c_language_pack *m_language_packs[k_language_count];
 };
 
+/* An element size as its definition has it in the source, and what is left of it in the cache file. */
+struct s_cache_file_block_size
+{
+	char const *element_size_string;
+	long cache_file_element_size;
+};
+
+/* Compares the sizes that the blocks of all tag groups have in the cache file with those of tag_group_redemption_list.h. */
+class c_cache_file_block_size_verifier
+{
+public:
+	c_cache_file_block_size_verifier();
+
+	bool verify(void);
+	void print_list(void);
+
+private:
+	void verify_group(tag_group const *group);
+	void verify_block(tag_block_definition const *definition, long cache_file_element_size);
+	void verify_children(tag_block_definition const *definition);
+
+	std::map<CAtlString, long> m_sizes;
+	std::set<tag_block_definition const *> m_verified_blocks;
+	bool m_valid;
+	bool m_print_list;
+};
+
 /* ---------- prototypes */
 
 bool build_cache_file(char const *scenario_name, long minor_version);
@@ -239,6 +268,7 @@ void build_cache_file_for_scenario_and_sync(char **arguments);
 void build_cache_file_for_scenario_and_run(char **arguments);
 void build_cache_file_for_scenario_language_version(char **arguments);
 
+bool verify_cache_file_block_sizes(void);
 void build_cache_file_printf(char const *format, ...);
 static void build_cache_file_vprintf(char const *format, va_list arguments);
 bool build_cache_file_cull_tags(void);
@@ -293,9 +323,6 @@ static bool bitmap_write_low_detail_pixels(bitmap_data *bitmap, void *buffer);
 static void verify_low_detail_formats(void);
 static bool build_cache_file_add_low_detail_bitmap_pixels(s_cache_file_header *header, void *scratch);
 static bool build_cache_file_add_bitmap_pixels(void *scratch);
-
-/* not written yet */
-bool verify_cache_file_block_sizes(void);
 
 bool scenario_write_patch_file_for_global_scenario(void);
 bool hs_scenario_postprocess(bool hack);
@@ -368,6 +395,13 @@ static char const *shared_resource_header_paths[k_shared_resource_database_type_
 	"bin\\multiplayer_shared_resource_header.bin",
 	"bin\\single_player_shared_resource_header.bin"
 };
+
+#define VERIFY_TAG_BLOCK_SIZE(block_name, element_size, cache_file_size) { #element_size, cache_file_size },
+static s_cache_file_block_size cache_file_block_sizes[] =
+{
+#include "tag_files/tag_group_redemption_list.h"
+};
+#undef VERIFY_TAG_BLOCK_SIZE
 
 c_language_pack *c_language_packer::m_language_packs[k_language_count];
 static std::map<tag_block_definition const *, long> shared_tag_blocks;
@@ -648,6 +682,152 @@ bool build_cache_file(char const *scenario_name, long minor_version)
 	g_cache_file_build_in_progress = false;
 
 	return success;
+}
+
+c_cache_file_block_size_verifier::c_cache_file_block_size_verifier() :
+	m_print_list(false)
+{
+	for (long index = 0; index < NUMBEROF(cache_file_block_sizes); index++)
+	{
+		std::map<CAtlString, long>::iterator size = m_sizes.find(cache_file_block_sizes[index].element_size_string);
+
+		if (size == m_sizes.end())
+		{
+			m_sizes[cache_file_block_sizes[index].element_size_string] = cache_file_block_sizes[index].cache_file_element_size;
+		}
+		else if (size->second != cache_file_block_sizes[index].cache_file_element_size)
+		{
+			error(_error_log, "two '%s' strings have the same name but different sizes; this will make baby jesus cry", cache_file_block_sizes[index].element_size_string);
+			match_vassert(THIS_FILE, 842, false, "see previous error NOW!");
+			m_valid = false;
+		}
+	}
+}
+
+bool c_cache_file_block_size_verifier::verify(void)
+{
+	m_valid = true;
+	m_verified_blocks.clear();
+
+	for (tag_group const *group = tag_group_get_next(NULL); group; group = tag_group_get_next(group))
+	{
+		verify_group(group);
+	}
+
+	return m_valid;
+}
+
+void c_cache_file_block_size_verifier::print_list(void)
+{
+	bool old_print_list = m_print_list;
+
+	m_print_list = true;
+	verify();
+	m_print_list = old_print_list;
+}
+
+void c_cache_file_block_size_verifier::verify_group(tag_group const *group)
+{
+	if (!TEST_BIT(group->flags, _tag_group_is_not_in_cache_file_bit))
+	{
+		tag_block_definition const *definition = group->header_block_definition;
+		tag_field_set const *field_set = definition->current_field_set;
+
+		if (TEST_BIT(field_set->flags, _tag_field_set_shrinks_in_cache_file_bit) && m_verified_blocks.find(definition) == m_verified_blocks.end())
+		{
+			long cache_file_element_size = field_set->cache_file_element_size;
+
+			/* the element of a group without children has the fields of its parents, too */
+			if (group->child_count == 0)
+			{
+				for (unsigned long parent_tag = group->parent_tag; parent_tag != NONE; parent_tag = tag_group_get(parent_tag)->parent_tag)
+				{
+					cache_file_element_size -= tag_group_get(parent_tag)->header_block_definition->current_field_set->cache_file_element_size;
+				}
+			}
+
+			verify_block(definition, cache_file_element_size);
+			verify_children(definition);
+		}
+	}
+}
+
+void c_cache_file_block_size_verifier::verify_block(tag_block_definition const *definition, long cache_file_element_size)
+{
+	tag_field_set const *field_set = definition->current_field_set;
+
+	if (TEST_BIT(field_set->flags, _tag_field_set_shrinks_in_cache_file_bit) && m_verified_blocks.find(definition) == m_verified_blocks.end())
+	{
+		if (m_print_list)
+		{
+			error(_error_silent, "VERIFY_TAG_BLOCK_SIZE(%s, %s, %d)", definition->block_name, field_set->element_size_string, cache_file_element_size);
+		}
+		else
+		{
+			std::map<CAtlString, long>::iterator size = m_sizes.find(field_set->element_size_string);
+
+			if (size == m_sizes.end() || size->second != cache_file_element_size)
+			{
+				m_valid = false;
+				error(_error_silent, "block %s cache file size is not valid (cache file %s!=%d)", definition->block_name, field_set->element_size_string, cache_file_element_size);
+			}
+		}
+	}
+}
+
+/* the blocks and structures in the fields of a block */
+void c_cache_file_block_size_verifier::verify_children(tag_block_definition const *definition)
+{
+	if (TEST_BIT(definition->current_field_set->flags, _tag_field_set_shrinks_in_cache_file_bit) && m_verified_blocks.find(definition) == m_verified_blocks.end())
+	{
+		tag_field_scan_state state;
+
+		m_verified_blocks.insert(definition);
+		tag_field_scan_state_new(&state, definition->current_field_set->field_ptr, NULL);
+		state.flags = FLAG(_tag_field_scan_structs_bit);
+		tag_field_scan_state_add_field_type(&state, _field_block);
+		tag_field_scan_state_add_field_type(&state, _field_struct);
+
+		while (tag_field_scan(&state))
+		{
+			tag_block_definition const *child_definition = NULL;
+
+			switch (state.field->type)
+			{
+			case _field_block:
+				child_definition = (tag_block_definition const *)state.field->definition;
+				break;
+			case _field_struct:
+				child_definition = ((tag_struct_definition const *)state.field->definition)->struct_block_definition;
+				break;
+			default:
+				match_unreachable(THIS_FILE, 930);
+				break;
+			}
+
+			if (child_definition)
+			{
+				verify_block(child_definition, child_definition->current_field_set->cache_file_element_size);
+				verify_children(child_definition);
+			}
+		}
+	}
+}
+
+/* Does the cache file have the structures that the game was compiled with? */
+bool verify_cache_file_block_sizes(void)
+{
+	c_cache_file_block_size_verifier verifier;
+	bool valid = verifier.verify();
+
+	if (!valid)
+	{
+		/* the tab is an escape sequence that nobody noticed */
+		error(_error_silent, "copy and paste the following into tag_files\tag_group_redemption_list.h");
+		verifier.print_list();
+	}
+
+	return valid;
 }
 
 bool build_cache_file_cull_tags(void)
@@ -2599,7 +2779,7 @@ static bool build_cache_file_add_geometry_block(void *scratch, long owner_tag_in
 
 		if (block_size > k_maximum_safe_geometry_block_size)
 		{
-			error(_error_category_geometry, _error_log, "### WARNING [%s.%s] has a geometry block that is %.2fk; this will likely stab in game: (%s)",
+			error(_error_category_geometry, _error_silent, "### WARNING [%s.%s] has a geometry block that is %.2fk; this will likely stab in game: (%s)",
 				tag_get_name(owner_tag_index),
 				tag_group_get(tag_get_group_tag(owner_tag_index))->name,
 				block_size / 1024.0f,
@@ -3280,7 +3460,7 @@ bool build_cache_file_add_sound_samples(void *scratch)
 
 	if (!file_opened)
 	{
-		error(_error_log, "failed to create scenario tags report file");
+		error(_error_silent, "failed to create scenario tags report file");
 	}
 
 	build_cache_file_printf("adding sounds...");

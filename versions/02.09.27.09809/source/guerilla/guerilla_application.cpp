@@ -1074,20 +1074,20 @@ void print_vss_error(char* error_message)
 
 void guerilla_application::OnSourceControlConnect()
 {
-	if (!source_control_connect(!source_control_connected()))
+	if (!source_control_connect(!source_control_logged_on()))
 	{
 		MessageBox(AfxGetMainWnd()->GetSafeHwnd(), source_control_get_error(), "Source control logon error!", MB_OK);
 	}
 	else
 	{
-		g_source_control_connect = source_control_connected();
+		g_source_control_connect = source_control_logged_on();
 	}
 	static_cast<guerilla_frame*>(m_pMainWnd)->refresh_entire_tree();
 }
 
 void guerilla_application::OnUpdateSourceControlConnect(CCmdUI* command_ui)
 {
-	command_ui->SetCheck(source_control_connected());
+	command_ui->SetCheck(source_control_logged_on());
 }
 
 void guerilla_application::OnSourceControlSuppressDialogs()
@@ -1097,7 +1097,7 @@ void guerilla_application::OnSourceControlSuppressDialogs()
 
 void guerilla_application::OnUpdateSourceControlSuppressDialogs(CCmdUI* command_ui)
 {
-	command_ui->Enable(source_control_connected());
+	command_ui->Enable(source_control_logged_on());
 	command_ui->SetCheck(source_control_silent());
 }
 
@@ -1127,7 +1127,7 @@ void guerilla_application::update_vss_item(tag_document* document, bool synchron
 
 void guerilla_application::OnSourceControlCheckout()
 {
-	if (source_control_connected())
+	if (source_control_logged_on())
 	{
 		CFrameWnd* frame = static_cast<guerilla_frame*>(m_pMainWnd)->GetActiveFrame();
 
@@ -1148,7 +1148,7 @@ void guerilla_application::OnSourceControlCheckout()
 
 void guerilla_application::OnSourceControlCheckin()
 {
-	if (source_control_connected())
+	if (source_control_logged_on())
 	{
 		CFrameWnd* frame = static_cast<guerilla_frame*>(m_pMainWnd)->GetActiveFrame();
 
@@ -1169,7 +1169,7 @@ void guerilla_application::OnSourceControlCheckin()
 
 void guerilla_application::OnSourceControlUndocheckout()
 {
-	if (source_control_connected())
+	if (source_control_logged_on())
 	{
 		CFrameWnd* frame = static_cast<guerilla_frame*>(m_pMainWnd)->GetActiveFrame();
 
@@ -1190,7 +1190,7 @@ void guerilla_application::OnSourceControlUndocheckout()
 
 void guerilla_application::OnSourceControlGetLatest()
 {
-	if (source_control_connected())
+	if (source_control_logged_on())
 	{
 		CFrameWnd* frame = static_cast<guerilla_frame*>(m_pMainWnd)->GetActiveFrame();
 
@@ -1211,7 +1211,7 @@ void guerilla_application::OnSourceControlGetLatest()
 
 void guerilla_application::OnSourceControlHistory()
 {
-	if (source_control_connected())
+	if (source_control_logged_on())
 	{
 		CFrameWnd* frame = static_cast<guerilla_frame*>(m_pMainWnd)->GetActiveFrame();
 
@@ -1235,7 +1235,7 @@ void guerilla_application::OnUpdateSourceControlCheckin(CCmdUI* command_ui)
 	CFrameWnd* frame;
 	tag_document* document;
 
-	command_ui->Enable(source_control_connected() &&
+	command_ui->Enable(source_control_logged_on() &&
 		(frame = static_cast<guerilla_frame*>(m_pMainWnd)->GetActiveFrame()) != NULL &&
 		(document = dynamic_cast<tag_document*>(frame->GetActiveDocument())) != NULL &&
 		(update_vss_item(document, false), document->m_source_safe_object->can_write()));
@@ -1246,7 +1246,7 @@ void guerilla_application::OnUpdateSourceControlCheckout(CCmdUI* command_ui)
 	CFrameWnd* frame;
 	tag_document* document;
 
-	command_ui->Enable(source_control_connected() &&
+	command_ui->Enable(source_control_logged_on() &&
 		(frame = static_cast<guerilla_frame*>(m_pMainWnd)->GetActiveFrame()) != NULL &&
 		(document = dynamic_cast<tag_document*>(frame->GetActiveDocument())) != NULL &&
 		(update_vss_item(document, false), document->m_source_safe_object->can_check_out()));
@@ -1257,7 +1257,7 @@ void guerilla_application::OnUpdateSourceControlGetLatest(CCmdUI* command_ui)
 	CFrameWnd* frame;
 	tag_document* document;
 
-	command_ui->Enable(source_control_connected() &&
+	command_ui->Enable(source_control_logged_on() &&
 		(frame = static_cast<guerilla_frame*>(m_pMainWnd)->GetActiveFrame()) != NULL &&
 		(document = dynamic_cast<tag_document*>(frame->GetActiveDocument())) != NULL &&
 		(update_vss_item(document, false), document->m_source_safe_object->is_different()));
@@ -1268,7 +1268,7 @@ void guerilla_application::OnUpdateSourceControlHistory(CCmdUI* command_ui)
 	CFrameWnd* frame;
 	tag_document* document;
 
-	command_ui->Enable(source_control_connected() &&
+	command_ui->Enable(source_control_logged_on() &&
 		(frame = static_cast<guerilla_frame*>(m_pMainWnd)->GetActiveFrame()) != NULL &&
 		(document = dynamic_cast<tag_document*>(frame->GetActiveDocument())) != NULL &&
 		(update_vss_item(document, false), document->m_source_safe_object->exists()));
@@ -1279,7 +1279,7 @@ void guerilla_application::OnUpdateSourceControlUndoCheckout(CCmdUI* command_ui)
 	CFrameWnd* frame;
 	tag_document* document;
 
-	command_ui->Enable(source_control_connected() &&
+	command_ui->Enable(source_control_logged_on() &&
 		(frame = static_cast<guerilla_frame*>(m_pMainWnd)->GetActiveFrame()) != NULL &&
 		(document = dynamic_cast<tag_document*>(frame->GetActiveDocument())) != NULL &&
 		(update_vss_item(document, false), document->m_source_safe_object->is_checked_out_to_me()));

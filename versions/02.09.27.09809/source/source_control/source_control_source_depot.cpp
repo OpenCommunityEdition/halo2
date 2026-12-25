@@ -321,7 +321,7 @@ c_source_depot_lock::c_source_depot_lock() :
 	{
 		match_assert(THIS_FILE, 218, g_source_depot_lock_count>=0);
 
-		if (g_source_depot_lock_count == 0 && source_control_connected())
+		if (g_source_depot_lock_count == 0 && source_control_logged_on())
 		{
 			CComObjectStackEx<c_source_depot_user> user;
 			HRESULT result = g_sdapi->Init(&user);
@@ -425,7 +425,7 @@ bool source_control_initialized(void)
 	return g_sdapi != NULL;
 }
 
-bool source_control_connected(void)
+bool source_control_logged_on(void)
 {
 	return g_sdapi && !g_source_depot_offline;
 }
@@ -570,7 +570,7 @@ static bool source_depot_edit_changelist_text(CAtlString *in_out_changelist_text
 {
 	bool success = false;
 
-	if (source_control_connected())
+	if (source_control_logged_on())
 	{
 		c_source_depot_lock lock;
 		char const *editor;
@@ -626,7 +626,7 @@ static bool source_depot_submit(CAtlString changelist_text)
 {
 	bool success = false;
 
-	if (source_control_connected())
+	if (source_control_logged_on())
 	{
 		CComObjectStackEx<c_source_depot_submit_user> user;
 		int files_offset = changelist_text.Find("\n\nFiles:\n");
@@ -656,7 +656,7 @@ static bool source_depot_get_directories(char const *path, array_template<s_sour
 {
 	HRESULT result = E_FAIL;
 
-	if (source_control_connected())
+	if (source_control_logged_on())
 	{
 		c_source_depot_lock lock;
 		CAtlString files(path);
@@ -678,7 +678,7 @@ static bool source_depot_get_files(char const *path, array_template<s_source_con
 {
 	HRESULT result = E_FAIL;
 
-	if (source_control_connected())
+	if (source_control_logged_on())
 	{
 		c_source_depot_lock lock;
 		CAtlString files(path);
@@ -716,7 +716,7 @@ unsigned long source_control_get_file_flags(char const *path)
 {
 	unsigned long flags = 0;
 
-	if (source_control_connected())
+	if (source_control_logged_on())
 	{
 		c_source_depot_lock lock;
 		s_source_control_file item = {0};
@@ -744,7 +744,7 @@ bool source_control_read_file(char const *path, array_template<byte> *contents)
 {
 	HRESULT result = E_FAIL;
 
-	if (source_control_connected())
+	if (source_control_logged_on())
 	{
 		CComObjectStackEx<c_source_depot_print_user> user;
 
@@ -765,7 +765,7 @@ bool source_control_get_files_flags(array_template<s_source_control_path> const 
 {
 	bool success = false;
 
-	if (source_control_connected())
+	if (source_control_logged_on())
 	{
 		c_source_depot_lock lock;
 
@@ -782,7 +782,7 @@ static bool source_depot_run(char const *command, char const *path)
 {
 	HRESULT result = E_FAIL;
 
-	if (source_control_connected())
+	if (source_control_logged_on())
 	{
 		CAtlString file(path);
 		CComObjectStackEx<c_source_depot_user> user;
@@ -803,7 +803,7 @@ static bool source_depot_run_for_files(char const *command, array_template<s_sou
 {
 	HRESULT result = E_FAIL;
 
-	if (source_control_connected())
+	if (source_control_logged_on())
 	{
 		CComObjectStackEx<c_source_depot_user> user;
 		c_source_depot_lock lock;
@@ -878,7 +878,7 @@ static bool source_depot_checkin_files(array_template<s_source_control_path> con
 {
 	bool success = false;
 
-	if (source_control_connected())
+	if (source_control_logged_on())
 	{
 		array_template<unsigned long> flags;
 

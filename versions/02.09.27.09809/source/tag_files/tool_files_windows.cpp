@@ -442,7 +442,7 @@ void get_machine_list_from_source_control(char const **local_path_to_machine_lis
 		source_control_initialize();
 	}
 
-	if (!source_control_connected())
+	if (!source_control_logged_on())
 	{
 		error(_error_delayed, "couldn't log into source control");
 	}

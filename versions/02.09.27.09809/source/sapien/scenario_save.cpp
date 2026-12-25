@@ -260,7 +260,7 @@ bool scenario_checkin(long scenario_index)
 
 static void scenario_add_to_source_control(long scenario_index)
 {
-	if (source_control_connected())
+	if (source_control_logged_on())
 	{
 		s_file_reference file;
 		char path[256];

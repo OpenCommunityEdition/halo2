@@ -55,7 +55,7 @@ bool find_render_directory(s_file_reference const *directory, s_file_reference *
 
 		if (get_latest_files)
 		{
-			match_vassert(THIS_FILE, 205, source_control_connected(), "source_control_logged_on()");
+			match_assert(THIS_FILE, 205, source_control_logged_on());
 		}
 
 		while (true)

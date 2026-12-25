@@ -41,7 +41,7 @@ void source_control_initialize(void);
 void source_control_dispose(void);
 bool source_control_initialized(void);
 bool source_control_connect(bool connect);
-bool source_control_connected(void);
+bool source_control_logged_on(void);
 char const *source_control_get_error(void);
 
 bool source_control_get_directory_contents(char const *path, array_template<s_source_control_path> *directories, array_template<s_source_control_file> *files);

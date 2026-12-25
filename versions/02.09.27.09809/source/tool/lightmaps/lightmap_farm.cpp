@@ -40,7 +40,7 @@ enum
 /* source_control_source_depot.cpp */
 bool source_control_initialized(void);
 void source_control_initialize(void);
-bool source_control_connected(void);
+bool source_control_logged_on(void);
 
 /* ---------- globals */
 
@@ -107,7 +107,7 @@ static bool scenario_is_valid(char const *scenario_directory)
 	{
 		source_control_initialize();
 	}
-	if (source_control_connected())
+	if (source_control_logged_on())
 	{
 		unsigned long flags = source_control_get_file_flags(path);
 
@@ -141,7 +141,7 @@ static bool bsp_path_is_valid(char const *bsp_path)
 	{
 		source_control_initialize();
 	}
-	if (source_control_connected())
+	if (source_control_logged_on())
 	{
 		unsigned long flags;
 

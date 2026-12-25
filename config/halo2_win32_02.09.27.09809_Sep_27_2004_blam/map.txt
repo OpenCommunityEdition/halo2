@@ -47963,11 +47963,8 @@ base 00400000
 00d01ae4 d ref -:- ??_7?$CComObjectStackEx@Vc_source_depot_file_user@@@ATL@@6BISDClientUser@@@
 00d01b10 d ref -:- ??_C@_0L@HNLOADFN@clientFile?$AA@
 00d01b38 d ref -:- ??_7?$CComObjectStackEx@Vc_source_depot_print_user@@@ATL@@6BISDActionUser@@@
-00d01b38 d ref -:- ??_7?$CComObjectStackEx@Vc_source_depot_where_user@@@ATL@@6BISDActionUser@@@
 00d01b54 d ref -:- ??_7?$CComObjectStackEx@Vc_source_depot_print_user@@@ATL@@6BISDInputUser@@@
-00d01b54 d ref -:- ??_7?$CComObjectStackEx@Vc_source_depot_where_user@@@ATL@@6BISDInputUser@@@
 00d01b70 d ref -:- ??_7?$CComObjectStackEx@Vc_source_depot_print_user@@@ATL@@6BISDClientUser@@@
-00d01b70 d ref -:- ??_7?$CComObjectStackEx@Vc_source_depot_where_user@@@ATL@@6BISDClientUser@@@
 00d01b9c d hand -:- ??_7?$CComObjectStackEx@Vc_source_depot_where_user@@@ATL@@6BISDActionUser@@@
 00d01bb8 d hand -:- ??_7?$CComObjectStackEx@Vc_source_depot_where_user@@@ATL@@6BISDInputUser@@@
 00d01bd4 d hand -:- ??_7?$CComObjectStackEx@Vc_source_depot_where_user@@@ATL@@6BISDClientUser@@@

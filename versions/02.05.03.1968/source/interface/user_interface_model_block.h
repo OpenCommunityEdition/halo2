@@ -18,7 +18,11 @@ struct s_model_block_reference
 	unsigned long flags;
 	short animation_index;
 	short intro_animation_delay_milliseconds;
-	byte unknown8[0x24];
+	short model_type;
+	short pad;
+	real_point3d centroid;
+	real scale;
+	byte unknown1C[0x10];
 };
 
 class c_model_widget : public c_user_interface_widget

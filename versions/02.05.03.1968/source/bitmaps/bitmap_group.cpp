@@ -4,6 +4,7 @@
 #include "bitmaps/bitmap_group.h"
 #include "bitmaps/bitmaps.h"
 #include "cseries/cseries_errors.h"
+#include "math/real_math.h"
 #include "tag_files/tag_defaults.h"
 
 /* ---------- constants */

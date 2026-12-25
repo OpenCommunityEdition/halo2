@@ -31,6 +31,13 @@ enum
 
 enum
 {
+	_auxilary_meter_show_only_when_active_bit = 0,
+	_auxilary_meter_flash_once_if_activated_while_disabled_bit,
+	NUMBER_OF_UNIT_AUXILARY_METER_FLAGS,
+};
+
+enum
+{
 	_auxilary_overlay_team = 0,
 	NUMBER_OF_UNIT_AUXILARY_OVERLAY_TYPES,
 };
@@ -122,5 +129,11 @@ struct auxilary_meter_definition
 	metered_panel_definition panel;
 	long unused1[16];
 };
+
+#ifdef TAG_BUILD
+/* ---------- globals */
+
+extern tag_reference_definition global_unit_hud_interface_reference;
+#endif
 
 #endif // __UNIT_HUD_INTERFACE_DEFINITION_H__

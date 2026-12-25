@@ -55,14 +55,6 @@ enum
 	NUMBER_OF_BLIP_TYPES
 };
 
-enum
-{
-	_hud_blip_type_medium = 0,
-	_hud_blip_type_small,
-	_hud_blip_type_large,
-	NUMBER_OF_HUD_BLIP_TYPES
-};
-
 /* ---------- types */
 
 struct tiny_point2d

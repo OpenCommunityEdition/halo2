@@ -15,23 +15,6 @@ GAMESHELL_BACKGROUND_CHANNEL.CPP
 
 #define THIS_FILE "\\prophets\\source\\interface\\gameshell_background_channel.cpp"
 
-/* ---------- types */
-
-/* The background is there when the player is that many screens deep. */
-struct s_gameshell_background_keyframe_definition
-{
-	long gameshell_depth;
-	real alpha;
-	real_point3d position;
-};
-
-struct s_gameshell_background_animation_definition
-{
-	long unused;
-	long period_milliseconds;
-	tag_block keyframes; /* s_gameshell_background_keyframe_definition */
-};
-
 /* ---------- public code */
 
 c_gameshell_background_channel::c_gameshell_background_channel()

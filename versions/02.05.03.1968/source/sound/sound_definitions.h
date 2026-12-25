@@ -279,4 +279,8 @@ inline long sound_samples_per_second(short sample_rate)
 	return sound_sample_rate_samples_per_second[sample_rate];
 }
 
+#ifdef TAG_BUILD
+extern tag_reference_definition global_sound_reference;
+#endif
+
 #endif // __SOUND_DEFINITIONS_H__

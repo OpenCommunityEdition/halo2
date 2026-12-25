@@ -76,7 +76,8 @@ struct s_user_interface_screen_widget_definition
 	tag_reference string_list;
 	tag_block window_panes;        /* s_window_pane_reference */
 	short shape_group_index;
-	short unknown3A;
+	short pad3A;
+	byte unknown3C[0x7C];
 };
 
 class c_screen_widget : public c_user_interface_widget

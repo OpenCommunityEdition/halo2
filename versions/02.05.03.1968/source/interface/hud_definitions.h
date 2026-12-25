@@ -28,6 +28,9 @@ enum
 	MAXIMUM_NUMBER_OF_HUD_SOUNDS = 12,
 	MAXIMUM_NUMBER_OF_WAYPOINTS = 16,
 	MAXIMUM_NUMBER_OF_HUD_DECIMAL_DIGITS = 4,
+	MAXIMUM_NUMBER_OF_HUD_SCREEN_EFFECTS = 1,
+	MAXIMUM_NUMBER_OF_MULTITEXTURE_OVERLAYS = 30,
+	MAXIMUM_NUMBER_OF_MULTITEXTURE_OVERLAY_EFFECTORS = 30,
 };
 
 enum
@@ -80,7 +83,7 @@ enum
 {
 	_hud_dont_scale_offset_bit = 0,
 	_hud_dont_scale_size_bit,
-	NUMBER_OF_HUD_SCALING_FLAGS = 3,
+	NUMBER_OF_HUD_SCALING_FLAGS,
 };
 
 enum
@@ -143,10 +146,106 @@ enum
 	NUMBER_OF_HUD_MULTITEXTURE_OVERLAY_BLEND_MODES,
 };
 
+enum
+{
+	_hud_multitexture_overlay_anchor_texture = 0,
+	_hud_multitexture_overlay_anchor_screen,
+	NUMBER_OF_HUD_MULTITEXTURE_OVERLAY_ANCHORS,
+};
+
+enum
+{
+	_hud_multitexture_overlay_wrap_mode_clamp = 0,
+	_hud_multitexture_overlay_wrap_mode_wrap,
+	NUMBER_OF_HUD_MULTITEXTURE_OVERLAY_WRAP_MODES,
+};
+
+enum
+{
+	_hud_blip_type_medium = 0,
+	_hud_blip_type_small,
+	_hud_blip_type_large,
+	NUMBER_OF_HUD_BLIP_TYPES,
+};
+
 /* ---------- macros */
 
 #define hud_globals_definition_get(index) ((hud_globals_definition *)tag_get(HUD_GLOBALS_DEFINITION_TAG, (index)))
 #define hud_number_definition_get(index) ((hud_number_definition *)tag_get(HUD_NUMBER_DEFINITION_TAG, (index)))
+
+#ifdef TAG_BUILD
+/* the fields of the structures that several definitions share */
+
+#define HUD_ABSOLUTE_PLACEMENT_FIELDS \
+	{ _field_enum, "anchor", &global_hud_anchor_enum_definition }, \
+	FIELD_PAD(2), \
+	FIELD_PAD(32)
+
+#define HUD_PLACEMENT_FIELDS \
+	{ _field_point2d, "anchor offset" }, \
+	{ _field_real, "width scale" }, \
+	{ _field_real, "height scale" }, \
+	{ _field_word_flags, "scaling flags", &global_hud_scaling_flags_definition }, \
+	FIELD_PAD(2), \
+	FIELD_PAD(20)
+
+#define HUD_COLOR_FIELDS \
+	{ _field_argb_color, "default color" }, \
+	{ _field_argb_color, "flashing color" }, \
+	{ _field_real, "flash period" }, \
+	{ _field_real, "flash delay#time between flashes" }, \
+	{ _field_short_integer, "number of flashes" }, \
+	{ _field_word_flags, "flash flags", &global_hud_flash_flags_definition }, \
+	{ _field_real, "flash length#time of each flash" }, \
+	{ _field_argb_color, "disabled color" }
+
+#define STATIC_HUD_ELEMENT_FIELDS \
+	HUD_PLACEMENT_FIELDS, \
+	{ _field_tag_reference, "interface bitmap", &global_bitmap_reference }, \
+	HUD_COLOR_FIELDS, \
+	FIELD_PAD(4), \
+	{ _field_short_integer, "sequence index" }, \
+	FIELD_PAD(2), \
+	{ _field_block, "multitex overlay", &global_hud_multitexture_overlay_definition }, \
+	FIELD_PAD(4)
+
+#define METER_HUD_ELEMENT_FIELDS \
+	HUD_PLACEMENT_FIELDS, \
+	{ _field_tag_reference, "meter bitmap", &global_bitmap_reference }, \
+	{ _field_rgb_color, "color at meter minimum" }, \
+	{ _field_rgb_color, "color at meter maximum" }, \
+	{ _field_rgb_color, "flash color" }, \
+	{ _field_argb_color, "empty color" }, \
+	{ _field_byte_flags, "flags", &global_hud_meter_flags_definition }, \
+	{ _field_char_integer, "minumum meter value" }, \
+	{ _field_short_integer, "sequence index" }, \
+	{ _field_char_integer, "alpha multiplier" }, \
+	{ _field_char_integer, "alpha bias" }, \
+	{ _field_short_integer, "value scale#used for non-integral values, i.e. health and shields" }, \
+	{ _field_real, "opacity" }, \
+	{ _field_real, "translucency" }, \
+	{ _field_argb_color, "disabled color" }, \
+	FIELD_PAD(16)
+
+#define NUMBER_HUD_ELEMENT_FIELDS \
+	HUD_PLACEMENT_FIELDS, \
+	HUD_COLOR_FIELDS, \
+	FIELD_PAD(4), \
+	{ _field_char_integer, "maximum number of digits" }, \
+	{ _field_byte_flags, "flags", &global_hud_number_flags_definition }, \
+	{ _field_char_integer, "number of fractional digits" }, \
+	FIELD_PAD(1), \
+	FIELD_PAD(12)
+
+#define ICON_HUD_ELEMENT_FIELDS \
+	{ _field_short_integer, "sequence index#sequence index into the global hud icon bitmap" }, \
+	{ _field_short_integer, "width offset#extra spacing beyond bitmap width for text alignment" }, \
+	{ _field_point2d, "offset from reference corner" }, \
+	{ _field_argb_color, "override icon color" }, \
+	{ _field_char_integer, "frame rate [0,30]" }, \
+	{ _field_byte_flags, "flags", &global_hud_icon_flags_definition }, \
+	{ _field_short_integer, "text index" }
+#endif
 
 /* ---------- types */
 
@@ -404,8 +503,32 @@ struct hud_globals_definition
 	long unused2[24];
 };
 
+#ifdef TAG_BUILD
+/* ---------- prototypes */
+
+void postprocess_hud_placement(hud_placement_definition *placement);
+bool postprocess_hud_sound(long tag_index, void *element, bool for_editing);
+#endif
+
 /* ---------- globals */
 
 extern char const *global_hud_anchor_names[NUMBER_OF_HUD_ANCHORS];
+
+#ifdef TAG_BUILD
+extern enum_definition global_hud_anchor_enum_definition;
+extern enum_definition global_hud_use_on_map_type_enum_definition;
+extern enum_definition global_hud_blip_type_definition;
+extern flags_definition global_hud_scaling_flags_definition;
+extern flags_definition global_hud_number_flags_definition;
+extern flags_definition global_hud_meter_flags_definition;
+extern flags_definition global_hud_flash_flags_definition;
+extern flags_definition global_hud_icon_flags_definition;
+extern tag_block_definition global_hud_screen_effect_definition;
+extern tag_block_definition global_hud_multitexture_overlay_effector_definition;
+extern tag_block_definition global_hud_multitexture_overlay_definition;
+extern tag_reference_definition global_hud_number_reference;
+extern tag_reference_definition global_hud_globals_reference;
+extern tag_reference_definition global_hud_sound_reference;
+#endif
 
 #endif // __HUD_DEFINITIONS_H__

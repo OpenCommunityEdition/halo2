@@ -21,7 +21,8 @@ struct s_table_view_list_cell_reference
 	unsigned long flags;
 	short width;
 	short string_list_index;
-	byte unknown8[0x14];
+	point2d bitmap_top_left;
+	tag_reference bitmap;
 };
 
 struct s_table_view_list_row_reference

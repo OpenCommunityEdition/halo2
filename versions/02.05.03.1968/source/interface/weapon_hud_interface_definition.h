@@ -159,7 +159,45 @@ enum
 	NUMBER_OF_HUD_SCREEN_EFFECT_DESATURATION_FLAGS,
 };
 
+enum
+{
+	_grenade_hud_low_grenade_count_bit = 0,
+	_grenade_hud_no_grenades_left_bit,
+	_grenade_hud_throw_on_no_grenades_bit,
+	NUMBER_OF_GRENADE_HUD_SOUND_FLAGS,
+};
+
+enum
+{
+	_weapon_hud_auto_aim_lock_on_bit = 0,
+	_weapon_hud_zoom_change_bit,
+	_weapon_hud_should_reload_bit,
+	_weapon_hud_high_heat_bit,
+	_weapon_hud_overheating_bit,
+	_weapon_hud_low_total_ammo_bit,
+	_weapon_hud_low_battery_bit,
+	_weapon_hud_no_total_ammo_left_bit,
+	_weapon_hud_battery_depleted_bit,
+	_weapon_hud_fired_depleted_weapon_bit,
+	NUMBER_OF_WEAPON_HUD_SOUND_FLAGS,
+};
+
+enum
+{
+	MAXIMUM_NUMBER_OF_WEAPON_HUD_ELEMENTS = 16,
+	MAXIMUM_NUMBER_OF_WEAPON_PANEL_OVERLAYS = 16,
+	MAXIMUM_NUMBER_OF_CROSSHAIR_OVERLAYS = 16,
+};
+
 /* ---------- macros */
+
+#ifdef TAG_BUILD
+#define WEAPON_HUD_ELEMENT_HEADER_FIELDS \
+	FIELD_PAD(2), \
+	{ _field_enum, "can use on map type", &global_hud_use_on_map_type_enum_definition }, \
+	FIELD_PAD(2), \
+	FIELD_PAD(28)
+#endif
 
 #define weapon_hud_interface_definition_get(index) ((weapon_hud_interface_definition *)tag_get(WEAPON_HUD_INTERFACE_TAG, index))
 #define grenade_hud_interface_definition_get(index) ((grenade_hud_interface_definition *)tag_get(GRENADE_HUD_INTERFACE_TAG, index))
@@ -327,5 +365,12 @@ struct grenade_hud_interface_definition
 	tag_reference messaging_icon_bitmap;
 	long unused2[12];
 };
+
+#ifdef TAG_BUILD
+/* ---------- globals */
+
+extern tag_reference_definition global_weapon_hud_interface_reference;
+extern tag_reference_definition global_grenade_hud_interface_reference;
+#endif
 
 #endif // __WEAPON_HUD_INTERFACE_DEFINITION_H__

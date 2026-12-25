@@ -14,7 +14,6 @@
 #include "math/real_math.h"
 #include "memory/data.h"
 #include "physics/bsp3d.h"
-#include "physics/collision_bsp.h"
 #include "physics/collision_bsp_definitions.h"
 #include "physics/collision_usage.h"
 #include "physics/collisions.h"

@@ -114,7 +114,7 @@ static first_person_weapon *first_person_weapon_get(long user_index);
 static void first_person_weapon_build_model(long object_index, long render_model_index, real_matrix4x3 const *node_matrices, long const *node_remapping_table, render_first_person_model *model);
 static void first_person_weapon_update(long user_index);
 static void first_person_weapon_next_state(long user_index);
-static void first_person_weapon_set_state(long user_index, string_id new_state, bool reset_sounds);
+static void first_person_weapon_set_state(long user_index, long new_state, bool reset_sounds);
 static string_id first_person_animation_type_from_weapon_state(string_id state);
 static void first_person_weapon_start_interpolation(long user_index, short frame_count);
 static void first_person_weapon_build_node_matrices(long user_index);
@@ -123,7 +123,7 @@ static void first_person_weapon_new_unit(long user_index, long unit_index);
 static void first_person_weapon_set_visibility(long user_index, bool visible);
 static void model_remap_node_matrices_to_match_animation_graph(long render_model_index, real_matrix4x3 *model_node_matrices, real_matrix4x3 const *animation_graph_node_matrices, long const *node_remapping_table);
 static void first_person_weapon_message(long user_index, long weapon_index, long message_type);
-static string_id first_person_weapon_state_from_weapon_message(short message_type);
+static long first_person_weapon_state_from_weapon_message(short message_type);
 static void weapon_play_first_person_weapon_sound(long weapon_index, long message_type);
 static void first_person_weapon_stop_interpolation(long user_index);
 static void first_person_weapon_predict(long user_index);
@@ -712,7 +712,7 @@ static void first_person_weapon_next_state(long user_index)
 	}
 }
 
-static void first_person_weapon_set_state(long user_index, string_id new_state, bool reset_sounds)
+static void first_person_weapon_set_state(long user_index, long new_state, bool reset_sounds)
 {
 	first_person_weapon *first_person_weapon = first_person_weapon_get(user_index);
 
@@ -787,7 +787,7 @@ static void first_person_weapon_set_state(long user_index, string_id new_state, 
 			new_state = _string_id_idle;
 		}
 
-		animation_type = first_person_animation_type_from_weapon_state(new_state);
+		animation_type = first_person_animation_type_from_weapon_state((string_id)new_state);
 
 		if (weapon_definition->weapon.weapon_type == _weapon_type_shotgun && first_person_weapon->navigator.get_state_name() == _string_id_exit_empty)
 		{
@@ -828,7 +828,7 @@ static void first_person_weapon_set_state(long user_index, string_id new_state, 
 				first_person_weapon_start_interpolation(user_index, interpolation_frames);
 			}
 
-			first_person_weapon->navigator.set_goal_state(new_state, true);
+			first_person_weapon->navigator.set_goal_state((string_id)new_state, true);
 			first_person_weapon->navigator.jump_to_goal();
 			first_person_weapon->navigator.next_impulse(NULL, _string_id_default, NULL);
 			animation_index = (short)first_person_weapon->navigator.get_animation_index();
@@ -1394,7 +1394,7 @@ static void first_person_weapon_message(long user_index, long weapon_index, long
 
 		if (new_state == _string_id_invalid)
 		{
-			new_state = first_person_weapon_state_from_weapon_message((short)message_type);
+			new_state = (string_id)first_person_weapon_state_from_weapon_message((short)message_type);
 		}
 
 		if (new_state != _string_id_invalid)
@@ -1431,7 +1431,7 @@ static void first_person_weapon_message(long user_index, long weapon_index, long
 	}
 }
 
-static string_id first_person_weapon_state_from_weapon_message(short message_type)
+static long first_person_weapon_state_from_weapon_message(short message_type)
 {
 	string_id state;
 
@@ -1530,6 +1530,7 @@ static void first_person_weapon_stop_interpolation(long user_index)
 
 static void first_person_weapon_predict(long user_index)
 {
+#ifndef TAG_BUILD
 	first_person_weapon *first_person_weapon = first_person_weapon_get(user_index);
 
 	if (first_person_weapon->weapon_index != NONE)
@@ -1541,6 +1542,7 @@ static void first_person_weapon_predict(long user_index)
 	}
 
 	first_person_weapon->ticks_until_predict = FIRST_PERSON_WEAPON_PREDICTION_TICKS;
+#endif
 }
 
 bool weapon_has_first_person_melee_combo(long weapon_index)

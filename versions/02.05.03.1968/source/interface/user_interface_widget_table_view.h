@@ -25,9 +25,9 @@ struct s_table_view_list_reference
 {
 	unsigned long flags;
 	short animation_index;
-	short unknown6;
+	short intro_animation_delay_milliseconds;
 	short font;
-	short unknownA;
+	short pad;
 	real_argb_color text_color;
 	point2d top_left;
 	tag_block rows;                /* s_table_view_list_row_reference */

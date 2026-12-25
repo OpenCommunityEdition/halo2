@@ -91,6 +91,22 @@ struct s_widget_animation
 	real current_alpha;
 };
 
+struct s_widget_animation_definition
+{
+	long flags;
+	long intro_period_milliseconds;
+	tag_block intro_keyframes;     /* s_animation_keyframe_reference */
+	byte unknown14[0x10];
+	long outro_period_milliseconds;
+	tag_block outro_keyframes;     /* s_animation_keyframe_reference */
+	byte unknown34[0x10];
+	long idle_period_milliseconds;
+	short idle_loop_mode;
+	short unknown4A;
+	tag_block idle_keyframes;      /* s_animation_keyframe_reference */
+	byte unknown58[0x10];
+};
+
 class c_user_interface_widget
 {
 public:

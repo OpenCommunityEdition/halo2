@@ -242,6 +242,12 @@ struct s_screen_widget_setup_parameters
 	c_screen_widget *(*load_function)(s_screen_widget_setup_parameters *);
 };
 
+struct s_animated_model_reference
+{
+	tag_reference model;
+	tag_reference animations;
+};
+
 struct s_shape_group_reference
 {
 	tag_block shapes;              /* s_shape_block_reference */
@@ -250,14 +256,14 @@ struct s_shape_group_reference
 struct s_user_interface_tag_globals
 {
 	tag_block screen_widgets;      /* tag_reference */
-	tag_block error_categories;    /* s_ui_error_category */
+	tag_block animated_models;     /* s_animated_model_reference */
 	tag_reference sounds[16];
 	tag_reference global_bitmaps;
 	tag_reference global_text_strings;
 	byte unknown138[0xC];
 	tag_block screen_animations;   /* s_widget_animation_definition */
 	tag_block shape_groups;        /* s_shape_group_reference */
-	tag_block gameshell_background_animations;
+	tag_block gameshell_background_animations; /* s_gameshell_background_animation_definition */
 	tag_block list_item_skins;     /* tag_reference */
 	byte unknown174[0x144];
 	real overlayed_interface_alpha_modifier;

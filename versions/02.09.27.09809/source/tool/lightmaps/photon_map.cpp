@@ -743,10 +743,10 @@ void c_photon_map::find_lights_near_point(real radius, real_point3d const *point
 {
 	long found_count = 0;
 
+	find_lights_globals.light_bit_vector = light_bit_vector;
 	find_lights_globals.point = point;
 	find_lights_globals.radius = radius;
 	find_lights_globals.radius_squared = radius * radius;
-	find_lights_globals.light_bit_vector = light_bit_vector;
 
 	find_lights_non_recursive(1, &found_count);
 }

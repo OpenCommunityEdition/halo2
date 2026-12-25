@@ -59,7 +59,7 @@ struct array_template : public dynamic_array
 
 	~array_template()
 	{
-		clear();
+		resize_fill(0, 0);
 		dynamic_array_delete(this);
 	}
 

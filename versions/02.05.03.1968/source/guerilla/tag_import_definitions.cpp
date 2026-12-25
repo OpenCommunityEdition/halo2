@@ -32,9 +32,14 @@ struct simple_import_definition
 	long option_count;
 	char const** options;
 
+	char const** get_options() const
+	{
+		return options;
+	}
+
 	char const* get_option(long index) const
 	{
-		return options[index];
+		return get_options()[index];
 	}
 };
 

@@ -13,6 +13,7 @@
 #include "math/real_math.h"
 #include "tool/lightmaps/lightmap_memory.h"
 #include "tool/lightmaps/nu_grid.h"
+#include "tool/lightmaps/lightmaps_util.h"
 
 #include <stdio.h>
 

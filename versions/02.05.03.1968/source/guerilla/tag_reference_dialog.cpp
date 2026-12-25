@@ -112,7 +112,9 @@ void tag_reference_dialog::DoDataExchange(CDataExchange* data_exchange)
 		CString name(tag_name_strip_path(((tag_reference*)field_info->address)->name));
 		const tag_group* group = tag_group_get(((tag_reference*)field_info->address)->group_tag);
 
-		if (group && ((tag_reference*)field_info->address)->name_length > 0)
+		bool show_group = group && ((tag_reference*)field_info->address)->name_length > 0;
+
+		if (show_group)
 		{
 			name += ".";
 			name += group->name;

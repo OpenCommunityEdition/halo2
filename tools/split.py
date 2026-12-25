@@ -366,7 +366,7 @@ class Splitter:
         for address, symbols in self.by_address.items():
             constant = self.rdata.va <= address < self.rdata.end
             for s in symbols:
-                if s.function or constant:
+                if s.function or constant or s.name == "__alloca_probe":  # the same as __chkstk, but the map does not call it a function
                     addresses[s.name].add(address)
         # A name with several addresses is that of static functions in several objects.
         aliases = {name: self.names[at] for name, (at, *more) in ((n, tuple(a)) for n, a in addresses.items())

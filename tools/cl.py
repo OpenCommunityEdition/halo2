@@ -135,6 +135,14 @@ def link_names(path):
                     addend, = struct.unpack_from("<I", data, code + at)
                     struct.pack_into("<I", data, code + at, addend + value - begin)
                     struct.pack_into("<I", data, relocations + i * 10 + 4, numbers[section, begin])
+        # A catch block returns where to go on: `mov eax, label; ret`. Refer to that by the function too.
+        for i, (at, target) in enumerate(places):
+            value, place = label(target)
+            begin = max((v for v, s, _, _ in functions if s == section and v <= value), default=None)
+            if data[code + at - 1] == 0xB8 and data[code + at + 4] == 0xC3 and place == section and begin is not None:
+                addend, = struct.unpack_from("<I", data, code + at)
+                struct.pack_into("<I", data, code + at, addend + value - begin)
+                struct.pack_into("<I", data, relocations + i * 10 + 4, numbers[section, begin])
         # A `switch` ends its function with tables, of addresses or of bytes: mov cl, [eax + table] or movzx. The compiler fills them up to
         # 16 bytes, and what objdiff makes of that depends on the table. tools/split.py leaves it out, so do it here too.
         size, code = struct.unpack_from("<2I", data, header(section) + 16)

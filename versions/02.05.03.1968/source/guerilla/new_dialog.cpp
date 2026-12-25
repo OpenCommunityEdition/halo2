@@ -23,20 +23,7 @@ void new_dialog::DoDataExchange(CDataExchange* data_exchange)
 	CDialog::DoDataExchange(data_exchange);
 	DDX_Control(data_exchange, IDC_NEW_GROUP, m_group_combo_box);
 
-	if (data_exchange->m_bSaveAndValidate)
-	{
-		short index = m_group_combo_box.GetCurSel();
-
-		if (index == CB_ERR)
-		{
-			m_group_tag = NONE;
-		}
-		else
-		{
-			m_group_tag = m_group_combo_box.GetItemData(index);
-		}
-	}
-	else
+	if (!data_exchange->m_bSaveAndValidate)
 	{
 		tag_group* group = tag_group_get_next(NULL);
 
@@ -54,5 +41,18 @@ void new_dialog::DoDataExchange(CDataExchange* data_exchange)
 		}
 
 		m_group_combo_box.SetCurSel(0);
+	}
+	else
+	{
+		short index = m_group_combo_box.GetCurSel();
+
+		if (index != CB_ERR)
+		{
+			m_group_tag = m_group_combo_box.GetItemData(index);
+		}
+		else
+		{
+			m_group_tag = NONE;
+		}
 	}
 }

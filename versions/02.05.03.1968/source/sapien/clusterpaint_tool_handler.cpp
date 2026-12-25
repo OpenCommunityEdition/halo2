@@ -7,7 +7,6 @@
 #include <new>
 #include "sapien/clusterpaint_tool_handler.h"
 #include "sapien/editor.h"
-#include "sapien/ide_frame.h"
 #include "sapien/tag_block_interface.h"
 
 /* ---------- constants */
@@ -128,6 +127,10 @@ public:
 
 	CTrackBarCtrl m_portal_transparency;
 };
+
+/* ---------- prototypes/IDE_FRAME.CPP */
+
+void editor_set_option_dialog(int dialog_id, CMessageMap *message_map);
 
 /* ---------- globals */
 

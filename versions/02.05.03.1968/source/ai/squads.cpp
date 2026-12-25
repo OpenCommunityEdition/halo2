@@ -32,6 +32,7 @@
 #include "physics/collision_bsp_definitions.h"
 #include "saved_games/game_state.h"
 #include "scenario/scenario.h"
+#include "scenario/scenario_object_definitions.h"
 #include "structures/structure_bsp_definitions.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
@@ -48,11 +49,11 @@
 
 #define THIS_FILE "\\prophets\\source\\ai\\squads.cpp"
 
+#define MAXIMUM_SQUADS_PER_MAP 125
+#define MAXIMUM_SQUAD_GROUPS_PER_MAP 100
+
 enum
 {
-	MAXIMUM_SQUADS_PER_MAP = 125,
-	MAXIMUM_SQUAD_GROUPS_PER_MAP = 100,
-
 	SQUAD_UPDATE_TICKS = TICKS_PER_SECOND / 2,
 	SQUAD_ACTIVATION_UPDATE_TICKS = TICKS_PER_SECOND,
 	SQUAD_STATUS_UPDATE_TICKS = 2 * TICKS_PER_SECOND,
@@ -86,8 +87,8 @@ void hierarchical_set_orders_helper(long squad_group_index, short order_index, b
 static void squad_post_combat(long squad_index);
 static void squad_update_timers(long squad_index);
 static long squad_place_actor(short squad_index, short starting_location_index);
-static short squad_get_actor_starting_location(long squad_index, unsigned long *unused_locations);
-static void squad_reset_starting_locations(short squad_index, unsigned long *unused_locations);
+static short squad_get_actor_starting_location(long squad_index, long *unused_locations);
+static void squad_reset_starting_locations(short squad_index, long *unused_locations);
 static bool squad_activate(long squad_index);
 static void squad_deactivate(long squad_index);
 static void squad_group_activate(long squad_group_index);
@@ -99,9 +100,395 @@ void debug_print_orders(char *name, long old_order_index, long new_order_index);
 
 /* ---------- globals */
 
+#ifdef TAG_BUILD
+extern enum_definition global_ai_grenade_type_enum;
+extern tag_block_definition ai_animation_reference_block;
+extern tag_block_definition character_palette_block;
+extern tag_block_definition orders_block;
+extern tag_block_definition zone_block;
+#endif
+
 unsigned long style_all[BIT_VECTOR_SIZE_IN_LONGS(k_behavior_names_count)];
 s_data_array *squad_data;
 s_data_array *squad_group_data;
+
+#ifdef TAG_BUILD
+
+/* ---------- old versions of the tag structures */
+
+struct move_position
+{
+	real_point3d position;
+	real facing;
+	real weight;
+	real time_lower_bound;
+	real time_upper_bound;
+	short animation_index;
+	char sequence_id;
+	byte pad1F;
+	unsigned long unused20[11];
+	long surface_index;
+};
+
+struct actor_starting_location_definition_v1
+{
+	real_point3d position;
+	real facing;
+	short cluster_index;
+	short pad12[3];
+	short character_palette_index;
+	short weapon_palette_index;
+	unsigned long unused1C[3];
+	tag_reference weapon;
+	unsigned long unused38[3];
+	short grenade_type;
+	short pad46;
+};
+
+struct actor_starting_location_definition_v2
+{
+	actor_starting_location_definition definition;
+	unsigned long unused4C;
+};
+
+struct squad_definition_v1
+{
+	char name[32];
+	unsigned long unused20[2];
+	unsigned long flags;
+	short pad2C;
+	short team_index;
+	unsigned long unused30[7];
+	short parent_index;
+	short maneuver_to_squad_index;
+	real squad_delay_time;
+	unsigned long unused54[10];
+	short normal_diff_count;
+	short insane_diff_count;
+	short major_upgrade;
+	short pad82[3];
+	short character_palette_index;
+	short initial_zone_index;
+	short weapon_palette_index;
+	short pad8E;
+	tag_reference weapon;
+	unsigned long unusedA0[2];
+	short grenade_type;
+	short initial_orders_index;
+	unsigned long unusedAC[6];
+	tag_block move_positions;                     /* move_position */
+	tag_block starting_locations;                 /* actor_starting_location_definition */
+	unsigned long unusedDC[3];
+};
+
+/* ---------- tag definitions */
+
+/* not used by any of the versions */
+TAG_FLAGS(actor_starting_location_flags, k_actor_starting_location_flags_count)
+{
+	"required"
+};
+
+TAG_ENUM(actor_seat_type_enum, k_ai_placement_seat_preference_count)
+{
+	"DEFAULT",
+	"passenger",
+	"gunner",
+	"driver",
+	"small cargo",
+	"large cargo",
+	"NO driver",
+	"NO vehicle"
+};
+
+static TAG_REFERENCE_DEFINITION(starting_weapon_reference, WEAPON_DEFINITION_TAG);
+
+tag_field actor_starting_location_fields_v1[] =
+{
+	{ _field_real_point3d, "position" },
+	{ _field_angle, "facing:degrees" },
+	FIELD_PAD(2),
+	FIELD_PAD(6),
+	{ _field_short_block_index, "character type", &character_palette_block },
+	{ _field_short_block_index, "initial weapon", &scenario_weapon_palette_block },
+	FIELD_PAD(12),
+	{ _field_tag_reference, "weapon reference (DO NOT USE)*", &starting_weapon_reference },
+	FIELD_PAD(12),
+	{ _field_enum, "grenade type", &global_ai_grenade_type_enum },
+	FIELD_PAD(2),
+	FIELD_TERMINATOR
+};
+
+bool translate_starting_locations_v1_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
+{
+	if (version == 0 && old_element_size == sizeof(actor_starting_location_definition_v1))
+	{
+		actor_starting_location_definition_v1 *old_location = (actor_starting_location_definition_v1 *)old_elements;
+		actor_starting_location_definition_v2 *new_location = (actor_starting_location_definition_v2 *)new_elements;
+
+		new_location->definition.character_palette_index = old_location->character_palette_index;
+		new_location->definition.cluster_index = old_location->cluster_index;
+		new_location->definition.facing = old_location->facing;
+		new_location->definition.grenade_type = old_location->grenade_type;
+		new_location->definition.position = old_location->position;
+		new_location->definition.weapon_palette_index = old_location->weapon_palette_index;
+		destroy_tag_reference(&old_location->weapon);
+
+		return true;
+	}
+
+	match_assert(THIS_FILE, 133, 0);
+
+	return false;
+}
+
+tag_field actor_starting_location_fields_v2[] =
+{
+	{ _field_old_string_id, "name^" },
+	{ _field_real_point3d, "position" },
+	{ _field_angle, "facing:degrees" },
+	FIELD_SKIP(2),
+	FIELD_PAD(2),
+	FIELD_PAD(4),
+	{ _field_short_block_index, "character type", &character_palette_block },
+	{ _field_short_block_index, "initial weapon", &scenario_weapon_palette_block },
+	{ _field_short_block_index, "vehicle type", &scenario_vehicle_palette_block },
+	{ _field_enum, "seat type", &actor_seat_type_enum },
+	FIELD_PAD(8),
+	{ _field_enum, "grenade type", &global_ai_grenade_type_enum },
+	FIELD_PAD(2),
+	FIELD_PAD(4),
+	FIELD_TERMINATOR
+};
+
+bool translate_starting_locations_v2_v3(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
+{
+	if (version == 1 && old_element_size == sizeof(actor_starting_location_definition_v2))
+	{
+		actor_starting_location_definition_v2 *old_location = (actor_starting_location_definition_v2 *)old_elements;
+		actor_starting_location_definition *new_location = (actor_starting_location_definition *)new_elements;
+
+		new_location->name = old_location->definition.name;
+		new_location->position = old_location->definition.position;
+		new_location->facing = old_location->definition.facing;
+		new_location->cluster_index = old_location->definition.cluster_index;
+		new_location->character_palette_index = old_location->definition.character_palette_index;
+		new_location->weapon_palette_index = old_location->definition.weapon_palette_index;
+		new_location->vehicle_type_index = NONE;
+		new_location->seat_preference = _ai_placement_seat_preference_default_bit;
+		new_location->grenade_type = old_location->definition.grenade_type;
+
+		return true;
+	}
+
+	match_assert(THIS_FILE, 204, 0);
+
+	return false;
+}
+
+tag_field actor_starting_location_fields_v3[] =
+{
+	{ _field_old_string_id, "name^" },
+	{ _field_real_point3d, "position" },
+	{ _field_angle, "facing:degrees" },
+	FIELD_SKIP(2),
+	FIELD_PAD(2),
+	FIELD_PAD(4),
+	{ _field_short_block_index, "character type", &character_palette_block },
+	{ _field_short_block_index, "initial weapon", &scenario_weapon_palette_block },
+	{ _field_short_block_index, "vehicle type", &scenario_vehicle_palette_block },
+	{ _field_enum, "seat type", &actor_seat_type_enum },
+	FIELD_PAD(8),
+	{ _field_enum, "grenade type", &global_ai_grenade_type_enum },
+	FIELD_PAD(2),
+	FIELD_TERMINATOR
+};
+
+static tag_field_set actor_starting_locations_field_sets[] =
+{
+	TAG_FIELD_SET(actor_starting_location_fields_v1, 0, translate_starting_locations_v1_v2, sizeof(actor_starting_location_definition_v1)),
+	TAG_FIELD_SET(actor_starting_location_fields_v2, 0, translate_starting_locations_v2_v3, sizeof(actor_starting_location_definition_v2)),
+	TAG_FIELD_SET(actor_starting_location_fields_v3, 0, NULL, sizeof(actor_starting_location_definition))
+};
+
+TAG_BLOCK_WITH_FIELD_SETS(actor_starting_locations_block, "actor_starting_locations_block", 32, actor_starting_locations_field_sets, NULL, NULL, NULL, NULL);
+
+TAG_BLOCK(move_positions_block, 32, sizeof(move_position), NULL, NULL, NULL)
+{
+	{ _field_real_point3d, "position" },
+	{ _field_angle, "facing:degrees" },
+	{ _field_real, "weight" },
+	{ _field_real_bounds, "time:seconds" },
+	{ _field_short_block_index, "animation", &ai_animation_reference_block },
+	{ _field_char_integer, "sequence ID#identifies this move position as belonging to a sequence, only actors whose starting locations match this sequence ID can use it (zero = no sequence)" },
+	FIELD_PAD(1),
+	FIELD_PAD(44),
+	{ _field_long_integer, "surface index*" },
+	FIELD_TERMINATOR
+};
+
+TAG_ENUM(squad_major_upgrade_enum, NUMBER_OF_SQUAD_MAJOR_UPGRADE_TYPES)
+{
+	"normal",
+	"few",
+	"many",
+	"none",
+	"all"
+};
+
+/* not used by any of the versions */
+TAG_ENUM(squad_unique_leader_type_enum, NUMBER_OF_SQUAD_UNIQUE_LEADER_TYPES)
+{
+	"normal",
+	"none",
+	"random",
+	"sgt johnson",
+	"sgt lehto"
+};
+
+TAG_FLAGS(squad_flags, NUMBER_OF_SQUAD_FLAGS)
+{
+	"unused",
+	"never search",
+	"start timer immediately",
+	"no timer, delay forever",
+	"magic sight after timer",
+	"automatic migration",
+	"DEPRECATED",
+	"respawn enabled",
+	"blind",
+	"deaf",
+	"braindead",
+	"3d_firing_positions",
+	"initially placed"
+};
+
+TAG_ENUM(squad_team_enum, NUMBER_OF_CAMPAIGN_TEAMS)
+{
+	"default",
+	"player",
+	"human",
+	"covenant",
+	"flood",
+	"sentinel",
+	"unused1",
+	"unused2",
+	"unused3",
+	"unused4"
+};
+
+GLOBAL_TAG_BLOCK(squad_groups_block, MAXIMUM_SQUAD_GROUPS_PER_MAP, sizeof(squad_group_definition), NULL, NULL, NULL)
+{
+	{ _field_string, "name^" },
+	FIELD_PAD(48),
+	{ _field_short_block_index, "parent", &squad_groups_block },
+	{ _field_short_block_index, "initial orders", &orders_block },
+	FIELD_PAD(48),
+	FIELD_TERMINATOR
+};
+
+tag_field squads_v1[] =
+{
+	{ _field_string, "name^" },
+	FIELD_PAD(8),
+	{ _field_long_flags, "flags", &squad_flags },
+	FIELD_PAD(2),
+	{ _field_enum, "team", &squad_team_enum },
+	FIELD_PAD(4),
+	FIELD_PAD(4),
+	FIELD_PAD(20),
+	{ _field_short_block_index, "parent", &squad_groups_block },
+	{ _field_short_block_index, "maneuver to squad", &squads_block },
+	{ _field_real, "squad delay time:seconds" },
+	FIELD_PAD(40),
+	{ _field_short_integer, "normal diff count#initial number of actors on normal difficulty" },
+	{ _field_short_integer, "insane diff count#initial number of actors on insane difficulty (hard difficulty is midway between normal and insane)" },
+	{ _field_enum, "major upgrade", &squad_major_upgrade_enum },
+	FIELD_PAD(6),
+	{ _field_short_block_index, "character type", &character_palette_block },
+	{ _field_short_block_index, "initial zone", &zone_block },
+	{ _field_short_block_index, "initial weapon", &scenario_weapon_palette_block },
+	FIELD_PAD(2),
+	{ _field_tag_reference, "initial weapon (DO NOT USE)*", &starting_weapon_reference },
+	FIELD_PAD(8),
+	{ _field_enum, "grenade type", &global_ai_grenade_type_enum },
+	{ _field_short_block_index, "initial order", &orders_block },
+	FIELD_PAD(24),
+	{ _field_block, "move positions", &move_positions_block },
+	{ _field_block, "starting locations", &actor_starting_locations_block },
+	FIELD_PAD(12),
+	FIELD_TERMINATOR
+};
+
+bool translate_squads_v1_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
+{
+	if (version == 0 && old_element_size == sizeof(squad_definition_v1))
+	{
+		squad_definition_v1 *old_squad = (squad_definition_v1 *)old_elements;
+		squad_definition *new_squad = (squad_definition *)new_elements;
+
+		tag_block_delete_all_elements(&old_squad->move_positions);
+		destroy_tag_reference(&old_squad->weapon);
+		new_squad->vehicle_type_index = NONE;
+		strcpy(new_squad->name, old_squad->name);
+		new_squad->flags = old_squad->flags;
+		new_squad->team_index = old_squad->team_index;
+		new_squad->parent_index = old_squad->parent_index;
+		new_squad->squad_delay_time = old_squad->squad_delay_time;
+		new_squad->normal_diff_count = old_squad->normal_diff_count;
+		new_squad->insane_diff_count = old_squad->insane_diff_count;
+		new_squad->major_upgrade = old_squad->major_upgrade;
+		new_squad->character_palette_index = old_squad->character_palette_index;
+		new_squad->initial_zone_index = old_squad->initial_zone_index;
+		new_squad->weapon_palette_index = old_squad->weapon_palette_index;
+		new_squad->grenade_type = old_squad->grenade_type;
+		new_squad->initial_orders_index = old_squad->initial_orders_index;
+		new_squad->starting_locations = old_squad->starting_locations;
+
+		return true;
+	}
+
+	match_assert(THIS_FILE, 428, 0);
+
+	return false;
+}
+
+tag_field squads_v2[] =
+{
+	{ _field_string, "name^" },
+	{ _field_long_flags, "flags", &squad_flags },
+	{ _field_enum, "team", &squad_team_enum },
+	{ _field_short_block_index, "parent", &squad_groups_block },
+	FIELD_PAD(12),
+	{ _field_real, "squad delay time:seconds" },
+	FIELD_PAD(12),
+	{ _field_short_integer, "normal diff count#initial number of actors on normal difficulty" },
+	{ _field_short_integer, "insane diff count#initial number of actors on insane difficulty (hard difficulty is midway between normal and insane)" },
+	{ _field_enum, "major upgrade", &squad_major_upgrade_enum },
+	FIELD_PAD(2),
+	FIELD_PAD(12),
+	FIELD_EXPLANATION("Actor defaults", "The following default values are used for spawned actors"),
+	{ _field_short_block_index, "vehicle type", &scenario_vehicle_palette_block },
+	{ _field_short_block_index, "character type", &character_palette_block },
+	{ _field_short_block_index, "initial zone", &zone_block },
+	{ _field_short_block_index, "initial weapon", &scenario_weapon_palette_block },
+	{ _field_enum, "grenade type", &global_ai_grenade_type_enum },
+	{ _field_short_block_index, "initial order", &orders_block },
+	FIELD_PAD(12),
+	{ _field_block, "starting locations", &actor_starting_locations_block },
+	FIELD_PAD(12),
+	FIELD_TERMINATOR
+};
+
+static tag_field_set squads_field_sets[] =
+{
+	TAG_FIELD_SET(squads_v1, 0, translate_squads_v1_v2, sizeof(squad_definition_v1)),
+	TAG_FIELD_SET(squads_v2, 0, NULL, sizeof(squad_definition))
+};
+
+TAG_BLOCK_WITH_FIELD_SETS(squads_block, "squads_block", 125, squads_field_sets, NULL, NULL, NULL, NULL);
+
+#endif // TAG_BUILD
 
 /* ---------- code */
 
@@ -425,7 +812,7 @@ void squad_create(long squad_index)
 	{
 		squad_definition *squad_definition = squad_definition_get(squad_index);
 		long new_vehicle_list;
-		unsigned long unused_locations[1];
+		long unused_locations[1];
 		short placement_index;
 		short count;
 
@@ -510,7 +897,7 @@ void squad_create(long squad_index)
 					object_placement_data placement_data;
 					object_placement_data_new(&placement_data, palette_entry->reference.index, NONE);
 					placement_data.position = starting_location->position;
-					vector3d_from_angle(&placement_data.forward, starting_location->facing_angles.yaw);
+					vector3d_from_angle(&placement_data.forward, starting_location->facing);
 
 					seat_index = NONE;
 					vehicle_index = object_new(&placement_data);
@@ -1563,7 +1950,7 @@ bool squad_consider_major_upgrade(short squad_index, real upgrade_chance)
 	return upgrade;
 }
 
-static short squad_get_actor_starting_location(long squad_index, unsigned long *unused_locations)
+static short squad_get_actor_starting_location(long squad_index, long *unused_locations)
 {
 	short result = NONE;
 	squad_definition *squad_definition = squad_definition_get(squad_index);
@@ -1634,7 +2021,7 @@ static short squad_get_actor_starting_location(long squad_index, unsigned long *
 	return result;
 }
 
-static void squad_reset_starting_locations(short squad_index, unsigned long *unused_locations)
+static void squad_reset_starting_locations(short squad_index, long *unused_locations)
 {
 	squad_definition *squad_definition = squad_definition_get(squad_index);
 	csmemset(unused_locations, NONE, BIT_VECTOR_SIZE_IN_LONGS(squad_definition->starting_locations.count) * sizeof(unsigned long));

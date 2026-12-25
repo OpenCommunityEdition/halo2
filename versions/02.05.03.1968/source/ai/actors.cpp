@@ -418,7 +418,7 @@ long actor_place(
 		object_placement_data_new(&placement_data, definition->unit_reference.index, NONE);
 		placement_data.position = starting_location->position;
 		placement_data.variant_name = definition->variant_name;
-		vector3d_from_angle(&placement_data.forward, starting_location->facing_angles.yaw);
+		vector3d_from_angle(&placement_data.forward, starting_location->facing);
 		unit_index = object_new(&placement_data);
 	}
 	if (unit_index == NONE)

@@ -16,11 +16,7 @@
 
 enum
 {
-	_actor_starting_location_initially_asleep_bit = 0,
-	_actor_infection_form_explode_bit,
-	_actor_swarm_lock_on_position_bit,
-	_actor_starting_location_always_place_bit,
-	_actor_starting_location_initially_hidden_bit,
+	_actor_starting_location_required_bit = 0,
 	k_actor_starting_location_flags_count
 };
 
@@ -46,12 +42,13 @@ enum
 	_squad_delay_forever_bit,
 	_squad_magic_sight_after_timer_bit,
 	_squad_automatic_migration_bit,
-	_squad_blind_bit = 8,
+	_squad_deprecated_bit,
+	_squad_respawn_enabled_bit,
+	_squad_blind_bit,
 	_squad_deaf_bit,
 	_squad_braindead_bit,
 	_squad_3d_firing_positions_bit,
 	_squad_initially_placed_bit,
-	_squad_units_not_enterable_by_player_bit,
 	NUMBER_OF_SQUAD_FLAGS
 };
 
@@ -63,6 +60,16 @@ enum
 	_squad_major_upgrade_none,
 	_squad_major_upgrade_all,
 	NUMBER_OF_SQUAD_MAJOR_UPGRADE_TYPES
+};
+
+enum
+{
+	_squad_unique_leader_normal = 0,
+	_squad_unique_leader_none,
+	_squad_unique_leader_random,
+	_squad_unique_leader_sergeant_johnson,
+	_squad_unique_leader_sergeant_lehto,
+	NUMBER_OF_SQUAD_UNIQUE_LEADER_TYPES
 };
 
 enum
@@ -83,15 +90,17 @@ struct actor_starting_location_definition
 {
 	c_old_string_id name;
 	real_point3d position;
-	real_euler_angles2d facing_angles;
-	unsigned long flags;
+	real facing;
+	short cluster_index;
+	short pad32;
+	unsigned long unused34;
 	short character_palette_index;
 	short weapon_palette_index;
 	short vehicle_type_index;
 	short seat_preference;
-	byte unknown40[0x8];
+	unsigned long unused40[2];
 	short grenade_type;
-	byte unknown4A[0x2];
+	short pad4A;
 };
 
 struct squad_definition
@@ -100,29 +109,32 @@ struct squad_definition
 	unsigned long flags;
 	short team_index;
 	short parent_index;
-	byte unknown28[0x1C];
+	unsigned long unused28[3];
+	real squad_delay_time;
+	unsigned long unused38[3];
 	short normal_diff_count;
 	short insane_diff_count;
 	short major_upgrade;
-	byte unknown4A[0xE];
+	short pad4A;
+	unsigned long unused4C[3];
 	short vehicle_type_index;
 	short character_palette_index;
 	short initial_zone_index;
 	short weapon_palette_index;
 	short grenade_type;
 	short initial_orders_index;
-	byte unknown64[0xC];
+	unsigned long unused64[3];
 	tag_block starting_locations;                 /* actor_starting_location_definition */
-	byte unknown7C[0xC];
+	unsigned long unused7C[3];
 };
 
 struct squad_group_definition
 {
 	char name[32];
-	byte unknown20[0x30];
+	unsigned long unused20[12];
 	short parent_index;
 	short initial_orders_index;
-	byte unknown54[0x30];
+	unsigned long unused54[12];
 };
 
 struct squad_datum
@@ -298,6 +310,12 @@ long squad_group_get_by_name(scenario *scenario, char const *squad_group_name);
 
 extern s_data_array *squad_data;
 extern s_data_array *squad_group_data;
+#ifdef TAG_BUILD
+extern tag_block_definition actor_starting_locations_block;
+extern tag_block_definition squad_groups_block;
+extern tag_block_definition squads_block;
+#endif
+
 extern unsigned long style_all[BIT_VECTOR_SIZE_IN_LONGS(k_behavior_names_count)];
 
 #endif // __SQUADS_H__

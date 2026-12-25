@@ -1487,6 +1487,7 @@ outside 0x00800214 profile.obj ?k_profile_mode_names@@3PAPBDA +0x2C in ?profile_
 
 # cseries_errors.obj
 outside 0x0083DC90 cseries_errors.obj __iob +0x40
+outside 0x0083DC70 analyze_structure.obj __iob +0x20
 ?first_line@?1??write_to_error_file@@YAXPAD_N@Z@4_NA = 0x007C96D4 cseries_errors.obj size:0x1
 ?error_count@?4??error_va@@YAXW4error_priority@@PBDPAD@Z@4JA = 0x00864204 cseries_errors.obj size:0x4
 ?last_error_time@?4??error_va@@YAXW4error_priority@@PBDPAD@Z@4JA = 0x00864208 cseries_errors.obj size:0x4

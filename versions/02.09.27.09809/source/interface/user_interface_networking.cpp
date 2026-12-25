@@ -1317,11 +1317,13 @@ e_session_game_mode user_interface_get_session_game_mode()
 		case _life_cycle_state_joining:
 			game_mode = _session_game_mode_joining;
 			break;
+		case _life_cycle_state_pre_game:
+			game_mode = _session_game_mode_pregame;
+			break;
 		case _life_cycle_state_matchmaking:
 		case _life_cycle_state_start_match:
 			game_mode = _session_game_mode_matchmaking;
 			break;
-		case _life_cycle_state_pre_game:
 		case _life_cycle_state_start_game:
 			game_mode = _session_game_mode_pregame;
 			break;

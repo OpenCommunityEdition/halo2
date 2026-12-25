@@ -38,11 +38,6 @@ public:
 	void set_shader(void const *shader, unsigned long size_in_bytes, char const *code, long code_size);
 	void clear(void);
 
-	void delete_code(void)
-	{
-		tag_data_resize(&m_code, 0);
-	}
-
 #endif
 	unsigned long const *get_compiled_shader(void) const
 	{
@@ -82,7 +77,6 @@ public:
 		return register_index;
 	}
 
-private:
 	long unknown0;
 	tag_block m_vertex_attributes;
 	tag_data m_compiled_shader;

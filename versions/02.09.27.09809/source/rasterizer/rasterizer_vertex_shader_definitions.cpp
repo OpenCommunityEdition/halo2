@@ -82,7 +82,7 @@ static bool vertex_shader_classification_postprocess(void *block, void *element,
 	/* only the editors keep the source of the shader */
 	if (!for_editor)
 	{
-		((c_vertex_shader_classification *)element)->delete_code();
+		tag_data_resize(&((c_vertex_shader_classification *)element)->m_code, 0);
 	}
 
 	return true;

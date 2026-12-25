@@ -286,4 +286,18 @@ inline void lightmap_progress_done()
 	}
 }
 
+/* Its sign tells on which side the two lines pass each other. */
+inline real plucker_coordinates_product(s_plucker_coordinates const *plucker_coordinates_a, s_plucker_coordinates const *plucker_coordinates_b)
+{
+	match_assert("c:\\halo2\\source\\tool\\lightmaps\\lightmaps.h", 487, plucker_coordinates_a);
+	match_assert("c:\\halo2\\source\\tool\\lightmaps\\lightmaps.h", 488, plucker_coordinates_b);
+
+	return plucker_coordinates_a->elements[0] * plucker_coordinates_b->elements[4]
+		+ plucker_coordinates_a->elements[1] * plucker_coordinates_b->elements[5]
+		+ plucker_coordinates_a->elements[2] * plucker_coordinates_b->elements[3]
+		+ plucker_coordinates_a->elements[3] * plucker_coordinates_b->elements[2]
+		+ plucker_coordinates_a->elements[4] * plucker_coordinates_b->elements[0]
+		+ plucker_coordinates_a->elements[5] * plucker_coordinates_b->elements[1];
+}
+
 #endif // __LIGHTMAPS_H__

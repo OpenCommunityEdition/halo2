@@ -33,7 +33,7 @@ void random_diffuse_vector(real_vector3d const *normal, real_vector3d *vector);
 void scale_reflectance(real_linear_rgb_color *reflectance, real scale);
 
 bool lightmap_ray_origin_from_point(real_point3d const *point, s_nu_grid_ray_origin *ray_origin);
-bool lightmap_ray_new(real_point3d const *point, real_vector3d const *vector, bool infinite, bool ignore_backfaces, s_nu_grid_ray *ray);
+bool lightmap_ray_new(real_point3d const *point, real_vector3d const *vector, bool infinite, bool ignore_sky, s_nu_grid_ray *ray);
 bool lightmap_sky_ray_new(real_point3d const *point, real_vector3d const *vector, long sky_region_index, s_nu_grid_ray *ray);
 bool lightmap_continue_ray(real_point3d const *point, real_vector3d const *vector, real_point3d const *hit_point, real_vector3d const *hit_normal, real_point3d *new_point, real_vector3d *new_vector, bool infinite);
 bool lightmap_test_ray(s_nu_grid_ray_origin const *ray_origin, s_nu_grid_ray *ray, s_nu_grid_hit *hit);

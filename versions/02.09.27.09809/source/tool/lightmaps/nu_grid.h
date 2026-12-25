@@ -6,6 +6,7 @@
 
 #include "cseries/cseries.h"
 #include "math/real_math.h"
+#include "tool/lightmaps/lightmap_memory.h"
 
 /* ---------- constants */
 
@@ -17,12 +18,19 @@ enum e_nu_grid_hit_type
 	_nu_grid_hit_type_sky
 };
 
+enum
+{
+	k_nu_grid_maximum_dimension = 256,
+	k_nu_grid_cell_hash_bucket_count = 256
+};
+
 /* ---------- types */
 
 class c_lightmap_intermediate_geometry;
 class c_lightmap_proxy;
 class c_nu_grid;
 class c_nu_grid_element;
+class c_nu_grid_mesh;
 
 struct s_nu_grid_ray
 {
@@ -31,8 +39,8 @@ struct s_nu_grid_ray
 	real minimum_distance;
 	real maximum_distance;
 
-	/* only triangles that face the ray */
-	bool ignore_backfaces;
+	/* the ray goes through the triangles of the sky */
+	bool ignore_sky;
 
 	/* the first hit is as good as the nearest */
 	bool any_hit;
@@ -70,13 +78,45 @@ class c_nu_grid_element
 public:
 	virtual bool intersects_cell(real_rectangle3d const *bounds) = 0;
 	virtual bool test_ray(s_nu_grid_ray *ray, s_nu_grid_hit *hit) = 0;
-	virtual bool get_bounds(real_rectangle3d *bounds) = 0;
+	virtual void get_bounds(real_rectangle3d *bounds) = 0;
 	virtual c_lightmap_proxy *get_owner() = 0;
 	virtual void set_active(bool active) = 0;
 	virtual bool is_active() = 0;
-	virtual ~c_nu_grid_element()
+};
+
+/* The references of one cell are a run in the list of the grid. */
+struct s_nu_grid_cell
+{
+	long first_reference_index;
+	long reference_count;
+};
+
+struct s_nu_grid_cell_hash_entry
+{
+	long nug_designator;
+	long cell_index;
+};
+
+/* Finds the cell of a designator. Cells without anything in them are not here. */
+class c_nu_grid_cell_hash
+{
+public:
+	void add(long nug_designator, long cell_index);
+	void sort();
+
+	/* only after sort */
+	bool find(long const *nug_designator, long **cell_index);
+
+	/* while the grid is being built */
+	s_nu_grid_cell_hash_entry *find_unsorted(long nug_designator);
+
+private:
+	static long get_bucket_index(long nug_designator)
 	{
+		return (byte)(nug_designator ^ ((nug_designator ^ (nug_designator >> 6)) >> 7));
 	}
+
+	c_lightmap_vector<s_nu_grid_cell_hash_entry> m_buckets[k_nu_grid_cell_hash_bucket_count];
 };
 
 class c_nu_grid : public c_nu_grid_element
@@ -86,7 +126,7 @@ public:
 
 	virtual bool intersects_cell(real_rectangle3d const *bounds);
 	virtual bool test_ray(s_nu_grid_ray *ray, s_nu_grid_hit *hit);
-	virtual bool get_bounds(real_rectangle3d *bounds);
+	virtual void get_bounds(real_rectangle3d *bounds);
 	virtual c_lightmap_proxy *get_owner();
 	virtual void set_active(bool active);
 	virtual bool is_active();
@@ -94,14 +134,39 @@ public:
 
 	/* NONE for the triangles of all sections */
 	void add_geometry(c_lightmap_intermediate_geometry const *geometry, long section_index, bool is_structure);
+	void add_element(c_nu_grid_element *element);
 	bool build(bool print_statistics);
 
-	byte unknown04[12];
+	bool get_ray_origin(real_point3d const *point, s_nu_grid_ray_origin *ray_origin, bool clamp) const;
+	bool test_ray_from_origin(s_nu_grid_ray_origin const *ray_origin, s_nu_grid_ray *ray, s_nu_grid_hit *hit);
+
+private:
+	bool get_cell_bounds(long x, long y, long z, real_rectangle3d *bounds) const;
+	long get_nug_designator(real_point3d const *point, bool clamp) const;
+	long find_duplicate_cell(long x, long y, long z, dword const *references, long reference_count);
+	bool reference_intersects_rectangle(dword reference, real_rectangle3d const *bounds) const;
+
+public:
+	long m_dimension_bits;
+	long m_maximum_dimension;
+	bool m_active;
 	c_lightmap_proxy *m_owner;
 
-	/* the cells and triangles behind these are known only to nu_grid.cpp */
-	byte unknown14[7260];
+private:
+	c_nu_grid_mesh *m_mesh;
+	c_lightmap_vector<c_nu_grid_element *> m_elements;
+	c_lightmap_vector<s_nu_grid_cell> m_cells;
+	c_lightmap_vector<dword> m_references;
+	c_nu_grid_cell_hash m_cell_hash;
+	bool m_built;
+	long m_grid_dim[3];
+
+	/* where the cells end; the first begins at the bounds */
+	real m_cell_planes[k_nu_grid_maximum_dimension][3];
+	real_rectangle3d m_bounds;
 };
+
+typedef c_nu_grid c_nug;
 
 /* A grid that is in another one somewhere else, turned, or more than once. */
 class c_transformed_nu_grid : public c_nu_grid_element
@@ -109,27 +174,25 @@ class c_transformed_nu_grid : public c_nu_grid_element
 public:
 	c_transformed_nu_grid()
 	{
-		m_grid = NULL;
+		m_nug = NULL;
 		m_owner = NULL;
 		m_active = false;
 	}
 
 	virtual bool intersects_cell(real_rectangle3d const *bounds);
 	virtual bool test_ray(s_nu_grid_ray *ray, s_nu_grid_hit *hit);
-	virtual bool get_bounds(real_rectangle3d *bounds);
+	virtual void get_bounds(real_rectangle3d *bounds);
 	virtual c_lightmap_proxy *get_owner();
 	virtual void set_active(bool active);
 	virtual bool is_active();
 
-	c_nu_grid *m_grid;
+	c_nug *m_nug;
 	c_lightmap_proxy *m_owner;
 	real_matrix4x3 m_transform;
 	bool m_active;
 };
 
 /* ---------- prototypes */
-
-void nu_grid_add_to_world(c_nu_grid_element *element);
 
 void nug_designator_get_coordinates(long nug_designator, long *x, long *y, long *z);
 

@@ -71,8 +71,6 @@ bool bitmap_group_allocate_pixels(bitmap_group *group);
 
 /* ---------- prototypes/NU_GRID.CPP */
 
-bool nu_grid_ray_origin_new(real_point3d const *point, s_nu_grid_ray_origin *ray_origin, c_nu_grid const *grid);
-bool nu_grid_test_ray_from_origin(s_nu_grid_ray_origin const *ray_origin, s_nu_grid_ray *ray, s_nu_grid_hit *hit);
 
 /* ---------- prototypes/SINE_TABLE.H */
 
@@ -227,16 +225,16 @@ void random_diffuse_vector(real_vector3d const *normal, real_vector3d *vector)
 
 bool lightmap_ray_origin_from_point(real_point3d const *point, s_nu_grid_ray_origin *ray_origin)
 {
-	return nu_grid_ray_origin_new(point, ray_origin, NULL);
+	return global_lightmap_control.nu_grid->get_ray_origin(point, ray_origin, false);
 }
 
-bool lightmap_ray_new(real_point3d const *point, real_vector3d const *vector, bool infinite, bool ignore_backfaces, s_nu_grid_ray *ray)
+bool lightmap_ray_new(real_point3d const *point, real_vector3d const *vector, bool infinite, bool ignore_sky, s_nu_grid_ray *ray)
 {
 	ray->maximum_distance = 1.0f;
 	ray->minimum_distance = 0.0f;
 	ray->position = *point;
 	ray->direction = *vector;
-	ray->ignore_backfaces = ignore_backfaces;
+	ray->ignore_sky = ignore_sky;
 	ray->sky_region_index = NONE;
 	ray->any_hit = false;
 
@@ -259,7 +257,7 @@ bool lightmap_sky_ray_new(real_point3d const *point, real_vector3d const *vector
 	ray->maximum_distance = LIGHTMAP_INFINITE_DISTANCE;
 	ray->position = *point;
 	ray->direction = *vector;
-	ray->ignore_backfaces = false;
+	ray->ignore_sky = false;
 	ray->any_hit = false;
 	ray->sky_region_index = sky_region_index;
 	normalize3d(&ray->direction);
@@ -293,11 +291,11 @@ bool lightmap_test_ray(s_nu_grid_ray_origin const *ray_origin, s_nu_grid_ray *ra
 {
 	if (ray_origin)
 	{
-		return nu_grid_test_ray_from_origin(ray_origin, ray, hit);
+		return global_lightmap_control.nu_grid->test_ray_from_origin(ray_origin, ray, hit);
 	}
 	else
 	{
-		return ((c_nu_grid_element *)global_lightmap_control.nu_grid)->test_ray(ray, hit);
+		return global_lightmap_control.nu_grid->test_ray(ray, hit);
 	}
 }
 

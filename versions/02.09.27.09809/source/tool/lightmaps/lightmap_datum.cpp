@@ -360,7 +360,7 @@ void add_structure_to_world_proxy(c_world_proxy *world_proxy)
 			if (section_proxy->m_grid->build(false))
 			{
 				section_proxy->m_grid->m_owner = section_proxy;
-				nu_grid_add_to_world(section_proxy->m_grid);
+				world_proxy->m_structure_proxy->m_grid->add_element(section_proxy->m_grid);
 			}
 			else
 			{
@@ -438,10 +438,10 @@ static void add_instanced_geometry_to_world_proxy(c_world_proxy *world_proxy)
 			if (definition->m_grid)
 			{
 				proxy->m_grid_element = match_new(THIS_FILE, 1137, c_transformed_nu_grid);
-				proxy->m_grid_element->m_grid = definition->m_grid;
+				proxy->m_grid_element->m_nug = definition->m_grid;
 				proxy->m_grid_element->m_transform = proxy->m_transform;
 				proxy->m_grid_element->m_owner = proxy;
-				nu_grid_add_to_world(proxy->m_grid_element);
+				world_proxy->m_structure_proxy->m_grid->add_element(proxy->m_grid_element);
 			}
 
 			/* until a cluster that gets light has it */
@@ -667,7 +667,7 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 						{
 							section_grid->m_owner = proxy;
 							proxy->m_section_grids.push_back(section_grid);
-							nu_grid_add_to_world(section_grid);
+							world_proxy->m_structure_proxy->m_grid->add_element(section_grid);
 						}
 						else
 						{
@@ -700,7 +700,7 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 						if (grid)
 						{
 							grid->m_owner = proxy;
-							nu_grid_add_to_world(grid);
+							world_proxy->m_structure_proxy->m_grid->add_element(grid);
 						}
 
 						for (scenery_section_index = 0; scenery_section_index < section_count; scenery_section_index++)
@@ -738,7 +738,7 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 					{
 						if (grid)
 						{
-							nu_grid_add_to_world(grid);
+							world_proxy->m_structure_proxy->m_grid->add_element(grid);
 							world_proxy->m_blocking_geometries.push_back(geometry);
 							world_proxy->m_blocking_grids.push_back(grid);
 						}

@@ -193,7 +193,10 @@ public:
 	long m_two_sided_triangle_index;
 	long m_projection;
 	real m_projected_area;
-	long m_unknown74[2];
+
+	/* the last ray that was tested and where it meets the plane */
+	mutable long m_last_ray_identifier;
+	mutable real m_last_ray_distance;
 };
 
 class c_lightmap_intermediate_triangle

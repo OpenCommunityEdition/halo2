@@ -2374,6 +2374,9 @@ _contrail_block_field_sets = 0x0085E588 contrail_definitions.obj size:0x38
 _contrail_block = 0x0085E5C0 contrail_definitions.obj size:0x30
 ?global_contrail_reference@@3Utag_reference_definition@@A = 0x0085E650 contrail_definitions.obj size:0xC
 
+# cVSS.obj
+?m_gpcvssVSS@cVSS@@0V?$scoped_ptr@VcVSS@@@boost@@A = 0x00F0D60C cVSS.obj size:0x4
+
 # contrails.obj
 _k_2pi = 0x007A60F4 contrails.obj size:0x4
 _k_pi = 0x007A60F8 contrails.obj size:0x4
@@ -3128,6 +3131,7 @@ _k_one_over_root2 = 0x007F116C error_report_render.obj size:0x4
 _k_cosine30 = 0x007F1170 error_report_render.obj size:0x4
 _k_sine30 = 0x007F1174 error_report_render.obj size:0x4
 _error_report_render_globals = 0x008A00B0 error_report_render.obj size:0x41FC
+outside 0x008A40B2 error_report_render.obj _error_report_render_globals +0x4002
 ?error_geometry_draw_names@@3_NA = 0x008A42AC error_report_render.obj size:0x1
 ?error_geometry_tangent_space@@3JA = 0x00F0D818 error_report_render.obj size:0x4
 _k_cosine45 = 0x00F0D81C error_report_render.obj size:0x4
@@ -7894,6 +7898,7 @@ _k_sine30 = 0x0074DDAC rasterizer_dx8_dynamic_geometry.obj size:0x4
 _d3d_primitive_types = 0x0074DDB0 rasterizer_dx8_dynamic_geometry.obj size:0x14
 ?first_time@?IL@??rasterizer_dynamic_geometry_new@@YAJJJJJJP6A_NPAXK0@ZJ10@Z@4_NA = 0x00832DB8 rasterizer_dx8_dynamic_geometry.obj size:0x1
 _dynamic_geometry_globals = 0x00B35DD0 rasterizer_dx8_dynamic_geometry.obj size:0x18174
+outside 0x00B4DF44 rasterizer_dx8_dynamic_geometry.obj _dynamic_geometry_globals +0x18174 in ?rasterizer_dynamic_geometry_initialize@@YAXXZ
 _k_cosine45 = 0x00B4DF44 rasterizer_dx8_dynamic_geometry.obj size:0x4
 _k_sine45 = 0x00B4DF48 rasterizer_dx8_dynamic_geometry.obj size:0x4
 _k_cosine60 = 0x00B4DF4C rasterizer_dx8_dynamic_geometry.obj size:0x4
@@ -12032,6 +12037,7 @@ _k_full_circle = 0x00CF4928 weather_particle_definitions.obj size:0x4
 _k_half_circle = 0x00CF492C weather_particle_definitions.obj size:0x4
 _k_quarter_circle = 0x00CF4930 weather_particle_definitions.obj size:0x4
 _k_eighth_circle = 0x00CF4934 weather_particle_definitions.obj size:0x4
+outside 0x00F0CAE4 transport_security.obj _transport_security_globals +0x7C
 
 # weather_particle_systems.obj
 _k_2pi = 0x0079D058 weather_particle_systems.obj size:0x4
@@ -12043,6 +12049,7 @@ _k_cosine30 = 0x0079D06C weather_particle_systems.obj size:0x4
 _k_sine30 = 0x0079D070 weather_particle_systems.obj size:0x4
 ?weather_particle_data@@3PAUs_data_array@@A = 0x00E37140 weather_particle_systems.obj size:0x8
 _weather_particle_system_globals = 0x00E37148 weather_particle_systems.obj size:0x274
+outside 0x00E373BC weather_particle_systems.obj _weather_particle_system_globals +0x274 in ?weather_particle_systems_initialize_for_new_map@@YAXXZ
 _k_cosine45 = 0x00E373BC weather_particle_systems.obj size:0x4
 _k_sine45 = 0x00E373C0 weather_particle_systems.obj size:0x4
 _k_cosine60 = 0x00E373C4 weather_particle_systems.obj size:0x4

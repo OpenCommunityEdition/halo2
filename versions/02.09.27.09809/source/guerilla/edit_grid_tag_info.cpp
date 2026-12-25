@@ -256,7 +256,8 @@ private:
 class c_tag_with_template_grid_info_impl : public tag_grid_info, private edit_grid_tag_info_base
 {
 public:
-	c_tag_with_template_grid_info_impl(unsigned long group_tag) :
+	c_tag_with_template_grid_info_impl(unsigned long group_tag, boost::shared_ptr<c_tag_template_interface> template_interface) :
+		m_tag_template_info(template_interface),
 		m_group_tag(group_tag)
 	{
 	}
@@ -480,11 +481,18 @@ bool edit_grid_field_filter(field_information* field_info)
 		field_info->field->type == _field_custom;
 }
 
+static tag_grid_info* create_tag_with_template_grid_info(const s_tag_grid_definition* definition, boost::shared_ptr<c_tag_template_interface> template_interface)
+{
+	return new c_tag_with_template_grid_info_impl(definition->group_tag, template_interface);
+}
+
 tag_grid_info* create_tag_grid_info(const s_tag_grid_definition* definition)
 {
-	if (tag_template_definition_get(definition->group_tag))
+	const s_tag_template_definition* template_definition = tag_template_definition_get(definition->group_tag);
+
+	if (template_definition)
 	{
-		return new c_tag_with_template_grid_info_impl(definition->group_tag);
+		return create_tag_with_template_grid_info(definition, boost::shared_ptr<c_tag_template_interface>(template_definition->create_interface()));
 	}
 
 	return new tag_grid_info_impl(definition->group_tag);

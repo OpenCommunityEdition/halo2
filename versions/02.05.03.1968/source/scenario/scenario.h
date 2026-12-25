@@ -251,7 +251,8 @@ struct scenario_netgame_flag
 	real facing;
 	short type;                                   /* netgame_flag_type */
 	short team_index;
-	long unused[32];
+	tag_reference weapon_group;                   /* item_collection_definition */
+	long unused[28];
 };
 
 struct scenario_trigger_volume
@@ -283,6 +284,14 @@ struct scenario_bsp_switch_trigger_volume
 	short source_bsp_index;
 	short destination_bsp_index;
 	short safe_flag_index;                           /* a cutscene flag */
+};
+
+struct scenario_decal
+{
+	short palette_index;                          /* scenario_decal_palette_entry */
+	char yaw;
+	char pitch;
+	real_point3d position;
 };
 
 struct scenario_decal_palette_entry
@@ -372,14 +381,16 @@ enum netgame_flag_type
 /* scenario_netgame_equipment.flags */
 enum
 {
-	_netgame_equipment_flag_float_bit = 0
+	_netgame_equipment_flag_float_bit = 0,
+	NUMBER_OF_NETGAME_EQUIPMENT_FLAGS
 };
 
 /* scenario_starting_equipment.flags */
 enum
 {
 	_netgame_starting_equipment_flag_no_grenades_bit = 0,
-	_netgame_starting_equipment_flag_plasma_grenades_bit
+	_netgame_starting_equipment_flag_plasma_grenades_bit,
+	NUMBER_OF_NETGAME_STARTING_EQUIPMENT_FLAGS
 };
 
 struct scenario_starting_equipment

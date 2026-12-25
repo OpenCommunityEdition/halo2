@@ -11,17 +11,15 @@
 
 /* ---------- constants */
 
+/* s_scenario_object_datum.placement_flags */
 enum e_scenario_object_placement_flags
 {
 	_scenario_object_placement_not_automatic_bit = 0,
-	_scenario_object_placement_not_on_easy_bit,
-	_scenario_object_placement_not_on_normal_bit,
-	_scenario_object_placement_not_on_hard_bit,
+	_scenario_object_placement_unused1_bit,
+	_scenario_object_placement_unused2_bit,
+	_scenario_object_placement_unused3_bit,
 	_scenario_object_placement_editor_lock_type_bit,
 	_scenario_object_placement_editor_lock_position_and_rotation_bit,
-	_scenario_object_placement_never_bit,
-	_scenario_object_placement_editor_lock_name_bit,
-	_scenario_object_placement_create_at_rest_bit,
 	k_scenario_object_placement_flags_count
 };
 
@@ -34,7 +32,19 @@ enum
 
 enum
 {
-	k_scenario_object_change_color_count = 4
+	MAXIMUM_SCENARIO_OBJECT_PALETTE_ENTRIES_PER_BLOCK = 256,
+
+	MAXIMUM_SCENERY_DATUMS_PER_SCENARIO = 2000,
+	MAXIMUM_BIPED_DATUMS_PER_SCENARIO = 128,
+	MAXIMUM_VEHICLE_DATUMS_PER_SCENARIO = 256,
+	MAXIMUM_EQUIPMENT_DATUMS_PER_SCENARIO = 256,
+	MAXIMUM_WEAPON_DATUMS_PER_SCENARIO = 128,
+	MAXIMUM_DEVICE_GROUPS_PER_SCENARIO = 128,
+	MAXIMUM_MACHINE_DATUMS_PER_SCENARIO = 400,
+	MAXIMUM_CONTROL_DATUMS_PER_SCENARIO = 100,
+	MAXIMUM_LIGHT_FIXTURE_DATUMS_PER_SCENARIO = 500,
+	MAXIMUM_SOUND_SCENERY_DATUMS_PER_SCENARIO = 256,
+	MAXIMUM_LIGHTS_PER_SCENARIO = 500
 };
 
 /* ---------- types */
@@ -72,9 +82,8 @@ struct s_scenario_object
 struct s_scenario_object_permutation
 {
 	string_id variant_name;
-	unsigned long active_change_color_flags;
-	pixel32 change_colors[k_scenario_object_change_color_count];
-	unsigned long unused[3];
+	unsigned long unused0[4];
+	unsigned long unused1[4];
 };
 
 struct s_scenario_object_with_permutation

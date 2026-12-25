@@ -21,16 +21,26 @@ enum
 {
 	_scenario_scenery_pathfinding_default = 0,
 	_scenario_scenery_pathfinding_dynamic,
-	_scenario_scenery_pathfinding_static
+	_scenario_scenery_pathfinding_static,
+	NUMBER_OF_SCENARIO_SCENERY_PATHFINDING_POLICIES
+};
+
+/* s_scenario_scenery_datum.pathfinding_flags */
+enum
+{
+	_scenario_scenery_create_pathfinding_data_bit = 0,
+	_scenario_scenery_cut_out_of_environment_bit,
+	NUMBER_OF_SCENARIO_SCENERY_PATHFINDING_FLAGS
 };
 
 /* s_scenario_scenery_datum.lightmapping_policy */
 enum
 {
-	_scenario_scenery_lightmapping_default = 0,
-	_scenario_scenery_lightmapping_dynamic,
+	_scenario_scenery_lightmapping_dynamic = 0,
+	_scenario_scenery_lightmapping_per_object,
 	_scenario_scenery_lightmapping_per_vertex,
-	_scenario_scenery_lightmapping_per_pixel
+	_scenario_scenery_lightmapping_per_pixel,
+	NUMBER_OF_SCENARIO_SCENERY_LIGHTMAPPING_POLICIES
 };
 
 /* _scenery_definition.pathfinding_policy */
@@ -63,7 +73,7 @@ struct scenery_definition
 
 struct s_scenario_scenery_datum
 {
-	short unknown_50;
+	word pathfinding_flags;
 	short pathfinding_object_index;
 	long object_index;
 	short pathfinding_policy;

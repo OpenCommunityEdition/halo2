@@ -212,6 +212,7 @@ inline bool light_type_is_spherical(short light_type)
 #ifdef TAG_BUILD
 struct tag_reference_definition;
 
+extern enum_definition light_type_enum_definition;
 extern tag_reference_definition global_lens_flare_reference;
 #endif
 

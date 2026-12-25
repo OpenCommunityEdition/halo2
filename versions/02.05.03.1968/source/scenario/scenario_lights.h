@@ -5,7 +5,9 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "devices/devices.h"
 #include "math/real_math.h"
+#include "objects/object_scenario_definitions.h"
 
 /* ---------- constants */
 
@@ -13,9 +15,18 @@
 enum
 {
 	_scenario_light_custom_geometry_bit = 0,
+	_scenario_light_unused_bit,
 	NUMBER_OF_SCENARIO_LIGHT_FLAGS
 };
 
+/* s_scenario_light_datum.lightmap_flags */
+enum
+{
+	_scenario_light_lightmap_unused_bit = 0,
+	NUMBER_OF_SCENARIO_LIGHT_LIGHTMAP_FLAGS
+};
+
+/* s_scenario_light_datum.lightmap_type */
 enum
 {
 	_scenario_light_lightmap_type_default = 0,
@@ -48,13 +59,9 @@ struct s_scenario_light_datum
 
 struct s_scenario_light
 {
-	short palette_index;
-	short name_index;
-	unsigned long placement_flags;
-	real_point3d position;
-	real_euler_angles3d rotation;
-	real scale;
-	long unused[4];
+	s_scenario_object_header header;
+	s_scenario_object_datum object;
+	s_scenario_device_datum device;
 	s_scenario_light_datum light;
 };
 

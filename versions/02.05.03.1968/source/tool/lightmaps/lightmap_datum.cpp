@@ -620,7 +620,7 @@ void process_scenery_object(long scenario_scenery_index)
 			}
 		}
 
-		if (scenario_scenery->scenery.lightmapping_policy == _scenario_scenery_lightmapping_default)
+		if (scenario_scenery->scenery.lightmapping_policy == _scenario_scenery_lightmapping_dynamic)
 		{
 			object_delete(scenario_scenery->scenery.object_index);
 		}

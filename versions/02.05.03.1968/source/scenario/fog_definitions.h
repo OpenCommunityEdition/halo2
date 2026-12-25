@@ -12,6 +12,11 @@
 
 /* ---------- constants */
 
+enum
+{
+	MAXIMUM_FOG_SCREEN_LAYERS = 4
+};
+
 /* fog_screen.flags */
 enum
 {

@@ -471,9 +471,9 @@ static long light_place(long scenario_light_index, bool create_lightmap_lights)
 	s_scenario_light const *scenario_light_object = TAG_BLOCK_GET_ELEMENT(&scenario->lights, scenario_light_index, s_scenario_light const);
 	long light_index = NONE;
 
-	if (scenario_light_object->palette_index != NONE)
+	if (scenario_light_object->header.palette_entry_index != NONE)
 	{
-		scenario_object_palette_entry const *palette_entry = TAG_BLOCK_GET_ELEMENT(&scenario->lights_palette, scenario_light_object->palette_index, scenario_object_palette_entry const);
+		scenario_object_palette_entry const *palette_entry = TAG_BLOCK_GET_ELEMENT(&scenario->lights_palette, scenario_light_object->header.palette_entry_index, scenario_object_palette_entry const);
 
 		if (palette_entry->reference.index != NONE)
 		{
@@ -539,12 +539,12 @@ static long light_new_from_scenario(long definition_index, long scenario_light_i
 			{
 				real_matrix4x3 matrix;
 
-				matrix4x3_rotation_from_angles(&matrix, scenario_light_object->rotation.yaw, scenario_light_object->rotation.pitch, scenario_light_object->rotation.roll);
-				light->state.position = scenario_light_object->position;
+				matrix4x3_rotation_from_angles(&matrix, scenario_light_object->object.rotation.yaw, scenario_light_object->object.rotation.pitch, scenario_light_object->object.rotation.roll);
+				light->state.position = scenario_light_object->object.position;
 				light->state.forward = matrix.up;
 				light->state.up = matrix.left;
 
-				vector_from_points3d(&scenario_light_object->position, &scenario_light_object->light.target_point, &target_vector);
+				vector_from_points3d(&scenario_light_object->object.position, &scenario_light_object->light.target_point, &target_vector);
 				if (normalize3d(&target_vector) == 0.0f)
 				{
 					target_vector = light->state.forward;

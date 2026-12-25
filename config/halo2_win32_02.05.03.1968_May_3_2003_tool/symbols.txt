@@ -11128,3 +11128,250 @@ constant 0x007A1200 lightmaps.obj
 
 # projectiles.obj
 _projectile_collision_section = 0x00815980 projectiles.obj size:0x5F8
+# sky_definitions.obj
+_sky_block = 0x007E3B88 sky_definitions.obj size:0x30
+?sky_group@@3Utag_group@@A = 0x007E3BB8 sky_definitions.obj size:0x60
+
+# fog_definitions.obj
+_fog_block = 0x007E26B8 fog_definitions.obj size:0x30
+?fog_group@@3Utag_group@@A = 0x007E26E8 fog_definitions.obj size:0x60
+
+# wind_definitions.obj
+_wind_block = 0x007E35A0 wind_definitions.obj size:0x30
+?wind_group@@3Utag_group@@A = 0x007E35D0 wind_definitions.obj size:0x60
+
+# multiplayer_scenario_description.obj
+_multiplayer_scenario_description_block = 0x007DC3D0 multiplayer_scenario_description.obj size:0x30
+
+# sky_definitions.obj
+_sky_block_field_sets = 0x007E3B50 sky_definitions.obj size:0x38
+
+# fog_definitions.obj
+_fog_block_field_sets = 0x007E2680 fog_definitions.obj size:0x38
+
+# wind_definitions.obj
+_wind_block_field_sets = 0x007E3568 wind_definitions.obj size:0x38
+
+# multiplayer_scenario_description.obj
+_multiplayer_scenario_description_block_field_sets = 0x007DC398 multiplayer_scenario_description.obj size:0x38
+
+# sky_definitions.obj
+_sky_block_fields = 0x007E39B0 sky_definitions.obj size:0x1A0
+
+# fog_definitions.obj
+_fog_block_fields = 0x007E23E0 fog_definitions.obj size:0x2A0
+
+# wind_definitions.obj
+_wind_block_fields = 0x007E34F8 wind_definitions.obj size:0x70
+
+# multiplayer_scenario_description.obj
+_multiplayer_scenario_description_block_fields = 0x007DC378 multiplayer_scenario_description.obj size:0x20
+
+# fog_definitions.obj
+_fog_sound_environment_reference = 0x007E23AC fog_definitions.obj size:0xC
+_fog_flags_definition = 0x007E23C4 fog_definitions.obj size:0x8
+_fog_screen_flags_definition = 0x007E23D8 fog_definitions.obj size:0x8
+
+# multiplayer_scenario_description.obj
+_scenario_description_block = 0x007DC348 multiplayer_scenario_description.obj size:0x30
+
+# sky_definitions.obj
+_sky_render_model_reference = 0x007E3630 sky_definitions.obj size:0xC
+_sky_animation_graph_reference = 0x007E363C sky_definitions.obj size:0xC
+_sky_fog_reference = 0x007E3648 sky_definitions.obj size:0xC
+_sky_shader_function_block = 0x007E36D4 sky_definitions.obj size:0x34
+_sky_animation_block = 0x007E3790 sky_definitions.obj size:0x30
+_sky_cubemap_block = 0x007E3818 sky_definitions.obj size:0x30
+_sky_light_block = 0x007E3968 sky_definitions.obj size:0x30
+_sky_flags_definition = 0x007E39A8 sky_definitions.obj size:0x8
+
+# fog_definitions.obj
+_fog_flags_definition_strings = 0x007E23B8 fog_definitions.obj size:0xC
+
+# multiplayer_scenario_description.obj
+_scenario_description_block_field_sets = 0x007DC310 multiplayer_scenario_description.obj size:0x38
+
+# sky_definitions.obj
+_sky_shader_function_block_field_sets = 0x007E369C sky_definitions.obj size:0x38
+_sky_animation_block_field_sets = 0x007E3758 sky_definitions.obj size:0x38
+_sky_cubemap_block_field_sets = 0x007E37E0 sky_definitions.obj size:0x38
+_sky_light_block_field_sets = 0x007E3930 sky_definitions.obj size:0x38
+_sky_flags_definition_strings = 0x007E3998 sky_definitions.obj size:0x10
+
+# multiplayer_scenario_description.obj
+_scenario_description_block_fields = 0x007DC2B0 multiplayer_scenario_description.obj size:0x60
+
+# sky_definitions.obj
+_sky_shader_function_block_fields = 0x007E366C sky_definitions.obj size:0x30
+_sky_animation_block_fields = 0x007E3708 sky_definitions.obj size:0x50
+_sky_cubemap_block_fields = 0x007E37C0 sky_definitions.obj size:0x20
+_sky_light_block_fields = 0x007E3860 sky_definitions.obj size:0xD0
+
+# sky_definitions.obj
+_sky_lens_flare_reference = 0x007E3654 sky_definitions.obj size:0xC
+_sky_cubemap_reference = 0x007E3660 sky_definitions.obj size:0xC
+_sky_light_flags_definition = 0x007E3858 sky_definitions.obj size:0x8
+
+# sky_definitions.obj
+_sky_light_flags_definition_strings = 0x007E3848 sky_definitions.obj size:0x10
+
+# scenario_object_definitions.obj
+_scenario_object_placement_flags_definition = 0x0080A308 scenario_object_definitions.obj size:0x8
+_scenario_object_datum_struct = 0x0080A408 scenario_object_definitions.obj size:0x10
+_scenario_object_permutation_struct = 0x0080A4C0 scenario_object_definitions.obj size:0x10
+_scenario_scenery_pathfinding_flags_definition = 0x0080A4D8 scenario_object_definitions.obj size:0x8
+_scenario_scenery_pathfinding_policy_enum_definition = 0x0080A4EC scenario_object_definitions.obj size:0xC
+_scenario_scenery_lightmapping_policy_enum_definition = 0x0080A508 scenario_object_definitions.obj size:0xC
+_scenario_scenery_palette_block_field_sets = 0x0080A550 scenario_object_definitions.obj size:0x38
+?scenario_scenery_palette_block@@3Utag_block_definition@@A = 0x0080A588 scenario_object_definitions.obj size:0x30
+_scenario_scenery_datum_struct = 0x0080A680 scenario_object_definitions.obj size:0x10
+?scenario_scenery_fields_v2@@3PAUtag_field@@A = 0x0080A790 scenario_object_definitions.obj size:0x60
+_scenario_scenery_field_sets = 0x0080A7F0 scenario_object_definitions.obj size:0x70
+?scenario_scenery_block@@3Utag_block_definition@@A = 0x0080A860 scenario_object_definitions.obj size:0x30
+_scenario_equipment_palette_block_field_sets = 0x0080A8E0 scenario_object_definitions.obj size:0x38
+?scenario_equipment_palette_block@@3Utag_block_definition@@A = 0x0080A918 scenario_object_definitions.obj size:0x30
+_scenario_equipment_datum_struct = 0x0080A9D0 scenario_object_definitions.obj size:0x10
+?scenario_equipment_fields_v2@@3PAUtag_field@@A = 0x0080AA70 scenario_object_definitions.obj size:0x50
+_scenario_equipment_field_sets = 0x0080AAC0 scenario_object_definitions.obj size:0x70
+?scenario_equipment_block@@3Utag_block_definition@@A = 0x0080AB30 scenario_object_definitions.obj size:0x30
+_scenario_weapon_flags_definition = 0x0080AB6C scenario_object_definitions.obj size:0x8
+_scenario_weapon_palette_block_field_sets = 0x0080ABB0 scenario_object_definitions.obj size:0x38
+?scenario_weapon_palette_block@@3Utag_block_definition@@A = 0x0080ABE8 scenario_object_definitions.obj size:0x30
+_scenario_weapon_datum_struct = 0x0080ACC0 scenario_object_definitions.obj size:0x10
+?scenario_weapon_fields_v2@@3PAUtag_field@@A = 0x0080ADD0 scenario_object_definitions.obj size:0x60
+_scenario_weapon_field_sets = 0x0080AE30 scenario_object_definitions.obj size:0x70
+?scenario_weapon_block@@3Utag_block_definition@@A = 0x0080AEA0 scenario_object_definitions.obj size:0x30
+_old_scenario_unit_struct = 0x0080AF88 scenario_object_definitions.obj size:0x10
+_scenario_unit_struct = 0x0080B030 scenario_object_definitions.obj size:0x10
+_scenario_biped_palette_block_field_sets = 0x0080B07C scenario_object_definitions.obj size:0x38
+?scenario_biped_fields_v2@@3PAUtag_field@@A = 0x0080B1B8 scenario_object_definitions.obj size:0x60
+_scenario_biped_field_sets = 0x0080B218 scenario_object_definitions.obj size:0x70
+?scenario_biped_block@@3Utag_block_definition@@A = 0x0080B288 scenario_object_definitions.obj size:0x30
+_scenario_vehicle_palette_block_field_sets = 0x0080B2F4 scenario_object_definitions.obj size:0x38
+?scenario_vehicle_fields_v2@@3PAUtag_field@@A = 0x0080B430 scenario_object_definitions.obj size:0x60
+_scenario_vehicle_field_sets = 0x0080B490 scenario_object_definitions.obj size:0x70
+?scenario_vehicle_block@@3Utag_block_definition@@A = 0x0080B500 scenario_object_definitions.obj size:0x30
+_device_group_block_field_sets = 0x0080B590 scenario_object_definitions.obj size:0x38
+?device_group_block@@3Utag_block_definition@@A = 0x0080B5C8 scenario_object_definitions.obj size:0x30
+_old_scenario_device_struct = 0x0080B6C0 scenario_object_definitions.obj size:0x10
+_scenario_device_struct = 0x0080B778 scenario_object_definitions.obj size:0x10
+_scenario_machine_flags_definition = 0x0080B798 scenario_object_definitions.obj size:0x8
+_scenario_machine_palette_block_field_sets = 0x0080B7DC scenario_object_definitions.obj size:0x38
+?scenario_machine_palette_block@@3Utag_block_definition@@A = 0x0080B814 scenario_object_definitions.obj size:0x30
+_scenario_machine_struct = 0x0080B8CC scenario_object_definitions.obj size:0x14
+?scenario_machine_fields_v2@@3PAUtag_field@@A = 0x0080B9A0 scenario_object_definitions.obj size:0x60
+_scenario_machine_field_sets = 0x0080BA00 scenario_object_definitions.obj size:0x70
+?scenario_machine_block@@3Utag_block_definition@@A = 0x0080BA70 scenario_object_definitions.obj size:0x30
+_scenario_control_flags_definition = 0x0080BAA4 scenario_object_definitions.obj size:0x8
+_scenario_control_palette_block_field_sets = 0x0080BAE8 scenario_object_definitions.obj size:0x38
+?scenario_control_palette_block@@3Utag_block_definition@@A = 0x0080BB20 scenario_object_definitions.obj size:0x30
+_scenario_control_struct = 0x0080BBF8 scenario_object_definitions.obj size:0x10
+?scenario_control_fields_v2@@3PAUtag_field@@A = 0x0080BCF8 scenario_object_definitions.obj size:0x60
+_scenario_control_field_sets = 0x0080BD58 scenario_object_definitions.obj size:0x70
+?scenario_control_block@@3Utag_block_definition@@A = 0x0080BDC8 scenario_object_definitions.obj size:0x30
+_scenario_light_fixture_palette_block_field_sets = 0x0080BE34 scenario_object_definitions.obj size:0x38
+?scenario_light_fixture_palette_block@@3Utag_block_definition@@A = 0x0080BE6C scenario_object_definitions.obj size:0x34
+_scenario_light_fixture_struct = 0x0080BF58 scenario_object_definitions.obj size:0x10
+?scenario_light_fixture_fields_v2@@3PAUtag_field@@A = 0x0080C058 scenario_object_definitions.obj size:0x60
+_scenario_light_fixture_field_sets = 0x0080C0B8 scenario_object_definitions.obj size:0x70
+?scenario_light_fixture_block@@3Utag_block_definition@@A = 0x0080C128 scenario_object_definitions.obj size:0x30
+_scenario_sound_scenery_palette_block_field_sets = 0x0080C194 scenario_object_definitions.obj size:0x38
+?scenario_sound_scenery_fields_v2@@3PAUtag_field@@A = 0x0080C290 scenario_object_definitions.obj size:0x40
+_scenario_sound_scenery_field_sets = 0x0080C2D0 scenario_object_definitions.obj size:0x70
+?scenario_sound_scenery_block@@3Utag_block_definition@@A = 0x0080C340 scenario_object_definitions.obj size:0x30
+_scenario_light_flags_definition_strings = 0x0080C370 scenario_object_definitions.obj size:0x8
+?scenario_light_flags_definition@@3Uflags_definition@@A = 0x0080C378 scenario_object_definitions.obj size:0x8
+_scenario_light_lightmap_flags_definition_strings = 0x0080C380 scenario_object_definitions.obj size:0x4
+?scenario_light_lightmap_flags_definition@@3Uflags_definition@@A = 0x0080C384 scenario_object_definitions.obj size:0x8
+_scenario_light_lightmap_type_enum_definition_strings = 0x0080C38C scenario_object_definitions.obj size:0x10
+?scenario_light_lightmap_type_enum_definition@@3Uenum_definition@@A = 0x0080C39C scenario_object_definitions.obj size:0xC
+_scenario_light_palette_block_field_sets = 0x0080C3E4 scenario_object_definitions.obj size:0x38
+?scenario_light_palette_block@@3Utag_block_definition@@A = 0x0080C41C scenario_object_definitions.obj size:0x34
+_scenario_light_struct = 0x0080C598 scenario_object_definitions.obj size:0x10
+?scenario_light_fields_v2@@3PAUtag_field@@A = 0x0080C708 scenario_object_definitions.obj size:0x90
+_scenario_light_field_sets = 0x0080C798 scenario_object_definitions.obj size:0x70
+
+# scenario_object_definitions.obj
+_scenario_object_placement_flags_definition_strings = 0x0080A2F0 scenario_object_definitions.obj size:0x18
+_scenario_object_datum_struct_block = 0x0080A3D8 scenario_object_definitions.obj size:0x30
+_scenario_object_permutation_struct_block = 0x0080A490 scenario_object_definitions.obj size:0x30
+_scenario_scenery_pathfinding_flags_definition_strings = 0x0080A4D0 scenario_object_definitions.obj size:0x8
+_scenario_scenery_pathfinding_policy_enum_definition_strings = 0x0080A4E0 scenario_object_definitions.obj size:0xC
+_scenario_scenery_lightmapping_policy_enum_definition_strings = 0x0080A4F8 scenario_object_definitions.obj size:0x10
+_scenario_scenery_palette_block_fields = 0x0080A520 scenario_object_definitions.obj size:0x30
+_scenario_scenery_datum_struct_block = 0x0080A650 scenario_object_definitions.obj size:0x30
+_scenario_equipment_palette_block_fields = 0x0080A8B0 scenario_object_definitions.obj size:0x30
+_scenario_equipment_datum_struct_block = 0x0080A9A0 scenario_object_definitions.obj size:0x30
+_scenario_weapon_flags_definition_strings = 0x0080AB60 scenario_object_definitions.obj size:0xC
+_scenario_weapon_palette_block_fields = 0x0080AB80 scenario_object_definitions.obj size:0x30
+_scenario_weapon_datum_struct_block = 0x0080AC90 scenario_object_definitions.obj size:0x30
+_old_scenario_unit_struct_block = 0x0080AF58 scenario_object_definitions.obj size:0x30
+_scenario_unit_struct_block = 0x0080B000 scenario_object_definitions.obj size:0x30
+_scenario_biped_palette_block_fields = 0x0080B04C scenario_object_definitions.obj size:0x30
+_scenario_vehicle_palette_block_fields = 0x0080B2C4 scenario_object_definitions.obj size:0x30
+_device_group_block_fields = 0x0080B540 scenario_object_definitions.obj size:0x50
+_old_scenario_device_struct_block = 0x0080B690 scenario_object_definitions.obj size:0x30
+_scenario_device_struct_block = 0x0080B748 scenario_object_definitions.obj size:0x30
+_scenario_machine_flags_definition_strings = 0x0080B788 scenario_object_definitions.obj size:0x10
+_scenario_machine_palette_block_fields = 0x0080B7AC scenario_object_definitions.obj size:0x30
+_scenario_machine_struct_block = 0x0080B89C scenario_object_definitions.obj size:0x30
+_scenario_control_flags_definition_strings = 0x0080BAA0 scenario_object_definitions.obj size:0x4
+_scenario_control_palette_block_fields = 0x0080BAB8 scenario_object_definitions.obj size:0x30
+_scenario_control_struct_block = 0x0080BBC8 scenario_object_definitions.obj size:0x30
+_scenario_light_fixture_palette_block_fields = 0x0080BE04 scenario_object_definitions.obj size:0x30
+_scenario_light_fixture_struct_block = 0x0080BF28 scenario_object_definitions.obj size:0x30
+_scenario_sound_scenery_palette_block_fields = 0x0080C164 scenario_object_definitions.obj size:0x30
+_scenario_light_palette_block_fields = 0x0080C3B4 scenario_object_definitions.obj size:0x30
+_scenario_light_struct_block = 0x0080C568 scenario_object_definitions.obj size:0x30
+
+# scenario_object_definitions.obj
+_scenario_object_datum_struct_block_field_sets = 0x0080A3A0 scenario_object_definitions.obj size:0x38
+_scenario_object_permutation_struct_block_field_sets = 0x0080A458 scenario_object_definitions.obj size:0x38
+_scenario_scenery_palette_reference = 0x0080A514 scenario_object_definitions.obj size:0xC
+_scenario_scenery_datum_struct_block_field_sets = 0x0080A618 scenario_object_definitions.obj size:0x38
+_scenario_equipment_palette_reference = 0x0080A8A4 scenario_object_definitions.obj size:0xC
+_scenario_equipment_datum_struct_block_field_sets = 0x0080A968 scenario_object_definitions.obj size:0x38
+_scenario_weapon_palette_reference = 0x0080AB74 scenario_object_definitions.obj size:0xC
+_scenario_weapon_datum_struct_block_field_sets = 0x0080AC58 scenario_object_definitions.obj size:0x38
+_old_scenario_unit_struct_block_field_sets = 0x0080AF20 scenario_object_definitions.obj size:0x38
+_scenario_unit_struct_block_field_sets = 0x0080AFC8 scenario_object_definitions.obj size:0x38
+_scenario_biped_palette_reference = 0x0080B040 scenario_object_definitions.obj size:0xC
+_scenario_vehicle_palette_reference = 0x0080B2B8 scenario_object_definitions.obj size:0xC
+_scenario_device_group_flags_definition = 0x0080B534 scenario_object_definitions.obj size:0xC
+_old_scenario_device_struct_block_field_sets = 0x0080B658 scenario_object_definitions.obj size:0x38
+_scenario_device_struct_block_field_sets = 0x0080B710 scenario_object_definitions.obj size:0x38
+_scenario_machine_palette_reference = 0x0080B7A0 scenario_object_definitions.obj size:0xC
+_scenario_machine_struct_block_field_sets = 0x0080B864 scenario_object_definitions.obj size:0x38
+_scenario_control_palette_reference = 0x0080BAAC scenario_object_definitions.obj size:0xC
+_scenario_control_struct_block_field_sets = 0x0080BB90 scenario_object_definitions.obj size:0x38
+_scenario_light_fixture_palette_reference = 0x0080BDF8 scenario_object_definitions.obj size:0xC
+_scenario_light_fixture_struct_block_field_sets = 0x0080BEF0 scenario_object_definitions.obj size:0x38
+_scenario_sound_scenery_palette_reference = 0x0080C158 scenario_object_definitions.obj size:0xC
+_scenario_light_palette_reference = 0x0080C3A8 scenario_object_definitions.obj size:0xC
+_scenario_light_struct_block_field_sets = 0x0080C530 scenario_object_definitions.obj size:0x38
+
+# scenario_object_definitions.obj
+_scenario_object_datum_struct_fields = 0x0080A320 scenario_object_definitions.obj size:0x80
+_scenario_object_permutation_struct_fields = 0x0080A418 scenario_object_definitions.obj size:0x40
+_scenario_scenery_datum_struct_fields = 0x0080A5B8 scenario_object_definitions.obj size:0x60
+_scenario_equipment_datum_struct_fields = 0x0080A948 scenario_object_definitions.obj size:0x20
+_scenario_weapon_datum_struct_fields = 0x0080AC18 scenario_object_definitions.obj size:0x40
+_old_scenario_unit_struct_fields = 0x0080AEE0 scenario_object_definitions.obj size:0x40
+_scenario_unit_struct_fields = 0x0080AF98 scenario_object_definitions.obj size:0x30
+_scenario_device_group_flags_definition_strings = 0x0080B530 scenario_object_definitions.obj size:0x4
+_old_scenario_device_struct_fields = 0x0080B618 scenario_object_definitions.obj size:0x40
+_scenario_device_struct_fields = 0x0080B6D0 scenario_object_definitions.obj size:0x40
+_scenario_machine_struct_fields = 0x0080B844 scenario_object_definitions.obj size:0x20
+_scenario_control_struct_fields = 0x0080BB50 scenario_object_definitions.obj size:0x40
+_scenario_light_fixture_struct_fields = 0x0080BEA0 scenario_object_definitions.obj size:0x50
+_scenario_light_struct_fields = 0x0080C450 scenario_object_definitions.obj size:0xE0
+
+# scenario_object_definitions.obj
+_scenario_equipment_flags_definition = 0x0080A89C scenario_object_definitions.obj size:0x8
+_scenario_unit_flags_definition = 0x0080AED4 scenario_object_definitions.obj size:0xC
+_scenario_device_flags_definition = 0x0080B60C scenario_object_definitions.obj size:0xC
+
+# scenario_object_definitions.obj
+_scenario_equipment_flags_definition_strings = 0x0080A890 scenario_object_definitions.obj size:0xC
+_scenario_unit_flags_definition_strings = 0x0080AED0 scenario_object_definitions.obj size:0x4
+_scenario_device_flags_definition_strings = 0x0080B5F8 scenario_object_definitions.obj size:0x14

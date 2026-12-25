@@ -8,12 +8,11 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "\\prophets\\source\\shaders\\pixel_shader_processing\\pixel_shader_builder.cpp"
+#define THIS_FILE "\\halo2\\source\\shaders\\pixel_shader_processing\\pixel_shader_builder.cpp"
 
 /* ---------- macros */
 
 #define ARGB_CONSTANT(alpha, color) (((alpha) << 24) | ((color)[0] << 16) | ((color)[1] << 8) | (color)[2])
-#define DEBUG_REGISTER_MAPPING_END(input) (((input) & 0xe0) ? ")" : "")
 
 /* ---------- prototypes */
 
@@ -105,79 +104,17 @@ char const *debug_pixel_shader_register_channel(long input, bool alpha)
 	return "";
 }
 
-void debug_pixel_shader(XBOX_D3DPixelShaderDef const *pixel_shader)
-{
-	long combiner_count;
-	long combiner_index;
-
-	match_assert(THIS_FILE, 89, pixel_shader);
-
-	error(_error_silent, "### DEBUGGING PIXEL SHADER ###");
-
-	combiner_count = pixel_shader->PSCombinerCount & 0xff;
-	for (combiner_index = 0; combiner_index < combiner_count; combiner_index++)
-	{
-		error(_error_silent, "combiner %d", combiner_index);
-
-		{
-			long a_input = (pixel_shader->PSRGBInputs[combiner_index] >> 24) & 0xff;
-			long b_input = (pixel_shader->PSRGBInputs[combiner_index] >> 16) & 0xff;
-			long c_input = (pixel_shader->PSRGBInputs[combiner_index] >> 8) & 0xff;
-			long d_input = pixel_shader->PSRGBInputs[combiner_index] & 0xff;
-			long ab_output = (pixel_shader->PSRGBOutputs[combiner_index] >> 4) & 0xf;
-			long cd_output = pixel_shader->PSRGBOutputs[combiner_index] & 0xf;
-			long sum_output = (pixel_shader->PSRGBOutputs[combiner_index] >> 8) & 0xf;
-			long flags = (pixel_shader->PSRGBOutputs[combiner_index] >> 12) & 0xff;
-
-			error(_error_silent, "color inputs A=%s%s%s%s, B=%s%s%s%s, C=%s%s%s%s, D=%s%s%s%s",
-				debug_pixel_shader_register_mapping(a_input), debug_pixel_shader_register(a_input), debug_pixel_shader_register_channel(a_input, false), DEBUG_REGISTER_MAPPING_END(a_input),
-				debug_pixel_shader_register_mapping(b_input), debug_pixel_shader_register(b_input), debug_pixel_shader_register_channel(b_input, false), DEBUG_REGISTER_MAPPING_END(b_input),
-				debug_pixel_shader_register_mapping(c_input), debug_pixel_shader_register(c_input), debug_pixel_shader_register_channel(c_input, false), DEBUG_REGISTER_MAPPING_END(c_input),
-				debug_pixel_shader_register_mapping(d_input), debug_pixel_shader_register(d_input), debug_pixel_shader_register_channel(d_input, false), DEBUG_REGISTER_MAPPING_END(d_input));
-			error(_error_silent, "color outputs A%sB=%s%s, C%sD=%s%s, A*B %s C*D=%s%s",
-				(flags & PS_COMBINEROUTPUT_AB_DOT_PRODUCT) ? "." : "*", debug_pixel_shader_register(ab_output), debug_pixel_shader_register_channel(ab_output, false),
-				(flags & PS_COMBINEROUTPUT_CD_DOT_PRODUCT) ? "." : "*", debug_pixel_shader_register(cd_output), debug_pixel_shader_register_channel(cd_output, false),
-				(flags & PS_COMBINEROUTPUT_AB_CD_MUX) ? "mux" : "+", debug_pixel_shader_register(sum_output), debug_pixel_shader_register_channel(sum_output, false));
-		}
-
-		{
-			long a_input = (pixel_shader->PSAlphaInputs[combiner_index] >> 24) & 0xff;
-			long b_input = (pixel_shader->PSAlphaInputs[combiner_index] >> 16) & 0xff;
-			long c_input = (pixel_shader->PSAlphaInputs[combiner_index] >> 8) & 0xff;
-			long d_input = pixel_shader->PSAlphaInputs[combiner_index] & 0xff;
-			long ab_output = (pixel_shader->PSAlphaOutputs[combiner_index] >> 4) & 0xf;
-			long cd_output = pixel_shader->PSAlphaOutputs[combiner_index] & 0xf;
-			long sum_output = (pixel_shader->PSAlphaOutputs[combiner_index] >> 8) & 0xf;
-			long flags = (pixel_shader->PSAlphaOutputs[combiner_index] >> 12) & 0xff;
-
-			error(_error_silent, "alpha inputs A=%s%s%s%s, B=%s%s%s%s, C=%s%s%s%s, D=%s%s%s%s",
-				debug_pixel_shader_register_mapping(a_input), debug_pixel_shader_register(a_input), debug_pixel_shader_register_channel(a_input, true), DEBUG_REGISTER_MAPPING_END(a_input),
-				debug_pixel_shader_register_mapping(b_input), debug_pixel_shader_register(b_input), debug_pixel_shader_register_channel(b_input, true), DEBUG_REGISTER_MAPPING_END(b_input),
-				debug_pixel_shader_register_mapping(c_input), debug_pixel_shader_register(c_input), debug_pixel_shader_register_channel(c_input, true), DEBUG_REGISTER_MAPPING_END(c_input),
-				debug_pixel_shader_register_mapping(d_input), debug_pixel_shader_register(d_input), debug_pixel_shader_register_channel(d_input, true), DEBUG_REGISTER_MAPPING_END(d_input));
-			error(_error_silent, "alpha outputs A*B=%s%s, C*D=%s%s, A*B %s C*D=%s%s",
-				debug_pixel_shader_register(ab_output), debug_pixel_shader_register_channel(ab_output, true),
-				debug_pixel_shader_register(cd_output), debug_pixel_shader_register_channel(cd_output, true),
-				(flags & PS_COMBINEROUTPUT_AB_CD_MUX) ? "mux" : "+", debug_pixel_shader_register(sum_output), debug_pixel_shader_register_channel(sum_output, true));
-		}
-	}
-}
-
 #endif // _XBOX
 
-void build_pixel_shader(s_parse_combiner const *combiners, long combiner_count, long const *texture_modes, long const *dot_mappings, long const *input_stages, XBOX_D3DPixelShaderDef *result)
+void build_pixel_shader_texture_stages(long const *texture_modes, long const *texture_dot_mappings, long const *texture_input_stages, XBOX_D3DPixelShaderDef *result)
 {
-	long general_combiner_count;
-	long combiner_index;
-	s_parse_combiner const *combiner;
-
-	match_assert(THIS_FILE, 195, combiners);
-	match_assert(THIS_FILE, 196, result);
-
-	csmemset(result, 0, sizeof(*result));
-
 	long hardware_texture_modes[k_pixel_shader_texture_stage_count] = { PS_TEXTUREMODES_NONE, PS_TEXTUREMODES_NONE, PS_TEXTUREMODES_NONE, PS_TEXTUREMODES_NONE };
 	long hardware_dot_mappings[k_pixel_shader_texture_stage_count] = { PS_DOTMAPPING_ZERO_TO_ONE, PS_DOTMAPPING_ZERO_TO_ONE, PS_DOTMAPPING_ZERO_TO_ONE, PS_DOTMAPPING_ZERO_TO_ONE };
+
+	match_assert(THIS_FILE, 197, texture_modes);
+	match_assert(THIS_FILE, 198, texture_dot_mappings);
+	match_assert(THIS_FILE, 199, texture_input_stages);
+	match_assert(THIS_FILE, 200, result);
 
 	for (long stage_index = 0; stage_index < k_pixel_shader_texture_stage_count; stage_index++)
 	{
@@ -242,10 +179,10 @@ void build_pixel_shader(s_parse_combiner const *combiners, long combiner_count, 
 			hardware_texture_modes[stage_index] = PS_TEXTUREMODES_DOT_RFLCT_SPEC_CONST;
 			break;
 		default:
-			match_unreachable(THIS_FILE, 269);
+			match_unreachable(THIS_FILE, 265);
 		}
 
-		switch (dot_mappings[stage_index])
+		switch (texture_dot_mappings[stage_index])
 		{
 		case _pixel_shader_dot_mapping_zero_to_one:
 			hardware_dot_mappings[stage_index] = PS_DOTMAPPING_ZERO_TO_ONE;
@@ -272,92 +209,109 @@ void build_pixel_shader(s_parse_combiner const *combiners, long combiner_count, 
 			hardware_dot_mappings[stage_index] = PS_DOTMAPPING_HILO_HEMISPHERE;
 			break;
 		default:
-			match_unreachable(THIS_FILE, 299);
+			match_unreachable(THIS_FILE, 295);
 		}
 	}
 
 	result->PSTextureModes = PS_TEXTUREMODES(hardware_texture_modes[0], hardware_texture_modes[1], hardware_texture_modes[2], hardware_texture_modes[3]);
 	result->PSDotMapping = PS_DOTMAPPING(hardware_dot_mappings[0], hardware_dot_mappings[1], hardware_dot_mappings[2], hardware_dot_mappings[3]);
-	result->PSInputTexture = PS_INPUTTEXTURE(input_stages[0], input_stages[1], input_stages[2], input_stages[3]);
-	general_combiner_count = combiner_count - 1;
-	result->PSCombinerCount = PS_COMBINERCOUNT(MAX(1, general_combiner_count), PS_COMBINERCOUNT_MUX_MSB | PS_COMBINERCOUNT_UNIQUE_C0 | PS_COMBINERCOUNT_UNIQUE_C1);
+	result->PSInputTexture = PS_INPUTTEXTURE(texture_input_stages[0], texture_input_stages[1], texture_input_stages[2], texture_input_stages[3]);
+}
 
-	for (combiner_index = 0; combiner_index < general_combiner_count; combiner_index++)
+void build_pixel_shader(s_parse_combiner const *combiners, long combiner_count, XBOX_D3DPixelShaderDef *result)
+{
+	long general_combiner_count = 0;
+	bool final_combiner_written = false;
+	long combiner_index;
+
+	match_assert(THIS_FILE, 327, combiners);
+	match_assert(THIS_FILE, 328, result);
+
+	for (combiner_index = 0; combiner_index < combiner_count; combiner_index++)
 	{
-		combiner = &combiners[combiner_index];
+		s_parse_combiner const *combiner = &combiners[combiner_index];
 
-		match_assert(THIS_FILE, 330, !combiner->final_combiner_flag);
-		match_assert(THIS_FILE, 331, combiner->general_combiner_flag);
-
+		if (combiner->general_combiner_flag)
 		{
-			long a_input = get_hardware_register(combiner->A_register[_parse_channel_color], combiner->A_mapping[_parse_channel_color]);
-			long b_input = get_hardware_register(combiner->B_register[_parse_channel_color], combiner->B_mapping[_parse_channel_color]);
-			long c_input = get_hardware_register(combiner->C_register[_parse_channel_color], combiner->C_mapping[_parse_channel_color]);
-			long d_input = get_hardware_register(combiner->D_register[_parse_channel_color], combiner->D_mapping[_parse_channel_color]);
-			long ab_output = get_hardware_register(combiner->AB_destination[_parse_channel_color], _parse_register_mapping_none);
-			long cd_output = get_hardware_register(combiner->CD_destination[_parse_channel_color], _parse_register_mapping_none);
-			long sum_output = get_hardware_register(combiner->sum_destination[_parse_channel_color], _parse_register_mapping_none);
-			long flags = (combiner->AB_dot_product ? PS_COMBINEROUTPUT_AB_DOT_PRODUCT : PS_COMBINEROUTPUT_AB_MULTIPLY) | (combiner->CD_dot_product ? PS_COMBINEROUTPUT_CD_DOT_PRODUCT : PS_COMBINEROUTPUT_CD_MULTIPLY) | (combiner->mux[_parse_channel_color] ? PS_COMBINEROUTPUT_AB_CD_MUX : PS_COMBINEROUTPUT_AB_CD_SUM);
+			{
+				long a_input = get_hardware_register(combiner->A_register[_parse_channel_color], combiner->A_mapping[_parse_channel_color]);
+				long b_input = get_hardware_register(combiner->B_register[_parse_channel_color], combiner->B_mapping[_parse_channel_color]);
+				long c_input = get_hardware_register(combiner->C_register[_parse_channel_color], combiner->C_mapping[_parse_channel_color]);
+				long d_input = get_hardware_register(combiner->D_register[_parse_channel_color], combiner->D_mapping[_parse_channel_color]);
+				long ab_output = get_hardware_register(combiner->AB_destination[_parse_channel_color], _parse_register_mapping_none);
+				long cd_output = get_hardware_register(combiner->CD_destination[_parse_channel_color], _parse_register_mapping_none);
+				long sum_output = get_hardware_register(combiner->sum_destination[_parse_channel_color], _parse_register_mapping_none);
+				long flags = (combiner->CD_dot_product ? PS_COMBINEROUTPUT_CD_DOT_PRODUCT : PS_COMBINEROUTPUT_CD_MULTIPLY) | (combiner->AB_dot_product ? PS_COMBINEROUTPUT_AB_DOT_PRODUCT : PS_COMBINEROUTPUT_AB_MULTIPLY) | (combiner->mux[_parse_channel_color] ? PS_COMBINEROUTPUT_AB_CD_MUX : PS_COMBINEROUTPUT_AB_CD_SUM);
 
-			flags |= get_hardware_output_mapping(combiner->output_mapping[_parse_channel_color]);
+				flags |= get_hardware_output_mapping(combiner->output_mapping[_parse_channel_color]);
 
-			result->PSRGBInputs[combiner_index] = PS_COMBINERINPUTS(a_input, b_input, c_input, d_input);
-			result->PSRGBOutputs[combiner_index] = PS_COMBINEROUTPUTS(ab_output, cd_output, sum_output, flags);
+				result->PSRGBInputs[combiner_index] = PS_COMBINERINPUTS(a_input, b_input, c_input, d_input);
+				result->PSRGBOutputs[combiner_index] = PS_COMBINEROUTPUTS(ab_output, cd_output, sum_output, flags);
+			}
+
+			{
+				long a_input = get_hardware_register(combiner->A_register[_parse_channel_alpha], combiner->A_mapping[_parse_channel_alpha]);
+				long b_input = get_hardware_register(combiner->B_register[_parse_channel_alpha], combiner->B_mapping[_parse_channel_alpha]);
+				long c_input = get_hardware_register(combiner->C_register[_parse_channel_alpha], combiner->C_mapping[_parse_channel_alpha]);
+				long d_input = get_hardware_register(combiner->D_register[_parse_channel_alpha], combiner->D_mapping[_parse_channel_alpha]);
+				long ab_output = get_hardware_register(combiner->AB_destination[_parse_channel_alpha], _parse_register_mapping_none);
+				long cd_output = get_hardware_register(combiner->CD_destination[_parse_channel_alpha], _parse_register_mapping_none);
+				long sum_output = get_hardware_register(combiner->sum_destination[_parse_channel_alpha], _parse_register_mapping_none);
+				long flags = (combiner->mux[_parse_channel_alpha] ? PS_COMBINEROUTPUT_AB_CD_MUX : PS_COMBINEROUTPUT_AB_CD_SUM);
+
+				flags |= get_hardware_output_mapping(combiner->output_mapping[_parse_channel_alpha]);
+
+				result->PSAlphaInputs[combiner_index] = PS_COMBINERINPUTS(a_input, b_input, c_input, d_input);
+				result->PSAlphaOutputs[combiner_index] = PS_COMBINEROUTPUTS(ab_output, cd_output, sum_output, flags);
+			}
+
+			result->PSConstant0[combiner_index] |= ARGB_CONSTANT(combiner->C0_alpha, combiner->C0_color);
+			result->PSConstant1[combiner_index] |= ARGB_CONSTANT(combiner->C1_alpha, combiner->C1_color);
+
+			general_combiner_count++;
 		}
-
+		else
 		{
-			long a_input = get_hardware_register(combiner->A_register[_parse_channel_alpha], combiner->A_mapping[_parse_channel_alpha]);
-			long b_input = get_hardware_register(combiner->B_register[_parse_channel_alpha], combiner->B_mapping[_parse_channel_alpha]);
-			long c_input = get_hardware_register(combiner->C_register[_parse_channel_alpha], combiner->C_mapping[_parse_channel_alpha]);
-			long d_input = get_hardware_register(combiner->D_register[_parse_channel_alpha], combiner->D_mapping[_parse_channel_alpha]);
-			long ab_output = get_hardware_register(combiner->AB_destination[_parse_channel_alpha], _parse_register_mapping_none);
-			long cd_output = get_hardware_register(combiner->CD_destination[_parse_channel_alpha], _parse_register_mapping_none);
-			long sum_output = get_hardware_register(combiner->sum_destination[_parse_channel_alpha], _parse_register_mapping_none);
-			long flags = (combiner->mux[_parse_channel_alpha] ? PS_COMBINEROUTPUT_AB_CD_MUX : PS_COMBINEROUTPUT_AB_CD_SUM);
+			{
+				long a_input = get_hardware_register(combiner->final_A_register, combiner->final_A_mapping);
+				long b_input = get_hardware_register(combiner->final_B_register, combiner->final_B_mapping);
+				long c_input = get_hardware_register(combiner->final_C_register, combiner->final_C_mapping);
+				long d_input = get_hardware_register(combiner->final_D_register, combiner->final_D_mapping);
+				long e_input = get_hardware_register(combiner->final_E_register, combiner->final_E_mapping);
+				long f_input = get_hardware_register(combiner->final_F_register, combiner->final_F_mapping);
+				long g_input = get_hardware_register(combiner->final_alpha_register, combiner->final_alpha_mapping);
+				long flags = (combiner->invert_R0 ? PS_FINALCOMBINERSETTING_COMPLEMENT_R0 : 0) | (combiner->invert_D1 ? PS_FINALCOMBINERSETTING_COMPLEMENT_V1 : 0) | (combiner->clamp_sum ? 0 : PS_FINALCOMBINERSETTING_CLAMP_SUM);
 
-			flags |= get_hardware_output_mapping(combiner->output_mapping[_parse_channel_alpha]);
+				result->PSFinalCombinerInputsABCD = PS_COMBINERINPUTS(a_input, b_input, c_input, d_input);
+				result->PSFinalCombinerInputsEFG = PS_COMBINERINPUTS(e_input, f_input, g_input, flags);
+			}
 
-			result->PSAlphaInputs[combiner_index] = PS_COMBINERINPUTS(a_input, b_input, c_input, d_input);
-			result->PSAlphaOutputs[combiner_index] = PS_COMBINEROUTPUTS(ab_output, cd_output, sum_output, flags);
+			result->PSFinalCombinerConstant0 = ARGB_CONSTANT(combiner->C0_alpha, combiner->C0_color);
+			result->PSFinalCombinerConstant1 = ARGB_CONSTANT(combiner->C1_alpha, combiner->C1_color);
+
+			match_assert(THIS_FILE, 400, !final_combiner_written);
+			final_combiner_written = true;
 		}
-
-		result->PSConstant0[combiner_index] |= ARGB_CONSTANT(combiner->C0_alpha, combiner->C0_color);
-		result->PSConstant1[combiner_index] |= ARGB_CONSTANT(combiner->C1_alpha, combiner->C1_color);
 	}
 
-	combiner = &combiners[combiner_count - 1];
-
-	{
-		long a_input = get_hardware_register(combiner->final_A_register, combiner->final_A_mapping);
-		long b_input = get_hardware_register(combiner->final_B_register, combiner->final_B_mapping);
-		long c_input = get_hardware_register(combiner->final_C_register, combiner->final_C_mapping);
-		long d_input = get_hardware_register(combiner->final_D_register, combiner->final_D_mapping);
-		long e_input = get_hardware_register(combiner->final_E_register, combiner->final_E_mapping);
-		long f_input = get_hardware_register(combiner->final_F_register, combiner->final_F_mapping);
-		long g_input = get_hardware_register(combiner->final_alpha_register, combiner->final_alpha_mapping);
-		long flags;
-
-		match_assert(THIS_FILE, 388, !combiner->general_combiner_flag);
-		match_assert(THIS_FILE, 389, combiner->final_combiner_flag);
-
-		flags = (combiner->invert_R0 ? PS_FINALCOMBINERSETTING_COMPLEMENT_R0 : 0) | (combiner->invert_D1 ? PS_FINALCOMBINERSETTING_COMPLEMENT_V1 : 0) | (combiner->clamp_sum ? 0 : PS_FINALCOMBINERSETTING_CLAMP_SUM);
-
-		result->PSFinalCombinerInputsABCD = PS_COMBINERINPUTS(a_input, b_input, c_input, d_input);
-		result->PSFinalCombinerInputsEFG = PS_COMBINERINPUTS(e_input, f_input, g_input, flags);
-	}
-
-	result->PSFinalCombinerConstant0 = ARGB_CONSTANT(combiner->C0_alpha, combiner->C0_color);
-	result->PSFinalCombinerConstant1 = ARGB_CONSTANT(combiner->C1_alpha, combiner->C1_color);
+	result->PSCombinerCount = PS_COMBINERCOUNT(MAX(1, general_combiner_count - 1), PS_COMBINERCOUNT_MUX_MSB | PS_COMBINERCOUNT_UNIQUE_C0 | PS_COMBINERCOUNT_UNIQUE_C1);
 }
 
 void build_default_pixel_shader(XBOX_D3DPixelShaderDef *result)
 {
-	match_assert(THIS_FILE, 412, result);
+	match_assert(THIS_FILE, 417, result);
 
 	csmemset(result, 0, sizeof(*result));
 	result->PSCombinerCount = 1;
 	result->PSFinalCombinerInputsABCD = PS_COMBINERINPUTS(PS_REGISTER_ZERO, PS_REGISTER_ZERO, PS_REGISTER_ZERO, PS_REGISTER_ZERO | PS_INPUTMAPPING_UNSIGNED_INVERT);
 	result->PSFinalCombinerInputsEFG = PS_COMBINERINPUTS(PS_REGISTER_ZERO, PS_REGISTER_ZERO, PS_REGISTER_ZERO | PS_INPUTMAPPING_UNSIGNED_INVERT, 0);
+}
+
+void build_pixel_shader_register(e_parse_register register_index, e_parse_register_mapping register_mapping, byte *result)
+{
+	match_assert(THIS_FILE, 434, result);
+
+	*result = (byte)get_hardware_register(register_index, register_mapping);
 }
 
 /* ---------- private code */
@@ -479,8 +433,6 @@ static long get_hardware_register(e_parse_register register_index, e_parse_regis
 	case _parse_register_R0_plus_D1:
 		hardware_register = PS_REGISTER_V1R0_SUM;
 		break;
-	default:
-		match_unreachable(THIS_FILE, 478);
 	}
 
 	switch (register_mapping)
@@ -514,7 +466,7 @@ static long get_hardware_register(e_parse_register register_index, e_parse_regis
 		hardware_register |= PS_INPUTMAPPING_HALFBIAS_NEGATE;
 		break;
 	default:
-		match_unreachable(THIS_FILE, 511);
+		match_unreachable(THIS_FILE, 527);
 	}
 
 	return hardware_register;
@@ -546,7 +498,7 @@ static long get_hardware_output_mapping(e_parse_output_mapping output_mapping)
 		hardware_output_mapping = PS_COMBINEROUTPUT_BIAS;
 		break;
 	default:
-		match_unreachable(THIS_FILE, 532);
+		match_unreachable(THIS_FILE, 548);
 	}
 
 	return hardware_output_mapping;

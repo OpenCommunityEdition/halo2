@@ -2,6 +2,11 @@
 #define __PIXEL_SHADER_BUILDER_H__
 #pragma once
 
+/* ---------- headers */
+
+#include "cseries/cseries.h"
+#include "shaders/pixel_shader_processing/pixel_shader_parser.h"
+
 /* ---------- constants */
 
 enum
@@ -48,20 +53,20 @@ enum e_pixel_shader_dot_mapping
 
 /* ---------- forward declarations */
 
-struct s_parse_combiner;
 struct XBOX_D3DPixelShaderDef;
 
 /* ---------- prototypes */
 
 /* The arrays have an element for each texture stage. */
-void build_pixel_shader(s_parse_combiner const *combiners, long combiner_count, long const *texture_modes, long const *dot_mappings, long const *input_stages, XBOX_D3DPixelShaderDef *result);
+void build_pixel_shader_texture_stages(long const *texture_modes, long const *texture_dot_mappings, long const *texture_input_stages, XBOX_D3DPixelShaderDef *result);
+void build_pixel_shader(s_parse_combiner const *combiners, long combiner_count, XBOX_D3DPixelShaderDef *result);
 void build_default_pixel_shader(XBOX_D3DPixelShaderDef *result);
+void build_pixel_shader_register(e_parse_register register_index, e_parse_register_mapping register_mapping, byte *result);
 
 #ifndef _XBOX
 char const *debug_pixel_shader_register_mapping(long input);
 char const *debug_pixel_shader_register(long input);
 char const *debug_pixel_shader_register_channel(long input, bool alpha);
-void debug_pixel_shader(XBOX_D3DPixelShaderDef const *pixel_shader);
 #endif
 
 #endif // __PIXEL_SHADER_BUILDER_H__

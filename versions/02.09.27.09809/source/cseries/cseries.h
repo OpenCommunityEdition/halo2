@@ -133,13 +133,13 @@ typedef float real;
 	((value) ? ((vector)[(bit) >> LONG_BITS_BITS] |= FLAG((bit) & (LONG_BITS - 1))) \
 		: ((vector)[(bit) >> LONG_BITS_BITS] &= ~FLAG((bit) & (LONG_BITS - 1))))
 
-#ifdef ASSERTS_ENABLED
-
 #ifdef _XBOX
 #define debug_break() __asm { int 3 }
 #else
 #define debug_break() __debugbreak()
 #endif
+
+#ifdef ASSERTS_ENABLED
 
 #define halt(fatal) \
 	do \

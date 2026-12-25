@@ -1060,8 +1060,8 @@ void decal_new_from_collision(long decal_definition_index, collision_result cons
 
 							texcoord.x = PIN((sprite_bounds.x1 - sprite_bounds.x0) * vertex->texcoord.x + sprite_bounds.x0, 0.0f, 1.0f);
 							texcoord.y = PIN((sprite_bounds.y1 - sprite_bounds.y0) * vertex->texcoord.y + sprite_bounds.y0, 0.0f, 1.0f);
-							u = (short)real_to_long_floor((PIN(texcoord.x * DECAL_TEXCOORD_SCALE, 0.0f, DECAL_TEXCOORD_MAXIMUM) + 0.5f));
-							v = (short)real_to_long_floor((PIN(texcoord.y * DECAL_TEXCOORD_SCALE, 0.0f, DECAL_TEXCOORD_MAXIMUM) + 0.5f));
+							u = (short)real_to_long_floor(PIN(texcoord.x * DECAL_TEXCOORD_SCALE, 0.0f, DECAL_TEXCOORD_MAXIMUM) + 0.5f);
+							v = (short)real_to_long_floor(PIN(texcoord.y * DECAL_TEXCOORD_SCALE, 0.0f, DECAL_TEXCOORD_MAXIMUM) + 0.5f);
 							match_assert(THIS_FILE, 2708, (u&0x8000)==0 && (v&0x8000)==0);
 							decal_vertex_temp_cache[vertex_index].texcoord_u = u;
 							decal_vertex_temp_cache[vertex_index].texcoord_v = v;
@@ -1084,7 +1084,7 @@ void decal_new_from_collision(long decal_definition_index, collision_result cons
 							decal->quad_count = decal_quad_count;
 							decal->definition_index = decal_definition_index;
 							intensity = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 2736, definition->intensity_lower_bounds, definition->intensity_upper_bounds);
-							rgb_colors_interpolate(&decal_color, (definition->flags >> 1) & 3, &definition->color_lower_bounds, &definition->color_upper_bounds, _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 2744, 0.0f, 1.0f));
+							rgb_colors_interpolate(&decal_color, (definition->flags >> 1) & 3, &definition->color_lower_bounds, &definition->color_upper_bounds, (_real_random_range(get_global_local_random_seed_address(), THIS_FILE, 2744, 0.0f, 1.0f)));
 							decal->color = real_a_rgb_color_to_pixel32(intensity, &decal_color);
 							decal->intensity = UNSIGNED_CHAR_MAX;
 

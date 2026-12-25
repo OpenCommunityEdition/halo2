@@ -98,7 +98,7 @@ struct scenario;
 
 struct bsp2d_ref
 {
-	long bsp2d_node_index;
+	long index;
 };
 
 struct sector

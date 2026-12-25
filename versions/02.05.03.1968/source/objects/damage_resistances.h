@@ -57,10 +57,11 @@ struct damage_material
 {
 	char name[32];
 	unsigned long flags;
-	long pad;
-	real shield_leak_percentage;
+	short type;
+	word pad;
+	real shield_leak_fraction;
 	real shield_damage_multiplier;
-	long shield_unused[3];
+	real shield_unused[3];
 	real body_damage_multiplier;
 	long body_unused[2];
 };

@@ -114,7 +114,7 @@ enum
 
 /* ---------- macros */
 
-#define effect_definition_get(index) ((effect_definition *)tag_get(EFFECT_DEFINITION_TAG, index))
+#define effect_definition_get(index) ((struct effect_definition *)tag_get(EFFECT_DEFINITION_TAG, index))
 
 /* ---------- types */
 

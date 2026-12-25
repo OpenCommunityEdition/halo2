@@ -883,13 +883,13 @@ static void effect_set_event(long effect_index, short event_index)
 
 static void effect_build_locations(effect_datum *effect, t_get_markers_by_string_id get_markers_by_string_id)
 {
-	effect_definition const *definition = effect_definition_get(effect->definition_index);
+	effect_definition const *effect_definition = effect_definition_get(effect->definition_index);
 
-	for (short location_index = 0; location_index < definition->locations.count; location_index++)
+	for (short location_index = 0; location_index < effect_definition->locations.count; location_index++)
 	{
 		object_marker markers[MAXIMUM_EFFECT_OBJECT_MARKERS];
 		short marker_index;
-		effect_location_definition const *location_definition = TAG_BLOCK_GET_ELEMENT(&definition->locations, location_index, effect_location_definition);
+		effect_location_definition const *location_definition = TAG_BLOCK_GET_ELEMENT(&effect_definition->locations, location_index, effect_location_definition);
 		short marker_count = get_markers_by_string_id(effect->object_index, location_definition->marker_name, markers, NUMBEROF(markers));
 
 		for (marker_index = 0; marker_index < marker_count; marker_index++)
@@ -979,7 +979,7 @@ static void effect_marker_list_get_marker(object_marker *result, effect_marker_l
 static void effect_update(long effect_index, real dt)
 {
 	effect_datum *effect = effect_get(effect_index);
-	effect_definition const *definition = effect_definition_get(effect->definition_index);
+	effect_definition const *effect_definition = effect_definition_get(effect->definition_index);
 	short event_count;
 
 	if (effect->first_person_user_index != NONE)
@@ -1029,7 +1029,7 @@ static void effect_update(long effect_index, real dt)
 			{
 				if (!object_get_function_value(effect->object_index, effect->scale_a_function_index, &effect->scale_a))
 				{
-					if (TEST_FLAG(definition->flags, _effect_deleted_when_inactive_bit))
+					if (TEST_FLAG(effect_definition->flags, _effect_deleted_when_inactive_bit))
 					{
 						object_definition const *object_definition = object_definition_get(object->definition_index);
 
@@ -1089,7 +1089,7 @@ static void effect_update(long effect_index, real dt)
 
 		if (effect->location.cluster_index != NONE)
 		{
-			if (TEST_FLAG(definition->flags, _effect_must_be_deterministic_bit))
+			if (TEST_FLAG(effect_definition->flags, _effect_must_be_deterministic_bit))
 			{
 				visible = scenario_location_potentially_visible(&effect->location);
 			}
@@ -1120,7 +1120,7 @@ static void effect_update(long effect_index, real dt)
 
 #ifdef TAG_BUILD
 	{
-		effect_event_definition const *event_definition = TAG_BLOCK_GET_ELEMENT(&definition->events, effect->event_index, effect_event_definition);
+		effect_event_definition const *event_definition = TAG_BLOCK_GET_ELEMENT(&effect_definition->events, effect->event_index, effect_event_definition);
 		long particle_system_index = effect->first_particle_system_index;
 
 		while (particle_system_index != NONE)
@@ -1261,22 +1261,22 @@ static void effect_update(long effect_index, real dt)
 			{
 				short next_event_index;
 
-				if (TEST_FLAG(effect->flags, _effect_loop_bit) && effect->event_index == definition->loop_stop_index && definition->loop_start_index != NONE)
+				if (TEST_FLAG(effect->flags, _effect_loop_bit) && effect->event_index == effect_definition->loop_stop_index && effect_definition->loop_start_index != NONE)
 				{
-					next_event_index = definition->loop_start_index;
+					next_event_index = effect_definition->loop_start_index;
 				}
 				else
 				{
 					next_event_index = effect->event_index + 1;
 				}
 
-				while (next_event_index < definition->events.count &&
-					_real_random(effect_get_random_seed(effect->definition_index), THIS_FILE, 1588) < TAG_BLOCK_GET_ELEMENT(&definition->events, next_event_index, effect_event_definition)->skip_fraction)
+				while (next_event_index < effect_definition->events.count &&
+					_real_random(effect_get_random_seed(effect->definition_index), THIS_FILE, 1588) < TAG_BLOCK_GET_ELEMENT(&effect_definition->events, next_event_index, effect_event_definition)->skip_fraction)
 				{
 					next_event_index++;
 				}
 
-				if (next_event_index < definition->events.count)
+				if (next_event_index < effect_definition->events.count)
 				{
 					effect_set_event(effect_index, next_event_index);
 				}
@@ -1298,7 +1298,7 @@ static void effect_update(long effect_index, real dt)
 		else if (change_states)
 		{
 			short particles_index;
-			effect_event_definition const *event_definition = TAG_BLOCK_GET_ELEMENT(&definition->events, effect->event_index, effect_event_definition);
+			effect_event_definition const *event_definition = TAG_BLOCK_GET_ELEMENT(&effect_definition->events, effect->event_index, effect_event_definition);
 
 			SET_FLAG(effect->flags, _effect_in_duration_bit, true);
 			effect->event_time = 0.0f;
@@ -1337,8 +1337,8 @@ static void effect_update(long effect_index, real dt)
 
 static void effect_generate_particles(effect_datum *effect)
 {
-	effect_definition const *definition = effect_definition_get(effect->definition_index);
-	effect_event_definition const *event_definition = TAG_BLOCK_GET_ELEMENT(&definition->events, effect->event_index, effect_event_definition);
+	effect_definition const *effect_definition = effect_definition_get(effect->definition_index);
+	effect_event_definition const *event_definition = TAG_BLOCK_GET_ELEMENT(&effect_definition->events, effect->event_index, effect_event_definition);
 	real old_event_fraction = effect->last_event_fraction;
 	short particles_index;
 	real new_event_fraction = effect->event_duration > 0.0f ? effect->event_time / effect->event_duration : 1.0f;
@@ -1348,7 +1348,7 @@ static void effect_generate_particles(effect_datum *effect)
 		effect_particles_definition const *particles = TAG_BLOCK_GET_ELEMENT(&event_definition->particles, particles_index, effect_particles_definition);
 
 		if (particles->location_index >= 0 &&
-			particles->location_index < definition->locations.count &&
+			particles->location_index < effect_definition->locations.count &&
 			effect_part_allowed_by_disposition(TEST_FLAG(effect->flags, _effect_nonviolent_bit), particles->disposition))
 		{
 			short last_particle_count = (short)(effect->particles_counts[particles_index] * effect_evaluate_function_integral(particles->distribution_function, old_event_fraction));
@@ -1513,15 +1513,15 @@ static void effect_generate_particles(effect_datum *effect)
 static void effect_generate_parts(effect_datum *effect)
 {
 	short part_index;
-	effect_definition const *definition = effect_definition_get(effect->definition_index);
-	effect_event_definition const *event_definition = TAG_BLOCK_GET_ELEMENT(&definition->events, effect->event_index, effect_event_definition);
+	effect_definition const *effect_definition = effect_definition_get(effect->definition_index);
+	effect_event_definition const *event_definition = TAG_BLOCK_GET_ELEMENT(&effect_definition->events, effect->event_index, effect_event_definition);
 
 	for (part_index = 0; part_index < event_definition->parts.count; part_index++)
 	{
 		effect_part_definition const *part_definition = TAG_BLOCK_GET_ELEMENT(&event_definition->parts, part_index, effect_part_definition);
 
 		if (part_definition->location_index >= 0 &&
-			part_definition->location_index < definition->locations.count &&
+			part_definition->location_index < effect_definition->locations.count &&
 			part_definition->reference.index != NONE &&
 			effect_part_allowed_by_disposition(TEST_FLAG(effect->flags, _effect_nonviolent_bit), part_definition->disposition))
 		{

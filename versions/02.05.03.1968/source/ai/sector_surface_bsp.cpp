@@ -162,7 +162,7 @@ bool sector_generate_bsp2ds(pathfinding_data *pf_data, long *vertex_indices, boo
 		long ref_index = tag_block_add_element(&global_pathfinding_data->bsp2d_refs);
 		bsp2d_ref *ref = TAG_BLOCK_GET_ELEMENT(&global_pathfinding_data->bsp2d_refs, ref_index, bsp2d_ref);
 
-		ref->bsp2d_node_index = 0;
+		ref->index = 0;
 	}
 
 	create_edge_refs(pf_data, vertex_indices);
@@ -719,13 +719,13 @@ void bsp2d_node_split_edge(sector_link *link, small_collision_edge *edge, bool r
 
 	if (!BIT_VECTOR_TEST_FLAG(sector_valid_flags, surface_index0))
 	{
-		ref0->bsp2d_node_index = sector_index0;
+		ref0->index = sector_index0;
 		BIT_VECTOR_SET_FLAG(sector_valid_flags, surface_index0, true);
 	}
 
 	if (!BIT_VECTOR_TEST_FLAG(sector_valid_flags, surface_index1))
 	{
-		ref1->bsp2d_node_index = sector_index1;
+		ref1->index = sector_index1;
 		BIT_VECTOR_SET_FLAG(sector_valid_flags, surface_index1, true);
 	}
 }
@@ -754,21 +754,21 @@ void bsp2d_node_split_surface(real_point3d *point0, real_point3d *point1, long s
 
 	if (surface_index != NONE && !BIT_VECTOR_TEST_FLAG(sector_valid_flags, surface_index))
 	{
-		ref->bsp2d_node_index = node_index | BSP2D_NODE_FLAG;
+		ref->index = node_index | BSP2D_NODE_FLAG;
 		node->next_node_index = NONE;
 		BIT_VECTOR_SET_FLAG(sector_valid_flags, surface_index, true);
 	}
 	else
 	{
-		if (ref->bsp2d_node_index & BSP2D_NODE_FLAG)
+		if (ref->index & BSP2D_NODE_FLAG)
 		{
-			node->next_node_index = ref->bsp2d_node_index & ~BSP2D_NODE_FLAG;
+			node->next_node_index = ref->index & ~BSP2D_NODE_FLAG;
 		}
 		else
 		{
 			node->next_node_index = NONE;
 		}
-		ref->bsp2d_node_index = node_index | BSP2D_NODE_FLAG;
+		ref->index = node_index | BSP2D_NODE_FLAG;
 	}
 }
 
@@ -790,9 +790,9 @@ static void create_2dbsps(bool verbose)
 
 			surface_count++;
 			ref = TAG_BLOCK_GET_ELEMENT(&global_pathfinding_data->bsp2d_refs, surface_index, bsp2d_ref);
-			if (ref->bsp2d_node_index & BSP2D_NODE_FLAG)
+			if (ref->index & BSP2D_NODE_FLAG)
 			{
-				ref->bsp2d_node_index = create_surface_bsp2d_node(ref->bsp2d_node_index & ~BSP2D_NODE_FLAG) | BSP2D_NODE_FLAG;
+				ref->index = create_surface_bsp2d_node(ref->index & ~BSP2D_NODE_FLAG) | BSP2D_NODE_FLAG;
 			}
 		}
 	}
@@ -1036,7 +1036,7 @@ static void flood_fill_untouched_surfaces(bool verbose, pathfinding_data *pf_dat
 				{
 					error(_error_silent, "### WARNING: No suitable sector found for flood-filled surface (setting sector-ref to 0)\n");
 				}
-				TAG_BLOCK_GET_ELEMENT(&global_pathfinding_data->bsp2d_refs, surface_index, bsp2d_ref)->bsp2d_node_index = 0;
+				TAG_BLOCK_GET_ELEMENT(&global_pathfinding_data->bsp2d_refs, surface_index, bsp2d_ref)->index = 0;
 			}
 		}
 	}
@@ -1120,7 +1120,7 @@ static long flood_fill_untouched_surface(pathfinding_data *pf_data, long surface
 		bsp2d_ref *ref = (bsp2d_ref *)pathfinding_find_bsp2d_ref(pf_data, surface_index, object_index, bsp_reference);
 
 		match_assert(THIS_FILE, 1389, ref);
-		ref->bsp2d_node_index = sector_index;
+		ref->index = sector_index;
 		BIT_VECTOR_SET_FLAG(sector_valid_flags, surface_index, true);
 		number_of_flood_filled_surfaces++;
 	}

@@ -21,7 +21,7 @@ firing_position_ref actor_select_firing_position(long actor_index, firing_positi
 firing_position_ref actor_active_select_firing_position(long actor_index, firing_position_evaluation_context *evaluation_context, firing_position *best_firing_position, long *current_owner, path_state *area_path_state, bool *area_path_state_valid);
 short actor_get_available_firing_positions(long actor_index, firing_position *fp_array, long max_firing_positions, firing_position_evaluation_context *evaluation_context);
 bool firing_position_valid(long actor_index, firing_position_ref firing_position_index);
-firing_position_ref actor_change_firing_position(long actor_index, firing_position_ref firing_position_index, long previous_owner, path_state *cached_path_state, bool cached_path_state_valid);
+firing_position_ref actor_change_firing_position(long actor_index, firing_position_ref firing_position_index, long previous_owner, path_state *cached_path_state, bool cached_path_available);
 void actor_set_current_firing_position(long actor_index, firing_position_ref fpindex);
 void actor_discard_firing_position(long actor_index, firing_position_ref firing_position_index, bool temporary);
 bool actor_firing_position_discarded(long actor_index, firing_position_ref firing_position_index);

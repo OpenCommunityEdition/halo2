@@ -1687,7 +1687,7 @@ long collision_surface_get_sector(long surface_index, long object_index, unsigne
 			projection_axis = projection_from_vector3d(&real_plane.n);
 			sign = projection_sign_from_vector3d(&real_plane.n, projection_axis);
 			project_point3d(point, projection_axis, sign, &point2d);
-			sector_index = recursive_traverse_sector_bsp2d_node(bsp2d_ref->bsp2d_node_index, &point2d, pf_data);
+			sector_index = recursive_traverse_sector_bsp2d_node(bsp2d_ref->index, &point2d, pf_data);
 		}
 	}
 

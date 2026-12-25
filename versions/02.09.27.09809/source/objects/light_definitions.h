@@ -147,7 +147,7 @@ struct light_gel_parameters
 	tag_reference map;                            /* 'bitm' */
 	short specular_mask;
 	word pad;
-	real unused;
+	real runtime_aspect_ratio;
 };
 
 struct light_falloff_parameters

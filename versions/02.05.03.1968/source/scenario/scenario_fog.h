@@ -35,7 +35,7 @@ enum e_scenario_atmospheric_fog_camera_immersion_flags
 
 /* ---------- types */
 
-struct s_render_fog
+struct render_fog
 {
 	long mode;
 	real_rgb_color clear_color;
@@ -174,37 +174,5 @@ struct s_scenario_planar_fog_palette_entry
 struct location;
 
 /* ---------- prototypes */
-
-void scenario_fog_report(void);
-void scenario_fog_report_summary(void);
-void scenario_fog_report_verbose(void);
-real scenario_get_fog_at_point(location const *location, real_point3d const *camera_position, real_point3d const *point);
-void scenario_get_fog_vision_mode_hack(real maximum_distance, s_render_fog *result);
-void scenario_get_fog(long cluster_index, real_point3d const *camera_position, real_vector3d const *camera_forward, bool draw_sky, bool enabled, s_render_fog *result);
-void scenario_get_fog_bloom_override_gamma_settings(real *bloom_override_amount, real *bloom_override_gamma_power);
-void scenario_fog_idle(real dt);
-void scenario_fog_override_off(void);
-void scenario_fog_override_mode(long mode);
-void scenario_fog_mode_control(bool promote_none_to_sky_only, bool promote_all_to_planar, bool promote_sky_only_to_atmospheric, bool promote_immersed_to_planar);
-void scenario_fog_override_mode_off(void);
-void scenario_fog_override_atmospheric_fog(real maximum_density, char const *color_string, real minimum_distance, real maximum_distance);
-void scenario_fog_override_atmospheric_fog_off(void);
-void scenario_fog_override_secondary_fog(real maximum_density, char const *color_string, real minimum_distance, real maximum_distance);
-void scenario_fog_override_secondary_fog_off(void);
-void scenario_fog_override_sky_fog(real density, char const *color_string);
-void scenario_fog_override_sky_fog_off(void);
-void scenario_fog_override_planar_fog(real maximum_density, char const *color_string, real eye_offset_scale, real maximum_distance, real maximum_depth);
-void scenario_fog_override_planar_fog_off(void);
-void scenario_fog_override_planar_fog_plane(real i, real j, real k);
-void scenario_fog_override_planar_fog_plane_off(void);
-void scenario_fog_override_planar_max_atmospheric_depth(real maximum_atmospheric_depth);
-void scenario_fog_override_planar_max_atmospheric_depth_off(void);
-void scenario_fog_override_planar_eye_density(real eye_density);
-void scenario_fog_override_planar_eye_density_off(void);
-void scenario_fog_override_atmospheric_secondary_blend(real blend);
-void scenario_fog_override_atmospheric_secondary_blend_off(void);
-void scenario_fog_override_atmospheric_planar_blend(real blend);
-void scenario_fog_override_atmospheric_planar_blend_off(void);
-bool scenario_fog_override_is_active(bool planar_fog);
 
 #endif // __SCENARIO_FOG_H__

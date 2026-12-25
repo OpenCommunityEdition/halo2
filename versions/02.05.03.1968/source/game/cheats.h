@@ -53,7 +53,6 @@ struct cheat_globals
 
 /* ---------- prototypes */
 
-bool ice_cream_flavor_available(long flavor);
 void cheat_teleport_to_camera(void);
 bool cheats_process_gamepad(long user_index, gamepad_state const *gamepad);
 void cheats_initialize(void);
@@ -64,13 +63,8 @@ void cheats_load(void);
 void cheat_all_weapons(void);
 void cheat_all_powerups(void);
 void cheat_all_vehicles(void);
-void cheat_active_camouflage(bool enable);
-void cheat_active_camouflage_by_user(long user_index, bool enable);
-void cheat_drop_tag_name(char const *tag_name);
-bool cheat_drop_tag(unsigned long group_tag, char const *tag_path, bool local);
-void ice_cream_flavor_stock(long flavor);
-void game_arcani_unlock_stylus(long unused_game_value_that_probably_represents_hs_ticks);
-bool game_arcani_get_unlockability(void);
+void cheat_active_camouflage(void);
+void cheat_active_camouflage_by_user(long);
 
 /* ---------- globals */
 

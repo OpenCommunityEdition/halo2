@@ -144,6 +144,9 @@ struct s_scenario_weapon;
 
 /* ---------- types */
 
+union real_point3d;
+union real_vector3d;
+
 typedef c_flags<e_weapon_control_flags, unsigned short, k_weapon_control_flags_count> c_weapon_control_flags;
 
 struct weapon_barrel
@@ -275,75 +278,46 @@ struct weapon_interface_state
 
 /* ---------- prototypes */
 
-void weapons_fire_barrels(void);
-void weapon_fire_barrels(long weapon_index);
 long weapon_place(long weapon_index, s_scenario_weapon *scenario_weapon);
-bool weapon_new(long weapon_index, object_placement_data *data, bool *out_of_memory);
+bool weapon_new(long weapon_index);
 bool weapon_update(long weapon_index);
-bool weapon_compute_function_value(long weapon_index, string_id function, real *value, bool *active);
 string_id weapon_get_label(long weapon_index);
-bool weapon_handle_potential_inventory_item(long weapon_index, long item_index, long unit_index, long user_index, short *rounds_picked_up);
-void weapon_ready(long weapon_index, bool silent, bool immediate);
-void weapon_unready(long weapon_index);
-bool weapon_put_away(long weapon_index, bool silent, bool immediate);
-bool weapon_stop_put_away(long weapon_index);
-bool weapon_destroy_barrel(long weapon_index, long barrel_index);
-bool weapon_damage_barrel(long weapon_index, long barrel_index);
+bool weapon_handle_potential_inventory_item(long weapon_index, long item_index, long local_player_parent_index, short *rounds_picked_up);
+void weapon_ready(long weapon_index);
+bool weapon_put_away(long weapon_index, bool immediate);
 void weapon_owner_update(long weapon_index, c_weapon_control_flags control_flags, real primary_trigger);
 void weapon_build_weapon_interface_state(long weapon_index, weapon_interface_state *state);
-bool weapon_reloading(long weapon_index, long magazine_index);
-long weapon_get_rounds_loaded(long weapon_index, long magazine_index);
-long weapon_get_rounds_inventory(long weapon_index, long magazine_index, bool this_weapon_only);
-long weapon_get_rounds_total(long weapon_index, long magazine_index, bool this_weapon_only);
-bool weapon_take_inventory_rounds(long weapon_index, long magazine_index, long round_count);
-bool weapon_is_controlled_by_player(long weapon_index);
-void weapon_set_power(long weapon_index, real power);
-bool weapon_aim(long weapon_index, short barrel_index, real_point3d const *origin, real_point3d const *target_point, real *ballistic_arcing_fraction, bool lob, real_vector3d *result_aim_vector, real *result_ticks, real *result_distance, real *result_velocity, bool *result_linear);
+bool weapon_reloading(long weapon_index);
+bool weapon_aim(long weapon_index, short trigger_index, real_point3d const *origin, real_point3d const *target_point, bool lob, real_vector3d *result_aim_vector, real *result_ticks, real *result_distance, bool *result_linear);
 real weapon_estimate_time_to_target(long weapon_index, short barrel_index, real target_distance);
 bool weapon_can_be_fired(long weapon_index);
 bool weapon_useful(long weapon_index);
 real weapon_compute_movement_penalty(long weapon_index, bool forward, bool zoomed);
-bool weapon_can_zoom(long weapon_index);
-bool weapon_is_zoomable(long weapon_index);
 short weapon_rotate_zoom_level(long weapon_index, short zoom_level);
 real weapon_get_zoom_magnification(long weapon_index, short zoom_level);
-bool weapon_is_tracking(long weapon_index);
-bool weapon_is_looking_for_tracking_target(long weapon_index);
 bool weapon_must_be_readied(long weapon_index);
-bool weapon_counts_towards_inventory_limit(long weapon_index);
-short weapon_get_multiplayer_type(long weapon_index);
 bool weapon_prevents_melee_attack(long weapon_index);
-bool weapon_is_melee_only(long weapon_index);
-bool weapon_melee_attacks_with_primary_trigger(long weapon_index);
-bool weapon_prevents_sprinting(long weapon_index);
-bool weapon_prevents_driving(long weapon_index);
-bool weapon_prevents_gunning(long weapon_index);
 bool weapon_prevents_grenade_throwing(long weapon_index);
-bool weapon_reload(long weapon_index, long magazine_index);
 void weapon_stop_reload(long weapon_index);
 bool weapon_overcharged(long weapon_index);
-bool weapon_can_be_dual_wielded(long weapon_index);
-bool weapon_can_only_be_dual_wielded(long weapon_index);
-bool weapon_is_dual_wielded(long weapon_index);
-void weapon_steal_goodies(long weapon_index, long victim_weapon_index);
 void weapon_set_total_rounds(long weapon_index, short *rounds_array);
-void weapon_set_initial_rounds(long weapon_index, short magazine_index, short rounds_loaded, short rounds_total);
 void weapon_set_current_amount(long weapon_index, real current_amount);
-bool weapon_get_trigger_position(long weapon_index, short barrel_index, real_point3d *gun_position);
-bool weapon_action_can_be_interrupted(long weapon_index);
-void weapon_report_kill(long weapon_index, long object_index);
-bool weapon_is_busy(long weapon_index);
-bool weapon_is_age_based(long weapon_index);
-long weapon_get_owner_unit_index(long weapon_index);
-long weapon_get_owner_unit_inventory_index(long weapon_index);
-bool weapon_magazine_starting_continuous_reload(long weapon_index, short magazine_index);
-void weapon_hold_trigger_hs(long weapon_index, long trigger_index, bool hold);
-void weapon_barrel_fire(long weapon_index, short barrel_index);
-void weapon_barrel_recover(long weapon_index, short barrel_index);
-bool weapon_setup_first_person_emulation(long weapon_index, string_id state_name);
-void emulated_first_person_animation_callback(long user_param, real frame, s_animation_key_event const *key_event);
-void weapon_send_message_to_unit(long weapon_index, e_unit_messages unit_message);
-void weapon_precache_animations(long weapon_index, long player_index);
-bool weapons_aim_assist_targeting_is_valid_for_plasma_pistol_lock(s_aim_assist_targeting_result const *aim_assist_targeting);
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+struct real_orientation;
+
+void weapons_initialize(void);
+void weapons_initialize_for_new_map(void);
+void weapons_dispose_from_old_map(void);
+void weapons_dispose(void);
+void weapon_delete(long weapon_index);
+void weapon_owner_submit_reload_action(long weapon_index, short magazine_index);
+void weapon_export_function_values(long weapon_index);
+void weapon_preprocess_node_orientations(long weapon_index, real_orientation *node_orientations);
+void weapon_set_integrated_light_power(long weapon_index, real light_power);
+real weapon_get_field_of_view(long weapon_index, real default_field_of_view, short zoom_level);
+void weapon_melee_attack(long weapon_index);
+bool weapon_is_flag(long weapon_index);
 
 #endif // __WEAPONS_H__

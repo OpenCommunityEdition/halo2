@@ -17,9 +17,11 @@ enum
 
 /* ---------- forward declarations */
 
-struct s_damage_data;
+struct damage_data;
 
 /* ---------- types */
+
+struct damage_data;
 
 struct s_breakable_surface_definition
 {
@@ -33,33 +35,26 @@ struct s_breakable_surface_definition
 
 /* ---------- prototypes */
 
-bool breakable_surface_extant(long instanced_geometry_instance_index, long breakable_surface_index);
-void breakable_surface_damage(long instanced_geometry_instance_index, long breakable_surface_index, s_damage_data const *damage_data, long seed_surface_index);
+bool breakable_surface_extant(short breakable_surface_index);
+void breakable_surface_damage(short breakable_surface_index, damage_data const *damage_data, long seed_surface_index);
 byte const *breakable_surface_flags_get(long instanced_geometry_instance_index);
-void breakable_surface_damage_area_of_effect(s_damage_data const *damage_data);
+void breakable_surface_damage_area_of_effect(damage_data const *damage_data);
 void breakable_surfaces_initialize(void);
 void breakable_surfaces_dispose(void);
 void breakable_surfaces_initialize_for_new_map(void);
 void breakable_surfaces_dispose_from_old_map(void);
-void breakable_surfaces_initialize_for_new_structure_bsp(void);
-void breakable_surfaces_dispose_from_old_structure_bsp(void);
 void breakable_surfaces_reset(void);
 void breakable_surfaces_enable(bool enable);
-void breakable_surfaces_initialize_for_distributed_networking(void);
-long breakable_surface_group_get_entity_index(long group_index);
-long breakable_surface_group_get_entity_index(long instanced_geometry_instance_index, long breakable_surface_index);
-void breakable_surface_group_set_entity_index(long group_index, long entity_index);
-long breakable_surface_offset_get(long instanced_geometry_instance_index, long breakable_surface_index);
-long breakable_surface_group_get_index(long instanced_geometry_instance_index, long breakable_surface_index);
-void distributed_client_breakable_surface_damage_effect(long instanced_geometry_instance_index, long breakable_surface_index, s_damage_data const *damage_data, long seed_surface_index);
-long breakable_surface_local_index_from_group_index_and_offset(long group_index, long offset);
-bool breakable_surface_get_indicies(long simulation_breakable_surface_index, long *instanced_geometry_instance_index, long *breakable_surface_index);
-void breakable_surface_flags_set(long instanced_geometry_instance_index, long breakable_surface_index, bool value);
-bool breakable_surface_valid(long instanced_geometry_instance_index, long breakable_surface_index, long surface_index);
-void breakable_surfaces_detach_from_simulation(void);
 
 /* ---------- globals */
 
 extern bool breakable_surface_effect_enabled;
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+struct breakable_surface_datum;
+
+breakable_surface_datum *breakable_surface_get(short breakable_surface_index);
+s_breakable_surface_definition *breakable_surface_get(long breakable_surface_index);
 
 #endif // __BREAKABLE_SURFACES_H__

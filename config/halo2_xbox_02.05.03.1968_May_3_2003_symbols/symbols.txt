@@ -50,7 +50,7 @@ _IDirect3DDevice8_SetDepthClipPlanes@16 = 0x000418B0 rasterizer_xbox_main.obj
 ?rasterizer_profile_callback_function_gpu_shader_time@@YAXK@Z = 0x0005E880 rasterizer_profile.obj
 ?data_unprotect_all@@YAXPBUs_data_array@@@Z = 0x00061210 data.obj
 ?edit_text_fix_selection@@YAXPAUedit_text@@@Z = 0x00061F30 edit_text.obj
-?parse_string_state_recache_font_header@@YA_NPAUs_parse_string_state@@@Z = 0x00064080 draw_string.obj
+?parse_string_state_recache_font_header@@YA_NPAUparse_string_state@@@Z = 0x00064080 draw_string.obj
 ?unlock_rasterizer_text_data@@YAXXZ = 0x00064490 rasterizer_text.obj
 ?lock_rasterizer_text_data@@YAXXZ = 0x00064910 rasterizer_text.obj
 ?sound_cache_get_sound_base_address@@YAPAXJ@Z = 0x0006FF40 xbox_sound_cache.obj
@@ -67,7 +67,7 @@ _IDirect3DDevice8_SetDepthClipPlanes@16 = 0x000418B0 rasterizer_xbox_main.obj
 ?observer_collision_test_differential@@YA_NPBTreal_point3d@@0PBTreal_vector3d@@MPAM_N@Z = 0x00094940 observer.obj
 ?object_name_list_lookup@@YAJF@Z = 0x0009FD90 objects.obj
 ?director_choose_game_perspective@@YAXJ_N@Z = 0x000A2A30 director.obj
-?director_set_camera@@YAXJP6AXPAXPBUs_camera_control@@PAUs_observer_command@@@Z_N@Z = 0x000A2EC0 director.obj
+?director_set_camera@@YAXJP6AXPAXPBUcamera_control@@PAUobserver_command@@@Z_N@Z = 0x000A2EC0 director.obj
 ?render_debug_build_circle_points@@YAXMPATreal_point2d@@@Z = 0x000AC770 old_render_debug.obj
 ?render_debug_build_pill_points@@YAXPBTreal_point3d@@PBTreal_vector3d@@MPAT1@22222@Z = 0x000ADDA0 old_render_debug.obj
 ?build_height_matrix@@YAMPBTreal_point3d@@PBTreal_vector3d@@PAUreal_matrix4x3@@@Z = 0x000AE100 old_render_debug.obj
@@ -91,8 +91,8 @@ _IDirect3DDevice8_DrawPrimitiveUP@20 = 0x000CE770 rasterizer_xbox_dynamic_geomet
 ?compute_swizzle_masks@@YAXFFF@Z = 0x000DC560 rasterizer_swizzle.obj
 ?game_save@@YAXJ@Z = 0x000E2270 game_save.obj
 ?game_safe_to_save_internal@@YA_N_N@Z = 0x000E22B0 game_save.obj
-?close_file_callback@@YA?AW4e_async_completion@@PAUs_async_task@@@Z = 0x000E65A0 async_helpers.obj
-?get_file_size_callback@@YA?AW4e_async_completion@@PAUs_async_task@@@Z = 0x000E6670 async_helpers.obj
+?close_file_callback@@YA?AW4async_completion@@PAUasync_task@@@Z = 0x000E65A0 async_helpers.obj
+?get_file_size_callback@@YA?AW4async_completion@@PAUasync_task@@@Z = 0x000E6670 async_helpers.obj
 ?main_menu_launch_internal@@YAXW4e_main_menu_entry_point@@@Z = 0x000E80C0 main_game.obj
 ?main_time_vertical_blank_interrupt_handler@@YAXPBX@Z = 0x000E8A50 main_time.obj
 ?get_selected_color@@YAXPATreal_argb_color@@@Z = 0x000EB040 game_engine.obj
@@ -147,8 +147,8 @@ _IDirect3DDevice8_DrawPrimitive@16 = 0x00150E70 rasterizer_xbox_decals.obj
 ?add_feature@@YAXPAJ0J@Z = 0x001B1410 collision_bsp.obj
 ?bsp3d_test_pill_recursive@@YA_NPAUtest_pill_data@@J@Z = 0x001B1DD0 collision_bsp.obj
 ?sphere_test_vector@@YA_NPBTreal_point3d@@M0PBTreal_vector3d@@PAM@Z = 0x001B2AA0 collision_bsp.obj
-?translate_flying_to_orbiting@@YAXPAUs_flying_camera@@@Z = 0x001C5EE0 editor_flying_camera.obj
-?translate_orbiting_to_flying@@YAXPAUs_flying_camera@@@Z = 0x001C5F40 editor_flying_camera.obj
+?translate_flying_to_orbiting@@YAXPAUflying_camera@@@Z = 0x001C5EE0 editor_flying_camera.obj
+?translate_orbiting_to_flying@@YAXPAUflying_camera@@@Z = 0x001C5F40 editor_flying_camera.obj
 ?create_initial_device_groups@@YAXXZ = 0x001D3CA0 devices.obj
 ?recorded_animation_play_internal@@YA_NJFG@Z = 0x001DA8F0 recorded_animations.obj
 ?get_controlling_thread@@YAPAUanimation_thread@@JPAJ@Z = 0x001DB3E0 recorded_animations.obj
@@ -289,7 +289,7 @@ _DumpModeSeek = 0x0041F9B0 tif_dumpmode.obj
 _IDirect3DPalette8_Lock@12 = 0x00043810 rasterizer_xbox_main.obj
 ?rasterizer_profile_time_marker_execute@@YAXJJ_J@Z = 0x0005E4E0 rasterizer_profile.obj
 ?data_set_protection@@YAXPBUs_data_array@@J@Z = 0x00061250 data.obj
-?font_get_style@@YA?AW4e_font_id@@W41@F@Z = 0x00063310 draw_string.obj
+?font_get_style@@YA?AW4font_id@@W41@F@Z = 0x00063310 draw_string.obj
 ?observer_collision_test_with_t@@YA_NPBTreal_point3d@@0PAM_N@Z = 0x000947C0 observer.obj
 _IDirect3DDevice8_DrawPrimitive@16 = 0x000C6B50 rasterizer_xbox_submit.obj
 ?network_test_peer_updates@@YAXXZ = 0x000F88E0 network_globals.obj
@@ -360,7 +360,7 @@ _console_globals = 0x00888D78 console.obj size:0xA0C
 ?global_convex_hull3d_epsilon@@3MA = 0x007EFFA0 convex_hulls.obj size:0x4
 
 # cseries_errors.obj
-?error_globals@@3Us_error_global_data@@A = 0x00879827 cseries_errors.obj size:0x1
+?error_globals@@3Uerror_global_data@@A = 0x00879827 cseries_errors.obj size:0x1
 
 # damage.obj
 _global_debug_damage_object_index = 0x00ED7308 damage.obj size:0x4
@@ -370,7 +370,7 @@ _global_debug_damage_object_index = 0x00ED7308 damage.obj size:0x4
 
 # editor_flying_camera.obj
 _speed_multiples = 0x00716668 editor_flying_camera.obj size:0x14
-?default_distance@?1??translate_orbiting_to_flying@@YAXPAUs_flying_camera@@@Z@4MB = 0x007167A8 editor_flying_camera.obj size:0x4
+?default_distance@?1??translate_orbiting_to_flying@@YAXPAUflying_camera@@@Z@4MB = 0x007167A8 editor_flying_camera.obj size:0x4
 _speed = 0x007FA968 editor_flying_camera.obj size:0x4
 _unit_focus = 0x007FA96C editor_flying_camera.obj size:0x4
 _editor_camera_result = 0x00F6FE60 editor_flying_camera.obj size:0x3C
@@ -578,3 +578,4 @@ _xbox_sound_cache_globals = 0x00AA661C xbox_sound_cache.obj size:0xC
 
 # xbox_texture_cache.obj
 _xbox_texture_cache_globals = 0x00B28BC4 xbox_texture_cache.obj size:0x20
+?circular_queue_verify@@YAXPAUcircular_queue@@@Z = 0x00315CF0 circular_queue.obj

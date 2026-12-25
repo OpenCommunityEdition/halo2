@@ -14,25 +14,25 @@
 
 struct s_persisted_camera_data
 {
-	s_flying_camera camera_data;
+	flying_camera camera_data;
 	bool saved;
 };
 
 /* ---------- prototypes */
 
 /* The names are the wrong way round: the first one leaves the orbiting camera, the second one enters it. */
-void translate_flying_to_orbiting(s_flying_camera *camera);
-void translate_orbiting_to_flying(s_flying_camera *camera);
+void translate_flying_to_orbiting(flying_camera *camera);
+void translate_orbiting_to_flying(flying_camera *camera);
 
 /* ---------- globals */
 
 static real speed = 1.0f;
 static long unit_focus = NONE;
 static long const speed_multiples[] = { 1, 5, 20, 40, 100 };
-static s_observer_result editor_camera_result = { 0 };
+static observer_result editor_camera_result = { 0 };
 static bool is_scripted = false;
 static bool use_roll = false;
-static s_flying_camera *editor_camera = NULL;
+static flying_camera *editor_camera = NULL;
 static real_point3d unit_offset = { 0 };
 static short camera_mode = _editor_camera_flying;
 static s_persisted_camera_data persisted_cameras[NUMBER_OF_EDITOR_CAMERA_MODES] = { 0 };
@@ -101,7 +101,7 @@ bool editor_camera_get_scripted(void)
 	return is_scripted;
 }
 
-void translate_flying_to_orbiting(s_flying_camera *camera) // static, but nothing calls it yet
+void translate_flying_to_orbiting(flying_camera *camera) // static, but nothing calls it yet
 {
 	persisted_cameras[_editor_camera_orbiting].camera_data = *camera;
 	persisted_cameras[_editor_camera_orbiting].saved = true;
@@ -110,7 +110,7 @@ void translate_flying_to_orbiting(s_flying_camera *camera) // static, but nothin
 	editor_camera_set_unit_focus(unit_focus);
 }
 
-void translate_orbiting_to_flying(s_flying_camera *camera) // static, but nothing calls it yet
+void translate_orbiting_to_flying(flying_camera *camera) // static, but nothing calls it yet
 {
 	static real const default_distance = 1.0f;
 

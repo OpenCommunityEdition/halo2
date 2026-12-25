@@ -555,7 +555,6 @@ real_point3d *ai_debug_drawstack(void);
 void ai_debug_drawstack_setup(real_point3d const *drawstack_base);
 void ai_debug_select_squad(long squad_index);
 void ai_debug_select_actor(long squad_index, long actor_index);
-void ai_scripting_break_on_vocalization(string_id vocalization_name_id);
 
 #ifdef DEBUG
 void ai_debug_initialize_for_new_map(long game_state_proc_flags);
@@ -580,5 +579,34 @@ inline void ai_debug_initialize_for_new_map(long game_state_proc_flags)
 
 extern ai_debug_state ai_debug;
 extern actor_debug_info *actor_debug_array;
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+struct actor_datum;
+struct path_debug_storage;
+union real_argb_color;
+union real_point3d;
+
+void ai_debug_clear_storage(void);
+path_debug_storage *ai_debug_get_last_path(long actor_index);
+void ai_debug_teleport_to(char const *encounter_index);
+void ai_debug_select_zone(long zone_index);
+real_point3d *ai_debug_drawstack_offset(real height);
+void ai_debug_string(char const *string, short tab_count, short const *tabs, real_argb_color const *color);
+bool ai_debug_highlight_cluster(short index, real_argb_color const **highlight_color);
+void ai_debug_lineofsight_reset(void);
+char *ai_debug_describe_actor(long actor_index, long unit_index, bool include_squad, char *buffer, long bufsize);
+long ai_debug_get_this_actor(void);
+void ai_debug_vocalize(char const *speech_priority_name, char const *vocalization_type_name);
+void ai_debug_speak(char const *vocalization_type_name);
+void ai_debug_speak_list(char const *name);
+void ai_debug_communication_suppress(long name_count, char const **names);
+void ai_debug_communication_ignore(long name_count, char const **names);
+void ai_debug_communication_focus(long name_count, char const **names);
+void ai_debug_idle_look_clear(long actor_index);
+void ai_debug_idle_look_addprop(long prop_index, real distance);
+void render_command_scripts_helper(actor_datum *actor, long cs_index);
+void render_command_scripts(void);
+void debug_render_actor_errors(void);
 
 #endif // __AI_DEBUG_H__

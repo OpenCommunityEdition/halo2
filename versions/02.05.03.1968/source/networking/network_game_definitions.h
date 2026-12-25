@@ -115,7 +115,7 @@ enum e_session_game_start_status
 
 class c_bitstream;
 class c_network_session;
-struct s_game_variant;
+struct game_variant;
 struct s_network_session_membership;
 struct s_player_configuration;
 
@@ -218,24 +218,5 @@ struct s_network_squad_composition
 };
 
 /* ---------- prototypes */
-
-bool squad_status_decode_from_block(long block_size, void const *block_data, s_network_squad_status_data *status_data);
-bool matchmaking_is_squad_clan_based(s_network_session_membership const *session_membership, s_clan_identifier *out_clan_identifier, bool *out_has_non_clan_player, bool *out_has_multiple_clans);
-void matchmaking_calculate_best_possible_host(long current_host_peer_index, s_network_session_membership const *session_membership, long *out_peer_index, long *out_downstream_bandwidth_bps, long *out_upstream_bandwidth_bps, long *out_maximum_player_count);
-bool matchmaking_calculate_group_session_squad_composition(c_network_session const *session, s_network_squad_composition *composition);
-bool matchmaking_status_decode(c_bitstream *packet, s_network_matchmaking_status_data *status_data);
-void matchmaking_status_encode(c_bitstream *packet, s_network_matchmaking_status_data const *status_data);
-bool matchmaking_status_verify(s_network_matchmaking_status_data const *status_data);
-bool squad_status_decode(c_bitstream *packet, s_network_squad_status_data *status_data);
-void squad_status_encode(c_bitstream *packet, s_network_squad_status_data const *status_data);
-bool matchmaking_status_decode_from_block(long block_size, void const *block_data, s_network_matchmaking_status_data *status_data);
-bool squad_status_verify(s_network_squad_status_data const *status_data);
-void player_configuration_encode(c_bitstream *packet, s_player_configuration const *player);
-bool player_configuration_decode(c_bitstream *packet, s_player_configuration *player);
-void game_variant_encode(c_bitstream *packet, s_game_variant const *variant);
-bool game_variant_decode(c_bitstream *packet, s_game_variant *variant);
-void player_appearance_encode(c_bitstream *packet, s_player_appearance const *appearance);
-bool player_appearance_decode(c_bitstream *packet, s_player_appearance *appearance);
-long player_appearance_required_bits(void);
 
 #endif // __NETWORK_GAME_DEFINITIONS_H__

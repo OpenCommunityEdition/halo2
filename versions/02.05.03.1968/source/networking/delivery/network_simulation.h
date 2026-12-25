@@ -31,14 +31,14 @@ struct s_network_simulation_parameters
 	long bandwidth_limit_outgoing_buffer_kbytes;
 };
 
-class c_network_simulation_state
+class s_network_simulation_state
 {
 public:
-	c_network_simulation_state()
+	s_network_simulation_state()
 	{
 	}
 
-	~c_network_simulation_state()
+	~s_network_simulation_state()
 	{
 	}
 
@@ -86,11 +86,11 @@ public:
 
 	bool initialize_queue();
 	void destroy_queue();
-	static bool get_packet_delivery(s_network_simulation_parameters const *parameters, c_network_simulation_state *state, unsigned long current_timestamp, long packet_size_on_wire, bool incoming_packet, unsigned long *delivery_timestamp);
-	static void reset_simulation_state(s_network_simulation_parameters const *parameters, c_network_simulation_state *state, unsigned long current_timestamp);
-	static void update_simulation_state(s_network_simulation_parameters const *parameters, c_network_simulation_state *state, unsigned long current_timestamp);
-	static void start_latency_spike(s_network_simulation_parameters const *parameters, c_network_simulation_state *state, unsigned long current_timestamp);
-	static void start_loss_spike(s_network_simulation_parameters const *parameters, c_network_simulation_state *state, unsigned long current_timestamp);
+	static bool get_packet_delivery(s_network_simulation_parameters const *parameters, s_network_simulation_state *state, unsigned long current_timestamp, long packet_size_on_wire, bool incoming_packet, unsigned long *delivery_timestamp);
+	static void reset_simulation_state(s_network_simulation_parameters const *parameters, s_network_simulation_state *state, unsigned long current_timestamp);
+	static void update_simulation_state(s_network_simulation_parameters const *parameters, s_network_simulation_state *state, unsigned long current_timestamp);
+	static void start_latency_spike(s_network_simulation_parameters const *parameters, s_network_simulation_state *state, unsigned long current_timestamp);
+	static void start_loss_spike(s_network_simulation_parameters const *parameters, s_network_simulation_state *state, unsigned long current_timestamp);
 	long full_percentage() const;
 	bool empty() const;
 	bool could_add_packet(long packet_data_length) const;

@@ -2,8 +2,7 @@
 #define __MATERIALS_H__
 #pragma once
 
-/* ---------- headers */
-
+#include "tag_files/string_ids.h"
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
 #include "memory/static_arrays.h"
@@ -145,7 +144,6 @@ struct s_global_material_definition
 /* ---------- prototypes */
 
 s_global_material_definition *global_get_material(c_global_material_type type);
-c_global_material_type object_get_default_material(long object_index);
 c_global_material_type global_material_name_resolve(string_id name);
 s_global_material_definition *global_name_get_material(string_id name);
 
@@ -153,5 +151,14 @@ s_global_material_definition *global_name_get_material(string_id name);
 
 extern c_global_material_type const k_global_material_type_default;
 extern c_global_material_type const k_global_material_type_invalid;
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+struct s_global_material_index;
+
+s_global_material_index global_material_name_resolve_internal(s_game_globals *game_globals, string_id name);
+s_global_material_index global_old_material_get_material_index(short);
+s_global_material_definition *global_old_material_get_material(short);
+short global_material_index_get_old_material_type(s_global_material_index);
 
 #endif // __MATERIALS_H__

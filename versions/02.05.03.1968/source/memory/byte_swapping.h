@@ -44,10 +44,10 @@ struct byte_swap_definition
 
 /* ---------- prototypes */
 
-void byte_swap_data_explicit(char const *name, long size, byte_swap_code const *codes, long data_count, void *data);
-long byte_swap_codes_size(char const *name, byte_swap_code const *codes);
+void byte_swap_data_explicit(char const *name, long size, long const *codes, long data_count, void *data);
+long byte_swap_codes_size(char const *name, long const *codes);
 void byte_swap_data(byte_swap_definition *definition, void *data, long data_count);
-void byte_swap_memory(void *memory, long count, byte_swap_code code);
+void byte_swap_memory(void *memory, long count, long code);
 
 /* ---------- globals */
 

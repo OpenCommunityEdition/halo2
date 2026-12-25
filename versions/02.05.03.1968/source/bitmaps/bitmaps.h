@@ -219,8 +219,7 @@ short bitmap_format_get_bits_per_pixel(short format);
 bool bitmap_format_is_compressed(short format);
 unsigned long bitmap_format_to_a8r8g8b8(short format, void const *mipmap_address, long pixel_index);
 unsigned long bitmap_2d_get_pixel(bitmap_data const *bitmap, real_point2d const *point, real lod);
-void bitmap_cube_map_get_vector(bitmap_data const *bitmap, long face_index, long x, long y, real_vector3d *vector);
-unsigned long bitmap_cube_map_get_pixel(bitmap_data const *bitmap, real_vector3d const *vector, real lod);
+unsigned long bitmap_cube_map_get_pixel(bitmap_data const *, real_vector3d const *);
 void bitmap_3d_slice_extract(bitmap_data const *source_bitmap, short source_mipmap_index, short source_slice_index, bitmap_data *slice_bitmap);
 void bitmap_3d_slice_insert(bitmap_data const *slice_bitmap, bitmap_data *destination_bitmap, short destination_mipmap_index, short destination_slice_index);
 void bitmap_cube_map_face_extract(bitmap_data const *source_bitmap, short source_mipmap_index, short source_face_index, bitmap_data *face_bitmap);
@@ -236,11 +235,9 @@ long bitmap_size_get_mipmap_pixel_size(short width, short height, short depth, s
 long bitmap_size_get_total_pixel_size(short width, short height, short depth, short bitmap_format, short row_byte_alignment, short mipmap_count);
 void bitmap_byte_swap_pixels(bitmap_data *bitmap);
 bool bitmap_verify(bitmap_data const *bitmap, bool import);
-e_add_resource_result bitmap_write_to_cache(bitmap_data *bitmap, void *context, void *scratch_space, long scratch_space_size, e_add_resource_result (*write_function)(void *context, void const *data, long size, long *offset));
-bool bitmap_write_pixels_to_buffer(bitmap_data *bitmap, long mipmap_index, long buffer_size, void *buffer, long *pixels_size);
-bitmap_data *bitmap_2d_new(short width, short height, short mipmap_count_excluding_highest, short format, word flags);
-bitmap_data *bitmap_3d_new(short width, short height, short depth, short mipmap_count_excluding_highest, short format, word flags);
-bitmap_data *bitmap_cube_map_new(short width, short mipmap_count_excluding_highest, short format, word flags);
+bitmap_data *bitmap_2d_new(short width, short height, short mipmap_count, short format);
+bitmap_data *bitmap_3d_new(short width, short height, short depth, short mipmap_count, short format);
+bitmap_data *bitmap_cube_map_new(short width, short mipmap_count, short format);
 void bitmap_rebuild(bitmap_data *bitmap);
 void bitmap_changed(bitmap_data *bitmap);
 void bitmap_delete(bitmap_data *bitmap);
@@ -250,7 +247,6 @@ void *bitmap_cube_map_address(bitmap_data const *bitmap, short x, short y, short
 void *bitmap_mipmap_address(bitmap_data const *bitmap, short mipmap_index);
 long bitmap_get_pixel_data_size(bitmap_data const *bitmap);
 long bitmap_mipmap_get_row_pitch(bitmap_data const *bitmap, short mipmap_index);
-char const *bitmap_cache_usage_get_string(e_bitmap_cache_usage usage);
 
 /* ---------- inline code */
 

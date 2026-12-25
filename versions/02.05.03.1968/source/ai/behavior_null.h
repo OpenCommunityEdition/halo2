@@ -1,0 +1,17 @@
+#ifndef __BEHAVIOR_NULL_H__
+#define __BEHAVIOR_NULL_H__
+#pragma once
+
+/* ---------- types */
+
+struct behavior_state;
+
+/* ---------- prototypes/BEHAVIOR_NULL.CPP */
+
+short behavior_null_get_desire(long actor_index);
+short behavior_null_next(long actor_index, behavior_state *data, behavior_state *new_data);
+bool behavior_null_perform(long, behavior_state *);
+void behavior_null_update(long, behavior_state *);
+void behavior_null_control(long, behavior_state *);
+
+#endif // __BEHAVIOR_NULL_H__

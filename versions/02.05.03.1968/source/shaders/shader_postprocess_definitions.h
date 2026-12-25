@@ -47,7 +47,6 @@ struct s_shader_pass_postprocess_implementation_new;
 
 /* ---------- prototypes */
 
-void shader_initialize_for_game(void);
 s_shader_postprocess_definition_new const *shader_postprocess_definition_get(long definition_index);
 __forceinline long shader_get_pass_count(long shader_index, long level_of_detail, long render_layer);
 

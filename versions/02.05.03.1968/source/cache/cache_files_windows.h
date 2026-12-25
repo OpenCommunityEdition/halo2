@@ -24,7 +24,7 @@ enum e_cache_file_load_action
 	_cache_file_load_action_none = NONE
 };
 
-enum e_cache_file_status
+enum cache_file_status
 {
 	_cache_file_not_loaded = 0,
 	_cache_file_pending,
@@ -39,26 +39,28 @@ void cache_files_initialize(void);
 void cache_files_dispose(void);
 bool cache_file_open(char const *scenario_name, void *void_header);
 void cache_file_close(void);
-long cache_file_read_ex(long tag_index, long offset, long size, void *buffer, long volatile *bytes_read, bool volatile *completion_flag_reference, e_async_category category, e_async_priority priority);
 void cache_file_block_until_not_busy(void);
-bool cache_files_copy_map_start_only(char const *map_name, e_cache_file_load_action action);
-bool cache_files_copy_map(char const *map_name, e_cache_file_load_action action);
-void cache_files_copy_stop(char const *map_name);
-e_cache_file_load_action cache_files_get_load_action(char const *map_name);
-e_cache_file_status cache_files_get_file_status(char const *map_name);
-void cache_file_copy_texture_cache_termination_proc(void *ptr, void *user_data);
-void cache_file_map_clear_all_failures(void);
-char const *shared_database_type_get_string(e_shared_resource_database_type database_type);
+cache_file_status cache_files_get_file_status(char const *map_name);
 void cache_files_copy_do_work(void);
-bool cache_files_copy_in_progress(void);
-real cache_files_individual_map_progress(char const *map_name);
+bool cache_files_copy_in_progress(real *);
 void cache_files_copy_halt(void);
-long cache_file_get_maximum_size(e_scenario_type scenario_type);
 long cache_file_round_up_read_size(long size);
 
 /* ---------- globals */
 
 extern bool display_precache_progress;
 extern bool g_log_precache_progress;
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+struct cache_file_structure_bsp_header;
+struct cache_file_tags_header;
+
+void tags_header_register_vertex_buffers(cache_file_tags_header *);
+void tags_header_deregister_vertex_buffers(cache_file_tags_header *);
+void structure_bsp_header_register_vertex_buffers(cache_file_structure_bsp_header *structure_bsp_header);
+void structure_bsp_header_deregister_vertex_buffers(cache_file_structure_bsp_header *structure_bsp_header);
+// does not compile yet: bool cache_files_copy_start(char const *, cache_file_priority);
+void cache_files_copy_set_priority(bool);
 
 #endif // __CACHE_FILES_WINDOWS_H__

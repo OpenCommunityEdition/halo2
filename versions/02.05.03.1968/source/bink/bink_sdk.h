@@ -104,17 +104,6 @@ typedef void (RADLINK *BINKMEMFREE)(void *ptr);
 
 /* ---------- prototypes */
 
-RADEXPFUNC HBINK RADEXPLINK BinkOpen(char const *name, U32 flags);
-RADEXPFUNC void RADEXPLINK BinkClose(HBINK bnk);
-RADEXPFUNC S32 RADEXPLINK BinkDoFrame(HBINK bnk);
-RADEXPFUNC void RADEXPLINK BinkNextFrame(HBINK bnk);
-RADEXPFUNC S32 RADEXPLINK BinkWait(HBINK bnk);
-RADEXPFUNC S32 RADEXPLINK BinkCopyToBuffer(HBINK bnk, void *dest, S32 destpitch, U32 destheight, U32 destx, U32 desty, U32 flags);
-RADEXPFUNC void RADEXPLINK BinkGetSummary(HBINK bnk, BINKSUMMARY *sum);
-RADEXPFUNC void RADEXPLINK BinkGetRealtime(HBINK bnk, BINKREALTIME *run, U32 frames);
-RADEXPFUNC void RADEXPLINK BinkSetMemory(BINKMEMALLOC a, BINKMEMFREE f);
-RADEXPFUNC void RADEXPLINK BinkSetSoundTrack(U32 total_tracks, U32 *tracks);
-RADEXPFUNC void RADEXPLINK BinkSetMixBins(HBINK bnk, U32 trackid, U32 *mix_bins, U32 total);
 RADEXPFUNC S32 RADEXPLINK BinkSetSoundSystem(BINKSNDSYSOPEN open, U32 param);
 RADEXPFUNC BINKSNDOPEN RADEXPLINK BinkOpenDirectSound(U32 param);
 

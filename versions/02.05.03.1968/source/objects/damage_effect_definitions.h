@@ -128,7 +128,7 @@ struct s_rumble_frequency_definition
 	c_function_definition rumble_function;
 };
 
-struct s_rumble_definition
+struct rumble_definition
 {
 	s_rumble_frequency_definition rumble_frequencies[NUMBER_OF_RUMBLE_FREQUENCIES];
 };
@@ -202,7 +202,7 @@ struct s_damage_effect_player_response_definition
 	word type;
 	word pad;
 	screen_flash_definition screen_flash;
-	s_rumble_definition rumble;
+	rumble_definition rumble;
 	s_damage_effect_sound_effect_definition sound_effect;
 };
 

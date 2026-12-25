@@ -290,9 +290,11 @@ struct s_game_globals_havok_cleanup_resources
 
 /* ---------- prototypes */
 
-e_language get_map_language(void);
 real game_difficulty_get_value(short value_type);
 real game_difficulty_get_team_value(short value_type, short team_index);
-long game_globals_get_weapon(s_game_globals *globals, long weapon_index);
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+char const *material_get_name(short material_type);
 
 #endif // __GAME_GLOBALS_H__

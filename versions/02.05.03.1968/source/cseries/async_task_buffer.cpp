@@ -16,7 +16,7 @@ enum
 struct s_async_task_buffer_globals
 {
 	byte default_async_buffer[k_default_async_buffer_size];
-	s_async_task *async_buffer_task;
+	async_task *async_buffer_task;
 	void *active_buffer;
 	long active_buffer_size;
 	bool non_default_buffer_in_use;

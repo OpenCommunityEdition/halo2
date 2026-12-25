@@ -20,7 +20,7 @@ enum
 	RASTERIZER_TARGET_HEIGHT = 480
 };
 
-/* s_stencilshadow_control_info.shader_profile_mode */
+/* stencilshadow_control_info.shader_profile_mode */
 enum
 {
 	_shader_profile_mode_none = 0,
@@ -33,7 +33,7 @@ enum
 	_shader_profile_mode_layers_overdraw_z
 };
 
-/* s_stencilshadow_control_info.shadow_mode */
+/* stencilshadow_control_info.shadow_mode */
 enum
 {
 	_shadow_mode_shadow_buffer = 1
@@ -49,7 +49,7 @@ struct s_game_globals_rasterizer_data;
 
 /* ---------- types */
 
-struct s_stencilshadow_control_info
+struct stencilshadow_control_info
 {
 	bool debug;
 	bool debug_lights;
@@ -357,7 +357,7 @@ struct rasterizer_window_begin_parameters
 	real_rgb_color clear_color;
 	render_camera camera;
 	render_projection projection;
-	s_render_fog fog;
+	render_fog fog;
 	bool fog_valid;
 	render_screen_flash screen_flash;
 	render_screen_effect screen_effect;
@@ -493,22 +493,14 @@ void rasterizer_get_frame_bounds(rectangle2d *frame_bounds);
 __int64 rasterizer_get_vblank_index(void);
 void rasterizer_get_screen_bounds(rectangle2d *screen_bounds);
 void *rasterizer_get_default_bitmap_hardware_format(bitmap_data const *bitmap);
-bool rasterizer_get_is_pal(void);
-long rasterizer_get_vblank_rate(void);
-bool rasterizer_get_is_widescreen(void);
-double rasterizer_time_get(void);
-real rasterizer_time_get_cyclic(real phase, real period);
 void rasterizer_get_z_planes(real *z_near, real *z_far);
 bool rasterizer_screenshot_in_progress(void);
-real rasterizer_screenshot_mipmap_lod_bias(void);
-void rasterizer_globals_initialize(void);
-void rasterizer_globals_set_bounds(long x, long y, real scale);
 bool rasterizer_multiple_page_screenshot_in_progress(void);
 
 /* ---------- globals */
 
 extern s_rasterizer_debug_options rasterizer_debug_options;
-extern s_stencilshadow_control_info stencilshadow_control;
+extern stencilshadow_control_info stencilshadow_control;
 extern rasterizer_clip_planes rasterizer_clip_defaults;
 extern rasterizer_window_begin_parameters global_window_parameters;
 extern rasterizer_state global_rasterizer_state;
@@ -518,5 +510,9 @@ extern long g_rasterizer_window_stack_top;
 extern rasterizer_window_begin_parameters g_window_parameters_stack[2];
 extern rasterizer_scene_begin_parameters global_scene_parameters;
 extern rasterizer_frame_begin_parameters global_frame_parameters;
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+bool rasterizer_get_bloom_enabled(void);
 
 #endif // __RASTERIZER_GLOBALS_H__

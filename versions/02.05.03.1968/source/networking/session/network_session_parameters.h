@@ -65,7 +65,7 @@ struct s_network_session_parameters
 	unsigned __int64 game_instance;
 	dword random_seed;
 	long simulation_protocol;
-	s_game_variant game_variant;
+	game_variant game_variant;
 	wchar_t playlist_name[k_network_session_playlist_name_length];
 	bool initial_participants_exist;
 	game_machine_options initial_machines;

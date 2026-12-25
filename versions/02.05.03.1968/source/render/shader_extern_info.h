@@ -31,6 +31,4 @@ struct shader_extern_info
 
 /* ---------- prototypes */
 
-void initialize_default_shader_extern_info(shader_extern_info *info);
-
 #endif // __SHADER_EXTERN_INFO_H__

@@ -1,0 +1,54 @@
+#ifndef __SHELL_XBOX_H__
+#define __SHELL_XBOX_H__
+#pragma once
+
+/* ---------- headers */
+
+#include "cseries/cseries.h"
+
+/* ---------- constants */
+
+enum e_shell_user_query
+{
+	_shell_query_yes = 0,
+	_shell_query_yes_no,
+	_shell_query_yes_no_cancel,
+	_shell_query_message,
+	k_number_of_shell_user_queries
+};
+
+enum e_shell_user_choice
+{
+	_shell_user_cancel = 0,
+	_shell_user_no,
+	_shell_user_yes,
+	_shell_user_ok,
+	k_number_of_shell_user_choices
+};
+
+/* ---------- forward declarations */
+
+struct HINSTANCE__;
+struct HWND__;
+
+/* ---------- types */
+
+/* Left over from Windows: an Xbox has no windows, and all of it stays zero. */
+struct window_data
+{
+	HINSTANCE__ *hInstance;
+	HWND__ *hWnd;
+	HWND__ *hWndPresentTarget;
+	int nCmdShow;
+	void *MainWndProc;
+	char class_name[64];
+	char window_title[64];
+};
+
+/* ---------- prototypes */
+
+/* ---------- globals */
+
+extern window_data window_globals;
+
+#endif // __SHELL_XBOX_H__

@@ -116,30 +116,12 @@ struct s_sound_cache_file_gestalt_definition
 
 /* ---------- prototypes */
 
-void cache_file_sound_definitions_initialize_for_new_map(void);
-void cache_file_sound_definitions_dispose_from_old_map(void);
 s_sound_definition_playback_parameters const *sound_definition_get_playback_parameters(s_cache_file_sound_definition const *definition);
-s_sound_definition_playback_parameters *sound_definition_try_and_get_mutable_playback_parameters(s_cache_file_sound_definition *definition);
 s_sound_definition_scale_modifiers const *sound_definition_get_scale_modifiers(s_cache_file_sound_definition const *definition);
-long sound_pitch_range_get_natural_pitch(s_cache_file_sound_pitch_range const *pitch_range);
 s_sound_parameter_range_shorts const *sound_pitch_range_get_bend_bounds(s_cache_file_sound_pitch_range const *pitch_range);
 s_sound_parameter_range_shorts const *sound_pitch_range_get_runtime_bend_bounds(s_cache_file_sound_pitch_range const *pitch_range);
-string_id sound_pitch_range_get_name(s_cache_file_sound_pitch_range const *range);
-s_sound_promotion_parameters *sound_definition_try_and_get_promotion_parameters(s_cache_file_sound_definition *sound);
-s_platform_sound_playback_definition const *sound_definition_try_and_get_platform_playback(s_cache_file_sound_definition *sound);
-long sound_permutation_get_chunk_count(s_cache_file_sound_permutation const *permutation);
-real_decibel sound_permutation_get_gain_db(s_cache_file_sound_permutation const *permutation);
-s_cache_file_sound_definition_extra_info *sound_definition_try_and_get_extra_info(s_cache_file_sound_definition *sound);
-s_cache_file_sound_definition_extra_info *sound_definition_get_extra_info(s_cache_file_sound_definition *sound);
-unsigned long sound_pitch_range_get_runtime_permutation_flags(s_cache_file_sound_definition const *definition, s_cache_file_sound_pitch_range const *range);
-void sound_pitch_range_set_runtime_permutation_flags(s_cache_file_sound_definition const *definition, s_cache_file_sound_pitch_range const *range, unsigned long permutation_flags);
-long sound_definition_get_pitch_range_count(s_cache_file_sound_definition const *sound);
 s_cache_file_sound_pitch_range *sound_definition_get_pitch_range(s_cache_file_sound_definition *sound, long index);
-long sound_pitch_range_get_permutation_count(s_cache_file_sound_pitch_range const *range);
 s_cache_file_sound_permutation *sound_pitch_range_get_permutation(s_cache_file_sound_pitch_range *range, long index);
-s_sound_permutation_chunk *sound_permutation_get_chunk(s_cache_file_sound_permutation *permutation, long index);
-string_id sound_permutation_get_name(s_cache_file_sound_permutation const *permutation);
-real sound_permutation_get_skip_fraction(s_cache_file_sound_permutation const *permutation);
 
 /* ---------- globals */
 

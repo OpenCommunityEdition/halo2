@@ -85,7 +85,7 @@ struct s_unit_camera;
 
 /* ---------- types */
 
-struct s_unit_camera_info
+struct unit_camera_info
 {
 	long unit_index;
 	short seat_index;
@@ -137,29 +137,15 @@ void player_control_inhibit_buttons(long input_user_index, unsigned short button
 real evaluate_piecewise_linear_function(short count, real *const function, real x);
 long player_control_get_aiming_unit_index(long output_user_index);
 void player_control_set_unit_index(long user_index, long unit_index);
-real player_control_get_target_autoaim_level(long output_user_index);
 long player_control_get_target_object_index(long output_user_index);
-long player_control_get_target_player_index(long output_user_index);
-s_aim_assist_targeting_result const *player_control_get_targeting(long output_user_index);
-s_player_action_context const *player_control_get_action_context(long output_user_index);
-void player_control_set_external_action(long output_user_index, player_action const *action);
-void player_control_handle_weapon_added(long input_user_index, short weapon_inventory_index);
-void player_control_handle_weapon_put_away(long input_user_index, short weapon_set_index);
-void player_control_suppress_rotate_weapons(long input_user_index);
 void player_control_unzoom_all(void);
-void player_control_handle_deleted_object(long deleted_object_index);
 void player_control_action_test_reset(void);
 bool player_control_action_test_accept(void);
 bool player_control_action_test_cancel(void);
 bool player_control_action_test_action(void);
-void player_control_action_test_look_up_begin(void);
-void player_control_action_test_look_down_begin(void);
-void player_control_action_test_look_pitch_end(void);
 bool player_control_action_test_jump(void);
 bool player_control_action_test_primary_trigger(void);
-bool player_control_action_test_melee(void);
 bool player_control_action_test_grenade_trigger(void);
-bool player_control_action_test_vision_trigger(void);
 bool player_control_action_test_zoom(void);
 bool player_control_action_test_rotate_weapons(void);
 bool player_control_action_test_rotate_grenades(void);
@@ -171,18 +157,12 @@ bool player_control_action_test_look_relative_up(void);
 bool player_control_action_test_look_relative_down(void);
 bool player_control_action_test_start(void);
 bool player_control_action_test_back(void);
-bool player_control_action_test_lookstick_forward(void);
-bool player_control_action_test_lookstick_backward(void);
-void player0_controller_set_look_invert(bool invert);
-bool player0_controller_get_look_invert(void);
-bool player0_looking_up(void);
-bool player0_looking_down(void);
 void player_control_get_aiming_vector(long output_user_index, real_vector3d *aiming_vector);
 real player_control_get_field_of_view(long output_user_index);
 real_euler_angles2d const *player_control_get_facing_angles(long output_user_index);
-void player_control_get_unit_camera_info(long output_user_index, s_unit_camera_info *camera_info);
+void player_control_get_unit_camera_info(long output_user_index, unit_camera_info *camera_info);
 void player_control_permanent_impulse(long input_user_index, real_euler_angles2d const *delta);
-void player_control_update(real world_seconds_elapsed, real game_seconds_elapsed);
+bool player_control_update(real seconds_elapsed);
 short player_control_get_zoom_level(long output_user_index);
 void player_control_unzoom(long input_user_index);
 void player_control_set_facing(long input_user_index, real_vector3d const *forward);
@@ -191,5 +171,13 @@ void player_control_set_facing(long input_user_index, real_vector3d const *forwa
 
 extern bool force_player_crouching;
 extern bool force_player_walking;
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+long player_control_get_unit_index(long local_player_index);
+void player_control_set_unit_index_direct(long, long);
+long player_control_get_desired_weapon(long local_player_index, long unit_index);
+void player_control_set_desired_weapon(long unit_index, short desired_weapon_index);
+real player_control_get_autoaim_level(long local_player_index);
 
 #endif // __PLAYER_CONTROL_H__

@@ -48,4 +48,8 @@ void terminal_draw(void);
 
 extern bool g_terminal_render_enable;
 
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+void telnet_console_print(char *string);
+
 #endif // __TERMINAL_H__

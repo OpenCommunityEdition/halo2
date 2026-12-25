@@ -366,35 +366,17 @@ public:
 
 /* ---------- prototypes */
 
-void ai_vehicle_handle_driver_change(long vehicle_index);
-void ai_handle_deployed_turret(long actor_index, long deployed_object_index);
-void actor_handle_vehicle_entry(long actor_index, long vehicle_index);
-void actor_handle_vehicle_exit_start(long actor_index);
-void actor_handle_vehicle_exit(long actor_index, long vehicle_index, short seat_index, bool unused);
-void ai_player_handle_vehicle_entry(long player_index, long vehicle_index);
-void ai_player_handle_vehicle_exit(long player_index, long vehicle_index, short seat_index);
-void actor_get_desired_follow_range(long actor_index, long follow_unit_index, real *desired_distance_sq, real *max_distance_sq);
-bool pursuit_area_discarded(long prop_index, short zone_index, short area_index);
-bool behavior_stimulus_register(long actor_index, short behavior_index, short ticks, short desire, short parent_index, short target_behavior_index, short insertion_type);
 bool actor_executing(long actor_index, short behavior_index);
-long vehicle_player_occupant(long vehicle_index, long *player_unit_index);
-short actor_executing_layer(long actor_index, short behavior_index);
 short berserk_get_impulse(long actor_index, behavior_state *new_data);
 short behavior_decide_prioritized(long actor_index, short layer, behavior_state *new_state_data);
-bool behavior_flee_setup(flee_state_data *flee_data, long actor_index, long flee_from_actor_index, long ticks);
+bool behavior_flee_setup(flee_state_data *, long, long, long, short);
 bool behavior_change(long actor_index, short layer, short next, behavior_state *new_data);
-void behavior_update(long actor_index);
-void behavior_control(long actor_index);
 void action_selection(long actor_index);
 void mark_executing_behaviors(long actor_index);
 void behaviors_initialize(void);
-long behavior_build_condition_flags(long actor_index);
-long vehicle_get_ultimate_parent(long vehicle_index);
-void behavior_vehicle_setup_scripted(long vehicle_index, short seat_index, vehicle_state_data *data);
 short behavior_index_by_name(char *name);
 void behavior_vehicle_setup_impromptu(long vehicle_index, real attempt_distance, real continue_distance, vehicle_state_data *data);
 void behavior_formation_setup(long actor_index, short type, long ai_index, long point_ref, long point_ref_destination, formation_data *formation);
-void behavior_deploy_turret_setup(behavior_state *state, long cs_index);
 
 /* ---------- globals */
 
@@ -418,5 +400,18 @@ extern Primitive_behavior juggernaut_flurry_behavior;
 extern Primitive_behavior support_attack_behavior;
 extern Primitive_behavior swarm_attack_behavior;
 extern Primitive_behavior swarm_scatter_behavior;
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+struct actor_datum;
+struct custom_child_list;
+
+short construct_child_list(child_entry **actor_index, custom_child_list *behavior_index, child_entry *has_stimulus, short number_of_children_ref);
+void test_child_entry(long, child_entry *, short *, short *, behavior_state *);
+short behavior_find_layer(actor_datum *actor, short cur_layer, short child);
+void verify_behavior_hierarchy(void);
+void behavior_log_enter(char *type, short index, bool is_error);
+void behavior_log_display(void);
+void behavior_log_reset(void);
 
 #endif // __BEHAVIOR_H__

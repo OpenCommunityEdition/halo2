@@ -43,10 +43,13 @@ union real_point3d;
 
 /* ---------- prototypes */
 
-long bsp3d_test_point(bsp3d const *bsp, long node_index, real_point3d const *point);
-real_plane3d *bsp3d_get_plane_from_designator(bsp3d const *bsp, long plane_designator, real_plane3d *result);
-long bsp3d_clip_line_to_leaves(bsp3d const *bsp, long node_index, real_point3d const *p0, real_point3d const *p1, void (*handler)(real_point3d const *, real_point3d const *, long, void *), void *user_data);
-long bsp3d_clip_polygon_to_leaves(bsp3d const *bsp, long root_node_index, real_point3d const *vertices, short vertex_count, real epsilon, void (*handler)(real_point3d const *, short, long, long, void *), void *user_data);
-byte bsp3d_plane_test_point(real_plane3d const *plane, real_point3d const *point, real *d_reference);
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+long small_bsp3d_test_point(bsp3d const *, long, real_point3d const *);
+long large_bsp3d_test_point(bsp3d const *, long, real_point3d const *);
+long small_bsp3d_clip_line_to_leaves(bsp3d const *, long, real_point3d const *, real_point3d const *, void (*)(real_point3d const *, real_point3d const *, long, void *), void *);
+long large_bsp3d_clip_line_to_leaves(bsp3d const *, long, real_point3d const *, real_point3d const *, void (*)(real_point3d const *, real_point3d const *, long, void *), void *);
+long small_bsp3d_clip_polygon_to_leaves(bsp3d const *, long, real_point3d const *, short, real, void (*)(real_point3d const *, short, long, long, void *), void *);
+long large_bsp3d_clip_polygon_to_leaves(bsp3d const *, long, real_point3d const *, short, real, void (*)(real_point3d const *, short, long, long, void *), void *);
 
 #endif // __BSP3D_H__

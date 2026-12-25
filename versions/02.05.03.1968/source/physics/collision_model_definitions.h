@@ -60,7 +60,4 @@ struct collision_model_pathfinding_sphere
 
 /* ---------- prototypes */
 
-void collision_model_fixup(long collision_model_definition_index);
-void collision_model_flag_deterministic_nodes(long collision_model_definition_index, c_static_flags<k_maximum_collision_model_nodes> *flags);
-
 #endif // __COLLISION_MODEL_DEFINITIONS_H__

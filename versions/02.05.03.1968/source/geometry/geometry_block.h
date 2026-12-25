@@ -41,7 +41,6 @@ struct geometry_block_info;
 
 bool geometry_block_info_valid(geometry_block_info const *block_info);
 void geometry_section_reconstruct_from_block(geometry_block_info const *block_info, long block_data_size, byte const *block_data);
-bool geometry_section_block_in_use(geometry_block_info const *block_info, long block_data_size, byte const *block_data);
 void geometry_section_release_block(geometry_block_info const *block_info, long block_data_size, byte const *block_data);
 bool geometry_section_verify_block(geometry_block_info const *block_info, long block_data_size, byte const *block_data);
 

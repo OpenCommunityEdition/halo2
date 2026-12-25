@@ -83,7 +83,7 @@ struct ai_profile_state
 
 /* ---------- prototypes */
 
-void ai_profile_display(char *textbuffer, long textbuffer_size);
+void ai_profile_display(char *string);
 short ai_profile_change_render_spray(void);
 void ai_profile_render(void);
 void ai_profile_initialize(void);

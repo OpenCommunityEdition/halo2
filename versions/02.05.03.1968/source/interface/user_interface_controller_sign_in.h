@@ -30,7 +30,7 @@ public:
 
 	void begin(e_controller_index controller_index);
 	void set_player_profile(long player_profile_index);
-	void set_player_profile_explicit(s_player_profile *profile, long player_profile_index);
+	void set_player_profile_explicit(player_profile *profile, long player_profile_index);
 	long get_player_profile();
 	void set_live_account(_XONLINE_USER const *online_user);
 	void get_live_account(_XONLINE_USER *online_user);
@@ -55,7 +55,7 @@ private:
 
 	e_controller_index m_controller_index;
 	long m_player_profile_index;
-	s_player_profile m_player_profile;
+	player_profile m_player_profile;
 	_XONLINE_USER m_online_user;
 	byte m_passcode[XONLINE_PASSCODE_LENGTH];
 	void (*m_completion_callback)(e_controller_index, bool);

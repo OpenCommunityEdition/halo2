@@ -88,20 +88,4 @@ struct s_clan_member
 
 /* ---------- prototypes */
 
-dword online_clan_build_magical_flags_for_someone_who_sent_us_a_clan_invite(void);
-void online_clan_enumerate_for_user(long task_index, long *count, s_xuid *const clan_xuids);
-void online_clan_get_details(long task_index, s_xuid const *clan_xuid, s_online_clan *clan);
-void online_clan_member_get_details(long task_index, s_xuid const *member_xuid, s_clan_member *member_data);
-bool online_clan_member_has_sent_recruitment_message(s_clan_member const *member);
-bool online_clan_member_is_recruit(s_clan_member const *member);
-void online_clan_members_enumerate(long task_index, long *count, s_xuid *const member_list);
-long online_clan_members_get(e_controller_index controller, s_xuid const *clan_xuid);
-long online_user_get_clans(e_controller_index controller, s_xuid const *player_xuid);
-long online_clan_remove(e_controller_index controller, s_xuid const *clan_xuid, s_xuid const *member_xuid);
-long online_clan_delete(e_controller_index controller, s_xuid const *clan_xuid);
-long online_clan_create(e_controller_index controller, s_online_clan_data const *clan_data);
-long online_clan_update(e_controller_index controller, s_xuid const *clan_xuid, s_online_clan_data const *clan_data);
-long online_clan_answer_membership_request(e_controller_index controller, s_xuid const *clan_xuid, e_online_peer_reply reply);
-long online_clan_member_set_details(e_controller_index controller, s_xuid const *clan_xuid, s_clan_member const *member_data);
-
 #endif // __ONLINE_CLAN_XBOX_H__

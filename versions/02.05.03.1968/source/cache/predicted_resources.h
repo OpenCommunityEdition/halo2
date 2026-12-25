@@ -128,26 +128,24 @@ public:
 	static long m_num_of_requested_geometry_blocks_last_frame;
 	static cinematic_geometry_prediction_entry *m_cinematic_prediction_scripts_buffer;
 	static long m_num_of_cinematic_prediction_entries;
-	static s_status_line m_status_lines[k_number_of_predicted_resource_types];
+	static status_line m_status_lines[k_number_of_predicted_resource_types];
 };
 
 /* ---------- prototypes */
 
-long hs_get_prediction_ticks_ahead(void);
-void hs_predict_model_section(long render_model_index, long section_index);
-void hs_predict_structure_section(short structure_bsp_index, long section_index, bool is_instance);
-void hs_predict_lightmap_bucket(short structure_bsp_index, long bucket_index);
-void hs_predict_bitmap(long bitmap_group_index, long bitmap_index);
-bool predicted_resources_precache_all(tag_block *predicted_resources);
-bool predicted_resources_precache_low(tag_block *predicted_resources);
-bool predicted_resources_precache_important(tag_block *predicted_resources);
 void predicted_resources_initialize(void);
 void predicted_resources_dispose(void);
 void predicted_resources_initialize_for_new_map(void);
 void predicted_resources_dispose_from_old_map(void);
 void predicted_resources_initialize_for_new_structure_bsp(void);
 void predicted_resources_dispose_from_old_structure_bsp(void);
-void predicted_resources_predict_item_bitmaps(tag_block const *item_bitmaps);
-bool find_cache_block(geometry_block_info *block_info, long *render_model_index, long *section_index, bool *is_instance, long *lightmap_bucket_index);
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+struct structure_bsp;
+struct tag_block;
+
+void predicted_resources_precache(tag_block *predicted_resources);
+long predicted_resources_get_global_scenario_structure_bsp_block_index(structure_bsp *);
 
 #endif // __PREDICTED_RESOURCES_H__

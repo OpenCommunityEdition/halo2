@@ -220,18 +220,8 @@ char *csstrtok(char *s, char const *delimiters, bool skip_multiple_delimiters, c
 char *csnzappendf(char *buffer, unsigned int size, char const *format, ...);
 unsigned long string_to_tag(char const *s);
 unsigned long string_hash(char const *s);
-e_language get_current_language(void);
-char const *get_language_suffix(e_language language);
-char const *get_current_language_suffix(void);
-char const *get_language_display_name(e_language language);
-void get_localized_data_directory_name(e_language language, char *buffer, long count);
-e_region get_current_region(void);
-unsigned long get_xbox_region_from_e_region(e_region region);
-e_region get_e_region_from_xbox_region(unsigned long xbox_region);
 #ifdef DEBUG
 void stack_check_initialize(void);
-void stack_check_trigger(byte *caller, long bytes_exceeded, long bytes_requested);
-byte *check_stack(byte *caller, byte *stack_pointer, unsigned long size);
 #else
 #define stack_check_initialize()
 #endif
@@ -293,6 +283,10 @@ extern char temporary[256];
 extern bool g_catch_exceptions;
 extern char const g_zero_buffer[256];
 extern bool g_halt_on_stack_overflow;
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+char *csprintf(char *buffer, char const *format, ...);
 
 /* ---------- inline code */
 

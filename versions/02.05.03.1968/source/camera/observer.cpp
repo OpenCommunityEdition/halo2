@@ -27,12 +27,12 @@ struct s_observer_derivative
 struct s_observer
 {
 	long header_signature;
-	s_observer_command *pending_command;
-	s_observer_command last_command;
+	observer_command *pending_command;
+	observer_command last_command;
 	bool updated_for_frame;
 	bool first_command;
 	bool is_relative;
-	s_observer_result result;
+	observer_result result;
 	union
 	{
 		struct

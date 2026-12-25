@@ -268,51 +268,40 @@ struct squad_area_iterator
 
 /* ---------- prototypes */
 
-void squad_create(long squad_index, short scripted_starting_location_index, short count, bool callback, bool run_garbage_collection);
-void squad_area_iterator_new(squad_area_iterator *iterator, short squad_index, short area_type_flags, short area_type);
+void squad_create(long);
+void squad_area_iterator_new(squad_area_iterator *, short, bool);
 short squad_area_iterator_next(squad_area_iterator *iterator);
 orders_definition *squad_get_orders(squad_datum *squad);
 bool squad_valid_orders(squad_datum *squad);
-void starting_location_new(actor_starting_location_definition *starting_location);
 void squadless_attach_actor(long actor_index);
 void squadless_detach_actor(long actor_index);
 void squad_attach_actor(long actor_index, short squad_index, bool has_previous_team);
 void squad_detach_actor(long actor_index, bool died);
 void squad_update_status(long squad_index);
-void major_upgrade_chance(long character_definition_index, short upgrade_type, bool *force_major, bool *is_random, real *random_chance);
 bool squad_consider_major_upgrade(short squad_index, real upgrade_chance);
-void actor_update_squad_status(long actor_index);
 void squads_initialize(void);
 void squads_dispose(void);
 void squads_initialize_for_new_map(void);
 void squads_dispose_from_old_map(void);
 void squads_create_for_new_map(void);
 void squads_update(void);
-void squads_handle_deleted_unit(long deleted_object_index);
 void squad_iterator_new(squad_iterator *iterator);
 squad_datum *squad_iterator_next(squad_iterator *iterator);
 void squad_actor_iterator_new(squad_actor_iterator *iterator, long squad_index);
 actor_datum *squad_actor_iterator_next(squad_actor_iterator *iterator);
-bool squad_runtime_within_structure_bsp(long squad_index);
+bool squad_runtime_within_structure_bsp(long, structure_bsp *);
 short squad_get_runtime_structure_bsp_reference_index(long squad_index);
 void squad_set_runtime_structure_bsp_reference_index(long squad_index, short bsp_index);
 void squad_force_deactivate(long squad_index);
 void squad_remove_vehicle(long squad_index, long vehicle_index);
-bool squad_verify_script_references(long squad_index, bool suppress_errors);
-bool squad_arrived(long squad_index);
-bool squad_in_vehicles(long squad_index);
 void squad_group_squad_iterator_new(squad_group_squad_iterator *iterator, long squad_group_index);
 squad_datum *squad_group_squad_iterator_next(squad_group_squad_iterator *iterator);
-bool squad_ancestor_of_squad_group(long squad_index, long squad_group_index);
 void squad_set_deaf(long squad_index, bool deaf);
 void squad_set_blind(long squad_index, bool blind);
-void squad_vehicle_change_squad(long vehicle_index, long squad_index);
-void ai_handle_squad_placement(long squad_index);
 void squads_update_dirty_status(void);
 void squad_load_in_squad(long child_squad_index, long parent_squad_index);
 void squad_change_orders(long squad_index, short order_index, bool locked);
 void hierarchical_set_orders(long squad_group_index, short order_index);
-real squad_adoption_distance_to_actor(long squad_index, long actor_index, short type);
 long squad_get_by_name(char const *squad_name);
 long squad_get_by_name(scenario *scenario, char const *squad_name);
 long squad_group_get_by_name(char const *squad_group_name);
@@ -328,5 +317,41 @@ void squad_group_debug_print_orders(long squad_group_index, short new_order_inde
 extern s_data_array *squad_data;
 extern s_data_array *squad_group_data;
 extern c_static_flags<k_behavior_names_count> style_all;
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+struct squad_group_iterator;
+struct structure_bsp;
+
+void squads_build_hierarchy(void);
+void squad_new(squad_definition *squad_definition);
+void squad_group_new(squad_group_definition *squad_group_definition);
+short squad_placement_find_seat(long, short, short *);
+long squad_placement_find_vehicle(short vehicle_palette_index, short seat_type, long vehicle_list, short *vehicle_seat_index);
+void squads_test_activation(void);
+void squad_update_activation_cluster_bit_vector(long, bool, long, unsigned long const *);
+void squad_groups_test_activation(void);
+void squad_group_test_activation(long squad_group_index);
+void squad_groups_update_status(void);
+void squad_group_update_status(long squad_group_index);
+void squads_update_orders(void);
+void squad_group_update_orders(long squad_group_index, long forced_order_index);
+void squad_update_orders(long squad_index, long forced_order_index);
+void squad_group_change_order(long squad_group_index, short order_index, bool locked);
+void hierarchical_set_orders_helper(long squad_group_index, short order_index, bool root);
+bool squad_group_valid_orders(squad_group_datum *squad_group);
+orders_definition *squad_group_get_orders(squad_group_datum *squad_group);
+void squad_stand_down(long);
+void squad_control_actors(long);
+bool squad_force_activate(long squad_index);
+void squad_timer_expire(long);
+bool squad_starting_within_structure_bsp(long squad_index, structure_bsp *structure_bsp);
+void squads_unit_died(long);
+void calculate_dynamic_areas(long squad_index, long order_index);
+void squad_group_iterator_new(squad_group_iterator *iterator);
+squad_group_datum *squad_group_iterator_next(squad_group_iterator *iterator);
+void squad_group_add_group_child(long parent_index, long child_index);
+void squad_group_add_leaf_child(long parent_index, long child_index);
+void debug_print_orders(char *name, long old_order_index, long new_order_index);
 
 #endif // __SQUADS_H__

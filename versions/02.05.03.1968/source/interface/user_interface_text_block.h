@@ -51,10 +51,10 @@ public:
 	virtual c_user_interface_text *get_text() = 0;
 
 	void setup_from_tag_block(short tag_block_index, s_text_block_reference *tag_block);
-	void setup_without_tag_block(short flags, short animation_index, real_argb_color const *text_color, e_font_id font, rectangle2d const *bounds);
+	void setup_without_tag_block(short flags, short animation_index, real_argb_color const *text_color, font_id font, rectangle2d const *bounds);
 	void compute_caret_bounds(rectangle2d const *window_bounds, short caret_index, rectangle2d *caret_bounds);
 	void compute_text_bounds(rectangle2d const *window_bounds, rectangle2d *text_bounds);
-	void set_font(e_font_id font);
+	void set_font(font_id font);
 	void set_string(wchar_t const *string);
 	void set_string_if_precached(wchar_t const *string);
 	void set_string_from_string_id(string_id id);

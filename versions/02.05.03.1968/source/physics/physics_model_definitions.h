@@ -612,9 +612,20 @@ private:
 /* ---------- prototypes */
 
 void physics_model_fixup(long physics_model_definition_index, bool vtables_only);
-string_id physics_model_compute_best_material_rigid_body(long physics_model_index, long rigid_body_index, c_global_material_type *global_material_type);
-void update_physics_referenced_object_to_minimum_reference_count(hkReferencedObject const *object);
-s_physics_model_constraint_bodies *physics_model_constraint_reference_get_constraint_bodies(s_physics_model_definition *physics_model_definition, s_physics_model_constraint_reference const *reference);
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+struct hkConvexVerticesShape;
+class hkShape;
+class hkVector4;
+
+hkShape *physics_model_fixup_shape_pointer(s_physics_model_definition const *physics_model, hkShape const *shape);
+hkShape *physics_model_get_shape_from_type_and_index(s_physics_model_definition const *physics_model, short shape_type, short shape_index);
+hkShape const *shape_pointer_from_type_and_index(short shape_type, short shape_index);
+short shape_type_from_pointer(hkShape const *shape);
+short shape_index_from_pointer(hkShape const *shape);
+void hkDeallocateChunk(hkConvexVerticesShape::FourVectors *data, int count, HK_MEMORY_CLASS memory_class);
+void hkDeallocateChunk(hkVector4 *data, int count, HK_MEMORY_CLASS memory_class);
 
 /* ---------- inline code */
 

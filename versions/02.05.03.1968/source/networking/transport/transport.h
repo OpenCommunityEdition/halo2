@@ -86,11 +86,12 @@ struct s_transport_secure_address
 
 void transport_initialize(void);
 void transport_dispose(void);
-void transport_reset(void);
-void transport_register_transition_functions(transport_startup_function startup_func, transport_shutdown_function shutdown_func, transport_reset_function reset_func, void *context);
-bool transport_available(void);
 void transport_global_update(void);
 long transport_get_packet_overhead(long transport_type);
 long transport_get_packet_maximum_payload(long transport_type);
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+bool transport_network_available(void);
 
 #endif // __TRANSPORT_H__

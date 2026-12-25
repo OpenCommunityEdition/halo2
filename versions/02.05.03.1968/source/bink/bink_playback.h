@@ -31,17 +31,13 @@ enum
 
 void bink_playback_initialize(void);
 void bink_playback_dispose(void);
-void bink_playback_prepare_for_game_state_load(long game_state_flags);
 bool bink_playback_active(void);
 bool bink_playback_ui_rendering_inhibited(void);
 void bink_playback_update(void);
 void bink_playback_render(void);
-void bink_notify_load_masking_complete(void);
 void bink_playback_start(char const *full_pathname, unsigned long flags);
 bool bink_playback_in_progress(void);
-long bink_playback_time_left_hs_ticks(void);
 void bink_playback_stop(void);
-void play_credits_movie(void);
 void play_bink_movie(char const *name);
 
 /* ---------- globals */

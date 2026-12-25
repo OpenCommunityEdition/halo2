@@ -172,10 +172,7 @@ bool bit_vector_and(long count, unsigned long const *v0, unsigned long const *v1
 void bit_vector_or(long count, unsigned long const *v0, unsigned long const *v1, unsigned long *result);
 void bit_vector_not(long count, unsigned long const *vector, unsigned long *result);
 long bit_vector_count_bits(unsigned long const *vector, long count);
-long bit_vector_lowest_bit_set(unsigned long const *vector, long count);
 long bit_vector_highest_bit_set(unsigned long const *vector, long count);
-long lowest_bit_set(unsigned long flags);
-long highest_bit_set(unsigned long flags);
 
 /* ---------- globals */
 

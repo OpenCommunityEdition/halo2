@@ -40,7 +40,6 @@ struct hs_debug_data_definition
 
 /* ---------- prototypes */
 
-void hs_handle_deleted_object(long object_index);
 void render_debug_scripting(void);
 void render_debug_trigger_volumes(void);
 long hs_runtime_evaluate(long expression_index, bool display_expression_result);
@@ -55,11 +54,7 @@ void hs_runtime_dispose_from_old_map(void);
 void hs_runtime_dispose(void);
 void hs_runtime_reset_time(long previous_time);
 void hs_runtime_update(void);
-bool hs_runtime_initialized(void);
-bool hs_runtime_safe_to_gc(void);
-void hs_runtime_dirty(void);
 bool hs_can_cast(short actual_type, short desired_type);
-void hs_runtime_require_gc(void);
 void hs_evaluate_begin(short function_index, long thread_index, bool initialize);
 void hs_evaluate_begin_random(short function_index, long thread_index, bool initialize);
 void hs_evaluate_if(short function_index, long thread_index, bool initialize);
@@ -98,5 +93,10 @@ inline hs_syntax_node *hs_syntax_get(long index)
 	hs_syntax_node *result = DATUM_GET(g_hs_syntax_data, index, hs_syntax_node);
 	return result;
 }
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+void hs_evaluate_debug_string(short function_index, long thread_index, bool initialize);
+long hs_cast(long thread_index, short actual_type, short desired_type, long value);
 
 #endif // __HS_RUNTIME_H__

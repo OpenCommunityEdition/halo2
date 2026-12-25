@@ -28,16 +28,16 @@ struct s_rendered_geometry;
 
 /* ---------- prototypes */
 
+struct render_animation;
+struct render_lighting;
+
 void widgets_initialize(void);
 void widgets_initialize_for_new_map(void);
 void widgets_dispose_from_old_map(void);
 void widgets_dispose(void);
 void widgets_delete(long object_index);
-void widget_delete_type_datum(long object_index, long type_datum_index);
 bool widgets_need_lighting(long widget_index);
-bool widgets_render_build_default(long shader_index, short collection_type, long level_of_detail, long render_layer, long pass_index, long user_data, s_rendered_geometry *rendered_geometry);
-void widgets_submit(short collection_type, long object_index, unsigned long flags);
-void widgets_render(long object_index);
+void widgets_render(long object_index, render_lighting const *lighting, render_animation const *animation);
 void widgets_update(real dt);
 void widgets_new(long object_index);
 

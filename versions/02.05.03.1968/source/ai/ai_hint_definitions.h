@@ -167,27 +167,4 @@ struct user_hint_data
 
 /* ---------- prototypes */
 
-bool ai_hint_find_hoist_marker(long actor_index, long object_index, real radius, object_marker *marker_ref, real_point3d *point_ref);
-bool ai_hint_find_mount_marker(long actor_index, long object_index, real radius, object_marker *marker_ref, real_point3d *point_ref);
-bool ai_hint_find_vault_marker(long actor_index, long object_index, real radius, object_marker *marker_ref, real_point3d *point_ref);
-real ai_hint_get_jump_velocity(short height_index);
-bool ai_hint_hoist_range_valid(real_point3d const *source, real_point3d const *target, special_movement const *movement);
-bool ai_hint_vault_range_valid(real_point3d const *source, real_point3d const *target, special_movement const *movement);
-real ai_hint_get_max_jump_down_height(short height_index);
-void debug_hints_movement(long actor_index);
-void ai_render_hints(void);
-void ai_render_object_hints(bool active_only);
-void ai_render_object_properties(void);
-void ai_render_user_hints(void);
-bool ai_hint_marker_valid(object_marker *marker);
-short ai_hint_get_vault_markers(long object_index, object_marker *markers, short max_vault_hints, short movement_flags);
-short ai_hint_get_mount_markers(long object_index, object_marker *markers, short max_mount_hints, short movement_flags);
-short ai_hint_get_hoist_markers(long object_index, object_marker *markers, short max_hoist_hints, short movement_flags);
-bool ai_hint_test_jump(real_point3d *point0, real_point3d *point1, real_point3d *point2, real_point3d *point3, short jump_height);
-bool user_hint_get_maneuver_point(long actor_index, path_state *state, pathfinding_data const *pf_data, long hint_index, ai_point3d const *origin, long sector_index, ai_point3d *entry_point_reference, long *entry_sector_reference, ai_point3d *exit_point_reference, long *exit_sector_reference);
-bool ai_hint_find_pill_entry_point(long actor_index, string_id mode_name, string_id state_name, string_id exiting_mode_name, string_id exiting_state_name, real_point3d const *anchor_point, real_vector3d const *anchor_alignment, real_point3d *point_ref, ai_point3d *ai_point_ref, real_vector3d *alignment_ref, long *sector_ref);
-bool ai_hint_find_root_entry_point(long actor_index, string_id mode_name, string_id state_name, real_point3d const *anchor_point, real_vector3d const *anchor_alignment, real_point3d *point_ref, ai_point3d *ai_point_ref, real_vector3d *alignment_ref, long *sector_ref);
-void render_arrow(real_point3d *point, real_vector3d *vector, real length, real_argb_color const *color);
-void render_arrow(real_point3d *point0, real_point3d *point1, real_argb_color const *color);
-
 #endif // __AI_HINT_DEFINITIONS_H__

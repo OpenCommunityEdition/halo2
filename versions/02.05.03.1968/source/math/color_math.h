@@ -279,17 +279,6 @@ struct real_xyz_radiance
 
 /* ---------- prototypes */
 
-real value_degamma(real gamma_value);
-real value_regamma(real linear_value);
-void color_degamma(real_rgb_color const *gamma_color, real_linear_rgb_color *linear_color);
-void color_regamma(real_linear_rgb_color const *linear_color, real_rgb_color *gamma_color);
-void rgb_radiance_to_xyz(real_rgb_radiance const *rgb_radiance, real_xyz_radiance *xyz_radiance);
-void xyz_radiance_to_rgb(real_xyz_radiance const *xyz_radiance, real_rgb_radiance *rgb_radiance);
-void scale_xyz_radiance(real_xyz_radiance *xyz_radiance, real scale);
-real brightness_to_luminance(real brightness, real white_reference, real black_reference, real schlick_parameter);
-real luminance_to_brightness(real luminance, real white_reference, real black_reference, real schlick_parameter);
-void radiance_to_color(real_rgb_radiance const *radiance, real_linear_rgb_color *color, real white_reference, real black_reference, real schlick_parameter);
-void color_to_radiance(real_linear_rgb_color const *color, real_rgb_radiance *radiance, real white_reference, real black_reference, real schlick_parameter);
 real real_rgb_color_brightness(real_rgb_color const *color);
 hsv_color *rgb_color_to_hsv_color(rgb_color const *rgb, hsv_color *hsv);
 rgb_color *hsv_color_to_rgb_color(hsv_color const *hsv, rgb_color *rgb);
@@ -301,13 +290,10 @@ real_argb_color *pixel32_to_real_argb_color(unsigned long pixel, real_argb_color
 real_rgb_color *pixel32_to_real_rgb_color(unsigned long pixel, real_rgb_color *color);
 real_rgb_color *rgb_colors_interpolate(real_rgb_color *rgb_result, unsigned long flags, real_rgb_color const *rgb_lower_bound, real_rgb_color const *rgb_upper_bound, real u);
 real_rgb_color *rgb_colors_interpolate_and_scale(real_rgb_color *rgb_result, unsigned long flags, real_argb_color const *argb_lower_bound, real_argb_color const *argb_upper_bound, real_rgb_color const *rgb_scale, real u);
-argb_color *real_argb_color_to_argb_color(real_argb_color const *real_argb, argb_color *argb);
-rgb_color *real_rgb_color_to_rgb_color(real_rgb_color const *real_rgb, rgb_color *rgb);
 unsigned long __cdecl real_argb_color_to_pixel32(real_argb_color const *color);
 unsigned long __cdecl real_rgb_color_to_pixel32(real_rgb_color const *color);
 unsigned long __cdecl real_a_rgb_color_to_pixel32(real alpha, real_rgb_color const *color);
 unsigned long __cdecl real_alpha_to_pixel32(real alpha);
-unsigned long real_intensity_to_pixel32(real intensity);
 unsigned long real_alpha_intensity_to_pixel32(real alpha, real intensity);
 bool valid_real_rgb_color(real_rgb_color const *c);
 bool valid_real_argb_color(real_argb_color const *c);

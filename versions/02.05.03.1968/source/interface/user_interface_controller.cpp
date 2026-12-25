@@ -34,7 +34,7 @@ struct s_user_interface_controller
 	long user_index;
 	s_player_identifier user_identifier;
 	long unknown14;
-	s_player_profile player_profile;
+	player_profile player_profile;
 	long profile_index;
 	long desired_team_index;
 	user_interface_controller_handicap handicap;

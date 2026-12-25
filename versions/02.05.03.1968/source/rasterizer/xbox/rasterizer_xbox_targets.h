@@ -56,17 +56,4 @@ struct D3DTexture;
 
 /* ---------- prototypes */
 
-void rasterizer_target_set_resolution(long rasterizer_target, long width, long height);
-bool rasterizer_target_is_usable(long rasterizer_target);
-bool rasterizer_target_get_resolution(long rasterizer_target, long *resolution_x, long *resolution_y);
-void rasterizer_target_deallocate_from_texture_cache(long rasterizer_target);
-D3DTexture const *rasterizer_target_get_d3d_texture(long rasterizer_target);
-D3DSurface const *rasterizer_target_get_d3d_surface(long rasterizer_target);
-D3DSurface const *rasterizer_target_get_d3d_surface_mipmap(long rasterizer_target, long mipmap_index);
-long rasterizer_target_get_mipmap_count(long rasterizer_target);
-bool rasterizer_target_is_allocated(long rasterizer_target);
-bool rasterizer_target_allocate_from_texture_cache(long rasterizer_target, long width, long height);
-bool rasterizer_targets_initialize(void);
-void rasterizer_targets_idle(void);
-
 #endif // __RASTERIZER_XBOX_TARGETS_H__

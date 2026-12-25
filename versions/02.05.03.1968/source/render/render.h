@@ -98,7 +98,7 @@ struct render_parameters
 	bool lost_camera;
 	bool visible_sky_model;
 	long visible_sky_index;
-	s_render_fog fog;
+	render_fog fog;
 	bool is_ui_view;
 	unsigned long __render_light_flags;
 	bool __render_light_flags_are_enabled;
@@ -180,22 +180,14 @@ void render_initialize(void);
 void render_initialize_for_new_map(void);
 void render_dispose_from_old_map(void);
 void render_dispose(void);
-double render_time_get(void);
-void render_time_set(double render_time);
-void render_time_advance(real seconds_elapsed);
 bool render_structure_find_camera(render_camera const *camera, long *out_cluster_index, long *out_leaf_index);
-void render_player_window(render_window *window, bool is_texture_camera);
-void render_scene(long scene_type, bool draw_transparent_geometry, bool draw_lens_flares, bool draw_bloom, long render_pass, long depth_range, real depth);
+void render_scene(long, bool, bool, bool, long, real);
 void render_effects(bool enable);
-void render_ui_view(short x0, short y0, short x1, short y1, real_vector3d *camera_forward, real_vector3d *camera_up, real_point3d *camera_position, real camera_field_of_view);
 void render_frame_present(bitmap_data *screenshot_bitmap);
-void render_scene_geometry(long collection_type, long render_layer, long unused);
-void render_frame(long frame_type, long window_count, long player_window_count, long player_window_arrangement, render_window const *windows);
-void render_frame_present_depth_buffer(bitmap_data *depth_bitmap);
+void render_scene_geometry(long, long);
+void render_frame(long frame_type, long window_count, long player_window_count, render_window const *player_window_arrangement, real windows);
 void render_frame_pregame(render_window const *window);
-void render_blank_frame(void (*render_proc)(void *context), void *context, real_rgb_color const *background_color);
-void render_fullscreen_text_proc(s_render_fullscreen_text_context *context);
-void render_compute_split_screen_lod_parameters(long player_window_count, point2d const *view_size);
+void render_blank_frame(char const *, real_rgb_color const *, real_rgb_color const *, real_rgb_color const *, long, long);
 
 /* ---------- globals */
 

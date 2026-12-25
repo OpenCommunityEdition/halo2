@@ -66,20 +66,15 @@ struct bitmap_data;
 
 /* ---------- prototypes */
 
-void rasterizer_widget_begin(long type, long blend_mode, word flags);
-bool rasterizer_widget_set_texture(short stage, long bitmap_group_index, short bitmap_index, long texture_flags);
-bool rasterizer_widget_set_texture_direct(short stage, bitmap_data *bitmap, long texture_flags);
-void rasterizer_widget_set_texture_border_color(short stage, pixel32 color);
-void rasterizer_widget_set_color(real_argb_color const *color);
+union real_point3d;
+
+void rasterizer_widget_begin(short type, unsigned short flags);
+bool rasterizer_widget_set_texture(short stage_index, long bitmap_group_index, short sequence_index);
 void rasterizer_widget_set_tint_factor(real tint_factor);
 void rasterizer_widget_set_zbuffer_enable(bool zbuffer_enable);
-void rasterizer_widget_set_sample_alpha(long sample_alpha_type);
-void rasterizer_widget_set_stipple(real stipple_value);
-void rasterizer_widget_draw_triangle(real_point3d const *points, real_vector2d const *texcoords, real_vector2d const *secondary_texcoords, pixel32 const *colors);
-void rasterizer_widget_draw_quad(real_point3d const *points, real_vector2d const *texcoords, real_vector2d const *secondary_texcoords, pixel32 const *colors);
 void rasterizer_widget_end(void);
 long rasterizer_widget_submit_occlusion_test(real_point3d const *point, real radius, long index);
 long rasterizer_widget_get_occlusion_test_result(long index);
-void rasterizer_widget_submit(long object_index, long widget_index, real_point3d const *centroid, void (*render_proc)(long, long), char const *name);
+void rasterizer_widget_submit(long object_index, long widget_index, real_point3d const *centroid, void (*render_proc)(long, long));
 
 #endif // __RASTERIZER_WIDGETS_H__

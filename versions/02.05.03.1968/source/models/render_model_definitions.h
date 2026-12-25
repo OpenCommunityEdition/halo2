@@ -235,8 +235,5 @@ struct prt_section_info
 /* ---------- prototypes */
 
 render_model_section_data const *render_model_section_get_cached_section_data(render_model_section const *section);
-void render_model_definition_get_node_orientation(render_model_definition const *definition, short node_index, real_orientation *output);
-void render_model_flag_deterministic_nodes(long render_model_definition_index, c_static_flags<MAXIMUM_NODES_PER_MODEL> *flags);
-void render_model_flag_sections_which_require_render_only_nodes(long render_model_definition_index, c_static_flags<MAXIMUM_NODES_PER_MODEL> const *render_only_flags, c_static_flags<MAXIMUM_NODES_PER_MODEL> *section_flags);
 
 #endif // __RENDER_MODEL_DEFINITIONS_H__

@@ -51,7 +51,7 @@ enum e_hopper_status
 /* ---------- forward declarations */
 
 enum string_id;
-struct s_game_variant;
+struct game_variant;
 struct s_game_variant_playlist;
 
 /* ---------- types */
@@ -162,18 +162,5 @@ private:
 };
 
 /* ---------- prototypes */
-
-c_hopper_configuration const *multiplayer_game_hoppers_get_hopper_configuration(e_network_game_hopper hopper);
-e_hopper_status multiplayer_game_hopper_get_status(e_network_game_hopper hopper);
-char const *multiplayer_game_hopper_get_status_string(e_hopper_status status);
-bool multiplayer_game_hopper_is_valid(e_network_game_hopper hopper_identifier);
-bool multiplayer_game_hopper_is_hopper_playable(e_network_game_hopper hopper, long squad_player_count, bool squad_is_clan_based, long squad_minimum_skill_level, long squad_maximum_skill_level);
-long multiplayer_game_hopper_playable_hopper_count(long squad_player_count, bool squad_is_clan_based, long squad_minimum_skill_level, long squad_maximum_skill_level);
-e_network_game_hopper multiplayer_game_hopper_pick_random_hopper(long squad_player_count, bool squad_is_clan_based, long squad_minimum_skill_level, long squad_maximum_skill_level);
-long multiplayer_game_hopper_get_game_count(e_network_game_hopper hopper);
-bool multiplayer_game_hopper_retrieve_game(e_network_game_hopper hopper, long game_index, e_map_id *out_map_id, s_game_variant *out_game_variant, long *out_preference);
-bool multiplayer_game_hopper_pick_game(e_network_game_hopper hopper, e_map_id *out_map_id, s_game_variant *out_game_variant);
-bool multiplayer_game_hopper_load_from_disk(e_network_game_hopper hopper, s_game_variant_playlist *playlist);
-void multiplayer_game_build_default_playlist(e_network_game_hopper hopper, s_game_variant_playlist *playlist);
 
 #endif // __MULTIPLAYER_GAME_HOPPER_H__

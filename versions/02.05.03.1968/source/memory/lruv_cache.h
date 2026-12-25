@@ -46,7 +46,7 @@ class c_persist_stream;
 union real_rgb_color;
 struct _iobuf;
 struct s_data_array;
-struct s_lruv_cache;
+struct lruv_cache;
 
 typedef void (*lruv_delete_block_proc)(long block_index);
 typedef bool (*lruv_locked_block_proc)(long block_index);
@@ -58,38 +58,33 @@ typedef void (*lruv_page_list_get_string_proc)(char *buffer, long buffer_size, l
 
 /* ---------- prototypes */
 
-s_lruv_cache *lruv_new(char const *name, long page_count, long page_size_bits, long maximum_block_count, lruv_delete_block_proc delete_block_proc, lruv_locked_block_proc locked_block_proc, lruv_usage_block_proc usage_block_proc, char const *file, long line, c_allocation_base *allocation);
+lruv_cache *lruv_new(char const *, long, long, long, void (*)(long), bool (*)(long), unsigned char (*)(long));
 long lruv_allocation_size(long maximum_block_count);
-void lruv_initialize(s_lruv_cache *cache, char const *name, long page_count, long page_size_bits, long maximum_block_count, lruv_delete_block_proc delete_block_proc, lruv_locked_block_proc locked_block_proc, lruv_usage_block_proc usage_block_proc, c_allocation_base *allocation);
-void lruv_set_hole_algorithm(s_lruv_cache *cache, e_hole_algorithm algorithm);
-void lruv_update_function_pointers(s_lruv_cache *cache, lruv_delete_block_proc delete_block_proc, lruv_locked_block_proc locked_block_proc);
-void lruv_delete(s_lruv_cache *cache, char const *source_file, long source_line);
-void lruv_idle(s_lruv_cache *cache);
-long lruv_persist_compact_size(s_lruv_cache const *cache);
-bool lruv_persist(s_lruv_cache const *cache, c_persist_stream *persist_stream);
-bool lruv_restore(s_lruv_cache *cache, c_persist_stream *persist_stream, bool allow_resize);
-long lruv_get_age(s_lruv_cache *cache);
-void lruv_flush(s_lruv_cache *cache);
-bool lruv_verify_slave_data_array(s_lruv_cache const *cache, s_data_array const *slave_data);
-long lruv_block_new(s_lruv_cache *cache, long size, long minimum_age);
-void lruv_block_delete(s_lruv_cache *cache, long block_index);
-void lruv_block_touch(s_lruv_cache *cache, long block_index);
-long lruv_block_get_age(s_lruv_cache *cache, long block_index);
-void lruv_block_set_age(s_lruv_cache *cache, long block_index, long age);
-unsigned long lruv_block_get_address(s_lruv_cache *cache, long block_index);
-bool lruv_block_touched(s_lruv_cache *cache, long block_index);
-void lruv_cache_get_page_usage(s_lruv_cache *cache, unsigned char *page_usage);
-void lruv_resize(s_lruv_cache *cache, long new_page_count);
-long lruv_get_page_count(s_lruv_cache *cache);
-bool lruv_has_locked_proc(s_lruv_cache const *cache);
-void lruv_debug_to_file(char const *path, char const *failed_allocation_name, long failed_allocation_size, s_lruv_cache *cache, lruv_header_proc header_proc, lruv_name_block_proc name_block_proc);
-long lruv_get_locked_pages(s_lruv_cache *cache, long minimum_age);
-void lruv_render_page_usage(s_lruv_cache *cache, char const *header, lruv_page_usage_color_proc callback, long row_count, long y_start);
-bool sort_render_page_list_compare(long inA, long inB, void const *compare_data);
-void lruv_render_page_list(s_lruv_cache *cache, char const *header, lruv_page_list_get_string_proc callback);
+void lruv_initialize(lruv_cache *, char const *, long, long, long, void (*)(long), bool (*)(long), unsigned char (*)(long));
+void lruv_update_function_pointers(lruv_cache *cache, void (*delete_block_proc)(long), bool (*locked_block_proc)(long));
+void lruv_delete(lruv_cache *cache);
+void lruv_idle(lruv_cache *cache);
+void lruv_flush(lruv_cache *cache);
+long lruv_block_new(lruv_cache *cache, long size, long minimum_age);
+void lruv_block_delete(lruv_cache *cache, long block_index);
+void lruv_block_touch(lruv_cache *cache, long block_index);
+long lruv_block_get_age(lruv_cache *cache, long block_index);
+unsigned long lruv_block_get_address(lruv_cache *cache, long block_index);
+bool lruv_block_touched(lruv_cache *cache, long block_index);
+void lruv_cache_get_page_usage(lruv_cache *cache, unsigned char *page_usage);
+void lruv_resize(lruv_cache *cache, long new_page_count);
+long lruv_get_page_count(lruv_cache *cache);
+bool lruv_has_locked_proc(lruv_cache const *cache);
+void lruv_debug_to_file(char const *path, char const *failed_allocation_name, long failed_allocation_size, lruv_cache *cache, void (*header_proc)(_iobuf *), char const * (*name_block_proc)(char *, long));
 
 /* ---------- globals */
 
 extern bool lruv_lirp_enabled;
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+struct lruv_cache;
+
+lruv_cache *lruv_new_with_allocator(void * (*)(char const *, char const *, long), char const *, long, long, long, void (*)(long), bool (*)(long), unsigned char (*)(long));
 
 #endif // __LRUV_CACHE_H__

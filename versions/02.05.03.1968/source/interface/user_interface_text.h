@@ -37,7 +37,7 @@ public:
 	void initialize(
 		wchar_t const *initial_string,
 		short unused_buffer_size,
-		e_font_id font,
+		font_id font,
 		real_rgb_color const *color,
 		short flags,
 		e_text_style style,
@@ -83,12 +83,12 @@ public:
 		}
 	}
 
-	e_font_id get_font()
+	font_id get_font()
 	{
 		return m_font;
 	}
 
-	void set_font(e_font_id font)
+	void set_font(font_id font)
 	{
 		m_font = font;
 	}
@@ -137,7 +137,7 @@ protected:
 		rectangle2d *out_caret_bounds,
 		rectangle2d *out_text_bounds);
 
-	e_font_id m_font;
+	font_id m_font;
 	real_rgb_color m_color;
 	short m_flags;
 	short m_format_flags;
@@ -202,9 +202,6 @@ private:
 
 /* ---------- prototypes */
 
-void user_interface_parse_normal_string(c_static_wchar_string<256> *text);
-void user_interface_parse_string(wchar_t *text_buffer, long buffer_length);
-void user_interface_text_make_safe(wchar_t *text_buffer, long count);
 void debug_frame_text_bounds(bool enable);
 
 #endif // __USER_INTERFACE_TEXT_H__

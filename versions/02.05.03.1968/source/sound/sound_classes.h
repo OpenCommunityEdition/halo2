@@ -259,23 +259,18 @@ void sound_classes_initialize(void);
 void sound_classes_initialize_for_new_map(void);
 void sound_classes_dispose_from_old_map(void);
 void sound_classes_dispose(void);
-void sound_classes_update(real seconds_elapsed);
-bool sound_class_is_music(short class_index);
-real_decibel sound_class_get_gain_db(short class_index);
-bool sound_class_get_ducker_enabled(short class_index);
-void sound_class_set_gain(char const *substring, real gain, real time);
-void sound_class_set_gain_db(char const *substring, real_decibel gain_db, real time);
-void scripting_sound_class_set_gain(char const *substring, real gain, short hs_ticks);
-void scripting_sound_class_set_gain_db(char const *substring, real gain_in_decibels, short hs_ticks);
-void scripting_sound_class_enable_ducker(char const *substring, bool enable_ducker);
-s_sound_class_debug_definition *sound_class_debug_get(short class_index);
-void sound_classes_show_in_channel_debug(char const *substring, bool show);
-void sound_classes_debug_sound_start(char const *substring, bool debug);
+void sound_classes_update(long ticks_elapsed);
+void sound_class_set_gain(char const *substring, real gain, short ticks);
 void debug_sound_classes_enable(char const *substring, unsigned char enabled);
-void sound_classes_definition_handle_parameter_update(long tag_index, long parameter_type, long parameter_index, long parameter_sub_index, real value1, real value2, real value3);
 
 /* ---------- globals */
 
 extern char const *sound_class_names[NUMBER_OF_SOUND_CLASSES];
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+real sound_class_get_gain(short class_index);
+void debug_sound_classes_set_distances(char const *substring, real minimum_distance, real maximum_distance);
+void debug_sound_classes_set_wet(char const *substring, real wet);
 
 #endif // __SOUND_CLASSES_H__

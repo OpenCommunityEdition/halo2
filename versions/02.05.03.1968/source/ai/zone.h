@@ -61,7 +61,6 @@ struct zone_area_ref
 void zones_initialize_for_new_map(void);
 bool zone_in_structure_bsp(long zone_index, structure_bsp *structure_bsp);
 long zone_get_by_name(char const *zone_name);
-zone_definition *zone_definition_get(long index);
 
 /* ---------- globals */
 

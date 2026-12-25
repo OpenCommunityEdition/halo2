@@ -85,7 +85,7 @@ enum e_controller_settings_flags
 	k_controller_settings_flags_count = 5
 };
 
-/* s_player_profile.flags */
+/* player_profile.flags */
 enum e_profile_flags
 {
 	_profile_flag_guest = 0,
@@ -155,7 +155,7 @@ struct s_controller_settings
 	byte unknown7[13];
 };
 
-struct s_player_profile
+struct player_profile
 {
 	byte unknown0[4];
 	c_flags_no_init<e_profile_flags, unsigned long, k_profile_flags_count> flags;
@@ -182,21 +182,24 @@ struct s_player_profile
 
 void player_profiles_initialize(void);
 void player_profiles_dispose(void);
-void player_profiles_enumerate_available_to_controller(e_controller_index controller_index, word *profile_count, long *const profile_indices, bool include_defaults);
-long player_profile_new(e_controller_index controller_index, wchar_t *const new_profile_name);
-bool player_profile_get(long player_profile_index, s_player_profile *profile);
-bool player_profile_get_by_name(wchar_t const *saved_game_file_name, s_player_profile *profile, long *out_player_profile_index);
-bool player_profile_save_blocking(long player_profile_index, s_player_profile *profile);
-bool player_profile_save_nonblocking(long player_profile_index, s_player_profile *profile, s_saved_game_io_completion *in_out_io_completion);
+void player_profiles_enumerate_available_to_controller(char controller_index, unsigned short *profile_count, long *const profile_indices, bool include_defaults);
+long player_profile_new(char local_player_index, unsigned short *const name);
+bool player_profile_get(long player_profile_index, player_profile *profile);
 real_argb_color player_profile_get_argb_color(long index);
 long player_profile_number_of_available_primary_colors(void);
 real_rgb_color player_profile_get_rgb_color(long index);
 long player_profile_get_random_good_color(void);
 long player_profile_get_random_color(void);
-void player_profile_get_highest_completed_solo_level(s_player_profile const *profile, e_map_id *out_map_id, e_campaign_difficulty_level *out_difficulty);
-void player_profile_create_from_command_line(char const *name, short foreground_emblem_index, short background_emblem_index, bool alternate_foreground_channel_off, bool flip_foreground, bool flip_background);
-void player_profile_create_and_corrupt_from_command_line(char const *name);
-void player_profile_initialize_default(s_player_profile *out_profile);
-void player_profile_get_default_appearance(s_player_appearance *out_appearance);
+void player_profile_get_highest_completed_solo_level(player_profile *profile, short *level, short *difficulty);
+void player_profile_create_from_command_line(char const *, short, short, bool);
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+struct player_profile;
+
+void player_profile_delete(long player_profile_index);
+void player_profile_save(long player_profile_index, player_profile *profile);
+void player_profile_save_last_level_played(char, long);
+void player_profile_save_level_completed(char, long, long);
 
 #endif // __PLAYER_PROFILE_H__

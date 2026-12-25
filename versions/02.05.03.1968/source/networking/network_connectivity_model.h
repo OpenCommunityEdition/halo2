@@ -26,18 +26,4 @@ enum e_network_connectivity_model_connection
 
 /* ---------- prototypes */
 
-void network_connectivity_model_initialize();
-void network_connectivity_model_dispose();
-bool network_connectivity_model_get_enabled();
-void network_connectivity_model_set_enabled(bool enabled);
-e_network_connectivity_model_region network_connectivity_model_get_local_region();
-void network_connectivity_model_set_local_region(e_network_connectivity_model_region region);
-e_network_connectivity_model_connection network_connectivity_model_get_local_connection();
-void network_connectivity_model_set_local_connection(e_network_connectivity_model_connection connection);
-char const *network_connectivity_model_get_local_connection_string();
-long network_connectivity_model_get_local_upstream_bandwidth_bps();
-long network_connectivity_model_get_local_downstream_bandwidth_bps();
-e_online_nat_type network_connectivity_model_get_local_nat_type();
-void network_connectivity_model_calculate_connectivity(e_network_connectivity_model_region region, e_network_connectivity_model_connection connection, long *latency_msec, long *upstream_bandwidth_kbps, long *downstream_bandwidth_kbps);
-
 #endif // __NETWORK_CONNECTIVITY_MODEL_H__

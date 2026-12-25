@@ -93,12 +93,20 @@ bool collision_surface_test_point2d(collision_bsp const *bsp, long surface_index
 bool collision_surface_find_closest_point2d(collision_bsp const *bsp, long surface_index, short projection_axis, bool projection_sign, real_point2d const *point, real_point2d *result);
 bool collision_surface_test_line2d(collision_bsp const *bsp, long surface_index, short projection_axis, bool projection_sign, real_point2d const *point, real_vector2d const *vector, collision_surface_test_line2d_result *result);
 bool collision_bsp_test_sphere(collision_bsp const *bsp, short breakable_surface_count, byte const *breakable_surface_flags, real_point3d const *center, real radius, collision_bsp_test_sphere_result *result);
-bool collision_bsp_find_leaf_for_sphere(collision_bsp const *bsp, real_point3d const *center, real radius, long *out_first_leaf_index);
 bool collision_bsp_test_vector(unsigned long flags, collision_bsp const *bsp, short breakable_surface_count, byte const *breakable_surface_flags, real_point3d const *point, real_vector3d const *vector, real maximum_t, collision_bsp_test_vector_result *result);
 bool collision_bsp_test_pill(collision_bsp const *bsp, real_point3d const *point, real_vector3d const *vector, real radius, real maximum_t, collision_bsp_test_pill_result *result);
 void render_debug_collision_vertex(collision_bsp const *bsp, long vertex_index, real_matrix4x3 const *matrix, real size, real_argb_color const *color);
 void render_debug_collision_edge(collision_bsp const *bsp, long edge_index, real_matrix4x3 const *matrix, real_argb_color const *color);
 void render_debug_collision_surface(collision_bsp const *bsp, long surface_index, real_matrix4x3 const *matrix, real_argb_color const *color);
 void render_debug_collision_bsp(collision_bsp const *bsp, real_matrix4x3 const *matrix);
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+struct collision_bsp;
+union real_point3d;
+union real_vector3d;
+
+void prefetch_node(collision_bsp const *bsp, long index);
+bool collision_bsp_test_pill_new(collision_bsp const *bsp, short breakable_surface_count, unsigned char const *breakable_surface_flags, real_point3d const *point, real_vector3d const *vector, real radius, real *t, real_vector3d *normal);
 
 #endif // __COLLISION_BSP_H__

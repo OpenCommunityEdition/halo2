@@ -18,7 +18,7 @@ enum e_sound_channel_type
 
 /* ---------- types */
 
-struct s_sound_preferences
+struct sound_preferences
 {
 	short physical_source_counts[k_number_of_sound_channel_source_types];
 	short virtual_source_counts[k_number_of_sound_channel_source_types];
@@ -27,7 +27,7 @@ struct s_sound_preferences
 
 /* ---------- prototypes */
 
-void read_sound_preferences(s_sound_preferences const **preferences);
+void read_sound_preferences(sound_preferences const **preferences);
 void write_sound_preferences(void);
 
 #endif // __SOUND_PREFERENCES_H__

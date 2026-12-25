@@ -13,10 +13,10 @@ typedef long (*bsearch_elements_compare_function)(void const *key, void const *e
 
 /* ---------- prototypes */
 
-void qsort_4byte(void *base, unsigned int num, sort_4byte_compare_function compare, void const *compare_data);
-void qsort_2byte(void *base, unsigned int num, sort_2byte_compare_function compare, void const *compare_data);
-void qsort_elements(void *base, unsigned int num, unsigned int element_size, sort_elements_compare_function compare, void const *compare_data);
-long bsearch_4byte(long key_val, long const *base, long count, bsearch_4byte_compare_function compare, void const *compare_data);
-long bsearch_elements(void const *key_val, void const *base, long count, long element_size, bsearch_elements_compare_function compare, void const *compare_data);
+void qsort_4byte(void *base, unsigned int num, bool (*compare)(long, long, void const *), void const *compare_data);
+void qsort_2byte(void *base, unsigned int num, bool (*compare)(short, short, void const *), void const *compare_data);
+void qsort_elements(void *base, unsigned int num, unsigned int element_size, bool (*compare)(void const *, void const *, void const *), void const *compare_data);
+long bsearch_4byte(long key_val, long const *base, long count, long (*compare)(long, long, void const *), void const *compare_data);
+long bsearch_elements(void const *key_val, void const *base, long count, long element_size, long (*compare)(void const *, void const *, void const *), void const *compare_data);
 
 #endif // __SORT_H__

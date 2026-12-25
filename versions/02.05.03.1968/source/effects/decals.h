@@ -47,6 +47,8 @@ struct collision_result;
 
 /* ---------- types */
 
+union real_point3d;
+
 /* A decal that touches several clusters has a master, which owns the vertices, and a slave in each of the other clusters.
    Each is in the list of its cluster and layer. */
 struct decal_datum
@@ -95,23 +97,16 @@ void decals_initialize(void);
 void decals_dispose(void);
 void decals_initialize_for_new_map(void);
 void decals_dispose_from_old_map(void);
-void decals_flush(void);
 void decals_initialize_for_new_structure_bsp(void);
 void decals_dispose_from_old_structure_bsp(void);
-void decals_reset(void);
-void decals_change_pvs(unsigned long const *old_pvs, unsigned long const *new_pvs, long cluster_count);
 void decals_unlock(bool permanent);
 void decals_update(void);
-void decals_update_indices(long game_state_proc_flags);
 void decals_delete_permanent_from_cluster(short cluster_index);
 
-void decal_new(long definition_index, real_point3d const *origin, real_vector3d const *velocity, real radius_modifier, bool permanent, short forced_sequence_index, decal_editor_geometry *editor_geometry, collision_result const *collision);
+void decal_new(long definition_index, real_point3d const *origin, real_vector3d const *velocity, real radius_modifier, bool permanent, short forced_sequence_index, decal_editor_geometry *editor_geometry);
 void decal_delete(long decal_index);
-void decal_delete_internal(long decal_index);
 long decal_get_first_decal_index(short cluster_index, short layer);
-unsigned long decal_compress_real_vector3d_to_int32_clamp(real_vector3d const *v);
 
-void render_debug_decal_recent_instances(void);
 void render_debug_decals(void);
 
 /* ---------- globals */
@@ -119,5 +114,12 @@ void render_debug_decals(void);
 extern s_data_array *global_decal_data;
 extern bool debug_decals;
 extern bool decals_enabled;
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+union real_vector3d;
+
+void decal_new_from_media_collision(long decal_definition_index, collision_result const *collision, real_vector3d const *velocity, real radius_modifier, bool permanent, short forced_sequence_index, decal_editor_geometry *editor_geometry);
+void decal_new_from_collision(long decal_definition_index, collision_result const *collision, real_vector3d const *velocity, real radius_modifier, bool permanent, short forced_sequence_index, decal_editor_geometry *editor_geometry);
 
 #endif // __DECALS_H__

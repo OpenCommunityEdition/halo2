@@ -119,20 +119,14 @@ struct collision_bsp;
 
 void collision_log_initialize(void);
 void collision_log_dispose(void);
-bool collision_log_is_enabled(void);
 void collision_log_enable(bool enable);
-void collision_log_begin_frame(void);
-void collision_log_end_frame(void);
 void collision_log_render(void);
-bool collision_log_query_functions(char const ***out_names, real *out_times_msec, long *out_calls);
-bool collision_log_query_users(long function_index, char const ***out_names, real *out_times_msec, long *out_calls);
-void collision_log_display(char *buffer, long buffer_size);
+void collision_log_display(char *buffer);
 void collision_log_begin_period(short time_period);
 void collision_log_end_period(void);
 void collision_log_start_time(__int64 *start_time);
 void collision_log_end_time(short collision_function, __int64 start_time);
 void collision_log_usage(short collision_function);
-short collision_log_function_from_bsp(collision_bsp const *bsp);
 
 /* ---------- globals */
 

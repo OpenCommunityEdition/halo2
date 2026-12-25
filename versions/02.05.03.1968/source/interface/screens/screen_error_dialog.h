@@ -15,7 +15,7 @@ class c_screen_error_dialog : public c_screen_widget
 {
 public:
 	c_screen_error_dialog(e_screen_id screen_id, e_user_interface_channel channel, e_window_index window_index, short controller_mask);
-	virtual void initialize(c_screen_widget_setup_parameters *parameters);
+	virtual void initialize(s_screen_widget_setup_parameters *parameters);
 	virtual void dispose();
 	virtual void update();
 	virtual bool handle_event(s_event_record *event);
@@ -59,27 +59,7 @@ protected:
 
 /* ---------- prototypes */
 
-void display_error_dialog_ok(
-	e_user_interface_channel channel,
-	e_ui_error error_code,
-	e_window_index window_index,
-	short controller_mask,
-	bool (*ok_callback)(e_controller_index),
-	bool (*update_callback)(c_screen_error_dialog *, e_ui_error));
-void display_confirmation_dialog(
-	e_user_interface_channel channel,
-	e_window_index window_index,
-	short controller_mask,
-	bool (*ok_callback)(e_controller_index),
-	e_ui_error error_code);
-void display_error_dialog_ok_cancel(
-	e_user_interface_channel channel,
-	e_ui_error error_code,
-	e_window_index window_index,
-	short controller_mask,
-	bool (*ok_callback)(e_controller_index),
-	bool (*cancel_callback)(e_controller_index),
-	bool (*update_callback)(c_screen_error_dialog *, e_ui_error));
-bool error_dialog_is_being_displayed_in_window(e_window_index window_index, e_ui_error error_code);
+// does not compile yet: void display_error_dialog_ok(e_error_message, e_window_index, char, void (*)(void));
+// does not compile yet: void display_error_dialog_ok_cancel(e_error_message, e_window_index, char, void (*)(void), void (*)(void));
 
 #endif // __SCREEN_ERROR_DIALOG_H__

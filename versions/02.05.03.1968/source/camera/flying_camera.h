@@ -8,7 +8,7 @@
 
 /* ---------- types */
 
-struct s_flying_camera
+struct flying_camera
 {
 	real_point3d position;
 	real_euler_angles2d orientation;
@@ -18,14 +18,14 @@ struct s_flying_camera
 
 /* ---------- forward declarations */
 
-struct s_camera_control;
-struct s_observer_command;
+struct camera_control;
+struct observer_command;
 
 /* ---------- prototypes */
 
-void flying_camera_new(s_flying_camera *camera);
-void flying_camera_new_from_point_and_vector(s_flying_camera *camera, real_point3d const *focus, real_vector3d const *orientation);
-void flying_camera_update(void *camera_data, s_camera_control const *controls, s_observer_command *result);
+void flying_camera_new(flying_camera *camera);
+void flying_camera_new_from_point_and_vector(flying_camera *camera, real_point3d const *focus, real_vector3d const *orientation);
+void flying_camera_update(void *camera_data, camera_control const *controls, observer_command *result);
 
 /* ---------- globals */
 

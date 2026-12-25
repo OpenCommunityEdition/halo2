@@ -50,6 +50,8 @@ struct D3DBaseTexture;
 
 /* ---------- types */
 
+struct bitmap_data;
+
 struct texture_cache_debug_options_definition
 {
 	bool display_mipmap_bias;
@@ -83,31 +85,17 @@ private:
 
 void texture_cache_new(void);
 void texture_cache_delete(void);
-void texture_cache_open_pregame(void);
-void texture_cache_close_pregame(void);
 void texture_cache_open(void);
 void texture_cache_close(void);
-bool texture_cache_is_open(void);
-void texture_cache_block_for_one_frame(e_texture_cache_block_type block_type);
-void texture_cache_update_for_render(void);
 void texture_cache_idle(void);
-void texture_cache_enable_environment_texture(bool enable);
 bool texture_cache_bitmap_new(long tag_index, bitmap_data *bitmap);
 void texture_cache_bitmap_delete(bitmap_data *bitmap);
-void texture_cache_bitmap_reset(long tag_index, bitmap_data *bitmap);
-void texture_cache_bitmap_downsample(long tag_index, bitmap_data *bitmap);
-D3DBaseTexture *get_specified_texture(bitmap_data *bitmap, e_texture_size texture_size, bool block, bool load, e_async_priority priority, bool *blocked, bool *stabbed);
-bool texture_cache_bitmap_permanently_lock(bitmap_data *bitmap);
-bool texture_cache_predict(bitmap_data *bitmap);
+D3DBaseTexture *get_specified_texture(bitmap_data *, e_texture_size, bool, bool, bool *);
 void *_texture_cache_bitmap_get_hardware_format(bitmap_data *bitmap, long flags, real lod_bias);
-void texture_cache_test_malloc(void);
 void texture_cache_flush(void);
-long texture_cache_compute_savings(void);
-void texture_cache_list_print_string(char *buffer, long buffer_size, long block_index);
 void texture_cache_debug_render(void);
-long texture_cache_get_locked_size(void);
-void *texture_cache_malloc(long size, e_texture_cache_allocation allocation_speed, char const *source_file, long source_line, void *user_data, void (*idle_proc)(void *, void *), void (*termination_proc)(void *, void *));
-void texture_cache_free(void *pointer, char const *source_file, long source_line);
+void *texture_cache_malloc(long);
+void texture_cache_free(void *);
 
 /* ---------- globals */
 

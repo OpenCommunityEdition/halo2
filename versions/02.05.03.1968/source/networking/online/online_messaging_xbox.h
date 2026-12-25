@@ -181,38 +181,7 @@ private:
 /* ---------- prototypes */
 
 inline char const *online_user_compact_get_gamertag(s_online_user_compact const *user);
-bool online_message_is_clan_recruit(s_message_summary const *message);
-char const *online_message_summary_get_sender_gamertag(s_message_summary const *message);
-s_xuid const *online_message_summary_get_sender_xuid(s_message_summary const *message);
-void online_received_messages_enumerate(e_controller_index controller, s_message_summary *summaries, long *in_out_count);
-bool online_message_is_title_specific_custom(s_message_summary const *message);
-void online_received_message_delete(e_controller_index controller, dword message_id, bool block_sender);
 inline s_xuid const *online_user_compact_get_xuid(s_online_user_compact const *user);
-bool online_message_is_friend_invite(s_message_summary const *message);
-bool online_message_is_game_invite(s_message_summary const *message);
-bool online_message_is_system(s_message_summary const *message);
-bool online_message_is_tournament_game_invite(s_message_summary const *message);
-bool online_message_is_tournament_reminder(s_message_summary const *message);
-bool online_received_message_attachment_download_succeeded(
-	long download_task_index,
-	void **buffer,
-	dword *buffer_size,
-	dword *total_attachment_size);
-bool online_messages_received_from_user(e_controller_index controller, s_xuid const *user, e_player_selection_type selection_type);
-bool online_messages_received_from_team(e_controller_index controller, s_xuid const *team);
-bool online_received_message_retrieve_property(
-	long details_task,
-	e_online_message_property_type property,
-	void *buffer,
-	dword buffer_size,
-	bool *requires_download,
-	dword *download_size);
-long online_received_message_download_attachment(
-	long details_task_index,
-	e_online_message_property_type property,
-	void *buffer,
-	dword buffer_size);
-long online_received_message_get_details(e_controller_index controller, s_message_summary const *summary);
 
 /* ---------- inline functions */
 

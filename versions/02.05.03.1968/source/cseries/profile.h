@@ -166,7 +166,7 @@ struct profile_section
 
 /* ---------- forward declarations */
 
-struct s_file_reference;
+struct file_reference;
 
 /* ---------- prototypes */
 
@@ -177,10 +177,8 @@ void profile_set_mode_by_name(char const *name);
 void profile_summary_cycle(void);
 void profile_mode_cycle(long step);
 void profile_reset(void);
-void profile_dump_frame(void);
 void profile_freeze_toggle(void);
 __int64 profile_get_time(void);
-__int64 profile_get_timer_frequency(void);
 real profile_time_to_msec(__int64 start_time, __int64 end_time);
 void profile_frame_start(void);
 void profile_frame_end(void);
@@ -188,16 +186,12 @@ void profile_render_start(void);
 void profile_render_end(void);
 void profile_game_tick_start(void);
 void profile_game_tick_end(void);
-real profile_get_interval_count(long interval_index);
-bool profile_object_definition_time_enabled(void);
 void profile_attribute_enter_private(long system, long subsystem);
 void profile_attribute_exit_private(long system, long subsystem);
 void profile_attribute_direct(long system, long subsystem, real subsystem_msec);
-void profile_generate_dump_file_reference(s_file_reference *reference, char const *suffix);
-void profile_dump(char const *name, e_profile_sort_mode sort_mode, e_profile_dump_format format_mode, long maximum_section_count, char *buffer, long buffer_size, short *section_indices, bool active_only);
+void profile_dump(char const *, short, short, short, char *, short *, bool);
 void profile_sections_activate(char const *name);
 void profile_sections_deactivate(char const *name);
-void profile_enable_artist_profiling(long artist_mode);
 void profile_enter_private(profile_section *section);
 void profile_exit_private(profile_section *section);
 

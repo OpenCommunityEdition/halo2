@@ -30,12 +30,12 @@ struct physics_variable
 
 /* ---------- prototypes */
 
-void physics_variable_position_update(real *position, physics_variable_position const *definition, bool cyclical_position, real speed, real dt);
-bool physics_variable_position_update_seek(real *position, physics_variable_position const *definition, bool cyclical_position, real desired_position, real speed, real dt);
-void physics_variable_speed_update(real *speed, physics_variable_speed const *definition, real magnitude, real dt);
-bool physics_variable_speed_update_seek(real *speed, physics_variable_speed const *definition, real desired_speed, real magnitude, real dt);
-void physics_variable_update(real *position, real *speed, physics_variable const *definition, bool cyclical_position, real magnitude, real dt);
-bool physics_variable_update_seek(real *position, real *speed, physics_variable const *definition, bool cyclical_position, real desired_position, real magnitude, real dt);
+void physics_variable_position_update(real *position, physics_variable_position const *definition, bool cyclical_position, real speed);
+bool physics_variable_position_update_seek(real *position, physics_variable_position const *definition, bool cyclical_position, real desired_position, real speed);
+void physics_variable_speed_update(real *speed, physics_variable_speed const *definition, real magnitude);
+bool physics_variable_speed_update_seek(real *speed, physics_variable_speed const *definition, real desired_speed, real magnitude);
+void physics_variable_update(real *position, real *speed, physics_variable const *definition, bool cyclical_position, real magnitude);
+bool physics_variable_update_seek(real *position, real *speed, physics_variable const *definition, bool cyclical_position, real desired_position, real magnitude);
 
 /* ---------- inline code */
 
@@ -55,14 +55,14 @@ inline real physics_variable_speed_from_fraction(physics_variable_speed const *d
 	return fraction * maximum_speed;
 }
 
-inline bool physics_variable_position_update_seek_unit_conversion(real *position, physics_variable_position const *definition, real unit_conversion, bool cyclical_position, real desired_position, real speed, real delta_time)
+inline bool physics_variable_position_update_seek_unit_conversion(real *position, physics_variable_position const *definition, real unit_conversion, bool cyclical_position, real desired_position, real speed)
 {
 	physics_variable_position converted_definition = *definition;
 
 	converted_definition.minimum_position *= unit_conversion;
 	converted_definition.maximum_position *= unit_conversion;
 
-	return physics_variable_position_update_seek(position, &converted_definition, cyclical_position, desired_position, speed, delta_time);
+	return physics_variable_position_update_seek(position, &converted_definition, cyclical_position, desired_position, speed);
 }
 
 #endif // __PHYSICS_VARIABLES_H__

@@ -117,6 +117,8 @@ struct game_options;
 
 /* ---------- types */
 
+struct network_player;
+
 struct s_machine_identifier
 {
 	byte identifier[6];
@@ -163,76 +165,45 @@ struct s_date_and_time
 /* ---------- prototypes */
 
 bool game_is_networked(void);
-bool game_is_distributed(void);
 bool game_in_progress(void);
 game_options const *game_options_get(void);
-unsigned long const *game_get_cluster_pvs(void);
-short game_get_active_structure_bsp_index(void);
-unsigned long const *game_get_cluster_pvs_local(void);
-void game_prepare_to_switch_structure_bsp(short structure_bsp_index);
 void game_dispose_from_old_structure_bsp(void);
 void game_initialize_for_new_structure_bsp(void);
 long game_mode_get(void);
-bool game_is_predicted(void);
 bool game_is_campaign(void);
-void game_pvs_enable_scripted_camera_pvs(void);
-void game_pvs_clear_scripted_camera_pvs(void);
 bool game_is_multiplayer(void);
-bool game_is_authoritative(void);
-bool game_is_server(void);
 bool game_is_cooperative(void);
 bool game_is_ui_shell(void);
 bool game_options_verify(game_options const *options);
 bool game_options_match(game_options const *options1, game_options const *options2);
 void game_options_new(game_options *options);
-bool game_options_get_launch_settings(game_options *options, bool map_change_already_pending);
-void game_options_setup_default_players(long player_count, game_options *options);
 void game_initialize_for_new_map(game_options const *options);
 void game_dispose_from_old_map(void);
 void game_create_objects(void);
-void game_create_players(void);
-void game_create_ai(void);
-void game_start(void);
-bool game_is_language_neutral(void);
-unsigned long const *game_get_cluster_activation(void);
+void game_create_players(unsigned short, network_player *);
 void game_initialize(void);
 void game_dispose(void);
-void game_update(long tick_count, real *game_seconds_elapsed);
 void game_frame(real dt);
-bool game_is_playback(void);
-void game_time_get_date_and_time(s_date_and_time *date_and_time);
-e_game_time_holiday game_time_get_holiday(void);
 bool game_is_lost(void);
-bool game_can_create_additonal_ragdoll(void);
-void game_notify_ragdoll_created(void);
-void game_notify_ragdoll_destroyed(void);
 short game_difficulty_level_get(void);
-void game_pvs_debug_render(void);
 bool game_coop_allow_respawn(void);
-bool game_in_startup_phase(void);
 short game_difficulty_level_get_ignore_easy(void);
-bool game_is_playtest(void);
-long game_simulation_get(void);
-void game_simulation_set(long game_simulation);
-void game_won(void);
-void game_lost(bool lost);
-void game_finish(void);
-bool game_is_finished(void);
-bool game_is_finished_immediate(void);
-bool game_is_available(void);
-void game_pvs_scripted_set_object(long object_index);
-void game_pvs_scripted_set_camera_point(short camera_point_index);
-void game_pvs_scripted_clear(void);
-void game_create_missing_objects(void);
+void game_lost(void);
 void game_tick(void);
-long game_playback_get(void);
-bool game_is_synchronous_networking(void);
-bool game_is_in_progress_on_live(void);
-long game_tick_rate_get(void);
 
 /* ---------- globals */
 
 extern char const *global_campaign_difficulty_level_names[];
 extern bool global_playtest_mode;
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+void telnet_console_initialize(void);
+void telnet_console_dispose(void);
+void remove_quitting_players_from_game(void);
+void game_initial_pulse(void);
+void game_set_players_are_double_speed(bool players_are_double_speed);
+bool game_players_are_double_speed(void);
+long game_coop_player_count(void);
 
 #endif // __GAME_H__

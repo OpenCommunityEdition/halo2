@@ -15,13 +15,20 @@ struct special_movement;
 
 /* ---------- prototypes */
 
+union real_point3d;
+union real_vector3d;
+
 void obstacles_new(obstacles *obstacles);
 bool obstacles_add_disc(obstacles *obstacles, long object_index, short flags, real_point3d const *center, real radius);
-void obstacles_get_discs_in_sphere(long actor_index, long flags, special_movement *movement, obstacles *obstacles_list, obstacles *ignored_obstacles, real_point3d const *center, real radius, real_vector3d const *movement_direction, real_vector3d const *facing_direction, long ignore_source_object_index, long ignore_target_object_index);
+void obstacles_get_discs_in_sphere(obstacles *obstacles, real_point3d const *center, real radius, real_vector3d const *movement_direction, long ignore_source_object_index, long ignore_target_object_index);
 short obstacles_test_circle(obstacles const *obstacles, short ignore_disc_index, real_point2d const *center, real radius);
 bool obstacles_test_pill(obstacles const *obstacles, short ignore_disc_index, real_point2d const *point, real_vector2d const *direction, real radius, real distance, bool ignore_optional, obstacles_test_pill_result *result);
 void obstacles_disc_tangents(obstacles const *obstacles, short disc_index, real_point2d const *point, real radius, real_vector2d *right_direction, real_vector2d *left_direction, real *tangent_distance);
 void obstacles_recompute(obstacles *obstacles, real radius);
 void render_debug_obstacles(obstacles const *obstacles, real radius);
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+void obstacles_disc_neighborhood(obstacles const *obstacles, real radius, short seed_disc_index, unsigned char *disc_flags);
 
 #endif // __PATH_OBSTACLES_H__

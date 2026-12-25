@@ -267,8 +267,6 @@ struct command_script_globals
 void cs_actor_update(long actor_index);
 void cs_apply_persistent_state(long actor_index);
 void cs_remove_all(long actor_index);
-bool cs_get_crouch_modifier(long actor_index, real *speed);
-void cs_handle_deleted_object(long actor_index, long deleted_object_index);
 void cs_initialize(void);
 void cs_dispose(void);
 void cs_initialize_for_new_map(void);
@@ -279,13 +277,10 @@ long cs_attach_command_script(long actor_index, short script_index);
 long cs_stack_command_script(long actor_index, short script_index, long thread_index);
 long cs_stack_command_script(long actor_index, short script_index);
 long cs_queue_command_script(long actor_index, short script_index);
-bool cs_attach_joint_command_script(short script_index, short scene_index, long *actor_indices, short actor_count);
+bool cs_attach_joint_command_script(short, long *, short);
 bool cs_transfer(long cs_index, short transfer_mode, long from_actor_index, long to_actor_index);
 bool cs_joint_switch(long joint_cs_index, short member_index);
-cs_script_data *cs_scenario_get_script_data(struct scenario *scenario);
 cs_point_set *cs_get_point_set(long index);
-void cs_approach_reset(long cs_index);
-bool valid_point_ref(long index);
 void cs_actor_interrupt_command_script(long actor_index, long cs_index);
 short cs_actor_execute_command_script(long actor_index, long cs_index, short *new_behavior, behavior_state *new_state_data);
 
@@ -294,5 +289,12 @@ short cs_actor_execute_command_script(long actor_index, long cs_index, short *ne
 extern s_data_array *command_script_data;
 extern s_data_array *joint_command_script_data;
 extern command_script_globals cs_globals;
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+void cs_create_for_new_map(void);
+void cs_remove_joint_command_script(long joint_cs_index);
+void cs_remove_from_joint_cs(long joint_cs_index, long actor_index);
+void cs_remove_command_script(long actor_index, long cs_index);
 
 #endif // __CL_ENGINE_H__

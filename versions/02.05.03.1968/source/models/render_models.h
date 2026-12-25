@@ -2,8 +2,7 @@
 #define __RENDER_MODELS_H__
 #pragma once
 
-/* ---------- headers */
-
+#include "tag_files/string_ids.h"
 #include "cseries/cseries.h"
 #include "math/real_math.h"
 
@@ -24,11 +23,8 @@ struct object_marker
 
 /* ---------- prototypes */
 
-long render_model_find_marker_group_by_name(long render_model_index, string_id name);
-long render_model_get_markers_by_name(long render_model_index, string_id name, char const *region_permutation_indices, long node_remap_count, long const *node_remapping_table, long node_count, real_matrix4x3 const *node_matrices, bool mirrored_flag, object_marker *markers, long maximum_marker_count);
 bool render_model_check_shadow_manifold_by_section_pair(long render_model_index, long lower_section_index, long upper_section_index);
 bool render_model_check_shadow_manifold(long render_model_index, char const *region_permutation_indices);
-void render_model_apply_two_bone_ik(long hand_render_model_index, long hand_node_index, real_matrix4x3 *hand_marker_matrix, real_matrix4x3 *grip_marker_matrix, real scale, long node_matrices_count, real_matrix4x3 *node_matrices);
 
 /* ---------- globals */
 
@@ -45,5 +41,14 @@ extern bool debug_render_model_point_counts;
 extern bool debug_render_model_nodes_old;
 extern bool debug_render_model_nodes;
 extern bool debug_render_model_names;
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+struct real_matrix4x3;
+
+long render_model_find_marker_group_by_string(long, char const *);
+long render_model_find_marker_group_by_string_id(long, string_id);
+long render_model_get_markers_by_string(long, char const *, char const *, long const *, long, real_matrix4x3 const *, bool, object_marker *, long);
+long render_model_get_markers_by_string_id(long, string_id, char const *, long const *, long, real_matrix4x3 const *, bool, object_marker *, long);
 
 #endif // __RENDER_MODELS_H__

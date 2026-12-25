@@ -163,59 +163,19 @@ void bipeds_dispose_from_old_map(void);
 void biped_initialize_for_new_structure_bsp(long biped_index);
 void biped_dispose_from_old_structure_bsp(long biped_index);
 void biped_place(long biped_index, s_scenario_biped *scenario_biped);
-void biped_adjust_placement(object_placement_data *data);
-bool biped_new(long biped_index, object_placement_data *data, bool *out_of_memory);
+void biped_adjust_placement(long object_index, object_placement_data *data);
+bool biped_new(long biped_index);
 void biped_delete(long biped_index);
-void biped_handle_deleted_object(long biped_index, long deleted_object_index);
 bool biped_update(long biped_index);
-void biped_move(long biped_index);
-bool biped_compute_function_value(long biped_index, string_id function, real *value, bool *active);
 void biped_reset(long biped_index);
 void biped_accelerate(long biped_index, real_vector3d const *acceleration);
-void biped_dash(long biped_index, long target_unit_index, bool uber_dash);
-long biped_dash_time_to_target(long biped_index);
-void biped_effected_by_shape_phantom_this_tick(long biped_index);
 void biped_get_sight_position(long biped_index, short estimate_mode, real_point3d const *estimated_body_position, real_vector3d const *desired_facing_vector, real_vector3d const *desired_gun_offset, real_point3d *sight_position);
 void biped_get_physics_pill(long biped_index, real_point3d *base, real *height, real *width);
 void biped_get_autoaim_pill(long biped_index, real_point3d *base, real_vector3d *height, real *width);
-bool biped_fix_position(long biped_index, long line_of_site_object_index, real_point3d const *new_position, real_point3d *final_position, real minimum_xy_radius, real max_radius_fudge_factor, bool fix_below_new_position, bool use_radius_as_multiplier);
-void biped_render_pathfinding_surface(long biped_index, long pathfinding_surface_index, long pathfinding_instanced_geometry_index, long pathfinding_object_index, unsigned long pathfinding_bsp_reference);
+bool biped_fix_position(long biped_index, long line_of_site_object_index, real_point3d const *new_position, real_point3d *final_position, real max_radius_fudge_factor, bool fix_below_new_position, bool dont_teleport, bool use_radius_as_multiplier);
 void biped_render_debug(long biped_index);
-void biped_find_pathfinding_location(long biped_index, long *surface_index, long *sector_index, real_point3d *pathfinding_point, long *pathfinding_object_index_ref, unsigned long *pathfinding_bsp_reference);
-void biped_fix_transform(long biped_index, real_point3d *position, real_vector3d *forward, real_vector3d *up);
+void biped_find_pathfinding_location(long, long *, long *, real_point3d *);
 void biped_exit_seat_end(long biped_index, long old_vehicle_index);
-bool biped_calculate_invisible_crouched_uber_melee_z_offset(long biped_index, real *z_offset);
-bool biped_is_running_invisible_crouched_uber_melee(long biped_index);
-void biped_update_constraint_limits(long biped_index);
-real biped_get_physics_model_node_matrix_z_offset(long biped_index);
-void biped_notify_deactivated(long biped_index);
-void biped_bring_ragdoll_inside_world(long biped_index);
-void biped_stun(long biped_index);
-bool biped_is_stunned(long biped_index);
-bool biped_in_airborne_state(long biped_index);
-void biped_stop_landing(long biped_index);
-bool biped_jump(long biped_index);
-void biped_died(long biped_index, long death_acceleration_node_index, real_vector3d const *death_acceleration, bool created_dead);
-void biped_resurrect(long biped_index);
-void biped_notify_early_mover_deleted(long biped_index);
-void biped_handle_footfall_events(long biped_index, real event_scale, s_animation_key_event const *key_event);
-bool biped_should_override_deactivation(long biped_index);
-long biped_get_current_weapon(long biped_index);
-void biped_impulse_vehicle_seat(long biped_index, e_biped_seat_impulse_type biped_seat_impulse_type);
-bool biped_can_trade_weapon_with_player(long player_index, long biped_index);
-bool biped_test_position(long biped_index, real_point3d const *position);
-void biped_enter_posture_physics(long biped_index, real_point3d const *origin);
-void biped_enter_climbing_physics(long biped_index, real_point3d const *origin);
-void biped_enter_flying_physics(long biped_index);
-void biped_enter_ground_physics(long biped_index);
-void biped_sentinel_physics_translate_origin(long biped_index, real_vector3d const *translation, bool immediate);
-void biped_enter_default_physics(long biped_index);
-long biped_calculate_better_melee_target(long biped_index, long target_unit_index_a, long target_unit_index_b);
-void biped_ragdoll(long biped_index);
-void biped_spawn_death_children(long biped_index);
-void biped_move_calculate_controlled_by_aiming(real_vector3d const *movement_vector, real_vector3d const *forced_aim_direction, real_vector3d const *current_facing_vector, short current_facing_direction, bool move_in_3d, real_vector3d *desired_facing_vector_ref, short *facing_direction_ref);
-bool biped_physics_are_localized(long biped_index);
-c_character_physics_component::e_mode biped_get_movement_type(long biped_index);
 
 /* ---------- globals */
 
@@ -229,5 +189,28 @@ extern bool debug_objects_ground_plane;
 extern bool debug_objects_movement_mode;
 extern bool debug_objects_unit_pathfinding_surface;
 extern bool debug_objects_physics_control_node;
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+struct animation;
+struct bsp3d;
+struct real_matrix4x3;
+struct real_orientation;
+struct real_plane3d;
+
+void biped_export_function_values(long biped_index);
+void biped_preprocess_node_orientations(long biped_index, real_orientation *node_orientations);
+void biped_postprocess_node_orientations(long, real_matrix4x3 *);
+void biped_get_physics_pill_from_definition(long, bool, real_point3d *, real *, real *);
+bool biped_approximate_surface_index(long, real_point3d *, long *, long *, unsigned long *);
+bool biped_verify_surface_reference(long surface_index, long object_index, long bsp_reference);
+void biped_stop_melee_attack(long biped_index);
+void biped_start_limp_body_physics(long biped_index);
+void biped_stop_limp_body_physics(long biped_index);
+bool biped_flying_through_air(long biped_index);
+void biped_build_flying_axes(real_vector3d const *forward_vector, real_vector3d *left_vector, real_vector3d *up_vector);
+real_plane3d *small_bsp3d_get_plane_from_designator(bsp3d const *, long, real_plane3d *);
+unsigned char animation_left_foot_frame_index(animation const *animation);
+unsigned char animation_right_foot_frame_index(animation const *animation);
 
 #endif // __BIPEDS_H__

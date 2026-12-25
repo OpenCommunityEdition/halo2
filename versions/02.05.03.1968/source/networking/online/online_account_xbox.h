@@ -86,30 +86,26 @@ struct s_halo_state_data_wire
 
 /* ---------- prototypes */
 
-bool online_connection_established(void);
-void online_logout(void);
-bool online_notification_retrieve(e_controller_index controller_index, s_online_notification *notification);
-bool online_xuid_is_guest_account(s_xuid const *xuid);
+e_online_notification_type online_notification_retrieve(char);
 byte online_gamepad_button_to_passcode_byte(byte button);
 bool online_account_requires_passcode(_XONLINE_USER *account);
 bool online_search_for_stored_game_invite(_XONLINE_ACCEPTED_GAMEINVITE *stored_invite);
-short online_xuid_get_guest_account_number(s_xuid const *xuid);
-bool online_get_online_user_by_gamertag(char const *gamertag, _XONLINE_USER *account);
-void online_set_mgs_title_friend_state_data(s_halo_state_data_wire *user_data_wire, s_halo_state_data const *user_data);
-void online_update_player_status(e_controller_index controller_index, s_transport_secure_identifier const *session_id, s_halo_state_data_wire *state_data_wire, dword state_flags);
-long online_logon_one_controller(e_controller_index controller_index, _XONLINE_USER *player);
-long online_logout_one_controller(e_controller_index controller_index);
-void online_transport_shutdown(void *unused);
-bool online_service_granted(dword service_id);
-bool online_logon_task_active_without_error(void);
-bool online_logon_task_in_progress(e_online_logon_result *result, bool *recommended_messages_available);
-e_online_logon_result online_get_logon_task_result(long task_index);
-long online_enumerate_accounts(e_controller_index controller_index, _XONLINE_USER accounts[XONLINE_MAX_STORED_ONLINE_USERS]);
-void online_get_logged_on_users(_XONLINE_USER players[k_number_of_controllers]);
+void online_update_player_status(char, unsigned long);
+unsigned short online_enumerate_accounts(char controller_index, _XONLINE_USER *const accounts);
 
 /* ---------- globals */
 
 extern long g_logon_task_override_result_code;
 extern bool g_override_logon_task;
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+struct _XONLINE_USER;
+
+void online_set_pin_for_user(char, unsigned char *const);
+long online_logon_players(_XONLINE_USER *const);
+e_online_logon_result online_get_player_logon_results(long);
+void online_logout_players(long);
+bool online_get_logged_in_player(char controller_index, _XONLINE_USER *online_user);
 
 #endif // __ONLINE_ACCOUNT_XBOX_H__

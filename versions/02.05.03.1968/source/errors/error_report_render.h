@@ -1,0 +1,19 @@
+#ifndef __ERROR_REPORT_RENDER_H__
+#define __ERROR_REPORT_RENDER_H__
+#pragma once
+
+/* ---------- types */
+
+struct s_model_skinning;
+struct tag_block;
+
+/* ---------- prototypes/ERROR_REPORT_RENDER.CPP */
+
+void error_report_show_substring(char const *);
+void error_report_hide_substring(char const *);
+void error_report_show_all(void);
+void error_report_hide_all(void);
+void error_report_list(void);
+void error_report_render(tag_block const *, s_model_skinning const *);
+
+#endif // __ERROR_REPORT_RENDER_H__

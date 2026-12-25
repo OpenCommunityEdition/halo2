@@ -84,15 +84,14 @@ struct s_format_table
 
 bool multilingual_unicode_string_list_test_string(long tag_index, string_id string);
 void string_list_get_normal_string(long tag_index, string_id string, c_static_wchar_string<256> *buffer);
-void string_list_get_string(long tag_index, string_id string, wchar_t *buffer, long buffer_count);
-void string_list_get_normal_string_by_language(long tag_index, string_id string, e_language language, c_static_wchar_string<256> *buffer);
-void string_list_get_string_by_language(long tag_index, string_id string, e_language language, wchar_t *buffer, long buffer_count);
-long string_list_get_count(long tag_index);
-e_format_type find_format_type(s_format_table const *table, wchar_t const *string);
-wchar_t const *wchar_printf_string_find_next_format(wchar_t const *string, e_format_type *out_type);
+char *string_list_get_string(long tag_index, short string_index);
 
 /* ---------- globals */
 
 extern s_format_table g_printf_format_table[];
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+unsigned short *unicode_string_list_get_string(long tag_index, short string_index);
 
 #endif // __TEXT_GROUP_H__

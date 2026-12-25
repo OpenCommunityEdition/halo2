@@ -11,7 +11,7 @@
 
 /* ---------- constants */
 
-/* s_damage_data.flags */
+/* damage_data.flags */
 enum
 {
 	_damage_area_of_effect_bit = 0,
@@ -91,7 +91,9 @@ enum
 
 /* ---------- types */
 
-struct s_damage_data
+struct s_global_material_index;
+
+struct damage_data
 {
 	long definition_index;
 	unsigned long flags;
@@ -113,7 +115,7 @@ struct s_damage_data
 	real material_effect_scale;
 	c_global_material_type global_material_type;
 	short shot_id;
-	struct s_projectile_material_response_definition const *material_response;
+	struct projectile_material_response_definition const *material_response;
 	byte damage_reporting_info;
 };
 
@@ -159,37 +161,21 @@ real object_get_maximum_body_vitality(long object_index, bool ignore_difficulty)
 real object_get_maximum_shield_vitality(long object_index, bool ignore_difficulty);
 bool object_damage_update(long object_index);
 bool object_restore_body(long object_index);
-void object_deplete_body(long object_index, s_damage_owner const *depleter, bool can_euthanize_parents, bool special_death);
+void object_deplete_body(long object_index);
 void object_deplete_shield(long object_index);
 bool object_double_charge_shield(long object_index);
 void object_can_take_damage(long object_list_index);
 void object_cannot_take_damage(long object_list_index);
 void object_set_ranged_attack_inhibited(long object_index, bool inhibited);
 void object_set_melee_attack_inhibited(long object_index, bool inhibited);
-short object_model_targets_destroyed(long object_index, string_id model_target_name_id);
-bool object_model_target_destroyed(long object_index, string_id model_target_name_id);
-void object_damage_damage_section(long object_index, string_id damage_section_string_id, real damage);
-c_global_material_type object_get_material(long object_index, long collision_material_index);
-void object_apply_damage_aftermath(long object_index, s_damage_aftermath_result_data const *result_data);
+void object_get_material(long, long, short *, s_global_material_index *);
 void damage_control_get(char const *name);
 void damage_control_set(char const *name, bool value);
 void render_debug_object_damage(void);
-bool object_constraint_is_broken(long object_index, e_physics_model_constraint_type constraint_type, long constraint_index);
-bool object_constraint_is_loosened(long object_index, e_physics_model_constraint_type constraint_type, long constraint_index);
-void object_damage_handle_resurrection(long object_index);
-void damage_handle_vehicle_exit(long unit_index, long parent_unit_index);
-void damage_section_response_fire_from_simulation_event(long object_index, long damage_section_index, long response_index, e_damage_section_response_type response_type);
-void object_damage_constraints(long object_index, word broken_constraints, word loosened_constraints);
-void object_kill_instantly(long object_index, bool silent, bool no_statistics, bool bypass_cheats, s_damage_owner const *damage_owner);
-void object_cause_fatal_damage_aftermath(long object_index);
-void object_scripting_cannot_die(long object_index, bool cannot_die);
-bool object_scripting_vitality_pinned(long object_index);
-void damage_data_new(s_damage_data *damage_data, long definition_index);
-void damage_compute_damage_owner_from_object_index(long object_index, s_damage_owner *damage_owner);
-void object_cause_damage(s_damage_data *damage_data, long object_index, short node_index, short region_index, short material_index, real_vector3d const *object_normal);
-void object_cause_damage_simple(s_damage_data *damage_data, long object_index);
-long area_of_effect_cause_damage(s_damage_data *damage_data, long ignore_object_index);
-void damage_effect_new_on_object(long object_index, long damage_effect_definition_index);
+void damage_data_new(damage_data *damage_data, long definition_index);
+void object_cause_damage(damage_data *damage_data, long object_index, short node_index, short region_index, short material_index, real_vector3d const *object_normal);
+void object_cause_damage_simple(damage_data *damage_data, long object_index);
+long area_of_effect_cause_damage(damage_data *damage_data, long ignore_object_index);
 
 /* ---------- globals */
 
@@ -197,5 +183,11 @@ extern bool debug_damage;
 extern bool debug_damage_radius;
 extern bool debug_damage_verbose;
 extern bool debug_player_damage;
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+struct damage_data;
+
+bool area_effect_damages_object(long, damage_data *);
 
 #endif // __DAMAGE_H__

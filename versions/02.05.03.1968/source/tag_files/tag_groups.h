@@ -35,7 +35,7 @@
 /* ---------- forward declarations */
 
 enum string_id;
-struct s_cache_file_header;
+struct cache_file_header;
 
 /* ---------- types */
 
@@ -71,9 +71,8 @@ public:
 void tag_load_missing_tags_reset(void);
 void tag_load_missing_tags_report(void);
 void *tag_data_get_pointer(tag_data const *data, long offset, long size);
-void *tag_block_get_element_within_range_with_size(tag_block const *block, long offset_index, long base_index, long count, long element_size);
 void string_id_convert_string(char *string);
-bool string_id_load_strings(s_cache_file_header *header);
+bool string_id_load_strings(cache_file_header *header);
 string_id string_id_exists(char const *string);
 char *string_id_get_string(string_id id, char *text);
 char const *string_id_get_string_const(string_id id);

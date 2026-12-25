@@ -13,9 +13,17 @@ struct render_camera;
 
 /* ---------- prototypes */
 
-void rasterizer_dynamic_reflect_begin_face(long face, long face_size, real_point3d const *position, render_camera *camera);
+void rasterizer_dynamic_reflect_begin_face(long, render_camera *);
 long rasterizer_dynamic_reflect_get_camera_object(void);
 void rasterizer_dynamic_reflect_set_state(bool rendering_enabled, bool filtering_enabled);
 bool rasterizer_dynamic_reflect_initialize(void);
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+bool rasterizer_dynamic_reflect_rendering_enabled(void);
+bool rasterizer_dynamic_reflect_filtering_enabled(void);
+void rasterizer_dynamic_reflect_find_camera_position(void);
+void rasterizer_dynamic_reflect_clear_camera_position(void);
+void rasterizer_dynamic_reflect_end_face(long face);
 
 #endif // __RASTERIZER_DYNAMIC_REFLECT_H__

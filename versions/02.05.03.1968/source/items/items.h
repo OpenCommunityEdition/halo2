@@ -71,22 +71,20 @@ struct item_datum
 
 void items_initialize(void);
 void items_initialize_for_new_map(void);
-void item_initialize_for_new_structure_bsp(long item_index);
 void items_dispose_from_old_map(void);
 void items_dispose(void);
-bool item_new(long item_index, object_placement_data *data, bool *out_of_memory);
-void item_maintain_z_up(long item_index);
+bool item_new(long item_index);
 bool item_update(long item_index);
-bool dangerous_items_near_player(long *dangerous_object_index);
+bool dangerous_items_near_player(void);
 void item_in_unit_inventory(long item_index, long owner_unit_index);
-void item_update_player_inventory(long item_index);
 void item_hide_inventory(long item_index);
-void item_show_inventory_unattached(long item_index, long owner_unit_index);
 void item_show_inventory(long item_index, long owner_unit_index, string_id parent_marker_name, string_id child_marker_name);
-bool item_in_hand(long item_index);
 void item_accelerate(long item_index, real_vector3d const *acceleration, bool detonates_explosives);
 void item_detonate(long item_index);
 void item_get_position_even_if_in_inventory(long item_index, real_point3d *position);
-void item_mark_relevance(long item_index);
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+void item_delete(long item_index);
 
 #endif // __ITEMS_H__

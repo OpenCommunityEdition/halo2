@@ -81,7 +81,7 @@ public:
 
 	virtual bool should_render();
 	virtual void pre_initialize();
-	virtual void initialize(c_screen_widget_setup_parameters *parameters) = 0;
+	virtual void initialize(s_screen_widget_setup_parameters *parameters) = 0;
 	virtual void post_initialize();
 	virtual e_user_interface_channel get_channel() const;
 	virtual e_window_index get_render_window() const;
@@ -89,7 +89,7 @@ public:
 	virtual void post_render(rectangle2d const *window_bounds);
 	virtual void serialize(s_screen_widget_state *state);
 	virtual void deserialize(s_screen_widget_state *state);
-	virtual c_screen_widget *(*get_load_function())(c_screen_widget_setup_parameters *) = 0;
+	virtual c_screen_widget *(*get_load_function())(s_screen_widget_setup_parameters *) = 0;
 
 	virtual bool should_disable_overlays() const
 	{
@@ -180,7 +180,7 @@ class c_screen_with_menu : public c_screen_widget
 {
 public:
 	c_screen_with_menu(e_screen_id screen_id, e_user_interface_channel channel, e_window_index window_index, short controller_mask, c_list_widget *menu);
-	virtual void initialize(c_screen_widget_setup_parameters *parameters);
+	virtual void initialize(s_screen_widget_setup_parameters *parameters);
 
 protected:
 	c_list_widget *m_menu;

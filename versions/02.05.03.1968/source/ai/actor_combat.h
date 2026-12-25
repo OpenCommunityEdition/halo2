@@ -51,19 +51,18 @@ union real_vector3d;
 /* ---------- prototypes */
 
 bool actor_firing_blindly(long actor_index);
-bool actor_aim_projectile(long actor_index, real_point3d const *origin, real_vector3d *vector, real *desired_velocity, real *error_reference, long *aim_unit_index_ref);
+long actor_aim_projectile(long actor_index, real_point3d const *origin, real_vector3d *vector, real *error_reference);
 long actor_aim_grenade(long actor_index, real_point3d const *origin, real_vector3d *initial_velocity);
 bool actor_combat_check_collateral_damage(long actor_index, real enemy_radius, real collateral_damage_radius, real_point3d const *target_point, short *enemy_count_reference);
-bool actor_weapon_aim(long actor_index, long weapon_index, short barrel_index, real_point3d const *origin, real_point3d const *target_point, bool lob, real_vector3d *result_aim_vector, real *result_ticks, real *result_distance, real *result_velocity, bool *result_linear);
 weapon_definition *actor_get_weapon_definition(long actor_index);
-bool actor_target_choose_target_marker(long actor_index, long object_index);
-void actor_get_gun_position(long actor_index, bool primary_trigger, real_point3d *gun_position);
 bool actor_combat_currently_firing_burst(long actor_index);
 void actor_combat_update(long actor_index);
-void actor_handle_projectile_impact(long projectile_index, long hit_object_index);
-void actor_suppress_shooting(long actor_index, short ticks);
-bool actor_firing_blocked(long actor_index);
 bool actor_combat_find_grenade_target(long actor_index, real_point3d const *grenade_target, long grenade_target_prop_index, long *grenade_ignore_object_index);
-bool actor_combat_plan_grenade_trajectory(long actor_index, short trajectory_type, ai_point3d const *grenade_target, long grenade_target_prop_index, long grenade_ignore_object_index, bool aim_at_prop);
+bool actor_combat_plan_grenade_trajectory(long actor_index, short trajectory_type, real_point3d const *grenade_target, long grenade_target_prop_index, long grenade_ignore_object_index);
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+void actor_combat_fire_wildly(long actor_index, long fire_ticks);
+void actor_combat_disable_bursts(long actor_index, long disable_timer);
 
 #endif // __ACTOR_COMBAT_H__

@@ -19,6 +19,10 @@ enum e_aim_assist_targeting_result_flags
 
 /* ---------- types */
 
+union real_point3d;
+union real_vector3d;
+struct s_aim_assist_result;
+
 struct aim_assist_parameters
 {
 	real autoaim_angle;
@@ -51,9 +55,13 @@ struct s_aim_assist_control_result
 
 /* ---------- prototypes */
 
-bool player_aim_projectile(long player_index, s_aim_assist_targeting_result const *targeting, bool primary_weapon, real_point3d const *position, real_vector3d *direction);
-void aim_assist_targeting_clear(s_aim_assist_targeting_result *targeting);
-bool aim_assist_targeting_valid(s_aim_assist_targeting_result const *targeting);
-void player_aim_assist(long user_index, s_aim_assist_control_result *out_aim_assist_control, s_aim_assist_targeting_result *out_aim_assist_targeting);
+long player_aim_projectile(long player_index, real_point3d const *position, real_vector3d *direction);
+long player_aim_assist(long, real *, real *, s_aim_assist_result *);
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+long player_aim_assist_find_targeted_player(long);
+real compute_composite_attenuation(real angle, real maximum_angle, real distance, real maximum_distance);
+real compute_attenuation(real variable, real maximum);
 
 #endif // __AIM_ASSIST_H__

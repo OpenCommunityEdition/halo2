@@ -65,7 +65,7 @@ enum e_adjust_for_fov_scale
 
 /* ---------- types */
 
-struct s_observer_command
+struct observer_command
 {
 	long flags;
 	union
@@ -114,7 +114,7 @@ struct s_observer_command
 	};
 };
 
-struct s_observer_result
+struct observer_result
 {
 	real_point3d position;
 	location location;
@@ -138,37 +138,25 @@ union real_vector3d;
 
 void observer_initialize(void);
 void observer_dispose(void);
-void observer_initialize_before_saved_game(long game_state_proc_flags);
-void observer_initialize_for_saved_game(long game_state_proc_flags);
-void observer_initialize_after_load_saved_game(long game_state_proc_flags);
 void observer_initialize_for_new_map(void);
 void observer_dispose_from_old_map(void);
 void observer_initialize_for_new_structure_bsp(void);
 void observer_dispose_from_old_structure_bsp(void);
-void observer_set_camera(long user_index, s_observer_command *command);
-void observer_game_tick(void);
+void observer_set_camera(long user_index, observer_command *command);
 void observer_update(real dt);
-s_observer_result const *observer_try_and_get_camera(long user_index);
 bool observer_command_has_finished(long user_index);
-real observer_suggested_field_of_view(void);
 void observer_obsolete_position(long user_index);
-bool valid_world_real(real x);
-bool valid_world_real_point3d(real_point3d *point);
-bool valid_field_of_view(real fov);
-bool valid_focus_distance(real distance);
-bool valid_timer(real time);
-bool observer_valid_camera_command(s_observer_command *command);
-void observer_validate_camera_command(s_observer_command *command);
-void observer_build_result_from_point_and_vectors(s_observer_result *out_observer_result, real_point3d const *position, real_vector3d const *forward, real_vector3d const *up);
-void observer_assert_command_valid(s_observer_command *command);
-void debug_render_observer(void);
-bool active_user_close_to_point_not_deterministic(real_point3d const *point, real max_distance, e_adjust_for_fov_scale adjust_for_fov_scale);
-s_observer_result const *observer_get_camera(long user_index);
+observer_result const *observer_get_camera(long user_index);
 
 /* ---------- globals */
 
 extern real g_camera_speed;
 extern bool observer_meter_display;
 extern bool g_debug_observer_render;
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+void observer_up_from_forward(real_vector3d const *forward, real_vector3d *up);
+real observer_default_field_of_view(void);
 
 #endif // __OBSERVER_H__

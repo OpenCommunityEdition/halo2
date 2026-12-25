@@ -4,7 +4,6 @@
 
 /* ---------- prototypes */
 
-void game_save_initialize_for_saved_game(long game_state_proc_flags);
 void game_save_immediate(void);
 bool game_safe_to_save(void);
 void game_save_update(void);
@@ -14,7 +13,6 @@ bool game_all_quiet(void);
 void game_save_safe(void);
 void game_save_no_timeout(void);
 bool game_saving(void);
-void game_save_cinematic_skip(void);
 
 /* ---------- globals */
 

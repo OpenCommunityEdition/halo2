@@ -718,68 +718,44 @@ struct actor_nearby_actors_iterator
 
 void actor_died(long actor_index);
 bool actor_get_running_blind_vector(long actor_index, real_vector3d *run_vector);
-real actor_get_maximum_damage_velocity(long actor_index);
 bool actor_has_unlimited_grenades(long actor_index);
-long actor_handle_berserk_weapon_change(long character_definition_index);
-long actor_spawn_death_character(long unit_index, long character_definition_index, short spawn_count, real_point3d *position);
-bool actor_get_crouch_velocity(long actor_index, real *velocity);
 long actor_get_weapon(long actor_index);
-long actor_get_secondary_weapon(long actor_index);
 bool actor_has_ranged_weapon(long actor_index);
-void actor_unit_control_lower_weapon(long actor_index, bool lower);
 bool actor_unit_control_throw_grenade(long actor_index);
-void actor_nearby_actors_iterator_new(actor_nearby_actors_iterator *iterator, real_point3d const *origin, real distance, short team_index, short search_type);
+void actor_nearby_actors_iterator_new(long, actor_nearby_actors_iterator *, short);
 actor_datum *actor_nearby_actors_iterator_next(actor_nearby_actors_iterator *iterator);
-void actor_flush_position_indices(long actor_index, bool dynamic_only);
-void actor_estimate_position(long object_index, short estimate_mode, real_point3d const *body_position, real_vector3d const *desired_facing_vector, real_vector3d const *desired_gun_offset, real_point3d *estimated_position);
+void actor_flush_position_indices(long actor_index);
 bool actor_attacking_target(long actor_index, real_vector3d *attack_vector);
 void actor_unit_control_exact_facing(long actor_index, bool exact_facing);
 real actor_destination_tolerance(long actor_index);
 void actor_unit_control_crouch(long actor_index, bool crouch);
 void actor_unit_control_jump(long actor_index);
-void actor_unit_control_boost(long actor_index, bool boost);
-void actor_flush_prop(long actor_index, long prop_index);
 void actor_iterator_new(actor_iterator *iterator, bool active_only);
 actor_datum *actor_iterator_next(actor_iterator *iterator);
 void actor_force_combat_status(long actor_index, short status);
 void actor_kill(long actor_index, bool silent, bool delayed);
 long actor_place(long character_definition_index, long squad_index, actor_starting_location_definition *starting_location, bool allow_major_upgrade);
 bool actor_set_active(long actor_index, bool active);
-bool actor_uses_gravemind(long actor_index);
 void actor_delete(long actor_index, bool died);
-bool actor_runtime_within_structure_bsp(long actor_index);
-long actor_create(long unit_index, long character_definition_index, long squad_index, bool initially_braindead);
-long actor_resurrect(long biped_index, short team_index, short resurrection_type, short squad_index);
 void actor_set_team(long actor_index, short team_index);
 real_argb_color const *actor_activation_debug_color(long actor_index);
-bool actor_test_activation_cluster_bit_vector(long actor_index, long bit_vector_size, unsigned long const *bit_vector);
-bool actor_switch_bsp(long actor_index);
-void actor_handle_deleted_object(long actor_index, long deleted_object_index);
-void actor_handle_weapon_trade(long actor_index, long player_index, long old_weapon_index, long new_weapon_index);
 bool actor_is_noncombat(long actor_index);
 bool actor_in_combat(long actor_index);
 bool actor_is_fighting(long actor_index);
 void actor_handle_damage(long actor_index, short damage_category, long aggressor_unit_index, real damage_fraction, real_vector3d const *damage_velocity);
 void actor_handle_stun(long actor_index, real stun, real_vector3d const *damage_velocity);
-void actor_handle_projectile_attach(long actor_index, long projectile_index);
 void actor_erase(long actor_index, bool immediate);
 void actors_update(void);
 void actors_freeze(void);
-bool actor_set_active_camo(long actor_index, bool enable);
 void actors_move_randomly(void);
 void actor_braindead(long actor_index, bool braindead);
 void actor_change_squad(long actor_index, short squad_index);
-long actor_index_from_object(long object_index);
-void actor_relinquish_pathfinding_timeslice(long actor_index);
 void actor_input_sample_position(long actor_index, long object_index, actor_position_data *position);
-void actor_unit_control_force_field(long actor_index, bool force);
-void actor_handle_order_change(long actor_index, orders_definition *orders);
 void actor_berserk(long actor_index, bool berserk);
 void actors_initialize(void);
 void actors_dispose(void);
 void actors_initialize_for_new_map(void);
 void actors_dispose_from_old_map(void);
-string_id actor_select_character_variant(long character_definition_index);
 
 /* ---------- globals */
 
@@ -789,5 +765,40 @@ extern long global_updating_actor_index;
 extern long g_movement_mode_names[k_actor_movement_mode_count];
 extern short g_combat_status_values[NUMBER_OF_ACTOR_COMBAT_STATUS_LEVELS];
 extern short g_movement_mode_numbers[k_actor_movement_mode_count];
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+struct firing_position_ref;
+
+long actor_new(long variant_definition_index);
+long actor_create_for_unit(bool, long, long, long, bool, long, bool);
+void actor_customize_unit(long, long, long, short);
+short actors_spawn_from_unit(long unit_index, long actor_variant_definition_index, short count, real velocity);
+void actor_attach_unit(long actor_index, long unit_index);
+void actor_set_dormant(long actor_index, bool dormant);
+void actor_verify_activation(long actor_index);
+bool actor_swarm_attach_unit(long actor_index, long unit_index);
+void actor_detach_from_unit(long actor_index);
+void actor_swarm_detach_from_unit(long actor_index, long unit_index);
+void actor_delete_prop_refs(long);
+long actor_swarm_cache_new(long actor_index);
+void actor_swarm_cache_delete(long actor_index);
+bool actor_is_leaping(long actor_index);
+long actor_target_unit_index(long actor_index);
+void actor_switch_props(long actor_index, long prop_index, long replacement_prop_index);
+void actor_flush_structure_indices(long actor_index);
+void actor_swarm_unit_died(long actor_index, long unit_index);
+void actor_conversation_control(long actor_index);
+void actor_relinquish_timeslice(long);
+void actor_coopt_timeslice(long, bool);
+void actor_find_pathfinding_location(long actor_index);
+void actor_unit_control_primary_trigger(long actor_index, bool trigger, real analog_value);
+void actor_unit_control_secondary_trigger(long actor_index, bool trigger);
+void actor_unit_control_stop_animation_impulse(long actor_index);
+bool actor_is_active(actor_datum *actor);
+bool actor_firing_points_available(actor_datum *);
+bool actor_mark_examined_pursuit_position(long actor_index, firing_position_ref position_index, long last_perceived_time);
+bool actor_pursuit_position_already_examined(long actor_index, firing_position_ref firing_position_index, long last_perceived_time, short *actor_count, long *position_last_examined_time);
+unsigned long *actor_calculate_pvs(actor_datum *, unsigned long *);
 
 #endif // __ACTORS_H__

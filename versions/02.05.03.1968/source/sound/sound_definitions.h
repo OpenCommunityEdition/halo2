@@ -122,6 +122,8 @@ struct s_sound_permutation_chunk;
 
 /* ---------- types */
 
+struct sound_definition;
+
 struct s_sound_globals_definition
 {
 	tag_reference sound_classes_reference;
@@ -284,30 +286,15 @@ struct s_sound_mix_configuration_definition
 
 /* ---------- prototypes */
 
-s_sound_encoded_dialogue_section *sound_definition_get_encoded_dialogue_section(long sound_definition_index);
-s_sound_permutation_dialogue_info const *sound_definition_get_permutation_dialogue_info(long sound_definition_index, long permutation_info_index);
-real tag_convert_to_pitch_from_cents(real cents);
-long sound_get_byte_offset_from_chunk_index(s_cache_file_sound_permutation *permutation, long current_chunk_index);
-long sound_get_byte_offset_from_time_offset(e_sound_compression compression, e_sound_encoding encoding, e_sound_sample_rate sample_rate, real time_offset);
-real sound_pitch_range_get_default_sample_time(s_cache_file_sound_definition *sound, s_cache_file_sound_pitch_range *range, long uncompressed_sample_count);
-real sound_definition_get_permutation_language_neutral_play_time(long sound_definition_index, long pitch_range_index, long permutation_index);
-real sound_definition_get_permutation_play_time(long sound_definition_index, long pitch_range_index, long permutation_index, real playback_pitch);
 real sound_definition_get_maximum_distance(long sound_definition_index);
 real sound_definition_get_minimum_distance(long sound_definition_index);
 real_decibel sound_definition_get_scale_gain_lower_bound(s_cache_file_sound_definition const *definition);
 real_decibel sound_definition_get_scale_gain_upper_bound(s_cache_file_sound_definition const *definition);
 real sound_permutation_get_real_mouth_aperture(long sound_definition_index, short range_index, short permutation_index, short estimated_tick_index);
-byte const *sound_permutation_dialogue_info_get_mouth_aperture(long sound_definition_index, s_sound_permutation_dialogue_info const *dialogue_info, short tick_index);
 byte *sound_permutation_get_mouth_aperture(s_sound_permutation_raw_info const *permutation_info, short tick_index);
-short sound_definition_get_pitch_range_from_promotion_index(s_cache_file_sound_definition *sound, long promotion_rule_index);
 short sound_definition_find_pitch_range_by_pitch(s_cache_file_sound_definition *sound, real pitch, short old_range_index);
-s_sound_override_playback_location const *sound_definition_try_and_get_override_location(s_cache_file_sound_definition *sound);
-short sound_definition_next_permutation(s_cache_file_sound_definition *sound, short pitch_range_index);
-short sound_definition_next_permutation_deterministic(s_cache_file_sound_definition *sound, short pitch_range_index, short looping_last_permutation_index, unsigned long *range_permutation_flags, unsigned long *in_out_random_seed, bool *exhausted_permutations, bool invert_skip_fractions);
-short sound_permutation_get_next_chunk_index(s_cache_file_sound_permutation const *permutation, short current_chunk_index);
-void sound_definition_handle_parameter_update(long tag_index, long parameter_type, long parameter_index, long parameter_sub_index, real value1, real value2, real value3);
-char const *sound_permutation_chunk_get_debug_name(s_sound_permutation_chunk *chunk);
-long sound_permutation_chunk_get_debug_index(s_sound_permutation_chunk *chunk);
+short sound_definition_next_permutation(sound_definition *sound, short pitch_range_index, short looping_last_permutation_index);
+short sound_definition_next_permutation_deterministic(sound_definition *, short, short, unsigned long *, unsigned long *);
 
 #ifdef DEBUG
 inline long sound_samples_per_second(short sample_rate);
@@ -316,6 +303,12 @@ inline long sound_samples_per_second(short sample_rate);
 /* ---------- globals */
 
 extern long const sound_sample_rate_samples_per_second[];
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+struct sound_pitch_range;
+
+void try_to_reset_permutations(sound_pitch_range *range, unsigned long *played_permutation_flags, short last_played_permutation_index);
 
 /* ---------- inline code */
 

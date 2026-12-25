@@ -44,28 +44,27 @@ void structures_initialize_for_new_map(void);
 void structures_dispose_from_old_map(void);
 void structures_dispose(void);
 bool sphere_intersects_cluster_portal(structure_bsp *structure, short portal_index, real_point3d const *point, real radius);
-short structure_clusters_in_bitvector(unsigned long const *cluster_bitvector, short maximum_count, short *intersected_indices, short *out_actual_cluster_count);
-short structure_clusters_in_sphere(short cluster_index, real_point3d const *position, real radius, short maximum_count, short *intersected_indices, short *out_actual_cluster_count);
-short structure_clusters_in_cone(short position_cluster_index, real_point3d const *position, real_vector3d const *direction, real distance, real sine, real cosine, short maximum_cluster_count, short *cluster_indices, short *out_actual_cluster_count);
+short structure_clusters_in_sphere(short cluster_index, real_point3d const *position, real radius, short maximum_count, short *intersected_indices);
+short structure_clusters_in_cone(short position_cluster_index, real_point3d const *position, real_vector3d const *direction, real distance, real sine, real cosine, short maximum_cluster_count, short *cluster_indices);
 void structure_cluster_marker_begin(void);
 bool structure_cluster_unmarked(short cluster_index);
 bool structure_cluster_mark(short cluster_index);
 void structure_cluster_marker_end(void);
-void structure_instanced_geometry_marker_begin(void);
-bool structure_instanced_geometry_unmarked(short instanced_geometry_index);
-bool structure_instanced_geometry_mark(short instanced_geometry_index);
-void structure_instanced_geometry_marker_end(void);
-bool structure_render_surface_from_point_and_leaf(collision_result const *collision, geometry_lightmap_lookup *geometry, bool blocking);
-bool structure_test_vector(real_point3d const *p, real_vector3d const *v, real_point3d *collision_point, long ignore_object_index, bool blocking, bool ignore_non_prt_objects, geometry_lightmap_lookup *geometry);
-bool structure_get_geometry(collision_result const *collision, geometry_lightmap_lookup *geometry);
-real structure_distance_to_portal(structure_bsp const *structure, cluster_portal const *portal, real_point3d const *point);
-bool structure_get_sky(long cluster_index, long *visible_sky_index, real_rgb_color *clear_color, bool *clear_color_active);
-void structure_cluster_get_bounding_sphere(long cluster_index, real_point3d *center, real *radius);
+bool structure_render_surface_from_point_and_leaf(real_point3d const *, long, long, long *, long *, long *, long *, long *, real *, real *);
+bool structure_test_vector(real_point3d const *, real_vector3d const *, real_point3d *, bool, long *, long *, long *, long *, long *, real *, real *);
+bool structure_get_sky(long, long *);
 void render_debug_fog_planes(void);
 
 /* ---------- globals */
 
 extern bool debug_fog_planes;
 extern bool debug_structure_sampling;
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+struct render_fog;
+
+long structure_get_planar_fog_definition_index(structure_bsp const *structure, short cluster_index, bool get_fog_from_sky);
+void structure_get_planar_fog(short cluster_index, render_fog *fog);
 
 #endif // __STRUCTURES_H__

@@ -27,7 +27,7 @@ struct s_xbox_sound_cache_globals
 {
 	s_data_array *cache_sounds;
 	void *base_address;
-	s_lruv_cache *cache;
+	lruv_cache *cache;
 };
 
 /* ---------- globals */

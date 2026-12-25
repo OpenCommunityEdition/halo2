@@ -333,23 +333,14 @@ struct tracking_datum_iterator
 /* ---------- prototypes */
 
 bool uninspected_orphan(prop_ref_datum *pref);
-bool allow_orphanhood(prop_ref_datum *pref);
 real pref_target_weight(prop_ref_datum *pref);
-bool pref_unreachable(long pref_index);
-bool prop_acknowledge(long actor_index, long prop_index, short importance);
-bool prop_acknowledged_once(prop_ref_datum *pref);
+bool prop_acknowledge(long, long, short, bool *);
 bool prop_allow_state_update(prop_datum *prop);
 short prop_get_audibility(long actor_index, long object_index, short stimulus, actor_position_data *sense_position, real_point3d *body_position, location *body_location, short line_of_sight);
 short prop_get_ineffability(long actor_index, long pref_index);
-short prop_get_visibility(long actor_index, long pref_index, bool player, short line_of_sight, actor_position_data *sense_position, actor_position_data *target_data, bool *out_of_range);
-void prop_initialize_state(prop_state *state);
-void prop_initialize_view(prop_view *view);
+short prop_get_visibility(long, long, bool, short, actor_position_data *, actor_position_data *);
 void prop_orphan(long actor_index, long orphan_prop_index);
-bool prop_perceive(long actor_index, long object_index, short modality, long current_prop_index, long friend_actor_index, long friend_prop_index);
-long prop_ref_get_acknowledged_by_object_index(long actor_index, long object_index);
-long prop_ref_get_by_object_index(long actor_index, long object_index, bool acquire);
-void prop_remove_tracking(long actor_index, long prop_index);
-bool prop_should_refresh_status(prop_ref_datum *pref);
+void prop_remove_tracking(long);
 bool prop_state_refresh(prop_state *state, long object_index, short stimulus, actor_position_data *target_data);
 prop_state *prop_state_get(long prop_ref_index);
 prop_state *prop_state_get(prop_ref_datum *pref);
@@ -358,20 +349,15 @@ prop_view *prop_view_get(prop_ref_datum *pref);
 bool track_prop_ref(prop_ref_datum *pref);
 long track_prop_ref(long actor_index, long prop_index, short importance);
 void prop_unacknowledge(long actor_index, long prop_index);
-bool tracking_data_cleanup(void);
 void prop_ref_delete(long actor_index, long clump_index, long prop_ref_index);
-void prop_view_reset_search(prop_view *view);
 void actor_unacknowledge_orphans(long actor_index);
 void actor_disregard_orphans(long actor_index);
 void props_initialize(void);
 void props_dispose(void);
 void props_initialize_for_new_map(void);
 void props_dispose_from_old_map(void);
-void actor_prop_abandon_search(long actor_index, long pref_index, short reason);
 bool pref_inspected_orphan(prop_ref_datum *pref);
 bool prop_types_compatible(short type0, short type1);
-void tracking_datum_iterator_new(tracking_datum_iterator *iterator);
-tracking_datum *tracking_datum_iterator_next(tracking_datum_iterator *iterator);
 
 /* ---------- globals */
 
@@ -379,5 +365,17 @@ extern prop_type global_prop_types[k_prop_type_count];
 extern s_data_array *prop_data;
 extern s_data_array *prop_ref_data;
 extern s_data_array *tracking_data;
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+long prop_new_tracking_datum(long actor_index, long prop_index, short importance);
+void prop_setup_orphan(long actor_index, long orphan_prop_index, long acknowledged_prop_index);
+void prop_orphan_from_friend(long actor_index, long unacknowledged_prop_index, long friend_acknowledged_prop_index);
+void prop_find_pathfinding_location(long pref_index);
+bool prop_ref_in_use(long, long);
+bool prop_track_status(prop_ref_datum *);
+bool prop_represent_individually(prop_datum *);
+long prop_ref_get_active_by_unit_index(long, long);
+long prop_ref_get_base_by_unit_index(long, long, bool, bool);
 
 #endif // __PROPS_H__

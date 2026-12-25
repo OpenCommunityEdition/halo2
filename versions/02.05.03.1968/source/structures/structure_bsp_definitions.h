@@ -429,15 +429,14 @@ struct s_structure_portal_device_map
 
 /* ---------- prototypes */
 
-void structure_bsp_compute_cluster_active_pvs(structure_bsp const *structure_bsp, short cluster_index, unsigned long *destination_pvs, short destination_size_in_bytes);
 unsigned long *structure_bsp_get_cluster_pvs(structure_bsp const *structure_bsp, short cluster_index);
-unsigned long *structure_bsp_get_cluster_closed_door_pvs(structure_bsp const *structure_bsp, short cluster_index);
-void structure_bsp_find_material_for_strip_index(structure_cluster_data const *cluster_data, long section_strip_index, long *lightmap_group_index, long *part_index, long *part_strip_index);
-bool structure_bsp_cluster_has_planar_fog(long cluster_index, long expected_planar_fog_definition_index);
+void structure_bsp_find_material_for_strip_index(structure_bsp *, long, long, long *, long *, long *);
 bool structure_bsp_cluster_data_available(structure_cluster const *cluster);
 structure_cluster_data const *structure_bsp_cluster_get_cached_data(structure_cluster const *cluster);
-void structure_bsp_fixup(long structure_bsp_definition_index);
-char const *structure_bsp_cluster_debug_info_get_error_string_const(long flag_index);
-char const *structure_bsp_cluster_debug_info_get_warning_string_const(long flag_index);
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+unsigned char *structure_bsp_get_cluster_encoded_sound_data(structure_bsp *structure_bsp, short row_index, short column_index);
+unsigned char structure_bsp_get_cluster_encoded_sound_distance(structure_bsp *structure_bsp, short from_cluster_index, short to_cluster_index);
 
 #endif // __STRUCTURE_BSP_DEFINITIONS_H__

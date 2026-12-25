@@ -175,21 +175,12 @@ private:
 
 /* ---------- prototypes */
 
-bool object_is_in_mopp_objects_list(long object_index);
-
 inline unsigned int shape_key_from_values(long index_value, long sub_index_value, long identifier_value);
-void havok_shapes_initialize();
-void havok_shapes_dispose();
-void havok_shapes_initialize_for_new_map();
-void havok_shapes_dispose_from_old_map();
-void havok_shapes_initialize_mopp_object_index_array();
-void havok_shapes_dispose_mopp_object_index_array();
 #ifdef DEBUG
 void verify_mopp_objects_list();
 #else
 #define verify_mopp_objects_list() ((void)0)
 #endif
-long havok_environment_shape_object_index_from_shape_key(hkShapeKey environment_shape_key);
 
 /* ---------- inline code */
 

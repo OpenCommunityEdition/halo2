@@ -53,19 +53,12 @@ struct s_shader_pass_postprocess_implementation_new;
 
 /* ---------- prototypes */
 
-void render_submit_create_visible_render_primitives(long render_pass);
 void render_submit_profile_reset(void);
-unsigned long render_submit_profile_get(short list_index, long geom_type, long attribute);
+unsigned long render_submit_profile_get(long list_index, long geom_type, long attribute);
 void render_submit_profile_render(void);
-void render_submit_lens_flares_and_light_volumes(short collection_type, long object_index);
-void render_submit_profile_increment(short list_index, long geom_type, long attribute);
-void render_submit_profile_add(short list_index, long geom_type, long attribute, long amount);
-void render_create_section_part_render_primitive(e_collection_type collection_type, long array_index, long part_index, byte screen_pixels_div_4, render_part_info *part_info, long effect_shader_index, bool model_group, unsigned long layer_mask, unsigned long additional_layers);
-void render_submit_light_volume(long object_index, long definition_index, real_point3d const *position, real_vector3d const *forward, real_vector3d const *up, real scale, real intensity, real_rgb_color const *color);
-void render_submit_shader_and_part_to_primitive(short render_primitive_list_index, long shader_index, long part_type, real screen_pixels, bool (*build_func)(long shader_index, short primitive_list_index, long level_of_detail, long layer_index, long pass_index, long user_data, s_rendered_geometry *rendered_geometry), void (*render_func)(long shader_index, short primitive_list_index, long level_of_detail, long layer_index, long pass_index, long user_data, s_rendered_geometry const *rendered_geometry), void (*transparent_render_func)(byte *user_data), long part_index, long user_data, real_point3d const *position, real_plane3d const *plane);
-void render_submit_liquid(bool first_person, long object_index, long liquid_definition_index, long liquid_index, real_point3d const *position, real_point3d const *target, real_vector3d const *forward, real_vector3d const *up, real scale);
-void render_submit_dynamic_geometry(short render_primitive_list_index, long shader_index, real screen_pixels, long level_of_detail_bias, long part_type, unsigned long layer_mask, unsigned long additional_layers, bool (*build_func)(long shader_index, short primitive_list_index, long level_of_detail, long layer_index, long pass_index, long user_data, s_rendered_geometry *rendered_geometry), void (*render_func)(long shader_index, short primitive_list_index, long level_of_detail, long layer_index, long pass_index, long user_data, s_rendered_geometry const *rendered_geometry), long user_data);
-void render_submit_render_transparent(byte *user_data, bool (*build_func)(long shader_index, short primitive_list_index, long level_of_detail, long layer_index, long pass_index, long user_data, s_rendered_geometry *rendered_geometry), void (*render_func)(long shader_index, short primitive_list_index, long level_of_detail, long layer_index, long pass_index, long user_data, s_rendered_geometry const *rendered_geometry));
+void render_submit_profile_increment(long list_index, long geom_type, long attribute);
+void render_submit_profile_add(long list_index, long geom_type, long attribute, long amount);
+void render_submit_dynamic_geometry(long, long, long, void (*)(long, long, long, long, long, long), long);
 
 /* ---------- globals */
 
@@ -79,6 +72,10 @@ extern bool render_debug_decorators;
 extern bool render_debug_single_shader;
 extern bool render_debug_simple_shader;
 extern bool render_submit_profile_enabled;
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+void render_submit_scene(long);
 
 /* ---------- inline code */
 

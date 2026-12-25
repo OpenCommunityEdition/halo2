@@ -147,14 +147,9 @@ struct s_sound_azimuth_image
 
 /* ---------- prototypes */
 
-real real_decibels_to_gain(real_decibel gain_db);
 real_decibel convert_real_to_decibels_direct(real gain_in_decibels);
-real_decibel pin_gain_db(real_decibel gain_db);
 real_decibel real_decibel_interpolate(e_sound_gain_scale_type scale_type, real_decibel start_gain, real_decibel end_gain, real t);
 real_decibel scale_real_decibel(e_sound_gain_scale_type scale_type, real_decibel gain_db, real scale);
-real_decibel real_decibel_difference(real_decibel start, real_decibel end);
-real_decibel real_gain_to_decibels(real gain);
-real sound_playback_parameter_get_value(s_sound_playback_parameter const *parameter, unsigned long *in_out_random_seed, real scale);
 
 /* ---------- inline code */
 

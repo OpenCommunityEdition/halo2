@@ -185,26 +185,12 @@ bool geometry_classification_is_hardware_skinned(long classification);
 bool geometry_part_type_is_opaque(long part_type);
 bool geometry_part_type_is_shadow_casting(long part_type);
 bool geometry_part_type_is_shadow_only(long part_type);
-bool geometry_part_type_is_renderable(long part_type);
 bool geometry_part_type_is_transparent(long part_type);
 long geometry_material_get_diffuse_map_index(geometry_material const *material);
-long geometry_material_get_lightmap_alphatest_map_index(geometry_material const *material);
-long geometry_material_get_lightmap_translucent_map_index(geometry_material const *material);
-void geometry_material_get_lightmap_translucent_color(geometry_material const *material, real_rgb_color *color);
-real geometry_material_get_lightmap_translucent_alpha(geometry_material const *material);
 long geometry_material_get_lightmap_emissive_map_index(geometry_material const *material);
 void geometry_material_get_lightmap_emissive_color(geometry_material const *material, real_rgb_color *color);
 real geometry_material_get_lightmap_emissive_power(geometry_material const *material);
 real geometry_material_get_lightmap_resolution_scale(geometry_material const *material);
-real geometry_material_get_lightmap_half_life(geometry_material const *material);
-real geometry_material_get_lightmap_diffuse_scale(geometry_material const *material);
-real geometry_material_get_lightmap_foliage_scale(geometry_material const *material);
 geometry_material_property const *geometry_material_get_property_by_type(geometry_material const *material, word property_type);
-bool geometry_section_has_subpart_mopp(geometry_section *geometry_section);
-bool geometry_section_has_part_mopp(geometry_section *geometry_section);
-word *geometry_section_get_mopp_subpart_order_element(geometry_section *geometry_section, short reorder_element_index);
-word *geometry_section_get_mopp_subpart_reorder_element(geometry_section *geometry_section, short reorder_element_index);
-word *geometry_section_get_mopp_part_order_element(geometry_section *geometry_section, short reorder_element_index);
-word *geometry_section_get_mopp_part_reorder_element(geometry_section *geometry_section, short reorder_element_index);
 
 #endif // __GEOMETRY_DEFINITIONS_NEW_H__

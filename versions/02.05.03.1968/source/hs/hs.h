@@ -282,9 +282,6 @@ struct hs_thread
 /* ---------- prototypes */
 
 bool hs_compile_and_evaluate(char const *expression, bool interactive);
-long hs_seconds_to_ticks(real seconds);
-real hs_ticks_to_seconds(long hs_ticks);
-bool hs_running_game_scripts(void);
 short hs_tokens_enumerate(char const *substring, long type_flags, char const **results, short maximum_count);
 short hs_find_script_by_name(char const *name);
 void hs_initialize(void);
@@ -368,5 +365,13 @@ extern long const _hs_type_weapon_default;
 extern long const _hs_type_device_default;
 extern long const _hs_type_scenery_default;
 extern char const *_hs_type_string_default;
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+bool hs_scenario_postprocess(bool hack);
+void hs_reset_time(long previous_time);
+short hs_find_tag_reference_by_index(long tag_index);
+bool hs_evaluate_by_name(char const *script_name, bool interactive);
+void hs_hack(void);
 
 #endif // __HS_H__

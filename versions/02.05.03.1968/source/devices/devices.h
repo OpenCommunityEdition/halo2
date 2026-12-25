@@ -145,43 +145,36 @@ void devices_initialize(void);
 void devices_dispose(void);
 void devices_initialize_for_new_map(void);
 void devices_dispose_from_old_map(void);
-bool device_new(long device_index, object_placement_data *data, bool *out_of_memory);
-void device_unplace(long device_index);
+bool device_new(long device_index);
 void device_delete(long device_index);
 bool device_update(long device_index);
-bool device_compute_function_value(long device_index, string_id function, real *value, bool *active);
-void device_preprocess_node_orientations(long device_index, c_static_flags<k_max_nodes_per_animation> const *node_mask, long node_orientations_count, real_orientation *node_orientations);
+void device_preprocess_node_orientations(long device_index, real_orientation *node_orientations);
 void device_render_debug(long device_index);
-long device_group_get_from_scenario_index(short scenario_device_group_index);
 bool device_set_desired_position(long device_index, real desired_value);
 real device_get_position(long device_index);
 void device_set_power(long device_index, real power);
 real device_get_power(long device_index);
-bool device_group_set_desired_value(long device_index, long group_index, real desired_value);
+bool device_group_set_desired_value(short group_index, real desired_value);
 void device_set_actual_position(long device_index, real desired_value);
 void device_set_never_appears_locked(long device_index, bool never_appears_locked);
-void device_groups_reset(void);
-void device_group_set_actual_value(long group_index, real value);
-void device_set_animation_changed(long object_index);
+void device_group_set_actual_value(short group_index, real value);
 void device_one_sided_set(long device_index, bool one_sided);
-void device_one_sided_for_player_set(long device_index, bool one_sided_for_player);
 void device_operates_automatically_set(long device_index, bool operates_automatically);
-void device_closes_automatically_set(long device_index, bool closes_automatically);
 void device_group_change_only_once_more_set(long device_group_index, bool change_only_once);
-real device_group_get_value(long group_index);
-void device_place(long device_index, s_scenario_device *actual_scenario_device);
+real device_group_get_value(short group_index);
 void device_touched(long device_index, long unit_index);
 bool device_can_change_position(long device_index);
 bool device_frontfacing(long device_index, real_point3d const *point, real_vector3d const *vector);
 void device_effect_new(long device_index, long effect_index);
-bool device_set_position_track(long device_index, string_id animation_name, real interpolation_time);
-bool device_set_overlay_track(long device_index, string_id animation_name);
-void device_animate_position(long device_index, real target_pos, real travel_time, real acceleration_time, real deceleration_time, bool inherit_current_velocity);
-void device_animate_overlay(long device_index, real target_pos, real travel_time, real acceleration_time, real deceleration_time);
 
 /* ---------- globals */
 
 extern s_data_array *device_groups_data;
 extern bool debug_objects_devices;
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+void device_export_function_values(long device_index);
+void device_add_scenario_information(long device_index, s_scenario_device_datum *scenario_device);
 
 #endif // __DEVICES_H__

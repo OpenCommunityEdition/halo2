@@ -402,9 +402,6 @@ real_vector4d *perpendicular4d(real_vector4d const *a, real_vector4d *result);
 void yaw_vectors(real_vector3d *forward, real_vector3d const *up, real sine, real cosine);
 void pitch_vectors(real_vector3d *forward, real_vector3d *up, real sine, real cosine);
 real_vector3d *rotate_vector_about_axis(real_vector3d *v, real_vector3d const *n, real sine, real cosine);
-real_vector3d *generate_up_vector3d(real_vector3d const *forward, real_vector3d *up);
-void real_vector3d_build_axes_from_forward(real_vector3d const *forward_vector, real_vector3d *left_vector, real_vector3d *up_vector);
-void real_vector3d_build_axes_from_vectors(real_vector3d const *forward_vector, real_vector3d const *up_vector, real_vector3d *out_forward, real_vector3d *out_left, real_vector3d *out_up);
 void approximate_normals_interpolate(real_vector3d const *a, real_vector3d const *b, real t, real_vector3d *result);
 void fast_normals_interpolate(real_vector3d const *a, real_vector3d const *b, real t, real_vector3d *result);
 void normals_interpolate(real_vector3d const *a, real_vector3d const *b, real t, real_vector3d *result);
@@ -416,9 +413,8 @@ bool pin_normal_to_cone3d(real_vector3d const *normal, real_vector3d const *dire
 real_vector3d *reflect_vector3d(real_vector3d const *incident, real_vector3d const *normal, real_vector3d *reflection);
 real_vector3d *refract_vector3d(real_vector3d const *incident, real_vector3d const *normal, real coefficient_of_refraction, real_vector3d *refraction);
 void component_vectors_from_normal3d(real_vector3d const *vector, real_vector3d const *normal, real_vector3d *parallel, real_vector3d *perpendicular);
-void component_vectors_from_plane3d(real_vector3d const *vector, real_plane3d const *plane, real_vector3d *parallel, real_vector3d *perpendicular);
 void component_vectors_from_direction3d(real_vector3d const *vector, real_vector3d const *direction, real_vector3d *parallel, real_vector3d *perpendicular);
-real quaternions_dot(real_quaternion const *q0, real_quaternion const *q1);
+void quaternions_dot(real_quaternion const *, real_quaternion const *, real *);
 void quaternion_inverse(real_quaternion *q);
 void quaternion_normalize(real_quaternion *q);
 void approximate_quaternion_normalize(real_quaternion *q);
@@ -432,14 +428,11 @@ void approximate_quaternions_interpolate_and_normalize(real_quaternion const *q0
 void quaternions_slerp_interpolate(real_quaternion const *q0, real_quaternion const *q1, real t, real_quaternion *result);
 void quaternions_slerp_interpolate_and_normalize(real_quaternion const *q0, real_quaternion const *q1, real t, real_quaternion *result);
 void quaternion_transform_point(real_quaternion const *q, real_point3d const *p, real_point3d *result);
-real compute_angle_between_quaternions(real_quaternion const *q0, real_quaternion const *q1);
 void orientations_interpolate(real_orientation const *a, real_orientation const *b, real t, real_orientation *result);
-void approximate_orientations_interpolate(real_orientation const *a, real_orientation const *b, real t, real_orientation *result);
 void orientations_multiply(real_orientation const *a, real_orientation const *b, real_orientation *result);
 void orientation_inverse(real_orientation const *a, real_orientation *result);
 real_euler_angles2d *euler_angles2d_from_vector3d(real_euler_angles2d *angles, real_vector3d const *vector);
 void vectors3d_from_euler_angles3d(real_vector3d *forward, real_vector3d *up, real_euler_angles3d const *angles);
-void vectors3d_from_euler_angles2d(real_vector3d *forward, real_vector3d *up, real_euler_angles2d const *angles);
 real_vector3d *vector3d_from_euler_angles2d(real_vector3d *vector, real_euler_angles2d const *angles);
 real_vector3d *vector3d_from_angle(real_vector3d *vector, real angle);
 bool point_in_pill2d(real_point2d const *point, real_point2d const *base, real_vector2d const *height, real width);
@@ -478,9 +471,9 @@ bool pill_intersects_triangle3d(real_point3d const *base, real_vector3d const *h
 bool point_from_lines2d(real_point2d const *p0, real_vector2d const *v0, real_point2d const *p1, real_vector2d const *v1, real *s, real *t);
 bool point_from_planes3d(real_plane3d const *plane0, real_plane3d const *plane1, real_plane3d const *plane2, real_point3d *point);
 bool line_from_planes3d(real_plane3d const *plane0, real_plane3d const *plane1, real_point3d *point, real_vector3d *vector);
-void accelerate_to_velocity(real *position_reference, real *velocity_reference, real velocity_desired, real dt, real acceleration_maximum, real position_lower_bound, real position_upper_bound, bool circular_position);
-bool accelerate_to_position(real *position_reference, real *velocity_reference, real position_desired, real dt, real acceleration_maximum, real velocity_maximum, real position_lower_bound, real position_upper_bound, bool circular_position);
-void angular_accelerate_to_position(real_vector3d *position, real_vector3d const *position_desired, real dt, real_vector3d *angular_velocity, real angular_velocity_magnitude_maximum, real angular_acceleration_magnitude_maximum);
+void accelerate_to_velocity(real *position_reference, real *velocity_reference, real acceleration_maximum, real velocity_desired, real position_lower_bound, real position_upper_bound, bool circular_position);
+bool accelerate_to_position(real *position_reference, real *velocity_reference, real position_desired, real acceleration_maximum, real velocity_maximum, real position_lower_bound, real position_upper_bound, bool circular_position);
+void angular_accelerate_to_position(real_vector3d *position, real_vector3d const *position_desired, real_vector3d *angular_velocity, real angular_velocity_magnitude_maximum, real angular_acceleration_magnitude_maximum);
 bool accelerate_to_velocity3d(real_vector3d *velocity, real_vector3d const *velocity_desired, real acceleration_maximum);
 bool accerate_to_position3d(real_point3d *position, real_vector3d *velocity, real_point3d *position_desired, real velocity_maximum, real acceleration_maximum);
 unsigned char quantize_real_to_byte_lower_bound(real min, real max, real value);
@@ -488,12 +481,9 @@ unsigned char quantize_real_to_byte_upper_bound(real min, real max, real value);
 byte_rectangle3d *quantize_real_to_byte_rectangle3d(real_rectangle3d const *parent, real_rectangle3d const *rectangle, byte_rectangle3d *result);
 long quantize_real(real value, real min_value, real max_value, long size_in_bits, bool exact_midpoint);
 real dequantize_real(long quantized_value, real min_value, real max_value, long size_in_bits, bool exact_midpoint);
-void quantize_real_point3d(real_point3d const *point, real_rectangle3d const *bounds, long axis_encoding_bit_count, long_point3d *point_quantization);
-void dequantize_real_point3d(long_point3d const *point_quantization, real_rectangle3d const *bounds, long axis_encoding_bit_count, real_point3d *point);
 bool real_rectangle2d_compute_intersection(real_rectangle2d const *a, real_rectangle2d const *b, real_rectangle2d *result);
 bool real_rectangle3d_compute_intersection(real_rectangle3d const *a, real_rectangle3d const *b, real_rectangle3d *result);
 real real_rectangle2d_area(real_rectangle2d const *bounds);
-real real_rectangle3d_volume(real_rectangle3d const *bounds);
 void real_rectangle2d_clamp_bounds(real_rectangle2d *clampee, real_rectangle2d const *clamper);
 real_rectangle2d *real_rectangle2d_enclose_points(real_rectangle2d *bounds, long point_count, real_point2d const *const points);
 real_rectangle3d *real_rectangle3d_enclose_points(real_rectangle3d *bounds, long point_count, real_point3d const *const points);
@@ -520,10 +510,6 @@ void project_polygon3d(long point_count, real_point3d const *const points, long 
 bool find_closest_point_on_1plane(real_point3d const *point, real_plane3d const *plane0, real *out_d, real_point3d *result);
 bool find_closest_point_on_2planes(real_point3d const *point, real_plane3d const *plane0, real_plane3d const *plane1, real *out_d0, real *out_d1, real_point3d *result);
 bool find_closest_point_on_3planes(real_point3d const *point, real_plane3d const *plane0, real_plane3d const *plane1, real_plane3d const *plane2, real *out_d0, real *out_d1, real *out_d2, real_point3d *result, long *plane_to_discard);
-real normalize3d_with_default(real_vector3d *v, real_vector3d const *default_vector);
-void quaternion_to_euler_angles(real_quaternion const *quaternion, real_point3d *euler);
-void quaternion_from_euler_angles(real_quaternion *quaternion, real_point3d const *euler);
-void matrix4x3_inverse_kinematics_adjust_matrices(real_matrix4x3 *desired_hand_matrix, real_matrix4x3 *shoulder_matrix, real_matrix4x3 *elbow_matrix, real_matrix4x3 *hand_matrix);
 
 void matrix4x3_identity(real_matrix4x3 *matrix);
 void matrix4x3_transpose(real_matrix4x3 *matrix);
@@ -535,7 +521,6 @@ void matrix4x3_rotation_from_vectors(real_matrix4x3 *matrix, real_vector3d const
 void matrix4x3_rotation_between_vectors(real_matrix4x3 *matrix, real_vector3d const *from_vector, real_vector3d const *to_vector);
 void matrix4x3_rotation_from_angles(real_matrix4x3 *matrix, real yaw, real pitch, real roll);
 void matrix4x3_rotation_to_angles(real_matrix4x3 *matrix, real_euler_angles3d *angles);
-real_matrix3x3 *matrix3x3_rotation_from_quaternion(real_matrix3x3 *matrix, real_quaternion const *quaternion);
 void matrix4x3_rotation_from_quaternion(real_matrix4x3 *matrix, real_quaternion const *quaternion);
 real_quaternion *matrix3x3_rotation_to_quaternion(real_matrix3x3 const *matrix, real_quaternion *quaternion);
 void matrix4x3_rotation_to_quaternion(real_matrix4x3 const *matrix, real_quaternion *quaternion);
@@ -562,13 +547,12 @@ real_matrix3x3 *matrix3x3_transpose(real_matrix3x3 const *matrix, real_matrix3x3
 real_matrix3x3 *matrix3x3_inverse(real_matrix3x3 const *matrix, real determinant, real_matrix3x3 *result);
 real_matrix3x3 *matrix3x3_from_forward_and_up(real_matrix3x3 *matrix, real_vector3d const *forward, real_vector3d const *up);
 real_matrix3x3 *matrix3x3_from_axis_and_angle(real_matrix3x3 *matrix, real_vector3d const *axis, real sine, real cosine);
-void matrix3x3_from_angles(real_matrix3x3 *matrix, real yaw, real pitch, real roll);
 real_matrix3x3 *matrix3x3_multiply(real_matrix3x3 const *a, real_matrix3x3 const *b, real_matrix3x3 *result);
 real_vector3d *matrix3x3_transform_vector(real_matrix3x3 const *matrix, real_vector3d const *vector, real_vector3d *result);
 real_vector3d *matrix3x3_inverse_transform_vector(real_matrix3x3 const *matrix, real_vector3d const *vector, real_vector3d *result);
 bool linear_equation_solve_3x3(double const a[3][3], double const b[3], double x[3]);
 bool linear_equation_solve_4x4(double const a[4][4], double const b[4], double x[4]);
-bool singular_value_decomposition(double const *matrix, long row_count, long column_count, double *out_singular_values, double *out_range_basis_matrix, double *out_nullspace_basis_matrix);
+bool singular_value_decomposition(real const *matrix, long row_count, long column_count, real *out_singular_values, real *out_range_basis_matrix, real *out_nullspace_basis_matrix);
 
 inline real sine(real angle);
 inline real cosine(real angle);
@@ -734,6 +718,15 @@ extern real_vector3d const *global_zero_vector3d;
 extern real_vector4d const *global_zero_vector4d;
 extern short const global_projection3d_mappings[3][2][3];
 extern short const global_projection3d_inverse_mappings[3][2][3];
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+real approximate_reciprocal(real x);
+real acos(real);
+real atan2(real, real);
+real cos(real);
+real fmod(real, real);
+real sin(real);
 
 /* ---------- inline code */
 

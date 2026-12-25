@@ -119,16 +119,18 @@ void input_abstraction_initialize(void);
 void input_abstraction_dispose(void);
 void input_abstraction_reset_controller_detection_timer(void);
 void input_abstraction_update(void);
-void input_abstraction_get_default_preferences(gamepad_input_preferences *preferences);
-void input_abstraction_get_controller_preferences(e_controller_index controller_index, gamepad_input_preferences *preferences);
-void input_abstraction_set_controller_preferences(e_controller_index controller_index, gamepad_input_preferences const *preferences);
-void input_abstraction_get_input_state(e_controller_index controller_index, game_input_state *input_state);
+void input_abstraction_get_controller_preferences(char controller_index, gamepad_input_preferences *preferences);
+void input_abstraction_set_controller_preferences(char controller_index, gamepad_input_preferences const *preferences);
+void input_abstraction_get_input_state(char controller_index, game_input_state *input_state);
 void input_abstraction_update_device_changes(unsigned long device_change_flags);
-void input_abstraction_get_player_look_angular_velocity(e_controller_index controller_index, real_euler_angles2d *angular_velocity);
 
 /* ---------- globals */
 
 static real const k_player_default_look_yaw_rate = 120.0f;
 static real const k_player_default_look_pitch_rate = 60.0f;
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+void input_abstraction_get_player_look_rate(char, real *, real *);
 
 #endif // __INPUT_ABSTRACTION_H__

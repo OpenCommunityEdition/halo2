@@ -69,7 +69,7 @@ public:
 	bool packet_has_voice(long packet_mode) const;
 	void set_simulation_parameters(s_network_simulation_parameters const *parameters);
 	void get_simulation_parameters(s_network_simulation_parameters *parameters) const;
-	c_network_simulation_state const *get_simulation_state() const;
+	s_network_simulation_state const *get_simulation_state() const;
 	static char const *get_packet_mode_string(long packet_mode);
 	void get_link_status(
 		unsigned __int64 *packets_transmitted,
@@ -144,7 +144,7 @@ private:
 	c_network_time_statistics m_upstream_bandwidth;
 	c_network_time_statistics m_downstream_bandwidth;
 	s_network_simulation_parameters m_simulation_parameters;
-	c_network_simulation_state m_simulation_state;
+	s_network_simulation_state m_simulation_state;
 	c_network_simulation_queue m_incoming_queue;
 	c_network_simulation_queue m_outgoing_queue;
 };

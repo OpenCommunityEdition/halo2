@@ -20,10 +20,9 @@ enum
 bool game_team_is_enemy(short our_team, short other_team);
 bool game_team_is_ally(short our_team, short other_team);
 void game_allegiance_provoke(short aggressor_team_index, short victim_team_index);
-bool game_team_is_traitor(short our_team, short other_team);
-void game_allegiance_create(short team1_index, bool team1_suspicious, short team2_index, bool team2_suspicious, short incident_threshold, short incident_decay_time);
+void game_allegiance_create(short team1_index, bool team1_suspicious, short team2_index, bool team2_suspicious, short incident_threshold, short incident_decay_time, bool allegiance_requires_communication);
 bool game_allegiance_remove(short team1_index, short team2_index);
-bool game_allegiance_incident(short aggressor_team_index, short victim_team_index, short type);
+bool game_allegiance_incident(short aggressor_team_index, short victim_team_index, short type, bool *notify_immediately);
 void game_allegiance_initialize(void);
 void game_allegiance_dispose(void);
 void game_allegiance_initialize_for_new_map(void);

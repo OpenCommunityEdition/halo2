@@ -44,14 +44,17 @@ struct actor_type_definition
 
 /* ---------- prototypes */
 
-actor_type_definition *actor_type_definition_get(short actor_type);
 char const *actor_type_get_name(short actor_type);
 bool actor_type_get_swarm(short actor_type);
-bool actor_is_leader(long follower_actor_index, long leader_actor_index);
 
 /* ---------- globals */
 
 extern short const g_actor_type_default_team[k_actor_type_count];
 extern char const *global_actor_type_names[k_actor_type_count];
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+void actor_types_initialize(void);
+short actor_type_get_race(short actor_type);
 
 #endif // __ACTOR_TYPES_H__

@@ -14,7 +14,9 @@ void structure_decals_initialize_for_new_map(void);
 void structure_decals_dispose_from_old_map(void);
 void structure_decals_initialize_for_new_structure_bsp(void);
 void structure_decals_dispose_from_old_structure_bsp(void);
-void structure_decals_change_pvs(unsigned long const *old_pvs, unsigned long const *new_pvs, long cluster_count);
-void structure_decals_reset(void);
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+void structure_decals_update(unsigned long *old_combined_pvs, unsigned long *new_combined_pvs, short cluster_count);
 
 #endif // __STRUCTURE_RUNTIME_DECALS_H__

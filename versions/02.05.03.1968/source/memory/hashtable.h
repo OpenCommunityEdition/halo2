@@ -58,8 +58,6 @@ bool hash_table_remove(s_hash_table *table, void const *key);
 void const *hash_table_find(s_hash_table *table, void const *key_to_find, void *out_user_data);
 bool hash_table_set_data(s_hash_table *table, void const *key, void const *in_user_data);
 void hash_table_set_functions(s_hash_table *table, hash_table_hash_function hash_function, hash_table_compare_function compare_function);
-unsigned long string_hash_table_hash_function(void const *string);
-bool string_hash_table_compare_function(void const *string1, void const *string2);
 
 /* ---------- templates */
 

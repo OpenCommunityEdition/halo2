@@ -86,7 +86,6 @@ void contrails_initialize(void);
 void contrails_dispose(void);
 void contrails_initialize_for_new_map(void);
 void contrails_dispose_from_old_map(void);
-void contrails_reset(void);
 void contrails_initialize_for_new_structure_bsp(void);
 void contrails_dispose_from_old_structure_bsp(void);
 long contrail_new(long definition_index, long object_index, short attachment_index);

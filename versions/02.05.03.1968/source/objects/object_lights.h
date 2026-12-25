@@ -30,6 +30,8 @@ enum
 
 /* ---------- types */
 
+struct render_radiosity;
+
 /* Precomputed lighting of an object that asks for it, in the structure bsp. */
 struct s_object_fake_lightprobe
 {
@@ -47,18 +49,9 @@ struct s_global_lighting_variables;
 
 real object_get_self_illumination(long object_index);
 void light_particle(real_point3d const *point, real_rgb_color *light_color, real_rgb_color *diffuse_color, bool block);
-bool lights_prepare_for_object_static(long object_index, bool ignore_non_prt_objects, render_radiosity *radiosity);
-void object_lights_setup_fake_lightprobe(long object_index, s_object_fake_lightprobe *fake_lightprobe);
-long lights_distant_lighting_from_geometry(geometry_lightmap_lookup &geometry, render_radiosity *radiosity, unsigned long flags, bool ignore_transparent_surfaces);
-long lights_distant_lighting_at_point(long flags, long object_index, bool ignore_non_prt_objects, real_point3d const *position, render_radiosity *radiosity, real_vector3d *override_direction);
-long lights_distant_lighting_from_collision(collision_result const *collision, render_radiosity *radiosity);
-long sample_lightmap_color(long flags, long bitmap_index, long palette_index, real u, real v, real_rgb_color *lightmap_color, real *accuracy);
-bool get_chocolate_mountain_lighting(long flags, long object_type, render_radiosity *radiosity, render_lighting *lighting, real_rgb_color *diffuse_color, real_rgb_color *lightmap_color, s_global_lighting_variables *global_lighting);
-void build_distant_lights(long flags, long object_type, render_radiosity *radiosity, render_lighting *lighting);
-void find_lights_for_object_in_cluster(long object_index, long cluster_index, real_point3d const *point, real radius, long *light_indices, real *light_brightnesses, real *light_attenuations, long *light_count, long maximum_count);
-void object_lights_debug_render(void);
-void lightmap_sample_debug_spray_proc(collision_result *collision, void *userdata);
-bool lightmap_sample_at_collision(collision_result const *collision, real_rgb_color *lightmap_color);
+bool lights_prepare_for_object_static(long object_index, render_radiosity *lighting);
+long lights_distant_lighting_at_point(long flags, real_point3d const *position, render_radiosity *lighting);
+void build_distant_lights(long, render_radiosity *, render_lighting *);
 
 /* ---------- globals */
 
@@ -85,5 +78,24 @@ extern real object_light_secondary_exclusion_cone_upper_bound;
 extern real object_light_secondary_rotation;
 extern bool debug_lightmap_sampling;
 extern bool debug_object_lights;
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+struct bitmap_data;
+struct location;
+union real_point3d;
+union real_rgb_color;
+union real_vector2d;
+struct render_lighting;
+struct structure_cluster;
+struct structure_cluster_data;
+struct structure_lightmap_section;
+struct structure_lightmap_section_data;
+
+void lights_illumination_at_point(real_point3d const *point, location const *location, real_rgb_color *color);
+bool sample_lightmap(structure_cluster const *, structure_cluster_data const *, structure_lightmap_section const *, structure_lightmap_section_data const *, bitmap_data const *, long, real, real, real_rgb_color *, real *);
+void shade_vector2d(real_vector2d const *v0, real_vector2d const *v1, real_vector2d const *v2, real s, real t, real_vector2d *result);
+void lights_prepare_for_object_dynamic(long object_index, render_lighting *lighting);
+void sample_diffuse_texture(structure_cluster const *, structure_cluster_data const *, bitmap_data const *, long, long, real, real, real_rgb_color *);
 
 #endif // __OBJECT_LIGHTS_H__

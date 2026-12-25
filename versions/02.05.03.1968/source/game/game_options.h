@@ -83,7 +83,7 @@ struct game_options
 	bool campaign_is_cooperative;
 	bool campaign_allow_persistent_storage;
 	e_network_game_hopper hopper;
-	s_game_variant game_variant;
+	game_variant game_variant;
 	e_main_menu_entry_point main_menu_entry_point;
 	game_machine_options machines;
 	game_player_options players[k_maximum_players];

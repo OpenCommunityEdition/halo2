@@ -84,28 +84,21 @@ struct s_data_iterator
 
 /* ---------- prototypes */
 
-s_data_array *data_new(char const *name, long maximum_count, long size, long alignment_bits, char const *source_file, long source_line, c_allocation_base *allocation);
-s_data_array *data_new_disconnected(char const *name, long maximum_count, long size, long alignment_bits, char const *source_file, long source_line, c_allocation_base *allocation);
-void data_dispose(s_data_array *data, char const *source_file, long source_line);
-long data_allocation_size(long maximum_count, long size, long alignment_bits);
-void data_initialize(s_data_array *data, char const *name, long maximum_count, long size, long alignment_bits, c_allocation_base *allocation);
+s_data_array *data_new(char const *name, long maximum_count, long size);
+s_data_array *data_new_disconnected(char const *, long, long);
+void data_dispose(s_data_array *data);
+long data_allocation_size(long maximum_count, long size);
+void data_initialize(s_data_array *data, char const *name, long maximum_count, long size);
 void data_connect(s_data_array *data, long maximum_count, void *datums);
 void data_disconnect(s_data_array *data);
 void data_make_valid(s_data_array *data);
 void data_make_invalid(s_data_array *data);
 void data_copy(s_data_array const *src, s_data_array *dst);
-long data_persist_compact_size(s_data_array const *data);
-bool data_persist(s_data_array const *data, c_persist_stream *persist_stream, c_datum_persister *persister);
-bool data_restore(s_data_array *data, c_persist_stream *persist_stream, c_datum_persister *persister);
 void data_delete_all(s_data_array *data);
 long datum_new(s_data_array *data);
 long datum_new_at_index(s_data_array *data, long requested_index);
-long datum_new_at_absolute_index(s_data_array *data, long absolute_index);
 void datum_delete(s_data_array *data, long index);
 void *datum_try_and_get(s_data_array const *data, long index);
-void *datum_try_and_get_unsafe(s_data_array const *data, long index);
-void *datum_try_and_get_absolute(s_data_array const *data, long absolute_index);
-long datum_absolute_index_to_index(s_data_array *data, long absolute_index);
 void data_iterator_begin(s_data_iterator *iterator, s_data_array *data);
 void *data_iterator_next(s_data_iterator *iterator);
 long data_next_index(s_data_array *data, long index);
@@ -117,6 +110,12 @@ void *datum_get(s_data_array *data, long index);
 void *datum_get_absolute(s_data_array *data, long absolute_index);
 void data_verify(s_data_array const *data);
 #endif
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+s_data_array *data_new_with_allocator(char const *, long, long, void * (*)(unsigned int));
+void data_dispose_with_deallocator(s_data_array *, void (*)(void *));
+bool memory_is_set(void *memory, unsigned char value, long length);
 
 /* ---------- inline code */
 

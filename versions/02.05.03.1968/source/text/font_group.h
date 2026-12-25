@@ -19,7 +19,7 @@ enum
 	k_font_maximum_packed_byte_count = 4096
 };
 
-enum e_font_id
+enum font_id
 {
 	_font_id_fallback = -2,
 	_invalid_font = NONE,
@@ -56,7 +56,7 @@ struct s_kerning_pair
 	short offset;
 };
 
-struct s_font_header
+struct font_header
 {
 	long version;
 	short ascending_height;
@@ -75,7 +75,7 @@ struct s_font_header
 	unsigned long kerned_first_characters[BIT_VECTOR_SIZE_IN_LONGS(k_font_maximum_kerned_character + 1)];
 };
 
-struct s_font_character
+struct font_character
 {
 	short character_width;
 	unsigned short packed_size;
@@ -92,16 +92,33 @@ inline ENUM_POSTFIX_INCREMENT(e_font_index)
 
 void font_initialize(void);
 void font_dispose(void);
-s_font_header const *font_get_header(e_font_id font);
-short font_get_kerning_pair_offset(s_font_header const *header, unsigned long first_character, unsigned long second_character);
+font_header const *font_get_header(font_id font);
+short font_get_kerning_pair_offset(font_header const *header, unsigned long first_character, unsigned long second_character);
 long font_pack_character_pixels(long size, unsigned short *in_src, void *in_dst);
 long font_unpack_character_pixels(long size, void *in_src, unsigned short *in_dst);
-e_font_index font_get_font_index(e_font_id font);
-s_file_handle font_index_get_file(e_font_index font_index);
-void font_idle(void);
-void font_header_validate(s_font_header *header);
-void font_character_validate(s_font_character *character);
-long font_get_line_height(e_font_id font);
-void font_initialize_emergancy(void);
+void font_header_validate(font_header *header);
+void font_character_validate(font_character *character);
+long font_get_line_height(font_id, bool);
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+struct async_task;
+struct font_character;
+struct font_hardware_hook;
+struct font_header;
+struct utf32;
+
+void font_character_allocate_pixels(void *, void *);
+void font_character_deallocate_pixels(void *);
+void font_character_request_proc(long, void *, async_task *);
+void font_character_unload_proc(long, void *);
+void font_get_character_pixels(font_header *, font_character *, void *, long *);
+font_hardware_hook *font_character_get_hardware_hook(font_character *);
+utf32 const_utf16_to_utf32(unsigned short const *, unsigned short const **);
+long utf32_to_utf16(utf32, unsigned short *, long);
+utf32 utf16_to_utf32(unsigned short *, unsigned short **);
+font_character *font_character_load(font_header *, utf32);
+font_character *font_character_precache(font_header *, utf32);
+font_character *font_character_loaded(font_header *, utf32);
 
 #endif // __FONT_GROUP_H__

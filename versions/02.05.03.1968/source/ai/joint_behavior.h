@@ -265,20 +265,34 @@ bool joint_accept(long actor_index, short invitation_index, behavior_state *data
 void joint_invitation_iterator_new(long actor_index, short behavior_index, joint_invitation_iterator *iterator);
 invitation_data *joint_invitation_iterator_next(joint_invitation_iterator *iterator);
 bool invite_actor(long actor_index, long invited_actor_index, long jindex, short priority, real grade);
-bool joint_decline(long actor_index, short invitation_index);
-void joint_behavior_initialize(void);
-void joint_behavior_dispose(void);
-void joint_behavior_initialize_for_new_map(void);
-void joint_behavior_dispose_from_old_map(void);
 void joint_state_iterator_new(joint_state_iterator *iterator);
 joint_state_datum *joint_state_iterator_next(joint_state_iterator *iterator);
 void joint_withdraw(long actor_index, behavior_state *data);
-void joint_reject(long jindex, short participant_index);
-short joint_num_undecided(joint_state_datum *jstate);
 void joint_submit_invitation(long actor_index, invitation_data *invitation);
 
 /* ---------- globals */
 
 extern s_data_array *joint_data;
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+struct invitation_data;
+
+bool joint_state_update(long, behavior_state *, joint_state_datum *);
+long joint_behavior_activate_helper(long, behavior_state *);
+bool joint_primitive_behavior_activate(long actor_index, behavior_state *data);
+void joint_primitive_behavior_deactivate(long actor_index, behavior_state *data);
+bool joint_primitive_behavior_perform(long actor_index, behavior_state *data);
+void joint_primitive_behavior_update(long actor_index, behavior_state *data);
+void joint_primitive_behavior_control(long actor_index, behavior_state *data);
+bool joint_mutex_group_activate(long actor_index, behavior_state *data);
+void joint_mutex_group_deactivate(long actor_index, behavior_state *data);
+short joint_mutex_group_decide(long actor_index, short layer, behavior_state *new_data);
+bool clump_allow_group_behavior(long clump_index, short behavior_index);
+short find_invitation_index(long actor_index, long jindex);
+short find_empty_invitation_index(long actor_index, short priority);
+void joint_submit_invitation_all(long inviting_actor_index, invitation_data *invitation);
+void choose_participants(joint_state_datum *jindex, short min, short max);
+invitation_data *actor_get_invitation(long actor_index, short invitation_index);
 
 #endif // __JOINT_BEHAVIOR_H__

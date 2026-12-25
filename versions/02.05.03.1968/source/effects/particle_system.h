@@ -241,7 +241,7 @@ private:
 
 /* ---------- prototypes */
 
-void render_particles(c_particle_system const *system, c_particle_location const *location, c_particle_state_list *particle_states, void (*callback)(c_particle const *, c_particle_state_list *, real_point3d const &, real_vector3d const &, real, real_argb_color const &, void *), void *user_data);
+void render_particles(void);
 
 /* ---------- globals */
 

@@ -2,8 +2,7 @@
 #define __USER_INTERFACE_H__
 #pragma once
 
-/* ---------- headers */
-
+#include "networking/online/online_task.h"
 #include "game/multiplayer_game_hopper.h"
 #include "input/controllers.h"
 #include "main/levels.h"
@@ -458,16 +457,18 @@ struct s_animation_keyframe_reference;
 struct s_campaign_runtime_level_definition;
 struct s_clan_member;
 struct s_event_record;
-struct s_game_variant;
+struct game_variant;
 struct s_game_variant_playlist;
 struct s_list_item_skin_definition;
 struct s_online_clan;
-struct s_player_profile;
+struct player_profile;
 struct s_target_online_player;
 struct s_user_interface_tag_globals;
 struct s_xuid;
 
 /* ---------- types */
+
+union rectangle2d;
 
 /* What has to survive when a screen is reloaded. */
 struct s_screen_widget_state
@@ -477,12 +478,12 @@ struct s_screen_widget_state
 	long focused_list_item_index;
 };
 
-struct c_screen_widget_setup_parameters
+struct s_screen_widget_setup_parameters
 {
-	c_screen_widget_setup_parameters();
-	void initialize(short controller_mask, e_user_interface_channel channel, e_window_index window_index, c_screen_widget *(*load_function)(c_screen_widget_setup_parameters *));
-	void initialize_with_flags(short flags, short controller_mask, e_user_interface_channel channel, e_window_index window_index, c_screen_widget *(*load_function)(c_screen_widget_setup_parameters *));
-	void initialize_full(short flags, short controller_mask, e_user_interface_channel channel, e_window_index window_index, s_screen_widget_state *state, c_screen_widget *(*load_function)(c_screen_widget_setup_parameters *));
+	s_screen_widget_setup_parameters();
+	void initialize(short controller_mask, e_user_interface_channel channel, e_window_index window_index, c_screen_widget *(*load_function)(s_screen_widget_setup_parameters *));
+	void initialize_with_flags(short flags, short controller_mask, e_user_interface_channel channel, e_window_index window_index, c_screen_widget *(*load_function)(s_screen_widget_setup_parameters *));
+	void initialize_full(short flags, short controller_mask, e_user_interface_channel channel, e_window_index window_index, s_screen_widget_state *state, c_screen_widget *(*load_function)(s_screen_widget_setup_parameters *));
 	c_screen_widget *load();
 
 	short m_flags;
@@ -491,7 +492,7 @@ struct c_screen_widget_setup_parameters
 	e_window_index m_window_index;
 	long m_unknownC;
 	s_screen_widget_state m_state;
-	c_screen_widget *(*m_load_function)(c_screen_widget_setup_parameters *);
+	c_screen_widget *(*m_load_function)(s_screen_widget_setup_parameters *);
 };
 
 typedef e_saved_game_dialog_result (*t_saved_game_dialog_update_callback)(unsigned long context_data, string_id *out_title, real *out_progress, e_saved_game_file_error *out_error);
@@ -548,145 +549,57 @@ void user_interface_initialize();
 void user_interface_dispose();
 void user_interface_initialize_for_new_map();
 void user_interface_dispose_from_old_map();
-void user_interface_update(real shell_seconds_elapsed);
+void user_interface_update(void);
 void user_interface_render_begin();
 void user_interface_render_end();
-void user_interface_render(e_controller_index controller, e_window_index window_index, rectangle2d const *bounds);
-void user_interface_render_quad_in_window(rectangle2d const *bounds, dword color);
-void user_interface_render_quad_in_viewport(rectangle2d const *viewport_bounds, dword color);
+void user_interface_render(e_window_index, rectangle2d const *);
 bool user_interface_is_active();
-bool user_interface_is_active_for_user(long user_index);
 void user_interface_process_one_event(s_event_record *event);
-void user_interface_reclaim_memory();
 real user_interface_get_near_clip_plane_distance();
 real user_interface_get_projection_plane_distance();
 real user_interface_get_far_clip_plane_distance();
 unsigned long user_interface_milliseconds();
 short user_interface_get_loaded_scenario_type();
-e_screen_id user_interface_get_current_driving_screen();
-e_window_index user_interface_get_current_rendered_window();
-void user_interface_advance_to_screen(c_screen_widget *new_screen, c_screen_widget_setup_parameters *parameters);
+void user_interface_advance_to_screen(c_screen_widget *new_screen, s_screen_widget_setup_parameters *parameters);
 void user_interface_go_back(e_user_interface_channel channel_type, e_window_index window_index);
-void user_interface_go_back_multiple(e_user_interface_channel channel_type, e_window_index window_index, short count);
-bool user_interface_go_back_to_screen(e_user_interface_channel channel_type, e_window_index window_index, e_screen_id screen_id);
-bool user_interface_tag_exists(e_screen_id screen_id);
 long user_interface_locate_tag(e_screen_id screen_id);
 void user_interface_dispose_screen(c_screen_widget *screen);
 void user_interface_dispose_screen_internal(c_screen_widget *screen);
-bool user_interface_is_screen_active_on_channel(e_user_interface_channel channel_type, e_window_index window_index, e_screen_id screen_id);
 s_user_interface_tag_globals const *user_interface_tag_globals_try_and_get();
-s_user_interface_shared_globals const *user_interface_shared_tag_globals_try_and_get();
 s_list_item_skin_definition const *user_interface_get_list_item_skin(short skin_index);
-void user_interface_enter_game_shell(e_main_menu_entry_point entry_point);
+void user_interface_enter_game_shell(long entry_point);
 void user_interface_load_postgame_stats();
-void user_interface_dispose_expanded_online_y_menu();
-void user_interface_try_to_join_target_online_user_at_next_map_load(e_join_at_next_map_launch mode);
-void user_interface_handle_online_logon_result(e_online_logon_result result, bool changing_logon_users, bool account_has_message);
-void user_interface_display_task_progress_dialog(
-	long task_index,
-	e_controller_index controller_index,
-	void (*update_function)(c_screen_xbox_live_task_progress_dialog *),
-	void (*cancel_function)(c_screen_xbox_live_task_progress_dialog *),
-	void *data);
-void user_interface_disconnect();
-void user_interface_get_target_player(s_target_online_player *out_player);
-void user_interface_set_target_player(s_target_online_player const *player, e_clan_info_task clan_info_task);
-s_xuid const *user_interface_get_target_player_xuid(s_target_online_player const *online_player);
-char const *user_interface_get_target_player_gamertag(s_target_online_player const *online_player);
-void user_interface_get_target_player_clan(s_online_clan *clan, s_clan_member *clan_member);
-void user_interface_set_join_or_leave_clan_xuid(s_xuid const *xuid);
-s_xuid const *user_interface_get_join_or_leave_clan_xuid();
-void user_interface_set_driving_online_menu_player(_XONLINE_USER *player);
-_XONLINE_USER const *user_interface_get_driving_online_menu_player();
-void user_interface_create_new_variant(s_game_variant *out_variant, e_saved_game_file_type saved_game_file_type);
-void user_interface_begin_variant_editing(long index, s_game_variant *variant);
-long user_interface_get_edit_variant_index();
-s_game_variant *user_interface_get_edit_variant();
-void user_interface_delete_edit_variant();
 void user_interface_end_variant_editing();
-void user_interface_cancel_variant_editing();
-long user_interface_get_variant_storage_block_size();
-void user_interface_handle_variant_file_error(short controller_mask, e_saved_game_file_error error_code);
-void user_interface_begin_player_profile_editing(e_controller_index controller_index, long index, s_player_profile *profile);
-e_controller_index user_interface_get_edit_player_controller_index();
-s_player_profile *user_interface_get_edit_player_profile();
-long user_interface_get_edit_player_profile_index();
-void user_interface_delete_edit_player_profile();
-void user_interface_delete_saved_game_file(long index);
-void user_interface_save_edit_player_profile_nonblocking();
-void user_interface_end_player_profile_editing_nonblocking();
-void user_interface_cancel_player_profile_editing();
-bool user_interface_create_new_profile(e_controller_index controller_index, e_virtual_keyboard_context context);
-long user_interface_get_player_profile_storage_block_size();
-long user_interface_get_player_profile_progress_block_size();
-void user_interface_handle_player_profile_file_error(short controller_mask, e_saved_game_file_error error_code);
-void user_interface_set_playlist_to_live_hopper(s_game_variant_playlist const *playlist, e_network_game_hopper hopper);
 void user_interface_clear_playlist();
-long user_interface_get_total_minimal_storage_block_size();
-bool user_interface_can_play_in_hopper(e_network_game_hopper hopper);
-e_network_game_hopper user_interface_get_playlist_hopper();
-void user_interface_set_selected_campaign_id(e_campaign_id campaign_id);
-void user_interface_set_selected_campaign_map_id(e_map_id map_id);
-void user_interface_set_selected_campaign_difficulty(long difficulty);
-void user_interface_set_reload_from_persistent_storage(bool reload);
-e_campaign_id user_interface_get_selected_campaign_id();
-e_map_id user_interface_get_selected_campaign_map_id();
-s_campaign_runtime_level_definition const *levels_get_selected_campaign_map();
-long user_interface_get_selected_campaign_difficulty();
-bool user_interface_get_reload_from_persistent_storage();
-char const *user_interface_get_selected_campaign_path();
 void debug_user_interface_load_main_menu();
 void debug_enable_text_bounds(bool enable);
-void debug_render_title_safe_bounds(bool enable);
-void set_debug_frame_element_bounds(bool enable);
-bool get_debug_frame_element_bounds();
-void user_interface_debug_set_display_screen_tag_path(bool enable);
-void user_interface_debug_show_current_screen_tag(char const *channel_name);
-bool user_interface_beta_version();
-void user_interface_set_beta_version(bool beta_version);
 void user_interface_test_screen(char const *screen_name);
 void user_interface_test_transition_out_console_screen();
 s_animation_keyframe_reference *user_interface_globals_get_gameshell_background_animation(short animation_index, long *period_milliseconds, short *direction, short *number_of_keyframes);
 c_user_interface_widget *user_interface_globals_get_focused_widget(e_user_interface_channel channel_index, e_window_index window_index);
 void user_interface_globals_set_focused_widget(e_user_interface_channel channel_index, e_window_index window_index, c_user_interface_widget *widget);
-bool user_interface_being_driven_by_specific_controller_not_any_controller(e_controller_index controller_index);
-bool user_interface_attached_to_controller(e_controller_index controller_index);
-bool user_interface_active_on_channel_in_window(e_user_interface_channel channel_type, e_window_index window_index);
-bool user_interface_active_on_channel_in_any_window(e_user_interface_channel channel_type);
-bool user_interface_active_map_switch_preventing_dialog();
-void user_interface_launching_single_player_campaign(bool launching);
-void button_key_type_get_string(e_button_key key_type, c_static_wchar_string<256> *out_string);
-string_id color_index_to_string_id(c_player_color_index color_index);
-string_id emblem_index_to_string_id(byte emblem_index);
-string_id foreground_emblem_index_to_string_id(byte foreground_emblem_index);
-string_id background_emblem_index_to_string_id(byte background_emblem_index);
-long player_skill_level_to_rank_index(long skill_level);
-c_screen_widget *load_console_dialog(short controller_mask, c_screen_widget *(*load_function)(c_screen_widget_setup_parameters *));
-c_screen_widget *load_console_screen(short controller_mask, c_screen_widget *(*load_function)(c_screen_widget_setup_parameters *));
-void user_interface_set_time(_SYSTEMTIME const &time);
-word user_interface_get_hour();
-word user_interface_get_minute();
-word user_interface_get_day();
-word user_interface_get_month();
-word user_interface_get_year();
-void sign_out_all_controllers_to_play_non_live_game();
-char const *user_interface_get_error_string(e_ui_error error_code);
-void user_interface_save_pending_changes_blocking();
-void user_interface_save_progress();
-unsigned long user_interface_milliseconds_at_last_event();
-long user_interface_get_main_menu_music_fade_time_milliseconds();
 void user_interface_dispose_all_active_ui();
-void user_interface_dispose_all_active_ui_except_gameshell_and_game_error();
-void user_interface_set_bad_download_flag(bool bad_download);
-bool user_interface_get_bad_download_flag();
-bool user_interface_main_menu_music_done_fading_out();
-real user_interface_main_menu_music_fade_out_progress();
-bool user_interface_should_render_fancy();
-bool user_interface_should_render_at_origin();
 void user_interface_play_sound(e_user_interface_sound_effect sound_effect);
 
 /* ---------- globals */
 
 extern real g_ui_time_scale;
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+class c_user_interface_process;
+
+void user_interface_load_tags_for_scenario(long);
+void user_interface_unload_tags(void);
+void user_interface_update_tag_globals(void);
+c_user_interface_process *user_interface_get_active_process(e_window_index);
+void user_interface_sign_in_controller(char);
+s_user_interface_tag_globals *user_interface_tag_globals_get(void);
+void user_interface_online_logon(void);
+void user_interface_online_logout_one_controller(char);
+void user_interface_online_logout_everyone(void);
+bool user_interface_online_connection_active(void);
+e_online_logon_result user_interface_get_online_logon_progress(void);
+bool user_interface_overlayed_elements_present(e_window_index);
 
 #endif // __USER_INTERFACE_H__

@@ -47,18 +47,14 @@ void physical_memory_initialize(void);
 void physical_memory_dispose(void);
 void physical_memory_stage_push(memory_stage stage);
 void physical_memory_stage_pop(memory_stage stage);
-void *_physical_memory_malloc(memory_stage stage, char const *name, long size, unsigned long flags, char const *file, long line);
+void *_physical_memory_malloc(memory_stage stage, char const *name, long size, long flags, char const *file, long line);
 void physical_memory_free(void *base_address);
-void *physical_memory_map_physical_address(unsigned long physical_address);
 long physical_memory_get_remaining(void);
 bool physical_memory_range_writable(void *base, long length);
 s_physical_memory_journal_entry *physical_memory_get_free_journal_entry(void);
 s_physical_memory_journal_entry *physical_memory_get_journal_entry(void *ptr);
 void physical_memory_free_journal_entry(s_physical_memory_journal_entry *journal_entry);
 s_physical_memory_journal_entry *physical_memory_get_next_journal_entry(memory_stage stage, s_physical_memory_journal_entry const *journal_entry);
-unsigned int get_extra_physical_memory_size(void);
-long physical_memory_get_minidump_count(void);
-void *physical_memory_get_minidump_block(long desired_index, unsigned long *size);
 
 /* ---------- globals */
 

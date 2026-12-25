@@ -58,7 +58,7 @@ struct s_xbox_texture_cache_globals
 	s_data_array *predicted_textures;
 	s_stolen_block_info *stolen_blocks;
 	void *standard_cache_base_address;
-	s_lruv_cache *standard_cache;
+	lruv_cache *standard_cache;
 	bool low_detail_cache_available;
 	void *low_detail_cache_base_address;
 

@@ -37,21 +37,26 @@ struct D3DVertexBuffer;
 
 /* ---------- prototypes */
 
-bool rasterizer_set_vertex_shader_and_streams(long vertex_shader_index, geometry_section_info const *section_info, geometry_section const *section, geometry_part const *part, rasterizer_vertex_buffer const *vertex_buffer0, rasterizer_vertex_buffer const *vertex_buffer1, rasterizer_vertex_buffer const *vertex_buffer2);
-void rasterizer_submit_geometry_decompression(unsigned long compression_flags, geometry_compression_info const *compression_info);
 bool rasterizer_submit_indices(unsigned long type, word const *indices, long index_count, long shader_index);
-void rasterizer_submit_vertex_declaration(long vertex_declaration_index);
 void rasterizer_synchronize_textures(void);
-unsigned long rasterizer_submit_vertex_shader(long vertex_shader_index, long vertex_shader_class);
-unsigned long rasterizer_submit_geometry_vertex_shader(long vertex_shader_index, long geometry_classification, long max_nodes_per_vertex);
+bool rasterizer_submit_vertex_shader(short);
 void rasterizer_submit_vertex_buffer(rasterizer_vertex_buffer const *vertex_buffer);
 bool rasterizer_submit_texture(unsigned long stage, D3DBaseTexture *texture);
 bool rasterizer_submit_vertex_shader_constant(long register_index, void const *data, unsigned long count);
 void rasterizer_submit_initialize(void);
-long rasterizer_get_vertex_shader_class(long vertex_shader_index, long geometry_classification, long max_nodes_per_vertex);
-void rasterizer_submit_hardcoded_vertex_shader(long vertex_shader_index);
 bool rasterizer_submit_pixel_shader(struct pixel_shader *pixel_shader);
 bool rasterizer_submit_render_target(D3DSurface const *target, D3DSurface const *z_stencil, bool tiled);
 void rasterizer_submit_stream_and_declaration(D3DVertexBuffer *vertex_buffer, unsigned long stride, unsigned long offset, rasterizer_vertex_declaration const *declaration);
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+struct _D3DVIEWPORT8;
+
+void vertex_shader_lruv_delete_block_proc(long block_index);
+bool vertex_shader_lruv_locked_block_proc(long block_index);
+bool rasterizer_submit_primitive(unsigned long type, short start_vertex, long primitive_count);
+bool rasterizer_submit_vertex_shader_code(short);
+bool rasterizer_submit_viewport(_D3DVIEWPORT8 *viewport);
+void rasterizer_submit_declaration(rasterizer_vertex_declaration const *declaration, long stream_index);
 
 #endif // __RASTERIZER_XBOX_SUBMIT_H__

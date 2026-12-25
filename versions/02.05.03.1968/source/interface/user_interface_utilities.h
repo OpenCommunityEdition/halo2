@@ -57,24 +57,20 @@ struct s_displayed_error
 
 /* ---------- prototypes */
 
-void draw_bitmap(bitmap_data *bitmap, real_rectangle2d *source, real_rectangle2d *dest, unsigned long argb_tint, bool stretch_to_fit, long blend_function);
+void draw_bitmap(bitmap_data *, real_rectangle2d *, real_rectangle2d *, unsigned long, bool);
 void draw_bitmap_in_rect_halo1(bitmap_data *bitmap, rectangle2d *rect, rectangle2d *bitmap_rect, rectangle2d *clip_rect, dword argb, rasterizer_dynamic_screen_geometry_parameters *multitexture_params, bool no_plasma_unused);
 void frame_rectangle2d(rectangle2d const *rect, real z, real_argb_color const *color, rectangle2d const *viewport_bounds);
-void user_interface_splitscreen_title_safe_calculate_render_offsets(rectangle2d const *viewport_bounds, short *horizontal_offset, short *vertical_offset);
 real_rectangle2d *user_interface_transform_real_rectangle2d(real_rectangle2d *rect, real z, rectangle2d const *viewport_bounds);
-void user_interface_build_local_machine_and_players(s_machine_identifier *local_machine_identifier, long *local_player_count, game_player_options *local_players);
-bool user_interface_single_player_level_load_render_magic_in_progress(void);
-void user_interface_precache_bitmaps_from_tag(long bitmap_tag_index);
-void user_interface_setup_and_launch_campaign_game(void);
-bool user_interface_precache_numeric_characters(e_font_id font);
-bool user_interface_precache_lowercase_alphabet_characters(e_font_id font);
-bool user_interface_precache_uppercase_alphabet_characters(e_font_id font);
-bitmap_data *user_interface_global_bitmap_get_from_sequence(short sequence_index, short bitmap_index);
-void draw_bitmap_with_animated_uvs(bitmap_data *bitmap, real_rectangle2d *source, real_rectangle2d *dest, dword argb_tint, real_point2d *uv, long blend_function);
-bool user_interface_error_display_allowed(void);
-void user_interface_get_error_display_data(e_ui_error error_code, e_error_display_data_reason reason, s_displayed_error *result);
+void draw_bitmap_with_animated_uvs(bitmap_data *, real_rectangle2d *, real_rectangle2d *, unsigned long, real_point2d *);
 void user_interface_transform_real_point3d(real_point3d *point, rectangle2d const *viewport_bounds);
-string_id user_interface_get_player_model_string(e_player_character_type type);
-void user_interface_global_string_get(string_id id, c_static_wchar_string<256> *text);
+unsigned short const *user_interface_global_string_get(unsigned short);
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+void center_rectangle2d_horizontal(rectangle2d *a, rectangle2d const *b);
+void center_rectangle2d_vertical(rectangle2d *a, rectangle2d const *b);
+void center_rectangle2d(rectangle2d *a, rectangle2d const *b);
+rectangle2d *user_interface_transform_rectangle2d(rectangle2d *rect, real z, rectangle2d const *viewport_bounds);
+bitmap_data *user_interface_global_bitmap_get(short, short);
 
 #endif // __USER_INTERFACE_UTILITIES_H__

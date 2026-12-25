@@ -47,7 +47,7 @@ struct dynamic_screen_vertex;
 union point2d;
 union real_argb_color;
 union rectangle2d;
-struct s_parse_string_state;
+struct parse_string_state;
 struct utf32;
 
 /* ---------- types */
@@ -55,8 +55,8 @@ struct utf32;
 typedef bool (*draw_character_permutation_proc)(dynamic_screen_vertex *vertex, void *context);
 
 typedef void (*draw_character_proc)(
-	s_parse_string_state *parse_state,
-	e_font_id font,
+	parse_string_state *parse_state,
+	font_id font,
 	utf32 character,
 	unsigned long color,
 	unsigned long shadow_color,
@@ -72,7 +72,7 @@ typedef void (*draw_character_proc)(
 
 struct s_font_drawing_globals
 {
-	e_font_id current_font;
+	font_id current_font;
 	unsigned long current_flags;
 	e_text_style current_style;
 	e_text_justification current_justification;
@@ -93,31 +93,30 @@ void draw_string_initialize(void);
 void draw_string_initialize_for_new_map(void);
 void draw_string_dispose_from_old_map(void);
 void draw_string_dispose(void);
-void draw_wchar_string_compute_bounds(rectangle2d const *bounds, wchar_t const *string, rectangle2d *text_bounds, rectangle2d *cursor_bounds, real scale);
-void draw_utf32_string_compute_bounds(rectangle2d const *bounds, utf32 const *string, rectangle2d *text_bounds, rectangle2d *cursor_bounds, real scale);
 void draw_string_set_indents(short initial_indent, short paragraph_indent);
-void draw_string_set_color_allow_overbright(real_argb_color const *color);
 void draw_string_set_shadow_color(real_argb_color const *shadow_color);
-void draw_string_set_permutation_proc(draw_character_permutation_proc permutation_proc, void *permutation_context);
 void draw_string_get_color(real_argb_color *color);
 bool draw_string_get_shadow_color(real_argb_color *color);
-void draw_string_set_format(e_text_style style, e_text_justification justification, unsigned long flags);
-bool precache_string_for_font(char const *string, e_font_id font);
-bool precache_wchar_string_for_font(wchar_t const *string, e_font_id font);
-bool precache_utf32_string_for_font(utf32 const *string, e_font_id font);
-bool precache_string(char const *string);
-bool precache_wchar_string(wchar_t const *string);
-bool precache_utf32_string(utf32 const *string);
-void draw_utf32_string(draw_character_proc draw_character, rectangle2d const *bounds, point2d *cursor_reference, rectangle2d const *clip, short height_adjust, real scale, utf32 const *string);
-void draw_string(draw_character_proc draw_character, rectangle2d const *bounds, point2d *cursor_reference, rectangle2d const *clip, short height_adjust, char const *string);
+void draw_string_set_format(short style, short justification, unsigned long flags);
+void draw_string(void (*draw_character)(parse_string_state *, font_header *, font_character *, unsigned long, unsigned long, short, short, short, short, short, short, real), rectangle2d const *bounds, point2d *cursor_reference, rectangle2d const *clip, short height_adjust, char const *string);
 void draw_string_reset_state(void);
 void draw_string_set_tab_stops(short const *tab_stops, short count);
 void draw_string_set_color(real_argb_color const *color);
-void draw_string_set_font(e_font_id font);
-void draw_string_set_draw_mode(e_font_id font, e_text_style style, e_text_justification justification, unsigned long flags, real_argb_color const *color, real_argb_color const *shadow_color);
+void draw_string_set_font(font_id font);
+void draw_string_set_draw_mode(font_id font, short style, short justification, unsigned long flags, real_argb_color const *color, real_argb_color const *shadow_color);
 
 /* ---------- globals */
 
 extern s_font_drawing_globals font_drawing_globals;
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+struct font_character;
+struct font_header;
+struct parse_string_state;
+
+void draw_unicode_string_compute_bounds(rectangle2d const *, unsigned short const *, rectangle2d *, rectangle2d *, real);
+void draw_unicode_string(void (*)(parse_string_state *, font_header *, font_character *, unsigned long, unsigned long, short, short, short, short, short, short, real), rectangle2d const *, point2d *, rectangle2d const *, short, real, unsigned short const *);
+void string_to_unicode_string(char const *, unsigned short *, long);
 
 #endif // __DRAW_STRING_H__

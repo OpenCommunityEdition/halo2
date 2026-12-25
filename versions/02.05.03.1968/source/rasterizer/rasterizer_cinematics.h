@@ -61,8 +61,6 @@ void rasterizer_set_near_clip_distance(real near_clip_distance);
 void rasterizer_script_screen_effect_set_value(short index, real value);
 void rasterizer_screen_effect_start(bool clear);
 void rasterizer_screen_effect_set_depth_of_field(real separation_distance, real near_blur_lower_bound, real near_blur_upper_bound, real near_blur_time, real far_blur_lower_bound, real far_blur_upper_bound, real far_blur_time);
-void rasterizer_screen_effect_set_crossfade(real crossfade_time);
-void rasterizer_screen_effect_set_crossfade2(real crossfade_time, real crossfade_exponent);
 void rasterizer_screen_effect_stop(void);
 void rasterizer_set_far_clip_distance(real far_clip_distance);
 void rasterizer_set_cinematic_environment_map_attenuation(real attenuation_lower_bound, real attenuation_upper_bound, real attenuation_time);
@@ -71,15 +69,29 @@ void rasterizer_reset_cinematic_environment_map_bitmap(void);
 void rasterizer_set_cinematic_environment_map_tint(real perpendicular_red, real perpendicular_green, real perpendicular_blue, real perpendicular_brightness, real parallel_red, real parallel_green, real parallel_blue, real parallel_brightness);
 void rasterizer_reset_cinematic_environment_map_tint(void);
 void rasterizer_set_cinematic_layer(long layer_index, real value, real time);
-void rasterizer_cinematics_set_gamma_power(real gamma_power);
 void rasterizer_cinematics_initialize(void);
 void rasterizer_cinematics_initialize_for_new_map(void);
 void rasterizer_cinematics_dispose_from_old_map(void);
 void rasterizer_cinematics_dispose(void);
-void rasterizer_screen_effect_crossfade_capture_complete(void);
 rasterizer_screen_effect_parameters_OLD const *rasterizer_screen_effect_get_cinematic_parameters(rasterizer_screen_effect_parameters_OLD const *parameters);
-real rasterizer_cinematices_globals_get_gamma_power(void);
 real rasterizer_get_near_clip_distance(void);
 real rasterizer_get_far_clip_distance(void);
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+struct rasterizer_screen_effect_bloom_parameters;
+union real_rgb_color;
+
+real rasterizer_script_screen_effect_get_value(short index);
+void rasterizer_screen_effect_set_convolution(short convolution_extra_passes, short convolution_type, real convolution_radius_lower_bound, real convolution_radius_upper_bound, real convolution_time);
+void rasterizer_screen_effect_set_filter(real filter_light_enhancement_intensity_lower_bound, real filter_light_enhancement_intensity_upper_bound, real filter_desaturation_intensity_lower_bound, real filter_desaturation_intensity_upper_bound, bool filter_desaturation_is_additive, real filter_time);
+void rasterizer_screen_effect_set_filter_desaturation_tint(real red, real green, real blue);
+void rasterizer_screen_effect_set_video(short video_overbright_mode, real video_noise_intensity);
+void rasterizer_screen_effect_bloom(real, real, real, real);
+void rasterizer_screen_effect_get_bloom_parameters(rasterizer_screen_effect_bloom_parameters *);
+real rasterizer_get_cinematic_environment_map_attenuation(void);
+bool rasterizer_get_cinematic_environment_map_bitmap(long *out_environment_map_bitmap_index);
+bool rasterizer_get_cinematic_environment_map_tint(real_rgb_color *out_perpendicular_tint, real *out_perpendicular_brightness, real_rgb_color *out_parallel_tint, real *out_parallel_brightness);
+real rasterizer_get_cinematic_layer(long layer_index);
 
 #endif // __RASTERIZER_CINEMATICS_H__

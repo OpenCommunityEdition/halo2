@@ -57,14 +57,14 @@ enum
 
 /* ---------- forward declarations */
 
-struct s_observer_command;
-struct s_observer_result;
+struct observer_command;
+struct observer_result;
 
 /* ---------- types */
 
 typedef c_flags<e_camera_control_flags, unsigned short, k_number_of_camera_control_flags> c_camera_control_flags;
 
-struct s_camera_control
+struct camera_control
 {
 	long user_index;
 	bool active;
@@ -80,39 +80,27 @@ struct s_camera_control
 	bool button_y_pressed;
 };
 
-typedef void (*camera_update_proc)(void *camera, s_camera_control const *controls, s_observer_command *result);
+typedef void (*camera_update_proc)(void *camera, camera_control const *controls, observer_command *result);
 
 /* ---------- prototypes */
 
 void director_initialize(void);
-void director_initialize_for_saved_game(long game_state_proc_flags);
+void director_initialize_for_saved_game(void);
 void director_initialize_for_new_map(void);
 void director_dispose_from_old_map(void);
 void director_dispose(void);
-void director_game_tick(void);
 void director_inhibit_facing(long user_index);
 void director_inhibit_input(long user_index);
 bool director_inhibited_facing(long user_index);
 bool director_inhibited_input(long user_index);
 void director_update(real dt);
-void director_reset_user_game_camera(long user_index);
-void director_debug_camera(bool enable);
-s_observer_result const *director_get_debug_camera_observer(void);
-void director_set_mode(e_director_mode mode);
-e_director_mode director_get_mode(void);
+void director_set_mode(short mode);
 void director_save_camera(void);
-void director_load_camera_named(char const *name);
 void director_load_camera(void);
-void director_synchronize_with_remote_camera(s_observer_result const *remote_camera);
+void director_synchronize_with_remote_camera(observer_result const *remote_camera);
 short director_camera_deterministic(long unit_index, real_point3d *position, real_vector3d *forward);
 short director_desired_perspective(long unit_index, short *seat_state);
 void director_script_camera(bool enabled);
-void director_set_quick_death_camera(long unit_index);
-bool director_in_dead_cam(long user_index);
-bool director_in_scripted_camera(void);
-long director_get_deterministic_scripted_camera_cluster_index(void);
-void director_notify_map_reset(void);
-void director_save_camera_named(char const *name);
 e_director_perspective director_get_perspective(long user_index);
 
 /* ---------- globals */
@@ -121,7 +109,7 @@ extern bool *director_camera_scripted;
 extern bool debug_camera_director;
 extern bool g_director_persist_camera;
 extern bool director_camera_switch_fast;
-extern s_observer_result g_debug_camera_director_observer;
+extern observer_result g_debug_camera_director_observer;
 extern char const *k_camera_save_filename;
 extern char const *k_xsync_camera_save_filename;
 

@@ -30,13 +30,7 @@ void liquid_dispose_from_old_map(void);
 void liquid_dispose(void);
 long liquid_new(long liquid_definition_index, long object_index);
 void liquid_delete(long liquid_index);
-void liquid_render(long object_index, long liquid_index);
-void liquid_render_submit(short collection_type, long liquid_index);
-void liquid_render_submit_all(void);
 void liquid_update(real dt);
-void liquid_update_scale_for_effect(long liquid_definition_index, long object_index, real scale);
-s_liquid_state const *liquid_get_arc_state_const(long liquid_index, long arc_index);
-long liquid_get_object_index(long liquid_index);
 
 /* ---------- globals */
 

@@ -121,12 +121,8 @@ prop_ref_datum *actor_prop_ref_iterator_next(actor_prop_ref_iterator *iterator);
 void clump_actor_iterator_new(clump_actor_iterator *iterator, long clump_index);
 void clump_actor_iterator_new(clump_actor_iterator *iterator, clump_datum *clump);
 actor_datum *clump_actor_iterator_next(clump_actor_iterator *iterator);
-void clump_mark_relevance(long clump_index);
-void clump_notify_sighted_new_prop(long clump_index, long prop_index, bool scary, bool *enemy, bool *first_sighted_enemy, bool *allow_vocalization);
-bool clump_prop_found_allow_vocalization(long actor_index, long clump_index, long prop_index);
 void clump_activate(long clump_index);
 void clump_remove_actor(long clump_index, long actor_index);
-void clump_notify_death(long clump_index);
 void clump_iterator_new(clump_iterator *iterator);
 clump_datum *clump_iterator_next(clump_iterator *iterator);
 void clumps_initialize(void);
@@ -135,16 +131,13 @@ void clumps_initialize_for_new_map(void);
 void clumps_dispose_from_old_map(void);
 void clumps_create_for_new_map(void);
 void clumps_update(void);
-void clump_handle_deleted_object(long deleted_object_index);
 void clump_prop_iterator_new(clump_prop_iterator *iterator, long clump_index);
 prop_datum *clump_prop_iterator_next(clump_prop_iterator *iterator);
 void clump_prop_ref_iterator_new(clump_prop_ref_iterator *iterator, long prop_index);
 prop_ref_datum *clump_prop_ref_iterator_next(clump_prop_ref_iterator *iterator);
 long clump_get_clump_prop(long clump_index, long object_index);
 short clump_num_props(long clump_index);
-short clump_calculate_postombat_result(long clump_index);
 bool clump_request_grenade_throw(long actor_index, long clump_index);
-bool clump_prop_search_allow_vocalization(long actor_index, long clump_index, long prop_index);
 void clumps_update_state(void);
 void clump_add_actor(long clump_index, long actor_index);
 void actor_remove_prop_ref(prop_ref_datum *prop_ref);
@@ -152,7 +145,6 @@ void clump_remove_prop_ref(prop_ref_datum *prop_ref);
 long clump_create_new_prop_ref(long actor_index, long object_index, short importance);
 void clump_prop_acknowledge(prop_datum *prop, prop_state const *state);
 void clump_reset_state(long clump_index);
-void clump_update_behavior_state(long clump_index);
 
 /* ---------- globals */
 
@@ -160,5 +152,47 @@ extern short global_clump_state_combat_status_mapping[k_clump_state_count];
 extern s_data_array *clump_data;
 extern char *clump_state_names[k_clump_state_count];
 extern char *salience_names[NUMBER_OF_CLUMP_IMPORTANCES];
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+union real_point3d;
+struct temp_prop;
+
+void clump_remove_dead_references(long clump_index);
+void clump_update_activation(long clump_index);
+void clump_deactivate(long clump_index);
+void clump_update_position(long clump_index);
+void clumps_update_actor_membership(void);
+real score_clump(actor_datum *actor, clump_datum *clump);
+void cull_dead_clumps(void);
+long new_clump(real_point3d *origin, short team_index);
+void clump_delete(long clump_index);
+void clump_absorb_memory(long to_index, long from_index);
+void clump_update_perception(long clump_index);
+void recursive_clump_consider_object(long object_index, clump_datum *clump, temp_prop *prop_list, short *prop_list_count);
+short clump_consider_object(long, clump_datum *, short, temp_prop *);
+void clump_refresh_props(long clump_index);
+void clump_new_prop_init(clump_datum *, prop_datum *);
+long clump_new_prop(clump_datum *clump, long object_index);
+long clump_new_prop(clump_datum *clump, temp_prop *object_index);
+long clump_new_prop(clump_datum *clump, prop_datum *object_index);
+long clump_new_prop_ref(long prop_index);
+void clump_add_prop(clump_datum *clump, long prop_index);
+void clump_add_prop_ref(long prop_index, long pref_index);
+void actor_add_prop_ref(long actor_index, long prop_ref_index);
+void clump_delete_prop(clump_datum *clump, long prop_index);
+long clump_get_prop_datum(long clump_index, long object_index);
+void actor_remove_unacknowledged_prop_refs(long actor_index);
+void clump_update_state(long);
+short clump_state_idle_next_state(long clump_index, real *member_state_array, real *cumulative_state_array);
+short clump_state_guarding_next_state(long, real *, real *);
+short clump_state_postcombat_next_state(long clump_index, real *member_state_array, real *cumulative_state_array);
+short clump_state_regroup_next_state(long, real *, real *);
+short clump_state_searching_next_state(long clump_index, real *member_state_array, real *cumulative_state_array);
+bool clump_state_searching_override(long clump_index, real *member_state_array, real *cumulative_state_array);
+short clump_state_attacking_nondefinite_next_state(long, real *, real *);
+short clump_state_attacking_definite_next_state(long, real *, real *);
+bool clump_state_attacking_definite_override(long, real *, real *);
+short clump_state_ambush_next_state(long, real *, real *);
 
 #endif // __CLUMP_H__

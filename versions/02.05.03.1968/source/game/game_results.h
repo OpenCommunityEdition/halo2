@@ -333,7 +333,7 @@ struct s_game_results
 	bool hopper_clan_based;
 	bool team_game;
 	unsigned __int64 game_instance;
-	s_game_variant game_variant;
+	game_variant game_variant;
 	e_map_id map_id;
 	char scenario_path[260];
 	bool started;
@@ -443,56 +443,5 @@ struct s_game_results_incremental_update
 };
 
 /* ---------- prototypes */
-
-void game_results_update(void);
-bool game_results_get_game_recording(void);
-void game_results_set_recording_pause(bool paused);
-void game_results_notify_player_indices_changed(void);
-void game_results_notify_active_teams_changed(void);
-void game_results_render(void);
-bool game_results_get_game_finalized(void);
-bool game_results_get_game_started(void);
-void game_results_set_game_finished(void);
-void game_results_finalize(void);
-void game_results_set_final_player_score_and_standing(long player_absolute_index, long score, long standing);
-void game_results_set_final_team_score_and_standing(long team_index, long score, long standing);
-void game_results_initialize_for_new_map(void);
-void game_results_dispose_from_old_map(void);
-void game_results_start_recording(void);
-void game_results_stop_recording(void);
-void game_results_start_updating(void);
-void game_results_stop_updating(void);
-bool game_results_get_game_updating(void);
-e_game_engine_type game_results_get_game_type(void);
-long game_results_get_final_player_score(long player_absolute_index);
-long game_results_get_final_team_score(long team_index);
-long game_results_get_final_player_standing(long player_absolute_index);
-long game_results_get_final_team_standing(long team_index);
-wchar_t *game_results_get_final_player_name(long player_absolute_index);
-s_player_identifier *game_results_get_final_player_identifier(long player_absolute_index);
-long game_results_get_final_player_team_index(long player_absolute_index);
-void game_results_get_final_player_appearance(long player_absolute_index, s_player_appearance *out_player_appearance);
-long game_results_get_final_player_skill_level(long player_absolute_index);
-void game_results_statistic_increment(long player_absolute_index, long team_index, e_game_results_statistic statistic, long amount);
-void game_results_statistic_set(long player_absolute_index, long team_index, e_game_results_statistic statistic, long value);
-long game_results_statistic_get_current(long player_absolute_index, long team_index, e_game_results_statistic statistic);
-long game_results_get_final_statistic(long player_absolute_index, long team_index, e_game_results_statistic statistic);
-long game_results_get_final_damage_statistic(long player_absolute_index, e_game_results_damage_statistic statistic, e_game_results_tracked_damage_type damage_type);
-long game_results_get_final_medal_statistic(long player_absolute_index, e_game_results_medal medal);
-long game_results_get_final_player_vs_player_statistic(long subject_player_absolute_index, long reference_player_absolute_index, e_game_results_player_vs_player_statistic statistic);
-void game_results_player_vs_player_statistic_increment(long subject_player_absolute_index, long reference_player_absolute_index, e_game_results_player_vs_player_statistic statistic, long amount);
-void game_results_damage_statistic_increment(long player_absolute_index, e_game_results_damage_statistic statistic, e_game_results_tracked_damage_type damage_type, long amount);
-e_game_results_tracked_damage_type game_results_tracked_damage_type_from_damage_reporting_info(byte damage_reporting_info);
-void game_results_medal_increment(long player_absolute_index, e_game_results_medal medal, long amount);
-void game_results_insert_score_event(long player_index, e_game_results_event_score_type score_type, long weapon_index);
-void game_results_insert_carry_event(long player_index, e_game_results_event_carry_type carry_type, long weapon_index);
-void game_results_insert_kill_event(long killing_player_index, long dead_player_index, byte damage_reporting_info);
-void game_results_get_incremental(s_game_results_incremental *incremental_state);
-void game_results_set_incremental(s_game_results_incremental const *incremental_state);
-void game_results_incremental_update_encode(c_bitstream *bitstream, s_game_results_incremental_update const *incremental_update);
-bool game_results_incremental_update_decode(c_bitstream *bitstream, s_game_results_incremental_update *incremental_update);
-void game_results_calculate_incremental_update(s_game_results_incremental const *previous_state, s_game_results_incremental const *current_state, s_game_results_incremental_update *incremental_update);
-void game_results_apply_incremental_update(s_game_results_incremental *current_state, s_game_results_incremental_update const *incremental_update);
-void game_results_get_final_sorted_players_and_teams(long *const player_absolute_indices, long *player_count, long *const team_indices, long *team_count);
 
 #endif // __GAME_RESULTS_H__

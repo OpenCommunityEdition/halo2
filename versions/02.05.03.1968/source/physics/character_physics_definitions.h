@@ -91,7 +91,4 @@ struct s_character_physics_definition
 
 /* ---------- prototypes */
 
-void character_physics_definition_fixup(s_character_physics_definition *character_physics_definition);
-hkShape const *character_physics_definition_get_shape(s_character_physics_definition const *character_physics_definition, s_character_physics_definition::e_shape_type type);
-
 #endif // __CHARACTER_PHYSICS_DEFINITIONS_H__

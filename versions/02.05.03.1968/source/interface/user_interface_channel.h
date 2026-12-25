@@ -42,7 +42,7 @@ public:
 	virtual void dispose_from_old_map();
 	virtual void update();
 	virtual void render(rectangle2d const *bounds);
-	virtual void go_forward(c_screen_widget *new_screen, c_screen_widget_setup_parameters *parameters);
+	virtual void go_forward(c_screen_widget *new_screen, s_screen_widget_setup_parameters *parameters);
 	virtual void go_backward();
 	virtual void dispose_screen(c_screen_widget *screen);
 	virtual void prepare_for_tag_reload();
@@ -93,7 +93,7 @@ protected:
 	e_window_index m_window_index;
 	c_screen_widget *m_active_screen;
 	c_screen_widget *m_incoming_screen;
-	c_screen_widget_setup_parameters m_incoming_screen_parameters;
+	s_screen_widget_setup_parameters m_incoming_screen_parameters;
 	c_screen_widget *m_outgoing_screen;
 	c_user_interface_widget *m_focused_widget;
 };
@@ -109,21 +109,21 @@ public:
 		}
 
 		s_widget_stack_node *next;
-		c_screen_widget_setup_parameters parameters;
+		s_screen_widget_setup_parameters parameters;
 		e_screen_id screen_id;
 	};
 
 	c_channel_with_history();
 	virtual void initialize();
 	virtual void dispose_from_old_map();
-	virtual void go_forward(c_screen_widget *new_screen, c_screen_widget_setup_parameters *parameters);
+	virtual void go_forward(c_screen_widget *new_screen, s_screen_widget_setup_parameters *parameters);
 	virtual void go_backward();
 	virtual void prepare_for_tag_reload();
 	virtual void go_backward_multiple(short number_of_steps);
 	virtual short go_backward_to_screen(e_screen_id screen_id);
 
-	void push_widget(c_screen_widget_setup_parameters *parameters, e_screen_id screen_id);
-	void pop_widget(c_screen_widget_setup_parameters *parameters);
+	void push_widget(s_screen_widget_setup_parameters *parameters, e_screen_id screen_id);
+	void pop_widget(s_screen_widget_setup_parameters *parameters);
 	void dispose_widget_stack();
 	long get_history_stack_depth();
 

@@ -44,23 +44,12 @@ struct s_scenario_patch_file;
 
 /* ---------- prototypes */
 
-bool verify_patch_file(s_scenario_patch_file *patch_file);
-void levels_initialize(void);
-void levels_dispose(void);
-void levels_initialize_for_new_map(void);
-void levels_dispose_from_old_map(void);
-long levels_get_campaign_count(void);
-s_campaign_definition const *levels_get_campaign_by_id(e_campaign_id campaign_id);
-s_campaign_ui_level_definition const *levels_get_ui_campaign_map(e_campaign_id campaign_id, e_map_id map_id);
-s_campaign_runtime_level_definition const *levels_get_runtime_campaign_map(e_campaign_id campaign_id, e_map_id map_id);
-e_campaign_id levels_get_campaign_id_from_path(char const *path);
-e_map_id levels_get_map_id_from_path(char const *path);
-e_map_id levels_get_campaign_next_map_id(e_campaign_id campaign_id, e_map_id map_id);
-e_map_id levels_get_campaign_highest_map_id(e_campaign_id campaign_id);
-e_map_id levels_get_default_multiplayer_map_id(void);
-s_multiplayer_ui_level_definition const *levels_get_multiplayer_ui_level(e_map_id map_id);
-s_data_array *levels_get_campaign_map_handles(e_campaign_id campaign_id);
-s_data_array *levels_get_multiplayer_map_handles(void);
-char const *levels_get_path(e_campaign_id campaign_id, e_map_id map_id);
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+char const *campaign_level_number_to_path(long);
+long campaign_level_name_to_level_number(char const *);
+long campaign_levels_get_next_level(char const *, bool *);
+char const *multiplayer_level_number_to_path(long);
+long multiplayer_level_name_to_level_number(char const *);
 
 #endif // __LEVELS_H__

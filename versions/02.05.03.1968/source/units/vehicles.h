@@ -170,36 +170,21 @@ void vehicles_dispose_from_old_map(void);
 void vehicles_dispose(void);
 void vehicle_place(long vehicle_index, s_scenario_vehicle *scenario_vehicle);
 void vehicle_reset(long vehicle_index);
-bool vehicle_new(long vehicle_index, object_placement_data *data, bool *out_of_memory);
+bool vehicle_new(long vehicle_index);
 void vehicle_update_control_classic(long vehicle_index, real *steering_reference);
 void vehicle_update_control_tank(long vehicle_index);
 void vehicle_update_control(long vehicle_index, real *steering);
-bool vehicle_should_override_deactivation(long vehicle_index);
 bool vehicle_update(long vehicle_index);
-bool vehicle_calculate_aabb_phantom_bounds(long vehicle_index, real_rectangle3d *aabb);
-void vehicle_render_debug_animation_channels(long vehicle_index, char *string, long string_size);
 bool vehicle_causes_collision_damage(long vehicle_index);
 bool vehicle_build_update(long vehicle_index, void *buffer, short *offset, short size);
 bool vehicle_parse_update(long vehicle_index, void *buffer, short *offset, short size);
 void vehicle_render_debug(long vehicle_index);
-void vehicle_find_pathfinding_location(long vehicle_index, long *surface_index_ref, long *sector_index_ref, real_point3d *pathfinding_point_ref, long *object_index_ref, unsigned long *bsp_reference_ref);
-bool vehicle_can_be_teleported(long vehicle_index);
-bool vehicle_physics_disabled(long vehicle_index);
-void vehicle_enable_ghost_effects(bool enable);
-bool vehicle_is_running_trick(long vehicle_index);
-bool vehicle_start_trick(long vehicle_index, e_vehicle_trick_type vehicle_trick_type);
-bool vehicle_ai_reserve_seat(long vehicle_index, long seat_index, bool reserve);
 bool vehicle_is_flipped(long vehicle_index);
-bool vehicle_is_stopped(long vehicle_index);
-bool vehicle_compute_function_value(long vehicle_index, string_id function, real *value, bool *active);
-bool vehicle_moving_near_any_player(long *dangerous_object_index);
-bool vehicle_about_to_detonate_near_any_player(long *dangerous_object_index);
+bool vehicle_moving_near_any_player(void);
 bool vehicle_stuck(long vehicle_index, real_vector3d *approximate_direction);
 long vehicle_count_bipeds_killed(long vehicle_index);
-void vehicle_engine_hack(long vehicle_index, bool enable, real throttle);
-void vehicle_adjust_gravity(long vehicle_index, real_vector3d *gravity_acceleration);
 void vehicle_hover(long vehicle_index, bool hover_flag);
-void vehicle_preprocess_node_orientations(long vehicle_index, c_static_flags<255> const *node_mask, long node_orientation_count, real_orientation *node_orientations);
+void vehicle_preprocess_node_orientations(long vehicle_index, real_orientation *node_orientations);
 
 /* ---------- globals */
 
@@ -212,5 +197,14 @@ extern real k_TUNING_HACK_maximum_trick_frequency;
 extern real k_TUNING_HACK_roll_trick_duration;
 extern real k_TUNING_HACK_strafe_boost_scale_factor;
 extern real k_TUNING_HACK_zero_gravity_speed;
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+void vehicle_delete(long vehicle_index);
+void vehicle_update_control_direct_turn(long);
+void vehicle_update_flipping(long vehicle_index);
+void vehicle_accelerate(long vehicle_index, real_vector3d const *acceleration);
+long vehicle_find_pathfinding_surface_index(long vehicle_index, real_point3d *pathfinding_point);
+void vehicle_export_function_values(long vehicle_index);
 
 #endif // __VEHICLES_H__

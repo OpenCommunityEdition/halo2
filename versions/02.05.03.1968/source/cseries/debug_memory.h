@@ -55,7 +55,7 @@ enum debug_memory_type
 
 /* ---------- forward declarations */
 
-struct s_file_reference;
+struct file_reference;
 struct s_system_memory_information;
 
 /* ---------- types */
@@ -69,8 +69,6 @@ struct memory_status
 /* ---------- prototypes */
 
 #ifdef DEBUG
-unsigned long nonheap_hash_function(void const *key);
-bool nonheap_compare_function(void const *key1, void const *key2);
 void debug_memory_manager_initialize(void);
 void debug_memory_manager_dispose(void);
 bool debug_pointer_valid(void *pointer);
@@ -83,7 +81,6 @@ void debug_end_tracking_nonheap_allocation(s_system_memory_information const *in
 void debug_check_memory(char const *source_file, long source_line);
 void debug_memory_free_for_exit(void);
 void debug_dump_memory(void);
-void debug_memory_initialize_for_exit(void);
 void debug_dump_out_of_memory(char const *source_file, long source_line);
 void debug_dump_memory_for_file(char const *source_file_substring);
 void debug_dump_memory_by_file(void);
@@ -91,8 +88,6 @@ void debug_memory_get_tracked_sizes(long *current_heap_size, long *current_nonhe
 void check_memory_status(memory_status *status, char const *string);
 void system_debug_memory_internal(char const *place, char const *source_file, long source_line);
 void debug_xbox_memory_consumer(char const *consumer, char const *source_file, long source_line);
-long upload_heap_dump_start(long maximum_file_count, s_file_reference *out_file_list);
-void upload_heap_dump_complete(void);
 void *XMemAlloc_Internal(unsigned long size, unsigned long allocation_attributes);
 void XMemFree_Internal(void *pointer, unsigned long allocation_attributes);
 unsigned long XMemSize_Internal(void *pointer, unsigned long allocation_attributes);
@@ -100,5 +95,9 @@ void *debug_malloc(unsigned int size, long alignment_bits, char const *source_fi
 void debug_free(void *pointer, char const *source_file, long source_line);
 void xbox_memory_consumer_end(void);
 #endif
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+void system_debug_memory(char const *);
 
 #endif // __DEBUG_MEMORY_H__

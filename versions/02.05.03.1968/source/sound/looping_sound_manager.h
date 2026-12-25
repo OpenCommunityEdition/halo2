@@ -11,23 +11,33 @@
 enum e_looping_sound_refresh_state;
 struct real_decibel;
 struct s_sound_output_parameters;
-struct s_sound_source;
+struct sound_source;
 struct s_data_array;
 
 /* ---------- prototypes */
 
 bool looping_sound_initialize(void);
-void looping_sound_initialize_for_new_structure_bsp(void);
 void looping_sound_dispose_from_old_map(void);
 void looping_sound_dispose(void);
-void looping_sound_manager_reset(void);
-bool sound_refresh_looping(long definition_index, unsigned long playback_flags, long identifier, long controller_identifier, s_sound_source const *in_source, e_looping_sound_refresh_state refresh_state, unsigned long loop_flags, real force_stop_time);
-void process_looping_sounds(bool game_sound_updated_this_frame);
-void update_channel_for_looping_sound(short channel_index, real_decibel fade_db, s_sound_output_parameters const *channel_output_parameters);
-void looping_sound_render_debug(void);
+bool sound_refresh_looping(long definition_index, unsigned long playback_flags, long identifier, long controller_identifier, sound_source *in_source, short refresh_state, bool loop_flags, real force_stop_time);
+void process_looping_sounds(void);
+void update_channel_for_looping_sound(short channel_index, real fade);
 
 /* ---------- globals */
 
 extern s_data_array *g_looping_sound_data;
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+class c_looping_sound_controller;
+struct loop_impulse_sound_tracking_data;
+struct looping_sound_datum;
+struct sound_source;
+
+c_looping_sound_controller *get_looping_controller(looping_sound_datum *, long);
+c_looping_sound_controller *looping_sound_controller_get(long);
+void sound_refresh_looping_controller(long, sound_source const *);
+void looping_sound_stop(long looping_sound_identifier, long sound_datum_index, long unused_stop_reason);
+bool track_loop_impulse_sound(long looping_sound_index, loop_impulse_sound_tracking_data const *track_data, sound_source *source);
 
 #endif // __LOOPING_SOUND_MANAGER_H__

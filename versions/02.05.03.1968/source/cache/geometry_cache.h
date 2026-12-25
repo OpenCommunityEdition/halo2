@@ -64,27 +64,16 @@ struct geometry_cache_debug_options_definition
 
 void geometry_cache_new(void);
 void geometry_cache_delete(void);
-void geometry_cache_memory_initialize(e_map_memory_configuration memory_configuration);
-void geometry_cache_memory_dispose(void);
 void geometry_cache_open(void);
 void geometry_cache_close(void);
 bool geometry_cache_in_use(void);
 bool geometry_cache_predict(geometry_block_info *block_info);
-void geometry_cache_block_for_one_frame(e_geometry_block_type block_type);
-void geometry_cache_update_for_render(void);
 void geometry_cache_idle(void);
 void geometry_cache_block_new(geometry_block_info *block_info);
 void geometry_cache_block_delete(geometry_block_info *block_info);
-void geometry_cache_set_blocking(bool blocking);
 bool _geometry_cache_block_query(geometry_block_info *block_info, long flags);
 void geometry_cache_flush(void);
-void geometry_cache_flush_tag(long owner_tag_index);
-void geometry_cache_clear_structure_block_pending_count(void);
-long geometry_cache_get_structure_block_pending_count(void);
-void geometry_cache_list_print_string(char *buffer, long buffer_size, long block_index);
 void geometry_cache_debug_render(void);
-long geometry_cache_get_locked_size(void);
-void geometry_cache_get_base_address_and_size(void **base_address, long *size);
 
 /* ---------- globals */
 

@@ -30,4 +30,9 @@ void point_physics_dispose_from_old_map(void);
 
 extern bool debug_point_physics;
 
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+real point_physics_definition_get_mass(point_physics_definition *definition, real radius);
+point_physics_definition *point_physics_definition_interpolate(point_physics_definition const *physics1, point_physics_definition const *physics2, real t, point_physics_definition *result);
+
 #endif // __POINT_PHYSICS_H__

@@ -34,22 +34,11 @@ struct render_first_person_model
 
 /* ---------- prototypes */
 
-void first_person_weapon_apply_camera_effect(long user_index, real_matrix4x3 *camera_offset_matrix);
 long first_person_weapon_get_user_index(long weapon_index);
-short weapon_get_deterministic_first_person_animation_duration_ticks(long weapon_index, string_id animation_name, short mode);
-string_id weapon_get_deterministic_first_person_animation_from_message(long weapon_index, short message_type);
 short first_person_weapon_get_markers_by_string_id_render(long weapon_index, string_id name, object_marker *markers, short maximum_marker_count);
 bool first_person_weapon_adjust_light(long object_index, string_id marker_name, real_point3d *position, real_vector3d *forward, real_vector3d *up);
-void first_person_weapons_handle_deleted_object(long object_index);
-bool first_person_weapon_validate_weapon_index(long user_index, long weapon_index);
 short first_person_weapon_get_markers_by_string_id(long weapon_index, string_id name, object_marker *markers, short maximum_marker_count);
-real_matrix4x3 const *first_person_weapon_get_camera_relative_node_matrix(long user_index, long weapon_index, short node_index);
-void first_person_weapon_get_worldspace_node_matrix(long user_index, long weapon_index, short node_index, real_matrix4x3 *node_matrix);
-c_model_animation const *weapon_get_deterministic_first_person_animation(long weapon_index, string_id animation_name, long *out_sound_definition_index);
-void first_person_weapon_handle_message(long user_index, long weapon_index, e_unit_messages unit_message, long weapon_slot);
 long first_person_weapon_build_models(long user_index, long first_person_object_index, long maximum_model_count, render_first_person_model *models);
-void first_person_weapon_detach_unit(long user_index);
-void first_person_weapon_new_unit(long user_index, long unit_index, e_player_character_type character_type);
 void first_person_weapons_update(void);
 void first_person_weapons_initialize(void);
 void first_person_weapons_initialize_for_new_map(void);
@@ -66,5 +55,23 @@ extern bool debug_first_person_hide_movement;
 extern bool debug_first_person_hide_overlay;
 extern bool debug_first_person_hide_pitch_turn;
 extern bool debug_first_person_weapons;
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+struct animation;
+struct real_matrix4x3;
+union real_point3d;
+union real_vector3d;
+
+long first_person_weapon_get_weapon_index(long);
+bool first_person_weapon_is_visible(long);
+void first_person_weapon_message_from_unit(long unit_index, short message_type);
+void first_person_weapon_message_from_weapon(long weapon_index, short message_type);
+void first_person_weapon_center_flashlight(long unit_index, real_point3d *position, real_vector3d *forward, real_vector3d *up);
+real_matrix4x3 *first_person_weapon_get_node_matrix(long local_player_index, short node_index);
+bool first_person_weapon_has_melee_combo(long);
+bool weapon_has_first_person_melee_combo(long);
+animation const *weapon_get_first_person_animation(long, long, long *);
+short weapon_get_first_person_animation_time(long weapon_index, long mode, short animation_type, short shotgun_reload_type);
 
 #endif // __FIRST_PERSON_WEAPONS_H__

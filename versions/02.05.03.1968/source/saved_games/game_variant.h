@@ -409,7 +409,7 @@ struct s_territories_variant
 	short territory_capture_time;
 };
 
-struct s_game_variant
+struct game_variant
 {
 	word flags;
 	byte unused2;
@@ -470,15 +470,17 @@ struct s_game_variant
 
 void game_variants_initialize(void);
 void game_variants_dispose(void);
-void game_variants_enumerate_available_to_controller(e_controller_index controller_index, e_saved_game_file_type saved_game_file_type, word *count, long *const saved_game_file_indices);
-long game_variant_new(e_controller_index controller_index, e_saved_game_file_type saved_game_file_type, wchar_t *name);
-bool game_variant_get_blocking(long saved_game_file_index, s_game_variant *variant);
-bool game_variant_get(long saved_game_file_index, s_game_variant *variant, s_saved_game_io_completion *in_out_completion);
-bool game_variant_get_by_name(wchar_t const *saved_game_file_name, s_game_variant *variant, long *out_saved_game_file_index);
-bool game_variant_is_default(long saved_game_file_index);
-bool game_variant_save_blocking(long saved_game_file_index, s_game_variant *variant);
-bool game_variant_save_nonblocking(long saved_game_file_index, s_game_variant *variant, s_saved_game_io_completion *in_out_completion);
+void game_variants_enumerate_available_to_controller(char, unsigned short *, long *const);
+long game_variant_new(char, unsigned short *);
+bool game_variant_get(long, game_variant *);
+bool game_variant_get_by_name(char const *, game_variant *);
 word game_variants_number_of_default_variants_on_disk(void);
-void build_built_in_game_variant_OLD_AND_BUSTED(e_built_in_game_variant built_in_game_variant, s_game_variant *variant);
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+struct game_variant;
+
+void game_variant_delete(long);
+void game_variant_save(long, game_variant *);
 
 #endif // __GAME_VARIANT_H__

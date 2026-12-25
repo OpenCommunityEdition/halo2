@@ -324,14 +324,13 @@ struct path_debug_storage
 
 /* ---------- prototypes */
 
-void path_input_new(path_input *input, real pathfinding_radius, bool ignore_broken_surfaces, long source_object_index, real hint_link_penalty);
-void path_input_set_attractor(path_input *input, real_point3d const *attractor_point, real radius, long object_index, real weight, bool obstacle_avoid_attractor);
+void path_input_new(path_input *input, real pathfinding_radius, bool ignore_broken_surfaces, long source_object_index);
+void path_input_set_attractor(path_input *input, real_point3d const *attractor_point, real radius, long object_index, real weight);
 void path_input_set_search_bounds(path_input *input, real maximum_distance);
 void path_input_set_start(path_input *input, ai_point3d const *start_point, long start_sector_index);
 bool path_state_estimated_distance(path_state *state, ai_point3d const *end_point, long end_sector_index, real *distance_reference, real *closest_approach_to_attractor_reference, real_vector3d *estimated_direction_reference);
 bool path_state_find(path_state *state);
-void path_state_new(path_input const *input, path_state *state, path_error_info *error_info, path_debug_storage *debug, special_movement *movement);
-void path_error_stage_advance(path_error_info *error_info);
+void path_state_new(path_input const *input, path_state *state, path_debug_storage *debug);
 void path_input_set_target_object(path_input *input, long target_object_index);
 bool path_state_build_path(long actor_index, path_state *state, path_result *path);
 void path_state_destination(path_state *state, ai_point3d const *destination_point, long destination_sector_index, real destination_accept_radius);
@@ -340,7 +339,6 @@ void paths_dispose(void);
 void paths_initialize_for_new_map(void);
 void paths_dispose_from_old_map(void);
 bool path_state_approach_point(path_state *state, ai_point3d const *end_point, long end_sector_index, bool *straight_line_reference, ai_point3d *approach_point_reference);
-bool path_error_info_contains_link(path_error_info const *error_info, long link_index);
 short path_node_from_hash_table(path_state *state, long sector_index);
 void closest_point_to_attractor(real_point3d const *p0, real_point3d const *p1, real_point3d const *attractor_point, real_point3d *result);
 real path_attractor_weight(path_state const *state, ai_point3d const *p0, ai_point3d const *p1, real *distance_reference);
@@ -374,5 +372,12 @@ inline c_path_state::~c_path_state()
 {
 	ai_scratch_free(m_path_state);
 }
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+union real_point3d;
+
+bool path_3d_available(structure_bsp *structure_bsp, real_point3d const *start_point, real avoidance_distance, real_point3d const *end_point, bool *finishing_path_reference, real_point3d *path_endpoint);
+bool path_3d_build_path(structure_bsp *structure_bsp, real_point3d const *start_point, real avoidance_distance, real_point3d const *end_point, path_result *path);
 
 #endif // __PATH_H__

@@ -234,7 +234,4 @@ struct gamepad_state
 
 /* ---------- prototypes */
 
-bool input_any_controller_button_down(e_gamepad_button button);
-e_controller_index gamepad_from_memory_unit(e_memory_unit mu);
-
 #endif // __INPUT_H__

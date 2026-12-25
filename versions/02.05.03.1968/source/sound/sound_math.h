@@ -24,9 +24,4 @@ enum e_sound_speaker
 
 /* ---------- prototypes */
 
-real calculate_individual_positional_speaker_gain(real_vector3d const *localized_and_normalized_sound_position, e_sound_speaker speaker_index, bool use_linear_speaker_gain);
-void calculate_positional_speaker_gain(real_vector3d const *localized_and_normalized_sound_position, c_static_array<real, k_number_of_positional_speakers> *out_speaker_gains, bool use_linear_speaker_gain);
-void calculate_positional_plus_center_speaker_gain(real_vector3d const *localized_and_normalized_sound_position, c_static_array<real, k_number_of_positional_speakers_plus_center> *out_speaker_gains, bool use_linear_speaker_gain);
-real calculate_distance_attenuation(real minimum_distance, real maximum_distance, real distance);
-
 #endif // __SOUND_MATH_H__

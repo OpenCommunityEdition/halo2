@@ -460,7 +460,7 @@ struct s_network_message_parameters_update
 	bool simulation_protocol_valid;
 	long simulation_protocol;
 	bool variant_valid;
-	s_game_variant variant;
+	game_variant variant;
 	bool playlist_name_valid;
 	wchar_t playlist_name[k_network_message_playlist_name_length];
 	bool initial_participants_valid;
@@ -513,7 +513,7 @@ struct s_network_message_parameters_request
 	bool simulation_protocol_valid;
 	long simulation_protocol;
 	bool variant_valid;
-	s_game_variant variant;
+	game_variant variant;
 	bool playlist_name_valid;
 	wchar_t playlist_name[k_network_message_playlist_name_length];
 	bool ui_state_valid;
@@ -573,5 +573,15 @@ struct s_network_message_test
 	bool in_sequence;
 	long identifier;
 };
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+struct s_network_message_raw_data;
+
+unsigned short *create_network_game_message(short message_type, void *message_struct, unsigned short message_struct_size);
+bool decode_network_game_message(void *, void *, short *, short *);
+bool pack_network_game_message_into_raw_message(unsigned short const *, s_network_message_raw_data *);
+unsigned short *unpack_network_game_message_from_raw_message(s_network_message_raw_data const *, void *, unsigned short);
+void network_event(char *format, ...);
 
 #endif // __NETWORK_MESSAGES_H__

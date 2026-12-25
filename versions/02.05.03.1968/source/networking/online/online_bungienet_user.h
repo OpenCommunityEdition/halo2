@@ -18,6 +18,4 @@ enum e_bungienet_user
 
 /* ---------- prototypes */
 
-void bungienet_user_begin_download(void);
-
 #endif // __ONLINE_BUNGIENET_USER_H__

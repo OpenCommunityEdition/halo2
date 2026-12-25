@@ -101,13 +101,13 @@ public:
 	unsigned long *get_subpart_bitvector_space(long subpart_count);
 	bool create_render_visible_sections_from_object(long index, bool first_person_shadow, long *next_model_group_index, long model_group_index, bool render_attached_objects);
 	unsigned long *render_visible_geometry_region_cluster_bitvector_get(short array_index);
-	void allocate_collection(collection_maximums *maximums, s_visibility_region *region);
+	void allocate_collection(collection_maximums *maximums, visibility_region *region);
 	void deallocate_collection();
 	void postprocess_filter_isolate_shadowing_object(long object_index, bool self_shadows, long shadow_receiving_object_types);
 	void postprocess_filter_overwrite_index_lists(long *cluster_indices, long cluster_count, long *light_indices, long light_count, long *object_indices, long object_count, long *instance_indices, long instance_count, bool append);
 	bool postprocess_filter_force_lit_and_shadow_casting(bool lit, bool shadow_casting, bool objects, bool clusters, bool instances, long item);
 
-	s_visibility_region *get_region()
+	visibility_region *get_region()
 	{
 		return m_region;
 	}
@@ -172,7 +172,7 @@ public:
 
 protected:
 	void collect_objects_and_lights_from_regions();
-	void intersect_light_region_with_camera_region(s_visibility_region *light_region, s_visibility_region *camera_region, s_visibility_projections_region_volume_intersections *intersections);
+	void intersect_light_region_with_camera_region(visibility_region *light_region, visibility_region *camera_region, s_visibility_projections_region_volume_intersections *intersections);
 	bool project_sphere_and_try_intersection(real_point3d *center, real radius, bool *lit, bool *shadow_casting, bool *fully_contained);
 	void light_try_and_add_to_collection(long light_index, long region_cluster_index, bool force_visible);
 	unsigned short get_collection_flags(bool lit, bool shadow_casting, bool in_planar_fog, bool sky, bool fully_contained, bool in_near, bool in_far);
@@ -202,7 +202,7 @@ public:
 	bool m_valid;
 
 private:
-	s_visibility_region *m_region;
+	visibility_region *m_region;
 	location m_location;
 	c_index_collection *m_clusters;
 	c_index_collection *m_lights;
@@ -226,16 +226,6 @@ private:
 };
 
 /* ---------- prototypes */
-
-c_visibility_collection *visibility_collection_get_global_camera_collection(void);
-c_visibility_collection *visibility_collection_get_global_light_collection(void);
-void visibility_collection_initialize(void);
-void visibility_collection_dispose(void);
-bool visibility_collection_is_available(void);
-void *visibility_collection_borrow_region_memory(long *region_memory_size);
-void visibility_collection_return_region_memory(void);
-bool new_visibility_compute_volume_intersections(s_visibility_region *region_one, s_visibility_region *region_two, long region_one_visibility_cluster_index, long region_two_visibility_cluster_index, long region_one_projection_index, long region_two_projection_index, s_visibility_projections_region_volume_intersections *projections_intersection, long k_maximum_region_volume_intersections);
-bool rectangle_encompasses_rectangle3d(real_rectangle3d *encompasser, real_rectangle3d *encompassee);
 
 /* ---------- globals */
 

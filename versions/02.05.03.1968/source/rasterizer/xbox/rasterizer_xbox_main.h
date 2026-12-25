@@ -121,53 +121,39 @@ struct rasterizer_scene_begin_parameters
 /* ---------- prototypes */
 
 void rasterizer_reset_state(void);
-bool rasterizer_dump_target_to_bmp_file_safe(short rasterizer_target, char const *file_name);
-void rasterizer_global_bloom_enter_cinematics(bool enter);
 real rasterizer_distance_to_z_value(real distance, long z_value_type);
 void rasterizer_set_target(short rasterizer_target, short mipmap_index, bool use_z);
 void rasterizer_set_target_as_texture(short stage, short rasterizer_target, short max_mipmap);
-void rasterizer_setup_windows_vertex_shader_constants(bool is_texture_camera, render_camera const &camera, render_projection const &projection, long rasterizer_target);
 bool rasterizer_set_texture_direct(short stage, long bitmap_group_index, short bitmap_index, real lod_bias);
-void rasterizer_set_rigid_node_matrix(s_model_skinning_matrix const *matrix);
 void rasterizer_set_model_skinning(long region_index);
-void rasterizer_solid_color_conspiracy(void);
 unsigned long rasterizer_sample_hack_palette(long palette_index, long color_index);
-long rasterizer_xbox_get_default_shader_implementation_index(long shader_index, long level_of_detail, long pass_index, long render_layer, bool skinned, bool first_person);
-void rasterizer_set_vblank_callback(rasterizer_vblank_proc vblank_proc);
-void rasterizer_set_wait_callback(rasterizer_wait_proc wait_proc);
+void rasterizer_set_vblank_callback(void (*callback)(void const *));
+void rasterizer_set_wait_callback(void (*wait_proc)(unsigned long));
 bool rasterizer_wait_complete(void);
 long rasterizer_vblank_callback(void const *data);
-void rasterizer_crash_gpu(void);
 void rasterizer_set_pixel_shader(struct pixel_shader const *pixel_shader);
 bool rasterizer_set_texture_direct_non_blocking(short stage, long bitmap_group_index, short bitmap_index);
 void rasterizer_clear(long clear_flags, unsigned long color_clear, real depth_clear, byte stencil_clear);
-void rasterizer_setup_viewproj_xform(bool first_person_scale, render_projection const *projection, real *result);
-void rasterizer_present(bitmap_data *screenshot_bitmap, bool depth_buffer);
+void rasterizer_present(bitmap_data *);
 void rasterizer_frame_begin(rasterizer_frame_begin_parameters const *parameters);
 void rasterizer_frame_end(void);
 bool rasterizer_window_begin(rasterizer_window_begin_parameters const *parameters);
 void rasterizer_window_end(void);
 bool rasterizer_scene_begin(rasterizer_scene_begin_parameters const *parameters);
 bool rasterizer_scene_end(void);
-void rasterizer_render_scene(bool lightmaps_only);
+void rasterizer_render_scene(void);
 void rasterizer_postprocess_scene(long user_index, bool draw_lens_flares, bool draw_bloom);
-void rasterizer_postprocess_frame(void);
 void rasterizer_set_stencil_mode(short stencil_mode);
-void rasterizer_set_stipple_mode(short stipple_mode);
 void rasterizer_unset_hack_palette(long stage_index);
-bool rasterizer_shader_submit_and_render_to_target(long shader_index, long layer_index, long layer_pass_index, long implementation_index, long rasterizer_target, bool draw_default_mesh_on_all_mipmaps);
-void rasterizer_set_texture(short stage, e_bitmap_type type, e_bitmap_usage usage, long bitmap_group_index, short bitmap_index, real lod_bias);
+void rasterizer_set_texture(short stage, short type, short usage, long bitmap_group_index, short bitmap_index, real lod_bias);
 void rasterizer_initialize(void);
 void rasterizer_dispose(void);
-void rasterizer_set_dirty_message(rectangle2d const *bounds, byte const *message, long pixel_intensity_scale);
 void rasterizer_hud_begin(void);
 void rasterizer_hud_end(void);
 void rasterizer_set_vertex_shader(short vertex_shader_index);
 void rasterizer_set_z_clipping(bool enable, real z_near, real z_far);
-void rasterizer_global_bloom_initialize_for_new_map(void);
 void rasterizer_flush_palettes_for_new_bsp(void);
 bool rasterizer_recreate_device(void);
-bool rasterizer_frame_is_software(void);
 bool rasterizer_is_initialized(void);
 bool rasterizer_preinitialize(void);
 bool rasterizer_allocate_vertex_buffer(long vertex_count, long vertex_size, long extra_size, long usage, void **out_hardware_format);
@@ -180,19 +166,45 @@ void rasterizer_deallocate_palette(void *hardware_format);
 long rasterizer_palette_type_get_data_size(long palette_type);
 void rasterizer_set_framebuffer_blend_function(short framebuffer_blend_function);
 bool rasterizer_set_texture_bitmap_data(short stage, bitmap_data const *bitmap, real lod_bias);
-void rasterizer_get_texture_resolution(long stage_index, long *resolution_x, long *resolution_y);
 void rasterizer_set_texture_stage_usage(long stage, long usage);
-bool rasterizer_surface_lock(void const *surface, long *width, long *height, long *pitch, void **data);
-bool rasterizer_acquire_pushbuffer_handle(s_pushbuffer_handle *handle, long size_request_in_dwords);
-void rasterizer_release_pushbuffer_handle(s_pushbuffer_handle *handle);
 bool rasterizer_allocate_index_buffer(long index_count, long usage, void **out_hardware_format);
 void rasterizer_set_hack_palette(long stage_index, long palette_index);
-void rasterizer_set_model_skinning_new(long model_skinning_memory_index, long region_index);
-bool rasterizer_set_texture_non_blocking(short stage, e_bitmap_type type, e_bitmap_usage usage, long bitmap_group_index, short bitmap_index);
+bool rasterizer_set_texture_non_blocking(short stage, short type, short usage, long bitmap_group_index, short bitmap_index);
 
 /* ---------- globals */
 
 extern D3DDevice *global_d3d_device;
 extern long _cull_front;
+
+/* ---------- prototypes, from the map: names of parameters and place may be wrong */
+
+struct render_fog;
+struct render_lighting;
+
+void rasterizer_progress_bar_initialize(void);
+// does not compile yet: void SetRenderStateSmart(_D3DRENDERSTATETYPE State, unsigned long Value);
+// does not compile yet: void SetTextureStageStateSmart(unsigned long stage, _D3DTEXTURESTAGESTATETYPE State, unsigned long Value);
+void rasterizer_window_get_fog(render_fog *fog);
+void rasterizer_window_set_fog(render_fog const *fog);
+void rasterizer_progress_bar_dispose(void);
+void rasterizer_ui_begin(void);
+void rasterizer_ui_end(void);
+void *rasterizer_get_target(short rasterizer_target, short mipmap_index);
+void rasterizer_secondary_render_target_debug(rectangle2d const *bounds);
+void rasterizer_set_model_lighting(render_lighting const *lighting);
+void rasterizer_set_frustum_z(real z_near, real z_far);
+short rasterizer_get_stencil_mode(void);
+void SetupSmartStates(void);
+void rasterizer_dump_target_to_file(short rasterizer_target, char *file_name, rectangle2d *bounds);
+void rasterizer_dump_surface_to_file(void const *surface, char *file_name, rectangle2d *bounds);
+void rasterizer_deallocate_index_buffer(void *hardware_format);
+void rasterizer_deallocate_vertex_buffer(void *hardware_format);
+unsigned long rasterizer_insert_fence(void);
+void rasterizer_block_on_fence(unsigned long fence);
+void rasterizer_begin_visibility_test(void);
+void rasterizer_end_visibility_test(long visibility_test_index);
+long rasterizer_get_visibility_test_result(long visibility_test_index, bool wait, unsigned __int64 *result);
+void rasterizer_flush_palettes_for_bsp_load(void);
+long rasterizer_build_hack_palette(unsigned long *palette_data);
 
 #endif // __RASTERIZER_XBOX_MAIN_H__

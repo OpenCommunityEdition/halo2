@@ -36,6 +36,8 @@ enum e_sound_chunk_flag_bit
 
 /* ---------- types */
 
+struct sound_permutation;
+
 class c_sound_chunk_flags_and_sample_size : private c_long_designator<2, 0>
 {
 public:
@@ -103,15 +105,11 @@ void sound_cache_idle(void);
 void sound_cache_sound_delete(s_sound_permutation_chunk *sound);
 bool sound_cache_sound_loaded(s_sound_permutation_chunk *sound);
 bool sound_cache_sound_add_reference(s_sound_permutation_chunk *sound);
-long sound_cache_sound_get_owner_tag_index(s_sound_permutation_chunk *sound);
-unsigned long _sound_cache_sound_request(long tag_index, s_sound_permutation_chunk *sound, unsigned long request_flags);
+unsigned long _sound_cache_sound_request(sound_permutation *, unsigned long);
 void sound_cache_sound_finished(s_sound_permutation_chunk *sound);
 void *sound_cache_sound_hardware_lock(s_sound_permutation_chunk *sound);
 void sound_cache_sound_hardware_unlock(s_sound_permutation_chunk *sound);
 void sound_cache_debug_render(void);
-
-inline unsigned long sound_cache_sound_request(long tag_index, s_sound_permutation_chunk *sound);
-inline unsigned long sound_cache_sound_predict(long tag_index, s_sound_permutation_chunk *sound);
 
 /* ---------- globals */
 
@@ -121,15 +119,5 @@ extern bool debug_sound_stabbed;
 extern bool debug_sound_reference_counts;
 
 /* ---------- inline code */
-
-inline unsigned long sound_cache_sound_request(long tag_index, s_sound_permutation_chunk *sound)
-{
-	return _sound_cache_sound_request(tag_index, sound, FLAG(_sound_cache_request_load_bit));
-}
-
-inline unsigned long sound_cache_sound_predict(long tag_index, s_sound_permutation_chunk *sound)
-{
-	return _sound_cache_sound_request(tag_index, sound, FLAG(_sound_cache_request_predict_bit));
-}
 
 #endif // __SOUND_CACHE_H__

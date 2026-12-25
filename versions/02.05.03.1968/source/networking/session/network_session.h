@@ -464,7 +464,7 @@ public:
 	unsigned __int64 get_game_instance() const;
 	dword get_random_seed() const;
 	long get_simulation_protocol() const;
-	s_game_variant const *get_game_variant() const;
+	game_variant const *get_game_variant() const;
 	wchar_t const *get_playlist_name() const;
 	bool get_initial_participants(game_machine_options const **out_machines, game_player_options const **out_players) const;
 	short get_campaign_difficulty() const;
@@ -508,7 +508,7 @@ public:
 	bool leader_request_parameters_set_matchmaking_composition(c_network_matchmaking_composition const *matchmaking_composition);
 	bool leader_request_parameters_set_map(e_campaign_id campaign_id, e_map_id map_id, char const *scenario_path);
 	bool leader_request_parameters_set_simulation_protocol(long simulation_protocol);
-	bool leader_request_parameters_set_variant(s_game_variant const *game_variant);
+	bool leader_request_parameters_set_variant(game_variant const *game_variant);
 	bool leader_request_parameters_set_playlist_name(wchar_t const *playlist_name);
 	bool leader_request_parameters_set_campaign_difficulty(short campaign_difficulty);
 	bool leader_request_parameters_set_remote_join_data(s_network_session_remote_session_join_data const *remote_join_data);

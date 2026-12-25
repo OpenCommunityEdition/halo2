@@ -251,8 +251,8 @@ struct connected_geometry_process_parameters
 	real large_move_point_distance_tolerance;
 	real add_triangle_normal_angle_tolerance;
 	real merge_plane_normal_angle_tolerance;
-	real plane_point_error_scale;
-	real plane_point_tolerance;
+	real merge_plane_tolerance_scale;
+	real node_weight_epsilon;
 };
 
 struct connected_geometry_summary

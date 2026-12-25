@@ -9,6 +9,13 @@
 #include "models/render_model_definitions.h"
 #include "math/color_math.h"
 #include "math/real_math.h"
+#include "tool/geometry/connected_geometry/process/connected_geometry_breakable_surface_builder.h"
+#include "tool/geometry/connected_geometry/process/connected_geometry_edge_builder.h"
+#include "tool/geometry/connected_geometry/process/connected_geometry_plane_builder.h"
+#include "tool/geometry/connected_geometry/process/connected_geometry_point_welder.h"
+#include "tool/geometry/connected_geometry/process/connected_geometry_seam_sealer_remover.h"
+#include "tool/geometry/connected_geometry/process/connected_geometry_tangent_space_builder.h"
+#include "tool/geometry/connected_geometry/process/connected_geometry_vertex_welder.h"
 
 #include <stdio.h>
 
@@ -47,6 +54,12 @@ static struct
 
 /* ---------- code */
 
+inline void connected_geometry::invalidate_world_bounds(void)
+{
+	world_bounds = *global_null_rectangle3d;
+	SET_FLAG(status_flags, _connected_geometry_status_built_world_bounds_bit, false);
+}
+
 // part 1
 
 void connected_geometry::setup(char const *name, char const *source_name, error_report_state *error_state, unsigned long parameter_flags)
@@ -63,6 +76,133 @@ void connected_geometry::setup(char const *name, char const *source_name, error_
 	{
 		csstrnzcpy(this->source_name, source_name, sizeof(this->source_name));
 	}
+}
+
+bool connected_geometry::process(connected_geometry_process_parameters const *parameters)
+{
+	bool success = true;
+
+	match_assert(THIS_FILE, 291, parameters);
+	match_assert(THIS_FILE, 292, VALID_FLAGS(parameters->flags, NUMBER_OF_CONNECTED_GEOMETRY_PROCESS_FLAGS));
+
+	if (success && TEST_FLAG(parameters->flags, _connected_geometry_process_transform_points_node_relative_bit))
+	{
+		success = transform_points_node_relative();
+
+		if (success)
+		{
+			invalidate_world_bounds();
+			compute_world_bounds();
+		}
+	}
+
+	if (success && TEST_FLAG(parameters->flags, _connected_geometry_process_weld_points_bit))
+	{
+		connected_point_welder point_welder(this, error_state);
+
+		success = point_welder.weld(parameters->point_position_tolerance, parameters->point_node_weight_tolerance);
+
+		if (success)
+		{
+			invalidate_world_bounds();
+			compute_world_bounds();
+		}
+	}
+
+	if (success && TEST_FLAG(parameters->flags, _connected_geometry_process_remove_degenerate_triangles_bit))
+	{
+		success = remove_degenerate_triangles(false);
+	}
+
+	if (success)
+	{
+		connected_tangent_space_builder tangent_space_builder(this, error_state);
+		real textured_fraction = 0.0f;
+
+		if (TEST_FLAG(parameters->flags, _connected_geometry_process_build_tangent_space_bit))
+		{
+			success = tangent_space_builder.build_triangle_tangent_space(parameters->triangle_tangent_space_tolerance, &textured_fraction);
+		}
+
+		if (success && TEST_FLAG(parameters->flags, _connected_geometry_process_weld_vertices_bit))
+		{
+			connected_vertex_welder vertex_welder(this, error_state);
+			real texcoord_tolerances[MAXIMUM_TEXCOORDS_PER_CONNECTED_VERTEX];
+
+			csmemset(texcoord_tolerances, 0, sizeof(texcoord_tolerances));
+			texcoord_tolerances[0] = parameters->vertex_texcoord_tolerances[0];
+			texcoord_tolerances[1] = parameters->vertex_texcoord_tolerances[1];
+
+			success = vertex_welder.weld(texcoord_tolerances, parameters->vertex_normal_tolerance);
+		}
+
+		if (success && TEST_FLAG(parameters->flags, _connected_geometry_process_build_tangent_space_bit))
+		{
+			if (textured_fraction >= 0.5f)
+			{
+				success = tangent_space_builder.build_vertex_tangent_space(parameters->vertex_tangent_space_tolerance);
+			}
+			else
+			{
+				match_report_warning(THIS_FILE, 391)(error_state, "*untextured geometry", "partially untextured geometry (skipping tangent-space calculations)");
+				SET_FLAG(status_flags, _connected_geometry_status_built_vertex_tangent_space_bit, true);
+				tangent_space_builder.clear_error_reports();
+			}
+		}
+	}
+
+	if (success && TEST_FLAG(parameters->flags, _connected_geometry_process_build_edges_bit))
+	{
+		connected_edge_builder edge_builder(this, error_state);
+
+		success = edge_builder.build();
+	}
+
+	if (success && TEST_FLAG(parameters->flags, _connected_geometry_process_remove_seam_sealers_bit))
+	{
+		connected_seam_sealer_remover seam_sealer_remover(this, error_state);
+
+		success = seam_sealer_remover.remove();
+	}
+
+	if (success && TEST_FLAG(parameters->flags, _connected_geometry_process_build_breakable_surfaces_bit))
+	{
+		connected_breakable_surface_builder breakable_surface_builder(this, error_state);
+
+		success = breakable_surface_builder.build();
+	}
+
+	if (success && TEST_FLAG(parameters->flags, _connected_geometry_process_build_planes_bit))
+	{
+		connected_plane_builder plane_builder(this, error_state);
+
+		invalidate_world_bounds();
+
+		success = plane_builder.build(
+			parameters->plane_builder_flags,
+			parameters->tiny_geometry_size,
+			parameters->tiny_add_point_distance_tolerance,
+			parameters->tiny_move_point_distance_tolerance,
+			parameters->large_geometry_size,
+			parameters->large_add_point_distance_tolerance,
+			parameters->large_move_point_distance_tolerance,
+			parameters->add_triangle_normal_angle_tolerance,
+			parameters->merge_plane_normal_angle_tolerance,
+			parameters->merge_plane_tolerance_scale,
+			parameters->node_weight_epsilon);
+	}
+
+	if (success)
+	{
+		compute_world_bounds();
+
+		if (TEST_FLAG(parameters->flags, _connected_geometry_process_remove_degenerate_triangles_bit))
+		{
+			success = remove_degenerate_triangles(true);
+		}
+	}
+
+	return success;
 }
 
 bool connected_geometry::check_designator_reference_exists(array_template<long> const *designators, long designator_primary_index_mask, long reference_index) const

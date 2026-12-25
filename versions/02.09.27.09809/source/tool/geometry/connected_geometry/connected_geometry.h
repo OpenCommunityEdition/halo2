@@ -58,6 +58,7 @@ enum
 	_connected_geometry_parameter_verbose_bit = 0,
 	_connected_geometry_parameter_ignore_regions_bit,
 	_connected_geometry_parameter_ignore_LODs_bit,
+	_connected_geometry_parameter_unknown3_bit,
 	NUMBER_OF_CONNECTED_GEOMETRY_PARAMETER_FLAGS
 };
 
@@ -510,7 +511,7 @@ public:
 	connected_geometry(void);
 	~connected_geometry(void);
 
-	void setup(char const *name, char const *source_name, error_report_state *error_state, unsigned long parameter_flags);
+	void setup(char const *name, char const *source_name, real_orientation const *orientation_to_model_space, error_report_state *error_state, unsigned long parameter_flags);
 	bool process(connected_geometry_process_parameters const *parameters);
 	bool organize(long organize_flags, array_template<long> *point_remap_table, array_template<long> *vertex_remap_table, array_template<long> *edge_remap_table, array_template<long> *triangle_remap_table);
 

@@ -12619,3 +12619,7 @@ outside 0x0075A212 hs_compile.obj ?hs_object_type_masks@@3QBFB -0x62 in ?hs_pars
 _gamepad_button_to_joystick_button_table = 0x00738C00 input_windows.obj size:0x20
 ?last_result@?1??input_error@@YAXJPADZZ@4JA = 0x008231F0 input_windows.obj size:0x4
 _input_globals = 0x008AFD48 input_windows.obj size:0x274
+
+# bitmap_drawing.obj
+_bevel_piece_parts = 0x007F57EC bitmap_drawing.obj size:0x12
+_bevel_piece_flags = 0x008A5F70 bitmap_drawing.obj size:0x24

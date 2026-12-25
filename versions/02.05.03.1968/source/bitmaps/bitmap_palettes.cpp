@@ -15,6 +15,12 @@
 
 #define THIS_FILE "\\prophets\\source\\bitmaps\\bitmap_palettes.cpp"
 
+/* ---------- prototypes */
+
+#ifndef _XBOX
+static void diffuse_error(real_argb_color const *error, real scale, long x, long y, real_argb_color *error_terms, long width, long height);
+#endif
+
 /* ---------- globals */
 
 /* Unit vectors as colors, from the one that points straight up outwards. The last one is no vector. */
@@ -80,19 +86,6 @@ unsigned char bitmap_palette_find_closest_match(bool vectors, unsigned long cons
 }
 
 #else
-
-inline void add_error_term(real_argb_color *error_terms, long x, long y, long width, long height, real_argb_color const *error_term, real scale)
-{
-	if (x >= 0 && x < width && y >= 0 && y < height)
-	{
-		real_argb_color *destination = &error_terms[y * width + x];
-
-		destination->alpha += error_term->alpha * scale;
-		destination->red += error_term->red * scale;
-		destination->green += error_term->green * scale;
-		destination->blue += error_term->blue * scale;
-	}
-}
 
 unsigned char bitmap_palette_find_closest_match(bool vectors, unsigned long const *palette, real_argb_color const *color)
 {
@@ -221,10 +214,10 @@ bool bitmap_palettize(bitmap_data const *source_bitmap, bool vectors, bool dithe
 					error.green = palette_color.green - source_color.green;
 					error.blue = palette_color.blue - source_color.blue;
 
-					add_error_term(error_terms, x + 1, y, width, height, &error, 7.0f / 16.0f);
-					add_error_term(error_terms, x - 1, y + 1, width, height, &error, 3.0f / 16.0f);
-					add_error_term(error_terms, x, y + 1, width, height, &error, 5.0f / 16.0f);
-					add_error_term(error_terms, x + 1, y + 1, width, height, &error, 1.0f / 16.0f);
+					diffuse_error(&error, 7.0f / 16.0f, x + 1, y, error_terms, width, height);
+					diffuse_error(&error, 3.0f / 16.0f, x - 1, y + 1, error_terms, width, height);
+					diffuse_error(&error, 5.0f / 16.0f, x, y + 1, error_terms, width, height);
+					diffuse_error(&error, 1.0f / 16.0f, x + 1, y + 1, error_terms, width, height);
 				}
 
 				source++;
@@ -243,6 +236,56 @@ bool bitmap_palettize(bitmap_data const *source_bitmap, bool vectors, bool dithe
 
 		return false;
 	}
+}
+
+/* A grid of vectors whose corners are clipped, denser around the one that points straight up. */
+long bitmap_generate_octagon_vector_palette(unsigned long *palette, char *description, short grid_size, short clip_size, real range, real density)
+{
+	short palette_index = 0;
+	short grid_radius = (grid_size - 1) / 2;
+	short clip_distance = grid_radius - clip_size;
+	short x;
+	short y;
+
+	match_assert(THIS_FILE, 308, range >=0.1f && range <=1.0f);
+	match_assert(THIS_FILE, 309, density>=0.1f && density<=1.0f);
+	match_assert(THIS_FILE, 310, description);
+
+	sprintf(description, "bitmap_generate_octagon_vector_palette: grid_size %d, clip_size %d, range %.3f, density %.3f", grid_size, clip_size, range, density);
+
+	for (y = 0; y < grid_size; y++)
+	{
+		for (x = 0; x < grid_size; x++)
+		{
+			if (y + x >= clip_distance &&
+				y + (grid_size - 1 - x) >= clip_distance &&
+				(grid_size - 1 - y) + x >= clip_distance &&
+				(grid_size - 1 - y) + (grid_size - 1 - x) >= clip_distance)
+			{
+				real_vector3d vector;
+				long red;
+				long green;
+				long blue;
+
+				match_assert(THIS_FILE, 325, palette_index<NUMBER_OF_ENTRIES_IN_PALETTE - 1);
+
+				vector.i = (x - grid_radius) / (real)grid_radius;
+				vector.j = (y - grid_radius) / (real)grid_radius;
+
+				vector.i = vector.i >= 0.0f ? pow(vector.i, density) * range : pow(-vector.i, density) * -range;
+				vector.j = vector.j >= 0.0f ? pow(vector.j, density) * range : pow(-vector.j, density) * -range;
+				vector.k = square_root(1.0f - vector.i * vector.i - vector.j * vector.j);
+
+				red = PIN(real_to_long_round(255.0f * ((vector.i + 1.0f) * 0.5f) + 0.5f), 0, 255);
+				green = PIN(real_to_long_round(255.0f * ((vector.j + 1.0f) * 0.5f) + 0.5f), 0, 255);
+				blue = PIN(real_to_long_round(255.0f * ((vector.k + 1.0f) * 0.5f) + 0.5f), 0, 255);
+
+				palette[palette_index++] = PIXEL32_FROM_ARGB(0xFF, red, green, blue);
+			}
+		}
+	}
+
+	return palette_index;
 }
 
 /* Starts with a square of the vectors around the one that points straight up, then follows a spiral outwards until the palette is full. */
@@ -343,6 +386,21 @@ long bitmap_generate_spiral_vector_palette(unsigned long *palette, char *descrip
 	}
 
 	return palette_index;
+}
+
+/* ---------- private code */
+
+static void diffuse_error(real_argb_color const *error, real scale, long x, long y, real_argb_color *error_terms, long width, long height)
+{
+	if (x >= 0 && x < width && y >= 0 && y < height)
+	{
+		real_argb_color *destination = &error_terms[y * width + x];
+
+		destination->alpha += error->alpha * scale;
+		destination->red += error->red * scale;
+		destination->green += error->green * scale;
+		destination->blue += error->blue * scale;
+	}
 }
 
 #endif

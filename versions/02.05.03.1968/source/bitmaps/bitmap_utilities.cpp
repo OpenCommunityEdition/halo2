@@ -2013,7 +2013,7 @@ rgb_color *hsv_color_to_rgb_color(hsv_color const *hsv, rgb_color *rgb)
 	match_assert(THIS_FILE, 2647, rgb!=(rgb_color *)hsv);
 	match_assert(THIS_FILE, 2648, hsv->hue < FIXED_ONE);
 
-	h = (real)hsv->hue / FIXED_ONE * 6.0f;
+	h = 6.0f * ((real)hsv->hue / FIXED_ONE);
 	s = (real)hsv->saturation / UNSIGNED_SHORT_MAX;
 	v = (real)hsv->value / UNSIGNED_SHORT_MAX;
 

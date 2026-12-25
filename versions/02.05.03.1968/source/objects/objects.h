@@ -596,7 +596,6 @@ void object_predict(long object_index);
 void objects_paparazzi(void);
 void object_export_function_values(long object_index);
 void object_compute_node_matrices_recursive(long object_index);
-real floor(real);
 void object_scripting_set_collideable(long object_index, bool collideable);
 void object_scripting_set_shield_effect(long object_index, real shield_value, real shield_time);
 void objects_scripting_set_scale(long object_index, real scale, short interpolation_frame_count);

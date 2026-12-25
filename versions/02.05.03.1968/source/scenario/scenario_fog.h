@@ -166,7 +166,7 @@ struct s_scenario_planar_fog_palette_entry
 {
 	string_id name;
 	tag_reference planar_fog;
-	c_global_material_type runtime_global_material_type;
+	s_global_material_index runtime_global_material_type;
 };
 
 /* ---------- forward declarations */

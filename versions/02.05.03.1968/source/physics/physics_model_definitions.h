@@ -339,8 +339,8 @@ struct s_physics_model_node_constraint_edge_constraint
 
 struct s_physics_model_node_constraint_edge
 {
-	c_global_material_type runtime_material_type_a;
-	c_global_material_type runtime_material_type_b;
+	s_global_material_index runtime_material_type_a;
+	s_global_material_index runtime_material_type_b;
 	short node_index_a;
 	short node_index_b;
 	tag_block constraint_references;              /* s_physics_model_node_constraint_edge_constraint */
@@ -387,7 +387,7 @@ struct s_physics_model_primitive
 {
 	string_id name;
 	short material_index;
-	c_global_material_type material_type;
+	s_global_material_index material_type;
 	real relative_mass_scale;
 	real friction;
 	real restitution;

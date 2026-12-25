@@ -192,7 +192,7 @@ struct structure_bsp
 struct structure_collision_material
 {
 	tag_reference old_shader;
-	c_global_material_type runtime_global_material_type;
+	s_global_material_index runtime_global_material_type;
 	short conveyor_surface_index;
 	tag_reference shader;
 };
@@ -224,7 +224,7 @@ struct cluster_portal
 struct structure_fog_plane
 {
 	short scenario_planar_fog_index;
-	c_global_material_type runtime_global_material_type;
+	s_global_material_index runtime_global_material_type;
 	real_plane3d plane;
 	word flags;
 	short priority;

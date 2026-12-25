@@ -29,8 +29,6 @@ enum
 
 /* Every file gets its own copy of these. The ones that are not const are initialized at run time from the ones
    that are, so it matters which one a function reads. */
-static real const k_real_max = FLT_MAX;
-static real const k_real_min = -FLT_MAX;
 static real const k_real_precision = FLT_EPSILON;
 static real const k_2pi = 2.0f * _pi;
 static real const k_pi = _pi;
@@ -43,8 +41,8 @@ static real const k_real_epsilon = 0.0001f;
 static real const k_valid_real_epsilon = 0.001f;
 static real const k_root_5 = 2.236068f;
 
-#define REAL_MAX k_real_max
-#define REAL_MIN k_real_min
+#define REAL_MAX FLT_MAX
+#define REAL_MIN -FLT_MAX
 
 static long const k_faces_per_cube_count = 6;
 

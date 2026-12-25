@@ -201,7 +201,7 @@ struct collision_result
 	real_point3d point;
 	location start_location;
 	location location;
-	c_global_material_type global_material_type;
+	s_global_material_index global_material_type;
 	real_plane3d plane;
 	long fog_plane_index;
 	long instanced_geometry_instance_index;

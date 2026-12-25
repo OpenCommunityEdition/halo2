@@ -63,7 +63,7 @@ struct s_material_effect_material
 		tag_reference secondary_sound;
 	};
 	string_id material_name;
-	c_global_material_type runtime_material_type;
+	s_global_material_index runtime_material_type;
 	byte sweetener_mode;
 	byte pad;
 };

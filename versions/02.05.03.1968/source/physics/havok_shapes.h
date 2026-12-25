@@ -67,7 +67,7 @@ public:
 
 	bool is_structure_bsp_surface() const;
 	long get_surface_index() const;
-	c_global_material_type get_global_material_type() const;
+	s_global_material_index get_global_material_type() const;
 	byte get_collision_surface_flags() const;
 	long get_vertex_count() const;
 	hkVector4 const *get_vertex(long vertex_index) const;

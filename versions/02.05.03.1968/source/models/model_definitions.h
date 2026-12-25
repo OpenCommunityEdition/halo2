@@ -179,8 +179,8 @@ struct s_model_damage_info
 	tag_reference shield_recharging_effect;
 	tag_block damage_sections;
 	tag_block runtime_nodes;
-	c_global_material_type runtime_global_shield_material_type;
-	c_global_material_type runtime_global_indirect_material_type;
+	s_global_material_index runtime_global_shield_material_type;
+	s_global_material_index runtime_global_indirect_material_type;
 	real runtime_shield_recharge_velocity;
 	real runtime_body_recharge_velocity;
 	tag_block damage_seat_infos;
@@ -346,7 +346,7 @@ struct s_model_material
 	short runtime_collision_material_index;
 	short runtime_damage_material_index;
 	string_id global_material_name;
-	c_global_material_type runtime_material_type;
+	s_global_material_index runtime_material_type;
 	short pad12;
 };
 

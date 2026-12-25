@@ -80,8 +80,8 @@ struct s_character_physics_definition
 	real collision_mass;
 	string_id collision_global_material_name;
 	string_id dead_collision_global_material_name;
-	c_global_material_type collision_global_material_type;
-	c_global_material_type dead_collision_global_material_type;
+	s_global_material_index collision_global_material_type;
+	s_global_material_index dead_collision_global_material_type;
 	tag_block dead_spheres;
 	tag_block pills;
 	tag_block spheres;

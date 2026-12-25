@@ -1850,3 +1850,20 @@ _initialized = 0x00F6FE9F editor_flying_camera.obj size:0x1
 _editor_camera_focus = 0x00F6FEA0 editor_flying_camera.obj size:0x14
 _reset_all = 0x00F6FEB8 editor_flying_camera.obj size:0x1
 _last_scripted = 0x00F6FECA editor_flying_camera.obj size:0x1
+# materials.obj
+_k_global_material_index_none = 0x00714BAC materials.obj size:0x4
+
+# game_globals.obj
+_global_difficulty_friend_settings = 0x007560A8 game_globals.obj size:0x46
+?global_material_type_strings@@3PAPBDA = 0x0080B8C8 game_globals.obj size:0x84
+?restore_player_health@@YAXXZ = 0x000E24C0 game_save.obj
+
+# game_time.obj
+?game_time_statistics_start@@YAXXZ = 0x000A9C40 game_time.obj
+?game_time_statistics_frame@@YAXFF@Z = 0x000A9C60 game_time.obj
+
+# game_statistics.obj
+_game_statistics_active = 0x00F960EC game_statistics.obj size:0x4
+
+# game_time.obj
+_game_time_statistics = 0x00AEE464 game_time.obj size:0x1C

@@ -76,7 +76,7 @@ struct projectile_material_response_definition
 	short default_response;
 	tag_reference default_effect;
 	string_id material_name;
-	c_global_material_type material_type;
+	s_global_material_index material_type;
 	short pad12;
 	short possible_response;
 	word possible_response_flags;

@@ -4,7 +4,8 @@
 
 /* ---------- headers */
 
-#include "text/text_group.h"
+#include "game/campaign.h"
+#include "math/color_math.h"
 #include "tag_files/tag_groups.h"
 #include "math/real_math.h"
 
@@ -51,33 +52,146 @@ enum
 	NUMBER_OF_GAME_DIFFICULTY_VALUES
 };
 
+enum
+{
+	_material_type_dirt = 0,
+	_material_type_sand,
+	_material_type_stone,
+	_material_type_snow,
+	_material_type_wood,
+	_material_type_metal_hollow,
+	_material_type_metal_thin,
+	_material_type_metal_thick,
+	_material_type_rubber,
+	_material_type_glass,
+	_material_type_force_field,
+	_material_type_grunt,
+	_material_type_hunter_armor,
+	_material_type_hunter_skin,
+	_material_type_elite,
+	_material_type_jackal,
+	_material_type_jackal_energy_shield,
+	_material_type_engineer_skin,
+	_material_type_engineer_force_field,
+	_material_type_flood_combat_form,
+	_material_type_flood_carrier_form,
+	_material_type_cyborg_armor,
+	_material_type_cyborg_energy_shield,
+	_material_type_human_armor,
+	_material_type_human_skin,
+	_material_type_sentinel,
+	_material_type_monitor,
+	_material_type_plastic,
+	_material_type_water,
+	_material_type_leaves,
+	_material_type_elite_energy_shield,
+	_material_type_ice,
+	_material_type_hunter_shield,
+	NUMBER_OF_MATERIAL_TYPES
+};
+
+/* For game_engine_play_multiplayer_sound. */
+enum
+{
+	_multiplayer_sound_oddball_spawn = 0,
+	_multiplayer_sound_game_over,
+	_multiplayer_sound_60_seconds,
+	_multiplayer_sound_30_seconds,
+	_multiplayer_sound_red_60_seconds,
+	_multiplayer_sound_red_30_seconds,
+	_multiplayer_sound_blue_60_seconds,
+	_multiplayer_sound_blue_30_seconds,
+	_multiplayer_sound_ctf_blue_took_flag,
+	_multiplayer_sound_ctf_blue_returned_flag,
+	_multiplayer_sound_ctf_blue_captured_flag,
+	_multiplayer_sound_ctf_red_took_flag,
+	_multiplayer_sound_ctf_red_returned_flag,
+	_multiplayer_sound_ctf_red_captured_flag,
+	_multiplayer_sound_double_kill,
+	_multiplayer_sound_triple_kill,
+	_multiplayer_sound_killtacular_kill,
+	_multiplayer_sound_running_riot,
+	_multiplayer_sound_killing_spree,
+	_multiplayer_sound_oddball,
+	_multiplayer_sound_race,
+	_multiplayer_sound_slayer,
+	_multiplayer_sound_ctf,
+	_multiplayer_sound_warthog,
+	_multiplayer_sound_ghost,
+	_multiplayer_sound_scorpion,
+	_multiplayer_sound_countdown_timer,
+	_multiplayer_sound_teleporter_activate,
+	_multiplayer_sound_flag_failure,
+	_multiplayer_sound_countdown_for_respawn,
+	_multiplayer_sound_hill_move,
+	_multiplayer_sound_respawn,
+	_multiplayer_sound_team_king,
+	_multiplayer_sound_team_oddball,
+	_multiplayer_sound_team_race,
+	_multiplayer_sound_team_slayer,
+	_multiplayer_sound_king,
+	_multiplayer_sound_blue_team_ctf,
+	_multiplayer_sound_red_team_ctf,
+	_multiplayer_sound_hill_contested,
+	_multiplayer_sound_hill_controlled,
+	_multiplayer_sound_hill_occupied,
+	_multiplayer_sound_countdown_timer_end,
+	NUMBER_OF_MULTIPLAYER_SOUNDS
+};
+
 /* ---------- types */
 
-struct s_game_globals_rasterizer_data
+struct s_game_globals_tag_reference
 {
-	tag_reference light_falloff;
-	tag_reference vector_normalization;
-	tag_reference gradients;
-	tag_reference loading_screen;
-	tag_reference loading_screen_sweep;
-	tag_reference loading_screen_spinner;
-	tag_reference glow;
-	tag_reference loading_screen_logos;
-	tag_reference loading_screen_ticker;
-	byte unknown48[0x10];
-	tag_block global_vertex_shaders;
-	tag_reference default_textures[3];
-	byte unknown78[0x54];
-	tag_reference default_shader;
-	byte unknownD4[0x34];
+	tag_reference reference;
+};
+
+struct breakable_surface
+{
+	real maximum_vitality;
+	long unused1[2];
+	unsigned long flags;
+	tag_reference effect;
+	tag_reference sound;
+	long unused2[6];
+	tag_block particle_effects;
+};
+
+struct material_definition
+{
+	unsigned long flags;
+	string_id material_name;                      /* in the list of the new materials */
+	long modifiers_unused[23];
+	unsigned long biped_flags;
+	real biped_maximum_acceleration;
+	real biped_slip_angle;
+	real biped_slow_angle;
+	long biped_unused[8];
+	real physics_ground_friction_scale;
+	real physics_ground_friction_normal_k1_scale;
+	real physics_ground_friction_normal_k0_scale;
+	real physics_ground_depth_scale;
+	real physics_ground_damp_fraction_scale;
+	real physics_unused[19];
+	long unused[120];
+	breakable_surface breakable_surface;
+	long unused2[15];
+	tag_reference melee_hit_sound;
+};
+
+struct s_game_globals_grenade
+{
+	short maximum_count;
+	short mp_spawn_default;
+	tag_reference throwing_effect;
+	tag_reference hud_interface;
+	tag_reference item;
+	tag_reference projectile;
 };
 
 struct s_game_globals_camera
 {
 	tag_reference default_unit_camera_track;
-	real default_change_pause;
-	real first_person_change_pause;
-	real following_camera_change_pause;
 };
 
 struct s_game_globals_player_control
@@ -85,103 +199,102 @@ struct s_game_globals_player_control
 	real magnetism_friction;
 	real magnetism_adhesion;
 	real magnetism_inconsequential_target_scale;
-	real magnetism_unused[3];
-	real_point2d crosshair_location;
-	real sprint_seconds_to_start;
-	real sprint_seconds_to_full_speed;
-	real sprint_decay_rate;
-	real sprint_full_speed_multiplier;
-	real sprint_pegged_magnitude;
-	real sprint_pegged_angular_threshold;
-	real sprint_unused[2];
+	real magnetism_unused[13];
+	real look_acceleration_time;
+	real look_acceleration_scale;
+	real look_pegging_threshold;
 	real look_default_pitch_rate;
 	real look_default_yaw_rate;
-	real look_pegging_threshold;
-	real look_yaw_acceleration_time;
-	real look_yaw_acceleration_scale;
-	real look_pitch_acceleration_time;
-	real look_pitch_acceleration_scale;
 	real look_autolevel_scale;
-	real look_unused[2];
-	real gravity_scale;
-	short control_unused;
+	real look_unused[5];
+	short minimum_weapon_swap_ticks;
 	short minimum_autolevel_enabled_ticks;
 	real minimum_vehicle_flipping_angle;
 	tag_block look_function;
-	real minimum_action_hold_time;
 };
 
-struct s_ai_globals_gravemind_definition
+struct s_game_globals_rasterizer_data
 {
-	real min_retreat_time;
-	real ideal_retreat_time;
-	real max_retreat_time;
+	tag_reference distance_attenuation;
+	tag_reference vector_normalization;
+	tag_reference atmospheric_fog_density;
+	tag_reference planar_fog_density;
+	tag_reference linear_corner_fade;
+	tag_reference active_camouflage_distortion;
+	tag_reference glow;
+	long unused1[15];
+	tag_reference default_textures[3];
+	tag_reference test[4];
+	tag_reference screen_effect_video_scanline_map;
+	tag_reference screen_effect_video_noise_map;
+	long unused2[13];
+	word active_camouflage_flags;
+	word pad;
+	real active_camouflage_refraction_amount;
+	real active_camouflage_distance_falloff;
+	real_rgb_color active_camouflage_tint_color;
+	real active_camouflage_hyper_stealth_refraction_amount;
+	real active_camouflage_hyper_stealth_distance_falloff;
+	real_rgb_color active_camouflage_hyper_stealth_tint_color;
+	tag_reference distance_attenuation_2d_for_the_pc;
 };
 
-struct s_ai_globals_definition
+struct s_game_globals_player_information
 {
-	real danger_broadly_facing;
-	real pad0;
-	real danger_shooting_near;
-	real pad1;
-	real danger_shooting_at;
-	real pad2;
-	real danger_extremely_close;
-	real pad3;
-	real danger_shield_damage;
-	real danger_shield_extended_damage;
-	real danger_body_damage;
-	real danger_body_extended_damage;
-	long pad4[12];
-	tag_reference global_dialogue;
-	string_id default_mission_dialogue_sound_effect_id;
-	long pad5[5];
-	real jump_speeds[6];
-	real jump_down_heights[6];
-	real climb_ranges[3][2];
-	long pad7[6];
-	real vault_ranges[2][2];
-	long pad8[12];
-	tag_block gravemind;                          /* s_ai_globals_gravemind_definition */
-	long pad9[12];
-	real scary_target_threshold;
-	real scary_weapon_threshold;
-	real player_scariness;
-	real berserking_actor_scariness;
+	tag_reference player_unit;
+	long unused1[7];
+	real walking_speed;
+	real double_speed_multiplier;
+	real run_forward_speed;
+	real run_backward_speed;
+	real run_sideways_speed;
+	real run_acceleration;
+	real sneak_forward_speed;
+	real sneak_backward_speed;
+	real sneak_sideways_speed;
+	real sneak_acceleration;
+	real airborne_acceleration;
+	real multiplayer_only_speed_muliplier;
+	long movement_unused[3];
+	real_vector3d grenade_origin;
+	real grenade_unused[3];
+	real stun_movement_penalty;
+	real stun_turning_penalty;
+	real stun_jumping_penalty;
+	real minimum_stun_time;
+	real maximum_stun_time;
+	real stun_unused[2];
+	real first_person_idle_time_lower_bound;
+	real first_person_idle_time_upper_bound;
+	real first_person_idle_skip_fraction;
+	long unused_first_person_unused[4];
+	tag_reference coop_respawn_effect;
+	long unused2[11];
 };
 
-struct s_game_globals
+struct s_game_globals_first_person_interface
 {
-	long unused0[43];
-	e_language language;
-	tag_block havok_cleanup_resources;
-	tag_block collision_damage;
-	tag_block sound_globals;
-	tag_block ai_globals;                         /* s_ai_globals_definition */
-	tag_block damage_table;
-	byte unused1[0x8];
+	tag_reference hands;
+	tag_reference hud_base;
+	tag_reference hud_shield_meter;
+	point2d hud_shield_meter_origin;
+	tag_reference hud_body_meter;
+	point2d hud_body_meter_origin;
+	tag_reference night_vision_off_on_effect;
+	tag_reference night_vision_on_off_effect;
+	unsigned long unused[22];
+};
+
+struct s_game_globals_multiplayer_information
+{
+	tag_reference flag;
+	tag_reference player_unit;
+	tag_block vehicles;
+	tag_reference hill_shader;
+	tag_reference flag_shader;
+	tag_reference ball;
 	tag_block sounds;
-	tag_block camera;                             /* s_game_globals_camera */
-	tag_block player_control;                     /* s_game_globals_player_control */
-	tag_block difficulty_information;
-	tag_block grenades;                           /* s_game_globals_grenade */
-	tag_block rasterizer_data;                    /* s_game_globals_rasterizer_data */
-	tag_block interface_tag_references;           /* s_game_globals_interface_tag_references */
-	tag_block weapon_list;
-	tag_block cheat_powerups;                     /* tag_reference */
-	tag_block multiplayer_information;
-	tag_block player_information;                 /* s_game_globals_player_information */
-	tag_block player_representation;              /* s_game_globals_player_representation, by e_player_character_type */
-	tag_block falling_damage;                     /* s_game_globals_falling_damage */
-	byte unknown148[0x8];
-	tag_block materials;
-	byte unknown158[0x8];
-	tag_block profile_colors;                     /* real_rgb_color */
-	tag_reference multiplayer_globals;
-	tag_block runtime_levels;
-	tag_block ui_levels;
-	tag_reference default_global_lighting;
-	c_language_pack language_packs[k_language_count];
+	long unused[14];
 };
 
 struct s_game_globals_falling_damage
@@ -203,6 +316,17 @@ struct s_game_globals_falling_damage
 	real runtime_maximum_damage_velocity;
 };
 
+struct s_game_globals_difficulty_information
+{
+	real game_difficulty_values[NUMBER_OF_GAME_DIFFICULTY_VALUES][k_campaign_difficulty_levels_count];
+	unsigned long unused[21];
+};
+
+struct s_ai_globals_definition
+{
+	byte unknown00[0x2C];
+};
+
 struct s_damage_globals_definition
 {
 	tag_block damage_groups;
@@ -220,80 +344,34 @@ struct s_armor_modifier_definition
 	real adjustment;
 };
 
-struct s_game_globals_player_information
+struct s_game_globals
 {
-	tag_reference unused_reference;
-	long unused1[7];
-	real walking_speed;
-	real double_speed_multiplier;
-	real run_forward_speed;
-	real run_backward_speed;
-	real run_sideways_speed;
-	real run_acceleration;
-	real sneak_forward_speed;
-	real sneak_backward_speed;
-	real sneak_sideways_speed;
-	real sneak_acceleration;
-	real airborne_acceleration;
-	long movement_unused[4];
-	real_vector3d grenade_origin;
-	real grenade_unused[3];
-	real stun_movement_penalty;
-	real stun_turning_penalty;
-	real stun_jumping_penalty;
-	real minimum_stun_time;
-	real maximum_stun_time;
-	real stun_unused[2];
-	real first_person_idle_time_lower_bound;
-	real first_person_idle_time_upper_bound;
-	real first_person_idle_skip_fraction;
-	long first_person_unused[4];
-	tag_reference coop_respawn_effect;
-	long binoculars_zoom_level_count;
-	real binoculars_zoom_level_min;
-	real binoculars_zoom_level_max;
-	tag_reference binoculars_zoom_in_sound;
-	tag_reference binoculars_zoom_out_sound;
-	long unused2[4];
-	tag_reference active_camouflage_on_sound;
-	tag_reference active_camouflage_off_sound;
-	tag_reference active_camouflage_error_sound;
-	tag_reference active_camouflage_ready_sound;
-	tag_reference flashlight_on_sound;
-	tag_reference flashlight_off_sound;
-	tag_reference ice_cream_sound;
-};
-
-struct s_game_globals_grenade
-{
-	short maximum_count;
-	word pad;
-	tag_reference throwing_effect;
-	long unused[4];
-	tag_reference item;
-	tag_reference projectile;
-};
-
-struct s_game_globals_player_representation
-{
-	tag_reference first_person_hands;
-	tag_reference first_person_body;
-	byte unknown10[0xA0];
-	tag_reference third_person_unit;
-	string_id third_person_variant;
-};
-
-struct s_game_globals_havok_cleanup_resources
-{
-	tag_reference object_culling_cleanup_effect;
+	unsigned long flags;
+	long unused0[52];
+	tag_block ai_globals;                         /* s_ai_globals_definition */
+	tag_block damage_table;                       /* s_damage_globals_definition */
+	long unused1[3];
+	tag_block sounds;                             /* s_game_globals_tag_reference */
+	tag_block camera;                             /* s_game_globals_camera */
+	tag_block player_control;                     /* s_game_globals_player_control */
+	tag_block difficulty_information;             /* s_game_globals_difficulty_information */
+	tag_block grenades;                           /* s_game_globals_grenade */
+	tag_block rasterizer_data;                    /* s_game_globals_rasterizer_data */
+	tag_block interface_tag_references;           /* s_game_globals_interface_tag_references */
+	tag_block weapon_list;                        /* s_game_globals_tag_reference */
+	tag_block cheat_powerups;                     /* s_game_globals_tag_reference */
+	tag_block multiplayer_information;            /* s_game_globals_multiplayer_information */
+	tag_block player_information;                 /* s_game_globals_player_information */
+	tag_block first_person_interface;             /* s_game_globals_first_person_interface */
+	tag_block falling_damage;                     /* s_game_globals_falling_damage */
+	tag_block old_materials;                      /* material_definition */
+	tag_block materials;                          /* s_global_material_definition */
 };
 
 /* ---------- prototypes */
 
 real game_difficulty_get_value(short value_type);
 real game_difficulty_get_team_value(short value_type, short team_index);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
 
 char const *material_get_name(short material_type);
 

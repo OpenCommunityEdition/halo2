@@ -51,7 +51,7 @@ struct s_havok_sphere_test
 {
 	bool hit;
 	real distance;
-	c_global_material_type global_material_type;
+	s_global_material_index global_material_type;
 	real_point3d collision_point;
 	real_vector3d collision_normal;
 	long havok_component_index;

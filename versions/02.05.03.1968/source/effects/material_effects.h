@@ -13,7 +13,7 @@
 
 enum e_effect_type;
 enum e_sweetener_size;
-class c_global_material_type;
+struct s_global_material_index;
 struct location;
 union real_point3d;
 union real_vector3d;

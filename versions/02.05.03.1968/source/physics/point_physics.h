@@ -15,12 +15,12 @@
 
 /* ---------- forward declarations */
 
-class c_global_material_type;
+struct s_global_material_index;
 struct point_physics_definition;
 
 /* ---------- prototypes */
 
-unsigned long point_physics_update(long flags, point_physics_definition const *definition, location *location, short force_weather_palette_index, real_point3d *position, real_vector3d *translational_velocity, real_vector3d const *translational_force, real_vector3d *collision_normal, c_global_material_type *collision_global_material_type, real radius, real dt);
+unsigned long point_physics_update(long flags, point_physics_definition const *definition, location *location, short force_weather_palette_index, real_point3d *position, real_vector3d *translational_velocity, real_vector3d const *translational_force, real_vector3d *collision_normal, s_global_material_index *collision_global_material_type, real radius, real dt);
 void point_physics_initialize(void);
 void point_physics_dispose(void);
 void point_physics_initialize_for_new_map(void);

@@ -113,7 +113,7 @@ struct damage_data
 	bool area_of_effect_emp;
 	real_vector3d area_of_effect_forward;
 	real material_effect_scale;
-	c_global_material_type global_material_type;
+	s_global_material_index global_material_type;
 	short shot_id;
 	struct projectile_material_response_definition const *material_response;
 	byte damage_reporting_info;
@@ -142,7 +142,7 @@ struct s_damage_aftermath_result_data
 
 enum e_physics_model_constraint_type;
 enum string_id;
-class c_global_material_type;
+struct s_global_material_index;
 union real_vector3d;
 struct s_damage_owner;
 

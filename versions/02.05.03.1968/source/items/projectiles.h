@@ -67,7 +67,7 @@ struct _projectile_datum
 {
 	c_flags_no_init<e_projectile_flags, unsigned long, k_projectile_flags_count> flags;
 	short action;
-	c_global_material_type hit_global_material;
+	s_global_material_index hit_global_material;
 	real_vector3d hit_normal;
 	long ignore_object_index;
 	s_projectile_targeting_data targeting_data;

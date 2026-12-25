@@ -405,7 +405,7 @@ struct scenario_netgame_equipment
 
 struct _iobuf;
 struct bsp3d;
-class c_global_material_type;
+struct s_global_material_index;
 struct collision_bsp;
 union real_rgb_color;
 struct s_game_globals;

@@ -13,35 +13,40 @@ enum
 	TICKS_PER_SECOND = 30
 };
 
+enum
+{
+	_game_connection_none = 0,
+	_game_connection_local,
+	_game_connection_network_client,
+	_game_connection_network_server,
+	_game_connection_film_playback,
+	NUMBER_OF_GAME_CONNECTIONS
+};
+
 /* ---------- prototypes */
 
-long game_time_get(void);
-bool game_time_get_paused(void);
-long game_tick_rate(void);
-real game_time_get_speed(void);
-void game_time_set_paused(bool paused);
-void game_time_set_speed(real speed);
-real game_time_update(real time_delta_sec);
+bool game_time_initialized(void);
 void game_time_initialize(void);
-void game_time_dispose(void);
 void game_time_initialize_for_new_map(void);
 void game_time_dispose_from_old_map(void);
+void game_time_dispose(void);
+void game_time_reset(void);
+void game_time_start(long game_connection);
+void game_time_end(void);
+real game_time_update(real time_delta_sec);
+long game_time_get(void);
+short game_time_get_elapsed(void);
+bool game_in_progress(void);
+bool game_connection_is_networked(long game_connection);
+long game_connection_get(void);
+bool game_time_get_paused(void);
+void game_time_set_paused(bool paused);
+real game_time_get_speed(void);
+void game_time_set_speed(real speed);
 
 /* ---------- globals */
 
-extern real debug_game_speed;
-extern bool debug_game_time_lock;
-extern bool debug_game_time_statistics;
 extern bool debug_pause_game;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-bool game_time_initialized(void);
-void game_time_reset(void);
-void game_time_start(long);
-void game_time_end(void);
-short game_time_get_elapsed(void);
-bool game_connection_is_networked(long);
-long game_connection_get(void);
+extern bool debug_pause_game_active;
 
 #endif // __GAME_TIME_H__

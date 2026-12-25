@@ -34,5 +34,5 @@ void long_integer_dialog::DoDataExchange(CDataExchange* data_exchange)
 
 BOOL long_integer_dialog::create(CWnd* parent, field_information* field_info)
 {
-	return field_dialog_named_with_units::create(parent, IDD, field_info, _field_long_integer);
+	return field_dialog_named_with_units::create(parent, IDD, field_info, field_info->field->type);
 }

@@ -4986,3 +4986,23 @@ _k_behavior_return_none = 0x00803AB0 actor_types.obj size:0x4
 _k_behavior_return_continue = 0x00803AB4 actor_types.obj size:0x4
 _actor_type_definitions = 0x00803AB8 actor_types.obj size:0x40
 ?default_projectile_material_response@@3Uprojectile_material_response_definition@@A = 0x00C06E48 projectile_definitions.obj size:0xA0
+?small_bsp3d_clip_polygon_to_leaves_recursive@@YAJPBUbsp3d@@JJPBTreal_point3d@@FMP6AX1FJJPAX@Z2@Z = 0x00157CE0 bsp3d.obj
+?large_bsp3d_clip_polygon_to_leaves_recursive@@YAJPBUbsp3d@@JJPBTreal_point3d@@FMP6AX1FJJPAX@Z2@Z = 0x00158170 bsp3d.obj
+?bsp3d_test_sphere_recursive@@YAXPAUtest_sphere_data@@J@Z = 0x001B09E0 collision_bsp.obj
+?bsp2d_test_sphere_recursive@@YAXPAUtest_sphere_data@@J@Z = 0x001B0F00 collision_bsp.obj
+?collision_surface_test_sphere@@YAXPAUtest_sphere_data@@J@Z = 0x001B0FF0 collision_bsp.obj
+?collision_bsp_test_vector_recursive@@YA_NPAUtest_vector_data@@JMM@Z = 0x001B1590 collision_bsp.obj
+?collision_leaf_test_vector@@YAJPBUcollision_bsp@@FPBEPBTreal_point3d@@PBTreal_vector3d@@JJM_N@Z = 0x001B1A30 collision_bsp.obj
+?collision_surface_test_point@@YA_NPBUcollision_bsp@@FPBEJF_NPBTreal_point2d@@@Z = 0x001B1BA0 collision_bsp.obj
+?bsp2d_test_pill_recursive@@YA_NPAUtest_pill_data@@J@Z = 0x001B24F0 collision_bsp.obj
+?collision_surface_test_pill@@YA_NPAUtest_pill_data@@J@Z = 0x001B2670 collision_bsp.obj
+?pill_test_vector@@YA_NPBTreal_point3d@@PBTreal_vector3d@@M01PAM2@Z = 0x001B2840 collision_bsp.obj
+?collision_bsp_test_pill_new_recursive@@YA_NPAUtest_pill_new_data@@JMM@Z = 0x001B2BF0 collision_bsp.obj
+
+# collision_bsp.obj
+_sphere_start_time = 0x00F6FC88 collision_bsp.obj size:0x8
+_vector_start_time = 0x00F6FC90 collision_bsp.obj size:0x8
+?scenery_animation_start_private@@YAXJJPBDF@Z = 0x002844B0 scenery.obj
+?breakable_surface_effect@@YAXFPBUdamage_data@@J@Z = 0x001AC470 breakable_surfaces.obj
+_globals = 0x00F6FBD0 breakable_surfaces.obj size:0x4
+_widget_type_definitions = 0x007F9BC8 widgets.obj size:0xC8

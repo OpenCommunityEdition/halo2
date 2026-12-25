@@ -11,8 +11,10 @@
 /* Child indices with the leaf flag are indices of surfaces. */
 enum
 {
-	k_bsp2d_leaf_flag = FLAG(15),
-	k_bsp2d_child_index_mask = MASK(15)
+	k_small_bsp2d_leaf_flag = FLAG(15),
+	k_small_bsp2d_child_index_mask = MASK(15),
+	k_large_bsp2d_leaf_flag = FLAG(31),
+	k_large_bsp2d_child_index_mask = MASK(31)
 };
 
 /* ---------- forward declarations */
@@ -22,10 +24,8 @@ union real_point2d;
 
 /* ---------- prototypes */
 
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-long small_bsp2d_test_point_node_offset(bsp2d const *, real_point2d const *, long);
-long small_bsp2d_test_point(bsp2d const *, real_point2d const *, long);
-long large_bsp2d_test_point(bsp2d const *, real_point2d const *, long);
+long small_bsp2d_test_point_node_offset(bsp2d const *bsp, real_point2d const *point, long root_index);
+long small_bsp2d_test_point(bsp2d const *bsp, real_point2d const *point, long child_index);
+long large_bsp2d_test_point(bsp2d const *bsp, real_point2d const *point, long child_index);
 
 #endif // __BSP2D_H__

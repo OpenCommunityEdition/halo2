@@ -152,7 +152,7 @@ bool collision_test_sphere(
 	collision_bsp_test_sphere_result result;
 
 	if (small_bsp3d_test_point(global_bsp3d_get(), 0, center) == NONE ||
-		collision_bsp_test_sphere(global_collision_bsp_get(), k_maximum_breakable_surfaces_per_structure_bsp, breakable_surface_flags_get(), center, radius, &result))
+		collision_bsp_test_sphere(global_collision_bsp_get(), MAXIMUM_BREAKABLE_SURFACES_PER_MAP, breakable_surface_flags_get(), center, radius, &result))
 	{
 		return true;
 	}
@@ -223,7 +223,7 @@ bool collision_test_vector(
 			}
 
 			collision_bsp = global_collision_bsp_get();
-			if (collision_bsp_test_vector(bsp_flags, collision_bsp, k_maximum_breakable_surfaces_per_structure_bsp, breakable_surface_flags, point, vector, REAL_MAX, &structure_result) &&
+			if (collision_bsp_test_vector(bsp_flags, collision_bsp, MAXIMUM_BREAKABLE_SURFACES_PER_MAP, breakable_surface_flags, point, vector, REAL_MAX, &structure_result) &&
 				TEST_BIT(flags, _collision_test_structure_bit))
 			{
 				collision->type = _collision_result_structure;
@@ -670,7 +670,7 @@ bool collision_get_features_in_sphere(
 		collision_log_begin_function(_collision_function_features_in_sphere);
 		radius += 1.0f / 16.0f;
 
-		if (collision_bsp_test_sphere(bsp, k_maximum_breakable_surfaces_per_structure_bsp, breakable_surface_flags_get(), center, radius, &structure_result) &&
+		if (collision_bsp_test_sphere(bsp, MAXIMUM_BREAKABLE_SURFACES_PER_MAP, breakable_surface_flags_get(), center, radius, &structure_result) &&
 			TEST_BIT(flags, _collision_test_structure_bit))
 		{
 			collision_bsp_get_features_in_sphere(bsp, &structure_result, NULL, height, width, NONE, NONE, features);

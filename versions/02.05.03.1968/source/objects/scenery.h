@@ -11,15 +11,7 @@
 
 enum
 {
-	_scenery_self_animated_idle_bit = 0,
-	_scenery_detached_from_physics_bit
-};
-
-enum
-{
-	_scenery_lightmapping_policy_per_vertex = 0,
-	_scenery_lightmapping_policy_per_pixel,
-	_scenery_lightmapping_policy_dynamic
+	_scenery_self_animated_idle_bit = 0
 };
 
 /* ---------- forward declarations */
@@ -28,6 +20,8 @@ enum string_id;
 struct object_placement_data;
 struct real_matrix4x3;
 struct s_scenario_scenery;
+struct scenario;
+union real_vector3d;
 
 /* ---------- types */
 
@@ -52,25 +46,19 @@ struct scenery_datum
 
 /* ---------- prototypes */
 
-void scenery_place(long scenery_index, s_scenario_scenery *scenario_scenery);
-bool scenery_new(long object_index);
-void scenery_delete(long scenery_index);
-bool scenery_update(long scenery_index);
-void scenery_animation_start(long scenery_index, long animation_graph_index, char const *animation_name);
-void scenery_animation_start_at_frame(long scenery_index, long animation_graph_index, char const *animation_name, short frame_index);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-union real_vector3d;
-struct scenario;
-
 void scenery_initialize(void);
 void scenery_initialize_for_new_map(void);
 void scenery_dispose_from_old_map(void);
 void scenery_dispose(void);
-bool scenery_pathfindable(scenario *, s_scenario_scenery *);
-void scenery_animation_idle(long);
+bool scenery_pathfindable(scenario *scenario, s_scenario_scenery *scenario_scenery);
+void scenery_place(long scenery_index, s_scenario_scenery *scenario_scenery);
+bool scenery_new(long object_index);
+void scenery_delete(long scenery_index);
+void scenery_animation_idle(long scenery_index);
+bool scenery_update(long scenery_index);
+void scenery_animation_start(long scenery_index, long animation_graph_index, char const *animation_name);
+void scenery_animation_start_at_frame(long scenery_index, long animation_graph_index, char const *animation_name, short frame_index);
 short scenery_get_animation_time(long scenery_index);
-void scenery_accelerate(long, real_vector3d const *);
+void scenery_accelerate(long object_index, real_vector3d const *velocity);
 
 #endif // __SCENERY_H__

@@ -21,8 +21,14 @@ enum
 {
 	_scenario_scenery_pathfinding_default = 0,
 	_scenario_scenery_pathfinding_dynamic,
-	_scenario_scenery_pathfinding_cut_out,
 	_scenario_scenery_pathfinding_static
+};
+
+/* _scenery_definition.pathfinding_policy */
+enum
+{
+	_scenery_pathfinding_dynamic = 0,
+	_scenery_pathfinding_static
 };
 
 /* s_scenario_scenery_datum.game_engine_flags: the scenery is only placed in these games. No flag at all means every game. */
@@ -43,6 +49,8 @@ enum
 #define SCENERY_DEFINITION_TAG 'scen'
 #define scenery_definition_get(index) ((struct scenery_definition *)tag_get(SCENERY_DEFINITION_TAG, index))
 
+#define scenery_definition_get(index) ((struct scenery_definition *)tag_get(SCENERY_DEFINITION_TAG, index))
+
 /* ---------- types */
 
 struct _scenery_definition
@@ -61,11 +69,11 @@ struct scenery_definition
 
 struct s_scenario_scenery_datum
 {
+	short unknown_50;
+	short pathfinding_object_index;
+	long object_index;
 	short pathfinding_policy;
-	short lightmapping_policy;
-	tag_block pathfinding_object_indices; /* pathfinding_object_index_list */
-	short havok_mopp_index;
-	word game_engine_flags;
+	word pad;
 };
 
 struct s_scenario_scenery

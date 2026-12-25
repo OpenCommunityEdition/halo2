@@ -157,7 +157,7 @@ void c_collision_bsp_shape::querySphere(hkSphere const &sphere, hkArray<hkShapeC
 	real_point3d_from_hkVector4(&center, &sphere.getPosition());
 	radius = sphere.getRadius() + 0.00048828125f;
 
-	if (collision_bsp_test_sphere(bsp, k_maximum_breakable_surfaces_per_structure_bsp, breakable_surface_flags_get(), &center, radius, &result))
+	if (collision_bsp_test_sphere(bsp, MAXIMUM_BREAKABLE_SURFACES_PER_MAP, breakable_surface_flags_get(), &center, radius, &result))
 	{
 		hits.setSize(result.surface_count);
 

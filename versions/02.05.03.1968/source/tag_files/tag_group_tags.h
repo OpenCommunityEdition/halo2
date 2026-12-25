@@ -59,10 +59,6 @@
 
 #define ANTENNA_DEFINITION_TAG 'ant!'
 
-#define CLOTH_DEFINITION_TAG 'clwd'
-
-#define LIQUID_DEFINITION_TAG 'tdtl'
-
 #define SOUND_EFFECT_TEMPLATE_DEFINITION_TAG '<fx>'
 
 #define GARBAGE_DEFINITION_TAG 'garb'

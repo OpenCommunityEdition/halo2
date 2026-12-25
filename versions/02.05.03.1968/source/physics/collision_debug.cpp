@@ -143,7 +143,7 @@ void collision_debug_render(void)
 	{
 		collision_bsp_test_vector_result result;
 
-		if (collision_bsp_test_vector(flags, global_collision_bsp_get(), k_maximum_breakable_surfaces_per_structure_bsp, breakable_surface_flags_get(), &point, &vector, 1.0f, &result))
+		if (collision_bsp_test_vector(flags, global_collision_bsp_get(), MAXIMUM_BREAKABLE_SURFACES_PER_MAP, breakable_surface_flags_get(), &point, &vector, 1.0f, &result))
 		{
 			real_point3d collision_point;
 			collision_feature_list features;

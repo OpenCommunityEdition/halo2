@@ -13,7 +13,9 @@ enum
 {
 	MAXIMUM_NODE_INDICES_PER_RENDER_VERTEX = 4,
 	MAXIMUM_TEXCOORDS_PER_RENDER_VERTEX = 4,
-	MAXIMUM_TANGENT_SPACES_PER_RENDER_VERTEX = 2
+	MAXIMUM_TANGENT_SPACES_PER_RENDER_VERTEX = 2,
+	MAXIMUM_NODES_PER_RENDER_MODEL = 255,
+	MAXIMUM_NODES_PER_RENDER_SECTION = 24
 };
 
 enum
@@ -81,16 +83,16 @@ enum
 };
 
 #define CONNECTED_VERTEX_DESIGNATOR_INDEX_MASK 0x7FFFFFFF
-#define CONNECTED_VERTEX_DESIGNATOR_BACKFACING(designator) (((designator) & 0x80000000) != 0)
+#define CONNECTED_VERTEX_DESIGNATOR_BACKFACING(designator) (((designator) & LONG_MIN) != 0)
 
 #define CONNECTED_TRIANGLE_DESIGNATOR_INDEX_MASK 0x7FFFFFFF
-#define CONNECTED_TRIANGLE_DESIGNATOR_BACKFACING(designator) (((designator) & 0x80000000) != 0)
+#define CONNECTED_TRIANGLE_DESIGNATOR_BACKFACING(designator) (((designator) & LONG_MIN) != 0)
 
 /* a triangle, one of its edges or vertices, and whether its winding order is reversed */
 #define TRIANGLE_DESIGNATOR_INDEX_MASK 0x1FFFFFFF
 #define TRIANGLE_DESIGNATOR_INDEX(designator) ((designator) & TRIANGLE_DESIGNATOR_INDEX_MASK)
 #define TRIANGLE_DESIGNATOR_EDGE(designator) (((designator) >> 29) & 3)
-#define TRIANGLE_DESIGNATOR_REVERSED(designator) (((designator) & 0x80000000) != 0)
+#define TRIANGLE_DESIGNATOR_REVERSED(designator) (((designator) & LONG_MIN) != 0)
 
 /* ---------- forward declarations */
 
@@ -145,7 +147,7 @@ struct render_vertex_tangent_space
 
 struct render_vertex
 {
-	unsigned long connected_vertex_designator;
+	long connected_vertex_designator;
 	real_point3d position;
 	long node_indices[MAXIMUM_NODE_INDICES_PER_RENDER_VERTEX];
 	real node_weights[MAXIMUM_NODE_INDICES_PER_RENDER_VERTEX];
@@ -158,7 +160,7 @@ struct render_vertex
 
 struct render_triangle
 {
-	unsigned long connected_triangle_designator;
+	long connected_triangle_designator;
 	long vertex_indices[3];
 	long manifold_edge_designators[NUMBER_OF_RENDER_MANIFOLD_EDGE_CLASSES][3];
 	long subcluster_index;
@@ -500,10 +502,10 @@ public:
 	void write_to_render_model_tag(render_model_definition *render_model) const;
 	void write_to_structure_tag(structure_bsp *structure) const;
 	void write_to_geometry_compression_info(geometry_compression_info *out_compression_info, long *out_compression_mask) const;
-	void write_to_geometry_section(long section_index, geometry_section_info *out_geometry_section_info, geometry_section *out_geometry_section, long maximum_nodes_per_vertex) const;
+	void write_to_geometry_section(long section_index, geometry_section_info *out_geometry_section_info, geometry_section *out_geometry_section, long geometry_compression_flags) const;
 	void write_to_geometry_isq_info(long section_index, geometry_isq_info *out_isq_info) const;
 	void write_to_geometry_point_data(long section_index, geometry_point_data *out_geometry_point_data) const;
-	void write_to_geometry_point(geometry_point *out_geometry_point, long section_index, long vertex_index, bool node_relative) const;
+	void write_to_geometry_point(geometry_point *out_geometry_point, long section_index, long vertex_index, bool use_node_map) const;
 
 private:
 	void assert_connected_geometry_is_valid() const;
@@ -521,7 +523,7 @@ private:
 	void build_materials();
 	void assign_subclusters_to_triangles();
 	void build_section_groups();
-	void build_node_maps(long maximum_node_count, long maximum_section_node_count);
+	void build_node_maps(long maximum_nodes_per_model, long maximum_nodes_per_section);
 	void build_compound_nodes(long section_group_index);
 	void remap_vertex_compound_node_indices(long section_group_index, array_template<long> const *forward_map_table);
 	void prioritize_and_sort_compound_nodes(long section_group_index);
@@ -579,6 +581,7 @@ private:
 	void build_section_strip_segments_and_assign_to_subclusters(long section_index);
 	void build_section_strip_segment_references(long section_index);
 	void build_section_subcluster_boundaries(long section_index);
+	bool section_pair_test_flag(array_template<unsigned long> const *bitvector, long section_index1, long section_index2) const;
 	void section_pair_set_flag(array_template<unsigned long> *bitvector, long section_index1, long section_index2, bool value) const;
 	void status_update(long new_status_flag, bool performed);
 	bool status_test_flag(long status_bit) const;
@@ -653,5 +656,15 @@ private:
 /* the order of the vertices and of the edges of a triangle, seen from the front and from the back */
 extern long const render_triangle_vertex_table[NUMBER_OF_RENDER_SIDES][3];
 extern long const render_triangle_edge_table[NUMBER_OF_RENDER_SIDES][3];
+
+/* ---------- inlines */
+
+inline bool render_geometry::section_pair_test_flag(array_template<unsigned long> const *bitvector, long section_index1, long section_index2) const
+{
+	long lower_section_index = MIN(section_index1, section_index2);
+	long upper_section_index = MAX(section_index1, section_index2);
+
+	return bitvector->bit_vector_test_flag(upper_section_index * (upper_section_index - 1) / 2 + lower_section_index);
+}
 
 #endif // __RENDER_GEOMETRY_H__

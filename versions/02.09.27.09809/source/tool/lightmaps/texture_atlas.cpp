@@ -323,9 +323,10 @@ long c_texture_chart_subchart::get_valid_pixel_count() const
 
 bool c_texture_chart_subchart::pixel_is_empty(long x, long y) const
 {
+	long subbox_index;
 	long subbox_count = m_empty_subboxes.size();
 
-	for (long subbox_index = 0; subbox_index < subbox_count; subbox_index++)
+	for (subbox_index = 0; subbox_index < subbox_count; subbox_index++)
 	{
 		long_rectangle2d const *subbox = &m_empty_subboxes[subbox_index];
 
@@ -1018,7 +1019,7 @@ void c_texture_chart::rasterize_subcharts(long *progress, long total_pixel_count
 	}
 }
 
-long c_texture_chart::get_valid_pixel_count()
+inline long c_texture_chart::get_valid_pixel_count()
 {
 	long subchart_count = m_subcharts.size();
 	long valid_pixel_count = 0;
@@ -1031,7 +1032,7 @@ long c_texture_chart::get_valid_pixel_count()
 	return valid_pixel_count;
 }
 
-static long get_radiance_bitmap_width(long valid_pixel_count)
+inline long get_radiance_bitmap_width(long valid_pixel_count)
 {
 	real width = sqrt((real)valid_pixel_count);
 

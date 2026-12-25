@@ -58,9 +58,9 @@ static short last_attract_mode_movie = NONE;
 bool attract_mode_should_start(void)
 {
 	bool should_start = false;
-	bool main_menu_active = false;
+	bool is_main_menu = false;
 
-	if (main_menu_active &&
+	if (is_main_menu &&
 		!cache_files_copy_in_progress(NULL) &&
 		!network_game_is_active() &&
 		!bink_playback_active())
@@ -68,7 +68,7 @@ bool attract_mode_should_start(void)
 		unsigned long current_time = system_milliseconds();
 		unsigned long time_of_last_event = current_time;
 		unsigned long time_elapsed = current_time - MAX(attract_mode_timer, time_of_last_event);
-		bool music_playing = false;
+		bool music_active = false;
 
 		if (time_elapsed >= ATTRACT_MODE_COUNTDOWN)
 		{
@@ -111,7 +111,7 @@ void attract_mode_reset_timer(void)
 
 char *attract_mode_get_localized_movie_path(short movie)
 {
-	char const *language_suffixes[NUMBER_OF_SUPPORTED_LANGUAGES] =
+	char const *language_names[NUMBER_OF_SUPPORTED_LANGUAGES] =
 	{
 		"_de",
 		"_fr",
@@ -122,32 +122,32 @@ char *attract_mode_get_localized_movie_path(short movie)
 		""
 	};
 	short attempted_languages = 0;
-	short language;
+	short language_index;
 
 	match_assert(THIS_FILE, 162, movie>=0 && movie<NUMBER_OF_BINK_MOVIES);
 
 	switch (XGetLanguage())
 	{
 	case XC_LANGUAGE_GERMAN:
-		language = _german;
+		language_index = _german;
 		break;
 	case XC_LANGUAGE_FRENCH:
-		language = _french;
+		language_index = _french;
 		break;
 	case XC_LANGUAGE_SPANISH:
-		language = _spanish;
+		language_index = _spanish;
 		break;
 	case XC_LANGUAGE_ITALIAN:
-		language = _italian;
+		language_index = _italian;
 		break;
 	case XC_LANGUAGE_ENGLISH:
-		language = _english;
+		language_index = _english;
 		break;
 	case XC_LANGUAGE_JAPANESE:
-		language = _japanese;
+		language_index = _japanese;
 		break;
 	default:
-		language = _unknown;
+		language_index = _unknown;
 		break;
 	}
 
@@ -158,19 +158,19 @@ char *attract_mode_get_localized_movie_path(short movie)
 		switch (movie)
 		{
 		case _bink_intro_movie:
-			_snprintf(localized_movie_path, NUMBEROF(localized_movie_path), "d:\\bink\\intro%s.bik", language_suffixes[language]);
+			_snprintf(localized_movie_path, NUMBEROF(localized_movie_path), "d:\\bink\\intro%s.bik", language_names[language_index]);
 			break;
 		case _bink_outro_movie:
-			_snprintf(localized_movie_path, NUMBEROF(localized_movie_path), "d:\\bink\\credits%s.bik", language_suffixes[language]);
+			_snprintf(localized_movie_path, NUMBEROF(localized_movie_path), "d:\\bink\\credits%s.bik", language_names[language_index]);
 			break;
 		case _bink_attract1_movie:
-			_snprintf(localized_movie_path, NUMBEROF(localized_movie_path), "d:\\bink\\attract1%s.bik", language_suffixes[language]);
+			_snprintf(localized_movie_path, NUMBEROF(localized_movie_path), "d:\\bink\\attract1%s.bik", language_names[language_index]);
 			break;
 		case _bink_attract2_movie:
-			_snprintf(localized_movie_path, NUMBEROF(localized_movie_path), "d:\\bink\\attract2%s.bik", language_suffixes[language]);
+			_snprintf(localized_movie_path, NUMBEROF(localized_movie_path), "d:\\bink\\attract2%s.bik", language_names[language_index]);
 			break;
 		case _bink_attract3_movie:
-			_snprintf(localized_movie_path, NUMBEROF(localized_movie_path), "d:\\bink\\attract3%s.bik", language_suffixes[language]);
+			_snprintf(localized_movie_path, NUMBEROF(localized_movie_path), "d:\\bink\\attract3%s.bik", language_names[language_index]);
 			break;
 		default:
 			match_unreachable(THIS_FILE, 197);
@@ -182,17 +182,13 @@ char *attract_mode_get_localized_movie_path(short movie)
 			break;
 		}
 
-		SET_FLAG(attempted_languages, language, true);
+		SET_FLAG(attempted_languages, language_index, true);
 
-		for (language = 0; language < NUMBER_OF_SUPPORTED_LANGUAGES; language++)
+		for (language_index = 0; language_index < NUMBER_OF_SUPPORTED_LANGUAGES && TEST_FLAG(attempted_languages, language_index); language_index++)
 		{
-			if (!TEST_FLAG(attempted_languages, language))
-			{
-				break;
-			}
 		}
 
-		if (language == NUMBER_OF_SUPPORTED_LANGUAGES)
+		if (language_index == NUMBER_OF_SUPPORTED_LANGUAGES)
 		{
 			error(_error_silent, "unable to locate any movie for movie #%d (checked for all possible language variations)", movie);
 			localized_movie_path[0] = 0;

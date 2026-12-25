@@ -1726,3 +1726,7 @@ _D3DTexture_UnlockRect@8 = 0x0023C710 rasterizer_xbox_bink.obj
 
 # rasterizer_xbox_bitmaps.obj
 ?face_mapping_table@?BI@??rasterizer_bitmap_cm_changed@@YAXPAUbitmap_data@@@Z@4QBJB = 0x006FB824 rasterizer_xbox_bitmaps.obj size:0x18
+# attract_mode.obj
+_last_attract_mode_movie = 0x007E5E70 attract_mode.obj size:0x2
+_attract_mode_timer = 0x00CFCA84 attract_mode.obj size:0x4
+_localized_movie_path = 0x00CFCA88 attract_mode.obj size:0x80

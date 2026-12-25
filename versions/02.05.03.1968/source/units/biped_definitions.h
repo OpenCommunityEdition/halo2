@@ -117,6 +117,6 @@ struct biped_definition
 
 /* ---------- macros */
 
-#define biped_definition_get(index) ((biped_definition *)tag_get(BIPED_DEFINITION_TAG, index))
+#define biped_definition_get(index) ((struct biped_definition *)tag_get(BIPED_DEFINITION_TAG, index))
 
 #endif // __BIPED_DEFINITIONS_H__

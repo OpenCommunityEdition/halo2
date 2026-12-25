@@ -3395,3 +3395,7 @@ _observer_parameter_derivative_real_counts = 0x007DA300 observer.obj size:0xA
 ?next_field@?6??observer_matrix4x3_rotation_to_quaternion@@YAXPBUreal_matrix4x3@@PAUreal_quaternion@@@Z@4PAFA = 0x007DA30C observer.obj size:0x6
 _observer_globals = 0x00ACAF98 observer.obj size:0xB94
 ?observer_meters@@3PAUstatus_line@@A = 0x00ACAB28 observer.obj size:0x470
+# players.obj
+?adjustment_weights@?1??player_teleport_internal@@YA_NJJPBTreal_point3d@@@Z@4QBT2@B = 0x006F7138 players.obj size:0x6C
+_players_update_before_game_section = 0x007DD978 players.obj size:0x5F8
+_players_update_after_game_section = 0x007DDF70 players.obj size:0x5F8

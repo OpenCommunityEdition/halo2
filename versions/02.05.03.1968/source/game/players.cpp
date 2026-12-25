@@ -61,7 +61,6 @@ enum
 {
 	MAXIMUM_NUMBER_OF_PLAYERS = 16,
 	MAXIMUM_NUMBER_OF_TEAMS = 16,
-	MAXIMUM_NETWORK_MACHINE_COUNT = 4,
 	MAXIMUM_PLAYERS_PER_GAME = 16,
 	MAXIMUM_WEAPONS_PER_PLAYER = 2
 };
@@ -157,7 +156,7 @@ players_global_data *players_globals;
 static profile_section players_update_before_game_section = { "players_update_before_game", NONE, true };
 static profile_section players_update_after_game_section = { "players_update_after_game", NONE, true };
 
-bool debug_render_player_teleport = false;
+bool debug_render_player_teleport;
 
 /* ---------- code */
 
@@ -288,7 +287,7 @@ void players_initialize_for_new_structure_bsp(void)
 		}
 		else
 		{
-			match_vassert(THIS_FILE, 324, false, "no safe player in the bsp found to teleport to");
+			match_vwarn(THIS_FILE, 324, false, "no safe player in the bsp found to teleport to");
 		}
 
 		players_globals->bsp_switch_trigger_index = NONE;
@@ -1035,9 +1034,9 @@ static void player_teleport_on_bsp_switch(long player_index, long source_unit_in
 	{
 		short trigger_index = players_globals->bsp_switch_trigger_index;
 		scenario_bsp_switch_trigger_volume *switch_trigger = trigger_index == NONE ? NULL : TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->bsp_switch_trigger_volumes, trigger_index, scenario_bsp_switch_trigger_volume);
-		bool outside_trigger = trigger_index != NONE && !scenario_trigger_volume_test_object(switch_trigger->trigger_volume_index, unit_index);
+		bool outside = trigger_index != NONE && !scenario_trigger_volume_test_object(switch_trigger->trigger_volume_index, unit_index);
 
-		if (scenario_leaf_index_from_point(&biped->object.bounding_sphere_center) == NONE || outside_trigger)
+		if (scenario_leaf_index_from_point(&biped->object.bounding_sphere_center) == NONE || outside)
 		{
 			bool success = false;
 
@@ -1271,29 +1270,29 @@ void players_remap_user_controllers(void)
 {
 	if (game_is_campaign() && !game_is_networked())
 	{
-		char controller_indices[k_number_of_users];
+		char player_controllers[k_number_of_users];
 		long user_index;
 
 		for (user_index = 0; user_index < game_coop_player_count(); user_index++)
 		{
-			controller_indices[user_index] = user_interface_controller_get_controller_for_campaign_player(user_index);
+			player_controllers[user_index] = user_interface_controller_get_controller_for_campaign_player(user_index);
 
-			if (controller_indices[user_index] == k_no_controller)
+			if (player_controllers[user_index] == k_no_controller)
 			{
 				if (user_index == 0)
 				{
-					controller_indices[user_index] = players_first_active_controller();
+					player_controllers[user_index] = players_first_active_controller();
 				}
 				else
 				{
-					controller_indices[user_index] = players_next_active_controller(controller_indices[user_index - 1]);
+					player_controllers[user_index] = players_next_active_controller(player_controllers[user_index - 1]);
 				}
 			}
 		}
 
 		for (user_index = 0; user_index < game_coop_player_count(); user_index++)
 		{
-			char controller_index = controller_indices[user_index];
+			char controller_index = player_controllers[user_index];
 			long player_index = player_index_from_controller_index(controller_index);
 
 			if (player_index == NONE)
@@ -1335,7 +1334,7 @@ long find_best_starting_location_index(long player_index)
 {
 	scenario *scenario = global_scenario_get();
 	short best_starting_location_index = NONE;
-	real best_rating = 0.0f;
+	real best_starting_location_rating = 0.0f;
 	short starting_location_index;
 
 	for (starting_location_index = 0; starting_location_index < scenario->players.count; starting_location_index++)
@@ -1345,10 +1344,10 @@ long find_best_starting_location_index(long player_index)
 
 		rating *= pow(_real_random_range(get_global_random_seed_address(), THIS_FILE, 1613, 0.0f, 1.0f), 0.5f);
 
-		if (rating > best_rating)
+		if (rating > best_starting_location_rating)
 		{
 			best_starting_location_index = starting_location_index;
-			best_rating = rating;
+			best_starting_location_rating = rating;
 		}
 	}
 
@@ -1470,29 +1469,38 @@ static bool player_spawn(long player_index)
 			if (player_information->player_unit.index != NONE)
 			{
 				object_placement_data placement_data;
-				scenario *scenario = global_scenario_get();
-				scenario_player *starting_location = TAG_BLOCK_GET_ELEMENT(&scenario->players, starting_location_index, scenario_player);
-				long unit_definition_index;
-				real_rgb_color change_color;
+				scenario_player *starting_location;
+				long unit_tag_index;
 				long spawned_unit_index;
+
+				{
+					scenario *scenario = global_scenario_get();
+
+					starting_location = TAG_BLOCK_GET_ELEMENT(&scenario->players, starting_location_index, scenario_player);
+				}
 
 				if (game_is_multiplayer())
 				{
 					s_game_globals_multiplayer_information *multiplayer_information = TAG_BLOCK_GET_ELEMENT(&game_globals->multiplayer_information, 0, s_game_globals_multiplayer_information);
 
-					unit_definition_index = multiplayer_information->player_unit.index;
+					unit_tag_index = multiplayer_information->player_unit.index;
 				}
 				else
 				{
-					unit_definition_index = player_information->player_unit.index;
+					unit_tag_index = player_information->player_unit.index;
 				}
 
-				object_placement_data_new(&placement_data, unit_definition_index, NONE);
+				object_placement_data_new(&placement_data, unit_tag_index, NONE);
 				placement_data.position = starting_location->position;
 				vector3d_from_angle(&placement_data.forward, starting_location->facing);
 				placement_data.up = *global_up3d;
-				change_color = game_engine_player_get_change_color(player_index);
-				placement_data_set_change_color(&placement_data, &change_color);
+
+				{
+					real_rgb_color change_color = game_engine_player_get_change_color(player_index);
+
+					placement_data_set_change_color(&placement_data, &change_color);
+				}
+
 				spawned_unit_index = object_new(&placement_data);
 
 				if (spawned_unit_index != NONE)
@@ -1551,7 +1559,6 @@ static void player_submit_actions(long player_index, long unit_index, player_act
 {
 	player_datum *player = player_get(player_index);
 	unit_datum *unit = unit_get(unit_index);
-	long weapon_index;
 
 	if (cheat.jetpack && TEST_FLAG(action->control_flags, _unit_control_throw_grenade_bit) && TEST_FLAG(action->control_flags, _unit_control_weapon_primary_trigger_bit))
 	{
@@ -1600,15 +1607,18 @@ static void player_submit_actions(long player_index, long unit_index, player_act
 		unit_delete_current_equipment(unit_index);
 	}
 
-	weapon_index = unit_get_current_weapon(unit_index);
-	if (weapon_index != NONE && weapon_must_be_readied(weapon_index))
 	{
-		if (TEST_FLAG(action->control_flags, _unit_control_weapon_primary_trigger_bit) || TEST_FLAG(action->control_flags, _unit_control_weapon_secondary_trigger_bit))
-		{
-			unit_action_submit(unit_index, _unit_action_weapon_drop);
-		}
+		long weapon_index = unit_get_current_weapon(unit_index);
 
-		action->desired_weapon_index = unit->unit.current_weapon_index;
+		if (weapon_index != NONE && weapon_must_be_readied(weapon_index))
+		{
+			if (TEST_FLAG(action->control_flags, _unit_control_weapon_primary_trigger_bit) || TEST_FLAG(action->control_flags, _unit_control_weapon_secondary_trigger_bit))
+			{
+				unit_action_submit(unit_index, _unit_action_weapon_drop);
+			}
+
+			action->desired_weapon_index = unit->unit.current_weapon_index;
+		}
 	}
 }
 
@@ -1724,9 +1734,9 @@ static void player_examine_nearby_objects(long player_index)
 
 		if (unit->object.parent_object_index == NONE)
 		{
-			unsigned long object_mask = _object_mask_biped | _object_mask_vehicle | _object_mask_weapon | _object_mask_equipment | _object_mask_garbage | _object_mask_control;
+			unsigned long type_flags = _object_mask_biped | _object_mask_vehicle | _object_mask_weapon | _object_mask_equipment | _object_mask_garbage | _object_mask_control;
 			long object_indices[16];
-			short object_count = objects_in_sphere(0, object_mask, &unit->object.location, &unit->object.bounding_sphere_center, unit->object.bounding_sphere_radius, object_indices, NUMBEROF(object_indices));
+			short object_count = objects_in_sphere(0, type_flags, &unit->object.location, &unit->object.bounding_sphere_center, unit->object.bounding_sphere_radius, object_indices, NUMBEROF(object_indices));
 			short object_index;
 
 			for (object_index = 0; object_index < object_count; object_index++)
@@ -1758,14 +1768,14 @@ static void player_examine_nearby_vehicle(long player_index, long vehicle_index)
 {
 	player_datum *player = player_get(player_index);
 	vehicle_datum *vehicle = vehicle_get(vehicle_index);
-	unit_datum *unit = unit_get(player->unit_index);
+	unit_datum *player_unit = unit_get(player->unit_index);
 
 	if (!TEST_FLAG(vehicle->object.damage_flags, _object_dead_bit))
 	{
-		s_game_globals_player_control *player_control = TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->player_control, 0, s_game_globals_player_control);
-		real minimum_up = cosine(_pi / 2.0f - player_control->minimum_vehicle_flipping_angle);
+		s_game_globals_player_control *constants = TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->player_control, 0, s_game_globals_player_control);
+		real minimum_vehicle_up_k = cosine(_pi / 2.0f - constants->minimum_vehicle_flipping_angle);
 
-		if (vehicle_get(vehicle_index)->object.up.k > minimum_up)
+		if (vehicle_get(vehicle_index)->object.up.k > minimum_vehicle_up_k)
 		{
 			if (!unit_overcharged(player->unit_index) && magnitude_squared3d(&unit_get(player->unit_index)->object.translational_velocity) < 0.01f && magnitude_squared3d(&vehicle_get(vehicle_index)->object.angular_velocity) < 0.01f)
 			{
@@ -1774,22 +1784,22 @@ static void player_examine_nearby_vehicle(long player_index, long vehicle_index)
 
 				if (seat_index != NONE)
 				{
-					real_vector3d aiming_vector;
+					real_vector3d unit_aiming_vector;
 					real_point3d entrance_point;
 					real_point3d seat_point;
-					real_vector3d to_entrance;
-					real_vector3d to_seat;
+					real_vector3d entrance_vector;
+					real_vector3d seat_vector;
 					bool facing_entrance;
 					bool facing_seat;
 
-					unit_get_aiming_vector(player->unit_index, &aiming_vector);
+					unit_get_aiming_vector(player->unit_index, &unit_aiming_vector);
 					unit_get_seat_entrance_point(player->unit_index, vehicle_index, seat_index, &entrance_point, &seat_point, NULL);
-					vector_from_points3d(&unit->object.bounding_sphere_center, &entrance_point, &to_entrance);
-					vector_from_points3d(&unit->object.bounding_sphere_center, &seat_point, &to_seat);
-					normalize3d(&to_entrance);
-					normalize3d(&to_seat);
-					facing_entrance = dot_product3d(&aiming_vector, &to_entrance) > 0.6f;
-					facing_seat = dot_product3d(&aiming_vector, &to_seat) > 0.6f;
+					subtract_vectors3d((real_vector3d *)&entrance_point, (real_vector3d *)&player_unit->object.bounding_sphere_center, &entrance_vector);
+					subtract_vectors3d((real_vector3d *)&seat_point, (real_vector3d *)&player_unit->object.bounding_sphere_center, &seat_vector);
+					normalize3d(&entrance_vector);
+					normalize3d(&seat_vector);
+					facing_entrance = dot_product3d(&unit_aiming_vector, &entrance_vector) > 0.6f;
+					facing_seat = dot_product3d(&unit_aiming_vector, &seat_vector) > 0.6f;
 
 					if (facing_entrance || facing_seat)
 					{
@@ -1841,21 +1851,21 @@ bool unit_should_autopick_weapon(long unit_index, long weapon_index)
 	weapon_datum *weapon = weapon_try_and_get(weapon_index);
 	weapon_definition *definition = weapon_definition_get(weapon->definition_index);
 	long weapon_count = unit_get_weapon_count(unit_index);
-	bool autopick = false;
+	bool should_auto_pickup = false;
 
-	autopick = autopick || (unit_approve_weapon_pickup(unit_index, weapon_index) && TEST_FLAG(definition->weapon.flags, _weapon_doesnt_count_toward_maximum_bit));
-	autopick = autopick || weapon_count == 0;
+	should_auto_pickup = should_auto_pickup || (unit_approve_weapon_pickup(unit_index, weapon_index) && TEST_FLAG(definition->weapon.flags, _weapon_doesnt_count_toward_maximum_bit));
+	should_auto_pickup = should_auto_pickup || weapon_count == 0;
 
 	if (game_engine_running())
 	{
-		autopick = autopick || game_engine_force_autopickup(unit_index, weapon_index);
+		should_auto_pickup = should_auto_pickup || game_engine_force_autopickup(unit_index, weapon_index);
 	}
 	else
 	{
-		autopick = autopick || (unit_approve_weapon_pickup(unit_index, weapon_index) && weapon_count < MAXIMUM_WEAPONS_PER_PLAYER);
+		should_auto_pickup = should_auto_pickup || (unit_approve_weapon_pickup(unit_index, weapon_index) && weapon_count < MAXIMUM_WEAPONS_PER_PLAYER);
 	}
 
-	return autopick;
+	return should_auto_pickup;
 }
 
 static void player_examine_nearby_item(long player_index, long item_index)
@@ -1926,24 +1936,24 @@ static void player_examine_nearby_item(long player_index, long item_index)
 
 			if (weapon && unit_can_use_weapon(player->unit_index, item_index))
 			{
-				weapon_definition *definition = weapon_definition_get(weapon->definition_index);
-				bool firing = TEST_FLAG(unit->unit.control_flags, _unit_control_weapon_primary_trigger_bit) || TEST_FLAG(unit->unit.control_flags, _unit_control_weapon_secondary_trigger_bit);
+				weapon_definition *weapon_definition = weapon_definition_get(weapon->definition_index);
+				bool any_trigger_is_down = TEST_FLAG(unit->unit.control_flags, _unit_control_weapon_primary_trigger_bit) || TEST_FLAG(unit->unit.control_flags, _unit_control_weapon_secondary_trigger_bit);
 				long current_weapon_index = unit_get_current_weapon(player->unit_index);
 				long weapon_count = unit_get_weapon_count(player->unit_index);
-				bool current_weapon_doesnt_count = false;
+				bool too_full_to_swap_weapons = false;
 
-				if (weapon_count >= MAXIMUM_WEAPONS_PER_PLAYER && current_weapon_index != NONE && !TEST_FLAG(definition->weapon.flags, _weapon_doesnt_count_toward_maximum_bit))
+				if (weapon_count >= MAXIMUM_WEAPONS_PER_PLAYER && current_weapon_index != NONE && !TEST_FLAG(weapon_definition->weapon.flags, _weapon_doesnt_count_toward_maximum_bit))
 				{
 					weapon_datum *current_weapon = weapon_get(current_weapon_index);
-					weapon_definition *current_definition = weapon_definition_get(current_weapon->definition_index);
+					struct weapon_definition *current_definition = weapon_definition_get(current_weapon->definition_index);
 
 					if (TEST_FLAG(current_definition->weapon.flags, _weapon_doesnt_count_toward_maximum_bit))
 					{
-						current_weapon_doesnt_count = true;
+						too_full_to_swap_weapons = true;
 					}
 				}
 
-				if (firing && TEST_FLAG(definition->weapon.flags, _weapon_must_be_readied_bit))
+				if (any_trigger_is_down && TEST_FLAG(weapon_definition->weapon.flags, _weapon_must_be_readied_bit))
 				{
 				}
 				else if (unit_should_autopick_weapon(player->unit_index, item_index))
@@ -1954,7 +1964,7 @@ static void player_examine_nearby_item(long player_index, long item_index)
 						player_control_unzoom(player->user_index);
 					}
 				}
-				else if (!current_weapon_doesnt_count && unit_approve_weapon_swap(player->unit_index, item_index))
+				else if (!too_full_to_swap_weapons && unit_approve_weapon_swap(player->unit_index, item_index))
 				{
 					weapon_datum *current_weapon = weapon_try_and_get(current_weapon_index);
 
@@ -1995,7 +2005,7 @@ static void player_set_action_result(long player_index, short action_result, lon
 		real_point3d *old_position = &object_get(player->action_object_index)->object.position;
 		real_point3d *new_position = &object_get(action_object_index)->object.position;
 
-		if (distance3d(unit_position, new_position) < distance3d(unit_position, old_position))
+		if (distance3d(unit_position, old_position) > distance3d(unit_position, new_position))
 		{
 			replace = true;
 		}
@@ -2096,25 +2106,25 @@ static bool player_handle_action(long player_index)
 	}
 	case _player_action_result_flip_vehicle:
 	{
-		unit_datum *player_unit = unit_get(player->unit_index);
+		unit_datum *unit = unit_get(player->unit_index);
 		vehicle_datum *vehicle = vehicle_get(player->action_object_index);
 
-		player_unit->unit.last_vehicle_index = player->action_object_index;
-		player_unit->unit.game_time_at_last_vehicle_exit = game_time_get();
+		unit->unit.last_vehicle_index = player->action_object_index;
+		unit->unit.game_time_at_last_vehicle_exit = game_time_get();
 
 		if (fabs(vehicle->object.forward.k) > 0.70710677f)
 		{
-			vehicle->vehicle.upending_type = _vehicle_upending_along_left + (vehicle->object.forward.k < 0.0f);
+			vehicle->vehicle.upending_type = _vehicle_upending_along_left + (vehicle->object.forward.k < 0.0f ? 1 : 0);
 		}
 		else
 		{
+			real_vector3d vector;
 			real_matrix4x3 vehicle_matrix;
 			real_matrix4x3 player_matrix;
-			real_vector3d vector;
 
 			vector_from_points3d(&object_get_world_matrix(player->unit_index, &player_matrix)->position, &object_get_world_matrix(player->action_object_index, &vehicle_matrix)->position, &vector);
 			cross_product3d(global_up3d, &vector, &vector);
-			vehicle->vehicle.upending_type = _vehicle_upending_along_back + (dot_product3d(&vector, &vehicle->object.forward) > 0.0f);
+			vehicle->vehicle.upending_type = _vehicle_upending_along_back + (dot_product3d(&vector, &vehicle->object.forward) > 0.0f ? 1 : 0);
 		}
 
 		SET_FLAG(vehicle->vehicle.flags, _vehicle_upending_bit, true);
@@ -2131,20 +2141,20 @@ static void player_handle_powerup_equipment(long player_index, long equipment_in
 {
 	player_datum *player = player_get(player_index);
 	equipment_datum *equipment = equipment_get(equipment_index);
-	equipment_definition *definition = equipment_definition_get(equipment->definition_index);
-	short duration = (short)(definition->equipment.powerup_duration * TICKS_PER_SECOND);
+	equipment_definition *equipment_definition = equipment_definition_get(equipment->definition_index);
+	short duration_in_ticks = (short)(equipment_definition->equipment.powerup_duration * TICKS_PER_SECOND);
 
-	if (duration > 0)
+	if (duration_in_ticks > 0)
 	{
 		bool picked_up = false;
 
-		if (definition->equipment.powerup_type == _equipment_powerup_double_speed)
+		if (equipment_definition->equipment.powerup_type == _equipment_powerup_double_speed)
 		{
-			players_globals->players_are_double_speed_duration += duration;
+			players_globals->players_are_double_speed_duration += duration_in_ticks;
 			game_set_players_are_double_speed(true);
 			picked_up = true;
 		}
-		else if (definition->equipment.powerup_type == _equipment_powerup_over_shield)
+		else if (equipment_definition->equipment.powerup_type == _equipment_powerup_over_shield)
 		{
 			picked_up = object_double_charge_shield(player->unit_index);
 
@@ -2153,7 +2163,7 @@ static void player_handle_powerup_equipment(long player_index, long equipment_in
 				player_over_shield_screen_effect(player_index);
 			}
 		}
-		else if (definition->equipment.powerup_type == _equipment_powerup_health)
+		else if (equipment_definition->equipment.powerup_type == _equipment_powerup_health)
 		{
 			picked_up = object_restore_body(player->unit_index);
 
@@ -2166,7 +2176,7 @@ static void player_handle_powerup_equipment(long player_index, long equipment_in
 		{
 			short player_powerup_type;
 
-			switch (definition->equipment.powerup_type)
+			switch (equipment_definition->equipment.powerup_type)
 			{
 			case _equipment_powerup_active_camouflage:
 				player_powerup_type = _player_powerup_active_camouflage;
@@ -2179,7 +2189,7 @@ static void player_handle_powerup_equipment(long player_index, long equipment_in
 				break;
 			}
 
-			picked_up = player_handle_powerup(player_index, player_powerup_type, duration);
+			picked_up = player_handle_powerup(player_index, player_powerup_type, duration_in_ticks);
 
 			if (picked_up && player_powerup_type == _player_powerup_active_camouflage)
 			{
@@ -2350,7 +2360,7 @@ static void player_update_powerups(long player_index)
 	{
 		if (player->powerup_durations[powerup_type] > 0)
 		{
-			player->powerup_durations[powerup_type]--;
+			player->powerup_durations[powerup_type] -= 1;
 
 			if (player->powerup_durations[powerup_type] == 0)
 			{

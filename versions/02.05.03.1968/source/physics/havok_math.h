@@ -11,20 +11,42 @@
 
 #include "physics/havok_base.h"
 
+#include <hkbase/config/hkConfigSimd.h>
+
 #include <float.h>
 #include <math.h>
+#if HK_CONFIG_SIMD == HK_CONFIG_SIMD_ENABLED
 #include <xmmintrin.h>
+#endif
 
 /* ---------- constants */
 
+#define HK_FPU_VECTOR4_INL HK_INCLUDE_PATH "hkmath2/linear/impl/hkFpuVector4.inl"
+
+/* The bits of compareLessThan4: those of movmskps, or in the order of the components. */
 enum
 {
-	HK_VECTOR3_COMPARE_MASK_XYZ = 7
+#if HK_CONFIG_SIMD == HK_CONFIG_SIMD_ENABLED
+	HK_VECTOR3_COMPARE_MASK_X = 1,
+	HK_VECTOR3_COMPARE_MASK_Y = 2,
+	HK_VECTOR3_COMPARE_MASK_Z = 4,
+	HK_VECTOR3_COMPARE_MASK_W = 8,
+#else
+	HK_VECTOR3_COMPARE_MASK_X = 8,
+	HK_VECTOR3_COMPARE_MASK_Y = 4,
+	HK_VECTOR3_COMPARE_MASK_Z = 2,
+	HK_VECTOR3_COMPARE_MASK_W = 1,
+#endif
+	HK_VECTOR3_COMPARE_MASK_XYZ = HK_VECTOR3_COMPARE_MASK_X | HK_VECTOR3_COMPARE_MASK_Y | HK_VECTOR3_COMPARE_MASK_Z
 };
 
 /* ---------- types */
 
+#if HK_CONFIG_SIMD == HK_CONFIG_SIMD_ENABLED
 typedef __m128 hkQuadReal;
+#else
+typedef hkReal hkSimdReal;
+#endif
 
 /* ---------- code */
 
@@ -35,6 +57,11 @@ namespace hkMath
 	inline hkReal fabs(hkReal r)
 	{
 		return ::fabsf(r);
+	}
+
+	inline hkReal sqrt(hkReal r)
+	{
+		return ::sqrtf(r);
 	}
 
 	inline hkReal acos(hkReal r)
@@ -54,6 +81,8 @@ namespace hkMath
 }
 
 /* ---------- classes */
+
+#if HK_CONFIG_SIMD == HK_CONFIG_SIMD_ENABLED
 
 class hkSimdReal
 {
@@ -90,9 +119,13 @@ private:
 	hkQuadReal m_real;
 };
 
+#endif
+
 class hkMatrix3;
 class hkRotation;
 class hkTransform;
+
+#if HK_CONFIG_SIMD == HK_CONFIG_SIMD_ENABLED
 
 class hkVector4
 {
@@ -236,6 +269,188 @@ private:
 	hkQuadReal m_quad;
 };
 
+#else
+
+class hkVector4
+{
+public:
+	HK_FORCE_INLINE hkVector4()
+	{
+	}
+
+	HK_FORCE_INLINE hkVector4(hkReal a, hkReal b, hkReal c, hkReal d = 0) :
+		x(a),
+		y(b),
+		z(c),
+		w(d)
+	{
+	}
+
+	HK_FORCE_INLINE hkVector4(hkVector4 const &v)
+	{
+		*this = v;
+	}
+
+	HK_FORCE_INLINE void operator=(hkVector4 const &v)
+	{
+		x = v.x;
+		y = v.y;
+		z = v.z;
+		w = v.w;
+	}
+
+	HK_FORCE_INLINE void set(hkReal a, hkReal b, hkReal c, hkReal d = 0)
+	{
+		x = a;
+		y = b;
+		z = c;
+		w = d;
+	}
+
+	HK_FORCE_INLINE void setAll(hkReal a)
+	{
+		x = a;
+		y = a;
+		z = a;
+		w = a;
+	}
+
+	HK_FORCE_INLINE void setAll3(hkReal a)
+	{
+		x = a;
+		y = a;
+		z = a;
+		w = a;
+	}
+
+	HK_FORCE_INLINE void setZero4()
+	{
+		x = y = z = w = 0;
+	}
+
+	HK_FORCE_INLINE void add4(hkVector4 const &v)
+	{
+		x += v.x;
+		y += v.y;
+		z += v.z;
+		w += v.w;
+	}
+
+	HK_FORCE_INLINE void setAdd4(hkVector4 const &v0, hkVector4 const &v1)
+	{
+		x = v0.x + v1.x;
+		y = v0.y + v1.y;
+		z = v0.z + v1.z;
+		w = v0.w + v1.w;
+	}
+
+	HK_FORCE_INLINE void sub4(hkVector4 const &v)
+	{
+		x -= v.x;
+		y -= v.y;
+		z -= v.z;
+		w -= v.w;
+	}
+
+	HK_FORCE_INLINE void setSub4(hkVector4 const &v0, hkVector4 const &v1)
+	{
+		x = v0.x - v1.x;
+		y = v0.y - v1.y;
+		z = v0.z - v1.z;
+		w = v0.w - v1.w;
+	}
+
+	HK_FORCE_INLINE void mul4(hkSimdReal r)
+	{
+		x *= r;
+		y *= r;
+		z *= r;
+		w *= r;
+	}
+
+	HK_FORCE_INLINE void setMul4(hkSimdReal r, hkVector4 const &a)
+	{
+		x = r * a.x;
+		y = r * a.y;
+		z = r * a.z;
+		w = r * a.w;
+	}
+
+	void setMul3(hkMatrix3 const &a, hkVector4 const &b);
+
+	HK_FORCE_INLINE bool equals3(hkVector4 const &a, hkReal epsilon = 1e-3f) const
+	{
+		hkVector4 t;
+		t.setSub4(*this, a);
+		t.setAbs4(t);
+
+		hkVector4 epsilon_v;
+		epsilon_v.setAll3(epsilon);
+
+		int compare_mask = epsilon_v.compareLessThan4(t) & HK_VECTOR3_COMPARE_MASK_XYZ;
+		return compare_mask == 0;
+	}
+
+	HK_FORCE_INLINE int compareLessThan4(hkVector4 const &a) const
+	{
+		return
+			((x < a.x) * HK_VECTOR3_COMPARE_MASK_X) |
+			((y < a.y) * HK_VECTOR3_COMPARE_MASK_Y) |
+			((z < a.z) * HK_VECTOR3_COMPARE_MASK_Z) |
+			((w < a.w) * HK_VECTOR3_COMPARE_MASK_W);
+	}
+
+	HK_FORCE_INLINE void setNeg4(hkVector4 const &v)
+	{
+		x = -v.x;
+		y = -v.y;
+		z = -v.z;
+		w = -v.w;
+	}
+
+	HK_FORCE_INLINE void setAbs4(hkVector4 const &v)
+	{
+		x = hkMath::fabs(v.x);
+		y = hkMath::fabs(v.y);
+		z = hkMath::fabs(v.z);
+		w = hkMath::fabs(v.w);
+	}
+
+	HK_FORCE_INLINE void _setTransformedPos(hkTransform const &a, hkVector4 const &b);
+
+	HK_FORCE_INLINE hkSimdReal dot3(hkVector4 const &a) const
+	{
+		return (x * a.x) + (y * a.y) + (z * a.z);
+	}
+
+	HK_FORCE_INLINE hkSimdReal length3() const
+	{
+		return hkMath::sqrt((x * x) + (y * y) + (z * z));
+	}
+
+	HK_FORCE_INLINE hkReal &operator()(int i)
+	{
+		HK_ASSERT(HK_FPU_VECTOR4_INL, 434, i>=0 && i<4);
+		return (&x)[i];
+	}
+
+	HK_FORCE_INLINE hkReal const &operator()(int i) const
+	{
+		HK_ASSERT(HK_FPU_VECTOR4_INL, 440, i>=0 && i<4);
+		return (&x)[i];
+	}
+
+	static HK_FORCE_INLINE hkVector4 const &getZero();
+
+private:
+	hkReal HK_ALIGNED_VARIABLE(x, 16);
+	hkReal y;
+	hkReal z;
+	hkReal w;
+};
+
+#endif
+
 extern hkVector4 const hkVector4Zero;
 
 inline hkVector4 const &hkVector4::getZero()
@@ -261,6 +476,11 @@ public:
 	}
 
 	HK_FORCE_INLINE hkReal &operator()(int row, int column)
+	{
+		return getColumn(column)(row);
+	}
+
+	HK_FORCE_INLINE hkReal const &operator()(int row, int column) const
 	{
 		return getColumn(column)(row);
 	}
@@ -361,6 +581,12 @@ public:
 	{
 	}
 
+	HK_FORCE_INLINE hkTransform(hkRotation const &rotation, hkVector4 const &translation) :
+		m_rotation(rotation),
+		m_translation(translation)
+	{
+	}
+
 	HK_FORCE_INLINE hkVector4 &getTranslation()
 	{
 		return m_translation;
@@ -369,6 +595,12 @@ public:
 	HK_FORCE_INLINE hkVector4 const &getTranslation() const
 	{
 		return m_translation;
+	}
+
+	/* The fourth column is the translation. */
+	HK_FORCE_INLINE hkReal const &operator()(int row, int column) const
+	{
+		return m_rotation(row, column);
 	}
 
 	HK_FORCE_INLINE void setTranslation(hkVector4 const &translation)
@@ -391,6 +623,8 @@ private:
 	hkVector4 m_translation;
 };
 
+#if HK_CONFIG_SIMD == HK_CONFIG_SIMD_ENABLED
+
 inline void hkVector4::_setTransformedPos(hkTransform const &a, hkVector4 const &b)
 {
 	hkRotation const r = a.getRotation();
@@ -403,6 +637,23 @@ inline void hkVector4::_setTransformedPos(hkTransform const &a, hkVector4 const 
 
 	m_quad = _mm_add_ps(_mm_add_ps(r0, r1), _mm_add_ps(r2, a.getTranslation().m_quad));
 }
+
+#else
+
+inline void hkVector4::_setTransformedPos(hkTransform const &a, hkVector4 const &b)
+{
+	hkReal b0 = b(0);
+	hkReal b1 = b(1);
+	hkReal b2 = b(2);
+	hkVector4 &d = *this;
+
+	d(0) = a(0, 0) * b0 + a(0, 1) * b1 + a(0, 2) * b2 + a(0, 3);
+	d(1) = a(1, 0) * b0 + a(1, 1) * b1 + a(1, 2) * b2 + a(1, 3);
+	d(2) = a(2, 0) * b0 + a(2, 1) * b1 + a(2, 2) * b2 + a(2, 3);
+	d(3) = 0;
+}
+
+#endif
 
 /* The w of the position is the radius. */
 class hkSphere
@@ -460,7 +711,7 @@ class hkAabbUtil
 public:
 	static void calcAabb(hkTransform const &localToWorld, hkReal const *vertexArray, int numVertices, int striding, hkAabb &aabbOut);
 
-	static HK_FORCE_INLINE void calcAabb(hkTransform const &localToWorld, hkVector4 const &halfExtents, hkVector4 const &center, hkReal extraRadius, hkAabb &aabbOut)
+	static inline void calcAabb(hkTransform const &localToWorld, hkVector4 const &halfExtents, hkVector4 const &center, hkReal extraRadius, hkAabb &aabbOut)
 	{
 		hkVector4 transformedX;
 		transformedX.setMul4(halfExtents(0), localToWorld.getRotation().getColumn(0));

@@ -1,14 +1,14 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "physics/havok_math.h"
+#include "physics/havok_sdk_shapes.h"
 #include "cache/cache_files.h"
 #include "math/color_math.h"
 #include "math/real_math.h"
 #include "models/model_definitions.h"
 #include "objects/object_definitions.h"
 #include "objects/objects.h"
-#include "physics/havok_math.h"
-#include "physics/havok_sdk_shapes.h"
 #include "physics/havok_utilities.h"
 #include "physics/physics_model_definitions.h"
 #include "physics/physics_models.h"

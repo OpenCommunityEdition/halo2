@@ -77,4 +77,8 @@ private:
 	tag_header m_header;
 };
 
+/* ---------- prototypes */
+
+bool tag_file_checksum(unsigned long group_tag, char const *name, unsigned long *out_checksum);
+
 #endif // __SINGLE_TAG_FILE_H__

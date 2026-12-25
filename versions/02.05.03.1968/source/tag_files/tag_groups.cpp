@@ -18,6 +18,7 @@
 #include "memory/data.h"
 #include "memory/hashtable.h"
 #include "scenario/scenario.h"
+#include "tag_files/tag_field_values.h"
 #include "tag_files/tag_files.h"
 #include "tag_files/tag_group_list.h"
 #include "tag_files/tag_group_loading.h"
@@ -120,10 +121,6 @@ struct string_id_constant
 /* ---------- prototypes */
 
 #ifdef TAG_BUILD
-real tag_field_get_real(tag_field const *field, void const *address, long index, bool fatal);
-void tag_field_set_real(tag_field const *field, void *address, long index, real value, bool fatal);
-void tag_field_get_color(tag_field const *field, void const *address, real_argb_color *color, bool fatal);
-void tag_field_set_color(tag_field const *field, void *address, real_argb_color const *color, bool fatal);
 extern "C" unsigned long adler32(unsigned long adler, byte const *buffer, unsigned int size);
 
 static void string_id_initialize(void);
@@ -141,7 +138,6 @@ static long find_tag_instance(unsigned long group_tag, char const *name);
 static bool group_postprocess_tag(long tag_index, bool for_editing);
 static tag_block *tag_block_index_resolve_recursive(tag_block *block, tag_field const *field, void const *block_index_reference);
 static tag_block *tag_block_index_resolve_recursive_with_reference(tag_block *block, tag_field const *field, void const *block_index_reference, tag_block *parent_block, long depth, long *reference_depth, long *best_depth, bool *found_reference);
-bool tag_field_matches_block_definition(tag_field const *field, tag_block_definition const *block_definition, bool fatal);
 static void tag_block_indexes_adjust_recursive(tag_block *block, long tag_index, tag_block *adjusted_block, long *new_indexes, long count);
 static bool resolve_recursive_tag_references(unsigned long parent_group_tag, char const *parent_name, tag_block_definition const *definition, tag_block *block, unsigned long flags);
 static bool resolve_recursive_tag_reference(unsigned long parent_group_tag, char const *parent_name, tag_reference_definition const *definition, tag_reference *reference, unsigned long flags);

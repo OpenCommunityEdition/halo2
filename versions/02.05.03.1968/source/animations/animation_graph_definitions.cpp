@@ -678,7 +678,7 @@ void c_animation2_rig_definition::animation_get_node_orientations(long animation
 			{
 				if (compressed)
 				{
-					approximate_quaternion_decompress_6byte_renormalized((compressed_quaternion_6byte *)((compressed_quaternion_8byte *)(data_floor + ((animation_compressed_data_header *)data_floor)->rotation_default_data_offset) + (animation_node_index - adjusted_rotation_node_index)), &orientation->rotation);
+					approximate_quaternion_decompress_6byte_renormalized((compressed_quaternion_6byte *)((compressed_quaternion_8byte *)(data_floor + ((animation_compression_table_of_contents *)data_floor)->rotation_first_frame_data_offset) + (animation_node_index - adjusted_rotation_node_index)), &orientation->rotation);
 				}
 				else
 				{

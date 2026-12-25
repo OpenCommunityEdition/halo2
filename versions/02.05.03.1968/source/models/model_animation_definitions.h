@@ -36,6 +36,15 @@ enum
 	NUMBER_OF_ANIMATION_COMPRESSION_SETTINGS
 };
 
+/* animation_graph_node.flags */
+enum
+{
+	_animation_graph_node_ball_socket_bit = 0,
+	_animation_graph_node_hinge_bit,
+	_animation_graph_node_no_movement_bit,
+	NUMBER_OF_ANIMATION_GRAPH_NODE_FLAGS
+};
+
 /* ---------- forward declarations */
 
 enum string_id;
@@ -95,18 +104,18 @@ struct animation_frame_info_xyz_translation_yaw_rotation
 };
 
 /* Starts the compressed data; the offsets count from here. */
-struct animation_compressed_data_header
+struct animation_compression_table_of_contents
 {
-	long rotation_keyframe_frame_indices_offset;
-	long rotation_default_data_offset;
+	long rotation_keyframe_indices_offset;
+	long rotation_first_frame_data_offset;
 	long rotation_keyframe_data_offset;
-	long translation_keyframe_info_offset;
-	long translation_keyframe_frame_indices_offset;
-	long translation_default_data_offset;
+	long translation_keyframe_node_info_offset;
+	long translation_keyframe_indices_offset;
+	long translation_first_frame_data_offset;
 	long translation_keyframe_data_offset;
-	long scale_keyframe_info_offset;
-	long scale_keyframe_frame_indices_offset;
-	long scale_default_data_offset;
+	long scale_keyframe_node_info_offset;
+	long scale_keyframe_indices_offset;
+	long scale_first_frame_data_offset;
 	long scale_keyframe_data_offset;
 	unsigned long rotation_keyframe_info[1];
 };

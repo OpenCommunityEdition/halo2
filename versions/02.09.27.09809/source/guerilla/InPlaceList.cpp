@@ -141,9 +141,9 @@ void CComboEdit::OnKeyUp(UINT nChar, UINT nRepCnt, UINT nFlags)
 
 CInPlaceList::CInPlaceList(CWnd* pParent, CRect& rect, DWORD dwStyle, UINT nID, int nRow, int nColumn, CStringArray& Items, CString sInitText, UINT nFirstChar, CInPlaceListTextProc text_procedure) :
 	m_rect(rect),
-	m_string_list(NULL),
 	m_text_procedure(text_procedure)
 {
+	m_string_list = NULL;
 	m_nNumLines = 4;
 	m_sInitText = sInitText;
 	m_nRow = nRow;
@@ -201,7 +201,7 @@ CInPlaceList::CInPlaceList(CWnd* pParent, CRect& rect, DWORD dwStyle, UINT nID, 
 	}
 
 	// Subclass the combobox edit control if style includes CBS_DROPDOWN
-	if ((dwStyle & CBS_DROPDOWNLIST) == CBS_DROPDOWNLIST || (int)nFirstChar < 0)
+	if ((dwStyle & CBS_DROPDOWNLIST) == CBS_DROPDOWNLIST || (nFirstChar & 0x80000000))
 	{
 		m_edit.SubclassDlgItem(IDC_COMBOEDIT, this);
 		m_bDroppedDown = true;
@@ -243,9 +243,9 @@ CInPlaceList::CInPlaceList(CWnd* pParent, CRect& rect, DWORD dwStyle, UINT nID, 
 
 CInPlaceList::CInPlaceList(CWnd* pParent, CRect& rect, DWORD dwStyle, UINT nID, int nRow, int nColumn, CInPlaceStringList* string_list, int selected_index, UINT nFirstChar, CInPlaceListTextProc text_procedure) :
 	m_rect(rect),
-	m_string_list(string_list),
 	m_text_procedure(text_procedure)
 {
+	m_string_list = string_list;
 	m_nNumLines = 20;
 	m_sInitText = m_string_list->get_string(selected_index);
 	m_nRow = nRow;
@@ -303,7 +303,7 @@ CInPlaceList::CInPlaceList(CWnd* pParent, CRect& rect, DWORD dwStyle, UINT nID, 
 	}
 
 	// Subclass the combobox edit control if style includes CBS_DROPDOWN
-	if ((dwStyle & CBS_DROPDOWNLIST) == CBS_DROPDOWNLIST || (int)nFirstChar < 0)
+	if ((dwStyle & CBS_DROPDOWNLIST) == CBS_DROPDOWNLIST || (nFirstChar & 0x80000000))
 	{
 		m_edit.SubclassDlgItem(IDC_COMBOEDIT, this);
 		m_bDroppedDown = true;

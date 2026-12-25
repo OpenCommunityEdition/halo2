@@ -203,7 +203,7 @@ void render_cell_data(CDC* dc, CRect const& cell_rect, long row, long column, fi
 						{
 							real_argb_color color;
 
-							tag_field_get_color(field->field, data, &color, false);
+							tag_field_get_color(field->field, data, &color);
 							dc->FillSolidRect(button_rect, RGB(color.red * 255.0f + 0.5f, color.green * 255.0f + 0.5f, color.blue * 255.0f + 0.5f));
 						}
 						else

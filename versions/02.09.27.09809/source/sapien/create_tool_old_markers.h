@@ -19,6 +19,7 @@ enum
 	_marker_plane_xy,
 	_marker_plane_yz,
 	_marker_plane_zx,
+	_marker_horizontal_plane,
 	NUMBER_OF_MARKERS
 };
 

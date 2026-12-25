@@ -14,6 +14,12 @@
 #define UTILITY_WRAPPERS_H "..\\..\\source\\sapien\\utility_wrappers.h"
 #endif
 
+enum e_iterator_direction
+{
+	_iterator_direction_forward = 0,
+	_iterator_direction_backward
+};
+
 /* ---------- types */
 
 /* A dynamic_array whose elements have a type. Constructors and destructors of the elements are not called. */
@@ -103,6 +109,52 @@ struct dynamic_array_wrapper : public dynamic_array
 	{
 		dynamic_array_delete_element(this, iter - begin());
 	}
+};
+
+/* Goes through the flags of a vector that are set: next() is called before each of them. */
+template<typename t_bit_vector>
+class set_flag_iterator
+{
+public:
+	set_flag_iterator(t_bit_vector const &new_flags, long new_direction = _iterator_direction_forward) :
+		index(NONE),
+		flags(&new_flags),
+		direction(new_direction)
+	{
+	}
+
+	void reset()
+	{
+		index = NONE;
+	}
+
+	long get_index() const
+	{
+		return index;
+	}
+
+	bool next()
+	{
+		switch (direction)
+		{
+		case _iterator_direction_forward:
+			index = flags->next_set_flag(index);
+			break;
+		case _iterator_direction_backward:
+			index = flags->prev_set_flag(index);
+			break;
+		default:
+			match_unreachable(UTILITY_WRAPPERS_H, 244);
+			break;
+		}
+
+		return index != NONE;
+	}
+
+private:
+	long index;
+	t_bit_vector const *flags;
+	long direction;
 };
 
 #endif // __UTILITY_WRAPPERS_H__

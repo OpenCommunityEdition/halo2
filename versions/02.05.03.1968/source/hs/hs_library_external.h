@@ -37,14 +37,11 @@ void hs_object_teleport(long object_index, short flag_index);
 void hs_object_set_facing(long object_index, short flag_index);
 void hs_object_set_shield(long object_index, real shield);
 void hs_object_set_permutation(long object_index, char const *region_name, char const *permutation_name);
-void hs_object_set_region_state(long object_index, char const *region_name_id, short model_state);
+void hs_object_set_region_state(long object_index, char const *region_name, short model_state);
 bool hs_objects_can_see_object(long object_list_index, long object_index, real degrees);
 bool hs_objects_can_see_flag(long object_list_index, short flag_index, real degrees);
 real hs_objects_distance_to_object(long object_list_index, long target_object_index);
 real hs_objects_distance_to_flag(long object_list_index, short flag_index);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
 bool hs_trigger_volume_test_objects(short trigger_volume_index, long object_list_index, bool and);
 bool hs_unit_can_see_object(long unit_index, long object_index, real degrees);
 bool hs_unit_can_see_flag(long unit_index, short flag_index, real degrees);

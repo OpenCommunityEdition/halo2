@@ -665,7 +665,7 @@ bool c_network_observer::channel_should_send_packet(
 				}
 				else
 				{
-					match_unreachable(THIS_FILE, 816);
+					match_unreachable(THIS_FILE, 793);
 				}
 			}
 			else if (immediate_data_available)
@@ -1545,8 +1545,7 @@ void c_network_observer::update_observer_connection_state(
 				}
 				break;
 			default:
-				match_unreachable(THIS_FILE, 2015);
-				break;
+				match_unreachable(THIS_FILE, 1992);
 			}
 		}
 		else
@@ -2374,7 +2373,7 @@ real c_network_observer::packet_rate_increase(
 	for (long packet_rate_index = packet_rate_steps - 1; packet_rate_index >= 0; packet_rate_index--)
 	{
 		real possible_rate = maximum_packet_rate * m_configuration->packet_rate_multipliers[packet_rate_index];
-		if (possible_rate > packet_rate && new_packet_rate > possible_rate)
+		if (possible_rate > packet_rate && possible_rate < new_packet_rate)
 		{
 			new_packet_rate = possible_rate;
 		}
@@ -2638,7 +2637,11 @@ void c_network_observer::handle_connect_request(
 
 	if (refuse_reason == _network_connect_refuse_reason_none)
 	{
-		long address_platform = 0;
+#ifdef _XBOX
+		long address_platform = _transport_platform_xbox;
+#else
+		long address_platform = _transport_platform_pc;
+#endif
 		bool found = false;
 		s_transport_secure_address incoming_secure_address;
 		s_transport_secure_key incoming_secure_key;
@@ -4825,7 +4828,7 @@ void c_network_observer::stream_expansion_decide_state(
 			stream_backoff(observer_index, true);
 			break;
 		default:
-			match_unreachable(THIS_FILE, 5897);
+			match_unreachable(THIS_FILE, 5842);
 			break;
 		}
 	}
@@ -4870,7 +4873,7 @@ void c_network_observer::stream_expansion_decide_state(
 	}
 	else
 	{
-		match_unreachable(THIS_FILE, 5942);
+		match_unreachable(THIS_FILE, 5887);
 	}
 }
 

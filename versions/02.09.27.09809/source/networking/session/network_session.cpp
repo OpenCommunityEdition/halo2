@@ -204,8 +204,8 @@ bool c_network_session::initialize_session(
 	m_session_transmitted_parameters.update_number = NONE;
 
 	m_local_state = _network_session_state_none;
-	m_local_session_membership_update_number = 0;
 	m_local_peer_index = NONE;
+	m_local_session_membership_update_number = 0;
 	csmemset(m_local_peer_state, 0, sizeof(m_local_peer_state));
 	csmemset(m_local_user_player_add, 0, sizeof(m_local_user_player_add));
 	m_local_connection_identifier = 0;
@@ -343,8 +343,6 @@ long c_network_session::get_session_membership_update_number() const
 
 long c_network_session::get_local_session_membership_update_number() const
 {
-	match_assert(THIS_FILE, 1193, established());
-
 	return m_local_session_membership_update_number;
 }
 
@@ -670,7 +668,7 @@ s_player_identifier const *c_network_session::get_countdown_delayed_culprit() co
 		{
 			match_vassert(
 				THIS_FILE,
-				2200,
+				2196,
 				csmemcmp(&m_session_parameters.countdown_delayed_culprit, g_zero_buffer, sizeof(m_session_parameters.countdown_delayed_culprit)) == 0,
 				"memcmp(&m_session_parameters.countdown_delayed_culprit, g_zero_buffer, sizeof(m_session_parameters.countdown_delayed_culprit))==0");
 		}
@@ -1110,7 +1108,7 @@ bool c_network_matchmaking_composition::remove_squad(
 
 				match_vassert(
 					THIS_FILE,
-					12285,
+					12170,
 					csmemcmp(&m_squad_nonces[new_squad_index], &original_matchmaking_composition.m_squad_nonces[original_squad_index], sizeof(original_matchmaking_composition.m_squad_nonces[original_squad_index])) == 0,
 					"memcmp(&m_squad_nonces[new_squad_index], &original_matchmaking_composition.m_squad_nonces[original_squad_index], sizeof(original_matchmaking_composition.m_squad_nonces[original_squad_index]))==0");
 
@@ -1395,7 +1393,7 @@ void c_network_election_decision_manipulator::remove_connected_peer(
 {
 	long peer_index = find_peer(secure_address);
 
-	match_assert(THIS_FILE, 12579, is_connected_peer(secure_address));
+	match_assert(THIS_FILE, 12464, is_connected_peer(secure_address));
 
 	if (peer_index != NONE)
 	{
@@ -1605,7 +1603,7 @@ bool c_network_session::join_allowed_by_privacy() const
 		allowed_by_privacy = false;
 		break;
 	default:
-		match_unreachable(THIS_FILE, 3714);
+		match_unreachable(THIS_FILE, 3710);
 		break;
 	}
 
@@ -2703,7 +2701,7 @@ bool c_network_session::leader_request_parameters_set_playlist_name(wchar_t cons
 {
 	bool result = false;
 
-	match_assert(THIS_FILE, 2794, playlist_name!=NULL);
+	match_assert(THIS_FILE, 2790, playlist_name!=NULL);
 
 	if (established() && is_leader())
 	{
@@ -2877,7 +2875,7 @@ bool c_network_session::leader_request_parameters_set_privacy_mode(long privacy_
 {
 	bool result = false;
 
-	match_assert(THIS_FILE, 2997, privacy_mode>=0 && privacy_mode<k_network_game_privacy_count);
+	match_assert(THIS_FILE, 2993, privacy_mode>=0 && privacy_mode<k_network_game_privacy_count);
 
 	if (established() && is_leader())
 	{
@@ -5593,7 +5591,7 @@ void c_network_session::initiate_leave_protocol(bool disconnect_immediately)
 			}
 			break;
 		default:
-			match_unreachable(THIS_FILE, 1029);
+			match_unreachable(THIS_FILE, 1027);
 			break;
 		}
 	}
@@ -6597,7 +6595,7 @@ bool c_network_session::handle_peer_establish(
 	match_assert(THIS_FILE, 6433, !disconnected());
 	match_vassert(
 		THIS_FILE,
-		6438,
+		6434,
 		csmemcmp(message, &m_session_id, sizeof(m_session_id)) == 0,
 		"memcmp(message, &m_session_id, sizeof(m_session_id))==0");
 
@@ -8573,12 +8571,12 @@ bool c_network_session::handle_election(
 	bool ignore_message = false;
 	bool send_host_reestablish = false;
 
-	match_assert(THIS_FILE, 6510, incoming_address);
-	match_assert(THIS_FILE, 6511, message);
-	match_assert(THIS_FILE, 6512, refuse_reason);
-	match_assert(THIS_FILE, 6513, alternate_host_valid);
-	match_assert(THIS_FILE, 6514, alternate_host_address);
-	match_assert(THIS_FILE, 6516, *refuse_reason==_network_election_refuse_reason_none);
+	match_assert(THIS_FILE, 6506, incoming_address);
+	match_assert(THIS_FILE, 6507, message);
+	match_assert(THIS_FILE, 6508, refuse_reason);
+	match_assert(THIS_FILE, 6509, alternate_host_valid);
+	match_assert(THIS_FILE, 6510, alternate_host_address);
+	match_assert(THIS_FILE, 6512, *refuse_reason==_network_election_refuse_reason_none);
 
 	if (disconnected() || dead())
 	{
@@ -8657,7 +8655,7 @@ bool c_network_session::handle_election(
 		}
 	}
 
-	match_assert(THIS_FILE, 6621, desire_election || ignore_message || *refuse_reason!=_network_election_refuse_reason_none);
+	match_assert(THIS_FILE, 6617, desire_election || ignore_message || *refuse_reason!=_network_election_refuse_reason_none);
 
 	if (desire_election && m_local_state != _network_session_state_election)
 	{
@@ -8667,7 +8665,7 @@ bool c_network_session::handle_election(
 	if (desire_election)
 	{
 		s_local_state_data_election *state_data = &m_local_state_data.election;
-		match_assert(THIS_FILE, 6634, m_local_state==_network_session_state_election);
+		match_assert(THIS_FILE, 6630, m_local_state==_network_session_state_election);
 
 		if (incoming_peer_index != NONE && incoming_peer_index != m_local_peer_index)
 		{
@@ -8850,7 +8848,7 @@ bool c_network_session::handle_election(
 	}
 	else
 	{
-		match_assert(THIS_FILE, 6848, !is_host()||(incoming_peer_index==NONE));
+		match_assert(THIS_FILE, 6844, !is_host()||(incoming_peer_index==NONE));
 	}
 
 	if (handled_message)

@@ -255,6 +255,8 @@ class hkSphereShape :
 	public hkConvexShape
 {
 public:
+	hkSphereShape(hkReal radius);
+
 	hkSphereShape(bool finish) :
 		hkConvexShape(finish)
 	{
@@ -281,6 +283,8 @@ class hkCapsuleShape :
 	public hkConvexShape
 {
 public:
+	hkCapsuleShape(hkVector4 const &vertexA, hkVector4 const &vertexB, hkReal radius);
+
 	hkCapsuleShape(bool finish) :
 		hkConvexShape(finish)
 	{
@@ -458,6 +462,8 @@ public:
 	HK_DECLARE_NONVIRTUAL_CLASS_ALLOCATOR(HK_MEMORY_CLASS_CDINFO, hkTransformShape);
 #pragma pop_macro("HK_ASSERT")
 
+	hkTransformShape(hkShape const *childShape);
+
 	hkTransformShape(bool finish) :
 		hkShape()
 	{
@@ -474,6 +480,11 @@ public:
 	hkShape const *getChildShape() const
 	{
 		return m_childShape;
+	}
+
+	hkTransform &getTransform()
+	{
+		return m_transform;
 	}
 
 	void getAabb(hkTransform const &localToWorld, hkReal tolerance, hkAabb &out) const;

@@ -12,6 +12,14 @@
 
 class hkShape;
 
+/* ---------- constants */
+
+enum
+{
+	k_character_physics_dead_size = 0,
+	k_character_physics_sentinel_size = 0
+};
+
 /* ---------- types */
 
 struct s_character_physics_ground_definition
@@ -91,6 +99,9 @@ struct s_character_physics_definition
 
 /* ---------- prototypes */
 
+#ifdef TAG_BUILD
+bool character_physics_definition_postprocess(long tag_index, s_character_physics_definition *character_physics_definition, bool for_runtime);
+#endif
 void character_physics_definition_fixup(s_character_physics_definition *character_physics_definition);
 hkShape const *character_physics_definition_get_shape(s_character_physics_definition const *character_physics_definition, s_character_physics_definition::e_shape_type type);
 

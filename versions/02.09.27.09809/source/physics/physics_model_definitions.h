@@ -199,6 +199,7 @@ class c_capsule_shape :
 public:
 	c_capsule_shape(bool finish);
 	c_capsule_shape(bool finish, void *user_data);
+	c_capsule_shape(hkVector4 const &vertex_a, hkVector4 const &vertex_b, hkReal radius);
 
 	virtual ~c_capsule_shape()
 	{

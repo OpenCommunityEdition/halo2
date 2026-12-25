@@ -15,6 +15,7 @@ enum
 /* ---------- forward declarations */
 
 struct s_tag_file_index_builder;
+struct file_last_modification_date;
 
 /* ---------- prototypes */
 
@@ -23,6 +24,7 @@ void tag_files_xbox_unload_index_file(void);
 char const *tag_files_xbox_long_name_to_short_name(unsigned long group_tag, char const *long_name);
 bool tag_files_xbox_synchronize_xbox_with_pc(unsigned long flags);
 #ifndef _XBOX
+bool tag_files_xbox_get_last_modification_date(unsigned long group_tag, char const *long_name, file_last_modification_date *date);
 bool tag_files_xbox_synchronize_xbox_with_pc_custom(unsigned long flags, s_tag_file_index_builder *index_builder);
 void xsync_get_directory(char *directory);
 #endif

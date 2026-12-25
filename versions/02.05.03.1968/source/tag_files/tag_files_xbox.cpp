@@ -78,15 +78,74 @@ struct s_miscellaneous_file
 
 /* ---------- globals */
 
+static void *xbox_tag_file_index = NULL;
+static tag_file_index_accelerator *xbox_tag_file_index_accelerator = NULL;
+static file_last_modification_date xbox_tag_file_index_last_modification_date;
 static char const temporary_scenario_directory[] = "temp_scenario";
 
 /* ---------- prototypes */
 
-static inline bool tag_file_is_temporary(tag_file_index_file const *file);
+static bool xsync_reject_path(unsigned long group_tag, char const *name);
 static long check_for_multiple_targets(char *targets, long maximum_target_count, long target_name_size);
 bool tag_files_xbox_synchronize_xbox_with_pc_internal(unsigned long flags, bool dont_ask, char *index_file_name, s_tag_file_index_builder *index_builder, char *xbox_name);
 
 /* ---------- public code */
+
+void tag_files_xbox_load_index_file(void)
+{
+	xbox_tag_file_index = tag_file_index_load(XBOX_INDEX_FILE_NAME);
+
+	if (xbox_tag_file_index)
+	{
+		file_reference reference;
+
+		file_reference_create_from_path(&reference, XBOX_INDEX_FILE_NAME, false);
+		file_get_last_modification_date(&reference, &xbox_tag_file_index_last_modification_date);
+		xbox_tag_file_index_accelerator = tag_file_index_accelerator_new(xbox_tag_file_index);
+	}
+	else
+	{
+		error(_error_silent, "### COULD NOT LOAD TAG INDEX FILE %s", XBOX_INDEX_FILE_NAME);
+	}
+}
+
+void tag_files_xbox_unload_index_file(void)
+{
+	if (xbox_tag_file_index)
+	{
+		tag_file_index_free(xbox_tag_file_index);
+		tag_file_index_accelerator_delete(xbox_tag_file_index_accelerator);
+		xbox_tag_file_index = NULL;
+	}
+}
+
+char const *tag_files_xbox_long_name_to_short_name(unsigned long group_tag, char const *long_name)
+{
+	char const *short_name = NULL;
+
+	if (xbox_tag_file_index)
+	{
+		short_name = tag_file_index_accelerator_lookup_short_filename(xbox_tag_file_index_accelerator, group_tag, long_name);
+	}
+
+	return short_name;
+}
+
+bool tag_files_xbox_get_last_modification_date(unsigned long group_tag, char const *long_name, file_last_modification_date *date)
+{
+	bool success = true;
+
+	if (xbox_tag_file_index)
+	{
+		success = tag_file_index_accelerator_lookup_last_modification_date(xbox_tag_file_index_accelerator, group_tag, long_name, date);
+	}
+
+	return success;
+}
+
+void tag_files_xbox_reload_changed_tags(void)
+{
+}
 
 /* The directory on the xbox that everything is copied to. */
 void xsync_get_directory(char *directory)
@@ -181,10 +240,10 @@ bool tag_files_xbox_synchronize_xbox_with_pc_custom(unsigned long flags, s_tag_f
 /* ---------- private code */
 
 /* Tags in the directory of the temporary scenario are never copied. */
-static inline bool tag_file_is_temporary(tag_file_index_file const *file)
+static bool xsync_reject_path(unsigned long group_tag, char const *name)
 {
-	return csstrnicmp(file->name, temporary_scenario_directory, sizeof(temporary_scenario_directory) - 1) == 0 &&
-		(file->name[sizeof(temporary_scenario_directory) - 1] == '\\' || file->name[sizeof(temporary_scenario_directory) - 1] == '/');
+	return csstrnicmp(name, temporary_scenario_directory, sizeof(temporary_scenario_directory) - 1) == 0 &&
+		(name[sizeof(temporary_scenario_directory) - 1] == '\\' || name[sizeof(temporary_scenario_directory) - 1] == '/');
 }
 
 static long check_for_multiple_targets(char *targets, long maximum_target_count, long target_name_size)
@@ -432,7 +491,7 @@ bool tag_files_xbox_synchronize_xbox_with_pc_internal(unsigned long flags, bool 
 					tag_file_indices_difference_new(&difference, old_index, new_index);
 					while (tag_file_indices_difference_next(&difference, &file))
 					{
-						if (!tag_file_is_temporary(&file))
+						if (!xsync_reject_path(file.group_tag, file.name))
 						{
 							total_file_count++;
 						}
@@ -441,7 +500,7 @@ bool tag_files_xbox_synchronize_xbox_with_pc_internal(unsigned long flags, bool 
 					tag_file_indices_difference_new(&difference, old_index, new_index);
 					while (tag_file_indices_difference_next(&difference, &file))
 					{
-						if (!tag_file_is_temporary(&file))
+						if (!xsync_reject_path(file.group_tag, file.name))
 						{
 							char local_name[XSYNC_LINE_LENGTH];
 							char short_name[XSYNC_LINE_LENGTH];

@@ -10925,6 +10925,10 @@ _tag_file_globals = 0x008B0108 tag_files.obj size:0x258
 
 # tag_files_xbox.obj
 _temporary_scenario_directory = 0x00759928 tag_files_xbox.obj size:0xE
+# tag_file_index.obj
+_tag_file_index_file_packet = 0x00880440 tag_file_index.obj size:0x14
+_global_tag_file_index = 0x00F013F0 tag_file_index.obj size:0x4
+outside 0x00825D60 tag_groups.obj ?string_id_constant_strings@@3PAUstring_id_constant@@A +0x630 in ?make_constant_strings@@YAXXZ
 
 # tag_groups.obj
 _k_2pi = 0x0073FE58 tag_groups.obj size:0x4
@@ -11087,6 +11091,15 @@ __warningHandler = 0x008A9C4C tif_warning.obj size:0x4
 
 # tiff_file.obj
 _tiff_errorbuf = 0x00F0CCF0 tiff_file.obj size:0x200
+# tag_files.obj
+_tag_header_byte_swap_codes = 0x008231F4 tag_files.obj size:0x34
+_tag_file_globals = 0x008B0108 tag_files.obj size:0x258
+
+# tag_files_xbox.obj
+_temporary_scenario_directory = 0x00759928 tag_files_xbox.obj size:0xE
+_xbox_tag_file_index = 0x00C5DB58 tag_files_xbox.obj size:0x4
+_xbox_tag_file_index_accelerator = 0x00C5DB5C tag_files_xbox.obj size:0x4
+_xbox_tag_file_index_last_modification_date = 0x00C5DB60 tag_files_xbox.obj size:0x8
 
 # tool_files_windows.obj
 _xbox_root_directory = 0x00880458 tool_files_windows.obj size:0x100
@@ -12753,3 +12766,19 @@ _g_true_color_indices = 0x007D9BC8 function_definitions.obj size:0x14
 # cseries_errors.obj
 ?error_count@?4??error_va@@YAXW4error_priority@@PBDPAD@Z@4JA = 0x008AB214 cseries_errors.obj size:0x4
 ?last_error_time@?4??error_va@@YAXW4error_priority@@PBDPAD@Z@4JA = 0x008AB218 cseries_errors.obj size:0x4
+# object_placement.obj
+_k_2pi = 0x007A5E7C object_placement.obj size:0x4
+_k_pi = 0x007A5E80 object_placement.obj size:0x4
+_k_half_pi = 0x007A5E84 object_placement.obj size:0x4
+_k_quarter_pi = 0x007A5E88 object_placement.obj size:0x4
+_k_one_over_root2 = 0x007A5E8C object_placement.obj size:0x4
+_k_cosine30 = 0x007A5E90 object_placement.obj size:0x4
+_k_sine30 = 0x007A5E94 object_placement.obj size:0x4
+_k_cosine45 = 0x00EF6CC4 object_placement.obj size:0x4
+_k_sine45 = 0x00EF6CC8 object_placement.obj size:0x4
+_k_cosine60 = 0x00EF6CCC object_placement.obj size:0x4
+_k_sine60 = 0x00EF6CD0 object_placement.obj size:0x4
+_k_full_circle = 0x00EF6CD4 object_placement.obj size:0x4
+_k_half_circle = 0x00EF6CD8 object_placement.obj size:0x4
+_k_quarter_circle = 0x00EF6CDC object_placement.obj size:0x4
+_k_eighth_circle = 0x00EF6CE0 object_placement.obj size:0x4

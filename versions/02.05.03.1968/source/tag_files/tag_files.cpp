@@ -332,4 +332,27 @@ void tag_file_get_path(unsigned long group_tag, char const *name, char *path)
 	file_reference_get_name(&reference, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), path);
 }
 
+bool tag_file_checksum(unsigned long group_tag, char const *name, unsigned long *out_checksum)
+{
+	bool success = false;
+	file_reference reference;
+
+	match_assert(THIS_FILE, 351, out_checksum);
+
+	if (tag_file_get_file_reference(&reference, group_tag, name) && file_exists(&reference))
+	{
+		c_single_tag_file file;
+
+		file.initialize();
+		if (file.open(group_tag, name, false, true, NULL))
+		{
+			*out_checksum = file.checksum();
+			success = true;
+		}
+		file.close();
+	}
+
+	return success;
+}
+
 #endif

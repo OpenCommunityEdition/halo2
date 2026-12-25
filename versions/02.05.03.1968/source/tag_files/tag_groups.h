@@ -610,6 +610,7 @@ void tag_block_indexes_adjust(long tag_index, tag_block *block, long *new_indexe
 
 /* string ids */
 string_id string_id_new(char const *string);
+void string_id_reset(void);
 unsigned int string_id_length(string_id id);
 void string_id_get_pointers(char ***strings, long *count);
 

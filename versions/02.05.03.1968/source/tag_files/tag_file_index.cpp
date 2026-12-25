@@ -51,17 +51,16 @@ struct tag_file_index_accelerator
 
 static int __cdecl tag_file_index_build_qsort_proc(void const *a, void const *b);
 static unsigned long tag_file_index_get_group_tag(file_reference const *reference);
-static unsigned long tag_file_index_hash_target_system_name(char const *target_system_name);
+static unsigned long build_target_system_identifier(char const *target_system_name);
 static tag_file_index_header const *tag_file_index_verify(void const *tag_file_index);
 static bool tag_file_index_group_matches(tag_group const *group, unsigned long group_tag);
-tag_file_index_accelerator *tag_file_index_accelerator_new(void const *tag_file_index);
-static void tag_file_index_accelerator_delete(tag_file_index_accelerator *accelerator);
-static unsigned long tag_file_index_accelerator_checksum(unsigned long group_tag, char const *name);
+static unsigned long tag_file_index_accelerator_checksum_name_and_group(unsigned long group_tag, char const *name);
 static tag_file_index_file const *tag_file_index_accelerator_lookup_file(tag_file_index_accelerator const *accelerator, unsigned long group_tag, char const *name);
-static char const *tag_file_index_accelerator_lookup_short_name(tag_file_index_accelerator const *accelerator, unsigned long group_tag, char const *name);
 static int __cdecl tag_file_index_accelerated_file_qsort_proc(tag_file_index_accelerated_file const *a, tag_file_index_accelerated_file const *b);
 
 /* ---------- globals */
+
+static void const *global_tag_file_index = NULL;
 
 static data_packet_field tag_file_index_file_packet_fields[] =
 {
@@ -267,7 +266,7 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 
 					if (old_index)
 					{
-						old_short_name = tag_file_index_accelerator_lookup_short_name(accelerator, group_tag, name);
+						old_short_name = tag_file_index_accelerator_lookup_short_filename(accelerator, group_tag, name);
 					}
 
 					if (old_short_name)
@@ -330,7 +329,7 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 		header->size = size;
 		header->version = TAG_FILE_INDEX_VERSION;
 		header->next_short_name_index = next_short_name_index;
-		header->target_system_hash = tag_file_index_hash_target_system_name(target_system_name);
+		header->target_system_hash = build_target_system_identifier(target_system_name);
 		system_unique_identifier_get(&header->creator_tag);
 
 		new_index = debug_realloc(buffer, size, 0, THIS_FILE, 378, NULL, NULL, NULL);
@@ -367,6 +366,24 @@ void tag_file_index_free(void const *tag_file_index)
 {
 	tag_file_index_verify(tag_file_index);
 	match_free(THIS_FILE, 399, (void *)tag_file_index);
+}
+
+long tag_file_index_size(void const *tag_file_index)
+{
+	tag_file_index_header const *header = tag_file_index_verify(tag_file_index);
+
+	return header ? header->size : NONE;
+}
+
+void tag_file_index_set(void const *tag_file_index)
+{
+	tag_file_index_verify(tag_file_index);
+	global_tag_file_index = tag_file_index;
+}
+
+void const *tag_file_index_get()
+{
+	return global_tag_file_index;
 }
 
 void tag_file_index_iterator_new(tag_file_index_iterator *iterator, void const *tag_file_index, unsigned long key_group_tag, char const *key_name, bool match_path_prefix)
@@ -442,7 +459,7 @@ bool tag_file_indices_creator_tags_equal(void const *index0, void const *index1)
 bool tag_file_indices_target_systems_equal(void const *tag_file_index, char const *target_system_name)
 {
 	tag_file_index_header const *header = tag_file_index_verify(tag_file_index);
-	unsigned long target_system_hash = tag_file_index_hash_target_system_name(target_system_name);
+	unsigned long target_system_hash = build_target_system_identifier(target_system_name);
 
 	bool equal;
 
@@ -561,7 +578,7 @@ static unsigned long tag_file_index_get_group_tag(file_reference const *referenc
 	return group_name_to_group_tag(extension);
 }
 
-static unsigned long tag_file_index_hash_target_system_name(char const *target_system_name)
+static unsigned long build_target_system_identifier(char const *target_system_name)
 {
 	unsigned long hash = 0;
 
@@ -635,7 +652,7 @@ tag_file_index_accelerator *tag_file_index_accelerator_new(void const *tag_file_
 			{
 				match_assert(THIS_FILE, 734, accelerator->file_count<MAXIMUM_TAG_FILES_PER_INDEX);
 
-				accelerator->files[accelerator->file_count].checksum = tag_file_index_accelerator_checksum(file.group_tag, file.name);
+				accelerator->files[accelerator->file_count].checksum = tag_file_index_accelerator_checksum_name_and_group(file.group_tag, file.name);
 				accelerator->files[accelerator->file_count].file = encoded_file;
 				accelerator->file_count++;
 				encoded_file = (tag_file_index_file const *)((byte const *)iterator.tag_file_index + iterator.offset);
@@ -659,14 +676,14 @@ tag_file_index_accelerator *tag_file_index_accelerator_new(void const *tag_file_
 	return accelerator;
 }
 
-static void tag_file_index_accelerator_delete(tag_file_index_accelerator *accelerator)
+void tag_file_index_accelerator_delete(tag_file_index_accelerator *accelerator)
 {
 	match_free(THIS_FILE, 784, accelerator->files);
 	csmemset(accelerator, 0, sizeof(*accelerator));
 	match_free(THIS_FILE, 786, accelerator);
 }
 
-static unsigned long tag_file_index_accelerator_checksum(unsigned long group_tag, char const *name)
+static unsigned long tag_file_index_accelerator_checksum_name_and_group(unsigned long group_tag, char const *name)
 {
 	unsigned long checksum;
 
@@ -680,7 +697,7 @@ static unsigned long tag_file_index_accelerator_checksum(unsigned long group_tag
 static tag_file_index_file const *tag_file_index_accelerator_lookup_file(tag_file_index_accelerator const *accelerator, unsigned long group_tag, char const *name)
 {
 	tag_file_index_file const *result = NULL;
-	unsigned long checksum = tag_file_index_accelerator_checksum(group_tag, name);
+	unsigned long checksum = tag_file_index_accelerator_checksum_name_and_group(group_tag, name);
 	tag_file_index_accelerated_file const *files = accelerator->files;
 	long first_index = 0;
 	long last_index = accelerator->file_count;
@@ -722,11 +739,31 @@ static tag_file_index_file const *tag_file_index_accelerator_lookup_file(tag_fil
 	return result;
 }
 
-static char const *tag_file_index_accelerator_lookup_short_name(tag_file_index_accelerator const *accelerator, unsigned long group_tag, char const *name)
+char const *tag_file_index_accelerator_lookup_short_filename(tag_file_index_accelerator const *accelerator, unsigned long group_tag, char const *name)
 {
+	char const *short_name = NULL;
 	tag_file_index_file const *file = tag_file_index_accelerator_lookup_file(accelerator, group_tag, name);
 
-	return file ? file->name + strlen(file->name) + 1 : NULL;
+	if (file)
+	{
+		short_name = file->name + strlen(file->name) + 1;
+	}
+
+	return short_name;
+}
+
+bool tag_file_index_accelerator_lookup_last_modification_date(tag_file_index_accelerator const *accelerator, unsigned long group_tag, char const *name, file_last_modification_date *date)
+{
+	bool success = false;
+	tag_file_index_file const *file = tag_file_index_accelerator_lookup_file(accelerator, group_tag, name);
+
+	if (file)
+	{
+		*date = file->last_modification_date;
+		success = true;
+	}
+
+	return success;
 }
 
 static int __cdecl tag_file_index_accelerated_file_qsort_proc(tag_file_index_accelerated_file const *a, tag_file_index_accelerated_file const *b)

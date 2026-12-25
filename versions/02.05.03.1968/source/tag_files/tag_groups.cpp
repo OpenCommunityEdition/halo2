@@ -4152,6 +4152,17 @@ static void string_id_dispose(void)
 	csmemset(&string_id_globals, 0, sizeof(string_id_globals));
 }
 
+void string_id_reset(void)
+{
+	csmemset(string_id_globals.strings, 0, k_maximum_string_ids * sizeof(char *));
+	string_id_globals.count = 0;
+	csmemset(string_id_globals.storage, 0, k_maximum_string_id_storage);
+	string_id_globals.storage_size = 0;
+	hash_table_reset(string_id_globals.hash_table);
+
+	make_constant_strings();
+}
+
 char *string_id_get_string(string_id id, char *buffer)
 {
 	unsigned long index = id & 0x00FFFFFF;

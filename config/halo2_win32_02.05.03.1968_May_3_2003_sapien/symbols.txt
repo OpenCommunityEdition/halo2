@@ -10896,6 +10896,9 @@ _tag_file_globals = 0x008A9AF8 tag_files.obj size:0x258
 
 # tag_files_xbox.obj
 _temporary_scenario_directory = 0x0073A2A4 tag_files_xbox.obj size:0xE
+# tag_file_index.obj
+_tag_file_index_file_packet = 0x00885D50 tag_file_index.obj size:0x14
+outside 0x00808438 tag_groups.obj ?string_id_constant_strings@@3PAUstring_id_constant@@A +0x630 in ?make_constant_strings@@YAXXZ
 
 # tag_groups.obj
 _k_2pi = 0x00717450 tag_groups.obj size:0x4
@@ -11041,6 +11044,13 @@ __warningHandler = 0x00895334 tif_warning.obj size:0x4
 # tif_write.obj
 ?module@?1??TIFFWriteEncodedTile@@9@9 = 0x00895134 tif_write.obj size:0x18
 ?module@?1??TIFFAppendToStrip@@9@9 = 0x00895160 tif_write.obj size:0x12
+# tag_files.obj
+_tag_header_byte_swap_codes = 0x00808438 tag_files.obj size:0x34
+?tag_header_bs_definition@@3Ubyte_swap_definition@@A = 0x0080846C tag_files.obj size:0x14
+_tag_file_globals = 0x008A9AF8 tag_files.obj size:0x258
+
+# tag_files_xbox.obj
+_temporary_scenario_directory = 0x0073A2A4 tag_files_xbox.obj size:0xE
 
 # tool_files_windows.obj
 _xbox_root_directory = 0x0082F868 tool_files_windows.obj size:0x100
@@ -15484,3 +15494,19 @@ _k_full_circle = 0x0089ECC8 guerilla_view.obj size:0x4
 _k_half_circle = 0x0089ECCC guerilla_view.obj size:0x4
 _k_quarter_circle = 0x0089ECD0 guerilla_view.obj size:0x4
 _k_eighth_circle = 0x0089ECD4 guerilla_view.obj size:0x4
+# object_placement.obj
+_k_2pi = 0x0072663C object_placement.obj size:0x4
+_k_pi = 0x00726640 object_placement.obj size:0x4
+_k_half_pi = 0x00726644 object_placement.obj size:0x4
+_k_quarter_pi = 0x00726648 object_placement.obj size:0x4
+_k_one_over_root2 = 0x0072664C object_placement.obj size:0x4
+_k_cosine30 = 0x00726650 object_placement.obj size:0x4
+_k_sine30 = 0x00726654 object_placement.obj size:0x4
+_k_cosine45 = 0x0090CED0 object_placement.obj size:0x4
+_k_sine45 = 0x0090CED4 object_placement.obj size:0x4
+_k_cosine60 = 0x0090CED8 object_placement.obj size:0x4
+_k_sine60 = 0x0090CEDC object_placement.obj size:0x4
+_k_full_circle = 0x0090CEE0 object_placement.obj size:0x4
+_k_half_circle = 0x0090CEE4 object_placement.obj size:0x4
+_k_quarter_circle = 0x0090CEE8 object_placement.obj size:0x4
+_k_eighth_circle = 0x0090CEEC object_placement.obj size:0x4

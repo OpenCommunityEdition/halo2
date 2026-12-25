@@ -61,7 +61,8 @@ SURE = 40                  # bytes that are no addresses: enough to know a funct
 LIBRARY_GAP = 120          # so many functions in a row that no object of ours has are those of a library
 DIR32, REL32 = 6, 20
 PADDING = b"\xCC\x90"
-ASSERTION = re.compile(rb"[cC]?:?\\halo2\\source\\([\w\\.\-]+\.(?:cpp|c))\0")
+# The files of a program itself have a path from the folder of their project, .\import_text.cpp. So have those of Havok, all named hk...
+ASSERTION = re.compile(rb"(?:[cC]?:?\\halo2\\source\\|(?<=\0)\.\\(?![\w\\]*\bhk))([\w\\.\-]+\.(?:cpp|c))\0")
 
 decoder = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
 decoder.detail = True

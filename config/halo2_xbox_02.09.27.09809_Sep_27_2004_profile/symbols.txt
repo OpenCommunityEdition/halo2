@@ -339,7 +339,7 @@ _biped_exit_seat_end_section = 0x00634D78 bipeds.obj size:0x618
 _profile_section_biped_died = 0x00635390 bipeds.obj size:0x618
 
 # bitmap_palettes.obj
-?global_vector_palette@@3PAKA = 0x00658580 bitmap_palettes.obj size:0x400
+?global_vector_palette@@3PAKA = 0x00658580 bitmap_palettes.obj size:0x400 raw
 
 # bitmaps.obj
 _k_texture_size_standard_mipmap_offset = 0x005056F0 bitmaps.obj size:0x4

@@ -160,7 +160,7 @@ project does not link a playable game yet.
 
 ### 02.05.03.1968, May 3 2003, tool.exe (Windows, optimized, with asserts)
 
-**99.603%** of the code matches: 14,068 of 14,071 functions, 648 of 652 files complete.
+**99.603%** of the code matches: 14,068 of 14,071 functions, 647 of 652 files complete.
 
 `███████████████████░`
 
@@ -193,7 +193,7 @@ project does not link a playable game yet.
 | `memory` | `████████████████████` | 100.00% | 191 / 191 | 16 / 16 |
 | `models` | `████████████████████` | 100.00% | 141 / 141 | 7 / 7 |
 | `networking` | `████████████████████` | 100.00% | 576 / 576 | 40 / 40 |
-| `objects` | `████████████████████` | 100.00% | 519 / 519 | 24 / 24 |
+| `objects` | `████████████████████` | 100.00% | 519 / 519 | 23 / 24 |
 | `physics` | `████████████████████` | 100.00% | 407 / 407 | 22 / 22 |
 | `rasterizer` | `████████████████████` | 100.00% | 581 / 581 | 45 / 45 |
 | `render` | `████████████████████` | 100.00% | 168 / 168 | 15 / 15 |

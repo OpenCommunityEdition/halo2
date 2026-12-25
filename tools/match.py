@@ -137,6 +137,19 @@ def check_inlines(header, names, show_all):
     return 0
 
 
+def data_differences(path, unit):
+    """What tools/check_data.py says about the variables of one object. objdiff also counts the bytes between variables."""
+    import check_data
+    from name_statics import Compiled
+    xbe = check_data.load_executable(bootstrap.executable(bootstrap.load_json(bootstrap.CONFIG_DIR / "config.json")))
+    units, addresses = check_data.load_addresses()
+    symbols = units.get(unit) or units.get(re.sub(r"\.obj$", "", unit)) or {}
+    compiled = Compiled(path)
+    found, _ = check_data.differences(compiled, symbols, addresses, xbe, check_data.Layout(units, xbe))
+    return [f"{name} (0x{address:X}) +0x{at:X}: original {original}, ours {ours}" for name, address, at, original, ours in found] + \
+        check_data.unmatched(compiled, symbols)
+
+
 def show(a, b, show_all):
     print(f"\n=== {a['name']}  {a.get('match_percent', 0):.2f}%")
     for (kind, x), (kind2, y) in zip(rows(a), rows(b)) if b else ():
@@ -183,6 +196,7 @@ def main():
             if not build(source, base, cflags_of(library, unit), unit=unit):
                 return 1
         report = diff(target, base, temp / "diff.json")
+        wrong_data = [] if args.asm or args.names or args.unit else data_differences(base, found[0][1])
 
     left = {s["name"]: s for s in report["left"]["symbols"]}
     right = {s["name"]: s for s in report["right"]["symbols"]}
@@ -217,10 +231,8 @@ def main():
              and n not in left and not n.startswith(NOISE)]
     if extra:
         print("  not in the original object (fine for header inlines): " + ", ".join(extra[:12]))
-    data = [(n, s) for n, s in left.items() if s.get("kind") == "SYMBOL_OBJECT" and s.get("size")
-            and not n.startswith(NOISE) and s.get("match_percent", 0) != 100]
-    if data and not args.unit:
-        print("  data that differs: " + ", ".join(f"{n} ({s.get('match_percent', 0):.0f}%)" for n, s in data[:20]))
+    for text in wrong_data[:20]:
+        print("  data that differs: " + text)
     print(f"{matched} / {len(functions)} functions match" +
           (f", and {named} more apart from unnamed statics" if named else ""))
     return 0

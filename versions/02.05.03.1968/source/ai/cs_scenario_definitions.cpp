@@ -6,6 +6,38 @@
 #include "scenario/scenario.h"
 #include "tag_files/tag_groups.h"
 
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+
+GLOBAL_TAG_BLOCK(cs_point_block, 20, sizeof(cs_point), NULL, NULL, NULL)
+{
+	{ _field_string, "name^" },
+	{ _field_real_point3d, "position" },
+	{ _field_long_integer, "surface index" },
+	{ _field_real_euler_angles2d, "facing direction" },
+	FIELD_TERMINATOR
+};
+
+GLOBAL_TAG_BLOCK(cs_point_set_block, 200, sizeof(cs_point_set), NULL, NULL, NULL)
+{
+	{ _field_string, "name^" },
+	FIELD_PAD(4),
+	FIELD_PAD(44),
+	{ _field_block, "points", &cs_point_block },
+	FIELD_PAD(48),
+	FIELD_TERMINATOR
+};
+
+GLOBAL_TAG_BLOCK(cs_script_data_block, 1, sizeof(cs_script_data), NULL, NULL, NULL)
+{
+	{ _field_block, "point sets", &cs_point_set_block },
+	FIELD_PAD(120),
+	FIELD_TERMINATOR
+};
+
+#endif
+
 /* ---------- public code */
 
 short cs_point_set_index_by_name(char const *name)

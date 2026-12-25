@@ -30,6 +30,7 @@
 #include "structures/structure_bsp_definitions.h"
 #include "structures/structure_physics_definitions.h"
 #include "tag_files/tag_files.h"
+#include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 
 #include <malloc.h>
@@ -402,11 +403,26 @@ GLOBAL_TAG_BLOCK(scenario_cutscene_camera_point_block, MAXIMUM_CUTSCENE_CAMERA_P
 	FIELD_TERMINATOR
 };
 
+TAG_ENUM(cutscene_title_style_enum_definition, 5)
+{
+	"plain",
+	"bold",
+	"italics",
+	"condensed",
+	"underlined"
+};
+
 TAG_ENUM(cutscene_title_justification_enum_definition, NUMBER_OF_CUTSCENE_TITLE_JUSTIFICATIONS)
 {
 	"left",
 	"right",
 	"center"
+};
+
+TAG_FLAGS(cutscene_title_flags_definition, 2)
+{
+	"wrap horizontally",
+	"wrap vertically"
 };
 
 TAG_BLOCK(scenario_cutscene_title_block, MAXIMUM_CUTSCENE_TITLES_PER_SCENARIO, sizeof(scenario_cutscene_title), cutscene_title_postprocess, NULL, NULL)
@@ -486,6 +502,7 @@ TAG_BLOCK(scenario_sky_reference_block, MAXIMUM_SKIES_PER_SCENARIO, sizeof(scena
 	FIELD_TERMINATOR
 };
 
+static TAG_REFERENCE_DEFINITION(scenario_game_globals_reference, GAME_GLOBALS_DEFINITION_TAG);
 static TAG_REFERENCE_DEFINITION(scenario_hud_message_text_reference, 'hmt ');
 
 static TAG_REFERENCE_DEFINITION(scenario_unicode_string_list_reference, 'ustr');

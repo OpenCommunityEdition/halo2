@@ -115,7 +115,8 @@ def by_place(compiled, unit, units, xbe, named):
             around = [next((addresses[v.name] - v.value for v in side if v.name in addresses), None)
                       for side in (variables[i::-1], variables[i:])]
             # One neighbour is enough when the contents are unmistakable, or not zero and right beside it.
-            contents = len(section.data[symbol.value:symbol.value + size].replace(b"\0", b""))
+            contents = len(section.data[symbol.value:symbol.value + size].replace(b"\0", b"")) + \
+                4 * sum(symbol.value <= r[0] < symbol.value + size for r in section.relocations)
             beside = any(v.name in addresses for v in variables[max(i - 1, 0):i + 2])
             distinct = contents >= 4 or contents >= 2 and beside
             for shift in dict.fromkeys(a for a in around if a is not None and (around[0] == around[1] or distinct)):

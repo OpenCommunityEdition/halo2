@@ -78,6 +78,8 @@ bool terminal_render_enable = true;
 
 static s_terminal_globals terminal_globals;
 
+static short const terminal_tab_stops[3] = { 160, 320, 470 };
+
 /* ---------- code */
 
 void terminal_initialize(void)
@@ -287,8 +289,6 @@ static void terminal_remove_line(long line_index)
 
 void terminal_draw(void)
 {
-	static short terminal_tab_stops[3] = { 160, 320, 470 };
-
 	long line_index;
 	short y;
 

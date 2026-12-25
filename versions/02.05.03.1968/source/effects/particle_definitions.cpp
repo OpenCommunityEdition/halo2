@@ -69,7 +69,7 @@ TAG_FLAGS(particle_old_flags, NUMBER_OF_PARTICLE_DEFINITION_FLAGS)
 	"random vertical mirroring"
 };
 
-static unsigned long const particle_old_effect_group_tags[] =
+static unsigned long particle_old_effect_group_tags[] =
 {
 	SOUND_DEFINITION_TAG,
 	EFFECT_DEFINITION_TAG,

@@ -49,6 +49,11 @@
 /* a decal is moved this far out of its surface, to find the cluster it is in */
 #define DECAL_CLUSTER_TEST_DISTANCE 0.1f
 
+enum
+{
+	MAXIMUM_SURFACES_PER_STRUCTURE = 131072
+};
+
 /* ---------- macros */
 
 #define structure_bsp_leaf_index_from_point(structure_bsp, point) small_bsp3d_test_point(&TAG_BLOCK_GET_ELEMENT(&(structure_bsp)->collision_bsp, 0, collision_bsp)->bsp3d, 0, point)
@@ -515,11 +520,19 @@ TAG_BLOCK(structure_bsp_cluster_portal_block, MAXIMUM_CLUSTER_PORTALS_PER_STRUCT
 	FIELD_TERMINATOR
 };
 
+TAG_BLOCK(structure_bsp_pathfinding_surfaces_block, MAXIMUM_SURFACES_PER_STRUCTURE, sizeof(byte), NULL, NULL, NULL)
+{
+	{ _field_char_integer, "data*" },
+	FIELD_TERMINATOR
+};
+
 TAG_BLOCK(structure_bsp_pathfinding_edges_block, MAXIMUM_EDGES_PER_COLLISION_BSP, sizeof(byte), NULL, NULL, NULL)
 {
 	{ _field_char_integer, "midpoint*" },
 	FIELD_TERMINATOR
 };
+
+static TAG_REFERENCE_DEFINITION(structure_bsp_sound_environment_reference, 'snde');
 
 GLOBAL_TAG_BLOCK(structure_bsp_breakable_surface_block, MAXIMUM_BREAKABLE_SURFACES_PER_MAP, sizeof(structure_breakable_surface), NULL, NULL, NULL)
 {
@@ -612,6 +625,12 @@ TAG_BLOCK(structure_bsp_lightmap_data_block, MAXIMUM_LIGHTMAP_GROUPS_PER_STRUCTU
 {
 	{ _field_tag_reference, "bitmap group", &structure_bsp_lightmap_data_bitmap_group_reference },
 	FIELD_USELESS_PAD(128),
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(structure_plane_designator_block, MAXIMUM_TRIANGLES_PER_GEOMETRY_SECTION, sizeof(long), NULL, NULL, NULL)
+{
+	{ _field_long_integer, "plane designator*" },
 	FIELD_TERMINATOR
 };
 

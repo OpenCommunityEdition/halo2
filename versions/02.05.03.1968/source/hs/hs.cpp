@@ -299,6 +299,30 @@ char const *_hs_type_string_default = "";
 
 s_data_array *g_hs_syntax_data;
 
+static void (*hs_token_enumerators[NUMBER_OF_HS_TOKEN_TYPES])(void) =
+{
+	hs_enumerate_special_form_names,          // _hs_token_type_form
+	hs_enumerate_script_type_names,           // _hs_token_type_script_type
+	hs_enumerate_type_names,                  // _hs_token_type_type
+	hs_enumerate_function_names,              // _hs_token_type_function
+	hs_enumerate_script_names,                // _hs_token_type_script
+	hs_enumerate_variable_names,              // _hs_token_type_variable
+	hs_enumerate_ai_names,                    // _hs_token_type_ai
+	hs_enumerate_ai_command_list_names,       // _hs_token_type_ai_command_list
+	hs_enumerate_ai_command_script_names,     // _hs_token_type_ai_command_script
+	hs_enumerate_ai_behavior_names,           // _hs_token_type_ai_behavior
+	hs_enumerate_starting_profile_names,      // _hs_token_type_starting_profile
+	hs_enumerate_conversation_names,          // _hs_token_type_conversation
+	hs_enumerate_object_names,                // _hs_token_type_object
+	hs_enumerate_trigger_volume_names,        // _hs_token_type_trigger_volume
+	hs_enumerate_cutscene_flag_names,         // _hs_token_type_cutscene_flag
+	hs_enumerate_cutscene_camera_point_names, // _hs_token_type_cutscene_camera_point
+	hs_enumerate_cutscene_title_names,        // _hs_token_type_cutscene_title
+	hs_enumerate_cutscene_recording_names,    // _hs_token_type_cutscene_recording
+	hs_enumerate_navpoints,                   // _hs_token_type_navpoint
+	hs_enumerate_hud_messages                 // _hs_token_type_hud_message
+};
+
 static short enumeration_count;
 static short enumeration_maximum_count;
 static char const **enumeration_results;
@@ -833,30 +857,6 @@ static void hs_enumerate_hud_messages(void)
 
 short hs_tokens_enumerate(char const *substring, long type_flags, char const **results, short maximum_count)
 {
-	static void (*hs_token_enumerators[NUMBER_OF_HS_TOKEN_TYPES])(void) =
-	{
-		hs_enumerate_special_form_names,          // _hs_token_type_form
-		hs_enumerate_script_type_names,           // _hs_token_type_script_type
-		hs_enumerate_type_names,                  // _hs_token_type_type
-		hs_enumerate_function_names,              // _hs_token_type_function
-		hs_enumerate_script_names,                // _hs_token_type_script
-		hs_enumerate_variable_names,              // _hs_token_type_variable
-		hs_enumerate_ai_names,                    // _hs_token_type_ai
-		hs_enumerate_ai_command_list_names,       // _hs_token_type_ai_command_list
-		hs_enumerate_ai_command_script_names,     // _hs_token_type_ai_command_script
-		hs_enumerate_ai_behavior_names,           // _hs_token_type_ai_behavior
-		hs_enumerate_starting_profile_names,      // _hs_token_type_starting_profile
-		hs_enumerate_conversation_names,          // _hs_token_type_conversation
-		hs_enumerate_object_names,                // _hs_token_type_object
-		hs_enumerate_trigger_volume_names,        // _hs_token_type_trigger_volume
-		hs_enumerate_cutscene_flag_names,         // _hs_token_type_cutscene_flag
-		hs_enumerate_cutscene_camera_point_names, // _hs_token_type_cutscene_camera_point
-		hs_enumerate_cutscene_title_names,        // _hs_token_type_cutscene_title
-		hs_enumerate_cutscene_recording_names,    // _hs_token_type_cutscene_recording
-		hs_enumerate_navpoints,                   // _hs_token_type_navpoint
-		hs_enumerate_hud_messages                 // _hs_token_type_hud_message
-	};
-
 	short type_index;
 
 	match_assert(THIS_FILE, 1014, !enumeration_results);

@@ -66,6 +66,18 @@ TAG_ENUM(object_function_bounds_mode_enum, NUMBER_OF_OBJECT_FUNCTION_BOUNDS_MODE
 	"scale to fit"
 };
 
+static TAG_REFERENCE_DEFINITION(object_light_reference, LIGHT_DEFINITION_TAG);
+
+static unsigned long object_effect_group_tags[] =
+{
+	CONTRAIL_DEFINITION_TAG,
+	PARTICLE_SYSTEM_DEFINITION_TAG,
+	EFFECT_DEFINITION_TAG,
+	NONE
+};
+
+static tag_reference_definition object_effect_reference = { 0, NONE, object_effect_group_tags };
+
 TAG_FLAGS(object_function_flags, NUMBER_OF_OBJECT_FUNCTION_DEFINITION_FLAGS)
 {
 	"invert#result of function is one minus actual result",
@@ -101,7 +113,7 @@ TAG_BLOCK(object_function_block, NUMBER_OF_OUTGOING_OBJECT_FUNCTIONS, sizeof(obj
 	FIELD_TERMINATOR
 };
 
-static unsigned long const object_attachment_type_group_tags[] =
+static unsigned long object_attachment_type_group_tags[] =
 {
 	LIGHT_DEFINITION_TAG,
 	LIGHT_VOLUME_DEFINITION_TAG,

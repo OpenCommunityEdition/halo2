@@ -111,6 +111,8 @@ bool decals_enabled = true;
 static s_decal_globals *decal_globals;
 static decal_geometry decal_geometry;
 
+static real const k_seconds_per_tick = 1.0f / TICKS_PER_SECOND;
+
 /* ---------- code */
 
 void decals_initialize(void)
@@ -396,8 +398,6 @@ void decals_update(void)
 
 static void decal_update(long decal_index)
 {
-	static real const k_seconds_per_tick = 1.0f / TICKS_PER_SECOND;
-
 	decal_definition const *definition;
 	static bool locked_count_warning_issued = false;
 	decal_datum *decal = decal_get(decal_index);

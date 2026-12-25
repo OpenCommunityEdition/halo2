@@ -27,6 +27,8 @@
 #include "rasterizer/xbox/rasterizer_xbox_targets.h"
 #include <d3d8perf.h>
 
+#endif // _XBOX
+
 /* ---------- constants */
 
 #define THIS_FILE "\\prophets\\source\\render\\render_layers.cpp"
@@ -39,6 +41,8 @@ struct s_render_layer_globals
 	long scene_type;
 	c_rasterizer_primitive_list *primitive_list;
 };
+
+#ifdef _XBOX
 
 /* ---------- prototypes */
 
@@ -63,6 +67,8 @@ static bool render_layer_lightmap_shadow_darkening_begin(void *data);
 static bool render_layer_lightmap_shadow_darkening_vertex(long stream_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data);
 static bool render_layer_bumpaccum_display_begin(void *data);
 static bool render_layer_bumpaccum_display_vertex(long stream_index, real_rectangle2d const *bounds, real_point2d const *location, real_vector4d *output, void *data);
+
+#endif // _XBOX
 
 /* ---------- globals */
 
@@ -149,6 +155,8 @@ long g_valid_part_types_from_render_layer[k_number_of_render_layers] =
 };
 
 static s_render_layer_globals g_render_layer_globals = { _render_layer_none, NONE, NULL };
+
+#ifdef _XBOX
 
 /* ---------- code */
 

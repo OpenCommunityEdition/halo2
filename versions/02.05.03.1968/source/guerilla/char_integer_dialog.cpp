@@ -32,9 +32,9 @@ void char_integer_dialog::DoDataExchange(CDataExchange* data_exchange)
 	DDX_Control(data_exchange, IDC_CHAR_INTEGER, m_value);
 	CheckEnablement(data_exchange);
 
-	if (m_field_info->get_address())
+	if (field_info->address)
 	{
-		short value = *static_cast<char*>(m_field_info->get_address());
+		short value = *static_cast<char*>(field_info->address);
 
 		TolerantDDX_Text(data_exchange, IDC_CHAR_INTEGER, value);
 
@@ -48,13 +48,13 @@ void char_integer_dialog::DoDataExchange(CDataExchange* data_exchange)
 				DWORD selection = m_value.GetSel();
 
 				data_exchange->m_bSaveAndValidate = FALSE;
-				value = *static_cast<char*>(m_field_info->get_address());
+				value = *static_cast<char*>(field_info->address);
 				TolerantDDX_Text(data_exchange, IDC_CHAR_INTEGER, value);
 				m_value.SetSel(selection);
 				data_exchange->m_bSaveAndValidate = save_and_validate;
 			}
 		}
 
-		*static_cast<char*>(m_field_info->get_address()) = static_cast<char>(value);
+		*static_cast<char*>(field_info->address) = static_cast<char>(value);
 	}
 }

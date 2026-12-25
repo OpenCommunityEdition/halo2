@@ -17,7 +17,7 @@ public:
 	{
 		parent_view_ = view;
 		m_field = field;
-		m_address = field->get_address();
+		m_address = field->address;
 		m_hWnd = window;
 
 		return;
@@ -29,7 +29,7 @@ public:
 
 		m_address = address;
 		Invalidate();
-		::EnumChildWindows(m_hWnd, EnumChildProc, is_field_writable(m_field, m_address));
+		::EnumChildWindows(*this, EnumChildProc, is_field_writable(m_field, m_address));
 		combo_box.SetCurSel(m_address ? *(short *)m_address : NONE);
 
 		return;
@@ -46,7 +46,7 @@ public:
 
 	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
-		enum_definition const *definition = (enum_definition const *)m_field->get_field()->definition;
+		enum_definition const *definition = (enum_definition const *)m_field->field->definition;
 		CComboBox combo_box = GetDlgItem(IDC_FIELD_ENUM);
 		long string_count = definition ? definition->count : 0;
 
@@ -87,7 +87,7 @@ public:
 
 		if (bHandled)
 		{
-			enum_definition const *definition = (enum_definition const *)m_field->get_field()->definition;
+			enum_definition const *definition = (enum_definition const *)m_field->field->definition;
 			DRAWITEMSTRUCT *draw_item = (DRAWITEMSTRUCT *)lParam;
 
 			if (definition && draw_item->itemID != NONE && draw_item->itemID < definition->count)
@@ -165,7 +165,7 @@ public:
 		LRESULT result = ::DefWindowProc(window, uMsg, wParam, lParam);
 		CDCHandle dc = (HDC)wParam;
 
-		dc.SetTextColor(parent_view()->can_display_field_data(m_field->get_field(), m_address) ? dc.GetTextColor() : RGB(128, 128, 128));
+		dc.SetTextColor(parent_view()->can_display_field_data(m_field->field, m_address) ? dc.GetTextColor() : RGB(128, 128, 128));
 		dc.SetBkMode(TRANSPARENT);
 		bHandled = TRUE;
 
@@ -177,7 +177,7 @@ public:
 		CComboBox combo_box = GetDlgItem(IDC_FIELD_ENUM);
 		short *address = (short *)m_address;
 		long value = combo_box.GetCurSel();
-		bool changed = m_address && (*address != (short)value || parent_view()->can_display_field_data(m_field->get_field(), m_address));
+		bool changed = m_address && (*address != (short)value || parent_view()->can_display_field_data(m_field->field, m_address));
 
 		::EnumChildWindows(m_hWnd, EnumChildProc, is_field_writable(m_field, m_address));
 
@@ -188,7 +188,7 @@ public:
 
 		if (changed)
 		{
-			parent_view()->update_field(m_field->get_field(), m_address, &value);
+			parent_view()->update_field(m_field->field, m_address, &value);
 			parent_view()->set_modified();
 		}
 
@@ -206,11 +206,11 @@ public:
 		return TRUE;
 	}
 
+	static bool sticky_ai_enum_focus;
+
 private:
 	field_information *m_field;
 	void *m_address;
-
-	static bool sticky_ai_enum_focus;
 };
 
 /* ---------- globals */

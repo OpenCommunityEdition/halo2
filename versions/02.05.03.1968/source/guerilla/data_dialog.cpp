@@ -73,7 +73,7 @@ int data_dialog::create(CWnd* parent, field_information* field)
 {
 	int result = field_dialog_named::create(parent, data_dialog::IDD, field, _field_data);
 
-	if (result && field_info->get_tag()->get_group_tag() == SOUND_DEFINITION_TAG)
+	if (result && field_info->tag_info->get_group_tag() == SOUND_DEFINITION_TAG)
 	{
 		GetDlgItem(IDC_DATA_PLAY)->ShowWindow(SW_SHOW);
 		GetDlgItem(IDC_DATA_STOP)->ShowWindow(SW_SHOW);
@@ -296,19 +296,19 @@ void WriteWaveData(sound_definition* sound, sound_permutation* permutation, HWND
 
 void data_dialog::OnPlay()
 {
-	if (field_info->get_tag()->get_group_tag() == SOUND_DEFINITION_TAG)
+	if (field_info->tag_info->get_group_tag() == SOUND_DEFINITION_TAG)
 	{
 		block_information* permutation_block = field_info->get_parent_field();
 		long permutation_index = permutation_block->get_element();
 		sound_permutation* permutation = TAG_BLOCK_GET_ELEMENT(permutation_block->get_block(), permutation_index, sound_permutation);
 
-		WriteWaveData(static_cast<sound_definition*>(field_info->get_tag()->get_first_field()->address), permutation, NULL);
+		WriteWaveData(static_cast<sound_definition*>(field_info->tag_info->get_first_field()->address), permutation, NULL);
 	}
 }
 
 void data_dialog::OnStop()
 {
-	if (field_info->get_tag()->get_group_tag() == SOUND_DEFINITION_TAG)
+	if (field_info->tag_info->get_group_tag() == SOUND_DEFINITION_TAG)
 	{
 		waveOutReset(hWaveOut);
 	}

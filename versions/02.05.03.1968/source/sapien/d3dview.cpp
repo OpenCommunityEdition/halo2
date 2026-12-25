@@ -26,6 +26,32 @@
 #include "scenario/scenario.h"
 #include "structures/structure_bsp_definitions.h"
 
+/* ---------- macros */
+
+/* fills in what every message has: the state of the editor and where the mouse is */
+#define INITIALIZE_GAME_VIEW_MESSAGE(message) \
+	{ \
+		(message).field_extractor = global_editor_facade->get_field_extractor(); \
+		(message).view = this; \
+		(message).window = m_hWnd; \
+		{ \
+			CPoint mouse_position(GetMessagePos()); \
+			ScreenToClient(&mouse_position); \
+			set_point2d(&(message).mouse_position, (short)mouse_position.x, (short)mouse_position.y); \
+		} \
+		{ \
+			CRect client_bounds; \
+			GetClientRect(&client_bounds); \
+			(message).view_bounds.x0 = 0; \
+			(message).view_bounds.y0 = 0; \
+			(message).view_bounds.x1 = (short)client_bounds.Width(); \
+			(message).view_bounds.y1 = (short)client_bounds.Height(); \
+		} \
+		(message).selection = global_editor_facade->get_current_selection(); \
+		(message).focus_index = global_editor_facade->get_current_focus_index(); \
+		inverse_transform_screen_point((message).mouse_position, &(message).ray_origin, &(message).ray_vector); \
+	}
+
 /* ---------- globals */
 
 game_view_interface *global_game_view;
@@ -67,40 +93,6 @@ CMdid3dView::CMdid3dView() :
 CMdid3dView::~CMdid3dView()
 {
 	delete m_message_board;
-}
-
-inline void CMdid3dView::get_mouse_position(point2d *position) const
-{
-	DWORD message_position = GetMessagePos();
-	POINT point;
-
-	point.x = GET_X_LPARAM(message_position);
-	point.y = GET_Y_LPARAM(message_position);
-	ScreenToClient(&point);
-	set_point2d(position, (short)point.x, (short)point.y);
-}
-
-inline void CMdid3dView::get_view_bounds(rectangle2d *bounds) const
-{
-	RECT client_bounds;
-
-	GetClientRect(&client_bounds);
-	bounds->x0 = 0;
-	bounds->y0 = 0;
-	bounds->x1 = (short)(client_bounds.right - client_bounds.left);
-	bounds->y1 = (short)(client_bounds.bottom - client_bounds.top);
-}
-
-__forceinline void CMdid3dView::initialize_message(game_view_message &message)
-{
-	message.field_extractor = global_editor_facade->get_field_extractor();
-	message.view = this;
-	message.window = m_hWnd;
-	get_mouse_position(&message.mouse_position);
-	get_view_bounds(&message.view_bounds);
-	message.selection = global_editor_facade->get_current_selection();
-	message.focus_index = global_editor_facade->get_current_focus_index();
-	inverse_transform_screen_point(message.mouse_position, &message.ray_origin, &message.ray_vector);
 }
 
 inline LRESULT CMdid3dView::OnCreate(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
@@ -482,7 +474,7 @@ BOOL CMdid3dView::ProcessWindowMessage(HWND hWnd, UINT uMsg, WPARAM wParam, LPAR
 					SetFocus();
 				}
 
-				initialize_message(message);
+				INITIALIZE_GAME_VIEW_MESSAGE(message);
 			m_message_board->post_message(message);
 				message_posted = TRUE;
 			}
@@ -524,7 +516,7 @@ void CMdid3dView::on_set_selection(select_item_transaction const &transaction)
 	game_view_message message;
 
 	message.type = _game_view_message_set_selection;
-	initialize_message(message);
+	INITIALIZE_GAME_VIEW_MESSAGE(message);
 	m_message_board->post_message(message);
 }
 
@@ -538,7 +530,7 @@ void CMdid3dView::on_activate_selection(select_item_transaction const &transacti
 	game_view_message message;
 
 	message.type = _game_view_message_activate_selection;
-	initialize_message(message);
+	INITIALIZE_GAME_VIEW_MESSAGE(message);
 	m_message_board->post_message(message);
 }
 
@@ -571,7 +563,7 @@ void CMdid3dView::render()
 	game_view_message message;
 
 	message.type = _game_view_message_render;
-	initialize_message(message);
+	INITIALIZE_GAME_VIEW_MESSAGE(message);
 	m_message_board->post_message(message);
 }
 

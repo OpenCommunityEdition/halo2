@@ -530,11 +530,11 @@ public:
 			light_get_render_sphere(light, &center, &radius);
 			distance = fast_vector_intersection_with_sphere(&origin, &direction, &position,
 				editor_get_world_size(position, marker_config.center_handle_size / marker_config.axis_length * radius, marker_config.center_handle_size) * marker_config.hit_test_scale);
+			hit = distance < FLT_MAX;
 
-			if (distance < FLT_MAX)
+			if (hit)
 			{
 				point_from_line3d(&origin, &direction, distance, hit_point);
-				hit = true;
 			}
 		}
 
@@ -580,13 +580,13 @@ public:
 			}
 
 			light_get_render_sphere(light, &center, &radius);
-			distance = fast_vector_intersection_with_sphere(&origin, &direction, &position,
-				editor_get_world_size(position, marker_config.axis_handle_size / marker_config.axis_length * radius, marker_config.axis_handle_size) * marker_config.hit_test_scale);
+			radius = editor_get_world_size(position, marker_config.axis_handle_size / marker_config.axis_length * radius, marker_config.axis_handle_size) * marker_config.hit_test_scale;
+			distance = fast_vector_intersection_with_sphere(&origin, &direction, &position, radius);
+			hit = distance < FLT_MAX;
 
-			if (distance < FLT_MAX)
+			if (hit)
 			{
 				point_from_line3d(&origin, &direction, distance, hit_point);
-				hit = true;
 			}
 		}
 
@@ -787,27 +787,27 @@ boost::shared_ptr<scenario_object_collection_helper> light_volume_helper(new sce
 
 /* ---------- code */
 
-inline light_volume_attribute<real_point3d> *get_attribute_wrapper(real_point3d *member)
+light_volume_attribute<real_point3d> *get_attribute_wrapper(real_point3d *member)
 {
 	static std::map<real_point3d *, boost::shared_ptr<light_volume_attribute<real_point3d> > > attributes;
 	boost::shared_ptr<light_volume_attribute<real_point3d> > &attribute = attributes[member];
 
 	if (!attribute)
 	{
-		attribute = boost::shared_ptr<light_volume_attribute<real_point3d> >(new member_light_volume_attribute<real_point3d>(member));
+		attribute.reset(new member_light_volume_attribute<real_point3d>(member));
 	}
 
 	return attribute.get();
 }
 
-inline light_volume_attribute<real> *get_attribute_wrapper(real *member)
+light_volume_attribute<real> *get_attribute_wrapper(real *member)
 {
 	static std::map<real *, boost::shared_ptr<light_volume_attribute<real> > > attributes;
 	boost::shared_ptr<light_volume_attribute<real> > &attribute = attributes[member];
 
 	if (!attribute)
 	{
-		attribute = boost::shared_ptr<light_volume_attribute<real> >(new member_light_volume_attribute<real>(member));
+		attribute.reset(new member_light_volume_attribute<real>(member));
 	}
 
 	return attribute.get();
@@ -833,7 +833,7 @@ light_volume_attribute<real_vector3d> const *get_light_volume_offset_attribute(v
 			new_attribute = new light_volume_constant_offset(type, from_target);
 		}
 
-		attribute = boost::shared_ptr<light_volume_attribute<real_vector3d> >(new_attribute);
+		attribute.reset(new_attribute);
 	}
 
 	return attribute.get();
@@ -894,14 +894,14 @@ boost::function<light_volume_attribute_picker *> (&get_pickers())[NUMBER_OF_VOLU
 
 unsigned long get_valid_light_volume_type_flags()
 {
-	unsigned long flags = 0;
+	unsigned long flags = (editor_is_key_down(VK_MENU) ? FLAG(_volume_pick_near_cutoff) | FLAG(_volume_pick_falloff_distance) | FLAG(_volume_pick_cutoff_distance) : 0) |
+		(editor_is_key_down(VK_CONTROL) ? FLAG_RANGE(_volume_pick_width, _volume_pick_uniform_scale) | FLAG(_volume_pick_projection) : 0) |
+		(editor_is_key_down(VK_SHIFT) ? FLAG_RANGE(_volume_pick_rotate_x, _volume_pick_rotate_z) : 0) |
+		FLAG_RANGE(_volume_pick_position, _volume_pick_position_z) | FLAG_RANGE(_volume_pick_target_point, _volume_pick_target_point_z);
 
-	flags |= editor_is_key_down(VK_MENU) ? FLAG(_volume_pick_near_cutoff) | FLAG(_volume_pick_falloff_distance) | FLAG(_volume_pick_cutoff_distance) : 0;
-	flags |= editor_is_key_down(VK_CONTROL) ? FLAG_RANGE(_volume_pick_width, _volume_pick_uniform_scale) | FLAG(_volume_pick_projection) : 0;
-	flags |= editor_is_key_down(VK_SHIFT) ? FLAG_RANGE(_volume_pick_rotate_x, _volume_pick_rotate_z) : 0;
-	flags |= FLAG_RANGE(_volume_pick_position, _volume_pick_position_z) | FLAG_RANGE(_volume_pick_target_point, _volume_pick_target_point_z);
 	flags &= editor_is_key_down(VK_MENU) ? ~(FLAG_RANGE(_volume_pick_position, _volume_pick_rotate_z) | FLAG_RANGE(_volume_pick_target_point, _volume_pick_target_point_z)) : NONE;
-	flags &= editor_is_key_down(VK_CONTROL) ? ~(FLAG_RANGE(_volume_pick_position, _volume_pick_rotate_z) | FLAG_RANGE(_volume_pick_target_point, _volume_pick_cutoff_distance)) : NONE;
+	flags &= editor_is_key_down(VK_CONTROL) ?
+		~(FLAG_RANGE(_volume_pick_position, _volume_pick_rotate_z) | FLAG_RANGE(_volume_pick_target_point, _volume_pick_near_cutoff) | FLAG(_volume_pick_cutoff_distance)) : NONE;
 	flags &= editor_is_key_down(VK_SHIFT) ? ~FLAG_RANGE(_volume_pick_position_x, _volume_pick_position_z) : NONE;
 
 	return flags;

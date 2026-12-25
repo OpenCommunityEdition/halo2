@@ -21,7 +21,7 @@ custom_dialog_factory::custom_dialog_factory(void (*initialize_factories)(field_
 field_info_dialog_factory *custom_dialog_factory::get_factory(field_information const *field)
 {
 	field_info_dialog_factory *factory;
-	void const *definition = (void const *)field->get_field()->id;
+	void const *definition = (void const *)field->field->id;
 
 	if (factories.find(definition) != factories.end())
 	{
@@ -48,7 +48,7 @@ int custom_dialog_factory::get_dialog_id(field_information *field)
 field_info_dialog_handler *custom_dialog_factory::create(field_information *field, HWND window, property_view_interface *view)
 {
 	field_info_dialog_handler *handler = get_factory(field)->create(field, window, view);
-	void const *definition = (void const *)field->get_field()->id;
+	void const *definition = (void const *)field->field->id;
 
 	handler_definitions[handler] = definition;
 

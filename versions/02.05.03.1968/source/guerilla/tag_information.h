@@ -58,31 +58,13 @@ public:
 	}
 
 	virtual tag_block *get_parent_block() const;
-
-	virtual unsigned long get_field_render_flags(void *, void *) const
-	{
-		return 0;
-	}
-
-	virtual long get_indent() const
-	{
-		return 0;
-	}
-
+	virtual unsigned long get_field_render_flags(void *, void *) const;
+	virtual long get_indent() const;
 	virtual short save_block_states(long *indices, short maximum_count);
 	virtual short restore_block_states(long const *indices, short count);
 	virtual void *fixup_address(void *element_address, field_address_type type) const;
-
-	virtual void copy_from_address(void const *source)
-	{
-		copy_field_a_to_b(field, size, source, address);
-	}
-
-	virtual void copy_to_address(void *destination) const
-	{
-		copy_field_a_to_b(field, size, address, destination);
-	}
-
+	virtual void copy_from_address(void const *source);
+	virtual void copy_to_address(void *destination) const;
 	virtual void reset_field(void *field_address);
 	virtual void reset_address(void *element_address);
 	virtual char *get_visible_name(char *string, short maximum_length);
@@ -90,12 +72,7 @@ public:
 	virtual char *get_help(char *string, short maximum_length);
 	virtual bool is_read_only() const;
 	virtual bool is_read_only(char const *name) const;
-
-	virtual bool is_really_read_only() const
-	{
-		return false;
-	}
-
+	virtual bool is_really_read_only() const;
 	virtual bool is_advanced() const;
 	virtual bool is_block_name() const;
 	virtual bool is_invisible() const;
@@ -105,11 +82,7 @@ public:
 	virtual bool is_printable();
 	virtual bool verify_parser(file_parser *parser);
 	virtual char *to_string(char *string, short maximum_length, char separator, void const *field_address, bool verbose);
-
-	virtual long field_size() const
-	{
-		return size;
-	}
+	virtual long field_size() const;
 
 	virtual long parent_element_offset() const
 	{
@@ -118,7 +91,6 @@ public:
 
 protected:
 	field_information(block_information *parent_field, tag_field const *field, long offset, long size, void *address, tag_information *tag_info);
-
 	virtual ~field_information();
 
 	static void copy_field_a_to_b(tag_field const *field, long size, void const *a, void *b);
@@ -140,11 +112,7 @@ class block_information : public field_information
 	friend class tag_information;
 
 public:
-	virtual long get_indent() const
-	{
-		return 0;
-	}
-
+	virtual long get_indent() const;
 	virtual short save_block_states(long *indices, short maximum_count);
 	virtual short restore_block_states(long const *indices, short count);
 	virtual void reset_address(void *element_address);
@@ -211,7 +179,6 @@ class tag_information
 public:
 	tag_information();
 	virtual ~tag_information();
-
 	virtual bool tag_new(unsigned long group_tag, char const *name);
 	virtual bool tag_open(unsigned long group_tag, char const *name);
 	virtual bool tag_save(char const *name);

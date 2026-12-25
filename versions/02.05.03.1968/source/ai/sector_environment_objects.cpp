@@ -135,7 +135,7 @@ bool generate_sectors_from_environment_objects(scenario *scenario, short structu
 								characterize_sector_constructor(new_sector, &normal);
 							}
 
-							TAG_BLOCK_GET_ELEMENT(&bsp_ref->bsp2d_refs, surface_index, bsp2d_ref)->bsp2d_node_index = sector_index;
+							TAG_BLOCK_GET_ELEMENT(&bsp_ref->bsp2d_refs, surface_index, bsp2d_ref)->index = sector_index;
 						}
 					}
 					else if (ai_debug.pathfinding_generation_verbose)
@@ -174,8 +174,8 @@ long first_sector_index(pathfinding_data const *pf_data, short object_ref_index)
 		{
 			bsp2d_ref *ref = TAG_BLOCK_GET_ELEMENT(&bsp_ref->bsp2d_refs, 0, bsp2d_ref);
 
-			match_vassert(THIS_FILE, 253, bsp2d_ref_leaf(ref->bsp2d_node_index), "bsp2d_ref_leaf(ref->index)");
-			sector_index = ref->bsp2d_node_index;
+			match_vassert(THIS_FILE, 253, bsp2d_ref_leaf(ref->index), "bsp2d_ref_leaf(ref->index)");
+			sector_index = ref->index;
 		}
 	}
 
@@ -195,8 +195,8 @@ long last_sector_index(pathfinding_data const *pf_data, short object_ref_index)
 		{
 			bsp2d_ref *ref = TAG_BLOCK_GET_ELEMENT(&bsp_ref->bsp2d_refs, bsp_ref->bsp2d_refs.count - 1, bsp2d_ref);
 
-			match_vassert(THIS_FILE, 276, bsp2d_ref_leaf(ref->bsp2d_node_index), "bsp2d_ref_leaf(ref->index)");
-			sector_index = ref->bsp2d_node_index;
+			match_vassert(THIS_FILE, 276, bsp2d_ref_leaf(ref->index), "bsp2d_ref_leaf(ref->index)");
+			sector_index = ref->index;
 		}
 	}
 
@@ -1189,7 +1189,7 @@ void environment_objects_fix_sector_indices(pathfinding_data *pf_data, long *sec
 			{
 				bsp2d_ref *ref = TAG_BLOCK_GET_ELEMENT(&bsp_ref->bsp2d_refs, surface_index, bsp2d_ref);
 
-				ref->bsp2d_node_index = sector_indices[ref->bsp2d_node_index];
+				ref->index = sector_indices[ref->index];
 			}
 		}
 	}

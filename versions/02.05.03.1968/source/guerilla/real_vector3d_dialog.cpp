@@ -37,10 +37,10 @@ void real_vector3d_dialog::DoDataExchange(CDataExchange* data_exchange)
 	DDX_Control(data_exchange, IDC_REAL_VECTOR3D_K, m_k_edit);
 	CheckEnablement(data_exchange);
 
-	if (m_field_info->address)
+	if (field_info->address)
 	{
-		TolerantDDX_Text(data_exchange, IDC_REAL_VECTOR3D_I, ((real_vector3d*)m_field_info->address)->i);
-		TolerantDDX_Text(data_exchange, IDC_REAL_VECTOR3D_J, ((real_vector3d*)m_field_info->address)->j);
-		TolerantDDX_Text(data_exchange, IDC_REAL_VECTOR3D_K, ((real_vector3d*)m_field_info->address)->k);
+		TolerantDDX_Text(data_exchange, IDC_REAL_VECTOR3D_I, ((real_vector3d*)field_info->address)->i);
+		TolerantDDX_Text(data_exchange, IDC_REAL_VECTOR3D_J, ((real_vector3d*)field_info->address)->j);
+		TolerantDDX_Text(data_exchange, IDC_REAL_VECTOR3D_K, ((real_vector3d*)field_info->address)->k);
 	}
 }

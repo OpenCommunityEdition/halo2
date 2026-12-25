@@ -116,7 +116,7 @@ public:
 			edit.GetWindowText(text, MAXIMUM_SCRIPT_NAME_LENGTH);
 
 			updating = true;
-			view->update_field(field->get_field(), string, text);
+			view->update_field(field->field, string, text);
 			edit.Invalidate();
 			updating = false;
 		}

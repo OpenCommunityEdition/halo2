@@ -83,10 +83,6 @@ public:
 	virtual bool cluster_visible(long cluster_index);
 
 private:
-	void get_mouse_position(point2d *position) const;
-	void get_view_bounds(rectangle2d *bounds) const;
-	void initialize_message(game_view_message &message);
-
 	visual_node_info *m_visual_info;
 	selection_user_interface *m_user_interface;
 	game_view_message_board *m_message_board;

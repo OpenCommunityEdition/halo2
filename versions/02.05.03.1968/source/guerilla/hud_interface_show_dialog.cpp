@@ -39,7 +39,7 @@ void hud_interface_show_dialog::OnShowHud()
 
 	if (guerilla.hud_interface_template)
 	{
-		CString path = path_from_name_and_group(field_info->get_tag()->get_name(), field_info->get_tag()->get_group());
+		CString path = path_from_name_and_group(field_info->tag_info->get_name(), field_info->tag_info->get_group());
 
 		if (hud_interface_view_doc::global_doc)
 		{

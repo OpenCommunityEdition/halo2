@@ -43,7 +43,7 @@ c_field_function_dialog::c_field_function_dialog() :
 BOOL c_field_function_dialog::OnInitDialog()
 {
 	field_dialog::OnInitDialog();
-	if (m_function_dialog.create(field_info->tag->tag_index, (c_function_editor_definition*)field_info->field->definition, "blah", this))
+	if (m_function_dialog.create(field_info->tag_info->tag_index, (c_function_editor_definition*)field_info->field->definition, "blah", this))
 	{
 		CRect rect;
 

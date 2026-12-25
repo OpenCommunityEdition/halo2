@@ -145,7 +145,7 @@ void block_index_dialog::OnDrawItem(int control_id, LPDRAWITEMSTRUCT draw_item)
 				}
 				else if (item_index - 1 < block->count)
 				{
-					format_block_element_name(field_info->get_tag_index(), block, item_index - 1, name, MAXIMUM_BLOCK_ELEMENT_NAME_LENGTH);
+					format_block_element_name(field_info->tag_info->tag_index, block, item_index - 1, name, MAXIMUM_BLOCK_ELEMENT_NAME_LENGTH);
 				}
 
 				draw_combo_box_item(draw_item, name);
@@ -193,7 +193,7 @@ static tag_block* tag_block_index_resolve_internal(field_information* field_info
 
 	if (field_info->address)
 	{
-		block_information* block_info = field_info->tag->tag_block_index_resolve(field_info);
+		block_information* block_info = field_info->tag_info->tag_block_index_resolve(field_info);
 
 		if (block_info)
 		{
@@ -201,7 +201,7 @@ static tag_block* tag_block_index_resolve_internal(field_information* field_info
 		}
 		else if (field_info->field->type == _field_custom_short_block_index || field_info->field->type == _field_custom_long_block_index)
 		{
-			block = tag_block_index_resolve(field_info->get_tag_index(), field_info->field, field_info->address, offset_pointer(field_info->address, -field_info->parent_element_offset()));
+			block = tag_block_index_resolve(field_info->tag_info->tag_index, field_info->field, field_info->address, offset_pointer(field_info->address, -field_info->parent_element_offset()));
 		}
 	}
 

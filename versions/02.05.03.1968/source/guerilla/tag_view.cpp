@@ -36,9 +36,9 @@ class c_tag_view_layout_manager : public c_child_dialog_layout_manager
 public:
 	void handle_custom_field(field_information* field_info, CPoint* position)
 	{
-		if (field_info->get_field()->type == _field_custom)
+		if (field_info->field->type == _field_custom)
 		{
-			switch (field_info->get_field()->id)
+			switch (field_info->field->id)
 			{
 			case 'horz':
 				set_layout_to_horizontal();
@@ -101,7 +101,7 @@ BOOL tag_view_interface::create_children_recursive(field_information* first_fiel
 
 	for (; first_field; first_field = first_field->get_next_field())
 	{
-		unsigned long custom_type = first_field->get_field()->id;
+		unsigned long custom_type = first_field->field->id;
 
 		if (custom_type == 'hide')
 		{
@@ -118,7 +118,7 @@ BOOL tag_view_interface::create_children_recursive(field_information* first_fiel
 
 			if (!dialog_class)
 			{
-				dialog_class = field_dialogs[first_field->get_field()->type];
+				dialog_class = field_dialogs[first_field->field->type];
 			}
 
 			layout_manager.handle_custom_field(first_field, position);
@@ -141,7 +141,7 @@ BOOL tag_view_interface::create_children_recursive(field_information* first_fiel
 					*next_field_dialog = dialog;
 					next_field_dialog = &dialog->m_next_field_dialog;
 				}
-				else if (first_field->get_field()->type != _field_custom)
+				else if (first_field->field->type != _field_custom)
 				{
 					success = FALSE;
 					break;
@@ -230,12 +230,13 @@ void tag_view::OnInitialUpdate()
 	frame->GetWindowRect(&frame_rect);
 	frame->GetParent()->ScreenToClient(&frame_rect);
 
-	CSize border_size = frame_rect.Size();
+	CSize frame_size = frame_rect.Size();
 	CRect view_rect;
 
 	GetWindowRect(&view_rect);
-	border_size -= view_rect.Size();
 
+	CSize view_size = view_rect.Size();
+	CSize border_size = frame_size - view_size;
 	WINDOWPLACEMENT placement;
 
 	frame->GetWindowPlacement(&placement);

@@ -428,8 +428,8 @@ void render_geometry::write_to_render_model_tag(render_model_definition *render_
 			}
 
 			tag_set_byte(&m_marker->node_index, r_marker->node_index, geometry->nodes.count);
-			m_marker->translation = r_marker->position;
-			m_marker->rotation = r_marker->rotation;
+			m_marker->translation = r_marker->orientation.translation;
+			m_marker->rotation = r_marker->orientation.rotation;
 		}
 	}
 

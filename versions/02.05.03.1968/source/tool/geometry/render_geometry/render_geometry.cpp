@@ -1208,7 +1208,7 @@ long render_geometry::split_compound_nodes(long section_group_index, long maximu
 			{
 				render_section *section = sections.get_element(section_group->section_indices.element(section_number));
 
-				if (section->node_map.count > 0 && section->inverse_node_map.element(node_index) != NONE)
+				if (section->inverse_node_map.count > 0 && section->node_map.element(node_index) != NONE)
 				{
 					long influence_index;
 
@@ -1218,14 +1218,14 @@ long render_geometry::split_compound_nodes(long section_group_index, long maximu
 					{
 						render_compound_node_influence const *influence = compound_node->influences.get_element(influence_index);
 
-						if (section->inverse_node_map.element(influence->node_index) == NONE)
+						if (section->node_map.element(influence->node_index) == NONE)
 						{
-							long node_map_index = section->node_map.new_element_index();
+							long node_map_index = section->inverse_node_map.new_element_index();
 
 							match_assert(THIS_FILE, 1760, !optimizations.section_node_maps_include_split_node_indices);
 
-							section->inverse_node_map.element(influence->node_index) = node_map_index;
-							section->node_map.element(node_map_index) = influence->node_index;
+							section->node_map.element(influence->node_index) = node_map_index;
+							section->inverse_node_map.element(node_map_index) = influence->node_index;
 						}
 					}
 				}
@@ -1242,24 +1242,24 @@ long render_geometry::split_compound_nodes(long section_group_index, long maximu
 			render_section *section = sections.get_element(section_group->section_indices.element(section_number));
 			long node_map_index;
 
-			for (node_map_index = section->node_map.count - 1; node_map_index >= 0; node_map_index--)
+			for (node_map_index = section->inverse_node_map.count - 1; node_map_index >= 0; node_map_index--)
 			{
-				long node_index = section->node_map.element(node_map_index);
+				long node_index = section->inverse_node_map.element(node_map_index);
 
 				if (node_index >= geometry->nodes.count && node_index - geometry->nodes.count >= maximum_compound_node_count)
 				{
-					section->node_map.delete_element(node_map_index);
+					section->inverse_node_map.delete_element(node_map_index);
 				}
 			}
 
-			if (section->node_map.count > 0)
+			if (section->inverse_node_map.count > 0)
 			{
-				section->inverse_node_map.clear();
-				section->inverse_node_map.resize_fill(geometry->nodes.count + maximum_compound_node_count, NONE);
+				section->node_map.clear();
+				section->node_map.resize_fill(geometry->nodes.count + maximum_compound_node_count, NONE);
 
-				for (node_map_index = 0; node_map_index < section->node_map.count; node_map_index++)
+				for (node_map_index = 0; node_map_index < section->inverse_node_map.count; node_map_index++)
 				{
-					section->inverse_node_map.element(section->node_map.element(node_map_index)) = node_map_index;
+					section->node_map.element(section->inverse_node_map.element(node_map_index)) = node_map_index;
 				}
 			}
 		}

@@ -154,22 +154,22 @@ bool intermediate_skeleton::process_match(t_node *source_nodes, long node_count)
 	source_skeleton.create(source_nodes, node_count);
 
 	sorted_to_original_indices.resize_fill(source_skeleton.nodes.count, 0);
-	for (source_index = 0; source_index < source_skeleton.nodes.get_count(); source_index++)
+	for (source_index = 0; source_index < source_skeleton.nodes.size(); source_index++)
 	{
 		sorted_to_original_indices.element(source_index) = NONE;
 	}
 
 	original_to_sorted_indices.resize_fill(nodes.count, 0);
-	for (node_index = 0; node_index < nodes.get_count(); node_index++)
+	for (node_index = 0; node_index < nodes.size(); node_index++)
 	{
 		original_to_sorted_indices.element(node_index) = NONE;
 	}
 
-	for (node_index = 0; node_index < nodes.get_count(); node_index++)
+	for (node_index = 0; node_index < nodes.size(); node_index++)
 	{
 		intermediate_skeleton_node *node = &nodes.element(node_index);
 
-		for (source_index = 0; source_index < source_skeleton.nodes.get_count(); source_index++)
+		for (source_index = 0; source_index < source_skeleton.nodes.size(); source_index++)
 		{
 			if (!strcmp(node->name, source_skeleton.nodes.element(source_index).name))
 			{
@@ -194,7 +194,7 @@ bool intermediate_skeleton::apply_array_reorder(t_element *elements, long elemen
 		unsigned long index;
 
 		reordered_elements.resize_fill(element_count, 0);
-		for (index = 0; index < nodes.get_count(); index++)
+		for (index = 0; index < nodes.size(); index++)
 		{
 			long original_index = sorted_to_original_indices[index];
 
@@ -203,7 +203,7 @@ bool intermediate_skeleton::apply_array_reorder(t_element *elements, long elemen
 				csmemcpy(&reordered_elements[index], &elements[original_index], sizeof(t_element));
 			}
 		}
-		for (index = 0; index < nodes.get_count(); index++)
+		for (index = 0; index < nodes.size(); index++)
 		{
 			csmemcpy(&elements[index], &reordered_elements[index], sizeof(t_element));
 		}
@@ -220,7 +220,7 @@ bool intermediate_skeleton::apply_node_remap(t_node *source_nodes, long node_cou
 	unsigned long node_index;
 
 	apply_array_reorder(source_nodes, node_count);
-	for (node_index = 0; node_index < nodes.get_count(); node_index++)
+	for (node_index = 0; node_index < nodes.size(); node_index++)
 	{
 		intermediate_skeleton_node *node = &nodes[node_index];
 		t_node *source_node = &source_nodes[node_index];

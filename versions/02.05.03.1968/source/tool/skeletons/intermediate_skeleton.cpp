@@ -21,7 +21,7 @@ enum
 
 /* ---------- prototypes */
 
-static char *advance_past_underscores(char *string);
+static long count_leading_underscores(char const *string);
 
 /* ---------- globals */
 
@@ -48,7 +48,7 @@ intermediate_skeleton_node::intermediate_skeleton_node()
 	postfix[0] = '\0';
 }
 
-static char *advance_past_underscores(char *string)
+static long count_leading_underscores(char const *string)
 {
 	long index = 0;
 
@@ -61,7 +61,7 @@ static char *advance_past_underscores(char *string)
 		index++;
 	}
 
-	return &string[index];
+	return index;
 }
 
 void intermediate_skeleton_node::name_unify()
@@ -83,7 +83,7 @@ void intermediate_skeleton_node::name_unify()
 		}
 	}
 
-	prefix_string = advance_past_underscores(buffer);
+	prefix_string = &buffer[count_leading_underscores(buffer)];
 	for (index = 0; index < NUMBER_OF_NODE_NAME_PREFIXES; index++)
 	{
 		if (!csstrnicmp(prefix_string, node_name_prefixes[index], strlen(node_name_prefixes[index])))
@@ -95,8 +95,10 @@ void intermediate_skeleton_node::name_unify()
 	{
 		char *prefix_end = prefix_string + strlen(node_name_prefixes[index]);
 
-		name_string = advance_past_underscores(prefix_end);
-		if (name_string == prefix_end)
+		long underscore_count = count_leading_underscores(prefix_end);
+
+		name_string = &prefix_end[underscore_count];
+		if (underscore_count == 0)
 		{
 			prefix_end--;
 			if (*prefix_end != '_')
@@ -109,7 +111,7 @@ void intermediate_skeleton_node::name_unify()
 	else
 	{
 		prefix_string = NULL;
-		name_string = advance_past_underscores(buffer);
+		name_string = &buffer[count_leading_underscores(buffer)];
 	}
 
 	postfix_string = NULL;
@@ -120,7 +122,8 @@ void intermediate_skeleton_node::name_unify()
 		if (postfix_start)
 		{
 			*postfix_start = '\0';
-			postfix_string = advance_past_underscores(postfix_start + strlen(node_name_postfixes[index]));
+			postfix_start += strlen(node_name_postfixes[index]);
+			postfix_string = &postfix_start[count_leading_underscores(postfix_start)];
 			break;
 		}
 	}
@@ -150,8 +153,10 @@ unsigned long intermediate_skeleton::get_checksum()
 bool intermediate_skeleton::sort_nodes_by_name(long const *node_index0, long const *node_index1, void const *data)
 {
 	array_template<intermediate_skeleton_node> const *nodes = (array_template<intermediate_skeleton_node> const *)data;
+	intermediate_skeleton_node const *node0 = &nodes->elements[*node_index0];
+	intermediate_skeleton_node const *node1 = &nodes->elements[*node_index1];
 
-	return stricmp((*nodes)[*node_index0].name, (*nodes)[*node_index1].name) > 0;
+	return stricmp(node0->name, node1->name) > 0;
 }
 
 bool intermediate_skeleton::update_parent_index_from_child_sibling_indices()
@@ -159,12 +164,12 @@ bool intermediate_skeleton::update_parent_index_from_child_sibling_indices()
 	bool valid = true;
 	short node_index;
 
-	for (node_index = 0; node_index < nodes.get_count(); node_index++)
+	for (node_index = 0; node_index < nodes.size(); node_index++)
 	{
 		nodes[node_index].parent_node_index = NONE;
 	}
 
-	for (node_index = 0; node_index < nodes.get_count() && valid; node_index++)
+	for (node_index = 0; node_index < nodes.size() && valid; node_index++)
 	{
 		intermediate_skeleton_node *node = &nodes[node_index];
 
@@ -172,15 +177,15 @@ bool intermediate_skeleton::update_parent_index_from_child_sibling_indices()
 		{
 			short child_node_index = (short)node->first_child_node_index;
 
-			if (VALID_INDEX(child_node_index, nodes.get_count()))
+			if (child_node_index >= 0 && nodes.size() > child_node_index)
 			{
 				do
 				{
 					intermediate_skeleton_node *child_node = &nodes[child_node_index];
 
-					if (child_node_index < 0 && child_node_index >= nodes.get_count())
+					if (child_node_index < 0 && nodes.size() <= child_node_index)
 					{
-						error(_error_silent, "### ERROR: node '%s' has invalid sibling node index %d : range[0,%d], node graph is invalid", child_node->name, child_node_index, nodes.get_count());
+						error(_error_silent, "### ERROR: node '%s' has invalid sibling node index %d : range[0,%d], node graph is invalid", child_node->name, child_node_index, nodes.size());
 						valid = false;
 					}
 					child_node->parent_node_index = node_index;
@@ -190,7 +195,7 @@ bool intermediate_skeleton::update_parent_index_from_child_sibling_indices()
 			}
 			else
 			{
-				error(_error_silent, "### ERROR: node '%s' has invalid child node index %d : range[0,%d], node graph is invalid", node->name, child_node_index, nodes.get_count());
+				error(_error_silent, "### ERROR: node '%s' has invalid child node index %d : range[0,%d], node graph is invalid", node->name, child_node_index, nodes.size());
 				valid = false;
 			}
 		}
@@ -209,10 +214,14 @@ bool intermediate_skeleton::remove_duplicate_node_names()
 		intermediate_skeleton_node *node = &nodes.element(node_index);
 		char *duplicate_string = strstr(node->name, DUPLICATE_NODE_NAME_SUBSTRING);
 
-		if (duplicate_string && atoi(duplicate_string + strlen(DUPLICATE_NODE_NAME_SUBSTRING)))
+		if (duplicate_string)
 		{
-			error(_error_silent, "### ERROR: node name %s because substring _dup# are not supported", node->name);
-			return false;
+			duplicate_string += strlen(DUPLICATE_NODE_NAME_SUBSTRING);
+			if (atoi(duplicate_string))
+			{
+				error(_error_silent, "### ERROR: node name %s because substring _dup# are not supported", node->name);
+				return false;
+			}
 		}
 	}
 
@@ -251,20 +260,25 @@ bool intermediate_skeleton::find_root_node(long *out_root_node_index)
 		return false;
 	}
 
-	for (node_index = 0; node_index < nodes.get_count(); node_index++)
+	for (node_index = 0; node_index < nodes.size(); node_index++)
 	{
-		if (nodes[node_index].parent_node_index == NONE)
+		intermediate_skeleton_node *node = &nodes[node_index];
+
+		if (node->parent_node_index == NONE)
 		{
-			if (root_index != NONE)
+			if (root_index == NONE)
 			{
-				error(_error_silent, "### ERROR: node graph has two roots at '%s' and '%s', node graph is invalid", nodes[node_index].name, nodes[root_index].name);
-				valid = false;
-				break;
+				root_index = node_index;
+				if (node->next_sibling_node_index != NONE)
+				{
+					error(_error_silent, "### ERROR: root node '%s' has a sibling '%s', node graph is invalid", node->name, nodes[node->next_sibling_node_index].name);
+					valid = false;
+					break;
+				}
 			}
-			root_index = node_index;
-			if (nodes[node_index].next_sibling_node_index != NONE)
+			else
 			{
-				error(_error_silent, "### ERROR: root node '%s' has a sibling '%s', node graph is invalid", nodes[node_index].name, nodes[nodes[node_index].next_sibling_node_index].name);
+				error(_error_silent, "### ERROR: node graph has two roots at '%s' and '%s', node graph is invalid", node->name, nodes[root_index].name);
 				valid = false;
 				break;
 			}
@@ -285,7 +299,7 @@ void intermediate_skeleton::assert_validity(bool sorted) const
 {
 	long node_index;
 
-	for (node_index = 0; node_index < nodes.get_count(); node_index++)
+	for (node_index = 0; node_index < nodes.size(); node_index++)
 	{
 		intermediate_skeleton_node const *node = &nodes.element(node_index);
 
@@ -332,12 +346,13 @@ void intermediate_skeleton::assert_validity(bool sorted) const
 
 bool intermediate_skeleton::fix_clavicle_parenting()
 {
+	bool result = false;
 	long spine_node_index = NONE;
 	intermediate_skeleton_node *first_clavicle_node = NULL;
 	intermediate_skeleton_node *second_clavicle_node = NULL;
 	unsigned long node_index;
 
-	for (node_index = 0; node_index < nodes.get_count(); node_index++)
+	for (node_index = 0; node_index < nodes.size(); node_index++)
 	{
 		if (strstr(nodes[node_index].name, "spine1"))
 		{
@@ -346,7 +361,7 @@ bool intermediate_skeleton::fix_clavicle_parenting()
 		}
 	}
 
-	for (node_index = 0; node_index < nodes.get_count(); node_index++)
+	for (node_index = 0; node_index < nodes.size(); node_index++)
 	{
 		intermediate_skeleton_node *node = &nodes[node_index];
 
@@ -356,7 +371,7 @@ bool intermediate_skeleton::fix_clavicle_parenting()
 			break;
 		}
 	}
-	for (node_index++; node_index < nodes.get_count(); node_index++)
+	for (node_index++; node_index < nodes.size(); node_index++)
 	{
 		intermediate_skeleton_node *node = &nodes[node_index];
 
@@ -372,20 +387,21 @@ bool intermediate_skeleton::fix_clavicle_parenting()
 	{
 		first_clavicle_node->parent_node_index = spine_node_index;
 		second_clavicle_node->parent_node_index = spine_node_index;
-		return true;
+		result = true;
 	}
 
-	return false;
+	return result;
 }
 
 bool intermediate_skeleton::fix_thigh_parenting()
 {
+	bool result = false;
 	long pelvis_node_index = NONE;
 	intermediate_skeleton_node *first_thigh_node = NULL;
 	intermediate_skeleton_node *second_thigh_node = NULL;
 	unsigned long node_index;
 
-	for (node_index = 0; node_index < nodes.get_count(); node_index++)
+	for (node_index = 0; node_index < nodes.size(); node_index++)
 	{
 		if (strstr(nodes[node_index].name, "pelvis"))
 		{
@@ -394,7 +410,7 @@ bool intermediate_skeleton::fix_thigh_parenting()
 		}
 	}
 
-	for (node_index = 0; node_index < nodes.get_count(); node_index++)
+	for (node_index = 0; node_index < nodes.size(); node_index++)
 	{
 		intermediate_skeleton_node *node = &nodes[node_index];
 
@@ -404,7 +420,7 @@ bool intermediate_skeleton::fix_thigh_parenting()
 			break;
 		}
 	}
-	for (node_index++; node_index < nodes.get_count(); node_index++)
+	for (node_index++; node_index < nodes.size(); node_index++)
 	{
 		intermediate_skeleton_node *node = &nodes[node_index];
 
@@ -420,10 +436,10 @@ bool intermediate_skeleton::fix_thigh_parenting()
 	{
 		first_thigh_node->parent_node_index = pelvis_node_index;
 		second_thigh_node->parent_node_index = pelvis_node_index;
-		return true;
+		result = true;
 	}
 
-	return false;
+	return result;
 }
 
 intermediate_skeleton::intermediate_skeleton()
@@ -439,26 +455,33 @@ bool intermediate_skeleton::update_child_sibling_indices_from_parent_index()
 	unsigned long node_index;
 
 	last_child_node_indices.resize_fill(nodes.count, 0);
-	for (node_index = 0; node_index < nodes.get_count(); node_index++)
+	for (node_index = 0; node_index < nodes.size(); node_index++)
 	{
+		intermediate_skeleton_node *node;
+
 		last_child_node_indices[node_index] = NONE;
-		nodes[node_index].first_child_node_index = NONE;
-		nodes[node_index].next_sibling_node_index = NONE;
+		node = &nodes[node_index];
+		node->first_child_node_index = NONE;
+		node->next_sibling_node_index = NONE;
 	}
 
-	for (node_index = 0; node_index < nodes.get_count(); node_index++)
+	for (node_index = 0; node_index < nodes.size(); node_index++)
 	{
-		if (nodes[node_index].parent_node_index != NONE)
+		intermediate_skeleton_node *node = &nodes[node_index];
+
+		if (node->parent_node_index != NONE)
 		{
-			if (last_child_node_indices[nodes[node_index].parent_node_index] == NONE)
+			long last_child_node_index = last_child_node_indices[node->parent_node_index];
+
+			if (last_child_node_index == NONE)
 			{
-				nodes[nodes[node_index].parent_node_index].first_child_node_index = node_index;
+				nodes[node->parent_node_index].first_child_node_index = node_index;
 			}
 			else
 			{
-				nodes[last_child_node_indices[nodes[node_index].parent_node_index]].next_sibling_node_index = node_index;
+				nodes[last_child_node_index].next_sibling_node_index = node_index;
 			}
-			last_child_node_indices[nodes[node_index].parent_node_index] = node_index;
+			last_child_node_indices[node->parent_node_index] = node_index;
 		}
 	}
 
@@ -483,9 +506,9 @@ bool intermediate_skeleton::process_sorted_order()
 	array_template<long> node_queue;
 
 	node_queue.new_element() = root_node_index;
-	for (node_index = 0; node_index < nodes.get_count(); node_index++)
+	for (node_index = 0; node_index < nodes.size(); node_index++)
 	{
-		if (node_index >= node_queue.get_count())
+		if (node_queue.size() <= node_index)
 		{
 			error(_error_immediate, "INVALID NODE STRUCTURE");
 		}
@@ -512,7 +535,7 @@ bool intermediate_skeleton::process_sorted_order()
 	array_template<intermediate_skeleton_node> sorted_nodes;
 
 	sorted_nodes.resize_fill(nodes.count, 0);
-	for (node_index = 0; node_index < nodes.get_count(); node_index++)
+	for (node_index = 0; node_index < nodes.size(); node_index++)
 	{
 		intermediate_skeleton_node const *original_node = &nodes.element(sorted_to_original_indices[node_index]);
 		intermediate_skeleton_node *sorted_node = &sorted_nodes.element(node_index);

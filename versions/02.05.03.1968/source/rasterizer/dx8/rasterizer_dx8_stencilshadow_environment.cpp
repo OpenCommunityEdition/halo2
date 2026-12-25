@@ -5,6 +5,7 @@
 #include "geometry/geometry_definitions_new.h"
 #include "rasterizer/dx8/rasterizer_dx8.h"
 #include "rasterizer/dx8/rasterizer_dx8_errors.h"
+#include "rasterizer/dx8/rasterizer_dx8_stencilshadow_environment.h"
 #include "rasterizer/rasterizer_globals.h"
 #include "rasterizer/rasterizer_vertex_buffers.h"
 #include "rasterizer/xbox/rasterizer_xbox_environment.h"

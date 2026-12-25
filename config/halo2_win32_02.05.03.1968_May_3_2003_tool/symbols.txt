@@ -10644,3 +10644,6 @@ _player_control_globals = 0x00B87AA0 player_control.obj size:0x4
 constant 0xBFE500 tag_file_index.obj
 _tag_file_index_file_packet_fields = 0x007C97B0 tag_file_index.obj size:0x32
 _tag_file_index_file_packet = 0x007C97E4 tag_file_index.obj size:0x14
+
+# lightmaps.obj
+?global_lightmap_control@@3Us_lightmap_control@@A = 0x00861B00 lightmaps.obj size:0x80

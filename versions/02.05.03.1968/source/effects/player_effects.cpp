@@ -649,9 +649,9 @@ static void get_shake_matrix(real translation_magnitude, real rotation_magnitude
 static void player_effect_update_screen_flash(long user_index, player_effect_datum *datum, screen_flash_definition const *screen_flash, real scale, real time_scale)
 {
 	bool do_fade = true;
-	real ticks = TICKS_PER_SECOND * time_scale;
+	real true_time_scale = TICKS_PER_SECOND * time_scale;
 
-	if ((datum->screen_flash.priority > screen_flash->priority && (real)datum->screen_flash_time_left > ticks * screen_flash->duration)
+	if ((datum->screen_flash.priority > screen_flash->priority && (real)datum->screen_flash_time_left > true_time_scale * screen_flash->duration)
 		|| render_screen_flash_type_map[screen_flash->type] == _render_screen_flash_type_none)
 	{
 		do_fade = false;
@@ -660,7 +660,7 @@ static void player_effect_update_screen_flash(long user_index, player_effect_dat
 	if (do_fade)
 	{
 		datum->screen_flash = *screen_flash;
-		datum->screen_flash.duration = ticks * datum->screen_flash.duration;
+		datum->screen_flash.duration = true_time_scale * datum->screen_flash.duration;
 		datum->screen_flash_time_left = (short)datum->screen_flash.duration;
 		datum->screen_flash.zero_scale_factor = PIN(effect_scale_factor(screen_flash->zero_scale_factor, scale), 0.0f, screen_flash->max_intensity);
 		SET_FLAG(datum->flags, _screen_flash_just_started_bit, true);
@@ -674,12 +674,12 @@ static real effect_scale_factor(real zero_scale_factor, real scale)
 
 static void player_effect_update_camera_impulse(long user_index, player_effect_datum *datum, camera_impulse_definition const *camera_impulse, real_vector3d const *direction, real scale, real time_scale)
 {
-	real ticks = TICKS_PER_SECOND * time_scale;
+	real true_time_scale = TICKS_PER_SECOND * time_scale;
 	real temporary_scale = effect_scale_factor(camera_impulse->temporary_zero_scale_factor, scale);
 
 	if (datum->camera_impulse.temporary_duration > (real)datum->camera_impulse_time_left
 		|| temporary_scale > datum->camera_impulse.temporary_zero_scale_factor
-		|| (temporary_scale >= datum->camera_impulse.temporary_zero_scale_factor && ticks * camera_impulse->temporary_duration > (real)datum->camera_impulse_time_left))
+		|| (temporary_scale >= datum->camera_impulse.temporary_zero_scale_factor && (real)datum->camera_impulse_time_left < true_time_scale * camera_impulse->temporary_duration))
 	{
 		real_vector3d normalized_direction = *direction;
 		real_vector3d normalized_facing;
@@ -699,20 +699,20 @@ static void player_effect_update_camera_impulse(long user_index, player_effect_d
 
 			datum->camera_impulse = *camera_impulse;
 			datum->camera_impulse.temporary_zero_scale_factor = temporary_scale;
-			datum->camera_impulse.temporary_duration = ticks * datum->camera_impulse.temporary_duration;
+			datum->camera_impulse.temporary_duration = true_time_scale * datum->camera_impulse.temporary_duration;
 			datum->camera_impulse_time_left = (short)datum->camera_impulse.temporary_duration;
 			datum->direction.i = cosine(angle);
 			datum->direction.j = sine(angle);
 			datum->direction.k = 0.0f;
 
 			{
-				real random_scale = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 876, datum->camera_impulse.temporary_jitter_lower_bound, datum->camera_impulse.temporary_jitter_upper_bound);
-				real random_angle = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 877, 0.0f, 2.0f * _pi);
+				real scale = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 876, datum->camera_impulse.temporary_jitter_lower_bound, datum->camera_impulse.temporary_jitter_upper_bound);
+				real jitter_angle = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 877, 0.0f, 2.0f * _pi);
 
 				cross_product3d(&datum->direction, global_up3d, &datum->jitter);
 				normalize3d(&datum->jitter);
-				rotate_vector_about_axis(&datum->jitter, &datum->direction, sine(random_angle), cosine(random_angle));
-				scale_vector3d(&datum->jitter, random_scale, &datum->jitter);
+				rotate_vector_about_axis(&datum->jitter, &datum->direction, sine(jitter_angle), cosine(jitter_angle));
+				scale_vector3d(&datum->jitter, scale, &datum->jitter);
 			}
 
 			SET_FLAG(datum->flags, _camera_impulse_just_started_bit, true);
@@ -735,18 +735,18 @@ static void player_effect_update_camera_impulse(long user_index, player_effect_d
 
 static void player_effect_update_camera_shake(long user_index, player_effect_datum *datum, camera_shake_definition const *camera_shake, real scale, real time_scale)
 {
-	real ticks = TICKS_PER_SECOND * time_scale;
-	real shake_scale = effect_scale_factor(camera_shake->zero_scale_factor, scale);
+	real true_time_scale = TICKS_PER_SECOND * time_scale;
+	real camera_shake_scale = effect_scale_factor(camera_shake->zero_scale_factor, scale);
 
-	if (ticks * camera_shake->duration > (real)datum->camera_shake_time_left
-		|| shake_scale > datum->camera_shake.zero_scale_factor
-		|| (shake_scale >= datum->camera_shake.zero_scale_factor && ticks * camera_shake->duration > (real)datum->camera_shake_time_left))
+	if ((real)datum->camera_shake_time_left < true_time_scale * camera_shake->duration
+		|| camera_shake_scale > datum->camera_shake.zero_scale_factor
+		|| (camera_shake_scale >= datum->camera_shake.zero_scale_factor && (real)datum->camera_shake_time_left < true_time_scale * camera_shake->duration))
 	{
 		datum->camera_shake = *camera_shake;
-		datum->camera_shake.zero_scale_factor = shake_scale;
-		datum->camera_shake.duration = ticks * datum->camera_shake.duration;
+		datum->camera_shake.zero_scale_factor = camera_shake_scale;
+		datum->camera_shake.duration = true_time_scale * datum->camera_shake.duration;
 		datum->camera_shake_time_left = (short)datum->camera_shake.duration;
-		datum->camera_shake.periodic_period = ticks * datum->camera_shake.periodic_period;
+		datum->camera_shake.periodic_period = true_time_scale * datum->camera_shake.periodic_period;
 		SET_FLAG(datum->flags, _camera_shake_just_started_bit, true);
 	}
 }

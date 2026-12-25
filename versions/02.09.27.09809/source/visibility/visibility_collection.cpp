@@ -278,7 +278,9 @@ void c_visibility_collection::collect_objects_and_lights_from_regions()
 		{
 			for (index = cluster_get_first_collideable_object(&state, cluster->cluster_index); index != NONE; index = cluster_get_next_collideable_object(&state))
 			{
-				if (!TEST_BIT(m_flags, _visibility_collection_only_parent_bipeds_bit) || object_get(index)->object.object_identifier.get_type() == _object_type_machine)
+				object_datum *object = object_get(index);
+
+				if (!TEST_BIT(m_flags, _visibility_collection_only_parent_bipeds_bit) || object->object.object_identifier.get_type() == _object_type_machine)
 				{
 					object_try_and_add_to_collection(index, region_cluster_index, planar_fog, false);
 				}
@@ -1108,7 +1110,6 @@ bool c_visibility_collection::create_render_visible_sections_from_object(long in
 {
 	bool ignore_first_person = get_collection_type() == _visibility_collection_type_lightmap_shadow || first_person_shadow;
 	s_object_section_creation_data creation_data;
-	byte shadow_alpha;
 
 	creation_data.object_index = m_objects->get_item(index);
 	object_get_bounding_sphere(creation_data.object_index, &creation_data.object_center, &creation_data.object_radius);
@@ -1116,7 +1117,11 @@ bool c_visibility_collection::create_render_visible_sections_from_object(long in
 	creation_data.screen_pixels *= render.split_screen_lod.object_screen_pixels_scale;
 	creation_data.lod_distance = distance3d(&render.camera.position, &creation_data.object_center);
 	creation_data.lod_distance *= render.camera.field_of_view_scale;
-	render_lod_new_compute_alpha_and_shadow_alpha(creation_data.object_index, creation_data.lod_distance, &creation_data.model_alpha, &shadow_alpha);
+	{
+		byte shadow_alpha;
+
+		render_lod_new_compute_alpha_and_shadow_alpha(creation_data.object_index, creation_data.lod_distance, &creation_data.model_alpha, &shadow_alpha);
+	}
 	creation_data.item_section_flags = item_flags_to_section_visibility_flags(m_objects->get_flags(index));
 	creation_data.sky = TEST_BIT(m_objects->get_flags(index), _visible_item_sky_bit);
 	creation_data.zsort_key = 0.0f;

@@ -57,12 +57,12 @@ class c_function_editor_definition
 public:
 	virtual void initialize(void) = 0;
 	virtual bool function_parameter_valid(long tag_index, c_function_definition *function, e_function_parameter parameter) = 0;
-	virtual bool set_function_parameter_value_index(long tag_index, c_function_definition *function, e_function_parameter parameter, char const *parameter_string, long value_index) = 0;
+	virtual bool set_function_parameter_value_index(c_function_definition *function, e_function_parameter parameter, char const *parameter_string, long value_index) = 0;
 	virtual bool get_function_parameter_value_index(long tag_index, c_function_definition *function, e_function_parameter parameter, char *out_parameter_string, long out_parameter_string_size, long *out_value_index) = 0;
 	virtual bool get_parameter_definition(long tag_index, c_function_definition *function, e_function_parameter parameter, s_function_value_definition *out_function_definition) = 0;
 	virtual bool get_valid_parameters(long tag_index, c_function_definition *function, unsigned long *out_valid_parameters) = 0;
-	virtual long get_miscellaneous_parameter_count(long tag_index, c_function_definition *function) = 0;
-	virtual bool get_miscellaneous_parameter_definition(long tag_index, c_function_definition *function, long parameter_index, s_function_miscellaneous_value_definition *out_misc_value_definition) = 0;
+	virtual long get_miscellaneous_parameter_count(c_function_definition *function) = 0;
+	virtual bool get_miscellaneous_parameter_definition(c_function_definition *function, long parameter_index, s_function_miscellaneous_value_definition *out_misc_value_definition) = 0;
 	virtual bool get_valid_color_types(long tag_index, c_function_definition *function, unsigned long *out_valid_color_types) = 0;
 };
 
@@ -72,12 +72,12 @@ class c_function_default_editor : public c_function_editor_definition
 public:
 	virtual void initialize(void);
 	virtual bool function_parameter_valid(long tag_index, c_function_definition *function, e_function_parameter parameter);
-	virtual bool set_function_parameter_value_index(long tag_index, c_function_definition *function, e_function_parameter parameter, char const *parameter_string, long value_index);
+	virtual bool set_function_parameter_value_index(c_function_definition *function, e_function_parameter parameter, char const *parameter_string, long value_index);
 	virtual bool get_function_parameter_value_index(long tag_index, c_function_definition *function, e_function_parameter parameter, char *out_parameter_string, long out_parameter_string_size, long *out_value_index);
 	virtual bool get_parameter_definition(long tag_index, c_function_definition *function, e_function_parameter parameter, s_function_value_definition *out_function_definition);
 	virtual bool get_valid_parameters(long tag_index, c_function_definition *function, unsigned long *out_valid_parameters);
-	virtual long get_miscellaneous_parameter_count(long tag_index, c_function_definition *function);
-	virtual bool get_miscellaneous_parameter_definition(long tag_index, c_function_definition *function, long parameter_index, s_function_miscellaneous_value_definition *out_misc_value_definition);
+	virtual long get_miscellaneous_parameter_count(c_function_definition *function);
+	virtual bool get_miscellaneous_parameter_definition(c_function_definition *function, long parameter_index, s_function_miscellaneous_value_definition *out_misc_value_definition);
 	virtual bool get_valid_color_types(long tag_index, c_function_definition *function, unsigned long *out_valid_color_types);
 };
 
@@ -93,12 +93,12 @@ public:
 
 	virtual void initialize(void);
 	virtual bool function_parameter_valid(long tag_index, c_function_definition *function, e_function_parameter parameter);
-	virtual bool set_function_parameter_value_index(long tag_index, c_function_definition *function, e_function_parameter parameter, char const *parameter_string, long value_index);
+	virtual bool set_function_parameter_value_index(c_function_definition *function, e_function_parameter parameter, char const *parameter_string, long value_index);
 	virtual bool get_function_parameter_value_index(long tag_index, c_function_definition *function, e_function_parameter parameter, char *out_parameter_string, long out_parameter_string_size, long *out_value_index);
 	virtual bool get_parameter_definition(long tag_index, c_function_definition *function, e_function_parameter parameter, s_function_value_definition *out_function_definition);
 	virtual bool get_valid_parameters(long tag_index, c_function_definition *function, unsigned long *out_valid_parameters);
-	virtual long get_miscellaneous_parameter_count(long tag_index, c_function_definition *function);
-	virtual bool get_miscellaneous_parameter_definition(long tag_index, c_function_definition *function, long parameter_index, s_function_miscellaneous_value_definition *out_misc_value_definition);
+	virtual long get_miscellaneous_parameter_count(c_function_definition *function);
+	virtual bool get_miscellaneous_parameter_definition(c_function_definition *function, long parameter_index, s_function_miscellaneous_value_definition *out_misc_value_definition);
 
 protected:
 	tag_block_definition const *m_block_definition;

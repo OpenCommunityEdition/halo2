@@ -80,61 +80,15 @@ enum
 	k_number_of_damage_section_flags
 };
 
-enum e_damage_response_flag
+/* s_instantaneous_damage_response.response_flags */
+enum
 {
 	_damage_response_forces_object_to_die_bit = 0,
 	_damage_response_inhibits_melee_attack_bit,
 	_damage_response_inhibits_ranged_attack_bit,
 	_damage_response_inhibits_walking_bit,
 	_damage_response_forces_drop_weapon_bit,
-	_damage_response_destroys_weapon_primary_trigger_bit,
-	_damage_response_destroys_weapon_secondary_trigger_bit,
-	_damage_response_destroys_object_bit,
-	_damage_response_damages_weapon_primary_trigger_bit,
-	_damage_response_damages_weapon_secondary_trigger_bit,
-	_damage_response_light_damage_left_turn_bit,
-	_damage_response_major_damage_left_turn_bit,
-	_damage_response_light_damage_right_turn_bit,
-	_damage_response_major_damage_right_turn_bit,
-	_damage_response_light_damage_engine_bit,
-	_damage_response_major_damage_engine_bit,
-	_damage_response_forces_object_to_die_no_player_solo_bit,
-	_damage_response_causes_detonation_bit,
-	_damage_response_fires_on_creation_bit,
-	_damage_response_variant_objects_die_bit,
-	_damage_response_force_unattached_effects_bit,
-	_damage_response_fire_only_under_threshold_bit,
-	_damage_response_triggers_special_death_bit,
-	_damage_response_fires_on_special_death_bit,
-	_damage_response_fires_on_non_special_death_bit,
 	k_damage_response_flag_count
-};
-
-enum e_damage_response_constraint_damage_type
-{
-	_damage_response_constraint_damage_type_none = 0,
-	_damage_response_constraint_damage_type_destroy_one,
-	_damage_response_constraint_damage_type_destroy_all,
-	_damage_response_constraint_damage_type_loosen_one,
-	_damage_response_constraint_damage_type_loosen_all,
-	k_damage_response_constraint_damage_type_count
-};
-
-enum
-{
-	_damage_info_takes_shield_damage_for_children_bit = 0,
-	_damage_info_takes_body_damage_for_children_bit,
-	_damage_info_always_shields_friendly_damage_bit,
-	_damage_info_children_take_area_damage_bit,
-	_damage_info_parent_never_takes_body_damage_for_us_bit,
-	_damage_info_only_hurt_by_explosives_bit,
-	_damage_info_parent_never_takes_shield_damage_for_us_bit,
-	_damage_info_cannot_die_from_damage_bit,
-	_damage_info_passes_attached_damage_to_riders_bit,
-	_damage_info_shield_depletion_is_permanent_bit,
-	_damage_info_shield_depletion_force_hard_ping_bit,
-	_damage_info_no_ai_damage_bit,
-	NUMBER_OF_DAMAGE_INFO_FLAGS
 };
 
 /* ---------- macros */
@@ -155,23 +109,19 @@ struct s_model_level_of_detail
 
 struct s_model_damage_info
 {
-	unsigned long flags;
+	unsigned long flags;                          /* _damage_resistance_... */
 	string_id global_indirect_material_name;
-	short indirect_damage_section_index;
-	short pad0a;
-	real damage_transfer_percentage_unused;
-	byte collision_damage_reporting_type;
-	byte response_damage_reporting_type;
-	short pad12;
-	long unused14[5];
 	real maximum_body_vitality;
-	real minimum_body_stun_damage;
-	real body_stun_time;
-	real body_recharge_time;
-	real body_recharge_fraction;
-	long unused3c[16];
-	tag_reference shield_damaged_first_person_shader;
-	tag_reference shield_damaged_shader;
+	real body_system_shock;
+	real friendly_damage_resistance;
+	tag_reference localized_damage_effect;
+	real area_damage_effect_threshold;
+	tag_reference area_damage_effect;
+	real body_damaged_effect_threshold;
+	tag_reference body_damaged_effect;
+	tag_reference body_depleted_effect;
+	real body_destroyed_threshold;
+	tag_reference body_destroyed_effect;
 	real maximum_shield_vitality;
 	string_id global_shield_material_name;
 	real minimum_shield_stun_damage;
@@ -181,16 +131,11 @@ struct s_model_damage_info
 	tag_reference shield_damaged_effect;
 	tag_reference shield_depleted_effect;
 	tag_reference shield_recharging_effect;
-	tag_block damage_sections;
-	tag_block runtime_nodes;
-	s_global_material_index runtime_global_shield_material_type;
-	s_global_material_index runtime_global_indirect_material_type;
+	tag_block damage_sections;                    /* s_model_damage_section */
+	tag_block nodes;                              /* damage_node */
+	s_global_material_index runtime_global_shield_material_index;
+	s_global_material_index runtime_global_indirect_material_index;
 	real runtime_shield_recharge_velocity;
-	real runtime_body_recharge_velocity;
-	tag_block damage_seat_infos;
-	tag_block damage_constraint_infos;
-	tag_reference overshield_first_person_shader;
-	tag_reference overshield_shader;
 };
 
 struct s_model_damage_section
@@ -198,15 +143,9 @@ struct s_model_damage_section
 	string_id name;
 	unsigned long flags;
 	real vitality;
-	tag_block instantaneous_health_responses;
-	tag_block unused14;
-	tag_block unused1c;
-	real stun_time;
-	real recharge_time;
-	real runtime_recharge_velocity;
-	string_id resurrection_restored_region_name;
-	short runtime_resurrection_restored_region_index;
-	short pad36;
+	tag_block instantaneous_responses;            /* s_instantaneous_damage_response */
+	tag_block unused18;
+	tag_block unused24;
 };
 
 struct s_region_transition
@@ -219,48 +158,12 @@ struct s_region_transition
 struct s_instantaneous_damage_response
 {
 	word damage_response_type;
-	word constraint_damage_type;
+	word pad;
 	unsigned long response_flags;
 	real damage_threshold;
 	tag_reference transition_effect;
-	tag_reference transition_damage_effect;
 	s_region_transition transition_region_swap;
 	string_id transition_effect_marker_name;
-	string_id transition_damage_effect_marker_name;
-	real response_delay_seconds;
-	tag_reference response_delay_effect;
-	string_id response_delay_effect_effect_marker_name;
-	string_id constraint_name_or_group_name;
-	string_id ejecting_seat_name;
-	real skip_fraction;
-	string_id destroyed_child_object_marker_name;
-	real total_damage_threshold;
-};
-
-struct s_damage_seat_info
-{
-	string_id seat_label;
-	real direct_damage_to_rider_scale;
-	real damage_transfer_fall_off_radius;
-	real maximum_transfer_damage_scale;
-	real minimum_transfer_damage_scale;
-};
-
-struct s_damage_constraint_info
-{
-	string_id physics_model_constraint_name;
-	string_id constraint_name;
-	string_id constraint_group_name;
-	real group_probability_scale;
-	short runtime_constraint_type;
-	short runtime_constraint_index;
-};
-
-struct s_damage_node
-{
-	short damage_part;
-	short pad02;
-	long unused04[3];
 };
 
 struct s_model_definition
@@ -273,7 +176,8 @@ struct s_model_definition
 	s_model_level_of_detail level_of_detail;
 	tag_block variants;
 	tag_block materials;
-	tag_block damage_info;
+	tag_block damage_info;                        /* s_model_damage_info */
+	tag_block old_damage_info;                    /* damage_resistance */
 	tag_block targets;
 	tag_block runtime_regions;
 	tag_block runtime_nodes;
@@ -351,7 +255,6 @@ struct s_model_material
 	short runtime_damage_material_index;
 	string_id global_material_name;
 	s_global_material_index runtime_material_type;
-	short pad12;
 };
 
 struct s_model_target_lock_on_data

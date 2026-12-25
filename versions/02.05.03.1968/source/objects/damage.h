@@ -6,7 +6,6 @@
 
 #include "game/materials.h"
 #include "math/real_math.h"
-#include "objects/damage_owner.h"
 #include "scenario/scenario.h"
 
 /* ---------- constants */
@@ -22,16 +21,10 @@ enum
 	_damage_bypasses_shields_bit,
 	_damage_damaged_one_object_bit,
 	_damage_no_statistics_bit,
-	_damage_collision_bit,
-	_damage_transferred_bit,
-	_damage_last_driver_just_died_bit,
-	_damage_bypass_cheats_bit,
-	_damage_attached_damage_bit,
-	_damage_outside_aoe_damage_range_bit,
 	NUMBER_OF_DAMAGE_DATA_FLAGS
 };
 
-/* s_damage_response_data.being_damaged_flags */
+/* what object_cause_damage did to an object */
 enum
 {
 	_object_being_damaged_body_depleted_bit = 0,
@@ -41,36 +34,8 @@ enum
 	_object_being_damaged_by_friendly_bit,
 	_object_being_damaged_multiplied_by_difficulty_bit,
 	_object_being_damaged_killed_instantly_bit,
-	_object_being_damaged_headshot_bit,
 	_object_being_damaged_force_hard_ping_bit,
-	_object_being_damaged_primary_recipient_bit,
-	_object_being_damaged_special_death_bit,
 	NUMBER_OF_OBJECT_BEING_DAMAGED_FLAGS
-};
-
-/* s_damage_aftermath_result_data.flags */
-enum
-{
-	_object_damage_aftermath_body_depleted_bit = 0,
-	_object_damage_aftermath_shield_depleted_bit,
-	_object_damage_aftermath_area_of_effect_bit,
-	_object_damage_aftermath_any_damage_dealt_bit,
-	_object_damage_aftermath_damaged_by_friendly_bit,
-	_object_damage_aftermath_silent_bit,
-	_object_damage_aftermath_killed_instantly_bit,
-	_object_damage_aftermath_headshot_bit,
-	_object_damage_aftermath_primary_recipient_bit,
-	_object_damage_aftermath_outside_aoe_damage_range_bit,
-	_object_damage_aftermath_object_destroyed_bit,
-	_object_damage_aftermath_no_statistics_bit,
-	NUMBER_OF_OBJECT_DAMAGE_AFTERMATH_FLAGS
-};
-
-enum e_damage_section_response_type
-{
-	_damage_section_response_fire = 0,
-	_damage_section_response_effect_only,
-	k_damage_section_response_type_count
 };
 
 enum
@@ -91,60 +56,28 @@ enum
 
 /* ---------- types */
 
-struct s_global_material_index;
-
 struct damage_data
 {
 	long definition_index;
 	unsigned long flags;
-	s_damage_owner damage_owner;
-	long collision_damage_object_index;
-	long damage_creating_object_index;
+	long owner_player_index;
+	long owner_object_index;
+	short owner_team_index;
 	location location;
 	real_point3d origin;
 	real_point3d epicenter;
 	real_vector3d direction;
-	real_vector3d aoe_force_direction;
 	real scale;
-	real shake_scale;
 	real multiplier;
-	real area_of_effect_distance;
-	real area_of_effect_intensity;
-	bool area_of_effect_emp;
-	real_vector3d area_of_effect_forward;
 	real material_effect_scale;
-	s_global_material_index global_material_type;
-	short shot_id;
+	s_global_material_index global_material_index;
 	struct projectile_material_response_definition const *material_response;
-	byte damage_reporting_info;
-};
-
-struct s_damage_aftermath_result_data
-{
-	byte damage_reporting_info;
-	unsigned long flags;
-	long damage_definition_index;
-	s_damage_owner damage_owner;
-	real_vector3d direction;
-	real_point3d epicenter;
-	real unknown30;
-	real scale;
-	real shake_scale;
-	long body_part;
-	short node_index;
-	real body_damage;
-	real shield_damage;
-	real area_of_effect_distance;
-	long ping_type;
 };
 
 /* ---------- forward declarations */
 
-enum e_physics_model_constraint_type;
 enum string_id;
-struct s_global_material_index;
 union real_vector3d;
-struct s_damage_owner;
 
 /* ---------- prototypes */
 
@@ -159,7 +92,7 @@ real object_get_actual_body_vitality(long object_index, bool ignore_difficulty);
 real object_get_actual_shield_vitality(long object_index, bool ignore_difficulty);
 real object_get_maximum_body_vitality(long object_index, bool ignore_difficulty);
 real object_get_maximum_shield_vitality(long object_index, bool ignore_difficulty);
-bool object_damage_update(long object_index);
+void object_damage_update(long object_index);
 bool object_restore_body(long object_index);
 void object_deplete_body(long object_index);
 void object_deplete_shield(long object_index);
@@ -168,14 +101,15 @@ void object_can_take_damage(long object_list_index);
 void object_cannot_take_damage(long object_list_index);
 void object_set_ranged_attack_inhibited(long object_index, bool inhibited);
 void object_set_melee_attack_inhibited(long object_index, bool inhibited);
-void object_get_material(long, long, short *, s_global_material_index *);
+void object_get_material(long object_index, long collision_material_index, short *model_material_index, s_global_material_index *global_material_index);
 void damage_control_get(char const *name);
 void damage_control_set(char const *name, bool value);
 void render_debug_object_damage(void);
 void damage_data_new(damage_data *damage_data, long definition_index);
 void object_cause_damage(damage_data *damage_data, long object_index, short node_index, short region_index, short material_index, real_vector3d const *object_normal);
 void object_cause_damage_simple(damage_data *damage_data, long object_index);
-long area_of_effect_cause_damage(damage_data *damage_data, long ignore_object_index);
+void area_of_effect_cause_damage(damage_data *damage_data, long unlucky_object_index);
+bool area_effect_damages_object(long object_index, damage_data *damage_data);
 
 /* ---------- globals */
 
@@ -183,11 +117,5 @@ extern bool debug_damage;
 extern bool debug_damage_radius;
 extern bool debug_damage_verbose;
 extern bool debug_player_damage;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-struct damage_data;
-
-bool area_effect_damages_object(long, damage_data *);
 
 #endif // __DAMAGE_H__

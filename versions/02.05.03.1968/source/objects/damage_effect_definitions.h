@@ -120,7 +120,9 @@ struct damage_definition
 	real instantaneous_acceleration;
 	real instantaneous_acceleration_zero_scale_factor;
 	unsigned long instantaneous_acceleration_unused[1];
-	real material_modifiers[40];
+	real material_modifiers[38];
+	string_id general_damage;
+	string_id specific_damage;
 };
 
 struct continuous_camera_shake_definition
@@ -234,7 +236,10 @@ struct damage_effect_definition
 	real cutoff_radius;
 	real cutoff_scale;
 	unsigned long flags;
-	unsigned long area_of_effect_unused[5];
+	real ai_stun_radius;
+	real ai_stun_min;
+	real ai_stun_max;
+	unsigned long area_of_effect_unused[2];
 	screen_flash_definition screen_flash;
 	rumble_definition rumble;
 	camera_impulse_definition camera_impulse;

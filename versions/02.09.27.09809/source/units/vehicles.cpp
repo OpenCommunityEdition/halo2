@@ -665,7 +665,7 @@ bool vehicle_update(long vehicle_index)
 
 						object_get_velocities(vehicle_index, &translational_velocity, NULL);
 
-						if (vehicle_floor != 0.0f && vehicle_floor > vehicle->object.relative_position.z)
+						if (vehicle_floor != 0.0f && vehicle->object.relative_position.z < vehicle_floor)
 						{
 							translational_velocity.k *= decay;
 							translational_velocity.k += (vehicle_floor - vehicle->object.relative_position.z) * acceleration;
@@ -1255,7 +1255,7 @@ void vehicle_find_pathfinding_location(long vehicle_index, long *surface_index_r
 
 			collision_log_begin_user(THIS_FILE, 1623, _collision_user_ai_path);
 			collided = collision_test_vector(_collision_test_pathfinding_flags, &collision_origin, &collision_vector, NONE, NONE, &result);
-			collision_log_end_user(THIS_FILE, 1624);
+			collision_log_end_user(THIS_FILE, 1625);
 
 			if (collided)
 			{
@@ -1775,7 +1775,7 @@ static void update_human_jeep_physics(long vehicle_index, s_havok_vehicle_physic
 
 static void update_human_boat_physics(long vehicle_index, s_havok_vehicle_physics_instance *instance)
 {
-	match_unreachable(THIS_FILE, 2212);
+	match_unreachable(THIS_FILE, 2213);
 }
 
 static void update_human_plane_physics(long vehicle_index, s_havok_vehicle_physics_instance *instance)
@@ -1937,7 +1937,7 @@ static void update_human_plane_physics(long vehicle_index, s_havok_vehicle_physi
 			0.0f :
 			vehicle->vehicle.slide / fabs(vehicle_definition->vehicle.slide.maximum_forward_speed);
 		speed_scale = maximum_forward_speed < 0.001f ? 0.0f : vehicle->vehicle.speed * boost_power / maximum_forward_speed;
-		motion_roll = MAX(0.0f, ABS(speed_scale) - ABS(slide_scale)) * maximum_roll * cross_product2d(&forward2d, &velocity2d) /
+		motion_roll = FLOOR(ABS(speed_scale) - ABS(slide_scale), 0.0f) * maximum_roll * cross_product2d(&forward2d, &velocity2d) /
 			fabs(maximum_forward_speed);
 		slide_roll = k_slide_to_roll_factor * slide_scale * maximum_roll;
 		roll = ABS(slide_roll) > maximum_roll * k_slide_roll_dominance_threshold ?
@@ -1987,7 +1987,7 @@ static void update_alien_scout_physics(long vehicle_index, s_havok_vehicle_physi
 
 	object_get_velocities(vehicle_index, &translational_velocity, &angular_velocity);
 
-	match_assert(THIS_FILE, 2559, vehicle->object.parent_object_index==NONE);
+	match_assert(THIS_FILE, 2560, vehicle->object.parent_object_index==NONE);
 
 	if (water_depth < k_maximum_water_depth && vehicle->object.up.k > -0.2f)
 	{
@@ -2285,7 +2285,7 @@ static void update_alien_scout_physics(long vehicle_index, s_havok_vehicle_physi
 			{
 				long region_state = region_information[anti_gravity_point_definition->runtime_damage_source_region_index].region_state;
 
-				match_assert(THIS_FILE, 2930, region_state>=0 && region_state<k_number_of_model_states);
+				match_assert(THIS_FILE, 2931, region_state>=0 && region_state<k_number_of_model_states);
 				anti_gravity_point->antigrav_error = anti_gravity_point_definition->damage_error[region_state];
 			}
 			else
@@ -2353,7 +2353,7 @@ bool vehicle_is_running_trick(long vehicle_index)
 		real time = game_ticks_to_seconds((real)vehicle->vehicle.trick_ticks);
 		real duration = vehicle_trick_duration(vehicle_index);
 
-		tricking = duration > time;
+		tricking = time < duration;
 	}
 
 	return tricking;
@@ -2812,7 +2812,7 @@ static bool vehicle_compute_reference_and_trick_rotation(long vehicle_index, s_h
 			break;
 		}
 		default:
-			match_unreachable(THIS_FILE, 3192);
+			match_unreachable(THIS_FILE, 3193);
 		}
 
 		cross_product3d(&trick_rotation->up, &trick_rotation->forward, &trick_rotation->left);
@@ -3756,7 +3756,7 @@ static real vehicle_function_variable(long vehicle_index, e_vehicle_function_var
 		break;
 
 	default:
-		match_unreachable(THIS_FILE, 4302);
+		match_unreachable(THIS_FILE, 4303);
 		break;
 	}
 

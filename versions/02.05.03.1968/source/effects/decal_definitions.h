@@ -8,15 +8,10 @@
 #include "cache/cache_files.h"
 #include "math/color_math.h"
 #include "shaders/old_shader_definitions.h"
+#include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 
 /* ---------- constants */
-
-enum
-{
-	DECAL_DEFINITION_TAG = 'deca',
-	DECAL_DEFINITION_VERSION = 1
-};
 
 enum
 {

@@ -3768,3 +3768,30 @@ outside 0x00AA52A2 old_render_debug.obj ?font_drawing_globals@@3Us_font_drawing_
 ?actor_combat_reaim_grenade@@YA_NJPBTreal_point3d@@@Z = 0x002B0BD0 actor_combat.obj
 ?actor_get_grenade_definition@@YAPAUprojectile_definition@@F@Z = 0x002B0DD0 actor_combat.obj
 ?actor_combat_build_grenade_trajectory@@YA_NFPBTreal_point3d@@M0PAM_NPATreal_vector3d@@1131@Z = 0x002B1550 actor_combat.obj
+
+# decals.obj
+?decal_check@@YAXJ_N@Z = 0x001DCB40 decals.obj
+?decal_reinsert@@YAXJFF@Z = 0x001DCDA0 decals.obj
+?decal_set_first_decal_index@@YAXFFJ@Z = 0x001DCE40 decals.obj
+?decal_update@@YAXJ@Z = 0x001DD4D0 decals.obj
+?decal_sprite_get_bounds@@YAXPBUdecal_definition@@FFMPATreal_rectangle2d@@1@Z = 0x001E0310 decals.obj
+?decal_insert@@YAJJFFJ_N@Z = 0x001E05B0 decals.obj
+?decal_projection_create@@YAXPBUreal_matrix4x3@@PBTreal_rectangle2d@@PAUdecal_projection@@@Z = 0x001E09F0 decals.obj
+?decal_clip_to_surface@@YAXPBUdecal_projection@@PAUs_decal_geometry@@J_NMFPAJPAF34@Z = 0x001E0DD0 decals.obj
+?render_debug_decals_in_cluster@@YAXJ@Z = 0x001E1B70 decals.obj
+
+# decals.obj
+?decals_enabled@@3_NA = 0x007FC26A decals.obj size:0x1
+_decal_globals = 0x00F84ABC decals.obj size:0x4
+_decal_geometry = 0x00F84AC0 decals.obj size:0x7804
+?permanent_count_warning_issued@?1??decals_unlock@@YAX_N@Z@4_NA = 0x00F8C2E8 decals.obj size:0x1
+?locked_count_warning_issued@?1??decals_unlock@@YAX_N@Z@4_NA = 0x00F8C2E9 decals.obj size:0x1
+?permanent_warning_issued@?1??decal_delete@@YAXJ@Z@4_NA = 0x00F8C2EB decals.obj size:0x1
+?locked_warning_issued@?1??decal_delete@@YAXJ@Z@4_NA = 0x00F8C2EC decals.obj size:0x1
+
+# decals.obj
+_decal_wrap_parameters = 0x00719C40 decals.obj size:0x40
+_k_seconds_per_tick = 0x00719C80 decals.obj size:0x4
+?locked_count_warning_issued@?1??decal_update@@YAXJ@Z@4_NA = 0x00F8C2EA decals.obj size:0x1
+?locked_count_warning_issued@?1??decal_insert@@YAJJFFJ_N@Z@4_NA = 0x00F8C2ED decals.obj size:0x1
+?decal_points2d_temp@?JA@??decal_clip_to_surface@@YAXPBUdecal_projection@@PAUs_decal_geometry@@J_NMFPAJPAF34@Z@4PAY0M@Treal_point2d@@A = 0x00F8C2F0 decals.obj size:0xC0

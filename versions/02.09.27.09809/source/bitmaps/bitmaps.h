@@ -93,6 +93,11 @@ enum
 	/* The caller sets base_address. */
 	_bitmap_preallocated_bit,
 
+#ifdef TAG_BUILD
+	/* Set together with _bitmap_swizzled_bit when the pixels are written for the game. The name is a guess. */
+	_bitmap_swizzled_by_tool_bit,
+#endif
+
 	k_bitmap_flag_count
 };
 

@@ -895,16 +895,16 @@ unsigned long bitmap_cube_map_get_pixel(bitmap_data const *bitmap, real_vector3d
 		set_real_vector2d(&sample, vector->i / (vector->j), (vector->k) / vector->j);
 		break;
 	case _cube_map_positive_y:
-		set_real_vector2d(&sample, (vector->k) / -vector->i, (vector->j) / vector->i);
+		set_real_vector2d(&sample, vector->k / (-vector->i), vector->j / vector->i);
 		break;
 	case _cube_map_negative_y:
-		set_real_vector2d(&sample, vector->i / -vector->j, -vector->k / -vector->j);
+		set_real_vector2d(&sample, vector->i / (-vector->j), (-vector->k) / (-vector->j));
 		break;
 	case _cube_map_positive_z:
 		set_real_vector2d(&sample, vector->i / (vector->k), -(vector->j) / vector->k);
 		break;
 	case _cube_map_negative_z:
-		set_real_vector2d(&sample, -vector->i / -vector->k, (vector->j) / -vector->k);
+		set_real_vector2d(&sample, (-vector->i) / (-vector->k), vector->j / (-vector->k));
 		break;
 	default:
 		match_unreachable(THIS_FILE, 1012);
@@ -1366,6 +1366,9 @@ bool bitmap_write_pixels_to_buffer(bitmap_data *bitmap, long mipmap_index, long 
 			if (swizzled)
 			{
 				SET_BIT(bitmap->flags, _bitmap_swizzled_bit, true);
+#ifdef TAG_BUILD
+				SET_BIT(bitmap->flags, _bitmap_swizzled_by_tool_bit, true);
+#endif
 			}
 		}
 	}

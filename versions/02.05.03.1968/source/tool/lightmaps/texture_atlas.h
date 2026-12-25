@@ -68,6 +68,12 @@ class c_texture_chart_subchart
 public:
 	void compute_bounds(c_texture_chart const *chart);
 	bool pixel_is_empty(long x, long y);
+
+	unsigned long get_pixel(long x, long y) const
+	{
+		return m_pixels[x + y * (m_bounds.x1 - m_bounds.x0)];
+	}
+
 	void adjust(long y0, long y1, long x0, long x1);
 	void find_empty_subboxes();
 

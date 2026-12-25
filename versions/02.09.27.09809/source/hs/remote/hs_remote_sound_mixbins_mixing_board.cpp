@@ -98,7 +98,7 @@ long c_sound_mixbins_mixing_board::get_control_type(long control_index)
 {
 	long type = _mixing_board_control_none;
 
-	if (control_index == PIN(control_index, 0, m_fields.count - 1))
+	if (PIN(control_index, 0, m_fields.count - 1) == control_index)
 	{
 		type = _hs_remote_type_long;
 	}
@@ -110,7 +110,7 @@ c_hs_remote_command_field *c_sound_mixbins_mixing_board::get_control_field(long 
 {
 	c_hs_remote_command_field *field = NULL;
 
-	if (control_index == PIN(control_index, 0, m_fields.count - 1))
+	if (PIN(control_index, 0, m_fields.count - 1) == control_index)
 	{
 		field = m_fields.element(control_index);
 	}

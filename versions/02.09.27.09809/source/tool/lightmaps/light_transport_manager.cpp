@@ -314,7 +314,9 @@ void c_light_transport_manager::indirect_radiance_estimate(c_lightmap_proxy *pro
 {
 	if (proxy)
 	{
-		proxy->get_photon_map(m_photon_map_index)->radiance_estimate(m_search_distance, m_radiance_estimate_minimum_photon_count, m_radiance_estimate_photon_count, NONE, point, normal, radiance, m_power_per_photon);
+		c_photon_map *photon_map = proxy->get_photon_map(m_photon_map_index);
+
+		photon_map->radiance_estimate(m_search_distance, m_radiance_estimate_minimum_photon_count, m_radiance_estimate_photon_count, NONE, point, normal, radiance, m_power_per_photon);
 	}
 	else
 	{
@@ -340,7 +342,7 @@ void c_light_transport_manager::assign_photon_counts(long photon_count)
 	for (light_index = 0; light_index < light_count; light_index++)
 	{
 		c_lightmap_light *light = m_lights[light_index];
-		real light_photon_count = light->get_luminance() * light->m_power / m_total_power * m_photon_count;
+		real light_photon_count = (light->get_luminance() * light->m_power) / m_total_power * m_photon_count;
 
 		light->m_photon_count = (long)MAX(light_photon_count, k_minimum_photon_count_per_light);
 	}

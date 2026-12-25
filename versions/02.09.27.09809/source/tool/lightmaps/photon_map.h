@@ -150,6 +150,7 @@ public:
 		photon.axis = _photon_axis_invalid;
 		m_photons.push_back(photon);
 		m_photon_count = 0;
+		m_bounds = *global_null_rectangle3d;
 	}
 
 	void add_photon(real_point3d const *position, real_euler_angles2d const *direction, real_euler_angles2d const *normal, real_rgb_radiance const *power, short light_index);

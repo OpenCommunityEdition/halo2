@@ -63,38 +63,37 @@ static real compute_giant_quad(long sky_region_index, real_vector3d const *direc
 
 void c_lightmap_light::add_visible_point(real_point3d const *point)
 {
+	long coordinates[3];
 	s_nu_grid_ray_origin ray_origin;
 
 	if (lightmap_ray_origin_from_point(point, &ray_origin))
 	{
-		long x;
-		long y;
-		long z;
-
-		nug_designator_get_coordinates(ray_origin.nug_designator, &x, &y, &z);
-		m_visible_cell_bounds[0][0] = MIN(m_visible_cell_bounds[0][0], x);
-		m_visible_cell_bounds[0][1] = MAX(m_visible_cell_bounds[0][1], x);
-		m_visible_cell_bounds[1][0] = MIN(m_visible_cell_bounds[1][0], y);
-		m_visible_cell_bounds[1][1] = MAX(m_visible_cell_bounds[1][1], y);
-		m_visible_cell_bounds[2][0] = MIN(m_visible_cell_bounds[2][0], z);
-		m_visible_cell_bounds[2][1] = MAX(m_visible_cell_bounds[2][1], z);
+		nug_designator_get_coordinates(ray_origin.nug_designator, &coordinates[0], &coordinates[1], &coordinates[2]);
+		m_visible_cell_bounds[0][0] = MIN(m_visible_cell_bounds[0][0], coordinates[0]);
+		m_visible_cell_bounds[0][1] = MAX(m_visible_cell_bounds[0][1], coordinates[0]);
+		m_visible_cell_bounds[1][0] = MIN(m_visible_cell_bounds[1][0], coordinates[1]);
+		m_visible_cell_bounds[1][1] = MAX(m_visible_cell_bounds[1][1], coordinates[1]);
+		m_visible_cell_bounds[2][0] = MIN(m_visible_cell_bounds[2][0], coordinates[2]);
+		m_visible_cell_bounds[2][1] = MAX(m_visible_cell_bounds[2][1], coordinates[2]);
 	}
 }
 
 bool c_lightmap_light::can_see_ray_origin(real_point3d const *point, s_nu_grid_ray_origin const *ray_origin) const
 {
 	long coordinates[3];
+	bool visible = true;
 
 	nug_designator_get_coordinates(ray_origin->nug_designator, &coordinates[0], &coordinates[1], &coordinates[2]);
 	for (long axis = 0; axis < 3; axis++)
 	{
 		if (coordinates[axis] < m_visible_cell_bounds[axis][0] || coordinates[axis] > m_visible_cell_bounds[axis][1])
 		{
-			return false;
+			visible = false;
+			break;
 		}
 	}
 
-	return true;
+	return visible;
 }
 
 /* ---------- c_point_lightmap_light */

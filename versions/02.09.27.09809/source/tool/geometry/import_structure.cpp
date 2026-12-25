@@ -645,7 +645,7 @@ bool remap_connected_indices(array_template<structure_builder_cluster> *clusters
 						{
 							long designator = subcluster->triangle_designators.element(index);
 							long triangle_index = designator & 0x7FFFFFFF;
-							bool back = designator < 0;
+							bool back = SUBCLUSTER_TRIANGLE_DESIGNATOR_REVERSED(designator);
 
 							match_assert(THIS_FILE, 570, connected_triangle_subcluster_indices->element(triangle_index) == subcluster_index);
 
@@ -685,7 +685,7 @@ bool remap_connected_indices(array_template<structure_builder_cluster> *clusters
 
 		for (long triangle_index = 0; triangle_index < connected->triangles.count; triangle_index++)
 		{
-			original_triangle_indices->element(triangle_remap_table ? triangle_remap_table->element(triangle_index) : triangle_index) = triangle_index;
+			original_triangle_indices->element(!triangle_remap_table ? triangle_index : triangle_remap_table->element(triangle_index)) = triangle_index;
 		}
 	}
 

@@ -309,33 +309,26 @@ bool character_needs_kerning(char character)
 	return result;
 }
 
-static inline bool character_is_letter(char character)
-{
-	bool lowercase = false;
-
-	if (character >= 'a' && character <= 'z')
-	{
-		lowercase = true;
-	}
-
-	return (character >= 'A' && character <= 'Z') || lowercase;
-}
-
 static inline bool character_can_be_kerned(char character)
 {
-	return character == '.' || character == ',' || character == ':' || character == ';' || character_is_letter(character);
+	bool lowercase = false;
+	if (character == '.' || character == ',' || character == ':' || character == ';')
+		return true;
+	if (character >= 'a' && character <= 'z')
+		lowercase = true;
+	return (character >= 'A' && character <= 'Z') || lowercase;
 }
 
 static bool kerning_pair_is_useful(char first_character, char second_character)
 {
-	bool useful;
+	bool useful = false;
+
 	if (character_can_be_kerned(first_character) && character_can_be_kerned(second_character))
 	{
-		useful = character_needs_kerning(first_character) || character_needs_kerning(second_character);
-	}
-	else
-	{
-		useful = false;
+		if (character_needs_kerning(first_character) || character_needs_kerning(second_character))
+		{
+			useful = true;
+		}
 	}
 
 	return useful;
@@ -365,11 +358,11 @@ static void font_write_glyph(s_font_header *header, s_file_reference *file, pixe
 
 	unpacked_pixel_count = 0;
 
-	for (long row = 0; row < character.bitmap_height; row++)
+	for (long row = 0, y = glyph->y; row < character.bitmap_height; row++, y++)
 	{
 		for (long column = 0; column < character.bitmap_width; column++)
 		{
-			pixel32 pixel = pixels[(glyph->y + row) * texture_width + glyph->x + column];
+			pixel32 pixel = pixels[y * texture_width + glyph->x + column];
 
 			// white, the brightness is the alpha
 			unpacked_buffer[unpacked_pixel_count++] = (unsigned short)(((pixel & 0xff) << 8) | 0xfff);
@@ -385,8 +378,8 @@ static void font_write_glyph(s_font_header *header, s_file_reference *file, pixe
 	success = file_write(file, sizeof(character), &character);
 	match_assert(THIS_FILE, 405, success);
 
-	header->maximum_packed_character_size = MAX(header->maximum_packed_character_size, packed_pixel_count);
-	header->maximum_unpacked_character_size = MAX(header->maximum_unpacked_character_size, unpacked_pixel_count);
+	header->maximum_packed_character_size = MAX(packed_pixel_count, header->maximum_packed_character_size);
+	header->maximum_unpacked_character_size = MAX(unpacked_pixel_count, header->maximum_unpacked_character_size);
 
 	data_buffer = (byte *)debug_realloc(data_buffer, data_size + packed_pixel_count, 0, THIS_FILE, 410, NULL, NULL, NULL);
 	match_vassert(THIS_FILE, 411, data_buffer != NULL, "pixel_data_buffer != NULL");

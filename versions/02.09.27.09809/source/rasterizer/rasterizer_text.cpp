@@ -376,10 +376,20 @@ void rasterizer_text_flush_hardware_character(long hardware_character_index)
 
 static void cache_hardware_format_character(e_character_data_index character_data_index)
 {
-	bool cached = false;
 	long hardware_character_index = character_data_get_hardware_block_index(character_data_index);
 
 	match_assert(THIS_FILE, 624, hardware_character_cache_globals.initialized);
+#ifdef TAG_BUILD
+	verify_hardware_character(hardware_character_index);
+
+	if (hardware_character_index != NONE)
+	{
+		return;
+	}
+	{
+#else
+	bool cached = false;
+
 	verify_hardware_character(hardware_character_index);
 
 	if (hardware_character_index != NONE)
@@ -389,6 +399,7 @@ static void cache_hardware_format_character(e_character_data_index character_dat
 
 	if (!cached)
 	{
+#endif
 		s_font_character const *font_character = character_data_get_character(character_data_index);
 		bool characters_flushed = false;
 
@@ -476,10 +487,16 @@ static void cache_hardware_format_character(e_character_data_index character_dat
 
 			{
 				c_profile_section_scoped profile(&font_cache_changed_rect_profile);
-				e_rasterizer_texture_lock lock = _rasterizer_texture_lock_no_overwrite;
 				void *base_address = NULL;
 				word const *source = pixels.get_elements();
 				long pitch;
+
+#ifdef TAG_BUILD
+				rasterizer_recreate_device();
+				base_address = bitmap_2d_address(hardware_character_cache_globals.bitmap, 0, 0, 0);
+				pitch = hardware_character_cache_globals.bitmap->width * sizeof(word);
+#else
+				e_rasterizer_texture_lock lock = _rasterizer_texture_lock_no_overwrite;
 
 				if (!rasterizer_frame_is_software() && characters_flushed)
 				{
@@ -487,6 +504,7 @@ static void cache_hardware_format_character(e_character_data_index character_dat
 				}
 
 				base_address = rasterizer_texture_lock(hardware_character_cache_globals.bitmap, lock, &pitch);
+#endif
 				if (base_address)
 				{
 					long source_index = 0;
@@ -523,7 +541,11 @@ static void cache_hardware_format_character(e_character_data_index character_dat
 						source_index += font_character->bitmap_width;
 					}
 
+#ifdef TAG_BUILD
+					rasterizer_bitmap_2d_changed_rect(hardware_character_cache_globals.bitmap, &dirty_rect, true);
+#else
 					rasterizer_texture_unlock(hardware_character_cache_globals.bitmap);
+#endif
 				}
 			}
 

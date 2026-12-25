@@ -391,7 +391,7 @@ static bool surfaces_compatible(long sector_index0, long sector_index1, link_con
 			link && !TEST_FLAG(link->flags, _sector_link_intersection_edge))
 		{
 			/* an interior sector may be joined with one that lies outside of the object */
-			short object_index = TEST_FLAG(s0->flags, _sector_interior) ? s0->interior_object_index : s1->interior_object_index;
+			long object_index = TEST_FLAG(s0->flags, _sector_interior) ? s0->interior_object_index : s1->interior_object_index;
 			long sector_index = TEST_FLAG(s0->flags, _sector_interior) ? sector_index1 : sector_index0;
 
 			if (object_index != NONE && sector_inside_environment_object(object_index, sector_index))
@@ -498,7 +498,7 @@ bool test_curvature_3_points(real_point3d *p0, real_point3d *p1, real_point3d *p
 		if (normalize2d(&v2) != 0.0)
 		{
 			vector_from_points2d(&projected1, &projected3, &v3);
-			if (!(normalize2d(&v3) < 0.0001))
+			if (!(normalize2d(&v3) < 0.001))
 			{
 				if (dot_product2d(&v2, &v3) + 0.001 >= -dot_product2d(&v0, &v3))
 				{
@@ -671,63 +671,61 @@ static bool links_redundant(link_constructor *l1, link_constructor *l2)
 			{
 				error(_error_silent, "### WARNING: Chained edges reference same surfaces but not each other");
 			}
+			return false;
 		}
-		else
-		{
-			long next1 = link_constructor_get(l1->links[0]) == l2 ? l1->links[1] : l1->links[0];
-			long next2 = link_constructor_get(l2->links[0]) == l1 ? l2->links[1] : l2->links[0];
 
-			if (next1 == next2)
+		long next1 = link_constructor_get(l1->links[0]) == l2 ? l1->links[1] : l1->links[0];
+		long next2 = link_constructor_get(l2->links[0]) == l1 ? l2->links[1] : l2->links[0];
+
+		if (next1 == next2)
+		{
+			SET_FLAG(l1->flags, _sector_link_topology_error, true);
+			SET_FLAG(l2->flags, _sector_link_topology_error, true);
+			if (ai_debug.pathfinding_generation_verbose)
 			{
-				SET_FLAG(l1->flags, _sector_link_topology_error, true);
-				SET_FLAG(l2->flags, _sector_link_topology_error, true);
-				if (ai_debug.pathfinding_generation_verbose)
-				{
-					error(_error_silent, "### WARNING: Redundant links form loop with 3rd edge");
-				}
+				error(_error_silent, "### WARNING: Redundant links form loop with 3rd edge");
+			}
+			return false;
+		}
+
+		real_point3d *p0;
+		real_point3d *p1;
+		real_point3d *p2;
+
+		if (l1->index == l2->index || l1->index == l2->index2)
+		{
+			p0 = &vertex_constructor_get(l1->index2)->point;
+			p1 = &vertex_constructor_get(l1->index)->point;
+
+			if (l2->index == l1->index)
+			{
+				p2 = &vertex_constructor_get(l2->index2)->point;
 			}
 			else
 			{
-				real_point3d *p0;
-				real_point3d *p1;
-				real_point3d *p2;
-
-				if (l1->index == l2->index || l1->index == l2->index2)
-				{
-					p0 = &vertex_constructor_get(l1->index2)->point;
-					p1 = &vertex_constructor_get(l1->index)->point;
-
-					if (l2->index == l1->index)
-					{
-						p2 = &vertex_constructor_get(l2->index2)->point;
-					}
-					else
-					{
-						match_assert(THIS_FILE, 591, l2->index2 == l1->index);
-						p2 = &vertex_constructor_get(l2->index)->point;
-					}
-				}
-				else
-				{
-					match_assert(THIS_FILE, 597, (l1->index2 == l2->index) || (l1->index2 == l2->index2));
-
-					p0 = &vertex_constructor_get(l1->index)->point;
-					p1 = &vertex_constructor_get(l1->index2)->point;
-
-					if (l2->index == l1->index2)
-					{
-						p2 = &vertex_constructor_get(l2->index2)->point;
-					}
-					else
-					{
-						match_assert(THIS_FILE, 608, l2->index2 == l1->index2);
-						p2 = &vertex_constructor_get(l2->index)->point;
-					}
-				}
-
-				return dot_between(p0, p1, p2) > 0.8;
+				match_assert(THIS_FILE, 591, l2->index2 == l1->index);
+				p2 = &vertex_constructor_get(l2->index)->point;
 			}
 		}
+		else
+		{
+			match_assert(THIS_FILE, 597, (l1->index2 == l2->index) || (l1->index2 == l2->index2));
+
+			p0 = &vertex_constructor_get(l1->index)->point;
+			p1 = &vertex_constructor_get(l1->index2)->point;
+
+			if (l2->index == l1->index2)
+			{
+				p2 = &vertex_constructor_get(l2->index2)->point;
+			}
+			else
+			{
+				match_assert(THIS_FILE, 608, l2->index2 == l1->index2);
+				p2 = &vertex_constructor_get(l2->index)->point;
+			}
+		}
+
+		return dot_between(p0, p1, p2) > 0.8;
 	}
 
 	return false;
@@ -872,36 +870,40 @@ static bool remove_degenerate_sector(long sector_index)
 
 static bool links_collinear(long link_index0, long link_index1)
 {
-	bool collinear = false;
 	link_constructor *l0 = link_constructor_get(link_index0);
 	link_constructor *l1 = link_constructor_get(link_index1);
 
-	if (l0->hint_index == NONE && l1->hint_index == NONE && LINK_FLAGS_COMPATIBLE(l0, l1))
+	if (l0->hint_index != NONE)
 	{
-		real_vector3d v0;
-		real_vector3d v1;
-
-		vector_from_points3d(&vertex_constructor_get(l0->index)->point, &vertex_constructor_get(l0->index2)->point, &v0);
-		v0.k = 0.0f;
-		vector_from_points3d(&vertex_constructor_get(l1->index)->point, &vertex_constructor_get(l1->index2)->point, &v1);
-		v1.k = 0.0f;
-
-		if (normalize3d(&v0) > 0.0f && normalize3d(&v1) > 0.0f && fabs(dot_product3d(&v0, &v1)) > 0.98f)
-		{
-			collinear = true;
-		}
+		return false;
+	}
+	if (l1->hint_index != NONE)
+	{
+		return false;
+	}
+	if (!LINK_FLAGS_COMPATIBLE(l0, l1))
+	{
+		return false;
 	}
 
-	return collinear;
+	real_vector3d v0;
+	real_vector3d v1;
+
+	vector_from_points3d(&vertex_constructor_get(l0->index)->point, &vertex_constructor_get(l0->index2)->point, &v0);
+	v0.k = 0.0f;
+	vector_from_points3d(&vertex_constructor_get(l1->index)->point, &vertex_constructor_get(l1->index2)->point, &v1);
+	v1.k = 0.0f;
+
+	return normalize3d(&v0) > 0.0f && normalize3d(&v1) > 0.0f && fabs(dot_product3d(&v0, &v1)) > 0.98f;
 }
 
 /* Where three floor sectors meet at a vertex and two of the links make a straight line,
    the third link is moved to one end of that line and the line becomes one link. */
 static bool collapse_t_junction(long link_index, long vertex_index)
 {
+	short link_count = 0;
 	bool success = false;
 	bool all_floor = true;
-	short link_count = 0;
 	sector_vertex_link_iterator iterator;
 
 	sector_vertex_link_iterator_new(&iterator, vertex_index, link_index);
@@ -1034,13 +1036,13 @@ static bool collapse_t_junction(long link_index, long vertex_index)
 									mid_link->links[!mid_reversed] = start_link->links[start_reversed];
 									start_link->links[start_reversed] = mid_link_index;
 
-									if (mid_reversed)
+									if (!mid_reversed)
 									{
-										mid_link->index2 = start_vertex_index;
+										mid_link->index = start_vertex_index;
 									}
 									else
 									{
-										mid_link->index = start_vertex_index;
+										mid_link->index2 = start_vertex_index;
 									}
 
 									start_link->sectors[start_reversed] = sector_index1;
@@ -1063,13 +1065,13 @@ static bool collapse_t_junction(long link_index, long vertex_index)
 									end_link->links[!end_reversed] = start_index;
 									mid_link->links[!mid_reversed] = end_index;
 
-									if (mid_reversed)
+									if (!mid_reversed)
 									{
-										mid_link->index2 = end_vertex_index;
+										mid_link->index = end_vertex_index;
 									}
 									else
 									{
-										mid_link->index = end_vertex_index;
+										mid_link->index2 = end_vertex_index;
 									}
 
 									end_link->sectors[!end_reversed] = sector_index0;
@@ -1125,18 +1127,14 @@ static bool collapse_t_junctions(void)
 			{
 				if (VALID_INDEX(link->index, global_num_vertices) && !BIT_VECTOR_TEST_FLAG(g_processed_vertices, link->index))
 				{
-					long vertex_index = link->index;
-
-					changed |= collapse_t_junction(link_index, vertex_index);
-					BIT_VECTOR_SET_FLAG(g_processed_vertices, vertex_index, true);
+					changed |= collapse_t_junction(link_index, link->index);
+					BIT_VECTOR_SET_FLAG(g_processed_vertices, link->index, true);
 				}
 
 				if (VALID_INDEX(link->index2, global_num_vertices) && !BIT_VECTOR_TEST_FLAG(g_processed_vertices, link->index2))
 				{
-					long vertex_index = link->index2;
-
-					changed |= collapse_t_junction(link_index, vertex_index);
-					BIT_VECTOR_SET_FLAG(g_processed_vertices, vertex_index, true);
+					changed |= collapse_t_junction(link_index, link->index2);
+					BIT_VECTOR_SET_FLAG(g_processed_vertices, link->index2, true);
 				}
 			}
 		}

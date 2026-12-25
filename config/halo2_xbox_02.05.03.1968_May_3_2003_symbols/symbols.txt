@@ -2162,3 +2162,4 @@ _IDirect3DDevice8_SetVertexDataColor@12 = 0x001091E0 rasterizer_xbox_debug.obj
 
 # rasterizer_xbox_main.obj
 ?pixel_shader@@3U0@A = 0x00880F18 rasterizer_xbox_main.obj size:0xF0
+?hs_sound_get_gain_reference@@YAPAMPBD@Z = 0x002D5A50 hs_library_external.obj

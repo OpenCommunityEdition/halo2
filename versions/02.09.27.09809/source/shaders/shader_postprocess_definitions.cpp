@@ -330,7 +330,7 @@ private:
 	void add_constant_color_overlay(s_shader_postprocess_definition_new *shader, s_tag_block_index *overlay_references, unsigned long color) const;
 	void add_render_state(byte state_index, unsigned long value);
 	void add_texture_stage_state(word stage_index, byte state_index, unsigned long value);
-	void add_render_state_parameter(byte constant, string_id parameter_name);
+	void add_render_state_parameter(word constant, string_id parameter_name);
 	void add_texture_state_parameter(byte stage_index, byte constant, string_id parameter_name);
 	void add_texture(word stage_index, char parameter_index, short extern_index);
 	bool add_pixel_constant(string_id parameter_name, s_shader_constant_info const *constant);
@@ -633,7 +633,7 @@ inline long least_significant_bit(unsigned long value)
 	return bit_index;
 }
 
-static s_render_state const *get_default_render_state(byte state_index)
+static s_render_state const *get_default_render_state(long state_index)
 {
 	for (long index = 0; index < NUMBEROF(g_default_render_states); index++)
 	{
@@ -3609,7 +3609,6 @@ void c_shader_postprocess_builder_new::initialize(s_shader_pass *pass_definition
 bool c_shader_postprocess_builder_new::build_shader(s_shader_postprocess_definition_new *shader, s_shader_template const *shader_template, char const *name)
 {
 	bool success = true;
-	long index;
 
 	m_name = name;
 
@@ -3618,7 +3617,7 @@ bool c_shader_postprocess_builder_new::build_shader(s_shader_postprocess_definit
 		build_constant_lists(shader_template);
 
 		tag_block_resize(&shader->bitmaps, 0);
-		for (index = 0; index < m_bitmaps.count; index++)
+		for (long index = 0; index < m_bitmaps.size(); index++)
 		{
 			s_shader_postprocess_bitmap_new *bitmap = tag_block_add<s_shader_postprocess_bitmap_new>(&shader->bitmaps);
 
@@ -3626,21 +3625,25 @@ bool c_shader_postprocess_builder_new::build_shader(s_shader_postprocess_definit
 		}
 
 		tag_block_resize(&shader->pixel_constants, 0);
-		for (index = 0; index < m_pixel_constants.count; index++)
+		for (long index = 0; index < m_pixel_constants.size(); index++)
 		{
 			real_vector4d value = { 0.0f, 0.0f, 0.0f, 0.0f };
 			real_argb_color color;
 
 			evaluate_constant(m_pixel_constants.get_element(index), &value);
-			color.alpha = PIN(value.l, 0.0f, 1.0f);
-			color.red = PIN(value.i, 0.0f, 1.0f);
-			color.green = PIN(value.j, 0.0f, 1.0f);
-			color.blue = PIN(value.k, 0.0f, 1.0f);
+			color.red = value.i;
+			color.green = value.j;
+			color.blue = value.k;
+			color.alpha = value.l;
+			color.alpha = PIN(color.alpha, 0.0f, 1.0f);
+			color.red = PIN(color.red, 0.0f, 1.0f);
+			color.green = PIN(color.green, 0.0f, 1.0f);
+			color.blue = PIN(color.blue, 0.0f, 1.0f);
 			*tag_block_add<pixel32>(&shader->pixel_constants) = real_argb_color_to_pixel32(&color);
 		}
 
 		tag_block_resize(&shader->vertex_constants, 0);
-		for (index = 0; index < m_vertex_constants.size(); index++)
+		for (long index = 0; index < m_vertex_constants.size(); index++)
 		{
 			real_vector4d value = { 0.0f, 0.0f, 0.0f, 0.0f };
 
@@ -3654,7 +3657,7 @@ bool c_shader_postprocess_builder_new::build_shader(s_shader_postprocess_definit
 		{
 			build_overlays(shader);
 
-			for (index = 0; index < shader->animated_parameter_references.count; index++)
+			for (long index = 0; index < shader->animated_parameter_references.count; index++)
 			{
 				s_shader_postprocess_animated_parameter_reference const *reference = TAG_BLOCK_GET_ELEMENT(&shader->animated_parameter_references, index, s_shader_postprocess_animated_parameter_reference);
 
@@ -3666,7 +3669,7 @@ bool c_shader_postprocess_builder_new::build_shader(s_shader_postprocess_definit
 		tag_block_resize(&shader->color_properties, k_shader_color_property_count);
 		tag_block_resize(&shader->value_properties, k_shader_value_property_count);
 
-		for (index = 0; index < k_shader_bitmap_property_count; index++)
+		for (long index = 0; index < k_shader_bitmap_property_count; index++)
 		{
 			static long bitmap_properties[k_shader_bitmap_property_count] =
 			{
@@ -3691,7 +3694,7 @@ bool c_shader_postprocess_builder_new::build_shader(s_shader_postprocess_definit
 			}
 		}
 
-		for (index = 0; index < k_shader_color_property_count; index++)
+		for (long index = 0; index < k_shader_color_property_count; index++)
 		{
 			static long color_properties[k_shader_color_property_count] =
 			{
@@ -3699,11 +3702,12 @@ bool c_shader_postprocess_builder_new::build_shader(s_shader_postprocess_definit
 				_shader_property_type_lightmap_translucent_color
 			};
 			string_id parameter_name = get_property_parameter_name(shader_template, color_properties[index]);
+			s_shader_postprocess_color_property *color_property = TAG_BLOCK_GET_ELEMENT(&shader->color_properties, index, s_shader_postprocess_color_property);
 
-			evaluate_color(parameter_name, &TAG_BLOCK_GET_ELEMENT(&shader->color_properties, index, s_shader_postprocess_color_property)->color);
+			evaluate_color(parameter_name, &color_property->color);
 		}
 
-		for (index = 0; index < k_shader_value_property_count; index++)
+		for (long index = 0; index < k_shader_value_property_count; index++)
 		{
 			static long value_properties[k_shader_value_property_count] =
 			{
@@ -3733,8 +3737,6 @@ bool c_shader_postprocess_builder_new::build_shader(s_shader_postprocess_definit
 bool c_shader_postprocess_builder_new::build_template(s_shader_template *shader_template, char const *name)
 {
 	bool success = true;
-	long level_of_detail_index;
-	long render_layer_index;
 
 	m_name = name;
 	tag_block_resize(&shader_template->postprocess_definition, 0);
@@ -3742,7 +3744,7 @@ bool c_shader_postprocess_builder_new::build_template(s_shader_template *shader_
 	m_template_postprocess_definition = TAG_BLOCK_GET_ELEMENT(&shader_template->postprocess_definition, 0, s_shader_template_postprocess_definition_new);
 	build_constant_lists(shader_template);
 
-	for (level_of_detail_index = 0; level_of_detail_index < shader_template->levels_of_detail.count && success; level_of_detail_index++)
+	for (long level_of_detail_index = 0; level_of_detail_index < shader_template->levels_of_detail.count && success; level_of_detail_index++)
 	{
 		s_shader_template_level_of_detail const *source_lod = TAG_BLOCK_GET_ELEMENT(&shader_template->levels_of_detail, level_of_detail_index, s_shader_template_level_of_detail);
 		s_shader_template_postprocess_level_of_detail_new *lod = tag_block_add<s_shader_template_postprocess_level_of_detail_new>(&m_template_postprocess_definition->levels_of_detail);
@@ -3759,7 +3761,7 @@ bool c_shader_postprocess_builder_new::build_template(s_shader_template *shader_
 		tag_block_resize(&m_template_postprocess_definition->layers, m_template_postprocess_definition->layers.count + k_number_of_render_layers);
 		lod->layers.count = k_number_of_render_layers;
 
-		for (render_layer_index = 0; render_layer_index < k_number_of_render_layers && success; render_layer_index++)
+		for (long render_layer_index = 0; render_layer_index < k_number_of_render_layers && success; render_layer_index++)
 		{
 			s_tag_block_index *layer = TAG_BLOCK_GET_ELEMENT(&m_template_postprocess_definition->layers, render_layer_index + lod->layers.start_index, s_tag_block_index);
 
@@ -3794,7 +3796,6 @@ bool c_shader_postprocess_builder_new::build_template(s_shader_template *shader_
 						{
 							s_shader_template_postprocess_implementation_new *implementation = tag_block_index_add_element<s_shader_template_postprocess_implementation_new>(&m_template_postprocess_definition->implementations, pass->implementations);
 							s_shader_pass_postprocess_implementation_new const *pass_implementation = pass_definition->get_implementation(implementation_index);
-							long constant_info_index;
 
 							SET_FLAG(lod->available_layer_flags, render_layer_index, true);
 
@@ -3817,9 +3818,9 @@ bool c_shader_postprocess_builder_new::build_template(s_shader_template *shader_
 
 							tag_block_index_new(implementation->pixel_constants, m_template_postprocess_definition->remappings);
 
-							for (constant_info_index = 0; constant_info_index < pass_implementation->ps_constant_info.count; constant_info_index++)
+							for (long constant_info_index = 0; constant_info_index < pass_implementation->ps_constant_info.count; constant_info_index++)
 							{
-								s_shader_pass_postprocess_constant_info_new const *constant_info = (s_shader_pass_postprocess_constant_info_new const *)pass_definition->constant_info.address + pass_implementation->ps_constant_info.start_index + constant_info_index;
+								s_shader_pass_postprocess_constant_info_new const *constant_info = pass_definition->get_constant_info(pass_implementation->ps_constant_info.start_index + constant_info_index);
 								long constant_index = find_pixel_constant(constant_info->parameter_name, constant_info->info.pixel_constant.component_mask, constant_info->info.pixel_constant.value_function);
 								s_shader_template_postprocess_remapping_new *remapping;
 
@@ -3832,9 +3833,9 @@ bool c_shader_postprocess_builder_new::build_template(s_shader_template *shader_
 
 							tag_block_index_new(implementation->vertex_constants, m_template_postprocess_definition->remappings);
 
-							for (constant_info_index = 0; constant_info_index < pass_implementation->vs_constant_info.count; constant_info_index++)
+							for (long constant_info_index = 0; constant_info_index < pass_implementation->vs_constant_info.count; constant_info_index++)
 							{
-								s_shader_pass_postprocess_constant_info_new const *constant_info = (s_shader_pass_postprocess_constant_info_new const *)pass_definition->constant_info.address + pass_implementation->vs_constant_info.start_index + constant_info_index;
+								s_shader_pass_postprocess_constant_info_new const *constant_info = pass_definition->get_constant_info(pass_implementation->vs_constant_info.start_index + constant_info_index);
 								long constant_index = find_vertex_constant(constant_info->parameter_name, constant_info->info.vertex_constant.component_mask, constant_info->info.vertex_constant.texture_stage_index);
 								s_shader_template_postprocess_remapping_new *remapping;
 
@@ -3855,11 +3856,11 @@ bool c_shader_postprocess_builder_new::build_template(s_shader_template *shader_
 		}
 	}
 
-	for (level_of_detail_index = 0; level_of_detail_index < m_template_postprocess_definition->levels_of_detail.count; level_of_detail_index++)
+	for (long level_of_detail_index = 0; level_of_detail_index < m_template_postprocess_definition->levels_of_detail.count; level_of_detail_index++)
 	{
-		s_shader_template_postprocess_level_of_detail_new const *lod = TAG_BLOCK_GET_ELEMENT(&m_template_postprocess_definition->levels_of_detail, level_of_detail_index, s_shader_template_postprocess_level_of_detail_new);
+		s_shader_template_postprocess_level_of_detail_new const *lod = m_template_postprocess_definition->get_level_of_detail(level_of_detail_index);
 
-		for (render_layer_index = 0; render_layer_index < k_number_of_render_layers; render_layer_index++)
+		for (long render_layer_index = 0; render_layer_index < k_number_of_render_layers; render_layer_index++)
 		{
 			if (render_layer_index < lod->layers.count)
 			{
@@ -3974,7 +3975,7 @@ void c_shader_postprocess_builder_new::add_shader_parameters(tag_block const *sh
 		s_shader_parameter const *shader_parameter = m_shader_parameters.get_element(parameter_index);
 		s_shader_template_parameter const *template_parameter = get_template_parameter(shader_parameter->name, shader_parameter->type);
 
-		if (template_parameter && TEST_FLAG(template_parameter->flags, _shader_template_parameter_animated_bit))
+		if (template_parameter && TEST_FLAG(template_parameter->flags, _shader_template_parameter_animated_bit) && shader_parameter->animation_properties.count > 0)
 		{
 			for (long property_index = 0; property_index < shader_parameter->animation_properties.count; property_index++)
 			{
@@ -4095,7 +4096,7 @@ void c_shader_postprocess_builder_new::build_constant_lists(s_shader_template co
 
 				for (constant_index = 0; constant_index < implementation->ps_constants.count; constant_index++)
 				{
-					s_shader_pass_postprocess_constant_new const *constant = (s_shader_pass_postprocess_constant_new const *)pass_definition->constants.address + implementation->ps_constants.start_index + constant_index;
+					s_shader_pass_postprocess_constant_new const *constant = pass_definition->get_constant(implementation->ps_constants.start_index + constant_index);
 
 					if (find_pixel_constant(constant->parameter_name, constant->component_mask, constant->function_index) == NONE)
 					{
@@ -4105,7 +4106,7 @@ void c_shader_postprocess_builder_new::build_constant_lists(s_shader_template co
 
 				for (constant_index = 0; constant_index < implementation->vs_constants.count; constant_index++)
 				{
-					s_shader_pass_postprocess_constant_new const *constant = (s_shader_pass_postprocess_constant_new const *)pass_definition->constants.address + implementation->vs_constants.start_index + constant_index;
+					s_shader_pass_postprocess_constant_new const *constant = pass_definition->get_constant(implementation->vs_constants.start_index + constant_index);
 
 					if (find_vertex_constant(constant->parameter_name, constant->component_mask, constant->scale_by_texture_stage) == NONE)
 					{
@@ -4155,6 +4156,8 @@ void c_shader_postprocess_builder_new::build_shader_levels_of_detail(s_shader_po
 		{
 			s_tag_block_index *layer = tag_block_index_add_element<s_tag_block_index>(&shader->layers, lod->layers);
 
+			long pass_index = 0;
+
 			tag_block_index_new(*layer, shader->passes);
 
 			for (long pass_reference_index = 0; pass_reference_index < source_lod->passes.count; pass_reference_index++)
@@ -4176,23 +4179,19 @@ void c_shader_postprocess_builder_new::build_shader_levels_of_detail(s_shader_po
 					{
 						s_shader_pass_postprocess_implementation_new const *pass_implementation = pass_definition->get_implementation(implementation_index);
 						s_shader_postprocess_implementation_new *implementation = tag_block_index_add_element<s_shader_postprocess_implementation_new>(&shader->implementations, *pass);
-						s_shader_pass_postprocess_constant_info_new const *constant_info;
-						s_shader_postprocess_animated_parameter_reference *reference;
-						long parameter_index;
-						long index;
 
 						tag_block_index_new(implementation->render_states, shader->animated_parameter_references);
 						tag_block_index_new(implementation->texture_states, shader->animated_parameter_references);
 						tag_block_index_new(implementation->pixel_constants, shader->animated_parameter_references);
 
-						for (index = 0; index < pass_implementation->ps_constant_info.count; index++)
+						for (long index = 0; index < pass_implementation->ps_constant_info.count; index++)
 						{
-							constant_info = (s_shader_pass_postprocess_constant_info_new const *)pass_definition->constant_info.address + pass_implementation->ps_constant_info.start_index + index;
-							parameter_index = find_animated_parameter(constant_info->parameter_name);
+							s_shader_pass_postprocess_constant_info_new const *constant_info = pass_definition->get_constant_info(pass_implementation->ps_constant_info.start_index + index);
+							long parameter_index = find_animated_parameter(constant_info->parameter_name);
 
 							if (parameter_index != NONE)
 							{
-								reference = tag_block_index_add_element<s_shader_postprocess_animated_parameter_reference>(&shader->animated_parameter_references, implementation->pixel_constants);
+								s_shader_postprocess_animated_parameter_reference *reference = tag_block_index_add_element<s_shader_postprocess_animated_parameter_reference>(&shader->animated_parameter_references, implementation->pixel_constants);
 								*(s_shader_constant_info *)reference = constant_info->info;
 								reference->pixel_constant.parameter_index = (byte)parameter_index;
 								SET_FLAG(lod->available_layer_flags, render_layer_index, true);
@@ -4201,14 +4200,14 @@ void c_shader_postprocess_builder_new::build_shader_levels_of_detail(s_shader_po
 
 						tag_block_index_new(implementation->vertex_constants, shader->animated_parameter_references);
 
-						for (index = 0; index < pass_implementation->vs_constant_info.count; index++)
+						for (long index = 0; index < pass_implementation->vs_constant_info.count; index++)
 						{
-							constant_info = (s_shader_pass_postprocess_constant_info_new const *)pass_definition->constant_info.address + pass_implementation->vs_constant_info.start_index + index;
-							parameter_index = find_animated_parameter(constant_info->parameter_name);
+							s_shader_pass_postprocess_constant_info_new const *constant_info = pass_definition->get_constant_info(pass_implementation->vs_constant_info.start_index + index);
+							long parameter_index = find_animated_parameter(constant_info->parameter_name);
 
 							if (parameter_index != NONE)
 							{
-								reference = tag_block_index_add_element<s_shader_postprocess_animated_parameter_reference>(&shader->animated_parameter_references, implementation->vertex_constants);
+								s_shader_postprocess_animated_parameter_reference *reference = tag_block_index_add_element<s_shader_postprocess_animated_parameter_reference>(&shader->animated_parameter_references, implementation->vertex_constants);
 								*(word *)reference = *(word const *)&constant_info->info;
 								reference->vertex_constant.parameter_index = (byte)parameter_index;
 								SET_FLAG(lod->available_layer_flags, render_layer_index, true);
@@ -4217,14 +4216,14 @@ void c_shader_postprocess_builder_new::build_shader_levels_of_detail(s_shader_po
 
 						tag_block_index_new(implementation->render_states, shader->animated_parameter_references);
 
-						for (index = 0; index < pass_implementation->render_state_info.count; index++)
+						for (long index = 0; index < pass_implementation->render_state_info.count; index++)
 						{
-							constant_info = (s_shader_pass_postprocess_constant_info_new const *)pass_definition->constant_info.address + pass_implementation->render_state_info.start_index + index;
-							parameter_index = find_or_add_animated_parameter(constant_info->parameter_name);
+							s_shader_pass_postprocess_constant_info_new const *constant_info = pass_definition->get_constant_info(pass_implementation->render_state_info.start_index + index);
+							long parameter_index = find_or_add_animated_parameter(constant_info->parameter_name);
 
 							if (parameter_index != NONE)
 							{
-								reference = tag_block_index_add_element<s_shader_postprocess_animated_parameter_reference>(&shader->animated_parameter_references, implementation->render_states);
+								s_shader_postprocess_animated_parameter_reference *reference = tag_block_index_add_element<s_shader_postprocess_animated_parameter_reference>(&shader->animated_parameter_references, implementation->render_states);
 								*(s_shader_constant_info *)reference = constant_info->info;
 								reference->render_state.parameter_index = (byte)parameter_index;
 								SET_FLAG(lod->available_layer_flags, render_layer_index, true);
@@ -4233,14 +4232,14 @@ void c_shader_postprocess_builder_new::build_shader_levels_of_detail(s_shader_po
 
 						tag_block_index_new(implementation->texture_states, shader->animated_parameter_references);
 
-						for (index = 0; index < pass_implementation->texture_state_info.count; index++)
+						for (long index = 0; index < pass_implementation->texture_state_info.count; index++)
 						{
-							constant_info = (s_shader_pass_postprocess_constant_info_new const *)pass_definition->constant_info.address + pass_implementation->texture_state_info.start_index + index;
-							parameter_index = find_or_add_animated_parameter(constant_info->parameter_name);
+							s_shader_pass_postprocess_constant_info_new const *constant_info = pass_definition->get_constant_info(pass_implementation->texture_state_info.start_index + index);
+							long parameter_index = find_or_add_animated_parameter(constant_info->parameter_name);
 
 							if (parameter_index != NONE)
 							{
-								reference = tag_block_index_add_element<s_shader_postprocess_animated_parameter_reference>(&shader->animated_parameter_references, implementation->texture_states);
+								s_shader_postprocess_animated_parameter_reference *reference = tag_block_index_add_element<s_shader_postprocess_animated_parameter_reference>(&shader->animated_parameter_references, implementation->texture_states);
 								*(s_shader_constant_info *)reference = constant_info->info;
 								reference->texture_state.parameter_index = (byte)parameter_index;
 								SET_FLAG(lod->available_layer_flags, render_layer_index, true);
@@ -4249,19 +4248,21 @@ void c_shader_postprocess_builder_new::build_shader_levels_of_detail(s_shader_po
 
 						tag_block_index_new(implementation->bitmap_transforms, shader->animated_parameter_references);
 
-						for (index = 0; index < m_bitmap_parameters.size(); index++)
+						for (long index = 0; index < m_bitmap_parameters.size(); index++)
 						{
-							parameter_index = find_animated_parameter(m_bitmap_parameters.get_element(index)->name);
+							long parameter_index = find_animated_parameter(m_bitmap_parameters.get_element(index)->name);
 
 							if (parameter_index != NONE)
 							{
-								reference = tag_block_index_add_element<s_shader_postprocess_animated_parameter_reference>(&shader->animated_parameter_references, implementation->bitmap_transforms);
+								s_shader_postprocess_animated_parameter_reference *reference = tag_block_index_add_element<s_shader_postprocess_animated_parameter_reference>(&shader->animated_parameter_references, implementation->bitmap_transforms);
 								reference->bitmap.parameter_index = (byte)parameter_index;
 								reference->bitmap.transform_index = (byte)index;
 								SET_FLAG(lod->available_layer_flags, render_layer_index, true);
 							}
 						}
 					}
+
+					pass_index++;
 				}
 			}
 		}
@@ -4274,8 +4275,8 @@ void c_shader_postprocess_builder_new::build_overlays(s_shader_postprocess_defin
 	{
 		s_shader_parameter const *shader_parameter = get_shader_parameter(*m_animated_parameters.get_element(animated_parameter_index));
 		s_shader_template_parameter const *template_parameter = get_template_parameter(*m_animated_parameters.get_element(animated_parameter_index));
-		s_shader_postprocess_animated_parameter *animated_parameter = tag_block_add<s_shader_postprocess_animated_parameter>(&shader->animated_parameters);
 		unsigned long bitmap_xforms_applied = 0;
+		s_shader_postprocess_animated_parameter *animated_parameter = tag_block_add<s_shader_postprocess_animated_parameter>(&shader->animated_parameters);
 
 		tag_block_index_new(animated_parameter->overlay_references, shader->overlay_references);
 
@@ -5007,8 +5008,8 @@ bool c_shader_postprocess_builder_new::build_vertex_shader_constants(void)
 		constant.vertex_constant.constant_index = source_constant->register_index;
 		constant.vertex_constant.constant_bank = source_constant->register_bank;
 		constant.vertex_constant.transform_index = find_parameter(&m_bitmap_parameters, source_constant->parameter_name);
-		constant.vertex_constant.component_mask = source_constant->component_mask;
 		constant.vertex_constant.texture_stage_index = source_constant->scale_by_texture_stage;
+		constant.vertex_constant.component_mask = source_constant->component_mask;
 
 		if (constant.vertex_constant.texture_stage_index != 0)
 		{
@@ -5046,12 +5047,12 @@ bool c_shader_postprocess_builder_new::build_vertex_shader_constants(void)
 
 bool c_shader_postprocess_builder_new::build_default_render_states(void)
 {
-	long render_state_index = 0;
-
 	match_assert(THIS_FILE, 8265, m_pass_postprocess_definition!=NULL);
 	match_assert(THIS_FILE, 8266, m_pass_postprocess_implementation!=NULL);
 
 	tag_block_index_new(m_pass_postprocess_implementation->default_render_states, m_pass_postprocess_definition->render_states);
+
+	long render_state_index = 0;
 
 	while (render_state_index < m_pass_postprocess_implementation->render_states.count)
 	{
@@ -5065,13 +5066,17 @@ bool c_shader_postprocess_builder_new::build_default_render_states(void)
 				tag_block_delete_element(&m_pass_postprocess_definition->render_states, m_pass_postprocess_implementation->render_states.start_index + render_state_index);
 				m_pass_postprocess_implementation->render_states.count--;
 				m_pass_postprocess_implementation->default_render_states.start_index--;
-				continue;
 			}
-
-			*tag_block_index_add_element<s_render_state>(&m_pass_postprocess_definition->render_states, m_pass_postprocess_implementation->default_render_states) = *default_render_state;
+			else
+			{
+				*tag_block_index_add_element<s_render_state>(&m_pass_postprocess_definition->render_states, m_pass_postprocess_implementation->default_render_states) = *default_render_state;
+				render_state_index++;
+			}
 		}
-
-		render_state_index++;
+		else
+		{
+			render_state_index++;
+		}
 	}
 
 	return true;
@@ -6227,7 +6232,7 @@ void c_shader_postprocess_builder_new::add_texture_stage_state(word stage_index,
 	}
 }
 
-void c_shader_postprocess_builder_new::add_render_state_parameter(byte constant, string_id parameter_name)
+void c_shader_postprocess_builder_new::add_render_state_parameter(word constant, string_id parameter_name)
 {
 	s_shader_pass_parameter const *parameter = get_pass_parameter(parameter_name);
 
@@ -6341,16 +6346,14 @@ bool c_shader_postprocess_builder_new::add_pixel_constant(string_id parameter_na
 		if (parameter->source_extern == 0)
 		{
 			s_shader_pass_postprocess_constant_info_new *constant_info = tag_block_index_add_element<s_shader_pass_postprocess_constant_info_new>(&m_pass_postprocess_definition->constant_info, m_pass_postprocess_implementation->ps_constant_info);
-			s_tag_block_index *constants;
 			bool found = false;
 
 			constant_info->parameter_name = parameter_name;
 			constant_info->info = *constant;
-			constants = &m_pass_postprocess_implementation->ps_constants;
 
-			for (long constant_index = 0; constant_index < constants->count && !found; constant_index++)
+			for (long constant_index = 0; constant_index < m_pass_postprocess_implementation->ps_constants.count && !found; constant_index++)
 			{
-				s_shader_pass_postprocess_constant_new const *old_constant = (s_shader_pass_postprocess_constant_new const *)m_pass_postprocess_definition->constants.address + constants->start_index + constant_index;
+				s_shader_pass_postprocess_constant_new const *old_constant = m_pass_postprocess_definition->get_constant(m_pass_postprocess_implementation->ps_constants.start_index + constant_index);
 
 				found = old_constant->parameter_name == parameter_name &&
 					old_constant->component_mask == constant->pixel_constant.component_mask &&
@@ -6359,7 +6362,7 @@ bool c_shader_postprocess_builder_new::add_pixel_constant(string_id parameter_na
 
 			if (!found)
 			{
-				s_shader_pass_postprocess_constant_new *new_constant = tag_block_index_add_element<s_shader_pass_postprocess_constant_new>(&m_pass_postprocess_definition->constants, *constants);
+				s_shader_pass_postprocess_constant_new *new_constant = tag_block_index_add_element<s_shader_pass_postprocess_constant_new>(&m_pass_postprocess_definition->constants, m_pass_postprocess_implementation->ps_constants);
 
 				new_constant->parameter_name = parameter_name;
 				new_constant->component_mask = constant->pixel_constant.component_mask;
@@ -6398,17 +6401,15 @@ bool c_shader_postprocess_builder_new::add_vertex_constant(string_id parameter_n
 	{
 		if (parameter->source_extern == 0 && constant->vertex_constant.texture_stage_index == 0)
 		{
-			s_shader_pass_postprocess_constant_info_new *constant_info = tag_block_index_add_element<s_shader_pass_postprocess_constant_info_new>(&m_pass_postprocess_definition->constant_info, m_pass_postprocess_implementation->vs_constant_info);
-			s_tag_block_index *constants;
 			bool found = false;
+			s_shader_pass_postprocess_constant_info_new *constant_info = tag_block_index_add_element<s_shader_pass_postprocess_constant_info_new>(&m_pass_postprocess_definition->constant_info, m_pass_postprocess_implementation->vs_constant_info);
 
 			constant_info->parameter_name = parameter_name;
 			*(word *)&constant_info->info = *(word const *)constant;
-			constants = &m_pass_postprocess_implementation->vs_constants;
 
-			for (long constant_index = 0; constant_index < constants->count && !found; constant_index++)
+			for (long constant_index = 0; constant_index < m_pass_postprocess_implementation->vs_constants.count && !found; constant_index++)
 			{
-				s_shader_pass_postprocess_constant_new const *old_constant = (s_shader_pass_postprocess_constant_new const *)m_pass_postprocess_definition->constants.address + constants->start_index + constant_index;
+				s_shader_pass_postprocess_constant_new const *old_constant = m_pass_postprocess_definition->get_constant(m_pass_postprocess_implementation->vs_constants.start_index + constant_index);
 
 				found = old_constant->parameter_name == parameter_name &&
 					old_constant->component_mask == constant->vertex_constant.component_mask &&
@@ -6417,7 +6418,7 @@ bool c_shader_postprocess_builder_new::add_vertex_constant(string_id parameter_n
 
 			if (!found)
 			{
-				s_shader_pass_postprocess_constant_new *new_constant = tag_block_index_add_element<s_shader_pass_postprocess_constant_new>(&m_pass_postprocess_definition->constants, *constants);
+				s_shader_pass_postprocess_constant_new *new_constant = tag_block_index_add_element<s_shader_pass_postprocess_constant_new>(&m_pass_postprocess_definition->constants, m_pass_postprocess_implementation->vs_constants);
 
 				new_constant->parameter_name = parameter_name;
 				new_constant->component_mask = constant->vertex_constant.component_mask;
@@ -6477,15 +6478,14 @@ s_shader_postprocess_implementation_new *c_shader_postprocess_builder_new::get_i
 	s_tag_block_index *layer_ptr;
 	s_tag_block_index *pass_ptr;
 	s_shader_postprocess_implementation_new *implementation_ptr;
-	long old_count;
-	long add_count;
 
 	if (level_of_detail >= shader->levels_of_detail.count)
 	{
-		old_count = shader->levels_of_detail.count;
-		add_count = level_of_detail - old_count + 1;
+		long old_count = shader->levels_of_detail.count;
+		long add_count = level_of_detail - old_count + 1;
 		tag_block_resize(&shader->levels_of_detail, level_of_detail + 1);
-		csmemset(TAG_BLOCK_GET_ELEMENT(&shader->levels_of_detail, old_count, s_shader_postprocess_level_of_detail_new), 0, add_count * sizeof(s_shader_postprocess_level_of_detail_new));
+		s_shader_postprocess_level_of_detail_new *new_levels_of_detail = TAG_BLOCK_GET_ELEMENT(&shader->levels_of_detail, old_count, s_shader_postprocess_level_of_detail_new);
+		csmemset(new_levels_of_detail, 0, add_count * sizeof(s_shader_postprocess_level_of_detail_new));
 		lod_ptr = TAG_BLOCK_GET_ELEMENT(&shader->levels_of_detail, level_of_detail, s_shader_postprocess_level_of_detail_new);
 		tag_block_index_new(lod_ptr->layers, shader->layers);
 	}
@@ -6498,11 +6498,12 @@ s_shader_postprocess_implementation_new *c_shader_postprocess_builder_new::get_i
 
 	if (layer >= lod_ptr->layers.count)
 	{
-		old_count = shader->layers.count;
-		add_count = layer - lod_ptr->layers.count + 1;
+		long old_count = shader->layers.count;
+		long add_count = layer - lod_ptr->layers.count + 1;
 		lod_ptr->layers.count += add_count;
 		tag_block_resize(&shader->layers, shader->layers.count + add_count);
-		csmemset(TAG_BLOCK_GET_ELEMENT(&shader->layers, old_count, s_tag_block_index), 0, add_count * sizeof(s_tag_block_index));
+		s_tag_block_index *new_layers = TAG_BLOCK_GET_ELEMENT(&shader->layers, old_count, s_tag_block_index);
+		csmemset(new_layers, 0, add_count * sizeof(s_tag_block_index));
 		layer_ptr = TAG_BLOCK_GET_ELEMENT(&shader->layers, layer + lod_ptr->layers.start_index, s_tag_block_index);
 		tag_block_index_new(*layer_ptr, shader->passes);
 	}
@@ -6515,11 +6516,12 @@ s_shader_postprocess_implementation_new *c_shader_postprocess_builder_new::get_i
 
 	if (pass >= layer_ptr->count)
 	{
-		old_count = shader->passes.count;
-		add_count = pass - layer_ptr->count + 1;
+		long old_count = shader->passes.count;
+		long add_count = pass - layer_ptr->count + 1;
 		layer_ptr->count += add_count;
 		tag_block_resize(&shader->passes, shader->passes.count + add_count);
-		csmemset(TAG_BLOCK_GET_ELEMENT(&shader->passes, old_count, s_tag_block_index), 0, add_count * sizeof(s_tag_block_index));
+		s_tag_block_index *new_passes = TAG_BLOCK_GET_ELEMENT(&shader->passes, old_count, s_tag_block_index);
+		csmemset(new_passes, 0, add_count * sizeof(s_tag_block_index));
 		pass_ptr = TAG_BLOCK_GET_ELEMENT(&shader->passes, pass + layer_ptr->start_index, s_tag_block_index);
 		tag_block_index_new(*pass_ptr, shader->implementations);
 	}
@@ -6532,8 +6534,8 @@ s_shader_postprocess_implementation_new *c_shader_postprocess_builder_new::get_i
 
 	if (implementation >= pass_ptr->count)
 	{
-		old_count = shader->implementations.count;
-		add_count = implementation - pass_ptr->count + 1;
+		long old_count = shader->implementations.count;
+		long add_count = implementation - pass_ptr->count + 1;
 		pass_ptr->count += add_count;
 		tag_block_resize(&shader->implementations, shader->implementations.count + add_count);
 		TAG_BLOCK_GET_ELEMENT(&shader->implementations, old_count, s_shader_postprocess_implementation_new);

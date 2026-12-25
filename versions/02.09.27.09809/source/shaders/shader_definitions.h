@@ -731,6 +731,71 @@ struct s_pixel_shader_combiner
 	byte alpha_register_pointer_indices[4];
 };
 
+#ifdef TAG_BUILD
+/* What a parameter of a shader pass writes to a constant or a state. */
+#pragma pack(push, 1)
+
+struct s_shader_pass_postprocess_constant_new
+{
+	string_id parameter_name;
+	byte component_mask;
+	byte scale_by_texture_stage;
+	byte function_index;
+};
+
+/* What a constant or state is, without what sets it. */
+struct s_shader_constant_info
+{
+	union
+	{
+		struct
+		{
+			word constant_index : 4;
+			word constant_bank : 1;
+			word component_mask : 5;
+			word transform_index : 3;
+			word texture_stage_index : 3;
+			byte unused;
+		} vertex_constant;
+
+		struct
+		{
+			word fragment_index : 3;
+			word permutation_index : 3;
+			word combiner_stage_index : 4;
+			word constant_index : 1;
+			word scale_bias : 1;
+			word pad : 4;
+			byte component_mask : 3;
+			byte value_function : 3;
+			byte pad2 : 2;
+		} pixel_constant;
+
+		struct
+		{
+			byte render_state;
+			byte parameter_type;
+			byte unused;
+		} render_state;
+
+		struct
+		{
+			byte texture_stage_index;
+			byte texture_state;
+			byte parameter_type;
+		} texture_state;
+	};
+};
+
+struct s_shader_pass_postprocess_constant_info_new
+{
+	string_id parameter_name;
+	s_shader_constant_info info;
+};
+
+#pragma pack(pop)
+#endif
+
 struct s_shader_pass_postprocess_definition_new
 {
 	s_shader_pass_postprocess_implementation_new const *get_implementation(long index) const
@@ -772,6 +837,18 @@ struct s_shader_pass_postprocess_definition_new
 	{
 		return (s_shader_pass_postprocess_extern_new const *)externs.address + index;
 	}
+
+#ifdef TAG_BUILD
+	s_shader_pass_postprocess_constant_new const *get_constant(long index) const
+	{
+		return (s_shader_pass_postprocess_constant_new const *)constants.address + index;
+	}
+
+	s_shader_pass_postprocess_constant_info_new const *get_constant_info(long index) const
+	{
+		return (s_shader_pass_postprocess_constant_info_new const *)constant_info.address + index;
+	}
+#endif
 
 	tag_block implementations;
 	tag_block textures;
@@ -992,71 +1069,6 @@ struct s_shader_postprocess_definition_new
 	tag_block value_properties;
 	tag_block old_levels_of_detail;
 };
-
-#ifdef TAG_BUILD
-/* What a parameter of a shader pass writes to a constant or a state. */
-#pragma pack(push, 1)
-
-struct s_shader_pass_postprocess_constant_new
-{
-	string_id parameter_name;
-	byte component_mask;
-	byte scale_by_texture_stage;
-	byte function_index;
-};
-
-/* What a constant or state is, without what sets it. */
-struct s_shader_constant_info
-{
-	union
-	{
-		struct
-		{
-			word constant_index : 4;
-			word constant_bank : 1;
-			word component_mask : 5;
-			word transform_index : 3;
-			word texture_stage_index : 3;
-			byte unused;
-		} vertex_constant;
-
-		struct
-		{
-			word fragment_index : 3;
-			word permutation_index : 3;
-			word combiner_stage_index : 4;
-			word constant_index : 1;
-			word scale_bias : 1;
-			word pad : 4;
-			byte component_mask : 3;
-			byte value_function : 3;
-			byte pad2 : 2;
-		} pixel_constant;
-
-		struct
-		{
-			byte render_state;
-			byte parameter_type;
-			byte unused;
-		} render_state;
-
-		struct
-		{
-			byte texture_stage_index;
-			byte texture_state;
-			byte parameter_type;
-		} texture_state;
-	};
-};
-
-struct s_shader_pass_postprocess_constant_info_new
-{
-	string_id parameter_name;
-	s_shader_constant_info info;
-};
-
-#pragma pack(pop)
-#endif
 
 #ifdef TAG_BUILD
 

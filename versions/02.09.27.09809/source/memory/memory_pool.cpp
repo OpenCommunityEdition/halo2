@@ -473,7 +473,11 @@ void memory_pool_dump_to_file(s_memory_pool *pool, char const *dump_prefix)
 	match_assert(THIS_FILE, 588, pool);
 	match_assert(THIS_FILE, 589, dump_prefix);
 
+#ifdef _XBOX
 	csnzprintf(filename, sizeof(filename), "d:\\%s_memory_dump.txt", dump_prefix);
+#else
+	csnzprintf(filename, sizeof(filename), "%s_memory_dump.txt", dump_prefix);
+#endif
 
 	file = fopen(filename, "w");
 	if (file)

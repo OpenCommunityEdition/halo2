@@ -482,7 +482,9 @@ long lruv_block_new(s_lruv_cache *cache, long size, long minimum_age)
 						block_index = block->next_block_index;
 						page_index = block->first_page_index + block->page_count;
 
+#ifdef _XBOX
 						_mm_prefetch((char const *)&((s_lruv_cache_block *)cache->blocks->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(block_index)], _MM_HINT_T0);
+#endif
 					}
 					else
 					{
@@ -504,7 +506,9 @@ long lruv_block_new(s_lruv_cache *cache, long size, long minimum_age)
 					{
 						s_lruv_cache_hole *hole = &holes[hole_index];
 
+#ifdef _XBOX
 						_mm_prefetch((char const *)&holes[(hole_index + 1) % k_maximum_lruv_cache_holes], _MM_HINT_T0);
+#endif
 
 						if (last_used_frame_index > hole->last_used_frame_index)
 						{
@@ -1073,19 +1077,18 @@ void lruv_render_page_usage(s_lruv_cache *cache, char const *header, lruv_page_u
 			{
 				long x = render.camera.window_bounds.x0 + page_index % row_width;
 				long y = render.camera.window_bounds.y0 + y_start + 10 * (page_index / row_width * row_count + row);
-				point2d start;
-				point2d end;
+				point2d points[2];
 				real_argb_color color_argb;
 
-				start.x = x;
-				start.y = y;
-				end.x = x;
-				end.y = y + 10;
+				points[0].x = x;
+				points[0].y = y;
+				points[1].x = x;
+				points[1].y = y + 10;
 
 				color_argb.rgb = *color;
 				color_argb.alpha = 1.0f;
 
-				rasterizer_debug_line_screenspace(&start, &end, &color_argb, NULL);
+				rasterizer_debug_line_screenspace(&points[0], &points[1], &color_argb, NULL);
 			}
 		}
 	}

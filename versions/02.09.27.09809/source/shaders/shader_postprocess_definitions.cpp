@@ -45,6 +45,8 @@ enum
 
 #define KILO 1024
 
+static real const k_natural_log_2 = 0.6931472f;
+
 /* A line of the source of a pixel shader, see read_pixel_shader_code_line. */
 enum e_pixel_shader_code_line
 {
@@ -220,6 +222,7 @@ private:
 	void build_bitmaps(void);
 	void build_constant_vertex_shader_constants(s_shader_gpu_state *gpu_state, s_shader_gpu_state_reference *constant_state, s_shader_gpu_state_reference *dynamic_state);
 	bool build_externs(void);
+	bool build_vertex_shader(void);
 	bool build_pixel_shader(void);
 	void get_parameter_values(s_shader_bitmap_transform *bitmap_transforms, real *values, real_rgb_color *colors) const;
 	void evaluate_vertex_shader_constant(s_vertex_shader_constant const *constant, s_shader_bitmap_transform const *bitmap_transforms, real const *values, real_rgb_color const *colors, real_vector4d *result) const;
@@ -316,9 +319,11 @@ private:
 	void build_overlays(s_shader_postprocess_definition_new *shader);
 	void initialize_pass_implementation(s_shader_pass_postprocess_implementation_new *implementation) const;
 
+	bool bitmap_is_dynamic(long texture_index) const;
 	bool build_render_states(void);
 	bool build_texture_states(void);
 	bool build_textures(void);
+	bool build_vertex_shader(void);
 	bool build_pixel_shader(void);
 	bool build_vertex_shader_constants(void);
 	bool build_default_render_states(void);
@@ -1556,14 +1561,14 @@ bool c_shader_postprocess_builder::build_vertex_shader_constants(void)
 		s_shader_pass_constant const *constant = TAG_BLOCK_GET_ELEMENT(&m_source_implementation->vertex_shader_constants, constant_index, s_shader_pass_constant);
 		s_shader_parameter const *shader_parameter = get_shader_parameter(constant->parameter_name);
 		s_shader_template_parameter const *template_parameter = get_template_parameter(constant->parameter_name);
-		array_template<s_shader_pass_parameter> *parameters = NULL;
-		short parameter_index;
+		array_template<s_shader_pass_parameter> *parameters;
+		long parameter_index;
 
 		switch (get_parameter_type_from_component_mask(constant->component_mask))
 		{
-		case _shader_parameter_type_bitmap: parameters = &m_bitmap_parameters; break;
 		case _shader_parameter_type_value: parameters = &m_value_parameters; break;
 		case _shader_parameter_type_color: parameters = &m_color_parameters; break;
+		case _shader_parameter_type_bitmap: parameters = &m_bitmap_parameters; break;
 		default:
 			match_unreachable(THIS_FILE, 2272);
 		}
@@ -1576,14 +1581,14 @@ bool c_shader_postprocess_builder::build_vertex_shader_constants(void)
 			bool from_shader = parameter->source_extern == 0;
 			bool dynamic;
 
-			if (parameter->source_extern != 0)
+			if (from_shader)
 			{
-				dynamic = extern_is_dynamic(parameter->source_extern);
-				from_shader = extern_depends_on_shader(parameter->source_extern);
+				dynamic = parameter_is_dynamic(shader_parameter, template_parameter);
 			}
 			else
 			{
-				dynamic = parameter_is_dynamic(shader_parameter, template_parameter);
+				dynamic = extern_is_dynamic(parameter->source_extern);
+				from_shader = extern_depends_on_shader(parameter->source_extern);
 			}
 
 			if (from_shader == m_from_shader && dynamic == m_dynamic)
@@ -1759,7 +1764,7 @@ void c_shader_postprocess_builder::build_bitmaps(void)
 			bitmap_group const *group = (bitmap_group const *)tag_get(BITMAP_GROUP_TAG, bitmap->bitmap_group_index);
 			bitmap_data const *data = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, 0, bitmap_data);
 
-			bitmap->log_bitmap_dimension = log((real)MAX(data->width, data->height)) * 0.69314718f;
+			bitmap->log_bitmap_dimension = log((real)MAX(data->width, data->height)) * k_natural_log_2;
 		}
 		else
 		{
@@ -1777,14 +1782,9 @@ void c_shader_postprocess_builder::build_bitmaps(void)
 		{
 			bitmap_group const *group = (bitmap_group const *)tag_get(BITMAP_GROUP_TAG, bitmap->bitmap_group_index);
 
-			switch (group->type)
+			if (group->type != _bitmap_group_type_2d_textures && group->type != _bitmap_group_type_sprites)
 			{
-			case _bitmap_group_type_2d_textures:
-			case _bitmap_group_type_sprites:
-				break;
-			default:
 				bitmap->flags |= FLAG(_shader_postprocess_bitmap_no_lod_bit);
-				break;
 			}
 		}
 
@@ -1804,9 +1804,7 @@ void c_shader_postprocess_builder::build_bitmaps(void)
 
 						if (animation_property->function.is_constant())
 						{
-							real value = animation_property->function.evaluate(0.0f, 0.0f);
-
-							value = animation_property->function.map_to_output_range(value);
+							real value = animation_property->function.map_to_output_range(animation_property->function.evaluate(0.0f, 0.0f));
 
 							add_bitmap_transform((char)parameter_index, (byte)transform_type, value);
 
@@ -1999,6 +1997,12 @@ bool c_shader_postprocess_builder::build_externs(void)
 		build_extern_list(&m_switch_parameters, &m_pass_postprocess_implementation->switch_externs, m_pass_postprocess_implementation->switch_extern_flags, _shader_extern_type_switch);
 	}
 
+	return true;
+}
+
+/* nothing calls this one, its name is a guess */
+bool c_shader_postprocess_builder::build_vertex_shader(void)
+{
 	return true;
 }
 
@@ -3798,8 +3802,8 @@ bool c_shader_postprocess_builder_new::build_template(s_shader_template *shader_
 					{
 						s_shader_pass_postprocess_definition_new const *pass_definition = TAG_BLOCK_GET_ELEMENT(&shader_pass->postprocess_definition, 0, s_shader_pass_postprocess_definition_new);
 
-						m_shader_pass_parameters.clear();
-						m_bitmap_parameters.clear();
+						m_shader_pass_parameters.resize(0);
+						m_bitmap_parameters.resize(0);
 						add_pass_parameters(&shader_pass->parameters);
 
 						for (long implementation_index = 0; implementation_index < pass_definition->implementations.count; implementation_index++)
@@ -3950,8 +3954,8 @@ void c_shader_postprocess_builder_new::add_pass_parameters(tag_block const *pass
 
 	if (pass_parameters)
 	{
-		m_shader_pass_parameters.clear();
-		m_bitmap_parameters.clear();
+		m_shader_pass_parameters.resize(0);
+		m_bitmap_parameters.resize(0);
 
 		for (long parameter_index = 0; parameter_index < pass_parameters->count; parameter_index++)
 		{
@@ -4074,9 +4078,9 @@ void c_shader_postprocess_builder_new::add_template_parameters(s_shader_template
 
 void c_shader_postprocess_builder_new::build_constant_lists(s_shader_template const *shader_template)
 {
-	m_pixel_constants.clear();
-	m_vertex_constants.clear();
-	m_bitmaps.clear();
+	m_pixel_constants.resize(0);
+	m_vertex_constants.resize(0);
+	m_bitmaps.resize(0);
 
 	for (long template_parameter_index = 0; template_parameter_index < m_shader_template_parameters.size(); template_parameter_index++)
 	{
@@ -4180,8 +4184,8 @@ void c_shader_postprocess_builder_new::build_shader_levels_of_detail(s_shader_po
 					s_tag_block_index *pass = tag_block_index_add_element<s_tag_block_index>(&shader->passes, *layer);
 
 					tag_block_index_new(*pass, shader->implementations);
-					m_shader_pass_parameters.clear();
-					m_bitmap_parameters.clear();
+					m_shader_pass_parameters.resize(0);
+					m_bitmap_parameters.resize(0);
 					add_pass_parameters(&shader_pass->parameters);
 
 					for (long implementation_index = 0; implementation_index < pass_definition->implementations.count; implementation_index++)
@@ -4974,6 +4978,17 @@ bool c_shader_postprocess_builder_new::build_textures(void)
 	}
 
 	return true;
+}
+
+/* nothing calls these two, their names are guesses */
+bool c_shader_postprocess_builder_new::build_vertex_shader(void)
+{
+	return true;
+}
+
+bool c_shader_postprocess_builder_new::bitmap_is_dynamic(long texture_index) const
+{
+	return false;
 }
 
 bool c_shader_postprocess_builder_new::build_pixel_shader(void)
@@ -5818,7 +5833,7 @@ void c_shader_postprocess_builder_new::evaluate_bitmap(s_shader_postprocess_bitm
 		bitmap_group const *group = (bitmap_group const *)tag_get(BITMAP_GROUP_TAG, bitmap->bitmap_group_index);
 		bitmap_data const *data = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, bitmap->bitmap_index, bitmap_data);
 
-		bitmap->log_bitmap_dimension = log((real)MAX(data->width, data->height)) * 0.69314718f;
+		bitmap->log_bitmap_dimension = log((real)MAX(data->width, data->height)) * k_natural_log_2;
 	}
 	else
 	{

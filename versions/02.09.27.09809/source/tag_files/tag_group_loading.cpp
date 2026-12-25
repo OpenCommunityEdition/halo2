@@ -619,7 +619,7 @@ bool c_tag_group_loader::read_recursive_tag_data(tag_data_definition const *data
 {
 	bool success = false;
 
-	if ((m_for_editing || !TEST_FLAG(data_definition->flags, _tag_data_never_streamed_bit)) && data->size > 0)
+	if ((!TEST_FLAG(data_definition->flags, _tag_data_never_streamed_bit) || m_for_editing) && data->size > 0)
 	{
 		match_assert(THIS_FILE, 890, data->address!=NULL);
 

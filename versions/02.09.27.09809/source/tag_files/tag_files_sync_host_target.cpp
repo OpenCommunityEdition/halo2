@@ -190,18 +190,18 @@ bool sync_copy_miscellaneous_files(
 
 	s_xbox_sync_file const files[] =
 	{
-		{ _sync_copy_file, "bin\\halo2debug.xbe", debug_name, false },
-		{ _sync_copy_file, "bin\\halo2debug.map", "halo2debug.map", false },
-		{ _sync_copy_file, "bin\\halo2tagdebug.xbe", tag_debug_name, false },
-		{ _sync_copy_file, "bin\\halo2tagdebug.map", "halo2tagdebug.map", false },
-		{ _sync_copy_file, "bin\\halo2profile.xbe", profile_name, false },
-		{ _sync_copy_file, "bin\\halo2profile.map", "halo2profile.map", false },
-		{ _sync_copy_file, "bin\\halo2nearship.xbe", nearship_name, false },
-		{ _sync_copy_file, "init.txt", "init.txt", false },
-		{ _sync_copy_file, "cheats.txt", "cheats.txt", false },
-		{ _sync_copy_file, "bin\\debug_menu_init.txt", "debug_menu_init.txt", false },
-		{ _sync_copy_file, "bin\\debug_menu_user_init.txt", "debug_menu_user_init.txt", false },
-		{ _sync_copy_directory, "maps\\fonts", "maps\\fonts", false },
+		{ _sync_copy_file, "bin\\halo2debug.xbe", debug_name },
+		{ _sync_copy_file, "bin\\halo2debug.map", "halo2debug.map" },
+		{ _sync_copy_file, "bin\\halo2tagdebug.xbe", tag_debug_name },
+		{ _sync_copy_file, "bin\\halo2tagdebug.map", "halo2tagdebug.map" },
+		{ _sync_copy_file, "bin\\halo2profile.xbe", profile_name },
+		{ _sync_copy_file, "bin\\halo2profile.map", "halo2profile.map" },
+		{ _sync_copy_file, "bin\\halo2nearship.xbe", nearship_name },
+		{ _sync_copy_file, "init.txt", "init.txt" },
+		{ _sync_copy_file, "cheats.txt", "cheats.txt" },
+		{ _sync_copy_file, "bin\\debug_menu_init.txt", "debug_menu_init.txt" },
+		{ _sync_copy_file, "bin\\debug_menu_user_init.txt", "debug_menu_user_init.txt" },
+		{ _sync_copy_directory, "maps\\fonts", "maps\\fonts" },
 		{ _sync_copy_directory, "XDemos", "XDemos", true }
 	};
 	long total_count = extra_copy_count + NUMBEROF(files);
@@ -552,7 +552,7 @@ bool c_tag_file_synchronizer::prepare(
 		{
 			if (m_cache_builder->remove_file(&file))
 			{
-				match_assert(THIS_FILE, 842, m_new_index==difference.new_iterator.tag_file_index);
+				match_vassert(THIS_FILE, 842, m_new_index==difference.new_iterator.tag_file_index, "m_new_index==difference.new_iterator.index");
 
 				tag_file_index_update_file(m_new_index, difference.new_iterator.file_index, &file);
 				if (m_old_index)
@@ -584,8 +584,6 @@ bool c_tag_file_synchronizer::copy_tags(
 {
 	tag_file_indices_difference difference;
 	tag_file_index_file file;
-	char local_path[256];
-	char remote_path[256];
 	long copy_count;
 
 	match_assert(THIS_FILE, 888, out_differences);
@@ -600,6 +598,9 @@ bool c_tag_file_synchronizer::copy_tags(
 	{
 		if (!tag_files_sync_ignore_tag(file.group_tag, file.name))
 		{
+			char local_path[256];
+			char remote_path[256];
+
 			tag_file_get_path(file.group_tag, file.name, local_path);
 			csnzprintf(remote_path, sizeof(remote_path), "%s\\%s", tag_files_get_root_directory_path(), file.short_name);
 
@@ -642,6 +643,9 @@ bool c_tag_file_synchronizer::copy_tags(
 		{
 			if (!tag_files_sync_ignore_tag(file.group_tag, file.name))
 			{
+				char local_path[256];
+				char remote_path[256];
+
 				tag_file_get_path(file.group_tag, file.name, local_path);
 				csnzprintf(remote_path, sizeof(remote_path), "%s\\%s", tag_files_get_root_directory_path(), file.short_name);
 				file.version = NONE;
@@ -658,6 +662,9 @@ bool c_tag_file_synchronizer::copy_tags(
 	{
 		if (!tag_files_sync_ignore_tag(file.group_tag, file.name))
 		{
+			char local_path[256];
+			char remote_path[256];
+
 			tag_file_get_path(file.group_tag, file.name, local_path);
 			csnzprintf(remote_path, sizeof(remote_path), "%s\\%s", tag_files_get_root_directory_path(), file.short_name);
 
@@ -925,14 +932,17 @@ bool tag_files_sync_to_target(
 
 	c_stop_watch stop_watch;
 
-	differences = differences ? true : sync_copy_miscellaneous_files(target, target_directory, extra_copy_parameters, extra_copy_count);
-	error(_error_silent, "misc copy time: %.2f seconds", stop_watch.total_elapsed_time_in_seconds());
-
-	if (miscellaneous_files_only)
+	if (!differences)
 	{
-		success = differences;
+		differences = sync_copy_miscellaneous_files(target, target_directory, extra_copy_parameters, extra_copy_count);
 	}
 	else
+	{
+		differences = true;
+	}
+	error(_error_silent, "misc copy time: %.2f seconds", stop_watch.total_elapsed_time_in_seconds());
+
+	if (!miscellaneous_files_only)
 	{
 		c_file_persist_stream index_file(index_path, FLAG(_permission_read_bit));
 		c_tag_file_synchronizer synchronizer(target_name);
@@ -1027,6 +1037,10 @@ bool tag_files_sync_to_target(
 		{
 			printf("aborting xsync\n");
 		}
+	}
+	else
+	{
+		success = differences;
 	}
 
 	set_runtime_platform_type(old_platform);

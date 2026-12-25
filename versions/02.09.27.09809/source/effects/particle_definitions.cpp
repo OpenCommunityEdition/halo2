@@ -568,13 +568,17 @@ bool c_particle_definition::postprocess(
 	{
 		c_particle_definition *definition = (c_particle_definition *)tag_get(PARTICLE_DEFINITION_TAG, tag_index);
 
-		success = false;
-
 		if (definition->m_shader_template.index == NONE)
 		{
 			error(_error_silent, "###ERROR particle '%s' does not have a shader template", tag_get_name(tag_index));
+			success = false;
 		}
-		else if (shader_postprocess(tag_index, &definition->m_shader_parameters, definition->m_shader_template.index, 0, &definition->m_postprocess_definition))
+		else
+		{
+			success = shader_postprocess(tag_index, &definition->m_shader_parameters, definition->m_shader_template.index, 0, &definition->m_postprocess_definition);
+		}
+
+		if (success)
 		{
 			/* a particle that is never visible was not meant */
 			c_function_definition &alpha = definition->m_alpha.get_function();
@@ -600,7 +604,12 @@ bool c_particle_definition::postprocess(
 			definition->m_used_particle_states |= definition->m_rotation.get_used_particle_states();
 			definition->m_used_particle_states |= definition->m_scale.get_used_particle_states();
 			definition->calculate_runtime_sprite();
-			success = true;
+			success = definition->m_postprocess_definition.count > 0;
+		}
+		else
+		{
+			definition->m_used_particle_states = 0;
+			definition->m_unknown_flags = 0;
 		}
 	}
 

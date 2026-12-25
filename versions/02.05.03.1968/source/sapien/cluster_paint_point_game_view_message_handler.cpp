@@ -89,10 +89,6 @@ private:
 	c_structure_cluster_edit_task *task;
 };
 
-/* ---------- prototypes */
-
-inline real_point3d *rectangle3d_center(real_rectangle3d const *bounds, real_point3d *center);
-
 /* ---------- globals */
 
 static c_cluster_paint_point_game_view_message_handler cluster_paint_point_game_view_message_handler;
@@ -375,15 +371,6 @@ inline void c_cluster_paint_point_game_view_message_handler::process_post(game_v
 			task = next_task;
 		}
 	}
-}
-
-inline real_point3d *rectangle3d_center(real_rectangle3d const *bounds, real_point3d *center)
-{
-	center->x = (bounds->x0 + bounds->x1) * 0.5f;
-	center->y = (bounds->y0 + bounds->y1) * 0.5f;
-	center->z = (bounds->z0 + bounds->z1) * 0.5f;
-
-	return center;
 }
 
 inline void c_cluster_paint_point_game_view_message_handler::render(game_view_message const &message, block_interface_wrapper<s_scenario_cluster_property> &cluster_properties, long cluster_index)

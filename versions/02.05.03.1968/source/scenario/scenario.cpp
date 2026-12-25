@@ -24,6 +24,7 @@
 #include "physics/bsp3d.h"
 #include "physics/collision_usage.h"
 #include "physics/physics_model_definitions.h"
+#include "rasterizer/xbox/rasterizer_xbox_main.h"
 #include "render/old_render_debug.h"
 #include "render/render.h"
 #include "saved_games/game_state.h"
@@ -83,9 +84,7 @@ static void scenario_invalidate_internal(void);
 static bool scenario_switch_structure_bsp_internal(short structure_bsp_index, bool unload_old_structure_bsp);
 static void interpolate_real_rgb_color(real_rgb_color *current, real_rgb_color *desired, real maximum_speed);
 static bool scenario_lightmap_is_valid(void);
-#ifdef _XBOX
 static void scenario_tags_fixup(void);
-#endif
 
 /* ---------- globals */
 
@@ -153,12 +152,12 @@ bool scenario_load(char const *name)
 	long physical_memory_remaining;
 
 	check_memory_status(&status, "scenario_load");
+#endif
 
 	if (!global_caches_open)
 	{
 		physical_memory_stage_push(_memory_stage_level_initialize);
 	}
-#endif
 
 #ifdef TAG_BUILD
 	global_lightmap_tag_index_HACK = NONE;
@@ -166,9 +165,7 @@ bool scenario_load(char const *name)
 
 	scenario_tags_load(name);
 
-#ifdef _XBOX
 	scenario_tags_fixup();
-#endif
 
 	if (!global_caches_open)
 	{
@@ -215,9 +212,7 @@ void scenario_unload(void)
 
 	if (global_caches_open)
 	{
-#ifdef _XBOX
 		physical_memory_stage_pop(_memory_stage_level_initialize);
-#endif
 		global_caches_open = false;
 	}
 }
@@ -246,6 +241,13 @@ static void scenario_invalidate_internal(void)
 	global_bsp3d = NULL;
 	global_game_globals = NULL;
 }
+
+#ifdef TAG_BUILD
+void scenario_set_name_on_reload(char const *name)
+{
+	csstrnzcpy(scenario_new_name, name, sizeof(scenario_new_name));
+}
+#endif
 
 void scenario_force_structure_bsp_index_on_reload(short structure_bsp_index)
 {
@@ -1162,9 +1164,9 @@ static bool scenario_lightmap_is_valid(void)
 	return valid;
 }
 
-#ifdef _XBOX
 static void scenario_tags_fixup(void)
 {
+#ifdef _XBOX
 	tag_iterator iterator;
 	long tag_index;
 
@@ -1179,8 +1181,8 @@ static void scenario_tags_fixup(void)
 			break;
 		}
 	}
-}
 #endif
+}
 
 #ifdef TAG_BUILD
 

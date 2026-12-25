@@ -430,6 +430,9 @@ void scenario_unload(void);
 #ifdef TAG_BUILD
 void scenario_unload_level_only(void);
 #endif
+#ifdef TAG_BUILD
+void scenario_set_name_on_reload(char const *name);
+#endif
 void scenario_force_structure_bsp_index_on_reload(short structure_bsp_index);
 long global_structure_bsp_tag_index_get(void);
 void scenario_location_from_point(location *location, real_point3d const *point);

@@ -42,6 +42,10 @@ void platform_sound_set_global_doppler_factor(real doppler_factor)
 {
 }
 
+void platform_sound_source_set_output(short source_index, s_platform_sound_source_properties const *source_properties)
+{
+}
+
 void platform_sound_source_queue_sound(short source_index, sound_permutation const *sound)
 {
 }
@@ -49,6 +53,11 @@ void platform_sound_source_queue_sound(short source_index, sound_permutation con
 bool platform_sound_source_verify_sounds(short source_index, sound_permutation const *sound, sound_permutation const *queued_sound)
 {
 	return true;
+}
+
+bool platform_sound_source_is_idle_async(short source_index)
+{
+	return false;
 }
 
 void platform_sound_source_stop(short source_index)
@@ -78,6 +87,10 @@ bool platform_sound_voice_is_idle_async(short voice_index)
 }
 
 void platform_sound_voice_set_location(short voice_index, bool spatialized, sound_location const *location, real obstruction, real occlusion, bool underwater)
+{
+}
+
+void platform_sound_voice_set_properties(short voice_index, s_platform_sound_voice_properties const *voice_properties, bool initialize)
 {
 }
 

@@ -251,7 +251,6 @@ byte *sound_permutation_get_mouth_aperture(s_sound_permutation_info const *permu
 short sound_definition_find_pitch_range_by_pitch(sound_definition *sound, real pitch, short old_range_index);
 short sound_definition_next_permutation(sound_definition *sound, short pitch_range_index, short looping_last_permutation_index);
 short sound_definition_next_permutation_deterministic(sound_definition *sound, short pitch_range_index, short looping_last_permutation_index, unsigned long *played_permutation_flags, unsigned long *random_seed);
-void try_to_reset_permutations(sound_pitch_range *range, unsigned long *played_permutation_flags, short last_played_permutation_index);
 
 /* ---------- globals */
 

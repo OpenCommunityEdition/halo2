@@ -39,9 +39,12 @@ static char *sound_pitch_range_format(long tag_index, tag_block *block, long pit
 static unsigned char looping_sound_detail_postprocess(long tag_index, looping_sound_detail *detail, unsigned char for_editing);
 static unsigned char looping_sound_track_postprocess(long tag_index, looping_sound_track *track, unsigned char for_editing);
 static unsigned char sound_definition_postprocess(long sound_definition_index, unsigned char for_editing);
+static void update_looping_sound_max_distance(tag_reference const *sound, real *maximum_distance);
 static unsigned char looping_sound_definition_postprocess(long looping_sound_definition_index, unsigned char for_editing);
 
 #endif
+
+static void try_to_reset_permutations(sound_pitch_range *range, unsigned long *played_permutation_flags, short last_played_permutation_index);
 
 /* ---------- globals */
 
@@ -536,6 +539,14 @@ static bool sound_permutation_postprocess(long tag_index, void *element, bool fo
 	return true;
 }
 
+static void update_looping_sound_max_distance(tag_reference const *sound, real *maximum_distance)
+{
+	if (sound->index != NONE)
+	{
+		*maximum_distance = MAX(sound_definition_get_maximum_distance(sound->index), *maximum_distance);
+	}
+}
+
 static unsigned char looping_sound_definition_postprocess(long looping_sound_definition_index, unsigned char for_editing)
 {
 	looping_sound_definition *definition = looping_sound_definition_get(looping_sound_definition_index);
@@ -561,40 +572,18 @@ static unsigned char looping_sound_definition_postprocess(long looping_sound_def
 		{
 			looping_sound_track *track = TAG_BLOCK_GET_ELEMENT(&definition->tracks, track_index, looping_sound_track);
 
-			if (track->start_sound.index != NONE)
-			{
-				definition->runtime_maximum_distance = MAX(sound_definition_get_maximum_distance(track->start_sound.index), definition->runtime_maximum_distance);
-			}
-
-			if (track->loop_sound.index != NONE)
-			{
-				definition->runtime_maximum_distance = MAX(sound_definition_get_maximum_distance(track->loop_sound.index), definition->runtime_maximum_distance);
-			}
-
-			if (track->stop_sound.index != NONE)
-			{
-				definition->runtime_maximum_distance = MAX(sound_definition_get_maximum_distance(track->stop_sound.index), definition->runtime_maximum_distance);
-			}
-
-			if (track->alternate_loop_sound.index != NONE)
-			{
-				definition->runtime_maximum_distance = MAX(sound_definition_get_maximum_distance(track->alternate_loop_sound.index), definition->runtime_maximum_distance);
-			}
-
-			if (track->alternate_stop_sound.index != NONE)
-			{
-				definition->runtime_maximum_distance = MAX(sound_definition_get_maximum_distance(track->alternate_stop_sound.index), definition->runtime_maximum_distance);
-			}
+			update_looping_sound_max_distance(&track->start_sound, &definition->runtime_maximum_distance);
+			update_looping_sound_max_distance(&track->loop_sound, &definition->runtime_maximum_distance);
+			update_looping_sound_max_distance(&track->stop_sound, &definition->runtime_maximum_distance);
+			update_looping_sound_max_distance(&track->alternate_loop_sound, &definition->runtime_maximum_distance);
+			update_looping_sound_max_distance(&track->alternate_stop_sound, &definition->runtime_maximum_distance);
 		}
 
 		for (detail_index = 0; detail_index < definition->details.count; detail_index++)
 		{
 			tag_reference *detail_sound = &TAG_BLOCK_GET_ELEMENT(&definition->details, detail_index, looping_sound_detail)->sound;
 
-			if (detail_sound->index != NONE)
-			{
-				definition->runtime_maximum_distance = MAX(sound_definition_get_maximum_distance(detail_sound->index), definition->runtime_maximum_distance);
-			}
+			update_looping_sound_max_distance(detail_sound, &definition->runtime_maximum_distance);
 		}
 	}
 
@@ -830,7 +819,7 @@ short sound_definition_next_permutation_deterministic(sound_definition *sound, s
 	return permutation_index;
 }
 
-void try_to_reset_permutations(sound_pitch_range *range, unsigned long *played_permutation_flags, short last_played_permutation_index)
+static void try_to_reset_permutations(sound_pitch_range *range, unsigned long *played_permutation_flags, short last_played_permutation_index)
 {
 	if (!(~*played_permutation_flags & MASK(range->actual_permutation_count)))
 	{

@@ -1097,9 +1097,7 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 								real_point3d centroid;
 								long point_index;
 
-								centroid.x = (cluster->bounds.x0 + cluster->bounds.x1) * 0.5f;
-								centroid.y = (cluster->bounds.y0 + cluster->bounds.y1) * 0.5f;
-								centroid.z = (cluster->bounds.z0 + cluster->bounds.z1) * 0.5f;
+								rectangle3d_center(&cluster->bounds, &centroid);
 
 								for (point_index = 0; point_index < cluster_data->cluster_centroids.count; point_index++)
 								{
@@ -1146,9 +1144,7 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 
 								background_sound->palette_index = cluster->background_sound_palette_index;
 								sound_environment->palette_index = cluster->sound_environment_palette_index;
-								point->centroid.x = (cluster->bounds.x0 + cluster->bounds.x1) * 0.5f;
-								point->centroid.y = (cluster->bounds.y0 + cluster->bounds.y1) * 0.5f;
-								point->centroid.z = (cluster->bounds.z0 + cluster->bounds.z1) * 0.5f;
+								rectangle3d_center(&cluster->bounds, &point->centroid);
 							}
 						}
 

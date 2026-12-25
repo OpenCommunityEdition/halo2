@@ -18,7 +18,7 @@ enum
 
 /* ---------- types */
 
-struct scenario_description
+struct multiplayer_scenario_description_item
 {
 	tag_reference descriptive_bitmap;             /* bitmap_group */
 	tag_reference displayed_map_name;             /* unicode_string_list_group_header */
@@ -28,7 +28,12 @@ struct scenario_description
 
 struct multiplayer_scenario_description
 {
-	tag_block multiplayer_scenarios;              /* scenario_description */
+	tag_block multiplayer_scenarios;              /* multiplayer_scenario_description_item */
 };
+
+/* ---------- prototypes */
+
+multiplayer_scenario_description_item *multiplayer_scenario_description_get_list(unsigned short *count);
+unsigned char map_name_from_multiplayer_scenario_description_item(multiplayer_scenario_description_item *item, char *buffer, int buffer_size);
 
 #endif // __MULTIPLAYER_SCENARIO_DESCRIPTION_H__

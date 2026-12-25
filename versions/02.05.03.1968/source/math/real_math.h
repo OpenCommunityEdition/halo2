@@ -457,6 +457,7 @@ inline real_rectangle3d *dequantize_byte_to_real_rectangle3d(real_rectangle3d co
 inline void interpolate_scalar(real *current, real desired, real maximum_speed);
 inline real_rectangle2d *set_real_rectangle2d(real_rectangle2d *bounds, real x0, real x1, real y0, real y1);
 inline real_rectangle3d *set_real_rectangle3d(real_rectangle3d *bounds, real x0, real x1, real y0, real y1, real z0, real z1);
+inline real_point3d *rectangle3d_center(real_rectangle3d const *bounds, real_point3d *center);
 inline real_rectangle2d *real_rectangle2d_scale_about_origin(real_rectangle2d const *bounds, real scale, real_rectangle2d *result);
 inline real_rectangle2d *real_rectangle2d_expand(real_rectangle2d const *bounds, real delta, real_rectangle2d *result);
 inline real_rectangle2d *real_rectangle2d_enclose_point(real_rectangle2d *bounds, real_point2d const *point);
@@ -1281,6 +1282,15 @@ inline real_rectangle2d *set_real_rectangle2d(real_rectangle2d *bounds, real x0,
 	bounds->y0 = y0;
 	bounds->y1 = y1;
 	return bounds;
+}
+
+inline real_point3d *rectangle3d_center(real_rectangle3d const *bounds, real_point3d *center)
+{
+	center->x = (bounds->x0 + bounds->x1) * 0.5f;
+	center->y = (bounds->y0 + bounds->y1) * 0.5f;
+	center->z = (bounds->z0 + bounds->z1) * 0.5f;
+
+	return center;
 }
 
 inline real_rectangle3d *set_real_rectangle3d(real_rectangle3d *bounds, real x0, real x1, real y0, real y1, real z0, real z1)

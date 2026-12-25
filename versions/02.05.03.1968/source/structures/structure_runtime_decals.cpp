@@ -80,6 +80,7 @@ void structure_decals_dispose_from_old_structure_bsp(void)
 
 void structure_decals_update(unsigned long *old_combined_pvs, unsigned long *new_combined_pvs, short cluster_count)
 {
+#ifdef _XBOX
 	structure_bsp *structure_bsp = global_structure_bsp_get();
 
 	match_assert(THIS_FILE, 98, structure_decals_globals);
@@ -120,4 +121,5 @@ void structure_decals_update(unsigned long *old_combined_pvs, unsigned long *new
 	}
 
 	structure_decals_globals->reset_decals = false;
+#endif
 }

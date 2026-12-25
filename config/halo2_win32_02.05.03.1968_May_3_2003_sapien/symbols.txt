@@ -9192,6 +9192,7 @@ _editor_comment_block = 0x008170B8 scenario_definitions.obj size:0x30
 _scenario_environment_object_search = 0x008170E8 scenario_definitions.obj size:0x8
 _scenario_environment_object_block_fields = 0x008170F0 scenario_definitions.obj size:0x90
 _scenario_environment_object_block_field_sets = 0x00817180 scenario_definitions.obj size:0x38
+outside 0x00817180 scenario_definitions.obj _scenario_environment_object_block_fields +0x90 in ?scenario_environment_object_custom_search_object_block@@YAPAUtag_block@@JPBUtag_field@@PBX1@Z
 ?scenario_environment_object_block@@3Utag_block_definition@@A = 0x008171B8 scenario_definitions.obj size:0x30
 _scenario_type_enum_definition_strings = 0x008171E8 scenario_definitions.obj size:0xC
 _scenario_type_enum_definition = 0x008171F4 scenario_definitions.obj size:0xC

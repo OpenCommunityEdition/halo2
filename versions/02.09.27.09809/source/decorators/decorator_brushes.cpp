@@ -1091,12 +1091,41 @@ static bool plane_intersects_box(
 	if (x2 < minimum) minimum = x2; \
 	if (x2 > maximum) maximum = x2;
 
-/* the cross product of an axis (whose two other components are u and v) and an edge separates p and q? */
-#define AXIS_TEST(edge, absolute_edge, p, q, u, v, sign) \
-	p0 = sign * (edge.n[v] * triangle[p].n[u] - edge.n[u] * triangle[p].n[v]); \
-	p1 = sign * (edge.n[v] * triangle[q].n[u] - edge.n[u] * triangle[q].n[v]); \
+#define AXISTEST_X01(edge, absolute_edge) \
+	p0 = edge.k * triangle[0].y - edge.j * triangle[0].z; \
+	p2 = edge.k * triangle[2].y - edge.j * triangle[2].z; \
+	if (p0 < p2) { minimum = p0; maximum = p2; } else { minimum = p2; maximum = p0; } \
+	radius = absolute_edge.k * box_half_size->j + absolute_edge.j * box_half_size->k; \
+	if (minimum > radius || maximum < -radius) return false;
+#define AXISTEST_X2(edge, absolute_edge) \
+	p0 = edge.k * triangle[0].y - edge.j * triangle[0].z; \
+	p1 = edge.k * triangle[1].y - edge.j * triangle[1].z; \
 	if (p0 < p1) { minimum = p0; maximum = p1; } else { minimum = p1; maximum = p0; } \
-	radius = absolute_edge.n[v] * box_half_size->n[u] + absolute_edge.n[u] * box_half_size->n[v]; \
+	radius = absolute_edge.k * box_half_size->j + absolute_edge.j * box_half_size->k; \
+	if (minimum > radius || maximum < -radius) return false;
+#define AXISTEST_Y02(edge, absolute_edge) \
+	p0 = -edge.k * triangle[0].x + edge.i * triangle[0].z; \
+	p2 = -edge.k * triangle[2].x + edge.i * triangle[2].z; \
+	if (p0 < p2) { minimum = p0; maximum = p2; } else { minimum = p2; maximum = p0; } \
+	radius = absolute_edge.k * box_half_size->i + absolute_edge.i * box_half_size->k; \
+	if (minimum > radius || maximum < -radius) return false;
+#define AXISTEST_Y1(edge, absolute_edge) \
+	p0 = -edge.k * triangle[0].x + edge.i * triangle[0].z; \
+	p1 = -edge.k * triangle[1].x + edge.i * triangle[1].z; \
+	if (p0 < p1) { minimum = p0; maximum = p1; } else { minimum = p1; maximum = p0; } \
+	radius = absolute_edge.k * box_half_size->i + absolute_edge.i * box_half_size->k; \
+	if (minimum > radius || maximum < -radius) return false;
+#define AXISTEST_Z12(edge, absolute_edge) \
+	p1 = edge.j * triangle[1].x - edge.i * triangle[1].y; \
+	p2 = edge.j * triangle[2].x - edge.i * triangle[2].y; \
+	if (p2 < p1) { minimum = p2; maximum = p1; } else { minimum = p1; maximum = p2; } \
+	radius = absolute_edge.j * box_half_size->i + absolute_edge.i * box_half_size->j; \
+	if (minimum > radius || maximum < -radius) return false;
+#define AXISTEST_Z0(edge, absolute_edge) \
+	p0 = edge.j * triangle[0].x - edge.i * triangle[0].y; \
+	p1 = edge.j * triangle[1].x - edge.i * triangle[1].y; \
+	if (p0 < p1) { minimum = p0; maximum = p1; } else { minimum = p1; maximum = p0; } \
+	radius = absolute_edge.j * box_half_size->i + absolute_edge.i * box_half_size->j; \
 	if (minimum > radius || maximum < -radius) return false;
 
 bool triangle_intersects_box(
@@ -1113,6 +1142,7 @@ bool triangle_intersects_box(
 	real maximum;
 	real p0;
 	real p1;
+	real p2;
 	real radius;
 	real d;
 
@@ -1124,23 +1154,23 @@ bool triangle_intersects_box(
 	absolute_edge.i = fabs(edge0.i);
 	absolute_edge.j = fabs(edge0.j);
 	absolute_edge.k = fabs(edge0.k);
-	AXIS_TEST(edge0, absolute_edge, 0, 2, 1, 2, 1.0f);
-	AXIS_TEST(edge0, absolute_edge, 0, 2, 0, 2, -1.0f);
-	AXIS_TEST(edge0, absolute_edge, 1, 2, 0, 1, 1.0f);
+	AXISTEST_X01(edge0, absolute_edge);
+	AXISTEST_Y02(edge0, absolute_edge);
+	AXISTEST_Z12(edge0, absolute_edge);
 
 	absolute_edge.i = fabs(edge1.i);
 	absolute_edge.j = fabs(edge1.j);
 	absolute_edge.k = fabs(edge1.k);
-	AXIS_TEST(edge1, absolute_edge, 0, 2, 1, 2, 1.0f);
-	AXIS_TEST(edge1, absolute_edge, 0, 2, 0, 2, -1.0f);
-	AXIS_TEST(edge1, absolute_edge, 0, 1, 0, 1, 1.0f);
+	AXISTEST_X01(edge1, absolute_edge);
+	AXISTEST_Y02(edge1, absolute_edge);
+	AXISTEST_Z0(edge1, absolute_edge);
 
 	absolute_edge.i = fabs(edge2.i);
 	absolute_edge.j = fabs(edge2.j);
 	absolute_edge.k = fabs(edge2.k);
-	AXIS_TEST(edge2, absolute_edge, 0, 1, 1, 2, 1.0f);
-	AXIS_TEST(edge2, absolute_edge, 0, 1, 0, 2, -1.0f);
-	AXIS_TEST(edge2, absolute_edge, 1, 2, 0, 1, 1.0f);
+	AXISTEST_X2(edge2, absolute_edge);
+	AXISTEST_Y1(edge2, absolute_edge);
+	AXISTEST_Z12(edge2, absolute_edge);
 
 	FIND_MINIMUM_AND_MAXIMUM(triangle[0].x, triangle[1].x, triangle[2].x, minimum, maximum);
 	if (minimum > box_half_size->i || maximum < -box_half_size->i)
@@ -1158,7 +1188,9 @@ bool triangle_intersects_box(
 		return false;
 	}
 
-	cross_product3d(&edge0, &edge1, &normal);
+	normal.i = edge0.j * edge1.k - edge0.k * edge1.j;
+	normal.j = edge0.k * edge1.i - edge0.i * edge1.k;
+	normal.k = edge0.i * edge1.j - edge0.j * edge1.i;
 	d = -dot_product3d(&normal, (real_vector3d const *)&triangle[0]);
 
 	return plane_intersects_box(&normal, d, box_half_size);

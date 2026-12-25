@@ -1106,13 +1106,13 @@ bool c_simulation_view::synchronous_catchup_initiate()
 
 	if (catchup_buffer != NULL)
 	{
-		texture_cache_free(catchup_buffer, THIS_FILE, 1592);
+		texture_cache_free(catchup_buffer, THIS_FILE, 1605);
 		catchup_buffer = NULL;
 	}
 
 	if (gamestate_buffer != NULL)
 	{
-		texture_cache_free(gamestate_buffer, THIS_FILE, 1597);
+		texture_cache_free(gamestate_buffer, THIS_FILE, 1610);
 		gamestate_buffer = NULL;
 	}
 
@@ -1135,7 +1135,7 @@ void c_simulation_view::synchronous_catchup_terminate()
 	{
 		m_synchronous_catchup_stream.detach();
 		match_assert(THIS_FILE, 1638, m_synchronous_catchup_buffer!=NULL);
-		texture_cache_free(m_synchronous_catchup_buffer, THIS_FILE, 1672);
+		texture_cache_free(m_synchronous_catchup_buffer, THIS_FILE, 1639);
 		m_synchronous_catchup_buffer = NULL;
 		m_synchronous_catchup_buffer_size = 0;
 	}
@@ -1216,7 +1216,7 @@ void c_simulation_view::synchronous_catchup_send_data()
 				}
 				break;
 				default:
-					match_unreachable(THIS_FILE, 1733);
+					match_unreachable(THIS_FILE, 1746);
 				}
 
 				if (item_transmitted)

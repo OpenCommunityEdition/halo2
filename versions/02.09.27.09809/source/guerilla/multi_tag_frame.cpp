@@ -57,17 +57,53 @@ BOOL multi_tag_frame::OnCreateClient(LPCREATESTRUCT create_struct, CCreateContex
 
 void multi_tag_frame::initialize_everything()
 {
+	{
+		CRect window_rect;
+
+		GetWindowRect(&window_rect);
+
+		HMONITOR monitor = MonitorFromRect(&window_rect, MONITOR_DEFAULTTONEAREST);
+		MONITORINFO monitor_info;
+
+		monitor_info.cbSize = sizeof(monitor_info);
+		GetMonitorInfo(monitor, &monitor_info);
+
+		CRect work_rect(monitor_info.rcWork);
+		CRect visible_rect;
+
+		visible_rect.IntersectRect(&window_rect, &work_rect);
+		CWnd::FromHandle(GetMDIFrame()->m_hWndMDIClient)->ScreenToClient(&visible_rect);
+
+		if (visible_rect.Width() > 100 && visible_rect.Height() > 50)
+		{
+			SetWindowPos(NULL, visible_rect.left, visible_rect.top, visible_rect.Width(), visible_rect.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+		}
+	}
+
 	CIHATEMFCGridView* view = static_cast<CIHATEMFCGridView*>(GetDescendantWindow(AFX_IDW_PANE_FIRST, TRUE));
 	multi_tag_document* document = static_cast<multi_tag_document*>(GetActiveDocument());
-	CRect rect;
-	s_tag_grid_definition definition;
 
-	view->GetClientRect(&rect);
-	definition.group_tag = document->get_group_tag();
-	tag_grid.reset(create_tag_edit_grid(this, rect, view, 0, WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_HSCROLL, 0, &definition));
+	{
+		CRect rect;
+
+		view->GetClientRect(&rect);
+
+		s_tag_grid_definition definition = { document->get_group_tag(), NONE };
+
+		tag_grid.reset(create_tag_edit_grid(this, rect, view, 0, WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_HSCROLL, 0, &definition));
+	}
+
 	active_grid = dynamic_cast<edit_grid*>(tag_grid.get());
 	view->set_active_grid(active_grid);
-	GetActiveDocument()->SetTitle(active_grid->get_title());
+
+	if (active_grid)
+	{
+		GetActiveDocument()->SetTitle(active_grid->get_title());
+	}
+	else
+	{
+		PostMessage(WM_CLOSE);
+	}
 }
 
 void multi_tag_frame::open_block(boost::shared_ptr<tag_block_path> path, bool new_window)
@@ -149,6 +185,16 @@ void multi_tag_frame::refresh()
 	}
 }
 
+void multi_tag_frame::set_document_name(const char* name)
+{
+	GetActiveDocument()->SetPathName(CString(name) + ".multi_tag", TRUE);
+}
+
+void multi_tag_frame::close()
+{
+	GetActiveDocument()->OnCloseDocument();
+}
+
 void multi_tag_frame::open_tag(const char* name)
 {
 	tag_grid->open_tag(name);
@@ -162,17 +208,23 @@ void multi_tag_frame::save_modified_tags()
 
 bool multi_tag_frame::try_to_close()
 {
-	return tag_grid->try_to_close();
+	return !tag_grid.get() || tag_grid->try_to_close();
 }
 
 void multi_tag_frame::save_preferences(structured_resource_node& node)
 {
-	tag_grid->save_preferences(node[GRID_CONTROL_NODE_NAME]);
+	if (tag_grid.get())
+	{
+		tag_grid->save_preferences(node[GRID_CONTROL_NODE_NAME]);
+	}
 }
 
 void multi_tag_frame::load_preferences(const structured_resource_node& node)
 {
-	tag_grid->load_preferences(node[GRID_CONTROL_NODE_NAME]);
+	if (tag_grid.get())
+	{
+		tag_grid->load_preferences(node[GRID_CONTROL_NODE_NAME]);
+	}
 }
 
 BOOL multi_tag_frame::OnEraseBkgnd(CDC* dc)

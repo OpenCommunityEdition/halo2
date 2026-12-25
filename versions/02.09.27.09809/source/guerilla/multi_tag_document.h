@@ -55,7 +55,6 @@ protected:
 
 private:
 	multi_tag_frame *parent_frame;
-	CString unknown_54;
 	unsigned long group_tag;
 };
 

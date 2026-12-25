@@ -14,6 +14,8 @@ class tag_block_path;
 struct s_tag_grid_definition
 {
 	unsigned long group_tag;
+	unsigned long template_group_tag; // NONE: the template of group_tag
+	bool force_template;
 };
 
 // what a grid can ask of the frame that contains it
@@ -23,7 +25,9 @@ public:
 	virtual void initialize_everything() = 0;
 	virtual void open_block(boost::shared_ptr<tag_block_path> path, bool new_window) = 0;
 	virtual void refresh() = 0;
+	virtual void set_document_name(const char* name) = 0;
 	virtual bool on_x_button_down(long button) = 0;
+	virtual void close() = 0;
 };
 
 class edit_grid
@@ -34,11 +38,14 @@ public:
 	virtual bool on_command_message(UINT id, int code, void* extra, AFX_CMDHANDLERINFO* handler_info) = 0;
 	virtual void copy_to_clipboard() = 0;
 	virtual void paste_from_clipboard() = 0;
+	virtual void set_tag_index(long column, long tag_index) = 0;
 	virtual void update_ui() = 0;
 	virtual void set_size(int width, int height) = 0;
 	virtual void set_focus() = 0;
 	virtual void show_window(int show_command) = 0;
 	virtual CString get_title() const = 0;
+	virtual CWnd* get_window() = 0;
+	virtual long get_width() const = 0;
 	virtual boost::shared_ptr<tag_block_path> get_parent_path() const = 0;
 	virtual boost::shared_ptr<const tag_block_path> get_current_path() const = 0;
 };

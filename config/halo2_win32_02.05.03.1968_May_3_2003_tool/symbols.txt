@@ -264,7 +264,8 @@ _ctf_globals = 0x00ED90A0 game_engine_ctf.obj size:0x30
 ?game_engines@@3PAPAUgame_engine@@A = 0x0082C598 game_engine_list.obj size:0x20
 
 # game_engine_multiplayer_sounds.obj
-_multiplayer_sound_globals = 0x00E80000 game_engine_multiplayer_sounds.obj size:0x2C
+_queued_sound_count = 0x00E80000 game_engine_multiplayer_sounds.obj size:0x4
+_queued_sounds = 0x00E80004 game_engine_multiplayer_sounds.obj size:0x28
 
 # game_engine_oddball.obj
 ?oddball_engine@@3Ugame_engine@@A = 0x0083AF88 game_engine_oddball.obj size:0x84

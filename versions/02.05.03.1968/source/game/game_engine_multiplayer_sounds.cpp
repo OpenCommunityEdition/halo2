@@ -11,18 +11,19 @@
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 
+/* ---------- constants */
+
+enum
+{
+	MAXIMUM_QUEUED_SOUNDS = 5
+};
+
 /* ---------- types */
 
 struct queued_mp_sound
 {
 	long index;
 	long ticks_left;
-};
-
-struct s_multiplayer_sound_globals
-{
-	long queued_sound_count;
-	queued_mp_sound queued_sounds[5];
 };
 
 /* ---------- prototypes */
@@ -80,28 +81,29 @@ static bool sound_is_queueable[NUMBER_OF_MULTIPLAYER_SOUNDS] =
 	false   /* _multiplayer_sound_countdown_timer_end */
 };
 
-static s_multiplayer_sound_globals multiplayer_sound_globals;
+static long queued_sound_count;
+static queued_mp_sound queued_sounds[MAXIMUM_QUEUED_SOUNDS];
 
 /* ---------- code */
 
 void game_engine_update_multiplayer_sound(void)
 {
-	if (multiplayer_sound_globals.queued_sound_count)
+	if (queued_sound_count)
 	{
-		multiplayer_sound_globals.queued_sounds[0].ticks_left--;
+		queued_sounds[0].ticks_left--;
 
-		if (multiplayer_sound_globals.queued_sounds[0].ticks_left == 0)
+		if (queued_sounds[0].ticks_left == 0)
 		{
-			for (long i = 1; i < multiplayer_sound_globals.queued_sound_count; i++)
+			for (long i = 1; i < queued_sound_count; i++)
 			{
-				multiplayer_sound_globals.queued_sounds[i - 1] = multiplayer_sound_globals.queued_sounds[i];
+				queued_sounds[i - 1] = queued_sounds[i];
 			}
 
-			multiplayer_sound_globals.queued_sound_count--;
+			queued_sound_count--;
 
-			if (multiplayer_sound_globals.queued_sound_count)
+			if (queued_sound_count)
 			{
-				_game_engine_play_multiplayer_sound(multiplayer_sound_globals.queued_sounds[0].index);
+				_game_engine_play_multiplayer_sound(queued_sounds[0].index);
 			}
 		}
 	}
@@ -142,7 +144,7 @@ void game_engine_play_multiplayer_sound(long index)
 	{
 		push_queued_sound(index, get_sound_length_in_ticks(index) + 5);
 
-		if (multiplayer_sound_globals.queued_sound_count == 1)
+		if (queued_sound_count == 1)
 		{
 			_game_engine_play_multiplayer_sound(index);
 		}
@@ -155,11 +157,11 @@ void game_engine_play_multiplayer_sound(long index)
 
 static void push_queued_sound(long index, long length)
 {
-	if (multiplayer_sound_globals.queued_sound_count < (long)NUMBEROF(multiplayer_sound_globals.queued_sounds))
+	if (queued_sound_count < (long)NUMBEROF(queued_sounds))
 	{
-		multiplayer_sound_globals.queued_sounds[multiplayer_sound_globals.queued_sound_count].index = index;
-		multiplayer_sound_globals.queued_sounds[multiplayer_sound_globals.queued_sound_count].ticks_left = length;
-		multiplayer_sound_globals.queued_sound_count++;
+		queued_sounds[queued_sound_count].index = index;
+		queued_sounds[queued_sound_count].ticks_left = length;
+		queued_sound_count++;
 	}
 }
 
@@ -201,9 +203,9 @@ void game_engine_intialize_queued_sounds(void)
 {
 	long ticks_left = 2 * TICKS_PER_SECOND;
 
-	csmemset(multiplayer_sound_globals.queued_sounds, 0, sizeof(multiplayer_sound_globals.queued_sounds));
-	multiplayer_sound_globals.queued_sound_count = 0;
-	multiplayer_sound_globals.queued_sound_count = 1;
-	multiplayer_sound_globals.queued_sounds[0].index = NONE;
-	multiplayer_sound_globals.queued_sounds[0].ticks_left = ticks_left;
+	csmemset(queued_sounds, 0, sizeof(queued_sounds));
+	queued_sound_count = 0;
+	queued_sound_count = 1;
+	queued_sounds[0].index = NONE;
+	queued_sounds[0].ticks_left = ticks_left;
 }

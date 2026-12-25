@@ -3504,7 +3504,9 @@ _slayer_globals = 0x00FA8ED0 game_engine_slayer.obj size:0x80
 
 # game_engine_multiplayer_sounds.obj
 _sound_is_queueable = 0x008036B4 game_engine_multiplayer_sounds.obj size:0x2B
-_multiplayer_sound_globals = 0x00F96110 game_engine_multiplayer_sounds.obj size:0x2C
+_queued_sound_count = 0x00F96110 game_engine_multiplayer_sounds.obj size:0x4
+_queued_sounds = 0x00F96114 game_engine_multiplayer_sounds.obj size:0x28 from:0x8
+outside 0x00F96110 game_engine_multiplayer_sounds.obj _queued_sounds -0x4 in ?game_engine_update_multiplayer_sound@@YAXXZ at 0x5E
 
 # game_engine_oddball.obj
 ?oddball_engine_initialize_for_new_map@@YA_NXZ = 0x002DCFC0 game_engine_oddball.obj

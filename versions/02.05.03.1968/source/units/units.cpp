@@ -1797,11 +1797,6 @@ void unit_euler_aiming_update(real_matrix4x3 const *orientation, real_vector3d *
 	}
 	else
 	{
-		real dot;
-		real angle;
-		real_euler_angles2d further_angles;
-		real_vector3d further_vector;
-
 		end_aiming_angles.yaw = desired_aiming_angles.yaw + relative_angles.yaw;
 		end_aiming_angles.pitch = desired_aiming_angles.pitch + relative_angles.pitch;
 
@@ -1830,16 +1825,23 @@ void unit_euler_aiming_update(real_matrix4x3 const *orientation, real_vector3d *
 
 		vector3d_from_euler_angles2d(&relative_final_vector, &end_aiming_angles);
 
-		further_angles.yaw = end_aiming_angles.yaw + end_angular_velocity.yaw;
-		further_angles.pitch = end_aiming_angles.pitch + end_angular_velocity.pitch;
-		vector3d_from_euler_angles2d(&further_vector, &further_angles);
-		dot = dot_product3d(&relative_final_vector, &further_vector);
-		dot = PIN(dot, -1.0f, 1.0f);
-		cross_product3d(&relative_final_vector, &further_vector, aiming_velocity);
-		normalize3d(aiming_velocity);
-		angle = arccosine(dot);
-		angle = MIN(angle, angular_velocity_limit);
-		scale_vector3d(aiming_velocity, angle, aiming_velocity);
+		{
+			real dot;
+			real angle;
+			real_euler_angles2d further_angles;
+			real_vector3d further_vector;
+
+			further_angles.yaw = end_aiming_angles.yaw + end_angular_velocity.yaw;
+			further_angles.pitch = end_aiming_angles.pitch + end_angular_velocity.pitch;
+			vector3d_from_euler_angles2d(&further_vector, &further_angles);
+			dot = dot_product3d(&relative_final_vector, &further_vector);
+			dot = PIN(dot, -1.0f, 1.0f);
+			cross_product3d(&relative_final_vector, &further_vector, aiming_velocity);
+			normalize3d(aiming_velocity);
+			angle = arccosine(dot);
+			angle = MIN(angle, angular_velocity_limit);
+			scale_vector3d(aiming_velocity, angle, aiming_velocity);
+		}
 
 		if (orientation)
 		{

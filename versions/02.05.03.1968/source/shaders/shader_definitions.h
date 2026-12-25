@@ -128,6 +128,16 @@ enum e_shader_texture_extern
 	k_shader_texture_extern_count
 };
 
+/* s_shader_template_property.type */
+enum e_shader_property_type
+{
+	_shader_property_type_diffuse_map = 1,
+	_shader_property_type_lightmap_emissive_map,
+	_shader_property_type_lightmap_emissive_color,
+	_shader_property_type_lightmap_emissive_power,
+	_shader_property_type_lightmap_resolution_scale
+};
+
 enum e_shader_bitmap_property
 {
 	_shader_bitmap_property_diffuse_map = 0,

@@ -5,7 +5,6 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "memory/static_arrays.h"
 
 /* ---------- constants */
 
@@ -24,7 +23,7 @@ enum e_geometry_block_resource_type
    buffer in the tag block at the primary locator (NONE when the vertex buffer itself is there). */
 struct geometry_block_resource
 {
-	c_enum<e_geometry_block_resource_type, unsigned char, _geometry_block_resource_tag_block, k_geometry_block_resource_count> type;
+	byte type;
 	char alignment_bits;
 	word pad;
 	word primary_locator;

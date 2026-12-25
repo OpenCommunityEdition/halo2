@@ -45,8 +45,10 @@ struct s_background_plate_vertex
 
 /* ---------- prototypes */
 
+#ifdef _XBOX
 static bool point_in_polyhydron(structure_weather_polyhedron *polyhedron, real_point3d const *point);
 static unsigned long FtoDW(real value);
+#endif
 
 /* ---------- globals */
 
@@ -67,6 +69,8 @@ static real const k_particle_fade_distance_squared = 0.2f * 0.2f;
 static profile_section weather_particle_system_update = { "weather_particle_system_update", NONE, true };
 
 /* ---------- code */
+
+#ifdef _XBOX
 
 void c_weather_renderer::initialize()
 {
@@ -1296,6 +1300,73 @@ void c_weather_scripting::initialize()
 	m_intensity_incr = 0.0f;
 }
 
+#else
+
+/* The other platforms do not draw the weather. */
+
+void c_animated_background_plate::reset()
+{
+}
+
+bool c_animated_background_plate::destroy()
+{
+	return true;
+}
+
+bool c_animated_background_plate::update(real elapsed_time, c_weather_system *weather_system)
+{
+	return true;
+}
+
+bool c_animated_background_plate::render()
+{
+	return true;
+}
+
+bool c_particle_system_lite::destroy()
+{
+	return true;
+}
+
+bool c_particle_system_lite::update(c_weather_system *weather_system, real distance)
+{
+	return true;
+}
+
+bool c_particle_system_lite::render()
+{
+	return true;
+}
+
+void c_weather_system::reset()
+{
+}
+
+bool c_weather_system::update(real elapsed_time, bool update_particles, bool update_background_plates, real distance)
+{
+	return true;
+}
+
+bool c_weather_system::render(bool render_particles, bool render_background_plates)
+{
+	return true;
+}
+
+bool c_weather_system::destroy()
+{
+	return true;
+}
+
+void c_weather_renderer::render_weather()
+{
+}
+
+void c_weather_renderer::initialize()
+{
+}
+
+#endif
+
 bool c_particle_system_lite::initialize()
 {
 	m_time = 0.0f;
@@ -1355,8 +1426,12 @@ bool c_particle_system_lite::initialize()
 	return true;
 }
 
+#ifdef _XBOX
+
 /* The render states take the bits of a real. */
 static unsigned long FtoDW(real value)
 {
 	return *(unsigned long *)&value;
 }
+
+#endif

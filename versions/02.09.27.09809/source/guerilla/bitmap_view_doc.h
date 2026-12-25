@@ -15,6 +15,16 @@ enum
 
 /* ---------- types */
 
+/* The bitmaps of one tag: without and with their alpha channel shown as color. */
+class c_bitmap_doc_plate
+{
+public:
+	bool load(char const *name);
+
+	CArray<CBitmap, CBitmap const&> bitmaps[NUMBER_OF_BITMAP_VIEW_PLATES];
+	CArray<void*, void*> bitmap_bits[NUMBER_OF_BITMAP_VIEW_PLATES];
+};
+
 class bitmap_view_doc : public CDocument
 {
 protected:
@@ -24,20 +34,18 @@ protected:
 public:
 	virtual ~bitmap_view_doc();
 
-	virtual void Serialize(CArchive& archive);
 	virtual BOOL OnOpenDocument(LPCTSTR path_name);
 
-	CArray<HBITMAP, HBITMAP> bitmaps[NUMBER_OF_BITMAP_VIEW_PLATES];
-	CArray<void*, void*> bitmap_bits[NUMBER_OF_BITMAP_VIEW_PLATES];
-	long unknown_A0;
-	long unknown_A4;
+	bool add_tag(unsigned long group_tag, char const *name);
+	void reload_tag(long tag_index);
+
+	static void tag_changed(void *user_data, long tag_index, long message);
+
+	CArray<long, long const&> tag_indices;
+	CArray<c_bitmap_doc_plate, c_bitmap_doc_plate const&> plates;
+	long maximum_bitmap_count;
 
 protected:
-	virtual BOOL OnNewDocument()
-	{
-		return TRUE;
-	}
-
 	DECLARE_MESSAGE_MAP()
 };
 

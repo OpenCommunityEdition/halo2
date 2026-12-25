@@ -4415,3 +4415,23 @@ _k_behavior_return_continue = 0x0081D570 behavior_wander.obj size:0x4
 _ai_clump_update_section = 0x0080CD68 clump.obj size:0x5F8
 _ai_clump_consider_object_section = 0x0080F138 clump.obj size:0x5F8
 ?global_prop_types@@3PAUprop_type@@A = 0x0080A040 props.obj size:0xA0
+?update_hover_physics@@YAXJPAUpowered_mass_point_datum@@PAUmass_point_datum@@@Z = 0x001A4290 vehicles.obj
+?update_human_tank_physics@@YAXJPAUpowered_mass_point_datum@@PAUmass_point_datum@@@Z = 0x001A4310 vehicles.obj
+?update_human_jeep_physics@@YAXJPAUpowered_mass_point_datum@@PAUmass_point_datum@@@Z = 0x001A4520 vehicles.obj
+?update_human_boat_physics@@YAXJPAUpowered_mass_point_datum@@PAUmass_point_datum@@@Z = 0x001A46C0 vehicles.obj
+?update_human_plane_physics@@YAXJPAUpowered_mass_point_datum@@PAUmass_point_datum@@@Z = 0x001A4A90 vehicles.obj
+?update_alien_scout_physics@@YAXJMPAUpowered_mass_point_datum@@PAUmass_point_datum@@@Z = 0x001A52A0 vehicles.obj
+?update_alien_fighter_physics@@YAXJPAUpowered_mass_point_datum@@PAUmass_point_datum@@@Z = 0x001A6230 vehicles.obj
+?compute_acceleration@@YAPATreal_vector3d@@PBT1@0MMPAT1@@Z = 0x001A68A0 vehicles.obj
+?update_turret_physics@@YAXJPAUpowered_mass_point_datum@@PAUmass_point_datum@@@Z = 0x001A6950 vehicles.obj
+?slowly_stop_vehicle@@YAXJ@Z = 0x001A69B0 vehicles.obj
+?create_vehicle_specific_effects@@YAXJ@Z = 0x001A6B50 vehicles.obj
+?create_pelican_effect@@YAXJ@Z = 0x001A6BC0 vehicles.obj
+?create_ghost_effect@@YAXJ@Z = 0x001A6E90 vehicles.obj
+?create_crashing_effects@@YAXJPBTreal_vector3d@@PAUmass_point_datum@@@Z = 0x001A7260 vehicles.obj
+?update_suspension@@YA_NJ@Z = 0x001A74E0 vehicles.obj
+?create_slipping_effects@@YAXJPAUpowered_mass_point_datum@@PAUmass_point_datum@@@Z = 0x001A7910 vehicles.obj
+?compute_airborne_ticks@@YAXJPAUpowered_mass_point_datum@@PAUmass_point_datum@@@Z = 0x001A7B30 vehicles.obj
+
+# vehicles.obj
+?non_linear_turning@@3MA = 0x007F8FC8 vehicles.obj size:0x8

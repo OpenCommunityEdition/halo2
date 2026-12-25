@@ -38,7 +38,8 @@ enum
 	_impulse_child_invalid_type = NONE,
 	_impulse_child_animation_type = 0,
 	_impulse_child_impulse_type,
-	_impulse_child_blend_type
+	_impulse_child_blend_type,
+	_impulse_child_suspension_type
 };
 
 /* ---------- forward declarations */
@@ -203,6 +204,7 @@ public:
 	c_indexing_list_definition m_child_list;
 	union
 	{
+		long m_extension_index;                      /* what it is the index of depends on m_type_child */
 		long m_blend_screen_index;                   /* a list of them unless the type is _impulse_type_single */
 		long m_object_function_index;                /* with _impulse_follows_object_function_bit */
 	};
@@ -233,7 +235,15 @@ public:
 	tag_block m_ik_points;                        /* s_animation2_ik_point_definition */
 };
 
-class c_animation2_suspension_definition;
+/* How far a mass point of a vehicle goes in and out. */
+class c_animation2_suspension_definition
+{
+public:
+	short m_mass_point_index;
+	short m_animation_index;
+	real m_full_extension_ground_depth;
+	real m_full_compression_ground_depth;
+};
 
 class c_animation2_graph_definition
 {
@@ -252,7 +262,11 @@ public:
 	long impulse_find_impulse(long impulse_index, string_id blend_name) const;
 	long impulse_get_blend_screen(long impulse_index, c_animation2_weapon_navigator const *const weapon) const;
 	long impulse_get_animation(long impulse_index, c_animation2_weapon_navigator const *weapon) const;
-	c_animation2_suspension_definition *get_suspension_data(long index) const;
+
+	c_animation2_suspension_definition *get_suspension_data(long suspension_index) const
+	{
+		return suspension_index == NONE ? NULL : TAG_BLOCK_GET_ELEMENT(&m_suspensions, suspension_index, c_animation2_suspension_definition);
+	}
 
 	c_indexing_list_definition *get_indexing_list(long list_index) const
 	{
@@ -313,6 +327,8 @@ public:
 	byte m_unknown_80[12];
 	tag_block m_weapon_types;                        /* c_animation2_weapon_type_definition */
 	tag_block m_weapon_classes;                      /* c_animation2_weapon_class_definition */
+	byte m_unknown_a4[12];
+	tag_block m_suspensions;                         /* c_animation2_suspension_definition */
 };
 
 /* ---------- macros */

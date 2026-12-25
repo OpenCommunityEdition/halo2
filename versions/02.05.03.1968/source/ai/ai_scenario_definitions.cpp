@@ -34,23 +34,23 @@ enum
 
 /* ---------- types */
 
-struct ai_animation_reference
+struct ai_animation_reference_definition
 {
 	char animation_name[32];
 	tag_reference animation_graph;
-	byte unknown30[0xC];
+	unsigned long unused[3];
 };
 
-struct ai_script_reference
+struct ai_script_reference_definition
 {
 	char script_name[32];
-	byte unknown20[0x8];
+	unsigned long unused[2];
 };
 
-struct ai_recording_reference
+struct ai_recording_reference_definition
 {
 	char recording_name[32];
-	byte unknown20[0x8];
+	unsigned long unused[2];
 };
 
 /* the name of a sound tells which dialogue variant speaks it */
@@ -106,7 +106,7 @@ GLOBAL_TAG_BLOCK(firing_positions_block, 512, sizeof(firing_position_definition)
 
 static TAG_REFERENCE_DEFINITION(ai_animation_graph_reference, MODEL_ANIMATION_GRAPH_TAG);
 
-GLOBAL_TAG_BLOCK(ai_animation_reference_block, 128, sizeof(ai_animation_reference), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(ai_animation_reference_block, 128, sizeof(ai_animation_reference_definition), NULL, NULL, NULL)
 {
 	{ _field_string, "animation name^" },
 	{ _field_tag_reference, "animation graph#leave this blank to use the unit's normal animation graph", &ai_animation_graph_reference },
@@ -114,14 +114,14 @@ GLOBAL_TAG_BLOCK(ai_animation_reference_block, 128, sizeof(ai_animation_referenc
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK(ai_script_reference_block, 128, sizeof(ai_script_reference), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(ai_script_reference_block, 128, sizeof(ai_script_reference_definition), NULL, NULL, NULL)
 {
 	{ _field_string, "script name^" },
 	FIELD_PAD(8),
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK(ai_recording_reference_block, 128, sizeof(ai_recording_reference), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(ai_recording_reference_block, 128, sizeof(ai_recording_reference_definition), NULL, NULL, NULL)
 {
 	{ _field_string, "recording name^" },
 	FIELD_PAD(8),

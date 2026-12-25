@@ -68,6 +68,38 @@ enum
 
 enum
 {
+	/* a shader pass of it needs the texture of the active camouflage */
+	_geometry_material_runtime_uses_active_camo_bit = 0,
+	NUMBER_OF_GEOMETRY_MATERIAL_RUNTIME_FLAGS
+};
+
+enum
+{
+	_geometry_vertex_buffer_position = 0,
+	_geometry_vertex_buffer_texcoord,
+	_geometry_vertex_buffer_tangent_space,
+	NUMBER_OF_GEOMETRY_VERTEX_BUFFERS
+};
+
+enum
+{
+	MAXIMUM_PROPERTIES_PER_MATERIAL = 16,
+	MAXIMUM_MATERIALS_PER_GEOMETRY = 1024,
+	MAXIMUM_VERTICES_PER_GEOMETRY_SECTION = 32767,
+	MAXIMUM_VERTEX_BUFFERS_PER_GEOMETRY_SECTION = 512,
+	MAXIMUM_STRIP_INDICES_PER_GEOMETRY_SECTION = 65535,
+	MAXIMUM_TRIANGLES_PER_GEOMETRY_SECTION = 65535,
+	MAXIMUM_EXPLICIT_EDGES_PER_GEOMETRY_SECTION = 65535,
+	MAXIMUM_PARTS_PER_GEOMETRY_SECTION = 255,
+	MAXIMUM_SUBPARTS_PER_SECTION = 32768,
+	MAXIMUM_RIGID_POINT_GROUPS_PER_GEOMETRY_SECTION = MAXIMUM_VERTICES_PER_GEOMETRY_SECTION,
+	MAXIMUM_RIGID_PLANE_GROUPS_PER_GEOMETRY_SECTION = 65280,
+	MAXIMUM_BYTES_PER_GEOMETRY_RUNTIME_POINT_DATA = 1048544,
+	MAXIMUM_BYTES_PER_GEOMETRY_RUNTIME_ISQ_PLANE_DATA = 2097120
+};
+
+enum
+{
 	_geometry_section_has_lightmap_texcoords_bit = 0,
 	_geometry_section_has_lightmap_incident_radiosity_bit,
 	_geometry_section_has_lightmap_colors_bit,
@@ -102,7 +134,12 @@ struct geometry_material
 	tag_block properties;
 	long imported_material_index;
 	char breakable_surface_index;
+#ifdef TAG_BUILD
+	byte pad;
+	word runtime_flags;
+#else
 	byte pad[3];
+#endif
 };
 
 struct geometry_compression_info
@@ -240,6 +277,65 @@ struct geometry_section
 };
 
 #ifdef TAG_BUILD
+
+/* The points that follow one node. The points of a group without a node have their node indices and weights in the point data. */
+struct geometry_rigid_point_group
+{
+	byte rigid_node_index;
+	byte nodes_per_point;
+	word point_count;
+};
+
+/* The positions of the opaque vertices without duplicates, for skinning in software. */
+struct geometry_point_data
+{
+	/* geometry_point */
+	tag_block raw_points;
+
+	tag_data runtime_point_data;
+
+	/* geometry_rigid_point_group */
+	tag_block rigid_point_groups;
+
+	/* word: the point of each vertex */
+	tag_block vertex_point_indices;
+};
+
+/* The planes of triangles that follow one node. The planes of a group without a node are computed after skinning. */
+struct geometry_rigid_plane_group
+{
+	byte rigid_node_index;
+	byte part_index;
+	word triangle_count;
+};
+
+struct geometry_explicit_edge
+{
+	word vertex_indices[2];
+	word triangle_indices[2];
+};
+
+/* What the stencil shadows are built from. */
+struct geometry_isq_info
+{
+	word flags;
+	word pad;
+
+	/* real_plane3d */
+	tag_block raw_planes;
+
+	/* real_plane3d, four at a time turned into real_vector4d if the planes are swizzled */
+	tag_data runtime_plane_data;
+
+	/* geometry_rigid_plane_group */
+	tag_block rigid_plane_groups;
+
+	byte pad30[0x20];
+
+	/* geometry_explicit_edge */
+	tag_block explicit_edges;
+};
+
 /* How the postprocessing makes the vertex buffers: for the rasterizer, or for a cache file. */
 struct geometry_vertex_buffer_interface
 {
@@ -250,6 +346,23 @@ struct geometry_vertex_buffer_interface
 	bool (*vertex_buffer_lock)(rasterizer_vertex_buffer *vertex_buffer, long first_vertex_index, long vertex_count, void **data, long *data_size);
 	bool (*vertex_buffer_unlock)(rasterizer_vertex_buffer *vertex_buffer);
 };
+#endif
+
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+extern tag_block_definition global_geometry_section_raw_vertex_block;
+extern tag_block_definition global_geometry_section_vertex_buffer_block;
+extern tag_block_definition global_geometry_section_strip_index_block;
+extern tag_block_definition global_geometry_material_block;
+extern tag_block_definition global_geometry_part_block_new;
+extern tag_block_definition global_geometry_compression_info_block;
+extern tag_block_definition global_geometry_block_resource_block;
+extern tag_struct_definition global_geometry_section_struct;
+extern tag_struct_definition global_geometry_section_info_struct;
+extern tag_struct_definition global_geometry_point_data_struct;
+extern tag_struct_definition global_geometry_isq_info_struct;
+extern tag_struct_definition global_geometry_block_info_struct;
 #endif
 
 /* ---------- prototypes */

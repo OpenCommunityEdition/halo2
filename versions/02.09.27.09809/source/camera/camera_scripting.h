@@ -10,6 +10,8 @@
 
 enum string_id;
 struct real_matrix4x3;
+union real_point3d;
+union real_vector3d;
 struct s_camera_control;
 struct s_observer_command;
 

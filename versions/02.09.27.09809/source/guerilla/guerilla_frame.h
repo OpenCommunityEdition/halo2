@@ -24,6 +24,7 @@ public:
 	virtual BOOL Create(LPCTSTR class_name, LPCTSTR window_name, DWORD style, RECT const& rectangle, CWnd* parent, UINT id, CCreateContext* context = NULL);
 
 	BOOL update_idle();
+	void refresh_entire_tree();
 
 protected:
 	virtual BOOL PreCreateWindow(CREATESTRUCT& create_structure);
@@ -36,10 +37,13 @@ protected:
 	afx_msg void OnFileExportAll();
 	afx_msg int OnCreate(LPCREATESTRUCT create_structure);
 	afx_msg void OnFocusExplorer();
+	afx_msg void OnViewExplorerBar();
+	afx_msg void OnUpdateViewExplorerBar(CCmdUI* command_ui);
 
 	DECLARE_MESSAGE_MAP()
 
 	CCoolDialogBar m_explorer_dialog_bar;
+	CCoolDialogBar m_second_dialog_bar; // constructed, but never created
 	explorer_tree_bar m_explorer;
 };
 

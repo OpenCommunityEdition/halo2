@@ -71,3 +71,27 @@ structured_resource_node const& operator>>(structured_resource_node const& node,
 
 	return node;
 }
+
+structured_resource_node& operator<<(structured_resource_node& node, WINDOWPLACEMENT const& placement)
+{
+	node["LENGTH"] << placement.length;
+	node["FLAGS"] << placement.flags;
+	node["SHOW_CMD"] << placement.showCmd;
+	node["MIN_POSITION"] << placement.ptMinPosition;
+	node["MAX_POSITION"] << placement.ptMaxPosition;
+	node["NORMAL_POSITION"] << placement.rcNormalPosition;
+
+	return node;
+}
+
+structured_resource_node const& operator>>(structured_resource_node const& node, WINDOWPLACEMENT& placement)
+{
+	node["LENGTH"] >> placement.length;
+	node["FLAGS"] >> placement.flags;
+	node["SHOW_CMD"] >> placement.showCmd;
+	node["MIN_POSITION"] >> placement.ptMinPosition;
+	node["MAX_POSITION"] >> placement.ptMaxPosition;
+	node["NORMAL_POSITION"] >> placement.rcNormalPosition;
+
+	return node;
+}

@@ -13,12 +13,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "guerilla_frame.cpp"
-
-/* ---------- prototypes */
-
-static structured_resource_node& operator<<(structured_resource_node& node, WINDOWPLACEMENT const& placement);
-static structured_resource_node const& operator>>(structured_resource_node const& node, WINDOWPLACEMENT& placement);
+#define THIS_FILE ".\\guerilla_frame.cpp"
 
 /* ---------- message map */
 
@@ -29,6 +24,8 @@ BEGIN_MESSAGE_MAP(guerilla_frame, CMDIFrameWnd)
 	ON_COMMAND(ID_FILE_EXPORT_ALL, OnFileExportAll)
 	ON_WM_CREATE()
 	ON_COMMAND(ID_FOCUS_EXPLORER, OnFocusExplorer)
+	ON_COMMAND(ID_VIEW_EXPLORER_BAR, OnViewExplorerBar)
+	ON_UPDATE_COMMAND_UI(ID_VIEW_EXPLORER_BAR, OnUpdateViewExplorerBar)
 END_MESSAGE_MAP()
 
 /* ---------- code */
@@ -58,30 +55,6 @@ void guerilla_frame::OnClose()
 {
 	guerilla.save_current_workspace();
 	CMDIFrameWnd::OnClose();
-}
-
-static structured_resource_node& operator<<(structured_resource_node& node, WINDOWPLACEMENT const& placement)
-{
-	node["LENGTH"] << placement.length;
-	node["FLAGS"] << placement.flags;
-	node["SHOW_CMD"] << placement.showCmd;
-	node["MIN_POSITION"] << placement.ptMinPosition;
-	node["MAX_POSITION"] << placement.ptMaxPosition;
-	node["NORMAL_POSITION"] << placement.rcNormalPosition;
-
-	return node;
-}
-
-static structured_resource_node const& operator>>(structured_resource_node const& node, WINDOWPLACEMENT& placement)
-{
-	node["LENGTH"] >> placement.length;
-	node["FLAGS"] >> placement.flags;
-	node["SHOW_CMD"] >> placement.showCmd;
-	node["MIN_POSITION"] >> placement.ptMinPosition;
-	node["MAX_POSITION"] >> placement.ptMaxPosition;
-	node["NORMAL_POSITION"] >> placement.rcNormalPosition;
-
-	return node;
 }
 
 void guerilla_frame::save_preferences(structured_resource_node& node)
@@ -182,9 +155,8 @@ void guerilla_frame::load_preferences(structured_resource_node const& node)
 						POSITION position = document->GetFirstViewPosition();
 						CFrameWnd* frame = document->GetNextView(position)->GetParentFrame();
 
-						match_assert(THIS_FILE, 225, frame);
-						match_assert(THIS_FILE, 226, frame->IsKindOf(RUNTIME_CLASS(base_guerilla_child_frame)));
-						static_cast<base_guerilla_child_frame*>(frame)->load_preferences((*tag_frame)["FRAME_DATA"]);
+						match_assert(THIS_FILE, 206, frame);
+						match_assert(THIS_FILE, 207, frame->IsKindOf(RUNTIME_CLASS(base_guerilla_child_frame)));
 
 						CRect frame_rectangle(placement.rcNormalPosition);
 
@@ -196,6 +168,8 @@ void guerilla_frame::load_preferences(structured_resource_node const& node)
 						{
 							frame->SetWindowPlacement(&placement);
 						}
+
+						static_cast<base_guerilla_child_frame*>(frame)->load_preferences((*tag_frame)["FRAME_DATA"]);
 					}
 				}
 			}
@@ -239,7 +213,23 @@ BOOL guerilla_frame::update_idle()
 
 void guerilla_frame::OnFocusExplorer()
 {
+	ShowControlBar(&m_explorer_dialog_bar, TRUE, FALSE);
 	m_explorer.SetFocus();
+}
+
+void guerilla_frame::OnViewExplorerBar()
+{
+	ShowControlBar(&m_explorer_dialog_bar, !m_explorer_dialog_bar.IsVisible(), FALSE);
+}
+
+void guerilla_frame::OnUpdateViewExplorerBar(CCmdUI* command_ui)
+{
+	command_ui->SetCheck(m_explorer_dialog_bar.IsVisible());
+}
+
+void guerilla_frame::refresh_entire_tree()
+{
+	m_explorer.refresh_entire_tree();
 }
 
 void guerilla_frame::OnFileExportAll()

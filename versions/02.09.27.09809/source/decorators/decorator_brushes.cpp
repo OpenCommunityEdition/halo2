@@ -246,7 +246,7 @@ void c_decorator_brush::end()
 
 	for (unsigned long index = 0; index < m_modified_cache_blocks.size(); index++)
 	{
-		s_decorator_brush_modified_cache_block const &modified = m_modified_cache_blocks[index];
+		s_decorator_brush_modified_cache_block const &modified = m_modified_cache_blocks.element(index);
 
 		placement_definition.build_cache_block(modified.cache_block_index, modified.cell_x, modified.cell_y, modified.cell_z);
 	}
@@ -257,16 +257,16 @@ real_point3d c_decorator_brush::get_selected_position(long selection_index) cons
 	s_decorator_placement const &placement = get_selected_placement(selection_index);
 	real_point3d position = decompress_position(placement.x, placement.y, placement.z);
 
-	position.x += m_selection[selection_index].cell_x * k_decorator_block_size;
-	position.y += m_selection[selection_index].cell_y * k_decorator_block_size;
-	position.z += m_selection[selection_index].cell_z * k_decorator_block_size;
+	position.x += m_selection.element(selection_index).cell_x * k_decorator_block_size;
+	position.y += m_selection.element(selection_index).cell_y * k_decorator_block_size;
+	position.z += m_selection.element(selection_index).cell_z * k_decorator_block_size;
 
 	return position;
 }
 
 inline s_decorator_placement const &c_decorator_brush::get_selected_placement(long selection_index) const
 {
-	s_decorator_brush_selection const &selection = m_selection[selection_index];
+	s_decorator_brush_selection const &selection = m_selection.element(selection_index);
 	c_decorator_placement_definition const &placement_definition = c_decorator_placement_definition::get();
 	c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(selection.reference.cache_block_index);
 
@@ -285,7 +285,7 @@ byte c_decorator_brush::choose_permutation() const
 		{
 			c_decorator_class_definition const &decorator_class = decorator_set->get_class(m_class_index);
 			long permutation_index;
-			short random_weight;
+			long random_weight;
 
 			for (permutation_index = 0; permutation_index < decorator_class.get_permutation_count(); permutation_index++)
 			{
@@ -382,7 +382,7 @@ void c_decorator_brush::add_modified_cache_block(
 {
 	for (unsigned long index = 0; index < m_modified_cache_blocks.size(); index++)
 	{
-		if (m_modified_cache_blocks[index].cache_block_index == cache_block_index)
+		if (m_modified_cache_blocks.element(index).cache_block_index == cache_block_index)
 		{
 			return;
 		}
@@ -394,7 +394,7 @@ void c_decorator_brush::add_modified_cache_block(
 	modified.cell_x = cell_x;
 	modified.cell_y = cell_y;
 	modified.cell_z = cell_z;
-	m_modified_cache_blocks.new_element() = modified;
+	m_modified_cache_blocks.add_element(&modified);
 }
 
 /* Selects the decorators of the brush, or all, in a flat cylinder. */
@@ -460,7 +460,7 @@ long c_decorator_brush::select(
 								selection.cell_x = real_to_long_floor(visible_cell.center.x * k_decorator_block_inverse_size);
 								selection.cell_y = real_to_long_floor(visible_cell.center.y * k_decorator_block_inverse_size);
 								selection.cell_z = real_to_long_floor(visible_cell.center.z * k_decorator_block_inverse_size);
-								m_selection.new_element() = selection;
+								m_selection.add_element(&selection);
 							}
 						}
 					}
@@ -476,7 +476,7 @@ void c_decorator_brush::set_selected_placement(
 	long selection_index,
 	s_decorator_placement const &placement)
 {
-	s_decorator_brush_selection const &selection = m_selection[selection_index];
+	s_decorator_brush_selection const &selection = m_selection.element(selection_index);
 	c_decorator_placement_definition &placement_definition = c_decorator_placement_definition::get_for_editing();
 	c_decorator_cache_block &cache_block = placement_definition.get_decorator_cache_block(selection.reference.cache_block_index);
 
@@ -487,7 +487,7 @@ void c_decorator_brush::set_selected_placement(
 
 void c_decorator_brush::delete_selected_placement(long selection_index)
 {
-	s_decorator_brush_selection const &selection = m_selection[selection_index];
+	s_decorator_brush_selection const &selection = m_selection.element(selection_index);
 	c_decorator_placement_definition &placement_definition = c_decorator_placement_definition::get_for_editing();
 	c_decorator_cache_block &cache_block = placement_definition.get_decorator_cache_block(selection.reference.cache_block_index);
 
@@ -500,7 +500,7 @@ void c_decorator_brush::delete_selected_placement(long selection_index)
 	{
 		if (index != selection_index)
 		{
-			s_decorator_brush_selection &other = m_selection[index];
+			s_decorator_brush_selection &other = m_selection.element(index);
 
 			if (other.reference.cache_block_index == selection.reference.cache_block_index &&
 				other.reference.placement_index > selection.reference.placement_index)
@@ -971,7 +971,7 @@ void c_decorator_brush::undo()
 
 	for (long undo_index = m_undo.size() - 1; undo_index >= 0; undo_index--)
 	{
-		s_decorator_brush_undo const &undo = m_undo[undo_index];
+		s_decorator_brush_undo const &undo = m_undo.element(undo_index);
 		c_decorator_cache_block &cache_block = placement_definition.get_decorator_cache_block(undo.reference.cache_block_index);
 
 		switch (undo.type)

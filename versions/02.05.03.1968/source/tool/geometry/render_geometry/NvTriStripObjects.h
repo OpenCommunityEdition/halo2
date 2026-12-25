@@ -1,11 +1,13 @@
-// NvTriStrip, library version. Public code of NVIDIA; questions/comments: cem@nvidia.com.
+// NvTriStrip, library version, by NVIDIA. From the public release at https://github.com/turbulenz/NvTriStrip.
 // Credit goes to Curtis Beeson and Joe Demers for the basis for this stripifier and to Jason Regier and
 // Jon Stone at Blizzard for providing a much cleaner version of CreateStrips().
+// Questions/comments email cem@nvidia.com
 
 #ifndef NV_TRISTRIP_OBJECTS_H
 #define NV_TRISTRIP_OBJECTS_H
 
 #include <assert.h>
+#include "cseries/cseries.h"
 #include "cseries/cseries_platform.h"
 #include <vector>
 #include <list>
@@ -34,11 +36,12 @@ class NvFaceInfo {
 public:
 
 	// vertex indices
-	NvFaceInfo(int v0, int v1, int v2){
+	NvFaceInfo(int v0, int v1, int v2, bool bIsFake = false){
 		m_v0 = v0; m_v1 = v1; m_v2 = v2;
 		m_stripId      = -1;
 		m_testStripId  = -1;
 		m_experimentId = -1;
+		m_bIsFake = bIsFake;
 	}
 
 	// data members are left public
@@ -46,6 +49,7 @@ public:
 	int   m_stripId;      // real strip Id
 	int   m_testStripId;  // strip Id in an experiment
 	int   m_experimentId; // in what experiment was it given an experiment Id?
+	bool  m_bIsFake;      //if true, will be deleted when the strip it's in is deleted
 };
 
 // nice and dumb edge class that points knows its
@@ -181,19 +185,20 @@ public:
 	//the target vertex cache size, the structure to place the strips in, and the input indices
 	void Stripify(const WordVec &in_indices, const int in_cacheSize, const int in_minStripLength,
 				  const unsigned short maxIndex, NvStripInfoVec &allStrips, NvFaceInfoVec &allFaces);
-	void CreateStrips(const NvStripInfoVec& allStrips, IntVec& stripIndices, const bool bStitchStrips, unsigned int& numSeparateStrips);
+	void CreateStrips(const NvStripInfoVec& allStrips, IntVec& stripIndices, const bool bStitchStrips, unsigned int& numSeparateStrips, const bool bRestart, const unsigned int restartVal);
 
 	static int GetUniqueVertexInB(NvFaceInfo *faceA, NvFaceInfo *faceB);
 	//static int GetSharedVertex(NvFaceInfo *faceA, NvFaceInfo *faceB);
 	static void GetSharedVertices(NvFaceInfo *faceA, NvFaceInfo *faceB, int* vertex0, int* vertex1);
 
 	static bool IsDegenerate(const NvFaceInfo* face);
+	static bool IsDegenerate(const unsigned short v0, const unsigned short v1, const unsigned short v2);
 
 protected:
 
 	WordVec indices;
 	int cacheSize;
-	int minStripLength;
+	unsigned int minStripLength;
 	float meshJump;
 	bool bFirstTimeResetPoint;
 
@@ -209,8 +214,6 @@ protected:
 
 	bool IsCW(NvFaceInfo *faceInfo, int v0, int v1);
 	bool NextIsCW(const int numIndices);
-
-	bool IsDegenerate(const unsigned short v0, const unsigned short v1, const unsigned short v2);
 
 	static int  GetNextIndex(const WordVec &indices, NvFaceInfo *face);
 	static NvEdgeInfo *FindEdgeInfo(NvEdgeInfoVec &edgeInfos, int v0, int v1);
@@ -240,7 +243,7 @@ protected:
 
 	// let our strip info classes and the other classes get
 	// to these protected stripificaton methods if they want
-	friend NvStripInfo;
+	friend class NvStripInfo;
 };
 
 #endif

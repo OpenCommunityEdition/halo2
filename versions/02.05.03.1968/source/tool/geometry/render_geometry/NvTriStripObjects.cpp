@@ -1,11 +1,14 @@
-// NvTriStrip, library version. Public code of NVIDIA; questions/comments: cem@nvidia.com.
+// NvTriStrip, library version, by NVIDIA. From the public release at https://github.com/turbulenz/NvTriStrip.
 // Credit goes to Curtis Beeson and Joe Demers for the basis for this stripifier and to Jason Regier and
 // Jon Stone at Blizzard for providing a much cleaner version of CreateStrips().
+// Questions/comments email cem@nvidia.com
 
-#pragma warning( disable : 4786 4018 4530 )
+#pragma warning( disable : 4786 )
 
+#include <stdio.h>
 #include <assert.h>
 #include <set>
+#include <algorithm>
 #include "tool/geometry/render_geometry/NvTriStripObjects.h"
 #include "tool/geometry/render_geometry/VertexCache.h"
 
@@ -20,6 +23,7 @@ NvStripifier::~NvStripifier()
 {
 
 }
+
 
 ///////////////////////////////////////////////////////////////////////////////////////////
 // FindEdgeInfo()
@@ -74,7 +78,7 @@ NvFaceInfo * NvStripifier::FindOtherFace(NvEdgeInfoVec &edgeInfos, int v0, int v
 
 bool NvStripifier::AlreadyExists(NvFaceInfo* faceInfo, NvFaceInfoVec& faceInfos)
 {
-	for(int i = 0; i < faceInfos.size(); ++i)
+	for(unsigned int i = 0; i < faceInfos.size(); ++i)
 	{
 		if( (faceInfos[i]->m_v0 == faceInfo->m_v0) &&
 			(faceInfos[i]->m_v1 == faceInfo->m_v1) &&
@@ -150,7 +154,7 @@ void NvStripifier::BuildStripifyInfo(NvFaceInfoVec &faceInfos, NvEdgeInfoVec &ed
 		{
 			if (edgeInfo01->m_face1 != NULL)
 			{
-//				printf("BuildStripifyInfo: > 2 triangles on an edge... uncertain consequences\n");
+				fprintf(stderr, "BuildStripifyInfo: > 2 triangles on an edge... uncertain consequences\n");
 			}
 			else
 			{
@@ -181,7 +185,7 @@ void NvStripifier::BuildStripifyInfo(NvFaceInfoVec &faceInfos, NvEdgeInfoVec &ed
 		{
 			if (edgeInfo12->m_face1 != NULL)
 			{
-//				printf("BuildStripifyInfo: > 2 triangles on an edge... uncertain consequences\n");
+				fprintf(stderr, "BuildStripifyInfo: > 2 triangles on an edge... uncertain consequences\n");
 			}
 			else
 			{
@@ -212,7 +216,7 @@ void NvStripifier::BuildStripifyInfo(NvFaceInfoVec &faceInfos, NvEdgeInfoVec &ed
 		{
 			if (edgeInfo20->m_face1 != NULL)
 			{
-//				printf("BuildStripifyInfo: > 2 triangles on an edge... uncertain consequences\n");
+				fprintf(stderr, "BuildStripifyInfo: > 2 triangles on an edge... uncertain consequences\n");
 			}
 			else
 			{
@@ -257,7 +261,7 @@ int NvStripifier::FindStartPoint(NvFaceInfoVec &faceInfos, NvEdgeInfoVec &edgeIn
 	int bestCtr = -1;
 	int bestIndex = -1;
 
-	for(int i = 0; i < faceInfos.size(); i++)
+	for(unsigned int i = 0; i < faceInfos.size(); i++)
 	{
 		int ctr = 0;
 
@@ -448,22 +452,22 @@ inline int NvStripifier::GetNextIndex(const WordVec &indices, NvFaceInfo *face){
 
 	if (fv0 != v0 && fv0 != v1){
 		if ((fv1 != v0 && fv1 != v1) || (fv2 != v0 && fv2 != v1)){
-//			printf("GetNextIndex: Triangle doesn't have all of its vertices\n");
-//			printf("GetNextIndex: Duplicate triangle probably got us derailed\n");
+			fprintf(stderr, "GetNextIndex: Triangle doesn't have all of its vertices\n");
+			fprintf(stderr, "GetNextIndex: Duplicate triangle probably got us derailed\n");
 		}
 		return fv0;
 	}
 	if (fv1 != v0 && fv1 != v1){
 		if ((fv0 != v0 && fv0 != v1) || (fv2 != v0 && fv2 != v1)){
-//			printf("GetNextIndex: Triangle doesn't have all of its vertices\n");
-//			printf("GetNextIndex: Duplicate triangle probably got us derailed\n");
+			fprintf(stderr, "GetNextIndex: Triangle doesn't have all of its vertices\n");
+			fprintf(stderr, "GetNextIndex: Duplicate triangle probably got us derailed\n");
 		}
 		return fv1;
 	}
 	if (fv2 != v0 && fv2 != v1){
 		if ((fv0 != v0 && fv0 != v1) || (fv1 != v0 && fv1 != v1)){
-//			printf("GetNextIndex: Triangle doesn't have all of its vertices\n");
-//			printf("GetNextIndex: Duplicate triangle probably got us derailed\n");
+			fprintf(stderr, "GetNextIndex: Triangle doesn't have all of its vertices\n");
+			fprintf(stderr, "GetNextIndex: Duplicate triangle probably got us derailed\n");
 		}
 		return fv2;
 	}
@@ -516,7 +520,7 @@ bool NvStripInfo::Unique(NvFaceInfoVec& faceVec, NvFaceInfo* face)
 	bool bv0, bv1, bv2; //bools to indicate whether a vertex is in the faceVec or not
 	bv0 = bv1 = bv2 = false;
 
-	for(int i = 0; i < faceVec.size(); i++)
+	for(unsigned int i = 0; i < faceVec.size(); i++)
 	{
 		if(!bv0)
 		{
@@ -603,7 +607,7 @@ void NvStripInfo::Build(NvEdgeInfoVec &edgeInfos, NvFaceInfoVec &faceInfos)
 				//we only swap if it buys us something
 
 				//add a "fake" degenerate face
-				NvFaceInfo* tempFace = new NvFaceInfo(nv0, nv1, nv0);
+				NvFaceInfo* tempFace = new NvFaceInfo(nv0, nv1, nv0, true);
 
 				forwardFaces.push_back(tempFace);
 				MarkTriangle(tempFace);
@@ -637,7 +641,7 @@ void NvStripInfo::Build(NvEdgeInfoVec &edgeInfos, NvFaceInfoVec &faceInfos)
 	// tempAllFaces is going to be forwardFaces + backwardFaces
 	// it's used for Unique()
 	NvFaceInfoVec tempAllFaces;
-	for(int i = 0; i < forwardFaces.size(); i++)
+	for(unsigned int i = 0; i < forwardFaces.size(); i++)
 		tempAllFaces.push_back(forwardFaces[i]);
 
 	//
@@ -672,7 +676,7 @@ void NvStripInfo::Build(NvEdgeInfoVec &edgeInfos, NvFaceInfoVec &faceInfos)
 				//we only swap if it buys us something
 
 				//add a "fake" degenerate face
-				NvFaceInfo* tempFace = new NvFaceInfo(nv0, nv1, nv0);
+				NvFaceInfo* tempFace = new NvFaceInfo(nv0, nv1, nv0, true);
 
 				backwardFaces.push_back(tempFace);
 				MarkTriangle(tempFace);
@@ -847,12 +851,12 @@ void NvStripifier::RemoveSmallStrips(NvStripInfoVec& allStrips, NvStripInfoVec& 
 	allBigStrips.clear();  //make sure these are empty
 	NvFaceInfoVec tempFaceList;
 
-	for(int i = 0; i < allStrips.size(); i++)
+	for(unsigned int i = 0; i < allStrips.size(); i++)
 	{
 		if(allStrips[i]->m_faces.size() < minStripLength)
 		{
 			//strip is too small, add faces to faceList
-			for(int j = 0; j < allStrips[i]->m_faces.size(); j++)
+			for(unsigned int j = 0; j < allStrips[i]->m_faces.size(); j++)
 				tempFaceList.push_back(allStrips[i]->m_faces[j]);
 
 			//and free memory
@@ -864,42 +868,45 @@ void NvStripifier::RemoveSmallStrips(NvStripInfoVec& allStrips, NvStripInfoVec& 
 		}
 	}
 
-	bool *bVisitedList = new bool[tempFaceList.size()];
-	memset(bVisitedList, 0, tempFaceList.size()*sizeof(bool));
-
-	VertexCache* vcache = new VertexCache(cacheSize);
-
-	int bestNumHits = -1;
-	int numHits;
-	int bestIndex = 0;
-
-	while(1)
+	if(tempFaceList.size())
 	{
-		bestNumHits = -1;
+		bool *bVisitedList = new bool[tempFaceList.size()];
+		memset(bVisitedList, 0, tempFaceList.size()*sizeof(bool));
 
-		//find best face to add next, given the current cache
-		for(int i = 0; i < tempFaceList.size(); i++)
+		VertexCache* vcache = new VertexCache(cacheSize);
+
+		int bestNumHits = -1;
+		int numHits;
+		int bestIndex;
+
+		while(1)
 		{
-			if(bVisitedList[i])
-				continue;
+			bestNumHits = -1;
 
-			numHits = CalcNumHitsFace(vcache, tempFaceList[i]);
-			if(numHits > bestNumHits)
+			//find best face to add next, given the current cache
+			for(unsigned int i = 0; i < tempFaceList.size(); i++)
 			{
-				bestNumHits = numHits;
-				bestIndex = i;
+				if(bVisitedList[i])
+					continue;
+
+				numHits = CalcNumHitsFace(vcache, tempFaceList[i]);
+				if(numHits > bestNumHits)
+				{
+					bestNumHits = numHits;
+					bestIndex = i;
+				}
 			}
+
+			if(bestNumHits == -1.0f)
+				break;
+			bVisitedList[bestIndex] = true;
+			UpdateCacheFace(vcache, tempFaceList[bestIndex]);
+			faceList.push_back(tempFaceList[bestIndex]);
 		}
 
-		if(bestNumHits == -1.0f)
-			break;
-		bVisitedList[bestIndex] = true;
-		UpdateCacheFace(vcache, tempFaceList[bestIndex]);
-		faceList.push_back(tempFaceList[bestIndex]);
+		delete vcache;
+		delete[] bVisitedList;
 	}
-
-	delete vcache;
-	delete[] bVisitedList;
 }
 
 
@@ -937,7 +944,7 @@ bool NvStripifier::IsCW(NvFaceInfo *faceInfo, int v0, int v1)
 
 bool NvStripifier::FaceContainsIndex(const NvFaceInfo& face, const unsigned int index)
 {
-	return ( (face.m_v0 == (int)index) || (face.m_v1 == (int)index) || (face.m_v2 == (int)index) );
+	return ( (face.m_v0 == index) || (face.m_v1 == index) || (face.m_v2 == index) );
 }
 
 bool NvStripifier::IsMoneyFace(const NvFaceInfo& face)
@@ -956,7 +963,8 @@ bool NvStripifier::IsMoneyFace(const NvFaceInfo& face)
 // Generates actual strips from the list-in-strip-order.
 //
 void NvStripifier::CreateStrips(const NvStripInfoVec& allStrips, IntVec& stripIndices,
-								const bool bStitchStrips, unsigned int& numSeparateStrips)
+								const bool bStitchStrips, unsigned int& numSeparateStrips,
+								const bool bRestart, const unsigned int restartVal)
 {
 	assert(numSeparateStrips == 0);
 
@@ -1018,7 +1026,7 @@ void NvStripifier::CreateStrips(const NvStripInfoVec& allStrips, IntVec& stripIn
 				}
 			}
 
-			if( (i == 0) || !bStitchStrips)
+			if( (i == 0) || !bStitchStrips || bRestart)
 			{
 				if(!IsCW(strip->m_faces[0], tFirstFace.m_v0, tFirstFace.m_v1))
 					stripIndices.push_back(tFirstFace.m_v0);
@@ -1067,10 +1075,14 @@ void NvStripifier::CreateStrips(const NvStripInfoVec& allStrips, IntVec& stripIn
 		}
 
 		// Double tap between strips.
-		if(bStitchStrips)
+		if (bStitchStrips && !bRestart)
 		{
-			if(i != nStripCount - 1)
+			if (i != nStripCount - 1)
 				stripIndices.push_back(tLastFace.m_v2);
+		}
+		else if (bRestart)
+		{
+			stripIndices.push_back(restartVal);
 		}
 		else
 		{
@@ -1086,7 +1098,7 @@ void NvStripifier::CreateStrips(const NvStripInfoVec& allStrips, IntVec& stripIn
 		tLastFace.m_v2 = tLastFace.m_v2;
 	}
 
-	if(bStitchStrips)
+	if(bStitchStrips || bRestart)
 		numSeparateStrips = 1;
 }
 
@@ -1130,12 +1142,12 @@ void NvStripifier::Stripify(const WordVec &in_indices, const int in_cacheSize,
 	SplitUpStripsAndOptimize(allStrips, outStrips, allEdgeInfos, outFaceList);
 
 	//clean up
-	for(int i = 0; i < allStrips.size(); i++)
+	for(unsigned int i = 0; i < allStrips.size(); i++)
 	{
 		delete allStrips[i];
 	}
 
-	for (int i = 0; i < allEdgeInfos.size(); i++)
+	for (unsigned int i = 0; i < allEdgeInfos.size(); i++)
 	{
 		NvEdgeInfo *info = allEdgeInfos[i];
 		while (info != NULL)
@@ -1187,13 +1199,13 @@ void NvStripifier::SplitUpStripsAndOptimize(NvStripInfoVec &allStrips, NvStripIn
 	NvStripInfoVec tempStrips;
 
 	//split up strips into threshold-sized pieces
-	for(int i = 0; i < allStrips.size(); i++)
+	for(unsigned int i = 0; i < allStrips.size(); i++)
 	{
 		NvStripInfo* currentStrip;
 		NvStripStartInfo startInfo(NULL, NULL, false);
 
 		int actualStripSize = 0;
-		for(int j = 0; j < allStrips[i]->m_faces.size(); ++j)
+		for(unsigned int j = 0; j < allStrips[i]->m_faces.size(); ++j)
 		{
 			if( !IsDegenerate(allStrips[i]->m_faces[j]) )
 				actualStripSize++;
@@ -1207,7 +1219,7 @@ void NvStripifier::SplitUpStripsAndOptimize(NvStripInfoVec &allStrips, NvStripIn
 
 			int degenerateCount = 0;
 			int j = 0;
-			for(j; j < numTimes; j++)
+			for(j = 0; j < numTimes; j++)
 			{
 				currentStrip = new NvStripInfo(startInfo, 0, -1);
 
@@ -1227,7 +1239,14 @@ void NvStripifier::SplitUpStripsAndOptimize(NvStripInfoVec &allStrips, NvStripIn
 							currentStrip->m_faces.push_back(allStrips[i]->m_faces[faceCtr++]);
 						}
 						else
+						{
+							//but, we do need to delete the degenerate, if it's marked fake, to avoid leaking
+							if(allStrips[i]->m_faces[faceCtr]->m_bIsFake)
+							{
+								delete allStrips[i]->m_faces[faceCtr], allStrips[i]->m_faces[faceCtr] = NULL;
+							}
 							++faceCtr;
+						}
 					}
 					else
 					{
@@ -1241,7 +1260,6 @@ void NvStripifier::SplitUpStripsAndOptimize(NvStripInfoVec &allStrips, NvStripIn
 					currentStrip->m_faces.push_back(allStrips[i]->m_faces[faceCtr]);
 				}
 				*/
-				///*
 				if(j == numTimes - 1) //last time through
 				{
 					if( (numLeftover < 4) && (numLeftover > 0) ) //way too small
@@ -1250,21 +1268,12 @@ void NvStripifier::SplitUpStripsAndOptimize(NvStripInfoVec &allStrips, NvStripIn
 						int ctr = 0;
 						while(ctr < numLeftover)
 						{
-							if(!IsDegenerate(allStrips[i]->m_faces[faceCtr]))
-							{
-								currentStrip->m_faces.push_back(allStrips[i]->m_faces[faceCtr++]);
-								++ctr;
-							}
-							else
-							{
-								currentStrip->m_faces.push_back(allStrips[i]->m_faces[faceCtr++]);
-								++degenerateCount;
-							}
+							IsDegenerate( allStrips[i]->m_faces[faceCtr] ) ? ++degenerateCount : ++ctr;
+							currentStrip->m_faces.push_back(allStrips[i]->m_faces[faceCtr++]);
 						}
 						numLeftover = 0;
 					}
 				}
-				//*/
 				tempStrips.push_back(currentStrip);
 			}
 
@@ -1287,7 +1296,15 @@ void NvStripifier::SplitUpStripsAndOptimize(NvStripInfoVec &allStrips, NvStripIn
 					else if(!bFirstTime)
 						currentStrip->m_faces.push_back(allStrips[i]->m_faces[leftOff++]);
 					else
+					{
+						//don't leak
+						if(allStrips[i]->m_faces[leftOff]->m_bIsFake)
+						{
+							delete allStrips[i]->m_faces[leftOff], allStrips[i]->m_faces[leftOff] = NULL;
+						}
+
 						leftOff++;
+					}
 				}
 				/*
 				for(int k = 0; k < numLeftover; k++)
@@ -1305,7 +1322,7 @@ void NvStripifier::SplitUpStripsAndOptimize(NvStripInfoVec &allStrips, NvStripIn
 			// this way we can delete allBigStrips later to free the memory
 			currentStrip = new NvStripInfo(startInfo, 0, -1);
 
-			for(int j = 0; j < allStrips[i]->m_faces.size(); j++)
+			for(unsigned int j = 0; j < allStrips[i]->m_faces.size(); j++)
 				currentStrip->m_faces.push_back(allStrips[i]->m_faces[j]);
 
 			tempStrips.push_back(currentStrip);
@@ -1328,17 +1345,18 @@ void NvStripifier::SplitUpStripsAndOptimize(NvStripInfoVec &allStrips, NvStripIn
 
 		float bestNumHits = -1.0f;
 		float numHits;
-		int bestIndex = 0;
+		int bestIndex;
+		bool done = false;
 
 		int firstIndex = 0;
 		float minCost = 10000.0f;
 
-		for(int i = 0; i < tempStrips2.size(); i++)
+		for(unsigned int i = 0; i < tempStrips2.size(); i++)
 		{
 			int numNeighbors = 0;
 
 			//find strip with least number of neighbors per face
-			for(int j = 0; j < tempStrips2[i]->m_faces.size(); j++)
+			for(unsigned int j = 0; j < tempStrips2[i]->m_faces.size(); j++)
 			{
 				numNeighbors += NumNeighbors(tempStrips2[i]->m_faces[j], edgeInfos);
 			}
@@ -1365,7 +1383,7 @@ void NvStripifier::SplitUpStripsAndOptimize(NvStripInfoVec &allStrips, NvStripIn
 			bestNumHits = -1.0f;
 
 			//find best strip to add next, given the current cache
-			for(int i = 0; i < tempStrips2.size(); i++)
+			for(unsigned int i = 0; i < tempStrips2.size(); i++)
 			{
 				if(tempStrips2[i]->visited)
 					continue;
@@ -1440,7 +1458,7 @@ void NvStripifier::SplitUpStripsAndOptimize(NvStripInfoVec &allStrips, NvStripIn
 //
 void NvStripifier::UpdateCacheStrip(VertexCache* vcache, NvStripInfo* strip)
 {
-	for(int i = 0; i < strip->m_faces.size(); ++i)
+	for(unsigned int i = 0; i < strip->m_faces.size(); ++i)
 	{
 		if(!vcache->InCache(strip->m_faces[i]->m_v0))
 			vcache->AddEntry(strip->m_faces[i]->m_v0);
@@ -1481,7 +1499,7 @@ float NvStripifier::CalcNumHitsStrip(VertexCache* vcache, NvStripInfo* strip)
 	int numHits = 0;
 	int numFaces = 0;
 
-	for(int i = 0; i < strip->m_faces.size(); i++)
+	for(unsigned int i = 0; i < strip->m_faces.size(); i++)
 	{
 		if(vcache->InCache(strip->m_faces[i]->m_v0))
 			++numHits;
@@ -1687,7 +1705,7 @@ void NvStripifier::FindAllStrips(NvStripInfoVec &allStrips,
 		for (int i = 0; i < numExperiments; i++)
 		{
 			const float avgStripSizeWeight = 1.0f;
-//			const float numTrisWeight      = 0.0f;
+			const float numTrisWeight      = 0.0f;
 			const float numStripsWeight    = 0.0f;
 			float avgStripSize = AvgStripSize(experiments[i]);
 			float numStrips    = (float) experiments[i].size();
@@ -1715,7 +1733,16 @@ void NvStripifier::FindAllStrips(NvStripInfoVec &allStrips,
 				int numStrips = experiments[i].size();
 				for (int j = 0; j < numStrips; j++)
 				{
-					delete experiments[i][j];
+					NvStripInfo* currStrip = experiments[i][j];
+					//delete all bogus faces in the experiments
+					for (unsigned int k = 0; k < currStrip->m_faces.size(); ++k)
+					{
+						if(currStrip->m_faces[k]->m_bIsFake)
+						{
+							delete currStrip->m_faces[k], currStrip->m_faces[k] = NULL;
+						}
+					}
+					delete currStrip, currStrip = NULL, experiments[i][j] = NULL;
 				}
 			}
 		}
@@ -1741,4 +1768,3 @@ int NvStripifier::CountRemainingTris(std::list<NvStripInfo*>::iterator iter,
 	}
 	return count;
 }
-

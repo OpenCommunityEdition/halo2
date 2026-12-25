@@ -171,7 +171,7 @@ long error_report_state::find_report_category(char const *name) const
 {
 	long category_index;
 
-	match_assert(THIS_FILE, 302, name);
+	match_assert(THIS_FILE, 312, name);
 
 	for (category_index = 0; category_index < report_categories.count; category_index++)
 	{
@@ -190,7 +190,7 @@ long error_report_state::find_or_add_report_category(char const *name)
 {
 	long category_index;
 
-	match_assert(THIS_FILE, 322, name);
+	match_assert(THIS_FILE, 332, name);
 
 	category_index = find_report_category(name);
 
@@ -206,7 +206,7 @@ long error_report_state::find_or_add_report_category(char const *name)
 		}
 		else
 		{
-			match_vassert(THIS_FILE, 339, false, "too many error report categories");
+			match_vassert(THIS_FILE, 349, false, "too many error report categories");
 		}
 	}
 
@@ -360,8 +360,8 @@ bool error_report_state::add_skinned_line(long report_index, real_point3d const 
 	bool success = true;
 	error_report *report = get_report(report_index);
 
-	match_assert(THIS_FILE, 543, position0);
-	match_assert(THIS_FILE, 544, position1);
+	match_assert(THIS_FILE, 639, position0);
+	match_assert(THIS_FILE, 640, position1);
 
 	if (report)
 	{
@@ -390,9 +390,9 @@ bool error_report_state::add_skinned_triangle(long report_index, real_point3d co
 	bool success = true;
 	error_report *report = get_report(report_index);
 
-	match_assert(THIS_FILE, 582, position0);
-	match_assert(THIS_FILE, 583, position1);
-	match_assert(THIS_FILE, 584, position2);
+	match_assert(THIS_FILE, 678, position0);
+	match_assert(THIS_FILE, 679, position1);
+	match_assert(THIS_FILE, 680, position2);
 
 	if (report)
 	{
@@ -422,9 +422,9 @@ bool error_report_state::add_skinned_triangle_outline(long report_index, real_po
 	bool success = true;
 	error_report *report = get_report(report_index);
 
-	match_assert(THIS_FILE, 623, position0);
-	match_assert(THIS_FILE, 624, position1);
-	match_assert(THIS_FILE, 625, position2);
+	match_assert(THIS_FILE, 719, position0);
+	match_assert(THIS_FILE, 720, position1);
+	match_assert(THIS_FILE, 721, position2);
 
 	if (report)
 	{
@@ -780,8 +780,8 @@ bool error_report_state::write_to_tag(bool append, tag_block *out)
 {
 	bool success = true;
 
-	match_assert(THIS_FILE, 1190, out);
-	match_assert(THIS_FILE, 1191, out->definition==report_categories.definition);
+	match_assert(THIS_FILE, 1300, out);
+	match_assert(THIS_FILE, 1301, out->definition==report_categories.definition);
 
 	if (!append)
 	{
@@ -809,7 +809,7 @@ bool error_report_state::write_to_tag(bool append, tag_block *out)
 				}
 			}
 
-			match_assert(THIS_FILE, 1218, out_report_category_count<=out->count);
+			match_assert(THIS_FILE, 1328, out_report_category_count<=out->count);
 			tag_block_resize(out, out_report_category_count);
 		}
 		else
@@ -830,19 +830,19 @@ void error_report_state::set_skinned_point(error_report_point *point, long point
 	real const *node_weights;
 	long i;
 
-	match_assert(THIS_FILE, 1295, point_index>=0);
+	match_assert(THIS_FILE, 1405, point_index>=0);
 
 	if (node_index_array && node_weight_array && nodes_per_point > 0)
 	{
-		match_assert(THIS_FILE, 1299, nodes_per_point<=MAXIMUM_NODE_INDICES_PER_ERROR_POINT);
+		match_assert(THIS_FILE, 1409, nodes_per_point<=MAXIMUM_NODE_INDICES_PER_ERROR_POINT);
 
 		node_indices = &node_index_array[nodes_per_point * point_index];
 		node_weights = &node_weight_array[nodes_per_point * point_index];
 	}
 	else
 	{
-		match_assert(THIS_FILE, 1306, !node_index_array && !node_weight_array);
-		match_assert(THIS_FILE, 1307, nodes_per_point==0 || nodes_per_point==NONE);
+		match_assert(THIS_FILE, 1416, !node_index_array && !node_weight_array);
+		match_assert(THIS_FILE, 1417, nodes_per_point==0 || nodes_per_point==NONE);
 
 		node_indices = NULL;
 		node_weights = NULL;

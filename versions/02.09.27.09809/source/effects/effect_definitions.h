@@ -17,11 +17,17 @@
 
 enum
 {
-	k_maximum_effect_locations_count = 32,
+	k_maximum_effect_locations_count = 32
+};
+
+#ifdef TAG_BUILD
+enum
+{
 	k_maximum_effect_parts_per_event_count = 32,
 	k_maximum_effect_accelerations_per_event_count = 32,
 	k_maximum_effect_events_count = 32
 };
+#endif
 
 enum
 {

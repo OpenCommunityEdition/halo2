@@ -6,6 +6,7 @@
 #include "bitmaps/bitmaps.h"
 #include "cseries/progress.h"
 #include "cseries/sort.h"
+#include "cseries/track_memory.h"
 #include "geometry/geometry_definitions_new.h"
 #include "math/real_math.h"
 #include "tag_files/tag_group_tags.h"

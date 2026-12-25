@@ -61,8 +61,6 @@ public:
 	virtual void rotate_selected_objects_with_vector_and_angle(real_vector3d const &axis, real angle, bool world_axes);
 
 private:
-	void invalidate_all_items();
-
 	bit_vector invalid_items;
 	bit_vector selected_items;
 	long selection_type;

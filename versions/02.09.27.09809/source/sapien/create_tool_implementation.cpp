@@ -159,19 +159,6 @@ void create_tool_implementation::update(bit_vector const &items)
 	global_editor_facade->invalidate_items(invalid_items);
 }
 
-void create_tool_implementation::invalidate_all_items()
-{
-	if (object_collection)
-	{
-		bit_vector items;
-
-		items.resize(selected_items.size());
-		items.set();
-		object_collection->get_invalid_items(items, &invalid_items);
-		global_editor_facade->invalidate_items(invalid_items);
-	}
-}
-
 void create_tool_implementation::reset()
 {
 	if (object_collection)
@@ -186,7 +173,12 @@ void create_tool_implementation::reset()
 
 		if (extractor && object_collection->collection_matches_block(extractor->get_tag_block()))
 		{
-			invalidate_all_items();
+			bit_vector items;
+
+			items.resize(selected_items.size());
+			items.set();
+			object_collection->get_invalid_items(items, &invalid_items);
+			global_editor_facade->invalidate_items(invalid_items);
 		}
 	}
 	else
@@ -246,7 +238,15 @@ void create_tool_implementation::on_left_button_down(point2d const &point)
 		{
 			if (previous_task == default_task)
 			{
-				invalidate_all_items();
+				if (object_collection)
+				{
+					bit_vector items;
+
+					items.resize(selected_items.size());
+					items.set();
+					object_collection->get_invalid_items(items, &invalid_items);
+					global_editor_facade->invalidate_items(invalid_items);
+				}
 			}
 			else
 			{
@@ -347,7 +347,8 @@ void create_tool_implementation::on_key_down(int key)
 	switch (key)
 	{
 		case VK_DELETE:
-			on_kill_focus();
+			global_game_view->update(true);
+			current_task = default_task;
 			global_editor_facade->delete_selected_items();
 			break;
 	}
@@ -368,8 +369,7 @@ bool create_tool_implementation::on_wnd_msg(unsigned int message, unsigned int w
 					object_collection->snap_selected_objects_to_surface_normals(global_editor_facade->get_current_selection());
 					editor_set_modified(global_editor_facade->get_active_tag_index(), true);
 					global_editor_facade->update_views(NULL, NULL, NULL);
-
-					return true;
+					handled = true;
 				}
 				break;
 			}

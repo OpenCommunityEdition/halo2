@@ -144,11 +144,6 @@ bool write_prt_mesh_file(char const *filename, render_model_definition const *re
 		long simulation_lod_index = NUMBER_OF_GEOMETRY_DETAIL_LEVELS - 1 - lod_index;
 		prt_simulation_vertex *vertices;
 		word *indices;
-		long vertex_count;
-		long index_count;
-		long triangle_count;
-		long first_vertex_index;
-		long lod_section_index;
 
 		vertices = (prt_simulation_vertex *)operator new(prt_lods[simulation_lod_index].vertex_count * sizeof(prt_simulation_vertex));
 		if (!vertices)
@@ -163,10 +158,11 @@ bool write_prt_mesh_file(char const *filename, render_model_definition const *re
 			return false;
 		}
 
-		vertex_count = 0;
-		for (lod_section_index = 0; lod_section_index < prt_lods[simulation_lod_index].section_count; lod_section_index++)
+		long vertex_count = 0;
+		for (long lod_section_index = 0; lod_section_index < prt_lods[simulation_lod_index].section_count; lod_section_index++)
 		{
-			render_model_section const *section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, prt_lods[simulation_lod_index].section_indices[lod_section_index], render_model_section);
+			long section_index = prt_lods[simulation_lod_index].section_indices[lod_section_index];
+			render_model_section const *section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, section_index, render_model_section);
 			render_model_section_data const *section_data = TAG_BLOCK_GET_ELEMENT(&section->section_data, 0, render_model_section_data);
 
 			for (long vertex_index = 0; vertex_index < section_data->section.raw_vertices.count; vertex_index++)
@@ -179,11 +175,12 @@ bool write_prt_mesh_file(char const *filename, render_model_definition const *re
 			}
 		}
 
-		index_count = 0;
-		first_vertex_index = 0;
-		for (lod_section_index = 0; lod_section_index < prt_lods[simulation_lod_index].section_count; lod_section_index++)
+		long index_count = 0;
+		long first_vertex_index = 0;
+		for (long lod_section_index = 0; lod_section_index < prt_lods[simulation_lod_index].section_count; lod_section_index++)
 		{
-			render_model_section const *section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, prt_lods[simulation_lod_index].section_indices[lod_section_index], render_model_section);
+			long section_index = prt_lods[simulation_lod_index].section_indices[lod_section_index];
+			render_model_section const *section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, section_index, render_model_section);
 			render_model_section_data const *section_data = TAG_BLOCK_GET_ELEMENT(&section->section_data, 0, render_model_section_data);
 
 			for (long part_index = 0; part_index < section_data->section.parts.count; part_index++)
@@ -200,9 +197,13 @@ bool write_prt_mesh_file(char const *filename, render_model_definition const *re
 					{
 						for (long index = 0; index < strip_length; index += 3)
 						{
-							word index0 = first_vertex_index + *TAG_BLOCK_GET_ELEMENT(&section_data->section.indices, strip_start_index + index, word);
-							word index1 = first_vertex_index + *TAG_BLOCK_GET_ELEMENT(&section_data->section.indices, strip_start_index + index + 1, word);
-							word index2 = first_vertex_index + *TAG_BLOCK_GET_ELEMENT(&section_data->section.indices, strip_start_index + index + 2, word);
+							word index0 = *TAG_BLOCK_GET_ELEMENT(&section_data->section.indices, strip_start_index + index, word);
+							word index1 = *TAG_BLOCK_GET_ELEMENT(&section_data->section.indices, strip_start_index + index + 1, word);
+							word index2 = *TAG_BLOCK_GET_ELEMENT(&section_data->section.indices, strip_start_index + index + 2, word);
+
+							index0 += first_vertex_index;
+							index1 += first_vertex_index;
+							index2 += first_vertex_index;
 
 							if (index0 != index1 && index1 != index2 && index0 != index2)
 							{
@@ -219,20 +220,25 @@ bool write_prt_mesh_file(char const *filename, render_model_definition const *re
 
 						for (long index = 0; index < strip_length - 2; index++)
 						{
-							word index0 = first_vertex_index + *TAG_BLOCK_GET_ELEMENT(&section_data->section.indices, strip_start_index + index, word);
-							word index1 = first_vertex_index + *TAG_BLOCK_GET_ELEMENT(&section_data->section.indices, strip_start_index + index + 1, word);
-							word index2 = first_vertex_index + *TAG_BLOCK_GET_ELEMENT(&section_data->section.indices, strip_start_index + index + 2, word);
+							word index0 = *TAG_BLOCK_GET_ELEMENT(&section_data->section.indices, strip_start_index + index, word);
+							word index1 = *TAG_BLOCK_GET_ELEMENT(&section_data->section.indices, strip_start_index + index + 1, word);
+							word index2 = *TAG_BLOCK_GET_ELEMENT(&section_data->section.indices, strip_start_index + index + 2, word);
+
+							index0 += first_vertex_index;
+							index1 += first_vertex_index;
+							index2 += first_vertex_index;
 
 							if (index0 != index1 && index1 != index2 && index0 != index2)
 							{
-								indices[index_count] = index0;
 								if (even)
 								{
+									indices[index_count] = index0;
 									indices[index_count + 1] = index1;
 									indices[index_count + 2] = index2;
 								}
 								else
 								{
+									indices[index_count] = index0;
 									indices[index_count + 1] = index2;
 									indices[index_count + 2] = index1;
 								}
@@ -247,7 +253,7 @@ bool write_prt_mesh_file(char const *filename, render_model_definition const *re
 			first_vertex_index += section->section_info.total_vertex_count;
 		}
 
-		triangle_count = index_count / 3;
+		long triangle_count = index_count / 3;
 		prt_total_triangle_count += triangle_count;
 		prt_total_vertex_count += vertex_count;
 

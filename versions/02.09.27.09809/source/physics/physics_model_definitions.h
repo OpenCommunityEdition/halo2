@@ -116,7 +116,9 @@ enum e_physics_shape_type
 
 enum e_physics_model_primitive_flags
 {
-	_physics_model_primitive_phantom_bit = 0
+	_physics_model_primitive_phantom_bit = 0,
+
+	NUMBER_OF_PHYSICS_MODEL_PRIMITIVE_FLAGS
 };
 
 /* There is one bit for every type of object from _physics_model_phantom_flag_ignores_first_object_type_bit on. */
@@ -389,6 +391,13 @@ struct s_physics_model_rigid_body
 	real pad2[2];
 	short pad3;
 	word runtime_flags;
+};
+
+enum e_physics_model_material_flags
+{
+	_physics_model_material_does_not_collide_with_fixed_bodies_bit = 0,
+
+	NUMBER_OF_PHYSICS_MODEL_MATERIAL_FLAGS
 };
 
 struct s_physics_model_material

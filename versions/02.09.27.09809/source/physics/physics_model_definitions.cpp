@@ -208,7 +208,7 @@ TAG_ENUM(physics_shape_type_enum, k_physics_shape_type_count)
 
 s_block_index_custom_search_definition shape_search = { shape_resolve_block_reference, shape_block_definition_can_match_field };
 
-TAG_FLAGS(primitive_flags, 1)
+TAG_FLAGS(primitive_flags, NUMBER_OF_PHYSICS_MODEL_PRIMITIVE_FLAGS)
 {
 	"unused"
 };
@@ -522,7 +522,7 @@ TAG_BLOCK(phantoms_block, k_maximum_phantoms_per_physics_model, sizeof(s_physics
 	FIELD_TERMINATOR
 };
 
-TAG_FLAGS(material_flags, 1)
+TAG_FLAGS(material_flags, NUMBER_OF_PHYSICS_MODEL_MATERIAL_FLAGS)
 {
 	"does not collide with fixed bodies"
 };

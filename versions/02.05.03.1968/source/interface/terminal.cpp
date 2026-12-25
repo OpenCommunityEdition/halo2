@@ -31,6 +31,11 @@ enum
 	k_scroll_maximum_characters = 60
 };
 
+#define k_output_linger_seconds 4.0f
+#define k_output_fade_seconds 1.0f
+#define k_output_total_seconds (k_output_linger_seconds + k_output_fade_seconds)
+#define k_insertion_point_flash_seconds 1.0f
+
 /* ---------- macros */
 
 #define output_line_get(index) (DATUM_GET(terminal_globals.output_lines, (index), output_line_datum))
@@ -72,11 +77,7 @@ static long terminal_new_line(void);
 
 bool terminal_render_enable = true;
 
-static real const k_output_linger_seconds = 4.0f;
-static real const k_output_fade_seconds = 1.0f;
-static real const k_output_total_seconds = k_output_linger_seconds + k_output_fade_seconds;
-static real const k_insertion_point_flash_seconds = 1.0f;
-static short const terminal_tab_stops[3] = { 160, 320, 470 };
+static short terminal_tab_stops[3] = { 160, 320, 470 };
 
 static s_terminal_globals terminal_globals;
 
@@ -384,7 +385,7 @@ void terminal_printf(real_argb_color const *color, char const *format, ...)
 	{
 		long line_index = terminal_new_line();
 
-		match_assert(THIS_FILE, 448, format);
+		match_assert(THIS_FILE, 450, format);
 
 		if (line_index != NONE)
 		{
@@ -398,8 +399,8 @@ void terminal_printf(real_argb_color const *color, char const *format, ...)
 			short count = (short)(_vsnprintf(line->buffer, NUMBEROF(line->buffer) - 2, format, arglist) - 1);
 			va_end(arglist);
 
-			match_vassert(THIS_FILE, 466, count < NUMBEROF(line->buffer) - 1,
-				csprintf(temporary, "terminal_printf call generated %d characters; the buffer size is %d characters.", count, NUMBEROF(line->buffer) - 1));
+			match_vassert(THIS_FILE, 466, count < k_terminal_printf_maximum_line_length,
+				csprintf(temporary, "terminal_printf call generated %d characters; the buffer size is %d characters.", count, k_terminal_printf_maximum_line_length));
 
 			line->tabstop = strstr(line->buffer, "|t") != NULL;
 			telnet_console_print(line->buffer);

@@ -2719,3 +2719,13 @@ _life_cycle_globals = 0x00F961C0 network_life_cycle.obj size:0x14
 ?green@?1??game_engine_update_teleporter@@YAXJ@Z@4MA = 0x007E5764 game_engine.obj size:0x4
 ?blue@?1??game_engine_update_teleporter@@YAXJ@Z@4MA = 0x007E5760 game_engine.obj size:0x4
 ?g_builtin_variants@@3PAUs_builtin_variant@@A = 0x007E5690 game_engine.obj size:0xD0
+?terminal_new_line@@YAJXZ = 0x00029F50 terminal.obj
+
+# terminal.obj
+_terminal_tab_stops = 0x006E450C terminal.obj size:0x6
+?terminal_render_enable@@3_NA = 0x007C51D8 terminal.obj size:0x4
+
+# user_interface_memory.obj
+_g_ui_memory_pool = 0x00F973C4 user_interface_memory.obj size:0x4
+_g_number_of_blocks_allocated = 0x00F973C8 user_interface_memory.obj size:0x4
+_g_number_of_bytes_allocated = 0x00F973CC user_interface_memory.obj size:0x4

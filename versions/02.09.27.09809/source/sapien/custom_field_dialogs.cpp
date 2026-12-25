@@ -182,7 +182,10 @@ public:
 
 			edit.GetWindowText(text, sizeof(text));
 			updating = true;
-			parent_view_->update_field(field->field, string, &c_string_selection_updater(text));
+
+			c_string_selection_updater updater(text);
+
+			parent_view_->update_field(field->field, string, &updater);
 			edit.Invalidate();
 			updating = false;
 		}
@@ -709,14 +712,15 @@ protected:
 
 	virtual char const *get_flag_name(long bit_index)
 	{
-		tag_block const *structure_bsps = &global_scenario_get()->structure_bsp_references;
+		char const *flag_name = "";
+		scenario *scenario = global_scenario_get();
 
-		if (IN_RANGE(bit_index, 0, structure_bsps->count - 1))
+		if (IN_RANGE(bit_index, 0, scenario->structure_bsp_references.count - 1))
 		{
-			return tag_name_strip_path(TAG_BLOCK_GET_ELEMENT(structure_bsps, bit_index, scenario_structure_bsp_reference)->structure_bsp.name);
+			flag_name = tag_name_strip_path(TAG_BLOCK_GET_ELEMENT(&scenario->structure_bsp_references, bit_index, scenario_structure_bsp_reference)->structure_bsp.name);
 		}
 
-		return "";
+		return flag_name;
 	}
 
 	virtual long get_flag_count()
@@ -999,20 +1003,24 @@ public:
 private:
 	static bool set_has_type(long set_index, unsigned long type_flags)
 	{
+		bool result = false;
+
 		if (set_index != NONE)
 		{
 			c_decorator_set_definition const *set = c_decorator_set_definition::get(set_index);
+			long class_count = set->get_class_count();
 
-			for (long class_index = 0; class_index < set->get_class_count(); class_index++)
+			for (long class_index = 0; class_index < class_count; class_index++)
 			{
 				if (TEST_FLAG(type_flags, set->get_class(class_index).get_type()))
 				{
-					return true;
+					result = true;
+					break;
 				}
 			}
 		}
 
-		return false;
+		return result;
 	}
 
 	void update_sets(bool fill_sets, bool fill_classes, bool fill_permutations)
@@ -1075,11 +1083,11 @@ private:
 
 				if (fill_classes)
 				{
-					long selection = NONE;
-					long class_count = set->get_class_count();
-
 					m_class_indices.resize(0);
 					m_classes.ResetContent();
+
+					long selection = NONE;
+					long class_count = set->get_class_count();
 
 					for (long class_index = 0; class_index < class_count; class_index++)
 					{

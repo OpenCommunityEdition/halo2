@@ -133,11 +133,11 @@ static real_point3d error_report_point_get_position(s_error_report_point const *
 
 /* ---------- globals */
 
+static s_error_report_render_globals error_report_render_globals = { false, true };
+static s_error_report_list_globals error_report_list_globals = { 0 };
+
 bool error_geometry_draw_names = true;
 long error_geometry_tangent_space;
-
-static s_error_report_render_globals error_report_render_globals = { false, true };
-static s_error_report_list_globals error_report_list_globals;
 
 /* ---------- code */
 
@@ -265,15 +265,15 @@ void error_report_list(void)
 	}
 	else
 	{
-		bool first = true;
+		bool clear_console = true;
 		long i;
 
 		if (error_report_list_globals.geometry_count > 0)
 		{
-			if (first)
+			if (clear_console)
 			{
 				console_clear();
-				first = false;
+				clear_console = false;
 			}
 
 			console_printf("%d error geometry reports%s:", error_report_list_globals.geometry_count, error_report_list_globals.too_many_categories ? " (TOO MANY TYPES TO LIST)" : "");
@@ -292,10 +292,10 @@ void error_report_list(void)
 
 		if (error_report_list_globals.unrenderable_count > 0)
 		{
-			if (first)
+			if (clear_console)
 			{
 				console_clear();
-				first = false;
+				clear_console = false;
 			}
 
 			console_printf("%d unrenderable errors%s:", error_report_list_globals.unrenderable_count, error_report_list_globals.too_many_categories ? " (TOO MANY TYPES TO LIST)" : "");
@@ -314,10 +314,10 @@ void error_report_list(void)
 
 		if (error_report_list_globals.tangent_space_count > 0)
 		{
-			if (first)
+			if (clear_console)
 			{
 				console_clear();
-				first = false;
+				clear_console = false;
 			}
 
 			console_printf("%d tangentspace errors%s:", error_report_list_globals.tangent_space_count, error_report_list_globals.too_many_categories ? " (TOO MANY TYPES TO LIST)" : "");
@@ -355,15 +355,15 @@ void error_report_render(tag_block const *report_categories, s_model_skinning co
 	for (category_index = 0; category_index < report_categories->count; category_index++)
 	{
 		s_error_report_category const *report_category = TAG_BLOCK_GET_ELEMENT(report_categories, category_index, s_error_report_category);
-		long list_index = NONE;
 		long report_index;
-		long i;
+		long list_index = NONE;
+		long search_index;
 
-		for (i = 0; i < error_report_list_globals.category_count; i++)
+		for (search_index = 0; search_index < error_report_list_globals.category_count; search_index++)
 		{
-			if (strncmp(error_report_list_globals.category_names[i], report_category->name, strlen(error_report_list_globals.category_names[i])) == 0)
+			if (strncmp(error_report_list_globals.category_names[search_index], report_category->name, strlen(error_report_list_globals.category_names[search_index])) == 0)
 			{
-				list_index = i;
+				list_index = search_index;
 				break;
 			}
 		}
@@ -422,58 +422,58 @@ void error_report_render(tag_block const *report_categories, s_model_skinning co
 				bool strings_visible;
 				bool comments_visible;
 				real_matrix4x3 matrix;
-				long element_index;
+				long index;
 
 				error_report_get_render_options(report_category, report, &show_through_geometry, &strings_visible, &comments_visible);
 
-				for (element_index = 0; element_index < report->lines.count; element_index++)
+				for (index = 0; index < report->lines.count; index++)
 				{
-					s_error_report_line const *line = TAG_BLOCK_GET_ELEMENT(&report->lines, element_index, s_error_report_line);
+					s_error_report_line const *line = TAG_BLOCK_GET_ELEMENT(&report->lines, index, s_error_report_line);
 					real_point3d p0 = error_report_point_get_position(&line->points[0], skinning, NULL);
 					real_point3d p1 = error_report_point_get_position(&line->points[1], skinning, NULL);
 
 					render_debug_line(&p0, &p1, &line->color);
 				}
 
-				for (element_index = 0; element_index < report->triangles.count; element_index++)
+				for (index = 0; index < report->triangles.count; index++)
 				{
-					s_error_report_triangle const *triangle = TAG_BLOCK_GET_ELEMENT(&report->triangles, element_index, s_error_report_triangle);
-					real_point3d p0 = error_report_point_get_position(&triangle->points[0], skinning, NULL);
-					real_point3d p1 = error_report_point_get_position(&triangle->points[1], skinning, NULL);
-					real_point3d p2 = error_report_point_get_position(&triangle->points[2], skinning, NULL);
+					s_error_report_triangle const *triangle = TAG_BLOCK_GET_ELEMENT(&report->triangles, index, s_error_report_triangle);
+					real_point3d p_a = error_report_point_get_position(&triangle->points[0], skinning, NULL);
+					real_point3d p_b = error_report_point_get_position(&triangle->points[1], skinning, NULL);
+					real_point3d p_c = error_report_point_get_position(&triangle->points[2], skinning, NULL);
 
-					render_debug_triangle(&p0, &p1, &p2, &triangle->color);
+					render_debug_triangle(&p_a, &p_b, &p_c, &triangle->color);
 				}
 
 				if (strings_visible && error_geometry_draw_names)
 				{
-					bool drew_comment = false;
-					real_point3d center;
+					bool printed = false;
+					real_point3d position;
 
-					center.x = (report->bounds.x0 + report->bounds.x1) / 2.0f;
-					center.y = (report->bounds.y0 + report->bounds.y1) / 2.0f;
-					center.z = (report->bounds.z0 + report->bounds.z1) / 2.0f;
+					position.x = (report->bounds.x0 + report->bounds.x1) / 2.0f;
+					position.y = (report->bounds.y0 + report->bounds.y1) / 2.0f;
+					position.z = (report->bounds.z0 + report->bounds.z1) / 2.0f;
 
 					if (skinning && report->node_index >= 0 && report->node_index < skinning->base_node_matrix_count)
 					{
-						model_skinning_transform_point(skinning, report->node_index, &center, &center);
+						model_skinning_transform_point(skinning, report->node_index, &position, &position);
 					}
 
 					if (comments_visible)
 					{
-						for (element_index = 0; element_index < report->comments.count; element_index++)
+						for (index = 0; index < report->comments.count; index++)
 						{
-							s_error_report_comment const *comment = TAG_BLOCK_GET_ELEMENT(&report->comments, element_index, s_error_report_comment);
+							s_error_report_comment const *comment = TAG_BLOCK_GET_ELEMENT(&report->comments, index, s_error_report_comment);
 							real_point3d point = error_report_point_get_position(&comment->point, skinning, &matrix);
 
 							OLD_render_debug_string_at_point(&point, (char const *)tag_data_get_pointer(&comment->text, 0, comment->text.size), &comment->color);
-							drew_comment = true;
+							printed = true;
 						}
 					}
 
-					if (!drew_comment)
+					if (!printed)
 					{
-						OLD_render_debug_string_at_point(&center, report_category->name, &report->color);
+						OLD_render_debug_string_at_point(&position, report_category->name, &report->color);
 					}
 				}
 			}
@@ -536,7 +536,7 @@ static void error_report_get_render_options(s_error_report_category const *repor
 	{
 		/* only the vectors: the names would cover them */
 	}
-	else if (error_report_is_shown(report_category, report) || !error_report_render_globals.show_all)
+	else if (error_report_is_shown(report_category, report) || error_report_render_globals.show_all)
 	{
 		strings_visible = true;
 	}

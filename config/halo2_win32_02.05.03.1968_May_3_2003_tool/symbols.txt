@@ -1410,3 +1410,8 @@ _private_real_argb_colors = 0x00705740 cseries.obj size:0x110
 ?g_runtime_state_globals@@3Us_runtime_state_globals@@A = 0x00900B8C runtime_state.obj size:0x10
 # objects.obj
 $L83458 = 0x006C7192 objects.obj size:0xA
+# import_vertex_shaders.obj
+_vertex_shader_optimizations = 0x007C709C import_vertex_shaders.obj size:0x1
+_vertex_shader_sizes = 0x008406E8 import_vertex_shaders.obj size:0x800
+_vertex_shader_names = 0x00840EE8 import_vertex_shaders.obj size:0x20000
+_vertex_shader_count = 0x00860EE8 import_vertex_shaders.obj size:0x4

@@ -463,6 +463,11 @@ bool rasterizer_recreate_device(void)
 	return true;
 }
 
+bool rasterizer_frame_is_software(void)
+{
+	return false;
+}
+
 void rasterizer_frame_begin(rasterizer_frame_begin_parameters const *parameters)
 {
 	bool success= true;
@@ -602,7 +607,7 @@ static void rasterizer_setup_window(rasterizer_window_begin_parameters const *pa
 		RASTERIZER_DX8_CALL(IDirect3DDevice8_SetVertexShaderConstant(global_d3d_device, VSH_CONSTANTS__FAKELIGHT_OFFSET, vsh_constants__fakelight, VSH_CONSTANTS__FAKELIGHT_COUNT));
 	}
 
-	RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_FILLMODE, rasterizer_debug_options.wireframe ? D3DFILL_WIREFRAME:D3DFILL_SOLID));
+	RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_FILLMODE, rasterizer_debug_options.wireframe_enabled ? D3DFILL_WIREFRAME:D3DFILL_SOLID));
 	if (!success)
 	{
 		error(_error_silent, "### ERROR rasterizer_window_begin failed");
@@ -665,6 +670,10 @@ void rasterizer_postprocess_scene(long user_index, bool draw_lens_flares, bool d
 	{
 		rasterizer_lens_flares_draw();
 	}
+}
+
+void rasterizer_postprocess_frame(void)
+{
 }
 
 void rasterizer_window_end(void)
@@ -807,6 +816,10 @@ void rasterizer_dispose(void)
 	}
 }
 
+void rasterizer_wait_until_vblank(void)
+{
+}
+
 void rasterizer_set_vblank_callback(rasterizer_vblank_proc vblank_proc)
 {
 	match_vassert(THIS_FILE, 1139, false, "vertical blank callback not supported in DX8");
@@ -825,6 +838,10 @@ bool rasterizer_wait_complete(void)
 long rasterizer_vblank_callback(void const *data)
 {
 	return 1;
+}
+
+void rasterizer_crash_gpu(void)
+{
 }
 
 void rasterizer_hud_begin(void)
@@ -957,9 +974,9 @@ bool rasterizer_set_texture_direct(short stage, long bitmap_group_index, short b
 	return success;
 }
 
-bool rasterizer_set_texture_direct_non_blocking(short stage, long bitmap_group_index, short bitmap_index)
+bool rasterizer_set_texture_direct_non_blocking(short stage, long bitmap_group_index, short bitmap_index, real lod_bias)
 {
-	return !rasterizer_set_texture_direct(stage, bitmap_group_index, bitmap_index, 0.0f);
+	return !rasterizer_set_texture_direct(stage, bitmap_group_index, bitmap_index, lod_bias);
 }
 
 void rasterizer_set_texture(short stage, e_bitmap_type type, e_bitmap_usage usage, long bitmap_group_index, short bitmap_index, real lod_bias)
@@ -1043,63 +1060,80 @@ void rasterizer_set_vertex_shader(short vertex_shader_index)
 	}
 }
 
+void rasterizer_set_rigid_node_matrix(s_model_skinning_matrix const *matrix)
+{
+}
+
 /* the vertex shaders of Windows take a node as an orientation: a rotation, a translation and a scale */
-__forceinline void rasterizer_set_node_orientations(s_model_skinning_matrix const *matrices, long count)
+static __forceinline void real_matrix4x3_from_scaled_model_skinning_matrix(real_matrix4x3 *result, s_model_skinning_matrix const *matrix)
+{
+	real scale= square_root(matrix->x.i*matrix->x.i + matrix->z.i*matrix->z.i + matrix->y.i*matrix->y.i);
+
+	if (fabsf(scale)<_real_epsilon)
+	{
+		scale= 1.0f;
+	}
+	result->forward.i= 1.0f/scale*matrix->x.i;
+	result->left.i= 1.0f/scale*matrix->x.j;
+	result->forward.j= 1.0f/scale*matrix->y.i;
+	result->left.j= 1.0f/scale*matrix->y.j;
+	result->forward.k= 1.0f/scale*matrix->z.i;
+	result->left.k= 1.0f/scale*matrix->z.j;
+	result->position.x= matrix->x.l;
+	result->position.y= matrix->y.l;
+	result->position.z= matrix->z.l;
+	result->scale= scale;
+	cross_product3d(&result->forward, &result->left, &result->up);
+	cross_product3d(&result->up, &result->forward, &result->left);
+	cross_product3d(&result->forward, &result->left, &result->up);
+	normalize3d(&result->forward);
+	normalize3d(&result->left);
+	normalize3d(&result->up);
+}
+
+void rasterizer_set_model_skinning(long region_index)
 {
 	bool success= true;
-	real_orientation orientations[MAXIMUM_NODES_PER_RENDER_MODEL_SECTION];
+	long count;
 	long index;
+	real_orientation orientations[40];
+	s_model_skinning_matrix const *matrices= model_skinning_get_region_matrices(global_rasterizer_state.model_skinning, region_index, &count);
 
+	match_assert(THIS_FILE, 1530, count>=0 && count<=MAXIMUM_NODES_PER_RENDER_MODEL_SECTION);
+	match_assert(THIS_FILE, 1540, count<=40);
 	for (index= 0; index<count; index++)
 	{
 		s_model_skinning_matrix const *skinning_matrix= &matrices[index];
 		real_matrix4x3 matrix;
 
-		matrix.scale= square_root(skinning_matrix->x.i*skinning_matrix->x.i + skinning_matrix->z.i*skinning_matrix->z.i + skinning_matrix->y.i*skinning_matrix->y.i);
-		if (fabsf(matrix.scale)<_real_epsilon)
-		{
-			matrix.scale= 1.0f;
-		}
-		matrix.position.x= skinning_matrix->x.l;
-		matrix.position.y= skinning_matrix->y.l;
-		matrix.position.z= skinning_matrix->z.l;
-		matrix.forward.i= 1.0f/matrix.scale*skinning_matrix->x.i;
-		matrix.left.i= 1.0f/matrix.scale*skinning_matrix->x.j;
-		matrix.forward.j= 1.0f/matrix.scale*skinning_matrix->y.i;
-		matrix.left.j= 1.0f/matrix.scale*skinning_matrix->y.j;
-		matrix.forward.k= 1.0f/matrix.scale*skinning_matrix->z.i;
-		matrix.left.k= 1.0f/matrix.scale*skinning_matrix->z.j;
-		cross_product3d(&matrix.forward, &matrix.left, &matrix.up);
-		cross_product3d(&matrix.up, &matrix.forward, &matrix.left);
-		cross_product3d(&matrix.forward, &matrix.left, &matrix.up);
-		normalize3d(&matrix.forward);
-		normalize3d(&matrix.left);
-		normalize3d(&matrix.up);
+		real_matrix4x3_from_scaled_model_skinning_matrix(&matrix, skinning_matrix);
 		matrix4x3_to_orientation(&matrix, &orientations[index]);
 	}
 
 	RASTERIZER_DX8_CALL(IDirect3DDevice8_SetVertexShaderConstant( global_d3d_device, VSH_CONSTANTS__NODEMATRIX_OFFSET, orientations, count*2));
 }
 
-void rasterizer_set_model_skinning(long region_index)
-{
-	long count;
-	s_model_skinning_matrix const *matrices= model_skinning_get_region_matrices(global_rasterizer_state.model_skinning, region_index, &count);
-
-	match_assert(THIS_FILE, 1530, count>=0 && count<=MAXIMUM_NODES_PER_RENDER_MODEL_SECTION);
-	match_assert(THIS_FILE, 1540, count<=40);
-	rasterizer_set_node_orientations(matrices, count);
-}
-
 void rasterizer_set_model_skinning_new(long model_skinning_memory_index, long region_index)
 {
+	bool success= true;
 	long count;
+	long index;
+	real_orientation orientations[40];
 	s_model_skinning const *model_skinning= (s_model_skinning const *)rasterizer_memory_get(model_skinning_memory_index);
 	s_model_skinning_matrix const *matrices= model_skinning_get_region_matrices(model_skinning, region_index, &count);
 
 	match_assert(THIS_FILE, 1632, count>=0 && count<=MAXIMUM_NODES_PER_RENDER_MODEL_SECTION);
 	match_assert(THIS_FILE, 1642, count<=40);
-	rasterizer_set_node_orientations(matrices, count);
+	for (index= 0; index<count; index++)
+	{
+		s_model_skinning_matrix const *skinning_matrix= &matrices[index];
+		real_matrix4x3 matrix;
+
+		real_matrix4x3_from_scaled_model_skinning_matrix(&matrix, skinning_matrix);
+		matrix4x3_to_orientation(&matrix, &orientations[index]);
+	}
+
+	RASTERIZER_DX8_CALL(IDirect3DDevice8_SetVertexShaderConstant( global_d3d_device, VSH_CONSTANTS__NODEMATRIX_OFFSET, orientations, count*2));
 }
 
 void rasterizer_set_model_lighting_point_light(long light_index, short point_light_index, rasterizer_model_lighting_constants *lighting_constants)
@@ -1121,10 +1155,6 @@ void rasterizer_set_model_lighting_distant_light(render_distant_light const *lig
 }
 
 void rasterizer_set_model_lighting(render_lighting const *lighting)
-{
-}
-
-void rasterizer_set_frustum_z(real z_near, real z_far)
 {
 }
 
@@ -1370,11 +1400,6 @@ void rasterizer_set_target_as_texture(short stage, short rasterizer_target, shor
 	match_vassert(THIS_FILE, 2210, false, "### multiple render targets are not supported under dx8");
 }
 
-void rasterizer_secondary_render_target_debug(rectangle2d const *bounds)
-{
-	match_vassert(THIS_FILE, 1913, false, "### multiple render targets are not supported under dx8");
-}
-
 unsigned long rasterizer_insert_fence(void)
 {
 	return 0;
@@ -1445,4 +1470,25 @@ void rasterizer_clear(long clear_flags, unsigned long color_clear, real depth_cl
 	{
 		RASTERIZER_DX8_CALL(IDirect3DDevice8_Clear(global_d3d_device, 0, NULL, flags, color_clear, depth_clear, stencil_clear));
 	}
+}
+
+void rasterizer_global_bloom_initialize_for_new_map(void)
+{
+	rasterizer_bloom_override_globals_initialize_for_new_map();
+}
+
+void rasterizer_global_bloom_enter_cinematics(bool enter)
+{
+}
+
+void rasterizer_global_bloom_set_brightness(real brightness, real overbright, real time)
+{
+}
+
+void rasterizer_global_bloom_set_cinematic_brightness(real brightness, real overbright, real time)
+{
+}
+
+void rasterizer_shadow_buffer_set_cinematic_shadow_projection(real_rectangle3d const *projected_bounds, real_rectangle2d const *frame_bounds)
+{
 }

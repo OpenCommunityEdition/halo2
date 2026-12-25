@@ -191,7 +191,6 @@ void rasterizer_profile_draw_meter(real_rectangle2d const *bounds, long meter_in
 void rasterizer_profile_pushbuffer_check(void);
 real rasterizer_profile_query_gpu_shader_time(long shader_index);
 long rasterizer_profile_query_gpu_shader_times(long maximum_count, long *shader_indices, real *milliseconds, long *occurrences, bool sort);
-void rasterizer_profile_set_shader_dirty_flag(void);
 void rasterizer_profile_stall_spin_begin(long stall_type);
 void rasterizer_profile_stall_spin_end(void);
 real rasterizer_profile_query_stall_max(long stall_type, long *occurrence);

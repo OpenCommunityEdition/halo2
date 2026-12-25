@@ -23,37 +23,3 @@ bool rasterizer_get_shader_level_of_detail(long shader_index, real screen_pixels
 
 	return true;
 }
-
-bool rasterizer_visible_section_part_build(
-	long shader_index,
-	short primitive_list_index,
-	long level_of_detail,
-	long layer_index,
-	long pass_index,
-	long user_data,
-	s_rendered_geometry *geometry)
-{
-	bool success;
-
-	render_visible_geometry_get_section((short)(user_data >> 8));
-
-	success = true;
-	geometry->geometry_type = (byte)NONE;
-	geometry->pass_implementation = NULL;
-	geometry->extern_info = NULL;
-	geometry->vertex_shader_class = 0;
-	geometry->primary_sort_key = (word)NONE;
-	geometry->secondary_sort_key = (unsigned long)NONE;
-
-	if (layer_index != _render_layer_texaccum && layer_index != _render_layer_transparent)
-	{
-		success = !TEST_BIT(shader_get_available_layers(shader_index, 0), _render_layer_texaccum);
-	}
-
-	if (layer_index == _render_layer_overlay)
-	{
-		success = false;
-	}
-
-	return success;
-}

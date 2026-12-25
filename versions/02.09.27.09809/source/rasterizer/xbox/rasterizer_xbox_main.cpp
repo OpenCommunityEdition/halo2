@@ -911,7 +911,7 @@ static void rasterizer_setup_window(rasterizer_window_begin_parameters const *pa
 		}
 		rasterizer_profile_end(_rasterizer_profile_clear);
 		IDirect3DDevice8_SetVertexData4f(global_d3d_device, 15, 0.0f, 0.5f, 1.0f, 42.0f);
-		rasterizer_submit_renderstate(D3DRS_FILLMODE, rasterizer_debug_options.wireframe ? D3DFILL_WIREFRAME : D3DFILL_SOLID);
+		rasterizer_submit_renderstate(D3DRS_FILLMODE, rasterizer_debug_options.wireframe_enabled ? D3DFILL_WIREFRAME : D3DFILL_SOLID);
 	}
 	rasterizer_shader_submit_initialize();
 	if (parameters->fog_valid)

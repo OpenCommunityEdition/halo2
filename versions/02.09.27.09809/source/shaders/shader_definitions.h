@@ -20,7 +20,7 @@
 enum
 {
 	_shader_runtime_postprocessed_bit = 0,
-	_shader_runtime_unknown1_bit,
+	_shader_runtime_invalid_bit,
 	_shader_runtime_transparent_bit
 };
 #endif
@@ -306,7 +306,7 @@ struct s_shader_definition
 	word flags;
 	tag_block parameters;
 	tag_block postprocess_definition;
-	byte unknown28[4];
+	long runtime_profile_taco;
 	tag_block predicted_resources;
 	tag_reference light_response;
 	word level_of_detail_bias;

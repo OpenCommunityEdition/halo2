@@ -66,29 +66,29 @@ static void rasterizer_visible_section_cluster_color_end(void);
 
 bool rasterizer_visible_section_part_build(long shader_index, short primitive_list_index, long level_of_detail, long layer_index, long pass_index, long user_data, s_rendered_geometry *geometry)
 {
-	short visible_index = (short)(user_data >> 8);
-	bool visible = true;
+	bool success;
 
-	render_visible_geometry_get_section(visible_index);
+	render_visible_geometry_get_section((short)(user_data >> 8));
 
+	success = true;
 	geometry->geometry_type = (byte)NONE;
 	geometry->pass_implementation = NULL;
 	geometry->extern_info = NULL;
 	geometry->vertex_shader_class = 0;
-	geometry->primary_sort_key = NONE;
-	geometry->secondary_sort_key = NONE;
+	geometry->primary_sort_key = (word)NONE;
+	geometry->secondary_sort_key = (unsigned long)NONE;
 
 	if (layer_index != _render_layer_texaccum && layer_index != _render_layer_transparent)
 	{
-		visible = !TEST_BIT(shader_get_available_layers(shader_index, 0), _render_layer_texaccum);
+		success = !TEST_BIT(shader_get_available_layers(shader_index, 0), _render_layer_texaccum);
 	}
 
 	if (layer_index == _render_layer_overlay)
 	{
-		visible = false;
+		success = false;
 	}
 
-	return visible;
+	return success;
 }
 
 void rasterizer_visible_section_part_render(long shader_index, short primitive_list_index, long level_of_detail, long layer_index, long pass_index, long user_data, s_rendered_geometry const *geometry)
@@ -129,26 +129,22 @@ void rasterizer_visible_section_part_render(long shader_index, short primitive_l
 			{
 				bitmap_data const *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, 0, bitmap_data);
 
-				switch (bitmap->format)
+				if (bitmap->format != _bitmap_format_r5g6b5 &&
+					bitmap->format != _bitmap_format_a1r5g5b5 &&
+					bitmap->format != _bitmap_format_a4r4g4b4 &&
+					bitmap->format != _bitmap_format_x8r8g8b8 &&
+					bitmap->format != _bitmap_format_a8r8g8b8 &&
+					bitmap->format != _bitmap_format_dxt1 &&
+					bitmap->format != _bitmap_format_dxt3 &&
+					bitmap->format != _bitmap_format_dxt5 &&
+					bitmap->format != _bitmap_format_y8)
 				{
-				case _bitmap_format_y8:
-				case _bitmap_format_r5g6b5:
-				case _bitmap_format_a1r5g5b5:
-				case _bitmap_format_a4r4g4b4:
-				case _bitmap_format_x8r8g8b8:
-				case _bitmap_format_a8r8g8b8:
-				case _bitmap_format_dxt1:
-				case _bitmap_format_dxt3:
-				case _bitmap_format_dxt5:
-					break;
-				default:
 					if (!warned_about_bitmap_format)
 					{
 						error(_error_silent, "### WARNING shader \"%s\" has diffuse bitmap with an incompatible format (%s) - cannot render on the PC!!", tag_get_name(shader_index), bitmap_format_get_string(bitmap->format));
 						warned_about_bitmap_format = true;
 					}
 					bitmap_group_index = NONE;
-					break;
 				}
 			}
 		}
@@ -696,18 +692,17 @@ void rasterizer_decorator_model_render(long shader_index, short primitive_list_i
 
 						if (!game_in_editor())
 						{
-							long fade_distance = permutation.get_fade_distance();
-							real fade = distance_squared3d(&render.camera.position, &position) - block_areas[fade_distance];
+							real fade = distance_squared3d(&render.camera.position, &position) - block_areas[permutation.get_fade_distance()];
 
 							if (fade > 0.0f)
 							{
-								if (fade > block_area_fractions[fade_distance])
+								if (fade > block_area_fractions[permutation.get_fade_distance()])
 								{
 									visible = false;
 								}
 								else
 								{
-									scale *= 1.0f - fade / block_area_fractions[fade_distance];
+									scale *= 1.0f - fade / block_area_fractions[permutation.get_fade_distance()];
 								}
 							}
 						}
@@ -761,18 +756,18 @@ void rasterizer_decorator_model_render(long shader_index, short primitive_list_i
 				}
 			}
 		}
-		else if (warned_about_placement)
+		else if (!warned_about_placement)
 		{
-			if (warning_countdown-- <= 0)
-			{
-				warned_about_placement = false;
-			}
+			error(_error_silent, "decorator placement %d out of range. not rendering", cache_block.get_placement_count());
+			warned_about_placement = true;
+			warning_countdown = k_decorator_placement_warning_interval;
 		}
 		else
 		{
-			error(_error_silent, "decorator placement %d out of range. not rendering", placement_index, cache_block.get_placement_count());
-			warned_about_placement = true;
-			warning_countdown = k_decorator_placement_warning_interval;
+			if (warning_countdown-- > 0)
+			{
+				warned_about_placement = false;
+			}
 		}
 	}
 

@@ -58,7 +58,9 @@ static bool light_volume_widget_ended = true;
 void rasterizer_light_volume_start(void)
 {
 	light_volume_widget_ended = true;
+#ifdef _XBOX
 	rasterizer_shader_submit_initialize();
+#endif
 }
 
 void rasterizer_light_volume_stop(void)
@@ -409,7 +411,6 @@ static void rasterizer_light_volume_aspect_compute_scale(s_light_volume const *v
 		{
 			real facing = PIN(2.0f * arccosine(facing_dot) / k_pi, 0.0f, 1.0f);
 			real threshold = aspect ? PIN(2.0f * aspect->parallel_threshold_angle / k_pi, 0.0f, 0.9999f) : 0.0f;
-			real_vector2d screen_direction;
 
 			*perpendicular_amount = PIN((facing - threshold) / (1.0f - threshold), 0.0f, 1.0f);
 			if (*perpendicular_amount > 0.0f)
@@ -424,28 +425,32 @@ static void rasterizer_light_volume_aspect_compute_scale(s_light_volume const *v
 				}
 			}
 
-			if ((*perpendicular_amount > 0.0f || show_debug) &&
-				(render_camera_project_vector_to_screen(&data->direction, &data->position, &render.projection.world_to_view, &render.projection.world_to_screen_size, true, true, &screen_direction) || show_debug))
+			if (*perpendicular_amount > 0.0f || show_debug)
 			{
-				if (screen_direction.i != 0.0f || screen_direction.j != 0.0f)
-				{
-					angle = arctangent(screen_direction.j, screen_direction.i);
-					*cos_theta = cosine(angle);
-					*sin_theta = sine(angle);
-				}
+				real_vector2d screen_direction;
 
-				if (rasterizer_debug_options.light_volume_debug)
+				if (render_camera_project_vector_to_screen(&data->direction, &data->position, &render.projection.world_to_view, &render.projection.world_to_screen_size, true, true, &screen_direction) || show_debug)
 				{
-					char string[512];
+					if (screen_direction.i != 0.0f || screen_direction.j != 0.0f)
+					{
+						angle = arctangent(screen_direction.j, screen_direction.i);
+						*cos_theta = cosine(angle);
+						*sin_theta = sine(angle);
+					}
 
-					csnzprintf(string, sizeof(string), "%.1f deg (%d/%d pix)|naspect= %2.1%%f|nfacing= %2.1%%f|nthresh= %2.1%%f",
-						angle * k_degrees_per_radian,
-						(long)screen_direction.i,
-						(long)screen_direction.j,
-						100.0f * *perpendicular_amount,
-						100.0f * facing,
-						100.0f * threshold);
-					render_debug_string_at_point(&data->position, string, global_real_argb_yellow);
+					if (rasterizer_debug_options.light_volume_debug)
+					{
+						char string[512];
+
+						csnzprintf(string, sizeof(string), "%.1f deg (%d/%d pix)|naspect= %2.1%%f|nfacing= %2.1%%f|nthresh= %2.1%%f",
+							angle * k_degrees_per_radian,
+							(long)screen_direction.i,
+							(long)screen_direction.j,
+							100.0f * *perpendicular_amount,
+							100.0f * facing,
+							100.0f * threshold);
+						render_debug_string_at_point(&data->position, string, global_real_argb_yellow);
+					}
 				}
 			}
 		}

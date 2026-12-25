@@ -29,21 +29,18 @@ void render_debug_end(void);
 void render_debug_group_begin(real_point3d const *centroid);
 void render_debug_group_end(void);
 real_argb_color const *render_debug_random_color(real_argb_color *color);
-void render_debug_line_shaded(real_point3d const *, real_point3d const *, real_argb_color const *, real_argb_color const *);
-void render_debug_triangle_outline(real_point3d const *, real_point3d const *, real_point3d const *, real_argb_color const *);
-void render_debug_quadrilateral(real_point3d const *, real_point3d const *, real_point3d const *, real_point3d const *, real_argb_color const *);
-void render_debug_triangle(real_point3d const *, real_point3d const *, real_point3d const *, real_argb_color const *);
-void render_debug_line(real_point3d const *, real_point3d const *, real_argb_color const *);
-void render_debug_vector(real_point3d const *, real_vector3d const *, real, real_argb_color const *);
 real_argb_color const *render_debug_unique_color(long index, real_argb_color *color);
+void render_debug_vertex(real_point3d const *position, real size, real_argb_color const *color);
+void render_debug_vector(real_point3d const *position, real_vector3d const *forward, real length, real_argb_color const *color);
+void render_debug_line(real_point3d const *position0, real_point3d const *position1, real_argb_color const *color);
+void render_debug_line_shaded(real_point3d const *position0, real_point3d const *position1, real_argb_color const *color0, real_argb_color const *color1);
+void render_debug_triangle(real_point3d const *position0, real_point3d const *position1, real_point3d const *position2, real_argb_color const *color);
+void render_debug_triangle_outline(real_point3d const *position0, real_point3d const *position1, real_point3d const *position2, real_argb_color const *color);
+void render_debug_quadrilateral(real_point3d const *position0, real_point3d const *position1, real_point3d const *position2, real_point3d const *position3, real_argb_color const *color);
+void render_debug_quadrilateral_outline(real_point3d const *position0, real_point3d const *position1, real_point3d const *position2, real_point3d const *position3, real_argb_color const *color);
+void render_debug_polygon(real_point3d const *positions, long count, real_argb_color const *color);
+void render_debug_polygon_outline(real_point3d const *positions, long count, real_argb_color const *color);
+void render_debug_comment(char const *text, real_point3d const *position, real_argb_color const *color);
 void render_debug_spray(void (*collision_proc)(collision_result *, void *), long collision_flags, long x_count, long y_count, void *context);
-void render_debug_polygon(real_point3d const *points, long point_count, real_argb_color const *color);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-void render_debug_vertex(real_point3d const *, real, real_argb_color const *);
-void render_debug_quadrilateral_outline(real_point3d const *, real_point3d const *, real_point3d const *, real_point3d const *, real_argb_color const *);
-void render_debug_polygon_outline(real_point3d const *, long, real_argb_color const *);
-void render_debug_comment(char const *, real_point3d const *, real_argb_color const *);
 
 #endif // __RENDER_DEBUG_H__

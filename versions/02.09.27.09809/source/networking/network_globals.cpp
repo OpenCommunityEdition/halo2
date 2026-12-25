@@ -256,8 +256,10 @@ void network_initialize()
 				transport_register_transition_functions(NULL, online_transport_shutdown, NULL, NULL);
 				player_configuration_cache_initialize();
 				network_storage_initialize();
+#ifdef _XBOX
 				voice_initialize();
 				online_lsp_initialize();
+#endif
 
 				status_lines_initialize(&g_network_memory_status_line, &g_network_status_memory, 1);
 				status_lines_initialize(&g_network_link_status_line, &g_network_status_link, 1);
@@ -302,7 +304,9 @@ void network_dispose()
 
 		network_connectivity_model_dispose();
 		network_storage_dispose();
+#ifdef _XBOX
 		online_lsp_dispose();
+#endif
 		online_dispose();
 		network_bandwidth_dispose();
 		network_leaderboard_destory();
@@ -358,14 +362,18 @@ void network_update()
 		network_session_interface_update();
 		network_simulation_update();
 		online_update();
+#ifdef _XBOX
 		voice_update();
+#endif
 		network_leaderboard_update();
 		player_configuration_cache_update();
 		network_storage_queue_update();
 		network_automation_observer_update();
 		data_mine_update();
 		network_webstats_update();
+#ifdef _XBOX
 		test_telnet_update();
+#endif
 		network_test();
 		network_verify();
 		network_time_lock(false);
@@ -1268,6 +1276,7 @@ static bool network_status_display_build_observer_string(char *buffer, long buff
 			(real)transmission_bps / (real)k_kilo);
 	}
 
+#ifdef _XBOX
 	{
 		char voice_status[256];
 		if (voice_build_status_string(voice_status, sizeof(voice_status), multiline))
@@ -1275,6 +1284,7 @@ static bool network_status_display_build_observer_string(char *buffer, long buff
 			csnzappendf(buffer, buffer_length, "%s", voice_status);
 		}
 	}
+#endif
 
 	for (observer_index = 0; observer_index < k_network_maximum_channels; observer_index++)
 	{

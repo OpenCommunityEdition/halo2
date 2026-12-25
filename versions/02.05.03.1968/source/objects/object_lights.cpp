@@ -143,12 +143,6 @@ lights_game_globals_definition *lights_game_globals;
 
 /* ---------- inline code */
 
-inline void shade_vector2d(real_vector2d const *v0, real_vector2d const *v1, real_vector2d const *v2, real s, real t, real_vector2d *result)
-{
-	result->i = shade_scalar(v0->i, v1->i, v2->i, s, t);
-	result->j = shade_scalar(v0->j, v1->j, v2->j, s, t);
-}
-
 inline bool sample_lightmap(structure_cluster const *cluster, structure_cluster_data const *cluster_data, structure_lightmap_section const *lightmap_section, structure_lightmap_section_data const *lightmap_section_data, bitmap_data const *bitmap, long triangle_index, real s, real t, real_rgb_color *lightmap_sample, real *fake_sun)
 {
 	bool sampled = true;

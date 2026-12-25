@@ -11,7 +11,6 @@
 #include "objects/lights.h"
 #include "physics/collision_bsp_definitions.h"
 #include "scenario/scenario.h"
-#include "scenario/scenario_definitions.h"
 #include "scenario/scenario_lights.h"
 #include "structures/structure_bsp_definitions.h"
 #include "tag_files/tag_groups.h"

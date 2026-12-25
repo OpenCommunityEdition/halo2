@@ -112,6 +112,12 @@ enum
 
 struct structure_lightmap_section;
 struct structure_lightmap_section_data;
+union real_rgb_color;
+
+#ifdef TAG_BUILD
+struct enum_definition;
+struct tag_struct_definition;
+#endif
 
 /* ---------- types */
 
@@ -324,6 +330,19 @@ struct geometry_vertex_buffer_interface
 	bool (*vertex_buffer_lock)(rasterizer_vertex_buffer *vertex_buffer, long first_vertex_index, long vertex_count, void **data, long *data_size);
 	bool (*vertex_buffer_unlock)(rasterizer_vertex_buffer *vertex_buffer);
 };
+
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+extern enum_definition global_geometry_classification_enum_definition;
+extern tag_block_definition global_geometry_material_block;
+extern tag_block_definition global_geometry_section_raw_vertex_block;
+extern tag_struct_definition global_geometry_section_struct;
+extern tag_struct_definition global_geometry_section_info_struct;
+extern tag_struct_definition global_geometry_point_data_struct;
+extern tag_struct_definition global_geometry_isq_info_struct;
+extern tag_struct_definition global_geometry_block_info_struct;
+#endif
 
 /* ---------- prototypes */
 

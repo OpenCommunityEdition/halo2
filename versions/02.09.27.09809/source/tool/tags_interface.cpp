@@ -56,6 +56,19 @@ typedef std::multimap<long, tag_notify_proxy> tag_notify_map_type;
 
 typedef std::set<std::pair<long, long> > pending_tag_notification_set_type;
 
+/* goes from the first to the last of a pair of iterators */
+struct tag_notify_iterator
+{
+	tag_notify_iterator(std::pair<tag_notify_map_type::iterator, tag_notify_map_type::iterator> const &range) :
+		current(range.first),
+		last(range.second)
+	{
+	}
+
+	tag_notify_map_type::iterator current;
+	tag_notify_map_type::iterator last;
+};
+
 /* ---------- prototypes */
 
 static void send_tag_notification(long tag_index, long message);
@@ -135,13 +148,13 @@ static void send_tag_notification(long tag_index, long message)
 	}
 	else
 	{
-		std::pair<tag_notify_map_type::iterator, tag_notify_map_type::iterator> range = tag_notify_map.equal_range(tag_index);
+		tag_notify_iterator i(tag_notify_map.equal_range(tag_index));
 
-		while (range.first != range.second)
+		while (i.current != i.last)
 		{
-			tag_notify_map_type::iterator i = range.first++;
+			tag_notify_map_type::iterator current = i.current++;
 
-			i->second.notify(i->second.user_data, tag_index, message);
+			current->second.notify(current->second.user_data, tag_index, message);
 		}
 	}
 }
@@ -153,7 +166,7 @@ void tags_interface::tag_reload(long tag_index)
 		if (::tag_reload(tag_get_group_tag(tag_index), tag_get_name(tag_index)) != NONE)
 		{
 			tag_update_modification_date(tag_index);
-			modified_tag_set.erase(tag_index);
+			tag_set_modified(tag_index, false);
 			send_tag_notification(tag_index, _tag_notify_reloaded);
 		}
 		else
@@ -313,7 +326,7 @@ bool tags_interface::tag_save(long tag_index, char const *name)
 			if (saved)
 			{
 				tag_update_modification_date(tag_index);
-				modified_tag_set.erase(tag_index);
+				tag_set_modified(tag_index, false);
 				send_tag_notification(tag_index, _tag_notify_saved);
 			}
 		}
@@ -358,8 +371,7 @@ void tags_interface::tag_fetch(long tag_index)
 			if (duplicate_recursive_tag_block_elements(held_block, root_block))
 			{
 				tag_block_delete_all_elements(&old_block);
-				modified_tag_set.insert(tag_index);
-				send_tag_notification(tag_index, _tag_notify_modified);
+				tag_set_modified(tag_index, true);
 			}
 			else
 			{

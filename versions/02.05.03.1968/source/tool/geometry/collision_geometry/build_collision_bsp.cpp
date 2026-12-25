@@ -121,7 +121,7 @@ struct collision_bsp_engineer_s
 
 	collision_geometry &geometry;
 	array_template<leaf_s> leaves;
-	array_template<long> overlapping_surface_flags; // the surfaces that are in an error report already
+	array_template<unsigned long> overlapping_surface_flags; // the surfaces that are in an error report already
 };
 
 /* ---------- code */

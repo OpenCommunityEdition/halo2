@@ -45,8 +45,8 @@ struct s_multiplayer_game_config
 
 void multiplayer_game_hopper_file_build_default(s_multiplayer_game_config *config_file);
 static bool game_hopper_file_build_default_file(c_network_storage_item_interface *interface_item);
-bool write_hopper_configuration_to_utility_drive(s_multiplayer_game_config *config_file);
-void build_hopper_file_reference(s_file_reference *file_reference);
+static bool write_hopper_configuration_to_utility_drive(s_multiplayer_game_config *config_file);
+static void build_hopper_file_reference(s_file_reference *file_reference);
 static bool game_hopper_file_build_local_file(c_network_storage_item_interface *interface_item);
 bool multiplayer_game_hopper_file_read_hopper_configuration(e_network_game_hopper hopper_index, c_hopper_configuration *hopper_configuration);
 void multiplayer_game_hopper_file_calculate_hopper_status_for_all_hoppers(void);
@@ -1046,7 +1046,7 @@ static bool game_hopper_file_build_default_file(c_network_storage_item_interface
 	return success;
 }
 
-bool write_hopper_configuration_to_utility_drive(s_multiplayer_game_config *config_file)
+static bool write_hopper_configuration_to_utility_drive(s_multiplayer_game_config *config_file)
 {
 #ifdef _XBOX
 	s_file_reference file_reference;
@@ -1087,7 +1087,7 @@ bool write_hopper_configuration_to_utility_drive(s_multiplayer_game_config *conf
 #endif
 }
 
-void build_hopper_file_reference(s_file_reference *file_reference)
+static void build_hopper_file_reference(s_file_reference *file_reference)
 {
 #ifdef _XBOX
 	match_assert(THIS_FILE, 1465, file_reference);

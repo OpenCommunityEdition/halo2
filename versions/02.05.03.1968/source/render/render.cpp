@@ -246,7 +246,7 @@ static void render_player_window(render_window *window)
 				render_mirror.leaf_index,
 				false,
 				&window_frustum_bounds,
-				_rasterizer_target_render_secondary,
+				_rasterizer_window_target_render_secondary,
 				NONE,
 				CHAR_MAX,
 				visible_sky_model,
@@ -301,7 +301,7 @@ static void render_player_window(render_window *window)
 		leaf_index,
 		lost_camera,
 		&window_frustum_bounds,
-		_rasterizer_target_render_primary,
+		_rasterizer_window_target_render_primary,
 		window->user_index,
 		window->window_index,
 		visible_sky_model,
@@ -607,7 +607,7 @@ static void render_nonplayer_window(render_window *window)
 	csmemset(&parameters, 0, sizeof(parameters));
 	parameters.camera = window->rasterizer_camera;
 	render_camera_build_projection(&parameters.camera, NULL, &parameters.projection);
-	parameters.rasterizer_target = _rasterizer_target_render_primary;
+	parameters.rasterizer_target = _rasterizer_window_target_render_primary;
 	if (window->window_type == _render_window_type_console)
 	{
 		parameters.clear_mode = _rasterizer_window_clear_none;
@@ -655,7 +655,7 @@ void render_frame_pregame(render_window const *window)
 	render_camera_build_projection(&render.camera, NULL, &render.projection);
 	rasterizer_parameters.camera = window->rasterizer_camera;
 	render_camera_build_projection(&rasterizer_parameters.camera, NULL, &rasterizer_parameters.projection);
-	rasterizer_parameters.rasterizer_target = _rasterizer_target_render_primary;
+	rasterizer_parameters.rasterizer_target = _rasterizer_window_target_render_primary;
 	rasterizer_parameters.clear_mode = _rasterizer_window_clear_color;
 	rasterizer_parameters.clear_color = *global_real_rgb_black;
 	rasterizer_window_begin(&rasterizer_parameters);
@@ -744,7 +744,7 @@ void render_blank_frame(char const *text, real_rgb_color const *background_color
 	rasterizer_frame_begin(&parameters);
 
 	csmemset(&rasterizer_parameters, 0, sizeof(rasterizer_parameters));
-	rasterizer_parameters.rasterizer_target = _rasterizer_target_render_primary;
+	rasterizer_parameters.rasterizer_target = _rasterizer_window_target_render_primary;
 	rasterizer_parameters.clear_mode = _rasterizer_window_clear_color;
 	rasterizer_parameters.clear_color = !background_color ? *global_real_rgb_black : *background_color;
 	render_camera_build(&rasterizer_parameters.camera, NULL, NULL);

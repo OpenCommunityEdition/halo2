@@ -68,17 +68,13 @@ struct render_mirror
 	long leaf_index;
 };
 
-/* ---------- forward declarations */
-
-struct observer_result;
-
 /* ---------- prototypes */
 
-void render_view_compute_arrangement(long, point2d *);
-void render_view_compute_placement(long, long, point2d const *, point2d *, point2d *);
+void render_view_compute_arrangement(long view_count, point2d *out_view_array_size);
+void render_view_compute_placement(long view_index, long view_count, point2d const *view_array_size, point2d *out_view_location, point2d *out_view_size);
 void render_view_compute_bounds(point2d const *view_array_size, point2d const *view_location, point2d const *view_size, rectangle2d *out_viewport_bounds, rectangle2d *out_window_bounds);
 void render_view_compute_fullscreen_bounds(rectangle2d *viewport_bounds, rectangle2d *window_bounds);
-void render_camera_build(render_camera *, observer_result const *, real_matrix4x3 const *);
+void render_camera_build(render_camera *camera, observer_result const *observer, real_matrix4x3 const *transform);
 void render_camera_mirror(render_camera const *camera, render_mirror const *mirror, render_camera *result);
 bool render_camera_build_viewport_frustum_bounds(render_camera const *camera, real_rectangle2d *frustum_bounds);
 bool render_camera_build_clipped_frustum_bounds(render_camera const *camera, real_rectangle2d const *clip, real_rectangle2d *frustum_bounds);

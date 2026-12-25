@@ -74,13 +74,11 @@ struct s_font_drawing_globals
 {
 	font_id current_font;
 	unsigned long current_flags;
-	e_text_style current_style;
-	e_text_justification current_justification;
+	short current_style;                             /* e_text_style */
+	short current_justification;                     /* e_text_justification */
 	real_argb_color current_color;
 	bool has_shadow_color;
 	real_argb_color current_shadow_color;
-	draw_character_permutation_proc permutation_proc;
-	void *permutation_context;
 	short tab_stop_count;
 	short tab_stops[k_maximum_number_of_tab_stops];
 	short initial_indent;

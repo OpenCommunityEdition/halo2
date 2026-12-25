@@ -4,7 +4,11 @@
 #include <stdlib.h>
 #include <string.h>
 #include "cseries/cseries_platform.h"
+#ifdef _XBOX
 #include <xbdm.h>
+#else
+#include <imagehlp.h>
+#endif
 
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
@@ -33,6 +37,16 @@ enum
 /* ---------- macros */
 
 #define THIS_FILE "\\prophets\\source\\cseries\\stack_walk_windows.cpp"
+
+#ifdef _XBOX
+#define STACK_WALK_ERROR_PRIORITY _error_delayed
+#else
+#define STACK_WALK_ERROR_PRIORITY _error_log
+
+/* The original has __TIMESTAMP__ here. */
+#define CODE_MAP_FILENAME ".\\bin\\tooldebug.map"
+#define CODE_MAP_TIMESTAMP "Thu May  1 10:20:01 2003"
+#endif
 
 /* ---------- types */
 
@@ -111,6 +125,9 @@ void stack_walk_initialize(void)
 {
 	csmemset(&stack_walk_globals, 0, sizeof(stack_walk_globals));
 	initialize_section_table();
+#ifndef _XBOX
+	load_symbol_table(CODE_MAP_FILENAME, &stack_walk_globals.symbol_table, CODE_MAP_TIMESTAMP);
+#endif
 }
 
 void stack_walk_dispose(void)
@@ -148,24 +165,38 @@ static void stack_walk_with_context_internal(FILE *stream, short levels_to_ignor
 {
 	unsigned long frame_number;
 
+#ifndef _XBOX
+	CONTEXT current_context;
+
+	if (!context)
+	{
+		csmemset(&current_context, 0, sizeof(current_context));
+		current_context.ContextFlags = CONTEXT_FULL;
+		if (GetThreadContext(GetCurrentThread(), &current_context))
+		{
+			context = &current_context;
+		}
+	}
+#endif
+
 	if (stack_walk_globals.symbol_table_loaded)
 	{
 		if (stack_walk_globals.symbol_table_load_notfound)
 		{
-			error(_error_delayed, "beginning stack walk (code map '%s' not found)", stack_walk_globals.symbol_table_filename);
+			error(STACK_WALK_ERROR_PRIORITY, "beginning stack walk (code map '%s' not found)", stack_walk_globals.symbol_table_filename);
 		}
 		else if (stack_walk_globals.symbol_table_load_failure)
 		{
-			error(_error_delayed, "beginning stack walk (code map '%s' failed to load successfully)", stack_walk_globals.symbol_table_filename);
+			error(STACK_WALK_ERROR_PRIORITY, "beginning stack walk (code map '%s' failed to load successfully)", stack_walk_globals.symbol_table_filename);
 		}
 		else
 		{
-			error(_error_delayed, "beginning stack walk using code map '%s' (%d symbols)", stack_walk_globals.symbol_table_filename, stack_walk_globals.symbol_table.number_of_symbols);
+			error(STACK_WALK_ERROR_PRIORITY, "beginning stack walk using code map '%s' (%d symbols)", stack_walk_globals.symbol_table_filename, stack_walk_globals.symbol_table.number_of_symbols);
 		}
 	}
 	else
 	{
-		error(_error_delayed, "beginning stack walk (no code map available)");
+		error(STACK_WALK_ERROR_PRIORITY, "beginning stack walk (no code map available)");
 	}
 
 	if (!context)
@@ -195,9 +226,9 @@ void stack_walk_print(FILE *stream, CONTEXT *context, long levels_to_walk, unsig
 		unsigned long b2 = (instruction >> 16) & 0xFF;
 		unsigned long b3 = (instruction >> 24) & 0xFF;
 
-		error(_error_delayed, "EAX: 0x%08lX  EBX: 0x%08lX  ECX: 0x%08lX  EDX: 0x%08lX", context->Eax, context->Ebx, context->Ecx, context->Edx);
-		error(_error_delayed, "EDI: 0x%08lX  ESI: 0x%08lX  EBP: 0x%08lX  ESP: 0x%08lX", context->Edi, context->Esi, context->Ebp, context->Esp);
-		error(_error_delayed, "EIP: 0x%08lX, %02lX %02lX %02lX %02lX %s", context->Eip, b0, b1, b2, b3, symbol_name_from_address(context->Eip, &stack_walk_globals.symbol_table, NULL));
+		error(STACK_WALK_ERROR_PRIORITY, "EAX: 0x%08lX  EBX: 0x%08lX  ECX: 0x%08lX  EDX: 0x%08lX", context->Eax, context->Ebx, context->Ecx, context->Edx);
+		error(STACK_WALK_ERROR_PRIORITY, "EDI: 0x%08lX  ESI: 0x%08lX  EBP: 0x%08lX  ESP: 0x%08lX", context->Edi, context->Esi, context->Ebp, context->Esp);
+		error(STACK_WALK_ERROR_PRIORITY, "EIP: 0x%08lX, %02lX %02lX %02lX %02lX %s", context->Eip, b0, b1, b2, b3, symbol_name_from_address(context->Eip, &stack_walk_globals.symbol_table, NULL));
 	}
 
 	for (long i = levels_to_walk - 1; i >= 0; i--)
@@ -210,7 +241,7 @@ void stack_walk_print(FILE *stream, CONTEXT *context, long levels_to_walk, unsig
 
 		if (!stream)
 		{
-			error(_error_delayed, "%08lX %s", code_addresses[i], symbol_name);
+			error(STACK_WALK_ERROR_PRIORITY, "%08lX %s", code_addresses[i], symbol_name);
 		}
 		else
 		{
@@ -234,7 +265,7 @@ bool load_symbol_table(char *filename, debug_symbol_table *symbol_table, char *t
 	file_ptr = fopen(filename, "r");
 	if (!file_ptr)
 	{
-		error(_error_delayed, "code map file '%s' not found", filename);
+		error(STACK_WALK_ERROR_PRIORITY, "code map file '%s' not found", filename);
 		stack_walk_globals.symbol_table_load_notfound = true;
 		success = false;
 	}
@@ -281,6 +312,7 @@ bool load_symbol_table(char *filename, debug_symbol_table *symbol_table, char *t
 					break;
 				}
 
+#ifdef _XBOX
 				char const *delimiters = " \t\n\r";
 				char *tok;
 				char *end_str = NULL;
@@ -315,7 +347,7 @@ bool load_symbol_table(char *filename, debug_symbol_table *symbol_table, char *t
 						{
 							if (section_reference_table.map_section_count <= 0)
 							{
-								error(_error_delayed, "ran out of space for map_section=>section map");
+								error(STACK_WALK_ERROR_PRIORITY, "ran out of space for map_section=>section map");
 								success = false;
 							}
 							break;
@@ -391,6 +423,7 @@ bool load_symbol_table(char *filename, debug_symbol_table *symbol_table, char *t
 
 				/* also when no section of the executable had the name */
 				success = true;
+#endif
 			}
 			else
 			{
@@ -400,7 +433,7 @@ bool load_symbol_table(char *filename, debug_symbol_table *symbol_table, char *t
 
 		if (!success)
 		{
-			error(_error_delayed, "map file appears corrupt");
+			error(STACK_WALK_ERROR_PRIORITY, "map file appears corrupt");
 		}
 
 		if (success)
@@ -600,12 +633,12 @@ bool load_symbol_table(char *filename, debug_symbol_table *symbol_table, char *t
 
 			if (out_of_memory)
 			{
-				error(_error_delayed, "could not allocate enough memory for code map file", filename);
+				error(STACK_WALK_ERROR_PRIORITY, "could not allocate enough memory for code map file", filename);
 				free_symbol_table(symbol_table);
 			}
 			else if (map_file_corrupt)
 			{
-				error(_error_delayed, "### ERROR code map file '%s' appears corrupt", filename);
+				error(STACK_WALK_ERROR_PRIORITY, "### ERROR code map file '%s' appears corrupt", filename);
 				free_symbol_table(symbol_table);
 			}
 			else
@@ -732,6 +765,8 @@ unsigned long base_address_from_symbol_name(char const *name, debug_symbol_table
 static bool initialize_section_table(void)
 {
 	bool success = false;
+
+#ifdef _XBOX
 	PDM_WALK_MODULES walk_mod = NULL;
 	DMN_MODLOAD mod_load;
 
@@ -771,6 +806,44 @@ static bool initialize_section_table(void)
 	}
 
 	DmCloseLoadedModules(walk_mod);
+#else
+	HMODULE module = GetModuleHandle(NULL);
+	IMAGE_NT_HEADERS *nt_headers = ImageNtHeader(module);
+	IMAGE_SECTION_HEADER *section_headers = (IMAGE_SECTION_HEADER *)(nt_headers + 1);
+	long section_count = nt_headers->FileHeader.NumberOfSections;
+
+	section_reference_table.map_section_to_section_indices = (long *)debug_malloc(section_count * sizeof(long), 0, THIS_FILE, 1014, NULL, NULL, NULL);
+	if (section_reference_table.map_section_to_section_indices)
+	{
+		long map_section_index;
+
+		csmemset(section_reference_table.map_section_to_section_indices, NONE, section_count * sizeof(long));
+		section_reference_table.map_section_count = section_count;
+
+		for (map_section_index = 0; map_section_index < section_count; map_section_index++)
+		{
+			long section_index = section_reference_table.section_count++;
+
+			section_reference_table.sections = (s_section_reference *)debug_realloc(section_reference_table.sections, section_reference_table.section_count * sizeof(s_section_reference), 0, THIS_FILE, 1029, NULL, NULL, NULL);
+			if (section_reference_table.sections)
+			{
+				s_section_reference *section_reference = &section_reference_table.sections[section_index];
+
+				csmemset(section_reference->name, 0, sizeof(section_reference->name));
+				strncpy(section_reference->name, (char const *)section_headers[map_section_index].Name, sizeof(section_headers[map_section_index].Name));
+				section_reference->name[sizeof(section_reference->name) - 1] = '\0';
+				section_reference->base_address = (unsigned long)module + section_headers[map_section_index].VirtualAddress;
+				section_reference_table.map_section_to_section_indices[map_section_index] = map_section_index;
+			}
+			else
+			{
+				break;
+			}
+		}
+
+		success = map_section_index == section_count;
+	}
+#endif
 
 	if (!success)
 	{
@@ -847,7 +920,11 @@ static void walk_stack(unsigned long *routine_addresses, unsigned long number_of
 
 static bool is_valid_ebp(void)
 {
+#ifdef _XBOX
 	return ((unsigned long)current_ebp & 3) == 0 && current_ebp >= old_ebp;
+#else
+	return ((unsigned long)current_ebp & 3) == 0 && current_ebp >= old_ebp && (unsigned long)current_ebp <= 0x80000000;
+#endif
 }
 
 static unsigned long walk_up(void)

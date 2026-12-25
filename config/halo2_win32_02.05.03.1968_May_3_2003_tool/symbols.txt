@@ -1518,3 +1518,10 @@ _k_full_circle = 0x00C15DA0 profile_render.obj size:0x4
 _k_half_circle = 0x00C15DA4 profile_render.obj size:0x4
 _k_quarter_circle = 0x00C15DA8 profile_render.obj size:0x4
 _k_eighth_circle = 0x00C15DAC profile_render.obj size:0x4
+# stack_walk_windows.obj
+_current_ebp = 0x00864210 stack_walk_windows.obj size:0x4
+_old_ebp = 0x00864214 stack_walk_windows.obj size:0x4
+_stack_walk_globals = 0x00864218 stack_walk_windows.obj size:0x114
+_section_reference_table = 0x0086432C stack_walk_windows.obj size:0x10
+_stack_frame_valid = 0x0086433C stack_walk_windows.obj size:0x1
+?symbol_buffer@?1??symbol_name_from_address@@YAPADKPAUdebug_symbol_table@@PAJ@Z@4PADA = 0x00864340 stack_walk_windows.obj size:0x4000

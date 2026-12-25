@@ -18,15 +18,18 @@ enum e_widget_type
 {
 	_widget_type_screen = 0,
 	_widget_type_list,
+	_widget_type_table_view,
 	_widget_type_list_item,
+	_widget_type_table_view_list_row,
+	_widget_type_table_view_list_cell,
 	_widget_type_button,
 	_widget_type_group,
 	_widget_type_tab_view,
 	_widget_type_text,
+	_widget_type_callout,
 	_widget_type_model,
 	_widget_type_bitmap,
-	_widget_type_hud,
-	_widget_type_player,
+	_widget_type_shape,
 	k_number_of_widget_types
 };
 
@@ -57,23 +60,12 @@ enum e_widget_animation_loop_mode
 	_widget_animation_loop_mode_bounce
 };
 
-enum
-{
-	k_maximum_player_widgets_per_screen = 16
-};
-
 /* ---------- forward declarations */
 
 enum e_user_interface_channel;
-enum e_window_index;
-class c_bitmap_widget;
-class c_hud_widget;
-class c_model_widget;
-class c_player_widget;
-class c_player_widget_representation;
 class c_screen_widget;
-class c_text_widget;
 class c_user_interface_text;
+struct s_event_record;
 
 /* ---------- types */
 
@@ -86,7 +78,6 @@ struct s_animation_keyframe_reference
 
 struct s_widget_animation
 {
-	e_widget_animation_state state;
 	s_animation_keyframe_reference *keyframes;
 	short number_of_keyframes;
 	short current_keyframe_index;
@@ -94,7 +85,6 @@ struct s_widget_animation
 	short flags;
 	long delay_milliseconds;
 	e_widget_animation_loop_mode loop_mode;
-	long start_time;
 	long delayed_start_time;
 	long period_milliseconds;
 	real_point3d current_position;
@@ -110,51 +100,47 @@ public:
 	virtual void dispose();
 	virtual void update();
 	virtual void render(rectangle2d const *window_bounds);
-	virtual void set_current_animation_recursive(s_widget_animation const *animation);
 	virtual long get_intro_animation_delay_milliseconds();
+	virtual void set_string(wchar_t *string);
 	virtual void transfer_focus_to_child(c_user_interface_widget *child);
-	virtual void transfer_focus_to_next_sibling();
-	virtual void transfer_focus_to_previous_sibling();
 	virtual bool handle_event(s_event_record *event);
 	virtual e_user_interface_channel get_channel();
-	virtual e_window_index get_render_window();
 	virtual void received_focus();
 	virtual void lost_focus();
-	virtual c_user_interface_text *get_text() = 0;
+	virtual void set_driving_controllers_recursive(short controller_mask);
+
+	virtual c_user_interface_text *get_text()
+	{
+		match_assert("..\\..\\source\\interface\\user_interface_internal.h", 217, !"override this function in your subclass");
+		return NULL;
+	}
+
 	virtual bool should_render();
+	virtual real get_render_alpha();
 
 	void add_child_widget(c_user_interface_widget *child);
 	void animate(unsigned long current_time);
 	bool can_determine_channel();
 	bool can_handle_events();
-	void delete_all_children();
 	void get_animation(short animation_index, e_widget_animation_state state, s_widget_animation *animation);
 	c_user_interface_widget *get_deepest_focused_child();
 	long get_new_serialization_id();
-	c_screen_widget *get_parent_screen();
+	rectangle2d *get_projected_bounds(rectangle2d const *window_bounds, rectangle2d *projected_bounds);
 	real_rectangle2d *get_real_projected_bounds(rectangle2d const *window_bounds, real_rectangle2d *projected_bounds);
-	real_rectangle2d *get_real_unprojected_bounds(real_rectangle2d *unprojected_bounds);
-	real get_render_alpha();
 	real get_rendered_depth();
 	rectangle2d *get_unprojected_bounds(rectangle2d *unprojected_bounds);
 	c_user_interface_widget *get_widget_from_serialization_id(long serialization_id);
 	bool has_focus();
 	void remove_one_child(c_user_interface_widget *child);
-	void set_bounds(rectangle2d const *new_bounds);
+	void set_bounds(rectangle2d *new_bounds);
 	void set_current_animation(s_widget_animation const *animation);
 	void set_current_animation_from_tag_recursive(e_widget_animation_state state);
-	void set_driving_controllers_recursive(short controller_mask);
+	void set_current_animation_recursive(s_widget_animation const *animation);
 	void set_focus(bool focus);
-	void set_nth_widget_of_type_visible(e_widget_type type, short n, bool visible);
-	c_bitmap_widget *try_and_get_nth_bitmap_widget(long n);
-	c_hud_widget *try_and_get_nth_hud_widget(long n);
-	c_model_widget *try_and_get_nth_model_widget(long n);
-	c_player_widget *try_and_get_nth_player_widget(long n);
-	c_text_widget *try_and_get_nth_text_widget(long n);
+	void transfer_focus_to_next_sibling();
+	void transfer_focus_to_previous_sibling();
 	c_user_interface_widget *try_and_get_nth_widget_of_type(e_widget_type type, short n, bool recursive);
-	void update_player_widgets(c_player_widget_representation const *representations, long player_count);
 	bool widget_animation_delay_in_effect();
-	bool widget_has_other_interface_overlayed();
 
 	bool allocated()
 	{
@@ -181,43 +167,19 @@ public:
 		*position = m_current_animation.current_position;
 	}
 
-	bool get_current_animation_transitioning()
+	short get_animation_index()
 	{
-		return get_current_animation_transitioning_out() || get_current_animation_transitioning_in();
+		return m_animation_index;
 	}
 
 	bool get_current_animation_transitioning_in()
 	{
-		return TEST_BIT(m_current_animation.flags, _widget_animation_transitioning_in_bit) ? true : false;
+		return TEST_BIT(m_current_animation.flags, _widget_animation_transitioning_in_bit);
 	}
 
 	bool get_current_animation_transitioning_out()
 	{
-		return TEST_BIT(m_current_animation.flags, _widget_animation_transitioning_out_bit) ? true : false;
-	}
-
-	e_controller_index get_first_responding_controller()
-	{
-		if (TEST_BIT(get_controller_mask(), _controller0))
-		{
-			return _controller0;
-		}
-		else if (TEST_BIT(get_controller_mask(), _controller1))
-		{
-			return _controller1;
-		}
-		else if (TEST_BIT(get_controller_mask(), _controller2))
-		{
-			return _controller2;
-		}
-		else if (TEST_BIT(get_controller_mask(), _controller3))
-		{
-			return _controller3;
-		}
-		else
-		{
-			return k_no_controller;
-		}
+		return TEST_BIT(m_current_animation.flags, _widget_animation_transitioning_out_bit);
 	}
 
 	c_user_interface_widget *get_focused_child()
@@ -248,14 +210,23 @@ public:
 		return m_parent;
 	}
 
+	c_screen_widget *get_parent_screen()
+	{
+		c_user_interface_widget *parent;
+		for (parent = get_parent(); parent != NULL && parent->get_type() != _widget_type_screen; parent = parent->get_parent())
+		{
+		}
+		return (c_screen_widget *)parent;
+	}
+
 	c_user_interface_widget *get_previous()
 	{
 		return m_previous;
 	}
 
-	short get_render_depth_bias()
+	e_window_index get_render_window()
 	{
-		return m_render_depth_bias;
+		return m_render_window;
 	}
 
 	long get_serialization_id()
@@ -263,9 +234,14 @@ public:
 		return m_serialization_id;
 	}
 
-	long get_tag_block_index() const
+	short get_sibling_index()
 	{
-		return m_tag_block_index;
+		short index = 0;
+		for (c_user_interface_widget *sibling = get_previous(); sibling != NULL; sibling = sibling->get_previous())
+		{
+			index++;
+		}
+		return index;
 	}
 
 	c_user_interface_widget *get_tail_linked_widget()
@@ -275,11 +251,6 @@ public:
 		{
 		}
 		return tail;
-	}
-
-	real_rgb_color get_tint_color()
-	{
-		return m_tint_color;
 	}
 
 	e_widget_type get_type()
@@ -312,16 +283,6 @@ public:
 		m_parent = parent;
 	}
 
-	void set_render_depth_bias(short render_depth_bias)
-	{
-		m_render_depth_bias = render_depth_bias;
-	}
-
-	void set_tag_block_index(short tag_block_index)
-	{
-		m_tag_block_index = tag_block_index;
-	}
-
 	void set_tint_color(real_rgb_color tint_color)
 	{
 		m_tint_color = tint_color;
@@ -334,8 +295,8 @@ public:
 
 protected:
 	e_widget_type m_type;
+	e_window_index m_render_window;
 	short m_controller_mask;
-	short m_tag_block_index;
 	long m_serialization_id;
 	c_user_interface_widget *m_parent;
 	c_user_interface_widget *m_children;
@@ -345,17 +306,9 @@ protected:
 	real_rgb_color m_tint_color;
 	s_widget_animation m_current_animation;
 	short m_animation_index;
-	short m_render_depth_bias;
 	bool m_allocated;
 	bool m_enabled;
 	bool m_visible;
 };
-
-/* ---------- inline functions */
-
-inline bool c_user_interface_widget::widget_animation_delay_in_effect(void)
-{
-	return (unsigned long)m_current_animation.delayed_start_time > user_interface_milliseconds();
-}
 
 #endif // __USER_INTERFACE_WIDGET_H__

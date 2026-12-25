@@ -11,51 +11,28 @@
 #include "math/real_math.h"
 #include "tag_files/tag_groups.h"
 
-/* ---------- forward declarations */
-
-enum e_player_character_type;
-struct s_emblem_info;
-struct s_player_appearance;
-
 /* ---------- types */
 
-struct s_ui_model_scene_reference
+struct s_model_block_reference
 {
 	unsigned long flags;
 	short animation_index;
 	short intro_animation_delay_milliseconds;
-	short render_depth_bias;
-	short unknownA;
-	tag_block objects;             /* s_ui_model_scene_name_reference */
-	tag_block lights;              /* s_ui_model_scene_name_reference */
-	real_vector3d camera_offset_scale;
-	real_point3d camera_position;
-	real fov_degrees;
-	rectangle2d bounds;
-	byte unknown40[0xC];
+	byte unknown8[0x24];
 };
 
 class c_model_widget : public c_user_interface_widget
 {
 public:
-	c_model_widget(s_ui_model_scene_reference *tag_block);
-	virtual void initialize();
+	c_model_widget(s_model_block_reference *tag_block);
+	virtual void update();
 	virtual void render(rectangle2d const *window_bounds);
 	virtual long get_intro_animation_delay_milliseconds();
 
-	virtual c_user_interface_text *get_text()
-	{
-		return NULL;
-	}
-
-	void set_appearance(s_player_appearance const *appearance, e_player_character_type character_type);
-	void set_biped_animation_state_by_name(string_id seat_name);
-
-private:
-	void set_object_base_change_color_by_index(long color_index, real_rgb_color const *color);
-	void set_object_emblem_info(s_emblem_info const *emblem_info);
-
-	s_ui_model_scene_reference *m_tag_block;
+protected:
+	s_model_block_reference *m_tag_block;
+	long unknown70;
+	real_point3d unknown74;
 };
 
 #endif // __USER_INTERFACE_MODEL_BLOCK_H__

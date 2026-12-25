@@ -497,50 +497,34 @@ struct s_screen_widget_setup_parameters
 
 typedef e_saved_game_dialog_result (*t_saved_game_dialog_update_callback)(unsigned long context_data, string_id *out_title, real *out_progress, e_saved_game_file_error *out_error);
 
-struct s_user_interface_shared_globals
+struct s_shape_group_reference
 {
-	byte unknown0[0x48];
-	short incremental_text_update_period_milliseconds;
-	short incremental_text_block_character;
-	real callout_text_scale;
-	real_argb_color progress_bar_color;
+	tag_block shapes;              /* s_shape_block_reference */
+};
+
+struct s_user_interface_tag_globals
+{
+	tag_block screen_widgets;      /* tag_reference */
+	byte unknownC[0x138];
+	tag_block screen_animations;   /* s_widget_animation_definition */
+	tag_block shape_groups;        /* s_shape_group_reference */
+	byte unknown15C[0xC];
+	tag_block list_item_skins;     /* tag_reference */
+	byte unknown174[0x144];
+	real overlayed_interface_alpha_modifier;
+	short full_screen_header_text_font;
+	short dialog_header_text_font;
+	real_argb_color header_text_color;
+	rectangle2d full_screen_header_text_bounds;
+	rectangle2d dialog_header_text_bounds;
+	byte unknown2E0[0x10];
+	rectangle2d full_screen_button_key_text_bounds;
+	rectangle2d dialog_button_key_text_bounds;
+	byte unknown300[0xC];
+	real_argb_color focused_text_color;
 	real near_clip_plane_distance;
 	real projection_plane_distance;
 	real far_clip_plane_distance;
-	real_argb_color overlayed_interface_color;
-	byte unknown7C[0xC];
-	/* s_ui_error_category */
-	tag_block error_categories;
-	tag_reference sounds[16];
-	tag_reference global_bitmaps;
-	tag_reference global_text_strings;
-	/* s_widget_animation_definition */
-	tag_block screen_animations;
-	/* s_shape_group_reference */
-	tag_block shape_groups;
-	byte unknown130[0x8];
-	/* tag_reference */
-	tag_block list_item_skins;
-	tag_reference button_key_type_strings;
-	tag_reference game_type_strings;
-	byte unknown150[0x8];
-	/* s_skill_level_rank_definition */
-	tag_block skill_level_ranks;
-	short full_screen_header_text_font;
-	short large_dialog_header_text_font;
-	short half_dialog_header_text_font;
-	short quarter_dialog_header_text_font;
-	real_argb_color default_text_color;
-	rectangle2d full_screen_header_text_bounds;
-	rectangle2d full_screen_button_key_text_bounds;
-	rectangle2d large_dialog_header_text_bounds;
-	rectangle2d large_dialog_button_key_text_bounds;
-	rectangle2d half_dialog_header_text_bounds;
-	rectangle2d half_dialog_button_key_text_bounds;
-	rectangle2d quarter_dialog_header_text_bounds;
-	rectangle2d quarter_dialog_button_key_text_bounds;
-	tag_reference main_menu_music;
-	long main_menu_music_fade_time_milliseconds;
 };
 
 /* ---------- prototypes */
@@ -565,8 +549,9 @@ void user_interface_go_back(e_user_interface_channel channel_type, e_window_inde
 long user_interface_locate_tag(e_screen_id screen_id);
 void user_interface_dispose_screen(c_screen_widget *screen);
 void user_interface_dispose_screen_internal(c_screen_widget *screen);
-s_user_interface_tag_globals const *user_interface_tag_globals_try_and_get();
-s_list_item_skin_definition const *user_interface_get_list_item_skin(short skin_index);
+s_user_interface_tag_globals *user_interface_tag_globals_get();
+s_user_interface_tag_globals *user_interface_tag_globals_try_and_get();
+s_list_item_skin_definition *user_interface_get_list_item_skin(short skin_index);
 void user_interface_enter_game_shell(long entry_point);
 void user_interface_load_postgame_stats();
 void user_interface_end_variant_editing();
@@ -579,6 +564,7 @@ s_animation_keyframe_reference *user_interface_globals_get_gameshell_background_
 c_user_interface_widget *user_interface_globals_get_focused_widget(e_user_interface_channel channel_index, e_window_index window_index);
 void user_interface_globals_set_focused_widget(e_user_interface_channel channel_index, e_window_index window_index, c_user_interface_widget *widget);
 void user_interface_dispose_all_active_ui();
+bool user_interface_overlayed_elements_present(e_window_index window_index);
 void user_interface_play_sound(e_user_interface_sound_effect sound_effect);
 
 /* ---------- globals */
@@ -594,12 +580,10 @@ void user_interface_unload_tags(void);
 void user_interface_update_tag_globals(void);
 c_user_interface_process *user_interface_get_active_process(e_window_index);
 void user_interface_sign_in_controller(char);
-s_user_interface_tag_globals *user_interface_tag_globals_get(void);
 void user_interface_online_logon(void);
 void user_interface_online_logout_one_controller(char);
 void user_interface_online_logout_everyone(void);
 bool user_interface_online_connection_active(void);
 e_online_logon_result user_interface_get_online_logon_progress(void);
-bool user_interface_overlayed_elements_present(e_window_index);
 
 #endif // __USER_INTERFACE_H__

@@ -8,7 +8,6 @@
 #include "input/controllers.h"
 #include "math/color_math.h"
 #include "math/integer_math.h"
-#include "memory/static_arrays.h"
 #include "text/draw_string.h"
 #include "text/font_group.h"
 #include "text/unicode.h"
@@ -24,68 +23,22 @@ enum e_user_interface_text_flags
 
 /* ---------- classes */
 
+/* The string belongs to somebody else. */
 class c_user_interface_text
 {
 public:
-	static int const k_ui_text_max_tab_stops = 8;
-
 	c_user_interface_text();
 	virtual ~c_user_interface_text();
-	virtual void set_string(wchar_t const *new_string) = 0;
-	virtual wchar_t const *get_string() = 0;
 
-	void initialize(
-		wchar_t const *initial_string,
-		short unused_buffer_size,
-		font_id font,
-		real_rgb_color const *color,
-		short flags,
-		e_text_style style,
-		e_text_justification justification,
-		e_controller_index controller_index);
-	void render(
-		rectangle2d const *text_rect,
-		rectangle2d const *clip_rect,
-		real depth,
-		real alpha,
-		rectangle2d const *window_bounds);
-	void compute_caret_bounds(
-		rectangle2d const *text_rect,
-		real depth,
-		rectangle2d const *window_bounds,
-		short caret_position_characters,
-		rectangle2d *out_caret_bounds);
-	void compute_text_bounds(
-		rectangle2d const *text_rect,
-		real depth,
-		rectangle2d const *window_bounds,
-		rectangle2d *out_text_bounds);
-	void set_tab_stops(short const *tab_stops, long tab_stop_count);
+	void initialize(wchar_t *initial_string, short unused_buffer_size, font_id font, real_rgb_color *color, short flags, short style, short justification, char controller_index);
+	void set_string(wchar_t const *new_string);
+	void render(rectangle2d const *text_rect, rectangle2d const *clip_rect, real depth, real alpha, rectangle2d const *window_bounds);
 	real get_percent_of_text_being_rendered();
-
-	bool get_rendering_incrementally()
-	{
-		return m_rendered_length >= 0;
-	}
+	static wchar_t *parse_string(wchar_t *string);
 
 	void begin_rendering_incrementally()
 	{
 		m_rendered_length = 0;
-	}
-
-	void string_updated()
-	{
-		wchar_t const *string = get_string();
-		m_actual_length = (short)ustrlen(string);
-		if (get_rendering_incrementally())
-		{
-			begin_rendering_incrementally();
-		}
-	}
-
-	font_id get_font()
-	{
-		return m_font;
 	}
 
 	void set_font(font_id font)
@@ -93,34 +46,9 @@ public:
 		m_font = font;
 	}
 
-	real_rgb_color get_color()
-	{
-		return m_color;
-	}
-
 	void set_color(real_rgb_color *color)
 	{
 		m_color = *color;
-	}
-
-	short get_flags()
-	{
-		return m_flags;
-	}
-
-	void set_flags(short flags)
-	{
-		m_flags = flags;
-	}
-
-	void set_pulsate(bool pulsate)
-	{
-		SET_FLAG(m_flags, _user_interface_text_pulse_bit, pulsate);
-	}
-
-	void set_render_uppercase(bool render_uppercase)
-	{
-		SET_FLAG(m_flags, _user_interface_text_render_uppercase_bit, render_uppercase);
 	}
 
 	void set_scale(real scale)
@@ -129,75 +57,18 @@ public:
 	}
 
 protected:
-	void compute_bounds_internal(
-		rectangle2d const *text_rect,
-		real depth,
-		rectangle2d const *window_bounds,
-		short caret_position_characters,
-		rectangle2d *out_caret_bounds,
-		rectangle2d *out_text_bounds);
-
+	wchar_t const *m_string;
 	font_id m_font;
 	real_rgb_color m_color;
 	short m_flags;
 	short m_format_flags;
-	e_text_style m_style;
-	e_text_justification m_justification;
+	short m_style;
+	short m_justification;
 	real m_scale;
-	e_controller_index m_controller_index;
-	short m_tab_stops[k_ui_text_max_tab_stops];
-	long m_tab_stop_count;
+	char m_controller_index;
 	short m_rendered_length;
 	short m_actual_length;
 	unsigned long m_last_rendered_time;
-};
-
-class c_normal_user_interface_text : public c_user_interface_text
-{
-public:
-	c_normal_user_interface_text() :
-		c_user_interface_text(),
-		m_string()
-	{
-	}
-
-	virtual void set_string(wchar_t const *string)
-	{
-		m_string.set(string);
-		string_updated();
-	}
-
-	virtual wchar_t const *get_string()
-	{
-		return m_string.get_string();
-	}
-
-private:
-	c_static_wchar_string<256> m_string;
-};
-
-class c_small_user_interface_text : public c_user_interface_text
-{
-public:
-	c_small_user_interface_text() :
-		c_user_interface_text(),
-		m_string()
-	{
-	}
-
-	virtual void set_string(wchar_t const *string)
-	{
-		m_string.set(string);
-		string_updated();
-	}
-
-	virtual wchar_t const *get_string()
-	{
-		return m_string.get_string();
-	}
-
-private:
-	c_static_wchar_string<32> m_string;
 };
 
 /* ---------- prototypes */

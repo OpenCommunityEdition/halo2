@@ -2,7 +2,6 @@
 
 #include "cseries/cseries.h"
 #include "ai/actor_moving.h"
-#include "ai/actor_type_definitions.h"
 #include "ai/actor_type_grunt.h"
 #include "ai/actor_types.h"
 #include "ai/actors.h"

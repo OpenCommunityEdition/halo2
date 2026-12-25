@@ -1,7 +1,6 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "ai/actor_type_definitions.h"
 #include "ai/actor_type_flood.h"
 #include "ai/actor_types.h"
 #include "ai/behavior.h"

@@ -439,9 +439,9 @@ bool source_control_connect(bool connect)
 	return !connect || (!g_source_depot_offline && g_source_depot_lock_count > 0);
 }
 
-bool source_control_reconnect(void)
+void source_control_reconnect(void)
 {
-	return source_control_connect(true);
+	source_control_connect(true);
 }
 
 static void source_depot_flags_from_vars(ISDVars *vars, unsigned long *flags)
@@ -491,6 +491,14 @@ static void source_depot_path_from_vars(ISDVars *vars, s_source_control_path *pa
 	csstrnlwr(path->path, sizeof(path->path));
 }
 
+static void source_depot_depot_path_from_vars(ISDVars *vars, CAtlString *depot_path)
+{
+	char const *value;
+
+	vars->GetVar("depotFile", &value, NULL, NULL);
+	*depot_path = value;
+}
+
 /* "where": the path of a file in the depot */
 class c_source_depot_where_user : public c_source_depot_user
 {
@@ -509,10 +517,7 @@ public:
 	{
 		if (m_depot_path)
 		{
-			char const *value;
-
-			vars->GetVar("depotFile", &value, NULL, NULL);
-			*m_depot_path = value;
+			source_depot_depot_path_from_vars(vars, m_depot_path);
 		}
 
 		return S_OK;

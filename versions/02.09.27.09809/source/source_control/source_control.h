@@ -72,7 +72,7 @@ bool source_control_checkin_files(array_template<s_source_control_path> const *p
 
 /* what only blam has */
 void source_control_clear_error(void);
-bool source_control_reconnect(void);
+void source_control_reconnect(void);
 bool source_control_update_files(array_template<s_source_control_path> const *paths);
 bool source_control_add_files(array_template<s_source_control_path> const *paths);
 bool source_control_checkin_and_checkout_files(array_template<s_source_control_path> const *paths);

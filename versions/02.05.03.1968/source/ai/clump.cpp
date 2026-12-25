@@ -465,8 +465,8 @@ long new_clump(real_point3d *origin, short team_index)
 		clump->active = true;
 		clump->refresh_timer = 0;
 		clump->last_active_time = game_time_get();
-		clump->state = _clump_state_idle;
-		clump->state_timer = game_time_get();
+		clump->behavior_state = _clump_state_idle;
+		clump->behavior_state_timer = game_time_get();
 		clump->last_joint_behavior_time = NONE;
 		for (c = 0; c < k_clump_behavior_check_timer_count; c++)
 		{
@@ -1373,8 +1373,8 @@ void clump_reset_state(long clump_index)
 {
 	clump_datum *clump = clump_get(clump_index);
 
-	clump->state = _clump_state_idle;
-	clump->state_timer = 0;
+	clump->behavior_state = _clump_state_idle;
+	clump->behavior_state_timer = 0;
 }
 
 void clump_update_state(long clump_index)
@@ -1426,12 +1426,12 @@ void clump_update_state(long clump_index)
 	}
 	if (new_state == NONE)
 	{
-		new_state = global_clump_states[clump->state].next_state(clump_index, marray, carray);
+		new_state = global_clump_states[clump->behavior_state].next_state(clump_index, marray, carray);
 	}
-	if (new_state != NONE && new_state != clump->state)
+	if (new_state != NONE && new_state != clump->behavior_state)
 	{
-		clump->state_timer = game_time_get();
-		clump->state = new_state;
+		clump->behavior_state_timer = game_time_get();
+		clump->behavior_state = new_state;
 	}
 	profile_exit(ai_clump_update_state_section);
 }
@@ -1450,7 +1450,7 @@ short clump_state_postcombat_next_state(long clump_index, real *member_state_arr
 {
 	clump_datum *clump = clump_get(clump_index);
 
-	if (game_time_get() - clump->state_timer > 4 * TICKS_PER_SECOND)
+	if (game_time_get() - clump->behavior_state_timer > 4 * TICKS_PER_SECOND)
 	{
 		return _clump_state_idle;
 	}
@@ -1461,7 +1461,7 @@ short clump_state_regroup_next_state(long clump_index, real *member_state_array,
 {
 	clump_datum *clump = clump_get(clump_index);
 
-	if (game_time_get() - clump->state_timer > 3 * TICKS_PER_SECOND)
+	if (game_time_get() - clump->behavior_state_timer > 3 * TICKS_PER_SECOND)
 	{
 		return _clump_state_idle;
 	}
@@ -1472,7 +1472,7 @@ short clump_state_searching_next_state(long clump_index, real *member_state_arra
 {
 	clump_datum *clump = clump_get(clump_index);
 
-	if (game_time_get() - clump->state_timer > 8 * TICKS_PER_SECOND)
+	if (game_time_get() - clump->behavior_state_timer > 8 * TICKS_PER_SECOND)
 	{
 		return _clump_state_regroup;
 	}
@@ -1482,11 +1482,11 @@ short clump_state_searching_next_state(long clump_index, real *member_state_arra
 bool clump_state_searching_override(long clump_index, real *member_state_array, real *cumulative_state_array)
 {
 	clump_datum *clump = clump_get(clump_index);
-	bool result = clump->state > _clump_state_searching && cumulative_state_array[_prop_class_inspected_orphan] > 0.0;
+	bool result = clump->behavior_state > _clump_state_searching && cumulative_state_array[_prop_class_inspected_orphan] > 0.0;
 
 	if (result)
 	{
-		clump->state_timer = game_time_get();
+		clump->behavior_state_timer = game_time_get();
 	}
 	return result;
 }

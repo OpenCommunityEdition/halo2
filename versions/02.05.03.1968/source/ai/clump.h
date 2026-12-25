@@ -66,8 +66,8 @@ struct clump_datum
 	bool active;
 	short refresh_timer;
 	long last_active_time;
-	short state;
-	long state_timer;
+	short behavior_state;
+	long behavior_state_timer;
 	long last_grenade_throw_time;
 	long grenade_throw_actor_index;
 	long grenade_throw_request_time;

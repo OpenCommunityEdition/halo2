@@ -283,7 +283,7 @@ void compute_basis_from_normal(real_vector3d const *normal, real_matrix3x3 *basi
 void jittered_vector_by_degrees(real_vector3d const *vector, real degrees, real_vector3d *jittered_vector)
 {
 	real u = real_random();
-	real yaw = real_random() * _full_circle - _pi;
+	real yaw = (real_random() * _full_circle - _pi);
 	real_matrix3x3 basis;
 	real_euler_angles2d angles;
 	real_vector3d local_vector;

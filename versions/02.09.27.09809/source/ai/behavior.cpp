@@ -8958,7 +8958,7 @@ short coverme_investigate_get_impulse(long actor_index, behavior_state *new_data
 						if (other_view != NULL && other_view->pursuit_location.type == _pursuit_location_target)
 						{
 							real distance = distance3d(&actor->input.position.body_position, &other_actor->input.position.body_position);
-							if (4.0f > distance)
+							if (distance < 4.0f)
 							{
 								if (actor_executing(iterator.index, _coverfriend_behavior))
 								{
@@ -11303,7 +11303,7 @@ long behavior_vehicle_activate(long actor_index, behavior_state *state)
 					error(_error_silent, "AI ERROR: Tried to initiate vehicle behavior without initialized data!");
 					if (ai_debug.naimad_spew)
 					{
-						match_assert(BEHAVIOR_VEHICLE_INL, 0x454, false);
+						match_assert(BEHAVIOR_VEHICLE_INL, 1110, false);
 					}
 				}
 #endif
@@ -11358,7 +11358,7 @@ long behavior_vehicle_activate(long actor_index, behavior_state *state)
 	}
 	if (valid)
 	{
-		match_assert(BEHAVIOR_VEHICLE_INL, 0x4a8, jindex != NONE);
+		match_assert(BEHAVIOR_VEHICLE_INL, 1194, jindex != NONE);
 		actor_path_clear(actor_index);
 		state->joint.vehicle.ticks = 0;
 	}
@@ -12021,7 +12021,7 @@ void actor_handle_vehicle_entry(long actor_index, long vehicle_index)
 				}
 				else
 				{
-					match_assert(BEHAVIOR_VEHICLE_INL, 0x7f6, actor->meta.unit_index != NONE);
+					match_assert(BEHAVIOR_VEHICLE_INL, 2042, actor->meta.unit_index != NONE);
 					unit_datum *unit = unit_get(actor->meta.unit_index);
 					unit_datum *parent_unit = unit_get(unit->object.parent_object_index);
 					struct unit_definition *unit_definition = unit_definition_get(parent_unit->definition_index);
@@ -12150,7 +12150,7 @@ void actor_handle_vehicle_exit(long actor_index, long vehicle_index, short seat_
 		{
 			actor->meta.prevehicle_squad_index = NONE;
 		}
-		match_assert(BEHAVIOR_VEHICLE_INL, 0x8a5, object_get_type(vehicle_index) == _object_type_vehicle);
+		match_assert(BEHAVIOR_VEHICLE_INL, 2223, object_get_type(vehicle_index) == _object_type_vehicle);
 		actor->memory.recent_vehicle_index = vehicle_index;
 		actor->memory.recent_seat_index = seat_index;
 		actor->memory.recent_vehicle_exit_ticks = (short)game_seconds_integer_to_ticks(15);
@@ -12978,7 +12978,7 @@ short behavior_perch_get_desire(long actor_index)
 		if (cover_properties != NULL)
 		{
 			prop_ref_datum *pref = prop_ref_get(actor->target.target_prop_index);
-			if (pref->status >= _prop_status_acknowledged && pref->status <= _prop_status_becoming_orphaned && cover_properties->proximity_self_preserve > 2.0f * pref->distance)
+			if (pref->status >= _prop_status_acknowledged && pref->status <= _prop_status_becoming_orphaned && 2.0f * cover_properties->proximity_self_preserve > pref->distance)
 			{
 				result = _desire_important;
 			}

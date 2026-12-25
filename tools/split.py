@@ -271,11 +271,13 @@ class Splitter:
     def handlers(self):
         """The exception handlers of our functions, which are static too: see link_names in tools/cl.py."""
         result = []
+        starts = sorted({s.address + self.delta for s in self.symbols if s.function} | {self.text.end})
         for s in self.symbols:
             if s.function and self.ours(s) and self.text.va <= s.address + self.delta < self.text.end:
                 # Near its start, after setting up the frame if it has one: `push -1; push handler; mov eax, fs:[0]`, or with the
                 # last one first.
-                code = self.xbe.read(s.address + self.delta, 44)
+                following = starts[bisect.bisect_right(starts, s.address + self.delta)]
+                code = self.xbe.read(s.address + self.delta, min(44, following - s.address - self.delta))
                 frame = code.find(b"\x6A\xFF\x68", 0, 36)
                 if frame >= 0 and (code[frame + 7:frame + 9] == b"\x64\xA1" or
                                    frame >= 6 and code[frame - 6:frame] == b"\x64\xA1\0\0\0\0"):

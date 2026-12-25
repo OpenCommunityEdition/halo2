@@ -229,6 +229,7 @@ public:
 
 	void assert_portals_valid() const;
 	void assert_clusters_valid() const;
+	void assert_render_bsp_valid(bool finished) const;
 
 private:
 	/* structure_builder.cpp */

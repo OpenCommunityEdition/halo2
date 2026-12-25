@@ -939,3 +939,7 @@ void structure_builder::assert_portals_valid() const
 void structure_builder::assert_clusters_valid() const
 {
 }
+
+void structure_builder::assert_render_bsp_valid(bool finished) const
+{
+}

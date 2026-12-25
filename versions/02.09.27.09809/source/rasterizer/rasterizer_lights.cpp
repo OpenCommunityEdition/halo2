@@ -469,6 +469,7 @@ void rasterizer_light_end(void)
 	match_assert(THIS_FILE, 834, global_rasterizer_state.light.valid);
 
 	global_rasterizer_state.light.valid = false;
+#ifdef _XBOX
 	rasterizer_submit_renderstate(D3DRS_STENCILENABLE, FALSE);
 
 	if (stencilshadow_control.scissor_enable)
@@ -476,6 +477,7 @@ void rasterizer_light_end(void)
 		D3DDevice::SetScissors(0, FALSE, NULL);
 		rasterizer_set_z_clipping(false, 0.0f, 0.0f);
 	}
+#endif
 
 	rasterizer_set_target(global_rasterizer_state.rasterizer_target, 0, true);
 }

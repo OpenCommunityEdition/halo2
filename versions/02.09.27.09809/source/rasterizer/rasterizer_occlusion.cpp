@@ -232,6 +232,7 @@ void rasterizer_occlusion_update_visibility_test_results(
 				{
 					if (occlusion->valid_for_this_frame_flag)
 					{
+#ifdef _XBOX
 						bool done= false;
 						bool success= true;
 						long visible_pixel_count= 0;
@@ -369,6 +370,7 @@ void rasterizer_occlusion_update_visibility_test_results(
 						{
 							occlusion->persistent_occlusion= 0;
 						}
+#endif
 					}
 					else
 					{
@@ -611,6 +613,7 @@ void rasterizer_occlusion_iterate(
 				{
 					if (submit_visibility_tests)
 					{
+#ifdef _XBOX
 						long d3d_visibility_test_index= occlusion_index * k_rasterizer_occlusion_d3d_visibility_test_frame_count + test_frame;
 						bool skip_submit= false;
 						HRESULT hresult= D3D_OK;
@@ -732,6 +735,7 @@ void rasterizer_occlusion_iterate(
 								}
 							}
 						}
+#endif
 					}
 					else
 					{

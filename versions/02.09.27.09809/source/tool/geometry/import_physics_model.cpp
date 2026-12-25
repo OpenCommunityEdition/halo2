@@ -139,7 +139,7 @@ private:
 /* ---------- prototypes */
 
 static bool region_name_greater_than(void const *a, void const *b, void const *user_data);
-static bool parse_region_and_permutation(char const *material, char *permutation_name, unsigned long permutation_name_size, char *region_name, unsigned long region_name_size);
+static bool parse_region_and_permutation(char const *material, char *region_name, unsigned long region_name_size, char *permutation_name, unsigned long permutation_name_size);
 static long get_motion_type_for_shape(hkShape const *shape);
 static void mark_connected_nodes(s_physics_model_definition *physics_model, unsigned long *connected_nodes_bit_vector, long node_index);
 
@@ -168,7 +168,7 @@ static bool region_name_greater_than(void const *a, void const *b, void const *u
 	return strcmp(string_id_get_string_const(region_a->name), string_id_get_string_const(region_b->name)) > 0;
 }
 
-static bool parse_region_and_permutation(char const *material, char *permutation_name, unsigned long permutation_name_size, char *region_name, unsigned long region_name_size)
+static bool parse_region_and_permutation(char const *material, char *region_name, unsigned long region_name_size, char *permutation_name, unsigned long permutation_name_size)
 {
 	char const *source = material;
 	char permutation_buffer[k_maximum_intermediate_material_name_length + 1];
@@ -213,8 +213,8 @@ static bool parse_region_and_permutation(char const *material, char *permutation
 	}
 	*region = 0;
 
-	csstrnzcpy(permutation_name, permutation_buffer[0] ? permutation_buffer : "default", permutation_name_size);
 	csstrnzcpy(region_name, region_buffer[0] ? region_buffer : "default", region_name_size);
+	csstrnzcpy(permutation_name, permutation_buffer[0] ? permutation_buffer : "default", permutation_name_size);
 
 	return true;
 }

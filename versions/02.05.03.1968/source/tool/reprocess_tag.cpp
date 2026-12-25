@@ -63,7 +63,7 @@ void verify_tag_files(char **arguments)
 				tag_file_index_iterator_new(&iterator, index, group->group_tag, NULL, false);
 				while (tag_file_index_iterator_next(&iterator, &file))
 				{
-					long tag_index = tag_load(file.group_tag, file.name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_optional_bit) | FLAG(_tag_load_without_children_bit));
+					long tag_index = tag_load(file.group_tag, file.name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
 
 					if (tag_index == NONE)
 					{

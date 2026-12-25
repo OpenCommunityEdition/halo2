@@ -208,7 +208,7 @@ void dump_tag_table(char **arguments)
 				tag_file_index_iterator_new(&iterator, index, tag_proc->group_tag, NULL, false);
 				while (tag_file_index_iterator_next(&iterator, &index_file))
 				{
-					long tag_index = tag_load(index_file.group_tag, index_file.name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_optional_bit) | FLAG(_tag_load_without_children_bit) | FLAG(_tag_load_byte_swap_bit));
+					long tag_index = tag_load(index_file.group_tag, index_file.name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit) | FLAG(_tag_load_accept_corrupt_data_bit));
 
 					if (tag_index != NONE)
 					{

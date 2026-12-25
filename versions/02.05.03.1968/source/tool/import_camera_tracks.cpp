@@ -47,7 +47,7 @@ static void import_camera_track_from_intermediate_animation(char const *source_n
 	csstrnzcat(tag_name, "\\", sizeof(tag_name));
 	csstrnzcat(tag_name, animation->name, sizeof(tag_name));
 
-	tag_index = tag_load(CAMERA_TRACK_TAG, tag_name, FLAG(_tag_load_optional_bit) | FLAG(_tag_load_without_children_bit));
+	tag_index = tag_load(CAMERA_TRACK_TAG, tag_name, FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
 	if (tag_index != NONE)
 	{
 		s_camera_track_definition *camera_track = (s_camera_track_definition *)tag_get(CAMERA_TRACK_TAG, tag_index);

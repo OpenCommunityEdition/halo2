@@ -385,7 +385,7 @@ static bool fix_tag_convert_old_version(long group_tag, long temporary_group_tag
 		{
 			renamed = true;
 
-			*old_tag_index = tag_load(temporary_group_tag, name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_optional_bit) | FLAG(_tag_load_without_children_bit) | FLAG(_tag_load_byte_swap_bit));
+			*old_tag_index = tag_load(temporary_group_tag, name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit) | FLAG(_tag_load_accept_corrupt_data_bit));
 			if (*old_tag_index == NONE)
 			{
 				char old_file_name[k_maximum_filename_length];
@@ -981,7 +981,7 @@ void fix_tags(char **arguments)
 				switch (fix->mode)
 				{
 				case _tag_fix_load:
-					tag_index = tag_load(file.group_tag, file.name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_optional_bit) | FLAG(_tag_load_without_children_bit) | FLAG(_tag_load_byte_swap_bit));
+					tag_index = tag_load(file.group_tag, file.name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit) | FLAG(_tag_load_accept_corrupt_data_bit));
 					success = tag_index != NONE;
 					break;
 

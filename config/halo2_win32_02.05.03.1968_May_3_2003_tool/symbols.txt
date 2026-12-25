@@ -1420,3 +1420,6 @@ _file_last_cd_drive_name = 0x007D4E88 files_windows.obj size:0x4
 # weather_particle_systems.obj
 _weather_particle_system_globals = 0x00B98EB0 weather_particle_systems.obj size:0x274
 outside 0x00B99124 weather_particle_systems.obj _weather_particle_system_globals +0x274 in ?weather_particle_systems_initialize_for_new_map@@YAXXZ
+
+# cheats.obj
+?cheat@@3Ucheat_globals@@A = 0x00B98140 cheats.obj size:0xC

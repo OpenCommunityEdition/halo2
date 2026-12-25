@@ -1132,15 +1132,17 @@ bool area_effect_damages_object(long object_index, damage_data *damage_data)
 		{
 			real_vector3d x_axis;
 			real_vector3d y_axis;
-			real_vector3d z_axis;
-			long ray_number;
 			bool blocked = true;
 
-			vector_from_points3d(&damage_data->epicenter, &object->object.bounding_sphere_center, &z_axis);
-			normalize3d(perpendicular3d(&z_axis, &x_axis));
-			normalize3d(cross_product3d(&z_axis, &x_axis, &y_axis));
+			{
+				real_vector3d z_axis;
 
-			for (ray_number = 0; ray_number < NUMBER_OF_AREA_OF_EFFECT_CORE_RAYS; ray_number++)
+				vector_from_points3d(&damage_data->epicenter, &object->object.bounding_sphere_center, &z_axis);
+				normalize3d(perpendicular3d(&z_axis, &x_axis));
+				normalize3d(cross_product3d(&z_axis, &x_axis, &y_axis));
+			}
+
+			for (long ray_number = 0; ray_number < NUMBER_OF_AREA_OF_EFFECT_CORE_RAYS; ray_number++)
 			{
 				real_vector3d offset;
 				real_point3d offset_point;
@@ -1923,7 +1925,7 @@ static void object_damage_body(long object_index, short region_index, short node
 		{
 			real body_vitality = object_get_actual_body_vitality(object_index, false);
 
-			if (damage_wrapper->get_body_destroyed_threshold() < 0.0f && body_vitality < damage_wrapper->get_body_destroyed_threshold())
+			if (damage_wrapper->get_body_destroyed_threshold() < 0.0f && damage_wrapper->get_body_destroyed_threshold() > body_vitality)
 			{
 				object_destroy(object_index);
 				*being_damaged_flags |= FLAG(_object_being_damaged_body_depleted_bit) | FLAG(_object_being_damaged_body_destroyed_bit);
@@ -2185,11 +2187,11 @@ static void object_damage_shield(long object_index, c_damage_resistance_wrapper 
 		{
 			if (object->object.shield_vitality < 0.0f)
 			{
-				real excess_damage = -object->object.shield_vitality * maximum_shield_vitality;
+				real excess_damage = (-object->object.shield_vitality) * maximum_shield_vitality;
 
 				if (excess_damage > 0.0f && damage_modifier > _real_epsilon)
 				{
-					total_damage += 1.0f / damage_modifier * excess_damage;
+					total_damage += (1.0f / damage_modifier) * excess_damage;
 				}
 
 				object->object.shield_vitality = 0.0f;

@@ -12,12 +12,20 @@ enum
 	NUMBER_OF_TAG_FILES_XBOX_SYNCHRONIZE_FLAGS
 };
 
+/* ---------- forward declarations */
+
+struct s_tag_file_index_builder;
+
 /* ---------- prototypes */
 
 void tag_files_xbox_load_index_file(void);
 void tag_files_xbox_unload_index_file(void);
 char const *tag_files_xbox_long_name_to_short_name(unsigned long group_tag, char const *long_name);
 bool tag_files_xbox_synchronize_xbox_with_pc(unsigned long flags);
+#ifndef _XBOX
+bool tag_files_xbox_synchronize_xbox_with_pc_custom(unsigned long flags, s_tag_file_index_builder *index_builder);
+void xsync_get_directory(char *directory);
+#endif
 void tag_files_xbox_reload_changed_tags(void);
 
 #endif // __TAG_FILES_XBOX_H__

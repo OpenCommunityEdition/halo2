@@ -1071,7 +1071,7 @@ static bool join_clan_leave_current_clan_first_callback(e_controller_index contr
 
 void terminate_clan_membership_for_self_and_accept_clan_request_callback(c_screen_xbox_live_task_progress_dialog *dialog)
 {
-	match_assert(THIS_FILE, 1308, dialog!=NULL);
+	match_assert(THIS_FILE, 1276, dialog!=NULL);
 
 	long online_task_index = dialog->get_task_index();
 	bool done = false;

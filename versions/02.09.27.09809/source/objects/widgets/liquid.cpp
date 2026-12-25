@@ -12,6 +12,7 @@
 #include "objects/widgets/liquid.h"
 #include "objects/widgets/liquid_definitions.h"
 #include "rasterizer/rasterizer_liquid.h"
+#include "render/render_debug.h"
 #include "render/render_objects.h"
 #include "render/render_submit.h"
 #include "saved_games/game_state_allocation.h"
@@ -140,7 +141,11 @@ long liquid_new(long liquid_definition_index, long object_index)
 								distance += 1000.0f;
 							}
 
-							if (weapon_liquid->last_attached_time >= time && !warned_about_multiple_projectiles)
+#ifdef DEBUG
+							render_debug_line(false, &weapon_liquid->target, &object_get(weapon_liquid->object_index)->object.bounding_sphere_center, global_real_argb_white);
+#endif
+
+							if (time <= weapon_liquid->last_attached_time && !warned_about_multiple_projectiles)
 							{
 								match_vwarn(THIS_FILE, 180, false, "liquid attached to multiple projectiles!");
 								warned_about_multiple_projectiles = true;

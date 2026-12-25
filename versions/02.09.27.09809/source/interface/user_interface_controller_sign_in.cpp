@@ -75,9 +75,9 @@ void c_controller_sign_in_setup::set_player_profile(long player_profile_index)
 
 void c_controller_sign_in_setup::set_player_profile_explicit(s_player_profile *profile, long player_profile_index)
 {
-	match_assert(THIS_FILE, 70, profile);
-	match_assert(THIS_FILE, 71, player_profile_index != NONE);
-	match_assert(THIS_FILE, 72, m_state == _sign_in_state_none);
+	match_assert(THIS_FILE, 69, profile);
+	match_assert(THIS_FILE, 70, player_profile_index != NONE);
+	match_assert(THIS_FILE, 71, m_state == _sign_in_state_none);
 
 	csmemcpy(&m_player_profile, profile, sizeof(m_player_profile));
 	m_player_profile_index = player_profile_index;
@@ -98,7 +98,7 @@ void c_controller_sign_in_setup::set_live_account(_XONLINE_USER const *online_us
 
 void c_controller_sign_in_setup::get_live_account(_XONLINE_USER *online_user)
 {
-	match_assert(THIS_FILE, 102, online_user);
+	match_assert(THIS_FILE, 101, online_user);
 
 	/* only copies the size of the pointer */
 	csmemcpy(online_user, &m_online_user, sizeof(online_user));
@@ -258,7 +258,7 @@ void c_controller_sign_in_setup::sign_out_internal(void)
 
 void c_controller_sign_in_setup::sign_in_to_live_internal(void)
 {
-	match_assert(THIS_FILE, 309, m_state == _sign_in_state_signing_in);
+	match_assert(THIS_FILE, 308, m_state == _sign_in_state_signing_in);
 
 	if (!user_interface_active_on_channel_in_any_window(_user_interface_channel_game_error))
 	{
@@ -358,7 +358,7 @@ void c_controller_sign_in_setup::sign_in_to_or_out_from_live_succeeded(void)
 
 	if (m_state == _sign_in_state_signing_in)
 	{
-		match_assert(THIS_FILE, 426, ONLINE_USER_VALID(players[m_controller_index]));
+		match_assert(THIS_FILE, 425, ONLINE_USER_VALID(players[m_controller_index]));
 
 		m_state = _sign_in_state_none;
 		user_interface_controller_xbox_live_account_set_signed_in(m_controller_index, true);

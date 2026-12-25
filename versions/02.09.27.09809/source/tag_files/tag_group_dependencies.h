@@ -20,6 +20,19 @@ enum e_tag_reload_stage;
 
 class c_tag_marker
 {
+#ifdef TAG_BUILD
+public:
+	bool mark(long tag_index)
+	{
+		word absolute_index = (word)tag_index;
+		bool marked = m_marked_tags.test(absolute_index);
+
+		m_marked_tags.set(absolute_index, true);
+
+		return !marked;
+	}
+
+#endif // TAG_BUILD
 private:
 	c_static_flags<k_maximum_marked_tags> m_marked_tags;
 };
@@ -28,6 +41,10 @@ private:
 
 void tag_group_dependencies_initialize(void);
 void tag_group_dependencies_dispose(void);
+#ifdef TAG_BUILD
+void tag_group_dependencies_reset(void);
+void tag_group_dependencies_set_tracked_tag_index(long in_tag_index);
+#endif // TAG_BUILD
 long tag_group_dependencies_get_tracked_tag_index(void);
 void tag_group_dependencies_mark_tag_for_reload(long tag_index, c_tag_marker *tag_marker);
 void tag_group_dependencies_register_dependency(long parent_tag_index, long child_tag_index);

@@ -681,6 +681,7 @@ bool structure_builder::determine_portal_links(long portal_index)
 	real leak_area;
 	real other_leak_area;
 	bool success = true;
+	long report_index;
 	long link_index;
 	long portal_side;
 
@@ -734,12 +735,10 @@ bool structure_builder::determine_portal_links(long portal_index)
 
 	if (leak_cluster_index != NONE && (!best_links[0][0] || !best_links[1][0] || !leak_ignorable))
 	{
-		long report_index = match_report_warning(THIS_FILE, 1407)(error_state, "portal leakage", "portal #%d was touched by cluster #%d on both sides, so somehow the cluster leaked around the portal (leaf areas %f/%f)",
+		report_index = match_report_warning(THIS_FILE, 1407)(error_state, "portal leakage", "portal #%d was touched by cluster #%d on both sides, so somehow the cluster leaked around the portal (leaf areas %f/%f)",
 			portal_index, leak_cluster_index, leak_area, other_leak_area);
 
 		success = false;
-		error_state->add_polygon(report_index, portal.vertices.get_elements(), portal.vertices.count, global_real_argb_yellow);
-		portal.unconnected = true;
 	}
 	else if (leak_cluster_index != NONE && TEST_FLAG(parameter_flags, _structure_builder_parameter_verbose_bit))
 	{
@@ -753,11 +752,9 @@ bool structure_builder::determine_portal_links(long portal_index)
 		{
 			if (!best_links[portal_side][0])
 			{
-				long report_index = match_report_warning(THIS_FILE, 1431)(error_state, "portal missing link", "portal #%d couldn't find a cluster on side #%d", portal_index, portal_side);
+				report_index = match_report_warning(THIS_FILE, 1431)(error_state, "portal missing link", "portal #%d couldn't find a cluster on side #%d", portal_index, portal_side);
 
 				success = false;
-				error_state->add_polygon(report_index, portal.vertices.get_elements(), portal.vertices.count, global_real_argb_yellow);
-				portal.unconnected = true;
 				break;
 			}
 			else if (best_links[portal_side][1])
@@ -769,7 +766,7 @@ bool structure_builder::determine_portal_links(long portal_index)
 
 				if (next_link_area / best_link_area > 0.2f)
 				{
-					long report_index = match_report_warning(THIS_FILE, 1445)(error_state, "portal couldn't pick cluster", "portal #%d side #%d found two good cluster choices (#%d/%f, #%d/%f)",
+					report_index = match_report_warning(THIS_FILE, 1445)(error_state, "portal couldn't pick cluster", "portal #%d side #%d found two good cluster choices (#%d/%f, #%d/%f)",
 						portal_index, portal_side, best_links[portal_side][0]->cluster_index, best_link_area, best_links[portal_side][1]->cluster_index, next_link_area);
 
 					success = false;
@@ -789,6 +786,11 @@ bool structure_builder::determine_portal_links(long portal_index)
 		best_links[1][0]->valid = true;
 		portal.cluster_indices[0] = (short)best_links[0][0]->cluster_index;
 		portal.cluster_indices[1] = (short)best_links[1][0]->cluster_index;
+	}
+	else
+	{
+		error_state->add_polygon(report_index, portal.vertices.get_elements(), portal.vertices.count, global_real_argb_yellow);
+		portal.unconnected = true;
 	}
 
 	for (link_index = 0; link_index < portal.cluster_links.count; link_index++)

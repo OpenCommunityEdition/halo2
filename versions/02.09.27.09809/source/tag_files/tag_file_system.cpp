@@ -17,12 +17,13 @@ bool tag_file_system_read_index(
 	s_tag_file_system_header *header,
 	void **out_tag_file_index)
 {
-	bool success = false;
+	bool success;
 
 	match_assert(THIS_FILE, 20, persist_stream);
 	match_assert(THIS_FILE, 21, header);
 	match_assert(THIS_FILE, 22, out_tag_file_index);
 
+	success = false;
 	if (persist_stream->read(header, sizeof(*header)) &&
 		header->signature == TAG_FILE_SYSTEM_SIGNATURE &&
 		header->version == TAG_FILE_SYSTEM_VERSION)
@@ -30,7 +31,10 @@ bool tag_file_system_read_index(
 		c_nested_persist_stream index_stream(persist_stream, header->index_offset, header->index_size);
 
 		*out_tag_file_index = tag_file_index_load_from_stream(&index_stream);
-		success = *out_tag_file_index != NULL;
+		if (*out_tag_file_index)
+		{
+			success = true;
+		}
 	}
 
 	return success;
@@ -45,9 +49,14 @@ bool tag_file_system_matches_target(
 {
 	s_tag_file_system_header header;
 	unsigned long size_read;
+	bool result = false;
 
-	return target->read_file(file_name, 0, &header, sizeof(header), &size_read) &&
-		tag_file_index_matches_target(tag_file_index, target, header.index_offset, file_name);
+	if (target->read_file(file_name, 0, &header, sizeof(header), &size_read))
+	{
+		result = tag_file_index_matches_target(tag_file_index, target, header.index_offset, file_name);
+	}
+
+	return result;
 }
 
 #endif

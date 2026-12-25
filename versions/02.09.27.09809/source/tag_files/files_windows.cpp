@@ -125,8 +125,8 @@ bool file_location_is_valid(short location)
 
 					if (strcmp(location_volume_name, volume_name) == 0)
 					{
-						file_last_cd_drive_name[0] = drive_name[0];
 						valid = true;
+						file_last_cd_drive_name[0] = drive_name[0];
 						break;
 					}
 				}

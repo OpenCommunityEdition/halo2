@@ -247,7 +247,7 @@ bool tag_file_get_file_reference(s_file_reference *reference, unsigned long grou
 				length += strlen(TAG_FILES_EXTENSION_SEPARATOR);
 				length += strlen(group->name);
 
-				if (group && length < k_maximum_filename_length)
+				if (length < k_maximum_filename_length)
 				{
 					char filename[k_maximum_filename_length];
 
@@ -388,13 +388,14 @@ void tag_file_get_path(unsigned long group_tag, char const *name, char *path)
 /* a name that no other tag has, for a tag that is created while the program runs */
 bool tag_file_create_unique_name(unsigned long group_tag, char const *base_name, char *out_tag_name, char *out_path)
 {
-	bool success = false;
+	bool success;
 	tag_group *group;
 
 	match_assert(THIS_FILE, 432, out_tag_name);
 	match_assert(THIS_FILE, 433, out_path);
 	match_assert(THIS_FILE, 434, out_tag_name!=out_path);
 
+	success = false;
 	group = tag_group_get(group_tag);
 	if (group)
 	{

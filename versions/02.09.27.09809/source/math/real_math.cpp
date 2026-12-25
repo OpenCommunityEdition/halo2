@@ -2489,7 +2489,7 @@ bool accelerate_to_position(real *position_reference, real *velocity_reference, 
 {
 	real position = *position_reference;
 	real velocity = *velocity_reference;
-	real velocity_maximum_squared = velocity_maximum * velocity_maximum;
+	real velocity_maximum_squared = SQR(velocity_maximum);
 	real position_delta_desired = position_desired - position;
 	bool done = false;
 
@@ -3742,7 +3742,7 @@ void quaternion_to_euler_angles(real_quaternion const *quaternion, real_point3d 
 	real sqy = quaternion->v.j * quaternion->v.j;
 	real sqz = quaternion->v.k * quaternion->v.k;
 
-	euler->y = atan2(2.0f * (quaternion->v.k * quaternion->w + quaternion->v.i * quaternion->v.j), sqx - sqy - sqz + sqw);
+	euler->y = atan2(2.0f * ((quaternion->v.i * quaternion->v.j) + (quaternion->v.k * quaternion->w)), sqx - sqy - sqz + sqw);
 	euler->z = atan2(2.0f * (quaternion->v.j * quaternion->v.k + quaternion->v.i * quaternion->w), -sqx - sqy + sqz + sqw);
 	euler->x = 0.0f;
 

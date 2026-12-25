@@ -558,6 +558,7 @@ inline void ai_debug_initialize_for_new_map(void)
 
 extern ai_debug_state ai_debug;
 extern actor_debug_info *actor_debug_array;
+extern real_argb_color global_temporary_render_color;
 
 /* ---------- prototypes, from the map: names of parameters and place may be wrong */
 

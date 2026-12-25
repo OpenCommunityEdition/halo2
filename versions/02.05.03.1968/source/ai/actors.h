@@ -122,6 +122,26 @@ enum e_actor_danger_hostility
 	_actor_danger_hostility_self
 };
 
+enum e_actor_panic
+{
+	_actor_panic_none = 0,
+	_actor_panic_damage,
+	_actor_panic_friend_fleeing,
+	_actor_panic_friend_same_type_killed,
+	_actor_panic_no_cover_available,
+	_actor_panic_unopposable_enemy,
+	_actor_panic_platoon_retreating,
+	_actor_panic_surprise,
+	_actor_panic_friend_leader_type_killed,
+	_actor_panic_grenade_attached_to_us,
+	_actor_panic_delayed_projectile_attached_to_us,
+	_actor_panic_melee_attached_to_us,
+	_actor_panic_burning_to_death,
+	_actor_panic_scripted,
+	_actor_panic_never,
+	NUMBER_OF_ACTOR_PANIC_TYPES
+};
+
 enum e_actor_surprise
 {
 	_actor_surprise_none = 0,
@@ -319,8 +339,8 @@ struct actor_stimulus_data
 	short surprise_level;
 	bool was_surprised;
 	long surprise_prop_index;
-	short combat_transition;
-	long combat_transition_prop_index;
+	short panic_type;
+	long panic_prop_index;
 	short suspicion_combat_status;
 	long suspicion_timer;
 	bool stunned;

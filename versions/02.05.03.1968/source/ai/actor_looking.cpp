@@ -617,7 +617,7 @@ static bool actor_look_find_random_vector(real_point3d const *center_point, real
 			ai_profile.meters[_ai_meter_collision_vector].current_count += 1;
 			collision_log_begin_user(THIS_FILE, 1177, _collision_user_ai_look);
 			scale_vector3d(&random_vector, 3.0f, &test_vector);
-			clear = !collision_test_vector(_collision_test_structure_geometry_flags, center_point, &test_vector, NONE, &result);
+			clear = !collision_test_vector(FLAG(_collision_test_front_facing_surfaces_bit) | FLAG(_collision_test_structure_bit), center_point, &test_vector, NONE, &result);
 			collision_log_end_user(THIS_FILE, 1181);
 		}
 

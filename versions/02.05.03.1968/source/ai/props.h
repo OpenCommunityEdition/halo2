@@ -207,7 +207,7 @@ struct prop_state
 struct pursuit_location
 {
 	short type;
-	short cluster_index;
+	firing_position_ref firing_position_index;
 	long sector_index;
 	real_point3d position;
 };

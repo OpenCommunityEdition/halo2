@@ -2646,8 +2646,8 @@ void render_geometry::build_implicit_and_explicit_edges()
 			render_manifold_edge const *manifold_edge = section->manifold_edges[_render_manifold_edge_class_shadow].get_element(manifold_edge_index);
 			render_part const *part1 = section->parts.get_element(manifold_edge->triangle_references[0].part_index);
 			render_part const *part2 = section->parts.get_element(manifold_edge->triangle_references[1].part_index);
-			long triangle1_index = TRIANGLE_DESIGNATOR_INDEX(manifold_edge->triangle_references[0].triangle_designator);
-			long triangle2_index = TRIANGLE_DESIGNATOR_INDEX(manifold_edge->triangle_references[1].triangle_designator);
+			long triangle1_index = EDGE_TRIANGLE_DESIGNATOR_INDEX(manifold_edge->triangle_references[0].triangle_designator);
+			long triangle2_index = EDGE_TRIANGLE_DESIGNATOR_INDEX(manifold_edge->triangle_references[1].triangle_designator);
 			render_triangle const *triangle1 = part1->triangles.get_element(triangle1_index);
 			render_triangle const *triangle2 = part2->triangles.get_element(triangle2_index);
 			long section_triangle1_index = part1->section_first_triangle_index + triangle1_index;
@@ -2670,8 +2670,8 @@ void render_geometry::build_implicit_and_explicit_edges()
 			{
 				render_explicit_edge *explicit_edge = section->explicit_edges.get_element(explicit_edge_index);
 				render_manifold_edge const *manifold_edge = section->manifold_edges[_render_manifold_edge_class_shadow].get_element(explicit_edge->manifold_edge_index);
-				long triangle1_index = TRIANGLE_DESIGNATOR_INDEX(manifold_edge->triangle_references[0].triangle_designator);
-				long triangle2_index = TRIANGLE_DESIGNATOR_INDEX(manifold_edge->triangle_references[1].triangle_designator);
+				long triangle1_index = EDGE_TRIANGLE_DESIGNATOR_INDEX(manifold_edge->triangle_references[0].triangle_designator);
+				long triangle2_index = EDGE_TRIANGLE_DESIGNATOR_INDEX(manifold_edge->triangle_references[1].triangle_designator);
 				render_part const *part1 = section->parts.get_element(manifold_edge->triangle_references[0].part_index);
 				render_part const *part2 = section->parts.get_element(manifold_edge->triangle_references[1].part_index);
 				render_triangle const *triangle1 = part1->triangles.get_element(triangle1_index);

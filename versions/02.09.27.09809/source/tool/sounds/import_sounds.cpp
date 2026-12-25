@@ -301,8 +301,9 @@ void import_sounds(s_file_reference const *reference, s_sound_import_parameters 
 
 					if (tag_index != NONE)
 					{
-						tag_block *attachments = &sound_scenery_definition_get(tag_index)->object.attachments;
+						sound_scenery_definition *sound_scenery = sound_scenery_definition_get(tag_index);
 						char const *name = tag_get_name(tag_index);
+						tag_block *attachments = &sound_scenery->object.attachments;
 						bool found = false;
 
 						for (long attachment_index = 0; attachment_index < attachments->count; attachment_index++)
@@ -323,7 +324,9 @@ void import_sounds(s_file_reference const *reference, s_sound_import_parameters 
 							if (attachment_index != NONE)
 							{
 								printf("%*sadding attachment %s.%s\r\n", 4, "", name, tag_group_get(LOOPING_SOUND_DEFINITION_TAG)->name);
-								tag_reference_set(&TAG_BLOCK_GET_ELEMENT(attachments, attachment_index, object_attachment_definition)->type, LOOPING_SOUND_DEFINITION_TAG, name);
+								object_attachment_definition *attachment = TAG_BLOCK_GET_ELEMENT(attachments, attachment_index, object_attachment_definition);
+
+								tag_reference_set(&attachment->type, LOOPING_SOUND_DEFINITION_TAG, name);
 							}
 							else
 							{
@@ -879,18 +882,21 @@ static void import_pitch_range_from_directory(long tag_index, s_file_reference c
 	s_cache_file_sound_definition *sound = sound_definition_get(tag_index);
 	short pitch_range_index = NONE;
 
-	if (name)
+	if (!name)
+	{
+		if (sound->pitch_ranges.count == 1)
+		{
+			pitch_range_index = 0;
+		}
+		else if (sound->pitch_ranges.count > 1)
+		{
+			IMPORT_SOUND_ERROR("cannot import a sound without pitch ranges over an old sound with pitch ranges.");
+			return;
+		}
+	}
+	else
 	{
 		pitch_range_index = (short)tag_block_find_element_with_name(&sound->pitch_ranges, name);
-	}
-	else if (sound->pitch_ranges.count == 1)
-	{
-		pitch_range_index = 0;
-	}
-	else if (sound->pitch_ranges.count > 1)
-	{
-		IMPORT_SOUND_ERROR("cannot import a sound without pitch ranges over an old sound with pitch ranges.");
-		return;
 	}
 
 	if (!import_sound_globals.error)
@@ -911,10 +917,11 @@ static void import_pitch_range_from_directory(long tag_index, s_file_reference c
 			s_cache_file_sound_pitch_range *range = sound_definition_get_pitch_range(sound, pitch_range_index);
 			s_file_reference files[MAXIMUM_FILES_PER_SOUND_DIRECTORY];
 			long file_count = find_files(0, directory, MAXIMUM_FILES_PER_SOUND_DIRECTORY, files);
-			unsigned long deleted_permutations = NONE;
+			unsigned long deleted_permutations;
 			long file_index;
 
 			range->name = string_id_new(pitch_range_name);
+			deleted_permutations = NONE;
 
 			// delete the permutations whose files are gone
 			for (file_index = 0; file_index < file_count; file_index++)
@@ -1556,11 +1563,12 @@ static void delete_permutation_language(long tag_index, short pitch_range_index,
 	if (permutation_index != NONE)
 	{
 		s_cache_file_sound_definition_extra_info *extra_info = sound_definition_get_extra_info(sound);
-		s_sound_definition_language_permutation_info *permutation_info = TAG_BLOCK_GET_ELEMENT(&extra_info->language_permutation_infos, sound_pitch_range_get_permutation(range, permutation_index)->permutation_info_index, s_sound_definition_language_permutation_info);
+		s_cache_file_sound_permutation *permutation = sound_pitch_range_get_permutation(range, permutation_index);
+		s_sound_definition_language_permutation_info *permutation_info = TAG_BLOCK_GET_ELEMENT(&extra_info->language_permutation_infos, permutation->permutation_info_index, s_sound_definition_language_permutation_info);
 
 		for (long raw_info_index = 0; raw_info_index < permutation_info->raw_infos.count; raw_info_index++)
 		{
-			if (TAG_BLOCK_GET_ELEMENT(&permutation_info->raw_infos, raw_info_index, s_sound_permutation_raw_info)->language == language)
+			if (language == TAG_BLOCK_GET_ELEMENT(&permutation_info->raw_infos, raw_info_index, s_sound_permutation_raw_info)->language)
 			{
 				console_printf("%*s deleting old %s permutation", 4 * indent, "", get_language_display_name(language));
 				tag_block_delete_element_and_adjust_indexes(tag_index, &permutation_info->raw_infos, raw_info_index);
@@ -1948,7 +1956,9 @@ bool file_is_sound(s_file_reference const *reference)
 
 	file_reference_copy(&file, reference);
 
-	return sound_file_info_get(&info, &file) || csstricmp(file_reference_get_name(&file, FLAG(_name_extension_bit), extension), wma_extension) == 0;
+	bool result = sound_file_info_get(&info, &file) || csstricmp(file_reference_get_name(&file, FLAG(_name_extension_bit), extension), wma_extension) == 0;
+
+	return result;
 }
 
 static bool file_reference_from_sound_tag(long tag_index, s_file_reference *reference, bool directory)

@@ -747,7 +747,10 @@ bool plane_line_segment_intersection(real_plane3d const *plane, real_point3d con
 
 	t = fabs(distance0) / total;
 	vector_from_points3d(p0, p1, &vector);
-	point_from_line3d(p0, &vector, t, intersection);
+	scale_vector3d(&vector, t, &vector);
+	intersection->x = vector.i + p0->x;
+	intersection->y = vector.j + p0->y;
+	intersection->z = vector.k + p0->z;
 
 	return true;
 }
@@ -756,7 +759,7 @@ bool plane_line_segment_intersection2d(real_plane2d const *plane, real_point2d c
 {
 	real distance0 = plane2d_distance_to_point(plane, p0);
 	real distance1 = plane2d_distance_to_point(plane, p1);
-
+	real t;
 	real_vector2d vector;
 
 	if (distance0 * distance1 > 0.0)
@@ -764,8 +767,11 @@ bool plane_line_segment_intersection2d(real_plane2d const *plane, real_point2d c
 		return false;
 	}
 
+	t = fabs(distance0) / (fabs(distance0) + fabs(distance1));
 	vector_from_points2d(p0, p1, &vector);
-	point_from_line2d(p0, &vector, fabs(distance0) / (fabs(distance0) + fabs(distance1)), intersection);
+	scale_vector2d(&vector, t, &vector);
+	intersection->x = vector.i + p0->x;
+	intersection->y = vector.j + p0->y;
 
 	return true;
 }

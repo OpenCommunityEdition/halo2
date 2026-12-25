@@ -1677,3 +1677,5 @@ outside 0x00953DEC rasterizer_dx8_dynamic_geometry.obj _dynamic_geometry_globals
 # rasterizer_dx8_main.obj
 _d3d_buffer_usage = 0x007689D8 rasterizer_dx8_main.obj size:0xC
 _d3d_buffer_pool = 0x007689E4 rasterizer_dx8_main.obj size:0xC
+_stipple_bit_order = 0x00799FE0 rasterizer_stipple.obj size:0x40
+_stipple_patterns = 0x00E89AF0 rasterizer_stipple.obj size:0x880

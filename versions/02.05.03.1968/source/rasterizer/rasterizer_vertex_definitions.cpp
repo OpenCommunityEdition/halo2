@@ -1347,6 +1347,7 @@ unsigned long compress_real_vector3d_to_int32_clamp(real_vector3d const *v)
 	j= real_to_long_floor(PIN(v->j, -1.0f, 1.0f)*1023.5f)&0x7ff;
 	k= real_to_long_floor(PIN(v->k, -1.0f, 1.0f)*511.5f)&0x3ff;
 
+#ifdef _XBOX
 	{
 		real_vector3d v2;
 
@@ -1355,6 +1356,7 @@ unsigned long compress_real_vector3d_to_int32_clamp(real_vector3d const *v)
 		match_assert(THIS_FILE, 1463, fabs(v2.j - v->j)<0.01f);
 		match_assert(THIS_FILE, 1464, fabs(v2.k - v->k)<0.01f);
 	}
+#endif // _XBOX
 
 	return (k<<22) | (j<<11) | i;
 }

@@ -80,6 +80,7 @@ void rasterizer_memory_initialize(void)
 	rasterizer_memory_globals.CPU_puddle_size= 0;
 	csmemset(rasterizer_memory_globals.CPU_memory_pool, 0, sizeof(rasterizer_memory_globals.CPU_memory_pool));
 	csmemset(rasterizer_memory_globals.CPU_puddle, 0, sizeof(rasterizer_memory_globals.CPU_puddle));
+#ifdef _XBOX
 	rasterizer_memory_globals.physical_memory= (byte *)_physical_memory_malloc(_memory_stage_game_initialize, "rasterizer memory pool", k_rasterizer_GPU_memory_size_in_bytes, 0, THIS_FILE, 86);
 	match_assert(THIS_FILE, 88, rasterizer_memory_globals.physical_memory);
 	match_assert(THIS_FILE, 89, ((dword)rasterizer_memory_globals.physical_memory&(k_rasterizer_GPU_memory_pool_alignment - 1))==0);
@@ -95,6 +96,7 @@ void rasterizer_memory_initialize(void)
 		pool->fence= 0;
 		pool->fence_inserted= false;
 	}
+#endif // _XBOX
 	rasterizer_memory_globals.vertex_buffer_index= 0;
 	csmemset(rasterizer_memory_globals.vertex_buffers, 0, sizeof(rasterizer_memory_globals.vertex_buffers));
 	rasterizer_memory_globals.initialized= true;

@@ -106,7 +106,9 @@ void rasterizer_transparent_geometry_draw(bool skip)
 	{
 		long node_index;
 
+#ifdef _XBOX
 		rasterizer_shader_submit_initialize();
+#endif // _XBOX
 		rasterizer_transparent_geometry_nodes_begin();
 
 		for (node_index = 0; node_index < rasterizer_transparent_globals.node_count; node_index++)

@@ -77,9 +77,13 @@ static s_rasterizer_cinematic_globals *rasterizer_cinematic_globals;
 
 void rasterizer_cinematics_initialize(void)
 {
+#ifdef _XBOX
 	rasterizer_cinematic_globals = (s_rasterizer_cinematic_globals *)game_state_malloc("rasterizer cinematics", NULL, sizeof(s_rasterizer_cinematic_globals));
 	match_assert(THIS_FILE, 95, rasterizer_cinematic_globals);
 	rasterizer_cinematics_clear();
+#else
+	rasterizer_cinematic_globals = NULL;
+#endif // _XBOX
 }
 
 void rasterizer_cinematics_initialize_for_new_map(void)

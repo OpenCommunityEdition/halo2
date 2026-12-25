@@ -53,6 +53,9 @@ static void scenario_tags_fixup(void);
 /* ---------- globals */
 
 long global_scenario_index = NONE;
+#ifdef DEBUG
+e_scenario_type global_scenario_type = _scenario_type_invalid;
+#endif
 short global_structure_bsp_index = NONE;
 
 scenario *global_scenario;
@@ -171,6 +174,18 @@ static void scenario_invalidate_structure_bsp_internal(void)
 }
 
 #ifdef DEBUG
+e_scenario_type global_scenario_type_get(void)
+{
+	match_assert(THIS_FILE, 260, global_scenario_type != _scenario_type_invalid);
+
+	return global_scenario_type;
+}
+
+e_scenario_type global_scenario_type_try_and_get(void)
+{
+	return global_scenario_type;
+}
+
 scenario *global_scenario_get(void)
 {
 	match_assert(THIS_FILE, 278, global_scenario);

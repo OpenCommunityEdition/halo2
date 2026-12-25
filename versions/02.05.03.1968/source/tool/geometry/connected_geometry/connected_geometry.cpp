@@ -943,7 +943,7 @@ bool connected_geometry::compare_node_weighting(long const *const node_indices_a
 
 			sorted_index_a++;
 		}
-		else if (node_index_b < node_index_a || node_index_a == NONE)
+		else if (node_index_b != NONE && (node_index_b < node_index_a || node_index_a == NONE))
 		{
 			match_assert(THIS_FILE, 3705, node_index_b!=NONE);
 

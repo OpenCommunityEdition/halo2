@@ -18,7 +18,6 @@
 #include "structures/structure_lightmap_definitions.h"
 #include "tag_files/tag_group_tags.h"
 
-bool rasterizer_is_initialized(void);
 
 /* ---------- constants */
 
@@ -47,7 +46,7 @@ static bool geometry_postprocess_write_isq_info(long tag_index, geometry_isq_inf
 
 /* ---------- globals */
 
-static geometry_vertex_buffer_interface const default_vertex_buffer_interface =
+static geometry_vertex_buffer_interface default_vertex_buffer_interface =
 {
 	rasterizer_vertex_buffer_new,
 	rasterizer_vertex_buffer_delete,

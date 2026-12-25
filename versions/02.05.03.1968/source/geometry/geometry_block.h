@@ -40,8 +40,15 @@ struct geometry_block_resource
 /* ---------- forward declarations */
 
 struct geometry_block_info;
+struct tag_block;
 
 /* ---------- prototypes */
+
+#ifdef TAG_BUILD
+bool geometry_section_build_block_info(long tag_index, tag_block *tag_section, geometry_block_info *block_info);
+long geometry_section_stream_to_block(long tag_index, tag_block *tag_section, geometry_block_info const *block_info, byte *block_data);
+void geometry_block_link(long tag_index, void *owner_structure, long owner_structure_size, tag_block *tag_section, geometry_block_info *block_info);
+#endif
 
 bool geometry_block_info_valid(geometry_block_info const *block_info);
 void geometry_section_reconstruct_from_block(geometry_block_info const *block_info, long block_data_size, byte const *block_data);

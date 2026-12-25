@@ -10,7 +10,7 @@
 
 /* ---------- code */
 
-scenario_object_node_information_factory::scenario_object_node_information_factory(node_information_helper *helper, block_field_extractor_factory *block_extractor_factory, node_factory_initialization_data const &initialization_data, node_information_constant_data const &constant_data) :
+scenario_object_node_information_factory::scenario_object_node_information_factory(node_information_helper *helper, block_field_extractor_base_factory *block_extractor_factory, node_factory_initialization_data const &initialization_data, node_information_constant_data const &constant_data) :
 	block_node_information_factory(block_extractor_factory, initialization_data, constant_data),
 	helper(helper)
 {

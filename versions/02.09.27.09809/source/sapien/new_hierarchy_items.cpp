@@ -68,6 +68,12 @@
 
 #define THIS_FILE ".\\new_hierarchy_items.cpp"
 
+enum
+{
+	/* in an argument list the compiler takes the name of the member for the structure of the same name */
+	k_script_data_block_offset = offsetof(scenario, cs_script_data)
+};
+
 /* The node helper of a collection of objects in the blocks of the scenario. */
 #define GET_OBJECT_HELPER(collection_helper) get_object_helper_internal(collection_helper, object_collection, object_picker)
 
@@ -420,7 +426,7 @@ generic_node_information_factory *get_entire_hierarchy()
 
 	ADD_NODE_TAG(479, 'cssc');
 	static generic_node_information_factory script_data(
-		node_factory_initialization_data().set_parent(ai).set_view_types(5).set_extractor(new c_single_block_element_field_extractor_factory(offsetof(scenario, cs_script_data), NULL)).set_user_interface(NULL),
+		node_factory_initialization_data().set_parent(ai).set_view_types(5).set_extractor(new c_single_block_element_field_extractor_factory(k_script_data_block_offset, NULL)).set_user_interface(NULL),
 		node_information_constant_data().set_node_name("Script data").set_visual_type(0).set_edit_flags(0).set_node_tag('cssc'));
 
 	ADD_NODE_TAG(480, 'csps');

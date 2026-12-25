@@ -91,5 +91,5 @@ field_info_dialog_factory *get_field_class_factory(field_information const *fiel
 		return &custom_field_class_factory;
 	}
 
-	return field_class_factory[field->get_field()->type];
+	return field_class_factory[field->field->type];
 }

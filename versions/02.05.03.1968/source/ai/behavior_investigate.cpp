@@ -62,57 +62,58 @@ bool behavior_investigate_activate(long actor_index, behavior_state *data)
 	if (view == NULL)
 	{
 		result = false;
+		goto done;
 	}
-	else
+
+	if (state_data->started)
 	{
-		if (state_data->started)
-		{
-			state_data->finished = false;
-		}
-		else if (!view->orphan_inspected)
-		{
-			state_data->pursuit_location.type = _pursuit_location_target;
-			state_data->started = true;
-		}
+		state_data->finished = false;
+	}
+	else if (!view->orphan_inspected)
+	{
+		state_data->pursuit_location.type = _pursuit_location_target;
+		state_data->started = true;
+	}
 
-		if (state_data->pursuit_location.type == _pursuit_location_target)
-		{
-			if (view->tried_to_search)
-			{
-				result = false;
-			}
-			else
-			{
-				wait_time = 3.0f;
-				nearby = actor_nearby_firing_positions(actor_index, &state->pathfinding_point, state->pathfinding_sector_index);
-			}
-		}
-		else
-		{
-			character_search_properties *search_properties = character_definition_search_properties_get(actor_index, actor->meta.character_definition_index);
-			if (search_properties != NULL)
-			{
-				wait_time = _real_random_range(get_global_random_seed_address(), THIS_FILE, 0x72, search_properties->search_time_lower_bound, search_properties->search_time_upper_bound);
-			}
-			else
-			{
-				wait_time = 240.0f;
-			}
-			nearby = actor_nearby_firing_positions(actor_index, &state_data->pursuit_location.position, state_data->pursuit_location.sector_index);
-		}
-
-		if (!nearby)
+	if (state_data->pursuit_location.type == _pursuit_location_target)
+	{
+		if (view->tried_to_search)
 		{
 			result = false;
 		}
 		else
 		{
-			state_data->search_ticks = (short)(wait_time * TICKS_PER_SECOND);
-			state_data->search_desired_time = state_data->search_ticks;
-			state_data->failure_ticks = 0;
-			state_data->at_destination = false;
+			wait_time = 3.0f;
+			nearby = actor_nearby_firing_positions(actor_index, &state->pathfinding_point, state->pathfinding_sector_index);
 		}
 	}
+	else
+	{
+		character_search_properties *search_properties = character_definition_search_properties_get(actor_index, actor->meta.character_definition_index);
+		if (search_properties != NULL)
+		{
+			wait_time = _real_random_range(get_global_random_seed_address(), THIS_FILE, 0x72, search_properties->search_time_lower_bound, search_properties->search_time_upper_bound);
+		}
+		else
+		{
+			wait_time = 240.0f;
+		}
+		nearby = actor_nearby_firing_positions(actor_index, &state_data->pursuit_location.position, state_data->pursuit_location.sector_index);
+	}
+
+	if (!nearby)
+	{
+		result = false;
+	}
+	else
+	{
+		state_data->search_ticks = (short)(wait_time * TICKS_PER_SECOND);
+		state_data->search_desired_time = state_data->search_ticks;
+		state_data->failure_ticks = 0;
+		state_data->at_destination = false;
+	}
+
+done:
 	return result;
 }
 

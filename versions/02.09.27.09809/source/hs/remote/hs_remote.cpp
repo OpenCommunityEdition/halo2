@@ -6,6 +6,8 @@
 #include "networking/tools/remote_command.h"
 #include "networking/tools/xbox_connection_manager.h"
 
+#ifndef _XBOX
+
 /* ---------- constants */
 
 enum
@@ -18,7 +20,11 @@ enum
 
 void hs_remote_command_build_expression(char const *command, c_hs_remote_command_field **fields, long field_count, char *expression, long expression_size);
 
+#endif
+
 /* ---------- public code */
+
+#ifndef _XBOX
 
 /* sends the command with the values of its fields to the game */
 bool hs_send_remote_command(char const *command, c_hs_remote_command_field **fields, long field_count)
@@ -31,10 +37,14 @@ bool hs_send_remote_command(char const *command, c_hs_remote_command_field **fie
 	return true;
 }
 
+#endif
+
 bool hs_process_remote_command(char const *command_string)
 {
 	return hs_compile_and_evaluate(command_string, false);
 }
+
+#ifndef _XBOX
 
 void xbox_connection_state_changed(long connection_state)
 {
@@ -59,3 +69,5 @@ void hs_remote_command_build_expression(char const *command, c_hs_remote_command
 
 	csstrnzcat(expression, ")", expression_size);
 }
+
+#endif

@@ -48,30 +48,20 @@ enum e_destination_type
 	_destination_none = 0,
 	_destination_halt,
 	_destination_raw_location,
-	_destination_raw_airborne_location,
 	_destination_firing_position,
-	_destination_airborne_firing_position,
-	_destination_perch,
+	_destination_move_position,
 	_destination_prop,
 	NUMBER_OF_DESTINATION_TYPES
 };
 
-enum e_path_status
+enum e_actor_movement_type
 {
-	_path_status_undefined = 0,
-	_path_status_executing,
-	_path_status_finished,
-	_path_status_failed,
-	_path_status_pending,
-	k_path_status_count
-};
-
-enum e_pathfinding_mode
-{
-	_pathfinding_mode_sectors = 0,
-	_pathfinding_mode_flying,
-	_pathfinding_mode_perch_jump,
-	k_pathfinding_mode_count
+	_actor_movement_type_alert = 0,
+	_actor_movement_type_asleep,
+	_actor_movement_type_combat,
+	_actor_movement_type_panic,
+	_actor_movement_type_flaming,
+	NUMBER_OF_ACTOR_MOVEMENT_TYPES
 };
 
 enum e_actor_facing
@@ -80,6 +70,7 @@ enum e_actor_facing
 	_actor_facing_backward,
 	_actor_facing_left,
 	_actor_facing_right,
+	_actor_facing_free,
 	NUMBER_OF_ACTOR_FACINGS
 };
 

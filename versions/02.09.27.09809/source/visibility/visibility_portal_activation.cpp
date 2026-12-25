@@ -159,7 +159,7 @@ static void portal_activation_clear_portals(void)
 #ifdef TAG_BUILD
 static bool portal_owner_compare_function(short index1, short index2, void const *compare_data)
 {
-	c_static_array<long, MAXIMUM_CLUSTER_PORTALS_PER_STRUCTURE> const *portal_owners = (c_static_array<long, MAXIMUM_CLUSTER_PORTALS_PER_STRUCTURE> const *)compare_data;
+	c_static_array<long, MAXIMUM_CLUSTER_PORTALS_PER_STRUCTURE> *portal_owners = (c_static_array<long, MAXIMUM_CLUSTER_PORTALS_PER_STRUCTURE> *)compare_data;
 
 	match_assert(THIS_FILE, 160, index1>=0 && index1<MAXIMUM_CLUSTER_PORTALS_PER_STRUCTURE);
 	match_assert(THIS_FILE, 161, index2>=0 && index2<MAXIMUM_CLUSTER_PORTALS_PER_STRUCTURE);
@@ -196,7 +196,9 @@ static void portal_activation_door_portal_search_for_doors(void)
 					object_index != NONE;
 					object_index = cluster_get_next_collideable_object(&reference_index))
 				{
-					if (object_get(object_index)->object.object_identifier.get_type() == _object_type_machine)
+					object_datum *object = object_get(object_index);
+
+					if (object->object.object_identifier.get_type() == _object_type_machine)
 					{
 						machine_datum *machine = machine_get(object_index);
 						machine_definition *definition = machine_definition_get(machine->definition_index);
@@ -236,7 +238,7 @@ static void portal_activation_door_portal_search_for_doors(void)
 	qsort_2byte(sorted_portal_indices.get_elements(), MAXIMUM_CLUSTER_PORTALS_PER_STRUCTURE, portal_owner_compare_function, &portal_owners);
 
 	last_owner_index = LONG_MIN;
-	for (long sorted_index = 0; sorted_index < MAXIMUM_CLUSTER_PORTALS_PER_STRUCTURE; sorted_index++)
+	for (short sorted_index = 0; sorted_index < MAXIMUM_CLUSTER_PORTALS_PER_STRUCTURE; sorted_index++)
 	{
 		long portal_owner = portal_owners[sorted_portal_indices[sorted_index]];
 

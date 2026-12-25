@@ -209,7 +209,7 @@ bool game_sound_deterministic_set_permutation_state(long sound_definition_index,
 
 static long get_game_sound_deterministic_random_range(long lower_bound, long upper_bound)
 {
-	return _random_range(get_local_random_seed_address(), NULL, THIS_FILE, 158, (short)lower_bound, (short)upper_bound);
+	return _random_range(get_game_sound_deterministic_random_seed_address(), NULL, THIS_FILE, 158, (short)lower_bound, (short)upper_bound);
 }
 
 void game_sound_deterministic_pick_permutation(long sound_definition_index, s_game_sound_deterministic_permutation *out_deterministic_permutation, bool *exhausted_permutations)

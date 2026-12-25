@@ -111,7 +111,7 @@ struct first_person_weapon
 /* ---------- prototypes */
 
 static first_person_weapon *first_person_weapon_get(long user_index);
-static void first_person_weapon_build_model(long object_index, long render_model_index, real_matrix4x3 const *node_matrices, long *node_remapping_table, render_first_person_model *model);
+static void first_person_weapon_build_model(long object_index, long render_model_index, real_matrix4x3 const *animation_graph_node_matrices, long *model_node_indices_to_animation_node_indices, render_first_person_model *model);
 static void first_person_weapon_update(long user_index);
 static void first_person_weapon_next_state(long user_index);
 static void first_person_weapon_set_state(long user_index, long new_state, bool reset_sounds);
@@ -121,7 +121,7 @@ static void first_person_weapon_build_node_matrices(long user_index);
 static void first_person_weapon_switch_weapons(long user_index);
 static void first_person_weapon_new_unit(long user_index, long unit_index);
 static void first_person_weapon_set_visibility(long user_index, bool visible);
-static void model_remap_node_matrices_to_match_animation_graph(long render_model_index, real_matrix4x3 *model_node_matrices, real_matrix4x3 const *animation_graph_node_matrices, long *node_remapping_table);
+static void model_remap_node_matrices_to_match_animation_graph(long model_index, real_matrix4x3 *model_node_matrices, real_matrix4x3 const *animation_graph_node_matrices, long *model_node_indices_to_animation_node_indices);
 static void first_person_weapon_message(long user_index, long weapon_index, long message_type);
 static long first_person_weapon_state_from_weapon_message(short message_type);
 static void weapon_play_first_person_weapon_sound(long weapon_index, long message_type);
@@ -246,11 +246,11 @@ long first_person_weapon_build_models(long user_index, long first_person_object_
 	return model_count;
 }
 
-static void first_person_weapon_build_model(long object_index, long render_model_index, real_matrix4x3 const *node_matrices, long *node_remapping_table, render_first_person_model *model)
+static void first_person_weapon_build_model(long object_index, long render_model_index, real_matrix4x3 const *animation_graph_node_matrices, long *model_node_indices_to_animation_node_indices, render_first_person_model *model)
 {
 	model->object_index = object_index;
 	model->render_model_index = render_model_index;
-	model_remap_node_matrices_to_match_animation_graph(render_model_index, model->node_matrices, node_matrices, node_remapping_table);
+	model_remap_node_matrices_to_match_animation_graph(render_model_index, model->node_matrices, animation_graph_node_matrices, model_node_indices_to_animation_node_indices);
 	rendered_model_storage_initialize(&model->rendered_model_storage);
 }
 
@@ -1188,9 +1188,9 @@ bool first_person_weapon_has_melee_combo(long user_index)
 static void first_person_weapon_switch_weapons(long user_index)
 {
 	first_person_weapon *first_person_weapon = first_person_weapon_get(user_index);
-	bool visible = first_person_weapon->visible;
+	bool was_visible = first_person_weapon->visible;
 
-	if (visible)
+	if (was_visible)
 	{
 		first_person_weapon_set_visibility(user_index, false);
 	}
@@ -1252,7 +1252,7 @@ static void first_person_weapon_switch_weapons(long user_index)
 						}
 					}
 
-					if (visible)
+					if (was_visible)
 					{
 						first_person_weapon_set_visibility(user_index, true);
 					}
@@ -1294,18 +1294,18 @@ static void first_person_weapon_set_visibility(long user_index, bool visible)
 	}
 }
 
-static void model_remap_node_matrices_to_match_animation_graph(long render_model_index, real_matrix4x3 *model_node_matrices, real_matrix4x3 const *animation_graph_node_matrices, long *node_remapping_table)
+static void model_remap_node_matrices_to_match_animation_graph(long model_index, real_matrix4x3 *model_node_matrices, real_matrix4x3 const *animation_graph_node_matrices, long *model_node_indices_to_animation_node_indices)
 {
-	render_model_definition *model = render_model_definition_get(render_model_index);
+	render_model_definition *model = render_model_definition_get(model_index);
 	short node_index;
 
 	for (node_index = 0; node_index < model->nodes.count; node_index++)
 	{
-		long graph_node_index = node_remapping_table[node_index];
+		long graph_node_index = model_node_indices_to_animation_node_indices[node_index];
 
 		if (graph_node_index == NONE)
 		{
-			graph_node_index = node_remapping_table[0];
+			graph_node_index = model_node_indices_to_animation_node_indices[0];
 		}
 
 		model_node_matrices[node_index] = animation_graph_node_matrices[graph_node_index];

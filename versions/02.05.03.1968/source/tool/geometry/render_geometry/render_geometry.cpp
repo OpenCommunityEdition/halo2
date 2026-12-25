@@ -37,9 +37,6 @@ char const *error_name_open_edge_inconsistent_windings = "open edge - inconsiste
 
 /* ---------- code */
 
-// Each function that is still missing has a line below, in the order of the original source (by the lines of its assertions).
-// The agent of the part (43: part 1, 44: part 2, 45: part 3, 46: part 4) replaces the line by the function.
-
 static void *__cdecl XBStrip_malloc(dword size)
 {
 	return match_malloc(THIS_FILE, 106, size);
@@ -81,6 +78,7 @@ void render_geometry::setup(connected_geometry const *geometry, structure_builde
 bool render_geometry::process(unsigned long tag_group)
 {
 	long section_count = 0;
+	bool success = true;
 
 	match_assert(THIS_FILE, 217, geometry);
 	match_assert(THIS_FILE, 218, status_flags==0);
@@ -163,12 +161,18 @@ bool render_geometry::process(unsigned long tag_group)
 			{
 				print_section_diagnostics();
 			}
-
-			return true;
+		}
+		else
+		{
+			success = false;
 		}
 	}
+	else
+	{
+		success = false;
+	}
 
-	return false;
+	return success;
 }
 
 void render_geometry::report_summary(render_geometry_summary *out_summary) const
@@ -4085,6 +4089,7 @@ void render_geometry::remap_everything()
 	long connected_triangle_index;
 	long section_index;
 	long region_adjacency_index;
+	long open_edge_section_index;
 
 	progress_new("remapping connected vertices");
 
@@ -4199,12 +4204,12 @@ void render_geometry::remap_everything()
 
 	progress_new("remapping section open edge triangles");
 
-	for (section_index = 0; section_index < sections.count; section_index++)
+	for (open_edge_section_index = 0; open_edge_section_index < sections.count; open_edge_section_index++)
 	{
-		render_section *section = sections.get_element(section_index);
+		render_section *section = sections.get_element(open_edge_section_index);
 		long open_edge_index;
 
-		progress_update(section_index, sections.count);
+		progress_update(open_edge_section_index, sections.count);
 
 		for (open_edge_index = 0; open_edge_index < section->open_edges.count; open_edge_index++)
 		{
@@ -5499,25 +5504,37 @@ bool render_geometry::compare_explicit_edges_by_subcluster(render_explicit_edge 
 		return true;
 	}
 
-	render_manifold_edge const *edge1 = section->manifold_edges[_render_manifold_edge_class_shadow].get_element(explicit_edge1->manifold_edge_index);
-	long triangle_index11 = EDGE_TRIANGLE_DESIGNATOR_INDEX(edge1->triangle_references[0].triangle_designator);
-	long triangle_index12 = EDGE_TRIANGLE_DESIGNATOR_INDEX(edge1->triangle_references[1].triangle_designator);
-	render_part const *part11 = section->parts.get_element(edge1->triangle_references[0].part_index);
-	render_part const *part12 = section->parts.get_element(edge1->triangle_references[1].part_index);
-	render_triangle const *triangle11 = part11->triangles.get_element(triangle_index11);
-	render_triangle const *triangle12 = part12->triangles.get_element(triangle_index12);
-	long lower_subcluster_index1 = MIN(triangle11->subcluster_index, triangle12->subcluster_index);
-	long upper_subcluster_index1 = MAX(triangle11->subcluster_index, triangle12->subcluster_index);
+	render_manifold_edge const *edge;
+	long triangle_index1;
+	long triangle_index2;
+	render_part const *part1;
+	render_part const *part2;
+	render_triangle const *triangle1;
+	render_triangle const *triangle2;
+	long lower_subcluster_index1;
+	long upper_subcluster_index1;
+	long lower_subcluster_index2;
+	long upper_subcluster_index2;
 
-	render_manifold_edge const *edge2 = section->manifold_edges[_render_manifold_edge_class_shadow].get_element(explicit_edge2->manifold_edge_index);
-	long triangle_index21 = EDGE_TRIANGLE_DESIGNATOR_INDEX(edge2->triangle_references[0].triangle_designator);
-	long triangle_index22 = EDGE_TRIANGLE_DESIGNATOR_INDEX(edge2->triangle_references[1].triangle_designator);
-	render_part const *part21 = section->parts.get_element(edge2->triangle_references[0].part_index);
-	render_part const *part22 = section->parts.get_element(edge2->triangle_references[1].part_index);
-	render_triangle const *triangle21 = part21->triangles.get_element(triangle_index21);
-	render_triangle const *triangle22 = part22->triangles.get_element(triangle_index22);
-	long lower_subcluster_index2 = MIN(triangle21->subcluster_index, triangle22->subcluster_index);
-	long upper_subcluster_index2 = MAX(triangle21->subcluster_index, triangle22->subcluster_index);
+	edge = section->manifold_edges[_render_manifold_edge_class_shadow].get_element(explicit_edge1->manifold_edge_index);
+	triangle_index1 = EDGE_TRIANGLE_DESIGNATOR_INDEX(edge->triangle_references[0].triangle_designator);
+	triangle_index2 = EDGE_TRIANGLE_DESIGNATOR_INDEX(edge->triangle_references[1].triangle_designator);
+	part1 = section->parts.get_element(edge->triangle_references[0].part_index);
+	part2 = section->parts.get_element(edge->triangle_references[1].part_index);
+	triangle1 = part1->triangles.get_element(triangle_index1);
+	triangle2 = part2->triangles.get_element(triangle_index2);
+	lower_subcluster_index1 = MIN(triangle1->subcluster_index, triangle2->subcluster_index);
+	upper_subcluster_index1 = MAX(triangle1->subcluster_index, triangle2->subcluster_index);
+
+	edge = section->manifold_edges[_render_manifold_edge_class_shadow].get_element(explicit_edge2->manifold_edge_index);
+	triangle_index1 = EDGE_TRIANGLE_DESIGNATOR_INDEX(edge->triangle_references[0].triangle_designator);
+	triangle_index2 = EDGE_TRIANGLE_DESIGNATOR_INDEX(edge->triangle_references[1].triangle_designator);
+	part1 = section->parts.get_element(edge->triangle_references[0].part_index);
+	part2 = section->parts.get_element(edge->triangle_references[1].part_index);
+	triangle1 = part1->triangles.get_element(triangle_index1);
+	triangle2 = part2->triangles.get_element(triangle_index2);
+	lower_subcluster_index2 = MIN(triangle1->subcluster_index, triangle2->subcluster_index);
+	upper_subcluster_index2 = MAX(triangle1->subcluster_index, triangle2->subcluster_index);
 
 	if (lower_subcluster_index1 > lower_subcluster_index2)
 	{

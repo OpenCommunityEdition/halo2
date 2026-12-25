@@ -829,10 +829,17 @@ bool structure_builder::fix_degenerate_clusters()
 	{
 		structure_builder_cluster &cluster = clusters.element(cluster_index);
 
-		if (cluster.portal_designators.count == 0 && cluster.leaf_count < MAXIMUM_LEAVES_PER_DEGENERATE_CLUSTER && (real)cluster.leaf_count / (real)collision->leaf_count < 0.05f)
+		if (cluster.portal_designators.count == 0 && cluster.leaf_count < MAXIMUM_LEAVES_PER_DEGENERATE_CLUSTER)
 		{
-			cluster.degenerate = true;
-			degenerate_cluster_count++;
+			real leaf_fraction = (real)cluster.leaf_count;
+
+			leaf_fraction /= (real)collision->leaf_count;
+
+			if (leaf_fraction < 0.05f)
+			{
+				cluster.degenerate = true;
+				degenerate_cluster_count++;
+			}
 		}
 	}
 

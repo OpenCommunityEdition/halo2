@@ -5,7 +5,11 @@
 
 /* ---------- globals */
 
+#ifdef _XBOX
 runtime_platform_type active_type = _runtime_platform_xbox;
+#else
+runtime_platform_type active_type = _runtime_platform_not_xbox;
+#endif
 
 /* ---------- public code */
 

@@ -1462,3 +1462,59 @@ _pc_game_state_globals = 0x00E7FFB4 game_state_pc.obj size:0xC
 _ai_clump_update_state_section = 0x00830810 clump.obj size:0x5F8
 # intermediate_animation.obj
 _global_parse_error = 0x008619E8 intermediate_animation.obj size:0x4
+# profile.obj
+_profile_globals = 0x008D8058 profile.obj size:0x548
+_k_2pi = 0x0075006C profile.obj size:0x4
+_k_cosine30 = 0x00750080 profile.obj size:0x4
+_k_cosine45 = 0x008D85AC profile.obj size:0x4
+_k_cosine60 = 0x008D85B4 profile.obj size:0x4
+_k_eighth_circle = 0x008D85C8 profile.obj size:0x4
+_k_full_circle = 0x008D85BC profile.obj size:0x4
+_k_half_circle = 0x008D85C0 profile.obj size:0x4
+_k_half_pi = 0x00750074 profile.obj size:0x4
+_k_one_over_root2 = 0x0075007C profile.obj size:0x4
+_k_pi = 0x00750070 profile.obj size:0x4
+_k_profile_30fps_msec = 0x00750090 profile.obj size:0x4
+_k_quarter_circle = 0x008D85C4 profile.obj size:0x4
+_k_quarter_pi = 0x00750078 profile.obj size:0x4
+_k_sine30 = 0x00750084 profile.obj size:0x4
+_k_sine45 = 0x008D85B0 profile.obj size:0x4
+_k_sine60 = 0x008D85B8 profile.obj size:0x4
+_g_profile_attribution_definitions = 0x00800240 profile.obj size:0x4E0
+?profile_global_enable@@3_NA = 0x008D85A9 profile.obj size:0x1
+?k_profile_random_colors@@3PAPBTreal_rgb_color@@A = 0x008D85CC profile.obj size:0x2C
+outside 0x00800214 profile.obj ?k_profile_mode_names@@3PAPBDA +0x2C in ?profile_set_mode_by_name@@YAXPBD@Z
+
+# cseries_errors.obj
+outside 0x0083DC90 cseries_errors.obj __iob +0x40
+?first_line@?1??write_to_error_file@@YAXPAD_N@Z@4_NA = 0x007C96D4 cseries_errors.obj size:0x1
+?error_count@?4??error_va@@YAXW4error_priority@@PBDPAD@Z@4JA = 0x00864204 cseries_errors.obj size:0x4
+?last_error_time@?4??error_va@@YAXW4error_priority@@PBDPAD@Z@4JA = 0x00864208 cseries_errors.obj size:0x4
+
+# runtime_platform.obj
+?active_type@@3W4runtime_platform_type@@A = 0x0080C838 runtime_platform.obj size:0x4
+
+# async_task_buffer.obj
+_g_async_task_buffer_state = 0x00D6C368 async_task_buffer.obj size:0x8010
+
+# threads_windows.obj
+_mutexes = 0x00900FA8 threads_windows.obj size:0x900
+_threads = 0x009018A8 threads_windows.obj size:0x140
+_internal_mutex = 0x009019E8 threads_windows.obj size:0x4
+
+# profile_render.obj
+_k_2pi = 0x00776E58 profile_render.obj size:0x4
+_k_pi = 0x00776E5C profile_render.obj size:0x4
+_k_half_pi = 0x00776E60 profile_render.obj size:0x4
+_k_quarter_pi = 0x00776E64 profile_render.obj size:0x4
+_k_one_over_root2 = 0x00776E68 profile_render.obj size:0x4
+_k_cosine30 = 0x00776E6C profile_render.obj size:0x4
+_k_sine30 = 0x00776E70 profile_render.obj size:0x4
+_k_cosine45 = 0x00C15D90 profile_render.obj size:0x4
+_k_sine45 = 0x00C15D94 profile_render.obj size:0x4
+_k_cosine60 = 0x00C15D98 profile_render.obj size:0x4
+_k_sine60 = 0x00C15D9C profile_render.obj size:0x4
+_k_full_circle = 0x00C15DA0 profile_render.obj size:0x4
+_k_half_circle = 0x00C15DA4 profile_render.obj size:0x4
+_k_quarter_circle = 0x00C15DA8 profile_render.obj size:0x4
+_k_eighth_circle = 0x00C15DAC profile_render.obj size:0x4

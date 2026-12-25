@@ -213,7 +213,7 @@ BOOL block_dialog::post_create_initialize(tag_view_interface* tag_view)
 	ScreenToClient(&frame_rect);
 	position = frame_rect.TopLeft();
 
-	return tag_view->create_children_recursive(get_block_information()->get_first_child_field(), this, &size, &position, &m_last_child);
+	return tag_view->create_children_recursive(static_cast<block_information*>(field_info)->get_first_child_field(), this, &size, &position, &m_last_child);
 }
 
 BOOL block_dialog::size_recursive(tag_view_interface* tag_view, CPoint* position)

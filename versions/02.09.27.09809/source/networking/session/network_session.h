@@ -185,7 +185,7 @@ public:
 
 	long session_index() const
 	{
-		match_assert(NETWORK_SESSION_H, 1311, m_session_index>=0 && m_session_index<k_network_maximum_sessions);
+		match_assert(NETWORK_SESSION_H, 1313, m_session_index>=0 && m_session_index<k_network_maximum_sessions);
 		return m_session_index;
 	}
 

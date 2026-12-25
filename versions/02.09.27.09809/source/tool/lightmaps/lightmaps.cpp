@@ -237,7 +237,7 @@ static void render_render_model_lightmaps(char const *name)
 	long render_model_index;
 
 	printf("lightmapping render model %s...\n", name);
-	photon_map_initialize_tables();
+	c_compressed_euler_angles2d::build_table();
 	geometry_vertex_buffer_interface_set(&lightmap_vertex_buffer_interface);
 	game_state_initialize();
 	random_math_initialize();
@@ -1258,7 +1258,7 @@ static void render_lightmaps(char const *scenario_name, char const *bsp_name)
 	bool rendered_anything = false;
 
 	geometry_vertex_buffer_interface_set(&lightmap_vertex_buffer_interface);
-	photon_map_initialize_tables();
+	c_compressed_euler_angles2d::build_table();
 	global_lightmap_control.log.begin();
 	global_lightmap_control.log.update("start", false);
 	printf(

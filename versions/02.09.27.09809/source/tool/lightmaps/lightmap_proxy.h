@@ -17,6 +17,7 @@ class c_parameterized_geometry;
 struct geometry_section;
 class c_section_proxy;
 class c_structure_proxy;
+class c_photon_map;
 class c_texture_atlas;
 class c_texture_chart;
 
@@ -31,7 +32,7 @@ public:
 	virtual bool get_geometry(s_nu_grid_hit const *hit, c_lightmap_intermediate_geometry const **geometry);
 	virtual bool is_unlit(s_nu_grid_hit const *hit);
 	virtual bool is_culled(s_nu_grid_hit const *hit);
-	virtual void select_photon_map(long photon_map_index);
+	virtual c_photon_map *get_photon_map(long photon_map_index);
 	virtual void unknown6();
 };
 

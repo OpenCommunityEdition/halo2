@@ -264,8 +264,7 @@ bool c_light_transport_manager::cast_photon(real_point3d const *point, real_vect
 
 				if (proxy)
 				{
-					proxy->select_photon_map(m_photon_map_index);
-					photon_map_store_photon(&hit_position, &incident_angles, &normal_angles, &stored_radiance, light_index);
+					proxy->get_photon_map(m_photon_map_index)->add_photon(&hit_position, &incident_angles, &normal_angles, &stored_radiance, light_index);
 				}
 				else
 				{
@@ -315,8 +314,7 @@ void c_light_transport_manager::indirect_radiance_estimate(c_lightmap_proxy *pro
 {
 	if (proxy)
 	{
-		proxy->select_photon_map(m_photon_map_index);
-		photon_map_radiance_estimate(m_search_distance, m_radiance_estimate_minimum_photon_count, m_radiance_estimate_photon_count, NONE, point, normal, radiance, m_power_per_photon);
+		proxy->get_photon_map(m_photon_map_index)->radiance_estimate(m_search_distance, m_radiance_estimate_minimum_photon_count, m_radiance_estimate_photon_count, NONE, point, normal, radiance, m_power_per_photon);
 	}
 	else
 	{

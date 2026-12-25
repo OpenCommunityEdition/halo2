@@ -19,8 +19,7 @@
 
 enum
 {
-	k_lightmap_block_array_bits = 5,
-	k_lightmap_block_array_elements_per_block = 1 << k_lightmap_block_array_bits
+	k_lightmap_block_array_bits = 5
 };
 
 /* ---------- classes */
@@ -156,9 +155,14 @@ private:
 };
 
 /* Grows block by block, so that its elements never move and never need one large piece of memory. */
-template<class T> class c_lightmap_block_array
+template<class T, long block_bits = k_lightmap_block_array_bits> class c_lightmap_block_array
 {
 public:
+	enum
+	{
+		k_elements_per_block = 1 << block_bits
+	};
+
 	c_lightmap_block_array()
 	{
 		m_element_count = 0;
@@ -205,8 +209,8 @@ public:
 
 	T const &operator[](long offset) const
 	{
-		long block_index = offset >> k_lightmap_block_array_bits;
-		long element_index = offset & (k_lightmap_block_array_elements_per_block - 1);
+		long block_index = offset >> block_bits;
+		long element_index = offset & (k_elements_per_block - 1);
 
 		match_assert(LIGHTMAP_MEMORY_FILE, 239, offset<m_element_count);
 
@@ -215,8 +219,8 @@ public:
 
 	T &operator[](long offset)
 	{
-		long block_index = offset >> k_lightmap_block_array_bits;
-		long element_index = offset & (k_lightmap_block_array_elements_per_block - 1);
+		long block_index = offset >> block_bits;
+		long element_index = offset & (k_elements_per_block - 1);
 
 		match_assert(LIGHTMAP_MEMORY_FILE, 251, offset<m_element_count);
 
@@ -225,12 +229,12 @@ public:
 
 	long push_back(T const &element)
 	{
-		long block_index = m_element_count >> k_lightmap_block_array_bits;
-		long element_index = m_element_count & (k_lightmap_block_array_elements_per_block - 1);
+		long block_index = m_element_count >> block_bits;
+		long element_index = m_element_count & (k_elements_per_block - 1);
 
 		if (block_index >= m_block_count)
 		{
-			T *block = match_new_array(LIGHTMAP_MEMORY_FILE, 280, T, k_lightmap_block_array_elements_per_block);
+			T *block = match_new_array(LIGHTMAP_MEMORY_FILE, 280, T, k_elements_per_block);
 
 			if (!block)
 			{

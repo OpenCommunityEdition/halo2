@@ -120,6 +120,20 @@ GLOBAL_TAG_STRUCT(character_physics_struct, 'chpy', "character physics", sizeof(
 
 #ifdef TAG_BUILD
 
+bool character_physics_ground_definition_postprocess(long tag_index, s_character_physics_ground_definition *ground_definition, bool for_editing)
+{
+	if (!for_editing)
+	{
+		ground_definition->runtime_minimum_normal_k = cosine(ground_definition->maximum_slope_angle);
+		ground_definition->runtime_downhill_k0 = sine(-ground_definition->downhill_falloff_angle);
+		ground_definition->runtime_downhill_k1 = sine(-ground_definition->downhill_cutoff_angle);
+		ground_definition->runtime_uphill_k0 = sine(ground_definition->uphill_falloff_angle);
+		ground_definition->runtime_uphill_k1 = sine(ground_definition->uphill_cutoff_angle);
+	}
+
+	return true;
+}
+
 bool character_physics_definition_postprocess(long tag_index, s_character_physics_definition *character_physics_definition, bool for_editing)
 {
 	if (!for_editing)
@@ -241,11 +255,7 @@ bool character_physics_definition_postprocess(long tag_index, s_character_physic
 			error(_error_category_object_materials, _error_silent, "### character '%s' has no valid dead collision global material name set.  Using default material", tag_get_name(tag_index));
 		}
 
-		character_physics_definition->ground.runtime_minimum_normal_k = cosine(character_physics_definition->ground.maximum_slope_angle);
-		character_physics_definition->ground.runtime_downhill_k0 = sine(-character_physics_definition->ground.downhill_falloff_angle);
-		character_physics_definition->ground.runtime_downhill_k1 = sine(-character_physics_definition->ground.downhill_cutoff_angle);
-		character_physics_definition->ground.runtime_uphill_k0 = sine(character_physics_definition->ground.uphill_falloff_angle);
-		character_physics_definition->ground.runtime_uphill_k1 = sine(character_physics_definition->ground.uphill_cutoff_angle);
+		character_physics_ground_definition_postprocess(tag_index, &character_physics_definition->ground, false);
 
 		character_physics_definition_fixup(character_physics_definition);
 	}

@@ -1797,6 +1797,9 @@ _k_half_circle = 0x009AF240 bsp3d.obj size:0x4
 _k_quarter_circle = 0x009AF244 bsp3d.obj size:0x4
 _k_eighth_circle = 0x009AF248 bsp3d.obj size:0x4
 
+# bitstream.obj
+_g_bitstream_value_names = 0x00893030 bitstream.obj size:0x1C
+
 # byte_swapping.obj
 _byte_bs_codes = 0x0085ABA0 byte_swapping.obj size:0x10
 ?byte_bs_definition@@3Ubyte_swap_definition@@A = 0x0085ABB0 byte_swapping.obj size:0x14
@@ -5811,6 +5814,9 @@ _k_half_circle = 0x00F0405C light_volumes.obj size:0x4
 _k_quarter_circle = 0x00F04060 light_volumes.obj size:0x4
 _k_eighth_circle = 0x00F04064 light_volumes.obj size:0x4
 ?frame_storage@?1??light_volume_interpolate_frames@@YAPAUlight_volume_frame@@PBUlight_volume_definition@@J@Z@4U2@A = 0x00F04068 light_volumes.obj size:0xB0
+
+# hashtable.obj
+_k_hash_polynomial = 0x00775B14 hashtable.obj size:0x3C
 
 # lightning.obj
 _k_2pi = 0x007BAC84 lightning.obj size:0x4
@@ -10998,6 +11004,9 @@ _rcsid = 0x008953F8 tif_dirinfo.obj size:0x60
 _tiffDataWidth = 0x008959E4 tif_dirinfo.obj size:0x34
 ?last@?1??TIFFFindFieldInfo@@9@9 = 0x00F0537C tif_dirinfo.obj size:0x4
 
+# tif_compress.obj
+_CompressionSchemes = 0x00895A74 tif_compress.obj size:0x30
+
 # tif_dirread.obj
 ?mesg@?1??TIFFFetchNormalTag@@9@9 = 0x00895B04 tif_dirread.obj size:0x13
 
@@ -12496,3 +12505,81 @@ _unit_seat_block_field_sets = 0x00852C60 unit_definitions.obj size:0x38
 _unit_weapon_reference = 0x00852CC8 unit_definitions.obj size:0xC
 _unit_weapon_block_fields = 0x00852CD4 unit_definitions.obj size:0x30
 _unit_weapon_block_field_sets = 0x00852D04 unit_definitions.obj size:0x38
+
+# create_tool_tasks.obj
+_k_2pi = 0x007118E4 create_tool_tasks.obj size:0x4
+_k_pi = 0x007118E8 create_tool_tasks.obj size:0x4
+_k_half_pi = 0x007118EC create_tool_tasks.obj size:0x4
+_k_quarter_pi = 0x007118F0 create_tool_tasks.obj size:0x4
+_k_one_over_root2 = 0x007118F4 create_tool_tasks.obj size:0x4
+_k_cosine30 = 0x007118F8 create_tool_tasks.obj size:0x4
+_k_sine30 = 0x007118FC create_tool_tasks.obj size:0x4
+??_7move_selection_task@@6B@ = 0x00711904 create_tool_tasks.obj size:0x1C
+??_7bulk_selection_task@@6B@ = 0x00711924 create_tool_tasks.obj size:0x1C
+??_7no_selection_task@@6B@ = 0x00711944 create_tool_tasks.obj size:0x18
+??_R2move_selection_task@@8 = 0x007E4710 create_tool_tasks.obj size:0xD
+??_R2bulk_selection_task@@8 = 0x007E475C create_tool_tasks.obj size:0xD
+??_R2no_selection_task@@8 = 0x007E47A8 create_tool_tasks.obj size:0xD
+??_R0?AV?$interaction_task@Vcreate_tool_interface@@@@@8 = 0x007FDF64 create_tool_tasks.obj size:0x3A
+??_R0?AV?$default_interaction_task@Vcreate_tool_interface@@@@@8 = 0x007FDFA0 create_tool_tasks.obj size:0x42
+??_R0?AVmove_selection_task@@@8 = 0x007FDFE4 create_tool_tasks.obj size:0x22
+??_R0?AVbulk_selection_task@@@8 = 0x007FE008 create_tool_tasks.obj size:0x22
+_k_cosine45 = 0x0089EEE8 create_tool_tasks.obj size:0x4
+_k_sine45 = 0x0089EEEC create_tool_tasks.obj size:0x4
+_k_cosine60 = 0x0089EEF0 create_tool_tasks.obj size:0x4
+_k_sine60 = 0x0089EEF4 create_tool_tasks.obj size:0x4
+_k_full_circle = 0x0089EEF8 create_tool_tasks.obj size:0x4
+_k_half_circle = 0x0089EEFC create_tool_tasks.obj size:0x4
+_k_quarter_circle = 0x0089EF00 create_tool_tasks.obj size:0x4
+_k_eighth_circle = 0x0089EF04 create_tool_tasks.obj size:0x4
+?marker_config@@3Umarker_config_definition@@A = 0x007FDCE0 create_tool_handler.obj size:0x50
+# blam_cpp_to_c_thunks.obj
+_k_2pi = 0x007126FC blam_cpp_to_c_thunks.obj size:0x4
+_k_pi = 0x00712700 blam_cpp_to_c_thunks.obj size:0x4
+_k_half_pi = 0x00712704 blam_cpp_to_c_thunks.obj size:0x4
+_k_quarter_pi = 0x00712708 blam_cpp_to_c_thunks.obj size:0x4
+_k_one_over_root2 = 0x0071270C blam_cpp_to_c_thunks.obj size:0x4
+_k_cosine30 = 0x00712710 blam_cpp_to_c_thunks.obj size:0x4
+_k_sine30 = 0x00712714 blam_cpp_to_c_thunks.obj size:0x4
+_k_cosine45 = 0x0089F404 blam_cpp_to_c_thunks.obj size:0x4
+_k_sine45 = 0x0089F408 blam_cpp_to_c_thunks.obj size:0x4
+_k_cosine60 = 0x0089F40C blam_cpp_to_c_thunks.obj size:0x4
+_k_sine60 = 0x0089F410 blam_cpp_to_c_thunks.obj size:0x4
+_k_full_circle = 0x0089F414 blam_cpp_to_c_thunks.obj size:0x4
+_k_half_circle = 0x0089F418 blam_cpp_to_c_thunks.obj size:0x4
+_k_quarter_circle = 0x0089F41C blam_cpp_to_c_thunks.obj size:0x4
+_k_eighth_circle = 0x0089F420 blam_cpp_to_c_thunks.obj size:0x4
+?editor_render_projection@@3Urender_projection@@A = 0x0089F540 editor.obj size:0xC0
+?editor_render_camera@@3Urender_camera@@A = 0x0089F600 editor.obj size:0x68
+# generic_picker.obj
+_k_2pi = 0x00711B94 generic_picker.obj size:0x4
+_k_pi = 0x00711B98 generic_picker.obj size:0x4
+_k_half_pi = 0x00711B9C generic_picker.obj size:0x4
+_k_quarter_pi = 0x00711BA0 generic_picker.obj size:0x4
+_k_one_over_root2 = 0x00711BA4 generic_picker.obj size:0x4
+_k_cosine30 = 0x00711BA8 generic_picker.obj size:0x4
+_k_sine30 = 0x00711BAC generic_picker.obj size:0x4
+_k_cosine45 = 0x0089F034 generic_picker.obj size:0x4
+_k_sine45 = 0x0089F038 generic_picker.obj size:0x4
+_k_cosine60 = 0x0089F03C generic_picker.obj size:0x4
+_k_sine60 = 0x0089F040 generic_picker.obj size:0x4
+_k_full_circle = 0x0089F044 generic_picker.obj size:0x4
+_k_half_circle = 0x0089F048 generic_picker.obj size:0x4
+_k_quarter_circle = 0x0089F04C generic_picker.obj size:0x4
+_k_eighth_circle = 0x0089F050 generic_picker.obj size:0x4
+# cinema_tool_handler.obj
+_k_2pi = 0x00710F60 cinema_tool_handler.obj size:0x4
+_k_pi = 0x00710F64 cinema_tool_handler.obj size:0x4
+_k_half_pi = 0x00710F68 cinema_tool_handler.obj size:0x4
+_k_quarter_pi = 0x00710F6C cinema_tool_handler.obj size:0x4
+_k_one_over_root2 = 0x00710F70 cinema_tool_handler.obj size:0x4
+_k_cosine30 = 0x00710F74 cinema_tool_handler.obj size:0x4
+_k_sine30 = 0x00710F78 cinema_tool_handler.obj size:0x4
+_k_cosine45 = 0x0089ED18 cinema_tool_handler.obj size:0x4
+_k_sine45 = 0x0089ED1C cinema_tool_handler.obj size:0x4
+_k_cosine60 = 0x0089ED20 cinema_tool_handler.obj size:0x4
+_k_sine60 = 0x0089ED24 cinema_tool_handler.obj size:0x4
+_k_full_circle = 0x0089ED28 cinema_tool_handler.obj size:0x4
+_k_half_circle = 0x0089ED2C cinema_tool_handler.obj size:0x4
+_k_quarter_circle = 0x0089ED30 cinema_tool_handler.obj size:0x4
+_k_eighth_circle = 0x0089ED34 cinema_tool_handler.obj size:0x4

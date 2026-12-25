@@ -1114,24 +1114,26 @@ void game_engine_update(void)
 {
 	if (game_engine_globals.engine)
 	{
-		c_data_iterator<player_datum> player_iterator;
-
 		game_engine_update_multiplayer_sound();
 		game_engine_update_purge();
 		game_engine_update_weapons();
 		game_engine_update_item_spawn();
 
-		player_iterator.begin(player_data);
-
-		while (player_iterator.next())
 		{
-			game_engine_update_player_no_shield(player_iterator.get_index());
-			game_engine_update_player_always_invis(player_iterator.get_index());
-			game_engine_update_teleporter(player_iterator.get_index());
+			c_data_iterator<player_datum> player_iterator;
 
-			if (game_engine_globals.engine->player_update)
+			player_iterator.begin(player_data);
+
+			while (player_iterator.next())
 			{
-				game_engine_globals.engine->player_update(player_iterator.get_index());
+				game_engine_update_player_no_shield(player_iterator.get_index());
+				game_engine_update_player_always_invis(player_iterator.get_index());
+				game_engine_update_teleporter(player_iterator.get_index());
+
+				if (game_engine_globals.engine->player_update)
+				{
+					game_engine_globals.engine->player_update(player_iterator.get_index());
+				}
 			}
 		}
 
@@ -2405,7 +2407,7 @@ static void game_engine_update_teleporter(long player_index)
 		scenario_netgame_flag *teleporter_flag = TAG_BLOCK_GET_ELEMENT(&scenario->netgame_flags, player->multiplayer.teleporter_index, scenario_netgame_flag);
 		real distance = distance_squared3d(&teleporter_flag->position, &unit->object.position);
 
-		if (reset_radius * reset_radius < distance)
+		if (distance > reset_radius * reset_radius)
 		{
 			player->multiplayer.teleporter_index = NONE;
 		}

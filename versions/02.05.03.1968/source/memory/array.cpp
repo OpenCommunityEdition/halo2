@@ -30,7 +30,7 @@ bool map_sort_compare_function(long inA, long inB, void const *compare_data)
 }
 
 /* the memory holds 2^n - 1 elements, so that it does not have to grow with every new one */
-inline long dynamic_array_allocated_count(long count)
+long dynamic_array_actual_count(long count)
 {
 	long allocated_count = 0;
 
@@ -45,8 +45,8 @@ inline long dynamic_array_allocated_count(long count)
 inline void *dynamic_array_realloc(dynamic_array *array, long count)
 {
 	void *elements;
-	long new_count = dynamic_array_allocated_count(count);
-	long old_count = dynamic_array_allocated_count(array->count);
+	long new_count = dynamic_array_actual_count(count);
+	long old_count = dynamic_array_actual_count(array->count);
 
 	if (new_count!=old_count)
 	{

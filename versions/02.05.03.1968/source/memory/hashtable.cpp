@@ -52,7 +52,7 @@ s_hash_table *hash_table_new(long number_of_buckets, long maximum_elements, hash
 	return new_hash_table;
 }
 
-inline void hash_table_verify(s_hash_table const *table)
+void hash_table_verify(s_hash_table *table)
 {
 	match_assert(THIS_FILE, 67, table != NULL);
 }

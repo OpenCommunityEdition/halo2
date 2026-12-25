@@ -33,6 +33,8 @@
 
 #define THIS_FILE "\\prophets\\source\\game\\aim_assist.cpp"
 
+#define DEGREES_TO_RADIANS(degrees) ((degrees) * 0.017453292f)
+
 enum
 {
 	MAXIMUM_AIM_ASSIST_TARGETS = 64,
@@ -290,7 +292,7 @@ long player_aim_assist_find_targeted_player(long user_index)
 
 					if (normalize3d(&vector_to_target) != 0.0f)
 					{
-						aimed_at = dot_product3d(&camera_forward, &vector_to_target) > cos(7.5f * _pi / 180.0f);
+						aimed_at = dot_product3d(&camera_forward, &vector_to_target) > cos(DEGREES_TO_RADIANS(7.5f));
 					}
 					else
 					{

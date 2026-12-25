@@ -28,7 +28,7 @@ static bool const k_data_verify_every_datum = false;
 
 static void data_initialize_disconnected(s_data_array *data, char const *name, long maximum_count, long size);
 static long data_next_absolute_index(s_data_array const *data, long absolute_index);
-static bool memory_is_set(void *memory, byte value, long length);
+bool memory_is_set(void *memory, byte value, long length);
 static void data_verify_slow(s_data_array const *data);
 static void datum_initialize(s_data_array *data, s_datum_header *header);
 static void data_unprotect_all(s_data_array const *data);
@@ -609,7 +609,7 @@ void *datum_get(s_data_array *data, long index)
 	return NULL;
 }
 
-static bool memory_is_set(void *memory, byte value, long length)
+bool memory_is_set(void *memory, byte value, long length)
 {
 	bool is_equal = true;
 	byte *byte_memory = (byte *)memory;

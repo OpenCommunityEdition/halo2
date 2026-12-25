@@ -58,6 +58,10 @@ NvTriStrip and NeuQuant are formatted and in places written in the form that giv
 only `config/user.hpp` is changed: it defines `BOOST_HAS_THREADS`. The tool of 2003 used an older WTL than 7.5, which was not open source yet.
 `wtl/atl_stand_in.h` is our own replacement for the few things those files need from Microsoft's ATL.
 
+`guerilla/CoolDialogBar.*` is a class that was published on CodeGuru
+([A DevStudio like CControlBar(2)](https://www.codeguru.com/windows/a-devstudio-like-ccontrolbar2/)). The published file was not available, so
+it is decompiled here like Bungie's own code: a notice or terms of its author may be missing, and members that the original's code does not name have our names.
+
 Havok 2.3.0, the Xbox SDK, the Windows and DirectX headers and the compiler are not in this repository. `source_safe/ssauto.h`
 is written for this project: it declares the four functions of the SourceSafe interfaces that tool calls, and only counts the others.
 

@@ -1769,6 +1769,9 @@ _k_half_circle = 0x00E5C6EC bsp3d.obj size:0x4
 _k_quarter_circle = 0x00E5C6F0 bsp3d.obj size:0x4
 _k_eighth_circle = 0x00E5C6F4 bsp3d.obj size:0x4
 
+# bitstream.obj
+_g_bitstream_value_names = 0x00812D6C bitstream.obj size:0x1C
+
 # byte_swapping.obj
 _byte_bs_codes = 0x007F6A28 byte_swapping.obj size:0x10
 ?byte_bs_definition@@3Ubyte_swap_definition@@A = 0x007F6A38 byte_swapping.obj size:0x14
@@ -5733,6 +5736,9 @@ _k_half_circle = 0x008448F8 light_volumes.obj size:0x4
 _k_quarter_circle = 0x008448FC light_volumes.obj size:0x4
 _k_eighth_circle = 0x00844900 light_volumes.obj size:0x4
 ?frame_storage@?1??light_volume_interpolate_frames@@YAPAUlight_volume_frame@@PBUlight_volume_definition@@J@Z@4U2@A = 0x00844908 light_volumes.obj size:0xB0
+
+# hashtable.obj
+_k_hash_polynomial = 0x0072ABC0 hashtable.obj size:0x3C
 
 # lightning.obj
 _k_2pi = 0x006DA9DC lightning.obj size:0x4
@@ -10826,6 +10832,9 @@ _lmask = 0x008278BC tif_lzw.obj size:0xC
 _rcsid = 0x00827480 tif_swab.obj size:0x58
 _TIFFNoBitRevTable = 0x008275D8 tif_swab.obj size:0x100
 
+# tif_error.obj
+__errorHandler = 0x00826CFC tif_error.obj size:0x4
+
 # tif_warning.obj
 __warningHandler = 0x00826C9C tif_warning.obj size:0x4
 
@@ -12357,3 +12366,31 @@ constant 0xCC0020 bitmap_view.obj
 ??_R0?AVCScrollView@@@8 = 0x007B0D80 bitmap_view.obj size:0x1A
 ??_R0?AVbitmap_view@@@8 = 0x007B0DB4 bitmap_view.obj size:0x1A
 _alpha_names = 0x007B0DD0 bitmap_view.obj size:0x8
+
+# error_dialog.obj
+?messageMap@error_dialog@@1UAFX_MSGMAP@@B = 0x006BBE64 error_dialog.obj size:0x8
+??_R2error_dialog@@8 = 0x00792884 error_dialog.obj size:0x15
+??_R0?AVerror_dialog@@@8 = 0x007AF518 error_dialog.obj size:0x1B
+?IDOK_es_b@?GE@??__ES__RepositionControls@error_dialog@@AAEXH@Z@4HA = 0x0082B1E8 error_dialog.obj size:0x4
+?IDOK_es_r@?GE@??__ES__RepositionControls@error_dialog@@AAEXH@Z@4HA = 0x0082B1EC error_dialog.obj size:0x4
+?IDOK_es_t@?GE@??__ES__RepositionControls@error_dialog@@AAEXH@Z@4HA = 0x0082B1F0 error_dialog.obj size:0x4
+?IDOK_es_l@?GE@??__ES__RepositionControls@error_dialog@@AAEXH@Z@4HA = 0x0082B1F4 error_dialog.obj size:0x4
+?IDC_ERROR_TEXT_es_b@?1??__ES__RepositionControls@error_dialog@@AAEXH@Z@4HA = 0x0082B1F8 error_dialog.obj size:0x4
+?IDC_ERROR_TEXT_es_t@?1??__ES__RepositionControls@error_dialog@@AAEXH@Z@4HA = 0x0082B1FC error_dialog.obj size:0x4
+?IDC_ERROR_TEXT_es_l@?1??__ES__RepositionControls@error_dialog@@AAEXH@Z@4HA = 0x0082B200 error_dialog.obj size:0x4
+?IDC_ERROR_TEXT_es_r@?1??__ES__RepositionControls@error_dialog@@AAEXH@Z@4HA = 0x0082B204 error_dialog.obj size:0x4
+# block_indent.obj
+?messageMap@block_indent@@1UAFX_MSGMAP@@B = 0x006BBB2C block_indent.obj size:0x8
+??_7block_indent@@6B@ = 0x006BBBCC block_indent.obj size:0x138
+??_7CGdiObject@@6B@ = 0x006BBD08 block_indent.obj size:0xC
+??_7CBrush@@6B@ = 0x006BBD18 block_indent.obj size:0xC
+??_R2block_indent@@8 = 0x00792764 block_indent.obj size:0x15
+??_R2CGdiObject@@8 = 0x007927B8 block_indent.obj size:0x9
+??_R2CBrush@@8 = 0x00792800 block_indent.obj size:0xD
+??_R2CStatic@@8 = 0x00792834 block_indent.obj size:0x11
+??_R0?AVCStatic@@@8 = 0x007AF4AC block_indent.obj size:0x16
+??_R0?AVblock_indent@@@8 = 0x007AF4C4 block_indent.obj size:0x1B
+??_R0?AVCGdiObject@@@8 = 0x007AF4E0 block_indent.obj size:0x19
+??_R0?AVCBrush@@@8 = 0x007AF4FC block_indent.obj size:0x15
+?super_window_proc@?1??GetSuperWndProcAddr@block_indent@@UAEPAP6GJPAUHWND__@@IIJ@ZXZ@4P6GJ0IIJ@ZA = 0x0082B1E0 block_indent.obj size:0x4
+?m_bRegistered@block_indent@@1HA = 0x0082B1E4 block_indent.obj size:0x4

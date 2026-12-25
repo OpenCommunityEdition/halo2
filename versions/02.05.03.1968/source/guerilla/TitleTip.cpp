@@ -186,7 +186,8 @@ void CTitleTip::Show(CRect rectTitle, LPCTSTR lpszTitleText, int xoffset /*=0*/,
 		rectText.UnionRect( rectBitmap, rectText );
 	}
 
-	CSize size( rectText.Width() + 5, rectText.Height() + 5 );
+	CSize size;
+	size = rectText.Size() + CSize( 5, 5 );
 
     TEXTMETRIC tm;
     dc.GetTextMetrics(&tm);

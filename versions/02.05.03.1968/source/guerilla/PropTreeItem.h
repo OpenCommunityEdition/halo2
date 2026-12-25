@@ -38,6 +38,8 @@ public:
 	BOOL IsChecked();
 	BOOL IsReadOnly();
 	BOOL IsActivated();
+	BOOL IsLocked();
+	BOOL IsHidden();
 
 	void Select(BOOL bSelect = TRUE);
 	void Expand(BOOL bExpand = TRUE);

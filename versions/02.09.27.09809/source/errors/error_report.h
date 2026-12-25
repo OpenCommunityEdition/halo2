@@ -34,7 +34,9 @@ enum e_error_report_flags
 {
 	_error_report_rendered_bit = 0,
 	_error_report_tangent_space_bit,
-	_error_report_unknown2_bit,
+	_error_report_non_critical_bit,
+	_error_report_lightmap_light_bit,
+	_error_report_report_key_is_valid_bit,
 	NUMBER_OF_ERROR_REPORT_FLAGS
 };
 
@@ -115,7 +117,8 @@ struct error_report
 	tag_block triangles;                             /* error_report_triangle */
 	tag_block quads;                                 /* error_report_quad */
 	tag_block comments;                              /* error_report_comment */
-	long unused1[96];
+	long unused1[95];
+	long report_key;
 	long node_index;
 	real_rectangle3d bounds;
 	real_argb_color color;

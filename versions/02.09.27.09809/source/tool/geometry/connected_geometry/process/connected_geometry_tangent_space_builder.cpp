@@ -804,7 +804,7 @@ void connected_tangent_space_builder::error_add_triangle(long triangle_index, lo
 	}
 
 	report_index = match_report_warning(THIS_FILE, 1099)(geometry->error_state, name, description);
-	geometry->error_state->set_report_flags(report_index, FLAG(_error_report_tangent_space_bit) | FLAG(_error_report_unknown2_bit));
+	geometry->error_state->set_report_flags(report_index, FLAG(_error_report_tangent_space_bit) | FLAG(_error_report_non_critical_bit));
 	geometry->error_add_triangle(report_index, geometry->error_state, triangle_index, global_real_argb_orange, true);
 }
 
@@ -813,7 +813,7 @@ void connected_tangent_space_builder::error_add_vertex(long vertex_index, long t
 	char const *name = get_tangent_space_error_name(tangent_space_error);
 	long report_index = match_report_warning(THIS_FILE, 1118)(geometry->error_state, name, "");
 
-	geometry->error_state->set_report_flags(report_index, FLAG(_error_report_tangent_space_bit) | FLAG(_error_report_unknown2_bit));
+	geometry->error_state->set_report_flags(report_index, FLAG(_error_report_tangent_space_bit) | FLAG(_error_report_non_critical_bit));
 	geometry->error_add_vertex(report_index, geometry->error_state, vertex_index, 1.0f / 32.0f, global_real_argb_orange);
 }
 

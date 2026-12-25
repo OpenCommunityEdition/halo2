@@ -39,18 +39,20 @@ public:
 
 	virtual void printf(char const *format, ...)
 	{
+		bool success = true;
 		va_list arguments;
 
 		va_start(arguments, format);
 		if (!append(format, arguments))
 		{
 			flush();
-			if (!append(format, arguments))
-			{
-				match_vwarn(FILE_HELPERS_H, 56, false, "output was greater than buffered output size");
-				match_assert(FILE_HELPERS_H, 59, m_text_length==0);
-				file_vprintf(m_file, format, arguments);
-			}
+			success = append(format, arguments);
+		}
+		if (!success)
+		{
+			match_vwarn(FILE_HELPERS_H, 56, false, "output was greater than buffered output size");
+			match_assert(FILE_HELPERS_H, 59, m_text_length==0);
+			file_vprintf(m_file, format, arguments);
 		}
 		va_end(arguments);
 	}

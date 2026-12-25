@@ -7,8 +7,6 @@
 #include "main/console.h"
 #include "scenario/scenario.h"
 #include "scenario/scenario_resource_definitions.h"
-#include "tag_files/single_tag_file.h"
-#include "tag_files/tag_field_values.h"
 #include "tag_files/tag_files.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"

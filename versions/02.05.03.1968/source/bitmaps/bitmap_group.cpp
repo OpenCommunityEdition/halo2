@@ -593,7 +593,7 @@ short bitmap_group_add_bitmap(struct bitmap_group *group, short width, short hei
 						}
 					}
 
-					new_bitmap_index = (short)bitmap_count;
+					new_bitmap_index = bitmap_count;
 
 					bitmap_data *new_bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, new_bitmap_index, bitmap_data);
 

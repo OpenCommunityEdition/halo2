@@ -40,6 +40,16 @@ enum
 	k_maximum_rigid_bodies_per_physics_model = 64,
 	k_maximum_node_constraint_edges_per_physics_model = 4096,
 	k_maximum_shapes_per_physics_model = 1024,
+	k_maximum_constraints_per_physics_model = 64,
+	k_maximum_phantom_types_per_physics_model = 16,
+	k_maximum_phantoms_per_physics_model = 1024,
+	k_maximum_materials_per_physics_model = 64,
+	k_maximum_four_vectors_per_physics_model = 4096,
+	k_maximum_plane_equations_per_physics_model = 1024,
+	k_maximum_inertia_tensors_per_physics_model = 256,
+	k_maximum_list_shapes_per_physics_model = 256,
+	k_maximum_mopp_codes_size = 1024 * 1024,
+	k_maximum_points_per_point_to_path_curve = 1024,
 	k_minimum_physics_model_shape_reference_count = 128
 };
 
@@ -95,7 +105,9 @@ enum e_physics_shape_type
 	_physics_shape_type_triangle,
 	_physics_shape_type_polyhedron,
 	_physics_shape_type_multi_sphere,
-	_physics_shape_type_phantom,
+	k_physics_primitive_shape_type_count,
+
+	_physics_shape_type_phantom = k_physics_primitive_shape_type_count,
 	_physics_shape_type_list = 14,
 	_physics_shape_type_mopp,
 
@@ -437,6 +449,12 @@ struct s_physics_model_polyhedron :
 	c_convex_vertices_shape polyhedron_shape;
 };
 
+struct s_physics_model_mass_distribution
+{
+	hkVector4 center_of_mass;
+	hkMatrix3 inertia_tensor;
+};
+
 struct s_physics_model_list
 {
 	c_list_shape list_shape;
@@ -543,12 +561,18 @@ struct s_physics_model_node
 	short first_child_node_index;
 };
 
+struct s_physics_model_point_to_path_curve_point
+{
+	real_point3d position;
+	real t_value;
+};
+
 struct s_physics_model_point_to_path_curve
 {
 	string_id name;
 	short node_index;
 	short pad;
-	tag_block points;
+	tag_block points;                             /* s_physics_model_point_to_path_curve_point */
 };
 
 struct s_physics_model_definition
@@ -570,7 +594,7 @@ struct s_physics_model_definition
 	tag_block polyhedra;                          /* s_physics_model_polyhedron */
 	tag_block polyhedron_vertices;                /* hkConvexVerticesShape::FourVectors */
 	tag_block polyhedron_planes;                  /* hkVector4 */
-	tag_block mass_distributions;
+	tag_block mass_distributions;                 /* s_physics_model_mass_distribution */
 	tag_block lists;                              /* s_physics_model_list */
 	tag_block list_shapes;                        /* hkListShape::ChildInfo */
 	tag_block mopps;                              /* s_physics_model_mopp */
@@ -616,6 +640,17 @@ void physics_model_fixup(long physics_model_definition_index, bool vtables_only)
 string_id physics_model_compute_best_material_rigid_body(long physics_model_index, long rigid_body_index, c_global_material_type *global_material_type);
 void update_physics_referenced_object_to_minimum_reference_count(hkReferencedObject const *object);
 s_physics_model_constraint_bodies *physics_model_constraint_reference_get_constraint_bodies(s_physics_model_definition *physics_model_definition, s_physics_model_constraint_reference const *reference);
+#ifdef TAG_BUILD
+tag_block *physics_model_get_primitives(s_physics_model_definition *physics_model, short shape_type);
+tag_block const *physics_model_get_primitives(s_physics_model_definition const *physics_model, short shape_type);
+s_physics_model_primitive *physics_model_get_primitive(tag_block *primitives, short primitive_index);
+s_physics_model_primitive const *physics_model_get_primitive(tag_block const *primitives, short primitive_index);
+s_physics_model_primitive *physics_model_get_primitive_from_type_and_index(s_physics_model_definition *physics_model, short shape_type, short primitive_index);
+s_physics_model_primitive const *physics_model_get_primitive_from_type_and_index(s_physics_model_definition const *physics_model, short shape_type, short primitive_index);
+char const *physics_shape_type_string(short primitive_type);
+void physics_model_breakdown_hack(long physics_model_definition_index);
+void physics_model_get_type_and_index_from_shape_hack(s_physics_model_definition const *physics_model, hkShape const *shape, short &shape_type, short &shape_index);
+#endif
 
 /* ---------- inline code */
 

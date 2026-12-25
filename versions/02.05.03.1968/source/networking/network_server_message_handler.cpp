@@ -125,11 +125,11 @@ bool network_game_server_handle_datagram(network_game_server *server, message_he
 			case _message_type_client_ping:
 				if (network_game_should_accept_remote_connections())
 				{
-					message_client_ping message_packet;
+					message_client_ping client_message;
 
-					if (decode_network_game_message(&message_packet, message + 1, &datagram_size, &packet_type))
+					if (decode_network_game_message(&client_message, message + 1, &datagram_size, &packet_type))
 					{
-						if (!handle_message_client_ping(server, &client_address, &message_packet))
+						if (!handle_message_client_ping(server, &client_address, &client_message))
 						{
 							network_event("server failed to handle a client ping");
 						}
@@ -147,11 +147,11 @@ bool network_game_server_handle_datagram(network_game_server *server, message_he
 
 					if (machine != NULL)
 					{
-						message_client_game_update message_packet;
+						message_client_game_update client_message;
 
-						if (decode_network_game_message(&message_packet, message + 1, &datagram_size, &packet_type))
+						if (decode_network_game_message(&client_message, message + 1, &datagram_size, &packet_type))
 						{
-							network_game_server_handle_client_update_packet(server, machine, &message_packet);
+							network_game_server_handle_client_update_packet(server, machine, &client_message);
 						}
 						else
 						{
@@ -300,13 +300,13 @@ bool network_game_server_handle_client_message(network_game_server *server, netw
 				case _message_type_client_game_update:
 					if (network_game_server_get_state(server, NULL) == _network_game_server_state_ingame)
 					{
-						message_client_game_update message_packet;
-						short message_size = message_buffer_size - sizeof(message_header);
+						message_client_game_update client_message;
+						short datagram_size = message_buffer_size - sizeof(message_header);
 						short message_packet_type = packet_type;
 
-						if (decode_network_game_message(&message_packet, message + 1, &message_size, &message_packet_type))
+						if (decode_network_game_message(&client_message, message + 1, &datagram_size, &message_packet_type))
 						{
-							network_game_server_handle_client_update_packet(server, machine, &message_packet);
+							network_game_server_handle_client_update_packet(server, machine, &client_message);
 						}
 						else
 						{

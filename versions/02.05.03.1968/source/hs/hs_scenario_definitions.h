@@ -12,6 +12,11 @@
 enum
 {
 	k_maximum_hs_scripts_per_scenario = 512,
+	k_maximum_hs_globals_per_scenario = 128,
+	k_maximum_hs_references_per_scenario = 256,
+	k_maximum_hs_source_files_per_scenario = 8,
+	k_maximum_hs_source_data_per_file = 0x40000,
+	MAXIMUM_HS_STRING_DATA_PER_SCENARIO = 0x40000,
 	k_maximum_hs_syntax_nodes_per_scenario = 0x7C00,
 	k_maximum_hs_syntax_nodes_free_space = 512
 };
@@ -40,5 +45,18 @@ struct hs_source_file
 	char name[32];
 	tag_data source;
 };
+
+#ifdef TAG_BUILD
+/* ---------- globals */
+
+extern enum_definition hs_script_types_enum;
+extern enum_definition hs_types_enum;
+extern tag_block_definition hs_scripts_block;
+extern tag_block_definition hs_globals_block;
+extern tag_block_definition hs_references_block;
+extern tag_block_definition hs_source_files_block;
+extern tag_data_definition hs_old_syntax_data_definition;
+extern tag_data_definition hs_string_data_definition;
+#endif
 
 #endif // __HS_SCENARIO_DEFINITIONS_H__

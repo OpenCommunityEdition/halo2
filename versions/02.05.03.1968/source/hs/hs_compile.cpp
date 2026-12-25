@@ -86,6 +86,12 @@ static void hs_compile_capture_state(scenario *scenario, s_hs_compile_state *com
 static void hs_compile_restore_state(scenario *scenario, s_hs_compile_state const *compile_state);
 static char *hs_compile_add_source(long source_size, char const *source_data);
 static void hs_compile_finish(void);
+#ifdef TAG_BUILD
+static void hs_concatenate_expression(long expression_index);
+static long hs_concatenate_string_constant(char const *string);
+static long hs_find_string_constant(char const *string);
+static long tag_load_fancy(unsigned long *group_tag, char const *name);
+#endif
 static long hs_tokenize(hs_tokenizer *state);
 static void hs_tokenize_primitive(hs_tokenizer *state, long expression_index);
 static void hs_tokenize_nonprimitive(hs_tokenizer *state, long expression_index);
@@ -864,6 +870,19 @@ void hs_compile_initialize(bool permanent)
 	hs_compile_globals.permanent = permanent;
 	hs_compile_globals.error_since_initialize = false;
 	hs_compile_globals.error = NULL;
+
+#ifdef TAG_BUILD
+	if (permanent)
+	{
+		scenario *scenario = global_scenario_get();
+
+		tag_block_resize(&scenario->hs_scripts, 0);
+		tag_block_resize(&scenario->hs_globals, 0);
+		tag_block_resize(&scenario->hs_references, 0);
+		tag_data_resize(&scenario->hs_string_constants, 0);
+		data_delete_all(g_hs_syntax_data);
+	}
+#endif
 }
 
 void hs_compile_dispose(void)
@@ -878,6 +897,13 @@ void hs_compile_dispose(void)
 		}
 		else
 		{
+#ifdef TAG_BUILD
+			scenario *scenario = global_scenario_get();
+
+			tag_block_resize(&scenario->hs_scripts, 0);
+			tag_block_resize(&scenario->hs_globals, 0);
+			tag_data_resize(&scenario->hs_string_constants, 0);
+#endif
 			data_delete_all(g_hs_syntax_data);
 		}
 
@@ -1063,6 +1089,12 @@ static void hs_compile_restore_state(scenario *scenario, s_hs_compile_state cons
 {
 	short script_index;
 
+#ifdef TAG_BUILD
+	tag_block_resize(&scenario->hs_scripts, compile_state->script_count);
+	tag_block_resize(&scenario->hs_globals, compile_state->global_count);
+	tag_block_resize(&scenario->hs_references, compile_state->reference_count);
+#endif
+
 	for (script_index = 0; script_index<scenario->hs_scripts.count; script_index++)
 	{
 		hs_script *script = TAG_BLOCK_GET_ELEMENT(&scenario->hs_scripts, script_index, hs_script);
@@ -1103,7 +1135,116 @@ static char *hs_compile_add_source(long source_size, char const *source_data)
 
 static void hs_compile_finish(void)
 {
+#ifdef TAG_BUILD
+	scenario *scenario = global_scenario_get();
+	bool success = tag_data_resize(&scenario->hs_string_constants, hs_compile_globals.compiled_source_size);
+
+	if (success)
+	{
+		short global_index;
+		short script_index;
+
+		hs_compile_globals.string_constant_buffer = (char *)scenario->hs_string_constants.address;
+		hs_compile_globals.string_constant_buffer_offset = 0;
+		hs_compile_globals.string_constant_buffer_size = hs_compile_globals.compiled_source_size;
+
+		for (global_index = 0; global_index<scenario->hs_globals.count; global_index++)
+		{
+			hs_concatenate_expression(TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->hs_globals, global_index, hs_global_internal)->initialization_expression_index);
+		}
+
+		for (script_index = 0; script_index<scenario->hs_scripts.count; script_index++)
+		{
+			hs_concatenate_expression(TAG_BLOCK_GET_ELEMENT(&scenario->hs_scripts, script_index, hs_script)->root_expression_index);
+		}
+
+		hs_node_gc();
+		success = tag_data_resize(&scenario->hs_string_constants, hs_compile_globals.string_constant_buffer_offset + HS_MAXIMUM_DYNAMIC_SOURCE_DATA_BYTES);
+	}
+
+	match_vassert(THIS_FILE, 485, success, "increase MAXIMUM_HS_STRING_DATA_PER_SCENARIO");
+#endif
 }
+
+#ifdef TAG_BUILD
+static void hs_concatenate_expression(long expression_index)
+{
+	hs_syntax_node *expression = hs_syntax_get(expression_index);
+
+	SET_FLAG(expression->flags, _hs_syntax_node_permanent_bit, true);
+
+	if (TEST_BIT(hs_syntax_get(expression_index)->flags, _hs_syntax_node_primitive_bit))
+	{
+		if (expression->type==_hs_function_name)
+		{
+			if (expression->source_offset!=NONE)
+			{
+				expression->source_offset = hs_concatenate_string_constant(hs_compile_globals.compiled_source + expression->source_offset);
+			}
+			else
+			{
+				expression->source_offset = hs_concatenate_string_constant(hs_function_get(expression->function_index)->name);
+			}
+		}
+		else if (TEST_BIT(expression->flags, _hs_syntax_node_variable_bit) || expression->type>=_hs_type_string)
+		{
+			expression->source_offset = hs_concatenate_string_constant(hs_compile_globals.compiled_source + expression->source_offset);
+		}
+	}
+	else
+	{
+		long argument_index;
+
+		for (argument_index = expression->data; argument_index!=NONE; argument_index = hs_syntax_get(argument_index)->next_node_index)
+		{
+			hs_concatenate_expression(argument_index);
+		}
+	}
+}
+
+static long hs_concatenate_string_constant(char const *string)
+{
+	long offset = hs_find_string_constant(string);
+
+	if (offset==NONE)
+	{
+		short length = strlen(string) + 1;
+
+		if (length<hs_compile_globals.string_constant_buffer_size)
+		{
+			csmemcpy(hs_compile_globals.string_constant_buffer + hs_compile_globals.string_constant_buffer_offset, string, length);
+			offset = hs_compile_globals.string_constant_buffer_offset;
+			hs_compile_globals.string_constant_buffer_offset += length;
+			hs_compile_globals.string_constant_buffer_size -= length;
+		}
+		else
+		{
+			match_vassert(THIS_FILE, 737, false, "ran out of script string constant memory");
+		}
+	}
+
+	return offset;
+}
+
+static long hs_find_string_constant(char const *string)
+{
+	long offset = 0;
+
+	while (offset<hs_compile_globals.string_constant_buffer_offset)
+	{
+		char const *string_constant = hs_compile_globals.string_constant_buffer + offset;
+
+		if (!strcmp(string, string_constant))
+		{
+			return offset;
+		}
+
+		offset += strlen(string_constant) + 1;
+	}
+
+	return NONE;
+}
+#endif
 
 bool hs_verify_source_offset(long source_offset)
 {
@@ -1783,7 +1924,24 @@ static bool hs_add_global(long expression_index)
 
 					if (hs_parse(initialization_index, type))
 					{
-						/* tag block elements can only be added in editor builds */
+#ifdef TAG_BUILD
+						short global_index = tag_block_add_element(&global_scenario_get()->hs_globals);
+
+						if (global_index!=NONE)
+						{
+							hs_global_internal *global = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->hs_globals, global_index, hs_global_internal);
+
+							strcpy(global->name, global_name);
+							global->type = type;
+							global->initialization_expression_index = initialization_index;
+							success = true;
+						}
+						else
+						{
+							hs_compile_globals.error = "i couldn't allocate space for this global.";
+							hs_compile_globals.error_offset = hs_syntax_get(expression_index)->source_offset;
+						}
+#endif
 					}
 
 					hs_compile_globals.disallow_blocks = false;
@@ -1888,7 +2046,15 @@ static bool hs_add_script(long expression_index)
 
 						if (script_index==NONE)
 						{
-							/* tag block elements can only be added in editor builds */
+#ifdef TAG_BUILD
+							script_index = tag_block_add_element(&scenario->hs_scripts);
+
+							if (script_index==NONE)
+							{
+								hs_compile_globals.error = "i couldn't allocate a script.";
+								hs_compile_globals.error_offset = hs_syntax_get(expression_index)->source_offset;
+							}
+#endif
 						}
 						else
 						{
@@ -2196,6 +2362,85 @@ static bool hs_parse_script(long expression_index)
 	return success;
 }
 
+#ifdef TAG_BUILD
+static long tag_load_fancy(unsigned long *group_tag, char const *name)
+{
+	if (tag_group_get(*group_tag)->child_count)
+	{
+		tag_group *group;
+
+		for (group = tag_group_get_next(NULL); group; group = tag_group_get_next(group))
+		{
+			if (!group->child_count && tag_group_get_base_class(group->group_tag)==*group_tag)
+			{
+				if (tag_load(group->group_tag, name, FLAG(_tag_load_fail_silently_bit))!=NONE)
+				{
+					*group_tag = group->group_tag;
+					break;
+				}
+			}
+		}
+	}
+
+	return tag_load(*group_tag, name, FLAG(_tag_load_fail_silently_bit));
+}
+
+static bool hs_parse_tag_reference(long expression_index)
+{
+	unsigned long group_tag;
+	short reference_index;
+	hs_syntax_node *expression = hs_syntax_get(expression_index);
+	scenario *scenario = global_scenario_get();
+	bool success = false;
+
+	match_assert(THIS_FILE, 1837, HS_TYPE_IS_TAG_REFERENCE(expression->type));
+
+	group_tag = hs_tag_reference_type_group_tags[expression->type - FIRST_HS_TAG_REFERENCE_TYPE];
+
+	for (reference_index = 0; reference_index<scenario->hs_references.count; reference_index++)
+	{
+		hs_tag_reference *reference = TAG_BLOCK_GET_ELEMENT(&scenario->hs_references, reference_index, hs_tag_reference);
+
+		if (!strcmp(reference->reference.name, hs_compile_globals.compiled_source + expression->source_offset) && tag_group_get_base_class(reference->reference.group_tag)==group_tag)
+		{
+			expression->data = reference->reference.index;
+			success = true;
+			break;
+		}
+	}
+
+	if (!success)
+	{
+		expression->data = tag_load_fancy(&group_tag, hs_compile_globals.compiled_source + expression->source_offset);
+
+		if (expression->data!=NONE)
+		{
+			reference_index = tag_block_add_element(&scenario->hs_references);
+
+			if (reference_index!=NONE)
+			{
+				hs_tag_reference *reference = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->hs_references, reference_index, hs_tag_reference);
+
+				tag_reference_set(&reference->reference, group_tag, hs_compile_globals.compiled_source + expression->source_offset);
+				reference->reference.index = expression->data;
+				success = true;
+			}
+			else
+			{
+				match_vassert(THIS_FILE, 1874, false, "increase MAXIMUM_HS_REFERENCES_PER_SCENARIO");
+			}
+		}
+		else
+		{
+			sprintf(hs_compile_globals.error_buffer, "this is not a reference to a %s tag.", hs_type_names[expression->type]);
+			hs_compile_globals.error = hs_compile_globals.error_buffer;
+			hs_compile_globals.error_offset = expression->source_offset;
+		}
+	}
+
+	return success;
+}
+#else
 static bool hs_parse_tag_reference(long expression_index)
 {
 	unsigned long group_tag;
@@ -2220,6 +2465,7 @@ static bool hs_parse_tag_reference(long expression_index)
 
 	return true;
 }
+#endif
 
 static bool hs_parse_enum(long expression_index)
 {

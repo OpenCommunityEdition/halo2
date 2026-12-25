@@ -9,6 +9,10 @@
 #include "hs/hs_globals_external.h"
 #include "memory/data.h"
 
+#ifdef TAG_BUILD
+struct scenario;
+#endif
+
 /* ---------- constants */
 
 enum
@@ -296,6 +300,11 @@ short hs_find_function_by_name(char const *name, short num_arguments);
 void hs_help(char const *function_name);
 void hs_doc(void);
 void resize_scenario_syntax_data(long count);
+
+#ifdef TAG_BUILD
+bool hs_scenario_merge(scenario *master, scenario const *slave);
+bool hs_scenario_clean(scenario *scenario);
+#endif
 
 #ifdef DEBUG
 hs_function_definition const *hs_function_get(short function_index);

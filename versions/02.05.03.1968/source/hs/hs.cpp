@@ -383,8 +383,33 @@ bool hs_scenario_postprocess(bool hack)
 		}
 
 		success = false;
+#ifdef TAG_BUILD
+		if (hs_compile_source(hack) && hs_compile_postprocess(&error_message, &error_source))
+		{
+			success = true;
+		}
+		else
+		{
+			error(_error_silent, "purging scripts due to an error");
+			data_delete_all(g_hs_syntax_data);
+
+			if (!tag_block_resize(&scenario->hs_globals, 0) ||
+				!tag_block_resize(&scenario->hs_scripts, 0) ||
+				!tag_data_resize(&global_scenario_get()->hs_string_constants, HS_MAXIMUM_DYNAMIC_SOURCE_DATA_BYTES))
+			{
+				error(_error_immediate, "couldn't reset scripts.");
+			}
+		}
+#else
 		match_vassert(THIS_FILE, 405, false, "scripts have an error and are not available");
+#endif
 	}
+#ifdef TAG_BUILD
+	else if (scenario->hs_string_constants.size<HS_MAXIMUM_DYNAMIC_SOURCE_DATA_BYTES)
+	{
+		success = tag_data_resize(&scenario->hs_string_constants, scenario->hs_string_constants.size + HS_MAXIMUM_DYNAMIC_SOURCE_DATA_BYTES);
+	}
+#endif
 
 	if (scenario->hs_scripts.count)
 	{
@@ -402,6 +427,64 @@ bool hs_scenario_postprocess(bool hack)
 
 	return success;
 }
+
+#ifdef TAG_BUILD
+bool hs_scenario_merge(scenario *master, scenario const *slave)
+{
+	short slave_source_file_index;
+	bool success = true;
+
+	for (slave_source_file_index = 0; slave_source_file_index < slave->hs_source_files.count; slave_source_file_index++)
+	{
+		short master_source_file_index;
+		hs_source_file *slave_source_file = TAG_BLOCK_GET_ELEMENT(&slave->hs_source_files, slave_source_file_index, hs_source_file);
+
+		for (master_source_file_index = 0; master_source_file_index < master->hs_source_files.count; master_source_file_index++)
+		{
+			if (!csstricmp(slave_source_file->name, TAG_BLOCK_GET_ELEMENT(&master->hs_source_files, master_source_file_index, hs_source_file)->name))
+			{
+				break;
+			}
+		}
+
+		if (master_source_file_index == master->hs_source_files.count)
+		{
+			short new_source_file_index = tag_block_add_element(&master->hs_source_files);
+
+			if (new_source_file_index != NONE)
+			{
+				hs_source_file *master_source_file = TAG_BLOCK_GET_ELEMENT(&master->hs_source_files, new_source_file_index, hs_source_file);
+
+				strcpy(master_source_file->name, slave_source_file->name);
+
+				if (tag_data_resize(&master_source_file->source, slave_source_file->source.size))
+				{
+					csmemcpy(master_source_file->source.address, slave_source_file->source.address, slave_source_file->source.size);
+				}
+				else
+				{
+					success = false;
+				}
+			}
+			else
+			{
+				success = false;
+			}
+		}
+	}
+
+	hs_scenario_clean(master);
+
+	return success;
+}
+
+bool hs_scenario_clean(scenario *scenario)
+{
+	tag_block_delete_all_elements(&scenario->hs_scripts);
+
+	return true;
+}
+#endif
 
 void hs_initialize_for_new_map(void)
 {
@@ -1102,4 +1185,24 @@ static bool hs_compile_source(bool fail_on_error)
 
 void resize_scenario_syntax_data(long count)
 {
+#ifdef TAG_BUILD
+	scenario *scenario = global_scenario_try_and_get();
+
+	if (scenario)
+	{
+		bool connected = !TEST_FLAG(g_hs_syntax_data->flags, _data_array_disconnected_bit);
+
+		if (connected)
+		{
+			data_disconnect(g_hs_syntax_data);
+		}
+
+		tag_block_resize(&scenario->hs_syntax_datums, count);
+
+		if (connected)
+		{
+			data_connect(g_hs_syntax_data, scenario->hs_syntax_datums.count, scenario->hs_syntax_datums.address);
+		}
+	}
+#endif
 }

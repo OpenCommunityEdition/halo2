@@ -69,6 +69,9 @@
 #include "render/render_visibility.h"
 #include "saved_games/game_state.h"
 #include "scenario/scenario.h"
+#ifdef TAG_BUILD
+#include "scenario/scenario_resource_definitions.h"
+#endif
 #include "sound/sound_manager.h"
 #include "structures/structure_detail_objects.h"
 #include "structures/structures.h"
@@ -96,7 +99,11 @@ HS_GLOBAL_EXTERNAL(framerate_lock, _hs_type_boolean, &debug_force_frame_rate_upd
 HS_GLOBAL_EXTERNAL(framerate_debug, _hs_type_boolean, &debug_frame_rate);
 HS_GLOBAL_EXTERNAL(framerate_use_system_time, _hs_type_boolean, &debug_frame_rate_based_on_system_time);
 HS_GLOBAL_EXTERNAL(framerate_stabilization, _hs_type_boolean, &debug_frame_rate_stabilization);
+#ifdef _XBOX
 HS_GLOBAL_EXTERNAL(debug_physical_memory, _hs_type_boolean, &debug_physical_memory);
+#else
+HS_GLOBAL_EXTERNAL(debug_physical_memory, _hs_type_boolean, NULL);
+#endif
 HS_GLOBAL_EXTERNAL(terminal_render, _hs_type_boolean, &terminal_render_enable);
 HS_GLOBAL_EXTERNAL(console_dump_to_file, _hs_type_boolean, &console_dump_to_file);
 HS_GLOBAL_EXTERNAL(rasterizer_near_clip_distance, _hs_type_real, &rasterizer_clip_defaults.z_near);
@@ -304,7 +311,11 @@ HS_GLOBAL_EXTERNAL(cheat_reflexive_damage_effects, _hs_type_boolean, &cheat.refl
 HS_GLOBAL_EXTERNAL(cheat_medusa, _hs_type_boolean, &cheat.medusa);
 HS_GLOBAL_EXTERNAL(cheat_omnipotent, _hs_type_boolean, &cheat.omnipotent);
 HS_GLOBAL_EXTERNAL(cheat_controller, _hs_type_boolean, &cheat.controller_enabled);
+#ifdef _XBOX
 HS_GLOBAL_EXTERNAL(debug_simulate_gamepad, _hs_type_long_integer, NULL);
+#else
+HS_GLOBAL_EXTERNAL(debug_simulate_gamepad, _hs_type_long_integer, &g_simulated_controller_index);
+#endif
 HS_GLOBAL_EXTERNAL(effects_corpse_nonviolent, _hs_type_boolean, &effects_corpse_nonviolent);
 HS_GLOBAL_EXTERNAL(debug_effects_nonviolent, _hs_type_boolean, &debug_effects_nonviolent);
 HS_GLOBAL_EXTERNAL(debug_sound_cache, _hs_type_boolean, &debug_sound_cache);
@@ -747,13 +758,26 @@ HS_GLOBAL_EXTERNAL(debug_recording_newlines, _hs_type_short_integer, &debug_reco
 HS_GLOBAL_EXTERNAL(debug_player_color, _hs_type_short_integer, &debug_player_color);
 HS_GLOBAL_EXTERNAL(allow_out_of_sync, _hs_type_boolean, &allow_out_of_sync);
 HS_GLOBAL_EXTERNAL(global_connection_dont_timeout, _hs_type_boolean, &global_connection_dont_timeout);
+#ifdef _XBOX
 HS_GLOBAL_EXTERNAL(run_game_scripts, _hs_type_boolean, NULL);
+#else
+HS_GLOBAL_EXTERNAL(run_game_scripts, _hs_type_boolean, &i_am_special);
+#endif
 HS_GLOBAL_EXTERNAL(vehicle_status_display, _hs_type_boolean, &vehicle_status_display);
 HS_GLOBAL_EXTERNAL(non_linear_turning, _hs_type_real, &non_linear_turning);
 HS_GLOBAL_EXTERNAL(biped_meter_display, _hs_type_boolean, &biped_meter_display);
+#ifdef _XBOX
 HS_GLOBAL_EXTERNAL(display_verbose_disk_usage, _hs_type_boolean, &display_verbose_disk_usage);
 HS_GLOBAL_EXTERNAL(display_disk_usage, _hs_type_boolean, &display_disk_usage);
+#else
+HS_GLOBAL_EXTERNAL(display_verbose_disk_usage, _hs_type_boolean, NULL);
+HS_GLOBAL_EXTERNAL(display_disk_usage, _hs_type_boolean, NULL);
+#endif
+#ifdef TAG_BUILD
+HS_GLOBAL_EXTERNAL(default_scenario_ai_type, _hs_type_long_integer, &default_scenario_ai_type);
+#else
 HS_GLOBAL_EXTERNAL(default_scenario_ai_type, _hs_type_long_integer, NULL);
+#endif
 HS_GLOBAL_EXTERNAL(bitmap_downsample, _hs_type_boolean, NULL);
 
 hs_global_external *hs_external_globals[] =

@@ -120,6 +120,10 @@ s_data_array *hs_thread_data = NULL;
 
 static s_hs_runtime_globals hs_runtime_globals = { 0 };
 
+#ifndef _XBOX
+bool i_am_special = false;
+#endif
+
 /* ---------- code */
 
 void hs_evaluate_begin(short function_index, long thread_index, bool initialize)

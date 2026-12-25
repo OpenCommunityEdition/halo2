@@ -80,6 +80,11 @@ char const *hs_runtime_get_executing_thread_name(void);
 /* ---------- globals */
 
 extern s_data_array *hs_thread_data;
+
+#ifndef _XBOX
+extern bool i_am_special;
+#endif
+
 #ifdef DEBUG
 extern hs_debug_data_definition hs_debug_data;
 #endif

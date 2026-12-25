@@ -9056,3 +9056,20 @@ _k_half_circle = 0x0086140C import_physics_model.obj size:0x4
 _k_quarter_circle = 0x00861410 import_physics_model.obj size:0x4
 _k_eighth_circle = 0x00861414 import_physics_model.obj size:0x4
 constant 0x00808040 texture_atlas.obj
+# hs_scenario_definitions.obj
+?hs_types_enum@@3Uenum_definition@@A = 0x00809E04 hs_scenario_definitions.obj size:0xC
+_hs_scripts_block_field_sets = 0x00809E70 hs_scenario_definitions.obj size:0x38
+?hs_scripts_block@@3Utag_block_definition@@A = 0x00809EA8 hs_scenario_definitions.obj size:0x30
+_hs_globals_block_field_sets = 0x00809F48 hs_scenario_definitions.obj size:0x38
+?hs_globals_block@@3Utag_block_definition@@A = 0x00809F80 hs_scenario_definitions.obj size:0x30
+_hs_references_block_field_sets = 0x00809FEC hs_scenario_definitions.obj size:0x38
+?hs_references_block@@3Utag_block_definition@@A = 0x0080A024 hs_scenario_definitions.obj size:0x30
+_hs_source_files_block_field_sets = 0x0080A0A0 hs_scenario_definitions.obj size:0x38
+?hs_source_files_block@@3Utag_block_definition@@A = 0x0080A0D8 hs_scenario_definitions.obj size:0x30
+?hs_string_data_definition@@3Utag_data_definition@@A = 0x0080A1AC hs_scenario_definitions.obj size:0x1C
+_hs_scripts_block_fields = 0x00809E10 hs_scenario_definitions.obj size:0x60
+_hs_globals_block_fields = 0x00809ED8 hs_scenario_definitions.obj size:0x70
+_hs_references_block_fields = 0x00809FBC hs_scenario_definitions.obj size:0x30
+_hs_source_files_block_fields = 0x0080A070 hs_scenario_definitions.obj size:0x30
+_hs_tag_reference_definition = 0x00809FB0 hs_scenario_definitions.obj size:0xC
+_hs_source_data_definition = 0x0080A054 hs_scenario_definitions.obj size:0x1C

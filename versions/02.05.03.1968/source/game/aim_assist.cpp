@@ -76,13 +76,13 @@ long player_aim_projectile(long player_index, real_point3d const *position, real
 	player_datum *player = player_get(player_index);
 	long unit_index = unit_get_aiming_unit_index(player->unit_index);
 	aim_assist_parameters parameters;
-	s_aim_assist_throttle_parameters throttle_parameters;
+	s_aim_assist_throttle_parameters unused_parameters;
 
 	match_assert_valid_real_normal3d(THIS_FILE, 101, direction);
 
 	collision_log_begin_user(THIS_FILE, 103, _collision_user_aim_assist);
 
-	if (unit_get_aim_assist_parameters(unit_index, unit_get_zoom_level(unit_index), &parameters, &throttle_parameters))
+	if (unit_get_aim_assist_parameters(unit_index, unit_get_zoom_level(unit_index), &parameters, &unused_parameters))
 	{
 		real_vector3d target_direction;
 		real_vector3d collision_direction;
@@ -115,14 +115,14 @@ long player_aim_projectile(long player_index, real_point3d const *position, real
 			unit_datum *unit = unit_get(unit_index);
 			real_vector3d camera_displacement;
 			real camera_to_unit_distance = magnitude3d(vector_from_points3d(&unit->object.position, &camera_position, &camera_displacement));
-			real_vector3d camera_vector = camera_direction;
+			real_vector3d camera_offset = camera_direction;
 			real_vector3d ray_vector;
 			real_vector3d desired_direction;
 			collision_result collision;
 
-			normalize3d(&camera_vector);
-			scale_vector3d(&camera_vector, camera_to_unit_distance, &camera_vector);
-			set_real_point3d(&camera_position, camera_position.x + camera_vector.i, camera_position.y + camera_vector.j, camera_position.z + camera_vector.k);
+			normalize3d(&camera_offset);
+			scale_vector3d(&camera_offset, camera_to_unit_distance, &camera_offset);
+			set_real_point3d(&camera_position, camera_position.x + camera_offset.i, camera_position.y + camera_offset.j, camera_position.z + camera_offset.k);
 			scale_vector3d(&camera_direction, 128.0f, &ray_vector);
 			collision_test_vector(_collision_test_for_projectiles_flags, &camera_position, &ray_vector, player->unit_index, &collision);
 			vector_from_points3d(position, &collision.point, &collision_direction);
@@ -190,10 +190,10 @@ long player_aim_assist(long user_index, real *autoaim_level, real *magnetism_lev
 			{
 				real_vector3d velocity;
 				real_vector3d target_velocity;
-				real_vector3d magnetism_velocity;
+				real_vector3d target_relative;
 				real_matrix4x3 camera_matrix;
+				real distance;
 				real throttle_magnitude;
-				real target_distance;
 
 				*autoaim_level = target.autoaim_level;
 				*magnetism_level = TEST_FLAG(parameters.flags, _aim_assist_parameters_clamp_magnetism_to_max_bit) ? 1.0f : target.magnetism_level;
@@ -203,9 +203,9 @@ long player_aim_assist(long user_index, real *autoaim_level, real *magnetism_lev
 				euler_angles2d_from_vector3d(&result->target_angular_position, &result->throttle);
 
 				throttle_magnitude = throttle_parameters.throttle_magnitude;
-				target_distance = normalize2d((real_vector2d *)&result->throttle);
+				distance = normalize2d((real_vector2d *)&result->throttle);
 
-				if (target_distance <= throttle_parameters.throttle_minimum_distance)
+				if (distance <= throttle_parameters.throttle_minimum_distance)
 				{
 					throttle_magnitude = 0.0f;
 				}
@@ -215,11 +215,11 @@ long player_aim_assist(long user_index, real *autoaim_level, real *magnetism_lev
 
 				object_get_velocities(player->unit_index, &velocity, NULL);
 				object_get_velocities(target.object_index, &target_velocity, NULL);
-				subtract_vectors3d(&target_velocity, &velocity, &magnetism_velocity);
+				subtract_vectors3d(&target_velocity, &velocity, &target_relative);
 
 				{
 					real_vector3d const *p = &target.vector;
-					real_vector3d const *v = &magnetism_velocity;
+					real_vector3d const *v = &target_relative;
 					real rr = p->i * p->i + p->j * p->j;
 					real r = square_root(rr);
 
@@ -249,45 +249,45 @@ long player_aim_assist_find_targeted_player(long user_index)
 {
 	long player_index = player_index_from_user_index(user_index);
 	player_datum *player = player_get(player_index);
-	long targeted_player_index = NONE;
+	long best_player_index = NONE;
 
 	if (player->unit_index != NONE)
 	{
 		real_point3d camera_position;
-		real_vector3d aiming_vector;
+		real_vector3d camera_forward;
 		long object_indices[MAXIMUM_TARGETED_PLAYER_CANDIDATES];
-		long object_count;
 		real closest_distance_squared;
 		long index;
+		long objects_found;
 
 		unit_get_camera_position(player->unit_index, &camera_position);
-		player_control_get_aiming_vector(user_index, &aiming_vector);
-		object_count = find_objects_from_point_vector(&camera_position, &aiming_vector, object_can_be_targeted_player, &player_index, NUMBEROF(object_indices), object_indices);
+		player_control_get_aiming_vector(user_index, &camera_forward);
+		objects_found = find_objects_from_point_vector(&camera_position, &camera_forward, object_can_be_targeted_player, &player_index, NUMBEROF(object_indices), object_indices);
 		closest_distance_squared = 20.0f * 20.0f;
-		targeted_player_index = NONE;
+		best_player_index = NONE;
 
-		for (index = 0; index < object_count; index++)
+		for (index = 0; index < objects_found; index++)
 		{
 			long object_index = object_indices[index];
 			real_point3d target;
 
-			object_compute_autoaim_target(object_index, &camera_position, &aiming_vector, &target);
+			object_compute_autoaim_target(object_index, &camera_position, &camera_forward, &target);
 
 			if (aim_assist_clear_line_of_sight(&camera_position, &target, player->unit_index, object_index))
 			{
-				real_vector3d vector;
+				real_vector3d vector_to_target;
 				real distance_squared;
 
-				vector_from_points3d(&camera_position, &target, &vector);
-				distance_squared = magnitude_squared3d(&vector);
+				vector_from_points3d(&camera_position, &target, &vector_to_target);
+				distance_squared = magnitude_squared3d(&vector_to_target);
 
 				if (distance_squared < closest_distance_squared)
 				{
 					bool aimed_at;
 
-					if (normalize3d(&vector) != 0.0f)
+					if (normalize3d(&vector_to_target) != 0.0f)
 					{
-						aimed_at = dot_product3d(&aiming_vector, &vector) > cos(7.5f * _pi / 180.0f);
+						aimed_at = dot_product3d(&camera_forward, &vector_to_target) > cos(7.5f * _pi / 180.0f);
 					}
 					else
 					{
@@ -300,7 +300,7 @@ long player_aim_assist_find_targeted_player(long user_index)
 
 						match_assert(THIS_FILE, 364, unit->unit.player_index!=NONE);
 
-						targeted_player_index = unit->unit.player_index;
+						best_player_index = unit->unit.player_index;
 						closest_distance_squared = distance_squared;
 					}
 				}
@@ -308,12 +308,12 @@ long player_aim_assist_find_targeted_player(long user_index)
 		}
 	}
 
-	return targeted_player_index;
+	return best_player_index;
 }
 
 static bool aim_assist(aim_assist_parameters const *parameters, real_point3d const *position, real_vector3d const *direction, long ignore_object_index, short ignore_team_index, aim_assist_target *target)
 {
-	bool result = false;
+	bool found = false;
 	short cluster_index = (short)scenario_cluster_index_from_leaf_index(scenario_leaf_index_from_point(position));
 
 	if (cluster_index != NONE)
@@ -332,35 +332,35 @@ static bool aim_assist(aim_assist_parameters const *parameters, real_point3d con
 				if (aim_assist_clear_line_of_sight(position, &targets[target_index].position, ignore_object_index, targets[target_index].object_index))
 				{
 					*target = targets[target_index];
-					result = true;
+					found = true;
 					break;
 				}
 			}
 		}
 	}
 
-	return result;
+	return found;
 }
 
 static bool aim_assist_clear_line_of_sight(real_point3d const *p0, real_point3d const *p1, long ignore_object_index, long target_object_index)
 {
-	bool clear = false;
+	bool visible = false;
 	collision_result collision;
 
 	collision_log_begin_user(THIS_FILE, 476, _collision_user_aim_assist);
 
 	if (!collision_test_line(_collision_test_for_line_of_sight_flags, p0, p1, object_get_ultimate_parent(ignore_object_index), &collision))
 	{
-		clear = true;
+		visible = true;
 	}
 	else if (collision.type == _collision_result_object && object_get_ultimate_parent(collision.object_index) == object_get_ultimate_parent(target_object_index))
 	{
-		clear = true;
+		visible = true;
 	}
 
 	collision_log_end_user(THIS_FILE, 493);
 
-	return clear;
+	return visible;
 }
 
 static bool unit_get_aim_assist_parameters(long unit_index, short zoom_level, aim_assist_parameters *parameters, s_aim_assist_throttle_parameters *throttle_parameters)
@@ -424,7 +424,7 @@ static bool unit_get_aim_assist_parameters(long unit_index, short zoom_level, ai
 
 static bool pin_aiming_for_player(long player_index)
 {
-	bool result = true;
+	bool should_pin = true;
 	player_datum *player = player_get(player_index);
 	long unit_index = player->unit_index;
 
@@ -434,11 +434,11 @@ static bool pin_aiming_for_player(long player_index)
 
 		if (unit->object.parent_object_index == NONE || unit->unit.parent_seat_index == NONE)
 		{
-			result = false;
+			should_pin = false;
 		}
 	}
 
-	return result;
+	return should_pin;
 }
 
 static short find_aim_assist_targets(aim_assist_parameters const *parameters, short position_cluster_index, real_point3d const *position, real_vector3d const *direction, long ignore_object_index, short ignore_team_index, short maximum_target_count, aim_assist_target *targets)
@@ -455,11 +455,11 @@ static short find_aim_assist_targets(aim_assist_parameters const *parameters, sh
 		short cluster_count = structure_clusters_in_cone(position_cluster_index, position, direction, distance, angle_sine, angle_cosine, NUMBEROF(cluster_indices), cluster_indices);
 		long object_indices[k_maximum_objects_per_map];
 		short object_count = objects_in_clusters_by_indices(FLAG(_object_class_collideable), cluster_count, cluster_indices, NUMBEROF(object_indices), object_indices);
-		short index;
+		short i;
 
-		for (index = 0; index < object_count; index++)
+		for (i = 0; i < object_count; i++)
 		{
-			long object_index = object_indices[index];
+			long object_index = object_indices[i];
 
 			target_count += find_aim_assist_targets_recursive(parameters, object_index, position, direction, distance, angle_sine, angle_cosine, ignore_object_index, ignore_team_index, maximum_target_count - target_count, &targets[target_count]);
 			if (target_count >= maximum_target_count)
@@ -576,24 +576,22 @@ static void object_compute_autoaim_target(long object_index, real_point3d const 
 	real_point3d base;
 	real_vector3d height;
 	real width;
-	real_vector3d xd;
-	real xx;
 	real_vector3d hd;
-	real_vector3d perpendicular;
+	real hd_squared;
 
 	biped_get_autoaim_pill(object_index, &base, &height, &width);
-	cross_product3d(&height, direction, &xd);
-	xx = magnitude_squared3d(&xd);
+	cross_product3d(&height, direction, &hd);
+	hd_squared = magnitude_squared3d(&hd);
 
-	if (xx > 0.0f)
+	if (hd_squared > 0.0f)
 	{
-		real_vector3d r;
 		real_vector3d x;
+		real_vector3d xd;
 		real t;
 
-		vector_from_points3d(&base, position, &r);
-		cross_product3d(&r, direction, &x);
-		t = dot_product3d(&x, &xd) / xx;
+		vector_from_points3d(&base, position, &x);
+		cross_product3d(&x, direction, &xd);
+		t = dot_product3d(&xd, &hd) / hd_squared;
 		point_from_line3d(&base, &height, PIN(t, 0.0f, 1.0f), target);
 	}
 	else
@@ -601,10 +599,15 @@ static void object_compute_autoaim_target(long object_index, real_point3d const 
 		*target = base;
 	}
 
-	vector_from_points3d(position, target, &hd);
-	point_from_line3d((real_point3d *)&hd, direction, -dot_product3d(&hd, direction), (real_point3d *)&perpendicular);
-	limit3d(&perpendicular, width);
-	point_from_line3d(target, &perpendicular, -1.0f, target);
+	{
+		real_vector3d x;
+		real_vector3d r;
+
+		vector_from_points3d(position, target, &x);
+		point_from_line3d((real_point3d *)&x, direction, -dot_product3d(&x, direction), (real_point3d *)&r);
+		limit3d(&r, width);
+		point_from_line3d(target, &r, -1.0f, target);
+	}
 }
 
 static int __cdecl compare_targets(void const *a, void const *b)
@@ -657,21 +660,21 @@ static int __cdecl compare_targets(void const *a, void const *b)
 
 static bool object_can_be_targeted_player(long object_index, void *custom_data)
 {
-	long player_index = *(long *)custom_data;
-	player_datum *player = player_get(player_index);
+	long ignore_player_index = *(long *)custom_data;
+	player_datum *player = player_get(ignore_player_index);
 	object_datum *object = object_get(object_index);
-	bool result = false;
+	bool add_object = false;
 
 	if (object->object.type == _object_type_biped && !TEST_FLAG(object->object.flags, _object_hidden_bit) && !TEST_FLAG(object->object.damage_flags, _object_dead_bit))
 	{
 		long target_player_index = player_index_from_unit_index(object_index);
 		unit_datum *unit = (unit_datum *)object;
 
-		if (target_player_index != player_index && (unit->unit.active_camouflage < 1.0f || target_player_index == player->multiplayer.special))
+		if (target_player_index != ignore_player_index && (unit->unit.active_camouflage < 1.0f || target_player_index == player->multiplayer.player_display_index))
 		{
-			result = true;
+			add_object = true;
 		}
 	}
 
-	return result;
+	return add_object;
 }

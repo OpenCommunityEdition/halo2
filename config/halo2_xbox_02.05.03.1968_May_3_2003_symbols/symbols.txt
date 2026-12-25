@@ -2924,3 +2924,14 @@ _int64_bs_codes = 0x0081E044 byte_swapping.obj size:0x10
 ?word_bs_definition@@3Ubyte_swap_definition@@A = 0x0081E00C byte_swapping.obj size:0x14
 ?long_bs_definition@@3Ubyte_swap_definition@@A = 0x0081E030 byte_swapping.obj size:0x14
 ?int64_bs_definition@@3Ubyte_swap_definition@@A = 0x0081E054 byte_swapping.obj size:0x14
+# aim_assist.obj
+?aim_assist@@YA_NPBUaim_assist_parameters@@PBTreal_point3d@@PBTreal_vector3d@@JFPAUaim_assist_target@@@Z = 0x002139D0 aim_assist.obj
+?aim_assist_clear_line_of_sight@@YA_NPBTreal_point3d@@0JJ@Z = 0x00213AF0 aim_assist.obj
+?unit_get_aim_assist_parameters@@YA_NJFPAUaim_assist_parameters@@PAUs_aim_assist_throttle_parameters@@@Z = 0x00213C60 aim_assist.obj
+?pin_aiming_for_player@@YA_NJ@Z = 0x00213F20 aim_assist.obj
+?find_aim_assist_targets@@YAFPBUaim_assist_parameters@@FPBTreal_point3d@@PBTreal_vector3d@@JFFPAUaim_assist_target@@@Z = 0x00213F90 aim_assist.obj
+?find_aim_assist_targets_recursive@@YAFPBUaim_assist_parameters@@JPBTreal_point3d@@PBTreal_vector3d@@MMMJFFPAUaim_assist_target@@@Z = 0x00214180 aim_assist.obj
+?aim_assist_compute_target@@YA_NPBUaim_assist_parameters@@JPBTreal_point3d@@PBTreal_vector3d@@PAUaim_assist_target@@@Z = 0x00214390 aim_assist.obj
+?object_compute_autoaim_target@@YAXJPBTreal_point3d@@PBTreal_vector3d@@PAT1@@Z = 0x00214610 aim_assist.obj
+?compare_targets@@YAHPBX0@Z = 0x00214780 aim_assist.obj
+?object_can_be_targeted_player@@YA_NJPAX@Z = 0x00214890 aim_assist.obj

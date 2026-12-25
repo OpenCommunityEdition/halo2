@@ -111,7 +111,7 @@ static void save_on_premature_exit(void)
 	{
 		save_on_exit = false;
 
-		CString name = shell_command_line;
+		CString name = editor_globals.options.scenario_path;
 		CString time;
 		int length;
 

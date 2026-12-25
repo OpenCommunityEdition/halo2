@@ -43,8 +43,6 @@ public:
 			notify_code = ID_HIERARCHY_EDIT_TYPES;
 			break;
 		}
-		match_assert("..\\..\\source\\sapien\\hierarchy_frame.h", 46, notify_code);
-
 		::PostMessage(::GetParent(GetParent()), WM_COMMAND, MAKEWPARAM(notify_code, IDD), (LPARAM)(HWND)*this);
 
 		return 0;

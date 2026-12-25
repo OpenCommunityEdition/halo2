@@ -21,6 +21,9 @@
 
 #include "cseries/cseries_platform.h"
 
+/* only the game draws with shaders */
+#ifdef _XBOX
+
 /* ---------- constants */
 
 #define THIS_FILE "\\prophets\\source\\shaders\\shader_setup.cpp"
@@ -722,3 +725,5 @@ long shader_setup_get_global_lighting_model_index(long shader_index, long lighti
 
 	return NONE;
 }
+
+#endif // _XBOX

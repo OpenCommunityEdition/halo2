@@ -1,7 +1,6 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "bitmaps/bitmap_group.h"
 #include "bitmaps/bitmap_macros.h"
 #include "bitmaps/bitmap_utilities.h"
 #include "bitmaps/bitmaps.h"

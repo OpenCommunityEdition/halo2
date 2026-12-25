@@ -356,19 +356,19 @@ static void hud_render_action_response(long user_index)
 	}
 	else
 	{
-		short item_name_index = get_object_icon_text_index(player->action_object_index);
+		short icon_text_index = get_object_icon_text_index(player->action_object_index);
 
 		switch (player->action_result)
 		{
 		case _player_action_result_pickup_powerup:
 		case _player_action_result_pickup_weapon:
 			hud_set_state_message(user_index, _hud_message_pickup);
-			hud_set_state_message_text(user_index, 0, item_name_index, false);
+			hud_set_state_message_text(user_index, 0, icon_text_index, false);
 			break;
 		case _player_action_result_swap_for_powerup:
 			hud_set_state_message(user_index, _hud_message_swap_powerup);
 			hud_set_state_message_text(user_index, 0, get_object_icon_text_index(unit_get_current_equipment(player->unit_index)), false);
-			hud_set_state_message_text(user_index, 1, item_name_index, false);
+			hud_set_state_message_text(user_index, 1, icon_text_index, false);
 			break;
 		case _player_action_result_exit_vehicle:
 			{
@@ -390,7 +390,7 @@ static void hud_render_action_response(long user_index)
 				else
 				{
 					hud_set_state_message(user_index, _hud_message_touch_device);
-					hud_set_state_message_text(user_index, 0, item_name_index, false);
+					hud_set_state_message_text(user_index, 0, icon_text_index, false);
 				}
 			}
 			break;
@@ -421,7 +421,7 @@ static void hud_render_action_response(long user_index)
 					}
 					else
 					{
-						hud_set_state_message_text(user_index, 0, item_name_index, false);
+						hud_set_state_message_text(user_index, 0, icon_text_index, false);
 					}
 				}
 			}
@@ -453,7 +453,7 @@ static void hud_render_action_response(long user_index)
 					}
 					else
 					{
-						hud_set_state_message_text(user_index, 0, item_name_index, false);
+						hud_set_state_message_text(user_index, 0, icon_text_index, false);
 					}
 				}
 			}
@@ -466,7 +466,7 @@ static void hud_render_action_response(long user_index)
 				0,
 				TAG_BLOCK_GET_ELEMENT(&unit_definition_get(unit_get(player->action_object_index)->definition_index)->unit.seats, player->action_seat_index, unit_seat)->icon_text_index,
 				false);
-			hud_set_state_message_text(user_index, 1, item_name_index, false);
+			hud_set_state_message_text(user_index, 1, icon_text_index, false);
 			break;
 		case _player_action_result_flip_vehicle:
 			hud_set_state_message(user_index, _hud_message_flip_vehicle);
@@ -549,7 +549,7 @@ static void hud_render_action_response(long user_index)
 									}
 									else
 									{
-										hud_set_state_message_text(user_index, 0, item_name_index, false);
+										hud_set_state_message_text(user_index, 0, icon_text_index, false);
 									}
 
 									show_message = true;

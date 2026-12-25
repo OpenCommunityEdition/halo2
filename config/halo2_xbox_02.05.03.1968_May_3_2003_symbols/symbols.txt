@@ -3882,3 +3882,48 @@ _texture_cache_print_blocks = 0x00B28BED xbox_texture_cache.obj size:0x1
 # structure_runtime_decals.obj
 _structure_decals_globals = 0x00F6FCB8 structure_runtime_decals.obj size:0x4
 ?structure_clusters_in_sphere_recursive@@YAFFPBTreal_point3d@@MFPAF@Z = 0x00135E50 structures.obj
+
+?vertex_shader_table@@3PAUvertex_shader_desc@@A = 0x007FFF18 rasterizer_xbox_vertex_shaders.obj size:0xD5C
+
+# rasterizer_xbox_water.obj
+_water_needs_update_flag = 0x00C8F868 rasterizer_xbox_water.obj size:0x1
+_water_visible_for_window_flag = 0x00C8F869 rasterizer_xbox_water.obj size:0x1
+
+# rasterizer_xbox_transparent_geometry_old.obj
+_IDirect3DDevice8_SetVertexShaderConstant@16 = 0x001FAB00 rasterizer_xbox_transparent_geometry_old.obj
+
+# rasterizer_xbox_transparent_geometry_old.obj
+_transparent_geometry_node_count = 0x00F95D44 rasterizer_xbox_transparent_geometry_old.obj size:0x4
+_transparent_geometry_nodes_overflowed = 0x00F95D48 rasterizer_xbox_transparent_geometry_old.obj size:0x4
+
+# rasterizer_xbox_transparent_geometry_old.obj
+_D3DDevice_SetVertexShaderConstant = 0x001FAB20 rasterizer_xbox_transparent_geometry_old.obj
+
+# shader_transparent_generic_preprocessor.obj
+?shader_map_verify@@YA_NPBUshader_transparent_generic_map@@F@Z = 0x0030E8C0 shader_transparent_generic_preprocessor.obj
+?shader_stage_verify@@YA_NPBUshader_transparent_generic_stage@@F@Z = 0x0030E950 shader_transparent_generic_preprocessor.obj
+?shader_stage_color_input@@YAJFF@Z = 0x0030E210 shader_transparent_generic_preprocessor.obj
+?shader_stage_color_output@@YAJF@Z = 0x0030E340 shader_transparent_generic_preprocessor.obj
+?shader_stage_color_output_flags@@YAJPBUshader_transparent_generic_stage@@@Z = 0x0030E3D0 shader_transparent_generic_preprocessor.obj
+?shader_stage_alpha_input@@YAJFF@Z = 0x0030E5F0 shader_transparent_generic_preprocessor.obj
+?shader_stage_alpha_output@@YAJF@Z = 0x0030E720 shader_transparent_generic_preprocessor.obj
+?shader_stage_alpha_output_flags@@YAJPBUshader_transparent_generic_stage@@@Z = 0x0030E7B0 shader_transparent_generic_preprocessor.obj
+
+# shader_transparent_generic_preprocessor.obj
+_color_input_registers = 0x00769588 shader_transparent_generic_preprocessor.obj size:0x68
+_alpha_input_registers = 0x007695F0 shader_transparent_generic_preprocessor.obj size:0x64
+_color_input_mappings = 0x00769654 shader_transparent_generic_preprocessor.obj size:0x20
+_alpha_input_mappings = 0x00769674 shader_transparent_generic_preprocessor.obj size:0x24
+_constant_input_registers = 0x00769698 shader_transparent_generic_preprocessor.obj size:0xA0
+_color_output_registers = 0x00769738 shader_transparent_generic_preprocessor.obj size:0x24
+_alpha_output_registers = 0x0076975C shader_transparent_generic_preprocessor.obj size:0x24
+_color_output_mappings = 0x00769780 shader_transparent_generic_preprocessor.obj size:0x18
+_alpha_output_mappings = 0x00769798 shader_transparent_generic_preprocessor.obj size:0x18
+
+# shader_transparent_chicago_preprocessor.obj
+?shader_map_verify@@YA_NPBUshader_transparent_chicago_map@@F@Z = 0x0030DD00 shader_transparent_chicago_preprocessor.obj
+
+# shader_transparent_chicago_preprocessor.obj
+_color_function_inputs = 0x00769410 shader_transparent_chicago_preprocessor.obj size:0x68
+_alpha_function_inputs = 0x00769478 shader_transparent_chicago_preprocessor.obj size:0x34
+_function_input_texture_offsets = 0x007694AC shader_transparent_chicago_preprocessor.obj size:0x34

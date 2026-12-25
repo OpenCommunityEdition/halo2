@@ -1015,6 +1015,7 @@ void c_base_pcr_list::format_voice_icon(c_list_item_widget *item, long index)
 
 void c_base_pcr_list::player_selected(s_event_record *const &event, long const &datum_index)
 {
+#ifdef _XBOX
 	long index = DATUM_INDEX_TO_ABSOLUTE_INDEX(datum_index);
 	_XONLINE_USER user;
 
@@ -1037,10 +1038,8 @@ void c_base_pcr_list::player_selected(s_event_record *const &event, long const &
 		csmemset(&target_player, 0, sizeof(target_player));
 		target_player.type = _target_online_player_type_online_user;
 		csmemcpy(&target_player.online_user.xuid, &g_postgame_players[index].identifier, sizeof(target_player.online_user.xuid));
-#ifdef _XBOX
 		wchar_string_to_ascii_string(g_postgame_players[index].name.get_string(), target_player.online_user.szGamertag, XONLINE_GAMERTAG_SIZE);
 		target_player.online_user.szGamertag[XONLINE_GAMERTAG_SIZE - 1] = 0;
-#endif
 
 		user_interface_set_target_player(&target_player, _clan_info_task_clear);
 
@@ -1058,6 +1057,7 @@ void c_base_pcr_list::player_selected(s_event_record *const &event, long const &
 			error(_error_silent, "invalid player selected!");
 		}
 	}
+#endif
 }
 
 c_team_stats_list::c_team_stats_list(short controller_mask) :

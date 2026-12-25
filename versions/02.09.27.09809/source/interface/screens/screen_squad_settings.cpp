@@ -69,8 +69,8 @@ c_squad_settings_list::c_squad_settings_list(short controller_mask) :
 		k_number_of_squad_setting_items,
 		sizeof(s_squad_setting_datum),
 		THIS_FILE,
-		47);
-	match_assert(THIS_FILE, 48, m_list_data!=NULL);
+		46);
+	match_assert(THIS_FILE, 47, m_list_data!=NULL);
 	data_make_valid(m_list_data);
 
 	switch (mode)
@@ -188,7 +188,6 @@ void c_squad_settings_list::setting_selected(s_event_record *const &event, long 
 			break;
 		default:
 			match_unreachable(THIS_FILE, 175);
-			break;
 		}
 	}
 }
@@ -319,7 +318,7 @@ c_screen_widget *c_screen_squad_settings::load(c_screen_widget_setup_parameters 
 {
 	c_screen_squad_settings *screen = UI_NEW(THIS_FILE, 373)
 		c_screen_squad_settings(parameters->m_channel, parameters->m_window_index, parameters->m_controller_mask);
-	match_assert(THIS_FILE, 378, screen != NULL);
+	match_assert(THIS_FILE, 374, screen != NULL);
 	screen->set_allocated(true);
 	user_interface_advance_to_screen(screen, parameters);
 	return screen;
@@ -447,13 +446,13 @@ void c_screen_squad_settings::update()
 		}
 		break;
 	case _squad_setting_item_change_coop_difficulty:
-		match_assert(THIS_FILE, 536, user_interface_is_active_mode_coop());
+		match_assert(THIS_FILE, 532, user_interface_is_active_mode_coop());
 		item_help_id = _string_id_change_difficulty_help;
 		current_item_id = _string_id_current_difficulty;
 		value_id = _string_id_difficulty;
 		{
 			short difficulty = user_interface_game_settings_get_campaign_difficulty();
-			match_assert(THIS_FILE, 543, IN_RANGE(difficulty, 0, k_campaign_difficulty_levels_count));
+			match_assert(THIS_FILE, 539, IN_RANGE(difficulty, 0, k_campaign_difficulty_levels_count));
 			if (icon != NULL)
 			{
 				long bitmap_index = NONE;

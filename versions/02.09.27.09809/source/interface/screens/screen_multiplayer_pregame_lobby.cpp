@@ -1531,8 +1531,8 @@ bool c_screen_multiplayer_pregame_lobby::handle_automation_event(s_event_record 
 	bool handled = false;
 	bool is_leader = user_interface_squad_is_leader();
 
-	match_assert(THIS_FILE, 1626, event!=NULL);
-	match_assert(THIS_FILE, 1627, event->type==_event_type_automation);
+	match_assert(THIS_FILE, 1557, event!=NULL);
+	match_assert(THIS_FILE, 1558, event->type==_event_type_automation);
 
 	if (!user_interface_squad_in_or_after_countdown())
 	{

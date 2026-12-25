@@ -29,6 +29,14 @@ void voice_render(void);
 bool voice_lifecycle_in_game(void);
 bool voice_player_is_talking(long player_index);
 bool voice_local_player_hears_remote_talking_player(long local_player_index, long remote_player_index);
+bool voice_device_is_connected(e_controller_index controller_index);
+bool voice_player_has_voice_device(long player_index);
+bool voice_get_mute(long source_player_index, long destination_player_index);
+bool voice_player_has_voice_disabled(long player_index);
+long voice_get_controller_player_index(e_controller_index controller_index);
+bool voice_message_header_valid(void const *buffer, long buffer_size);
+void voice_memory_initialize_y_menu(void);
+void voice_memory_dispose_y_menu(void);
 #else
 inline bool voice_lifecycle_in_game(void)
 {
@@ -44,26 +52,56 @@ inline bool voice_local_player_hears_remote_talking_player(long local_player_ind
 {
 	return false;
 }
+
+inline bool voice_device_is_connected(e_controller_index controller_index)
+{
+	return false;
+}
+
+inline bool voice_player_has_voice_device(long player_index)
+{
+	return false;
+}
+
+inline bool voice_get_mute(long source_player_index, long destination_player_index)
+{
+	return false;
+}
+
+inline bool voice_player_has_voice_disabled(long player_index)
+{
+	return false;
+}
+
+inline long voice_get_controller_player_index(e_controller_index controller_index)
+{
+	return NONE;
+}
+
+inline bool voice_message_header_valid(void const *buffer, long buffer_size)
+{
+	return false;
+}
+
+inline void voice_memory_initialize_y_menu(void)
+{
+}
+
+inline void voice_memory_dispose_y_menu(void)
+{
+}
 #endif
-bool voice_device_is_connected(e_controller_index controller_index);
 void voice_set_voice_repeater_peer_index(long peer_index);
 void voice_debug_spatalization(long player_index_a, long player_index_b);
 void voice_set_volume_range(long volume_range);
 void voice_set_volume_base(long volume_base);
 void voice_set_proximity_linear(bool linear);
 void voice_set_mute(long source_player_index, long destination_player_index, bool mute);
-bool voice_player_has_voice_device(long player_index);
-void voice_memory_initialize_y_menu(void);
-void voice_memory_dispose_y_menu(void);
-long voice_get_controller_player_index(e_controller_index controller_index);
-bool voice_get_mute(long source_player_index, long destination_player_index);
-bool voice_player_has_voice_disabled(long player_index);
 void voice_set_voice_mask(e_controller_index controller_index, e_voice_mask mask);
 bool voice_mail_active(e_controller_index controller_index);
 long voice_mail_calculate_required_buffer_size_for_message(long duration_ms);
 void voice_mail_recording_start(e_controller_index controller_index, long max_duration_ms, void *buffer, long buffer_size, unsigned long *bytes_written, unsigned long *duration_written);
 void voice_mail_recording_stop(e_controller_index controller_index);
-bool voice_message_header_valid(void const *buffer, long buffer_size);
 void voice_set_controller_output_preference(e_controller_index controller_index, e_voice_output_setting preference);
 void voice_clear_controller_preferences(e_controller_index controller_index);
 unsigned long voice_get_controller_settings(e_controller_index controller_index);

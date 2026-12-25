@@ -916,7 +916,6 @@ void user_interface_go_back(e_user_interface_channel channel_type, e_window_inde
 		break;
 	default:
 		match_unreachable(THIS_FILE, 1018);
-		break;
 	}
 
 	user_interface_play_sound(_user_interface_sound_effect_retreating);
@@ -946,7 +945,6 @@ void user_interface_go_back_multiple(e_user_interface_channel channel_type, e_wi
 		break;
 	default:
 		match_unreachable(THIS_FILE, 1068);
-		break;
 	}
 
 	user_interface_play_sound(_user_interface_sound_effect_retreating);
@@ -981,7 +979,6 @@ bool user_interface_go_back_to_screen(e_user_interface_channel channel_type, e_w
 		break;
 	default:
 		match_unreachable(THIS_FILE, 1125);
-		break;
 	}
 
 	if (went_back)
@@ -1149,7 +1146,6 @@ static c_user_interface_channel *user_interface_get_channel(e_user_interface_cha
 		break;
 	default:
 		match_unreachable(THIS_FILE, 1323);
-		break;
 	}
 
 	return channel;
@@ -1330,7 +1326,6 @@ void user_interface_enter_game_shell(e_main_menu_entry_point entry_point)
 		break;
 	default:
 		match_unreachable(THIS_FILE, 1527);
-		break;
 	}
 
 	user_interface_launching_single_player_campaign(false);
@@ -1929,7 +1924,6 @@ void user_interface_handle_variant_file_error(short controller_mask, e_saved_gam
 		break;
 	default:
 		match_unreachable(THIS_FILE, 2177);
-		break;
 	}
 }
 
@@ -2126,7 +2120,6 @@ void user_interface_handle_player_profile_file_error(short controller_mask, e_sa
 		break;
 	default:
 		match_unreachable(THIS_FILE, 2414);
-		break;
 	}
 }
 
@@ -2494,7 +2487,7 @@ void c_screen_test::initialize(c_screen_widget_setup_parameters *parameters)
 {
 	if (g_list_data == NULL)
 	{
-		g_list_data = user_interface_data_new_tracked("text list", k_maximum_number_of_test_list_items, sizeof(s_datum_header), THIS_FILE, 3231);
+		g_list_data = user_interface_data_new_tracked("text list", k_maximum_number_of_test_list_items, sizeof(s_list_item_datum), THIS_FILE, 3231);
 		match_assert(THIS_FILE, 3232, g_list_data!=NULL);
 		data_make_valid(g_list_data);
 
@@ -2580,10 +2573,10 @@ void c_screen_test::initialize(c_screen_widget_setup_parameters *parameters)
 			&m_tab_view,
 			NONE,
 			{
-				{ NONE, buttons, &m_list0 },
-				{ NONE, NULL, &m_list1 },
-				{ NONE, NULL, &m_list2 },
-				{ NONE, NULL, &m_list3 }
+				{ NONE, buttons, &m_list0, 0 },
+				{ NONE, NULL, &m_list1, 0 },
+				{ NONE, NULL, &m_list2, 0 },
+				{ NONE, NULL, &m_list3, 0 }
 			}
 		};
 		s_user_interface_screen_widget_definition const *definition = user_interface_widget_definition_get(tag_index);
@@ -2673,7 +2666,6 @@ c_user_interface_widget *user_interface_globals_get_focused_widget(e_user_interf
 		break;
 	default:
 		match_unreachable(THIS_FILE, 3446);
-		break;
 	}
 
 	match_assert(THIS_FILE, 3448, channel!=NULL);
@@ -2713,7 +2705,6 @@ void user_interface_globals_set_focused_widget(e_user_interface_channel channel_
 		break;
 	default:
 		match_unreachable(THIS_FILE, 3471);
-		break;
 	}
 
 	match_assert(THIS_FILE, 3473, channel!=NULL);
@@ -2894,7 +2885,6 @@ bool user_interface_active_on_channel_in_window(e_user_interface_channel channel
 		break;
 	default:
 		match_unreachable(THIS_FILE, 3675);
-		break;
 	}
 
 	return active;
@@ -2998,7 +2988,7 @@ bool user_interface_dialog_error_active(e_user_interface_channel channel_type, e
 {
 	bool active = false;
 
-	match_assert(THIS_FILE, 3792, IN_RANGE(window_index, 0, k_number_of_render_windows-1));
+	match_assert(THIS_FILE, 3792, IN_RANGE(window_index, 0, k_number_of_render_windows));
 
 	c_user_interface_channel *channel = user_interface_get_channel(channel_type, window_index);
 

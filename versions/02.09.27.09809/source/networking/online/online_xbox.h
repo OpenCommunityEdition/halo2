@@ -252,7 +252,9 @@ struct _XONLINE_ACCEPTED_GAMEINVITE
 
 struct _XONLINE_MUTELISTUSER
 {
+#ifdef _XBOX
 	s_xuid xuid;
+#endif
 	dword dwReserved;
 };
 

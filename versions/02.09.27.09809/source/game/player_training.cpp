@@ -1138,7 +1138,12 @@ static bool training_is_triggerable(long user_index, long training_index)
 					&& game_engine_has_teams()
 					&& game_engine_get_current_talker(user_index) != NONE
 					&& player->controller_index != k_no_controller
-					&& voice_device_is_connected(player->controller_index))
+#ifdef _XBOX
+					&& voice_device_is_connected(player->controller_index)
+#else
+					&& false
+#endif
+					)
 				{
 					triggerable = true;
 				}
@@ -1491,7 +1496,7 @@ static bool training_is_satisfied(long user_index, long training_index)
 							delta_yaw += 2.0f * _pi;
 						}
 
-						if (-k_enough > delta_yaw)
+						if (delta_yaw < -k_enough)
 						{
 							user_data->runtime_data.look_stick.enough_left = true;
 						}
@@ -1875,6 +1880,15 @@ static bool increment_training_completion(long training_index, s_player_training
 
 	return completion_reached;
 }
+
+#ifdef TAG_BUILD
+char *player_training_entry_data_format_proc(long tag_index, tag_block *block, long element_index, char *string, long string_size)
+{
+	csnzprintf(string, string_size, "%s", player_training_get_debug_string(element_index));
+
+	return string;
+}
+#endif
 
 static char *player_training_get_debug_string(long training_index)
 {

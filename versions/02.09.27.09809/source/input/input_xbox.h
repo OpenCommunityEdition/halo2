@@ -51,6 +51,9 @@ void input_get_raw_data_string(char *buffer, short size);
 /* ---------- globals */
 
 extern bool g_display_rumble_status_lines;
+#ifndef _XBOX
+extern long g_simulated_controller_index;
+#endif
 extern s_status_line g_rumble_status_lines[];
 
 /* ---------- public code */

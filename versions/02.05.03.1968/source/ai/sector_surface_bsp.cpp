@@ -47,23 +47,24 @@ struct edge_vertex_ref
 };
 
 /* goes over the edges of a vertex */
-struct vertex_edge_iterator
+struct ev_iterator
 {
 	long vertex_index;
-	long edge_index;
-	long surface_index;
 	long other_vertex_index;
+	long surface_index;
+	long other_surface_index;
 	edge_vertex_ref *next_ref;
 };
 
 /* ---------- prototypes */
 
-inline void vertex_edge_iterator_new(vertex_edge_iterator *iterator, long vertex_index);
-inline small_collision_edge *vertex_edge_iterator_next(vertex_edge_iterator *iterator);
+void ev_iterator_new(ev_iterator *iterator, long vertex_index);
+small_collision_edge *ev_iterator_next(ev_iterator *iterator);
 static void create_edge_refs(pathfinding_data *pf_data, long *vertex_indices);
 static void local_centroid(pathfinding_data *pf_data, long link_index, long sector_index, real_point3d *centroid);
 static void find_edge_normal(pathfinding_data *pf_data, long link_index, real_vector3d *normal);
 static void recursive_create_edge_refs(pathfinding_data *pf_data, sector_link *link, real_vector3d *plane_normal, real_point3d *plane_point, real_vector3d *edge_normal, real_vector3d *direction, long vertex_index, long surface_index, long edge_index, real_point3d point, int depth, long *vertex_indices, long *surface_indices, long *edge_indices, bool reversed);
+static void create_surface_2dbsp(long surface_index);
 static void create_2dbsps(bool verbose);
 static short estimate_cost(bsp2d_node_constructor *node, long first_node_index);
 static void flood_fill_untouched_surfaces(bool verbose, pathfinding_data *pf_data);
@@ -85,28 +86,33 @@ inline long collision_edge_get_next_edge_index(small_collision_edge const *edge,
 	return edge->edge_indices[(bool)(edge->surface_indices[1] == surface_index)];
 }
 
-inline void vertex_edge_iterator_new(vertex_edge_iterator *iterator, long vertex_index)
+void ev_iterator_new(ev_iterator *iterator, long vertex_index)
 {
 	iterator->vertex_index = vertex_index;
+	iterator->other_vertex_index = NONE;
+	iterator->surface_index = NONE;
+	iterator->other_surface_index = NONE;
 	iterator->next_ref = vertex_look_up_table[vertex_index];
 }
 
-inline small_collision_edge *vertex_edge_iterator_next(vertex_edge_iterator *iterator)
+small_collision_edge *ev_iterator_next(ev_iterator *iterator)
 {
-	small_collision_edge *edge = NULL;
+	small_collision_edge *edge;
+	bool reversed;
 
-	if (iterator->next_ref != NULL)
+	if (iterator->next_ref == NULL)
 	{
-		edge_vertex_ref *ref = iterator->next_ref;
-		bool reversed;
-
-		iterator->edge_index = ref->edge_index;
-		edge = collision_edge_get(global_sector_bsp, iterator->edge_index);
-		reversed = edge->vertex_indices[1] == iterator->vertex_index;
-		iterator->surface_index = edge->surface_indices[!reversed];
-		iterator->other_vertex_index = edge->vertex_indices[!reversed];
-		iterator->next_ref = ref->next;
+		return NULL;
 	}
+
+	long edge_index = iterator->next_ref->edge_index;
+
+	edge = collision_edge_get(global_sector_bsp, edge_index);
+	reversed = edge->vertex_indices[1] == iterator->vertex_index;
+	iterator->other_surface_index = edge->surface_indices[reversed];
+	iterator->surface_index = edge->surface_indices[!reversed];
+	iterator->other_vertex_index = edge->vertex_indices[!reversed];
+	iterator->next_ref = iterator->next_ref->next;
 
 	return edge;
 }
@@ -394,13 +400,13 @@ static void recursive_create_edge_refs(pathfinding_data *pf_data, sector_link *l
 	if (vertex_index != NONE)
 	{
 		real best_alignment;
-		vertex_edge_iterator vertex_iterator;
+		ev_iterator vertex_iterator;
 		small_collision_edge *edge;
 
 		/* the surface at the vertex that the link enters */
-		vertex_edge_iterator_new(&vertex_iterator, vertex_index);
+		ev_iterator_new(&vertex_iterator, vertex_index);
 		best_alignment = -0.01f;
-		while ((edge = vertex_edge_iterator_next(&vertex_iterator)) != NULL)
+		while ((edge = ev_iterator_next(&vertex_iterator)) != NULL)
 		{
 			long other_edge_index;
 			small_collision_edge *other_edge;
@@ -772,7 +778,17 @@ void bsp2d_node_split_surface(real_point3d *point0, real_point3d *point1, long s
 	}
 }
 
-/* Turns the list of edges on each surface into a bsp. */
+/* Turns the list of edges on a surface into a bsp. */
+static void create_surface_2dbsp(long surface_index)
+{
+	bsp2d_ref *ref = TAG_BLOCK_GET_ELEMENT(&global_pathfinding_data->bsp2d_refs, surface_index, bsp2d_ref);
+
+	if (ref->bsp2d_node_index & BSP2D_NODE_FLAG)
+	{
+		ref->bsp2d_node_index = create_surface_bsp2d_node(ref->bsp2d_node_index & ~BSP2D_NODE_FLAG) | BSP2D_NODE_FLAG;
+	}
+}
+
 static void create_2dbsps(bool verbose)
 {
 	short surface_count = 0;
@@ -786,14 +802,8 @@ static void create_2dbsps(bool verbose)
 
 		if (BIT_VECTOR_TEST_FLAG(sector_valid_flags, surface_index))
 		{
-			bsp2d_ref *ref;
-
 			surface_count++;
-			ref = TAG_BLOCK_GET_ELEMENT(&global_pathfinding_data->bsp2d_refs, surface_index, bsp2d_ref);
-			if (ref->bsp2d_node_index & BSP2D_NODE_FLAG)
-			{
-				ref->bsp2d_node_index = create_surface_bsp2d_node(ref->bsp2d_node_index & ~BSP2D_NODE_FLAG) | BSP2D_NODE_FLAG;
-			}
+			create_surface_2dbsp(surface_index);
 		}
 	}
 

@@ -199,7 +199,7 @@ struct character_presearch_properties
 	real max_uncover_distance;
 };
 
-struct actor_burst_geometry
+struct character_burst_geometry
 {
 	real burst_origin_radius;
 	real burst_origin_angle;
@@ -244,7 +244,7 @@ struct character_weapon_properties
 	real target_lead_fraction;
 	real weapon_damage_modifier;
 	real damage_per_second;
-	actor_burst_geometry burst_geometry;
+	character_burst_geometry burst_geometry;
 	real special_damage_modifier;
 	real special_projectile_error;
 	real weapon_super_ballistic_range;

@@ -61,7 +61,7 @@ static void actor_combat_find_nearby_target(real_point3d *target_point, real mis
 static void actor_start_burst(long actor_index);
 static void actor_start_pause(long actor_index);
 static bool actor_start_first_burst_delay(long actor_index, character_weapon_properties *weapon_properties);
-static void actor_combat_get_firing_parameters(long actor_index, character_weapon_properties *weapon_properties, actor_burst_geometry **burst_geometry_reference, actor_firing_pattern **firing_pattern_reference);
+static void actor_combat_get_firing_parameters(long actor_index, character_weapon_properties *weapon_properties, character_burst_geometry **burst_geometry_reference, actor_firing_pattern **firing_pattern_reference);
 static projectile_definition *actor_get_grenade_definition(short grenade_type);
 static bool actor_combat_retarget_grenade(long actor_index, real_point3d const *desired_grenade_target);
 static bool actor_combat_reaim_grenade(long actor_index, real_point3d const *grenade_origin);
@@ -786,7 +786,7 @@ void actor_combat_update(long actor_index)
 					analog_trigger = 1.0f;
 					rate_of_fire *= game_difficulty_get_team_value(_game_difficulty_rate_of_fire_scale, actor->meta.team_index);
 
-					actor_burst_geometry *burst_geometry;
+					character_burst_geometry *burst_geometry;
 					actor_firing_pattern *firing_pattern = NULL;
 					short delay;
 
@@ -1103,7 +1103,7 @@ static void actor_start_burst(long actor_index)
 {
 	actor_datum *actor = actor_get(actor_index);
 	character_weapon_properties *weapon_properties = actor_weapon_properties_get(actor_index);
-	actor_burst_geometry *geometry = NULL;
+	character_burst_geometry *geometry = NULL;
 	actor_firing_pattern *pattern = NULL;
 	bool bombard = false;
 
@@ -1330,7 +1330,7 @@ static void actor_start_burst(long actor_index)
 static void actor_start_pause(long actor_index)
 {
 	actor_datum *actor = actor_get(actor_index);
-	actor_burst_geometry *geometry = NULL;
+	character_burst_geometry *geometry = NULL;
 	actor_firing_pattern *pattern = NULL;
 	character_weapon_properties *weapon_properties = actor_weapon_properties_get(actor_index);
 
@@ -1382,9 +1382,9 @@ static bool actor_start_first_burst_delay(long actor_index, character_weapon_pro
 	return !fire_immediately;
 }
 
-static void actor_combat_get_firing_parameters(long actor_index, character_weapon_properties *weapon_properties, actor_burst_geometry **burst_geometry_reference, actor_firing_pattern **firing_pattern_reference)
+static void actor_combat_get_firing_parameters(long actor_index, character_weapon_properties *weapon_properties, character_burst_geometry **burst_geometry_reference, actor_firing_pattern **firing_pattern_reference)
 {
-	actor_burst_geometry *burst_geometry = &weapon_properties->burst_geometry;
+	character_burst_geometry *burst_geometry = &weapon_properties->burst_geometry;
 
 	match_assert(THIS_FILE, 1752, burst_geometry_reference && firing_pattern_reference);
 

@@ -11,6 +11,7 @@
 #include "ai/squads.h"
 #include "ai/zone.h"
 #include "cseries/cseries_errors.h"
+#include "math/random_math.h"
 #include "math/real_math.h"
 #include "physics/bsp3d.h"
 #include "physics/collision_bsp_definitions.h"
@@ -63,6 +64,7 @@ struct dialogue_variant_entry
 
 /* ---------- prototypes */
 
+short choose_random_array_element(void *array, short element_size, short element_count, short weight_field_offset, unsigned long *used_bit_vector);
 static char *format_participant_block_element(long tag_index, tag_block *block, long element_index, char *string);
 static short ai_scenario_find_cluster_index(structure_bsp *bsp, real_point3d const *position);
 static bool test_point_set_attachment(cs_point_set *point_set, short structure_bsp_index, structure_bsp *structure_bsp);
@@ -514,6 +516,43 @@ void ai_scenario_attach_structure_bsp(scenario *scenario, short structure_bsp_in
 			}
 		}
 	}
+}
+
+short choose_random_array_element(void *array, short element_size, short element_count, short weight_field_offset, unsigned long *used_bit_vector)
+{
+	short random_index = NONE;
+	real total_weight = 0.0f;
+	short index;
+	real *weight;
+
+	for (index = 0, weight = (real *)((byte *)array + weight_field_offset); index < element_count; index++, weight = (real *)((byte *)weight + element_size))
+	{
+		if (!BIT_VECTOR_TEST_FLAG(used_bit_vector, index))
+		{
+			total_weight += *weight;
+		}
+	}
+
+	if (total_weight > 0.0f)
+	{
+		real random_weight = real_random() * total_weight;
+
+		total_weight = 0.0f;
+		for (index = 0, weight = (real *)((byte *)array + weight_field_offset); index < element_count; index++, weight = (real *)((byte *)weight + element_size))
+		{
+			if (!BIT_VECTOR_TEST_FLAG(used_bit_vector, index))
+			{
+				total_weight += *weight;
+				if (random_weight <= total_weight)
+				{
+					random_index = index;
+					break;
+				}
+			}
+		}
+	}
+
+	return random_index;
 }
 
 void structure_attach_sectors(void)

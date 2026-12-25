@@ -39,6 +39,7 @@
 static long scenario_num_environment_objects(scenario *scenario, short structure_bsp_index);
 static void set_environment_object_pathfinding_ref_index(long scenery_index, short pathfinding_object_index);
 static bool environment_object_bsp_iterator_new(scenario *scenario, short scenery_index, collision_model_bsp_iterator *iterator);
+void generate_pathfinding_hints(pathfinding_data *pf_data);
 static bool environment_object_get_bounding_sphere(scenario *scenario, pathfinding_data *pf_data, short object_ref_index, real_point3d *center, real *radius);
 static void environment_object_transform_vertex(scenario *scenario, short scenery_index, short node_index, real_point3d *point, real_point3d *result);
 static void environment_objects_fix_runtime_references(pathfinding_data *pf_data, short structure_bsp_index);
@@ -845,6 +846,157 @@ void generate_pathfinding_hints(pathfinding_data *pf_data)
 }
 
 /* Sectors of the structure behind intersections with environment objects are inside of the objects. */
+/* Gives each side of an intersection link a hint of its own, and finds the links on the other side that go through its ends. */
+void generate_pathfinding_hints(pathfinding_data *pf_data)
+{
+	long link_count = global_num_links;
+	long link_index;
+
+	for (link_index = 0; link_index < link_count; link_index++)
+	{
+		link_constructor *link = link_constructor_get(link_index);
+		short hint0_index;
+		short next_hint_index;
+
+		for (hint0_index = link->hint_index; hint0_index != NONE; hint0_index = next_hint_index)
+		{
+			pathfinding_hint_data *hint0 = TAG_BLOCK_GET_ELEMENT(&pf_data->hints, hint0_index, pathfinding_hint_data);
+
+			next_hint_index = hint0->next_hint;
+
+			if (TEST_FLAG(link->flags, _sector_link_intersection_edge))
+			{
+				long sector_index0;
+				long sector_index1;
+				sector_constructor *sector0;
+				sector_constructor *sector1;
+				long hint1_index;
+
+				match_assert(THIS_FILE, 1103, _hint_type_intersection == hint0->type);
+
+				sector_index0 = link->sectors[0];
+				sector_index1 = hint0->intersection.link_index;
+				sector0 = sector_constructor_get(sector_index0);
+				sector1 = sector_constructor_get(sector_index1);
+				hint1_index = create_hint();
+
+				if (hint1_index != NONE)
+				{
+					pathfinding_hint_data *hint1 = TAG_BLOCK_GET_ELEMENT(&pf_data->hints, hint1_index, pathfinding_hint_data);
+					long new_link_index;
+					link_constructor *new_link;
+
+					if (!TEST_FLAG(link->flags, _sector_link_magic_hanging_link))
+					{
+						new_link_index = create_link(link->index);
+					}
+					else
+					{
+						new_link_index = link_index;
+					}
+
+					new_link = link_constructor_get(new_link_index);
+					*new_link = *link;
+					match_assert(THIS_FILE, 1132, new_link->sectors[0] == sector_index0);
+					new_link->sectors[1] = sector_index1;
+					new_link->links[0] = link_index;
+					new_link->links[1] = NONE;
+					new_link->hint_index = NONE;
+					SET_FLAG(new_link->flags, _sector_link_environment_edge, false);
+
+					hint0->intersection.link_index = new_link_index;
+					*hint1 = *hint0;
+					if (!TEST_FLAG(link->flags, _sector_link_magic_hanging_link))
+					{
+						hint1->intersection.environment_link_index = link_index;
+					}
+					else
+					{
+						hint1->intersection.environment_link_index = NONE;
+					}
+
+					hint0->next_hint = sector0->hint_index;
+					sector0->hint_index = hint0_index;
+					hint1->next_hint = sector1->hint_index;
+					sector1->hint_index = (short)hint1_index;
+
+					if (!TEST_FLAG(link->flags, _sector_link_magic_hanging_link))
+					{
+						sector_link_iterator iterator;
+						link_constructor *sector_link;
+						real_vector3d normal;
+						real_vector3d vector;
+						real_vector3d cross;
+						real_plane3d plane;
+						long vertex_index0;
+						long vertex_index1;
+						real distance1 = 0.01f;
+						real distance0 = 0.01f;
+
+						calculate_sector_normal(sector_index1, &normal);
+						vertex_index0 = new_link->index;
+						vertex_index1 = new_link->index2;
+						vector_from_points3d(&vertex_constructor_get(vertex_index1)->point, &vertex_constructor_get(vertex_index0)->point, &vector);
+						cross_product3d(&normal, &vector, &cross);
+						plane3d_from_point_and_normal(&plane, &vertex_constructor_get(vertex_index1)->point, &cross);
+
+						hint1->intersection.adjacent_object_links[0] = NONE;
+						hint1->intersection.adjacent_object_links[1] = NONE;
+
+						sector_link_iterator_new(&iterator, sector_index1, NONE);
+						while ((sector_link = sector_link_iterator_next(&iterator)) != NULL)
+						{
+							real_point3d *point0;
+							real_point3d *point1;
+
+							if (iterator.reversed)
+							{
+								point0 = &vertex_constructor_get(sector_link->index2)->point;
+								point1 = &vertex_constructor_get(sector_link->index)->point;
+							}
+							else
+							{
+								point0 = &vertex_constructor_get(sector_link->index)->point;
+								point1 = &vertex_constructor_get(sector_link->index2)->point;
+							}
+
+							if (plane3d_distance_to_point(&plane, point0) * plane3d_distance_to_point(&plane, point1) < 0.0f)
+							{
+								real distance;
+								real link_distance;
+
+								vector_from_points3d(point0, point1, &vector);
+								cross_product3d(&normal, &vector, &cross);
+								normalize3d(&cross);
+								link_distance = dot_product3d(&cross, (real_vector3d *)point0);
+
+								distance = fabs(dot_product3d(&cross, (real_vector3d *)&vertex_constructor_get(vertex_index1)->point) - link_distance);
+								if (distance < distance1)
+								{
+									distance1 = distance;
+									hint1->intersection.adjacent_object_links[1] = iterator.link_index;
+								}
+
+								distance = fabs(dot_product3d(&cross, (real_vector3d *)&vertex_constructor_get(vertex_index0)->point) - link_distance);
+								if (distance < distance0)
+								{
+									distance0 = distance;
+									hint1->intersection.adjacent_object_links[0] = iterator.link_index;
+								}
+							}
+						}
+					}
+					else
+					{
+						hint1->intersection.adjacent_object_links[0] = NONE;
+						hint1->intersection.adjacent_object_links[1] = NONE;
+					}
+				}
+			}
+		}
+	}
+}
+
 void mark_interior_sectors(void)
 {
 	long link_index;

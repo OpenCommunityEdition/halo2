@@ -76,9 +76,10 @@ struct sector_bsp2d_node
 
 #ifdef TAG_BUILD
 static bool create_pathfinding_data(scenario *scenario, short structure_bsp_index, bool verbose);
-static void initialize_link_constructor_from_edge(link_constructor *link, collision_bsp *bsp, long index);
-static void initialize_vertex_constructor_from_vertex(sector_vertex *vertex, collision_bsp *bsp, long index);
-static pathfinding_hint_data *get_hint(short hint_index);
+void initialize_link_constructor_from_edge(link_constructor *link, collision_bsp *bsp, long index);
+void initialize_vertex_constructor_from_vertex(sector_vertex *vertex, collision_bsp *bsp, long index);
+void set_ccw_vertex(long link_index, sector_constructor *sector, long vertex_index);
+pathfinding_hint_data *get_hint(short hint_index);
 #endif
 static long recursive_traverse_sector_bsp2d_node(long ref, real_point2d const *point, pathfinding_data const *pf_data);
 static short pathfinding_object_get_object_ref_index(long object_index);
@@ -313,6 +314,14 @@ collision_bsp *global_sector_bsp;
 
 /* ---------- code */
 
+inline real_vector2d *add_vectors2d(real_vector2d const *a, real_vector2d const *b, real_vector2d *result)
+{
+	result->i = a->i + b->i;
+	result->j = a->j + b->j;
+
+	return result;
+}
+
 bool pathfinding_data_all_valid(long scenario_index)
 {
 	return pathfinding_data_valid(scenario_index, NONE);
@@ -494,7 +503,9 @@ static bool create_pathfinding_data(scenario *scenario, short structure_bsp_inde
 		long link_index = create_link(c);
 
 		match_assert(THIS_FILE, 632, link_index == c);
-		initialize_link_constructor_from_edge(link_constructor_get(link_index), bsp, link_index);
+		link_constructor *link = link_constructor_get(link_index);
+
+		initialize_link_constructor_from_edge(link, bsp, link_index);
 	}
 
 	for (c = 0; c < bsp->vertices.count; c++)
@@ -502,7 +513,6 @@ static bool create_pathfinding_data(scenario *scenario, short structure_bsp_inde
 		long vertex_index = create_vertex();
 
 		match_assert(THIS_FILE, 640, vertex_index == c);
-
 		sector_vertex *vertex = vertex_constructor_get(vertex_index);
 
 		initialize_vertex_constructor_from_vertex(vertex, bsp, vertex_index);
@@ -769,7 +779,7 @@ void initialize_sector_constructor_from_surface(sector_constructor *sect, collis
 	match_assert(THIS_FILE, 989, sect->index >= 0);
 }
 
-static void initialize_link_constructor_from_edge(link_constructor *link, collision_bsp *bsp, long index)
+void initialize_link_constructor_from_edge(link_constructor *link, collision_bsp *bsp, long index)
 {
 	small_collision_edge *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, index, small_collision_edge);
 
@@ -783,9 +793,11 @@ static void initialize_link_constructor_from_edge(link_constructor *link, collis
 	link->flags = FLAG(_sector_link_environment_edge);
 }
 
-static void initialize_vertex_constructor_from_vertex(sector_vertex *vertex, collision_bsp *bsp, long index)
+void initialize_vertex_constructor_from_vertex(sector_vertex *vertex, collision_bsp *bsp, long index)
 {
-	vertex->point = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, index, small_collision_vertex)->point;
+	small_collision_vertex *collision_vertex = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, index, small_collision_vertex);
+
+	vertex->point = collision_vertex->point;
 }
 
 long create_link(long index)
@@ -1024,8 +1036,7 @@ bool plane_line_segment_intersection2d(real_plane2d const *plane, real_point2d c
 	t = fabs(distance0) / (fabs(distance0) + fabs(distance1));
 	vector_from_points2d(p0, p1, &vector);
 	scale_vector2d(&vector, t, &vector);
-	intersection->x = vector.i + p0->x;
-	intersection->y = vector.j + p0->y;
+	add_vectors2d(&vector, (real_vector2d const *)p0, (real_vector2d *)intersection);
 
 	return true;
 }
@@ -1550,6 +1561,20 @@ long get_cw_vertex(long link_index, sector_constructor *sector)
 	}
 }
 
+void set_ccw_vertex(long link_index, sector_constructor *sector, long vertex_index)
+{
+	link_constructor *link = link_constructor_get(link_index);
+
+	if (sector_constructor_get(link->sectors[1]) == sector)
+	{
+		link->index = vertex_index;
+	}
+	else
+	{
+		link->index2 = vertex_index;
+	}
+}
+
 void set_cw_vertex(long link_index, sector_constructor *sector, long vertex_index)
 {
 	link_constructor *link = link_constructor_get(link_index);
@@ -1603,6 +1628,11 @@ long runtime_ccw_link(pathfinding_data const *pf_data, long link_index, long sec
 	bool reversed = link->sectors[1] == sector_index;
 
 	return link->links[reversed];
+}
+
+pathfinding_hint_data *get_hint(short hint_index)
+{
+	return &global_hints[hint_index];
 }
 
 long runtime_cw_link(pathfinding_data const *pf_data, long link_index, long sector_index)
@@ -2102,7 +2132,7 @@ void sector_link_render_debug(long link_index, pathfinding_data const *pf_data)
 	}
 
 	OLD_render_debug_line(true, v0, v1, global_real_argb_green);
-	point_from_line3d(v0, &normal, length / 2.0f, &center);
+	point_from_line3d(v0, &normal, (length / 2.0f), &center);
 	OLD_render_debug_string_at_point(&center, csprintf(string, "Link %i", link_index), global_real_argb_green);
 }
 

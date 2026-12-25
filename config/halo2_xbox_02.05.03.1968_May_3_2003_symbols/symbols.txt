@@ -2636,3 +2636,8 @@ _button_mappings = 0x007FC230 hud_messaging.obj size:0xE
 ?network_game_client_handle_message_server_graceful_game_exit_postgame@@YA_NPAUnetwork_game_client@@PAGFPAUtransport_address@@@Z = 0x002E2BF0 network_client_message_handler.obj
 ?player_has_allies@@YA_NJ@Z = 0x001C76D0 dead_camera.obj
 ?player_get_next_player_with_a_unit@@YAJJJ_N@Z = 0x001C7750 dead_camera.obj
+
+# dead_camera.obj
+_dead_timer = 0x007168EC dead_camera.obj size:0x4
+_multiplayer_switch_timer = 0x007168F0 dead_camera.obj size:0x4
+_singleplayer_switch_timer = 0x007168F4 dead_camera.obj size:0x4

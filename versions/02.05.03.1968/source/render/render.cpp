@@ -198,7 +198,6 @@ static void render_player_window(render_window *window)
 	render_fog fog;
 	real_rgb_color ambient_color;
 	real_rectangle2d viewport_frustum_bounds;
-	render_projection view_projection;
 	render_mirror render_mirror;
 	bool has_mirror;
 
@@ -237,6 +236,8 @@ static void render_player_window(render_window *window)
 
 	if (render_globals.player_window_count == 1)
 	{
+		render_projection view_projection;
+
 		render_camera_build_projection(&window->render_camera, &viewport_frustum_bounds, &view_projection);
 
 		if (render_structure_find_mirror(&window->render_camera, &view_projection, cluster_index, &render_mirror))
@@ -454,10 +455,12 @@ void render_scene(long scene_type, bool draw_transparent_geometry, bool draw_len
 	parameters.depth = depth;
 	rasterizer_scene_begin(&parameters);
 
+#ifdef _XBOX
 	if (depth_range == _render_scene_depth_range_near)
 	{
 		rasterizer_dof_prepare_fake_far_plane(depth);
 	}
+#endif // _XBOX
 
 	if (scene_type == _render_scene_type_bumpaccum)
 	{

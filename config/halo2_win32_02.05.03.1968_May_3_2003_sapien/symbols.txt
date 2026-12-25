@@ -14710,3 +14710,17 @@ outside 0x007A0188 render_lights.obj _default_light_states +0xF0
 
 # render_particles.obj
 ?profile_section_render_particles@?1??render_particles@@YAXXZ@4Uprofile_section@@A = 0x00873FE8 render_particles.obj size:0x5F8
+
+# render.obj
+?profile_section_rsgp_render_layer_transparent@?GB@??render_scene@@YAXJ_N00JM@Z@4Uprofile_section@@A = 0x0081F048 render.obj size:0x5F8
+?profile_section_rsgp_render_layer_fog@?FK@??render_scene@@YAXJ_N00JM@Z@4Uprofile_section@@A = 0x0081F640 render.obj size:0x5F8
+?profile_section_rsgp_render_layer_self_illumination@?FD@??render_scene@@YAXJ_N00JM@Z@4Uprofile_section@@A = 0x0081FC38 render.obj size:0x5F8
+?profile_section_rsgp_render_layer_environment_map@?EM@??render_scene@@YAXJ_N00JM@Z@4Uprofile_section@@A = 0x00820230 render.obj size:0x5F8
+?profile_section_rsgp_render_layer_lightmap_diffuse@?EF@??render_scene@@YAXJ_N00JM@Z@4Uprofile_section@@A = 0x00820828 render.obj size:0x5F8
+?profile_section_rsgp_render_layer_lightmap_shadow@?DO@??render_scene@@YAXJ_N00JM@Z@4Uprofile_section@@A = 0x00820E20 render.obj size:0x5F8
+?profile_section_rsgp_render_layer_lightmap_indirect@?DH@??render_scene@@YAXJ_N00JM@Z@4Uprofile_section@@A = 0x00821418 render.obj size:0x5F8
+?profile_section_rsgp_render_layer_texaccum@?CN@??render_scene@@YAXJ_N00JM@Z@4Uprofile_section@@A = 0x00821A10 render.obj size:0x5F8
+?profile_section_rsgp_render_layer_bumpaccum@?CG@??render_scene@@YAXJ_N00JM@Z@4Uprofile_section@@A = 0x00822008 render.obj size:0x5F8
+?profile_section_rsgp_render_layer_texaccum@?BN@??render_scene@@YAXJ_N00JM@Z@4Uprofile_section@@A = 0x00822600 render.obj size:0x5F8
+?profile_section_rsgp_render_layer_debug_view@?BB@??render_scene@@YAXJ_N00JM@Z@4Uprofile_section@@A = 0x00822BF8 render.obj size:0x5F8
+?profile_section_rsgp_render_layer_bumpaccum@?5??render_scene@@YAXJ_N00JM@Z@4Uprofile_section@@A = 0x008231F0 render.obj size:0x5F8

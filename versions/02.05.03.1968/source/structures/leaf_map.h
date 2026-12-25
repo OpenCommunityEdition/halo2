@@ -85,6 +85,9 @@ bool leaf_map_detect_sliver_connection(leaf_map const *map, real area, long vert
 void leaf_map_get_leaf_bounds(leaf_map const *map, long leaf_index, real_point3d *bounding_sphere_center, real *bounding_sphere_radius);
 void leaf_map_close_connection(leaf_map *map, long connection_index);
 long leaf_map_find_path(leaf_map const *map, long leaf0_index, long leaf1_index, long maximum_leaf_storage, visited_leaf_storage *leaf_storage, long maximum_path_length, long *path_leaf_indices, long *path_connection_indices, real_point3d *path_leaf_centroids, real_point3d *path_connection_centroids);
+void render_debug_leaf(leaf_map const *map, long leaf_index, bool draw_outline, bool draw_faces, bool draw_connection_outlines, bool draw_connection_faces);
+void render_debug_leaf_connection(leaf_map const *map, long connection_index, bool draw_outline, bool draw_faces);
+void render_debug_leaf_path(leaf_map const *map, long leaf0_index, long leaf1_index);
 
 #ifdef TAG_BUILD
 

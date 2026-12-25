@@ -1021,7 +1021,6 @@ static void OLD_render_debug_string_immediate(char const *string)
 static void OLD_render_debug_string_at_point_immediate(real_point3d const *point, char const *string, real_argb_color const *color)
 {
 	real_point2d screen_point;
-	rectangle2d bounds;
 
 	match_assert(THIS_FILE, 1128, point);
 	match_assert(THIS_FILE, 1129, string);
@@ -1029,6 +1028,8 @@ static void OLD_render_debug_string_at_point_immediate(real_point3d const *point
 
 	if (render_camera_world_to_screen(&render.camera, &render.projection, point, &screen_point))
 	{
+		rectangle2d bounds;
+
 		bounds.x0 = (short)(screen_point.x - render.camera.viewport_bounds.x0);
 		bounds.y0 = (short)(screen_point.y - render.camera.viewport_bounds.y0);
 		bounds.x1 = SHORT_MAX;
@@ -1355,6 +1356,46 @@ static void render_debug_structure(void)
 			}
 		}
 	}
+
+#ifndef _XBOX
+	{
+		structure_bsp const *structure = global_structure_bsp_get();
+
+		if (debug_leaf0_index >= 0 && debug_leaf0_index < structure->leaf_map.leaves.count &&
+			debug_leaf1_index >= 0 && debug_leaf1_index < structure->leaf_map.leaves.count)
+		{
+			render_debug_leaf_path(&structure->leaf_map, debug_leaf0_index, debug_leaf1_index);
+		}
+		else if (debug_leaf0_index >= 0 && debug_leaf0_index < structure->leaf_map.leaves.count)
+		{
+			render_debug_leaf(&structure->leaf_map, debug_leaf0_index, false, false, true, true);
+		}
+		else if (debug_leaf1_index >= 0 && debug_leaf1_index < structure->leaf_map.leaves.count)
+		{
+			render_debug_leaf(&structure->leaf_map, debug_leaf1_index, true, true, false, false);
+		}
+
+		if (debug_leaf_connection_index >= 0 && debug_leaf_connection_index < structure->leaf_map.connections.count)
+		{
+			render_debug_leaf_connection(&structure->leaf_map, debug_leaf_connection_index, true, true);
+		}
+
+		if (debug_cluster_index >= 0 && debug_cluster_index < structure->clusters.count)
+		{
+			long leaf_index;
+
+			for (leaf_index = 0; leaf_index < structure->leaf_map.leaves.count; leaf_index++)
+			{
+				structure_leaf const *leaf = TAG_BLOCK_GET_ELEMENT(&structure->leaves, leaf_index, structure_leaf);
+
+				if (leaf->cluster_index == debug_cluster_index)
+				{
+					render_debug_leaf(&structure->leaf_map, leaf_index, true, false, true, true);
+				}
+			}
+		}
+	}
+#endif // !_XBOX
 }
 
 static bool render_debug_lost_camera(void)
@@ -1411,7 +1452,11 @@ static void render_debug_bsp(void)
 
 		if (input_key_is_down(_key_b))
 		{
+#ifdef _XBOX
 			FILE *file = fopen("d:\\debug_bsp.txt", "w");
+#else // _XBOX
+			FILE *file = fopen("debug_bsp.txt", "w");
+#endif // _XBOX
 
 			if (file)
 			{

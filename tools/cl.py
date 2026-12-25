@@ -66,7 +66,7 @@ def link_names(path):
         start = strings + struct.unpack_from("<I", data, at + 4)[0]
         return bytes(data[start:data.index(b"\0", start)])
 
-    renamed, aliases, functions = {}, {}, []
+    renamed, aliases, functions, numbers = {}, {}, [], {}
     index = 0
     while index < count:
         at = symbols + index * 18
@@ -84,6 +84,7 @@ def link_names(path):
             struct.pack_into("<h", data, at + 12, -2)  # IMAGE_SYM_DEBUG
         if section > 0 and kind == 0x20:
             functions.append((value, section, kind, name(index)))
+            numbers[section, value] = index
         index += 1 + aux
     # Visual C++ 7.0 calls the handlers $L10503. A function that has one starts with `push -1; push handler; mov eax, fs:[0]`,
     # after setting up its frame, which takes 3 bytes, or 22 when it aligns the stack.
@@ -114,7 +115,22 @@ def link_names(path):
                 renamed[target] = b"__sehtable$" + function
         for i in range(relocation_count):
             target, = struct.unpack_from("<I", data, relocations + i * 10 + 4)
-            struct.pack_into("<I", data, relocations + i * 10 + 4, aliases.get(target, target))
+            target = aliases.get(target, target)
+            struct.pack_into("<I", data, relocations + i * 10 + 4, target)
+        # /RTC1 puts a table with the checked variables after the function, `lea edx, table`. Refer to it and to what it points to
+        # by the function, as tools/split.py does.
+        code, = struct.unpack_from("<I", data, header(section) + 20)
+        places = [struct.unpack_from("<2I", data, relocations + i * 10) for i in range(relocation_count)]
+        label = lambda target: struct.unpack_from("<Ih", data, symbols + target * 18 + 8) if name(target)[:2] in (b"$T", b"$L") else (0, 0)
+        for table in {label(t)[0] for at, t in places if data[code + at - 2:code + at] == b"\x8D\x15" and label(t)[1] == section}:
+            begin = max((v for v, s, _, _ in functions if s == section and v <= table), default=None)
+            end = min((v for v, s, _, _ in functions if s == section and v > table), default=1 << 32)
+            for i, (at, target) in enumerate(places):
+                value, place = label(target)
+                if begin is not None and place == section and (table <= at < end or value == table):
+                    addend, = struct.unpack_from("<I", data, code + at)
+                    struct.pack_into("<I", data, code + at, addend + value - begin)
+                    struct.pack_into("<I", data, relocations + i * 10 + 4, numbers[section, begin])
         if data[header(section):header(section) + 6] == b".text$":  # $x: handlers, $yd: destructors of statics
             data[header(section):header(section) + 8] = b".text\0\0\0"
     for index, new in renamed.items():

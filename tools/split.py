@@ -434,12 +434,15 @@ class Splitter:
                 if n.startswith(("??_C@", "__real@")) and self.rdata.va <= a < self.rdata.end] + self.raw
         skip.sort()
         begins = [a for a, _ in skip]
+        # A table from symbols.txt can also point into the middle of a variable from there.
+        firsts = [a for a, _ in sized]
+        contains = lambda a: (j := bisect.bisect_right(firsts, a) - 1) >= 0 and a < sized[j][1]
         for section in (self.rdata, self.data):
             raw = self.xbe.read(section.va, section.raw_size & ~3)
             for i, (value,) in enumerate(struct.iter_unpack("<I", raw)):
-                if low <= value < high and value in targets and \
+                address = section.va + i * 4
+                if low <= value < high and (value in targets or contains(address) and contains(value)) and \
                         not (value < self.rdata.va and looks_like_constant(value)):
-                    address = section.va + i * 4
                     j = bisect.bisect_right(begins, address) - 1
                     if j < 0 or address >= skip[j][1]:
                         relocs[address] = value

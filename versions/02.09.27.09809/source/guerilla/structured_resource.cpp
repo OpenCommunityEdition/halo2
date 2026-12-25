@@ -10,7 +10,12 @@
 
 /* ---------- constants */
 
+/* __FILE__ in the original: sapien's project named this file by its path, guerilla's by its bare name */
+#ifdef SAPIEN_BUILD
 #define THIS_FILE "\\halo2\\source\\guerilla\\structured_resource.cpp"
+#else
+#define THIS_FILE ".\\structured_resource.cpp"
+#endif
 
 /* ---------- types */
 
@@ -153,9 +158,15 @@ private:
 			}
 		}
 
-		if (node.get() && node->get_sibling(name).get() != NULL && !allow_multiple)
+		if (node.get())
 		{
-			throw std::exception("trying to access multple nodes of the same name, use get_first_child");
+			if (node->get_sibling(name).get() != NULL)
+			{
+				if (!allow_multiple)
+				{
+					throw std::exception("trying to access multple nodes of the same name, use get_first_child");
+				}
+			}
 		}
 
 		return node;
@@ -298,7 +309,9 @@ structured_resource_node& structured_resource_document::edit_existing_data()
 
 			bstr_t node_name(tag_name, false);
 
-			if (node_name == bstr_t("ROOT"))
+			success = node_name == bstr_t("ROOT");
+
+			if (success)
 			{
 				m_implementation->m_root.reset(new structured_resource_node_implementation(root));
 				retval = m_implementation->m_root.get();

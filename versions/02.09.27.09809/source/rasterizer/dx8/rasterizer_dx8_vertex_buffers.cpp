@@ -157,7 +157,7 @@ void rasterizer_vertex_buffer_remove_offset(rasterizer_vertex_buffer *vertex_buf
 /* the D3DVSDT_ type of an element of a vertex, NONE if Direct3D 8 has none */
 long rasterizer_vertex_element_type_to_d3d(long element_type)
 {
-	long d3d_type;
+	long d3d_type = NONE;
 
 	switch (element_type)
 	{
@@ -183,10 +183,10 @@ long rasterizer_vertex_element_type_to_d3d(long element_type)
 		d3d_type = D3DVSDT_D3DCOLOR;
 		break;
 	default:
-		match_vassert(THIS_FILE, 219, false, "unreachable");
-		d3d_type = NONE;
 		break;
 	}
+
+	match_vassert(THIS_FILE, 219, d3d_type != NONE, "unreachable");
 
 	return d3d_type;
 }
@@ -215,14 +215,14 @@ bool rasterizer_triangle_buffer_new(triangle_buffer *triangle_buffer, short type
 		break;
 	}
 
+	long buffer_size = index_count * sizeof(word);
+
 	triangle_buffer->count = count;
 	triangle_buffer->type = type;
 	triangle_buffer->hardware_format = NULL;
 
 	if (global_d3d_device)
 	{
-		long buffer_size = index_count * sizeof(word);
-
 		success = rasterizer_allocate_index_buffer(index_count, 2, (void **)&d3d_index_buffer);
 		if (success)
 		{

@@ -384,7 +384,7 @@ bool behavior_melee_charge_perform(long actor_index, behavior_state *data)
 		else
 		{
 			real range = charge_data->melee_danger_range + MELEE_ATTACK_RANGE;
-			charge_data->acceptable_target_range = FLOOR(range, 0.0);
+			charge_data->acceptable_target_range = MAX(0.0, range);
 		}
 
 		if (charge_data->launched_melee_attack)

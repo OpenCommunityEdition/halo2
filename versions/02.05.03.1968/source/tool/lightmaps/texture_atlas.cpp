@@ -307,7 +307,6 @@ void c_texture_chart::get_packed_triangle_vertices(long triangle_index, real_poi
 {
 	c_texture_chart_triangle const *triangle = &m_triangles[triangle_index];
 	c_texture_chart_subchart const *subchart;
-	long vertex_index;
 	long point_index;
 
 	match_assert(THIS_FILE, 443, triangle->m_subchart_index!=NONE);
@@ -315,9 +314,9 @@ void c_texture_chart::get_packed_triangle_vertices(long triangle_index, real_poi
 
 	subchart = &m_subcharts[triangle->m_subchart_index];
 
-	for (vertex_index = 0; vertex_index < 3; vertex_index++)
+	for (point_index = 0; point_index < 3; point_index++)
 	{
-		points[vertex_index] = m_vertices[triangle->m_vertex_indices[vertex_index]].m_point;
+		points[point_index] = m_vertices[triangle->m_vertex_indices[point_index]].m_point;
 	}
 
 	for (point_index = 0; point_index < 3; point_index++)
@@ -330,16 +329,18 @@ void c_texture_chart::get_packed_triangle_vertices(long triangle_index, real_poi
 	{
 		if (subchart->m_rotated)
 		{
-			for (long swap_index = 0; swap_index < 3; swap_index++)
+			long swap_index;
+
+			for (swap_index = 0; swap_index < 3; swap_index++)
 			{
 				std::swap(points[swap_index].x, points[swap_index].y);
 			}
 		}
 
-		for (long offset_index = 0; offset_index < 3; offset_index++)
+		for (point_index = 0; point_index < 3; point_index++)
 		{
-			points[offset_index].x += subchart->m_packed_bounds.x0;
-			points[offset_index].y += subchart->m_packed_bounds.y0;
+			points[point_index].x += subchart->m_packed_bounds.x0;
+			points[point_index].y += subchart->m_packed_bounds.y0;
 		}
 
 		subchart = subchart->m_parent;

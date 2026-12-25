@@ -738,7 +738,29 @@ bool bink_playback_active(void)
 	return false;
 }
 
+bool bink_playback_ui_rendering_inhibited(void)
+{
+	return false;
+}
+
+void bink_playback_update(void)
+{
+}
+
+void bink_playback_render(void)
+{
+}
+
 void bink_playback_start(char const *full_pathname, unsigned long flags)
+{
+}
+
+bool bink_playback_in_progress(void)
+{
+	return false;
+}
+
+void bink_playback_stop(void)
 {
 }
 

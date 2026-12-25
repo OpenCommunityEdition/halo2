@@ -37,6 +37,7 @@ void numeric_countdown_timer_update(void);
 
 #ifdef TAG_BUILD
 short shader_type_from_tag(unsigned long group_tag);
+short shader_get_permutation_from_name(char const *name, char *base_name);
 char const *shader_name_from_type(short shader_type);
 #endif
 

@@ -831,6 +831,20 @@ static void byte_swap_animation_default_data(animation *animation, void *data, l
 	}
 }
 
+long equalize_tag_blocks(tag_block *block0, tag_block *block1)
+{
+	if (block0->count > block1->count)
+	{
+		tag_block_resize(block1, block0->count);
+	}
+	else
+	{
+		tag_block_resize(block0, block1->count);
+	}
+
+	return block0->count;
+}
+
 bool postprocess_animation_graph_tag(long tag_index, bool for_editing)
 {
 	animation_graph *graph = animation_graph_definition_get(tag_index);
@@ -1011,6 +1025,35 @@ animation *animation_graph_get_animation(animation_graph const *animation_graph,
 
 #ifdef TAG_BUILD
 
+animation_graph_unit_seat *find_seat(animation_graph *graph, char const *name)
+{
+	animation_graph_unit_seat *seat = NULL;
+	char label[128];
+	short index = NONE;
+	short element_index;
+
+	strcpy(label, name);
+	string_id_convert_string(label);
+
+	for (element_index = 0; element_index < graph->unit_seats.count; element_index++)
+	{
+		animation_graph_unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&graph->unit_seats, element_index, animation_graph_unit_seat);
+
+		if (seat->label.is_string(label))
+		{
+			index = element_index;
+			break;
+		}
+	}
+
+	if (index != NONE)
+	{
+		seat = TAG_BLOCK_GET_ELEMENT(&graph->unit_seats, index, animation_graph_unit_seat);
+	}
+
+	return seat;
+}
+
 animation_graph_unit_seat *find_or_add_seat(animation_graph *graph, char const *name, bool *added)
 {
 	char label[128];
@@ -1120,6 +1163,35 @@ animation_graph_weapon_class *find_or_add_weapon_class(animation_graph_unit_seat
 	}
 
 	return TAG_BLOCK_GET_ELEMENT(&seat->weapon_classes, index, animation_graph_weapon_class);
+}
+
+animation_graph_weapon_type *find_weapon_type(animation_graph_weapon_class *weapon_class, char const *name)
+{
+	animation_graph_weapon_type *weapon_type = NULL;
+	char label[128];
+	short index = NONE;
+	short element_index;
+
+	strcpy(label, name);
+	string_id_convert_string(label);
+
+	for (element_index = 0; element_index < weapon_class->weapon_types.count; element_index++)
+	{
+		animation_graph_weapon_type *weapon_type = TAG_BLOCK_GET_ELEMENT(&weapon_class->weapon_types, element_index, animation_graph_weapon_type);
+
+		if (weapon_type->label.is_string(label))
+		{
+			index = element_index;
+			break;
+		}
+	}
+
+	if (index != NONE)
+	{
+		weapon_type = TAG_BLOCK_GET_ELEMENT(&weapon_class->weapon_types, index, animation_graph_weapon_type);
+	}
+
+	return weapon_type;
 }
 
 animation_graph_weapon_type *find_or_add_weapon_type(animation_graph_weapon_class *weapon_class, char const *name, bool *added)

@@ -48,6 +48,7 @@ struct tag_block;
 bool geometry_section_build_block_info(long tag_index, tag_block *tag_section, geometry_block_info *block_info);
 long geometry_section_stream_to_block(long tag_index, tag_block *tag_section, geometry_block_info const *block_info, byte *block_data);
 void geometry_block_link(long tag_index, void *owner_structure, long owner_structure_size, tag_block *tag_section, geometry_block_info *block_info);
+void geometry_block_unlink(geometry_block_info *block_info);
 #endif
 
 bool geometry_block_info_valid(geometry_block_info const *block_info);

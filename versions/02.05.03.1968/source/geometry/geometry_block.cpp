@@ -457,6 +457,15 @@ void geometry_block_link(long tag_index, void *owner_structure, long owner_struc
 	geometry_cache_block_new(block_info);
 }
 
+void geometry_block_unlink(geometry_block_info *block_info)
+{
+	match_assert(THIS_FILE, 629, block_info);
+
+	geometry_cache_block_delete(block_info);
+	block_info->owner_tag_index = NONE;
+	block_info->owner_tag_section_offset = 0;
+}
+
 #endif
 
 bool geometry_block_info_valid(geometry_block_info const *block_info)

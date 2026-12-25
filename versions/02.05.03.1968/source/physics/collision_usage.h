@@ -73,24 +73,12 @@ enum
 	global_current_collision_user_depth--
 
 #define collision_log_begin_function(function) \
-	do \
-	{ \
-		if (global_collision_log_enable) \
-		{ \
-			collision_log_usage(function); \
-		} \
-	} while (0); \
+	collision_log_usage(function); \
 	{ \
 		static __int64 collision_start_time; \
-		if (global_collision_log_enable) \
-		{ \
-			collision_log_start_time(&collision_start_time); \
-		}
+		collision_log_start_time(&collision_start_time)
 #define collision_log_end_function(function) \
-		if (global_collision_log_enable) \
-		{ \
-			collision_log_end_time(function, collision_start_time); \
-		} \
+		collision_log_end_time(function, collision_start_time); \
 	}
 
 /* ---------- forward declarations */

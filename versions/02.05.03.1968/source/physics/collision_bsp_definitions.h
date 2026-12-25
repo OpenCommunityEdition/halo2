@@ -114,6 +114,7 @@ struct collision_edge
 	word vertex_indices[2];
 	word edge_indices[2];
 	short surface_indices[2];
+	long unknown_0C;
 };
 
 struct collision_vertex

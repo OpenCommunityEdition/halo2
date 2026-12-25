@@ -2302,3 +2302,6 @@ _oo_unsigned_char_max = 0x006F01DC sound_definitions.obj size:0x4
 ?profile_section_sound_source_verify@?1??queue_sound@c_platform_source_datum@@QAEXPBUsound_permutation@@@Z@4Uprofile_section@@A = 0x007EE7B0 sound_dsound_xbox_source.obj size:0x5F8
 ?profile_section_sound_source_fill@?1??queue_sound@c_platform_source_datum@@QAEXPBUsound_permutation@@@Z@4Uprofile_section@@A = 0x007EEDA8 sound_dsound_xbox_source.obj size:0x5F8
 ?profile_section_sound_source_pm_queue_sound@?1??queue_sound@c_platform_source_datum@@QAEXPBUsound_permutation@@@Z@4Uprofile_section@@A = 0x007EF3A0 sound_dsound_xbox_source.obj size:0x5F8
+
+# collision_models.obj
+?collision_start_time@?2??collision_model_test_vector@@YA_NPBUcollision_model_instance@@KPBTreal_point3d@@PBTreal_vector3d@@PAUcollision_model_test_vector_result@@@Z@4_JA = 0x00F6FBF8 collision_models.obj size:0x8

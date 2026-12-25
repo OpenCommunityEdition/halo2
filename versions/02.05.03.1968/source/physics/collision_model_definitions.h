@@ -24,6 +24,7 @@ struct collision_model_definition
 	tag_block import_info;
 	tag_block errors;
 	unsigned long flags;
+	byte unused1c[0x7C];
 	tag_block materials;
 	tag_block regions;
 	tag_block pathfinding_spheres;
@@ -39,14 +40,15 @@ struct collision_model_region
 struct collision_model_permutation
 {
 	string_id name;
+	byte unused04[0x18];
 	tag_block bsps;
-	tag_block bsp_physics;
 };
 
 struct collision_model_bsp
 {
 	short node_index;
 	word pad;
+	byte unused04[0x10];
 	collision_bsp bsp;
 };
 

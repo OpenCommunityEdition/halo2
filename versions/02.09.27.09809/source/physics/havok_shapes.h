@@ -137,6 +137,11 @@ public:
 	bool is_key_alive(hkShapeKey key) const;
 	static void notify_mopp_object_deleted(long object_index, long havok_mopp_index);
 	static void notify_mopp_object_created(long object_index, long havok_mopp_index);
+#ifdef TAG_BUILD
+	void begin_building_mopp_code();
+	void end_building_mopp_code();
+	void verify_child_shapes();
+#endif
 
 private:
 	hkShape const *get_child_object_shape(hkShapeKey key, AllocBuffer &buffer) const;
@@ -146,6 +151,11 @@ private:
 
 	static c_environment_surface_shape *g_environment_surface_shape;
 
+#ifdef TAG_BUILD
+	long m_poop_shape_count;
+	long m_scenery_shape_count;
+	bool m_building_mopp_code;
+#endif
 	hkVector4 m_center;
 	hkVector4 m_half_extent;
 };
@@ -188,6 +198,9 @@ void havok_shapes_dispose_mopp_object_index_array();
 void verify_mopp_objects_list();
 #else
 #define verify_mopp_objects_list() ((void)0)
+#endif
+#ifdef TAG_BUILD
+bool havok_shapes_environment_scenery_changed();
 #endif
 long havok_environment_shape_object_index_from_shape_key(hkShapeKey environment_shape_key);
 

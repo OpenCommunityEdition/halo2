@@ -6,22 +6,24 @@
 #include "cseries/cseries_errors.h"
 #include "cseries/runtime_platform.h"
 #include "geometry/geometry_block.h"
-#include "errors/error_report.h"
 #include "geometry/geometry_definitions_new.h"
 #include "math/real_math.h"
 #include "memory/static_arrays.h"
-#include "models/model_definitions.h"
 #include "models/render_model_definitions.h"
-#include "physics/bsp3d.h"
-#include "physics/collision_model_definitions.h"
 #include "rasterizer/rasterizer_vertex_buffers.h"
 #include "rasterizer/rasterizer_vertex_definitions.h"
 #include "rasterizer/rasterizer_vertex_types.h"
-#include "structures/structure_bsp_definitions.h"
 #include "tag_files/tag_group_dependencies.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 #include "tag_files/tag_import_definitions.h"
+#ifdef TAG_BUILD
+#include "errors/error_report.h"
+#include "models/model_definitions.h"
+#include "physics/bsp3d.h"
+#include "physics/collision_model_definitions.h"
+#include "structures/structure_bsp_definitions.h"
+#endif
 
 /* ---------- constants */
 

@@ -43,7 +43,11 @@ public:
 class c_network_link
 {
 public:
-	c_network_link()
+	c_network_link() :
+		m_packets_transmitted(k_network_link_statistics_period),
+		m_packets_received(k_network_link_statistics_period),
+		m_upstream_bandwidth(k_network_link_statistics_period),
+		m_downstream_bandwidth(k_network_link_statistics_period)
 	{
 		m_initialized = false;
 		m_next_channel_identifier = 0;

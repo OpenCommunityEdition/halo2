@@ -6,7 +6,6 @@
 
 #include "cseries/cseries.h"
 #include "networking/network_external.h"
-#include "networking/network_statistics.h"
 #include "networking/transport/transport.h"
 
 /* ---------- constants */
@@ -406,13 +405,6 @@ private:
 	unsigned long m_established_timestamp;
 	s_activity_timer m_activity_timers[k_network_channel_activity_count];
 	unsigned long m_opened_timestamp;
-	c_network_statistics m_packets_sent;
-	c_network_statistics m_packets_sent_sequenced;
-	c_network_statistics m_packets_sent_delivered;
-	c_network_statistics m_packets_sent_lost;
-	c_network_statistics m_packets_sent_voice;
-	c_network_statistics m_packets_received;
-	c_network_statistics m_packets_received_sequenced;
 };
 
 #endif // __NETWORK_CHANNEL_H__

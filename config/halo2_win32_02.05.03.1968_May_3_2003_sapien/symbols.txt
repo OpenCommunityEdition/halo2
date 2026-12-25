@@ -13555,3 +13555,21 @@ _k_full_circle = 0x0089EFFC cinematic_toolbox.obj size:0x4
 _k_half_circle = 0x0089F000 cinematic_toolbox.obj size:0x4
 _k_quarter_circle = 0x0089F004 cinematic_toolbox.obj size:0x4
 _k_eighth_circle = 0x0089F008 cinematic_toolbox.obj size:0x4
+
+# editor_save.obj
+_k_2pi = 0x00712A18 editor_save.obj size:0x4
+_k_pi = 0x00712A1C editor_save.obj size:0x4
+_k_half_pi = 0x00712A20 editor_save.obj size:0x4
+_k_quarter_pi = 0x00712A24 editor_save.obj size:0x4
+_k_one_over_root2 = 0x00712A28 editor_save.obj size:0x4
+_k_cosine30 = 0x00712A2C editor_save.obj size:0x4
+_k_sine30 = 0x00712A30 editor_save.obj size:0x4
+_k_cosine45 = 0x0089FB64 editor_save.obj size:0x4
+_k_sine45 = 0x0089FB68 editor_save.obj size:0x4
+_k_cosine60 = 0x0089FB6C editor_save.obj size:0x4
+_k_sine60 = 0x0089FB70 editor_save.obj size:0x4
+_k_full_circle = 0x0089FB74 editor_save.obj size:0x4
+_k_half_circle = 0x0089FB78 editor_save.obj size:0x4
+_k_quarter_circle = 0x0089FB7C editor_save.obj size:0x4
+_k_eighth_circle = 0x0089FB80 editor_save.obj size:0x4
+_modified_tags = 0x0089FB84 editor_save.obj size:0xC

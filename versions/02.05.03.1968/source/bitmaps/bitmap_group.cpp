@@ -373,8 +373,8 @@ static bool postprocess_bitmap_group(long bitmap_group_index, bool editing)
 
 		if (group->type == _bitmap_group_type_sprites && (sequence->first_bitmap_index || sequence->bitmap_count))
 		{
-				TAG_BLOCK_GET_ELEMENT(&group->sequences, sequence_index, bitmap_group_sequence)->first_bitmap_index = 0;
-				TAG_BLOCK_GET_ELEMENT(&group->sequences, sequence_index, bitmap_group_sequence)->bitmap_count = 0;
+			TAG_BLOCK_GET_ELEMENT(&group->sequences, sequence_index, bitmap_group_sequence)->first_bitmap_index = 0;
+			TAG_BLOCK_GET_ELEMENT(&group->sequences, sequence_index, bitmap_group_sequence)->bitmap_count = 0;
 		}
 	}
 

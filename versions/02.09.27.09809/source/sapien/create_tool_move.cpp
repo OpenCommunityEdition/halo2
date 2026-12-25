@@ -21,7 +21,7 @@
 
 #define THIS_FILE ".\\create_tool_move.cpp"
 
-static real const k_reset_object_z_offset = 1.0f / 4096.0f;
+#define RESET_OBJECT_Z_OFFSET (1.0f / 4096.0f)
 
 /* ---------- types */
 
@@ -56,20 +56,28 @@ static std::map<long, dynamic_array_wrapper<short> > structure_markers;
 
 /* ---------- code */
 
-/* the normal of the surface at the position */
-static bool get_surface_normal(real_point3d const *position, real_vector3d *normal)
+void correct_object_position(editor_collision_result const *collision, real_point3d *position, real surface_offset)
 {
+	if (collision->type != NONE)
+	{
+		point_from_line3d(&collision->point, &collision->plane.n, surface_offset, position);
+	}
+}
+
+/* the normal of the surface at the position */
+bool get_surface_normal(real_point3d const *position, real_vector3d *normal)
+{
+	bool result = false;
 	real_vector3d vector = { 0.0f, 0.0f, 0.0f };
 	collision_result collision;
 
 	if (collision_test_pill(_collision_test_environment_flags, position, &vector, 0.05f, NONE, NONE, &collision))
 	{
 		*normal = collision.plane.n;
-
-		return true;
+		result = true;
 	}
 
-	return false;
+	return result;
 }
 
 void placement_datum::reset_object_z(real z_range, e_reset_object_z_direction direction)
@@ -80,8 +88,7 @@ void placement_datum::reset_object_z(real z_range, e_reset_object_z_direction di
 	{
 		real original_z = position.z;
 		unsigned long flags = collection->get_collision_flags();
-		real_vector3d up_vector = { 0.0f, 0.0f, z_range };
-		real_vector3d down_vector = { 0.0f, 0.0f, -z_range };
+		real_vector3d vectors[2] = { { 0.0f, 0.0f, z_range }, { 0.0f, 0.0f, -z_range } };
 		real_point3d up_point;
 		real_point3d down_point;
 		editor_collision_result collision;
@@ -93,19 +100,19 @@ void placement_datum::reset_object_z(real z_range, e_reset_object_z_direction di
 
 		if (direction == _reset_object_z_both || direction == _reset_object_z_up)
 		{
-			if (editor_collision_test_vector(&position, &up_vector, flags | FLAG(_editor_collision_back_facing_surfaces_bit), ignored_object_index, &collision))
+			if (editor_collision_test_vector(&position, &vectors[0], flags | FLAG(_editor_collision_back_facing_surfaces_bit), ignored_object_index, &collision))
 			{
 				up_point = collision.point;
-				up_point.z += k_reset_object_z_offset;
+				up_point.z += RESET_OBJECT_Z_OFFSET;
 			}
 		}
 
 		if (direction == _reset_object_z_both || direction == _reset_object_z_down)
 		{
-			if (editor_collision_test_vector(&position, &down_vector, flags, ignored_object_index, &collision))
+			if (editor_collision_test_vector(&position, &vectors[1], flags, ignored_object_index, &collision))
 			{
 				down_point = collision.point;
-				down_point.z += k_reset_object_z_offset;
+				down_point.z += RESET_OBJECT_Z_OFFSET;
 			}
 		}
 
@@ -451,8 +458,9 @@ void visible_object_collection::move_selected_objects_along_axis(real distance, 
 void visible_object_collection::move_selected_objects_to_position(real_point3d const &position, real_vector3d const &normal, long focus_index, bit_vector const &selected_items)
 {
 	editor_collision_result collision;
+	long ignored_object_index = get_ignored_object_index(focus_index);
 
-	if (global_game_view->collide_vector(position, normal, get_collision_flags(), get_ignored_object_index(focus_index), &collision))
+	if (global_game_view->collide_vector(position, normal, get_collision_flags(), ignored_object_index, &collision))
 	{
 		long count = size();
 		placement_datum datum(this);

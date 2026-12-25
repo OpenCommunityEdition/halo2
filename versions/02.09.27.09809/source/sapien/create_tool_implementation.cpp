@@ -1,7 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
-#include "create_tool_implementation.h"
+#include "sapien/create_tool_implementation.h"
 
 #include "camera/editor_flying_camera.h"
 #include "main/console.h"
@@ -20,7 +20,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "create_tool_implementation.cpp"
+#define THIS_FILE ".\\create_tool_implementation.cpp"
 
 /* ---------- types */
 
@@ -102,6 +102,7 @@ bool selection_user_interface::on_wnd_msg(unsigned int message, unsigned int wpa
 
 create_tool_implementation::create_tool_implementation()
 {
+	object_collection = NULL;
 	default_task = new no_selection_task;
 }
 
@@ -122,6 +123,7 @@ void create_tool_implementation::activate()
 void create_tool_implementation::deactivate()
 {
 	create_tool_dispose();
+	object_collection = NULL;
 }
 
 void create_tool_implementation::render()
@@ -157,6 +159,19 @@ void create_tool_implementation::update(bit_vector const &items)
 	global_editor_facade->invalidate_items(invalid_items);
 }
 
+void create_tool_implementation::invalidate_all_items()
+{
+	if (object_collection)
+	{
+		bit_vector items;
+
+		items.resize(selected_items.size());
+		items.set();
+		object_collection->get_invalid_items(items, &invalid_items);
+		global_editor_facade->invalidate_items(invalid_items);
+	}
+}
+
 void create_tool_implementation::reset()
 {
 	if (object_collection)
@@ -171,12 +186,7 @@ void create_tool_implementation::reset()
 
 		if (extractor && object_collection->collection_matches_block(extractor->get_tag_block()))
 		{
-			bit_vector items;
-
-			items.resize(selected_items.size());
-			items.set();
-			object_collection->get_invalid_items(items, &invalid_items);
-			global_editor_facade->invalidate_items(invalid_items);
+			invalidate_all_items();
 		}
 	}
 	else
@@ -185,6 +195,11 @@ void create_tool_implementation::reset()
 	}
 
 	current_task = default_task;
+}
+
+void create_tool_implementation::on_new_item(new_item_transaction const &transaction)
+{
+	selected_items.resize(MAX(transaction.new_index + 1, selected_items.size()));
 }
 
 void create_tool_implementation::on_delete_selected_items(delete_item_transaction const &transaction)
@@ -206,8 +221,10 @@ void create_tool_implementation::on_activate_selection(select_item_transaction c
 	{
 		real_point3d position;
 
-		object_collection->position_from_index(transaction.focus_index, &position);
-		editor_camera_move_to_point(&position);
+		if (object_collection->position_from_index(transaction.focus_index, &position))
+		{
+			editor_camera_move_to_point(&position);
+		}
 	}
 }
 
@@ -221,11 +238,21 @@ void create_tool_implementation::on_left_button_down(point2d const &point)
 {
 	if (object_collection)
 	{
-		current_task = current_task->on_left_button_down(this, point);
+		interaction_task<create_tool_interface> *previous_task = current_task;
+
+		current_task = previous_task ? previous_task->on_left_button_down(this, point) : NULL;
 
 		if (!current_task)
 		{
-			global_game_view->update(true);
+			if (previous_task == default_task)
+			{
+				invalidate_all_items();
+			}
+			else
+			{
+				global_game_view->update(true);
+			}
+
 			current_task = default_task;
 		}
 	}
@@ -235,12 +262,18 @@ void create_tool_implementation::on_left_button_up(point2d const &point)
 {
 	if (object_collection)
 	{
-		current_task = current_task->on_left_button_up(this, point);
+		interaction_task<create_tool_interface> *previous_task = current_task;
+
+		current_task = previous_task ? previous_task->on_left_button_up(this, point) : NULL;
 		mouse_position = point;
 
 		if (!current_task)
 		{
-			global_game_view->update(true);
+			if (previous_task != default_task)
+			{
+				global_game_view->update(true);
+			}
+
 			current_task = default_task;
 		}
 	}
@@ -250,12 +283,18 @@ void create_tool_implementation::on_right_button_down(point2d const &point)
 {
 	if (object_collection)
 	{
-		current_task = current_task->on_right_button_down(this, point);
+		interaction_task<create_tool_interface> *previous_task = current_task;
+
+		current_task = previous_task ? previous_task->on_right_button_down(this, point) : NULL;
 		mouse_position = point;
 
 		if (!current_task)
 		{
-			global_game_view->update(true);
+			if (previous_task != default_task)
+			{
+				global_game_view->update(true);
+			}
+
 			current_task = default_task;
 		}
 	}
@@ -265,12 +304,18 @@ void create_tool_implementation::on_right_button_up(point2d const &point)
 {
 	if (object_collection)
 	{
-		current_task = current_task->on_right_button_up(this, point);
+		interaction_task<create_tool_interface> *previous_task = current_task;
+
+		current_task = previous_task ? previous_task->on_right_button_up(this, point) : NULL;
 		mouse_position = point;
 
 		if (!current_task)
 		{
-			global_game_view->update(true);
+			if (previous_task != default_task)
+			{
+				global_game_view->update(true);
+			}
+
 			current_task = default_task;
 		}
 	}
@@ -280,12 +325,18 @@ void create_tool_implementation::on_mouse_move(point2d const &point)
 {
 	if (object_collection)
 	{
-		current_task = current_task->on_mouse_move(this, point);
+		interaction_task<create_tool_interface> *previous_task = current_task;
+
+		current_task = previous_task ? previous_task->on_mouse_move(this, point) : NULL;
 		mouse_position = point;
 
 		if (!current_task)
 		{
-			global_game_view->update(true);
+			if (previous_task != default_task)
+			{
+				global_game_view->update(true);
+			}
+
 			current_task = default_task;
 		}
 	}
@@ -296,6 +347,7 @@ void create_tool_implementation::on_key_down(int key)
 	switch (key)
 	{
 		case VK_DELETE:
+			on_kill_focus();
 			global_editor_facade->delete_selected_items();
 			break;
 	}
@@ -316,7 +368,8 @@ bool create_tool_implementation::on_wnd_msg(unsigned int message, unsigned int w
 					object_collection->snap_selected_objects_to_surface_normals(global_editor_facade->get_current_selection());
 					editor_set_modified(global_editor_facade->get_active_tag_index(), true);
 					global_editor_facade->update_views(NULL, NULL, NULL);
-					handled = true;
+
+					return true;
 				}
 				break;
 			}
@@ -351,9 +404,15 @@ bool create_tool_implementation::on_wnd_msg(unsigned int message, unsigned int w
 				{
 					long index = items.first_set_flag();
 
-					copied_transform_valid = true;
-					object_collection->position_from_index(index, &copied_position);
-					object_collection->orientation_from_index(index, &copied_orientation);
+					real_point3d position;
+
+					if (object_collection->position_from_index(index, &position))
+					{
+						copied_position = position;
+						copied_transform_valid = true;
+						object_collection->orientation_from_index(index, &copied_orientation);
+					}
+
 					console_printf("copied object orientation");
 				}
 				break;
@@ -436,7 +495,7 @@ long create_tool_implementation::index_from_ray(real_point3d const &origin, real
 {
 	if (object_collection)
 	{
-		return object_collection->index_from_ray(origin, direction, hit_selection_type, &selected_items);
+		return object_collection->index_from_ray(origin, direction, hit_selection_type, &get_selected_items());
 	}
 
 	return NONE;
@@ -473,7 +532,7 @@ void create_tool_implementation::move_selected_objects_to_position(real_point3d 
 	}
 }
 
-void create_tool_implementation::rotate_selected_objects_with_vector_and_angle(real_vector3d const &axis, real angle)
+void create_tool_implementation::rotate_selected_objects_with_vector_and_angle(real_vector3d const &axis, real angle, bool world_axes)
 {
-	match_vwarn(THIS_FILE, 500, false, NULL);
+	match_vwarn(THIS_FILE, 553, false, NULL);
 }

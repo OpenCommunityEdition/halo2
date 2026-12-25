@@ -30,7 +30,7 @@ public:
 	virtual bool use_object_local_axes() const = 0;
 	virtual void move_selected_objects_along_axis(real distance, long axis, real_quaternion const &basis) = 0;
 	virtual void move_selected_objects_to_position(real_point3d const &position, real_vector3d const &normal) = 0;
-	virtual void rotate_selected_objects_with_vector_and_angle(real_vector3d const &axis, real angle) = 0;
+	virtual void rotate_selected_objects_with_vector_and_angle(real_vector3d const &axis, real angle, bool world_axes) = 0;
 };
 
 #endif // __CREATE_TOOL_INTERFACE_H__

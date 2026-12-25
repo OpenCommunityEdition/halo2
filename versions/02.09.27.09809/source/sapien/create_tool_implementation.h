@@ -26,9 +26,7 @@ public:
 	virtual void update(bit_vector const &items);
 	virtual void reset();
 
-	virtual void on_new_item(new_item_transaction const &transaction)
-	{
-	}
+	virtual void on_new_item(new_item_transaction const &transaction);
 
 	virtual void on_delete_selected_items(delete_item_transaction const &transaction);
 	virtual void on_set_selection(select_item_transaction const &transaction);
@@ -60,9 +58,11 @@ public:
 	virtual bool use_object_local_axes() const;
 	virtual void move_selected_objects_along_axis(real distance, long axis, real_quaternion const &basis);
 	virtual void move_selected_objects_to_position(real_point3d const &position, real_vector3d const &normal);
-	virtual void rotate_selected_objects_with_vector_and_angle(real_vector3d const &axis, real angle);
+	virtual void rotate_selected_objects_with_vector_and_angle(real_vector3d const &axis, real angle, bool world_axes);
 
 private:
+	void invalidate_all_items();
+
 	bit_vector invalid_items;
 	bit_vector selected_items;
 	long selection_type;

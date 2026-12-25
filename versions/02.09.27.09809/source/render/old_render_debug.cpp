@@ -44,7 +44,9 @@
 #include "scenario/scenario.h"
 #include "simulation/simulation.h"
 #include "sound/sound_manager.h"
+#ifndef _XBOX
 #include "structures/leaf_map.h"
+#endif
 #include "structures/structure_bsp_definitions.h"
 #include "structures/structure_detail_objects.h"
 #include "structures/structures.h"

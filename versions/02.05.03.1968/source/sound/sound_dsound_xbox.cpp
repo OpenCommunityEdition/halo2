@@ -102,7 +102,7 @@ struct s_platform_voice_datum
 	short unknown_00;
 	bool spatialized : 1;
 	bool underwater : 1;
-	bool properties_valid : 1;
+	bool initialized : 1;
 	sound_location location;
 	real unknown_30;
 	real occlusion;
@@ -120,7 +120,7 @@ struct s_platform_voice_datum
 struct s_dsound_globals_definition
 {
 	bool initialized;
-	bool surround_enabled;
+	bool supermix_enabled;
 	short platform_source_count;
 	short platform_voice_count;
 	c_platform_source_datum platform_sources[MAXIMUM_SOUND_SOURCES];
@@ -197,7 +197,7 @@ bool platform_sound_initialize(sound_preferences const *preferences)
 {
 	bool success = false;
 	s_system_memory_information memory_information;
-	platform_sound_listener_properties default_listener_properties;
+	platform_sound_listener_properties listener;
 	HRESULT hr;
 
 	g_dsound_globals = (s_dsound_globals_definition *)runtime_state_malloc("dsound globals", NULL, sizeof(s_dsound_globals_definition));
@@ -259,7 +259,7 @@ bool platform_sound_initialize(sound_preferences const *preferences)
 				break;
 			}
 
-			g_dsound_globals->surround_enabled = DSSPEAKER_BASIC(speaker_config) == DSSPEAKER_SURROUND && (DSSPEAKER_ENCODED(speaker_config) & DSSPEAKER_ENABLE_AC3);
+			g_dsound_globals->supermix_enabled = DSSPEAKER_BASIC(speaker_config) == DSSPEAKER_SURROUND && (DSSPEAKER_ENCODED(speaker_config) & DSSPEAKER_ENABLE_AC3);
 		}
 
 		{
@@ -291,18 +291,18 @@ bool platform_sound_initialize(sound_preferences const *preferences)
 			break;
 		}
 
-		csmemset(&default_listener_properties, 0, sizeof(default_listener_properties));
-		default_listener_properties.forward = *global_forward3d;
-		default_listener_properties.up = *global_up3d;
-		default_listener_properties.environment = sound_environment_get(NONE);
-		platform_sound_listener_set_properties(&default_listener_properties);
+		csmemset(&listener, 0, sizeof(listener));
+		listener.forward = *global_forward3d;
+		listener.up = *global_up3d;
+		listener.environment = sound_environment_get(NONE);
+		platform_sound_listener_set_properties(&listener);
 		system_debug_memory("after everything else");
 		success = true;
 
 		{
 			short source_index = 0;
 			short channel_type;
-			short type_source_index;
+			short channel_index;
 			short voice_index;
 
 			BEGIN_TRACKING_NONHEAP_ALLOCATION(&memory_information);
@@ -311,7 +311,7 @@ bool platform_sound_initialize(sound_preferences const *preferences)
 			{
 				g_dsound_globals->source_first_indices[channel_type] = source_index;
 
-				for (type_source_index = 0; type_source_index < preferences->physical_source_counts[channel_type]; type_source_index++)
+				for (channel_index = 0; channel_index < preferences->physical_source_counts[channel_type]; channel_index++)
 				{
 					g_dsound_globals->platform_source_count++;
 					success = success && dsound_platform_source_initialize(source_index++, channel_type);
@@ -634,18 +634,18 @@ static bool dsound_platform_source_initialize(short source_index, short channel_
 {
 	bool success = false;
 	c_platform_source_datum *source = platform_source_get(source_index);
-	DSSTREAMDESC stream_description;
+	DSSTREAMDESC desc;
 	XBOXADPCMWAVEFORMAT waveformat;
 
-	csmemset(&stream_description, 0, sizeof(stream_description));
+	csmemset(&desc, 0, sizeof(desc));
 	dsound_platform_waveformat_initialize(channel_type, &waveformat);
-	stream_description.lpwfxFormat = (WAVEFORMATEX *)&waveformat;
-	stream_description.dwFlags = 0;
-	stream_description.dwMaxAttachedPackets = k_maximum_queued_packets;
-	stream_description.lpfnCallback = dsound_platform_source_callback;
-	stream_description.lpvContext = (void *)source_index;
+	desc.lpwfxFormat = (WAVEFORMATEX *)&waveformat;
+	desc.dwFlags = 0;
+	desc.dwMaxAttachedPackets = k_maximum_queued_packets;
+	desc.lpfnCallback = dsound_platform_source_callback;
+	desc.lpvContext = (void *)source_index;
 
-	success = source->initialize(&stream_description, channel_type);
+	success = source->initialize(&desc, channel_type);
 
 	return success;
 }
@@ -772,7 +772,7 @@ void platform_sound_source_update_properties(short source_index, s_platform_soun
 	DSVOICEPROPS props;
 	c_platform_source_datum *source = platform_source_get(source_index);
 	real output_gain;
-	HRESULT hr;
+	HRESULT result;
 
 	profile_enter(profile_section_platform_source_get_voiceprops);
 	source->m_stream->GetVoiceProperties(&props);
@@ -786,11 +786,11 @@ void platform_sound_source_update_properties(short source_index, s_platform_soun
 
 	if (!source->m_properties_valid || !realcmp_epsilon(output_gain, source->m_gain, 0.001f) || !g_dsound_globals->initialized)
 	{
-		hr = source->m_stream->SetVolume(dsound_volume_from_gain(output_gain, 0));
+		result = source->m_stream->SetVolume(dsound_volume_from_gain(output_gain, 0));
 
-		if (FAILED(hr))
+		if (FAILED(result))
 		{
-			dsound_error_internal(hr, "couldn't set channel volume.");
+			dsound_error_internal(result, "couldn't set channel volume.");
 		}
 
 		source->m_gain = output_gain;
@@ -891,7 +891,7 @@ void platform_sound_source_update_properties(short source_index, s_platform_soun
 		{
 			long mixbins_left = MAXIMUM_MIXBINS_PER_SOUND_CHANNEL - mixbins.dwMixBinCount;
 
-			platform_sound_xbox_build_mixbins(g_dsound_globals->surround_enabled, source_properties->output_effect, source->m_channel_type, 1.0f, &mixbin_volumes[mixbins.dwMixBinCount], &mixbins_left);
+			platform_sound_xbox_build_mixbins(g_dsound_globals->supermix_enabled, source_properties->output_effect, source->m_channel_type, 1.0f, &mixbin_volumes[mixbins.dwMixBinCount], &mixbins_left);
 			mixbins.dwMixBinCount += mixbins_left;
 		}
 
@@ -913,11 +913,11 @@ void platform_sound_source_update_properties(short source_index, s_platform_soun
 		{
 			long samples_per_second = sound_samples_per_second(_sound_sample_rate_44k);
 
-			hr = source->m_stream->SetFrequency(dsound_frequency_from_pitch(samples_per_second, source_properties->pitch));
+			result = source->m_stream->SetFrequency(dsound_frequency_from_pitch(samples_per_second, source_properties->pitch));
 
-			if (FAILED(hr))
+			if (FAILED(result))
 			{
-				dsound_error_internal(hr, "couldn't set channel pitch.");
+				dsound_error_internal(result, "couldn't set channel pitch.");
 			}
 
 			source->m_pitch = source_properties->pitch;
@@ -943,18 +943,18 @@ static void __stdcall dsound_platform_source_callback(void *stream_context, void
 
 void platform_sound_listener_set_properties(platform_sound_listener_properties const *properties)
 {
-	HRESULT hr;
+	HRESULT result;
 
 	if (!(realcmp_epsilon(properties->position.x, g_dsound_globals->listener.position.x, 0.05f)
 		&& realcmp_epsilon(properties->position.y, g_dsound_globals->listener.position.y, 0.05f)
 		&& realcmp_epsilon(properties->position.z, g_dsound_globals->listener.position.z, 0.05f)
 		&& g_dsound_globals->initialized))
 	{
-		hr = g_dsound_globals->dsound_object->SetPosition(DSOUND_POINT(properties->position), DS3D_DEFERRED);
+		result = g_dsound_globals->dsound_object->SetPosition(DSOUND_POINT(properties->position), DS3D_DEFERRED);
 
-		if (FAILED(hr))
+		if (FAILED(result))
 		{
-			dsound_error_internal(hr, "couldn't set listener position.");
+			dsound_error_internal(result, "couldn't set listener position.");
 		}
 
 		g_dsound_globals->listener.position = properties->position;
@@ -968,11 +968,11 @@ void platform_sound_listener_set_properties(platform_sound_listener_properties c
 		&& realcmp_epsilon(properties->up.k, g_dsound_globals->listener.up.k, 0.05f)
 		&& g_dsound_globals->initialized))
 	{
-		hr = g_dsound_globals->dsound_object->SetOrientation(DSOUND_VECTOR(properties->forward), DSOUND_VECTOR(properties->up), DS3D_DEFERRED);
+		result = g_dsound_globals->dsound_object->SetOrientation(DSOUND_VECTOR(properties->forward), DSOUND_VECTOR(properties->up), DS3D_DEFERRED);
 
-		if (FAILED(hr))
+		if (FAILED(result))
 		{
-			dsound_error_internal(hr, "couldn't set listener orientation.");
+			dsound_error_internal(result, "couldn't set listener orientation.");
 		}
 
 		g_dsound_globals->listener.forward = properties->forward;
@@ -984,11 +984,11 @@ void platform_sound_listener_set_properties(platform_sound_listener_properties c
 		&& realcmp_epsilon(properties->translational_velocity.k, g_dsound_globals->listener.translational_velocity.k, 0.01f)
 		&& g_dsound_globals->initialized))
 	{
-		hr = g_dsound_globals->dsound_object->SetVelocity(DSOUND_VECTOR(properties->translational_velocity), DS3D_DEFERRED);
+		result = g_dsound_globals->dsound_object->SetVelocity(DSOUND_VECTOR(properties->translational_velocity), DS3D_DEFERRED);
 
-		if (FAILED(hr))
+		if (FAILED(result))
 		{
-			dsound_error_internal(hr, "couldn't set listener velocity.");
+			dsound_error_internal(result, "couldn't set listener velocity.");
 		}
 
 		g_dsound_globals->listener.translational_velocity = properties->translational_velocity;
@@ -1022,14 +1022,14 @@ static bool dsound_platform_voice_initialize(short voice_index)
 	bool success = false;
 	s_platform_voice_datum *voice = platform_voice_get(voice_index);
 	DSBUFFERDESC buffer_description;
-	HRESULT hr;
+	HRESULT result;
 
 	csmemset(&buffer_description, 0, sizeof(buffer_description));
 	buffer_description.dwSize = sizeof(buffer_description);
 	buffer_description.dwFlags = DSBCAPS_MIXIN | DSBCAPS_CTRL3D;
-	hr = g_dsound_globals->dsound_object->CreateSoundBuffer(&buffer_description, &voice->mixin_buffer, NULL);
+	result = g_dsound_globals->dsound_object->CreateSoundBuffer(&buffer_description, &voice->mixin_buffer, NULL);
 
-	if (SUCCEEDED(hr))
+	if (SUCCEEDED(result))
 	{
 		DSMIXBINS mixbins;
 		DSMIXBINVOLUMEPAIR mixbin_volumes[] =
@@ -1049,7 +1049,7 @@ static bool dsound_platform_voice_initialize(short voice_index)
 	}
 	else
 	{
-		dsound_error_internal(hr, "couldn't create sound stream.");
+		dsound_error_internal(result, "couldn't create sound stream.");
 	}
 
 	return success;
@@ -1081,16 +1081,16 @@ bool platform_sound_voice_is_idle_async(short voice_index)
 void platform_sound_voice_set_location(short voice_index, bool spatialized, sound_location const *location, real occlusion, real obstruction, bool underwater)
 {
 	s_platform_voice_datum *voice = platform_voice_get(voice_index);
-	bool spatialization_changed = false;
+	bool mode_changed = false;
 	HRESULT hr;
 
 	match_assert(THIS_FILE, 1325, voice->mixin_buffer);
 
-	if (!(voice->properties_valid && voice->spatialized == spatialized && g_dsound_globals->initialized))
+	if (!(voice->initialized && voice->spatialized == spatialized && g_dsound_globals->initialized))
 	{
 		hr = voice->mixin_buffer->SetMode(spatialized ? DS3DMODE_NORMAL : DS3DMODE_HEADRELATIVE, DS3D_DEFERRED);
 		voice->spatialized = spatialized;
-		spatialization_changed = true;
+		mode_changed = true;
 
 		if (FAILED(hr))
 		{
@@ -1098,7 +1098,7 @@ void platform_sound_voice_set_location(short voice_index, bool spatialized, soun
 		}
 	}
 
-	if (!(voice->properties_valid
+	if (!(voice->initialized
 		&& realcmp_epsilon(location->position.x, voice->location.position.x, 0.05f)
 		&& realcmp_epsilon(location->position.y, voice->location.position.y, 0.05f)
 		&& realcmp_epsilon(location->position.z, voice->location.position.z, 0.05f)
@@ -1114,7 +1114,7 @@ void platform_sound_voice_set_location(short voice_index, bool spatialized, soun
 		voice->location.position = location->position;
 	}
 
-	if (!(voice->properties_valid
+	if (!(voice->initialized
 		&& realcmp_epsilon(location->forward.i, voice->location.forward.i, 0.05f)
 		&& realcmp_epsilon(location->forward.j, voice->location.forward.j, 0.05f)
 		&& realcmp_epsilon(location->forward.k, voice->location.forward.k, 0.05f)
@@ -1131,7 +1131,7 @@ void platform_sound_voice_set_location(short voice_index, bool spatialized, soun
 		voice->location.forward = location->forward;
 	}
 
-	if (!(voice->properties_valid
+	if (!(voice->initialized
 		&& realcmp_epsilon(location->translational_velocity.i, voice->location.translational_velocity.i, 0.01f)
 		&& realcmp_epsilon(location->translational_velocity.j, voice->location.translational_velocity.j, 0.01f)
 		&& realcmp_epsilon(location->translational_velocity.k, voice->location.translational_velocity.k, 0.01f)
@@ -1147,11 +1147,11 @@ void platform_sound_voice_set_location(short voice_index, bool spatialized, soun
 		voice->location.translational_velocity = location->translational_velocity;
 	}
 
-	if (!(voice->properties_valid
+	if (!(voice->initialized
 		&& realcmp_epsilon(occlusion, voice->occlusion, 0.001f)
 		&& realcmp_epsilon(obstruction, voice->obstruction, 0.001f)
 		&& voice->underwater == underwater
-		&& !spatialization_changed
+		&& !mode_changed
 		&& g_dsound_globals->initialized))
 	{
 		voice->occlusion = occlusion;
@@ -1160,7 +1160,7 @@ void platform_sound_voice_set_location(short voice_index, bool spatialized, soun
 		dsound_platform_voice_update_I3DL2_properties(voice_index);
 	}
 
-	voice->properties_valid = true;
+	voice->initialized = true;
 }
 
 void platform_sound_voice_initialize_properties(short voice_index, s_platform_sound_voice_properties const *voice_properties)
@@ -1168,9 +1168,9 @@ void platform_sound_voice_initialize_properties(short voice_index, s_platform_so
 	s_platform_voice_datum *voice = platform_voice_get(voice_index);
 	HRESULT hr;
 
-	voice->properties_valid = false;
+	voice->initialized = false;
 
-	if (!(voice->properties_valid && realcmp_epsilon(voice_properties->maximum_distance, voice->maximum_distance, 0.05f) && g_dsound_globals->initialized))
+	if (!(voice->initialized && realcmp_epsilon(voice_properties->maximum_distance, voice->maximum_distance, 0.05f) && g_dsound_globals->initialized))
 	{
 		hr = voice->mixin_buffer->SetMaxDistance(voice_properties->maximum_distance, DS3D_DEFERRED);
 
@@ -1182,7 +1182,7 @@ void platform_sound_voice_initialize_properties(short voice_index, s_platform_so
 		voice->maximum_distance = voice_properties->maximum_distance;
 	}
 
-	if (!(voice->properties_valid && realcmp_epsilon(voice_properties->minimum_distance, voice->minimum_distance, 0.05f) && g_dsound_globals->initialized))
+	if (!(voice->initialized && realcmp_epsilon(voice_properties->minimum_distance, voice->minimum_distance, 0.05f) && g_dsound_globals->initialized))
 	{
 		hr = voice->mixin_buffer->SetMinDistance(voice_properties->minimum_distance, DS3D_DEFERRED);
 
@@ -1194,7 +1194,7 @@ void platform_sound_voice_initialize_properties(short voice_index, s_platform_so
 		voice->minimum_distance = voice_properties->minimum_distance;
 	}
 
-	if (!(voice->properties_valid
+	if (!(voice->initialized
 		&& realcmp_epsilon(voice_properties->inner_cone_angle, voice->inner_cone_angle, 2.0f * _pi / 180.0f)
 		&& realcmp_epsilon(voice_properties->outer_cone_angle, voice->outer_cone_angle, 2.0f * _pi / 180.0f)
 		&& g_dsound_globals->initialized))
@@ -1210,7 +1210,7 @@ void platform_sound_voice_initialize_properties(short voice_index, s_platform_so
 		voice->outer_cone_angle = voice_properties->outer_cone_angle;
 	}
 
-	if (!(voice->properties_valid && realcmp_epsilon(voice_properties->outer_cone_gain, voice->outer_cone_gain, 0.001f) && g_dsound_globals->initialized))
+	if (!(voice->initialized && realcmp_epsilon(voice_properties->outer_cone_gain, voice->outer_cone_gain, 0.001f) && g_dsound_globals->initialized))
 	{
 		hr = voice->mixin_buffer->SetConeOutsideVolume(dsound_volume_from_gain(voice_properties->outer_cone_gain, 0), DS3D_DEFERRED);
 
@@ -1222,13 +1222,13 @@ void platform_sound_voice_initialize_properties(short voice_index, s_platform_so
 		voice->outer_cone_gain = voice_properties->outer_cone_gain;
 	}
 
-	if (!(voice->properties_valid && realcmp_epsilon(voice_properties->reverb_damping_factor, voice->reverb_damping_factor, 0.001f) && g_dsound_globals->initialized))
+	if (!(voice->initialized && realcmp_epsilon(voice_properties->reverb_damping_factor, voice->reverb_damping_factor, 0.001f) && g_dsound_globals->initialized))
 	{
 		voice->reverb_damping_factor = voice_properties->reverb_damping_factor;
 		dsound_platform_voice_update_I3DL2_properties(voice_index);
 	}
 
-	if (!(voice->properties_valid && realcmp_epsilon(voice_properties->doppler_factor, voice->doppler_factor, 0.001f) && g_dsound_globals->initialized))
+	if (!(voice->initialized && realcmp_epsilon(voice_properties->doppler_factor, voice->doppler_factor, 0.001f) && g_dsound_globals->initialized))
 	{
 		hr = voice->mixin_buffer->SetDopplerFactor(voice_properties->doppler_factor, DS3D_DEFERRED);
 
@@ -1244,39 +1244,39 @@ void platform_sound_voice_initialize_properties(short voice_index, s_platform_so
 static void dsound_platform_voice_update_I3DL2_properties(short voice_index)
 {
 	s_platform_voice_datum *voice = platform_voice_get(voice_index);
-	DSI3DL2BUFFER buffer;
+	DSI3DL2BUFFER properties;
 
-	csmemset(&buffer, 0, sizeof(buffer));
-	buffer.lDirect = 0;
-	buffer.lDirectHF = 0;
-	buffer.flRoomRolloffFactor = 0.0f;
-	buffer.Obstruction.flLFRatio = 0.0f;
-	buffer.Occlusion.flLFRatio = 0.25f;
+	csmemset(&properties, 0, sizeof(properties));
+	properties.lDirect = 0;
+	properties.lDirectHF = 0;
+	properties.flRoomRolloffFactor = 0.0f;
+	properties.Obstruction.flLFRatio = 0.0f;
+	properties.Occlusion.flLFRatio = 0.25f;
 
 	if (voice->spatialized)
 	{
-		real reverb_gain = 1.0f - voice->reverb_damping_factor;
+		real room_gain = 1.0f - voice->reverb_damping_factor;
 
 		if (voice->underwater)
 		{
-			buffer.lDirectHF = dsound_volume_from_gain(k_underwater_direct_gain, 0);
-			buffer.lDirect = dsound_volume_from_gain(k_underwater_direct_gain, 0);
+			properties.lDirectHF = dsound_volume_from_gain(k_underwater_direct_gain, 0);
+			properties.lDirect = dsound_volume_from_gain(k_underwater_direct_gain, 0);
 		}
 
-		buffer.lRoom = dsound_volume_from_gain(reverb_gain, 0);
-		buffer.lRoomHF = buffer.lRoom;
-		buffer.Obstruction.lHFLevel = dsound_obstruction_from_obstruction(voice->obstruction);
-		buffer.Occlusion.lHFLevel = dsound_occlusion_from_occlusion(voice->occlusion);
+		properties.lRoom = dsound_volume_from_gain(room_gain, 0);
+		properties.lRoomHF = properties.lRoom;
+		properties.Obstruction.lHFLevel = dsound_obstruction_from_obstruction(voice->obstruction);
+		properties.Occlusion.lHFLevel = dsound_occlusion_from_occlusion(voice->occlusion);
 	}
 	else
 	{
-		buffer.lRoom = DSBVOLUME_MIN;
-		buffer.lRoomHF = DSBVOLUME_MIN;
-		buffer.Obstruction.lHFLevel = 0;
-		buffer.Occlusion.lHFLevel = 0;
+		properties.lRoom = DSBVOLUME_MIN;
+		properties.lRoomHF = DSBVOLUME_MIN;
+		properties.Obstruction.lHFLevel = 0;
+		properties.Occlusion.lHFLevel = 0;
 	}
 
-	voice->mixin_buffer->SetI3DL2Source(&buffer, DS3D_DEFERRED);
+	voice->mixin_buffer->SetI3DL2Source(&properties, DS3D_DEFERRED);
 }
 
 void dsound_error_internal(long error_code, char *format)
@@ -1345,9 +1345,9 @@ void platform_sound_debug_render(void)
 
 					if (source->m_state != _sound_source_idle || source->m_queued_packet_count)
 					{
-						DSVOICEPROPS voice_properties;
+						DSVOICEPROPS properties;
 
-						source->m_stream->GetVoiceProperties(&voice_properties);
+						source->m_stream->GetVoiceProperties(&properties);
 						active_channel_count++;
 
 						sprintf(string + strlen(string), "s%d: %1.2f %1.2f %s:%d(%s:%d)",
@@ -1426,15 +1426,15 @@ void platform_sound_debug_render(void)
 
 			g_dsound_globals->dsound_object->GetOutputLevels(&speaker_output_levels, FALSE);
 
-			peak_levels[_speaker_meter_front_left] = g_dsound_globals->surround_enabled ? speaker_output_levels.dwDigitalFrontLeftPeak : speaker_output_levels.dwAnalogLeftTotalPeak;
-			peak_levels[_speaker_meter_front_right] = g_dsound_globals->surround_enabled ? speaker_output_levels.dwDigitalFrontRightPeak : speaker_output_levels.dwAnalogRightTotalPeak;
+			peak_levels[_speaker_meter_front_left] = g_dsound_globals->supermix_enabled ? speaker_output_levels.dwDigitalFrontLeftPeak : speaker_output_levels.dwAnalogLeftTotalPeak;
+			peak_levels[_speaker_meter_front_right] = g_dsound_globals->supermix_enabled ? speaker_output_levels.dwDigitalFrontRightPeak : speaker_output_levels.dwAnalogRightTotalPeak;
 			peak_levels[_speaker_meter_back_left] = speaker_output_levels.dwDigitalBackLeftPeak;
 			peak_levels[_speaker_meter_back_right] = speaker_output_levels.dwDigitalBackRightPeak;
 			peak_levels[_speaker_meter_front_center] = speaker_output_levels.dwDigitalFrontCenterPeak;
 			peak_levels[_speaker_meter_low_frequency] = speaker_output_levels.dwDigitalLowFrequencyPeak;
 
-			rms_levels[_speaker_meter_front_left] = g_dsound_globals->surround_enabled ? speaker_output_levels.dwDigitalFrontLeftRMS : speaker_output_levels.dwAnalogLeftTotalRMS;
-			rms_levels[_speaker_meter_front_right] = g_dsound_globals->surround_enabled ? speaker_output_levels.dwDigitalFrontRightRMS : speaker_output_levels.dwAnalogRightTotalRMS;
+			rms_levels[_speaker_meter_front_left] = g_dsound_globals->supermix_enabled ? speaker_output_levels.dwDigitalFrontLeftRMS : speaker_output_levels.dwAnalogLeftTotalRMS;
+			rms_levels[_speaker_meter_front_right] = g_dsound_globals->supermix_enabled ? speaker_output_levels.dwDigitalFrontRightRMS : speaker_output_levels.dwAnalogRightTotalRMS;
 			rms_levels[_speaker_meter_back_left] = speaker_output_levels.dwDigitalBackLeftRMS;
 			rms_levels[_speaker_meter_back_right] = speaker_output_levels.dwDigitalBackRightRMS;
 			rms_levels[_speaker_meter_front_center] = speaker_output_levels.dwDigitalFrontCenterRMS;

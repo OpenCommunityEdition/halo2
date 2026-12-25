@@ -259,8 +259,8 @@ static void rasterizer_light_debug(point_light const *light, light_state const *
 
 				point_from_line3d(&state->position, &forward, depth, &slice_points[point_index]);
 				/* an original bug: the width goes along basis_right and the height along up, not the other way around */
-				point_from_line3d(&slice_points[point_index], &state->up, 0.5f * ((corners[point_index] & 1) ? 1.0f : -1.0f) * slice_width, &slice_points[point_index]);
-				point_from_line3d(&slice_points[point_index], &geometry->intermediate.basis_right, 0.5f * ((corners[point_index] & 2) ? 1.0f : -1.0f) * vertical_size, &slice_points[point_index]);
+				point_from_line3d(&slice_points[point_index], &state->up, (0.5f * ((corners[point_index] & 1) ? 1.0f : -1.0f) * slice_width), &slice_points[point_index]);
+				point_from_line3d(&slice_points[point_index], &geometry->intermediate.basis_right, (0.5f * ((corners[point_index] & 2) ? 1.0f : -1.0f) * vertical_size), &slice_points[point_index]);
 			}
 
 			OLD_render_debug_polygon_edges(slice_points, 4, &line_color);

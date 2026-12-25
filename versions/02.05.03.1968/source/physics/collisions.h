@@ -183,15 +183,4 @@ inline bool collision_test_line(unsigned long flags, real_point3d const *point0,
 	return collision_test_vector(flags, point0, &vector, ignore_object_index, collision);
 }
 
-/* ---------- inline code */
-
-inline bool collision_test_line(unsigned long flags, real_point3d const *point0, real_point3d const *point1, long ignore_object_index, collision_result *collision)
-{
-	real_vector3d vector;
-
-	vector_from_points3d(point0, point1, &vector);
-
-	return collision_test_vector(flags, point0, &vector, ignore_object_index, collision);
-}
-
 #endif // __COLLISIONS_H__

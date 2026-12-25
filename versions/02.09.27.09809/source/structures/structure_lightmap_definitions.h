@@ -19,6 +19,21 @@ enum
 	_structure_lightmap_geometry_bucket_color_bit
 };
 
+#ifdef TAG_BUILD
+/* structure_lightmap_lighting_environment.procedural_override */
+enum
+{
+	_procedural_override_none = 0,
+	_procedural_override_cie_clear_sky,
+	_procedural_override_cie_partly_cloudy,
+	_procedural_override_cie_cloudy,
+	_procedural_override_directional_light,
+	_procedural_override_cone_light,
+	_procedural_override_sphere_light,
+	_procedural_override_hemisphere_light
+};
+#endif
+
 /* ---------- types */
 
 struct structure_lightmap
@@ -57,11 +72,11 @@ struct structure_lightmap_group
 	word flags;
 	long structure_checksum;
 	tag_block section_palettes;
-	byte unknown10[8];
+	tag_block writable_palettes;
 	tag_reference bitmap_group;
 	tag_block clusters;
 	tag_block cluster_render_infos;
-	byte unknown30[8];
+	tag_block poop_definitions;
 	tag_block lighting_environments;
 	tag_block geometry_buckets;
 	tag_block instance_render_infos;
@@ -99,13 +114,24 @@ struct structure_lightmap_lighting_environment
 	byte flags;
 	byte unknownbe[2];
 #endif
-	real procedural_parameters0[4];
-	real procedural_parameters1[3];
+	real_vector3d procedural_parameter0;          /* mostly the color */
+	real_vector3d procedural_parameter1;          /* mostly the direction */
+	real procedural_parameter1_w;                 /* the intensity or the radius */
+};
+
+/* An element of structure_lightmap_group.clusters and poop_definitions, in the tag programs. */
+struct lightmap_geometry_section
+{
+	geometry_section_info section_info;
+	geometry_block_info block_info;
+	tag_block section_data;                       /* geometry_section */
 };
 
 struct structure_lightmap_section
 {
-	byte unknown0[24];
+	byte unknown0[12];
+	tag_block palette_colors;
+	byte unknown14[4];
 	geometry_block_info block_info;
 	tag_block section_data;
 };
@@ -144,7 +170,8 @@ struct structure_lightmap_render_info
 struct structure_lightmap_geometry_bucket
 {
 	word flags;
-	byte unknown2[10];
+	word pad2;
+	tag_block raw_vertices;
 	geometry_block_info block_info;
 	tag_block bucket_data;
 };
@@ -170,6 +197,16 @@ bool lightmap_cluster_validate(structure_cluster const *cluster, structure_light
 void structure_lightmap_prepare_for_matching(long structure_bsp_index, long lightmap_index, structure_lightmap_group *group);
 void structure_lightmap_finish_matching(long structure_bsp_index, long lightmap_index, structure_lightmap_group *group);
 unsigned long generate_strip_crc(word *strip_indices, long strip_index_count);
+
+#ifdef TAG_BUILD
+class c_geometry_block_cache_interface;
+
+bool structure_lightmap_prepare_for_cache(long tag_index, c_geometry_block_cache_interface *cache_interface);
+bool structure_lightmap_postprocess(long tag_index, bool for_editing);
+bool lightmap_geometry_section_postprocess(long tag_index, lightmap_geometry_section *section, bool for_editing);
+bool structure_lightmap_geometry_bucket_postprocess(long tag_index, structure_lightmap_geometry_bucket *bucket, bool for_editing);
+bool structure_lightmap_build_geometry(long tag_index, c_geometry_block_cache_interface *cache_interface);
+#endif
 
 /* ---------- globals */
 

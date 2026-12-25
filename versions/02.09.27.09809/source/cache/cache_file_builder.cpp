@@ -160,6 +160,7 @@ bool build_object_predicted_resources(void);
 bool build_shader_predicted_resources(void);
 bool build_first_person_weapon_predicted_resources(void);
 bool build_scenario_predicted_resources(void);
+void build_cache_file_reset_bitmap_hardware_formats(void);
 bool build_cache_file_strip_debug_geometry(void);
 static bool find_shared_block(void const *block, long block_size, unsigned long virtual_base_address, unsigned long *in_out_virtual_base_address);
 static tag_memory_group *find_tag_memory_group(unsigned long group_tag);
@@ -374,6 +375,25 @@ bool build_first_person_weapon_predicted_resources(void)
 	}
 
 	return true;
+}
+
+/* the game begins with no hardware format in use */
+void build_cache_file_reset_bitmap_hardware_formats(void)
+{
+	tag_iterator iterator;
+	long bitmap_group_index;
+
+	tag_iterator_new(&iterator, BITMAP_GROUP_TAG);
+
+	while ((bitmap_group_index = tag_iterator_next(&iterator)) != NONE)
+	{
+		bitmap_group *group = (bitmap_group *)tag_get(BITMAP_GROUP_TAG, bitmap_group_index);
+
+		for (long bitmap_index = 0; bitmap_index < group->bitmaps.count; bitmap_index++)
+		{
+			TAG_BLOCK_GET_ELEMENT(&group->bitmaps, bitmap_index, bitmap_data)->hardware_format_lruv_age = 0;
+		}
+	}
 }
 
 /* one table for the tags of the scenario, one for each structure bsp */

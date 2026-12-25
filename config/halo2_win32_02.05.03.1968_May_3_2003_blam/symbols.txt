@@ -5504,6 +5504,7 @@ _k_cosine30 = 0x007A5520 hud_messaging.obj size:0x4
 _k_sine30 = 0x007A5524 hud_messaging.obj size:0x4
 ?g_import_icon_names@@3PAPAGA = 0x0087A3F8 hud_messaging.obj size:0xA0
 _button_mappings = 0x0087A498 hud_messaging.obj size:0x10
+outside 0x0087A486 hud_messaging.obj _button_mappings -0x12
 ?time_code_stop_time@@3JA = 0x0087A4AC hud_messaging.obj size:0x4
 _hud_messaging_globals = 0x00EF6C3C hud_messaging.obj size:0x4
 ?hud_msg_def@@3PAUhud_messaging_parameters_definition@@A = 0x00EF6C40 hud_messaging.obj size:0x4

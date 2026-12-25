@@ -506,26 +506,26 @@ void item_accelerate(long item_index, real_vector3d const *acceleration, bool de
 			}
 			else
 			{
-				real_vector3d angular_velocity;
-				real magnitude = magnitude3d(acceleration);
+				real_vector3d random_angular_velocity;
+				real spin = magnitude3d(acceleration);
 
-				if (magnitude < _real_epsilon)
+				if (spin < _real_epsilon)
 				{
-					magnitude = _real_random(get_global_random_seed_address(), THIS_FILE, 653);
+					spin = _real_random(get_global_random_seed_address(), THIS_FILE, 653);
 				}
 
-				cross_product3d(global_up3d, acceleration, &angular_velocity);
+				cross_product3d(global_up3d, acceleration, &random_angular_velocity);
 
-				if (!(normalize3d(&angular_velocity) > 0.0f))
+				if (!(normalize3d(&random_angular_velocity) > 0.0f))
 				{
-					_random_direction3d(get_global_random_seed_address(), THIS_FILE, 659, &angular_velocity);
+					_random_direction3d(get_global_random_seed_address(), THIS_FILE, 659, &random_angular_velocity);
 				}
 
 				scale_vector3d(
-					&angular_velocity,
-					_real_random(get_global_random_seed_address(), THIS_FILE, 662) * (_pi / 2) * magnitude,
-					&angular_velocity);
-				add_vectors3d(&item->object.angular_velocity, &angular_velocity, &item->object.angular_velocity);
+					&random_angular_velocity,
+					_real_random(get_global_random_seed_address(), THIS_FILE, 662) * (_pi / 2) * spin,
+					&random_angular_velocity);
+				add_vectors3d(&item->object.angular_velocity, &random_angular_velocity, &item->object.angular_velocity);
 				verify_item_location(item_index);
 			}
 

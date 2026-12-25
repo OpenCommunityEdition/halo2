@@ -39,15 +39,12 @@ typedef bool (*dynamic_geometry_builder)(void *data, unsigned long size, void *c
 
 /* ---------- prototypes */
 
-long rasterizer_dynamic_geometry_new(long, long, long, long, long, bool (*)(void *, unsigned long, void *), long, bool (*)(void *, unsigned long, void *), void *);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
 void rasterizer_dynamic_geometry_initialize(void);
 void rasterizer_dynamic_geometry_frame_begin(void);
+long rasterizer_dynamic_geometry_new(long type, long usage, long primitive_type, long vertex_declaration_index, long vertex_count, dynamic_geometry_builder vertex_builder, long index_count, dynamic_geometry_builder index_builder, void *data);
 bool rasterizer_dynamic_geometry_draw(long geometry_index);
 bool rasterizer_dynamic_geometry_draw_subset(long geometry_index, long first_vertex_index, long vertex_count);
-bool rasterizer_dynamic_geometry_draw_indexed(long, long, long);
+bool rasterizer_dynamic_geometry_draw_indexed(long geometry_index, long first_index, long index_count);
 bool rasterizer_dynamic_geometry_draw_indexed_submit(long geometry_index, long index_count, unsigned short *indices);
 bool rasterizer_dynamic_geometry_delete(long geometry_index);
 bool rasterizer_dynamic_geometry_build_vertices_default(void *data, unsigned long size, void *context);

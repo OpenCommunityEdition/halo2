@@ -1949,6 +1949,7 @@ bool connected_geometry::add_environment_objects(intermediate_geometry const *in
 		intermediate_instance_path const *instance_path = intermediate_geometry->instance_paths.get_element(palette_index);
 		connected_environment_object_palette_entry *palette_entry = environment_object_palette.get_element(first_palette_index + palette_index);
 
+		/* always true, so the program does not have its text: that and the line are inferred */
 		match_assert(THIS_FILE, 2480, sizeof(palette_entry->name) == sizeof(instance_path->path));
 		csstrnzcpy(palette_entry->name, instance_path->path, sizeof(palette_entry->name));
 	}

@@ -34,10 +34,6 @@ enum
 
 /* ---------- macros */
 
-#define PIXEL32_TO_PIXEL16_565(pixel) ((word)((((pixel) & 0xff) >> 3) | (((((pixel) >> 8) & 0xff) >> 2) << 5) | (((((pixel) >> 16) & 0xff) >> 3) << 11)))
-
-#define PIXEL32_TO_PIXEL16_1555(pixel) ((word)(((PIXEL32_ALPHA(pixel) ? 0x80 : 0) << 8) | ((PIXEL32_RED(pixel) >> 3) << 10) | ((PIXEL32_GREEN(pixel) >> 3) << 5) | (PIXEL32_BLUE(pixel) >> 3)))
-
 #define PIXEL32_TO_PIXEL16_4444_COLOR(color) ((((color) >> 16) & 0xf000) | (((color) >> 12) & 0xf00) | (((color) >> 8) & 0xf0) | (((color) >> 4) & 0xf))
 
 #define PIXEL32_MODULATE(pixel, color) \

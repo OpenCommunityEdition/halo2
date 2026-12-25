@@ -34,17 +34,34 @@ and the editor stubs (`executable` in `config.json`). The other is in `blamlib`;
 
 ## Third-party code
 
-Halo 2 contains two open source libraries, which are included in the source folders instead of being decompiled:
+Halo 2 contains two open source libraries, which are included in the source folders instead of being decompiled. `tool.exe` of May 2003
+has five more, only in `versions/02.05.03.1968/source`:
 
 | Folder | Library | Source |
 |---|---|---|
 | `zlib` | zlib 1.1.4, with minizip's `zip.c` | [madler/zlib, tag v1.1.4](https://github.com/madler/zlib/tree/v1.1.4), with Bungie's changes |
 | `libtiff` | libtiff by Sam Leffler, 1992 | [the Halo 1 decomp](https://github.com/punpckhdq/halo/tree/main/source/bitmaps/libtiff), modified |
+| `boost` | Boost 1.28.0: the smart pointers and what they include, with the license in each file | [boostorg/smart_ptr, tag boost-1.28.0](https://github.com/boostorg/smart_ptr/tree/boost-1.28.0), with `config` and `utility` |
+| `wtl/atlmisc.h` | parts of `CString` of WTL 7.5, Common Public License (`CPL.TXT`) | [WTL on SourceForge](https://sourceforge.net/projects/wtl/) |
+| `tool/geometry/render_geometry/NvTriStrip*`, `VertexCache.h` | NvTriStrip by NVIDIA | [turbulenz/NvTriStrip](https://github.com/turbulenz/NvTriStrip) |
+| `tool/geometry/render_geometry/PT_CustomArray.*` | `CustomArray` from "Creating Efficient Triangle Strips" by Pierre Terdiman, 2000 | published with that article; the copy here was not compared with it |
+| `tool/lightmaps/NEUQUANT.*` | NeuQuant by Anthony Dekker, 1994, with the license in the file | published by its author; the copy here was not compared with it |
 
 In libtiff, the calls to Halo 1's `match_malloc`, `match_realloc` and `match_free` are changed back to the plain `malloc`,
 `realloc` and `free` that Halo 2 uses. `tiffcompat.h` has a block that was added for Halo 1, marked `halo decomp add`.
 
-Bungie changed both libraries a little: `compress3` and `uncompress2` in zlib and a few places in libtiff are those changes. All of
+**NvTriStrip has no license text**: NVIDIA published the source, and neither that repository nor its files say under which terms it may be
+passed on. `PT_CustomArray` only has its author's copyright line.
+
+NvTriStrip, `PT_CustomArray` and NeuQuant are formatted and in places written in the form that gives the original's code. In Boost,
+`config/user.hpp` defines `BOOST_HAS_THREADS`, and `scoped_ptr.hpp` is reduced to what tool's code shows: plain `delete` instead of
+`checked_delete`, no assertions and no `swap`. The tool of 2003 used an older WTL than 7.5, which was not open source yet.
+`wtl/atl_stand_in.h` is our own replacement for the few things those files need from Microsoft's ATL.
+
+Havok 2.3.0, the Xbox SDK, the Windows and DirectX headers and the compiler are not in this repository. `source_safe/ssauto.h`
+declares the interfaces of Visual SourceSafe that tool uses, in the style of this repository: it is not the file of its SDK.
+
+Bungie changed zlib and libtiff a little: `compress3` and `uncompress2` in zlib and a few places in libtiff are those changes. All of
 their functions match. The game compiled them without `/GS`.
 
 ## Known limits
@@ -67,7 +84,8 @@ references: 280 of the files share their name with one of Halo 1. See [Working o
 All functions match and all variables that can be compared have the original's values. Some things that does not prove:
 
 - **Static functions**: the linker map does not list them. `tools/statics.py` finds them in the code, and their names in `symbols.txt` are
-  those of 2004 or Halo 1 where the function exists there, and invented where not. On the build of Sep 15, whose map has them, the tool
+  those of the Windows programs of the same day (`tool`, `blam`, `guerilla`, `sapien`), whose maps list them, where these have the
+  function; else those of 2004 or Halo 1, and invented where neither has it. On the build of Sep 15, whose map has them, the tool
   finds every one in aligned game code and no wrong ones. Between two objects it can take a function for one of the neighbour's: about 2%
   are in the wrong object there.
 - **Locals**: the order on the stack only shows the hash of a name. Where 2004 and Halo 1 have no name that fits, it was chosen because it
@@ -80,6 +98,15 @@ All functions match and all variables that can be compared have the original's v
   most of `ai/behavior_*`, `damage_resistance_definitions`, `particle_variable_definitions`, `user_interface_process`,
   `rasterizer_xbox_shaders` and `rasterizer_xbox_stencilshadow_helpers`.
 - **SDK**: the original used the Xbox SDK of April 2003 (5455). It is not available, so the headers of 5849 are used.
+
+For `tool.exe`, whose map lists static functions too:
+
+- **Functions that tool's linker left out** are in the source when the game or another program of that day has them, or when tool's own data
+  shows that they were there. For the last kind the name and the code are inferred, and a comment in the source says so: `import_strings`,
+  `real_polygon2d`, a few of `error_geometry_old.cpp` and the receiving half of `remote_command.cpp`.
+- **Small static functions** that the compiler inlined everywhere leave no name: their code is proven by the functions they are part of, their
+  names are invented.
+- **Assertions that are always true** leave no text in the program. The one in `connected_geometry::add_environment_objects` is inferred.
 
 The initializers of global objects (`_$E1`) are not part of the progress, because the map does not list them either.
 `tools/check_initializers.py` compares them: all 2,916 are equal. The original has eight more. They probably belong to an object between

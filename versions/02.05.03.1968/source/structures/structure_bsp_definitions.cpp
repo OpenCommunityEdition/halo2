@@ -14,7 +14,7 @@
 
 unsigned char *structure_bsp_get_cluster_encoded_sound_data(structure_bsp *structure_bsp, short row_index, short column_index)
 {
-	short offset = row_index * structure_bsp->clusters.count - row_index * (row_index + 1) / 2 + column_index - row_index - 1;
+	short offset = structure_bsp->clusters.count * row_index - row_index * (row_index + 1) / 2 + column_index - row_index - 1;
 
 	match_assert(THIS_FILE, 2135, row_index<column_index);
 	match_assert(THIS_FILE, 2136, offset>=0 && offset<structure_bsp->sound_cluster_data.size);
@@ -60,14 +60,14 @@ unsigned long *structure_bsp_get_cluster_pvs(structure_bsp const *structure_bsp,
 void structure_bsp_find_material_for_strip_index(structure_bsp *structure_bsp, long cluster_index, long section_strip_index, long *lightmap_group_index, long *part_index, long *part_strip_index)
 {
 	structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, cluster_index, structure_cluster);
-	structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(cluster);
+	structure_cluster_data const *section_data = structure_bsp_cluster_get_cached_data(cluster);
 	long index;
 
 	*lightmap_group_index = 0;
 
-	for (index = 0; index < cluster_data->section.parts.count; index++)
+	for (index = 0; index < section_data->section.parts.count; index++)
 	{
-		geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.parts, index, geometry_part);
+		geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&section_data->section.parts, index, geometry_part);
 
 		if (part->strip_start_index <= section_strip_index && part->strip_length + part->strip_start_index > section_strip_index)
 		{
@@ -76,7 +76,7 @@ void structure_bsp_find_material_for_strip_index(structure_bsp *structure_bsp, l
 		}
 	}
 
-	if (index == cluster_data->section.parts.count)
+	if (index == section_data->section.parts.count)
 	{
 		*part_index = NONE;
 	}

@@ -290,6 +290,25 @@ struct structure_runtime_decal
 	char pitch;
 };
 
+/* precomputed_light_type */
+enum
+{
+	_precomputed_light_type_free_standing = 0,
+	_precomputed_light_type_attached_to_editor_object,
+	_precomputed_light_type_attached_to_structure_object,
+	NUMBER_OF_PRECOMPUTED_LIGHT_TYPES
+};
+
+/* An element of structure_bsp.precomputed_lighting. */
+struct structure_precomputed_light
+{
+	long scenario_datum_index;
+	word light_type;
+	byte attachment_index;
+	byte object_type;
+	byte unknown08[0x58];
+};
+
 struct s_transparent_plane
 {
 	short section_index;
@@ -352,6 +371,8 @@ struct structure_cluster_shadow_data
 
 	/* word: the first shadow index of each section of the strips */
 	tag_block strip_section_shadow_indices;
+
+	byte unknowna4[4];
 };
 
 /* Loaded by the geometry cache. */

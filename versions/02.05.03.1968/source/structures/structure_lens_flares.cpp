@@ -13,14 +13,14 @@
 long cluster_index_from_point(structure_bsp const *structure_bsp, real_point3d const *point)
 {
 	long leaf_index = small_bsp3d_test_point(&TAG_BLOCK_GET_ELEMENT(&structure_bsp->collision_bsp, 0, collision_bsp)->bsp3d, 0, point);
-	long result = NONE;
+	long cluster_index = NONE;
 
 	if (leaf_index != NONE)
 	{
-		result = TAG_BLOCK_GET_ELEMENT(&structure_bsp->leaves, leaf_index, structure_leaf)->cluster_index;
+		cluster_index = TAG_BLOCK_GET_ELEMENT(&structure_bsp->leaves, leaf_index, structure_leaf)->cluster_index;
 	}
 
-	return result;
+	return cluster_index;
 }
 
 void structure_lens_flares_place(void)

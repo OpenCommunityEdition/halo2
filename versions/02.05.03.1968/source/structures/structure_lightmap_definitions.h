@@ -67,14 +67,14 @@ struct structure_lightmap_lighting_environment
 
 struct structure_lightmap_section
 {
-	byte unknown0[24];
+	byte unknown0[28];
 	geometry_block_info block_info;
 	tag_block section_data;
 };
 
 struct structure_lightmap_section_data
 {
-	byte unknown0[48];
+	byte unknown0[40];
 	rasterizer_vertex_buffer texcoord_vertex_buffer;
 	rasterizer_vertex_buffer incident_radiosity_vertex_buffer;
 	rasterizer_vertex_buffer unknown70;

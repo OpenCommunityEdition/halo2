@@ -171,13 +171,14 @@ int CStripper::CreateStrip(int triangle_index, int edge_index, int maximum_lengt
 	{
 		strip_vertices[0] = edge_index % 3;
 		strip_vertices[1] = (edge_index + 1) % 3;
+		strip_vertices[2] = (edge_index + 2) % 3;
 	}
 	else
 	{
 		strip_vertices[0] = (edge_index + 1) % 3;
 		strip_vertices[1] = edge_index % 3;
+		strip_vertices[2] = (edge_index + 2) % 3;
 	}
-	strip_vertices[2] = (edge_index + 2) % 3;
 
 	clockwise = !clockwise;
 

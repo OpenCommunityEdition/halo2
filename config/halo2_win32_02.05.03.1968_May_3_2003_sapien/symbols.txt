@@ -13094,3 +13094,4 @@ _color_component_name_ids = 0x007106DC property_complex_field_defs.obj size:0x8
 ?$S23@?1??field_field_data_exchange@@YAX_NPBUtag_field@@PAXPAUHWND__@@IIJ@Z@4IA = 0x0089EAB8 property_complex_field_defs.obj size:0x4
 ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A = 0x00F0BE14 atlbase.obj size:0x3C
 ?_AtlWinModule@ATL@@3VCAtlWinModule@1@A = 0x00F0BE50 atlwinmodule.obj size:0x2C
+?_Module@@3VCAppModule@WTL@@A = 0x0089FC88 editor_ugly_startup_wtl.obj size:0x3C

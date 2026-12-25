@@ -637,6 +637,7 @@ void field_explanation_exchange(bool save, tag_field const *field, void *address
 		CRect border_rect;
 		CRect title_rect;
 		CRect text_rect;
+		CSize border_size;
 		CSize text_margin;
 		CSize border_margin;
 		CPoint text_offset;
@@ -669,7 +670,8 @@ void field_explanation_exchange(bool save, tag_field const *field, void *address
 		GetWindowRect(parent_win, &parent_rect);
 		CWindow(text).SetWindowPos(NULL, text_offset.x, text_offset.y, text_rect.Width(), text_height, SWP_SHOWWINDOW | SWP_NOZORDER);
 		CWindow(title).SetWindowPos(NULL, 0, 0, title_rect.Width(), title_height, SWP_SHOWWINDOW | SWP_NOZORDER | SWP_NOMOVE);
-		CWindow(border).SetWindowPos(NULL, 0, 0, parent_rect.Width() - border_margin.cx, parent_rect.Height() - border_margin.cy, SWP_SHOWWINDOW | SWP_NOZORDER | SWP_NOMOVE);
+		border_size = parent_rect.Size() - border_margin;
+		CWindow(border).SetWindowPos(NULL, 0, 0, border_size.cx, border_size.cy, SWP_SHOWWINDOW | SWP_NOZORDER | SWP_NOMOVE);
 
 		{
 			CFontHandle font(CWindow(parent_win).GetFont());

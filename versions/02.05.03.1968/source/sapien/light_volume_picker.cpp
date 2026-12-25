@@ -1423,19 +1423,19 @@ void light_volume_picker::render_object(long object_index, real_point3d const &c
 
 			calculate_light_plane_corners(light, *global_origin3d, transform, *(real_vector3d *)&local_target_point, 0.0f, 0.0f, near_corners);
 			calculate_light_plane_corners(light, *global_origin3d, transform, *(real_vector3d *)&local_target_point, light_get_cutoff_distance(light, false), 0.0f, far_corners);
-		}
 
-		render_line_z_fail_transparent(near_corners[0], far_corners[0], color);
-		render_line_z_fail_transparent(near_corners[1], far_corners[1], color);
-		render_line_z_fail_transparent(near_corners[2], far_corners[2], color);
-		render_line_z_fail_transparent(near_corners[3], far_corners[3], color);
+			render_line_z_fail_transparent(near_corners[0], far_corners[0], color);
+			render_line_z_fail_transparent(near_corners[1], far_corners[1], color);
+			render_line_z_fail_transparent(near_corners[2], far_corners[2], color);
+			render_line_z_fail_transparent(near_corners[3], far_corners[3], color);
 
-		if (selected && projection)
-		{
-			real_argb_color projection_color = *global_real_argb_red;
+			if (selected && projection)
+			{
+				real_argb_color projection_color = *global_real_argb_red;
 
-			projection_color.alpha = 0.25f;
-			render_projection(near_corners, far_corners, light, projection_color);
+				projection_color.alpha = 0.25f;
+				render_projection(near_corners, far_corners, light, projection_color);
+			}
 		}
 
 		if (global_light_volume_editing_flags->test_flag(_light_volume_render_bounding_sphere_bit))
@@ -1545,11 +1545,12 @@ void light_volume_picker::render_object(long object_index, real_point3d const &c
 				{ -size, -size, size },
 				{ -size, -size, -size }
 			};
-			unsigned long visible_faces = 0;
 			long face;
 			bool inside;
 
 			std::for_each(points, points + 8, boost::bind(matrix4x3_transform_point_ref, &transform, _1, _1));
+
+			unsigned long visible_faces = 0;
 
 			{
 				real_point3d local_camera_position;

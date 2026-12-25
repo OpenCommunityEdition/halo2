@@ -65,9 +65,9 @@ struct packable_box
 	{
 		rectangle2d old_bounds = bounds;
 
+		rotated = !rotated;
 		bounds.x1 = old_bounds.x0 + old_bounds.y1 - old_bounds.y0;
 		bounds.y1 = old_bounds.y0 + old_bounds.x1 - old_bounds.x0;
-		rotated = !rotated;
 	}
 
 	bool move(long direction, std::list<packable_box *> *placed_boxes, point2d *bounds);
@@ -116,6 +116,11 @@ struct s_textured_lightmap_vertex_info
 	real_rgb_color color;
 };
 
+/* ---------- prototypes */
+
+bool tag_block_resize(tag_block *block, long element_count);
+short bitmap_group_add_bitmap(bitmap_group *group, short width, short height, short depth, short type, short format, short mipmap_count);
+
 /* ---------- code */
 
 // part 1
@@ -150,8 +155,12 @@ static bool triangles_intersect2d(real_point2d const *triangle0, real_point2d co
 		{
 			real_plane2d plane;
 			short point_index;
+			long next_index = edge_index == 2 ? 0 : edge_index + 1;
 
-			plane2d_from_points(&plane, &triangle[edge_index], &triangle[edge_index == 2 ? 0 : edge_index + 1]);
+			plane.n.i = triangle[next_index].y - triangle[edge_index].y;
+			plane.n.j = triangle[edge_index].x - triangle[next_index].x;
+			normalize2d(&plane.n);
+			plane.d = triangle[edge_index].y * plane.n.j + triangle[edge_index].x * plane.n.i;
 
 			for (point_index = 0; point_index < 3; point_index++)
 			{
@@ -242,12 +251,13 @@ inline bool c_texture_chart_subchart::pixel_is_empty(long x, long y)
 		if (subbox->x0 <= x && subbox->x1 > x && subbox->y0 <= y && subbox->y1 > y)
 		{
 			empty = false;
+			break;
 		}
 	}
 
 	if (empty)
 	{
-		empty = (m_pixels[x + y * width] & 0xFF000000) != 0xFF000000;
+		empty = PIXEL32_ALPHA_BITS(m_pixels[x + y * width]) != 0xFF000000;
 	}
 
 	return empty;
@@ -575,13 +585,12 @@ void c_texture_atlas::compute_per_vertex_info()
 
 bool packable_box::move(long direction, std::list<packable_box *> *placed_boxes, point2d *bounds)
 {
+	std::vector<packable_box *> blocking_boxes;
 	rectangle2d start = placed_rectangle();
 	rectangle2d swept = start;
-	std::vector<packable_box *> blocking_boxes;
 	std::list<packable_box *>::iterator iterator;
 	long distance;
-	short dx;
-	short dy;
+	point2d translation;
 
 	switch (direction)
 	{
@@ -636,23 +645,23 @@ bool packable_box::move(long direction, std::list<packable_box *> *placed_boxes,
 		return false;
 	}
 
-	dx = 0;
-	dy = 0;
+	translation.x = 0;
+	translation.y = 0;
 	switch (direction)
 	{
 	case _packing_direction_positive_y:
 	case _packing_direction_negative_y:
-		dy = (short)distance;
+		translation.y = distance;
 		break;
 	case _packing_direction_positive_x:
 	case _packing_direction_negative_x:
-		dx = (short)distance;
+		translation.x = distance;
 		break;
 	default:
 		match_unreachable(THIS_FILE, 934);
 	}
-	offset.x += dx;
-	offset.y += dy;
+	offset.x += translation.x;
+	offset.y += translation.y;
 
 	return true;
 }
@@ -1578,7 +1587,7 @@ void c_texture_atlas::rasterize_subcharts(long *progress, long total_pixel_count
 				entry.triangle_index = subchart->m_triangle_indices[index];
 				sorted_triangles[index] = entry;
 			}
-			qsort_elements(sorted_triangles.begin(), sorted_triangles.size(), sizeof(s_sorted_triangle_entry), compare_sorted_triangle_entries, this);
+			qsort_elements(&sorted_triangles[0], sorted_triangles.size(), sizeof(s_sorted_triangle_entry), compare_sorted_triangle_entries, this);
 
 			for (y = 0; y < height; y++)
 			{
@@ -1876,12 +1885,12 @@ void c_texture_atlas::write_to_tag(geometry_section const *section, structure_li
 
 		if (tag_block_resize(&section_data->raw_indices, raw_indices.size()))
 		{
-			csmemcpy(section_data->raw_indices.address, raw_indices.begin(), raw_indices.size() * sizeof(word));
+			csmemcpy(section_data->raw_indices.address, &raw_indices[0], raw_indices.size() * sizeof(word));
 		}
 
 		if (tag_block_resize(&section_data->raw_vertex_map, raw_vertex_map.size()))
 		{
-			csmemcpy(section_data->raw_vertex_map.address, raw_vertex_map.begin(), raw_vertex_map.size() * sizeof(long));
+			csmemcpy(section_data->raw_vertex_map.address, &raw_vertex_map[0], raw_vertex_map.size() * sizeof(long));
 		}
 	}
 }

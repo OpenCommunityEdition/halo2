@@ -15,6 +15,7 @@
 enum
 {
 	k_vertices_per_triangle_count = 3,
+	k_edges_per_triangle_count = 3,
 	k_vertices_per_edge_count = 2,
 	k_sides_per_edge_count = 2,
 	k_maximum_triangles_per_edge = 8
@@ -140,7 +141,7 @@ public:
 	long m_edge_indices[k_vertices_per_triangle_count];
 	long m_edge_designators[k_vertices_per_triangle_count];
 	long m_strip_index;
-	long m_solid_triangle_index;
+	long m_section_solid_triangle_index;
 	long m_section_index;
 	long m_material_index;
 	long m_part_index;

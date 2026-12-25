@@ -453,7 +453,7 @@ void c_lightmap_intermediate_geometry::add_triangle(s_add_part_data *data, long 
 	triangle.m_vertex_indices[1] = vertex_indices[1];
 	triangle.m_vertex_indices[2] = vertex_indices[2];
 	triangle.m_section_index = data->section_index;
-	triangle.m_solid_triangle_index = data->solid_triangle_count++;
+	triangle.m_section_solid_triangle_index = data->solid_triangle_count++;
 	triangle.m_strip_index = strip_index;
 	triangle.m_material_index = data->material_index;
 	triangle.m_part_index = data->part_index;

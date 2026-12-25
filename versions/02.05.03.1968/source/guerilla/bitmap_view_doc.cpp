@@ -56,34 +56,33 @@ BOOL bitmap_view_doc::OnOpenDocument(LPCTSTR path_name)
 		{
 			bitmap_data* bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, bitmap_index, bitmap_data);
 			bitmap_data* plate = extract_build_debug_plate(bitmap, plate_index != 0, true, true, group->flags);
-			long width = plate->width;
-			long height = plate->depth * plate->height;
-			bitmap_view_dib_information information =
-			{
-				{ sizeof(BITMAPINFOHEADER), width, -height, 1, 32, BI_BITFIELDS, 0, 0, 0, 0, 0 },
-				{ 0xff0000, 0xff00, 0xff }
-			};
-			HDC dc = GetDC(NULL);
-			void* bits = NULL;
 
-			bitmaps[plate_index][bitmap_index] = CreateDIBSection(dc, (BITMAPINFO*)&information, DIB_RGB_COLORS, &bits, NULL, 0);
-			ReleaseDC(NULL, dc);
-
-			if (bits)
 			{
-				csmemcpy(bits, plate->base_address, bitmap_get_pixel_data_size(plate));
+				long width = plate->width;
+				long height = plate->depth * plate->height;
+				bitmap_view_dib_information information =
+				{
+					{ sizeof(BITMAPINFOHEADER), width, -height, 1, 32, BI_BITFIELDS, 0, 0, 0, 0, 0 },
+					{ 0xff0000, 0xff00, 0xff }
+				};
+				HDC dc = GetDC(NULL);
+				void* bits = NULL;
+
+				bitmaps[plate_index][bitmap_index] = CreateDIBSection(dc, (BITMAPINFO*)&information, DIB_RGB_COLORS, &bits, NULL, 0);
+				ReleaseDC(NULL, dc);
+
+				if (bits)
+				{
+					csmemcpy(bits, plate->base_address, bitmap_get_pixel_data_size(plate));
+				}
+
+				bitmap_bits[plate_index][bitmap_index] = bits;
 			}
 
-			bitmap_bits[plate_index][bitmap_index] = bits;
 			bitmap_delete(plate);
 		}
 	}
 
-	return TRUE;
-}
-
-BOOL bitmap_view_doc::OnNewDocument()
-{
 	return TRUE;
 }
 

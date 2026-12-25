@@ -2,7 +2,6 @@
 
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
-#include "cseries/progress.h"
 #include "errors/error_report.h"
 #include "math/real_math.h"
 #include "memory/array.h"

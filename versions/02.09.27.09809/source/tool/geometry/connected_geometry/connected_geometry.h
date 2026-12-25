@@ -58,7 +58,7 @@ enum
 	_connected_geometry_parameter_verbose_bit = 0,
 	_connected_geometry_parameter_ignore_regions_bit,
 	_connected_geometry_parameter_ignore_LODs_bit,
-	_connected_geometry_parameter_unknown3_bit,
+	_connected_geometry_parameter_separate_transparent_materials_by_plane_bit,
 	NUMBER_OF_CONNECTED_GEOMETRY_PARAMETER_FLAGS
 };
 
@@ -137,7 +137,7 @@ enum
 	_connected_geometry_status_built_planes_bit,
 	_connected_geometry_status_built_conveyor_surfaces_bit,
 	_connected_geometry_status_built_world_bounds_bit,
-	_connected_geometry_status_unknown27_bit,
+	_connected_geometry_status_marked_precise_geometry_bit,
 	_connected_geometry_status_validated_shaders_bit,
 	_connected_geometry_status_built_clusters_bit,
 	_connected_geometry_status_separated_sky_bit,
@@ -161,7 +161,7 @@ enum
 	_connected_material_structure_bit = 0,
 	_connected_material_has_shader_bit,
 	_connected_material_collision_bsp_bit,
-	_connected_material_unknown3_bit,
+	_connected_material_precise_bit,
 	_connected_material_unknown4_bit,
 	_connected_material_unknown5_bit,
 	_connected_material_render_bit,
@@ -317,7 +317,7 @@ struct connected_material
 	long breakable_surface_index;
 	real_vector3d conveyor_u;
 	real_vector3d conveyor_v;
-	long unknown40;
+	long plane_designator; /* of a transparent material that is separated by plane */
 	char name[32];
 	long shader_group_tag;
 	char shader_path[256];
@@ -555,6 +555,7 @@ private:
 
 	void reapply_geometry_classifications(void);
 	void remove_duplicate_markers(void);
+	void mark_precise_geometry(void);
 	void point_mash_node_weighting(connected_point *point, long rigid_node_index, long nodes_per_point) const;
 	bool transform_points_node_relative(void);
 	bool remove_degenerate_triangles(bool report_only);
@@ -571,14 +572,15 @@ private:
 	long get_section(long region_index, long permutation_index, long highest_LOD_index, long node_index, bool create, bool *created);
 	long section_add_jms_file(long section_index, s_file_reference const *file);
 
+	void interpolate_vertex(long new_vertex_index, long vertex0_index, long vertex1_index, real t);
 	bool split_edge_by_plane(long edge_index, real_plane3d const *plane, real epsilon);
 	bool point_on_all_edge_planes(real_point3d const *point, long edge_index);
 	bool force_point_on_all_edge_planes(real_point3d *point, long edge_index);
 	void update_point_edge(long point_index, long old_edge_index, long edge_endpoint, long new_edge_index);
 	void update_edge_triangle(long edge_index, long old_triangle_index, long triangle_edge_index, bool triangle_edge_reversed, long new_triangle_index);
 	void update_vertex_triangle(long vertex_index, long old_triangle_index, long triangle_vertex_index, long new_triangle_index);
-	long find_or_add_edge(long first_edge_index, long &edge_count, long point0_index, long point1_index);
-	long find_or_add_vertex(long first_vertex_index, array_template<connected_vertex_edge> &vertex_edges, long vertex0_index, long vertex1_index);
+	long find_or_add_edge(long first_edge_index, long &edge_count, long point0_index, long point1_index, bool *added);
+	long find_or_add_vertex(long first_vertex_index, array_template<connected_vertex_edge> &vertex_edges, long vertex0_index, long vertex1_index, bool *added);
 
 	long compute_point_section_index(long point_index) const;
 	long compute_vertex_section_index(long vertex_index) const;
@@ -592,6 +594,7 @@ private:
 	static bool compare_vertices_by_section(connected_vertex const *a, connected_vertex const *b, void const *_this);
 	static bool compare_edges_by_section(connected_edge const *a, connected_edge const *b, void const *_this);
 	static bool compare_triangles_by_section(connected_triangle const *a, connected_triangle const *b, void const *_this);
+	static bool compare_triangle_indices_by_transparent_material(long const *a, long const *b, void const *_this);
 	static bool compare_triangle_designators_by_section(long const *a, long const *b, void const *_this);
 	static bool compare_triangle_designators_by_material(long const *a, long const *b, void const *_this);
 

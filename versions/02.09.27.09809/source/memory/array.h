@@ -422,7 +422,7 @@ struct array_template
 			}
 
 			csmemcpy(elements, temp_buffer, count * element_size);
-			delete temp_buffer;
+			delete [] temp_buffer;
 		}
 	}
 

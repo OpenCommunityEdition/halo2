@@ -14,6 +14,13 @@
 
 #define THIS_FILE "\\halo2\\source\\rasterizer\\rasterizer_swizzle.cpp"
 
+/* the Xbox SDK defines these */
+#ifndef _XBOX
+#define D3DTEXTURE_ALIGNMENT 128
+#define D3DTEXTURE_CUBEFACE_ALIGNMENT 128
+#define D3DTEXTURE_PITCH_ALIGNMENT 64
+#endif
+
 /* ---------- prototypes */
 
 bool rasterizer_xbox_bitmap_valid(bitmap_data const *bitmap);

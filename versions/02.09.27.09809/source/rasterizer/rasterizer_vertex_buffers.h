@@ -45,6 +45,10 @@ struct triangle_buffer
 };
 #endif
 
+/* ---------- forward declarations */
+
+struct rasterizer_vertex_declaration;
+
 /* ---------- prototypes */
 
 bool rasterizer_vertex_buffer_in_use(rasterizer_vertex_buffer *vertex_buffer);
@@ -54,6 +58,20 @@ bool rasterizer_vertex_buffer_valid_range(rasterizer_vertex_buffer const *vertex
 #ifdef TAG_BUILD
 bool rasterizer_triangle_buffer_new(triangle_buffer *triangle_buffer, short type, long count, void const *triangles);
 void rasterizer_triangle_buffer_delete(triangle_buffer *triangle_buffer);
+#endif
+#ifndef _XBOX
+long rasterizer_vertex_buffer_get_size(rasterizer_vertex_buffer const *vertex_buffer);
+bool rasterizer_vertex_buffer_new(rasterizer_vertex_buffer *vertex_buffer, rasterizer_vertex_declaration const *declaration, long count, long actual_vertex_offset_bytes, long default_vertex_offset_bytes, bool cpu_access, void const *vertex_data, long vertex_data_size);
+bool rasterizer_vertex_buffer_write_vertices(rasterizer_vertex_buffer *vertex_buffer, long first_vertex_index, long vertex_count, void const *vertex_data, long vertex_data_size);
+void rasterizer_vertex_buffer_delete(rasterizer_vertex_buffer *vertex_buffer);
+bool rasterizer_vertex_buffer_offsets_available(void);
+bool rasterizer_vertex_buffer_allocate_cpu_access(rasterizer_vertex_buffer *vertex_buffer, long vertex_count, long stride, long extra_size);
+void rasterizer_vertex_buffer_deallocate_cpu_access(rasterizer_vertex_buffer *vertex_buffer);
+void rasterizer_vertex_buffer_apply_offset(rasterizer_vertex_buffer *vertex_buffer, long actual_vertex_offset_bytes, bool block_until_not_busy);
+void rasterizer_vertex_buffer_remove_offset(rasterizer_vertex_buffer *vertex_buffer);
+bool rasterizer_vertex_buffer_lock(rasterizer_vertex_buffer *vertex_buffer, long first_vertex_index, long vertex_count, void **data, long *out_buffer_size);
+bool rasterizer_vertex_buffer_unlock(rasterizer_vertex_buffer *vertex_buffer);
+void rasterizer_deallocate_vertex_buffer(void *hardware_format);
 #endif
 
 #ifdef TAG_BUILD

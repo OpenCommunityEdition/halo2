@@ -41,6 +41,10 @@ typedef bool (*dynamic_geometry_builder)(void *data, unsigned long size, void *c
 
 long rasterizer_dynamic_geometry_new(long type, long usage, long primitive_type, long vertex_declaration_index, long vertex_size, long vertex_count, dynamic_geometry_builder vertex_builder, long index_count, dynamic_geometry_builder index_builder, void *data);
 bool rasterizer_dynamic_geometry_build_vertices_default(void *data, unsigned long size, void *context);
+#ifndef _XBOX
+void rasterizer_dynamic_geometry_initialize(void);
+void rasterizer_dynamic_geometry_frame_begin(void);
+#endif
 void rasterizer_dynamic_geometry_submit_shaders(long shader_index, long implementation_index, long level_of_detail, long layer_index, long pass_index);
 
 #endif // __RASTERIZER_XBOX_DYNAMIC_GEOMETRY_H__

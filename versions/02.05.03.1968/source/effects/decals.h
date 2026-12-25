@@ -12,7 +12,7 @@
 
 enum
 {
-	MAXIMUM_DECALS_PER_MAP = 1024
+	MAXIMUM_DECALS_PER_MAP = 2048
 };
 
 enum e_decal_flags
@@ -22,7 +22,6 @@ enum e_decal_flags
 	k_decal_flags_count
 };
 
-/* The order of k_decal_layer_names. */
 enum e_decal_layer
 {
 	_decal_layer_primary = 0,
@@ -30,7 +29,7 @@ enum e_decal_layer
 	_decal_layer_light,
 	_decal_layer_alpha_tested,
 	_decal_layer_water,
-	k_decal_layer_count
+	NUMBER_OF_DECAL_LAYERS
 };
 
 /* ---------- macros */
@@ -47,31 +46,27 @@ struct collision_result;
 
 union real_point3d;
 
-/* A decal that touches several clusters has a master, which owns the vertices, and a slave in each of the other clusters.
-   Each is in the list of its cluster and layer. */
 struct decal_datum
 {
 	short identifier;
-	byte flags;
-	char layer;
-	long cache_index;
-	short last_rendered_frame_index;
-	short base_cluster_index;
+	word flags;
+	short cluster_index;
+	short layer;
 	real_point3d position;
 	long creation_time;
+	char sequence_index;
+	char unused; /* was frames_remaining */
+	char sprite_index;
+	char bitmap_index;
 	real lifetime;
 	real decay_time;
-
-	/* The alpha is what is left of the decal while it fades. */
 	unsigned long color;
-	byte unknown28[0x1];
-	char bitmap_index;
+	byte intensity;
+	byte pad;
 	short quad_count;
 	long definition_index;
 	long prev_decal_index;
 	long next_decal_index;
-	long master_decal_index;
-	long next_slave_decal_index;
 };
 
 struct decal_editor_geometry

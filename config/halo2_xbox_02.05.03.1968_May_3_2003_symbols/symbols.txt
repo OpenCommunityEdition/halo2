@@ -3428,3 +3428,28 @@ _cache_file_globals = 0x008811A0 cache_files.obj size:0x810
 
 # cache_files.obj
 ?alternative_directories@?1??cache_files_map_directory@@YAPADXZ@4PAPADA = 0x007CED90 cache_files.obj size:0x18
+_IDirect3DVertexBuffer8_Register@8 = 0x0014FE00 rasterizer_xbox_decals.obj
+_IDirect3DVertexBuffer8_Release@4 = 0x00150080 rasterizer_xbox_decals.obj
+_IDirect3DVertexBuffer8_Unlock@4 = 0x00150470 rasterizer_xbox_decals.obj
+_D3DVertexBuffer_Unlock@4 = 0x00150490 rasterizer_xbox_decals.obj
+_IDirect3DDevice8_SetVertexData4ub@24 = 0x00150EA0 rasterizer_xbox_decals.obj
+
+# rasterizer_xbox_decals.obj
+_local_layer = 0x00ED6430 rasterizer_xbox_decals.obj size:0x4
+_local_d3d_vertex_buffer = 0x00ED6440 rasterizer_xbox_decals.obj size:0x4
+_local_vertex_cache = 0x00ED6444 rasterizer_xbox_decals.obj size:0x4
+constant 0x28000 rasterizer_xbox_decals.obj
+?rasterizer_decal_vertices_purge_proc@@YAXJ@Z = 0x0014F9C0 rasterizer_xbox_decals.obj
+?rasterizer_decal_vertices_locked_proc@@YA_NJ@Z = 0x0014FBF0 rasterizer_xbox_decals.obj
+
+# rasterizer_xbox_decals.obj
+_local_bitmap_group_index = 0x00ED6434 rasterizer_xbox_decals.obj size:0x4
+_local_bitmap_index = 0x00ED6438 rasterizer_xbox_decals.obj size:0x4
+_local_framebuffer_blend_function = 0x00ED643C rasterizer_xbox_decals.obj size:0x4
+_local_filthy_decal_fog_hack_enabled = 0x00ED6448 rasterizer_xbox_decals.obj size:0x2
+_IDirect3DDevice8_SetVertexData4f@24 = 0x00153540 rasterizer_xbox_draw.obj
+
+# rasterizer_xbox_decals.obj
+_last_decal_index_queried_by_lruv_cache = 0x007EE6D0 rasterizer_xbox_decals.obj size:0x4
+_permanent_warning_issued = 0x00ED646C rasterizer_xbox_decals.obj size:0x1
+_locked_warning_issued = 0x00ED646D rasterizer_xbox_decals.obj size:0x1

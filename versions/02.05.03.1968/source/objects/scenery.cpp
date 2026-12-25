@@ -183,7 +183,7 @@ static void scenery_animation_start_private(long scenery_index, long animation_g
 		c_animation2_rig_definition *rig;
 		long animation_index;
 
-		scenery->object.animation.reset_graph(graph->animation2_graph.index, true);
+		scenery->object.animation.reset_graph(graph->animation2_graph_index, true);
 		scenery->object.animation.get_graph_classes(NULL, &rig);
 		animation_index = rig->find_animation(string_id_exists(animation_name));
 

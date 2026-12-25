@@ -790,7 +790,7 @@ long object_new(object_placement_data *data)
 			{
 				animation_graph *animation_graph = animation_graph_definition_get(model_definition->animation_graph.index);
 
-				object->object.animation.reset_graph(animation_graph->animation2_graph.index, true);
+				object->object.animation.reset_graph(animation_graph->animation2_graph_index, true);
 				object->object.animation.next_impulse(NULL, _string_id_default, NULL);
 			}
 

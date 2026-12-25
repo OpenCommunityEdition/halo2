@@ -1213,7 +1213,7 @@ static void first_person_weapon_switch_weapons(long user_index)
 				c_animation2_rig_definition *animation_rig;
 				s_game_globals_first_person_interface *first_person_interface;
 
-				first_person_weapon->navigator.reset_graph(animation_graph->animation2_graph.index, false);
+				first_person_weapon->navigator.reset_graph(animation_graph->animation2_graph_index, false);
 				first_person_weapon->navigator.get_graph_classes(NULL, &animation_rig);
 				first_person_interface = TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->first_person_interface, 0, s_game_globals_first_person_interface);
 
@@ -1555,7 +1555,7 @@ bool weapon_has_first_person_melee_combo(long weapon_index)
 		if (weapon_definition->weapon.interface_definition.first_person.animations.index != NONE)
 		{
 			animation_graph *model_animation_graph = animation_graph_definition_get(weapon_definition->weapon.interface_definition.first_person.animations.index);
-			c_animation2_graph_definition *graph_definition = animation2_graph_definition_get(model_animation_graph->animation2_graph.index);
+			c_animation2_graph_definition *graph_definition = animation2_graph_definition_get(model_animation_graph->animation2_graph_index);
 			c_animation2_graph_definition *default_graph = animation2_graph_definition_get(graph_definition->m_default_graph.index);
 			c_animation2_rig_definition *rig = default_graph->get_rig(graph_definition->m_default_rig_index);
 			long mode_index = default_graph->rig_find_mode(graph_definition->m_default_rig_index, rig->m_default_mode_name);
@@ -1580,7 +1580,7 @@ animation const *weapon_get_first_person_animation(long weapon_index, long state
 		if (weapon_definition->weapon.interface_definition.first_person.animations.index != NONE)
 		{
 			animation_graph *model_animation_graph = animation_graph_definition_get(weapon_definition->weapon.interface_definition.first_person.animations.index);
-			c_animation2_graph_definition *graph_definition = animation2_graph_definition_get(model_animation_graph->animation2_graph.index);
+			c_animation2_graph_definition *graph_definition = animation2_graph_definition_get(model_animation_graph->animation2_graph_index);
 			c_animation2_graph_definition *default_graph = animation2_graph_definition_get(graph_definition->m_default_graph.index);
 			c_animation2_rig_definition *rig = default_graph->get_rig(graph_definition->m_default_rig_index);
 			long impulse_index = NONE;

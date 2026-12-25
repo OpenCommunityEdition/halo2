@@ -105,6 +105,12 @@ struct s_get_pixel_color_data
 	real_rectangle2d bounds;
 };
 
+/* A triangle of a subchart, sorted by the row where it begins. */
+struct s_sorted_triangle
+{
+	long triangle_index;
+};
+
 struct s_find_neighbor_fragments_helper
 {
 	/* the fragment beside which the triangle lies, NONE for the first ones */
@@ -560,7 +566,7 @@ static bool compare_triangle_indices(void const *p1, void const *p2, void const 
 {
 	c_texture_chart *chart = (c_texture_chart *)compare_data;
 
-	return chart->m_triangles[*(long const *)p1].m_ymin > chart->m_triangles[*(long const *)p2].m_ymin;
+	return chart->m_triangles[((s_sorted_triangle const *)p1)->triangle_index].m_ymin > chart->m_triangles[((s_sorted_triangle const *)p2)->triangle_index].m_ymin;
 }
 
 /* Lets the proxy that is being lit know of the light of a sample. */
@@ -892,7 +898,7 @@ void c_texture_chart::rasterize_subcharts(long *progress, long total_pixel_count
 	for (long subchart_index = 0; subchart_index < subchart_count; subchart_index++)
 	{
 		c_texture_chart_subchart *subchart = &m_subcharts[subchart_index];
-		c_lightmap_vector<long> sorted_triangles;
+		c_lightmap_vector<s_sorted_triangle> sorted_triangles;
 		std::list<long *> active_triangles;
 		long next_triangle_index = 0;
 		long triangle_count = subchart->m_triangle_indices.size();
@@ -907,9 +913,9 @@ void c_texture_chart::rasterize_subcharts(long *progress, long total_pixel_count
 		index_count = subchart->m_triangle_indices.size();
 		for (long triangle_index = 0; triangle_index < index_count; triangle_index++)
 		{
-			sorted_triangles[triangle_index] = subchart->m_triangle_indices[triangle_index];
+			sorted_triangles[triangle_index].triangle_index = subchart->m_triangle_indices[triangle_index];
 		}
-		qsort_elements(&sorted_triangles[0], sorted_triangles.size(), sizeof(long), compare_triangle_indices, this);
+		qsort_elements(&sorted_triangles[0], sorted_triangles.size(), sizeof(s_sorted_triangle), compare_triangle_indices, this);
 
 		for (y = 0; y < height; y++)
 		{
@@ -921,9 +927,11 @@ void c_texture_chart::rasterize_subcharts(long *progress, long total_pixel_count
 
 			while (next_triangle_index < triangle_count)
 			{
-				long *triangle_index = &sorted_triangles[next_triangle_index];
+				long *triangle_index = &sorted_triangles[next_triangle_index].triangle_index;
 
-				if (m_triangles[*triangle_index].m_ymin >= maximum_y)
+				c_texture_chart_triangle const *triangle = &m_triangles[*triangle_index];
+
+				if (!(triangle->m_ymin < maximum_y))
 				{
 					break;
 				}
@@ -936,7 +944,9 @@ void c_texture_chart::rasterize_subcharts(long *progress, long total_pixel_count
 			minimum_y = center_y - 1.0f;
 			while (iterator != active_triangles.end())
 			{
-				if (m_triangles[**iterator].m_ymax < minimum_y)
+				c_texture_chart_triangle const *triangle = &m_triangles[**iterator];
+
+				if (triangle->m_ymax < minimum_y)
 				{
 					iterator = active_triangles.erase(iterator);
 				}
@@ -963,9 +973,10 @@ void c_texture_chart::rasterize_subcharts(long *progress, long total_pixel_count
 		pass_index = 2;
 		do
 		{
+			pass_index--;
+
 			c_lightmap_vector<long> filled_bit_vector;
 
-			pass_index--;
 			filled_bit_vector.resize(BIT_VECTOR_SIZE_IN_LONGS(width * height), 0);
 
 			for (y = 0; y < height; y++)
@@ -988,16 +999,14 @@ void c_texture_chart::rasterize_subcharts(long *progress, long total_pixel_count
 								if ((offset_x || offset_y) &&
 									neighbor_x >= 0 && neighbor_x < width &&
 									neighbor_y >= 0 && neighbor_y < height &&
-									!BIT_VECTOR_TEST_FLAG(filled_bit_vector, neighbor_x + neighbor_y * width))
+									!BIT_VECTOR_TEST_FLAG(&filled_bit_vector[0], neighbor_x + neighbor_y * width))
 								{
 									real_rgb_radiance const *neighbor = &subchart->m_pixels[neighbor_x + neighbor_y * subchart->m_width];
 
-									if (!radiance_is_solid(neighbor) && (neighbor->red > 0.0f || neighbor->green > 0.0f || neighbor->blue > 0.0f))
+									if (!radiance_is_solid(neighbor) && !(neighbor->red <= 0.0f && neighbor->green <= 0.0f && neighbor->blue <= 0.0f))
 									{
-										long pixel_index = x + y * width;
-
 										*pixel = *neighbor;
-										filled_bit_vector[pixel_index >> LONG_BITS_BITS] |= FLAG(pixel_index & (LONG_BITS - 1));
+										BIT_VECTOR_SET_FLAG(&filled_bit_vector[0], x + y * width, true);
 										filled = true;
 									}
 								}

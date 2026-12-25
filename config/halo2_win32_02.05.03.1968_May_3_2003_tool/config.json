@@ -28,7 +28,14 @@
         "libtiff": "libtiff"
     },
     "extracted_data": {},
-    "source_cflags": {},
+    // The functions of these five files, and only of these, have no frame pointer.
+    "source_cflags": {
+        "versions/02.05.03.1968/source/physics/havok.cpp": "game_havok",
+        "versions/02.05.03.1968/source/physics/havok_shapes.cpp": "game_havok",
+        "versions/02.05.03.1968/source/physics/havok_utilities.cpp": "game_havok",
+        "versions/02.05.03.1968/source/physics/physics_model_definitions.cpp": "game_havok",
+        "versions/02.05.03.1968/source/tool/geometry/import_physics_model.cpp": "game_havok"
+    },
     "cflags": {
         "common": {
             "flags": ["/nologo", "/O2", "/Oy-", "/DWIN32", "/DTAG_BUILD", "/DDEBUG", "/DASSERTS_ENABLED", "/I..\\..\\source"]
@@ -36,6 +43,10 @@
         "game": {
             "base": "common",
             "flags": ["/GF", "/Z7", "/TP", "/GX"]
+        },
+        "game_havok": {
+            "base": "game",
+            "flags": ["/Oy"]
         },
         "game_executable": {
             "base": "game",

@@ -335,8 +335,8 @@ struct s_scenario_unit_datum
 
 #define unit_get(index) ((unit_datum *)object_get_and_verify_type(index, _object_mask_unit))
 #define unit_try_and_get(index) ((unit_datum *)object_try_and_get_and_verify_type(index, _object_mask_unit))
-#define unit_get_current_weapon_index(unit_index) unit_inventory_get_weapon(unit_index, unit_get(unit_index)->unit.current_weapon_index)
-#define unit_get_desired_weapon_index(unit_index) unit_inventory_get_weapon(unit_index, unit_get(unit_index)->unit.desired_weapon_index)
+#define unit_get_current_weapon(unit_index) unit_inventory_get_weapon(unit_index, unit_get(unit_index)->unit.current_weapon_index)
+#define unit_get_desired_weapon(unit_index) unit_inventory_get_weapon(unit_index, unit_get(unit_index)->unit.desired_weapon_index)
 
 /* ---------- forward declarations */
 

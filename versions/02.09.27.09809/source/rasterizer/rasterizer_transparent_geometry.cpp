@@ -157,7 +157,7 @@ s_rasterizer_transparent_node *rasterizer_transparent_geometry_new_node(void)
 	}
 	else if (rasterizer_transparent_globals.report_overflow)
 	{
-#ifdef DEBUG
+#if defined(DEBUG) && defined(_XBOX)
 		static bool overflow_reported = false;
 
 		if (!overflow_reported)

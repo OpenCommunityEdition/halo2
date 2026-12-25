@@ -3,11 +3,11 @@
 #include "cseries/cseries.h"
 #include "bitmaps/bitmap_group.h"
 #include "bitmaps/bitmaps.h"
-#include "cache/cache_file_dynamic.h"
 #include "cseries/cseries_errors.h"
 #include "decorators/decorator_definitions.h"
 #include "decorators/decorators.h"
 #include "editor/editor_stubs.h"
+#include "game/game.h"
 #include "geometry/geometry_definitions_new.h"
 #include "math/real_math.h"
 #include "models/model_skinning.h"
@@ -119,12 +119,7 @@ void rasterizer_visible_section_part_render(long shader_index, short primitive_l
 	RASTERIZER_DX8_CALL_STRING(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_ALPHABLENDENABLE, false), "global_d3d_device->SetRenderState( D3DRS_ALPHABLENDENABLE, false)");
 	RASTERIZER_DX8_CALL_STRING(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_ALPHATESTENABLE, false), "global_d3d_device->SetRenderState( D3DRS_ALPHATESTENABLE, false)");
 
-	if (render_debug_no_sapien_textures)
-	{
-		RASTERIZER_DX8_CALL(IDirect3DDevice8_SetTexture(global_d3d_device, 0, (IDirect3DBaseTexture8*)NULL));
-		RASTERIZER_DX8_CALL(IDirect3DDevice8_SetTexture(global_d3d_device, 1, (IDirect3DBaseTexture8*)NULL));
-	}
-	else
+	if (!render_debug_no_sapien_textures)
 	{
 		if (bitmap_group_index != NONE)
 		{
@@ -164,6 +159,11 @@ void rasterizer_visible_section_part_render(long shader_index, short primitive_l
 		RASTERIZER_DX8_CALL_STRING(IDirect3DDevice8_SetTextureStageState(global_d3d_device, 0, D3DTSS_MAGFILTER, D3DTEXF_LINEAR), "global_d3d_device->SetTextureStageState( 0, D3DTSS_MAGFILTER, D3DTEXF_LINEAR)");
 		RASTERIZER_DX8_CALL_STRING(IDirect3DDevice8_SetTextureStageState(global_d3d_device, 0, D3DTSS_MINFILTER, D3DTEXF_LINEAR), "global_d3d_device->SetTextureStageState( 0, D3DTSS_MINFILTER, D3DTEXF_LINEAR)");
 		RASTERIZER_DX8_CALL_STRING(IDirect3DDevice8_SetTextureStageState(global_d3d_device, 0, D3DTSS_MIPFILTER, D3DTEXF_LINEAR), "global_d3d_device->SetTextureStageState( 0, D3DTSS_MIPFILTER, D3DTEXF_LINEAR)");
+	}
+	else
+	{
+		RASTERIZER_DX8_CALL(IDirect3DDevice8_SetTexture(global_d3d_device, 0, (IDirect3DBaseTexture8*)NULL));
+		RASTERIZER_DX8_CALL(IDirect3DDevice8_SetTexture(global_d3d_device, 1, (IDirect3DBaseTexture8*)NULL));
 	}
 
 	RASTERIZER_DX8_CALL_STRING(IDirect3DDevice8_SetTextureStageState(global_d3d_device, 0, D3DTSS_COLOROP, D3DTOP_MODULATE2X), "global_d3d_device->SetTextureStageState( 0, D3DTSS_COLOROP, D3DTOP_MODULATE2X)");
@@ -283,20 +283,20 @@ bool rasterizer_decorator_decal_build(long shader_index, short primitive_list_in
 	c_decorator_placement_definition const &placement_definition = c_decorator_placement_definition::get();
 	s_decorator_group const &group = placement_definition.get_decorator_group(render_user_data.group_index);
 
-	if (group.vertex_count == 0)
+	if (group.vertex_count > 0)
 	{
-		return false;
+		geometry->implementation_index = 0;
+		geometry->geometry_type = _rendered_geometry_type_decorator;
+		geometry->primary_sort_key = NONE;
+		geometry->secondary_sort_key = user_data;
+		geometry->pass_implementation = shader_get_pass_implementation(shader_index, level_of_detail, layer_index, pass_index, geometry->implementation_index);
+		geometry->extern_info = NULL;
+		geometry->vertex_shader_class = 0;
+
+		return true;
 	}
 
-	geometry->implementation_index = 0;
-	geometry->geometry_type = _rendered_geometry_type_decorator;
-	geometry->primary_sort_key = NONE;
-	geometry->secondary_sort_key = user_data;
-	geometry->pass_implementation = shader_get_pass_implementation(shader_index, level_of_detail, layer_index, pass_index, geometry->implementation_index);
-	geometry->extern_info = NULL;
-	geometry->vertex_shader_class = 0;
-
-	return true;
+	return false;
 }
 
 bool rasterizer_decorator_sprite_build(long shader_index, short primitive_list_index, long level_of_detail, long layer_index, long pass_index, long user_data, s_rendered_geometry *geometry)
@@ -308,20 +308,20 @@ bool rasterizer_decorator_sprite_build(long shader_index, short primitive_list_i
 	c_decorator_placement_definition const &placement_definition = c_decorator_placement_definition::get();
 	s_decorator_group const &group = placement_definition.get_decorator_group(render_user_data.group_index);
 
-	if (group.vertex_count == 0)
+	if (group.vertex_count > 0)
 	{
-		return false;
+		geometry->implementation_index = 0;
+		geometry->geometry_type = _rendered_geometry_type_decorator;
+		geometry->primary_sort_key = NONE;
+		geometry->secondary_sort_key = user_data;
+		geometry->pass_implementation = shader_get_pass_implementation(shader_index, level_of_detail, layer_index, pass_index, geometry->implementation_index);
+		geometry->extern_info = NULL;
+		geometry->vertex_shader_class = 0;
+
+		return true;
 	}
 
-	geometry->implementation_index = 0;
-	geometry->geometry_type = _rendered_geometry_type_decorator;
-	geometry->primary_sort_key = NONE;
-	geometry->secondary_sort_key = user_data;
-	geometry->pass_implementation = shader_get_pass_implementation(shader_index, level_of_detail, layer_index, pass_index, geometry->implementation_index);
-	geometry->extern_info = NULL;
-	geometry->vertex_shader_class = 0;
-
-	return true;
+	return false;
 }
 
 void rasterizer_decorator_decal_render(long shader_index, short primitive_list_index, long level_of_detail, long layer_index, long pass_index, long user_data, s_rendered_geometry const *geometry)
@@ -387,14 +387,15 @@ void rasterizer_decorator_decal_render(long shader_index, short primitive_list_i
 		IDirect3DDevice8_SetStreamSource(global_d3d_device, 0, (IDirect3DVertexBuffer8 *)vertex_buffer->hardware_format, vertex_buffer->stride);
 	}
 
-	if (decorator_class.get_type() == _decorator_type_floating_decal)
+	switch (decorator_class.get_type())
 	{
+	case _decorator_type_floating_decal:
 		IDirect3DDevice8_SetIndices(global_d3d_device, (IDirect3DIndexBuffer8 *)cache_block.get_decal_triangle_buffer()->hardware_format, 0);
 		IDirect3DDevice8_DrawIndexedPrimitive(global_d3d_device, D3DPT_TRIANGLELIST, 0, cache_block.get_decal_vertex_count(), group.first_index_index, group.index_count / 3);
-	}
-	else if (decorator_class.get_type() == _decorator_type_projected_decal)
-	{
+		break;
+	case _decorator_type_projected_decal:
 		IDirect3DDevice8_DrawPrimitive(global_d3d_device, D3DPT_TRIANGLELIST, group.first_vertex_index, group.vertex_count / 3);
+		break;
 	}
 
 	IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_ZBIAS, 0);
@@ -673,7 +674,7 @@ void rasterizer_decorator_model_render(long shader_index, short primitive_list_i
 		{
 			s_decorator_placement const &placement = cache_block.get_placement(placement_index);
 
-			if ((long)placement.class_index < decorator_set->get_class_count())
+			if (placement.class_index < decorator_set->get_class_count())
 			{
 				c_decorator_class_definition const &decorator_class = decorator_set->get_class(placement.class_index);
 				c_decorator_permutation_definition const &permutation = decorator_class.get_permutation(placement.permutation_index);
@@ -693,7 +694,7 @@ void rasterizer_decorator_model_render(long shader_index, short primitive_list_i
 						position.z += cell_offset.z;
 						scale = permutation.calculate_scale(scale);
 
-						if (!dynamic_cache_file_open())
+						if (!game_in_editor())
 						{
 							long fade_distance = permutation.get_fade_distance();
 							real fade = distance_squared3d(&render.camera.position, &position) - block_areas[fade_distance];

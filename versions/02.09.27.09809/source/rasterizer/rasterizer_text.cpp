@@ -109,7 +109,9 @@ bool rasterizer_text_cache_initialize(void)
 	word bitmap_flags = 0;
 	bitmap_data *bitmap;
 
+#ifdef _XBOX
 	bitmap_flags = FLAG(_bitmap_linear_bit) | FLAG(_bitmap_preallocated_bit);
+#endif
 
 	match_assert(THIS_FILE, 150, !hardware_character_cache_globals.initialized);
 

@@ -653,24 +653,24 @@ bool environment_lightmaps_begin_cluster(structure_cluster const *cluster, struc
 				rasterizer_set_texture(0, _bitmap_type_2d, _bitmap_usage_multiplicative, lightmap_group->bitmap_group.index, (short)lightmap_cluster->bitmap_index, 0.0f);
 				rasterizer_set_texture_stage_usage(0, _texture_stage_usage_clamp);
 
-				if (cluster_data->lightmap_texcoord_vertex_buffer.count > 0)
+				if (cluster_data->section.lightmap_texcoord_vertex_buffer.count > 0)
 				{
 					rasterizer_submit_vertex_shader_code(_vertex_shader_lightmap_environment);
 					rasterizer_submit_vertex_buffer(&cluster_data->section.position_vertex_buffer);
-					rasterizer_submit_vertex_buffer(&cluster_data->lightmap_texcoord_vertex_buffer);
+					rasterizer_submit_vertex_buffer(&cluster_data->section.lightmap_texcoord_vertex_buffer);
 
-					if (cluster_data->incident_radiosity_vertex_buffer.count > 0)
+					if (cluster_data->section.incident_radiosity_vertex_buffer.count > 0)
 					{
-						rasterizer_submit_vertex_buffer(&cluster_data->incident_radiosity_vertex_buffer);
+						rasterizer_submit_vertex_buffer(&cluster_data->section.incident_radiosity_vertex_buffer);
 					}
 					else
 					{
 						lightmap_mode = 5;
 					}
 
-					if (cluster_data->fake_direct_illumination_vertex_buffer.count > 0)
+					if (cluster_data->section.fake_direct_illumination_vertex_buffer.count > 0)
 					{
-						rasterizer_submit_vertex_buffer(&cluster_data->fake_direct_illumination_vertex_buffer);
+						rasterizer_submit_vertex_buffer(&cluster_data->section.fake_direct_illumination_vertex_buffer);
 					}
 					else
 					{

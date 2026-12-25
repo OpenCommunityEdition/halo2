@@ -122,6 +122,7 @@ struct ai_conversation
 /* ---------- prototypes */
 
 #ifdef TAG_BUILD
+void ai_scenario_postprocess(scenario *scenario, bool editing);
 void ai_scenario_attach_structure_bsp(scenario *scenario, short structure_bsp_index, structure_bsp *structure_bsp, bool editing);
 #endif
 

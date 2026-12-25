@@ -21,7 +21,8 @@ enum
 
 enum
 {
-	_render_model_force_node_maps_bit = 2
+	_render_model_force_carmack_reverse_bit = 1,
+	_render_model_force_node_maps_bit
 };
 
 /* These index section_indices; the sixth level is never used by name. */
@@ -106,7 +107,8 @@ struct render_model_permutation
 
 struct render_model_section
 {
-	byte unknown00[4];
+	short geometry_classification;
+	word pad02;
 	geometry_section_info section_info;
 	short rigid_node_index;
 	word pad2e;
@@ -121,7 +123,7 @@ struct render_model_section
 struct render_model_section_data
 {
 	geometry_section section;
-	byte unknown44[32];
+	geometry_point_data point_data;
 
 	/* byte: the index in the model of every node the section uses */
 	tag_block node_map;
@@ -131,7 +133,8 @@ struct render_model_section_data
 
 struct render_model_section_group
 {
-	byte unknown00[4];
+	word detail_level_flags;
+	word pad02;
 
 	/* render_model_compound_node */
 	tag_block compound_nodes;

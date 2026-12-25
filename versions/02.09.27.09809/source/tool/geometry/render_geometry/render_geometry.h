@@ -18,6 +18,14 @@ enum
 	MAXIMUM_NODES_PER_RENDER_SECTION = 40
 };
 
+/* what geometry sections get for the visibility of their subparts */
+enum
+{
+	_render_geometry_visibility_none = 0,
+	_render_geometry_visibility_mopp,
+	_render_geometry_visibility_bounds
+};
+
 /* what the tags can hold */
 enum
 {
@@ -546,7 +554,8 @@ public:
 	void write_to_structure_tag(structure_bsp *structure) const;
 	void write_to_instanced_geometry_definition(geometry_section *out_geometry_section, structure_instanced_geometry_definition *definition, array_template<structure_builder_cluster> const *clusters) const;
 	void write_to_geometry_compression_info(geometry_compression_info *out_compression_info, long *out_compression_mask) const;
-	void write_to_geometry_section(long section_index, geometry_section_info *out_geometry_section_info, geometry_section *out_geometry_section, long geometry_compression_flags) const;
+	void write_to_geometry_section(long section_index, geometry_section_info *out_geometry_section_info, geometry_section *out_geometry_section, long geometry_compression_flags, long visibility_type) const;
+	void build_visibility_bounds(geometry_section *out_geometry_section, geometry_section_info const *geometry_section_info) const;
 	void write_to_geometry_isq_info(long section_index, geometry_isq_info *out_isq_info) const;
 	void write_to_geometry_point_data(long section_index, geometry_point_data *out_geometry_point_data) const;
 	void write_to_geometry_point(geometry_point *out_geometry_point, long section_index, long vertex_index, bool use_node_map) const;

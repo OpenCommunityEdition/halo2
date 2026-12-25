@@ -66,7 +66,7 @@ void bsp_line_chopper::chop_recursive(long child_index, real t0, real t1)
 		long child_indices[2] = { node.child_indices[0], node.child_indices[1] };
 		real_plane3d const &plane = get_plane(plane_index);
 		real distance = plane3d_distance_to_point(&plane, point);
-		real slope = dot_product3d(&plane.n, vector);
+		real slope = vector->i * plane.n.i + vector->j * plane.n.j + vector->k * plane.n.k;
 		real distance0 = slope * t0 + distance;
 		real distance1 = slope * t1 + distance;
 		bool below = distance0 + epsilon < 0.0f || distance1 + epsilon < 0.0f;

@@ -67,7 +67,7 @@ struct array_template
 	array_template<t_type> &operator=(array_template<t_type> const &source)
 	{
 		resize_fill(source.count, 0);
-		csmemcpy(elements, source.elements, source.element_size * source.count);
+		csmemcpy(elements, source.elements, source.count * source.element_size);
 
 		return *this;
 	}

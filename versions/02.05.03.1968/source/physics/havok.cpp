@@ -78,13 +78,13 @@ void havok_initialize_for_new_map()
 {
 	match_assert(THIS_FILE, 128, !g_world);
 
-	hkWorldConstructionInfo info;
-	info.m_gravity = hkVector4(0.0f, 0.0f, -9.78f / 3.048f);
-	info.setBroadPhaseWorldSize(256.0f);
-	info.setupSolverInfo(HK_SOLVER_TYPE_4ITERS_MEDIUM);
-	info.m_collisionTolerance = g_havok_collision_tolerance;
+	hkWorldConstructionInfo world_info;
+	world_info.m_gravity = hkVector4(0.0f, 0.0f, -9.78f / 3.048f);
+	world_info.setBroadPhaseWorldSize(256.0f);
+	world_info.setupSolverInfo(HK_SOLVER_TYPE_4ITERS_MEDIUM);
+	world_info.m_collisionTolerance = g_havok_collision_tolerance;
 
-	g_world = new hkWorld(info);
+	g_world = new hkWorld(world_info);
 	match_assert(THIS_FILE, 139, g_world);
 
 	match_assert(THIS_FILE, 143, !g_debugger);

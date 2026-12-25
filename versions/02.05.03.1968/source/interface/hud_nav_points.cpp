@@ -363,11 +363,11 @@ void hud_update_nav_points(long user_index)
 		{
 			if (unit_index != NONE)
 			{
-				real_point3d head;
+				real_point3d head_position;
 				real_point3d position;
 				long reference_object_index = NONE;
 
-				unit_get_head_position(unit_index, &head);
+				unit_get_head_position(unit_index, &head_position);
 				switch (nav_point->type)
 				{
 				case _nav_point_flag:
@@ -380,9 +380,9 @@ void hud_update_nav_points(long user_index)
 						reference_object_index = nav_point->reference_index;
 						if (object && !TEST_FLAG(object->object.damage_flags, _object_dead_bit))
 						{
-							real radius;
+							real dummy;
 
-							object_get_bounding_sphere(nav_point->reference_index, &position, &radius);
+							object_get_bounding_sphere(nav_point->reference_index, &position, &dummy);
 						}
 						else
 						{
@@ -399,7 +399,7 @@ void hud_update_nav_points(long user_index)
 				}
 
 				position.z += nav_point->z_offset;
-				nav_point->screen_type = hud_get_nav_point_render_type(user_index, &head, &position, reference_object_index);
+				nav_point->screen_type = hud_get_nav_point_render_type(user_index, &head_position, &position, reference_object_index);
 			}
 		}
 		else
@@ -445,23 +445,23 @@ void custom_render_nav_point(long user_index, real_point3d const *position_point
 		hud_waypoint_arrow *arrow = TAG_BLOCK_GET_ELEMENT(&hud_globals->waypoint.arrows, nav_index, hud_waypoint_arrow);
 		real_point3d position = *position_pointer;
 		real_point2d screen_position;
-		real distance;
+		real dist;
 		real scale;
 
 		{
 			real_point3d cam_pos;
 
 			unit_get_camera_position(USER_GET_UNIT_INDEX(user_index), &cam_pos);
-			distance = distance3d(&cam_pos, position_pointer);
+			dist = distance3d(&cam_pos, position_pointer);
 		}
 
-		if (distance > 15.0f)
+		if (dist > 15.0f)
 		{
 			scale = 0.5f;
 		}
 		else
 		{
-			real t = pow(1.0f - distance / 15.0f, 0.7f);
+			real t = pow(1.0f - dist / 15.0f, 0.7f);
 
 			scale = t * 1.0f + 0.5f;
 		}
@@ -532,7 +532,7 @@ void custom_render_nav_point(long user_index, real_point3d const *position_point
 						hud_absolute_placement_definition placement;
 						number_hud_element_definition numbers;
 
-						distance *= 3.048f;
+						dist *= 3.048f;
 						csmemset(&placement, 0, sizeof(placement));
 						csmemset(&numbers, 0, sizeof(numbers));
 						placement.corner = _hud_top_left;
@@ -548,7 +548,7 @@ void custom_render_nav_point(long user_index, real_point3d const *position_point
 
 						real mod_value = pow(10, 4);
 
-						hud_draw_numbers(user_index, &placement, &numbers, real_to_long_chop(distance), real_to_long_round(fmod(fabs((mod_value * distance)), mod_value)), 0, 0, 0.0f);
+						hud_draw_numbers(user_index, &placement, &numbers, real_to_long_chop(dist), real_to_long_round(fmod(fabs((mod_value * dist)), mod_value)), 0, 0, 0.0f);
 					}
 				}
 			}
@@ -564,16 +564,16 @@ void hud_render_nav_points(long user_index)
 		USER_GET_UNIT_INDEX(user_index) != NONE &&
 		hud_globals->waypoint.arrow_bitmap.index != NONE)
 	{
-		hud_nav_point_player_datum *nav_data = get_nav_point_datum(user_index);
+		hud_nav_point_player_datum *player_datum = get_nav_point_datum(user_index);
 
-		for (short index = 0; index < MAXIMUM_ACTIVE_NAV_POINTS; index++)
+		for (short waypoint_index = 0; waypoint_index < MAXIMUM_ACTIVE_NAV_POINTS; waypoint_index++)
 		{
-			hud_nav_point_datum *nav_point = &nav_data->nav_points[index];
+			hud_nav_point_datum *nav_point = &player_datum->nav_points[waypoint_index];
 
 			if (nav_point->nav_index != NONE && nav_point->reference_index != NONE && nav_point->type != NONE)
 			{
 				real_point3d position;
-				real radius;
+				real dummy;
 				long reference_object_index = NONE;
 
 				switch (nav_point->type)
@@ -585,7 +585,7 @@ void hud_render_nav_points(long user_index)
 					reference_object_index = nav_point->reference_index;
 					if (object_try_and_get_and_verify_type(nav_point->reference_index, NONE))
 					{
-						object_get_bounding_sphere(nav_point->reference_index, &position, &radius);
+						object_get_bounding_sphere(nav_point->reference_index, &position, &dummy);
 					}
 					else
 					{

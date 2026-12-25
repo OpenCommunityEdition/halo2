@@ -9,6 +9,7 @@
 #include "cache/predicted_resources.h"
 #include "cseries/cseries_errors.h"
 #include "items/item_definitions.h"
+#include "items/weapon_definitions.h"
 #include "memory/array.h"
 #include "memory/resource_database.h"
 #include "models/render_model_definitions.h"
@@ -157,6 +158,7 @@ bool build_cache_file_cull_tags(void);
 bool build_simulation_definition_table(void);
 bool build_object_predicted_resources(void);
 bool build_shader_predicted_resources(void);
+bool build_first_person_weapon_predicted_resources(void);
 bool build_scenario_predicted_resources(void);
 bool build_cache_file_strip_debug_geometry(void);
 static bool find_shared_block(void const *block, long block_size, unsigned long virtual_base_address, unsigned long *in_out_virtual_base_address);
@@ -182,7 +184,10 @@ void xbox_reboot_to_cache_build(void);
 void predicted_resources_clear(tag_block *predicted_resources);
 void predicted_resources_add_resource(tag_block *predicted_resources, short type, long tag_index, short resource_index);
 void predicted_resources_add_resources_from_model_tag(tag_block *predicted_resources, long model_index, bool add_geometry, bool add_bitmaps);
+void predicted_resources_add_resources_from_render_model_tag(tag_block *predicted_resources, long render_model_index, bool add_geometry, bool add_bitmaps);
 void predicted_resources_add_resources_from_shader_tag(tag_block *predicted_resources, long shader_index);
+void predicted_resources_add_resources_from_effect_tag(tag_block *predicted_resources, long effect_index);
+void predicted_resources_add_resources_from_weapon_tag(tag_block *predicted_resources, long weapon_index);
 
 /* ---------- globals */
 
@@ -320,6 +325,52 @@ bool build_shader_predicted_resources(void)
 
 		predicted_resources_clear(&definition->predicted_resources);
 		predicted_resources_add_resources_from_shader_tag(&definition->predicted_resources, shader_index);
+	}
+
+	return true;
+}
+
+bool build_first_person_weapon_predicted_resources(void)
+{
+	tag_iterator iterator;
+	long weapon_definition_index;
+
+	tag_iterator_new(&iterator, WEAPON_DEFINITION_TAG);
+
+	while ((weapon_definition_index = tag_iterator_next(&iterator)) != NONE)
+	{
+		struct weapon_definition *definition = (struct weapon_definition *)tag_get(WEAPON_DEFINITION_TAG, weapon_definition_index);
+		tag_block *predicted_resources = &definition->weapon.predicted_resources;
+
+		predicted_resources_clear(predicted_resources);
+		predicted_resources_add_resources_from_weapon_tag(predicted_resources, weapon_definition_index);
+
+		for (long character_type = 0; character_type < definition->weapon.interface_definition.first_person.count; character_type++)
+		{
+			weapon_first_person_interface_definition *first_person = TAG_BLOCK_GET_ELEMENT(&definition->weapon.interface_definition.first_person, character_type, weapon_first_person_interface_definition);
+
+			if (first_person->model.index != NONE)
+			{
+				predicted_resources_add_resources_from_render_model_tag(predicted_resources, first_person->model.index, true, false);
+			}
+		}
+
+		predicted_resources_add_resources_from_effect_tag(predicted_resources, definition->weapon.ready_effect.index);
+		predicted_resources_add_resources_from_effect_tag(predicted_resources, definition->weapon.overheated_effect.index);
+
+		for (short barrel_index = 0; barrel_index < definition->weapon.barrels.count; barrel_index++)
+		{
+			weapon_barrel_definition *barrel = TAG_BLOCK_GET_ELEMENT(&definition->weapon.barrels, barrel_index, weapon_barrel_definition);
+
+			for (short firing_effect_index = 0; firing_effect_index < barrel->firing_effects.count; firing_effect_index++)
+			{
+				barrel_firing_effect *firing_effect = TAG_BLOCK_GET_ELEMENT(&barrel->firing_effects, firing_effect_index, barrel_firing_effect);
+
+				predicted_resources_add_resources_from_effect_tag(predicted_resources, firing_effect->effects[_weapon_barrel_effect_firing_effect].index);
+				predicted_resources_add_resources_from_effect_tag(predicted_resources, firing_effect->effects[_weapon_barrel_effect_overheated_effect].index);
+				predicted_resources_add_resources_from_effect_tag(predicted_resources, firing_effect->effects[_weapon_barrel_effect_empty_effect].index);
+			}
+		}
 	}
 
 	return true;

@@ -70,7 +70,11 @@ bool create_windows_minidump(_EXCEPTION_POINTERS *exception_pointers, bool inter
 	}
 
 	minidump_write_dump = (minidump_write_dump_proc)get_library_procedure("dbghelp.dll", "MiniDumpWriteDump");
-	if (minidump_write_dump)
+	if (!minidump_write_dump)
+	{
+		result_message = "can't dump";
+	}
+	else
 	{
 		char file_name[MAX_PATH];
 		char message[MAX_PATH];
@@ -86,9 +90,9 @@ bool create_windows_minidump(_EXCEPTION_POINTERS *exception_pointers, bool inter
 			{
 				MINIDUMP_EXCEPTION_INFORMATION exception_information;
 				MINIDUMP_TYPE dump_type;
-				bool include_debug_memory = true;
 				bool include_runtime_state = true;
 				bool include_game_state = true;
+				bool include_debug_memory = true;
 
 				if (strncmp(shell_get_target(), "guerilla", 8) == 0)
 				{
@@ -166,10 +170,6 @@ bool create_windows_minidump(_EXCEPTION_POINTERS *exception_pointers, bool inter
 				result_message = message;
 			}
 		}
-	}
-	else
-	{
-		result_message = "can't dump";
 	}
 
 	if (interactive && result_message)
@@ -262,7 +262,7 @@ static void write_memory_blocks_to_minidump(long memory_block_count, s_file_refe
 			descriptors_position = file_get_position(file);
 			file_set_position(file, position, true);
 			remaining_count -= group_count;
-			group_count = MIN(remaining_count, k_minidump_memory_descriptor_count);
+			group_count = MIN(k_minidump_memory_descriptor_count, remaining_count);
 		}
 
 		memory_block = stream->read_memory_from_stream(&memory_block_size, &address);
@@ -343,8 +343,8 @@ void minidump_inject_memory_stream(char const *minidump_file_name, char const *m
 				if (unused_stream_index != NONE && memory_list_stream_index != NONE)
 				{
 					char buffer[k_minidump_copy_buffer_size] = "";
-					MINIDUMP_DIRECTORY *memory_list_stream = &directory[memory_list_stream_index];
 					MINIDUMP_DIRECTORY *unused_stream = &directory[unused_stream_index];
+					MINIDUMP_DIRECTORY *memory_list_stream = &directory[memory_list_stream_index];
 					c_minidump_stream stream(memory_stream_file_name);
 					long memory_block_count = stream.get_memory_block_count();
 					MINIDUMP_MEMORY_DESCRIPTOR empty_descriptor = { 0 };
@@ -358,9 +358,8 @@ void minidump_inject_memory_stream(char const *minidump_file_name, char const *m
 
 						file_set_position(&minidump_file, memory_list_stream->Location.Rva, false);
 						file_read(&minidump_file, memory_list_stream->Location.DataSize, false, memory_list);
-						*memory_list += memory_block_count;
-
 						memory_list_stream->StreamType = UnusedStream;
+						*memory_list += memory_block_count;
 						unused_stream->StreamType = MemoryListStream;
 						unused_stream->Location.DataSize = memory_list_stream->Location.DataSize + memory_block_count * sizeof(MINIDUMP_MEMORY_DESCRIPTOR);
 						unused_stream->Location.Rva = file_size;
@@ -371,7 +370,7 @@ void minidump_inject_memory_stream(char const *minidump_file_name, char const *m
 
 						while (remaining_size > 0)
 						{
-							unsigned long copy_size = MIN(remaining_size, k_minidump_copy_buffer_size);
+							unsigned long copy_size = MIN(k_minidump_copy_buffer_size, remaining_size);
 
 							if (!file_read(&minidump_file, copy_size, true, buffer) || !file_write(&temporary_file, copy_size, buffer))
 							{

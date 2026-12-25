@@ -148,24 +148,25 @@ static bool triangles_intersect2d(real_point2d const *triangle0, real_point2d co
 	for (triangle_index = 0; triangle_index < 2; triangle_index++)
 	{
 		real_point2d const *triangle = triangles[triangle_index];
+		short edge_index = 0;
 		real_point2d const *other_triangle = triangles[!triangle_index];
-		short edge_index;
 
-		for (edge_index = 0; edge_index < 3; edge_index++)
+		for (; edge_index < 3; edge_index++)
 		{
-			real_plane2d plane;
+			real_vector2d normal;
+			real distance;
 			short point_index;
 			long current_index = edge_index;
 			long next_index = edge_index == 2 ? 0 : current_index + 1;
 
-			plane.n.i = triangle[next_index].y - triangle[current_index].y;
-			plane.n.j = triangle[current_index].x - triangle[next_index].x;
-			normalize2d(&plane.n);
-			plane.d = dot_product2d((real_vector2d const *)&triangle[current_index], &plane.n);
+			normal.i = triangle[next_index].y - triangle[current_index].y;
+			normal.j = triangle[current_index].x - triangle[next_index].x;
+			normalize2d(&normal);
+			distance = dot_product2d((real_vector2d const *)&triangle[current_index], &normal);
 
 			for (point_index = 0; point_index < 3; point_index++)
 			{
-				if (plane2d_distance_to_point(&plane, &other_triangle[point_index]) > _valid_real_epsilon)
+				if (dot_product2d((real_vector2d const *)&other_triangle[point_index], &normal) - distance > _valid_real_epsilon)
 				{
 					break;
 				}
@@ -234,10 +235,10 @@ bool c_texture_chart_triangle_fragment::clip_by_rectangle(real_rectangle2d const
 
 inline bool c_texture_chart_subchart::pixel_is_empty(long x, long y)
 {
+	bool empty = true;
 	long width = m_bounds.x1 - m_bounds.x0;
 	long height = m_bounds.y1 - m_bounds.y0;
 	long subbox_count = m_empty_subboxes.size();
-	bool empty = true;
 	long subbox_index;
 
 	if (x < 0 || x >= width || y < 0 || y >= height)
@@ -389,8 +390,8 @@ static void place_adjascent_triangle(c_parameterized_geometry const *geometry, l
 
 	for (pass_index = 0; pass_index < 2; pass_index++)
 	{
-		real_matrix4x3 *current_matrix = pass_index ? &matrix : &adjascent_matrix;
 		c_parameterized_triangle const *current_triangle = pass_index ? triangle : adjascent_triangle;
+		real_matrix4x3 *current_matrix = pass_index ? &matrix : &adjascent_matrix;
 		long index0 = pass_index ? side_index : (adjascent_side_index + 1) % 3;
 		long index1 = pass_index ? (side_index + 1) % 3 : adjascent_side_index;
 		real_point2d p0 = pass_index ? points[index0] : geometry->m_vertices[current_triangle->m_vertex_indices[index0]].m_point;

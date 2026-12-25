@@ -993,6 +993,85 @@ void network_game_client_reset(network_game_client *client, bool teardown_connec
 	client->out_of_sync = false;
 }
 
+bool network_game_client_add_player(network_game_client *client, char controller_index)
+{
+	player_profile profile;
+	network_player player;
+	bool success = true;
+
+	match_assert(THIS_FILE, 1256, client);
+	match_assert(THIS_FILE, 1257, controller_index>=0 && controller_index<k_number_of_controllers);
+
+	user_interface_controller_get_player_profile(controller_index, &profile);
+	player.machine_index = (char)client->machine_index;
+	player.machine_controller_index = controller_index;
+	ustrnzcpy(player.name, profile.player_name, MAXIMUM_NETWORK_GAME_PLAYER_NAME_LENGTH);
+	player.primary_color_index = (char)profile.primary_color_index;
+	player.team_index = NONE;
+	player.player_list_index = NONE;
+	network_event("requesting a player addition (controller index #%d)", player.machine_controller_index);
+
+	switch (client->state)
+	{
+	case _network_game_client_state_searching:
+	case _network_game_client_state_joining:
+		network_event("can't add players to a game until after a game is joined");
+		success = false;
+		break;
+
+	case _network_game_client_state_pregame:
+	{
+		message_client_add_player_request_pregame request;
+		message_header *message;
+
+		csmemcpy(&request.player, &player, sizeof(request.player));
+		message = create_network_game_message(_message_type_client_add_player_request_pregame, &request, sizeof(request));
+
+		if (message)
+		{
+			network_game_client_channel_send_reliable(client, message);
+		}
+		else
+		{
+			network_event("failed to create a message_client_add_player_request_pregame message");
+		}
+
+		break;
+	}
+
+	case _network_game_client_state_ingame:
+	{
+		message_client_add_player_request_ingame request;
+		message_header *message;
+
+		csmemcpy(&request.player, &player, sizeof(request.player));
+		message = create_network_game_message(_message_type_client_add_player_request_ingame, &request, sizeof(request));
+
+		if (message)
+		{
+			network_game_client_channel_send_reliable(client, message);
+		}
+		else
+		{
+			network_event("failed to create a message_client_add_player_request_ingame message");
+		}
+
+		break;
+	}
+
+	case _network_game_client_state_postgame:
+		network_event("client tried to add a new player in post-game");
+		success = false;
+		break;
+
+	default:
+		network_event("client is in an unknown state");
+		break;
+	}
+
+	return success;
+}
+
 bool network_game_client_update_player(network_game_client *client, char controller_index, network_player *player)
 {
 	message_client_player_settings_request request;

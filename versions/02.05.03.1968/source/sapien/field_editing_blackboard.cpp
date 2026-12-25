@@ -2,7 +2,7 @@
 
 #include "stdafx.h"
 #include "sapien/field_editing_blackboard.h"
-#include "sapien/generic_blackboard.h"
+#include "sapien/generic_blackboard.inl"
 
 /* ---------- types */
 

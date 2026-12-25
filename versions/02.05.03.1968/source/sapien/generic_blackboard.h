@@ -48,26 +48,6 @@ public:
 	static handler_set const &update_handler_list(handler_type *handler, bool add);
 };
 
-template<typename handler_type>
-typename self_registered_handler_list<handler_type>::handler_set const &self_registered_handler_list<handler_type>::update_handler_list(handler_type *handler, bool add)
-{
-	static handler_set handlers;
-
-	if (handler)
-	{
-		if (add)
-		{
-			handlers.insert(handler);
-		}
-		else
-		{
-			handlers.erase(handler);
-		}
-	}
-
-	return handlers;
-}
-
 template<typename message_type, typename descriptor_type>
 class self_registered_post_handler : public post_handler<message_type, descriptor_type>
 {

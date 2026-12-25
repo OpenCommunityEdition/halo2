@@ -19,6 +19,7 @@
 #include "sapien/editor_update.h"
 #include "sapien/editor_windows.h"
 #include "sapien/fire_point_picker.h"
+#include "sapien/generic_blackboard.inl"
 #include "sapien/item_transactions.h"
 #include "sapien/scenario_block_field_extractor.h"
 #include "sapien/selection_user_interface.h"

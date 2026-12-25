@@ -29,7 +29,7 @@ struct queued_mp_sound
 /* ---------- prototypes */
 
 static void _game_engine_play_multiplayer_sound(long index);
-static void push_queued_sound(long index, long length);
+static void push_queued_sound(long index, long delay_in_ticks);
 static long get_sound_length_in_ticks(long index);
 
 /* ---------- globals */
@@ -155,12 +155,12 @@ void game_engine_play_multiplayer_sound(long index)
 	}
 }
 
-static void push_queued_sound(long index, long length)
+static void push_queued_sound(long index, long delay_in_ticks)
 {
 	if (queued_sound_count < (long)NUMBEROF(queued_sounds))
 	{
 		queued_sounds[queued_sound_count].index = index;
-		queued_sounds[queued_sound_count].ticks_left = length;
+		queued_sounds[queued_sound_count].ticks_left = delay_in_ticks;
 		queued_sound_count++;
 	}
 }
@@ -201,11 +201,11 @@ static long get_sound_length_in_ticks(long index)
 
 void game_engine_intialize_queued_sounds(void)
 {
-	long ticks_left = 2 * TICKS_PER_SECOND;
+	long k_initial_delay_in_ticks = 2 * TICKS_PER_SECOND;
 
 	csmemset(queued_sounds, 0, sizeof(queued_sounds));
 	queued_sound_count = 0;
 	queued_sound_count = 1;
 	queued_sounds[0].index = NONE;
-	queued_sounds[0].ticks_left = ticks_left;
+	queued_sounds[0].ticks_left = k_initial_delay_in_ticks;
 }

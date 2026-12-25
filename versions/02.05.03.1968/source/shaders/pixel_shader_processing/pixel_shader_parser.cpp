@@ -2,6 +2,7 @@
 
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
+#include "cseries/debug_memory.h"
 #include "memory/static_arrays.h"
 #include "shaders/pixel_shader_processing/pixel_shader_parser.h"
 
@@ -13,6 +14,11 @@
 /* ---------- constants */
 
 #define THIS_FILE "\\prophets\\source\\shaders\\pixel_shader_processing\\pixel_shader_parser.cpp"
+
+enum
+{
+	k_maximum_pixel_shader_code_length = 0x4000
+};
 
 enum e_parse_operand
 {
@@ -179,6 +185,36 @@ static s_parse_string_token const parse_operand_tokens[] =
 static s_parse_globals parse_globals;
 
 /* ---------- public code */
+
+#ifndef _XBOX
+char *load_pixel_shader_code(char const *file_name)
+{
+	FILE *file = fopen(file_name, "r");
+	char *result = NULL;
+
+	if (file)
+	{
+		char *s;
+
+		result = (char *)match_malloc(THIS_FILE, 136, k_maximum_pixel_shader_code_length);
+		s = result;
+		match_assert(THIS_FILE, 137, result);
+
+		do
+		{
+			if (!fgets(s, 512, file))
+			{
+				break;
+			}
+			s += strlen(s);
+		} while (s - result + 1 < k_maximum_pixel_shader_code_length);
+
+		fclose(file);
+	}
+
+	return result;
+}
+#endif
 
 bool parse_pixel_shader(char const *pixel_shader_code, s_parse_combiner *combiners, long *combiner_count, bool verbose)
 {

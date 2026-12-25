@@ -43,12 +43,6 @@ static s_rasterizer_transparent_globals rasterizer_transparent_globals;
 
 /* ---------- code */
 
-#ifndef _XBOX
-void rasterizer_shader_submit_initialize(void)
-{
-}
-#endif
-
 bool rasterizer_transparent_geometry_initialize(void)
 {
 	bool success = true;

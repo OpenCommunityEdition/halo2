@@ -162,6 +162,9 @@ struct s_parse_combiner
 
 /* ---------- prototypes */
 
+#ifndef _XBOX
+char *load_pixel_shader_code(char const *file_name);
+#endif
 bool parse_pixel_shader(char const *pixel_shader_code, s_parse_combiner *combiners, long *combiner_count, bool verbose);
 
 #endif // __PIXEL_SHADER_PARSER_H__

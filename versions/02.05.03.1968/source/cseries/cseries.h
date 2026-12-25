@@ -128,12 +128,21 @@ typedef float real;
 
 #ifdef ASSERTS_ENABLED
 
+#define debug_break() \
+	do \
+	{ \
+		if (is_debugger_present()) \
+		{ \
+			__asm { int 3 } \
+		} \
+	} while (0)
+
 #define halt(fatal) \
 	do \
 	{ \
-		if (is_debugger_present() || !g_catch_exceptions) \
+		if (is_debugger_present()) \
 		{ \
-			__asm { int 3 } \
+			debug_break(); \
 		} \
 		else if (fatal) \
 		{ \
@@ -226,7 +235,7 @@ void stack_check_initialize(void);
 #define stack_check_initialize()
 #endif
 #ifdef DEBUG
-void display_assert(char const *information, char const *file, long line, bool fatal);
+void display_assert(char const *information, char *file, long line, bool fatal);
 bool is_debugger_present(void);
 #else
 #define is_debugger_present() false

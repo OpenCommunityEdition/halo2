@@ -180,10 +180,22 @@ enum
 	_postcombat_flags_approach_target_bit
 };
 
+enum
+{
+	_swarm_component_attacking_in_melee_bit = 0,
+	_swarm_component_attached_to_unit_bit,
+	_swarm_component_wander_bit,
+	_swarm_component_obey_bit,
+	_swarm_component_obey_desire_jump_bit
+};
+
 /* ---------- macros */
 
-#define actor_get(index) (DATUM_GET(actor_data, index, actor_datum))
 #define swarm_get(index) (DATUM_GET(swarm_data, index, swarm_datum))
+#define swarm_try_and_get(index) ((swarm_datum *)datum_try_and_get(swarm_data, index))
+#define swarm_component_get(index) (DATUM_GET(swarm_component_data, index, swarm_component_datum))
+
+#define actor_get(index) (DATUM_GET(actor_data, index, actor_datum))
 #define actor_try_and_get(index) ((actor_datum *)datum_try_and_get(actor_data, index))
 
 /* ---------- forward declarations */
@@ -620,7 +632,6 @@ struct obey_individual_simple_control
 	short pause_timer;
 	byte metadata_flags;
 	byte simple_control_flags;
-	short status;
 	union
 	{
 		obey_individual_directmovement_control directmovement;
@@ -633,6 +644,7 @@ struct actor_script_data
 {
 	long first_command_script_index;
 	long active_list;
+	byte unknown8[0x4];
 	obey_individual_simple_control simple_control;
 };
 
@@ -664,6 +676,32 @@ struct swarm_datum
 	real_point3d swarm_center;
 	long unit_indices[MAXIMUM_NUMBER_OF_UNITS_PER_SWARM];
 	long component_indices[MAXIMUM_NUMBER_OF_UNITS_PER_SWARM];
+};
+
+struct swarm_wander_control
+{
+	byte pause_ticks;
+	byte move_ticks;
+	real_vector3d vector;
+	real angle;
+};
+
+struct swarm_component_datum
+{
+	short identifier;
+	short flags;
+	real_point3d position;
+	long surface_index;
+	long combat_target_prop_index;
+	byte attached_to_unit_ticks;
+	byte ground_ticks;
+	byte attack_delay_ticks;
+	byte pad;
+	union
+	{
+		swarm_wander_control wander;
+		obey_individual_simple_control obey;
+	};
 };
 
 struct actor_iterator
@@ -727,6 +765,7 @@ void actors_dispose_from_old_map(void);
 
 extern s_data_array *actor_data;
 extern s_data_array *swarm_data;
+extern s_data_array *swarm_component_data;
 extern c_hash_table<long, long> g_actor_firing_position_hash;
 extern long global_updating_actor_index;
 extern short g_combat_status_values[NUMBER_OF_ACTOR_COMBAT_STATUS_LEVELS];

@@ -47,7 +47,7 @@ short actor_get_perception_knowledge(long actor_index, long prop_index);
 void actor_get_vision_distances(long actor_index, real maximum_vision_distance, real perception_factor, real horizontal_angle, real *full_distance_reference, real *partial_distance_reference);
 short actor_audibility_at_point(long actor_index, actor_position_data *sense_position, real_point3d const *position, location const *location, short sound_volume, real perception_factor, short line_of_sight);
 void actor_perception_find_target_data(long object_index, actor_position_data *target_data);
-bool actor_perception_find_sense_position(long actor_index, real_point3d const *position, actor_position_data *sense_position);
+void actor_perception_find_sense_position(long actor_index, real_point3d const *position, actor_position_data *sense_position);
 void force_prop_position_refresh(long actor_index, long pref_index);
 void actor_prop_state_refresh(long actor_index, long pref_index, actor_position_data *sense_position, actor_position_data *target_data, bool forced_position_update);
 void actor_perception_forget_recent_damage(long actor_index);

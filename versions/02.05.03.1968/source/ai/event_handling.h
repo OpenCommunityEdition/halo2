@@ -50,24 +50,21 @@ struct ai_sound_data
 	};
 };
 
-/* ---------- prototypes */
+/* ---------- forward declarations */
 
-void actor_say(short, long, long, short, short, short, bool, ai_information_data *);
-void actor_handle_bump(long actor_index, long source_unit_index);
-void event_handling_initialize(void);
-void handle_sound(long actor_source_index, long object_source_index, short recipients, bool test_audibility, ai_sound_data *sound);
-void actor_handle_magic_sight(long actor_index, long pref_index);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-struct ai_information_data;
 struct location;
-union real_point3d;
 
+/* ---------- prototypes/EVENT_HANDLING.CPP */
+
+void event_handling_initialize(void);
+void actor_say(short communication_type, long subject_unit_index, long cause_unit_index, short hostility, short damage_type, short recipients, bool test_audibility, ai_information_data *information_data);
 unsigned long *calculate_pas(short source_cluster_index);
 bool test_actor_audibility(long actor_index, long actor_source_index, unsigned long *pas, real_point3d *source_position, location *source_location, ai_sound_data *sound);
+void handle_sound(long actor_source_index, long object_source_index, short recipients, bool test_audibility, ai_sound_data *sound);
 void clump_handle_sound(long clump_index, long actor_source_index, long object_source_index, bool test_audibility, unsigned long *pas, ai_sound_data *sound);
 void actor_handle_sound(long actor_index, long actor_source_index, long object_source_index, long prop_ref_source_index, ai_sound_data *sound);
 void actor_handle_speech(long actor_index, long source_actor_index, ai_information_data *comm);
+void actor_handle_bump(long actor_index, long source_unit_index);
+void actor_handle_magic_sight(long actor_index, long pref_index);
 
 #endif // __EVENT_HANDLING_H__

@@ -52,8 +52,8 @@ enum
 	_vehicle_state_impromptu_bit = 0,
 	_vehicle_state_started_entry_bit,
 	_vehicle_state_lock_facing_bit,
-	_vehicle_state_find_new_seat_bit,
-	_vehicle_state_initialized_bit = 5,
+	_vehicle_state_find_new_seat_bit = 4,
+	_vehicle_state_initialized_bit = 8,
 	_vehicle_state_scripted_bit
 };
 
@@ -447,9 +447,9 @@ struct vehicle_state_data
 {
 	long vehicle_index;
 	short seat_index;
-	byte flags;
-	byte pathfinding_failures;
+	short flags;
 	short ticks;
+	byte unknownA[0x12];
 	real attempt_distance;
 	real continue_distance;
 	short fake_entry_ticks;

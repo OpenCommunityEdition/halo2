@@ -4361,3 +4361,57 @@ _object_memory_release_procs = 0x006F599C objects.obj size:0x18
 ?ocnm_overlay@?DH@??object_compute_node_matrices@@YAXJ@Z@4Vc_object_type_profile_section@@A = 0x00AE11C0 objects.obj size:0x4468
 ?ocnm_type_base@?BB@??object_compute_node_matrices@@YAXJ@Z@4Vc_object_type_profile_section@@A = 0x00AE5628 objects.obj size:0x4468
 ?ocnm@?5??object_compute_node_matrices@@YAXJ@Z@4Vc_object_type_profile_section@@A = 0x00AE9A90 objects.obj size:0x4468
+?command_script_new@@YAJJJ@Z = 0x002907A0 cl_engine.obj
+?joint_command_script_new@@YAJJ@Z = 0x00290C30 cl_engine.obj
+?cs_advance_script@@YAFJJ@Z = 0x00291560 cl_engine.obj
+?cs_engine_command_reset@@YAFJJPAUobey_individual_simple_control@@J@Z = 0x00291BC0 cl_engine.obj
+?cs_engine_command_start@@YAFJJPAUobey_individual_simple_control@@J@Z = 0x00291BE0 cl_engine.obj
+?cs_engine_command_execute@@YAFJJPAUobey_individual_simple_control@@J@Z = 0x00292750 cl_engine.obj
+?cs_engine_command_end@@YAFJJPAUobey_individual_simple_control@@J@Z = 0x002933C0 cl_engine.obj
+?cs_movement_perform@@YA_NJJ@Z = 0x00293540 cl_engine.obj
+?cs_directmovement_update_facing@@YAXJJPAUobey_individual_simple_control@@@Z = 0x00293A20 cl_engine.obj
+
+# cl_engine.obj
+?g_atom_names@@3PAPADA = 0x0080BA88 cl_engine.obj size:0x58
+_ai_general_command_scripts = 0x0080BAE0 cl_engine.obj size:0x5F8
+_ai_general_command_scripts_execution = 0x0080C0D8 cl_engine.obj size:0x5F8
+_global_new_state_data = 0x00F9F41C cl_engine.obj size:0x4
+_global_new_behavior = 0x00F9F420 cl_engine.obj size:0x4
+?cs_globals@@3Ucommand_script_globals@@A = 0x00F9F42C cl_engine.obj size:0x8
+
+# clump.obj
+?clump_state_names@@3PAPADA = 0x0080CD48 clump.obj size:0x20
+_ai_clumps_update_state_section = 0x0080D958 clump.obj size:0x5F8
+_ai_clump_update_position_section = 0x0080DF50 clump.obj size:0x5F8
+_ai_clumps_update_membership_section = 0x0080E548 clump.obj size:0x5F8
+_ai_clump_refresh_props_state_refresh_section = 0x0080F730 clump.obj size:0x5F8
+_ai_clump_refresh_props_section = 0x0080FD28 clump.obj size:0x5F8
+?clump_new_joint_behavior@@YAJJF@Z = 0x002C4380 joint_behavior.obj
+
+# clump.obj
+?global_clump_states@@3PAUclump_state@@A = 0x0080CCD8 clump.obj size:0x60
+_ai_clump_update_activation_section = 0x0080D360 clump.obj size:0x5F8
+_ai_clump_update_perception_section = 0x0080EB40 clump.obj size:0x5F8
+_ai_clump_update_state_section = 0x00810320 clump.obj size:0x5F8
+?global_script_context@@3Uai_script_context@@A = 0x00F9D9E0 ai_script.obj size:0x8
+
+# joint_behavior.obj
+_k_behavior_return_none = 0x008183A8 joint_behavior.obj size:0x4
+_ai_action_selection_joint_activate = 0x008183B0 joint_behavior.obj size:0x5F8
+
+# event_handling.obj
+_ai_general_handle_sound_section = 0x0080C6D8 event_handling.obj size:0x5F8
+_g_cached_pas = 0x00F9F458 event_handling.obj size:0x40
+
+# behavior_vehicle_fight.obj
+_k_behavior_return_continue = 0x0081D608 behavior_vehicle_fight.obj size:0x4
+?vehicle_fight_condition_flags@@3JA = 0x0081D60C behavior_vehicle_fight.obj size:0x4
+
+# behavior_wander.obj
+_k_behavior_return_continue = 0x0081D570 behavior_wander.obj size:0x4
+?wander_condition_flags@@3JA = 0x0081D574 behavior_wander.obj size:0x4
+
+# clump.obj
+_ai_clump_update_section = 0x0080CD68 clump.obj size:0x5F8
+_ai_clump_consider_object_section = 0x0080F138 clump.obj size:0x5F8
+?global_prop_types@@3PAUprop_type@@A = 0x0080A040 props.obj size:0xA0

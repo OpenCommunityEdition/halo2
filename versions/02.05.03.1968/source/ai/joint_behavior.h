@@ -83,17 +83,13 @@ struct coordinated_ambush_data
 	bool finished;
 };
 
-struct pursuit_sync_data
+struct crossfire_data
 {
+	byte unknown0[0x4];
+	real_point3d position;
+	long start_time;
+	long ticks;
 	bool finished;
-	bool vocalized;
-	long object_index;
-	long last_completion_test_time;
-	short ticks;
-	real position_time;
-	struct pursuit_location pursuit_location;
-	real orphan_time;
-	real_vector3d orphan_vector;
 };
 
 struct joint_vehicle_data
@@ -143,7 +139,7 @@ struct joint_state_datum
 		joint_formation_data formation;
 		joint_scared_by_leader_data scared_by_leader;
 		coordinated_ambush_data coordinated_ambush;
-		pursuit_sync_data pursuit_sync;
+		crossfire_data crossfire;
 		joint_vehicle_data vehicle;
 		joint_vehicle_flip_data vehicle_flip;
 		joint_presearch_data presearch;
@@ -169,29 +165,7 @@ public:
 		short (*select_actors)(long, long, behavior_state *, ai_information_data *),
 		short min,
 		short max,
-		real wait_seconds);
-
-	Joint_primitive_behavior(
-		short index,
-		long condition_flags,
-		short (*get_desire)(long),
-		short (*next)(long, behavior_state *, behavior_state *),
-		long (*activate)(long, behavior_state *),
-		void (*deactivate)(long, behavior_state *, joint_state_datum *),
-		short parent,
-		bool (*perform)(long, behavior_state *, joint_state_datum *),
-		void (*update)(long, behavior_state *, joint_state_datum *),
-		void (*control)(long, behavior_state *, joint_state_datum *),
-		short (*select_actors)(long, long, behavior_state *, ai_information_data *),
-		short min,
-		short max,
-		real wait_seconds,
-		void (*flush_actor)(long, behavior_state *, long),
-		void (*flush_prop)(long, behavior_state *, long),
-		void (*flush_object)(long, behavior_state *, long),
-		void (*flush_structure_indices)(long, behavior_state *),
-		void (*flush_firing_position_indices)(long, behavior_state *, bool),
-		void (*behavior_debug)(long, behavior_state *));
+		long wait_ticks);
 
 	long (*joint_activate)(long, behavior_state *);
 	void (*joint_deactivate)(long, behavior_state *, joint_state_datum *);
@@ -201,7 +175,7 @@ public:
 	short (*select_actors)(long, long, behavior_state *, ai_information_data *);
 	short min_participants;
 	short max_participants;
-	real wait_seconds;
+	long wait_ticks;
 };
 
 class Joint_mutex_group :
@@ -213,7 +187,7 @@ public:
 		long condition_flags,
 		short (*get_desire)(long),
 		short (*next)(long, behavior_state *, behavior_state *),
-		long (*activate)(long, behavior_state *),
+		bool (*activate)(long, behavior_state *, joint_state_datum *),
 		void (*deactivate)(long, behavior_state *, joint_state_datum *),
 		short parent,
 		short (*decide)(long, short, behavior_state *, joint_state_datum *),
@@ -222,37 +196,15 @@ public:
 		short (*select_actors)(long, long, behavior_state *, ai_information_data *),
 		short min,
 		short max,
-		real wait_seconds);
+		long wait_ticks);
 
-	Joint_mutex_group(
-		short index,
-		long condition_flags,
-		short (*get_desire)(long),
-		short (*next)(long, behavior_state *, behavior_state *),
-		long (*activate)(long, behavior_state *),
-		void (*deactivate)(long, behavior_state *, joint_state_datum *),
-		short parent,
-		short (*decide)(long, short, behavior_state *, joint_state_datum *),
-		short num_children,
-		child_entry *children,
-		short (*select_actors)(long, long, behavior_state *, ai_information_data *),
-		short min,
-		short max,
-		real wait_seconds,
-		void (*flush_actor)(long, behavior_state *, long),
-		void (*flush_prop)(long, behavior_state *, long),
-		void (*flush_object)(long, behavior_state *, long),
-		void (*flush_structure_indices)(long, behavior_state *),
-		void (*flush_firing_position_indices)(long, behavior_state *, bool),
-		void (*behavior_debug)(long, behavior_state *));
-
-	long (*joint_activate)(long, behavior_state *);
+	bool (*joint_activate)(long, behavior_state *, joint_state_datum *);
 	void (*joint_deactivate)(long, behavior_state *, joint_state_datum *);
 	short (*joint_decide)(long, short, behavior_state *, joint_state_datum *);
 	short (*select_actors)(long, long, behavior_state *, ai_information_data *);
 	short min_participants;
 	short max_participants;
-	real wait_seconds;
+	long wait_ticks;
 };
 
 struct joint_state_iterator
@@ -268,29 +220,10 @@ struct joint_invitation_iterator
 	short behavior_index;
 };
 
-/* ---------- prototypes */
+/* ---------- prototypes/JOINT_BEHAVIOR.CPP */
 
-bool actor_invited(long actor_index, short behavior_index);
-long joint_new(long actor_index, behavior_state *data);
-bool joint_accept(long actor_index, short invitation_index, behavior_state *data);
-void joint_invitation_iterator_new(long actor_index, short behavior_index, joint_invitation_iterator *iterator);
-invitation_data *joint_invitation_iterator_next(joint_invitation_iterator *iterator);
-bool invite_actor(long actor_index, long invited_actor_index, long jindex, short priority, real grade);
-void joint_state_iterator_new(joint_state_iterator *iterator);
-joint_state_datum *joint_state_iterator_next(joint_state_iterator *iterator);
-void joint_withdraw(long actor_index, behavior_state *data);
-void joint_submit_invitation(long actor_index, invitation_data *invitation);
-
-/* ---------- globals */
-
-extern s_data_array *joint_data;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-struct invitation_data;
-
-bool joint_state_update(long, behavior_state *, joint_state_datum *);
-long joint_behavior_activate_helper(long, behavior_state *);
+bool joint_state_update(long actor_index, behavior_state *data, joint_state_datum *jstate);
+long joint_behavior_activate_helper(long actor_index, behavior_state *data);
 bool joint_primitive_behavior_activate(long actor_index, behavior_state *data);
 void joint_primitive_behavior_deactivate(long actor_index, behavior_state *data);
 bool joint_primitive_behavior_perform(long actor_index, behavior_state *data);
@@ -299,11 +232,24 @@ void joint_primitive_behavior_control(long actor_index, behavior_state *data);
 bool joint_mutex_group_activate(long actor_index, behavior_state *data);
 void joint_mutex_group_deactivate(long actor_index, behavior_state *data);
 short joint_mutex_group_decide(long actor_index, short layer, behavior_state *new_data);
-bool clump_allow_group_behavior(long clump_index, short behavior_index);
 short find_invitation_index(long actor_index, long jindex);
 short find_empty_invitation_index(long actor_index, short priority);
+bool invite_actor(long actor_index, long invited_actor_index, long jindex, short priority, real grade);
+void joint_submit_invitation(long actor_index, invitation_data *invitation);
 void joint_submit_invitation_all(long inviting_actor_index, invitation_data *invitation);
-void choose_participants(joint_state_datum *jindex, short min, short max);
+long joint_new(long actor_index, behavior_state *data);
+bool joint_accept(long actor_index, short invitation_index, behavior_state *data);
+void joint_withdraw(long actor_index, behavior_state *data);
+void choose_participants(joint_state_datum *jstate, short min, short max);
 invitation_data *actor_get_invitation(long actor_index, short invitation_index);
+bool actor_invited(long actor_index, short behavior_index);
+void joint_state_iterator_new(joint_state_iterator *iterator);
+joint_state_datum *joint_state_iterator_next(joint_state_iterator *iterator);
+void joint_invitation_iterator_new(long actor_index, short behavior_index, joint_invitation_iterator *iterator);
+invitation_data *joint_invitation_iterator_next(joint_invitation_iterator *iterator);
+
+/* ---------- globals */
+
+extern s_data_array *joint_data;
 
 #endif // __JOINT_BEHAVIOR_H__

@@ -8,6 +8,7 @@
 #include "math/real_math.h"
 #include "memory/data.h"
 #include "scenario/scenario.h"
+#include "tag_files/tag_groups.h"
 
 /* ---------- constants */
 
@@ -32,9 +33,6 @@ enum
 	_ai_atom_fly_by,
 	_ai_atom_fly_to_and_face,
 	_ai_atom_formation,
-	_ai_atom_start_to,
-	_ai_atom_approach,
-	_ai_atom_deploy_turret,
 	_ai_atom_switch,
 	_ai_atom_finished,
 	NUMBER_OF_AI_ATOMS
@@ -105,19 +103,12 @@ enum
 	_obey_simple_jump_bit,
 	_obey_simple_jump_jumped_bit,
 	_obey_simple_jump_targeted_bit,
-	_obey_simple_executing_behavior_bit,
-	_obey_simple_destination_bit
+	_obey_simple_executing_behavior_bit
 };
 
 enum
 {
-	MAXIMUM_JOINT_CS_MEMBERS = 10
-};
-
-enum
-{
-	_cs_point_set_manual_reference_frame_bit = 0,
-	_cs_point_set_turret_deployment_bit
+	MAXIMUM_JOINT_CS_MEMBERS = 6
 };
 
 /* ---------- macros */
@@ -126,7 +117,14 @@ enum
 #define CS_POINT_REF_NEW(set_index, point_index) ((((set_index) & 0xFFFF) << 16) | ((point_index) & 0xFFFF))
 #define CS_POINT_REF_SET_INDEX(point_ref) (((point_ref) >> 16) & 0xFFFF)
 #define CS_POINT_REF_POINT_INDEX(point_ref) ((point_ref) & 0xFFFF)
+#define valid_point_ref(point_ref) ((point_ref) != NONE && CS_POINT_REF_SET_INDEX(point_ref) >= 0 && CS_POINT_REF_POINT_INDEX(point_ref) >= 0)
+
+#define cs_scenario_get_script_data(scenario) TAG_BLOCK_GET_ELEMENT(&(scenario)->cs_script_data, 0, cs_script_data)
+#define cs_get_point_set(set_index) TAG_BLOCK_GET_ELEMENT(&cs_scenario_get_script_data(global_scenario_get())->point_sets, set_index, cs_point_set)
 #define cs_point_get(point_ref) TAG_BLOCK_GET_ELEMENT(&cs_get_point_set(CS_POINT_REF_SET_INDEX(point_ref))->point_data, CS_POINT_REF_POINT_INDEX(point_ref), cs_point)
+
+#define command_script_get(index) DATUM_GET(command_script_data, index, command_script_datum)
+#define joint_command_script_get(index) DATUM_GET(joint_command_script_data, index, joint_command_script_datum)
 
 /* ---------- forward declarations */
 
@@ -170,66 +168,47 @@ struct command_script_datum
 	bool look_at_target;
 	cs_target_specification look_target;
 	bool face_exactly;
-	bool face_lower_weapon;
 	bool aim_at_target;
 	cs_target_specification aim_target;
 	bool crouch;
-	real crouch_speed;
 	bool vehicle_speed_valid;
 	real vehicle_speed;
 	bool turn_urgency_valid;
 	real turn_urgency;
-	bool boosting;
 	bool ignore_obstacles;
 	bool failsafe_pathfinding;
 	bool movement_started;
-	bool moving_after_start_to;
 	bool abort_on_alert;
 	bool abort_on_damage;
-	short abort_on_combat_status;
-	bool abort;
 	bool enable_targeting;
 	bool enable_looking;
 	bool enable_moving;
-	bool enable_dialogue;
-	bool suppress_global_dialogue;
 	short forced_combat_status;
 	bool style_index_valid;
 	long style_index;
 	bool action_pending;
 	long action_animation_impulse;
-	long animation_mode;
+	short action_communication_type;
 	bool grenade_throw_depress_trigger;
 	bool grenade_throw_started;
 	short grenade_throw_trajectory_type;
 	real_point3d grenade_target;
-	bool approach_pending;
-	long approach_object_index;
-	real approach_distance_sq;
-	real approach_max_distance_sq;
-	real approach_follow_distance_sq;
-	real_point3d approach_anchor;
-	bool approach_blocking;
-	bool approach_within_range;
 };
 
 struct joint_command_script_member
 {
 	long actor_index;
 	long cs_index;
-	short role_index;
 };
 
 struct joint_command_script_datum
 {
 	s_datum_header header;
 	long script_index;
-	short scene_index;
 	short member_count;
 	long thread_index;
 	joint_command_script_member members[MAXIMUM_JOINT_CS_MEMBERS];
 	short active_member;
-	bool unknown8A;
 };
 
 struct cs_point
@@ -243,10 +222,9 @@ struct cs_point
 struct cs_point_set
 {
 	char name[32];
+	long pad20[12];
 	tag_block point_data;
-	short manual_bsp_index;
-	short manual_reference_frame;
-	unsigned long flags;
+	long pad5C[12];
 };
 
 struct cs_script_data
@@ -262,39 +240,37 @@ struct command_script_globals
 	long cs_index;
 };
 
-/* ---------- prototypes */
+/* ---------- prototypes/CL_ENGINE.CPP */
 
-void cs_actor_update(long actor_index);
-void cs_apply_persistent_state(long actor_index);
-void cs_remove_all(long actor_index);
 void cs_initialize(void);
-void cs_dispose(void);
 void cs_initialize_for_new_map(void);
+void cs_create_for_new_map(void);
+void cs_dispose(void);
 void cs_dispose_from_old_map(void);
-void cs_atom_string(long cs_index, char *buffer, short buffer_size);
 long cs_attach_command_script(long actor_index, short script_index, long thread_index);
 long cs_attach_command_script(long actor_index, short script_index);
 long cs_stack_command_script(long actor_index, short script_index, long thread_index);
 long cs_stack_command_script(long actor_index, short script_index);
+long cs_queue_command_script(long actor_index, short script_index, long thread_index);
 long cs_queue_command_script(long actor_index, short script_index);
-bool cs_attach_joint_command_script(short, long *, short);
+bool cs_attach_joint_command_script(short script_index, long *actor_indices, short actor_count);
 bool cs_transfer(long cs_index, short transfer_mode, long from_actor_index, long to_actor_index);
 bool cs_joint_switch(long joint_cs_index, short member_index);
-cs_point_set *cs_get_point_set(long index);
-void cs_actor_interrupt_command_script(long actor_index, long cs_index);
-short cs_actor_execute_command_script(long actor_index, long cs_index, short *new_behavior, behavior_state *new_state_data);
-
-/* ---------- globals */
-
-extern s_data_array *command_script_data;
-extern s_data_array *joint_command_script_data;
-extern command_script_globals cs_globals;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-void cs_create_for_new_map(void);
 void cs_remove_joint_command_script(long joint_cs_index);
 void cs_remove_from_joint_cs(long joint_cs_index, long actor_index);
 void cs_remove_command_script(long actor_index, long cs_index);
+void cs_remove_all(long actor_index);
+void cs_actor_update(long actor_index);
+short cs_actor_execute_command_script(long actor_index, long cs_index, short *new_behavior, behavior_state *new_state_data);
+void cs_actor_interrupt_command_script(long actor_index, long cs_index);
+void cs_apply_persistent_state(long actor_index);
+void cs_atom_string(long cs_index, char *buffer, short buffer_size);
+
+/* ---------- globals */
+
+extern char *g_atom_names[NUMBER_OF_AI_ATOMS];
+extern s_data_array *command_script_data;
+extern s_data_array *joint_command_script_data;
+extern command_script_globals cs_globals;
 
 #endif // __CL_ENGINE_H__

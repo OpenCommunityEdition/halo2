@@ -79,54 +79,55 @@ void block_node_information_factory::create_instance_and_populate_hierarchy(hier
 {
 	unsigned long block_view_types = view_types & this->view_types;
 
-	if (!(block_view_types & BLOCK_NODE_VIEW_TYPES_MASK))
+	if (block_view_types & BLOCK_NODE_VIEW_TYPES_MASK)
+	{
+		match_assert(THIS_FILE, 118, block_extractor_factory);
+		match_assert(THIS_FILE, 119, parent_facade);
+
+		bool filtered = ((view_types & FLAG(_block_node_view_type_in_folder)) && !(block_view_types & FLAG(_block_node_view_type_folders))) ||
+			(block_view_types & FLAG(_block_node_view_type_always_filtered));
+
+		view_types &= ~(FLAG(_block_node_view_type_in_folder) | FLAG(_block_node_view_type_always_filtered));
+
+		block_field_extractor_base *extractor = filtered ?
+			static_cast<block_field_extractor_base *>(filtered_extractor_factory.create(parent_facade->get_field_extractor())) :
+			block_extractor_factory->create(parent_facade->get_field_extractor());
+
+		generic_node_information_facade *node_info = new generic_node_information_facade(
+			node_information_instance_data()
+				.set_extractor(extractor)
+				.set_user_interface(user_interface)
+				.set_visual_info(visual_info),
+			has_block_constant_data ? block_constant_data : node_information_constant_data(*this));
+
+		match_assert(THIS_FILE, 139, node_info);
+		match_assert(THIS_FILE, 140, !associated_node->node_info.get());
+
+		populate_new_node_info(node_info);
+		associated_node->node_info.reset(node_info);
+
+		if (block_view_types & FLAG(_block_node_view_type_list))
+		{
+			associated_node->items.push_back(new block_list_view_node(associated_node, extractor));
+			view_types &= ~(FLAG(_block_node_view_type_list) | FLAG(0));
+		}
+
+		if (block_view_types & FLAG(_block_node_view_type_folders))
+		{
+			associated_node->items.push_back(new c_block_filter_container_node(associated_node, extractor, this));
+			view_types &= ~(FLAG(_block_node_view_type_folders) | FLAG(_block_node_view_type_in_folder) | FLAG(0));
+		}
+
+		if (block_view_types & FLAG(_block_node_view_type_tree))
+		{
+			associated_node->items.push_back(new block_tree_view_node(associated_node, extractor, this));
+			view_types &= ~(FLAG(_block_node_view_type_tree) | FLAG(0));
+		}
+
+		generic_node_information_factory::create_hierarchy_node_views(associated_node, view_types);
+	}
+	else
 	{
 		generic_node_information_factory::create_instance_and_populate_hierarchy(associated_node, parent_facade, view_types);
-		return;
 	}
-
-	match_assert(THIS_FILE, 118, block_extractor_factory);
-	match_assert(THIS_FILE, 119, parent_facade);
-
-	bool filtered = ((view_types & FLAG(_block_node_view_type_in_folder)) && !(block_view_types & FLAG(_block_node_view_type_folders))) ||
-		(block_view_types & FLAG(_block_node_view_type_always_filtered));
-
-	view_types &= ~(FLAG(_block_node_view_type_in_folder) | FLAG(_block_node_view_type_always_filtered));
-
-	block_field_extractor_base *extractor = filtered ?
-		static_cast<block_field_extractor_base *>(filtered_extractor_factory.create(parent_facade->get_field_extractor())) :
-		block_extractor_factory->create(parent_facade->get_field_extractor());
-
-	generic_node_information_facade *node_info = new generic_node_information_facade(
-		node_information_instance_data()
-			.set_extractor(extractor)
-			.set_user_interface(user_interface)
-			.set_visual_info(visual_info),
-		has_block_constant_data ? block_constant_data : node_information_constant_data(*this));
-
-	match_assert(THIS_FILE, 139, node_info);
-	match_assert(THIS_FILE, 140, !associated_node->node_info.get());
-
-	populate_new_node_info(node_info);
-	associated_node->node_info.reset(node_info);
-
-	if (block_view_types & FLAG(_block_node_view_type_list))
-	{
-		associated_node->items.push_back(new block_list_view_node(associated_node, extractor));
-		view_types &= ~(FLAG(_block_node_view_type_list) | FLAG(0));
-	}
-
-	if (block_view_types & FLAG(_block_node_view_type_folders))
-	{
-		associated_node->items.push_back(new c_block_filter_container_node(associated_node, extractor, this));
-		view_types &= ~(FLAG(_block_node_view_type_folders) | FLAG(_block_node_view_type_in_folder) | FLAG(0));
-	}
-
-	if (block_view_types & FLAG(_block_node_view_type_tree))
-	{
-		associated_node->items.push_back(new block_tree_view_node(associated_node, extractor, this));
-		view_types &= ~(FLAG(_block_node_view_type_tree) | FLAG(0));
-	}
-
-	create_hierarchy_node_views(associated_node, view_types);
 }

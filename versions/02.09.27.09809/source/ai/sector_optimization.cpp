@@ -27,7 +27,7 @@
 
 static bool remove_edge(long link_index, long link1, long link2, long link3, long link4);
 static bool fuse_edges(long first_link_index, long last_link_index, long sector_index);
-static bool remove_degenerate_sector(long sector_index);
+bool remove_degenerate_sector(long sector_index);
 static bool surfaces_compatible(long sector_index0, long sector_index1, link_constructor *link);
 static bool sector_removable(pathfinding_data *pf_data, long sector_index);
 static real dot_between(real_point3d *p0, real_point3d *p1, real_point3d *p2);
@@ -811,7 +811,7 @@ static bool remove_degenerate_sectors(bool verbose)
 }
 
 /* Removes a sector that has only two links. */
-static bool remove_degenerate_sector(long sector_index)
+bool remove_degenerate_sector(long sector_index)
 {
 	sector_constructor *sect = sector_constructor_get(sector_index);
 
@@ -1053,7 +1053,8 @@ static bool collapse_t_junction(long link_index, long vertex_index)
 								}
 								else if (end_possible)
 								{
-									link_constructor *previous_link = link_constructor_get(cw_link(end_index, sector_index1));
+									long previous_link_index = cw_link(end_index, sector_index1);
+									link_constructor *previous_link = link_constructor_get(previous_link_index);
 
 									if (previous_link->sectors[0] == sector_index1)
 									{

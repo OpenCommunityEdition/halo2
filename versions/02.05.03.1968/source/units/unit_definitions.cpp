@@ -1,10 +1,15 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "camera/camera_track_definitions.h"
 #include "camera/observer.h"
 #include "cseries/cseries_errors.h"
+#include "effects/effect_definitions.h"
 #include "game/game.h"
 #include "game/game_time.h"
+#include "interface/hud_definitions.h"
+#include "interface/unit_hud_interface_definition.h"
+#include "items/equipment_definitions.h"
 #include "items/weapon_definitions.h"
 #include "math/real_math.h"
 #include "models/model_definitions.h"
@@ -32,13 +37,8 @@ static bool unit_postprocess(long tag_index, bool for_editing);
 /* ---------- globals */
 
 extern enum_definition ai_sound_volume_enum;
-extern enum_definition global_grenade_type_enum;
-extern enum_definition global_hud_blip_type_definition;
 extern tag_reference_definition global_actor_variant_reference;
-extern tag_reference_definition global_camera_track_reference;
 extern tag_reference_definition global_damage_reference;
-extern tag_reference_definition global_effect_reference;
-extern tag_reference_definition global_unit_hud_interface_reference;
 
 static char const *unit_camera_track_names[MAXIMUM_NUMBER_OF_UNIT_CAMERA_TRACKS] =
 {

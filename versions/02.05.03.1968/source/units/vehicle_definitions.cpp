@@ -1,7 +1,10 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "effects/effect_definitions.h"
+#include "effects/material_effect_definitions.h"
 #include "math/real_math.h"
+#include "sound/sound_definitions.h"
 #include "tag_files/tag_groups.h"
 #include "units/vehicle_definitions.h"
 
@@ -10,10 +13,6 @@
 static byte vehicle_postprocess(long tag_index, vehicle_definition *definition, byte for_editing);
 
 /* ---------- globals */
-
-extern tag_reference_definition global_effect_reference;
-extern tag_reference_definition global_material_effects_reference;
-extern tag_reference_definition global_sound_reference;
 
 TAG_FLAGS(vehicle_flags, k_vehicle_definition_flags_count)
 {

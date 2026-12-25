@@ -2,6 +2,7 @@
 
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
+#include "effects/material_effect_definitions.h"
 #include "game/game_time.h"
 #include "math/real_math.h"
 #include "models/model_definitions.h"
@@ -20,7 +21,6 @@ static bool biped_postprocess(long tag_index, bool for_editing);
 /* ---------- globals */
 
 extern tag_reference_definition global_damage_reference;
-extern tag_reference_definition global_material_effects_reference;
 
 TAG_BLOCK(contact_point_block, NUMBER_OF_CONTACT_POINTS, sizeof(biped_contact_point), NULL, format_biped_contact_point, NULL)
 {

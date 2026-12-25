@@ -28,8 +28,7 @@ __int64 tag_remote_command_get_block_offset(block_information* block_info)
 		tag_block* parent_block = block_info->get_parent_block();
 		long parent_element_index = parent_info ? parent_info->get_element() : 0;
 
-		offset += tag_remote_command_get_block_offset(parent_info);
-		offset += parent_block->definition->current_field_set->element_size;
+		offset += tag_remote_command_get_block_offset(parent_info) + parent_block->definition->current_field_set->element_size;
 
 		c_tag_field_scanner block_scanner(parent_block->definition->current_field_set->field_ptr, tag_block_get_element(parent_block, parent_element_index));
 

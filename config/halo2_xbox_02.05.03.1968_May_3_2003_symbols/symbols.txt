@@ -2053,3 +2053,9 @@ _game_globals = 0x00AEE4A4 game.obj size:0x4
 _IDirect3DDevice8_SetVertexData4f@24 = 0x0012FE90 render_submit.obj
 ?render_submit_environment@@YAXJ@Z = 0x0012FEC0 render_submit.obj
 ?render_submit_transparent_environment_draw@@YAXPAE@Z = 0x00130210 render_submit.obj
+
+# render_submit.obj
+?geometry_type_names@@3PAPBDA = 0x007EA4B8 render_submit.obj size:0x18
+?profile_section_render_submit_models@?1??render_submit_models@@YAXJ@Z@4Uprofile_section@@A = 0x007EA4D0 render_submit.obj size:0x5F8
+?warn@?CC@??render_submit_model@@YAXJJ@Z@4_NA = 0x007EAAC8 render_submit.obj size:0x1
+?profile_section_render_submit_environment@?1??render_submit_environment@@YAXJ@Z@4Uprofile_section@@A = 0x007EAAD0 render_submit.obj size:0x5F8

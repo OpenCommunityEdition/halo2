@@ -95,16 +95,16 @@ void render_submit_dynamic_geometry(long scene_type, long shader_index, long glo
 {
 	long pass_count = 1;
 	c_rasterizer_primitive_list *primitive_list = c_rasterizer_primitive_list::get_by_scene_type(scene_type);
-	long pass_index;
+	long pass;
 
 	match_assert(THIS_FILE, 63, primitive_list!=NULL);
 
-	pass_index = 0;
+	pass = 0;
 	while (pass_count)
 	{
-		primitive_list->add_primitive(shader_index, global_lighting_model_index, rasterize, user_data, pass_index);
+		primitive_list->add_primitive(shader_index, global_lighting_model_index, rasterize, user_data, pass);
 		pass_count--;
-		pass_index++;
+		pass++;
 	}
 }
 
@@ -221,23 +221,23 @@ static void render_submit_model(long scene_type, long rendered_model_index)
 {
 	u_render_submit_model_part model_part;
 	s_rasterizer_model *model;
-	render_model_definition *render_model;
+	render_model_definition *definition;
 
 	model_part.rendered_model_index = rendered_model_index;
 	model = rendered_model_get_rasterizer_model(rendered_model_index);
-	render_model = render_model_definition_get(model->render_model_index);
+	definition = render_model_definition_get(model->render_model_index);
 	model->diameter_in_pixels = render_projection_sphere_diameter_in_pixels(&render.projection, &model->object_node_matrices->position, 1.0f);
 
 	match_assert(THIS_FILE, 330, model->object_node_matrices);
 
 	render_submit_profile_increment(scene_type, _render_submit_geometry_type_models, _render_submit_attribute_count);
 
-	for (long region_index = 0; region_index < render_model->regions.count; region_index++)
+	for (long region_index = 0; region_index < definition->regions.count; region_index++)
 	{
 		model_part.region_index = region_index;
 		model_part.section_index = model->region_section_indices[region_index];
 
-		render_model_section *section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, model_part.section_index, render_model_section);
+		render_model_section *section = TAG_BLOCK_GET_ELEMENT(&definition->sections, model_part.section_index, render_model_section);
 
 		if (section->section_info.total_vertex_count > 0 && section->section_info.total_triangle_count > 0 && section->section_info.total_part_count > 0)
 		{
@@ -248,7 +248,7 @@ static void render_submit_model(long scene_type, long rendered_model_index)
 				model_part.part_index = part_index;
 
 				geometry_part *part = TAG_BLOCK_GET_ELEMENT(&section_data->section.parts, part_index, geometry_part);
-				geometry_material *material = TAG_BLOCK_GET_ELEMENT(&render_model->materials, part->material_index, geometry_material);
+				geometry_material *material = TAG_BLOCK_GET_ELEMENT(&definition->materials, part->material_index, geometry_material);
 
 				if (!geometry_part_type_is_shadow_only(part->type))
 				{
@@ -286,20 +286,22 @@ static void render_submit_model(long scene_type, long rendered_model_index)
 
 								if (node)
 								{
-									s_model_skinning *skinning = NULL;
-									skinning = rasterizer_model_get_skinning(model);
-									s_model_skinning_matrix const *node_matrix = model_skinning_get_node_matrix(skinning, section->rigid_node_index, NULL);
-									s_rasterizer_transparent_geometry_node_data *node_data = (s_rasterizer_transparent_geometry_node_data *)node->render_func_data;
-									real_point3d centroid;
+									s_rasterizer_transparent_geometry_node_data *node_data;
+									s_model_skinning_matrix const *node_matrix;
+									real_point3d center_point;
 									real_vector3d vector;
+									s_model_skinning *skinning = NULL;
 
-									centroid.x = node_matrix->x.l;
-									centroid.y = node_matrix->y.l;
-									centroid.z = node_matrix->z.l;
+									skinning = rasterizer_model_get_skinning(model);
+									node_matrix = model_skinning_get_node_matrix(skinning, section->rigid_node_index, NULL);
+									node_data = (s_rasterizer_transparent_geometry_node_data *)node->render_func_data;
+									center_point.x = node_matrix->x.l;
+									center_point.y = node_matrix->y.l;
+									center_point.z = node_matrix->z.l;
 
 									match_assert(THIS_FILE, 426, sizeof(s_rasterizer_transparent_geometry_node_data)<=k_rasterizer_transparent_node_data_size);
 
-									vector_from_points3d(&global_window_parameters.camera.position, &centroid, &vector);
+									vector_from_points3d(&global_window_parameters.camera.position, &center_point, &vector);
 
 									node_data->section = section;
 									node_data->section_data = section_data;
@@ -311,7 +313,7 @@ static void render_submit_model(long scene_type, long rendered_model_index)
 									node->sort_order = 0;
 									node->render_func = render_submit_transparent_geometry_draw;
 									node->z_sort = -dot_product3d(&global_window_parameters.camera.forward, &vector);
-									node->centroid = centroid;
+									node->centroid = center_point;
 								}
 							}
 						}
@@ -324,19 +326,18 @@ static void render_submit_model(long scene_type, long rendered_model_index)
 
 static void render_submit_transparent_geometry_draw(byte *user_data)
 {
+	s_shader_setup_data setup_result;
 	s_rasterizer_transparent_geometry_node_data *data = (s_rasterizer_transparent_geometry_node_data *)user_data;
 	geometry_part *part = TAG_BLOCK_GET_ELEMENT(&data->section_data->section.parts, data->part_index, geometry_part);
-	render_model_definition *render_model = render_model_definition_get(data->model->render_model_index);
-	geometry_material *material = TAG_BLOCK_GET_ELEMENT(&render_model->materials, part->material_index, geometry_material);
+	render_model_definition *definition = render_model_definition_get(data->model->render_model_index);
+	geometry_material *material = TAG_BLOCK_GET_ELEMENT(&definition->materials, part->material_index, geometry_material);
 
 	match_assert(THIS_FILE, 253, part->type==_geometry_part_type_transparent);
 
-	long global_lighting_model_index = shader_setup_get_global_lighting_model_index(material->shader.index, global_lighting_model);
+	long index = shader_setup_get_global_lighting_model_index(material->shader.index, global_lighting_model);
 
-	if (global_lighting_model_index != NONE)
+	if (index != NONE)
 	{
-		s_shader_setup_data setup_data;
-
 		match_assert(THIS_FILE, 258, data->model);
 
 		rasterizer_submit_stipple(data->model->model_alpha / 255.0f);
@@ -346,8 +347,8 @@ static void render_submit_transparent_geometry_draw(byte *user_data)
 		IDirect3DDevice8_SetVertexData4f(global_d3d_device, 13, data->node_matrix.y.i, data->node_matrix.y.j, data->node_matrix.y.k, data->node_matrix.y.l);
 		IDirect3DDevice8_SetVertexData4f(global_d3d_device, 14, data->node_matrix.z.i, data->node_matrix.z.j, data->node_matrix.z.k, data->node_matrix.z.l);
 
-		shader_setup(material->shader.index, global_lighting_model_index, _render_layer_transparent, 0, 0, 0.0f, &setup_data);
-		rasterizer_shader_submit(&setup_data);
+		shader_setup(material->shader.index, index, _render_layer_transparent, 0, 0, 0.0f, &setup_result);
+		rasterizer_shader_submit(&setup_result);
 
 		render_submit_profile_increment(_render_submit_profile_type_visible, _render_submit_geometry_type_transparent, _render_submit_attribute_count);
 		render_submit_profile_increment(_render_submit_profile_type_visible, _render_submit_geometry_type_transparent, _render_submit_attribute_primitives);
@@ -377,20 +378,20 @@ static void render_submit_environment(long scene_type)
 		{
 			s_render_structure_material_strip *strip = &built_geometry->material_strips[strip_index];
 			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, strip->cluster_index, structure_cluster);
-			structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(cluster);
-			geometry_part *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.parts, strip->part_index, geometry_part);
-			real_point3d nearest_point;
+			structure_cluster_data const *data = structure_bsp_cluster_get_cached_data(cluster);
+			geometry_part *geometry_part = TAG_BLOCK_GET_ELEMENT(&data->section.parts, strip->part_index, struct geometry_part);
+			real_point3d point;
 
-			rectangle3d_compute_nearest_point(&cluster->bounds, &render.camera.position, &nearest_point);
-			built_geometry->diameter_in_pixels = render_projection_sphere_diameter_in_pixels(&render.projection, &nearest_point, 1.0f);
+			rectangle3d_compute_nearest_point(&cluster->bounds, &render.camera.position, &point);
+			built_geometry->diameter_in_pixels = render_projection_sphere_diameter_in_pixels(&render.projection, &point, 1.0f);
 
-			if (!geometry_part_type_is_shadow_only(part->type))
+			if (!geometry_part_type_is_shadow_only(geometry_part->type))
 			{
-				geometry_material *material = TAG_BLOCK_GET_ELEMENT(&structure->materials, part->material_index, geometry_material);
+				geometry_material *material = TAG_BLOCK_GET_ELEMENT(&structure->materials, geometry_part->material_index, geometry_material);
 
 				if (material->shader.index != NONE)
 				{
-					if (!geometry_part_type_is_transparent(part->type))
+					if (!geometry_part_type_is_transparent(geometry_part->type))
 					{
 						render_submit_profile_increment(scene_type, _render_submit_geometry_type_environment, _render_submit_attribute_primitives);
 						render_submit_dynamic_geometry(scene_type, material->shader.index, global_lighting_model, rasterize_environment_strip, (long)strip);
@@ -416,7 +417,7 @@ static void render_submit_environment(long scene_type)
 
 									match_assert(THIS_FILE, 529, sizeof(s_rasterizer_transparent_environment_node_data)<=k_rasterizer_transparent_node_data_size);
 
-									vector_from_points3d(&global_window_parameters.camera.position, &part->position, &vector);
+									vector_from_points3d(&global_window_parameters.camera.position, &geometry_part->position, &vector);
 
 									node_data->shader_index = material->shader.index;
 									node_data->strip = strip;
@@ -425,7 +426,7 @@ static void render_submit_environment(long scene_type)
 									node->sort_order = 0;
 									node->render_func = render_submit_transparent_environment_draw;
 									node->z_sort = -dot_product3d(&global_window_parameters.camera.forward, &vector);
-									node->centroid = part->position;
+									node->centroid = geometry_part->position;
 								}
 							}
 						}

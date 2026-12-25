@@ -15,6 +15,7 @@ struct s_shader_runtime_constant;
 
 /* ---------- prototypes */
 
+bool shader_transparency_from_path(char const *path);
 s_shader_parameter const *shader_get_parameter_by_name(tag_block const *shader_parameter_block, long parameter_type, string_id parameter_name);
 s_shader_template_parameter const *shader_template_get_default_parameter_by_name(long shader_template_index, long parameter_type, string_id parameter_name);
 void const *shader_get_parameter_address_by_name(tag_block const *shader_parameter_block, long shader_template_index, long parameter_type, string_id parameter_name);

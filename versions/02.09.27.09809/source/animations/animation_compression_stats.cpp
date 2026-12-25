@@ -330,7 +330,6 @@ static void write_static_data(c_model_animation_graph const *graph, c_model_anim
 
 		animation->get_local_animation_data(&animation_data);
 		g_settings.data_header = (s_animation_codec_header const *)animation_data.get_default_data();
-		orientation = *global_identity_orientation;
 		g_settings.frame_index_a = 0;
 		g_settings.frame_index_b = 0;
 		g_settings.subframe_time = 0.0f;

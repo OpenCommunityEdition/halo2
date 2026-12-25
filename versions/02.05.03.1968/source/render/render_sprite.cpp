@@ -554,7 +554,7 @@ void build_sprite_rotational(build_sprite_data *data, unsigned long flags, short
 	real_euler_angles3d incident_angles;
 	real_vector3d const *origin_vector;
 	real sprite_epsilon = 0.05f;
-	real blend;
+	real sideways_fraction;
 
 	match_assert(THIS_FILE, 821, data);
 	match_assert(THIS_FILE, 822, untransformed_origin);
@@ -568,20 +568,20 @@ void build_sprite_rotational(build_sprite_data *data, unsigned long flags, short
 	build_sprite_transform_origin_and_direction(data, flags & FLAG(_build_sprite_rotational_viewer_space_bit), untransformed_origin, untransformed_axis_of_rotation, &origin, &axis_of_rotation, &worldspace_axis_of_rotation);
 	origin_vector = (real_vector3d const *)&origin;
 	incident_angles.pitch = angle_between_vectors3d(origin_vector, &axis_of_rotation) - (_pi / 2.0f);
-	blend = incident_angles.pitch * incident_angles.pitch / ((_pi / 2.0f) * (_pi / 2.0f));
-	blend = PIN(blend, 0.0f, 1.0f);
+	sideways_fraction = incident_angles.pitch * incident_angles.pitch / ((_pi / 2.0f) * (_pi / 2.0f));
+	sideways_fraction = PIN(sideways_fraction, 0.0f, 1.0f);
 
-	if (blend > sprite_epsilon)
+	if (sideways_fraction > sprite_epsilon)
 	{
 		unsigned long viewer_flags = FLAG(_build_sprite_viewer_space_bit);
 		short sprite_count = (short)TAG_BLOCK_GET_ELEMENT(&bitmap_group_get(data->bitmap_group_index)->sequences, first_sequence_index + 1, bitmap_group_sequence)->sprites.count;
 		short sprite;
-		real sprite_angle;
+		real out_rotation;
 
 		if (TEST_FLAG(flags, _build_sprite_rotational_sideways_rotation_animates_bit))
 		{
 			sprite = (short)(sprite_index + fmod(sprite_count * rotation * one_over_full_circle + 0.5f, sprite_count));
-			sprite_angle = 0.0f;
+			out_rotation = 0.0f;
 
 			if (incident_angles.pitch < 0.0f)
 			{
@@ -591,7 +591,7 @@ void build_sprite_rotational(build_sprite_data *data, unsigned long flags, short
 		else
 		{
 			sprite = sprite_index;
-			sprite_angle = rotation;
+			out_rotation = rotation;
 
 			if (incident_angles.pitch < 0.0f)
 			{
@@ -599,16 +599,16 @@ void build_sprite_rotational(build_sprite_data *data, unsigned long flags, short
 			}
 		}
 
-		build_sprite(data, _build_sprite_normal, first_sequence_index + 1, sprite, &origin, NULL, sprite_angle, scale, color, blend * fade, viewer_flags);
+		build_sprite(data, _build_sprite_normal, first_sequence_index + 1, sprite, &origin, NULL, out_rotation, scale, color, sideways_fraction * fade, viewer_flags);
 	}
 
-	if (1.0f - blend > sprite_epsilon)
+	if (1.0f - sideways_fraction > sprite_epsilon)
 	{
 		unsigned long viewer_flags = FLAG(_build_sprite_viewer_space_bit);
 		short sprite_count = (short)TAG_BLOCK_GET_ELEMENT(&bitmap_group_get(data->bitmap_group_index)->sequences, first_sequence_index, bitmap_group_sequence)->sprites.count;
 		short sprite = (short)fmod(sprite_count * rotation * one_over_full_circle + 0.5f, sprite_count);
 
 		incident_angles.roll = arctangent(axis_of_rotation.j, axis_of_rotation.i);
-		build_sprite(data, _build_sprite_normal, first_sequence_index, sprite, &origin, NULL, incident_angles.roll, scale, color, (1.0f - blend) * fade, viewer_flags);
+		build_sprite(data, _build_sprite_normal, first_sequence_index, sprite, &origin, NULL, incident_angles.roll, scale, color, (1.0f - sideways_fraction) * fade, viewer_flags);
 	}
 }

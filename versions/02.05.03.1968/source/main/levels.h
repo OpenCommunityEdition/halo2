@@ -14,6 +14,21 @@ enum
 	NUMBER_OF_MULTIPLAYER_LEVELS = 8
 };
 
+enum e_campaign_id
+{
+	_campaign_id_none = NONE,
+	_campaign_id_default = 1
+};
+
+/* The other ids come from the scenarios. */
+enum e_map_id
+{
+	_map_id_use_scenario_path = -2,
+	_map_id_none = NONE,
+	_map_id_first = 1,
+	_map_id_first_coop = 105
+};
+
 /* ---------- prototypes */
 
 char const *campaign_level_number_to_path(long level_number);

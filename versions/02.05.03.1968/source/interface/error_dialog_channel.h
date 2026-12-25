@@ -6,6 +6,21 @@
 
 #include "interface/user_interface_channel.h"
 
+/* ---------- constants */
+
+enum
+{
+	k_maximum_queued_errors = 4
+};
+
+/* ---------- types */
+
+struct s_queued_error
+{
+	long type;
+	long controller_index;
+};
+
 /* ---------- classes */
 
 class c_error_dialog_channel : public c_user_interface_channel
@@ -17,7 +32,7 @@ public:
 	virtual void dispose_from_old_map();
 
 private:
-	byte unknown34[0x20];
+	s_queued_error m_errors[k_maximum_queued_errors];
 };
 
 #endif // __ERROR_DIALOG_CHANNEL_H__

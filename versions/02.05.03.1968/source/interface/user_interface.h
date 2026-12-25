@@ -493,7 +493,7 @@ struct s_user_interface_tag_globals
 	byte unknown138[0xC];
 	tag_block screen_animations;   /* s_widget_animation_definition */
 	tag_block shape_groups;        /* s_shape_group_reference */
-	byte unknown15C[0xC];
+	tag_block gameshell_background_animations;
 	tag_block list_item_skins;     /* tag_reference */
 	byte unknown174[0x144];
 	real overlayed_interface_alpha_modifier;

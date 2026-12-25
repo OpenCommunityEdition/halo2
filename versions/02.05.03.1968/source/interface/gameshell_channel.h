@@ -8,7 +8,7 @@
 
 /* ---------- classes */
 
-/* Remembers the screens that were left, to go back to them. */
+/* Remembers the screens that lead to the one that is shown. */
 class c_gameshell_channel : public c_user_interface_channel
 {
 public:
@@ -29,7 +29,7 @@ public:
 	void pop_widget(s_screen_widget_setup_parameters *parameters);
 	void dispose_widget_stack();
 
-protected:
+private:
 	s_widget_stack_node *m_widget_stack;
 };
 

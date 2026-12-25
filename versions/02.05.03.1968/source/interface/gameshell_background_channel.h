@@ -12,12 +12,12 @@
 enum
 {
 	k_maximum_gameshell_background_animations = 32,
-	k_maximum_background_animation_keyframes = 2
+	k_gameshell_background_animation_keyframe_count = 2
 };
 
 /* ---------- classes */
 
-/* The background moves on with every screen that is entered, and back when it is left. */
+/* The background moves with every step into the menus and back again. */
 class c_gameshell_background_channel : public c_user_interface_channel
 {
 public:
@@ -32,10 +32,10 @@ public:
 	s_animation_keyframe_reference *get_gameshell_background_animation_keyframes(short animation_index, long *period_milliseconds, short *direction, short *number_of_keyframes);
 
 private:
-	s_animation_keyframe_reference m_gameshell_background_animation_keyframes[k_maximum_gameshell_background_animations][k_maximum_background_animation_keyframes];
+	s_animation_keyframe_reference m_gameshell_background_animation_keyframes[k_maximum_gameshell_background_animations][k_gameshell_background_animation_keyframe_count];
 	long m_gameshell_background_animation_period_milliseconds[k_maximum_gameshell_background_animations];
-	long m_direction;
-	long m_gameshell_background_frame;
+	long m_gameshell_background_animation_direction;
+	long m_gameshell_depth;
 };
 
 #endif // __GAMESHELL_BACKGROUND_CHANNEL_H__

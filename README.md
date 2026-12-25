@@ -44,6 +44,17 @@ project does not link a playable game yet.
 ## Progress
 
 <!-- progress: written by `ninja readme`, do not edit -->
+| Program | Code matched | | Functions | Files complete |
+|---|---|--:|--:|--:|
+| 02.09.15.09656, Sep 15 2004, "symbols" configuration | `████████████████████` | **100.000%** | 26,951 / 26,951 | 800 / 800 |
+| 02.05.03.1968, May 3 2003, "symbols" configuration | `████████████████████` | **100.000%** | 10,731 / 10,731 | 504 / 504 |
+| 02.05.03.1968, May 3 2003, tool.exe | `███████████████████░` | **99.574%** | 14,067 / 14,071 | 646 / 652 |
+| 02.09.15.09656, Sep 15 2004, "profile" configuration | `████████████████████` | **100.000%** | 19,288 / 19,288 | 787 / 787 |
+| 02.09.27.09809, Sep 27 2004, "profile" configuration | `████████████████████` | **100.000%** | 19,368 / 19,368 | 788 / 788 |
+| 02.05.03.1968, May 3 2003, guerilla.exe | `████████████████░░░░` | **83.945%** | 12,276 / 15,191 | 586 / 712 |
+| 02.05.03.1968, May 3 2003, blam.exe | `██████████████████░░` | **94.461%** | 13,651 / 14,313 | 420 / 563 |
+| 02.05.03.1968, May 3 2003, sapien.exe | `████████████████░░░░` | **81.832%** | 13,247 / 17,015 | 516 / 698 |
+
 ### 02.09.15.09656, Sep 15 2004, "symbols" configuration (unoptimized, with asserts)
 
 **100.000%** of the code matches: 26,951 of 26,951 functions, 800 of 800 files complete.

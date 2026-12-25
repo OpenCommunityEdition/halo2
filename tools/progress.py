@@ -85,13 +85,23 @@ def markdown(name, overall, folders):
     return "\n".join(lines + ["", "</details>"])
 
 
+def overview(text):
+    """A table with one line for each program, from the sections that markdown() wrote."""
+    rows = re.findall(r"^### (.+)\n\n\*\*([\d.]+)%\*\* of the code matches: ([\d,]+) of ([\d,]+) functions, ([\d,]+) of ([\d,]+) files", text, re.M)
+    lines = ["| Program | Code matched | | Functions | Files complete |", "|---|---|--:|--:|--:|"]
+    for name, percent, functions, all_functions, files, all_files in rows:
+        blocks = int(float(percent) / 5)
+        lines.append(f"| {name.split(' (')[0]} | `{'█' * blocks}{'░' * (20 - blocks)}` | **{percent}%** | {functions} / {all_functions} | {files} / {all_files} |")
+    return "\n".join(lines)
+
+
 def update_readme(path, text, percent):
     readme = path.read_text(encoding="utf-8")
     if readme.count(START) != 1 or readme.count(END) != 1:
         raise SystemExit(f"{path}: expected one `{START}` and one `{END}`")
     before, rest = readme.split(START)
     after = rest.split(END)[1]
-    updated = f"{before}{START}\n{text}\n{END}{after}"
+    updated = f"{before}{START}\n{overview(text)}\n\n{text}\n{END}{after}"
     updated = re.sub(r"(badge/Matched-)[^-]*-", lambda m: f"{m[1]}{percent.replace('%', '%25')}-", updated)
     if updated != readme:
         path.write_text(updated, encoding="utf-8", newline="\n")

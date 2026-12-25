@@ -155,7 +155,7 @@ BOOL tag_view_interface::create_children_recursive(field_information* first_fiel
 
 CRect tag_view_interface::get_field_dialog_rect_recursive(field_dialog* first_field_dialog, CWnd* window)
 {
-	CRect bounds(0, 0, 0, 0);
+	CRect bounds(CPoint(0, 0), CSize(0, 0));
 
 	for (field_dialog* dialog = first_field_dialog; dialog; dialog = dialog->m_next_field_dialog)
 	{
@@ -208,7 +208,7 @@ void tag_view_interface::on_child_size_change(field_dialog* child, const CSize& 
 
 void tag_view::resize_self_on_child_size_change(const CSize& old_size, const CSize& new_size)
 {
-	SetScrollSizes(MM_TEXT, m_totalLog - old_size + new_size);
+	SetScrollSizes(MM_TEXT, GetTotalSize() - old_size + new_size);
 }
 
 void tag_view::OnInitialUpdate()

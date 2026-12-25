@@ -464,7 +464,7 @@ _rasterizer_memory_globals = 0x00B2CDC8 rasterizer_memory.obj size:0x46044
 
 # rasterizer_profile.obj
 _rasterizer_profile_stall_spin_globals = 0x0090D590 rasterizer_profile.obj size:0x78
-_rasterizer_profile_globals = 0x00A2F500 rasterizer_profile.obj size:0x71128
+_rasterizer_profile_globals = 0x0090D608 rasterizer_profile.obj size:0x197830
 
 # rasterizer_swizzle.obj
 _az = 0x00C8F978 rasterizer_swizzle.obj size:0x4
@@ -2465,3 +2465,25 @@ _ai_general_path_build_path_section = 0x00811518 path.obj size:0x5F8
 ?blue@?7??player_active_camo_screen_effect@@YAXJ@Z@4MA = 0x00AEE450 players.obj size:0x4
 ?alpha@?7??player_active_camo_screen_effect@@YAXJ@Z@4MA = 0x00AEE454 players.obj size:0x4
 ?fade_function@?7??player_active_camo_screen_effect@@YAXJ@Z@4JA = 0x00AEE458 players.obj size:0x4
+# rasterizer_stipple.obj
+_stipple_patterns = 0x00B73188 rasterizer_stipple.obj size:0x880
+# rasterizer_profile.obj, functions
+?rasterizer_profile_get_shader_index@@YAJJ@Z = 0x0005C5A0 rasterizer_profile.obj
+?rasterizer_profile_compare_shader_tag_indices@@YA_NPBX00@Z = 0x0005CDA0 rasterizer_profile.obj
+?rasterizer_profile_get_index_from_name@@YAJPBD@Z = 0x0005D0D0 rasterizer_profile.obj
+?rasterizer_profile_enabled@@YA_NXZ = 0x0005DD80 rasterizer_profile.obj
+?rasterizer_profile_compare_shader_sort_entries@@YA_NPBX00@Z = 0x0005DF30 rasterizer_profile.obj
+_rasterizer_profile_shader_globals = 0x008FD188 rasterizer_profile.obj size:0x10404
+_rasterizer_profile_warning_count = 0x00AA4E58 rasterizer_profile.obj size:0x4
+_rasterizer_profile_descriptions = 0x007D0C60 rasterizer_profile.obj size:0x4C
+_rasterizer_profile_stall_descriptions = 0x007D0D18 rasterizer_profile.obj size:0x68
+_stipple_bit_order = 0x006FC7E8 rasterizer_stipple.obj size:0x40
+# rasterizer_transparent_geometry.obj
+_rasterizer_transparent_globals = 0x00B2CD78 rasterizer_transparent_geometry.obj size:0x10
+?compare_transparent_nodes@@YA_NFFPBX@Z = 0x000C3300 rasterizer_transparent_geometry.obj
+# rasterizer_globals.obj: sizes, for references into them
+?global_window_parameters@@3Urasterizer_window_begin_parameters@@A = 0x00AA4E70 rasterizer_globals.obj size:0x1C8
+?global_rasterizer_state@@3Urasterizer_state@@A = 0x00AA5038 rasterizer_globals.obj size:0x190
+?global_frame_parameters@@3Urasterizer_frame_begin_parameters@@A = 0x00AA5230 rasterizer_globals.obj size:0x40
+# rasterizer_primitive.obj
+?g_rasterizer_primitives_by_scene_type@c_rasterizer_primitive_list@@0PAV1@A = 0x00B2CC7C rasterizer_primitive.obj size:0x30

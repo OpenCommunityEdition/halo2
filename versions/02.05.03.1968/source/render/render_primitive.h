@@ -86,20 +86,6 @@ public:
 		return &g_render_primitives_by_primitive_list_type[primitive_list_type];
 	}
 
-	static void reset_primitive_list(long collection_type)
-	{
-		if (collection_type == 0)
-		{
-			get_primitive_list_by_type(_render_primitive_list_type_visible)->reset();
-			rasterizer_transparent_geometry_nodes_clear();
-		}
-		else
-		{
-			get_primitive_list_by_type(_render_primitive_list_type_lit)->reset();
-			get_primitive_list_by_type(_render_primitive_list_type_shadow_casting)->reset();
-		}
-	}
-
 	void reset()
 	{
 		m_primitive_count = 0;

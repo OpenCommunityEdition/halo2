@@ -25,8 +25,6 @@ enum
 
 /* ---------- types */
 
-union real_point3d;
-
 typedef void (*rasterizer_transparent_render_func)(byte *data);
 typedef bool (*rasterizer_transparent_build_vertices_proc)(void *vertices, unsigned long size, void *context);
 
@@ -55,22 +53,17 @@ struct s_rasterizer_transparent_dynamic_node_func_data
 
 /* ---------- prototypes */
 
-void rasterizer_transparent_geometry_draw(bool water);
+void rasterizer_transparent_geometry_draw(bool skip);
+void rasterizer_transparent_geometry_draw_unsorted(bool skip);
 void rasterizer_transparent_geometry_stop(void);
 
-/* A name is only wanted when global_rasterizer_state.transparent_node_names_enabled is set. */
-bool rasterizer_submit_transparent_geometry(void (*)(unsigned char *), void *, long, real_point3d const *);
+bool rasterizer_submit_transparent_geometry(rasterizer_transparent_render_func render_func, void *render_func_data, long render_func_data_size, real_point3d const *centroid);
 
 s_rasterizer_transparent_node *rasterizer_transparent_geometry_new_node(void);
-void rasterizer_transparent_geometry_nodes_clear(void);
 bool rasterizer_transparent_geometry_initialize(void);
 void rasterizer_transparent_geometry_begin(void);
 void rasterizer_transparent_geometry_end(void);
 void rasterizer_transparent_geometry_dispose(void);
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-void rasterizer_transparent_geometry_draw_unsorted(bool skip);
 
 /* ---------- inline code */
 

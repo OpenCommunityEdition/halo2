@@ -19,6 +19,7 @@ enum e_rasterizer_profile_mode
 	_rasterizer_profile_mode_none = 0,
 	_rasterizer_profile_mode_overview,
 	_rasterizer_profile_mode_gpu_time,
+	_rasterizer_profile_mode_gpu_shader_time,
 	_rasterizer_profile_mode_pushbuffer,
 	_rasterizer_profile_mode_d3d_stalls,
 	k_rasterizer_profile_mode_count
@@ -31,36 +32,21 @@ enum e_rasterizer_profile
 	_rasterizer_profile_bump_accumulate,
 	_rasterizer_profile_texture_accumulate,
 	_rasterizer_profile_lightmap,
-	_rasterizer_profile_sh_prt,
-	_rasterizer_profile_water_alpha,
 	_rasterizer_profile_selfillumination,
 	_rasterizer_profile_environment_map,
 	_rasterizer_profile_stencil,
-	_rasterizer_profile_shadow_buffer_generate,
-	_rasterizer_profile_shadow_buffer,
-	_rasterizer_profile_lightaccum_diffuse,
-	_rasterizer_profile_lightaccum_specular,
-	_rasterizer_profile_lightaccum_albedo,
-	_rasterizer_profile_overlay,
+	_rasterizer_profile_light_utility,
+	_rasterizer_profile_light_accumulate,
 	_rasterizer_profile_transparent,
 	_rasterizer_profile_fog,
 	_rasterizer_profile_sky,
-	_rasterizer_profile_bloomination,
 	_rasterizer_profile_lens_flare_submit,
 	_rasterizer_profile_lens_flare_query,
 	_rasterizer_profile_lens_flare,
 	_rasterizer_profile_interface,
-	_rasterizer_profile_screen_effect,
 	_rasterizer_profile_error,
 	_rasterizer_profile_debug,
 	_rasterizer_profile_interface_overlay,
-	_rasterizer_profile_occlusion_tests,
-	_rasterizer_profile_patchy_fog,
-	_rasterizer_profile_water,
-	_rasterizer_profile_water_refraction,
-	_rasterizer_profile_weather,
-	_rasterizer_profile_weather_particles,
-	_rasterizer_profile_atmospheric_fog,
 	k_rasterizer_profile_count
 };
 
@@ -101,14 +87,22 @@ real rasterizer_profile_query_gpu_time(long profile, long *occurrence);
 long rasterizer_profile_query_pushbuffer(long profile);
 bool rasterizer_profile_query_stall_exists(long stall_type);
 real rasterizer_profile_query_stall_total(long stall_type, long *occurrence);
+real rasterizer_profile_query_stall_max(long stall_type, long *occurrence);
+real_rgb_color const *rasterizer_profile_get_stall_color(long stall_type);
+void rasterizer_profile_stall_spin_begin(long stall_type);
+void rasterizer_profile_stall_spin_end(void);
 void rasterizer_profile_lock_begin(long lock_type);
 void rasterizer_profile_lock_end(void);
 void rasterizer_profile_begin(long profile);
 void rasterizer_profile_end(long profile);
+void rasterizer_profile_pushbuffer_check(void);
 void rasterizer_profile_wait_begin(unsigned long flags);
 void rasterizer_profile_wait_end(void);
-void rasterizer_profile_begin_shader(long shader_index);
-void rasterizer_profile_end_shader(long shader_index);
+void rasterizer_profile_begin_shader(long shader_tag_index);
+void rasterizer_profile_end_shader(long shader_tag_index);
+real rasterizer_profile_query_gpu_shader_time(long shader_tag_index);
+long rasterizer_profile_query_gpu_shader_times(long max_count, long *shader_tag_indices, real *shader_gpu_times, long *occurrences, bool sort);
+void rasterizer_profile_set_shader_dirty_flag(void);
 void rasterizer_profile_shaders_include(char const *name);
 void rasterizer_profile_shaders_include_all(void);
 void rasterizer_profile_shaders_include_all_except(char const *name);
@@ -120,28 +114,11 @@ bool rasterizer_profile_initialize(void);
 void rasterizer_profile_dispose(void);
 void rasterizer_profile_frame_begin(void);
 void rasterizer_profile_frame_end(void);
-void rasterizer_profile_vertex_buffer_lock_begin(rasterizer_vertex_buffer const *vertex_buffer, long offset, long size);
-void rasterizer_profile_vertex_buffer_locked_hardware_address(rasterizer_vertex_buffer const *vertex_buffer, void const *hardware_address);
-void rasterizer_profile_vertex_buffer_lock_end(rasterizer_vertex_buffer const *vertex_buffer);
-
-/* ---------- globals */
-
-extern long g_rasterizer_profiling_set_index;
-
-/* ---------- prototypes, from the map: names of parameters and place may be wrong */
-
-union real_rgb_color;
-
-void rasterizer_profile_pushbuffer_check(void);
-real rasterizer_profile_query_gpu_shader_time(long shader_index);
-long rasterizer_profile_query_gpu_shader_times(long maximum_count, long *shader_indices, real *milliseconds, long *occurrences, bool sort);
-void rasterizer_profile_set_shader_dirty_flag(void);
-void rasterizer_profile_stall_spin_begin(long stall_type);
-void rasterizer_profile_stall_spin_end(void);
-real rasterizer_profile_query_stall_max(long stall_type, long *occurrence);
-real_rgb_color const *rasterizer_profile_get_stall_color(long stall_type);
 void rasterizer_profile_sort_shaders(void);
 void rasterizer_profile_process_time_markers(void);
 void rasterizer_profile_submit_time_marker(long profile, bool begin, long marker_type);
+void rasterizer_profile_vertex_buffer_lock_begin(rasterizer_vertex_buffer const *vertex_buffer, long offset, long size);
+void rasterizer_profile_vertex_buffer_locked_hardware_address(rasterizer_vertex_buffer const *vertex_buffer, void const *hardware_address);
+void rasterizer_profile_vertex_buffer_lock_end(rasterizer_vertex_buffer const *vertex_buffer);
 
 #endif // __RASTERIZER_PROFILE_H__

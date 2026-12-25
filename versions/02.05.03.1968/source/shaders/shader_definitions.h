@@ -250,7 +250,7 @@ struct s_shader_definition
 	/* s_shader_postprocess_global_lighting_model */
 	tag_block postprocess_definition;
 
-	byte unknown3c[4];
+	long runtime_profile_taco;
 	tag_block predicted_resources;
 	tag_reference light_response;
 	word level_of_detail_bias;
@@ -275,7 +275,14 @@ struct s_shader_postprocess_global_lighting_model
 
 struct s_shader_postprocess_layer
 {
+	/* s_shader_postprocess_pass */
 	tag_block passes;
+};
+
+struct s_shader_postprocess_pass
+{
+	tag_reference shader_pass;
+	byte unknown10[12];
 };
 
 struct s_shader_template_property

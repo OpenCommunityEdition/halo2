@@ -617,7 +617,7 @@ void count_decorators_of_cell(
 static void build_sprite_vertices(
 	rasterizer_vertex_decorator_sprite *vertices,
 	word *indices,
-	long first_vertex_index,
+	short first_vertex_index,
 	real width,
 	real height,
 	real_point3d const *position,

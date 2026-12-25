@@ -134,6 +134,9 @@ For `guerilla.exe`:
 - **14 functions of `guerilla/tag_remote_command_view.cpp` are missing**: the inline methods of `c_child_dialog_layout_manager` and its
   `std::deque`. The code in `child_dialog_layout_manager.h` matches them, but the function that used them in this file was left out by the
   linker and nothing of it is known, so none was invented.
+- **`get_node_ref` of `guerilla/structured_resource.cpp` does not match**, although its source is right: it calls `_bstr_t::operator const char*`,
+  the original inlines it. With an earlier function in the file that uses the operator all 226 instructions are equal. The original must have had
+  one that the linker left out. No map names it, so none was invented (see "A call where the original inlines" in `docs/matching.md`).
 
 The initializers of global objects (`_$E1`) are not part of the progress, because the map does not list them either.
 `tools/check_initializers.py` compares them: all 2,916 are equal. The original has eight more. They probably belong to an object between

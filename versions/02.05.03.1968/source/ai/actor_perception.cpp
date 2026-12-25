@@ -73,7 +73,6 @@ enum
 #define squad_get(index) (DATUM_GET(squad_data, index, squad_datum))
 #define prop_unacknowledged(pref) ((pref)->status <= _prop_status_unacknowledged)
 #define prop_orphaned(pref) ((pref)->status >= _prop_status_orphan)
-#define pref_enemy(pref) (PROP_GET((pref)->prop_index)->enemy)
 #define pref_dead(pref) (prop_state_get(pref)->dead)
 
 /* ---------- types */
@@ -92,7 +91,7 @@ static bool actor_perception_assess_vehicle_danger(long actor_index, long pref_i
 static bool actor_perception_assess_suicide_danger(long actor_index, long pref_index);
 static void actor_perception_refresh_danger_zone(long actor_index);
 static void actor_emotion_unopposable_retreat(long actor_index);
-int __cdecl perception_qsort_compare_tracks(void const *p1, void const *p2);
+static int __cdecl perception_qsort_compare_tracks(void const *p1, void const *p2);
 
 /* ---------- globals */
 
@@ -633,7 +632,7 @@ void actor_acknowledged_props_update(long actor_index)
 	profile_exit(ai_prop_acknowledged_props_update);
 }
 
-int __cdecl perception_qsort_compare_tracks(void const *p1, void const *p2)
+static int __cdecl perception_qsort_compare_tracks(void const *p1, void const *p2)
 {
 	trackable_prop const *tp1 = (trackable_prop const *)p1;
 	trackable_prop const *tp2 = (trackable_prop const *)p2;

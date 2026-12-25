@@ -116,7 +116,7 @@ static void render_motion_sensor(long user_index, bool in_multiplayer, point2d c
 static void tiny_point2d_get(tiny_point2d const *tiny_position, real_point2d *position);
 static void render_blip(motion_sensor_datum *sensor_datum, char blip_type, char blip_size_type, real_point2d const *point, real relative_scale, real fade, real radius);
 static void blip_begin(short num_blips, real_point2d const *reference, bool in_multiplayer, long user_index);
-real blip_size_get(char size_type);
+static real blip_size_get(char size_type);
 
 /* ---------- globals */
 
@@ -142,7 +142,7 @@ bool debug_motion_sensor_draw_all_units;
 
 /* ---------- code */
 
-inline motion_sensor_player_datum *get_motion_sensor_data(long user_index)
+static inline motion_sensor_player_datum *get_motion_sensor_data(long user_index)
 {
 	match_assert(THIS_FILE, 142, motion_sensor_globals);
 	match_assert(THIS_FILE, 143, user_index>=0 && user_index<k_number_of_users);
@@ -750,7 +750,7 @@ static void blip_begin(short num_blips, real_point2d const *reference, bool in_m
 	return;
 }
 
-real blip_size_get(char size_type)
+static real blip_size_get(char size_type)
 {
 	static real sizes[NUMBER_OF_HUD_BLIP_TYPES] = { 0.0f, -0.75f, 1.0f };
 	real size = sizes[size_type];

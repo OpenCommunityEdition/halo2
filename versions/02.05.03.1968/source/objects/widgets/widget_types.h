@@ -100,7 +100,7 @@ static widget_type_definition widget_type_definitions[NUMBER_OF_WIDGET_TYPES] =
 
 /* ---------- inline code */
 
-widget_type_definition *widget_type_definition_get(short type)
+static inline widget_type_definition *widget_type_definition_get(short type)
 {
 	match_assert(WIDGET_TYPES_H, 149, type>=0 && type<NUMBER_OF_WIDGET_TYPES);
 

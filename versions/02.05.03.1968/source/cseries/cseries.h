@@ -281,9 +281,6 @@ inline bool pointer_is_aligned(void *pointer, long alignment_bits);
 /* ---------- globals */
 
 extern char temporary[256];
-extern bool g_catch_exceptions;
-extern char const g_zero_buffer[256];
-extern bool g_halt_on_stack_overflow;
 
 /* ---------- inline code */
 

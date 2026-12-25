@@ -40,7 +40,7 @@ struct s_render_layer_globals
 /* ---------- prototypes */
 
 static void render_layer_utility(bool begin);
-void clip_d3d_rect_to_screen(D3DRECT *rect);
+static void clip_d3d_rect_to_screen(D3DRECT *rect);
 static void render_layer_bumpaccum(bool begin);
 static void render_layer_texaccum(bool begin);
 static void render_layer_lightmap_indirect(bool begin);
@@ -312,7 +312,7 @@ static void render_layer_utility(bool begin)
 	}
 }
 
-void clip_d3d_rect_to_screen(D3DRECT *rect)
+static void clip_d3d_rect_to_screen(D3DRECT *rect)
 {
 	rect->x1 = MAX(rect->x1, rasterizer_globals.screen_bounds.x0);
 	rect->x2 = MIN(rect->x2, rasterizer_globals.screen_bounds.x1);

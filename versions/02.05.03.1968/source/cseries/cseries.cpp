@@ -40,15 +40,7 @@ enum
 
 /* ---------- globals */
 
-extern char const g_zero_buffer[256] = { 0 };
-
 char temporary[256];
-#ifdef DEBUG
-bool g_catch_exceptions = false;
-#else
-bool g_catch_exceptions = true;
-#endif
-bool g_halt_on_stack_overflow = true;
 
 static real_argb_color const private_real_argb_colors[k_number_of_global_colors] =
 {

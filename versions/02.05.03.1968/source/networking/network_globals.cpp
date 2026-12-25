@@ -68,12 +68,12 @@ struct s_network_channel_test_message_status
 
 /* ---------- prototypes */
 
-void network_test();
-void network_test_peer_updates();
-void network_test_bitstream();
+static void network_test();
+static void network_test_peer_updates();
+static void network_test_bitstream();
 static void network_test_packet_write(c_bitstream *packet);
 static bool network_test_packet_read(c_bitstream *packet);
-void network_test_delete_closed_channels();
+static void network_test_delete_closed_channels();
 
 /* ---------- globals */
 
@@ -939,7 +939,7 @@ void network_test_messages_note_test_event(char const *event, s_network_message_
 	}
 }
 
-void network_test()
+static void network_test()
 {
 	if (g_network_test)
 	{
@@ -964,7 +964,7 @@ void network_test()
 	}
 }
 
-void network_test_peer_updates()
+static void network_test_peer_updates()
 {
 	for (long channel_index = 0; channel_index < k_network_maximum_channels; channel_index++)
 	{
@@ -982,7 +982,7 @@ void network_test_peer_updates()
 	}
 }
 
-void network_test_bitstream()
+static void network_test_bitstream()
 {
 	byte stream_buffer[8192];
 	c_bitstream stream(stream_buffer, sizeof(stream_buffer));
@@ -1076,7 +1076,7 @@ static bool network_test_packet_read(c_bitstream *packet)
 	return read_success;
 }
 
-void network_test_delete_closed_channels()
+static void network_test_delete_closed_channels()
 {
 	for (long channel_index = 0; channel_index < k_network_maximum_channels; channel_index++)
 	{

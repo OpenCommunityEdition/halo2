@@ -73,6 +73,7 @@ struct s_xbox_sound_cache_globals
 
 /* ---------- prototypes */
 
+static void *sound_cache_get_sound_base_address(long cache_block_index);
 static bool sound_cache_locked_block_proc(long block_index);
 static void sound_cache_delete_block_proc(long block_index);
 static void sound_cache_protect_sound(sound_permutation *sound, bool read_only);
@@ -357,7 +358,7 @@ static void sound_cache_protect_sound(sound_permutation *sound, bool read_only)
 	}
 }
 
-void *sound_cache_get_sound_base_address(long cache_block_index)
+static void *sound_cache_get_sound_base_address(long cache_block_index)
 {
 	return offset_pointer(xbox_sound_cache_globals.base_address, lruv_block_get_address(xbox_sound_cache_globals.cache, cache_block_index));
 }

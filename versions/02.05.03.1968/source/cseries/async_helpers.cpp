@@ -116,8 +116,8 @@ static async_completion async_read_position_callback(async_task *in_task);
 static async_completion async_write_position_callback(async_task *in_task);
 static async_completion set_file_size_callback(async_task *in_task);
 static async_completion read_entire_file_callback(async_task *in_task);
-async_completion close_file_callback(async_task *in_task);
-async_completion get_file_size_callback(async_task *in_task);
+static async_completion close_file_callback(async_task *in_task);
+static async_completion get_file_size_callback(async_task *in_task);
 
 /* ---------- code */
 
@@ -653,7 +653,7 @@ long async_close_file(file_handle file, async_category category, async_priority 
 	return task_id;
 }
 
-async_completion close_file_callback(async_task *in_task)
+static async_completion close_file_callback(async_task *in_task)
 {
 	s_close_file_task *task = (s_close_file_task *)in_task;
 
@@ -677,7 +677,7 @@ long async_get_file_size(file_handle file, unsigned long volatile *file_size, as
 	return task_id;
 }
 
-async_completion get_file_size_callback(async_task *in_task)
+static async_completion get_file_size_callback(async_task *in_task)
 {
 	s_get_file_size_task *task = (s_get_file_size_task *)in_task;
 

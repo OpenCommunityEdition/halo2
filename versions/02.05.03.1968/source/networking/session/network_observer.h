@@ -34,7 +34,11 @@ class c_network_observer
 {
 private:
 	static long const k_maximum_observers = k_network_maximum_machines_per_session - 1;
-	static long const k_reconnection_interval_msec = 1000;
+
+	enum
+	{
+		k_reconnection_interval_msec = 1000
+	};
 
 	struct s_channel_observer
 	{

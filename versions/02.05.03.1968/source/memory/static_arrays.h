@@ -146,8 +146,6 @@ public:
 
 	bool test(long index) const;
 
-	static long const MAX_COUNT = k_maximum_count;
-
 private:
 	unsigned long m_flags[BIT_VECTOR_SIZE_IN_LONGS(k_maximum_count)];
 };

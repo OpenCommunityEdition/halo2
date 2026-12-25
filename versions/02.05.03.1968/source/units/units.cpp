@@ -166,7 +166,7 @@ static void unit_melee_sound(long unit_index, long damage_definition_index, s_gl
 static void unit_cause_continuous_melee_damage(long unit_index);
 static void unit_align_facing(long unit_index, real_vector2d const *alignment_vector);
 static void unit_running_blind(long unit_index, real_vector3d *run_vector);
-bool unit_euler_axis_doplan(euler_axis_plan *plan, real delta_t, real current_location, real *out_location, real current_velocity, real *out_velocity);
+static bool unit_euler_axis_doplan(euler_axis_plan *plan, real delta_t, real current_location, real *out_location, real current_velocity, real *out_velocity);
 
 /* ---------- globals */
 
@@ -2080,7 +2080,7 @@ static void unit_euler_axis_couple(euler_axis_plan *plan1, euler_axis_plan *plan
 	}
 }
 
-bool unit_euler_axis_doplan(euler_axis_plan *plan, real delta_t, real current_location, real *out_location, real current_velocity, real *out_velocity)
+static bool unit_euler_axis_doplan(euler_axis_plan *plan, real delta_t, real current_location, real *out_location, real current_velocity, real *out_velocity)
 {
 	bool stopped = plan->stopped;
 	real cur_location = current_location;

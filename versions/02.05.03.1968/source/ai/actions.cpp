@@ -31,10 +31,6 @@
 
 #define THIS_FILE "\\prophets\\source\\ai\\actions.cpp"
 
-/* ---------- macros */
-
-#define action_valid(index) ((index) >= 0 && (index) < NUMBER_OF_BEHAVIORS)
-
 /* ---------- types */
 
 struct dive_animation_possibility

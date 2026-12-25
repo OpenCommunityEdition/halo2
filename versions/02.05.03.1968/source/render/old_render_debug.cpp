@@ -184,6 +184,10 @@ struct s_render_debug_subcluster_data
 
 /* ---------- prototypes */
 
+static void render_debug_build_circle_points(real radius, real_point2d *points);
+static void render_debug_build_pill_points(real_point3d const *base, real_vector3d const *height, real width, real_point3d *xy_top_points, real_point3d *xy_bottom_points, real_point3d *yz_top_points, real_point3d *yz_bottom_points, real_point3d *zx_top_points, real_point3d *zx_bottom_points);
+static real build_height_matrix(real_point3d const *base, real_vector3d const *height, real_matrix4x3 *matrix);
+static void render_debug_input(void);
 static void render_debug_cache_draw(void);
 static void render_debug_string_immediate(char const *string);
 static void render_debug_string_at_point_immediate(real_point3d const *point, char const *string, real_argb_color const *color);
@@ -302,7 +306,7 @@ void OLD_render_debug_circle(bool immediate, real_plane3d const *plane, short pr
 	}
 }
 
-void render_debug_build_circle_points(real radius, real_point2d *points)
+static void render_debug_build_circle_points(real radius, real_point2d *points)
 {
 	real const angle = 2.0f * _pi / CIRCLE_DIVISIONS;
 	real sine_angle = sine(angle);
@@ -572,7 +576,7 @@ void OLD_render_debug_cylinder(bool immediate, real_point3d const *base, real_ve
 	}
 }
 
-void render_debug_build_pill_points(real_point3d const *base, real_vector3d const *height, real width, real_point3d *xy_top_points, real_point3d *xy_bottom_points, real_point3d *yz_top_points, real_point3d *yz_bottom_points, real_point3d *zx_top_points, real_point3d *zx_bottom_points)
+static void render_debug_build_pill_points(real_point3d const *base, real_vector3d const *height, real width, real_point3d *xy_top_points, real_point3d *xy_bottom_points, real_point3d *yz_top_points, real_point3d *yz_bottom_points, real_point3d *zx_top_points, real_point3d *zx_bottom_points)
 {
 	real_matrix4x3 matrix;
 	real height_magnitude = build_height_matrix(base, height, &matrix);
@@ -614,7 +618,7 @@ void render_debug_build_pill_points(real_point3d const *base, real_vector3d cons
 	}
 }
 
-real build_height_matrix(real_point3d const *base, real_vector3d const *height, real_matrix4x3 *matrix)
+static real build_height_matrix(real_point3d const *base, real_vector3d const *height, real_matrix4x3 *matrix)
 {
 	real length;
 
@@ -1426,7 +1430,7 @@ static void render_debug_bsp(void)
 	}
 }
 
-void render_debug_input(void)
+static void render_debug_input(void)
 {
 	if (debug_input)
 	{

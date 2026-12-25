@@ -59,7 +59,7 @@ struct antenna_datum
 
 /* ---------- prototypes */
 
-void antenna_update(antenna_datum *antenna, antenna_definition *antenna_definition, real dt);
+static void antenna_update(antenna_datum *antenna, antenna_definition *antenna_definition, real dt);
 static void antenna_update_attachment(antenna_datum *antenna, antenna_definition *antenna_definition, location *attachment_location, real_point3d *attachment_point, real_vector3d *attachment_vector);
 static void antenna_render_proper(antenna_datum *antenna, antenna_definition *definition);
 
@@ -216,7 +216,7 @@ void antennas_update(real dt)
 	}
 }
 
-void antenna_update(antenna_datum *antenna, antenna_definition *antenna_definition, real dt)
+static void antenna_update(antenna_datum *antenna, antenna_definition *antenna_definition, real dt)
 {
 	real_point3d next_desired_point;
 	real_vector3d vector_to_next_point;

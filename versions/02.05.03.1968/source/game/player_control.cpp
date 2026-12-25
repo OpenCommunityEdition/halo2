@@ -107,7 +107,7 @@ struct input_blob
 
 /* ---------- prototypes */
 
-player_control *player_control_get(long user_index);
+static player_control *player_control_get(long user_index);
 static void handle_one_player_input(long player_index, real seconds_elapsed);
 static bool player_control_camera_control_is_active(void);
 static void clear_input_blob(input_blob *input);
@@ -171,7 +171,7 @@ void player_control_inhibit_buttons(long input_user_index, unsigned short button
 	}
 }
 
-player_control *player_control_get(long user_index)
+static player_control *player_control_get(long user_index)
 {
 	match_assert(THIS_FILE, 169, user_index>=0 && user_index<k_number_of_users);
 

@@ -101,7 +101,7 @@ static weapon_hud_globals_definition *weapon_hud_globals;
 
 /* ---------- code */
 
-inline weapon_hud_state *get_hud_state(long user_index)
+static inline weapon_hud_state *get_hud_state(long user_index)
 {
 	match_assert(THIS_FILE, 73, weapon_hud_globals);
 	match_assert(THIS_FILE, 74, user_index>=0 && user_index<k_number_of_users);
@@ -109,7 +109,7 @@ inline weapon_hud_state *get_hud_state(long user_index)
 	return &weapon_hud_globals->hud_state[user_index];
 }
 
-inline crosshair_hud_state *get_crosshair_state(long user_index)
+static inline crosshair_hud_state *get_crosshair_state(long user_index)
 {
 	match_assert(THIS_FILE, 82, weapon_hud_globals);
 	match_assert(THIS_FILE, 83, user_index>=0 && user_index<k_number_of_users);

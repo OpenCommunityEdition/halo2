@@ -79,8 +79,8 @@ struct line_of_fire_pill
 
 /* ---------- prototypes */
 
-short ai_find_line_of_fire_friend_pills(long actor_index, short max_pill_count, line_of_fire_pill *pills);
-void ai_generate_line_of_fire_pill(long unit_index, long prop_index, line_of_fire_pill *pill);
+static short ai_find_line_of_fire_friend_pills(long actor_index, short max_pill_count, line_of_fire_pill *pills);
+static void ai_generate_line_of_fire_pill(long unit_index, long prop_index, line_of_fire_pill *pill);
 static void ai_place_pending_mounted_weapons(void);
 static bool ai_enemies_endanger_player(bool must_be_attacking);
 static void ai_flush_spatial_effects(void);
@@ -628,7 +628,7 @@ bool ai_test_line_of_fire(long actor_index, long ignore_unit_index, real_point3d
 	return clear_line_of_fire;
 }
 
-short ai_find_line_of_fire_friend_pills(long actor_index, short max_pill_count, line_of_fire_pill *pills)
+static short ai_find_line_of_fire_friend_pills(long actor_index, short max_pill_count, line_of_fire_pill *pills)
 {
 	actor_datum *actor = actor_get(actor_index);
 	short pill_count = 0;
@@ -687,7 +687,7 @@ short ai_find_line_of_fire_friend_pills(long actor_index, short max_pill_count, 
 	return pill_count;
 }
 
-void ai_generate_line_of_fire_pill(long unit_index, long prop_index, line_of_fire_pill *pill)
+static void ai_generate_line_of_fire_pill(long unit_index, long prop_index, line_of_fire_pill *pill)
 {
 	real biped_height;
 	real biped_width;

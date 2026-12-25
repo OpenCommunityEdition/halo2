@@ -62,6 +62,7 @@ enum
 
 /* ---------- prototypes */
 
+static void temporary_hud_draw_reticle(real angle, real_argb_color const *color);
 static void temporary_hud_draw(long user_index);
 static void hud_render_action_response(long user_index);
 static bool weapon_state_is_depleted(weapon_interface_state const *state);
@@ -301,7 +302,7 @@ static void temporary_hud_draw(long user_index)
 	}
 }
 
-void temporary_hud_draw_reticle(real angle, real_argb_color const *color)
+static void temporary_hud_draw_reticle(real angle, real_argb_color const *color)
 {
 	real_point3d points[NUMBER_OF_TEMPORARY_HUD_RETICLE_POINTS];
 	short point_index;

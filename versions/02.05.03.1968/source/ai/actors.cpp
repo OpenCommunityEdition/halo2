@@ -64,16 +64,16 @@
 static void actor_verify_unit_activation(long actor_index, long unit_index, char const *description);
 static void actor_swarm_component_setup(long swarm_index, long unit_index, long swarm_component_index);
 static void actor_swarm_component_refresh(long unit_index, long swarm_component_index);
-void actor_freeze(long actor_index);
+static void actor_freeze(long actor_index);
 static void actor_freeze_unit(long actor_index, long unit_index);
 static void actor_randomly_control_unit(long actor_index, long unit_index);
-void actor_preupdate(long actor_index);
+static void actor_preupdate(long actor_index);
 static void actor_update(long actor_index);
 static void actor_debug_preupdate(long actor_index);
-bool actor_general_update(long actor_index);
+static bool actor_general_update(long actor_index);
 static bool actor_get_timeslice(long actor_index);
 static void actor_clear_output(long actor_index);
-void actor_input_update(long actor_index);
+static void actor_input_update(long actor_index);
 static void actor_clear_orders(long actor_index);
 static void actor_unit_control(long actor_index);
 
@@ -1683,7 +1683,7 @@ void actors_freeze(
 	}
 }
 
-void actor_freeze(
+static void actor_freeze(
 	long actor_index)
 {
 	actor_datum *actor = actor_get(actor_index);
@@ -1818,7 +1818,7 @@ void actor_change_squad(
 	}
 }
 
-void actor_preupdate(
+static void actor_preupdate(
 	long actor_index)
 {
 	global_updating_actor_index = actor_index;
@@ -1887,7 +1887,7 @@ static void actor_debug_preupdate(
 	}
 }
 
-bool actor_general_update(
+static bool actor_general_update(
 	long actor_index)
 {
 	actor_datum *actor = actor_get(actor_index);
@@ -2093,7 +2093,7 @@ void actor_input_sample_position(
 	}
 }
 
-void actor_input_update(
+static void actor_input_update(
 	long actor_index)
 {
 	actor_datum *actor = actor_get(actor_index);

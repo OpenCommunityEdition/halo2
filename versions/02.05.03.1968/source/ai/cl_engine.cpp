@@ -86,8 +86,8 @@ struct ai_recording_reference_definition
 static long command_script_new(long script_index, long thread_index);
 static long joint_command_script_new(long script_index);
 static short cs_advance_script(long actor_index, long cs_index);
-void cs_command_reset(cs_command *command);
-short cs_helper(long actor_index, short (*function)(long, long, obey_individual_simple_control *, long), long cs_index);
+static void cs_command_reset(cs_command *command);
+static short cs_helper(long actor_index, short (*function)(long, long, obey_individual_simple_control *, long), long cs_index);
 static short cs_engine_command_reset(long actor_index, long object_index, obey_individual_simple_control *control, long cs_index);
 static short cs_engine_command_start(long actor_index, long object_index, obey_individual_simple_control *control, long cs_index);
 static short cs_engine_command_execute(long actor_index, long object_index, obey_individual_simple_control *control, long cs_index);
@@ -716,7 +716,7 @@ static short cs_advance_script(long actor_index, long cs_index)
 	return result;
 }
 
-void cs_command_reset(cs_command *command)
+static void cs_command_reset(cs_command *command)
 {
 	command->atom_type = NONE;
 	command->ref_index = NONE;
@@ -824,7 +824,7 @@ void cs_actor_interrupt_command_script(long actor_index, long cs_index)
 	cs->status = _cs_status_interrupted;
 }
 
-short cs_helper(long actor_index, short (*function)(long, long, obey_individual_simple_control *, long), long cs_index)
+static short cs_helper(long actor_index, short (*function)(long, long, obey_individual_simple_control *, long), long cs_index)
 {
 	actor_datum *actor = actor_get(actor_index);
 	short result = _cs_executing;

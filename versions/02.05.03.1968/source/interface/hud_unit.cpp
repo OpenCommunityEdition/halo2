@@ -80,7 +80,7 @@ static unit_hud_globals_definition *unit_hud_globals;
 
 /* ---------- code */
 
-inline unit_hud_state *get_hud_state(long user_index)
+static inline unit_hud_state *get_hud_state(long user_index)
 {
 	match_assert(THIS_FILE, 89, unit_hud_globals);
 	match_assert(THIS_FILE, 90, user_index>=0 && user_index<k_number_of_users);
@@ -88,7 +88,7 @@ inline unit_hud_state *get_hud_state(long user_index)
 	return &unit_hud_globals->hud_states[user_index];
 }
 
-inline void initialize_hud_state(unit_hud_state *hud_state)
+static inline void initialize_hud_state(unit_hud_state *hud_state)
 {
 	csmemset(hud_state->auxilary_flash_time, NONE, sizeof(hud_state->auxilary_flash_time));
 	hud_state->last_shield_vitality = hud_state->last_body_vitality = -1.0f;

@@ -73,8 +73,8 @@ short impulse_grenade_uncover_get_impulse(long actor_index, behavior_state *new_
 				grenade_properties->trajectory_type != NONE &&
 				clump_request_grenade_throw(actor_index, actor->meta.clump_index))
 			{
-				prop_ref_datum *target = prop_ref_get(actor->target.target_prop_index);
-				prop_state *state = prop_state_get(target);
+				prop_ref_datum *pref = prop_ref_get(actor->target.target_prop_index);
+				prop_state *state = prop_state_get(pref);
 				real_point3d grenade_target;
 				point_from_line3d(&state->body_position, &state->velocity, -9.0f, &grenade_target);
 				actor_debug_info *debug = &actor_debug_array[DATUM_INDEX_TO_ABSOLUTE_INDEX(actor_index)];
@@ -132,9 +132,9 @@ short behavior_presearch_next(long actor_index, behavior_state *data, behavior_s
 			{
 				prop_ref_datum *pref = prop_ref_get(actor->target.target_prop_index);
 				prop_state *state = prop_state_get(pref);
-				real_point3d target_position;
-				object_get_origin(pref->object_index, &target_position);
-				real distance = distance3d(&state->body_position, &target_position);
+				real_point3d position;
+				object_get_origin(pref->object_index, &position);
+				real distance = distance3d(&state->body_position, &position);
 				if (distance > presearch_properties->min_certainty_radius)
 				{
 					result = k_behavior_return_none;

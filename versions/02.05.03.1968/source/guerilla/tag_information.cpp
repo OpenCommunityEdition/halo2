@@ -397,13 +397,13 @@ void field_information::parse(file_parser *parser, void *field_address)
 			}
 		}
 
-		if (!found)
+		if (found)
 		{
-			parser->set_error();
+			*(short *)field_address = index;
 		}
 		else
 		{
-			*(short *)field_address = index;
+			parser->set_error();
 		}
 		break;
 	}
@@ -939,7 +939,23 @@ void block_information::reset_address(void *element_address)
 
 	if (get_block() && get_block()->count > 0)
 	{
-		set_element(PIN(element_index, 0, ((tag_block *)address)->count - 1));
+		long new_index;
+
+		if (element_index < 0)
+		{
+			new_index = 0;
+		}
+		else
+		{
+			new_index = ((tag_block *)address)->count - 1;
+
+			if (element_index <= new_index)
+			{
+				new_index = element_index;
+			}
+		}
+
+		set_element(new_index);
 	}
 	else
 	{
@@ -1388,6 +1404,7 @@ block_information *tag_information::find_block_information(field_information *fi
 block_information *tag_information::tag_block_index_resolve(field_information const *block_index_field_info)
 {
 	block_information *parent_field;
+	block_information *block_info = NULL;
 	tag_block *parent_block;
 	tag_block *block;
 
@@ -1403,19 +1420,25 @@ block_information *tag_information::tag_block_index_resolve(field_information co
 
 	for (parent_field = block_index_field_info->get_parent_field(); parent_field; parent_field = parent_field->get_parent_field())
 	{
-		block_information *block_info = find_block_information(parent_field->get_first_child_field(), block);
+		block_info = find_block_information(parent_field->get_first_child_field(), block);
 
 		if (block_info)
 		{
-			return block_info;
+			break;
 		}
 	}
 
-	return find_block_information(block_index_field_info->tag_info->get_first_field(), block);
+	if (!block_info)
+	{
+		block_info = find_block_information(block_index_field_info->tag_info->get_first_field(), block);
+	}
+
+	return block_info;
 }
 
 bool tag_information::create_tag_fields()
 {
+	bool success = false;
 	tag_field *block_fields = get_group()->header_block_definition->current_field_set->field_ptr;
 	void *address = tag_index != NONE ? tag_get(NONE, tag_index) : NULL;
 	tag_group const *group = tag_group_get(group_tag);
@@ -1432,13 +1455,14 @@ bool tag_information::create_tag_fields()
 	{
 		root_block->first_child_field = fields;
 		root_block->set_element(address ? 0 : NONE);
-
-		return true;
+		success = true;
+	}
+	else
+	{
+		delete_tag_fields();
 	}
 
-	delete_tag_fields();
-
-	return false;
+	return success;
 }
 
 void tag_information::destroy_tag_field_information(field_information *first_field)
@@ -1466,6 +1490,7 @@ void tag_information::destroy_tag_field_information(field_information *first_fie
 bool tag_information::set_field_info(tag_field const *new_fields, void *address, bool include_blocks)
 {
 	field_information *last_field = NULL;
+	bool success = true;
 	tag_field_scan_state state;
 
 	match_assert(THIS_FILE, 1893, new_fields);
@@ -1483,7 +1508,8 @@ bool tag_information::set_field_info(tag_field const *new_fields, void *address,
 
 			if (!field_info)
 			{
-				return false;
+				success = false;
+				break;
 			}
 
 			if (last_field)
@@ -1499,7 +1525,7 @@ bool tag_information::set_field_info(tag_field const *new_fields, void *address,
 		}
 	}
 
-	return true;
+	return success;
 }
 
 bool tag_information::reset_address(void *address)
@@ -1510,19 +1536,20 @@ bool tag_information::reset_address(void *address)
 	tag_field_scan_state_new(&state, field_info->field, address);
 	tag_field_scan_state_add_all_field_types(&state);
 
-	while (tag_field_scan(&state))
+	do
 	{
+		if (!tag_field_scan(&state))
+		{
+			break;
+		}
+
 		if (field_info->field == state.field)
 		{
 			field_info->address = state.address;
 			field_info = field_info->get_next_field();
 		}
-
-		if (!field_info)
-		{
-			return true;
-		}
 	}
+	while (field_info);
 
 	match_assert(THIS_FILE, 1960, !field_info);
 

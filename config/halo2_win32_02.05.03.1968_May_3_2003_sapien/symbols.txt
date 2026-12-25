@@ -14683,7 +14683,6 @@ _k_eighth_circle = 0x0089FDF8 ide_frame.obj size:0x4
 ??_R2field_information@@8 = 0x007E2B98 tag_information.obj size:0x5
 ??_R2block_information@@8 = 0x007E2BDC tag_information.obj size:0x9
 ??_R2tag_information@@8 = 0x007E2C24 tag_information.obj size:0x5
-__TI2PAD = 0x007E9F64 tag_information.obj size:0x10
 _field_type_names = 0x007FAFF8 tag_information.obj size:0xD4
 ??_R0?AVtag_information@@@8 = 0x007FB114 tag_information.obj size:0x1E
 ??_R0PAX@8 = 0x007FB134 tag_information.obj size:0xD

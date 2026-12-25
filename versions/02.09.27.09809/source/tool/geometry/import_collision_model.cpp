@@ -349,7 +349,7 @@ void write_collision_model_materials(connected_geometry const *geometry, array_t
 
 		if (TEST_FLAG(material->flags, _connected_material_collision_bit))
 		{
-			long collision_material_index = tool_tag_block_add_element(THIS_FILE, 431, &collision_model->materials);
+			long collision_material_index = tool_tag_block_add_element(THIS_FILE, 455, &collision_model->materials);
 			collision_model_material *collision_material = TAG_BLOCK_GET_ELEMENT(&collision_model->materials, collision_material_index, collision_model_material);
 
 			collision_material->name = string_id_new(material->name);

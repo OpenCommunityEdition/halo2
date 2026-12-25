@@ -66,7 +66,6 @@ class bsp_line_chopper : public bsp_chopper
 {
 public:
 	bsp_line_chopper(long node_count, large_bsp3d_node const *const nodes, long plane_count, real_plane3d const *const planes, real epsilon, bool snap_to_plane);
-	virtual ~bsp_line_chopper();
 
 	void chop(real_point3d const *point, real_vector3d const *vector);
 
@@ -86,7 +85,6 @@ class bsp_polygon_chopper : public bsp_chopper
 {
 public:
 	bsp_polygon_chopper(long node_count, large_bsp3d_node const *const nodes, long plane_count, real_plane3d const *const planes, real epsilon, bool snap_to_plane, bool scale_epsilon);
-	virtual ~bsp_polygon_chopper();
 
 	void chop(real_polygon3d const &polygon, long polygon_plane_designator);
 
@@ -110,7 +108,6 @@ class bsp_connection_builder : public bsp_polygon_chopper
 {
 public:
 	bsp_connection_builder(long node_count, large_bsp3d_node const *const nodes, long plane_count, real_plane3d const *const planes, real epsilon, bool snap_to_plane, bool scale_epsilon);
-	virtual ~bsp_connection_builder();
 
 	void build_connections(real_polygon3d const &polygon, long polygon_plane_designator);
 

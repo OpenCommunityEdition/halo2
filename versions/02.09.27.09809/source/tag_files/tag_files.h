@@ -26,11 +26,13 @@ enum string_id;
 
 /* ---------- types */
 
+#ifndef TAG_BUILD
 class c_single_tag_file
 {
 private:
 	static long const k_max_buffer_size;
 };
+#endif // TAG_BUILD
 
 /* ---------- prototypes */
 

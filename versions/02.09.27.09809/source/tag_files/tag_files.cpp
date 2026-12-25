@@ -2,6 +2,9 @@
 
 #include "cseries/cseries.h"
 #include "tag_files/string_ids.h"
+#ifdef TAG_BUILD
+#include "tag_files/single_tag_file.h"
+#endif // TAG_BUILD
 #include "tag_files/tag_files.h"
 
 #include <string.h>

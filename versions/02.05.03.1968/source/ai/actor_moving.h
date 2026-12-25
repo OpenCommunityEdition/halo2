@@ -19,7 +19,6 @@ enum
 
 /* ---------- forward declarations */
 
-struct ai_point3d;
 struct object_marker;
 struct obstacles;
 struct path_collision_result;
@@ -39,8 +38,8 @@ void actor_move_update(long actor_index);
 void actor_get_stopping_distances(long actor_index, real *current_stopping_distance_reference, real *maximum_stopping_distance_reference);
 bool actor_move_halt(long actor_index);
 bool actor_move_to_point(long actor_index, real_point3d *destination, long sector_index, long ignore_target_object_index, bool keep_moving);
-bool actor_move_to_point(long actor_index, ai_point3d *destination, long sector_index, long ignore_target_object_index, bool keep_moving);
-bool actor_fly_to_point(long actor_index, ai_point3d *destination, long ignore_target_object_index, bool keep_moving);
+bool actor_move_to_point(long actor_index, real_point3d *destination, long sector_index, long ignore_target_object_index, bool keep_moving);
+bool actor_fly_to_point(long actor_index, real_point3d *destination, long ignore_target_object_index, bool keep_moving);
 bool actor_move_to_firing_position(long actor_index, firing_position_ref fp_ref, path_state *cached_path_state, bool keep_moving);
 bool actor_move_to_prop(long actor_index, long prop_ref_index, real distance, bool keep_moving);
 bool actor_move_animation_busy(long actor_index);

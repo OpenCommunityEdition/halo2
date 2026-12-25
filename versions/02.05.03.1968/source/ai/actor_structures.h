@@ -5,7 +5,6 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "ai/ai_reference_frame.h"
 #include "ai/firing_positions.h"
 #include "math/real_math.h"
 
@@ -114,30 +113,29 @@ struct actor_destination_orders
 	bool keep_moving;
 	real scripted_goal_throttle;
 	real scripted_speed;
+	byte unknownC[0x4];		/* 0x0C */
 	union
 	{
 		struct
 		{
-			ai_point3d point;
+			real_point3d point;
 			long sector_index;
 		} raw;
 		struct
 		{
 			firing_position_ref firing_position_index;
-			bool hit_waypoint;
 		} firing_position;
 		struct
 		{
 			long prop_index;
+			real accept_radius;
 		} prop;
 	};
 	real destination_tolerance;
-	real path_destination_tolerance;
 	bool desired_facing_go_by;
 	bool desired_facing_valid;
 	real_vector3d desired_facing;
 	long ignore_target_object_index;
-	bool arrive_at_cover;
 };
 
 #endif // __ACTOR_STRUCTURES_H__

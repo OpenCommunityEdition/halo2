@@ -8,7 +8,6 @@
 
 /* ---------- forward declarations */
 
-struct ai_point3d;
 struct pursuit_location;
 union real_point3d;
 

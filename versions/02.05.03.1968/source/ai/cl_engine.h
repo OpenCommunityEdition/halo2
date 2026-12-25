@@ -5,7 +5,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "ai/ai_reference_frame.h"
+#include "math/real_math.h"
 #include "memory/data.h"
 #include "scenario/scenario.h"
 
@@ -202,13 +202,13 @@ struct command_script_datum
 	bool grenade_throw_depress_trigger;
 	bool grenade_throw_started;
 	short grenade_throw_trajectory_type;
-	ai_point3d grenade_target;
+	real_point3d grenade_target;
 	bool approach_pending;
 	long approach_object_index;
 	real approach_distance_sq;
 	real approach_max_distance_sq;
 	real approach_follow_distance_sq;
-	ai_point3d approach_anchor;
+	real_point3d approach_anchor;
 	bool approach_blocking;
 	bool approach_within_range;
 };
@@ -235,7 +235,7 @@ struct joint_command_script_datum
 struct cs_point
 {
 	char name[32];
-	ai_point3d position;
+	real_point3d position;
 	long sector_index;
 	real_euler_angles2d facing;
 };

@@ -67,7 +67,6 @@ enum
 /* ---------- forward declarations */
 
 struct ai_player_state;
-struct ai_point3d;
 struct real_matrix4x3;
 struct damage_data;
 

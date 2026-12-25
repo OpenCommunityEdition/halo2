@@ -5,9 +5,9 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "ai/ai_reference_frame.h"
 #include "ai/behavior.h"
 #include "ai/zone.h"
+#include "math/real_math.h"
 #include "memory/data.h"
 #include "memory/static_arrays.h"
 #include "tag_files/tag_groups.h"
@@ -119,7 +119,7 @@ struct scenario;
 struct actor_starting_location_definition
 {
 	c_old_string_id name;
-	ai_point3d position;
+	real_point3d position;
 	real_euler_angles2d facing_angles;
 	unsigned long flags;
 	short character_palette_index;

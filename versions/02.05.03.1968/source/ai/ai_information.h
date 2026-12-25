@@ -37,8 +37,8 @@ struct ai_information_target_knowledge_data
 struct invitation_data
 {
 	short invited_to_join;
-	short slot;
 	long jindex;
+	short slot;
 	long expiration_time;
 };
 

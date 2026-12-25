@@ -6,7 +6,6 @@
 
 #include "cseries/cseries.h"
 #include "ai/ai_hint_constants.h"
-#include "ai/ai_reference_frame.h"
 #include "math/real_math.h"
 #include "tag_files/tag_groups.h"
 
@@ -97,29 +96,29 @@ struct pathfinding_hint_data
 
 struct user_hint_point
 {
-	ai_point3d point;
+	real_point3d point;
 };
 
 struct user_hint_ray
 {
-	ai_point3d point;
+	real_point3d point;
 	real_vector3d vector;
 };
 
 struct user_hint_line_segment
 {
 	long flags;
-	ai_point3d point0;
-	ai_point3d point1;
+	real_point3d point0;
+	real_point3d point1;
 };
 
 struct user_hint_parallelogram
 {
 	long flags;
-	ai_point3d point0;
-	ai_point3d point1;
-	ai_point3d point2;
-	ai_point3d point3;
+	real_point3d point0;
+	real_point3d point1;
+	real_point3d point2;
+	real_point3d point3;
 };
 
 struct user_hint_polygon
@@ -131,7 +130,7 @@ struct user_hint_polygon
 struct user_hint_well_point
 {
 	short type;
-	ai_point3d position;
+	real_point3d position;
 	long sector_index;
 	real_euler_angles2d normal;
 };

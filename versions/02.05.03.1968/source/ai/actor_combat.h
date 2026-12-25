@@ -43,7 +43,6 @@ enum
 
 /* ---------- forward declarations */
 
-struct ai_point3d;
 struct weapon_definition;
 union real_point3d;
 union real_vector3d;

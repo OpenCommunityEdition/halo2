@@ -6,7 +6,6 @@
 
 #include "cseries/cseries.h"
 #include "ai/actor_moving_flying_vehicle_obstacle_avoidance.h"
-#include "ai/ai_reference_frame.h"
 #include "ai/firing_positions.h"
 #include "ai/path.h"
 #include "math/real_math.h"
@@ -514,7 +513,7 @@ struct ai_debug_state
 	real_point3d ballistic_points[MAXIMUM_BALLISTIC_POINTS];
 	byte unknown4C82C[0x10];                       /* 0x4C82C */
 	bool path_start_valid;
-	ai_point3d path_start_point;
+	real_point3d path_start_point;
 	real_point3d cached_world_start_point;
 	real_point3d cached_world_end_point;
 	long path_start_surface_index;

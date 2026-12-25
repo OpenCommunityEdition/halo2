@@ -5,7 +5,6 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "ai/ai_reference_frame.h"
 #include "ai/zone.h"
 #include "math/real_math.h"
 #include "memory/data.h"
@@ -185,7 +184,7 @@ struct prop_state
 	long vehicle_index;
 	long parent_object_index;
 	long pathfinding_sector_index;
-	ai_point3d pathfinding_point;
+	real_point3d pathfinding_point;
 	bool pathfinding_data_valid;
 	short lighting;
 	short dead_ticks;
@@ -208,7 +207,7 @@ struct pursuit_location
 	short type;
 	short cluster_index;
 	long sector_index;
-	ai_point3d position;
+	real_point3d position;
 };
 
 struct prop_view
@@ -221,7 +220,7 @@ struct prop_view
 	long last_perceived_time;
 	long last_visible_time;
 	long first_sighted_time;
-	ai_point3d last_visible_position;
+	real_point3d last_visible_position;
 	short ticks_since_damage;
 	bool currently_damaging_me;
 	real_vector3d actor_to_prop;

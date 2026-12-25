@@ -5,7 +5,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "ai/ai_reference_frame.h"
+#include "math/real_math.h"
 #include "tag_files/tag_groups.h"
 
 /* ---------- constants */
@@ -32,7 +32,7 @@ struct area_definition
 {
 	char name[32];
 	unsigned long flags;
-	ai_point3d mean_point;
+	real_point3d mean_point;
 	real std_dev;
 	short starting_index;
 	short count;

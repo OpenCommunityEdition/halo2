@@ -7,7 +7,6 @@
 #include "cseries/cseries.h"
 #include "ai/actor_structures.h"
 #include "ai/ai_information.h"
-#include "ai/ai_reference_frame.h"
 #include "ai/behavior_structures.h"
 #include "ai/clump.h"
 #include "ai/firing_positions.h"
@@ -67,10 +66,9 @@ enum
 enum
 {
 	MAXIMUM_ACTORS_PER_MAP = 256,
-	MAXIMUM_TRACKED_PROPS_PER_ACTOR = 8,
+	MAXIMUM_TRACKED_PROPS_PER_ACTOR = 10,
 	MAX_BEHAVIOR_LAYERS = 4,
-	MAXIMUM_ACTOR_INVITATIONS = 4,
-	MAXIMUM_BEHAVIOR_STIMULI = 3
+	MAXIMUM_ACTOR_INVITATIONS = 4
 };
 
 enum e_behavior_check_timer
@@ -83,8 +81,6 @@ enum e_behavior_check_timer
 	_grenade_uncover_check_timer,
 	_cover_check_timer = 9,
 	_evasion_check_timer,
-	_coordinated_ambush_check_timer,
-	_vehicle_board_timer = 13,
 	NUMBER_OF_BEHAVIOR_CHECK_TIMERS
 };
 
@@ -183,43 +179,33 @@ struct actor_meta_data
 	bool active;
 	bool squadless;
 	bool force_active;
-	bool disposable;
 	bool erase_next_tick;
 	long last_active_time;
-	long last_in_pvs_time;
+	short squadless_active_timer;
+	bool dormant_desire;
+	bool dormant;
+	short become_dormant_timer;
 	long unit_index;
-	long swarm_index;
+	short swarm_unit_count;
+	short swarm_original_unit_count;
+	long swarm_unit_index;
+	long swarm_cache_index;
 	long next_actor_index;
 	short team_index;
-	long prevehicle_squad_index;
-	short squad_adoption_timeout;
+	bool stored_prevehicle_squad;
+	short prevehicle_squad_index;
 	long squad_index;
 	long target_squad_index;
 	string_id starting_location_name;
-	bool squad_limbo;
-	short structure_bsp_index;
-	bool pathfinding_timeslice;
-	short pathfinding_service_timer;
-	bool perception_timeslice;
-	short perception_service_timer;
-	bool allowed_to_refresh_status;
-	long spawn_time;
-	short highest_prop_status_timer;
+	short service_timer;
+	bool timeslice;
+	short highest_prop_timer;
+	long interesting_orphan_index;
 	long character_definition_index;
 	long first_prop_ref_index;
 	long tracks[MAXIMUM_TRACKED_PROPS_PER_ACTOR];
 	long clump_index;
 	long clump_next_actor_index;
-};
-
-struct behavior_stimulus
-{
-	short behavior_index;
-	short insertion_type;
-	short parent_index;
-	short target_behavior_index;
-	short ticks;
-	short desire;
 };
 
 struct actor_state_data
@@ -228,22 +214,13 @@ struct actor_state_data
 	short combat_status;
 	long combat_status_timer;
 	bool had_visible_enemy;
+	bool seen_death;
+	bool searching;
+	bool flying;
 	behavior_state behavior_states[MAX_BEHAVIOR_LAYERS];
 	short leaf_layer;
-	invitation_data invitation[MAXIMUM_ACTOR_INVITATIONS];
-	behavior_stimulus stimuli[MAXIMUM_BEHAVIOR_STIMULI];
 	long behavior_check_timer[NUMBER_OF_BEHAVIOR_CHECK_TIMERS];
-	bool searching;
-	bool group_searching;
-	bool disallow_retreating;
-	bool suppress_combat;
-	bool disallow_vehicle_use;
-	bool berserk;
-	bool played_berserk_animation;
-	bool arrived;
-	bool blind;
-	bool flying;
-	bool carrying_turret;
+	invitation_data invitation[MAXIMUM_ACTOR_INVITATIONS];
 };
 
 struct actor_position_data
@@ -258,54 +235,35 @@ struct actor_position_data
 struct actor_input_data
 {
 	actor_position_data position;
+	long vehicle_index;
 	bool in_midair;
 	bool underwater;
-	bool driver;
-	bool passenger;
-	bool gunner;
-	bool boarding;
-	long root_vehicle_index;
 	short vehicle_driver_type;
-	long gunning_unit_index;
-	bool pathfinding_location_valid;
-	ai_point3d pathfinding_point;
+	bool vehicle_passenger;
+	bool vehicle_gunner;
+	bool vehicle_gunner_bombardment;
+	long pathfinding_surface_index;
 	long pathfinding_sector_index;
+	real_point3d pathfinding_point;
 	real_vector3d facing_vector;
 	real_vector3d aiming_vector;
 	real_vector3d looking_vector;
 	real_vector3d looking_left_vector;
 	real_vector3d looking_up_vector;
-	real scariness;
+	long attached_projectile_index;
+	bool attached_melee_attackers;
+	bool burning_to_death;
 	real body_vitality;
 	real shield_vitality;
 	real recent_body_damage;
 	real recent_shield_damage;
-	bool player_weighting_valid;
-	real player_weighting;
+	real scariness;
 };
 
-struct actor_memory_data
+struct actor_external_orders
 {
-	long recent_vehicle_index;
-	short recent_seat_index;
-	short recent_vehicle_exit_ticks;
-	bool recent_vehicle_flipped;
-	short recent_vehicle_disallow_ticks;
-	short disallow_vehicle_exit_ticks;
-	long vehicle_turtling_time;
-	long recent_dead_peer_time;
-	long ignored_obstacle_object_index;
-	short ignored_obstacle_ticks;
-	short ticks_since_enemy_engaged;
-	long last_damage_vocalization_time;
-	bool player_looking_at_me;
-	short player_looking_ticks;
-	short player_looking_index;
-	unsigned long postcombat_flags;
-	real flurry_damage;
-	short player_index_interested;
-	short player_interested_ticks;
-	short player_uninterested_ticks;
+	bool stand_down;
+	bool playfighting;
 };
 
 struct actor_situation
@@ -315,27 +273,24 @@ struct actor_situation
 	char area_friends;
 	char close_friends;
 	short highest_prop_class;
-	long highest_prop_class_prop_index;
-	byte unknownC[0x4];
 };
 
 struct actor_target_data
 {
 	byte unknown0[0x4];
 	long target_prop_index;
-	string_id target_marker;
-	bool target_region_chosen_this_tick;
-	long retreat_target_prop_index;
-	long target_occluding_object_index;
 	bool any_target_ever;
 	long since_any_target_visible_timer;
-	bool loose_target_selection;
+	bool target_really_alive;
 };
 
 struct actor_danger_zone
 {
 	short danger_type;
 	short hostility;
+	short acknowledgement_timer;
+	bool currently_perceived;
+	bool noticed_danger;
 	bool allow_dive_evasion;
 	bool communicated;
 	bool attached_to_us;
@@ -355,14 +310,18 @@ struct actor_danger_zone
 
 struct actor_stimulus_data
 {
+	bool was_damaged;
+	bool vehicle_eviction;
 	short surprise_level;
+	bool was_surprised;
 	long surprise_prop_index;
+	short combat_transition;
+	long combat_transition_prop_index;
+	short suspicion_combat_status;
+	long suspicion_timer;
 	bool stunned;
 	real stun_level;
 	real_vector3d stunned_vector;
-	long cover_friend_actor_index;
-	short cover_friend_behavior_index;
-	short cover_friend_dialogue_type;
 };
 
 struct actor_emotion_data
@@ -370,24 +329,33 @@ struct actor_emotion_data
 	real instantaneous_danger;
 	real perceived_danger;
 	bool crouch_blocking_player_line_of_fire;
-	bool moving_into_player_line_of_fire;
 	bool crouch_blocking_line_of_fire;
 	bool crouch_friends_in_line_of_fire;
-	short crouch_timer;
-	short moving_into_player_line_of_fire_timer;
+	bool moving_into_player_line_of_fire;
+	short moving_into_fire_timer;
 	bool ignorant_of_broken_surfaces;
-	long last_vehicle_charge_time;
-	byte unknown18[0x4];
+	bool sighted_friendly_player;
+	bool berserk;
+	bool played_berserk_animation;
+	long last_melee_check_time;
+	long last_melee_attack_time;
+	bool last_vehicle_exit_forced;
+	long vehicle_ignore_index;
+	long vehicle_ignore_time;
+	long corpse_ignore_time;
+	long unopposable_friend_ignore_time;
+	short unopposable_retreat_timer;
+	long unopposable_retreat_prop_index;
+	long unopposable_retreat_start_time;
 };
 
 struct actor_firing_position_data
 {
 	bool current_position_found_outside_range;
 	bool moved_away_from_firing_position;
-	bool search_areas_available;
-	long dynamic_firing_set_index;
-	long dynamic_firing_set_support_object_index;
-	short dynamic_firing_set_support_object_inaccessible_ticks;
+	bool pursuit_communicated_lost_contact;
+	long pursuit_prop_index;
+	short pursuit_positions_count;
 	short current_discarded_firing_positions_entry;
 	actor_discarded_firing_position discarded_firing_positions[NUMBER_OF_DISCARDED_FIRING_POSITIONS_PER_ACTOR];
 	firing_position_ref current_position_index;
@@ -397,20 +365,30 @@ struct actor_look_orders
 {
 	short aim_type;
 	direction_specification aim_direction;
+	bool face_exactly;
 	short look_type;
 	direction_specification look_direction;
 	short idle_look_type;
 };
 
+struct actor_animation_orders
+{
+	long impulse;
+	real_vector2d alignment_vector;
+};
+
 struct actor_move_orders
 {
+	actor_destination_orders destination;
+	actor_animation_orders animation;
 	bool dive_into_cover;
+	bool emerge_from_cover;
 	bool stationary_crouch;
 	bool moving_crouch;
 	bool panicked;
 	bool flaming;
 	bool move_face_exactly;
-	string_id override_movement_type;
+	short override_movement_type;
 	short override_movement_facing;
 	bool override_movement_direction;
 	real_vector3d override_movement_direction_vector;
@@ -423,11 +401,6 @@ struct actor_move_orders
 	bool ignore_obstacles;
 	real scripted_turn_urgency;
 	bool scripted_disallow_movement;
-	bool zig_zag;
-	bool smart_boost;
-	bool walk;
-	bool allow_poses;
-	bool allow_moving_poses;
 };
 
 struct actor_combat_orders
@@ -436,18 +409,11 @@ struct actor_combat_orders
 	bool bombard_target;
 	bool abort_burst;
 	bool override_firing_restrictions;
+	real override_burst_duration;
+	bool throw_grenade;
 	bool use_manual_target_point;
-	ai_point3d target_point;
 	bool disregard_visibility;
-	bool lower_weapon;
-	bool raise_weapon;
-};
-
-struct actor_swarm_orders
-{
-	char action;
-	char target_type;
-	long target_index;
+	real_point3d target_point;
 };
 
 struct actor_orders
@@ -455,16 +421,16 @@ struct actor_orders
 	actor_look_orders look;
 	actor_move_orders move;
 	actor_combat_orders combat;
-	actor_swarm_orders swarm;
 };
 
 struct actor_path_control_data
 {
 	actor_destination_orders destination_orders;
+	bool at_destination;
 	path_destination destination;
-	short status;
+	real destination_distance;
+	real destination_original_distance;
 	bool refreshed_this_tick;
-	short failure_count;
 	path_result path;
 };
 
@@ -482,29 +448,6 @@ struct turn_info
 	bool valid;
 };
 
-struct flying_turn_info
-{
-	bool servo_to_target;
-	bool finished_turn;
-	short movement_mode;
-	real last_yaw_angle;
-	real current_yaw_angle;
-	real last_pitch_angle;
-	real current_pitch_angle;
-	real urgency;
-	real_vector3d current_throttle;
-	real_vector3d last_throttle;
-};
-
-struct hovering_turn_info
-{
-	real last_yaw_angle;
-	real last_throttle_scale;
-	real current_yaw_angle;
-	real current_throttle_scale;
-	short last_mode;
-};
-
 struct actor_control_data
 {
 	actor_path_control_data path;
@@ -514,53 +457,38 @@ struct actor_control_data
 	bool movement_thwarted;
 	bool crouching;
 	short moving_facing_direction;
-	bool stuck;
-	short stuck_ticks;
-	real_point3d stuck_point;
-	short isolation_count;
 	real_vector3d moving_towards_vector;
 	real_vector3d moving_forced_aim_direction;
-	bool exact_movement;
-	bool persistent_movement_override_valid;
-	real_plane3d persistent_movement_plane;
-	real persistent_movement_distance;
-	short persistent_movement_ticks;
-	short freeze_ticks;
-	short suppress_shooting_ticks;
 	bool jumping_targeted;
 	real_vector2d jump_alignment_vector;
 	real jump_target_horizontal_vel;
 	real jump_target_vertical_vel;
-	long perch_attach_time;
-	ai_point3d perch_attach_point;
-	real_vector3d perch_attach_normal;
-	union
-	{
-		turn_info turn;
-		flying_turn_info flying_turn;
-		hovering_turn_info hovering_turn;
-	};
+	turn_info turn;
 	short glance_priority;
 	short glance_timer;
 	direction_specification glance_direction;
+	bool idle_major_active;
+	bool idle_major_is_aiming;
+	bool idle_major_direction_is_interesting;
+	bool idle_minor_active;
+	long idle_facing_timer;
 	long idle_major_timer;
 	long idle_minor_timer;
 	direction_specification idle_major_direction;
 	direction_specification idle_minor_direction;
-	bool posing;
-	long pose_timer;
-	long pending_impulse;
-	bool pending_impulse_turn;
-	short emotion_ticks;
-	bool weapon_lowered;
+	bool aiming_away_from_primary;
 	bool free_facing_vector;
 	bool face_exactly;
+	real face_exactly_oversteer_angle;
 	real_vector3d desired_facing_vector;
 	real_vector3d desired_aiming_vector;
 	real_vector3d desired_looking_vector;
-	bool aiming_succeeded;
-	short zig_zag_ticks;
-	short weapon_flags;
+	bool vector_avoidance_clear_times[8][2];
+	short vector_avoidance_current_direction;
+	real_vector3d vector_avoidance_rotation;
+	real vector_avoidance_rotation_emergency;
+	real vector_avoidance_rotation_emergency_instantaneous;
+	short vector_avoidance_sharp_turn_timer;
 	short fire_state;
 	short fire_state_timer;
 	short burst_disable_timer;
@@ -568,18 +496,16 @@ struct actor_control_data
 	short blocked_timer;
 	short special_fire_delay;
 	short special_fire_deny_attempts;
+	bool firing_at_new_target;
+	bool firing_while_moving;
 	bool overcharging_weapon;
 	bool fire_burst_secondary;
 	bool next_burst_secondary;
-	real accuracy;
-	bool moved_since_last_burst;
-	long last_burst_start_time;
-	real burst_distance;
-	short blocked_projectiles_count;
+	real weapon_maximum_range;
 	short current_fire_target_type;
 	union
 	{
-		ai_point3d current_fire_target_manual_point;
+		real_point3d current_fire_target_manual_point;
 		long current_fire_target_prop_index;
 	};
 	long current_fire_target_timer;
@@ -590,51 +516,44 @@ struct actor_control_data
 	bool current_fire_target_outside_active_area;
 	short current_fire_target_line_of_sight;
 	bool aiming_at_fire_target;
-	ai_point3d current_fire_target_position;
+	real_point3d current_fire_target_position;
 	real current_fire_target_range;
 	real_vector3d current_fire_target_aim_vector;
 	real current_fire_target_distance;
-	ai_point3d burst_initial_position;
+	real_point3d burst_initial_position;
 	real_point3d burst_origin;
 	real_vector3d burst_relative_position;
 	real_vector3d burst_adjustment;
 	real_point3d burst_target;
 	bool burst_aim_by_vector;
-	real burst_aim_by_vector_velocity;
 	real_vector3d burst_aim_vector;
 	real burst_error;
 	real burst_damage_modifier;
-	short grenade_request_ticks;
+	bool grenade_trying_to_throw;
 	bool grenade_current_lob;
-	long grenade_last_throw_time;
-	bool grenade_aim_at_prop;
-	ai_point3d grenade_current_target;
+	long grenade_last_check_time;
+	real_point3d grenade_current_target;
 	long grenade_current_prop_index;
 	long grenade_current_ignore_object_index;
 	real_vector3d grenade_current_aim_vector;
 	real grenade_current_aim_speed;
-	long last_hop_time;
-};
-
-struct actor_animation_orders
-{
-	long impulse;
-	real_vector2d alignment_vector;
+	bool idle_vocalization_combat;
+	short idle_vocalization_timer;
 };
 
 struct actor_output_data
 {
-	long movement_type;
+	short persistent_control_ticks;
+	unsigned long persistent_control_flags;
+	short movement_type;
 	actor_animation_orders animation;
 	short aiming_speed;
 	unsigned long control_flags;
 	real_vector3d throttle;
 	real analog_primary_trigger;
-	real analog_secondary_trigger;
 	real_vector3d facing_vector;
 	real_vector3d aiming_vector;
 	real_vector3d looking_vector;
-	real_point3d gaze_position;
 };
 
 struct obey_individual_directmovement_control
@@ -661,7 +580,7 @@ struct obey_individual_simple_control
 	{
 		obey_individual_directmovement_control directmovement;
 		obey_individual_jump_control jump;
-		ai_point3d destination;
+		real_point3d destination;
 	};
 };
 
@@ -669,7 +588,6 @@ struct actor_script_data
 {
 	long first_command_script_index;
 	long active_list;
-	byte unknown8[0x4];
 	obey_individual_simple_control simple_control;
 };
 
@@ -679,7 +597,7 @@ struct actor_datum
 	actor_meta_data meta;
 	actor_state_data state;
 	actor_input_data input;
-	actor_memory_data memory;
+	actor_external_orders external_orders;
 	actor_situation situation;
 	actor_target_data target;
 	actor_danger_zone danger_zone;

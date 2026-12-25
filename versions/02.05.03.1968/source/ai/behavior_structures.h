@@ -5,7 +5,6 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "ai/ai_reference_frame.h"
 #include "ai/firing_positions.h"
 #include "math/real_math.h"
 
@@ -13,7 +12,7 @@
 
 enum
 {
-	k_behavior_state_data_size = 0x34,
+	k_behavior_state_data_size = 0x54,
 	k_maximum_excluded_turret_points = 4
 };
 
@@ -120,7 +119,7 @@ struct cover_state_data
 	short disallow_position_selection_ticks;
 	bool never_finish;
 	bool attach_to_cover;
-	ai_point3d cover_point;
+	real_point3d cover_point;
 	char cornering_type;
 	bool peeking;
 	bool posture_submitted;
@@ -138,7 +137,7 @@ struct cower_data
 	short forced_ticks;
 	short timeout_ticks;
 	bool has_approach_point;
-	ai_point3d approach_point;
+	real_point3d approach_point;
 };
 
 struct cure_isolation_data
@@ -180,7 +179,7 @@ struct fight_state_data
 	bool disallow_crouch;
 	bool attach_to_cover;
 	bool attempted_cover_attach;
-	ai_point3d cover_point;
+	real_point3d cover_point;
 	real_vector3d cover_alignment;
 	char cornering_type;
 };
@@ -245,7 +244,7 @@ struct leap_on_cover_data
 	bool airborne;
 	long object_index;
 	long sector_index;
-	ai_point3d point;
+	real_point3d point;
 };
 
 struct obey_state_data
@@ -293,7 +292,7 @@ struct postcombat_state_data
 	bool path_begun;
 	bool arrived;
 	bool finished;
-	ai_point3d point;
+	real_point3d point;
 	long sector_index;
 	real radius;
 };
@@ -347,7 +346,7 @@ struct stunned_data
 struct suppressing_data
 {
 	long start_time;
-	ai_point3d target_point;
+	real_point3d target_point;
 	short vocalization_ticks;
 	short min_presearch_time;
 };
@@ -365,7 +364,7 @@ struct uncover_state_data
 	bool attach_to_cover;
 	bool attempted_cover_attach;
 	char cornering_type;
-	ai_point3d cover_point;
+	real_point3d cover_point;
 	real_vector3d cover_alignment;
 };
 
@@ -446,7 +445,7 @@ struct vehicle_flip_data
 	short flags;
 	long vehicle_index;
 	short position_index;
-	ai_point3d target_point;
+	real_point3d target_point;
 	long target_sector_index;
 };
 

@@ -5,7 +5,6 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "ai/ai_reference_frame.h"
 #include "math/real_math.h"
 #include "memory/static_arrays.h"
 
@@ -130,20 +129,11 @@ struct firing_position_ref
 
 struct firing_position_definition
 {
-	union
-	{
-		ai_point3d position;
-		struct
-		{
-			real_point3d point_pad;
-			short reference_frame_pad;
-			short flags;
-		};
-	};
+	real_point3d position;
 	short area_index;
 	short cluster_index;
 	long sector_index;
-	real_euler_angles2d normal;
+	long unknown_14;
 };
 
 struct flight_hint_evaluation
@@ -207,7 +197,7 @@ struct firing_position_evaluation_context
 	real maximum_search_range;
 	bool specific_target_enable;
 	real_point3d specific_target_point;
-	ai_point3d specific_target_pathfinding_point;
+	real_point3d specific_target_pathfinding_point;
 	long specific_target_sector_index;
 	short specific_target_cluster_index;
 	bool attractor_enable;
@@ -247,7 +237,7 @@ struct firing_position_evaluation_context
 	bool target_line_of_sight_optional;
 	long target_ignore_object_index;
 	long target_pathfinding_sector_index;
-	ai_point3d target_pathfinding_point;
+	real_point3d target_pathfinding_point;
 	short target_cluster_index;
 	long target_prop_index;
 	bool target_has_hint_vector;
@@ -316,7 +306,7 @@ struct dynamic_firing_set_datum
 	long support_object_index;
 	short position_count;
 	short num_members;
-	ai_point3d position;
+	real_point3d position;
 	real_vector3d up;
 	real_vector3d forward;
 	long sector_index;

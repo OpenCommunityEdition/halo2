@@ -9,6 +9,7 @@
 /* ---------- forward declarations */
 
 struct hud_globals_definition;
+union real_argb_color;
 
 /* ---------- types */
 
@@ -31,6 +32,7 @@ bool scripted_show_hud_help_text(bool show);
 bool scripted_show_hud_messages(bool show);
 void hud_update(void);
 void hud_draw_screen(void);
+void temporary_hud_draw_reticle(real angle, real_argb_color const *color);
 void hud_load(bool begin);
 void hud_autosave(bool begin);
 wchar_t *hud_get_item_string(long index);

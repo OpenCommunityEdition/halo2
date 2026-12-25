@@ -2051,32 +2051,4 @@ long texture_cache_get_locked_size(void)
 	return page_size * locked_pages;
 }
 
-#else // !_XBOX
-
-/* ---------- code */
-
-/* Windows has the textures in memory as a whole: there is no cache. */
-
-void texture_cache_block_for_one_frame(e_texture_cache_block_type block_type)
-{
-}
-
-void texture_cache_update_for_render(void)
-{
-}
-
-void texture_cache_test_malloc(void)
-{
-}
-
-bool texture_cache_is_blocking(void)
-{
-	return false;
-}
-
-long texture_cache_get_locked_size(void)
-{
-	return 0;
-}
-
 #endif // _XBOX

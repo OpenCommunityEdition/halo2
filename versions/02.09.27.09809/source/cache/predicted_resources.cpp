@@ -843,7 +843,7 @@ void predicted_resources_initialize_for_new_structure_bsp(void)
 #ifdef TAG_BUILD
 	scenario *scenario = global_scenario_get();
 	structure_bsp *structure = global_structure_bsp_get();
-	short structure_bsp_index = global_structure_bsp_index_get();
+	long structure_bsp_index = global_structure_bsp_index_get();
 	short cluster_index;
 
 	for (cluster_index = 0; cluster_index < structure->clusters.count; cluster_index++)
@@ -875,6 +875,7 @@ void predicted_resources_dispose_from_old_structure_bsp(void)
 
 void predicted_resources_predict_item_bitmaps(tag_block const *item_bitmaps)
 {
+#ifndef TAG_BUILD
 	for (long item_index = 0; item_index < item_bitmaps->count; item_index++)
 	{
 		tag_reference *reference = TAG_BLOCK_GET_ELEMENT(item_bitmaps, item_index, tag_reference);
@@ -892,6 +893,7 @@ void predicted_resources_predict_item_bitmaps(tag_block const *item_bitmaps)
 			}
 		}
 	}
+#endif
 }
 
 void c_prediction_stats::display_stats()

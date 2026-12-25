@@ -1946,12 +1946,14 @@ unsigned long build_cache_file_checksum(void)
 
 bool build_cache_file_end(s_cache_file_header *header)
 {
-	bool success = false;
+	bool success;
 
 	match_assert(THIS_FILE, 2172, build_cache_file_globals.building);
 
-	if (build_cache_file_realtime_checksum(build_cache_file_globals.file, header))
+	success = build_cache_file_realtime_checksum(build_cache_file_globals.file, header);
+	if (success)
 	{
+		success = false;
 		if (SetFilePointer(build_cache_file_globals.file, 0, NULL, FILE_BEGIN) != INVALID_SET_FILE_POINTER)
 		{
 			if (build_cache_file_write(header, sizeof(s_cache_file_header), NULL))
@@ -2000,7 +2002,12 @@ static bool build_cache_file_realtime_checksum(HANDLE file, s_cache_file_header 
 	while (bytes_read > 0 && read_success)
 	{
 		read_success = ReadFile(file, readbuf, k_realtime_checksum_buffer_size, &bytes_read, NULL);
-		if (read_success && bytes_read > 0)
+		if (!read_success)
+		{
+			break;
+		}
+
+		if (bytes_read != 0)
 		{
 			checksum ^= compute_realtime_checksum(readbuf, bytes_read);
 		}

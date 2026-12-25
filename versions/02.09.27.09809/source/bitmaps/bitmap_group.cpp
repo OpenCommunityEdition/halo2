@@ -1057,7 +1057,7 @@ static short bitmap_group_add_bitmap_internal(struct bitmap_group *group, short 
 		bool success = true;
 
 		csmemset(&fake_bitmap, 0, sizeof(fake_bitmap));
-		fake_bitmap.signature = BITMAP_SIGNATURE;
+		fake_bitmap.signature = k_bitmap_signature;
 		fake_bitmap.width = width;
 		fake_bitmap.height = height;
 		fake_bitmap.depth = (char)depth;

@@ -15,7 +15,7 @@
 
 enum
 {
-	BITMAP_SIGNATURE = 'bitm'
+	k_bitmap_signature = 'bitm'
 };
 
 enum

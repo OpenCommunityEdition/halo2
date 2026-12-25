@@ -486,7 +486,7 @@ bool rasterizer_build_fake_bitmap_from_texture(void const *void_texture, bitmap_
 
 	IDirect3DTexture8_GetLevelDesc(texture, 0, &d3d_surfacedesc);
 	csmemset(bitmap, 0, sizeof(*bitmap));
-	bitmap->signature= BITMAP_SIGNATURE;
+	bitmap->signature= k_bitmap_signature;
 	bitmap->width= (short)d3d_surfacedesc.Width;
 	bitmap->height= (short)d3d_surfacedesc.Height;
 	bitmap->depth= 1;

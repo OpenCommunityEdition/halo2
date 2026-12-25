@@ -146,7 +146,7 @@ long cache_file_offset_set_shared_type(long offset, e_shared_resource_database_t
 		bits = 3;
 		break;
 	default:
-		match_assert(THIS_FILE, 127, 0);
+		match_assert(THIS_FILE, 125, 0);
 	}
 
 	result = cache_file_offset_set_bits(offset, bits);
@@ -1006,7 +1006,7 @@ real cache_file_map_progress_helper(e_scenario_type scenario_type, char const *m
 				progress = total - progress;
 				break;
 			default:
-				match_unreachable(THIS_FILE, 1215);
+				match_unreachable(THIS_FILE, 1157);
 				break;
 			}
 		}

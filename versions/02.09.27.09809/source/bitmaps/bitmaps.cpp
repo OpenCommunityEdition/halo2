@@ -228,7 +228,7 @@ bitmap_data *bitmap_2d_new(short width, short height, short mipmap_count_excludi
 	if (bitmap)
 	{
 		csmemset(bitmap, 0, sizeof(bitmap_data));
-		bitmap->signature = BITMAP_SIGNATURE;
+		bitmap->signature = k_bitmap_signature;
 		bitmap->width = width;
 		bitmap->height = height;
 		bitmap->depth = 1;
@@ -287,7 +287,7 @@ bitmap_data *bitmap_3d_new(short width, short height, short depth, short mipmap_
 	if (bitmap)
 	{
 		csmemset(bitmap, 0, sizeof(bitmap_data));
-		bitmap->signature = BITMAP_SIGNATURE;
+		bitmap->signature = k_bitmap_signature;
 		bitmap->width = width;
 		bitmap->height = height;
 		bitmap->depth = (char)depth;
@@ -340,7 +340,7 @@ bitmap_data *bitmap_cube_map_new(short width, short mipmap_count_excluding_highe
 	if (bitmap)
 	{
 		csmemset(bitmap, 0, sizeof(bitmap_data));
-		bitmap->signature = BITMAP_SIGNATURE;
+		bitmap->signature = k_bitmap_signature;
 		bitmap->width = width;
 		bitmap->height = width;
 		bitmap->depth = 1;
@@ -1239,7 +1239,7 @@ bool bitmap_verify(bitmap_data const *bitmap, bool import)
 
 	match_assert(THIS_FILE, 1425, bitmap);
 
-	if (bitmap->signature != BITMAP_SIGNATURE
+	if (bitmap->signature != k_bitmap_signature
 		|| !VALID_BITS(bitmap->flags, k_bitmap_flag_count)
 		|| !(bitmap->type >= 0 && bitmap->type < k_bitmap_type_count)
 		|| !(bitmap->format >= 0 && bitmap->format < k_bitmap_format_count)

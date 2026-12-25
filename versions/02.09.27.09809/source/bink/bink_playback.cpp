@@ -354,7 +354,7 @@ void bink_playback_start(char const *full_pathname, unsigned long flags)
 					bink_globals.screen_geometry_parameters.point_sampled = false;
 					bink_globals.screen_geometry_parameters.framebuffer_blend_function = _shader_framebuffer_blend_function_alpha_multiply_add;
 
-					bink_bitmap.signature = BITMAP_SIGNATURE;
+					bink_bitmap.signature = k_bitmap_signature;
 					bink_bitmap.width = bink_globals.bink_frame_width;
 					bink_bitmap.height = bink_globals.bink_frame_height;
 					bink_bitmap.depth = 1;

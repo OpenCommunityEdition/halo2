@@ -69,4 +69,22 @@ void build_cache_file_cancel(void);
 extern bool display_precache_progress;
 extern bool g_log_precache_progress;
 
+#ifdef TAG_BUILD
+
+/* ---------- inline code */
+
+/* The tools read the maps where they are: there is nothing to copy first. */
+
+inline e_cache_file_status cache_files_get_file_status(char const *map_name)
+{
+	return _cache_file_loaded;
+}
+
+inline real cache_files_individual_map_progress(char const *map_name)
+{
+	return 1.0f;
+}
+
+#endif
+
 #endif // __CACHE_FILES_WINDOWS_H__

@@ -239,6 +239,10 @@ struct old_light_definition
 
 void unit_seat_acceleration_convert(unit_seat_acceleration *acceleration, real_vector3d const *old_acceleration_scale);
 
+/* in effects/material_effect_definitions.cpp */
+c_global_material_type global_material_name_resolve_internal(s_game_globals const *game_globals, string_id name);
+s_global_material_definition *global_get_material_internal(s_game_globals const *game_globals, c_global_material_type type);
+
 static bool fix_resave_tag(char const *name, long tag_index, long old_tag_index);
 static bool fix_convert_acceleration_screen(char const *name, long tag_index, long old_tag_index);
 static bool fix_update_animation_graph(char const *name, long tag_index, long old_tag_index);
@@ -444,7 +448,104 @@ static tag_fix_definition const tag_fixes[NUMBER_OF_TAG_FIXES] =
 	{ "reimport-collision-models", "reimports all checked out collision models", COLLISION_MODEL_DEFINITION_TAG, NONE, _tag_fix_load, _tag_fix_must_be_writable, reimport_collision_model }
 };
 
+static s_game_globals *game_globals = NULL;
+
 /* ---------- code */
+
+static void fix_model_materials_in_directory(char const *directory_name, string_id material_name)
+{
+	tag_group *group = tag_group_get(MODEL_DEFINITION_TAG);
+	char path[k_maximum_filename_length];
+	s_file_reference directory;
+	bool success;
+
+	csstrnzcpy(path, "tags\\", sizeof(path));
+	csstrnzcat(path, directory_name, sizeof(path));
+
+	success = file_reference_create_from_path(&directory, path, true) != NULL;
+	if (success)
+	{
+		success = file_exists(&directory);
+	}
+
+	if (success)
+	{
+		s_find_file_data find_file_data;
+		s_file_reference file;
+
+		find_files_start(&find_file_data, FLAG(_find_files_enumerate_directories_bit) | FLAG(_find_files_enumerate_files_with_directories_bit), &directory);
+		while (find_files_next(&find_file_data, &file, NULL))
+		{
+			char name[k_maximum_filename_length];
+			char extension[k_maximum_filename_length];
+			char tag_name[k_maximum_filename_length];
+			bool is_directory = file_is_directory(&file);
+
+			if (is_directory)
+			{
+				file_reference_get_name(&file, FLAG(_name_parent_directory_bit), name);
+			}
+			else
+			{
+				file_reference_get_name(&file, FLAG(_name_filename_bit), name);
+			}
+			file_reference_get_name(&file, FLAG(_name_extension_bit), extension);
+
+			csstrnzcpy(tag_name, directory_name, sizeof(tag_name));
+			csstrnzcat(tag_name, "\\", sizeof(tag_name));
+			csstrnzcat(tag_name, name, sizeof(tag_name));
+
+			if (is_directory)
+			{
+				if (*name)
+				{
+					fix_model_materials_in_directory(tag_name, material_name);
+				}
+			}
+			else if (!csstricmp(extension, group->name))
+			{
+				bool changed = false;
+				long tag_index = tag_load(MODEL_DEFINITION_TAG, tag_name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_without_children_bit));
+				s_model_definition *model = (s_model_definition *)tag_get(MODEL_DEFINITION_TAG, tag_index);
+
+				for (long material_index = 0; material_index < model->materials.count; material_index++)
+				{
+					s_model_material *material = TAG_BLOCK_GET_ELEMENT(&model->materials, material_index, s_model_material);
+
+					c_global_material_type material_type = global_material_name_resolve_internal(game_globals, material->global_material_name);
+
+					if (!global_get_material_internal(game_globals, material_type))
+					{
+						material->global_material_name = material_name;
+						changed = true;
+					}
+				}
+
+				if (changed)
+				{
+					if (tag_file_read_only(tag_get_group_tag(tag_index), tag_get_name(tag_index)))
+					{
+						printf("%s was read only", tag_get_name(tag_index));
+					}
+					else if (tag_save(tag_index))
+					{
+						printf("fixed %s\n", tag_get_name(tag_index));
+					}
+				}
+			}
+		}
+	}
+}
+
+void fix_model_materials(char **arguments)
+{
+	string_id material_name;
+
+	game_globals = (s_game_globals *)tag_get(GAME_GLOBALS_DEFINITION_TAG, tag_load(GAME_GLOBALS_DEFINITION_TAG, "globals\\globals", FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_without_children_bit)));
+	material_name = string_id_new(arguments[1]);
+	printf("setting materials for %s to %s\n", arguments[0], arguments[1]);
+	fix_model_materials_in_directory(arguments[0], material_name);
+}
 
 static bool fix_tag_convert_old_version(unsigned long group_tag, unsigned long temporary_group_tag, char const *name, long *old_tag_index, long *new_tag_index)
 {
@@ -487,7 +588,8 @@ static bool fix_tag_convert_old_version(unsigned long group_tag, unsigned long t
 							unsigned long write_error_code = 0;
 
 							file_close(&file);
-							if (file_open(&file, FLAG(_permission_read_bit) | FLAG(_permission_write_bit) | FLAG(_file_open_silent_bit), &write_error_code))
+							file_is_open = file_open(&file, FLAG(_permission_read_bit) | FLAG(_permission_write_bit) | FLAG(_file_open_silent_bit), &write_error_code);
+							if (file_is_open)
 							{
 								header.group_tag = temporary_group_tag;
 								byte_swap_data(&tag_header_bs_definition, &header, 1);
@@ -499,7 +601,6 @@ static bool fix_tag_convert_old_version(unsigned long group_tag, unsigned long t
 							else
 							{
 								error(_error_silent, "### ERROR cannot open tag file '%s' to write to it", name);
-								file_is_open = false;
 							}
 						}
 						else
@@ -590,32 +691,35 @@ static bool fix_tag_load_both(unsigned long old_group_tag, unsigned long new_gro
 	match_assert(THIS_FILE, 4890, old_tag_index);
 	match_assert(THIS_FILE, 4891, new_tag_index);
 
-	*old_tag_index = tag_load(old_group_tag, tag_name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit) | FLAG(_tag_load_without_default_bit));
-	if (*old_tag_index == NONE)
-	{
-		return false;
-	}
+	bool result = false;
 
-	*new_tag_index = tag_load(new_group_tag, tag_name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit) | FLAG(_tag_load_accept_corrupt_data_bit) | FLAG(_tag_load_without_default_bit));
-	if (*new_tag_index == NONE)
+	*old_tag_index = tag_load(old_group_tag, tag_name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit) | FLAG(_tag_load_without_default_bit));
+	if (*old_tag_index != NONE)
 	{
-		*new_tag_index = tag_new(new_group_tag, tag_name);
+		*new_tag_index = tag_load(new_group_tag, tag_name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit) | FLAG(_tag_load_accept_corrupt_data_bit) | FLAG(_tag_load_without_default_bit));
 		if (*new_tag_index == NONE)
 		{
-			error(_error_silent, "Unable to open or create '%s'", tag_name);
+			*new_tag_index = tag_new(new_group_tag, tag_name);
+		}
 
-			return false;
+		if (*new_tag_index != NONE)
+		{
+			if (tool_can_save_tag(*new_tag_index, false))
+			{
+				result = true;
+			}
+			else
+			{
+				error(_error_silent, "the model animation tag '%s' is read-only (maybe you need to check it out)", tag_name);
+			}
+		}
+		else
+		{
+			error(_error_silent, "Unable to open or create '%s'", tag_name);
 		}
 	}
 
-	if (!tool_can_save_tag(*new_tag_index, false))
-	{
-		error(_error_silent, "the model animation tag '%s' is read-only (maybe you need to check it out)", tag_name);
-
-		return false;
-	}
-
-	return true;
+	return result;
 }
 
 static bool fix_blank_model(char const *name, long tag_index, long old_tag_index)
@@ -841,17 +945,18 @@ static bool check_shader_template(char const *name, long tag_index, long old_tag
 		for (long pass_index = 0; pass_index < level->passes.count; pass_index++)
 		{
 			s_shader_template_pass_reference *pass = TAG_BLOCK_GET_ELEMENT(&level->passes, pass_index, s_shader_template_pass_reference);
-			long name_index;
+			bool found = false;
 
-			for (name_index = 0; name_index < pass_name_count; name_index++)
+			for (long name_index = 0; name_index < pass_name_count; name_index++)
 			{
 				if (!strcmp(pass_names[name_index], pass->shader_pass.name))
 				{
+					found = true;
 					break;
 				}
 			}
 
-			if (name_index >= pass_name_count)
+			if (!found)
 			{
 				match_assert(THIS_FILE, 2762, pass_name_count<100);
 				csstrnzcpy(pass_names[pass_name_count], pass->shader_pass.name, k_pass_name_length);
@@ -893,17 +998,18 @@ static bool check_shader_light_response(char const *name, long tag_index, long o
 		for (long pass_index = 0; pass_index < level->passes.count; pass_index++)
 		{
 			s_shader_template_pass_reference *pass = TAG_BLOCK_GET_ELEMENT(&level->passes, pass_index, s_shader_template_pass_reference);
-			long name_index;
+			bool found = false;
 
-			for (name_index = 0; name_index < pass_name_count; name_index++)
+			for (long name_index = 0; name_index < pass_name_count; name_index++)
 			{
 				if (!strcmp(pass_names[name_index], pass->shader_pass.name))
 				{
+					found = true;
 					break;
 				}
 			}
 
-			if (name_index >= pass_name_count)
+			if (!found)
 			{
 				match_assert(THIS_FILE, 2828, pass_name_count<100);
 				csstrnzcpy(pass_names[pass_name_count], pass->shader_pass.name, k_pass_name_length);
@@ -1201,114 +1307,16 @@ static bool fix_bitmap(char const *name, long tag_index, long old_tag_index)
 				has_color = true;
 			case _bitmap_format_a8y8:
 				has_alpha = true;
+			case _bitmap_format_a8:
+			case _bitmap_format_y8:
+			case _bitmap_format_ay8:
+			case _bitmap_format_dxt1:
+			case _bitmap_format_dxt3:
+			case _bitmap_format_dxt5:
 				break;
 		}
 
-		if (bitmap_verify(bitmap, false))
-		{
-			if (bitmap->base_address)
-			{
-				if (bitmap->type == _bitmap_type_2d && (bitmap->width > 4 || bitmap->height > 4))
-				{
-					bitmap_data *copy = bitmap_2d_new(bitmap->width, bitmap->height, 0, _bitmap_format_a8r8g8b8, 0);
-
-					if (copy && copy->base_address)
-					{
-						unsigned long const *pixels = (unsigned long const *)bitmap_2d_address(copy, 0, 0, 0);
-						unsigned long minimum_red = 255;
-						unsigned long minimum_green = 255;
-						unsigned long minimum_blue = 255;
-						unsigned long minimum_alpha = 255;
-						unsigned long maximum_red = 0;
-						unsigned long maximum_green = 0;
-						unsigned long maximum_blue = 0;
-						unsigned long maximum_alpha = 0;
-						long luminance_error = 0;
-						long alpha_error = 0;
-						long pixel_count;
-
-						bitmap_copy_to_a8r8g8b8(bitmap, copy, 0);
-						pixel_count = bitmap->height * bitmap->width;
-
-						for (long pixel_index = 0; pixel_index < pixel_count; pixel_index++)
-						{
-							unsigned long pixel = pixels[pixel_index];
-							unsigned long red = (pixel >> 16) & 0xff;
-							unsigned long green = (pixel >> 8) & 0xff;
-							unsigned long blue = pixel & 0xff;
-							unsigned long alpha = pixel >> 24;
-
-							minimum_red = MIN(minimum_red, red);
-							maximum_red = MAX(red, maximum_red);
-							minimum_green = MIN(minimum_green, green);
-							maximum_green = MAX(green, maximum_green);
-							minimum_blue = MIN(minimum_blue, blue);
-							maximum_blue = MAX(blue, maximum_blue);
-							minimum_alpha = MIN(minimum_alpha, alpha);
-							maximum_alpha = MAX(alpha, maximum_alpha);
-
-							luminance_error = MAX(ABS((long)(red - green)), luminance_error);
-							luminance_error = MAX(ABS((long)(green - blue)), luminance_error);
-							luminance_error = MAX(ABS((long)(blue - red)), luminance_error);
-							alpha_error = MAX(ABS((long)(red - alpha)), alpha_error);
-							alpha_error = MAX(ABS((long)(green - alpha)), alpha_error);
-							alpha_error = MAX(ABS((long)(blue - alpha)), alpha_error);
-						}
-
-						if (ABS((long)(minimum_red - maximum_red)) <= k_bitmap_maximum_error &&
-							ABS((long)(minimum_green - maximum_green)) <= k_bitmap_maximum_error &&
-							ABS((long)(minimum_blue - maximum_blue)) <= k_bitmap_maximum_error)
-						{
-							if (ABS((long)(minimum_alpha - maximum_alpha)) <= k_bitmap_maximum_error)
-							{
-								DESCRIBE_BITMAP();
-								fprintf(file, "%sshould be CONSTANT COLOR RGBA={%d,%d,%d,%d}, err={%d,%d,%d,%d})\n", description,
-									minimum_red, minimum_green, minimum_blue, minimum_alpha,
-									maximum_red - minimum_red, maximum_green - minimum_green, maximum_blue - minimum_blue, maximum_alpha - minimum_alpha);
-							}
-							else if (bitmap->format != _bitmap_format_a8)
-							{
-								DESCRIBE_BITMAP();
-								fprintf(file, "%sshould be CONSTANT COLOR RGB={%d,%d,%d}, err={%d,%d,%d}, ALPHA=[%d,%d]\n", description,
-									minimum_red, minimum_green, minimum_blue,
-									maximum_red - minimum_red, maximum_green - minimum_green, maximum_blue - minimum_blue,
-									minimum_alpha, maximum_alpha);
-							}
-						}
-						else if (has_alpha && alpha_error <= k_bitmap_maximum_error)
-						{
-							DESCRIBE_BITMAP();
-							fprintf(file, "%sshould be COMBINED ALPHA-LUMINANCE (LUMINANCE error= %d, LUMINANCE-to-ALPHA error= %d)\n", description, luminance_error, alpha_error);
-						}
-						else if (has_color && luminance_error <= k_bitmap_maximum_error)
-						{
-							DESCRIBE_BITMAP();
-							if (minimum_alpha >= 255 - k_bitmap_maximum_error && maximum_alpha >= 255 - k_bitmap_maximum_error)
-							{
-								fprintf(file, "%sshould be LUMINANCE w/ NO ALPHA (LUMINANCE error= %d, ALPHA=[%d,%d])\n", description, luminance_error, minimum_alpha, maximum_alpha);
-							}
-							else
-							{
-								fprintf(file, "%sshould be SEPARATE ALPHA-LUMINANCE (LUMINANCE error= %d, ALPHA=[%d,%d])\n", description, luminance_error, minimum_alpha, maximum_alpha);
-							}
-						}
-						else if (is_32_bit && bitmap->width > 32 && bitmap->height > 32)
-						{
-							DESCRIBE_BITMAP();
-							fprintf(file, "%s32-bit COLOR BITMAP larger than 32x32!!\n", description);
-						}
-
-						bitmap_delete(copy);
-					}
-				}
-				else if (bitmap->type == _bitmap_type_cube_map && bitmap->width > 4 && group->usage == _bitmap_group_usage_default && bitmap->format != _bitmap_format_dxt1)
-				{
-					DESCRIBE_BITMAP();
-					fprintf(file, "%sCUBE MAP SHOULD BE DXT1\n", description);
-				}
-			}
-		}
-		else
+		if (!bitmap_verify(bitmap, false))
 		{
 			csnzprintf(description, sizeof(description), "\"%s\" #%d (%s, %dx%d)", name, bitmap_index, bitmap_format_get_string(bitmap->format), bitmap->width, bitmap->height);
 			while (strlen(description) < k_bitmap_description_columns)
@@ -1317,6 +1325,106 @@ static bool fix_bitmap(char const *name, long tag_index, long old_tag_index)
 			}
 
 			fprintf(file, "%sAPPEARS TO BE INVALID!!\n", description);
+		}
+		else if (bitmap->base_address && bitmap->type == _bitmap_type_2d && (bitmap->width > 4 || bitmap->height > 4))
+		{
+			bitmap_data *copy = bitmap_2d_new(bitmap->width, bitmap->height, 0, _bitmap_format_a8r8g8b8, 0);
+
+			if (copy && copy->base_address)
+			{
+				unsigned long const *pixels = (unsigned long const *)bitmap_2d_address(copy, 0, 0, 0);
+				unsigned long minimum_red = 255;
+				unsigned long minimum_green = 255;
+				unsigned long minimum_blue = 255;
+				unsigned long minimum_alpha = 255;
+				unsigned long maximum_red = 0;
+				unsigned long maximum_green = 0;
+				unsigned long maximum_blue = 0;
+				unsigned long maximum_alpha = 0;
+				long luminance_error = 0;
+				long alpha_error = 0;
+				long pixel_count;
+
+				extract_pixels_from_mipmap(bitmap, copy, 0);
+				pixel_count = bitmap->width * bitmap->height;
+
+				for (long pixel_index = 0; pixel_index < pixel_count; pixel_index++)
+				{
+					unsigned long pixel = pixels[pixel_index];
+					unsigned long red = (pixel >> 16) & 0xff;
+					minimum_red = MIN(red, minimum_red);
+					maximum_red = MAX(red, maximum_red);
+
+					unsigned long green = (pixel >> 8) & 0xff;
+					minimum_green = MIN(green, minimum_green);
+					maximum_green = MAX(green, maximum_green);
+
+					unsigned long blue = pixel & 0xff;
+					minimum_blue = MIN(blue, minimum_blue);
+					maximum_blue = MAX(blue, maximum_blue);
+
+					unsigned long alpha = (pixel >> 24) & 0xff;
+					minimum_alpha = MIN(alpha, minimum_alpha);
+					maximum_alpha = MAX(alpha, maximum_alpha);
+
+					luminance_error = MAX(ABS((long)(red - green)), luminance_error);
+					luminance_error = MAX(ABS((long)(green - blue)), luminance_error);
+					luminance_error = MAX(ABS((long)(blue - red)), luminance_error);
+					alpha_error = MAX(ABS((long)(red - alpha)), alpha_error);
+					alpha_error = MAX(ABS((long)(green - alpha)), alpha_error);
+					alpha_error = MAX(ABS((long)(blue - alpha)), alpha_error);
+				}
+
+				if (ABS((long)(minimum_red - maximum_red)) <= k_bitmap_maximum_error &&
+					ABS((long)(minimum_green - maximum_green)) <= k_bitmap_maximum_error &&
+					ABS((long)(minimum_blue - maximum_blue)) <= k_bitmap_maximum_error)
+				{
+					if (ABS((long)(minimum_alpha - maximum_alpha)) <= k_bitmap_maximum_error)
+					{
+						DESCRIBE_BITMAP();
+						fprintf(file, "%sshould be CONSTANT COLOR RGBA={%d,%d,%d,%d}, err={%d,%d,%d,%d})\n", description,
+							minimum_red, minimum_green, minimum_blue, minimum_alpha,
+							maximum_red - minimum_red, maximum_green - minimum_green, maximum_blue - minimum_blue, maximum_alpha - minimum_alpha);
+					}
+					else if (bitmap->format != _bitmap_format_a8)
+					{
+						DESCRIBE_BITMAP();
+						fprintf(file, "%sshould be CONSTANT COLOR RGB={%d,%d,%d}, err={%d,%d,%d}, ALPHA=[%d,%d]\n", description,
+							minimum_red, minimum_green, minimum_blue,
+							maximum_red - minimum_red, maximum_green - minimum_green, maximum_blue - minimum_blue,
+							minimum_alpha, maximum_alpha);
+					}
+				}
+				else if (has_alpha && alpha_error <= k_bitmap_maximum_error)
+				{
+					DESCRIBE_BITMAP();
+					fprintf(file, "%sshould be COMBINED ALPHA-LUMINANCE (LUMINANCE error= %d, LUMINANCE-to-ALPHA error= %d)\n", description, luminance_error, alpha_error);
+				}
+				else if (has_color && luminance_error <= k_bitmap_maximum_error)
+				{
+					DESCRIBE_BITMAP();
+					if (minimum_alpha >= 255 - k_bitmap_maximum_error && maximum_alpha >= 255 - k_bitmap_maximum_error)
+					{
+						fprintf(file, "%sshould be LUMINANCE w/ NO ALPHA (LUMINANCE error= %d, ALPHA=[%d,%d])\n", description, luminance_error, minimum_alpha, maximum_alpha);
+					}
+					else
+					{
+						fprintf(file, "%sshould be SEPARATE ALPHA-LUMINANCE (LUMINANCE error= %d, ALPHA=[%d,%d])\n", description, luminance_error, minimum_alpha, maximum_alpha);
+					}
+				}
+				else if (is_32_bit && bitmap->width > 32 && bitmap->height > 32)
+				{
+					DESCRIBE_BITMAP();
+					fprintf(file, "%s32-bit COLOR BITMAP larger than 32x32!!\n", description);
+				}
+
+				bitmap_delete(copy);
+			}
+		}
+		else if (bitmap->base_address && bitmap->type == _bitmap_type_cube_map && bitmap->width > 4 && group->usage == _bitmap_group_usage_default && bitmap->format != _bitmap_format_dxt1)
+		{
+			DESCRIBE_BITMAP();
+			fprintf(file, "%sCUBE MAP SHOULD BE DXT1\n", description);
 		}
 
 		fflush(file);
@@ -1529,15 +1637,11 @@ static bool fix_render_model_compound_nodes(char const *name, long tag_index, lo
 							{
 								render_model_compound_node *compound_node = TAG_BLOCK_GET_ELEMENT(&section_group->compound_nodes, compound_node_index, render_model_compound_node);
 
-								for (long influence_index = 0; influence_index < MAXIMUM_NODES_PER_GEOMETRY_VERTEX; influence_index++)
+								for (long influence_index = 0; influence_index < NUMBEROF(vertex->node_indices_NEW); influence_index++)
 								{
 									long node_index = compound_node->node_indices[influence_index];
 
-									if (node_index == UNSIGNED_CHAR_MAX)
-									{
-										vertex->node_indices_OLD[influence_index] = NONE;
-									}
-									else
+									if (node_index != UNSIGNED_CHAR_MAX)
 									{
 										if (node_map)
 										{
@@ -1556,9 +1660,17 @@ static bool fix_render_model_compound_nodes(char const *name, long tag_index, lo
 											match_assert(THIS_FILE, 5304, found);
 										}
 
+										vertex->node_indices_NEW[influence_index] = node_index;
+
 										// a compound node has only three weights: the fourth one is read from behind it
-										vertex->node_indices_OLD[influence_index] = node_index;
-										vertex->node_weights[influence_index] = compound_node->node_weights[influence_index];
+										if (influence_index < NUMBEROF(vertex->node_weights))
+										{
+											vertex->node_weights[influence_index] = compound_node->node_weights[influence_index];
+										}
+									}
+									else
+									{
+										vertex->node_indices_NEW[influence_index] = NONE;
 									}
 								}
 							}
@@ -1691,29 +1803,29 @@ static bool fix_update_animation_graph(char const *name, long tag_index, long ol
 
 			if (mode->name == stand_name)
 			{
-				if (combat_mode)
-				{
-					error(_error_category_animation, _error_silent, "Animation graph [%s] has entries for 'stand' and 'combat' modes. Only combat is used", tag_get_name(tag_index));
-				}
-				else
+				if (!combat_mode)
 				{
 					mode->name = _string_id_combat;
 					renamed = true;
 					error(_error_category_animation, _error_silent, "Animation graph [%s] has entries for 'stand' mode. These have been renamed to 'combat'", tag_get_name(tag_index));
 				}
+				else
+				{
+					error(_error_category_animation, _error_silent, "Animation graph [%s] has entries for 'stand' and 'combat' modes. Only combat is used", tag_get_name(tag_index));
+				}
 			}
 
 			if (mode->name == alert_name)
 			{
-				if (patrol_mode)
-				{
-					error(_error_category_animation, _error_silent, "Animation graph [%s] has entries for 'alert' and 'patrol' modes. Only patrol is used", tag_get_name(tag_index));
-				}
-				else
+				if (!patrol_mode)
 				{
 					mode->name = _string_id_patrol;
 					renamed = true;
 					error(_error_category_animation, _error_silent, "Animation graph [%s] has entries for 'alert' mode. These have been renamed to 'patrol'", tag_get_name(tag_index));
+				}
+				else
+				{
+					error(_error_category_animation, _error_silent, "Animation graph [%s] has entries for 'alert' and 'patrol' modes. Only patrol is used", tag_get_name(tag_index));
 				}
 			}
 
@@ -1731,32 +1843,36 @@ static bool fix_update_animation_graph(char const *name, long tag_index, long ol
 
 						if (overlay->name == aim_still_name)
 						{
-							if (weapon_type->find_overlay(_string_id_aim_still_up).valid())
-							{
-								error(_error_category_animation, _error_silent, "Animation graph [%s] %s:%s:%s:aim_still could not be renamed to 'aim_still_up'. There is already a screen by that name.",
-									tag_get_name(tag_index), string_id_get_string_const(mode->name), string_id_get_string_const(weapon_class->name), string_id_get_string_const(weapon_type->name));
-							}
-							else
+							c_animation_id overlay_id = weapon_type->find_overlay(_string_id_aim_still_up);
+
+							if (!overlay_id.valid())
 							{
 								overlay->name = _string_id_aim_still_up;
 								renamed = true;
 								error(_error_category_animation, _error_silent, "Animation graph [%s] %s:%s:%s renamed to 'aim_still_up'",
 									tag_get_name(tag_index), string_id_get_string_const(mode->name), string_id_get_string_const(weapon_class->name), string_id_get_string_const(weapon_type->name));
 							}
+							else
+							{
+								error(_error_category_animation, _error_silent, "Animation graph [%s] %s:%s:%s:aim_still could not be renamed to 'aim_still_up'. There is already a screen by that name.",
+									tag_get_name(tag_index), string_id_get_string_const(mode->name), string_id_get_string_const(weapon_class->name), string_id_get_string_const(weapon_type->name));
+							}
 						}
 
 						if (overlay->name == aim_moving_name)
 						{
-							if (weapon_type->find_overlay(_string_id_aim_move_up).valid())
-							{
-								error(_error_category_animation, _error_silent, "Animation graph [%s] %s:%s:%s:aim_move could not be renamed to 'aim_still_up'. There is already a screen by that name.",
-									tag_get_name(tag_index), string_id_get_string_const(mode->name), string_id_get_string_const(weapon_class->name), string_id_get_string_const(weapon_type->name));
-							}
-							else
+							c_animation_id overlay_id = weapon_type->find_overlay(_string_id_aim_move_up);
+
+							if (!overlay_id.valid())
 							{
 								overlay->name = _string_id_aim_move_up;
 								renamed = true;
 								error(_error_category_animation, _error_silent, "Animation graph [%s] %s:%s:%s:aim_move renamed to 'aim_move_up'",
+									tag_get_name(tag_index), string_id_get_string_const(mode->name), string_id_get_string_const(weapon_class->name), string_id_get_string_const(weapon_type->name));
+							}
+							else
+							{
+								error(_error_category_animation, _error_silent, "Animation graph [%s] %s:%s:%s:aim_move could not be renamed to 'aim_still_up'. There is already a screen by that name.",
 									tag_get_name(tag_index), string_id_get_string_const(mode->name), string_id_get_string_const(weapon_class->name), string_id_get_string_const(weapon_type->name));
 							}
 						}
@@ -1778,7 +1894,9 @@ static bool fix_update_animation_graph(char const *name, long tag_index, long ol
 			tokens.convert_old_names();
 			if (tokens.get_name() != animation->name)
 			{
-				if (graph->find_animation(tokens.get_name()).valid())
+				c_animation_id animation_id = graph->find_animation(tokens.get_name());
+
+				if (animation_id.valid())
 				{
 					error(_error_category_animation, _error_silent, "Animation graph [%s] animation %s could not be renamed to %s. The animation already exists.",
 						tag_get_name(tag_index), string_id_get_string_const(animation->name), string_id_get_string_const(tokens.get_name()));
@@ -1860,7 +1978,7 @@ static bool fix_structure_new_visibility(char const *name, long tag_index, long 
 			}
 			else
 			{
-				import_structure_new_from_ass(arguments);
+				structure_new_from_ass(arguments);
 			}
 		}
 	}
@@ -1886,6 +2004,7 @@ static bool check_structure_materials(char const *name, long tag_index, long old
 			unsigned long size;
 			bool is_jms;
 			char *buffer;
+			char *text;
 
 			printf("\n");
 			file_reference_create_from_path(&file, import_file->path, false);
@@ -1910,50 +2029,57 @@ static bool check_structure_materials(char const *name, long tag_index, long old
 			file_set_position(&file, 0, false);
 			file_read(&file, size, true, buffer);
 
+			text = buffer;
 			if (!is_jms)
 			{
-				char *text = buffer;
+				bool done = false;
 
-				while ((text = strstr(text, ";MATERIAL")) != NULL)
+				while (!done)
 				{
-					char *material_name = strstr(text, "\"");
+					char *material = strstr(text, ";MATERIAL");
 
-					if (material_name)
+					if (material)
 					{
-						char *end;
+						char *quote = strstr(material, "\"");
 
-						material_name++;
-						end = strstr(material_name, "\"");
-						if (end)
+						if (quote)
 						{
-							long space_count = 0;
-							char *character = material_name;
+							char *material_name = quote + 1;
+							char *end = strstr(material_name, "\"");
 
-							while (isspace(end[-1]))
+							if (end)
 							{
-								end--;
-							}
-
-							text = end + 1;
-							*end = '\0';
-
-							while (character)
-							{
-								character = strchr(character, ' ');
-								if (!character || character > end)
+								while (isspace(end[-1]))
 								{
-									break;
+									end--;
 								}
 
-								space_count++;
-								character++;
-							}
+								text = end + 1;
+								*end = '\0';
 
-							if (space_count > 2)
-							{
-								printf("problem material: [%s] [%s]\n", name, material_name);
+								long space_count = 0;
+
+								for (char *character = material_name; character; character++)
+								{
+									character = strchr(character, ' ');
+									if (!character || character > end)
+									{
+										break;
+									}
+
+									space_count++;
+								}
+
+								if (space_count > 1 && space_count != 2)
+								{
+									printf("problem material: [%s] [%s]\n", name, material_name);
+								}
 							}
 						}
+					}
+					else
+					{
+						done = true;
 					}
 				}
 			}
@@ -2378,7 +2504,7 @@ static bool reimport_structure_bsp(char const *name, long tag_index, long old_ta
 			}
 			else
 			{
-				import_structure_new(arguments);
+				structure_new(arguments);
 			}
 		}
 		else
@@ -2419,7 +2545,9 @@ static bool find_object_inheriting_markers(char const *name, long tag_index, lon
 
 	if (tag_index != NONE)
 	{
-		if (object_definition_get(tag_index)->object.flags.test(_object_is_extension_of_parent_bit))
+		object_definition *object = object_definition_get(tag_index);
+
+		if (object->object.flags.test(_object_is_extension_of_parent_bit))
 		{
 			result = true;
 		}

@@ -40,7 +40,9 @@ struct s_global_material_definition
 	string_id specific_armor;
 	s_material_physics_properties physics_properties;
 	tag_reference material_physics;               /* s_material_physics_definition */
-	byte unknown38[0x40];
+	byte unknown38[0x20];
+	tag_reference melee_hit_sound;
+	byte unknown68[0x10];
 };
 
 /* ---------- prototypes */

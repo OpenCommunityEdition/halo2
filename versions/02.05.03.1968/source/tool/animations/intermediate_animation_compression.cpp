@@ -8,6 +8,7 @@
 #include "math/real_math.h"
 #include "models/model_animation_definitions.h"
 #include "models/model_animations.h"
+#include "models/models.h"
 #include "tag_files/tag_groups.h"
 #include "tool/animations/import_animations.h"
 #include "tool/animations/intermediate_animation.h"

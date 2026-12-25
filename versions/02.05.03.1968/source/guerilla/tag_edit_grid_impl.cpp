@@ -144,7 +144,7 @@ public:
 	{
 		guerilla.remove_idle_handler(this);
 
-		if (::IsWindow(m_hWnd))
+		if (::IsWindow(GetSafeHwnd()))
 		{
 			m_DropTarget.Revoke();
 			::DestroyWindow(UnsubclassWindow());
@@ -184,18 +184,16 @@ public:
 
 	void initialize_field_rows(edit_grid_ui_state* ui_state)
 	{
-		int row_count = GetRowCount();
-
-		if (row_count > GetFixedRowCount())
+		if (GetRowCount() > GetFixedRowCount())
 		{
-			m_nRows = m_nFixedRows;
-			SetRowCount(m_nFixedRows);
+			m_nRows = GetFixedRowCount();
+			SetRowCount(GetFixedRowCount());
 			row_tip_texts.clear();
 		}
 
-		long field_info_index = 0;
+		field_information* field_info;
 
-		for (field_information* field_info = ui_state->get_field_info(field_info_index); field_info; field_info = ui_state->get_field_info(++field_info_index))
+		for (long field_info_index = 0; (field_info = ui_state->get_field_info(field_info_index)) != NULL; field_info_index++)
 		{
 			match_assert(THIS_FILE, 242, ui_state->get_field_info(field_info_index));
 
@@ -860,9 +858,11 @@ public:
 		{
 			tag_ui_state->load_preferences(node["UI_STATE"]);
 
-			long first_column = tag_ui_state->get_tag_count() && tag_ui_state->get_tag_index_from_column(0) == NONE ? 1 : 0;
+			long first_column = tag_ui_state->get_tag_count() && tag_ui_state->get_tag_index_from_column(0) == NONE;
 
-			std::for_each(self_iterator<long>(first_column), self_iterator<long>(tag_ui_state->get_tag_count()), boost::bind(&tag_edit_grid_impl::sync_to_ui_state, this, _1));
+			long tag_count = tag_ui_state->get_tag_count();
+
+			std::for_each(self_iterator<long>(first_column), self_iterator<long>(tag_count), boost::bind(&tag_edit_grid_impl::sync_to_ui_state, this, _1));
 		}
 		catch (...)
 		{
@@ -1717,12 +1717,12 @@ public:
 				void* bits = NULL;
 				BITMAPINFO* bitmap_info = NULL;
 				RECT* bitmap_rect = NULL;
-				RECT picture_rect;
+				CRect picture_rect;
 				struct
 				{
 					BITMAPINFOHEADER header;
 					DWORD masks[3];
-				} description = { { sizeof(BITMAPINFOHEADER), 0, 0, 1, 32, BI_BITFIELDS, 0, 0, 0, 0, 0 }, { 0xFF0000, 0xFF00, 0xFF } };
+				} description = { { sizeof(BITMAPINFOHEADER), 0, 0, 1, 32, BI_BITFIELDS, 0 }, { 0xFF0000, 0xFF00, 0xFF } };
 
 				if (TEST_FLAG(help->flags, 1))
 				{
@@ -1730,16 +1730,13 @@ public:
 
 					description.header.biWidth = bitmap->width;
 					description.header.biHeight = -(bitmap->height * bitmap->depth);
+					picture_rect = CRect(CPoint(5, 5), CSize(96 * bitmap->width / MAX(bitmap->height, 1), 96));
 					bitmap_info = (BITMAPINFO*)&description;
-					picture_rect.left = 5;
-					picture_rect.top = 5;
-					picture_rect.right = 5 + 96 * bitmap->width / MAX(bitmap->height, 1);
-					picture_rect.bottom = 5 + 96;
-					bitmap_rect = &picture_rect;
 					bits = bitmap_2d_address(bitmap, 0, 0, 0);
+					bitmap_rect = &picture_rect;
 				}
 
-				m_TitleTip.Show(cell_rect, text, 0, cell_rect, m_cellDefault.GetFont(), m_crTTipTextClr, m_crTTipBackClr, bits, bitmap_info, bitmap_rect, TRUE);
+				m_TitleTip.Show(cell_rect, text, 0, cell_rect, m_cellDefault.GetFont(), GetTitleTipTextClr(), GetTitleTipBackClr(), bits, bitmap_info, bitmap_rect, TRUE);
 
 				return TRUE;
 			}
@@ -1785,17 +1782,13 @@ protected:
 	{
 		if (tag_index == m_template_index)
 		{
-			HWND window = m_hWnd;
-
-			if (::GetFocus() == window || notification == 1)
+			if (::GetFocus() == GetSafeHwnd() || notification == 1)
 			{
 				reset_fields();
-				frame->refresh();
 			}
 			else
 			{
 				m_fields_need_reset = true;
-				frame->refresh();
 			}
 		}
 		else
@@ -1811,8 +1804,9 @@ protected:
 
 			update_idle();
 			Invalidate();
-			frame->refresh();
 		}
+
+		frame->refresh();
 	}
 
 	virtual void reset_fields()
@@ -1852,9 +1846,8 @@ protected:
 
 		if (range.GetMinCol() == 1 && range.GetMaxCol() == 2)
 		{
-			int column_width = width - GetVirtualWidth();
+			int column_width = width - GetVirtualWidth() + GetColumnWidth(2);
 
-			column_width += GetColumnWidth(2);
 			SetColumnWidth(2, column_width);
 		}
 	}

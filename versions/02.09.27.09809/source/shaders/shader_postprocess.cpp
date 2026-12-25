@@ -19,12 +19,6 @@ enum
 	k_number_of_shader_animation_property_types = k_shader_animation_type_count
 };
 
-/* s_shader_template_parameter.flags */
-enum e_shader_template_parameter_flags
-{
-	_shader_template_parameter_animated_bit = 0
-};
-
 /* ---------- prototypes */
 
 static s_shader_template_parameter const *shader_postprocess_get_parameter_from_categories(tag_block const *template_category_block, string_id name, long type);

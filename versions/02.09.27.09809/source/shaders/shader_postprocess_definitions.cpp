@@ -86,23 +86,6 @@ enum e_shader_bitmap_transform_type
 	k_shader_bitmap_transform_type_count
 };
 
-/* s_shader_template_parameter.bitmap_animation_flags */
-enum
-{
-	_shader_template_bitmap_animation_scale_uniform_bit = 0,
-	_shader_template_bitmap_animation_scale_bit,
-	_shader_template_bitmap_animation_translation_bit,
-	_shader_template_bitmap_animation_rotation_bit,
-	_shader_template_bitmap_animation_index_bit,
-	k_shader_template_bitmap_animation_flag_count
-};
-
-/* s_shader_template_parameter.flags */
-enum
-{
-	_shader_template_parameter_animated_bit = 0
-};
-
 /* s_shader_pass_parameter.flags */
 enum
 {

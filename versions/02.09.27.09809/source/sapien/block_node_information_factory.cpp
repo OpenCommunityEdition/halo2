@@ -33,7 +33,7 @@ enum
 
 /* ---------- code */
 
-block_node_information_factory::block_node_information_factory(block_field_extractor_factory *block_extractor_factory, node_information_constant_data const &block_constant_data, node_factory_initialization_data const &initialization_data, node_information_constant_data const &constant_data) :
+block_node_information_factory::block_node_information_factory(block_field_extractor_base_factory *block_extractor_factory, node_information_constant_data const &block_constant_data, node_factory_initialization_data const &initialization_data, node_information_constant_data const &constant_data) :
 	generic_node_information_factory(initialization_data, constant_data),
 	block_extractor_factory(block_extractor_factory),
 	block_element_extractor_factory(assert_cast<block_element_field_extractor_factory *>(extractor_factory.get())),
@@ -43,7 +43,7 @@ block_node_information_factory::block_node_information_factory(block_field_extra
 	assert_cast<block_element_field_extractor_factory *>(extractor_factory.get());
 }
 
-block_node_information_factory::block_node_information_factory(block_field_extractor_factory *block_extractor_factory, node_factory_initialization_data const &initialization_data, node_information_constant_data const &constant_data) :
+block_node_information_factory::block_node_information_factory(block_field_extractor_base_factory *block_extractor_factory, node_factory_initialization_data const &initialization_data, node_information_constant_data const &constant_data) :
 	generic_node_information_factory(initialization_data, constant_data),
 	block_extractor_factory(block_extractor_factory),
 	block_element_extractor_factory(assert_cast<block_element_field_extractor_factory *>(extractor_factory.get())),

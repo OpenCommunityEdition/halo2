@@ -11,6 +11,10 @@
 #include "rasterizer/rasterizer_vertex_buffers.h"
 #include "tag_files/tag_groups.h"
 
+/* ---------- macros */
+
+#define structure_lightmap_definition_get(index) ((structure_lightmap *)tag_get(STRUCTURE_LIGHTMAP_TAG, index))
+
 /* ---------- types */
 
 struct structure_lightmap
@@ -38,7 +42,9 @@ struct structure_lightmap_scenery_object
 
 struct structure_lightmap_group
 {
-	byte unknown0[0x84];
+	long unknown0;
+	long structure_checksum;
+	byte unknown8[0x7C];
 	tag_reference bitmap_group;
 	tag_block scenery_objects;
 	tag_block sections;

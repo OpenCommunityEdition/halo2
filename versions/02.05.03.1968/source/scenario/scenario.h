@@ -217,7 +217,11 @@ struct scenario_structure_bsp_reference
 	unsigned long unused[1];
 	tag_reference structure_bsp;
 	tag_reference structure_lightmap;
-	long unused_lightmap_settings[6];
+	real global_diffuse_reflection;
+	real radiance_estimate_search_distance;
+	long unknown38;
+	real luminels_per_world_unit;
+	long unknown40[2];
 	word flags;
 	word pad0;
 	short default_sky_index;

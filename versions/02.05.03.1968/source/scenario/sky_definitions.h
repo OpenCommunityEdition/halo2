@@ -18,6 +18,26 @@ enum
 	MAXIMUM_LENS_FLARES_PER_SKY = 8
 };
 
+/* sky.flags */
+enum
+{
+	_sky_fixed_in_worldspace_bit = 0,
+	_sky_depreciated_bit,
+	_sky_casts_light_from_below_bit,
+	_sky_disabled_in_lightmaps_bit,
+	NUMBER_OF_SKY_FLAGS
+};
+
+/* sky_radiosity_light.flags */
+enum
+{
+	_sky_radiosity_light_affects_exteriors_bit = 0,
+	_sky_radiosity_light_affects_interiors_bit,
+	_sky_radiosity_light_direct_illumination_in_lightmaps_bit,
+	_sky_radiosity_light_indirect_illumination_in_lightmaps_bit,
+	NUMBER_OF_SKY_RADIOSITY_LIGHT_FLAGS
+};
+
 /* ---------- macros */
 
 #define sky_definition_get(index) ((sky *)tag_get(SKY_DEFINITION_TAG, index))
@@ -59,6 +79,11 @@ struct sky_radiosity_light
 	real diameter;
 };
 
+struct sky_cube_map
+{
+	tag_reference bitmap_group;
+};
+
 struct sky_light
 {
 	tag_reference lens_flare;
@@ -71,10 +96,10 @@ struct sky
 {
 	tag_reference model;
 	tag_reference animation_graph;
-	long unused;
+	unsigned long flags;
 	real model_scale;
 	real movement_scale;
-	long unused1[3];
+	tag_block cube_maps;                          /* sky_cube_map */
 	real_rgb_color radiosity_indoor_ambient_color;
 	real radiosity_indoor_ambient_power;
 	real_rgb_color radiosity_outdoor_ambient_color;

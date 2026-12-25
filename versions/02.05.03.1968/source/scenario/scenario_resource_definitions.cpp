@@ -1652,7 +1652,7 @@ bool scenario_split_hs_source(long scenario_index)
 							if (reference->index != NONE)
 							{
 								tag_block *root_block = tag_get_root_block(reference->index);
-								bool created = duplicate_recursive_tag_block(source_files, source_index, root_block, 0) && tag_save(reference->index);
+								bool created = duplicate_recursive_tag_block(&scenario->hs_source_files, source_index, root_block, 0) && tag_save(reference->index);
 
 								success = created || source_index == 0;
 
@@ -1962,7 +1962,9 @@ bool scenario_split_ai_resources(long scenario_index, scenario_ai_resource_type 
 {
 	bool success = false;
 
-	if (IN_RANGE(type, 0, k_number_of_scenario_ai_types - 1) && scenario_resource_make_valid_for_scenario(scenario_index))
+	bool valid = IN_RANGE(type, 0, k_number_of_scenario_ai_types - 1) && scenario_resource_make_valid_for_scenario(scenario_index);
+
+	if (valid)
 	{
 		bool scenario_exists = tag_exists(tag_get_group_tag(scenario_index), tag_get_name(scenario_index));
 		scenario *scenario = scenario_get(scenario_index);

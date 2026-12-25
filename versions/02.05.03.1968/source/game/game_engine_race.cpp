@@ -749,7 +749,7 @@ static bool race_team_can_win_game(long team_index)
 	if (game_engine_get_variant()->game_engine_variant.race.team_scoring == _race_team_scoring_min)
 	{
 		c_data_iterator<player_datum> iterator;
-	
+
 		iterator.begin(player_data);
 		while (iterator.next())
 		{

@@ -11,6 +11,8 @@
 
 /* ---------- types */
 
+class file_parser;
+
 /* where the elements of a block keep their name */
 struct block_name_field_data
 {
@@ -24,6 +26,9 @@ struct block_name_field_data
 char *format_block_element_name(long tag_index, tag_block const *block, long element_index, char *buffer, long buffer_size);
 char *format_field_name(long tag_index, tag_field const *field, void const *data, void const *parent_element, char *buffer, long buffer_size, bool verbose, char separator);
 char *format_field_name_with_block_reference(long tag_index, tag_field const *field, void const *data, void const *parent_element, tag_block const *parent_block, char *buffer, long buffer_size, bool verbose, char separator);
+
+/* reads a field from text as format_field_name() writes it */
+void parse_field(tag_field const *field, file_parser *parser, void *address);
 
 /* ---------- classes */
 

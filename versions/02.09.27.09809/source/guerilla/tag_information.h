@@ -27,6 +27,7 @@ struct tag_field_scan_state;
 
 class block_information;
 class field_dialog;
+class c_formatted_output;
 class file_parser;
 class tag_information;
 
@@ -78,7 +79,7 @@ public:
 	virtual bool is_block_name() const;
 	virtual bool is_invisible() const;
 	static char *unpack_name_field(char *string, char const *name, short maximum_length, char separator);
-	virtual void print(s_file_reference *file, char *indent, void const *field_address);
+	virtual void print(c_formatted_output *output, char const *indent, void const *field_address);
 	virtual void parse(file_parser *parser, void *field_address);
 	virtual bool is_printable();
 	virtual bool verify_parser(file_parser *parser);
@@ -117,13 +118,13 @@ public:
 	virtual short save_block_states(long *indices, short maximum_count);
 	virtual short restore_block_states(long const *indices, short count);
 	virtual void reset_address(void *element_address);
-	virtual void print(s_file_reference *file, char *indent, void const *field_address);
+	virtual void print(c_formatted_output *output, char const *indent, void const *field_address);
 	virtual void parse(file_parser *parser, void *field_address);
 
 	static bool verify_text_header(file_parser *parser, long element_index);
 	static bool verify_text_footer(file_parser *parser, long element_index);
-	static void print_text_header(s_file_reference *file, char *indent, long element_index);
-	static void print_text_footer(s_file_reference *file, char *indent, long element_index);
+	static void print_text_header(c_formatted_output *output, char const *indent, long element_index);
+	static void print_text_footer(c_formatted_output *output, char const *indent, long element_index);
 
 	field_information *get_first_child_field();
 	field_information *get_first_child_field_filtered(bool (*filter)(field_information *));
@@ -167,6 +168,8 @@ public:
 protected:
 	block_information(block_information *parent_field, tag_field const *field, long offset, long size, void *address, tag_information *tag_info);
 	virtual ~block_information();
+	virtual void print_element(long index, c_formatted_output *output, char const *child_indent, char const *indent);
+	virtual void parse_element(long index, file_parser *parser);
 
 	void *get_element_field(long index, field_information *child_field, tag_block *block);
 
@@ -194,6 +197,8 @@ public:
 	virtual void tag_close();
 
 	bool tag_import(char const *path);
+	bool tag_export(char const *path);
+	void print(c_formatted_output *output, char const *indent);
 
 	char const *get_name() const;
 	tag_group const *get_group() const;
@@ -238,6 +243,7 @@ public:
 	bool set_field_info(tag_field const *new_fields, void *address, bool include_blocks);
 	bool reset_address(void *address);
 
+	long insert_element(tag_block *block, long index);
 	void delete_element(tag_block *block, long index);
 	void delete_all_elements(tag_block *block);
 
@@ -255,8 +261,7 @@ protected:
 private:
 	bool create_tag_fields();
 	void parse(file_parser *parser);
-	void delete_element_recursive(tag_block *block, long index);
-	block_information *find_block_information(field_information *first_field, tag_block *block);
+	block_information *find_block_information(field_information *first_field, tag_block_definition const *definition);
 
 	void delete_tag_fields()
 	{

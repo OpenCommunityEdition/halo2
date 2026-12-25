@@ -15,8 +15,15 @@
 
 /* ---------- classes */
 
+/* Something that formatted text can be written to. */
+class c_formatted_output
+{
+public:
+	virtual void printf(char const *format, ...) = 0;
+};
+
 /* Collects formatted text and writes it to an open file in large pieces. */
-class c_file_formatted_output
+class c_file_formatted_output : public c_formatted_output
 {
 public:
 	c_file_formatted_output(s_file_reference *file) :
@@ -25,12 +32,12 @@ public:
 	{
 	}
 
-	virtual ~c_file_formatted_output()
+	~c_file_formatted_output()
 	{
 		flush();
 	}
 
-	void printf(char const *format, ...)
+	virtual void printf(char const *format, ...)
 	{
 		va_list arguments;
 

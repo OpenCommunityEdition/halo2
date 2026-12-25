@@ -40,6 +40,10 @@ void tag_field_set_flag(tag_field const *field, void *address, long bit, bool va
 e_tag_field_value_type tag_field_get_value_type(tag_field const *field);
 long tag_field_get_integer(tag_field const *field, void const *address);
 
+/* these correct the block indices of the tag that refer to the block */
+long tag_block_insert_element_and_adjust_indexes(long tag_index, tag_block *block, long index);
+void tag_block_delete_element_and_adjust_indexes(long tag_index, tag_block *block, long index);
+void tag_block_delete_all_elements_and_adjust_indexes(long tag_index, tag_block *block);
 bool tag_block_reorder_elements(tag_block *in_block, long const *old_block_index_to_new_block_index_map, long count);
 
 #endif // __TAG_GROUP_EDITING_H__

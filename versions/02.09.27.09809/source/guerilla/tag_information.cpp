@@ -11,6 +11,8 @@
 #include "tag_files/tag_field_scan.h"
 #include "tag_files/tag_field_values.h"
 #include "tag_files/tag_files.h"
+#include "tag_files/tag_group_editing.h"
+#include "toolbox/file_helpers.h"
 #include "toolbox/file_parser.h"
 #include "toolbox/tag_helpers.h"
 #include "tool/tag_block_format_element.h"
@@ -23,9 +25,9 @@
 
 /* __FILE__ in the original: sapien's project named this file by its path, guerilla's by its bare name */
 #ifdef SAPIEN_BUILD
-#define THIS_FILE "\\prophets\\source\\guerilla\\tag_information.cpp"
+#define THIS_FILE "\\halo2\\source\\guerilla\\tag_information.cpp"
 #else
-#define THIS_FILE "tag_information.cpp"
+#define THIS_FILE ".\\tag_information.cpp"
 #endif
 
 #define FIELD_DELIMITER '\t'
@@ -55,7 +57,9 @@ static char const *field_type_names[NUMBER_OF_TAG_FIELD_TYPES] =
 	"long integer",
 	"angle",
 	"tag",
+	"char enum",
 	"enum",
+	"long enum",
 	"long flags",
 	"word flags",
 	"byte flags",
@@ -84,6 +88,11 @@ static char const *field_type_names[NUMBER_OF_TAG_FIELD_TYPES] =
 	"fraction bounds",
 	"tag reference",
 	"block",
+	"long block flags",
+	"word block flags",
+	"byte block flags",
+	"char block index",
+	"char block index",
 	"short block index",
 	"short block index",
 	"long block index",
@@ -156,7 +165,7 @@ short field_information::restore_block_states(long const *indices, short count)
 
 void *field_information::fixup_address(void *element_address, field_address_type type) const
 {
-	match_assert(THIS_FILE, 88, offset!=NONE);
+	match_assert(THIS_FILE, 91, offset!=NONE);
 
 	return element_address ? offset_pointer(element_address, offset) : NULL;
 }
@@ -170,11 +179,13 @@ void field_information::reset_field(void *field_address)
 
 	switch (field->type)
 	{
+	case _field_char_block_index:
+	case _field_custom_char_block_index:
 	case _field_short_block_index:
 	case _field_custom_short_block_index:
 	case _field_long_block_index:
 	case _field_custom_long_block_index:
-		tag_field_set_block_index(field, field_address, NONE, false);
+		tag_field_set_block_index(field, field_address, NONE);
 		break;
 	case _field_tag_reference:
 		tag_reference_set((tag_reference *)field_address, NONE, "");
@@ -265,7 +276,7 @@ char *field_information::unpack_name_field(char *string, char const *name, short
 		{
 			index++;
 
-			while (length < maximum_length && name[index] && name[index] != '!' && name[index] != '#' && name[index] != '*' && name[index] != ':' && name[index] != '^' && name[index] != '~')
+			while (length < maximum_length - 1 && name[index] && name[index] != '#' && name[index] != '*' && name[index] != ':' && name[index] != '^' && name[index] != '~' && name[index] != '|')
 			{
 				string[length] = name[index];
 				index++;
@@ -281,7 +292,7 @@ char *field_information::unpack_name_field(char *string, char const *name, short
 
 bool field_information::is_read_only() const
 {
-	return is_read_only(field->name);
+	return field->type == _field_long_block_flags || field->type == _field_word_block_flags || field->type == _field_byte_block_flags || is_read_only(field->name);
 }
 
 bool field_information::is_really_read_only() const
@@ -301,258 +312,36 @@ bool field_information::is_invisible() const
 
 void field_information::parse(file_parser *parser, void *field_address)
 {
-	real scale;
-	char block_name[256];
-
-	match_assert(THIS_FILE, 281, parser);
+	match_assert(THIS_FILE, 286, parser);
 
 	if (!field_address)
 	{
 		field_address = address;
 	}
 
-	scale = 0.0f;
-
-	switch (field->type)
-	{
-	case _field_string:
-		parser->get_string((char *)field_address, 31, FIELD_DELIMITER);
-		break;
-	case _field_long_string:
-		parser->get_string((char *)field_address, 255, FIELD_DELIMITER);
-		break;
-	case _field_string_id:
-	{
-		char string[128];
-
-		parser->get_string(string, 127, FIELD_DELIMITER);
-		*(string_id *)field_address = string_id_new(string);
-		break;
-	}
-	case _field_old_string_id:
-	{
-		char string[128];
-
-		parser->get_string(string, 127, FIELD_DELIMITER);
-		((c_old_string_id *)field_address)->set_string(string);
-		break;
-	}
-	case _field_char_integer:
-	case _field_byte_flags:
-		parser->get_char_integer((char *)field_address, FIELD_DELIMITER);
-		break;
-	case _field_short_integer:
-	case _field_word_flags:
-		parser->get_short_integer((short *)field_address, FIELD_DELIMITER);
-		break;
-	case _field_long_integer:
-	case _field_long_flags:
-	case _field_rgb_color:
-	case _field_argb_color:
-		parser->get_long_integer((long *)field_address, FIELD_DELIMITER);
-		break;
-	case _field_real:
-	{
-		real value;
-
-		parser->get_real(&value, FIELD_DELIMITER);
-		tag_field_set_real(field, field_address, 0, value, false);
-		break;
-	}
-	case _field_real_bounds:
-	{
-		real lower;
-		real upper;
-
-		parser->get_real(&lower, VALUE_DELIMITER);
-		parser->get_real(&upper, FIELD_DELIMITER);
-		tag_field_set_real(field, field_address, 0, lower, false);
-		tag_field_set_real(field, field_address, 1, upper, false);
-		break;
-	}
-	case _field_angle:
-		scale = DEGREES_TO_RADIANS;
-	case _field_real_fraction:
-		parser->get_real((real *)field_address, FIELD_DELIMITER);
-
-		if (scale != 0.0f)
-		{
-			*(real *)field_address *= scale;
-		}
-		break;
-	case _field_tag:
-		parser->get_tag((unsigned long *)field_address, FIELD_DELIMITER);
-		break;
-	case _field_enum:
-	{
-		char const **strings = ((enum_definition const *)field->definition)->strings;
-		char string[MAXIMUM_TEXT_STRING_LENGTH + 1];
-		bool found = false;
-		short index;
-
-		parser->get_string(string, MAXIMUM_TEXT_STRING_LENGTH, FIELD_DELIMITER);
-
-		for (index = 0; index < ((enum_definition const *)field->definition)->count; index++)
-		{
-			if (!strcmp(strings[index], string))
-			{
-				found = true;
-				break;
-			}
-		}
-
-		if (found)
-		{
-			*(short *)field_address = index;
-		}
-		else
-		{
-			parser->set_error();
-		}
-		break;
-	}
-	case _field_point2d:
-	case _field_short_integer_bounds:
-	{
-		short *values = (short *)field_address;
-
-		parser->get_short_integer(&values[0], VALUE_DELIMITER);
-		parser->get_short_integer(&values[1], FIELD_DELIMITER);
-		break;
-	}
-	case _field_rectangle2d:
-	{
-		short *values = (short *)field_address;
-
-		parser->get_short_integer(&values[0], VALUE_DELIMITER);
-		parser->get_short_integer(&values[1], VALUE_DELIMITER);
-		parser->get_short_integer(&values[2], VALUE_DELIMITER);
-		parser->get_short_integer(&values[3], FIELD_DELIMITER);
-		break;
-	}
-	case _field_real_euler_angles2d:
-	case _field_angle_bounds:
-		scale = DEGREES_TO_RADIANS;
-	case _field_real_point2d:
-	case _field_real_vector2d:
-	case _field_real_fraction_bounds:
-	{
-		real *values = (real *)field_address;
-
-		parser->get_real(&values[0], VALUE_DELIMITER);
-		parser->get_real(&values[1], FIELD_DELIMITER);
-
-		if (scale != 0.0f)
-		{
-			values[0] *= scale;
-			values[1] *= scale;
-		}
-		break;
-	}
-	case _field_real_euler_angles3d:
-		scale = DEGREES_TO_RADIANS;
-	case _field_real_point3d:
-	case _field_real_vector3d:
-	case _field_real_plane2d:
-	case _field_real_rgb_color:
-	case _field_real_hsv_color:
-	{
-		real *values = (real *)field_address;
-
-		parser->get_real(&values[0], VALUE_DELIMITER);
-		parser->get_real(&values[1], VALUE_DELIMITER);
-		parser->get_real(&values[2], FIELD_DELIMITER);
-
-		if (scale != 0.0f)
-		{
-			values[0] *= scale;
-			values[1] *= scale;
-			values[2] *= scale;
-		}
-		break;
-	}
-	case _field_real_quaternion:
-	case _field_real_plane3d:
-	case _field_real_argb_color:
-	case _field_real_ahsv_color:
-	{
-		real *values = (real *)field_address;
-
-		parser->get_real(&values[0], VALUE_DELIMITER);
-		parser->get_real(&values[1], VALUE_DELIMITER);
-		parser->get_real(&values[2], VALUE_DELIMITER);
-		parser->get_real(&values[3], FIELD_DELIMITER);
-		break;
-	}
-	case _field_tag_reference:
-	{
-		tag_reference_definition const *definition = (tag_reference_definition const *)field->definition;
-		char name[MAXIMUM_TEXT_STRING_LENGTH + 1];
-		unsigned long group_tag;
-
-		parser->get_string(name, MAXIMUM_TEXT_STRING_LENGTH, VALUE_DELIMITER);
-		parser->get_tag(&group_tag, FIELD_DELIMITER);
-
-		if (tag_valid_for_tag_reference(definition, group_tag))
-		{
-			tag_reference_set((tag_reference *)field_address, group_tag, name);
-		}
-		break;
-	}
-	case _field_block:
-		match_halt(THIS_FILE, 473);
-	case _field_data:
-	{
-		long size;
-
-		parser->get_long_integer(&size, FIELD_DELIMITER);
-		break;
-	}
-	case _field_short_block_index:
-	case _field_custom_short_block_index:
-	case _field_long_block_index:
-	case _field_custom_long_block_index:
-	{
-		long index = NONE;
-
-		parser->get_string(block_name, 31, VALUE_DELIMITER);
-		parser->get_long_integer(&index, FIELD_DELIMITER);
-		tag_field_set_block_index(field, field_address, index, false);
-		break;
-	}
-	case _field_vertex_buffer:
-	case _field_array_start:
-	case _field_array_end:
-	case _field_pad:
-	case _field_skip:
-	case _field_explanation:
-		break;
-	default:
-		match_halt(THIS_FILE, 504);
-		break;
-	}
+	parse_field(field, parser, field_address);
 
 	if (parser->has_error())
 	{
-		char name[32];
+		char name[MAXIMUM_TEXT_NAME_LENGTH + 1];
 
-		get_visible_name(name, 31);
+		get_visible_name(name, MAXIMUM_TEXT_NAME_LENGTH);
 		error(_error_silent, "coudn't parse %s field %s.", field_type_names[field->type], name);
 	}
 }
 
-void field_information::print(s_file_reference *file, char *indent, void const *field_address)
+void field_information::print(c_formatted_output *output, char const *indent, void const *field_address)
 {
 	if (is_printable())
 	{
-		char name[33];
+		char name[MAXIMUM_TEXT_NAME_LENGTH + 2];
 		char string[129];
 
-		match_assert(THIS_FILE, 528, field->type>=0 && field->type<NUMBER_OF_TAG_FIELD_TYPES);
+		match_assert(THIS_FILE, 313, field->type>=0 && field->type<NUMBER_OF_TAG_FIELD_TYPES);
 
 		get_visible_name(name, 32);
 		to_string(string, 128, VALUE_DELIMITER, field_address, true);
-		file_printf(file, "%s%s\t%s\t%s\r\n", indent, name, field_type_names[field->type], string);
+		output->printf("%s%s\t%s\t%s\r\n", indent, name, field_type_names[field->type], string);
 	}
 }
 
@@ -563,9 +352,9 @@ bool field_information::verify_parser(file_parser *parser)
 	char visible_name[MAXIMUM_TEXT_NAME_LENGTH + 1];
 
 	parser->advance_line();
-	parser->get_string(name, MAXIMUM_TEXT_NAME_LENGTH, FIELD_DELIMITER);
-	parser->get_string(type, MAXIMUM_TEXT_NAME_LENGTH, FIELD_DELIMITER);
-	get_visible_name(visible_name, MAXIMUM_TEXT_NAME_LENGTH);
+	parser->get_string(name, sizeof(name), FIELD_DELIMITER);
+	parser->get_string(type, sizeof(type), FIELD_DELIMITER);
+	get_visible_name(visible_name, sizeof(visible_name));
 
 	if (!strcmp(name, visible_name))
 	{
@@ -641,7 +430,7 @@ field_information *field_information::get_next_field_filtered(bool (*filter)(fie
 
 	if (next && !filter(next))
 	{
-		return next->get_next_field_filtered(filter);
+		next = next->get_next_field_filtered(filter);
 	}
 
 	return next;
@@ -670,6 +459,7 @@ block_information::block_information(block_information *parent_field, tag_field 
 	element_index = 0;
 	first_child_field = NULL;
 	block_name_field = NULL;
+	m_block_name_uses_block_index = false;
 }
 
 block_information::~block_information()
@@ -685,22 +475,24 @@ short block_information::save_block_states(long *indices, short maximum_count)
 {
 	short result = NONE;
 
-	match_assert(THIS_FILE, 692, indices);
+	match_assert(THIS_FILE, 502, indices);
 
 	if (maximum_count > 0)
 	{
-		short child_count;
-
 		indices[0] = element_index;
-		child_count = get_first_child_field()->save_block_states(&indices[1], maximum_count - 1);
 
-		if (child_count != NONE)
+		if (get_first_child_field())
 		{
-			short next_count = get_next_field() ? get_next_field()->save_block_states(&indices[child_count + 1], maximum_count - child_count - 1) : 0;
+			short child_count = get_first_child_field()->save_block_states(&indices[1], maximum_count - 1);
 
-			if (next_count != NONE)
+			if (child_count != NONE)
 			{
-				result = next_count + child_count + 1;
+				short next_count = get_next_field() ? get_next_field()->save_block_states(&indices[child_count + 1], maximum_count - child_count - 1) : 0;
+
+				if (next_count != NONE)
+				{
+					result = next_count + child_count + 1;
+				}
 			}
 		}
 	}
@@ -710,31 +502,30 @@ short block_information::save_block_states(long *indices, short maximum_count)
 
 short block_information::restore_block_states(long const *indices, short count)
 {
-	short result;
+	short result = NONE;
 
-	match_assert(THIS_FILE, 719, indices);
-
-	result = NONE;
+	match_assert(THIS_FILE, 533, indices);
 
 	if (count > 0)
 	{
-		short child_count;
-
 		if (get_block() && indices[0] >= 0 && indices[0] < get_block()->count)
 		{
 			set_element(indices[0]);
 		}
 
-		child_count = get_first_child_field()->restore_block_states(&indices[1], count - 1);
-
-		if (child_count != NONE)
+		if (get_first_child_field())
 		{
-			field_information *next = get_next_field();
-			short next_count = next ? next->restore_block_states(&indices[child_count + 1], count - child_count - 1) : 0;
+			short child_count = get_first_child_field()->restore_block_states(&indices[1], count - 1);
 
-			if (next_count != NONE)
+			if (child_count != NONE)
 			{
-				result = next_count + child_count + 1;
+				field_information *next = get_next_field();
+				short next_count = next ? next->restore_block_states(&indices[child_count + 1], count - child_count - 1) : 0;
+
+				if (next_count != NONE)
+				{
+					result = next_count + child_count + 1;
+				}
 			}
 		}
 	}
@@ -747,7 +538,7 @@ bool block_information::verify_text_header(file_parser *parser, long element_ind
 	char string[MAXIMUM_TEXT_NAME_LENGTH + 1];
 
 	parser->advance_line();
-	parser->get_string(string, MAXIMUM_TEXT_NAME_LENGTH, FIELD_DELIMITER);
+	parser->get_string(string, sizeof(string), FIELD_DELIMITER);
 
 	if (strncmp(string, begin_element_string, BEGIN_ELEMENT_STRING_LENGTH) || atoi(&string[BEGIN_ELEMENT_STRING_LENGTH]) != element_index)
 	{
@@ -763,7 +554,7 @@ bool block_information::verify_text_footer(file_parser *parser, long element_ind
 	char string[MAXIMUM_TEXT_NAME_LENGTH + 1];
 
 	parser->advance_line();
-	parser->get_string(string, MAXIMUM_TEXT_NAME_LENGTH, FIELD_DELIMITER);
+	parser->get_string(string, sizeof(string), FIELD_DELIMITER);
 
 	if (strncmp(string, end_element_string, END_ELEMENT_STRING_LENGTH) || atoi(&string[END_ELEMENT_STRING_LENGTH]) != element_index)
 	{
@@ -780,7 +571,7 @@ void block_information::parse(file_parser *parser, void *field_address)
 	char name[MAXIMUM_TEXT_STRING_LENGTH + 1];
 	long count;
 
-	match_assert(THIS_FILE, 814, parser);
+	match_assert(THIS_FILE, 631, parser);
 
 	if (!field_address)
 	{
@@ -789,7 +580,7 @@ void block_information::parse(file_parser *parser, void *field_address)
 
 	address = field_address;
 
-	parser->get_string(name, MAXIMUM_TEXT_STRING_LENGTH, FIELD_DELIMITER);
+	parser->get_string(name, sizeof(name), VALUE_DELIMITER);
 	parser->get_long_integer(&count, FIELD_DELIMITER);
 
 	if (!csstrnicmp(name, ((tag_block_definition const *)field->definition)->name, strlen(name)))
@@ -802,78 +593,14 @@ void block_information::parse(file_parser *parser, void *field_address)
 
 			for (index = 0; index < count && !parser->has_error(); index++)
 			{
-				if (verify_text_header(parser, index))
+				if (new_element())
 				{
-					if (new_element())
-					{
-						if (parser->is_current_version())
-						{
-							field_information *child_field;
-
-							for (child_field = get_first_printable_child_field(); child_field && !parser->has_error(); child_field = child_field->get_next_printable_field())
-							{
-								if (child_field->verify_parser(parser))
-								{
-									child_field->parse(parser, NULL);
-								}
-							}
-
-							if (!parser->has_error())
-							{
-								verify_text_footer(parser, index);
-							}
-						}
-						else
-						{
-							bool found_end = false;
-
-							while (parser->try_to_advance_line())
-							{
-								char field_name[MAXIMUM_TEXT_NAME_LENGTH + 1];
-								char field_type[MAXIMUM_TEXT_NAME_LENGTH + 1];
-								char visible_name[512];
-								field_information *child_field;
-
-								parser->get_string(field_name, MAXIMUM_TEXT_NAME_LENGTH, FIELD_DELIMITER);
-
-								if (!strncmp(field_name, end_element_string, END_ELEMENT_STRING_LENGTH))
-								{
-									if (atoi(&field_name[END_ELEMENT_STRING_LENGTH]) == index)
-									{
-										found_end = true;
-									}
-									break;
-								}
-
-								parser->get_string(field_type, MAXIMUM_TEXT_NAME_LENGTH, FIELD_DELIMITER);
-
-								for (child_field = get_first_printable_child_field(); child_field; child_field = child_field->get_next_printable_field())
-								{
-									if (!strcmp(child_field->get_visible_name(visible_name, MAXIMUM_TEXT_NAME_LENGTH), field_name))
-									{
-										if (strcmp(field_type_names[child_field->field->type], field_type))
-										{
-											error(_error_silent, "warning: converting a field of type %s to one of type %s.", field_type, field_type_names[child_field->field->type]);
-										}
-
-										child_field->parse(parser, get_element_field(index, child_field, NULL));
-										break;
-									}
-								}
-							}
-
-							if (!found_end)
-							{
-								error(_error_silent, "failed to find end of block element %d", index);
-								parser->set_error();
-							}
-						}
-					}
-					else
-					{
-						error(_error_silent, "failed to create block element.");
-						parser->set_error();
-					}
+					parse_element(index, parser);
+				}
+				else
+				{
+					error(_error_silent, "failed to create block element.");
+					parser->set_error();
 				}
 			}
 
@@ -892,23 +619,98 @@ void block_information::parse(file_parser *parser, void *field_address)
 	address = old_address;
 }
 
-void block_information::print_text_header(s_file_reference *file, char *indent, long element_index)
+void block_information::parse_element(long index, file_parser *parser)
 {
-	file_printf(file, "%s%s%d\r\n", indent, begin_element_string, element_index);
+	long old_element_index = element_index;
+
+	set_element(index);
+
+	if (verify_text_header(parser, index))
+	{
+		if (parser->is_current_version())
+		{
+			field_information *child_field;
+
+			for (child_field = get_first_printable_child_field(); child_field && !parser->has_error(); child_field = child_field->get_next_printable_field())
+			{
+				if (child_field->verify_parser(parser))
+				{
+					child_field->parse(parser, NULL);
+				}
+			}
+
+			if (!parser->has_error())
+			{
+				verify_text_footer(parser, index);
+			}
+		}
+		else
+		{
+			bool found_end = false;
+
+			while (parser->try_to_advance_line())
+			{
+				char field_name[MAXIMUM_TEXT_NAME_LENGTH + 1];
+				char field_type[MAXIMUM_TEXT_NAME_LENGTH + 1];
+				char visible_name[512];
+				field_information *child_field;
+
+				parser->get_string(field_name, sizeof(field_name), FIELD_DELIMITER);
+
+				if (!strncmp(field_name, end_element_string, END_ELEMENT_STRING_LENGTH))
+				{
+					if (atoi(&field_name[END_ELEMENT_STRING_LENGTH]) == index)
+					{
+						found_end = true;
+					}
+					break;
+				}
+
+				parser->get_string(field_type, sizeof(field_type), FIELD_DELIMITER);
+
+				for (child_field = get_first_printable_child_field(); child_field; child_field = child_field->get_next_printable_field())
+				{
+					if (!strcmp(child_field->get_visible_name(visible_name, MAXIMUM_TEXT_NAME_LENGTH), field_name))
+					{
+						if (strcmp(field_type_names[child_field->field->type], field_type))
+						{
+							error(_error_silent, "warning: converting a field of type %s to one of type %s.", field_type, field_type_names[child_field->field->type]);
+						}
+
+						child_field->parse(parser, get_element_field(index, child_field, NULL));
+						break;
+					}
+				}
+			}
+
+			if (!found_end)
+			{
+				error(_error_silent, "failed to find end of block element %d", index);
+				parser->set_error();
+			}
+		}
+	}
+
+	set_element(old_element_index);
 }
 
-void block_information::print_text_footer(s_file_reference *file, char *indent, long element_index)
+void block_information::print_text_header(c_formatted_output *output, char const *indent, long element_index)
 {
-	file_printf(file, "%s%s%d\r\n", indent, end_element_string, element_index);
+	output->printf("%s%s%d\r\n", indent, begin_element_string, element_index);
 }
 
-void block_information::print(s_file_reference *file, char *indent, void const *field_address)
+void block_information::print_text_footer(c_formatted_output *output, char const *indent, long element_index)
+{
+	output->printf("%s%s%d\r\n", indent, end_element_string, element_index);
+}
+
+void block_information::print(c_formatted_output *output, char const *indent, void const *field_address)
 {
 	void *old_address = address;
 	char child_indent[33];
 	long index;
 
-	field_information::print(file, indent, field_address);
+	field_information::print(output, indent, field_address);
 
 	csstrnzcpy(child_indent, indent, sizeof(child_indent));
 	csstrnzcat(child_indent, "    ", sizeof(child_indent));
@@ -922,19 +724,24 @@ void block_information::print(s_file_reference *file, char *indent, void const *
 
 	for (index = 0; index < get_block()->count; index++)
 	{
-		field_information *child_field;
-
-		print_text_header(file, indent, index);
-
-		for (child_field = get_first_child_field(); child_field; child_field = child_field->get_next_field())
-		{
-			child_field->print(file, child_indent, get_element_field(index, child_field, NULL));
-		}
-
-		print_text_footer(file, indent, index);
+		print_element(index, output, child_indent, indent);
 	}
 
 	address = old_address;
+}
+
+void block_information::print_element(long index, c_formatted_output *output, char const *child_indent, char const *indent)
+{
+	field_information *child_field;
+
+	print_text_header(output, indent, index);
+
+	for (child_field = get_first_child_field(); child_field; child_field = child_field->get_next_field())
+	{
+		child_field->print(output, child_indent, get_element_field(index, child_field, NULL));
+	}
+
+	print_text_footer(output, indent, index);
 }
 
 void block_information::reset_address(void *element_address)
@@ -1022,36 +829,20 @@ void block_information::set_element(long new_index)
 
 void *block_information::get_element_field(long index, field_information *child_field, tag_block *block)
 {
-	tag_field_scan_state state;
-	tag_field const *fields;
 	void *element;
-	void *result;
 
 	if (!block)
 	{
 		block = get_block();
 	}
 
-	match_assert(THIS_FILE, 1142, field);
-	match_assert(THIS_FILE, 1143, field->type==_field_block);
-	match_assert(THIS_FILE, 1144, field->definition);
+	match_assert(THIS_FILE, 928, field);
+	match_assert(THIS_FILE, 929, field->type==_field_block);
+	match_assert(THIS_FILE, 930, field->definition);
 
-	fields = ((tag_block_definition const *)field->definition)->current_field_set->field_ptr;
-	result = NULL;
 	element = index != NONE && index < block->count ? tag_block_get_element(block, index) : NULL;
 
-	tag_field_scan_state_new(&state, fields, element);
-	tag_field_scan_state_add_all_field_types(&state);
-
-	while (tag_field_scan(&state))
-	{
-		if (child_field->field == state.field)
-		{
-			result = state.address;
-		}
-	}
-
-	return result;
+	return child_field->fixup_address(element, _field_address_type_1);
 }
 
 tag_block *block_information::get_block()
@@ -1079,7 +870,7 @@ bool block_information::new_element()
 
 bool block_information::insert_element()
 {
-	long new_index = tag_block_insert_element((tag_block *)address, element_index);
+	long new_index = tag_info->insert_element((tag_block *)address, element_index);
 
 	if (new_index != NONE)
 	{
@@ -1201,22 +992,7 @@ bool tag_information::tag_open(unsigned long group_tag, char const *name)
 
 bool tag_information::tag_save(char const *name)
 {
-	if (tag_index != NONE)
-	{
-		bool success = true;
-
-		if (name && strcmp(name, tag_get_name(tag_index)))
-		{
-			success = tag_rename(tag_index, name);
-		}
-
-		if (success && tags_interface::tag_save(tag_index))
-		{
-			return true;
-		}
-	}
-
-	return false;
+	return tags_interface::tag_save(tag_index, name);
 }
 
 bool tag_information::tag_reset()
@@ -1251,41 +1027,90 @@ bool tag_information::tag_import(char const *path)
 
 	if (data)
 	{
-		data[size - 1] = 0;
-
-		file_parser parser(data, size, "\r\n");
-		char group_name[MAXIMUM_TEXT_NAME_LENGTH + 1];
-		tag_group const *group;
-
-		parser.advance_line();
-		parser.get_string(group_name, MAXIMUM_TEXT_NAME_LENGTH, FIELD_DELIMITER);
-		group = tags_interface::find_tag_group(group_name);
-
-		if (group)
+		if (size > 0)
 		{
-			char name[MAXIMUM_TEXT_NAME_LENGTH + 1];
+			data[size - 1] = 0;
 
-			parser.get_string(name, MAXIMUM_TEXT_NAME_LENGTH, FIELD_DELIMITER);
+			file_parser parser(data, size, "\r\n");
+			char group_name[MAXIMUM_TEXT_NAME_LENGTH + 1];
+			tag_group const *group;
 
-			if (tag_new(group->group_tag, name))
+			parser.advance_line();
+			parser.get_string(group_name, sizeof(group_name), FIELD_DELIMITER);
+			group = tags_interface::find_tag_group(group_name);
+
+			if (group)
 			{
-				parse(&parser);
+				char name[MAXIMUM_TEXT_NAME_LENGTH + 1];
 
-				if (parser.has_error())
+				parser.get_string(name, sizeof(name), FIELD_DELIMITER);
+
+				if (tag_new(group->group_tag, name))
 				{
-					tag_close();
-				}
-				else
-				{
-					success = true;
+					parse(&parser);
+
+					if (parser.has_error())
+					{
+						tag_close();
+					}
+					else
+					{
+						success = true;
+					}
 				}
 			}
 		}
 
-		match_free(THIS_FILE, 1469, data);
+		match_free(THIS_FILE, 1242, data);
 	}
 
 	return success;
+}
+
+bool tag_information::tag_export(char const *path)
+{
+	bool success = false;
+	s_file_reference file;
+	unsigned long error = 0;
+
+	file_reference_create_from_path(&file, path, false);
+
+	if ((file_exists(&file) || file_create(&file)) && file_open(&file, FLAG(_permission_write_bit), &error))
+	{
+		{
+			c_file_formatted_output output(&file);
+
+			print(&output, NULL);
+		}
+
+		file_close(&file);
+		success = true;
+	}
+
+	return success;
+}
+
+void tag_information::print(c_formatted_output *output, char const *indent)
+{
+	tag_group const *group = get_group();
+	char child_indent[33];
+	field_information *field_info;
+
+	if (!indent)
+	{
+		indent = "";
+	}
+
+	output->printf("%s%s\t%s\r\n", indent, group->name, get_name());
+	output->printf("%s%d\r\n", indent, group->version);
+
+	csstrnzcpy(child_indent, indent, sizeof(child_indent));
+	csstrnzcat(child_indent, "    ", sizeof(child_indent));
+
+	for (field_info = get_first_field(); field_info; field_info = field_info->get_next_field())
+	{
+		field_info->print(output, child_indent, NULL);
+	}
 }
 
 void tag_information::parse(file_parser *parser)
@@ -1295,11 +1120,6 @@ void tag_information::parse(file_parser *parser)
 	parser->advance_line();
 	parser->get_short_integer(&version, FIELD_DELIMITER);
 	parser->set_current_version(get_group()->version == version);
-
-	if (!parser->is_current_version())
-	{
-		error(_error_silent, "Version mismatch. Attempting maximally invasive emergency surgery.");
-	}
 
 	if (parser->is_current_version())
 	{
@@ -1315,6 +1135,8 @@ void tag_information::parse(file_parser *parser)
 	}
 	else
 	{
+		error(_error_silent, "Version mismatch. Attempting maximally invasive emergency surgery.");
+
 		while (parser->try_to_advance_line())
 		{
 			char field_name[MAXIMUM_TEXT_NAME_LENGTH + 1];
@@ -1322,8 +1144,8 @@ void tag_information::parse(file_parser *parser)
 			char visible_name[512];
 			field_information *field_info;
 
-			parser->get_string(field_name, MAXIMUM_TEXT_NAME_LENGTH, FIELD_DELIMITER);
-			parser->get_string(field_type, MAXIMUM_TEXT_NAME_LENGTH, FIELD_DELIMITER);
+			parser->get_string(field_name, sizeof(field_name), FIELD_DELIMITER);
+			parser->get_string(field_type, sizeof(field_type), FIELD_DELIMITER);
 
 			for (field_info = get_first_printable_field(); field_info; field_info = field_info->get_next_printable_field())
 			{
@@ -1387,18 +1209,22 @@ int tag_information::filtered_field_count(bool (*filter)(field_information *))
 	return count;
 }
 
-/* finds the block field with this tag block, among a field and those after it */
-block_information *tag_information::find_block_information(field_information *first_field, tag_block *block)
+/* finds the block field with this definition, among a field and those after it */
+block_information *tag_information::find_block_information(field_information *first_field, tag_block_definition const *definition)
 {
 	field_information *field_info;
 	block_information *result = NULL;
 
 	for (field_info = first_field; field_info; field_info = field_info->get_next_field())
 	{
-		if (field_info->field->type == _field_block && field_info->address == block)
+		if (field_info->field->type == _field_block && field_info->field->definition == definition)
 		{
-			result = (block_information *)field_info;
-			break;
+			result = dynamic_cast<block_information *>(field_info);
+
+			if (result)
+			{
+				break;
+			}
 		}
 	}
 
@@ -1407,37 +1233,36 @@ block_information *tag_information::find_block_information(field_information *fi
 
 block_information *tag_information::tag_block_index_resolve(field_information const *block_index_field_info)
 {
-	block_information *parent_field;
-	block_information *block_info = NULL;
-	tag_block *parent_block;
-	tag_block *block;
+	block_information *result = NULL;
 
-	match_assert(THIS_FILE, 1618, block_index_field_info);
-	match_vassert(THIS_FILE, 1621,
-		block_index_field_info->field->type==_field_short_block_index || block_index_field_info->field->type==_field_long_block_index || block_index_field_info->field->type==_field_custom_short_block_index || block_index_field_info->field->type==_field_custom_long_block_index,
-		"block_index_field_info->field->type==_field_short_block_index || block_index_field_info->field->type==_field_long_block_index || block_index_field_info->field->type==_field_short_block_index_custom_search || block_index_field_info->field->type==_field_long_block_index_custom_search");
-	match_assert(THIS_FILE, 1622, block_index_field_info->address);
+	match_assert(THIS_FILE, 1361, block_index_field_info);
+	match_vassert(THIS_FILE, 1364,
+		block_index_field_info->field->type==_field_char_block_index || block_index_field_info->field->type==_field_short_block_index || block_index_field_info->field->type==_field_long_block_index || block_index_field_info->field->type==_field_custom_char_block_index || block_index_field_info->field->type==_field_custom_short_block_index || block_index_field_info->field->type==_field_custom_long_block_index,
+		"block_index_field_info->field->type==_field_char_block_index || block_index_field_info->field->type==_field_short_block_index || block_index_field_info->field->type==_field_long_block_index || block_index_field_info->field->type==_field_char_block_index_custom_search || block_index_field_info->field->type==_field_short_block_index_custom_search || block_index_field_info->field->type==_field_long_block_index_custom_search");
+	match_assert(THIS_FILE, 1365, block_index_field_info->address);
 
-	parent_field = block_index_field_info->get_parent_field();
-	parent_block = parent_field && parent_field->field && parent_field->field->type == _field_block ? parent_field->get_block() : NULL;
-	block = tag_block_index_resolve_with_reference(block_index_field_info->tag_info->tag_index, block_index_field_info->field, block_index_field_info->address, offset_pointer(block_index_field_info->address, -block_index_field_info->parent_element_offset()), parent_block);
-
-	for (parent_field = block_index_field_info->get_parent_field(); parent_field; parent_field = parent_field->get_parent_field())
+	if (block_index_field_info->field->type == _field_char_block_index || block_index_field_info->field->type == _field_short_block_index || block_index_field_info->field->type == _field_long_block_index)
 	{
-		block_info = find_block_information(parent_field->get_first_child_field(), block);
+		tag_block_definition const *definition = (tag_block_definition const *)block_index_field_info->field->definition;
+		block_information *parent_field;
 
-		if (block_info)
+		for (parent_field = block_index_field_info->get_parent_field(); parent_field; parent_field = parent_field->get_parent_field())
 		{
-			break;
+			result = find_block_information(parent_field->get_first_child_field(), definition);
+
+			if (result)
+			{
+				break;
+			}
+		}
+
+		if (!result)
+		{
+			result = find_block_information(block_index_field_info->tag_info->get_first_field(), definition);
 		}
 	}
 
-	if (!block_info)
-	{
-		block_info = find_block_information(block_index_field_info->tag_info->get_first_field(), block);
-	}
-
-	return block_info;
+	return result;
 }
 
 bool tag_information::create_tag_fields()
@@ -1497,7 +1322,7 @@ bool tag_information::set_field_info(tag_field const *new_fields, void *address,
 	bool success = true;
 	tag_field_scan_state state;
 
-	match_assert(THIS_FILE, 1893, new_fields);
+	match_assert(THIS_FILE, 1620, new_fields);
 
 	delete_tag_fields();
 
@@ -1555,58 +1380,31 @@ bool tag_information::reset_address(void *address)
 	}
 	while (field_info);
 
-	match_assert(THIS_FILE, 1960, !field_info);
+	match_assert(THIS_FILE, 1687, !field_info);
 
 	return true;
 }
 
+long tag_information::insert_element(tag_block *block, long index)
+{
+	match_assert(THIS_FILE, 1716, block);
+
+	return tag_block_insert_element_and_adjust_indexes(tag_index, block, index);
+}
+
 void tag_information::delete_element(tag_block *block, long index)
 {
-	match_assert(THIS_FILE, 1989, index>=0&&index<block->count);
-	match_assert(THIS_FILE, 1990, block);
+	match_assert(THIS_FILE, 1725, index>=0&&index<block->count);
+	match_assert(THIS_FILE, 1726, block);
 
-	delete_element_recursive(block, index);
-	tag_block_delete_element(block, index);
+	tag_block_delete_element_and_adjust_indexes(tag_index, block, index);
 }
 
 void tag_information::delete_all_elements(tag_block *block)
 {
 	match_assert(THIS_FILE, 1734, block);
 
-	delete_element_recursive(block, NONE);
-	tag_block_delete_all_elements(block);
-}
-
-/* corrects the block indices of the tag before an element of a block, or all of them (NONE), is deleted */
-void tag_information::delete_element_recursive(tag_block *block, long index)
-{
-	recursive_field_iterator iterator(tag_index);
-
-	iterator.add_scan_type(_field_short_block_index);
-	iterator.add_scan_type(_field_custom_short_block_index);
-	iterator.add_scan_type(_field_long_block_index);
-	iterator.add_scan_type(_field_custom_long_block_index);
-
-	while (iterator.next())
-	{
-		tag_field_scan_state &state = iterator.get();
-
-		if (tag_field_matches_block_definition(state.field, block->definition, false) && block == ::tag_block_index_resolve(tag_index, state.field, state.address, state.base_address))
-		{
-			long block_index = tag_field_get_block_index(state.field, state.address, false);
-
-			if (index == NONE || block_index == index)
-			{
-				block_index = NONE;
-			}
-			else if (block_index > index)
-			{
-				block_index--;
-			}
-
-			tag_field_set_block_index(state.field, state.address, block_index, false);
-		}
-	}
+	tag_block_delete_all_elements_and_adjust_indexes(tag_index, block);
 }
 
 bool tag_information::create_tag_fields_recursive(block_information *parent_field, field_information **first_created_field, tag_field *fields, void *address)
@@ -1614,9 +1412,9 @@ bool tag_information::create_tag_fields_recursive(block_information *parent_fiel
 	field_information **last_next_field_info = first_created_field;
 	tag_field_scan_state state;
 
-	match_assert(THIS_FILE, 2047, first_created_field);
-	match_assert(THIS_FILE, 2048, *first_created_field==NULL);
-	match_assert(THIS_FILE, 2049, fields);
+	match_assert(THIS_FILE, 1785, first_created_field);
+	match_assert(THIS_FILE, 1786, *first_created_field==NULL);
+	match_assert(THIS_FILE, 1787, fields);
 
 	tag_field_scan_state_new(&state, fields, address);
 	tag_field_scan_state_add_all_field_types(&state);
@@ -1625,8 +1423,8 @@ bool tag_information::create_tag_fields_recursive(block_information *parent_fiel
 	{
 		field_information *field_info;
 
-		match_assert(THIS_FILE, 2056, last_next_field_info);
-		match_assert(THIS_FILE, 2057, *last_next_field_info==NULL);
+		match_assert(THIS_FILE, 1794, last_next_field_info);
+		match_assert(THIS_FILE, 1795, *last_next_field_info==NULL);
 
 		field_info = custom_field_info_create(&state, parent_field, &last_next_field_info);
 
@@ -1639,7 +1437,7 @@ bool tag_information::create_tag_fields_recursive(block_information *parent_fiel
 				tag_block *block;
 				void *element;
 
-				match_assert(THIS_FILE, 2068, block_info->field->definition);
+				match_assert(THIS_FILE, 1806, block_info->field->definition);
 
 				block = block_info->get_block();
 				block_fields = ((tag_block_definition const *)block_info->field->definition)->current_field_set->field_ptr;
@@ -1673,6 +1471,10 @@ bool tag_information::create_tag_fields_recursive(block_information *parent_fiel
 		if (parent_field && field_info->is_block_name())
 		{
 			parent_field->block_name_field = field_info;
+			parent_field->m_block_name_uses_block_index = parent_field->m_block_name_uses_block_index ||
+				field_info->field->type == _field_char_block_index || field_info->field->type == _field_custom_char_block_index ||
+				field_info->field->type == _field_short_block_index || field_info->field->type == _field_custom_short_block_index ||
+				field_info->field->type == _field_long_block_index || field_info->field->type == _field_custom_long_block_index;
 		}
 
 		last_next_field_info = &field_info->next_field;

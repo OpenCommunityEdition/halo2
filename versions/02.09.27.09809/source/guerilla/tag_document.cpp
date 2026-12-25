@@ -256,7 +256,7 @@ void tag_document::OnFileDropObject()
 {
 	if (check_xbox_connection())
 	{
-		remote_command_drop_object(m_tag_information.get_group_tag(), m_tag_information.get_name());
+		remote_tag_placement(m_tag_information.get_group_tag(), m_tag_information.get_name());
 	}
 }
 

@@ -289,7 +289,7 @@ void placement_datum::snap_to_any_marker(void)
 
 		tag_block const *markers = &global_structure_bsp_get()->markers;
 		long leaf_index = scenario_leaf_index_from_point(&position);
-		real closest_distance_squared = marker_config.marker_snap_distance * marker_config.marker_snap_distance;
+		real closest_distance_squared = SQR(marker_config.marker_snap_distance);
 		short closest_marker_index = NONE;
 
 		for (short const *iter = structure_markers[leaf_index].begin(); iter != structure_markers[leaf_index].end(); ++iter)

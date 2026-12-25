@@ -125,11 +125,6 @@ struct structure_lightmap_section;
 struct structure_lightmap_section_data;
 union real_rgb_color;
 
-#ifdef TAG_BUILD
-struct enum_definition;
-struct tag_struct_definition;
-#endif
-
 /* ---------- types */
 
 struct geometry_material_property

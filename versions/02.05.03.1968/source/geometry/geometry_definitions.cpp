@@ -1048,7 +1048,7 @@ static bool geometry_postprocess_write_vertex_buffer(long tag_index, geometry_se
 
 			geometry_postprocess_get_point_skinning(tag_index, vertex, true, node_indices, node_weights);
 
-			switch (rasterizer_vertex_get_type_from_declaration_index(vertex_buffer->type))
+			switch (rasterizer_vertex_get_type_from_declaration_index(vertex_buffer->declaration_index))
 			{
 			case _rasterizer_vertex_type_rigid:
 				*(real_point3d *)data = vertex->position;

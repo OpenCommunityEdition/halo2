@@ -271,7 +271,7 @@ s_network_storage_item_definition const *c_network_storage_item_interface::get_d
 
 word c_network_storage_item_interface::get_state_flags() const
 {
-	match_assert(THIS_FILE, 326, valid());
+	match_assert(THIS_FILE, 275, valid());
 	return m_state_flags;
 }
 
@@ -283,7 +283,7 @@ short c_network_storage_item_interface::get_type() const
 
 word c_network_storage_item_interface::get_online_action_flags() const
 {
-	match_assert(THIS_FILE, 338, valid());
+	match_assert(THIS_FILE, 287, valid());
 	return m_online_action_flags;
 }
 
@@ -295,7 +295,7 @@ short c_network_storage_item_interface::get_current_action() const
 
 short c_network_storage_item_interface::get_last_action() const
 {
-	match_assert(THIS_FILE, 350, valid());
+	match_assert(THIS_FILE, 299, valid());
 	return m_last_action;
 }
 
@@ -579,9 +579,9 @@ e_network_storage_queue_task_result c_network_storage_item_interface::validate_b
 	s_network_storage_file_header const *buffer,
 	unsigned long buffer_size)
 {
-	match_assert(THIS_FILE, 729, valid());
+	match_assert(THIS_FILE, 654, valid());
 	match_assert(THIS_FILE, 655, buffer);
-	match_assert(THIS_FILE, 731, buffer_size>=0);
+	match_assert(THIS_FILE, 656, buffer_size>=0);
 
 	e_network_storage_queue_task_result result_code = _network_storage_queue_task_result_success;
 	unsigned long crc_result = 0;

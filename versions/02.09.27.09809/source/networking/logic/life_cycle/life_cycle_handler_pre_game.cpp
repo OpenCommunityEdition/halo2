@@ -114,7 +114,7 @@ bool c_life_cycle_state_handler_pre_game::update()
 			break;
 
 		default:
-			match_unreachable(THIS_FILE, 120);
+			match_unreachable(THIS_FILE, 119);
 			break;
 		}
 	}
@@ -226,7 +226,7 @@ bool c_life_cycle_state_handler_pre_game::host_update_countdown()
 			break;
 
 		default:
-			match_unreachable(THIS_FILE, 262);
+			match_unreachable(THIS_FILE, 257);
 			break;
 		}
 	}

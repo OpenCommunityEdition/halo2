@@ -1023,7 +1023,11 @@ bool c_life_cycle_state_handler_matchmaking::update_creating()
 				long simulation_protocol = game_engine_variant_get_simulation_protocol(&game_variant);
 				s_network_session_remote_session_join_data join_data;
 				csmemset(&join_data, 0, sizeof(join_data));
+#ifdef _XBOX
 				join_data.platform = _transport_platform_xbox;
+#else // _XBOX
+				join_data.platform = _transport_platform_pc;
+#endif // _XBOX
 				join_data.session_class = _network_session_class_xbox_live;
 
 				match_assert(THIS_FILE, 1189, sizeof(s_transport_secure_nonce)==sizeof(s_transport_secure_identifier));
@@ -1167,7 +1171,7 @@ bool c_life_cycle_state_handler_matchmaking::update_gathering()
 
 					match_assert(
 						THIS_FILE,
-						1387,
+						1365,
 						g_network_configuration.life_cycle.matchmaking.join_request_wait_seconds*k_milliseconds_per_second<hopper_configuration->get_give_up_timeout_msec());
 
 					if (request_handler->get_join_request_mode() == c_group_session_request_handler::_join_request_mode_enqueue &&

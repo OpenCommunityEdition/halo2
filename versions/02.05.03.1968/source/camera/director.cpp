@@ -87,7 +87,7 @@ static real const acceleration_scale = 25.0f;
 
 /* ---------- types */
 
-struct s_director_variable_definition
+struct director_variable_definition
 {
 	short negative_bit;
 	short positive_bit;
@@ -99,7 +99,7 @@ struct s_director_variable_definition
 	bool has_hyper_scale;
 };
 
-struct s_director_variable_instance
+struct director_variable_instance
 {
 	real value;
 	real velocity;
@@ -123,7 +123,7 @@ struct director
 	observer_command command;
 	bool debug_controls;
 	real debug_input_scale;
-	s_director_variable_instance debug_variables[k_number_of_director_variables];
+	director_variable_instance debug_variables[k_number_of_director_variables];
 };
 
 struct s_director_globals
@@ -164,7 +164,7 @@ static char const *director_camera_mode_names[k_number_of_director_cameras] =
 	"first person"
 };
 
-static s_director_variable_definition variables[k_number_of_director_variables] =
+static director_variable_definition variables[k_number_of_director_variables] =
 {
 	{ _camera_control_down_bit, _camera_control_up_bit, NONE, 0.15f, 0.0f, -FLT_MAX, FLT_MAX, true },
 	{ _camera_control_roll_left_bit, _camera_control_roll_right_bit, NONE, 0.075f, 0.0f, -FLT_MAX, FLT_MAX, false },
@@ -702,7 +702,7 @@ static void director_set_camera(long user_index, camera_update_proc camera_proc,
 
 static bool director_update_controls(long user_index, char controller_index, camera_control *controls)
 {
-	bool key = false;
+	bool change_cameras = false;
 	director *director = director_get(user_index);
 	long control_bits = 0;
 
@@ -716,11 +716,11 @@ static bool director_update_controls(long user_index, char controller_index, cam
 
 		if (director_camera_switch_fast)
 		{
-			key = gamepad->button_frames[_gamepad_analog_button_black] == 1;
+			change_cameras = gamepad->button_frames[_gamepad_analog_button_black] == 1;
 		}
 		else
 		{
-			key = gamepad->button_frames[_gamepad_analog_button_black] > 0 && gamepad->button_frames[_gamepad_analog_button_black] % TICKS_PER_SECOND == 0;
+			change_cameras = gamepad->button_frames[_gamepad_analog_button_black] > 0 && gamepad->button_frames[_gamepad_analog_button_black] % TICKS_PER_SECOND == 0;
 		}
 
 		if (director->camera_proc != first_person_camera_update && director->camera_proc != following_camera_update)
@@ -756,7 +756,7 @@ static bool director_update_controls(long user_index, char controller_index, cam
 	{
 		mouse_state const *mouse = input_get_mouse_state();
 
-		key = input_key_ticks_down(_key_backspace) == 1;
+		change_cameras = input_key_ticks_down(_key_backspace) == 1;
 		if (director->camera_proc != first_person_camera_update && (mouse->button_frames[_mouse_button_middle] || input_key_ticks_down(_key_tab) > 0))
 		{
 			real yaw_scale = -(_pi / 1000.0f);
@@ -784,7 +784,7 @@ static bool director_update_controls(long user_index, char controller_index, cam
 		}
 	}
 
-	return key;
+	return change_cameras;
 }
 
 static void director_initialize_variables(long user_index)
@@ -810,8 +810,8 @@ static void director_process_variables(long user_index, long control_bits, real 
 
 	for (variable_index = 0; variable_index < k_number_of_director_variables; variable_index++)
 	{
-		s_director_variable_definition const *variable_definition = &variables[variable_index];
-		s_director_variable_instance *debug_variable = &director->debug_variables[variable_index];
+		director_variable_definition const *variable_definition = &variables[variable_index];
+		director_variable_instance *debug_variable = &director->debug_variables[variable_index];
 		/* an original bug: asks the first variable, not this one */
 		real scale = variables[0].has_hyper_scale ? director->debug_input_scale : 1.0f;
 		real velocity_scale = 1.0f - PIN(friction * director_globals.dtime, 0.0f, 1.0f);

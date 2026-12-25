@@ -71,11 +71,7 @@ bool geometry_section_build_block_info(long tag_index, tag_block *tag_section, g
 	match_assert(THIS_FILE, 79, tag_section);
 	match_assert(THIS_FILE, 80, block_info);
 
-	if (tag_section->count <= 0)
-	{
-		return true;
-	}
-
+	if (tag_section->count > 0)
 	{
 		void *tag_section_address;
 		long tag_section_size;
@@ -141,6 +137,10 @@ bool geometry_section_build_block_info(long tag_index, tag_block *tag_section, g
 							for (long vertex_buffer_index = 0; success && vertex_buffer_index < block->count; vertex_buffer_index++)
 							{
 								success = geometry_section_build_vertex_buffer_info(TAG_BLOCK_GET_ELEMENT(block, vertex_buffer_index, rasterizer_vertex_buffer), primary_locator, (word)vertex_buffer_index, block_info);
+								if (!success)
+								{
+									break;
+								}
 							}
 						}
 
@@ -182,6 +182,10 @@ bool geometry_section_build_block_info(long tag_index, tag_block *tag_section, g
 			block_info->resource_data_size = 0;
 			tag_block_resize(&block_info->resources, 0);
 		}
+	}
+	else
+	{
+		success = true;
 	}
 
 	return success;

@@ -28,7 +28,7 @@ static cache_file_tag_instance *cache_file_tag_instance_get(long tag_index);
 
 /* ---------- globals */
 
-char const *const k_cache_file_extension = ".map";
+char const *k_cache_file_extension = ".map";
 
 cache_file_tag_instance *global_tag_instances;
 
@@ -163,7 +163,7 @@ cache_file_header const *cache_files_get_header(void)
 void scenario_tags_load(char const *name)
 {
 	char const *scenario_name = tag_name_strip_path(name);
-	long scenario_index = NONE;
+	long scenario_tag_index = NONE;
 
 	if (cache_file_open(scenario_name, &cache_file_globals.header)
 		&& cache_file_header_verify(&cache_file_globals.header, name, true))
@@ -201,16 +201,16 @@ void scenario_tags_load(char const *name)
 		global_tag_instances = cache_file_globals.tags_header->tag_instances;
 		tags_header_register_vertex_buffers(cache_file_globals.tags_header);
 		cache_file_globals.tags_loaded = true;
-		scenario_index = cache_file_globals.tags_header->scenario_tag_index;
+		scenario_tag_index = cache_file_globals.tags_header->scenario_tag_index;
 		string_id_load_strings(&cache_file_globals.header);
 	}
 
-	global_scenario_index = scenario_index;
+	global_scenario_index = scenario_tag_index;
 
 	if (global_scenario_index != NONE)
 	{
-		global_scenario = (scenario *)tag_get(SCENARIO_TAG, global_scenario_index);
-		global_game_globals = (s_game_globals *)tag_get(GAME_GLOBALS_TAG, tag_loaded(GAME_GLOBALS_TAG, "globals\\globals"));
+		global_scenario = (scenario *)tag_get(SCENARIO_GROUP_TAG, global_scenario_index);
+		global_game_globals = (s_game_globals *)tag_get(GAME_GLOBALS_DEFINITION_TAG, tag_loaded(GAME_GLOBALS_DEFINITION_TAG, "globals\\globals"));
 	}
 }
 
@@ -301,8 +301,8 @@ void tag_files_close(void)
 void *tag_get(unsigned long expected_group_tag, long tag_index)
 {
 	cache_file_tag_instance *tag_instance = cache_file_tag_instance_get(tag_index);
-	char expected_group_string[16];
-	char returned_group_string[16];
+	char expected_string[16];
+	char got_string[16];
 
 	if (tag_instance->group_tag != expected_group_tag
 		&& tag_instance->parent_group_tags[0] != expected_group_tag
@@ -310,8 +310,8 @@ void *tag_get(unsigned long expected_group_tag, long tag_index)
 	{
 		match_vassert(THIS_FILE, 380, false,
 			csprintf(temporary, "expected tag group '%s' but got '%s' for %08x",
-				tag_to_string(expected_group_tag, expected_group_string),
-				tag_to_string(tag_instance->group_tag, returned_group_string),
+				tag_to_string(expected_group_tag, expected_string),
+				tag_to_string(tag_instance->group_tag, got_string),
 				tag_index));
 	}
 

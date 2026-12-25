@@ -141,7 +141,7 @@ void *tag_get(unsigned long expected_group_tag, long tag_index);
 
 /* ---------- globals */
 
-extern char const *const k_cache_file_extension;
+extern char const *k_cache_file_extension;
 extern cache_file_tag_instance *global_tag_instances;
 
 #endif // __CACHE_FILES_H__

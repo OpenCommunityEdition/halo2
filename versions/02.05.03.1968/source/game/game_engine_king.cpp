@@ -143,7 +143,7 @@ static real king_hill_color0_delta[4] = { 0.0f, 0.01f, 0.005f, 0.0075f };
 static real_argb_color king_hill_color0 = { 1.0f, 0.0f, 1.0f, 0.0f };
 static real_argb_color king_hill_color1 = { 1.0f, 0.0f, 0.0f, 1.0f };
 static king_globals_type king_globals;
-static short king_engine_hill_count;
+static short king_engine_num_hills;
 static short king_engine_hills[MAXIMUM_KING_HILLS];
 
 /* ---------- code */
@@ -154,7 +154,7 @@ static bool king_engine_initialize_for_new_map(void)
 	short netgame_flag_index;
 
 	csmemset(&king_globals, 0, sizeof(king_globals));
-	king_engine_hill_count = 0;
+	king_engine_num_hills = 0;
 
 	for (netgame_flag_index = 0; netgame_flag_index < scenario->netgame_flags.count; netgame_flag_index++)
 	{
@@ -167,7 +167,7 @@ static bool king_engine_initialize_for_new_map(void)
 			continue;
 		}
 
-		for (index = 0; index < king_engine_hill_count; index++)
+		for (index = 0; index < king_engine_num_hills; index++)
 		{
 			if (king_engine_hills[index] == netgame_flag->team_index)
 			{
@@ -181,8 +181,8 @@ static bool king_engine_initialize_for_new_map(void)
 			continue;
 		}
 
-		king_engine_hills[king_engine_hill_count] = netgame_flag->team_index;
-		king_engine_hill_count++;
+		king_engine_hills[king_engine_num_hills] = netgame_flag->team_index;
+		king_engine_num_hills++;
 	}
 
 	king_globals.hill_id = 0;
@@ -516,13 +516,13 @@ static void king_engine_update(void)
 
 static long find_next_hill(long hill_id)
 {
-	short start = _random_range(get_global_random_seed_address(), THIS_FILE, 179, 0, king_engine_hill_count);
+	short start = _random_range(get_global_random_seed_address(), THIS_FILE, 179, 0, king_engine_num_hills);
 	long next_hill;
 	short hills_checked;
 
-	for (hills_checked = 0; hills_checked < king_engine_hill_count; hills_checked++)
+	for (hills_checked = 0; hills_checked < king_engine_num_hills; hills_checked++)
 	{
-		short hill_index = (hills_checked + start) % king_engine_hill_count;
+		short hill_index = (hills_checked + start) % king_engine_num_hills;
 
 		if (hill_id != king_engine_hills[hill_index])
 		{

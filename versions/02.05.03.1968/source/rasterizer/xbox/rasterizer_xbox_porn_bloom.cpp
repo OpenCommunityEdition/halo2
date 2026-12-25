@@ -53,14 +53,14 @@ struct s_bloom_composite_vertex
 
 /* ---------- prototypes */
 
-static void bloom_downsample(void);
-static void bloom_downsample_set_texcoords(real x, real y);
+static void bloom_sample_down(void);
+static void cuban_assfuck(real x, real y);
 static void bloom_with_supablur(void);
 static void bloom_with_supablur_composite(void);
-static void bloom_draw_point_sprites(void);
-static void bloom_composite(void);
+static void bloom_with_pointsprites(void);
+static void bloom_sample_up(void);
 static void bloom_persistence(void);
-static void bloom2_draw(void);
+static void bloom_two_point_oh(void);
 
 /* ---------- public code */
 
@@ -68,16 +68,16 @@ void rasterizer_bloom(void)
 {
 	if (stencilshadow_control.bloom && global_frame_parameters.frame_type != _render_frame_screenshot_page_no_bloom)
 	{
-		bloom_downsample();
+		bloom_sample_down();
 
 		if (stencilshadow_control.bloom_point_sprites)
 		{
 			if (stencilshadow_control.bloom_mode == 0)
 			{
-				bloom_draw_point_sprites();
+				bloom_with_pointsprites();
 			}
 
-			bloom_composite();
+			bloom_sample_up();
 			bloom_persistence();
 		}
 		else
@@ -90,11 +90,11 @@ void rasterizer_bloom(void)
 
 	if (stencilshadow_control.bloom2)
 	{
-		bloom2_draw();
+		bloom_two_point_oh();
 	}
 }
 
-static void bloom_downsample(void)
+static void bloom_sample_down(void)
 {
 	long stage;
 
@@ -174,13 +174,13 @@ static void bloom_downsample(void)
 	rasterizer_synchronize_textures();
 
 	D3DDevice::Begin(D3DPT_TRIANGLEFAN);
-	bloom_downsample_set_texcoords(0.0f, 0.0f);
+	cuban_assfuck(0.0f, 0.0f);
 	D3DDevice::SetVertexData4f(D3DVSDE_VERTEX, -1.0f, 1.0f, 1.0f, 1.0f);
-	bloom_downsample_set_texcoords(640.0f, 0.0f);
+	cuban_assfuck(640.0f, 0.0f);
 	D3DDevice::SetVertexData4f(D3DVSDE_VERTEX, 1.0f, 1.0f, 1.0f, 1.0f);
-	bloom_downsample_set_texcoords(640.0f, 480.0f);
+	cuban_assfuck(640.0f, 480.0f);
 	D3DDevice::SetVertexData4f(D3DVSDE_VERTEX, 1.0f, -1.0f, 1.0f, 1.0f);
-	bloom_downsample_set_texcoords(0.0f, 480.0f);
+	cuban_assfuck(0.0f, 480.0f);
 	D3DDevice::SetVertexData4f(D3DVSDE_VERTEX, -1.0f, -1.0f, 1.0f, 1.0f);
 	D3DDevice::End();
 
@@ -190,7 +190,7 @@ static void bloom_downsample(void)
 	rasterizer_submit_texture(3, NULL);
 }
 
-static void bloom_downsample_set_texcoords(real x, real y)
+static void cuban_assfuck(real x, real y)
 {
 	D3DDevice::SetVertexData2f(1, x + 1.0f, y + 1.0f);
 	D3DDevice::SetVertexData2f(2, x + 1.0f + 2.0f, y + 1.0f);
@@ -329,7 +329,7 @@ static void bloom_with_supablur_composite(void)
 	rasterizer_set_vertex_shader(_rasterizer_global_vertex_shader_bloom_point_sprite);
 }
 
-static void bloom_draw_point_sprites(void)
+static void bloom_with_pointsprites(void)
 {
 	real_rgb_color color= { stencilshadow_control.bloom_red, stencilshadow_control.bloom_green, stencilshadow_control.bloom_blue };
 
@@ -393,7 +393,7 @@ static void bloom_draw_point_sprites(void)
 	rasterizer_submit_texture(3, NULL);
 }
 
-static void bloom_composite(void)
+static void bloom_sample_up(void)
 {
 	csmemset(&pixel_shader, 0, sizeof(pixel_shader));
 	pixel_shader.definition.PSTextureModes= PS_TEXTUREMODES(PS_TEXTUREMODES_PROJECT2D, PS_TEXTUREMODES_NONE, PS_TEXTUREMODES_NONE, PS_TEXTUREMODES_NONE);
@@ -596,7 +596,7 @@ bool bloom_generic_get_register(long register_index, real_rectangle2d const *bou
 	return true;
 }
 
-static void bloom2_draw(void)
+static void bloom_two_point_oh(void)
 {
 	real_rectangle2d bounds;
 

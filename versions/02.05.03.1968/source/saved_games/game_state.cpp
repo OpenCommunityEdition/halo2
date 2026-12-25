@@ -111,7 +111,7 @@ static void game_state_upload_to_debug_server_immediate_completion_callback(void
 static void game_state_upload_to_debug_server_completion_callback(void *user_data);
 static void game_state_recent_backup_upload_completion_callback(void *user_data);
 static void game_state_old_backup_upload_completion_callback(void *user_data);
-static void game_state_backups_set_upload_complete(bool complete);
+static void set_game_state_backup_completion_flags(bool complete);
 #endif
 static byte game_state_header_valid(game_state_header const *current_header, game_state_header *file_header);
 static bool game_state_write_core(char const *name, void *buffer, unsigned long buffer_size);
@@ -652,13 +652,13 @@ bool game_state_backups_upload_to_debug_server(void)
 		else
 		{
 			error(_error_silent, "No valid game state exists to upload to the debug server");
-			game_state_backups_set_upload_complete(true);
+			set_game_state_backup_completion_flags(true);
 		}
 	}
 	else
 	{
 		error(_error_silent, "Game state upload options set to repro, not uploading game states to debug server");
-		game_state_backups_set_upload_complete(true);
+		set_game_state_backup_completion_flags(true);
 	}
 
 	return success;
@@ -674,7 +674,7 @@ static void game_state_old_backup_upload_completion_callback(void *user_data)
 	game_state_globals.upload_game_state_old_backup_complete = true;
 }
 
-static void game_state_backups_set_upload_complete(bool complete)
+static void set_game_state_backup_completion_flags(bool complete)
 {
 	game_state_globals.upload_game_state_recent_backup_complete = complete;
 	game_state_globals.upload_game_state_old_backup_complete = complete;

@@ -2516,8 +2516,8 @@ _raw_sticks = 0x008800A8 input_xbox.obj size:0x20
 ?update_threshold@@YAXPAE_NE@Z = 0x00037DF0 input_xbox.obj
 ?input_update_gamepads_rumble@@YAXXZ = 0x00037E80 input_xbox.obj
 ?input_update_keyboard@@YAXXZ = 0x00038070 input_xbox.obj
-?mount_memory_unit@@YAXW4e_memory_unit@@@Z = 0x00038580 input_xbox.obj
-?unmount_memory_unit@@YAXW4e_memory_unit@@@Z = 0x00038760 input_xbox.obj
+?input_xbox_mount_memory_unit@@YAXW4e_memory_unit@@@Z = 0x00038580 input_xbox.obj
+?input_xbox_unmount_memory_unit@@YAXW4e_memory_unit@@@Z = 0x00038760 input_xbox.obj
 outside 0x0087FB62 input_xbox.obj ?gFeedback@@3PAU_XINPUT_FEEDBACK@@A +0x42
 outside 0x0087FB64 input_xbox.obj ?gFeedback@@3PAU_XINPUT_FEEDBACK@@A +0x44
 # emitter_definitions.obj
@@ -3120,7 +3120,7 @@ _xbox_game_state_globals = 0x00C8F9A4 game_state_xbox.obj size:0x14
 ?game_state_upload_to_debug_server_completion_callback@@YAXPAX@Z = 0x00044B20 game_state.obj
 ?game_state_recent_backup_upload_completion_callback@@YAXPAX@Z = 0x00044E50 game_state.obj
 ?game_state_old_backup_upload_completion_callback@@YAXPAX@Z = 0x00044E60 game_state.obj
-?game_state_backups_set_upload_complete@@YAX_N@Z = 0x00044E70 game_state.obj
+?set_game_state_backup_completion_flags@@YAX_N@Z = 0x00044E70 game_state.obj
 ?game_state_header_valid@@YAEPBUgame_state_header@@PAU1@@Z = 0x00044ED0 game_state.obj
 ?game_state_write_core@@YA_NPBDPAXK@Z = 0x00045020 game_state.obj
 ?game_state_get_core_file_reference@@YAXPBDPAUfile_reference@@@Z = 0x000450E0 game_state.obj
@@ -3812,7 +3812,7 @@ _alpha_function_inputs = 0x00769478 shader_transparent_chicago_preprocessor.obj 
 _function_input_texture_offsets = 0x007694AC shader_transparent_chicago_preprocessor.obj size:0x34
 
 # rasterizer_xbox_transparent_geometry.obj
-?rasterizer_transparent_geometry_set_vertex_shader_and_streams@@YAXJPBUgeometry_section@@PBUgeometry_section_info@@PBUgeometry_part@@@Z = 0x00279BD0 rasterizer_xbox_transparent_geometry.obj
+?TACO_SALAD_set_vertex_shader@@YAXJPBUgeometry_section@@PBUgeometry_section_info@@PBUgeometry_part@@@Z = 0x00279BD0 rasterizer_xbox_transparent_geometry.obj
 
 # rasterizer_xbox_transparent_geometry.obj
 ?shader_name@?1??rasterizer_transparent_geometry_TACO_SALAD@@YA_NPBUgeometry_section@@PBUgeometry_section_info@@PBUgeometry_part@@PBUrender_animation@@JJ@Z@4PADA = 0x00F9EE64 rasterizer_xbox_transparent_geometry.obj size:0x20
@@ -4220,7 +4220,7 @@ _main_time_globals = 0x00C9D438 main_time.obj size:0x290
 # game_engine_king.obj
 ?king_engine@@3Ugame_engine@@A = 0x00818F08 game_engine_king.obj size:0x84
 _king_globals = 0x00FA8B58 game_engine_king.obj size:0x1AC
-_king_engine_hill_count = 0x00FA8D04 game_engine_king.obj size:0x2
+_king_engine_num_hills = 0x00FA8D04 game_engine_king.obj size:0x2
 _king_engine_hills = 0x00FA8D08 game_engine_king.obj size:0x80
 _king_hill_color1_delta = 0x00818F8C game_engine_king.obj size:0x10
 _king_hill_color0_delta = 0x00818F9C game_engine_king.obj size:0x10
@@ -4955,8 +4955,8 @@ _widget_type_definitions = 0x007F9BC8 widgets.obj size:0xC8
 ?near_field_mask_get_register@@YA_NJPBTreal_rectangle2d@@PBTreal_point2d@@PATreal_vector4d@@PAX@Z = 0x000D3210 rasterizer_xbox_porn_dof.obj
 
 # rasterizer_xbox_porn_bloom.obj
-?bloom_downsample@@YAXXZ = 0x000D32C0 rasterizer_xbox_porn_bloom.obj
-?bloom_downsample_set_texcoords@@YAXMM@Z = 0x000D3680 rasterizer_xbox_porn_bloom.obj
+?bloom_sample_down@@YAXXZ = 0x000D32C0 rasterizer_xbox_porn_bloom.obj
+?cuban_assfuck@@YAXMM@Z = 0x000D3680 rasterizer_xbox_porn_bloom.obj
 ?bloom_with_supablur@@YAXXZ = 0x000D3750 rasterizer_xbox_porn_bloom.obj
 _IDirect3DDevice8_GetBackBuffer@16 = 0x000D37F0 rasterizer_xbox_porn_bloom.obj
 _IDirect3DDevice8_CopyRects@24 = 0x000D3810 rasterizer_xbox_porn_bloom.obj
@@ -4964,11 +4964,11 @@ _IDirect3DDevice8_CopyRects@24 = 0x000D3810 rasterizer_xbox_porn_bloom.obj
 _IDirect3DDevice8_SetVertexData4f@24 = 0x000D3D40 rasterizer_xbox_porn_bloom.obj
 _IDirect3DDevice8_Begin@8 = 0x000D3D70 rasterizer_xbox_porn_bloom.obj
 _IDirect3DDevice8_End@4 = 0x000D3D90 rasterizer_xbox_porn_bloom.obj
-?bloom_draw_point_sprites@@YAXXZ = 0x000D3DA0 rasterizer_xbox_porn_bloom.obj
+?bloom_with_pointsprites@@YAXXZ = 0x000D3DA0 rasterizer_xbox_porn_bloom.obj
 _D3DDevice_SetVertexShaderConstant = 0x000D4080 rasterizer_xbox_porn_bloom.obj
-?bloom_composite@@YAXXZ = 0x000D40F0 rasterizer_xbox_porn_bloom.obj
+?bloom_sample_up@@YAXXZ = 0x000D40F0 rasterizer_xbox_porn_bloom.obj
 ?bloom_persistence@@YAXXZ = 0x000D4380 rasterizer_xbox_porn_bloom.obj
-?bloom2_draw@@YAXXZ = 0x000D49C0 rasterizer_xbox_porn_bloom.obj
+?bloom_two_point_oh@@YAXXZ = 0x000D49C0 rasterizer_xbox_porn_bloom.obj
 _IDirect3DSurface8_Release@4 = 0x000D4A40 rasterizer_xbox_porn_bloom.obj
 
 # rasterizer_xbox_models.obj

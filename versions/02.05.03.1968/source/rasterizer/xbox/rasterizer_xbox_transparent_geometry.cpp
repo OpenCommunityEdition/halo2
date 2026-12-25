@@ -32,7 +32,7 @@
 
 /* ---------- prototypes */
 
-static void rasterizer_transparent_geometry_set_vertex_shader_and_streams(long type, geometry_section const *section, geometry_section_info const *section_info, geometry_part const *part);
+static void TACO_SALAD_set_vertex_shader(long type, geometry_section const *section, geometry_section_info const *section_info, geometry_part const *part);
 
 /* ---------- public code */
 
@@ -59,14 +59,14 @@ bool rasterizer_transparent_geometry_BAGEL_DOG(geometry_section const *section, 
 		success = rasterizer_shader_draw_geometry(shader_index, 5, false, section_info->geometry_classification, section_info->transparent_maximum_nodes_per_vertex, NULL, NULL, 0);
 		if (success)
 		{
-			rasterizer_transparent_geometry_set_vertex_shader_and_streams(_shader_transparent_generic_type_first_map_is_reflection_cube_map, section, section_info, part);
+			TACO_SALAD_set_vertex_shader(_shader_transparent_generic_type_first_map_is_reflection_cube_map, section, section_info, part);
 		}
 	}
 
 	return success;
 }
 
-static void rasterizer_transparent_geometry_set_vertex_shader_and_streams(long type, geometry_section const *section, geometry_section_info const *section_info, geometry_part const *part)
+static void TACO_SALAD_set_vertex_shader(long type, geometry_section const *section, geometry_section_info const *section_info, geometry_part const *part)
 {
 	long vertex_shader_index = NONE;
 
@@ -211,7 +211,7 @@ void rasterizer_transparent_geometry_TIMBITS(geometry_section const *section, ge
 		};
 
 		rasterizer_submit_vertex_shader_constant(VSH_CONSTANTS__TEXANIM_OFFSET, vsh_constants__texanim, VSH_CONSTANTS__TEXANIM_COUNT);
-		rasterizer_transparent_geometry_set_vertex_shader_and_streams(_shader_transparent_generic_type_first_map_is_reflection_cube_map, section, section_info, part);
+		TACO_SALAD_set_vertex_shader(_shader_transparent_generic_type_first_map_is_reflection_cube_map, section, section_info, part);
 	}
 }
 
@@ -426,7 +426,7 @@ bool rasterizer_transparent_geometry_TACO_SALAD(geometry_section const *section,
 			}
 		}
 
-		rasterizer_transparent_geometry_set_vertex_shader_and_streams(type, section, section_info, part);
+		TACO_SALAD_set_vertex_shader(type, section, section_info, part);
 
 		{
 			real vsh_constants__texanim[VSH_CONSTANTS__TEXANIM_COUNT][4] =

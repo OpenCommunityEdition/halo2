@@ -76,8 +76,8 @@ static void input_update_gamepads(void);
 static void update_threshold(byte *threshold, bool down, byte value);
 static void input_update_gamepads_rumble(void);
 static void input_update_keyboard(void);
-static void mount_memory_unit(e_memory_unit memory_unit);
-static void unmount_memory_unit(e_memory_unit memory_unit);
+static void input_xbox_mount_memory_unit(e_memory_unit memory_unit);
+static void input_xbox_unmount_memory_unit(e_memory_unit memory_unit);
 
 /* ---------- globals */
 
@@ -929,12 +929,12 @@ static void input_update_gamepads(void)
 			if (is_connected && !mounted)
 			{
 				console_printf("mounting memory unit #%d", memory_unit);
-				mount_memory_unit(memory_unit);
+				input_xbox_mount_memory_unit(memory_unit);
 			}
 			else if (!is_connected && mounted)
 			{
 				console_printf("unmounting memory unit #%d", memory_unit);
-				unmount_memory_unit(memory_unit);
+				input_xbox_unmount_memory_unit(memory_unit);
 			}
 		}
 	}
@@ -1157,7 +1157,7 @@ static void input_update_keyboard(void)
 	}
 }
 
-static void mount_memory_unit(e_memory_unit memory_unit)
+static void input_xbox_mount_memory_unit(e_memory_unit memory_unit)
 {
 	bool mounted = memory_unit == _memory_unit_hard_drive;
 
@@ -1184,7 +1184,7 @@ static void mount_memory_unit(e_memory_unit memory_unit)
 	SET_FLAG(input_globals.memory_unit_flags, memory_unit, mounted);
 }
 
-static void unmount_memory_unit(e_memory_unit memory_unit)
+static void input_xbox_unmount_memory_unit(e_memory_unit memory_unit)
 {
 	bool unmounted;
 

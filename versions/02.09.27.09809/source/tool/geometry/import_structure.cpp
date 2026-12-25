@@ -360,73 +360,79 @@ bool import_structure_from_file(long tag_index, char const *directory_name, scen
 	builder.setup(&geometry, &collision_geometry, &report_state, (verbose ? FLAG(_structure_builder_parameter_verbose_bit) : 0) |
 		(write_leaf_map ? FLAG(_structure_builder_parameter_write_leaf_map_bit) : 0));
 
-	if (!plane_debug)
+	if (plane_debug)
 	{
-		success = tag_import_begin(&structure->import_info) && tag_import_add_file(&structure->import_info, file);
-
-		if (success)
-		{
-			intermediate_geometry intermediate(&report_state, 0);
-			connected_geometry_load_parameters load_parameters;
-
-			csmemset(&load_parameters, 0, sizeof(load_parameters));
-			load_parameters.forced_geometry_classification = 0;
-			load_parameters.flags = FLAG(_connected_geometry_load_collision_bit) |
-				FLAG(_connected_geometry_load_shaders_bit) |
-				FLAG(_connected_geometry_load_environment_shaders_bit) |
-				FLAG(_connected_geometry_load_shaders_using_collections_bit) |
-				(compatible ? FLAG(_connected_geometry_load_legacy_shader_names_bit) : 0);
-
-			if (from_ass)
-			{
-				intermediate_scene source_scene;
-
-				success = success && source_scene.parse(file);
-				source_scene.remove_scales();
-				success = success && scene.build(&source_scene, &intermediate, &report_state);
-			}
-			else
-			{
-				success = success && intermediate.parse_jms(file);
-				if (success && verbose)
-				{
-					printf("=== successfully loaded JMS file '%s':\n", file_name);
-					printf("    %d triangles and %d vertices\n\n", intermediate.triangles.count, intermediate.vertices.count);
-				}
-			}
-
-			success = success && geometry.add_intermediate_geometry(&intermediate, &load_parameters);
-		}
-
-		success = success && geometry.build();
-		if (success)
-		{
-			connected_geometry_process_parameters process_parameters;
-
-			csmemset(&process_parameters, 0, sizeof(process_parameters));
-			process_parameters.flags = FLAG(_connected_geometry_process_weld_points_bit) |
-				FLAG(_connected_geometry_process_weld_vertices_bit) |
-				FLAG(_connected_geometry_process_build_tangent_space_bit) |
-				FLAG(_connected_geometry_process_build_edges_bit) |
-				FLAG(_connected_geometry_process_remove_seam_sealers_bit) |
-				FLAG(_connected_geometry_process_remove_degenerate_triangles_bit) |
-				FLAG(_connected_geometry_process_build_breakable_surfaces_bit) |
-				FLAG(_connected_geometry_process_compute_world_bounds_bit) |
-				FLAG(_connected_geometry_process_remove_duplicate_markers_bit);
-			process_parameters.point_precise_position_tolerance = 1.0f / 2048.0f;
-			process_parameters.point_coarse_position_tolerance = 1.0f / 256.0f;
-			process_parameters.point_node_weight_tolerance = 0.0f;
-			process_parameters.vertex_texcoord_tolerances[0] = 1.0f / 1024.0f;
-			process_parameters.vertex_texcoord_tolerances[1] = 1.0f / 1024.0f;
-			process_parameters.vertex_normal_tolerance = 1.0f;
-			process_parameters.triangle_tangent_space_tolerance = 60.0f;
-			process_parameters.vertex_tangent_space_tolerance = 60.0f;
-
-			success = success && geometry.process(&process_parameters);
-		}
+		success = false;
 	}
 
-	if (plane_debug || (success && plane_debug_generate))
+	if (success)
+	{
+		success = tag_import_begin(&structure->import_info) && tag_import_add_file(&structure->import_info, file);
+	}
+
+	if (success)
+	{
+		intermediate_geometry intermediate(&report_state, 0);
+		connected_geometry_load_parameters load_parameters;
+
+		csmemset(&load_parameters, 0, sizeof(load_parameters));
+		load_parameters.forced_geometry_classification = 0;
+		load_parameters.flags = FLAG(_connected_geometry_load_collision_bit) |
+			FLAG(_connected_geometry_load_shaders_bit) |
+			FLAG(_connected_geometry_load_environment_shaders_bit) |
+			FLAG(_connected_geometry_load_shaders_using_collections_bit) |
+			(compatible ? FLAG(_connected_geometry_load_legacy_shader_names_bit) : 0);
+
+		if (from_ass)
+		{
+			intermediate_scene source_scene;
+
+			success = success && source_scene.parse(file);
+			source_scene.remove_scales();
+			success = success && scene.build(&source_scene, &intermediate, &report_state);
+		}
+		else
+		{
+			success = success && intermediate.parse_jms(file);
+			if (success && verbose)
+			{
+				printf("=== successfully loaded JMS file '%s':\n", file_name);
+				printf("    %d triangles and %d vertices\n\n", intermediate.triangles.count, intermediate.vertices.count);
+			}
+		}
+
+		success = success && geometry.add_intermediate_geometry(&intermediate, &load_parameters);
+	}
+
+	success = success && geometry.build();
+
+	if (success)
+	{
+		connected_geometry_process_parameters process_parameters;
+
+		csmemset(&process_parameters, 0, sizeof(process_parameters));
+		process_parameters.flags = FLAG(_connected_geometry_process_weld_points_bit) |
+			FLAG(_connected_geometry_process_weld_vertices_bit) |
+			FLAG(_connected_geometry_process_build_tangent_space_bit) |
+			FLAG(_connected_geometry_process_build_edges_bit) |
+			FLAG(_connected_geometry_process_remove_seam_sealers_bit) |
+			FLAG(_connected_geometry_process_remove_degenerate_triangles_bit) |
+			FLAG(_connected_geometry_process_build_breakable_surfaces_bit) |
+			FLAG(_connected_geometry_process_compute_world_bounds_bit) |
+			FLAG(_connected_geometry_process_remove_duplicate_markers_bit);
+		process_parameters.point_precise_position_tolerance = 1.0f / 2048.0f;
+		process_parameters.point_coarse_position_tolerance = 1.0f / 256.0f;
+		process_parameters.point_node_weight_tolerance = 0.0f;
+		process_parameters.vertex_texcoord_tolerances[0] = 1.0f / 1024.0f;
+		process_parameters.vertex_texcoord_tolerances[1] = 1.0f / 1024.0f;
+		process_parameters.vertex_normal_tolerance = 1.0f;
+		process_parameters.triangle_tangent_space_tolerance = 60.0f;
+		process_parameters.vertex_tangent_space_tolerance = 60.0f;
+
+		success = success && geometry.process(&process_parameters);
+	}
+
+	if ((plane_debug || success) && (plane_debug || plane_debug_generate))
 	{
 		s_file_reference plane_debug_file;
 

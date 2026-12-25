@@ -2536,3 +2536,31 @@ _k_global_material_index_none = 0x0070FC48 damage.obj size:0x4
 # damage.obj
 ?profile_section_object_cause_damage@?1??object_cause_damage@@YAXPAUdamage_data@@JFFFPBTreal_vector3d@@@Z@4Uprofile_section@@A = 0x007F0FC8 damage.obj size:0x5F8
 ?hs_sound_get_gain_reference@@YAPAMPBD@Z = 0x002D5A50 hs_library_external.obj
+?hs_inspect_boolean@@YAXFJPAD@Z = 0x001EFB40 hs_runtime.obj
+?hs_inspect_real@@YAXFJPAD@Z = 0x001EFBE0 hs_runtime.obj
+?hs_inspect_short_integer@@YAXFJPAD@Z = 0x001EFC70 hs_runtime.obj
+?hs_inspect_long_integer@@YAXFJPAD@Z = 0x001EFCF0 hs_runtime.obj
+?hs_inspect_string@@YAXFJPAD@Z = 0x001EFD70 hs_runtime.obj
+?hs_inspect_enum@@YAXFJPAD@Z = 0x001EFDF0 hs_runtime.obj
+?expression_get_function_name@@YAPBDJJ@Z = 0x001F10E0 hs_runtime.obj
+?hs_thread_new@@YAJFJ@Z = 0x001F17A0 hs_runtime.obj
+?hs_thread_format@@YAPBDJ@Z = 0x001F19D0 hs_runtime.obj
+?hs_evaluate@@YAXJJPAJ@Z = 0x001F1F60 hs_runtime.obj
+?hs_global_evaluate@@YAJF@Z = 0x001F23C0 hs_runtime.obj
+?hs_script_evaluate@@YAXFJ_N@Z = 0x001F2420 hs_runtime.obj
+?hs_stack_push@@YAXJ@Z = 0x001F24B0 hs_runtime.obj
+?hs_stack_allocate@@YAPAXJJ@Z = 0x001F25F0 hs_runtime.obj
+?script_error@@YA_NJPBD0@Z = 0x001F2CA0 hs_runtime.obj
+?hs_short_to_boolean@@YAJJ@Z = 0x001F2E20 hs_runtime.obj
+?hs_data_to_void@@YAJJ@Z = 0x001F2E60 hs_runtime.obj
+?hs_long_to_real@@YAJJ@Z = 0x001F2E90 hs_runtime.obj
+?hs_real_to_short@@YAJJ@Z = 0x001F2ED0 hs_runtime.obj
+?hs_real_to_long@@YAJJ@Z = 0x001F2EF0 hs_runtime.obj
+?hs_long_to_short@@YAJJ@Z = 0x001F2F10 hs_runtime.obj
+?hs_object_type_can_cast@@YA_NFF@Z = 0x001F3190 hs_runtime.obj
+?hs_global_reconcile_read@@YAXF@Z = 0x001F3450 hs_runtime.obj
+?hs_global_reconcile_write@@YAXF@Z = 0x001F3ED0 hs_runtime.obj
+_hs_type_inspectors = 0x007FCE80 hs_runtime.obj size:0xDC
+?parameter_types@?1??hs_evaluate_inequality@@YAXFJ_N@Z@4PAFA = 0x00F957F4 hs_runtime.obj size:0x4
+outside 0x007054EC hs_runtime.obj ?hs_enum_table@@3QBUhs_enum_definition@@B -0x130
+outside 0x007E60CC hs_runtime.obj ?hs_type_names@@3PAPBDA +0xAC

@@ -45,7 +45,7 @@ enum
 class c_camera_pan_navigator
 {
 public:
-	bool set_parameters(short total_ticks, short ease_in_ticks, short ease_out_ticks, real start_velocity_scale, real end_velocity_scale);
+	bool set_parameters(short total_tick_count, short ease_in_tick_count, short ease_out_tick_count, real start_velocity_scale, real end_velocity_scale);
 	real evaluate(long current_tick_count);
 
 	real m_a;
@@ -89,7 +89,7 @@ struct s_scripted_camera_placement
 };
 #endif
 
-struct s_camera_script_globals
+struct s_scripted_camera_globals
 {
 	bool enabled;
 	bool first_update;
@@ -118,7 +118,7 @@ static void scripted_camera_print_placement(void);
 
 /* ---------- globals */
 
-static s_camera_script_globals camera_script_globals =
+static s_scripted_camera_globals camera_script_globals =
 {
 	false,
 	false,
@@ -141,38 +141,38 @@ static s_camera_script_globals camera_script_globals =
 
 /* ---------- public code */
 
-bool c_camera_pan_navigator::set_parameters(short total_ticks, short ease_in_ticks, short ease_out_ticks, real start_velocity_scale, real end_velocity_scale)
+bool c_camera_pan_navigator::set_parameters(short total_tick_count, short ease_in_tick_count, short ease_out_tick_count, real start_velocity_scale, real end_velocity_scale)
 {
 	bool success = false;
 
 	m_initialized = false;
-	if (total_ticks > 0)
+	if (total_tick_count > 0)
 	{
-		real x_denominator = (start_velocity_scale - 1.0f) * ease_in_ticks + (end_velocity_scale - 1.0f) * ease_out_ticks + 2 * total_ticks;
+		real x_denominator = (start_velocity_scale - 1.0f) * ease_in_tick_count + (end_velocity_scale - 1.0f) * ease_out_tick_count + 2 * total_tick_count;
 
 		if (x_denominator > 0.001f)
 		{
 			m_x = 2.0f / x_denominator;
 			m_a = m_x * start_velocity_scale;
-			if (ease_in_ticks > 0)
+			if (ease_in_tick_count > 0)
 			{
-				m_magic_a = (m_x - m_a) / (ease_in_ticks * 2.0f);
+				m_magic_a = (m_x - m_a) / (ease_in_tick_count * 2.0f);
 			}
 			else
 			{
 				m_magic_a = 0.0f;
 			}
-			if (ease_out_ticks > 0)
+			if (ease_out_tick_count > 0)
 			{
-				m_magic_b = (end_velocity_scale - 1.0f) * m_x / (ease_out_ticks * 2.0f);
+				m_magic_b = (end_velocity_scale - 1.0f) * m_x / (ease_out_tick_count * 2.0f);
 			}
 			else
 			{
 				m_magic_b = 0.0f;
 			}
-			m_ease_in_ticks = ease_in_ticks;
-			m_ease_out_ticks = ease_out_ticks;
-			m_total_ticks = total_ticks;
+			m_ease_in_ticks = ease_in_tick_count;
+			m_ease_out_ticks = ease_out_tick_count;
+			m_total_ticks = total_tick_count;
 			m_initialized = true;
 			success = true;
 		}

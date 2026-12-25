@@ -60,6 +60,7 @@ public:
 	static void construct(c_particle_definition *definition);
 	static bool postprocess(long tag_index, bool for_editing);
 	void calculate_runtime_sprite(void);
+	void set_shader_template(char const *name);
 	long get_vertex_shader_index(void) const;
 
 	unsigned short get_billboard_type(void) const

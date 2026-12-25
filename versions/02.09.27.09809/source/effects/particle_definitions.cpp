@@ -731,7 +731,7 @@ void c_particle_definition::calculate_runtime_sprite(void)
 				x_scale = width * inverse_height;
 			}
 
-			x_scale *= aspect_ratio;
+			x_scale = aspect_ratio * x_scale;
 
 			{
 				real local_x = registration_point.x * inverse_width * 2.0f - 1.0f;
@@ -751,6 +751,12 @@ void c_particle_definition::calculate_runtime_sprite(void)
 		set_real_rectangle2d(&m_sprite_bounds, 0.0f, 1.0f, 0.0f, 1.0f);
 		set_real_vector4d(&m_sprite_corner, -0.5f, -0.5f, 0.5f, 0.5f);
 	}
+}
+
+void c_particle_definition::set_shader_template(
+	char const *name)
+{
+	tag_reference_set(&m_shader_template, SHADER_TEMPLATE_DEFINITION_TAG, name);
 }
 
 #endif

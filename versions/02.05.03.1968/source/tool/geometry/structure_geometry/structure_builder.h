@@ -8,6 +8,7 @@
 #include "math/real_math_types.h"
 #include "memory/array.h"
 #include "structures/structure_bsp_definitions.h"
+#include "tag_files/files.h"
 
 /* ---------- constants */
 
@@ -46,6 +47,23 @@ enum
 	NUMBER_OF_STRUCTURE_BUILDER_STATUS_FLAGS
 };
 
+/* ---------- macros */
+
+/* a designator of a portal of a cluster: reversed if the cluster is the second one of the portal */
+#define PORTAL_DESIGNATOR(portal_index, reversed) (((portal_index) & MASK(31)) | ((reversed) ? LONG_MIN : 0))
+#define PORTAL_DESIGNATOR_INDEX(designator) ((designator) & MASK(31))
+#define PORTAL_DESIGNATOR_REVERSED(designator) (((designator) & LONG_MIN) != 0)
+
+/* a designator of the plane of a portal: reversed if the portal faces the other way */
+#define PORTAL_PLANE_DESIGNATOR(plane_index, reversed) (((plane_index) & MASK(31)) | ((reversed) ? LONG_MIN : 0))
+#define PORTAL_PLANE_DESIGNATOR_INDEX(designator) ((designator) & MASK(31))
+#define PORTAL_PLANE_DESIGNATOR_REVERSED(designator) (((designator) & LONG_MIN) != 0)
+
+/* a designator of a triangle of a subcluster: reversed for the back of a triangle with two sides */
+#define SUBCLUSTER_TRIANGLE_DESIGNATOR(triangle_index, reversed) (((triangle_index) & MASK(31)) | ((reversed) ? LONG_MIN : 0))
+#define SUBCLUSTER_TRIANGLE_DESIGNATOR_INDEX(designator) ((designator) & MASK(31))
+#define SUBCLUSTER_TRIANGLE_DESIGNATOR_REVERSED(designator) (((designator) & LONG_MIN) != 0)
+
 /* ---------- types */
 
 class collision_geometry;
@@ -63,7 +81,7 @@ struct structure_builder_summary
 
 struct temporary_environment_object_palette_entry
 {
-	char name[256];
+	char name[MAXIMUM_FILENAME_LENGTH + 1];
 };
 
 /* A designator is an index with its highest bit set for the other side: of a triangle, an edge, a plane or a portal. */

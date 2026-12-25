@@ -23,6 +23,10 @@ bsp_chopper::bsp_chopper(long node_count, large_bsp3d_node const *const nodes, l
 	csmemset(node_stack, NONE, sizeof(node_stack));
 }
 
+inline bsp_chopper::~bsp_chopper()
+{
+}
+
 large_bsp3d_node const &bsp_chopper::get_node(long node_index) const
 {
 	match_assert(THIS_FILE, 44, node_index>=0 && node_index<node_count);

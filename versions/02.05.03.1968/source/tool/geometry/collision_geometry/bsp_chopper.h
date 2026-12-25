@@ -20,9 +20,7 @@ class bsp_chopper
 {
 protected:
 	bsp_chopper(long node_count, large_bsp3d_node const *const nodes, long plane_count, real_plane3d const *const planes, real epsilon, bool snap_to_plane);
-	virtual ~bsp_chopper()
-	{
-	}
+	virtual ~bsp_chopper();
 
 	void set_arrays(long node_count, large_bsp3d_node const *nodes, long plane_count, real_plane3d const *planes)
 	{

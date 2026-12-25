@@ -1827,8 +1827,8 @@ void c_bitstream::pop_structure_internal(char const *block_name, long instance, 
 
 				if (expected_tag != check_tag)
 				{
-					char tagbuf1[8];
-					char tagbuf[8];
+					char tagbuf1[5];
+					char tagbuf[5];
 
 					csnzprintf(error_buffer, sizeof(error_buffer),
 						"inline check: '%s' %s:%d: check tag mismatch '%s'!='%s'",
@@ -1839,7 +1839,7 @@ void c_bitstream::pop_structure_internal(char const *block_name, long instance, 
 
 				if (value_type != check_value_type)
 				{
-					char tagbuf[8];
+					char tagbuf[5];
 
 					csnzprintf(error_buffer, sizeof(error_buffer),
 						"inline check: '%s' %s:%d: check format mismatch (actually '%s' %s:%d)",
@@ -1850,7 +1850,7 @@ void c_bitstream::pop_structure_internal(char const *block_name, long instance, 
 
 				if (size_bits != check_value_size_in_bits)
 				{
-					char tagbuf[8];
+					char tagbuf[5];
 
 					csnzprintf(error_buffer, sizeof(error_buffer),
 						"inline check: '%s' %s:%d: check size mismatch (actually '%s' %s:%d)",

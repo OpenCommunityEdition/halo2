@@ -221,6 +221,7 @@ void const *constant_pool_add(s_constant_pool *pool, void const *data)
 		{
 			long size = constant_pool_size(pool, data);
 			s_constant_pool_item *item = (s_constant_pool_item *)datum_get(pool->items, item_index);
+			bool success = false;
 
 			if (memory_pool_block_allocate(pool->memory_pool, &item->constant, size))
 			{
@@ -229,16 +230,20 @@ void const *constant_pool_add(s_constant_pool *pool, void const *data)
 
 				if (pool->hash_table.add(item->constant, &item_index))
 				{
-					return item->constant;
+					result = item->constant;
+					success = true;
 				}
 			}
 
-			if (item->constant)
+			if (!success)
 			{
-				memory_pool_block_free(pool->memory_pool, &item->constant);
-			}
+				if (item->constant)
+				{
+					memory_pool_block_free(pool->memory_pool, &item->constant);
+				}
 
-			datum_delete(pool->items, item_index);
+				datum_delete(pool->items, item_index);
+			}
 		}
 	}
 

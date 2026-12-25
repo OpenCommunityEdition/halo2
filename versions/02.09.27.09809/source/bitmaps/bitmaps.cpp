@@ -781,7 +781,11 @@ static unsigned long bitmap_get_pixel_internal(void const *base_address, long pi
 	{
 		long pixel_index;
 
+#ifdef TAG_BUILD
+		if (TEST_BIT(flags, _bitmap_swizzled_by_tool_bit))
+#else
 		if (TEST_BIT(flags, _bitmap_swizzled_bit))
+#endif
 		{
 			long offsets[2];
 

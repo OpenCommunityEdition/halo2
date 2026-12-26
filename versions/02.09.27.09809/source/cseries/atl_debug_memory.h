@@ -7,7 +7,7 @@ file's own name is a guess. */
 
 /* ---------- headers */
 
-#include <windows.h>
+#include <winsock2.h>
 #include <atldef.h>
 #include <malloc.h>
 #include <stdlib.h>

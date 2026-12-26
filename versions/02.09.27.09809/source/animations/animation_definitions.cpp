@@ -1334,9 +1334,11 @@ static bool convert_model_animation_v2(unsigned long version, tag_field const *o
 	move_block_elements<s_effect_event>(&new_element->effect_events, &old_element->effect_events);
 	tag_block_resize(&new_element->object_space_nodes, 0);
 
+	long node_index = 0;
+
 	if (old_element->object_space_nodes.count > 0)
 	{
-		for (long node_index = 0; node_index < old_element->object_space_nodes.count; node_index++)
+		for (; node_index < old_element->object_space_nodes.count; node_index++)
 		{
 			s_object_space_node_data_v0 const *old_node = TAG_BLOCK_GET_ELEMENT(&old_element->object_space_nodes, node_index, s_object_space_node_data_v0);
 

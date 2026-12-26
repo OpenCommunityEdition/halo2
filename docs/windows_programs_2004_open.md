@@ -17,7 +17,7 @@ A function that is not listed here and differs has not been looked at closely. S
 - `ai/squads.cpp`: squad_update_status: 'count = swarm->member_count' before 'strength = ...' is equal in the four programs but not in the game (registers); left as the game has it
 - `animations/animation_compression_stats.cpp`: written from the decompiler; the original has its helpers inlined and loops merged (write_graph_statistics, write_keys, write_static_data).
 - `animations/animation_compute_orientations.cpp`: build_object_space_correction_data: two `lea` of the last orientations_multiply stand one instruction later; order of the locals, forms of decompress and the number of declarations tried
-- `animations/animation_definitions.cpp`: convert_model_animation_v2: the original calls valid_real_orientation, ours inlines it; remove_animation_data: default_data is in edi (ours: animated_node_flags); cull_unused_animations: the last assertion reads the count again; recompress_animations and convert_old_uncompressed_data: one swapped pair each
+- `animations/animation_definitions.cpp`: remove_animation_data: default_data is in edi (ours: animated_node_flags); cull_unused_animations: the last assertion reads the count again; convert_old_uncompressed_data: one swapped pair
 - `animations/codecs/keyframe_codec_template.h`: compress functions: prologue and which inlines stay calls (get_uncompressed_data, node_contains_...) differ, code is complete
 - `bitmaps/bitmap_extract.cpp`: preprocess_plate, extract_get_bitmap_format, extract_mipmap_chain, extract_bitmap_to_group: registers and stack slots, the code is the same
 - `bitmaps/bitmap_group.cpp`: bitmap_group_add_bitmap_internal: registers of two sums of address and offset

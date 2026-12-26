@@ -150,6 +150,19 @@ interaction_task<create_tool_interface> *no_selection_task::on_mouse_move(create
 	return this;
 }
 
+interaction_task<create_tool_interface> *create_tool_default_move_task::on_mouse_move(create_tool_interface *user_interface, point2d const &point)
+{
+	move_to(user_interface, point);
+	global_game_view->update(false);
+
+	return this;
+}
+
+void create_tool_default_move_task::render(create_tool_interface *user_interface)
+{
+	debug_render();
+}
+
 void bulk_selection_task::render(create_tool_interface *user_interface)
 {
 	point2d corners[k_rectangle_corner_count];

@@ -585,8 +585,8 @@ void decorator_brush_airbrush(
 		perpendicular3d(&axis, &forward);
 		cross_product3d(&axis, &forward, &left);
 
-		distance = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 684, 0.0f, radius);
-		angle = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 685, 0.0f, k_full_circle);
+		distance = (_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 684, 0.0f, radius));
+		angle = (_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 685, 0.0f, k_full_circle));
 
 		target = *point;
 		scale_vector3d(&forward, sin(angle) * distance, &forward);

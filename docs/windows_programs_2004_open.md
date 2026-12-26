@@ -65,7 +65,7 @@ They stand in the data of all four programs. No code or data in blam.exe refers 
 | 0xdc82b8 | `animations/animation_definitions.cpp` | a list of fields without a block: node_index*, component flags, orientation* |
 | 0xdc94ac | `animations/animation_definitions.cpp` | s_ping, h_ping, s_kill, h_kill |
 | 0xdccb10 | `scenario/scenario_object_definitions.cpp` | bsp 0 to bsp 15 |
-| 0xe004d8 | `effects/decal_definitions.cpp` | primary, secondary, light, alpha-tested, water |
+| 0xe004d8 | `effects/decal_definitions.cpp` | primary, secondary, light, alpha-tested, water: `decal_layer_enum` of May 2003, but the table of the field "layer" behind it has that name in ours, so one of the two was called differently |
 | 0xe2b6b4 | `game/multiplayer_event_definitions.cpp` | general, flavor, slayer, ctf, oddball, unused, king, unused, juggernaut, territories, assault |
 
 Others of this kind are in our source since it has them for May 2003: in `objects/object_definitions.cpp` (the reference behind the one to `ligh` takes `cont` and `effe`), `ai/character_definitions.cpp`, `ai/squads.cpp`, `ai/ai_scenario_definitions.cpp`, `ai/styles.cpp`, `structures/structure_lightmap_definitions.cpp`. Static variables

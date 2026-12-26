@@ -58,7 +58,7 @@ void tag_mover::add_directory(char const* directory, std::vector<unsigned long> 
 
 		progress_new("finding tags");
 
-		long size = tag_file_index_size(tag_file_index);
+		long size = tag_file_index_file_count(tag_file_index);
 
 		tag_file_index_iterator_new(&iterator, tag_file_index, NONE, NULL, false);
 

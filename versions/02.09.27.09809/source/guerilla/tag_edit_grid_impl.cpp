@@ -239,10 +239,11 @@ public:
 	{
 		if (GetRowCount())
 		{
+			long field_info_index = 0;
 			CCellID current_cell = m_idCurrentCell;
 			field_information* field_info;
 
-			for (long field_info_index = 0; (field_info = get_ui_state()->get_field_info(field_info_index)) != NULL && field_info_index < GetRowCount(); field_info_index++)
+			for (; (field_info = get_ui_state()->get_field_info(field_info_index)) != NULL && field_info_index < GetRowCount(); field_info_index++)
 			{
 				match_assert(THIS_FILE, 309, get_ui_state()->get_field_info(field_info_index));
 
@@ -255,7 +256,8 @@ public:
 				{
 					for (int column = GetFixedColumnCount(); column < GetColumnCount(); column++)
 					{
-						const void* data = get_ui_state()->get_cell_data(field_info_index, physical_column_to_logical_column(column), _field_address_type_1);
+						long logical_column = physical_column_to_logical_column(column);
+						const void* data = get_ui_state()->get_cell_data(field_info_index, logical_column, _field_address_type_1);
 
 						height = MAX(height, edit_grid_get_cell_height(*this, field_info, data, m_cellDefault));
 					}

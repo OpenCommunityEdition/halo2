@@ -68,6 +68,11 @@ public:
 		return m_tag_index;
 	}
 
+	s_cache_file_sound_definition* get_sound() const
+	{
+		return (s_cache_file_sound_definition*)tag_get(SOUND_DEFINITION_TAG, m_tag_index);
+	}
+
 	int compare(c_sound_permutation_field_cell const* other) const;
 
 	s_cache_file_sound_permutation* get_permutation() const;
@@ -550,7 +555,7 @@ void c_ai_dialogue_view::play(c_sound_permutation_field_cell* cell)
 		m_player.stop();
 	}
 
-	s_cache_file_sound_definition* sound = (s_cache_file_sound_definition*)tag_get(SOUND_DEFINITION_TAG, cell->get_tag_index());
+	s_cache_file_sound_definition* sound = cell->get_sound();
 	s_sound_permutation_raw_info* raw_info = cell->get_raw_info();
 
 	if (sound && raw_info)

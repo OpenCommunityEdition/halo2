@@ -136,8 +136,8 @@ public:
 		unsigned long total_seconds = (end_time - start_time) / 1000;
 		unsigned long total_minutes = total_seconds / 60;
 		unsigned long hours = total_minutes / 60;
-		unsigned long minutes = total_minutes - hours * 60;
 		unsigned long seconds = total_seconds - total_minutes * 60;
+		unsigned long minutes = total_minutes - hours * 60;
 
 		match_assert("..\\..\\source\\tool\\lightmaps\\lightmaps.h", 172, write_location);
 		csnzprintf(write_location, maximum_length, "%.2d:%.2d:%.2d [h:m:s]", hours, minutes, seconds);

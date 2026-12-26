@@ -4,7 +4,7 @@
 
 /* ---------- types */
 
-// objects that work in the application's idle time, until update_idle() returns false
+// objects that work in the application's idle time, until update_idle() returns true
 class idle_handler
 {
 public:

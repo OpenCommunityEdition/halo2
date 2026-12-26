@@ -279,7 +279,7 @@ create_tool_move_task *c_scenario_object_picker_container_base::get_move_task(lo
 
 bool c_scenario_object_picker_container_base::is_valid_selection_type(long type) const
 {
-	return type >= 0 && type < get_picker_count();
+	return IN_RANGE(type, 0, get_picker_count() - 1);
 }
 
 long c_scenario_object_picker_container_base::get_picker_count() const

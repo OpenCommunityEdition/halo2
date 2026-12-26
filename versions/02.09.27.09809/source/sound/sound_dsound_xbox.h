@@ -107,5 +107,8 @@ void platform_sound_debug_sound_cache(c_sound_cache_debugger *debugger);
 /* ---------- globals */
 
 extern bool g_platform_sound_debug_sound_environment;
+#ifndef _XBOX
+extern bool enable_pc_sound;
+#endif
 
 #endif // __SOUND_DSOUND_XBOX_H__

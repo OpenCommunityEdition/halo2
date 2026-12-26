@@ -421,6 +421,11 @@ BOOL block_dialog::size_recursive(tag_view_interface* tag_view, CPoint* position
 	return TRUE;
 }
 
+void block_dialog::OnEnable(BOOL enable)
+{
+	Invalidate();
+}
+
 void block_dialog::OnToggleBlock()
 {
 	CSize old_size;

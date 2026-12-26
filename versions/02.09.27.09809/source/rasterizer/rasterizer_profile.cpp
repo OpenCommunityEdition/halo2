@@ -840,17 +840,6 @@ void rasterizer_profile_set_shader_dirty_flag(void)
 	rasterizer_profile_globals.shaders_dirty = true;
 }
 
-void rasterizer_profile_shaders_include(char const *name)
-{
-	long profile_index = rasterizer_profile_get_index_from_name(name);
-
-	if (profile_index != NONE)
-	{
-		match_assert(THIS_FILE, 1571, profile_index>=0 && profile_index<k_rasterizer_profile_count);
-		BIT_VECTOR_SET_FLAG(rasterizer_profile_globals.profiles_excluded, profile_index, false);
-	}
-}
-
 static long rasterizer_profile_get_index_from_name(char const *profile_name)
 {
 	long result = NONE;
@@ -873,6 +862,17 @@ static long rasterizer_profile_get_index_from_name(char const *profile_name)
 	}
 
 	return result;
+}
+
+void rasterizer_profile_shaders_include(char const *name)
+{
+	long profile_index = rasterizer_profile_get_index_from_name(name);
+
+	if (profile_index != NONE)
+	{
+		match_assert(THIS_FILE, 1571, profile_index>=0 && profile_index<k_rasterizer_profile_count);
+		BIT_VECTOR_SET_FLAG(rasterizer_profile_globals.profiles_excluded, profile_index, false);
+	}
 }
 
 void rasterizer_profile_shaders_include_all(void)

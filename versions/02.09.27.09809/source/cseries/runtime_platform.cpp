@@ -14,7 +14,11 @@ inline ENUM_PREFIX_INCREMENT(e_language)
 
 /* ---------- globals */
 
+#ifdef _XBOX
 e_runtime_platform_type active_type = _runtime_platform_xbox;
+#else
+e_runtime_platform_type active_type = _runtime_platform_not_xbox;
+#endif
 #ifdef TAG_BUILD
 static bool g_building_for_cache_file = false;
 static e_language g_runtime_language = _language_english;

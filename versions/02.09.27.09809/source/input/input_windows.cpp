@@ -592,6 +592,7 @@ static short const gamepad_button_to_joystick_button_table[NUMBER_OF_GAMEPAD_BUT
 static s_input_globals input_globals;
 
 bool g_display_rumble_status_lines;
+long g_simulated_controller_index;
 
 /* ---------- public code */
 

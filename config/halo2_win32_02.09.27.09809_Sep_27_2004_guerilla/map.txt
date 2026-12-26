@@ -3347,7 +3347,7 @@ base 00400000
 004725a0 f hand executable:ai_dialogue_view.obj ?OnSetFocus@c_ai_dialogue_view@@IAEXPAVCWnd@@@Z
 004725b0 f hand executable:ai_dialogue_view.obj ?GetRuntimeClass@c_ai_dialogue_view@@UBEPAUCRuntimeClass@@XZ
 004725c0 f hand executable:ai_dialogue_view.obj ?GetMessageMap@c_ai_dialogue_view@@MBEPBUAFX_MSGMAP@@XZ
-004725d0 f code executable:ai_dialogue_view.obj ?GetBackClr@c_sound_permutation_field_cell@@UBEKXZ
+004725d0 f code executable:ai_dialogue_view.obj ?GetTextClr@c_sound_permutation_field_cell@@UBEKXZ
 004725e0 f code executable:ai_dialogue_view.obj ?compare@c_sound_permutation_field_cell@@QBEHPBV1@@Z
 00472630 f code executable:tag_field_grid_row.obj ??1tag_field_grid_row@@UAE@XZ
 00472640 f code executable:ai_dialogue_view.obj ?HitTest@c_sound_permutation_manual_skip_fraction_cell@@UAEHHHUtagPOINT@@PAUtagRECT@@@Z

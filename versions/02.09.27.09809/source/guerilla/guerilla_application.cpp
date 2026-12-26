@@ -204,7 +204,7 @@ static boost::scoped_ptr<c_packet_pipe_server> g_command_server;
 
 static c_tag_source_safe_tags_interface* g_previous_source_safe_tags_interface;
 
-static bool g_source_control_connect;
+static bool g_source_control_connect = true;
 
 static CString g_default_directory;
 static CString g_root_directory;

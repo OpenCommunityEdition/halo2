@@ -2902,7 +2902,7 @@ base 00400000
 004b5620 f ref library:- ?_Insert_n@?$vector@Trectangle2d@@V?$c_lightmap_allocator@Trectangle2d@@@@@std@@IAEXViterator@12@IABTrectangle2d@@@Z
 004b5620 f hand executable:lightmap_datum.obj ?_Insert_n@?$vector@Us_scenery_section@@V?$c_lightmap_allocator@Us_scenery_section@@@@@std@@IAEXViterator@12@IABUs_scenery_section@@@Z
 004b5880 f code executable:lightmap_datum.obj ?_Insert_n@?$vector@W4string_id@@V?$allocator@W4string_id@@@std@@@std@@IAEXViterator@12@IABW4string_id@@@Z
-004b5ac0 f hand executable:lightmap_intermediate_geometry.obj ?_Insert_n@?$vector@IV?$c_lightmap_allocator@I@@@std@@IAEXViterator@12@IABI@Z
+004b5ac0 f hand executable:lightmap_datum.obj ?_Insert_n@?$vector@JV?$c_lightmap_allocator@J@@@std@@IAEXViterator@12@IABJ@Z
 004b5ac0 f hand executable:lightmap_datum.obj ?_Insert_n@?$vector@PAUs_indirect_illumination_entry@@V?$c_lightmap_allocator@PAUs_indirect_illumination_entry@@@@@std@@IAEXViterator@12@IABQAUs_indirect_illumination_entry@@@Z
 004b5ac0 f hand executable:lightmap_datum.obj ?_Insert_n@?$vector@PAUs_instanced_geometry_definition@@V?$c_lightmap_allocator@PAUs_instanced_geometry_definition@@@@@std@@IAEXViterator@12@IABQAUs_instanced_geometry_definition@@@Z
 004b5ac0 f hand executable:lightmap_datum.obj ?_Insert_n@?$vector@PAUs_photon@@V?$c_lightmap_allocator@PAUs_photon@@@@@std@@IAEXViterator@12@IABQAUs_photon@@@Z
@@ -2913,6 +2913,7 @@ base 00400000
 004b5ac0 f hand executable:lightmap_datum.obj ?_Insert_n@?$vector@PAVc_section_proxy@@V?$c_lightmap_allocator@PAVc_section_proxy@@@@@std@@IAEXViterator@12@IABQAVc_section_proxy@@@Z
 004b5ac0 f hand executable:lightmap_datum.obj ?_Insert_n@?$vector@PAVc_texture_chart_subchart@@V?$c_lightmap_allocator@PAVc_texture_chart_subchart@@@@@std@@IAEXViterator@12@IABQAVc_texture_chart_subchart@@@Z
 004b5ac0 f hand executable:lightmap_datum.obj ?_Insert_n@?$vector@PAVc_texture_chart_triangle@@V?$c_lightmap_allocator@PAVc_texture_chart_triangle@@@@@std@@IAEXViterator@12@IABQAVc_texture_chart_triangle@@@Z
+004b5d20 f hand executable:lightmap_datum.obj ?resize@?$vector@JV?$c_lightmap_allocator@J@@@std@@QAEXIJ@Z
 004b5d20 f code executable:lightmap_datum.obj ?resize@?$vector@PAUs_indirect_illumination_entry@@V?$c_lightmap_allocator@PAUs_indirect_illumination_entry@@@@@std@@QAEXIPAUs_indirect_illumination_entry@@@Z
 004b5d20 f code executable:lightmap_datum.obj ?resize@?$vector@PAUs_photon@@V?$c_lightmap_allocator@PAUs_photon@@@@@std@@QAEXIPAUs_photon@@@Z
 004b5d20 f code executable:lightmap_datum.obj ?resize@?$vector@PAUs_texture_chart_vertex@@V?$c_lightmap_allocator@PAUs_texture_chart_vertex@@@@@std@@QAEXIPAUs_texture_chart_vertex@@@Z
@@ -3095,7 +3096,6 @@ base 00400000
 004bcf60 f hand executable:lightmap_intermediate_geometry.obj ?_Xlen@?$vector@Vc_lightmap_mesh_vertex@@V?$c_lightmap_allocator@Vc_lightmap_mesh_vertex@@@@@std@@IBEXXZ
 004bcfe0 f code executable:lightmap_intermediate_geometry.obj ?_Xlen@?$deque@JV?$allocator@J@std@@@std@@IBEXXZ
 004bd060 f code executable:lightmap_intermediate_geometry.obj ?_Insert_n@?$vector@IV?$c_lightmap_allocator@I@@@std@@IAEXViterator@12@IABI@Z
-004bd060 f code executable:lightmap_intermediate_geometry.obj ?_Insert_n@?$vector@JV?$c_lightmap_allocator@J@@@std@@IAEXViterator@12@IABJ@Z
 004bd2c0 f hand executable:lightmap_intermediate_geometry.obj ?reserve@?$vector@Vc_lightmap_material@@V?$c_lightmap_allocator@Vc_lightmap_material@@@@@std@@QAEXI@Z
 004bd3c0 f hand executable:lightmap_intermediate_geometry.obj ?insert@?$vector@Vc_lightmap_material@@V?$c_lightmap_allocator@Vc_lightmap_material@@@@@std@@QAE?AViterator@12@V312@ABVc_lightmap_material@@@Z
 004bd430 f hand executable:lightmap_intermediate_geometry.obj ?_Trim@?$vector@_NV?$c_lightmap_allocator@_N@@@std@@IAEXI@Z
@@ -3108,7 +3108,6 @@ base 00400000
 004be380 f code executable:lightmap_intermediate_geometry.obj ?_Growmap@?$deque@JV?$allocator@J@std@@@std@@IAEXI@Z
 004be4d0 f hand executable:lightmap_intermediate_geometry.obj ?erase@?$_Tree@V?$_Tmap_traits@JV?$vector@JV?$c_lightmap_allocator@J@@@std@@U?$less@J@2@V?$allocator@U?$pair@$$CBJV?$vector@JV?$c_lightmap_allocator@J@@@std@@@std@@@2@$0A@@std@@@std@@QAE?AViterator@12@V312@@Z
 004be7c0 f hand executable:lightmap_intermediate_geometry.obj ?resize@?$vector@IV?$c_lightmap_allocator@I@@@std@@QAEXII@Z
-004be7c0 f code executable:lightmap_intermediate_geometry.obj ?resize@?$vector@JV?$c_lightmap_allocator@J@@@std@@QAEXIJ@Z
 004be850 f hand executable:lightmap_intermediate_geometry.obj ?_Erase@?$_Tree@V?$_Tmap_traits@JV?$c_lightmap_vector@J@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJV?$c_lightmap_vector@J@@@std@@@3@$0A@@std@@@std@@IAEXPAU_Node@?$_Tree_nod@V?$_Tmap_traits@JV?$c_lightmap_vector@J@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJV?$c_lightmap_vector@J@@@std@@@3@$0A@@std@@@2@@Z
 004be8a0 f code executable:lightmap_intermediate_geometry.obj ??4?$vector@JV?$c_lightmap_allocator@J@@@std@@QAEAAV01@ABV01@@Z
 004bea00 f hand executable:lightmap_intermediate_geometry.obj ?push_back@?$vector@Vc_lightmap_material@@V?$c_lightmap_allocator@Vc_lightmap_material@@@@@std@@QAEXABVc_lightmap_material@@@Z

@@ -160,8 +160,8 @@ TAG_STRUCT(screen_flash_definition_struct, 'SFDS', "", sizeof(struct screen_flas
 	FIELD_TERMINATOR
 };
 
-extern tag_block_definition rumble_frequency_definition_struct_block;
-static c_function_default_scalar_editor rumble_function_editor(&rumble_frequency_definition_struct_block);
+extern tag_struct_definition rumble_frequency_definition_struct;
+static c_function_default_scalar_editor rumble_function_editor(rumble_frequency_definition_struct.struct_block_definition);
 
 TAG_STRUCT(rumble_frequency_definition_struct, 'RFDS', "", sizeof(s_rumble_frequency_definition))
 {

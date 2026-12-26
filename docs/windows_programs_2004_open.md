@@ -1,6 +1,6 @@
 # What still differs in the Windows programs of September 27 2004
 
-State of December 26 2026, from a complete build: 122 different functions, 50,103 bytes. Where nothing else is said the function is written, does the
+State of December 26 2026, from a complete build: 53 different functions, 21,317 bytes. Where nothing else is said the function is written, does the
 same as the original, and differs in registers, stack slots or the order of instructions. [windows_programs_2004.md](windows_programs_2004.md#state)
 tells what decides that.
 
@@ -18,7 +18,7 @@ tells what decides that.
 | `build_noise` | `tool/import_bitmaps_processor.cpp` | tool | 474 | 13 of 172, esi and edi exchanged after the loop: the original gives esi to noise, ours to blur_count. With `blur_count > -1` the registers are right, so blur_count weighs too much in ours; about 9,000 forms tried |
 | `extended_real_to_long` | `sound/sound_import/sound_aiff.cpp` | tool | 212 | two jump targets |
 
-The other 101 (4,413 bytes) are small: inline functions and templates of ATL, the C++ library and our own headers that a file has in the original and not in
+The other 42 (1,237 bytes) are small: inline functions and templates of ATL, the C++ library and our own headers that a file has in the original and not in
 ours, mostly because the function that used them was dropped by the linker, and in blam functions of 1 to 9 bytes that nobody calls and whose names are
 not known. `python tools/match.py -v tool04 <file>` lists those of a file.
 

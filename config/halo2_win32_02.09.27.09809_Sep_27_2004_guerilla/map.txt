@@ -4253,11 +4253,11 @@ base 00400000
 0048e920 f code executable:tag_utilities.obj ?tag_field_visible@@YA_NPBUtag_field@@@Z
 0048e950 f hand executable:tag_utilities.obj ?tag_reference_definition_get_group_tag@@YAKPBUtag_reference_definition@@@Z
 0048e970 f code executable:tag_utilities.obj ?tag_group_get_name@@YA?AV?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@ATL@@K@Z
-0048ea90 f code executable:tag_utilities.obj ?_com_issue_error@@YGXJ@Z
-0048eaa0 f hand executable:tag_utilities.obj ?_com_raise_error@@YGXJPAUIErrorInfo@@@Z
-0048eae0 f hand executable:tag_utilities.obj ??0_com_error@@QAE@ABV0@@Z
-0048eb20 f hand executable:tag_utilities.obj ??1_com_error@@UAE@XZ
-0048eb50 f hand executable:tag_utilities.obj ??_G_com_error@@UAEPAXI@Z
+0048ea90 f code library:- ?_com_issue_error@@YGXJ@Z
+0048eaa0 f hand library:- ?_com_raise_error@@YGXJPAUIErrorInfo@@@Z
+0048eae0 f hand library:- ??0_com_error@@QAE@ABV0@@Z
+0048eb20 f hand library:- ??1_com_error@@UAE@XZ
+0048eb50 f hand library:- ??_G_com_error@@UAEPAXI@Z
 0048eb8a f ref blamlibWin32Tag_Debug:rasterizer_dx8_main.obj _acmDriverAddA@20
 0048eb90 f ref blamlibWin32Tag_Debug:rasterizer_dx8_main.obj _acmFormatEnumA@20
 0048eba0 fs code blamlibWin32Tag_Debug:rasterizer_dx8_main.obj ?rasterizer_window_initialize@@YAPAUHWND__@@XZ

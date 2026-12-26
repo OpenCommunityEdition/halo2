@@ -676,7 +676,7 @@ void build_light_transport_managers()
 	}
 
 	global_lightmap_control.light_transport_managers.push_back(manager);
-	global_lightmap_control.lights.free_memory();
+	global_lightmap_control.lights.clear();
 
 	manager_count = global_lightmap_control.light_transport_managers.size();
 

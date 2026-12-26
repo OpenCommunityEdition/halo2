@@ -81,7 +81,7 @@ static long nug_designator_build(long x, long y, long z, long grid_dim);
 static c_nu_grid_allocation g_nu_grid_allocation;
 
 /* the bounds of all cells that were built */
-static c_lightmap_vector<real_rectangle3d> g_nu_grid_cell_bounds;
+static std::vector<real_rectangle3d, c_lightmap_allocator<real_rectangle3d > > g_nu_grid_cell_bounds;
 
 static long g_ray_identifier = 0;
 
@@ -537,7 +537,7 @@ inline void c_nu_grid_cell_hash::add(long nug_designator, long cell_index)
 
 bool c_nu_grid_cell_hash::find(long const *nug_designator, long **cell_index)
 {
-	c_lightmap_vector<s_nu_grid_cell_hash_entry> *bucket = &m_buckets[get_bucket_index(*nug_designator)];
+	std::vector<s_nu_grid_cell_hash_entry, c_lightmap_allocator<s_nu_grid_cell_hash_entry > > *bucket = &m_buckets[get_bucket_index(*nug_designator)];
 	long first_index = 0;
 	bool found = false;
 	long last_index = (long)bucket->size() - 1;
@@ -569,7 +569,7 @@ bool c_nu_grid_cell_hash::find(long const *nug_designator, long **cell_index)
 
 __forceinline bool c_nu_grid_cell_hash::find_unsorted(long nug_designator, long **cell_index)
 {
-	c_lightmap_vector<s_nu_grid_cell_hash_entry> *bucket = &m_buckets[get_bucket_index(nug_designator)];
+	std::vector<s_nu_grid_cell_hash_entry, c_lightmap_allocator<s_nu_grid_cell_hash_entry > > *bucket = &m_buckets[get_bucket_index(nug_designator)];
 	long entry_count = bucket->size();
 
 	for (long entry_index = 0; entry_index < entry_count; entry_index++)
@@ -591,7 +591,7 @@ void c_nu_grid_cell_hash::sort()
 {
 	for (long bucket_index = 0; bucket_index < k_nu_grid_cell_hash_bucket_count; bucket_index++)
 	{
-		c_lightmap_vector<s_nu_grid_cell_hash_entry> *bucket = &m_buckets[bucket_index];
+		std::vector<s_nu_grid_cell_hash_entry, c_lightmap_allocator<s_nu_grid_cell_hash_entry > > *bucket = &m_buckets[bucket_index];
 
 		qsort_elements(&*bucket->begin(), bucket->size(), sizeof(s_nu_grid_cell_hash_entry), nu_grid_cell_hash_entry_compare, NULL);
 	}
@@ -941,8 +941,8 @@ bool c_nu_grid::build(bool print_statistics)
 {
 	match_assert(THIS_FILE, 573, !m_built);
 
-	c_lightmap_vector<real_rectangle3d> reference_bounds;
-	c_lightmap_vector<dword> references;
+	std::vector<real_rectangle3d, c_lightmap_allocator<real_rectangle3d > > reference_bounds;
+	std::vector<dword, c_lightmap_allocator<dword > > references;
 	bool success = true;
 	long duplicated_cell_count = 0;
 	long occupied_cell_count = 0;
@@ -993,7 +993,7 @@ bool c_nu_grid::build(bool print_statistics)
 		/* the cells end where things end, so that about as many end in each */
 		for (dim_index = 0; dim_index < 3; dim_index++)
 		{
-			c_lightmap_vector<long> cutoffs;
+			std::vector<long, c_lightmap_allocator<long > > cutoffs;
 			real last_cutoff;
 
 			qsort_elements(&*reference_bounds.begin(), bounds_count, sizeof(real_rectangle3d), rectangle_upper_bound_compare, (void const *)dim_index);
@@ -1025,7 +1025,7 @@ bool c_nu_grid::build(bool print_statistics)
 		/* first all cells with one x, then those of them with one y, then the cell itself */
 		for (long x = 0; x < m_grid_dim[0]; x++)
 		{
-			c_lightmap_vector<dword> x_references;
+			std::vector<dword, c_lightmap_allocator<dword > > x_references;
 			long reference_count = references.size();
 			real_rectangle3d x_bounds;
 
@@ -1045,7 +1045,7 @@ bool c_nu_grid::build(bool print_statistics)
 
 			for (long y = 0; y < m_grid_dim[1]; y++)
 			{
-				c_lightmap_vector<dword> y_references;
+				std::vector<dword, c_lightmap_allocator<dword > > y_references;
 				long x_reference_count = x_references.size();
 				real_rectangle3d y_bounds;
 
@@ -1068,7 +1068,7 @@ bool c_nu_grid::build(bool print_statistics)
 					{
 						for (long z = 0; z < m_grid_dim[2]; z++)
 						{
-							c_lightmap_vector<dword> cell_references;
+							std::vector<dword, c_lightmap_allocator<dword > > cell_references;
 							real_rectangle3d cell_bounds;
 
 							cell_references.reserve(y_reference_count);

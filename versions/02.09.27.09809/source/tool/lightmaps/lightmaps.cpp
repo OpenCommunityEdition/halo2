@@ -138,7 +138,7 @@ public:
 	}
 
 	long m_dimension;
-	c_lightmap_vector<real_rgb_radiance> m_pixels;
+	std::vector<real_rgb_radiance, c_lightmap_allocator<real_rgb_radiance > > m_pixels;
 	real_vector3d m_face_normals[k_face_count];
 	real_vector3d m_face_axes[k_face_count];
 	point2d m_face_positions[k_face_count];

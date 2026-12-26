@@ -274,109 +274,102 @@ static bool import_collision_model_from_directory(long flags, long tag_index, ch
 		process_parameters.node_weight_epsilon = 1.0f / 64.0f;
 
 		success = success && geometry.process(&process_parameters);
-	}
 
-	if (success)
-	{
-		long valid_section_count;
-		connected_geometry_summary summary;
-		collision_geometry_summary total_collision_summary;
-
-		section_valid.resize_fill(geometry.sections.count, 0);
-		section_geometries.resize_fill(geometry.sections.count, 0);
-
+		if (success)
 		{
-			long section_index = 0;
+			long valid_section_count;
+			connected_geometry_summary summary;
+			collision_geometry_summary total_collision_summary;
 
-			if (geometry.sections.count > 0)
+			section_valid.resize_fill(geometry.sections.count, 0);
+			section_geometries.resize_fill(geometry.sections.count, 0);
+
+			for (long section_index = 0; section_index < geometry.sections.count; section_index++)
 			{
-				for (; section_index < geometry.sections.count; section_index++)
+				connected_section const *section = geometry.sections.get_element(section_index);
+				collision_geometry *section_geometry = section_geometries.get_element(section_index);
+
+				if (verbose)
 				{
-					connected_section const *section = geometry.sections.get_element(section_index);
-					collision_geometry *section_geometry = section_geometries.get_element(section_index);
+					printf("--- section #%d (%s)\n", section_index, section->name);
+				}
 
-					if (verbose)
-					{
-						printf("--- section #%d (%s)\n", section_index, section->name);
-					}
+				section_geometry->setup(&geometry, section_index, &report_state, 0);
+				if (section_geometry->build_bsp3d() &&
+					section_geometry->build_collision_geometry() &&
+					section_geometry->reduce_collision_geometry() &&
+					section_geometry->build_collision_bsp())
+				{
+					section_valid.element(section_index) = true;
+				}
+				else
+				{
+					error(_error_silent, "### ERROR unable to construct collision geometry for section #%d (%s)", section_index, section->name);
 
-					section_geometry->setup(&geometry, section_index, &report_state, 0);
-					if (section_geometry->build_bsp3d() &&
-						section_geometry->build_collision_geometry() &&
-						section_geometry->reduce_collision_geometry() &&
-						section_geometry->build_collision_bsp())
+					for (long other_section_index = 0; other_section_index < geometry.sections.count; other_section_index++)
 					{
-						section_valid.element(section_index) = true;
-					}
-					else
-					{
-						error(_error_silent, "### ERROR unable to construct collision geometry for section #%d (%s)", section_index, section->name);
+						connected_section const *other_section = geometry.sections.get_element(other_section_index);
 
-						for (long other_section_index = 0; other_section_index < geometry.sections.count; other_section_index++)
+						if (other_section_index != section_index &&
+							other_section->node_index == section->node_index &&
+							other_section->region_index != section->region_index)
 						{
-							connected_section const *other_section = geometry.sections.get_element(other_section_index);
+							connected_node const *node = geometry.nodes.get_element(section->node_index);
+							connected_region const *region = geometry.regions.get_element(section->region_index);
+							connected_region const *other_region = geometry.regions.get_element(other_section->region_index);
 
-							if (other_section_index != section_index &&
-								other_section->node_index == section->node_index &&
-								other_section->region_index != section->region_index)
-							{
-								connected_node const *node = geometry.nodes.get_element(section->node_index);
-								connected_region const *region = geometry.regions.get_element(section->region_index);
-								connected_region const *other_region = geometry.regions.get_element(other_section->region_index);
-
-								error(_error_silent, "    (this may be because the geometry for this node was split into multiple sections...");
-								error(_error_silent, "    ... did you mean to split node %s between regions %s and %s?)", node->name, region->name, other_region->name);
-							}
+							error(_error_silent, "    (this may be because the geometry for this node was split into multiple sections...");
+							error(_error_silent, "    ... did you mean to split node %s between regions %s and %s?)", node->name, region->name, other_region->name);
 						}
 					}
 				}
 			}
-		}
 
-		valid_section_count = 0;
-		geometry.report_summary(&summary);
-		csmemset(&total_collision_summary, 0, sizeof(total_collision_summary));
+			valid_section_count = 0;
+			geometry.report_summary(&summary);
+			csmemset(&total_collision_summary, 0, sizeof(total_collision_summary));
 
-		for (long geometry_index = 0; geometry_index < geometry.sections.count; geometry_index++)
-		{
-			if (section_valid.element(geometry_index))
+			for (long geometry_index = 0; geometry_index < geometry.sections.count; geometry_index++)
 			{
-				collision_geometry_summary collision_summary;
+				if (section_valid.element(geometry_index))
+				{
+					collision_geometry_summary collision_summary;
 
-				valid_section_count++;
-				section_geometries.element(geometry_index).report_summary(&collision_summary);
-				total_collision_summary.plane_count += collision_summary.plane_count;
-				total_collision_summary.bsp3d_node_count += collision_summary.bsp3d_node_count;
-				total_collision_summary.leaf_count += collision_summary.leaf_count;
-				total_collision_summary.surface_count += collision_summary.surface_count;
-				total_collision_summary.edge_count += collision_summary.edge_count;
-				total_collision_summary.vertex_count += collision_summary.vertex_count;
-				total_collision_summary.bsp2d_reference_count += collision_summary.bsp2d_reference_count;
-				total_collision_summary.bsp2d_node_count += collision_summary.bsp2d_node_count;
-				success = success && section_geometries.element(geometry_index).valid_for_tag();
+					valid_section_count++;
+					section_geometries.element(geometry_index).report_summary(&collision_summary);
+					total_collision_summary.plane_count += collision_summary.plane_count;
+					total_collision_summary.bsp3d_node_count += collision_summary.bsp3d_node_count;
+					total_collision_summary.leaf_count += collision_summary.leaf_count;
+					total_collision_summary.surface_count += collision_summary.surface_count;
+					total_collision_summary.edge_count += collision_summary.edge_count;
+					total_collision_summary.vertex_count += collision_summary.vertex_count;
+					total_collision_summary.bsp2d_reference_count += collision_summary.bsp2d_reference_count;
+					total_collision_summary.bsp2d_node_count += collision_summary.bsp2d_node_count;
+					success = success && section_geometries.element(geometry_index).valid_for_tag();
+				}
 			}
-		}
 
-		printf("\n=== writing out collision model '%s':\n", tag_get_name(tag_index));
-		printf("    %d materials, %d nodes and %d markers,\n", summary.material_count, summary.node_count, summary.marker_count);
-		printf("    %d vertices, %d points and %d triangles.\n", summary.vertex_count, summary.point_count, summary.triangle_count);
-		printf("    %d regions, %d permutations.\n", summary.region_count, summary.permutation_count);
-		printf("    %d collision geometries:\n", valid_section_count);
-		printf("        %d planes, %d nodes, %d leaves,\n", total_collision_summary.plane_count, total_collision_summary.bsp3d_node_count, total_collision_summary.leaf_count);
-		printf("        %d surfaces, %d edges, %d vertices.\n", total_collision_summary.surface_count, total_collision_summary.edge_count, total_collision_summary.vertex_count);
+			printf("\n=== writing out collision model '%s':\n", tag_get_name(tag_index));
+			printf("    %d materials, %d nodes and %d markers,\n", summary.material_count, summary.node_count, summary.marker_count);
+			printf("    %d vertices, %d points and %d triangles.\n", summary.vertex_count, summary.point_count, summary.triangle_count);
+			printf("    %d regions, %d permutations.\n", summary.region_count, summary.permutation_count);
+			printf("    %d collision geometries:\n", valid_section_count);
+			printf("        %d planes, %d nodes, %d leaves,\n", total_collision_summary.plane_count, total_collision_summary.bsp3d_node_count, total_collision_summary.leaf_count);
+			printf("        %d surfaces, %d edges, %d vertices.\n", total_collision_summary.surface_count, total_collision_summary.edge_count, total_collision_summary.vertex_count);
 
-		if (success)
-		{
-			tag_import_end(&collision_model->import_info);
+			if (success)
+			{
+				tag_import_end(&collision_model->import_info);
 
-			array_template<long> material_remapping;
+				array_template<long> material_remapping;
 
-			write_collision_model_flags(&geometry, &section_geometries, collision_model);
-			write_collision_model_materials(&geometry, &material_remapping, collision_model);
-			write_collision_model_regions(&geometry, collision_model);
-			write_collision_model_nodes(&geometry, collision_model);
-			write_collision_model_pathfinding_spheres(&geometry, collision_model);
-			write_collision_model_geometry(&geometry, &section_geometries, &section_valid, &material_remapping, collision_model);
+				write_collision_model_flags(&geometry, &section_geometries, collision_model);
+				write_collision_model_materials(&geometry, &material_remapping, collision_model);
+				write_collision_model_regions(&geometry, collision_model);
+				write_collision_model_nodes(&geometry, collision_model);
+				write_collision_model_pathfinding_spheres(&geometry, collision_model);
+				write_collision_model_geometry(&geometry, &section_geometries, &section_valid, &material_remapping, collision_model);
+			}
 		}
 	}
 

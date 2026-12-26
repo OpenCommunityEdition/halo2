@@ -610,9 +610,7 @@ bool intermediate_geometry::parse_real_orientation(real_orientation *result)
 	{
 		if (right_handed != true)
 		{
-			result->rotation.v.i = -result->rotation.v.i;
-			result->rotation.v.j = -result->rotation.v.j;
-			result->rotation.v.k = -result->rotation.v.k;
+			negate_vector3d(&result->rotation.v, &result->rotation.v);
 		}
 		quaternion_normalize(&result->rotation);
 		result->scale = 1.0f;

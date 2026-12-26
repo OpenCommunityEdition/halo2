@@ -633,7 +633,6 @@ long geometry_section_stream_to_block(long tag_index, tag_block *tag_section, ge
 				}
 				default:
 					match_unreachable(THIS_FILE, 779);
-					break;
 			}
 		}
 

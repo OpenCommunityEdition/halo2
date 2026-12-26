@@ -8,6 +8,7 @@
 #include "math/convex_hulls.h"
 #include "math/real_math.h"
 #include "memory/static_arrays.h"
+#include "physics/breakable_surfaces.h"
 #include "physics/collision_bsp_definitions.h"
 #include "render/render_debug.h"
 #include "scenario/scenario.h"

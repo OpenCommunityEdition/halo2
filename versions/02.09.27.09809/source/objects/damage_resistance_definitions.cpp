@@ -74,8 +74,6 @@ struct s_continuous_damage_response
 
 /* ---------- prototypes */
 
-void reassign_tag_block_and_memory(tag_block *dest, tag_block *src);
-
 static bool damage_info_convert_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 static char *instantaneous_damage_response_format(long tag_index, tag_block *block, long response_index, char *buffer, unsigned int buffer_size);
 static int instantaneous_damage_response_compare(void const *a, void const *b);
@@ -446,8 +444,8 @@ static bool damage_info_convert_v1(unsigned long version, tag_field const *old_f
 	new_damage_info->runtime_global_shield_material_type = old_damage_info->runtime_global_shield_material_type;
 	new_damage_info->runtime_global_indirect_material_type = old_damage_info->runtime_global_indirect_material_type;
 	new_damage_info->runtime_shield_recharge_velocity = old_damage_info->runtime_shield_recharge_velocity;
-	reassign_tag_block_and_memory(&new_damage_info->damage_sections, &old_damage_info->damage_sections);
-	reassign_tag_block_and_memory(&new_damage_info->runtime_nodes, &old_damage_info->runtime_nodes);
+	tag_block_move(&new_damage_info->damage_sections, &old_damage_info->damage_sections);
+	tag_block_move(&new_damage_info->runtime_nodes, &old_damage_info->runtime_nodes);
 
 	return true;
 }

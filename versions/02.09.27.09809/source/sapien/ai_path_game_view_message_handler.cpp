@@ -30,7 +30,7 @@ private:
 
 /* in ai_script.cpp and ai_debug.cpp; their headers lack them */
 void ai_scripting_render_paths_all(void);
-void ai_debug_render_path_between_points(real_point3d *start, real_point3d *end);
+void ai_debug_set_path(real_point3d const *start_point, real_point3d const *end_point);
 
 /* ---------- globals */
 
@@ -66,7 +66,7 @@ void c_ai_path_game_view_message_handler::render_points(real_point3d const *poin
 			real_point3d start = points[0];
 			real_point3d end = points[1];
 
-			ai_debug_render_path_between_points(&start, &end);
+			ai_debug_set_path(&start, &end);
 		}
 
 		if (TEST_FLAG(valid_point_flags, 0))

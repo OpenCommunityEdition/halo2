@@ -1076,7 +1076,7 @@ static bool import_font(char const *file_name, char const *option)
 
 			printf("%ld glyphs being exported from this font\n", number_of_glyphs);
 
-			total_character_count = number_of_glyphs + icon_count;
+			total_character_count = icon_count + number_of_glyphs;
 			glyphs = (font_glyph *)match_malloc(THIS_FILE, 1177, total_character_count * sizeof(font_glyph));
 
 			if (glyphs)
@@ -1399,14 +1399,14 @@ static bool import_font(char const *file_name, char const *option)
 								success = file_set_position(&file, FONT_FILE_CHARACTERS_OFFSET, false);
 								match_assert(THIS_FILE, 1540, success);
 
-								for (glyph_index = 0; glyph_index < number_of_glyphs; glyph_index++)
+								for (i = 0; i < number_of_glyphs; i++)
 								{
-									font_write_glyph(&header, &file, pixels, texture_width, &text_metrics, &pixel_data_size, &total_unpacked_size, pixel_data_offset, &glyphs[glyph_index], &pixel_data_buffer);
+									font_write_glyph(&header, &file, pixels, texture_width, &text_metrics, &pixel_data_size, &total_unpacked_size, pixel_data_offset, &glyphs[i], &pixel_data_buffer);
 								}
 
 								for (icon_index = 0; icon_index < icon_count; icon_index++)
 								{
-									font_write_icon(&header, &file, icon_bitmaps[icon_index], &text_metrics, &pixel_data_size, &total_unpacked_size, pixel_data_offset, &glyphs[glyph_index + icon_index], &pixel_data_buffer);
+									font_write_icon(&header, &file, icon_bitmaps[icon_index], &text_metrics, &pixel_data_size, &total_unpacked_size, pixel_data_offset, &glyphs[i + icon_index], &pixel_data_buffer);
 								}
 
 								success = file_write(&file, pixel_data_size, pixel_data_buffer);

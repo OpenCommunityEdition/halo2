@@ -362,8 +362,10 @@ void font_write_glyph(s_font_header *header, s_file_reference *file, pixel32 con
 
 	unpacked_pixel_count = 0;
 
-	for (long row = 0, y = glyph->y; row < character.bitmap_height; row++, y++)
+	for (long row = 0; row < character.bitmap_height; row++)
 	{
+		long y = glyph->y + row;
+
 		for (long column = 0; column < character.bitmap_width; column++)
 		{
 			pixel32 pixel = pixels[y * texture_width + glyph->x + column];
@@ -420,9 +422,9 @@ void font_write_icon(s_font_header *header, s_file_reference *file, bitmap_data 
 	{
 		for (long column = 0; column < icon_bitmap->width; column++)
 		{
-			byte const *pixel = (byte const *)((pixel32 const *)bitmap_2d_address(icon_bitmap, 0, (short)row, 0) + column);
+			byte const *pixels = (byte const *)bitmap_2d_address(icon_bitmap, 0, (short)row, 0);
 
-			unpacked_buffer[unpacked_pixel_count++] = (word)(((((((pixel[3] >> 4) << 4) | (pixel[2] >> 4)) << 4) | (pixel[1] >> 4)) << 4) | ((*(pixel32 const *)pixel >> 4) & 0xf));
+			unpacked_buffer[unpacked_pixel_count++] = (word)(((((((unsigned long)(pixels[column * 4 + 3] >> 4) << 4) | (pixels[column * 4 + 2] >> 4)) << 4) | (pixels[column * 4 + 1] >> 4)) << 4) | ((*(pixel32 const *)&pixels[column * 4] >> 4) & 0xf));
 		}
 	}
 
@@ -567,8 +569,11 @@ static bool font_load_icons(bitmap_data **icon_bitmaps, unsigned long const *cha
 
 		wchar_string_to_ascii_string(icon_names[count], icon_name, sizeof(icon_name));
 		csnzprintf(icon_file_name, sizeof(icon_file_name), "data\\font_icons\\%s.tif", icon_name);
+
+		s_file_reference *file = file_reference_create_from_path(&icon_file, icon_file_name, false);
+
 		icon_bitmaps[count] = NULL;
-		tiff_import(file_reference_create_from_path(&icon_file, icon_file_name, false), &icon_bitmaps[count], NULL, _bitmap_format_a8r8g8b8);
+		tiff_import(file, &icon_bitmaps[count], NULL, _bitmap_format_a8r8g8b8);
 
 		if (!icon_bitmaps[count])
 		{
@@ -1320,7 +1325,7 @@ static bool import_font(char const *file_name, char const *option)
 
 									if (total_height > english_total_height)
 									{
-										text_metrics.tmDescent = total_height - english_text_metrics.tmExternalLeading - english_text_metrics.tmAscent;
+										text_metrics.tmDescent += text_metrics.tmExternalLeading - english_text_metrics.tmExternalLeading - english_text_metrics.tmAscent + text_metrics.tmAscent + east_asian_offset;
 									}
 									else
 									{
@@ -1472,6 +1477,8 @@ static bool import_font(char const *file_name, char const *option)
 				bitmap_delete(icon_bitmaps[icon_index]);
 			}
 		}
+
+		return success;
 	}
 
 	return success;
@@ -1493,15 +1500,7 @@ bool c_windows_font_exporter::initialize(char const *output_directory_name, char
 		tool_build_paths(directory_name.get_string(), NULL, &m_directory, NULL, NULL);
 	}
 
-	bool directory_exists = file_exists(&m_directory);
-
-	if (!directory_exists)
-	{
-		file_create_parent_directories_if_not_present(&m_directory);
-		directory_exists = file_create(&m_directory);
-	}
-
-	if (directory_exists)
+	if (file_exists(&m_directory) || (file_create_parent_directories_if_not_present(&m_directory), file_create(&m_directory)))
 	{
 		success = true;
 
@@ -1515,42 +1514,42 @@ bool c_windows_font_exporter::initialize(char const *output_directory_name, char
 				success = AddFontResourceExA(font_file_name, FR_PRIVATE, NULL) != 0;
 			}
 		}
+	}
 
-		if (success)
+	if (success)
+	{
+		wchar_t typeface_name_unicode[LF_FACESIZE];
+
+		usnzprintf(typeface_name_unicode, LF_FACESIZE, L"%hs", typeface_name);
+		uprintf(L"importing '%s'\n", typeface_name_unicode);
+
+		m_context = CreateCompatibleDC(NULL);
+		if (m_context)
 		{
-			wchar_t typeface_name_unicode[LF_FACESIZE + 1];
+			long height = MulDiv(point_size, GetDeviceCaps(m_context, LOGPIXELSY), POINTS_PER_INCH);
 
-			usnzprintf(typeface_name_unicode, LF_FACESIZE, L"%hs", typeface_name);
-			uprintf(L"importing '%s'\n", typeface_name_unicode);
+			m_exported_characters.clear();
+			m_kerning_pairs.clear();
+			m_exported_character_count = 0;
 
-			m_context = CreateCompatibleDC(NULL);
-			if (m_context)
-			{
-				long height = MulDiv(point_size, GetDeviceCaps(m_context, LOGPIXELSY), POINTS_PER_INCH);
-
-				m_exported_characters.clear();
-				m_kerning_pairs.clear();
-				m_exported_character_count = 0;
-
-				m_logical_font.lfHeight = -height;
-				m_logical_font.lfWidth = 0;
-				m_logical_font.lfEscapement = 0;
-				m_logical_font.lfOrientation = 0;
-				m_logical_font.lfWeight = FW_NORMAL;
-				m_logical_font.lfItalic = FALSE;
-				m_logical_font.lfUnderline = FALSE;
-				m_logical_font.lfStrikeOut = FALSE;
-				m_logical_font.lfCharSet = DEFAULT_CHARSET;
-				m_logical_font.lfOutPrecision = OUT_DEFAULT_PRECIS;
-				m_logical_font.lfClipPrecision = CLIP_DEFAULT_PRECIS;
-				m_logical_font.lfQuality = ANTIALIASED_QUALITY;
-				m_logical_font.lfPitchAndFamily = VARIABLE_PITCH;
-				ustrnzcpy(m_logical_font.lfFaceName, typeface_name_unicode, LF_FACESIZE);
-			}
-			else
-			{
-				success = false;
-			}
+			m_logical_font.lfHeight = -height;
+			m_logical_font.lfWidth = 0;
+			m_logical_font.lfEscapement = 0;
+			m_logical_font.lfOrientation = 0;
+			m_logical_font.lfWeight = FW_NORMAL;
+			m_logical_font.lfItalic = FALSE;
+			m_logical_font.lfUnderline = FALSE;
+			m_logical_font.lfStrikeOut = FALSE;
+			m_logical_font.lfCharSet = DEFAULT_CHARSET;
+			m_logical_font.lfOutPrecision = OUT_DEFAULT_PRECIS;
+			m_logical_font.lfClipPrecision = CLIP_DEFAULT_PRECIS;
+			m_logical_font.lfQuality = ANTIALIASED_QUALITY;
+			m_logical_font.lfPitchAndFamily = VARIABLE_PITCH;
+			ustrnzcpy(m_logical_font.lfFaceName, typeface_name_unicode, LF_FACESIZE);
+		}
+		else
+		{
+			success = false;
 		}
 	}
 
@@ -1658,96 +1657,100 @@ long c_windows_font_exporter::export_glyphs(long character_count, unsigned long 
 
 	for (long character = 0; character < character_count; character++)
 	{
-		long character_code = (word)character;
-
-		if (BIT_VECTOR_TEST_FLAG(characters, character) && !m_exported_characters.test(character_code))
+		if (BIT_VECTOR_TEST_FLAG(characters, character))
 		{
-			byte pixels[MAXIMUM_GLYPH_OUTLINE_SIZE];
-			GLYPHMETRICS metrics;
-			MAT2 matrix;
-			DWORD outline_size;
+			long character_code = (word)character;
 
-			memset(&matrix, 0, sizeof(matrix));
-			matrix.eM11.value = 1;
-			matrix.eM22.value = 1;
-			outline_size = GetGlyphOutlineW(m_context, character_code, GGO_GRAY8_BITMAP, &metrics, 0, pixels, &matrix);
-			if (outline_size != GDI_ERROR)
+			if (!m_exported_characters.test(character_code))
 			{
-				if (outline_size > 0 && GetGlyphOutlineW(m_context, character_code, GGO_GRAY8_BITMAP, &metrics, sizeof(pixels), pixels, &matrix) > 0)
+				byte pixels[MAXIMUM_GLYPH_OUTLINE_SIZE];
+				GLYPHMETRICS metrics;
+				MAT2 matrix;
+				DWORD outline_size;
+
+				memset(&matrix, 0, sizeof(matrix));
+				matrix.eM11.value = 1;
+				matrix.eM22.value = 1;
+				outline_size = GetGlyphOutlineW(m_context, character_code, GGO_GRAY8_BITMAP, &metrics, 0, pixels, &matrix);
+				if (outline_size != GDI_ERROR)
 				{
-					unsigned long row_size = (metrics.gmBlackBoxX + 3) & ~3;
-					ABC widths;
-
-					if (!GetCharABCWidthsW(m_context, character_code, character_code, &widths))
+					if (outline_size > 0 && GetGlyphOutlineW(m_context, character_code, GGO_GRAY8_BITMAP, &metrics, sizeof(pixels), pixels, &matrix) > 0)
 					{
-						error(_error_silent, "### WARNING could not get ABC widths for character %d", character_code);
-						widths.abcA = 0;
-						widths.abcB = metrics.gmCellIncX;
-						widths.abcC = 0;
-					}
+						unsigned long row_size = (metrics.gmBlackBoxX + 3) & ~3;
+						ABC widths;
 
-					char text_directory_name[k_maximum_filename_length];
-					c_static_string<256> text_name;
-					s_file_reference text_file;
-					unsigned long error_code;
-
-					file_reference_get_name(&m_directory, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), text_directory_name);
-					text_name.print("%s\\%.4x.txt", text_directory_name, character_code);
-					file_reference_create_from_path(&text_file, text_name.get_string(), false);
-					if (file_exists(&text_file) && file_read_only(&text_file))
-					{
-						error(_error_silent, "### WARNING skipping glyph text for #%d", character_code);
-					}
-					else if (file_create(&text_file) && file_open(&text_file, FLAG(_permission_write_bit), &error_code))
-					{
-						file_printf(&text_file, "%d %d %d %d %d", metrics.gmptGlyphOrigin.x, metrics.gmptGlyphOrigin.y, widths.abcA, widths.abcB, widths.abcB + widths.abcC);
-						file_close(&text_file);
-					}
-					else
-					{
-						error(_error_silent, "### ERROR failed to create glyph text file for #%d", character_code);
-					}
-
-					char bitmap_directory_name[k_maximum_filename_length];
-					c_static_string<256> bitmap_name;
-					s_file_reference bitmap_file;
-
-					file_reference_get_name(&m_directory, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), bitmap_directory_name);
-					bitmap_name.print("%s\\%.4x.tif", bitmap_directory_name, character_code);
-					file_reference_create_from_path(&bitmap_file, bitmap_name.get_string(), false);
-					if (file_exists(&bitmap_file) && file_read_only(&bitmap_file))
-					{
-						error(_error_silent, "### WARNING skipping glyph bitmap for #%d", character_code);
-					}
-					else
-					{
-						bitmap_data *bitmap = bitmap_2d_new((short)metrics.gmBlackBoxX, (short)metrics.gmBlackBoxY, 0, _bitmap_format_a8r8g8b8, 0);
-						byte const *row = pixels;
-
-						bitmap_fill(bitmap, 0x00ff0000);
-						for (unsigned long y = 0; y < metrics.gmBlackBoxY; y++)
+						if (!GetCharABCWidthsW(m_context, character_code, character_code, &widths))
 						{
-							for (unsigned long x = 0; x < metrics.gmBlackBoxX; x++)
-							{
-								unsigned long *pixel = (unsigned long *)bitmap_2d_address(bitmap, (short)x, (short)y, 0);
-								long alpha = 255 * row[x] / 64;
-
-								*pixel = (PIN(alpha, 0, 255) << 24) | 0x00ffffff;
-							}
-
-							row += row_size;
+							error(_error_silent, "### WARNING could not get ABC widths for character %d", character_code);
+							widths.abcA = 0;
+							widths.abcB = metrics.gmCellIncX;
+							widths.abcC = 0;
 						}
 
-						file_create(&bitmap_file);
-						tiff_export(&bitmap_file, bitmap);
-						bitmap_delete(bitmap);
-					}
-				}
+						char text_directory_name[k_maximum_filename_length];
+						c_static_string<256> text_name;
+						s_file_reference text_file;
+						unsigned long error_code;
 
-				exported_count++;
-				m_exported_characters.set(character_code, true);
+						file_reference_get_name(&m_directory, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), text_directory_name);
+						text_name.print("%s\\%.4x.txt", text_directory_name, character_code);
+						file_reference_create_from_path(&text_file, text_name.get_string(), false);
+						if (file_exists(&text_file) && file_read_only(&text_file))
+						{
+							error(_error_silent, "### WARNING skipping glyph text for #%d", character_code);
+						}
+						else if (file_create(&text_file) && file_open(&text_file, FLAG(_permission_write_bit), &error_code))
+						{
+							file_printf(&text_file, "%d %d %d %d %d", metrics.gmptGlyphOrigin.x, metrics.gmptGlyphOrigin.y, widths.abcA, widths.abcB, widths.abcB + widths.abcC);
+							file_close(&text_file);
+						}
+						else
+						{
+							error(_error_silent, "### ERROR failed to create glyph text file for #%d", character_code);
+						}
+
+						char bitmap_directory_name[k_maximum_filename_length];
+						c_static_string<256> bitmap_name;
+						s_file_reference bitmap_file;
+
+						file_reference_get_name(&m_directory, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), bitmap_directory_name);
+						bitmap_name.print("%s\\%.4x.tif", bitmap_directory_name, character_code);
+						file_reference_create_from_path(&bitmap_file, bitmap_name.get_string(), false);
+						if (file_exists(&bitmap_file) && file_read_only(&bitmap_file))
+						{
+							error(_error_silent, "### WARNING skipping glyph bitmap for #%d", character_code);
+						}
+						else
+						{
+							bitmap_data *bitmap = bitmap_2d_new((short)metrics.gmBlackBoxX, (short)metrics.gmBlackBoxY, 0, _bitmap_format_a8r8g8b8, 0);
+							
+							bitmap_fill(bitmap, 0x00ff0000);
+							for (unsigned long y = 0; y < metrics.gmBlackBoxY; y++)
+							{
+								byte const *row = &pixels[y * row_size];
+
+								for (unsigned long x = 0; x < metrics.gmBlackBoxX; x++)
+								{
+									unsigned long *pixel = (unsigned long *)bitmap_2d_address(bitmap, (short)x, (short)y, 0);
+									long alpha = 255 * row[x] / 64;
+
+									*pixel = (PIN(alpha, 0, 255) << 24) | 0x00ffffff;
+								}
+
+															}
+
+							file_create(&bitmap_file);
+							tiff_export(&bitmap_file, bitmap);
+							bitmap_delete(bitmap);
+						}
+					}
+
+					exported_count++;
+					m_exported_characters.set(character_code, true);
+				}
 			}
 		}
+
 	}
 
 	return exported_count;

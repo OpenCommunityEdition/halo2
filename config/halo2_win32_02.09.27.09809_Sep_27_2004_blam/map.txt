@@ -28004,6 +28004,7 @@ base 00400000
 00a9a920 f ref library:- ??3@YAXPAX@Z
 00a9a9f8 f code library:- __ftol2
 00a9aa7a f ref library:- __CIfmod
+00a9ab80 f hand library:- ___CxxFrameHandler
 00a9afc0 f code library:- _sprintf
 00a9b290 f code library:- _atexit
 00a9b300 f code library:- _ceil

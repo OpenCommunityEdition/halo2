@@ -823,8 +823,6 @@ tag_file_index_accelerator *tag_file_index_accelerator_new(void const *tag_file_
 		csmemset(accelerator, 0, sizeof(*accelerator));
 		accelerator->header = header;
 
-		bool success = true;
-
 		if (header->tag_file_count)
 		{
 			tag_file_index_accelerated_file *files = (tag_file_index_accelerated_file *)match_malloc(THIS_FILE, 963, header->tag_file_count * sizeof(tag_file_index_accelerated_file));

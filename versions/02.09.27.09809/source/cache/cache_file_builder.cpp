@@ -420,9 +420,9 @@ static s_cache_file_block_size cache_file_block_sizes[] =
 long number_of_cache_file_block_sizes = NUMBEROF(cache_file_block_sizes);
 
 c_language_pack *c_language_packer::m_language_packs[k_language_count];
-static std::map<tag_block_definition const *, long> shared_tag_blocks;
-static std::map<tag_data_definition const *, long> shared_tag_data;
-static std::map<tag_block_definition const *, s_block_memory> tag_block_memory;
+std::map<tag_block_definition const *, long> shared_tag_blocks;
+std::map<tag_data_definition const *, long> shared_tag_data;
+std::map<tag_block_definition const *, s_block_memory> tag_block_memory;
 
 /* ---------- code */
 
@@ -1581,18 +1581,12 @@ void dump_block_memory(void)
 		{
 			file_printf(&file, "total shared block size: %.2f kB\r\n", shared_block_size / 1024.0f);
 
-			std::map<tag_block_definition const *, long>::iterator block = shared_tag_blocks.begin();
-			std::map<tag_block_definition const *, long>::iterator blocks_end = shared_tag_blocks.end();
-
-			for (; block != blocks_end; ++block)
+			for (std::map<tag_block_definition const *, long>::iterator block = shared_tag_blocks.begin(), blocks_end = shared_tag_blocks.end(); block != blocks_end; ++block)
 			{
 				file_printf(&file, "% 40s block: % 9d\r\n", block->first->name, block->second);
 			}
 
-			std::map<tag_data_definition const *, long>::iterator data = shared_tag_data.begin();
-			std::map<tag_data_definition const *, long>::iterator data_end = shared_tag_data.end();
-
-			for (; data != data_end; ++data)
+			for (std::map<tag_data_definition const *, long>::iterator data = shared_tag_data.begin(), data_end = shared_tag_data.end(); data != data_end; ++data)
 			{
 				file_printf(&file, "% 40s data: % 9d\r\n", data->first->name, data->second);
 			}
@@ -1612,10 +1606,7 @@ void dump_block_memory(void)
 		{
 			file_printf(&file, "block\tcount\tsize\telement size\tactual element size\r\n");
 
-			std::map<tag_block_definition const *, s_block_memory>::iterator block = tag_block_memory.begin();
-			std::map<tag_block_definition const *, s_block_memory>::iterator blocks_end = tag_block_memory.end();
-
-			for (; block != blocks_end; ++block)
+			for (std::map<tag_block_definition const *, s_block_memory>::iterator block = tag_block_memory.begin(), blocks_end = tag_block_memory.end(); block != blocks_end; ++block)
 			{
 				s_block_memory const &memory = block->second;
 

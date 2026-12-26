@@ -10,6 +10,7 @@ link to external_libraries in the folder of each version.
 
 import functools
 import os
+import pathlib
 import re
 import struct
 import subprocess
@@ -172,6 +173,52 @@ def write_depfile(depfile, obj, source, headers):
         f.write(f"{escape(obj)}: " + " \\\n  ".join(escape(h) for h in [source] + headers) + "\n")
 
 
+def run(command, source, obj, folder, env=None):
+    """Compile one file in this folder. Returns the exit code, the headers and the compiler's messages, which are printed as well."""
+    inside = lambda path: os.path.relpath(path, folder).replace("/", "\\")
+    result = subprocess.run(command + ["/showIncludes", "/c", inside(source), f"/Fo{inside(obj)}"], cwd=folder, env=env,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    headers, messages = [], []
+    for line in result.stdout.decode("latin1").splitlines():
+        if line.startswith(NOTE):
+            path = line[len(NOTE):].strip().replace("\\", "/")
+            if os.name != "nt" and path[1:3] == ":/":
+                path = path[2:]  # wibo and Wine show Unix paths on drive Z:
+            path = os.path.relpath(os.path.join(folder, path)).replace(os.sep, "/")
+            path = on_disk(re.sub(r"^versions/[^/]+/(?=external_libraries/)", "", path))
+            if path not in headers:
+                headers.append(path)
+        elif line.strip() != os.path.basename(source):
+            print(line)
+            messages.append(line)
+    return result.returncode, headers, messages
+
+
+def precompile(command, source, obj, folder):
+    """Make the precompiled header for a file whose flags have /Yu. Returns the flag that names it and the headers in it.
+
+    The compiler treats the inline functions of such a header differently: it compiles them where they are first needed, not in front
+    of the file's own, and then inlines more of them. The original's programs had a stdafx.cpp that made the header for all their files.
+    Here each file makes its own, which is thrown away again."""
+    header = next((c[3:] for c in command if c.startswith("/Yu")), None)
+    if not header:
+        return [], []
+    stub, made = f"{obj}.pch.cpp", f"{obj}.pch"
+    inside = lambda path: os.path.relpath(path, folder).replace("/", "\\")
+    with open(stub, "w") as f:
+        f.write(f'#include "{header}"\n')
+    env = None
+    if os.name != "nt":
+        # wibo lacks a function of advapi32.dll that writing the header needs. bootstrap.py makes one, for the compiler of 2002.
+        compilers = pathlib.Path(command[1]).parents[2]
+        env = {**os.environ, "WIBO_PATH": os.pathsep.join(str(p.parent) for p in sorted(compilers.glob("*/bin/advapi32.dll")))}
+    flags = [f"/Yc{header}" if c.startswith("/Yu") else c for c in command]
+    code, headers, _ = run(flags + [f"/I{inside(os.path.dirname(source))}", f"/Fp{inside(made)}"], stub, f"{made}.obj", folder, env)
+    if code:
+        raise SystemExit(f"{source}: no precompiled header (code {code})")
+    return [f"/Fp{inside(made)}"], headers
+
+
 def main():
     depfile, obj, source, *command = sys.argv[1:]
     own = re.match(r"versions/[^/]+/(?=source/)", source)
@@ -186,28 +233,18 @@ def main():
             print(message)
         write_depfile(depfile, obj, source, headers)
         return 0
-    inside = lambda path: os.path.relpath(path, CWD).replace("/", "\\")
-    result = subprocess.run(command + ["/showIncludes", "/c", inside(source), f"/Fo{inside(obj)}"], cwd=CWD,
-                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    headers, messages = [], []
-    for line in result.stdout.decode("latin1").splitlines():
-        if line.startswith(NOTE):
-            path = line[len(NOTE):].strip().replace("\\", "/")
-            if os.name != "nt" and path[1:3] == ":/":
-                path = path[2:]  # wibo and Wine show Unix paths on drive Z:
-            path = os.path.relpath(os.path.join(CWD, path)).replace(os.sep, "/")
-            path = on_disk(re.sub(r"^versions/[^/]+/(?=external_libraries/)", "", path))
-            if path not in headers:
-                headers.append(path)
-        elif line.strip() != os.path.basename(source):
-            print(line)
-            messages.append(line)
-    if result.returncode == 0:
+    precompiled, headers = precompile(command, source, obj, CWD)
+    code, more, messages = run(command + precompiled, source, obj, CWD)
+    for extra in ("pch", "pch.cpp", "pch.obj"):
+        if precompiled:
+            pathlib.Path(f"{obj}.{extra}").unlink(missing_ok=True)
+    headers += [h for h in more if h not in headers]
+    if code == 0:
         link_names(obj)
         cache.save(obj, headers, messages)
         folded.rewrite(obj, folded.load(folded_names(obj)))
         write_depfile(depfile, obj, source, headers)
-    return result.returncode
+    return code
 
 
 if __name__ == "__main__":

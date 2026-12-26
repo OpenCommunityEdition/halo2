@@ -1,6 +1,6 @@
 /* ---------- headers */
 
-#include "sapien/stdafx.h"
+#include "stdafx.h"
 #include "sapien/ide_frame.h"
 #include "ai/ai.h"
 #include "ai/sector.h"

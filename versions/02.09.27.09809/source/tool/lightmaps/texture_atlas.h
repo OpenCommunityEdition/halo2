@@ -151,7 +151,17 @@ public:
 		return &m_vertices[vertex_index];
 	}
 
+	s_texture_chart_vertex const *get_vertex(long vertex_index) const
+	{
+		return &m_vertices[vertex_index];
+	}
+
 	c_texture_chart_triangle *get_triangle(long triangle_index)
+	{
+		return &m_triangles[triangle_index];
+	}
+
+	c_texture_chart_triangle const *get_triangle(long triangle_index) const
 	{
 		return &m_triangles[triangle_index];
 	}

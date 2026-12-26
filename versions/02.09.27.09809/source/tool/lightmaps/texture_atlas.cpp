@@ -13,7 +13,6 @@ triangles do not overlap, the light of every pixel is computed, and the subchart
 #include "bitmaps/bitmap_macros.h"
 #include "bitmaps/bitmaps.h"
 #include "cseries/cseries_errors.h"
-#include "cseries/profile.h"
 #include "cseries/progress.h"
 #include "cseries/sort.h"
 #include "tool/lightmaps/lightmap_intermediate_geometry.h"
@@ -1396,7 +1395,7 @@ void c_texture_chart_subchart::compute_bounds(c_texture_chart const *chart)
 
 	for (index = 0; index < triangle_count; index++)
 	{
-		c_texture_chart_triangle const *triangle = &chart->m_triangles[m_triangle_indices[index]];
+		c_texture_chart_triangle const *triangle = chart->get_triangle(m_triangle_indices[index]);
 		long vertex_index;
 
 		for (vertex_index = 0; vertex_index < 3; vertex_index++)
@@ -1410,13 +1409,13 @@ void c_texture_chart_subchart::compute_bounds(c_texture_chart const *chart)
 	m_bounds.y0 = (long)(floor(m_real_bounds.y0) - 2.0f);
 	m_bounds.y1 = (long)(ceil(m_real_bounds.y1) + 2.0f);
 
+	m_width = m_bounds.x1 - m_bounds.x0;
+	m_height = m_bounds.y1 - m_bounds.y0;
+
 	m_real_bounds.x0 = m_bounds.x0;
 	m_real_bounds.x1 = m_bounds.x1;
 	m_real_bounds.y0 = m_bounds.y0;
 	m_real_bounds.y1 = m_bounds.y1;
-
-	m_width = m_bounds.x1 - m_bounds.x0;
-	m_height = m_bounds.y1 - m_bounds.y0;
 	m_pixels.resize(m_width * m_height);
 }
 
@@ -1575,7 +1574,7 @@ void c_texture_atlas::pack(long unused)
 
 		for (long subchart_index = 0; subchart_index < subchart_count; subchart_index++)
 		{
-			c_texture_chart_subchart *subchart = &chart->m_subcharts[subchart_index];
+			c_texture_chart_subchart *subchart = chart->get_subchart(subchart_index);
 			long width = subchart->m_width;
 			long height = subchart->m_height;
 			bool rotated = false;
@@ -1612,7 +1611,7 @@ void c_texture_atlas::pack(long unused)
 	/* small subcharts go into the empty places of large ones */
 	for (std::list<packable_box *>::iterator iterator = box_list.begin(); iterator != box_list.end(); ++iterator)
 	{
-		c_texture_chart_subchart *subchart = &m_charts[(*iterator)->chart_index]->m_subcharts[(*iterator)->subchart_index];
+		c_texture_chart_subchart *subchart = m_charts[(*iterator)->chart_index]->get_subchart((*iterator)->subchart_index);
 		long subbox_count = subchart->m_empty_subboxes.size();
 
 		for (long subbox_index = 0; subbox_index < subbox_count; subbox_index++)
@@ -1640,7 +1639,7 @@ void c_texture_atlas::pack(long unused)
 				for (std::list<packable_box *>::iterator box_iterator = placed_boxes.begin(); box_iterator != placed_boxes.end(); ++box_iterator)
 				{
 					packable_box *box = *box_iterator;
-					c_texture_chart_subchart *placed_subchart = &m_charts[box->chart_index]->m_subcharts[box->subchart_index];
+					c_texture_chart_subchart *placed_subchart = m_charts[box->chart_index]->get_subchart(box->subchart_index);
 					long_rectangle2d rectangle;
 
 					box->placed_rectangle(&rectangle);
@@ -1719,13 +1718,13 @@ void c_texture_atlas::pack(long unused)
 		long_rectangle2d rectangle;
 
 		box->placed_rectangle(&rectangle);
-		m_charts[box->chart_index]->m_subcharts[box->subchart_index].m_packed_bounds.x0 = rectangle.x0;
-		m_charts[box->chart_index]->m_subcharts[box->subchart_index].m_packed_bounds.x1 = rectangle.x1;
-		m_charts[box->chart_index]->m_subcharts[box->subchart_index].m_packed_bounds.y0 = rectangle.y0;
-		m_charts[box->chart_index]->m_subcharts[box->subchart_index].m_packed_bounds.y1 = rectangle.y1;
-		m_charts[box->chart_index]->m_subcharts[box->subchart_index].m_rotated = box->rotated;
+		m_charts[box->chart_index]->get_subchart(box->subchart_index)->m_packed_bounds.x0 = rectangle.x0;
+		m_charts[box->chart_index]->get_subchart(box->subchart_index)->m_packed_bounds.x1 = rectangle.x1;
+		m_charts[box->chart_index]->get_subchart(box->subchart_index)->m_packed_bounds.y0 = rectangle.y0;
+		m_charts[box->chart_index]->get_subchart(box->subchart_index)->m_packed_bounds.y1 = rectangle.y1;
+		m_charts[box->chart_index]->get_subchart(box->subchart_index)->m_rotated = box->rotated;
 
-		c_texture_chart_subchart const *subchart = &m_charts[box->chart_index]->m_subcharts[box->subchart_index];
+		c_texture_chart_subchart const *subchart = m_charts[box->chart_index]->get_subchart(box->subchart_index);
 	}
 }
 
@@ -2133,9 +2132,9 @@ void c_texture_atlas::analyze_subcharts(bool reduce)
 /* Copies the subcharts into a new bitmap. A slave writes the light itself, for the program that puts the parts together. */
 long c_texture_atlas::rasterize(long bitmap_group_index)
 {
+	bool write_radiance = global_lightmap_control.slave_index != NONE;
 	long bitmap_index = NONE;
 	long chart_count = m_charts.size();
-	bool write_radiance = global_lightmap_control.slave_index != NONE;
 
 	if (bitmap_group_index != NONE)
 	{
@@ -2187,14 +2186,16 @@ long c_texture_atlas::rasterize(long bitmap_group_index)
 				{
 					c_texture_chart_subchart *subchart = &chart->m_subcharts[subchart_index];
 					c_lightmap_vector<real_rgb_radiance> no_pixels;
-					c_texture_chart_subchart const *parent = subchart;
+					c_texture_chart_subchart const *parent;
 					long subchart_height = subchart->m_height;
 					long subchart_width = subchart->m_width;
-					bool rotated = false;
 					long_point2d offset;
+					bool rotated;
 
 					offset.x = 0;
 					offset.y = 0;
+					rotated = false;
+					parent = subchart;
 					do
 					{
 						rotated ^= parent->m_rotated;

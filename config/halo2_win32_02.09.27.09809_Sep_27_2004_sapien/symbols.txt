@@ -436,3 +436,377 @@ _g_postgame_teams = 0x01339E28 - size:0x840
 ?g_shader_extern_info@@3Ushader_extern_info@@A = 0x0133A670 - size:0x78
 ?g_clan_data_cache@@3Vc_clan_data_cache@@A = 0x0133B318 - size:0x2588
 ?loading_progress_globals@@3Us_loading_progress_globals@@A = 0x0133D938 - size:0xC
+_color_component_ids = 0x00A65B3C property_complex_field_defs.obj size:0x8
+_k_sprite_corners = 0x00A72608 decorators.obj size:0x60
+_k_shader_texture_extern_definitions = 0x00A79308 shader_postprocess_definitions.obj size:0x230
+_g_layer_settings = 0x00A7DBC8 render_layers.obj size:0x384
+_data_type_description_table = 0x00B356F0 data_mining.obj size:0x30888
+_editor_window_globals = 0x00C9F630 editor_windows.obj size:0x1C
+_ai_point_types = 0x00CA3C14 firing_point_game_view_message_handler.obj size:0x28
+?rasterizer_debug_options@@3Us_rasterizer_debug_options@@A = 0x00CA7B10 rasterizer_globals.obj size:0x2E8
+?stencilshadow_control@@3Us_stencilshadow_control_info@@A = 0x00CA7DF8 rasterizer_globals.obj size:0x100
+?throttle@?MO@??rasterizer_occlusion_submit@@YAJPBUs_rasterizer_occlusion_attachment_info@@PAXJ@Z@4Us_rasterizer_occlusion_warning_throttle@@A = 0x00CB1060 rasterizer_occlusion.obj size:0x8
+?throttle@?OG@??rasterizer_occlusion_submit@@YAJPBUs_rasterizer_occlusion_attachment_info@@PAXJ@Z@4Us_rasterizer_occlusion_warning_throttle@@A = 0x00CB1068 rasterizer_occlusion.obj size:0x8
+_vertex_declaration_effect = 0x00CB12E0 rasterizer_dx8_vertex_shaders_initialize.obj size:0x14
+_g_render_layer_globals = 0x00CB5CBC render_layers.obj size:0xC
+_unit_vehicle_enter_animation_names = 0x00CC6A64 units.obj size:0x18
+_unit_action_definitions = 0x00CC91E8 unit_action_system.obj size:0xF0
+?firing_positions_block@@3Utag_block_definition@@A = 0x00D0D688 ai_scenario_definitions.obj size:0x38
+_xbox_root_directory = 0x00D14198 tool_files_windows.obj size:0x100
+_g_tag_files_sync_globals = 0x00D142A0 tag_files_sync_pc.obj size:0x504
+_particle_controller_order = 0x00D75734 particle_movement_definitions.obj size:0x10
+?global_debug_key_list@@3PAUdebug_key@@A = 0x00D7FC78 debug_keys.obj size:0x410
+?global_clump_states@@3PAUclump_state@@A = 0x00D859B8 clump.obj size:0x34
+_g_online_player_data_globals = 0x00D9B8E4 online_menu_player_data.obj size:0x700
+_g_editor_folder_fields = 0x00DA9DC4 editor_folders.obj size:0xC
+_g_editor_folders = 0x00DA9DD0 editor_folders.obj size:0xC
+?handlers@?1??update_handler_list@?$self_registered_handler_list@V?$post_handler@Us_hierarchy_view_message@@Us_hierarchy_view_message_descriptor@@@@@@SAABV?$set@PAV?$post_handler@Us_hierarchy_view_message@@Us_hierarchy_view_message_descriptor@@@@U?$less@PAV?$post_handler@Us_hierarchy_view_message@@Us_hierarchy_view_message_descriptor@@@@@std@@V?$allocator@PAV?$post_handler@Us_hierarchy_view_message@@Us_hierarchy_view_message_descriptor@@@@@3@@std@@PAV?$post_handler@Us_hierarchy_view_message@@Us_hierarchy_view_message_descriptor@@@@_N@Z@4V34@A = 0x00DAA434 editor_ugly_startup_wtl.obj size:0xC
+_visited_tags = 0x00DAA474 ide_calculate_baggage.obj size:0x10
+_bloat_sizes = 0x00DAA484 ide_calculate_baggage.obj size:0xC
+_total_sizes = 0x00DAA490 ide_calculate_baggage.obj size:0xC
+_global_hs_referenced_block_edit_handler = 0x00DACE18 hs_referenced_blocks.obj size:0x10
+_render_debug_globals = 0x00DB25C0 render_debug.obj size:0x42028
+?global_scene_parameters@@3Urasterizer_scene_begin_parameters@@A = 0x00DF45F0 rasterizer_globals.obj size:0x10
+?global_window_parameters@@3Urasterizer_window_begin_parameters@@A = 0x00DF4B30 rasterizer_globals.obj size:0x298
+?global_rasterizer_state@@3Urasterizer_state@@A = 0x00DF4DE0 rasterizer_globals.obj size:0x1D8
+?rasterizer_globals@@3Us_rasterizer_globals@@A = 0x00DF4FB8 rasterizer_globals.obj size:0xA0
+?render@@3Urender_parameters@@A = 0x00DF5058 render.obj size:0x290
+?g_rasterizer_occlusion_globals@@3Us_rasterizer_occlusion_globals@@A = 0x00E070E0 rasterizer_occlusion.obj size:0x90A0
+_stipple_patterns = 0x00E10180 rasterizer_stipple.obj size:0x880
+_rasterizer_profile_globals = 0x00E20E98 rasterizer_profile.obj size:0x71128
+_rasterizer_dx8_globals = 0x00E91FC8 rasterizer_dx8_debug.obj size:0x14
+_parse_globals = 0x00EDB070 pixel_shader_parser.obj size:0x36E8
+?block_area_fractions@?1??rasterizer_decorator_model_render@@YAXJFJJJJPBUs_rendered_geometry@@@Z@4PAMA = 0x00EDE7D8 rasterizer_dx8_visible_section.obj size:0xC
+?block_areas@?1??rasterizer_decorator_model_render@@YAXJFJJJJPBUs_rendered_geometry@@@Z@4PAMA = 0x00EDE7E4 rasterizer_dx8_visible_section.obj size:0xC
+?network_base_memory_globals@@3Us_network_base_memory_globals@@A = 0x00F004D8 network_memory.obj size:0x28A68
+_life_cycle_globals = 0x00F2C528 network_life_cycle.obj size:0xCD8
+_string_id_globals = 0x010A89AC tag_groups.obj size:0x14
+_input_globals = 0x010BFF90 input_windows.obj size:0x478
+?async_globals@@3Us_async_globals@@A = 0x010C4530 async.obj size:0x25A0
+?font_drawing_globals@@3Us_font_drawing_globals@@A = 0x01193810 draw_string.obj size:0x64
+?geometry_cache_debug_options@@3Ugeometry_cache_debug_options_definition@@A = 0x01193888 pc_geometry_cache.obj size:0x8
+_g_user_interface_globals = 0x0124E3B8 user_interface.obj size:0x11B8
+_loading_globals = 0x0124FEF8 loading.obj size:0x220
+?new_hud_global_shader_data@@3Us_new_hud_global_shader_data@@A = 0x01257208 new_hud.obj size:0x80
+_player_windows = 0x01258988 main_render.obj size:0x578
+?g_crash_text@@3Us_crash_text@@A = 0x0131FCBC upload_debug.obj size:0x608
+_g_simple_sound_globals = 0x01320918 sound_dsound_pc.obj size:0x3614
+outside 0x00A6381C editor_ugly_startup_wtl.obj ?rgszNeverDelete@CRegParser@ATL@@1QBQBDB +0x30 in ?RegisterSubkeys@CRegParser@ATL@@IAEJPADPAUHKEY__@@HH@Z at 0x51D
+outside 0x00A6381C editor_ugly_startup_wtl.obj ?rgszNeverDelete@CRegParser@ATL@@1QBQBDB +0x30 in ?RegisterSubkeys@CRegParser@ATL@@IAEJPADPAUHKEY__@@HH@Z at 0xF7
+outside 0x00A6777C light_volume_picker.obj _light_volume_offset_vectors -0xC in ?get_value@light_volume_constant_offset@@UBE?ATreal_vector3d@@ABUs_scenario_light@@@Z at 0x12
+outside 0x00A726B4 decorators.obj _k_decal_corners +0x30 in ?build_decal_vertices@@YA_NPAUrasterizer_vertex_decorator_decal@@PBTreal_point3d@@PBTreal_vector3d@@PAGFMMMKPBTreal_rectangle2d@@PBTreal_point2d@@_N@Z at 0x2B9
+outside 0x00A7582C rasterizer_profile.obj _rasterizer_profile_meters +0x344 in ?rasterizer_profile_artist_mode_display@@YAXXZ at 0xBC
+outside 0x00A75854 rasterizer_profile.obj _rasterizer_profile_meters +0x36C in ?rasterizer_profile_artist_mode_display@@YAXXZ at 0x47
+outside 0x00AF945C cseries_errors.obj _k_category_constants +0x1E4 in ?error_category_from_string@@YA?AW4e_error_category@@PBD@Z at 0x26
+outside 0x00AF945C cseries_errors.obj _k_category_constants +0x1E4 in ?errors_initialize@@YAXXZ at 0xFF
+outside 0x00B05CB8 hs_compile.obj ?hs_tag_reference_type_group_tags@@3QBJB -0x80 in ?hs_parse_tag_reference@@YA_NJ@Z at 0xC3
+outside 0x00B05CBC hs_compile.obj ?hs_object_type_masks@@3QBFB -0x70 in ?hs_parse_object_name@@YA_NJ@Z at 0xB9
+outside 0x00B05D50 hs_compile.obj ?hs_enum_table@@3QBUhs_enum_definition@@B -0x160 in ?hs_parse_enum@@YA_NJ@Z at 0x4D
+outside 0x00B05D50 hs_compile.obj ?hs_enum_table@@3QBUhs_enum_definition@@B -0x160 in ?hs_parse_enum@@YA_NJ@Z at 0x55
+outside 0x00B05D50 hs_runtime.obj ?hs_enum_table@@3QBUhs_enum_definition@@B -0x160 in ?hs_inspect_enum@@YAXFJPADJ@Z at 0x13
+outside 0x00B1E4AC bitmaps.obj ?texture_size_write_order@?1??bitmap_write_to_cache@@YA?AW4e_add_resource_result@@PAUbitmap_data@@PAX1JP6A?AW42@1PBXJPAJ@Z@Z@4QBW4e_texture_size@@B +0xC in ?bitmap_write_to_cache@@YA?AW4e_add_resource_result@@PAUbitmap_data@@PAX1JP6A?AW41@1PBXJPAJ@Z@Z at 0x124
+outside 0x00B65F78 data_mining.obj _data_type_description_table +0x30888 in ?verify_data_type_description_table@@YAXXZ at 0x86
+outside 0x00B65FBC data_mining.obj _data_type_description_table +0x308CC in ?data_mine_write_data_file_header@@YA_NPAUs_file_reference@@@Z at 0x155
+outside 0x00B682C0 data_mining.obj _data_type_description_table +0x32BD0 in ?verify_data_type_description_table@@YAXXZ at 0x1C2
+outside 0x00B6EDA0 observer.obj _observer_maximum_accelerations +0x18 in ?observer_update_accelerations@@YAXJ@Z at 0x199
+outside 0x00B77A94 function_editor_definitions.obj _function_parameter_field_ids +0x10 in ?initialize@c_function_default_editor_base@@UAEXXZ at 0x139
+outside 0x00BA362C dialogue_definitions.obj ?g_involuntary_vocalization_names@@3QBW4string_id@@B +0x5C in ?vocalization_sound_postprocess@@YA_NJPAX_N@Z at 0x51
+outside 0x00C36478 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_offsets -0x4 in ?actor_move_initialize@@YAXXZ at 0x57
+outside 0x00C36478 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_offsets -0x4 in ?actor_move_initialize@@YAXXZ at 0x68
+outside 0x00C3649C actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_divergences -0x4 in ?actor_move_initialize@@YAXXZ at 0x48
+outside 0x00C364C0 actor_moving_flying_vehicle_obstacle_avoidance.obj _sense_ray_angles -0x4 in ?actor_move_initialize@@YAXXZ at 0x3A
+outside 0x00C46EE4 havok_runtime_pool.obj _k_expected_row_block_counts +0x44 in ?havok_compute_runtime_pool_memory_in_use@@YAXPAUs_runtime_pool_memory_usage@@PAVhkMemory@@@Z at 0x1DF
+outside 0x00CB09F4 decorators.obj ?triangle_vertex_order@?DN@??build_cache_block@c_decorator_placement_definition@@AAEXJJJJ@Z@4QBJB +0xC in ?build_cache_block@c_decorator_placement_definition@@AAEXJJJJ@Z at 0x9B2
+outside 0x00CB12FC rasterizer_dx8_vertex_shaders_initialize.obj ?vertex_shader_table@@3PAUvertex_shader_desc@@A +0x4 in ?rasterizer_vertex_shaders_initialize@@YA_NXZ at 0xB8
+outside 0x00CB1300 rasterizer_dx8_main.obj ?vertex_shader_table@@3PAUvertex_shader_desc@@A +0x8 in ?rasterizer_set_vertex_shader@@YAXF@Z at 0x8C
+outside 0x00CB1300 rasterizer_dx8_vertex_shaders_initialize.obj ?vertex_shader_table@@3PAUvertex_shader_desc@@A +0x8 in ?rasterizer_vertex_shaders_dispose@@YAXXZ at 0x6
+outside 0x00CB130C rasterizer_dx8_vertex_shaders_initialize.obj ?vertex_shader_table@@3PAUvertex_shader_desc@@A +0x14 in ?rasterizer_vertex_shaders_initialize@@YA_NXZ at 0x62
+outside 0x00CB1320 rasterizer_dx8_vertex_shaders_initialize.obj ?vertex_shader_table@@3PAUvertex_shader_desc@@A +0x28 in ?rasterizer_vertex_shaders_initialize@@YA_NXZ at 0x4E
+outside 0x00CB1334 rasterizer_dx8_vertex_shaders_initialize.obj ?vertex_shader_table@@3PAUvertex_shader_desc@@A +0x3C in ?rasterizer_vertex_shaders_initialize@@YA_NXZ at 0x58
+outside 0x00CB1348 rasterizer_dx8_vertex_shaders_initialize.obj ?vertex_shader_table@@3PAUvertex_shader_desc@@A +0x50 in ?rasterizer_vertex_shaders_initialize@@YA_NXZ at 0x44
+outside 0x00CB135C rasterizer_dx8_vertex_shaders_initialize.obj ?vertex_shader_table@@3PAUvertex_shader_desc@@A +0x64 in ?rasterizer_vertex_shaders_initialize@@YA_NXZ at 0x6C
+outside 0x00CB1370 rasterizer_dx8_vertex_shaders_initialize.obj ?vertex_shader_table@@3PAUvertex_shader_desc@@A +0x78 in ?rasterizer_vertex_shaders_initialize@@YA_NXZ at 0x24
+outside 0x00CB1384 rasterizer_dx8_vertex_shaders_initialize.obj ?vertex_shader_table@@3PAUvertex_shader_desc@@A +0x8C in ?rasterizer_vertex_shaders_initialize@@YA_NXZ at 0x76
+outside 0x00CB1398 rasterizer_dx8_vertex_shaders_initialize.obj ?vertex_shader_table@@3PAUvertex_shader_desc@@A +0xA0 in ?rasterizer_vertex_shaders_initialize@@YA_NXZ at 0x29
+outside 0x00CB13AC rasterizer_dx8_vertex_shaders_initialize.obj ?vertex_shader_table@@3PAUvertex_shader_desc@@A +0xB4 in ?rasterizer_vertex_shaders_initialize@@YA_NXZ at 0x2E
+outside 0x00CB13C0 rasterizer_dx8_vertex_shaders_initialize.obj ?vertex_shader_table@@3PAUvertex_shader_desc@@A +0xC8 in ?rasterizer_vertex_shaders_initialize@@YA_NXZ at 0x80
+outside 0x00CB13D4 rasterizer_dx8_vertex_shaders_initialize.obj ?vertex_shader_table@@3PAUvertex_shader_desc@@A +0xDC in ?rasterizer_vertex_shaders_initialize@@YA_NXZ at 0x8A
+outside 0x00CB13E8 rasterizer_dx8_vertex_shaders_initialize.obj ?vertex_shader_table@@3PAUvertex_shader_desc@@A +0xF0 in ?rasterizer_vertex_shaders_initialize@@YA_NXZ at 0x94
+outside 0x00CB13FC rasterizer_dx8_vertex_shaders_initialize.obj ?vertex_shader_table@@3PAUvertex_shader_desc@@A +0x104 in ?rasterizer_vertex_shaders_initialize@@YA_NXZ at 0x9D
+outside 0x00CB1410 rasterizer_dx8_vertex_shaders_initialize.obj ?vertex_shader_table@@3PAUvertex_shader_desc@@A +0x118 in ?rasterizer_vertex_shaders_initialize@@YA_NXZ at 0xA2
+outside 0x00CB1424 rasterizer_dx8_vertex_shaders_initialize.obj ?vertex_shader_table@@3PAUvertex_shader_desc@@A +0x12C in ?rasterizer_vertex_shaders_initialize@@YA_NXZ at 0xA7
+outside 0x00CB1438 rasterizer_dx8_vertex_shaders_initialize.obj ?vertex_shader_table@@3PAUvertex_shader_desc@@A +0x140 in ?rasterizer_vertex_shaders_initialize@@YA_NXZ at 0xAD
+outside 0x00CE68BC game_globals.obj ?global_grenade_type_enum@@3Uenum_definition@@A +0x4 in ?format_grenade_block@@YAPADJPAUtag_block@@JPADI@Z at 0x53
+outside 0x00CFFD50 camera_point_game_view_message_handler.obj ?scenario_cutscene_camera_point_block@@3Utag_block_definition@@A +0x1C in ?can_handle_type@camera_point_game_view_message_handler@@EAE_NABUgame_view_message_descriptor@@@Z at 0x13
+outside 0x00D02ABC profile.obj ?k_profile_mode_names@@3PAPBDA +0x44 in ?profile_set_mode_by_name@@YAXPBD@Z at 0x5A
+outside 0x00D09504 recorded_animations.obj _playback_codec -0x4 in ?recorded_animation_play_internal@@YA_NJFG@Z at 0xD5
+outside 0x00D09504 recorded_animations.obj _playback_codec -0x4 in ?recorded_animation_verify@@YAXPBUrecorded_animation_definition@@@Z at 0x18
+outside 0x00D09504 recorded_animations.obj _playback_codec -0x4 in ?recorded_animation_verify@@YAXPBUrecorded_animation_definition@@@Z at 0x57
+outside 0x00D14197 tool_files_windows.obj _xbox_root_directory -0x1 in ?xbox_set_root_directory@@YAXPBD@Z at 0x4F
+outside 0x00D22D30 game_sound.obj ?k_background_sound_type_names@@3PAPBDA +0xC in ?game_sound_update_background_sound@@YAXPAUstructure_bsp@@JPBTreal_point3d@@JJM@Z at 0xAA0
+outside 0x00D28EFC data_mining.obj ?event_description_table@@3PAUs_data_mine_event@@A +0x1CFC in ?data_mine_list_events@@YAXXZ at 0x20
+outside 0x00D28EFC data_mining.obj ?event_description_table@@3PAUs_data_mine_event@@A +0x1CFC in ?get_event_index_by_command@@YA_NPBDPAJ@Z at 0xA9
+outside 0x00D28EFC data_mining.obj ?event_description_table@@3PAUs_data_mine_event@@A +0x1CFC in ?print_matching_event_commands@@YAXPBD@Z at 0x7A
+outside 0x00D28F3C data_mining.obj ?event_description_table@@3PAUs_data_mine_event@@A +0x1D3C in ?data_mine_show_displayed_events@@YAXXZ at 0x4E
+outside 0x00D28F3C data_mining.obj ?event_description_table@@3PAUs_data_mine_event@@A +0x1D3C in ?data_mine_show_tracked_events@@YAXXZ at 0x4E
+outside 0x00D28F3C data_mining.obj ?event_description_table@@3PAUs_data_mine_event@@A +0x1D3C in ?verify_event_description_table@@YAXXZ at 0xBC
+outside 0x00D28F80 data_mining.obj ?event_description_table@@3PAUs_data_mine_event@@A +0x1D80 in ?data_mine_write_data_file_header@@YA_NPAUs_file_reference@@@Z at 0xF5
+outside 0x00D28F80 data_mining.obj ?event_description_table@@3PAUs_data_mine_event@@A +0x1D80 in ?get_event_index_by_description@@YA_NPBDPAJ@Z at 0xA9
+outside 0x00D2FE21 old_render_debug.obj ?global_vector_palette@@3PAKA +0x1 in ?render_debug_vector_palette@@YAXXZ at 0x9A
+outside 0x00D30221 old_render_debug.obj ?global_vector_palette@@3PAKA +0x401 in ?render_debug_vector_palette@@YAXXZ at 0x1B8
+outside 0x00D9E8CC havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x4 in ?propogateStatsUp@c_runtime_pool@@IAEXXZ at 0x42
+outside 0x00D9E8CC havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x4 in ?propogateStatsUp@c_runtime_pool@@IAEXXZ at 0x4B
+outside 0x00D9E8CC havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x4 in ?propogateStatsUp@c_runtime_pool@@IAEXXZ at 0xAE
+outside 0x00D9E8CC havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x4 in ?undoPropogate@c_runtime_pool@@IAEXXZ at 0x37
+outside 0x00D9E8CC havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x4 in ?undoPropogate@c_runtime_pool@@IAEXXZ at 0x40
+outside 0x00D9E8CC havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x4 in ?undoPropogate@c_runtime_pool@@IAEXXZ at 0xA4
+outside 0x00D9E8D0 havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x8 in ?propogateStatsUp@c_runtime_pool@@IAEXXZ at 0x55
+outside 0x00D9E8D0 havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x8 in ?propogateStatsUp@c_runtime_pool@@IAEXXZ at 0x5E
+outside 0x00D9E8D0 havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x8 in ?undoPropogate@c_runtime_pool@@IAEXXZ at 0x4A
+outside 0x00D9E8D0 havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x8 in ?undoPropogate@c_runtime_pool@@IAEXXZ at 0x53
+outside 0x00D9E8D4 havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0xC in ?printMemoryClassTree@c_runtime_pool@@IAEXPAVhkOstream@@HH@Z at 0x22
+outside 0x00D9E8D4 havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0xC in ?propogateStatsUp@c_runtime_pool@@IAEXXZ at 0x68
+outside 0x00D9E8D4 havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0xC in ?undoPropogate@c_runtime_pool@@IAEXXZ at 0x5D
+outside 0x00D9E8D8 havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x10 in ?printMemoryClassTree@c_runtime_pool@@IAEXPAVhkOstream@@HH@Z at 0x14
+outside 0x00D9E8D8 havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x10 in ?propogateStatsUp@c_runtime_pool@@IAEXXZ at 0x114
+outside 0x00D9E8D8 havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x10 in ?propogateStatsUp@c_runtime_pool@@IAEXXZ at 0x1C
+outside 0x00D9E8D8 havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x10 in ?propogateStatsUp@c_runtime_pool@@IAEXXZ at 0x25
+outside 0x00D9E8D8 havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x10 in ?propogateStatsUp@c_runtime_pool@@IAEXXZ at 0x88
+outside 0x00D9E8D8 havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x10 in ?propogateStatsUp@c_runtime_pool@@IAEXXZ at 0x91
+outside 0x00D9E8D8 havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x10 in ?propogateStatsUp@c_runtime_pool@@IAEXXZ at 0xDB
+outside 0x00D9E8D8 havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x10 in ?undoPropogate@c_runtime_pool@@IAEXXZ at 0x10A
+outside 0x00D9E8D8 havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x10 in ?undoPropogate@c_runtime_pool@@IAEXXZ at 0x11
+outside 0x00D9E8D8 havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x10 in ?undoPropogate@c_runtime_pool@@IAEXXZ at 0x1A
+outside 0x00D9E8D8 havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x10 in ?undoPropogate@c_runtime_pool@@IAEXXZ at 0x7E
+outside 0x00D9E8D8 havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x10 in ?undoPropogate@c_runtime_pool@@IAEXXZ at 0x87
+outside 0x00D9E8D8 havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x10 in ?undoPropogate@c_runtime_pool@@IAEXXZ at 0xD1
+outside 0x00D9E8DC havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x14 in ?printMemoryClassTree@c_runtime_pool@@IAEXPAVhkOstream@@HH@Z at 0x1B
+outside 0x00D9E8DC havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x14 in ?propogateStatsUp@c_runtime_pool@@IAEXXZ at 0x2F
+outside 0x00D9E8DC havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x14 in ?propogateStatsUp@c_runtime_pool@@IAEXXZ at 0x38
+outside 0x00D9E8DC havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x14 in ?propogateStatsUp@c_runtime_pool@@IAEXXZ at 0x9B
+outside 0x00D9E8DC havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x14 in ?propogateStatsUp@c_runtime_pool@@IAEXXZ at 0xA4
+outside 0x00D9E8DC havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x14 in ?undoPropogate@c_runtime_pool@@IAEXXZ at 0x24
+outside 0x00D9E8DC havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x14 in ?undoPropogate@c_runtime_pool@@IAEXXZ at 0x2D
+outside 0x00D9E8DC havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x14 in ?undoPropogate@c_runtime_pool@@IAEXXZ at 0x91
+outside 0x00D9E8DC havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x14 in ?undoPropogate@c_runtime_pool@@IAEXXZ at 0x9A
+outside 0x00D9E8FC havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x34 in ?undoPropogate@c_runtime_pool@@IAEXXZ at 0x1
+outside 0x00D9F004 havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x73C in ?propogateStatsUp@c_runtime_pool@@IAEXXZ at 0x2
+outside 0x00D9F028 havok_runtime_pool.obj ?hkMemoryClassesTable@@3PAUhkMemoryClassInfo@@A +0x760 in ?undoPropogate@c_runtime_pool@@IAEXXZ at 0x13F
+outside 0x00D9F480 terminal.obj __iob +0x20 in ?terminal_printf@@YAXPBTreal_argb_color@@PBDZZ at 0xF4
+outside 0x00D9F4A0 cseries_errors.obj __iob +0x40 in ?error_va@@YAXW4e_error_category@@W4e_error_priority@@PBDPAD@Z at 0x2EB
+outside 0x00D9F4A0 tif_error.obj __iob +0x40 in _defaultHandler at 0x11
+outside 0x00D9F4A0 tif_error.obj __iob +0x40 in _defaultHandler at 0x26
+outside 0x00D9F4A0 tif_error.obj __iob +0x40 in _defaultHandler at 0x35
+outside 0x00D9F4A0 tif_warning.obj __iob +0x40 in _defaultHandler at 0x11
+outside 0x00D9F4A0 tif_warning.obj __iob +0x40 in _defaultHandler at 0x23
+outside 0x00D9F4A0 tif_warning.obj __iob +0x40 in _defaultHandler at 0x35
+outside 0x00D9F4A0 tif_warning.obj __iob +0x40 in _defaultHandler at 0x44
+outside 0x00DA172C tif_compress.obj _CompressionSchemes +0x30 in _TIFFNoRowDecode at 0x19
+outside 0x00DA172C tif_compress.obj _CompressionSchemes +0x30 in _TIFFNoRowEncode at 0x19
+outside 0x00DA172C tif_compress.obj _CompressionSchemes +0x30 in _TIFFNoStripDecode at 0x19
+outside 0x00DA172C tif_compress.obj _CompressionSchemes +0x30 in _TIFFNoStripEncode at 0x19
+outside 0x00DA172C tif_compress.obj _CompressionSchemes +0x30 in _TIFFNoTileDecode at 0x19
+outside 0x00DA172C tif_compress.obj _CompressionSchemes +0x30 in _TIFFNoTileEncode at 0x19
+outside 0x00DA172C tif_compress.obj _CompressionSchemes +0x30 in _TIFFSetCompressionScheme at 0x1A
+outside 0x00DACD8C decorator_decal_field_extractor.obj ?g_decorator_paint_options@@3Us_decorator_paint_options@@A +0x4 in ?add_item@c_decorator_decal_field_extractor@@UAEJXZ at 0x29
+outside 0x00DACD8C decorator_decal_field_extractor.obj ?g_decorator_paint_options@@3Us_decorator_paint_options@@A +0x4 in ?update@c_decorator_decal_field_extractor@@UAEXPBUtag_field@@PBXABVc_selection_updater@@ABVbit_vector@@@Z at 0x2B
+outside 0x00DACD8C decorator_paint_game_view_message_handler.obj ?g_decorator_paint_options@@3Us_decorator_paint_options@@A +0x4 in ?process_post@c_decorator_paint_game_view_message_handler@@EAEXABUgame_view_message@@@Z at 0x114
+outside 0x00DACD8C decorator_paint_game_view_message_handler.obj ?g_decorator_paint_options@@3Us_decorator_paint_options@@A +0x4 in ?process_post@c_decorator_paint_game_view_message_handler@@EAEXABUgame_view_message@@@Z at 0x8B
+outside 0x00DACD90 decorator_decal_field_extractor.obj ?g_decorator_paint_options@@3Us_decorator_paint_options@@A +0x8 in ?add_item@c_decorator_decal_field_extractor@@UAEJXZ at 0x21
+outside 0x00DACD90 decorator_decal_field_extractor.obj ?g_decorator_paint_options@@3Us_decorator_paint_options@@A +0x8 in ?update@c_decorator_decal_field_extractor@@UAEXPBUtag_field@@PBXABVc_selection_updater@@ABVbit_vector@@@Z at 0x23
+outside 0x00DACD90 decorator_paint_game_view_message_handler.obj ?g_decorator_paint_options@@3Us_decorator_paint_options@@A +0x8 in ?process_post@c_decorator_paint_game_view_message_handler@@EAEXABUgame_view_message@@@Z at 0x10D
+outside 0x00DACD90 decorator_paint_game_view_message_handler.obj ?g_decorator_paint_options@@3Us_decorator_paint_options@@A +0x8 in ?process_post@c_decorator_paint_game_view_message_handler@@EAEXABUgame_view_message@@@Z at 0x83
+outside 0x00DACD94 decorator_decal_field_extractor.obj ?g_decorator_paint_options@@3Us_decorator_paint_options@@A +0xC in ?add_item@c_decorator_decal_field_extractor@@UAEJXZ at 0x19
+outside 0x00DACD94 decorator_decal_field_extractor.obj ?g_decorator_paint_options@@3Us_decorator_paint_options@@A +0xC in ?update@c_decorator_decal_field_extractor@@UAEXPBUtag_field@@PBXABVc_selection_updater@@ABVbit_vector@@@Z at 0x1B
+outside 0x00DACD94 decorator_paint_game_view_message_handler.obj ?g_decorator_paint_options@@3Us_decorator_paint_options@@A +0xC in ?process_post@c_decorator_paint_game_view_message_handler@@EAEXABUgame_view_message@@@Z at 0x105
+outside 0x00DACD94 decorator_paint_game_view_message_handler.obj ?g_decorator_paint_options@@3Us_decorator_paint_options@@A +0xC in ?process_post@c_decorator_paint_game_view_message_handler@@EAEXABUgame_view_message@@@Z at 0x7B
+outside 0x00DACD9C decorator_paint_game_view_message_handler.obj ?g_decorator_paint_options@@3Us_decorator_paint_options@@A +0x14 in ?process_post@c_decorator_paint_game_view_message_handler@@EAEXABUgame_view_message@@@Z at 0x141
+outside 0x00DACD9C decorator_paint_game_view_message_handler.obj ?g_decorator_paint_options@@3Us_decorator_paint_options@@A +0x14 in ?process_post@c_decorator_paint_game_view_message_handler@@EAEXABUgame_view_message@@@Z at 0x14E
+outside 0x00DACD9C decorator_paint_game_view_message_handler.obj ?g_decorator_paint_options@@3Us_decorator_paint_options@@A +0x14 in ?process_post@c_decorator_paint_game_view_message_handler@@EAEXABUgame_view_message@@@Z at 0x167
+outside 0x00DACDC4 decorator_paint_game_view_message_handler.obj ?g_decorator_paint_options@@3Us_decorator_paint_options@@A +0x3C in ?process_post@c_decorator_paint_game_view_message_handler@@EAEXABUgame_view_message@@@Z at 0x1A1
+outside 0x00DACDC4 decorator_paint_game_view_message_handler.obj ?g_decorator_paint_options@@3Us_decorator_paint_options@@A +0x3C in ?process_post@c_decorator_paint_game_view_message_handler@@EAEXABUgame_view_message@@@Z at 0x1AE
+outside 0x00DACDC4 decorator_paint_game_view_message_handler.obj ?g_decorator_paint_options@@3Us_decorator_paint_options@@A +0x3C in ?process_post@c_decorator_paint_game_view_message_handler@@EAEXABUgame_view_message@@@Z at 0x1C3
+outside 0x00E05684 rasterizer_dx8_dynamic_geometry.obj _dynamic_geometry_globals +0x101FC in ?rasterizer_dynamic_geometry_initialize@@YAXXZ at 0x1C
+outside 0x00EBFA64 render_prt.obj ?m_model_info_new@c_prt_manager@@0PAUs_per_model_info_new@@A +0x9C4 in ?init_frame@c_prt_manager@@SAXXZ at 0x3B
+outside 0x00EC6E64 render_first_person.obj ?m_lit_collections@c_first_person_model_renderer@@0PAUs_lit_first_person_collection@@A +0x2444 in ?begin_scene@c_first_person_model_renderer@@SAXXZ at 0x6E
+outside 0x00EDACA4 pixel_shader_parser.obj _parse_globals -0x3CC in ?parse_pixel_shader@@YA_NPBD0PBUs_parse_register_ptr@@JJPAUs_parse_combiner@@PAJ_N@Z at 0x31B
+outside 0x00EF48B4 network_debug_dump.obj ?g_netdebug_globals@@3Us_netdebug_globals@@A +0x2484 in ?netdebug_get_next_task@@YAXXZ at 0x1E
+outside 0x00EF48B4 network_debug_dump.obj ?g_netdebug_globals@@3Us_netdebug_globals@@A +0x2484 in ?netdebug_queue_task@@YA_NPAUs_netdebug_upload_task@@@Z at 0x54
+outside 0x00EF83C8 network_globals.obj ?g_network_connection_status_lines@@3PAUs_status_line@@A +0x23F0 in ?network_status_lines_update@@YAXXZ at 0x6EE
+outside 0x00EFB788 network_globals.obj ?g_network_observer_status_lines@@3PAUs_status_line@@A +0x2510 in ?network_status_lines_update@@YAXXZ at 0xF11
+outside 0x00EFBE48 network_globals.obj ?g_network_session_status_lines@@3PAUs_status_line@@A +0x8F0 in ?network_status_lines_update@@YAXXZ at 0x11C8
+outside 0x00F2A020 network_memory.obj ?network_shared_memory_globals@@3Us_network_shared_memory_globals@@A +0x10E0 in ?network_heap_describe@@YAPADPADJ@Z at 0x93
+outside 0x00F2A020 network_memory.obj ?network_shared_memory_globals@@3Us_network_shared_memory_globals@@A +0x10E0 in ?network_memory_shared_dispose@@YAXXZ at 0x2EC
+outside 0x00F2A028 network_memory.obj ?network_shared_memory_globals@@3Us_network_shared_memory_globals@@A +0x10E8 in ?network_memory_shared_initialize@@YAXW4e_map_memory_configuration@@@Z at 0x716
+outside 0x00F2D6AC transport_security.obj _transport_security_globals +0x144 in ?transport_security_shutdown@@YAXXZ at 0x10
+outside 0x00F2D6AC transport_security.obj _transport_security_globals +0x144 in ?transport_security_shutdown@@YAXXZ at 0x5B
+outside 0x00F37100 network_storage_queue.obj _g_network_storage_queue +0x80 in ?network_storage_queue_dispose_member@@YAXJW4e_network_storage_queue_task_result@@@Z at 0x9C
+outside 0x00F37380 network_storage_queue.obj _g_network_storage_queue_members +0x280 in ?network_storage_queue_download_item@@YAJPAVc_network_storage_item_interface@@PAUs_network_storage_file_header@@J@Z at 0x11
+outside 0x00F37380 network_storage_queue.obj _g_network_storage_queue_members +0x280 in ?network_storage_queue_upload_item@@YAJPAVc_network_storage_item_interface@@PAUs_network_storage_file_header@@J@Z at 0x14
+outside 0x00F403B0 player_configuration_cache.obj _g_player_configuration_cache +0x8EA8 in ?clear_player_configuration_cache@@YAXXZ at 0x85
+outside 0x00F403B2 player_configuration_cache.obj _g_player_configuration_cache +0x8EAA in ?internal_insert_cache_member_at_index@@YAJPBUs_player_identifier@@JPBUs_player_configuration@@@Z at 0x588
+outside 0x00F52FE8 objects.obj _object_override_globals +0xC0 in ?object_override_create@@YAJJ@Z at 0x7A
+outside 0x00F52FE8 objects.obj _object_override_globals +0xC0 in ?object_override_create@@YAJJ@Z at 0xC3
+outside 0x00F52FE8 objects.obj _object_override_globals +0xC0 in ?object_override_find@@YAJJ@Z at 0x3A
+outside 0x00F52FE8 objects.obj _object_override_globals +0xC0 in ?object_override_find@@YAJJ@Z at 0x8B
+outside 0x010C40B0 async.obj _g_async_priority_statistics +0x70 in ?async_statistics_display@@YAXXZ at 0x57C
+outside 0x010C6AFC async.obj ?async_globals@@3Us_async_globals@@A +0x25CC in ?async_initialize@@YAXXZ at 0x120
+outside 0x010CB4D0 async.obj ?g_async_category_status_lines@@3PAUs_status_line@@A +0xA20 in ?async_statistics_display@@YAXXZ at 0x28A
+outside 0x010CB4D0 async.obj ?g_async_category_status_lines@@3PAUs_status_line@@A +0xA20 in ?async_statistics_display@@YAXXZ at 0x2CF
+outside 0x010CB4D0 async.obj ?g_async_category_status_lines@@3PAUs_status_line@@A +0xA20 in ?async_statistics_display@@YAXXZ at 0x337
+outside 0x010D1320 console.obj ?g_status_strings@@3PAUs_status_string@@A +0x2AD0 in ?status_string_internal@@YAXPBD0@Z at 0x30
+outside 0x010D1424 console.obj ?g_status_strings@@3PAUs_status_string@@A +0x2BD4 in ?status_line_draw@@YAXXZ at 0x74
+outside 0x010D1424 console.obj ?g_status_strings@@3PAUs_status_string@@A +0x2BD4 in ?status_string_internal@@YAXPBD0@Z at 0x53
+outside 0x010D1D68 director.obj _director_globals +0x510 in ?director_update@@YAXM@Z at 0x264
+outside 0x010D1D68 director.obj _director_globals +0x510 in ?director_update@@YAXM@Z at 0x5B
+outside 0x010D1D70 director.obj _director_globals +0x518 in ?director_restore_camera@@YAXXZ at 0x2A
+outside 0x010D1D70 director.obj _director_globals +0x518 in ?director_restore_camera@@YAXXZ at 0x85
+outside 0x010D1D70 director.obj _director_globals +0x518 in ?director_restore_camera@@YAXXZ at 0xDD
+outside 0x010D1DB4 director.obj _director_globals +0x55C in ?director_initialize_for_new_map@@YAXXZ at 0x119
+outside 0x010D1DB4 director.obj _director_globals +0x55C in ?director_initialize_for_new_map@@YAXXZ at 0x19D
+outside 0x010D1DB4 director.obj _director_globals +0x55C in ?director_initialize_for_new_map@@YAXXZ at 0x5A
+outside 0x010D1E70 director.obj _director_globals +0x618 in ?director_script_camera@@YAX_N@Z at 0x156
+outside 0x010D1E70 director.obj _director_globals +0x618 in ?director_script_camera@@YAX_N@Z at 0x29
+outside 0x010D1E70 director.obj _director_globals +0x618 in ?director_script_camera@@YAX_N@Z at 0x8A
+outside 0x0117B5E4 ai.obj _g_ai_scratch_buffers +0x18 in ?ai_scratch_allocate@@YAPAXI@Z at 0x7E
+outside 0x0117B5E4 ai.obj _g_ai_scratch_buffers +0x18 in ?ai_scratch_free@@YAXPAX@Z at 0x26
+outside 0x0117B5EC ai.obj _g_ai_scratch_buffers +0x20 in ?ai_scratch_allocate@@YAPAXI@Z at 0x60
+outside 0x011937F8 cheats.obj _cheat_strings +0xC80 in ?cheats_process_gamepad@@YA_NJPBUgamepad_state@@@Z at 0x6D
+outside 0x01256D60 observer.obj _observer_globals +0xE18 in ?observer_update@@YAXM@Z at 0x1D5
+outside 0x01256D60 observer.obj _observer_globals +0xE18 in ?observer_update@@YAXM@Z at 0x4B
+outside 0x01256D70 observer.obj _observer_globals +0xE28 in ?observer_initialize_for_new_structure_bsp@@YAXXZ at 0x27
+outside 0x01256D70 observer.obj _observer_globals +0xE28 in ?observer_initialize_for_new_structure_bsp@@YAXXZ at 0x7B
+outside 0x01258870 main_render.obj _player_windows -0x118 in ?main_render_game@@YAXXZ at 0x204
+outside 0x01263D58 collision_usage.obj ?collision_usage_last_frame_buffer@@3PAUcollision_period@@A +0xAE40 in ?collision_log_query_functions@@YA_NPAPAPBDPAMPAJ@Z at 0x108
+outside 0x0127015E collision_usage.obj ?global_collision_periods@@3PAFA -0x2 in ?collision_log_begin_period@@YAXF@Z at 0x19
+outside 0x0127015E collision_usage.obj ?global_collision_periods@@3PAFA -0x2 in ?collision_log_end_period@@YAXXZ at 0x16
+outside 0x0127015E collision_usage.obj ?global_collision_periods@@3PAFA -0x2 in ?collision_log_get_current_user@@YAFF@Z at 0xEE
+outside 0x0127016E collision_usage.obj ?global_current_collision_users@@3PAFA -0x2 in ?collision_log_get_current_user@@YAFF@Z at 0x4F
+outside 0x0127D520 breakable_surfaces.obj _breakable_surface_list +0x800 in ?breakable_surfaces_dispose_from_old_structure_bsp@@YAXXZ at 0x1A
+outside 0x0128B64C game_results.obj ?game_results_globals@@3Us_game_results_globals@@A +0xDCEC in ?game_results_set_game_finished@@YAXXZ at 0xD4
+outside 0x0128B64C game_results.obj ?game_results_globals@@3Us_game_results_globals@@A +0xDCEC in ?game_results_update@@YAXXZ at 0x65F
+outside 0x0129DBA8 havok_collision_damage.obj ?g_debug_collision_damage_cache_entries@@3PAVc_debug_collision_damage_cache_entry@@A +0x900 in ?havok_collision_damage_initialize_for_new_map@@YAXXZ at 0x1A
+outside 0x0129DBA8 havok_collision_damage.obj ?g_debug_collision_damage_cache_entries@@3PAVc_debug_collision_damage_cache_entry@@A +0x900 in ?havok_collision_damage_render_debug@@YAXXZ at 0x157
+outside 0x0129DBA8 havok_collision_damage.obj ?g_debug_collision_damage_cache_entries@@3PAVc_debug_collision_damage_cache_entry@@A +0x900 in ?havok_component_applied_damage_in_cache_entry@c_debug_collision_damage_cache_entry@@SA_NJ@Z at 0x7C
+outside 0x0129DBA8 havok_collision_damage.obj ?g_debug_collision_damage_cache_entries@@3PAVc_debug_collision_damage_cache_entry@@A +0x900 in ?havok_component_recieved_damage_in_cache_entry@c_debug_collision_damage_cache_entry@@SA_NJ@Z at 0x7C
+outside 0x0129DBEC havok_collision_damage.obj ?g_debug_collision_damage_cache_entries@@3PAVc_debug_collision_damage_cache_entry@@A +0x944 in ?havok_collision_damage_render_debug@@YAXXZ at 0xF6
+outside 0x0132D4FC game_engine_spawning.obj ?spawn_zone_globals@@3Us_spawn_zone_globals@@A +0x9C in ?game_engine_build_spawn_zone_globals@@YAXXZ at 0x104
+outside 0x0132D4FC game_engine_spawning.obj ?spawn_zone_globals@@3Us_spawn_zone_globals@@A +0x9C in ?game_engine_build_spawn_zone_globals@@YAXXZ at 0x14D
+outside 0x0132D4FC game_engine_spawning.obj ?spawn_zone_globals@@3Us_spawn_zone_globals@@A +0x9C in ?game_engine_build_spawn_zone_globals@@YAXXZ at 0x70
+outside 0x0132D4FC game_engine_spawning.obj ?spawn_zone_globals@@3Us_spawn_zone_globals@@A +0x9C in ?game_engine_build_spawn_zone_globals@@YAXXZ at 0xBB
+outside 0x01331FF8 game_engine_multiplayer_sounds.obj _multiplayer_sound_globals +0xB0 in ?get_sound_event@@YAPAUs_recent_sound_event@@PBUs_game_engine_event_data@@@Z at 0x88
+outside 0x01338844 animation_compute_orientations.obj _g_correction_orientations +0x1FFC in ??$compute_node_orientations_template@$03$0A@$00$00@@YAXXZ at 0xA5C
+outside 0x01338844 animation_compute_orientations.obj _g_correction_orientations +0x1FFC in ??$compute_node_orientations_template@$03$0A@$00$00@@YAXXZ at 0xB35
+outside 0x01338844 animation_compute_orientations.obj _g_correction_orientations +0x1FFC in ??$compute_node_orientations_template@$03$0A@$00$0A@@@YAXXZ at 0x6DC
+outside 0x01338844 animation_compute_orientations.obj _g_correction_orientations +0x1FFC in ??$compute_node_orientations_template@$03$0A@$00$0A@@@YAXXZ at 0x747
+outside 0x01338844 animation_compute_orientations.obj _g_correction_orientations +0x1FFC in ??$compute_node_orientations_template@$03$0A@$0A@$00@@YAXXZ at 0xA30
+outside 0x01338844 animation_compute_orientations.obj _g_correction_orientations +0x1FFC in ??$compute_node_orientations_template@$03$0A@$0A@$0A@@@YAXXZ at 0x65C
+outside 0x0133F37C editor_ugly_startup_wtl.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x4 in ?Create@?$CWindowImplBaseT@V?$CEditT@VCWindow@ATL@@@WTL@@V?$CWinTraits@$0FGAAAAAA@$0A@@ATL@@@ATL@@QAEPAUHWND__@@PAU3@V_U_RECT@2@PBDKKV_U_MENUorID@2@GPAX@Z at 0x50
+outside 0x0133F37C editor_ugly_startup_wtl.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x4 in ?Create@?$CWindowImplBaseT@VCMDIWindow@WTL@@V?$CWinTraits@$0GMPAAAA@$0EABAA@@ATL@@@ATL@@QAEPAUHWND__@@PAU3@V_U_RECT@2@PBDKKV_U_MENUorID@2@GPAX@Z at 0x50
+outside 0x0133F37C editor_ugly_startup_wtl.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x4 in ?Create@?$CWindowImplBaseT@VCWindow@ATL@@V?$CWinTraits@$0FGAAAAAA@$0A@@2@@ATL@@QAEPAUHWND__@@PAU3@V_U_RECT@2@PBDKKV_U_MENUorID@2@GPAX@Z at 0x50
+outside 0x0133F37C editor_ugly_startup_wtl.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x4 in ?CreateSimpleReBarCtrl@?$CFrameWindowImplBase@VCMDIWindow@WTL@@V?$CWinTraits@$0FGMPAAAA@$0EA@@ATL@@@WTL@@SAPAUHWND__@@PAU3@KI@Z at 0x2E
+outside 0x0133F37C editor_ugly_startup_wtl.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x4 in ?DoTrackPopupMenu@?$CCommandBarCtrlImpl@VCCommandBarCtrl@WTL@@VCCommandBarCtrlBase@2@V?$CWinTraits@$0FGAAAAAA@$0A@@ATL@@@WTL@@QAEHPAUHMENU__@@IHHPAUtagTPMPARAMS@@@Z at 0x31
+outside 0x0133F37C editor_ugly_startup_wtl.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x4 in ?DoTrackPopupMenu@?$CCommandBarCtrlImpl@VCMDICommandBarCtrl@WTL@@VCCommandBarCtrlBase@2@V?$CWinTraits@$0FGAAAAAA@$0A@@ATL@@@WTL@@QAEHPAUHMENU__@@IHHPAUtagTPMPARAMS@@@Z at 0x31
+outside 0x0133F37C editor_ugly_startup_wtl.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x4 in ?OnAllHookMessages@?$CMDICommandBarCtrlImpl@VCMDICommandBarCtrl@WTL@@VCCommandBarCtrlBase@2@V?$CWinTraits@$0FGAAAAAA@$0A@@ATL@@@WTL@@QAEJIIJAAH@Z at 0xAD
+outside 0x0133F37C editor_ugly_startup_wtl.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x4 in ?OnCreate@?$CCommandBarCtrlImpl@VCCommandBarCtrl@WTL@@VCCommandBarCtrlBase@2@V?$CWinTraits@$0FGAAAAAA@$0A@@ATL@@@WTL@@QAEJIIJAAH@Z at 0x15E
+outside 0x0133F37C editor_ugly_startup_wtl.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x4 in ?OnCreate@?$CCommandBarCtrlImpl@VCMDICommandBarCtrl@WTL@@VCCommandBarCtrlBase@2@V?$CWinTraits@$0FGAAAAAA@$0A@@ATL@@@WTL@@QAEJIIJAAH@Z at 0x17D
+outside 0x0133F37C editor_ugly_startup_wtl.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x4 in ?Register@CFrameWndClassInfo@WTL@@QAEGPAP6GJPAUHWND__@@IIJ@Z@Z at 0x2E
+outside 0x0133F37C editor_ugly_startup_wtl.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x4 in ?Run@@YAHPADH@Z at 0x194
+outside 0x0133F37C hierarchy_view.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x4 in ?Create@CWindow@ATL@@QAEPAUHWND__@@PBDPAU3@V_U_RECT@2@0KKV_U_MENUorID@2@PAX@Z at 0x1E
+outside 0x0133F37C hierarchy_view.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x4 in ?OnCreate@CTreelistviewView@@QAEJIIJAAH@Z at 0x73
+outside 0x0133F37C ide_frame.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x4 in ?Create@?$CWindowImplBaseT@VCCommandBarCtrlBase@WTL@@V?$CWinTraits@$0FGAAAAAA@$0A@@ATL@@@ATL@@QAEPAUHWND__@@PAU3@V_U_RECT@2@PBDKKV_U_MENUorID@2@GPAX@Z at 0x50
+outside 0x0133F37C ide_frame.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x4 in ?CreateMDIClient@?$CMDIFrameWindowImpl@VCMainFrame@@VCMDIWindow@WTL@@V?$CWinTraits@$0GMPAAAA@$0EABAA@@ATL@@@WTL@@QAEPAUHWND__@@PAUHMENU__@@II@Z at 0x80
+outside 0x0133F37C progresswindow.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x4 in ?Create@?$CProgressBarCtrlT@VCWindow@ATL@@@WTL@@QAEPAUHWND__@@PAU3@V_U_RECT@2@PBDKKV_U_MENUorID@2@PAX@Z at 0x1E
+outside 0x0133F37C property_complex_field_defs.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x4 in ?Create@?$CButtonT@VCWindow@ATL@@@WTL@@QAEPAUHWND__@@PAU3@V_U_RECT@2@PBDKKV_U_MENUorID@2@PAX@Z at 0x1E
+outside 0x0133F37C property_complex_field_defs.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x4 in ?Create@?$CStaticT@VCWindow@ATL@@@WTL@@QAEPAUHWND__@@PAU3@V_U_RECT@2@PBDKKV_U_MENUorID@2@PAX@Z at 0x1E
+outside 0x0133F37C property_complex_field_defs.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x4 in ?create_flags_check_box@@YAPAUHWND__@@PAU1@PAVfield_information@@PAUflags_definition@@@Z at 0x26D
+outside 0x0133F37C tag_information.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x4 in ??1CAtlWinModule@ATL@@QAE@XZ at 0x1
+outside 0x0133F380 animation_recorder_tool.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?DoModal@?$CSapienSimpleDialog@$00@@QAEHGV?$function@XAAVCWindow@ATL@@Uunusable@0detail@boost@@U3045@U3045@U3045@U3045@U3045@U3045@U3045@U3045@@boost@@0PAUHWND__@@@Z at 0x8E
+outside 0x0133F380 animation_recorder_tool.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?DoModal@?$CSimpleDialog@$0GE@$0A@@ATL@@QAEHPAUHWND__@@@Z at 0x1A
+outside 0x0133F380 animation_recorder_tool.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?ExecuteDlgInit@?$CDialogImplBaseT@VCWindow@ATL@@@ATL@@QAEHH@Z at 0xE
+outside 0x0133F380 animation_recorder_tool.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?OnInitDialog@CCinemaSaveDlg@@QAEJIIJAAH@Z at 0xA5
+outside 0x0133F380 animation_recorder_tool.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?OnInitDialog@CCinemaSaveDlg@@QAEJIIJAAH@Z at 0xE1
+outside 0x0133F380 animation_recorder_tool.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?save_current_animation@unit_input_recorder@@AAEXXZ at 0x7E
+outside 0x0133F380 camera_point_game_view_message_handler.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?handle_key_press@camera_point_game_view_message_handler@@AAE_NABUgame_view_message@@AAV?$block_interface_wrapper@Uscenario_cutscene_camera_point@@@@@Z at 0x129
+outside 0x0133F380 create_tool_implementation.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?DoModal@?$CDialogImpl@Vc_object_reset_z_dialog@@VCWindow@ATL@@@ATL@@QAEHPAUHWND__@@J@Z at 0x1A
+outside 0x0133F380 editor.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ??0?$CFileDialogImpl@VCFileDialog@WTL@@@WTL@@QAE@HPBD0K0PAUHWND__@@@Z at 0x86
+outside 0x0133F380 editor_ugly_startup_wtl.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?CreateEx@?$CMDIFrameWindowImpl@VCMainFrame@@VCMDIWindow@WTL@@V?$CWinTraits@$0GMPAAAA@$0EABAA@@ATL@@@WTL@@QAEPAUHWND__@@PAU3@V_U_RECT@2@KKPAX@Z at 0x3D
+outside 0x0133F380 editor_ugly_startup_wtl.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?CreateEx@?$CMDIFrameWindowImpl@VCMainFrame@@VCMDIWindow@WTL@@V?$CWinTraits@$0GMPAAAA@$0EABAA@@ATL@@@WTL@@QAEPAUHWND__@@PAU3@V_U_RECT@2@KKPAX@Z at 0x7A
+outside 0x0133F380 editor_ugly_startup_wtl.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?CreateEx@?$CMDIFrameWindowImpl@VCMainFrame@@VCMDIWindow@WTL@@V?$CWinTraits@$0GMPAAAA@$0EABAA@@ATL@@@WTL@@QAEPAUHWND__@@PAU3@V_U_RECT@2@KKPAX@Z at 0xB
+outside 0x0133F380 editor_ugly_startup_wtl.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?OnCreate@CChildFrame@@QAEJIIJAAH@Z at 0x7A
+outside 0x0133F380 editor_ugly_startup_wtl.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?OnCreate@CHierarchyMainFrame@@QAEJIIJAAH@Z at 0x5A
+outside 0x0133F380 editor_ugly_startup_wtl.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?OnCreate@CHierarchyMainFrame@@QAEJIIJAAH@Z at 0xEB
+outside 0x0133F380 editor_ugly_startup_wtl.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?OnCreate@CPropertyMainFrame@@QAEJIIJAAH@Z at 0x4F
+outside 0x0133F380 editor_ugly_startup_wtl.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?OnMenuSelect@?$CFrameWindowImplBase@VCMDIWindow@WTL@@V?$CWinTraits@$0FGMPAAAA@$0EA@@ATL@@@WTL@@QAEJIIJAAH@Z at 0xA5
+outside 0x0133F380 editor_ugly_startup_wtl.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?OnMenuSelect@?$CFrameWindowImplBase@VCMDIWindow@WTL@@V?$CWinTraits@$0GMPAAAA@$0EABAA@@ATL@@@WTL@@QAEJIIJAAH@Z at 0xA5
+outside 0x0133F380 editor_ugly_startup_wtl.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?OnToolTipTextA@?$CFrameWindowImplBase@VCMDIWindow@WTL@@V?$CWinTraits@$0FGMPAAAA@$0EA@@ATL@@@WTL@@QAEJHPAUtagNMHDR@@AAH@Z at 0x23
+outside 0x0133F380 editor_ugly_startup_wtl.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?OnToolTipTextA@?$CFrameWindowImplBase@VCMDIWindow@WTL@@V?$CWinTraits@$0GMPAAAA@$0EABAA@@ATL@@@WTL@@QAEJHPAUtagNMHDR@@AAH@Z at 0x23
+outside 0x0133F380 editor_ugly_startup_wtl.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?OnToolTipTextW@?$CFrameWindowImplBase@VCMDIWindow@WTL@@V?$CWinTraits@$0FGMPAAAA@$0EA@@ATL@@@WTL@@QAEJHPAUtagNMHDR@@AAH@Z at 0x28
+outside 0x0133F380 editor_ugly_startup_wtl.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?OnToolTipTextW@?$CFrameWindowImplBase@VCMDIWindow@WTL@@V?$CWinTraits@$0GMPAAAA@$0EABAA@@ATL@@@WTL@@QAEJHPAUtagNMHDR@@AAH@Z at 0x28
+outside 0x0133F380 editor_ugly_startup_wtl.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?Register@CFrameWndClassInfo@WTL@@QAEGPAP6GJPAUHWND__@@IIJ@Z@Z at 0x124
+outside 0x0133F380 editor_ugly_startup_wtl.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?Register@CFrameWndClassInfo@WTL@@QAEGPAP6GJPAUHWND__@@IIJ@Z@Z at 0x14A
+outside 0x0133F380 hierarchy_view.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?OnCreate@CTreelistviewView@@QAEJIIJAAH@Z at 0x146
+outside 0x0133F380 hierarchy_view.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?OnCreate@CTreelistviewView@@QAEJIIJAAH@Z at 0x168
+outside 0x0133F380 hierarchy_view.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?OnCreate@CTreelistviewView@@QAEJIIJAAH@Z at 0x186
+outside 0x0133F380 hierarchy_view.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?OnCreate@CTreelistviewView@@QAEJIIJAAH@Z at 0x1CA
+outside 0x0133F380 hierarchy_view.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?OnCreate@CTreelistviewView@@QAEJIIJAAH@Z at 0x1EB
+outside 0x0133F380 hierarchy_view.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?OnEditTypes@CTreelistviewView@@QAEJGGPAUHWND__@@AAH@Z at 0x2C
+outside 0x0133F380 ide_frame.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?AtlIsAlphaBitmapResource@WTL@@YA_NV_U_STRINGorID@1@@Z at 0x18
+outside 0x0133F380 ide_frame.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?AtlIsAlphaBitmapResource@WTL@@YA_NV_U_STRINGorID@1@@Z at 0x8
+outside 0x0133F380 ide_frame.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?Create@?$CMDIChildWindowImpl@VCChildFrame@@VCMDIWindow@WTL@@V?$CWinTraits@$0FGMPAAAA@$0EA@@ATL@@@WTL@@QAEPAUHWND__@@PAU3@V_U_RECT@2@PBDKKIPAX@Z at 0x23
+outside 0x0133F380 ide_frame.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?Create@?$CMDIChildWindowImpl@VCHierarchyMainFrame@@VCMDIWindow@WTL@@V?$CWinTraits@$0FGMPAAAA@$0EA@@ATL@@@WTL@@QAEPAUHWND__@@PAU3@V_U_RECT@2@PBDKKIPAX@Z at 0x23
+outside 0x0133F380 ide_frame.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?Create@?$CMDIChildWindowImpl@VCOptionsMainFrame@@VCMDIWindow@WTL@@V?$CWinTraits@$0FGMPAAAA@$0EA@@ATL@@@WTL@@QAEPAUHWND__@@PAU3@V_U_RECT@2@PBDKKIPAX@Z at 0x23
+outside 0x0133F380 ide_frame.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?Create@?$CMDIChildWindowImpl@VCOutputMainFrame@@VCMDIWindow@WTL@@V?$CWinTraits@$0FGMPAAAA@$0EA@@ATL@@@WTL@@QAEPAUHWND__@@PAU3@V_U_RECT@2@PBDKKIPAX@Z at 0x23
+outside 0x0133F380 ide_frame.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?Create@?$CMDIChildWindowImpl@VCPropertyMainFrame@@VCMDIWindow@WTL@@V?$CWinTraits@$0FGMPAAAA@$0EA@@ATL@@@WTL@@QAEPAUHWND__@@PAU3@V_U_RECT@2@PBDKKIPAX@Z at 0x23
+outside 0x0133F380 ide_frame.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?CreateEx@?$CMDIChildWindowImpl@VCChildFrame@@VCMDIWindow@WTL@@V?$CWinTraits@$0FGMPAAAA@$0EA@@ATL@@@WTL@@QAEPAUHWND__@@PAU3@V_U_RECT@2@PBDKKPAX@Z at 0x23
+outside 0x0133F380 ide_frame.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?CreateEx@?$CMDIChildWindowImpl@VCChildFrame@@VCMDIWindow@WTL@@V?$CWinTraits@$0FGMPAAAA@$0EA@@ATL@@@WTL@@QAEPAUHWND__@@PAU3@V_U_RECT@2@PBDKKPAX@Z at 0x72
+outside 0x0133F380 ide_frame.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?CreateEx@?$CMDIChildWindowImpl@VCHierarchyMainFrame@@VCMDIWindow@WTL@@V?$CWinTraits@$0FGMPAAAA@$0EA@@ATL@@@WTL@@QAEPAUHWND__@@PAU3@V_U_RECT@2@PBDKKPAX@Z at 0x23
+outside 0x0133F380 ide_frame.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?CreateEx@?$CMDIChildWindowImpl@VCHierarchyMainFrame@@VCMDIWindow@WTL@@V?$CWinTraits@$0FGMPAAAA@$0EA@@ATL@@@WTL@@QAEPAUHWND__@@PAU3@V_U_RECT@2@PBDKKPAX@Z at 0x72
+outside 0x0133F380 ide_frame.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?CreateEx@?$CMDIChildWindowImpl@VCOptionsMainFrame@@VCMDIWindow@WTL@@V?$CWinTraits@$0FGMPAAAA@$0EA@@ATL@@@WTL@@QAEPAUHWND__@@PAU3@V_U_RECT@2@PBDKKPAX@Z at 0x23
+outside 0x0133F380 ide_frame.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?CreateEx@?$CMDIChildWindowImpl@VCOptionsMainFrame@@VCMDIWindow@WTL@@V?$CWinTraits@$0FGMPAAAA@$0EA@@ATL@@@WTL@@QAEPAUHWND__@@PAU3@V_U_RECT@2@PBDKKPAX@Z at 0x72
+outside 0x0133F380 ide_frame.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?CreateEx@?$CMDIChildWindowImpl@VCOutputMainFrame@@VCMDIWindow@WTL@@V?$CWinTraits@$0FGMPAAAA@$0EA@@ATL@@@WTL@@QAEPAUHWND__@@PAU3@V_U_RECT@2@PBDKKPAX@Z at 0x23
+outside 0x0133F380 ide_frame.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?CreateEx@?$CMDIChildWindowImpl@VCOutputMainFrame@@VCMDIWindow@WTL@@V?$CWinTraits@$0FGMPAAAA@$0EA@@ATL@@@WTL@@QAEPAUHWND__@@PAU3@V_U_RECT@2@PBDKKPAX@Z at 0x72
+outside 0x0133F380 ide_frame.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?CreateEx@?$CMDIChildWindowImpl@VCPropertyMainFrame@@VCMDIWindow@WTL@@V?$CWinTraits@$0FGMPAAAA@$0EA@@ATL@@@WTL@@QAEPAUHWND__@@PAU3@V_U_RECT@2@PBDKKPAX@Z at 0x23
+outside 0x0133F380 ide_frame.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?CreateEx@?$CMDIChildWindowImpl@VCPropertyMainFrame@@VCMDIWindow@WTL@@V?$CWinTraits@$0FGMPAAAA@$0EA@@ATL@@@WTL@@QAEPAUHWND__@@PAU3@V_U_RECT@2@PBDKKPAX@Z at 0x72
+outside 0x0133F380 ide_frame.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?LoadBitmapA@?$CBitmapT@$00@WTL@@QAEPAUHBITMAP__@@V_U_STRINGorID@2@@Z at 0xB
+outside 0x0133F380 ide_frame.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?LoadMappedBitmap@?$CBitmapT@$00@WTL@@QAEPAUHBITMAP__@@IIPAU_COLORMAP@@H@Z at 0x17
+outside 0x0133F380 ide_frame.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?OnAppAbout@CMainFrame@@QAEJGGPAUHWND__@@AAH@Z at 0x39
+outside 0x0133F380 ide_frame.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?OnDropObjects@CMainFrame@@QAEJGGPAUHWND__@@AAH@Z at 0xCD
+outside 0x0133F380 ide_frame.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?OnScenarioSetActiveAi@CMainFrame@@QAEJGGPAUHWND__@@AAH@Z at 0xBA
+outside 0x0133F380 ide_frame.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?OnScenarioSplitAi@CMainFrame@@QAEJGGPAUHWND__@@AAH@Z at 0xBE
+outside 0x0133F380 ide_frame.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?OnSwitchBsp@CMainFrame@@QAEJGGPAUHWND__@@AAH@Z at 0x40
+outside 0x0133F380 ide_frame.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?OnXboxConnect@CMainFrame@@QAEJGGPAUHWND__@@AAH@Z at 0x101
+outside 0x0133F380 ide_frame.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?_LoadImagesHelper@?$CCommandBarCtrlImpl@VCMDICommandBarCtrl@WTL@@VCCommandBarCtrlBase@2@V?$CWinTraits@$0FGAAAAAA@$0A@@ATL@@@WTL@@QAEHV_U_STRINGorID@2@_NIPAU_COLORMAP@@H@Z at 0xD
+outside 0x0133F380 ide_frame.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?_LoadImagesHelper@?$CCommandBarCtrlImpl@VCMDICommandBarCtrl@WTL@@VCCommandBarCtrlBase@2@V?$CWinTraits@$0FGAAAAAA@$0A@@ATL@@@WTL@@QAEHV_U_STRINGorID@2@_NIPAU_COLORMAP@@H@Z at 0xD4
+outside 0x0133F380 options_view.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?SetDialog@COptionsView@@QAEXHPAVCMessageMap@ATL@@@Z at 0x44
+outside 0x0133F380 property_complex_field_defs.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?create_flags_check_box@@YAPAUHWND__@@PAU1@PAVfield_information@@PAUflags_definition@@@Z at 0x33A
+outside 0x0133F380 property_field_dialog.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?Create@CFieldDialog@@QAEPAUHWND__@@PAVfield_information@@PAU2@PAVproperty_view_interface@@@Z at 0x46
+outside 0x0133F380 property_view.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?OnCreate@CDialogScrollView@@QAEJIIJAAH@Z at 0x20
+outside 0x0133F380 type_list_dlg.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?Create@?$CDialogImpl@VCTypeListDlg@@VCWindow@ATL@@@ATL@@QAEPAUHWND__@@PAU3@J@Z at 0x22
+outside 0x0133F380 type_list_dlg.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x8 in ?Create@CTypeListDlg@@QAEPAUHWND__@@PAU2@J@Z at 0x22
+outside 0x0133F3E4 editor_ugly_startup_wtl.obj ?_AtlComModule@ATL@@3VCAtlComModule@1@A +0x8 in ?Init@CComModule@ATL@@QAEJPAU_ATL_OBJMAP_ENTRY30@2@PAUHINSTANCE__@@PBU_GUID@@@Z at 0x52
+outside 0x0133F3E4 editor_ugly_startup_wtl.obj ?_AtlComModule@ATL@@3VCAtlComModule@1@A +0x8 in ?Term@CComModule@ATL@@QAEXXZ at 0x35
+outside 0x0133F3E8 editor_ugly_startup_wtl.obj ?_AtlComModule@ATL@@3VCAtlComModule@1@A +0xC in ?Init@CComModule@ATL@@QAEJPAU_ATL_OBJMAP_ENTRY30@2@PAUHINSTANCE__@@PBU_GUID@@@Z at 0x58
+outside 0x0133F3E8 editor_ugly_startup_wtl.obj ?_AtlComModule@ATL@@3VCAtlComModule@1@A +0xC in ?Init@CComModule@ATL@@QAEJPAU_ATL_OBJMAP_ENTRY30@2@PAUHINSTANCE__@@PBU_GUID@@@Z at 0x6C
+outside 0x0133F3E8 editor_ugly_startup_wtl.obj ?_AtlComModule@ATL@@3VCAtlComModule@1@A +0xC in ?Term@CComModule@ATL@@QAEXXZ at 0x3B
+outside 0x0133F3E8 editor_ugly_startup_wtl.obj ?_AtlComModule@ATL@@3VCAtlComModule@1@A +0xC in ?Term@CComModule@ATL@@QAEXXZ at 0x4D
+outside 0x0133F49C recorded_animation_compress.obj ?_Fpz@std@@3_JA +0x4 in ?seekoff@?$basic_filebuf@DU?$char_traits@D@std@@@std@@MAE?AV?$fpos@H@2@JHH@Z at 0x122
+outside 0x0133F49C recorded_animation_compress.obj ?_Fpz@std@@3_JA +0x4 in ?seekoff@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MAE?AV?$fpos@H@2@JHH@Z at 0x19
+outside 0x0133F49C recorded_animation_compress.obj ?_Fpz@std@@3_JA +0x4 in ?seekpos@?$basic_filebuf@DU?$char_traits@D@std@@@std@@MAE?AV?$fpos@H@2@V32@H@Z at 0xD4
+outside 0x0133F49C recorded_animation_compress.obj ?_Fpz@std@@3_JA +0x4 in ?seekpos@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MAE?AV?$fpos@H@2@V32@H@Z at 0x19
+constant 0x00B400B4 network_configuration.obj
+constant 0x00BFFDEE render_layers.obj
+constant 0x00C0C0C0 editor_ugly_startup_wtl.obj
+constant 0x00CC0020 editor_ugly_startup_wtl.obj
+constant 0x00CC0020 structure_paint_game_view_message_handler.obj
+constant 0x00CC0020 upload_debug.obj
+constant 0x00EE0086 editor_ugly_startup_wtl.obj
+constant 0x00FF4060 rasterizer_dx8_main.obj
+constant 0x0100030C screen_pause_game.obj
+constant 0x0100030C tag_files.obj
+constant 0x0100030C user_interface.obj
+constant 0x0100030C user_interface_text.obj
+constant 0x01000310 tag_files.obj
+constant 0x01000310 user_interface.obj
+constant 0x01000310 user_interface_text.obj
+constant 0x01290000 tif_dir.obj

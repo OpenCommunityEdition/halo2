@@ -867,59 +867,65 @@ public:
 	{
 		long policy = NONE;
 
-		if (address && parent_view_)
+		if (address)
 		{
-			bit_vector const &selected_items = parent_view_->get_selected_items();
+			property_view_interface *view = parent_view_;
 
-			if (selected_items.first_set_flag() != NONE)
+			if (view)
 			{
-				tag_block_interface *block = parent_view_->get_block_interface();
+				bit_vector const &selected_items = view->get_selected_items();
 
-				if (block->get_definition() == &scenario_scenery_block)
+				if (selected_items.first_set_flag() != NONE)
 				{
-					tag_block_interface *palette = block->resolve_block_reference(&scenario_scenery_palette_block);
+					tag_block_interface *block = parent_view_->get_block_interface();
 
+					if (block->get_definition() == &scenario_scenery_block)
 					{
-						long palette_count = palette->count();
-						bit_vector palette_indices(palette_count);
-						long index;
+						tag_block_interface *palette = block->resolve_block_reference(&scenario_scenery_palette_block);
 
-						for (index = selected_items.first_set_flag(); index != NONE; index = selected_items.next_set_flag(index))
 						{
-							short palette_index = ((s_scenario_object const *)block->get_element(index))->header.palette_entry_index;
+							long palette_count = palette->count();
+							bit_vector palette_indices(palette_count);
+							long index;
 
-							if (IN_RANGE(palette_index, 0, palette_count - 1))
+							for (index = selected_items.first_set_flag(); index != NONE; index = selected_items.next_set_flag(index))
 							{
-								palette_indices.set_flag(palette_index, true);
+								short palette_index = ((s_scenario_object const *)block->get_element(index))->header.palette_entry_index;
+
+								if (IN_RANGE(palette_index, 0, palette_count - 1))
+								{
+									palette_indices.set_flag(palette_index, true);
+								}
+							}
+
+							for (index = palette_indices.first_set_flag(); index != NONE; index = palette_indices.next_set_flag(index))
+							{
+								tag_reference const *reference = (tag_reference const *)palette->get_element(index);
+								long scenery_index = reference->index;
+
+								if (scenery_index != NONE)
+								{
+									scenery_definition const *definition = (scenery_definition const *)tag_get(SCENERY_DEFINITION_TAG, scenery_index);
+
+									if (policy == NONE)
+									{
+										policy = definition->scenery.pathfinding_policy;
+									}
+									else if (policy != definition->scenery.pathfinding_policy)
+									{
+										policy = NONE;
+										break;
+									}
+								}
 							}
 						}
 
-						for (index = palette_indices.first_set_flag(); index != NONE; index = palette_indices.next_set_flag(index))
+						if (policy != NONE && IN_RANGE(policy, 0, scenery_pathfinding_policy_enum.count - 1))
 						{
-							long scenery_index = ((tag_reference const *)palette->get_element(index))->index;
+							::SetWindowText(GetDlgItem(IDC_STRING_EDIT), scenery_pathfinding_policy_enum.strings[policy]);
 
-							if (scenery_index != NONE)
-							{
-								scenery_definition const *definition = (scenery_definition const *)tag_get(SCENERY_DEFINITION_TAG, scenery_index);
-
-								if (policy == NONE)
-								{
-									policy = definition->scenery.pathfinding_policy;
-								}
-								else if (policy != definition->scenery.pathfinding_policy)
-								{
-									policy = NONE;
-									break;
-								}
-							}
+							return;
 						}
-					}
-
-					if (policy != NONE && IN_RANGE(policy, 0, scenery_pathfinding_policy_enum.count - 1))
-					{
-						::SetWindowText(GetDlgItem(IDC_STRING_EDIT), scenery_pathfinding_policy_enum.strings[policy]);
-
-						return;
 					}
 				}
 			}

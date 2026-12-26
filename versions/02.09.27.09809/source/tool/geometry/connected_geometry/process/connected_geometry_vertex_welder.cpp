@@ -105,8 +105,12 @@ void connected_vertex_welder::weld_vertices(void)
 
 						for (long texcoord_index = 0; texcoord_index < MAXIMUM_TEXCOORDS_PER_CONNECTED_VERTEX; texcoord_index++)
 						{
-							real u_delta = fabs(vertex2->texcoords[texcoord_index].u - vertex->texcoords[texcoord_index].u);
-							real v_delta = fabs(vertex2->texcoords[texcoord_index].v - vertex->texcoords[texcoord_index].v);
+							real u_delta = vertex2->texcoords[texcoord_index].u - vertex->texcoords[texcoord_index].u;
+							real v_delta = vertex2->texcoords[texcoord_index].v - vertex->texcoords[texcoord_index].v;
+
+							u_delta = fabs(u_delta);
+							v_delta = fabs(v_delta);
+
 							real texcoord_delta = MAX(u_delta, v_delta);
 
 							texcoord_deltas[texcoord_index] = texcoord_delta;

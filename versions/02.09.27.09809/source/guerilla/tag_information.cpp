@@ -1479,7 +1479,7 @@ bool tag_information::create_tag_fields_recursive(block_information *parent_fiel
 		if (parent_field && field_info->is_block_name())
 		{
 			parent_field->block_name_field = field_info;
-			parent_field->m_block_name_uses_block_index = parent_field->m_block_name_uses_block_index ||
+			parent_field->m_block_name_uses_block_index = parent_field->block_name_uses_block_index() ||
 				field_info->field->type == _field_char_block_index || field_info->field->type == _field_custom_char_block_index ||
 				field_info->field->type == _field_short_block_index || field_info->field->type == _field_custom_short_block_index ||
 				field_info->field->type == _field_long_block_index || field_info->field->type == _field_custom_long_block_index;

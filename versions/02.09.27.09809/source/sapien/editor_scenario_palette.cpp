@@ -14,17 +14,37 @@
 #include "toolbox/array_helpers.h"
 #include "toolbox/tag_helpers.h"
 
+#include <map>
+
 /* ---------- constants */
 
 #define THIS_FILE ".\\editor_scenario_palette.cpp"
 
 /* ---------- prototypes */
 
+__int64 editor_get_max_element_size(tag_block_definition const *definition);
 void tag_block_references_iterate(long tag_index, tag_block *referenced_block, void (*proc)(tag_field const *field, void *address, tag_block *referenced_block, long tag_index, void *context), void *context);
 
 static void count_block_element_reference(tag_field const *field, void *address, tag_block *referenced_block, long tag_index, void *context);
 
+/* ---------- globals */
+
+static std::map<tag_block_definition const *, __int64> max_element_sizes;
+
 /* ---------- code */
+
+void editor_reorder_block_elements(long tag_index, tag_block *block, long const *old_index_to_new_index_map, long count)
+{
+	e_object_type object_type;
+
+	tag_block_indexes_adjust(tag_index, block, (long *)old_index_to_new_index_map, count);
+	object_type = object_type_from_block(block);
+
+	if (object_type != NONE)
+	{
+		object_placement_reindex_scenario_datums(object_type, (long *)old_index_to_new_index_map, count);
+	}
+}
 
 void editor_delete_block_elements(long tag_index, tag_block *block, bit_vector const &deleted_items)
 {
@@ -70,4 +90,16 @@ void editor_get_block_element_references(long tag_index, tag_block *block, dynam
 	out_block_element_references->resize(block->count);
 	std::fill(out_block_element_references->begin(), out_block_element_references->end(), 0);
 	tag_block_references_iterate(tag_index, block, count_block_element_reference, out_block_element_references);
+}
+
+__int64 editor_get_max_element_size(tag_block_definition const *definition)
+{
+	__int64 &size = max_element_sizes[definition];
+
+	if (!size)
+	{
+		size = tag_block_get_max_element_size(definition);
+	}
+
+	return size;
 }

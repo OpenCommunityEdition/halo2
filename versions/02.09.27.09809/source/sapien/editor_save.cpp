@@ -24,12 +24,10 @@ bool editor_save_loaded_tag(long tag_index);
 bool editor_save_scenario_resources(long scenario_index, bool split, bool save, bool save_as);
 bool editor_save_tag_scenario(bool save_as);
 void editor_registry_forget_recent_tags(void);
-__int64 editor_get_max_element_size(tag_block_definition const *definition);
 
 /* ---------- globals */
 
 static std::set<c_tag_description> modified_tags;
-static std::map<tag_block_definition const *, __int64> max_element_sizes;
 
 /* ---------- code */
 
@@ -278,29 +276,4 @@ bool editor_save(void)
 bool editor_save_as(void)
 {
 	return editor_save_tag_as(editor_get_current_tag_index());
-}
-
-void editor_reorder_block_elements(long tag_index, tag_block *block, long const *old_index_to_new_index_map, long count)
-{
-	e_object_type object_type;
-
-	tag_block_indexes_adjust(tag_index, block, (long *)old_index_to_new_index_map, count);
-	object_type = object_type_from_block(block);
-
-	if (object_type != NONE)
-	{
-		object_placement_reindex_scenario_datums(object_type, (long *)old_index_to_new_index_map, count);
-	}
-}
-
-__int64 editor_get_max_element_size(tag_block_definition const *definition)
-{
-	__int64 &size = max_element_sizes[definition];
-
-	if (!size)
-	{
-		size = tag_block_get_max_element_size(definition);
-	}
-
-	return size;
 }

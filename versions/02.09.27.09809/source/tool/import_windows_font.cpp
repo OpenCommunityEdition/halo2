@@ -918,7 +918,7 @@ static bool import_font(char const *file_name, char const *option)
 	LOGFONTW log_font = { 0 };
 	CHOOSEFONTW choose_english_font = { 0 };
 	LOGFONTW english_log_font = { 0 };
-	long point_size = 0;
+	long point_size;
 	long line_height = 0;
 	long weight = FW_NORMAL;
 	bool italic = false;

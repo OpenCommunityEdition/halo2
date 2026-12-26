@@ -1353,170 +1353,173 @@ void reimport_model_animations(char **arguments)
 	unsigned long error_code;
 
 	file_reference_create_from_path(&report_file, "reimport_result.txt", false);
-	if (file_create(&report_file) && file_open(&report_file, FLAG(_permission_write_bit), &error_code))
+	if (file_create(&report_file))
 	{
-		source_control_initialize();
-		if (source_control_connect(true))
+		if (file_open(&report_file, FLAG(_permission_write_bit), &error_code))
 		{
-			void *tag_file_index;
-
-			source_control_get_latest_file("c:\\halo2\\tags\\....model_animation_graph");
-			tag_file_index = tag_file_index_build(NULL, NULL, NULL, false);
-			if (tag_file_index)
+			source_control_initialize();
+			if (source_control_connect(true))
 			{
-				tag_file_index_iterator iterator;
-				tag_file_index_file file;
+				void *tag_file_index;
 
-				tag_file_index_iterator_new(&iterator, tag_file_index, MODEL_ANIMATION_GRAPH_TAG, NULL, false);
-				while (tag_file_index_iterator_next(&iterator, &file))
+				source_control_get_latest_file("c:\\halo2\\tags\\....model_animation_graph");
+				tag_file_index = tag_file_index_build(NULL, NULL, NULL, false);
+				if (tag_file_index)
 				{
-					s_file_reference tag_file;
-					char tag_path[256];
+					tag_file_index_iterator iterator;
+					tag_file_index_file file;
 
-					if (tag_file_get_file_reference(&tag_file, file.group_tag, file.name))
+					tag_file_index_iterator_new(&iterator, tag_file_index, MODEL_ANIMATION_GRAPH_TAG, NULL, false);
+					while (tag_file_index_iterator_next(&iterator, &file))
 					{
-						error(_error_silent, " ");
-						error(_error_silent, "PROCESSING : %s", file.name);
-						error(_error_silent, "-----------------------------------------------------------------------");
-						file_printf(&report_file, "\r\n");
-						file_printf(&report_file, "PROCESSING : %s... ", file.name);
+						s_file_reference tag_file;
+						char tag_path[256];
 
-						file_reference_get_fullpath(&tag_file, tag_path);
-						if (source_control_checkout_file(tag_path))
+						if (tag_file_get_file_reference(&tag_file, file.group_tag, file.name))
 						{
-							char tag_directory[256];
-							char data_directory[256];
-							char animation_files[256];
-							char render_files[256];
-							char character_render_files[256];
-							char weapon_directory[256];
-							char hands_directory[256];
-							char character_directory[256];
-							bool success;
+							error(_error_silent, " ");
+							error(_error_silent, "PROCESSING : %s", file.name);
+							error(_error_silent, "-----------------------------------------------------------------------");
+							file_printf(&report_file, "\r\n");
+							file_printf(&report_file, "PROCESSING : %s... ", file.name);
 
-							csmemset(tag_directory, 0, sizeof(tag_directory));
-							csmemset(data_directory, 0, sizeof(data_directory));
-							csmemset(animation_files, 0, sizeof(animation_files));
-							csmemset(render_files, 0, sizeof(render_files));
-							csmemset(character_render_files, 0, sizeof(character_render_files));
-							csmemset(weapon_directory, 0, sizeof(weapon_directory));
-							csmemset(hands_directory, 0, sizeof(hands_directory));
-							csmemset(character_directory, 0, sizeof(character_directory));
-
-							/* without "tags\" and "data\" in front */
-							file_reference_get_name(&tag_file, FLAG(_name_directory_bit), tag_directory);
-							csnzprintf(data_directory, sizeof(data_directory), "data\\%s", &tag_directory[5]);
-							csnzprintf(animation_files, sizeof(animation_files), "c:\\halo2\\%s\\animations\\*.*", data_directory);
-
+							file_reference_get_fullpath(&tag_file, tag_path);
+							if (source_control_checkout_file(tag_path))
 							{
-								c_model_animation_importer importer;
+								char tag_directory[256];
+								char data_directory[256];
+								char animation_files[256];
+								char render_files[256];
+								char character_render_files[256];
+								char weapon_directory[256];
+								char hands_directory[256];
+								char character_directory[256];
+								bool success;
 
-								if (strstr(tag_path, "\\fp\\"))
+								csmemset(tag_directory, 0, sizeof(tag_directory));
+								csmemset(data_directory, 0, sizeof(data_directory));
+								csmemset(animation_files, 0, sizeof(animation_files));
+								csmemset(render_files, 0, sizeof(render_files));
+								csmemset(character_render_files, 0, sizeof(character_render_files));
+								csmemset(weapon_directory, 0, sizeof(weapon_directory));
+								csmemset(hands_directory, 0, sizeof(hands_directory));
+								csmemset(character_directory, 0, sizeof(character_directory));
+
+								/* without "tags\" and "data\" in front */
+								file_reference_get_name(&tag_file, FLAG(_name_directory_bit), tag_directory);
+								csnzprintf(data_directory, sizeof(data_directory), "data\\%s", &tag_directory[5]);
+								csnzprintf(animation_files, sizeof(animation_files), "c:\\halo2\\%s\\animations\\*.*", data_directory);
+
 								{
-									char *weapon_name;
-									char *character_name;
-									char *first_person_name;
+									c_model_animation_importer importer;
 
-									csmemcpy(render_files, data_directory, sizeof(render_files));
-									csmemcpy(character_render_files, data_directory, sizeof(character_render_files));
-									csmemcpy(weapon_directory, data_directory, sizeof(weapon_directory));
-									csmemcpy(hands_directory, data_directory, sizeof(hands_directory));
-									csmemcpy(character_directory, data_directory, sizeof(character_directory));
-
-									/* objects\characters\masterchief\fp\weapons\rifle\fp_battle_rifle: the weapon is in objects\weapons\rifle\battle_rifle */
-									weapon_name = strstr(data_directory, "\\weapons\\");
-									character_name = strstr(character_directory, "\\characters\\");
-									if (weapon_name && character_name)
+									if (strstr(tag_path, "\\fp\\"))
 									{
-										long character_offset = character_name - character_directory;
+										char *weapon_name;
+										char *character_name;
+										char *first_person_name;
 
-										csnzprintf(&character_directory[character_offset], sizeof(character_directory) - character_offset, "%s", weapon_name);
-										first_person_name = strstr(character_directory, "fp_");
+										csmemcpy(render_files, data_directory, sizeof(render_files));
+										csmemcpy(character_render_files, data_directory, sizeof(character_render_files));
+										csmemcpy(weapon_directory, data_directory, sizeof(weapon_directory));
+										csmemcpy(hands_directory, data_directory, sizeof(hands_directory));
+										csmemcpy(character_directory, data_directory, sizeof(character_directory));
+
+										/* objects\characters\masterchief\fp\weapons\rifle\fp_battle_rifle: the weapon is in objects\weapons\rifle\battle_rifle */
+										weapon_name = strstr(data_directory, "\\weapons\\");
+										character_name = strstr(character_directory, "\\characters\\");
+										if (weapon_name && character_name)
+										{
+											long character_offset = character_name - character_directory;
+
+											csnzprintf(&character_directory[character_offset], sizeof(character_directory) - character_offset, "%s", weapon_name);
+											first_person_name = strstr(character_directory, "fp_");
+											if (first_person_name)
+											{
+												char name[256];
+												char rest[256];
+												long offset = first_person_name - character_directory;
+												long name_length = sizeof(character_directory) - offset;
+												char *name_end = strstr(first_person_name, "\\");
+
+												if (name_end)
+												{
+													name_length = name_end - first_person_name;
+												}
+												csnzprintf(name, name_length, first_person_name);
+												csnzprintf(rest, sizeof(rest), first_person_name);
+												csnzprintf(first_person_name, sizeof(character_directory) - offset, "%s\\%s", &name[3], rest);
+											}
+											csnzprintf(character_render_files, sizeof(character_render_files), "c:\\halo2\\%s\\render\\*.*", character_directory);
+										}
+
+										first_person_name = strstr(hands_directory, "\\fp\\");
 										if (first_person_name)
 										{
-											char name[256];
-											char rest[256];
-											long offset = first_person_name - character_directory;
-											long name_length = sizeof(character_directory) - offset;
-											char *name_end = strstr(first_person_name, "\\");
+											long hands_offset = first_person_name - hands_directory;
 
-											if (name_end)
-											{
-												name_length = name_end - first_person_name;
-											}
-											csnzprintf(name, name_length, first_person_name);
-											csnzprintf(rest, sizeof(rest), first_person_name);
-											csnzprintf(first_person_name, sizeof(character_directory) - offset, "%s\\%s", &name[3], rest);
+											csnzprintf(&hands_directory[hands_offset], sizeof(hands_directory) - hands_offset, "\\fp");
+											csnzprintf(render_files, sizeof(render_files), "c:\\halo2\\%s\\render\\*.*", hands_directory);
 										}
-										csnzprintf(character_render_files, sizeof(character_render_files), "c:\\halo2\\%s\\render\\*.*", character_directory);
-									}
 
-									first_person_name = strstr(hands_directory, "\\fp\\");
-									if (first_person_name)
+										if (render_files[0])
+										{
+											source_control_update_file(render_files);
+										}
+										if (character_render_files[0])
+										{
+											source_control_update_file(character_render_files);
+										}
+										if (animation_files[0])
+										{
+											source_control_update_file(animation_files);
+										}
+
+										success = importer.import(&weapon_directory[5], &hands_directory[5], &character_directory[5], FLAG(_import_animations_first_person_bit));
+									}
+									else
 									{
-										long hands_offset = first_person_name - hands_directory;
+										s_file_reference directory;
+										s_file_reference render_directory;
 
-										csnzprintf(&hands_directory[hands_offset], sizeof(hands_directory) - hands_offset, "\\fp");
-										csnzprintf(render_files, sizeof(render_files), "c:\\halo2\\%s\\render\\*.*", hands_directory);
+										file_reference_create_from_path(&directory, data_directory, true);
+										find_render_directory(&directory, &render_directory, true);
+										if (animation_files[0])
+										{
+											source_control_update_file(animation_files);
+										}
+
+										success = importer.import(&data_directory[5], NULL, NULL, 0);
 									}
 
-									if (render_files[0])
+									if (success)
 									{
-										source_control_update_file(render_files);
+										file_printf(&report_file, "success\r\n");
 									}
-									if (character_render_files[0])
+									else
 									{
-										source_control_update_file(character_render_files);
+										file_printf(&report_file, "*FAILED*\r\n");
+										source_control_undo_checkout_file(tag_path);
 									}
-									if (animation_files[0])
+
+									if (importer.get_report()->count > 0)
 									{
-										source_control_update_file(animation_files);
+										file_printf(&report_file, "-- REPORT ---------------------------------------------------------------\r\n");
+										file_printf(&report_file, importer.get_report()->elements);
+										file_printf(&report_file, "\r\n");
+										file_printf(&report_file, "-------------------------------------------------------------------------\r\n");
 									}
-
-									success = importer.import(&weapon_directory[5], &hands_directory[5], &character_directory[5], FLAG(_import_animations_first_person_bit));
-								}
-								else
-								{
-									s_file_reference directory;
-									s_file_reference render_directory;
-
-									file_reference_create_from_path(&directory, data_directory, true);
-									find_render_directory(&directory, &render_directory, true);
-									if (animation_files[0])
-									{
-										source_control_update_file(animation_files);
-									}
-
-									success = importer.import(&data_directory[5], NULL, NULL, 0);
-								}
-
-								if (success)
-								{
-									file_printf(&report_file, "success\r\n");
-								}
-								else
-								{
-									file_printf(&report_file, "*FAILED*\r\n");
-									source_control_undo_checkout_file(tag_path);
-								}
-
-								if (importer.get_report()->count > 0)
-								{
-									file_printf(&report_file, "-- REPORT ---------------------------------------------------------------\r\n");
-									file_printf(&report_file, importer.get_report()->elements);
-									file_printf(&report_file, "\r\n");
-									file_printf(&report_file, "-------------------------------------------------------------------------\r\n");
 								}
 							}
 						}
 					}
 				}
+
+				source_control_connect(false);
 			}
 
-			source_control_connect(false);
+			source_control_dispose();
 		}
-
-		source_control_dispose();
 		file_close(&report_file);
 	}
 }

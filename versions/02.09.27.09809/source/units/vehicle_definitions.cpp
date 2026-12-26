@@ -207,6 +207,53 @@ void vehicle_definition_fixup(long vehicle_definition_index)
 }
 
 #ifdef TAG_BUILD
+GLOBAL_TAG_ENUM(vehicle_export_functions, 43)
+{
+	"speed_absolute",
+	"speed_forward",
+	"speed_backward",
+	"slide_absolute",
+	"slide_left",
+	"slide_right",
+	"speed_slide_maximum",
+	"turn_absolute",
+	"turn_left",
+	"turn_right",
+	"jump",
+	"boost",
+	"velocity_air",
+	"velocity_water",
+	"velocity_ground",
+	"velocity_forward",
+	"velocity_left",
+	"velocity_up",
+	"left_tread_position",
+	"right_tread_position",
+	"left_tread_velocity",
+	"right_tread_velocity",
+	"front_left_tire_position",
+	"front_right_tire_position",
+	"back_left_tire_position",
+	"back_right_tire_position",
+	"front_left_tire_velocity",
+	"front_right_tire_velocity",
+	"back_left_tire_velocity",
+	"back_right_tire_velocity",
+	"wingtip_contrail",
+	"thrust",
+	"hover",
+	"engine_power",
+	"engine_hack",
+	"engine_rpm",
+	"wingtip_contrail_new",
+	"mean_antigrav",
+	"phantom_power",
+	"phantom_speed",
+	"phantom_on",
+	"emitting",
+	"tread_grind"
+};
+
 /* ---------- private code */
 
 static char *vehicle_gear_format(long tag_index, tag_block *block, long gear_index, char *string, long string_size)

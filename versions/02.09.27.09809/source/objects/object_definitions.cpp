@@ -295,6 +295,40 @@ TAG_GROUP(object, OBJECT_DEFINITION_TAG, 1, sizeof(struct _object_definition), F
 	FIELD_TERMINATOR
 };
 
+GLOBAL_TAG_ENUM(object_export_functions, 30)
+{
+	"zero",
+	"one",
+	"current_body_damage",
+	"current_shield_damage",
+	"body_vitality",
+	"shield_vitality",
+	"shield_depleted",
+	"random_constant",
+	"alive",
+	"compass",
+	"variant",
+	"emblem_foreground_index",
+	"emblem_background_index",
+	"emblem_toggle_foreground",
+	"emblem_foreground_map_scale_x",
+	"emblem_background_map_scale_x",
+	"emblem_active",
+	"object_overshield_amount",
+	"electrical_power",
+	"all_quiet",
+	"time_hours",
+	"time_minutes",
+	"time_seconds",
+	"morse_code",
+	"holiday",
+	"flashlights allowed",
+	"scripted_object_function_a",
+	"scripted_object_function_b",
+	"scripted_object_function_c",
+	"scripted_object_function_d"
+};
+
 /* ---------- code */
 
 static void object_function_initialize(s_object_function_definition *function)

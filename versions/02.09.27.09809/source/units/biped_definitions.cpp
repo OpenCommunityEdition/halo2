@@ -154,6 +154,12 @@ static TAG_BLOCK_WITH_FIELD_SETS(biped_block, "biped", 1, biped_block_field_sets
 
 TAG_GROUP_WITH_BLOCK(biped, BIPED_DEFINITION_TAG, 3, FLAG(_tag_group_is_game_critical_bit) | FLAG(_tag_group_can_be_reloaded_bit), UNIT_DEFINITION_TAG, biped_postprocess, biped_block);
 
+GLOBAL_TAG_ENUM(biped_export_functions, 2)
+{
+	"flying_speed",
+	"flight"
+};
+
 /* ---------- private code */
 
 static char *format_biped_contact_point(long tag_index, tag_block *block, long contact_point_index, char *string, long string_size)

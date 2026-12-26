@@ -676,6 +676,27 @@ unit_seat *unit_definition_find_seat(unit_definition *definition, string_id seat
 
 #ifdef TAG_BUILD
 
+GLOBAL_TAG_ENUM(unit_export_functions, 17)
+{
+	"driver_seat_power",
+	"gunner_seat_power",
+	"aiming_change",
+	"horizontal_aiming_change",
+	"mouth_aperture",
+	"integrated_light_power",
+	"can_blink",
+	"driver_seat_occupied",
+	"gunner_seat_occupied",
+	"crouch",
+	"barrel_spin",
+	"weapon_illumination",
+	"active_camouflage",
+	"boost",
+	"unit_open",
+	"unit_closed",
+	"vertical_thrust"
+};
+
 /* ---------- private code */
 
 static char *format_unit_hud_reference(long tag_index, tag_block *block, long hud_index, char *string, long string_size)

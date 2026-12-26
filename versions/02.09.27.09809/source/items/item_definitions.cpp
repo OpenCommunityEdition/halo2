@@ -33,6 +33,28 @@ TAG_FLAGS(item_flags, k_item_definition_flags_count)
 	"unaffected by gravity"
 };
 
+/* no field uses it */
+static tag_field item_detonation_damage_fields_v1[] =
+{
+	FIELD_TERMINATOR
+};
+
+static tag_field item_detonation_damage_fields_v2[] =
+{
+	{ _field_tag_reference, "detonation damage effect", &global_damage_reference },
+	FIELD_TERMINATOR
+};
+
+static tag_field_set item_detonation_damage_struct_block_field_sets[2] =
+{
+	TAG_FIELD_SET(item_detonation_damage_fields_v1, 0, NULL, 0),
+	TAG_FIELD_SET(item_detonation_damage_fields_v2, 0, NULL, sizeof(struct tag_reference))
+};
+
+static TAG_BLOCK_DEFINITION(item_detonation_damage_struct_block, "item_detonation_damage_struct", 1, item_detonation_damage_struct_block_field_sets, NULL, NULL, NULL, NULL, NULL);
+
+static tag_struct_definition item_detonation_damage_struct = { "item_detonation_damage_struct", 'masd', "", &item_detonation_damage_struct_block };
+
 TAG_BLOCK(predicted_bitmaps_block, 8, sizeof(struct tag_reference), NULL, NULL, NULL)
 {
 	{ _field_tag_reference, "bitmap", &global_bitmap_reference },
@@ -67,6 +89,27 @@ TAG_GROUP(item, ITEM_DEFINITION_TAG, 2, sizeof(struct _item_definition), FLAG(_t
 	{ _field_real_bounds, "detonation delay:seconds" },
 	{ _field_tag_reference, "detonating effect", &global_effect_reference },
 	{ _field_tag_reference, "detonation effect", &global_effect_reference },
+	FIELD_TERMINATOR
+};
+
+TAG_REFERENCE_DEFINITION(global_item_reference, ITEM_DEFINITION_TAG);
+
+TAG_BLOCK(item_permutation, 32, sizeof(struct item_permutation_definition), NULL, NULL, NULL)
+{
+	FIELD_USELESS_PAD(32),
+	{ _field_real, "weight#relatively how likely this item will be chosen" },
+	{ _field_tag_reference, "item^#which item to ", &global_item_reference },
+	{ _field_string_id, "variant name" },
+	FIELD_USELESS_PAD(28),
+	FIELD_TERMINATOR
+};
+
+TAG_GROUP(item_collection, ITEM_COLLECTION_DEFINITION_TAG, 0, sizeof(struct item_collection_definition), FLAG(_tag_group_is_game_critical_bit) | FLAG(_tag_group_can_be_reloaded_bit), NONE, NULL)
+{
+	{ _field_block, "item permutations", &item_permutation },
+	{ _field_short_integer, "spawn time (in seconds, 0 = default)" },
+	FIELD_PAD(2),
+	FIELD_USELESS_PAD(76),
 	FIELD_TERMINATOR
 };
 

@@ -1553,7 +1553,7 @@ static bool sound_permutation_postprocess(long sound_definition_index, s_cache_f
 					s_sound_permutation_chunk *chunk = TAG_BLOCK_GET_ELEMENT(&permutation->chunks, first_chunk_index + chunk_index, s_sound_permutation_chunk);
 
 					chunk->set_sample_size(chunk_index != chunk_count - 1 ? chunk_size : part_size - chunk_index * chunk_size);
-					chunk->clear_flags();
+					chunk->set_flags(0);
 					chunk->file_offset = raw_info->samples.stream_position + previous_byte_offset + chunk_index * chunk_size;
 					chunk->cache_block_index = NONE;
 				}

@@ -1165,12 +1165,12 @@ static bool build_decal_vertices(
 	bool upright)
 {
 	bool success = false;
+	collision_result collision;
 
 	if (width > 0.0f && height > 0.0f)
 	{
 		real_point3d test_point;
 		real_vector3d test_vector;
-		collision_result collision;
 
 		point_from_line3d(position, up, 0.1f, &test_point);
 		scale_vector3d(up, -1.0f, &test_vector);
@@ -1183,18 +1183,17 @@ static bool build_decal_vertices(
 			real sine;
 			real cosine;
 
-			matrix.scale = 1.0f;
 			matrix.up = collision.plane.n;
 
-			if (upright)
+			if (!upright)
 			{
-				direction = *global_up3d;
-				/* only leans a little */
-				rotation = (rotation - k_pi - k_2pi / 30.0f) * 0.125f + k_half_pi;
+				perpendicular3d(&matrix.up, &direction);
 			}
 			else
 			{
-				perpendicular3d(&matrix.up, &direction);
+				/* only leans a little */
+				direction = *global_up3d;
+				rotation = (rotation - k_half_circle - k_full_circle / 30.0f) * 0.125f + k_quarter_circle;
 			}
 
 			sine = sin(rotation);
@@ -1211,13 +1210,17 @@ static bool build_decal_vertices(
 			matrix.left.k = side.k * cosine - direction.k * sine;
 			point_from_line3d(&collision.point, &collision.plane.n, 0.001f, &matrix.position);
 
-			for (long vertex_index = 0; vertex_index < NUMBEROF(k_decal_corners); vertex_index++, vertices++)
+			matrix.scale = 1.0f;
+
+			for (long vertex_index = 0; vertex_index < 4; vertex_index++, vertices++)
 			{
 				real_point3d const *corner = &k_decal_corners[vertex_index];
 				real_point3d point = *corner;
 
-				point.x = (point.x - origin->x) * width;
-				point.y = (point.y - origin->y) * height;
+				point.x -= origin->x;
+				point.y -= origin->y;
+				point.x *= width;
+				point.y *= height;
 
 				matrix4x3_transform_point(&matrix, &point, &vertices->position);
 				vertices->texcoord0.x = corner->x > 0.0f ? texture_bounds->x0 : texture_bounds->x1;
@@ -1519,7 +1522,7 @@ void c_decorator_placement_definition::build_cache_block(
 													position.y += cell_y * k_decorator_block_size;
 													position.z += cell_z * k_decorator_block_size;
 
-													real rotation = decompress_rotation(placement.compressed_rotation) * k_2pi;
+													real rotation = decompress_rotation(placement.compressed_rotation) * k_full_circle;
 
 													if (build_decal_vertices(
 																											vertices,
@@ -1711,7 +1714,7 @@ void c_decorator_placement_definition::build_cache_block(
 															(bounds.y1 - bounds.y0) * bitmap->height * scale * k_world_units_per_decorator_pixel,
 															&position,
 															&axis,
-															decompress_rotation(placement.compressed_rotation) * k_2pi,
+															decompress_rotation(placement.compressed_rotation) * k_full_circle,
 															pixel_color,
 															&bounds,
 															&origin,

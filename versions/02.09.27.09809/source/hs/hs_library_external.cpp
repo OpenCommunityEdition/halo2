@@ -65,6 +65,7 @@ struct s_automation_mode_name
 /* ---------- prototypes */
 
 bool hs_trigger_volume_test_objects(short trigger_volume_index, long object_list_index, bool and);
+bool hs_unit_can_see_object(long unit_index, long object_index, real degrees);
 static void hs_object_iterate_names_containing(char const *name_string, void (*iterator)(short));
 static void hs_object_orient(long object_index, short flag_index, bool set_position, bool set_facing);
 void hs_objects_predict(long object_list_index, bool low_detail);

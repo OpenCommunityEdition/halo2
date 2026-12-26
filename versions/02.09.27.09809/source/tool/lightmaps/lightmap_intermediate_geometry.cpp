@@ -1386,14 +1386,32 @@ void c_lightmap_intermediate_geometry::add_triangle(s_add_part_data *data, long 
 	switch (mesh_triangle.m_projection)
 	{
 	case _x:
-		mesh_triangle.m_projected_area = (m_vertices[mesh_triangle.m_vertex_indices[0]].m_position.y - m_vertices[mesh_triangle.m_vertex_indices[1]].m_position.y) * (m_vertices[mesh_triangle.m_vertex_indices[2]].m_position.z - m_vertices[mesh_triangle.m_vertex_indices[1]].m_position.z) - (m_vertices[mesh_triangle.m_vertex_indices[0]].m_position.z - m_vertices[mesh_triangle.m_vertex_indices[1]].m_position.z) * (m_vertices[mesh_triangle.m_vertex_indices[2]].m_position.y - m_vertices[mesh_triangle.m_vertex_indices[1]].m_position.y);
-		break;
+	{
+		long vertex_index0 = mesh_triangle.m_vertex_indices[0];
+		long vertex_index1 = mesh_triangle.m_vertex_indices[1];
+		long vertex_index2 = mesh_triangle.m_vertex_indices[2];
+
+			mesh_triangle.m_projected_area = (m_vertices[vertex_index0].m_position.y - m_vertices[vertex_index1].m_position.y) * (m_vertices[vertex_index2].m_position.z - m_vertices[vertex_index1].m_position.z) - (m_vertices[vertex_index0].m_position.z - m_vertices[vertex_index1].m_position.z) * (m_vertices[vertex_index2].m_position.y - m_vertices[vertex_index1].m_position.y);
+			break;
+	}
 	case _y:
-		mesh_triangle.m_projected_area = (m_vertices[mesh_triangle.m_vertex_indices[0]].m_position.z - m_vertices[mesh_triangle.m_vertex_indices[1]].m_position.z) * (m_vertices[mesh_triangle.m_vertex_indices[2]].m_position.x - m_vertices[mesh_triangle.m_vertex_indices[1]].m_position.x) - (m_vertices[mesh_triangle.m_vertex_indices[2]].m_position.z - m_vertices[mesh_triangle.m_vertex_indices[1]].m_position.z) * (m_vertices[mesh_triangle.m_vertex_indices[0]].m_position.x - m_vertices[mesh_triangle.m_vertex_indices[1]].m_position.x);
-		break;
+	{
+		long vertex_index0 = mesh_triangle.m_vertex_indices[0];
+		long vertex_index1 = mesh_triangle.m_vertex_indices[1];
+		long vertex_index2 = mesh_triangle.m_vertex_indices[2];
+
+			mesh_triangle.m_projected_area = (m_vertices[vertex_index0].m_position.z - m_vertices[vertex_index1].m_position.z) * (m_vertices[vertex_index2].m_position.x - m_vertices[vertex_index1].m_position.x) - (m_vertices[vertex_index2].m_position.z - m_vertices[vertex_index1].m_position.z) * (m_vertices[vertex_index0].m_position.x - m_vertices[vertex_index1].m_position.x);
+			break;
+	}
 	case _z:
-		mesh_triangle.m_projected_area = (m_vertices[mesh_triangle.m_vertex_indices[0]].m_position.x - m_vertices[mesh_triangle.m_vertex_indices[1]].m_position.x) * (m_vertices[mesh_triangle.m_vertex_indices[2]].m_position.y - m_vertices[mesh_triangle.m_vertex_indices[1]].m_position.y) - (m_vertices[mesh_triangle.m_vertex_indices[2]].m_position.x - m_vertices[mesh_triangle.m_vertex_indices[1]].m_position.x) * (m_vertices[mesh_triangle.m_vertex_indices[0]].m_position.y - m_vertices[mesh_triangle.m_vertex_indices[1]].m_position.y);
-		break;
+	{
+		long vertex_index0 = mesh_triangle.m_vertex_indices[0];
+		long vertex_index1 = mesh_triangle.m_vertex_indices[1];
+		long vertex_index2 = mesh_triangle.m_vertex_indices[2];
+
+			mesh_triangle.m_projected_area = (m_vertices[vertex_index0].m_position.x - m_vertices[vertex_index1].m_position.x) * (m_vertices[vertex_index2].m_position.y - m_vertices[vertex_index1].m_position.y) - (m_vertices[vertex_index2].m_position.x - m_vertices[vertex_index1].m_position.x) * (m_vertices[vertex_index0].m_position.y - m_vertices[vertex_index1].m_position.y);
+			break;
+	}
 	}
 
 	for (long side_index = 0; side_index < k_vertices_per_triangle_count; side_index++)

@@ -3,6 +3,7 @@
 #include "cseries/cseries.h"
 #include "math/geometry.h"
 #include "math/periodic_functions.h"
+#include "math/color_math.h"
 #include "math/real_math.h"
 
 #include <xmmintrin.h>

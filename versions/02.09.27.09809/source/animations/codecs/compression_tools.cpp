@@ -370,10 +370,12 @@ static bool rotate_node_toward_point(c_model_animation_graph const *graph, long 
 static long count_child_nodes(c_model_animation_graph const *graph, long node_index)
 {
 	long child_count = 0;
+	animation_graph_node const *node = graph->get_node(node_index);
 
-	for (long child_node_index = graph->get_node(node_index)->first_child_node_index; child_node_index != NONE; child_node_index = graph->get_node(child_node_index)->next_sibling_node_index)
+	for (long child_node_index = node->first_child_node_index; child_node_index != NONE; child_node_index = node->next_sibling_node_index)
 	{
 		child_count++;
+		node = graph->get_node(child_node_index);
 	}
 
 	return child_count;
@@ -391,7 +393,7 @@ static long find_rotated_parent_node(c_model_animation_graph const *graph, c_ani
 			break;
 		}
 
-		if (BIT_VECTOR_TEST_FLAG(animation_data->get_animated_rotation_flags(), (short)node->parent_node_index))
+		if (animation_data->node_contains_animated_rotation_data(node->parent_node_index))
 		{
 			return node->parent_node_index;
 		}

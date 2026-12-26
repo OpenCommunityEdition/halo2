@@ -598,9 +598,9 @@ void monte_carlo_radiance_estimate(real_point3d const *point, real_vector3d cons
 					real_rgb_radiance sky_radiance;
 
 					sky_radiance_along_vector(lightmap_hit_get_sky_index(&hit), &direction, &sky_radiance, false);
-					sample_radiance.red = transmission.red * sky_radiance.red;
-					sample_radiance.green = transmission.green * sky_radiance.green;
-					sample_radiance.blue = transmission.blue * sky_radiance.blue;
+					sample_radiance.red = (transmission.red * sky_radiance.red);
+					sample_radiance.green = (transmission.green * sky_radiance.green);
+					sample_radiance.blue = (transmission.blue * sky_radiance.blue);
 				}
 
 				rgb_radiance_to_xyz(&sample_radiance, &xyz_radiance);

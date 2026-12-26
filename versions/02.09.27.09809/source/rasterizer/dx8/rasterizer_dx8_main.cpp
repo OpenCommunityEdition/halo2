@@ -1064,36 +1064,17 @@ void rasterizer_set_rigid_node_matrix(s_model_skinning_matrix const *matrix)
 {
 }
 
-/* the vertex shaders of Windows take a node as an orientation: a rotation, a translation and a scale */
-static __forceinline void real_matrix4x3_from_scaled_model_skinning_matrix(real_matrix4x3 *result, s_model_skinning_matrix const *matrix)
+static __forceinline void real_matrix4x3_orthonormalize(real_matrix4x3 *matrix)
 {
-	real scale= square_root(matrix->x.i*matrix->x.i + matrix->z.i*matrix->z.i + matrix->y.i*matrix->y.i);
-
-	if (fabsf(scale)<_real_epsilon)
-	{
-		scale= 1.0f;
-	}
-	result->forward.i= 1.0f/scale*matrix->x.i;
-	result->left.i= 1.0f/scale*matrix->x.j;
-	result->up.i= 1.0f/scale*matrix->x.k;
-	result->position.x= matrix->x.l;
-	result->forward.j= 1.0f/scale*matrix->y.i;
-	result->left.j= 1.0f/scale*matrix->y.j;
-	result->up.j= 1.0f/scale*matrix->y.k;
-	result->position.y= matrix->y.l;
-	result->forward.k= 1.0f/scale*matrix->z.i;
-	result->left.k= 1.0f/scale*matrix->z.j;
-	result->up.k= 1.0f/scale*matrix->z.k;
-	result->position.z= matrix->z.l;
-	result->scale= scale;
-	cross_product3d(&result->forward, &result->left, &result->up);
-	cross_product3d(&result->up, &result->forward, &result->left);
-	cross_product3d(&result->forward, &result->left, &result->up);
-	normalize3d(&result->forward);
-	normalize3d(&result->left);
-	normalize3d(&result->up);
+	cross_product3d(&matrix->forward, &matrix->left, &matrix->up);
+	cross_product3d(&matrix->up, &matrix->forward, &matrix->left);
+	cross_product3d(&matrix->forward, &matrix->left, &matrix->up);
+	normalize3d(&matrix->forward);
+	normalize3d(&matrix->left);
+	normalize3d(&matrix->up);
 }
 
+/* the vertex shaders of Windows take a node as an orientation: a rotation, a translation and a scale */
 void rasterizer_set_model_skinning(long region_index)
 {
 	bool success= true;
@@ -1108,8 +1089,26 @@ void rasterizer_set_model_skinning(long region_index)
 	{
 		s_model_skinning_matrix const *skinning_matrix= &matrices[index];
 		real_matrix4x3 matrix;
+		real scale= square_root(skinning_matrix->x.i*skinning_matrix->x.i + skinning_matrix->y.i*skinning_matrix->y.i + skinning_matrix->z.i*skinning_matrix->z.i);
 
-		real_matrix4x3_from_scaled_model_skinning_matrix(&matrix, skinning_matrix);
+		if (fabsf(scale)<_real_epsilon)
+		{
+			scale= 1.0f;
+		}
+		matrix.forward.i= 1.0f/scale*skinning_matrix->x.i;
+		matrix.left.i= 1.0f/scale*skinning_matrix->x.j;
+		matrix.up.i= 1.0f/scale*skinning_matrix->x.k;
+		matrix.position.x= skinning_matrix->x.l;
+		matrix.forward.j= 1.0f/scale*skinning_matrix->y.i;
+		matrix.left.j= 1.0f/scale*skinning_matrix->y.j;
+		matrix.up.j= 1.0f/scale*skinning_matrix->y.k;
+		matrix.position.y= skinning_matrix->y.l;
+		matrix.forward.k= 1.0f/scale*skinning_matrix->z.i;
+		matrix.left.k= 1.0f/scale*skinning_matrix->z.j;
+		matrix.up.k= 1.0f/scale*skinning_matrix->z.k;
+		matrix.position.z= skinning_matrix->z.l;
+		matrix.scale= scale;
+		real_matrix4x3_orthonormalize(&matrix);
 		matrix4x3_to_orientation(&matrix, &orientations[index]);
 	}
 
@@ -1130,8 +1129,26 @@ void rasterizer_set_model_skinning_new(long model_skinning_memory_index, long re
 	{
 		s_model_skinning_matrix const *skinning_matrix= &matrices[index];
 		real_matrix4x3 matrix;
+		real scale= square_root(skinning_matrix->x.i*skinning_matrix->x.i + skinning_matrix->y.i*skinning_matrix->y.i + skinning_matrix->z.i*skinning_matrix->z.i);
 
-		real_matrix4x3_from_scaled_model_skinning_matrix(&matrix, skinning_matrix);
+		if (fabsf(scale)<_real_epsilon)
+		{
+			scale= 1.0f;
+		}
+		matrix.forward.i= 1.0f/scale*skinning_matrix->x.i;
+		matrix.left.i= 1.0f/scale*skinning_matrix->x.j;
+		matrix.up.i= 1.0f/scale*skinning_matrix->x.k;
+		matrix.position.x= skinning_matrix->x.l;
+		matrix.forward.j= 1.0f/scale*skinning_matrix->y.i;
+		matrix.left.j= 1.0f/scale*skinning_matrix->y.j;
+		matrix.up.j= 1.0f/scale*skinning_matrix->y.k;
+		matrix.position.y= skinning_matrix->y.l;
+		matrix.forward.k= 1.0f/scale*skinning_matrix->z.i;
+		matrix.left.k= 1.0f/scale*skinning_matrix->z.j;
+		matrix.up.k= 1.0f/scale*skinning_matrix->z.k;
+		matrix.position.z= skinning_matrix->z.l;
+		matrix.scale= scale;
+		real_matrix4x3_orthonormalize(&matrix);
 		matrix4x3_to_orientation(&matrix, &orientations[index]);
 	}
 

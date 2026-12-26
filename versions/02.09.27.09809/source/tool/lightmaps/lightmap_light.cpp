@@ -119,39 +119,40 @@ void c_point_lightmap_light::get_gel_color(real_vector3d const *vector, real_lin
 		{
 			real_matrix4x3 matrix;
 			real_vector3d local_vector;
-			real_vector3d local_origin;
-			real origin_y;
-			real origin_z;
+			real_vector2d origin;
 
 			matrix4x3_from_point_and_vectors(&matrix, &m_light->origin, &m_light->state.forward, &m_light->state.up);
 			matrix4x3_inverse_transform_vector(&matrix, vector, &local_vector);
-			vector_from_points3d(&m_light->origin, &m_geometry.intermediate.origin, &local_origin);
-			matrix4x3_inverse_transform_vector(&matrix, &local_origin, &local_origin);
 
-			if (local_origin.i < -k_light_plane_epsilon)
 			{
-				origin_y = local_origin.j / local_origin.i;
-				origin_z = local_origin.k / local_origin.i;
-			}
-			else
-			{
-				origin_y = 0.0f;
-				origin_z = 0.0f;
+				real_vector3d local_origin;
+
+				vector_from_points3d(&m_light->origin, &m_geometry.intermediate.origin, &local_origin);
+				matrix4x3_inverse_transform_vector(&matrix, &local_origin, &local_origin);
+
+				if (local_origin.i < -k_light_plane_epsilon)
+				{
+					set_real_vector2d(&origin, local_origin.j / local_origin.i, local_origin.k / local_origin.i);
+				}
+				else
+				{
+					set_real_vector2d(&origin, 0.0f, 0.0f);
+				}
 			}
 
 			if (local_vector.i < -k_light_plane_epsilon)
 			{
 				real_vector2d const *projection = &m_geometry.intermediate.frustum.projection;
-				real y = local_vector.j / local_vector.i - origin_y;
-				real z = local_vector.k / local_vector.i - origin_z;
+				real_vector2d offset;
+				set_real_vector2d(&offset, local_vector.j / local_vector.i - origin.i, local_vector.k / local_vector.i - origin.j);
 				real u;
 				real v;
 				bool inside = false;
 
-				if (fabs(y) < projection->i && fabs(z) < projection->j)
+				if (fabs(offset.i) < projection->i && fabs(offset.j) < projection->j)
 				{
-					u = (y + projection->i) / (projection->i + projection->i);
-					v = (z + projection->j) / (projection->j + projection->j);
+					u = (offset.i + projection->i) / (projection->i + projection->i);
+					v = (offset.j + projection->j) / (projection->j + projection->j);
 					inside = u >= 0.0f && u < 1.0f && v >= 0.0f && v < 1.0f;
 				}
 
@@ -222,8 +223,8 @@ void c_point_lightmap_light::direct_radiance_at_point_internal(real_point3d cons
 			light_point = m_light->state.position;
 		}
 
-		plane3d_from_point_and_normal(&plane, point, geometric_normal);
 		vector_from_points3d(point, &light_point, &vector);
+		plane3d_from_point_and_normal(&plane, point, geometric_normal);
 		lightmap_ray_new(point, &vector, false, false, &ray);
 
 		if (plane3d_distance_to_point(&plane, &light_point) > -k_light_plane_epsilon)
@@ -233,7 +234,7 @@ void c_point_lightmap_light::direct_radiance_at_point_internal(real_point3d cons
 
 			if ((global_lightmap_statistics.point_light_raytest_count += 1.0) != 0.0 && !lightmap_test_ray_with_transmission(ray_origin, &ray, &hit, &transmission))
 			{
-				real cosine = 1.0f;
+				real cosine;
 				real intensity;
 				real_vector3d direction;
 				real_linear_rgb_color gel_color;
@@ -242,15 +243,16 @@ void c_point_lightmap_light::direct_radiance_at_point_internal(real_point3d cons
 				{
 					real distance;
 
+					cosine = 1.0f;
 					direction = vector;
 					distance = normalize3d(&direction);
+					real irradiance = m_area * m_area * 4.0f * _pi / (distance * distance * 4.0f * _pi);
 					*incident_direction = direction;
-					intensity = m_area * m_area * 4.0f * _pi / (distance * distance * 4.0f * _pi);
 					if (use_incident_angle)
 					{
 						cosine = PIN(dot_product3d(&direction, normal), 0.0f, 1.0f);
 					}
-					intensity *= get_attenuation(distance);
+					intensity = get_attenuation(distance) * irradiance;
 				}
 				else
 				{
@@ -258,6 +260,7 @@ void c_point_lightmap_light::direct_radiance_at_point_internal(real_point3d cons
 					real_vector3d local_vector;
 					real width;
 
+					cosine = 1.0f;
 					matrix4x3_from_point_and_vectors(&matrix, &m_light->origin, &m_light->state.forward, &m_light->state.up);
 					vector_from_points3d(point, &m_geometry.intermediate.origin, &direction);
 					normalize3d(&direction);
@@ -269,8 +272,8 @@ void c_point_lightmap_light::direct_radiance_at_point_internal(real_point3d cons
 					matrix4x3_inverse_transform_vector(&matrix, &vector, &local_vector);
 					width = (m_geometry.intermediate.origin_offset - local_vector.i) * m_geometry.intermediate.frustum.projection.i;
 					width = width + width + m_geometry.intermediate.frustum.size.i;
-					intensity = m_area / (width * m_geometry.intermediate.frustum.inverse_aspect * width);
-					intensity *= get_attenuation(-local_vector.i);
+					real irradiance = m_area / (width * m_geometry.intermediate.frustum.inverse_aspect * width);
+					intensity = get_attenuation(-local_vector.i) * irradiance;
 				}
 
 				intensity *= cosine;
@@ -293,13 +296,13 @@ void c_point_lightmap_light::direct_radiance_at_point(real_point3d const *point,
 bool c_point_lightmap_light::submit_light(long light_index)
 {
 	light_datum const *light = light_get(light_index);
-	bool casts_dynamic_direct_light = false;
 	bool casts_direct_light = false;
+	bool casts_dynamic_direct_light = false;
 	bool casts_indirect_light = false;
 	real definition_half_life;
-	real scenario_half_life = 0.0f;
+	real scenario_half_life;
 	real definition_scale;
-	real scenario_scale = 1.0f;
+	real scenario_scale;
 	real scale;
 
 	match_assert(THIS_FILE, 400, light);
@@ -355,67 +358,78 @@ bool c_point_lightmap_light::submit_light(long light_index)
 			break;
 		}
 	}
-
-	if (!casts_direct_light && !casts_indirect_light && !casts_dynamic_direct_light)
-	{
-		return false;
-	}
-
-	scale = scenario_scale * definition_scale;
-	m_casts_dynamic_direct_light = casts_dynamic_direct_light;
-	m_casts_direct_light = casts_direct_light;
-	m_casts_indirect_light = casts_indirect_light;
-	light_get_geometry(light_index, &m_geometry);
-	light_build_intermediate_geometry(&m_light->state, m_definition, &m_geometry);
-
-	if (scenario_half_life == 0.0f)
-	{
-		m_half_life = definition_half_life == 0.0f ? 0.0f : definition_half_life;
-	}
-	else if (definition_half_life == 0.0f)
-	{
-		m_half_life = scenario_half_life;
-	}
 	else
 	{
-		m_half_life = MIN(scenario_half_life, definition_half_life);
+		scenario_half_life = 0.0f;
+		scenario_scale = 1.0f;
 	}
 
+	if (casts_direct_light || casts_indirect_light || casts_dynamic_direct_light)
 	{
-		real surface_area;
-		real_rgb_color color;
-		real_linear_rgb_color linear_color;
-		real_rgb_radiance radiance;
+		scale = scenario_scale * definition_scale;
+		m_casts_dynamic_direct_light = casts_dynamic_direct_light;
+		m_casts_direct_light = casts_direct_light;
+		m_casts_indirect_light = casts_indirect_light;
+		light_get_geometry(light_index, &m_geometry);
+		light_build_intermediate_geometry(&m_light->state, m_definition, &m_geometry);
 
-		if (light_type_is_spherical((short)m_geometry.geometry_type))
+		if (scenario_half_life == 0.0f)
 		{
-			/* for a sphere this is its radius */
-			m_area = m_light->bounding_radius * 0.1f;
-			surface_area = m_area * m_area * 4.0f * _pi;
+			if (definition_half_life == 0.0f)
+			{
+				m_half_life = 0.0f;
+			}
+			else
+			{
+				m_half_life = definition_half_life;
+			}
+		}
+		else if (definition_half_life == 0.0f)
+		{
+			m_half_life = scenario_half_life;
 		}
 		else
 		{
-			real width = (m_geometry.frustum.falloff_distance + m_geometry.frustum.cutoff_distance) * 0.5f * m_geometry.intermediate.frustum.projection.i * 0.2f + m_geometry.intermediate.frustum.size.i;
-
-			surface_area = width * (width * m_geometry.intermediate.frustum.inverse_aspect);
-			m_area = surface_area;
-			if (m_geometry.geometry_type == _light_type_projective)
-			{
-				plane3d_from_point_and_normal(&m_frustum_plane, &m_light->origin, &m_light->state.forward);
-			}
+			m_half_life = MIN(scenario_half_life, definition_half_life);
 		}
 
-		color = m_definition->color.diffuse_upper_bound;
-		color_degamma(&color, &linear_color);
-		linear_color.red *= m_definition->color.brightness_upper_bound * scale;
-		linear_color.green *= m_definition->color.brightness_upper_bound * scale;
-		linear_color.blue *= m_definition->color.brightness_upper_bound * scale;
-		color_to_radiance(&linear_color, &radiance, global_lightmap_control.input.white_reference, global_lightmap_control.input.black_reference, global_lightmap_control.input.schlick_parameter);
-		m_radiance.red = radiance.red / global_lightmap_control.global_diffuse_reflection;
-		m_radiance.green = radiance.green / global_lightmap_control.global_diffuse_reflection;
-		m_radiance.blue = radiance.blue / global_lightmap_control.global_diffuse_reflection;
-		m_photon_power = m_radiance;
-		m_power = normalize_radiance(&m_photon_power) * surface_area;
+		{
+			real surface_area;
+			real_rgb_color color;
+			real_linear_rgb_color linear_color;
+			real_rgb_radiance radiance;
+
+			if (light_type_is_spherical((short)m_geometry.geometry_type))
+			{
+				/* for a sphere this is its radius */
+				m_area = m_light->bounding_radius * 0.1f;
+				surface_area = m_area * m_area * 4.0f * _pi;
+			}
+			else
+			{
+				real distance = (m_geometry.frustum.falloff_distance + m_geometry.frustum.cutoff_distance) * 0.5f;
+				real width = distance * m_geometry.intermediate.frustum.projection.i * 0.2f + m_geometry.intermediate.frustum.size.i;
+
+				surface_area = width * (width * m_geometry.intermediate.frustum.inverse_aspect);
+				m_area = surface_area;
+				if (m_geometry.geometry_type == _light_type_projective)
+				{
+					plane3d_from_point_and_normal(&m_frustum_plane, &m_light->origin, &m_light->state.forward);
+				}
+			}
+
+			color = m_definition->color.diffuse_upper_bound;
+			color_degamma(&color, &linear_color);
+			linear_color.red *= m_definition->color.brightness_upper_bound * scale;
+			linear_color.green *= m_definition->color.brightness_upper_bound * scale;
+			linear_color.blue *= m_definition->color.brightness_upper_bound * scale;
+			color_to_radiance(&linear_color, &radiance, global_lightmap_control.input.white_reference, global_lightmap_control.input.black_reference, global_lightmap_control.input.schlick_parameter);
+			m_radiance.red = radiance.red / global_lightmap_control.global_diffuse_reflection;
+			m_radiance.green = radiance.green / global_lightmap_control.global_diffuse_reflection;
+			m_radiance.blue = radiance.blue / global_lightmap_control.global_diffuse_reflection;
+			m_photon_power = m_radiance;
+			m_power = (normalize_radiance(&m_photon_power)) * surface_area;
+		}
 	}
 
 	return casts_direct_light || casts_indirect_light;
@@ -580,7 +594,9 @@ real c_area_lightmap_light::approximate_solid_angle(real_point3d const *point) c
 {
 	real angle = atan2(m_bounding_radius, distance_from_center(point));
 
-	return angle * angle * 8.0f * _pi;
+	real solid_angle = angle * angle * 8.0f * _pi;
+
+	return solid_angle;
 }
 
 void c_area_lightmap_light::stratified_random_point_on_surface(long sample_index, long sample_count, real_point3d *point, real_vector3d *normal, real_point2d *texcoord) const
@@ -861,7 +877,7 @@ void c_area_lightmap_light::direct_radiance_at_point(real_point3d const *point, 
 	if (can_see_ray_origin(point, ray_origin) && (!m_planar || plane3d_distance_to_point(&m_plane, point) > k_light_plane_epsilon))
 	{
 		real emissive_power = PIN(m_emissive_power, 0.5f, 16.0f);
-		long sample_count = (long)PIN(approximate_solid_angle(point) * (1.0f / (2.0f * _pi)) * emissive_power * k_area_light_samples_per_hemisphere, k_minimum_area_light_sample_count, k_maximum_area_light_sample_count);
+		long sample_count = (long)PIN((approximate_solid_angle(point) * (1.0f / (2.0f * _pi))) * emissive_power * k_area_light_samples_per_hemisphere, k_minimum_area_light_sample_count, k_maximum_area_light_sample_count);
 		real inverse_sample_count = 1.0f / sample_count;
 
 		for (long sample_index = 0; sample_index < sample_count; sample_index++)
@@ -882,12 +898,14 @@ void c_area_lightmap_light::direct_radiance_at_point(real_point3d const *point, 
 			lightmap_ray_new(point, &vector, false, false, &ray);
 			ray.any_hit = true;
 
-			if (plane3d_distance_to_point(&plane, &light_point) >= 0.0f && plane3d_distance_to_point(&light_plane, point) >= 0.0f)
+			real plane_distance = plane3d_distance_to_point(&plane, &light_point);
+
+			if (!(plane_distance < 0.0f) && !(plane3d_distance_to_point(&light_plane, point) < 0.0f))
 			{
 				s_nu_grid_hit hit;
 				real_linear_rgb_color transmission;
 
-				if ((global_lightmap_statistics.surface_light_raytest_count += 1.0) != 0.0 && !lightmap_test_ray_with_transmission(ray_origin, &ray, &hit, &transmission))
+				if (0.0 != (global_lightmap_statistics.surface_light_raytest_count += 1.0) && !lightmap_test_ray_with_transmission(ray_origin, &ray, &hit, &transmission))
 				{
 					real_vector3d direction = vector;
 					real distance = normalize3d(&direction);
@@ -903,14 +921,14 @@ void c_area_lightmap_light::direct_radiance_at_point(real_point3d const *point, 
 						real light_cosine;
 						real scale;
 
-						cosine = PIN(dot_product3d(&direction, normal), 0.0f, 1.0f);
 						negate_vector3d(&direction, &reverse_direction);
+						cosine = PIN(dot_product3d(&direction, normal), 0.0f, 1.0f);
 						light_cosine = PIN(dot_product3d(&reverse_direction, &light_normal), 0.0f, 1.0f);
 						scale = get_attenuation(distance) * (light_cosine * cosine) * m_area / (distance * distance * _pi);
 						get_color(&texcoord, &color);
-						sample_radiance.red = transmission.red * m_radiance * scale;
-						sample_radiance.green = transmission.green * m_radiance * scale;
-						sample_radiance.blue = transmission.blue * m_radiance * scale;
+						sample_radiance.red = (transmission.red * m_radiance) * scale;
+						sample_radiance.green = (transmission.green * m_radiance) * scale;
+						sample_radiance.blue = (transmission.blue * m_radiance) * scale;
 						tint_radiance(&color, &sample_radiance);
 						radiance->red += sample_radiance.red * inverse_sample_count;
 						radiance->green += sample_radiance.green * inverse_sample_count;

@@ -225,7 +225,12 @@ void block_dialog::OnNextBlockElement()
 
 long block_dialog::get_element_index_from_list(long list_index)
 {
-	return m_sorted_elements.get() ? m_sorted_elements->get_element_index(list_index) : list_index;
+	if (m_sorted_elements.get())
+	{
+		list_index = m_sorted_elements->get_element_index(list_index);
+	}
+
+	return list_index;
 }
 
 void block_dialog::OnDrawItem(int control_id, LPDRAWITEMSTRUCT draw_item)

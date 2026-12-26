@@ -308,7 +308,7 @@ static bool g_shown_alpha_legal_warning;
 static s_user_interface_globals g_user_interface_globals;
 #ifndef _XBOX
 static s_data_array *g_list_data = NULL;
-static char const *g_test_screen_tag_name = NULL;
+static char const *g_test_screen_tag_name = "";
 #endif
 
 /* ---------- code */

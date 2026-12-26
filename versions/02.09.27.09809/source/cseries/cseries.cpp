@@ -63,7 +63,11 @@ bool g_catch_exceptions = false;
 #else
 bool g_catch_exceptions = true;
 #endif
+#ifdef _XBOX
 bool g_halt_on_stack_overflow = true;
+#else
+bool g_halt_on_stack_overflow = false;
+#endif
 
 static real_argb_color const private_real_argb_colors[k_number_of_global_colors] =
 {

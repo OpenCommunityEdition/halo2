@@ -593,7 +593,9 @@ real c_area_lightmap_light::approximate_solid_angle(real_point3d const *point) c
 {
 	real angle = atan2(m_bounding_radius, distance_from_center(point));
 
-	return angle * angle * 8.0f * _pi;
+	real solid_angle = angle * angle * 8.0f * _pi;
+
+	return solid_angle;
 }
 
 void c_area_lightmap_light::stratified_random_point_on_surface(long sample_index, long sample_count, real_point3d *point, real_vector3d *normal, real_point2d *texcoord) const
@@ -874,7 +876,7 @@ void c_area_lightmap_light::direct_radiance_at_point(real_point3d const *point, 
 	if (can_see_ray_origin(point, ray_origin) && (!m_planar || plane3d_distance_to_point(&m_plane, point) > k_light_plane_epsilon))
 	{
 		real emissive_power = PIN(m_emissive_power, 0.5f, 16.0f);
-		long sample_count = (long)PIN(approximate_solid_angle(point) * (1.0f / (2.0f * _pi)) * emissive_power * k_area_light_samples_per_hemisphere, k_minimum_area_light_sample_count, k_maximum_area_light_sample_count);
+		long sample_count = (long)PIN((approximate_solid_angle(point) * (1.0f / (2.0f * _pi))) * emissive_power * k_area_light_samples_per_hemisphere, k_minimum_area_light_sample_count, k_maximum_area_light_sample_count);
 		real inverse_sample_count = 1.0f / sample_count;
 
 		for (long sample_index = 0; sample_index < sample_count; sample_index++)
@@ -895,12 +897,14 @@ void c_area_lightmap_light::direct_radiance_at_point(real_point3d const *point, 
 			lightmap_ray_new(point, &vector, false, false, &ray);
 			ray.any_hit = true;
 
-			if (plane3d_distance_to_point(&plane, &light_point) >= 0.0f && plane3d_distance_to_point(&light_plane, point) >= 0.0f)
+			real plane_distance = plane3d_distance_to_point(&plane, &light_point);
+
+			if (!(plane_distance < 0.0f) && !(plane3d_distance_to_point(&light_plane, point) < 0.0f))
 			{
 				s_nu_grid_hit hit;
 				real_linear_rgb_color transmission;
 
-				if ((global_lightmap_statistics.surface_light_raytest_count += 1.0) != 0.0 && !lightmap_test_ray_with_transmission(ray_origin, &ray, &hit, &transmission))
+				if (0.0 != (global_lightmap_statistics.surface_light_raytest_count += 1.0) && !lightmap_test_ray_with_transmission(ray_origin, &ray, &hit, &transmission))
 				{
 					real_vector3d direction = vector;
 					real distance = normalize3d(&direction);
@@ -916,14 +920,14 @@ void c_area_lightmap_light::direct_radiance_at_point(real_point3d const *point, 
 						real light_cosine;
 						real scale;
 
-						cosine = PIN(dot_product3d(&direction, normal), 0.0f, 1.0f);
 						negate_vector3d(&direction, &reverse_direction);
+						cosine = PIN(dot_product3d(&direction, normal), 0.0f, 1.0f);
 						light_cosine = PIN(dot_product3d(&reverse_direction, &light_normal), 0.0f, 1.0f);
 						scale = get_attenuation(distance) * (light_cosine * cosine) * m_area / (distance * distance * _pi);
 						get_color(&texcoord, &color);
-						sample_radiance.red = transmission.red * m_radiance * scale;
-						sample_radiance.green = transmission.green * m_radiance * scale;
-						sample_radiance.blue = transmission.blue * m_radiance * scale;
+						sample_radiance.red = (transmission.red * m_radiance) * scale;
+						sample_radiance.green = (transmission.green * m_radiance) * scale;
+						sample_radiance.blue = (transmission.blue * m_radiance) * scale;
 						tint_radiance(&color, &sample_radiance);
 						radiance->red += sample_radiance.red * inverse_sample_count;
 						radiance->green += sample_radiance.green * inverse_sample_count;

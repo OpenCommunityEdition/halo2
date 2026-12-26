@@ -71,7 +71,8 @@ The editors of September 2004 use MFC and ATL 7.1. Those come with the compiler:
 
 The compiler asks Windows' `ole32.dll` for help with `__interface` in these headers. On Linux, wibo has only half of what it needs, and
 cl.exe ends without a message (code 127). `bootstrap.py` compiles `tools/ole32.c` and puts that DLL beside cl.exe. The same goes
-for `advapi32.dll` (`tools/advapi32.c`), without which it cannot write a precompiled header (`/Yc`).
+for `advapi32.dll` (`tools/advapi32.c`), without which it cannot write a precompiled header (`/Yc`). For 7.1 that DLL
+is in `build/precompiled`. If it cannot be made, `bootstrap.py` says so, and the files with such a header are compiled without it: a few functions do not match then.
 
 ## WTL
 

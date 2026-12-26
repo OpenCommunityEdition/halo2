@@ -196,7 +196,7 @@ TAG_BLOCK(decorator_projected_decal_block, c_decorator_placement_definition::k_m
 	FIELD_TERMINATOR
 };
 
-TAG_GROUP(decorators, DECORATORS_DEFINITION_TAG, 1, sizeof(c_decorator_placement_definition), 0, NONE, NULL)
+static tag_field decorator_cache_definition_fields[] =
 {
 	{ _field_real_point3d, "grid origin" },
 	{ _field_long_integer, "cell count per dimension" },
@@ -206,6 +206,15 @@ TAG_GROUP(decorators, DECORATORS_DEFINITION_TAG, 1, sizeof(c_decorator_placement
 	{ _field_block, "decals", &decorator_projected_decal_block },
 	FIELD_TERMINATOR
 };
+
+static tag_field_set decorators_block_field_sets[] =
+{
+	TAG_FIELD_SET(decorator_cache_definition_fields, 0, NULL, sizeof(c_decorator_placement_definition))
+};
+
+static TAG_BLOCK_WITH_FIELD_SETS(decorators_block, "decorators", 1, decorators_block_field_sets, NULL, NULL, NULL, NULL);
+
+TAG_GROUP_WITH_BLOCK(decorators, DECORATORS_DEFINITION_TAG, 1, 0, NONE, NULL, decorators_block);
 
 TAG_BLOCK_CONSTRUCTED(static, decorator_placement_definition_block, "decorator_placement_definition_block", 1, sizeof(c_decorator_placement_definition), NULL, NULL, c_decorator_placement_definition::new_block_proc, NULL)
 {

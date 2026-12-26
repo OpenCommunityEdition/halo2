@@ -168,7 +168,7 @@ TAG_BLOCK(unit_camera_track_block, MAXIMUM_NUMBER_OF_UNIT_CAMERA_TRACKS, sizeof(
 	FIELD_TERMINATOR
 };
 
-TAG_STRUCT(unit_camera_struct, 'uncs', "unit camera", sizeof(s_unit_camera))
+TAG_STRUCT_HEADERLESS(static, unit_camera_struct, 'uncs', "unit camera", 0x58, sizeof(s_unit_camera))
 {
 	{ _field_old_string_id, "camera marker name" },
 	{ _field_old_string_id, "camera submerged marker name" },
@@ -546,7 +546,7 @@ static TAG_BLOCK_WITH_FIELD_SETS(unit_lipsync_scales_struct_block, "unit_lipsync
 
 static tag_struct_definition unit_lipsync_scales_struct = { "unit_lipsync_scales_struct", 'ulYc', "", &unit_lipsync_scales_struct_block };
 
-TAG_STRUCT(unit_boost_struct, '!@#$', "", sizeof(real)*5)
+TAG_STRUCT_HEADERLESS(static, unit_boost_struct, '!@#$', "", 0, sizeof(real)*5)
 {
 	{ _field_real, "boost peak power" },
 	{ _field_real, "boost rise power" },

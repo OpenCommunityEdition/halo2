@@ -172,13 +172,13 @@ GLOBAL_TAG_ENUM(global_geometry_classification_enum_definition, 5)
 GLOBAL_TAG_BLOCK_NAMED(global_geometry_section_raw_vertex_block, "vertex", MAXIMUM_VERTICES_PER_GEOMETRY_SECTION, sizeof(geometry_raw_vertex), NULL, NULL, NULL)
 {
 	{ _field_real_point3d, "position*" },
-	FIELD_ARRAY_START(4),
+	{ _field_array_start, "node indices (OLD)*", (void *)4 },
 	{ _field_long_integer, "node index (OLD)*" },
 	FIELD_ARRAY_END,
-	FIELD_ARRAY_START(4),
+	{ _field_array_start, "node weights*", (void *)4 },
 	{ _field_real, "node_weight*" },
 	FIELD_ARRAY_END,
-	FIELD_ARRAY_START(4),
+	{ _field_array_start, "node indices (NEW)*", (void *)4 },
 	{ _field_long_integer, "node index (NEW)*" },
 	FIELD_ARRAY_END,
 	{ _field_long_integer, "use new node indices*" },
@@ -198,7 +198,7 @@ GLOBAL_TAG_BLOCK_NAMED(global_geometry_section_raw_vertex_block, "vertex", MAXIM
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK_NAMED(global_geometry_section_vertex_buffer_block, "vertex buffer", MAXIMUM_VERTEX_BUFFERS_PER_GEOMETRY_SECTION, sizeof(rasterizer_vertex_buffer), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK_NAMED(global_geometry_section_vertex_buffer_block, "vertex buffer", MAXIMUM_VERTEX_BUFFERS_PER_GEOMETRY_SECTION, sizeof(struct rasterizer_vertex_buffer), NULL, NULL, NULL)
 {
 	{ _field_vertex_buffer, "vertex buffer*" },
 	FIELD_TERMINATOR
@@ -218,7 +218,7 @@ TAG_ENUM(geometry_material_property_type_enum_definition, NUMBER_OF_GEOMETRY_MAT
 	"lightmap diffuse scale"
 };
 
-GLOBAL_TAG_BLOCK_NAMED(global_geometry_material_property_block, "material property", MAXIMUM_PROPERTIES_PER_MATERIAL, sizeof(geometry_material_property), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK_NAMED(global_geometry_material_property_block, "material property", MAXIMUM_PROPERTIES_PER_MATERIAL, sizeof(struct geometry_material_property), NULL, NULL, NULL)
 {
 	{ _field_enum, "type*", &geometry_material_property_type_enum_definition },
 	{ _field_short_integer, "int-value*" },
@@ -226,7 +226,7 @@ GLOBAL_TAG_BLOCK_NAMED(global_geometry_material_property_block, "material proper
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK_NAMED(global_geometry_material_block, "material", MAXIMUM_MATERIALS_PER_GEOMETRY, sizeof(geometry_material), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK_NAMED(global_geometry_material_block, "material", MAXIMUM_MATERIALS_PER_GEOMETRY, sizeof(struct geometry_material), NULL, NULL, NULL)
 {
 	{ _field_tag_reference, "old shader*", &global_shader_reference },
 	{ _field_tag_reference, "shader^*", &global_shader_reference },
@@ -275,7 +275,7 @@ TAG_FLAGS(geometry_part_vertex_usage_flags_definition, 6)
 	"secondary texcoord"
 };
 
-GLOBAL_TAG_BLOCK_NAMED(global_geometry_part_block, "part", MAXIMUM_PARTS_PER_GEOMETRY_SECTION, sizeof(geometry_part_old), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK_NAMED(global_geometry_part_block, "part", MAXIMUM_PARTS_PER_GEOMETRY_SECTION, sizeof(struct geometry_part_old), NULL, NULL, NULL)
 {
 	{ _field_enum, "type*", &geometry_part_type_enum_definition },
 	{ _field_word_flags, "flags*", &geometry_part_flags_definition },
@@ -297,10 +297,10 @@ GLOBAL_TAG_BLOCK_NAMED(global_geometry_part_block, "part", MAXIMUM_PARTS_PER_GEO
 	FIELD_PAD(3),
 	FIELD_EXPLANATION("CENTROID", ""),
 	{ _field_real_point3d, "position*" },
-	FIELD_ARRAY_START(4),
+	{ _field_array_start, "node indices*", (void *)4 },
 	{ _field_char_integer, "node index*" },
 	FIELD_ARRAY_END,
-	FIELD_ARRAY_START(3),
+	{ _field_array_start, "node weights*", (void *)3 },
 	{ _field_real, "node weight*" },
 	FIELD_ARRAY_END,
 	{ _field_real, "lod mipmap magic number*" },
@@ -308,7 +308,7 @@ GLOBAL_TAG_BLOCK_NAMED(global_geometry_part_block, "part", MAXIMUM_PARTS_PER_GEO
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK_NAMED(global_geometry_part_block_new, "part", MAXIMUM_PARTS_PER_GEOMETRY_SECTION, sizeof(geometry_part), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK_NAMED(global_geometry_part_block_new, "part", MAXIMUM_PARTS_PER_GEOMETRY_SECTION, sizeof(struct geometry_part), NULL, NULL, NULL)
 {
 	{ _field_enum, "type*", &geometry_part_type_enum_definition },
 	{ _field_word_flags, "flags*", &geometry_part_flags_definition },
@@ -321,10 +321,10 @@ GLOBAL_TAG_BLOCK_NAMED(global_geometry_part_block_new, "part", MAXIMUM_PARTS_PER
 	{ _field_char_integer, "contributing compound node count*" },
 	FIELD_EXPLANATION("CENTROID", ""),
 	{ _field_real_point3d, "position*" },
-	FIELD_ARRAY_START(4),
+	{ _field_array_start, "node indices*", (void *)4 },
 	{ _field_char_integer, "node index*" },
 	FIELD_ARRAY_END,
-	FIELD_ARRAY_START(3),
+	{ _field_array_start, "node weights*", (void *)3 },
 	{ _field_real, "node weight*" },
 	FIELD_ARRAY_END,
 	{ _field_real, "lod mipmap magic number*" },
@@ -357,7 +357,7 @@ TAG_DATA_DEFINITION(global_section_mopp_code_data, 0, 4, k_maximum_structure_bsp
 static tag_field geometry_section_fieldset_old[] =
 {
 	{ _field_block, "raw vertices*", &global_geometry_section_raw_vertex_block },
-	FIELD_ARRAY_START(3),
+	{ _field_array_start, "old vertex buffers*", (void *)3 },
 	{ _field_vertex_buffer, "vertex buffer*" },
 	FIELD_ARRAY_END,
 	{ _field_vertex_buffer, "transparent position*" },
@@ -384,8 +384,8 @@ static tag_field geometry_section_fieldset_new[] =
 
 static tag_field_set global_geometry_section_struct_field_sets[] =
 {
-	TAG_FIELD_SET_FULL(geometry_section_fieldset_old, 0, convert_geometry_section, 0xF4, sizeof(geometry_section_old), 0, NONE),
-	TAG_FIELD_SET(geometry_section_fieldset_new, 0, NULL, sizeof(geometry_section))
+	TAG_FIELD_SET_FULL(geometry_section_fieldset_old, 0, convert_geometry_section, 0xF4, sizeof(struct geometry_section_old), 0, NONE),
+	TAG_FIELD_SET(geometry_section_fieldset_new, 0, NULL, sizeof(struct geometry_section))
 };
 
 TAG_BLOCK_WITH_FIELD_SETS(global_geometry_section_struct_block, "global_geometry_section_struct", 1, global_geometry_section_struct_field_sets, NULL, NULL, NULL, NULL);
@@ -398,7 +398,7 @@ tag_struct_definition global_geometry_section_struct =
 	&global_geometry_section_struct_block
 };
 
-GLOBAL_TAG_BLOCK_NAMED(global_geometry_compression_info_block, "compression info", 1, sizeof(geometry_compression_info), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK_NAMED(global_geometry_compression_info_block, "compression info", 1, sizeof(struct geometry_compression_info), NULL, NULL, NULL)
 {
 	{ _field_real_bounds, "position bounds x*" },
 	{ _field_real_bounds, "position bounds y*" },
@@ -425,7 +425,7 @@ TAG_FLAGS(geometry_section_lighting_flags_definition, NUMBER_OF_GEOMETRY_SECTION
 	"has lm prt"
 };
 
-GLOBAL_TAG_STRUCT(global_geometry_section_info_struct, 'SINF', "", sizeof(geometry_section_info))
+GLOBAL_TAG_STRUCT(global_geometry_section_info_struct, 'SINF', "", sizeof(struct geometry_section_info))
 {
 	FIELD_EXPLANATION("SECTION INFO", ""),
 	{ _field_short_integer, "total vertex count*" },
@@ -450,16 +450,16 @@ GLOBAL_TAG_STRUCT(global_geometry_section_info_struct, 'SINF', "", sizeof(geomet
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK_NAMED(global_geometry_raw_point_block, "point", MAXIMUM_VERTICES_PER_GEOMETRY_SECTION, sizeof(geometry_point), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK_NAMED(global_geometry_raw_point_block, "point", MAXIMUM_VERTICES_PER_GEOMETRY_SECTION, sizeof(struct geometry_point), NULL, NULL, NULL)
 {
 	{ _field_real_point3d, "position*" },
-	FIELD_ARRAY_START(4),
+	{ _field_array_start, "node indices (OLD)*", (void *)4 },
 	{ _field_long_integer, "node index (OLD)*" },
 	FIELD_ARRAY_END,
-	FIELD_ARRAY_START(4),
+	{ _field_array_start, "node weights*", (void *)4 },
 	{ _field_real, "node_weight*" },
 	FIELD_ARRAY_END,
-	FIELD_ARRAY_START(4),
+	{ _field_array_start, "node indices (NEW)*", (void *)4 },
 	{ _field_long_integer, "node index (NEW)*" },
 	FIELD_ARRAY_END,
 	{ _field_long_integer, "use new node indices*" },
@@ -467,7 +467,7 @@ GLOBAL_TAG_BLOCK_NAMED(global_geometry_raw_point_block, "point", MAXIMUM_VERTICE
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK_NAMED(global_geometry_rigid_point_group_block, "rigid point group", MAXIMUM_RIGID_POINT_GROUPS_PER_GEOMETRY_SECTION, sizeof(geometry_rigid_point_group), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK_NAMED(global_geometry_rigid_point_group_block, "rigid point group", MAXIMUM_RIGID_POINT_GROUPS_PER_GEOMETRY_SECTION, sizeof(struct geometry_rigid_point_group), NULL, NULL, NULL)
 {
 	{ _field_char_integer, "rigid node index*" },
 	{ _field_char_integer, "nodes per point*" },
@@ -483,7 +483,7 @@ GLOBAL_TAG_BLOCK_NAMED(global_geometry_point_data_index_block, "index", MAXIMUM_
 
 TAG_DATA_DEFINITION(global_geometry_runtime_point_data_definition, 0, 0, MAXIMUM_BYTES_PER_GEOMETRY_RUNTIME_POINT_DATA, NULL, NULL);
 
-GLOBAL_TAG_STRUCT(global_geometry_point_data_struct, 'PDAT', "", sizeof(geometry_point_data))
+GLOBAL_TAG_STRUCT(global_geometry_point_data_struct, 'PDAT', "", sizeof(struct geometry_point_data))
 {
 	{ _field_block, "raw points*", &global_geometry_raw_point_block },
 	{ _field_data, "runtime point data*", &global_geometry_runtime_point_data_definition },
@@ -498,7 +498,7 @@ GLOBAL_TAG_BLOCK_NAMED(global_geometry_plane_block, "plane", MAXIMUM_TRIANGLES_P
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK_NAMED(global_geometry_rigid_plane_group_block, "rigid plane group", MAXIMUM_RIGID_PLANE_GROUPS_PER_GEOMETRY_SECTION, sizeof(geometry_rigid_plane_group), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK_NAMED(global_geometry_rigid_plane_group_block, "rigid plane group", MAXIMUM_RIGID_PLANE_GROUPS_PER_GEOMETRY_SECTION, sizeof(struct geometry_rigid_plane_group), NULL, NULL, NULL)
 {
 	{ _field_char_integer, "rigid node index*" },
 	{ _field_char_integer, "part index*" },
@@ -506,12 +506,12 @@ GLOBAL_TAG_BLOCK_NAMED(global_geometry_rigid_plane_group_block, "rigid plane gro
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK_NAMED(global_geometry_explicit_edge_block, "explicit edge", MAXIMUM_EXPLICIT_EDGES_PER_GEOMETRY_SECTION, sizeof(geometry_explicit_edge), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK_NAMED(global_geometry_explicit_edge_block, "explicit edge", MAXIMUM_EXPLICIT_EDGES_PER_GEOMETRY_SECTION, sizeof(struct geometry_explicit_edge), NULL, NULL, NULL)
 {
-	FIELD_ARRAY_START(2),
+	{ _field_array_start, "vertex indices*", (void *)2 },
 	{ _field_short_integer, "vertex index*" },
 	FIELD_ARRAY_END,
-	FIELD_ARRAY_START(2),
+	{ _field_array_start, "triangle indices*", (void *)2 },
 	{ _field_short_integer, "triangle index*" },
 	FIELD_ARRAY_END,
 	FIELD_TERMINATOR
@@ -525,7 +525,7 @@ TAG_FLAGS(geometry_isq_info_flags_definition, 2)
 	"swizzled planes"
 };
 
-GLOBAL_TAG_STRUCT(global_geometry_isq_info_struct, 'ISQI', "", sizeof(geometry_isq_info))
+GLOBAL_TAG_STRUCT(global_geometry_isq_info_struct, 'ISQI', "", sizeof(struct geometry_isq_info))
 {
 	{ _field_word_flags, "flags*", &geometry_isq_info_flags_definition },
 	FIELD_PAD(2),
@@ -544,7 +544,7 @@ TAG_ENUM(geometry_block_resource_type_enum_definition, k_geometry_block_resource
 	"vertex buffer"
 };
 
-GLOBAL_TAG_BLOCK_NAMED(global_geometry_block_resource_block, "block resources", MAXIMUM_RESOURCES_PER_GEOMETRY_BLOCK, sizeof(geometry_block_resource), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK_NAMED(global_geometry_block_resource_block, "block resources", MAXIMUM_RESOURCES_PER_GEOMETRY_BLOCK, sizeof(struct geometry_block_resource), NULL, NULL, NULL)
 {
 	{ _field_char_enum, "type*", &geometry_block_resource_type_enum_definition },
 	FIELD_PAD(3),
@@ -555,7 +555,7 @@ GLOBAL_TAG_BLOCK_NAMED(global_geometry_block_resource_block, "block resources", 
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_STRUCT(global_geometry_block_info_struct, 'BLOK', "", sizeof(geometry_block_info))
+GLOBAL_TAG_STRUCT(global_geometry_block_info_struct, 'BLOK', "", sizeof(struct geometry_block_info))
 {
 	FIELD_EXPLANATION("BLOCK INFO", ""),
 	{ _field_long_integer, "block offset*" },

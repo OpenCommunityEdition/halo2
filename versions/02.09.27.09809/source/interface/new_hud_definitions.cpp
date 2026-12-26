@@ -390,7 +390,7 @@ static tag_field screen_effect_bonus_fields_v2[] =
 static tag_field_set screen_effect_bonus_struct_block_field_sets[] =
 {
 	TAG_FIELD_SET(screen_effect_bonus_fields_v1, 0, NULL, 0),
-	TAG_FIELD_SET(screen_effect_bonus_fields_v2, 0, NULL, sizeof(tag_reference)*2)
+	TAG_FIELD_SET(screen_effect_bonus_fields_v2, 0, NULL, sizeof(struct tag_reference)*2)
 };
 
 static TAG_BLOCK_WITH_FIELD_SETS(screen_effect_bonus_struct_block, "screen_effect_bonus_struct", 1, screen_effect_bonus_struct_block_field_sets, NULL, NULL, NULL, NULL);

@@ -487,7 +487,7 @@ extern bool global_scenario_load_masterchief;
 extern bool global_scenario_load_dervish;
 extern bool global_scenario_load_multiplayer_characters;
 extern tag_block_definition g_null_block;
-char *player_character_type_block_format(long tag_index, tag_block *block, long block_index, char *string, long string_size);
+char *format_player_representation(long tag_index, tag_block *block, long block_index, char *string, unsigned int string_size);
 
 static TAG_REFERENCE_DEFINITION(weapon_equipment_reference, EQUIPMENT_DEFINITION_TAG);
 
@@ -1113,7 +1113,7 @@ static tag_reference_definition weapon_first_person_interface_model_reference = 
 
 static tag_reference_definition weapon_first_person_interface_animations_reference = { 2, MODEL_ANIMATION_GRAPH_TAG };
 
-TAG_BLOCK(weapon_first_person_interface_block, k_player_character_type_count, sizeof(struct weapon_first_person_interface_definition), NULL, player_character_type_block_format, NULL)
+TAG_BLOCK(weapon_first_person_interface_block, k_player_character_type_count, sizeof(struct weapon_first_person_interface_definition), NULL, format_player_representation, NULL)
 {
 	{ _field_tag_reference, "first person model", &weapon_first_person_interface_model_reference },
 	{ _field_tag_reference, "first person animations", &weapon_first_person_interface_animations_reference },

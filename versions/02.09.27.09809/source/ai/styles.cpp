@@ -72,7 +72,7 @@ char const *global_subattitude_names[k_style_subattitude_count] =
 
 extern tag_block_definition special_movement_block;
 
-TAG_BLOCK(behavior_names_block, LONG_BITS*5, sizeof(style_behavior_name), NULL, NULL, NULL)
+TAG_BLOCK(behavior_names_block, LONG_BITS*5, sizeof(struct style_behavior_name), NULL, NULL, NULL)
 {
 	{ _field_string, "behavior name*^" },
 	FIELD_TERMINATOR
@@ -111,7 +111,7 @@ TAG_ENUM(style_subattitude_enum, k_style_subattitude_count)
 	"Aggressive"
 };
 
-TAG_GROUP(style, STYLE_DEFINITION_TAG, 1, sizeof(style_definition), FLAG(_tag_group_is_game_critical_bit) | FLAG(_tag_group_can_be_reloaded_bit), NONE, style_postprocess)
+TAG_GROUP(style, STYLE_DEFINITION_TAG, 1, sizeof(struct style_definition), FLAG(_tag_group_is_game_critical_bit) | FLAG(_tag_group_can_be_reloaded_bit), NONE, style_postprocess)
 {
 	{ _field_string, "name^" },
 	FIELD_EXPLANATION("Combat status decay options", "Controls how combat status is allowed to be automatically reduced in the absence of combat stimuli. 'Latch at X' means that once the level of x is attained (and/or surpassed) the combat status never falls below it"),
@@ -149,7 +149,7 @@ TAG_GROUP(style, STYLE_DEFINITION_TAG, 1, sizeof(style_definition), FLAG(_tag_gr
 
 static TAG_REFERENCE_DEFINITION(style_palette_reference, STYLE_DEFINITION_TAG);
 
-GLOBAL_TAG_BLOCK(style_palette_block, MAXIMUM_STYLES_PER_PALETTE, sizeof(style_palette_entry), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(style_palette_block, 50, sizeof(struct style_palette_entry), NULL, NULL, NULL)
 {
 	{ _field_tag_reference, "reference^", &style_palette_reference },
 	FIELD_TERMINATOR

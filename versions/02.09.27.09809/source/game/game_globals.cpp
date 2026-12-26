@@ -149,7 +149,7 @@ char const *material_get_name(short material_type);
 c_global_material_type global_material_name_resolve_internal(s_game_globals const *game_globals, string_id global_material_name);
 bool sound_classes_tag_fixup(long tag_index);
 
-static char *format_player_representation(long tag_index, tag_block *block, long block_index, char *string, unsigned int string_size);
+char *format_player_representation(long tag_index, tag_block *block, long block_index, char *string, unsigned int string_size);
 static char *format_old_material_definition(long tag_index, tag_block *block, long material_index, char *string, unsigned int string_size);
 static char *format_vertex_shader_reference(long tag_index, tag_block *block, long shader_index, char *string, unsigned int string_size);
 static char *format_grenade_block(long tag_index, tag_block *block, long index, char *string, unsigned int string_size);
@@ -762,7 +762,7 @@ TAG_BLOCK(camera_block, 1, sizeof(s_game_globals_camera), NULL, NULL, NULL)
 
 static TAG_REFERENCE_DEFINITION(obsolete_sound_reference, NONE);
 
-TAG_BLOCK(sound_block, NUMBER_OF_GLOBAL_SOUNDS, sizeof(tag_reference), NULL, format_global_sound, NULL)
+TAG_BLOCK(sound_block, NUMBER_OF_GLOBAL_SOUNDS, sizeof(struct tag_reference), NULL, format_global_sound, NULL)
 {
 	{ _field_tag_reference, "sound (OBSOLETE)", &obsolete_sound_reference },
 	FIELD_TERMINATOR
@@ -916,7 +916,7 @@ TAG_GROUP(globals, GAME_GLOBALS_DEFINITION_TAG, GAME_GLOBALS_VERSION, sizeof(s_g
 
 #ifdef TAG_BUILD
 
-static char *format_player_representation(long tag_index, tag_block *block, long block_index, char *string, unsigned int string_size)
+char *format_player_representation(long tag_index, tag_block *block, long block_index, char *string, unsigned int string_size)
 {
 	match_assert(THIS_FILE, 186, block_index>=0 && block_index<k_player_character_type_count);
 

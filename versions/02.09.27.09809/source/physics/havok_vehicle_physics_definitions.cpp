@@ -190,7 +190,7 @@ TAG_FLAGS(havok_vehicle_physics_flags, k_havok_vehicle_physics_definition_flags_
 	"invalid"
 };
 
-GLOBAL_TAG_STRUCT(havok_vehicle_physics_struct, 'HVPH', "havok vehicle physics", sizeof(s_havok_vehicle_physics_definition))
+static tag_field havok_vehicle_physics_fields[] =
 {
 	{ _field_long_flags, "flags*", &havok_vehicle_physics_flags },
 	{ _field_real, "ground friction#this sucks.  for friction based vehicles only" },
@@ -209,6 +209,15 @@ GLOBAL_TAG_STRUCT(havok_vehicle_physics_struct, 'HVPH', "havok vehicle physics",
 	{ _field_block, "*shape phantom shape*", &vehicle_phantom_shape_block },
 	FIELD_TERMINATOR
 };
+
+static tag_field_set havok_vehicle_physics_struct_block_field_sets[] =
+{
+	TAG_FIELD_SET_FULL(havok_vehicle_physics_fields, 0, NULL, sizeof(s_havok_vehicle_physics_definition), sizeof(s_havok_vehicle_physics_definition), 0, 0)
+};
+
+TAG_BLOCK_WITH_FIELD_SETS(havok_vehicle_physics_struct_block, "havok_vehicle_physics_struct", 1, havok_vehicle_physics_struct_block_field_sets, NULL, NULL, NULL, NULL);
+
+tag_struct_definition havok_vehicle_physics_struct = { "havok_vehicle_physics_struct", 'HVPH', "havok vehicle physics", &havok_vehicle_physics_struct_block };
 #endif // TAG_BUILD
 
 /* ---------- public code */

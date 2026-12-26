@@ -21,7 +21,7 @@ TAG_ENUM(biped_function_mode_enum, k_biped_function_mode_v1_count)
 	"flying velocity"
 };
 
-TAG_BLOCK(contact_point_block_v1, k_contact_point_count, sizeof(biped_contact_point_v1), NULL, NULL, NULL)
+TAG_BLOCK(contact_point_block_v1, 3, sizeof(struct biped_contact_point_v1), NULL, NULL, NULL)
 {
 	FIELD_PAD(32),
 	{ _field_old_string_id, "marker name^" },

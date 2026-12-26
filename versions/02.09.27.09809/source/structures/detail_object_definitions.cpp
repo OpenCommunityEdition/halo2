@@ -38,7 +38,7 @@ TAG_FLAGS(detail_object_type_flags, NUMBER_OF_DETAIL_OBJECT_TYPE_FLAGS)
 	"...more colors"
 };
 
-TAG_BLOCK(detail_object_type_block, MAXIMUM_DETAIL_OBJECT_TYPES_PER_COLLECTION, sizeof(detail_object_type_definition), NULL, NULL, NULL)
+TAG_BLOCK(detail_object_type_block, MAXIMUM_DETAIL_OBJECT_TYPES_PER_COLLECTION, sizeof(struct detail_object_type_definition), NULL, NULL, NULL)
 {
 	{ _field_string, "name^" },
 	{ _field_char_integer, "sequence index:[0,15]" },
@@ -57,7 +57,7 @@ TAG_BLOCK(detail_object_type_block, MAXIMUM_DETAIL_OBJECT_TYPES_PER_COLLECTION, 
 	FIELD_TERMINATOR
 };
 
-TAG_GROUP(detail_object_collection, DETAIL_OBJECT_COLLECTION_DEFINITION_TAG, 1, sizeof(detail_object_collection_definition), FLAG(_tag_group_can_be_reloaded_bit), NONE, postprocess_detail_object_collection)
+TAG_GROUP(detail_object_collection, DETAIL_OBJECT_COLLECTION_DEFINITION_TAG, 1, sizeof(struct detail_object_collection_definition), FLAG(_tag_group_can_be_reloaded_bit), NONE, postprocess_detail_object_collection)
 {
 	{ _field_enum, "collection type", &detail_object_collection_type_enum },
 	FIELD_PAD(2),
@@ -69,7 +69,7 @@ TAG_GROUP(detail_object_collection, DETAIL_OBJECT_COLLECTION_DEFINITION_TAG, 1, 
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK(global_detail_object_cells_block, MAXIMUM_DETAIL_OBJECT_CELLS_PER_STRUCTURE, sizeof(detail_object_cell_definition), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(global_detail_object_cells_block, MAXIMUM_DETAIL_OBJECT_CELLS_PER_STRUCTURE, sizeof(struct detail_object_cell_definition), NULL, NULL, NULL)
 {
 	{ _field_short_integer, "*" },
 	{ _field_short_integer, "*" },
@@ -82,7 +82,7 @@ GLOBAL_TAG_BLOCK(global_detail_object_cells_block, MAXIMUM_DETAIL_OBJECT_CELLS_P
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK(global_detail_object_block, MAXIMUM_DETAIL_OBJECTS_PER_STRUCTURE, sizeof(detail_object), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(global_detail_object_block, MAXIMUM_DETAIL_OBJECTS_PER_STRUCTURE, sizeof(struct detail_object), NULL, NULL, NULL)
 {
 	{ _field_char_integer, "*" },
 	{ _field_char_integer, "*" },
@@ -92,7 +92,7 @@ GLOBAL_TAG_BLOCK(global_detail_object_block, MAXIMUM_DETAIL_OBJECTS_PER_STRUCTUR
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK(global_detail_object_counts_block, MAXIMUM_DETAIL_OBJECT_CELLS_PER_STRUCTURE*MAXIMUM_DETAIL_OBJECT_LAYERS_PER_STRUCTURE, sizeof(detail_object_count), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(global_detail_object_counts_block, MAXIMUM_DETAIL_OBJECT_CELLS_PER_STRUCTURE*MAXIMUM_DETAIL_OBJECT_LAYERS_PER_STRUCTURE, sizeof(struct detail_object_count), NULL, NULL, NULL)
 {
 	{ _field_short_integer, "*" },
 	FIELD_TERMINATOR

@@ -185,7 +185,7 @@ TAG_BLOCK(structure_lightmap_section_direct_illumination_vertex_block, k_maximum
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK_ALIGNED(structure_lightmap_palette_color_block, k_maximum_palettes_per_lightmap_group, k_lightmap_palette_color_count * sizeof(pixel32), 6, NULL, NULL, NULL)
+TAG_BLOCK_ALIGNED(structure_lightmap_palette_color_block, k_maximum_palettes_per_lightmap_group, 256*sizeof(pixel32), 6, NULL, NULL, NULL)
 {
 	{ _field_long_integer, "FIRST palette color*" },
 	FIELD_SKIP(1020),
@@ -407,7 +407,7 @@ TAG_BLOCK(structure_lightmap_group_block, k_maximum_lightmap_groups_per_scenario
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(scenario_structure_lightmap_block, 1, sizeof(struct structure_lightmap), NULL, NULL, NULL)
+TAG_BLOCK_NAMED(scenario_structure_lightmap_block, "scenario_structure_lightmap", 1, sizeof(struct structure_lightmap), NULL, NULL, NULL)
 {
 	FIELD_EXPLANATION("lightmap options",
 		"The following fields control the behavior of the lightmapper\n"

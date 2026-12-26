@@ -30,11 +30,12 @@ enum
 
 TAG_DATA_DEFINITION(tag_import_file_zipped_data_definition, FLAG(_tag_data_never_streamed_bit) | FLAG(_tag_data_not_in_cache_file_bit), 0, MAXIMUM_TAG_IMPORT_FILE_ZIPPED_DATA_SIZE_IN_BYTES, NULL, NULL);
 
-TAG_BLOCK_NAMED(tag_import_file_block, "import file", MAXIMUM_FILES_PER_TAG_IMPORT_INFO, sizeof(tag_import_file), NULL, NULL, NULL)
+TAG_BLOCK_NAMED(tag_import_file_block, "import file", MAXIMUM_FILES_PER_TAG_IMPORT_INFO, sizeof(struct tag_import_file), NULL, NULL, NULL)
 {
 	{ _field_long_string, "path*" },
 	{ _field_string, "modification date*" },
-	FIELD_PAD(96),
+	FIELD_SKIP(8),
+	FIELD_PAD(88),
 	{ _field_long_integer, "checksum*:crc32" },
 	{ _field_long_integer, "size*:bytes" },
 	{ _field_data, "zipped data*", &tag_import_file_zipped_data_definition },
@@ -42,7 +43,7 @@ TAG_BLOCK_NAMED(tag_import_file_block, "import file", MAXIMUM_FILES_PER_TAG_IMPO
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK_NAMED(global_tag_import_info_block, "import info", 1, sizeof(tag_import_info), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK_NAMED(global_tag_import_info_block, "import info", 1, sizeof(struct tag_import_info), NULL, NULL, NULL)
 {
 	{ _field_long_integer, "build*" },
 	{ _field_long_string, "version*" },

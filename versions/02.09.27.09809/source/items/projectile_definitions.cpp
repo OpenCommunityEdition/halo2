@@ -377,8 +377,8 @@ static tag_field projectile_fields_v2[] =
 
 static tag_field_set projectile_block_field_sets[] =
 {
-	TAG_FIELD_SET(projectile_fields_v1, 0, projectile_convert_v1, sizeof(_projectile_definition_v1)),
-	TAG_FIELD_SET(projectile_fields_v2, 0, NULL, sizeof(_projectile_definition))
+	TAG_FIELD_SET_FULL(projectile_fields_v1, 0, projectile_convert_v1, NONE, sizeof(_projectile_definition_v1), 0, 0),
+	TAG_FIELD_SET_FULL(projectile_fields_v2, 0, NULL, NONE, sizeof(_projectile_definition), 0, 0)
 };
 
 static TAG_BLOCK_WITH_FIELD_SETS(projectile_block, "projectile", 1, projectile_block_field_sets, projectile_postprocess, NULL, NULL, NULL);

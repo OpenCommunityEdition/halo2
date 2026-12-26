@@ -101,7 +101,7 @@ TAG_FLAGS(sweetener_inheritance_flags, k_number_of_sweetener_inheritance_bits)
 	""
 };
 
-TAG_STRUCT(materials_sweeteners_struct, 'msst', "sweet, sweetening, sweeteners!", sizeof(s_global_material_sweeteners_definition))
+TAG_STRUCT_HEADERLESS(static, materials_sweeteners_struct, 'msst', "sweet, sweetening, sweeteners!", 0x30, sizeof(s_global_material_sweeteners_definition))
 {
 	{ _field_tag_reference, "sound sweetener (small)", &global_sound_reference },
 	{ _field_tag_reference, "sound sweetener (medium)", &global_sound_reference },

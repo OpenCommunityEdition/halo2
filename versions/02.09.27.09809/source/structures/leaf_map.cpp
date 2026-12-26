@@ -100,7 +100,7 @@ TAG_BLOCK(map_leaf_face_vertex_block, MAXIMUM_VERTICES_PER_LEAF_CONNECTION, size
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(map_leaf_face_block, MAXIMUM_FACES_PER_MAP_LEAF, sizeof(map_leaf_face), NULL, NULL, NULL)
+TAG_BLOCK(map_leaf_face_block, MAXIMUM_FACES_PER_MAP_LEAF, sizeof(struct map_leaf_face), NULL, NULL, NULL)
 {
 	{ _field_long_integer, "node index*" },
 	{ _field_block, "vertices*", &map_leaf_face_vertex_block },
@@ -113,7 +113,7 @@ TAG_BLOCK(map_leaf_connection_index_block, MAXIMUM_CONNECTIONS_PER_MAP_LEAF, siz
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK(global_map_leaf_block, MAXIMUM_LEAVES_PER_BSP3D, sizeof(map_leaf), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(global_map_leaf_block, MAXIMUM_LEAVES_PER_BSP3D, sizeof(struct map_leaf), NULL, NULL, NULL)
 {
 	{ _field_block, "faces*", &map_leaf_face_block },
 	{ _field_block, "connection indices*", &map_leaf_connection_index_block },
@@ -126,7 +126,7 @@ TAG_BLOCK(leaf_connection_vertex_block, MAXIMUM_VERTICES_PER_LEAF_CONNECTION, si
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK(global_leaf_connection_block, MAXIMUM_CONNECTIONS_PER_LEAF_MAP, sizeof(leaf_connection), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(global_leaf_connection_block, MAXIMUM_CONNECTIONS_PER_LEAF_MAP, sizeof(struct leaf_connection), NULL, NULL, NULL)
 {
 	{ _field_long_integer, "plane index*" },
 	{ _field_long_integer, "back leaf index*" },

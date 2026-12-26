@@ -44,7 +44,7 @@ static bool biped_postprocess(long tag_index, bool for_editing);
 
 /* ---------- globals */
 
-TAG_BLOCK(contact_point_block, k_contact_point_count, sizeof(biped_contact_point), NULL, format_biped_contact_point, NULL)
+TAG_BLOCK(contact_point_block, k_contact_point_count, sizeof(struct biped_contact_point), NULL, format_biped_contact_point, NULL)
 {
 	FIELD_USELESS_PAD(32),
 	{ _field_old_string_id, "marker name^" },
@@ -145,8 +145,8 @@ static tag_field biped_definition_tags_v2[] =
 
 static tag_field_set biped_block_field_sets[] =
 {
-	TAG_FIELD_SET(biped_definition_tags_v1, 0, convert_biped_definition_v1, sizeof(_biped_definition_v1)),
-	TAG_FIELD_SET(biped_definition_tags_v2, 1, NULL, sizeof(_biped_definition))
+	TAG_FIELD_SET_FULL(biped_definition_tags_v1, 0, convert_biped_definition_v1, NONE, sizeof(struct _biped_definition_v1), 0, 0),
+	TAG_FIELD_SET_FULL(biped_definition_tags_v2, 1, NULL, NONE, sizeof(struct _biped_definition), 0, 0)
 };
 
 static TAG_BLOCK_WITH_FIELD_SETS(biped_block, "biped", 1, biped_block_field_sets, NULL, NULL, NULL, NULL);

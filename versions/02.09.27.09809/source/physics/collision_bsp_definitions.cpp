@@ -36,7 +36,7 @@ static bool convert_stupid_edge(unsigned long version, tag_field const *old_fiel
 
 /* ---------- collision bsp */
 
-TAG_BLOCK_ALIGNED(bsp3d_nodes_block, MAXIMUM_NODES_PER_BSP3D, sizeof(bsp3d_node), 3, NULL, NULL, NULL)
+TAG_BLOCK_ALIGNED(bsp3d_nodes_block, MAXIMUM_NODES_PER_BSP3D, sizeof(struct bsp3d_node), 3, NULL, NULL, NULL)
 {
 	FIELD_SKIP(8),
 	FIELD_TERMINATOR
@@ -53,7 +53,7 @@ TAG_FLAGS(collision_leaf_flags, NUMBER_OF_COLLISION_LEAF_FLAGS)
 	"contains double-sided surfaces"
 };
 
-TAG_BLOCK_ALIGNED(leaves_block, MAXIMUM_LEAVES_PER_BSP3D, sizeof(collision_leaf), 2, NULL, NULL, NULL)
+TAG_BLOCK_ALIGNED(leaves_block, MAXIMUM_LEAVES_PER_BSP3D, sizeof(struct collision_leaf), 2, NULL, NULL, NULL)
 {
 	{ _field_byte_flags, "flags*", &collision_leaf_flags },
 	{ _field_char_integer, "bsp2d reference count*" },
@@ -61,14 +61,14 @@ TAG_BLOCK_ALIGNED(leaves_block, MAXIMUM_LEAVES_PER_BSP3D, sizeof(collision_leaf)
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK_ALIGNED(bsp2d_references_block, MAXIMUM_BSP2D_REFERENCES_PER_COLLISION_BSP, sizeof(bsp2d_reference), 2, NULL, NULL, NULL)
+TAG_BLOCK_ALIGNED(bsp2d_references_block, MAXIMUM_BSP2D_REFERENCES_PER_COLLISION_BSP, sizeof(struct bsp2d_reference), 2, NULL, NULL, NULL)
 {
 	{ _field_short_integer, "plane*" },
 	{ _field_short_integer, "bsp2d node*" },
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK_ALIGNED(bsp2d_nodes_block, MAXIMUM_NODES_PER_BSP2D, sizeof(bsp2d_node), 4, NULL, NULL, NULL)
+TAG_BLOCK_ALIGNED(bsp2d_nodes_block, MAXIMUM_NODES_PER_BSP2D, sizeof(struct bsp2d_node), 4, NULL, NULL, NULL)
 {
 	{ _field_real_plane2d, "plane*" },
 	{ _field_short_integer, "left child*" },
@@ -86,7 +86,7 @@ TAG_FLAGS(collision_surface_flags, NUMBER_OF_COLLISION_SURFACE_FLAGS)
 	"conveyor"
 };
 
-TAG_BLOCK_ALIGNED(surfaces_block, MAXIMUM_SURFACES_PER_COLLISION_BSP, sizeof(collision_surface), 3, NULL, NULL, NULL)
+TAG_BLOCK_ALIGNED(surfaces_block, MAXIMUM_SURFACES_PER_COLLISION_BSP, sizeof(struct collision_surface), 3, NULL, NULL, NULL)
 {
 	{ _field_short_integer, "plane*" },
 	{ _field_short_integer, "first edge*" },
@@ -121,13 +121,13 @@ static tag_field collision_edge_fields[] =
 
 static tag_field_set edges_block_field_sets[] =
 {
-	TAG_FIELD_SET_FULL(stupid_edge_fields, 0, convert_stupid_edge, NONE, sizeof(stupid_edge), 4, NONE),
-	TAG_FIELD_SET(collision_edge_fields, 1, NULL, sizeof(collision_edge))
+	TAG_FIELD_SET_FULL(stupid_edge_fields, 0, convert_stupid_edge, NONE, sizeof(struct stupid_edge), 4, NONE),
+	TAG_FIELD_SET(collision_edge_fields, 1, NULL, sizeof(struct collision_edge))
 };
 
 static TAG_BLOCK_WITH_FIELD_SETS(edges_block, "edges_block", MAXIMUM_EDGES_PER_COLLISION_BSP, edges_block_field_sets, NULL, NULL, NULL, NULL);
 
-TAG_BLOCK_ALIGNED(vertices_block, MAXIMUM_VERTICES_PER_COLLISION_BSP, sizeof(collision_vertex), 4, NULL, NULL, NULL)
+TAG_BLOCK_ALIGNED(vertices_block, MAXIMUM_VERTICES_PER_COLLISION_BSP, sizeof(struct collision_vertex), 4, NULL, NULL, NULL)
 {
 	{ _field_real_point3d, "point*" },
 	{ _field_short_integer, "first edge*" },
@@ -152,7 +152,7 @@ static tag_field collision_bsp_fields[] =
 
 /* The children of its nodes have 16 bits. */
 
-TAG_BLOCK_ALIGNED(small_bsp3d_nodes_block, MAXIMUM_NODES_PER_BSP3D, sizeof(small_bsp3d_node), 3, NULL, NULL, NULL)
+TAG_BLOCK_ALIGNED(small_bsp3d_nodes_block, MAXIMUM_NODES_PER_BSP3D, sizeof(struct small_bsp3d_node), 3, NULL, NULL, NULL)
 {
 	{ _field_short_integer, "plane*" },
 	FIELD_PAD(2),
@@ -178,7 +178,7 @@ static tag_field small_collision_bsp_fields[] =
 
 /* Everything is counted with 32 bits, as the tools build it. */
 
-TAG_BLOCK_NAMED(large_bsp3d_nodes_block, "bsp3d node", MAXIMUM_NODES_PER_BSP3D, sizeof(large_bsp3d_node), NULL, NULL, NULL)
+TAG_BLOCK_NAMED(large_bsp3d_nodes_block, "bsp3d node", MAXIMUM_NODES_PER_BSP3D, sizeof(struct large_bsp3d_node), NULL, NULL, NULL)
 {
 	{ _field_long_integer, "plane*" },
 	{ _field_long_integer, "back child*" },
@@ -186,7 +186,7 @@ TAG_BLOCK_NAMED(large_bsp3d_nodes_block, "bsp3d node", MAXIMUM_NODES_PER_BSP3D, 
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK_NAMED(large_leaves_block, "leaf", MAXIMUM_LEAVES_PER_BSP3D, sizeof(large_collision_leaf), NULL, NULL, NULL)
+TAG_BLOCK_NAMED(large_leaves_block, "leaf", MAXIMUM_LEAVES_PER_BSP3D, sizeof(struct large_collision_leaf), NULL, NULL, NULL)
 {
 	{ _field_word_flags, "flags*", &collision_leaf_flags },
 	{ _field_short_integer, "bsp2d reference count*" },
@@ -194,14 +194,14 @@ TAG_BLOCK_NAMED(large_leaves_block, "leaf", MAXIMUM_LEAVES_PER_BSP3D, sizeof(lar
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK_NAMED(large_bsp2d_references_block, "bsp2d reference", MAXIMUM_BSP2D_REFERENCES_PER_COLLISION_BSP, sizeof(large_bsp2d_reference), NULL, NULL, NULL)
+TAG_BLOCK_NAMED(large_bsp2d_references_block, "bsp2d reference", MAXIMUM_BSP2D_REFERENCES_PER_COLLISION_BSP, sizeof(struct large_bsp2d_reference), NULL, NULL, NULL)
 {
 	{ _field_long_integer, "plane*" },
 	{ _field_long_integer, "bsp2d node*" },
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK_NAMED(large_bsp2d_nodes_block, "bsp2d node", MAXIMUM_NODES_PER_BSP2D, sizeof(large_bsp2d_node), NULL, NULL, NULL)
+TAG_BLOCK_NAMED(large_bsp2d_nodes_block, "bsp2d node", MAXIMUM_NODES_PER_BSP2D, sizeof(struct large_bsp2d_node), NULL, NULL, NULL)
 {
 	{ _field_real_plane2d, "plane*" },
 	{ _field_long_integer, "left child*" },
@@ -209,7 +209,7 @@ TAG_BLOCK_NAMED(large_bsp2d_nodes_block, "bsp2d node", MAXIMUM_NODES_PER_BSP2D, 
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK_NAMED(large_surfaces_block, "surface", MAXIMUM_SURFACES_PER_COLLISION_BSP, sizeof(large_collision_surface), NULL, NULL, NULL)
+TAG_BLOCK_NAMED(large_surfaces_block, "surface", MAXIMUM_SURFACES_PER_COLLISION_BSP, sizeof(struct large_collision_surface), NULL, NULL, NULL)
 {
 	{ _field_long_integer, "plane*" },
 	{ _field_long_integer, "first edge*" },
@@ -219,7 +219,7 @@ TAG_BLOCK_NAMED(large_surfaces_block, "surface", MAXIMUM_SURFACES_PER_COLLISION_
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK_NAMED(large_edges_block, "edge", MAXIMUM_EDGES_PER_COLLISION_BSP, sizeof(large_collision_edge), NULL, NULL, NULL)
+TAG_BLOCK_NAMED(large_edges_block, "edge", MAXIMUM_EDGES_PER_COLLISION_BSP, sizeof(struct large_collision_edge), NULL, NULL, NULL)
 {
 	{ _field_long_integer, "start vertex*" },
 	{ _field_long_integer, "end vertex*" },
@@ -230,7 +230,7 @@ TAG_BLOCK_NAMED(large_edges_block, "edge", MAXIMUM_EDGES_PER_COLLISION_BSP, size
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK_NAMED(large_vertices_block, "vertex", MAXIMUM_VERTICES_PER_COLLISION_BSP, sizeof(large_collision_vertex), NULL, NULL, NULL)
+TAG_BLOCK_NAMED(large_vertices_block, "vertex", MAXIMUM_VERTICES_PER_COLLISION_BSP, sizeof(struct large_collision_vertex), NULL, NULL, NULL)
 {
 	{ _field_real_point3d, "point*" },
 	{ _field_long_integer, "first edge*" },

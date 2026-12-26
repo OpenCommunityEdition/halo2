@@ -497,7 +497,7 @@ static TAG_DATA_DEFINITION(cluster_remap_table_tag_data_definition, 0, 0, sizeof
 
 static TAG_DATA_DEFINITION(visibility_volumes_table_tag_data_definition, 0, 0, sizeof(struct visibility_volume)*MAXIMUM_VOLUMES_PER_VISIBILITY_REGION, NULL, NULL);
 
-GLOBAL_TAG_BLOCK(structure_bsp_conveyor_surface_block, MAXIMUM_COLLISION_MATERIALS_PER_STRUCTURE, sizeof(structure_conveyor_surface), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(structure_bsp_conveyor_surface_block, MAXIMUM_COLLISION_MATERIALS_PER_STRUCTURE, sizeof(struct structure_conveyor_surface), NULL, NULL, NULL)
 {
 	{ _field_real_vector3d, "u" },
 	{ _field_real_vector3d, "v" },
@@ -506,7 +506,7 @@ GLOBAL_TAG_BLOCK(structure_bsp_conveyor_surface_block, MAXIMUM_COLLISION_MATERIA
 
 static TAG_REFERENCE_DEFINITION(structure_collision_materials_old_shader_reference, 'shad');
 
-GLOBAL_TAG_BLOCK(structure_collision_materials_block, MAXIMUM_COLLISION_MATERIALS_PER_STRUCTURE, sizeof(structure_collision_material), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(structure_collision_materials_block, MAXIMUM_COLLISION_MATERIALS_PER_STRUCTURE, sizeof(struct structure_collision_material), NULL, NULL, NULL)
 {
 	{ _field_tag_reference, "old shader*", &structure_collision_materials_old_shader_reference },
 	FIELD_PAD(2),
@@ -515,7 +515,7 @@ GLOBAL_TAG_BLOCK(structure_collision_materials_block, MAXIMUM_COLLISION_MATERIAL
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK(UNUSED_structure_bsp_node_block, MAXIMUM_NODES_PER_BSP3D, sizeof(UNUSED_structure_node), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(UNUSED_structure_bsp_node_block, MAXIMUM_NODES_PER_BSP3D, sizeof(struct UNUSED_structure_node), NULL, NULL, NULL)
 {
 	FIELD_SKIP(6),
 	FIELD_TERMINATOR
@@ -541,8 +541,8 @@ tag_field structure_bsp_leaf_tags_v2[] =
 
 static tag_field_set structure_bsp_leaf_field_sets[] =
 {
-	TAG_FIELD_SET(structure_bsp_leaf_tags_v1, 0, load_old_structure_bsp_leaf, sizeof(structure_leaf_v1)),
-	TAG_FIELD_SET(structure_bsp_leaf_tags_v2, 0, NULL, sizeof(structure_leaf))
+	TAG_FIELD_SET(structure_bsp_leaf_tags_v1, 0, load_old_structure_bsp_leaf, sizeof(struct structure_leaf_v1)),
+	TAG_FIELD_SET(structure_bsp_leaf_tags_v2, 0, NULL, sizeof(struct structure_leaf))
 };
 
 TAG_BLOCK_WITH_FIELD_SETS(structure_bsp_leaf_block, "structure_bsp_leaf_block", MAXIMUM_LEAVES_PER_BSP3D, structure_bsp_leaf_field_sets, NULL, NULL, NULL, NULL);
@@ -566,8 +566,8 @@ tag_field structure_bsp_surface_reference_tags_v2[] =
 
 static tag_field_set structure_bsp_surface_reference_field_sets[] =
 {
-	TAG_FIELD_SET(structure_bsp_surface_reference_tags_v1, 0, load_old_structure_bsp_surface_reference, sizeof(structure_surface_reference_v1)),
-	TAG_FIELD_SET(structure_bsp_surface_reference_tags_v2, 0, NULL, sizeof(structure_surface_reference))
+	TAG_FIELD_SET(structure_bsp_surface_reference_tags_v1, 0, load_old_structure_bsp_surface_reference, sizeof(struct structure_surface_reference_v1)),
+	TAG_FIELD_SET(structure_bsp_surface_reference_tags_v2, 0, NULL, sizeof(struct structure_surface_reference))
 };
 
 TAG_BLOCK_WITH_FIELD_SETS(structure_bsp_surface_reference_block, "structure_bsp_surface_reference_block", MAXIMUM_SURFACE_REFERENCES_PER_STRUCTURE, structure_bsp_surface_reference_field_sets, NULL, NULL, NULL, NULL);
@@ -588,10 +588,10 @@ TAG_FLAGS(cluster_portal_flags, 6)
 	"no one can hear through this"
 };
 
-GLOBAL_TAG_BLOCK(structure_bsp_cluster_portal_block, MAXIMUM_CLUSTER_PORTALS_PER_STRUCTURE, sizeof(cluster_portal), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(structure_bsp_cluster_portal_block, MAXIMUM_CLUSTER_PORTALS_PER_STRUCTURE, sizeof(struct cluster_portal), NULL, NULL, NULL)
 {
-	{ _field_short_integer, "back cluster*", (void *)0xda06dc },
-	{ _field_short_integer, "front cluster*", (void *)0xda06dc },
+	{ _field_short_integer, "back cluster*", &structure_bsp_cluster_block },
+	{ _field_short_integer, "front cluster*", &structure_bsp_cluster_block },
 	{ _field_long_integer, "plane index*" },
 	{ _field_real_point3d, "centroid*" },
 	{ _field_real, "bounding radius*" },
@@ -621,7 +621,7 @@ static TAG_REFERENCE_DEFINITION(weather_palette_weather_system_reference, 'weat'
 
 static TAG_REFERENCE_DEFINITION(weather_palette_wind_reference, 'wind');
 
-GLOBAL_TAG_BLOCK(structure_bsp_weather_palette_block, MAXIMUM_WEATHER_PALETTE_ENTRIES_PER_STRUCTURE, sizeof(structure_weather_palette_entry), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(structure_bsp_weather_palette_block, MAXIMUM_WEATHER_PALETTE_ENTRIES_PER_STRUCTURE, sizeof(struct structure_weather_palette_entry), NULL, NULL, NULL)
 {
 	{ _field_string, "name^" },
 	{ _field_tag_reference, "weather system", &weather_palette_weather_system_reference },
@@ -642,7 +642,7 @@ GLOBAL_TAG_BLOCK(structure_bsp_weather_polyhedron_plane_block, MAXIMUM_PLANES_PE
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK(structure_bsp_weather_polyhedron_block, MAXIMUM_WEATHER_POLYHEDRA_PER_STRUCTURE, sizeof(structure_weather_polyhedron), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(structure_bsp_weather_polyhedron_block, MAXIMUM_WEATHER_POLYHEDRA_PER_STRUCTURE, sizeof(struct structure_weather_polyhedron), NULL, NULL, NULL)
 {
 	{ _field_real_point3d, "bounding sphere center*" },
 	{ _field_real, "bounding sphere radius*" },
@@ -650,7 +650,7 @@ GLOBAL_TAG_BLOCK(structure_bsp_weather_polyhedron_block, MAXIMUM_WEATHER_POLYHED
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK(structure_bsp_detail_object_data_block, 1, sizeof(structure_detail_object_data), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(structure_bsp_detail_object_data_block, 1, sizeof(struct structure_detail_object_data), NULL, NULL, NULL)
 {
 	{ _field_block, "cells", &global_detail_object_cells_block },
 	{ _field_block, "instances", &global_detail_object_block },
@@ -671,7 +671,7 @@ TAG_FLAGS(background_sound_palette_scale_flags, 4)
 	"scale with weather intensity"
 };
 
-GLOBAL_TAG_BLOCK(structure_bsp_background_sound_palette_block, k_maximum_cluster_sound_palette_entries_per_structure, sizeof(structure_background_sound_palette_entry), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(structure_bsp_background_sound_palette_block, k_maximum_cluster_sound_palette_entries_per_structure, sizeof(struct structure_background_sound_palette_entry), NULL, NULL, NULL)
 {
 	{ _field_string, "name^" },
 	{ _field_tag_reference, "background sound", &background_sound_reference },
@@ -689,7 +689,7 @@ GLOBAL_TAG_BLOCK(structure_bsp_background_sound_palette_block, k_maximum_cluster
 
 static TAG_REFERENCE_DEFINITION(sound_environment_palette_sound_environment_reference, 'snde');
 
-GLOBAL_TAG_BLOCK(structure_bsp_sound_environment_palette_block, k_maximum_cluster_sound_palette_entries_per_structure, sizeof(structure_sound_environment_palette_entry), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(structure_bsp_sound_environment_palette_block, k_maximum_cluster_sound_palette_entries_per_structure, sizeof(struct structure_sound_environment_palette_entry), NULL, NULL, NULL)
 {
 	{ _field_string, "name^" },
 	{ _field_tag_reference, "sound environment", &sound_environment_palette_sound_environment_reference },
@@ -699,13 +699,13 @@ GLOBAL_TAG_BLOCK(structure_bsp_sound_environment_palette_block, k_maximum_cluste
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK(structure_indices_segment_block, MAXIMUM_STRIP_SEGMENTS_PER_STRUCTURE_CLUSTER, sizeof(structure_indices_segment), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(structure_indices_segment_block, MAXIMUM_STRIP_SEGMENTS_PER_STRUCTURE_CLUSTER, sizeof(struct structure_indices_segment), NULL, NULL, NULL)
 {
 	{ _field_short_integer, "strip start index*" },
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK(structure_indices_segment_reference_block, MAXIMUM_STRIP_SEGMENT_REFERENCES_PER_STRUCTURE_CLUSTER, sizeof(structure_indices_segment_reference), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(structure_indices_segment_reference_block, MAXIMUM_STRIP_SEGMENT_REFERENCES_PER_STRUCTURE_CLUSTER, sizeof(struct structure_indices_segment_reference), NULL, NULL, NULL)
 {
 	{ _field_short_integer, "strip segment index*" },
 	{ _field_char_integer, "part index*" },
@@ -713,7 +713,7 @@ GLOBAL_TAG_BLOCK(structure_indices_segment_reference_block, MAXIMUM_STRIP_SEGMEN
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK(structure_subcluster_block, MAXIMUM_SUBCLUSTERS_PER_CLUSTER, sizeof(structure_subcluster), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(structure_subcluster_block, MAXIMUM_SUBCLUSTERS_PER_CLUSTER, sizeof(struct structure_subcluster), NULL, NULL, NULL)
 {
 	{ _field_real_bounds, "bounds x*" },
 	{ _field_real_bounds, "bounds y*" },
@@ -731,9 +731,9 @@ GLOBAL_TAG_BLOCK(structure_bsp_cluster_portal_index_block, MAXIMUM_CLUSTER_PORTA
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK(structure_shared_edge_block, MAXIMUM_SHARED_EDGES_PER_GEOMETRY_SECTION, sizeof(structure_shared_edge), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(structure_shared_edge_block, MAXIMUM_SHARED_EDGES_PER_GEOMETRY_SECTION, sizeof(struct structure_shared_edge), NULL, NULL, NULL)
 {
-	FIELD_ARRAY_START(2),
+	{ _field_array_start, "vertex indices*", (void *)2 },
 	{ _field_short_integer, "vertex index*" },
 	FIELD_ARRAY_END,
 	{ _field_short_integer, "triangle index*" },
@@ -741,7 +741,7 @@ GLOBAL_TAG_BLOCK(structure_shared_edge_block, MAXIMUM_SHARED_EDGES_PER_GEOMETRY_
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK(structure_shared_edge_group_block, MAXIMUM_SHARED_EDGE_GROUPS_PER_GEOMETRY_SECTION, sizeof(structure_shared_edge_group), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(structure_shared_edge_group_block, MAXIMUM_SHARED_EDGE_GROUPS_PER_GEOMETRY_SECTION, sizeof(struct structure_shared_edge_group), NULL, NULL, NULL)
 {
 	{ _field_short_integer, "first shared edge index*" },
 	{ _field_short_integer, "shared edge count*" },
@@ -750,7 +750,7 @@ GLOBAL_TAG_BLOCK(structure_shared_edge_group_block, MAXIMUM_SHARED_EDGE_GROUPS_P
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK(structure_subcluster_boundary_block, MAXIMUM_SUBCLUSTER_BOUNDARIES_PER_STRUCTURE_CLUSTER, sizeof(structure_subcluster_boundary), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(structure_subcluster_boundary_block, MAXIMUM_SUBCLUSTER_BOUNDARIES_PER_STRUCTURE_CLUSTER, sizeof(struct structure_subcluster_boundary), NULL, NULL, NULL)
 {
 	{ _field_short_integer, "lower subcluster index*" },
 	{ _field_short_integer, "upper subcluster index*" },
@@ -793,7 +793,7 @@ TAG_FLAGS(cluster_lightmap_data_flags, 1)
 	"use cluster vertex buffer"
 };
 
-GLOBAL_TAG_BLOCK(structure_bsp_cluster_lightmap_data_block, MAXIMUM_LIGHTMAP_GROUPS_PER_STRUCTURE, sizeof(structure_cluster_lightmap_data), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(structure_bsp_cluster_lightmap_data_block, MAXIMUM_LIGHTMAP_GROUPS_PER_STRUCTURE, sizeof(struct structure_cluster_lightmap_data), NULL, NULL, NULL)
 {
 	{ _field_enum, "type*", &cluster_lightmap_data_type_enum },
 	{ _field_word_flags, "flags*", &cluster_lightmap_data_flags },
@@ -805,7 +805,7 @@ GLOBAL_TAG_BLOCK(structure_bsp_cluster_lightmap_data_block, MAXIMUM_LIGHTMAP_GRO
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK(structure_lightmap_bsp_leaf_block, MAXIMUM_LIGHTMAP_BSP_LEAVES_PER_STRUCTURE_CLUSTER, sizeof(structure_lightmap_bsp_leaf), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(structure_lightmap_bsp_leaf_block, MAXIMUM_LIGHTMAP_BSP_LEAVES_PER_STRUCTURE_CLUSTER, sizeof(struct structure_lightmap_bsp_leaf), NULL, NULL, NULL)
 {
 	{ _field_char_integer, "bounds min x*" },
 	{ _field_char_integer, "bounds min y*" },
@@ -818,7 +818,7 @@ GLOBAL_TAG_BLOCK(structure_lightmap_bsp_leaf_block, MAXIMUM_LIGHTMAP_BSP_LEAVES_
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK(structure_lightmap_surface_block, MAXIMUM_LIGHTMAP_SURFACES_PER_STRUCTURE_CLUSTER, sizeof(structure_lightmap_surface), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(structure_lightmap_surface_block, MAXIMUM_LIGHTMAP_SURFACES_PER_STRUCTURE_CLUSTER, sizeof(struct structure_lightmap_surface), NULL, NULL, NULL)
 {
 	{ _field_long_integer, "plane designator*" },
 	{ _field_short_integer, "strip segment reference index*" },
@@ -826,14 +826,14 @@ GLOBAL_TAG_BLOCK(structure_lightmap_surface_block, MAXIMUM_LIGHTMAP_SURFACES_PER
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK(structure_lightmap_sampling_info_block, 1, sizeof(structure_lightmap_sampling_info), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(structure_lightmap_sampling_info_block, 1, sizeof(struct structure_lightmap_sampling_info), NULL, NULL, NULL)
 {
 	{ _field_block, "leaves*", &structure_lightmap_bsp_leaf_block },
 	{ _field_block, "surfaces*", &structure_lightmap_surface_block },
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK(structure_bsp_cluster_data_block, 1, sizeof(structure_cluster_data_old), NULL, NULL, structure_cluster_data_old_delete)
+GLOBAL_TAG_BLOCK(structure_bsp_cluster_data_block, 1, sizeof(struct structure_cluster_data_old), NULL, NULL, structure_cluster_data_old_delete)
 {
 	{ _field_struct, "section*", &global_geometry_section_struct },
 	{ _field_block, "strip segments*", &structure_indices_segment_block },
@@ -856,7 +856,7 @@ TAG_STRUCT(structure_bsp_cluster_mopp_shape, 'scms', "", sizeof(s_cluster_mopp_s
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK(structure_bsp_cluster_visibility_mopp_leaf_block, k_maximum_structure_bsp_leaves_per_cluster, sizeof(structure_cluster_visibility_mopp_leaf), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(structure_bsp_cluster_visibility_mopp_leaf_block, k_maximum_structure_bsp_leaves_per_cluster, sizeof(struct structure_cluster_visibility_mopp_leaf), NULL, NULL, NULL)
 {
 	{ _field_long_integer, "identifier*" },
 	FIELD_TERMINATOR
@@ -880,7 +880,7 @@ GLOBAL_TAG_BLOCK(visibility_mopp_reorder_table_block, k_maximum_structure_bsp_le
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK(structure_bsp_cluster_data_block_new, 1, sizeof(structure_cluster_data), NULL, NULL, structure_cluster_data_delete)
+GLOBAL_TAG_BLOCK(structure_bsp_cluster_data_block_new, 1, sizeof(struct structure_cluster_data), NULL, NULL, structure_cluster_data_delete)
 {
 	{ _field_struct, "section*", &global_geometry_section_struct },
 	FIELD_TERMINATOR
@@ -1003,9 +1003,9 @@ tag_field structure_bsp_cluster_tags_v3[] =
 
 static tag_field_set structure_bsp_cluster_field_sets[] =
 {
-	TAG_FIELD_SET(structure_bsp_cluster_tags_v1, 0, load_old_structure_bsp_cluster, sizeof(structure_cluster_v1)),
-	TAG_FIELD_SET(structure_bsp_cluster_tags_v2, 0, load_old_structure_bsp_cluster_v2, sizeof(structure_cluster_v2)),
-	TAG_FIELD_SET(structure_bsp_cluster_tags_v3, 0, NULL, sizeof(structure_cluster))
+	TAG_FIELD_SET(structure_bsp_cluster_tags_v1, 0, load_old_structure_bsp_cluster, sizeof(struct structure_cluster_v1)),
+	TAG_FIELD_SET(structure_bsp_cluster_tags_v2, 0, load_old_structure_bsp_cluster_v2, sizeof(struct structure_cluster_v2)),
+	TAG_FIELD_SET(structure_bsp_cluster_tags_v3, 0, NULL, sizeof(struct structure_cluster))
 };
 
 TAG_BLOCK_WITH_FIELD_SETS(structure_bsp_cluster_block, "structure_bsp_cluster_block", MAXIMUM_CLUSTERS_PER_STRUCTURE, structure_bsp_cluster_field_sets, structure_cluster_postprocess, NULL, structure_cluster_delete, NULL);
@@ -1016,7 +1016,7 @@ GLOBAL_TAG_BLOCK(structure_bsp_sky_owner_cluster_block, MAXIMUM_SKIES_PER_SCENAR
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK(structure_bsp_breakable_surface_block, k_maximum_breakable_surfaces_per_structure_bsp+k_maximum_instance_geometry_instances_per_structure_bsp*k_maximum_breakable_surfaces_per_instanced_geometry_instance, sizeof(structure_breakable_surface), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(structure_bsp_breakable_surface_block, k_maximum_breakable_surfaces_per_structure_bsp+k_maximum_instance_geometry_instances_per_structure_bsp*k_maximum_breakable_surfaces_per_instanced_geometry_instance, sizeof(struct structure_breakable_surface), NULL, NULL, NULL)
 {
 	{ _field_short_block_index, "instanced geometry instance*", &structure_bsp_instanced_geometry_instances_block },
 	{ _field_short_integer, "breakable surface index*" },
@@ -1032,7 +1032,7 @@ GLOBAL_TAG_BLOCK(structure_bsp_pathfinding_edges_block, MAXIMUM_EDGES_PER_COLLIS
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK(structure_bsp_marker_block, MAXIMUM_MARKERS_PER_STRUCTURE, sizeof(structure_marker), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(structure_bsp_marker_block, MAXIMUM_MARKERS_PER_STRUCTURE, sizeof(struct structure_marker), NULL, NULL, NULL)
 {
 	{ _field_string, "name*" },
 	{ _field_real_quaternion, "rotation" },
@@ -1040,7 +1040,7 @@ GLOBAL_TAG_BLOCK(structure_bsp_marker_block, MAXIMUM_MARKERS_PER_STRUCTURE, size
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK(structure_bsp_runtime_decal_block, MAXIMUM_DECALS_PER_STRUCTURE, sizeof(structure_runtime_decal), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(structure_bsp_runtime_decal_block, MAXIMUM_DECALS_PER_STRUCTURE, sizeof(struct structure_runtime_decal), NULL, NULL, NULL)
 {
 	FIELD_SKIP(16),
 	FIELD_TERMINATOR
@@ -1050,7 +1050,7 @@ static tag_reference_definition definition_reference = { 2, 'scen' };
 
 static tag_reference_definition model_reference = { 2, 'mode' };
 
-GLOBAL_TAG_BLOCK(structure_bsp_environment_object_palette_block, MAXIMUM_ENVIRONMENT_OBJECT_PALETTE_ENTRIES_PER_STRUCTURE, sizeof(structure_environment_object_palette_entry), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(structure_bsp_environment_object_palette_block, MAXIMUM_ENVIRONMENT_OBJECT_PALETTE_ENTRIES_PER_STRUCTURE, sizeof(struct structure_environment_object_palette_entry), NULL, NULL, NULL)
 {
 	{ _field_tag_reference, "definition", &definition_reference },
 	{ _field_tag_reference, "model", &model_reference },
@@ -1058,7 +1058,7 @@ GLOBAL_TAG_BLOCK(structure_bsp_environment_object_palette_block, MAXIMUM_ENVIRON
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK(structure_bsp_environment_object_block, MAXIMUM_ENVIRONMENT_OBJECTS_PER_STRUCTURE, sizeof(structure_environment_object), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(structure_bsp_environment_object_block, MAXIMUM_ENVIRONMENT_OBJECTS_PER_STRUCTURE, sizeof(struct structure_environment_object), NULL, NULL, NULL)
 {
 	{ _field_string, "name^" },
 	{ _field_real_quaternion, "rotation" },
@@ -1073,13 +1073,13 @@ GLOBAL_TAG_BLOCK(structure_bsp_environment_object_block, MAXIMUM_ENVIRONMENT_OBJ
 
 static TAG_REFERENCE_DEFINITION(lightmap_data_bitmap_group_reference, 'bitm');
 
-GLOBAL_TAG_BLOCK(structure_bsp_lightmap_data_block, MAXIMUM_LIGHTMAP_GROUPS_PER_STRUCTURE, sizeof(structure_lightmap_data), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(structure_bsp_lightmap_data_block, MAXIMUM_LIGHTMAP_GROUPS_PER_STRUCTURE, sizeof(struct structure_lightmap_data), NULL, NULL, NULL)
 {
 	{ _field_tag_reference, "bitmap group", &lightmap_data_bitmap_group_reference },
 	FIELD_TERMINATOR
 };
 
-TAG_STRUCT(visibility_struct, 'svis', "", sizeof(structure_precomputed_lighting_visiblity))
+TAG_STRUCT(visibility_struct, 'svis', "", sizeof(struct structure_precomputed_lighting_visiblity))
 {
 	{ _field_short_integer, "projection count*" },
 	{ _field_short_integer, "cluster count*" },
@@ -1099,7 +1099,7 @@ TAG_ENUM(precomputed_lighting_light_type_enum, 3)
 	"attached to structure object"
 };
 
-GLOBAL_TAG_BLOCK(structure_bsp_precomputed_lighting_block, MAXIMUM_LIGHTS_PER_MAP, sizeof(structure_precomputed_lighting), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(structure_bsp_precomputed_lighting_block, MAXIMUM_LIGHTS_PER_MAP, sizeof(struct structure_precomputed_lighting), NULL, NULL, NULL)
 {
 	{ _field_long_integer, "index*" },
 	{ _field_enum, "light type*", &precomputed_lighting_light_type_enum },
@@ -1248,7 +1248,7 @@ GLOBAL_TAG_BLOCK(structure_portal_device_mapping_block, 1, sizeof(s_structure_po
 
 static TAG_REFERENCE_DEFINITION(structure_bsp_decorators_reference, 'DECP');
 
-TAG_GROUP(scenario_structure_bsp, STRUCTURE_BSP_TAG, 5, sizeof(struct structure_bsp), FLAG(_tag_group_is_game_critical_bit) | FLAG(_tag_group_is_part_of_scenario_bit), NONE, structure_bsp_postprocess)
+static tag_field scenario_structure_bsp_fieldset_old[] =
 {
 	{ _field_block, "import info*", &global_tag_import_info_block },
 	FIELD_PAD(4),
@@ -1307,6 +1307,15 @@ TAG_GROUP(scenario_structure_bsp, STRUCTURE_BSP_TAG, 5, sizeof(struct structure_
 	{ _field_block, "decorators", &decorator_placement_definition_block },
 	FIELD_TERMINATOR
 };
+
+static tag_field_set scenario_structure_bsp_block_field_sets[] =
+{
+	TAG_FIELD_SET(scenario_structure_bsp_fieldset_old, 0, NULL, sizeof(struct structure_bsp))
+};
+
+static TAG_BLOCK_WITH_FIELD_SETS(scenario_structure_bsp_block, "scenario_structure_bsp", 1, scenario_structure_bsp_block_field_sets, NULL, NULL, NULL, NULL);
+
+TAG_GROUP_DEFINITION(scenario_structure_bsp, STRUCTURE_BSP_TAG, 5, FLAG(_tag_group_is_game_critical_bit) | FLAG(_tag_group_is_part_of_scenario_bit), NONE, structure_bsp_postprocess, NULL, structure_bsp_build_geometry, 8, scenario_structure_bsp_block);
 
 #endif
 

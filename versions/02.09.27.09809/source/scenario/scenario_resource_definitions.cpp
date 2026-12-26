@@ -736,12 +736,14 @@ TAG_GROUP(scenario_cluster_data_resource, 'clu*', 1, sizeof(s_scenario_cluster_d
 	FIELD_TERMINATOR
 };
 
-TAG_GROUP(scenario_hs_source_file, 'hsc*', 1, sizeof(struct hs_source_file), FLAG(_tag_group_can_be_reloaded_bit) | FLAG(_tag_group_is_part_of_scenario_bit) | FLAG(5), NONE, NULL)
+TAG_BLOCK(hs_source_files_block, k_maximum_hs_source_files_per_scenario, sizeof(struct hs_source_file), NULL, NULL, NULL)
 {
 	{ _field_string, "name*" },
 	{ _field_data, "source*", &hs_source_data_definition },
 	FIELD_TERMINATOR
 };
+
+TAG_GROUP_WITH_BLOCK(scenario_hs_source_file, 'hsc*', 1, FLAG(_tag_group_can_be_reloaded_bit) | FLAG(_tag_group_is_part_of_scenario_bit) | FLAG(5), NONE, NULL, hs_source_files_block);
 
 TAG_GROUP(scenario_comments_resource, '/**/', 1, sizeof(s_scenario_comment_flags_resource), FLAG(_tag_group_can_be_reloaded_bit) | FLAG(_tag_group_is_part_of_scenario_bit) | FLAG(5), NONE, NULL)
 {

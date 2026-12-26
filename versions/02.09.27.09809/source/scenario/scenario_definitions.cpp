@@ -545,7 +545,7 @@ TAG_ENUM(scenario_netgame_equipment_classification_enum, 10)
 	"powerup"
 };
 
-TAG_STRUCT(scenario_netgame_equipment_orientation_struct, 'ntor', "", sizeof(real_euler_angles3d))
+TAG_STRUCT_HEADERLESS(static, scenario_netgame_equipment_orientation_struct, 'ntor', "", sizeof(real), sizeof(real_euler_angles3d))
 {
 	{ _field_real_euler_angles3d, "orientation" },
 	FIELD_TERMINATOR
@@ -1090,7 +1090,7 @@ TAG_BLOCK(dynamic_spawn_zone_overload_block, k_maximum_number_of_dynamic_spawn_z
 	FIELD_TERMINATOR
 };
 
-TAG_STRUCT(static_spawn_zone_data_struct, 'sszd', "", sizeof(s_static_spawn_zone_data))
+TAG_STRUCT_HEADERLESS(static, static_spawn_zone_data_struct, 'sszd', "", 0xC, sizeof(s_static_spawn_zone_data))
 {
 	{ _field_string_id, "name" },
 	{ _field_long_flags, "relevant team", &static_spawn_zone_data_relevant_team_flags },

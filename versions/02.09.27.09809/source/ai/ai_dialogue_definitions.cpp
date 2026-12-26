@@ -650,7 +650,7 @@ static tag_field_set vocalization_definitions_block_0_field_sets[] =
 	TAG_FIELD_SET(g_vocalization_fields_v2_0, 0, NULL, sizeof(struct vocalization))
 };
 
-static TAG_BLOCK_WITH_FIELD_SETS(vocalization_definitions_block_0, "vocalization_definitions_block_0", k_max_vocalizations, vocalization_definitions_block_0_field_sets, NULL, NULL, NULL, NULL);
+static TAG_BLOCK_WITH_FIELD_SETS(vocalization_definitions_block_0, "vocalization_definitions_block_0", 500, vocalization_definitions_block_0_field_sets, NULL, NULL, NULL, NULL);
 
 TAG_FLAGS(vocalization_pattern_flags, k_pattern_flag_count)
 {

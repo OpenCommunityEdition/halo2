@@ -33,7 +33,7 @@ TAG_FLAGS(item_flags, k_item_definition_flags_count)
 	"unaffected by gravity"
 };
 
-TAG_BLOCK(predicted_bitmaps_block, k_maximum_predicted_bitmaps_per_item, sizeof(struct tag_reference), NULL, NULL, NULL)
+TAG_BLOCK(predicted_bitmaps_block, 8, sizeof(struct tag_reference), NULL, NULL, NULL)
 {
 	{ _field_tag_reference, "bitmap", &global_bitmap_reference },
 	FIELD_TERMINATOR

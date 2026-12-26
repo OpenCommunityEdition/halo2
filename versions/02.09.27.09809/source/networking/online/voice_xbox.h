@@ -168,11 +168,12 @@ e_voice_lifecycle voice_get_lifecycle(void);
 e_voice_session voice_get_session(void);
 e_voice_repeater_usage voice_get_repeater_use(void);
 
-#ifdef _XBOX
 void voice_mail_playback_begin(e_controller_index controller_index, void const *buffer, long buffer_size);
 void voice_mail_playback_end(e_controller_index controller_index);
 e_voice_processing_mode voice_device_get_processing_mode(e_controller_index controller_index);
 void voice_device_set_processing_mode(e_controller_index controller_index, e_voice_processing_mode mode);
+
+#ifdef _XBOX
 void voice_set_repeater_use(e_voice_repeater_usage voice_repeater_usage);
 void voice_set_outgoing_channel_count(long in_game_channel_count, long out_of_game_channel_count);
 bool voice_get_active_session(c_network_session **active_voice_session_out);
@@ -182,10 +183,6 @@ bool network_voice_data_available(long peer_index);
 long network_voice_get_data_size(long peer_index);
 #else
 /* there is no voice on Windows */
-#define voice_mail_playback_begin(controller_index, buffer, buffer_size) do {} while (0)
-#define voice_mail_playback_end(controller_index) do {} while (0)
-#define voice_device_get_processing_mode(controller_index) (_voice_processing_mode_inactive)
-#define voice_device_set_processing_mode(controller_index, mode) do {} while (0)
 inline void voice_set_repeater_use(e_voice_repeater_usage voice_repeater_usage) {}
 inline void voice_set_outgoing_channel_count(long in_game_channel_count, long out_of_game_channel_count) {}
 inline bool voice_get_active_session(c_network_session **active_voice_session_out) { return false; }

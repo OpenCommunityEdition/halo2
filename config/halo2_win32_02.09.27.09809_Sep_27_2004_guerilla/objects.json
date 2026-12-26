@@ -393,6 +393,7 @@
             "versions/02.09.27.09809/source/hs/hs_unit_seats.cpp": "blamlibWin32Tag_Debug/hs_unit_seats.obj",
             "versions/02.09.27.09809/source/hs/object_lists.cpp": "blamlibWin32Tag_Debug/object_lists.obj",
             "versions/02.09.27.09809/source/hs/remote/hs_remote.cpp": "blamlibWin32Tag_Debug/hs_remote.obj",
+            "versions/02.09.27.09809/source/hs/remote/hs_remote_glue.cpp": "blamlibWin32Tag_Debug/hs_remote_glue.obj",
             "versions/02.09.27.09809/source/hs/remote/hs_remote_sound_environment_debug_mixing_board.cpp": "blamlibWin32Tag_Debug/hs_remote_sound_environment_debug_mixing_board.obj",
             "versions/02.09.27.09809/source/hs/remote/hs_remote_sound_mixbins_mixing_board.cpp": "blamlibWin32Tag_Debug/hs_remote_sound_mixbins_mixing_board.obj",
             "versions/02.09.27.09809/source/hs/remote/hs_remote_sound_mixing_board.cpp": "blamlibWin32Tag_Debug/hs_remote_sound_mixing_board.obj",

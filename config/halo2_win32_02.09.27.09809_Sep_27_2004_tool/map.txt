@@ -553,7 +553,7 @@ base 00400000
 00424430 fs code executable:variant_creation.obj ?print_variant_help@@YAXXZ
 004244c0 f code executable:variant_creation.obj ?set@?$c_static_string@$0IA@@@QAEXPBD@Z
 004244e0 f code executable:variant_creation.obj ?set@?$c_static_string@$0BAA@@@QAEXPBD@Z
-00424500 f ref library:- ?clear_variant@@YAXPAUs_game_variant@@W4e_game_variant_type@@@Z
+00424500 fs hand executable:variant_creation.obj ?clear_variant@@YAXPAUs_game_variant@@W4e_game_variant_type@@@Z
 004245b0 fs code executable:variant_creation.obj ?set_variant_name@@YAXPAUs_game_variant@@PBD@Z
 00424670 fs code executable:variant_creation.obj ?write_variant@@YA_NPBDPAUs_game_variant@@@Z
 00424770 fs code executable:variant_creation.obj ?find_variant_field@@YAPBUs_variant_field@@PBD@Z

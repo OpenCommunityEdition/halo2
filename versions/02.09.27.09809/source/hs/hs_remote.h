@@ -41,7 +41,7 @@ struct s_hs_remote_long_bounds
 	long page_size;
 };
 
-/* A parameter of a remote command, which a dialog of guerilla edits. No program shows what the methods with 'unknown' do. */
+/* A parameter of a remote command, which a dialog of guerilla edits. The names of most methods are guesses. */
 class c_hs_remote_command_field
 {
 public:
@@ -52,7 +52,7 @@ public:
 	virtual char const *get_name() = 0;
 	virtual void update(bool active, bool *changed) = 0;
 	virtual bool needs_connection() = 0;
-	virtual void unknown_10(bool active) = 0;
+	virtual void close(bool active) = 0;
 
 	virtual void to_string(char *string, long string_size)
 	{
@@ -81,8 +81,8 @@ public:
 		return sscanf(string, "%d", out_integer_value) == 1;
 	}
 
-	virtual bool unknown_24() = 0;
-	virtual void unknown_28() = 0;
+	virtual bool is_hidden() = 0;
+	virtual bool never_updates() = 0;
 	virtual bool set_value(bool active, hs_remote_type type, void const *value) = 0;
 
 	/* the bounds of a number (NULL: none), the text of an explanation */

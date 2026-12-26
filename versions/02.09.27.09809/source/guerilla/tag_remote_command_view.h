@@ -5,11 +5,11 @@
 /* ---------- headers */
 
 #include "guerilla/resource.h"
+#include "hs/remote/hs_remote_glue.h"
 #include "memory/array.h"
 
 /* ---------- types */
 
-class c_hs_remote_tag_commands;
 class c_remote_command_field_dialog;
 
 /* The remote commands for a tag, or those that a c_hs_remote_command_document has opened, with a dialog for each of their fields. */
@@ -42,12 +42,5 @@ private:
 	array_template<c_hs_remote_tag_commands*> m_boards;
 	bool m_commands_active;
 };
-
-/* ---------- prototypes */
-
-/* The real names of these are not known. They tell whether there are remote commands for the tags of a group, and create the boards with them. */
-bool tag_group_has_remote_commands(unsigned long group_tag);
-void hs_remote_boards_new_for_tag_group(unsigned long group_tag, array_template<c_hs_remote_tag_commands*>* boards);
-void hs_remote_boards_new_for_name(char const* name, array_template<c_hs_remote_tag_commands*>* boards);
 
 #endif // __TAG_REMOTE_COMMAND_VIEW_H__

@@ -611,3 +611,7 @@ _error_report_quads_block_fields = 0x00D2DAF0 error_report_definitions.obj size:
 ?shader_texture_state_constant_block@@3Utag_block_definition@@A = 0x00C7E26C shader_state_definitions.obj size:0x38
 ?global_structure_physics_struct@@3Utag_struct_definition@@A = 0x00D2C8F4 structure_physics_definitions.obj size:0x10
 ?crate_export_functions@@3Uenum_definition@@A = 0x00C9D66C crate_definitions.obj size:0xC
+?damage_effect_group@@3Utag_group@@A = 0x00CA6CD8 - size:0x70
+?sound_group@@3Utag_group@@A = 0x00CAC3E8 - size:0x70
+?sound_looping_group@@3Utag_group@@A = 0x00CACC08 - size:0x70
+?sound_effect_collection_group@@3Utag_group@@A = 0x00D0C7D0 - size:0x70

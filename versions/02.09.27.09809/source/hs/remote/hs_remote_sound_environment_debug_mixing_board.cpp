@@ -35,7 +35,7 @@ class c_sound_environment_parameter_slider : public c_hs_remote_type_value
 {
 public:
 	c_sound_environment_parameter_slider(long parameter_index, char const *name, s_hs_remote_real_bounds const &bounds) :
-		c_hs_remote_type_value(name, FLAG(_hs_remote_field_read_only_bit), bounds),
+		c_hs_remote_type_value(_hs_remote_type_real, NULL, name, FLAG(_hs_remote_field_read_only_bit), bounds),
 		m_parameter_index(parameter_index)
 	{
 	}
@@ -60,7 +60,7 @@ public:
 	c_hs_remote_sound_environment_commands();
 	virtual ~c_hs_remote_sound_environment_commands();
 
-	virtual void unknown_4(long)
+	virtual void set_tag_index(long)
 	{
 	}
 
@@ -136,7 +136,7 @@ bool c_sound_environment_parameter_slider::send()
 }
 
 c_sound_environment_enable_debug_command::c_sound_environment_enable_debug_command() :
-	c_hs_remote_type_value("debug sound environment", FLAG(_hs_remote_field_changed_after_update_bit) | FLAG(_hs_remote_field_unchanged_after_update_bit), _hs_remote_type_bool)
+	c_hs_remote_type_value(_hs_remote_type_bool, NULL, "debug sound environment", FLAG(_hs_remote_field_changed_after_update_bit) | FLAG(_hs_remote_field_unchanged_after_update_bit))
 {
 }
 

@@ -63,7 +63,7 @@ tag_remote_command_view::~tag_remote_command_view()
 
 			if (field)
 			{
-				field->unknown_10(m_commands_active);
+				field->close(m_commands_active);
 			}
 		}
 
@@ -82,7 +82,7 @@ BOOL tag_remote_command_view::create_field_dialogs(CSize* size, CPoint* position
 		c_hs_remote_tag_commands* board = m_boards.element(board_index);
 		tag_document* document = dynamic_cast<tag_document*>(GetDocument());
 
-		board->unknown_4(document ? document->m_tag_information.tag_index : NONE);
+		board->set_tag_index(document ? document->m_tag_information.tag_index : NONE);
 
 		long control_count = board->get_control_count();
 
@@ -94,7 +94,7 @@ BOOL tag_remote_command_view::create_field_dialogs(CSize* size, CPoint* position
 
 			layout_manager.change_layout(type, position);
 
-			if (dialog_class && field && !field->unknown_24())
+			if (dialog_class && field && !field->is_hidden())
 			{
 				c_remote_command_field_dialog* dialog = (c_remote_command_field_dialog*)dialog_class->CreateObject();
 

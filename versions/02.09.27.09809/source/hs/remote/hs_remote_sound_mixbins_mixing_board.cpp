@@ -37,7 +37,7 @@ public:
 	c_hs_remote_sound_mixbin_commands();
 	virtual ~c_hs_remote_sound_mixbin_commands();
 
-	virtual void unknown_4(long)
+	virtual void set_tag_index(long)
 	{
 	}
 
@@ -134,7 +134,7 @@ c_hs_remote_sound_mixbin_commands::~c_hs_remote_sound_mixbin_commands()
 }
 
 c_sound_mixbin_parameter_slider::c_sound_mixbin_parameter_slider(long mixbin_index, char const *name) :
-	c_hs_remote_type_value(name, FLAG(_hs_remote_field_read_only_bit), mixbin_headroom_bounds),
+	c_hs_remote_type_value(_hs_remote_type_long, NULL, name, FLAG(_hs_remote_field_read_only_bit), mixbin_headroom_bounds),
 	m_mixbin_index(mixbin_index)
 {
 }

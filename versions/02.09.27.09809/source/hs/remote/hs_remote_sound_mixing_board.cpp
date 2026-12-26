@@ -40,7 +40,7 @@ public:
 	c_hs_remote_sound_mixing_board_commands();
 	virtual ~c_hs_remote_sound_mixing_board_commands();
 
-	virtual void unknown_4(long)
+	virtual void set_tag_index(long)
 	{
 	}
 
@@ -99,7 +99,7 @@ c_hs_remote_command_field *c_hs_remote_sound_mixing_board_commands::get_control_
 }
 
 c_mixing_board_slider::c_mixing_board_slider(long class_index, long fade_ticks) :
-	c_hs_remote_type_value(sound_class_names[class_index], FLAG(_hs_remote_field_read_only_bit), sound_class_gain_bounds),
+	c_hs_remote_type_value(_hs_remote_type_real, NULL, sound_class_names[class_index], FLAG(_hs_remote_field_read_only_bit), sound_class_gain_bounds),
 	m_class_index(class_index),
 	m_fade_ticks(fade_ticks)
 {
@@ -116,7 +116,7 @@ bool c_mixing_board_slider::send()
 }
 
 c_hs_remote_sound_mixing_board_commands::c_hs_remote_sound_mixing_board_commands() :
-	m_field(NULL, FLAG(_hs_remote_field_unknown5_bit), _hs_remote_type_long)
+	m_field(_hs_remote_type_long, NULL, NULL, FLAG(_hs_remote_field_hidden_bit))
 {
 	for (long class_index = 0; class_index < NUMBER_OF_SOUND_CLASSES; class_index++)
 	{

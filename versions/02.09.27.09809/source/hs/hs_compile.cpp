@@ -1507,7 +1507,7 @@ static bool hs_add_global(long expression_index)
 					{
 						/* tag block elements can only be added in editor builds */
 #ifdef TAG_BUILD
-						long global_index = tag_block_add_element(&global_scenario_get()->hs_globals);
+						short global_index = (short)tag_block_add_element(&global_scenario_get()->hs_globals);
 
 						if (global_index!=NONE)
 						{
@@ -2589,11 +2589,12 @@ static bool tag_group_tag_from_extension(char const *extension, unsigned long *g
 
 static bool hs_parse_tag_reference(long expression_index)
 {
-	bool success = false;
 	hs_syntax_node *expression = hs_syntax_get(expression_index);
 	scenario *scenario = global_scenario_get();
 	char const *name = hs_compile_globals.compiled_source + expression->source_offset;
-	char const *extension;
+	bool success = false;
+	bool valid = true;
+	char const *period;
 	char tag_name[256];
 	unsigned long group_tag;
 	unsigned short name_length;
@@ -2602,12 +2603,13 @@ static bool hs_parse_tag_reference(long expression_index)
 
 	match_assert(THIS_FILE, 2073, HS_TYPE_IS_TAG_REFERENCE(expression->type));
 
-	extension = strrchr(name, '.');
+	period = strrchr(name, '.');
 
-	if (extension)
+	if (period)
 	{
-		name_length = (unsigned short)(extension - name);
-		extension++;
+		char const *extension = period + 1;
+
+		name_length = (unsigned short)(period - name);
 		has_extension = true;
 
 		if (!tag_group_tag_from_extension(extension, &group_tag))
@@ -2615,8 +2617,7 @@ static bool hs_parse_tag_reference(long expression_index)
 			csnzprintf(hs_compile_globals.error_buffer, sizeof(hs_compile_globals.error_buffer), "Invalid tag file type: %s", extension);
 			hs_compile_globals.error_message = hs_compile_globals.error_buffer;
 			hs_compile_globals.error_offset = expression->source_offset;
-
-			return success;
+			valid = false;
 		}
 	}
 	else
@@ -2626,55 +2627,58 @@ static bool hs_parse_tag_reference(long expression_index)
 		has_extension = false;
 	}
 
-	csstrnzcpy(tag_name, name, MIN(name_length + 1, sizeof(tag_name)));
-
-	for (reference_index = 0; reference_index < scenario->hs_references.count; reference_index++)
+	if (valid)
 	{
-		hs_tag_reference *reference = TAG_BLOCK_GET_ELEMENT(&scenario->hs_references, reference_index, hs_tag_reference);
+		csstrnzcpy(tag_name, name, MIN(sizeof(tag_name), name_length + 1));
 
-		if (!strncmp(reference->reference.name, name, name_length) &&
-			strlen(reference->reference.name) == name_length &&
-			(has_extension ? reference->reference.group_tag == group_tag : tag_group_get_base_class(reference->reference.group_tag) == group_tag))
+		for (reference_index = 0; reference_index < scenario->hs_references.count; reference_index++)
 		{
-			expression->data = reference->reference.index;
-			success = true;
-			break;
-		}
-	}
+			hs_tag_reference *reference = TAG_BLOCK_GET_ELEMENT(&scenario->hs_references, reference_index, hs_tag_reference);
 
-	if (!success)
-	{
-		if (has_extension)
-		{
-			expression->data = tag_load(group_tag, tag_name, FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_default_bit));
-		}
-		else
-		{
-			expression->data = tag_load_fancy(&group_tag, name);
-		}
-
-		if (expression->data != NONE)
-		{
-			short new_reference_index = (short)tag_block_add_element(&scenario->hs_references);
-
-			if (new_reference_index != NONE)
+			if (!strncmp(reference->reference.name, name, name_length) &&
+				strlen(reference->reference.name) == name_length &&
+				((!has_extension && tag_group_get_base_class(reference->reference.group_tag) == group_tag) || (has_extension && reference->reference.group_tag == group_tag)))
 			{
-				hs_tag_reference *reference = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->hs_references, new_reference_index, hs_tag_reference);
-
-				tag_reference_set(&reference->reference, group_tag, tag_name);
-				reference->reference.index = expression->data;
+				expression->data = reference->reference.index;
 				success = true;
+				break;
+			}
+		}
+
+		if (!success)
+		{
+			if (has_extension)
+			{
+				expression->data = tag_load(group_tag, tag_name, FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_default_bit));
 			}
 			else
 			{
-				match_vassert(THIS_FILE, 2144, false, "increase MAXIMUM_HS_REFERENCES_PER_SCENARIO");
+				expression->data = tag_load_fancy(&group_tag, name);
 			}
-		}
-		else
-		{
-			csnzprintf(hs_compile_globals.error_buffer, sizeof(hs_compile_globals.error_buffer), "this is not a reference to a %s tag.", hs_type_names[expression->type]);
-			hs_compile_globals.error_message = hs_compile_globals.error_buffer;
-			hs_compile_globals.error_offset = expression->source_offset;
+
+			if (expression->data != NONE)
+			{
+				short new_reference_index = (short)tag_block_add_element(&scenario->hs_references);
+
+				if (new_reference_index != NONE)
+				{
+					hs_tag_reference *reference = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->hs_references, new_reference_index, hs_tag_reference);
+
+					tag_reference_set(&reference->reference, group_tag, tag_name);
+					reference->reference.index = expression->data;
+					success = true;
+				}
+				else
+				{
+					match_vassert(THIS_FILE, 2144, false, "increase MAXIMUM_HS_REFERENCES_PER_SCENARIO");
+				}
+			}
+			else
+			{
+				csnzprintf(hs_compile_globals.error_buffer, sizeof(hs_compile_globals.error_buffer), "this is not a reference to a %s tag.", hs_type_names[expression->type]);
+				hs_compile_globals.error_message = hs_compile_globals.error_buffer;
+				hs_compile_globals.error_offset = expression->source_offset;
+			}
 		}
 	}
 

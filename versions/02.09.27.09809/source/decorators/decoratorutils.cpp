@@ -470,6 +470,11 @@ void clip_triangle(
 	}
 }
 
+static inline real real_half(real x)
+{
+	return x * 0.5f;
+}
+
 static __forceinline void get_projected_texcoord(
 	real_point3d const *point,
 	s_decorator_decal_projection const *projection,
@@ -480,8 +485,8 @@ static __forceinline void get_projected_texcoord(
 	vector_from_points3d(point, &projection->transform.position, &vector);
 	texcoord->x = dot_product3d(&vector, &projection->transform.left) * (1.0f / projection->extents.j);
 	texcoord->y = dot_product3d(&vector, &projection->transform.up) * (1.0f / projection->extents.k);
-	texcoord->x = (texcoord->x + 1.0f) * 0.5f;
-	texcoord->y = (texcoord->y + 1.0f) * 0.5f;
+	texcoord->x = real_half(texcoord->x + 1.0f);
+	texcoord->y = real_half(texcoord->y + 1.0f);
 }
 
 long project_onto_subpart(

@@ -2451,8 +2451,8 @@ void geometry_section_verify_visibility_mopp(hkMoppCode const *mopp_code, hkArra
 		{
 			match_assert(THIS_FILE, 2614, hit_index+1<hits.getSize());
 
-			long start_offset = starting_mopp_reorder_table_tag_block_offset + element_count + hits[hit_index];
-			long end_offset = starting_mopp_reorder_table_tag_block_offset + element_count + hits[hit_index + 1];
+			long start_offset = starting_mopp_reorder_table_tag_block_offset + element_count + (long)hits[hit_index];
+			long end_offset = starting_mopp_reorder_table_tag_block_offset + element_count + (long)hits[hit_index + 1];
 
 			match_assert(THIS_FILE, 2619, start_offset>=starting_mopp_reorder_table_tag_block_offset+element_count && start_offset<starting_mopp_reorder_table_tag_block_offset+2*element_count);
 			match_assert(THIS_FILE, 2620, end_offset>=starting_mopp_reorder_table_tag_block_offset+element_count && end_offset<starting_mopp_reorder_table_tag_block_offset+2*element_count);

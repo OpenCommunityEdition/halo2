@@ -586,8 +586,8 @@ base 00400000
 004257d0 f hand executable:xsync.obj ?resize_fill@?$array_template@Us_file_reference@@@@QAEXJJ@Z
 00425890 f code executable:xsync.obj ??1?$array_template@Us_file_reference@@@@QAE@XZ
 00425900 fs code executable:xsync.obj ?xsync_file_list@@YAXPBD_N@Z
-00425a60 f code executable:xsync.obj ?xsync_list_only_newer@@YAXPAPAD@Z
-00425a80 f code executable:xsync.obj ?xsync_list@@YAXPAPAD@Z
+00425a60 f code executable:xsync.obj ?xsync_list@@YAXPAPAD@Z
+00425a80 f code executable:xsync.obj ?xsync_list_only_newer@@YAXPAPAD@Z
 00425aa0 f code executable:tags_interface.obj ?_Max@?$_Tree@V?$_Tmap_traits@JUs_file_last_modification_date@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUs_file_last_modification_date@@@std@@@3@$0A@@std@@@std@@KAPAU_Node@?$_Tree_nod@V?$_Tmap_traits@JUs_file_last_modification_date@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUs_file_last_modification_date@@@std@@@3@$0A@@std@@@2@PAU342@@Z
 00425aa0 f code executable:tag_block_format_element.obj ?_Max@?$_Tree@V?$_Tmap_traits@PBUtag_block_definition@@Ublock_name_field_data@@U?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@Ublock_name_field_data@@@std@@@4@$0A@@std@@@std@@KAPAU_Node@?$_Tree_nod@V?$_Tmap_traits@PBUtag_block_definition@@Ublock_name_field_data@@U?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@Ublock_name_field_data@@@std@@@4@$0A@@std@@@2@PAU342@@Z
 00425aa0 f code blamlibWin32Tag_Debug:cache_file_builder.obj ?_Max@?$_Tree@V?$_Tmap_traits@PBUtag_block_definition@@Us_block_memory@@U?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@Us_block_memory@@@std@@@4@$0A@@std@@@std@@KAPAU_Node@?$_Tree_nod@V?$_Tmap_traits@PBUtag_block_definition@@Us_block_memory@@U?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@Us_block_memory@@@std@@@4@$0A@@std@@@2@PAU342@@Z

@@ -143,7 +143,10 @@ static bool import_render_model(long render_model_index, long level_of_detail, c
 		geometry->finish_building(NULL, NONE);
 		world_proxy->m_structure_proxy->m_grid = match_new(THIS_FILE, 312, c_nu_grid)(k_render_model_grid_dimension);
 		world_proxy->m_structure_proxy->m_grid->add_geometry(geometry, NONE, false);
-		world_proxy->m_structure_proxy->m_grid->m_owner = world_proxy->m_structure_proxy;
+
+		c_nu_grid *grid = world_proxy->m_structure_proxy->m_grid;
+
+		grid->m_owner = world_proxy->m_structure_proxy;
 		world_proxy->m_structure_proxy->m_intermediate_geometry = geometry;
 
 		long region_count = regions->count;

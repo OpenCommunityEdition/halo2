@@ -72,39 +72,55 @@ inline void snap_vertex_point(real_point2d *point)
 /* Moves a point that would be in the same pixel as one of two others to the pixel beside it. */
 static void separate_vertex_points(real_point2d const *ref0, real_point2d *point, real_point2d const *ref1)
 {
+	long ref_x;
+	long ref_y;
 	long point_x = (long)floor(point->x + 0.5f);
 	long point_y = (long)floor(point->y + 0.5f);
 
 	match_assert(THIS_FILE, 1175, ref0);
 
-	long ref0_x = (long)floor(ref0->x + 0.5f);
-	long ref0_y = (long)floor(ref0->y + 0.5f);
+	ref_x = (long)floor(ref0->x + 0.5f);
+	ref_y = (long)floor(ref0->y + 0.5f);
 
-	if (point_x == ref0_x && point_y == ref0_y)
+	if (point_x == ref_x && point_y == ref_y)
 	{
 		real_vector2d vector;
 
 		vector_from_points2d(ref0, point, &vector);
 		if (fabs(vector.i) > fabs(vector.j))
 		{
-			point->x = vector.i > 0.0f ? ref0_x + 1 : ref0_x - 1;
-			point->y = ref0_y;
+			if (vector.i > 0.0f)
+			{
+				point->x = ref_x + 1;
+			}
+			else
+			{
+				point->x = ref_x - 1;
+			}
+			point->y = ref_y;
 		}
 		else
 		{
-			point->x = ref0_x;
-			point->y = vector.j > 0.0f ? ref0_y + 1 : ref0_y - 1;
+			point->x = ref_x;
+			if (vector.j > 0.0f)
+			{
+				point->y = ref_y + 1;
+			}
+			else
+			{
+				point->y = ref_y - 1;
+			}
 		}
 	}
 
 	if (ref1)
 	{
-		long ref1_x = (long)floor(ref1->x + 0.5f);
-		long ref1_y = (long)floor(ref1->y + 0.5f);
+		ref_x = (long)floor(ref1->x + 0.5f);
+		ref_y = (long)floor(ref1->y + 0.5f);
 
 		point_x = (long)floor(point->x + 0.5f);
 		point_y = (long)floor(point->y + 0.5f);
-		if (point_x == ref1_x && point_y == ref1_y)
+		if (point_x == ref_x && point_y == ref_y)
 		{
 			real_vector2d edge;
 			real_vector2d direction;
@@ -121,13 +137,27 @@ static void separate_vertex_points(real_point2d const *ref0, real_point2d *point
 
 			if (fabs(direction.i) > fabs(direction.j))
 			{
-				point->x = direction.i > 0.0f ? ref1_x + 1 : ref1_x - 1;
-				point->y = ref1_y;
+				if (direction.i > 0.0f)
+				{
+					point->x = ref_x + 1;
+				}
+				else
+				{
+					point->x = ref_x - 1;
+				}
+				point->y = ref_y;
 			}
 			else
 			{
-				point->x = ref1_x;
-				point->y = direction.j > 0.0f ? ref1_y + 1 : ref1_y - 1;
+				point->x = ref_x;
+				if (direction.j > 0.0f)
+				{
+					point->y = ref_y + 1;
+				}
+				else
+				{
+					point->y = ref_y - 1;
+				}
 			}
 		}
 	}
@@ -666,19 +696,19 @@ bool c_parameterized_geometry::candidate_is_valid(s_triangle_candidate *candidat
 	{
 		long new_vertex_corner = candidate->vertex_indices[0] == NONE ? 0 : (candidate->vertex_indices[1] == NONE ? 1 : 2);
 		long corner0 = (new_vertex_corner + 1) % k_vertices_per_triangle_count;
-		long vertex_index0 = candidate->vertex_indices[corner0];
 
-		points[corner0] = m_vertices[vertex_index0].m_point;
+		c_parameterized_vertex const *vertex0 = &m_vertices[candidate->vertex_indices[corner0]];
+		points[corner0] = vertex0->m_point;
 
 		long corner1 = (new_vertex_corner + 2) % k_vertices_per_triangle_count;
-		long vertex_index1 = candidate->vertex_indices[corner1];
 
-		points[corner1] = m_vertices[vertex_index1].m_point;
+		c_parameterized_vertex const *vertex1 = &m_vertices[candidate->vertex_indices[corner1]];
+		points[corner1] = vertex1->m_point;
 
 		real_vector3d normal;
 
 		negate_vector3d(&m_intermediate_geometry->m_mesh_triangles[candidate->intermediate_triangle_index].m_plane.n, &normal);
-		place_third_vertex(&normal, candidate->intermediate_triangle_index, vertex_index0, vertex_index1, candidate->new_intermediate_vertex_index, &candidate->new_vertex_point);
+		place_third_vertex(&normal, candidate->intermediate_triangle_index, candidate->vertex_indices[corner0], candidate->vertex_indices[corner1], candidate->new_intermediate_vertex_index, &candidate->new_vertex_point);
 		points[new_vertex_corner] = candidate->new_vertex_point;
 	}
 
@@ -686,12 +716,14 @@ bool c_parameterized_geometry::candidate_is_valid(s_triangle_candidate *candidat
 
 	for (long side_index = 0; side_index < k_vertices_per_triangle_count; side_index++)
 	{
-		long intermediate_edge_index = TRIANGLE_EDGE_DESIGNATOR_INDEX(m_intermediate_geometry->m_triangles[candidate->intermediate_triangle_index].m_edge_designators[side_index]);
-		real length = m_intermediate_geometry->get_triangle_lightmap_resolution_scale(candidate->intermediate_triangle_index) * m_intermediate_geometry->m_edges[intermediate_edge_index].m_length;
+		c_lightmap_intermediate_triangle const *intermediate_triangle = &m_intermediate_geometry->m_triangles[candidate->intermediate_triangle_index];
+		long intermediate_edge_index = TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_triangle->m_edge_designators[side_index]);
+		real scale = m_intermediate_geometry->get_triangle_lightmap_resolution_scale(candidate->intermediate_triangle_index);
+		real length = scale * m_intermediate_geometry->m_edges[intermediate_edge_index].m_length;
 
 		if (length > k_minimum_edge_length)
 		{
-			double distortion = fabs((distance2d(&points[side_index], &points[(side_index + 1) % k_vertices_per_triangle_count]) - length) / length);
+			real distortion = fabs((distance2d(&points[side_index], &points[(side_index + 1) % k_vertices_per_triangle_count]) - length) / length);
 
 			maximum_distortion = MAX(maximum_distortion, distortion);
 		}

@@ -2686,7 +2686,7 @@ static bool biped_update_relaxation(long biped_index)
 													{
 														real maximum_distance;
 
-														scale_vector3d(&death_acceleration, damage_direction_acceleration * MIN((biped_definition->biped.head_shot_death_acceleration_scale), k_maximum_damage_acceleration_scale), &death_acceleration);
+														scale_vector3d(&death_acceleration, damage_direction_acceleration * MIN(biped_definition->biped.head_shot_death_acceleration_scale, k_maximum_damage_acceleration_scale), &death_acceleration);
 
 														maximum_distance = 0.0f;
 														for (long rigid_body_index = 0; rigid_body_index < havok_component->get_rigid_body_count(); rigid_body_index++)

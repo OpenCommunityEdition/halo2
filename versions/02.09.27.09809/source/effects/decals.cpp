@@ -18,6 +18,7 @@
 #include "memory/data.h"
 #include "memory/static_arrays.h"
 #include "objects/object_lights.h"
+#include "main/main.h"
 #include "physics/bsp3d.h"
 #include "physics/collision_bsp_definitions.h"
 #include "physics/collision_usage.h"
@@ -34,7 +35,6 @@
 #include "tag_files/tag_files.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
-#include "effects/effects.h"
 
 /* ---------- constants */
 

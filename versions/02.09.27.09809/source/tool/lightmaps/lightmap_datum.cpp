@@ -222,9 +222,9 @@ c_texture_atlas *build_section_atlas(c_parameterized_geometry *parameterized_geo
 
 	for (long intermediate_triangle_index = 0; intermediate_triangle_index < intermediate_triangle_count; intermediate_triangle_index++)
 	{
-		c_lightmap_intermediate_triangle const *intermediate_triangle = &parameterized_geometry->m_intermediate_geometry->m_triangles[intermediate_triangle_index];
+		c_lightmap_intermediate_triangle const *intermediate_triangle = &parameterized_geometry->m_intermediate_geometry->m_triangles.begin()[intermediate_triangle_index];
 
-		if (parameterized_geometry->m_intermediate_geometry->m_mesh_triangles[intermediate_triangle_index].test_flag(c_lightmap_mesh_triangle::_opaque_bit))
+		if (parameterized_geometry->m_intermediate_geometry->m_mesh_triangles.begin()[intermediate_triangle_index].test_flag(c_lightmap_mesh_triangle::_opaque_bit))
 		{
 			long triangle_index = parameterized_geometry->m_intermediate_triangle_triangle_indices[intermediate_triangle_index];
 

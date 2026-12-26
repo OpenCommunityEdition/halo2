@@ -169,7 +169,7 @@ GLOBAL_TAG_ENUM(global_geometry_classification_enum_definition, 5)
 	"unsupported (reimport)"
 };
 
-GLOBAL_TAG_BLOCK_NAMED(global_geometry_section_raw_vertex_block, "vertex", MAXIMUM_VERTICES_PER_GEOMETRY_SECTION, sizeof(geometry_vertex), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK_NAMED(global_geometry_section_raw_vertex_block, "vertex", MAXIMUM_VERTICES_PER_GEOMETRY_SECTION, sizeof(struct geometry_vertex), NULL, NULL, NULL)
 {
 	{ _field_real_point3d, "position*" },
 	{ _field_array_start, "node indices (OLD)*", (void *)4 },

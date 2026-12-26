@@ -10,29 +10,22 @@
 
 /* ---------- code */
 
-void shell_free_memory(void* memory)
-{
-	CComPtr<IMalloc> shell_malloc;
-
-	SHGetMalloc(&shell_malloc);
-	shell_malloc->Free(memory);
-}
-
 bool path_matches_path_filter(bool directory, CString path, CString filter)
 {
 	bool matches = true;
 
 	if (directory)
 	{
-		CString temp = filter;
-		csstrtok_data data;
+		csstrtok_wide_data data;
+		CString temp(filter);
+		wchar_t path_buffer[MAX_PATH + 1];
+		wchar_t* string = temp.GetBuffer(temp.GetLength() + 1);
 
-		for (char* token = csstrtok(temp.GetBuffer(temp.GetLength() + 1), "|", false, &data); token && *token; token = csstrtok(NULL, "|", false, &data))
+		for (wchar_t* token = csstrtok(string, L"|", false, &data); token && *token; token = csstrtok(NULL, L"|", false, &data))
 		{
-			char path_buffer[MAX_PATH + 1];
-
-			csstrnzcpy(path_buffer, path, sizeof(path_buffer));
+			csstrnzcpy(path_buffer, path, NUMBEROF(path_buffer));
 			PathAppend(path_buffer, token);
+			path_buffer[MAX_PATH] = 0;
 			matches = PathFileExists(path_buffer) != FALSE;
 			if (matches)
 			{
@@ -49,22 +42,14 @@ bool path_matches_path_filter(bool directory, CString path, CString filter)
 	return matches;
 }
 
-LPITEMIDLIST shell_pidl_from_full_path(CString path)
+void shell_free_memory(void* memory)
 {
-	LPITEMIDLIST pidl = NULL;
+	CComPtr<IMalloc> shell_malloc;
 
-	if (!path.IsEmpty())
+	if (SHGetMalloc(&shell_malloc) == S_OK)
 	{
-		CComPtr<IShellFolder> shell_desktop;
-
-		SHGetDesktopFolder(&shell_desktop);
-
-		_bstr_t full_path_wide_string(path.AllocSysString());
-
-		shell_desktop->ParseDisplayName(NULL, NULL, full_path_wide_string, NULL, &pidl, NULL);
+		shell_malloc->Free(memory);
 	}
-
-	return pidl;
 }
 
 CString shell_path_from_pidl(IShellFolder* folder, LPCITEMIDLIST pidl)
@@ -78,15 +63,34 @@ CString shell_path_from_pidl(IShellFolder* folder, LPCITEMIDLIST pidl)
 		folder->GetDisplayNameOf(pidl, SHGDN_FORPARSING, &str);
 		switch (str.uType)
 		{
+		case STRRET_CSTR:
+			retval = str.cStr;
+			break;
 		case STRRET_WSTR:
 			retval = str.pOleStr;
 			shell_free_memory(str.pOleStr);
-			break;
-		case STRRET_CSTR:
-			retval = str.cStr;
 			break;
 		}
 	}
 
 	return retval;
+}
+
+LPITEMIDLIST shell_pidl_from_full_path(CString path)
+{
+	LPITEMIDLIST pidl = NULL;
+
+	if (!path.IsEmpty())
+	{
+		CComPtr<IShellFolder> shell_desktop;
+
+		if (SHGetDesktopFolder(&shell_desktop) == S_OK)
+		{
+			_bstr_t full_path_wide_string(path.AllocSysString());
+
+			shell_desktop->ParseDisplayName(NULL, NULL, full_path_wide_string, NULL, &pidl, NULL);
+		}
+	}
+
+	return pidl;
 }

@@ -7,7 +7,8 @@
 #include "math/real_math.h"
 #include "models/render_models.h"
 #include "objects/objects.h"
-#include "rasterizer/xbox/rasterizer_xbox_fullscreen_passes.h"
+#include "rasterizer/rasterizer_globals.h"
+#include "rasterizer/xbox/rasterizer_xbox_main.h"
 #include "rasterizer/xbox/rasterizer_xbox_targets.h"
 #include "render/render.h"
 #include "render/render_texture_camera.h"
@@ -51,7 +52,7 @@ void render_texture_camera_initialize_for_new_map(void)
 
 void render_texture_camera_set_object_marker(long object_index, string_id marker_id, real vertical_field_of_view_degrees)
 {
-	scenario *scenario = global_scenario_get();
+	scenario const *scenario = global_scenario_get();
 
 	render_texture_camera_initialize_for_new_map();
 
@@ -119,22 +120,18 @@ bool render_texture_camera_window(render_window const *inherited_window_stuff)
 		texture_camera_window.rasterizer_camera = texture_camera_window.render_camera;
 		render_player_window(&texture_camera_window, true);
 
-		if (!g_render_texture_camera_view)
-		{
-			long rasterizer_target = render_texture_camera_get_target();
-
-			if (rasterizer_target != NONE)
-			{
-				rasterizer_fullscreen_quad_copy_backbuffer_to_target(rasterizer_target, true);
-			}
-		}
+		rasterizer_set_target(_rasterizer_target_render_primary, 0, true);
+		rasterizer_clear(FLAG(_rasterizer_clear_target_bit) | FLAG(_rasterizer_clear_z_bit) | FLAG(_rasterizer_clear_stencil_bit), 0, 1.0f, 0);
+		rasterizer_globals.unknownD5 = false;
+		rasterizer_set_target(_rasterizer_target_render_primary, 0, true);
+		rasterizer_clear(FLAG(_rasterizer_clear_target_bit) | FLAG(_rasterizer_clear_z_bit) | FLAG(_rasterizer_clear_stencil_bit), 0, 1.0f, 0);
 
 		result = true;
 	}
 
 	if (!cinematic_in_progress())
 	{
-		render_texture_camera_initialize_for_new_map();
+		render_texture_camera_off();
 	}
 
 	return result;
@@ -142,7 +139,7 @@ bool render_texture_camera_window(render_window const *inherited_window_stuff)
 
 static bool render_texture_camera_get_matrix(real_matrix4x3 *out_matrix)
 {
-	scenario *scenario = global_scenario_get();
+	scenario const *scenario = global_scenario_get();
 	real_matrix4x3 matrix = *global_identity4x3;
 	bool success = false;
 
@@ -155,7 +152,7 @@ static bool render_texture_camera_get_matrix(real_matrix4x3 *out_matrix)
 		{
 			scenario_object_name *object_name = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 126, scenario)->object_names, object->object.name_index, scenario_object_name);
 
-			if (strncmp(object_name->name, render_texture_camera_globals.object_name, sizeof(render_texture_camera_globals.object_name)) == 0)
+			if (strncmp(object_name->name, render_texture_camera_globals.object_name, _tmpl_MIN(sizeof(object_name->name), sizeof(render_texture_camera_globals.object_name))) == 0)
 			{
 			}
 			else
@@ -227,7 +224,6 @@ long render_texture_camera_get_target(void)
 {
 	long rasterizer_target = NONE;
 
-#ifdef _XBOX
 	if (rasterizer_target_is_usable(_rasterizer_target_texture_camera))
 	{
 		rasterizer_target = _rasterizer_target_texture_camera;
@@ -236,7 +232,6 @@ long render_texture_camera_get_target(void)
 	{
 		rasterizer_target = _rasterizer_target_render_secondary;
 	}
-#endif
 
 	return rasterizer_target;
 }

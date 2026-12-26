@@ -68,13 +68,25 @@ void field_get_color(field_information const* field, real_argb_color* color)
 	switch (field->field->type)
 	{
 	case _field_real_rgb_color:
-		color->rgb = *(real_rgb_color*)field->address;
+		{
+			real_rgb_color const* rgb_color = (real_rgb_color const*)field->address;
+
+			color->rgb = *rgb_color;
+		}
 		break;
 	case _field_real_argb_color:
-		*color = *(real_argb_color*)field->address;
+		{
+			real_argb_color const* argb_color = (real_argb_color const*)field->address;
+
+			*color = *argb_color;
+		}
 		break;
 	case _field_real_hsv_color:
-		real_hsv_color_to_real_rgb_color((real_hsv_color*)field->address, &color->rgb);
+		{
+			real_hsv_color const* hsv_color = (real_hsv_color const*)field->address;
+
+			real_hsv_color_to_real_rgb_color(hsv_color, &color->rgb);
+		}
 		break;
 	case _field_real_ahsv_color:
 		{
@@ -86,7 +98,11 @@ void field_get_color(field_information const* field, real_argb_color* color)
 		break;
 	case _field_rgb_color:
 	case _field_argb_color:
-		pixel32_to_real_argb_color(*(unsigned long*)field->address, color);
+		{
+			unsigned long const* pixel = (unsigned long const*)field->address;
+
+			pixel32_to_real_argb_color(*pixel, color);
+		}
 		break;
 	default:
 		match_unreachable(THIS_FILE, 121);

@@ -218,7 +218,6 @@ public:
 		case FUNCTION_GRID_COMMAND_ID:
 		{
 			long edit_type;
-			long index;
 
 			parser->get_long_integer(&edit_type, VALUE_DELIMITER);
 			switch (edit_type)
@@ -256,6 +255,7 @@ public:
 				if (function_editor)
 				{
 					char range_string[256];
+					long index;
 
 					parser->get_string(range_string, sizeof(range_string), VALUE_DELIMITER);
 					parser->get_long_integer(&index, VALUE_DELIMITER);

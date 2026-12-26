@@ -45,6 +45,8 @@ public:
 	CListEdit(CTextValidator* text_validator);
 	virtual ~CListEdit();
 
+	void set_text_validator(CTextValidator* text_validator);
+
 	virtual BOOL PreTranslateMessage(MSG* message);
 
 protected:
@@ -67,7 +69,7 @@ class CInPlaceEditList : public CListBox
 	friend class CListEdit;
 
 public:
-	CInPlaceEditList(CWnd* parent, CRect& rect, DWORD style, UINT id, int row, int column, CStringArray& names, CStringArray& values, UINT first_character, char separator, CTextValidator* text_validator, CInPlaceEditTextProc text_procedure = NULL);
+	CInPlaceEditList(CWnd* parent, CRect& rect, DWORD style, UINT id, int row, int column, CStringArray& names, CStringArray& values, UINT first_character, TCHAR separator, CTextValidator* text_validator, CInPlaceEditTextProc text_procedure = NULL);
 	virtual ~CInPlaceEditList();
 
 	virtual void DrawItem(LPDRAWITEMSTRUCT draw_item);
@@ -101,7 +103,7 @@ private:
 	CListEdit m_edit;
 	CStringArray m_names;
 	CStringArray m_values;
-	char m_separator;
+	TCHAR m_separator;
 	CInPlaceEditTextProc m_text_procedure;
 };
 

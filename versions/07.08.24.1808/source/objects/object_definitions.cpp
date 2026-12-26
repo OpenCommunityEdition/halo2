@@ -488,8 +488,8 @@ static bool object_postprocess(long tag_index, bool for_editing)
 
 			if (change_color->initial_permutations.count > 0)
 			{
-				bool has_weight = false;
 				long permutation_index;
+				bool has_weight = false;
 
 				for (permutation_index = 0; permutation_index < change_color->initial_permutations.count; permutation_index++)
 				{

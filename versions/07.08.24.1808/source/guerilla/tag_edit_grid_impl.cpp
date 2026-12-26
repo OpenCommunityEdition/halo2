@@ -355,8 +355,8 @@ public:
 
 	virtual edit_grid_cell get_focus_cell() const
 	{
-		edit_grid_cell cell;
 		CCellID id = GetFocusCell();
+		edit_grid_cell cell;
 
 		cell.row = physical_row_to_logical_row(id.row);
 		cell.column = physical_column_to_logical_column(id.col);
@@ -1045,9 +1045,10 @@ public:
 				long saved_tag_count = dlg.m_tags.size();
 				long column_count = tag_ui_state->get_tag_count();
 				long next_column = 0;
+				long saved_tag;
 				CString failed_to_save_tags;
 
-				for (long saved_tag = 0; saved_tag < saved_tag_count; ++saved_tag)
+				for (saved_tag = 0; saved_tag < saved_tag_count; ++saved_tag)
 				{
 					long saved_tag_index = dlg.m_tags[saved_tag];
 
@@ -1077,9 +1078,10 @@ public:
 
 	virtual bool try_to_close()
 	{
+		long column;
 		long tag_count = tag_ui_state->get_tag_count();
 
-		for (long column = 0; column < tag_count; ++column)
+		for (column = 0; column < tag_count; ++column)
 		{
 			if (!try_to_close_column(column))
 			{
@@ -1119,9 +1121,10 @@ public:
 	{
 		if (::IsWindow(*this))
 		{
+			int column;
 			int column_count = GetColumnCount();
 
-			for (int column = 0; column < column_count; ++column)
+			for (column = 0; column < column_count; ++column)
 			{
 				InvalidateCellRect(0, column);
 			}
@@ -1344,7 +1347,10 @@ private:
 
 						if (tag_get_new_name(tag_get_group_tag(tag_index), tag_get_name(tag_index), new_tag_name, new_tag_path))
 						{
-							if (!tag_rename_open_tag(tag_index, c_string_converter(new_tag_name).get_wide()))
+							if (tag_rename_open_tag(tag_index, c_string_converter(new_tag_name).get_wide()))
+							{
+							}
+							else
 							{
 								guerilla_application::display_error(NULL);
 								save = false;
@@ -1865,7 +1871,7 @@ public:
 					bmi.header.biHeight = -bitmap->height * bitmap->depth;
 
 					long height = 96;
-					long width = bitmap->width * height / MAX(bitmap->height, 1);
+					long width = height * bitmap->width / MAX(bitmap->height, 1);
 
 					local_bitmap_rect = CRect(CPoint(5, 5), CSize(width, height));
 					bitmap_info = (BITMAPINFO*)&bmi;
@@ -1901,12 +1907,12 @@ public:
 		CGridCtrl::OnSize(type, width, height);
 	}
 
-	afx_msg void OnSizing(UINT side, LPRECT rect)
+	afx_msg void OnSizing(UINT side, LPRECT new_rect)
 	{
-		CRect new_rect(rect);
+		CRect rect(new_rect);
 
-		resize_columns(new_rect.Width(), new_rect.Height());
-		CGridCtrl::OnSizing(side, rect);
+		resize_columns(rect.Width(), rect.Height());
+		CGridCtrl::OnSizing(side, new_rect);
 	}
 
 protected:
@@ -2122,21 +2128,12 @@ tag_edit_grid_impl* create_tag_with_template_edit_grid(tag_grid_frame_facade* fr
 
 tag_edit_grid* create_tag_edit_grid(tag_grid_frame_facade* frame, const CRect& rect, CWnd* parent, int id, unsigned long style, unsigned long extended_style, const s_tag_grid_definition* definition)
 {
-	tag_edit_grid_impl* grid;
-
 	unsigned long template_group_tag = definition->template_group_tag != NONE ? definition->template_group_tag : definition->group_tag;
 	const s_tag_template_definition* template_definition = tag_template_definition_get(template_group_tag);
 
-	if (template_definition && (definition->force_template || TEST_FLAG(template_definition->flags, 0)))
-	{
-		grid = create_tag_with_template_edit_grid(frame, rect, parent, id, style, extended_style, definition, template_definition);
-	}
-	else
-	{
-		grid = match_debug_new(2907) tag_edit_grid_impl(frame, rect, parent, id, style, extended_style, create_tag_ui_state(definition), definition->group_tag);
-	}
-
-	return grid;
+	return template_definition && (definition->force_template || TEST_FLAG(template_definition->flags, 0)) ?
+		create_tag_with_template_edit_grid(frame, rect, parent, id, style, extended_style, definition, template_definition) :
+		match_debug_new(2907) tag_edit_grid_impl(frame, rect, parent, id, style, extended_style, create_tag_ui_state(definition), definition->group_tag);
 }
 
 edit_grid* create_block_edit_grid(tag_grid_frame_facade* frame, const CRect& rect, CWnd* parent, int id, unsigned long style, unsigned long extended_style, boost::shared_ptr<tag_block_path> path)

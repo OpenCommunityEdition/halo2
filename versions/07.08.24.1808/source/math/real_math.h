@@ -1155,6 +1155,7 @@ inline bool limit3d(real_vector3d *vector, real length)
 
 inline real distance_squared3d(real_point3d const *a, real_point3d const *b)
 {
+	match_header_line_base(1365);
 	real_vector3d v;
 
 	match_assert(REAL_MATH_H, 1368, a && b);

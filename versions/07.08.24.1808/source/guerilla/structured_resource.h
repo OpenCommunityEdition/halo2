@@ -53,7 +53,17 @@ public:
 		{
 			if (m_node.get())
 			{
-				return *m_node.get();
+				return *m_node;
+			}
+
+			throw std::exception("node does not exist");
+		}
+
+		structured_resource_node const* operator->()
+		{
+			if (m_node.get())
+			{
+				return m_node.get();
 			}
 
 			throw std::exception("node does not exist");
@@ -109,7 +119,7 @@ public:
 		{
 			if (m_node.get())
 			{
-				return *m_node.get();
+				return *m_node;
 			}
 
 			throw std::exception("node does not exist");
@@ -130,9 +140,9 @@ public:
 			return m_node.get() != other.m_node.get();
 		}
 
-		operator bool() const
+		operator void const*() const
 		{
-			return m_node.get() != NULL;
+			return m_node.get();
 		}
 
 	private:

@@ -9,6 +9,17 @@
 #include "math/real_math.h"
 #include "sound/game_sound_definitions.h"
 
+/* ---------- constants */
+
+/* limits of the Xbox, which DirectSound for Windows does not have */
+#ifndef DSBVOLUME_HW_MIN
+#define DSBVOLUME_HW_MIN -6400
+#endif
+#ifndef DSBPITCH_MIN
+#define DSBPITCH_MIN -32767
+#define DSBPITCH_MAX 8191
+#endif
+
 /* ---------- macros */
 
 #define SOUND_DSOUND_H "e:\\h2v\\main\\source\\sound\\sound_dsound.h"

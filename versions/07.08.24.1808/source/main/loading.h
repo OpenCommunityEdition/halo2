@@ -23,13 +23,18 @@ enum e_map_load_status
 	_map_load_status_failed_to_load
 };
 
+/* ---------- forward declarations */
+
+struct s_map_id;
+
 /* ---------- prototypes */
 
 void main_loading_initialize(void);
 void main_loading_idle(void);
 void main_loading_dispose(void);
-bool main_load_map(char const *map_name, e_map_load_type map_load_type);
-e_map_load_status main_load_map_status(char const *map_name);
+bool main_load_map(wchar_t const *map_name, e_map_load_type map_load_type);
+e_map_load_status main_load_map_status_secure(s_map_id const *map_id);
+e_map_load_status main_load_map_status(wchar_t const *map_name);
 bool main_blocking_load_in_progress(real *progress);
 void main_tag_load_begin(long game_mode, long structure_bsp_index, wchar_t const *map_or_bsp_name);
 void main_tag_load_end(void);

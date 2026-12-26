@@ -66,7 +66,7 @@ public:
 		return sizeof(m_data);
 	}
 
-	void set_all(t_type value)
+	void set_all(t_type const &value)
 	{
 		for (long index = 0; index < k_maximum_count; index++)
 		{

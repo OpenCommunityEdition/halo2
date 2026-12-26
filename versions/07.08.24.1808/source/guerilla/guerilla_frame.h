@@ -25,11 +25,11 @@ public:
 
 	BOOL update_idle();
 	void refresh_entire_tree();
+	BOOL close_all_documents();
 
 protected:
 	virtual BOOL PreCreateWindow(CREATESTRUCT& create_structure);
 
-	void refresh_file_status(char const* path);
 	void save_preferences(structured_resource_node& node);
 	void load_preferences(structured_resource_node const& node);
 

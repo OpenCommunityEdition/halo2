@@ -260,18 +260,15 @@ void tag_block_references_iterate(long tag_index, tag_block *referenced_block, v
 
 static bool match_object_names(void const *element0, void const *element1);
 static bool match_structure_bsp_references(void const *element0, void const *element1);
-static bool match_tag_references(void const *element0, void const *element1);
-static bool match_scenario_vehicles(void const *element0, void const *element1);
-static bool match_trigger_volumes(void const *element0, void const *element1);
 static long get_loadable_tag_index(long tag_index);
 static bool create_hs_source_file(s_file_reference *file, char const *name, tag_reference *reference);
 static bool block_is_ai_struct_block(tag_block_definition const *definition);
 static bool block_is_ai_master_block(tag_block_definition const *definition);
 static bool tag_block_match_element_recursive(tag_field const *fields, void *element0, void *element1);
 static long tag_block_find_element(tag_block *block, tag_block *source_block, long source_index, scenario_resource_match_proc match);
-static void scenario_resource_field_adjust_indexes(struct scenario *scenario, scenario_resource_field_definition const *resource_field, long resource_index, void *resource);
+static void scenario_resource_field_adjust_indexes(scenario_resource_field_definition const *resource_field, long resource_index, void *resource, struct scenario *scenario);
 static void scenario_ai_resource_adjust_master_blocks(long scenario_index, long ai_resource_index);
-static bool scenario_handle_split_ai_action(long ai_resource_index, tag_block *scenario_block, tag_block *ai_resource_block, split_ai_action action);
+static bool scenario_handle_split_ai_action(long scenario_index, long ai_resource_index, tag_block *scenario_block, tag_block *ai_resource_block, split_ai_action action);
 static bool scenario_update_split_ai_recursive(long scenario_index, long ai_resource_index, tag_block *scenario_block, tag_block *resource_block, split_ai_action action);
 static bool scenario_update_split_ai(long scenario_index, long ai_resource_index, split_ai_action action);
 
@@ -793,16 +790,6 @@ static scenario_resource_private_definition *scenario_resource_private_definitio
 /* the first field of each resource that is not merged into the scenario */
 static scenario_resource_field_definition const *master_block_start[NUMBER_OF_SCENARIO_RESOURCE_TYPES];
 
-/* blocks of the scenario that the ai refers to; the resource only has copies of them */
-static scenario_resource_field_definition const scenario_ai_master_blocks[] =
-{
-	{ _scenario_resource_block_master_by_index, &scenario_structure_bsp_reference_block, offsetof(struct scenario, structure_bsp_references), offsetof(s_scenario_ai_resource, structure_bsp_references), 0, match_structure_bsp_references },
-	{ _scenario_resource_block_master_by_index, &scenario_weapon_palette_block, offsetof(struct scenario, weapon_palette), offsetof(s_scenario_ai_resource, weapon_references), 0, match_tag_references },
-	{ _scenario_resource_block_master_by_index, &scenario_vehicle_palette_block, offsetof(struct scenario, vehicle_palette), offsetof(s_scenario_ai_resource, vehicle_references), 0, match_tag_references },
-	{ _scenario_resource_block_master_by_index, &scenario_vehicle_block, offsetof(struct scenario, vehicles), offsetof(s_scenario_ai_resource, vehicle_datum_references), 0, match_scenario_vehicles },
-	{ _scenario_resource_block_master_by_index, &scenario_trigger_volume_block, offsetof(struct scenario, trigger_volumes), offsetof(s_scenario_ai_resource, trigger_volume_references), 0, match_trigger_volumes }
-};
-
 TAG_GROUP(scenario_ai_resource, SCENARIO_AI_RESOURCE_TAG, 1, sizeof(s_scenario_ai_resource), FLAG(_tag_group_can_be_reloaded_bit) | FLAG(_tag_group_is_part_of_scenario_bit) | FLAG(5), NONE, NULL)
 {
 	{ _field_block, "style pallette", &style_palette_block },
@@ -825,12 +812,6 @@ TAG_GROUP(scenario_ai_resource, SCENARIO_AI_RESOURCE_TAG, 1, sizeof(s_scenario_a
 	{ _field_block, "flocks", &flock_definition_block },
 	{ _field_block, "trigger volume references", &scenario_trigger_volume_block },
 	FIELD_TERMINATOR
-};
-
-/* blocks of one element, whose own blocks are appended */
-static tag_block_definition const *split_ai_recursive_blocks[] =
-{
-	&cs_script_data_block
 };
 
 static TAG_REFERENCE_DEFINITION(scenario_resource_reference_definition, NONE);
@@ -909,36 +890,43 @@ scenario_ai_resource_type scenario_get_active_ai_type(void)
 
 bool scenario_unsplit_resources(long scenario_index)
 {
-	tag_block_delete_all_elements(&((struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index))->scenario_resources);
+	bool success = true;
+	struct scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
 
-	return true;
+	tag_block_delete_all_elements(&scenario->scenario_resources);
+
+	return success;
 }
 
 bool scenario_has_split_resources(long scenario_index)
 {
-	return ((struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index))->scenario_resources.count > 0;
+	struct scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
+
+	match_assert(THIS_FILE, 7893, scenario);
+
+	return scenario->scenario_resources.count > 0;
 }
 
 bool scenario_has_split_scenario_resources(long scenario_index)
 {
-	return ((struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index))->scenario_resources.count > 0
-		&& TAG_BLOCK_GET_ELEMENT(&((struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index))->scenario_resources, 0, scenario_resources_definition)->references.count > 0;
+	return scenario_has_split_resources(scenario_index)
+		&& TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7900, ((struct scenario *)tag_get((SCENARIO_GROUP_TAG), ((scenario_index)))))->scenario_resources, 0, scenario_resources_definition)->references.count > 0;
 }
 
 bool scenario_has_split_hs_source(long scenario_index)
 {
 	struct scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
 
-	return ((struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index))->scenario_resources.count > 0
-		&& TAG_BLOCK_GET_ELEMENT(&scenario->scenario_resources, 0, scenario_resources_definition)->script_sources.count;
+	return scenario_has_split_resources(scenario_index)
+		&& TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7907, scenario)->scenario_resources, 0, scenario_resources_definition)->script_sources.count;
 }
 
 bool scenario_has_split_ai_resources(long scenario_index)
 {
 	struct scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
 
-	return ((struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index))->scenario_resources.count > 0
-		&& TAG_BLOCK_GET_ELEMENT(&scenario->scenario_resources, 0, scenario_resources_definition)->ai_resources.count;
+	return scenario_has_split_resources(scenario_index)
+		&& TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7914, scenario)->scenario_resources, 0, scenario_resources_definition)->ai_resources.count;
 }
 
 bool scenario_resource_make_valid_for_scenario(long scenario_index)
@@ -986,11 +974,13 @@ bool scenario_merge_hs_source(long scenario_index)
 
 	if (scenario_has_split_hs_source(scenario_index))
 	{
-		tag_block *script_sources = &TAG_BLOCK_GET_ELEMENT(&scenario->scenario_resources, 0, scenario_resources_definition)->script_sources;
+		scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7034, scenario)->scenario_resources, 0, scenario_resources_definition);
+		tag_block *script_sources = &resources->script_sources;
 		long count = script_sources->count;
 		long source_index;
+		tag_block *source_files = &scenario->hs_source_files;
 
-		tag_block_delete_all_elements(&scenario->hs_source_files);
+		tag_block_delete_all_elements(source_files);
 
 		for (source_index = 0; source_index < count; source_index++)
 		{
@@ -998,17 +988,25 @@ bool scenario_merge_hs_source(long scenario_index)
 
 			if (reference->index != NONE || resolve_tag_reference(reference))
 			{
-				long new_index = tag_block_add_element(&scenario->hs_source_files);
-				tag_block *source_block = tag_get_root_block(reference->index);
+				long new_index = tag_block_add_element(source_files);
 
-				if (new_index == NONE || !duplicate_recursive_tag_block(source_block, 0, &scenario->hs_source_files, new_index))
+				if (reference->index == NONE)
 				{
 					success = false;
-					error(_error_silent, "couldn't merge script files");
 					break;
 				}
 
-				console_printf("loaded script '%s'", tag_name_strip_path(reference->name));
+				tag_block *source_block = tag_get_root_block(reference->index);
+
+				if (new_index != NONE && duplicate_recursive_tag_block(source_block, 0, source_files, new_index))
+				{
+					console_printf("loaded script '%s'", tag_name_strip_path(reference->name));
+				}
+				else
+				{
+					success = false;
+					break;
+				}
 
 				if (get_runtime_platform_type() == _runtime_platform_xbox)
 				{
@@ -1027,21 +1025,28 @@ bool scenario_merge_hs_source(long scenario_index)
 	{
 		hs_scenario_clean(scenario);
 	}
+	else
+	{
+		error(_error_silent, "couldn't merge script files");
+	}
 
 	return success;
 }
 
 bool scenario_unsplit_hs_source(long scenario_index)
 {
+	bool success = true;
+
 	if (scenario_has_split_hs_source(scenario_index))
 	{
 		struct scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
-		scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&scenario->scenario_resources, 0, scenario_resources_definition);
+		scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7114, scenario)->scenario_resources, 0, scenario_resources_definition);
+		tag_block *script_sources = &resources->script_sources;
 
-		tag_block_delete_all_elements(&resources->script_sources);
+		tag_block_delete_all_elements(script_sources);
 	}
 
-	return true;
+	return success;
 }
 
 bool scenario_active_ai_resource_editable(long scenario_index)
@@ -1051,11 +1056,12 @@ bool scenario_active_ai_resource_editable(long scenario_index)
 	if (scenario_has_split_ai_resources(scenario_index))
 	{
 		struct scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
-		scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&scenario->scenario_resources, 0, scenario_resources_definition);
+		scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7865, scenario)->scenario_resources, 0, scenario_resources_definition);
+		long type = scenario_get_active_ai_type();
 
-		if (default_scenario_ai_type < resources->ai_resources.count)
+		if (type < resources->ai_resources.count)
 		{
-			tag_reference *reference = TAG_BLOCK_GET_ELEMENT(&resources->ai_resources, default_scenario_ai_type, tag_reference);
+			tag_reference *reference = TAG_BLOCK_GET_ELEMENT(&resources->ai_resources, type, tag_reference);
 
 			editable = !tag_file_read_only(reference->group_tag, reference->name);
 		}
@@ -1074,34 +1080,9 @@ static bool match_structure_bsp_references(void const *element0, void const *ele
 		&& !strncmp(reference0->structure_bsp.name, reference1->structure_bsp.name, reference1->structure_bsp.name_length);
 }
 
-static bool match_tag_references(void const *element0, void const *element1)
-{
-	tag_reference const *reference0 = (tag_reference const *)element0;
-	tag_reference const *reference1 = (tag_reference const *)element1;
-
-	return reference0->group_tag == reference1->group_tag
-		&& reference0->name_length == reference1->name_length
-		&& !strncmp(reference0->name, reference1->name, reference1->name_length);
-}
-
-static bool match_scenario_vehicles(void const *element0, void const *element1)
-{
-	return ((s_scenario_vehicle const *)element0)->object.object_identifier.is_equal(&((s_scenario_vehicle const *)element1)->object.object_identifier);
-}
-
-static bool match_trigger_volumes(void const *element0, void const *element1)
-{
-	return ((scenario_trigger_volume const *)element0)->name == ((scenario_trigger_volume const *)element1)->name;
-}
-
 static long get_loadable_tag_index(long tag_index)
 {
-	long loadable_tag_index = tag_index;
-
-	if (get_runtime_platform_type() != _runtime_platform_xbox)
-	{
-		loadable_tag_index = tag_copy(tag_index);
-	}
+	long loadable_tag_index = get_runtime_platform_type() == _runtime_platform_xbox ? tag_index : tag_copy(tag_index);
 
 	match_assert(THIS_FILE, 5789, loadable_tag_index!=NONE);
 
@@ -1137,36 +1118,12 @@ static bool create_hs_source_file(s_file_reference *file, char const *name, tag_
 
 static bool block_is_ai_struct_block(tag_block_definition const *definition)
 {
-	bool result = false;
-	unsigned long index;
-
-	for (index = 0; index < NUMBEROF(split_ai_recursive_blocks); index++)
-	{
-		if (split_ai_recursive_blocks[index] == definition)
-		{
-			result = true;
-			break;
-		}
-	}
-
-	return result;
+	return false;
 }
 
 static bool block_is_ai_master_block(tag_block_definition const *definition)
 {
-	bool result = false;
-	unsigned long index;
-
-	for (index = 0; index < NUMBEROF(scenario_ai_master_blocks); index++)
-	{
-		if (scenario_ai_master_blocks[index].definition == definition)
-		{
-			result = true;
-			break;
-		}
-	}
-
-	return result;
+	return false;
 }
 
 static bool tag_block_match_element_recursive(tag_field const *fields, void *element0, void *element1)
@@ -1180,11 +1137,16 @@ static bool tag_block_match_element_recursive(tag_field const *fields, void *ele
 	while (match && tag_field_scan(&state))
 	{
 		long offset = (byte *)state.address - (byte *)element0;
-		void *address0 = (byte *)element0 + offset;
-		void *address1 = (byte *)element1 + offset;
+		void *address0 = offset_pointer(element0, offset);
+		void *address1 = offset_pointer(element1, offset);
 
 		switch (state.field->type)
 		{
+			case _field_pad:
+			case _field_custom:
+			{
+				break;
+			}
 			case _field_block:
 			{
 				tag_block *block0 = (tag_block *)address0;
@@ -1219,11 +1181,6 @@ static bool tag_block_match_element_recursive(tag_field const *fields, void *ele
 					&& !strncmp(reference0->name, reference1->name, reference1->name_length);
 				break;
 			}
-			case _field_pad:
-			case _field_custom:
-			{
-				break;
-			}
 			default:
 			{
 				match = csmemcmp(address0, address1, tag_field_size(state.field)) == 0;
@@ -1245,8 +1202,12 @@ static long tag_block_find_element(tag_block *block, tag_block *source_block, lo
 
 	for (index = 0; index < block->count; index++)
 	{
-		if ((match && match(tag_block_get_element(block, index), source_element))
-			|| tag_block_match_element_recursive(block->definition->current_field_set->field_ptr, tag_block_get_element(block, index), source_element))
+		if (match && match(tag_block_get_element(block, index), source_element))
+		{
+			break;
+		}
+
+		if (tag_block_match_element_recursive(block->definition->current_field_set->field_ptr, tag_block_get_element(block, index), source_element))
 		{
 			break;
 		}
@@ -1255,31 +1216,33 @@ static long tag_block_find_element(tag_block *block, tag_block *source_block, lo
 	return index == block->count ? NONE : index;
 }
 
-static void scenario_resource_field_adjust_indexes(struct scenario *scenario, scenario_resource_field_definition const *resource_field, long resource_index, void *resource)
+static void scenario_resource_field_adjust_indexes(scenario_resource_field_definition const *resource_field, long resource_index, void *resource, struct scenario *scenario)
 {
-	void *source = resource;
-	tag_block *dest_block = (tag_block *)((byte *)scenario + resource_field->scenario_offset);
+	void *source = offset_pointer(resource, resource_field->resource_offset);
+	void *dest = offset_pointer(scenario, resource_field->scenario_offset);
 
 	switch (resource_field->type)
 	{
 	case _scenario_resource_block_append:
 	case _scenario_resource_block_master_by_index:
 		{
-			tag_block *source_block = (tag_block *)((byte *)source + resource_field->resource_offset);
-			long *new_indexes;
-			long element_index;
+			tag_block *source_block = (tag_block *)source;
 
 			match_assert(THIS_FILE, 5884, source_block->definition==resource_field->definition);
+
+			tag_block *dest_block = (tag_block *)dest;
+
 			match_assert(THIS_FILE, 5887, dest_block->definition==resource_field->definition);
+			match_assert(THIS_FILE, 5889, source_block->count <= LONG_MAX/sizeof(long));
 
-			new_indexes = (long *)_alloca(source_block->count * sizeof(long));
+			long *new_indexes = (long *)_alloca(source_block->count * sizeof(long));
 
-			for (element_index = 0; element_index < source_block->count; element_index++)
+			for (long element_index = 0; element_index < source_block->count; element_index++)
 			{
 				switch (resource_field->type)
 				{
 				case _scenario_resource_block_append:
-					new_indexes[element_index] = dest_block->count + element_index;
+					new_indexes[element_index] = element_index + dest_block->count;
 					break;
 				case _scenario_resource_block_master_by_index:
 					new_indexes[element_index] = tag_block_find_element(dest_block, source_block, element_index, resource_field->match);
@@ -1300,36 +1263,13 @@ static void scenario_resource_field_adjust_indexes(struct scenario *scenario, sc
 
 static void scenario_ai_resource_adjust_master_blocks(long scenario_index, long ai_resource_index)
 {
-	s_scenario_ai_resource *ai_resource = (s_scenario_ai_resource *)tag_get(SCENARIO_AI_RESOURCE_TAG, ai_resource_index);
-	struct scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
-	long field_index;
-
-	for (field_index = 0; field_index < NUMBEROF(scenario_ai_master_blocks); field_index++)
-	{
-		scenario_resource_field_definition const *resource_field = &scenario_ai_master_blocks[field_index];
-		tag_block *resource_block;
-		tag_block *scenario_block;
-
-		match_assert(THIS_FILE, 3601, resource_field->type==_scenario_resource_block_master_by_index);
-
-		resource_block = (tag_block *)((byte *)ai_resource + resource_field->resource_offset);
-		scenario_block = (tag_block *)((byte *)scenario + resource_field->scenario_offset);
-
-		/* a resource of an older version has no copies */
-		if (resource_block->count == 0 && scenario_block->count > 0)
-		{
-			duplicate_recursive_tag_block_elements(scenario_block, resource_block);
-		}
-
-		scenario_resource_field_adjust_indexes(scenario, resource_field, ai_resource_index, ai_resource);
-	}
 }
 
-static bool scenario_handle_split_ai_action(long ai_resource_index, tag_block *scenario_block, tag_block *ai_resource_block, split_ai_action action)
+static bool scenario_handle_split_ai_action(long scenario_index, long ai_resource_index, tag_block *scenario_block, tag_block *ai_resource_block, split_ai_action action)
 {
 	bool success = false;
 
-	if (action != _split_ai_save && block_is_ai_master_block(scenario_block->definition))
+	if (action != _split_ai_save && block_is_ai_master_block(match_pointer(THIS_FILE, 7798, scenario_block)->definition))
 	{
 		success = true;
 	}
@@ -1350,8 +1290,12 @@ static bool scenario_handle_split_ai_action(long ai_resource_index, tag_block *s
 			success = duplicate_recursive_tag_block_elements(scenario_block, ai_resource_block);
 			break;
 		case _split_ai_adjust_indexes:
+			match_assert(THIS_FILE, 7824, scenario_block);
+
 			if (scenario_block->count && ai_resource_block->count)
 			{
+				match_assert(THIS_FILE, 7828, ai_resource_block->count <= UINT_MAX/sizeof(long));
+
 				long *new_indexes = (long *)_alloca(ai_resource_block->count * sizeof(long));
 				short element_index;
 
@@ -1380,14 +1324,14 @@ static bool scenario_handle_split_ai_action(long ai_resource_index, tag_block *s
 static bool scenario_update_split_ai_recursive(long scenario_index, long ai_resource_index, tag_block *scenario_block, tag_block *resource_block, split_ai_action action)
 {
 	bool success = true;
-	c_tag_field_scanner scenario_ai_block_scanner(scenario_block->definition->current_field_set->field_ptr, scenario_block->address);
+	c_tag_field_scanner scenario_ai_block_scanner(scenario_block->definition->current_field_set->field_ptr, tag_block_get_address(scenario_block));
 
 	scenario_ai_block_scanner.add_scan_type(_field_block);
 
 	while (scenario_ai_block_scanner.next())
 	{
 		tag_block_definition const *block_definition = (tag_block_definition const *)scenario_ai_block_scanner.definition();
-		c_tag_field_scanner ai_resource_block_scanner(resource_block->definition->current_field_set->field_ptr, resource_block->address);
+		c_tag_field_scanner ai_resource_block_scanner(resource_block->definition->current_field_set->field_ptr, tag_block_get_address(resource_block));
 
 		ai_resource_block_scanner.add_scan_type(_field_block);
 
@@ -1397,19 +1341,20 @@ static bool scenario_update_split_ai_recursive(long scenario_index, long ai_reso
 			{
 				if (block_is_ai_struct_block(block_definition) && (action == _split_ai_append || (scenario_block->count && action == _split_ai_adjust_indexes)))
 				{
-					tag_block *block = (tag_block *)scenario_ai_block_scanner.address();
+					tag_block *scenario_child_block = (tag_block *)scenario_ai_block_scanner.address();
+					tag_block *resource_child_block = (tag_block *)ai_resource_block_scanner.address();
 
-					if (((tag_block *)ai_resource_block_scanner.address())->count > 0)
+					if (resource_child_block->count > 0)
 					{
 						match_assert(THIS_FILE, 7717, block_definition->maximum_element_count==1);
 
-						tag_block_resize(block, 1);
+						tag_block_resize(scenario_child_block, 1);
 						success = scenario_update_split_ai_recursive(scenario_index, ai_resource_index, (tag_block *)scenario_ai_block_scanner.address(), (tag_block *)ai_resource_block_scanner.address(), action);
 					}
 				}
 				else
 				{
-					success = scenario_handle_split_ai_action(ai_resource_index, (tag_block *)scenario_ai_block_scanner.address(), (tag_block *)ai_resource_block_scanner.address(), action);
+					success = scenario_handle_split_ai_action(scenario_index, ai_resource_index, (tag_block *)scenario_ai_block_scanner.address(), (tag_block *)ai_resource_block_scanner.address(), action);
 				}
 
 				if (!success)
@@ -1426,6 +1371,8 @@ static bool scenario_update_split_ai_recursive(long scenario_index, long ai_reso
 
 static bool scenario_update_split_ai(long scenario_index, long ai_resource_index, split_ai_action action)
 {
+	bool success = true;
+
 	match_assert(THIS_FILE, 7757, action!=_split_ai_delete);
 	match_assert(THIS_FILE, 7758, scenario_index!=NONE);
 	match_assert(THIS_FILE, 7759, ai_resource_index!=NONE);
@@ -1435,7 +1382,9 @@ static bool scenario_update_split_ai(long scenario_index, long ai_resource_index
 		scenario_ai_resource_adjust_master_blocks(scenario_index, ai_resource_index);
 	}
 
-	return scenario_update_split_ai_recursive(scenario_index, ai_resource_index, tag_get_root_block(scenario_index), tag_get_root_block(ai_resource_index), action);
+	success = scenario_update_split_ai_recursive(scenario_index, ai_resource_index, tag_get_root_block(scenario_index), tag_get_root_block(ai_resource_index), action);
+
+	return success;
 }
 
 bool scenario_delete_split_ai(struct scenario *scenario)
@@ -1445,7 +1394,7 @@ bool scenario_delete_split_ai(struct scenario *scenario)
 
 	tag_block_initialize(&fake_scenario_block, scenario_group.header_block_definition);
 	fake_scenario_block.count = 1;
-	fake_scenario_block.address = scenario;
+	fake_scenario_block.address = (void *)tag_address_to_offset(scenario);
 	tag_block_initialize(&fake_ai_resource_block, scenario_ai_resource_group.header_block_definition);
 
 	return scenario_update_split_ai_recursive(NONE, NONE, &fake_scenario_block, &fake_ai_resource_block, _split_ai_delete);
@@ -1458,7 +1407,7 @@ bool scenario_set_active_ai_resource(long scenario_index, scenario_ai_resource_t
 	if (IN_RANGE(type, 0, k_number_of_scenario_ai_types - 1) && scenario_has_split_ai_resources(scenario_index))
 	{
 		struct scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
-		scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 5928, scenario)->scenario_resources, 0, scenario_resources_definition);
+		scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7400, scenario)->scenario_resources, 0, scenario_resources_definition);
 
 		if (type < resources->ai_resources.count)
 		{
@@ -1492,50 +1441,47 @@ bool scenario_save_ai_resource(long scenario_index, scenario_ai_resource_type ty
 {
 	bool success = false;
 
-	if (IN_RANGE(type, 0, k_number_of_scenario_ai_types - 1))
+	if (IN_RANGE(type, 0, k_number_of_scenario_ai_types - 1) && scenario_has_split_ai_resources(scenario_index))
 	{
-		if (scenario_has_split_ai_resources(scenario_index))
+		long ai_resource_index = tag_new(SCENARIO_AI_RESOURCE_TAG, "");
+
+		if (ai_resource_index != NONE)
 		{
-			long ai_resource_index = tag_new(SCENARIO_AI_RESOURCE_TAG, "");
+			success = scenario_update_split_ai(scenario_index, ai_resource_index, _split_ai_save);
 
-			if (ai_resource_index != NONE)
+			if (success)
 			{
-				success = scenario_update_split_ai(scenario_index, ai_resource_index, _split_ai_save);
+				struct scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
+				scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7448, scenario)->scenario_resources, 0, scenario_resources_definition);
 
-				if (success)
+				if (type < resources->ai_resources.count)
 				{
-					struct scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
-					scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 5934, scenario)->scenario_resources, 0, scenario_resources_definition);
+					tag_reference *reference = TAG_BLOCK_GET_ELEMENT(&resources->ai_resources, type, tag_reference);
+					long loaded_index = tag_loaded(reference->group_tag, reference->name);
 
-					if (type < resources->ai_resources.count)
+					if (loaded_index != NONE)
 					{
-						tag_reference *reference = TAG_BLOCK_GET_ELEMENT(&resources->ai_resources, type, tag_reference);
-						long loaded_index = tag_loaded_exact(reference->group_tag, reference->name);
-
-						if (loaded_index != NONE)
-						{
-							tag_unload(loaded_index);
-						}
-
-						success = tag_rename(ai_resource_index, reference->name) && tag_save(ai_resource_index);
-
-						if (!success)
-						{
-							error(_error_silent, "couldn't save ai resource");
-						}
+						tag_unload(loaded_index);
 					}
-					else
+
+					success = tag_rename(ai_resource_index, reference->name) && tag_save(ai_resource_index);
+
+					if (!success)
 					{
-						error(_error_silent, "ai resource type '%d' out of range", type);
+						error(_error_silent, "couldn't save ai resource");
 					}
 				}
 				else
 				{
-					error(_error_silent, "problem updating ai resource", type);
+					error(_error_silent, "ai resource type '%d' out of range", type);
 				}
-
-				tag_unload(ai_resource_index);
 			}
+			else
+			{
+				error(_error_silent, "problem updating ai resource", type);
+			}
+
+			tag_unload(ai_resource_index);
 		}
 	}
 
@@ -1546,25 +1492,24 @@ bool scenario_split_ai_resources(long scenario_index, scenario_ai_resource_type 
 {
 	bool success = false;
 
-	bool valid = IN_RANGE(type, 0, k_number_of_scenario_ai_types - 1) && scenario_resource_make_valid_for_scenario(scenario_index);
-
-	if (valid)
+	if (IN_RANGE(type, 0, k_number_of_scenario_ai_types - 1) && scenario_resource_make_valid_for_scenario(scenario_index))
 	{
 		bool scenario_exists = tag_exists(tag_get_group_tag(scenario_index), tag_get_name(scenario_index));
 		struct scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
-		tag_block *ai_resources = &TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 6074, scenario)->scenario_resources, 0, scenario_resources_definition)->ai_resources;
+		scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7537, scenario)->scenario_resources, 0, scenario_resources_definition);
+		tag_block *ai_resources = &resources->ai_resources;
 
 		if (ai_resources->count < k_number_of_scenario_ai_types || !scenario_exists)
 		{
-			long index = scenario_exists ? ai_resources->count : 0;
+			long first_index = scenario_exists ? ai_resources->count : 0;
 
 			if (tag_block_resize(ai_resources, k_number_of_scenario_ai_types))
 			{
-				for (; index < k_number_of_scenario_ai_types; index++)
+				for (long index = first_index; index < k_number_of_scenario_ai_types; index++)
 				{
 					tag_reference *reference = TAG_BLOCK_GET_ELEMENT(ai_resources, index, tag_reference);
-					char const *scenario_name = tag_get_name(scenario_index);
 					char ai_resource_name[k_maximum_filename_length];
+					char const *scenario_name = tag_get_name(scenario_index);
 
 					csstrnzcpy(ai_resource_name, scenario_name, sizeof(ai_resource_name));
 
@@ -1607,7 +1552,6 @@ bool scenario_split_ai_resources(long scenario_index, scenario_ai_resource_type 
 
 		if (scenario_save_ai_resource(scenario_index, type))
 		{
-			default_scenario_ai_type = type;
 			success = true;
 		}
 		else
@@ -1616,25 +1560,37 @@ bool scenario_split_ai_resources(long scenario_index, scenario_ai_resource_type 
 		}
 	}
 
+	if (success)
+	{
+		default_scenario_ai_type = type;
+	}
+
 	return success;
 }
 
 bool scenario_merge_ai_resources(long scenario_index, bool for_editing)
 {
+	bool success = true;
+
 	if (scenario_has_split_ai_resources(scenario_index))
 	{
 		if (!for_editing)
 		{
 			struct scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
-			scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 6107, scenario)->scenario_resources, 0, scenario_resources_definition);
-			long type;
+			scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7623, scenario)->scenario_resources, 0, scenario_resources_definition);
 
-			for (type = 0; type < resources->ai_resources.count; type++)
+			for (long type = 0; type < resources->ai_resources.count; type++)
 			{
 				tag_reference *reference = TAG_BLOCK_GET_ELEMENT(&resources->ai_resources, type, tag_reference);
 
 				if (resolve_tag_reference(reference))
 				{
+					if (reference->index == NONE)
+					{
+						success = false;
+						continue;
+					}
+
 					long ai_resource_index = get_loadable_tag_index(reference->index);
 
 					if (type == 0)
@@ -1657,7 +1613,7 @@ bool scenario_merge_ai_resources(long scenario_index, bool for_editing)
 		}
 	}
 
-	return true;
+	return success;
 }
 
 /* ---------- scenario resources */
@@ -1669,30 +1625,34 @@ static scenario_resource_private_definition *get_resource_definition(long type)
 
 static bool sort_resource_field(void const *element0, void const *element1, void const *data)
 {
-	scenario_resource_field_definition const *field0 = (scenario_resource_field_definition const *)element0;
-	scenario_resource_field_definition const *field1 = (scenario_resource_field_definition const *)element1;
-
-	return field0->type == field1->type ? field0->order > field1->order : field0->type > field1->type;
+	return ((scenario_resource_field_definition const *)element0)->type == ((scenario_resource_field_definition const *)element1)->type ?
+		((scenario_resource_field_definition const *)element0)->order > ((scenario_resource_field_definition const *)element1)->order :
+		((scenario_resource_field_definition const *)element0)->type > ((scenario_resource_field_definition const *)element1)->type;
 }
 
 static bool match_object_names(void const *element0, void const *element1)
 {
-	return csstrnicmp((char const *)element0, (char const *)element1, 32) == 0;
+	scenario_object_name const *object_name0 = (scenario_object_name const *)element0;
+	scenario_object_name const *object_name1 = (scenario_object_name const *)element1;
+
+	return csstrnicmp(object_name0->name, object_name1->name, sizeof(object_name0->name)) == 0;
 }
 
-static long find_or_create_resource_tag(long tag_index, unsigned long group_tag, char const *name)
+static long find_or_create_resource_tag(long existing_tag_index, unsigned long group_tag, char const *name)
 {
+	long tag_index = existing_tag_index;
+
 	if (tag_index == NONE)
 	{
 		tag_index = tag_loaded(group_tag, name);
-
-		if (tag_index == NONE)
-		{
-			tag_index = tag_new(group_tag, name);
-
-			match_assert(THIS_FILE, 5863, tag_index!=NONE);
-		}
 	}
+
+	if (tag_index == NONE)
+	{
+		tag_index = tag_new(group_tag, name);
+	}
+
+	match_assert(THIS_FILE, 5863, tag_index!=NONE);
 
 	return tag_index;
 }
@@ -1702,11 +1662,13 @@ static bool scenario_resource_type_writeable(long scenario_index, long type, boo
 	bool writeable = true;
 	struct scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
 
+	match_assert(THIS_FILE, 5928, scenario);
+
 	*block_in_resource = false;
 
 	if (scenario->scenario_resources.count)
 	{
-		scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 6182, scenario)->scenario_resources, 0, scenario_resources_definition);
+		scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 5934, scenario)->scenario_resources, 0, scenario_resources_definition);
 
 		if (IN_RANGE(type, 0, resources->references.count - 1))
 		{
@@ -1747,30 +1709,32 @@ static bool block_definition_has_block_definition_recursive(tag_block_definition
 
 static long scenario_resource_type_from_block_definition(tag_block_definition const *definition)
 {
-	bool found = false;
+	long count = NUMBER_OF_SCENARIO_RESOURCE_TYPES;
 	long type;
 
-	for (type = 0; type < NUMBER_OF_SCENARIO_RESOURCE_TYPES; type++)
+	for (type = 0; type < count; type++)
 	{
-		scenario_resource_field_definition const *resource_field;
+		scenario_resource_private_definition const *resource_definition = get_resource_definition(type);
 
-		for (resource_field = get_resource_definition(type)->fields; resource_field->type != _scenario_resource_field_terminator; resource_field++)
+		for (scenario_resource_field_definition const *resource_field = resource_definition->fields; resource_field->type != _scenario_resource_field_terminator; resource_field++)
 		{
-			if (TEST_MASK(FLAG(resource_field->type), FLAG(_scenario_resource_block_share) | FLAG(_scenario_resource_block_replace))
-				&& block_definition_has_block_definition_recursive((tag_block_definition const *)resource_field->definition, definition))
+			if (TEST_MASK(FLAG(resource_field->type), FLAG(_scenario_resource_block_share) | FLAG(_scenario_resource_block_replace)))
 			{
-				found = true;
-				break;
+				if (block_definition_has_block_definition_recursive((tag_block_definition const *)resource_field->definition, definition))
+				{
+					goto done;
+				}
 			}
-		}
-
-		if (found)
-		{
-			break;
 		}
 	}
 
-	return type == NUMBER_OF_SCENARIO_RESOURCE_TYPES ? NONE : type;
+done:
+	if (type == NUMBER_OF_SCENARIO_RESOURCE_TYPES)
+	{
+		type = NONE;
+	}
+
+	return type;
 }
 
 bool tag_is_scenario_resource(long tag_index)
@@ -1808,6 +1772,8 @@ bool scenario_block_writeable(long scenario_index, tag_block_definition const *d
 	{
 		tag_group *ai_resource_group = tag_group_get(SCENARIO_AI_RESOURCE_TAG);
 
+		match_assert(THIS_FILE, 6013, ai_resource_group);
+
 		if (block_definition_has_block_definition_recursive(ai_resource_group->header_block_definition, definition))
 		{
 			writeable = scenario_active_ai_resource_editable(scenario_index);
@@ -1820,25 +1786,26 @@ bool scenario_block_writeable(long scenario_index, tag_block_definition const *d
 
 void scenario_resources_initialize(void)
 {
-	long type;
-
-	for (type = 0; type < NUMBER_OF_SCENARIO_RESOURCE_TYPES; type++)
+	for (long type = 0; type < NUMBER_OF_SCENARIO_RESOURCE_TYPES; type++)
 	{
 		scenario_resource_private_definition *definition = get_resource_definition(type);
-		scenario_resource_field_definition *fields = definition->fields;
-		long field_index;
+		long field_count = 0;
 
-		for (field_index = 0; fields[field_index].type != _scenario_resource_field_terminator; field_index++)
+		while (definition->fields[field_count].type != _scenario_resource_field_terminator)
 		{
+			field_count++;
 		}
 
-		qsort_elements(fields, field_index, sizeof(scenario_resource_field_definition), sort_resource_field, NULL);
+		qsort_elements(definition->fields, field_count, sizeof(scenario_resource_field_definition), sort_resource_field, NULL);
 
-		for (field_index = 0; fields[field_index].type < _scenario_resource_block_master_by_index; field_index++)
+		long master_field_index = 0;
+
+		while (definition->fields[master_field_index].type < _scenario_resource_block_master_by_index)
 		{
+			master_field_index++;
 		}
 
-		master_block_start[type] = &definition->fields[field_index];
+		master_block_start[type] = &definition->fields[master_field_index];
 	}
 }
 
@@ -1858,43 +1825,45 @@ char const *scenario_get_scenario_resource_name(scenario_resource_type type)
 
 void scenario_resource_save_begin(scenario_resources_definition *resources, bool create_references)
 {
-	long count;
-	long type;
-
 	if (create_references)
 	{
 		tag_block_resize(&resources->references, NUMBER_OF_SCENARIO_RESOURCE_TYPES);
 	}
 
-	count = resources->references.count;
+	long count = resources->references.count;
 
-	for (type = 0; type < count; type++)
+	for (long type = 0; type < count; type++)
 	{
-		tag_reference *reference = TAG_BLOCK_GET_ELEMENT(&resources->references, type, tag_reference);
-
-		reference->index = NONE;
+		TAG_BLOCK_GET_ELEMENT(&resources->references, type, tag_reference)->index = NONE;
 	}
 }
 
 /* The scenario keeps the elements that it shared with the resource, the resource is loaded again from its file. */
-static void scenario_resource_release_shared_blocks(long type, long resource_index)
+static void scenario_resource_release_shared_blocks(long resource_index, long type)
 {
 	if (resource_index != NONE)
 	{
 		scenario_resource_private_definition const *definition = get_resource_definition(type);
-		void *resource = tag_get(definition->group_tag, resource_index);
-		bool released = false;
-		scenario_resource_field_definition const *fields = definition->fields;
-		long field_index;
 
-		for (field_index = 0; fields[field_index].type != _scenario_resource_field_terminator; field_index++)
+		match_assert(THIS_FILE, 6605, definition);
+
+		void *resource = tag_get(definition->group_tag, resource_index);
+		scenario_resource_field_definition const *fields = definition->fields;
+		bool released = false;
+
+		for (long field_index = 0; fields[field_index].type != _scenario_resource_field_terminator; field_index++)
 		{
 			scenario_resource_field_definition const *resource_field = &fields[field_index];
+			void *address = offset_pointer(resource, resource_field->resource_offset);
 
-			if (resource_field->type == _scenario_resource_block_share)
+			switch (resource_field->type)
 			{
-				tag_block_initialize((tag_block *)((byte *)resource + resource_field->resource_offset), (tag_block_definition *)resource_field->definition);
-				released = true;
+				case _scenario_resource_block_share:
+				{
+					tag_block_initialize((tag_block *)address, (tag_block_definition *)resource_field->definition);
+					released = true;
+					break;
+				}
 			}
 		}
 
@@ -1933,8 +1902,8 @@ bool scenario_resource_save(long scenario_index, char const *name, scenario_reso
 		struct scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
 		void *resource = tag_get(definition->group_tag, resource_index);
 		scenario_resource_field_definition const *fields = definition->fields;
-		long previous_resource_type_check = 0;
 		long field_index;
+		long previous_resource_type_check = 0;
 
 		for (field_index = 0; fields[field_index].type != _scenario_resource_field_terminator; field_index++)
 		{
@@ -1945,17 +1914,19 @@ bool scenario_resource_save(long scenario_index, char const *name, scenario_reso
 			match_assert(THIS_FILE, 6419, resource_field->type>=previous_resource_type_check);
 			previous_resource_type_check = resource_field->type;
 
-			source = (byte *)scenario + resource_field->scenario_offset;
-			dest = (byte *)resource + resource_field->resource_offset;
+			source = offset_pointer(scenario, resource_field->scenario_offset);
+			dest = offset_pointer(resource, resource_field->resource_offset);
 
 			switch (resource_field->type)
 			{
 				case _scenario_resource_block_replace:
 				{
 					tag_block *source_block = (tag_block *)source;
-					tag_block *dest_block = (tag_block *)dest;
 
 					match_assert(THIS_FILE, 6431, source_block->definition==resource_field->definition);
+
+					tag_block *dest_block = (tag_block *)dest;
+
 					match_assert(THIS_FILE, 6434, dest_block->definition==resource_field->definition);
 
 					tag_block_delete_all_elements(dest_block);
@@ -1965,9 +1936,11 @@ bool scenario_resource_save(long scenario_index, char const *name, scenario_reso
 				case _scenario_resource_block_share:
 				{
 					tag_block *source_block = (tag_block *)source;
-					tag_block *dest_block = (tag_block *)dest;
 
 					match_assert(THIS_FILE, 6445, source_block->definition==resource_field->definition);
+
+					tag_block *dest_block = (tag_block *)dest;
+
 					match_assert(THIS_FILE, 6448, dest_block->definition==resource_field->definition);
 
 					tag_block_delete_all_elements(dest_block);
@@ -1977,11 +1950,14 @@ bool scenario_resource_save(long scenario_index, char const *name, scenario_reso
 				case _scenario_resource_data_replace:
 				{
 					tag_data *source_data = (tag_data *)source;
-					tag_data *dest_data = (tag_data *)dest;
-					tag_field temp_field;
 
 					match_assert(THIS_FILE, 6459, source_data->definition==resource_field->definition);
+
+					tag_data *dest_data = (tag_data *)dest;
+
 					match_assert(THIS_FILE, 6462, dest_data->definition==resource_field->definition);
+
+					tag_field temp_field;
 
 					temp_field.name = "";
 					temp_field.type = _field_data;
@@ -1993,9 +1969,11 @@ bool scenario_resource_save(long scenario_index, char const *name, scenario_reso
 				case _scenario_resource_block_master_by_index:
 				{
 					tag_block *source_block = (tag_block *)source;
-					tag_block *dest_block = (tag_block *)dest;
 
 					match_assert(THIS_FILE, 6478, source_block->definition==resource_field->definition);
+
+					tag_block *dest_block = (tag_block *)dest;
+
 					match_assert(THIS_FILE, 6481, dest_block->definition==resource_field->definition);
 
 					tag_block_delete_all_elements(dest_block);
@@ -2003,7 +1981,6 @@ bool scenario_resource_save(long scenario_index, char const *name, scenario_reso
 					/* only copy the elements that the resource uses */
 					{
 						array_template<unsigned long> element_bit_vector;
-						long element_index;
 
 						element_bit_vector.resize(BIT_VECTOR_SIZE_IN_LONGS(source_block->count));
 						element_bit_vector.bit_vector_clear();
@@ -2027,7 +2004,9 @@ bool scenario_resource_save(long scenario_index, char const *name, scenario_reso
 								void const *parent_element = field_iter.get().base_address;
 								void *address = field_iter.get().address;
 
-								if (tag_block_index_resolve(resource_index, field, address, parent_element) == dest_block)
+								tag_block *referenced_block = tag_block_index_resolve(resource_index, field, address, parent_element);
+
+								if (referenced_block == dest_block)
 								{
 									switch (tag_field_get_base_type(field))
 									{
@@ -2065,7 +2044,7 @@ bool scenario_resource_save(long scenario_index, char const *name, scenario_reso
 						old_to_new_block_index_map.resize(source_block->count);
 						old_to_new_block_index_map.fill(NONE);
 
-						for (element_index = 0; element_index < source_block->count; element_index++)
+						for (long element_index = 0; element_index < source_block->count; element_index++)
 						{
 							if (element_bit_vector.bit_vector_test_flag(element_index))
 							{
@@ -2108,9 +2087,8 @@ bool scenario_resource_save(long scenario_index, char const *name, scenario_reso
 bool scenario_resource_save_end(scenario_resources_definition *resources, bool cancelled, bool save)
 {
 	long count = resources->references.count;
-	long type;
 
-	for (type = 0; type < count; type++)
+	for (long type = 0; type < count; type++)
 	{
 		tag_reference *reference = TAG_BLOCK_GET_ELEMENT(&resources->references, type, tag_reference);
 
@@ -2121,7 +2099,7 @@ bool scenario_resource_save_end(scenario_resources_definition *resources, bool c
 				tag_save(reference->index);
 			}
 
-			scenario_resource_release_shared_blocks(type, reference->index);
+			scenario_resource_release_shared_blocks(reference->index, type);
 			tag_reference_set(reference, tag_get_group_tag(reference->index), tag_get_name(reference->index));
 		}
 	}
@@ -2142,14 +2120,18 @@ static bool scenario_resource_load(long scenario_index, scenario_resources_defin
 		scenario_resource_private_definition const *definition = get_resource_definition(type);
 		tag_reference *resource_reference = TAG_BLOCK_GET_ELEMENT(&resources->references, type, tag_reference);
 
-		if (resource_reference->index != NONE)
+		match_assert(THIS_FILE, 6661, resource_reference);
+
+		long reference_index = resource_reference->index;
+
+		if (reference_index != NONE)
 		{
-			long resource_index = get_loadable_tag_index(resource_reference->index);
+			long resource_index = get_loadable_tag_index(reference_index);
 			struct scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
 			void *resource = tag_get(definition->group_tag, resource_index);
 			scenario_resource_field_definition const *fields = definition->fields;
-			long previous_resource_type_check;
 			long field_index;
+			long previous_resource_type_check;
 
 			/* the indexes have to be right before the blocks with references to them are copied */
 			previous_resource_type_check = 0;
@@ -2161,7 +2143,7 @@ static bool scenario_resource_load(long scenario_index, scenario_resources_defin
 				match_assert(THIS_FILE, 6685, resource_field->type>=previous_resource_type_check);
 				previous_resource_type_check = resource_field->type;
 
-				scenario_resource_field_adjust_indexes(scenario, resource_field, resource_index, resource);
+				scenario_resource_field_adjust_indexes(resource_field, resource_index, resource, scenario);
 			}
 
 			previous_resource_type_check = 0;
@@ -2175,8 +2157,8 @@ static bool scenario_resource_load(long scenario_index, scenario_resources_defin
 				match_assert(THIS_FILE, 6701, resource_field->type>=previous_resource_type_check);
 				previous_resource_type_check = resource_field->type;
 
-				source = (byte *)resource + resource_field->resource_offset;
-				dest = (byte *)scenario + resource_field->scenario_offset;
+				source = offset_pointer(resource, resource_field->resource_offset);
+				dest = offset_pointer(scenario, resource_field->scenario_offset);
 
 				switch (resource_field->type)
 				{
@@ -2184,9 +2166,11 @@ static bool scenario_resource_load(long scenario_index, scenario_resources_defin
 					case _scenario_resource_block_replace:
 					{
 						tag_block *source_block = (tag_block *)source;
-						tag_block *dest_block = (tag_block *)dest;
 
 						match_assert(THIS_FILE, 6714, source_block->definition==resource_field->definition);
+
+						tag_block *dest_block = (tag_block *)dest;
+
 						match_assert(THIS_FILE, 6717, dest_block->definition==resource_field->definition);
 
 						tag_block_delete_all_elements(dest_block);
@@ -2196,29 +2180,36 @@ static bool scenario_resource_load(long scenario_index, scenario_resources_defin
 					case _scenario_resource_data_replace:
 					{
 						tag_data *source_data = (tag_data *)source;
-						tag_data *dest_data = (tag_data *)dest;
-						tag_field temp_field;
 
 						match_assert(THIS_FILE, 6728, source_data->definition==resource_field->definition);
+
+						tag_data *dest_data = (tag_data *)dest;
+
 						match_assert(THIS_FILE, 6731, dest_data->definition==resource_field->definition);
+
+						tag_field temp_field;
 
 						temp_field.name = "";
 						temp_field.type = _field_data;
 						temp_field.definition = source_data->definition;
 						tag_field_copy(&temp_field, dest_data, source_data);
 
-						if (dest_data->definition->copy_data)
+						tag_data_definition *data_definition = dest_data->definition;
+
+						if (data_definition->copy_data)
 						{
-							dest_data->definition->copy_data(scenario, dest_data->address, dest_data->address, dest_data->size, 0);
+							data_definition->copy_data(scenario, tag_data_get_address(dest_data), tag_data_get_address(dest_data), dest_data->size, 0);
 						}
 						break;
 					}
 					case _scenario_resource_block_append:
 					{
 						tag_block *source_block = (tag_block *)source;
-						tag_block *dest_block = (tag_block *)dest;
 
 						match_assert(THIS_FILE, 6754, source_block->definition==resource_field->definition);
+
+						tag_block *dest_block = (tag_block *)dest;
+
 						match_assert(THIS_FILE, 6757, dest_block->definition==resource_field->definition);
 
 						duplicate_recursive_tag_block_elements(source_block, dest_block);
@@ -2246,7 +2237,9 @@ static bool scenario_resource_load(long scenario_index, scenario_resources_defin
 		}
 		else
 		{
-			error(_error_silent, "missing scenario resource '%s'", tag_group_get(definition->group_tag)->name);
+			match_assert(THIS_FILE, 6782, definition);
+
+			error(_error_silent, "missing scenario resource '%s'", match_pointer(THIS_FILE, 6783, tag_group_get(definition->group_tag))->name);
 		}
 	}
 
@@ -2258,35 +2251,38 @@ void scenario_delete_data_in_resources(struct scenario *scenario)
 {
 	if (scenario_has_split_scenario_resources(scenario))
 	{
-		scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 6987, scenario)->scenario_resources, 0, scenario_resources_definition);
+		scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 6107, scenario)->scenario_resources, 0, scenario_resources_definition);
 		long count = resources->references.count;
-		long type;
 
-		for (type = 0; type < count; type++)
+		for (long type = 0; type < count; type++)
 		{
 			tag_reference *reference = TAG_BLOCK_GET_ELEMENT(&resources->references, type, tag_reference);
 
 			if (tag_file_exists(reference->group_tag, reference->name))
 			{
-				scenario_resource_field_definition const *fields = get_resource_definition(type)->fields;
-				long field_index;
+				scenario_resource_private_definition const *definition = get_resource_definition(type);
+				scenario_resource_field_definition const *fields = definition->fields;
 
-				for (field_index = 0; fields[field_index].type != _scenario_resource_field_terminator; field_index++)
+				for (long field_index = 0; fields[field_index].type != _scenario_resource_field_terminator; field_index++)
 				{
 					scenario_resource_field_definition const *resource_field = &fields[field_index];
-					void *address = (byte *)scenario + resource_field->scenario_offset;
+					void *address = offset_pointer(scenario, resource_field->scenario_offset);
 
 					switch (resource_field->type)
 					{
 						case _scenario_resource_block_share:
 						case _scenario_resource_block_replace:
 						{
-							tag_block_delete_all_elements((tag_block *)address);
+							tag_block *block = (tag_block *)address;
+
+							tag_block_delete_all_elements(block);
 							break;
 						}
 						case _scenario_resource_data_replace:
 						{
-							tag_data_resize((tag_data *)address, 0);
+							tag_data *data = (tag_data *)address;
+
+							tag_data_resize(data, 0);
 							break;
 						}
 						case _scenario_resource_long_replace:
@@ -2318,7 +2314,7 @@ bool scenario_load_scenario_resources_for_editing(long scenario_index)
 	if (scenario_has_split_scenario_resources(scenario_index))
 	{
 		struct scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
-		scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7494, scenario)->scenario_resources, 0, scenario_resources_definition);
+		scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 6074, scenario)->scenario_resources, 0, scenario_resources_definition);
 		long count;
 		long type;
 
@@ -2348,9 +2344,9 @@ bool scenario_load_scenario_resources_for_editing(long scenario_index)
 
 static void mark_used_editor_folder(tag_field const *field, void *address, tag_block *referenced_block, long tag_index, void *context)
 {
-	c_static_flags<k_maximum_scenario_editor_folders> *unused_folders = (c_static_flags<k_maximum_scenario_editor_folders> *)context;
-
 	match_assert(THIS_FILE, 6294, context);
+
+	c_static_flags<k_maximum_scenario_editor_folders> *unused_folders = (c_static_flags<k_maximum_scenario_editor_folders> *)context;
 
 	switch (tag_field_get_base_type(field))
 	{
@@ -2375,37 +2371,34 @@ bool scenario_merge_scenario_resources(long scenario_index)
 	if (scenario_has_split_scenario_resources(scenario_index))
 	{
 		struct scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
-		scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7537, scenario)->scenario_resources, 0, scenario_resources_definition);
+		scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 6182, scenario)->scenario_resources, 0, scenario_resources_definition);
 		c_static_flags<k_maximum_scenario_object_names> stale_object_names;
 		c_static_flags<k_maximum_scenario_object_names> stale_environment_objects;
 		c_static_flags<k_maximum_scenario_editor_folders> stale_editor_folders;
-		long type;
-
 		stale_object_names.set_all();
 		stale_environment_objects.set_all();
 		stale_editor_folders.set_all();
 
 		/* the blocks that the resources append to only keep what the blocks without a resource use */
-		for (type = 0; type < NUMBER_OF_SCENARIO_RESOURCE_TYPES; type++)
+		for (long type = 0; type < NUMBER_OF_SCENARIO_RESOURCE_TYPES; type++)
 		{
 			if (type >= resources->references.count || TAG_BLOCK_GET_ELEMENT(&resources->references, type, tag_reference)->index == NONE)
 			{
-				scenario_resource_field_definition const *fields = get_resource_definition(type)->fields;
-				long field_index;
+				scenario_resource_private_definition const *definition = get_resource_definition(type);
+				scenario_resource_field_definition const *fields = definition->fields;
 
-				for (field_index = 0; fields[field_index].type != _scenario_resource_field_terminator; field_index++)
+				for (long field_index = 0; fields[field_index].type != _scenario_resource_field_terminator; field_index++)
 				{
 					scenario_resource_field_definition const *resource_field = &fields[field_index];
+					void *address = offset_pointer(scenario, resource_field->scenario_offset);
 
 					switch (resource_field->type)
 					{
 					case _scenario_resource_block_replace:
 						{
-							tag_block *block = (tag_block *)((byte *)scenario + resource_field->scenario_offset);
-							long count;
-							long element_index;
+							tag_block *block = (tag_block *)address;
 
-							for (element_index = 0, count = block->count; element_index < count; element_index++)
+							for (long element_index = 0, count = block->count; element_index < count; element_index++)
 							{
 								c_tag_field_scanner field_scanner(block->definition->current_field_set->field_ptr, tag_block_get_element(block, element_index));
 
@@ -2416,9 +2409,9 @@ bool scenario_merge_scenario_resources(long scenario_index)
 								while (field_scanner.next())
 								{
 									tag_field const *field = field_scanner.field();
-									void const *address = field_scanner.address();
+									void const *field_address = field_scanner.address();
 									void const *definition = field->definition;
-									long block_index = tag_field_get_block_index(field, address);
+									long block_index = tag_field_get_block_index(field, field_address);
 
 									if (definition == scenario->object_names.definition)
 									{
@@ -2448,7 +2441,7 @@ bool scenario_merge_scenario_resources(long scenario_index)
 		tag_block_delete_elements_and_adjust_indexes(scenario_index, &scenario->environment_objects, stale_environment_objects.get_bits_direct());
 		tag_block_delete_elements_and_adjust_indexes(scenario_index, &scenario->editor_folders, stale_editor_folders.get_bits_direct());
 
-		for (type = 0; type < resources->references.count; type++)
+		for (long type = 0; type < resources->references.count; type++)
 		{
 			bool loaded = scenario_resource_load(scenario_index, resources, (scenario_resource_type)type);
 
@@ -2471,13 +2464,13 @@ bool scenario_cluster_data_is_out_of_date(long scenario_index, long cluster_data
 	c_tag_group_dependencies_untracked suppress_scenario_dependency;
 	bool out_of_date = false;
 	struct scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
-	scenario_structure_bsp_reference *bsp_reference = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7623, scenario)->structure_bsp_references, cluster_data_index, scenario_structure_bsp_reference);
+	scenario_structure_bsp_reference *bsp_reference = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7976, scenario)->structure_bsp_references, cluster_data_index, scenario_structure_bsp_reference);
 	long structure_bsp_index = tag_loaded(bsp_reference->structure_bsp.group_tag, bsp_reference->structure_bsp.name);
 
 	if (structure_bsp_index != NONE)
 	{
 		structure_bsp *structure = (structure_bsp *)tag_get(STRUCTURE_BSP_TAG, structure_bsp_index);
-		s_scenario_cluster_data *cluster_data = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7865, scenario)->cluster_data, cluster_data_index, s_scenario_cluster_data);
+		s_scenario_cluster_data *cluster_data = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7982, scenario)->cluster_data, cluster_data_index, s_scenario_cluster_data);
 
 		out_of_date = cluster_data->structure_bsp_checksum != structure->import_info_checksum
 			|| cluster_data->cluster_centroids.count != structure->clusters.count;
@@ -2489,17 +2482,18 @@ bool scenario_cluster_data_is_out_of_date(long scenario_index, long cluster_data
 void scenario_update_cluster_data(long scenario_index, long cluster_data_index)
 {
 	struct scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
-	scenario_structure_bsp_reference *bsp_reference = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7893, scenario)->structure_bsp_references, cluster_data_index, scenario_structure_bsp_reference);
+	scenario_structure_bsp_reference *bsp_reference = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7997, scenario)->structure_bsp_references, cluster_data_index, scenario_structure_bsp_reference);
+	long structure_bsp_index = bsp_reference->structure_bsp.index;
 
-	if (bsp_reference->structure_bsp.index != NONE)
+	if (structure_bsp_index != NONE)
 	{
-		structure_bsp *structure = (structure_bsp *)tag_get(STRUCTURE_BSP_TAG, bsp_reference->structure_bsp.index);
-		s_scenario_cluster_data *cluster_data = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7907, scenario)->cluster_data, cluster_data_index, s_scenario_cluster_data);
+		structure_bsp *structure = (structure_bsp *)tag_get(STRUCTURE_BSP_TAG, structure_bsp_index);
+		s_scenario_cluster_data *cluster_data = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 8003, scenario)->cluster_data, cluster_data_index, s_scenario_cluster_data);
+		bool out_of_date = scenario_cluster_data_is_out_of_date(scenario_index, cluster_data_index);
 
-		if (scenario_cluster_data_is_out_of_date(scenario_index, cluster_data_index))
+		if (out_of_date)
 		{
 			long cluster_count = structure->clusters.count;
-			long cluster_index;
 
 			cluster_data->structure_bsp_checksum = structure->import_info_checksum;
 			tag_block_resize(&cluster_data->cluster_centroids, cluster_count);
@@ -2508,9 +2502,9 @@ void scenario_update_cluster_data(long scenario_index, long cluster_data_index)
 			tag_block_resize(&cluster_data->weather_properties, cluster_count);
 			tag_block_resize(&cluster_data->atmospheric_fog_properties, cluster_count);
 
-			for (cluster_index = 0; cluster_index < structure->clusters.count; cluster_index++)
+			for (long cluster_index = 0; cluster_index < structure->clusters.count; cluster_index++)
 			{
-				structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
+				structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 8020, structure)->clusters, cluster_index, structure_cluster);
 				s_scenario_cluster_property *background_sound = TAG_BLOCK_GET_ELEMENT(&cluster_data->background_sounds, cluster_index, s_scenario_cluster_property);
 				s_scenario_cluster_property *sound_environment = TAG_BLOCK_GET_ELEMENT(&cluster_data->sound_environments, cluster_index, s_scenario_cluster_property);
 				s_scenario_cluster_property *weather = TAG_BLOCK_GET_ELEMENT(&cluster_data->weather_properties, cluster_index, s_scenario_cluster_property);
@@ -2521,9 +2515,7 @@ void scenario_update_cluster_data(long scenario_index, long cluster_data_index)
 				sound_environment->type = cluster->sound_environment_palette_index;
 				weather->type = cluster->weather_palette_index;
 				atmospheric_fog->type = cluster->scenario_atmospheric_fog_index;
-				centroid->x = (cluster->bounds.x0 + cluster->bounds.x1) * 0.5f;
-				centroid->y = (cluster->bounds.y0 + cluster->bounds.y1) * 0.5f;
-				centroid->z = (cluster->bounds.z0 + cluster->bounds.z1) * 0.5f;
+				rectangle3d_center(&cluster->bounds, centroid);
 			}
 		}
 	}
@@ -2531,18 +2523,15 @@ void scenario_update_cluster_data(long scenario_index, long cluster_data_index)
 
 /* ---------- script files */
 
-char *hs_source_file_get_directory(s_file_reference const *file, char *directory)
-{
-	return file_reference_get_name(file, FLAG(_name_directory_bit), directory);
-}
-
 static int __cdecl alphabetize_file_references(void const *element0, void const *element1)
 {
+	s_file_reference const *reference0 = (s_file_reference const *)element0;
+	s_file_reference const *reference1 = (s_file_reference const *)element1;
 	char n1[k_maximum_filename_length];
 	char n2[k_maximum_filename_length];
 
-	file_reference_get_name((s_file_reference const *)element0, FLAG(_name_filename_bit), n1);
-	file_reference_get_name((s_file_reference const *)element1, FLAG(_name_filename_bit), n2);
+	file_reference_get_name(reference0, FLAG(_name_filename_bit), n1);
+	file_reference_get_name(reference1, FLAG(_name_filename_bit), n2);
 
 	return csstricmp(n1, n2);
 }
@@ -2551,11 +2540,13 @@ bool scenario_add_hs_source(long scenario_index, char const *name)
 {
 	bool success = false;
 	struct scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
-	tag_block *script_sources;
+
+	match_assert(THIS_FILE, 7246, scenario);
 
 	if (scenario->scenario_resources.count)
 	{
-		script_sources = &TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7914, scenario)->scenario_resources, 0, scenario_resources_definition)->script_sources;
+		scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7250, scenario)->scenario_resources, 0, scenario_resources_definition);
+		tag_block *script_sources = &resources->script_sources;
 
 		if (script_sources->count >= 1)
 		{
@@ -2565,21 +2556,20 @@ bool scenario_add_hs_source(long scenario_index, char const *name)
 			char scenario_script_directory[k_maximum_filename_length];
 
 			file_reference_create_from_path(&script_file, name, false);
-			hs_source_file_get_directory(&script_file, script_file_path);
+			file_reference_get_directory(&script_file, script_file_path);
 			hs_scenario_get_script_directories(tag_get_name(scenario_index), data_script_directory, sizeof(data_script_directory), scenario_script_directory, sizeof(scenario_script_directory));
 
 			if (csstricmp(data_script_directory, script_file_path) == 0)
 			{
-				char script_file_path_and_name[k_maximum_filename_length];
 				char local_script_file_name[k_maximum_filename_length];
-				long count;
-				long index;
-				bool duplicate = false;
+				char script_file_path_and_name[k_maximum_filename_length];
 
 				file_reference_get_name(&script_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), script_file_path_and_name);
 				file_reference_get_name(&script_file, FLAG(_name_filename_bit), local_script_file_name);
 
-				count = script_sources->count;
+				bool duplicate = false;
+				long count = script_sources->count;
+				long index;
 
 				/* the first are the global scripts */
 				for (index = 1; index < count; index++)
@@ -2591,8 +2581,7 @@ bool scenario_add_hs_source(long scenario_index, char const *name)
 					{
 						break;
 					}
-
-					if (comparison == 0)
+					else if (comparison == 0)
 					{
 						duplicate = true;
 						break;
@@ -2603,7 +2592,7 @@ bool scenario_add_hs_source(long scenario_index, char const *name)
 				{
 					long new_index = tag_block_insert_element(script_sources, index);
 
-					success = new_index != NONE && create_hs_source_file(&script_file, script_file_path_and_name + strlen("data\\"), TAG_BLOCK_GET_ELEMENT(script_sources, new_index, tag_reference));
+					success = new_index != NONE && create_hs_source_file(&script_file, script_file_path_and_name + strlen_debug("data\\"), TAG_BLOCK_GET_ELEMENT(script_sources, new_index, tag_reference));
 
 					if (!success && new_index != NONE)
 					{
@@ -2636,45 +2625,49 @@ bool scenario_add_hs_source(long scenario_index, char const *name)
 
 bool scenario_rebuild_hs_source(long scenario_index)
 {
+	bool use_source_files = true;
 	bool success = true;
 	struct scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
-	char name[k_maximum_filename_length];
-	char tag_directory[k_maximum_filename_length];
-	s_file_reference scripts_directory;
+	s_file_reference script_directory;
 	s_file_reference globals_directory;
+	char tag_directory_name[k_maximum_filename_length];
+	char script_directory_name[k_maximum_filename_length];
 
-	hs_scenario_get_script_directories(tag_get_name(scenario_index), name, sizeof(name), tag_directory, sizeof(tag_directory));
-	file_reference_create_from_path(&scripts_directory, name, true);
+	hs_scenario_get_script_directories(tag_get_name(scenario_index), script_directory_name, sizeof(script_directory_name), tag_directory_name, sizeof(tag_directory_name));
+	file_reference_create_from_path(&script_directory, script_directory_name, true);
 	file_reference_create_from_path(&globals_directory, "data\\globals", true);
 
-	if (!scenario_has_split_hs_source(scenario_index))
+	use_source_files = !scenario_has_split_hs_source(scenario_index);
+
+	if (use_source_files)
 	{
-		tag_block *source_files = &scenario->hs_source_files;
-		s_file_reference files[k_maximum_hs_source_files_per_scenario];
-		long file_count;
+		s_file_reference script_files[k_maximum_hs_source_files_per_scenario];
 		short file_index;
+		short file_count;
+		bool loaded = true;
 
-		tag_block_delete_all_elements(source_files);
+		tag_block_delete_all_elements(&scenario->hs_source_files);
 
-		file_reference_create_from_path(&files[0], "data\\globals\\global_scripts.hsc", false);
-		file_count = (short)find_files(0, &scripts_directory, k_maximum_hs_source_files_per_scenario - 1, &files[1]);
-		qsort(&files[1], file_count, sizeof(s_file_reference), alphabetize_file_references);
+		/* the first are the global scripts */
+		file_reference_create_from_path(&script_files[0], "data\\globals\\global_scripts.hsc", false);
+		file_count = (short)find_files(0, &script_directory, k_maximum_hs_source_files_per_scenario - 1, &script_files[1]);
+		qsort(&script_files[1], file_count, sizeof(s_file_reference), alphabetize_file_references);
 
 		for (file_index = 0; file_index < file_count + 1; file_index++)
 		{
-			s_file_reference *file = &files[file_index];
+			char extension[k_maximum_filename_length];
 
-			file_reference_get_name(file, FLAG(_name_extension_bit), name);
+			file_reference_get_name(&script_files[file_index], FLAG(_name_extension_bit), extension);
 
-			if (csstricmp(name, "hsc") == 0)
+			if (csstricmp(extension, "hsc") == 0)
 			{
-				long source_index = tag_block_add_element(source_files);
+				long source_index = tag_block_add_element(&scenario->hs_source_files);
 
 				if (source_index != NONE)
 				{
-					hs_source_file *source_file = TAG_BLOCK_GET_ELEMENT(source_files, source_index, hs_source_file);
+					hs_source_file *source_file = TAG_BLOCK_GET_ELEMENT(&scenario->hs_source_files, source_index, hs_source_file);
 
-					if (!hs_initialize_source_file(source_file, file))
+					if (!hs_initialize_source_file(source_file, &script_files[file_index]))
 					{
 						if (file_index == 0)
 						{
@@ -2682,34 +2675,35 @@ bool scenario_rebuild_hs_source(long scenario_index)
 							tag_data_resize(&source_file->source, 1);
 							*(char *)tag_data_get_pointer(&source_file->source, 0, 1) = '\0';
 						}
-
-						if (file_index != 0)
-						{
-							tag_block_delete_element(source_files, source_index);
-						}
 						else
 						{
-							file_exists(&files[0]);
+							tag_block_delete_element(&scenario->hs_source_files, source_index);
 						}
+
+						loaded = file_index == 0 && !file_exists(&script_files[0]);
 					}
+				}
+				else
+				{
+					loaded = false;
 				}
 			}
 		}
 	}
 	else
 	{
-		tag_block *script_sources = &TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7976, scenario)->scenario_resources, 0, scenario_resources_definition)->script_sources;
+		scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 6987, scenario)->scenario_resources, 0, scenario_resources_definition);
+		tag_block *script_sources = &resources->script_sources;
 		long count = script_sources->count;
-		long source_index;
 
-		for (source_index = 0; source_index < count; source_index++)
+		for (long source_index = 0; source_index < count; source_index++)
 		{
 			tag_reference *reference = TAG_BLOCK_GET_ELEMENT(script_sources, source_index, tag_reference);
 
 			if (reference->index != NONE && !tag_file_read_only(reference->group_tag, reference->name))
 			{
 				hs_source_file *source_file = (hs_source_file *)tag_get(HS_SOURCE_FILE_TAG, reference->index);
-				bool rebuilt = hs_rebuild_source_file(source_file, source_index == 0 ? &globals_directory : &scripts_directory) && tag_save(reference->index);
+				bool rebuilt = hs_rebuild_source_file(source_file, source_index == 0 ? &globals_directory : &script_directory) && tag_save(reference->index);
 
 				success = success && rebuilt;
 
@@ -2743,24 +2737,25 @@ bool scenario_split_hs_source(long scenario_index)
 
 		if (scenario_resource_make_valid_for_scenario(scenario_index))
 		{
-			tag_block *script_sources = &TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7982, scenario)->scenario_resources, 0, scenario_resources_definition)->script_sources;
+			scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7133, scenario)->scenario_resources, 0, scenario_resources_definition);
+			tag_block *script_sources = &resources->script_sources;
 
 			if (!script_sources->count)
 			{
 				char data_script_directory[k_maximum_filename_length];
 				char tag_script_directory[k_maximum_filename_length];
-				long count;
-				long source_index;
+				tag_block *source_files = &scenario->hs_source_files;
 
-				tag_block_resize(script_sources, scenario->hs_source_files.count);
-				count = script_sources->count;
+				tag_block_resize(script_sources, source_files->count);
+
+				long count = script_sources->count;
 
 				hs_scenario_get_script_directories(tag_get_name(scenario_index), data_script_directory, sizeof(data_script_directory), tag_script_directory, sizeof(tag_script_directory));
 
-				for (source_index = 0; source_index < count; source_index++)
+				for (long source_index = 0; source_index < count; source_index++)
 				{
 					tag_reference *reference = TAG_BLOCK_GET_ELEMENT(script_sources, source_index, tag_reference);
-					hs_source_file *source_file = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7997, scenario)->hs_source_files, source_index, hs_source_file);
+					hs_source_file *source_file = TAG_BLOCK_GET_ELEMENT(&scenario->hs_source_files, source_index, hs_source_file);
 					char script_path[k_maximum_filename_length];
 
 					if (source_index == 0)
@@ -2778,19 +2773,14 @@ bool scenario_split_hs_source(long scenario_index)
 
 					if (!resolve_tag_reference(reference))
 					{
-						if (source_index == 0 && source_file->source.size <= 1)
-						{
-							error(_error_silent, "couldn't find global script resource");
-							success = true;
-						}
-						else
+						if (source_index != 0 || source_file->source.size > 1)
 						{
 							reference->index = tag_new(reference->group_tag, reference->name);
 
 							if (reference->index != NONE)
 							{
 								tag_block *root_block = tag_get_root_block(reference->index);
-								bool created = duplicate_recursive_tag_block(&scenario->hs_source_files, source_index, root_block, 0) && tag_save(reference->index);
+								bool created = duplicate_recursive_tag_block(source_files, source_index, root_block, 0) && tag_save(reference->index);
 
 								success = created || source_index == 0;
 
@@ -2807,6 +2797,11 @@ bool scenario_split_hs_source(long scenario_index)
 							{
 								error(_error_silent, "couldn't add another scripted resource file");
 							}
+						}
+						else
+						{
+							error(_error_silent, "couldn't find global script resource");
+							success = true;
 						}
 					}
 					else
@@ -2847,14 +2842,14 @@ void scenario_rename_ai_resources(long scenario_index)
 	if (scenario_has_split_ai_resources(scenario_index))
 	{
 		struct scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
-		tag_block *ai_resources = &TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 8003, scenario)->scenario_resources, 0, scenario_resources_definition)->ai_resources;
-		long index;
+		scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7494, scenario)->scenario_resources, 0, scenario_resources_definition);
+		tag_block *ai_resources = &resources->ai_resources;
 
-		for (index = 0; index < MIN(k_number_of_scenario_ai_types, ai_resources->count); index++)
+		for (long index = 0; index < MIN(k_number_of_scenario_ai_types, ai_resources->count); index++)
 		{
 			tag_reference *reference = TAG_BLOCK_GET_ELEMENT(ai_resources, index, tag_reference);
-			char const *scenario_name = tag_get_name(scenario_index);
 			char ai_resource_name[k_maximum_filename_length];
+			char const *scenario_name = tag_get_name(scenario_index);
 
 			csstrnzcpy(ai_resource_name, scenario_name, sizeof(ai_resource_name));
 

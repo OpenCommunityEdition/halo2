@@ -48,7 +48,8 @@ struct rasterizer_screen_effect_parameters_OLD
 	real bloom_size;
 	real bloom_layer_intensities[k_cinematic_bloom_layer_count];
 	real_rgb_color bloom_layer_tints[k_cinematic_bloom_layer_count];
-	real bloom_layer_unknown[k_cinematic_bloom_layer_count];
+	long bloom_unknown;
+	real bloom_layer_unknown[k_cinematic_bloom_layer_count - 1];
 	bool crossfade_capture;
 	real crossfade_amount;
 	real crossfade_exponent;

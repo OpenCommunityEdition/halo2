@@ -134,7 +134,7 @@ static bool screen_fade_is_initial;
 void player_effect_initialize(void)
 {
 	player_effect_globals = (player_effect_globals_definition *)game_state_malloc("player effects", NULL, sizeof(player_effect_globals_definition));
-	match_assert(THIS_FILE, 156, player_effect_globals);
+	match_malloc_assert(THIS_FILE, 156, player_effect_globals);
 }
 
 void player_effect_dispose(void)
@@ -200,9 +200,9 @@ void player_effect_update(void)
 	{
 		if (players_user_is_active(user_index))
 		{
-			short direction_index;
 			player_effect_datum *datum = player_effect_get(user_index);
 			long fade_amount = UNSIGNED_CHAR_MAX / game_seconds_to_ticks_round(k_damage_indicator_fade_time);
+			short direction_index;
 
 			for (direction_index = 0; direction_index < NUMBEROF(datum->damage_indicator_ticks); direction_index++)
 			{
@@ -326,9 +326,9 @@ void player_telefrag_effect_start(long user_index, real scale)
 {
 	if (user_index != NONE)
 	{
+		player_effect_datum *datum = player_effect_get(user_index);
 		screen_flash_definition screen_flash;
 		camera_shake_definition camera_shake;
-		player_effect_datum *datum = player_effect_get(user_index);
 
 		csmemset(&screen_flash, 0, sizeof(screen_flash));
 		csmemset(&camera_shake, 0, sizeof(camera_shake));
@@ -368,8 +368,11 @@ void player_effect_start(long user_index, long damage_effect_definition_index, s
 	if (user_index != NONE)
 	{
 		s_damage_effect_definition const *definition = (s_damage_effect_definition const *)tag_get(DAMAGE_EFFECT_DEFINITION_TAG, damage_effect_definition_index);
+
+		match_assert(THIS_FILE, 457, definition);
+
 		player_effect_datum *datum = player_effect_get(user_index);
-		long unit_index = players_user_is_active(user_index) ? player_get(player_index_from_user_index(user_index))->unit_index : NONE;
+		long unit_index = player_get_unit_index_from_user_index(user_index);
 
 		if (unit_index != NONE)
 		{
@@ -446,7 +449,7 @@ void player_effect_start(long user_index, long damage_effect_definition_index, s
 			}
 			else
 			{
-				long unit_index = players_user_is_active(user_index) ? player_get(player_index_from_user_index(user_index))->unit_index : NONE;
+				long unit_index = player_get_unit_index_from_user_index(user_index);
 				unit_datum const *unit = unit_try_and_get(unit_index);
 				object_datum const *source_object = (object_datum const *)object_try_and_get_and_verify_type(damage_owner->damage_owner_object_index, _object_mask_all);
 
@@ -525,7 +528,7 @@ void scripted_player_effect_screen_fade_in(real red, real green, real blue, shor
 	player_effect_globals->screen_fade.ticks = (short)game_seconds_to_ticks_round(fade_time);
 	player_effect_globals->screen_fade.fading_out = false;
 	player_effect_globals->screen_fade.start_time = game_time_get();
-	screen_fade_is_initial = false;
+	player_effect_clear_initial_screen_fade();
 }
 
 void scripted_player_effect_screen_fade_out(real red, real green, real blue, short hs_ticks)
@@ -575,7 +578,7 @@ void player_effect_get_screen_flash(long user_index, render_screen_flash *screen
 			}
 			screen_flash->color.alpha = 1.0f;
 			screen_flash->intensity = player_effect_globals->screen_fade.ticks > 0
-				? transition_function_evaluate(_transition_function_cosine, PIN((real)(game_time_get() - player_effect_globals->screen_fade.start_time) / (real)player_effect_globals->screen_fade.ticks, 0.0f, 1.0f))
+				? transition_function_evaluate(_transition_function_cosine, _tmpl_PIN<real>((real)(game_time_get() - player_effect_globals->screen_fade.start_time) / (real)player_effect_globals->screen_fade.ticks, 0.0f, 1.0f))
 				: 1.0f;
 
 			if (!player_effect_globals->screen_fade.fading_out)
@@ -644,7 +647,7 @@ void player_effect_clear_damage_indicators(long user_index)
 void player_effect_apply_camera_effect_matrix(long user_index, real_matrix4x3 *matrix)
 {
 	match_assert(THIS_FILE, 815, matrix);
-	match_assert_valid_real_matrix4x3(THIS_FILE, 815, matrix);
+	match_assert_valid_real_matrix4x3(THIS_FILE, 816, matrix);
 
 	if (user_index != NONE)
 	{
@@ -671,14 +674,14 @@ void player_effect_apply_camera_effect_matrix(long user_index, real_matrix4x3 *m
 
 			matrix4x3_rotation_from_angles(
 				&effect_matrix,
-				_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 845, -1.0f, 1.0f) * scale * scripted_effect->max_rotation.yaw,
-				_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 846, -1.0f, 1.0f) * scale * scripted_effect->max_rotation.pitch,
-				_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 847, -1.0f, 1.0f) * scale * scripted_effect->max_rotation.roll);
+				_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 846, -1.0f, 1.0f) * scale * scripted_effect->max_rotation.yaw,
+				_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 847, -1.0f, 1.0f) * scale * scripted_effect->max_rotation.pitch,
+				_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 848, -1.0f, 1.0f) * scale * scripted_effect->max_rotation.roll);
 			set_real_point3d(
 				&effect_matrix.position,
-				_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 850, -1.0f, 1.0f) * scale * scripted_effect->max_translation.y,
-				_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 851, -1.0f, 1.0f) * scale * scripted_effect->max_translation.x,
-				_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 852, -1.0f, 1.0f) * scale * scripted_effect->max_translation.z);
+				_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 851, -1.0f, 1.0f) * scale * scripted_effect->max_translation.y,
+				_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 852, -1.0f, 1.0f) * scale * scripted_effect->max_translation.x,
+				_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 853, -1.0f, 1.0f) * scale * scripted_effect->max_translation.z);
 			matrix4x3_multiply(matrix, &effect_matrix, matrix);
 		}
 		else
@@ -739,11 +742,11 @@ static void get_shake_matrix(real translation_magnitude, real rotation_magnitude
 {
 	if (rotation_magnitude != 0.0f)
 	{
+		real_vector3d rotation_direction;
 		real sine_magnitude = sine(rotation_magnitude);
 		real cosine_magnitude = cosine(rotation_magnitude);
-		real_vector3d rotation_direction;
 
-		_random_direction3d(get_local_random_seed_address(), NULL, THIS_FILE, 793, &rotation_direction);
+		_random_direction3d(get_local_random_seed_address(), NULL, THIS_FILE, 794, &rotation_direction);
 		matrix4x3_rotation_from_axis_and_angle(shake_matrix, &rotation_direction, sine_magnitude, cosine_magnitude);
 	}
 
@@ -751,7 +754,7 @@ static void get_shake_matrix(real translation_magnitude, real rotation_magnitude
 	{
 		real_vector3d translation_direction;
 
-		_random_direction3d(get_local_random_seed_address(), NULL, THIS_FILE, 802, &translation_direction);
+		_random_direction3d(get_local_random_seed_address(), NULL, THIS_FILE, 803, &translation_direction);
 		scale_vector3d(&translation_direction, translation_magnitude, (real_vector3d *)&shake_matrix->position);
 	}
 }
@@ -785,8 +788,8 @@ static void player_effect_update_camera_impulse(long user_index, player_effect_d
 		|| (temporary_scale >= datum->camera_impulse_scale && camera_impulse->temporary_duration > game_ticks_to_seconds((real)datum->camera_impulse_time_left)))
 	{
 		real_vector3d normalized_direction = *direction;
-		real_vector3d normalized_facing;
 		real_euler_angles2d facing;
+		real_vector3d normalized_facing;
 
 		normalized_direction.k = 0.0f;
 		normalize3d(&normalized_direction);
@@ -809,8 +812,8 @@ static void player_effect_update_camera_impulse(long user_index, player_effect_d
 			datum->direction.k = 0.0f;
 
 			{
-				real random_scale = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 1005, datum->camera_impulse.temporary_jitter_lower_bound, datum->camera_impulse.temporary_jitter_upper_bound);
-				real random_angle = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 1006, 0.0f, 2.0f * _pi);
+				real random_scale = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 1006, datum->camera_impulse.temporary_jitter_lower_bound, datum->camera_impulse.temporary_jitter_upper_bound);
+				real random_angle = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 1007, 0.0f, 2.0f * _pi);
 
 				cross_product3d(&datum->direction, global_up3d, &datum->jitter);
 				normalize3d(&datum->jitter);

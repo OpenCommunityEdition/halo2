@@ -33,7 +33,8 @@ public:
 	{
 		TCHAR* end;
 
-		_tcstod(text, &end);
+		real value = (real)_tcstod(text, &end);
+
 		return (end && !*end) || text == _T(".") || text == _T("-") || text == _T("-.");
 	}
 };

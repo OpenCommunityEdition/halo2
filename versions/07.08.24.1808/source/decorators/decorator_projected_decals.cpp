@@ -60,7 +60,8 @@ void c_decorator_placement_definition::set_projected_decal(
 {
 	s_decorator_projected_decal *element = TAG_BLOCK_GET_ELEMENT(&m_decals, decal_index, s_decorator_projected_decal);
 	s_decorator_projected_decal new_decal = decal;
-	c_decorator_cell_collection &collection = get_decorator_collection(get_cell(decal.position));
+	long cell_index = get_cell(decal.position);
+	c_decorator_cell_collection &collection = get_decorator_collection(cell_index);
 
 	choose_projected_decal_permutation(new_decal);
 	new_decal.previous_position = new_decal.position;
@@ -71,9 +72,9 @@ void c_decorator_placement_definition::set_projected_decal(
 		collection.m_decorator_cache_block_index = (short)add_cache_block();
 	}
 
-	s_decorator_group &group = get_decorator_group(collection.get_group(*this, (char)new_decal.decorator_set_index, new_decal.class_index, new_decal.permutation_index, false));
+	long group_index = collection.get_group(*this, (char)new_decal.decorator_set_index, new_decal.class_index, new_decal.permutation_index, false);
 
-	group.m_decorator_cache_block_index = collection.m_decorator_cache_block_index;
+	get_decorator_group(group_index).m_decorator_cache_block_index = collection.m_decorator_cache_block_index;
 	build_cache_block(
 		collection.m_decorator_cache_block_index,
 		real_to_long_floor(decal.position.x * k_decorator_block_inverse_size),
@@ -101,9 +102,9 @@ void c_decorator_placement_definition::update_projected_decal(
 		element->class_index != decal.class_index ||
 		element->permutation_index != decal.permutation_index)
 	{
-		s_decorator_group &group = get_decorator_group(collection.get_group(*this, (char)decal.decorator_set_index, decal.class_index, decal.permutation_index, false));
+		long group_index = collection.get_group(*this, (char)decal.decorator_set_index, decal.class_index, decal.permutation_index, false);
 
-		group.m_decorator_cache_block_index = collection.m_decorator_cache_block_index;
+		get_decorator_group(group_index).m_decorator_cache_block_index = collection.m_decorator_cache_block_index;
 	}
 
 	*element = decal;
@@ -133,7 +134,8 @@ void c_decorator_placement_definition::delete_projected_decal(long decal_index)
 {
 	s_decorator_projected_decal const *element = TAG_BLOCK_GET_ELEMENT(&m_decals, decal_index, s_decorator_projected_decal);
 	real_point3d position = element->position;
-	c_decorator_cell_collection &collection = get_decorator_collection(get_cell(position));
+	long cell_index = get_cell(position);
+	c_decorator_cell_collection &collection = get_decorator_collection(cell_index);
 
 	tag_block_delete_element(&m_decals, decal_index);
 

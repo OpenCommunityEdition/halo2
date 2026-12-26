@@ -19,6 +19,10 @@
 #include "units/unit_animation.h"
 #include "units/units.h"
 
+/* ---------- constants */
+
+#define THIS_FILE "..\\units\\emotion_animation.cpp"
+
 /* ---------- prototypes */
 
 static byte pack_weight_value(real weight);
@@ -267,23 +271,23 @@ void emotion_animation_render_debug(long unit_index)
 	unit_datum *unit = unit_get(unit_index);
 	s_unit_animation *unit_animation_data = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 290, unit)->unit.animation_storage);
 	long const max_text_length = 512;
-	char text[max_text_length];
+	char tempstring[max_text_length];
 	real_point3d head_point;
 
 	unit_get_head_position(unit_index, &head_point);
 
 	string_id name = get_emotional_state_name(unit_animation_data->emotional_data.current_emotion);
 
-	csnzprintf(text, max_text_length, "current emotion= %i (%s)\r\n", unit_animation_data->emotional_data.current_emotion, string_id_get_string_const(name));
-	csnzappendf(text, max_text_length, "desired strength= %1.03f \r\n", unit_animation_data->emotional_data.desired_weight);
-	csnzappendf(text, max_text_length, "speak scale= %1.03f \r\n", unit_animation_data->lipsync_data.speak_scale);
+	csnzprintf(tempstring, max_text_length, "current emotion= %i (%s)\r\n", unit_animation_data->emotional_data.current_emotion, string_id_get_string_const(name));
+	csnzappendf(tempstring, max_text_length, "desired strength= %1.03f \r\n", unit_animation_data->emotional_data.desired_weight);
+	csnzappendf(tempstring, max_text_length, "speak scale= %1.03f \r\n", unit_animation_data->lipsync_data.speak_scale);
 
 	for (long index = 0; index < k_emotion_state_count; index++)
 	{
-		csnzappendf(text, max_text_length, "%s = %1.03f\r\n", string_id_get_string_const(get_emotional_state_name((short)index)), unpack_weight_value(unit_animation_data->emotional_data.weights[index]));
+		csnzappendf(tempstring, max_text_length, "%s = %1.03f\r\n", string_id_get_string_const(get_emotional_state_name((short)index)), unpack_weight_value(unit_animation_data->emotional_data.weights[index]));
 	}
 
-	render_debug_string_at_point(&head_point, text, global_real_argb_blue);
+	render_debug_string_at_point(&head_point, tempstring, global_real_argb_blue);
 }
 
 static string_id get_emotional_state_name(short emotion)
@@ -292,8 +296,6 @@ static string_id get_emotional_state_name(short emotion)
 	{
 		return _string_id_default;
 	}
-	else
-	{
-		return k_emotion_state_names[emotion];
-	}
+
+	return k_emotion_state_names[emotion];
 }

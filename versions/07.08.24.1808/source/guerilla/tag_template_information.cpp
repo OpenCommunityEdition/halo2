@@ -83,7 +83,7 @@ c_tag_template_parameter_information::c_tag_template_parameter_information(c_tag
 	csmemset(m_help, 0, sizeof(m_help));
 	string_id_get_string(parameter->name, m_name);
 	m_field.name = m_name;
-	m_field.type = parameter->type;
+	m_field.type = (e_field_type)parameter->type;
 	m_field.definition = parameter->definition;
 	m_field.id = parameter->id;
 	reset_address(NULL);

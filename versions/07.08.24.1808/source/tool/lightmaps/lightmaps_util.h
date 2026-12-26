@@ -42,6 +42,7 @@ bool lightmap_test_ray_with_transmission(s_nu_grid_ray_origin const *ray_origin,
 bool lightmap_hit_is_unrasterized(s_nu_grid_hit const *hit);
 bool lightmap_hit_dislikes_photons(s_nu_grid_hit const *hit);
 void lightmap_hit_get_reflectance(s_nu_grid_hit const *hit, real_linear_rgb_color *reflectance, real lod);
+bool lightmap_hit_get_indirect_illumination(s_nu_grid_hit const *hit, real_rgb_radiance *radiance);
 real lightmap_hit_get_diffuse_scale(s_nu_grid_hit const *hit);
 c_lightmap_material const *lightmap_hit_get_material(s_nu_grid_hit const *hit);
 c_lightmap_geometry *lightmap_hit_get_geometry(s_nu_grid_hit const *hit);

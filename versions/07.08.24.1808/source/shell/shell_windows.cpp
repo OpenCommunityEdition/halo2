@@ -6,7 +6,9 @@
 
 #include <ctype.h>
 #include <stdio.h>
+#ifndef _WIN32_WINNT
 #define _WIN32_WINNT 0x0500
+#endif
 #include <windows.h>
 
 /* ---------- constants */
@@ -22,7 +24,9 @@ bool shell_has_console_window(void)
 
 bool shell_check_version(void)
 {
-	return true;
+	bool valid = true;
+
+	return valid;
 }
 
 e_shell_user_choice shell_ask_user(char const *message, char const *caption, e_shell_user_query query_type)
@@ -31,11 +35,15 @@ e_shell_user_choice shell_ask_user(char const *message, char const *caption, e_s
 
 	match_assert(THIS_FILE, 1007, IN_RANGE(query_type, 0, k_number_of_shell_user_queries-1));
 
-	if (!GetConsoleWindow())
+	if (!shell_has_console_window())
 	{
 		UINT const message_box_flags[k_number_of_shell_user_queries] = {MB_YESNO, MB_YESNOCANCEL, MB_OK};
+		int result;
 
-		switch (MessageBox(NULL, message, caption, message_box_flags[query_type] | MB_TASKMODAL))
+		match_assert(THIS_FILE, 1020, query_type>=0 && query_type < _countof(message_box_flags));
+		result = MessageBox(NULL, message, caption, message_box_flags[query_type] | MB_TASKMODAL);
+
+		switch (result)
 		{
 		case IDYES:
 			choice = _shell_user_yes;
@@ -86,6 +94,9 @@ e_shell_user_choice shell_ask_user(char const *message, char const *caption, e_s
 							done = true;
 						}
 						break;
+					default:
+						done = false;
+						break;
 					}
 				}
 			}
@@ -101,20 +112,18 @@ e_shell_user_choice shell_ask_user(char const *message, char const *caption, e_s
 
 bool shell_get_system_identifier(char *string, long string_length)
 {
-	bool success;
 	char user_name[16];
 	char system_name[16];
 	DWORD user_name_length = sizeof(user_name);
 	DWORD system_name_length = sizeof(system_name);
+	bool success = true;
 
-	if (GetUserName(user_name, &user_name_length) && GetComputerName(system_name, &system_name_length))
+	success = success && GetUserNameA(user_name, &user_name_length);
+	success = success && GetComputerNameA(system_name, &system_name_length);
+
+	if (success)
 	{
-		success = true;
-		csnzprintf(string, string_length, "%s@%s", user_name, system_name);
-	}
-	else
-	{
-		success = false;
+		csnzprintf(string, string_length, string_length, "%s@%s", user_name, system_name);
 	}
 
 	return success;

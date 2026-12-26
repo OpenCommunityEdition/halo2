@@ -93,7 +93,7 @@ void render_lod_new_get_model_info(
 		bool lod_changed = false;
 		bool success = true;
 		bool already_rendered;
-		bool using_previous;
+		bool using_previous_loaded_permutation;
 		bool geometry_available;
 		char last_level_of_detail;
 		long model_flags;
@@ -138,8 +138,8 @@ void render_lod_new_get_model_info(
 			last_level_of_detail,
 			info->region_section_indices[render_model_storage_index],
 			&info->region_count[render_model_storage_index],
-			&using_previous);
-		already_rendered &= !using_previous;
+			&using_previous_loaded_permutation);
+		already_rendered &= !using_previous_loaded_permutation;
 
 		lod_changed = info->level_of_detail != desired_object_lod;
 		if (already_rendered && lod_changed)
@@ -168,7 +168,7 @@ void render_lod_new_get_model_info(
 					if (info->render_info[render_model_storage_index]
 						&& info->skinning_memory_index[render_model_storage_index] != NONE
 						&& !info->first_person
-						&& !using_previous
+						&& !using_previous_loaded_permutation
 						&& !lod_changed)
 					{
 						info->render_info[render_model_storage_index]->render_frame_allocated = get_current_frame_designator();
@@ -269,7 +269,7 @@ void render_lod_new_get_model_info(
 							info->level_of_detail,
 							desired_object_lod,
 							already_rendered,
-							using_previous);
+							using_previous_loaded_permutation);
 						g_warn_about_missing_geometry = false;
 						g_missing_geometry_warning_delay = k_missing_geometry_warning_delay_in_frames;
 					}

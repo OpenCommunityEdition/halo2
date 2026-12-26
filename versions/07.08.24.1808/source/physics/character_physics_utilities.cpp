@@ -19,10 +19,10 @@ static real k_flying_stationary_angular_velocity = k_degrees_to_radians * 2.0f;
 
 bool character_physics_flying_update_turning(long object_index, s_character_physics_flying_definition const *flying, real_vector3d const *desired_facing_vector, real_vector3d const *throttle, real turning_threshold, real *bank)
 {
-	bool ignore_turning = false;
-	object_datum *object = object_get(object_index);
 	real_vector3d final_facing_vector;
 	real_rectangle2d facing_bounds;
+	bool ignore_turning = false;
+	object_datum *object = object_get(object_index);
 
 	if (magnitude_squared3d(&object->object.translational_velocity) < SQR(k_flying_stationary_velocity) &&
 		magnitude_squared3d(&object->object.angular_velocity) < SQR(k_flying_stationary_angular_velocity) &&
@@ -51,10 +51,10 @@ bool character_physics_flying_update_turning(long object_index, s_character_phys
 	}
 
 	{
-		real right_turn_amount;
 		real desired_bank;
 		real apply_amount;
 		real bank_interp_time;
+		real right_turn_amount;
 		real bank_interp_time_in_ticks;
 
 		{

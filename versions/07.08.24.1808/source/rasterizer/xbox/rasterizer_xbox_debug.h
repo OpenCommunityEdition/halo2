@@ -16,6 +16,10 @@ void rasterizer_debug_draw_meter(real_rectangle2d const *bounds, real warning_va
 bool rasterizer_debug_initialize(void);
 bool rasterizer_debug_active(void);
 void rasterizer_debug_dispose(void);
+void rasterizer_decal_depth_bias(real depth_bias);
+void rasterizer_decal_depth_bias_slope_scale(real slope_scale);
+void rasterizer_hud_ten_foot(short hud_size);
+void rasterizer_blur(short bloom_quality);
 
 /* ---------- globals */
 

@@ -115,9 +115,9 @@ void flying_camera_update(void *camera_data, s_camera_control const *controls, s
 		if (controls->button_a_pressed)
 		{
 			collision_result collision;
+			bool hit;
 			real const k_zip_distance = 2000.0f;
 			real_vector3d zip_vector;
-			bool hit;
 
 			scale_vector3d(&result->forward, k_zip_distance, &zip_vector);
 			collision_log_begin_user(THIS_FILE, 146, _collision_user_observer);
@@ -126,9 +126,9 @@ void flying_camera_update(void *camera_data, s_camera_control const *controls, s
 
 			if (hit)
 			{
-				real zip_distance = collision.t * k_zip_distance - distance_from_surface;
 				real_vector3d move_vector;
 				real_point3d move_result;
+				real zip_distance = collision.t * k_zip_distance - distance_from_surface;
 
 				if (zip_distance > 0.0f)
 				{

@@ -219,15 +219,16 @@ void tag_frame::load_preferences(const structured_resource_node& node)
 
 		try
 		{
-			long block_states[MAXIMUM_BLOCK_STATES] = { 0 };
-			const structured_resource_node& states = node[L"BLOCK_STATES"];
 			short block_state_count;
+			long block_states[MAXIMUM_BLOCK_STATES] = { 0 };
+			short state_index;
+			const structured_resource_node& states = node[L"BLOCK_STATES"];
 
 			states[L"BLOCK_STATE_COUNT"] >> block_state_count;
 
 			structured_resource_node::const_iterator block_state_value = states.get_first_child(L"BLOCK_STATE");
 
-			for (short state_index = 0; block_state_value && state_index < block_state_count; ++block_state_value, state_index++)
+			for (state_index = 0; block_state_value && state_index < block_state_count; ++block_state_value, state_index++)
 			{
 				*block_state_value >> block_states[state_index];
 			}

@@ -25,7 +25,7 @@ bool c_packet_pipe_server::valid() const
 
 void c_packet_pipe_server::begin_operation()
 {
-	if (m_pipe != INVALID_HANDLE_VALUE)
+	if (valid())
 	{
 		csmemset(&m_overlapped, 0, sizeof(m_overlapped));
 		ResetEvent(m_event);
@@ -34,8 +34,9 @@ void c_packet_pipe_server::begin_operation()
 		if (m_connected)
 		{
 			unsigned long bytes_read;
+			BOOL result = ReadFile(m_pipe, m_buffer, sizeof(m_buffer), &bytes_read, &m_overlapped);
 
-			if (!ReadFile(m_pipe, m_buffer, sizeof(m_buffer), &bytes_read, &m_overlapped) && GetLastError() != ERROR_IO_PENDING)
+			if (!result && GetLastError() != ERROR_IO_PENDING)
 			{
 				DisconnectNamedPipe(m_pipe);
 				m_connected = false;
@@ -57,7 +58,7 @@ void c_packet_pipe_server::begin_operation()
 
 void c_packet_pipe_server::update()
 {
-	if (m_pipe != INVALID_HANDLE_VALUE)
+	if (valid())
 	{
 		unsigned long bytes_transferred = 0;
 
@@ -66,13 +67,13 @@ void c_packet_pipe_server::update()
 			if (!m_connected)
 			{
 				m_connected = true;
-				begin_operation();
 			}
 			else
 			{
 				receive(m_buffer, bytes_transferred);
-				begin_operation();
 			}
+
+			begin_operation();
 		}
 	}
 }
@@ -91,17 +92,19 @@ bool c_packet_pipe_client::send(long packet_type, void* packet, long payload_siz
 {
 	bool success = false;
 
-	if (m_pipe != INVALID_HANDLE_VALUE)
+	if (valid())
 	{
-		char buffer[k_maximum_pipe_packet_size];
-		long encoded_packet_buffer_size = sizeof(buffer);
+		char* buffer = new char[k_maximum_pipe_packet_size];
+		long encoded_packet_buffer_size = sizeof(buffer); // 4, the size of a pointer since the buffer is no array any more
 
-		if (encode_packet(packet_type, packet, payload_size, payload, buffer, &encoded_packet_buffer_size, sizeof(buffer)))
+		if (encode_packet(packet_type, packet, payload_size, payload, buffer, &encoded_packet_buffer_size, encoded_packet_buffer_size))
 		{
 			unsigned long bytes_transferred;
 
 			success = WriteFile(m_pipe, buffer, encoded_packet_buffer_size, &bytes_transferred, NULL) != FALSE;
 		}
+
+		delete buffer;
 	}
 
 	return success;
@@ -109,7 +112,7 @@ bool c_packet_pipe_client::send(long packet_type, void* packet, long payload_siz
 
 void c_packet_pipe_server::close()
 {
-	if (m_pipe != INVALID_HANDLE_VALUE)
+	if (valid())
 	{
 		CancelIo(m_pipe);
 		DisconnectNamedPipe(m_pipe);
@@ -122,7 +125,7 @@ void c_packet_pipe_server::close()
 
 void c_packet_pipe_client::close()
 {
-	if (m_pipe != INVALID_HANDLE_VALUE)
+	if (valid())
 	{
 		DisconnectNamedPipe(m_pipe);
 		CloseHandle(m_pipe);

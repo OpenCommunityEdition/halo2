@@ -126,10 +126,10 @@ protected:
 	{
 		while (!messages.empty())
 		{
-			message_type message = messages.front();
+			message_type msg = messages.front();
 
 			messages.pop();
-			std::for_each(active_handlers.begin(), active_handlers.end(), boost::bind(&handler_type::process_post, _1, message));
+			std::for_each(active_handlers.begin(), active_handlers.end(), boost::bind(&handler_type::process_post, _1, msg));
 		}
 	}
 

@@ -101,12 +101,12 @@ long editor_folders_get_count(long tag_offset)
 
 void editor_folders_remove_folder(long folder_index)
 {
-	editor_folder_map::iterator folders = g_editor_folders.begin();
+	editor_folder_map::iterator folder_iter = g_editor_folders.begin();
 	editor_folder_map::iterator const end = g_editor_folders.end();
 
-	for (; folders != end; ++folders)
+	for (; folder_iter != end; ++folder_iter)
 	{
-		folders->second.erase(std::remove(folders->second.begin(), folders->second.end(), folder_index), folders->second.end());
+		folder_iter->second.erase(std::remove(folder_iter->second.begin(), folder_iter->second.end(), folder_index), folder_iter->second.end());
 	}
 }
 

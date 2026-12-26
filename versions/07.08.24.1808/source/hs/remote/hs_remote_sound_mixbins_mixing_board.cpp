@@ -4,7 +4,6 @@
 #include "cseries/track_memory.h"
 #include "hs/remote/hs_remote_types.h"
 #include "memory/array.h"
-#include "networking/tools/remote_command.h"
 
 #include <algorithm>
 
@@ -46,14 +45,12 @@ public:
 	virtual c_hs_remote_command_field *get_control_field(long control_index);
 
 private:
-	array_template<c_hs_remote_command_field *> m_fields;
+	array_template<c_sound_mixbin_parameter_slider *> m_fields;
 };
 
 /* ---------- prototypes */
 
 c_hs_remote_tag_commands *hs_remote_sound_mixbins_mixing_board_new();
-
-static void delete_field(c_hs_remote_command_field *field);
 
 /* ---------- globals */
 
@@ -99,14 +96,14 @@ static s_hs_remote_long_bounds mixbin_headroom_bounds = { 0, 0, 7, NONE };
 
 long c_hs_remote_sound_mixbin_commands::get_control_count()
 {
-	return m_fields.count + 3;
+	return m_fields.size() + 3;
 }
 
 long c_hs_remote_sound_mixbin_commands::get_control_type(long control_index)
 {
 	long type = _mixing_board_control_none;
 
-	if (PIN(control_index, 0, m_fields.count - 1) == control_index)
+	if (PIN(control_index, 0, (long)m_fields.size() - 1) == control_index)
 	{
 		type = _hs_remote_type_long;
 	}
@@ -118,7 +115,7 @@ c_hs_remote_command_field *c_hs_remote_sound_mixbin_commands::get_control_field(
 {
 	c_hs_remote_command_field *field = NULL;
 
-	if (PIN(control_index, 0, m_fields.count - 1) == control_index)
+	if (PIN(control_index, 0, (long)m_fields.size() - 1) == control_index)
 	{
 		field = m_fields.element(control_index);
 	}
@@ -129,7 +126,7 @@ c_hs_remote_command_field *c_hs_remote_sound_mixbin_commands::get_control_field(
 /* deletes the fields */
 c_hs_remote_sound_mixbin_commands::~c_hs_remote_sound_mixbin_commands()
 {
-	std::for_each(m_fields.begin(), m_fields.end(), delete_field);
+	std::for_each(m_fields.begin(), m_fields.end(), s_hs_remote_delete_pointer());
 	m_fields.clear();
 }
 
@@ -141,12 +138,11 @@ c_sound_mixbin_parameter_slider::c_sound_mixbin_parameter_slider(long mixbin_ind
 
 bool c_sound_mixbin_parameter_slider::send()
 {
-	char expression[MAXIMUM_REMOTE_FIELD_EXPRESSION_LENGTH];
 	long new_value;
 
 	get_long(&new_value);
 
-	return remote_hs_expression_send(csnzprintf(expression, sizeof(expression), "%s %d %d", "set_global_mixbin_headroom", m_mixbin_index, new_value));
+	return true;
 }
 
 c_hs_remote_sound_mixbin_commands::c_hs_remote_sound_mixbin_commands()
@@ -160,11 +156,4 @@ c_hs_remote_sound_mixbin_commands::c_hs_remote_sound_mixbin_commands()
 c_hs_remote_tag_commands *hs_remote_sound_mixbins_mixing_board_new()
 {
 	return match_new(THIS_FILE, 156, c_hs_remote_sound_mixbin_commands);
-}
-
-/* ---------- private code */
-
-static void delete_field(c_hs_remote_command_field *field)
-{
-	delete field;
 }

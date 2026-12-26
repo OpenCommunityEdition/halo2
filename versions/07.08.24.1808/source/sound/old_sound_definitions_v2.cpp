@@ -98,9 +98,9 @@ struct s_large_sound_definition
 /* ---------- prototypes */
 
 static bool load_large_sound_playback_parameters_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
-static void byte_swap_large_permutation_sample_data(s_large_sound_permutation *permutation, void *samples, long size);
-static bool large_sound_permutation_postprocess(long tag_index, s_large_sound_permutation *permutation, bool for_editing);
-static bool large_sound_pitch_range_postprocess(long tag_index, s_large_sound_pitch_range *range, bool for_editing);
+static void byte_swap_large_permutation_sample_data(void *element, void *samples, long size);
+static bool large_sound_permutation_postprocess(long tag_index, void *element, bool for_editing);
+static bool large_sound_pitch_range_postprocess(long tag_index, void *element, bool for_editing);
 static bool load_large_sound_definition(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 static bool load_large_sound_definition_with_gains_and_pitches(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 static bool load_large_sound_definition_with_pitches(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
@@ -241,20 +241,21 @@ static bool load_large_sound_playback_parameters_v1(unsigned long version, tag_f
 	match_assert(THIS_FILE, 245, new_count==1);
 
 	s_large_sound_definition_playback_parameters *new_parameters = (s_large_sound_definition_playback_parameters *)new_elements;
-	real average_gain = (new_parameters->gain_attenuation_range_db.db + new_parameters->gain_base_db.db) * 0.5f;
-	real maximum_gain = MAX(new_parameters->gain_base_db.db, new_parameters->gain_attenuation_range_db.db);
-	real divisor = MAX(average_gain, 0.001f);
+	real average_gain = (new_parameters->gain_base_db.db + new_parameters->gain_attenuation_range_db.db) / 2.0f;
+	real attenuation_range = (MAX(new_parameters->gain_base_db.db, new_parameters->gain_attenuation_range_db.db) - average_gain) / MAX(average_gain, 0.001f);
 
 	/* the copy overwrites these two, in the original too */
 	new_parameters->gain_base_db.db = average_gain;
-	new_parameters->gain_attenuation_range_db.db = (maximum_gain - average_gain) / divisor;
+	new_parameters->gain_attenuation_range_db.db = attenuation_range;
 	csmemcpy(new_elements, old_elements, MIN(old_element_size, new_element_size));
 
 	return true;
 }
 
-static void byte_swap_large_permutation_sample_data(s_large_sound_permutation *permutation, void *samples, long size)
+static void byte_swap_large_permutation_sample_data(void *element, void *samples, long size)
 {
+	s_large_sound_permutation *permutation = (s_large_sound_permutation *)element;
+
 	sound_byte_swap_samples(permutation->compression, samples, size);
 }
 
@@ -273,17 +274,22 @@ bool large_sound_permutation_names_out_of_order(void const *element0, void const
 		rhs_permutation_name = _string_id_empty_string;
 	}
 
-	return csstricmp(string_id_get_string_const(lhs_permutation_name), string_id_get_string_const(rhs_permutation_name)) > 0;
+	return csstricmp(match_pointer(THIS_FILE, 401, string_id_get_string_const(lhs_permutation_name)), match_pointer(THIS_FILE, 401, string_id_get_string_const(rhs_permutation_name))) > 0;
 }
 
-static bool large_sound_permutation_postprocess(long tag_index, s_large_sound_permutation *permutation, bool for_editing)
+static bool large_sound_permutation_postprocess(long tag_index, void *element, bool for_editing)
 {
+	bool success = true;
+	s_large_sound_permutation *permutation = (s_large_sound_permutation *)element;
+
 	for (long chunk_index = 0; chunk_index < permutation->chunks.count; chunk_index++)
 	{
-		TAG_BLOCK_GET_ELEMENT(&permutation->chunks, chunk_index, s_sound_permutation_chunk)->cache_block_index = NONE;
+		s_sound_permutation_chunk *chunk = TAG_BLOCK_GET_ELEMENT(&permutation->chunks, chunk_index, s_sound_permutation_chunk);
+
+		chunk->cache_block_index = NONE;
 	}
 
-	return true;
+	return success;
 }
 
 bool load_large_sound_pitch_ranges(sound_definition *new_definition, s_large_sound_definition *old_definition)
@@ -302,48 +308,56 @@ bool load_large_sound_pitch_ranges(sound_definition *new_definition, s_large_sou
 			new_range->bend.lower_bound = (short)old_range->bend.lower_bound;
 			new_range->bend.upper_bound = (short)old_range->bend.upper_bound;
 
-			if (!tag_block_resize(&new_range->permutations, old_range->permutations.count))
+			if (tag_block_resize(&new_range->permutations, old_range->permutations.count))
+			{
+				for (long permutation_index = 0; permutation_index < old_range->permutations.count; permutation_index++)
+				{
+					s_large_sound_permutation *old_permutation = TAG_BLOCK_GET_ELEMENT(&old_range->permutations, permutation_index, s_large_sound_permutation);
+					s_sound_permutation *new_permutation = sound_pitch_range_get_permutation(new_range, permutation_index);
+
+					match_assert(THIS_FILE, 449, new_permutation->permutation_info_index==NONE);
+					new_permutation->permutation_info_index = (short)sound_definition_add_permutation_info(new_definition);
+					match_assert(THIS_FILE, 451, new_permutation->permutation_info_index!=NONE);
+
+					s_sound_permutation_raw_info *raw_info = sound_definition_get_default_permutation_raw_info(new_definition, new_permutation->permutation_info_index);
+
+					new_permutation->import_name = old_permutation->name;
+					new_permutation->skip_fraction = old_permutation->skip_fraction;
+					new_permutation->gain_db = old_permutation->gain_db;
+
+					tag_data_definition *samples_definition = raw_info->samples.definition;
+
+					reassign_tag_data_and_memory(&raw_info->samples, &old_permutation->samples);
+					raw_info->samples.definition = samples_definition;
+					tag_block_move(&new_permutation->chunks, &old_permutation->chunks);
+					reassign_tag_data_and_memory(&raw_info->mouth_data, &old_permutation->mouth_data);
+					raw_info->compression = old_permutation->compression;
+					reassign_tag_data_and_memory(&raw_info->lipsync_data, &old_permutation->lipsync_data);
+					tag_block_move(&raw_info->markers, &old_permutation->markers);
+				}
+			}
+			else
 			{
 				goto done;
-			}
-
-			for (long permutation_index = 0; permutation_index < old_range->permutations.count; permutation_index++)
-			{
-				s_large_sound_permutation *old_permutation = TAG_BLOCK_GET_ELEMENT(&old_range->permutations, permutation_index, s_large_sound_permutation);
-				s_sound_permutation *new_permutation = sound_pitch_range_get_permutation(new_range, permutation_index);
-
-				match_assert(THIS_FILE, 449, new_permutation->permutation_info_index==NONE);
-				new_permutation->permutation_info_index = (short)sound_definition_add_permutation_info(new_definition);
-				match_assert(THIS_FILE, 451, new_permutation->permutation_info_index!=NONE);
-
-				s_sound_permutation_raw_info *raw_info = sound_definition_get_default_permutation_raw_info(new_definition, new_permutation->permutation_info_index);
-
-				new_permutation->import_name = old_permutation->name;
-				new_permutation->skip_fraction = old_permutation->skip_fraction;
-				new_permutation->gain_db = old_permutation->gain_db;
-
-				tag_data_definition *samples_definition = raw_info->samples.definition;
-
-				reassign_tag_data_and_memory(&raw_info->samples, &old_permutation->samples);
-				raw_info->samples.definition = samples_definition;
-				tag_block_move(&new_permutation->chunks, &old_permutation->chunks);
-				reassign_tag_data_and_memory(&raw_info->mouth_data, &old_permutation->mouth_data);
-				raw_info->compression = old_permutation->compression;
-				reassign_tag_data_and_memory(&raw_info->lipsync_data, &old_permutation->lipsync_data);
-				tag_block_move(&raw_info->markers, &old_permutation->markers);
 			}
 		}
 
 		success = true;
-		tag_block_delete_all_elements(&old_definition->pitch_ranges);
 	}
 
 done:
+	if (success)
+	{
+		tag_block_delete_all_elements(&old_definition->pitch_ranges);
+	}
+
 	return success;
 }
 
-static bool large_sound_pitch_range_postprocess(long tag_index, s_large_sound_pitch_range *range, bool for_editing)
+static bool large_sound_pitch_range_postprocess(long tag_index, void *element, bool for_editing)
 {
+	s_large_sound_pitch_range *range = (s_large_sound_pitch_range *)element;
+
 	if (!for_editing)
 	{
 		real lower_bound = MIN(range->bend.lower_bound, range->bend.upper_bound);
@@ -363,6 +377,8 @@ static bool large_sound_pitch_range_postprocess(long tag_index, s_large_sound_pi
 
 static bool load_large_sound_definition(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
+	bool success = true;
+
 	match_assert(THIS_FILE, 503, old_count==new_count);
 
 	if (old_element_size != sizeof(s_large_sound_definition))
@@ -379,8 +395,8 @@ static bool load_large_sound_definition(unsigned long version, tag_field const *
 		return false;
 	}
 
-	s_large_sound_definition *old_definition = (s_large_sound_definition *)old_elements;
 	sound_definition *new_definition = (sound_definition *)new_elements;
+	s_large_sound_definition *old_definition = (s_large_sound_definition *)old_elements;
 
 	new_definition->flags = old_definition->flags;
 	new_definition->class_index = (char)old_definition->class_index;
@@ -398,19 +414,19 @@ static bool load_large_sound_definition(unsigned long version, tag_field const *
 	new_definition->playback.outer_cone_angle = old_definition->playback.outer_cone_angle;
 	new_definition->playback.outer_cone_gain_db = old_definition->playback.outer_cone_gain_db;
 	new_definition->playback.override_location = old_definition->playback.override_location;
-	new_definition->scale.gain_bounds.lower_bound_db = old_definition->scale.gain_bounds.lower_bound_db;
-	new_definition->scale.gain_bounds.upper_bound_db = old_definition->scale.gain_bounds.upper_bound_db;
+	new_definition->scale.gain_bounds = old_definition->scale.gain_bounds;
 	new_definition->scale.pitch_bounds.lower_bound = (short)old_definition->scale.pitch_bounds.lower_bound;
 	new_definition->scale.pitch_bounds.upper_bound = (short)old_definition->scale.pitch_bounds.upper_bound;
-	new_definition->scale.skip_fraction_bounds.lower_bound = old_definition->scale.skip_fraction_bounds.lower_bound;
-	new_definition->scale.skip_fraction_bounds.upper_bound = old_definition->scale.skip_fraction_bounds.upper_bound;
+	new_definition->scale.skip_fraction_bounds = old_definition->scale.skip_fraction_bounds;
 	new_definition->encoding = (e_sound_encoding)old_definition->encoding;
 	new_definition->compression = (e_sound_compression)old_definition->compression;
 	tag_block_move(&new_definition->promotion.rules, &old_definition->promotion.rules);
 	tag_block_move(&new_definition->platform_parameters, &old_definition->platform_parameters);
 	tag_block_resize(&new_definition->extra_infos, 1);
 
-	return load_large_sound_pitch_ranges(new_definition, old_definition);
+	success = load_large_sound_pitch_ranges(new_definition, old_definition);
+
+	return success;
 }
 
 static bool load_large_sound_definition_with_gains_and_pitches(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)

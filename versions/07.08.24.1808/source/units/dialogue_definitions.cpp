@@ -102,13 +102,13 @@ TAG_GROUP_WITH_BLOCK(dialogue, DIALOGUE_DEFINITION_TAG, 1, FLAG(_tag_group_can_b
 
 static bool convert_vocalization_sound_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
-	s_vocalization_sound_v1 const *old_sound = (s_vocalization_sound_v1 const *)old_elements;
-	s_vocalization_sound *new_sound = (s_vocalization_sound *)new_elements;
-
 	match_assert(THIS_FILE, 95, old_element_size==sizeof(s_vocalization_sound_v1));
 	match_assert(THIS_FILE, 96, new_element_size==sizeof(s_vocalization_sound));
 	match_assert(THIS_FILE, 97, old_count==1);
 	match_assert(THIS_FILE, 98, new_count==1);
+
+	s_vocalization_sound_v1 const *old_sound = (s_vocalization_sound_v1 const *)old_elements;
+	s_vocalization_sound *new_sound = (s_vocalization_sound *)new_elements;
 
 	new_sound->flags = old_sound->flags;
 	new_sound->vocalization_name = old_sound->vocalization_name;
@@ -125,8 +125,14 @@ static bool vocalization_sound_postprocess(long tag_index, void *element, bool f
 	{
 		bool strip = editor_strip_dialogue_sounds && game_in_editor();
 
-		switch (global_scenario_type_try_and_get())
+		e_scenario_type scenario_type = global_scenario_type_try_and_get();
+
+		switch (scenario_type)
 		{
+		case _scenario_type_main_menu:
+			strip = true;
+			break;
+
 		case _scenario_type_multiplayer:
 		case _scenario_type_multiplayer_shared:
 			strip = true;
@@ -138,10 +144,6 @@ static bool vocalization_sound_postprocess(long tag_index, void *element, bool f
 					strip = false;
 				}
 			}
-			break;
-
-		case _scenario_type_main_menu:
-			strip = true;
 			break;
 		}
 
@@ -156,30 +158,18 @@ static bool vocalization_sound_postprocess(long tag_index, void *element, bool f
 
 static bool dialogue_postprocess(long tag_index, bool for_editing)
 {
-	long dialogue_globals_index = tag_loaded(AI_DIALOGUE_DEFINITION_TAG, "ai\\ai_dialogue_globals");
-
-	if (dialogue_globals_index == NONE)
-	{
-		dialogue_globals_index = for_editing ? tag_load(AI_DIALOGUE_DEFINITION_TAG, "ai\\ai_dialogue_globals", FLAG(_tag_load_for_editing_bit)) : tag_load(AI_DIALOGUE_DEFINITION_TAG, "ai\\ai_dialogue_globals", 0);
-	}
-
-	if (dialogue_globals_index != NONE)
-	{
-		dialogue_definition_update_vocalizations(tag_index);
-	}
-
 	return true;
 }
 
 static bool convert_dialogue_definition_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
-	s_dialogue_definition_v1 const *old_dialogue = (s_dialogue_definition_v1 const *)old_elements;
-	s_dialogue_definition *new_dialogue = (s_dialogue_definition *)new_elements;
-
 	match_assert(THIS_FILE, 249, old_element_size==sizeof(s_dialogue_definition_v1));
 	match_assert(THIS_FILE, 250, new_element_size==sizeof(s_dialogue_definition));
 	match_assert(THIS_FILE, 251, old_count==1);
 	match_assert(THIS_FILE, 252, new_count==1);
+
+	s_dialogue_definition_v1 const *old_dialogue = (s_dialogue_definition_v1 const *)old_elements;
+	s_dialogue_definition *new_dialogue = (s_dialogue_definition *)new_elements;
 
 	new_dialogue->global_dialogue_reference = old_dialogue->global_dialogue_reference;
 	new_dialogue->flags = old_dialogue->flags;

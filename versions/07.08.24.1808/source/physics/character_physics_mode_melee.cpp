@@ -22,6 +22,7 @@ static real calculate_time_estimate(real maximum_speed_per_tick, real distance, 
 
 /* ---------- globals */
 
+static real const k_maximum_melee_distance = 5.0f; // the name is ours
 static real const k_maximum_speed = 8.0f;
 static real const k_uber_dash_maximum_speed = 12.0f;
 static real const k_acceleration_ticks = 3.0f;
@@ -60,8 +61,10 @@ void c_character_physics_mode_melee_datum::update(s_character_physics_update_out
 	real const maximum_target_speed = 2.5f;
 	real_vector3d target_velocity = physics_input->melee.target_velocity;
 	real_vector3d velocity = physics_input->velocity;
+	bool has_early_mover;
 	real_vector3d localized_velocity;
-	bool has_early_mover = early_mover_local_space_velcotiy(physics_input->localized_physics_object_index, &localized_velocity, true);
+
+	has_early_mover = early_mover_local_space_velcotiy(physics_input->localized_physics_object_index, &localized_velocity, true);
 
 	if (has_early_mover == true)
 	{
@@ -172,15 +175,15 @@ void c_character_physics_mode_melee_datum::update_internal(s_character_physics_u
 
 	if (m_has_target)
 	{
-		real maximum_speed_per_tick = calculate_maximum_speed_per_tick(m_target_distance, is_uber_dash());
+		real const maximum_speed_per_tick = calculate_maximum_speed_per_tick(m_target_distance, is_uber_dash());
 		real standard_acceleration_per_tick = calculate_standard_acceleration_per_tick(maximum_speed_per_tick);
 		real standard_deceleration_per_tick = calculate_standard_deceleration_per_tick(maximum_speed_per_tick);
 		real counter = (real)m_counter;
 		real current_speed_towards_target_per_tick = dot_product3d(&m_target_vector, velocity) * game_tick_length();
 		real projected_distance_to_decelerate = calculate_distance_to_decelerate(maximum_speed_per_tick, standard_deceleration_per_tick);
 		real_vector3d current_velocity_per_tick = m_counter == 0 ? *global_zero_vector3d : *velocity;
-		real current_distance_to_decelerate = calculate_distance_to_decelerate(current_speed_towards_target_per_tick, standard_deceleration_per_tick);
 		real target_distance;
+		real current_distance_to_decelerate = calculate_distance_to_decelerate(current_speed_towards_target_per_tick, standard_deceleration_per_tick);
 
 		current_distance_to_decelerate = FLOOR(current_distance_to_decelerate, 0.0f);
 		target_distance = distance3d(position, &m_target_position);
@@ -192,7 +195,7 @@ void c_character_physics_mode_melee_datum::update_internal(s_character_physics_u
 			finished = true;
 			m_time_to_target = 0;
 		}
-		else if (m_started_decelerating || target_distance < current_distance_to_decelerate || (real)(m_maximum_counter - m_counter) <= k_deceleration_ticks + 1.0f)
+		else if (m_started_decelerating || target_distance < current_distance_to_decelerate || k_deceleration_ticks + 1.0f >= (real)(m_maximum_counter - m_counter))
 		{
 			real desired_ending_speed = PIN(m_initial_target_velocity_dot_vector * 1.5, 0.75, 3.5) * game_tick_length();
 			real velocity_magnitude = magnitude3d(&current_velocity_per_tick);
@@ -214,7 +217,7 @@ void c_character_physics_mode_melee_datum::update_internal(s_character_physics_u
 				match_assert(THIS_FILE, 283, k_deceleration_ticks>_valid_real_epsilon);
 				match_assert(THIS_FILE, 284, m_started_decelerating);
 
-				deceleration = m_deceleration_speed / (k_deceleration_ticks + 1.0f);
+				deceleration = m_deceleration_speed / (real)(k_deceleration_ticks + 1.0f);
 				match_assert(THIS_FILE, 288, deceleration>0.0f);
 
 				if (velocity_magnitude > _valid_real_epsilon)
@@ -241,7 +244,7 @@ void c_character_physics_mode_melee_datum::update_internal(s_character_physics_u
 				}
 			}
 		}
-		else if (counter < k_acceleration_ticks + 2.0f)
+		else if (k_acceleration_ticks + 2.0f > counter)
 		{
 			real distance_left_to_accelerate;
 			real remaining_distance;
@@ -249,7 +252,7 @@ void c_character_physics_mode_melee_datum::update_internal(s_character_physics_u
 
 			match_assert(THIS_FILE, 321, k_acceleration_ticks>_valid_real_epsilon);
 
-			point_from_line3d((real_point3d const *)&current_velocity_per_tick, &m_target_vector, MIN(standard_acceleration_per_tick, FLOOR(maximum_speed_per_tick - FLOOR(current_speed_towards_target_per_tick, 0.0f), 0.0f)), (real_point3d *)&physics_output->new_velocity);
+			point_from_line3d((real_point3d const *)&current_velocity_per_tick, &m_target_vector, MIN(FLOOR(maximum_speed_per_tick - FLOOR(current_speed_towards_target_per_tick, 0.0f), 0.0f), standard_acceleration_per_tick), (real_point3d *)&physics_output->new_velocity);
 			scale_vector3d(&physics_output->new_velocity, game_seconds_to_ticks_real(1.0f), &physics_output->new_velocity);
 			match_assert(THIS_FILE, 328, maximum_speed_per_tick>=_valid_real_epsilon);
 
@@ -271,14 +274,14 @@ void c_character_physics_mode_melee_datum::update_internal(s_character_physics_u
 	m_counter++;
 	match_assert(THIS_FILE, 353, m_has_target||m_time_to_target==0);
 
-	SET_BIT(physics_output->flags, s_character_physics_update_output_datum::_mode_failed_bit, finished || m_time_to_target <= 0 || m_counter >= m_maximum_counter + 6);
+	SET_BIT(physics_output->flags, s_character_physics_update_output_datum::_mode_failed_bit, distance > k_maximum_melee_distance || finished || m_time_to_target <= 0 || m_counter >= m_maximum_counter + 6);
 }
 
 static real calculate_maximum_speed_per_tick(real distance, bool uber_dash)
 {
 	real maximum_speed = uber_dash ? k_uber_dash_maximum_speed : k_maximum_speed;
 
-	return PIN((k_acceleration_ticks + k_deceleration_ticks) / (2.0f + k_acceleration_ticks + k_deceleration_ticks) * distance * 0.5f, _valid_real_epsilon, game_tick_length() * maximum_speed);
+	return _tmpl_PIN<real>((k_acceleration_ticks + k_deceleration_ticks) / (2.0f + k_acceleration_ticks + k_deceleration_ticks) * distance * 0.5f, _valid_real_epsilon, game_tick_length() * maximum_speed);
 }
 
 static real calculate_standard_acceleration_per_tick(real maximum_speed_per_tick)

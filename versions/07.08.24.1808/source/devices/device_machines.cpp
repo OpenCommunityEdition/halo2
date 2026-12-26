@@ -92,6 +92,8 @@ void machine_place(long machine_index, s_scenario_machine *scenario_machine)
 	pathfinding_policy = machine_pathfinding_policy(machine->definition_index, scenario_machine);
 	switch (pathfinding_policy)
 	{
+		break; // never reached, but the original has the jump
+
 	case _pathfinding_policy_static:
 		if (global_structure_bsp_index >= 0 && global_structure_bsp_index < scenario_machine->machine.pathfinding_object_indices.count)
 		{
@@ -117,6 +119,7 @@ void machine_place(long machine_index, s_scenario_machine *scenario_machine)
 				}
 			}
 		}
+		do {} while (0); // the original has an empty loop here, perhaps a macro that marks the fall through
 	/* fall through */
 	case _pathfinding_policy_cut_out:
 	case _pathfinding_policy_none:
@@ -131,6 +134,8 @@ bool machine_new(long machine_index, object_placement_data *data, bool *out_of_m
 {
 	machine_datum *machine = machine_get(machine_index);
 	machine_definition const *machine_definition = machine_definition_get(machine->definition_index);
+
+	match_assert(THIS_FILE, 140, machine_definition);
 
 	machine->object.flags.set(_object_dynamic_lighting_recompute_bit, true);
 	machine->object.flags.set(_object_static_lighting_recompute_bit, TEST_FLAG(machine_definition->machine.flags, _machine_is_elevator_bit));
@@ -159,6 +164,9 @@ bool machine_update(long machine_index)
 {
 	machine_datum *machine = machine_get(machine_index);
 	machine_definition const *machine_definition = machine_definition_get(machine->definition_index);
+
+	match_assert(THIS_FILE, 178, machine_definition);
+
 	c_animation_manager const *animation_manager = NULL;
 	bool device_animation_active = false;
 	bool awake = false;
@@ -176,7 +184,7 @@ bool machine_update(long machine_index)
 
 	if (object_has_animation_manager(machine_index) && machine->device.position_channel.valid())
 	{
-		animation_manager = (c_animation_manager const *)OBJECT_HEADER_BLOCK_GET(machine_index, machine, &machine->object.animation_manager);
+		animation_manager = (c_animation_manager const *)OBJECT_HEADER_BLOCK_GET(machine_index, machine, &match_pointer(THIS_FILE, 199, machine)->object.animation_manager);
 		device_animation_active = true;
 	}
 
@@ -193,7 +201,7 @@ bool machine_update(long machine_index)
 			real powered_velocity = machine_definition->device.powered_position_transition_time;
 			real velocity = machine->device.power * powered_velocity + (1.0f - machine->device.power) * depowered_velocity;
 
-			if (fabs(velocity) > k_real_epsilon)
+			if (fabs(velocity) > 0.0001f)
 			{
 				machine->device.position += game_tick_length() * velocity;
 				if (machine->device.position >= 1.0f)
@@ -206,7 +214,6 @@ bool machine_update(long machine_index)
 					}
 				}
 
-				simulation_action_object_update(machine_index, FLAG(_simulation_device_update_position_bit));
 				device_set_animation_changed(machine_index);
 				if (device_animation_active)
 				{
@@ -387,10 +394,10 @@ bool machine_compute_activation(long machine_index, unsigned long const *cluster
 		for (long portal_index_index = machine->machine.door_machine_first_portal_index; portal_index_index < machine->machine.door_machine_first_portal_index + machine->machine.door_machine_portal_index_count; portal_index_index++)
 		{
 			long portal_index = game_get_machine_door_portal_index((word)portal_index_index);
-			cluster_portal const *portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, portal_index, cluster_portal const);
+			cluster_portal const *portal = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 469, structure)->cluster_portals, portal_index, cluster_portal const);
 
-			if (BIT_VECTOR_TEST_FLAG(cluster_activation, portal->cluster_indices[0])
-				|| BIT_VECTOR_TEST_FLAG(cluster_activation, portal->cluster_indices[1]))
+			if (BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 471, cluster_activation), portal->cluster_indices[0])
+				|| BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 472, cluster_activation), portal->cluster_indices[1]))
 			{
 				*out_active = true;
 				break;
@@ -428,12 +435,12 @@ void machine_render_debug(long machine_index)
 
 	if (debug_objects_machines && machine->machine.door_machine_portal_index_count > 0)
 	{
-		structure_bsp const *structure = global_structure_bsp_get();
+		structure_bsp *structure = global_structure_bsp_get();
 
 		for (long portal_index_index = machine->machine.door_machine_first_portal_index; portal_index_index < machine->machine.door_machine_first_portal_index + machine->machine.door_machine_portal_index_count; portal_index_index++)
 		{
 			long portal_index = game_get_machine_door_portal_index((word)portal_index_index);
-			cluster_portal const *portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, portal_index, cluster_portal const);
+			cluster_portal const *portal = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 523, structure)->cluster_portals, portal_index, cluster_portal const);
 
 			render_debug_line(true, &portal->centroid, &machine->object.bounding_sphere_center, global_real_argb_green);
 			render_debug_point(true, &portal->centroid, 0.5f, global_real_argb_green);
@@ -462,6 +469,8 @@ static void machine_update_havok_rigid_bodies(long machine_index, bool teleport)
 			{
 				long physics_model_rigid_body_index = havok_component->get_physics_model_rigid_body_index(rigid_body_index, 0);
 				s_physics_model_rigid_body const *physics_model_rigid_body = TAG_BLOCK_GET_ELEMENT(&instance.physics_model->rigid_bodies, physics_model_rigid_body_index, s_physics_model_rigid_body const);
+
+				match_assert(THIS_FILE, 563, physics_model_rigid_body);
 
 				if (teleport)
 				{
@@ -534,6 +543,8 @@ static bool machine_definition_is_elevator(struct machine_definition *machine_de
 {
 	bool is_elevator = false;
 
+	match_assert(THIS_FILE, 626, machine_definition);
+
 	if (TEST_FLAG(machine_definition->machine.flags, _machine_is_elevator_bit) && machine_definition->machine.elevator_node_index != NONE)
 	{
 		is_elevator = true;
@@ -549,6 +560,8 @@ short machine_pathfinding_policy(long machine_definition_index, s_scenario_machi
 	if (machine_definition_index != NONE)
 	{
 		machine_definition const *machine_definition = machine_definition_get(machine_definition_index);
+
+		match_assert(THIS_FILE, 669, machine_definition);
 
 		switch (machine_definition->machine.pathfinding_policy)
 		{

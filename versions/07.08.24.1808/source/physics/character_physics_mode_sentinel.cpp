@@ -30,8 +30,8 @@ void c_character_physics_mode_sentinel_datum::initialize(bool climbing, real_poi
 
 void c_character_physics_mode_sentinel_datum::dispose(long object_index)
 {
-	real_matrix4x3 transform;
 	c_havok_component *havok_component = havok_component_get(object_get(object_index)->object.havok_component_index);
+	real_matrix4x3 transform;
 	havok_component->calculate_object_transform(&transform);
 
 	match_assert(THIS_FILE, 40, object_get(object_index)->object.parent_object_index==NONE);
@@ -61,18 +61,19 @@ void c_character_physics_mode_sentinel_datum::dispose(long object_index)
 
 void c_character_physics_mode_sentinel_datum::update(s_character_physics_update_output_datum *physics_output, s_character_physics_update_input_datum const *physics_input)
 {
+	real_vector3d desired_movement;
+	real_vector3d desired_velocity;
+	real_vector3d velocity_difference;
+	real_point3d new_position;
+
 	update_origin(physics_output, physics_input);
 
-	real_point3d new_position;
 	point_from_line3d(&physics_input->sentinel.animation_position, &physics_input->sentinel.desired_velocity, (game_tick_length()), &new_position);
 
-	real_vector3d desired_movement;
 	vector_from_points3d(&physics_input->sentinel.position, &new_position, &desired_movement);
 
-	real_vector3d desired_velocity;
 	scale_vector3d(&desired_movement, (real)game_tick_rate(), &desired_velocity);
 
-	real_vector3d velocity_difference;
 	subtract_vectors3d(&desired_velocity, &physics_input->sentinel.desired_velocity, &velocity_difference);
 
 	real velocity_difference_squared = magnitude_squared3d(&velocity_difference);

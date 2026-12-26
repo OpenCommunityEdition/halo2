@@ -26,10 +26,10 @@ enum
 
 /* ---------- prototypes */
 
-static bool simple_marker_center_hit_test(real_point3d const &position, real_quaternion const &rotation, real_point3d const &point, real_vector3d const &vector, real size, bool exact_size, real_point3d *hit_point);
-static bool simple_marker_axis_hit_test(real_point3d const &position, real_quaternion const &rotation, real_point3d const &point, real_vector3d const &vector, real size, bool exact_size, long axis_index, real_point3d *hit_point);
-static bool simple_marker_plane_hit_test(real_point3d const &position, real_quaternion const &rotation, real_point3d const &point, real_vector3d const &vector, real size, bool exact_size, long plane_index, real_point3d *hit_point);
-static bool simple_marker_yaw_hit_test(real_point3d const &position, real_quaternion const &rotation, real_point3d const &point, real_vector3d const &vector, real size, bool exact_size, long plane_index, real_point3d *hit_point);
+static bool simple_marker_center_hit_test(real_point3d const &position, real_quaternion const &rotation, real_point3d const &origin, real_vector3d const &vector, real size, bool exact_size, real_point3d *hit_point);
+static bool simple_marker_axis_hit_test(real_point3d const &position, real_quaternion const &rotation, real_point3d const &origin, real_vector3d const &vector, real size, bool exact_size, long axis_index, real_point3d *hit_point);
+static bool simple_marker_plane_hit_test(real_point3d const &position, real_quaternion const &rotation, real_point3d const &origin, real_vector3d const &vector, real size, bool exact_size, long plane_index, real_point3d *hit_point);
+static bool simple_marker_yaw_hit_test(real_point3d const &position, real_quaternion const &rotation, real_point3d const &origin, real_vector3d const &vector, real size, bool exact_size, long plane_index, real_point3d *hit_point);
 
 /* ---------- inline code */
 
@@ -42,34 +42,34 @@ static inline real fast_abs(real x)
 
 /* ---------- code */
 
-bool simple_marker_hit_test(real_point3d const &position, real_quaternion const &rotation, real_point3d const &point, real_vector3d const &vector, real size, long handle_index, bool exact_size, real_point3d *hit_point)
+bool simple_marker_hit_test(real_point3d const &position, real_quaternion const &rotation, real_point3d const &origin, real_vector3d const &vector, real size, long handle_index, bool exact_size, real_point3d *hit_point)
 {
 	bool result = false;
 
 	switch (handle_index)
 	{
 	case _simple_marker_center:
-		result = simple_marker_center_hit_test(position, rotation, point, vector, size, exact_size, hit_point);
+		result = simple_marker_center_hit_test(position, rotation, origin, vector, size, exact_size, hit_point);
 		break;
 	case _simple_marker_axis_x:
 	case _simple_marker_axis_y:
 	case _simple_marker_axis_z:
-		result = simple_marker_axis_hit_test(position, rotation, point, vector, size, exact_size, handle_index - _simple_marker_axis_x, hit_point);
+		result = simple_marker_axis_hit_test(position, rotation, origin, vector, size, exact_size, handle_index - _simple_marker_axis_x, hit_point);
 		break;
 	case _simple_marker_plane_xy:
 	case _simple_marker_plane_yz:
 	case _simple_marker_plane_zx:
-		result = simple_marker_plane_hit_test(position, rotation, point, vector, size, exact_size, handle_index - _simple_marker_plane_xy, hit_point);
+		result = simple_marker_plane_hit_test(position, rotation, origin, vector, size, exact_size, handle_index - _simple_marker_plane_xy, hit_point);
 		break;
 	case _simple_marker_yaw:
-		result = simple_marker_yaw_hit_test(position, rotation, point, vector, size, exact_size, handle_index - _simple_marker_yaw, hit_point);
+		result = simple_marker_yaw_hit_test(position, rotation, origin, vector, size, exact_size, handle_index - _simple_marker_yaw, hit_point);
 		break;
 	}
 
 	return result;
 }
 
-long simple_marker_hit_test_handles(real_point3d const &position, real_quaternion const &rotation, real_point3d const &point, real_vector3d const &vector, real size, unsigned long handle_flags, bool exact_size, real_point3d *in_out_hit_point, real *in_out_min_distsq)
+long simple_marker_hit_test_handles(real_point3d const &position, real_quaternion const &rotation, real_point3d const &origin, real_vector3d const &vector, real size, unsigned long handle_flags, bool exact_size, real_point3d *in_out_hit_point, real *in_out_min_distsq)
 {
 	match_line_base(102);
 	match_assert(THIS_FILE, __LINE__Var + 1, in_out_hit_point);
@@ -82,12 +82,12 @@ long simple_marker_hit_test_handles(real_point3d const &position, real_quaternio
 	for (long handle_index = 0; handle_index < NUMBER_OF_SIMPLE_MARKER_HANDLES; ++handle_index)
 	{
 		if (TEST_FLAG(handle_flags, handle_index) &&
-			simple_marker_hit_test(position, rotation, point, vector, size, handle_index, exact_size, &hit_pt) &&
+			simple_marker_hit_test(position, rotation, origin, vector, size, handle_index, exact_size, &hit_pt) &&
 			handle_index != NONE)
 		{
 			real_vector3d marker_vec;
 
-			vector_from_points3d(&point, &hit_pt, &marker_vec);
+			vector_from_points3d(&origin, &hit_pt, &marker_vec);
 
 			real distsq = magnitude_squared3d(&marker_vec);
 
@@ -108,26 +108,26 @@ long simple_marker_hit_test_handles(real_point3d const &position, real_quaternio
 	return closest_handle_index;
 }
 
-static bool simple_marker_center_hit_test(real_point3d const &position, real_quaternion const &rotation, real_point3d const &point, real_vector3d const &vector, real size, bool exact_size, real_point3d *hit_point)
+static bool simple_marker_center_hit_test(real_point3d const &position, real_quaternion const &rotation, real_point3d const &origin, real_vector3d const &vector, real size, bool exact_size, real_point3d *hit_point)
 {
 	bool result = false;
 
 	if (marker_config.center_position)
 	{
-		real t = fast_vector_intersection_with_sphere(&point, &vector, &position, exact_size ? size : editor_get_world_size(position, marker_config.center_handle_size / marker_config.axis_length * size, marker_config.center_handle_size) * marker_config.hit_test_scale);
+		real t = fast_vector_intersection_with_sphere(&origin, &vector, &position, exact_size ? size : editor_get_world_size(position, marker_config.center_handle_size / marker_config.axis_length * size, marker_config.center_handle_size) * marker_config.hit_test_scale);
 
 		result = IN_RANGE(t, 0.0f, 1.05f);
 
 		if (result)
 		{
-			point_from_line3d(&point, &vector, t, hit_point);
+			point_from_line3d(&origin, &vector, t, hit_point);
 		}
 	}
 
 	return result;
 }
 
-static bool simple_marker_axis_hit_test(real_point3d const &position, real_quaternion const &rotation, real_point3d const &point, real_vector3d const &vector, real size, bool exact_size, long axis_index, real_point3d *hit_point)
+static bool simple_marker_axis_hit_test(real_point3d const &position, real_quaternion const &rotation, real_point3d const &origin, real_vector3d const &vector, real size, bool exact_size, long axis_index, real_point3d *hit_point)
 {
 	match_line_base(182);
 	match_assert(THIS_FILE, __LINE__Var + 1, hit_point);
@@ -143,7 +143,7 @@ static bool simple_marker_axis_hit_test(real_point3d const &position, real_quate
 		csmemset(&axis, 0, sizeof(axis));
 		axis.n[axis_index] = editor_get_world_size(position, size, marker_config.axis_length);
 		quaternion_transform_point(&rotation, (real_point3d const *)&axis, (real_point3d *)&axis);
-		vector_from_points3d(&point, &position, &eye_vector);
+		vector_from_points3d(&origin, &position, &eye_vector);
 		normalize3d(&eye_vector);
 
 		/* an axis that points at the camera cannot be moved along */
@@ -151,13 +151,13 @@ static bool simple_marker_axis_hit_test(real_point3d const &position, real_quate
 		{
 			point_from_line3d(&position, &axis, 1.0f, (real_point3d *)&axis);
 
-			real t = fast_vector_intersection_with_sphere(&point, &vector, (real_point3d const *)&axis, editor_get_world_size(position, size * marker_config.axis_handle_size / marker_config.axis_length, marker_config.axis_handle_size) * marker_config.hit_test_scale);
+			real t = fast_vector_intersection_with_sphere(&origin, &vector, (real_point3d const *)&axis, editor_get_world_size(position, size * marker_config.axis_handle_size / marker_config.axis_length, marker_config.axis_handle_size) * marker_config.hit_test_scale);
 
 			result = IN_RANGE(t, 0.0f, 1.05f);
 
 			if (result)
 			{
-				point_from_line3d(&point, &vector, t, hit_point);
+				point_from_line3d(&origin, &vector, t, hit_point);
 			}
 		}
 	}
@@ -165,7 +165,7 @@ static bool simple_marker_axis_hit_test(real_point3d const &position, real_quate
 	return result;
 }
 
-static bool simple_marker_plane_hit_test(real_point3d const &position, real_quaternion const &rotation, real_point3d const &point, real_vector3d const &vector, real size, bool exact_size, long plane_index, real_point3d *hit_point)
+static bool simple_marker_plane_hit_test(real_point3d const &position, real_quaternion const &rotation, real_point3d const &origin, real_vector3d const &vector, real size, bool exact_size, long plane_index, real_point3d *hit_point)
 {
 	match_line_base(228);
 	match_assert(THIS_FILE, __LINE__Var + 1, IN_RANGE(plane_index, _x, _z));
@@ -177,30 +177,30 @@ static bool simple_marker_plane_hit_test(real_point3d const &position, real_quat
 		long axis0 = plane_index;
 		long axis1 = (axis0 + 1) % 3;
 		long axis2 = (axis0 + 2) % 3;
-		real_point3d point_on_plane = { 0.0f, 0.0f, 0.0f };
+		real_point3d point = { 0.0f, 0.0f, 0.0f };
 		real_vector3d plane_normal = { 0.0f };
 		real_vector3d eye_vector;
 
-		point_on_plane.n[axis0] = editor_get_world_size(position, size, marker_config.axis_length) / 1.4142135f;
-		point_on_plane.n[axis1] = editor_get_world_size(position, size, marker_config.axis_length) / 1.4142135f;
+		point.n[axis0] = editor_get_world_size(position, size, marker_config.axis_length) / 1.4142135f;
+		point.n[axis1] = editor_get_world_size(position, size, marker_config.axis_length) / 1.4142135f;
 		plane_normal.n[axis2] = 1.0f;
-		quaternion_transform_point(&rotation, &point_on_plane, &point_on_plane);
+		quaternion_transform_point(&rotation, &point, &point);
 		quaternion_transform_point(&rotation, (real_point3d const *)&plane_normal, (real_point3d *)&plane_normal);
-		vector_from_points3d(&point, &position, &eye_vector);
+		vector_from_points3d(&origin, &position, &eye_vector);
 		normalize3d(&eye_vector);
 
 		/* a plane that is seen from the side cannot be turned in */
 		if (fast_abs(cosine(angle_between_vectors3d(&eye_vector, &plane_normal))) > cosine(_pi / 12.0f * 5.0f))
 		{
-			point_from_line3d(&position, (real_vector3d const *)&point_on_plane, 1.0f, &point_on_plane);
+			point_from_line3d(&position, (real_vector3d const *)&point, 1.0f, &point);
 
-			real t = fast_vector_intersection_with_sphere(&point, &vector, &point_on_plane, editor_get_world_size(position, size * marker_config.plane_hit_test_size / marker_config.axis_length, marker_config.plane_hit_test_size) * marker_config.hit_test_scale);
+			real t = fast_vector_intersection_with_sphere(&origin, &vector, &point, editor_get_world_size(position, size * marker_config.plane_hit_test_size / marker_config.axis_length, marker_config.plane_hit_test_size) * marker_config.hit_test_scale);
 
 			result = IN_RANGE(t, 0.0f, 1.05f);
 
 			if (result)
 			{
-				point_from_line3d(&point, &vector, t, hit_point);
+				point_from_line3d(&origin, &vector, t, hit_point);
 			}
 		}
 	}
@@ -208,7 +208,7 @@ static bool simple_marker_plane_hit_test(real_point3d const &position, real_quat
 	return result;
 }
 
-static bool simple_marker_yaw_hit_test(real_point3d const &position, real_quaternion const &rotation, real_point3d const &point, real_vector3d const &vector, real size, bool exact_size, long plane_index, real_point3d *hit_point)
+static bool simple_marker_yaw_hit_test(real_point3d const &position, real_quaternion const &rotation, real_point3d const &origin, real_vector3d const &vector, real size, bool exact_size, long plane_index, real_point3d *hit_point)
 {
 	match_line_base(282);
 	match_assert(THIS_FILE, __LINE__Var + 1, IN_RANGE(plane_index, _x, _z));
@@ -222,14 +222,14 @@ static bool simple_marker_yaw_hit_test(real_point3d const &position, real_quater
 		long axis0 = plane_index;
 		long axis1 = (axis0 + 1) % 3;
 		long axis2 = (axis0 + 2) % 3;
-		real_point3d point_on_plane = { 0.0f, 0.0f, 0.0f };
+		real_point3d point = { 0.0f, 0.0f, 0.0f };
 		real_vector3d plane_normal = { 0.0f };
 		real_vector3d eye_vector;
 
-		point_on_plane.n[axis0] = editor_get_world_size(position, size, marker_config.axis_length) / 1.4142135f;
-		point_on_plane.n[axis1] = editor_get_world_size(position, size, marker_config.axis_length) / 1.4142135f;
+		point.n[axis0] = editor_get_world_size(position, size, marker_config.axis_length) / 1.4142135f;
+		point.n[axis1] = editor_get_world_size(position, size, marker_config.axis_length) / 1.4142135f;
 		plane_normal.n[axis2] = 1.0f;
-		vector_from_points3d(&point, &position, &eye_vector);
+		vector_from_points3d(&origin, &position, &eye_vector);
 		normalize3d(&eye_vector);
 
 		/* a plane that is seen from the side cannot be turned in */
@@ -239,16 +239,16 @@ static bool simple_marker_yaw_hit_test(real_point3d const &position, real_quater
 
 			matrix4x3_rotation_from_quaternion(&matrix, &rotation);
 			matrix4x3_rotation_from_angles(&matrix, signed_angle_between_vectors2d(global_left2d, (real_vector2d const *)&matrix.left), 0.0f, 0.0f);
-			matrix4x3_transform_point(&matrix, &point_on_plane, &point_on_plane);
-			point_from_line3d(&position, (real_vector3d const *)&point_on_plane, 1.0f, &point_on_plane);
+			matrix4x3_transform_point(&matrix, &point, &point);
+			point_from_line3d(&position, (real_vector3d const *)&point, 1.0f, &point);
 
-			real t = fast_vector_intersection_with_sphere(&point, &vector, &point_on_plane, editor_get_world_size(position, size * marker_config.plane_hit_test_size / marker_config.axis_length, marker_config.plane_hit_test_size) * marker_config.hit_test_scale);
+			real t = fast_vector_intersection_with_sphere(&origin, &vector, &point, editor_get_world_size(position, size * marker_config.plane_hit_test_size / marker_config.axis_length, marker_config.plane_hit_test_size) * marker_config.hit_test_scale);
 
 			result = IN_RANGE(t, 0.0f, 1.05f);
 
 			if (result)
 			{
-				point_from_line3d(&point, &vector, t, hit_point);
+				point_from_line3d(&origin, &vector, t, hit_point);
 			}
 		}
 	}

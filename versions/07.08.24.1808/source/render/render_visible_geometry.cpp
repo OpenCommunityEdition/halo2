@@ -104,8 +104,9 @@ void render_visible_geometry_sections_reset(void)
 	{
 		char text[256];
 
-		sprintf(
+		sprintf_s(
 			text,
+			sizeof(text),
 			"cleared %s",
 			g_render_visible_globals.visibility_collection->get_collection_type() == _visibility_collection_type_camera ? "camera" :
 				g_render_visible_globals.visibility_collection->get_collection_type() == _visibility_collection_type_light ? "dynamic light" : "lightmap shadow");
@@ -154,7 +155,6 @@ short render_visible_geometry_add_section(
 	if (array_index < k_maximum_render_visible_sections && section_index != NONE)
 	{
 		s_render_visible_section *section = render_visible_geometry_get_section(array_index);
-		geometry_section *geometry_section;
 
 		match_assert(THIS_FILE, 144, section_index<1<<k_packed_section_bit_count);
 		match_assert(THIS_FILE, 145, lightmap_instance_index<1<<k_packed_lightmap_instance_bit_count);
@@ -257,12 +257,13 @@ short render_visible_geometry_add_section(
 
 		{
 			geometry_section_info *info = render_visible_geometry_get_geometry_section_info(array_index, TEST_BIT(flags, _render_visible_section_instanced_geometry_bit));
+			match_assert(THIS_FILE, 278, info);
 
 			section->geometry_classification = info->geometry_classification_OLD;
 		}
 
 		section->lighting_model = render_visible_geometry_get_lighting_model(section->geometry_index, section->lightmap_instance_index, section->extern_info ? section->extern_info->context : NONE);
-		geometry_section = render_visible_geometry_get_geometry_section(array_index, TEST_BIT(section->flags, _render_visible_section_instanced_geometry_bit), section->geometry_index == NONE);
+		geometry_section *geometry_section = render_visible_geometry_get_geometry_section(array_index, TEST_BIT(section->flags, _render_visible_section_instanced_geometry_bit), section->geometry_index == NONE);
 
 		if (geometry_section)
 		{
@@ -295,7 +296,7 @@ short render_visible_geometry_add_section(
 			{
 				char text[256];
 
-				sprintf(text, "Added %d, model %d, sec %d", array_index, section->geometry_index, section->section_index);
+				sprintf_s(text, sizeof(text), "Added %d, model %d, sec %d", array_index, section->geometry_index, section->section_index);
 				display_debug_string(text);
 			}
 		}
@@ -374,7 +375,7 @@ structure_cluster *render_visible_section_is_structure(short array_index)
 
 	if (section->geometry_index == NONE && !TEST_BIT(section->flags, _render_visible_section_instanced_geometry_bit))
 	{
-		return TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->clusters, section->section_index, structure_cluster);
+		return TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 388, global_structure_bsp_get())->clusters, section->section_index, structure_cluster);
 	}
 
 	return NULL;

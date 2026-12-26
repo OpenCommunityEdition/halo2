@@ -35,6 +35,14 @@ long const render_triangle_edge_table[NUMBER_OF_RENDER_SIDES][k_edges_per_triang
 	{ 2, 1, 0 }
 };
 
+/* a vertex of a triangle counted from its first one in the strip */
+#define DSQ_TRIANGLE_VERTEX_INDEX(dsq_triangle, reversed, triangle_vertex, vertex) ((dsq_triangle)->vertex_indices[(render_triangle_vertex_table[reversed][vertex] + (triangle_vertex)) % k_vertices_per_triangle_count])
+
+/* strips keep their triangles like edges do, with a vertex for the edge */
+#define STRIP_TRIANGLE_DESIGNATOR_INDEX(designator) EDGE_TRIANGLE_DESIGNATOR_INDEX(designator)
+#define STRIP_TRIANGLE_DESIGNATOR_VERTEX(designator) EDGE_TRIANGLE_DESIGNATOR_EDGE(designator)
+#define STRIP_TRIANGLE_DESIGNATOR_REVERSED(designator) EDGE_TRIANGLE_DESIGNATOR_REVERSED(designator)
+
 char const *error_name_open_edge = "open edge";
 char const *error_name_open_edge_multiple_regions = "open edge - adjacent to multiple regions";
 char const *error_name_open_edge_multiple_sections = "open edge - adjacent to two or more triangles from the same section";
@@ -244,15 +252,13 @@ bool render_geometry::process(unsigned long tag_group, bool is_stripified, bool 
 
 void render_geometry::report_summary(render_geometry_summary *out_summary) const
 {
-	long section_index;
-
 	match_assert(THIS_FILE, 8396, out_summary);
 
 	csmemset(out_summary, 0, sizeof(*out_summary));
 	out_summary->material_count = materials.count;
 	out_summary->section_count = sections.count;
 
-	for (section_index = 0; section_index < sections.count; section_index++)
+	for (long section_index = 0; section_index < sections.count; section_index++)
 	{
 		render_section const *section = sections.get_element(section_index);
 
@@ -260,10 +266,122 @@ void render_geometry::report_summary(render_geometry_summary *out_summary) const
 		{
 			out_summary->valid_shadow_manifold_count++;
 		}
-		else if (TEST_MASK(section->flags, FLAG(_render_section_open_edges_bit) | FLAG(_render_section_open_shadow_manifold_bit)))
+		else if (TEST_FLAG(section->flags, _render_section_open_edges_bit) || TEST_FLAG(section->flags, _render_section_open_shadow_manifold_bit))
 		{
 			out_summary->invalid_shadow_manifold_count++;
 		}
+	}
+}
+
+/* no one calls this; the name is a guess */
+void render_geometry::report_edges_without_manifold_edge(long report_index) const
+{
+	for (long connected_edge_index = 0; connected_edge_index < geometry->edges.count; connected_edge_index++)
+	{
+		connected_edge_render_mapping const *edge_mapping = connected_edge_mappings.get_element(connected_edge_index);
+		connected_edge const *c_edge = geometry->edges.get_element(connected_edge_index);
+		bool has_manifold_edge = false;
+		bool shadow_casting = false;
+
+		for (long mapping_index = 0; mapping_index < edge_mapping->manifold_edge_references.count; mapping_index++)
+		{
+			render_manifold_edge_reference const *edge_reference = edge_mapping->manifold_edge_references.get_element(mapping_index);
+
+			if (edge_reference->edge_class == _render_manifold_edge_class_shadow)
+			{
+				has_manifold_edge = true;
+				break;
+			}
+		}
+
+		for (long index = 0; index < c_edge->adjacent_triangle_designators.count; index++)
+		{
+			long connected_triangle_designator = c_edge->adjacent_triangle_designators.element(index);
+			long connected_triangle_index = EDGE_TRIANGLE_DESIGNATOR_INDEX(connected_triangle_designator);
+			connected_triangle const *c_triangle = geometry->triangles.get_element(connected_triangle_index);
+			connected_triangle_render_mapping const *triangle_mapping = connected_triangle_mappings.get_element(connected_triangle_index);
+			render_section const *section = sections.get_element(c_triangle->section_index);
+			render_part const *part = section->parts.get_element(triangle_mapping->part_index);
+
+			if (geometry_part_type_is_shadow_casting(part->geometry_part_type))
+			{
+				shadow_casting = true;
+				break;
+			}
+		}
+
+		if (!has_manifold_edge && shadow_casting)
+		{
+			geometry->error_add_edge(report_index, error_state, connected_edge_index, global_real_argb_red);
+		}
+	}
+}
+
+/* no one calls this; the name is a guess */
+void render_geometry::report_section_manifold_edges(long report_index, long coplanar_report_index, long section_index) const
+{
+	render_section const *section = sections.get_element(section_index);
+
+	for (long edge_index = 0; edge_index < section->manifold_edges[_render_manifold_edge_class_shadow].count; edge_index++)
+	{
+		render_manifold_edge const *edge = section->manifold_edges[_render_manifold_edge_class_shadow].get_element(edge_index);
+		connected_edge const *c_edge = geometry->edges.get_element(edge->connected_edge_index);
+		long triangle_index1 = EDGE_TRIANGLE_DESIGNATOR_INDEX(edge->triangle_references[0].triangle_designator);
+		long triangle_index2 = EDGE_TRIANGLE_DESIGNATOR_INDEX(edge->triangle_references[1].triangle_designator);
+		render_triangle const *triangle1 = section->triangles.get_element(triangle_index1);
+		render_triangle const *triangle2 = section->triangles.get_element(triangle_index2);
+		bool coplanar = false;
+		real_argb_color const *color = NULL;
+
+		if (triangle1->subcluster_index == triangle2->subcluster_index)
+		{
+			long connected_triangle_index1 = CONNECTED_TRIANGLE_DESIGNATOR_INDEX(triangle1->connected_triangle_designator);
+			long connected_triangle_index2 = CONNECTED_TRIANGLE_DESIGNATOR_INDEX(triangle2->connected_triangle_designator);
+			connected_triangle const *c_triangle1 = geometry->triangles.get_element(connected_triangle_index1);
+			connected_triangle const *c_triangle2 = geometry->triangles.get_element(connected_triangle_index2);
+
+			if (c_triangle1->plane_designator != c_triangle2->plane_designator)
+			{
+				long triangle_edge1 = EDGE_TRIANGLE_DESIGNATOR_EDGE(edge->triangle_references[0].triangle_designator);
+				long triangle_edge2 = EDGE_TRIANGLE_DESIGNATOR_EDGE(edge->triangle_references[1].triangle_designator);
+
+				match_assert(THIS_FILE, 8509, triangle_edge1>=0 && triangle_edge1<k_edges_per_triangle_count);
+				match_assert(THIS_FILE, 8510, triangle_edge2>=0 && triangle_edge2<k_edges_per_triangle_count);
+
+				if (edge->triangle_references[0].part_index == edge->triangle_references[1].part_index)
+				{
+					if (edge->type == _render_manifold_edge_type_implicit)
+					{
+						color = global_real_argb_lightblue;
+					}
+					else if (edge->type == _render_manifold_edge_type_explicit)
+					{
+						color = global_real_argb_blue;
+					}
+					else
+					{
+						match_unreachable(THIS_FILE, 8524);
+					}
+				}
+				else
+				{
+					color = global_real_argb_magenta;
+				}
+			}
+			else
+			{
+				color = global_real_argb_lightblue;
+				coplanar = true;
+			}
+		}
+		else
+		{
+			color = global_real_argb_magenta;
+		}
+
+		match_assert(THIS_FILE, 8546, color);
+
+		geometry->error_add_edge(coplanar ? coplanar_report_index : report_index, error_state, edge->connected_edge_index, color);
 	}
 }
 
@@ -1380,7 +1498,7 @@ void render_geometry::prioritize_and_sort_compound_nodes(long section_group_inde
 
 					if (vertex->compound_node_index != NONE)
 					{
-						continue;
+						// has one already
 					}
 					else
 					{
@@ -1394,6 +1512,7 @@ void render_geometry::prioritize_and_sort_compound_nodes(long section_group_inde
 								break;
 							}
 						}
+
 						if (node_count == NONE)
 						{
 							node_count = NUMBEROF(vertex->node_indices);
@@ -3409,13 +3528,11 @@ void render_geometry::build_region_adjacency_shared_edge_section_sets(long regio
 
 void render_geometry::build_geometry_classifications()
 {
-	long first_section_index;
-
 	if (node_relative)
 	{
 		progress_new(c_string_resource(4909).c_str());
 
-		for (first_section_index = 0; first_section_index < sections.count; first_section_index++)
+		for (long first_section_index = 0; first_section_index < sections.count; first_section_index++)
 		{
 			render_section *section = sections.get_element(first_section_index);
 
@@ -3436,14 +3553,13 @@ void render_geometry::build_geometry_classifications()
 		visited_section_flags.resize_fill(BIT_VECTOR_SIZE_IN_LONGS(sections.count), 0);
 		long visited_section_count = 0;
 
-		for (first_section_index = 0; first_section_index < sections.count; first_section_index++)
+		for (long first_section_index = 0; first_section_index < sections.count; first_section_index++)
 		{
 			if (!visited_section_flags.bit_vector_test_flag(first_section_index))
 			{
 				array_template<long> section_queue;
 				long section_reference_index = 0;
 				unsigned long geometry_classification_flags = 0;
-				long geometry_classification;
 
 				section_queue.new_element() = first_section_index;
 				visited_section_flags.bit_vector_set_flag(first_section_index, true);
@@ -3461,7 +3577,7 @@ void render_geometry::build_geometry_classifications()
 					match_assert(THIS_FILE, 4663, visited_section_count<=sections.count);
 					match_assert(THIS_FILE, 4664, c_section->geometry_classification>=0 && c_section->geometry_classification<NUMBER_OF_GEOMETRY_CLASSIFICATIONS);
 
-					geometry_classification_flags |= FLAG(c_section->geometry_classification);
+					SET_FLAG(geometry_classification_flags, c_section->geometry_classification, true);
 
 					for (long index = 0; index < section->adjacent_section_indices.count; index++)
 					{
@@ -3476,7 +3592,7 @@ void render_geometry::build_geometry_classifications()
 					}
 				}
 
-				geometry_classification = NONE;
+				long geometry_classification = NONE;
 
 				if (TEST_FLAG(geometry_classification_flags, _geometry_classification_skinned))
 				{
@@ -3509,7 +3625,7 @@ void render_geometry::build_geometry_classifications()
 	{
 		progress_new(c_string_resource(4909).c_str());
 
-		for (first_section_index = 0; first_section_index < sections.count; first_section_index++)
+		for (long first_section_index = 0; first_section_index < sections.count; first_section_index++)
 		{
 			render_section *section = sections.get_element(first_section_index);
 
@@ -3544,16 +3660,17 @@ void render_geometry::clean_shadow_manifolds()
 			{
 				// the sections that are connected with this one
 				array_template<long> section_queue;
-				long next_index = 0;
+				long section_reference_index = 0;
 				bool valid_shadow_manifold = true;
+				bool has_valid_shadow_manifold = false; // never read, also in the original
 
 				section_queue.new_element() = first_section_index;
 				visited_section_flags.bit_vector_set_flag(first_section_index, true);
 				visited_section_count++;
 
-				while (next_index < section_queue.count)
+				while (section_reference_index < section_queue.count)
 				{
-					long section_index = section_queue.element(next_index++);
+					long section_index = section_queue.element(section_reference_index++);
 					render_section const *section = sections.get_element(section_index);
 					connected_section const *c_section = geometry->sections.get_element(section_index);
 
@@ -3565,6 +3682,10 @@ void render_geometry::clean_shadow_manifolds()
 					if (!TEST_FLAG(section->flags, _render_section_valid_shadow_manifold_bit))
 					{
 						valid_shadow_manifold = false;
+					}
+					else
+					{
+						has_valid_shadow_manifold = true;
 					}
 
 					for (long index = 0; index < section->adjacent_shadow_casting_section_indices.count; index++)
@@ -3582,9 +3703,9 @@ void render_geometry::clean_shadow_manifolds()
 
 				if (!valid_shadow_manifold)
 				{
-					for (long index = 0; index < section_queue.count; index++)
+					for (section_reference_index = 0; section_reference_index < section_queue.count; section_reference_index++)
 					{
-						long section_index = section_queue.element(index);
+						long section_index = section_queue.element(section_reference_index);
 						render_section *section = sections.get_element(section_index);
 
 						if (TEST_FLAG(section->flags, _render_section_valid_shadow_manifold_bit))
@@ -3600,7 +3721,9 @@ void render_geometry::clean_shadow_manifolds()
 				{
 					if (section_shadow_manifold_is_closed(first_section_index))
 					{
-						SET_FLAG(sections.element(first_section_index).flags, _render_section_invalid_shadow_manifold_bit, true);
+						render_section *section = sections.get_element(first_section_index);
+
+						SET_FLAG(section->flags, _render_section_closed_shadow_manifold_bit, true);
 					}
 				}
 			}
@@ -3651,12 +3774,12 @@ void render_geometry::clean_section_shadow_manifold(long section_index)
 		{
 			switch (part->geometry_part_type)
 			{
-			case _geometry_part_type_opaque_shadow_only:
-				delete_shadow_only_part(section_index, part_index);
-				break;
-
 			case _geometry_part_type_opaque_shadow_casting:
 				part->geometry_part_type = _geometry_part_type_opaque_non_shadowing;
+				break;
+
+			case _geometry_part_type_opaque_shadow_only:
+				delete_shadow_only_part(section_index, part_index);
 				break;
 
 			default:
@@ -3714,21 +3837,18 @@ bool render_geometry::section_shadow_manifold_is_closed(long section_index)
 {
 	render_section const *section = sections.get_element(section_index);
 	bool closed = true;
-	long part_index;
-	long triangle_index;
-	long edge;
 
-	for (part_index = 0; closed && part_index < section->parts.count; part_index++)
+	for (long part_index = 0; closed && part_index < section->parts.count; part_index++)
 	{
 		render_part const *part = section->parts.get_element(part_index);
 
 		if (geometry_part_type_is_shadow_casting(part->geometry_part_type))
 		{
-			for (triangle_index = 0; closed && triangle_index < part->triangles.count; triangle_index++)
+			for (long triangle_index = 0; closed && triangle_index < part->triangles.count; triangle_index++)
 			{
 				render_triangle const *triangle = part->triangles.get_element(triangle_index);
 
-				for (edge = 0; closed && edge < k_edges_per_triangle_count; edge++)
+				for (long edge = 0; closed && edge < k_edges_per_triangle_count; edge++)
 				{
 					if (triangle->manifold_edge_designators[_render_manifold_edge_class_shadow][edge] == NONE)
 					{
@@ -3744,21 +3864,17 @@ bool render_geometry::section_shadow_manifold_is_closed(long section_index)
 
 void render_geometry::build_connected_edge_mappings()
 {
-	long section_index;
-	long edge_class;
-	long edge_index;
-
 	progress_new(c_string_resource(4911).c_str());
 
-	for (section_index = 0; section_index < sections.count; section_index++)
+	for (long section_index = 0; section_index < sections.count; section_index++)
 	{
 		render_section *section = sections.get_element(section_index);
 
 		progress_update(section_index, sections.count);
 
-		for (edge_class = 0; edge_class < NUMBER_OF_RENDER_MANIFOLD_EDGE_CLASSES; edge_class++)
+		for (long edge_class = 0; edge_class < NUMBER_OF_RENDER_MANIFOLD_EDGE_CLASSES; edge_class++)
 		{
-			for (edge_index = 0; edge_index < section->manifold_edges[edge_class].count; edge_index++)
+			for (long edge_index = 0; edge_index < section->manifold_edges[edge_class].count; edge_index++)
 			{
 				render_manifold_edge *edge = section->manifold_edges[edge_class].get_element(edge_index);
 				connected_edge_render_mapping *edge_mapping = connected_edge_mappings.get_element(edge->connected_edge_index);
@@ -3836,13 +3952,12 @@ void render_geometry::clean_region_adjacencies()
 	{
 		array_template<long> forward_map_table;
 		long new_region_adjacency_count = 0;
-		long region_adjacency_index;
 
 		forward_map_table.resize_fill(region_adjacencies.count, NONE);
 
 		progress_new(c_string_resource(4912).c_str());
 
-		for (region_adjacency_index = 0; region_adjacency_index < region_adjacencies.count; region_adjacency_index++)
+		for (long region_adjacency_index = 0; region_adjacency_index < region_adjacencies.count; region_adjacency_index++)
 		{
 			render_region_adjacency *region_adjacency = region_adjacencies.get_element(region_adjacency_index);
 
@@ -3912,9 +4027,11 @@ void render_geometry::clean_region_adjacencies()
 		{
 			progress_new(c_string_resource(4913).c_str());
 
-			for (region_adjacency_index = region_adjacencies.count - 1; region_adjacency_index >= 0; region_adjacency_index--)
+			for (long region_adjacency_index = region_adjacencies.count - 1; region_adjacency_index >= 0; region_adjacency_index--)
 			{
-				if (forward_map_table.element(region_adjacency_index) == NONE)
+				long new_region_adjacency_index = forward_map_table.element(region_adjacency_index);
+
+				if (new_region_adjacency_index == NONE)
 				{
 					region_adjacencies.delete_element(region_adjacency_index);
 				}
@@ -3966,16 +4083,244 @@ void render_geometry::skip_shared_edge_groups()
 	status_update(_render_geometry_status_built_shared_edge_groups_bit, true);
 }
 
+/* empty but for a count of zero; name and arguments are guesses */
+long render_geometry::add_shared_edge_groups(long section_index, long region_adjacency_index, long shared_edge_section_set_index, long section_reference_index)
+{
+	long shared_edge_group_count = 0;
+
+	return shared_edge_group_count;
+}
+
+/* no one calls this; the name is a guess */
+static bool const split_open_edge_groups = true;   // the original has a constant here and its opposite in merge_open_edge_groups
+
+void render_geometry::build_shared_edge_groups()
+{
+	if (split_open_edge_groups)
+	{
+		progress_new(c_string_resource(4917).c_str());
+
+		for (long region_adjacency_index = 0; region_adjacency_index < region_adjacencies.count; region_adjacency_index++)
+		{
+			render_region_adjacency *region_adjacency = region_adjacencies.get_element(region_adjacency_index);
+			array_template<render_shared_edge_reference> forward_shared_edge_references;
+			array_template<render_shared_edge_reference> backward_shared_edge_references;
+
+			progress_update(region_adjacency_index, region_adjacencies.count);
+
+			{
+				render_section *section = sections.get_element(region_adjacency->lower_region_index);
+				long index;
+				long found_index = NONE;
+
+				for (index = 0; index < section->forward_shared_edge_groups.count; index++)
+				{
+					render_shared_edge_group *shared_edge_group = section->forward_shared_edge_groups.get_element(index);
+
+					if (shared_edge_group->region_adjacency_index == region_adjacency_index)
+					{
+						match_assert(THIS_FILE, 5508, found_index==NONE);
+						found_index = index;
+					}
+				}
+
+				match_assert(THIS_FILE, 5513, found_index!=NONE);
+
+				split_shared_edge_group_by_subcluster(&section->forward_shared_edge_groups, found_index, 0, &region_adjacency->shared_edges, &forward_shared_edge_references);
+			}
+
+			{
+				render_section *section = sections.get_element(region_adjacency->upper_region_index);
+				long index;
+				long found_index = NONE;
+
+				for (index = 0; index < section->backward_shared_edge_groups.count; index++)
+				{
+					render_shared_edge_group *shared_edge_group = section->backward_shared_edge_groups.get_element(index);
+
+					if (shared_edge_group->region_adjacency_index == region_adjacency_index)
+					{
+						match_assert(THIS_FILE, 5536, found_index==NONE);
+						found_index = index;
+					}
+				}
+
+				match_assert(THIS_FILE, 5541, found_index!=NONE);
+
+				split_shared_edge_group_by_subcluster(&section->backward_shared_edge_groups, found_index, 1, &region_adjacency->shared_edges, &backward_shared_edge_references);
+			}
+
+			array_template<long> shared_edge_to_forward_shared_edge_map_table;
+			array_template<long> shared_edge_to_backward_shared_edge_map_table;
+			long shared_edge_index;
+
+			shared_edge_to_forward_shared_edge_map_table.resize_fill(region_adjacency->shared_edges.count, NONE);
+			shared_edge_to_backward_shared_edge_map_table.resize_fill(region_adjacency->shared_edges.count, NONE);
+
+			for (shared_edge_index = 0; shared_edge_index < region_adjacency->shared_edges.count; shared_edge_index++)
+			{
+				render_shared_edge_reference *forward_shared_edge_reference = forward_shared_edge_references.get_element(shared_edge_index);
+				render_shared_edge_reference *backward_shared_edge_reference = backward_shared_edge_references.get_element(shared_edge_index);
+
+				shared_edge_to_forward_shared_edge_map_table.element(forward_shared_edge_reference->shared_edge_index) = shared_edge_index;
+				shared_edge_to_backward_shared_edge_map_table.element(backward_shared_edge_reference->shared_edge_index) = shared_edge_index;
+			}
+
+			for (shared_edge_index = 0; shared_edge_index < region_adjacency->shared_edges.count; shared_edge_index++)
+			{
+				render_shared_edge *shared_edge = region_adjacency->shared_edges.get_element(shared_edge_index);
+				long forward_shared_edge_index = shared_edge_to_forward_shared_edge_map_table.element(shared_edge_index);
+				long backward_shared_edge_index = shared_edge_to_backward_shared_edge_map_table.element(shared_edge_index);
+
+				shared_edge->backward_shared_edge_index = backward_shared_edge_index + region_adjacency->first_backward_shared_edge_index;
+				shared_edge->forward_shared_edge_index = forward_shared_edge_index + region_adjacency->first_forward_shared_edge_index;
+			}
+		}
+
+		progress_done();
+
+		progress_new(c_string_resource(4918).c_str());
+
+		for (long section_index = 0; section_index < sections.count; section_index++)
+		{
+			render_section *section = sections.get_element(section_index);
+
+			if (section->open_edges.count > 0)
+			{
+				array_template<render_shared_edge_reference> shared_edge_references;
+				render_shared_edge_group *shared_edge_group = section->open_edge_groups.get_new_element();
+
+				progress_update(section_index, sections.count);
+
+				shared_edge_group->region_adjacency_index = NONE;
+				shared_edge_group->shared_edge_section_set_index = NONE;
+				shared_edge_group->section_reference_index = NONE;
+				shared_edge_group->subcluster_index = NONE;
+				shared_edge_group->first_shared_edge_offset = section->forward_shared_edge_count;
+
+				split_shared_edge_group_by_subcluster(&section->open_edge_groups, 0, 0, &section->open_edges, &shared_edge_references);
+			}
+		}
+
+		progress_done();
+
+		progress_new(c_string_resource(4919).c_str());
+
+		for (long section_index = 0; section_index < sections.count; section_index++)
+		{
+			render_section *section = sections.get_element(section_index);
+
+			progress_update(section_index, sections.count);
+
+			section->forward_shared_edge_groups.sort(compare_shared_edge_groups_by_region_adjacency_and_subcluster, this);
+			section->backward_shared_edge_groups.sort(compare_shared_edge_groups_by_region_adjacency_and_subcluster, this);
+		}
+
+		progress_done();
+	}
+}
+
+/* only build_shared_edge_groups calls this; the name is a guess */
+void render_geometry::split_shared_edge_group_by_subcluster(array_template<render_shared_edge_group> *shared_edge_groups, long shared_edge_group_index, long triangle_reference_index, array_template<render_shared_edge> const *shared_edges, array_template<render_shared_edge_reference> *out_shared_edge_references)
+{
+	match_assert(THIS_FILE, 5652, shared_edge_groups);
+	match_assert(THIS_FILE, 5653, shared_edges);
+	match_assert(THIS_FILE, 5654, out_shared_edge_references && out_shared_edge_references->count==0);
+
+	out_shared_edge_references->resize_fill(shared_edges->count, NONE);
+
+	for (long shared_edge_index = 0; shared_edge_index < shared_edges->count; shared_edge_index++)
+	{
+		render_shared_edge_reference *shared_edge_reference = out_shared_edge_references->get_element(shared_edge_index);
+		render_shared_edge const *shared_edge = shared_edges->get_element(shared_edge_index);
+		render_triangle_reference const *triangle_reference = shared_edge->adjacent_triangle_references.get_element(triangle_reference_index);
+		render_triangle const *triangle = get_triangle_from_triangle_reference_const(triangle_reference);
+
+		shared_edge_reference->subcluster_index = triangle->subcluster_index;
+		shared_edge_reference->shared_edge_index = shared_edge_index;
+	}
+
+	out_shared_edge_references->sort(compare_shared_edge_references_by_subcluster_and_index, this);
+
+	render_shared_edge_group *current_shared_edge_group = NULL;
+
+	for (long index = 0; index < shared_edges->count; index++)
+	{
+		render_shared_edge_reference const *shared_edge_reference = out_shared_edge_references->get_element(index);
+		render_shared_edge const *shared_edge = shared_edges->get_element(shared_edge_reference->shared_edge_index);
+		long shared_edge_index = shared_edge_reference->shared_edge_index;
+		long subcluster_index = shared_edge_reference->subcluster_index;
+
+		if (!current_shared_edge_group)
+		{
+			current_shared_edge_group = shared_edge_groups->get_element(shared_edge_group_index);
+			current_shared_edge_group->subcluster_index = subcluster_index;
+		}
+
+		if (subcluster_index != current_shared_edge_group->subcluster_index)
+		{
+			render_shared_edge_group *new_shared_edge_group = shared_edge_groups->get_new_element();
+			render_shared_edge_group const *shared_edge_group = shared_edge_groups->get_element(shared_edge_group_index);
+
+			new_shared_edge_group->region_adjacency_index = shared_edge_group->region_adjacency_index;
+			new_shared_edge_group->shared_edge_section_set_index = shared_edge_group->shared_edge_section_set_index;
+			new_shared_edge_group->section_reference_index = shared_edge_group->section_reference_index;
+			new_shared_edge_group->subcluster_index = subcluster_index;
+			new_shared_edge_group->first_shared_edge_offset = index + shared_edge_group->first_shared_edge_offset;
+
+			current_shared_edge_group = new_shared_edge_group;
+		}
+
+		current_shared_edge_group->shared_edge_indices.new_element() = shared_edge_index;
+	}
+}
+
+/* no one calls this, and it does nothing; the name is a guess */
+void render_geometry::merge_open_edge_groups()
+{
+	if (!split_open_edge_groups)
+	{
+		progress_new(c_string_resource(4920).c_str());
+
+		for (long section_index = 0; section_index < sections.count; section_index++)
+		{
+			render_section *section = sections.get_element(section_index);
+			long shared_edge_offset = section->forward_shared_edge_count;
+
+			progress_update(section_index, sections.count);
+
+			for (long open_edge_group_index = 0; open_edge_group_index < section->open_edge_groups.count; open_edge_group_index++)
+			{
+				render_shared_edge_group *open_edge_group = section->open_edge_groups.get_element(open_edge_group_index);
+				render_shared_edge_group *shared_edge_group = section->forward_shared_edge_groups.get_new_element();
+
+				shared_edge_group->region_adjacency_index = open_edge_group->region_adjacency_index;
+				shared_edge_group->shared_edge_section_set_index = open_edge_group->shared_edge_section_set_index;
+				shared_edge_group->section_reference_index = open_edge_group->section_reference_index;
+				shared_edge_group->subcluster_index = open_edge_group->subcluster_index;
+				shared_edge_group->first_shared_edge_offset = shared_edge_offset;
+				shared_edge_group->shared_edge_indices.copy_from(&open_edge_group->shared_edge_indices);
+
+				shared_edge_offset += open_edge_group->shared_edge_indices.count;
+			}
+
+			section->forward_shared_edge_count += section->open_edges.count;
+			match_assert(THIS_FILE, 5754, section->forward_shared_edge_count==shared_edge_offset);
+
+			section->open_edge_groups.clear();
+		}
+
+		progress_done();
+	}
+}
+
 void render_geometry::merge_section_geometry()
 {
-	long section_index;
-
 	progress_new(c_string_resource(4921).c_str());
 
-	for (section_index = 0; section_index < sections.count; section_index++)
+	for (long section_index = 0; section_index < sections.count; section_index++)
 	{
 		render_section *section = sections.get_element(section_index);
-		long part_index;
 
 		progress_update(section_index, sections.count);
 
@@ -3986,11 +4331,10 @@ void render_geometry::merge_section_geometry()
 		section->opaque_vertex_count = 0;
 		section->opaque_part_count = 0;
 
-		for (part_index = 0; part_index < section->parts.count; part_index++)
+		for (long part_index = 0; part_index < section->parts.count; part_index++)
 		{
 			render_part *part = section->parts.get_element(part_index);
 			connected_material const *c_material = geometry->materials.get_element(part->connected_material_index);
-			long index;
 
 			match_assert(THIS_FILE, 5793, part->section_first_vertex_index!=NONE);
 			match_assert(THIS_FILE, 5794, part->section_first_triangle_index!=NONE);
@@ -4002,9 +4346,11 @@ void render_geometry::merge_section_geometry()
 				section->shadow_casting_triangle_count += part->triangle_count;
 				section->shadow_casting_part_count++;
 
-				for (index = 0; index < part->triangles.count; index++)
+				for (long index = 0; index < part->triangles.count; index++)
 				{
-					if (part->triangles.element(index).rigid_node_index != NONE)
+					render_triangle const *triangle = part->triangles.get_element(index);
+
+					if (triangle->rigid_node_index != NONE)
 					{
 						section->shadow_casting_rigid_triangle_count++;
 					}
@@ -4017,7 +4363,7 @@ void render_geometry::merge_section_geometry()
 				section->opaque_part_count++;
 			}
 
-			for (index = 0; index < part->indices.count; index++)
+			for (long index = 0; index < part->indices.count; index++)
 			{
 				long strip_index = part->indices.element(index);
 				long triangle_designator = NONE;
@@ -4035,7 +4381,7 @@ void render_geometry::merge_section_geometry()
 				}
 			}
 
-			for (index = 0; index < part->triangles.count; index++)
+			for (long index = 0; index < part->triangles.count; index++)
 			{
 				render_triangle *triangle = part->triangles.get_element(index);
 
@@ -4052,14 +4398,20 @@ void render_geometry::merge_section_geometry()
 
 			part->vertex_info.max_nodes_per_vertex = 0;
 
-			for (index = 0; index < part->vertices.count; index++)
+			for (long index = 0; index < part->vertices.count; index++)
 			{
 				render_vertex const *vertex = part->vertices.get_element(index);
-				long node_number;
 
-				for (node_number = 0; node_number < MAXIMUM_NODE_INDICES_PER_RENDER_VERTEX && vertex->node_indices[node_number] != NONE; node_number++)
+				for (long node_number = 0; node_number < MAXIMUM_NODE_INDICES_PER_RENDER_VERTEX; node_number++)
 				{
-					part->vertex_info.max_nodes_per_vertex = MAX(node_number + 1, part->vertex_info.max_nodes_per_vertex);
+					if (vertex->node_indices[node_number] != NONE)
+					{
+						part->vertex_info.max_nodes_per_vertex = MAX(node_number + 1, part->vertex_info.max_nodes_per_vertex);
+					}
+					else
+					{
+						break;
+					}
 				}
 			}
 
@@ -4091,15 +4443,9 @@ void render_geometry::merge_section_geometry()
 
 void render_geometry::remap_everything()
 {
-	long connected_vertex_index;
-	long connected_triangle_index;
-	long section_index;
-	long region_adjacency_index;
-	long open_edge_section_index;
-
 	progress_new(c_string_resource(4922).c_str());
 
-	for (connected_vertex_index = 0; connected_vertex_index < geometry->vertices.count; connected_vertex_index++)
+	for (long connected_vertex_index = 0; connected_vertex_index < geometry->vertices.count; connected_vertex_index++)
 	{
 		connected_vertex_render_mapping *vertex_mapping = connected_vertex_mappings.get_element(connected_vertex_index);
 
@@ -4127,7 +4473,7 @@ void render_geometry::remap_everything()
 
 	progress_new(c_string_resource(4923).c_str());
 
-	for (connected_triangle_index = 0; connected_triangle_index < geometry->triangles.count; connected_triangle_index++)
+	for (long connected_triangle_index = 0; connected_triangle_index < geometry->triangles.count; connected_triangle_index++)
 	{
 		connected_triangle_render_mapping *triangle_mapping = connected_triangle_mappings.get_element(connected_triangle_index);
 
@@ -4155,18 +4501,15 @@ void render_geometry::remap_everything()
 
 	progress_new(c_string_resource(4924).c_str());
 
-	for (section_index = 0; section_index < sections.count; section_index++)
+	for (long section_index = 0; section_index < sections.count; section_index++)
 	{
 		render_section *section = sections.get_element(section_index);
-		long edge_class;
 
 		progress_update(section_index, sections.count);
 
-		for (edge_class = 0; edge_class < NUMBER_OF_RENDER_MANIFOLD_EDGE_CLASSES; edge_class++)
+		for (long edge_class = 0; edge_class < NUMBER_OF_RENDER_MANIFOLD_EDGE_CLASSES; edge_class++)
 		{
-			long edge_index;
-
-			for (edge_index = 0; edge_index < section->manifold_edges[edge_class].count; edge_index++)
+			for (long edge_index = 0; edge_index < section->manifold_edges[edge_class].count; edge_index++)
 			{
 				render_manifold_edge *edge = section->manifold_edges[edge_class].get_element(edge_index);
 				render_part const *part1 = section->parts.get_element(edge->triangle_references[0].part_index);
@@ -4182,19 +4525,17 @@ void render_geometry::remap_everything()
 
 	progress_new(c_string_resource(4925).c_str());
 
-	for (region_adjacency_index = 0; region_adjacency_index < region_adjacencies.count; region_adjacency_index++)
+	for (long region_adjacency_index = 0; region_adjacency_index < region_adjacencies.count; region_adjacency_index++)
 	{
 		render_region_adjacency *region_adjacency = region_adjacencies.get_element(region_adjacency_index);
-		long shared_edge_index;
 
 		progress_update(region_adjacency_index, region_adjacencies.count);
 
-		for (shared_edge_index = 0; shared_edge_index < region_adjacency->shared_edges.count; shared_edge_index++)
+		for (long shared_edge_index = 0; shared_edge_index < region_adjacency->shared_edges.count; shared_edge_index++)
 		{
 			render_shared_edge *shared_edge = region_adjacency->shared_edges.get_element(shared_edge_index);
-			long i;
 
-			for (i = 0; i < shared_edge->adjacent_triangle_references.count; i++)
+			for (long i = 0; i < shared_edge->adjacent_triangle_references.count; i++)
 			{
 				render_triangle_reference *triangle_reference = shared_edge->adjacent_triangle_references.get_element(i);
 				connected_triangle const *c_triangle = geometry->triangles.get_element(triangle_reference->connected_triangle_index);
@@ -4210,14 +4551,13 @@ void render_geometry::remap_everything()
 
 	progress_new(c_string_resource(4926).c_str());
 
-	for (open_edge_section_index = 0; open_edge_section_index < sections.count; open_edge_section_index++)
+	for (long section_index = 0; section_index < sections.count; section_index++)
 	{
-		render_section *section = sections.get_element(open_edge_section_index);
-		long open_edge_index;
+		render_section *section = sections.get_element(section_index);
 
-		progress_update(open_edge_section_index, sections.count);
+		progress_update(section_index, sections.count);
 
-		for (open_edge_index = 0; open_edge_index < section->open_edges.count; open_edge_index++)
+		for (long open_edge_index = 0; open_edge_index < section->open_edges.count; open_edge_index++)
 		{
 			render_shared_edge *open_edge = section->open_edges.get_element(open_edge_index);
 			render_triangle_reference *triangle_reference = open_edge->adjacent_triangle_references.get_element(0);
@@ -4238,14 +4578,11 @@ void render_geometry::build_points()
 {
 	if (has_points)
 	{
-		long section_index;
-
 		progress_new(c_string_resource(4927).c_str());
 
-		for (section_index = 0; section_index < sections.count; section_index++)
+		for (long section_index = 0; section_index < sections.count; section_index++)
 		{
 			render_section *section = sections.get_element(section_index);
-			long index;
 
 			progress_update(section_index, sections.count);
 
@@ -4253,23 +4590,24 @@ void render_geometry::build_points()
 				array_template<long> inverse_map_table;
 				array_template<long> forward_map_table;
 				array_template<long> temp_connected_point_indices;
-				render_point *current_point;
 
 				section->opaque_point_count = 0;
 				temp_connected_point_indices.resize_fill(section->vertices.count, NONE);
 
-				for (index = 0; index < section->vertices.count; index++)
+				for (long index = 0; index < section->vertices.count; index++)
 				{
 					render_vertex const *vertex = section->vertices.get_element(index);
-					connected_vertex const *c_vertex = geometry->vertices.get_element(vertex->connected_vertex_designator & CONNECTED_VERTEX_DESIGNATOR_INDEX_MASK);
+					long connected_vertex_index = CONNECTED_VERTEX_DESIGNATOR_INDEX(vertex->connected_vertex_designator);
+					connected_vertex const *c_vertex = geometry->vertices.get_element(connected_vertex_index);
 
 					temp_connected_point_indices.element(index) = c_vertex->point_index;
 				}
 
 				temp_connected_point_indices.map_sort(compare_long_indices, this, &inverse_map_table, &forward_map_table);
-				current_point = NULL;
 
-				for (index = 0; index < section->vertices.count; index++)
+				render_point *current_point = NULL;
+
+				for (long index = 0; index < section->vertices.count; index++)
 				{
 					long connected_point_index = temp_connected_point_indices.element(index);
 					long vertex_index = inverse_map_table.element(index);
@@ -4290,7 +4628,8 @@ void render_geometry::build_points()
 
 					if (!current_point->opaque)
 					{
-						connected_vertex_render_mapping const *vertex_mapping = connected_vertex_mappings.get_element(vertex->connected_vertex_designator & CONNECTED_VERTEX_DESIGNATOR_INDEX_MASK);
+						long connected_vertex_index = CONNECTED_VERTEX_DESIGNATOR_INDEX(vertex->connected_vertex_designator);
+						connected_vertex_render_mapping const *vertex_mapping = connected_vertex_mappings.get_element(connected_vertex_index);
 						render_part const *part = section->parts.get_element(vertex_mapping->part_index);
 
 						if (geometry_part_type_is_opaque(part->geometry_part_type))
@@ -4302,10 +4641,11 @@ void render_geometry::build_points()
 
 				if (has_skinning)
 				{
-					for (index = 0; index < section->points.count; index++)
+					for (long index = 0; index < section->points.count; index++)
 					{
 						render_point *point = section->points.get_element(index);
-						render_vertex const *vertex = section->vertices.get_element(point->vertex_indices.element(0));
+						long vertex_index = point->vertex_indices.element(0);
+						render_vertex const *vertex = section->vertices.get_element(vertex_index);
 
 						if (vertex->compound_node_index != NONE)
 						{
@@ -4336,7 +4676,7 @@ void render_geometry::build_points()
 					}
 				}
 
-				for (index = 0; index < section->points.count; index++)
+				for (long index = 0; index < section->points.count; index++)
 				{
 					render_point *point = section->points.get_element(index);
 
@@ -4354,14 +4694,14 @@ void render_geometry::build_points()
 
 				section->opaque_point_count = section->points.count;
 
-				for (index = 0; index < section->points.count; index++)
+				for (long index = 0; index < section->points.count; index++)
 				{
 					render_point const *point = section->points.get_element(index);
-					long vertex_number;
 
-					for (vertex_number = 0; vertex_number < point->vertex_indices.count; vertex_number++)
+					for (long vertex_number = 0; vertex_number < point->vertex_indices.count; vertex_number++)
 					{
-						render_vertex *vertex = section->vertices.get_element(point->vertex_indices.element(vertex_number));
+						long vertex_index = point->vertex_indices.element(vertex_number);
+						render_vertex *vertex = section->vertices.get_element(vertex_index);
 
 						match_assert(THIS_FILE, 6250, vertex->section_point_index==NONE);
 						vertex->section_point_index = index;
@@ -4376,9 +4716,8 @@ void render_geometry::build_points()
 				if (optimizations.sort_points_by_node)
 				{
 					render_rigid_point_group *rigid_point_group = NULL;
-					long point_index;
 
-					for (point_index = 0; point_index < section->opaque_point_count; point_index++)
+					for (long point_index = 0; point_index < section->opaque_point_count; point_index++)
 					{
 						render_point const *point = section->points.get_element(point_index);
 
@@ -4442,7 +4781,7 @@ void render_geometry::build_rigid_plane_groups()
 				{
 					render_rigid_plane_group *new_rigid_plane_group = section->rigid_plane_groups.get_new_element();
 
-					new_rigid_plane_group->first_triangle_index = part->section_first_triangle_index + triangle_index;
+					new_rigid_plane_group->first_triangle_index = triangle_index + part->section_first_triangle_index;
 					new_rigid_plane_group->triangle_count = 0;
 					new_rigid_plane_group->rigid_node_index = triangle->rigid_node_index;
 					new_rigid_plane_group->part_index = part_index;
@@ -4463,15 +4802,25 @@ void render_geometry::build_dsq_info()
 {
 	if (has_dsq_info)
 	{
-		long section_index;
+		progress_new(c_string_resource(4929).c_str());
 
-		progress_new(L"building dsq info");
-
-		for (section_index = 0; section_index < sections.count; section_index++)
+		for (long section_index = 0; section_index < sections.count; section_index++)
 		{
 			render_section *section = sections.get_element(section_index);
 
 			progress_update(section_index, sections.count);
+
+			/* switched off with a constant, also in the original */
+			if (TEST_FLAG(section->flags, _render_section_valid_shadow_manifold_bit) &&
+				TEST_FLAG(section->flags, _render_section_closed_shadow_manifold_bit) &&
+				section->shadow_casting_part_count > 0 &&
+				false &&
+				(section->geometry_classification == _geometry_classification_rigid || section->geometry_classification == _geometry_classification_rigid_boned))
+			{
+				build_section_dsq_vertices(section_index);
+				build_section_dsq_strip_and_silhouette_quads(section_index);
+				section->dsq_info.valid = true;
+			}
 		}
 
 		progress_done();
@@ -4480,15 +4829,260 @@ void render_geometry::build_dsq_info()
 	status_update(_render_geometry_status_built_dsq_info_bit, has_dsq_info);
 }
 
+/* degenerate stencil quads: every point has a vertex for each plane that meets in it; the name is a guess */
+void render_geometry::build_section_dsq_vertices(long section_index)
+{
+	render_section *section = sections.get_element(section_index);
+	render_dsq_info *dsq_info = &section->dsq_info;
+
+	dsq_info->dsq_points.resize_fill(section->points.count, NONE);
+	dsq_info->dsq_triangles.resize_fill(section->shadow_casting_triangle_count, NONE);
+
+	match_assert(THIS_FILE, 6412, dsq_info->dsq_vertices.count==0);
+
+	dsq_info->dsq_strip_triangle_count = 0;
+
+	for (long triangle_index = 0; triangle_index < section->shadow_casting_triangle_count; triangle_index++)
+	{
+		render_triangle const *triangle = section->triangles.get_element(triangle_index);
+		long connected_triangle_index = CONNECTED_TRIANGLE_DESIGNATOR_INDEX(triangle->connected_triangle_designator);
+		bool backfacing = CONNECTED_TRIANGLE_DESIGNATOR_BACKFACING(triangle->connected_triangle_designator);
+		connected_triangle const *c_triangle = geometry->triangles.get_element(connected_triangle_index);
+		long plane_index = TRIANGLE_PLANE_DESIGNATOR_INDEX(c_triangle->plane_designator);
+		bool plane_reversed = TRIANGLE_PLANE_DESIGNATOR_REVERSED(c_triangle->plane_designator);
+		long plane_designator = TRIANGLE_PLANE_DESIGNATOR(plane_index, plane_reversed != backfacing);
+		render_dsq_triangle *dsq_triangle = dsq_info->dsq_triangles.get_element(triangle_index);
+
+		for (long triangle_vertex = 0; triangle_vertex < k_vertices_per_triangle_count; triangle_vertex++)
+		{
+			render_vertex const *vertex = section->vertices.get_element(triangle->vertex_indices[triangle_vertex]);
+			long connected_vertex_index = CONNECTED_VERTEX_DESIGNATOR_INDEX(vertex->connected_vertex_designator);
+			connected_vertex const *c_vertex = geometry->vertices.get_element(connected_vertex_index);
+			render_dsq_point *dsq_point = dsq_info->dsq_points.get_element(vertex->section_point_index);
+			bool found = false;
+
+			for (long index = 0; index < dsq_point->vertex_indices.count; index++)
+			{
+				long dsq_vertex_index = dsq_point->vertex_indices.element(index);
+				render_dsq_vertex *dsq_vertex = dsq_info->dsq_vertices.get_element(dsq_vertex_index);
+
+				match_assert(THIS_FILE, 6442, dsq_vertex->connected_point_index==c_vertex->point_index);
+
+				if (dsq_vertex->plane_designator == plane_designator)
+				{
+					dsq_triangle->vertex_indices[triangle_vertex] = dsq_vertex_index;
+					found = true;
+					break;
+				}
+			}
+
+			if (!found)
+			{
+				long dsq_vertex_index = dsq_info->dsq_vertices.new_element_index();
+				render_dsq_vertex *dsq_vertex = dsq_info->dsq_vertices.get_element(dsq_vertex_index);
+
+				dsq_vertex->plane_designator = plane_designator;
+				dsq_vertex->connected_point_index = c_vertex->point_index;
+				dsq_vertex->section_point_index = vertex->section_point_index;
+				dsq_triangle->vertex_indices[triangle_vertex] = dsq_vertex_index;
+				dsq_point->vertex_indices.new_element() = dsq_vertex_index;
+			}
+		}
+	}
+}
+
+/* the name is a guess */
+void render_geometry::build_section_dsq_strip_and_silhouette_quads(long section_index)
+{
+	render_section *section = sections.get_element(section_index);
+	render_dsq_info *dsq_info = &section->dsq_info;
+	array_template<unsigned long> dsq_edge_flags;
+
+	dsq_edge_flags.resize_fill(BIT_VECTOR_SIZE_IN_LONGS(section->manifold_edges[_render_manifold_edge_class_shadow].count), 0);
+
+	render_dsq_triangle const *last_dsq_triangle = NULL;
+	long last_triangle_vertex = NONE;
+	long last_triangle_reversed = NONE;
+	bool last_triangle_odd = false;
+	long last_plane_designator = NONE;
+	long last_connected_point_indices[k_vertices_per_triangle_count];
+
+	last_connected_point_indices[0] = NONE;
+	last_connected_point_indices[1] = NONE;
+	last_connected_point_indices[2] = NONE;
+
+	match_assert(THIS_FILE, 6493, section->shadow_casting_triangle_count==dsq_info->dsq_triangles.count);
+
+	for (long triangle_index = 0; triangle_index < section->shadow_casting_triangle_count; triangle_index++)
+	{
+		render_triangle const *triangle = section->triangles.get_element(triangle_index);
+		long connected_triangle_index = CONNECTED_TRIANGLE_DESIGNATOR_INDEX(triangle->connected_triangle_designator);
+		bool backfacing = CONNECTED_TRIANGLE_DESIGNATOR_BACKFACING(triangle->connected_triangle_designator);
+		connected_triangle const *c_triangle = geometry->triangles.get_element(connected_triangle_index);
+		long plane_index = TRIANGLE_PLANE_DESIGNATOR_INDEX(c_triangle->plane_designator);
+		bool plane_reversed = TRIANGLE_PLANE_DESIGNATOR_REVERSED(c_triangle->plane_designator);
+		long plane_designator = TRIANGLE_PLANE_DESIGNATOR(plane_index, plane_reversed != backfacing);
+		long part_index = section->connected_material_part_indices.element(c_triangle->material_index);
+		render_part const *part = section->parts.get_element(part_index);
+		bool triangle_odd = ((triangle->indices_start_index - part->section_start_index) & 1) > 0;
+		long triangle_designator = section->strip_triangle_designators.element(triangle->indices_start_index);
+		long triangle_vertex = STRIP_TRIANGLE_DESIGNATOR_VERTEX(triangle_designator);
+		bool triangle_reversed = STRIP_TRIANGLE_DESIGNATOR_REVERSED(triangle_designator);
+		render_dsq_triangle const *dsq_triangle = dsq_info->dsq_triangles.get_element(triangle_index);
+		long connected_point_indices[k_vertices_per_triangle_count];
+
+		connected_point_indices[0] = NONE;
+		connected_point_indices[1] = NONE;
+		connected_point_indices[2] = NONE;
+
+		match_assert(THIS_FILE, 6513, triangle_vertex>=0 && triangle_vertex<k_vertices_per_triangle_count);
+		match_assert(THIS_FILE, 6514, STRIP_TRIANGLE_DESIGNATOR_INDEX(triangle_designator)==triangle_index);
+
+		get_strip_triangle_connected_point_indices(section, triangle, connected_point_indices);
+
+		if (triangle_index == 0)
+		{
+			dsq_info->dsq_strip_indices.new_element() = DSQ_TRIANGLE_VERTEX_INDEX(dsq_triangle, triangle_reversed, triangle_vertex, 0);
+			dsq_info->dsq_strip_indices.new_element() = DSQ_TRIANGLE_VERTEX_INDEX(dsq_triangle, triangle_reversed, triangle_vertex, 1);
+			dsq_info->dsq_strip_indices.new_element() = DSQ_TRIANGLE_VERTEX_INDEX(dsq_triangle, triangle_reversed, triangle_vertex, 2);
+			dsq_info->dsq_strip_triangle_count++;
+		}
+		else
+		{
+			bool shared_edge_is_silhouette = false;
+
+			if (triangle_odd != last_triangle_odd)
+			{
+				if (connected_point_indices[0] == last_connected_point_indices[1] && connected_point_indices[1] == last_connected_point_indices[2])
+				{
+					if (plane_designator != last_plane_designator)
+					{
+						dsq_info->dsq_strip_indices.new_element() = DSQ_TRIANGLE_VERTEX_INDEX(dsq_triangle, triangle_reversed, triangle_vertex, 0);
+						dsq_info->dsq_strip_indices.new_element() = DSQ_TRIANGLE_VERTEX_INDEX(dsq_triangle, triangle_reversed, triangle_vertex, 1);
+						dsq_info->dsq_strip_indices.new_element() = DSQ_TRIANGLE_VERTEX_INDEX(dsq_triangle, triangle_reversed, triangle_vertex, 2);
+						dsq_info->dsq_strip_triangle_count += 3;
+						shared_edge_is_silhouette = true;
+					}
+					else
+					{
+						dsq_info->dsq_strip_indices.new_element() = DSQ_TRIANGLE_VERTEX_INDEX(dsq_triangle, triangle_reversed, triangle_vertex, 2);
+						dsq_info->dsq_strip_triangle_count++;
+					}
+				}
+				else
+				{
+					dsq_info->dsq_strip_indices.new_element() = DSQ_TRIANGLE_VERTEX_INDEX(last_dsq_triangle, last_triangle_reversed, last_triangle_vertex, 2);
+					dsq_info->dsq_strip_indices.new_element() = DSQ_TRIANGLE_VERTEX_INDEX(last_dsq_triangle, last_triangle_reversed, last_triangle_vertex, 2);
+					dsq_info->dsq_strip_indices.new_element() = DSQ_TRIANGLE_VERTEX_INDEX(dsq_triangle, triangle_reversed, triangle_vertex, 0);
+					dsq_info->dsq_strip_indices.new_element() = DSQ_TRIANGLE_VERTEX_INDEX(dsq_triangle, triangle_reversed, triangle_vertex, 0);
+					dsq_info->dsq_strip_indices.new_element() = DSQ_TRIANGLE_VERTEX_INDEX(dsq_triangle, triangle_reversed, triangle_vertex, 1);
+					dsq_info->dsq_strip_indices.new_element() = DSQ_TRIANGLE_VERTEX_INDEX(dsq_triangle, triangle_reversed, triangle_vertex, 2);
+					dsq_info->dsq_strip_triangle_count++;
+				}
+			}
+			else
+			{
+				if (connected_point_indices[0] == last_connected_point_indices[2] && connected_point_indices[1] == last_connected_point_indices[1])
+				{
+					if (plane_designator != last_plane_designator)
+					{
+						dsq_info->dsq_strip_indices.new_element() = DSQ_TRIANGLE_VERTEX_INDEX(dsq_triangle, triangle_reversed, triangle_vertex, 1);
+						dsq_info->dsq_strip_indices.new_element() = DSQ_TRIANGLE_VERTEX_INDEX(dsq_triangle, triangle_reversed, triangle_vertex, 0);
+						dsq_info->dsq_strip_indices.new_element() = DSQ_TRIANGLE_VERTEX_INDEX(dsq_triangle, triangle_reversed, triangle_vertex, 1);
+						dsq_info->dsq_strip_indices.new_element() = DSQ_TRIANGLE_VERTEX_INDEX(dsq_triangle, triangle_reversed, triangle_vertex, 2);
+						dsq_info->dsq_strip_triangle_count += 3;
+						shared_edge_is_silhouette = true;
+					}
+					else
+					{
+						dsq_info->dsq_strip_indices.new_element() = DSQ_TRIANGLE_VERTEX_INDEX(dsq_triangle, triangle_reversed, triangle_vertex, 1);
+						dsq_info->dsq_strip_indices.new_element() = DSQ_TRIANGLE_VERTEX_INDEX(dsq_triangle, triangle_reversed, triangle_vertex, 2);
+						dsq_info->dsq_strip_triangle_count++;
+					}
+				}
+				else
+				{
+					dsq_info->dsq_strip_indices.new_element() = DSQ_TRIANGLE_VERTEX_INDEX(last_dsq_triangle, last_triangle_reversed, last_triangle_vertex, 2);
+					dsq_info->dsq_strip_indices.new_element() = DSQ_TRIANGLE_VERTEX_INDEX(dsq_triangle, triangle_reversed, triangle_vertex, 0);
+					dsq_info->dsq_strip_indices.new_element() = DSQ_TRIANGLE_VERTEX_INDEX(dsq_triangle, triangle_reversed, triangle_vertex, 0);
+					dsq_info->dsq_strip_indices.new_element() = DSQ_TRIANGLE_VERTEX_INDEX(dsq_triangle, triangle_reversed, triangle_vertex, 1);
+					dsq_info->dsq_strip_indices.new_element() = DSQ_TRIANGLE_VERTEX_INDEX(dsq_triangle, triangle_reversed, triangle_vertex, 2);
+					dsq_info->dsq_strip_triangle_count++;
+				}
+			}
+
+			if (shared_edge_is_silhouette)
+			{
+				long triangle_edge = (render_triangle_edge_table[triangle_reversed][0] + triangle_vertex) % k_edges_per_triangle_count;
+				long edge_designator = triangle->manifold_edge_designators[_render_manifold_edge_class_shadow][triangle_edge];
+				long edge_index = TRIANGLE_EDGE_DESIGNATOR_INDEX(edge_designator);
+				bool edge_reversed = TRIANGLE_EDGE_DESIGNATOR_REVERSED(edge_designator);
+
+				match_assert(THIS_FILE, 6605, edge_designator!=NONE);
+
+				dsq_edge_flags.bit_vector_set_flag(edge_index, true);
+			}
+		}
+
+		last_dsq_triangle = dsq_triangle;
+		last_triangle_vertex = triangle_vertex;
+		last_triangle_reversed = triangle_reversed;
+		last_triangle_odd = triangle_odd;
+		last_plane_designator = plane_designator;
+		last_connected_point_indices[0] = connected_point_indices[0];
+		last_connected_point_indices[1] = connected_point_indices[1];
+		last_connected_point_indices[2] = connected_point_indices[2];
+	}
+
+	for (long edge_index = 0; edge_index < section->manifold_edges[_render_manifold_edge_class_shadow].count; edge_index++)
+	{
+		render_manifold_edge const *edge = section->manifold_edges[_render_manifold_edge_class_shadow].get_element(edge_index);
+
+		if (edge->type != NONE)
+		{
+			long triangle_index1 = EDGE_TRIANGLE_DESIGNATOR_INDEX(edge->triangle_references[0].triangle_designator);
+			long triangle_index2 = EDGE_TRIANGLE_DESIGNATOR_INDEX(edge->triangle_references[1].triangle_designator);
+			long triangle_edge1 = EDGE_TRIANGLE_DESIGNATOR_EDGE(edge->triangle_references[0].triangle_designator);
+			long triangle_edge2 = EDGE_TRIANGLE_DESIGNATOR_EDGE(edge->triangle_references[1].triangle_designator);
+			bool triangle_reversed1 = EDGE_TRIANGLE_DESIGNATOR_REVERSED(edge->triangle_references[0].triangle_designator);
+			bool triangle_reversed2 = EDGE_TRIANGLE_DESIGNATOR_REVERSED(edge->triangle_references[1].triangle_designator);
+			render_dsq_triangle const *dsq_triangle1 = dsq_info->dsq_triangles.get_element(triangle_index1);
+			render_dsq_triangle const *dsq_triangle2 = dsq_info->dsq_triangles.get_element(triangle_index2);
+			render_dsq_silhouette_quad *silhouette_quad = dsq_info->dsq_silhouette_quads.get_new_element();
+
+			match_assert(THIS_FILE, 6668, triangle_edge1>=0 && triangle_edge1<k_edges_per_triangle_count);
+			match_assert(THIS_FILE, 6669, triangle_edge2>=0 && triangle_edge2<k_edges_per_triangle_count);
+
+			silhouette_quad->vertex_indices[0] = dsq_triangle1->vertex_indices[triangle_edge1];
+			silhouette_quad->vertex_indices[1] = dsq_triangle2->vertex_indices[(triangle_edge2 + 1) % k_edges_per_triangle_count];
+			silhouette_quad->vertex_indices[2] = dsq_triangle2->vertex_indices[triangle_edge2];
+			silhouette_quad->vertex_indices[3] = dsq_triangle1->vertex_indices[(triangle_edge1 + 1) % k_edges_per_triangle_count];
+			silhouette_quad->carmack = !dsq_edge_flags.bit_vector_test_flag(edge_index);
+		}
+	}
+
+	dsq_info->dsq_silhouette_quads.sort(compare_dsq_silhouette_quads_by_carmack_flag, this);
+	dsq_info->carmack_silhouette_quad_count = 0;
+
+	for (long silhouette_quad_index = 0; silhouette_quad_index < dsq_info->dsq_silhouette_quads.count; silhouette_quad_index++)
+	{
+		render_dsq_silhouette_quad *silhouette_quad = dsq_info->dsq_silhouette_quads.get_element(silhouette_quad_index);
+
+		if (!silhouette_quad->carmack)
+		{
+			dsq_info->carmack_silhouette_quad_count = silhouette_quad_index;
+			break;
+		}
+	}
+}
+
 void render_geometry::build_strip_segments_and_subclusters()
 {
 	if (has_subclusters)
 	{
-		long section_index;
-
 		progress_new(c_string_resource(4930).c_str());
 
-		for (section_index = 0; section_index < sections.count; section_index++)
+		for (long section_index = 0; section_index < sections.count; section_index++)
 		{
 			render_section *section = sections.get_element(section_index);
 			long subcluster_count = 1;
@@ -4496,20 +5090,25 @@ void render_geometry::build_strip_segments_and_subclusters()
 
 			progress_update(section_index, sections.count);
 
-			if (!builder || section_index != builder->sky_section_index)
+			if (!builder || (builder && section_index != builder->sky_section_index))
 			{
-				subcluster_count = clusters->element(section_index).subclusters.count;
+				structure_builder_cluster const *cluster = clusters->get_element(section_index);
+
+				subcluster_count = cluster->subclusters.count;
 			}
 
 			section->subclusters.resize_fill(subcluster_count, NONE);
 
 			for (subcluster_index = 0; subcluster_index < section->subclusters.count; subcluster_index++)
 			{
-				section->subclusters.element(subcluster_index).explicit_edge_count = 0;
+				render_subcluster *subcluster = section->subclusters.get_element(subcluster_index);
+
+				subcluster->explicit_edge_count = 0;
 			}
 
 			build_section_strip_segments_and_assign_to_subclusters(section_index);
 			build_section_strip_segment_references(section_index);
+			build_section_subcluster_boundaries(section_index);
 		}
 
 		progress_done();
@@ -4521,21 +5120,19 @@ void render_geometry::build_strip_segments_and_subclusters()
 void render_geometry::build_section_strip_segments_and_assign_to_subclusters(long section_index)
 {
 	render_section *section = sections.get_element(section_index);
-	long part_index;
-	render_strip_segment *strip_segment;
+	long current_subcluster_index = NONE;
 
-	for (part_index = 0; part_index < section->parts.count; part_index++)
+	for (long part_index = 0; part_index < section->parts.count; part_index++)
 	{
 		render_part *part = section->parts.get_element(part_index);
-		long current_subcluster_index = NONE;
-		long part_triangle_index;
 
+		current_subcluster_index = NONE;
 		part->section_first_indices_segment_index = section->strip_segments.count;
 		part->strip_segment_count = 0;
 
-		for (part_triangle_index = 0; part_triangle_index < part->triangle_count; part_triangle_index++)
+		for (long part_triangle_index = 0; part_triangle_index < part->triangle_count; part_triangle_index++)
 		{
-			long triangle_index = part->section_first_triangle_index + part_triangle_index;
+			long triangle_index = part_triangle_index + part->section_first_triangle_index;
 			render_triangle const *triangle = section->triangles.get_element(triangle_index);
 
 			match_assert(THIS_FILE, 6798, triangle->subcluster_index!=NONE);
@@ -4543,10 +5140,8 @@ void render_geometry::build_section_strip_segments_and_assign_to_subclusters(lon
 			if (triangle->subcluster_index != current_subcluster_index)
 			{
 				long strip_segment_index = section->strip_segments.new_element_index();
-				render_subcluster *subcluster;
-
-				strip_segment = section->strip_segments.get_element(strip_segment_index);
-				subcluster = section->subclusters.get_element(triangle->subcluster_index);
+				render_strip_segment *strip_segment = section->strip_segments.get_element(strip_segment_index);
+				render_subcluster *subcluster = section->subclusters.get_element(triangle->subcluster_index);
 
 				strip_segment->section_triangle_index = triangle_index;
 				strip_segment->strip_start_index = part_triangle_index == 0 ? part->section_start_index : triangle->indices_start_index;
@@ -4559,7 +5154,8 @@ void render_geometry::build_section_strip_segments_and_assign_to_subclusters(lon
 		}
 	}
 
-	strip_segment = section->strip_segments.get_new_element();
+	render_strip_segment *strip_segment = section->strip_segments.get_new_element();
+
 	strip_segment->strip_start_index = section->indices.count;
 	strip_segment->part_index = NONE;
 	strip_segment->section_triangle_index = NONE;
@@ -4588,6 +5184,11 @@ void render_geometry::build_section_strip_segment_references(long section_index)
 		subcluster->strip_segment_reference_count = subcluster->strip_segment_indices.count;
 		first_strip_segment_reference_index += subcluster->strip_segment_indices.count;
 	}
+}
+
+/* empty; the name is a guess, because no one fills the boundaries */
+void render_geometry::build_section_subcluster_boundaries(long section_index)
+{
 }
 
 bool render_geometry::build_subparts(real maximum_subpart_size)
@@ -4622,6 +5223,7 @@ bool render_geometry::build_part_subparts(long section_index, long part_index, r
 {
 	render_section *section = sections.get_element(section_index);
 	render_part *part = section->parts.get_element(part_index);
+	bool result = true;
 	array_template<long> triangle_subpart_indices;
 
 	triangle_subpart_indices.resize_fill(part->triangle_count, NONE);
@@ -4634,16 +5236,16 @@ bool render_geometry::build_part_subparts(long section_index, long part_index, r
 			{
 				long rigid_node_index = get_triangle_rigid_node_index(section, part, triangle_index);
 				long subpart_index = part->subparts.new_element_index();
-				real_rectangle3d *bounds = &part->subparts.get_element(subpart_index)->bounds;
-				real_rectangle3d next_subpart_bounds;
+				render_subpart *subpart = part->subparts.get_element(subpart_index);
 				long next_part_triangle_index;
+				real_rectangle3d next_subpart_bounds;
 
-				get_triangle_bounds(section_index, part_index, triangle_index, bounds);
+				get_triangle_bounds(section_index, part_index, triangle_index, &subpart->bounds);
 				add_triangle_to_subpart(section_index, part_index, subpart_index, triangle_index, &triangle_subpart_indices);
 
 				while (find_best_triangle_for_subpart(section_index, part_index, subpart_index, &next_part_triangle_index, &next_subpart_bounds, &triangle_subpart_indices, maximum_subpart_size, rigid_node_index))
 				{
-					*bounds = next_subpart_bounds;
+					subpart->bounds = next_subpart_bounds;
 					add_triangle_to_subpart(section_index, part_index, subpart_index, next_part_triangle_index, &triangle_subpart_indices);
 				}
 			}
@@ -4656,31 +5258,36 @@ bool render_geometry::build_part_subparts(long section_index, long part_index, r
 			if (triangle_subpart_indices.element(triangle_index) == NONE)
 			{
 				long subpart_index = part->subparts.new_element_index();
-				real_rectangle3d *bounds = &part->subparts.get_element(subpart_index)->bounds;
-				real_rectangle3d next_subpart_bounds;
+				render_subpart *subpart = part->subparts.get_element(subpart_index);
 				long next_part_triangle_index;
+				real_rectangle3d next_subpart_bounds;
 
-				get_triangle_bounds(section_index, part_index, triangle_index, bounds);
+				get_triangle_bounds(section_index, part_index, triangle_index, &subpart->bounds);
 				add_triangle_to_subpart(section_index, part_index, subpart_index, triangle_index, &triangle_subpart_indices);
 
 				while (find_best_triangle_for_subpart(section_index, part_index, subpart_index, &next_part_triangle_index, &next_subpart_bounds, &triangle_subpart_indices, maximum_subpart_size, NONE))
 				{
-					*bounds = next_subpart_bounds;
+					subpart->bounds = next_subpart_bounds;
 					add_triangle_to_subpart(section_index, part_index, subpart_index, next_part_triangle_index, &triangle_subpart_indices);
 				}
 			}
 		}
 	}
 
-	return true;
+	return result;
 }
 
 long render_geometry::get_triangle_rigid_node_index(render_section const *section, render_part const *part, long triangle_index)
 {
-	render_triangle const *triangle = section->triangles.get_element(part->section_first_triangle_index + triangle_index);
-	long triangle_node_index = triangle->rigid_node_index;
+	long section_triangle_index = triangle_index + part->section_first_triangle_index;
+	render_triangle const *triangle = section->triangles.get_element(section_triangle_index);
+	long triangle_node_index = NONE;
 
-	if (triangle_node_index == NONE)
+	if (triangle->rigid_node_index != NONE)
+	{
+		triangle_node_index = triangle->rigid_node_index;
+	}
+	else
 	{
 		render_vertex const *vertex = part->vertices.get_element(triangle->vertex_indices[0]);
 
@@ -4692,12 +5299,12 @@ long render_geometry::get_triangle_rigid_node_index(render_section const *sectio
 
 		for (long triangle_vertex = 1; triangle_vertex < k_vertices_per_triangle_count; triangle_vertex++)
 		{
-			vertex = part->vertices.get_element(triangle->vertex_indices[triangle_vertex]);
+			render_vertex const *local_vertex = part->vertices.get_element(triangle->vertex_indices[triangle_vertex]);
 
-			match_assert(THIS_FILE, 7141, vertex->node_indices[1] == NONE);
-			match_assert(THIS_FILE, 7142, vertex->node_indices[2] == NONE);
-			match_assert(THIS_FILE, 7143, vertex->node_indices[3] == NONE);
-			match_assert(THIS_FILE, 7144, vertex->node_indices[0] == triangle_node_index);
+			match_assert(THIS_FILE, 7141, local_vertex->node_indices[1] == NONE);
+			match_assert(THIS_FILE, 7142, local_vertex->node_indices[2] == NONE);
+			match_assert(THIS_FILE, 7143, local_vertex->node_indices[3] == NONE);
+			match_assert(THIS_FILE, 7144, local_vertex->node_indices[0] == triangle_node_index);
 		}
 	}
 
@@ -4708,13 +5315,17 @@ void render_geometry::get_triangle_bounds(long section_index, long part_index, l
 {
 	render_section const *section = sections.get_element(section_index);
 	render_part const *part = section->parts.get_element(part_index);
-	render_triangle const *triangle = section->triangles.get_element(triangle_index + part->section_first_triangle_index);
+	long section_triangle_index = triangle_index + part->section_first_triangle_index;
+	render_triangle const *triangle = section->triangles.get_element(section_triangle_index);
 
 	*out_bounds = *global_null_rectangle3d;
 
 	for (long triangle_vertex = 0; triangle_vertex < k_vertices_per_triangle_count; triangle_vertex++)
 	{
-		real_rectangle3d_enclose_point(out_bounds, &section->vertices.get_element(triangle->vertex_indices[triangle_vertex])->position);
+		long vertex_index = triangle->vertex_indices[triangle_vertex];
+		render_vertex const *vertex = section->vertices.get_element(vertex_index);
+
+		real_rectangle3d_enclose_point(out_bounds, &vertex->position);
 	}
 }
 
@@ -4726,7 +5337,7 @@ void render_geometry::add_triangle_to_subpart(long section_index, long part_inde
 	long section_triangle_index = triangle_index + part->section_first_triangle_index;
 
 	triangle_subpart_indices->element(triangle_index) = subpart_index;
-	subpart->triangle_indices.new_element() = section_triangle_index;
+	subpart->triangle_indices.add_element(&section_triangle_index);
 }
 
 /* how good a subpart with these bounds is: many triangles, small, nearly a cube */
@@ -4736,22 +5347,22 @@ real render_geometry::evaluate_subpart(long triangle_count, real_rectangle3d con
 	real depth = bounds->y1 - bounds->y0;
 	real height = bounds->z1 - bounds->z0;
 	real largest_dimension = MAX(width, MAX(depth, height));
+	real volume = width * depth * height;
+	real volume_difference = fabs(maximum_subpart_size - volume);
 	real value = 0.0f;
-	real volume = height * depth * width;
 	real shape_difference = 0.0f;
-	real volume_difference = fabsf(maximum_subpart_size - volume);
-	real excess = largest_dimension > maximum_subpart_size * 0.75f ? largest_dimension - maximum_subpart_size * 0.75f : 0.0f;
-	real excess_squared = excess * excess;
-	real dimensions[3] = { width, depth, height };
+	real size_threshold = maximum_subpart_size * 0.75f;
+	real excess = largest_dimension > size_threshold ? largest_dimension - size_threshold : 0.0;
 
-	for (long axis = 0; axis < 3; axis++)
-	{
-		shape_difference += fabsf(dimensions[axis] - dimensions[(axis + 1) % 3]);
-	}
+	excess *= excess;
 
-	if (shape_difference > 0.0f || volume_difference > 0.0f || excess_squared > 0.0f)
+	shape_difference = fabs(width - depth);
+	shape_difference += fabs(depth - height);
+	shape_difference += fabs(height - width);
+
+	if (shape_difference > 0.0f || volume_difference > 0.0f || excess > 0.0f)
 	{
-		value = (real)triangle_count / ((excess_squared + shape_difference) + volume_difference);
+		value = (real)triangle_count / (shape_difference + excess + volume_difference);
 	}
 	else if (shape_difference == 0.0f && volume_difference == 0.0f && volume != 0.0f)
 	{
@@ -4767,18 +5378,22 @@ bool render_geometry::find_best_triangle_for_subpart(long section_index, long pa
 	render_part const *part = section->parts.get_element(part_index);
 	render_subpart const *subpart = part->subparts.get_element(subpart_index);
 	bool found = false;
-	real_rectangle3d best_world_bounds;
 	long best_triangle_index = NONE;
-	real best_value = evaluate_subpart(subpart->triangle_indices.count, &subpart->bounds, maximum_subpart_size);
+	real_rectangle3d best_world_bounds;
+	real value = evaluate_subpart(subpart->triangle_indices.count, &subpart->bounds, maximum_subpart_size);
+	real best_value = value;
 
 	for (long index = 0; index < subpart->triangle_indices.count; index++)
 	{
-		render_triangle const *triangle = section->triangles.get_element(subpart->triangle_indices.element(index));
-		connected_triangle const *c_triangle = geometry->triangles.get_element(triangle->connected_triangle_designator & CONNECTED_TRIANGLE_DESIGNATOR_INDEX_MASK);
+		long section_triangle_index = subpart->triangle_indices.element(index);
+		render_triangle const *triangle = section->triangles.get_element(section_triangle_index);
+		long connected_triangle_index = CONNECTED_TRIANGLE_DESIGNATOR_INDEX(triangle->connected_triangle_designator);
+		connected_triangle const *c_triangle = geometry->triangles.get_element(connected_triangle_index);
 
 		for (long triangle_edge = 0; triangle_edge < k_edges_per_triangle_count; triangle_edge++)
 		{
-			connected_edge const *c_edge = geometry->edges.get_element(TRIANGLE_EDGE_DESIGNATOR_INDEX(c_triangle->edge_designators[triangle_edge]));
+			long connected_edge_index = TRIANGLE_EDGE_DESIGNATOR_INDEX(c_triangle->edge_designators[triangle_edge]);
+			connected_edge const *c_edge = geometry->edges.get_element(connected_edge_index);
 
 			for (long adjacent_index = 0; adjacent_index < c_edge->adjacent_triangle_designators.count; adjacent_index++)
 			{
@@ -4790,11 +5405,11 @@ bool render_geometry::find_best_triangle_for_subpart(long section_index, long pa
 				{
 					for (long side = 0; side < NUMBER_OF_RENDER_SIDES; side++)
 					{
-						long section_triangle_index = triangle_mapping->triangle_indices[side];
+						long adjacent_triangle_index = triangle_mapping->triangle_indices[side];
 
-						if (section_triangle_index != NONE)
+						if (adjacent_triangle_index != NONE)
 						{
-							long triangle_index = section_triangle_index - part->section_first_triangle_index;
+							long triangle_index = adjacent_triangle_index - part->section_first_triangle_index;
 							bool rigid_node_matches = rigid_node_index != NONE ? get_triangle_rigid_node_index(section, part, triangle_index) == rigid_node_index : true;
 
 							if (triangle_subpart_indices->element(triangle_index) == NONE && rigid_node_matches)
@@ -4803,7 +5418,9 @@ bool render_geometry::find_best_triangle_for_subpart(long section_index, long pa
 								real_point3d corner_point;
 								real value;
 
-								section->triangles.get_element(section_triangle_index);
+								long front_triangle_index = triangle_mapping->triangle_indices[_render_side_front];                     // unused, like the next one
+								render_triangle const *adjacent_triangle = section->triangles.get_element(adjacent_triangle_index);
+
 								get_triangle_bounds(section_index, part_index, triangle_index, &potential_triangle_bounds);
 								set_real_point3d(&corner_point, subpart->bounds.x0, subpart->bounds.y0, subpart->bounds.z0);
 								real_rectangle3d_enclose_point(&potential_triangle_bounds, &corner_point);
@@ -4814,8 +5431,8 @@ bool render_geometry::find_best_triangle_for_subpart(long section_index, long pa
 
 								if (value > best_value)
 								{
-									best_value = value;
 									best_triangle_index = triangle_index;
+									best_value = value;
 									best_world_bounds = potential_triangle_bounds;
 								}
 							}
@@ -4857,33 +5474,23 @@ void render_geometry::sort_part_triangles_by_subpart(long section_index, long pa
 	render_part *part = section->parts.get_element(part_index);
 	array_template<word> new_indices;
 	array_template<render_triangle> new_section_triangles;
+	long unused = 0;                // also in the original
 
 	for (long subpart_index = 0; subpart_index < part->subparts.count; subpart_index++)
 	{
 		render_subpart *subpart = part->subparts.get_element(subpart_index);
 
-		subpart->section_start_index = part->section_start_index + new_section_triangles.count * k_vertices_per_triangle_count;
+		subpart->section_start_index = new_section_triangles.count * k_vertices_per_triangle_count + part->section_start_index;
 		subpart->indices_length = subpart->triangle_indices.count * k_vertices_per_triangle_count;
 
 		for (long index = 0; index < subpart->triangle_indices.count; index++)
 		{
 			long section_triangle_index = subpart->triangle_indices.element(index);
 			render_triangle const *triangle = section->triangles.get_element(section_triangle_index);
-			{
-				word vertex_index = (word)triangle->vertex_indices[0];
 
-				new_indices.new_element() = vertex_index;
-			}
-			{
-				word vertex_index = (word)triangle->vertex_indices[1];
-
-				new_indices.new_element() = vertex_index;
-			}
-			{
-				word vertex_index = (word)triangle->vertex_indices[2];
-
-				new_indices.new_element() = vertex_index;
-			}
+			new_indices.add_element(&(word const &)(word)triangle->vertex_indices[0]);
+			new_indices.add_element(&(word const &)(word)triangle->vertex_indices[1]);
+			new_indices.add_element(&(word const &)(word)triangle->vertex_indices[2]);
 			new_section_triangles.add_element(section->triangles.get_element(section_triangle_index));
 		}
 
@@ -4892,6 +5499,7 @@ void render_geometry::sort_part_triangles_by_subpart(long section_index, long pa
 
 	match_assert(THIS_FILE, 6955, new_section_triangles.count==part->triangle_count);
 	match_assert(THIS_FILE, 6956, new_indices.count==part->indices_length);
+
 	{
 		render_triangle const *render_triangle = section->triangles.get_element(part->section_first_triangle_index);
 
@@ -4902,11 +5510,12 @@ void render_geometry::sort_part_triangles_by_subpart(long section_index, long pa
 	{
 		long section_triangle_index = triangle_index + part->section_first_triangle_index;
 		render_triangle *triangle = section->triangles.get_element(section_triangle_index);
+		render_triangle const *new_triangle = new_section_triangles.get_element(triangle_index);
 
-		*triangle = *new_section_triangles.get_element(triangle_index);
+		*triangle = *new_triangle;
 		triangle->indices_start_index = triangle_index * k_vertices_per_triangle_count + part->section_start_index;
 
-		long connected_triangle_index = triangle->connected_triangle_designator & CONNECTED_TRIANGLE_DESIGNATOR_INDEX_MASK;
+		long connected_triangle_index = CONNECTED_TRIANGLE_DESIGNATOR_INDEX(triangle->connected_triangle_designator);
 		long backfacing = CONNECTED_TRIANGLE_DESIGNATOR_BACKFACING(triangle->connected_triangle_designator);
 
 		match_assert(THIS_FILE, 6976, connected_triangle_mappings.element(connected_triangle_index).part_index==part_index);
@@ -4915,7 +5524,9 @@ void render_geometry::sort_part_triangles_by_subpart(long section_index, long pa
 
 	for (long index = 0; index < part->indices_length; index++)
 	{
-		section->indices.element(index + part->section_start_index) = new_indices.element(index);
+		long strip_index = index + part->section_start_index;
+
+		section->indices.element(strip_index) = new_indices.element(index);
 	}
 }
 
@@ -4940,7 +5551,8 @@ void render_geometry::build_transparent_planes()
 					connected_plane const *c_plane = geometry->planes.get_element(TRIANGLE_PLANE_DESIGNATOR_INDEX(c_material->plane_designator));
 
 					transparent_plane->section_index = (short)section_index;
-					transparent_plane->part_designator = (short)(part_index << 1);
+					transparent_plane->unknown = 0;
+					transparent_plane->part_index = part_index;
 					transparent_plane->plane = c_plane->plane;
 				}
 			}
@@ -4978,7 +5590,7 @@ void render_geometry::status_update(long new_status_flag, bool performed)
 		}
 	}
 
-	status_flags |= FLAG(new_status_flag);
+	SET_FLAG(status_flags, new_status_flag, true);
 
 	if (performed)
 	{
@@ -5035,7 +5647,7 @@ long render_geometry::get_or_add_new_region_adjacency_index(long lower_region_in
 
 long render_geometry::get_section_index_from_connected_permutation(connected_permutation const *permutation, long LOD_index) const
 {
-	long section_index;
+	long section_index = NONE;
 
 	match_assert(THIS_FILE, 7483, geometry);
 	match_assert(THIS_FILE, 7484, LOD_index>=0 && LOD_index<NUMBER_OF_GEOMETRY_DETAIL_LEVELS);
@@ -5052,6 +5664,46 @@ long render_geometry::get_section_index_from_connected_permutation(connected_per
 	match_assert(THIS_FILE, 7497, geometry->sections.is_valid_index(section_index));
 
 	return section_index;
+}
+
+/* the connected points of a triangle in the order of the strip */
+void render_geometry::get_strip_triangle_connected_point_indices(render_section const *section, render_triangle const *triangle, long *out_connected_point_indices) const
+{
+	match_assert(THIS_FILE, 7508, geometry);
+	match_assert(THIS_FILE, 7509, section);
+	match_assert(THIS_FILE, 7510, triangle);
+
+	if (out_connected_point_indices)
+	{
+		long connected_triangle_index = CONNECTED_TRIANGLE_DESIGNATOR_INDEX(triangle->connected_triangle_designator);
+		connected_triangle const *c_triangle = geometry->triangles.get_element(connected_triangle_index);
+		long part_index = section->connected_material_part_indices.element(c_triangle->material_index);
+		render_part const *part = section->parts.get_element(part_index);
+		long strip_indices[k_vertices_per_triangle_count];
+		render_vertex const *vertices[k_vertices_per_triangle_count];
+		long connected_vertex_indices[k_vertices_per_triangle_count];
+		connected_vertex const *c_vertices[k_vertices_per_triangle_count];
+
+		strip_indices[0] = get_strip_index_const(section, part, triangle->indices_start_index - 2, false);
+		strip_indices[1] = get_strip_index_const(section, part, triangle->indices_start_index - 1, false);
+		strip_indices[2] = get_strip_index_const(section, part, triangle->indices_start_index, false);
+
+		vertices[0] = get_vertex_const(section, part, strip_indices[0], false);
+		vertices[1] = get_vertex_const(section, part, strip_indices[1], false);
+		vertices[2] = get_vertex_const(section, part, strip_indices[2], false);
+
+		connected_vertex_indices[0] = CONNECTED_VERTEX_DESIGNATOR_INDEX(vertices[0]->connected_vertex_designator);
+		connected_vertex_indices[1] = CONNECTED_VERTEX_DESIGNATOR_INDEX(vertices[1]->connected_vertex_designator);
+		connected_vertex_indices[2] = CONNECTED_VERTEX_DESIGNATOR_INDEX(vertices[2]->connected_vertex_designator);
+
+		c_vertices[0] = geometry->vertices.get_element(connected_vertex_indices[0]);
+		c_vertices[1] = geometry->vertices.get_element(connected_vertex_indices[1]);
+		c_vertices[2] = geometry->vertices.get_element(connected_vertex_indices[2]);
+
+		out_connected_point_indices[0] = c_vertices[0]->point_index;
+		out_connected_point_indices[1] = c_vertices[1]->point_index;
+		out_connected_point_indices[2] = c_vertices[2]->point_index;
+	}
 }
 
 long render_geometry::find_first_triangle_reference_index_by_section(array_template<render_triangle_reference> const *triangle_references, long section_index, bool assert_if_duplicate) const
@@ -5090,7 +5742,7 @@ long render_geometry::find_first_triangle_reference_index_by_section(array_templ
 
 long render_geometry::get_part_type_from_connected_material_flags(unsigned long connected_material_flags) const
 {
-	long part_type;
+	long part_type = NONE;
 
 	match_assert(THIS_FILE, 7595, TEST_BIT(connected_material_flags, _connected_material_render_bit));
 
@@ -5109,31 +5761,66 @@ long render_geometry::get_part_type_from_connected_material_flags(unsigned long 
 	}
 	else if (TEST_FLAG(connected_material_flags, _connected_material_render_transparent_bit))
 	{
+		match_assert(THIS_FILE, 7612, !TEST_BIT(connected_material_flags, _connected_material_render_shadow_casting_bit));
 		match_assert(THIS_FILE, 7613, TEST_BIT(connected_material_flags, _connected_material_render_visible_bit));
 
 		part_type = _geometry_part_type_transparent;
 	}
-	else if (TEST_FLAG(connected_material_flags, _connected_material_render_visible_bit))
+	else if (!TEST_FLAG(connected_material_flags, _connected_material_render_visible_bit))
 	{
-		part_type = _geometry_part_type_opaque_non_shadowing;
+		part_type = _geometry_part_type_lightmap_only;
 	}
 	else
 	{
-		part_type = _geometry_part_type_lightmap_only;
+		match_assert(THIS_FILE, 7623, !TEST_BIT(connected_material_flags, _connected_material_render_transparent_bit));
+		match_assert(THIS_FILE, 7624, !TEST_BIT(connected_material_flags, _connected_material_render_shadow_casting_bit));
+		match_assert(THIS_FILE, 7625, TEST_BIT(connected_material_flags, _connected_material_render_visible_bit));
+
+		part_type = _geometry_part_type_opaque_non_shadowing;
 	}
 
 	return part_type;
 }
 
-render_triangle const *render_geometry::get_triangle_const(render_section const *section, render_part const *part, long triangle_index, bool part_relative) const
+render_vertex const *render_geometry::get_vertex_const(render_section const *section, render_part const *part, long vertex_index, bool part_relative) const
 {
-	render_triangle const *triangle;
+	render_vertex const *vertex = NULL;
 
 	if (status_test_flag(_render_geometry_status_merged_section_geometry_bit))
 	{
 		if (part_relative)
 		{
 			match_assert(THIS_FILE, 7645, part);
+			match_assert(THIS_FILE, 7646, part->section_first_vertex_index!=NONE);
+
+			vertex_index += part->section_first_vertex_index;
+		}
+
+		match_assert(THIS_FILE, 7650, section);
+
+		vertex = section->vertices.get_element(vertex_index);
+	}
+	else
+	{
+		match_assert(THIS_FILE, 7655, part);
+
+		vertex = part->vertices.get_element(vertex_index);
+	}
+
+	match_assert(THIS_FILE, 7659, vertex);
+
+	return vertex;
+}
+
+render_triangle const *render_geometry::get_triangle_const(render_section const *section, render_part const *part, long triangle_index, bool part_relative) const
+{
+	render_triangle const *triangle = NULL;
+
+	if (status_test_flag(_render_geometry_status_merged_section_geometry_bit))
+	{
+		if (part_relative)
+		{
+			match_assert(THIS_FILE, 7675, part);
 			match_assert(THIS_FILE, 7676, part->section_first_triangle_index!=NONE);
 
 			triangle_index += part->section_first_triangle_index;
@@ -5155,8 +5842,68 @@ render_triangle const *render_geometry::get_triangle_const(render_section const 
 	return triangle;
 }
 
+long render_geometry::get_strip_index_const(render_section const *section, render_part const *part, long index, bool part_relative) const
+{
+	long strip_index = NONE;
+
+	if (status_test_flag(_render_geometry_status_merged_section_geometry_bit))
+	{
+		if (part_relative)
+		{
+			match_assert(THIS_FILE, 7705, part);
+			match_assert(THIS_FILE, 7706, part->section_start_index!=NONE);
+
+			index += part->section_start_index;
+		}
+
+		match_assert(THIS_FILE, 7710, section);
+
+		strip_index = section->indices.element(index);
+	}
+	else
+	{
+		match_assert(THIS_FILE, 7715, part);
+
+		strip_index = part->indices.element(index);
+	}
+
+	match_assert(THIS_FILE, 7719, strip_index!=NONE);
+
+	return strip_index;
+}
+
+long render_geometry::get_strip_triangle_designator_const(render_section const *section, render_part const *part, long index, bool part_relative) const
+{
+	long triangle_designator = NONE;
+
+	if (status_test_flag(_render_geometry_status_merged_section_geometry_bit))
+	{
+		if (part_relative)
+		{
+			match_assert(THIS_FILE, 7735, part);
+			match_assert(THIS_FILE, 7736, part->section_start_index!=NONE);
+
+			index += part->section_start_index;
+		}
+
+		match_assert(THIS_FILE, 7740, section);
+
+		triangle_designator = section->strip_triangle_designators.element(index);
+	}
+	else
+	{
+		match_assert(THIS_FILE, 7745, part);
+
+		triangle_designator = part->strip_triangle_designators.element(index);
+	}
+
+	return triangle_designator;
+}
+
 render_triangle const *render_geometry::get_triangle_from_triangle_reference_const(render_triangle_reference const *triangle_reference)
 {
+	render_triangle const *triangle = NULL;
+
 	match_assert(THIS_FILE, 7757, triangle_reference);
 	match_assert(THIS_FILE, 7758, geometry);
 
@@ -5165,7 +5912,9 @@ render_triangle const *render_geometry::get_triangle_from_triangle_reference_con
 	render_part const *part = section->parts.get_element(triangle_reference->part_index);
 	long triangle_index = EDGE_TRIANGLE_DESIGNATOR_INDEX(triangle_reference->triangle_designator);
 
-	return get_triangle_const(section, part, triangle_index, false);
+	triangle = get_triangle_const(section, part, triangle_index, false);
+
+	return triangle;
 }
 
 bool render_geometry::connected_geometry_valid_for_tag(unsigned long tag_group) const
@@ -5179,18 +5928,18 @@ bool render_geometry::connected_geometry_valid_for_tag(unsigned long tag_group) 
 
 	switch (tag_group)
 	{
-	case STRUCTURE_BSP_TAG:
-		maximum_region_count = 512;
-		maximum_permutation_count = 1;
-		maximum_section_count = 512;
-		maximum_node_count = 0;
-		break;
-
 	case RENDER_MODEL_DEFINITION_TAG:
 		maximum_region_count = 16;
 		maximum_permutation_count = 32;
 		maximum_section_count = 255;
 		maximum_node_count = 255;
+		break;
+
+	case STRUCTURE_BSP_TAG:
+		maximum_region_count = 512;
+		maximum_permutation_count = 1;
+		maximum_section_count = 512;
+		maximum_node_count = 0;
 		break;
 
 	case NONE:
@@ -5240,6 +5989,9 @@ bool render_geometry::connected_geometry_valid_for_tag(unsigned long tag_group) 
 bool render_geometry::valid_for_tag(unsigned long tag_group)
 {
 	bool valid = true;
+	long maximum_material_count = MAXIMUM_MATERIALS_PER_RENDER_GEOMETRY;
+	long maximum_marker_group_count = MAXIMUM_MARKER_GROUPS_PER_RENDER_GEOMETRY;
+	long maximum_marker_count = MAXIMUM_MARKERS_PER_RENDER_MARKER_GROUP;
 
 	match_assert(THIS_FILE, 7865, status_flags==(FLAG(NUMBER_OF_RENDER_GEOMETRY_STATUS_FLAGS) - 1));
 
@@ -5251,15 +6003,15 @@ bool render_geometry::valid_for_tag(unsigned long tag_group)
 		}
 	}
 
-	if (materials.count > MAXIMUM_MATERIALS_PER_RENDER_GEOMETRY)
+	if (materials.count > maximum_material_count && maximum_material_count != NONE)
 	{
-		error(_error_silent, c_string_resource(3702).c_str(), materials.count, MAXIMUM_MATERIALS_PER_RENDER_GEOMETRY);
+		error(_error_silent, c_string_resource(3702).c_str(), materials.count, maximum_material_count);
 		valid = false;
 	}
 
-	if (marker_groups.count > MAXIMUM_MARKER_GROUPS_PER_RENDER_GEOMETRY)
+	if (marker_groups.count > maximum_marker_group_count && maximum_marker_group_count != NONE)
 	{
-		error(_error_silent, c_string_resource(3703).c_str(), marker_groups.count, MAXIMUM_MARKER_GROUPS_PER_RENDER_GEOMETRY);
+		error(_error_silent, c_string_resource(3703).c_str(), marker_groups.count, maximum_marker_group_count);
 		valid = false;
 	}
 
@@ -5267,9 +6019,9 @@ bool render_geometry::valid_for_tag(unsigned long tag_group)
 	{
 		render_marker_group const *marker_group = marker_groups.get_element(marker_group_index);
 
-		if (marker_group->markers.count > MAXIMUM_MARKERS_PER_RENDER_MARKER_GROUP)
+		if (marker_group->markers.count > maximum_marker_count && maximum_marker_count != NONE)
 		{
-			error(_error_silent, c_string_resource(3704).c_str(), marker_group->name, marker_group->markers.count, MAXIMUM_MARKERS_PER_RENDER_MARKER_GROUP);
+			error(_error_silent, c_string_resource(3704).c_str(), c_string_converter(marker_group->name).get_wide(), marker_group->markers.count, maximum_marker_count);
 			valid = false;
 		}
 	}
@@ -5281,116 +6033,131 @@ bool render_geometry::section_valid_for_tag(long section_index, unsigned long ta
 {
 	render_section *section = sections.get_element(section_index);
 	connected_section const *c_section = geometry->sections.get_element(section_index);
+	long maximum_vertex_count = MAXIMUM_VERTICES_PER_RENDER_SECTION;
+	long maximum_triangle_count = MAXIMUM_TRIANGLES_PER_RENDER_SECTION;
+	long maximum_strip_index_count = MAXIMUM_STRIP_INDICES_PER_RENDER_SECTION;
+	long maximum_strip_segment_count = MAXIMUM_STRIP_SEGMENTS_PER_RENDER_SECTION;
+	long maximum_strip_segment_reference_count = MAXIMUM_STRIP_SEGMENT_REFERENCES_PER_RENDER_SECTION;
+	long maximum_explicit_edge_count = MAXIMUM_EXPLICIT_EDGES_PER_RENDER_SECTION;
+	long maximum_shared_edge_group_count = MAXIMUM_FORWARD_SHARED_EDGE_GROUPS_PER_RENDER_SECTION;
+	long maximum_shared_edge_count = MAXIMUM_FORWARD_SHARED_EDGES_PER_RENDER_SECTION;
+	long maximum_subcluster_count = MAXIMUM_SUBCLUSTERS_PER_RENDER_SECTION;
+	long maximum_subcluster_boundary_count = MAXIMUM_SUBCLUSTER_BOUNDARIES_PER_RENDER_SECTION;
+	long maximum_rigid_plane_group_count = MAXIMUM_RIGID_PLANE_GROUPS_PER_RENDER_SECTION;
+	long maximum_dsq_vertex_count = MAXIMUM_DSQ_VERTICES_PER_RENDER_SECTION;
+	long maximum_dsq_strip_index_count = MAXIMUM_DSQ_STRIP_INDICES_PER_RENDER_SECTION;
+	long maximum_dsq_silhouette_quad_count = MAXIMUM_DSQ_SILHOUETTE_QUADS_PER_RENDER_SECTION;
+	long maximum_part_count = MAXIMUM_PARTS_PER_RENDER_SECTION;
 	bool valid = true;
 
-	if (section->vertices.count > MAXIMUM_VERTICES_PER_RENDER_SECTION)
+	if (section->vertices.count > maximum_vertex_count && maximum_vertex_count != NONE)
 	{
-		error(_error_silent, "### ERROR section '%s' has too many vertices (count=%d, max=%d)", c_section->name, section->vertices.count, MAXIMUM_VERTICES_PER_RENDER_SECTION);
+		error(_error_silent, c_string_resource(3705).c_str(), c_string_converter(c_section->name).get_wide(), section->vertices.count, maximum_vertex_count);
 		valid = false;
 	}
 
-	if (section->triangles.count > MAXIMUM_TRIANGLES_PER_RENDER_SECTION)
+	if (section->triangles.count > maximum_triangle_count && maximum_triangle_count != NONE)
 	{
-		error(_error_silent, "### ERROR section '%s' has too many triangles (count=%d, max=%d)", c_section->name, section->triangles.count, MAXIMUM_TRIANGLES_PER_RENDER_SECTION);
+		error(_error_silent, c_string_resource(3706).c_str(), c_string_converter(c_section->name).get_wide(), section->triangles.count, maximum_triangle_count);
 		valid = false;
 	}
 
-	if (section->indices.count > MAXIMUM_STRIP_INDICES_PER_RENDER_SECTION)
+	if (section->indices.count > maximum_strip_index_count && maximum_strip_index_count != NONE)
 	{
-		error(_error_silent, "### ERROR section '%s' has too many strip indices (count=%d, max=%d)", c_section->name, section->indices.count, MAXIMUM_STRIP_INDICES_PER_RENDER_SECTION);
+		error(_error_silent, c_string_resource(3707).c_str(), c_string_converter(c_section->name).get_wide(), section->indices.count, maximum_strip_index_count);
 		valid = false;
 	}
 
-	if (section->strip_segments.count > MAXIMUM_STRIP_SEGMENTS_PER_RENDER_SECTION)
+	if (section->strip_segments.count > maximum_strip_segment_count && maximum_strip_segment_count != NONE)
 	{
-		error(_error_silent, "### ERROR section '%s' has too many strip segments (count=%d, max=%d)", c_section->name, section->strip_segments.count, MAXIMUM_STRIP_SEGMENTS_PER_RENDER_SECTION);
+		error(_error_silent, c_string_resource(3708).c_str(), c_string_converter(c_section->name).get_wide(), section->strip_segments.count, maximum_strip_segment_count);
 		valid = false;
 	}
 
-	if (section->strip_segment_references.count > MAXIMUM_STRIP_SEGMENT_REFERENCES_PER_RENDER_SECTION)
+	if (section->strip_segment_references.count > maximum_strip_segment_reference_count && maximum_strip_segment_reference_count != NONE)
 	{
-		error(_error_silent, "### ERROR section '%s' has too many strip segment references (count=%d, max=%d)", c_section->name, section->strip_segment_references.count, MAXIMUM_STRIP_SEGMENT_REFERENCES_PER_RENDER_SECTION);
+		error(_error_silent, c_string_resource(3709).c_str(), c_string_converter(c_section->name).get_wide(), section->strip_segment_references.count, maximum_strip_segment_reference_count);
 		valid = false;
 	}
 
-	if (section->explicit_edges.count > MAXIMUM_EXPLICIT_EDGES_PER_RENDER_SECTION)
+	if (section->explicit_edges.count > maximum_explicit_edge_count && maximum_explicit_edge_count != NONE)
 	{
 		section->explicit_edges.clear();
-		error(_error_silent, "### ERROR section '%s' has too many explicit edges (count=%d, max=%d)", c_section->name, section->explicit_edges.count, MAXIMUM_EXPLICIT_EDGES_PER_RENDER_SECTION);
+		error(_error_silent, c_string_resource(3710).c_str(), c_string_converter(c_section->name).get_wide(), section->explicit_edges.count, maximum_explicit_edge_count);
 		valid = false;
 	}
 
-	if (section->forward_shared_edge_groups.count > MAXIMUM_FORWARD_SHARED_EDGE_GROUPS_PER_RENDER_SECTION)
+	if (section->forward_shared_edge_groups.count > maximum_shared_edge_group_count && maximum_shared_edge_group_count != NONE)
 	{
 		section->forward_shared_edge_groups.clear();
-		error(_error_silent, "### ERROR section '%s' has too many forward shared edge groups (count=%d, max=%d)", c_section->name, section->forward_shared_edge_groups.count, MAXIMUM_FORWARD_SHARED_EDGE_GROUPS_PER_RENDER_SECTION);
+		error(_error_silent, c_string_resource(3711).c_str(), c_string_converter(c_section->name).get_wide(), section->forward_shared_edge_groups.count, maximum_shared_edge_group_count);
 		valid = false;
 	}
 
-	if (section->forward_shared_edge_count > MAXIMUM_FORWARD_SHARED_EDGES_PER_RENDER_SECTION)
+	if (section->forward_shared_edge_count > maximum_shared_edge_count && maximum_shared_edge_count != NONE)
 	{
 		section->forward_shared_edge_count = 0;
-		error(_error_silent, "### ERROR section '%s' has too many forward shared edges (count=%d, max=%d)", c_section->name, section->forward_shared_edge_count, MAXIMUM_FORWARD_SHARED_EDGES_PER_RENDER_SECTION);
+		error(_error_silent, c_string_resource(3712).c_str(), c_string_converter(c_section->name).get_wide(), section->forward_shared_edge_count, maximum_shared_edge_count);
 		valid = false;
 	}
 
-	if (section->backward_shared_edge_groups.count > MAXIMUM_BACKWARD_SHARED_EDGE_GROUPS_PER_RENDER_SECTION)
+	if (section->backward_shared_edge_groups.count > maximum_shared_edge_group_count && maximum_shared_edge_group_count != NONE)
 	{
 		section->backward_shared_edge_groups.clear();
-		error(_error_silent, "### ERROR section '%s' has too many backward shared edge groups (count=%d, max=%d)", c_section->name, section->backward_shared_edge_groups.count, MAXIMUM_BACKWARD_SHARED_EDGE_GROUPS_PER_RENDER_SECTION);
+		error(_error_silent, c_string_resource(3713).c_str(), c_string_converter(c_section->name).get_wide(), section->backward_shared_edge_groups.count, maximum_shared_edge_group_count);
 		valid = false;
 	}
 
-	if (section->backward_shared_edge_count > MAXIMUM_BACKWARD_SHARED_EDGES_PER_RENDER_SECTION)
+	if (section->backward_shared_edge_count > maximum_shared_edge_count && maximum_shared_edge_count != NONE)
 	{
 		section->backward_shared_edge_count = 0;
-		error(_error_silent, "### ERROR section '%s' has too many backward shared edges (count=%d, max=%d)", c_section->name, section->backward_shared_edge_count, MAXIMUM_BACKWARD_SHARED_EDGES_PER_RENDER_SECTION);
+		error(_error_silent, c_string_resource(3714).c_str(), c_string_converter(c_section->name).get_wide(), section->backward_shared_edge_count, maximum_shared_edge_count);
 		valid = false;
 	}
 
-	if (section->subclusters.count > MAXIMUM_SUBCLUSTERS_PER_RENDER_SECTION)
+	if (section->subclusters.count > maximum_subcluster_count && maximum_subcluster_count != NONE)
 	{
-		error(_error_silent, "### ERROR section '%s' has too many subclusters (count=%d, max=%d)", c_section->name, section->subclusters.count, MAXIMUM_SUBCLUSTERS_PER_RENDER_SECTION);
+		error(_error_silent, c_string_resource(3715).c_str(), c_string_converter(c_section->name).get_wide(), section->subclusters.count, maximum_subcluster_count);
 		valid = false;
 	}
 
-	if (section->subcluster_boundaries.count > MAXIMUM_SUBCLUSTER_BOUNDARIES_PER_RENDER_SECTION)
+	if (section->subcluster_boundaries.count > maximum_subcluster_boundary_count && maximum_subcluster_boundary_count != NONE)
 	{
-		error(_error_silent, "### ERROR section '%s' has too many subcluster boundaries (count=%d, max=%d)", c_section->name, section->subcluster_boundaries.count, MAXIMUM_SUBCLUSTER_BOUNDARIES_PER_RENDER_SECTION);
+		error(_error_silent, c_string_resource(3716).c_str(), c_string_converter(c_section->name).get_wide(), section->subcluster_boundaries.count, maximum_subcluster_boundary_count);
 		valid = false;
 	}
 
-	if (section->rigid_plane_groups.count > MAXIMUM_RIGID_PLANE_GROUPS_PER_RENDER_SECTION)
+	if (section->rigid_plane_groups.count > maximum_rigid_plane_group_count && maximum_rigid_plane_group_count != NONE)
 	{
 		section->rigid_plane_groups.clear();
-		error(_error_silent, "### ERROR section '%s' has too many rigid plane groups (count=%d, max=%d)", c_section->name, section->rigid_plane_groups.count, MAXIMUM_RIGID_PLANE_GROUPS_PER_RENDER_SECTION);
+		error(_error_silent, c_string_resource(3717).c_str(), c_string_converter(c_section->name).get_wide(), section->rigid_plane_groups.count, maximum_rigid_plane_group_count);
 		valid = false;
 	}
 
-	if (section->dsq_info.dsq_vertices.count > MAXIMUM_DSQ_VERTICES_PER_RENDER_SECTION)
+	if (section->dsq_info.dsq_vertices.count > maximum_dsq_vertex_count && maximum_dsq_vertex_count != NONE)
 	{
 		section->dsq_info.dsq_vertices.clear();
-		error(_error_silent, "### ERROR section '%s' has too many DSQ vertices (count=%d, max=%d)", c_section->name, section->dsq_info.dsq_vertices.count, MAXIMUM_DSQ_VERTICES_PER_RENDER_SECTION);
+		error(_error_silent, c_string_resource(3718).c_str(), c_string_converter(c_section->name).get_wide(), section->dsq_info.dsq_vertices.count, maximum_dsq_vertex_count);
 		valid = false;
 	}
 
-	if (section->dsq_info.dsq_strip_indices.count > MAXIMUM_DSQ_STRIP_INDICES_PER_RENDER_SECTION)
+	if (section->dsq_info.dsq_strip_indices.count > maximum_dsq_strip_index_count && maximum_dsq_strip_index_count != NONE)
 	{
 		section->dsq_info.dsq_strip_indices.clear();
-		error(_error_silent, "### ERROR section '%s' has too many DSQ strip indices (count=%d, max=%d)", c_section->name, section->dsq_info.dsq_strip_indices.count, MAXIMUM_DSQ_STRIP_INDICES_PER_RENDER_SECTION);
+		error(_error_silent, c_string_resource(3719).c_str(), c_string_converter(c_section->name).get_wide(), section->dsq_info.dsq_strip_indices.count, maximum_dsq_strip_index_count);
 		valid = false;
 	}
 
-	if (section->dsq_info.dsq_silhouette_quads.count > MAXIMUM_DSQ_SILHOUETTE_QUADS_PER_RENDER_SECTION)
+	if (section->dsq_info.dsq_silhouette_quads.count > maximum_dsq_silhouette_quad_count && maximum_dsq_silhouette_quad_count != NONE)
 	{
 		section->dsq_info.dsq_silhouette_quads.clear();
-		error(_error_silent, "### ERROR section '%s' has too many DSQ silhouette quads (count=%d, max=%d)", c_section->name, section->dsq_info.dsq_silhouette_quads.count, MAXIMUM_DSQ_SILHOUETTE_QUADS_PER_RENDER_SECTION);
+		error(_error_silent, c_string_resource(3720).c_str(), c_string_converter(c_section->name).get_wide(), section->dsq_info.dsq_silhouette_quads.count, maximum_dsq_silhouette_quad_count);
 		valid = false;
 	}
 
-	if (section->parts.count > MAXIMUM_PARTS_PER_RENDER_SECTION)
+	if (section->parts.count > maximum_part_count && maximum_part_count != NONE)
 	{
-		error(_error_silent, "### ERROR section '%s' has too many parts (count=%d, max=%d)", c_section->name, section->parts.count, MAXIMUM_PARTS_PER_RENDER_SECTION);
+		error(_error_silent, c_string_resource(3721).c_str(), c_string_converter(c_section->name).get_wide(), section->parts.count, maximum_part_count);
 		valid = false;
 	}
 
@@ -5437,26 +6204,47 @@ void render_geometry::tag_set_long(long *dest, long value, long range, bool allo
 	*dest = value;
 }
 
+/* no one calls this; the name is a guess */
+void render_geometry::tag_set_designator(long *dest, long value, long secondary_index_bits, bool has_flag, long primary_index_range, long secondary_index_range, bool allow_none) const
+{
+	if (value == NONE)
+	{
+		match_assert(THIS_FILE, 8196, allow_none);
+	}
+	else if (secondary_index_bits > 0)
+	{
+		long primary_index = value & (FLAG(LONG_BITS - secondary_index_bits - (has_flag ? 1 : 0)) - 1);
+		long secondary_index = ((unsigned long)value & ((FLAG(secondary_index_bits) - 1) << (LONG_BITS - secondary_index_bits - (has_flag ? 1 : 0)))) >> (LONG_BITS - secondary_index_bits - (has_flag ? 1 : 0));
+
+		match_assert(THIS_FILE, 8203, primary_index>=0 && primary_index<primary_index_range);
+		match_assert(THIS_FILE, 8204, secondary_index>=0 && secondary_index<secondary_index_range);
+	}
+	else
+	{
+		long index = value & LONG_MAX;
+
+		match_assert(THIS_FILE, 8210, has_flag);
+		match_assert(THIS_FILE, 8211, index>=0 && index<primary_index_range);
+	}
+
+	match_assert(THIS_FILE, 8214, dest);
+
+	*dest = value;
+}
+
 void render_geometry::print_section_diagnostics() const
 {
-	long section_index;
+	wprintf(c_string_resource(3722).c_str());
 
-	printf(
-		"\r\n"
-		"render section diagnostics:\r\n"
-		"-----------------------------------------------------------------------------\r\n"
-		"section materials points vertices triangles strip manifold  implicit explicit\r\n");
-
-	for (section_index = 0; section_index < sections.count; section_index++)
+	for (long section_index = 0; section_index < sections.count; section_index++)
 	{
 		render_section const *section = sections.get_element(section_index);
 		connected_section const *c_section = geometry->sections.get_element(section_index);
 		long section_possible_implicit_edge_count = 0;
-		long triangle_index;
+		long opposite_edge_count = 0; // never read, also in the original
 		long section_actual_implicit_edge_count = 0;
-		long edge_index;
 
-		for (triangle_index = 0; triangle_index < section->triangles.count; triangle_index++)
+		for (long triangle_index = 0; triangle_index < section->triangles.count; triangle_index++)
 		{
 			render_triangle const *triangle = section->triangles.get_element(triangle_index);
 
@@ -5466,7 +6254,7 @@ void render_geometry::print_section_diagnostics() const
 			}
 		}
 
-		for (edge_index = 0; edge_index < section->manifold_edges[_render_manifold_edge_class_shadow].count; edge_index++)
+		for (long edge_index = 0; edge_index < section->manifold_edges[_render_manifold_edge_class_shadow].count; edge_index++)
 		{
 			render_manifold_edge const *edge = section->manifold_edges[_render_manifold_edge_class_shadow].get_element(edge_index);
 
@@ -5488,14 +6276,24 @@ void render_geometry::print_section_diagnostics() const
 
 					if (triangle1->subcluster_index == triangle2->subcluster_index)
 					{
-						long connected_triangle_index1 = triangle1->connected_triangle_designator & CONNECTED_TRIANGLE_DESIGNATOR_INDEX_MASK;
-						long connected_triangle_index2 = triangle2->connected_triangle_designator & CONNECTED_TRIANGLE_DESIGNATOR_INDEX_MASK;
+						long connected_triangle_index1 = CONNECTED_TRIANGLE_DESIGNATOR_INDEX(triangle1->connected_triangle_designator);
+						long connected_triangle_index2 = CONNECTED_TRIANGLE_DESIGNATOR_INDEX(triangle2->connected_triangle_designator);
 						connected_triangle const *c_triangle1 = geometry->triangles.get_element(connected_triangle_index1);
 						connected_triangle const *c_triangle2 = geometry->triangles.get_element(connected_triangle_index2);
 
 						if (c_triangle1->plane_designator != c_triangle2->plane_designator)
 						{
+							long edge1_vertex_index1 = triangle1->vertex_indices[triangle_edge1];
+							long edge1_vertex_index2 = triangle1->vertex_indices[(triangle_edge1 + 1) % k_edges_per_triangle_count];
+							long edge2_vertex_index1 = triangle2->vertex_indices[triangle_edge2];
+							long edge2_vertex_index2 = triangle2->vertex_indices[(triangle_edge2 + 1) % k_edges_per_triangle_count];
+
 							section_possible_implicit_edge_count++;
+
+							if (edge1_vertex_index1 == edge2_vertex_index2 && edge1_vertex_index2 == edge2_vertex_index1)
+							{
+								opposite_edge_count++;
+							}
 						}
 					}
 				}
@@ -5504,8 +6302,8 @@ void render_geometry::print_section_diagnostics() const
 
 		match_assert(THIS_FILE, 8306, section_actual_implicit_edge_count<=section_possible_implicit_edge_count);
 
-		printf(
-			"%7d %9d %6d %8d %9d %5d %8d %4d/%4d %8d\r\n",
+		wprintf(
+			c_string_resource(3725).c_str(),
 			section_index,
 			section->parts.count,
 			section->points.count,
@@ -5518,28 +6316,23 @@ void render_geometry::print_section_diagnostics() const
 			section->explicit_edges.count);
 	}
 
-	printf("\r\n");
+	wprintf(L"\r\n");
 
 	if (has_skinning)
 	{
 		long rigid_triangle_count = 0;
 		long soft_triangle_count = 0;
 
-		long triangle_count;
-		long section_index;
-
-		for (section_index = 0; section_index < sections.count; section_index++)
+		for (long section_index = 0; section_index < sections.count; section_index++)
 		{
 			render_section const *section = sections.get_element(section_index);
-			long triangle_index;
 
-			for (triangle_index = 0; triangle_index < section->triangles.count; triangle_index++)
+			for (long triangle_index = 0; triangle_index < section->triangles.count; triangle_index++)
 			{
 				render_triangle const *triangle = section->triangles.get_element(triangle_index);
 				long rigid_node_index = NONE;
-				long i;
 
-				for (i = 0; i < k_vertices_per_triangle_count; i++)
+				for (long i = 0; i < k_vertices_per_triangle_count; i++)
 				{
 					render_vertex const *vertex = section->vertices.get_element(triangle->vertex_indices[i]);
 
@@ -5573,14 +6366,88 @@ void render_geometry::print_section_diagnostics() const
 			}
 		}
 
-		triangle_count = soft_triangle_count + rigid_triangle_count;
-
-		if (triangle_count > 0)
+		if (rigid_triangle_count + soft_triangle_count > 0)
 		{
-			printf("%d soft triangles, %d rigid triangles (%.2f%%)\r\n", soft_triangle_count, rigid_triangle_count, rigid_triangle_count * 100.0f / (real)triangle_count);
-			printf("%d planes (%.2f%% of triangles)\r\n", geometry->planes.count, geometry->planes.count * 100.0f / (real)triangle_count);
+			wprintf(c_string_resource(3726).c_str(), soft_triangle_count, rigid_triangle_count, (real)rigid_triangle_count * 100.0f / (rigid_triangle_count + soft_triangle_count));
+			wprintf(c_string_resource(3727).c_str(), geometry->planes.count, (real)geometry->planes.count * 100.0f / (rigid_triangle_count + soft_triangle_count));
 		}
 	}
+}
+
+/* never used; the name is a guess */
+bool render_geometry::compare_parts_by_type_and_vertex_info_and_connected_material(render_part const *part1, render_part const *part2, void const *data)
+{
+	if (part1->geometry_part_type > part2->geometry_part_type)
+	{
+		return true;
+	}
+
+	if (part1->geometry_part_type < part2->geometry_part_type)
+	{
+		return false;
+	}
+
+	if (part1->vertex_info.software_transform_flags > part2->vertex_info.software_transform_flags)
+	{
+		return true;
+	}
+
+	if (part1->vertex_info.software_transform_flags < part2->vertex_info.software_transform_flags)
+	{
+		return false;
+	}
+
+	if (part1->vertex_info.rigid_node_index > part2->vertex_info.rigid_node_index)
+	{
+		return true;
+	}
+
+	if (part1->vertex_info.rigid_node_index < part2->vertex_info.rigid_node_index)
+	{
+		return false;
+	}
+
+	if (part1->vertex_info.triangles_are_rigid && !part2->vertex_info.triangles_are_rigid)
+	{
+		return true;
+	}
+
+	if (!part1->vertex_info.triangles_are_rigid && part2->vertex_info.triangles_are_rigid)
+	{
+		return false;
+	}
+
+	if (part1->vertex_info.max_nodes_per_vertex > part2->vertex_info.max_nodes_per_vertex)
+	{
+		return true;
+	}
+
+	if (part1->vertex_info.max_nodes_per_vertex < part2->vertex_info.max_nodes_per_vertex)
+	{
+		return false;
+	}
+
+	if (part1->geometry_part_type > part2->geometry_part_type)
+	{
+		return true;
+	}
+
+	if (part1->geometry_part_type < part2->geometry_part_type)
+	{
+		return false;
+	}
+
+	if (part1->connected_material_index > part2->connected_material_index)
+	{
+		return true;
+	}
+
+	if (part1->connected_material_index < part2->connected_material_index)
+	{
+		return false;
+	}
+
+	return false;
 }
 
 bool render_geometry::compare_parts_by_type_and_connected_material(render_part const *part1, render_part const *part2, void const *data)
@@ -5589,15 +6456,18 @@ bool render_geometry::compare_parts_by_type_and_connected_material(render_part c
 	{
 		return true;
 	}
-	else if (part1->geometry_part_type < part2->geometry_part_type)
+
+	if (part1->geometry_part_type < part2->geometry_part_type)
 	{
 		return false;
 	}
-	else if (part1->connected_material_index > part2->connected_material_index)
+
+	if (part1->connected_material_index > part2->connected_material_index)
 	{
 		return true;
 	}
-	else if (part1->connected_material_index < part2->connected_material_index)
+
+	if (part1->connected_material_index < part2->connected_material_index)
 	{
 		return false;
 	}
@@ -5637,15 +6507,18 @@ bool render_geometry::compare_triangle_references_by_region_and_section(render_t
 	{
 		return true;
 	}
-	else if (c_section1->region_index < c_section2->region_index)
+
+	if (c_section1->region_index < c_section2->region_index)
 	{
 		return false;
 	}
-	else if (c_triangle1->section_index > c_triangle2->section_index)
+
+	if (c_triangle1->section_index > c_triangle2->section_index)
 	{
 		return true;
 	}
-	else if (c_triangle1->section_index < c_triangle2->section_index)
+
+	if (c_triangle1->section_index < c_triangle2->section_index)
 	{
 		return false;
 	}
@@ -5679,15 +6552,18 @@ bool render_geometry::compare_region_adjacencies_by_upper_and_lower_region(rende
 	{
 		return true;
 	}
-	else if (region_adjacency1->upper_region_index < region_adjacency2->upper_region_index)
+
+	if (region_adjacency1->upper_region_index < region_adjacency2->upper_region_index)
 	{
 		return false;
 	}
-	else if (region_adjacency1->lower_region_index > region_adjacency2->lower_region_index)
+
+	if (region_adjacency1->lower_region_index > region_adjacency2->lower_region_index)
 	{
 		return true;
 	}
-	else if (region_adjacency1->lower_region_index < region_adjacency2->lower_region_index)
+
+	if (region_adjacency1->lower_region_index < region_adjacency2->lower_region_index)
 	{
 		return false;
 	}
@@ -5701,15 +6577,18 @@ bool render_geometry::compare_shared_edge_groups_by_region_adjacency_and_subclus
 	{
 		return true;
 	}
-	else if (shared_edge_group1->region_adjacency_index < shared_edge_group2->region_adjacency_index)
+
+	if (shared_edge_group1->region_adjacency_index < shared_edge_group2->region_adjacency_index)
 	{
 		return false;
 	}
-	else if (shared_edge_group1->subcluster_index > shared_edge_group2->subcluster_index)
+
+	if (shared_edge_group1->subcluster_index > shared_edge_group2->subcluster_index)
 	{
 		return true;
 	}
-	else if (shared_edge_group1->subcluster_index < shared_edge_group2->subcluster_index)
+
+	if (shared_edge_group1->subcluster_index < shared_edge_group2->subcluster_index)
 	{
 		return false;
 	}
@@ -5723,15 +6602,18 @@ bool render_geometry::compare_shared_edge_references_by_subcluster_and_index(ren
 	{
 		return true;
 	}
-	else if (shared_edge_reference1->subcluster_index < shared_edge_reference2->subcluster_index)
+
+	if (shared_edge_reference1->subcluster_index < shared_edge_reference2->subcluster_index)
 	{
 		return false;
 	}
-	else if (shared_edge_reference1->shared_edge_index > shared_edge_reference2->shared_edge_index)
+
+	if (shared_edge_reference1->shared_edge_index > shared_edge_reference2->shared_edge_index)
 	{
 		return true;
 	}
-	else if (shared_edge_reference1->shared_edge_index < shared_edge_reference2->shared_edge_index)
+
+	if (shared_edge_reference1->shared_edge_index < shared_edge_reference2->shared_edge_index)
 	{
 		return false;
 	}
@@ -5745,39 +6627,43 @@ bool render_geometry::compare_points_by_opaque_flag_and_node_and_nodes_per_point
 	{
 		return true;
 	}
-	else if (point1->opaque && !point2->opaque)
-	{
-		return false;
-	}
-	else if (point1->rigid_node_index > point2->rigid_node_index)
-	{
-		return true;
-	}
-	else if (point1->rigid_node_index < point2->rigid_node_index)
-	{
-		return false;
-	}
-	else if (point1->nodes_per_point > point2->nodes_per_point)
-	{
-		return true;
-	}
-	else if (point1->nodes_per_point < point2->nodes_per_point)
-	{
-		return false;
-	}
-	else
-	{
-		long first_vertex_index1 = point1->vertex_indices.element(0);
-		long first_vertex_index2 = point2->vertex_indices.element(0);
 
-		if (first_vertex_index1 > first_vertex_index2)
-		{
-			return true;
-		}
-		else if (first_vertex_index1 < first_vertex_index2)
-		{
-			return false;
-		}
+	if (point1->opaque && !point2->opaque)
+	{
+		return false;
+	}
+
+	if (point1->rigid_node_index > point2->rigid_node_index)
+	{
+		return true;
+	}
+
+	if (point1->rigid_node_index < point2->rigid_node_index)
+	{
+		return false;
+	}
+
+	if (point1->nodes_per_point > point2->nodes_per_point)
+	{
+		return true;
+	}
+
+	if (point1->nodes_per_point < point2->nodes_per_point)
+	{
+		return false;
+	}
+
+	long first_vertex_index1 = point1->vertex_indices.element(0);
+	long first_vertex_index2 = point2->vertex_indices.element(0);
+
+	if (first_vertex_index1 > first_vertex_index2)
+	{
+		return true;
+	}
+
+	if (first_vertex_index1 < first_vertex_index2)
+	{
+		return false;
 	}
 
 	match_vassert(THIS_FILE, 8770, false, "point first vertex indices must not be equal");
@@ -5791,28 +6677,34 @@ bool render_geometry::compare_points_by_opaque_flag_and_first_vertex(render_poin
 	{
 		return true;
 	}
-	else if (point1->opaque && !point2->opaque)
+
+	if (point1->opaque && !point2->opaque)
 	{
 		return false;
 	}
-	else
-	{
-		long first_vertex_index1 = point1->vertex_indices.element(0);
-		long first_vertex_index2 = point2->vertex_indices.element(0);
 
-		if (first_vertex_index1 > first_vertex_index2)
-		{
-			return true;
-		}
-		else if (first_vertex_index1 < first_vertex_index2)
-		{
-			return false;
-		}
+	long first_vertex_index1 = point1->vertex_indices.element(0);
+	long first_vertex_index2 = point2->vertex_indices.element(0);
+
+	if (first_vertex_index1 > first_vertex_index2)
+	{
+		return true;
+	}
+
+	if (first_vertex_index1 < first_vertex_index2)
+	{
+		return false;
 	}
 
 	match_vassert(THIS_FILE, 8794, false, "point first vertex indices must not be equal");
 
 	return false;
+}
+
+/* the name is a guess */
+bool render_geometry::compare_dsq_silhouette_quads_by_carmack_flag(render_dsq_silhouette_quad const *silhouette_quad1, render_dsq_silhouette_quad const *silhouette_quad2, void const *data)
+{
+	return !silhouette_quad1->carmack && silhouette_quad2->carmack;
 }
 
 bool render_geometry::compare_explicit_edges_by_subcluster(render_explicit_edge const *explicit_edge1, render_explicit_edge const *explicit_edge2, void const *data)
@@ -5827,60 +6719,65 @@ bool render_geometry::compare_explicit_edges_by_subcluster(render_explicit_edge 
 		{
 			return explicit_edge1->subcluster_index > explicit_edge2->subcluster_index;
 		}
-
-		return false;
+		else
+		{
+			return false;
+		}
 	}
-
-	if (explicit_edge2->subcluster_index != NONE)
+	else if (explicit_edge2->subcluster_index != NONE)
 	{
 		return true;
 	}
-
-	render_manifold_edge const *edge;
-	long triangle_index1;
-	long triangle_index2;
-	render_part const *part1;
-	render_part const *part2;
-	render_triangle const *triangle1;
-	render_triangle const *triangle2;
-	long edge_a_subcluster_indices[2];
-	long edge_b_subcluster_indices[2];
-
-	edge = section->manifold_edges[_render_manifold_edge_class_shadow].get_element(explicit_edge1->manifold_edge_index);
-	triangle_index1 = EDGE_TRIANGLE_DESIGNATOR_INDEX(edge->triangle_references[0].triangle_designator);
-	triangle_index2 = EDGE_TRIANGLE_DESIGNATOR_INDEX(edge->triangle_references[1].triangle_designator);
-	part1 = section->parts.get_element(edge->triangle_references[0].part_index);
-	part2 = section->parts.get_element(edge->triangle_references[1].part_index);
-	triangle1 = part1->triangles.get_element(triangle_index1);
-	triangle2 = part2->triangles.get_element(triangle_index2);
-	edge_a_subcluster_indices[0] = MIN(triangle1->subcluster_index, triangle2->subcluster_index);
-	edge_a_subcluster_indices[1] = MAX(triangle1->subcluster_index, triangle2->subcluster_index);
-
-	edge = section->manifold_edges[_render_manifold_edge_class_shadow].get_element(explicit_edge2->manifold_edge_index);
-	triangle_index1 = EDGE_TRIANGLE_DESIGNATOR_INDEX(edge->triangle_references[0].triangle_designator);
-	triangle_index2 = EDGE_TRIANGLE_DESIGNATOR_INDEX(edge->triangle_references[1].triangle_designator);
-	part1 = section->parts.get_element(edge->triangle_references[0].part_index);
-	part2 = section->parts.get_element(edge->triangle_references[1].part_index);
-	triangle1 = part1->triangles.get_element(triangle_index1);
-	triangle2 = part2->triangles.get_element(triangle_index2);
-	edge_b_subcluster_indices[0] = MIN(triangle1->subcluster_index, triangle2->subcluster_index);
-	edge_b_subcluster_indices[1] = MAX(triangle1->subcluster_index, triangle2->subcluster_index);
-
-	if (edge_a_subcluster_indices[0] > edge_b_subcluster_indices[0])
+	else
 	{
-		return true;
-	}
-	else if (edge_a_subcluster_indices[0] < edge_b_subcluster_indices[0])
-	{
-		return false;
-	}
-	else if (edge_a_subcluster_indices[1] > edge_b_subcluster_indices[1])
-	{
-		return true;
-	}
-	else if (edge_a_subcluster_indices[1] < edge_b_subcluster_indices[1])
-	{
-		return false;
+		long edge_a_subcluster_indices[2];
+		long edge_b_subcluster_indices[2];
+
+		{
+			render_manifold_edge const *edge = section->manifold_edges[_render_manifold_edge_class_shadow].get_element(explicit_edge1->manifold_edge_index);
+			long triangle_index1 = EDGE_TRIANGLE_DESIGNATOR_INDEX(edge->triangle_references[0].triangle_designator);
+			long triangle_index2 = EDGE_TRIANGLE_DESIGNATOR_INDEX(edge->triangle_references[1].triangle_designator);
+			render_part const *part1 = section->parts.get_element(edge->triangle_references[0].part_index);
+			render_part const *part2 = section->parts.get_element(edge->triangle_references[1].part_index);
+			render_triangle const *triangle1 = part1->triangles.get_element(triangle_index1);
+			render_triangle const *triangle2 = part2->triangles.get_element(triangle_index2);
+
+			edge_a_subcluster_indices[0] = MIN(triangle1->subcluster_index, triangle2->subcluster_index);
+			edge_a_subcluster_indices[1] = MAX(triangle1->subcluster_index, triangle2->subcluster_index);
+		}
+
+		{
+			render_manifold_edge const *edge = section->manifold_edges[_render_manifold_edge_class_shadow].get_element(explicit_edge2->manifold_edge_index);
+			long triangle_index1 = EDGE_TRIANGLE_DESIGNATOR_INDEX(edge->triangle_references[0].triangle_designator);
+			long triangle_index2 = EDGE_TRIANGLE_DESIGNATOR_INDEX(edge->triangle_references[1].triangle_designator);
+			render_part const *part1 = section->parts.get_element(edge->triangle_references[0].part_index);
+			render_part const *part2 = section->parts.get_element(edge->triangle_references[1].part_index);
+			render_triangle const *triangle1 = part1->triangles.get_element(triangle_index1);
+			render_triangle const *triangle2 = part2->triangles.get_element(triangle_index2);
+
+			edge_b_subcluster_indices[0] = MIN(triangle1->subcluster_index, triangle2->subcluster_index);
+			edge_b_subcluster_indices[1] = MAX(triangle1->subcluster_index, triangle2->subcluster_index);
+		}
+
+		if (edge_a_subcluster_indices[0] > edge_b_subcluster_indices[0])
+		{
+			return true;
+		}
+
+		if (edge_a_subcluster_indices[0] < edge_b_subcluster_indices[0])
+		{
+			return false;
+		}
+
+		if (edge_a_subcluster_indices[1] > edge_b_subcluster_indices[1])
+		{
+			return true;
+		}
+
+		if (edge_a_subcluster_indices[1] < edge_b_subcluster_indices[1])
+		{
+			return false;
+		}
 	}
 
 	return false;
@@ -5894,15 +6791,18 @@ bool render_geometry::compare_compound_nodes_by_priority_and_influences(render_c
 	{
 		return true;
 	}
-	else if (compound_node2->priority < compound_node1->priority)
+
+	if (compound_node2->priority < compound_node1->priority)
 	{
 		return false;
 	}
-	else if (compound_node2->influences.count > compound_node1->influences.count)
+
+	if (compound_node2->influences.count > compound_node1->influences.count)
 	{
 		return true;
 	}
-	else if (compound_node2->influences.count < compound_node1->influences.count)
+
+	if (compound_node2->influences.count < compound_node1->influences.count)
 	{
 		return false;
 	}
@@ -5916,7 +6816,8 @@ bool render_geometry::compare_compound_nodes_by_priority_and_influences(render_c
 		{
 			return true;
 		}
-		else if (influence1->node_index < influence2->node_index)
+
+		if (influence1->node_index < influence2->node_index)
 		{
 			return false;
 		}
@@ -5931,7 +6832,8 @@ bool render_geometry::compare_compound_nodes_by_priority_and_influences(render_c
 		{
 			return true;
 		}
-		else if (influence2->node_weight < influence1->node_weight)
+
+		if (influence2->node_weight < influence1->node_weight)
 		{
 			return false;
 		}
@@ -5963,15 +6865,18 @@ bool render_geometry::compare_compound_node_influences_by_node_weight(render_com
 	{
 		return true;
 	}
-	else if (compound_node_influence2->node_weight < compound_node_influence1->node_weight)
+
+	if (compound_node_influence2->node_weight < compound_node_influence1->node_weight)
 	{
 		return false;
 	}
-	else if (compound_node_influence1->node_index > compound_node_influence2->node_index)
+
+	if (compound_node_influence1->node_index > compound_node_influence2->node_index)
 	{
 		return true;
 	}
-	else if (compound_node_influence1->node_index < compound_node_influence2->node_index)
+
+	if (compound_node_influence1->node_index < compound_node_influence2->node_index)
 	{
 		return false;
 	}
@@ -5985,15 +6890,18 @@ bool render_geometry::compare_compound_node_influences_by_node_weight_error(rend
 	{
 		return true;
 	}
-	else if (compound_node_influence2->node_weight_error < compound_node_influence1->node_weight_error)
+
+	if (compound_node_influence2->node_weight_error < compound_node_influence1->node_weight_error)
 	{
 		return false;
 	}
-	else if (compound_node_influence1->node_index > compound_node_influence2->node_index)
+
+	if (compound_node_influence1->node_index > compound_node_influence2->node_index)
 	{
 		return true;
 	}
-	else if (compound_node_influence1->node_index < compound_node_influence2->node_index)
+
+	if (compound_node_influence1->node_index < compound_node_influence2->node_index)
 	{
 		return false;
 	}

@@ -11,14 +11,10 @@
 /* ---------- types */
 
 class idle_handler;
-class c_remote_console_dialog;
-class guerilla_frame;
-class tag_document;
 
+/* The program of 2007 has many commands of 2004 no more. Four functions of this file are empty there; which ones they are is known only for OnFileExportAll and find_and_open_referrent_tags. */
 class guerilla_application : public CWinApp
 {
-	class c_mixing_board_dialog;
-
 public:
 	guerilla_application();
 
@@ -39,9 +35,6 @@ public:
 
 	afx_msg void OnFileRefresh();
 	afx_msg void OnFileExportAll();
-	afx_msg void OnFileFixDependencies();
-	afx_msg void OnFileRebootXbox();
-	afx_msg void OnFileRebootXboxToGame();
 
 	CMultiDocTemplate* multi_tag_template;
 	CMultiDocTemplate* tag_template;
@@ -58,47 +51,26 @@ protected:
 	virtual int ExitInstance();
 
 	afx_msg void OnFileOpen();
-	afx_msg void OnFileImport();
 	afx_msg void OnFileXSync();
-	afx_msg void OnFileXSyncOpenFiles();
 	afx_msg void OnAbout();
-	afx_msg void OnSourceControlConnect();
-	afx_msg void OnUpdateSourceControlConnect(CCmdUI* command_ui);
-	afx_msg void OnSourceControlSuppressDialogs();
-	afx_msg void OnUpdateSourceControlSuppressDialogs(CCmdUI* command_ui);
-	afx_msg void OnFileOpenMixingBoard();
-	afx_msg void OnSourceControlCheckout();
-	afx_msg void OnSourceControlCheckin();
-	afx_msg void OnSourceControlUndocheckout();
-	afx_msg void OnSourceControlGetLatest();
-	afx_msg void OnSourceControlHistory();
-	afx_msg void OnUpdateSourceControlCheckin(CCmdUI* command_ui);
-	afx_msg void OnUpdateSourceControlCheckout(CCmdUI* command_ui);
-	afx_msg void OnUpdateSourceControlGetLatest(CCmdUI* command_ui);
-	afx_msg void OnUpdateSourceControlUndoCheckout(CCmdUI* command_ui);
-	afx_msg void OnUpdateSourceControlHistory(CCmdUI* command_ui);
-	afx_msg void OnConnectToXbox();
 	afx_msg void OnEditExpertMode();
 	afx_msg void OnUpdateEditExpertMode(CCmdUI* command_ui);
 	afx_msg void OnUpdateEditImportTag(CCmdUI* command_ui);
 	afx_msg void OnFileLoadWorkspace();
 	afx_msg void OnFileSaveWorkspace();
-	afx_msg void OnFileRunTool();
+	afx_msg void OnFileFixDependencies();
 	afx_msg void OnFileNew();
-	afx_msg void OnViewRemoteConsole();
+	afx_msg void OnFileRunTool();
+	afx_msg void OnHelpContents();
 
 	DECLARE_MESSAGE_MAP()
 
 private:
-	void update_vss_item(tag_document* document, bool synchronize);
 	void load_workspace(CString path);
 	void save_workspace(CString path);
-	void start_command_server_thread();
 
 	bool m_save_silently;
 	bool m_initialized;
-	bool m_xsync_running;
-	c_remote_console_dialog* m_remote_console;
 };
 
 /* ---------- globals */
@@ -110,7 +82,6 @@ extern bool g_display_bitmap_only;
 
 /* ---------- prototypes/GUERILLA_APPLICATION.CPP */
 
-void print_vss_error(char* error_message);
 CString path_get_default_directory(unsigned long group_tag);
 CString get_root_directory();
 int path_to_name_and_group(wchar_t const* path, CString& name, tag_group const** group);
@@ -122,6 +93,6 @@ void copy_text_to_clipboard(CString text);
 CString get_text_from_clipboard();
 CString extract_file_name(IDataObject* data_object, long index);
 CString extract_text_from_data_object(IDataObject* data_object);
-bool check_xbox_connection(bool choose_xbox = false);
+BOOL check_xbox_connection(bool choose_xbox = false);
 
 #endif // __GUERILLA_APPLICATION_H__

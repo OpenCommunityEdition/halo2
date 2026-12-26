@@ -118,10 +118,6 @@ struct s_unit_camera
 
 struct unit_seat_acceleration
 {
-#ifdef TAG_BUILD
-	void postprocess();
-#endif
-
 	real_vector3d scale;
 	real action_limit;
 	real attachment_limit;

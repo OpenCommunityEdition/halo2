@@ -16,6 +16,7 @@
 #include "game/game_time.h"
 #include "hs/hs.h"
 #include "main/console.h"
+#include "main/main_time.h"
 #include "math/real_math.h"
 #include "memory/static_arrays.h"
 #include "models/models.h"
@@ -202,9 +203,9 @@ real c_camera_pan_navigator::evaluate(long current_tick_count)
 	if (m_initialized)
 	{
 		real_vector3d velocity_vector;
-		real_vector3d t2_vector;
 		real_vector3d acceleration_vector;
 		real_vector3d t_vector;
+		real_vector3d t2_vector;
 
 		velocity_vector.i = m_a;
 		velocity_vector.j = m_x;
@@ -320,12 +321,12 @@ void scripted_camera_predict_resources_at_frame(long animation_graph_index, stri
 			temp_manager.animation_get_root_matrix(animation_id, (real)frame_index / k_animation_frames_per_second, NULL, &matrix);
 			if (unit_index != NONE)
 			{
+				real_matrix4x3 desired_origin_matrix;
 				unit_datum const *unit = unit_get(unit_index);
 				unit_definition const *unit_definition = unit_definition_get(unit->definition_index);
 				render_model_definition const *render_model = model_get_render_model(unit_definition->object.model.index);
 				real_matrix4x3 const *default_root_node_inverse_matrix = model_get_default_inverse_matrix(render_model, 0);
 				real_matrix4x3 const *root_node_matrix = object_get_node_matrix(unit_index, 0);
-				real_matrix4x3 desired_origin_matrix;
 
 				matrix4x3_multiply(root_node_matrix, default_root_node_inverse_matrix, &desired_origin_matrix);
 				matrix4x3_multiply(&desired_origin_matrix, &matrix, &matrix);
@@ -468,17 +469,17 @@ void scripted_camera_set_pan(short camera_point_index, short hs_tick_count)
 {
 	if (hs_tick_count > 0)
 	{
-		s_scripted_camera_constant_pan *constant_pan;
 		scenario_cutscene_camera_point const *camera_point = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 544, global_scenario_get())->cutscene_camera_points, camera_point_index, scenario_cutscene_camera_point const);
 		real total_time = hs_ticks_to_seconds(hs_tick_count);
+		s_scripted_camera_constant_pan *constant_pan;
 
 		scripted_camera_initialize_for_constant_pan();
 		constant_pan = scripted_camera_get_constant_pan();
 		match_assert(THIS_FILE, 549, camera_point);
 		constant_pan->target_point = camera_point->position;
 		{
-			real_matrix3x3 i_hate_this;
 			real_matrix4x3 temp_matrix;
+			real_matrix3x3 i_hate_this;
 
 			matrix4x3_rotation_from_angles(&temp_matrix, camera_point->orientation.yaw, camera_point->orientation.pitch, camera_point->orientation.roll);
 			i_hate_this.forward = temp_matrix.forward;
@@ -497,10 +498,10 @@ void scripted_camera_set_pan(short camera_point_index, short hs_tick_count)
 
 void scripted_camera_pan(short start_camera_point_index, short end_camera_point_index, short total_hs_ticks, short ease_in_hs_ticks, real start_velocity_scale, short ease_out_hs_ticks, real end_velocity_scale)
 {
-	s_scripted_camera_constant_pan *constant_pan;
-	real ease_out_time;
-	real ease_in_time;
 	real total_time;
+	real ease_in_time;
+	real ease_out_time;
+	s_scripted_camera_constant_pan *constant_pan;
 
 	total_time = hs_ticks_to_seconds(total_hs_ticks);
 	ease_in_time = hs_ticks_to_seconds(ease_in_hs_ticks);
@@ -565,10 +566,10 @@ void scripted_camera_set_camera_point_absolute_adjust_to_relative(real_point3d c
 {
 	if (object_try_and_get(relative_to_object_index))
 	{
-		real_matrix4x3 object_space;
 		real_point3d true_position;
 		real_vector3d true_forward;
 		real_vector3d true_up;
+		real_matrix4x3 object_space;
 
 		scripted_camera_get_relative_object_space(relative_to_object_index, &object_space);
 		matrix4x3_inverse_transform_point(&object_space, absolute_position, &true_position);
@@ -741,8 +742,8 @@ void scripted_camera_update(void *unused_void_camera, s_camera_control const *co
 				if (g_camera_script_globals->relative_object_index != NONE)
 				{
 					real t;
-					real theta;
 					real_vector3d world_offset;
+					real theta;
 
 					theta = arctangent(result->forward.j, result->forward.i);
 					t = dot_product3d((real_vector3d const *)&g_camera_script_globals->point, &result->forward);
@@ -777,9 +778,9 @@ void scripted_camera_update(void *unused_void_camera, s_camera_control const *co
 			result->timer = 0.0f;
 			t = PIN(t, 0.0f, 1.0f);
 			{
-				real_quaternion temp_quat;
 				real_matrix3x3 temp_space;
 				real_matrix4x3 look_matrix;
+				real_quaternion temp_quat;
 
 				matrix3x3_from_forward_and_up(&temp_space, &g_camera_script_globals->forward, &g_camera_script_globals->up);
 				matrix3x3_rotation_to_quaternion(&temp_space, &temp_quat);
@@ -864,8 +865,8 @@ long scripted_camera_get_deterministic_cluster_index(void)
 
 		case _camera_script_mode_animation:
 		{
-			real time;
 			real_matrix4x3 camera_matrix;
+			real time;
 
 			if (scripted_camera_get_deterministic_animated_camera_matrix(&camera_matrix, &time))
 			{

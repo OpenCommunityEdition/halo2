@@ -26,7 +26,7 @@
 
 #define THIS_FILE "..\\rasterizer\\rasterizer_debug.cpp"
 
-#define SCALE_AND_OFFSET(value, scale, offset) (offset) + (scale) * (value)
+#define SCALE_AND_OFFSET(value, scale, offset) ((value) * (scale) + (offset))
 
 enum
 {
@@ -97,7 +97,6 @@ bool rasterizer_debug_get_cluster_vertex_normal(structure_cluster_data const *cl
 bool rasterizer_debug_get_cluster_tangent_space(structure_cluster_data const *cluster_data, long vertex_index, real_vector3d *tangent, real_vector3d *binormal, real_vector3d *normal);
 bool rasterizer_debug_get_cluster_texture_coordinate(structure_cluster_data const *cluster_data, long vertex_index, real_point2d *texcoord);
 bool rasterizer_debug_get_cluster_lightmap_texture_coordinate(structure_lightmap_section const *lightmap_section, structure_lightmap_section_data const *lightmap_section_data, long vertex_index, real_point2d *texcoord);
-bool rasterizer_debug_get_cluster_incident_radiosity(structure_lightmap_section const *lightmap_section, long vertex_index, long *incident_radiosity);
 
 /* ---------- globals */
 
@@ -261,7 +260,7 @@ void rasterizer_debug_display_bitmap(char const *name)
 	{
 		bitmap_group *bitmap_group = (::bitmap_group *)tag_get(BITMAP_GROUP_TAG, tag_index);
 		char const *tag_name = tag_get_name(tag_index);
-		bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&bitmap_group->bitmaps, 0, bitmap_data);
+		bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 291, bitmap_group)->bitmaps, 0, bitmap_data);
 
 		if (strstr(tag_name, name))
 		{
@@ -307,6 +306,7 @@ void rasterizer_get_geometry_section_vertex(geometry_section const *section, geo
 	match_assert(THIS_FILE, 352, section && point);
 
 	vb = TAG_BLOCK_GET_ELEMENT(&section->vertex_buffers, 0, rasterizer_vertex_buffer const);
+	match_assert(THIS_FILE, 356, vb);
 	match_assert(THIS_FILE, 358, vertex_buffer_position_index>=0 && vertex_buffer_position_index<vb->count);
 
 	switch (vb->type)
@@ -316,27 +316,6 @@ void rasterizer_get_geometry_section_vertex(geometry_section const *section, geo
 		real_point3d const *positions = (real_point3d const *)((char *)vb->base_address + vb->default_vertex_offset_bytes);
 
 		*point = positions[vertex_buffer_position_index];
-		if (node_index)
-		{
-			*node_index = 0;
-		}
-		break;
-	}
-	case _rasterizer_vertex_declaration_rigid_compressed:
-	{
-		vertex_position_compressed const *positions = (vertex_position_compressed const *)((char *)vb->base_address + vb->default_vertex_offset_bytes);
-		real_vector3d extent;
-		real_point3d result;
-
-		match_assert(THIS_FILE, 383, info);
-
-		extent.i = info->position_bounds.x1 - info->position_bounds.x0;
-		extent.j = info->position_bounds.y1 - info->position_bounds.y0;
-		extent.k = info->position_bounds.z1 - info->position_bounds.z0;
-		result.x = SCALE_AND_OFFSET(((uncompress_int16_to_real(positions[vertex_buffer_position_index].x) * 0.5f) + 0.5f), extent.i, info->position_bounds.x0);
-		result.y = SCALE_AND_OFFSET(((uncompress_int16_to_real(positions[vertex_buffer_position_index].y) * 0.5f) + 0.5f), extent.j, info->position_bounds.y0);
-		result.z = SCALE_AND_OFFSET(((uncompress_int16_to_real(positions[vertex_buffer_position_index].z) * 0.5f) + 0.5f), extent.k, info->position_bounds.z0);
-		*point = result;
 		if (node_index)
 		{
 			*node_index = 0;
@@ -356,11 +335,11 @@ void rasterizer_get_geometry_section_vertex(geometry_section const *section, geo
 	}
 	case _rasterizer_vertex_declaration_skinned_1_node_compressed:
 	{
+		real_point3d compressed_triangle_point;
 		vertex_position_node_compressed const *positions = (vertex_position_node_compressed const *)((char *)vb->base_address + vb->default_vertex_offset_bytes);
 		real_vector3d offset;
-		real_point3d compressed_triangle_point;
 
-		match_assert(THIS_FILE, 401, info);
+		match_assert(THIS_FILE, 383, info);
 
 		offset.i = info->position_bounds.x1 - info->position_bounds.x0;
 		offset.j = info->position_bounds.y1 - info->position_bounds.y0;
@@ -398,15 +377,15 @@ void rasterizer_get_geometry_section_vertex(geometry_section const *section, geo
 
 bool rasterizer_debug_get_cluster_vertex_position(structure_cluster_data const *cluster_data, long vertex_index, real_point3d *position)
 {
-	/* an original bug: not initialized; without vertices, or with a bad index, the function returns garbage */
-	bool success;
+	bool success = false;
 	rasterizer_vertex_buffer const *buffer = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.vertex_buffers, _cluster_vertex_buffer_position, rasterizer_vertex_buffer const);
+	match_assert(THIS_FILE, 425, buffer);
 	real_point3d const *vertices;
 
 	if ((vertices = (real_point3d const *)((char *)buffer->base_address + buffer->default_vertex_offset_bytes)) != NULL && vertex_index >= 0 && vertex_index < buffer->count)
 	{
 		*position = vertices[vertex_index];
-		match_assert_valid_real_point3d(THIS_FILE, 449, position);
+		match_assert_valid_real_point3d(THIS_FILE, 433, position);
 		success = true;
 	}
 
@@ -555,26 +534,6 @@ bool rasterizer_debug_get_cluster_lightmap_texture_coordinate(structure_lightmap
 	{
 		*texcoord = texcoords[vertex_index];
 		match_assert_valid_real_point2d(THIS_FILE, 604, texcoord);
-		success = true;
-	}
-
-	return success;
-}
-
-bool rasterizer_debug_get_cluster_incident_radiosity(structure_lightmap_section const *lightmap_section, long vertex_index, long *incident_radiosity)
-{
-	bool success = false;
-	structure_lightmap_section_data const *lightmap_section_data = structure_lightmap_section_get_cached_data(lightmap_section);
-	long const *incident_radiosities;
-
-	match_assert(THIS_FILE, 636, incident_radiosity);
-	match_assert(THIS_FILE, 637, lightmap_section);
-	match_assert(THIS_FILE, 638, lightmap_section_data);
-
-	incident_radiosities = (long const *)lightmap_section_data->incident_radiosity_vertex_buffer.base_address;
-	if (incident_radiosities && vertex_index >= 0 && vertex_index < lightmap_section_data->incident_radiosity_vertex_buffer.count)
-	{
-		*incident_radiosity = incident_radiosities[vertex_index];
 		success = true;
 	}
 

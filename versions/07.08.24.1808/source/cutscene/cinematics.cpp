@@ -388,8 +388,8 @@ void cinematic_create_and_attach_players_weapon(long owner_object_index, string_
 			for (long available_weapon_index = 0; available_weapon_index < available_weapon_definition_indices.count(); available_weapon_index++)
 			{
 				long current_weapon_definition_index = *available_weapon_definition_indices.get(available_weapon_index);
-				long current_weapon_rank;
 				weapon_definition const *current_weapon_definition = (weapon_definition *)tag_get(WEAPON_DEFINITION_TAG, current_weapon_definition_index);
+				long current_weapon_rank;
 
 				match_assert(THIS_FILE, 486, current_weapon_definition);
 
@@ -419,8 +419,7 @@ void cinematic_create_and_attach_players_weapon(long owner_object_index, string_
 					weapon_definition_index = current_weapon_definition_index;
 					break;
 				}
-
-				if (best_weapon_definition_index == NONE || current_weapon_rank < best_weapon_rank)
+				else if (best_weapon_definition_index == NONE || current_weapon_rank < best_weapon_rank)
 				{
 					best_weapon_rank = current_weapon_rank;
 					best_weapon_definition_index = current_weapon_definition_index;
@@ -541,10 +540,10 @@ void cinematic_render(void)
 
 		if (cinematic_globals->letter_box_amount > 0.0f && !user_interface_active)
 		{
+			pixel32 color = (PIN(real_to_long_round(cinematic_globals->letter_box_amount * 255.0f), 0, UNSIGNED_CHAR_MAX) & MASK(8)) << 24;
 			rectangle2d bounds;
 			rectangle2d upper_bound;
 			rectangle2d lower_bound;
-			pixel32 color = (PIN(real_to_long_round(cinematic_globals->letter_box_amount * 255.0f), 0, UNSIGNED_CHAR_MAX) & MASK(8)) << 24;
 
 			get_cinematic_bounds(&bounds, &upper_bound, &lower_bound);
 			draw_quad(&upper_bound, color);

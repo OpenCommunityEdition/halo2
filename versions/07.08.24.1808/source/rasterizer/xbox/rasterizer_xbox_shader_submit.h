@@ -29,13 +29,17 @@ enum e_rasterizer_global_vertex_shader
 
 /* ---------- prototypes */
 
+#ifdef _XBOX
 void rasterizer_shader_submit_initialize(void);
 void rasterizer_submit_renderstate(unsigned long state, unsigned long value);
-void rasterizer_submit_texture_stage_state(unsigned long texture_stage, unsigned long state, unsigned long value);
-void rasterizer_synchronize_textures_force_submit(void);
 unsigned long rasterizer_submit_global_vertex_shader(long global_vertex_shader_index);
 unsigned long rasterizer_submit_global_vertex_shader(long global_vertex_shader_index, long geometry_classification, long max_nodes_per_vertex);
 void rasterizer_submit_stream_and_declaration_flush(void);
 void rasterizer_submit_stipple(real stipple_value);
+#else
+#include "rasterizer/dx9/rasterizer_dx9_submit.h"
+#endif
+void rasterizer_submit_texture_stage_state(unsigned long texture_stage, unsigned long state, unsigned long value);
+void rasterizer_synchronize_textures_force_submit(void);
 
 #endif // __RASTERIZER_XBOX_SHADER_SUBMIT_H__

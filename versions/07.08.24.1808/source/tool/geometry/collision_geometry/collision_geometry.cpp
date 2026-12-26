@@ -1,5 +1,6 @@
 /* ---------- headers */
 
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
 #include "errors/error_report.h"
@@ -20,7 +21,7 @@
 
 collision_geometry::collision_geometry()
 {
-	csstrnzcpy(name, "", sizeof(name));
+	csstrnzcpy(name, L"", NUMBEROF(name));
 	geometry = NULL;
 	error_state = NULL;
 	status_flags = 0;
@@ -40,6 +41,33 @@ void collision_geometry::build_leaf_map_parameters(leaf_map_input_data *input)
 	input->bsp3d_planes = planes.elements;
 	input->leaf_count = leaf_count;
 	input->world_bounds = world_bounds;
+}
+
+/* The name is a guess. */
+bool collision_geometry::read_bsp3d_from_tag(collision_bsp const *bsp)
+{
+	bool success = true;
+
+	bsp3d_nodes.resize(bsp->bsp3d.nodes.count);
+	if (bsp3d_nodes.count > 0)
+	{
+		match_assert(THIS_FILE, 106, bsp3d_nodes.element_size == bsp->bsp3d.nodes.definition->current_field_set->element_size);
+
+		csmemcpy(bsp3d_nodes.elements, tag_block_get_address(&bsp->bsp3d.nodes), bsp3d_nodes.count * bsp3d_nodes.element_size);
+	}
+
+	planes.resize(bsp->bsp3d.planes.count);
+	if (planes.count > 0)
+	{
+		match_assert(THIS_FILE, 113, planes.element_size == bsp->bsp3d.planes.definition->current_field_set->element_size);
+
+		csmemcpy(planes.elements, tag_block_get_address(&bsp->bsp3d.planes), planes.count * planes.element_size);
+	}
+
+	leaf_count = bsp->leaves.count;
+	SET_FLAG(status_flags, 0, true);
+
+	return success;
 }
 
 void collision_geometry::report_summary(collision_geometry_summary *summary) const
@@ -70,13 +98,13 @@ void collision_geometry::setup(connected_geometry *geometry, long geometry_secti
 
 	if (geometry_section_index == NONE)
 	{
-		csstrnzcpy(name, geometry->name, sizeof(name));
+		csstrnzcpy(name, geometry->name, NUMBEROF(name));
 	}
 	else
 	{
 		connected_section const *section = geometry->sections.get_element(geometry_section_index);
 
-		csstrnzcpy(name, section->name, sizeof(name));
+		csstrnzcpy(name, section->name, NUMBEROF(name));
 	}
 }
 
@@ -84,6 +112,9 @@ void collision_geometry::setup(connected_geometry *geometry, long geometry_secti
 bool collision_geometry::valid_for_tag() const
 {
 	bool valid = true;
+
+	assert_bsp_valid();
+	assert_geometry_valid();
 
 	if (!shrinkable_bsp3d(bsp3d_nodes.count, planes.count, leaf_count))
 	{
@@ -133,7 +164,7 @@ void collision_geometry::write_bsp3d_to_tag(collision_bsp *bsp) const
 	{
 		match_assert(THIS_FILE, 208, bsp->bsp3d.nodes.definition->current_field_set->element_size == sizeof(struct bsp3d_node));
 
-		if (!shrink_bsp3d_nodes(bsp3d_nodes.count, static_cast<bsp3d_node *>(bsp->bsp3d.nodes.address), bsp3d_nodes.get_elements()))
+		if (!shrink_bsp3d_nodes(bsp3d_nodes.count, static_cast<bsp3d_node *>(tag_block_get_address(&bsp->bsp3d.nodes)), bsp3d_nodes.get_elements()))
 		{
 			match_vassert(THIS_FILE, 211, false, "e3 crunch has caused this geometry to fail to import because there are too many bsp3d nodes.  you'll have to split your structure bsp if you want to play.");
 		}
@@ -143,7 +174,7 @@ void collision_geometry::write_bsp3d_to_tag(collision_bsp *bsp) const
 	{
 		match_assert(THIS_FILE, 217, bsp->bsp3d.planes.definition->current_field_set->element_size == planes.element_size);
 
-		csmemcpy(bsp->bsp3d.planes.address, planes.get_elements(), bsp->bsp3d.planes.count * planes.element_size);
+		csmemcpy(tag_block_get_address(&bsp->bsp3d.planes), planes.get_elements(), bsp->bsp3d.planes.count * planes.element_size);
 	}
 }
 
@@ -157,7 +188,7 @@ void collision_geometry::write_collision_geometry_to_tag(collision_bsp *bsp, arr
 	{
 		match_assert(THIS_FILE, 235, bsp->vertices.definition->current_field_set->element_size == sizeof(struct collision_vertex));
 
-		if (!shrink_collision_vertices(vertices.count, static_cast<collision_vertex *>(bsp->vertices.address), vertices.get_elements()))
+		if (!shrink_collision_vertices(vertices.count, static_cast<collision_vertex *>(tag_block_get_address(&bsp->vertices)), vertices.get_elements()))
 		{
 			match_vassert(THIS_FILE, 238, false, "e3 crunch has caused this geometry to fail to import because there are too many vertices.  you'll have to split your structure bsp if you want to play.");
 		}
@@ -167,7 +198,7 @@ void collision_geometry::write_collision_geometry_to_tag(collision_bsp *bsp, arr
 	{
 		match_assert(THIS_FILE, 244, bsp->edges.definition->current_field_set->element_size == sizeof(struct collision_edge));
 
-		if (!shrink_collision_edges(edges.count, static_cast<collision_edge *>(bsp->edges.address), edges.get_elements()))
+		if (!shrink_collision_edges(edges.count, static_cast<collision_edge *>(tag_block_get_address(&bsp->edges)), edges.get_elements()))
 		{
 			match_vassert(THIS_FILE, 247, false, "e3 crunch has caused this geometry to fail to import because there are too many edges.  you'll have to split your structure bsp if you want to play.");
 		}
@@ -177,7 +208,7 @@ void collision_geometry::write_collision_geometry_to_tag(collision_bsp *bsp, arr
 	{
 		match_assert(THIS_FILE, 253, bsp->surfaces.definition->current_field_set->element_size == sizeof(struct collision_surface));
 
-		if (!shrink_collision_surfaces(surfaces.count, static_cast<collision_surface *>(bsp->surfaces.address), surfaces.get_elements()))
+		if (!shrink_collision_surfaces(surfaces.count, static_cast<collision_surface *>(tag_block_get_address(&bsp->surfaces)), surfaces.get_elements()))
 		{
 			match_vassert(THIS_FILE, 256, false, "e3 crunch has caused this geometry to fail to import because there are too many surfaces.  you'll have to split your structure bsp if you want to play.");
 		}
@@ -218,7 +249,7 @@ void collision_geometry::write_collision_bsp_to_tag(collision_bsp *bsp) const
 	{
 		match_assert(THIS_FILE, 297, bsp->leaves.definition->current_field_set->element_size == sizeof(struct collision_leaf));
 
-		if (!shrink_collision_leaves(leaves.count, static_cast<collision_leaf *>(bsp->leaves.address), leaves.get_elements()))
+		if (!shrink_collision_leaves(leaves.count, static_cast<collision_leaf *>(tag_block_get_address(&bsp->leaves)), leaves.get_elements()))
 		{
 			match_vassert(THIS_FILE, 300, false, "e3 crunch has caused this geometry to fail to import because there are too many leaves.  you'll have to split your structure bsp if you want to play.");
 		}
@@ -228,7 +259,7 @@ void collision_geometry::write_collision_bsp_to_tag(collision_bsp *bsp) const
 	{
 		match_assert(THIS_FILE, 306, bsp->bsp2d.nodes.definition->current_field_set->element_size == sizeof(struct bsp2d_node));
 
-		if (!shrink_bsp2d_nodes_absolute(bsp2d_nodes.count, static_cast<bsp2d_node *>(bsp->bsp2d.nodes.address), bsp2d_nodes.get_elements()))
+		if (!shrink_bsp2d_nodes_absolute(bsp2d_nodes.count, static_cast<bsp2d_node *>(tag_block_get_address(&bsp->bsp2d.nodes)), bsp2d_nodes.get_elements()))
 		{
 			match_vassert(THIS_FILE, 309, false, "e3 crunch has caused this geometry to fail to import because there are too many bsp2d nodes.  you'll have to split your structure bsp if you want to play.");
 		}
@@ -238,7 +269,7 @@ void collision_geometry::write_collision_bsp_to_tag(collision_bsp *bsp) const
 	{
 		match_assert(THIS_FILE, 315, bsp->bsp2d_references.definition->current_field_set->element_size == sizeof(struct bsp2d_reference));
 
-		if (!shrink_bsp2d_references(bsp2d_references.count, static_cast<bsp2d_reference *>(bsp->bsp2d_references.address), bsp2d_references.get_elements()))
+		if (!shrink_bsp2d_references(bsp2d_references.count, static_cast<bsp2d_reference *>(tag_block_get_address(&bsp->bsp2d_references)), bsp2d_references.get_elements()))
 		{
 			match_vassert(THIS_FILE, 318, false, "e3 crunch has caused this geometry to fail to import because there are too many bsp2d references.  you'll have to split your structure bsp if you want to play.");
 		}
@@ -283,26 +314,32 @@ bool collision_geometry::check_geometry() const
 
 bool collision_geometry::has_collision_triangles() const
 {
+	bool found_collision_material = false;
 	bool found = false;
-	long material_index;
 
-	for (material_index = 0; material_index < geometry->materials.count; material_index++)
+	for (long material_index = 0; material_index < geometry->materials.count; material_index++)
 	{
-		if (TEST_FLAG(geometry->materials.get_element(material_index)->flags, _connected_material_collision_bit))
+		connected_material const *material = geometry->materials.get_element(material_index);
+
+		if (TEST_FLAG(material->flags, _connected_material_collision_bit))
 		{
-			long triangle_index;
-
-			for (triangle_index = 0; triangle_index < geometry->triangles.count; triangle_index++)
-			{
-				connected_triangle const *triangle = geometry->triangles.get_element(triangle_index);
-
-				if (TEST_FLAG(geometry->materials.get_element(triangle->material_index)->flags, _connected_material_collision_bit))
-				{
-					found = true;
-					break;
-				}
-			}
+			found_collision_material = true;
 			break;
+		}
+	}
+
+	if (found_collision_material)
+	{
+		for (long triangle_index = 0; triangle_index < geometry->triangles.count; triangle_index++)
+		{
+			connected_triangle const *triangle = geometry->triangles.get_element(triangle_index);
+			connected_material const *material = geometry->materials.get_element(triangle->material_index);
+
+			if (TEST_FLAG(material->flags, _connected_material_collision_bit))
+			{
+				found = true;
+				break;
+			}
 		}
 	}
 
@@ -340,13 +377,13 @@ bool collision_geometry::check_bsp() const
 		match_assert(THIS_FILE, 718, node_depth>=1);
 		if (node_depth > MAXIMUM_BSP3D_DEPTH)
 		{
-			error(_error_silent, "### ERROR bsp is too deep (increase MAXIMUM_BSP3D_DEPTH)");
+			error(_error_silent, c_string_resource(3461).c_str());
 			success = false;
 		}
 	}
 	else
 	{
-		error(_error_silent, "### ERROR bsp did not build successfully (probably because there wasn't any collision geometry)");
+		error(_error_silent, c_string_resource(3462).c_str());
 		success = false;
 	}
 

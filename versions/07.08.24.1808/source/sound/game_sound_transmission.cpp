@@ -65,7 +65,7 @@ void game_sound_calculate_obstruction(long listener_index, s_game_sound_obstruct
 
 		if (structure->audibility.count > 0)
 		{
-			s_structure_audibility *audibility = TAG_BLOCK_GET_ELEMENT(&structure->audibility, 0, s_structure_audibility);
+			s_structure_audibility *audibility = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 597, structure)->audibility, 0, s_structure_audibility);
 			c_static_flags<k_maximum_machine_door_portal_associations> potential_door_portal_flags;
 
 			potential_door_portal_flags.clear();
@@ -128,7 +128,7 @@ void game_sound_calculate_obstruction(long listener_index, s_game_sound_obstruct
 		}
 	}
 
-	collision_log_end_user(THIS_FILE, 597);
+	collision_log_end_user(THIS_FILE, 669);
 }
 
 bool sound_occluded_simply(long user_index, s_sound_source const *source, real occlusion_multiplier)
@@ -178,9 +178,9 @@ static void compute_structure_obstruction(s_global_sound_transmission const *glo
 
 		if (!transmission_source->use_large_sound_calculation)
 		{
+			collision_bsp_test_vector_result collision;
 			unsigned long direct_path_flags = FLAG(_collision_bsp_test_front_facing_surfaces_bit);
 			real_vector3d direction;
-			collision_bsp_test_vector_result collision;
 
 			vector_from_points3d(&listener->matrix.position, &transmission_source->position, &direction);
 
@@ -241,8 +241,8 @@ static void compute_structure_obstruction(s_global_sound_transmission const *glo
 				compute_sound_portal_propagation(global_transmission, &listener->matrix.position, listener->cluster_index,
 					&transmission_source->position, transmission_source->cluster_index, &propagation);
 
-				long listener_sound_cluster_index = TAG_BLOCK_GET_ELEMENT(&structure->clusters, listener->cluster_index, structure_cluster)->reverb_sound_cluster_index;
-				long source_sound_cluster_index = TAG_BLOCK_GET_ELEMENT(&structure->clusters, transmission_source->cluster_index, structure_cluster)->reverb_sound_cluster_index;
+				long listener_sound_cluster_index = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 808, structure)->clusters, listener->cluster_index, structure_cluster)->reverb_sound_cluster_index;
+				long source_sound_cluster_index = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 809, structure)->clusters, transmission_source->cluster_index, structure_cluster)->reverb_sound_cluster_index;
 
 				if (listener_sound_cluster_index != source_sound_cluster_index)
 				{
@@ -269,7 +269,7 @@ static void compute_sound_portal_propagation(s_global_sound_transmission const *
 
 	if (closest_listener_portal_index != NONE)
 	{
-		cluster_portal *portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, closest_listener_portal_index, cluster_portal);
+		cluster_portal *portal = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 845, structure)->cluster_portals, closest_listener_portal_index, cluster_portal);
 		real portal_obstruction = global_transmission->cluster_occlusions[source_cluster_index];
 		real source_to_listener_portal_distance = structure_distance_to_portal(structure, portal, source_position);
 

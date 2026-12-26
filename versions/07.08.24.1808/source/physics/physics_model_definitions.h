@@ -521,7 +521,7 @@ struct s_physics_model_limited_hinge_constraint
 struct s_physics_model_ragdoll_constraint
 {
 	s_physics_model_constraint_bodies bodies;
-	long pad;
+	c_flags_no_init<long, unsigned long, 32> pad; // padding in the tag, but a class: only its clear() is used
 	real min_twist;
 	real max_twist;
 	real min_cone;

@@ -108,36 +108,36 @@ CSize CCoolDialogBar::CalcDynamicLayout(int nLength, DWORD dwMode)
 
 	if (IsFloating())
 	{
-		POINT cPos;
-		CRect cRect;
+		RECT rc;
+		POINT cursor_pt;
 
-		GetCursorPos(&cPos);
-		GetParent()->GetParent()->GetWindowRect(&cRect);
+		GetCursorPos(&cursor_pt);
+		GetParent()->GetParent()->GetWindowRect(&rc);
 
 		switch (m_pDockContext->m_nHitTest)
 		{
 		case HTTOPLEFT:
-			m_sizeFloat.cx = max(cRect.right - cPos.x, m_cxMin) - m_cxBorder;
-			m_sizeFloat.cy = max(cRect.bottom - m_cyCaption - cPos.y, m_cyMin) - 1;
-			m_pDockContext->m_rectFrameDragHorz.top = min(cPos.y, cRect.bottom - m_cyCaption - m_cyMin) - m_cyBorder;
-			m_pDockContext->m_rectFrameDragHorz.left = min(cPos.x, cRect.right - m_cxMin) - 1;
+			m_sizeFloat.cx = max(rc.right - cursor_pt.x, m_cxMin) - m_cxBorder;
+			m_sizeFloat.cy = max(rc.bottom - m_cyCaption - cursor_pt.y, m_cyMin) - 1;
+			m_pDockContext->m_rectFrameDragHorz.top = min(cursor_pt.y, rc.bottom - m_cyCaption - m_cyMin) - m_cyBorder;
+			m_pDockContext->m_rectFrameDragHorz.left = min(cursor_pt.x, rc.right - m_cxMin) - 1;
 			return m_sizeFloat;
 
 		case HTTOPRIGHT:
-			m_sizeFloat.cx = max(cPos.x - cRect.left, m_cxMin);
-			m_sizeFloat.cy = max(cRect.bottom - m_cyCaption - cPos.y, m_cyMin) - 1;
-			m_pDockContext->m_rectFrameDragHorz.top = min(cPos.y, cRect.bottom - m_cyCaption - m_cyMin) - m_cyBorder;
+			m_sizeFloat.cx = max(cursor_pt.x - rc.left, m_cxMin);
+			m_sizeFloat.cy = max(rc.bottom - m_cyCaption - cursor_pt.y, m_cyMin) - 1;
+			m_pDockContext->m_rectFrameDragHorz.top = min(cursor_pt.y, rc.bottom - m_cyCaption - m_cyMin) - m_cyBorder;
 			return m_sizeFloat;
 
 		case HTBOTTOMLEFT:
-			m_sizeFloat.cx = max(cRect.right - cPos.x, m_cxMin) - m_cxBorder;
-			m_sizeFloat.cy = max(cPos.y - cRect.top - m_cyCaption, m_cyMin);
-			m_pDockContext->m_rectFrameDragHorz.left = min(cPos.x, cRect.right - m_cxMin) - 1;
+			m_sizeFloat.cx = max(rc.right - cursor_pt.x, m_cxMin) - m_cxBorder;
+			m_sizeFloat.cy = max(cursor_pt.y - rc.top - m_cyCaption, m_cyMin);
+			m_pDockContext->m_rectFrameDragHorz.left = min(cursor_pt.x, rc.right - m_cxMin) - 1;
 			return m_sizeFloat;
 
 		case HTBOTTOMRIGHT:
-			m_sizeFloat.cx = max(cPos.x - cRect.left, m_cxMin);
-			m_sizeFloat.cy = max(cPos.y - cRect.top - m_cyCaption, m_cyMin);
+			m_sizeFloat.cx = max(cursor_pt.x - rc.left, m_cxMin);
+			m_sizeFloat.cy = max(cursor_pt.y - rc.top - m_cyCaption, m_cyMin);
 			return m_sizeFloat;
 		}
 	}
@@ -154,6 +154,9 @@ CSize CCoolDialogBar::CalcDynamicLayout(int nLength, DWORD dwMode)
 
 BOOL CCoolDialogBar::Create(CWnd* pParentWnd, CDialog* pDialog, const CString& pTitle, UINT nID, DWORD dwStyle)
 {
+	::AfxAssertValidObject(pParentWnd, THIS_FILE, 75);
+	match_afx_assert(THIS_FILE, 76, !((dwStyle & CBRS_SIZE_FIXED) && (dwStyle & CBRS_SIZE_DYNAMIC)));
+
 	m_dwStyle = dwStyle & CBRS_ALL;
 
 	CString wndclass = ::AfxRegisterWndClass(CS_DBLCLKS, ::LoadCursor(NULL, IDC_ARROW), m_brushBkgd, 0);
@@ -166,10 +169,10 @@ BOOL CCoolDialogBar::Create(CWnd* pParentWnd, CDialog* pDialog, const CString& p
 	m_pDialog = pDialog;
 	m_pDialog->Create(nID, this);
 
-	CRect rect;
+	CRect rc;
 
-	m_pDialog->GetWindowRect(rect);
-	m_sizeHorz = m_sizeVert = m_sizeFloat = rect.Size();
+	m_pDialog->GetWindowRect(rc);
+	m_sizeHorz = m_sizeVert = m_sizeFloat = rc.Size();
 	m_sizeHorz.cy += m_cxEdge + m_cxBorder;
 	m_sizeVert.cx += m_cxEdge + m_cxBorder;
 	SetDlgCtrlID(nID);
@@ -181,7 +184,12 @@ void CCoolDialogBar::OnWindowPosChanged(WINDOWPOS* lpwndpos)
 {
 	CControlBar::OnWindowPosChanged(lpwndpos);
 
-	if (!::IsWindow(m_hWnd) || !m_pDialog || !::IsWindow(m_pDialog->m_hWnd))
+	if (!::IsWindow(m_hWnd) || !m_pDialog)
+	{
+		return;
+	}
+
+	if (!::IsWindow(m_pDialog->m_hWnd))
 	{
 		return;
 	}
@@ -235,6 +243,7 @@ void CCoolDialogBar::OnLButtonUp(UINT nFlags, CPoint point)
 	}
 	else
 	{
+		ClientToWnd(point);
 		StopTracking(TRUE);
 	}
 }
@@ -364,6 +373,7 @@ void CCoolDialogBar::OnNcLButtonDown(UINT nHitTest, CPoint point)
 	}
 	else if (nHitTest == HTCAPTION && !IsFloating() && m_pDockBar)
 	{
+		match_afx_assert(THIS_FILE, 380, m_pDockContext != NULL);
 		m_pDockContext->StartDrag(point);
 	}
 	else if (nHitTest == HTSIZE && !IsFloating())
@@ -433,6 +443,7 @@ void CCoolDialogBar::OnLButtonDown(UINT nFlags, CPoint point)
 {
 	if (m_pDockBar)
 	{
+		match_afx_assert(THIS_FILE, 435, m_pDockContext != NULL);
 		ClientToScreen(&point);
 		m_pDockContext->StartDrag(point);
 	}
@@ -446,36 +457,13 @@ void CCoolDialogBar::OnLButtonDblClk(UINT nFlags, CPoint point)
 {
 	if (m_pDockBar)
 	{
+		match_afx_assert(THIS_FILE, 451, m_pDockContext != NULL);
 		m_pDockContext->ToggleDocking();
 	}
 	else
 	{
 		CWnd::OnLButtonDblClk(nFlags, point);
 	}
-}
-
-void CCoolDialogBar::OnNcLButtonDblClk(UINT nHitTest, CPoint point)
-{
-	if (m_pDockBar && nHitTest == HTCAPTION)
-	{
-		m_pDockContext->ToggleDocking();
-	}
-	else
-	{
-		CWnd::OnNcLButtonDblClk(nHitTest, point);
-	}
-}
-
-BOOL CCoolDialogBar::OnEraseBkgnd(CDC* pDC)
-{
-	CRect rect;
-
-	m_pDialog->GetWindowRect(&rect);
-	ScreenToClient(&rect);
-	ValidateRect(&rect);
-	InvalidateRect(&rect, FALSE);
-
-	return CControlBar::OnEraseBkgnd(pDC);
 }
 
 void CCoolDialogBar::StartTracking()
@@ -553,6 +541,10 @@ void CCoolDialogBar::StopTracking(BOOL bAccept)
 
 void CCoolDialogBar::OnInvertTracker(const CRect& rect)
 {
+	::AfxAssertValidObject(this, THIS_FILE, 527);
+	match_afx_assert(THIS_FILE, 528, !rect.IsRectEmpty());
+	match_afx_assert(THIS_FILE, 529, m_bTracking);
+
 	CRect rct = rect;
 	CRect rcc;
 	CRect rcf;
@@ -611,9 +603,8 @@ void CCoolDialogBar::DrawGripper(CDC& dc)
 
 		m_rectUndock = m_rectClose;
 		m_rectUndock.OffsetRect(0, 13);
-		dc.DrawFrameControl(m_rectUndock, DFC_CAPTION, DFCS_CAPTIONMAX);
 
-		gripper.top += 38;
+		gripper.top += 24;
 		gripper.bottom -= 10;
 		gripper.left += 10;
 		gripper.right = gripper.left + 3;
@@ -623,9 +614,9 @@ void CCoolDialogBar::DrawGripper(CDC& dc)
 	}
 	else
 	{
+		m_rectGripper.top = gripper.top;
 		m_rectGripper.bottom = gripper.top + 20;
 		m_rectGripper.left = gripper.left;
-		m_rectGripper.top = gripper.top;
 		m_rectGripper.right = gripper.right - 40;
 
 		m_rectClose.right = gripper.right - 10;
@@ -636,9 +627,8 @@ void CCoolDialogBar::DrawGripper(CDC& dc)
 
 		m_rectUndock = m_rectClose;
 		m_rectUndock.OffsetRect(-13, 0);
-		dc.DrawFrameControl(m_rectUndock, DFC_CAPTION, DFCS_CAPTIONMAX);
 
-		gripper.right -= 38;
+		gripper.right -= 24;
 		gripper.left += 10;
 		gripper.top += 10;
 		gripper.bottom = gripper.top + 3;
@@ -646,4 +636,29 @@ void CCoolDialogBar::DrawGripper(CDC& dc)
 		gripper.OffsetRect(0, 4);
 		dc.Draw3dRect(gripper, m_clrBtnHilight, m_clrBtnShadow);
 	}
+}
+
+void CCoolDialogBar::OnNcLButtonDblClk(UINT nHitTest, CPoint point)
+{
+	if (m_pDockBar && nHitTest == HTCAPTION)
+	{
+		match_afx_assert(THIS_FILE, 658, m_pDockContext != NULL);
+		m_pDockContext->ToggleDocking();
+	}
+	else
+	{
+		CWnd::OnNcLButtonDblClk(nHitTest, point);
+	}
+}
+
+BOOL CCoolDialogBar::OnEraseBkgnd(CDC* pDC)
+{
+	CRect rect;
+
+	m_pDialog->GetWindowRect(&rect);
+	ScreenToClient(&rect);
+	ValidateRect(&rect);
+	InvalidateRect(&rect, FALSE);
+
+	return CControlBar::OnEraseBkgnd(pDC);
 }

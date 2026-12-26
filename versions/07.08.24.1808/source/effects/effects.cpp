@@ -634,8 +634,8 @@ static bool effect_in_player_range(s_effect_creation_data const *creation_data)
 
 		match_assert(THIS_FILE, 734, definition);
 
-		real always_play_distance = definition->always_play_distance;
-		real never_play_distance = definition->never_play_distance;
+		real const always_play_distance = definition->always_play_distance;
+		real const never_play_distance = definition->never_play_distance;
 
 		if (always_play_distance != 0.0f && never_play_distance != 0.0f)
 		{
@@ -656,11 +656,11 @@ static bool effect_in_player_range(s_effect_creation_data const *creation_data)
 				}
 			}
 
-			if (best_distance_squared < (real)(always_play_distance * always_play_distance))
+			if (best_distance_squared < always_play_distance * always_play_distance)
 			{
 				/* somebody is close enough to play it in any case */
 			}
-			else if (best_distance_squared > (real)(never_play_distance * never_play_distance))
+			else if (best_distance_squared > never_play_distance * never_play_distance)
 			{
 				play = false;
 			}

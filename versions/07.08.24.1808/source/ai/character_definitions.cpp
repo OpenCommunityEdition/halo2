@@ -21,19 +21,6 @@
 #include "units/unit_definitions.h"
 #include "units/units.h"
 
-/* ---------- constants */
-
-#define THIS_FILE "\\halo2\\source\\ai\\character_definitions.cpp"
-
-enum e_perception_mode
-{
-	_perception_mode_alert = 0,
-	_perception_mode_vehicle,
-	_perception_mode_focused,
-	_perception_mode_idle,
-	k_perception_mode_count
-};
-
 #ifdef TAG_BUILD
 
 /* ---------- structures */

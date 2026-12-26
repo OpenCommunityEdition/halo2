@@ -150,25 +150,23 @@ void rasterizer_text_begin(rasterizer_dynamic_screen_geometry_parameters const *
 			rasterizer_set_framebuffer_blend_function(parameters->framebuffer_blend_function);
 		}
 
+		short viewport_width= global_window_parameters.camera.viewport_bounds.x1 - global_window_parameters.camera.viewport_bounds.x0;
+		short viewport_height= global_window_parameters.camera.viewport_bounds.y1 - global_window_parameters.camera.viewport_bounds.y0;
+		real_vector2d geometry_offset=
 		{
-			short viewport_width= global_window_parameters.camera.viewport_bounds.x1 - global_window_parameters.camera.viewport_bounds.x0;
-			short viewport_height= global_window_parameters.camera.viewport_bounds.y1 - global_window_parameters.camera.viewport_bounds.y0;
-			real_vector2d geometry_offset=
-			{
-				parameters->offset ? parameters->offset->i * 2.0f / viewport_width : 0.0f,
-				parameters->offset ? -parameters->offset->j * 2.0f / viewport_height : 0.0f
-			};
-			real vsh_constants__screenproj[VSH_CONSTANTS__SCREENPROJ_COUNT][4]=
-			{
-				{ 2.0f / viewport_width, 0.0f, 0.0f, -1.0f - 1.0f / viewport_width + geometry_offset.i },
-				{ 0.0f, -2.0f / viewport_height, 0.0f, 1.0f + 1.0f / viewport_height + geometry_offset.j },
-				{ 0.0f, 0.0f, 0.0f, 0.5f },
-				{ 0.0f, 0.0f, 0.0f, 1.0f },
-				{ parameters->map_texture_scale[0].i, parameters->map_texture_scale[0].j, 0.0f, 1.0f }
-			};
+			parameters->offset ? parameters->offset->i * 2.0f / viewport_width : 0.0f,
+			parameters->offset ? -parameters->offset->j * 2.0f / viewport_height : 0.0f
+		};
+		real vsh_constants__screenproj[VSH_CONSTANTS__SCREENPROJ_COUNT][4]=
+		{
+			{ 2.0f / viewport_width, 0.0f, 0.0f, -1.0f - 1.0f / viewport_width + geometry_offset.i },
+			{ 0.0f, -2.0f / viewport_height, 0.0f, 1.0f + 1.0f / viewport_height + geometry_offset.j },
+			{ 0.0f, 0.0f, 0.0f, 0.5f },
+			{ 0.0f, 0.0f, 0.0f, 1.0f },
+			{ parameters->map_texture_scale[0].i, parameters->map_texture_scale[0].j, 0.0f, 1.0f }
+		};
 
-			rasterizer_submit_vertex_shader_constants(VSH_CONSTANTS__SCREENPROJ_START_INDEX, vsh_constants__screenproj, VSH_CONSTANTS__SCREENPROJ_COUNT, true);
-		}
+		rasterizer_submit_vertex_shader_constants(VSH_CONSTANTS__SCREENPROJ_START_INDEX, vsh_constants__screenproj, VSH_CONSTANTS__SCREENPROJ_COUNT, true);
 
 		rasterizer_set_texture_bitmap_data(0, parameters->map[0], 0.0f);
 		rasterizer_submit_sampler_state(0, D3DSAMP_ADDRESSU, parameters->map_wrapped[0] ? D3DTADDRESS_WRAP : D3DTADDRESS_CLAMP);

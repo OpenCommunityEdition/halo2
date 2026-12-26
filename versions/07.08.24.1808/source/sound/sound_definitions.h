@@ -162,6 +162,9 @@ enum e_sound_chunk_flag_bit
 
 /* ---------- forward declarations */
 
+/* cache/xbox_sound_cache.cpp; the name is a guess */
+long xbox_adpcm_get_decompressed_size(long size);
+
 /* ---------- types */
 
 /* A long made of a primary index, a secondary index and a flag. */
@@ -256,6 +259,14 @@ struct s_sound_permutation_chunk
 	long get_sample_size() const
 	{
 		return chunk_size_and_flags.get_sample_size();
+	}
+
+	/* of a sound in Xbox ADPCM: 36 bytes hold 64 samples */
+	long get_decompressed_size() const
+	{
+		match_assert(SOUND_DEFINITIONS_H, 290, chunk_size_and_flags.get_sample_size()%36==0);
+
+		return xbox_adpcm_get_decompressed_size(chunk_size_and_flags.get_sample_size());
 	}
 
 	long get_flags() const

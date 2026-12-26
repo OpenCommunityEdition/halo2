@@ -171,10 +171,10 @@ import_definition physics_model_import_definitions[] =
 
 void import_physics_model(wchar_t **arguments)
 {
-	bool verbose = false;
 	s_file_reference jms_directory;
 	wchar_t physics_model_path[256];
 	wchar_t physics_model_name[256];
+	bool verbose = false;
 
 	tool_progress_set_persistent(verbose);
 
@@ -320,8 +320,8 @@ bool c_physics_model_engineer::import_jma(s_file_reference *file, void *user_dat
 
 					for (long frame_index = 0; frame_index < actor->frames.size(); frame_index++)
 					{
-						intermediate_animation_frame *frame = actor->frames.get_element(frame_index);
-						intermediate_animation_frame_node *frame_node = frame->nodes.get_element(node_index);
+						intermediate_animation_frame const *frame = actor->frames.get_element(frame_index);
+						intermediate_animation_frame_node const *frame_node = frame->nodes.get_element(node_index);
 						long point_index = tag_block_add_element(&curve->points);
 						s_physics_model_point_to_path_curve_point *point = TAG_BLOCK_GET_ELEMENT(&curve->points, point_index, s_physics_model_point_to_path_curve_point);
 						real_matrix4x3 matrix;
@@ -788,7 +788,7 @@ bool c_physics_model_engineer::add_spheres()
 				{
 					s_physics_model_sphere *sphere = TAG_BLOCK_GET_ELEMENT(&m_physics_model->spheres, m_physics_model->spheres.count - 1, s_physics_model_sphere);
 					real_matrix4x3 matrix = *global_identity4x3;
-					hkVector4 const *point = multi_sphere_blueprint->m_points.get_element(0);
+					hkVector4 *point = multi_sphere_blueprint->m_points.get_element(0);
 
 					real_point3d_from_hkVector4(&matrix.position, point);
 					new(&sphere->sphere_shape) hkSphereShape((*point)(3));
@@ -923,7 +923,6 @@ bool c_physics_model_engineer::add_boxes()
 		{
 			s_physics_model_box *box = TAG_BLOCK_GET_ELEMENT(&m_physics_model->boxes, m_physics_model->boxes.count - 1, s_physics_model_box);
 			intermediate_box const *source_box = m_geometry->boxes.get_element(box_index);
-			real_matrix4x3 matrix;
 
 			progress_update(box_index, m_geometry->boxes.count);
 
@@ -931,6 +930,8 @@ bool c_physics_model_engineer::add_boxes()
 			new(&box->transform_shape) hkTransformShape(&box->box_shape);
 			box->box_shape.setRadius(0.0f);
 			box->box_shape.removeReference();
+
+			real_matrix4x3 matrix;
 
 			matrix4x3_from_orientation(&matrix, &source_box->orientation);
 			hkTransform_from_matrix4x3(&box->transform_shape.getTransform(), &matrix);
@@ -1349,7 +1350,7 @@ bool c_physics_model_engineer::add_ragdoll_constraints()
 			}
 
 			constraint->bodies.name = string_id_new(name_char);
-			constraint->pad = 0;
+			constraint->pad.clear();
 			constraint->bodies.node_index_a = (short)source->node_index_a;
 			constraint->bodies.node_index_b = (short)source->node_index_b;
 			matrix4x3_from_orientation(&constraint->bodies.transform_a, &source->orientation_a);
@@ -1595,9 +1596,9 @@ hkShape const *c_physics_model_engineer::build_rigid_body_shape(s_rigid_body_blu
 
 	if (rigid_body_blueprint->shapes.count == 1)
 	{
-		hkShape const *shape;
 		short shape_type;
 		short shape_index;
+		hkShape const *shape;
 
 		result = *rigid_body_blueprint->shapes.get_element(0);
 		shape_type = shape_type_from_pointer(result);
@@ -1606,7 +1607,7 @@ hkShape const *c_physics_model_engineer::build_rigid_body_shape(s_rigid_body_blu
 
 		if (shape->getType() == HK_SHAPE_TRANSFORM)
 		{
-			hkTransformShape *transform_shape = (hkTransformShape *)shape;
+			hkTransformShape const *transform_shape = (hkTransformShape const *)shape;
 			real_matrix4x3 matrix;
 
 			matrix4x3_from_hkTransform(&matrix, &transform_shape->getTransform());
@@ -2024,9 +2025,9 @@ bool c_physics_model_engineer::preserve_old_materials()
 
 bool c_physics_model_engineer::preserve_old_primitives()
 {
+	byte primitive_unmatched_flags[k_physics_primitive_shape_type_count][BIT_VECTOR_SIZE_IN_BYTES(k_maximum_shapes_per_physics_model)];
 	long primitive_index = 0;
 	long shape_type = 0;
-	byte primitive_unmatched_flags[k_physics_primitive_shape_type_count][BIT_VECTOR_SIZE_IN_BYTES(k_maximum_shapes_per_physics_model)];
 
 	progress_new(c_string_resource(4824).c_str()); // "preserving old shapes"
 	csmemset(primitive_unmatched_flags, NONE, sizeof(primitive_unmatched_flags));

@@ -68,7 +68,6 @@
 
 #define k_maximum_squads 335
 #define k_maximum_squad_groups 100
-#define k_maximum_starting_locations 32
 
 static real const k_maximum_squad_adoption_distance = 15.0f;
 
@@ -286,10 +285,6 @@ void debug_print_orders(char *name, long old_order_index, long new_order_index);
 s_data_array *squad_data;
 s_data_array *squad_group_data;
 c_static_flags<k_behavior_names_count> style_all;
-
-#ifdef DEBUG
-static bool force_active_in_editor = true;
-#endif
 
 /* ---------- tag definitions */
 

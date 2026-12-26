@@ -4004,7 +4004,7 @@ void connected_geometry::assert_planes_are_valid(void) const
 {
 }
 
-void connected_geometry::assert_section_status_relation_are_valid(void) const
+void connected_geometry::assert_section_status_relation_is_valid(void) const
 {
 }
 

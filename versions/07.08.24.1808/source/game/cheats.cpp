@@ -192,7 +192,7 @@ void cheat_all_weapons(void)
 
 		if (multiplayer_globals->runtime.count > 0)
 		{
-			s_multiplayer_runtime_globals_definition *multiplayer_runtime = TAG_BLOCK_GET_ELEMENT(&multiplayer_globals->runtime, 0, s_multiplayer_runtime_globals_definition);
+			s_multiplayer_runtime_globals_definition *multiplayer_runtime = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 214, multiplayer_globals)->runtime, 0, s_multiplayer_runtime_globals_definition);
 
 			cheat_objects((s_game_globals_tag_reference *)multiplayer_runtime->weapons.address, (short)multiplayer_runtime->weapons.count);
 			success = true;
@@ -237,7 +237,7 @@ void cheat_all_vehicles(void)
 		{
 			success = true;
 
-			s_multiplayer_runtime_globals_definition *multiplayer_runtime = TAG_BLOCK_GET_ELEMENT(&multiplayer_globals->runtime, 0, s_multiplayer_runtime_globals_definition);
+			s_multiplayer_runtime_globals_definition *multiplayer_runtime = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 271, multiplayer_globals)->runtime, 0, s_multiplayer_runtime_globals_definition);
 
 			cheat_objects((s_game_globals_tag_reference *)multiplayer_runtime->vehicles.address, (short)multiplayer_runtime->vehicles.count);
 		}

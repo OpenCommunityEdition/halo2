@@ -13,6 +13,7 @@
 #include "tag_files/tag_group_tags.h"
 #include "units/dialogue_definitions.h"
 #include "units/units.h"
+#include "architect/h2alang/h2alang.h"
 #endif
 
 /* ---------- constants */
@@ -22,8 +23,8 @@
 #ifdef TAG_BUILD
 
 static real const k_maximum_unit_aiming_rate = 100000.0f * k_degrees_to_radians;
-static real const k_maximum_camera_field_of_view = 0.99f * _pi / 2.0f;
-static real const k_minimum_camera_field_of_view = 0.01f * _pi / 2.0f;
+#define k_maximum_camera_field_of_view (0.99f * _pi / 2.0f)
+#define k_minimum_camera_field_of_view (0.01f * _pi / 2.0f)
 
 /* ---------- structures */
 
@@ -120,13 +121,14 @@ struct unit_seat_v3
 
 /* ---------- prototypes */
 
-static char *format_unit_hud_reference(long tag_index, tag_block *block, long hud_index, char *string, long string_size);
-static char *format_unit_camera_track(long tag_index, tag_block *block, long camera_track_index, char *string, long string_size);
+static wchar_t *format_unit_hud_reference(long tag_index, tag_block *block, long hud_index, wchar_t *string, long string_size);
+static wchar_t *format_unit_camera_track(long tag_index, tag_block *block, long camera_track_index, wchar_t *string, long string_size);
+void unit_seat_acceleration_postprocess(unit_seat_acceleration *acceleration);
 void unit_seat_acceleration_convert(unit_seat_acceleration *acceleration, real_vector3d const *old_acceleration_scale);
 static bool unit_seat_postprocess(long tag_index, void *element, bool for_editing);
 static bool unit_seat_convert(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
-static char *format_powered_seat(long tag_index, tag_block *block, long powered_seat_index, char *string, long string_size);
-static char *format_dialogue_variant(long tag_index, tag_block *block, long dialogue_variant_index, char *string, long string_size);
+static wchar_t *format_powered_seat(long tag_index, tag_block *block, long powered_seat_index, wchar_t *string, long string_size);
+static wchar_t *format_dialogue_variant(long tag_index, tag_block *block, long dialogue_variant_index, wchar_t *string, long string_size);
 static bool unit_postprocess(long tag_index, bool for_editing);
 
 /* ---------- globals */
@@ -647,9 +649,11 @@ long unit_definition_get_active_new_hud_index(unit_definition const *unit_defini
 
 long unit_definition_get_seat_active_new_hud_index(unit_definition const *unit_definition, short seat_index, bool in_multiplayer)
 {
-	unit_seat const *seat = TAG_BLOCK_GET_ELEMENT(&unit_definition->unit.seats, seat_index, unit_seat);
+	unit_seat const *seat = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 110, unit_definition)->unit.seats, seat_index, unit_seat);
 	long result = NONE;
 	short hud_index = in_multiplayer ? _unit_hud_multiplayer : _unit_hud_default;
+
+	match_assert(THIS_FILE, 114, seat);
 
 	hud_index = (short)MIN(hud_index, seat->new_hud_interfaces.count - 1);
 	result = hud_index < 0 ? NONE : TAG_BLOCK_GET_ELEMENT(&seat->new_hud_interfaces, hud_index, unit_hud_reference)->hud.index;
@@ -663,7 +667,7 @@ unit_seat *unit_definition_find_seat(unit_definition *definition, string_id seat
 
 	for (long seat_index = 0; seat_index < total_seats; seat_index++)
 	{
-		unit_seat *this_seat = TAG_BLOCK_GET_ELEMENT(&definition->unit.seats, seat_index, unit_seat);
+		unit_seat *this_seat = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1346, definition)->unit.seats, seat_index, unit_seat);
 
 		if (this_seat->label == seat_label)
 		{
@@ -699,7 +703,7 @@ GLOBAL_TAG_ENUM(unit_export_functions, 17)
 
 /* ---------- private code */
 
-static char *format_unit_hud_reference(long tag_index, tag_block *block, long hud_index, char *string, long string_size)
+static wchar_t *format_unit_hud_reference(long tag_index, tag_block *block, long hud_index, wchar_t *string, long string_size)
 {
 	static char const *unit_hud_type_names[] =
 	{
@@ -709,48 +713,48 @@ static char *format_unit_hud_reference(long tag_index, tag_block *block, long hu
 
 	if (hud_index >= 0 && hud_index < NUMBEROF(unit_hud_type_names))
 	{
-		csstrnzcpy(string, unit_hud_type_names[hud_index], string_size);
+		csstrnzcpy(string, c_string_resource(unit_hud_type_names[hud_index]).c_str(), string_size);
 	}
 	else
 	{
-		csstrnzcpy(string, "BAD", string_size);
+		csstrnzcpy(string, c_string_resource(582).c_str(), string_size); /* "BAD" in 2004 */
 	}
 
 	return string;
 }
 
-static char *format_unit_camera_track(long tag_index, tag_block *block, long camera_track_index, char *string, long string_size)
+static wchar_t *format_unit_camera_track(long tag_index, tag_block *block, long camera_track_index, wchar_t *string, long string_size)
 {
 	match_assert(THIS_FILE, 191, camera_track_index>=0 && camera_track_index<MAXIMUM_NUMBER_OF_UNIT_CAMERA_TRACKS);
 
-	return csstrnzcpy(string, unit_camera_track_names[camera_track_index], string_size);
+	return csstrnzcpy(string, c_string_resource(unit_camera_track_names[camera_track_index]).c_str(), string_size);
 }
 
-void unit_seat_acceleration::postprocess()
+void unit_seat_acceleration_postprocess(unit_seat_acceleration *acceleration)
 {
-	if (scale.i > _real_epsilon)
+	if (acceleration->scale.i > _real_epsilon)
 	{
-		scale.i = 1.0f / scale.i;
+		acceleration->scale.i = 1.0f / acceleration->scale.i;
 	}
 	else
 	{
-		scale.i = 0.0f;
+		acceleration->scale.i = 0.0f;
 	}
-	if (scale.j > _real_epsilon)
+	if (acceleration->scale.j > _real_epsilon)
 	{
-		scale.j = 1.0f / scale.j;
-	}
-	else
-	{
-		scale.j = 0.0f;
-	}
-	if (scale.k > _real_epsilon)
-	{
-		scale.k = 1.0f / scale.k;
+		acceleration->scale.j = 1.0f / acceleration->scale.j;
 	}
 	else
 	{
-		scale.k = 0.0f;
+		acceleration->scale.j = 0.0f;
+	}
+	if (acceleration->scale.k > _real_epsilon)
+	{
+		acceleration->scale.k = 1.0f / acceleration->scale.k;
+	}
+	else
+	{
+		acceleration->scale.k = 0.0f;
 	}
 }
 
@@ -799,35 +803,36 @@ static bool unit_seat_postprocess(long tag_index, void *element, bool for_editin
 			seat->entry_maximum_relative_velocity = 100.0f;
 		}
 
-		seat->acceleration.postprocess();
+		unit_seat_acceleration_postprocess(&seat->acceleration);
 	}
 
 	return true;
 }
 
-static char *format_powered_seat(long tag_index, tag_block *block, long powered_seat_index, char *string, long string_size)
+static wchar_t *format_powered_seat(long tag_index, tag_block *block, long powered_seat_index, wchar_t *string, long string_size)
 {
 	match_assert(THIS_FILE, 830, powered_seat_index>=0 && powered_seat_index<k_powered_seats_count);
 
-	return csstrnzcpy(string, powered_seat_names[powered_seat_index], string_size);
+	return csstrnzcpy(string, c_string_resource(powered_seat_names[powered_seat_index]).c_str(), string_size);
 }
 
-static char *format_dialogue_variant(long tag_index, tag_block *block, long dialogue_variant_index, char *string, long string_size)
+static wchar_t *format_dialogue_variant(long tag_index, tag_block *block, long dialogue_variant_index, wchar_t *string, long string_size)
 {
 	match_assert(THIS_FILE, 863, dialogue_variant_index>=0 && dialogue_variant_index<MAXIMUM_DIALOGUE_VARIANTS_PER_UNIT);
 
 	dialogue_variant_definition const *variant = TAG_BLOCK_GET_ELEMENT(block, dialogue_variant_index, dialogue_variant_definition);
 
-	return csstrnzcpy(string, variant->dialogue_variant.name, string_size);
+	return csstrnzcpy(string, c_string_converter(variant->dialogue_variant.name).get_wide(), string_size);
 }
 
 static bool unit_seat_convert(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
-	unit_seat *new_seat = (unit_seat *)new_elements;
+	bool converted = true;
 
 	if (old_element_size == sizeof(unit_seat_v1))
 	{
 		unit_seat_v1 *old_seat = (unit_seat_v1 *)old_elements;
+		unit_seat *new_seat = (unit_seat *)new_elements;
 
 		new_seat->flags = *(c_flags_no_init<e_unit_seat_flags, unsigned long, NUMBER_OF_UNIT_SEAT_FLAGS> const *)&old_seat->flags;
 		new_seat->label = old_seat->label;
@@ -852,12 +857,11 @@ static bool unit_seat_convert(unsigned long version, tag_field const *old_fields
 		new_seat->yaw_maximum = old_seat->yaw_maximum;
 		destroy_tag_reference(&old_seat->built_in_actor_reference);
 		tag_reference_set(&new_seat->built_in_actor_reference, NONE, "");
-
-		return true;
 	}
 	else if (old_element_size == sizeof(unit_seat_v2))
 	{
 		unit_seat_v2 *old_seat = (unit_seat_v2 *)old_elements;
+		unit_seat *new_seat = (unit_seat *)new_elements;
 
 		new_seat->flags = *(c_flags_no_init<e_unit_seat_flags, unsigned long, NUMBER_OF_UNIT_SEAT_FLAGS> const *)&old_seat->flags;
 		new_seat->label = old_seat->label;
@@ -882,12 +886,11 @@ static bool unit_seat_convert(unsigned long version, tag_field const *old_fields
 		new_seat->yaw_maximum = old_seat->yaw_maximum;
 		destroy_tag_reference(&old_seat->built_in_actor_reference);
 		tag_reference_set(&new_seat->built_in_actor_reference, NONE, "");
-
-		return true;
 	}
 	else if (old_element_size == sizeof(unit_seat_v3))
 	{
 		unit_seat_v3 *old_seat = (unit_seat_v3 *)old_elements;
+		unit_seat *new_seat = (unit_seat *)new_elements;
 
 		new_seat->flags = *(c_flags_no_init<e_unit_seat_flags, unsigned long, NUMBER_OF_UNIT_SEAT_FLAGS> const *)&old_seat->flags;
 		new_seat->label = old_seat->label;
@@ -918,22 +921,23 @@ static bool unit_seat_convert(unsigned long version, tag_field const *old_fields
 		new_seat->entry_marker_cone_angle = old_seat->entry_marker_cone_angle;
 		new_seat->entry_marker_facing_angle = old_seat->entry_marker_facing_angle;
 		new_seat->entry_maximum_relative_velocity = old_seat->entry_maximum_relative_velocity;
-
-		return true;
+	}
+	else
+	{
+		converted = false;
 	}
 
-
-
-	return false;
+	return converted;
 }
 
 static bool unit_postprocess(long tag_index, bool for_editing)
 {
 	unit_definition *unit_definition = unit_definition_get(tag_index);
-	match_assert(THIS_FILE, 1191, unit_definition);
 
 	if (!for_editing)
 	{
+		match_assert(THIS_FILE, 1191, unit_definition);
+
 		if (unit_definition->unit.boost_peak_power > 1.0f
 			&& unit_definition->unit.boost_rise_time >= 0.0f
 			&& unit_definition->unit.boost_peak_time >= 0.0f
@@ -967,9 +971,17 @@ static bool unit_postprocess(long tag_index, bool for_editing)
 			error(_error_category_objects, _error_silent, "### WARNING unit '%s' does not have a model tag", tag_get_name(tag_index));
 		}
 
-		if ((unit_definition->unit.aiming_velocity_maximum != 0.0f || unit_definition->unit.aiming_acceleration_maximum != 0.0f)
-			&& !(unit_definition->unit.aiming_velocity_maximum > 0.0f && unit_definition->unit.aiming_velocity_maximum < k_maximum_unit_aiming_rate
-				&& unit_definition->unit.aiming_acceleration_maximum > 0.0f && unit_definition->unit.aiming_acceleration_maximum < k_maximum_unit_aiming_rate))
+		real maximum_aiming_velocity = k_maximum_unit_aiming_rate;
+		real maximum_aiming_acceleration = k_maximum_unit_aiming_rate;
+
+		if (unit_definition->unit.aiming_velocity_maximum == 0.0f && unit_definition->unit.aiming_acceleration_maximum == 0.0f)
+		{
+		}
+		else if (unit_definition->unit.aiming_velocity_maximum > 0.0f && unit_definition->unit.aiming_velocity_maximum < maximum_aiming_velocity
+			&& unit_definition->unit.aiming_acceleration_maximum > 0.0f && unit_definition->unit.aiming_acceleration_maximum < maximum_aiming_acceleration)
+		{
+		}
+		else
 		{
 			error(_error_category_objects, _error_silent, "### WARNING unit '%s' has invalid aiming velocity/acceleration %f/%f (must be both nonzero or both zero)",
 				tag_get_name(tag_index),
@@ -979,16 +991,15 @@ static bool unit_postprocess(long tag_index, bool for_editing)
 			unit_definition->unit.aiming_acceleration_maximum = 0.0f;
 		}
 
-		unit_definition->unit.acceleration.postprocess();
+		unit_seat_acceleration_postprocess(&unit_definition->unit.acceleration);
 
-		tag_block const *seats = &unit_definition->unit.seats;
 		long driver_seat_index = NONE;
 		long open_close_seat_index = NONE;
-		long seat_count = seats->count;
+		long seat_count = unit_definition->unit.seats.count;
 
 		for (long seat_index = 0; seat_index < seat_count; seat_index++)
 		{
-			unit_seat *seat = TAG_BLOCK_GET_ELEMENT(seats, seat_index, unit_seat);
+			unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1266, unit_definition)->unit.seats, seat_index, unit_seat);
 
 			if (seat->flags.test(_unit_seat_driver_bit))
 			{
@@ -1018,7 +1029,7 @@ static bool unit_postprocess(long tag_index, bool for_editing)
 
 		for (long seat_index = 0; seat_index < seat_count; seat_index++)
 		{
-			unit_seat *seat = TAG_BLOCK_GET_ELEMENT(seats, seat_index, unit_seat);
+			unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1296, unit_definition)->unit.seats, seat_index, unit_seat);
 
 			if (seat->invisible_seat_region != _string_id_empty_string && unit_definition->object.model.index != NONE)
 			{
@@ -1028,7 +1039,9 @@ static bool unit_postprocess(long tag_index, bool for_editing)
 
 				for (region_index = 0; region_index < region_count; region_index++)
 				{
-					if (TAG_BLOCK_GET_ELEMENT(&model_definition->runtime_regions, region_index, s_model_region)->name == seat->invisible_seat_region)
+					s_model_region *region = TAG_BLOCK_GET_ELEMENT(&model_definition->runtime_regions, region_index, s_model_region);
+
+					if (region->name == seat->invisible_seat_region)
 					{
 						seat->invisible_seat_runtime_region_index = region_index;
 						break;
@@ -1048,7 +1061,9 @@ static bool unit_postprocess(long tag_index, bool for_editing)
 
 		if (open_close_seat_index == NONE && driver_seat_index != NONE)
 		{
-			TAG_BLOCK_GET_ELEMENT(seats, driver_seat_index, unit_seat)->flags.set(_unit_seat_occupant_causes_open_close_bit, true);
+			unit_seat *driver_seat = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1331, unit_definition)->unit.seats, driver_seat_index, unit_seat);
+
+			driver_seat->flags.set(_unit_seat_occupant_causes_open_close_bit, true);
 		}
 	}
 

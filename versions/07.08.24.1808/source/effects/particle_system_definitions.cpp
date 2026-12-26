@@ -260,10 +260,10 @@ void c_particle_emitter_definition::initialize_particle(
 		break;
 	case _emission_shape_halo:
 		{
-			real_vector3d dir;
 			real xy_angle = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 163, 0.0f, 2.0f * _pi);
 			real cone_angle = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 164, 0.0f, m_emission_angle.evaluate(particle_states) * k_degrees_to_radians);
 			real sin_cone_angle = sine(cone_angle);
+			real_vector3d dir;
 			real radius = m_emission_radius.evaluate(particle_states);
 
 			particle->m_velocity.i = cosine(cone_angle);
@@ -380,9 +380,7 @@ void c_particle_emitter_definition::initialize_particle_simple(
 
 	if (direction_magnitude_squared > 0.0001f * 0.0001f)
 	{
-		real inverse_direction_magnitude = approximate_reciprocal_square_root(direction_magnitude_squared);
-
-		scale_vector3d(&particle->m_velocity, m_particle_velocity.evaluate(particle_states) * inverse_direction_magnitude, &particle->m_velocity);
+		scale_vector3d(&particle->m_velocity, approximate_reciprocal_square_root(direction_magnitude_squared) * m_particle_velocity.evaluate(particle_states), &particle->m_velocity);
 	}
 }
 
@@ -634,12 +632,12 @@ bool c_particle_system_definition::postprocess(
 
 			if (realcmp(particle_system->m_lod_in_feather_distance, 0.0f))
 			{
-				particle_system->m_lod_in_feather_distance = (1.0f - density) * 1.0f + density * 3.0f;
+				particle_system->m_lod_in_feather_distance = density * 3.0f + 1.0f * (1.0f - density);
 			}
 		}
 
-		particle_system->m_inverse_lod_in_feather_distance = realcmp(particle_system->m_lod_in_feather_distance, 0.0f) ? 1.0f : 1.0f / particle_system->m_lod_in_feather_distance;
-		particle_system->m_inverse_lod_out_feather_distance = realcmp(particle_system->m_lod_out_feather_distance, 0.0f) ? 1.0f : 1.0f / particle_system->m_lod_out_feather_distance;
+		particle_system->m_inverse_lod_in_feather_distance = !realcmp(particle_system->m_lod_in_feather_distance, 0.0f) ? 1.0f / particle_system->m_lod_in_feather_distance : 1.0f;
+		particle_system->m_inverse_lod_out_feather_distance = !realcmp(particle_system->m_lod_out_feather_distance, 0.0f) ? 1.0f / particle_system->m_lod_out_feather_distance : 1.0f;
 	}
 
 	return true;

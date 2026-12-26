@@ -285,6 +285,13 @@ public:
 #endif
 
 protected:
+#ifdef TAG_BUILD
+	hkConvexShape(hkReal radius)
+	{
+		m_radius = radius;
+	}
+
+#endif
 	hkConvexShape(bool finish) :
 		hkSphereRepShape(finish)
 	{
@@ -394,10 +401,9 @@ class hkTriangleShape :
 {
 public:
 #ifdef TAG_BUILD
-	__forceinline hkTriangleShape(hkVector4 const &v0, hkVector4 const &v1, hkVector4 const &v2, hkReal radius = hkConvexShapeDefaultRadius) :
-		hkConvexShape(true, NULL)
+	hkTriangleShape(hkVector4 const &v0, hkVector4 const &v1, hkVector4 const &v2) :
+		hkConvexShape(hkConvexShapeDefaultRadius)
 	{
-		m_radius = radius;
 		m_vertexA = v0;
 		m_vertexB = v1;
 		m_vertexC = v2;
@@ -521,7 +527,7 @@ public:
 		if (!(expression)) \
 		{ \
 			hkError::getInstance().assertMessage("Assert failed", id, #expression, \
-				"..\\..\\external_libraries\\havok2\\sdk\\include\\hkcollide2\\shape\\transform\\hkTransformShape.h", 22); \
+				"e:\\h2v\\main\\external_libraries\\havok2\\sdk\\include\\hkcollide2\\shape\\transform\\hkTransformShape.h", 22); \
 		} \
 	HK_MULTILINE_MACRO_END
 	HK_DECLARE_NONVIRTUAL_CLASS_ALLOCATOR(HK_MEMORY_CLASS_CDINFO, hkTransformShape);
@@ -550,6 +556,16 @@ public:
 	hkTransform &getTransform()
 	{
 		return m_transform;
+	}
+
+	hkTransform const &getTransform() const
+	{
+		return m_transform;
+	}
+
+	void setTransform(hkTransform const &transform)
+	{
+		m_transform = transform;
 	}
 
 	void getAabb(hkTransform const &localToWorld, hkReal tolerance, hkAabb &out) const;

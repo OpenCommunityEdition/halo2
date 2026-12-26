@@ -216,9 +216,9 @@ void render_visibility_predict_resources_for_cluster(long camera_cluster_index)
 void render_visibility_predict_resources_for_view(real_matrix4x3 const *view)
 {
 	bool havok_update_memory_was_initialized = is_havok_update_memory_initialized();
-	long available_memory_size;
+	long size;
 	s_visibility_region *region;
-	s_observer_result observer_result;
+	s_observer_result observer;
 	render_camera fake_camera;
 	visibility_projection projection;
 
@@ -227,11 +227,11 @@ void render_visibility_predict_resources_for_view(real_matrix4x3 const *view)
 		havok_memory_update_dispose();
 	}
 
-	available_memory_size = 0;
-	region = (s_visibility_region *)visibility_collection_borrow_region_memory(&available_memory_size);
+	size = 0;
+	region = (s_visibility_region *)visibility_collection_borrow_region_memory(&size);
 
-	observer_build_result_from_point_and_vectors(&observer_result, &view->position, &view->forward, &view->up);
-	render_camera_build(&fake_camera, &observer_result, NULL, NULL);
+	observer_build_result_from_point_and_vectors(&observer, &view->position, &view->forward, &view->up);
+	render_camera_build(&fake_camera, &observer, NULL, NULL);
 
 	fake_camera.viewport_bounds.x0 = 0;
 	fake_camera.viewport_bounds.y0 = 0;
@@ -249,13 +249,13 @@ void render_visibility_predict_resources_for_view(real_matrix4x3 const *view)
 
 	{
 		real_rectangle2d frustum_bounds;
-		render_projection render_projection;
+		render_projection fake_render_projection;
 		structure_bsp *structure;
 
 		render_camera_build_viewport_frustum_bounds(&fake_camera, &frustum_bounds);
-		render_camera_build_projection(&fake_camera, &frustum_bounds, &render_projection);
-		render_visibility_build_projection(&fake_camera, &render_projection, observer_result.location.cluster_index, &projection);
-		visibility_build_region_from_projections(1, &projection, observer_result.location.cluster_index, false, false, region);
+		render_camera_build_projection(&fake_camera, &frustum_bounds, &fake_render_projection);
+		render_visibility_build_projection(&fake_camera, &fake_render_projection, observer.location.cluster_index, &projection);
+		visibility_build_region_from_projections(1, &projection, observer.location.cluster_index, false, false, region);
 
 		structure = global_structure_bsp_get();
 

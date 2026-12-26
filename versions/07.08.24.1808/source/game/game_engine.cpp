@@ -30,6 +30,7 @@
 #include "game/players.h"
 #include "hs/object_lists.h"
 #include "input/input.h"
+#include "input/input_abstraction.h"
 #include "input/input_xbox.h"
 #include "interface/hud.h"
 #include "interface/new_hud.h"
@@ -40,6 +41,7 @@
 #include "interface/user_interface_text.h"
 #include "items/item_definitions.h"
 #include "items/items.h"
+#include "items/projectile_definitions.h"
 #include "items/weapon_definitions.h"
 #include "items/weapons.h"
 #include "main/console.h"
@@ -53,6 +55,7 @@
 #include "networking/network_utilities.h"
 #include "networking/online/voice_xbox.h"
 #include "objects/damage.h"
+#include "objects/damage_effect_definitions.h"
 #include "objects/damage_reporting.h"
 #include "objects/lights.h"
 #include "objects/object_placement.h"
@@ -162,71 +165,20 @@ struct s_local_game_engine_globals
 
 struct s_score_data
 {
-	static long const k_title_string_size = 80;
-	static long const k_name_string_size = 20;
-	static long const k_header_string_size = 20;
-	static long const k_score_string_size = 6;
-	static long const k_netstat_string_size = 2;
-	static long const k_title_separation = 4;
-	static long const k_block_separation = 21;
-	static long const k_row_height = 20;
-	static long const k_place_width = 25;
-	static long const k_emblem_width = 20;
-	static long const k_wins_width = 50;
-	static long const k_score_width = 54;
-	static long const k_netstat_width = 7;
-	static long const k_width_total = 268;
-
-	template<long k_string_length>
-	struct s_block
-	{
-		rectangle2d bounds;
-		bool centered;
-		rectangle2d text_bounds;
-		real_argb_color background_color;
-		real_argb_color text_color;
-		long player_index;
-		union
-		{
-			wchar_t text[k_string_length];
-			word emblem_type;
-			word bar_count;
-		};
-		bool valid;
-	};
-
-	struct s_team_row
-	{
-		s_block<k_score_string_size> place;
-		s_block<k_name_string_size> name;
-		s_block<k_score_string_size> rounds;
-		s_block<k_score_string_size> score;
-	};
-
-	struct s_player_row
-	{
-		s_block<k_score_string_size> place;
-		s_block<k_score_string_size> emblem;
-		s_block<k_name_string_size> name;
-		s_block<k_score_string_size> rounds;
-		s_block<k_score_string_size> score;
-		s_block<k_netstat_string_size> netstats;
-		bool local_player;
-	};
-
+	long title_separation;
+	long block_separation;
+	long row_height;
+	long place_width;
+	long emblem_width;
+	long wins_width;
+	long score_width;
+	long netstat_width;
+	long width_total;
 	bool show_score;
 	bool show_team_rounds;
 	bool show_player_rounds;
-	s_block<k_title_string_size> title;
-	s_block<k_header_string_size> header_place;
-	s_block<k_header_string_size> header_name;
-	s_block<k_header_string_size> header_rounds;
-	s_block<k_header_string_size> header_score;
-	s_block<k_header_string_size> header_netstats;
-	s_team_row team_rows[k_multiplayer_team_count];
-	long team_row_count;
-	s_player_row player_rows[k_maximum_players];
-	long player_row_count;
+
+	/* nothing uses the rows any more */
 };
 
 /* ---------- prototypes */
@@ -299,13 +251,6 @@ long in_game_score_get_header_name_width(s_score_data *score_data);
 long in_game_score_get_team_name_width(s_score_data *score_data);
 long in_game_score_get_player_name_width(s_score_data *score_data);
 static void game_engine_rasterize_in_game_score(long player_index, real alpha);
-static void in_game_score_render_outline(s_score_data::s_player_row *player_row);
-static void build_in_game_score_data(long player_index, s_score_data *score_data, real alpha);
-static void game_engine_generate_title_string(long player_index, long string_length, wchar_t *string);
-static void build_rectangle_from_origin_and_offset(point2d const *origin, long x, long y, long width, long height, rectangle2d *rectangle);
-static void build_team_row(point2d const *origin, real alpha, wchar_t const *team_name, long place, long rounds, long score, real_rgb_color const *team_color, bool inactive, s_score_data::s_team_row *team_row, s_score_data *score_data);
-static void build_player_row(point2d const *origin, real alpha, long player_index, wchar_t const *player_name, long place, long rounds, long score, bool left_game, bool dead, bool no_team, real_rgb_color const *player_color, bool dimmed, s_score_data::s_player_row *player_row, s_score_data *score_data);
-static real alpha_to_row_alpha(real alpha, long row_index, long row_count);
 void seconds_to_unicode_time_string(long seconds, c_static_wchar_string<512> *buffer);
 static void game_engine_predict_resources(void);
 static bool game_engine_nearby_player_running_towards_object(long object_index);
@@ -341,21 +286,6 @@ static real const k_default_spawn_time = 30.0f;
 static real const k_minimum_respawn_seconds = 1.0f;
 static real const k_waypoint_action_seconds = 0.5f;
 static real const k_scoreboard_fade_seconds = 0.25f;
-
-long const s_score_data::k_title_string_size;
-long const s_score_data::k_name_string_size;
-long const s_score_data::k_header_string_size;
-long const s_score_data::k_score_string_size;
-long const s_score_data::k_netstat_string_size;
-long const s_score_data::k_title_separation;
-long const s_score_data::k_block_separation;
-long const s_score_data::k_row_height;
-long const s_score_data::k_place_width;
-long const s_score_data::k_emblem_width;
-long const s_score_data::k_wins_width;
-long const s_score_data::k_score_width;
-long const s_score_data::k_netstat_width;
-long const s_score_data::k_width_total;
 
 /* ---------- code */
 
@@ -480,8 +410,8 @@ void game_engine_build_valid_team_mapping(void)
 	match_assert(THIS_FILE, 431, game_engine_has_teams());
 	match_assert(THIS_FILE, 432, game_is_authoritative());
 
-	long primary_team_index = current_game_engine()->get_primary_team_index();
 	long next_unassigned_team;
+	long primary_team_index = current_game_engine()->get_primary_team_index();
 	if (primary_team_index != NONE)
 	{
 		match_assert(THIS_FILE, 439, primary_team_index>=0 && primary_team_index<k_multiplayer_team_count);
@@ -1125,7 +1055,7 @@ long game_engine_get_team_score(long team_index)
 
 	if (game_engine_get_statborg() && game_engine_has_teams() && game_engine_is_team_ever_active(team_index))
 	{
-		score = game_engine_get_statborg()->get_team_stat(team_index, _statborg_entry_round_score);
+		score = match_pointer(THIS_FILE, 1381, game_engine_get_statborg())->get_team_stat(team_index, _statborg_entry_round_score);
 	}
 
 	return score;
@@ -1319,7 +1249,7 @@ bool game_engine_should_end_round(long *winner_index, bool *end_game_instead_of_
 			end_round = living_team_count < 2;
 			end_game = playing_team_count < 2;
 		}
-		else if (!game_allows_single_player_round())
+		else if (!game_is_dedicated())
 		{
 			end_round = living_team_count <= 0;
 			end_game = playing_team_count <= 0;
@@ -1721,8 +1651,8 @@ static void game_engine_draw_name_on_player(long player_index, real alpha)
 	if (player && player->unit_index != NONE)
 	{
 		real_point3d center;
-		real_point3d view_point;
 		real_point2d screen_pos;
+		real_point3d view_point;
 
 		unit_get_head_position(player->unit_index, &center);
 		center.z += 0.050000001f;
@@ -1732,7 +1662,6 @@ static void game_engine_draw_name_on_player(long player_index, real alpha)
 			c_static_wchar_string<512> name;
 
 			name.set(player->configuration.name);
-			user_interface_parse_normal_string(&name);
 			game_engine_rasterize_message(name.get_string(), alpha, &screen_pos);
 		}
 	}
@@ -1746,10 +1675,9 @@ static real game_engine_get_player_name_alpha(long player_index, long other_play
 
 	if (other_player->unit_index != NONE)
 	{
-		multiplayer_player_info *multiplayer_info = &player->multiplayer;
-		if (player->unit_index == NONE && multiplayer_info->without_unit_timer != NONE)
+		if (player->unit_index == NONE && player->multiplayer.without_unit_timer != NONE)
 		{
-			real death_fade = 1.0f - (real)multiplayer_info->without_unit_timer / (real)game_tick_rate();
+			real death_fade = 1.0f - (real)player->multiplayer.without_unit_timer / (real)game_tick_rate();
 
 			death_fade = PIN(death_fade, 0.0f, 1.0f);
 			name_alpha = linear_to_non_linear_alpha(death_fade);
@@ -1769,7 +1697,7 @@ static real game_engine_get_player_name_alpha(long player_index, long other_play
 				player->unit_index != NONE &&
 				object_get_ultimate_parent(player->unit_index) == object_get_ultimate_parent(other_player->unit_index))
 			{
-				real vehicle_fade = (real)multiplayer_info->in_vehicle_timer / (real)game_tick_rate();
+				real vehicle_fade = (real)player->multiplayer.in_vehicle_timer / (real)game_tick_rate();
 
 				vehicle_fade = PIN(vehicle_fade, 0.0f, 1.0f);
 				name_alpha = linear_to_non_linear_alpha(vehicle_fade);
@@ -1791,10 +1719,9 @@ void game_engine_garbage_collect(void)
 {
 	if (!game_is_predicted())
 	{
+		c_object_iterator<object_datum> object_iterator;
 		long current_time = game_time_get();
 		long speed = game_engine_globals->garbage_collect_speed;
-
-		c_object_iterator<object_datum> object_iterator;
 		object_iterator.begin(_object_mask_unit | _object_mask_item | _object_mask_crate, 0);
 		while (object_iterator.next())
 		{
@@ -1956,13 +1883,13 @@ void game_engine_garbage_collect_for_round_switch(void)
 		}
 
 		{
+			c_object_iterator<object_datum> object_iterator;
 			unsigned long object_mask = _object_mask_all;
 			if (!reset_all_persistent_state)
 			{
 				object_mask &= ~(FLAG(_object_type_scenery) | _object_mask_device | FLAG(_object_type_sound_scenery));
 			}
 
-			c_object_iterator<object_datum> object_iterator;
 			object_iterator.begin(object_mask, 0);
 			while (object_iterator.next())
 			{
@@ -1997,9 +1924,8 @@ void game_engine_garbage_collect_for_round_switch(void)
 	}
 	else if (game_is_predicted() && reset_all_persistent_state)
 	{
-		unsigned long object_mask = _object_mask_all;
-
 		c_object_iterator<object_datum> object_iterator;
+		unsigned long object_mask = _object_mask_all;
 		object_iterator.begin(object_mask, 0);
 		while (object_iterator.next())
 		{
@@ -2017,7 +1943,7 @@ void game_engine_garbage_collect_for_round_switch(void)
 		decals_reset();
 		breakable_surfaces_reset();
 		contrails_reset();
-		effects_reset();
+		effects_initialize_for_new_structure_bsp();
 		device_groups_reset();
 		lights_delete_all();
 		game_sound_reset_at_round_finish();
@@ -2099,6 +2025,8 @@ long c_candy_monitor_manager::get_remapped_light_land_vehicle_from_setting_index
 
 	switch (setting_index)
 	{
+	case _game_variant_light_land_vehicle_map_default:
+		break;
 	case _game_variant_light_land_vehicle_warthog:
 		remapped_vehicle_index = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 2714, runtime_data)->vehicles, _vehicle_list_warthog, tag_reference)->index;
 		*variant_name = _string_id_empty_string;
@@ -2122,7 +2050,7 @@ long c_candy_monitor_manager::get_remapped_light_land_vehicle_from_setting_index
 	case _game_variant_light_land_vehicle_random:
 		do
 		{
-			remapped_vehicle_index = get_remapped_light_land_vehicle_from_setting_index(definition_index, (char)_random_range(get_random_seed_address(), "random land vehicle", THIS_FILE, 2641, _game_variant_light_land_vehicle_warthog, _game_variant_light_land_vehicle_random), variant_name);
+			remapped_vehicle_index = get_remapped_light_land_vehicle_from_setting_index(definition_index, (char)_random_range(get_random_seed_address(), "random land vehicle", THIS_FILE, 2741, _game_variant_light_land_vehicle_warthog, _game_variant_light_land_vehicle_random), variant_name);
 		}
 		while (remapped_vehicle_index == NONE);
 		break;
@@ -2143,6 +2071,8 @@ long c_candy_monitor_manager::get_remapped_heavy_land_vehicle_from_setting_index
 
 	switch (setting_index)
 	{
+	case _game_variant_heavy_land_vehicle_map_default:
+		break;
 	case _game_variant_heavy_land_vehicle_scorpion:
 		remapped_vehicle_index = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 2769, runtime_data)->vehicles, _vehicle_list_scorpion, tag_reference)->index;
 		*variant_name = _string_id_multiplayer;
@@ -2154,7 +2084,7 @@ long c_candy_monitor_manager::get_remapped_heavy_land_vehicle_from_setting_index
 	case _game_variant_heavy_land_vehicle_random:
 		do
 		{
-			remapped_vehicle_index = get_remapped_heavy_land_vehicle_from_setting_index(definition_index, (char)_random_range(get_random_seed_address(), "random heavy land vehicle", THIS_FILE, 2681, _game_variant_heavy_land_vehicle_scorpion, _game_variant_heavy_land_vehicle_random), variant_name);
+			remapped_vehicle_index = get_remapped_heavy_land_vehicle_from_setting_index(definition_index, (char)_random_range(get_random_seed_address(), "random heavy land vehicle", THIS_FILE, 2781, _game_variant_heavy_land_vehicle_scorpion, _game_variant_heavy_land_vehicle_random), variant_name);
 		}
 		while (remapped_vehicle_index == NONE);
 		break;
@@ -2175,6 +2105,8 @@ long c_candy_monitor_manager::get_remapped_flying_vehicle_from_setting_index(lon
 
 	switch (setting_index)
 	{
+	case _game_variant_flying_vehicle_map_default:
+		break;
 	case _game_variant_flying_vehicle_on:
 		remapped_vehicle_index = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 2810, runtime_data)->vehicles, _vehicle_list_banshee, tag_reference)->index;
 		*variant_name = _string_id_empty_string;
@@ -2186,7 +2118,7 @@ long c_candy_monitor_manager::get_remapped_flying_vehicle_from_setting_index(lon
 	case _game_variant_flying_vehicle_random:
 		do
 		{
-			remapped_vehicle_index = get_remapped_flying_vehicle_from_setting_index(definition_index, (char)_random_range(get_random_seed_address(), "random flying vehicle", THIS_FILE, 2722, _game_variant_flying_vehicle_on, _game_variant_flying_vehicle_random), variant_name);
+			remapped_vehicle_index = get_remapped_flying_vehicle_from_setting_index(definition_index, (char)_random_range(get_random_seed_address(), "random flying vehicle", THIS_FILE, 2822, _game_variant_flying_vehicle_on, _game_variant_flying_vehicle_random), variant_name);
 		}
 		while (remapped_vehicle_index == NONE);
 		break;
@@ -2207,6 +2139,8 @@ long c_candy_monitor_manager::get_remapped_turret_vehicle_from_setting_index(lon
 
 	switch (setting_index)
 	{
+	case _game_variant_turret_vehicle_map_default:
+		break;
 	case _game_variant_turret_vehicle_machine_gun:
 		remapped_vehicle_index = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 2850, runtime_data)->vehicles, _vehicle_list_machine_gun_turret, tag_reference)->index;
 		*variant_name = _string_id_empty_string;
@@ -2226,7 +2160,7 @@ long c_candy_monitor_manager::get_remapped_turret_vehicle_from_setting_index(lon
 	case _game_variant_turret_vehicle_random:
 		do
 		{
-			remapped_vehicle_index = get_remapped_turret_vehicle_from_setting_index(definition_index, (char)_random_range(get_random_seed_address(), "random turret vehicle", THIS_FILE, 2772, _game_variant_turret_vehicle_machine_gun, _game_variant_turret_vehicle_random), variant_name);
+			remapped_vehicle_index = get_remapped_turret_vehicle_from_setting_index(definition_index, (char)_random_range(get_random_seed_address(), "random turret vehicle", THIS_FILE, 2872, _game_variant_turret_vehicle_machine_gun, _game_variant_turret_vehicle_random), variant_name);
 		}
 		while (remapped_vehicle_index == NONE);
 		break;
@@ -2320,11 +2254,13 @@ long c_candy_monitor_manager::remap_weapon_definition_index(long definition_inde
 			unsigned __int64 game_instance_folded = (game_options_get()->game_instance ^ game_instance_high) & 0xffffffff;
 			unsigned long seed = (unsigned long)game_instance_folded;
 
-			weapon_set = _random(&seed, NULL, THIS_FILE, 2879) % random_weapon_set_count + _game_variant_weapon_set_rockets;
+			weapon_set = _random(&seed, NULL, THIS_FILE, 2979) % random_weapon_set_count + _game_variant_weapon_set_rockets;
 		}
 
 		switch (weapon_set)
 		{
+		case _game_variant_weapon_set_map_default:
+			break;
 		case _game_variant_weapon_set_none:
 			list_index = NONE;
 			break;
@@ -2370,9 +2306,6 @@ long c_candy_monitor_manager::remap_weapon_definition_index(long definition_inde
 			case _weapon_list_sentinel_beam:
 				list_index = _weapon_list_plasma_rifle;
 				break;
-			case _weapon_list_sentinel_rpg:
-				list_index = _weapon_list_rocket_launcher;
-				break;
 			}
 			break;
 		case _game_variant_weapon_set_new_classic:
@@ -2406,20 +2339,18 @@ long c_candy_monitor_manager::remap_weapon_definition_index(long definition_inde
 			case _weapon_list_smg:
 			case _weapon_list_shotgun:
 			case _weapon_list_battle_rifle:
+			case _weapon_list_needler:
+			case _weapon_list_beam_rifle:
 				list_index = _weapon_list_rocket_launcher;
 				break;
 			case _weapon_list_sniper_rifle:
-			case _weapon_list_needler:
-			case _weapon_list_beam_rifle:
-			case _weapon_list_sentinel_beam:
-				list_index = _weapon_list_fuel_rod_gun;
-				break;
 			case _weapon_list_plasma_pistol:
 			case _weapon_list_plasma_rifle:
 			case _weapon_list_brute_plasma_rifle:
 			case _weapon_list_carbine:
 			case _weapon_list_disintegrator:
 			case _weapon_list_energy_sword:
+			case _weapon_list_sentinel_beam:
 				list_index = _weapon_list_brute_shot;
 				break;
 			}
@@ -2449,7 +2380,7 @@ long c_candy_monitor_manager::remap_weapon_definition_index(long definition_inde
 				list_index = _weapon_list_needler;
 				break;
 			case _weapon_list_beam_rifle:
-				list_index = _weapon_list_plasma_rifle;
+				list_index = _weapon_list_brute_plasma_rifle;
 				break;
 			case _weapon_list_energy_sword:
 				list_index = _weapon_list_plasma_pistol;
@@ -2459,9 +2390,6 @@ long c_candy_monitor_manager::remap_weapon_definition_index(long definition_inde
 				break;
 			case _weapon_list_sentinel_beam:
 				list_index = _weapon_list_plasma_rifle;
-				break;
-			case _weapon_list_sentinel_rpg:
-				list_index = _weapon_list_brute_plasma_rifle;
 				break;
 			}
 			break;
@@ -2533,7 +2461,6 @@ long c_candy_monitor_manager::remap_weapon_definition_index(long definition_inde
 			case _weapon_list_energy_sword:
 			case _weapon_list_fuel_rod_gun:
 			case _weapon_list_sentinel_beam:
-			case _weapon_list_sentinel_rpg:
 				list_index = _weapon_list_beam_rifle;
 				break;
 			}
@@ -2571,7 +2498,6 @@ long c_candy_monitor_manager::remap_weapon_definition_index(long definition_inde
 			case _weapon_list_energy_sword:
 			case _weapon_list_fuel_rod_gun:
 			case _weapon_list_sentinel_beam:
-			case _weapon_list_sentinel_rpg:
 				list_index = _weapon_list_plasma_pistol;
 				break;
 			}
@@ -2621,9 +2547,6 @@ long c_candy_monitor_manager::remap_weapon_definition_index(long definition_inde
 			case _weapon_list_sentinel_beam:
 				list_index = _weapon_list_plasma_rifle;
 				break;
-			case _weapon_list_sentinel_rpg:
-				list_index = _weapon_list_brute_plasma_rifle;
-				break;
 			}
 			break;
 		case _game_variant_weapon_set_human:
@@ -2662,9 +2585,6 @@ long c_candy_monitor_manager::remap_weapon_definition_index(long definition_inde
 			case _weapon_list_sentinel_beam:
 				list_index = _weapon_list_battle_rifle;
 				break;
-			case _weapon_list_sentinel_rpg:
-				list_index = _weapon_list_rocket_launcher;
-				break;
 			}
 			break;
 		case _game_variant_weapon_set_covenant:
@@ -2690,9 +2610,6 @@ long c_candy_monitor_manager::remap_weapon_definition_index(long definition_inde
 				break;
 			case _weapon_list_sentinel_beam:
 				list_index = _weapon_list_plasma_rifle;
-				break;
-			case _weapon_list_sentinel_rpg:
-				list_index = _weapon_list_brute_plasma_rifle;
 				break;
 			}
 			break;
@@ -2761,11 +2678,12 @@ void c_candy_monitor_manager::create_object(long monitor_index)
 {
 	scenario *scenario = global_scenario_get();
 	scenario_netgame_equipment *netgame_equipment = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 3277, scenario)->netgame_equipment, monitor_index, scenario_netgame_equipment);
-	match_assert(THIS_FILE, 3284, netgame_equipment);
 	s_candy_monitor *monitor = &m_candy_monitors[monitor_index];
 	long original_definition_index = NONE;
 	long object_definition_index = NONE;
 	string_id variant_name = _string_id_empty_string;
+
+	match_assert(THIS_FILE, 3284, netgame_equipment);
 
 	if (netgame_equipment->item_vehicle_collection.index != NONE)
 	{
@@ -2950,8 +2868,8 @@ void c_candy_monitor_manager::update()
 		s_multiplayer_runtime_globals_definition *runtime_data = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 3514, multiplayer_globals)->runtime, 0, s_multiplayer_runtime_globals_definition);
 		s_multiplayer_constants *multiplayer_constants = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 3515, runtime_data)->multiplayer_constants, 0, s_multiplayer_constants);
 		scenario *scenario = global_scenario_get();
-		long tick_count = game_tick_rate();
 		short netgame_equipment_index;
+		long tick_count = game_tick_rate();
 
 		for (netgame_equipment_index = 0; netgame_equipment_index < scenario->netgame_equipment.count; netgame_equipment_index++)
 		{
@@ -3031,6 +2949,8 @@ void c_candy_monitor_manager::update()
 						{
 							switch (current_game_variant()->weapon_respawn_setting)
 							{
+							case _game_variant_respawn_setting_map_default:
+								break;
 							case _game_variant_respawn_setting_no_respawn:
 								spawn_time_in_seconds = NONE;
 								break;
@@ -3046,6 +2966,8 @@ void c_candy_monitor_manager::update()
 						{
 							switch (current_game_variant()->vehicle_respawn_setting)
 							{
+							case _game_variant_respawn_setting_map_default:
+								break;
 							case _game_variant_respawn_setting_no_respawn:
 								spawn_time_in_seconds = NONE;
 								break;
@@ -3110,6 +3032,8 @@ static bool game_engine_vehicle_has_passengers(long vehicle_index)
 	vehicle_definition *vehicle_definition = (::vehicle_definition *)tag_get(VEHICLE_DEFINITION_TAG, vehicle->definition_index);
 	long seat_index;
 
+	match_assert(THIS_FILE, 1875, vehicle_definition);
+
 	for (seat_index = 0; seat_index < vehicle_definition->unit.seats.count; seat_index++)
 	{
 		if (unit_seat_filled(vehicle_index, (short)seat_index))
@@ -3146,8 +3070,8 @@ void c_candy_monitor_manager::detach_object(long monitor_index, long object_inde
 bool c_candy_monitor_manager::object_is_monitored(long object_index)
 {
 	scenario *scenario = global_scenario_get();
-	bool monitored = false;
 	short monitor_index;
+	bool monitored = false;
 
 	match_assert(THIS_FILE, 3754, !game_is_predicted());
 
@@ -3214,8 +3138,12 @@ long game_engine_choose_winner_index(void)
 	game_engine_scoring_build_score_list(&list, _game_engine_scoring_type_in_round, false);
 	if (game_engine_has_teams())
 	{
-		match_assert(THIS_FILE, 3860, list.team_count!=0);
-		if (list.team_compound_ranks[0] == 0)
+		if (list.team_count == 0)
+		{
+			match_assert(THIS_FILE, 3860, game_is_dedicated());
+			winner_index = NONE;
+		}
+		else if (list.team_compound_ranks[0] == 0)
 		{
 			winner_index = list.team_indices[0];
 		}
@@ -3226,8 +3154,12 @@ long game_engine_choose_winner_index(void)
 	}
 	else
 	{
-		match_assert(THIS_FILE, 3879, list.player_count!=0);
-		if (list.player_compound_ranks[0] == 0)
+		if (list.player_count == 0)
+		{
+			match_assert(THIS_FILE, 3879, game_is_dedicated());
+			winner_index = NONE;
+		}
+		else if (list.player_compound_ranks[0] == 0)
 		{
 			winner_index = list.player_indices[0];
 		}
@@ -3402,8 +3334,16 @@ static void game_engine_recompute_team_score(long team_index, long player_adjust
 		case _game_engine_type_ctf:
 			game_results_statistic_increment(NONE, team_index, _game_results_statistic_ctf_flag_scores, new_team_score - old_team_score);
 			break;
+		case _game_engine_type_slayer:
+			break;
 		case _game_engine_type_oddball:
 			game_results_statistic_increment(NONE, team_index, _game_results_statistic_oddball_time_with_ball, new_team_score - old_team_score);
+			break;
+		case _game_engine_type_king:
+			break;
+		case _game_engine_type_juggernaut:
+			break;
+		case _game_engine_type_territories:
 			break;
 		case _game_engine_type_assault:
 			game_results_statistic_increment(NONE, team_index, _game_results_statistic_ctf_bomb_scores, new_team_score - old_team_score);
@@ -3545,11 +3485,11 @@ void game_engine_update(void)
 
 				if (game_engine_globals->out_of_round_timer > game_tick_rate() * k_fade_delay_seconds)
 				{
-					game_engine_globals->fade_to_black_amount[user_index] = MIN(1.0f, fade_in_rate / game_tick_rate() + game_engine_globals->fade_to_black_amount[user_index]);
+					game_engine_globals->fade_to_black_amount[user_index] = _tmpl_MIN<real>(1.0f, fade_in_rate / game_tick_rate() + game_engine_globals->fade_to_black_amount[user_index]);
 				}
 				else if (player->unit_index == NONE && player->respawn_timer_seconds <= 0 && game_engine_player_is_playing(player_index))
 				{
-					game_engine_globals->fade_to_black_amount[user_index] = MIN(1.0f, fade_in_rate / game_tick_rate() + game_engine_globals->fade_to_black_amount[user_index]);
+					game_engine_globals->fade_to_black_amount[user_index] = _tmpl_MIN<real>(1.0f, fade_in_rate / game_tick_rate() + game_engine_globals->fade_to_black_amount[user_index]);
 				}
 				else if (!TEST_FLAG(game_engine_globals->fade_to_black_cache_latch, user_index) && player->unit_index != NONE ||
 					player->unit_index == NONE && !game_engine_player_is_playing(player_index) && game_engine_round_time_get() > game_tick_rate())
@@ -3557,7 +3497,7 @@ void game_engine_update(void)
 					if (game_time_get() > game_seconds_to_ticks_round(1.5f))
 					{
 						real const fade_out_rate = 3.0f;
-						game_engine_globals->fade_to_black_amount[user_index] = MAX(0.0f, game_engine_globals->fade_to_black_amount[user_index] - fade_out_rate / game_tick_rate());
+						game_engine_globals->fade_to_black_amount[user_index] = _tmpl_MAX<real>(0.0f, game_engine_globals->fade_to_black_amount[user_index] - fade_out_rate / game_tick_rate());
 					}
 				}
 			}
@@ -3644,7 +3584,7 @@ static void game_engine_update_player(long player_index)
 
 		gamepad_state const *gamepad_state = input_get_gamepad_state((short)controller_index);
 		long minimum_game_time = 3 * game_tick_rate();
-		bool force_scoreboard = gamepad_state && gamepad_state->button_frames[_gamepad_binary_button_back];
+		bool force_scoreboard = input_abstraction_get_button_frames(controller_index, _extended_button_scoreboard) > 0;
 		bool not_alive = false;
 
 		if (player->unit_index == NONE)
@@ -3743,13 +3683,7 @@ static void game_engine_update_time(void)
 {
 	if (game_engine_in_round() && !game_is_predicted())
 	{
-		long desired_game_length_in_seconds = user_interface_get_automation_desired_network_game_length_seconds();
 		long time_limit_in_seconds = current_game_variant()->round_time_limit;
-
-		if (desired_game_length_in_seconds)
-		{
-			time_limit_in_seconds = desired_game_length_in_seconds;
-		}
 
 		if (time_limit_in_seconds)
 		{
@@ -3805,27 +3739,7 @@ static void game_engine_update_time(void)
 
 				match_assert(THIS_FILE, 4479, game_is_authoritative());
 
-				if (!desired_game_length_in_seconds)
-				{
-					game_engine_end_round_with_winner(game_engine_choose_winner_index(), false);
-				}
-				else
-				{
-					if (user_interface_get_automation_mode() == _automation_mode_matchmaking)
-					{
-						for (long absolute_player_index = 0; absolute_player_index < k_maximum_players; absolute_player_index++)
-						{
-							player_datum *player = (player_datum *)datum_try_and_get_absolute(player_data, absolute_player_index);
-							if (player)
-							{
-								long player_index = BUILD_DATUM_INDEX(player->identifier, absolute_player_index);
-								game_engine_adjust_player_score(player_index, _random_range(get_local_random_seed_address(), NULL, THIS_FILE, 4371, 0, 5));
-							}
-						}
-					}
-
-					game_engine_end_game();
-				}
+				game_engine_end_round_with_winner(game_engine_choose_winner_index(), false);
 			}
 		}
 		else
@@ -3861,7 +3775,6 @@ static void game_engine_update_player_speeds(void)
 
 		if (current_speed != desired_speed)
 		{
-			long absolute_player_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(player_index);
 			real new_speed = 1.0f;
 
 			if (current_speed > desired_speed)
@@ -3891,6 +3804,8 @@ void game_engine_update_after_game(void)
 			{
 			case _game_engine_state_invalid:
 				error(_error_silent, "game is in 'invalid' state??");
+				break;
+			case _game_engine_state_in_round:
 				break;
 			case _game_engine_state_post_round:
 				game_engine_globals->game_engine_state_timer--;
@@ -3967,13 +3882,18 @@ static void game_engine_update_after_game_update_state(void)
 {
 	if (game_engine_globals->desired_state != game_engine_globals->current_state)
 	{
+		c_game_statborg *statborg;
+
 		switch (game_engine_globals->desired_state)
 		{
+		case _game_engine_state_invalid:
+			break;
 		case _game_engine_state_in_round:
 			game_engine_initialize_for_new_round();
-			if (game_engine_get_statborg())
+			statborg = game_engine_get_statborg();
+			if (statborg)
 			{
-				game_engine_get_statborg()->stats_start();
+				statborg->stats_start();
 			}
 			game_engine_globals->round_start_time = game_time_get();
 			if (game_is_authoritative())
@@ -3984,7 +3904,6 @@ static void game_engine_update_after_game_update_state(void)
 				while (player_iterator.next())
 				{
 					player_datum *player = player_iterator.get_datum();
-					long absolute_player_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(player_iterator.get_index());
 
 					player->multiplayer.remaining_lives = current_game_variant()->lives_per_round == 0 ? NONE : current_game_variant()->lives_per_round;
 					SET_FLAG(player->flags, _player_initial_spawn_bit, true);
@@ -3992,9 +3911,12 @@ static void game_engine_update_after_game_update_state(void)
 			}
 			break;
 		case _game_engine_state_post_round:
-			if (game_engine_get_statborg())
+		{
+			c_game_statborg *statborg = game_engine_get_statborg();
+
+			if (statborg)
 			{
-				game_engine_get_statborg()->stats_pause();
+				statborg->stats_pause();
 			}
 			if (game_is_authoritative() && game_results_get_game_recording())
 			{
@@ -4002,6 +3924,7 @@ static void game_engine_update_after_game_update_state(void)
 			}
 			game_engine_globals->game_engine_state_timer = game_seconds_integer_to_ticks(5);
 			break;
+		}
 		case _game_engine_state_between_rounds:
 			match_assert(THIS_FILE, 4776, game_engine_globals->round_index<k_maximum_round_index);
 			game_engine_globals->round_index++;
@@ -4027,7 +3950,13 @@ static void game_engine_update_score_and_standing(void)
 			if (player && player->configuration.team_index != NONE)
 			{
 				long player_index = BUILD_DATUM_INDEX(player->identifier, absolute_player_index);
-				long player_score = game_engine_get_statborg()->get_player_stat(player_index, _statborg_entry_total_score);
+				c_game_statborg *gs = game_engine_get_statborg();
+				match_assert(THIS_FILE, 4816, gs);
+				long player_score = 0;
+				if (gs)
+				{
+					player_score = gs->get_player_stat(player_index, _statborg_entry_total_score);
+				}
 				long player_standing = game_engine_get_player_place(player_index);
 
 				game_results_set_final_player_score_and_standing(absolute_player_index, player_score, player_standing);
@@ -4087,6 +4016,8 @@ void game_engine_client_respond_to_new_state(long new_state)
 {
 	switch (new_state)
 	{
+	case _game_engine_state_invalid:
+		break;
 	case _game_engine_state_in_round:
 		game_engine_globals->round_start_time = game_time_get();
 		game_engine_reset_player_unit_timers_for_new_round();
@@ -4094,6 +4025,8 @@ void game_engine_client_respond_to_new_state(long new_state)
 		{
 			current_game_engine()->initialize_for_new_round();
 		}
+		break;
+	case _game_engine_state_post_round:
 		break;
 	case _game_engine_state_between_rounds:
 		game_engine_garbage_collect_for_round_switch();
@@ -4163,14 +4096,12 @@ short game_engine_notify_shot_fired(long player_index, byte damage_reporting_inf
 				replaced_shot_index = shot_index;
 				break;
 			}
-
-			if (age > maximum_age)
+			else if (age > maximum_age)
 			{
 				replaced_shot_index = shot_index;
 				break;
 			}
-
-			if (age > oldest_shot_age)
+			else if (age > oldest_shot_age)
 			{
 				replaced_shot_index = shot_index;
 				oldest_shot_age = age;
@@ -4401,6 +4332,71 @@ void game_engine_player_killed(long killing_player_index, long dead_player_index
 				}
 				game_engine_set_event_effect_player_and_team(dead_player_index, &event_data);
 				game_engine_send_event(&event_data);
+			}
+		}
+
+		/* new in 2007: three events in the place of those of the race, which does not exist */
+		if (killing_player_index != NONE && killing_player_index != dead_player_index && !friendly_fire)
+		{
+			long weapon_index = unit_inventory_get_weapon(player_get(dead_player_index)->unit_index, unit_get(player_get(dead_player_index)->unit_index)->unit.current_weapon_set.weapon_indices[_unit_weapon_set_primary]);
+
+			if (weapon_index != NONE)
+			{
+				weapon_datum *weapon = weapon_get(weapon_index);
+
+				if (weapon)
+				{
+					weapon_definition *weapon_def = weapon_definition_get(weapon->definition_index);
+
+					/* an original bug: without a definition the second name is still read */
+					if ((weapon_def && weapon_def->weapon.weapon_class_name == _string_id_sword) || weapon_def->weapon.weapon_name == _string_id_sword)
+					{
+						s_game_engine_event_data event_data;
+
+						game_engine_initialize_event(_game_engine_event_type_race, 0, &event_data);
+						if (killing_player_index != NONE)
+						{
+							game_engine_set_event_cause_player_and_team(killing_player_index, &event_data);
+						}
+						game_engine_set_event_effect_player_and_team(dead_player_index, &event_data);
+						game_engine_send_event(&event_data);
+					}
+				}
+			}
+
+			if (game_engine_get_statborg()->get_player_energy_blade_kills_in_a_row(dead_player_index) >= 5)
+			{
+				s_game_engine_event_data event_data;
+
+				game_engine_initialize_event(_game_engine_event_type_race, 1, &event_data);
+				if (killing_player_index != NONE)
+				{
+					game_engine_set_event_cause_player_and_team(killing_player_index, &event_data);
+				}
+				game_engine_set_event_effect_player_and_team(dead_player_index, &event_data);
+				game_engine_send_event(&event_data);
+			}
+
+			if (unit_is_in_flying_vehicle(player_get(dead_player_index)->unit_index))
+			{
+				switch (damage_reporting_info_get_type(damage_reporting_info))
+				{
+				case _damage_reporting_type_rocket_launcher:
+				case _damage_reporting_type_frag_grenade:
+				case _damage_reporting_type_plasma_grenade:
+				{
+					s_game_engine_event_data event_data;
+
+					game_engine_initialize_event(_game_engine_event_type_race, 2, &event_data);
+					if (killing_player_index != NONE)
+					{
+						game_engine_set_event_cause_player_and_team(killing_player_index, &event_data);
+					}
+					game_engine_set_event_effect_player_and_team(dead_player_index, &event_data);
+					game_engine_send_event(&event_data);
+					break;
+				}
+				}
 			}
 		}
 
@@ -4794,7 +4790,8 @@ void game_engine_reset_player_respawn_timers(void)
 
 void game_engine_reset_stats_for_round_switch(void)
 {
-	if (game_engine_get_statborg())
+	c_game_statborg *statborg = game_engine_get_statborg();
+	if (statborg)
 	{
 		game_engine_get_statborg()->stats_reset_for_round_switch();
 	}
@@ -4877,27 +4874,6 @@ real game_engine_get_damage_multiplier(long attacker_player_index, long defender
 	{
 		multiplier = 1.0f;
 
-		if (attacker_player_index != NONE)
-		{
-			player_datum *attacker = player_get(attacker_player_index);
-
-			switch (attacker->configuration.handicap_level)
-			{
-			case _user_interface_controller_handicap_none:
-				multiplier *= 1.0f;
-				break;
-			case _user_interface_controller_handicap_minor:
-				multiplier *= 0.75f;
-				break;
-			case _user_interface_controller_handicap_moderate:
-				multiplier *= 0.5f;
-				break;
-			case _user_interface_controller_handicap_severe:
-				multiplier *= 0.25f;
-				break;
-			}
-		}
-
 		if (attacker_player_index != NONE && defender_player_index != NONE)
 		{
 			if (game_engine_test_trait(attacker_player_index, _game_trait_extra_damage))
@@ -4941,7 +4917,8 @@ bool game_engine_team_is_enemy(short our_team, short other_team)
 #ifdef TAG_BUILD
 void game_engine_handle_tag_changes(void)
 {
-	long multiplayer_globals_index = scenario_get_game_globals()->multiplayer_globals.index;
+	s_game_globals *game_globals = scenario_get_game_globals();
+	long multiplayer_globals_index = game_globals->multiplayer_globals.index;
 
 	if (multiplayer_globals_index != NONE && tag_is_orphan(multiplayer_globals_index))
 	{
@@ -4962,8 +4939,9 @@ void game_engine_multiplayer_weapon_register(long weapon_index, short multiplaye
 
 		if (game_engine_globals->multiplayer_weapon_count < NUMBEROF(game_engine_globals->multiplayer_weapons))
 		{
+			s_multiplayer_weapon_tracker *tracker;
 			long tracker_index = game_engine_globals->multiplayer_weapon_count++;
-			s_multiplayer_weapon_tracker *tracker = &game_engine_globals->multiplayer_weapons[tracker_index];
+			tracker = &game_engine_globals->multiplayer_weapons[tracker_index];
 
 			weapon->weapon.flags.set(_weapon_multiplayer_tracking_bit, true);
 			weapon->weapon.multiplayer_weapon_identifier = multiplayer_weapon_identifier;
@@ -5210,16 +5188,18 @@ void game_engine_rasterize_message(wchar_t const *message, real alpha, real_poin
 {
 	bool split_screen = render_globals.player_window_count > 1;
 	e_font_id font = split_screen ? _split_screen_hud_message_font : _full_screen_hud_message_font;
-	rectangle2d bounds = render.camera.window_bounds;
 	real_argb_color color;
-	short line_height = font_get_line_height(font);
 	real_argb_color shadow_color;
+	rectangle2d bounds = render.camera.window_bounds;
+	short line_height = font_get_line_height(font);
 	real_point2d local_location;
 
-	color.rgb = *default_hud_color(render.user_index);
-	color.alpha = get_global_hud_fade(render.user_index) * alpha;
+	color.rgb.red = 1.0f;
+	color.rgb.green = 1.0f;
+	color.rgb.blue = 1.0f;
+	color.alpha = alpha;
 	shadow_color.rgb = *global_real_rgb_black;
-	shadow_color.alpha = get_global_hud_fade(render.user_index) * alpha;
+	shadow_color.alpha = alpha;
 
 	local_location.x = position->x - render.camera.viewport_bounds.x0;
 	local_location.y = position->y - render.camera.viewport_bounds.y0;
@@ -5338,8 +5318,8 @@ void game_engine_add_starting_equipment(long unit_index)
 	long plasma_count;
 
 	{
-		s_game_globals_grenade *frag_grenade = scenario_get_game_globals()->grenades.count ? TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->grenades, _unit_grenade_human_fragmentation, s_game_globals_grenade) : NULL;
-		s_game_globals_grenade *plasma_grenade = scenario_get_game_globals()->grenades.count ? TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->grenades, _unit_grenade_covenant_plasma, s_game_globals_grenade) : NULL;
+		s_game_globals_grenade *frag_grenade = GAME_GLOBALS_GET_BLOCK_ELEMENT(scenario_get_game_globals(), grenades, _unit_grenade_human_fragmentation, s_game_globals_grenade);
+		s_game_globals_grenade *plasma_grenade = GAME_GLOBALS_GET_BLOCK_ELEMENT(scenario_get_game_globals(), grenades, _unit_grenade_covenant_plasma, s_game_globals_grenade);
 
 		frag_grenade_maximum_count = frag_grenade == NULL ? 0 : frag_grenade->maximum_count;
 		plasma_grenade_maximum_count = plasma_grenade == NULL ? 0 : plasma_grenade->maximum_count;
@@ -5465,8 +5445,9 @@ static long weapon_definition_index_to_list_index(long definition_index)
 	s_game_globals *game_globals = scenario_get_game_globals();
 	s_multiplayer_globals_definition *multiplayer_globals = (s_multiplayer_globals_definition *)tag_get(MULTIPLAYER_GLOBALS_DEFINITION_TAG, game_globals->multiplayer_globals.index);
 	s_multiplayer_runtime_globals_definition *runtime_data = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 6794, multiplayer_globals)->runtime, 0, s_multiplayer_runtime_globals_definition);
-	match_assert(THIS_FILE, 6797, runtime_data);
 	long list_index = NONE;
+
+	match_assert(THIS_FILE, 6797, runtime_data);
 
 	if (runtime_data->weapons.count > 0)
 	{
@@ -5515,12 +5496,12 @@ static void game_engine_update_player_states(void)
 				s_game_globals *globals = scenario_get_game_globals();
 				s_multiplayer_globals_definition *multiplayer_globals = (s_multiplayer_globals_definition *)tag_get(MULTIPLAYER_GLOBALS_DEFINITION_TAG, globals->multiplayer_globals.index);
 				s_multiplayer_runtime_globals_definition *runtime_data = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 6850, multiplayer_globals)->runtime, 0, s_multiplayer_runtime_globals_definition);
-				match_assert(THIS_FILE, 6859, runtime_data);
 				long response_index;
 
 				local_game_engine_globals.user_player_state_data[user_index].current_state_index = current_player_state;
 				local_game_engine_globals.user_player_state_data[user_index].current_state_timer = 0;
 				local_game_engine_globals.user_player_state_data[user_index].current_state_response_index = NONE;
+				match_assert(THIS_FILE, 6859, runtime_data);
 				for (response_index = 0; response_index < runtime_data->status_responses.count; response_index++)
 				{
 					s_game_engine_status_response *response = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 6862, runtime_data)->status_responses, response_index, s_game_engine_status_response);
@@ -5540,9 +5521,6 @@ static void game_engine_update_player_netdebug_state(void)
 {
 	if (game_is_authoritative() && game_time_get() >= game_engine_globals->last_netdebug_update_time + game_seconds_integer_to_ticks(3))
 	{
-		for (long player_absolute_index = 0; player_absolute_index < k_maximum_players; player_absolute_index++)
-		{
-		}
 		game_engine_globals->last_netdebug_update_time = game_time_get();
 	}
 }
@@ -5650,9 +5628,9 @@ static long game_engine_get_player_state_index(long player_index)
 			}
 			else if (state_index == NONE)
 			{
-				bool score_is_unlimited = current_game_variant()->score_to_win_round == 0;
 				bool winning;
 				bool tied_for_win;
+				bool score_is_unlimited = current_game_variant()->score_to_win_round == 0;
 
 				game_engine_get_winning_status(player_index, &winning, &tied_for_win);
 				if (winning && !tied_for_win)
@@ -5743,9 +5721,9 @@ static void game_engine_get_winning_status(long player_index, bool *winning, boo
 
 static bool game_engine_player_is_nearby(real_point3d const *point, real distance)
 {
+	c_player_with_unit_iterator player_iterator;
 	real squared_distance = distance * distance;
 	bool player_nearby = false;
-	c_player_with_unit_iterator player_iterator;
 
 	player_iterator.begin();
 	while (player_iterator.next())
@@ -5843,7 +5821,6 @@ bool game_engine_hud_get_state_message(long player_index, wchar_t *buffer, long 
 bool game_engine_get_change_colors(s_player_appearance *appearance, short team_index, real_rgb_color *colors)
 {
 	long team_index_override = NONE;
-	bool custom_colors_used = team_index == NONE;
 	bool game_engine_active = false;
 
 	/* the trailing false is needed for the match */
@@ -5855,7 +5832,6 @@ bool game_engine_get_change_colors(s_player_appearance *appearance, short team_i
 		}
 		game_engine_active = true;
 	}
-	network_get_player_colors((short)team_index_override, custom_colors_used, appearance, colors);
 
 	return game_engine_active;
 }
@@ -5879,7 +5855,8 @@ bool game_engine_get_hud_interface_state(long user_index, game_engine_interface_
 
 		if (local_player->configuration.team_index != NONE)
 		{
-			usnzprintf(state_data->variant_name_string, NUMBEROF(state_data->variant_name_string), L"%s", current_game_variant()->name);
+			s_game_variant const *game_variant = current_game_variant();
+			usnzprintf(state_data->variant_name_string, NUMBEROF(state_data->variant_name_string), L"%s", game_variant->name);
 			if (current_game_engine())
 			{
 				switch (current_game_engine()->get_type())
@@ -5974,7 +5951,7 @@ bool game_engine_get_hud_interface_state(long user_index, game_engine_interface_
 
 					game_engine_get_score_string(best_opponent_score, &score_string);
 					ustrnzcpy(state_data->enemy_score_string, score_string, NUMBEROF(state_data->enemy_score_string));
-					state_data->enemy_color = network_get_team_color((short)best_other_team_index);
+					state_data->enemy_color = *global_real_rgb_blue;
 					state_data->enemy_score = best_opponent_score;
 					state_data->friendly_over_enemy = team_score > best_opponent_score;
 					state_data->enemy_score_available = true;
@@ -5992,14 +5969,14 @@ bool game_engine_get_hud_interface_state(long user_index, game_engine_interface_
 					ustrnzcpy(state_data->friendly_score_string, score_string, NUMBEROF(state_data->friendly_score_string));
 				}
 				state_data->friendly_score = team_score;
-				state_data->friendly_color = network_get_team_color(local_player->configuration.team_index);
+				state_data->friendly_color = *global_real_rgb_green;
 			}
 			else
 			{
 				long player_score = statborg->get_player_stat(player_index, round_based ? _statborg_entry_rounds_won : _statborg_entry_round_score);
+				c_player_in_game_iterator player_iterator;
 				long best_other_player_index = NONE;
 				long best_opponent_score = -32768;
-				c_player_in_game_iterator player_iterator;
 
 				state_data->friendly_player_index = player_index;
 				player_iterator.begin();
@@ -6020,13 +5997,10 @@ bool game_engine_get_hud_interface_state(long user_index, game_engine_interface_
 				if (best_other_player_index != NONE)
 				{
 					c_static_wchar_string<512> score_string;
-					player_datum *other_player = player_get(best_other_player_index);
-					real_rgb_color colors[4];
 
 					game_engine_get_score_string(best_opponent_score, &score_string);
 					ustrnzcpy(state_data->enemy_score_string, score_string, NUMBEROF(state_data->enemy_score_string));
-					network_get_player_colors(state_data->has_teams ? other_player->configuration.team_index : NONE, false, &other_player->configuration.appearance, colors);
-					state_data->enemy_color = colors[0];
+					state_data->enemy_color = *global_real_rgb_yellow;
 					state_data->enemy_score = best_opponent_score;
 					state_data->enemy_player_index = best_other_player_index;
 					state_data->friendly_over_enemy = player_score > best_opponent_score;
@@ -6040,13 +6014,11 @@ bool game_engine_get_hud_interface_state(long user_index, game_engine_interface_
 
 				{
 					c_static_wchar_string<512> score_string;
-					real_rgb_color colors[4];
 
 					game_engine_get_score_string(player_score, &score_string);
 					ustrnzcpy(state_data->friendly_score_string, score_string, NUMBEROF(state_data->friendly_score_string));
 					state_data->friendly_score = player_score;
-					network_get_player_colors(state_data->has_teams ? local_player->configuration.team_index : NONE, false, &local_player->configuration.appearance, colors);
-					state_data->friendly_color = colors[0];
+					state_data->friendly_color = *global_real_rgb_grey;
 				}
 			}
 
@@ -6058,8 +6030,8 @@ bool game_engine_get_hud_interface_state(long user_index, game_engine_interface_
 			if (current_game_variant()->game_engine_index == _game_engine_type_territories)
 			{
 				s_territories_globals *territories_globals = &game_engine_globals->territories_globals;
-				word player_flags = 0;
 				long territory_index;
+				word player_flags = 0;
 
 				state_data->territory_count = 0;
 				{
@@ -6158,7 +6130,7 @@ bool game_engine_get_hud_interface_state(long user_index, game_engine_interface_
 
 			if (game_engine_weapon_is_bomb(weapon_index))
 			{
-				real arming_theta = ctf_bomb_get_arming_theta(weapon_index);
+				real arming_theta = 0.0f;
 
 				if (arming_theta > 0.0f)
 				{
@@ -6189,7 +6161,7 @@ bool game_engine_get_hud_interface_state(long user_index, game_engine_interface_
 
 void game_engine_get_team_color(long team_index, real_rgb_color *color)
 {
-	*color = network_get_team_color((short)team_index);
+	*color = *global_real_rgb_white;
 }
 
 void game_engine_set_desired_state(long state_index)
@@ -6257,597 +6229,43 @@ static bool game_engine_test_trait(long player_index, long trait)
 	return result;
 }
 
-template<long k_string_length>
-static void in_game_score_build_block(s_score_data::s_block<k_string_length> *block, wchar_t const *string, long string_length, rectangle2d const *bounds, real_argb_color const *background_color, real_argb_color const *text_color, bool centered)
+/* the name is a guess, nothing calls it any more */
+void in_game_score_initialize_widths(s_score_data *score_data, real scale)
 {
-	rectangle2d block_bounds = *bounds;
-	block_bounds.x1 -= 1;
-	block_bounds.y1 -= 1;
-	block->bounds = block_bounds;
-	block->background_color = *background_color;
-	block->text_color = *text_color;
-	ustrnzcpy(block->text, string, string_length);
-	block->centered = centered;
-	block->valid = true;
-	block->text_bounds = block_bounds;
-	block->text_bounds.y0 -= 1;
-	block->text_bounds.x0 += 2;
-	block->text_bounds.x1 -= 2;
-}
-
-template<long k_string_length>
-static void in_game_score_render_block_emblem(s_score_data::s_block<k_string_length> *block)
-{
-	s_game_globals *game_globals = scenario_get_game_globals();
-
-	if (game_globals && game_globals->multiplayer_globals.index != NONE && block->valid)
-	{
-		rectangle2d bounds = block->bounds;
-		s_multiplayer_globals_definition *multiplayer_globals = (s_multiplayer_globals_definition *)tag_get(MULTIPLAYER_GLOBALS_DEFINITION_TAG, game_globals->multiplayer_globals.index);
-		s_multiplayer_runtime_globals_definition *runtime_data = TAG_BLOCK_GET_ELEMENT(&multiplayer_globals->runtime, 0, s_multiplayer_runtime_globals_definition);
-
-		bounds.x0 += render.camera.viewport_bounds.x0;
-		bounds.x1 += render.camera.viewport_bounds.x0;
-		bounds.y0 += render.camera.viewport_bounds.y0;
-		bounds.y1 += render.camera.viewport_bounds.y0;
-		if (block->emblem_type == _score_emblem_type_alive)
-		{
-			new_hud_draw_emblem_in_rect(&bounds, runtime_data->scoreboard_emblem_shader.index, runtime_data->scoreboard_emblem_bitmap.index, 0, block->player_index, block->text_color.alpha);
-		}
-		else if (block->emblem_type == _score_emblem_type_dead)
-		{
-			new_hud_draw_emblem_in_rect(&bounds, runtime_data->scoreboard_dead_emblem_shader.index, runtime_data->scoreboard_dead_emblem_bitmap.index, 0, block->player_index, block->text_color.alpha);
-		}
-	}
-}
-
-template<long k_string_length>
-static void in_game_score_render_block_back(s_score_data::s_block<k_string_length> *block)
-{
-	if (block->valid)
-	{
-		rasterizer_screen_box_draw(&block->bounds, &block->background_color);
-	}
-}
-
-template<long k_string_length>
-static void in_game_score_render_block_netstats(s_score_data::s_block<k_string_length> *block)
-{
-	if (block->valid)
-	{
-		long segment_index;
-		long bar_count = PIN(block->bar_count, 1, 6);
-		real_argb_color back_color = *global_real_argb_black;
-		rectangle2d back_rect;
-
-		back_rect.x0 = block->bounds.x0 + 1;
-		back_rect.x1 = block->bounds.x1 - 1;
-		back_rect.y0 = block->bounds.y1 - 18;
-		back_rect.y1 = block->bounds.y1 - 1;
-		back_color.alpha = block->text_color.alpha;
-		rasterizer_screen_box_draw(&back_rect, &back_color);
-
-		rectangle2d bar_rect;
-		real_argb_color bar_color;
-
-		bar_rect.x0 = block->bounds.x0 + 1;
-		bar_rect.x1 = block->bounds.x1 - 1;
-		bar_rect.y0 = block->bounds.y1 - 3;
-		bar_rect.y1 = block->bounds.y1 - 1;
-		if (bar_count >= 4)
-		{
-			bar_color = *global_real_argb_green;
-		}
-		else if (bar_count >= 2)
-		{
-			bar_color = *global_real_argb_yellow;
-		}
-		else
-		{
-			bar_color = *global_real_argb_red;
-		}
-		bar_color.alpha = block->text_color.alpha;
-		for (segment_index = 0; segment_index < bar_count; segment_index++)
-		{
-			rasterizer_screen_box_draw(&bar_rect, &bar_color);
-			bar_rect.y0 -= 3;
-			bar_rect.y1 -= 3;
-		}
-	}
-}
-
-template<long k_string_length>
-static void in_game_score_render_block_text(s_score_data::s_block<k_string_length> *block)
-{
-	if (block->valid)
-	{
-		draw_string_set_format(_text_style_plain, block->centered ? _text_justification_center : _text_justification_left, 0);
-		draw_string_set_color(&block->text_color);
-		rasterizer_draw_wchar_string_lite(&block->text_bounds, block->text);
-	}
+	score_data->title_separation = (long)(scale * 4.0f);
+	score_data->block_separation = (long)(scale * 21.0f);
+	score_data->row_height = (long)(scale * 40.0f);
+	score_data->place_width = (long)(scale * 50.0f);
+	score_data->emblem_width = (long)(scale * 40.0f);
+	score_data->wins_width = (long)(scale * 100.0f);
+	score_data->score_width = (long)(scale * 108.0f);
+	score_data->netstat_width = (long)(scale * 14.0f);
+	score_data->width_total = (long)(scale * 690.0f);
 }
 
 long in_game_score_get_header_name_width(s_score_data *score_data)
 {
-	long width = s_score_data::k_width_total - s_score_data::k_place_width - s_score_data::k_netstat_width - (score_data->show_score ? s_score_data::k_score_width : 0) - (score_data->show_team_rounds || score_data->show_player_rounds ? s_score_data::k_wins_width : 0);
+	long width = score_data->width_total - score_data->netstat_width - score_data->place_width - (score_data->show_score ? score_data->score_width : 0) - (score_data->show_team_rounds || score_data->show_player_rounds ? score_data->wins_width : 0);
 
 	return width;
 }
 
 long in_game_score_get_team_name_width(s_score_data *score_data)
 {
-	long width = s_score_data::k_width_total - s_score_data::k_place_width - s_score_data::k_netstat_width - (score_data->show_score ? s_score_data::k_score_width : 0) - (score_data->show_team_rounds ? s_score_data::k_wins_width : 0);
+	long width = score_data->width_total - score_data->netstat_width - score_data->place_width - (score_data->show_score ? score_data->score_width : 0) - (score_data->show_team_rounds ? score_data->wins_width : 0);
 
 	return width;
 }
 
 long in_game_score_get_player_name_width(s_score_data *score_data)
 {
-	long width = s_score_data::k_width_total - s_score_data::k_place_width - s_score_data::k_netstat_width - (score_data->show_score ? s_score_data::k_score_width : 0) - s_score_data::k_emblem_width - (score_data->show_player_rounds ? s_score_data::k_wins_width : 0);
+	long width = score_data->width_total - score_data->netstat_width - score_data->place_width - (score_data->show_score ? score_data->score_width : 0) - score_data->emblem_width - (score_data->show_player_rounds ? score_data->wins_width : 0);
 
 	return width;
 }
 
 static void game_engine_rasterize_in_game_score(long player_index, real alpha)
 {
-	s_score_data score_data;
-
-	build_in_game_score_data(player_index, &score_data, alpha);
-	for (long player_row_index = 0; player_row_index < score_data.player_row_count; player_row_index++)
-	{
-		in_game_score_render_block_emblem(&score_data.player_rows[player_row_index].emblem);
-	}
-
-	rasterizer_screen_box_begin();
-	in_game_score_render_block_back(&score_data.header_place);
-	in_game_score_render_block_back(&score_data.header_name);
-	in_game_score_render_block_back(&score_data.header_rounds);
-	in_game_score_render_block_back(&score_data.header_score);
-	in_game_score_render_block_back(&score_data.header_netstats);
-	for (long team_row_index = 0; team_row_index < score_data.team_row_count; team_row_index++)
-	{
-		in_game_score_render_block_back(&score_data.team_rows[team_row_index].place);
-		in_game_score_render_block_back(&score_data.team_rows[team_row_index].name);
-		in_game_score_render_block_back(&score_data.team_rows[team_row_index].rounds);
-		in_game_score_render_block_back(&score_data.team_rows[team_row_index].score);
-	}
-	for (long player_row_index = 0; player_row_index < score_data.player_row_count; player_row_index++)
-	{
-		if (score_data.player_rows[player_row_index].emblem.emblem_type == _score_emblem_type_inactive)
-		{
-			in_game_score_render_block_back(&score_data.player_rows[player_row_index].emblem);
-		}
-		in_game_score_render_block_back(&score_data.player_rows[player_row_index].place);
-		in_game_score_render_block_back(&score_data.player_rows[player_row_index].name);
-		in_game_score_render_block_back(&score_data.player_rows[player_row_index].rounds);
-		in_game_score_render_block_back(&score_data.player_rows[player_row_index].score);
-		in_game_score_render_block_back(&score_data.player_rows[player_row_index].netstats);
-		in_game_score_render_block_netstats(&score_data.player_rows[player_row_index].netstats);
-		if (score_data.player_rows[player_row_index].local_player)
-		{
-			in_game_score_render_outline(&score_data.player_rows[player_row_index]);
-		}
-	}
-	rasterizer_screen_box_end();
-
-	draw_string_set_draw_mode(_full_screen_hud_message_font, _text_style_plain, _text_justification_left, 0, global_real_argb_white, global_real_argb_black);
-	in_game_score_render_block_text(&score_data.title);
-	in_game_score_render_block_text(&score_data.header_place);
-	in_game_score_render_block_text(&score_data.header_name);
-	in_game_score_render_block_text(&score_data.header_rounds);
-	in_game_score_render_block_text(&score_data.header_score);
-	for (long team_row_index = 0; team_row_index < score_data.team_row_count; team_row_index++)
-	{
-		in_game_score_render_block_text(&score_data.team_rows[team_row_index].place);
-		in_game_score_render_block_text(&score_data.team_rows[team_row_index].name);
-		in_game_score_render_block_text(&score_data.team_rows[team_row_index].rounds);
-		in_game_score_render_block_text(&score_data.team_rows[team_row_index].score);
-	}
-	for (long player_row_index = 0; player_row_index < score_data.player_row_count; player_row_index++)
-	{
-		in_game_score_render_block_text(&score_data.player_rows[player_row_index].place);
-		in_game_score_render_block_text(&score_data.player_rows[player_row_index].name);
-		in_game_score_render_block_text(&score_data.player_rows[player_row_index].rounds);
-		in_game_score_render_block_text(&score_data.player_rows[player_row_index].score);
-		in_game_score_render_block_text(&score_data.player_rows[player_row_index].netstats);
-	}
-}
-
-static void in_game_score_render_outline(s_score_data::s_player_row *player_row)
-{
-	rectangle2d outline = player_row->name.bounds;
-	real_argb_color color = player_row->name.text_color;
-	real pulse = sin(game_time_get() * _pi / game_tick_rate()) * 0.5f + 0.5f;
-	rectangle2d edge_bounds;
-
-	color.alpha *= pulse;
-	outline.x0 -= s_score_data::k_place_width + s_score_data::k_emblem_width;
-	outline.x1 += (player_row->rounds.valid ? s_score_data::k_wins_width : 0) + (player_row->score.valid ? s_score_data::k_score_width : 0) + (player_row->netstats.valid ? s_score_data::k_netstat_width : 0);
-	set_rectangle2d(&edge_bounds, outline.x0, outline.y0 - 1, outline.x1, outline.y0);
-	rasterizer_screen_box_draw(&edge_bounds, &color);
-	set_rectangle2d(&edge_bounds, outline.x1, outline.y0 - 1, outline.x1 + 1, outline.y1 + 1);
-	rasterizer_screen_box_draw(&edge_bounds, &color);
-	set_rectangle2d(&edge_bounds, outline.x0, outline.y1, outline.x1, outline.y1 + 1);
-	rasterizer_screen_box_draw(&edge_bounds, &color);
-	set_rectangle2d(&edge_bounds, outline.x0 - 1, outline.y0 - 1, outline.x0, outline.y1 + 1);
-	rasterizer_screen_box_draw(&edge_bounds, &color);
-}
-
-static void build_in_game_score_data(long player_index, s_score_data *score_data, real alpha)
-{
-	player_datum *player = player_get(player_index);
-	c_game_statborg *stat_borg = game_engine_get_statborg();
-	long total_height = 0;
-	long rows = 0;
-	long fade_index = 0;
-	long final_scores = game_is_finished() != false;
-	s_game_engine_score_list score_list;
-	point2d screen_origin;
-
-	game_engine_scoring_build_score_list(&score_list, final_scores, true);
-	rows = score_list.team_count + score_list.player_count + 2;
-	total_height = s_score_data::k_row_height + s_score_data::k_title_separation + s_score_data::k_row_height + score_list.team_count * s_score_data::k_row_height + (score_list.team_count ? s_score_data::k_block_separation : 0) + score_list.player_count * s_score_data::k_row_height;
-
-	if (game_is_finished())
-	{
-		score_data->show_score = true;
-		if (current_game_variant()->round_setting)
-		{
-			score_data->show_team_rounds = true;
-			score_data->show_player_rounds = !game_engine_has_teams();
-		}
-		else
-		{
-			score_data->show_team_rounds = false;
-			score_data->show_player_rounds = false;
-		}
-	}
-	else
-	{
-		if (current_game_variant()->score_to_win_round == 1)
-		{
-			score_data->show_score = false;
-		}
-		else
-		{
-			score_data->show_score = true;
-		}
-		if (current_game_variant()->round_setting)
-		{
-			score_data->show_team_rounds = true;
-			score_data->show_player_rounds = !game_engine_has_teams();
-		}
-		else
-		{
-			score_data->show_team_rounds = false;
-			score_data->show_player_rounds = false;
-		}
-	}
-
-	screen_origin.x = 0;
-	screen_origin.y = 0;
-
-	long width = rectangle2d_width(&render.camera.window_bounds);
-	long height = rectangle2d_height(&render.camera.window_bounds);
-
-	screen_origin.x = render.camera.window_bounds.x0 - render.camera.viewport_bounds.x0 + width / 2 - s_score_data::k_width_total / 2;
-	if (total_height < height)
-	{
-		local_game_engine_globals.scoreboard_scroll_offsets[player->user_index] = 0.0f;
-	}
-	else
-	{
-		local_game_engine_globals.scoreboard_scroll_offsets[player->user_index] = PIN(local_game_engine_globals.scoreboard_scroll_offsets[player->user_index], 0.0f, (real)(total_height - height));
-	}
-	screen_origin.y = render.camera.window_bounds.y0 - render.camera.viewport_bounds.y0 - (long)local_game_engine_globals.scoreboard_scroll_offsets[player->user_index];
-
-	point2d current_point = screen_origin;
-	real_argb_color black_color;
-
-	black_color.alpha = 0.0f;
-	black_color.red = 0.0f;
-	black_color.green = 0.0f;
-	black_color.blue = 0.0f;
-
-	{
-		real_argb_color text_color;
-		wchar_t title_string[s_score_data::k_title_string_size];
-		rectangle2d block_rectangle;
-
-		text_color.alpha = alpha_to_row_alpha(alpha, fade_index++, rows);
-		text_color.red = 1.0f;
-		text_color.green = 1.0f;
-		text_color.blue = 1.0f;
-		game_engine_generate_title_string(player_index, NUMBEROF(title_string), title_string);
-		build_rectangle_from_origin_and_offset(&current_point, 0, 0, s_score_data::k_width_total, s_score_data::k_row_height, &block_rectangle);
-		in_game_score_build_block(&score_data->title, title_string, s_score_data::k_title_string_size, &block_rectangle, &black_color, &text_color, false);
-	}
-
-	current_point.y += s_score_data::k_row_height + s_score_data::k_title_separation;
-
-	{
-		rectangle2d block_rectangle;
-		real header_alpha = alpha_to_row_alpha(alpha, fade_index++, rows);
-		real_argb_color header_color;
-		real_argb_color text_color;
-
-		header_color.alpha = header_alpha;
-		header_color.red = 0.125f;
-		header_color.green = 0.125f;
-		header_color.blue = 0.125f;
-		text_color.alpha = header_alpha;
-		text_color.red = 1.0f;
-		text_color.green = 1.0f;
-		text_color.blue = 1.0f;
-
-		long header_name_width = in_game_score_get_header_name_width(score_data);
-		long column_width = score_data->show_team_rounds || score_data->show_player_rounds ? s_score_data::k_wins_width : 0;
-		long score_width = score_data->show_score ? s_score_data::k_score_width : 0;
-		c_static_wchar_string<512> column_name;
-
-		build_rectangle_from_origin_and_offset(&current_point, 0, 0, s_score_data::k_place_width, s_score_data::k_row_height, &block_rectangle);
-		in_game_score_build_block(&score_data->header_place, L"", s_score_data::k_header_string_size, &block_rectangle, &header_color, &text_color, false);
-		build_rectangle_from_origin_and_offset(&current_point, s_score_data::k_place_width, 0, header_name_width, s_score_data::k_row_height, &block_rectangle);
-		game_engine_get_universal_string(_string_id_mp_name, &column_name);
-		in_game_score_build_block(&score_data->header_name, column_name.get_string(), s_score_data::k_header_string_size, &block_rectangle, &header_color, &text_color, false);
-		if (column_width)
-		{
-			build_rectangle_from_origin_and_offset(&current_point, header_name_width + s_score_data::k_place_width, 0, column_width, s_score_data::k_row_height, &block_rectangle);
-			game_engine_get_universal_string(_string_id_mp_wins, &column_name);
-			in_game_score_build_block(&score_data->header_rounds, column_name.get_string(), s_score_data::k_header_string_size, &block_rectangle, &header_color, &text_color, true);
-		}
-		else
-		{
-			score_data->header_rounds.valid = false;
-		}
-		if (score_width)
-		{
-			build_rectangle_from_origin_and_offset(&current_point, header_name_width + column_width + s_score_data::k_place_width, 0, score_width, s_score_data::k_row_height, &block_rectangle);
-			game_engine_get_universal_string(_string_id_mp_score, &column_name);
-			in_game_score_build_block(&score_data->header_score, column_name.get_string(), s_score_data::k_header_string_size, &block_rectangle, &header_color, &text_color, true);
-		}
-		else
-		{
-			score_data->header_score.valid = false;
-		}
-		score_data->header_netstats.valid = false;
-	}
-
-	for (long team_row_index = 0; team_row_index < score_list.team_count; team_row_index++)
-	{
-		long team_index = score_list.team_indices[team_row_index];
-		real team_alpha = alpha_to_row_alpha(alpha, fade_index++, rows);
-		c_static_wchar_string<512> team_name;
-		real_rgb_color team_color;
-
-		game_engine_get_team_name(team_index, &team_name);
-		current_point.y += s_score_data::k_row_height;
-		game_engine_get_team_color(team_index, &team_color);
-		build_team_row(&current_point, team_alpha, team_name, score_list.team_compound_ranks[team_row_index] / 2 + 1, stat_borg->get_team_stat(team_index, _statborg_entry_rounds_won), game_is_finished() ? stat_borg->get_team_stat(team_index, _statborg_entry_total_score) : stat_borg->get_team_stat(team_index, _statborg_entry_round_score), &team_color, !game_engine_is_team_active(team_index), &score_data->team_rows[team_row_index], score_data);
-	}
-	score_data->team_row_count = score_list.team_count;
-	if (score_data->team_row_count != 0)
-	{
-		current_point.y += s_score_data::k_block_separation;
-	}
-
-	for (long player_row_index = 0; player_row_index < score_list.player_count; player_row_index++)
-	{
-		long other_player_index = score_list.player_indices[player_row_index];
-		player_datum *other_player = player_get(other_player_index);
-		real row_alpha = alpha_to_row_alpha(alpha, fade_index++, rows);
-		long player_place = score_list.player_compound_ranks[player_row_index] / 2 + 1;
-		bool greyed_out = false;
-		real_rgb_color player_color;
-
-		if (game_engine_has_teams() && other_player->configuration.team_index != NONE)
-		{
-			for (long team_row_index = 0; team_row_index < score_list.team_count; team_row_index++)
-			{
-				if (other_player->configuration.team_index == score_list.team_indices[team_row_index])
-				{
-					player_place = score_list.team_compound_ranks[team_row_index] / 2 + 1;
-					break;
-				}
-			}
-		}
-
-		{
-			real_rgb_color player_colors[4];
-
-			network_get_player_colors(game_engine_has_teams() ? other_player->configuration.team_index : NONE, other_player->configuration.team_index == NONE, &other_player->configuration.appearance, player_colors);
-			player_color = player_colors[0];
-		}
-
-		if (TEST_FLAG(other_player->flags, _player_left_game_bit) ||
-			!TEST_FLAG(other_player->flags, _player_active_in_game_bit) ||
-			game_engine_player_is_out_of_lives(other_player_index) ||
-			other_player->configuration.team_index == NONE)
-		{
-			greyed_out = true;
-		}
-		current_point.y += s_score_data::k_row_height;
-		build_player_row(&current_point, row_alpha, other_player_index, other_player->configuration.name, player_place, stat_borg->get_player_stat(other_player_index, _statborg_entry_rounds_won), game_is_finished() ? stat_borg->get_player_stat(other_player_index, _statborg_entry_total_score) : stat_borg->get_player_stat(other_player_index, _statborg_entry_round_score), TEST_FLAG(other_player->flags, _player_left_game_bit), other_player->configuration.team_index != NONE && other_player->unit_index == NONE && !TEST_FLAG(other_player->flags, _player_left_game_bit), other_player->configuration.team_index == NONE, &player_color, greyed_out, &score_data->player_rows[player_row_index], score_data);
-		score_data->player_rows[player_row_index].local_player = other_player_index == player_index;
-	}
-	score_data->player_row_count = score_list.player_count;
-}
-
-static void game_engine_generate_title_string(long player_index, long string_length, wchar_t *string)
-{
-	game_engine_hud_get_state_message(player_index, string, string_length, false);
-}
-
-static void build_rectangle_from_origin_and_offset(point2d const *origin, long x, long y, long width, long height, rectangle2d *rectangle)
-{
-	rectangle->x0 = origin->x + x;
-	rectangle->y0 = origin->y + y;
-	rectangle->x1 = rectangle->x0 + width;
-	rectangle->y1 = rectangle->y0 + height;
-}
-
-static void build_team_row(point2d const *origin, real alpha, wchar_t const *team_name, long place, long rounds, long score, real_rgb_color const *team_color, bool inactive, s_score_data::s_team_row *team_row, s_score_data *score_data)
-{
-	c_static_wchar_string<s_score_data::k_title_string_size> number_string;
-	c_static_wchar_string<512> score_string;
-	long name_width = in_game_score_get_team_name_width(score_data);
-	long column_width = score_data->show_team_rounds ? s_score_data::k_wins_width : 0;
-	long score_width = score_data->show_score ? s_score_data::k_score_width : 0;
-	real_argb_color block_color;
-	real_argb_color text_color;
-	rectangle2d block_rectangle;
-
-	block_color.alpha = alpha * 0.25f;
-	block_color.red = team_color->red;
-	block_color.green = team_color->green;
-	block_color.blue = team_color->blue;
-	text_color.alpha = alpha * 1.0f;
-	text_color.red = team_color->red * 0.3f + 0.7f;
-	text_color.green = team_color->green * 0.3f + 0.7f;
-	text_color.blue = team_color->blue * 0.3f + 0.7f;
-	if (inactive)
-	{
-		text_color.red *= 0.4f;
-		text_color.green *= 0.4f;
-		text_color.blue *= 0.4f;
-	}
-
-	number_string.print(L"%d", place);
-	build_rectangle_from_origin_and_offset(origin, 0, 0, s_score_data::k_place_width, s_score_data::k_row_height, &block_rectangle);
-	in_game_score_build_block(&team_row->place, number_string, s_score_data::k_score_string_size, &block_rectangle, &block_color, &text_color, true);
-	build_rectangle_from_origin_and_offset(origin, s_score_data::k_place_width, 0, name_width, s_score_data::k_row_height, &block_rectangle);
-	in_game_score_build_block(&team_row->name, team_name, s_score_data::k_name_string_size, &block_rectangle, &block_color, &text_color, false);
-	if (column_width)
-	{
-		number_string.print(L"%d", rounds);
-		build_rectangle_from_origin_and_offset(origin, name_width + s_score_data::k_place_width, 0, column_width, s_score_data::k_row_height, &block_rectangle);
-		in_game_score_build_block(&team_row->rounds, number_string, s_score_data::k_score_string_size, &block_rectangle, &block_color, &text_color, true);
-	}
-	else
-	{
-		team_row->rounds.valid = false;
-	}
-	if (score_width)
-	{
-		game_engine_get_score_string(score, &score_string);
-		build_rectangle_from_origin_and_offset(origin, name_width + column_width + s_score_data::k_place_width, 0, score_width, s_score_data::k_row_height, &block_rectangle);
-		in_game_score_build_block(&team_row->score, score_string, s_score_data::k_score_string_size, &block_rectangle, &block_color, &text_color, true);
-	}
-	else
-	{
-		team_row->score.valid = false;
-	}
-}
-
-static void build_player_row(point2d const *origin, real alpha, long player_index, wchar_t const *player_name, long place, long rounds, long score, bool left_game, bool dead, bool no_team, real_rgb_color const *player_color, bool dimmed, s_score_data::s_player_row *player_row, s_score_data *score_data)
-{
-	c_static_wchar_string<s_score_data::k_title_string_size> number_string;
-	c_static_wchar_string<512> player_score_string;
-	long name_width = in_game_score_get_player_name_width(score_data);
-	long column_width = score_data->show_player_rounds ? s_score_data::k_wins_width : 0;
-	long score_width = score_data->show_score ? s_score_data::k_score_width : 0;
-	real_argb_color block_color;
-	real_argb_color text_color;
-	rectangle2d block_rectangle;
-
-	block_color.alpha = alpha * 0.25f;
-	block_color.red = player_color->red;
-	block_color.green = player_color->green;
-	block_color.blue = player_color->blue;
-	text_color.alpha = alpha * 1.0f;
-	text_color.red = player_color->red * 0.3f + 0.7f;
-	text_color.green = player_color->green * 0.3f + 0.7f;
-	text_color.blue = player_color->blue * 0.3f + 0.7f;
-	if (dimmed)
-	{
-		text_color.red *= 0.4f;
-		text_color.green *= 0.4f;
-		text_color.blue *= 0.4f;
-	}
-
-	if (!no_team)
-	{
-		number_string.print(L"%d", place);
-		build_rectangle_from_origin_and_offset(origin, 0, 0, s_score_data::k_place_width, s_score_data::k_row_height, &block_rectangle);
-		in_game_score_build_block(&player_row->place, number_string, s_score_data::k_score_string_size, &block_rectangle, &block_color, &text_color, true);
-	}
-	else
-	{
-		player_row->place.valid = false;
-	}
-	if (!no_team)
-	{
-		build_rectangle_from_origin_and_offset(origin, s_score_data::k_place_width, 0, s_score_data::k_emblem_width, s_score_data::k_row_height, &block_rectangle);
-		in_game_score_build_block(&player_row->emblem, L"", 1, &block_rectangle, &block_color, &text_color, false);
-		if (dead && game_engine_in_round())
-		{
-			player_row->emblem.emblem_type = _score_emblem_type_dead;
-		}
-		else if (!dimmed)
-		{
-			player_row->emblem.emblem_type = _score_emblem_type_alive;
-		}
-		else
-		{
-			player_row->emblem.emblem_type = _score_emblem_type_inactive;
-		}
-		player_row->emblem.player_index = player_index;
-		player_row->emblem.text_color.alpha = alpha;
-	}
-	else
-	{
-		player_row->emblem.valid = false;
-	}
-
-	c_static_wchar_string<512> player_name_string;
-
-	player_name_string.set(player_name);
-	user_interface_parse_normal_string(&player_name_string);
-	build_rectangle_from_origin_and_offset(origin, s_score_data::k_place_width + s_score_data::k_emblem_width, 0, name_width, s_score_data::k_row_height, &block_rectangle);
-	in_game_score_build_block(&player_row->name, player_name_string.get_string(), s_score_data::k_name_string_size, &block_rectangle, &block_color, &text_color, false);
-	if (column_width && !no_team)
-	{
-		number_string.print(L"%d", rounds);
-		build_rectangle_from_origin_and_offset(origin, name_width + (s_score_data::k_place_width + s_score_data::k_emblem_width), 0, column_width, s_score_data::k_row_height, &block_rectangle);
-		in_game_score_build_block(&player_row->rounds, number_string, s_score_data::k_score_string_size, &block_rectangle, &block_color, &text_color, true);
-	}
-	else
-	{
-		player_row->rounds.valid = false;
-	}
-	if (score_width && !no_team)
-	{
-		game_engine_get_score_string(score, &player_score_string);
-		build_rectangle_from_origin_and_offset(origin, name_width + column_width + (s_score_data::k_place_width + s_score_data::k_emblem_width), 0, score_width, s_score_data::k_row_height, &block_rectangle);
-		in_game_score_build_block(&player_row->score, player_score_string, s_score_data::k_score_string_size, &block_rectangle, &block_color, &text_color, true);
-	}
-	else
-	{
-		player_row->score.valid = false;
-	}
-	player_row->netstats.valid = false;
-	if (!left_game)
-	{
-		long player_absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(player_index);
-		s_simulation_player_netdebug_data const *netdebug_data = &game_engine_globals->player_netdebug_data[player_absolute_index];
-		long filled_bar_count = 1;
-
-		match_assert(THIS_FILE, 7851, player_absolute_index>=0 && player_absolute_index<k_maximum_players);
-		if (simulation_format_player_netdebug_data(player_index, netdebug_data, &filled_bar_count))
-		{
-			build_rectangle_from_origin_and_offset(origin, s_score_data::k_place_width + s_score_data::k_emblem_width + name_width + column_width + score_width, 0, s_score_data::k_netstat_width, s_score_data::k_row_height, &block_rectangle);
-			in_game_score_build_block(&player_row->netstats, L"", s_score_data::k_netstat_string_size, &block_rectangle, &block_color, &text_color, true);
-			player_row->netstats.bar_count = (word)filled_bar_count;
-			player_row->netstats.text_color.alpha = alpha;
-		}
-	}
-}
-
-static real alpha_to_row_alpha(real alpha, long row_index, long row_count)
-{
-	real row_fraction = (real)row_index / (real)row_count;
-
-	return PIN((alpha - row_fraction * 0.5f) * 2.0f, 0.0f, 1.0f);
 }
 
 bool game_engine_hud_should_render_messages(long player_index)
@@ -6951,18 +6369,18 @@ bool game_engine_allow_dynamic_lighting(void)
 static bool game_engine_nearby_player_running_towards_object(long object_index)
 {
 	bool nearby_player_running_towards_object = false;
+	c_player_with_unit_iterator player_iterator;
 	real_point3d object_position;
 
 	object_get_origin(object_index, &object_position);
 
-	c_player_with_unit_iterator player_iterator;
 	player_iterator.begin();
 	while (player_iterator.next())
 	{
 		player_datum *player = player_iterator.get_datum();
 		unit_datum *unit = unit_get(player->unit_index);
-		real_vector3d unit_velocity = unit->object.translational_velocity;
 		real_point3d unit_position;
+		real_vector3d unit_velocity = unit->object.translational_velocity;
 		real_vector3d unit_to_object;
 
 		object_get_origin(player->unit_index, &unit_position);
@@ -7007,8 +6425,8 @@ bool game_engine_is_team_active(long team_index)
 #ifdef DEBUG
 		if (game_is_authoritative())
 		{
-			bool team_is_really_active = false;
 			c_player_in_game_iterator player_iterator;
+			bool team_is_really_active = false;
 
 			player_iterator.begin();
 			while (player_iterator.next())
@@ -7099,7 +6517,7 @@ long game_engine_next_active_team(long input_team_index)
 
 long game_engine_round_time_get(void)
 {
-	return FLOOR(game_time_get() - game_engine_globals->round_start_time, 0);
+	return _tmpl_MAX<long>(0, game_time_get() - game_engine_globals->round_start_time);
 }
 
 long game_engine_compare_scores(long score_a, long score_b)
@@ -7110,7 +6528,6 @@ long game_engine_compare_scores(long score_a, long score_b)
 long game_engine_compare_players(long player_index_a, long player_index_b, bool full_compare)
 {
 	c_game_statborg *statborg = game_engine_get_statborg();
-	match_assert(THIS_FILE, 9093, statborg);
 	player_datum *player_a = player_get(player_index_a);
 	player_datum *player_b = player_get(player_index_b);
 	long compare_result = 0;
@@ -7129,6 +6546,8 @@ long game_engine_compare_players(long player_index_a, long player_index_b, bool 
 		compare_result = game_engine_has_teams() ? game_engine_compare_teams(player_a->configuration.team_index, player_b->configuration.team_index, full_compare) : 0;
 		if (compare_result == 0)
 		{
+			match_assert(THIS_FILE, 9093, statborg);
+
 			if (!game_is_finished())
 			{
 				if ((compare_result = statborg->get_player_stat(player_index_b, _statborg_entry_round_score) - statborg->get_player_stat(player_index_a, _statborg_entry_round_score)) == 0)
@@ -7160,12 +6579,14 @@ long game_engine_compare_players(long player_index_a, long player_index_b, bool 
 
 long game_engine_compare_teams(long team_index_a, long team_index_b, bool full_compare)
 {
-	c_game_statborg *statborg = game_engine_get_statborg();
-	match_assert(THIS_FILE, 9161, statborg);
 	long compare_result = 0;
 
 	if ((compare_result = (game_engine_is_team_active(team_index_b) != false) - (game_engine_is_team_active(team_index_a) != false)) == 0)
 	{
+		c_game_statborg *statborg = game_engine_get_statborg();
+
+		match_assert(THIS_FILE, 9161, statborg);
+
 		if (!game_is_finished())
 		{
 			if ((compare_result = statborg->get_team_stat(team_index_b, _statborg_entry_round_score) - statborg->get_team_stat(team_index_a, _statborg_entry_round_score)) == 0)
@@ -7352,21 +6773,21 @@ long game_engine_globals_get_simulation_entity_type(void)
 
 void game_engine_globals_build_simulation_baseline(long state_data_size, void *state_data)
 {
-	match_assert(THIS_FILE, 9056, current_game_engine());
+	match_assert(THIS_FILE, 9419, current_game_engine());
 
 	current_game_engine()->build_simulation_baseline(state_data_size, state_data);
 }
 
 void game_engine_globals_build_simulation_update(unsigned long *update_mask, long state_data_size, void *state_data)
 {
-	match_assert(THIS_FILE, 9067, current_game_engine());
+	match_assert(THIS_FILE, 9430, current_game_engine());
 
 	current_game_engine()->build_simulation_update(update_mask, state_data_size, state_data);
 }
 
 bool game_engine_globals_apply_simulation_update(unsigned long update_mask, long state_data_size, void const *state_data)
 {
-	match_assert(THIS_FILE, 9080, current_game_engine());
+	match_assert(THIS_FILE, 9443, current_game_engine());
 
 	bool update_success = current_game_engine()->apply_simulation_update(update_mask, state_data_size, state_data);
 	return update_success;
@@ -7374,14 +6795,14 @@ bool game_engine_globals_apply_simulation_update(unsigned long update_mask, long
 
 void game_engine_globals_build_player_baseline(short player_absolute_index, long state_data_size, void *state_data)
 {
-	match_assert(THIS_FILE, 9091, current_game_engine());
+	match_assert(THIS_FILE, 9454, current_game_engine());
 
 	current_game_engine()->build_player_baseline(player_absolute_index, state_data_size, state_data);
 }
 
 void game_engine_globals_build_player_update(short player_absolute_index, unsigned long *update_mask, long state_data_size, void *state_data)
 {
-	match_assert(THIS_FILE, 9103, current_game_engine());
+	match_assert(THIS_FILE, 9466, current_game_engine());
 
 	current_game_engine()->build_player_update(player_absolute_index, update_mask, state_data_size, state_data);
 }
@@ -7408,16 +6829,20 @@ c_game_statborg *game_engine_get_statborg(void)
 
 void game_engine_globals_build_statborg_baseline(long state_data_size, void *state_data)
 {
-	match_assert(THIS_FILE, 9140, current_game_engine());
+	match_assert(THIS_FILE, 9503, current_game_engine());
 
 	game_engine_get_statborg()->build_statborg_baseline(state_data_size, state_data);
 }
 
 void game_engine_globals_build_statborg_update(unsigned long *update_mask, long state_data_size, void *state_data)
 {
-	match_assert(THIS_FILE, 9151, current_game_engine());
+	match_assert(THIS_FILE, 9514, current_game_engine());
 
-	game_engine_get_statborg()->build_statborg_update(update_mask, state_data_size, state_data);
+	c_game_statborg *statborg = game_engine_get_statborg();
+
+	match_assert(THIS_FILE, 9516, statborg);
+
+	statborg->build_statborg_update(update_mask, state_data_size, state_data);
 }
 
 bool game_engine_globals_apply_statborg_update(unsigned long update_mask, long state_data_size, void const *state_data)
@@ -7440,20 +6865,14 @@ void game_engine_promote_to_simulation_authority(void)
 	game_engine_update_player_speeds();
 	current_game_engine()->promote_to_simulation_authority();
 
-	if (game_engine_globals_get_simulation_entity() == NONE)
-	{
-	}
+	game_engine_globals_get_simulation_entity();
 
 	for (player_absolute_index = 0; player_absolute_index < k_maximum_players; player_absolute_index++)
 	{
-		if (game_engine_globals_get_player_entity(player_absolute_index) == NONE)
-		{
-		}
+		game_engine_globals_get_player_entity((short)player_absolute_index);
 	}
 
-	if (game_engine_globals_get_statborg_simulation_entity() == NONE)
-	{
-	}
+	game_engine_globals_get_statborg_simulation_entity();
 
 	if (game_engine_in_round())
 	{
@@ -7478,7 +6897,7 @@ void game_engine_promote_to_simulation_authority(void)
 		{
 			if (iterator.get_datum()->unit_index == NONE)
 			{
-				long new_player_respawn_time_in_ticks = MAX(game_tick_rate(), iterator.get_datum()->respawn_timer_seconds * game_tick_rate());
+				long new_player_respawn_time_in_ticks = _tmpl_MAX<long>(game_tick_rate(), iterator.get_datum()->respawn_timer_seconds * game_tick_rate());
 
 				iterator.get_datum()->respawn_timer = new_player_respawn_time_in_ticks;
 			}
@@ -7529,12 +6948,6 @@ static long game_engine_get_time_left_in_ticks(bool inside_update)
 	bool force_time_limit = false;
 	long time_limit_in_seconds = current_game_variant()->round_time_limit;
 
-	if (user_interface_get_automation_desired_network_game_length_seconds())
-	{
-		force_time_limit = true;
-		time_limit_in_seconds = user_interface_get_automation_desired_network_game_length_seconds();
-	}
-
 	long time_left_in_ticks = game_seconds_integer_to_ticks(time_limit_in_seconds) - game_engine_round_time_get();
 	time_left_in_ticks = FLOOR(time_left_in_ticks, 0);
 	long original_time_in_ticks = time_left_in_ticks;
@@ -7567,91 +6980,7 @@ static long game_engine_get_time_left_in_ticks(bool inside_update)
 
 bool game_engine_build_player_nav_point(long player_index, s_waypoint_arrow_draw_data *arrow_data)
 {
-	player_datum *player = player_get(player_index);
-	long absolute_player_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(player_index);
-	s_player_waypoint_data *waypoint_data = &game_engine_globals->player_waypoint_data[absolute_player_index];
-	bool success = true;
-	bool split_screen = render_globals.player_window_count > 1;
-	e_font_id font = split_screen ? _split_screen_hud_message_font : _full_screen_hud_message_font;
-	short line_height = (short)font_get_line_height(font);
-
-	arrow_data->force_full_alpha = false;
-	arrow_data->draw_border = false;
-	arrow_data->arrow_index = 1;
-	arrow_data->height_offset = 0.05f;
-	arrow_data->distance_height_offset_cap = 0.0f;
-	arrow_data->screen_y_offset = (real)line_height;
-	arrow_data->object_index = player->unit_index;
-	arrow_data->alpha = 1.0f;
-	arrow_data->theta = 1.0f;
-	arrow_data->icon_count = 1;
-	arrow_data->icons[0].waypoint_index = _waypoint_icon_player;
-	arrow_data->icons[0].primary_color = *global_real_rgb_black;
-	arrow_data->icons[0].secondary_color = *global_real_rgb_black;
-	arrow_data->icons[0].theta = 0.0f;
-	arrow_data->icons[0].player_index = player_index;
-
-	if (player->unit_index != NONE)
-	{
-		arrow_data->force_full_alpha = waypoint_data->current_waypoint_action != _player_waypoint_action_none;
-		unit_get_head_position(player->unit_index, &arrow_data->position);
-		arrow_data->primary_color = *default_hud_color(render.user_index);
-
-		if (voice_lifecycle_in_game() && voice_player_is_talking(DATUM_INDEX_TO_ABSOLUTE_INDEX(player_index)))
-		{
-			arrow_data->draw_border = true;
-			arrow_data->secondary_color = *global_real_rgb_white;
-		}
-		else
-		{
-			switch (waypoint_data->current_waypoint_action)
-			{
-			case _player_waypoint_action_none:
-				arrow_data->secondary_color = *default_hud_color(render.user_index);
-				break;
-			case _player_waypoint_action_firing:
-				arrow_data->draw_border = true;
-				arrow_data->secondary_color = *global_real_rgb_yellow;
-				break;
-			case _player_waypoint_action_talking:
-				arrow_data->draw_border = true;
-				arrow_data->secondary_color = *global_real_rgb_white;
-				break;
-			case _player_waypoint_action_taking_damage:
-				arrow_data->draw_border = true;
-				arrow_data->secondary_color = *global_real_rgb_red;
-				break;
-			case _player_waypoint_action_ack_positive:
-				arrow_data->draw_border = true;
-				arrow_data->secondary_color = *global_real_rgb_blue;
-				break;
-			case _player_waypoint_action_ack_negative:
-				arrow_data->draw_border = true;
-				arrow_data->secondary_color = *global_real_rgb_grey;
-				break;
-			default:
-				arrow_data->draw_border = true;
-				arrow_data->secondary_color = *global_real_rgb_red;
-				break;
-			}
-		}
-	}
-	else if (waypoint_data->last_living_location_valid && waypoint_data->total_time_to_respawn_in_ticks)
-	{
-		arrow_data->position = waypoint_data->last_living_location;
-		arrow_data->primary_color = *global_real_rgb_red;
-		arrow_data->secondary_color = *global_real_rgb_red;
-		arrow_data->theta = 1.0f - (real)waypoint_data->current_time_to_respawn_in_ticks / (real)waypoint_data->total_time_to_respawn_in_ticks;
-		arrow_data->icons[0].waypoint_index = _waypoint_icon_dead_player;
-		arrow_data->icons[0].primary_color = *global_real_rgb_red;
-		arrow_data->icons[0].secondary_color = *global_real_rgb_red;
-	}
-	else
-	{
-		success = false;
-	}
-
-	return success;
+	return false;
 }
 
 void game_engine_set_player_waypoint_action(long player_index, char action)
@@ -7661,8 +6990,6 @@ void game_engine_set_player_waypoint_action(long player_index, char action)
 
 	if (!game_is_predicted())
 	{
-		long old_action = waypoint->current_waypoint_action;
-
 		if (action == _player_waypoint_action_none)
 		{
 			waypoint->current_waypoint_action = action;
@@ -7701,10 +7028,6 @@ void game_engine_set_player_waypoint_action(long player_index, char action)
 				waypoint->current_waypoint_action_timer = (char)game_seconds_to_ticks_round(k_waypoint_action_seconds);
 			}
 		}
-
-		if (old_action != waypoint->current_waypoint_action)
-		{
-		}
 	}
 }
 
@@ -7715,8 +7038,6 @@ void update_player_waypoint_data(long player_index)
 
 	if (!game_is_predicted())
 	{
-		long old_action = waypoint->current_waypoint_action;
-
 		if (waypoint->current_waypoint_action_timer)
 		{
 			waypoint->current_waypoint_action_timer--;
@@ -7734,10 +7055,6 @@ void update_player_waypoint_data(long player_index)
 					waypoint->current_waypoint_action_timer = 0;
 				}
 			}
-		}
-
-		if (old_action != waypoint->current_waypoint_action)
-		{
 		}
 	}
 
@@ -7801,7 +7118,7 @@ real game_engine_bomb_get_arming_theta(long weapon_index)
 
 	if (current_game_variant()->game_engine_index == _game_engine_type_assault)
 	{
-		return ctf_bomb_get_arming_theta(weapon_index);
+		return result;
 	}
 
 	return result;
@@ -7834,7 +7151,6 @@ bool game_engine_game_object_has_fallen_too_far(long object_index)
 void game_engine_respond_to_betrayal(long dead_player_index, long killing_player_index)
 {
 	player_datum *dead_player = player_get(dead_player_index);
-	long absolute_dead_player_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(dead_player_index);
 
 	if (dead_player->multiplayer.last_betrayer_player_index == NONE)
 	{
@@ -7895,7 +7211,6 @@ void game_engine_boot_player(long booted_player_index)
 		game_engine_initialize_event(_game_engine_event_type_general, _game_engine_general_event_player_booted_player, &event_data);
 		game_engine_set_event_effect_player_and_team(booted_player_index, &event_data);
 		game_engine_send_event(&event_data);
-		simulation_boot_machine(&booted_player->machine_identifier);
 	}
 }
 
@@ -7938,8 +7253,8 @@ static void game_engine_update_talkers(void)
 		if (player_index != NONE)
 		{
 			word handled_players = 0;
-			c_player_in_game_iterator player_iterator;
 			long player_num;
+			c_player_in_game_iterator player_iterator;
 
 			player_iterator.begin();
 			while (player_iterator.next())
@@ -7947,7 +7262,7 @@ static void game_engine_update_talkers(void)
 				if (player_iterator.get_index() != player_index && player_iterator.get_datum()->user_index == NONE)
 				{
 					long other_player_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(player_iterator.get_index());
-					bool other_player_is_talking_to_us = voice_local_player_hears_remote_talking_player(DATUM_INDEX_TO_ABSOLUTE_INDEX(player_index), other_player_index);
+					bool other_player_is_talking_to_us = false;
 
 					if (other_player_is_talking_to_us)
 					{
@@ -8023,4 +7338,340 @@ bool game_engine_restricts_object_creation_from_effects(void)
 	}
 
 	return result;
+}
+
+/* The weapons, grenades and one vehicle of the multiplayer get other values than the tags have (the changes of the later title updates of the Xbox).
+The name of the function is a guess. */
+void game_engine_fix_multiplayer_tags(void)
+{
+	scenario *scenario = global_scenario_get();
+
+	if (scenario->type == _scenario_type_multiplayer)
+	{
+		s_game_globals *globals = scenario_get_game_globals();
+		s_multiplayer_globals_definition *multiplayer_globals = (s_multiplayer_globals_definition *)tag_get(MULTIPLAYER_GLOBALS_DEFINITION_TAG, globals->multiplayer_globals.index);
+		s_multiplayer_runtime_globals_definition *runtime_data = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 10296, multiplayer_globals)->runtime, 0, s_multiplayer_runtime_globals_definition);
+		long k_fucked_tag_count = 13;
+		long fixed_tag_count = 0;
+
+		{
+			long weapon_definition_index = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 10310, runtime_data)->weapons, 3, tag_reference)->index;
+
+			if (weapon_definition_index != NONE)
+			{
+				weapon_definition *weapon_def = weapon_definition_get(weapon_definition_index);
+
+				if (weapon_def->weapon.barrels.count > 0)
+				{
+					weapon_barrel_definition *barrel_def = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 10318, weapon_def)->weapon.barrels, 0, weapon_barrel_definition);
+
+					match_assert(THIS_FILE, 10320, barrel_def->projectile_error_angle_lower_bound==0.0052359877f);
+					match_assert(THIS_FILE, 10321, barrel_def->projectile_error_angle_upper_bound==0.010471975f);
+
+					barrel_def->projectile_error_angle_lower_bound = k_degrees_to_radians * 0.1f;
+					barrel_def->projectile_error_angle_upper_bound = k_degrees_to_radians * 0.1f;
+					fixed_tag_count++;
+				}
+			}
+		}
+
+		{
+			long weapon_definition_index = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 10342, runtime_data)->weapons, 12, tag_reference)->index;
+
+			if (weapon_definition_index != NONE)
+			{
+				weapon_definition *weapon_def = weapon_definition_get(weapon_definition_index);
+				long damage_definition_index = weapon_def->weapon.melee_damage_parameters.combo_damage_effects[0].damage_effect.index;
+
+				if (damage_definition_index != NONE)
+				{
+					s_damage_effect_definition *damage_def = damage_effect_definition_get(damage_definition_index);
+
+					match_assert(THIS_FILE, 10353, damage_def->damage.damage_minimum==70.0f);
+					match_assert(THIS_FILE, 10354, damage_def->damage.damage_lower_bound==70.0f);
+					match_assert(THIS_FILE, 10355, damage_def->damage.damage_upper_bound==70.0f);
+
+					damage_def->damage.damage_minimum = 90.0f;
+					damage_def->damage.damage_lower_bound = 120.0f;
+					damage_def->damage.damage_upper_bound = 120.0f;
+					fixed_tag_count++;
+				}
+			}
+		}
+
+		{
+			long weapon_definition_index = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 10377, runtime_data)->weapons, 5, tag_reference)->index;
+
+			if (weapon_definition_index != NONE)
+			{
+				weapon_definition *weapon_def = weapon_definition_get(weapon_definition_index);
+				long damage_definition_index = weapon_def->weapon.melee_damage_parameters.combo_damage_effects[0].damage_effect.index;
+
+				if (damage_definition_index != NONE)
+				{
+					s_damage_effect_definition *damage_def = damage_effect_definition_get(damage_definition_index);
+
+					match_assert(THIS_FILE, 10388, damage_def->damage.damage_minimum==40.0f);
+					match_assert(THIS_FILE, 10389, damage_def->damage.damage_lower_bound==120.0f);
+					match_assert(THIS_FILE, 10390, damage_def->damage.damage_upper_bound==120.0f);
+
+					damage_def->damage.damage_minimum = 55.0f;
+					damage_def->damage.damage_lower_bound = 90.0f;
+					damage_def->damage.damage_upper_bound = 90.0f;
+					fixed_tag_count++;
+				}
+			}
+		}
+
+		{
+			long weapon_definition_index = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 10412, runtime_data)->weapons, 1, tag_reference)->index;
+
+			if (weapon_definition_index != NONE)
+			{
+				weapon_definition *weapon_def = weapon_definition_get(weapon_definition_index);
+				long damage_definition_index = weapon_def->weapon.melee_damage_parameters.combo_damage_effects[0].damage_effect.index;
+
+				if (damage_definition_index != NONE)
+				{
+					s_damage_effect_definition *damage_def = damage_effect_definition_get(damage_definition_index);
+
+					match_assert(THIS_FILE, 10423, damage_def->damage.damage_minimum==20.0f);
+					match_assert(THIS_FILE, 10424, damage_def->damage.damage_lower_bound==60.0f);
+					match_assert(THIS_FILE, 10425, damage_def->damage.damage_upper_bound==60.0f);
+
+					damage_def->damage.damage_minimum = 55.0f;
+					damage_def->damage.damage_lower_bound = 75.0f;
+					damage_def->damage.damage_upper_bound = 75.0f;
+					fixed_tag_count++;
+				}
+			}
+		}
+
+		{
+			s_game_globals_grenade *grenade_data = GAME_GLOBALS_GET_BLOCK_ELEMENT(globals, grenades, 0, s_game_globals_grenade);
+			match_assert(THIS_FILE, 10457, grenade_data);
+			long projectile_definition_index = grenade_data->projectile.index;
+
+			if (projectile_definition_index != NONE)
+			{
+				projectile_definition *projectile_def = projectile_definition_get(projectile_definition_index);
+				long damage_definition_index = projectile_def->projectile.detonation_damage.index;
+
+				if (damage_definition_index != NONE)
+				{
+					s_damage_effect_definition *damage_def = damage_effect_definition_get(damage_definition_index);
+
+					match_assert(THIS_FILE, 10470, damage_def->falloff_radius==0.75f);
+					match_assert(THIS_FILE, 10471, damage_def->cutoff_radius==1.75f);
+					match_assert(THIS_FILE, 10472, damage_def->damage.damage_minimum==50.0f);
+					match_assert(THIS_FILE, 10473, damage_def->damage.damage_lower_bound==150.0f);
+					match_assert(THIS_FILE, 10474, damage_def->damage.damage_upper_bound==150.0f);
+					match_assert(THIS_FILE, 10475, damage_def->damage.rider_direct_damage_scale==1.0f);
+					match_assert(THIS_FILE, 10476, damage_def->damage.rider_maximum_transfer_damage_scale==0.5f);
+					match_assert(THIS_FILE, 10477, damage_def->damage.rider_minimum_transfer_damage_scale==0.5f);
+
+					damage_def->falloff_radius = 0.5f;
+					damage_def->cutoff_radius = 1.75f;
+					damage_def->damage.damage_minimum = 50.0f;
+					damage_def->damage.damage_lower_bound = 160.0f;
+					damage_def->damage.damage_upper_bound = 160.0f;
+					damage_def->damage.rider_direct_damage_scale = 1.5f;
+					damage_def->damage.rider_maximum_transfer_damage_scale = 0.75f;
+					damage_def->damage.rider_minimum_transfer_damage_scale = 0.75f;
+					fixed_tag_count++;
+				}
+			}
+		}
+
+		{
+			s_game_globals_grenade *grenade_data = GAME_GLOBALS_GET_BLOCK_ELEMENT(globals, grenades, 0, s_game_globals_grenade);
+			long projectile_definition_index = grenade_data->projectile.index;
+
+			if (projectile_definition_index != NONE)
+			{
+				projectile_definition *projectile_def = projectile_definition_get(projectile_definition_index);
+
+				match_assert(THIS_FILE, 10510, projectile_def->projectile.arming_time==1.5f);
+
+				projectile_def->projectile.arming_time = 1.3f;
+				fixed_tag_count++;
+			}
+		}
+
+		{
+			s_game_globals_grenade *grenade_data = GAME_GLOBALS_GET_BLOCK_ELEMENT(globals, grenades, 1, s_game_globals_grenade);
+			long projectile_definition_index = grenade_data->projectile.index;
+
+			if (projectile_definition_index != NONE)
+			{
+				projectile_definition *projectile_def = projectile_definition_get(projectile_definition_index);
+				long damage_definition_index = projectile_def->projectile.detonation_damage.index;
+
+				if (damage_definition_index != NONE)
+				{
+					s_damage_effect_definition *damage_def = damage_effect_definition_get(damage_definition_index);
+
+					match_assert(THIS_FILE, 10549, damage_def->falloff_radius==0.75f);
+					match_assert(THIS_FILE, 10550, damage_def->cutoff_radius==1.5f);
+					match_assert(THIS_FILE, 10551, damage_def->damage.damage_minimum==50.0f);
+					match_assert(THIS_FILE, 10552, damage_def->damage.damage_lower_bound==120.0f);
+					match_assert(THIS_FILE, 10553, damage_def->damage.damage_upper_bound==120.0f);
+					match_assert(THIS_FILE, 10554, damage_def->damage.rider_direct_damage_scale==1.0f);
+					match_assert(THIS_FILE, 10555, damage_def->damage.rider_maximum_transfer_damage_scale==0.5f);
+					match_assert(THIS_FILE, 10556, damage_def->damage.rider_minimum_transfer_damage_scale==0.5f);
+
+					damage_def->falloff_radius = 0.5f;
+					damage_def->cutoff_radius = 1.75f;
+					damage_def->damage.damage_minimum = 50.0f;
+					damage_def->damage.damage_lower_bound = 200.0f;
+					damage_def->damage.damage_upper_bound = 200.0f;
+					damage_def->damage.rider_direct_damage_scale = 1.5f;
+					damage_def->damage.rider_maximum_transfer_damage_scale = 0.75f;
+					damage_def->damage.rider_minimum_transfer_damage_scale = 0.75f;
+					fixed_tag_count++;
+				}
+			}
+		}
+
+		{
+			s_game_globals_grenade *grenade_data = GAME_GLOBALS_GET_BLOCK_ELEMENT(globals, grenades, 1, s_game_globals_grenade);
+			long projectile_definition_index = grenade_data->projectile.index;
+
+			if (projectile_definition_index != NONE)
+			{
+				projectile_definition *projectile_def = projectile_definition_get(projectile_definition_index);
+
+				match_assert(THIS_FILE, 10590, projectile_def->projectile.arming_time==1.5f);
+				match_assert(THIS_FILE, 10591, projectile_def->projectile.detonation_minimum_time==1.5f);
+				match_assert(THIS_FILE, 10592, projectile_def->projectile.detonation_maximum_time==1.5f);
+
+				projectile_def->projectile.arming_time = 1.3f;
+				projectile_def->projectile.detonation_minimum_time = 0.9f;
+				projectile_def->projectile.detonation_maximum_time = 0.9f;
+				fixed_tag_count++;
+			}
+		}
+
+		{
+			long weapon_definition_index = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 10612, runtime_data)->weapons, 0, tag_reference)->index;
+
+			if (weapon_definition_index != NONE)
+			{
+				weapon_definition *weapon_def = weapon_definition_get(weapon_definition_index);
+				weapon_barrel_definition *barrel_def = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 10617, weapon_def)->weapon.barrels, 0, weapon_barrel_definition);
+				long projectile_definition_index = barrel_def->projectile.index;
+
+				if (projectile_definition_index != NONE)
+				{
+					projectile_definition *projectile_def = projectile_definition_get(projectile_definition_index);
+					long damage_definition_index = projectile_def->projectile.impact_damage.index;
+
+					if (damage_definition_index != NONE)
+					{
+						s_damage_effect_definition *damage_def = damage_effect_definition_get(damage_definition_index);
+
+						match_assert(THIS_FILE, 10629, damage_def->damage.damage_minimum==8.0f);
+						match_assert(THIS_FILE, 10630, damage_def->damage.damage_lower_bound==8.0f);
+						match_assert(THIS_FILE, 10631, damage_def->damage.damage_upper_bound==8.0f);
+
+						damage_def->damage.damage_minimum = 5.5f;
+						damage_def->damage.damage_lower_bound = 5.5f;
+						damage_def->damage.damage_upper_bound = 5.5f;
+						fixed_tag_count++;
+					}
+				}
+			}
+		}
+
+		{
+			long weapon_definition_index = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 10651, runtime_data)->weapons, 7, tag_reference)->index;
+
+			if (weapon_definition_index != NONE)
+			{
+				weapon_definition *weapon_def = weapon_definition_get(weapon_definition_index);
+				weapon_barrel_definition *weapon_barrel_def = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 10656, weapon_def)->weapon.barrels, 0, weapon_barrel_definition);
+
+				match_assert(THIS_FILE, 10658, weapon_barrel_def->dual_weapon_damage_scale==0.75f);
+
+				weapon_barrel_def->dual_weapon_damage_scale = 0.7f;
+				fixed_tag_count++;
+			}
+		}
+
+		{
+			long weapon_definition_index = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 10674, runtime_data)->weapons, 1, tag_reference)->index;
+
+			if (weapon_definition_index != NONE)
+			{
+				weapon_definition *weapon_def = weapon_definition_get(weapon_definition_index);
+				weapon_barrel_definition *barrel_def = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 10679, weapon_def)->weapon.barrels, 0, weapon_barrel_definition);
+				long projectile_definition_index = barrel_def->projectile.index;
+
+				if (projectile_definition_index != NONE)
+				{
+					projectile_definition *projectile_def = projectile_definition_get(projectile_definition_index);
+					long damage_definition_index = projectile_def->projectile.impact_damage.index;
+
+					if (damage_definition_index != NONE)
+					{
+						s_damage_effect_definition *damage_def = damage_effect_definition_get(damage_definition_index);
+
+						match_assert(THIS_FILE, 10691, damage_def->damage.damage_lower_bound==4.75f);
+						match_assert(THIS_FILE, 10692, damage_def->damage.damage_upper_bound==4.75f);
+
+						damage_def->damage.damage_lower_bound = 4.625f;
+						damage_def->damage.damage_upper_bound = 4.625f;
+						fixed_tag_count++;
+					}
+				}
+			}
+		}
+
+		{
+			long weapon_definition_index = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 10713, runtime_data)->weapons, 12, tag_reference)->index;
+
+			if (weapon_definition_index != NONE)
+			{
+				weapon_definition *weapon_def = weapon_definition_get(weapon_definition_index);
+				weapon_barrel_definition *barrel_def = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 10718, weapon_def)->weapon.barrels, 0, weapon_barrel_definition);
+				long projectile_definition_index = barrel_def->projectile.index;
+
+				if (projectile_definition_index != NONE)
+				{
+					projectile_definition *projectile_def = projectile_definition_get(projectile_definition_index);
+					long damage_definition_index = projectile_def->projectile.detonation_damage.index;
+
+					if (damage_definition_index != NONE)
+					{
+						s_damage_effect_definition *damage_def = damage_effect_definition_get(damage_definition_index);
+
+						match_assert(THIS_FILE, 10730, damage_def->damage.damage_minimum==25.0f);
+						match_assert(THIS_FILE, 10731, damage_def->damage.damage_lower_bound==50.0f);
+						match_assert(THIS_FILE, 10732, damage_def->damage.damage_upper_bound==50.0f);
+
+						damage_def->damage.damage_minimum = 30.0f;
+						damage_def->damage.damage_lower_bound = 60.0f;
+						damage_def->damage.damage_upper_bound = 60.0f;
+						fixed_tag_count++;
+					}
+				}
+			}
+		}
+
+		{
+			long vehicle_definition_index = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 10746, runtime_data)->vehicles, 7, tag_reference)->index;
+
+			if (vehicle_definition_index != NONE)
+			{
+				vehicle_definition *vehicle_def = vehicle_definition_get(vehicle_definition_index);
+
+				match_assert(THIS_FILE, 10752, vehicle_def->object.bounding_radius==0.42f);
+
+				vehicle_def->object.bounding_radius = 0.5f;
+				fixed_tag_count++;
+			}
+		}
+
+		match_assert(THIS_FILE, 10760, k_fucked_tag_count==fixed_tag_count);
+	}
 }

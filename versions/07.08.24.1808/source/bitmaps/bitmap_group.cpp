@@ -810,8 +810,8 @@ short bitmap_group_add_bitmap_without_pixels(struct bitmap_group *group, short w
 bool bitmap_group_allocate_pixels(struct bitmap_group *group)
 {
 	long bitmap_count = group->bitmaps.count;
-	long pixel_data_size = 0;
 	long bitmap_index;
+	long pixel_data_size = 0;
 
 	match_assert(THIS_FILE, 1453, group->pixel_data.address==NULL);
 
@@ -1054,8 +1054,8 @@ static short bitmap_group_add_bitmap_internal(struct bitmap_group *group, short 
 	}
 	else
 	{
-		bitmap_data fake_bitmap;
 		bool success = true;
+		bitmap_data fake_bitmap;
 
 		csmemset(&fake_bitmap, 0, sizeof(fake_bitmap));
 		fake_bitmap.signature = k_bitmap_signature;
@@ -1122,9 +1122,13 @@ static short bitmap_group_add_bitmap_internal(struct bitmap_group *group, short 
 			}
 			else
 			{
-				long bitmap_count = group->bitmaps.count;
-				tag_block *bitmaps = &group->bitmaps;
-				long pixel_data_size = bitmap_get_pixel_data_size(&fake_bitmap);
+				long pixel_data_size;
+				long bitmap_count;
+				tag_block *bitmaps;
+
+				bitmap_count = group->bitmaps.count;
+				bitmaps = &group->bitmaps;
+				pixel_data_size = bitmap_get_pixel_data_size(&fake_bitmap);
 
 				if (tag_block_resize(bitmaps, bitmaps->count + 1)
 					&& (!allocate_pixels || tag_data_resize(&group->pixel_data, group->pixel_data.size + pixel_data_size)))

@@ -30,13 +30,11 @@
 #include "guerilla/stdafx.h"
 #include "cseries/cseries.h"
 #include "guerilla/InPlaceEditList.h"
+#include "guerilla/GridCtrl.h"
+#include "guerilla/number_text_validators.h"
 
 #undef THIS_FILE
 static char THIS_FILE[] = ".\\InPlaceEditList.cpp";
-#define GVN_ENDLABELEDIT LVN_ENDLABELEDITA
-struct GV_ITEM { int row,col; UINT mask,nState; DWORD nFormat; int iImage; COLORREF a,b; LPARAM lParam; LOGFONT lfFont; UINT nMargin; CString strText; UINT last_character; };
-struct GV_DISPINFO { NMHDR hdr; GV_ITEM item; };
-class CTextValidator { public: virtual ~CTextValidator() {} virtual bool IsValidText(CString text) = 0; };
 
 /* ---------- message maps */
 
@@ -84,39 +82,6 @@ BOOL CListEdit::PreTranslateMessage(MSG* message)
 	}
 
 	return CEdit::PreTranslateMessage(message);
-}
-
-bool CListEdit::update_and_verify()
-{
-	bool valid = true;
-
-	if (m_text_validator)
-	{
-		CString old_text;
-		GetWindowText(old_text);
-
-		int start_sel;
-		int end_sel;
-		GetSel(start_sel, end_sel);
-
-		Default();
-
-		CString new_text;
-		GetWindowText(new_text);
-
-		valid = m_text_validator->IsValidText(new_text);
-		if (!valid)
-		{
-			SetWindowText(old_text);
-			SetSel(start_sel, end_sel);
-		}
-	}
-	else
-	{
-		Default();
-	}
-
-	return valid;
 }
 
 void CListEdit::OnKillFocus(CWnd* new_window)
@@ -195,11 +160,52 @@ LRESULT CListEdit::OnPaste(WPARAM wParam, LPARAM lParam)
 	return 0;
 }
 
-CInPlaceEditList::CInPlaceEditList(CWnd* parent, CRect& rect, DWORD style, UINT id, int row, int column, CStringArray& names, CStringArray& values, UINT first_character, char separator, CTextValidator* text_validator, CInPlaceEditTextProc text_procedure) :
+// nothing in the program calls it: the name is a guess
+void CListEdit::set_text_validator(CTextValidator* text_validator)
+{
+	m_text_validator = text_validator;
+}
+
+bool CListEdit::update_and_verify()
+{
+	bool valid = true;
+
+	if (m_text_validator)
+	{
+		int start_sel;
+		int end_sel;
+		CString old_text;
+
+		GetWindowText(old_text);
+		GetSel(start_sel, end_sel);
+
+		Default();
+
+		CString new_text;
+		GetWindowText(new_text);
+
+		valid = m_text_validator->IsValidText(new_text);
+		if (!valid)
+		{
+			SetWindowText(old_text);
+			SetSel(start_sel, end_sel);
+		}
+	}
+	else
+	{
+		Default();
+	}
+
+	return valid;
+}
+
+CInPlaceEditList::CInPlaceEditList(CWnd* parent, CRect& rect, DWORD style, UINT id, int row, int column, CStringArray& names, CStringArray& values, UINT first_character, TCHAR separator, CTextValidator* text_validator, CInPlaceEditTextProc text_procedure) :
 	m_edit(text_validator),
 	m_separator(separator),
 	m_text_procedure(text_procedure)
 {
+	match_afx_assert(THIS_FILE, 170, names.GetSize() == values.GetSize());
+
 	m_names.Copy(names);
 	m_values.Copy(values);
 	m_nNumLines = values.GetSize();
@@ -284,7 +290,7 @@ void CInPlaceEditList::EndEdit()
 	}
 
 	// send notification to parent
-	GV_DISPINFO dispinfo;
+	GV_LABELEDITINFO dispinfo;
 
 	dispinfo.hdr.hwndFrom = GetSafeHwnd();
 	dispinfo.hdr.idFrom = GetDlgCtrlID();
@@ -295,8 +301,10 @@ void CInPlaceEditList::EndEdit()
 	dispinfo.item.col = m_nCol;
 	dispinfo.item.lParam = 0;
 
+	int i;
 	int count = m_values.GetSize();
-	for (int i = 0; i < count; i++)
+
+	for (i = 0; i < count; i++)
 	{
 		dispinfo.item.strText += m_values[i];
 		if (i != count - 1)
@@ -310,7 +318,7 @@ void CInPlaceEditList::EndEdit()
 		dispinfo.item.strText = m_text_procedure(dispinfo.item.strText);
 	}
 
-	dispinfo.item.last_character = m_nLastChar;
+	dispinfo.uVirtualKey = m_nLastChar;
 
 	CWnd* owner = GetOwner();
 	if (IsWindow(owner->GetSafeHwnd()))
@@ -336,16 +344,14 @@ bool CInPlaceEditList::check_for_exit(UINT character)
 	m_nFirstChar = 0;
 
 	// the key that opened the list is still on its way
-	if (character == first_character && character == VK_RETURN)
+	if (character != first_character || character != VK_RETURN)
 	{
-		return false;
-	}
-
-	if (character == VK_TAB || character == VK_RETURN || character == VK_ESCAPE)
-	{
-		m_nLastChar = character;
-		GetParent()->SetFocus();
-		return true;
+		if (character == VK_TAB || character == VK_RETURN || character == VK_ESCAPE)
+		{
+			m_nLastChar = character;
+			GetParent()->SetFocus();
+			return true;
+		}
 	}
 
 	return false;
@@ -387,9 +393,9 @@ void CInPlaceEditList::update_edit_box(UINT character)
 		}
 
 		CRect rc;
-		GetItemRect(m_edited_item, &rc);
+		GetItemRect(m_edited_item, rc);
 		rc.left += m_name_width;
-		rc.InflateRect(0, -1);
+		rc.DeflateRect(0, 1);
 		m_edit.SetWindowPos(NULL, rc.left, rc.top, rc.Width(), rc.Height(), SWP_NOZORDER | SWP_SHOWWINDOW | SWP_NOOWNERZORDER);
 		m_edit.SetFocus();
 	}
@@ -399,10 +405,12 @@ void CInPlaceEditList::OnKillFocus(CWnd* new_window)
 {
 	CListBox::OnKillFocus(new_window);
 
-	if (GetSafeHwnd() != new_window->GetSafeHwnd() && m_edit.GetSafeHwnd() != new_window->GetSafeHwnd())
+	if (GetSafeHwnd() == new_window->GetSafeHwnd() || m_edit.GetSafeHwnd() == new_window->GetSafeHwnd())
 	{
-		EndEdit();
+		return;
 	}
+
+	EndEdit();
 }
 
 // if an arrow key (or associated) is pressed, then exit if
@@ -451,7 +459,7 @@ void CInPlaceEditList::OnSelchange()
 
 void CInPlaceEditList::DrawItem(LPDRAWITEMSTRUCT draw_item)
 {
-	if (draw_item->itemID < m_values.GetSize())
+	if (draw_item->itemID >= 0 && draw_item->itemID < m_values.GetSize())
 	{
 		CDC dc;
 		int item = draw_item->itemID;

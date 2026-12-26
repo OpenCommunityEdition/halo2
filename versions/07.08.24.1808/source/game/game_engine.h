@@ -87,15 +87,7 @@ struct s_player_waypoint_data
 
 struct s_simulation_player_netdebug_data
 {
-	bool is_host;
-	byte pad1;
-	word host_estimated_bps;
-	word host_transmission_rate;
-	word host_transmission_bps;
-	word client_rtt_msec;
-	word client_packet_rate;
-	word client_bandwidth_bps;
-	word client_packet_loss;
+	long unused;                                     /* only its size is left of it in 2007 */
 };
 
 struct game_engine_interface_state

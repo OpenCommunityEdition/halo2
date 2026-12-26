@@ -36,6 +36,8 @@ public:
 	LRESULT OnCancel(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled);
 	LRESULT OnApply(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled);
 
+	void enable_apply();
+
 	CTreeViewCtrlEx m_tree;
 	CTreeItem m_autobackup_item;
 	CButton m_apply_button;

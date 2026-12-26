@@ -35,9 +35,9 @@ void c_character_physics_mode_flying_datum::update(s_character_physics_update_ou
 	real_vector3d velocity_delta;
 
 	{
-		real_vector3d up_vector;
 		real_vector3d movement_speed;
 		real_vector3d left_vector;
+		real_vector3d up_vector;
 
 		real_vector3d_build_axes_from_forward(&physics_input->forward, &left_vector, &up_vector);
 		scale_vector3d(&physics_input->desired_movement_speed, physics_input->movement_scale, &movement_speed);

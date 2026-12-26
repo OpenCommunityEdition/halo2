@@ -198,7 +198,7 @@ void delete_unwanted_device_objects()
 
 void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy *world_proxy)
 {
-	scenario const *scenario = global_scenario_get();
+	struct scenario *scenario = global_scenario_get();
 	s_scenario_scenery const *scenery = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 252, scenario)->scenery, scenery_object_index, s_scenario_scenery const);
 	short palette_entry_index = scenery->header.palette_entry_index;
 	long object_index = scenery->object.object_identifier.find_object_index();
@@ -511,7 +511,7 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 
 void build_scenery_object_lights(long scenery_object_index)
 {
-	scenario const *scenario = global_scenario_get();
+	struct scenario *scenario = global_scenario_get();
 	s_scenario_scenery const *scenery = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 668, scenario)->scenery, scenery_object_index, s_scenario_scenery const);
 	short palette_entry_index = scenery->header.palette_entry_index;
 	long object_index = scenery->object.object_identifier.find_object_index();

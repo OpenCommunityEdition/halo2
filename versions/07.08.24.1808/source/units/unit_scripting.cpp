@@ -445,8 +445,8 @@ bool unit_scripting_vehicle_test_seat_list(long parent_unit_index, string_id sea
 
 			if (seat_name_id == _string_id_invalid || seat_name_id == seat->label)
 			{
-				bool seat_filled_flag = false;
 				c_object_iterator<unit_datum> iterator;
+				bool seat_filled_flag = false;
 
 				iterator.begin(_object_mask_unit, 0);
 				while (iterator.next())
@@ -499,10 +499,11 @@ void unit_scripting_enter_vehicle(long unit_index, long parent_unit_index, strin
 			{
 				unit_datum *parent_unit = unit_get(parent_unit_index);
 				unit_definition *parent_unit_definition = unit_definition_get(parent_unit->definition_index);
+				match_assert(THIS_FILE, 601, parent_unit_definition);
 
 				for (long seat_index = 0; seat_index < parent_unit_definition->unit.seats.count; seat_index++)
 				{
-					unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&parent_unit_definition->unit.seats, seat_index, unit_seat);
+					unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 605, parent_unit_definition)->unit.seats, seat_index, unit_seat);
 
 					if (seat_name_id == seat->label &&
 						!unit_seat_filled(parent_unit_index, seat_index) &&
@@ -538,10 +539,11 @@ void unit_scripting_board_vehicle(long unit_index, string_id seat_name_id)
 			{
 				unit_datum *vehicle = (unit_datum *)parent_object;
 				struct unit_definition *unit_definition = unit_definition_get(vehicle->definition_index);
+				match_assert(THIS_FILE, 644, unit_definition);
 
 				for (long seat_index = 0; seat_index < unit_definition->unit.seats.count; seat_index++)
 				{
-					unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&unit_definition->unit.seats, seat_index, unit_seat);
+					unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 648, unit_definition)->unit.seats, seat_index, unit_seat);
 
 					if (seat_name_id == seat->label)
 					{
@@ -577,6 +579,7 @@ void unit_scripting_exit_vehicle2(long unit_index, short type)
 
 				request.type = _unit_action_vehicle_ejection;
 				request.vehicle_ejection.kill = false;
+				request.vehicle_ejection.immediate = true;
 				unit_action_submit(unit_index, &request);
 			}
 			else if (type == _unit_exit_vehicle_ejection_and_kill)
@@ -585,6 +588,7 @@ void unit_scripting_exit_vehicle2(long unit_index, short type)
 
 				request.type = _unit_action_vehicle_ejection;
 				request.vehicle_ejection.kill = true;
+				request.vehicle_ejection.immediate = true;
 				unit_action_submit(unit_index, &request);
 			}
 			else if (type == _unit_exit_vehicle_to_standing)
@@ -766,7 +770,7 @@ void unit_scripting_set_animation_mode(long unit_index, string_id animation_mode
 void unit_scripting_magic_melee_attack(void)
 {
 	long user_index = players_first_active_user();
-	long unit_index = players_user_is_active(user_index) ? player_get(player_index_from_user_index(user_index))->unit_index : NONE;
+	long unit_index = player_get_unit_index_from_user_index(user_index);
 
 	if (unit_index != NONE)
 	{
@@ -997,11 +1001,11 @@ void unit_stop_custom_animation(long unit_index, string_id seat_name)
 			{
 				object_reset_interpolation(unit_index);
 
+				real_matrix4x3 desired_origin_matrix;
 				::unit_definition *unit_definition = unit_definition_get(unit->definition_index);
 				render_model_definition *render_model = model_get_render_model(unit_definition->object.model.index);
 				real_matrix4x3 const *default_inverse_matrix = model_get_default_inverse_matrix(render_model, 0);
 				real_matrix4x3 const *root_node_matrix = object_get_node_matrix(unit_index, 0);
-				real_matrix4x3 desired_origin_matrix;
 
 				matrix4x3_multiply(root_node_matrix, default_inverse_matrix, &desired_origin_matrix);
 				unit->object.physics_flags.set(_object_disable_physics_bit, false);

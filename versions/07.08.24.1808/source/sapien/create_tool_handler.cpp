@@ -46,6 +46,10 @@
 		} \
 	}
 
+/* ---------- globals */
+
+extern DWORD main_thread_id;
+
 /* ---------- types */
 
 class COptionsDlg :
@@ -92,7 +96,7 @@ public:
 
 	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
-		CMessageLoop *message_loop = _Module.GetMessageLoop();
+		CMessageLoop *message_loop = _Module.GetMessageLoop(main_thread_id);
 
 		message_loop->AddMessageFilter(this);
 		message_loop->AddIdleHandler(this);

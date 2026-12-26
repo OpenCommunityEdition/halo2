@@ -180,7 +180,7 @@ bool c_lightmap_geometry::add_materials(tag_block const *materials)
 
 				if (map_index != NONE)
 				{
-					bitmap_group const *texture_group = bitmap_group_get(map_index);
+					struct bitmap_group *texture_group = bitmap_group_get(map_index);
 
 					*property_targets[map_num] = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1345, texture_group)->bitmaps, 0, bitmap_data const);
 				}
@@ -416,7 +416,7 @@ static bool points_match(real_point3d const *point0, real_point3d const *point1)
 
 static bool normals_match(real_vector3d const *normal0, real_vector3d const *normal1)
 {
-	real angle_cosine = cosine(MAXIMUM_SHARED_EDGE_NORMAL_ANGLE);
+	real angle_cosine = cos(MAXIMUM_SHARED_EDGE_NORMAL_ANGLE);
 	bool match = dot_product3d(normal0, normal1) > angle_cosine;
 
 	return match;
@@ -1335,7 +1335,7 @@ bool c_lightmap_geometry::add_section(geometry_section const *section, long sect
 	return result;
 }
 
-static void mark_lit_surfaces_recursive(tag_block const *bsp2d_nodes, unsigned long *surface_cluster_flags, long cluster_index, short node_index)
+static void mark_lit_surfaces_recursive(tag_block const *bsp2d_nodes, unsigned int *surface_cluster_flags, long cluster_index, short node_index)
 {
 	if (!TEST_FLAG(node_index, 15))
 	{
@@ -1357,7 +1357,8 @@ static void mark_lit_surfaces_recursive(tag_block const *bsp2d_nodes, unsigned l
 }
 
 /* What remains are the surfaces that can be seen only from clusters that are left out of the lightmaps. */
-void find_checkerboard_sky_surfaces(structure_bsp const *structure, unsigned long *surface_bit_vector)
+/* that the vector has another type here than in add_sky_surfaces is certain, but not which: `unsigned int` is a guess */
+void find_checkerboard_sky_surfaces(structure_bsp const *structure, unsigned int *surface_bit_vector)
 {
 	collision_bsp const *bsp = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1628, structure)->collision_bsp, 0, collision_bsp const);
 
@@ -1385,16 +1386,16 @@ void c_lightmap_geometry::add_sky_surfaces()
 	collision_bsp const *bsp = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1661, structure)->collision_bsp, 0, collision_bsp const);
 	s_add_part_data *data = new s_add_part_data;
 	long sky_region_count = 0;
-	unsigned long *surface_is_sky_bitvector = new unsigned long[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SURFACES_PER_COLLISION_BSP)];
-	unsigned long *surface_is_visited_bitvector = new unsigned long[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SURFACES_PER_COLLISION_BSP)];
-	unsigned long *surface_is_checkerboard_bitvector = new unsigned long[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SURFACES_PER_COLLISION_BSP)];
+	long *surface_is_sky_bitvector = new long[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SURFACES_PER_COLLISION_BSP)];
+	long *surface_is_visited_bitvector = new long[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SURFACES_PER_COLLISION_BSP)];
+	long *surface_is_checkerboard_bitvector = new long[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SURFACES_PER_COLLISION_BSP)];
 	long surface_count = bsp->surfaces.count;
 	long surface_index;
 
 	csmemset(surface_is_sky_bitvector, 0, BIT_VECTOR_SIZE_IN_LONGS(surface_count) * sizeof(unsigned long));
 	csmemset(surface_is_visited_bitvector, 0, BIT_VECTOR_SIZE_IN_LONGS(surface_count) * sizeof(unsigned long));
 	match_assert(THIS_FILE, 1672, m_sky_region_to_sky_index.size()==0);
-	find_checkerboard_sky_surfaces(structure, surface_is_checkerboard_bitvector);
+	find_checkerboard_sky_surfaces(structure, (unsigned int *)surface_is_checkerboard_bitvector);
 
 	data->vertex_indices.resize(bsp->vertices.count, NONE);
 	data->material_index = NONE;

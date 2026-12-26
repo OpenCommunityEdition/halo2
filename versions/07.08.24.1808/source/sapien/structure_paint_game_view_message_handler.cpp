@@ -69,11 +69,6 @@ static inline real fast_abs(real x)
 	return x;
 }
 
-static inline real shade_real(real value0, real value1, real value2, real s, real t)
-{
-	return (value1 - value0) * s + value0 + (value2 - value0) * t;
-}
-
 /* ---------- classes */
 
 /* A bitmap tag whose pixels GDI can draw on. */
@@ -89,7 +84,7 @@ public:
 		long width = bitmap_mipmap_get_width(bitmap, 0);
 		long height = bitmap_mipmap_get_height(bitmap, 0);
 
-		::BitBlt(destination->m_dc, 0, 0, width, height, m_dc, 0, 0, SRCCOPY);
+		destination->m_dc.BitBlt(0, 0, width, height, m_dc, 0, 0, SRCCOPY);
 	}
 
 	void copy_transparent_to(c_paint_surface *destination, COLORREF transparent_color)
@@ -98,7 +93,7 @@ public:
 		long width = bitmap_mipmap_get_width(bitmap, 0);
 		long height = bitmap_mipmap_get_height(bitmap, 0);
 
-		::TransparentBlt(destination->m_dc, 0, 0, width, height, m_dc, 0, 0, width, height, transparent_color);
+		destination->m_dc.TransparentBlt(0, 0, width, height, m_dc, 0, 0, width, height, transparent_color);
 	}
 
 	void set_pen(COLORREF color, unsigned long width)
@@ -166,10 +161,11 @@ public:
 		long x = real_to_long_round(bitmap_width * point->x);
 		long y = real_to_long_round(bitmap_height * point->y);
 
-		x = (bitmap_width + x % bitmap_width) % bitmap_width;
-		y = (bitmap_height + y % bitmap_height) % bitmap_height;
+		long wrapped_x = (bitmap_width + x % bitmap_width) % bitmap_width;
+		long wrapped_y = (bitmap_height + y % bitmap_height) % bitmap_height;
+
 		set_pen(color, width);
-		m_dc.Ellipse(x - 1, y - 1, x + 1, y + 1);
+		m_dc.Ellipse(wrapped_x - 1, wrapped_y - 1, wrapped_x + 1, wrapped_y + 1);
 	}
 
 	/* 2004 wrote a TIFF file here. */
@@ -394,7 +390,7 @@ struct s_structure_paint_location
 		ray_origin = message.ray_origin;
 		ray_vector = message.ray_vector;
 
-		real_point3d collision_point;
+		real_point3d collision;
 		bool hit = false;
 		unsigned long flags =
 			FLAG(_collision_test_front_facing_surfaces_bit) |
@@ -407,7 +403,7 @@ struct s_structure_paint_location
 
 		if (collision_test_vector(flags, &message.ray_origin, &message.ray_vector, NONE, NONE, &result))
 		{
-			collision_point = result.point;
+			collision = result.point;
 			hit = structure_render_surface_from_point_and_leaf(&result, &geometry, false);
 			cluster_index = geometry.cluster_index;
 			part_index = geometry.part_index;
@@ -720,38 +716,19 @@ static c_structure_paint_game_view_message_handler global_structure_paint_game_v
 
 /* ---------- code */
 
-void structure_cluster_get_triangle(long cluster_index, long part_index, long strip_index, real_point3d *points, real_point2d *texcoords)
+/* Reconstructed: the first function of the object is the iterator for constructors of arrays, but the function with the array was dropped by the linker.
+	What it did is a guess: the file gets the triangles of a cluster and draws on bitmaps. */
+void structure_paint_draw_triangle(HDC dc, real_point2d const *texcoords, long width, long height)
 {
-	match_line_base(100);
-	structure_bsp *structure = global_structure_bsp_get();
-	structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, __LINE__Var + 2, structure)->clusters, cluster_index, structure_cluster);
-	structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(cluster);
-	geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.parts, part_index, geometry_part);
-	long first_index = part->indices_start_index + strip_index;
-	word const *indices = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.indices, first_index, word);
+	CPoint points[3];
 
-	if (cluster_data->section.raw_vertices.count > 0)
+	for (long vertex_index = 0; vertex_index < NUMBEROF(points); vertex_index++)
 	{
-		for (long vertex_index = 0; vertex_index < 3; vertex_index++)
-		{
-			points[vertex_index] = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, indices[vertex_index], geometry_vertex)->point.position;
-			texcoords[vertex_index] = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, indices[vertex_index], geometry_vertex)->texcoord;
-		}
+		points[vertex_index].x = real_to_long_round(width * texcoords[vertex_index].x);
+		points[vertex_index].y = real_to_long_round(height * texcoords[vertex_index].y);
 	}
-	else
-	{
-		for (long vertex_index = 0; vertex_index < 3; vertex_index++)
-		{
-			rasterizer_debug_get_cluster_vertex_position(cluster_data, indices[vertex_index], &points[vertex_index]);
-			rasterizer_debug_get_cluster_texture_coordinate(cluster_data, indices[vertex_index], &texcoords[vertex_index]);
-		}
-	}
-}
 
-void shade_vector2d(real_vector2d const *vector0, real_vector2d const *vector1, real_vector2d const *vector2, real s, real t, real_vector2d *result)
-{
-	result->i = shade_real(vector0->i, vector1->i, vector2->i, s, t);
-	result->j = shade_real(vector0->j, vector1->j, vector2->j, s, t);
+	::Polygon(dc, points, NUMBEROF(points));
 }
 
 /* The point is point0 + s * (point1 - point0) + t * (point2 - point0). */
@@ -769,7 +746,7 @@ bool point_get_triangle_coordinates(real_point3d const *point, real_point3d cons
 
 	real distance = dot_product3d(&v, &n);
 
-	if (distance * distance < magnitude_squared3d(&n) * k_real_epsilon)
+	if (distance * distance < k_real_epsilon * magnitude_squared3d(&n))
 	{
 		short projection = projection_from_vector3d(&n);
 		bool sign = projection_sign_from_vector3d(&n, projection);
@@ -801,6 +778,40 @@ bool point_get_triangle_coordinates(real_point3d const *point, real_point3d cons
 	return false;
 }
 
+void structure_cluster_get_triangle(long cluster_index, long part_index, long strip_index, real_point3d *points, real_point2d *texcoords)
+{
+	match_line_base(100);
+	structure_bsp *structure = global_structure_bsp_get();
+	structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, __LINE__Var + 2, structure)->clusters, cluster_index, structure_cluster);
+	structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(cluster);
+	geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.parts, part_index, geometry_part);
+	long first_index = part->indices_start_index + strip_index;
+	word const *indices = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.indices, first_index, word);
+
+	if (cluster_data->section.raw_vertices.count > 0)
+	{
+		for (long vertex_index = 0; vertex_index < 3; vertex_index++)
+		{
+			points[vertex_index] = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, indices[vertex_index], geometry_vertex)->point.position;
+			texcoords[vertex_index] = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, indices[vertex_index], geometry_vertex)->texcoord;
+		}
+	}
+	else
+	{
+		for (long vertex_index = 0; vertex_index < 3; vertex_index++)
+		{
+			rasterizer_debug_get_cluster_vertex_position(cluster_data, indices[vertex_index], &points[vertex_index]);
+			rasterizer_debug_get_cluster_texture_coordinate(cluster_data, indices[vertex_index], &texcoords[vertex_index]);
+		}
+	}
+}
+
+void shade_vector2d(real_vector2d const *vector0, real_vector2d const *vector1, real_vector2d const *vector2, real s, real t, real_vector2d *result)
+{
+	result->i = shade_scalar(vector0->i, vector1->i, vector2->i, s, t);
+	result->j = shade_scalar(vector0->j, vector1->j, vector2->j, s, t);
+}
+
 /* Returns whether the vector reaches the plane; the end is where it does. */
 bool vector_clip_to_plane(real_plane3d const *plane, real_point3d const *point, real_vector3d const *vector, real_point3d *end)
 {
@@ -827,9 +838,9 @@ bool vector_clip_to_plane(real_plane3d const *plane, real_point3d const *point, 
 bool structure_paint_test_message(game_view_message const &message, real_point2d *texcoord, long *material_index, long *diffuse_map_index)
 {
 	match_line_base(314);
-	real_point3d collision_point;
+	real_point3d collision;
 	geometry_lightmap_lookup geometry;
-	bool hit = structure_test_vector(&message.ray_origin, &message.ray_vector, &collision_point, NONE, false, true, &geometry);
+	bool hit = structure_test_vector(&message.ray_origin, &message.ray_vector, &collision, NONE, false, true, &geometry);
 
 	if (hit && geometry.instance_index == NONE && geometry.object_index == NONE)
 	{
@@ -908,7 +919,7 @@ c_paint_surface::c_paint_surface(wchar_t const *name, bitmap_data *source_bitmap
 
 	bmi.header.biSize = sizeof(bmi.header);
 	bmi.header.biWidth = source_bitmap->width;
-	bmi.header.biHeight = -(source_bitmap->height * source_bitmap->depth);
+	bmi.header.biHeight = -source_bitmap->height * source_bitmap->depth;
 	bmi.header.biPlanes = 1;
 	bmi.header.biBitCount = 32;
 	bmi.header.biCompression = BI_BITFIELDS;

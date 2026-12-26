@@ -95,6 +95,7 @@ public:
 #endif
 	void data_is_untrusted(bool untrusted_data);
 	void discard_remaining_data();
+	void write_integer64(char const *debug_string, unsigned __int64 value, long size_in_bits); // the names of the four functions that are new in 2007 are guesses
 	void write_integer(char const *debug_string, unsigned long value, long size_in_bits);
 	void write_signed_integer(char const *debug_string, long value, long size_in_bits);
 	void write_point3d(char const *debug_string, long_point3d const *point, long axis_encoding_size_in_bits);
@@ -103,6 +104,7 @@ public:
 	void write_string(char const *debug_string, char const *string, long max_string_size);
 	void write_string_wchar(char const *debug_string, wchar_t const *string, long max_string_size);
 	void write_secure_address(char const *debug_string, s_transport_secure_address const *address);
+	void write_secure_map_id(void const *void_secure_map_id);
 	static void axes_compute_reference_internal(real_vector3d const *up, real_vector3d *forward_reference, real_vector3d *left_reference);
 	static real axes_to_angle_internal(real_vector3d const *forward, real_vector3d const *up);
 	static void angle_to_axes_internal(real_vector3d const *up, real angle, real_vector3d *forward);
@@ -111,6 +113,7 @@ public:
 	void write_unit_vector(char const *debug_string, real_vector3d const *value);
 	void write_vector(char const *debug_string, real_vector3d const *value, real min_magnitude, real max_magnitude, long magnitude_size_in_bits);
 	void write_axes(char const *debug_string, real_vector3d const *forward, real_vector3d const *up);
+	unsigned __int64 read_integer64(char const *debug_string, long size_in_bits);
 	unsigned long read_integer(char const *debug_string, long size_in_bits);
 	long read_signed_integer(char const *debug_string, long size_in_bits);
 	void read_point3d(char const *debug_string, long_point3d *point, long axis_encoding_size_in_bits);
@@ -119,6 +122,7 @@ public:
 	void read_string(char const *debug_string, char *string, long max_string_size);
 	void read_string_wchar(char const *debug_string, wchar_t *string, long max_string_size);
 	void read_secure_address(char const *debug_string, s_transport_secure_address *address);
+	void read_secure_map_id(void *out_void_secure_map_id);
 	real read_quantized_real(char const *debug_string, real min_value, real max_value, long size_in_bits, bool exact_midpoint);
 	real read_logarithmic_quantized_real(char const *debug_string, real min_value, real max_value, long size_in_bits);
 	void read_unit_vector(char const *debug_string, real_vector3d *value);

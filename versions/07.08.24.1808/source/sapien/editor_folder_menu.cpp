@@ -57,9 +57,9 @@ BOOL c_manual_accelerator_handler::on_command(int id)
 	switch (id)
 	{
 	/* the tools of 2007 have neither source control nor pathfinding */
-	case ID_SCENARIO_CHECKIN:
-		break;
 	case ID_SCENARIO_UPDATE:
+		break;
+	case ID_SCENARIO_CHECKIN:
 		break;
 	case ID_TOGGLE_GAME_SCRIPTS:
 		g_run_game_scripts = !g_run_game_scripts;

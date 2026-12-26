@@ -18,6 +18,11 @@
 
 #define DIALOG_WINDOW_POSITION_FLAGS (SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW | SWP_NOOWNERZORDER)
 
+/* ---------- globals */
+
+/* in editor_ugly_startup_wtl.cpp */
+extern DWORD main_thread_id;
+
 /* ---------- code */
 
 long CGuerillaView::get_tag_index()
@@ -102,10 +107,16 @@ void CGuerillaView::reset_tag_field_data(long tag_index, const tag_field *fields
 	property_fields = NULL;
 	field_data = NULL;
 	this->include_blocks = include_blocks;
+
+	if (main_thread_id != GetCurrentThreadId())
+	{
+		return;
+	}
+
 	master_fields = fields;
 	custom_field_count = NONE;
 
-	ResetPropertyDialogs(tag_index, fields, data, include_blocks);
+	ResetPropertyDialogs(tag_index, master_fields, data, this->include_blocks);
 }
 
 void CEmbeddedGuerillaView::update_field(const tag_field *field, const void *address, const c_selection_updater *updater)
@@ -192,17 +203,18 @@ LRESULT CGuerillaView::OnCreate(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &b
 	return 0;
 }
 
+/* the name is a guess */
+static bool can_display_dialog(field_information *field_info)
+{
+	return global_property_information->can_display_field(field_info->field);
+}
+
 void CGuerillaView::activate()
 {
 	long dialog_count = m_dlg.size();
-	long i;
 
-	for (i = 0; i < dialog_count; i++)
+	for (long i = 0; i < dialog_count && !m_dlg.element(i).handle_activate(); i++)
 	{
-		if (m_dlg.element(i).handle_activate())
-		{
-			break;
-		}
 	}
 }
 
@@ -210,27 +222,23 @@ void CGuerillaView::UpdateLayout()
 {
 	match_line_base(196);
 
-	if (m_dlg.size() > 0)
+	if (m_dlg.size() > 0u)
 	{
-		HDWP dwp;
-		long dialog_count;
-		long i;
+		CRect rect;
 
 		m_size = CSize(0, 0);
 
-		dwp = BeginDeferWindowPos(tag_info.filtered_field_count(dialog_field_filter));
+		long field_count = tag_info.filtered_field_count(dialog_field_filter);
+		HDWP dwp = BeginDeferWindowPos(field_count);
+
 		match_assert(THIS_FILE, __LINE__Var + 12, dwp);
 
-		dialog_count = m_dlg.size();
+		long dialog_count = m_dlg.size();
 
-		for (i = 0; i < dialog_count; i++)
+		for (long i = 0; i < dialog_count; i++)
 		{
-			field_information *field_info = m_dlg.element(i).field_info;
-
-			if (global_property_information->can_display_field(field_info->field))
+			if (can_display_dialog(m_dlg.element(i).field_info))
 			{
-				CRect rect;
-
 				if (!m_dlg.element(i).IsWindowVisible())
 				{
 					m_dlg.element(i).ShowWindow(SW_SHOW);
@@ -262,15 +270,15 @@ void CGuerillaView::reset_addresses()
 {
 	match_line_base(344);
 
-	if (tag_info.get_document())
+	if (tag_info.document)
 	{
-		field_information *field_info;
-		long i;
-
 		tag_info.reset_address(field_data);
-		i = 0;
 
-		for (field_info = tag_info.get_first_field_filtered(dialog_field_filter); field_info; field_info = field_info->get_next_field_filtered(dialog_field_filter))
+		long i = 0;
+
+		field_information *field_info = tag_info.get_first_field_filtered(dialog_field_filter);
+
+		while (field_info)
 		{
 			match_assert(THIS_FILE, __LINE__Var + 12, field_info);
 			match_assert(THIS_FILE, __LINE__Var + 13, m_dlg.element(i).field_info==field_info);
@@ -278,6 +286,7 @@ void CGuerillaView::reset_addresses()
 			m_dlg.element(i).reset_address(field_info->address);
 			m_dlg.element(i).reset_field_name();
 			i++;
+			field_info = field_info->get_next_field_filtered(dialog_field_filter);
 		}
 
 		match_assert(THIS_FILE, __LINE__Var + 21, i==tag_info.filtered_field_count(dialog_field_filter));
@@ -296,15 +305,19 @@ void CEmbeddedGuerillaView::ResetView(long tag_index, const tag_field *fields, t
 
 void CGuerillaView::DoPaint(CDCHandle dc)
 {
-	CRect rect;
+	RECT rect;
 
 	GetClientRect(&rect);
-	dc.FillRect(&rect, (HBRUSH)(COLOR_ACTIVEBORDER + 1));
+	dc.FillRect(&rect, (HBRUSH)COLOR_INACTIVEBORDER);
+
+	return;
 }
 
 LRESULT CGuerillaView::OnEraseBackground(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 {
-	DoPaint((HDC)wParam);
+	CDCHandle dc((HDC)wParam);
+
+	DoPaint(dc);
 
 	return 0;
 }
@@ -313,7 +326,10 @@ LRESULT CGuerillaView::OnDestroy(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &
 {
 	CMessageLoop *message_loop = _Module.GetMessageLoop();
 
-	message_loop->RemoveIdleHandler(this);
+	if (message_loop)
+	{
+		message_loop->RemoveIdleHandler(this);
+	}
 
 	return 0;
 }
@@ -325,18 +341,18 @@ void CGuerillaView::ResetPropertyDialogs(long tag_index, const tag_field *fields
 	bool changed = fields && (include_blocks || data) &&
 		(tag_index != this->tag_index || fields != property_fields || data != field_data);
 
-	tag_info.set_tag_index(tag_index);
+	tag_info.tag_index = tag_index;
 	SetWindowLong(GWL_USERDATA, tag_index);
 	this->tag_index = tag_index;
 	property_fields = fields;
 	field_data = data;
 
 	/* sapien's views have no document: the pointer only shows which fields the dialogs were made for */
-	if (tag_info.get_document() != (tag_doc_interface *)fields)
+	if (tag_info.document != (tag_doc_interface *)fields)
 	{
 		m_update_when_idle = false;
-		m_dlg.clear();
-		tag_info.set_document((tag_doc_interface *)fields);
+		m_dlg.resize(0);
+		tag_info.document = (tag_doc_interface *)fields;
 
 		if (fields && tag_info.set_field_info(fields, data, include_blocks))
 		{
@@ -349,14 +365,17 @@ void CGuerillaView::ResetPropertyDialogs(long tag_index, const tag_field *fields
 				field_information *field_info = tag_info.get_first_field_filtered(dialog_field_filter);
 				CFieldDialog *dialog = m_dlg.get_elements();
 
-				for (; field_info; field_info = field_info->get_next_field_filtered(dialog_field_filter))
+				while (field_info)
 				{
-					HWND dlg_window = dialog->Create(field_info, *static_cast<CWindow *>(this), this);
+					HWND dlg_window = dialog->Create(field_info, *this, this);
 
 					match_assert(THIS_FILE, __LINE__Var + 36, dlg_window);
 
-					dialog->SetWindowLong(GWL_STYLE, dialog->GetWindowLong(GWL_STYLE) | WS_CHILD | WS_CLIPSIBLINGS);
+					DWORD style = dialog->GetStyle();
+
+					dialog->SetWindowLong(GWL_STYLE, style | WS_CHILD | WS_CLIPSIBLINGS);
 					dialog++;
+					field_info = field_info->get_next_field_filtered(dialog_field_filter);
 				}
 			}
 		}
@@ -378,6 +397,12 @@ CGuerillaView::CGuerillaView() :
 
 CGuerillaView::~CGuerillaView()
 {
+	if (m_hWnd)
+	{
+		DestroyWindow();
+	}
+
+	m_hWnd = NULL;
 }
 
 CEmbeddedGuerillaView::CEmbeddedGuerillaView(c_embedded_tag_view_parent_interface *parent) :

@@ -38,8 +38,9 @@ BOOL tag_select_dialog::OnInitDialog()
 	}
 	m_tag_list.SetExtendedStyle(LVS_EX_CHECKBOXES);
 
+	long tag_number;
 	long tag_count = m_tags.size();
-	for (long tag_number = 0; tag_number < tag_count; tag_number++)
+	for (tag_number = 0; tag_number < tag_count; tag_number++)
 	{
 		long tag_index = m_tags[tag_number];
 		long item_index = m_tag_list.InsertItem(LVIF_TEXT | LVIF_PARAM, tag_number, path_from_name_and_group(tag_get_name(tag_index), tag_group_get(tag_get_group_tag(tag_index))), 0, 0, 0, tag_index);
@@ -60,7 +61,9 @@ void tag_select_dialog::OnItemchangedTagList(NMHDR* header, LRESULT* result)
 
 		while (pos)
 		{
-			m_tag_list.SetCheck(m_tag_list.GetNextSelectedItem(pos), checked);
+			int item_index = m_tag_list.GetNextSelectedItem(pos);
+
+			m_tag_list.SetCheck(item_index, checked);
 		}
 	}
 

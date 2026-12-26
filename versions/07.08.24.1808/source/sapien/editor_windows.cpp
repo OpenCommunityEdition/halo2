@@ -1,12 +1,16 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+
+#include "architect/h2alang/h2alang.h"
 #include "sapien/editor_windows.h"
 #include "sapien/editor.h"
 #include "sapien/editor_facade_interface.h"
+#include "sapien/ide_frame.h"
 #include "camera/director.h"
 #include "camera/editor_flying_camera.h"
 #include "cseries/profile.h"
+#include "game/game_time.h"
 #include "input/input_xbox.h"
 #include "main/console.h"
 #include "main/main.h"
@@ -15,6 +19,8 @@
 #include "shell/shell_xbox.h"
 
 /* ---------- constants */
+
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\editor_windows.cpp"
 
 enum
 {
@@ -46,7 +52,7 @@ struct editor_private_globals
 static void editor_set_globals_for_camera_focus(void);
 static void editor_set_globals_for_editor_focus(void);
 static bool editor_should_grab_focus(void);
-static bool editor_translate_message(MSG &message);
+static bool editor_translate_message(MSG *message);
 
 /* ---------- globals */
 
@@ -77,6 +83,12 @@ bool editor_has_focus(void)
 	return editor_private_globals.editor_has_focus;
 }
 
+/* nothing calls it, the name is a guess */
+bool editor_console_has_focus(void)
+{
+	return console_is_active();
+}
+
 HWND editor_get_main_status_bar(void)
 {
 	return main_status_bar;
@@ -84,121 +96,16 @@ HWND editor_get_main_status_bar(void)
 
 void editor_set_main_status_bar(HWND hwnd)
 {
+	match_line_base(86);
+
+	match_assert(THIS_FILE, __LINE__Var + 1, !main_status_bar||!hwnd);
+
 	main_status_bar = hwnd;
-}
-
-static void editor_set_globals_for_camera_focus(void)
-{
-	editor_private_globals.editor_has_focus = false;
-	editor_private_globals.console_opened = false;
-	editor_private_globals.unknown_4 = 0;
-	editor_private_globals.middle_button_was_down = false;
-}
-
-static void editor_set_globals_for_editor_focus(void)
-{
-	editor_private_globals.editor_has_focus = true;
-	editor_private_globals.console_opened = false;
-	editor_private_globals.unknown_4 = 0;
-	editor_private_globals.middle_button_was_down = false;
 }
 
 bool editor_is_key_down(int virtual_key)
 {
 	return (GetKeyState(virtual_key) & 0x8000) != 0;
-}
-
-static bool editor_should_grab_focus(void)
-{
-	bool released = false;
-
-	if (input_get_mouse_state())
-	{
-		if (editor_processes_keys)
-		{
-			released = editor_private_globals.middle_button_was_down && !(input_mouse_button_ticks_down(_mouse_button_middle) > 0);
-			editor_private_globals.middle_button_was_down = input_mouse_button_ticks_down(_mouse_button_middle) > 0;
-		}
-	}
-
-	return director_get_mode() == _director_mode_editor && editor_processes_keys && released && !console_is_active();
-}
-
-void editor_set_game_focus(void)
-{
-	editor_set_globals_for_camera_focus();
-	editor_private_globals.previous_focus = GetFocus();
-	SetFocus(window_globals.hWndPresentTarget);
-	input_activate();
-	input_flush();
-}
-
-void editor_release_game_focus(void)
-{
-	input_flush();
-	input_deactivate();
-	SetFocus(editor_private_globals.previous_focus);
-	editor_set_globals_for_editor_focus();
-}
-
-static bool editor_translate_message(MSG &message)
-{
-	bool handled = false;
-
-	if (!editor_processes_keys)
-	{
-		return false;
-	}
-
-	profile_enter(profile_section_editor_translate_message);
-
-	if (message.message == WM_MBUTTONDOWN && !console_is_active() && editor_private_globals.editor_has_focus)
-	{
-		editor_set_globals_for_camera_focus();
-		editor_private_globals.previous_focus = GetFocus();
-		GetCursorPos(&editor_private_globals.previous_cursor_position);
-		SetFocus(window_globals.hWndPresentTarget);
-		input_activate();
-		input_flush();
-		handled = true;
-	}
-	else if (message.message == WM_KEYDOWN)
-	{
-		if (!editor_private_globals.editor_has_focus && !console_is_active() && message.wParam == VK_SHIFT && !(message.lParam & KEY_WAS_DOWN_BIT))
-		{
-			editor_camera_bump_speed();
-		}
-		else if (editor_private_globals.editor_has_focus && !console_is_active() && message.wParam == VK_PAUSE && !(message.lParam & KEY_WAS_DOWN_BIT))
-		{
-			MessageBox(NULL, "Pause!", "Pause", MB_OK);
-		}
-		else if ((message.wParam == VK_OEM_3 || (message.wParam == VK_RETURN && console_is_active() && console_is_empty())) && !(message.lParam & KEY_WAS_DOWN_BIT))
-		{
-			if (editor_private_globals.editor_has_focus && !console_is_active())
-			{
-				editor_set_globals_for_camera_focus();
-				editor_private_globals.previous_focus = GetFocus();
-				SetFocus(window_globals.hWndPresentTarget);
-				input_activate();
-				input_flush();
-				console_open(message.wParam == VK_HOME);
-				editor_private_globals.console_opened = true;
-				handled = true;
-			}
-			else if (console_is_active() && !(input_mouse_button_ticks_down(_mouse_button_middle) > 0) && director_get_mode() == _director_mode_editor)
-			{
-				console_close();
-				input_flush();
-				input_deactivate();
-				SetFocus(editor_private_globals.previous_focus);
-				editor_set_globals_for_editor_focus();
-			}
-		}
-	}
-
-	profile_exit(profile_section_editor_translate_message);
-
-	return handled;
 }
 
 void shell_idle(void)
@@ -208,7 +115,6 @@ void shell_idle(void)
 	if (!shell_application_is_paused())
 	{
 		static bool initialized = false;
-		MSG message;
 
 		if (!initialized)
 		{
@@ -232,6 +138,16 @@ void shell_idle(void)
 			editor_globals.input_deactivate_countdown--;
 		}
 
+		bool reload_state = false;
+		bool reload_from_disk = false;
+		MSG message;
+
+		/* draws into another window with every other tick */
+		if (FALSE)
+		{
+			window_globals.hWndPresentTarget = TEST_FLAG(game_time_get(), 0) ? main_frame->m_child_frame.m_hWndClient : main_frame->m_options_frame.m_hWndClient;
+		}
+
 		if (editor_private_globals.needs_idle && !PeekMessage(&message, NULL, 0, 0, PM_NOREMOVE))
 		{
 			_Module.GetMessageLoop()->OnIdle(0);
@@ -242,7 +158,7 @@ void shell_idle(void)
 
 		while (PeekMessage(&message, NULL, 0, 0, PM_REMOVE))
 		{
-			if (!editor_translate_message(message))
+			if (!editor_translate_message(&message))
 			{
 				if (message.message == _message_extra_button_up)
 				{
@@ -280,14 +196,16 @@ void shell_idle(void)
 
 		editor_private_globals.needs_idle = _Module.GetMessageLoop()->IsIdleMessage(&message) != FALSE;
 
-		HWND status_bar = main_status_bar;
+		CStatusBarCtrl status_bar(editor_get_main_status_bar());
 
 		if (status_bar)
 		{
-			csnzprintf(temporary, NUMBEROF(temporary), "Camera - X : %.2f  Y : %.2f  Z : %.2f", editor_render_camera.position.x, editor_render_camera.position.y, editor_render_camera.position.z);
-			SendMessage(status_bar, SB_SETTEXT, 1, (LPARAM)temporary);
-			csnzprintf(temporary, NUMBEROF(temporary), "Camera Speed: %dx", editor_camera_get_speed());
-			SendMessage(status_bar, SB_SETTEXT, 2, (LPARAM)temporary);
+			wchar_t buf[256];
+
+			csnzprintf(buf, NUMBEROF(buf), c_string_resource(2131).c_str(), editor_render_camera.position.x, editor_render_camera.position.y, editor_render_camera.position.z);
+			status_bar.SetText(1, buf);
+			csnzprintf(buf, NUMBEROF(buf), c_string_resource(2132).c_str(), editor_camera_get_speed());
+			status_bar.SetText(2, buf);
 		}
 
 		if (!editor_private_globals.editor_has_focus && editor_should_grab_focus())
@@ -298,6 +216,11 @@ void shell_idle(void)
 			mouse_event(MOUSEEVENTF_MIDDLEUP, 0, 0, 0, 0);
 			SetFocus(editor_private_globals.previous_focus);
 			SetCursorPos(editor_private_globals.previous_cursor_position.x, editor_private_globals.previous_cursor_position.y);
+		}
+
+		if (reload_state)
+		{
+			global_editor_facade->reload_to_current_state(reload_from_disk);
 		}
 	}
 	else
@@ -324,4 +247,122 @@ void shell_idle(void)
 	{
 		main_exit_game();
 	}
+}
+
+static void editor_set_globals_for_editor_focus(void)
+{
+	editor_private_globals.editor_has_focus = true;
+	editor_private_globals.console_opened = false;
+	editor_private_globals.unknown_4 = 0;
+	editor_private_globals.middle_button_was_down = false;
+}
+
+/* empty, called by one other file; the name is a guess */
+void editor_focus_update(void)
+{
+}
+
+static bool editor_should_grab_focus(void)
+{
+	mouse_state const *mouse = input_get_mouse_state();
+	bool released = false;
+
+	if (mouse && editor_processes_keys)
+	{
+		released = input_mouse_button_ticks_down(_mouse_button_middle) <= 0;
+		editor_private_globals.middle_button_was_down = input_mouse_button_ticks_down(_mouse_button_middle) > 0;
+	}
+
+	return director_get_mode() == _director_mode_editor && editor_processes_keys && released && !console_is_active();
+}
+
+void editor_set_game_focus(void)
+{
+	editor_set_globals_for_camera_focus();
+	editor_private_globals.previous_focus = GetFocus();
+	SetFocus(window_globals.hWndPresentTarget);
+	input_activate();
+	input_flush();
+}
+
+static void editor_set_globals_for_camera_focus(void)
+{
+	editor_private_globals.editor_has_focus = false;
+	editor_private_globals.console_opened = false;
+	editor_private_globals.unknown_4 = 0;
+	editor_private_globals.middle_button_was_down = false;
+}
+
+void editor_release_game_focus(void)
+{
+	input_flush();
+	input_deactivate();
+	SetFocus(editor_private_globals.previous_focus);
+	editor_set_globals_for_editor_focus();
+}
+
+static bool editor_translate_message(MSG *message)
+{
+	match_line_base(318);
+
+	bool handled = false;
+	byte const k_console_key = VK_OEM_3;
+	byte const k_console_home_key = VK_HOME;
+
+	if (!editor_processes_keys)
+	{
+		return handled;
+	}
+
+	profile_enter(profile_section_editor_translate_message);
+
+	if (message->message == WM_MBUTTONDOWN && !console_is_active() && editor_private_globals.editor_has_focus)
+	{
+		match_assert(THIS_FILE, __LINE__Var + 16, editor_private_globals.editor_has_focus);
+
+		editor_set_globals_for_camera_focus();
+		editor_private_globals.previous_focus = GetFocus();
+		GetCursorPos(&editor_private_globals.previous_cursor_position);
+		SetFocus(window_globals.hWndPresentTarget);
+		input_activate();
+		input_flush();
+		handled = true;
+	}
+	else if (message->message == WM_KEYDOWN)
+	{
+		if (!editor_private_globals.editor_has_focus && !console_is_active() && message->wParam == VK_SHIFT && !(message->lParam & KEY_WAS_DOWN_BIT))
+		{
+			editor_camera_bump_speed();
+		}
+		else if (editor_private_globals.editor_has_focus && !console_is_active() && message->wParam == VK_PAUSE && !(message->lParam & KEY_WAS_DOWN_BIT))
+		{
+			MessageBox(NULL, L"Pause!", L"Pause", MB_OK);
+		}
+		else if ((message->wParam == k_console_key || (message->wParam == VK_RETURN && console_is_active() && console_is_empty())) && !(message->lParam & KEY_WAS_DOWN_BIT))
+		{
+			if (editor_private_globals.editor_has_focus && !console_is_active())
+			{
+				editor_set_globals_for_camera_focus();
+				editor_private_globals.previous_focus = GetFocus();
+				SetFocus(window_globals.hWndPresentTarget);
+				input_activate();
+				input_flush();
+				console_open(message->wParam == k_console_home_key);
+				editor_private_globals.console_opened = true;
+				handled = true;
+			}
+			else if (console_is_active() && !(input_mouse_button_ticks_down(_mouse_button_middle) > 0) && director_get_mode() == _director_mode_editor)
+			{
+				console_close();
+				input_flush();
+				input_deactivate();
+				SetFocus(editor_private_globals.previous_focus);
+				editor_set_globals_for_editor_focus();
+			}
+		}
+	}
+
+	profile_exit(profile_section_editor_translate_message);
+
+	return handled;
 }

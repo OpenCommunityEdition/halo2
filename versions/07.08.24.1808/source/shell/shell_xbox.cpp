@@ -232,13 +232,27 @@ static LRESULT CALLBACK MainWndProc(HWND window, UINT message, WPARAM wParam, LP
 
 window_data window_globals;
 
+/* nothing writes these two; what they are for and their names are not known */
+static byte shell_unknown_data[32];
+static HCURSOR shell_cursor;
+
 static char *shell_command_line;
 
 /* ---------- public code */
 
-char *shell_get_command_line(void)
+/* Nobody calls this one and the next one, their names are ours. */
+void *shell_get_unknown_data(void)
 {
-	return shell_command_line;
+	return shell_unknown_data;
+}
+
+HCURSOR shell_set_cursor(void)
+{
+	HCURSOR previous_cursor = GetCursor();
+
+	SetCursor(shell_cursor);
+
+	return previous_cursor;
 }
 
 bool shell_platform_initialize(void)
@@ -252,6 +266,11 @@ void shell_platform_verify(void)
 
 void shell_platform_dispose(void)
 {
+}
+
+char *shell_get_command_line(void)
+{
+	return shell_command_line;
 }
 
 void shell_screen_pause(bool paused)

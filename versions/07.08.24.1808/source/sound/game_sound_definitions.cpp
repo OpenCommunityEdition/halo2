@@ -112,9 +112,9 @@ real_decibel real_decibel_difference(real_decibel start, real_decibel end)
 
 real_decibel real_gain_to_decibels(real gain)
 {
-	real_decibel gain_db;
 	real true_gain = PIN(gain, 0.0f, 1.0f);
 	real decibels;
+	real_decibel gain_db;
 
 	if (gain > 0.0f)
 	{

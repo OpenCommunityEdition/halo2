@@ -2080,7 +2080,7 @@ void decal_clip_to_surface(
 			}
 			while (edge_index != surface->first_edge_index);
 
-			if (surface_angle <= (real)(k_degrees_to_radians * decal_wrap_parameters[type].minimum_skip_angle) &&
+			if (surface_angle <= k_degrees_to_radians * decal_wrap_parameters[type].minimum_skip_angle &&
 				working_deviant_surface_count < MAXIMUM_DECAL_SURFACE_QUEUE_SIZE)
 			{
 				deviant_surface_list[working_deviant_surface_count++] = surface_index;

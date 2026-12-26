@@ -143,7 +143,7 @@ void c_character_physics_mode_dead_datum::update(s_character_physics_update_outp
 	if (m_on_restable_slope_ticks != 0 && (physics_output->new_velocity.k < 0.01f || physics_input->velocity.k < 0.01f))
 	{
 		real xy_magnitude = square_root(SQR(physics_output->new_velocity.i) + SQR(physics_output->new_velocity.j));
-		real k_deceleration = game_tick_length() * 2.0f;
+		real k_deceleration = 2.0f * game_tick_length();
 
 		match_assert(THIS_FILE, 146, k_deceleration>=_valid_real_epsilon);
 
@@ -215,7 +215,7 @@ void c_character_physics_mode_dead_datum::update(s_character_physics_update_outp
 		for (long test_shape_index = m_dead_size + 1; test_shape_index < s_character_physics_definition::k_dead_size_count; test_shape_index++)
 		{
 			s_physics_model_sphere const *physics_model_sphere = TAG_BLOCK_GET_ELEMENT(&physics_input->character_physics_definition->dead_spheres, test_shape_index, s_physics_model_sphere);
-			hkSphereShape sphere_shape(FLOOR(physics_model_sphere->sphere_shape.getRadius() - radius_inset, get_havok_constants()->havok_collision_tolerance));
+			hkSphereShape sphere_shape(_tmpl_FLOOR<real>(physics_model_sphere->sphere_shape.getRadius() - radius_inset, get_havok_constants()->havok_collision_tolerance));
 			real_matrix4x3 matrix;
 
 			hkVector4_from_real_point3d(&transform.getTranslation(), &physics_input->position);
@@ -259,7 +259,7 @@ void c_character_physics_mode_dead_datum::update(s_character_physics_update_outp
 
 			if (IN_RANGE(physics_output->new_velocity.i, -k_motionless_velocity, k_motionless_velocity) &&
 				IN_RANGE(physics_output->new_velocity.j, -k_motionless_velocity, k_motionless_velocity) &&
-				IN_RANGE(physics_output->new_velocity.k, -global_gravity_get() - k_motionless_velocity, k_motionless_velocity))
+				_tmpl_IN_RANGE<real>(physics_output->new_velocity.k, -global_gravity_get() - k_motionless_velocity, k_motionless_velocity))
 			{
 				m_near_zero_velocity_ticks = MIN(m_near_zero_velocity_ticks + 1, UNSIGNED_CHAR_MAX - 1);
 			}
@@ -538,24 +538,24 @@ void c_character_physics_mode_dead_datum::move(s_character_physics_move_output_d
 									if (node_index != NONE && local_physics_component->get_object_postion_controlling_rigid_body_index() == contact_point->get_rigid_body_index_b())
 									{
 										real_matrix4x3 *node_matrix = object_get_node_matrix(physics_input->local_physics_space_object_index, node_index);
-										real_matrix4x3 matrix;
+										real_matrix4x3 child_matrix;
+										real_matrix4x3 inverted_matrix;
 										real_vector3d forward_up_component;
-										real_matrix4x3 inverse_node_matrix;
 
 										m_resting_surface_normal = *contact_point->get_normal();
 										normalize3d_with_default(&m_resting_surface_normal, global_up3d);
 
-										object_get_world_matrix(object_index, &matrix);
-										matrix.up = m_resting_surface_normal;
-										scale_vector3d(&matrix.up, dot_product3d(&matrix.up, &matrix.forward), &forward_up_component);
+										object_get_world_matrix(object_index, &child_matrix);
+										child_matrix.up = m_resting_surface_normal;
+										scale_vector3d(&child_matrix.up, dot_product3d(&child_matrix.up, &child_matrix.forward), &forward_up_component);
 										/* subtracts the up vector itself, not up_component */
-										subtract_vectors3d(&matrix.forward, &matrix.up, &matrix.forward);
+										subtract_vectors3d(&child_matrix.forward, &child_matrix.up, &child_matrix.forward);
 
-										if (normalize3d(&matrix.forward) != 0.0f)
+										if (normalize3d(&child_matrix.forward) != 0.0f)
 										{
-											cross_product3d(&matrix.up, &matrix.forward, &matrix.left);
-											matrix4x3_inverse(node_matrix, &inverse_node_matrix);
-											matrix4x3_multiply(&inverse_node_matrix, &matrix, &m_localized_resting_physics_matrix);
+											cross_product3d(&child_matrix.up, &child_matrix.forward, &child_matrix.left);
+											matrix4x3_inverse(node_matrix, &inverted_matrix);
+											matrix4x3_multiply(&inverted_matrix, &child_matrix, &m_localized_resting_physics_matrix);
 
 											m_localized_resting_physics_object_index = physics_input->local_physics_space_object_index;
 											m_localized_resting_physics_node_index = node_index;

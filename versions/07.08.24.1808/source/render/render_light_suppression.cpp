@@ -46,7 +46,7 @@ void c_environment_light_suppressor::add_light_list(s_incoming_light *lights, lo
 		lights_exceeded = true;
 		error(_error_silent, "max consider drawn lights of 32 exceeded");
 	}
-	else if (!lights_exceeded_reset_timer--)
+	else if (lights_exceeded_reset_timer-- == 0)
 	{
 		lights_exceeded = false;
 		lights_exceeded_reset_timer = k_lights_exceeded_reset_delay;
@@ -105,7 +105,7 @@ char const *object_get_tag_name(long object_index)
 
 long c_environment_light_suppressor::get_light_render_list(s_incoming_light *lights, long maximum_light_count, real fade_rate)
 {
-	if (render_light_suppressor_enabled && m_light_count > 0 && !cinematic_in_progress())
+	if (render_light_suppressor_enabled && m_light_count > 0)
 	{
 		long first_index = 0;
 		long last_index = m_light_count - 1;

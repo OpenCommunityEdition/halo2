@@ -104,6 +104,15 @@ extern c_shader_constant_cache<k_rasterizer_vertex_shader_constant_count> global
 extern c_shader_constant_cache<k_rasterizer_pixel_shader_constant_count> global_pixel_shader_constant_cache;
 
 extern IDirect3DSurface9 *global_d3d_surface_render_primary;
+extern IDirect3DSurface9 *global_d3d_surface_render_z;
+extern IDirect3DTexture9 *global_d3d_texture_render_resolved;
+extern IDirect3DTexture9 *global_d3d_texture_z_as_target;
+extern IDirect3DTexture9 *global_d3d_texture_sun_glow_primary;
+extern IDirect3DSurface9 *global_d3d_surface_sun_glow_primary;
+extern IDirect3DTexture9 *global_d3d_texture_sun_glow_secondary;
+extern IDirect3DSurface9 *global_d3d_surface_sun_glow_secondary;
+extern IDirect3DTexture9 *global_d3d_texture_motion_sensor;
+extern IDirect3DSurface9 *global_d3d_surface_motion_sensor;
 extern IDirect3DSurface9 *global_d3d_surface_render_z_as_target_z;
 extern IDirect3DSurface9 *global_d3d_surface_render_resolved;
 extern IDirect3DSurface9 *global_d3d_surface_z_as_target;
@@ -130,6 +139,7 @@ extern IDirect3DIndexBuffer9 *global_d3d_index_buffers[];
 /* ---------- prototypes */
 
 void rasterizer_shader_constants_restore(void);
+IDirect3DSurface9 *rasterizer_get_target_surface(short rasterizer_target, short mipmap_index);
 bool rasterizer_back_buffer_copy_enabled(void);
 
 /* ---------- public code */

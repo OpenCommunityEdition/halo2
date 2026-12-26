@@ -10,13 +10,16 @@
 #endif
 #include "math/color_math.h"
 #ifdef TAG_BUILD
+#include "rasterizer/rasterizer_vertex_buffers.h"
 #include "rasterizer/rasterizer_vertex_definitions.h"
 #include "shaders/shader_definitions.h"
+#include "shell/shell.h"
 #include "tag_files/tag_files.h"
 
 #include <stdio.h>
 #endif
 #include "tag_files/tag_groups.h"
+#include "architect/h2alang/h2alang.h"
 
 /* ---------- constants */
 
@@ -50,9 +53,7 @@ struct c_decorator_set_definition_v1
 
 /* ---------- prototypes */
 
-static char *decorator_shader_reference_format(long tag_index, tag_block *block, long element_index, char *string, long string_size);
-static __forceinline void write_decorator_model_vertex(rasterizer_vertex_declaration const *declaration, s_decorator_model_vertex const *vertex, void **data);
-
+static wchar_t *decorator_shader_reference_format(long tag_index, tag_block *block, long element_index, wchar_t *string, long string_size);
 #endif
 
 /* ---------- globals */
@@ -222,57 +223,6 @@ real c_decorator_permutation_definition::g_fade_offsets[k_number_of_decorator_fa
 
 #ifdef TAG_BUILD
 
-inline c_decorator_set_definition *decorator_set_definition_get(long tag_index)
-{
-	return (c_decorator_set_definition *)tag_get(DECORATOR_SET_DEFINITION_TAG, tag_index);
-}
-
-static __forceinline void write_decorator_model_vertex(
-	rasterizer_vertex_declaration const *declaration,
-	s_decorator_model_vertex const *vertex,
-	void **data)
-{
-	for (unsigned long register_index = 0; register_index < MAXIMUM_REGISTER_MAPPINGS_PER_VERTEX_DECLARATION; register_index++)
-	{
-		rasterizer_vertex_register_mapping const *register_mapping = &declaration->register_mappings[register_index];
-
-		if (register_mapping->attribute >= 0)
-		{
-			switch (register_mapping->attribute)
-			{
-			case _rasterizer_vertex_attribute_position:
-				rasterizer_vertex_write_real_point3d(register_mapping, &vertex->position, data);
-				break;
-			case _rasterizer_vertex_attribute_texcoord:
-				rasterizer_vertex_write_real_point2d(register_mapping, &vertex->texcoord, data);
-				break;
-			case _rasterizer_vertex_attribute_normal:
-				rasterizer_vertex_write_real_vector3d(register_mapping, &vertex->normal, data);
-				break;
-			case _rasterizer_vertex_attribute_binormal:
-				rasterizer_vertex_write_real_vector3d(register_mapping, &vertex->binormal, data);
-				break;
-			case _rasterizer_vertex_attribute_tangent:
-				rasterizer_vertex_write_real_vector3d(register_mapping, &vertex->tangent, data);
-				break;
-			default:
-				match_unreachable(THIS_FILE, 166);
-				break;
-			}
-		}
-		else if (register_mapping->attribute == _rasterizer_vertex_attribute_skip_bytes)
-		{
-			match_assert(THIS_FILE, 171, register_mapping->format>0);
-			csmemset(*data, 0, register_mapping->format);
-			*data = (byte *)*data + register_mapping->format;
-		}
-		else if (register_mapping->attribute == _rasterizer_vertex_attribute_terminator)
-		{
-			break;
-		}
-	}
-}
-
 #endif
 
 #ifdef TAG_BUILD
@@ -313,10 +263,14 @@ void c_decorator_set_definition::delete_model_geometry()
 {
 	tag_block_resize(&m_raw_vertices, 0);
 	tag_block_resize(&m_indices, 0);
+	rasterizer_index_buffer_delete(m_index_buffer);
+	m_index_buffer = NONE;
 
-	for (long model_index = 0; model_index < m_models.count; model_index++)
+	for (long model_index = 0; model_index < get_model_count(); model_index++)
 	{
-		get_model(model_index).set_indices(0, 0);
+		c_decorator_model_definition &model = get_model(model_index);
+
+		model.set_indices(0, 0);
 	}
 }
 
@@ -340,11 +294,15 @@ void c_decorator_set_definition::delete_model(long model_index)
 	tag_block_delete_element(&m_models, model_index);
 }
 
-char *c_decorator_class_definition::format(long tag_index, tag_block *block, long element_index, char *string, long string_size)
+wchar_t *c_decorator_class_definition::format(long tag_index, tag_block *block, long element_index, wchar_t *string, long string_size)
 {
 	c_decorator_set_definition const *decorator_set = c_decorator_set_definition::get(tag_index);
 
-	csstrnzcpy(string, string_id_get_string_const(decorator_set->get_class(element_index).m_name), string_size);
+	match_assert(THIS_FILE, 337, decorator_set);
+
+	c_decorator_class_definition const &decorator_class = decorator_set->get_class(element_index);
+
+	csstrnzcpy(string, c_string_converter(string_id_get_string_const(decorator_class.m_name)).get_wide(), string_size);
 
 	return string;
 }
@@ -356,26 +314,26 @@ void c_decorator_class_definition::construct(void *element)
 	decorator_class->m_scale = 1.0f;
 }
 
-char *c_decorator_permutation_definition::format(long tag_index, tag_block *block, long element_index, char *string, long string_size)
+wchar_t *c_decorator_permutation_definition::format(long tag_index, tag_block *block, long element_index, wchar_t *string, long string_size)
 {
 	c_decorator_permutation_definition const *permutation = TAG_BLOCK_GET_ELEMENT(block, element_index, c_decorator_permutation_definition);
 
-	csstrnzcpy(string, string_id_get_string_const(permutation->m_name), string_size);
+	csstrnzcpy(string, c_string_converter(match_pointer(THIS_FILE, 363, string_id_get_string_const(permutation->m_permutation_name))).get_wide(), string_size);
 
 	return string;
 }
 
 bool c_decorator_permutation_definition::postprocess(long tag_index, void *element, bool for_editing)
 {
-	c_decorator_permutation_definition *permutation = (c_decorator_permutation_definition *)element;
-
 	if (!for_editing)
 	{
-		if (fabs(permutation->m_scale_min) < k_real_epsilon)
+		c_decorator_permutation_definition *permutation = (c_decorator_permutation_definition *)element;
+
+		if (realcmp(permutation->m_scale_min, 0.0f))
 		{
 			permutation->m_scale_min = 1.0f;
 		}
-		if (fabs(permutation->m_scale_max) < k_real_epsilon)
+		if (realcmp(permutation->m_scale_max, 0.0f))
 		{
 			permutation->m_scale_max = 1.0f;
 		}
@@ -390,31 +348,31 @@ void c_decorator_permutation_definition::construct(void *element)
 
 	permutation->m_flags = 0;
 	permutation->m_fade_distance = _decorator_fade_distance_close;
+	permutation->m_distribution_weight = 5;
 	permutation->m_base_map_tint_percentage = 0.0f;
 	permutation->m_lightmap_tint_percentage = 1.0f;
-	permutation->m_scale_max = 1.0f;
-	permutation->m_distribution_weight = 5;
 	permutation->m_scale_min = 0.8f;
+	permutation->m_scale_max = 1.0f;
 	permutation->m_tint_1 = NONE;
 	permutation->m_tint_2 = NONE;
 }
 
-char *c_decorator_model_definition::format(long tag_index, tag_block *block, long element_index, char *string, long string_size)
+wchar_t *c_decorator_model_definition::format(long tag_index, tag_block *block, long element_index, wchar_t *string, long string_size)
 {
 	c_decorator_model_definition const *model = TAG_BLOCK_GET_ELEMENT(block, element_index, c_decorator_model_definition);
 
-	_snprintf(string, string_size, "%d: %s", element_index, string_id_get_string_const(model->m_name));
+	csnzprintf(string, string_size, string_size - 1, L"%d: %s", element_index, c_string_converter(string_id_get_string_const(model->m_name)).get_wide());
 
 	return string;
 }
 
-static char *decorator_shader_reference_format(long tag_index, tag_block *block, long element_index, char *string, long string_size)
+static wchar_t *decorator_shader_reference_format(long tag_index, tag_block *block, long element_index, wchar_t *string, long string_size)
 {
 	s_decorator_shader_reference const *reference = TAG_BLOCK_GET_ELEMENT(block, element_index, s_decorator_shader_reference);
 
 	if (reference->shader.name != NULL)
 	{
-		strncpy(string, tag_name_strip_path(reference->shader.name), string_size);
+		wcsncpy_s(string, string_size, c_string_converter(tag_name_strip_path(reference->shader.name)).get_wide(), string_size - 1);
 	}
 
 	return string;
@@ -468,12 +426,12 @@ void c_decorator_permutation_definition::apply_tinting(s_decorator_placement con
 
 void c_decorator_permutation_definition::apply_tinting(real_rgb_color &lightmap_color, real_rgb_color &tint_color, int tint_interpolation) const
 {
-	real interpolation = (real)tint_interpolation * k_tint_interpolation_scale;
-	real base_map_tint_percentage = PIN(m_base_map_tint_percentage, 0.0f, 1.0f);
-	real lightmap_tint_percentage = PIN(m_lightmap_tint_percentage, 0.0f, 1.0f);
 	real_rgb_color tint_min;
 	real_rgb_color tint_max;
 	real_rgb_color random_tint;
+	real interpolation = (real)tint_interpolation * k_tint_interpolation_scale;
+	real base_map_tint_percentage = PIN(m_base_map_tint_percentage, 0.0f, 1.0f);
+	real lightmap_tint_percentage = PIN(m_lightmap_tint_percentage, 0.0f, 1.0f);
 
 	pixel32_to_real_rgb_color(m_tint_1, &tint_min);
 	pixel32_to_real_rgb_color(m_tint_2, &tint_max);
@@ -495,32 +453,34 @@ void c_decorator_permutation_definition::apply_tinting(real_rgb_color &lightmap_
 
 bool c_decorator_set_definition::postprocess(long tag_index, bool for_editing)
 {
-	c_decorator_set_definition *decorator_set = decorator_set_definition_get(tag_index);
+	c_decorator_set_definition *decorator_set = get_writable(tag_index);
+
+	match_assert(THIS_FILE, 112, decorator_set);
 
 	if (!for_editing)
 	{
 		geometry_vertex_buffer_interface const *vertex_buffer_interface = geometry_vertex_buffer_interface_get();
-		rasterizer_vertex_declaration const *declaration = rasterizer_vertex_get_declaration(get_runtime_platform_type() == _runtime_platform_xbox ?
-			_rasterizer_vertex_declaration_decorator_model_compressed : _rasterizer_vertex_declaration_decorator_model);
-		s_cached_data *cached_data;
-		real accuracy_range;
+		long declaration_index = get_runtime_platform_type() == _runtime_platform_xbox ?
+			_rasterizer_vertex_declaration_decorator_model_compressed : _rasterizer_vertex_declaration_decorator_model;
+		rasterizer_vertex_declaration const *declaration = rasterizer_vertex_get_declaration(declaration_index);
 
 		tag_block_resize(&decorator_set->m_cached_data, 0);
 		tag_block_resize(&decorator_set->m_cached_data, 1);
-		cached_data = decorator_set->get_cached_data();
+
+		s_cached_data *cached_data = decorator_set->get_cached_data();
+
 		geometry_block_info_initialize(&decorator_set->m_geometry_block_info);
 
-		if (fabs(decorator_set->m_accuracy_min) < k_real_epsilon)
+		if (realcmp(decorator_set->m_accuracy_min, 0.0f))
 		{
 			decorator_set->m_accuracy_min = 0.4f;
 		}
-		if (fabs(decorator_set->m_accuracy_multiplier) < k_real_epsilon)
+		if (realcmp(decorator_set->m_accuracy_multiplier, 0.0f))
 		{
 			decorator_set->m_accuracy_multiplier = 2.0f;
 		}
 		/* the tag has the maximum, the game the inverse of the range */
-		accuracy_range = decorator_set->m_accuracy_multiplier - decorator_set->m_accuracy_min;
-		decorator_set->m_accuracy_multiplier = 1.0f / MAX(accuracy_range, 0.001f);
+		decorator_set->m_accuracy_multiplier = 1.0f / MAX(decorator_set->m_accuracy_multiplier - decorator_set->m_accuracy_min, 0.001f);
 
 		if (decorator_set->m_raw_vertices.count > 0 &&
 			(vertex_buffer_interface->geometry_is_prebuilt == NULL || !vertex_buffer_interface->geometry_is_prebuilt()))
@@ -535,35 +495,91 @@ bool c_decorator_set_definition::postprocess(long tag_index, bool for_editing)
 				{
 					for (long vertex_index = 0; vertex_index < decorator_set->m_raw_vertices.count; vertex_index++, vertex++)
 					{
-						write_decorator_model_vertex(declaration, vertex, &data);
+						for (unsigned long register_index = 0; register_index < MAXIMUM_REGISTER_MAPPINGS_PER_VERTEX_DECLARATION; register_index++)
+						{
+							rasterizer_vertex_register_mapping const *register_mapping = &declaration->register_mappings[register_index];
+
+							if (register_mapping->attribute >= 0)
+							{
+								switch (register_mapping->attribute)
+								{
+								case _rasterizer_vertex_attribute_position:
+									rasterizer_vertex_write_real_point3d(register_mapping, &vertex->position, &data);
+									break;
+								case _rasterizer_vertex_attribute_texcoord:
+									rasterizer_vertex_write_real_point2d(register_mapping, &vertex->texcoord, &data);
+									break;
+								case _rasterizer_vertex_attribute_normal:
+									rasterizer_vertex_write_real_vector3d(register_mapping, &vertex->normal, &data);
+									break;
+								case _rasterizer_vertex_attribute_binormal:
+									rasterizer_vertex_write_real_vector3d(register_mapping, &vertex->binormal, &data);
+									break;
+								case _rasterizer_vertex_attribute_tangent:
+									rasterizer_vertex_write_real_vector3d(register_mapping, &vertex->tangent, &data);
+									break;
+								default:
+									match_unreachable(THIS_FILE, 174);
+									break;
+								}
+							}
+							else if (register_mapping->attribute == _rasterizer_vertex_attribute_skip_bytes)
+							{
+								match_assert(THIS_FILE, 179, register_mapping->format>0);
+								csmemset(data, 0, register_mapping->format);
+								data = (byte *)data + register_mapping->format;
+							}
+							else if (register_mapping->attribute == _rasterizer_vertex_attribute_terminator)
+							{
+								break;
+							}
+						}
 					}
 
 					vertex_buffer_interface->vertex_buffer_unlock(&cached_data->vertex_buffer);
 				}
 			}
-
-			if (get_runtime_platform_type() == _runtime_platform_not_xbox)
-			{
-				rasterizer_triangle_buffer_new(&decorator_set->m_triangle_buffer, 0, decorator_set->m_indices.count / 3, decorator_set->m_indices.address);
-			}
 		}
 
-		if (get_runtime_platform_type() == _runtime_platform_xbox)
+		geometry_section_build_block_info(tag_index, &decorator_set->m_cached_data, &decorator_set->m_geometry_block_info);
+		geometry_section_prepare_for_cache(tag_index, decorator_set, sizeof(c_decorator_set_definition), &decorator_set->m_cached_data, &decorator_set->m_geometry_block_info, _tag_file_cache_invalid, NULL);
+		decorator_set->m_geometry_block_info.flags.set(_geometry_block_is_not_section_bit, true);
+
+		if (!is_dedicated_server() && shell_application_type() != _shell_application_tool)
 		{
-			geometry_section_build_block_info(tag_index, &decorator_set->m_cached_data, &decorator_set->m_geometry_block_info);
-			geometry_section_prepare_for_cache(tag_index, decorator_set, sizeof(c_decorator_set_definition), &decorator_set->m_cached_data, &decorator_set->m_geometry_block_info, _tag_file_cache_invalid, NULL);
+			decorator_set->create_index_buffer();
+		}
+		else
+		{
+			decorator_set->m_index_buffer = NONE;
 		}
 	}
 	else
 	{
 		if (decorator_set->m_cached_data.count > 0)
 		{
-			decorator_set->get_cached_data()->vertex_buffer.hardware_format = NULL;
+			s_cached_data *cached_data = decorator_set->get_cached_data();
+
+			cached_data->vertex_buffer.hardware_format = NULL;
 		}
 		decorator_set->m_triangle_buffer.hardware_format = NULL;
+		decorator_set->m_index_buffer = NONE;
 	}
 
 	return true;
+}
+
+void c_decorator_set_definition::create_index_buffer()
+{
+	if (m_indices.count > 0)
+	{
+		void const *indices = tag_block_get_address(&m_indices);
+
+		if (indices)
+		{
+			rasterizer_index_buffer_new(get_index_count(), indices, &m_index_buffer);
+		}
+	}
 }
 
 void c_decorator_set_definition::delete_element(tag_block *block, long element_index)
@@ -581,11 +597,20 @@ void c_decorator_set_definition::delete_element(tag_block *block, long element_i
 		cached_data->vertex_buffer.hardware_format = NULL;
 	}
 
-	if (get_runtime_platform_type() == _runtime_platform_not_xbox)
+	if (!is_dedicated_server() && shell_application_type() != _shell_application_tool)
 	{
-		rasterizer_triangle_buffer_delete(&decorator_set->m_triangle_buffer);
+		decorator_set->delete_index_buffer();
 	}
 	decorator_set->m_triangle_buffer.hardware_format = NULL;
+}
+
+void c_decorator_set_definition::delete_index_buffer()
+{
+	if (m_index_buffer != NONE && m_index_buffer != 0)
+	{
+		rasterizer_index_buffer_delete(m_index_buffer);
+		m_index_buffer = NONE;
+	}
 }
 
 #endif

@@ -43,7 +43,12 @@ public:
 
 	c_model_animation_graph const *get_graph_for_reading() const
 	{
-		return tag_is_open() ? c_model_animation_graph::get(m_tag_index) : NULL;
+		if (tag_is_open())
+		{
+			return c_model_animation_graph::get(m_tag_index);
+		}
+
+		return NULL;
 	}
 
 	c_model_animation_graph *get_graph() const

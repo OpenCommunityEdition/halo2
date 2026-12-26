@@ -51,7 +51,6 @@
 
 enum
 {
-	k_maximum_runtime_link_iterations = 2000,
 	k_maximum_environment_objects_per_scenario = 2000,
 	MAXIMUM_STRUCTURE_BSPS_PER_SCENARIO = 16
 };
@@ -167,9 +166,6 @@ bool translate_sectors_v2_v3(unsigned long version, tag_field const *old_fields,
 bool translate_environment_object_bsp_refs_v1_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 bool translate_environment_object_nodes_v1_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 bool translate_environment_object_refs_v1_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
-void ai_scenario_attach_structure_bsp(scenario *scenario, short structure_bsp_index, structure_bsp *structure_bsp);
-bool scenario_block_writeable(long scenario_index, tag_block_definition const *definition, bool *block_in_resource);
-void test_link(pathfinding_data *pf_data, long link_index);
 void set_ccw_vertex(long link_index, sector_constructor *sector, long vertex_index);
 #endif
 
@@ -180,8 +176,6 @@ bsp2d_ref const *pathfinding_find_bsp2d_ref(pathfinding_data const *pf_data, lon
 #ifdef TAG_BUILD
 
 /* ---------- globals */
-
-extern bool g_suppress_pathfinding_generation;
 
 long global_num_sectors;
 long global_num_links;
@@ -198,9 +192,6 @@ static bool pathfinding_generation_reject_opposite_sectors = true;
 
 /* ---------- tag definitions */
 
-extern tag_block_definition scenario_scenery_block;
-extern tag_block_definition scenario_machine_block;
-extern tag_block_definition zone_block;
 extern tag_block_definition pathfinding_hints_block;
 extern tag_block_definition user_hint_block;
 

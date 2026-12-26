@@ -443,6 +443,11 @@ public:
 		return data_sizes.contains_uncompressed_data();
 	}
 
+	void contains_pill_offset_data() const
+	{
+		return data_sizes.contains_pill_offset_data();
+	}
+
 	void clear();
 	bool insert_animation_data(dynamic_array const *data, char data_type);
 	bool remove_animation_data(char data_type);
@@ -710,8 +715,8 @@ long find_next_named_block_entry_index(tag_block const *block, string_id label, 
 long find_named_block_entry_index(tag_block const *block, string_id label);
 string_id *find_or_add_named_block_entry(tag_block *block, string_id label);
 bool add_transition_destination(tag_block *block, string_id label, s_animation_transition_destination const *destination);
-bool set_animation_id_in_block(tag_block const *block, long index, short subgraph, short animation_index);
-bool set_animation_entry_in_block(tag_block const *block, long index, string_id name, short subgraph, short animation_index);
+bool set_animation_id_in_block(tag_block const *block, long index, long subgraph, long animation_index);
+bool set_animation_entry_in_block(tag_block const *block, long index, string_id name, long subgraph, long animation_index);
 #endif
 
 /* ---------- globals */

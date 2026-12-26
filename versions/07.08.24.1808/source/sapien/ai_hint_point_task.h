@@ -49,7 +49,7 @@ public:
 		t_hint *hint = get_hint(tool);
 		real_point3d position;
 
-		convert(*t_traits::get_point(hint, m_point_index), &position);
+		convert(&position, *t_traits::get_point(hint, m_point_index));
 		m_move_task->set_position(position);
 		m_move_task->initialize(point);
 	}

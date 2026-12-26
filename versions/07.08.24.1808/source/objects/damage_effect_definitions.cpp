@@ -12,6 +12,10 @@
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 
+/* ---------- constants */
+
+#define THIS_FILE "..\\objects\\damage_effect_definitions.cpp"
+
 /* ---------- structures */
 
 struct s_rumble_frequency_definition_v1

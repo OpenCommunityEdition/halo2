@@ -184,6 +184,11 @@ enum
 	_mouse_button_left = 0,
 	_mouse_button_middle,
 	_mouse_button_right,
+	_mouse_button_4,
+	_mouse_button_5,
+	_mouse_button_6,
+	_mouse_button_7,
+	_mouse_button_8,
 	NUMBER_OF_MOUSE_BUTTONS
 };
 
@@ -236,6 +241,7 @@ struct key_stroke
 {
 	byte modifier_flags;
 	char ascii_code;
+	wchar_t character;
 	short key_code;
 	bool repeating;
 };

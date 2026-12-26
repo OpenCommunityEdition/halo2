@@ -35,8 +35,8 @@ bool structure_builder::divide_geometry_by_subclusters()
 
 	success = success && ::divide_geometry_by_subclusters(&clusters, &connected_triangle_subcluster_indices, connected);
 	SET_FLAG(status_flags, _structure_builder_status_divided_triangles_by_subsection_bit, true);
-	connected->assert_geometry_is_valid();
 	connected->assert_meta_info_is_valid();
+	connected->assert_geometry_is_valid();
 
 	return success;
 }

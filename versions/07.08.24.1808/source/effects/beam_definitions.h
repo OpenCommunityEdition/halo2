@@ -39,7 +39,7 @@ public:
 
 	bool is_valid(void) const
 	{
-		return m_location_index != NONE && m_shader.index != NONE;
+		return get_location_index() != NONE && m_shader.index != NONE;
 	}
 #endif
 

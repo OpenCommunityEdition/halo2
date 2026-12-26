@@ -152,11 +152,11 @@ void random_seed_debug_log_begin(game_options const *options)
 		{
 			char filename[256];
 			char datestring[256];
-			char mapname[8];
+			wchar_t mapname[8];
 
 			system_get_date_and_time(datestring, NUMBEROF(datestring), true);
 			csstrnzcpy(mapname, tag_name_strip_path(options->scenario_path), NUMBEROF(mapname));
-			csnzprintf(filename, NUMBEROF(filename), "rand_%s_%s_m%d.txt", mapname, datestring, options->dump_machine_index);
+			csnzprintf(filename, NUMBEROF(filename), "rand_%S_%s_m%d.txt", mapname, datestring, options->dump_machine_index);
 
 			if (create_report_file_reference(&random_seed_debug_file, filename) && file_create(&random_seed_debug_file))
 			{

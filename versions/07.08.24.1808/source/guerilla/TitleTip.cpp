@@ -38,6 +38,8 @@
 #include "cseries/cseries.h"
 #include "guerilla/TitleTip.h"
 
+#include <math.h>		// for abs of a long
+
 #undef THIS_FILE
 static char THIS_FILE[] = ".\\TitleTip.cpp";
 
@@ -89,7 +91,7 @@ END_MESSAGE_MAP()
 
 BOOL CTitleTip::Create(CWnd * pParentWnd)
 {
-	ASSERT_VALID(pParentWnd);
+	::AfxAssertValidObject(pParentWnd, THIS_FILE, 96);
 
     // Already created?
     if (m_bCreated)
@@ -189,8 +191,7 @@ void CTitleTip::Show(CRect rectTitle, LPCTSTR lpszTitleText, int xoffset /*=0*/,
 		draw_text_rect.UnionRect( transformed_bitmap_rect, draw_text_rect );
 	}
 
-	CSize size;
-	size = draw_text_rect.Size() + CSize( 5, 5 );
+	CSize size( draw_text_rect.Size() + CPoint( 5, 5 ) );
 
     TEXTMETRIC tm;
     dc.GetTextMetrics(&tm);

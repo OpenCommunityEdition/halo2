@@ -104,14 +104,14 @@ tag_field biped_definition_tags_v1[] =
 
 bool convert_biped_definition_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
-	biped_definition_v1 const *old_definition = (biped_definition_v1 const *)old_elements;
-	biped_definition *new_definition = (biped_definition *)new_elements;
-
 	match_assert(THIS_FILE, 237, old_count==new_count);
 	match_vassert(THIS_FILE, 238, old_count==1, "tag_groups can't have more than one instance");
 	match_assert(THIS_FILE, 239, version == 0);
 	match_assert(THIS_FILE, 240, old_element_size == sizeof(struct biped_definition_v1));
 	match_assert(THIS_FILE, 241, new_element_size == sizeof(struct biped_definition));
+
+	biped_definition_v1 const *old_definition = (biped_definition_v1 const *)old_elements;
+	biped_definition *new_definition = (biped_definition *)new_elements;
 
 	csmemcpy(&new_definition->object, &old_definition->object, sizeof(new_definition->object));
 	csmemcpy(&new_definition->unit, &old_definition->unit, sizeof(new_definition->unit));
@@ -147,35 +147,37 @@ bool convert_biped_definition_v1(unsigned long version, tag_field const *old_fie
 		new_definition->object.material_effects = old_definition->biped.material_effects;
 	}
 
-	new_definition->biped.physics.flags.set(s_character_physics_definition::_centered_at_origin_bit, TEST_FLAG(old_definition->biped.flags, _biped_v1_pill_centered_at_origin_bit));
-	new_definition->biped.physics.flags.set(s_character_physics_definition::_shape_spherical_bit, TEST_FLAG(old_definition->biped.flags, _biped_v1_spherical_bit));
-	new_definition->biped.physics.flags.set(s_character_physics_definition::_use_player_physics_bit, TEST_FLAG(old_definition->biped.flags, _biped_v1_uses_player_physics_bit));
-	new_definition->biped.physics.flags.set(s_character_physics_definition::_climb_any_surface_bit, TEST_FLAG(old_definition->biped.flags, _biped_v1_climbs_anything_bit));
-	new_definition->biped.physics.flags.set(s_character_physics_definition::_flying_bit, TEST_FLAG(old_definition->biped.flags, _biped_v1_flying_bit));
-	new_definition->biped.physics.collision_height_standing = old_definition->biped.collision_height_standing;
-	new_definition->biped.physics.collision_height_crouching = old_definition->biped.collision_height_crouching;
-	new_definition->biped.physics.collision_radius = old_definition->biped.collision_radius;
-	new_definition->biped.physics.collision_mass = old_definition->biped.collision_mass;
-	new_definition->biped.physics.collision_global_material_name = old_definition->biped.collision_global_material_name;
-	new_definition->biped.physics.dead_collision_global_material_name = old_definition->biped.dead_collision_global_material_name;
-	new_definition->biped.physics.ground.maximum_slope_angle = old_definition->biped.maximum_slope_angle;
-	new_definition->biped.physics.ground.downhill_falloff_angle = old_definition->biped.downhill_falloff_angle;
-	new_definition->biped.physics.ground.downhill_cutoff_angle = old_definition->biped.downhill_cutoff_angle;
-	new_definition->biped.physics.ground.uphill_falloff_angle = old_definition->biped.uphill_falloff_angle;
-	new_definition->biped.physics.ground.uphill_cutoff_angle = old_definition->biped.uphill_cutoff_angle;
-	new_definition->biped.physics.ground.downhill_velocity_scale = old_definition->biped.downhill_velocity_scale;
-	new_definition->biped.physics.ground.uphill_velocity_scale = old_definition->biped.uphill_velocity_scale;
-	new_definition->biped.physics.flying.flying_bank_amount = old_definition->biped.bank_angle;
-	new_definition->biped.physics.flying.flying_bank_apply_time = old_definition->biped.bank_apply_time;
-	new_definition->biped.physics.flying.flying_bank_decay_time = old_definition->biped.bank_decay_time;
-	new_definition->biped.physics.flying.flying_pitch_amount = old_definition->biped.pitch_ratio;
-	new_definition->biped.physics.flying.flying_velocity = old_definition->biped.maximum_velocity;
-	new_definition->biped.physics.flying.flying_sidestep_velocity = old_definition->biped.maximum_sidestep_velocity;
-	new_definition->biped.physics.flying.flying_acceleration = old_definition->biped.acceleration;
-	new_definition->biped.physics.flying.flying_deceleration = old_definition->biped.deceleration;
-	new_definition->biped.physics.flying.flying_angular_velocity = old_definition->biped.angular_velocity_maximum;
-	new_definition->biped.physics.flying.flying_angular_acceleration = old_definition->biped.angular_acceleration_maximum;
-	new_definition->biped.physics.flying.flying_crouch_velocity_modifier = old_definition->biped.crouch_velocity_modifier;
+	s_character_physics_definition *physics_definition = &new_definition->biped.physics;
+
+	physics_definition->flags.set(s_character_physics_definition::_centered_at_origin_bit, TEST_FLAG(old_definition->biped.flags, _biped_v1_pill_centered_at_origin_bit));
+	physics_definition->flags.set(s_character_physics_definition::_shape_spherical_bit, TEST_FLAG(old_definition->biped.flags, _biped_v1_spherical_bit));
+	physics_definition->flags.set(s_character_physics_definition::_use_player_physics_bit, TEST_FLAG(old_definition->biped.flags, _biped_v1_uses_player_physics_bit));
+	physics_definition->flags.set(s_character_physics_definition::_climb_any_surface_bit, TEST_FLAG(old_definition->biped.flags, _biped_v1_climbs_anything_bit));
+	physics_definition->flags.set(s_character_physics_definition::_flying_bit, TEST_FLAG(old_definition->biped.flags, _biped_v1_flying_bit));
+	physics_definition->collision_height_standing = old_definition->biped.collision_height_standing;
+	physics_definition->collision_height_crouching = old_definition->biped.collision_height_crouching;
+	physics_definition->collision_radius = old_definition->biped.collision_radius;
+	physics_definition->collision_mass = old_definition->biped.collision_mass;
+	physics_definition->collision_global_material_name = old_definition->biped.collision_global_material_name;
+	physics_definition->dead_collision_global_material_name = old_definition->biped.dead_collision_global_material_name;
+	physics_definition->ground.maximum_slope_angle = old_definition->biped.maximum_slope_angle;
+	physics_definition->ground.downhill_falloff_angle = old_definition->biped.downhill_falloff_angle;
+	physics_definition->ground.downhill_cutoff_angle = old_definition->biped.downhill_cutoff_angle;
+	physics_definition->ground.uphill_falloff_angle = old_definition->biped.uphill_falloff_angle;
+	physics_definition->ground.uphill_cutoff_angle = old_definition->biped.uphill_cutoff_angle;
+	physics_definition->ground.downhill_velocity_scale = old_definition->biped.downhill_velocity_scale;
+	physics_definition->ground.uphill_velocity_scale = old_definition->biped.uphill_velocity_scale;
+	physics_definition->flying.flying_bank_amount = old_definition->biped.bank_angle;
+	physics_definition->flying.flying_bank_apply_time = old_definition->biped.bank_apply_time;
+	physics_definition->flying.flying_bank_decay_time = old_definition->biped.bank_decay_time;
+	physics_definition->flying.flying_pitch_amount = old_definition->biped.pitch_ratio;
+	physics_definition->flying.flying_velocity = old_definition->biped.maximum_velocity;
+	physics_definition->flying.flying_sidestep_velocity = old_definition->biped.maximum_sidestep_velocity;
+	physics_definition->flying.flying_acceleration = old_definition->biped.acceleration;
+	physics_definition->flying.flying_deceleration = old_definition->biped.deceleration;
+	physics_definition->flying.flying_angular_velocity = old_definition->biped.angular_velocity_maximum;
+	physics_definition->flying.flying_angular_acceleration = old_definition->biped.angular_acceleration_maximum;
+	physics_definition->flying.flying_crouch_velocity_modifier = old_definition->biped.crouch_velocity_modifier;
 
 	return true;
 }

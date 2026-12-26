@@ -277,7 +277,7 @@ void c_point_light_lightmap_light::internal_direct_radiance_at_point(real_point3
 					matrix4x3_inverse_transform_vector(&light_transform, &cast_direction, &transformed_vector);
 					width = m_geometry.intermediate.frustum.projection.i * 2.0f * (-transformed_vector.i + m_geometry.intermediate.origin_offset) + m_geometry.intermediate.frustum.size.i;
 					height = m_geometry.intermediate.frustum.inverse_aspect * width;
-					irradiance = m_area / (real)(width * height);
+					irradiance = (double)m_area / (width * height); // the cast is a guess: without it the operands are read in another order
 					intensity = cosine * irradiance * get_attenuation(-transformed_vector.i);
 				}
 
@@ -348,8 +348,8 @@ bool c_point_light_lightmap_light::submit_scenario_light(long light_index)
 
 		switch (scenario_light->light.lightmap_type)
 		{
-		default:
-			/* zero leaves it to the definition */
+		case 0:
+			/* leaves it to the definition */
 			break;
 		case _scenario_light_lightmap_type_dynamic:
 			casts_dynamic_direct_light = true;
@@ -725,35 +725,37 @@ void c_surface_lightmap_light::direct_radiance_at_point(real_point3d const *poin
 				|| (global_lightmap_statistics.surface_light_raytest_count += 1.0) == 0.0
 				|| lightmap_test_ray_with_transmission(ray_origin, &ray_info, &hit_info, &tint_color))
 			{
-				continue;
+				/* not lit from there */
 			}
-
-			real_vector3d normalized_direction = cast_direction;
-			real_vector3d inverse_normalized_direction;
-			real distance = normalize3d(&normalized_direction);
-
-			add_vectors3d(&normalized_direction, incident_direction, incident_direction);
-			visible_sample_count++;
-			if (distance != 0.0f)
+			else
 			{
-				real cosine;
-				real light_cosine;
-				real scale;
-				real_linear_rgb_color light_tint_color;
-				real_rgb_radiance sample_radiance;
+				real_vector3d normalized_direction = cast_direction;
+				real_vector3d inverse_normalized_direction;
+				real distance = normalize3d(&normalized_direction);
 
-				negate_vector3d(&normalized_direction, &inverse_normalized_direction);
-				cosine = PIN(dot_product3d(&normalized_direction, normal), 0.0f, 1.0f);
-				light_cosine = PIN(dot_product3d(&inverse_normalized_direction, &light_normal), 0.0f, 1.0f);
-				scale = get_attenuation(distance) * m_area * (cosine * light_cosine) / (_pi * distance * distance);
-				get_color(&light_texcoord, &light_tint_color);
-				sample_radiance.red = m_radiance * scale * tint_color.red;
-				sample_radiance.green = m_radiance * scale * tint_color.green;
-				sample_radiance.blue = m_radiance * scale * tint_color.blue;
-				tint_radiance(&light_tint_color, &sample_radiance);
-				radiance->red += sample_radiance.red * inverse_sample_count;
-				radiance->green += sample_radiance.green * inverse_sample_count;
-				radiance->blue += sample_radiance.blue * inverse_sample_count;
+				add_vectors3d(&normalized_direction, incident_direction, incident_direction);
+				visible_sample_count++;
+				if (distance != 0.0f)
+				{
+					real cosine;
+					real light_cosine;
+					real scale;
+					real_linear_rgb_color light_tint_color;
+					real_rgb_radiance sample_radiance;
+
+					negate_vector3d(&normalized_direction, &inverse_normalized_direction);
+					cosine = PIN(dot_product3d(&normalized_direction, normal), 0.0f, 1.0f);
+					light_cosine = PIN(dot_product3d(&inverse_normalized_direction, &light_normal), 0.0f, 1.0f);
+					scale = get_attenuation(distance) * m_area * (cosine * light_cosine) / (_pi * distance * distance);
+					get_color(&light_texcoord, &light_tint_color);
+					sample_radiance.red = m_radiance * scale * tint_color.red;
+					sample_radiance.green = m_radiance * scale * tint_color.green;
+					sample_radiance.blue = m_radiance * scale * tint_color.blue;
+					tint_radiance(&light_tint_color, &sample_radiance);
+					radiance->red += sample_radiance.red * inverse_sample_count;
+					radiance->green += sample_radiance.green * inverse_sample_count;
+					radiance->blue += sample_radiance.blue * inverse_sample_count;
+				}
 			}
 		}
 	}
@@ -916,7 +918,7 @@ bool c_surface_lightmap_light::end_glowing_material()
 	}
 
 	m_radiance = get_radiance_per_emissive_power() * m_emissive_power;
-	m_power = m_radiance * 1 * m_area;
+	m_power = 1.0f * m_radiance * m_area;
 
 	if (false)
 	{
@@ -1133,7 +1135,7 @@ void c_giant_quad_lightmap_light::add_to_error_report(long light_index, real pow
 	}
 }
 
-void c_giant_quad_lightmap_light::print_relevance() const
+void c_giant_quad_lightmap_light::print_relevance()
 {
 	wprintf(c_string_resource(3845).c_str());
 	for (long v_index = 0; v_index < m_v_sample_count; v_index++)
@@ -1147,7 +1149,7 @@ void c_giant_quad_lightmap_light::print_relevance() const
 	wprintf(c_string_resource(3845).c_str());
 }
 
-bool c_giant_quad_lightmap_light::test_sky_relevance(long u_index, long v_index) const
+bool c_giant_quad_lightmap_light::test_sky_relevance(long u_index, long v_index)
 {
 	match_assert(THIS_FILE, 1510, u_index>=0 && u_index<m_u_sample_count);
 	match_assert(THIS_FILE, 1511, v_index>=0 && v_index<m_v_sample_count);
@@ -1388,28 +1390,33 @@ void c_sun_lightmap_light::direct_radiance_at_point(real_point3d const *point, r
 			lightmap_ray_new(point, &jittered_negated_sun_direction, true, false, &ray_info);
 			if (dot_product3d(&jittered_negated_sun_direction, geometric_normal) < 0.0f)
 			{
-				continue;
+				/* not lit from there */
 			}
-
-			if (0.0 != (global_lightmap_statistics.sun_raytest_count += 1.0) && lightmap_test_ray_with_transmission(ray_origin, &ray_info, &hit_info, &tint_color))
+			else
 			{
-				if (hit_info.type != _nu_grid_hit_type_sky)
+				global_lightmap_statistics.sun_raytest_count += 1.0;
+				if (global_lightmap_statistics.sun_raytest_count && lightmap_test_ray_with_transmission(ray_origin, &ray_info, &hit_info, &tint_color))
 				{
-					continue;
+					if (hit_info.type != _nu_grid_hit_type_sky)
+					{
+						/* not lit from there */
+					}
+					else
+					{
+						real_vector3d normalized_direction = jittered_negated_sun_direction;
+						real cosine;
+						real scale;
+
+						normalize3d(&normalized_direction);
+						cosine = PIN(dot_product3d(&jittered_negated_sun_direction, normal), 0.0f, 1.0f);
+						scale = cosine / m_area;
+						add_vectors3d(&jittered_negated_sun_direction, incident_direction, incident_direction);
+						visible_sample_count++;
+						radiance->red += inverse_sample_count * m_power * scale * m_photon_power.red * tint_color.red;
+						radiance->green += inverse_sample_count * m_power * scale * m_photon_power.green * tint_color.green;
+						radiance->blue += inverse_sample_count * m_power * scale * m_photon_power.blue * tint_color.blue;
+					}
 				}
-
-				real_vector3d normalized_direction = jittered_negated_sun_direction;
-				real cosine;
-				real scale;
-
-				normalize3d(&normalized_direction);
-				cosine = PIN(dot_product3d(&jittered_negated_sun_direction, normal), 0.0f, 1.0f);
-				scale = cosine / m_area;
-				add_vectors3d(&jittered_negated_sun_direction, incident_direction, incident_direction);
-				visible_sample_count++;
-				radiance->red += inverse_sample_count * m_power * scale * m_photon_power.red * tint_color.red;
-				radiance->green += inverse_sample_count * m_power * scale * m_photon_power.green * tint_color.green;
-				radiance->blue += inverse_sample_count * m_power * scale * m_photon_power.blue * tint_color.blue;
 			}
 		}
 	}
@@ -1470,7 +1477,6 @@ void c_lightmap_light_glowing_surface_builder::build_lights(bool checkerboard)
 {
 	long triangle_count = m_triangles.size();
 	long vertex_count = m_vertices.size();
-	std::vector<s_lightmap_light_triangle, c_lightmap_allocator<s_lightmap_light_triangle> > const &triangles = m_triangles;
 	std::vector<bool, c_lightmap_allocator<bool> > visited_triangles(triangle_count, false);
 
 	while (true)
@@ -1478,7 +1484,6 @@ void c_lightmap_light_glowing_surface_builder::build_lights(bool checkerboard)
 		std::vector<bool, c_lightmap_allocator<bool> > touched_vertices(vertex_count, false);
 		std::vector<long, c_lightmap_allocator<long> > material_triangles;
 		long start_triangle_index;
-		bool found_triangle;
 
 		for (start_triangle_index = 0; start_triangle_index < triangle_count; start_triangle_index++)
 		{
@@ -1499,10 +1504,12 @@ void c_lightmap_light_glowing_surface_builder::build_lights(bool checkerboard)
 		touched_vertices[m_triangles[start_triangle_index].vertex_indices[1]] = true;
 		touched_vertices[m_triangles[start_triangle_index].vertex_indices[2]] = true;
 
-		do
+		while (true)
 		{
-			found_triangle = false;
-			for (long triangle_index = 0; triangle_index < triangle_count; triangle_index++)
+			long triangle_index;
+			bool found_triangle = false;
+
+			for (triangle_index = 0; triangle_index < triangle_count; triangle_index++)
 			{
 				if (!visited_triangles[triangle_index])
 				{
@@ -1514,20 +1521,26 @@ void c_lightmap_light_glowing_surface_builder::build_lights(bool checkerboard)
 						touched_vertices[triangle->vertex_indices[1]] = true;
 						touched_vertices[triangle->vertex_indices[2]] = true;
 						material_triangles.push_back(triangle_index);
-						visited_triangles[triangle_index] = found_triangle = true;
+						visited_triangles[triangle_index] = true;
+						found_triangle = true;
 					}
 				}
 			}
+
+			if (!found_triangle)
+			{
+				break;
+			}
 		}
-		while (found_triangle);
 
 		c_surface_lightmap_light *light = match_new(THIS_FILE, 2035, c_surface_lightmap_light);
-		long light_triangle_count = material_triangles.size();
+		long vertex_index;
 		long light_triangle_num;
+		long light_triangle_count = material_triangles.size();
 
 		light->m_checkerboard = checkerboard;
 		light->begin_glowing_material(m_emissive_map_index, m_emissive_power, &m_color, m_half_life);
-		for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
+		for (vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 		{
 			if (touched_vertices[vertex_index])
 			{
@@ -1538,7 +1551,7 @@ void c_lightmap_light_glowing_surface_builder::build_lights(bool checkerboard)
 		{
 			long triangle_index = material_triangles[light_triangle_num];
 
-			light->add_triangle(NONE, triangles[triangle_index].vertex_indices[0], triangles[triangle_index].vertex_indices[1], triangles[triangle_index].vertex_indices[2]);
+			light->add_triangle(NONE, m_triangles[triangle_index].vertex_indices[0], m_triangles[triangle_index].vertex_indices[1], m_triangles[triangle_index].vertex_indices[2]);
 		}
 
 		if (light->end_glowing_material())
@@ -1556,11 +1569,11 @@ void c_lightmap_light_glowing_surface_builder::build_lights(bool checkerboard)
 static real photon_quad_from_vector(long sky_region_index, real_vector3d const *direction, real_point3d *quad)
 {
 	c_lightmap_geometry *geometry = global_lightmap_control.world_proxy->m_structure_proxy->m_parameterized_geometry->m_intermediate_geometry;
+	real_matrix3x3 basis;
 	real_rectangle3d basis_level_bounds = *global_null_rectangle3d;
 	real area = 0.0f;
 	long sky_triangle_count = 0;
 	long triangle_count = geometry->m_triangles.size();
-	real_matrix3x3 basis;
 
 	csmemset(quad, 0, 4 * sizeof(real_point3d));
 	compute_basis_from_normal(direction, &basis);
@@ -1585,6 +1598,7 @@ static real photon_quad_from_vector(long sky_region_index, real_vector3d const *
 	if (sky_triangle_count > 0)
 	{
 		real_point3d basis_relative_quad_corners[4];
+		long corner;
 		real_vector3d edge_top;
 		real_vector3d edge_left;
 		real_vector3d cross;
@@ -1596,7 +1610,7 @@ static real photon_quad_from_vector(long sky_region_index, real_vector3d const *
 		set_real_point3d(&basis_relative_quad_corners[1], basis_level_bounds.x0, basis_level_bounds.y1, basis_level_bounds.z0 - 0.5f);
 		set_real_point3d(&basis_relative_quad_corners[2], basis_level_bounds.x1, basis_level_bounds.y0, basis_level_bounds.z0 - 0.5f);
 		set_real_point3d(&basis_relative_quad_corners[3], basis_level_bounds.x1, basis_level_bounds.y1, basis_level_bounds.z0 - 0.5f);
-		for (long corner = 0; corner < 4; corner++)
+		for (corner = 0; corner < 4; corner++)
 		{
 			matrix3x3_transform_vector(&basis, (real_vector3d const *)&basis_relative_quad_corners[corner], (real_vector3d *)&quad[corner]);
 		}

@@ -93,7 +93,7 @@ enum
 enum
 {
 	_render_section_valid_shadow_manifold_bit = 0,
-	_render_section_invalid_shadow_manifold_bit,
+	_render_section_closed_shadow_manifold_bit,
 	_render_section_open_edges_bit,
 	_render_section_open_shadow_manifold_bit
 };
@@ -354,7 +354,7 @@ struct render_dsq_vertex
 {
 	long connected_point_index;
 	long plane_designator; /* TRIANGLE_PLANE_DESIGNATOR */
-	long unknown_8;
+	long section_point_index;
 };
 
 struct render_dsq_triangle
@@ -365,7 +365,7 @@ struct render_dsq_triangle
 struct render_dsq_silhouette_quad
 {
 	long vertex_indices[4];
-	long unknown_10;
+	bool carmack;           /* the name is a guess; these quads come first */
 };
 
 struct render_dsq_info
@@ -377,7 +377,7 @@ struct render_dsq_info
 	array_template<long> dsq_strip_indices;
 	array_template<render_dsq_silhouette_quad> dsq_silhouette_quads;
 	array_template<long> dsq_silhouette_indices;
-	long unknown_4c;
+	long dsq_strip_triangle_count;  /* the name is a guess */
 	long carmack_silhouette_quad_count;
 };
 
@@ -419,7 +419,8 @@ struct render_section_unknown4c
 struct render_transparent_plane
 {
 	short section_index;
-	short part_designator;
+	short unknown : 1;
+	short part_index : 15;
 	real_plane3d plane;
 };
 
@@ -664,14 +665,23 @@ private:
 	void report_invalid_shadow_manifolds();
 	void clean_region_adjacencies();
 	void skip_shared_edge_groups();         /* the name is a guess */
+	/* The names of these four are guesses: no one calls them but the second the third. */
+	long add_shared_edge_groups(long section_index, long region_adjacency_index, long shared_edge_section_set_index, long section_reference_index);
+	void build_shared_edge_groups();
+	void split_shared_edge_group_by_subcluster(array_template<render_shared_edge_group> *shared_edge_groups, long shared_edge_group_index, long triangle_reference_index, array_template<render_shared_edge> const *shared_edges, array_template<render_shared_edge_reference> *out_shared_edge_references);
+	void merge_open_edge_groups();
+
 	void merge_section_geometry();
 	void remap_everything();
 	void build_points();
 	void build_rigid_plane_groups();
 	void build_dsq_info();
+	void build_section_dsq_vertices(long section_index);                    /* the name is a guess */
+	void build_section_dsq_strip_and_silhouette_quads(long section_index);  /* the name is a guess */
 	void build_strip_segments_and_subclusters();
 	void build_section_strip_segments_and_assign_to_subclusters(long section_index);
 	void build_section_strip_segment_references(long section_index);
+	void build_section_subcluster_boundaries(long section_index);
 	bool build_subparts(real maximum_subpart_size);
 	bool build_part_subparts(long section_index, long part_index, real maximum_subpart_size);
 	static long get_triangle_rigid_node_index(render_section const *section, render_part const *part, long triangle_index);
@@ -690,7 +700,11 @@ private:
 	long get_section_index_from_connected_permutation(connected_permutation const *permutation, long LOD_index) const;
 	long find_first_triangle_reference_index_by_section(array_template<render_triangle_reference> const *triangle_references, long section_index, bool assert_if_duplicate) const;
 	long get_part_type_from_connected_material_flags(unsigned long connected_material_flags) const;
+	void get_strip_triangle_connected_point_indices(render_section const *section, render_triangle const *triangle, long *out_connected_point_indices) const;       /* the name is a guess */
+	render_vertex const *get_vertex_const(render_section const *section, render_part const *part, long vertex_index, bool part_relative) const;
 	render_triangle const *get_triangle_const(render_section const *section, render_part const *part, long triangle_index, bool part_relative) const;
+	long get_strip_index_const(render_section const *section, render_part const *part, long index, bool part_relative) const;
+	long get_strip_triangle_designator_const(render_section const *section, render_part const *part, long index, bool part_relative) const;
 	render_triangle const *get_triangle_from_triangle_reference_const(render_triangle_reference const *triangle_reference);
 	bool connected_geometry_valid_for_tag(unsigned long tag_group) const;
 	bool valid_for_tag(unsigned long tag_group);
@@ -700,7 +714,11 @@ private:
 	void tag_set_word(word *dest, long value, long range) const;
 	void tag_set_short(short *dest, long value, long range) const;
 	void tag_set_long(long *dest, long value, long range, bool allow_none) const;
+	void tag_set_designator(long *dest, long value, long secondary_index_bits, bool has_flag, long primary_index_range, long secondary_index_range, bool allow_none) const;
 	void print_section_diagnostics() const;
+	void report_edges_without_manifold_edge(long report_index) const;
+	void report_section_manifold_edges(long report_index, long coplanar_report_index, long section_index) const;
+	static bool compare_parts_by_type_and_vertex_info_and_connected_material(render_part const *part1, render_part const *part2, void const *data);
 	static bool compare_parts_by_type_and_connected_material(render_part const *part1, render_part const *part2, void const *data);
 	static bool compare_connected_triangle_indices_by_material(long const *index1, long const *index2, void const *data);
 	static bool compare_long_indices(long const *index1, long const *index2, void const *data);
@@ -714,6 +732,7 @@ private:
 	static bool compare_shared_edge_references_by_subcluster_and_index(render_shared_edge_reference const *shared_edge_reference1, render_shared_edge_reference const *shared_edge_reference2, void const *data);
 	static bool compare_points_by_opaque_flag_and_node_and_nodes_per_point_and_first_vertex(render_point const *point1, render_point const *point2, void const *data);
 	static bool compare_points_by_opaque_flag_and_first_vertex(render_point const *point1, render_point const *point2, void const *data);
+	static bool compare_dsq_silhouette_quads_by_carmack_flag(render_dsq_silhouette_quad const *silhouette_quad1, render_dsq_silhouette_quad const *silhouette_quad2, void const *data);
 	static bool compare_explicit_edges_by_subcluster(render_explicit_edge const *explicit_edge1, render_explicit_edge const *explicit_edge2, void const *data);
 	static bool compare_compound_nodes_by_priority_and_influences(render_compound_node const *compound_node1, render_compound_node const *compound_node2, void const *data);
 	static bool compare_compound_node_influences_by_node_index(render_compound_node_influence const *compound_node_influence1, render_compound_node_influence const *compound_node_influence2, void const *data);
@@ -775,7 +794,9 @@ inline bool render_geometry::section_pair_test_flag(array_template<unsigned long
 	long lower_section_index = MIN(section_index1, section_index2);
 	long upper_section_index = MAX(section_index1, section_index2);
 
-	return bitvector->bit_vector_test_flag(upper_section_index * (upper_section_index - 1) / 2 + lower_section_index);
+	long section_pair_index = upper_section_index * (upper_section_index - 1) / 2 + lower_section_index;
+
+	return bitvector->bit_vector_test_flag(section_pair_index);
 }
 
 #endif // __RENDER_GEOMETRY_H__

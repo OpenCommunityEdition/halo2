@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "tag_files/tag_groups.h"
 #include "guerilla/edit_grid_tag_info.h"
@@ -12,10 +13,13 @@
 #include "guerilla/tag_template_information.h"
 #include <boost/scoped_ptr.hpp>
 
+#undef THIS_FILE
+#define THIS_FILE ".\\edit_grid_ui_state.cpp"
+
 /* ---------- constants */
 
-#define TAG_UI_STATE_NODE "TAG_UI_STATE"
-#define TAG_PATH_NODE "TAG_PATH"
+#define TAG_UI_STATE_NODE L"TAG_UI_STATE"
+#define TAG_PATH_NODE L"TAG_PATH"
 
 /* ---------- types */
 
@@ -55,22 +59,27 @@ public:
 
 	virtual void* get_cell_data(long row, long column, field_address_type address_type) const
 	{
-		const edit_grid_tag_info* grid_info = get_grid_info();
-		field_information* field_info = get_field_info(row);
-		void* base_address = grid_info->get_base_address(column);
-
-		return field_info->fixup_address(base_address, address_type);
+		return get_field_address(get_grid_info()->get_base_address(column), get_field_info(row), column, address_type);
 	}
 
 protected:
 	virtual const edit_grid_tag_info* get_grid_info() const = 0;
 	virtual edit_grid_tag_info* get_grid_info() = 0;
+
+private:
+	void* get_field_address(void* base_address, field_information* field_info, long column, field_address_type address_type) const
+	{
+		return field_info->fixup_address(base_address, address_type);
+	}
 };
 
 class block_edit_grid_ui_state_impl : public edit_grid_ui_state_base<edit_grid_ui_state>
 {
 public:
-	block_edit_grid_ui_state_impl(const boost::shared_ptr<tag_block_path>& block_path);
+	block_edit_grid_ui_state_impl(const boost::shared_ptr<tag_block_path>& block_path) :
+		m_grid_info(create_block_grid_info(block_path))
+	{
+	}
 
 protected:
 	virtual edit_grid_tag_info* get_grid_info()
@@ -92,12 +101,16 @@ class tag_edit_grid_ui_state_base : public edit_grid_ui_state_base<tag_edit_grid
 public:
 	virtual long get_tag_count() const
 	{
-		return get_grid_info()->get_column_count();
+		long tag_count = get_grid_info()->get_column_count();
+
+		return tag_count;
 	}
 
 	virtual bool open_tag(const wchar_t* path)
 	{
-		return get_grid_info()->open_tag(path);
+		bool success = get_grid_info()->open_tag(path);
+
+		return success;
 	}
 
 	virtual bool save_tag(long column)
@@ -122,7 +135,7 @@ public:
 			CString tag_name;
 
 			(*tag_path_iter)[TAG_PATH_NODE] >> tag_name;
-			open_tag(tag_name);
+			open_tag(c_string_converter(tag_name).get_wide());
 		}
 	}
 
@@ -154,7 +167,10 @@ protected:
 class c_tag_edit_grid_ui_state_impl : public tag_edit_grid_ui_state_base
 {
 public:
-	c_tag_edit_grid_ui_state_impl(const s_tag_grid_definition* definition);
+	c_tag_edit_grid_ui_state_impl(const s_tag_grid_definition* definition) :
+		m_grid_info(create_tag_grid_info(definition))
+	{
+	}
 
 	virtual void set_template_block_offset(__int64 block_offset)
 	{
@@ -178,7 +194,10 @@ private:
 class c_tag_with_template_edit_grid_ui_state_impl : public tag_edit_grid_ui_state_base
 {
 public:
-	c_tag_with_template_edit_grid_ui_state_impl(const s_tag_grid_definition* definition, boost::shared_ptr<c_tag_template_interface> template_interface);
+	c_tag_with_template_edit_grid_ui_state_impl(const s_tag_grid_definition* definition, boost::shared_ptr<c_tag_template_interface> template_interface) :
+		m_grid_info(create_tag_with_template_grid_info(definition, template_interface))
+	{
+	}
 
 	virtual void set_template_block_offset(__int64 block_offset)
 	{
@@ -202,32 +221,17 @@ private:
 
 /* ---------- code */
 
-block_edit_grid_ui_state_impl::block_edit_grid_ui_state_impl(const boost::shared_ptr<tag_block_path>& block_path) :
-	m_grid_info(create_block_grid_info(block_path))
-{
-}
-
-edit_grid_ui_state* create_block_ui_state(const boost::shared_ptr<tag_block_path>& block_path)
-{
-	return new block_edit_grid_ui_state_impl(block_path);
-}
-
-c_tag_edit_grid_ui_state_impl::c_tag_edit_grid_ui_state_impl(const s_tag_grid_definition* definition) :
-	m_grid_info(create_tag_grid_info(definition))
-{
-}
-
 tag_edit_grid_ui_state* create_tag_ui_state(const s_tag_grid_definition* definition)
 {
-	return new c_tag_edit_grid_ui_state_impl(definition);
-}
-
-c_tag_with_template_edit_grid_ui_state_impl::c_tag_with_template_edit_grid_ui_state_impl(const s_tag_grid_definition* definition, boost::shared_ptr<c_tag_template_interface> template_interface) :
-	m_grid_info(create_tag_with_template_grid_info(definition, template_interface))
-{
+	return match_debug_new(239) c_tag_edit_grid_ui_state_impl(definition);
 }
 
 tag_edit_grid_ui_state* create_tag_with_template_ui_state(const s_tag_grid_definition* definition, boost::shared_ptr<c_tag_template_interface> template_interface)
 {
-	return new c_tag_with_template_edit_grid_ui_state_impl(definition, template_interface);
+	return match_debug_new(246) c_tag_with_template_edit_grid_ui_state_impl(definition, template_interface);
+}
+
+edit_grid_ui_state* create_block_ui_state(const boost::shared_ptr<tag_block_path>& block_path)
+{
+	return match_debug_new(251) block_edit_grid_ui_state_impl(block_path);
 }

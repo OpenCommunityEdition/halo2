@@ -32,7 +32,8 @@
 /* The texts are those of 2004: h2alang.dll, which has them now, is not at hand. */
 enum
 {
-	_string_camera_point_none_selected = 5006, /* "<none selected>" */
+	_string_edit_selected_camera_point = 5005, /* "edit selected camera point" */
+	_string_camera_point_none_selected, /* "<none selected>" */
 	_string_camera_point_editing, /* "|n|nEditing camera point: %s|n" */
 	_string_camera_point_relative_to, /* "Relative to: %s" */
 	_string_camera_point_set, /* "camera point \"%s\" set!" */
@@ -54,7 +55,7 @@ extern tag_block_definition scenario_cutscene_camera_point_block;
 
 static char const *camera_point_editing_flags_strings[NUMBER_OF_CAMERA_POINT_EDITING_FLAGS] =
 {
-	"edit selected camera point"
+	MAKEINTRESOURCEA(_string_edit_selected_camera_point)
 };
 
 flags_definition camera_point_editing_flags_definition = { NUMBER_OF_CAMERA_POINT_EDITING_FLAGS, camera_point_editing_flags_strings };

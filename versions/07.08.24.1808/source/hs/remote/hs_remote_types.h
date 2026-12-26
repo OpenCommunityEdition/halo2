@@ -52,6 +52,29 @@ struct s_hs_remote_string
 	char const *initial_value;
 };
 
+struct s_remote_real_bounds : public s_hs_remote_real_bounds
+{
+	s_remote_real_bounds(real lower, real upper, long step_count, real initial_value, long page_size)
+	{
+		this->initial_value = initial_value;
+		this->lower = lower;
+		this->upper = upper;
+		this->step_count = step_count;
+		this->page_size = page_size;
+	}
+};
+
+struct s_remote_long_bounds : public s_hs_remote_long_bounds
+{
+	s_remote_long_bounds(long lower, long upper, long initial_value, long page_size)
+	{
+		this->initial_value = initial_value;
+		this->lower = lower;
+		this->upper = upper;
+		this->page_size = page_size;
+	}
+};
+
 /* A field with its value. Halo 2 Vista has the name of the class; those of its members and of most methods are guesses. */
 class c_hs_remote_type_value : public c_hs_remote_type_base
 {
@@ -383,6 +406,16 @@ public:
 	virtual long get_control_count() = 0;
 	virtual long get_control_type(long control_index) = 0;
 	virtual c_hs_remote_command_field *get_control_field(long control_index) = 0;
+};
+
+/* for std::for_each: deletes what the pointers of a list point to. One type serves the lists of the three mixing boards; its name is a guess. */
+struct s_hs_remote_delete_pointer
+{
+	template<typename t_type>
+	void operator()(t_type *pointer) const
+	{
+		delete pointer;
+	}
 };
 
 #endif // __HS_REMOTE_TYPES_H__

@@ -200,7 +200,9 @@ static bool sound_permutation_postprocess(long tag_index, void *element, bool fo
 			permutation->gain = 1.0f;
 		}
 	}
-	else if (permutation->samples.address
+
+	if (for_editing
+		&& permutation->samples.offset_from_base_address != NONE
 		&& permutation->samples.size
 		&& permutation->compression != _sound_compression_xbox_adpcm
 		&& permutation->compression != _sound_compression_ima_adpcm)
@@ -237,6 +239,7 @@ static bool sound_pitch_range_postprocess(long tag_index, void *element, bool fo
 void sound_pitch_range_fix_for_linked_permutations(sound_definition_v1 *sound, short pitch_range_index)
 {
 	sound_pitch_range_v1 *range = TAG_BLOCK_GET_ELEMENT(&sound->pitch_ranges, pitch_range_index, sound_pitch_range_v1);
+	short permutation_index;
 
 	if (range->actual_permutation_count == 0)
 	{
@@ -244,9 +247,11 @@ void sound_pitch_range_fix_for_linked_permutations(sound_definition_v1 *sound, s
 		{
 			range->actual_permutation_count = range->permutations.count != 0;
 
-			for (short permutation_index = 0; permutation_index < range->permutations.count - 1; permutation_index++)
+			for (permutation_index = 0; permutation_index < range->permutations.count - 1; permutation_index++)
 			{
-				TAG_BLOCK_GET_ELEMENT(&range->permutations, permutation_index, sound_permutation_v1)->next_permutation_index = permutation_index + 1;
+				sound_permutation_v1 *permutation = TAG_BLOCK_GET_ELEMENT(&range->permutations, permutation_index, sound_permutation_v1);
+
+				permutation->next_permutation_index = permutation_index + 1;
 			}
 
 			if (range->permutations.count)
@@ -258,9 +263,11 @@ void sound_pitch_range_fix_for_linked_permutations(sound_definition_v1 *sound, s
 		{
 			range->actual_permutation_count = (short)range->permutations.count;
 
-			for (short permutation_index = 0; permutation_index < range->permutations.count; permutation_index++)
+			for (permutation_index = 0; permutation_index < range->permutations.count; permutation_index++)
 			{
-				TAG_BLOCK_GET_ELEMENT(&range->permutations, permutation_index, sound_permutation_v1)->next_permutation_index = NONE;
+				sound_permutation_v1 *permutation = TAG_BLOCK_GET_ELEMENT(&range->permutations, permutation_index, sound_permutation_v1);
+
+				permutation->next_permutation_index = NONE;
 			}
 		}
 	}
@@ -284,35 +291,39 @@ bool convert_sound_permutation_v1(sound_definition *new_sound, sound_pitch_range
 
 		linked_permutation_index = linked_permutation->next_permutation_index;
 
-		if (linked_permutation->samples.address)
+		if (linked_permutation->samples.offset_from_base_address != NONE)
 		{
 			long old_size = raw_info->samples.size;
 
-			if (!tag_data_resize(&raw_info->samples, old_size + linked_permutation->samples.size))
+			if (tag_data_resize(&raw_info->samples, raw_info->samples.size + linked_permutation->samples.size))
+			{
+				csmemcpy(TAG_DATA_GET_POINTER(&raw_info->samples, old_size, linked_permutation->samples.size, void), tag_data_get_address(&linked_permutation->samples), linked_permutation->samples.size);
+			}
+			else
 			{
 				success = false;
 				break;
 			}
-
-			csmemcpy(TAG_DATA_GET_POINTER(&raw_info->samples, old_size, linked_permutation->samples.size, void), linked_permutation->samples.address, linked_permutation->samples.size);
 		}
 		else
 		{
 			long chunk_index = tag_block_add_element(&new_permutation->chunks);
 
-			if (chunk_index == NONE)
+			if (chunk_index != NONE)
+			{
+				s_sound_permutation_chunk *chunk = sound_permutation_get_chunk(new_permutation, chunk_index);
+
+				chunk->cache_block_index = NONE;
+				chunk->file_offset = linked_permutation->samples.stream_position;
+				chunk->set_sample_size(linked_permutation->samples.size);
+				chunk->set_flags(0);
+				raw_info->samples.size += chunk->get_sample_size();
+			}
+			else
 			{
 				success = false;
 				break;
 			}
-
-			s_sound_permutation_chunk *chunk = sound_permutation_get_chunk(new_permutation, chunk_index);
-
-			chunk->cache_block_index = NONE;
-			chunk->file_offset = linked_permutation->samples.stream_position;
-			chunk->set_sample_size(linked_permutation->samples.size);
-			chunk->clear_flags();
-			raw_info->samples.size += chunk->get_sample_size();
 		}
 	}
 
@@ -339,6 +350,8 @@ bool convert_sound_permutation_v1(sound_definition *new_sound, sound_pitch_range
 
 bool convert_sound_pitch_range_v1(sound_definition *new_sound, sound_pitch_range_v1 *old_pitch_range, s_sound_pitch_range *new_pitch_range)
 {
+	bool success = true;
+
 	new_pitch_range->name = string_id_new(old_pitch_range->name);
 	new_pitch_range->natural_pitch = (short)old_pitch_range->natural_pitch;
 	new_pitch_range->bend.lower_bound = (short)old_pitch_range->bend_lower_bound;
@@ -346,15 +359,22 @@ bool convert_sound_pitch_range_v1(sound_definition *new_sound, sound_pitch_range
 
 	for (long permutation_index = 0; permutation_index < old_pitch_range->actual_permutation_count; permutation_index++)
 	{
-		if (tag_block_add_element(&new_pitch_range->permutations) != permutation_index)
-		{
-			return false;
-		}
+		long new_permutation_index = tag_block_add_element(&new_pitch_range->permutations);
 
-		convert_sound_permutation_v1(new_sound, old_pitch_range, (short)permutation_index, sound_pitch_range_get_permutation(new_pitch_range, permutation_index));
+		if (new_permutation_index == permutation_index)
+		{
+			s_sound_permutation *new_permutation = sound_pitch_range_get_permutation(new_pitch_range, permutation_index);
+
+			convert_sound_permutation_v1(new_sound, old_pitch_range, (short)permutation_index, new_permutation);
+		}
+		else
+		{
+			success = false;
+			break;
+		}
 	}
 
-	return true;
+	return success;
 }
 
 static bool convert_sound_definition_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
@@ -384,8 +404,8 @@ static bool convert_sound_definition_v1(unsigned long version, tag_field const *
 		return false;
 	}
 
-	sound_definition_v1 *old_sound = (sound_definition_v1 *)old_elements;
 	sound_definition *new_sound = (sound_definition *)new_elements;
+	sound_definition_v1 *old_sound = (sound_definition_v1 *)old_elements;
 
 	new_sound->flags = old_sound->flags;
 	new_sound->class_index = (char)old_sound->class_index;
@@ -416,17 +436,16 @@ static bool convert_sound_definition_v1(unsigned long version, tag_field const *
 
 	for (long pitch_range_index = 0; pitch_range_index < old_sound->pitch_ranges.count; pitch_range_index++)
 	{
-		if (tag_block_add_element(&new_sound->pitch_ranges) != pitch_range_index)
+		if (tag_block_add_element(&new_sound->pitch_ranges) == pitch_range_index)
+		{
+			sound_pitch_range_fix_for_linked_permutations(old_sound, (short)pitch_range_index);
+			convert_sound_pitch_range_v1(new_sound, TAG_BLOCK_GET_ELEMENT(&old_sound->pitch_ranges, pitch_range_index, sound_pitch_range_v1), sound_definition_get_pitch_range(new_sound, pitch_range_index));
+		}
+		else
 		{
 			success = false;
 			break;
 		}
-
-		sound_pitch_range_fix_for_linked_permutations(old_sound, (short)pitch_range_index);
-
-		s_sound_pitch_range *new_pitch_range = sound_definition_get_pitch_range(new_sound, pitch_range_index);
-
-		convert_sound_pitch_range_v1(new_sound, TAG_BLOCK_GET_ELEMENT(&old_sound->pitch_ranges, pitch_range_index, sound_pitch_range_v1), new_pitch_range);
 	}
 
 	if (success)
@@ -434,7 +453,7 @@ static bool convert_sound_definition_v1(unsigned long version, tag_field const *
 		tag_block_delete_all_elements(&old_sound->pitch_ranges);
 	}
 
-	convert_gain_and_pitch_fields(new_fields, new_sound, sizeof(sound_definition));
+	convert_gain_and_pitch_fields(new_fields, new_elements, new_element_size);
 
 	return success;
 }

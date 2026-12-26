@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "architect/h2alang/h2alang.h"
 #include "cache/cache_files.h"
 #include "cseries/cseries_errors.h"
 #include "effects/effect_definitions.h"
@@ -17,6 +18,10 @@
 #include "units/biped_definitions.h"
 #include "units/biped_definitions_v1.h"
 #include "units/bipeds.h"
+
+/* ---------- constants */
+
+#define THIS_FILE "..\\units\\biped_definitions.cpp"
 
 #ifdef TAG_BUILD
 
@@ -40,7 +45,7 @@ struct s_biped_lock_on_data
 
 /* ---------- prototypes */
 
-static char *format_biped_contact_point(long tag_index, tag_block *block, long contact_point_index, char *string, long string_size);
+static wchar_t *format_biped_contact_point(long tag_index, tag_block *block, long contact_point_index, wchar_t *string, long string_size);
 static bool biped_postprocess(long tag_index, bool for_editing);
 
 /* ---------- globals */
@@ -162,27 +167,27 @@ GLOBAL_TAG_ENUM(biped_export_functions, 2)
 
 /* ---------- private code */
 
-static char *format_biped_contact_point(long tag_index, tag_block *block, long contact_point_index, char *string, long string_size)
+static wchar_t *format_biped_contact_point(long tag_index, tag_block *block, long contact_point_index, wchar_t *string, long string_size)
 {
 	biped_contact_point *contact_point = TAG_BLOCK_GET_ELEMENT(block, contact_point_index, biped_contact_point);
-	char const *name = "<invalid>";
+	long name = 1478;                                /* the identifiers of the texts "<invalid>", "left foot", "right foot", "both feet" */
 
 	switch (contact_point_index)
 	{
 	case _contact_point_left_foot:
-		name = "left foot";
+		name = 4711;
 		break;
 
 	case _contact_point_right_foot:
-		name = "right foot";
+		name = 4712;
 		break;
 
 	case _contact_point_both_feet:
-		name = "both feet";
+		name = 4713;
 		break;
 	}
 
-	csnzprintf(string, string_size, "%s (%s)", name, ((c_old_string_id const *)&contact_point->marker_name)->get_string());
+	csnzprintf(string, string_size, L"%s (%s)", c_string_resource(name), c_string_converter(((c_old_string_id const *)&contact_point->marker_name)->get_string()).get_wide());
 
 	return string;
 }
@@ -190,6 +195,7 @@ static char *format_biped_contact_point(long tag_index, tag_block *block, long c
 static bool biped_postprocess(long tag_index, bool for_editing)
 {
 	biped_definition *biped_definition = biped_definition_get(tag_index);
+	match_assert(THIS_FILE, 284, biped_definition);
 
 	character_physics_definition_postprocess(tag_index, &biped_definition->biped.physics, for_editing);
 
@@ -254,7 +260,8 @@ static bool biped_postprocess(long tag_index, bool for_editing)
 
 void biped_definitions_fixup(long biped_definition_index)
 {
-	biped_definition *definition = biped_definition_get(biped_definition_index);
+	biped_definition *biped_definition = biped_definition_get(biped_definition_index);
+	match_assert(THIS_FILE, 459, biped_definition);
 
-	character_physics_definition_fixup(&definition->biped.physics);
+	character_physics_definition_fixup(&biped_definition->biped.physics);
 }

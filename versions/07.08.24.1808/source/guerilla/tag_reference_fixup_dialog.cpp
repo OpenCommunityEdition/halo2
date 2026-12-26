@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "cseries/progress.h"
 #include "guerilla/tag_reference_fixup_dialog.h"
@@ -9,10 +10,14 @@
 #include "guerilla/PropTreeItemStatic.h"
 #include "guerilla/PropTreeItemTagList.h"
 #include "guerilla/tag_database.h"
-#include "guerilla/tags_source_safe.h"
 #include "tag_files/tag_groups.h"
 
 #include <set>
+
+/* ---------- constants */
+
+#undef THIS_FILE
+#define THIS_FILE ".\\tag_reference_fixup_dialog.cpp"
 
 /* ---------- message map */
 
@@ -25,17 +30,18 @@ END_MESSAGE_MAP()
 void tag_reference_fixup_dialog::OnDumpToFile()
 {
 	long count = m_invalid_references.size();
+	long index;
 	CStdioFile dump_file;
 
-	dump_file.Open("dangling_reference_tags.txt", CFile::modeCreate | CFile::modeWrite | CFile::typeText);
-	progress_new("Dumping to file");
-	for (long index = 0; index < count; index++)
+	dump_file.Open(_T("dangling_reference_tags.txt"), CFile::modeCreate | CFile::modeWrite | CFile::typeText);
+	progress_new(c_string_resource(534).c_str());
+	for (index = 0; index < count; index++)
 	{
 		CPropTreeItemTagList* item = m_items[index];
 		const c_tag_description& reference = m_invalid_references[index];
 
 		progress_update_with_description(index, count, reference.name);
-		fprintf(dump_file.m_pStream, "%s %s: %s\n", tag_group_get_name(reference.group_tag), reference.name, item->GetInfoText());
+		fwprintf(dump_file.m_pStream, L"%s %s: %s\n", (LPCTSTR)tag_group_get_name(reference.group_tag), (LPCTSTR)reference.name, item->GetInfoText());
 		progress_update_with_description(index + 1, count, reference.name);
 	}
 	progress_done();
@@ -55,62 +61,20 @@ void tag_reference_fixup_dialog::OnOK()
 {
 	long checked_count = 0;
 	long count = m_invalid_references.size();
+	long index;
 	std::deque<c_tag_description> new_checkouts;
 	std::set<c_tag_description> failed_checkouts;
 	bool retry = false;
 	bool update = true;
 
-	do
-	{
-		failed_checkouts.clear();
-		progress_new("Preparing references");
-		for (long index = 0; index < count; index++)
-		{
-			CPropTreeItemTagList* item = m_items[index];
-
-			if (item && item->IsChecked())
-			{
-				const c_tag_description& reference = m_invalid_references[index];
-
-				progress_update_with_description(index, count, reference.name);
-				m_database->check_out_tags_for_renaming(reference, &new_checkouts, &failed_checkouts);
-				checked_count++;
-				progress_update_with_description(index + 1, count, reference.name);
-			}
-		}
-		progress_done();
-
-		if (!failed_checkouts.empty())
-		{
-			CString tag_names;
-
-			std::set<c_tag_description>::const_iterator end = failed_checkouts.end();
-
-			for (std::set<c_tag_description>::const_iterator tag = failed_checkouts.begin(); tag != end; ++tag)
-			{
-				tag_names += "\t";
-				tag_names += tag_group_get_name(tag->group_tag);
-				tag_names += " ";
-				tag_names += tag->name;
-				tag_names += "\n";
-			}
-
-			retry = AfxMessageBox("These tags could not be checked out:\n\n" + tag_names + "\nWould you like to try to check them out again?", MB_RETRYCANCEL) == IDRETRY;
-			if (!retry)
-			{
-				update = AfxMessageBox("These tags could not be checked out:\n\n" + tag_names + "\nWould you like to fix up the ones that are currently checked out?", MB_YESNO) == IDYES;
-			}
-		}
-	}
-	while (retry);
-
+	/* what 2004 checked out of Visual SourceSafe here is gone, its variables are left */
 	if (update)
 	{
-		progress_new("Updating references");
+		progress_new(c_string_resource(536).c_str());
 
 		long progress = 0;
 
-		for (long index = 0; index < count; index++)
+		for (index = 0; index < count; index++)
 		{
 			CPropTreeItemTagList* item = m_items[index];
 
@@ -136,36 +100,16 @@ void tag_reference_fixup_dialog::OnOK()
 		}
 		progress_done();
 	}
-	else
-	{
-		progress_new("Undoing checkouts");
-
-		long progress = 0;
-		long checked_out_count = new_checkouts.size();
-
-		for (std::deque<c_tag_description>::iterator tag = new_checkouts.begin(), end = new_checkouts.end(); tag != end; ++tag, ++progress)
-		{
-			progress_update_with_description(progress, checked_out_count, tag->name);
-			{
-				const c_tag_description& reference = *tag;
-				boost::shared_ptr<tag_source_safe_object> object = tag_source_safe_object_get_from_name_and_group(reference.name, reference.group_tag);
-
-				object->undo_check_out();
-			}
-			progress_update_with_description(progress + 1, checked_out_count, tag->name);
-		}
-		progress_done();
-	}
 
 	property_tree_dialog_base::OnOK();
 }
 
 void tag_reference_fixup_dialog::initialize_property_tree(CPropTree* property_tree)
 {
-	m_root_item = new CPropTreeItemStatic();
+	m_root_item = match_debug_new(56) CPropTreeItemStatic();
 	property_tree->InsertItem(m_root_item);
-	m_root_item->SetLabelText("Invalid reference");
-	m_root_item->SetItemText(CString("New reference"));
+	m_root_item->SetLabelText(c_string_resource(529).c_str());
+	m_root_item->SetItemText(CString(c_string_resource(530).c_str()));
 	property_tree->SetInfoHeight(100);
 	property_tree->SetColumn(370);
 
@@ -174,7 +118,7 @@ void tag_reference_fixup_dialog::initialize_property_tree(CPropTree* property_tr
 	long count = m_invalid_references.size();
 
 	m_items.resize(count);
-	progress_new("Finding invalid tag dependencies");
+	progress_new(c_string_resource(531).c_str());
 	for (long index = 0; index < count; index++)
 	{
 		const c_tag_description& reference = m_invalid_references.at(index);
@@ -185,12 +129,12 @@ void tag_reference_fixup_dialog::initialize_property_tree(CPropTree* property_tr
 
 		m_database->get_possible_matching_tag_references(reference, &possible_matching_names);
 
-		CPropTreeItemTagList* item = new CPropTreeItemTagList(reference.group_tag);
+		CPropTreeItemTagList* item = match_debug_new(83) CPropTreeItemTagList(reference.group_tag);
 
 		property_tree->InsertItem(item, m_root_item);
 		item->HasCheckBox(NULL, TRUE);
-		item->Check(FALSE);
-		item->SetLabelText(CAtlString(tag_group_get_name(reference.group_tag) + " ") + reference.name);
+		item->Check(possible_matching_names.size() == 1 && FALSE);
+		item->SetLabelText(CAtlString(tag_group_get_name(reference.group_tag) + _T(" ")) + reference.name);
 		item->CreateComboBox(WS_CHILD | WS_VSCROLL | CBS_DROPDOWNLIST, NULL);
 
 		long matching_reference_count = possible_matching_names.size();
@@ -199,8 +143,8 @@ void tag_reference_fixup_dialog::initialize_property_tree(CPropTree* property_tr
 		{
 			item->AddString(possible_matching_names.at(matching_reference_index));
 		}
-		item->AddString("<remove reference>");
-		item->AddString("<...>");
+		item->AddString(c_string_resource(532).c_str());
+		item->AddString(c_string_resource(533).c_str());
 		item->SetItemValue(0);
 
 		{

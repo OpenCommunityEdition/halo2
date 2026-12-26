@@ -38,6 +38,7 @@ struct s_pca_vertex
 struct s_compressed_pca_vertex
 {
 	short cluster_index;
+	short unused;
 	short weights[k_pca_weights_per_vertex];
 };
 
@@ -68,6 +69,7 @@ public:
 			if (m_model_info_new[model_index].object_index == object_index)
 			{
 				return model_index;
+				break;
 			}
 		}
 

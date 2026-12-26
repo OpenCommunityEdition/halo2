@@ -4,6 +4,6 @@
 
 /* ---------- prototypes/EDIT_GRID_TAG_INTERFACE_FACTORY.CPP */
 
-CString tag_path_to_edit_grid_path(char const *path);
+CString tag_path_to_edit_grid_path(wchar_t const *path);
 
 #endif // __EDIT_GRID_TAG_INTERFACE_FACTORY_H__

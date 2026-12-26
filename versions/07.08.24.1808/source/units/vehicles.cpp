@@ -1864,7 +1864,7 @@ static void update_human_plane_physics(long vehicle_index, s_havok_vehicle_physi
 	cross_product3d(&vehicle->object.up, &vehicle->object.forward, &left);
 
 	{
-		real velocity_dot_forward = dot_product3d(&translational_velocity, desired_forward);
+		real const velocity_dot_forward = dot_product3d(&translational_velocity, desired_forward);
 		real const velocity_dot_up = dot_product3d(&translational_velocity, &desired_up);
 		real const velocity_dot_left = dot_product3d(&translational_velocity, &desired_left);
 		real const thrust_force_i = thrust.i * thrust_scale * instance->mass * (vehicle->vehicle.speed * boost_power - velocity_dot_forward);
@@ -1881,7 +1881,7 @@ static void update_human_plane_physics(long vehicle_index, s_havok_vehicle_physi
 		{
 			real_vector3d deceleration_force;
 			real const direction = velocity_dot_forward > 0.0f ? 1.0f : -1.0f;
-			real const abs_velocity_dot_forward = ABS(velocity_dot_forward);
+			real abs_velocity_dot_forward = ABS(velocity_dot_forward);
 			real deceleration = -direction * vehicle_definition->vehicle.air_friction_deceleration_scale * thrust_scale *
 				ABS(vehicle_definition->vehicle.speed.deceleration);
 
@@ -1897,7 +1897,7 @@ static void update_human_plane_physics(long vehicle_index, s_havok_vehicle_physi
 		{
 			real_vector3d deceleration_force;
 			real const direction = velocity_dot_left > 0.0f ? 1.0f : -1.0f;
-			real const abs_velocity_dot_left = ABS(velocity_dot_left);
+			real abs_velocity_dot_left = ABS(velocity_dot_left);
 			real deceleration = -direction * vehicle_definition->vehicle.air_friction_deceleration_scale *
 				ABS(vehicle_definition->vehicle.slide.deceleration);
 
@@ -1913,7 +1913,7 @@ static void update_human_plane_physics(long vehicle_index, s_havok_vehicle_physi
 		{
 			real_vector3d deceleration_force;
 			real const direction = velocity_dot_up > 0.0f ? 1.0f : -1.0f;
-			real const abs_velocity_dot_up = ABS(velocity_dot_up);
+			real abs_velocity_dot_up = ABS(velocity_dot_up);
 			real deceleration = -direction * vehicle_definition->vehicle.air_friction_deceleration_scale *
 				ABS(vehicle_definition->vehicle.slide.deceleration);
 
@@ -2531,7 +2531,7 @@ static void update_alien_fighter_physics(long vehicle_index, s_havok_vehicle_phy
 			real_vector3d strafe_acceleration;
 
 			scale_vector3d(&reference_rotation.left, vehicle->vehicle.slide * strafe_boost_power, &desired_strafe_velocity);
-			real const velocity_dot_strafe = dot_product3d(&reference_rotation.left, &translational_velocity);
+			real velocity_dot_strafe = dot_product3d(&reference_rotation.left, &translational_velocity);
 			scale_vector3d(&reference_rotation.left, velocity_dot_strafe, &strafe_velocity);
 			compute_acceleration(&strafe_velocity, &desired_strafe_velocity,
 				strafe_acceleration_attenuation * vehicle_definition->vehicle.slide.acceleration,
@@ -2655,9 +2655,9 @@ static void update_alien_fighter_physics(long vehicle_index, s_havok_vehicle_phy
 	{
 		real const ideal_thrust_decay = 0.05f;
 		real const ideal_thrust_increase = 0.2f;
-		real const minimum_thrust_decay = 0.005f;
+		real minimum_thrust_decay = 0.005f;
 		real const minimum_thrust_increase = 0.01f;
-		real const maximum_thrust_increase = 0.05f;
+		real maximum_thrust_increase = 0.05f;
 		real const desired_thrust = magnitude3d(&vehicle->object.angular_velocity) / DEGREES_TO_RADIANS(vehicle_definition->vehicle.turn_rate);
 		real thrust_delta;
 

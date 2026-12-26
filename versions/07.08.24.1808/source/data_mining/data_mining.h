@@ -139,7 +139,7 @@ void data_mine_insert_sp_audio_event(e_data_mine_event audio_event, long definit
 void data_mine_insert_equipment_event(e_data_mine_event equipment_event, long player_index, long definition_index);
 void data_mine_insert_network_event(e_network_event_level event_level, char const *event_text);
 void data_mine_insert_qos_service(s_transport_qos_result const *qos_result, e_online_nat_type nat_type);
-void data_mine_insert_map_loaded_event(char const *map_name);
+void data_mine_insert_map_loaded_event(wchar_t const *map_name);
 void data_mine_upload_matchmaking_player_results(s_data_mine_matchmaking_player_result const *player_result);
 void insert_unit_dialogue_data_mine_event(long unit_index, s_unit_speech const *speech, bool spoken);
 bool data_mine_active(void);

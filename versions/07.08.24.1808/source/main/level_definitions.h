@@ -71,6 +71,17 @@ struct s_multiplayer_ui_level_definition
 	byte maximum_teams[k_level_game_engine_count];
 };
 
+/* what levels_get_multiplayer_level_from_map_id copies from the descriptor of a map in the user's folder; the name is ours */
+struct s_multiplayer_map_level_definition
+{
+	e_map_id map_id;
+	wchar_t name[k_language_count][k_level_name_length];
+	wchar_t description[k_language_count][k_level_description_length];
+	char scenario_file[k_level_path_length]; /* gets the first half of a wide path */
+	long sort_order;
+	byte maximum_teams[k_level_game_engine_count];
+};
+
 struct s_ui_levels_definition
 {
 	/* s_campaign_definition */
@@ -121,6 +132,8 @@ wchar_t const *campaign_ui_level_definition_get_name(s_campaign_ui_level_definit
 wchar_t const *campaign_ui_level_definition_get_description(s_campaign_ui_level_definition const *definition);
 wchar_t const *multiplayer_ui_level_definition_get_name(s_multiplayer_ui_level_definition const *definition);
 wchar_t const *multiplayer_ui_level_definition_get_description(s_multiplayer_ui_level_definition const *definition);
+wchar_t const *multiplayer_map_level_definition_get_name(s_multiplayer_map_level_definition const *definition);
+wchar_t const *multiplayer_map_level_definition_get_description(s_multiplayer_map_level_definition const *definition);
 
 /* ---------- globals */
 

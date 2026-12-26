@@ -156,7 +156,7 @@ public:
 			name_length = 0;
 		}
 
-		void write(FILE *file);
+		bool write(FILE *file);
 
 		long type;
 		char const *name;
@@ -177,6 +177,8 @@ public:
 				functions[component_index] = 0;
 			}
 		}
+
+		bool operator==(s_constant const &other) const;
 
 		bool used;
 		byte values[k_components_per_constant];
@@ -199,10 +201,10 @@ public:
 
 	struct s_term
 	{
-		s_term()
+		s_term() :
+			num_factors(0),
+			num_components(0)
 		{
-			num_factors = 0;
-			num_components = 0;
 		}
 
 		void calculate_components(void);
@@ -215,14 +217,14 @@ public:
 
 	struct s_expression
 	{
-		s_expression()
+		s_expression() :
+			destination(_register_r0),
+			modifier(_output_modifier_identity),
+			num_terms(0),
+			line(0),
+			temporary_index(NONE),
+			num_components(0)
 		{
-			destination = _register_r0;
-			modifier = _output_modifier_identity;
-			num_terms = 0;
-			line = 0;
-			temporary_index = NONE;
-			num_components = 0;
 		}
 
 		void calculate_components(void)
@@ -273,10 +275,10 @@ public:
 
 	struct s_permutation
 	{
-		s_permutation()
+		s_permutation() :
+			case_value(0),
+			flags(0)
 		{
-			case_value = 0;
-			flags = 0;
 		}
 
 		long case_value;
@@ -286,9 +288,9 @@ public:
 
 	struct s_fragment
 	{
-		s_fragment()
+		s_fragment() :
+			extern_index(NONE)
 		{
-			extern_index = NONE;
 		}
 
 		long extern_index;

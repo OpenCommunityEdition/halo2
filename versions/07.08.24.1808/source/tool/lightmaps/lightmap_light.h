@@ -84,7 +84,7 @@ public:
 
 	virtual void prt_radiance_along_ray(s_nu_grid_ray const *ray, s_nu_grid_hit const *hit, real_rgb_radiance *radiance) const = 0;
 
-	virtual void print_relevance() const
+	virtual void print_relevance()
 	{
 	}
 
@@ -204,17 +204,17 @@ public:
 	virtual void add_to_error_report(long light_index, real power) const;
 
 	virtual bool get_random_cast_info(real_point3d *point, real_vector3d *direction, real_rgb_radiance *power);
-	virtual void print_relevance() const;
+	virtual void print_relevance();
 
 protected:
 	void mark_sky_relevance(long u_index, long v_index);
-	bool test_sky_relevance(long u_index, long v_index) const;
+	bool test_sky_relevance(long u_index, long v_index);
 	long count_relevant_samples();
 	real compute_relevant_area();
 	real compute_luminance() const;
 	void random_point_on_quad(long u_index, long v_index, long u_count, long v_count, real_point3d *point) const;
 
-	unsigned long m_sky_relevance_bitvector[BIT_VECTOR_SIZE_IN_LONGS(k_giant_quad_light_relevance_bit_count)];
+	long m_sky_relevance_bitvector[BIT_VECTOR_SIZE_IN_LONGS(k_giant_quad_light_relevance_bit_count)];
 	unsigned long m_unused[BIT_VECTOR_SIZE_IN_LONGS(k_giant_quad_light_relevance_bit_count)];
 	real_vector3d m_direction;
 	real_point3d m_quad[4];

@@ -207,7 +207,7 @@ void c_character_physics_component::update(s_character_physics_update_output_dat
 		{
 			real radius_inset = get_havok_constants()->havok_collision_tolerance + _valid_real_epsilon;
 			hkCapsuleShape const *input_capsule = (hkCapsuleShape const *)physics_input->shape_switch_request;
-			hkCapsuleShape capsule_shape(input_capsule->getVertex(0), input_capsule->getVertex(1), FLOOR(input_capsule->getRadius() - radius_inset, get_havok_constants()->havok_collision_tolerance));
+			hkCapsuleShape capsule_shape(input_capsule->getVertex(0), input_capsule->getVertex(1), _tmpl_FLOOR<real>(input_capsule->getRadius() - radius_inset, get_havok_constants()->havok_collision_tolerance));
 			real_matrix4x3 transform;
 
 			havok_component->get_rigid_body_transform(0, &transform);
@@ -451,6 +451,22 @@ void character_physics_update_input_datum_initialize(long object_index, s_charac
 		{
 			real_vector3d new_forward = physics_input->forward;
 			real apply_yaw = game_tick_length() * animation_yaw_rate;
+			/* new in 2007: a turn of more than half a circle in one tick goes the other way; the names of these two are ours */
+			real maximum_yaw_rate = k_pi * 30.0f;
+			real full_circle_yaw_rate = 2.0f * maximum_yaw_rate;
+
+			if (animation_yaw_rate > maximum_yaw_rate)
+			{
+				animation_yaw_rate = fmod(animation_yaw_rate, full_circle_yaw_rate) - full_circle_yaw_rate;
+				apply_yaw = game_tick_length() * animation_yaw_rate;
+				apply_yaw += k_pi * 2.0f;
+			}
+			else if (animation_yaw_rate < -maximum_yaw_rate)
+			{
+				animation_yaw_rate = fmod(animation_yaw_rate, full_circle_yaw_rate) + full_circle_yaw_rate;
+				apply_yaw = game_tick_length() * animation_yaw_rate;
+				apply_yaw -= k_pi * 2.0f;
+			}
 
 			rotate_vector_about_axis(&new_forward, &physics_input->up, sine(apply_yaw), cosine(apply_yaw));
 
@@ -469,7 +485,7 @@ void character_physics_update_input_datum_initialize(long object_index, s_charac
 				{
 					real new_facing_dot_product = dot_product3d(desired_facing_vector, &new_forward);
 
-					if (facing_dot_product > new_facing_dot_product)
+					if (new_facing_dot_product < facing_dot_product)
 					{
 						turned_away_from_desired = true;
 					}
@@ -511,8 +527,9 @@ void character_physics_update_input_datum_initialize_ground(s_character_physics_
 		s_game_globals_player_information const *player_information = TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->player_information, 0, s_game_globals_player_information);
 		match_assert(THIS_FILE, 665, player_information);
 		real_vector3d throttle = physics_input->throttle;
+		real input_throttle_magnitude_squared;
 		real scale = 1.0f;
-		real input_throttle_magnitude_squared = magnitude_squared3d(&throttle);
+		input_throttle_magnitude_squared = magnitude_squared3d(&throttle);
 
 		if (input_throttle_magnitude_squared > 1.0f)
 		{
@@ -568,7 +585,7 @@ void character_physics_update_input_datum_initialize_flying(long object_index, s
 		}
 		else if (crouch > 0.0f)
 		{
-			velocity_modifier = (physics_definition->flying.flying_crouch_velocity_modifier - 1.0f) * crouch + 1.0f;
+			velocity_modifier = 1.0f + (physics_definition->flying.flying_crouch_velocity_modifier - 1.0f) * crouch;
 		}
 	}
 	velocity_modifier *= physics_input->boost_power;
@@ -591,30 +608,30 @@ void character_physics_update_input_datum_initialize_flying(long object_index, s
 		physics_input->animation_manager->read_state_motion_data(object_index, &animation_velocity, &animation_yaw_rate);
 		scale_vector3d(&animation_velocity, physics_input->movement_scale, &animation_velocity);
 
-		real_vector3d motion_direction = animation_velocity;
-		approximate_normalize3d(&motion_direction);
-		real velocity_dot = dot_product3d(&motion_direction, &physics_input->desired_movement_speed);
-		point_from_line3d((real_point3d *)&physics_input->desired_movement_speed, &motion_direction, -velocity_dot, (real_point3d *)&physics_input->desired_movement_speed);
+		real_vector3d normalized_animation_velocity = animation_velocity;
+		approximate_normalize3d(&normalized_animation_velocity);
+		real velocity_dot = dot_product3d(&normalized_animation_velocity, &physics_input->desired_movement_speed);
+		point_from_line3d((real_point3d *)&physics_input->desired_movement_speed, &normalized_animation_velocity, -velocity_dot, (real_point3d *)&physics_input->desired_movement_speed);
 		add_vectors3d(&physics_input->desired_movement_speed, &animation_velocity, &physics_input->desired_movement_speed);
 	}
 
 	if (enable_flight_noise)
 	{
 		long noise_bits = game_time_get() * physics_input->havok_component_index;
-		real_vector3d noise;
+		real_vector3d noise_offset;
 
-		noise.i = TEST_BIT(noise_bits, 0) ? 1.0f : 0.0f;
-		noise.j = TEST_BIT(noise_bits, 1) ? 1.0f : 0.0f;
-		noise.k = TEST_BIT(noise_bits, 2) ? 1.0f : 0.0f;
-		noise.i *= TEST_BIT(noise_bits, 3) ? 1.0f : -1.0f;
-		noise.j *= TEST_BIT(noise_bits, 4) ? 1.0f : -1.0f;
-		noise.k *= TEST_BIT(noise_bits, 5) ? 1.0f : -1.0f;
-		noise.i *= TEST_BIT(noise_bits, 6) ? 1.0f : 0.5f;
-		noise.j *= TEST_BIT(noise_bits, 7) ? 1.0f : 0.5f;
-		noise.k *= TEST_BIT(noise_bits, 8) ? 1.0f : 0.5f;
-		scale_vector3d(&noise, 0.2f, &noise);
-		multiply_vectors3d(&noise, &max_speed, &noise);
-		add_vectors3d(&physics_input->desired_movement_speed, &noise, &physics_input->desired_movement_speed);
+		noise_offset.i = TEST_BIT(noise_bits, 0) ? 1.0f : 0.0f;
+		noise_offset.j = TEST_BIT(noise_bits, 1) ? 1.0f : 0.0f;
+		noise_offset.k = TEST_BIT(noise_bits, 2) ? 1.0f : 0.0f;
+		noise_offset.i *= TEST_BIT(noise_bits, 3) ? 1.0f : -1.0f;
+		noise_offset.j *= TEST_BIT(noise_bits, 4) ? 1.0f : -1.0f;
+		noise_offset.k *= TEST_BIT(noise_bits, 5) ? 1.0f : -1.0f;
+		noise_offset.i *= TEST_BIT(noise_bits, 6) ? 1.0f : 0.5f;
+		noise_offset.j *= TEST_BIT(noise_bits, 7) ? 1.0f : 0.5f;
+		noise_offset.k *= TEST_BIT(noise_bits, 8) ? 1.0f : 0.5f;
+		scale_vector3d(&noise_offset, 0.2f, &noise_offset);
+		multiply_vectors3d(&noise_offset, &max_speed, &noise_offset);
+		add_vectors3d(&physics_input->desired_movement_speed, &noise_offset, &physics_input->desired_movement_speed);
 	}
 }
 

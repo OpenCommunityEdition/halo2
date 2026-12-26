@@ -83,3 +83,12 @@ long NV_stripify(long triangle_count, word const *triangle_indices, long *strip_
 
 	return index_count;
 }
+
+/* makes no strip */
+long null_stripify(long triangle_count, word const *triangle_indices, long *strip_index_count, word **ppStripIndices, void *(__cdecl *allocate)(dword size))
+{
+	long index_count = 0;
+	word *strip_indices = NULL;
+
+	return index_count;
+}

@@ -25,6 +25,7 @@
 #include "tag_files/string_ids.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
+#include "architect/h2alang/h2alang.h"
 
 #include <hkdynamics2/entity/hkRigidBody.h>
 #ifdef TAG_BUILD
@@ -163,9 +164,9 @@ static bool phantom_type_convert_v0(unsigned long version, tag_field const *old_
 static void polyhedron_delete_element(tag_block *block, long element_index);
 static bool physics_model_convert_v0(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 static bool physics_model_convert_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
-static char *rigid_body_format(long tag_index, tag_block *block, long element_index, char *string, long string_size);
-static char *material_format(long tag_index, tag_block *block, long element_index, char *string, long string_size);
-static char *node_constraint_edge_format(long tag_index, tag_block *block, long element_index, char *string, long string_size);
+static wchar_t *rigid_body_format(long tag_index, tag_block *block, long element_index, wchar_t *string, long string_size);
+static wchar_t *material_format(long tag_index, tag_block *block, long element_index, wchar_t *string, long string_size);
+static wchar_t *node_constraint_edge_format(long tag_index, tag_block *block, long element_index, wchar_t *string, long string_size);
 static tag_block *constraint_resolve_block_reference(long tag_index, tag_field const *field, void const *block_index_reference, void const *parent_element_address);
 static bool constraint_block_definition_can_match_field(tag_field const *field, tag_block_definition const *block_definition);
 static tag_block *permutation_resolve_block_reference(long tag_index, tag_field const *field, void const *block_index_reference, void const *parent_element_address);
@@ -980,30 +981,35 @@ static tag_block_definition const *const constraint_block_definitions[k_constain
 
 #ifdef TAG_BUILD
 /* The star is for an edge that starts out rigid. */
-static char *node_constraint_edge_format(long tag_index, tag_block *block, long element_index, char *string, long string_size)
+static wchar_t *node_constraint_edge_format(long tag_index, tag_block *block, long element_index, wchar_t *string, long string_size)
 {
 	s_physics_model_definition *physics_model = physics_model_definition_get(tag_index);
 	s_physics_model_node_constraint_edge *edge = TAG_BLOCK_GET_ELEMENT(&physics_model->node_constraint_edges, element_index, s_physics_model_node_constraint_edge);
 	char node_a_name[1024] = "parent";
 	char node_b_name[1024] = "parent";
-	bool rigid;
 
 	if (edge->node_index_a != NONE)
 	{
-		csnzprintf(node_a_name, sizeof(node_a_name), "%s", string_id_get_string_const(TAG_BLOCK_GET_ELEMENT(&physics_model->nodes, edge->node_index_a, s_physics_model_node)->name));
+		s_physics_model_node *node_a = TAG_BLOCK_GET_ELEMENT(&physics_model->nodes, edge->node_index_a, s_physics_model_node);
+
+		csnzprintf(node_a_name, sizeof(node_a_name), sizeof(node_a_name), "%s", string_id_get_string_const(node_a->name));
 	}
 	if (edge->node_index_b != NONE)
 	{
-		csnzprintf(node_b_name, sizeof(node_b_name), "%s", string_id_get_string_const(TAG_BLOCK_GET_ELEMENT(&physics_model->nodes, edge->node_index_b, s_physics_model_node)->name));
+		s_physics_model_node *node_b = TAG_BLOCK_GET_ELEMENT(&physics_model->nodes, edge->node_index_b, s_physics_model_node);
+
+		csnzprintf(node_b_name, sizeof(node_b_name), sizeof(node_b_name), "%s", string_id_get_string_const(node_b->name));
 	}
 
-	rigid = edge->constraint_references.count == 0;
+	bool rigid = edge->constraint_references.count == 0;
 	for (long constraint_index = 0; constraint_index < edge->constraint_references.count; constraint_index++)
 	{
-		rigid |= TEST_BIT(TAG_BLOCK_GET_ELEMENT(&edge->constraint_references, constraint_index, s_physics_model_node_constraint_edge_constraint)->flags, _physics_model_rigid_body_constraint_edge_constraint_is_rigid_bit);
+		s_physics_model_node_constraint_edge_constraint *constraint = TAG_BLOCK_GET_ELEMENT(&edge->constraint_references, constraint_index, s_physics_model_node_constraint_edge_constraint);
+
+		rigid |= TEST_BIT(constraint->flags, _physics_model_rigid_body_constraint_edge_constraint_is_rigid_bit);
 	}
 
-	csnzprintf(string, string_size, "%s%s:%s", rigid ? "*" : " ", node_a_name, node_b_name);
+	csnzprintf(string, string_size, L"%s%s:%s", c_string_converter(rigid ? "*" : " ").get_wide(), c_string_converter(node_a_name).get_wide(), c_string_converter(node_b_name).get_wide());
 
 	return string;
 }
@@ -1036,13 +1042,13 @@ static bool constraint_block_definition_can_match_field(tag_field const *field, 
 
 static bool rigid_body_convert_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
-	s_physics_model_rigid_body_v1 const *old_rigid_body = (s_physics_model_rigid_body_v1 const *)old_elements;
-	s_physics_model_rigid_body *new_rigid_body = (s_physics_model_rigid_body *)new_elements;
-
 	match_assert(THIS_FILE, 339, old_count==new_count);
 	match_assert(THIS_FILE, 340, version == 0);
 	match_assert(THIS_FILE, 341, old_element_size == sizeof(struct s_physics_model_rigid_body_v1));
 	match_assert(THIS_FILE, 342, new_element_size == sizeof(struct s_physics_model_rigid_body));
+
+	s_physics_model_rigid_body_v1 const *old_rigid_body = (s_physics_model_rigid_body_v1 const *)old_elements;
+	s_physics_model_rigid_body *new_rigid_body = (s_physics_model_rigid_body *)new_elements;
 
 	new_rigid_body->node_index = old_rigid_body->node_index;
 	new_rigid_body->region_index = old_rigid_body->region_index;
@@ -1100,14 +1106,14 @@ static void polyhedron_delete_element(tag_block *block, long element_index)
 
 static bool physics_model_convert_v0(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
-	s_physics_model_definition_v1 *old_definition = (s_physics_model_definition_v1 *)old_elements;
-	s_physics_model_definition *new_definition = (s_physics_model_definition *)new_elements;
-
 	match_assert(THIS_FILE, 1009, old_count==new_count);
 	match_vassert(THIS_FILE, 1010, old_count==1, "tag_groups can't have more than one instance");
 	match_assert(THIS_FILE, 1011, version == 0);
 	match_assert(THIS_FILE, 1012, old_element_size == sizeof(struct s_physics_model_definition_v1));
 	match_assert(THIS_FILE, 1013, new_element_size == sizeof(struct s_physics_model_definition));
+
+	s_physics_model_definition_v1 *old_definition = (s_physics_model_definition_v1 *)old_elements;
+	s_physics_model_definition *new_definition = (s_physics_model_definition *)new_elements;
 
 	new_definition->flags = old_definition->flags;
 	new_definition->mass = old_definition->mass;
@@ -1135,13 +1141,14 @@ static bool physics_model_convert_v0(unsigned long version, tag_field const *old
 	for (long rigid_body_index = 0; rigid_body_index < new_definition->rigid_bodies.count; rigid_body_index++)
 	{
 		s_physics_model_rigid_body *rigid_body = TAG_BLOCK_GET_ELEMENT(&new_definition->rigid_bodies, rigid_body_index, s_physics_model_rigid_body);
-		short shape_type = ((s_shape_reference const *)&rigid_body->shape)->shape_type;
-		short shape_index = ((s_shape_reference const *)&rigid_body->shape)->shape_index;
+		short shape_type = (short)(long)rigid_body->shape;
+		short shape_index = (short)((long)rigid_body->shape >> SHORT_BITS);
 
 		match_assert(THIS_FILE, 1052, IN_RANGE(shape_type, 0, k_physics_shape_type_count_V1 - 1));
 		if (shape_type >= _physics_shape_type_list_V1)
 		{
-			shape_type += _physics_shape_type_list - _physics_shape_type_list_V1;
+			shape_type = shape_type - _physics_shape_type_list_V1;
+			shape_type = shape_type + _physics_shape_type_list;
 		}
 		rigid_body->shape = shape_pointer_from_type_and_index(shape_type, shape_index);
 	}
@@ -1150,43 +1157,48 @@ static bool physics_model_convert_v0(unsigned long version, tag_field const *old
 }
 
 /* The constraints and edges of version 1 had indices of rigid bodies where the current ones have nodes. */
-static inline void physics_model_node_index_from_rigid_body_index(s_physics_model_definition *physics_model, long rigid_body_index, short *node_index)
-{
-	if (rigid_body_index != NONE && IN_RANGE(rigid_body_index, 0, physics_model->rigid_bodies.count - 1))
-	{
-		*node_index = TAG_BLOCK_GET_ELEMENT(&physics_model->rigid_bodies, rigid_body_index, s_physics_model_rigid_body)->node_index;
-		*node_index = physics_model->nodes.count == 0 ? NONE : PIN(*node_index, 0, physics_model->nodes.count - 1);
-	}
-	else
-	{
-		*node_index = NONE;
-	}
-}
-
 static bool physics_model_convert_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
-	s_physics_model_definition *new_definition = (s_physics_model_definition *)new_elements;
-
 	match_assert(THIS_FILE, 1077, old_count==new_count);
 	match_vassert(THIS_FILE, 1078, old_count==1, "tag_groups can't have more than one instance");
 	match_assert(THIS_FILE, 1079, version == 1);
 	match_assert(THIS_FILE, 1080, old_element_size == sizeof(struct s_physics_model_definition));
 	match_assert(THIS_FILE, 1081, new_element_size == sizeof(struct s_physics_model_definition));
 
-	csmemcpy(new_elements, old_elements, sizeof(struct s_physics_model_definition));
+	s_physics_model_definition *old_definition = (s_physics_model_definition *)old_elements;
+	s_physics_model_definition *new_definition = (s_physics_model_definition *)new_elements;
 
+	csmemcpy(new_definition, old_definition, sizeof(struct s_physics_model_definition));
+
+	s_physics_model_constraint_bodies *constraint_bodies = NULL;
+
+	for (c_physics_model_constraint_bodies_iterator iterator(new_definition); (constraint_bodies = iterator.get()) != NULL; iterator.next())
 	{
-		c_physics_model_constraint_bodies_iterator iterator(new_definition);
-		s_physics_model_constraint_bodies *constraint_bodies;
+		long rigid_body_index_a = constraint_bodies->node_index_a;
+		long rigid_body_index_b = constraint_bodies->node_index_b;
 
-		while ((constraint_bodies = iterator.get()) != NULL)
+		if (rigid_body_index_a != NONE && IN_RANGE(rigid_body_index_a, 0, new_definition->rigid_bodies.count - 1))
 		{
-			long rigid_body_index_a = constraint_bodies->node_index_a;
-			long rigid_body_index_b = constraint_bodies->node_index_b;
+			s_physics_model_rigid_body *rigid_body = TAG_BLOCK_GET_ELEMENT(&new_definition->rigid_bodies, rigid_body_index_a, s_physics_model_rigid_body);
 
-			physics_model_node_index_from_rigid_body_index(new_definition, rigid_body_index_a, &constraint_bodies->node_index_a);
-			physics_model_node_index_from_rigid_body_index(new_definition, rigid_body_index_b, &constraint_bodies->node_index_b);
-			iterator.next();
+			constraint_bodies->node_index_a = rigid_body->node_index;
+			constraint_bodies->node_index_a = new_definition->nodes.count == 0 ? NONE : PIN(constraint_bodies->node_index_a, 0, new_definition->nodes.count - 1);
+		}
+		else
+		{
+			constraint_bodies->node_index_a = NONE;
+		}
+
+		if (rigid_body_index_b != NONE && IN_RANGE(rigid_body_index_b, 0, new_definition->rigid_bodies.count - 1))
+		{
+			s_physics_model_rigid_body *rigid_body = TAG_BLOCK_GET_ELEMENT(&new_definition->rigid_bodies, rigid_body_index_b, s_physics_model_rigid_body);
+
+			constraint_bodies->node_index_b = rigid_body->node_index;
+			constraint_bodies->node_index_b = new_definition->nodes.count == 0 ? NONE : PIN(constraint_bodies->node_index_b, 0, new_definition->nodes.count - 1);
+		}
+		else
+		{
+			constraint_bodies->node_index_b = NONE;
 		}
 	}
 
@@ -1196,8 +1208,29 @@ static bool physics_model_convert_v1(unsigned long version, tag_field const *old
 		long rigid_body_index_a = edge->node_index_a;
 		long rigid_body_index_b = edge->node_index_b;
 
-		physics_model_node_index_from_rigid_body_index(new_definition, rigid_body_index_a, &edge->node_index_a);
-		physics_model_node_index_from_rigid_body_index(new_definition, rigid_body_index_b, &edge->node_index_b);
+		if (rigid_body_index_a != NONE && IN_RANGE(rigid_body_index_a, 0, new_definition->rigid_bodies.count - 1))
+		{
+			s_physics_model_rigid_body *rigid_body = TAG_BLOCK_GET_ELEMENT(&new_definition->rigid_bodies, rigid_body_index_a, s_physics_model_rigid_body);
+
+			edge->node_index_a = rigid_body->node_index;
+			edge->node_index_a = new_definition->nodes.count == 0 ? NONE : PIN(edge->node_index_a, 0, new_definition->nodes.count - 1);
+		}
+		else
+		{
+			edge->node_index_a = NONE;
+		}
+
+		if (rigid_body_index_b != NONE && IN_RANGE(rigid_body_index_b, 0, new_definition->rigid_bodies.count - 1))
+		{
+			s_physics_model_rigid_body *rigid_body = TAG_BLOCK_GET_ELEMENT(&new_definition->rigid_bodies, rigid_body_index_b, s_physics_model_rigid_body);
+
+			edge->node_index_b = rigid_body->node_index;
+			edge->node_index_b = new_definition->nodes.count == 0 ? NONE : PIN(edge->node_index_b, 0, new_definition->nodes.count - 1);
+		}
+		else
+		{
+			edge->node_index_b = NONE;
+		}
 	}
 
 	return true;
@@ -1205,6 +1238,7 @@ static bool physics_model_convert_v1(unsigned long version, tag_field const *old
 
 static bool physics_model_postprocess(long tag_index, bool for_editing)
 {
+	bool result = true;
 	s_physics_model_definition *physics_model = physics_model_definition_get(tag_index);
 
 	physics_model->high_frequency_deactivator_scale = !valid_real(physics_model->high_frequency_deactivator_scale) || physics_model->high_frequency_deactivator_scale < 0.0001f ? 0.0f : physics_model->high_frequency_deactivator_scale;
@@ -1258,9 +1292,12 @@ static bool physics_model_postprocess(long tag_index, bool for_editing)
 		}
 	}
 
-	physics_model_postprocess_node_constraint_edges(tag_index, for_editing);
+	if (result)
+	{
+		physics_model_postprocess_node_constraint_edges(tag_index, for_editing);
+	}
 
-	return true;
+	return result;
 }
 
 static void physics_model_postprocess_primitive_flags(long physics_model_definition_index)
@@ -1278,7 +1315,9 @@ static void physics_model_postprocess_primitive_flags(long physics_model_definit
 			primitive->flags = 0;
 			if (primitive->material_index != NONE)
 			{
-				primitive->flags = TAG_BLOCK_GET_ELEMENT(&physics_model->materials, primitive->material_index, s_physics_model_material)->flags;
+				s_physics_model_material *material = TAG_BLOCK_GET_ELEMENT(&physics_model->materials, primitive->material_index, s_physics_model_material);
+
+				primitive->flags = material->flags;
 			}
 		}
 	}
@@ -1287,10 +1326,9 @@ static void physics_model_postprocess_primitive_flags(long physics_model_definit
 static void physics_model_postprocess_node_constraint_edges(long physics_model_definition_index, bool for_editing)
 {
 	s_physics_model_definition *physics_model = physics_model_definition_get(physics_model_definition_index);
-	c_physics_model_constraint_bodies_iterator iterator(physics_model_definition_index);
-	s_physics_model_constraint_bodies *constraint_bodies;
+	s_physics_model_constraint_bodies *constraint_bodies = NULL;
 
-	while ((constraint_bodies = iterator.get()) != NULL)
+	for (c_physics_model_constraint_bodies_iterator iterator(physics_model_definition_index); (constraint_bodies = iterator.get()) != NULL; iterator.next())
 	{
 		constraint_bodies->node_edge_index = NONE;
 
@@ -1302,15 +1340,13 @@ static void physics_model_postprocess_node_constraint_edges(long physics_model_d
 			{
 				s_physics_model_node_constraint_edge_constraint *constraint = TAG_BLOCK_GET_ELEMENT(&edge->constraint_references, constraint_index, s_physics_model_node_constraint_edge_constraint);
 
-				if (constraint->constraint_reference.constraint_type == iterator.get_physics_model_constraint_reference()->constraint_type &&
-					constraint->constraint_reference.constraint_type_index == iterator.get_physics_model_constraint_reference()->constraint_type_index)
+				if (constraint->constraint_reference.constraint_type == iterator.get_constraint_type() &&
+					constraint->constraint_reference.constraint_type_index == iterator.get_constraint_type_index())
 				{
 					constraint_bodies->node_edge_index = (short)edge_index;
 				}
 			}
 		}
-
-		iterator.next();
 	}
 
 	if (!for_editing)
@@ -1423,7 +1459,7 @@ static void physics_model_compute_physics_properties(long physics_model_definiti
 			{
 				s_physics_model_primitive *primitive = physics_model_get_primitive(primitives, (short)primitive_index);
 
-				primitive->mass = mass_scale * primitive->mass;
+				primitive->mass = primitive->mass * mass_scale;
 			}
 		}
 	}
@@ -1448,7 +1484,7 @@ static void physics_model_compute_physics_properties(long physics_model_definiti
 		{
 			for (long column = 0; column < 3; column++)
 			{
-				rigid_body->inertia_tensor.getColumn(column)(row) *= rigid_body->inertia_tensor_scale;
+				rigid_body->inertia_tensor(row, column) *= rigid_body->inertia_tensor_scale;
 			}
 		}
 	}
@@ -1481,6 +1517,13 @@ static void physics_model_compute_mass_distribution(s_physics_model_definition *
 			}
 		}
 		break;
+	case HK_SHAPE_TRANSFORM:
+		{
+			hkTransformShape const *transform_shape = static_cast<hkTransformShape const *>(shape);
+
+			physics_model_compute_mass_distribution(physics_model, transform_shape->getChildShape(), mass, center_of_mass, inertia_tensor, has_phantom);
+		}
+		break;
 	case HK_SHAPE_LIST:
 		{
 			hkListShape const *list_shape = static_cast<hkListShape const *>(shape);
@@ -1494,20 +1537,19 @@ static void physics_model_compute_mass_distribution(s_physics_model_definition *
 				hkReal child_mass;
 				hkVector4 child_center_of_mass;
 				hkMatrix3 child_inertia_tensor;
+				hkReal new_mass;
+				hkVector4 new_center_of_mass;
+				hkVector4 shift;
+				hkVector4 child_shift;
 
 				physics_model_compute_mass_distribution(physics_model, list_shape->getChildShape(child_shape_index), child_mass, child_center_of_mass, child_inertia_tensor, has_phantom);
 
-				hkReal new_mass = child_mass + mass;
+				new_mass = mass + child_mass;
 
 				if (child_mass > 0.0f)
 				{
-					hkReal inverse_mass = 1.0f / new_mass;
-					hkVector4 new_center_of_mass;
-					hkVector4 shift;
-					hkVector4 child_shift;
-
-					new_center_of_mass.setMul4(inverse_mass * mass, center_of_mass);
-					new_center_of_mass.addMul4(inverse_mass * child_mass, child_center_of_mass);
+					new_center_of_mass.setMul4(mass / new_mass, center_of_mass);
+					new_center_of_mass.addMul4(child_mass / new_mass, child_center_of_mass);
 
 					shift.setSub4(new_center_of_mass, center_of_mass);
 					hkInertiaTensorComputer::shiftInertiaFromCom(shift, mass, inertia_tensor);
@@ -1521,12 +1563,13 @@ static void physics_model_compute_mass_distribution(s_physics_model_definition *
 			}
 		}
 		break;
-	case HK_SHAPE_TRANSFORM:
-		physics_model_compute_mass_distribution(physics_model, static_cast<hkTransformShape const *>(shape)->getChildShape(), mass, center_of_mass, inertia_tensor, has_phantom);
-		break;
 	case HK_SHAPE_BV_TREE:
 	case HK_SHAPE_MOPP:
-		physics_model_compute_mass_distribution(physics_model, static_cast<hkBvTreeShape const *>(shape)->getShapeCollection(), mass, center_of_mass, inertia_tensor, has_phantom);
+		{
+			hkBvTreeShape const *bv_tree_shape = static_cast<hkBvTreeShape const *>(shape);
+
+			physics_model_compute_mass_distribution(physics_model, bv_tree_shape->getShapeCollection(), mass, center_of_mass, inertia_tensor, has_phantom);
+		}
 		break;
 	default:
 		match_halt(THIS_FILE, 1518);
@@ -1542,7 +1585,9 @@ static string_id physics_model_get_node_material_name(long physics_model_definit
 
 	for (long rigid_body_index = 0; rigid_body_index < physics_model->rigid_bodies.count; rigid_body_index++)
 	{
-		if (TAG_BLOCK_GET_ELEMENT(&physics_model->rigid_bodies, rigid_body_index, s_physics_model_rigid_body)->node_index == node_index)
+		s_physics_model_rigid_body *rigid_body = TAG_BLOCK_GET_ELEMENT(&physics_model->rigid_bodies, rigid_body_index, s_physics_model_rigid_body);
+
+		if (rigid_body->node_index == node_index)
 		{
 			c_global_material_type material_type;
 
@@ -1565,7 +1610,8 @@ static void physics_model_postprocess_node_constraint_edge_materials(long physic
 		if (edge->constraint_references.count > 0)
 		{
 			s_physics_model_node_constraint_edge_constraint *constraint = TAG_BLOCK_GET_ELEMENT(&edge->constraint_references, 0, s_physics_model_node_constraint_edge_constraint);
-			s_physics_model_constraint_bodies *constraint_bodies = physics_model_constraint_reference_get_constraint_bodies(physics_model, &constraint->constraint_reference);
+			s_physics_model_constraint_reference *constraint_reference = &constraint->constraint_reference;
+			s_physics_model_constraint_bodies *constraint_bodies = physics_model_constraint_reference_get_constraint_bodies(physics_model, constraint_reference);
 
 			if (constraint_bodies->node_index_a != NONE && edge->material_name_a == _string_id_empty_string)
 			{
@@ -1609,7 +1655,6 @@ static void physics_model_postprocess_node_constraint_edge_materials(long physic
 static void physics_model_postprocess_phantoms(long physics_model_definition_index)
 {
 	s_physics_model_definition *physics_model = physics_model_definition_get(physics_model_definition_index);
-	long phantom_shape_count;
 
 	for (long phantom_type_index = 0; phantom_type_index < physics_model->phantom_types.count; phantom_type_index++)
 	{
@@ -1621,9 +1666,9 @@ static void physics_model_postprocess_phantoms(long physics_model_definition_ind
 		phantom_type->maximum_velocity_towards_axis = ABS(phantom_type->maximum_velocity_towards_axis);
 		phantom_type->acceleration_towards_direction = ABS(phantom_type->acceleration_towards_direction) < 0.001f ? 0.0f : phantom_type->acceleration_towards_direction;
 		phantom_type->maximum_velocity_towards_direction = ABS(phantom_type->maximum_velocity_towards_direction);
-		phantom_type->alignment_angular_acceleration = phantom_type->alignment_angular_acceleration * (_pi / 180.0f);
+		phantom_type->alignment_angular_acceleration = phantom_type->alignment_angular_acceleration * k_degrees_to_radians;
 		phantom_type->alignment_angular_acceleration = ABS(phantom_type->alignment_angular_acceleration) < 0.001f ? 0.0f : phantom_type->alignment_angular_acceleration;
-		phantom_type->maximum_alignment_angular_velocity = ABS(phantom_type->maximum_alignment_angular_velocity) * (_pi / 180.0f);
+		phantom_type->maximum_alignment_angular_velocity = ABS(phantom_type->maximum_alignment_angular_velocity) * k_degrees_to_radians;
 
 		if (phantom_type->minimum_physics_size == _rigid_body_size_default)
 		{
@@ -1639,7 +1684,8 @@ static void physics_model_postprocess_phantoms(long physics_model_definition_ind
 		}
 	}
 
-	phantom_shape_count = 0;
+	long phantom_shape_count = 0;
+
 	for (long shape_type = 0; shape_type < k_physics_primitive_shape_type_count; shape_type++)
 	{
 		tag_block *primitives = physics_model_get_primitives(physics_model, (short)shape_type);
@@ -1784,7 +1830,7 @@ s_physics_model_primitive *physics_model_get_primitive_from_type_and_index(s_phy
 
 s_physics_model_primitive const *physics_model_get_primitive(tag_block const *primitives, short primitive_index)
 {
-	return (s_physics_model_primitive const *)tag_block_get_element(primitives, primitive_index);
+	return physics_model_get_primitive((tag_block *)primitives, primitive_index);
 }
 
 s_physics_model_primitive const *physics_model_get_primitive_from_type_and_index(s_physics_model_definition const *physics_model, short shape_type, short primitive_index)
@@ -1950,6 +1996,7 @@ void physics_model_fixup(long physics_model_definition_index, bool vtables_only)
 			{
 				bool uses_internal_storage = list_shape->m_childInfo.usesInternalStorage();
 				hkListShape::ChildInfo *shapes = uses_internal_storage ? list_shape->m_childInfo.getInternalStorage() : TAG_BLOCK_GET_ELEMENT(&physics_model->list_shapes, shapes_index, hkListShape::ChildInfo);
+				match_assert(THIS_FILE, 2057, shapes);
 
 				new (list_shape) c_list_shape(true, NULL, shapes);
 
@@ -2145,21 +2192,23 @@ void physics_model_breakdown_hack(long physics_model_definition_index)
 	{
 		hkMoppBvTreeShape *mopp_shape = TAG_BLOCK_GET_ELEMENT(&physics_model->mopps, mopp_index, hkMoppBvTreeShape);
 
-		mopp_shape->m_shapeCollection = static_cast<hkShapeCollection const *>(physics_model_breakdown_shape_pointer_hack(physics_model, mopp_shape->getShapeCollection()));
+		mopp_shape->m_shapeCollection = static_cast<hkShapeCollection const *>(physics_model_breakdown_shape_pointer_hack(physics_model, mopp_shape->m_shapeCollection));
 	}
 
 	for (long phantom_index = 0; phantom_index < physics_model->phantoms.count; phantom_index++)
 	{
 		s_physics_model_phantom *phantom = TAG_BLOCK_GET_ELEMENT(&physics_model->phantoms, phantom_index, s_physics_model_phantom);
 
-		phantom->bv_shape.m_boundingVolumeShape = physics_model_breakdown_shape_pointer_hack(physics_model, phantom->bv_shape.m_boundingVolumeShape);
+		c_bv_shape *bv_shape = &phantom->bv_shape;
+
+		bv_shape->m_boundingVolumeShape = physics_model_breakdown_shape_pointer_hack(physics_model, bv_shape->m_boundingVolumeShape);
 	}
 }
 
 static long tag_block_get_shape_index_hack(tag_block const *block, hkShape const *shape)
 {
-	unsigned long elements_address = (unsigned long)block->address;
-	unsigned long element_address = (unsigned long)shape;
+	unsigned long elements_address = address_from_pointer(tag_block_get_address(block));
+	unsigned long element_address = address_from_pointer(shape);
 
 	match_assert(THIS_FILE, 2291, elements_address<=element_address && element_address<elements_address+block->count*block->definition->current_field_set->element_size);
 
@@ -2190,6 +2239,9 @@ void physics_model_get_type_and_index_from_shape_hack(s_physics_model_definition
 		shape_type = _physics_shape_type_polyhedron;
 		shape_index = (short)tag_block_get_shape_index_hack(&physics_model->polyhedra, shape);
 		break;
+	case HK_SHAPE_TRANSFORM:
+		physics_model_get_type_and_index_from_shape_hack(physics_model, static_cast<hkTransformShape const *>(shape)->getChildShape(), shape_type, shape_index);
+		break;
 	case HK_SHAPE_LIST:
 		shape_type = _physics_shape_type_list;
 		shape_index = (short)tag_block_get_shape_index_hack(&physics_model->lists, shape);
@@ -2202,16 +2254,13 @@ void physics_model_get_type_and_index_from_shape_hack(s_physics_model_definition
 		shape_type = _physics_shape_type_phantom;
 		shape_index = (short)tag_block_get_shape_index_hack(&physics_model->phantoms, shape);
 		break;
-	case HK_SHAPE_TRANSFORM:
-		physics_model_get_type_and_index_from_shape_hack(physics_model, static_cast<hkTransformShape const *>(shape)->getChildShape(), shape_type, shape_index);
-		break;
 	default:
 		match_vassert(THIS_FILE, 2316, false, "physics model references an unknown shape type");
 		break;
 	}
 }
 
-static char *rigid_body_format(long tag_index, tag_block *block, long element_index, char *string, long string_size)
+static wchar_t *rigid_body_format(long tag_index, tag_block *block, long element_index, wchar_t *string, long string_size)
 {
 	s_physics_model_definition *physics_model = physics_model_definition_get(tag_index);
 	s_physics_model_rigid_body *rigid_body = TAG_BLOCK_GET_ELEMENT(&physics_model->rigid_bodies, element_index, s_physics_model_rigid_body);
@@ -2221,7 +2270,9 @@ static char *rigid_body_format(long tag_index, tag_block *block, long element_in
 
 	if (rigid_body->node_index >= 0 && rigid_body->node_index < physics_model->nodes.count)
 	{
-		node_name = string_id_get_string_const(TAG_BLOCK_GET_ELEMENT(&physics_model->nodes, rigid_body->node_index, s_physics_model_node)->name);
+		s_physics_model_node *node = TAG_BLOCK_GET_ELEMENT(&physics_model->nodes, rigid_body->node_index, s_physics_model_node);
+
+		node_name = string_id_get_string_const(node->name);
 	}
 
 	if (rigid_body->region_index >= 0 && rigid_body->region_index < physics_model->regions.count)
@@ -2231,11 +2282,13 @@ static char *rigid_body_format(long tag_index, tag_block *block, long element_in
 		region_name = string_id_get_string_const(region->name);
 		if (rigid_body->permutation_index >= 0 && rigid_body->permutation_index < region->permutations.count)
 		{
-			permutation_name = string_id_get_string_const(TAG_BLOCK_GET_ELEMENT(&region->permutations, rigid_body->permutation_index, s_physics_model_permutation)->name);
+			s_physics_model_permutation *permutation = TAG_BLOCK_GET_ELEMENT(&region->permutations, rigid_body->permutation_index, s_physics_model_permutation);
+
+			permutation_name = string_id_get_string_const(permutation->name);
 		}
 	}
 
-	csnzprintf(string, string_size, "%s (%s %s)", node_name, region_name, permutation_name);
+	csnzprintf(string, string_size, L"%s (%s %s)", c_string_converter(node_name).get_wide(), c_string_converter(region_name).get_wide(), c_string_converter(permutation_name).get_wide());
 
 	return string;
 }
@@ -2244,11 +2297,11 @@ static tag_block *permutation_resolve_block_reference(long tag_index, tag_field 
 {
 	tag_block *block = NULL;
 	s_physics_model_definition *physics_model = physics_model_definition_get(tag_index);
-	s_physics_model_rigid_body const *rigid_body = (s_physics_model_rigid_body const *)parent_element_address;
+	short region_index = ((s_physics_model_rigid_body const *)parent_element_address)->region_index;
 
-	if (rigid_body->region_index >= 0 && rigid_body->region_index < physics_model->regions.count)
+	if (region_index >= 0 && region_index < match_pointer(THIS_FILE, 2379, physics_model)->regions.count)
 	{
-		block = &TAG_BLOCK_GET_ELEMENT(&physics_model->regions, rigid_body->region_index, s_physics_model_region)->permutations;
+		block = &TAG_BLOCK_GET_ELEMENT(&physics_model->regions, region_index, s_physics_model_region)->permutations;
 	}
 
 	return block;
@@ -2309,17 +2362,17 @@ static bool shape_block_definition_can_match_field(tag_field const *field, tag_b
 		block_definition == &mopps_block;
 }
 
-static char *material_format(long tag_index, tag_block *block, long element_index, char *string, long string_size)
+static wchar_t *material_format(long tag_index, tag_block *block, long element_index, wchar_t *string, long string_size)
 {
 	s_physics_model_material *material = TAG_BLOCK_GET_ELEMENT(block, element_index, s_physics_model_material);
 
 	if (material->global_name != _string_id_empty_string)
 	{
-		csnzprintf(string, string_size, "%s (%s)", string_id_get_string_const(material->local_name), string_id_get_string_const(material->global_name));
+		csnzprintf(string, string_size, L"%s (%s)", c_string_converter(string_id_get_string_const(material->local_name)).get_wide(), c_string_converter(string_id_get_string_const(material->global_name)).get_wide());
 	}
 	else
 	{
-		csstrnzcpy(string, string_id_get_string_const(material->local_name), string_size);
+		csstrnzcpy(string, c_string_converter(string_id_get_string_const(material->local_name)).get_wide(), string_size);
 	}
 
 	return string;
@@ -2334,6 +2387,7 @@ string_id physics_model_compute_best_material_rigid_body(long physics_model_inde
 	s_physics_model_primitive const *physics_model_primitive = NULL;
 	hkShape const *shape = rigid_body->shape;
 	string_id material_name = _string_id_empty_string;
+	match_assert(THIS_FILE, 2472, global_material_type);
 
 	if (shape->getType() == HK_SHAPE_MOPP)
 	{
@@ -2378,12 +2432,13 @@ string_id physics_model_compute_best_material_rigid_body(long physics_model_inde
 
 	if (physics_model_primitive->material_index != NONE)
 	{
-		s_physics_model_material *material = TAG_BLOCK_GET_ELEMENT(&physics_model->materials, physics_model_primitive->material_index, s_physics_model_material);
+		s_physics_model_material *physics_model_material = TAG_BLOCK_GET_ELEMENT(&physics_model->materials, physics_model_primitive->material_index, s_physics_model_material);
+		match_assert(THIS_FILE, 2521, physics_model_material);
 
-		material_name = material->global_name;
+		material_name = physics_model_material->global_name;
 		if (global_name_get_material(material_name) == NULL)
 		{
-			material_name = material->local_name;
+			material_name = physics_model_material->local_name;
 		}
 	}
 

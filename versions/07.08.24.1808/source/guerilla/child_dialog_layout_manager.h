@@ -5,7 +5,6 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "hs/remote/hs_remote_types.h"
 
 #include <stack>
 
@@ -43,23 +42,6 @@ public:
 		group.bounds.UnionRect(child_bounds, group.bounds);
 		m_bounds.UnionRect(m_bounds, child_bounds);
 		*size = m_bounds.Size();
-	}
-
-	/* the name is a guess */
-	void change_layout(long control_type, CPoint* position)
-	{
-		switch (control_type)
-		{
-		case _mixing_board_control_begin_horizontal:
-			set_layout_to_horizontal();
-			break;
-		case _mixing_board_control_begin_vertical:
-			set_layout_to_vertical();
-			break;
-		case _mixing_board_control_end:
-			reset_layout_direction(position);
-			break;
-		}
 	}
 
 protected:

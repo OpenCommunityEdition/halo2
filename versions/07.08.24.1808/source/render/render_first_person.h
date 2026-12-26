@@ -35,7 +35,7 @@ public:
 
 	static void add_visible_section(short section_index)
 	{
-		if (m_number_of_visible_sections < MAXIMUM_VISIBLE_FIRST_PERSON_SECTIONS)
+		if (m_number_of_visible_sections >= 0 && m_number_of_visible_sections < MAXIMUM_VISIBLE_FIRST_PERSON_SECTIONS)
 		{
 			m_visible_section_indices[m_number_of_visible_sections] = section_index;
 			m_number_of_visible_sections++;
@@ -54,12 +54,17 @@ public:
 	/* adds to the light of the last add_dynamic_light */
 	static void add_lit_section(s_render_visible_section const *section)
 	{
-		long section_index = m_lit_collections[m_num_of_dynamic_lights - 1].section_count;
-
-		if (section_index < MAXIMUM_VISIBLE_FIRST_PERSON_SECTIONS)
+		if (m_num_of_dynamic_lights > 0)
 		{
-			m_lit_collections[m_num_of_dynamic_lights - 1].sections[section_index] = *section;
-			m_lit_collections[m_num_of_dynamic_lights - 1].section_count++;
+			match_assert("e:\\h2v\\main\\source\\render\\render_first_person.h", 68, m_num_of_dynamic_lights <= _countof(m_lit_collections));
+
+			long section_index = m_lit_collections[m_num_of_dynamic_lights - 1].section_count;
+
+			if (section_index < MAXIMUM_VISIBLE_FIRST_PERSON_SECTIONS)
+			{
+				m_lit_collections[m_num_of_dynamic_lights - 1].sections[section_index] = *section;
+				m_lit_collections[m_num_of_dynamic_lights - 1].section_count++;
+			}
 		}
 	}
 

@@ -337,7 +337,8 @@ struct s_rasterizer_debug_options
 	bool light_volume_perspective_midpoints;
 	real light_offset;
 	bool debug_fog_geometry;
-	byte unknown2E1[0x7]; /* 0x2E1 */
+	real decal_depth_bias;
+	real decal_depth_bias_slope_scale;
 };
 
 struct render_screen_effect
@@ -468,8 +469,8 @@ enum
 struct s_rasterizer_texture_preload_queue
 {
 	bitmap_data *bitmaps[1024];
-	unsigned long first_index;
-	unsigned long count;
+	long first_index;
+	long count;
 };
 
 struct s_rasterizer_globals
@@ -541,7 +542,7 @@ void rasterizer_get_z_planes(real *z_near, real *z_far);
 bool rasterizer_screenshot_in_progress(void);
 real rasterizer_screenshot_mipmap_lod_bias(void);
 void rasterizer_globals_initialize(void);
-void rasterizer_globals_set_bounds(long width, long height, long border_x, long border_y, short offset_x, short offset_y, real aspect_scale, real scale);
+void rasterizer_globals_set_bounds(long width, long height, long border_x, long border_y, long offset_x, long offset_y, real aspect_scale, real scale);
 void rasterizer_globals_unused(long unused0, long unused1);
 void rasterizer_set_bloom_quality(long bloom_quality);
 bool rasterizer_multiple_page_screenshot_in_progress(void);

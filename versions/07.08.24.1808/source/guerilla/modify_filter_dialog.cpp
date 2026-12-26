@@ -65,7 +65,7 @@ BOOL modify_filter_dialog::OnInitDialog()
 	filter_list.GetClientRect(&rect);
 	filter_list.InsertColumn(0, _T(""), LVCFMT_LEFT, rect.Width() - 20);
 
-	full_iterator<std::vector<tag_filter> > iter(filters.begin(), filters.end());
+	full_const_iterator<std::vector<tag_filter> > iter(filters.begin(), filters.end());
 	long index = 0;
 
 	while (iter)
@@ -79,10 +79,10 @@ BOOL modify_filter_dialog::OnInitDialog()
 	while ((group = tag_group_get_next(group)) != NULL)
 	{
 		if (group->group_tag == BITMAP_GROUP_TAG ||
-			group->group_tag == SCENARIO_TAG ||
+			group->group_tag == SCENARIO_GROUP_TAG ||
 			group->group_tag == SKY_DEFINITION_TAG ||
 			group->group_tag == STRUCTURE_BSP_TAG ||
-			group->group_tag == SHADER_TAG)
+			group->group_tag == SHADER_DEFINITION_TAG)
 		{
 			tag_list.InsertItem(LVIF_TEXT | LVIF_PARAM, 0, c_string_resource(group->name).c_str(), 0, 0, 0, group->group_tag);
 		}

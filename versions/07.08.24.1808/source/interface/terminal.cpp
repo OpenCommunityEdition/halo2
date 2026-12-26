@@ -19,11 +19,13 @@ TERMINAL.CPP
 #include "math/color_math.h"
 #include "math/integer_math.h"
 #include "memory/data.h"
-#include "networking/tools/telnet_console.h"
 #include "rasterizer/rasterizer_text.h"
 #include "render/render.h"
 #include "text/draw_string.h"
 #include "text/font_group.h"
+#include "text/unicode.h"
+
+#include <new>
 
 /* ---------- constants */
 
@@ -336,7 +338,7 @@ void terminal_draw(void)
 			}
 
 			short start_character_index = (short)PIN(terminal_globals.input_state->horizontal_scroll_amount, 0, strlen(buffer));
-			rasterizer_draw_string(&bounds, NULL, NULL, 0, &buffer[start_character_index]);
+			rasterizer_draw_utf8_string(&bounds, NULL, NULL, 0, &buffer[start_character_index], NULL);
 		}
 
 		if (g_terminal_render_enable)
@@ -369,7 +371,7 @@ void terminal_draw(void)
 				}
 
 				draw_string_set_draw_mode(_terminal_font, _text_style_plain, _text_justification_left, 0, &color, &shadow_color);
-				rasterizer_draw_string(&bounds, NULL, NULL, 0, line->buffer);
+				rasterizer_draw_utf8_string(&bounds, NULL, NULL, 0, line->buffer, NULL);
 				draw_string_set_tab_stops(terminal_tab_stops, 0);
 
 				line_index = line->older_line_index;
@@ -402,11 +404,10 @@ void terminal_printf(real_argb_color const *color, char const *format, ...)
 			line->color = color ? *color : default_terminal_printf_color;
 
 			va_start(arglist, format);
-			cvsnzprintf(line->buffer, NUMBEROF(line->buffer), format, arglist);
+			cvsnzprintf(line->buffer, NUMBEROF(line->buffer), NUMBEROF(line->buffer), format, arglist);
 			va_end(arglist);
 
 			line->tabstop = strstr(line->buffer, "|t") != NULL;
-			telnet_console_print(line->buffer);
 
 			if (terminal_globals.console_output)
 			{
@@ -444,4 +445,46 @@ static long terminal_new_line(void)
 	}
 
 	return new_line_index;
+}
+
+void terminal_printf(real_argb_color const *color, wchar_t const *format, ...)
+{
+	real_argb_color default_terminal_printf_color;
+
+	default_terminal_printf_color.alpha = 1.0f;
+	default_terminal_printf_color.red = 0.7f;
+	default_terminal_printf_color.green = 0.7f;
+	default_terminal_printf_color.blue = 0.7f;
+
+	if (is_main_thread() && terminal_globals.initialized && !terminal_globals.suppress_output)
+	{
+		wchar_t *wide_buffer = new wchar_t[k_terminal_printf_maximum_line_length + 1];
+		match_assert(THIS_FILE, 484, wide_buffer);
+		long line_index = terminal_new_line();
+
+		match_assert(THIS_FILE, 487, format);
+
+		if (line_index != NONE)
+		{
+			output_line_datum *line = output_line_get(line_index);
+			va_list arglist;
+
+			line->timer = 0.0f;
+			line->color = color ? *color : default_terminal_printf_color;
+
+			va_start(arglist, format);
+			cvsnzprintf(wide_buffer, k_terminal_printf_maximum_line_length, format, arglist);
+			va_end(arglist);
+
+			wchar_string_to_utf8_string(wide_buffer, line->buffer, NUMBEROF(line->buffer));
+			line->tabstop = strstr(line->buffer, "|t") != NULL;
+
+			if (terminal_globals.console_output)
+			{
+				fwprintf(stdout, L"%s\n", wide_buffer);
+			}
+		}
+
+		delete[] wide_buffer;
+	}
 }

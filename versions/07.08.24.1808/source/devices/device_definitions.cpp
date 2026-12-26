@@ -11,6 +11,8 @@
 
 /* ---------- constants */
 
+#define THIS_FILE "..\\devices\\device_definitions.cpp"
+
 enum
 {
 	k_device_fixture_size = 0
@@ -177,46 +179,43 @@ GLOBAL_TAG_ENUM(device_export_functions, 9)
 
 static bool device_postprocess(long tag_index, bool for_editing)
 {
-	device_definition *definition = device_definition_get(tag_index);
+	device_definition *device_definition = device_definition_get(tag_index);
+	bool success = true;
 
 	if (!for_editing)
 	{
-		real time;
+		match_assert(THIS_FILE, 47, device_definition);
 
-		time = MAX(definition->device.power_acceleration_time, k_minimum_acceleration_time);
-		definition->device.power_acceleration_time = 1.0f / time;
-		time = MAX(definition->device.depowered_position_acceleration_time, k_minimum_acceleration_time);
-		definition->device.depowered_position_acceleration_time = 1.0f / time;
-		time = MAX(definition->device.powered_position_acceleration_time, k_minimum_acceleration_time);
-		definition->device.powered_position_acceleration_time = 1.0f / time;
+		device_definition->device.power_acceleration_time = 1.0f / MAX(device_definition->device.power_acceleration_time, k_minimum_acceleration_time);
+		device_definition->device.depowered_position_acceleration_time = 1.0f / MAX(device_definition->device.depowered_position_acceleration_time, k_minimum_acceleration_time);
+		device_definition->device.powered_position_acceleration_time = 1.0f / MAX(device_definition->device.powered_position_acceleration_time, k_minimum_acceleration_time);
 
-		if (definition->device.power_transition_time != 0.0f)
+		if (device_definition->device.power_transition_time != 0.0f)
 		{
-			time = MAX(definition->device.power_transition_time, k_minimum_transition_time);
-			definition->device.power_transition_time = 1.0f / time;
+			device_definition->device.power_transition_time = 1.0f / MAX(device_definition->device.power_transition_time, k_minimum_transition_time);
 		}
 
-		if (definition->device.depowered_position_transition_time != 0.0f)
+		if (device_definition->device.depowered_position_transition_time != 0.0f)
 		{
-			time = MAX(definition->device.depowered_position_transition_time, k_minimum_transition_time);
-			definition->device.depowered_position_transition_time = 1.0f / time;
+			device_definition->device.depowered_position_transition_time = 1.0f / MAX(device_definition->device.depowered_position_transition_time, k_minimum_transition_time);
 		}
 
-		if (definition->device.powered_position_transition_time != 0.0f)
+		if (device_definition->device.powered_position_transition_time != 0.0f)
 		{
-			time = MAX(definition->device.powered_position_transition_time, k_minimum_transition_time);
-			definition->device.powered_position_transition_time = 1.0f / time;
+			device_definition->device.powered_position_transition_time = 1.0f / MAX(device_definition->device.powered_position_transition_time, k_minimum_transition_time);
 		}
 	}
 
-	return true;
+	return success;
 }
 
 static bool machine_postprocess(long tag_index, bool for_editing)
 {
-	machine_definition *definition = machine_definition_get(tag_index);
+	machine_definition *machine_definition = machine_definition_get(tag_index);
 
-	definition->object.sweetener_size = _large_sweetener;
+	match_assert(THIS_FILE, 206, machine_definition);
+
+	machine_definition->object.sweetener_size = _large_sweetener;
 
 	return true;
 }

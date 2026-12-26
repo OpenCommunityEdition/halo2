@@ -77,7 +77,7 @@ void render_debug_objects(void);
 render_lighting *object_update_cached_render_lighting(long object_index, real level_of_detail_pixels);
 render_lighting const *object_get_cached_render_lighting(long object_index);
 void render_object_invalidate_render_state(long object_index);
-void render_model_compute_region_section_indices(long object_index, long render_model_index, byte level_of_detail, byte *region_section_indices);
+void render_model_compute_region_section_indices(long object_index, long render_model_index, byte level_of_detail, byte *region_section_indices, unsigned long region_section_indices_count);
 bool render_model_load(long render_model_index, byte *region_section_indices);
 long render_model_allocate_and_fill_skinning_matrices(long render_model_index, byte *region_section_indices, byte level_of_detail, real_matrix4x3 const *node_matrices, long *skinning_matrix_count, long extra_memory_to_allocate_in_bytes);
 void render_objects_reset_render_state(long game_state_proc_flags);

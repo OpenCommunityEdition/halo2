@@ -28,6 +28,7 @@ static bool contact_point_within_range(real_point3d const *position, real collis
 
 static real const k_ground_adhesion_velocity = 0.234f;
 static real const k_clipping_velocity_z_scale = 30.0f;
+static real const k_collision_dot_velocity_scale = 1.0f; // this name and those of the second best contact point are ours
 static real const k_minimum_contact_point_distance = -0.1f;
 static real const k_minimum_localized_contact_point_distance = -0.25f;
 static real const k_maximum_airborne_contact_point_distance = 0.1f;
@@ -66,6 +67,10 @@ void c_character_physics_mode_ground_datum::dispose()
 
 void c_character_physics_mode_ground_datum::update(s_character_physics_update_output_datum *physics_output, s_character_physics_update_input_datum const *physics_input)
 {
+	real_matrix3x3 forward_rotation;
+	real_vector3d ground_linear_velocity;
+	real_vector3d localized_physics_space_ground_linear_velocity;
+	real_vector3d localized_physics_space_accleration;
 	real_vector3d localized_velocity = physics_input->velocity;
 	c_havok_component *havok_component = havok_component_get(physics_input->havok_component_index);
 
@@ -73,11 +78,9 @@ void c_character_physics_mode_ground_datum::update(s_character_physics_update_ou
 	m_support_object_index = NONE;
 	m_support_havok_component_rigid_body_index = NONE;
 
-	real_matrix3x3 forward_rotation = global_identity4x3->matrix3x3;
-	real_vector3d ground_linear_velocity = *global_zero_vector3d;
+	forward_rotation = global_identity4x3->matrix3x3;
+	ground_linear_velocity = *global_zero_vector3d;
 	bool const on_conveyor = havok_component->get_rigid_body_conveyor_belt_state(0) != c_havok_component::_conveyor_belt_state_none;
-	real_vector3d localized_physics_space_accleration;
-	real_vector3d localized_physics_space_ground_linear_velocity;
 
 	bool const localized_physics_space = update_localized_physics_space_linear_velocity(physics_input, &localized_physics_space_ground_linear_velocity, &localized_physics_space_accleration, &forward_rotation);
 	bool const localized_space = !localized_physics_space && update_ground_velocity(physics_input, &ground_linear_velocity, &forward_rotation);
@@ -250,7 +253,7 @@ void c_character_physics_mode_ground_datum::update_internal(s_character_physics_
 				/* never true, it should compare with runtime_downhill_k1 */
 				else if (desired_velocity_direction.k < physics_input->character_physics_definition->ground.runtime_downhill_k0)
 				{
-					desired_velocity_magnitude *= (physics_input->character_physics_definition->ground.downhill_velocity_scale - 1.0f) * (desired_velocity_direction.k - physics_input->character_physics_definition->ground.runtime_downhill_k0) / (physics_input->character_physics_definition->ground.runtime_downhill_k1 - physics_input->character_physics_definition->ground.runtime_downhill_k0) + 1.0f;
+					desired_velocity_magnitude *= 1.0f + (physics_input->character_physics_definition->ground.downhill_velocity_scale - 1.0f) * (desired_velocity_direction.k - physics_input->character_physics_definition->ground.runtime_downhill_k0) / (physics_input->character_physics_definition->ground.runtime_downhill_k1 - physics_input->character_physics_definition->ground.runtime_downhill_k0);
 				}
 				else if (desired_velocity_direction.k >= physics_input->character_physics_definition->ground.runtime_uphill_k1)
 				{
@@ -258,7 +261,7 @@ void c_character_physics_mode_ground_datum::update_internal(s_character_physics_
 				}
 				else if (desired_velocity_direction.k > physics_input->character_physics_definition->ground.runtime_uphill_k0)
 				{
-					desired_velocity_magnitude *= (physics_input->character_physics_definition->ground.uphill_velocity_scale - 1.0f) * (desired_velocity_direction.k - physics_input->character_physics_definition->ground.runtime_uphill_k0) / (physics_input->character_physics_definition->ground.runtime_uphill_k1 - physics_input->character_physics_definition->ground.runtime_uphill_k0) + 1.0f;
+					desired_velocity_magnitude *= 1.0f + (physics_input->character_physics_definition->ground.uphill_velocity_scale - 1.0f) * (desired_velocity_direction.k - physics_input->character_physics_definition->ground.runtime_uphill_k0) / (physics_input->character_physics_definition->ground.runtime_uphill_k1 - physics_input->character_physics_definition->ground.runtime_uphill_k0);
 				}
 			}
 
@@ -670,7 +673,7 @@ bool c_character_physics_mode_ground_datum::update_ground_velocity(s_character_p
 		c_havok_contact_point const *havok_contact_point = havok_component->get_contact_point(contact_point_index);
 		real_point3d const *position = havok_contact_point->get_position();
 
-		if (position->z < collision_center_z - k_valid_real_epsilon
+		if ((position->z < (collision_center_z - k_valid_real_epsilon))
 			&& contact_point_within_range(&physics_input->position, physics_input->character_physics_definition->collision_radius, false, &m_last_localized_physics_velocity, TEST_BIT(physics_input->flags, s_character_physics_update_input_datum::_airborne_bit), havok_contact_point))
 		{
 			real dot_normal = dot_product3d(havok_contact_point->get_normal(), &physics_input->ground.ground_plane);
@@ -826,24 +829,40 @@ bool c_character_physics_mode_ground_datum::calculate_ground_contact(s_character
 		{
 			real best_collision_dot_velocity = k_real_max;
 			long best_contact_point_index = NONE;
+			real second_best_collision_dot_velocity = k_real_max;
+			long second_best_contact_point_index = NONE;
 
 			for (long contact_point_index = 0; contact_point_index < havok_component->get_contact_point_count(); contact_point_index++)
 			{
 				c_havok_contact_point const *havok_contact_point = havok_component->get_contact_point(contact_point_index);
+				real_vector3d const *normal = havok_contact_point->get_normal();
+				static real_vector3d inverse_normal;
+				bool const normal_opposes_ground_plane = realcmp(0.0f, magnitude_squared3d(add_vectors3d(negate_vector3d(normal, &inverse_normal), get_ground_plane(), &inverse_normal))) ? true : false;
 
 				if (contact_point_within_range(&physics_input->position, physics_input->character_physics_definition->collision_radius, has_localized_physics_velocity, &m_last_localized_physics_velocity, TEST_BIT(physics_input->flags, s_character_physics_move_input_datum::_airborne_bit), havok_contact_point)
 					&& (!TEST_BIT(physics_input->flags, s_character_physics_move_input_datum::_airborne_bit)
 						|| physics_input->ground.last_support_havok_component_index == NONE
 						|| physics_input->ground.last_support_havok_component_index == havok_contact_point->get_contact_havok_component_index()))
 				{
-					real_vector3d const *normal = havok_contact_point->get_normal();
-					real collision_dot_velocity = dot_product3d(&clipping_velocity, normal);
 					real const maximum_collision_dot_velocity = -0.025f;
+					real collision_dot_velocity = dot_product3d(&clipping_velocity, normal);
+					bool const normal_opposes_velocity = realcmp(collision_dot_velocity, -1.0f);
+
+					if ((!normal_opposes_velocity && contact_point_index != 0) || (normal_opposes_velocity && !normal_opposes_ground_plane))
+					{
+						collision_dot_velocity *= k_collision_dot_velocity_scale;
+					}
 
 					if (collision_dot_velocity < maximum_collision_dot_velocity && collision_dot_velocity < best_collision_dot_velocity)
 					{
 						best_collision_dot_velocity = collision_dot_velocity;
 						best_contact_point_index = contact_point_index;
+					}
+
+					if (collision_dot_velocity < maximum_collision_dot_velocity && collision_dot_velocity > best_collision_dot_velocity && collision_dot_velocity < second_best_collision_dot_velocity)
+					{
+						second_best_collision_dot_velocity = collision_dot_velocity;
+						second_best_contact_point_index = contact_point_index;
 					}
 				}
 			}
@@ -865,7 +884,7 @@ bool c_character_physics_mode_ground_datum::calculate_ground_contact(s_character
 			{
 				break;
 			}
-
+			else
 			{
 				c_havok_contact_point const *havok_contact_point = havok_component->get_contact_point(best_contact_point_index);
 
@@ -877,10 +896,32 @@ bool c_character_physics_mode_ground_datum::calculate_ground_contact(s_character
 				{
 				case 1:
 				{
-					real_vector3d clipping_velocity_normal_compoennt;
+					if (second_best_contact_point_index == NONE)
+					{
+						real_vector3d clipping_velocity_normal_compoennt;
 
-					scale_vector3d(havok_contact_point->get_normal(), best_collision_dot_velocity, &clipping_velocity_normal_compoennt);
-					subtract_vectors3d(&normalized_clipping_velocity, &clipping_velocity_normal_compoennt, &clipping_velocity);
+						scale_vector3d(havok_contact_point->get_normal(), best_collision_dot_velocity, &clipping_velocity_normal_compoennt);
+						subtract_vectors3d(&normalized_clipping_velocity, &clipping_velocity_normal_compoennt, &clipping_velocity);
+					}
+					else
+					{
+						real_vector3d clip_line_vector;
+
+						cross_product3d(havok_component->get_contact_point(best_contact_point_index)->get_normal(), havok_component->get_contact_point(second_best_contact_point_index)->get_normal(), &clip_line_vector);
+						normalize3d(&clip_line_vector);
+
+						if (realcmp(magnitude3d(&clip_line_vector), 0.0f))
+						{
+							real_vector3d clipping_velocity_normal_compoennt;
+
+							scale_vector3d(havok_contact_point->get_normal(), best_collision_dot_velocity, &clipping_velocity_normal_compoennt);
+							subtract_vectors3d(&normalized_clipping_velocity, &clipping_velocity_normal_compoennt, &clipping_velocity);
+						}
+
+						real const collision_dot_velocity = dot_product3d(&normalized_clipping_velocity, &clip_line_vector);
+
+						scale_vector3d(&clip_line_vector, collision_dot_velocity, &clipping_velocity);
+					}
 				}
 				break;
 				case 2:
@@ -1068,9 +1109,9 @@ static bool contact_point_within_range(real_point3d const *position, real collis
 
 	if (position->z < collision_center_z - k_valid_real_epsilon)
 	{
-		real_point3d contact_point_position = *havok_contact_point->get_position();
-		real_point3d offset_position;
 		real_vector3d range_vector;
+		real_point3d offset_position;
+		real_point3d contact_point_position = *havok_contact_point->get_position();
 
 		if (localized_physics)
 		{

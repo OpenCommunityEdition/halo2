@@ -34,7 +34,6 @@
 #include "networking/network_event.h"
 #include "networking/online/online_nat.h"
 #include "networking/session/network_session.h"
-#include "networking/tools/network_debug_dump.h"
 #include "networking/transport/transport_qos.h"
 #include "networking/transport/transport_security.h"
 #include "objects/damage.h"
@@ -258,7 +257,7 @@ struct _data_mine_globals
 	long first_file_index_to_upload;
 	long record_count;
 	word status;
-	char map_name[256];
+	wchar_t map_name[256];
 	c_static_string<k_data_mine_max_mission_segment_length> sp_mission_segment;
 	c_static_string<k_data_mine_max_mission_segment_length> sp_user_experience;
 	char session_id[256];
@@ -363,7 +362,7 @@ struct s_sp_game_options_3
 	long campaign_difficulty;
 	bool campaign_is_cooperative;
 	byte pad[3];
-	char map[256];
+	wchar_t map[256];
 };
 
 struct s_player_positions_2
@@ -457,13 +456,13 @@ struct s_qos_service_new
 
 struct s_map_loaded
 {
-	char map[256];
+	wchar_t map[256];
 };
 
 struct s_file_upload_2
 {
 	char id[256];
-	char map[256];
+	wchar_t map[256];
 	real_point3d position;
 	char file_path[256];
 };
@@ -481,11 +480,6 @@ struct s_sp_unit_dialogue
 	char sound_def_name[64];
 	char permutation_name[64];
 };
-
-/* ---------- prototypes */
-
-static void data_mine_data_file_update_callback(long current_count, long total_count);
-static void data_mine_data_file_upload_callback(void *index);
 
 /* ---------- globals */
 
@@ -624,7 +618,7 @@ static s_record_data_type_description const data_type_description_table[k_number
 			{ "campaign_difficulty", DATA_MINE_MEMBER(_member_long), sizeof(long), 1 },
 			{ "campaign_is_cooperative", DATA_MINE_MEMBER(_member_bool), sizeof(bool), 1 },
 			{ "pad2", DATA_MINE_MEMBER(_member_byte), sizeof(byte), 3 },
-			{ "map", DATA_MINE_MEMBER(_member_char), sizeof(char), 256 },
+			{ "map", DATA_MINE_MEMBER(_member_char), sizeof(char), 512 },
 		},
 		26
 	},
@@ -778,7 +772,7 @@ static s_record_data_type_description const data_type_description_table[k_number
 	{
 		"_data_type_map_loaded", _data_type_map_loaded, sizeof(s_map_loaded),
 		{
-			{ "map", DATA_MINE_MEMBER(_member_char), sizeof(char), 256 },
+			{ "map", DATA_MINE_MEMBER(_member_char), sizeof(char), 512 },
 		},
 		1
 	},
@@ -786,7 +780,7 @@ static s_record_data_type_description const data_type_description_table[k_number
 		"_data_type_file_upload_2", _data_type_file_upload_2, sizeof(s_file_upload_2),
 		{
 			{ "id_2", DATA_MINE_MEMBER(_member_char), sizeof(char), 256 },
-			{ "map", DATA_MINE_MEMBER(_member_char), sizeof(char), 256 },
+			{ "map", DATA_MINE_MEMBER(_member_char), sizeof(char), 512 },
 			{ "position_x", DATA_MINE_MEMBER(_member_real), sizeof(real), 1 },
 			{ "position_y", DATA_MINE_MEMBER(_member_real), sizeof(real), 1 },
 			{ "position_z", DATA_MINE_MEMBER(_member_real), sizeof(real), 1 },
@@ -960,9 +954,9 @@ void data_mine_initialize_for_new_map(void)
 	if (game_is_campaign())
 	{
 		game_options const *options = game_options_get();
-		char const *map_name = options->scenario_path;
+		wchar_t const *map_name = options->scenario_path;
 
-		error(_error_delayed, "initialize_for_new_map: level [%s]", map_name);
+		error(_error_delayed, L"initialize_for_new_map: level [%s]", map_name);
 	}
 #endif
 
@@ -1017,25 +1011,10 @@ void data_mine_update(void)
 		if (game_in_progress() && game_is_ui_shell())
 		{
 			bool upload_data_files = false;
-			unsigned long time = system_milliseconds();
 
 			if (data_mine_globals.next_file_index - data_mine_globals.first_file_index_to_upload >= k_data_file_tolerance)
 			{
 				error(_error_silent, "data_mining: file tolerance reached, uploading data mine files");
-				upload_data_files = true;
-			}
-
-			if (g_network_configuration.data_mine.ui_upload_time_threshold > 0 &&
-				time - data_mine_globals.last_upload_time >= g_network_configuration.data_mine.ui_upload_time_threshold)
-			{
-				error(_error_silent, "data_mining: upload threshold exceeded while in the UI, uploading data mine files");
-				upload_data_files = true;
-			}
-
-			if (g_network_configuration.data_mine.ui_upload_record_threshold > 0 &&
-				data_mine_globals.record_count >= g_network_configuration.data_mine.ui_upload_record_threshold)
-			{
-				error(_error_silent, "data_mining: upload record threshold exceeded while in the UI, uploading data mine files");
 				upload_data_files = true;
 			}
 
@@ -1072,51 +1051,11 @@ void data_mine_get_global_values(void)
 		{
 			game_options const *options = game_options_get();
 
-			csstrnzcpy(data_mine_globals.map_name, options->scenario_path, sizeof(data_mine_globals.map_name));
+			csstrnzcpy(data_mine_globals.map_name, options->scenario_path, NUMBEROF(data_mine_globals.map_name));
 		}
 		else
 		{
-			csstrnzcpy(data_mine_globals.map_name, "UNKNOWN", sizeof(data_mine_globals.map_name));
-		}
-	}
-
-	if (data_mine_globals.session_id[0] == '\0')
-	{
-		char const *session_id = netdebug_get_sessionid();
-
-		if (session_id)
-		{
-			csstrnzcpy(data_mine_globals.session_id, session_id, sizeof(data_mine_globals.session_id));
-		}
-	}
-
-	if (data_mine_globals.build[0] == '\0')
-	{
-		char const *build = netdebug_get_build();
-
-		if (build)
-		{
-			csstrnzcpy(data_mine_globals.build, build, sizeof(data_mine_globals.build));
-		}
-	}
-
-	if (data_mine_globals.title[0] == '\0')
-	{
-		char const *title = netdebug_get_title();
-
-		if (title)
-		{
-			csstrnzcpy(data_mine_globals.title, title, sizeof(data_mine_globals.title));
-		}
-	}
-
-	if (data_mine_globals.system[0] == '\0')
-	{
-		char const *system = netdebug_get_system();
-
-		if (system)
-		{
-			csstrnzcpy(data_mine_globals.system, system, sizeof(data_mine_globals.system));
+			csstrnzcpy(data_mine_globals.map_name, L"UNKNOWN", NUMBEROF(data_mine_globals.map_name));
 		}
 	}
 }
@@ -1282,8 +1221,8 @@ void data_mine_insert_generic_text_position(char const *text)
 
 void data_mine_insert_stab(e_data_mine_event event, char const *tag_name)
 {
-	s_observer_result const *observer = observer_get_camera(0);
 	s_stab stabbing_data;
+	s_observer_result const *observer = observer_get_camera(0);
 
 	match_assert(THIS_FILE, 1583, observer);
 	match_assert(THIS_FILE, 1584, tag_name);
@@ -1295,57 +1234,6 @@ void data_mine_insert_stab(e_data_mine_event event, char const *tag_name)
 
 void data_mine_insert_behavior(long actor_index, short behavior_index)
 {
-	match_assert(THIS_FILE, 1566, actor_index != NONE);
-	match_assert(THIS_FILE, 1567, behavior_index != NONE);
-
-	if (actor_index != NONE && behavior_index != NONE)
-	{
-		char const *actor_type_names[] =
-		{
-			"elite",
-			"jackal",
-			"grunt",
-			"hunter",
-			"engineer",
-			"assassin",
-			"player",
-			"marine",
-			"crew",
-			"combat form",
-			"infection form",
-			"carrier form",
-			"monitor",
-			"sentinel",
-			"none",
-			"mounted weapon"
-		};
-		actor_datum *actor = DATUM_GET(actor_data, actor_index, actor_datum);
-
-		match_assert(THIS_FILE, 1574, actor);
-
-		if (actor)
-		{
-			unsigned long actor_type = actor_type = actor->meta.type;
-			s_actor_behavior behavior_data;
-
-			match_assert(THIS_FILE, 1581, actor_type < NUMBEROF(actor_type_names));
-
-			if (actor_type < NUMBEROF(actor_type_names))
-			{
-				csstrnzcpy(behavior_data.actor_name, actor_type_names[actor_type], sizeof(behavior_data.actor_name));
-			}
-
-			csstrnzcpy(behavior_data.behavior, behavior_names[behavior_index], sizeof(behavior_data.behavior));
-			match_assert(THIS_FILE, 1589, actor->meta.unit_index);
-
-			if (actor->meta.unit_index != NONE)
-			{
-				unit_get_body_position(actor->meta.unit_index, &behavior_data.position);
-			}
-
-			data_mine_insert(_event_actor_behavior_change, &behavior_data);
-		}
-	}
 }
 
 void data_mine_insert_multiplayer_death(long dead_player_index, s_damage_aftermath_result_data const *result_data)
@@ -1356,8 +1244,8 @@ void data_mine_insert_multiplayer_death(long dead_player_index, s_damage_afterma
 
 		if (dead_player && dead_player->unit_index != NONE)
 		{
-			unit_datum const *killer_unit = (unit_datum *)object_try_and_get_and_verify_type(result_data->damage_owner.damage_owner_object_index, _object_mask_unit);
 			s_multiplayer_death death_to_insert;
+			unit_datum const *killer_unit = (unit_datum *)object_try_and_get_and_verify_type(result_data->damage_owner.damage_owner_object_index, _object_mask_unit);
 
 			csstrnzcpy(death_to_insert.weapon, "unknown", sizeof(death_to_insert.weapon));
 			csstrnzcpy(death_to_insert.killer_name, "unknown", sizeof(death_to_insert.killer_name));
@@ -1405,9 +1293,9 @@ void data_mine_insert_multiplayer_game_options(bool game_start, s_game_variant c
 
 	if (data_mine_tracking_event(event) && variant)
 	{
-		bool valid = false;
 		s_multiplayer_game_options options_to_insert;
 		c_data_iterator<player_datum> player_iterator;
+		bool valid = false;
 
 		csmemset(&options_to_insert, 0, sizeof(options_to_insert));
 		wchar_string_to_ascii_string(variant->name, options_to_insert.variant, sizeof(options_to_insert.variant));
@@ -1449,8 +1337,8 @@ void data_mine_insert_multiplayer_statistics(long const *player_indices, long pl
 {
 	if (player_indices && player_count > 0)
 	{
-		bool team_game = game_engine_has_teams();
 		s_multiplayer_statistics player_statistics;
+		bool team_game = game_engine_has_teams();
 
 		csmemset(&player_statistics, 0, sizeof(player_statistics));
 
@@ -1511,7 +1399,7 @@ void data_mine_insert_game_crash(void)
 
 void get_player_position(long player_index, real_point3d *position)
 {
-	match_assert(THIS_FILE, 1800, position);
+	match_assert(THIS_FILE, 1838, position);
 	csmemset(position, 0, sizeof(*position));
 
 	if (player_index != NONE)
@@ -1564,68 +1452,6 @@ void get_player_positions(s_player_positions_2 *player_positions)
 
 void data_mine_insert_single_player_game_options(e_data_mine_event event)
 {
-	if (data_mine_tracking_event(event) && game_in_progress() && game_is_campaign())
-	{
-		s_sp_game_options_3 sp_game_options = { 0 };
-		game_options const *current_game_options = NULL;
-
-		current_game_options = game_options_get();
-		csmemset(&sp_game_options, 0, sizeof(sp_game_options));
-		csstrnzcpy(sp_game_options.sp_mission_segment, data_mine_globals.sp_mission_segment.get_string(), sizeof(sp_game_options.sp_mission_segment));
-		csstrnzcpy(sp_game_options.sp_user_experience, data_mine_globals.sp_user_experience.get_string(), sizeof(sp_game_options.sp_user_experience));
-		csstrnzcpy(sp_game_options.map, current_game_options->scenario_path, sizeof(sp_game_options.map));
-
-		if (current_game_options->machines.local_machine_exists)
-		{
-			bool found_first_player = false;
-			long player_index = 0;
-
-			for (player_index = 0; player_index < k_maximum_players; player_index++)
-			{
-				if (current_game_options->players[player_index].valid &&
-					!current_game_options->players[player_index].player_left_game &&
-					csmemcmp(&current_game_options->players[player_index].machine_identifier, &current_game_options->machines.local_machine_identifier, sizeof(current_game_options->machines.local_machine_identifier)) == 0 &&
-					current_game_options->players[player_index].controller_index != NONE)
-				{
-					s_player_profile profile;
-					long player_profile_index = 0;
-
-					user_interface_controller_get_player_profile(current_game_options->players[player_index].controller_index, &profile, &player_profile_index);
-
-					if (!found_first_player)
-					{
-						wchar_string_to_ascii_string(profile.name, sp_game_options.player_1.name, sizeof(sp_game_options.player_1.name));
-						sp_game_options.player_1.primary_color_index = profile.appearance.change_color_index[_object_change_color_primary];
-						sp_game_options.player_1.button_preset = profile.controller_settings.button_preset;
-						sp_game_options.player_1.joystick_preset = profile.controller_settings.joystick_preset;
-						sp_game_options.player_1.look_sensitivity = profile.controller_settings.look_sensitivity;
-						sp_game_options.player_1.invert_look = profile.controller_settings.flags.test(_controller_settings_flag_invert_look);
-						sp_game_options.player_1.vibration_disabled = profile.controller_settings.flags.test(_controller_settings_flag_vibration_disabled);
-						sp_game_options.player_1.flight_stick_aircraft_controls = profile.controller_settings.flags.test(_controller_settings_flag_flight_invert_look);
-						sp_game_options.player_1.autocenter = profile.controller_settings.flags.test(_controller_settings_flag_autolevel);
-						found_first_player = true;
-					}
-					else
-					{
-						wchar_string_to_ascii_string(profile.name, sp_game_options.player_2.name, sizeof(sp_game_options.player_2.name));
-						sp_game_options.player_2.primary_color_index = profile.appearance.change_color_index[_object_change_color_primary];
-						sp_game_options.player_2.button_preset = profile.controller_settings.button_preset;
-						sp_game_options.player_2.joystick_preset = profile.controller_settings.joystick_preset;
-						sp_game_options.player_2.look_sensitivity = profile.controller_settings.look_sensitivity;
-						sp_game_options.player_2.invert_look = profile.controller_settings.flags.test(_controller_settings_flag_invert_look);
-						sp_game_options.player_2.vibration_disabled = profile.controller_settings.flags.test(_controller_settings_flag_vibration_disabled);
-						sp_game_options.player_2.flight_stick_aircraft_controls = profile.controller_settings.flags.test(_controller_settings_flag_flight_invert_look);
-						sp_game_options.player_2.autocenter = profile.controller_settings.flags.test(_controller_settings_flag_autolevel);
-						break;
-					}
-				}
-			}
-		}
-
-		sp_game_options.campaign_is_cooperative = current_game_options->campaign_is_cooperative;
-		sp_game_options.campaign_difficulty = current_game_options->campaign_difficulty;
-		data_mine_insert(event, &sp_game_options);
-	}
 }
 
 void data_mine_insert_sp_map_reset(void)
@@ -1653,6 +1479,8 @@ void get_weapon_status(long weapon_index, s_weapon_status *weapon_status)
 		if (weapon)
 		{
 			weapon_definition const *weapon_definition = weapon_definition_get(weapon->definition_index);
+
+			match_assert(THIS_FILE, 2017, weapon_definition);
 
 			if (weapon_definition->object.model.index != NONE)
 			{
@@ -1713,7 +1541,7 @@ void get_mp_player_status(player_datum *player, s_mp_player_status *mp_player_st
 	match_assert(THIS_FILE, 2088, mp_player_status);
 	get_sp_player_status(player, &mp_player_status->player_status);
 
-	if (game_is_multiplayer() && player->configuration.name)
+	if (game_is_multiplayer())
 	{
 		wchar_string_to_ascii_string(player->configuration.name, mp_player_status->player_name, sizeof(mp_player_status->player_name));
 	}
@@ -1875,9 +1703,9 @@ void data_mine_insert_sp_actor_death_by_player(long unit_index, s_damage_afterma
 
 				if (killer && killer->unit.player_index != NONE)
 				{
+					s_sp_actor_death_by_player_3 death_by_player;
 					player_datum const *player = (player_datum *)datum_try_and_get(player_data, killer->unit.player_index);
 					unit_definition const *actor_definition = (unit_definition *)tag_get(UNIT_DEFINITION_TAG, unit->definition_index);
-					s_sp_actor_death_by_player_3 death_by_player;
 
 					csmemset(&death_by_player, 0, sizeof(death_by_player));
 					csstrnzcpy(death_by_player.sp_mission_segment, data_mine_globals.sp_mission_segment.get_string(), sizeof(death_by_player.sp_mission_segment));
@@ -1949,8 +1777,8 @@ void data_mine_insert_equipment_event(e_data_mine_event equipment_event, long pl
 
 		if (player)
 		{
-			char const *object_name = NULL;
 			s_mp_player_status to_insert;
+			char const *object_name = NULL;
 
 			csmemset(&to_insert, 0, sizeof(to_insert));
 			get_mp_player_status(player, &to_insert);
@@ -1998,7 +1826,6 @@ void data_mine_insert_equipment_event(e_data_mine_event equipment_event, long pl
 
 void data_mine_insert_network_event(e_network_event_level event_level, char const *event_text)
 {
-	match_assert(THIS_FILE, 2422, event_level>=0 && event_level<k_network_event_level_count);
 	match_assert(THIS_FILE, 2471, event_text);
 
 	if (data_mine_tracking_event(_event_network_event_gamma))
@@ -2020,31 +1847,15 @@ void data_mine_insert_network_event(e_network_event_level event_level, char cons
 
 void data_mine_insert_qos_service(s_transport_qos_result const *qos_result, e_online_nat_type nat_type)
 {
-	match_assert(THIS_FILE, 2452, qos_result);
-	match_assert(THIS_FILE, 2453, nat_type>=0 && nat_type<k_online_nat_type_count);
-
-	if (data_mine_tracking_event(_event_qos_service_new))
-	{
-		s_qos_service_new qos_service;
-
-		qos_service.probes_sent = qos_result->probes_sent;
-		qos_service.probes_received = qos_result->probes_received;
-		qos_service.ping_msec_minimum = qos_result->ping_msec_minimum;
-		qos_service.ping_msec_median = qos_result->ping_msec_median;
-		qos_service.bandwidth_upstream_bps = qos_result->bandwidth_upstream_bps;
-		qos_service.bandwidth_downstream_bps = qos_result->bandwidth_downstream_bps;
-		qos_service.nat_type = nat_type;
-		data_mine_insert(_event_qos_service_new, &qos_service);
-	}
 }
 
-void data_mine_insert_map_loaded_event(char const *map_name)
+void data_mine_insert_map_loaded_event(wchar_t const *map_name)
 {
 	if (data_mine_tracking_event(_event_map_loaded) && map_name)
 	{
 		s_map_loaded event = { 0 };
 
-		csstrnzcpy(event.map, map_name, sizeof(event.map));
+		csstrnzcpy(event.map, map_name, NUMBEROF(event.map));
 		data_mine_insert(_event_map_loaded, &event);
 	}
 }
@@ -2064,7 +1875,7 @@ void data_mine_upload_file(char const *name, char const *filename)
 			file_upload.position = observer->position;
 		}
 
-		csstrnzcpy(file_upload.map, "UNKNOWN", sizeof(file_upload.map));
+		csstrnzcpy(file_upload.map, L"UNKNOWN", NUMBEROF(file_upload.map));
 
 		if (game_in_progress())
 		{
@@ -2072,7 +1883,7 @@ void data_mine_upload_file(char const *name, char const *filename)
 
 			if (options)
 			{
-				csstrnzcpy(file_upload.map, options->scenario_path, sizeof(file_upload.map));
+				csstrnzcpy(file_upload.map, options->scenario_path, NUMBEROF(file_upload.map));
 			}
 		}
 
@@ -2103,16 +1914,13 @@ void insert_unit_dialogue_data_mine_event(long unit_index, s_unit_speech const *
 			speech->current.deterministic_permutation.pitch_range_index != NONE)
 		{
 			s_sp_unit_dialogue unit_dialogue_event = { 0 };
-			actor_datum const *actor = DATUM_GET(actor_data, unit->unit.actor_index, actor_datum);
 			s_sound_pitch_range *pitch_range = NULL;
 			s_sound_permutation *permutation = NULL;
 			sound_definition *sound_definition = NULL;
 
 			unit_dialogue_event.unit_index = unit_index;
 			csstrnzcpy(unit_dialogue_event.unit_description, object_describe(unit_index), sizeof(unit_dialogue_event.unit_description));
-			unit_dialogue_event.actor_type = actor->meta.type;
 			unit_dialogue_event.vocalization_index = speech->current.vocalization_index;
-			vocalization_get_name(speech->current.vocalization_index, unit_dialogue_event.vocalization_name, sizeof(unit_dialogue_event.vocalization_name));
 			csstrnzcpy(unit_dialogue_event.sound_def_name, tag_get_name(speech->current.sound_definition_index), sizeof(unit_dialogue_event.sound_def_name));
 			unit_dialogue_event.permutation_index = speech->current.deterministic_permutation.permutation_index;
 			sound_definition = (::sound_definition *)tag_get(SOUND_DEFINITION_TAG, speech->current.sound_definition_index);
@@ -2149,15 +1957,15 @@ bool data_mine_uploading_files(void)
 
 long data_mine_uploading_file_percent(void)
 {
-	real percent;
+	double percent;
 
 	if (data_mine_globals.data_file_upload_total == 0)
 	{
-		percent = 0.0f;
+		percent = 0.0;
 	}
 	else
 	{
-		percent = (real)data_mine_globals.data_file_upload_current / (real)data_mine_globals.data_file_upload_total * 100.0f;
+		percent = (real)data_mine_globals.data_file_upload_current / data_mine_globals.data_file_upload_total * 100.0;
 	}
 
 	return (long)percent;
@@ -2318,6 +2126,220 @@ void data_mine_display_event(char const *command)
 	}
 }
 
+#ifdef TAG_BUILD
+/* The daemon turns the files that arrive in its source directory into files for the database. The names of its functions are inferred. */
+
+static void data_mine_convert_data_file_to_xml(s_file_reference *source_file_reference, s_file_reference *destination_file_reference)
+{
+	match_assert(THIS_FILE, 2936, source_file_reference);
+	match_assert(THIS_FILE, 2937, destination_file_reference);
+
+	if (!file_exists(source_file_reference))
+	{
+		error(_error_silent, "source data mine file does not exist");
+	}
+	else
+	{
+		if (data_mine_load_data_file(source_file_reference))
+		{
+			if (!data_mine_write_records_xml(destination_file_reference))
+			{
+				error(_error_silent, "failed to write records to file");
+			}
+		}
+		else
+		{
+			s_file_reference failed_file;
+			c_static_string<256> failed_file_buffer;
+			char buffer[256];
+
+			file_reference_get_name(source_file_reference, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), buffer);
+			error(_error_silent, "failed to load data file %s", buffer);
+			failed_file_buffer.append_print("%s%s", k_data_mine_daemon_failure_directory, buffer);
+			file_reference_create_from_path(&failed_file, failed_file_buffer.get_string(), false);
+			file_copy_to(source_file_reference, &failed_file, true);
+		}
+	}
+}
+
+static void data_mine_convert_data_file_to_bcp_xml(s_file_reference *source_file_reference, s_file_reference *destination_bcp_file_reference, s_file_reference *destination_xml_file_reference)
+{
+	match_assert(THIS_FILE, 2978, source_file_reference);
+	match_assert(THIS_FILE, 2979, destination_bcp_file_reference);
+	match_assert(THIS_FILE, 2980, destination_xml_file_reference);
+
+	if (!file_exists(source_file_reference))
+	{
+		error(_error_silent, "source data mine file does not exist");
+	}
+	else
+	{
+		if (data_mine_load_data_file(source_file_reference))
+		{
+			if (!data_mine_write_records_bcp_xml(destination_bcp_file_reference, destination_xml_file_reference))
+			{
+				error(_error_silent, "failed to write records to file");
+			}
+		}
+		else
+		{
+			s_file_reference failed_file;
+			c_static_string<256> failed_file_buffer;
+			char buffer[256];
+
+			file_reference_get_name(source_file_reference, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), buffer);
+			error(_error_silent, "failed to load data file %s", buffer);
+			failed_file_buffer.append_print("%s%s", k_data_mine_daemon_failure_directory, buffer);
+			file_reference_create_from_path(&failed_file, failed_file_buffer.get_string(), false);
+			file_copy_to(source_file_reference, &failed_file, true);
+		}
+	}
+}
+
+void data_mine_convert_data_file_command(char const *const *argv)
+{
+	s_file_reference in_file;
+	s_file_reference out_file;
+
+	match_assert(THIS_FILE, 3022, argv);
+
+	file_reference_create_from_path(&in_file, argv[0], false);
+	file_reference_create_from_path(&out_file, argv[1], false);
+	data_mine_convert_data_file_to_xml(&in_file, &out_file);
+}
+
+static void data_mine_daemon_create_directories(s_file_reference *source_directory, s_file_reference *destination_directory)
+{
+	s_file_reference failure_directory;
+
+	match_assert(THIS_FILE, 3038, source_directory);
+	match_assert(THIS_FILE, 3039, destination_directory);
+
+	file_reference_create_from_path(source_directory, k_data_mine_daemon_source_directory, true);
+	file_reference_create_from_path(destination_directory, k_data_mine_daemon_destination_directory, true);
+	file_reference_create_from_path(&failure_directory, k_data_mine_daemon_failure_directory, true);
+
+	if (!file_exists(source_directory))
+	{
+		file_create_parent_directories_if_not_present(source_directory);
+	}
+	if (!file_exists(destination_directory))
+	{
+		file_create_parent_directories_if_not_present(destination_directory);
+	}
+	if (!file_exists(&failure_directory))
+	{
+		file_create_parent_directories_if_not_present(&failure_directory);
+	}
+}
+
+static void data_mine_daemon_process_files(void *source_directory, long action, s_file_reference const *changed_file)
+{
+	s_file_reference const *directory = (s_file_reference const *)source_directory;
+	s_find_file_data find_file_data = { 0 };
+	s_file_reference current_file_reference;
+
+	find_files_start(&find_file_data, 0, directory);
+	while (find_files_next(&find_file_data, &current_file_reference, NULL))
+	{
+		char temp[256] = { 0 };
+
+		file_reference_get_name(&current_file_reference, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), temp);
+		if (strstr(temp, k_data_mine_file_type))
+		{
+			c_static_string<256> out_bcp_file_name;
+			c_static_string<256> out_xml_file_name;
+			s_file_reference out_bcp_file_reference;
+			s_file_reference out_xml_file_reference;
+			long file_index;
+			char *file_index_string;
+
+			out_xml_file_name.set(k_data_mine_daemon_destination_directory);
+			out_bcp_file_name.set(k_data_mine_daemon_destination_directory);
+			file_reference_get_name(&current_file_reference, FLAG(_name_filename_bit), temp);
+
+			/* the name ends with the index of the file */
+			file_index = 0;
+			file_index_string = strrchr(temp, '_');
+			if (file_index_string)
+			{
+				char buffer[128];
+
+				csstrnzcpy(buffer, file_index_string + 1, sizeof(buffer));
+				file_index = atoi(buffer);
+			}
+			data_mine_globals.record_index_high_word = file_index;
+
+			out_xml_file_name.append_print("%s.xml", temp);
+			out_bcp_file_name.append_print("%s.bcp", temp);
+			file_reference_create_from_path(&out_xml_file_reference, out_xml_file_name.get_string(), false);
+			file_reference_create_from_path(&out_bcp_file_reference, out_bcp_file_name.get_string(), false);
+			data_mine_convert_data_file_to_bcp_xml(&current_file_reference, &out_bcp_file_reference, &out_xml_file_reference);
+		}
+
+		file_delete(&current_file_reference);
+	}
+	find_files_end(&find_file_data);
+}
+
+void data_mine_daemon(void)
+{
+	c_file_change_monitor *monitor = NULL;
+	s_file_reference source_directory;
+	s_file_reference destination_directory;
+
+	data_mine_daemon_create_directories(&source_directory, &destination_directory);
+	g_data_mine_daemon_running = true;
+	data_mine_daemon_process_files(&source_directory, 0, NULL);
+
+	file_change_monitor_initialize();
+	monitor = file_change_monitor_new(&source_directory, false);
+	if (monitor == (c_file_change_monitor *)NONE)
+	{
+		error(_error_silent, "failed to create file change handle!");
+	}
+	else
+	{
+		bool out_key_hit = false;
+
+		printf("daemon ready to process data mine files:\nSOURCE: %s\nDEST  : %s\n", k_data_mine_daemon_source_directory, k_data_mine_daemon_destination_directory);
+		while (!out_key_hit)
+		{
+			file_change_monitor_update(monitor, data_mine_daemon_process_files, &source_directory, true, &out_key_hit);
+		}
+	}
+	file_change_monitor_dispose();
+}
+
+void write_data_mine_data_from_xml(char **argv)
+{
+	char const *data_file = NULL;
+	char const *xml_file = NULL;
+
+	match_assert(THIS_FILE, 3172, argv);
+
+	xml_file = argv[0];
+	data_file = argv[1];
+
+	if (data_mine_load_xml_file(xml_file))
+	{
+		if (data_mine_flush_name(data_file))
+		{
+			printf("data mine data file written from xml");
+		}
+		else
+		{
+			error(_error_silent, "failed to create data mine data file");
+		}
+	}
+	else
+	{
+		error(_error_silent, "failed to load records from xml file");
+	}
+}
+
+#endif // TAG_BUILD
+
 void fill_data_mine_record(s_data_mine_record *new_record, e_data_mine_event event, void *data)
 {
 	long current_record_data_size = 0;
@@ -2345,46 +2367,6 @@ void fill_data_mine_record(s_data_mine_record *new_record, e_data_mine_event eve
 	new_record->group_session_id = NONE;
 	new_record->group_session_timestamp = NONE;
 	new_record->game_id = NONE;
-
-	{
-		c_network_session *current_session = NULL;
-
-		if (network_life_cycle_in_squad_session(&current_session) && current_session)
-		{
-			s_transport_secure_identifier const *session_id = current_session->get_session_id();
-
-			if (session_id)
-			{
-				match_assert(THIS_FILE, 3187, sizeof(*session_id)==sizeof(new_record->active_squad_session_id));
-				csmemcpy(&new_record->active_squad_session_id, session_id, sizeof(*session_id));
-				new_record->active_squad_session_timestamp = current_session->time_get();
-			}
-		}
-
-		if (network_life_cycle_in_target_squad_session(&current_session) && current_session)
-		{
-			s_transport_secure_identifier const *session_id = current_session->get_session_id();
-
-			if (session_id)
-			{
-				match_assert(THIS_FILE, 3203, sizeof(*session_id)==sizeof(new_record->active_squad_session_id));
-				csmemcpy(&new_record->target_squad_session_id, session_id, sizeof(*session_id));
-				new_record->target_squad_session_timestamp = current_session->time_get();
-			}
-		}
-
-		if (network_life_cycle_in_group_session(&current_session) && current_session)
-		{
-			s_transport_secure_identifier const *session_id = current_session->get_session_id();
-
-			if (session_id)
-			{
-				match_assert(THIS_FILE, 3219, sizeof(*session_id)==sizeof(new_record->group_session_id));
-				csmemcpy(&new_record->group_session_id, session_id, sizeof(*session_id));
-				new_record->group_session_timestamp = current_session->time_get();
-			}
-		}
-	}
 
 	if (game_in_progress())
 	{
@@ -2547,17 +2529,17 @@ void data_mine_get_archive_file_name(char *archive_file_name, long archive_file_
 
 void build_data_file_name(char *out, long out_size, long file_index)
 {
-	match_assert(THIS_FILE, 3481, out);
+	match_assert(THIS_FILE, 3527, out);
 
 	csnzprintf(out, out_size, "%s%s_%i%s", k_data_mine_directory, data_mine_globals.session_id, file_index, k_data_mine_file_type);
 }
 
 void data_mine_upload_file_internal(char const *file_path)
 {
-	c_static_string<256> cache_file_string;
-	char temp_name[k_maximum_filename_length] = { 0 };
 	s_file_reference file;
 	s_file_reference cache_file;
+	c_static_string<256> cache_file_string;
+	char temp_name[k_maximum_filename_length] = { 0 };
 
 	match_assert(THIS_FILE, 3544, file_path);
 
@@ -2610,7 +2592,7 @@ void add_data_mine_cache_files_to_zip(void *zf)
 {
 	s_file_reference directory = { 0 };
 
-	match_assert(THIS_FILE, 3564, zf);
+	match_assert(THIS_FILE, 3610, zf);
 
 	if (file_reference_create_from_path(&directory, k_data_mine_upload_cache_directory, true))
 	{
@@ -2638,7 +2620,7 @@ void add_stale_data_mining_files_to_zip(void *zf)
 {
 	s_file_reference directory = { 0 };
 
-	match_assert(THIS_FILE, 3600, zf);
+	match_assert(THIS_FILE, 3646, zf);
 
 	if (file_reference_create_from_path(&directory, k_data_mine_directory, true))
 	{
@@ -2679,13 +2661,13 @@ bool data_mine_add_file_to_zip(void *zf, s_file_reference *file)
 	bool success = false;
 	unsigned long const k_zip_write_buffer_size = 10240;
 	zip_fileinfo zfi = { 0 };
+	byte file_buffer[k_zip_write_buffer_size];
 	unsigned long file_open_error = 0;
 	unsigned long file_size = 0;
-	int zip_error = 0;
-	byte file_buffer[k_zip_write_buffer_size];
 	char filename[k_maximum_filename_length];
+	int zip_error = 0;
 
-	match_assert(THIS_FILE, 3661, zf);
+	match_assert(THIS_FILE, 3707, zf);
 	match_assert(THIS_FILE, 3708, file);
 
 	file_reference_get_filename(file, filename);
@@ -2723,8 +2705,10 @@ bool data_mine_add_file_to_zip(void *zf, s_file_reference *file)
 			file_close(file);
 			goto done;
 		}
-
-		file_size -= bytes_read;
+		else
+		{
+			file_size -= bytes_read;
+		}
 	}
 
 	zip_error = zipCloseFileInZip(zf);
@@ -2760,22 +2744,24 @@ long data_mine_archive(char const *archive_file_name)
 			error(_error_silent, "failed to open zip archive for writing");
 			goto done;
 		}
-
-		for (long file_index = first_data_file_index; file_index < end_file_index; file_index++)
+		else
 		{
-			char current_data_file_name[k_maximum_filename_length];
-			s_file_reference file;
-
-			build_data_file_name(current_data_file_name, sizeof(current_data_file_name), file_index);
-			file_reference_create_from_path(&file, current_data_file_name, false);
-
-			if (data_mine_add_file_to_zip(zf, &file))
+			for (long file_index = first_data_file_index; file_index < end_file_index; file_index++)
 			{
-				added_file_count++;
-			}
-			else
-			{
-				goto done;
+				char current_data_file_name[k_maximum_filename_length];
+				s_file_reference file;
+
+				build_data_file_name(current_data_file_name, sizeof(current_data_file_name), file_index);
+				file_reference_create_from_path(&file, current_data_file_name, false);
+
+				if (data_mine_add_file_to_zip(zf, &file))
+				{
+					added_file_count++;
+				}
+				else
+				{
+					goto done;
+				}
 			}
 		}
 
@@ -2813,8 +2799,8 @@ void data_mine_flush_and_upload_to_debug_server(void)
 
 	if (data_mine_has_data_files_to_upload_to_debug_server())
 	{
-		long file_count = 0;
 		char data_mine_archive_file_name[k_maximum_filename_length];
+		long file_count = 0;
 
 		data_mine_get_archive_file_name(data_mine_archive_file_name, sizeof(data_mine_archive_file_name), data_mine_globals.next_file_index);
 		file_count = data_mine_archive(data_mine_archive_file_name);
@@ -2828,7 +2814,6 @@ void data_mine_flush_and_upload_to_debug_server(void)
 			data_mine_globals.data_file_upload_current = 0;
 			data_mine_globals.data_file_upload_total = 100;
 			data_mine_globals.first_file_index_to_upload = data_mine_globals.next_file_index;
-			netdebug_upload_file(NULL, data_mine_archive_file_name, data_mine_data_file_update_callback, data_mine_data_file_upload_callback, (void *)data_mine_globals.next_file_index);
 		}
 	}
 }
@@ -2864,9 +2849,9 @@ bool data_mine_write_data_file_header(s_file_reference *data_mine_file)
 long extract_build_number_from_build_string(char const *build_string)
 {
 	long build_number = 0;
+	char build_buffer[128];
 	char const *last_period = NULL;
 	char const *underscore = NULL;
-	char build_buffer[128];
 
 	match_assert(THIS_FILE, 3949, build_string);
 
@@ -3020,11 +3005,11 @@ bool data_mine_read_record_data_file(s_file_reference *data_mine_file_reference,
 
 bool data_mine_flush_name(char const *name)
 {
+	s_file_reference data_mine_file;
+	char data_mine_file_name[k_maximum_filename_length];
+	unsigned long file_open_error;
 	unsigned long data_mine_size = data_mine_globals.next_record - data_mine_globals.record_data;
 	bool success = false;
-	char data_mine_file_name[k_maximum_filename_length];
-	s_file_reference data_mine_file;
-	unsigned long file_open_error;
 
 	if (data_mine_contains_records())
 	{
@@ -3042,24 +3027,23 @@ bool data_mine_flush_name(char const *name)
 		if (!success)
 		{
 			error(_error_silent, "failed to create and open data file to write to");
-		}
-		else
-		{
-			success = success && data_mine_write_data_file_header(&data_mine_file);
-			if (!success)
-			{
-				error(_error_silent, "failed to write data file header");
-			}
-			else
-			{
-				success = success && file_write(&data_mine_file, data_mine_size, data_mine_globals.record_data);
-				if (!success)
-				{
-					error(_error_silent, "failed to write data file data");
-				}
-			}
+			goto done;
 		}
 
+		success = success && data_mine_write_data_file_header(&data_mine_file);
+		if (!success)
+		{
+			error(_error_silent, "failed to write data file header");
+			goto done;
+		}
+
+		success = success && file_write(&data_mine_file, data_mine_size, data_mine_globals.record_data);
+		if (!success)
+		{
+			error(_error_silent, "failed to write data file data");
+		}
+
+done:
 		file_close(&data_mine_file);
 
 		if (success)
@@ -3122,13 +3106,14 @@ bool data_mine_load_data_file(s_file_reference *data_mine_file_reference)
 			if (!success)
 			{
 				error(_error_silent, "failed to read a data file record");
-				break;
+				goto done;
 			}
 
 			record_index++;
 		}
 	}
 
+done:
 	if (success)
 	{
 		data_mine_globals.status = _data_mine_records_loaded;
@@ -3295,7 +3280,6 @@ void print_matching_event_commands(char const *command)
 
 bool data_mine_load_xml_file(char const *xml_file)
 {
-	char xml_file_path[k_maximum_filename_length];
 	s_file_reference data_mine_file_reference = { 0 };
 	unsigned long file_open_error = 0;
 	unsigned long file_position = 0;
@@ -3305,11 +3289,12 @@ bool data_mine_load_xml_file(char const *xml_file)
 	bool data_mine_full = false;
 	bool success = false;
 	long current_record_data_size = 0;
+	char tmp_file_path[k_maximum_filename_length];
 
 	match_assert(THIS_FILE, 4464, xml_file);
 
-	build_data_mining_file_path(xml_file, xml_file_path);
-	file_reference_create_from_path(&data_mine_file_reference, xml_file_path, false);
+	build_data_mining_file_path(xml_file, tmp_file_path);
+	file_reference_create_from_path(&data_mine_file_reference, tmp_file_path, false);
 
 	success = file_open(&data_mine_file_reference, FLAG(_permission_read_bit), &file_open_error);
 	if (!success)
@@ -3647,246 +3632,6 @@ bool data_mine_write_records_xml(s_file_reference *out_file_reference)
 	return success;
 }
 
-#ifdef TAG_BUILD
-/* The daemon turns the files that arrive in its source directory into files for the database. The names of its functions are inferred. */
-
-static void data_mine_convert_data_file_to_xml(s_file_reference *source_file_reference, s_file_reference *destination_file_reference)
-{
-	match_assert(THIS_FILE, 2936, source_file_reference);
-	match_assert(THIS_FILE, 2937, destination_file_reference);
-
-	if (!file_exists(source_file_reference))
-	{
-		error(_error_silent, "source data mine file does not exist");
-	}
-	else
-	{
-		if (data_mine_load_data_file(source_file_reference))
-		{
-			if (!data_mine_write_records_xml(destination_file_reference))
-			{
-				error(_error_silent, "failed to write records to file");
-			}
-		}
-		else
-		{
-			c_static_string<256> failed_file_buffer;
-			char buffer[256];
-			s_file_reference failed_file;
-
-			file_reference_get_name(source_file_reference, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), buffer);
-			error(_error_silent, "failed to load data file %s", buffer);
-			failed_file_buffer.append_print("%s%s", k_data_mine_daemon_failure_directory, buffer);
-			file_reference_create_from_path(&failed_file, failed_file_buffer.get_string(), false);
-			file_copy_to(source_file_reference, &failed_file, true);
-		}
-	}
-}
-
-static void data_mine_convert_data_file_to_bcp_xml(s_file_reference *source_file_reference, s_file_reference *destination_bcp_file_reference, s_file_reference *destination_xml_file_reference)
-{
-	match_assert(THIS_FILE, 2978, source_file_reference);
-	match_assert(THIS_FILE, 2979, destination_bcp_file_reference);
-	match_assert(THIS_FILE, 2980, destination_xml_file_reference);
-
-	if (!file_exists(source_file_reference))
-	{
-		error(_error_silent, "source data mine file does not exist");
-	}
-	else
-	{
-		if (data_mine_load_data_file(source_file_reference))
-		{
-			if (!data_mine_write_records_bcp_xml(destination_bcp_file_reference, destination_xml_file_reference))
-			{
-				error(_error_silent, "failed to write records to file");
-			}
-		}
-		else
-		{
-			c_static_string<256> failed_file_buffer;
-			char buffer[256];
-			s_file_reference failed_file;
-
-			file_reference_get_name(source_file_reference, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), buffer);
-			error(_error_silent, "failed to load data file %s", buffer);
-			failed_file_buffer.append_print("%s%s", k_data_mine_daemon_failure_directory, buffer);
-			file_reference_create_from_path(&failed_file, failed_file_buffer.get_string(), false);
-			file_copy_to(source_file_reference, &failed_file, true);
-		}
-	}
-}
-
-void data_mine_convert_data_file_command(char const *const *argv)
-{
-	s_file_reference in_file;
-	s_file_reference out_file;
-
-	match_assert(THIS_FILE, 3022, argv);
-
-	file_reference_create_from_path(&in_file, argv[0], false);
-	file_reference_create_from_path(&out_file, argv[1], false);
-	data_mine_convert_data_file_to_xml(&in_file, &out_file);
-}
-
-static void data_mine_daemon_create_directories(s_file_reference *source_directory, s_file_reference *destination_directory)
-{
-	s_file_reference failure_directory;
-
-	match_assert(THIS_FILE, 3038, source_directory);
-	match_assert(THIS_FILE, 3039, destination_directory);
-
-	file_reference_create_from_path(source_directory, k_data_mine_daemon_source_directory, true);
-	file_reference_create_from_path(destination_directory, k_data_mine_daemon_destination_directory, true);
-	file_reference_create_from_path(&failure_directory, k_data_mine_daemon_failure_directory, true);
-
-	if (!file_exists(source_directory))
-	{
-		file_create_parent_directories_if_not_present(source_directory);
-	}
-	if (!file_exists(destination_directory))
-	{
-		file_create_parent_directories_if_not_present(destination_directory);
-	}
-	if (!file_exists(&failure_directory))
-	{
-		file_create_parent_directories_if_not_present(&failure_directory);
-	}
-}
-
-static void data_mine_daemon_process_files(void *source_directory, long action, s_file_reference const *changed_file)
-{
-	s_find_file_data find_file_data = { 0 };
-	s_file_reference current_file_reference;
-
-	find_files_start(&find_file_data, 0, (s_file_reference const *)source_directory);
-	while (find_files_next(&find_file_data, &current_file_reference, NULL))
-	{
-		char temp[256] = { 0 };
-
-		file_reference_get_name(&current_file_reference, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), temp);
-		if (strstr(temp, k_data_mine_file_type))
-		{
-			c_static_string<256> out_bcp_file_name;
-			c_static_string<256> out_xml_file_name;
-			s_file_reference out_xml_file_reference;
-			s_file_reference out_bcp_file_reference;
-			char *file_index_string;
-			long file_index;
-
-			out_xml_file_name.set(k_data_mine_daemon_destination_directory);
-			out_bcp_file_name.set(k_data_mine_daemon_destination_directory);
-			file_reference_get_name(&current_file_reference, FLAG(_name_filename_bit), temp);
-
-			/* the name ends with the index of the file */
-			file_index = 0;
-			file_index_string = strrchr(temp, '_');
-			if (file_index_string)
-			{
-				char buffer[128];
-
-				csstrnzcpy(buffer, file_index_string + 1, sizeof(buffer));
-				file_index = atoi(buffer);
-			}
-			data_mine_globals.record_index_high_word = file_index;
-
-			out_xml_file_name.append_print("%s.xml", temp);
-			out_bcp_file_name.append_print("%s.bcp", temp);
-			file_reference_create_from_path(&out_xml_file_reference, out_xml_file_name.get_string(), false);
-			file_reference_create_from_path(&out_bcp_file_reference, out_bcp_file_name.get_string(), false);
-			data_mine_convert_data_file_to_bcp_xml(&current_file_reference, &out_bcp_file_reference, &out_xml_file_reference);
-		}
-
-		file_delete(&current_file_reference);
-	}
-	find_files_end(&find_file_data);
-}
-
-void data_mine_daemon(void)
-{
-	s_file_reference source_directory;
-	s_file_reference destination_directory;
-	c_file_change_monitor *monitor;
-
-	data_mine_daemon_create_directories(&source_directory, &destination_directory);
-	g_data_mine_daemon_running = true;
-	data_mine_daemon_process_files(&source_directory, 0, NULL);
-
-	file_change_monitor_initialize();
-	monitor = file_change_monitor_new(&source_directory, false);
-	if (monitor == (c_file_change_monitor *)NONE)
-	{
-		error(_error_silent, "failed to create file change handle!");
-	}
-	else
-	{
-		bool out_key_hit = false;
-
-		printf("daemon ready to process data mine files:\nSOURCE: %s\nDEST  : %s\n", k_data_mine_daemon_source_directory, k_data_mine_daemon_destination_directory);
-		while (!out_key_hit)
-		{
-			file_change_monitor_update(monitor, data_mine_daemon_process_files, &source_directory, true, &out_key_hit);
-		}
-	}
-	file_change_monitor_dispose();
-}
-
-void write_data_mine_data_from_xml(char **argv)
-{
-	match_assert(THIS_FILE, 3172, argv);
-
-	char const *xml_file = argv[0];
-	char const *data_file = argv[1];
-
-	if (data_mine_load_xml_file(xml_file))
-	{
-		if (data_mine_flush_name(data_file))
-		{
-			printf("data mine data file written from xml");
-		}
-		else
-		{
-			error(_error_silent, "failed to create data mine data file");
-		}
-	}
-	else
-	{
-		error(_error_silent, "failed to load records from xml file");
-	}
-}
-
-#endif // TAG_BUILD
-
-static void data_mine_data_file_update_callback(long current_count, long total_count)
-{
-	data_mine_globals.data_file_upload_current = current_count;
-	data_mine_globals.data_file_upload_total = total_count;
-}
-
-static void data_mine_data_file_upload_callback(void *index)
-{
-	long data_file_index = 0;
-	char file_name[k_maximum_filename_length];
-
-	match_assert(THIS_FILE, 4798, index);
-	match_assert(THIS_FILE, 4799, data_mine_globals.data_file_upload_in_progress);
-
-	data_file_index = (long)index;
-	data_mine_get_archive_file_name(file_name, sizeof(file_name), data_file_index);
-
-	if (g_data_mine_delete_uploaded_zip_files)
-	{
-		s_file_reference file;
-
-		file_reference_create_from_path(&file, file_name, false);
-		file_delete(&file);
-	}
-
-	error(_error_delayed, "data mine uploaded %s to debug server", file_name);
-	data_mine_globals.data_file_upload_in_progress = false;
-	data_mine_globals.data_file_uploaded = true;
-}
-
 bool write_xml_file_header(s_file_reference *out_file)
 {
 	bool success = true;
@@ -3931,12 +3676,12 @@ bool read_xml_file_header(s_file_reference *in_file, unsigned long *file_positio
 
 	if (success && get_value_from_xml_line(xml_line, "record_count", value_buffer))
 	{
-		sscanf(value_buffer, "%i", &data_mine_globals.record_count);
+		sscanf_s(value_buffer, "%i", &data_mine_globals.record_count);
 	}
 
 	if (success && get_value_from_xml_line(xml_line, "session_id", value_buffer))
 	{
-		sscanf(value_buffer, "%s", data_mine_globals.session_id);
+		sscanf_s(value_buffer, "%s", data_mine_globals.session_id);
 	}
 
 	return success;
@@ -3958,8 +3703,8 @@ bool read_xml_file_footer(s_file_reference *in_file, unsigned long *file_positio
 
 bool write_xml_record_header(s_file_reference *out_file, s_data_mine_record *record, unsigned long record_id)
 {
-	bool success = false;
 	char buffer[k_data_mine_xml_line_count];
+	bool success = false;
 
 	match_assert(THIS_FILE, 4970, out_file);
 	match_assert(THIS_FILE, 4971, record);
@@ -3990,9 +3735,9 @@ bool write_xml_record_header(s_file_reference *out_file, s_data_mine_record *rec
 
 bool write_xml_record_data(s_file_reference *out_file, s_data_mine_record *record)
 {
+	char buffer[k_data_mine_xml_line_count];
 	bool success = true;
 	s_record_data_type_description const *current_data_type = NULL;
-	char buffer[k_data_mine_xml_line_count];
 
 	match_assert(THIS_FILE, 5028, out_file);
 	match_assert(THIS_FILE, 5029, record);
@@ -4028,7 +3773,7 @@ bool write_xml_record_data(s_file_reference *out_file, s_data_mine_record *recor
 bool write_xml_member_data(s_file_reference *out_file, s_record_data_type_member_description *member, void *data)
 {
 	bool success = false;
-	char buffer[k_data_mine_xml_line_count];
+	char out_buffer[k_data_mine_xml_line_count];
 
 	match_assert(THIS_FILE, 5081, out_file);
 	match_assert(THIS_FILE, 5082, member);
@@ -4037,58 +3782,58 @@ bool write_xml_member_data(s_file_reference *out_file, s_record_data_type_member
 	switch (member->type)
 	{
 		case _member_real:
-			csnzprintf(buffer, sizeof(buffer), "<%s member_type=\"%s\" name=\"%s\" value=\"%f\"/>",
+			csnzprintf(out_buffer, sizeof(out_buffer), "<%s member_type=\"%s\" name=\"%s\" value=\"%f\"/>",
 				k_data_mine_xml_record_data_member, member->type_name, member->name, *(real *)data);
 			break;
 		case _member_long:
-			csnzprintf(buffer, sizeof(buffer), "<%s member_type=\"%s\" name=\"%s\" value=\"%i\"/>",
+			csnzprintf(out_buffer, sizeof(out_buffer), "<%s member_type=\"%s\" name=\"%s\" value=\"%i\"/>",
 				k_data_mine_xml_record_data_member, member->type_name, member->name, *(long *)data);
 			break;
 		case _member_dword:
-			csnzprintf(buffer, sizeof(buffer), "<%s member_type=\"%s\" name=\"%s\" value=\"%u\"/>",
+			csnzprintf(out_buffer, sizeof(out_buffer), "<%s member_type=\"%s\" name=\"%s\" value=\"%u\"/>",
 				k_data_mine_xml_record_data_member, member->type_name, member->name, *(unsigned long *)data);
 			break;
 		case _member_qword:
-			csnzprintf(buffer, sizeof(buffer), "<%s member_type=\"%s\" name=\"%s\" value=\"%I64u\"/>",
+			csnzprintf(out_buffer, sizeof(out_buffer), "<%s member_type=\"%s\" name=\"%s\" value=\"%I64u\"/>",
 				k_data_mine_xml_record_data_member, member->type_name, member->name, *(unsigned __int64 *)data);
 			break;
 		case _member_bool:
 		{
 			long value = *(bool *)data;
 
-			csnzprintf(buffer, sizeof(buffer), "<%s member_type=\"%s\" name=\"%s\" value=\"%i\"/>",
+			csnzprintf(out_buffer, sizeof(out_buffer), "<%s member_type=\"%s\" name=\"%s\" value=\"%i\"/>",
 				k_data_mine_xml_record_data_member, member->type_name, member->name, value);
 			break;
 		}
 		case _member_char:
 		{
-			char xml_string[k_data_mine_xml_line_count];
+			char temp_data_buffer[k_data_mine_xml_line_count];
 			long string_length = 0;
 			long string_index;
 
-			csstrnzcpy(xml_string, (char const *)data, sizeof(xml_string));
-			string_length = strlen(xml_string);
+			csstrnzcpy(temp_data_buffer, (char const *)data, sizeof(temp_data_buffer));
+			string_length = strlen(temp_data_buffer);
 			for (string_index = 0; string_index < string_length; string_index++)
 			{
-				if (xml_string[string_index] == '<')
+				if (temp_data_buffer[string_index] == '<')
 				{
-					xml_string[string_index] = '(';
+					temp_data_buffer[string_index] = '(';
 				}
-				else if (xml_string[string_index] == '>')
+				else if (temp_data_buffer[string_index] == '>')
 				{
-					xml_string[string_index] = ')';
+					temp_data_buffer[string_index] = ')';
 				}
 			}
 
-			csnzprintf(buffer, sizeof(buffer), "<%s member_type=\"%s\" name=\"%s\" value=\"%s\"/>",
-				k_data_mine_xml_record_data_member, member->type_name, member->name, xml_string);
+			csnzprintf(out_buffer, sizeof(out_buffer), "<%s member_type=\"%s\" name=\"%s\" value=\"%s\"/>",
+				k_data_mine_xml_record_data_member, member->type_name, member->name, temp_data_buffer);
 			break;
 		}
 		case _member_byte:
 		{
 			unsigned long value = *(byte *)data;
 
-			csnzprintf(buffer, sizeof(buffer), "<%s member_type=\"%s\" name=\"%s\" value=\"%u\"/>",
+			csnzprintf(out_buffer, sizeof(out_buffer), "<%s member_type=\"%s\" name=\"%s\" value=\"%u\"/>",
 				k_data_mine_xml_record_data_member, member->type_name, member->name, value);
 			break;
 		}
@@ -4097,15 +3842,15 @@ bool write_xml_member_data(s_file_reference *out_file, s_record_data_type_member
 			break;
 	}
 
-	success = file_write(out_file, strlen(buffer), buffer);
+	success = file_write(out_file, strlen(out_buffer), out_buffer);
 
 	return success;
 }
 
 bool write_xml_record_footer(s_file_reference *out_file)
 {
-	bool success = false;
 	char buffer[k_data_mine_xml_line_count];
+	bool success = false;
 
 	match_assert(THIS_FILE, 5204, out_file);
 
@@ -4140,12 +3885,12 @@ e_xml_record_parse_result read_xml_record_header(s_file_reference *in_file, unsi
 
 	if (success)
 	{
-		char event_description[k_data_mine_max_event_name_length];
-		char data_description[k_data_mine_max_data_type_description_length];
 		unsigned long tmp_record_index = 0;
+		char data_description[k_data_mine_max_data_type_description_length];
+		char event_description[k_data_mine_max_event_name_length];
 		long record_member_count = 0;
 
-		sscanf(value_buffer, "%u", &tmp_record_index);
+		sscanf_s(value_buffer, "%u", &tmp_record_index);
 		if (tmp_record_index != record_index)
 		{
 			error(_error_silent, "record index mismatch!");
@@ -4161,68 +3906,68 @@ e_xml_record_parse_result read_xml_record_header(s_file_reference *in_file, unsi
 			{
 				if (success && (success = get_value_from_xml_line(xml_line, k_data_mine_xml_record_header_world_time, value_buffer)) == true)
 				{
-					sscanf(value_buffer, "%I64u", &record->world_time);
+					sscanf_s(value_buffer, "%I64u", &record->world_time);
 				}
 
 				if (success && (success = get_value_from_xml_line(xml_line, k_data_mine_xml_record_header_session_time, value_buffer)) == true)
 				{
-					sscanf(value_buffer, "%u", &record->session_time);
+					sscanf_s(value_buffer, "%u", &record->session_time);
 				}
 
 				if (success && (success = get_value_from_xml_line(xml_line, k_data_mine_xml_record_header_game_time, value_buffer)) == true)
 				{
-					sscanf(value_buffer, "%u", &record->game_time);
+					sscanf_s(value_buffer, "%u", &record->game_time);
 				}
 
 				if (success && (success = get_value_from_xml_line(xml_line, k_data_mine_xml_record_header_event_description, value_buffer)) == true)
 				{
-					sscanf(value_buffer, "%s", event_description);
+					sscanf_s(value_buffer, "%s", event_description, sizeof(event_description));
 				}
 
 				if (success && (success = get_value_from_xml_line(xml_line, k_data_mine_xml_record_header_data_description, value_buffer)) == true)
 				{
-					sscanf(value_buffer, "%s", data_description);
+					sscanf_s(value_buffer, "%s", data_description, sizeof(data_description));
 				}
 
 				if (success && (success = get_value_from_xml_line(xml_line, k_data_mine_xml_record_header_member_count, value_buffer)) == true)
 				{
-					sscanf(value_buffer, "%i", &record_member_count);
+					sscanf_s(value_buffer, "%i", &record_member_count);
 				}
 
 				if (success && (success = get_value_from_xml_line(xml_line, k_data_mine_xml_record_header_active_squad_session_id, value_buffer)) == true)
 				{
-					sscanf(value_buffer, "%I64u", &record->active_squad_session_id);
+					sscanf_s(value_buffer, "%I64u", &record->active_squad_session_id);
 				}
 
 				if (success && (success = get_value_from_xml_line(xml_line, k_data_mine_xml_record_header_active_squad_session_timestamp, value_buffer)) == true)
 				{
 					/* sic: this goes to the target squad's, active_squad_session_timestamp is left alone */
-					sscanf(value_buffer, "%u", &record->target_squad_session_timestamp);
+					sscanf_s(value_buffer, "%u", &record->target_squad_session_timestamp);
 				}
 
 				if (success && (success = get_value_from_xml_line(xml_line, k_data_mine_xml_record_header_target_squad_session_id, value_buffer)) == true)
 				{
-					sscanf(value_buffer, "%I64u", &record->target_squad_session_id);
+					sscanf_s(value_buffer, "%I64u", &record->target_squad_session_id);
 				}
 
 				if (success && (success = get_value_from_xml_line(xml_line, k_data_mine_xml_record_header_target_squad_session_timestamp, value_buffer)) == true)
 				{
-					sscanf(value_buffer, "%u", &record->target_squad_session_timestamp);
+					sscanf_s(value_buffer, "%u", &record->target_squad_session_timestamp);
 				}
 
 				if (success && (success = get_value_from_xml_line(xml_line, k_data_mine_xml_record_header_group_session_id, value_buffer)) == true)
 				{
-					sscanf(value_buffer, "%I64u", &record->group_session_id);
+					sscanf_s(value_buffer, "%I64u", &record->group_session_id);
 				}
 
 				if (success && (success = get_value_from_xml_line(xml_line, k_data_mine_xml_record_header_group_session_timestamp, value_buffer)) == true)
 				{
-					sscanf(value_buffer, "%u", &record->group_session_timestamp);
+					sscanf_s(value_buffer, "%u", &record->group_session_timestamp);
 				}
 
 				if (success && (success = get_value_from_xml_line(xml_line, k_data_mine_xml_record_header_game_id, value_buffer)) == true)
 				{
-					sscanf(value_buffer, "%I64u", &record->game_id);
+					sscanf_s(value_buffer, "%I64u", &record->game_id);
 				}
 
 				if (!success)
@@ -4281,8 +4026,8 @@ bool skip_to_xml_record_footer(s_file_reference *in_file, unsigned long *file_po
 {
 	bool success = false;
 	bool done = false;
-	char xml_line[k_data_mine_xml_line_count];
 	char buffer[k_data_mine_xml_line_count];
+	char xml_line[k_data_mine_xml_line_count];
 
 	match_assert(THIS_FILE, 5400, in_file);
 	match_assert(THIS_FILE, 5401, file_position);
@@ -4290,15 +4035,17 @@ bool skip_to_xml_record_footer(s_file_reference *in_file, unsigned long *file_po
 	while (!done)
 	{
 		success = read_xml_line_from_file(in_file, file_position, xml_line);
-		if (!success)
+		if (success)
+		{
+			csnzprintf(buffer, sizeof(buffer), "</%s>", k_data_mine_xml_record);
+			if (strstr(xml_line, buffer))
+			{
+				done = true;
+			}
+		}
+		else
 		{
 			error(_error_silent, "failed to read xml line from file");
-			done = true;
-		}
-
-		csnzprintf(buffer, sizeof(buffer), "</%s>", k_data_mine_xml_record);
-		if (strstr(xml_line, buffer))
-		{
 			done = true;
 		}
 	}
@@ -4365,81 +4112,8 @@ bool read_xml_record_data(s_file_reference *in_file, unsigned long *file_positio
 bool read_xml_member_data(s_file_reference *in_file, unsigned long *file_position, s_record_data_type_member_description *member, void *data)
 {
 	bool success = false;
-	char xml_line[k_data_mine_xml_line_count];
-	char value_text[k_data_mine_xml_line_count];
-	char format[16];
 
-	match_assert(THIS_FILE, 5476, in_file);
-	match_assert(THIS_FILE, 5477, file_position);
-	match_assert(THIS_FILE, 5478, member);
-	match_assert(THIS_FILE, 5479, data);
-
-	/* an original bug: _member_qword is missing, so a matchmaking result that was written as XML cannot be read back */
-	switch (member->type)
-	{
-	case _member_real:
-		csstrnzcpy(format, "%f", sizeof(format));
-		break;
-	case _member_long:
-		csstrnzcpy(format, "%i", sizeof(format));
-		break;
-	case _member_dword:
-		csstrnzcpy(format, "%u", sizeof(format));
-		break;
-	case _member_bool:
-		csstrnzcpy(format, "%i", sizeof(format));
-		break;
-	case _member_char:
-		csstrnzcpy(format, "%s", sizeof(format));
-		break;
-	case _member_byte:
-		csstrnzcpy(format, "%u", sizeof(format));
-		break;
-	default:
-		match_assert(THIS_FILE, 5502, !"bad member type!");
-		break;
-	}
-
-	success = read_xml_line_from_file(in_file, file_position, xml_line);
-	success = success && get_member_type_from_xml_line(xml_line, value_text);
-
-	if (success && strcmp(member->type_name, value_text) != 0)
-	{
-		console_printf("member_type mismatch! Looks like an out of date XMl file?");
-		success = false;
-	}
-
-	if (success && (success = get_value_by_name_from_xml_line(xml_line, member->name, value_text)) == true)
-	{
-		if (member->type == _member_bool)
-		{
-			long tmp_bool_holder = 0;
-
-			sscanf(value_text, format, &tmp_bool_holder);
-			match_assert(THIS_FILE, 5527, tmp_bool_holder == 0 || tmp_bool_holder == 1);
-
-			if (tmp_bool_holder)
-			{
-				*(bool *)data = true;
-			}
-			else
-			{
-				*(bool *)data = false;
-			}
-		}
-		else if (member->type == _member_byte)
-		{
-			unsigned long tmp_byte_holder = 0;
-
-			sscanf(value_text, format, &tmp_byte_holder);
-			*(byte *)data = (byte)tmp_byte_holder;
-		}
-		else
-		{
-			sscanf(value_text, format, data);
-		}
-	}
-
+	/* 2007 does not read the members any more */
 	return success;
 }
 
@@ -4484,20 +4158,23 @@ bool read_xml_line_from_file(s_file_reference *in_file, unsigned long *in_file_p
 	}
 
 	success = file_read_from_position(in_file, current_position, size_to_read, true, buffer);
-	start_position = strstr(buffer, "<");
-	end_position = strstr(buffer, ">");
+	if (success)
+	{
+		start_position = strstr(buffer, "<");
+		end_position = strstr(buffer, ">");
 
-	if (success && start_position && end_position && end_position - start_position > 0)
-	{
-		end_position = end_position + strlen(">") + 1;
-		characters_to_copy = end_position - start_position;
-		match_assert(THIS_FILE, 5683, characters_to_copy <= k_data_mine_xml_line_count);
-		csstrnzcpy(out_buffer, start_position, characters_to_copy);
-		*in_file_position += characters_to_copy - 1;
-	}
-	else
-	{
-		success = false;
+		if (start_position && end_position && end_position - start_position > 0)
+		{
+			end_position = end_position + strlen(">") + 1;
+			characters_to_copy = end_position - start_position;
+			match_assert(THIS_FILE, 5683, characters_to_copy <= k_data_mine_xml_line_count);
+			csstrnzcpy(out_buffer, start_position, characters_to_copy);
+			*in_file_position += characters_to_copy - 1;
+		}
+		else
+		{
+			success = false;
+		}
 	}
 
 	return success;
@@ -4541,18 +4218,18 @@ bool get_value_by_name_from_xml_line(char const *xml_line, char const *keyword, 
 	bool success = false;
 	char const *start_of_value = NULL;
 	char const *end_of_value = NULL;
-	char search_string[k_data_mine_xml_line_count];
+	char keyword_buffer[k_data_mine_xml_line_count];
 
 	match_assert(THIS_FILE, 5747, xml_line);
 	match_assert(THIS_FILE, 5748, keyword);
 	match_assert(THIS_FILE, 5749, out_buffer);
 
-	csnzprintf(search_string, sizeof(search_string), "name=\"%s\" value=\"", keyword);
-	start_of_value = strstr(xml_line, search_string);
+	csnzprintf(keyword_buffer, sizeof(keyword_buffer), "name=\"%s\" value=\"", keyword);
+	start_of_value = strstr(xml_line, keyword_buffer);
 
 	if (start_of_value)
 	{
-		start_of_value += strlen(search_string);
+		start_of_value += strlen(keyword_buffer);
 		end_of_value = strstr(start_of_value, "\"");
 
 		if (end_of_value)
@@ -4577,18 +4254,18 @@ bool get_value_from_xml_line(char const *xml_line, char const *keyword, char *ou
 	bool success = false;
 	char const *start_of_value = NULL;
 	char const *end_of_value = NULL;
-	char search_string[k_data_mine_xml_line_count];
+	char keyword_buffer[k_data_mine_xml_line_count];
 
 	match_assert(THIS_FILE, 5791, xml_line);
 	match_assert(THIS_FILE, 5792, keyword);
 	match_assert(THIS_FILE, 5793, out_buffer);
 
-	csnzprintf(search_string, sizeof(search_string), "%s=\"", keyword);
-	start_of_value = strstr(xml_line, search_string);
+	csnzprintf(keyword_buffer, sizeof(keyword_buffer), "%s=\"", keyword);
+	start_of_value = strstr(xml_line, keyword_buffer);
 
 	if (start_of_value)
 	{
-		start_of_value += strlen(search_string);
+		start_of_value += strlen(keyword_buffer);
 		end_of_value = strstr(start_of_value, "\"");
 
 		if (end_of_value)
@@ -4611,10 +4288,10 @@ bool get_value_from_xml_line(char const *xml_line, char const *keyword, char *ou
 bool read_xml_tag_and_advance_file_position(s_file_reference *in_file, unsigned long *in_file_position, char const *xml_tag)
 {
 	bool success = false;
+	char buffer[k_data_mine_xml_line_count];
 	unsigned long current_position = 0;
 	unsigned long file_length = 0;
 	unsigned long size_to_read = 0;
-	char buffer[k_data_mine_xml_line_count];
 
 	match_assert(THIS_FILE, 5840, in_file);
 	match_assert(THIS_FILE, 5841, in_file_position);
@@ -4724,8 +4401,8 @@ void render_debug_sphere_at_position(s_data_mine_record *record, real_argb_color
 	s_record_data_type_description const *data_type = NULL;
 	bool position_found = false;
 
-	match_assert(THIS_FILE, 5898, record);
-	match_assert(THIS_FILE, 5899, color);
+	match_assert(THIS_FILE, 5961, record);
+	match_assert(THIS_FILE, 5962, color);
 
 	data_type = &data_type_description_table[record->data_type_index];
 	current_data = record->data;

@@ -31,9 +31,9 @@ private:
 /* The assertions place this in tool/serialize.h.
    An array as a block of its elements, each with the serialize_element() of its type. */
 template<class T>
-void serialize_array(c_serializer *serializer, char const *name, array_template<T> *array)
+void serialize_array(c_serializer *serializer, wchar_t const *name, array_template<T> *array)
 {
-	char namebuf[k_serializer_value_length];
+	wchar_t namebuf[k_serializer_value_length];
 	long count;
 	long index;
 
@@ -41,7 +41,7 @@ void serialize_array(c_serializer *serializer, char const *name, array_template<
 	match_assert("e:\\h2v\\main\\source\\h2tool\\serialize.h", 132, name);
 	match_assert("e:\\h2v\\main\\source\\h2tool\\serialize.h", 133, array);
 
-	csnzprintf(namebuf, sizeof(namebuf), "array %s", name);
+	csnzprintf(namebuf, NUMBEROF(namebuf), L"array %s", name);
 	serializer->begin_block(namebuf);
 
 	if (serializer->writing())
@@ -49,7 +49,7 @@ void serialize_array(c_serializer *serializer, char const *name, array_template<
 		count = array->count;
 	}
 
-	serializer->serialize_long("count", &count);
+	serializer->serialize_long(L"count", &count);
 
 	if (!serializer->writing() && !serializer->error_occurred())
 	{

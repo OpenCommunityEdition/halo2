@@ -30,11 +30,11 @@ void new_dialog::DoDataExchange(CDataExchange* data_exchange)
 
 		for (group = tag_group_get_next(NULL); group; group = tag_group_get_next(group))
 		{
-			// only the groups that the tools for the public can write
+			// 2007 offers only these groups
 			if (group->child_count == 0 &&
 				(group->group_tag == 'bitm' || group->group_tag == 'scnr' || group->group_tag == 'sky ' || group->group_tag == 'sbsp' || group->group_tag == 'shad'))
 			{
-				short index = m_group_combo_box.AddString(c_string_resource(group->name).c_str());
+				short index = m_group_combo_box.AddString(c_string_resource((long)group->name).c_str());
 
 				if (index != CB_ERR)
 				{

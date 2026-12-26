@@ -40,6 +40,8 @@ void control_touched(long control_index, long unit_index)
 	control_datum const *control = control_get(control_index);
 	control_definition const *control_definition = control_definition_get(control->definition_index);
 
+	match_assert(THIS_FILE, 48, control_definition);
+
 	if (control_definition->control.trigger == _control_trigger_player)
 	{
 		control_toggle(control_index);
@@ -51,6 +53,8 @@ void control_destroyed(long control_index)
 	control_datum const *control = control_get(control_index);
 	control_definition const *control_definition = control_definition_get(control->definition_index);
 
+	match_assert(THIS_FILE, 63, control_definition);
+
 	if (control_definition->control.trigger == _control_trigger_destruction)
 	{
 		control_toggle(control_index);
@@ -61,6 +65,9 @@ string_id control_get_action_string(long control_index)
 {
 	control_datum const *control = control_get(control_index);
 	control_definition const *control_definition = control_definition_get(control->definition_index);
+
+	match_assert(THIS_FILE, 78, control_definition);
+
 	string_id action_string = control_definition->control.action_string;
 
 	return action_string;
@@ -77,6 +84,8 @@ static void control_toggle(long control_index)
 	{
 		device_group_datum const *position_group = device_group_get(control->device.position_group_index);
 		real new_desired_value;
+
+		match_assert(THIS_FILE, 97, control_definition);
 
 		switch (control_definition->control.type)
 		{

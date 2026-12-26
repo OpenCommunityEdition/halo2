@@ -158,7 +158,7 @@ CInPlaceList::CInPlaceList(CWnd* pParent, CRect& rect, DWORD dwStyle, UINT nID, 
 	// Create the combobox
 	DWORD dwComboStyle = WS_BORDER | WS_CHILD | WS_VISIBLE | WS_VSCROLL | dwStyle;
 	int nHeight = rect.Height();
-	rect.bottom += rect.Height() + m_nNumLines * nHeight + ::GetSystemMetrics(SM_CYHSCROLL);
+	rect.bottom = rect.bottom + rect.Height() + m_nNumLines * nHeight + ::GetSystemMetrics(SM_CYHSCROLL);
 	if (!Create(dwComboStyle, rect, pParent, nID))
 	{
 		return;
@@ -204,14 +204,7 @@ CInPlaceList::CInPlaceList(CWnd* pParent, CRect& rect, DWORD dwStyle, UINT nID, 
 	}
 
 	// Subclass the combobox edit control if style includes CBS_DROPDOWN
-	if ((dwStyle & CBS_DROPDOWNLIST) == CBS_DROPDOWNLIST || (nFirstChar & 0x80000000))
-	{
-		m_edit.SubclassDlgItem(IDC_COMBOEDIT, this);
-		m_bDroppedDown = true;
-		ShowDropDown();
-		SetFocus();
-	}
-	else
+	if ((dwStyle & CBS_DROPDOWNLIST) != CBS_DROPDOWNLIST && !(nFirstChar & 0x80000000))
 	{
 		m_edit.SubclassDlgItem(IDC_COMBOEDIT, this);
 		SetFocus();
@@ -242,6 +235,13 @@ CInPlaceList::CInPlaceList(CWnd* pParent, CRect& rect, DWORD dwStyle, UINT nID, 
 		m_bDroppedDown = false;
 		SendMessage(WM_CHAR, nFirstChar);
 	}
+	else
+	{
+		m_edit.SubclassDlgItem(IDC_COMBOEDIT, this);
+		m_bDroppedDown = true;
+		ShowDropDown();
+		SetFocus();
+	}
 }
 
 CInPlaceList::CInPlaceList(CWnd* pParent, CRect& rect, DWORD dwStyle, UINT nID, int nRow, int nColumn, CInPlaceStringList* string_list, int selected_index, UINT nFirstChar, CInPlaceListTextProc text_procedure) :
@@ -258,9 +258,9 @@ CInPlaceList::CInPlaceList(CWnd* pParent, CRect& rect, DWORD dwStyle, UINT nID, 
 	m_bExitOnArrows = false;
 
 	// Create the combobox
-	DWORD dwComboStyle = WS_BORDER | WS_CHILD | WS_VSCROLL | CBS_OWNERDRAWFIXED | dwStyle;
+	DWORD dwComboStyle = WS_BORDER | WS_CHILD | WS_VSCROLL | dwStyle | CBS_OWNERDRAWFIXED;
 	int nHeight = rect.Height();
-	rect.bottom += rect.Height() + m_nNumLines * nHeight + ::GetSystemMetrics(SM_CYHSCROLL);
+	rect.bottom = rect.bottom + rect.Height() + m_nNumLines * nHeight + ::GetSystemMetrics(SM_CYHSCROLL);
 	if (!Create(dwComboStyle, rect, pParent, nID))
 	{
 		return;
@@ -268,7 +268,7 @@ CInPlaceList::CInPlaceList(CWnd* pParent, CRect& rect, DWORD dwStyle, UINT nID, 
 
 	// The strings are drawn by DrawItem, the combobox holds only empty ones
 	int string_count = m_string_list->get_string_count();
-	InitStorage(string_count, 1);
+	InitStorage(string_count, 2);
 	for (int i = 0; i < string_count; i++)
 	{
 		AddString(_T(""));
@@ -306,14 +306,7 @@ CInPlaceList::CInPlaceList(CWnd* pParent, CRect& rect, DWORD dwStyle, UINT nID, 
 	}
 
 	// Subclass the combobox edit control if style includes CBS_DROPDOWN
-	if ((dwStyle & CBS_DROPDOWNLIST) == CBS_DROPDOWNLIST || (nFirstChar & 0x80000000))
-	{
-		m_edit.SubclassDlgItem(IDC_COMBOEDIT, this);
-		m_bDroppedDown = true;
-		ShowDropDown();
-		SetFocus();
-	}
-	else
+	if ((dwStyle & CBS_DROPDOWNLIST) != CBS_DROPDOWNLIST && !(nFirstChar & 0x80000000))
 	{
 		m_edit.SubclassDlgItem(IDC_COMBOEDIT, this);
 		SetFocus();
@@ -343,6 +336,13 @@ CInPlaceList::CInPlaceList(CWnd* pParent, CRect& rect, DWORD dwStyle, UINT nID, 
 
 		m_bDroppedDown = false;
 		SendMessage(WM_CHAR, nFirstChar);
+	}
+	else
+	{
+		m_edit.SubclassDlgItem(IDC_COMBOEDIT, this);
+		m_bDroppedDown = true;
+		ShowDropDown();
+		SetFocus();
 	}
 }
 
@@ -375,23 +375,23 @@ void CInPlaceList::EndEdit(bool use_window_text)
 		}
 
 		// Send Notification to parent
-		GV_LABELEDITINFO info;
+		GV_LABELEDITINFO dispinfo;
 
-		info.hdr.hwndFrom = GetSafeHwnd();
-		info.hdr.idFrom = GetDlgCtrlID();
-		info.hdr.code = GVN_ENDLABELEDIT;
+		dispinfo.hdr.hwndFrom = GetSafeHwnd();
+		dispinfo.hdr.idFrom = GetDlgCtrlID();
+		dispinfo.hdr.code = GVN_ENDLABELEDIT;
 
-		info.item.mask = LVIF_TEXT | LVIF_PARAM;
-		info.item.row = m_nRow;
-		info.item.col = m_nCol;
-		info.item.strText = m_text_procedure ? m_text_procedure(str, GetCurSel()) : str;
-		info.item.lParam = (LPARAM)GetCurSel();
-		info.uVirtualKey = m_nLastChar;
+		dispinfo.item.mask = LVIF_TEXT | LVIF_PARAM;
+		dispinfo.item.row = m_nRow;
+		dispinfo.item.col = m_nCol;
+		dispinfo.item.strText = m_text_procedure ? m_text_procedure(str, GetCurSel()) : str;
+		dispinfo.item.lParam = (LPARAM)GetCurSel();
+		dispinfo.uVirtualKey = m_nLastChar;
 
 		CWnd* pOwner = GetOwner();
 		if (IsWindow(pOwner->GetSafeHwnd()))
 		{
-			pOwner->SendMessage(WM_NOTIFY, GetDlgCtrlID(), (LPARAM)&info);
+			pOwner->SendMessage(WM_NOTIFY, GetDlgCtrlID(), (LPARAM)&dispinfo);
 		}
 	}
 
@@ -413,16 +413,14 @@ bool CInPlaceList::check_for_exit(UINT nChar)
 	m_nFirstChar = 0;
 
 	// The key which started the editing does not end it
-	if (nChar == nFirstChar && nChar == VK_RETURN)
+	if (nChar != nFirstChar || nChar != VK_RETURN)
 	{
-		return false;
-	}
-
-	if (nChar == VK_TAB || nChar == VK_RETURN || nChar == VK_ESCAPE)
-	{
-		m_nLastChar = nChar;
-		GetParent()->SetFocus(); // This will destroy this window
-		return true;
+		if (nChar == VK_TAB || nChar == VK_RETURN || nChar == VK_ESCAPE)
+		{
+			m_nLastChar = nChar;
+			GetParent()->SetFocus(); // This will destroy this window
+			return true;
+		}
 	}
 
 	return false;
@@ -539,7 +537,7 @@ void CInPlaceList::MeasureItem(LPMEASUREITEMSTRUCT measure_item)
 
 void CInPlaceList::DrawItem(LPDRAWITEMSTRUCT draw_item)
 {
-	if (m_string_list && draw_item->itemID < m_string_list->get_string_count())
+	if (m_string_list && draw_item->itemID >= 0 && draw_item->itemID < m_string_list->get_string_count())
 	{
 		CDC dc;
 		int index = draw_item->itemID;

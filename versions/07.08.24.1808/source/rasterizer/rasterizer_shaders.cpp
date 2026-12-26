@@ -303,6 +303,7 @@ void rasterizer_get_shader_color_extern(long extern_index, real_rgb_color *color
 	case _shader_color_extern_change_color_secondary:
 	case _shader_color_extern_change_color_tertiary:
 	case _shader_color_extern_change_color_quaternary:
+	{
 		long change_color_index;
 
 		switch (extern_index)
@@ -337,7 +338,10 @@ void rasterizer_get_shader_color_extern(long extern_index, real_rgb_color *color
 			*color = *global_real_rgb_white;
 		}
 		break;
+	}
 	case _shader_color_extern_light_diffuse:
+		real inverse_patchy_range; // for the patchy fog plane at the end; its place on the stack shows that it is declared here
+
 		*color = global_rasterizer_state.light.constants.diffuse_color;
 		break;
 	case _shader_color_extern_light_specular:
@@ -462,8 +466,6 @@ void rasterizer_get_shader_color_extern(long extern_index, real_rgb_color *color
 	case _shader_color_extern_patchy_fog_plane:
 		if (render.fog.patchy_fog_definition_index != NONE && render.fog.patchy_min_distance < render.fog.patchy_max_distance)
 		{
-			real inverse_patchy_range;
-
 			inverse_patchy_range = 1.0f / (render.fog.patchy_max_distance - render.fog.patchy_min_distance);
 			color->red = -inverse_patchy_range * render.camera.forward.i;
 			color->green = -inverse_patchy_range * render.camera.forward.j;

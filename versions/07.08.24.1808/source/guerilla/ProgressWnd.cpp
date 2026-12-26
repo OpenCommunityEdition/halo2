@@ -74,12 +74,17 @@ BOOL CProgressWnd::Create(CWnd* pParent, LPCTSTR pszTitle, BOOL bSmooth)
 	BOOL bSuccess;
 
 	// Register window class
-	CString csClassName = AfxRegisterWndClass(CS_OWNDC | CS_HREDRAW | CS_VREDRAW, ::LoadCursor(NULL, IDC_APPSTARTING), CBrush(::GetSysColor(COLOR_BTNFACE)));
+	CString csClassName(AfxRegisterWndClass(CS_OWNDC | CS_HREDRAW | CS_VREDRAW, ::LoadCursor(NULL, IDC_APPSTARTING), CBrush(::GetSysColor(COLOR_BTNFACE))));
 
 	// Get the system window message font for use in the cancel button and text area
-	NONCLIENTMETRICS ncm;
-	ncm.cbSize = sizeof(NONCLIENTMETRICS);
-	VERIFY(SystemParametersInfo(SPI_GETNONCLIENTMETRICS, sizeof(NONCLIENTMETRICS), &ncm, 0));
+	// (that of the headers for Windows Vista, which has one more member at the end)
+	struct NONCLIENTMETRICS_VISTA : NONCLIENTMETRICS
+	{
+		int iPaddedBorderWidth;
+	};
+	NONCLIENTMETRICS_VISTA ncm;
+	ncm.cbSize = sizeof(ncm);
+	match_afx_assert(THIS_FILE, 107, SystemParametersInfo(SPI_GETNONCLIENTMETRICS, sizeof(ncm), &ncm, 0));
 	m_font.CreateFontIndirect(&ncm.lfMessageFont);
 
 	// If no parent supplied then try and get a pointer to it anyway
@@ -116,7 +121,7 @@ BOOL CProgressWnd::Create(CWnd* pParent, LPCTSTR pszTitle, BOOL bSmooth)
 		return FALSE;
 	}
 
-	bSuccess = m_CancelButton.Create(m_strCancelLabel, WS_CHILD | WS_TABSTOP | BS_PUSHBUTTON | (m_bEnableCancel ? WS_VISIBLE : 0), TempRect, this, IDC_CANCEL);
+	bSuccess = m_CancelButton.Create(m_strCancelLabel, (m_bEnableCancel ? WS_VISIBLE : 0) | WS_CHILD | WS_TABSTOP | BS_PUSHBUTTON, TempRect, this, IDC_CANCEL);
 	if (!bSuccess)
 	{
 		return FALSE;
@@ -152,12 +157,21 @@ BOOL CProgressWnd::GoModal(LPCTSTR pszTitle, BOOL bSmooth)
 		return FALSE;
 	}
 
-	// Disable main window
-	if (pMainWnd)
+	// Find the main window: the last parent that is enabled
+	CWnd* wnd = this;
+	do
 	{
-		pMainWnd->EnableWindow(FALSE);
-	}
-	m_wRenenableWnd = pMainWnd;
+		CWnd* parent = wnd->GetParent();
+
+		if (!parent || !parent->IsWindowEnabled())
+		{
+			m_wRenenableWnd = wnd;
+			m_wRenenableWnd->EnableWindow(FALSE);
+			break;
+		}
+
+		wnd = parent;
+	} while (1);
 
 	// Re-enable this window
 	EnableWindow(TRUE);
@@ -173,7 +187,7 @@ void CProgressWnd::SetWindowSize(int nNumTextLines, int nWindowWidth)
 	CSize EdgeSize(::GetSystemMetrics(SM_CXEDGE), ::GetSystemMetrics(SM_CYEDGE));
 
 	CRect TextRect, CancelRect, ProgressRect;
-	CSize CancelSize;
+	CSize CancelSize(0, 0);
 
 	// Set up a default size for the text area in case things go wrong
 	TextRect.SetRect(nMargin, nMargin, nWindowWidth - 2 * nMargin, 100 + 2 * nMargin);
@@ -212,8 +226,8 @@ void CProgressWnd::SetWindowSize(int nNumTextLines, int nWindowWidth)
 	CRect WndRect, ClientRect;
 	GetWindowRect(WndRect);
 	GetClientRect(ClientRect);
-	WndRect.right += ClientSize.cx - ClientRect.Width();
-	WndRect.bottom += ClientSize.cy - ClientRect.Height();
+	WndRect.right = WndRect.left + WndRect.Width() - ClientRect.Width() + ClientSize.cx;
+	WndRect.bottom = WndRect.top + WndRect.Height() - ClientRect.Height() + ClientSize.cy;
 	MoveWindow(WndRect);
 
 	// Now reposition the controls
@@ -281,7 +295,10 @@ void CProgressWnd::SetRange(int nLower, int nUpper, int nStep)
 		return;
 	}
 
-	m_wndProgress.SetRange32(nLower, nUpper);
+	// the message takes the whole range of an int, CProgressCtrl::SetRange that of a short
+	match_afx_assert(THIS_FILE, 317, -0x7FFFFFFF <= nLower && nLower <= 0x7FFFFFFF);
+	match_afx_assert(THIS_FILE, 318, -0x7FFFFFFF <= nUpper && nUpper <= 0x7FFFFFFF);
+	m_wndProgress.SendMessage(PBM_SETRANGE32, (WPARAM)nLower, (LPARAM)nUpper);
 	m_nMaxValue = nUpper;
 	m_nMinValue = nLower;
 	m_nStep = nStep;
@@ -327,6 +344,8 @@ int CProgressWnd::SetStep(int nStep)
 
 int CProgressWnd::SetPos(int nPos)
 {
+	match_afx_assert(THIS_FILE, 366, -0x7FFFFFFF <= nPos && nPos <= 0x7FFFFFFF);
+
 	if (!::IsWindow(GetSafeHwnd()))
 	{
 		return m_nPrevPos;
@@ -369,7 +388,7 @@ void CProgressWnd::SetText(LPCTSTR fmt, ...)
 	TCHAR buffer[512];
 
 	va_start(args, fmt);
-	_vstprintf(buffer, fmt, args);
+	_vstprintf_s(buffer, sizeof(buffer), fmt, args);
 	va_end(args);
 
 	m_Text.SetWindowText(buffer);
@@ -484,12 +503,14 @@ void CProgressWnd::GetPreviousSettings()
 
 void CProgressWnd::SaveCurrentSettings()
 {
-	if (::IsWindow(m_hWnd))
+	if (!::IsWindow(m_hWnd))
 	{
-		CRect rect;
-		GetWindowRect(rect);
-
-		AfxGetApp()->WriteProfileInt(szSection, szEntryX, rect.left);
-		AfxGetApp()->WriteProfileInt(szSection, szEntryY, rect.top);
+		return;
 	}
+
+	CRect rect;
+	GetWindowRect(rect);
+
+	AfxGetApp()->WriteProfileInt(szSection, szEntryX, rect.left);
+	AfxGetApp()->WriteProfileInt(szSection, szEntryY, rect.top);
 }

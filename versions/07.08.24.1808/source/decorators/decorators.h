@@ -165,6 +165,20 @@ public:
 		return get_data()->sprite_vertices.count;
 	}
 
+	/* 2007: numbers of hardware index buffers, made when they are first drawn; the names are ours */
+	long get_decal_index_buffer() const
+	{
+		return m_decal_index_buffer;
+	}
+
+	long get_sprite_index_buffer() const
+	{
+		return m_sprite_index_buffer;
+	}
+
+	void create_sprite_index_buffer();
+	void create_decal_index_buffer();
+
 	void initialize();
 	long add_placement(s_decorator_placement const &placement);
 	void insert_placement(s_decorator_placement const &placement, long placement_index);
@@ -201,6 +215,10 @@ protected:
 
 	geometry_block_info m_geometry_block_info;
 	tag_block m_cache_block_data;
+#ifdef TAG_BUILD
+	long m_decal_index_buffer;
+	long m_sprite_index_buffer;
+#endif
 };
 
 /* A node of the octree over the grid. */

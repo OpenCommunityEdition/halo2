@@ -66,7 +66,7 @@ struct game_options
 	long game_mode;
 	char game_simulation;
 	char game_network_type;
-	bool allows_single_player_round;                 /* the name is a guess */
+	bool dedicated;                                  /* game_is_dedicated */
 	short unknown06;
 	short game_tick_rate;
 	unsigned __int64 game_instance;

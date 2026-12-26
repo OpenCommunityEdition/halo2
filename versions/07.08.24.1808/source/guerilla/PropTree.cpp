@@ -453,7 +453,10 @@ void CPropTree::ShowInfoText(BOOL bShow)
 {
 	m_bShowInfo = bShow;
 
-	SetInfoHeight(m_nInfoHeight);
+	CRect rc;
+
+	GetClientRect(rc);
+	ResizeChildWindows(rc.Width(), rc.Height());
 }
 
 
@@ -461,10 +464,7 @@ void CPropTree::SetInfoHeight(LONG nHeight)
 {
 	m_nInfoHeight = nHeight;
 
-	CRect rc;
-
-	GetClientRect(rc);
-	ResizeChildWindows(rc.Width(), rc.Height());
+	ShowInfoText(m_bShowInfo);
 }
 
 

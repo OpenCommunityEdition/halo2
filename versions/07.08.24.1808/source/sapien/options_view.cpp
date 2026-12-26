@@ -8,17 +8,34 @@
 
 LRESULT COptionsView::OnEraseBackground(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 {
-	CDCHandle dc((HDC)wParam);
-	CRect client_rect;
+	RECT rect;
+	CDC dc((HDC)wParam);
 
-	GetClientRect(&client_rect);
-	dc.FillRect(&client_rect, COLOR_ACTIVEBORDER);
+	GetClientRect(&rect);
+	dc.FillRect(&rect, COLOR_INACTIVEBORDER);
 
 	return 0;
 }
 
+/* nothing calls it: the name is a guess after WTL's scrolling windows */
+void COptionsView::DoPaint(CDC dc)
+{
+	RECT rect;
+
+	GetClientRect(&rect);
+	dc.FillRect(&rect, COLOR_INACTIVEBORDER);
+
+	return;
+}
+
 COptionsView::~COptionsView()
 {
+	if (m_hWnd)
+	{
+		DestroyWindow();
+	}
+
+	m_hWnd = NULL;
 }
 
 void COptionsView::SetDialog(int dialog_id, CMessageMap *message_map)
@@ -26,20 +43,17 @@ void COptionsView::SetDialog(int dialog_id, CMessageMap *message_map)
 	if (m_dialog.m_hWnd)
 	{
 		m_dialog.DestroyWindow();
-		m_dialog.m_message_map = NULL;
 	}
 
 	if (dialog_id != NONE)
 	{
-		CRect dialog_rect;
+		m_dialog.Create(dialog_id, message_map, *this);
 
-		m_dialog.Create(m_hWnd, dialog_id, message_map);
-		m_dialog.GetWindowRect(&dialog_rect);
-		dialog_rect.right -= dialog_rect.left;
-		dialog_rect.left = 0;
-		dialog_rect.bottom -= dialog_rect.top;
-		dialog_rect.top = 0;
-		m_dialog.MoveWindow(&dialog_rect);
+		CRect rect;
+
+		m_dialog.GetWindowRect(&rect);
+		rect.MoveToXY(0, 0);
+		m_dialog.MoveWindow(&rect);
 		m_dialog.ShowWindow(SW_SHOW);
 	}
 }
@@ -48,7 +62,10 @@ LRESULT COptionsView::OnDestroy(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &b
 {
 	CMessageLoop *message_loop = _Module.GetMessageLoop();
 
-	message_loop->RemoveMessageFilter(this);
+	if (message_loop)
+	{
+		message_loop->RemoveMessageFilter(this);
+	}
 
 	return 0;
 }

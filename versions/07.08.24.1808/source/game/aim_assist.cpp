@@ -173,8 +173,8 @@ void player_aim_assist(long user_index, s_aim_assist_control_result *out_aim_ass
 		if (unit_get_aim_assist_parameters(unit_index, player_control_get_zoom_level(user_index), &parameters))
 		{
 			s_observer_result const *camera = observer_get_camera(user_index);
-			long parent_object_index = object_get_root_object(unit_index);
 			real_vector3d aiming_vector;
+			long parent_object_index = object_get_root_object(unit_index);
 			s_aim_assist_target target;
 
 			player_control_get_aiming_vector(user_index, &aiming_vector);
@@ -184,6 +184,10 @@ void player_aim_assist(long user_index, s_aim_assist_control_result *out_aim_ass
 				out_aim_assist_targeting->primary_autoaim_level = target.primary_autoaim_level;
 				out_aim_assist_targeting->secondary_autoaim_level = target.secondary_autoaim_level;
 				out_aim_assist_control->magnetism_level = TEST_BIT(parameters.flags, _aim_assist_parameters_clamp_magnetism_to_max_bit) ? 1.0f : target.magnetism_level;
+				if (TEST_BIT(player->flags, _player_unlicensed_bit))
+				{
+					out_aim_assist_control->magnetism_level = 0.0f;
+				}
 
 				{
 					real_vector3d velocity;
@@ -240,15 +244,15 @@ bool player_aim_projectile(long player_index, s_aim_assist_targeting_result cons
 {
 	player_datum *player = player_get(player_index);
 	long unit_index = unit_get_aiming_unit_index(player->unit_index);
+	aim_assist_parameters parameters;
 	long aimed_object_index = NONE;
 	bool aimed_directly = false;
-	aim_assist_parameters parameters;
 
 	match_assert(THIS_FILE, 302, targeting);
 	match_assert(THIS_FILE, 303, position);
 	match_assert_valid_real_normal3d(THIS_FILE, 304, direction);
 
-	collision_log_begin_user(THIS_FILE, 301, _collision_user_aim_assist);
+	collision_log_begin_user(THIS_FILE, 306, _collision_user_aim_assist);
 
 	if (game_is_distributed() && TEST_BIT(targeting->flags, _aim_assist_targeting_result_predicted_projectile_impact_position_valid_bit))
 	{
@@ -264,6 +268,8 @@ bool player_aim_projectile(long player_index, s_aim_assist_targeting_result cons
 		director_camera_deterministic(player->unit_index, &camera_position, &camera_direction);
 
 		real_vector3d target_direction = *direction;
+		real_vector3d unmodified_direction;
+		real_vector3d aimed_direction;
 		real autoaim_level = 0.0f;
 		long autoaim_object_index = NONE;
 
@@ -284,14 +290,12 @@ bool player_aim_projectile(long player_index, s_aim_assist_targeting_result cons
 			}
 		}
 
-		real_vector3d unmodified_direction;
-
 		{
+			real_vector3d camera_vector;
 			collision_result collision;
 			real_vector3d camera_displacement;
 			real_point3d unit_position;
 			real camera_to_unit_distance;
-			real_vector3d camera_vector;
 
 			object_get_origin(unit_index, &unit_position);
 			camera_to_unit_distance = distance3d(&camera_position, &unit_position);
@@ -315,8 +319,6 @@ bool player_aim_projectile(long player_index, s_aim_assist_targeting_result cons
 				render_debug_vector(true, &camera_position, &camera_vector, 1.5f, global_real_argb_white);
 			}
 		}
-
-		real_vector3d aimed_direction;
 
 		fast_normals_interpolate(&unmodified_direction, &target_direction, autoaim_level, &aimed_direction);
 
@@ -355,7 +357,7 @@ bool player_aim_projectile(long player_index, s_aim_assist_targeting_result cons
 		}
 	}
 
-	collision_log_end_user(THIS_FILE, 434);
+	collision_log_end_user(THIS_FILE, 439);
 
 	return aimed_directly;
 }
@@ -373,7 +375,7 @@ static bool unit_get_aim_assist_parameters(long unit_index, short zoom_level, ai
 			weapon_datum *weapon = weapon_get(weapon_index);
 			weapon_definition *weapon_definition = (struct weapon_definition *)tag_get(WEAPON_DEFINITION_TAG, weapon->definition_index);
 
-			if (zoom_level != NONE || !weapon_definition->weapon.flags.test(_weapon_aim_assists_only_when_zoomed_bit))
+			if (zoom_level != NONE || !match_pointer(THIS_FILE, 463, weapon_definition)->weapon.flags.test(_weapon_aim_assists_only_when_zoomed_bit))
 			{
 				real magnification = weapon_get_zoom_magnification(weapon_index, zoom_level);
 				real oomagnification = 1.0f / magnification;
@@ -477,20 +479,20 @@ static long find_aim_assist_targets(aim_assist_parameters const *parameters, sho
 
 	if (distance > 0.0f && angle > 0.0f)
 	{
-		c_data_iterator<player_datum> data_iterator;
 		real angle_sine = sine(angle);
 		real angle_cosine = cosine(angle);
 		short cluster_indices[MAXIMUM_CLUSTERS_PER_STRUCTURE];
 		long cluster_count = structure_clusters_in_cone(cluster_index, position, direction, distance, angle_sine, angle_cosine, NUMBEROF(cluster_indices), cluster_indices, NULL);
 		long object_indices[k_maximum_objects_per_map];
 		long object_count = objects_in_clusters_by_indices(FLAG(_object_class_collideable), cluster_count, cluster_indices, NUMBEROF(object_indices), object_indices);
+		c_data_iterator<player_datum> player_iterator;
 
 		object_marker_reopen();
 
-		data_iterator.begin(player_data);
-		while (data_iterator.next())
+		player_iterator.begin(player_data);
+		while (player_iterator.next())
 		{
-			long unit_index = data_iterator.get_datum()->unit_index;
+			long unit_index = player_iterator.get_datum()->unit_index;
 
 			if (unit_index != NONE)
 			{
@@ -590,6 +592,9 @@ static bool aim_assist_object_should_be_aimed_at(long object_index, long ignore_
 	{
 		unit_datum *unit = unit_get(object_index);
 		unit_definition *unit_definition = (::unit_definition *)tag_get(UNIT_DEFINITION_TAG, unit->definition_index);
+
+		match_assert(THIS_FILE, 739, unit_definition);
+
 		short team_index = unit->unit.team_index;
 
 		should_aim = should_aim && !unit->object.damage_flags.test(_object_dead_bit);
@@ -616,6 +621,8 @@ static bool aim_assist_teamless_vehicle_should_be_aimed_at(long vehicle_index, l
 	bool should_be_aimed_at = false;
 	unit_datum *vehicle = (unit_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
 	vehicle_definition *vehicle_definition = (::vehicle_definition *)tag_get(VEHICLE_DEFINITION_TAG, vehicle->definition_index);
+
+	match_assert(THIS_FILE, 784, vehicle_definition);
 
 	*friendly_target = false;
 
@@ -674,7 +681,7 @@ static bool aim_assist_teamless_vehicle_has_passenger(long vehicle_index, short 
 		{
 			if (!game_team_is_enemy(ignore_team_index, passenger->unit.team_index) && passenger_iterator.passenger_seat_index != NONE)
 			{
-				unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&vehicle_definition->unit.seats, passenger_iterator.passenger_seat_index, unit_seat);
+				unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 854, vehicle_definition)->unit.seats, passenger_iterator.passenger_seat_index, unit_seat);
 
 				if (!seat->flags.test(_unit_seat_boarding_bit))
 				{
@@ -697,6 +704,9 @@ static long aim_assist_compute_targets_from_object(aim_assist_parameters const *
 {
 	object_datum *object = object_get(object_index);
 	object_definition *object_definition = (::object_definition *)tag_get(OBJECT_DEFINITION_TAG, object->definition_index);
+
+	match_assert(THIS_FILE, 885, object_definition);
+
 	real object_relevance_scale = 1.0f;
 
 	if (TEST_MASK(FLAG(object->object.object_identifier.get_type()), _object_mask_unit))
@@ -706,7 +716,7 @@ static long aim_assist_compute_targets_from_object(aim_assist_parameters const *
 
 		if (unit_definition->unit.flags.test(_unit_is_inconsequential_target_bit))
 		{
-			object_relevance_scale *= TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->player_control, 0, s_game_globals_player_control)->magnetism_inconsequential_target_scale;
+			object_relevance_scale *= match_pointer(THIS_FILE, 897, game_globals_get_player_control(scenario_get_game_globals()))->magnetism_inconsequential_target_scale;
 		}
 	}
 
@@ -838,7 +848,7 @@ static bool aim_assist_evaluate_target(aim_assist_parameters const *parameters, 
 		real dot = dot_product3d(&vector_from_target, &target->cone_axis);
 		real angle_with_axis = arccosine(PIN(dot, -1.0f, 1.0f));
 
-		valid_target = valid_target && target->cone_angle >= angle_with_axis;
+		valid_target = valid_target && angle_with_axis <= target->cone_angle;
 	}
 
 	if (valid_target && relevance_scale == 0.0f)
@@ -854,7 +864,7 @@ static bool aim_assist_evaluate_target(aim_assist_parameters const *parameters, 
 			{
 				real distance = target->lock_on_distance == 0.0f ? parameters->lock_on_distance : target->lock_on_distance;
 
-				if (target->distance > distance)
+				if (distance < target->distance)
 				{
 					valid_target = false;
 				}
@@ -869,7 +879,7 @@ static bool aim_assist_evaluate_target(aim_assist_parameters const *parameters, 
 		{
 			real distance = target->lock_on_distance == 0.0f ? parameters->lock_on_distance : target->lock_on_distance;
 
-			if (target->distance > distance)
+			if (distance < target->distance)
 			{
 				SET_BIT(target->lock_on_flags, _target_lock_on_plasma_bit, false);
 			}
@@ -958,9 +968,9 @@ static void pill_compute_autoaim_target(real_point3d const *base, real_vector3d 
 
 		if (hdhd > 0.0f)
 		{
-			real t;
-			real_vector3d xd;
 			real_vector3d x;
+			real_vector3d xd;
+			real t;
 
 			vector_from_points3d(base, position, &x);
 			cross_product3d(&x, direction, &xd);
@@ -1102,13 +1112,13 @@ static bool aim_assist_clear_line_of_sight(real_point3d const *p0, real_point3d 
 {
 	bool visible = false;
 
-	collision_log_begin_user(THIS_FILE, 1300, _collision_user_aim_assist);
+	collision_log_begin_user(THIS_FILE, 1310, _collision_user_aim_assist);
 
 	collision_result collision;
 
 	visible = !collision_test_line(_collision_test_for_line_of_sight_obstruction_flags, p0, p1, object_get_ultimate_parent(ignore_object_index), object_get_ultimate_parent(target_object_index), &collision);
 
-	collision_log_end_user(THIS_FILE, 1312);
+	collision_log_end_user(THIS_FILE, 1322);
 
 	return visible;
 }
@@ -1129,9 +1139,9 @@ static void aim_assist_object_get_translational_velocity(long object_index, real
 			!biped_in_airborne_state(object_index))
 		{
 			real_vector3d const *ground_plane = biped->biped.physics.get_mode_ground()->get_ground_plane();
+			real_vector3d velocity_ground_plane_component;
 			real_vector3d local_space_velocity = *global_zero_vector3d;
 			real_vector3d localized_velocity;
-			real_vector3d velocity_ground_plane_component;
 
 			if (object_get_early_mover_local_space_velcotiy(object_index, &localized_velocity, false))
 			{
@@ -1250,6 +1260,8 @@ static bool aim_assist_retrieve_targeting_info(s_aim_assist_targeting_result con
 		{
 			object_datum *object = object_get(*object_index);
 			object_definition *object_definition = (::object_definition *)tag_get(OBJECT_DEFINITION_TAG, object->definition_index);
+
+			match_assert(THIS_FILE, 1500, object_definition);
 
 			if (object_definition->object.model.index != NONE)
 			{

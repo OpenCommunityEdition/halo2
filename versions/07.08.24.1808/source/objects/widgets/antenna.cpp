@@ -256,9 +256,9 @@ static void antenna_update(antenna_datum *antenna, antenna_definition *antenna_d
 		{
 			antenna_vertex_datum *vertex = &antenna->vertices[x];
 			antenna_vertex *vertex_definition = TAG_BLOCK_GET_ELEMENT(&antenna_definition->vertices, x == antenna_definition->vertices.count ? antenna_definition->vertices.count - 1 : x, antenna_vertex);
+			real_point3d new_position;
 			real spring_coefficient = antenna_definition->spring_coefficient * vertex_definition->spring_coefficient;
 			real oo_dt = 1.0f / dt;
-			real_point3d new_position;
 
 			vertex->sprite_index++;
 
@@ -270,9 +270,9 @@ static void antenna_update(antenna_datum *antenna, antenna_definition *antenna_d
 			else
 			{
 				real_vector3d to_new;
-				real_point3d p_parent;
 				real parent_distance;
 				real scale;
+				real_point3d p_parent;
 
 				new_position = vertex->p;
 				if (antenna_definition->physics.index != NONE)

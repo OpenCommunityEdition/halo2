@@ -32,6 +32,7 @@ struct s_game_statborg_player_stats
 	short kills_in_a_row;
 	short multiple_kills;
 	long last_kill_time;
+	short energy_blade_kills_in_a_row;
 };
 
 struct s_game_statborg_team_stats
@@ -61,6 +62,7 @@ public:
 	short get_team_stat(long team_index, long statistic);
 	short get_player_multiple_kills(long player_index);
 	short get_player_kills_in_a_row(long player_index);
+	short get_player_energy_blade_kills_in_a_row(long player_index);
 	void player_added(long player_index);
 	void player_left(long player_index);
 	void player_rejoined(long player_index);

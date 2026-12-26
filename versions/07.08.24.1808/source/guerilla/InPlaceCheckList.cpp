@@ -127,40 +127,41 @@ CInPlaceCheckList::~CInPlaceCheckList()
 
 void CInPlaceCheckList::EndEdit()
 {
-	CString text;
+	CString str;
 
-	GetWindowText(text);
+	GetWindowText(str);
 
 	// tell the parent
-	GV_LABELEDITINFO label_edit_info;
+	GV_LABELEDITINFO dispinfo;
 
-	label_edit_info.hdr.hwndFrom = GetSafeHwnd();
-	label_edit_info.hdr.idFrom = GetDlgCtrlID();
-	label_edit_info.hdr.code = GVN_ENDLABELEDIT;
+	dispinfo.hdr.hwndFrom = GetSafeHwnd();
+	dispinfo.hdr.idFrom = GetDlgCtrlID();
+	dispinfo.hdr.code = GVN_ENDLABELEDIT;
 
-	label_edit_info.item.mask = LVIF_TEXT | LVIF_PARAM;
-	label_edit_info.item.row = m_nRow;
-	label_edit_info.item.col = m_nCol;
-	label_edit_info.item.lParam = 0;
+	dispinfo.item.mask = LVIF_TEXT | LVIF_PARAM;
+	dispinfo.item.row = m_nRow;
+	dispinfo.item.col = m_nCol;
+	dispinfo.item.lParam = 0;
 
+	int i;
 	int item_count = GetCount();
 
-	for (int i = 0; i < item_count; i++)
+	for (i = 0; i < item_count; i++)
 	{
 		if (GetCheck(i))
 		{
-			label_edit_info.item.lParam |= 1 << i;
+			dispinfo.item.lParam |= 1 << i;
 		}
 	}
 
-	label_edit_info.item.strText.Format(_T("%d"), label_edit_info.item.lParam);
-	label_edit_info.uVirtualKey = m_nLastChar;
+	dispinfo.item.strText.Format(_T("%d"), dispinfo.item.lParam);
+	dispinfo.uVirtualKey = m_nLastChar;
 
 	CWnd* owner = GetOwner();
 
 	if (IsWindow(owner->GetSafeHwnd()))
 	{
-		owner->SendMessage(WM_NOTIFY, GetDlgCtrlID(), (LPARAM)&label_edit_info);
+		owner->SendMessage(WM_NOTIFY, GetDlgCtrlID(), (LPARAM)&dispinfo);
 	}
 
 	// close this window; PostNcDestroy deletes it
@@ -178,10 +179,12 @@ void CInPlaceCheckList::OnKillFocus(CWnd* new_window)
 {
 	CCheckListBox::OnKillFocus(new_window);
 
-	if (GetSafeHwnd() != new_window->GetSafeHwnd())
+	if (GetSafeHwnd() == new_window->GetSafeHwnd())
 	{
-		EndEdit();
+		return;
 	}
+
+	EndEdit();
 }
 
 // the character that started the edit is still held down when the list appears: its first message is not an exit
@@ -191,17 +194,15 @@ bool CInPlaceCheckList::check_for_exit(UINT character)
 
 	m_nFirstChar = 0;
 
-	if (character == first_character && character == VK_RETURN)
+	if (character != first_character || character != VK_RETURN)
 	{
-		return false;
-	}
+		if (character == VK_TAB || character == VK_RETURN || character == VK_ESCAPE)
+		{
+			m_nLastChar = character;
+			GetParent()->SetFocus();
 
-	if (character == VK_TAB || character == VK_RETURN || character == VK_ESCAPE)
-	{
-		m_nLastChar = character;
-		GetParent()->SetFocus();
-
-		return true;
+			return true;
+		}
 	}
 
 	return false;

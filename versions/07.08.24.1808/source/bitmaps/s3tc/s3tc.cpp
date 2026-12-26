@@ -200,14 +200,16 @@ void HaloS3TC::EncodeBlockRGBColorKey(S3TC_COLOR colorSrc[16], S3TCBlockRGB *pbl
 			AllSame(colorSrc, pblockDst, wAlpha);
 			return;
 		}
-
-		scale = 3.0f / scale;
-
-		for (primary = 0; primary < 3; primary++)
+		else
 		{
-			for (k = primary; k < 3; k++)
+			scale = 3.0f / scale;
+
+			for (primary = 0; primary < 3; primary++)
 			{
-				t[primary][k] *= scale;
+				for (k = primary; k < 3; k++)
+				{
+					t[primary][k] *= scale;
+				}
 			}
 		}
 	}
@@ -319,6 +321,7 @@ void HaloS3TC::EncodeBlockRGBColorKey(S3TC_COLOR colorSrc[16], S3TCBlockRGB *pbl
 				w += (c[pixel].rgba[primary] - fcolor0.rgba[primary]) * (fcolor1.rgba[primary] - fcolor0.rgba[primary]);
 			}
 
+			match_vassert(THIS_FILE, 616, axis2 != 0.0f, "divide-by-zero");
 			w /= axis2;
 
 			if (cOpaque == 16)

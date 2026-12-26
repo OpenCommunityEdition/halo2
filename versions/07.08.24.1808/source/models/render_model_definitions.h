@@ -22,7 +22,8 @@ enum
 #ifdef TAG_BUILD
 enum
 {
-	_render_model_force_carmack_reverse_bit = 1,
+	_render_model_force_third_person_bit = 0,
+	_render_model_force_carmack_reverse_bit,
 	_render_model_force_node_maps_bit,
 	_render_model_geometry_postprocessed_bit
 };

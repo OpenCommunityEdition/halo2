@@ -242,7 +242,7 @@ void render_model_build_skinning(long object_index, long render_model_index, rea
 			}
 			else
 			{
-				match_vassert(THIS_FILE, 324, node_num>=NUMBEROF(compound_node->node_weights), "node_num>=2");
+				match_vassert(THIS_FILE, 324, (unsigned long)node_num>=2, "node_num>=2");
 				break;
 			}
 		}

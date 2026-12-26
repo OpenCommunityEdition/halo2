@@ -278,12 +278,12 @@ void CGridDefaultCell::SetFont(const LOGFONT* plf)
 
 LOGFONT* CGridDefaultCell::GetFont() const
 {
-	ASSERT(m_plfFont);  // This is the default - it CAN'T be NULL!
+	match_afx_assert(THIS_FILE, 270, m_plfFont);  // This is the default - it CAN'T be NULL!
 	return m_plfFont;
 }
 
 CFont* CGridDefaultCell::GetFontObject() const
 {
-	ASSERT(m_Font.GetSafeHandle());
+	match_afx_assert(THIS_FILE, 276, m_Font.GetSafeHandle());
 	return (CFont*) &m_Font;
 }

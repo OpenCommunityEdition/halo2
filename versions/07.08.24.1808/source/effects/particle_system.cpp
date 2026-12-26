@@ -838,10 +838,8 @@ c_particle_system_definition const *c_particle_system::get_particle_system_defin
 		}
 		break;
 	default:
-		break;
+		return NULL;
 	}
-
-	return NULL;
 }
 
 c_particle_definition_interface const *c_particle_system::get_particle_definition_interface() const

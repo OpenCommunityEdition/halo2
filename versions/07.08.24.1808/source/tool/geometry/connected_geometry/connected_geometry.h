@@ -555,7 +555,7 @@ public:
 	void assert_edges_are_valid(void) const;
 	void assert_triangles_are_valid(void) const;
 	void assert_planes_are_valid(void) const;
-	void assert_section_status_relation_are_valid(void) const;
+	void assert_section_status_relation_is_valid(void) const;
 	void assert_point_is_valid(long point_index) const;
 
 	/* ---------- prototypes/CONNECTED_GEOMETRY_BUILD.CPP */
@@ -676,6 +676,7 @@ private:
 	void munge_legacy_shader_name(wchar_t *material_name, wchar_t *shader_name) const;
 	long parse_intermediate_material_type(wchar_t const *original_name, wchar_t *name, bool name_is_material) const;
 	void parse_intermediate_material_properties(wchar_t const *original_name, wchar_t *name, bool name_is_material, array_template<connected_material_property> *properties) const;
+	bool parse_intermediate_material_flag(wchar_t *ptr, unsigned long *flags) const;
 	unsigned long parse_intermediate_material_flags(wchar_t *name) const;
 	void copy_parsed_name(wchar_t *parsed_name, wchar_t *out_name, long out_name_size) const;
 	bool parse_intermediate_material_name(wchar_t const *material_name, wchar_t const *shader_name, bool parse_region_and_permutation, bool use_default_region_and_permutation, parsed_intermediate_material *out_material) const;

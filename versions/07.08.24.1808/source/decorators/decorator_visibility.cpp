@@ -11,6 +11,8 @@
 
 /* ---------- constants */
 
+#define THIS_FILE "..\\decorators\\decorator_visibility.cpp"
+
 static real const k_cell_bounding_sphere_scale = 1.7320508f;
 
 /* ---------- globals */
@@ -22,14 +24,17 @@ long c_decorator_placement_definition::m_number_of_visible_cells;
 
 void c_decorator_placement_definition::process_visibility(render_camera const *camera) const
 {
+	real_rectangle3d extents;
+	real_rectangle3d clipped_aabb;
+	real_plane3d const *planes;
 	c_visibility_collection *camera_collection = visibility_collection_get_global_camera_collection();
 	s_visibility_region const *region = camera_collection->get_region();
-	real_rectangle3d extents = region->projections[0].volume.world_bounds;
-	real_rectangle3d clipped_aabb;
+
+	extents = region->projections[0].volume.world_bounds;
 
 	clip_aabb_to_cell(&clipped_aabb, &extents, &camera->position, k_decorator_block_fade_distance);
 
-	real_plane3d const *planes = region->projections[0].volume.world_planes;
+	planes = region->projections[0].volume.world_planes;
 
 	m_number_of_visible_cells = 0;
 	if (m_decorator_cell_collections.count > 0)
@@ -82,13 +87,13 @@ void c_decorator_placement_definition::process_visibility_helper(
 	{
 		return;
 	}
-
+	else
 	{
 		if (size - k_decorator_block_half_size < _real_epsilon && size - k_decorator_block_half_size > -_real_epsilon)
 		{
 			bool culled = frustum_cull_cell(center, size, planes);
 
-			if (!culled && m_number_of_visible_cells < k_max_number_of_visible_cells)
+			if (!culled && VALID_INDEX(m_number_of_visible_cells, k_max_number_of_visible_cells))
 			{
 				m_visible_cells[m_number_of_visible_cells].cell_index = cell_index;
 				m_visible_cells[m_number_of_visible_cells].center = *center;
@@ -97,6 +102,8 @@ void c_decorator_placement_definition::process_visibility_helper(
 
 			return;
 		}
+
+		match_assert(THIS_FILE, 144, &cell);
 
 		real_point3d child_center;
 		real half_size = 0.5f * size;
@@ -174,6 +181,8 @@ void c_decorator_placement_definition::debug_draw_octree_helper(short cell_index
 	}
 
 	c_decorator_cell_collection const &cell = get_decorator_collection(cell_index);
+
+	match_assert(THIS_FILE, 239, &cell);
 
 	if (cell.m_child_indices[0] == NONE
 		|| cell.m_child_indices[1] == NONE
@@ -269,22 +278,30 @@ void c_decorator_placement_definition::debug_draw_visible_placements() const
 {
 	c_decorator_placement_definition const &placement_definition = get();
 
+	match_assert(THIS_FILE, 343, &placement_definition);
+
 	for (long i = 0; i < m_number_of_visible_cells; i++)
 	{
-		c_decorator_cell_collection const &collection = placement_definition.get_decorator_collection(m_visible_cells[i].cell_index);
 		real_point3d cell_origin;
+		c_decorator_cell_collection const &collection = placement_definition.get_decorator_collection(m_visible_cells[i].cell_index);
 
 		cell_origin.x = m_visible_cells[i].center.x - k_decorator_block_size * 0.5f;
 		cell_origin.y = m_visible_cells[i].center.y - k_decorator_block_size * 0.5f;
 		cell_origin.z = m_visible_cells[i].center.z - k_decorator_block_size * 0.5f;
 
+		match_assert(THIS_FILE, 354, &collection);
+
 		for (long group_index = 0; group_index < collection.m_decorator_group_count; group_index++)
 		{
 			s_decorator_group const &decorator_group = placement_definition.get_decorator_group(group_index + collection.m_first_group_index);
 
+			match_assert(THIS_FILE, 359, &decorator_group);
+
 			if (decorator_group.decorator_set_index != NONE)
 			{
 				c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(decorator_group.m_decorator_cache_block_index);
+
+				match_assert(THIS_FILE, 364, &cache_block);
 
 				if (cache_block.loaded_in_cache())
 				{

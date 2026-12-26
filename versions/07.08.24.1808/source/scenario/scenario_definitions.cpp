@@ -102,7 +102,7 @@ enum
 enum
 {
 	k_maximum_identifier_salt = MASK(18),
-	k_identifier_time_bits = 10,
+	k_identifier_time_mask = MASK(24) & ~MASK(10),
 	k_identifier_time_shift = 8,
 
 	k_maximum_scenery_palette_entries = 256,
@@ -259,26 +259,6 @@ struct s_scenario_simulation_definition_table_element
 	long definition_index;
 };
 
-class c_spawn_point_block_filter : public c_editor_block_filter
-{
-public:
-	virtual long get_value_count();
-	virtual long get_value(long index);
-	virtual void get_value_name(long index, wchar_t *name, unsigned long name_size);
-	virtual bool element_has_value(void const *element, long value);
-	virtual void element_set_value(void *element, long value);
-};
-
-class c_spawn_zone_block_filter : public c_editor_block_filter
-{
-public:
-	virtual long get_value_count();
-	virtual long get_value(long index);
-	virtual void get_value_name(long index, wchar_t *name, unsigned long name_size);
-	virtual bool element_has_value(void const *element, long value);
-	virtual void element_set_value(void *element, long value);
-};
-
 /* Brings the objects that come from a structure bsp (from the markers in its MAX file) up to date in the scenario. */
 class c_structure_object_updater
 {
@@ -315,14 +295,14 @@ typedef void (*reset_slave_element_proc)(void *element_address);
 
 /* ---------- prototypes */
 
-long scenario_object_identifier_build(long time, long salt);
+long scenario_object_identifier_build(__int64 time, long salt);
 static bool load_old_netpoint(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 static bool load_old_trigger_volume(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 static bool trigger_volume_postprocess(long tag_index, void *element, bool for_editing);
 static bool load_old_scenario_structure_bsp_reference(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 static bool load_old_scenario(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 static bool load_old_scenario_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
-static char *format_scenario_level_data(long tag_index, tag_block *block, long element_index, char *string, long string_size);
+static wchar_t *format_scenario_level_data(long tag_index, tag_block *block, long element_index, wchar_t *string, long string_size);
 static bool bsp_switch_transition_volume_compare(void const *a, void const *b, void const *compare_data);
 void scenario_build_bsp_switch_triggers(long tag_index, bool for_editing);
 static bool scenario_block_postprocess(long tag_index, void *element, bool for_editing);
@@ -335,8 +315,8 @@ static tag_reference *scenario_cluster_data_get_bsp_reference(void *element_addr
 static void scenario_cluster_data_reset(void *element_address);
 static tag_reference *scenario_structure_bsp_lighting_get_bsp_reference(void *element_address);
 static void scenario_structure_bsp_lighting_reset(void *element_address);
-static char *format_netpoint(long tag_index, tag_block *block, long element_index, char *string, long string_size);
-static char *format_netgame_equipment(long tag_index, tag_block *block, long element_index, char *string, long string_size);
+static wchar_t *format_netpoint(long tag_index, tag_block *block, long element_index, wchar_t *string, long string_size);
+static wchar_t *format_netgame_equipment(long tag_index, tag_block *block, long element_index, wchar_t *string, long string_size);
 static void scenario_convert_simulated_scenery_to_crates(long tag_index);
 static void scenario_postprocess_object_identifiers(long tag_index);
 long scenario_new_object_identifier(long tag_index, e_object_type object_type);
@@ -344,7 +324,7 @@ static bool scenario_object_name_postprocess(long tag_index, void *element, bool
 static tag_block *scenario_object_name_search_object_block(long tag_index, tag_field const *field, void const *block_index_reference, void const *element_address);
 static bool scenario_object_name_search_matches_definition(tag_field const *field, tag_block_definition const *block_definition);
 static void scenario_update_level_data(scenario *scenario);
-static bool scenario_patch_file_write(s_scenario_patch_file const *patch_file, char const *scenario_name);
+static bool scenario_patch_file_write(char const *scenario_name, s_scenario_patch_file_header const *patch_header, s_scenario_patch_file const *patch_file);
 static bool scenario_postprocess(long tag_index, bool for_editing);
 
 /* ---------- globals */
@@ -403,9 +383,6 @@ extern tag_block_definition g_scenario_editor_folder_block;
 extern flags_definition scenario_cutscene_camera_flags;
 extern enum_definition scenario_cutscene_camera_types;
 extern tag_block_definition scenario_cutscene_title_block;
-
-static c_spawn_point_block_filter scenario_player_game_type_filter;
-static c_spawn_zone_block_filter static_spawn_zone_relevant_games_filter;
 
 static s_block_index_custom_search_definition scenario_object_names_search =
 {
@@ -483,6 +460,59 @@ TAG_ENUM(scenario_game_type_enum, 15)
 	"all except ctf",
 	"all except race & ctf"
 };
+
+/* 2007 has the numbers of string resources in the definitions of enumerations and flags. The tag definitions here still have the text of 2004. */
+class c_spawn_point_block_filter : public c_editor_block_filter
+{
+public:
+	virtual long get_value_count()
+	{
+		return scenario_game_type_enum.count;
+	}
+
+	virtual long get_value(long index)
+	{
+		return index;
+	}
+
+	virtual void get_value_name(long index, wchar_t *name, unsigned long name_size)
+	{
+		if (IN_RANGE(index, 0, scenario_game_type_enum.count - 1) && scenario_game_type_enum.strings[index])
+		{
+			csstrnzcpy(name, c_string_resource((long)scenario_game_type_enum.strings[index]).c_str(), name_size);
+		}
+		else
+		{
+			csstrnzcpy(name, c_string_resource(557).c_str(), name_size);
+		}
+	}
+
+	virtual bool element_has_value(void const *element, long value)
+	{
+		scenario_player const *player = (scenario_player const *)element;
+		bool has_value = false;
+
+		for (long index = 0; index < (long)NUMBEROF(player->game_types); index++)
+		{
+			if (player->game_types[index] == value)
+			{
+				has_value = true;
+				break;
+			}
+		}
+
+		return has_value;
+	}
+
+	virtual void element_set_value(void *element, long value)
+	{
+		scenario_player *player = (scenario_player *)element;
+
+		player->game_types[0] = (short)value;
+	}
+};
+
+static c_spawn_point_block_filter scenario_player_game_type_filter;
 
 static TAG_REFERENCE_DEFINITION(item_collection_reference, ITEM_COLLECTION_DEFINITION_TAG);
 
@@ -1077,6 +1107,50 @@ TAG_FLAGS(static_spawn_zone_data_relevant_games_flags, 8)
 	"all territories"
 };
 
+class c_spawn_zone_block_filter : public c_editor_block_filter
+{
+public:
+	virtual long get_value_count()
+	{
+		return static_spawn_zone_data_relevant_games_flags.count;
+	}
+
+	virtual long get_value(long index)
+	{
+		return index;
+	}
+
+	virtual void get_value_name(long index, wchar_t *name, unsigned long name_size)
+	{
+		if (IN_RANGE(index, 0, static_spawn_zone_data_relevant_games_flags.count - 1) && static_spawn_zone_data_relevant_games_flags.strings[index])
+		{
+			csstrnzcpy(name, c_string_resource((long)static_spawn_zone_data_relevant_games_flags.strings[index]).c_str(), name_size);
+		}
+		else
+		{
+			csstrnzcpy(name, c_string_resource(557).c_str(), name_size);
+		}
+	}
+
+	virtual bool element_has_value(void const *element, long value)
+	{
+		s_static_spawn_zone const *spawn_zone = (s_static_spawn_zone const *)element;
+
+		bool result = TEST_FLAG(spawn_zone->data.relevant_games, value);
+
+		return result;
+	}
+
+	virtual void element_set_value(void *element, long value)
+	{
+		s_static_spawn_zone *spawn_zone = (s_static_spawn_zone *)element;
+
+		spawn_zone->data.relevant_games |= FLAG(value);
+	}
+};
+
+static c_spawn_zone_block_filter static_spawn_zone_relevant_games_filter;
+
 TAG_ENUM(dynamic_spawn_zone_overload_type_enum, 12)
 {
 	"enemy",
@@ -1459,12 +1533,12 @@ static tag_block_definition *unmerged_scenario_blocks[] =
 /* the time of its creation and the salt that counts up in the scenario */
 inline ENUM_POSTFIX_INCREMENT(e_language)
 
-inline long scenario_object_identifier_build_time(long time)
+inline long scenario_object_identifier_build_time(__int64 time)
 {
-	return (time & ~MASK(k_identifier_time_bits)) << k_identifier_time_shift;
+	return (long)((time & k_identifier_time_mask) << k_identifier_time_shift);
 }
 
-long scenario_object_identifier_build(long time, long salt)
+long scenario_object_identifier_build(__int64 time, long salt)
 {
 	match_assert(THIS_FILE, 168, IN_RANGE(salt, 0, k_maximum_identifier_salt));
 
@@ -1476,8 +1550,26 @@ static bool load_old_netpoint(unsigned long version, tag_field const *old_fields
 	scenario_netpoint_v1 *old_netpoint = (scenario_netpoint_v1 *)old_elements;
 	scenario_netpoint *new_netpoint = (scenario_netpoint *)new_elements;
 
-	new_netpoint->position = old_netpoint->position;
-	new_netpoint->facing = old_netpoint->facing;
+	__try
+	{
+		new_netpoint->position = old_netpoint->position;
+	}
+	__except (GetExceptionCode() >= EXCEPTION_FLT_DENORMAL_OPERAND && GetExceptionCode() <= EXCEPTION_FLT_UNDERFLOW)
+	{
+		_clearfp();
+		return false;
+	}
+
+	__try
+	{
+		new_netpoint->facing = old_netpoint->facing;
+	}
+	__except (GetExceptionCode() >= EXCEPTION_FLT_DENORMAL_OPERAND && GetExceptionCode() <= EXCEPTION_FLT_UNDERFLOW)
+	{
+		_clearfp();
+		return false;
+	}
+
 	new_netpoint->spawn_object_name = old_netpoint->spawn_marker_name;
 	new_netpoint->spawn_marker_name = old_netpoint->spawn_marker_name;
 	new_netpoint->flags = 0;
@@ -1540,6 +1632,7 @@ static bool load_old_trigger_volume(unsigned long version, tag_field const *old_
 {
 	scenario_trigger_volume_v0 *old_volume = (scenario_trigger_volume_v0 *)old_elements;
 	scenario_trigger_volume *new_volume = (scenario_trigger_volume *)new_elements;
+	bool success = true;
 
 	match_assert(THIS_FILE, 1505, version==0);
 	match_assert(THIS_FILE, 1506, old_fields==scenario_trigger_volume_fields_v0);
@@ -1556,37 +1649,173 @@ static bool load_old_trigger_volume(unsigned long version, tag_field const *old_
 
 	if (old_volume->type == 0)
 	{
-		new_volume->forward = *global_forward3d;
-		new_volume->up = *global_up3d;
-		set_real_point3d(&new_volume->position, old_volume->bounds.x0, old_volume->bounds.y0, old_volume->bounds.z0);
-		set_real_vector3d(&new_volume->extents, old_volume->bounds.x1 - old_volume->bounds.x0, old_volume->bounds.y1 - old_volume->bounds.y0, old_volume->bounds.z1 - old_volume->bounds.z0);
+		__try
+		{
+			new_volume->forward = *global_forward3d;
+		}
+		__except (GetExceptionCode() >= EXCEPTION_FLT_DENORMAL_OPERAND && GetExceptionCode() <= EXCEPTION_FLT_UNDERFLOW)
+		{
+			_clearfp();
+			return false;
+		}
+
+		__try
+		{
+			new_volume->up = *global_up3d;
+		}
+		__except (GetExceptionCode() >= EXCEPTION_FLT_DENORMAL_OPERAND && GetExceptionCode() <= EXCEPTION_FLT_UNDERFLOW)
+		{
+			_clearfp();
+			return false;
+		}
+
+		__try
+		{
+			set_real_point3d(&new_volume->position, old_volume->bounds.x0, old_volume->bounds.y0, old_volume->bounds.z0);
+		}
+		__except (GetExceptionCode() >= EXCEPTION_FLT_DENORMAL_OPERAND && GetExceptionCode() <= EXCEPTION_FLT_UNDERFLOW)
+		{
+			_clearfp();
+			return false;
+		}
+
+		__try
+		{
+			set_real_vector3d(&new_volume->extents, old_volume->bounds.x1 - old_volume->bounds.x0, old_volume->bounds.y1 - old_volume->bounds.y0, old_volume->bounds.z1 - old_volume->bounds.z0);
+		}
+		__except (GetExceptionCode() >= EXCEPTION_FLT_DENORMAL_OPERAND && GetExceptionCode() <= EXCEPTION_FLT_UNDERFLOW)
+		{
+			_clearfp();
+			return false;
+		}
 	}
 	else
 	{
-		new_volume->forward = old_volume->forward;
-		new_volume->up = old_volume->up;
-		new_volume->position = old_volume->box.position;
-		new_volume->extents = old_volume->box.extents;
+		__try
+		{
+			new_volume->forward = old_volume->forward;
+		}
+		__except (GetExceptionCode() >= EXCEPTION_FLT_DENORMAL_OPERAND && GetExceptionCode() <= EXCEPTION_FLT_UNDERFLOW)
+		{
+			_clearfp();
+			return false;
+		}
+
+		__try
+		{
+			new_volume->up = old_volume->up;
+		}
+		__except (GetExceptionCode() >= EXCEPTION_FLT_DENORMAL_OPERAND && GetExceptionCode() <= EXCEPTION_FLT_UNDERFLOW)
+		{
+			_clearfp();
+			return false;
+		}
+
+		__try
+		{
+			new_volume->position = old_volume->box.position;
+		}
+		__except (GetExceptionCode() >= EXCEPTION_FLT_DENORMAL_OPERAND && GetExceptionCode() <= EXCEPTION_FLT_UNDERFLOW)
+		{
+			_clearfp();
+			return false;
+		}
+
+		__try
+		{
+			new_volume->extents = old_volume->box.extents;
+		}
+		__except (GetExceptionCode() >= EXCEPTION_FLT_DENORMAL_OPERAND && GetExceptionCode() <= EXCEPTION_FLT_UNDERFLOW)
+		{
+			_clearfp();
+			return false;
+		}
 	}
 
-	new_volume->runtime_radius = 0.0f;
+	__try
+	{
+		new_volume->runtime_radius = 0.0f;
+	}
+	__except (GetExceptionCode() >= EXCEPTION_FLT_DENORMAL_OPERAND && GetExceptionCode() <= EXCEPTION_FLT_UNDERFLOW)
+	{
+		_clearfp();
+		return false;
+	}
 
-	return true;
+	return success;
 }
 
 static bool trigger_volume_postprocess(long tag_index, void *element, bool for_editing)
 {
+	bool success = true;
 	scenario_trigger_volume *volume = (scenario_trigger_volume *)element;
+	real a;
+	real b;
+	real c;
+	real d;
 
-	volume->runtime_radius = magnitude3d(&volume->extents) * 0.5f;
+	a = b = c = d = 0.0f;
 
-	return true;
+	__try
+	{
+		a = volume->extents.i * volume->extents.i;
+	}
+	__except (GetExceptionCode() >= EXCEPTION_FLT_DENORMAL_OPERAND && GetExceptionCode() <= EXCEPTION_FLT_UNDERFLOW)
+	{
+		_clearfp();
+		success = false;
+	}
+
+	__try
+	{
+		b = volume->extents.j * volume->extents.j;
+	}
+	__except (GetExceptionCode() >= EXCEPTION_FLT_DENORMAL_OPERAND && GetExceptionCode() <= EXCEPTION_FLT_UNDERFLOW)
+	{
+		_clearfp();
+		success = false;
+	}
+
+	__try
+	{
+		c = volume->extents.k * volume->extents.k;
+	}
+	__except (GetExceptionCode() >= EXCEPTION_FLT_DENORMAL_OPERAND && GetExceptionCode() <= EXCEPTION_FLT_UNDERFLOW)
+	{
+		_clearfp();
+		success = false;
+	}
+
+	__try
+	{
+		d = a + b + c;
+	}
+	__except (GetExceptionCode() >= EXCEPTION_FLT_DENORMAL_OPERAND && GetExceptionCode() <= EXCEPTION_FLT_UNDERFLOW)
+	{
+		_clearfp();
+		success = false;
+	}
+
+	if (!success)
+	{
+		return false;
+	}
+
+	__try
+	{
+		volume->runtime_radius = magnitude3d(&volume->extents) * 0.5f;
+	}
+	__except (GetExceptionCode() >= EXCEPTION_FLT_DENORMAL_OPERAND && GetExceptionCode() <= EXCEPTION_FLT_UNDERFLOW)
+	{
+		_clearfp();
+		success = false;
+	}
+
+	return success;
 }
 
 static bool load_old_scenario_structure_bsp_reference(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
-	scenario_structure_bsp_reference_v1 *old_references = (scenario_structure_bsp_reference_v1 *)old_elements;
-	scenario_structure_bsp_reference *new_references = (scenario_structure_bsp_reference *)new_elements;
 	long index;
 
 	match_assert(THIS_FILE, 1893, old_count==new_count);
@@ -1611,110 +1840,26 @@ static bool load_old_scenario_structure_bsp_reference(unsigned long version, tag
 
 	for (index = 0; index < new_count; index++)
 	{
-		reassign_tag_reference_and_memory(&new_references[index].structure_bsp, &old_references[index].structure_bsp);
+		scenario_structure_bsp_reference_v1 *old_reference = &((scenario_structure_bsp_reference_v1 *)old_elements)[index];
+		scenario_structure_bsp_reference *new_reference = &((scenario_structure_bsp_reference *)new_elements)[index];
+
+		reassign_tag_reference_and_memory(&new_reference->structure_bsp, &old_reference->structure_bsp);
 	}
 
 	return true;
 }
 
-long c_spawn_zone_block_filter::get_value_count()
+static wchar_t *format_scenario_level_data(long tag_index, tag_block *block, long element_index, wchar_t *string, long string_size)
 {
-	return static_spawn_zone_data_relevant_games_flags.count;
-}
+	tag_block *level_data_block = block;
 
-long c_spawn_zone_block_filter::get_value(long index)
-{
-	return index;
-}
+	csstrnzcpy(string, L"", string_size);
 
-void c_spawn_zone_block_filter::get_value_name(long index, wchar_t *name, unsigned long name_size)
-{
-	char const *string;
-
-	if (IN_RANGE(index, 0, static_spawn_zone_data_relevant_games_flags.count - 1) && (string = static_spawn_zone_data_relevant_games_flags.strings[index]) != NULL)
-	{
-		csstrnzcpy(name, string, name_size);
-	}
-	else
-	{
-		csstrnzcpy(name, "<unknown>", name_size);
-	}
-}
-
-bool c_spawn_zone_block_filter::element_has_value(void const *element, long value)
-{
-	s_static_spawn_zone const *spawn_zone = (s_static_spawn_zone const *)element;
-
-	bool result = TEST_FLAG(spawn_zone->data.relevant_games, value);
-
-	return result;
-}
-
-void c_spawn_zone_block_filter::element_set_value(void *element, long value)
-{
-	s_static_spawn_zone *spawn_zone = (s_static_spawn_zone *)element;
-
-	spawn_zone->data.relevant_games |= FLAG(value);
-}
-
-long c_spawn_point_block_filter::get_value_count()
-{
-	return scenario_game_type_enum.count;
-}
-
-long c_spawn_point_block_filter::get_value(long index)
-{
-	return index;
-}
-
-void c_spawn_point_block_filter::get_value_name(long index, wchar_t *name, unsigned long name_size)
-{
-	char const *string;
-
-	if (IN_RANGE(index, 0, scenario_game_type_enum.count - 1) && (string = scenario_game_type_enum.strings[index]) != NULL)
-	{
-		csstrnzcpy(name, string, name_size);
-	}
-	else
-	{
-		csstrnzcpy(name, "<unknown>", name_size);
-	}
-}
-
-bool c_spawn_point_block_filter::element_has_value(void const *element, long value)
-{
-	scenario_player const *player = (scenario_player const *)element;
-	bool has_value = false;
-
-	for (long index = 0; index < (long)NUMBEROF(player->game_types); index++)
-	{
-		if (player->game_types[index] == value)
-		{
-			has_value = true;
-			break;
-		}
-	}
-
-	return has_value;
-}
-
-void c_spawn_point_block_filter::element_set_value(void *element, long value)
-{
-	scenario_player *player = (scenario_player *)element;
-
-	player->game_types[0] = (short)value;
-}
-
-static char *format_scenario_level_data(long tag_index, tag_block *block, long element_index, char *string, long string_size)
-{
 	return string;
 }
 
 static bool load_old_scenario(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
-	scenario_v1 *old_scenario = (scenario_v1 *)old_elements;
-	scenario *new_scenario = (scenario *)new_elements;
-
 	match_assert(THIS_FILE, 3707, old_count==new_count);
 	match_assert(THIS_FILE, 3708, old_count==1);
 
@@ -1735,6 +1880,9 @@ static bool load_old_scenario(unsigned long version, tag_field const *old_fields
 		match_halt(THIS_FILE, 3727);
 		return false;
 	}
+
+	scenario_v1 *old_scenario = (scenario_v1 *)old_elements;
+	scenario *new_scenario = (scenario *)new_elements;
 
 	destroy_tag_reference(&old_scenario->unused_references[1]);
 	destroy_tag_reference(&old_scenario->unused_references[2]);
@@ -1836,7 +1984,10 @@ static bool load_old_scenario_v2(unsigned long version, tag_field const *old_fie
 		return false;
 	}
 
-	csmemcpy(new_elements, old_elements, sizeof(scenario));
+	scenario *old_scenario = (scenario *)old_elements;
+	scenario *new_scenario = (scenario *)new_elements;
+
+	csmemcpy(new_scenario, old_scenario, sizeof(scenario));
 
 	return true;
 }
@@ -1849,6 +2000,14 @@ static bool bsp_switch_transition_volume_compare(void const *a, void const *b, v
 /* the names of the trigger volumes say what they do: bsp<source>,<destination> or trans<source>,<destination> or kill... */
 void scenario_build_bsp_switch_triggers(long tag_index, bool for_editing)
 {
+	char const *bsp_switch_prefix = "bsp";
+	char const *transition_prefix = "trans";
+	char const separator_character = ',';
+	char const *source_suffix = "source";
+	char const *offset_suffix = "offset";
+	char const *safe_suffix = "safe";
+	char const *garage_suffix = "garage";
+	char const *kill_trigger_prefix = "kill";
 	scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, tag_index);
 
 	tag_block_delete_all_elements(&scenario->bsp_switch_trigger_volumes);
@@ -1861,10 +2020,10 @@ void scenario_build_bsp_switch_triggers(long tag_index, bool for_editing)
 		{
 			scenario_trigger_volume *trigger_volume = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 3923, scenario)->trigger_volumes, trigger_volume_index, scenario_trigger_volume);
 			char const *trigger_name = string_id_get_string_const(trigger_volume->name);
-			bool is_bsp_switch = csstrnicmp(trigger_name, "bsp", strlen_debug("bsp")) == 0;
-			bool is_transition = csstrnicmp(trigger_name, "trans", strlen_debug("bsp")) == 0;
-			bool is_kill_trigger = csstrnicmp(trigger_name, "kill", strlen_debug("kill")) == 0;
-			char const *separator = strchr(trigger_name, ',');
+			bool is_bsp_switch = csstrnicmp(trigger_name, bsp_switch_prefix, strlen_debug(bsp_switch_prefix)) == 0;
+			bool is_transition = csstrnicmp(trigger_name, transition_prefix, strlen_debug(bsp_switch_prefix)) == 0;
+			bool is_kill_trigger = csstrnicmp(trigger_name, kill_trigger_prefix, strlen_debug(kill_trigger_prefix)) == 0;
+			char const *separator = strrchr(trigger_name, separator_character);
 
 			trigger_volume->kill_trigger_volume_index = NONE;
 
@@ -1879,7 +2038,6 @@ void scenario_build_bsp_switch_triggers(long tag_index, bool for_editing)
 			else if ((is_bsp_switch || is_transition) && separator)
 			{
 				char scratch_name[32];
-				char *source_name;
 				long source_bsp_index;
 				long destination_bsp_index;
 
@@ -1893,15 +2051,15 @@ void scenario_build_bsp_switch_triggers(long tag_index, bool for_editing)
 					}
 				}
 
-				source_name = NULL;
+				char *source_name = NULL;
 
 				if (is_bsp_switch)
 				{
-					source_name = scratch_name + strlen_debug("bsp");
+					source_name = scratch_name + strlen_debug(bsp_switch_prefix);
 				}
 				else if (is_transition)
 				{
-					source_name = scratch_name + strlen_debug("trans");
+					source_name = scratch_name + strlen_debug(transition_prefix);
 				}
 				else
 				{
@@ -1923,9 +2081,6 @@ void scenario_build_bsp_switch_triggers(long tag_index, bool for_editing)
 						if (is_bsp_switch)
 						{
 							scenario_bsp_switch_trigger_volume *bsp_switch = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 3987, scenario)->bsp_switch_trigger_volumes, tag_block_add_element(&scenario->bsp_switch_trigger_volumes), scenario_bsp_switch_trigger_volume);
-							bool report_offset_flags = true;
-							bool report_safe_flags = true;
-							bool report_garage_flags = true;
 
 							bsp_switch->trigger_volume_index = (short)trigger_volume_index;
 							bsp_switch->source_bsp_index = (short)source_bsp_index;
@@ -1934,6 +2089,10 @@ void scenario_build_bsp_switch_triggers(long tag_index, bool for_editing)
 							bsp_switch->cutscene_flag_indices[1] = NONE;
 							bsp_switch->cutscene_flag_indices[2] = NONE;
 							bsp_switch->cutscene_flag_indices[3] = NONE;
+
+							bool report_offset_flags = true;
+							bool report_safe_flags = true;
+							bool report_garage_flags = true;
 
 							for (long flag_index = 0; flag_index < scenario->cutscene_flags.count; flag_index++)
 							{
@@ -1945,7 +2104,7 @@ void scenario_build_bsp_switch_triggers(long tag_index, bool for_editing)
 
 								if (csstrnicmp(flag_name, trigger_name, strlen_debug(trigger_name)) == 0)
 								{
-									if (csstristr(flag_name, "source"))
+									if (csstristr(flag_name, source_suffix))
 									{
 										if (bsp_switch->cutscene_flag_indices[0] == NONE)
 										{
@@ -1957,7 +2116,7 @@ void scenario_build_bsp_switch_triggers(long tag_index, bool for_editing)
 											report_offset_flags = false;
 										}
 									}
-									else if (csstristr(flag_name, "offset"))
+									else if (csstristr(flag_name, offset_suffix))
 									{
 										if (bsp_switch->cutscene_flag_indices[1] == NONE)
 										{
@@ -1969,7 +2128,7 @@ void scenario_build_bsp_switch_triggers(long tag_index, bool for_editing)
 											report_offset_flags = false;
 										}
 									}
-									else if (csstristr(flag_name, "safe"))
+									else if (csstristr(flag_name, safe_suffix))
 									{
 										if (bsp_switch->cutscene_flag_indices[2] == NONE)
 										{
@@ -1981,7 +2140,7 @@ void scenario_build_bsp_switch_triggers(long tag_index, bool for_editing)
 											report_safe_flags = false;
 										}
 									}
-									else if (csstristr(flag_name, "garage"))
+									else if (csstristr(flag_name, garage_suffix))
 									{
 										if (bsp_switch->cutscene_flag_indices[3] == NONE)
 										{
@@ -2019,7 +2178,7 @@ void scenario_build_bsp_switch_triggers(long tag_index, bool for_editing)
 
 		if (scenario->bsp_switch_transition_volumes.count > 0)
 		{
-			qsort_elements(scenario->bsp_switch_transition_volumes.address, scenario->bsp_switch_transition_volumes.count, sizeof(s_scenario_bsp_switch_transition_volume), bsp_switch_transition_volume_compare, NULL);
+			qsort_elements(tag_block_get_address(&scenario->bsp_switch_transition_volumes), scenario->bsp_switch_transition_volumes.count, sizeof(s_scenario_bsp_switch_transition_volume), bsp_switch_transition_volume_compare, NULL);
 		}
 	}
 }
@@ -2059,7 +2218,6 @@ static bool scenario_postprocess(long tag_index, bool for_editing)
 		short structure_bsp_index;
 
 		scenario_placement_postprocess_object_names(scenario, for_editing);
-		ai_scenario_postprocess(scenario, for_editing);
 		scenario_build_bsp_switch_triggers(tag_index, for_editing);
 
 		/* old scenarios have only one structure */
@@ -2103,7 +2261,7 @@ static bool scenario_postprocess(long tag_index, bool for_editing)
 			scenario_match_block_with_structure_bsps(tag_index, &scenario->cluster_data, scenario_cluster_data_get_bsp_reference, scenario_cluster_data_reset);
 			scenario_match_block_with_structure_bsps(tag_index, &scenario->structure_bsp_lighting, scenario_structure_bsp_lighting_get_bsp_reference, scenario_structure_bsp_lighting_reset);
 
-			decorator_placement = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 4279, scenario)->decorators, 0, c_decorator_placement_definition);
+			decorator_placement = TAG_BLOCK_GET_ELEMENT(&scenario->decorators, 0, c_decorator_placement_definition);
 			decorator_placement->build_buffers(tag_index);
 			decorator_placement->prepare_for_cache(tag_index);
 		}
@@ -2112,17 +2270,14 @@ static bool scenario_postprocess(long tag_index, bool for_editing)
 
 		if (!for_editing)
 		{
-			long interpolator_index;
-			long fog_index;
-			long screen_effect_index;
-
-			for (interpolator_index = 0; interpolator_index < scenario->interpolators.count; interpolator_index++)
+			for (long interpolator_index = 0; interpolator_index < scenario->interpolators.count; interpolator_index++)
 			{
-				s_scenario_interpolator *interpolator = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 4351, scenario)->interpolators, interpolator_index, s_scenario_interpolator);
+				s_scenario_interpolator *interpolator = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 4279, scenario)->interpolators, interpolator_index, s_scenario_interpolator);
+				s_scenario_interpolator temp_interpolator_struct;
 
 				if (interpolator->accelerator_interpolator_name != _string_id_empty_string)
 				{
-					interpolator->runtime_accelerator_interpolator_index = (short)tag_block_find_string_id(interpolator->accelerator_interpolator_name, &scenario->interpolators, offsetof(s_scenario_interpolator, name));
+					interpolator->runtime_accelerator_interpolator_index = (short)tag_block_find_string_id(interpolator->accelerator_interpolator_name, &scenario->interpolators, (byte *)&temp_interpolator_struct.name - (byte *)&temp_interpolator_struct);
 
 					if (interpolator->runtime_accelerator_interpolator_index == NONE)
 					{
@@ -2136,7 +2291,7 @@ static bool scenario_postprocess(long tag_index, bool for_editing)
 
 				if (interpolator->multiplier_interpolator_name != _string_id_empty_string)
 				{
-					interpolator->runtime_multiplier_interpolator_index = (short)tag_block_find_string_id(interpolator->multiplier_interpolator_name, &scenario->interpolators, offsetof(s_scenario_interpolator, name));
+					interpolator->runtime_multiplier_interpolator_index = (short)tag_block_find_string_id(interpolator->multiplier_interpolator_name, &scenario->interpolators, (byte *)&temp_interpolator_struct.name - (byte *)&temp_interpolator_struct);
 
 					if (interpolator->runtime_multiplier_interpolator_index == NONE)
 					{
@@ -2149,9 +2304,9 @@ static bool scenario_postprocess(long tag_index, bool for_editing)
 				}
 			}
 
-			for (fog_index = 0; fog_index < scenario->atmospheric_fog_palette.count; fog_index++)
+			for (long fog_index = 0; fog_index < scenario->atmospheric_fog_palette.count; fog_index++)
 			{
-				s_scenario_atmospheric_fog_palette_entry *fog = TAG_BLOCK_GET_ELEMENT(&scenario->atmospheric_fog_palette, fog_index, s_scenario_atmospheric_fog_palette_entry);
+				s_scenario_atmospheric_fog_palette_entry *fog = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 4351, scenario)->atmospheric_fog_palette, fog_index, s_scenario_atmospheric_fog_palette_entry);
 				unsigned long invalid_mixer_bit_vector[BIT_VECTOR_SIZE_IN_LONGS(k_maximum_mixers_per_scenario_atmospheric_fog_palette_entry)];
 				long mixer_index;
 
@@ -2160,9 +2315,11 @@ static bool scenario_postprocess(long tag_index, bool for_editing)
 				for (mixer_index = 0; mixer_index < fog->mixers.count; mixer_index++)
 				{
 					s_scenario_atmospheric_fog_mixer *mixer = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 4359, fog)->mixers, mixer_index, s_scenario_atmospheric_fog_mixer);
+					s_scenario_atmospheric_fog_palette_entry temp_palette_entry_struct;
+					s_scenario_interpolator temp_interpolator_struct;
 
-					mixer->runtime_atmospheric_fog_source_index = (short)tag_block_find_string_id(mixer->atmospheric_fog_source_name, &scenario->atmospheric_fog_palette, offsetof(s_scenario_atmospheric_fog_palette_entry, name));
-					mixer->runtime_interpolator_index = (short)tag_block_find_string_id(mixer->interpolator_name, &scenario->interpolators, offsetof(s_scenario_interpolator, name));
+					mixer->runtime_atmospheric_fog_source_index = (short)tag_block_find_string_id(mixer->atmospheric_fog_source_name, &scenario->atmospheric_fog_palette, (byte *)&temp_palette_entry_struct.name - (byte *)&temp_palette_entry_struct);
+					mixer->runtime_interpolator_index = (short)tag_block_find_string_id(mixer->interpolator_name, &scenario->interpolators, (byte *)&temp_interpolator_struct.name - (byte *)&temp_interpolator_struct);
 
 					if (mixer->runtime_atmospheric_fog_source_index == NONE)
 					{
@@ -2195,7 +2352,7 @@ static bool scenario_postprocess(long tag_index, bool for_editing)
 			{
 				c_tag_group_dependencies_tracking_suspender fog_suppressor;
 
-				for (fog_index = 0; fog_index < scenario->planar_fog_palette.count; fog_index++)
+				for (long fog_index = 0; fog_index < scenario->planar_fog_palette.count; fog_index++)
 				{
 					s_scenario_planar_fog_palette_entry *fog = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 4442, scenario)->planar_fog_palette, fog_index, s_scenario_planar_fog_palette_entry);
 
@@ -2214,16 +2371,18 @@ static bool scenario_postprocess(long tag_index, bool for_editing)
 
 			{
 				unsigned long invalid_screen_effect_reference_bit_vector[BIT_VECTOR_SIZE_IN_LONGS(k_maximum_screen_effect_references_per_scenario)];
+				long screen_effect_index;
 
 				csmemset(invalid_screen_effect_reference_bit_vector, 0, sizeof(invalid_screen_effect_reference_bit_vector));
 
 				for (screen_effect_index = 0; screen_effect_index < scenario->screen_effect_references.count; screen_effect_index++)
 				{
 					s_scenario_screen_effect_reference *reference = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 4466, scenario)->screen_effect_references, screen_effect_index, s_scenario_screen_effect_reference);
+					s_scenario_interpolator temp_interpolator_struct;
 
 					if (reference->primary_input_name != _string_id_empty_string)
 					{
-						reference->runtime_primary_input_interpolator_index = (short)tag_block_find_string_id(reference->primary_input_name, &scenario->interpolators, offsetof(s_scenario_interpolator, name));
+						reference->runtime_primary_input_interpolator_index = (short)tag_block_find_string_id(reference->primary_input_name, &scenario->interpolators, (byte *)&temp_interpolator_struct.name - (byte *)&temp_interpolator_struct);
 
 						if (reference->runtime_primary_input_interpolator_index == NONE)
 						{
@@ -2238,7 +2397,7 @@ static bool scenario_postprocess(long tag_index, bool for_editing)
 
 					if (reference->secondary_input_name != _string_id_empty_string)
 					{
-						reference->runtime_secondary_input_interpolator_index = (short)tag_block_find_string_id(reference->secondary_input_name, &scenario->interpolators, offsetof(s_scenario_interpolator, name));
+						reference->runtime_secondary_input_interpolator_index = (short)tag_block_find_string_id(reference->secondary_input_name, &scenario->interpolators, (byte *)&temp_interpolator_struct.name - (byte *)&temp_interpolator_struct);
 
 						if (reference->runtime_secondary_input_interpolator_index == NONE)
 						{
@@ -2281,7 +2440,8 @@ static long tag_block_find_string_id(string_id name, tag_block const *block, lon
 	{
 		for (long index = 0; index < block->count; index++)
 		{
-			string_id const *element_name = (string_id const *)((byte *)tag_block_get_element(block, index) + name_offset);
+			void const *element = tag_block_get_element(block, index);
+			string_id const *element_name = (string_id const *)((byte const *)element + name_offset);
 
 			if (name == *element_name)
 			{
@@ -2322,16 +2482,17 @@ static void merge_scenario(long tag_index, scenario *scenario)
 		{
 			struct scenario *child_scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, child_index);
 			tag_block *object_names = &scenario->object_names;
+			tag_block *child_object_names = &child_scenario->object_names;
 			short child_name_index;
 
-			for (child_name_index = 0; child_name_index < child_scenario->object_names.count; child_name_index++)
+			for (child_name_index = 0; child_name_index < child_object_names->count; child_name_index++)
 			{
 				scenario_object_name *child_name = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 4591, child_scenario)->object_names, child_name_index, scenario_object_name);
 				short name_index;
 
 				for (name_index = 0; name_index < object_names->count; name_index++)
 				{
-					scenario_object_name *name = TAG_BLOCK_GET_ELEMENT(object_names, name_index, scenario_object_name);
+					scenario_object_name *name = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 4596, scenario)->object_names, name_index, scenario_object_name);
 
 					if (!csstricmp(name->name, child_name->name))
 					{
@@ -2439,31 +2600,31 @@ static void merge_scenario_resources(long tag_index)
 static void scenario_match_block_with_structure_bsps(long tag_index, tag_block *slave_block, get_bsp_reference_proc get_bsp_reference, reset_slave_element_proc reset_slave_element)
 {
 	scenario *scenario;
-	tag_block *new_structure_bsp_block;
 	long new_structure_bsp_count;
-	c_static_array<long, MAXIMUM_STRUCTURE_BSPS_PER_SCENARIO> old_slave_from_new_structure_bsp_map;
 	c_static_array<long, MAXIMUM_STRUCTURE_BSPS_PER_SCENARIO> old_to_new_slave_index_map;
-	long old_slave_index;
-	long new_structure_bsp_index;
+	c_static_array<long, MAXIMUM_STRUCTURE_BSPS_PER_SCENARIO> old_slave_from_new_structure_bsp_map;
 
 	match_assert(THIS_FILE, 4729, slave_block);
 	match_assert(THIS_FILE, 4730, get_bsp_reference);
 
 	scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, tag_index);
-	new_structure_bsp_block = &scenario->structure_bsp_references;
+
+	match_assert(THIS_FILE, 4733, scenario);
+
 	new_structure_bsp_count = scenario->structure_bsp_references.count;
 	old_to_new_slave_index_map.set_all(NONE);
 	old_slave_from_new_structure_bsp_map.set_all(NONE);
 
-	for (old_slave_index = 0; old_slave_index < slave_block->count; old_slave_index++)
+	for (long old_slave_index = 0; old_slave_index < slave_block->count; old_slave_index++)
 	{
-		tag_reference *original_bsp_reference = get_bsp_reference(tag_block_get_element(slave_block, old_slave_index));
+		void *slave_element = tag_block_get_element(slave_block, old_slave_index);
+		tag_reference *original_bsp_reference = get_bsp_reference(slave_element);
 
 		match_assert(THIS_FILE, 4747, original_bsp_reference);
 
-		for (new_structure_bsp_index = 0; new_structure_bsp_index < new_structure_bsp_count; new_structure_bsp_index++)
+		for (long new_structure_bsp_index = 0; new_structure_bsp_index < new_structure_bsp_count; new_structure_bsp_index++)
 		{
-			scenario_structure_bsp_reference *structure_bsp_reference = TAG_BLOCK_GET_ELEMENT(new_structure_bsp_block, new_structure_bsp_index, scenario_structure_bsp_reference);
+			scenario_structure_bsp_reference *structure_bsp_reference = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 4751, scenario)->structure_bsp_references, new_structure_bsp_index, scenario_structure_bsp_reference);
 
 			if (tag_references_match(original_bsp_reference, &structure_bsp_reference->structure_bsp) &&
 				old_slave_from_new_structure_bsp_map[new_structure_bsp_index] == NONE &&
@@ -2480,17 +2641,17 @@ static void scenario_match_block_with_structure_bsps(long tag_index, tag_block *
 		tag_block_resize(slave_block, new_structure_bsp_count);
 	}
 
-	for (old_slave_index = 0; old_slave_index < new_structure_bsp_count; old_slave_index++)
+	for (long old_slave_index = 0; old_slave_index < new_structure_bsp_count; old_slave_index++)
 	{
-		if (old_to_new_slave_index_map[old_slave_index] == NONE)
-		{
-			long *elements = old_slave_from_new_structure_bsp_map.get_elements();
+		long new_structure_bsp_index = old_to_new_slave_index_map[old_slave_index];
 
-			new_structure_bsp_index = std::find(elements, elements + old_slave_from_new_structure_bsp_map.get_count(), NONE) - elements;
+		if (new_structure_bsp_index == NONE)
+		{
+			new_structure_bsp_index = std::find(old_slave_from_new_structure_bsp_map.get_elements(), old_slave_from_new_structure_bsp_map.get_elements() + MAXIMUM_STRUCTURE_BSPS_PER_SCENARIO, NONE) - old_slave_from_new_structure_bsp_map.get_elements();
 
 			match_assert(THIS_FILE, 4786, old_slave_from_new_structure_bsp_map.valid(new_structure_bsp_index));
 
-			if (new_structure_bsp_index < new_structure_bsp_block->count)
+			if (new_structure_bsp_index < scenario->structure_bsp_references.count)
 			{
 				void *slave_element;
 				tag_reference *original_bsp_reference;
@@ -2501,7 +2662,7 @@ static void scenario_match_block_with_structure_bsps(long tag_index, tag_block *
 
 				slave_element = tag_block_get_element(slave_block, old_slave_index);
 				original_bsp_reference = get_bsp_reference(slave_element);
-				structure_bsp_reference = TAG_BLOCK_GET_ELEMENT(new_structure_bsp_block, new_structure_bsp_index, scenario_structure_bsp_reference);
+				structure_bsp_reference = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 4796, scenario)->structure_bsp_references, new_structure_bsp_index, scenario_structure_bsp_reference);
 
 				match_assert(THIS_FILE, 4797, original_bsp_reference);
 
@@ -2519,9 +2680,9 @@ static void scenario_match_block_with_structure_bsps(long tag_index, tag_block *
 		}
 	}
 
-	for (new_structure_bsp_index = 0; new_structure_bsp_index < new_structure_bsp_count; new_structure_bsp_index++)
+	for (long new_structure_bsp_index = 0; new_structure_bsp_index < new_structure_bsp_count; new_structure_bsp_index++)
 	{
-		old_slave_index = old_slave_from_new_structure_bsp_map[new_structure_bsp_index];
+		long old_slave_index = old_slave_from_new_structure_bsp_map[new_structure_bsp_index];
 
 		match_assert(THIS_FILE, 4818, old_slave_index!=NONE);
 
@@ -2544,18 +2705,16 @@ static void scenario_match_block_with_structure_bsps(long tag_index, tag_block *
 
 static tag_reference *scenario_cluster_data_get_bsp_reference(void *element_address)
 {
-	s_scenario_cluster_data *cluster_data = (s_scenario_cluster_data *)element_address;
-
 	match_assert(THIS_FILE, 4845, element_address);
 
-	return &cluster_data->structure_bsp;
+	return &((s_scenario_cluster_data *)element_address)->structure_bsp;
 }
 
 static void scenario_cluster_data_reset(void *element_address)
 {
-	s_scenario_cluster_data *cluster_data = (s_scenario_cluster_data *)element_address;
-
 	match_assert(THIS_FILE, 4852, element_address);
+
+	s_scenario_cluster_data *cluster_data = (s_scenario_cluster_data *)element_address;
 
 	tag_block_delete_all_elements(&cluster_data->background_sounds);
 	tag_block_delete_all_elements(&cluster_data->sound_environments);
@@ -2566,18 +2725,16 @@ static void scenario_cluster_data_reset(void *element_address)
 
 static tag_reference *scenario_structure_bsp_lighting_get_bsp_reference(void *element_address)
 {
-	s_scenario_structure_bsp_spherical_harmonic_lighting *lighting = (s_scenario_structure_bsp_spherical_harmonic_lighting *)element_address;
-
 	match_assert(THIS_FILE, 4866, element_address);
 
-	return &lighting->structure_bsp;
+	return &((s_scenario_structure_bsp_spherical_harmonic_lighting *)element_address)->structure_bsp;
 }
 
 static void scenario_structure_bsp_lighting_reset(void *element_address)
 {
-	s_scenario_structure_bsp_spherical_harmonic_lighting *lighting = (s_scenario_structure_bsp_spherical_harmonic_lighting *)element_address;
-
 	match_assert(THIS_FILE, 4873, element_address);
+
+	s_scenario_structure_bsp_spherical_harmonic_lighting *lighting = (s_scenario_structure_bsp_spherical_harmonic_lighting *)element_address;
 
 	tag_block_delete_all_elements(&lighting->lighting_points);
 }
@@ -2593,28 +2750,27 @@ c_structure_object_updater::c_structure_object_updater(long scenario_index, long
 	m_structure_bsp_reference_index(structure_bsp_reference_index)
 {
 	scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
-	long object_type;
 
 	csmemset(m_valid_structure_objects, 0, sizeof(m_valid_structure_objects));
 
-	for (object_type = 0; object_type < NUMBER_OF_OBJECT_TYPES; object_type++)
+	for (e_object_type object_type = (e_object_type)0; object_type < NUMBER_OF_OBJECT_TYPES; ++object_type)
 	{
 		array_template<long> palette_map;
 
-		update_palette((e_object_type)object_type, &palette_map);
-		update_objects((e_object_type)object_type, &palette_map);
-		create_objects((e_object_type)object_type, &palette_map);
+		update_palette(object_type, &palette_map);
+		update_objects(object_type, &palette_map);
+		create_objects(object_type, &palette_map);
 	}
 
 	/* the same object can come from more than one structure bsp */
-	for (object_type = 0; object_type < NUMBER_OF_OBJECT_TYPES; object_type++)
+	for (e_object_type object_type = (e_object_type)0; object_type < NUMBER_OF_OBJECT_TYPES; ++object_type)
 	{
-		object_type_definition *definition = object_type_definition_get((e_object_type)object_type);
+		object_type_definition *definition = object_type_definition_get(object_type);
 
 		if (definition->placement_tag_block_offset != NONE && definition->palette_tag_block_offset != NONE)
 		{
 			long scenario_datum_element_size;
-			tag_block *datums = scenario_get_object_type_scenario_datums(scenario, (e_object_type)object_type, &scenario_datum_element_size);
+			tag_block *datums = scenario_get_object_type_scenario_datums(scenario, object_type, &scenario_datum_element_size);
 			array_template<unsigned long> duplicate_structure_objects;
 
 			duplicate_structure_objects.resize(BIT_VECTOR_SIZE_IN_LONGS(datums->count));
@@ -2677,11 +2833,11 @@ c_structure_object_updater::c_structure_object_updater(long scenario_index, long
 							{
 								if (scenario_object->object.bsp_placement_policy == _scenario_object_bsp_placement_manual_flags)
 								{
-									manual_bsp_flags = scenario_object->object.manual_bsp_flags;
+									manual_bsp_flags |= scenario_object->object.manual_bsp_flags;
 								}
 								else
 								{
-									manual_bsp_flags = FLAG(scenario_object->object.object_identifier.get_origin_bsp());
+									SET_FLAG(manual_bsp_flags, scenario_object->object.object_identifier.get_origin_bsp(), true);
 								}
 
 								if (other_scenario_object->object.bsp_placement_policy == _scenario_object_bsp_placement_manual_flags)
@@ -2690,7 +2846,7 @@ c_structure_object_updater::c_structure_object_updater(long scenario_index, long
 								}
 								else
 								{
-									manual_bsp_flags |= FLAG(other_scenario_object->object.object_identifier.get_origin_bsp());
+									SET_FLAG(manual_bsp_flags, other_scenario_object->object.object_identifier.get_origin_bsp(), true);
 								}
 
 								if (deleted_datum_index == NONE)
@@ -2762,7 +2918,9 @@ long c_structure_object_updater::get_palette_entry_index(e_object_type object_ty
 
 			tag_reference_set(&palette_entry->reference, object_type_definition_get(object_type)->group_tag, structure_palette_entry->definition.name);
 
-			if (!resolve_tag_reference(&palette_entry->reference))
+			bool resolved = resolve_tag_reference(&palette_entry->reference);
+
+			if (!resolved)
 			{
 				error(_error_category_environment, _error_silent, c_string_resource(2724).c_str(), c_string_converter(palette_entry->reference.name).get_wide(), c_string_converter(tag_group_get(palette_entry->reference.group_tag)->name).get_wide());
 			}
@@ -2781,13 +2939,16 @@ void c_structure_object_updater::update_palette(e_object_type object_type, array
 	{
 		scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, m_scenario_index);
 		structure_bsp *structure = (struct structure_bsp *)tag_get(STRUCTURE_BSP_TAG, m_structure_bsp_index);
-		tag_block *palette = scenario_get_object_type_scenario_palette(scenario, object_type);
+		tag_block *palette;
 
+		match_assert(THIS_FILE, 5245, structure);
+
+		palette = scenario_get_object_type_scenario_palette(scenario, object_type);
 		structure_to_scenario_palette_map->resize(structure->environment_object_palette.count);
 
 		for (long palette_entry_index = 0; palette_entry_index < structure->environment_object_palette.count; palette_entry_index++)
 		{
-			structure_environment_object_palette_entry *structure_palette_entry = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 5110, structure)->environment_object_palette, palette_entry_index, structure_environment_object_palette_entry);
+			structure_environment_object_palette_entry *structure_palette_entry = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 5252, structure)->environment_object_palette, palette_entry_index, structure_environment_object_palette_entry);
 			long scenario_palette_entry_index = NONE;
 
 			if (TEST_FLAG(structure_palette_entry->runtime_object_type_flags, object_type))
@@ -2795,7 +2956,7 @@ void c_structure_object_updater::update_palette(e_object_type object_type, array
 				scenario_palette_entry_index = get_palette_entry_index(object_type, palette, structure_palette_entry);
 			}
 
-			*structure_to_scenario_palette_map->get_element(palette_entry_index) = scenario_palette_entry_index;
+			structure_to_scenario_palette_map->element(palette_entry_index) = scenario_palette_entry_index;
 		}
 	}
 }
@@ -2831,14 +2992,29 @@ void c_structure_object_updater::update_objects(e_object_type object_type, array
 				}
 				else if (scenario_object->object.object_identifier.get_origin_bsp() == m_structure_bsp_reference_index)
 				{
-					long structure_object_index = find_structure_object(scenario_object->object.object_identifier.get_structure_object_unique_id());
+					long unique_id = scenario_object->object.object_identifier.get_structure_object_unique_id();
+					long structure_object_index = find_structure_object(unique_id);
 
-					if (structure_object_index != NONE && !BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 5308, m_valid_structure_objects), structure_object_index))
+					if (structure_object_index == NONE || BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 5308, m_valid_structure_objects), structure_object_index))
+					{
+						if (scenario_object->object.placement_flags.test(_scenario_object_placement_editor_lock_type_bit) ||
+							scenario_object->object.placement_flags.test(_scenario_object_placement_editor_lock_position_and_rotation_bit))
+						{
+							/* its marker is gone */
+							deleted_items.bit_vector_set_flag(datum_index, true);
+						}
+					}
+					else
 					{
 						structure_environment_object *structure_object = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 5319, structure)->environment_objects, structure_object_index, structure_environment_object);
 						e_object_type structure_object_type = object_type_from_group_tag(structure_object->exported_object_type);
 
-						if (scenario_object->object.placement_flags.test(_scenario_object_placement_editor_lock_type_bit) && structure_object_type != NONE && structure_object_type != object_type)
+						if (!scenario_object->object.placement_flags.test(_scenario_object_placement_editor_lock_type_bit) || structure_object_type == NONE || structure_object_type == object_type)
+						{
+							update_object(scenario_object, structure_object, structure_to_scenario_palette_map);
+							BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 5327, m_valid_structure_objects), structure_object_index, true);
+						}
+						else
 						{
 							s_moved_object &moved_object = m_moved_objects.new_element();
 
@@ -2856,17 +3032,6 @@ void c_structure_object_updater::update_objects(e_object_type object_type, array
 
 							deleted_items.bit_vector_set_flag(datum_index, true);
 						}
-						else
-						{
-							update_object(scenario_object, structure_object, structure_to_scenario_palette_map);
-							BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 5327, m_valid_structure_objects), structure_object_index, true);
-						}
-					}
-					else if (scenario_object->object.placement_flags.test(_scenario_object_placement_editor_lock_type_bit) ||
-						scenario_object->object.placement_flags.test(_scenario_object_placement_editor_lock_position_and_rotation_bit))
-					{
-						/* its marker is gone */
-						deleted_items.bit_vector_set_flag(datum_index, true);
 					}
 				}
 			}
@@ -2881,9 +3046,13 @@ long c_structure_object_updater::find_structure_object(long unique_id)
 	long result = NONE;
 	structure_bsp *structure = (struct structure_bsp *)tag_get(STRUCTURE_BSP_TAG, m_structure_bsp_index);
 
+	match_assert(THIS_FILE, 5110, structure);
+
 	for (long structure_object_index = 0; structure_object_index < structure->environment_objects.count; structure_object_index++)
 	{
-		if (TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 5371, structure)->environment_objects, structure_object_index, structure_environment_object)->unique_id == unique_id)
+		structure_environment_object *structure_object = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 5114, structure)->environment_objects, structure_object_index, structure_environment_object);
+
+		if (structure_object->unique_id == unique_id)
 		{
 			result = structure_object_index;
 			break;
@@ -2896,10 +3065,6 @@ long c_structure_object_updater::find_structure_object(long unique_id)
 /* the objects that are new in the structure bsp or changed their type */
 void c_structure_object_updater::update_object(s_scenario_object *scenario_object, structure_environment_object const *structure_object, array_template<long> const *structure_to_scenario_palette_map)
 {
-	char const *structure_object_name;
-	bool structure_object_has_name;
-	scenario *scenario;
-
 	if (scenario_object->object.placement_flags.test(_scenario_object_placement_editor_lock_position_and_rotation_bit))
 	{
 		real_matrix4x3 rotation_matrix;
@@ -2914,35 +3079,34 @@ void c_structure_object_updater::update_object(s_scenario_object *scenario_objec
 		scenario_object->header.palette_entry_index = (short)*structure_to_scenario_palette_map->get_element(structure_object->palette_index);
 	}
 
-	structure_object_name = structure_object->scenario_object_name;
-	structure_object_has_name = strlen_debug(structure_object_name) > 0;
-	scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, m_scenario_index);
+	bool structure_object_has_name = strlen_debug(structure_object->scenario_object_name) > 0;
+	scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, m_scenario_index);
 
 	if (scenario_object->object.placement_flags.test(_scenario_object_placement_editor_lock_name_bit))
 	{
 		if (structure_object_has_name)
 		{
-			short existing_name_index = scenario_object_name_index_from_string(scenario, structure_object_name);
+			short existing_name_index = scenario_object_name_index_from_string(scenario, structure_object->scenario_object_name);
 
 			if (existing_name_index == NONE)
 			{
-				short name_index = scenario_object->header.name_index == NONE ? (short)tag_block_add_element(&scenario->object_names) : scenario_object->header.name_index;
+				short name_index = (short)(scenario_object->header.name_index == NONE ? tag_block_add_element(&scenario->object_names) : scenario_object->header.name_index);
 
 				if (name_index != NONE)
 				{
-					scenario_object_name *object_name = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 5714, scenario)->object_names, name_index, scenario_object_name);
+					scenario_object_name *object_name = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 5183, scenario)->object_names, name_index, scenario_object_name);
 
-					csstrnzcpy(object_name->name, structure_object_name, sizeof(object_name->name));
+					csstrnzcpy(object_name->name, structure_object->scenario_object_name, sizeof(object_name->name));
 					scenario_object->header.name_index = name_index;
 				}
 				else
 				{
-					error(_error_silent, c_string_resource(2725).c_str(), c_string_converter(structure_object_name).get_wide());
+					error(_error_silent, c_string_resource(2725).c_str(), c_string_converter(structure_object->scenario_object_name).get_wide());
 				}
 			}
 			else if (existing_name_index != scenario_object->header.name_index)
 			{
-				error(_error_silent, c_string_resource(2726).c_str(), c_string_converter(structure_object_name).get_wide());
+				error(_error_silent, c_string_resource(2726).c_str(), c_string_converter(structure_object->scenario_object_name).get_wide());
 				scenario_object->header.name_index = NONE;
 			}
 		}
@@ -2953,7 +3117,9 @@ void c_structure_object_updater::update_object(s_scenario_object *scenario_objec
 	}
 	else if (structure_object_has_name && scenario_object->header.name_index != NONE)
 	{
-		error(_error_silent, c_string_resource(2727).c_str(), c_string_converter(structure_object->name).get_wide(), c_string_converter(TAG_BLOCK_GET_ELEMENT(&scenario->object_names, scenario_object->header.name_index, scenario_object_name)->name).get_wide());
+		scenario_object_name *object_name = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 5221, scenario)->object_names, scenario_object->header.name_index, scenario_object_name);
+
+		error(_error_silent, c_string_resource(2727).c_str(), c_string_converter(structure_object->name).get_wide(), c_string_converter(object_name->name).get_wide());
 	}
 }
 
@@ -2968,8 +3134,13 @@ void c_structure_object_updater::create_objects(e_object_type object_type, array
 		scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, m_scenario_index);
 		structure_bsp *structure = (struct structure_bsp *)tag_get(STRUCTURE_BSP_TAG, m_structure_bsp_index);
 		long scenario_datum_element_size;
-		tag_block *datums = scenario_get_object_type_scenario_datums(scenario, object_type, &scenario_datum_element_size);
-		bool has_permutation = TEST_FLAG(k_object_types_with_permutation, object_type) && definition->placement_tag_block_element_size >= sizeof(s_scenario_object_with_permutation);
+		tag_block *datums;
+		bool has_permutation;
+
+		match_assert(THIS_FILE, 5371, structure);
+
+		datums = scenario_get_object_type_scenario_datums(scenario, object_type, &scenario_datum_element_size);
+		has_permutation = TEST_FLAG(k_object_types_with_permutation, object_type) && definition->placement_tag_block_element_size >= sizeof(s_scenario_object_with_permutation);
 
 		for (long structure_object_index = 0; structure_object_index < structure->environment_objects.count; structure_object_index++)
 		{
@@ -3034,9 +3205,8 @@ void c_structure_object_updater::report_error(e_object_type object_type, char co
 long c_structure_object_updater::find_moved_object(long structure_object_index)
 {
 	long result = NONE;
-	long moved_object_count = m_moved_objects.size();
 
-	for (long moved_object_index = 0; moved_object_index < moved_object_count; moved_object_index++)
+	for (long moved_object_index = 0, moved_object_count = m_moved_objects.size(); moved_object_index < moved_object_count; moved_object_index++)
 	{
 		if (m_moved_objects.get_element(moved_object_index)->index == structure_object_index)
 		{
@@ -3048,151 +3218,143 @@ long c_structure_object_updater::find_moved_object(long structure_object_index)
 	return result;
 }
 
-static char *format_netpoint(long tag_index, tag_block *block, long element_index, char *string, long string_size)
+static wchar_t *format_netpoint(long tag_index, tag_block *block, long element_index, wchar_t *string, long string_size)
 {
 	scenario_netpoint *netpoint = TAG_BLOCK_GET_ELEMENT(block, element_index, scenario_netpoint);
-	char const *type_name = "unknown";
+	long type_string_id = 538;
 
 	switch (netpoint->type)
 	{
 	case _netpoint_type_ctf_flag_spawn:
-		type_name = "CTF spawn";
+		type_string_id = 142;
 		break;
 	case _netpoint_type_ctf_flag_return:
-		type_name = "CTF return";
+		type_string_id = 143;
 		break;
 	case _netpoint_type_assault_bomb_spawn:
-		type_name = "BOMB spawn";
+		type_string_id = 144;
 		break;
 	case _netpoint_type_assault_bomb_return:
-		type_name = "BOMB return";
+		type_string_id = 145;
 		break;
 	case _netpoint_type_oddball_spawn:
-		type_name = "Oddball";
+		type_string_id = 146;
 		break;
 	case _netpoint_type_unused:
-		type_name = "UNUSED";
+		type_string_id = 147;
 		break;
 	case _netpoint_type_race_checkpoint:
-		type_name = "Race checkpoint";
+		type_string_id = 148;
 		break;
 	case _netpoint_type_teleporter_source:
-		type_name = "Teleporter source";
+		type_string_id = 149;
 		break;
 	case _netpoint_type_teleporter_destination:
-		type_name = "Teleporter dest";
+		type_string_id = 150;
 		break;
 	case _netpoint_type_headhunter_bin:
-		type_name = "Headhunter bin";
+		type_string_id = 151;
 		break;
 	case _netpoint_type_territories:
-		type_name = "Territories flag";
+		type_string_id = 152;
 		break;
 	case _netpoint_type_hill_first:
-		type_name = "Hill 0";
+		type_string_id = 153;
 		break;
 	case _netpoint_type_hill_first + 1:
-		type_name = "Hill 1";
+		type_string_id = 154;
 		break;
 	case _netpoint_type_hill_first + 2:
-		type_name = "Hill 2";
+		type_string_id = 155;
 		break;
 	case _netpoint_type_hill_first + 3:
-		type_name = "Hill 3";
+		type_string_id = 156;
 		break;
 	case _netpoint_type_hill_first + 4:
-		type_name = "Hill 4";
+		type_string_id = 157;
 		break;
 	case _netpoint_type_hill_first + 5:
-		type_name = "Hill 5";
+		type_string_id = 158;
 		break;
 	case _netpoint_type_hill_first + 6:
-		type_name = "Hill 6";
+		type_string_id = 159;
 		break;
 	case _netpoint_type_hill_last:
-		type_name = "Hill 7";
+		type_string_id = 160;
 		break;
 	}
 
-	char const *team_name = "INVALID TEAM DESIGNATOR";
+	long team_string_id = 537;
 
 	if (netpoint->team_index >= 0 && netpoint->team_index < _netpoint_team_neutral + 1)
 	{
-		team_name = scenario_team_designator_enum_strings[netpoint->team_index];
+		team_string_id = (long)scenario_team_designator_enum_strings[netpoint->team_index];
 	}
 
-	csnzprintf(string, string_size, "%s [%s]", type_name, team_name);
+	csnzprintf(string, string_size, L"%s [%s]", c_string_resource(type_string_id), c_string_resource(team_string_id));
 
 	return string;
 }
 
-static char *format_netgame_equipment(long tag_index, tag_block *block, long element_index, char *string, long string_size)
+static wchar_t *format_netgame_equipment(long tag_index, tag_block *block, long element_index, wchar_t *string, long string_size)
 {
 	scenario_netgame_equipment *equipment = TAG_BLOCK_GET_ELEMENT(block, element_index, scenario_netgame_equipment);
-	char const *game_type_name = "unknown";
-	char const *more_game_types = "";
+	long game_type_string_id = 557;
+	wchar_t const *more_game_types = L"";
 	char const *item_collection_name = "";
-	char const *character;
 
 	switch (equipment->game_types[0])
 	{
 	case 0:
-		game_type_name = "none";
+		game_type_string_id = 113;
 		break;
 	case 1:
-		game_type_name = "ctf";
+		game_type_string_id = 115;
 		break;
 	case 9:
-		game_type_name = "assault";
+		game_type_string_id = 557;
 		break;
 	case 2:
-		game_type_name = "slayer";
+		game_type_string_id = 117;
 		break;
 	case 3:
-		game_type_name = "oddball";
+		game_type_string_id = 119;
 		break;
 	case 4:
-		game_type_name = "king of the hill";
+		game_type_string_id = 121;
 		break;
 	case 7:
-		game_type_name = "juggernaut";
+		game_type_string_id = 127;
 		break;
 	case 8:
-		game_type_name = "territories";
+		game_type_string_id = 129;
 		break;
 	case 10:
-		game_type_name = "stub";
+		game_type_string_id = 131;
 		break;
 	case 11:
-		game_type_name = "ignored1";
+		game_type_string_id = 557;
 		break;
 	case 12:
-		game_type_name = "all games";
+		game_type_string_id = 137;
 		break;
 	case 13:
-		game_type_name = "all except ctf";
+		game_type_string_id = 139;
 		break;
 	case 14:
-		game_type_name = "all except race & ctf";
+		game_type_string_id = 557;
 		break;
 	}
 
-	if (equipment->game_types[1])
+	for (long game_type_index = 1; game_type_index < (long)NUMBEROF(equipment->game_types); game_type_index++)
 	{
-		more_game_types = "*";
+		if (equipment->game_types[game_type_index])
+		{
+			more_game_types = L"*";
+		}
 	}
 
-	if (equipment->game_types[2])
-	{
-		more_game_types = "*";
-	}
-
-	if (equipment->game_types[3])
-	{
-		more_game_types = "*";
-	}
-
-	for (character = equipment->item_vehicle_collection.name; *character; character++)
+	for (char const *character = equipment->item_vehicle_collection.name; *character; character++)
 	{
 		if (*character == '\\' || *character == '/')
 		{
@@ -3200,7 +3362,7 @@ static char *format_netgame_equipment(long tag_index, tag_block *block, long ele
 		}
 	}
 
-	csnzprintf(string, string_size, "%s %s %s", game_type_name, more_game_types, item_collection_name);
+	csnzprintf(string, string_size, L"%s %s %s", c_string_resource(game_type_string_id), more_game_types, c_string_converter(item_collection_name).get_wide());
 
 	return string;
 }
@@ -3212,15 +3374,13 @@ static void scenario_convert_simulated_scenery_to_crates(long tag_index)
 	c_static_flags<k_maximum_scenery_per_scenario> updated_scenery(k_maximum_scenery_per_scenario, 0);
 	c_static_array<long, k_maximum_scenery_palette_entries> scenery_to_crate_palette_index_map;
 	scenario *scenario;
-	long palette_entry_index;
-	long scenery_index;
 
 	csmemset(scenery_to_crate_palette_index_map.get_elements(), NONE, scenery_to_crate_palette_index_map.get_total_element_size());
 	scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, tag_index);
 
-	for (palette_entry_index = 0; palette_entry_index < scenario->scenery_palette.count; palette_entry_index++)
+	for (long palette_entry_index = 0; palette_entry_index < scenario->scenery_palette.count; palette_entry_index++)
 	{
-		scenario_object_palette_entry *scenery_palette_entry = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 5714, scenario)->scenery_palette, palette_entry_index, scenario_object_palette_entry);
+		scenario_object_palette_entry *scenery_palette_entry = TAG_BLOCK_GET_ELEMENT(&scenario->scenery_palette, palette_entry_index, scenario_object_palette_entry);
 
 		if (scenery_palette_entry->reference.index != NONE)
 		{
@@ -3230,7 +3390,7 @@ static void scenario_convert_simulated_scenery_to_crates(long tag_index)
 			{
 				for (long crate_palette_entry_index = 0; crate_palette_entry_index < scenario->crate_palette.count; crate_palette_entry_index++)
 				{
-					scenario_object_palette_entry *crate_palette_entry = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 6031, scenario)->crate_palette, crate_palette_entry_index, scenario_object_palette_entry);
+					scenario_object_palette_entry *crate_palette_entry = TAG_BLOCK_GET_ELEMENT(&scenario->crate_palette, crate_palette_entry_index, scenario_object_palette_entry);
 
 					if (scenery_palette_entry->reference.name_length == crate_palette_entry->reference.name_length &&
 						strcmp_debug(scenery_palette_entry->reference.name, crate_palette_entry->reference.name) == 0)
@@ -3246,7 +3406,7 @@ static void scenario_convert_simulated_scenery_to_crates(long tag_index)
 
 					if (crate_palette_entry_index != NONE)
 					{
-						scenario_object_palette_entry *crate_palette_entry = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 5976, scenario)->crate_palette, crate_palette_entry_index, scenario_object_palette_entry);
+						scenario_object_palette_entry *crate_palette_entry = TAG_BLOCK_GET_ELEMENT(&scenario->crate_palette, crate_palette_entry_index, scenario_object_palette_entry);
 
 						tag_reference_set(&crate_palette_entry->reference, CRATE_DEFINITION_TAG, scenery_palette_entry->reference.name);
 
@@ -3262,9 +3422,9 @@ static void scenario_convert_simulated_scenery_to_crates(long tag_index)
 		}
 	}
 
-	for (scenery_index = 0; scenery_index < scenario->scenery.count; scenery_index++)
+	for (long scenery_index = 0; scenery_index < scenario->scenery.count; scenery_index++)
 	{
-		s_scenario_scenery *scenery = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 6031, scenario)->scenery, scenery_index, s_scenario_scenery);
+		s_scenario_scenery *scenery = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 5976, scenario)->scenery, scenery_index, s_scenario_scenery);
 
 		if (IN_RANGE(scenery->header.palette_entry_index, 0, scenario->scenery_palette.count - 1) &&
 			scenery_to_crate_palette_index_map[scenery->header.palette_entry_index] != NONE &&
@@ -3296,17 +3456,19 @@ static void scenario_postprocess_object_identifiers(long tag_index)
 	long duplicate_count = 0;
 	scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, tag_index);
 
+	match_assert(THIS_FILE, 5714, scenario);
+
 	/* scenarios from before the objects had identifiers */
 	if (scenario->environment_objects.count)
 	{
-		for (long object_type = 0; object_type < NUMBER_OF_OBJECT_TYPES; object_type++)
+		for (e_object_type object_type = (e_object_type)0; object_type < NUMBER_OF_OBJECT_TYPES; ++object_type)
 		{
-			object_type_definition *definition = object_type_definition_get((e_object_type)object_type);
+			object_type_definition *definition = object_type_definition_get(object_type);
 
 			if (definition->placement_tag_block_offset != NONE && definition->palette_tag_block_offset != NONE)
 			{
 				long scenario_datum_element_size;
-				tag_block *datums = scenario_get_object_type_scenario_datums(scenario, (e_object_type)object_type, &scenario_datum_element_size);
+				tag_block *datums = scenario_get_object_type_scenario_datums(scenario, object_type, &scenario_datum_element_size);
 				array_template<unsigned long> deleted_items;
 
 				deleted_items.resize(datums->count);
@@ -3325,9 +3487,11 @@ static void scenario_postprocess_object_identifiers(long tag_index)
 						{
 							scenario_environment_object *environment_object = TAG_BLOCK_GET_ELEMENT(&scenario->environment_objects, environment_object_index, scenario_environment_object);
 
-							if (object_type_from_group_tag(environment_object->object_definition_tag) == object_type && environment_object->object_index == datum_index)
+							e_object_type environment_object_type = object_type_from_group_tag(environment_object->object_definition_tag);
+
+							if (environment_object_type == object_type && environment_object->object_index == datum_index)
 							{
-								scenario_object->object.object_identifier.create_from_structure((e_object_type)object_type, environment_object->structure_bsp_index, environment_object->unique_id);
+								scenario_object->object.object_identifier.create_from_structure(object_type, environment_object->structure_bsp_index, environment_object->unique_id);
 								keep_datum = true;
 							}
 						}
@@ -3385,14 +3549,14 @@ static void scenario_postprocess_object_identifiers(long tag_index)
 		tag_block_delete_all_elements(&scenario->environment_objects);
 	}
 
-	for (long object_type = 0; object_type < NUMBER_OF_OBJECT_TYPES; object_type++)
+	for (e_object_type object_type = (e_object_type)0; object_type < NUMBER_OF_OBJECT_TYPES; ++object_type)
 	{
-		object_type_definition *definition = object_type_definition_get((e_object_type)object_type);
+		object_type_definition *definition = object_type_definition_get(object_type);
 
 		if (definition->placement_tag_block_offset != NONE && definition->palette_tag_block_offset != NONE)
 		{
 			long scenario_datum_element_size;
-			tag_block *datums = scenario_get_object_type_scenario_datums(scenario, (e_object_type)object_type, &scenario_datum_element_size);
+			tag_block *datums = scenario_get_object_type_scenario_datums(scenario, object_type, &scenario_datum_element_size);
 
 			for (long datum_index = 0; datum_index < datums->count; datum_index++)
 			{
@@ -3400,20 +3564,20 @@ static void scenario_postprocess_object_identifiers(long tag_index)
 
 				if (scenario_object->object.object_identifier.get_source() == _object_source_legacy)
 				{
-					scenario_object->object.object_identifier.create_from_scenario((e_object_type)object_type, scenario_new_object_identifier(tag_index, (e_object_type)object_type));
+					scenario_object->object.object_identifier.create_from_scenario(object_type, scenario_new_object_identifier(tag_index, object_type));
 				}
 			}
 		}
 	}
 
-	for (long object_type = 0; object_type < NUMBER_OF_OBJECT_TYPES; object_type++)
+	for (e_object_type object_type = (e_object_type)0; object_type < NUMBER_OF_OBJECT_TYPES; ++object_type)
 	{
-		object_type_definition *definition = object_type_definition_get((e_object_type)object_type);
+		object_type_definition *definition = object_type_definition_get(object_type);
 
 		if (definition->placement_tag_block_offset != NONE && definition->palette_tag_block_offset != NONE)
 		{
 			long scenario_datum_element_size;
-			tag_block *datums = scenario_get_object_type_scenario_datums(scenario, (e_object_type)object_type, &scenario_datum_element_size);
+			tag_block *datums = scenario_get_object_type_scenario_datums(scenario, object_type, &scenario_datum_element_size);
 			array_template<unsigned long> duplicate_structure_objects;
 
 			duplicate_structure_objects.resize(BIT_VECTOR_SIZE_IN_LONGS(datums->count));
@@ -3472,7 +3636,11 @@ long scenario_new_object_identifier(long tag_index, e_object_type object_type)
 
 	if (IN_RANGE(object_type, 0, NUMBER_OF_OBJECT_TYPES - 1))
 	{
-		long new_identifier_salt = scenario->next_object_identifier_salts[object_type];
+		long new_identifier_salt;
+
+		match_assert(THIS_FILE, 6031, scenario);
+
+		new_identifier_salt = scenario->next_object_identifier_salts[object_type];
 
 		match_assert(THIS_FILE, 6034, IN_RANGE(new_identifier_salt, 0, k_maximum_identifier_salt));
 
@@ -3495,20 +3663,22 @@ static bool scenario_object_name_postprocess(long tag_index, void *element, bool
 
 static tag_block *scenario_object_name_search_object_block(long tag_index, tag_field const *field, void const *block_index_reference, void const *element_address)
 {
-	scenario_object_name const *object_name = (scenario_object_name const *)element_address;
-	tag_block *result;
-
 	match_assert(THIS_FILE, 6064, element_address);
 	match_assert(THIS_FILE, 6065, pointer_difference(element_address, block_index_reference)==offsetof(scenario_object_name, runtime_scenario_datum_index));
 
-	result = NULL;
+	tag_block *result = NULL;
+	scenario_object_name const *object_name = (scenario_object_name const *)element_address;
 
 	if (tag_get_group_tag(tag_index) == SCENARIO_GROUP_TAG)
 	{
-		if (IN_RANGE(object_name->runtime_object_type, 0, NUMBER_OF_OBJECT_TYPES - 1) &&
-			object_type_definition_get((e_object_type)object_name->runtime_object_type)->placement_tag_block_offset != NONE)
+		if (IN_RANGE(object_name->runtime_object_type, 0, NUMBER_OF_OBJECT_TYPES - 1))
 		{
-			result = scenario_get_object_type_scenario_datums((scenario *)tag_get(SCENARIO_GROUP_TAG, tag_index), (e_object_type)object_name->runtime_object_type, NULL);
+			object_type_definition *definition = object_type_definition_get((e_object_type)object_name->runtime_object_type);
+
+			if (definition->placement_tag_block_offset != NONE)
+			{
+				result = scenario_get_object_type_scenario_datums((scenario *)tag_get(SCENARIO_GROUP_TAG, tag_index), (e_object_type)object_name->runtime_object_type, NULL);
+			}
 		}
 	}
 
@@ -3519,9 +3689,11 @@ static bool scenario_object_name_search_matches_definition(tag_field const *fiel
 {
 	bool matches = false;
 
-	for (long object_type = 0; object_type < NUMBER_OF_OBJECT_TYPES; object_type++)
+	for (e_object_type object_type = (e_object_type)0; object_type < NUMBER_OF_OBJECT_TYPES; ++object_type)
 	{
-		if (object_type_definition_get((e_object_type)object_type)->placement_tag_block_definition == block_definition)
+		object_type_definition *definition = object_type_definition_get(object_type);
+
+		if (definition->placement_tag_block_definition == block_definition)
 		{
 			matches = true;
 			break;
@@ -3586,31 +3758,32 @@ static void scenario_update_level_data(scenario *scenario)
 	}
 }
 
-bool scenario_write_patch_file(long scenario_index, unsigned long checksum)
+bool scenario_write_patch_file(long scenario_index, unsigned long map_checksum)
 {
 	scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
-	e_scenario_type scenario_type;
-	s_scenario_patch_file patch;
-
-	scenario_type = scenario->type;
+	e_scenario_type scenario_type = scenario->type;
+	bool success = true;
 
 	if (scenario_type == _scenario_type_solo || scenario_type == _scenario_type_multiplayer)
 	{
-		s_scenario_level_data *level_data;
-		tag_reference *bitmap_reference;
+		s_scenario_patch_file_header patch_header;
+		s_scenario_patch_file patch;
 
 		scenario_update_level_data(scenario);
 
+		csmemset(&patch_header, 0, sizeof(patch_header));
 		csmemset(&patch, 0, sizeof(patch));
+		patch_header.version = k_scenario_patch_file_version;
+		patch_header.patch_count = 1;
 		patch.version = k_scenario_patch_file_version;
 		patch.scenario_type = (e_scenario_type)scenario_type;
 		patch.campaign_id = (e_campaign_id)NONE;
+		patch.unknown10C = map_checksum;
 		patch.map_id = (e_map_id)NONE;
 		csstrnzcpy(patch.scenario_file, tag_get_name(scenario_index), sizeof(patch.scenario_file));
 
-		level_data = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 6256, scenario)->level_data, 0, s_scenario_level_data);
-
-		bitmap_reference = NULL;
+		s_scenario_level_data *level_data = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 6256, scenario)->level_data, 0, s_scenario_level_data);
+		tag_reference *bitmap_reference = NULL;
 
 		if (level_data)
 		{
@@ -3637,34 +3810,37 @@ bool scenario_write_patch_file(long scenario_index, unsigned long checksum)
 				patch.sort_order = level->sort_order;
 				bitmap_reference = &level->bitmap;
 			}
+		}
 
-			if (bitmap_reference && resolve_tag_reference(bitmap_reference) && bitmap_reference->index != NONE)
+		if (bitmap_reference && resolve_tag_reference(bitmap_reference) && bitmap_reference->index != NONE)
+		{
+			bitmap_group *bitmap_group = (struct bitmap_group *)tag_get(BITMAP_GROUP_TAG, bitmap_reference->index);
+			bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 6301, bitmap_group)->bitmaps, 0, bitmap_data);
+			long pixel_index = 0;
+
+			if (bitmap->width == k_level_bitmap_width && bitmap->height == k_level_bitmap_height)
 			{
-				bitmap_group *bitmap_group = (struct bitmap_group *)tag_get(BITMAP_GROUP_TAG, bitmap_reference->index);
-				bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 6301, bitmap_group)->bitmaps, 0, bitmap_data);
-				long pixel_index = 0;
-
-				if (bitmap->width == k_level_bitmap_width && bitmap->height == k_level_bitmap_height)
+				for (long y = 0; y < k_level_bitmap_height; y++)
 				{
-					for (long y = 0; y < k_level_bitmap_height; y++)
+					for (long x = 0; x < k_level_bitmap_width; x++)
 					{
-						for (long x = 0; x < k_level_bitmap_width; x++)
+						if (pixel_index < k_level_bitmap_width * k_level_bitmap_height)
 						{
-							if (pixel_index < k_level_bitmap_width * k_level_bitmap_height)
-							{
-								patch.bitmap_pixels[0][pixel_index++] = *(pixel32 *)bitmap_2d_address(bitmap, (short)x, (short)y, 0);
-							}
-							else
-							{
-								error(_error_silent, c_string_resource(2731).c_str());
-							}
+							pixel32 const *pixel = (pixel32 const *)bitmap_2d_address(bitmap, (short)x, (short)y, 0);
+
+							patch.bitmap_pixels[0][pixel_index] = *pixel;
+							pixel_index++;
+						}
+						else
+						{
+							error(_error_silent, c_string_resource(2731).c_str());
 						}
 					}
 				}
-				else
-				{
-					error(_error_silent, c_string_resource(2732).c_str(), c_string_converter(tag_get_name(NONE)).get_wide(), k_level_bitmap_width, k_level_bitmap_height);
-				}
+			}
+			else
+			{
+				error(_error_silent, c_string_resource(2732).c_str(), c_string_converter(tag_get_name(bitmap_reference->index)).get_wide(), k_level_bitmap_width, k_level_bitmap_height);
 			}
 		}
 
@@ -3677,17 +3853,22 @@ bool scenario_write_patch_file(long scenario_index, unsigned long checksum)
 			patch.checksum = checksum;
 		}
 
-		scenario_patch_file_write(&patch, tag_get_name(scenario_index));
+		if (success)
+		{
+			scenario_patch_file_write(tag_get_name(scenario_index), &patch_header, &patch);
+		}
 	}
 
-	return true;
+	return success;
 }
 
-static bool scenario_patch_file_write(s_scenario_patch_file const *patch_file, char const *scenario_name)
+static bool scenario_patch_file_write(char const *scenario_name, s_scenario_patch_file_header const *patch_header, s_scenario_patch_file const *patch_file)
 {
 	bool success = false;
-	c_static_string<260> file_path;
+	unsigned long error_code;
+	bool file_opened = false;
 	s_file_reference file;
+	c_static_string<260> file_path;
 
 	file_path.print("%s", k_scenario_built_in_patch_file_path);
 	file_reference_create_from_path(&file, file_path.get_string(), true);
@@ -3700,8 +3881,6 @@ static bool scenario_patch_file_write(s_scenario_patch_file const *patch_file, c
 
 		if (!file_exists(&file) || !file_read_only(&file))
 		{
-			unsigned long error_code;
-
 			if (file_exists(&file))
 			{
 				success = file_delete(&file);
@@ -3715,17 +3894,27 @@ static bool scenario_patch_file_write(s_scenario_patch_file const *patch_file, c
 			if (success)
 			{
 				success = file_open(&file, FLAG(_permission_write_bit), &error_code);
+				file_opened = success;
 			}
 
 			if (success)
 			{
-				success = file_write(&file, sizeof(s_scenario_patch_file), patch_file);
-				file_close(&file);
+				success = file_write(&file, sizeof(s_scenario_patch_file_header), patch_header);
 
 				if (success)
 				{
-					console_printf("exported patch file for %s.scenario", patch_file->scenario_file);
+					success = file_write(&file, sizeof(s_scenario_patch_file), patch_file);
 				}
+			}
+
+			if (file_opened)
+			{
+				file_close(&file);
+			}
+
+			if (success)
+			{
+				console_printf("exported patch file for %s.scenario", patch_file->scenario_file);
 			}
 		}
 	}

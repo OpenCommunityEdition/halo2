@@ -554,8 +554,8 @@ void light_deleted_from_scenario(long scenario_light_index)
 void lights_place(long game_mode)
 {
 	scenario *scenario = global_scenario_get();
-	bool create_lightmap_lights = game_mode == _game_mode_tool || game_mode == _game_mode_editor;
 	long scenario_light_index;
+	bool create_lightmap_lights = game_mode == _game_mode_tool || game_mode == _game_mode_editor;
 
 	for (scenario_light_index = 0; scenario_light_index < scenario->lights.count; scenario_light_index++)
 	{
@@ -644,11 +644,11 @@ static void light_update_state(long light_index)
 
 	if (light->object_attachment_index != NONE)
 	{
-		real_rgb_color light_change_color = *global_real_rgb_white;
 		real_argb_color argb_diffuse_lower_bound;
 		real_argb_color argb_diffuse_upper_bound;
 		real_argb_color argb_specular_lower_bound;
 		real_argb_color argb_specular_upper_bound;
+		real_rgb_color light_change_color = *global_real_rgb_white;
 
 		argb_diffuse_lower_bound.rgb = light_definition->color.diffuse_lower_bound;
 		argb_diffuse_upper_bound.rgb = light_definition->color.diffuse_upper_bound;
@@ -1288,6 +1288,8 @@ void light_build_intermediate_geometry(light_state const *state, light_definitio
 
 void light_render_debug_projection(visibility_projection *projection, real_argb_color const *color)
 {
+	real_point3d points[2 * k_vertices_per_quadrilateral_count];
+	long edge_count;
 	long const pyramid_edge_table[][2] =
 	{
 		{ 0, 1 }, { 1, 3 }, { 3, 2 }, { 2, 0 },
@@ -1299,8 +1301,6 @@ void light_render_debug_projection(visibility_projection *projection, real_argb_
 		{ 4, 5 }, { 5, 7 }, { 7, 6 }, { 6, 4 },
 		{ 4, 0 }, { 5, 1 }, { 6, 2 }, { 7, 3 }
 	};
-	real_point3d points[2 * k_vertices_per_quadrilateral_count];
-	long edge_count;
 	long const (*edge_table)[2];
 
 	if (projection->near_bounded_flag)
@@ -1487,9 +1487,9 @@ void light_build_visibility_projections(light_state const *state, light_geometry
 
 static void light_update_bounding_sphere(long light_index)
 {
-	struct light_geometry light_geometry;
 	light_datum *light = light_get(light_index);
 	light_definition const *definition = light_definition_get(light->definition_index);
+	struct light_geometry light_geometry;
 
 	if (light->state.offset_origin_distance > 0.0f)
 	{
@@ -1598,8 +1598,8 @@ void light_reconnect_to_map(long light_index)
 {
 	light_datum *light = light_get(light_index);
 	struct light_definition const *light_definition = light_definition_get(light->definition_index);
-	bool stepped_to_point_inside_world = false;
 	object_marker marker;
+	bool stepped_to_point_inside_world = false;
 
 	match_assert(THIS_FILE, 2208, objects_can_connect_to_map());
 
@@ -2018,15 +2018,15 @@ static bool light_get_frustum_points(long light_index, real_point3d *out_points,
 	{
 		match_assert(THIS_FILE, 2841, geometry_initialized);
 
-		real_point3d near_v[k_vertices_per_quadrilateral_count];
-		real_point3d cutoff_v[k_vertices_per_quadrilateral_count];
+		real_vector3d unit_skew_vector;
 		real near_d = 0.0f;
 		real near_w = geometry.intermediate.frustum.size.i;
 		real near_h = geometry.intermediate.frustum.size.j;
 		real cutoff_d = geometry.frustum.cutoff_distance;
 		real cutoff_w = geometry.intermediate.frustum.projection.i * 2.0f * geometry.frustum.cutoff_distance + geometry.intermediate.frustum.size.i;
 		real cutoff_h = geometry.intermediate.frustum.inverse_aspect * cutoff_w;
-		real_vector3d unit_skew_vector;
+		real_point3d near_v[k_vertices_per_quadrilateral_count];
+		real_point3d cutoff_v[k_vertices_per_quadrilateral_count];
 		long i;
 
 		match_assert(THIS_FILE, 2860, !light_type_is_spherical(geometry.geometry_type));
@@ -2103,6 +2103,7 @@ void render_debug_light(long debug_light_type, long light_index, light_state con
 	{
 		bitmap_data const *gel = NULL;
 		real gel_aspect = 1.0f;
+		real_vector3d unit_skew_vector;
 		real near_d = 0.0f;
 		real near_w = geometry->intermediate.frustum.size.i;
 		real near_h = geometry->intermediate.frustum.size.j;
@@ -2115,7 +2116,6 @@ void render_debug_light(long debug_light_type, long light_index, light_state con
 		real_point3d near_v[k_vertices_per_quadrilateral_count];
 		real_point3d falloff_v[k_vertices_per_quadrilateral_count];
 		real_point3d cutoff_v[k_vertices_per_quadrilateral_count];
-		real_vector3d unit_skew_vector;
 		long i;
 
 		if (definition->gel.map.index != NONE)

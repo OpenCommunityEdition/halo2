@@ -69,11 +69,11 @@ bool effect_type_is_looping(e_effect_type effect_type)
 
 void material_effect_new(long definition_index, long object_index, e_effect_type effect_type, e_sweetener_size sweetener_size, c_global_material_type material_type, real_point3d const *position, real_vector3d const *direction, real_vector3d const *normal, location const *location, real scale)
 {
-	real_point3d impact_point;
-	long effect_definition_indices[k_material_effects_component_count] = { NONE, NONE, NONE };
-	long sound_definition_indices[k_material_effects_component_count] = { NONE, NONE, NONE };
+	long effect_index[k_material_effects_component_count] = { NONE, NONE, NONE };
+	long sound_index[k_material_effects_component_count] = { NONE, NONE, NONE };
+	real_point3d offset_origin;
 
-	point_from_line3d(position, normal, 0.01f, &impact_point);
+	point_from_line3d(position, normal, 0.01f, &offset_origin);
 	material_effect_find_effects(
 		false,
 		position,
@@ -82,34 +82,34 @@ void material_effect_new(long definition_index, long object_index, e_effect_type
 		material_type,
 		effect_type,
 		sweetener_size,
-		&sound_definition_indices[_material_effects_component_base],
-		&effect_definition_indices[_material_effects_component_base],
-		&sound_definition_indices[_material_effects_component_sweetener],
-		&effect_definition_indices[_material_effects_component_sweetener],
-		&sound_definition_indices[_material_effects_component_secondary],
-		&effect_definition_indices[_material_effects_component_secondary]);
+		&sound_index[_material_effects_component_base],
+		&effect_index[_material_effects_component_base],
+		&sound_index[_material_effects_component_sweetener],
+		&effect_index[_material_effects_component_sweetener],
+		&sound_index[_material_effects_component_secondary],
+		&effect_index[_material_effects_component_secondary]);
 
-	for (long effect_index = 0; effect_index < NUMBEROF(effect_definition_indices); effect_index++)
+	for (long index = 0; index < NUMBEROF(effect_index); index++)
 	{
-		if (effect_definition_indices[effect_index] != NONE)
+		if (effect_index[index] != NONE)
 		{
-			effect_new_from_point_vector(effect_definition_indices[effect_index], &impact_point, direction, normal, _match_normal_markers, _effect_not_deterministic);
+			effect_new_from_point_vector(effect_index[index], &offset_origin, direction, normal, _match_normal_markers, _effect_not_deterministic);
 		}
 	}
 
 	{
 		s_sound_location sound_location;
 
-		sound_location.position = impact_point;
+		sound_location.position = offset_origin;
 		sound_location.quantized_forward = game_sound_quantize_normal3d(normal);
 		sound_location.translational_velocity = *global_zero_vector3d;
 		sound_location.game_location = *location;
 
-		for (long sound_index = 0; sound_index < NUMBEROF(sound_definition_indices); sound_index++)
+		for (long index = 0; index < NUMBEROF(sound_index); index++)
 		{
-			if (sound_definition_indices[sound_index] != NONE)
+			if (sound_index[index] != NONE)
 			{
-				object_unattached_impulse_sound_new(object_index, sound_definition_indices[sound_index], &sound_location, scale);
+				object_unattached_impulse_sound_new(object_index, sound_index[index], &sound_location, scale);
 			}
 		}
 	}
@@ -289,12 +289,12 @@ void material_effect_find_effects(bool always_create_effects, real_point3d const
 
 			if (object_material_type.valid())
 			{
-				object_material_name = string_id_get_string_const(object_material_type.get_material(globals)->material_name);
+				object_material_name = string_id_get_string_const(match_pointer(THIS_FILE, 573, object_material_type.get_material(globals))->material_name);
 			}
 
 			if (surface_material_type.valid())
 			{
-				surface_material_name = string_id_get_string_const(surface_material_type.get_material(globals)->material_name);
+				surface_material_name = string_id_get_string_const(match_pointer(THIS_FILE, 578, surface_material_type.get_material(globals))->material_name);
 			}
 
 			effect_type_string = effect_type_get_string(effect_type);
@@ -370,6 +370,8 @@ static s_material_effect_material *material_effect_find_material(long effects_de
 	if (effect_type != _material_effect_none)
 	{
 		s_material_effect const *effect = TAG_BLOCK_GET_ELEMENT(&effects->effects, effect_type, s_material_effect);
+
+		match_assert(THIS_FILE, 178, effect);
 
 		result_material = material_effect_find_material_internal(effect, search_type, surface_material_type);
 	}
@@ -454,6 +456,8 @@ static bool material_effect_has_effect_type(long effects_definition_index, e_mat
 	bool search_sound = search_type == _material_effect_search_sounds;
 	bool has_effect_type = false;
 	s_material_effects_definition const *effects = (s_material_effects_definition *)tag_get(MATERIAL_EFFECTS_DEFINITION_TAG, effects_definition_index);
+
+	match_assert(THIS_FILE, 117, effects);
 
 	if (effect_type < effects->effects.count)
 	{

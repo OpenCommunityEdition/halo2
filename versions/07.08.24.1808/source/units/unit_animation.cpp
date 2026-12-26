@@ -226,6 +226,7 @@ void unit_animation_reset(long unit_index)
 	unit_animation->blink_countdown = 0;
 
 	unit_definition = unit_definition_get(unit->definition_index);
+	match_assert(THIS_FILE, 276, unit_definition);
 	unit_animation->left_eye_bone_index = (short)model_find_node(unit_definition->object.model.index, _string_id_eye_left);
 	unit_animation->right_eye_bone_index = (short)model_find_node(unit_definition->object.model.index, _string_id_eye_right);
 
@@ -587,56 +588,53 @@ bool unit_animation_range_and_ticks_by_seat_and_state(long unit_index, string_id
 {
 	bool success = false;
 
-	if (!object_prevent_animation_cache_access(unit_index))
+	unit_datum *unit = unit_get(unit_index);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 747, unit)->object.animation_manager);
+	c_animation_id animation_id;
+	c_model_animation const *animation = NULL;
+
+	match_assert(THIS_FILE, 751, keyframe_tick_count);
+	match_assert(THIS_FILE, 752, keyframe_range);
+	match_assert(THIS_FILE, 753, end_tick_count);
+	match_assert(THIS_FILE, 754, end_range);
+
+	animation_id = animation_manager->find_goal_animation_id(seat_name, _string_id_current, _string_id_current, state_name, FLAG(_allow_weapon_change_bit));
+
+	if (animation_id.valid())
 	{
-		unit_datum *unit = unit_get(unit_index);
-		c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 747, unit)->object.animation_manager);
-		c_animation_id animation_id;
-		c_model_animation const *animation = NULL;
+		animation = animation_manager->get_animation(animation_id);
+	}
+	else
+	{
+		s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 765, unit)->unit.animation_storage);
+		c_animation_channel animation_channel(unit_animation->primary_impulse_channel);
 
-		match_assert(THIS_FILE, 751, keyframe_tick_count);
-		match_assert(THIS_FILE, 752, keyframe_range);
-		match_assert(THIS_FILE, 753, end_tick_count);
-		match_assert(THIS_FILE, 754, end_range);
-
-		animation_id = animation_manager->find_goal_animation_id(seat_name, _string_id_current, _string_id_current, state_name, FLAG(_allow_weapon_change_bit));
-
-		if (animation_id.valid())
+		if (animation_manager->setup_animation_channel_by_parallel_impulse(&animation_channel, _string_id_current, _string_id_current, state_name, k_animation_playback_default_flags) &&
+			animation_channel.valid())
 		{
-			animation = animation_manager->get_animation(animation_id);
+			animation_id = animation_channel.get_animation_id();
+			animation = animation_channel.get_animation();
+		}
+	}
+
+	if (animation)
+	{
+		long key_frame_index = animation->get_primary_key_frame_index();
+		long frame_count = animation->get_frame_count();
+
+		animation_manager->get_graph()->get_xaxis_offsets(animation_id, keyframe_range, end_range);
+
+		if (key_frame_index != NONE)
+		{
+			*keyframe_tick_count = (short)game_seconds_to_ticks_round((real)key_frame_index / k_animation_frames_per_second);
 		}
 		else
 		{
-			s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 765, unit)->unit.animation_storage);
-			c_animation_channel animation_channel(unit_animation->primary_impulse_channel);
-
-			if (animation_manager->setup_animation_channel_by_parallel_impulse(&animation_channel, _string_id_current, _string_id_current, state_name, k_animation_playback_default_flags) &&
-				animation_channel.valid())
-			{
-				animation_id = animation_channel.get_animation_id();
-				animation = animation_channel.get_animation();
-			}
+			*keyframe_tick_count = NONE;
 		}
 
-		if (animation)
-		{
-			long key_frame_index = animation->get_primary_key_frame_index();
-			long frame_count = animation->get_frame_count();
-
-			animation_manager->get_graph()->get_xaxis_offsets(animation_id, keyframe_range, end_range);
-
-			if (key_frame_index != NONE)
-			{
-				*keyframe_tick_count = (short)game_seconds_to_ticks_round((real)key_frame_index / k_animation_frames_per_second);
-			}
-			else
-			{
-				*keyframe_tick_count = NONE;
-			}
-
-			*end_tick_count = (short)game_seconds_to_ticks_round((real)frame_count / k_animation_frames_per_second);
-			success = true;
-		}
+		*end_tick_count = (short)game_seconds_to_ticks_round((real)frame_count / k_animation_frames_per_second);
+		success = true;
 	}
 
 	return success;
@@ -730,13 +728,13 @@ bool unit_animation_set_ping_animation(long unit_index, long ping_type, short da
 	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 914, unit)->unit.animation_storage);
 	unit_definition *unit_definition = unit_definition_get(unit->definition_index);
 	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 916, unit)->object.animation_manager);
+	c_animation_channel *animation_channel;
 	string_id new_state = _string_id_invalid;
 	string_id desired_seat = _string_id_invalid;
 	string_id damage_name = _string_id_invalid;
+	long damage_type;
 	bool suppress_ping = false;
 	bool result = false;
-	long damage_type;
-	c_animation_channel *animation_channel;
 
 	match_assert(THIS_FILE, 925, ping_type>_unit_ping_none && ping_type<k_unit_ping_count);
 	match_assert(THIS_FILE, 926, damage_direction>=0 && damage_direction<NUMBER_OF_ANIMATION_DAMAGE_DIRECTIONS);
@@ -905,13 +903,11 @@ bool unit_animation_set_custom_animation(long unit_index, long animation_graph_i
 					animation_manager->reset_graph(animation_graph_index, unit_definition->object.model.index, true))
 				{
 					c_animation_id animation_id = animation_manager->find_animation(animation_name);
-					long playback_flags;
-					c_model_animation const *new_animation;
 					c_animation_channel *animation_channel;
 
 					unit_animation_reset(unit_index);
 
-					playback_flags = FLAG(_animation_playback_autoplay_bit) | FLAG(_animation_playback_custom_animation_bit);
+					long playback_flags = FLAG(_animation_playback_autoplay_bit) | FLAG(_animation_playback_custom_animation_bit);
 
 					if (looping)
 					{
@@ -922,7 +918,7 @@ bool unit_animation_set_custom_animation(long unit_index, long animation_graph_i
 						playback_flags &= ~FLAG(_animation_playback_loop_bit);
 					}
 
-					new_animation = animation_manager->get_animation(animation_id);
+					c_model_animation const *new_animation = animation_manager->get_animation(animation_id);
 					match_assert(THIS_FILE, 1157, new_animation);
 
 					if (new_animation->get_animation_type() != _animation_base)
@@ -956,7 +952,6 @@ bool unit_animation_state_interruptable(long unit_index, long new_state, bool ur
 	unit_datum *unit = unit_get(unit_index);
 	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 1200, unit)->unit.animation_storage);
 	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 1201, unit)->object.animation_manager);
-	c_animation_channel *impulse_channel;
 	bool weapon_allows_interruption = false;
 	bool event_allows_interruption = false;
 
@@ -1121,7 +1116,7 @@ bool unit_animation_state_interruptable(long unit_index, long new_state, bool ur
 		}
 	}
 
-	impulse_channel = &unit_animation->primary_impulse_channel;
+	c_animation_channel *impulse_channel = &unit_animation->primary_impulse_channel;
 	event_allows_interruption = false;
 
 	if (unit->unit.player_index != NONE)
@@ -1674,8 +1669,8 @@ bool unit_animation_update(long unit_index, unit_animation_control_data const *c
 		{
 			object_datum *object = object_get(unit_index);
 			long node_orientation_count;
-			real_orientation *node_orientations = (real_orientation *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(unit_index, object, &match_pointer(THIS_FILE, 2025, object)->object.node_orientations, sizeof(real_orientation), &node_orientation_count);
 			long original_node_orientation_count;
+			real_orientation *node_orientations = (real_orientation *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(unit_index, object, &match_pointer(THIS_FILE, 2025, object)->object.node_orientations, sizeof(real_orientation), &node_orientation_count);
 			real_orientation *original_node_orientations = (real_orientation *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(unit_index, object, &match_pointer(THIS_FILE, 2026, object)->object.original_node_orientations, sizeof(real_orientation), &original_node_orientation_count);
 
 			match_assert(THIS_FILE, 2029, original_node_orientation_count == node_orientation_count);
@@ -1754,11 +1749,6 @@ bool unit_animation_update(long unit_index, unit_animation_control_data const *c
 								}
 							}
 
-							if (simulation_query_object_is_predicted(unit_index))
-							{
-								destroy_unit = false;
-							}
-
 							if (destroy_unit)
 							{
 								object_destroy(unit_index);
@@ -1773,7 +1763,7 @@ bool unit_animation_update(long unit_index, unit_animation_control_data const *c
 
 						case _string_id_climb_up:
 						case _string_id_climb_down:
-							if (unit->object.object_identifier.get_type() == _object_type_biped && !object_prevent_animation_cache_access(unit_index))
+							if (unit->object.object_identifier.get_type() == _object_type_biped)
 							{
 								long biped_index = unit_index;
 								biped_datum *biped = biped_get(biped_index);
@@ -1782,8 +1772,8 @@ bool unit_animation_update(long unit_index, unit_animation_control_data const *c
 
 								if (node_index != NONE)
 								{
-									c_animation_data animation_data;
 									real_vector3d origin_translation;
+									c_animation_data animation_data;
 
 									state->get_animation_data(&animation_data);
 
@@ -1834,7 +1824,7 @@ bool unit_animation_update(long unit_index, unit_animation_control_data const *c
 						{
 							unit_datum *parent_unit = unit_get(unit->object.parent_object_index);
 							::unit_definition *parent_unit_definition = unit_definition_get(parent_unit->definition_index);
-							unit_seat *parent_seat = TAG_BLOCK_GET_ELEMENT(&parent_unit_definition->unit.seats, unit->unit.parent_seat_index, unit_seat);
+							unit_seat *parent_seat = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 2226, parent_unit_definition)->unit.seats, unit->unit.parent_seat_index, unit_seat);
 
 							if (parent_seat->flags.test(_unit_seat_boarding_bit) && parent_seat->boarding_seat != NONE)
 							{
@@ -2120,9 +2110,9 @@ void unit_animation_preprocess_node_orientations(long unit_index, c_static_flags
 
 			if (!unit_definition->unit.flags.test(_unit_has_no_aiming_bit))
 			{
+				real_matrix4x3 world_matrix;
 				real_euler_angles2d relative_aiming_angles = *global_zero_angles2d;
 				real_euler_angles2d relative_looking_angles;
-				real_matrix4x3 world_matrix;
 				real_vector3d relative_aiming_vector;
 				real_vector3d relative_looking_vector;
 
@@ -2382,6 +2372,8 @@ void unit_animation_postprocess_node_matrices(long unit_index, long node_matrix_
 
 	if (!unit_definition->unit.flags.test(_unit_simple_creature_bit) && animation_manager->valid())
 	{
+		match_assert(THIS_FILE, 3076, unit_animation);
+
 		bool vehicle_ik = unit_animation_allows_vehicle_ik(unit_index);
 		bool weapon_ik = unit_animation_allows_weapon_ik(unit_index);
 
@@ -2406,8 +2398,10 @@ void unit_animation_postprocess_node_matrices(long unit_index, long node_matrix_
 bool unit_animation_eye_tracking_in_progress(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
+	match_assert(THIS_FILE, 3114, unit);
 	unit_definition *unit_definition = unit_definition_get(unit->definition_index);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	match_assert(THIS_FILE, 3116, unit_definition);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 3117, unit)->object.animation_manager);
 	bool result = false;
 
 	if (!unit_definition->unit.flags.test(_unit_simple_creature_bit)
@@ -2487,10 +2481,8 @@ static void aim_eye_matrix_at_world_point(real_point3d const *focus_point, real_
 	match_assert(THIS_FILE, 3003, focus_point);
 	match_assert(THIS_FILE, 3004, eye_matrix);
 
-	real eye_scale;
-	real_matrix4x3 normalized_eye_matrix;
 	real_vector3d eye_space_vector;
-	real_euler_angles2d euler_angles;
+	real_matrix4x3 normalized_eye_matrix;
 	real_matrix4x3 eye_rotation;
 	static real k_yaw_angle_bounds = 30.0f * k_degrees_to_radians;
 	static real k_pitch_angle_bounds = 15.0f * k_degrees_to_radians;
@@ -2499,7 +2491,8 @@ static void aim_eye_matrix_at_world_point(real_point3d const *focus_point, real_
 	match_assert(THIS_FILE, 3019, eye_matrix);
 	match_assert(THIS_FILE, 3020, head_matrix);
 
-	eye_scale = eye_matrix->scale;
+	real eye_scale = eye_matrix->scale;
+	real_euler_angles2d euler_angles;
 	matrix4x3_from_point_and_vectors(&normalized_eye_matrix, &eye_matrix->position, &head_matrix->forward, &head_matrix->up);
 	matrix4x3_inverse_transform_point(&normalized_eye_matrix, focus_point, (real_point3d *)&eye_space_vector);
 	approximate_normalize3d(&eye_space_vector);
@@ -2673,39 +2666,39 @@ void unit_animation_render_debug(long unit_index)
 	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 3600, unit)->unit.animation_storage);
 	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 3601, unit)->object.animation_manager);
 	long const k_max_string_size = 512;
-	char output_string[k_max_string_size];
+	char tempstring[k_max_string_size];
 	c_model_animation_graph const *animation_graph;
 	real lower_weapon_ratio;
-	real_point3d text_position;
+	real_point3d head_point;
 
 	if (!animation_manager->get_animation_channel()->valid())
 	{
 		unit_render_debug_indicator(unit_index, global_real_argb_yellow);
 	}
 
-	csstrnzcpy(output_string, "", k_max_string_size);
-	animation_manager->append_debug_string(output_string, k_max_string_size);
-	unit_animation->primary_impulse_channel.append_debug_string("over", "\r\n", output_string, k_max_string_size);
-	unit_animation->secondary_impulse_channel.append_debug_string("l over", "\r\n", output_string, k_max_string_size);
-	unit_animation->overlay_channel.append_debug_string("aux", "\r\n", output_string, k_max_string_size);
+	csstrnzcpy(tempstring, "", k_max_string_size);
+	animation_manager->append_debug_string(tempstring, k_max_string_size);
+	unit_animation->primary_impulse_channel.append_debug_string("over", "\r\n", tempstring, k_max_string_size);
+	unit_animation->secondary_impulse_channel.append_debug_string("l over", "\r\n", tempstring, k_max_string_size);
+	unit_animation->overlay_channel.append_debug_string("aux", "\r\n", tempstring, k_max_string_size);
 
 	animation_graph = animation_manager->get_graph();
-	append_animation_name("look", "\r\n", output_string, k_max_string_size, animation_graph, unit_animation->auxilary_animation_ids[_unit_auxilary_animation_look]);
+	append_animation_name("look", "\r\n", tempstring, k_max_string_size, animation_graph, unit_animation->auxilary_animation_ids[_unit_auxilary_animation_look]);
 
 	lower_weapon_ratio = unit_animation->lower_weapon_interpolator.enabled() ? unit_animation->lower_weapon_interpolator.get_ratio() : 0.0f;
-	append_animation_name("aim up", "", output_string, k_max_string_size, animation_graph, unit_animation->auxilary_animation_ids[_unit_auxilary_animation_aim_weapon_up]);
-	csnzappendf(output_string, k_max_string_size, " (%.02f) \r\n", 1.0f - lower_weapon_ratio);
-	append_animation_name("aim down", "", output_string, k_max_string_size, animation_graph, unit_animation->auxilary_animation_ids[_unit_auxilary_animation_aim_weapon_down]);
-	csnzappendf(output_string, k_max_string_size, " (%.02f) \r\n", lower_weapon_ratio);
+	append_animation_name("aim up", "", tempstring, k_max_string_size, animation_graph, unit_animation->auxilary_animation_ids[_unit_auxilary_animation_aim_weapon_up]);
+	csnzappendf(tempstring, k_max_string_size, " (%.02f) \r\n", 1.0f - lower_weapon_ratio);
+	append_animation_name("aim down", "", tempstring, k_max_string_size, animation_graph, unit_animation->auxilary_animation_ids[_unit_auxilary_animation_aim_weapon_down]);
+	csnzappendf(tempstring, k_max_string_size, " (%.02f) \r\n", lower_weapon_ratio);
 
-	append_animation_name("weapon_offset", "\r\n", output_string, k_max_string_size, animation_graph, unit_animation->auxilary_animation_ids[_unit_auxilary_animation_primary_arm_offsets]);
-	append_animation_name("l weapon_offset", "\r\n", output_string, k_max_string_size, animation_graph, unit_animation->auxilary_animation_ids[_unit_auxilary_animation_secondary_arm_offsets]);
-	append_animation_name("weapon_grip", "\r\n", output_string, k_max_string_size, animation_graph, unit_animation->auxilary_animation_ids[_unit_auxilary_animation_primary_grip]);
-	append_animation_name("l weapon_grip", "\r\n", output_string, k_max_string_size, animation_graph, unit_animation->auxilary_animation_ids[_unit_auxilary_animation_secondary_grip]);
+	append_animation_name("weapon_offset", "\r\n", tempstring, k_max_string_size, animation_graph, unit_animation->auxilary_animation_ids[_unit_auxilary_animation_primary_arm_offsets]);
+	append_animation_name("l weapon_offset", "\r\n", tempstring, k_max_string_size, animation_graph, unit_animation->auxilary_animation_ids[_unit_auxilary_animation_secondary_arm_offsets]);
+	append_animation_name("weapon_grip", "\r\n", tempstring, k_max_string_size, animation_graph, unit_animation->auxilary_animation_ids[_unit_auxilary_animation_primary_grip]);
+	append_animation_name("l weapon_grip", "\r\n", tempstring, k_max_string_size, animation_graph, unit_animation->auxilary_animation_ids[_unit_auxilary_animation_secondary_grip]);
 
 	if (unit_animation->flags.test(_unit_animation_showing_acceleration_bit))
 	{
-		csnzappendf(output_string, k_max_string_size, "accel= i:%.04f  j:%.04f  k:%.04f \r\n",
+		csnzappendf(tempstring, k_max_string_size, "accel= i:%.04f  j:%.04f  k:%.04f \r\n",
 			unit->unit.seat_acceleration.i,
 			unit->unit.seat_acceleration.j,
 			unit->unit.seat_acceleration.k);
@@ -2713,16 +2706,16 @@ void unit_animation_render_debug(long unit_index)
 
 	if (unit->object.object_identifier.get_type() == _object_type_vehicle)
 	{
-		vehicle_render_debug_animation_channels(unit_index, output_string, k_max_string_size);
+		vehicle_render_debug_animation_channels(unit_index, tempstring, k_max_string_size);
 	}
 
 	if (animation_manager->get_animation_channel()->valid() && animation_manager->paused())
 	{
-		csnzappendf(output_string, k_max_string_size, "(NOT ANIMATING)\n");
+		csnzappendf(tempstring, k_max_string_size, "(NOT ANIMATING)\n");
 	}
 
-	unit_get_head_position(unit_index, &text_position);
-	render_debug_string_at_point(&text_position, output_string, global_real_argb_green);
+	unit_get_head_position(unit_index, &head_point);
+	render_debug_string_at_point(&head_point, tempstring, global_real_argb_green);
 }
 
 void unit_animation_set_forced_seat(string_id seat_id)
@@ -2789,8 +2782,8 @@ static void process_all_ik_points(long hand_object_index, long grip_object_index
 		object_datum *hand_object = object_get(hand_object_index);
 		object_definition *hand_object_definition = object_definition_get(hand_object->definition_index);
 		s_model_definition *hand_model = model_definition_get(hand_object_definition->object.model.index);
-		unsigned long ik_node_flags[BIT_VECTOR_SIZE_IN_LONGS(k_max_nodes_per_animation)];
 		long total_nodes = animation_manager->get_total_graph_nodes();
+		unsigned long ik_node_flags[BIT_VECTOR_SIZE_IN_LONGS(k_max_nodes_per_animation)];
 		bool keep_searching = true;
 
 		csmemset(ik_node_flags, 0, BIT_VECTOR_SIZE_IN_LONGS(total_nodes) * sizeof(unsigned long));
@@ -2816,12 +2809,12 @@ static void process_all_ik_points(long hand_object_index, long grip_object_index
 				object_marker grip_marker;
 
 				if (object_get_markers_by_string_id(hand_object_index, iterator->marker_name, &hand_marker, 1)
-					&& !BIT_VECTOR_TEST_FLAG(ik_node_flags, hand_marker.node_index))
+					&& !BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 3775, ik_node_flags), hand_marker.node_index))
 				{
 					if (object_get_markers_by_string_id(grip_object_index, iterator->attach_to_marker_name, &grip_marker, 1))
 					{
 						render_model_apply_two_bone_ik(hand_model->render_model.index, hand_marker.node_index, &hand_marker.node_matrix, &grip_marker.matrix, scale, node_matrix_count, node_matrices);
-						BIT_VECTOR_SET_FLAG(ik_node_flags, hand_marker.node_index, true);
+						BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 3790, ik_node_flags), hand_marker.node_index, true);
 					}
 				}
 			}
@@ -2960,10 +2953,10 @@ bool unit_animation_start_action(long unit_index, string_id action_name, e_unit_
 
 		if (!result && unit_animation_set_seat_and_state(unit_index, _string_id_current, action_name, interpolation_time, 0))
 		{
-			c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 4014, unit)->object.animation_manager);
-
 			if (animation_channel_reference)
 			{
+				c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 4014, unit)->object.animation_manager);
+
 				*animation_channel_reference = animation_manager->get_animation_channel();
 			}
 

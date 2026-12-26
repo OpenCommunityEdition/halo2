@@ -148,7 +148,7 @@ private:
 
 	IDirectInput8 *m_direct_input;
 	dinput_device *m_devices[k_maximum_dinput_devices];
-	unsigned long m_device_count;
+	long m_device_count;
 	s_checked_product m_checked_products[k_maximum_checked_dinput_products];
 	long m_checked_product_count;
 };

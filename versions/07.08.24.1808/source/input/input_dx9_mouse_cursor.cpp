@@ -8,6 +8,8 @@
 #include "rasterizer/dx9/rasterizer_dx9.h"
 #include "tag_files/tag_files.h"
 
+#include <new>
+
 /* ---------- constants */
 
 #define THIS_FILE "..\\input\\input_dx9_mouse_cursor.cpp"
@@ -136,9 +138,9 @@ void c_dx9_mouse_cursor::set_definition(mouse_cursor_definition *cursor_definiti
 
 					if (bitmap)
 					{
+						HRESULT hr;
 						IDirect3DTexture9 *pTexture = NULL;
 						IDirect3DSurface9 *pSurface = NULL;
-						HRESULT hr;
 						RECT source_rect;
 
 						/* the name of this flag is not in the program */

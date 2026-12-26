@@ -16,8 +16,6 @@
 #include "memory/data.h"
 #include "objects/damage_reporting.h"
 #include "objects/objects.h"
-#include "simulation/game_interface/simulation_game_action.h"
-#include "simulation/game_interface/simulation_game_statborg.h"
 #include "text/unicode.h"
 #include "units/units.h"
 
@@ -31,6 +29,13 @@ enum
 	k_stat_maximum_value = 30000
 };
 
+/* the bits of a statborg update */
+enum
+{
+	_statborg_update_first_player_bit = 0,
+	_statborg_update_first_team_bit = k_maximum_multiplayer_players
+};
+
 /* ---------- structures */
 
 class c_game_engine;
@@ -39,7 +44,35 @@ class c_game_engine;
 
 bool game_engine_debug_statborg;
 
+static char const *game_engine_type_names[k_number_of_game_engine_types] =
+{
+	"none",
+	"ctf",
+	"slayer",
+	"oddball",
+	"king",
+	"race",
+	"headhunter",
+	"juggernaut",
+	"territories",
+	"assault",
+	"stub"
+};
+
 /* ---------- public code */
+
+/* the name is a guess, nothing calls it */
+char const *game_engine_type_get_name(long game_engine_type)
+{
+	char const *name = "unknown";
+
+	if (game_engine_type >= 0 && game_engine_type < k_number_of_game_engine_types)
+	{
+		name = game_engine_type_names[game_engine_type];
+	}
+
+	return name;
+}
 
 c_game_statborg::c_game_statborg()
 {
@@ -71,6 +104,7 @@ void c_game_statborg::stats_reset_for_round_switch()
 	for (player_index = 0; player_index < k_maximum_multiplayer_players; player_index++)
 	{
 		m_player_stats[player_index].kills_in_a_row = 0;
+		m_player_stats[player_index].energy_blade_kills_in_a_row = 0;
 		m_player_stats[player_index].last_kill_time = 0;
 		m_player_stats[player_index].multiple_kills = 0;
 
@@ -103,57 +137,38 @@ void c_game_statborg::stats_finalize_for_game_end()
 
 void c_game_statborg::build_statborg_baseline(long state_data_size, void *state_data)
 {
-	s_simulation_game_statborg_state_data *statborg_state = (s_simulation_game_statborg_state_data *)state_data;
-
-	csmemset(statborg_state, 0, sizeof(*statborg_state));
 }
 
+/* the simulation is gone from the tools: nothing is compared or copied any more */
 void c_game_statborg::build_statborg_update(unsigned long *update_mask, long state_data_size, void *state_data)
 {
-	s_simulation_game_statborg_state_data *statborg_state = (s_simulation_game_statborg_state_data *)state_data;
 	unsigned long actual_update_mask = 0;
 
 	for (long player_index = 0; player_index < k_maximum_multiplayer_players; player_index++)
 	{
-		s_game_statborg_player_stats *player_stats = &m_player_stats[player_index];
-
-		if (TEST_BIT(*update_mask, player_index + _simulation_game_statborg_update_first_player_bit))
+		if (TEST_BIT(*update_mask, player_index + _statborg_update_first_player_bit))
 		{
-			long stat_index;
 			bool unchanged = true;
 
-			for (stat_index = 0; stat_index < k_statborg_entry_total_stat_count; stat_index++)
+			for (long stat_index = 0; stat_index < k_statborg_entry_total_stat_count; stat_index++)
 			{
-				if (statborg_state->player_data[player_index].stats[stat_index] != player_stats->stats[stat_index])
-				{
-					statborg_state->player_data[player_index].stats[stat_index] = player_stats->stats[stat_index];
-					unchanged = false;
-				}
 			}
 
-			SET_BIT(actual_update_mask, player_index + _simulation_game_statborg_update_first_player_bit, !unchanged);
+			SET_BIT(actual_update_mask, player_index + _statborg_update_first_player_bit, !unchanged);
 		}
 	}
 
 	for (long team_index = 0; team_index < k_multiplayer_team_count; team_index++)
 	{
-		s_game_statborg_team_stats *team_stats = &m_team_stats[team_index];
-
-		if (TEST_BIT(*update_mask, team_index + _simulation_game_statborg_update_first_team_bit))
+		if (TEST_BIT(*update_mask, team_index + _statborg_update_first_team_bit))
 		{
-			long stat_index;
 			bool unchanged = true;
 
-			for (stat_index = 0; stat_index < k_statborg_entry_total_stat_count; stat_index++)
+			for (long stat_index = 0; stat_index < k_statborg_entry_total_stat_count; stat_index++)
 			{
-				if (statborg_state->team_data[team_index].stats[stat_index] != team_stats->stats[stat_index])
-				{
-					statborg_state->team_data[team_index].stats[stat_index] = team_stats->stats[stat_index];
-					unchanged = false;
-				}
 			}
 
-			SET_BIT(actual_update_mask, team_index + _simulation_game_statborg_update_first_team_bit, !unchanged);
+			SET_BIT(actual_update_mask, team_index + _statborg_update_first_team_bit, !unchanged);
 		}
 	}
 
@@ -162,19 +177,15 @@ void c_game_statborg::build_statborg_update(unsigned long *update_mask, long sta
 
 bool c_game_statborg::apply_statborg_update(unsigned long update_mask, long state_data_size, void const *state_data)
 {
-	s_simulation_game_statborg_state_data const *statborg_state = (s_simulation_game_statborg_state_data const *)state_data;
-
 	for (long player_index = 0; player_index < k_maximum_multiplayer_players; player_index++)
 	{
-		s_game_statborg_player_stats *player_stats = &m_player_stats[player_index];
-
-		if (TEST_BIT(update_mask, player_index + _simulation_game_statborg_update_first_player_bit))
+		if (TEST_BIT(update_mask, player_index + _statborg_update_first_player_bit))
 		{
 			for (long statistic = 0; statistic < k_statborg_entry_total_stat_count; statistic++)
 			{
 				if (statistic == _statborg_entry_betrayals || statistic == _statborg_entry_friendly_assists)
 				{
-					long difference = statborg_state->player_data[player_index].stats[statistic] - player_stats->stats[statistic];
+					long difference = 0;
 
 					if (difference > 0 && datum_try_and_get_absolute(player_data, player_index))
 					{
@@ -201,21 +212,6 @@ bool c_game_statborg::apply_statborg_update(unsigned long update_mask, long stat
 						}
 					}
 				}
-
-				player_stats->stats[statistic] = statborg_state->player_data[player_index].stats[statistic];
-			}
-		}
-	}
-
-	for (long team_index = 0; team_index < k_multiplayer_team_count; team_index++)
-	{
-		s_game_statborg_team_stats *team_stats = &m_team_stats[team_index];
-
-		if (TEST_BIT(update_mask, team_index + _simulation_game_statborg_update_first_team_bit))
-		{
-			for (long statistic = 0; statistic < k_statborg_entry_total_stat_count; statistic++)
-			{
-				team_stats->stats[statistic] = statborg_state->team_data[team_index].stats[statistic];
 			}
 		}
 	}
@@ -351,6 +347,15 @@ short c_game_statborg::get_player_kills_in_a_row(long player_index)
 	return m_player_stats[absolute_player_index].kills_in_a_row;
 }
 
+short c_game_statborg::get_player_energy_blade_kills_in_a_row(long player_index)
+{
+	long absolute_player_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(player_index);
+
+	match_assert(THIS_FILE, 527, absolute_player_index>=0 && absolute_player_index<k_maximum_multiplayer_players);
+
+	return m_player_stats[absolute_player_index].energy_blade_kills_in_a_row;
+}
+
 void c_game_statborg::player_added(long player_index)
 {
 	if (!game_is_predicted())
@@ -377,12 +382,11 @@ void c_game_statborg::player_changed_indices(long player_old_index, long player_
 
 void c_game_statborg::player_indices_swapped(long player_absolute_index_a, long player_absolute_index_b)
 {
-	s_game_statborg_player_stats temp;
-
 	if (!game_is_predicted())
 	{
 		long absolute_index_a = player_absolute_index_a;
 		long absolute_index_b = player_absolute_index_b;
+		s_game_statborg_player_stats temp;
 
 		match_assert(THIS_FILE, 575, absolute_index_a>=0 && absolute_index_a<k_maximum_multiplayer_players);
 		match_assert(THIS_FILE, 576, absolute_index_b>=0 && absolute_index_b<k_maximum_multiplayer_players);
@@ -419,15 +423,10 @@ void c_game_statborg::record_kill(long object_index, long damage_owner_player_in
 	if (m_track_stats)
 	{
 		long dead_player_index = player_index_from_unit_index(object_index);
-		long dead_team_index = NONE;
+		long dead_team_index = NONE; /* an original bug of 2007: 2004 reads the team of the dead player here, now it stays NONE */
 		long killer_team_index = NONE;
 		long killing_player_index = NONE;
 		byte killing_player_damage_reporting_info = damage_reporting_info;
-
-		if (dead_player_index != NONE)
-		{
-			dead_team_index = player_get(dead_player_index)->configuration.team_index;
-		}
 
 		{
 			real const k_multiple_kill_time_seconds = 4.0f;
@@ -435,15 +434,15 @@ void c_game_statborg::record_kill(long object_index, long damage_owner_player_in
 			long multiple_kill_cutoff = game_time_get() - game_seconds_to_ticks_round(k_multiple_kill_time_seconds);
 			long kill_credit_cutoff = game_time_get() - game_seconds_to_ticks_round(k_kill_credit_time_seconds);
 			real const k_assist_percentage = 0.4f;
-			short most_damaging_attacker_index;
 			unit_datum *dead_unit = unit_get(object_index);
+			short most_damaging_attacker_index;
 
 			{
+				real most_damaging_attacker_inflicted;
+				short shooter_attacker_index = NONE;
+				bool count_other_attackers = true;
 				unit_attacker *attacker;
 				short attacker_index;
-				short shooter_attacker_index = NONE;
-				real most_damaging_attacker_inflicted;
-				bool count_other_attackers = true;
 
 				if (damage_owner_player_index != NONE && game_team_is_enemy(dead_team_index, damage_owner_team_index))
 				{
@@ -488,10 +487,10 @@ void c_game_statborg::record_kill(long object_index, long damage_owner_player_in
 			{
 				bool friendly_fire = false;
 				real assist_damage_cutoff = 0.0f;
-				long assist_player_count = 0;
-				long friendly_assist_player_count = 0;
 				long assist_player_indices[5];
+				long assist_player_count = 0;
 				long friendly_assist_player_indices[5];
+				long friendly_assist_player_count = 0;
 
 				if (most_damaging_attacker_index != NONE)
 				{
@@ -685,6 +684,15 @@ void c_game_statborg::record_player_kill(long killing_player_index, long multipl
 		game_results_damage_statistic_increment(killing_player_absolute_index, _game_results_damage_statistic_headshots, tracked_damage_type, 1);
 	}
 
+	if (damage_reporting_info_get_type(damage_reporting_info) == _damage_reporting_type_energy_blade)
+	{
+		m_player_stats[killing_player_absolute_index].energy_blade_kills_in_a_row++;
+	}
+	else
+	{
+		m_player_stats[killing_player_absolute_index].energy_blade_kills_in_a_row = 0;
+	}
+
 	short most_kills_in_a_row = game_results_statistic_get_current(killing_player_absolute_index, NONE, _game_results_statistic_most_kills_in_a_row);
 	m_player_stats[killing_player_absolute_index].kills_in_a_row++;
 	if (most_kills_in_a_row < m_player_stats[killing_player_absolute_index].kills_in_a_row)
@@ -742,6 +750,7 @@ void c_game_statborg::record_player_death(long dead_player_index, long killing_p
 	}
 
 	m_player_stats[dead_player_absolute_index].kills_in_a_row = 0;
+	m_player_stats[dead_player_absolute_index].energy_blade_kills_in_a_row = 0;
 	m_player_stats[dead_player_absolute_index].multiple_kills = 0;
 	m_player_stats[dead_player_absolute_index].last_kill_time = NONE;
 

@@ -24,7 +24,7 @@
 #define k_horizontal_triangle_cosine 0.99f
 
 /* vertices lie on a grid that is this much finer than the pixels */
-#define k_vertex_positions_per_pixel 32.0f
+#define k_vertex_positions_per_pixel 32
 
 /* how many edges of a candidate are in the parameterized geometry already */
 enum
@@ -690,7 +690,7 @@ bool c_parameterized_geometry::candidate_is_valid(s_triangle_candidate *candidat
 		triangle_vertices[2] = m_vertices[candidate->vertex_indices[2]].m_point;
 	}
 
-	real allowed_distortion = k_maximum_edge_distortion;
+	real const allowed_distortion = k_maximum_edge_distortion;
 	real maximum_distortion = 0.0f;
 
 	for (long side_index = 0; side_index < k_vertices_per_triangle_count; side_index++)
@@ -890,12 +890,12 @@ void c_parameterized_geometry::get_worldspace_data(long triangle_index, real u, 
 
 static void snap_vertex_point(real_point2d *point)
 {
-	real positions_per_pixel = k_vertex_positions_per_pixel;
+	long const positions_per_pixel = k_vertex_positions_per_pixel;
 	long x = (long)(point->x * positions_per_pixel);
 	long y = (long)(point->y * positions_per_pixel);
 
-	point->x = x / positions_per_pixel;
-	point->y = y / positions_per_pixel;
+	point->x = x / (real)positions_per_pixel;
+	point->y = y / (real)positions_per_pixel;
 }
 
 /* Moves a point that would be in the same pixel as one of two others to the pixel beside it. */

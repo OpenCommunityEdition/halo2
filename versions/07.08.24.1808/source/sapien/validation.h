@@ -86,4 +86,8 @@ public:
 	CStatic m_status;
 };
 
+/* ---------- prototypes */
+
+bool validate_scenario_and_show_warnings(struct scenario *scenario, CWarningDlg *dialog);
+
 #endif // __VALIDATION_H__

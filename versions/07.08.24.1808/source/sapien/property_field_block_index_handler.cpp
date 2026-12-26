@@ -22,6 +22,8 @@
 
 /* ---------- constants */
 
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\property_field_block_index_handler.cpp"
+
 enum
 {
 	/* the numbers of the resources; their names are not known */
@@ -69,7 +71,7 @@ class c_block_index_combo_box : public CWindowImpl<c_block_index_combo_box, CCom
 public:
 	BEGIN_MSG_MAP(c_block_index_combo_box)
 		MESSAGE_HANDLER(WM_CHAR, OnChar)
-	END_MSG_MAP()
+	match_end_msg_map(THIS_FILE, 52)
 
 	LRESULT OnChar(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
@@ -82,11 +84,53 @@ public:
 		nmchar.ch = wParam;
 		nmchar.dwItemPrev = lParam;
 
-		GetParent().SendMessage(WM_NOTIFY, control_id, (LPARAM)&nmchar);
+		::SendMessage(GetParent(), WM_NOTIFY, control_id, (LPARAM)&nmchar);
 
 		return 0;
 	}
 };
+
+/* Counts from one number to another as an iterator. The names are ours. */
+template<typename t_type>
+class counting_iterator : public std::iterator<std::forward_iterator_tag, t_type, long, t_type const *, t_type const &>
+{
+public:
+	counting_iterator(t_type value) :
+		m_value(value)
+	{
+	}
+
+	t_type const &operator*() const
+	{
+		return m_value;
+	}
+
+	counting_iterator &operator++()
+	{
+		m_value++;
+
+		return *this;
+	}
+
+	bool operator==(counting_iterator const &other) const
+	{
+		return m_value == other.m_value;
+	}
+
+	bool operator!=(counting_iterator const &other) const
+	{
+		return m_value != other.m_value;
+	}
+
+private:
+	t_type m_value;
+};
+
+template<typename t_type>
+counting_iterator<t_type> make_counting_iterator(t_type const &value)
+{
+	return counting_iterator<t_type>(value);
+}
 
 /* Compares the names of two elements, or that of one with a text. */
 struct s_block_element_name_less
@@ -135,9 +179,9 @@ public:
 
 	virtual void create(field_information *field, HWND window, property_view_interface *view)
 	{
-		parent_view_ = view;
+		field_info_dialog_base::create(field, window, view);
 		m_field = field;
-		m_address = field->address;
+		m_address = m_field->address;
 		m_error = false;
 		m_hWnd = window;
 		m_updating = false;
@@ -157,9 +201,9 @@ public:
 
 			for (long element_index = 0; element_index < element_count; element_index++)
 			{
-				char name_storage[256];
+				wchar_t name_storage[256];
 
-				block->get_element_name(element_index, name_storage, sizeof(name_storage));
+				block->get_element_name(element_index, name_storage, NUMBEROF(name_storage));
 				m_block_box.AddString(NULL);
 				m_names.at(element_index) = name_storage;
 			}
@@ -172,41 +216,27 @@ public:
 
 	long get_index_for_combo_box()
 	{
-		long result;
-
-		if (m_address)
-		{
-			long block_index = tag_field_get_block_index(m_field->field, m_address);
-
-			result = block_index + 1;
-		}
-		else
-		{
-			result = NONE;
-		}
-
-		return result;
+		return m_address ? get_block_index() + 1 : NONE;
 	}
-	BEGIN_MSG_MAP(field_block_index_dialog_handler)
-		if (m_updating)
-		{
-			return FALSE;
-		}
 
-		MESSAGE_HANDLER(WM_INITDIALOG, OnInitDialog)
-		MESSAGE_HANDLER(WM_CTLCOLOREDIT, OnColorEdit)
-		MESSAGE_HANDLER(WM_CTLCOLORLISTBOX, OnColorControl)
-		MESSAGE_HANDLER(WM_CTLCOLORSTATIC, OnColorControl)
-		COMMAND_HANDLER(IDC_BLOCK_INDEX, CBN_DROPDOWN, OnDropDown)
-		COMMAND_HANDLER(IDC_BLOCK_INDEX, CBN_SELCHANGE, OnSelEndOk)
-		COMMAND_HANDLER(IDC_BLOCK_INDEX, CBN_SELENDOK, OnSelEndOk)
-		COMMAND_HANDLER(IDC_BLOCK_INDEX_GO_TO, BN_CLICKED, OnGoTo)
-		COMMAND_HANDLER(IDC_BLOCK_INDEX_NEW, BN_CLICKED, OnNew)
-		MESSAGE_HANDLER(WM_MEASUREITEM, OnMeasureItem)
-		MESSAGE_HANDLER(WM_DRAWITEM, OnDrawItem)
-		MESSAGE_HANDLER(WM_CLOSE, OnClose)
-		NOTIFY_HANDLER(IDC_BLOCK_INDEX, NM_CHAR, OnChar)
-	END_MSG_MAP()
+	BEGIN_MSG_MAP(field_block_index_dialog_handler)
+		if (!m_updating)
+		{
+			MESSAGE_HANDLER(WM_INITDIALOG, OnInitDialog)
+			MESSAGE_HANDLER(WM_CTLCOLOREDIT, OnColorEdit)
+			MESSAGE_HANDLER(WM_CTLCOLORLISTBOX, OnColorControl)
+			MESSAGE_HANDLER(WM_CTLCOLORSTATIC, OnColorControl)
+			COMMAND_HANDLER(IDC_BLOCK_INDEX, CBN_DROPDOWN, OnDropDown)
+			COMMAND_HANDLER(IDC_BLOCK_INDEX, CBN_SELCHANGE, OnSelEndOk)
+			COMMAND_HANDLER(IDC_BLOCK_INDEX, CBN_SELENDOK, OnSelEndOk)
+			COMMAND_HANDLER(IDC_BLOCK_INDEX_GO_TO, BN_CLICKED, OnGoTo)
+			COMMAND_HANDLER(IDC_BLOCK_INDEX_NEW, BN_CLICKED, OnNew)
+			MESSAGE_HANDLER(WM_MEASUREITEM, OnMeasureItem)
+			MESSAGE_HANDLER(WM_DRAWITEM, OnDrawItem)
+			MESSAGE_HANDLER(WM_CLOSE, OnClose)
+			NOTIFY_HANDLER(IDC_BLOCK_INDEX, NM_CHAR, OnChar)
+		}
+	match_end_msg_map(THIS_FILE, 101)
 
 	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
@@ -254,7 +284,7 @@ public:
 
 		if (block)
 		{
-			global_editor_facade->navigate_to_block(block, m_address ? tag_field_get_block_index(m_field->field, m_address) : NONE);
+			global_editor_facade->navigate_to_block(block, get_block_index());
 		}
 
 		return 0;
@@ -263,39 +293,48 @@ public:
 	/* Adds an element to the block, and shows it. */
 	LRESULT OnNew(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 	{
-		tag_block_interface *block = m_address ? parent_view()->resolve_block_reference((tag_block_definition const *)m_field->field->definition) : NULL;
-
-		if (block && object_type_from_block_interface(block) == NONE)
+		if (m_address)
 		{
-			long element_index = block == global_editor_facade->get_field_extractor()->get_tag_block() ? global_editor_facade->duplicate_item(true) : block->add_element();
+			tag_block_interface *block = parent_view()->resolve_block_reference((tag_block_definition const *)m_field->field->definition);
 
-			if (element_index != NONE)
+			if (block && object_type_from_block_interface(block) == NONE)
 			{
-				if (block != global_editor_facade->get_field_extractor()->get_tag_block())
+				long element_index = block == global_editor_facade->get_field_extractor()->get_tag_block() ? global_editor_facade->duplicate_item(true) : block->add_element();
+
+				if (element_index != NONE && block != global_editor_facade->get_field_extractor()->get_tag_block())
 				{
 					generic_blackboard<field_editing_message, field_editing_descriptor> block_add_blackboard;
 					std::set<field_editing_handler *> const &handlers = self_registered_handler_list<field_editing_handler>::update_handler_list(NULL, false);
 
-					std::for_each(handlers.begin(), handlers.end(), boost::bind(&generic_blackboard<field_editing_message, field_editing_descriptor>::add_handler, &block_add_blackboard, _1));
+					std::for_each(handlers.begin(), handlers.end(), boost::bind(&blackboard<field_editing_message, field_editing_descriptor>::add_handler, &block_add_blackboard, _1));
+
+					field_editing_descriptor descriptor(block, false);
+
+					block_add_blackboard.set_descriptor(descriptor);
+
+					bit_vector fake_selection(block->count());
+
+					fake_selection.set_flag(element_index, true);
 
 					{
-						field_editing_descriptor descriptor;
+						field_editing_message message(_field_editing_message_item_added, block, NULL, NULL, NULL, fake_selection, element_index);
 
-						descriptor.block = block;
-						descriptor.active = false;
-						block_add_blackboard.set_descriptor(descriptor);
+						block_add_blackboard.post_message(message);
+					}
 
-						bit_vector fake_selection(block->count());
+					{
+						field_editing_message message(_field_editing_message_item_duplicated, block, NULL, NULL, NULL, fake_selection, element_index);
 
-						fake_selection.set_flag(element_index, true);
-						block_add_blackboard.post_message(field_editing_message(_field_editing_message_item_added, block, NULL, NULL, NULL, fake_selection, element_index));
-						block_add_blackboard.post_message(field_editing_message(_field_editing_message_item_duplicated, block, NULL, NULL, NULL, fake_selection, element_index));
+						block_add_blackboard.post_message(message);
 					}
 				}
 
-				set_block_index(element_index);
-				update_field();
-				global_editor_facade->navigate_to_block(block, m_address ? tag_field_get_block_index(m_field->field, m_address) : NONE);
+				if (element_index != NONE)
+				{
+					set_block_index(element_index);
+					update_field();
+					global_editor_facade->navigate_to_block(block, get_block_index());
+				}
 			}
 		}
 
@@ -306,8 +345,9 @@ public:
 	{
 		CDCHandle dc((HDC)wParam);
 		LRESULT result = ::DefWindowProc(*this, uMsg, wParam, lParam);
+		COLORREF color = parent_view()->can_display_field_data(m_field->field, m_address) ? dc.GetTextColor() : RGB(128, 128, 128);
 
-		dc.SetTextColor(parent_view()->can_display_field_data(m_field->field, m_address) ? dc.GetTextColor() : RGB(128, 128, 128));
+		dc.SetTextColor(color);
 		dc.SetBkMode(TRANSPARENT);
 
 		return result;
@@ -317,8 +357,9 @@ public:
 	{
 		CDCHandle dc((HDC)wParam);
 		LRESULT result = ::DefWindowProc(*this, uMsg, wParam, lParam);
+		COLORREF color = parent_view()->can_display_field_data(m_field->field, m_address) ? dc.GetTextColor() : RGB(128, 128, 128);
 
-		dc.SetTextColor(parent_view()->can_display_field_data(m_field->field, m_address) ? dc.GetTextColor() : RGB(128, 128, 128));
+		dc.SetTextColor(color);
 		dc.SetBkMode(TRANSPARENT);
 
 		if (::GetDlgCtrlID((HWND)lParam) == IDC_BLOCK_INDEX_EDIT && m_error)
@@ -335,7 +376,7 @@ public:
 
 		if (wParam == IDC_BLOCK_INDEX)
 		{
-			((MEASUREITEMSTRUCT *)lParam)->itemHeight -= GetSystemMetrics(SM_CYSIZEFRAME);
+			MEASUREITEMSTRUCT *measure_item = (MEASUREITEMSTRUCT *)lParam;
 		}
 
 		return TRUE;
@@ -364,12 +405,8 @@ public:
 				}
 
 				{
-					CBrush brush;
-					CPen pen;
-
-					brush.CreateSolidBrush(dc.GetBkColor());
-					pen.CreatePen(PS_SOLID, 1, dc.GetBkColor());
-
+					CBrush brush(::CreateSolidBrush(dc.GetBkColor()));
+					CPen pen(::CreatePen(PS_SOLID, 1, dc.GetBkColor()));
 					HBRUSH old_brush = dc.SelectBrush(brush);
 					HPEN old_pen = dc.SelectPen(pen);
 
@@ -378,7 +415,7 @@ public:
 					dc.SelectPen(old_pen);
 				}
 
-				dc.DrawText(element_index == NONE ? "NONE" : (char const *)m_names.at(element_index), -1, &draw_item->rcItem, DT_SINGLELINE);
+				dc.DrawText(element_index == NONE ? CString("NONE") : m_names.at(element_index), -1, &draw_item->rcItem, DT_SINGLELINE);
 
 				if (draw_item->itemState & ODS_FOCUS)
 				{
@@ -396,6 +433,7 @@ public:
 	/* Chooses the first name that is not before the characters typed. */
 	LRESULT OnChar(int idCtrl, NMHDR *pnmh, BOOL &bHandled)
 	{
+		NMCHAR *nmchar = (NMCHAR *)pnmh;
 		unsigned long time = system_milliseconds();
 
 		if (!m_search_text.IsEmpty() && time - m_last_key_time >= k_search_timeout_milliseconds)
@@ -404,16 +442,16 @@ public:
 		}
 
 		m_last_key_time = time;
-		m_search_text.AppendChar((char)((NMCHAR *)pnmh)->ch);
+		m_search_text.AppendChar((wchar_t)nmchar->ch);
 
 		if (!m_sorted_indices.empty())
 		{
 			std::vector<long>::const_iterator iter = std::lower_bound(m_sorted_indices.begin(), m_sorted_indices.end(), m_search_text, s_block_element_name_less(m_names));
 
-			std::vector<long>::const_iterator pinned = PIN(iter, m_sorted_indices.begin(), m_sorted_indices.end() - 1);
-			set_block_index(*pinned);
+			iter = PIN(iter, m_sorted_indices.begin(), m_sorted_indices.end() - 1);
+			set_block_index(*iter);
 			update_field();
-			m_block_box.SetCurSel(*pinned + 1);
+			m_block_box.SetCurSel(*iter + 1);
 			m_block_box.Invalidate(FALSE);
 		}
 
@@ -434,6 +472,11 @@ public:
 	}
 
 protected:
+	long get_block_index()
+	{
+		return m_address ? tag_field_get_block_index(m_field->field, m_address) : NONE;
+	}
+
 	void set_block_index(long block_index)
 	{
 		tag_field_set_block_index(m_field->field, &m_block_index, block_index);
@@ -452,14 +495,7 @@ protected:
 	{
 		m_sorted_indices.resize(m_names.size());
 
-		unsigned long index_count = m_sorted_indices.size();
-		std::vector<long>::iterator iter = m_sorted_indices.begin();
-
-		for (unsigned long index = 0; index != index_count; iter++, index++)
-		{
-			*iter = index;
-		}
-
+		std::copy(make_counting_iterator<unsigned long>(0), make_counting_iterator<unsigned long>(m_sorted_indices.size()), m_sorted_indices.begin());
 		std::sort(m_sorted_indices.begin(), m_sorted_indices.end(), s_block_element_name_less(m_names));
 	}
 
@@ -487,17 +523,16 @@ public:
 		if (m_address)
 		{
 			long tag_index = parent_view()->get_tag_index();
-			long offset = -m_field->parent_element_offset();
-			tag_block *block = tag_block_index_resolve(tag_index, m_field->field, m_address, (byte *)m_address + offset);
+			tag_block *block = tag_block_index_resolve(tag_index, m_field->field, m_address, offset_pointer((void const *)m_address, -m_field->parent_element_offset()));
 			long element_count = block ? block->count : 0;
 
 			m_names.resize(element_count);
 
 			for (long element_index = 0; element_index < element_count; element_index++)
 			{
-				char name_storage[256];
+				wchar_t name_storage[256];
 
-				format_block_element_name(tag_index, block, element_index, name_storage, sizeof(name_storage));
+				format_block_element_name(tag_index, block, element_index, name_storage, NUMBEROF(name_storage));
 				m_block_box.AddString(NULL);
 				m_names.at(element_index) = name_storage;
 			}
@@ -505,7 +540,7 @@ public:
 
 		sort_names();
 		m_block_box.SetCurSel(get_index_for_combo_box());
-		::EnumChildWindows(m_hWnd, EnumChildProc, is_field_writable(m_field, m_address));
+		::EnumChildWindows(*this, EnumChildProc, is_field_writable(m_field, m_address));
 	}
 };
 

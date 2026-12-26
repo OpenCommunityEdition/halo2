@@ -6,9 +6,11 @@
 #endif
 #include "main/level_definitions.h"
 
-#ifdef TAG_BUILD
-
 /* ---------- constants */
+
+#define THIS_FILE "..\\main\\level_definitions.cpp"
+
+#ifdef TAG_BUILD
 
 enum
 {
@@ -124,22 +126,44 @@ GLOBAL_TAG_BLOCK(runtime_levels_definition_block, 1, sizeof(struct s_runtime_lev
 
 /* ---------- public code */
 
-wchar_t const *campaign_ui_level_definition_get_name(s_campaign_ui_level_definition const *definition)
+wchar_t const *campaign_ui_level_definition_get_name(s_campaign_ui_level_definition const *level_definition)
 {
-	return definition->name[get_current_language()];
+	match_assert(THIS_FILE, 258, level_definition);
+
+	return level_definition->name[get_current_language()];
 }
 
-wchar_t const *campaign_ui_level_definition_get_description(s_campaign_ui_level_definition const *definition)
+wchar_t const *campaign_ui_level_definition_get_description(s_campaign_ui_level_definition const *level_definition)
 {
-	return definition->description[get_current_language()];
+	match_assert(THIS_FILE, 265, level_definition);
+
+	return level_definition->description[get_current_language()];
 }
 
-wchar_t const *multiplayer_ui_level_definition_get_name(s_multiplayer_ui_level_definition const *definition)
+wchar_t const *multiplayer_ui_level_definition_get_name(s_multiplayer_ui_level_definition const *level_definition)
 {
-	return definition->name[get_current_language()];
+	match_assert(THIS_FILE, 272, level_definition);
+
+	return level_definition->name[get_current_language()];
 }
 
-wchar_t const *multiplayer_ui_level_definition_get_description(s_multiplayer_ui_level_definition const *definition)
+wchar_t const *multiplayer_ui_level_definition_get_description(s_multiplayer_ui_level_definition const *level_definition)
 {
-	return definition->description[get_current_language()];
+	match_assert(THIS_FILE, 279, level_definition);
+
+	return level_definition->description[get_current_language()];
+}
+
+wchar_t const *multiplayer_map_level_definition_get_name(s_multiplayer_map_level_definition const *level_definition)
+{
+	match_assert(THIS_FILE, 286, level_definition);
+
+	return level_definition->name[get_current_language()];
+}
+
+wchar_t const *multiplayer_map_level_definition_get_description(s_multiplayer_map_level_definition const *level_definition)
+{
+	match_assert(THIS_FILE, 293, level_definition);
+
+	return level_definition->description[get_current_language()];
 }

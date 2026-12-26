@@ -42,16 +42,14 @@ public:
 		real pitch = PIN(angles->pitch, -(0.5f * _pi), (0.5f * _pi));
 		real yaw = PIN(angles->yaw, -_pi, _pi);
 
-		pitch *= 127.0f;
-		m_pitch = (char)(pitch / (0.5f * _pi));
-		yaw *= 127.0f;
-		m_yaw = (char)(yaw / _pi);
+		m_pitch = (char)(pitch * 127.0f / (0.5f * _pi));
+		m_yaw = (char)(yaw * 127.0f / _pi);
 	}
 
 	void get(real_euler_angles2d *angles) const
 	{
-		real pitch = m_pitch * ((0.5f * _pi) / 127.0f);
-		real yaw = m_yaw * (_pi / 127.0f);
+		real pitch = m_pitch * (0.5f * _pi) / 127.0f;
+		real yaw = m_yaw * _pi / 127.0f;
 
 		angles->pitch = PIN(pitch, -(0.5f * _pi), (0.5f * _pi));
 		angles->yaw = PIN(yaw, -_pi, _pi);
@@ -91,17 +89,15 @@ public:
 		else
 		{
 			int exponent;
-			real scale = frexp(maximum, &exponent) / maximum * 256.0f;
+			real scale = frexp(maximum, &exponent) * 256.0f / maximum;
 
-			m_value = (((((exponent - 128) << 8 | (long)(scale * color->red)) << 8) | (long)(scale * color->green)) << 8) | (long)(scale * color->blue);
+			m_value = ((exponent + 128) << 24) | ((long)(color->red * scale) << 16) | ((long)(color->green * scale) << 8) | (long)(color->blue * scale);
 		}
 	}
 
 	void get(real_rgb_radiance *color)
 	{
-		long exponent = m_value >> 24;
-
-		if (exponent == 0)
+		if ((m_value >> 24) == 0)
 		{
 			color->red = 0.0f;
 			color->green = 0.0f;
@@ -109,11 +105,11 @@ public:
 		}
 		else
 		{
-			double scale = ldexp(1.0f / 256.0f, exponent - 128);
+			real scale = ldexp(1.0f / 256.0f, (int)(m_value >> 24) - 128);
 
-			color->red = (((m_value >> 16) & 0xff) + 0.5f) * scale;
-			color->green = (((m_value >> 8) & 0xff) + 0.5f) * scale;
-			color->blue = ((m_value & 0xff) + 0.5f) * scale;
+			color->red = ((long)((m_value >> 16) & 0xff) + 0.5f) * scale;
+			color->green = ((long)((m_value >> 8) & 0xff) + 0.5f) * scale;
+			color->blue = ((long)(m_value & 0xff) + 0.5f) * scale;
 		}
 	}
 
@@ -135,6 +131,12 @@ struct s_found_photon
 {
 	s_found_photon()
 	{
+	}
+
+	s_found_photon(s_photon *photon, real distance_squared)
+	{
+		this->photon = photon;
+		this->distance_squared = distance_squared;
 	}
 
 	s_photon *photon;
@@ -166,6 +168,7 @@ public:
 
 	/* sets the bits of the lights that have photons near the point */
 	void find_lights_near_point(real radius, real_point3d const *point, unsigned long *light_bitvector);
+	long count_photons_near_point(real radius, real_point3d const *point, unsigned long *light_bitvector);
 
 	real_rectangle3d const *get_bounds() const
 	{
@@ -181,6 +184,7 @@ private:
 	long collect_photons(real radius, long maximum_search_count, long maximum_photon_count, long cluster_index, real_point3d const *position, real_vector3d const *normal);
 	void find_photons_non_recursive(long photon_index, long *found_count);
 	void find_lights_non_recursive(long photon_index, long *found_count);
+	void validate_segment(long index, long *photon_count);
 
 	c_photon_array m_photon_map;
 	long m_photon_count;

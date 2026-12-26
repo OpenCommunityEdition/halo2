@@ -98,7 +98,7 @@ public:
 #ifdef TAG_BUILD
 	string_id get_name() const
 	{
-		return m_name;
+		return m_permutation_name;
 	}
 #endif
 
@@ -178,12 +178,12 @@ public:
 
 #ifdef TAG_BUILD
 	static bool postprocess(long tag_index, void *element, bool for_editing);
-	static char *format(long tag_index, tag_block *block, long element_index, char *string, long string_size);
+	static wchar_t *format(long tag_index, tag_block *block, long element_index, wchar_t *string, long string_size);
 	static void construct(void *element);
 #endif
 
 private:
-	string_id m_name;
+	string_id m_permutation_name;
 	byte m_shader_index;
 	byte m_pad5[3];
 	byte m_flags;
@@ -244,7 +244,7 @@ public:
 #endif
 
 #ifdef TAG_BUILD
-	static char *format(long tag_index, tag_block *block, long element_index, char *string, long string_size);
+	static wchar_t *format(long tag_index, tag_block *block, long element_index, wchar_t *string, long string_size);
 	static void construct(void *element);
 #endif
 
@@ -293,7 +293,7 @@ public:
 		m_index_count = index_count;
 	}
 
-	static char *format(long tag_index, tag_block *block, long element_index, char *string, long string_size);
+	static wchar_t *format(long tag_index, tag_block *block, long element_index, wchar_t *string, long string_size);
 #endif
 
 private:
@@ -324,6 +324,13 @@ public:
 	{
 		return (c_decorator_set_definition const *)tag_get(DECORATOR_SET_DEFINITION_TAG, tag_index);
 	}
+
+#ifdef TAG_BUILD
+	static c_decorator_set_definition *get_writable(long tag_index)
+	{
+		return (c_decorator_set_definition *)tag_get(DECORATOR_SET_DEFINITION_TAG, tag_index);
+	}
+#endif
 
 	long get_class_count() const
 	{
@@ -416,6 +423,10 @@ public:
 	long add_model(string_id name);
 	void delete_model(long model_index);
 
+	/* the names of these two are ours */
+	void create_index_buffer();
+	void delete_index_buffer();
+
 	static bool postprocess(long tag_index, bool for_editing);
 	static void delete_element(tag_block *block, long element_index);
 	static bool convert_from_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements,
@@ -449,6 +460,7 @@ private:
 	geometry_block_info m_geometry_block_info;
 #ifdef TAG_BUILD
 	triangle_buffer m_triangle_buffer;
+	long m_index_buffer; /* a Direct3D index buffer, NONE = none; the name is ours */
 #endif
 };
 
@@ -518,19 +530,19 @@ inline unsigned long compress_light_vector(real i, real j, real k)
 		((unsigned long)real_to_long_floor((k + 1.0f) * 0.5f * DECORATOR_LIGHT_VECTOR_K_STEPS) << 22);
 }
 
-inline real_vector3d decompress_light_vector(unsigned long compressed_light_vector)
+inline real_vector3d decompress_light_vector(unsigned long compressed_result)
 {
-	real_vector3d light_vector;
+	real_vector3d result;
 
-	light_vector.i = (real)(compressed_light_vector & 0x7ff) / DECORATOR_LIGHT_VECTOR_IJ_STEPS;
-	light_vector.j = (real)((compressed_light_vector >> 11) & 0x7ff) / DECORATOR_LIGHT_VECTOR_IJ_STEPS;
-	light_vector.k = (real)((compressed_light_vector >> 22) & 0x3ff) / DECORATOR_LIGHT_VECTOR_K_STEPS;
+	result.i = (real)(compressed_result & 0x7ff) / DECORATOR_LIGHT_VECTOR_IJ_STEPS;
+	result.j = (real)((compressed_result >> 11) & 0x7ff) / DECORATOR_LIGHT_VECTOR_IJ_STEPS;
+	result.k = (real)((compressed_result >> 22) & 0x3ff) / DECORATOR_LIGHT_VECTOR_K_STEPS;
 
-	light_vector.i = light_vector.i * 2.0f - 1.0f;
-	light_vector.j = light_vector.j * 2.0f - 1.0f;
-	light_vector.k = light_vector.k * 2.0f - 1.0f;
+	result.i = result.i * 2.0f - 1.0f;
+	result.j = result.j * 2.0f - 1.0f;
+	result.k = result.k * 2.0f - 1.0f;
 
-	return light_vector;
+	return result;
 }
 
 #endif // __DECORATOR_DEFINITIONS_H__

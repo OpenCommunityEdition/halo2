@@ -8,13 +8,6 @@
 #include <winsock2.h>
 #include <ws2tcpip.h>
 
-/* The Platform SDK of Visual C++ 7.0 does not have these names yet, which the headers of MFC 7.1 use. */
-#ifndef GetAddrInfo
-typedef struct addrinfo ADDRINFOT;
-#define GetAddrInfo getaddrinfo
-#define FreeAddrInfo freeaddrinfo
-#endif
-
 #include <afxsock.h>
 
 #include "guerilla/resource.h"

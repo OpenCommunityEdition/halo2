@@ -92,9 +92,9 @@ void render_section_visibility_compute(void)
 			}
 			else if (TEST_BIT(render_visible_section->flags, _render_visible_section_has_region_cluster_memory_bit))
 			{
-				c_bit_vector_iterator iterator;
 				long region_cluster_index;
 				unsigned long *region_cluster_bitvector = render_visible_geometry_region_cluster_bitvector_get_private(section_index);
+				c_bit_vector_iterator iterator;
 
 				iterator.begin(region_cluster_bitvector, MAXIMUM_CLUSTERS_PER_VISIBILITY_REGION);
 
@@ -118,10 +118,8 @@ void render_section_visibility_compute(void)
 
 static void render_section_visibility_debug_draw_subparts(long array_index)
 {
-	real_matrix4x3 temp;
 	s_render_visible_section *render_visible_section = render_visible_geometry_get_section((short)array_index);
 	geometry_section *geometry_section = render_visible_geometry_get_geometry_section((short)array_index, TEST_BIT(render_visible_section->flags, _render_visible_section_instanced_geometry_bit), false);
-	match_assert(THIS_FILE, 149, geometry_section);
 	geometry_compression_info *geometry_compression = NULL;
 
 	if (render_visible_section->geometry_index != NONE)
@@ -131,7 +129,10 @@ static void render_section_visibility_debug_draw_subparts(long array_index)
 		geometry_compression = TAG_BLOCK_GET_ELEMENT(&render_model->compression_info, 0, geometry_compression_info);
 	}
 
+	real_matrix4x3 temp;
+
 	match_assert(THIS_FILE, 147, render_visible_section->subpart_visible_bitvector);
+	match_assert(THIS_FILE, 149, geometry_section);
 
 	for (long subpart_index = 0; subpart_index < geometry_section->subparts.count; subpart_index++)
 	{
@@ -211,20 +212,22 @@ geometry_section_info *render_visible_geometry_get_geometry_section_info(short a
 	}
 	else
 	{
-		structure_bsp *structure_bsp = global_structure_bsp_get();
+		structure_bsp *structure = global_structure_bsp_get();
 
 		if (!instanced_geometry)
 		{
-			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, render_visible_section->section_index, structure_cluster);
+			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 229, structure)->clusters, render_visible_section->section_index, structure_cluster);
 
 			result = &cluster->section_info;
 		}
 		else
 		{
-			structure_instanced_geometry_instance *instance = TAG_BLOCK_GET_ELEMENT(&structure_bsp->instanced_geometry_instances, render_visible_section->lightmap_instance_index, structure_instanced_geometry_instance);
-			structure_instanced_geometry_definition *definition = TAG_BLOCK_GET_ELEMENT(&structure_bsp->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition);
+			structure_instanced_geometry_instance *local_instance = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_instances, render_visible_section->lightmap_instance_index, structure_instanced_geometry_instance);
+			match_assert(THIS_FILE, 236, local_instance);
+			structure_instanced_geometry_definition *instance_definition = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, local_instance->definition_block_index, structure_instanced_geometry_definition);
+			match_assert(THIS_FILE, 239, instance_definition);
 
-			result = &definition->section_info;
+			result = &instance_definition->section_info;
 		}
 	}
 
@@ -250,11 +253,11 @@ geometry_section *render_visible_geometry_get_geometry_section(short array_index
 	}
 	else
 	{
-		structure_bsp *structure_bsp = global_structure_bsp_get();
+		structure_bsp *structure = global_structure_bsp_get();
 
 		if (!instanced_geometry)
 		{
-			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, render_visible_section->section_index, structure_cluster);
+			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 273, structure)->clusters, render_visible_section->section_index, structure_cluster);
 
 			if (!load || geometry_cache_block_load(&cluster->block_info))
 			{
@@ -265,12 +268,14 @@ geometry_section *render_visible_geometry_get_geometry_section(short array_index
 		}
 		else
 		{
-			structure_instanced_geometry_instance *instance = TAG_BLOCK_GET_ELEMENT(&structure_bsp->instanced_geometry_instances, render_visible_section->lightmap_instance_index, structure_instanced_geometry_instance);
-			structure_instanced_geometry_definition *definition = TAG_BLOCK_GET_ELEMENT(&structure_bsp->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition);
+			structure_instanced_geometry_instance *local_instance = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_instances, render_visible_section->lightmap_instance_index, structure_instanced_geometry_instance);
+			match_assert(THIS_FILE, 284, local_instance);
+			structure_instanced_geometry_definition *instance_definition = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, local_instance->definition_block_index, structure_instanced_geometry_definition);
+			match_assert(THIS_FILE, 287, instance_definition);
 
-			if (!load || geometry_cache_block_load(&definition->block_info))
+			if (!load || geometry_cache_block_load(&instance_definition->block_info))
 			{
-				structure_cluster_data *render_data = TAG_BLOCK_GET_ELEMENT(&definition->render_data, 0, structure_cluster_data);
+				structure_cluster_data *render_data = TAG_BLOCK_GET_ELEMENT(&instance_definition->render_data, 0, structure_cluster_data);
 
 				geometry_section = &render_data->section;
 			}
@@ -290,9 +295,16 @@ void render_section_visibility_create_section_render_primitives(e_collection_typ
 	for (long array_index = section_start_index; array_index < section_count; array_index++)
 	{
 		s_render_visible_section *render_visible_section = render_visible_geometry_get_section((short)array_index);
+		render_model_definition *render_model = NULL;
+		bool draw_as_third_person = false;
 
-#ifdef _XBOX
-		if (TEST_BIT(render_visible_section->flags, _render_visible_section_first_person_bit))
+		if (render_visible_section->geometry_index != NONE)
+		{
+			render_model = (render_model_definition *)tag_get(RENDER_MODEL_DEFINITION_TAG, render_visible_section->geometry_index);
+			draw_as_third_person = TEST_BIT(render_model->flags, _render_model_force_third_person_bit);
+		}
+
+		if (TEST_BIT(render_visible_section->flags, _render_visible_section_first_person_bit) && !draw_as_third_person)
 		{
 			if (collection_type == _visibility_collection_type_camera)
 			{
@@ -303,9 +315,7 @@ void render_section_visibility_create_section_render_primitives(e_collection_typ
 				c_first_person_model_renderer::add_lit_section(render_visible_section);
 			}
 		}
-		else
-#endif
-		if (TEST_MASK(render_visible_section->flags, section_flags)
+		else if (TEST_MASK(render_visible_section->flags, section_flags)
 			&& render_visible_section->model_group_index == model_group_index
 			&& TEST_BIT(render_visible_section->flags, _render_visible_section_visible_bit)
 			&& render_visible_section->alpha > 0)
@@ -325,7 +335,7 @@ void render_section_visibility_create_section_render_primitives(e_collection_typ
 					{
 						char text[256];
 
-						sprintf(text, "created prim for array_index %d, model %d, sec %d, part %d", array_index, render_visible_section->geometry_index, render_visible_section->section_index, part_index);
+						sprintf_s(text, sizeof(text), "created prim for array_index %d, model %d, sec %d, part %d", array_index, render_visible_section->geometry_index, render_visible_section->section_index, part_index);
 						display_debug_string(text);
 					}
 
@@ -433,20 +443,20 @@ static void render_section_visibility_compute_section_subparts_frustums(short ar
 
 		hkInplaceArray<hkShapeKey, 1024> hits;
 		hkInplaceArray<hkShapeKey, 1024> partial_hits;
-		hkInplaceArray<hkShapeKey, 2048> all_hits;
-		hkInplaceArray<hkShapeKey, 2048> all_partial_hits;
-		hkMoppPlanesQueryInput query_input;
+		hkInplaceArray<hkShapeKey, 2048> subpart_hits;
+		hkInplaceArray<hkShapeKey, 2048> subpart_partial_hits;
+		hkMoppPlanesQueryInput in;
 
-		query_input.m_numPlanes = k_visibility_frustum_plane_count;
+		in.m_numPlanes = k_visibility_frustum_plane_count;
 
 		hkVector4 planes[k_visibility_frustum_plane_count];
 
-		query_input.m_planes = planes;
+		in.m_planes = planes;
 
 		hits.clear();
 		partial_hits.clear();
-		all_hits.clear();
-		all_partial_hits.clear();
+		subpart_hits.clear();
+		subpart_partial_hits.clear();
 
 		for (long projection_index = 0; projection_index < region->projection_count; projection_index++)
 		{
@@ -470,11 +480,11 @@ static void render_section_visibility_compute_section_subparts_frustums(short ar
 
 				if (!optimized)
 				{
-					hkMoppUsingFloatAabbVirtualMachine_queryPlanes(code, query_input, &partial_hits, &hits);
+					hkMoppUsingFloatAabbVirtualMachine_queryPlanes(code, in, &partial_hits, &hits);
 				}
 				else
 				{
-					hkMoppUsingFloatAabbVirtualMachine_queryPlanesOptimized(code, query_input, &partial_hits, &hits);
+					hkMoppUsingFloatAabbVirtualMachine_queryPlanesOptimized(code, in, &partial_hits, &hits);
 				}
 
 				profile_exit(havok_visibility_frustum_section);
@@ -492,17 +502,18 @@ static void render_section_visibility_compute_section_subparts_frustums(short ar
 	}
 	else
 	{
-		real_matrix4x3 matrices[MAXIMUM_NODES_PER_MODEL];
 		render_model_definition *render_model = (render_model_definition *)tag_get(RENDER_MODEL_DEFINITION_TAG, render_visible_section->geometry_index);
 		match_assert(THIS_FILE, 586, render_model);
 		unsigned long *subpart_visibility_bitvector = render_visible_section->subpart_visible_bitvector;
 		long object_index = render_visible_section->extern_info->context;
+		real_matrix4x3 model_space_matrices[MAXIMUM_NODES_PER_MODEL];
+		real_matrix4x3 *node_matrices;
 		long node_count;
 
 		match_assert(THIS_FILE, 595, subpart_visibility_bitvector);
 		match_assert(THIS_FILE, 596, object_index != NONE);
 
-		real_matrix4x3 *node_matrices = object_get_node_matrices(object_index, &node_count);
+		node_matrices = object_get_node_matrices(object_index, &node_count);
 
 		match_assert(THIS_FILE, 599, node_count==render_model->nodes.count);
 
@@ -510,7 +521,7 @@ static void render_section_visibility_compute_section_subparts_frustums(short ar
 		{
 			render_model_node *node = TAG_BLOCK_GET_ELEMENT(&render_model->nodes, node_index, render_model_node);
 
-			matrix4x3_multiply(&node_matrices[node_index], &node->default_inverse_matrix, &matrices[node_index]);
+			matrix4x3_multiply(&node_matrices[node_index], &node->default_inverse_matrix, &model_space_matrices[node_index]);
 		}
 
 		for (long subpart_index = 0; subpart_index < geometry_section->subparts.count; subpart_index++)
@@ -519,13 +530,16 @@ static void render_section_visibility_compute_section_subparts_frustums(short ar
 			{
 				geometry_subpart *subpart = TAG_BLOCK_GET_ELEMENT(&geometry_section->subparts, subpart_index, geometry_subpart);
 				geometry_visibility *visibility = TAG_BLOCK_GET_ELEMENT(&geometry_section->visibility_bounds, subpart->visibility_bounds_index, geometry_visibility);
-				real_point3d center;
 				bool fully_contained = false;
+				bool visible;
+				real_point3d center;
 
 				match_assert(THIS_FILE, 621, visibility->node_index>=0 && visibility->node_index<node_count);
-				matrix4x3_transform_point(&matrices[visibility->node_index], &visibility->position, &center);
+				matrix4x3_transform_point(&model_space_matrices[visibility->node_index], &visibility->position, &center);
 
-				if (visibility_region_test_sphere(region, region_cluster_index, &center, visibility->radius, &fully_contained))
+				visible = visibility_region_test_sphere(region, region_cluster_index, &center, visibility->radius, &fully_contained);
+
+				if (visible)
 				{
 					SET_BIT(render_visible_section->flags, _render_visible_section_visible_bit, true);
 					BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 629, subpart_visibility_bitvector), subpart_index, true);
@@ -539,7 +553,7 @@ static void render_section_visibility_compute_section_subparts_sphere(short arra
 {
 	s_render_visible_section *render_visible_section = render_visible_geometry_get_section(array_index);
 	geometry_section *geometry_section = render_visible_geometry_get_geometry_section(array_index, TEST_BIT(render_visible_section->flags, _render_visible_section_instanced_geometry_bit), false);
-	real_point3d local_center = *sphere_center;
+	real_point3d sphere_center_local = *sphere_center;
 
 	if (geometry_section)
 	{
@@ -581,6 +595,7 @@ static void render_section_visibility_compute_section_subparts_sphere(short arra
 
 			match_assert(THIS_FILE, 688, subpart_visibility_bitvector);
 
+			real_matrix4x3 temp;
 			long last_node_index = NONE;
 
 			for (long subpart_index = 0; subpart_index < geometry_section->subparts.count; subpart_index++)
@@ -614,16 +629,15 @@ static void render_section_visibility_compute_section_subparts_sphere(short arra
 									render_model_definition *render_model = (render_model_definition *)tag_get(RENDER_MODEL_DEFINITION_TAG, render_visible_section->geometry_index);
 									render_model_node *node = TAG_BLOCK_GET_ELEMENT(&render_model->nodes, visibility->node_index, render_model_node);
 									real_matrix4x3 *inverse_matrix = &node->default_inverse_matrix;
-									real_matrix4x3 matrix;
 
-									matrix4x3_multiply(&node_matrices[visibility->node_index], inverse_matrix, &matrix);
-									matrix4x3_inverse_transform_point(&matrix, sphere_center, &local_center);
+									matrix4x3_multiply(&node_matrices[visibility->node_index], inverse_matrix, &temp);
+									matrix4x3_inverse_transform_point(&temp, sphere_center, &sphere_center_local);
 									last_node_index = visibility->node_index;
 								}
 							}
 						}
 
-						visible = point_in_sphere(&center, &local_center, visibility->radius + sphere_radius);
+						visible = point_in_sphere(&center, &sphere_center_local, visibility->radius + sphere_radius);
 					}
 
 					if (visible)
@@ -641,8 +655,6 @@ static void convert_subpart_keys_to_subparts(long array_index, bool optimized, h
 {
 	s_render_visible_section *render_visible_section = render_visible_geometry_get_section((short)array_index);
 	geometry_section *geometry_section = render_visible_geometry_get_geometry_section((short)array_index, TEST_BIT(render_visible_section->flags, _render_visible_section_instanced_geometry_bit), false);
-	match_assert(THIS_FILE, 776, geometry_section);
-	match_assert(THIS_FILE, 768, geometry_section);
 	unsigned long *subpart_visibility_bitvector = render_visible_section->subpart_visible_bitvector;
 
 	match_assert(THIS_FILE, 758, subpart_visibility_bitvector);
@@ -658,6 +670,7 @@ static void convert_subpart_keys_to_subparts(long array_index, bool optimized, h
 		{
 			word subpart_index = (word)hits[key_count];
 
+			match_assert(THIS_FILE, 768, geometry_section);
 			match_assert(THIS_FILE, 769, subpart_index>=0 && subpart_index<geometry_section->subparts.count);
 
 			BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 771, subpart_visibility_bitvector), subpart_index, true);
@@ -666,11 +679,12 @@ static void convert_subpart_keys_to_subparts(long array_index, bool optimized, h
 		{
 			/* a pair of keys is a range */
 			match_assert(THIS_FILE, 775, key_count+1<hits.getSize());
+			match_assert(THIS_FILE, 776, geometry_section);
 			match_assert(THIS_FILE, 777, hits[key_count]>=0 && hits[key_count]<geometry_section->subparts.count);
 			match_assert(THIS_FILE, 778, hits[key_count+1]>=0 && hits[key_count+1]<geometry_section->subparts.count);
 
-			word start_index = *geometry_section_get_mopp_subpart_reorder_element(geometry_section, (short)hits[key_count]);
-			word end_index = *geometry_section_get_mopp_subpart_reorder_element(geometry_section, (short)hits[key_count + 1]);
+			word start_index = *match_pointer(THIS_FILE, 780, geometry_section_get_mopp_subpart_reorder_element(geometry_section, hits[key_count]));
+			word end_index = *match_pointer(THIS_FILE, 781, geometry_section_get_mopp_subpart_reorder_element(geometry_section, hits[key_count+1]));
 
 			match_assert(THIS_FILE, 783, start_index<=end_index);
 
@@ -701,7 +715,6 @@ static void convert_part_keys_to_subparts(long array_index, bool optimized, hkAr
 {
 	s_render_visible_section *render_visible_section = render_visible_geometry_get_section((short)array_index);
 	geometry_section *geometry_section = render_visible_geometry_get_geometry_section((short)array_index, TEST_BIT(render_visible_section->flags, _render_visible_section_instanced_geometry_bit), false);
-	match_assert(THIS_FILE, 840, geometry_section);
 	unsigned long *subpart_visibility_bitvector = render_visible_section->subpart_visible_bitvector;
 
 	match_assert(THIS_FILE, 817, subpart_visibility_bitvector);
@@ -717,6 +730,7 @@ static void convert_part_keys_to_subparts(long array_index, bool optimized, hkAr
 		{
 			word part_index = (word)hits[key_count];
 			geometry_part *part = TAG_BLOCK_GET_ELEMENT(&geometry_section->parts, part_index, geometry_part);
+			match_assert(THIS_FILE, 829, part);
 
 			for (long subpart_index = part->first_subpart_index; subpart_index < part->first_subpart_index + part->subpart_count; subpart_index++)
 			{
@@ -729,9 +743,10 @@ static void convert_part_keys_to_subparts(long array_index, bool optimized, hkAr
 		{
 			/* a pair of keys is a range */
 			match_assert(THIS_FILE, 838, key_count+1<hits.getSize());
+			match_assert(THIS_FILE, 840, geometry_section);
 
-			word start_index = *geometry_section_get_mopp_part_reorder_element(geometry_section, (short)hits[key_count]);
-			word end_index = *geometry_section_get_mopp_part_reorder_element(geometry_section, (short)hits[key_count + 1]);
+			word start_index = *match_pointer(THIS_FILE, 841, geometry_section_get_mopp_part_reorder_element(geometry_section, hits[key_count]));
+			word end_index = *match_pointer(THIS_FILE, 842, geometry_section_get_mopp_part_reorder_element(geometry_section, hits[key_count+1]));
 
 			match_assert(THIS_FILE, 844, start_index<=end_index);
 
@@ -777,11 +792,11 @@ inline bool render_visible_geometry_get_geometry_section_part_info(short array_i
 	if (geometry_section)
 	{
 		geometry_part *part = TAG_BLOCK_GET_ELEMENT(&geometry_section->parts, part_index, geometry_part);
-		match_assert(THIS_FILE, 896, part);
 		geometry_material *material = NULL;
 
 		valid = true;
 		part_info->zsort_offset = 0.0f;
+		match_assert(THIS_FILE, 896, part);
 		part_info->lod_mipmap_magic_number = part->lod_mipmap_magic_number > 0.0f ? part->lod_mipmap_magic_number : 1.0f;
 
 		if (render_visible_section->geometry_index != NONE)
@@ -802,6 +817,7 @@ inline bool render_visible_geometry_get_geometry_section_part_info(short array_i
 			valid = breakable_surface_extant(instance_index, breakable_surface_index);
 		}
 
+		match_assert(THIS_FILE, 916, material);
 		part_info->shader_index = material->shader.index;
 		part_info->sort_plane_valid = false;
 

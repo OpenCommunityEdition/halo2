@@ -14,6 +14,7 @@
 #include "rasterizer/rasterizer_memory.h"
 #include "rasterizer/rasterizer_vertex_buffers.h"
 #include "rasterizer/rasterizer_vertex_definitions.h"
+#include "rasterizer/dx9/rasterizer_dx9.h"
 #include "render/render_debug.h"
 #include "render/render_prt.h"
 #include "scenario/scenario.h"
@@ -21,11 +22,7 @@
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 
-#include "cseries/system_headers.h"
 
-#ifndef _XBOX
-#include "rasterizer/dx8/rasterizer_dx8.h"
-#endif
 
 /* ---------- constants */
 
@@ -45,13 +42,9 @@ enum
 
 enum
 {
-	_prt_bump_direction_register = -28,
-	_prt_constants_register = -27,
-#ifdef _XBOX
-	_prt_transforms_register = -26
-#else
-	_prt_transforms_register = 40
-#endif
+	_prt_bump_direction_register = 68,
+	_prt_constants_register,
+	_prt_transforms_register
 };
 
 /* ---------- globals */
@@ -87,20 +80,20 @@ inline real clamp(real value, real minimum, real maximum)
 /* Returns how far along the segment the point is, as a fraction that can be outside of 0 to 1. */
 inline real closest_point_to_segment(real_point3d const &point, real_point3d const &segment_start, real_point3d const &segment_end)
 {
-	real_vector3d to_point;
-	real_vector3d segment;
+	real_vector3d p_to_start;
+	real_vector3d end_to_start;
 	real length;
 	real t;
 
-	vector_from_points3d(&point, &segment_start, &to_point);
-	vector_from_points3d(&segment_end, &segment_start, &segment);
-	length = magnitude3d(&segment);
+	vector_from_points3d(&point, &segment_start, &p_to_start);
+	vector_from_points3d(&segment_end, &segment_start, &end_to_start);
+	length = magnitude3d(&end_to_start);
 	t = 0.0f;
 
 	if (length > k_real_epsilon)
 	{
-		scale_vector3d(&segment, 1.0f / length, &segment);
-		t = dot_product3d(&segment, &to_point) / length;
+		scale_vector3d(&end_to_start, (real)(1.0f / length), &end_to_start);
+		t = dot_product3d(&end_to_start, &p_to_start) / length;
 	}
 
 	return t;
@@ -200,15 +193,15 @@ void c_prt_manager::init_frame(void)
 				if (environment->rotation_speed != 0.0f)
 				{
 					real_matrix3x3 rotation;
-					real rotated_coefficients[k_prt_sh_coefficient_count];
+					real out[k_prt_sh_coefficient_count];
 
 					matrix3x3_from_axis_and_angle(&rotation, &environment->rotation_axis, sinf(environment->rotation_speed), cosf(environment->rotation_speed));
-					sh_rotate(rotated_coefficients, k_prt_sh_order, &rotation, environment->red_coefficients);
-					csmemcpy(environment->red_coefficients, rotated_coefficients, sizeof(rotated_coefficients));
-					sh_rotate(rotated_coefficients, k_prt_sh_order, &rotation, environment->green_coefficients);
-					csmemcpy(environment->green_coefficients, rotated_coefficients, sizeof(rotated_coefficients));
-					sh_rotate(rotated_coefficients, k_prt_sh_order, &rotation, environment->blue_coefficients);
-					csmemcpy(environment->blue_coefficients, rotated_coefficients, sizeof(rotated_coefficients));
+					sh_rotate(out, k_prt_sh_order, &rotation, environment->red_coefficients);
+					csmemcpy(environment->red_coefficients, out, sizeof(out));
+					sh_rotate(out, k_prt_sh_order, &rotation, environment->green_coefficients);
+					csmemcpy(environment->green_coefficients, out, sizeof(out));
+					sh_rotate(out, k_prt_sh_order, &rotation, environment->blue_coefficients);
+					csmemcpy(environment->blue_coefficients, out, sizeof(out));
 				}
 			}
 
@@ -262,32 +255,36 @@ void c_prt_manager::init_frame(void)
 void c_prt_manager::calculate_incident_lighting_new(real_point3d const &position, tag_block const *lighting_environments, real *red, real *green, real *blue, byte order, real_vector3d *bump_direction)
 {
 	structure_lightmap *lightmap = global_structure_lightmap_get();
-	structure_lightmap_group *group = TAG_BLOCK_GET_ELEMENT(&lightmap->groups, 0, structure_lightmap_group);
-	long environment_count = group->lighting_environments.count;
+	structure_lightmap_group *lightmap_group = TAG_BLOCK_GET_ELEMENT(&lightmap->groups, 0, structure_lightmap_group);
+	match_assert(THIS_FILE, 152, lightmap_group);
+	long environment_count = lightmap_group->lighting_environments.count;
 
-	if (group->lighting_environments.count > 0)
+	if (lightmap_group->lighting_environments.count > 0)
 	{
 		if (!m_overide_sampling)
 		{
 			if (environment_count == 1)
 			{
-				structure_lightmap_lighting_environment *environment = TAG_BLOCK_GET_ELEMENT(lighting_environments, 0, structure_lightmap_lighting_environment);
+				structure_lightmap_lighting_environment *env = TAG_BLOCK_GET_ELEMENT(lighting_environments, 0, structure_lightmap_lighting_environment);
+				match_assert(THIS_FILE, 162, env);
+				match_assert(THIS_FILE, 163, order*order < INT_MAX/sizeof(real));
+				match_assert(THIS_FILE, 164, order*order <= _countof(env->red_coefficients));
 
-				csmemcpy(red, environment->red_coefficients, order * order * sizeof(real));
-				csmemcpy(green, environment->green_coefficients, order * order * sizeof(real));
-				csmemcpy(blue, environment->blue_coefficients, order * order * sizeof(real));
-				*bump_direction = environment->bump_direction;
+				csmemcpy(red, env->red_coefficients, order * order * sizeof(real));
+				csmemcpy(green, env->green_coefficients, order * order * sizeof(real));
+				csmemcpy(blue, env->blue_coefficients, order * order * sizeof(real));
+				*bump_direction = env->bump_direction;
 
 				if (m_debug_lightprobes)
 				{
-					render_debug_line(true, &position, &environment->sample_point, global_real_argb_yellow);
+					render_debug_line(true, &position, &env->sample_point, global_real_argb_yellow);
 				}
 			}
 			else
 			{
+				real fraction = 0.0f;
 				structure_lightmap_lighting_environment *closest_probe;
 				structure_lightmap_lighting_environment *opposite_probe;
-				real fraction = 0.0f;
 				real closest_distance = 1048576.0f;
 				long best_index = 0;
 
@@ -318,10 +315,10 @@ void c_prt_manager::calculate_incident_lighting_new(real_point3d const &position
 
 					if (environment_index != best_index)
 					{
-						real_vector3d vector;
-						vector_from_points3d(&environment->sample_point, &position, &vector);
+						real_vector3d second_to_point;
+						vector_from_points3d(&environment->sample_point, &position, &second_to_point);
 
-						if (dot_product3d(&closest_to_point, &vector) <= 0.0f)
+						if (dot_product3d(&closest_to_point, &second_to_point) <= 0.0f)
 						{
 							real distance_squared = distance_squared3d(&environment->sample_point, &position);
 
@@ -375,11 +372,11 @@ void c_prt_manager::calculate_incident_lighting_new(real_point3d const &position
 				{
 					if (opposite_probe)
 					{
-						real_point3d point;
+						real_point3d interpolated_point;
 
-						points_interpolate(&closest_probe->sample_point, &opposite_probe->sample_point, fraction, &point);
+						points_interpolate(&closest_probe->sample_point, &opposite_probe->sample_point, fraction, &interpolated_point);
 						render_debug_line(true, &closest_probe->sample_point, &opposite_probe->sample_point, global_real_argb_white);
-						render_debug_line(true, &position, &point, global_real_argb_yellow);
+						render_debug_line(true, &position, &interpolated_point, global_real_argb_yellow);
 					}
 					else
 					{
@@ -397,12 +394,12 @@ void c_prt_manager::calculate_incident_lighting_new(real_point3d const &position
 	}
 	else
 	{
-		real_vector3d direction;
+		real_vector3d dir;
 
-		direction.i = 0.0f;
-		direction.j = 0.0f;
-		direction.k = -1.0f;
-		sh_eval_directional_light(order, &direction, 0.0f, 1.0f, 0.0f, red, green, blue);
+		dir.i = 0.0f;
+		dir.j = 0.0f;
+		dir.k = -1.0f;
+		sh_eval_directional_light(order, &dir, 0.0f, 1.0f, 0.0f, red, green, blue);
 	}
 }
 
@@ -433,12 +430,12 @@ bool c_prt_manager::precompute_pca_new(real_point3d const &object_position, prt_
 
 		if (!use_lightmaps)
 		{
-			real_vector3d direction;
+			real_vector3d dir;
 
-			direction.i = 0.0f;
-			direction.j = 0.0f;
-			direction.k = -1.0f;
-			sh_eval_directional_light(info->m_sh_order, &direction, 1.0f, 1.0f, 1.0f, red_sh, green_sh, blue_sh);
+			dir.i = 0.0f;
+			dir.j = 0.0f;
+			dir.k = -1.0f;
+			sh_eval_directional_light(info->m_sh_order, &dir, 1.0f, 1.0f, 1.0f, red_sh, green_sh, blue_sh);
 		}
 
 		real *basis_data = TAG_BLOCK_GET_ELEMENT(&info->cluster_basis, 0, real);
@@ -459,24 +456,23 @@ bool c_prt_manager::precompute_pca_new(real_point3d const &object_position, prt_
 
 			if (memory_index != NONE)
 			{
-				real red_rotated[k_maximum_prt_sh_coefficient_count];
-				real green_rotated[k_maximum_prt_sh_coefficient_count];
-				real blue_rotated[k_maximum_prt_sh_coefficient_count];
 				real *transforms = (real *)rasterizer_memory_get(memory_index);
+				real red_sh_local[k_maximum_prt_sh_coefficient_count];
+				real green_sh_local[k_maximum_prt_sh_coefficient_count];
+				real blue_sh_local[k_maximum_prt_sh_coefficient_count];
 
 				m_model_info_new[m_num_of_rendered_models].memory_index = memory_index;
 
 				for (long region_index = 0; region_index < region_count; region_index++)
 				{
-					long matrix_count = 0;
-					s_model_skinning_matrix const *matrices = model_skinning_get_region_matrices(skinning, region_index, &matrix_count);
+					long count = 0;
+					s_model_skinning_matrix const *matrices = model_skinning_get_region_matrices(skinning, region_index, &count);
 
-					if (matrix_count)
+					if (count)
 					{
-						real_matrix4x3 node_matrix;
-						real_matrix3x3 inverse;
+						real_matrix4x3 local_transform;
 
-						s_model_skinning_matrix_to_real_matrix4x3(matrices, &node_matrix);
+						s_model_skinning_matrix_to_real_matrix4x3(matrices, &local_transform);
 
 						if (use_lightmaps)
 						{
@@ -490,17 +486,19 @@ bool c_prt_manager::precompute_pca_new(real_point3d const &object_position, prt_
 							}
 						}
 
-						matrix3x3_inverse(&node_matrix.matrix3x3, matrix3x3_determinant(&node_matrix.matrix3x3), &inverse);
-						sh_rotate(red_rotated, k_prt_sh_order, &inverse, red_sh);
-						sh_rotate(green_rotated, k_prt_sh_order, &inverse, green_sh);
-						sh_rotate(blue_rotated, k_prt_sh_order, &inverse, blue_sh);
-						compute_pca_new(red_rotated, green_rotated, blue_rotated, info, current_basis, transforms);
+						real_matrix3x3 local_transform_inv;
+
+						matrix3x3_inverse(&local_transform.matrix3x3, matrix3x3_determinant(&local_transform.matrix3x3), &local_transform_inv);
+						sh_rotate(red_sh_local, k_prt_sh_order, &local_transform_inv, red_sh);
+						sh_rotate(green_sh_local, k_prt_sh_order, &local_transform_inv, green_sh);
+						sh_rotate(blue_sh_local, k_prt_sh_order, &local_transform_inv, blue_sh);
+						compute_pca_new(red_sh_local, green_sh_local, blue_sh_local, info, current_basis, transforms);
 						transforms += region_size;
 
-						if (matrix_count > 1)
+						if (count > 1)
 						{
-							s_model_skinning_matrix_to_real_matrix4x3(matrices + 1, &node_matrix);
-							matrix3x3_inverse(&node_matrix.matrix3x3, matrix3x3_determinant(&node_matrix.matrix3x3), &inverse);
+							s_model_skinning_matrix_to_real_matrix4x3(matrices + 1, &local_transform);
+							matrix3x3_inverse(&local_transform.matrix3x3, matrix3x3_determinant(&local_transform.matrix3x3), &local_transform_inv);
 
 							if (use_lightmaps)
 							{
@@ -514,10 +512,10 @@ bool c_prt_manager::precompute_pca_new(real_point3d const &object_position, prt_
 								}
 							}
 
-							sh_rotate(red_rotated, k_prt_sh_order, &inverse, red_sh);
-							sh_rotate(green_rotated, k_prt_sh_order, &inverse, green_sh);
-							sh_rotate(blue_rotated, k_prt_sh_order, &inverse, blue_sh);
-							compute_pca_new(red_rotated, green_rotated, blue_rotated, info, current_basis, transforms);
+							sh_rotate(red_sh_local, k_prt_sh_order, &local_transform_inv, red_sh);
+							sh_rotate(green_sh_local, k_prt_sh_order, &local_transform_inv, green_sh);
+							sh_rotate(blue_sh_local, k_prt_sh_order, &local_transform_inv, blue_sh);
+							compute_pca_new(red_sh_local, green_sh_local, blue_sh_local, info, current_basis, transforms);
 							transforms += region_size;
 						}
 					}
@@ -549,7 +547,7 @@ void c_prt_manager::compute_pca_new(real const *red, real const *green, real con
 	{
 		match_vassert(THIS_FILE, 573, info->m_sh_order==3, "info->m_sh_order== 3");
 
-		real mean_red = sh_dot_order3(&cluster_basis[cluster_index * cluster_size], red);
+		real mean_red = sh_dot_order3(&cluster_basis[cluster_index * cluster_size + 0 * channel_size], red);
 		real mean_green = sh_dot_order3(&cluster_basis[cluster_index * cluster_size + channel_size], green);
 		real mean_blue = sh_dot_order3(&cluster_basis[cluster_index * cluster_size + 2 * channel_size], blue);
 
@@ -562,11 +560,11 @@ void c_prt_manager::compute_pca_new(real const *red, real const *green, real con
 		for (long vector_index = 0; vector_index < info->pca_vectors_per_cluster; vector_index++)
 		{
 			long basis_offset = cluster_index * cluster_size + (vector_index + 1) * basis_size;
-			real r_pca_coefficient = sh_dot_order3(&cluster_basis[basis_offset], red);
+			real r_pca_coefficient = sh_dot_order3(&cluster_basis[basis_offset + 0 * channel_size], red);
 			real g_pca_coefficient = sh_dot_order3(&cluster_basis[basis_offset + channel_size], green);
 			real b_pca_coefficient = sh_dot_order3(&cluster_basis[basis_offset + 2 * channel_size], blue);
 
-			pca_vectors[vector_index] = r_pca_coefficient;
+			pca_vectors[0 * info->pca_vectors_per_cluster + vector_index] = r_pca_coefficient;
 			pca_vectors[info->pca_vectors_per_cluster + vector_index] = g_pca_coefficient;
 			pca_vectors[2 * info->pca_vectors_per_cluster + vector_index] = b_pca_coefficient;
 		}
@@ -590,21 +588,17 @@ void c_prt_manager::set_constant_registers_new(prt_info const *info, long object
 			long register_count = transform_size * region_transform_count / k_reals_per_vertex_register;
 			long transforms_register = _prt_transforms_register;
 
-#ifdef _XBOX
-			real_vector4d prt_constants;
+			real_vector4d one_cons;
 
-			prt_constants.i = 1.0f;
-			prt_constants.j = (real)k_prt_registers_per_cluster;
-			prt_constants.k = 10200.5f;
-			prt_constants.l = 1.001f / 255.0f;
+			one_cons.i = 1.0f;
+			one_cons.j = (real)k_prt_registers_per_cluster;
+			one_cons.k = 10200.5f;
+			one_cons.l = 1.001f / 255.0f;
 
 			/* the last component is whatever follows the direction */
-			D3DDevice::SetVertexShaderConstant(_prt_bump_direction_register, &m_model_info_new[model_index].bump_direction, 1);
-			D3DDevice::SetVertexShaderConstant(_prt_constants_register, &prt_constants, 1);
-			D3DDevice::SetVertexShaderConstant(transforms_register, transforms, register_count);
-#else
-			IDirect3DDevice8_SetVertexShaderConstant(global_d3d_device, transforms_register, transforms, register_count);
-#endif
+			rasterizer_submit_vertex_shader_constants(_prt_bump_direction_register, &m_model_info_new[model_index].bump_direction, 1, true);
+			rasterizer_submit_vertex_shader_constants(_prt_constants_register, &one_cons, 1, true);
+			rasterizer_submit_vertex_shader_constants(transforms_register, transforms, register_count, true);
 		}
 	}
 }
@@ -628,6 +622,7 @@ bool c_prt_manager::sample_prt_lighting(long object_index, long region_index, s_
 		*radiosity = m_model_info_new[rendered_model_index].bump_direction;
 		scale_vector3d(radiosity, 0.8f, radiosity);
 
+		real_rgb_color colors[3];
 		real *data = (real *)rasterizer_memory_get(m_model_info_new[rendered_model_index].memory_index);
 		data += m_model_info_new[rendered_model_index].region_transform_offsets[region_index];
 
@@ -642,7 +637,6 @@ bool c_prt_manager::sample_prt_lighting(long object_index, long region_index, s_
 		data += region_size * node_index;
 
 		s_pca_vertex const *pca_vectors[3];
-		real_rgb_color colors[3];
 
 		pca_vectors[0] = vertex0;
 		pca_vectors[1] = vertex1;
@@ -702,6 +696,7 @@ rasterizer_vertex_buffer *c_prt_manager::get_pca_weights_vb_new(prt_info *info, 
 			match_assert(THIS_FILE, 836, vertex_buffer);
 			bool compressed = vertex_buffer->type == _rasterizer_vertex_declaration_pca_weights_compressed;
 			long byte_offset = compressed ? vertex_offset * sizeof(s_compressed_pca_vertex) : vertex_offset * sizeof(s_pca_vertex);
+			match_assert(THIS_FILE, 839, (byte_offset % 4) == 0);
 
 			vertex_buffer->actual_vertex_offset_bytes = byte_offset;
 			vertex_buffer->default_vertex_offset_bytes = byte_offset;

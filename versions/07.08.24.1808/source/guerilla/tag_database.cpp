@@ -126,6 +126,12 @@ std::multimap<CStringA, tag_entry const *> file_name_to_tag_entry_map;
 
 /* ---------- code */
 
+/* Nothing calls it, so the name is a guess. It stands in front of the constructor, and could also be the last function of tag_template_information.cpp. */
+CString tag_name_get_directory(CString name)
+{
+	return name.Left(name.ReverseFind('\\') > 0 ? name.ReverseFind('\\') : 0);
+}
+
 tag_database::tag_database() :
 	m_tag_file_index(NULL)
 {

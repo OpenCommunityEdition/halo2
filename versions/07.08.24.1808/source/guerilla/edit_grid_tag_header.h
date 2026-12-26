@@ -5,6 +5,7 @@
 /* ---------- headers */
 
 #include <boost/scoped_ptr.hpp>
+#include <boost/utility.hpp>
 
 /* ---------- types */
 
@@ -15,7 +16,7 @@ struct button_initializer
 };
 
 /* the row of buttons in the header cell of a tag */
-class edit_grid_tag_header
+class edit_grid_tag_header : public boost::noncopyable
 {
 public:
 	edit_grid_tag_header(CImageList& image_list, const button_initializer* first_button, const button_initializer* last_button, int minimum_width);

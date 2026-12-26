@@ -5,6 +5,7 @@
 /* ---------- headers */
 
 #include "architect/h2alang/h2alang.h"
+#include "rasterizer/rasterizer_settings.h"
 #include "sapien/blam_cpp_to_c_thunks.h"
 #include "sapien/d3dview.h"
 #include "sapien/editor_facade_interface.h"
@@ -14,12 +15,6 @@
 /* ---------- constants */
 
 #define CHILD_FRAME_H "e:\\h2v\\main\\source\\h2sapien\\childfrm.h"
-
-/* ---------- prototypes */
-
-/* in rasterizer_settings.cpp, the names are ours */
-void rasterizer_settings_set_window_size(long width, long height);
-void rasterizer_settings_apply(bool force, bool a2);
 
 /* ---------- types */
 
@@ -72,7 +67,7 @@ public:
 			UpdateLayout();
 		}
 		GetClientRect(&client);
-		rasterizer_settings_set_window_size(client.right - client.left, client.bottom - client.top);
+		rasterizer_settings_set_editor_screen_size(client.right - client.left, client.bottom - client.top);
 		rasterizer_settings_apply(false, false);
 
 		CRect rect;
@@ -136,7 +131,7 @@ public:
 		long width = LOWORD(lParam);
 		long height = HIWORD(lParam);
 
-		rasterizer_settings_set_window_size(width, height);
+		rasterizer_settings_set_editor_screen_size(width, height);
 		rasterizer_settings_apply(false, false);
 
 		return CMDIChildWindowImpl<CChildFrame>::OnSize(uMsg, wParam, lParam, bHandled);

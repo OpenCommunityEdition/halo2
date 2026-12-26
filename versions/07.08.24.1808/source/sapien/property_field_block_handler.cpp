@@ -349,7 +349,7 @@ public:
 		block_name.SetWindowText(csstrnupr(field_info->get_visible_name(buf, NUMBEROF(buf) - 1), NUMBEROF(buf)));
 
 		{
-			CFont font(block_name.GetFont());
+			CFontHandle font(block_name.GetFont());
 			LOGFONT lf;
 
 			font.GetLogFont(&lf);

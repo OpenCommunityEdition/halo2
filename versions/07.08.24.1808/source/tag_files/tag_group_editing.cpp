@@ -76,12 +76,14 @@ tag_block *tag_block_index_resolve_with_reference(long tag_index, tag_field cons
 	{
 		return ((s_block_index_custom_search_definition const *)field->definition)->search(tag_index, field, block_index_reference, parent_element_address);
 	}
+	else
+	{
+		index_levels_down = 0;
+		last_level_down = NONE;
+		found_index = false;
 
-	index_levels_down = 0;
-	last_level_down = NONE;
-	found_index = false;
-
-	return tag_block_index_resolve_recursive_with_reference(tag_get_root_block(tag_index), field, block_index_reference, parent_block, 0, &index_levels_down, &last_level_down, &found_index);
+		return tag_block_index_resolve_recursive_with_reference(tag_get_root_block(tag_index), field, block_index_reference, parent_block, 0, &index_levels_down, &last_level_down, &found_index);
+	}
 }
 
 void tag_block_indexes_adjust(long tag_index, tag_block *block, long *new_indexes, long count)
@@ -97,7 +99,7 @@ void tag_block_references_iterate(long tag_index, tag_block *referenced_block, b
 	bool found_block = false;
 	bool block_exists_in_tag = false;
 
-	tag_block_references_iterate_recursive(root_block, tag_index, referenced_block, proc, context, false, &found_block, &block_exists_in_tag);
+	tag_block_references_iterate_recursive(root_block, tag_index, referenced_block, proc, context, found_block, &found_block, &block_exists_in_tag);
 	match_assert(THIS_FILE, 119, found_block || !block_exists_in_tag);
 }
 
@@ -273,14 +275,15 @@ static byte *tag_block_get_element_address(tag_block const *block, long element_
 /* The block that a reference means is the one inside the same element as the reference. */
 static void tag_block_references_iterate_recursive(tag_block *block, long tag_index, tag_block *referenced_block, block_reference_proc proc, void *context, bool inside_parent_element, bool *found_block, bool *block_exists_in_tag)
 {
+	tag_field_scan_state state;
+	long element_index;
 	long element_size = block->definition->current_field_set->element_size;
 
-	for (long element_index = 0; element_index < block->count; element_index++)
+	for (element_index = 0; element_index < block->count; element_index++)
 	{
 		byte *element = tag_block_get_element_address(block, element_index);
 		bool parent_element = inside_parent_element ||
-			(!*found_block && IN_RANGE((byte *)referenced_block, element, element + element_size));
-		tag_field_scan_state state;
+			(!*found_block && IN_RANGE((byte *)referenced_block, element, (byte *)offset_pointer(element, element_size)));
 
 		tag_field_scan_state_new(&state, block->definition->current_field_set->field_ptr, element);
 		tag_field_scan_state_add_field_type(&state, _field_block);
@@ -337,9 +340,10 @@ static void tag_block_references_iterate_recursive(tag_block *block, long tag_in
 
 static void adjust_block_reference(tag_field const *field, void *address, tag_block *block, long element_index, void *context)
 {
-	s_block_index_adjustment const *adjustment = (s_block_index_adjustment const *)context;
+	s_block_index_adjustment const *adjustment;
 
 	match_assert(THIS_FILE, 440, context);
+	adjustment = (s_block_index_adjustment const *)context;
 
 	switch (tag_field_get_base_type(field))
 	{
@@ -366,7 +370,7 @@ static void adjust_block_reference(tag_field const *field, void *address, tag_bl
 		{
 			if (TEST_FLAG(flags, index) && adjustment->new_indexes[index] != NONE)
 			{
-				new_flags |= FLAG(adjustment->new_indexes[index]);
+				SET_FLAG(new_flags, adjustment->new_indexes[index], true);
 			}
 		}
 
@@ -432,19 +436,19 @@ static tag_block *tag_block_index_resolve_recursive(tag_block *block, tag_field 
 static tag_block *tag_block_index_resolve_recursive_with_reference(tag_block *block, tag_field const *field, void const *block_index_reference, tag_block *parent_block, long depth, long *reference_depth, long *best_depth, bool *found_reference)
 {
 	tag_block *result = NULL;
+	tag_field_scan_state state;
+	long element_index;
 
-	if (block->address)
+	if (block->offset_from_base_address != NONE)
 	{
-		long element_index = block->count;
+		element_index = block->count;
 
 		if (!*found_reference)
 		{
 			for (element_index = 0; element_index < block->count; element_index++)
 			{
-				tag_field_scan_state state;
-
 				tag_field_scan_state_new(&state, block->definition->current_field_set->field_ptr,
-					tag_block_get_element_address(block, element_index));
+					(byte *)tag_block_get_address(block) + element_index * block->definition->current_field_set->element_size);
 				tag_field_scan_state_add_field_type(&state, _field_block);
 				tag_field_scan_state_add_field_type(&state, _field_char_block_index);
 				tag_field_scan_state_add_field_type(&state, _field_short_block_index);
@@ -455,10 +459,7 @@ static tag_block *tag_block_index_resolve_recursive_with_reference(tag_block *bl
 					switch (state.field->type)
 					{
 						case _field_block:
-						{
-							tag_block *child_block = (tag_block *)state.address;
-
-							if (parent_block && parent_block == child_block)
+							if (parent_block && parent_block == state.address)
 							{
 								(*reference_depth)++;
 								*found_reference = true;
@@ -466,11 +467,10 @@ static tag_block *tag_block_index_resolve_recursive_with_reference(tag_block *bl
 							else
 							{
 								(*reference_depth)++;
-								result = tag_block_index_resolve_recursive_with_reference(child_block, field, block_index_reference, parent_block, depth + 1, reference_depth, best_depth, found_reference);
+								result = tag_block_index_resolve_recursive_with_reference((tag_block *)state.address, field, block_index_reference, parent_block, depth + 1, reference_depth, best_depth, found_reference);
 								(*reference_depth)--;
 							}
 							break;
-						}
 						case _field_char_block_index:
 						case _field_short_block_index:
 						case _field_long_block_index:
@@ -493,25 +493,25 @@ static tag_block *tag_block_index_resolve_recursive_with_reference(tag_block *bl
 
 		if (*found_reference && !result && element_index != block->count)
 		{
-			tag_field_scan_state state;
-
 			tag_field_scan_state_new(&state, block->definition->current_field_set->field_ptr,
-				tag_block_get_element_address(block, element_index));
+				(byte *)tag_block_get_address(block) + element_index * block->definition->current_field_set->element_size);
 			tag_field_scan_state_add_field_type(&state, _field_block);
 
 			while (tag_field_scan(&state) && !result)
 			{
-				if (state.field->type == _field_block)
+				switch (state.field->type)
 				{
-					if (state.field->definition == field->definition && *reference_depth > *best_depth)
-					{
-						result = (tag_block *)state.address;
-						*best_depth = *reference_depth;
-					}
-					else
-					{
-						result = tag_block_index_resolve_recursive_with_reference((tag_block *)state.address, field, block_index_reference, parent_block, depth + 1, reference_depth, best_depth, found_reference);
-					}
+					case _field_block:
+						if (state.field->definition == field->definition && *reference_depth > *best_depth)
+						{
+							result = (tag_block *)state.address;
+							*best_depth = *reference_depth;
+						}
+						else if (!result)
+						{
+							result = tag_block_index_resolve_recursive_with_reference((tag_block *)state.address, field, block_index_reference, parent_block, depth + 1, reference_depth, best_depth, found_reference);
+						}
+						break;
 				}
 			}
 		}

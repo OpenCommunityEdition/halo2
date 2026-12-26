@@ -59,6 +59,11 @@ public:
 		unknown_128 = *global_origin3d;
 	}
 
+	void operator=(intermediate_animation_frame_node const &node)
+	{
+		csmemcpy(this, &node, sizeof(*this));
+	}
+
 	real_orientation orientation;
 	real_orientation compressed_orientation;
 	real_orientation exported_orientation;
@@ -95,7 +100,7 @@ public:
 	{
 		long index;
 
-		csmemcpy(name, node.name, sizeof(name));
+		csmemcpy(name, node.name, NUMBEROF(name)); // half of the name: a bug of the original since it is wide
 		parent_node_index = node.parent_node_index;
 		first_child_node_index = node.first_child_node_index;
 		next_sibling_node_index = node.next_sibling_node_index;
@@ -103,20 +108,20 @@ public:
 		child_touches_world = node.child_touches_world;
 		descendant_touches_world = node.descendant_touches_world;
 
-		unknown_50.resize_fill(node.unknown_50.count, 0);
+		unknown_50.resize(node.unknown_50.count);
 		for (index = 0; index<unknown_50.count; index++)
 		{
-			*unknown_50.get_element(index) = *node.unknown_50.get_element(index);
+			unknown_50.element(index) = node.unknown_50.element(index);
 		}
 
-		for (long stream_index = 0; stream_index<NUMBER_OF_INTERMEDIATE_ANIMATION_STREAMS; stream_index++)
+		for (index = 0; index<NUMBER_OF_INTERMEDIATE_ANIMATION_STREAMS; index++)
 		{
-			keyframe_frame_indices[stream_index].resize_fill(node.keyframe_frame_indices[stream_index].count, 0);
+			keyframe_frame_indices[index].resize(node.keyframe_frame_indices[index].count);
 
 			/* an original bug: the count of the other array */
-			for (index = 0; index<unknown_50.count; index++)
+			for (long frame_index = 0; frame_index<unknown_50.count; frame_index++)
 			{
-				*keyframe_frame_indices[stream_index].get_element(index) = *node.keyframe_frame_indices[stream_index].get_element(index);
+				keyframe_frame_indices[index].element(frame_index) = *node.keyframe_frame_indices[index].get_element(frame_index);
 			}
 		}
 	}

@@ -406,8 +406,8 @@ bool structure_builder::chop_triangles()
 		}
 	}
 
-	connected->assert_geometry_is_valid();
 	connected->assert_meta_info_is_valid();
+	connected->assert_geometry_is_valid();
 
 	SET_FLAG(status_flags, _structure_builder_status_chopped_triangles_bit, true);
 

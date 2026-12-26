@@ -7,6 +7,11 @@
 #include "cseries/cseries.h"
 #include "rasterizer/dx9/d3d9_interfaces.h"
 
+/* ---------- constants */
+
+/* For rasterizer_submit_render_target: leaves that surface as it is. */
+#define k_rasterizer_submit_unchanged ((void const *)NONE)
+
 /* ---------- forward declarations */
 
 struct geometry_compression_info;
@@ -68,6 +73,7 @@ bool rasterizer_submit_vertex_shader_constant(unsigned long start_register, void
 
 /* rasterizer_dx9_targets.cpp */
 void rasterizer_targets_dispose(void);
+void rasterizer_targets_transparent_geometry_begin(void);
 IDirect3DTexture9 *rasterizer_target_get_d3d_texture(long rasterizer_target);
 IDirect3DSurface9 *rasterizer_target_get_d3d_surface(long rasterizer_target);
 IDirect3DSurface9 *rasterizer_target_get_d3d_surface_mipmap(long rasterizer_target, long mipmap_index);

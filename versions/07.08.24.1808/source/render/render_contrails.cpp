@@ -134,7 +134,7 @@ static void render_contrail(contrail_datum *contrail, contrail_definition *contr
 		long bitmap_index = bitmap_group_get_bitmap_index_from_sequence(contrail_definition->bitmap.index, contrail->sequence_index, contrail->frame_index);
 		bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 473, bitmap_group)->bitmaps, bitmap_index, bitmap_data);
 
-		if (texture_cache_bitmap_precache(bitmap, 0.0f))
+		if (texture_cache_bitmap_load(bitmap, 0.0f))
 		{
 			short segment_count = contrail->contrail_point_counts[instance_index] - 1;
 			short vertex_count = 2 * segment_count + 2;

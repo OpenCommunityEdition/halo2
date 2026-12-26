@@ -250,8 +250,8 @@ _COM_SMARTPTR_TYPEDEF(IDragSourceHelper, IID_IDragSourceHelper);
 
 /* ---------- prototypes */
 
-/* guerilla 0x567f50, behind the functions of tag_utilities.cpp: false for scenarios, bitmaps, shaders and some more. The name is a guess. */
-bool tag_group_is_editable(unsigned long group_tag);
+/* guerilla 0x567f50: true for scenarios, bitmaps, shaders and some more. The name is a guess. */
+bool editor_can_open_tag_group(unsigned long group_tag);
 
 int CALLBACK compare_tree_items(LPARAM a, LPARAM b, LPARAM bar);
 
@@ -377,7 +377,7 @@ void explorer_tree_bar::OnActivateItems(LRESULT* result)
 
 	for (full_const_iterator<std::set<HTREEITEM> > iter(m_selected_items.begin(), m_selected_items.end()); iter; ++iter)
 	{
-		HTREEITEM item = *iter.operator->();
+		HTREEITEM item = *iter.operator->(); // 2007 always goes through operator->, never through operator* of full_iterator
 		CRect rc;
 
 		m_tree.GetItemRect(item, &rc, FALSE);
@@ -1036,7 +1036,7 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 
 						tag_group const* group = tags_interface::find_tag_group(c_string_converter(extension).get_utf8());
 
-						if (group && tag_group_is_editable(group->group_tag))
+						if (group && editor_can_open_tag_group(group->group_tag))
 						{
 							file_names.push_back(file_name);
 						}
@@ -1515,7 +1515,7 @@ void explorer_tree_bar::OnGetDispInfoTree(NMHDR* notification, LRESULT* result)
 void explorer_tree_bar::save_preferences(structured_resource_node& node)
 {
 	directory_expanded_state(this).save(node);
-	node[L"ACTIVE_FILTER"] << (m_active_filter_index != NONE ? m_filters[m_active_filter_index].name : CAtlString(_T("")));
+	node[L"ACTIVE_FILTER"] << (m_active_filter_index != NONE ? m_filters[m_active_filter_index].name : CAtlString(""));
 
 	if (m_filters_changed)
 	{
@@ -1534,7 +1534,7 @@ void explorer_tree_bar::save_preferences(structured_resource_node& node)
 
 			while (tag_iter)
 			{
-				*(*filter_node).add_child(L"TAG") << *tag_iter.operator->();
+				*filter_node->add_child(L"TAG") << *tag_iter.operator->();
 				++tag_iter;
 			}
 
@@ -1587,7 +1587,7 @@ void explorer_tree_bar::load_preferences(structured_resource_node const& node)
 
 					(*filter_node)[L"NAME"] >> filter.name;
 
-					for (structured_resource_node::const_iterator tag_node = (*filter_node).get_first_child(L"TAG"); tag_node; ++tag_node)
+					for (structured_resource_node::const_iterator tag_node = filter_node->get_first_child(L"TAG"); tag_node; ++tag_node)
 					{
 						unsigned long new_tag;
 

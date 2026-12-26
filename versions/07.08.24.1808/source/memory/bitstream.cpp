@@ -30,7 +30,19 @@ enum
 
 	/* sentinel, tag, value type and size; padding would really make it 72 */
 	k_consistency_check_bits = 64,
-	k_consistency_check_padded_bits = 64
+	k_consistency_check_padded_bits = 64,
+
+	/* what is behind the end of a string that was read */
+	k_bitstream_string_fill = 0xFD
+};
+
+/* ---------- types */
+
+/* the names of the structure and of its members are guesses after "secure-map-name" and "secure-map-hash" */
+struct s_bitstream_secure_map_id
+{
+	wchar_t name[32];
+	byte hash[32];
 };
 
 /* ---------- globals */
@@ -396,6 +408,40 @@ void c_bitstream::discard_remaining_data()
 	m_current_bit_position = m_data_size_bytes * CHAR_BITS;
 }
 
+void c_bitstream::write_integer64(char const *debug_string, unsigned __int64 value, long size_in_bits)
+{
+	match_assert(THIS_FILE, 570, writing());
+	match_assert(THIS_FILE, 571, size_in_bits>0 && size_in_bits<=64);
+
+	if (size_in_bits < 64 && value >= ((unsigned __int64)1 << size_in_bits))
+	{
+		c_static_string<256> assert_string;
+
+		assert_string.print("%u exceeds max value of %u", value, FLAG(size_in_bits));
+		match_vassert(THIS_FILE, 580, false, assert_string.get_string());
+	}
+
+	if (m_structure_descriptions_enabled)
+	{
+		push_structure_internal(debug_string, NONE, 0, _bitstream_value_integer);
+	}
+
+	if (size_in_bits > LONG_BITS)
+	{
+		write_value_internal((unsigned long)(value & UNSIGNED_LONG_MAX), LONG_BITS);
+		write_value_internal((unsigned long)(value >> LONG_BITS), size_in_bits - LONG_BITS);
+	}
+	else
+	{
+		write_value_internal((unsigned long)value, size_in_bits);
+	}
+
+	if (m_structure_descriptions_enabled)
+	{
+		pop_structure_internal(debug_string, NONE, _bitstream_value_integer);
+	}
+}
+
 void c_bitstream::write_integer(char const *debug_string, unsigned long value, long size_in_bits)
 {
 	match_assert(THIS_FILE, 617, writing());
@@ -424,6 +470,7 @@ void c_bitstream::write_integer(char const *debug_string, unsigned long value, l
 
 void c_bitstream::write_signed_integer(char const *debug_string, long value, long size_in_bits)
 {
+	unsigned long raw_value;
 	long range = FLAG(size_in_bits - 1);
 
 	match_assert(THIS_FILE, 662, writing());
@@ -435,7 +482,7 @@ void c_bitstream::write_signed_integer(char const *debug_string, long value, lon
 		push_structure_internal(debug_string, NONE, 0, _bitstream_value_signed_integer);
 	}
 
-	unsigned long raw_value = value;
+	raw_value = value;
 
 	raw_value &= MASK(size_in_bits);
 	write_value_internal(raw_value, size_in_bits);
@@ -574,22 +621,17 @@ void c_bitstream::write_string_wchar(char const *debug_string, wchar_t const *st
 
 void c_bitstream::write_secure_address(char const *debug_string, s_transport_secure_address const *address)
 {
-	long const size_in_bits = SIZEOF_BITS(s_transport_secure_address);
+	/* the tools have no networking */
+}
 
-	match_assert(THIS_FILE, 804, writing());
-	match_assert(THIS_FILE, 805, address);
+void c_bitstream::write_secure_map_id(void const *void_secure_map_id)
+{
+	match_assert(THIS_FILE, 891, void_secure_map_id != NULL);
 
-	if (m_structure_descriptions_enabled)
-	{
-		push_structure_internal(debug_string, NONE, 0, _bitstream_value_secure_address);
-	}
+	s_bitstream_secure_map_id const *secure_map_id = (s_bitstream_secure_map_id const *)void_secure_map_id;
 
-	write_bits_internal((byte const *)address, size_in_bits);
-
-	if (m_structure_descriptions_enabled)
-	{
-		pop_structure_internal(debug_string, NONE, _bitstream_value_secure_address);
-	}
+	write_string_wchar("secure-map-name", secure_map_id->name, NUMBEROF(secure_map_id->name));
+	write_raw_data("secure-map-hash", secure_map_id->hash, SIZEOF_BITS(secure_map_id->hash));
 }
 
 void c_bitstream::axes_compute_reference_internal(real_vector3d const *up, real_vector3d *forward_reference, real_vector3d *left_reference)
@@ -766,6 +808,7 @@ void c_bitstream::write_vector(char const *debug_string, real_vector3d const *va
 void c_bitstream::write_axes(char const *debug_string, real_vector3d const *forward, real_vector3d const *up)
 {
 	real_vector3d quantized_up;
+	real forward_angle;
 
 	if (m_structure_descriptions_enabled)
 	{
@@ -786,7 +829,7 @@ void c_bitstream::write_axes(char const *debug_string, real_vector3d const *forw
 		dequantize_unit_vector3d(up_quantization, &quantized_up);
 	}
 
-	real forward_angle = axes_to_angle_internal(forward, &quantized_up);
+	forward_angle = axes_to_angle_internal(forward, &quantized_up);
 
 	write_quantized_real("forward-angle", forward_angle, -k_pi, k_pi, k_bistream_forward_reference_bit_count, true);
 
@@ -796,9 +839,44 @@ void c_bitstream::write_axes(char const *debug_string, real_vector3d const *forw
 	}
 }
 
+unsigned __int64 c_bitstream::read_integer64(char const *debug_string, long size_in_bits)
+{
+	unsigned __int64 value;
+
+	match_assert(THIS_FILE, 1250, reading());
+	match_assert(THIS_FILE, 1251, size_in_bits>0 && size_in_bits<=64);
+
+	if (m_structure_descriptions_enabled)
+	{
+		push_structure_internal(debug_string, NONE, 0, _bitstream_value_integer);
+	}
+
+	if (size_in_bits > LONG_BITS)
+	{
+		value = read_value_internal(LONG_BITS);
+		value += (unsigned __int64)read_value_internal(size_in_bits - LONG_BITS) << LONG_BITS;
+	}
+	else
+	{
+		value = read_value_internal(size_in_bits);
+	}
+
+	if (m_structure_descriptions_enabled)
+	{
+		pop_structure_internal(debug_string, NONE, _bitstream_value_integer);
+	}
+
+	if (size_in_bits < 64)
+	{
+		match_vassert(THIS_FILE, 1279, value < ((unsigned __int64)1 << size_in_bits), "value < ((uint64)1 << size_in_bits)");
+	}
+
+	return value;
+}
+
 unsigned long c_bitstream::read_integer(char const *debug_string, long size_in_bits)
 {
-	match_assert(THIS_FILE, 1250, reading());
+	match_assert(THIS_FILE, 1291, reading());
 	match_assert(THIS_FILE, 1292, size_in_bits>0 && size_in_bits<=LONG_BITS);
 
 	if (m_structure_descriptions_enabled)
@@ -834,6 +912,7 @@ long c_bitstream::read_signed_integer(char const *debug_string, long size_in_bit
 	}
 
 	unsigned long raw_value = read_value_internal(size_in_bits);
+	long value;
 
 	if (m_structure_descriptions_enabled)
 	{
@@ -847,7 +926,7 @@ long c_bitstream::read_signed_integer(char const *debug_string, long size_in_bit
 		raw_value |= mask;
 	}
 
-	long value = raw_value;
+	value = raw_value;
 
 	match_assert(THIS_FILE, 1355, value >= -range && value < range);
 
@@ -939,6 +1018,11 @@ void c_bitstream::read_string(char const *debug_string, char *string, long max_s
 		}
 	}
 
+	if (character_index + 1 < max_string_size)
+	{
+		csmemset(&string[character_index + 1], k_bitstream_string_fill, max_string_size - (character_index + 1));
+	}
+
 	if (m_structure_descriptions_enabled)
 	{
 		pop_structure_internal(debug_string, NONE, _bitstream_value_string);
@@ -1012,26 +1096,25 @@ void c_bitstream::read_string_wchar(char const *debug_string, wchar_t *string, l
 
 		m_data_error_detected = true;
 	}
+
+	for (character_index++; character_index < max_string_size; character_index++)
+	{
+		string[character_index] = (wchar_t)((k_bitstream_string_fill << CHAR_BITS) | k_bitstream_string_fill);
+	}
 }
 
 void c_bitstream::read_secure_address(char const *debug_string, s_transport_secure_address *address)
 {
-	long const size_in_bits = SIZEOF_BITS(s_transport_secure_address);
+}
 
-	match_assert(THIS_FILE, 1644, reading());
-	match_assert(THIS_FILE, 1463, address);
+void c_bitstream::read_secure_map_id(void *out_void_secure_map_id)
+{
+	match_assert(THIS_FILE, 1626, out_void_secure_map_id!=NULL);
 
-	if (m_structure_descriptions_enabled)
-	{
-		push_structure_internal(debug_string, NONE, 0, _bitstream_value_secure_address);
-	}
+	s_bitstream_secure_map_id *secure_map_id = (s_bitstream_secure_map_id *)out_void_secure_map_id;
 
-	read_bits_internal((byte *)address, size_in_bits);
-
-	if (m_structure_descriptions_enabled)
-	{
-		pop_structure_internal(debug_string, NONE, _bitstream_value_secure_address);
-	}
+	read_string_wchar("secure-map-name", secure_map_id->name, NUMBEROF(secure_map_id->name));
+	read_raw_data("secure-map-hash", secure_map_id->hash, SIZEOF_BITS(secure_map_id->hash));
 }
 
 real c_bitstream::read_quantized_real(char const *debug_string, real min_value, real max_value, long size_in_bits, bool exact_midpoint)
@@ -1043,6 +1126,7 @@ real c_bitstream::read_quantized_real(char const *debug_string, real min_value, 
 		push_structure_internal(debug_string, NONE, 0, _bitstream_value_quantized_real);
 	}
 
+	real decoded_value;
 	long quantized_value = read_value_internal(size_in_bits);
 
 	if (m_structure_descriptions_enabled)
@@ -1050,7 +1134,7 @@ real c_bitstream::read_quantized_real(char const *debug_string, real min_value, 
 		pop_structure_internal(debug_string, NONE, _bitstream_value_quantized_real);
 	}
 
-	real decoded_value = dequantize_real(quantized_value, min_value, max_value, size_in_bits, exact_midpoint);
+	decoded_value = dequantize_real(quantized_value, min_value, max_value, size_in_bits, exact_midpoint);
 
 	match_assert(THIS_FILE, 1666, decoded_value>=min_value && decoded_value<=max_value);
 
@@ -1059,6 +1143,7 @@ real c_bitstream::read_quantized_real(char const *debug_string, real min_value, 
 
 real c_bitstream::read_logarithmic_quantized_real(char const *debug_string, real min_value, real max_value, long size_in_bits)
 {
+	real decoded_value;
 	long step_count = MASK(size_in_bits);
 
 	match_assert(THIS_FILE, 1682, reading());
@@ -1071,7 +1156,6 @@ real c_bitstream::read_logarithmic_quantized_real(char const *debug_string, real
 		push_structure_internal(debug_string, NONE, 0, _bitstream_value_logarithmic_quantized_real);
 	}
 
-	real decoded_value;
 	long quantized_log_value = read_value_internal(size_in_bits);
 
 	match_assert(THIS_FILE, 1698, step_count>0);
@@ -1129,11 +1213,12 @@ void c_bitstream::read_vector(char const *debug_string, real_vector3d *value, re
 
 	if (!read_bool("vector-is-zero"))
 	{
+		real magnitude;
 		real_vector3d direction;
 
 		read_unit_vector("direction", &direction);
 
-		real magnitude = read_logarithmic_quantized_real("magnitude", min_magnitude, max_magnitude, magnitude_size_in_bits);
+		magnitude = read_logarithmic_quantized_real("magnitude", min_magnitude, max_magnitude, magnitude_size_in_bits);
 
 		scale_vector3d(&direction, magnitude, value);
 	}
@@ -1150,6 +1235,8 @@ void c_bitstream::read_vector(char const *debug_string, real_vector3d *value, re
 
 void c_bitstream::read_axes(char const *debug_string, real_vector3d *forward, real_vector3d *up)
 {
+	real forward_angle;
+
 	if (m_structure_descriptions_enabled)
 	{
 		push_structure_internal(debug_string, NONE, 0, _bitstream_value_axes);
@@ -1166,7 +1253,7 @@ void c_bitstream::read_axes(char const *debug_string, real_vector3d *forward, re
 		dequantize_unit_vector3d(up_quantization, up);
 	}
 
-	real forward_angle = read_quantized_real("forward-angle", -k_pi, k_pi, k_bistream_forward_reference_bit_count, true);
+	forward_angle = read_quantized_real("forward-angle", -k_pi, k_pi, k_bistream_forward_reference_bit_count, true);
 
 	if (m_structure_descriptions_enabled)
 	{
@@ -1179,6 +1266,8 @@ void c_bitstream::read_axes(char const *debug_string, real_vector3d *forward, re
 bool c_bitstream::compare_quantized_reals(real value1, real value2, real min_value, real max_value, long size_in_bits, bool exact_midpoint, bool circular_comparison)
 {
 	long step_count = MASK(size_in_bits);
+	real step;
+	real difference;
 	bool values_equal = false;
 
 	match_assert(THIS_FILE, 1889, size_in_bits>0);
@@ -1192,8 +1281,8 @@ bool c_bitstream::compare_quantized_reals(real value1, real value2, real min_val
 
 	match_assert(THIS_FILE, 1899, step_count>0);
 
-	real step = (max_value - min_value) / step_count;
-	real difference = fabs(value2 - value1);
+	step = (max_value - min_value) / step_count;
+	difference = fabs(value2 - value1);
 
 	if (difference < step)
 	{
@@ -1354,12 +1443,12 @@ void c_bitstream::reset(long state)
 	case _bitstream_debug_mode_none:
 		break;
 
-	case _bitstream_debug_mode_inline_checks:
-		m_consistency_checks_stored_inline = true;
-		break;
-
 	case _bitstream_debug_mode_padded:
 		m_human_readable_padding_enabled = true;
+		break;
+
+	case _bitstream_debug_mode_inline_checks:
+		m_consistency_checks_stored_inline = true;
 		break;
 
 	case _bitstream_debug_mode_inline_checks_padded:
@@ -1952,13 +2041,13 @@ unsigned long c_bitstream::convert_string_to_tag(char const *debug_string)
 {
 	char const *ptr = debug_string;
 	long characters_written = 0;
-	char debug_tag[4];
+	unsigned long debug_tag;
 
 	while (ptr && *ptr)
 	{
-		if (isalnum(*ptr))
+		if (isalnum(static_cast<unsigned char>(*ptr)))
 		{
-			debug_tag[characters_written] = *ptr;
+			((char *)&debug_tag)[characters_written] = *ptr;
 			characters_written++;
 
 			if (characters_written >= sizeof(debug_tag))
@@ -1972,11 +2061,11 @@ unsigned long c_bitstream::convert_string_to_tag(char const *debug_string)
 
 	while (characters_written < sizeof(debug_tag))
 	{
-		debug_tag[characters_written] = '.';
+		((char *)&debug_tag)[characters_written] = '.';
 		characters_written++;
 	}
 
-	return *(unsigned long *)debug_tag;
+	return debug_tag;
 }
 
 void c_bitstream::write_consistency_check_inline(unsigned long debug_tag, e_bitstream_value_type value_type, unsigned long value_size_in_bits)
@@ -1988,7 +2077,7 @@ void c_bitstream::write_consistency_check_inline(unsigned long debug_tag, e_bits
 	{
 		char tag_character = ((char *)&debug_tag)[tag_character_index];
 
-		match_assert(THIS_FILE, 2746, isalnum(tag_character) || tag_character=='.');
+		match_assert(THIS_FILE, 2895, isalnum( static_cast<unsigned char>(tag_character) ) || tag_character=='.');
 	}
 
 	switch (value_type)
@@ -2050,9 +2139,9 @@ bool c_bitstream::read_consistency_check_inline(unsigned long *debug_tag, e_bits
 		{
 			char tag_character = ((char *)debug_tag)[tag_character_index];
 
-			if (!isalnum(tag_character) && tag_character != '.')
+			if (!isalnum( static_cast<unsigned char>(tag_character) ) && tag_character != '.')
 			{
-				char tag_string[8];
+				char tag_string[5];
 
 				csnzprintf(error_buf, error_bufsize, "tag '%s' appears corrupt (non-alphanum '%c' 0x%02X)",
 					tag_to_string(*debug_tag, tag_string), tag_character, tag_character);
@@ -2137,13 +2226,13 @@ void c_bitstream::handle_value_alignment()
 void c_bitstream::generate_read_error(char const *format, ...)
 {
 	static bool suppress_errors;
-	char error_buf[4096];
+	char text_buffer[4096];
 	bool print_errors = false;
 	bool fatal_error = false;
 	va_list argument_list;
 
 	va_start(argument_list, format);
-	cvsnzprintf(error_buf, sizeof(error_buf), format, argument_list);
+	cvsnzprintf(text_buffer, sizeof(text_buffer), format, argument_list);
 	va_end(argument_list);
 
 	if (reading() && read_only_for_consistency())
@@ -2160,11 +2249,11 @@ void c_bitstream::generate_read_error(char const *format, ...)
 	{
 		if (fatal_error)
 		{
-			match_vassert(THIS_FILE, 3110, false, error_buf);
+			match_vassert(THIS_FILE, 3110, false, text_buffer);
 		}
 		else
 		{
-			error(_error_silent, "### BITSTREAM ERROR: %s", error_buf);
+			error(_error_silent, "### BITSTREAM ERROR: %s", text_buffer);
 		}
 	}
 }

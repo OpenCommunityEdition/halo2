@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/sort.h"
 #include "effects/effect_definitions.h"
@@ -38,14 +39,14 @@ c_global_material_type global_material_name_resolve_internal(s_game_globals cons
 s_global_material_definition *global_get_material_internal(s_game_globals const *game_globals, c_global_material_type type);
 e_scenario_type global_scenario_type_get(void);
 
-static char *material_effect_format(long tag_index, tag_block *block, long event_index, char *string, long string_size);
-static void material_effect_convert_old_materials(s_material_effect *material_effect);
+static wchar_t *material_effect_format(long tag_index, tag_block *block, long event_index, wchar_t *string, long string_size);
+static void material_effect_convert_old_materials(long tag_index, e_effect_type effect_type, void *element, bool for_editing);
 static bool material_effect_materials_compare(void const *a, void const *b, void const *data);
-static void material_effect_sort_materials(s_material_effect *material_effect);
-static void material_effect_postprocess_sounds(long tag_index, e_effect_type effect_type, s_material_effect *material_effect, bool for_editing);
-static void material_effect_postprocess_effects(long tag_index, e_effect_type effect_type, s_material_effect *material_effect, bool for_editing);
+static void material_effect_sort_materials(long tag_index, e_effect_type effect_type, void *element, bool for_editing);
+static void material_effect_postprocess_sounds(long tag_index, e_effect_type effect_type, void *element, bool for_editing);
+static void material_effect_postprocess_effects(long tag_index, e_effect_type effect_type, void *element, bool for_editing);
 static bool material_effect_postprocess(long tag_index, e_effect_type effect_type, s_material_effect *material_effect, bool for_editing);
-static bool material_effects_block_postprocess(long tag_index, s_material_effects_definition *definition, bool for_editing);
+static bool material_effects_block_postprocess(long tag_index, void *element, bool for_editing);
 static bool material_effects_postprocess(long tag_index, bool for_editing);
 static bool material_effect_material_convert_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 static void material_effect_convert_v1(s_material_effect *new_material_effect, s_material_effect_v1 const *old_material_effect);
@@ -203,28 +204,32 @@ TAG_GROUP_WITH_BLOCK(material_effects, MATERIAL_EFFECTS_DEFINITION_TAG, 1, FLAG(
 
 /* ---------- private code */
 
-static char *material_effect_format(long tag_index, tag_block *block, long event_index, char *string, long string_size)
+static wchar_t *material_effect_format(long tag_index, tag_block *block, long event_index, wchar_t *string, long string_size)
 {
 	match_assert(THIS_FILE, 108, event_index>=0 && event_index<k_material_effect_type_count);
 
-	return csstrnzcpy(string, material_effect_names[event_index], string_size);
+	return csstrnzcpy(string, c_string_resource(material_effect_names[event_index]).c_str(), string_size);
 }
 
-static void material_effect_convert_old_materials(s_material_effect *material_effect)
+static void material_effect_convert_old_materials(long tag_index, e_effect_type effect_type, void *element, bool for_editing)
 {
+	s_material_effect *material_effect = (s_material_effect *)element;
 	long material_count = material_effect->old_materials.count;
 	s_game_globals const *game_globals = (s_game_globals const *)tag_get(GAME_GLOBALS_DEFINITION_TAG, tag_loaded(GAME_GLOBALS_DEFINITION_TAG, "globals\\globals"));
 
 	for (long material_index = 0; material_index < material_count; material_index++)
 	{
-		s_material_effect_material_old *old_material = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 140, material_effect)->old_materials, material_index, s_material_effect_material_old);
+		s_material_effect_material_old *old_material = TAG_BLOCK_GET_ELEMENT(&material_effect->old_materials, material_index, s_material_effect_material_old);
 
 		if (old_material->material_name == _string_id_empty_string && material_index >= 0 && material_index < game_globals->old_materials.count)
 		{
 			material_definition const *material = TAG_BLOCK_GET_ELEMENT(&game_globals->old_materials, material_index, material_definition);
 			c_global_material_type global_material_type = global_material_name_resolve_internal(game_globals, material->general_material_name);
 
-			old_material->material_name = global_get_material_internal(game_globals, global_material_type)->material_name;
+			s_global_material_definition const *global_material = global_get_material_internal(game_globals, global_material_type);
+
+			match_assert(THIS_FILE, 140, global_material);
+			old_material->material_name = global_material->material_name;
 		}
 	}
 
@@ -278,7 +283,10 @@ static void material_effect_convert_old_materials(s_material_effect *material_ef
 				tag_block_resize(&material_effect->sounds, 0);
 			}
 		}
+	}
 
+	if (material_count > 0)
+	{
 		tag_block_resize(&material_effect->old_materials, 0);
 	}
 }
@@ -286,11 +294,11 @@ static void material_effect_convert_old_materials(s_material_effect *material_ef
 /* The default material comes first, one without a name last. */
 static bool material_effect_materials_compare(void const *a, void const *b, void const *data)
 {
+	bool result = false;
 	s_material_effect_material const *material_a = (s_material_effect_material const *)a;
 	s_material_effect_material const *material_b = (s_material_effect_material const *)b;
 	char const *string_a = string_id_get_string_const(material_a->material_name);
 	char const *string_b = string_id_get_string_const(material_b->material_name);
-	bool result;
 
 	if (material_b->material_name == _string_id_default_material || material_a->material_name == _string_id_empty_string)
 	{
@@ -302,22 +310,35 @@ static bool material_effect_materials_compare(void const *a, void const *b, void
 	}
 	else
 	{
+		match_assert(THIS_FILE, 236, string_a && string_b);
 		result = strcmp(string_a, string_b) > 0;
 	}
 
 	return result;
 }
 
-static void material_effect_sort_materials(s_material_effect *material_effect)
+static void material_effect_sort_materials(long tag_index, e_effect_type effect_type, void *element, bool for_editing)
 {
-	qsort_elements(material_effect->sounds.address, material_effect->sounds.count, sizeof(s_material_effect_material), material_effect_materials_compare, NULL);
-	qsort_elements(material_effect->effects.address, material_effect->effects.count, sizeof(s_material_effect_material), material_effect_materials_compare, NULL);
+	s_material_effect *material_effect = (s_material_effect *)element;
+
+	match_assert(THIS_FILE, 251, material_effect);
+
+	if (material_effect->sounds.count != 0)
+	{
+		qsort_elements(match_pointer(THIS_FILE, 257, tag_block_get_address(&material_effect->sounds)), material_effect->sounds.count, sizeof(s_material_effect_material), material_effect_materials_compare, NULL);
+	}
+
+	if (material_effect->effects.count != 0)
+	{
+		qsort_elements(match_pointer(THIS_FILE, 268, tag_block_get_address(&material_effect->effects)), material_effect->effects.count, sizeof(s_material_effect_material), material_effect_materials_compare, NULL);
+	}
 }
 
-static void material_effect_postprocess_sounds(long tag_index, e_effect_type effect_type, s_material_effect *material_effect, bool for_editing)
+static void material_effect_postprocess_sounds(long tag_index, e_effect_type effect_type, void *element, bool for_editing)
 {
 	s_game_globals const *game_globals = (s_game_globals const *)tag_get(GAME_GLOBALS_DEFINITION_TAG, tag_loaded(GAME_GLOBALS_DEFINITION_TAG, "globals\\globals"));
 	bool looping = effect_type_is_looping(effect_type);
+	s_material_effect *material_effect = (s_material_effect *)element;
 	long material_count = material_effect->sounds.count;
 
 	for (long material_index = 0; material_index < material_count; material_index++)
@@ -371,9 +392,10 @@ static void material_effect_postprocess_sounds(long tag_index, e_effect_type eff
 	}
 }
 
-static void material_effect_postprocess_effects(long tag_index, e_effect_type effect_type, s_material_effect *material_effect, bool for_editing)
+static void material_effect_postprocess_effects(long tag_index, e_effect_type effect_type, void *element, bool for_editing)
 {
 	s_game_globals const *game_globals = (s_game_globals const *)tag_get(GAME_GLOBALS_DEFINITION_TAG, tag_loaded(GAME_GLOBALS_DEFINITION_TAG, "globals\\globals"));
+	s_material_effect *material_effect = (s_material_effect *)element;
 	long material_count = material_effect->effects.count;
 
 	for (long material_index = 0; material_index < material_count; material_index++)
@@ -389,7 +411,9 @@ static void material_effect_postprocess_effects(long tag_index, e_effect_type ef
 
 			if (material->effect.index != NONE && IN_RANGE(effect_type, _material_effect_grinding, _material_effect_rolling))
 			{
-				if (effect_definition_get(material->effect.index)->loop_start_index == NONE)
+				effect_definition const *effect = effect_definition_get(material->effect.index);
+
+				if (effect->loop_start_index == NONE)
 				{
 					error(_error_category_effects, _error_silent, "WARNING: looping effect '%s' in material effects tag '%s' agiants material '%s' doesn't have its loop start event set",
 						tag_get_name(material->effect.index),
@@ -405,19 +429,26 @@ static void material_effect_postprocess_effects(long tag_index, e_effect_type ef
 
 static bool material_effect_postprocess(long tag_index, e_effect_type effect_type, s_material_effect *material_effect, bool for_editing)
 {
-	material_effect_convert_old_materials(material_effect);
-	material_effect_sort_materials(material_effect);
+	material_effect_convert_old_materials(tag_index, effect_type, material_effect, for_editing);
+	material_effect_sort_materials(tag_index, effect_type, material_effect, for_editing);
 	material_effect_postprocess_sounds(tag_index, effect_type, material_effect, for_editing);
 	material_effect_postprocess_effects(tag_index, effect_type, material_effect, for_editing);
 
 	return true;
 }
 
-static bool material_effects_block_postprocess(long tag_index, s_material_effects_definition *definition, bool for_editing)
+static bool material_effects_block_postprocess(long tag_index, void *element, bool for_editing)
 {
-	if (!for_editing && global_scenario_type_get() == _scenario_type_main_menu)
+	s_material_effects_definition *definition = (s_material_effects_definition *)element;
+
+	if (!for_editing)
 	{
-		tag_block_resize(&definition->effects, 0);
+		e_scenario_type scenario_type = global_scenario_type_get();
+
+		if (scenario_type == _scenario_type_main_menu)
+		{
+			tag_block_resize(&definition->effects, 0);
+		}
 	}
 
 	return true;
@@ -427,6 +458,9 @@ static bool material_effects_postprocess(long tag_index, bool for_editing)
 {
 	long loaded_globals_index = NONE;
 	s_material_effects_definition *material_effect = (s_material_effects_definition *)tag_get(MATERIAL_EFFECTS_DEFINITION_TAG, tag_index);
+
+	match_assert(THIS_FILE, 442, material_effect);
+
 	long effect_count = material_effect->effects.count;
 
 	if (tag_loaded(GAME_GLOBALS_DEFINITION_TAG, "globals\\globals") == NONE)
@@ -436,7 +470,9 @@ static bool material_effects_postprocess(long tag_index, bool for_editing)
 
 	for (e_effect_type effect_type = _material_effect_biped_walk; effect_type < effect_count; effect_type++)
 	{
-		material_effect_postprocess(tag_index, effect_type, TAG_BLOCK_GET_ELEMENT(&material_effect->effects, effect_type, s_material_effect), for_editing);
+		s_material_effect *effect = TAG_BLOCK_GET_ELEMENT(&material_effect->effects, effect_type, s_material_effect);
+
+		material_effect_postprocess(tag_index, effect_type, effect, for_editing);
 	}
 
 	if (loaded_globals_index != NONE)
@@ -488,17 +524,15 @@ static void material_effect_convert_v1(s_material_effect *new_material_effect, s
 
 static bool material_effects_convert_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
-	s_material_effects_definition_v1 *old_definition = (s_material_effects_definition_v1 *)old_elements;
-	s_material_effects_definition *new_definition = (s_material_effects_definition *)new_elements;
-	bool has_vehicle_effects;
-
 	match_assert(THIS_FILE, 736, old_count==new_count);
 	match_vassert(THIS_FILE, 737, old_count==1, "tag_groups can't have more than one instance");
 	match_assert(THIS_FILE, 738, version == 0);
 	match_assert(THIS_FILE, 739, old_element_size == sizeof(struct s_material_effects_definition_v1));
 	match_assert(THIS_FILE, 740, new_element_size == sizeof(struct s_material_effects_definition));
 
-	has_vehicle_effects = old_definition->effects.count > 9 && TAG_BLOCK_GET_ELEMENT(&old_definition->effects, 9, s_material_effect_v1)->materials.count > 0;
+	s_material_effects_definition_v1 *old_definition = (s_material_effects_definition_v1 *)old_elements;
+	s_material_effects_definition *new_definition = (s_material_effects_definition *)new_elements;
+	bool has_vehicle_effects = old_definition->effects.count > 9 && TAG_BLOCK_GET_ELEMENT(&old_definition->effects, 9, s_material_effect_v1)->materials.count > 0 ? true : false;
 
 	for (long old_effect_index = 0; old_effect_index < old_definition->effects.count; old_effect_index++)
 	{

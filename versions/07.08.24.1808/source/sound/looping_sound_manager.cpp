@@ -274,6 +274,7 @@ inline bool looping_sound_track_datum::state_change_pending(looping_sound_track 
 
 inline long looping_sound_track_datum::get_queued_definition_index(looping_sound_track *track_definition) const
 {
+	match_assert(THIS_FILE, 255, track_definition);
 	match_assert(THIS_FILE, 256, queued_playback_state.in_range());
 
 	return (track_definition->*g_loop_component_offsets[queued_playback_state]).index;
@@ -434,7 +435,7 @@ bool sound_refresh_looping(long definition_index, unsigned long playback_flags, 
 		if (sound_is_active())
 		{
 			looping_sound_definition *definition_a = looping_sound_definition_get(definition_index);
-			bool synchronize_on_definition = in_source->spatialization_mode != _sound_spatialization_mode_none && TEST_BIT(definition_a->flags, _looping_sound_combine_all_3d_instances_bit);
+			bool synchronize_on_definition = in_source->spatialization_mode != _sound_spatialization_mode_none && TEST_BIT(match_pointer(THIS_FILE, 507, definition_a)->flags, _looping_sound_combine_all_3d_instances_bit);
 			long loop_identifier = synchronize_on_definition ? create_sound_identifier(definition_index, _sound_identifier_definition) : identifier;
 			long loop_index = looping_sound_find(definition_index, loop_identifier);
 			bool created = false;
@@ -478,19 +479,18 @@ bool sound_refresh_looping(long definition_index, unsigned long playback_flags, 
 						loop->override_speaker_gains.set_all(0.0f);
 					}
 
-					real distance;
 					real maximum_distance = loop->source.flags.test(_sound_source_overrides_maximum_distance_bit) ? loop->source.override_maximum_distance : definition_a->runtime_maximum_distance;
+					real distance;
 					long listener_index = source_audible(&loop->source, maximum_distance, &distance);
 
 					if (listener_index != NONE)
 					{
-						real_point3d listener_local_position;
-						c_static_array<real, k_number_of_positional_speakers> speaker_gains;
 						real minimum_distance = loop->source.flags.test(_sound_source_overrides_minimum_distance_bit) ? loop->source.override_minimum_distance : definition_a->runtime_minimum_distance;
 
 						minimum_distance = MAX(minimum_distance, 0.001f);
 
 						real attenuation = calculate_distance_attenuation(minimum_distance, maximum_distance, distance);
+						real_point3d listener_local_position;
 
 						sound_source_get_world_position(&loop->source, listener_index, &listener_local_position);
 
@@ -506,27 +506,31 @@ bool sound_refresh_looping(long definition_index, unsigned long playback_flags, 
 							normalize3d((real_vector3d *)&listener_local_position);
 						}
 
-						calculate_positional_speaker_gain((real_vector3d *)&listener_local_position, &speaker_gains, true);
-
-						real power_attenuation = 1.0f;
-
 						{
-							real speaker_power = 0.0f;
+							c_static_array<real, k_number_of_positional_speakers> speaker_gains;
+
+							calculate_positional_speaker_gain((real_vector3d *)&listener_local_position, &speaker_gains, true);
+
+							real power_attenuation = 1.0f;
+
+							{
+								real speaker_power = 0.0f;
+
+								for (long speaker_index = 0; speaker_index < k_number_of_positional_speakers; speaker_index++)
+								{
+									speaker_power += (speaker_gains[speaker_index] * attenuation) * (speaker_gains[speaker_index] * attenuation);
+								}
+
+								if (speaker_power > 1.0f)
+								{
+									power_attenuation = 1.0f / speaker_power;
+								}
+							}
 
 							for (long speaker_index = 0; speaker_index < k_number_of_positional_speakers; speaker_index++)
 							{
-								speaker_power += (speaker_gains[speaker_index] * attenuation) * (speaker_gains[speaker_index] * attenuation);
+								loop->override_speaker_gains[speaker_index] += speaker_gains[speaker_index] * attenuation * power_attenuation;
 							}
-
-							if (speaker_power > 1.0f)
-							{
-								power_attenuation = 1.0f / speaker_power;
-							}
-						}
-
-						for (long speaker_index = 0; speaker_index < k_number_of_positional_speakers; speaker_index++)
-						{
-							loop->override_speaker_gains[speaker_index] += attenuation * power_attenuation * speaker_gains[speaker_index];
 						}
 					}
 
@@ -629,8 +633,10 @@ bool sound_refresh_looping(long definition_index, unsigned long playback_flags, 
 											next_loop_definition_index = loop_sound_reference->index;
 											break;
 										}
-
-										transition_impulse_definition_index = loop_sound_reference->index;
+										else
+										{
+											transition_impulse_definition_index = loop_sound_reference->index;
+										}
 									}
 
 									current_state = next_state;
@@ -819,7 +825,7 @@ static void looping_sound_stop(long looping_sound_identifier, long sound_datum_i
 	s_looping_sound_component_track_data const *track_data = (s_looping_sound_component_track_data const *)sound->track_data;
 	long loop_track_index = track_data->track_index;
 
-	match_assert(THIS_FILE, 1007, IN_RANGE(loop_track_index, 0, (long)NUMBEROF(loop->tracks)-1));
+	match_assert(THIS_FILE, 1007, _tmpl_IN_RANGE<long>(loop_track_index, 0, (long)NUMBEROF(loop->tracks)-1));
 
 	long next_primary_sound_index = NONE;
 
@@ -937,11 +943,13 @@ void process_looping_sounds(bool game_sound_updated_this_frame)
 		}
 		else
 		{
-			looping_sound_definition *definition = looping_sound_definition_get(loop->definition_index);
+			looping_sound_definition *definition_a = looping_sound_definition_get(loop->definition_index);
 
-			for (long track_index = 0; track_index < definition->tracks.count; track_index++)
+			match_assert(THIS_FILE, 1152, definition_a);
+
+			for (long track_index = 0; track_index < definition_a->tracks.count; track_index++)
 			{
-				looping_sound_track *track_definition = TAG_BLOCK_GET_ELEMENT(&definition->tracks, track_index, looping_sound_track);
+				looping_sound_track *track_definition = TAG_BLOCK_GET_ELEMENT(&definition_a->tracks, track_index, looping_sound_track);
 				looping_sound_track_datum *track = &loop->tracks[track_index];
 
 				track->playing_sound_count = 0;
@@ -953,6 +961,8 @@ void process_looping_sounds(bool game_sound_updated_this_frame)
 						sound_datum const *primary_sound = sound_get(track->primary_sound_index);
 						sound_definition const *primary_sound_definition = sound_definition_get(primary_sound->definition_index);
 						s_sound_definition_playback_parameters const *playback = sound_definition_get_playback_parameters(primary_sound_definition);
+
+						match_assert(THIS_FILE, 1171, playback);
 
 						if (!realcmp(playback->maximum_bend, 0.0f))
 						{
@@ -968,7 +978,7 @@ void process_looping_sounds(bool game_sound_updated_this_frame)
 					{
 						sound_datum const *primary_sound = sound_get(track->primary_sound_index);
 						long active_sound_definition_index = primary_sound->definition_index;
-						sound_definition *definition = sound_definition_get(primary_sound->definition_index);
+						sound_definition *definition = sound_definition_get(active_sound_definition_index);
 						real pitch = sound_definition_map_pitch(definition, primary_sound->pitch, track->pitch_scale);
 						c_sound_playback_controller *controller = sound_playback_controller_get(loop->playback_controller_index);
 						unsigned long frame_random_seed = controller->get_random_seed();
@@ -976,11 +986,11 @@ void process_looping_sounds(bool game_sound_updated_this_frame)
 
 						if (TEST_BIT(definition->flags, _sound_definition_overlapping_pitch_ranges_bit))
 						{
+							c_static_array<real_decibel, MAXIMUM_PITCH_RANGES_PER_SOUND> pitch_range_gains;
+							c_static_array<long, MAXIMUM_PITCH_RANGES_PER_SOUND> pitch_range_sounds;
 							unsigned long playing_pitch_range_flags = 0;
 							unsigned long active_pitch_range_flags = 0;
 							long active_pitch_range_count = 0;
-							c_static_array<real_decibel, MAXIMUM_PITCH_RANGES_PER_SOUND> pitch_range_gains;
-							c_static_array<long, MAXIMUM_PITCH_RANGES_PER_SOUND> pitch_range_sounds;
 
 							pitch_range_gains.set_all(k_minimum_sound_gain_db);
 							pitch_range_sounds.set_all(NONE);
@@ -1077,10 +1087,10 @@ void process_looping_sounds(bool game_sound_updated_this_frame)
 
 			if (loop->last_refresh_state != _looping_sound_refresh_stop && loop->can_play_details())
 			{
-				for (long detail_index = 0; detail_index < definition->details.count; detail_index++)
+				for (long detail_index = 0; detail_index < definition_a->details.count; detail_index++)
 				{
 					looping_sound_detail_datum *detail = &loop->details[detail_index];
-					looping_sound_detail *detail_definition = TAG_BLOCK_GET_ELEMENT(&definition->details, detail_index, looping_sound_detail);
+					looping_sound_detail *detail_definition = TAG_BLOCK_GET_ELEMENT(&definition_a->details, detail_index, looping_sound_detail);
 
 					if (detail_definition->sound.index != NONE && detail->next_play_time < g_sound_manager_globals->render_time)
 					{
@@ -1305,7 +1315,7 @@ static void loop_track_fade_out(sound_event_fade_reason reason, real seconds, lo
 		{
 			long sound_index = track_iterator.get_index();
 			long definition_index = sound_get(sound_index)->definition_index;
-			long class_index = sound_definition_get(definition_index)->class_index;
+			long class_index = match_pointer(THIS_FILE, 1708, sound_definition_get(definition_index))->class_index;
 			short mode = sound_class_get((short)class_index)->loop_fade_out_linear() ? _sound_fade_mode_linear : _sound_fade_mode_crossfade;
 
 			sound_start_fade(mode, reason, seconds, NONE, sound_index);
@@ -1420,6 +1430,9 @@ void update_channel_for_looping_sound(short channel_index, real_decibel fade_db,
 	sound_datum *sound = sound_get(channel->sound_index);
 	s_looping_sound_component_track_data *track_data = (s_looping_sound_component_track_data *)sound->track_data;
 	sound_definition *definition = sound_definition_get(sound->definition_index);
+
+	match_assert(THIS_FILE, 1966, definition);
+
 	s_sound_pitch_range *range = sound_definition_get_pitch_range(definition, sound->pitch_range_index);
 	looping_sound_datum *loop = looping_sound_get(sound->source_identifier);
 	looping_sound_track_datum *track = &loop->tracks[track_data->track_index];
@@ -1522,6 +1535,8 @@ void update_channel_for_looping_sound(short channel_index, real_decibel fade_db,
 					}
 					else
 					{
+						/* the original leaves twice here */
+						return;
 						return;
 					}
 				}
@@ -1817,11 +1832,10 @@ static bool detail_sound_build_impulse_definition(looping_sound_detail *detail_d
 				user_index = players_next_active_user(user_index);
 			}
 
+			real_vector3d random_offset;
 			s_sound_listener const *listener = sound_manager_get_listener(user_index);
 
 			match_assert(THIS_FILE, 2425, listener->valid);
-
-			real_vector3d random_offset;
 
 			out_source->spatialization_mode = _sound_spatialization_mode_absolute;
 			detail_sound_random_offset(detail_definition, &random_offset);
@@ -1842,9 +1856,8 @@ static bool detail_sound_build_impulse_definition(looping_sound_detail *detail_d
 
 static void detail_sound_random_offset(looping_sound_detail *detail_definition, real_vector3d *offset)
 {
-	real random_distance = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 2460, detail_definition->distance_lower_bound, detail_definition->distance_upper_bound);
-
 	real_euler_angles2d random_angles;
+	real random_distance = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 2460, detail_definition->distance_lower_bound, detail_definition->distance_upper_bound);
 
 	if (random_distance != 0.0f)
 	{
@@ -1884,6 +1897,9 @@ static void render_debug_looping_sound(long definition_index, s_sound_source con
 	if (debug_looping_sound && source->spatialization_mode == _sound_spatialization_mode_absolute)
 	{
 		looping_sound_definition const *definition = looping_sound_definition_get(definition_index);
+
+		match_assert(THIS_FILE, 2510, definition);
+
 		real minimum_distance = 0.0f;
 		real maximum_distance = 0.0f;
 		short track_index;

@@ -30,7 +30,7 @@ public:
 	virtual void set_modified(long row, long column, bool modified) = 0;
 	virtual bool is_modified(long column) const = 0;
 
-	virtual void format_cell_data(long row, long column, CString& string, bool advanced, void* address, char separator) const = 0;
+	virtual void format_cell_data(long row, long column, CString& string, bool advanced, void* address, wchar_t separator) const = 0;
 	virtual long get_tag_index(long column) const = 0;
 };
 

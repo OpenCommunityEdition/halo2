@@ -7,12 +7,19 @@ structure of 8 with the same name has other members, ours ends in 9. The methods
 
 /* ---------- headers */
 
+/* keeps winsock.h out of windows.h, because cseries/system_headers.h takes winsock2.h */
+#ifndef _WINSOCKAPI_
+#define _WINSOCKAPI_
+#endif
+
 #include "cseries/cseries_platform.h"
 
 /* ---------- constants */
 
 #define D3D9_SDK_VERSION 32
 
+#define D3DCREATE_DISABLE_DRIVER_MANAGEMENT 0x00000100L
+#define D3DCOLORWRITEENABLE_ALL (D3DCOLORWRITEENABLE_RED | D3DCOLORWRITEENABLE_GREEN | D3DCOLORWRITEENABLE_BLUE | D3DCOLORWRITEENABLE_ALPHA)
 #define D3DUSAGE_AUTOGENMIPMAP 0x00000400L
 #define D3DPRESENTFLAG_DISCARD_DEPTHSTENCIL 0x00000002
 #define D3DSTREAMSOURCE_INDEXEDDATA (1<<30)
@@ -603,29 +610,12 @@ struct IDirect3D9Ex : public IDirect3D9
 	STDMETHOD(GetAdapterLUID)(UINT adapter, LUID *luid)= 0;
 };
 
-/* d3dx8.h, which cseries/system_headers.h includes, has the same interface, and the function below for surfaces of Direct3D 8 */
-#ifndef __D3DX8CORE_H__
-struct ID3DXBuffer : public IUnknown
-{
-	STDMETHOD_(void *, GetBufferPointer)(void)= 0;
-	STDMETHOD_(DWORD, GetBufferSize)(void)= 0;
-};
-#endif
-
-struct D3DXMACRO;
-struct ID3DXConstantTable;
-struct ID3DXInclude;
-
 /* ---------- prototypes */
 
 extern "C"
 {
 	IDirect3D9 *WINAPI Direct3DCreate9(UINT sdk_version);
 	HRESULT WINAPI Direct3DCreate9Ex(UINT sdk_version, IDirect3D9Ex **d3d);
-	HRESULT WINAPI D3DXCompileShader(char const *source, UINT source_length, D3DXMACRO const *defines, ID3DXInclude *include, char const *function_name, char const *profile, DWORD flags, ID3DXBuffer **shader, ID3DXBuffer **error_messages, ID3DXConstantTable **constant_table);
-#ifndef __D3DX8TEX_H__
-	HRESULT WINAPI D3DXLoadSurfaceFromSurface(IDirect3DSurface9 *dest, PALETTEENTRY const *dest_palette, RECT const *dest_rect, IDirect3DSurface9 *source, PALETTEENTRY const *source_palette, RECT const *source_rect, DWORD filter, D3DCOLOR color_key);
-#endif
 }
 
 #endif // __D3D9_INTERFACES_H__

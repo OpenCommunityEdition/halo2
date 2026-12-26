@@ -67,7 +67,7 @@
 
 #define THIS_FILE ".\\fix_tag_group.cpp"
 
-#define REPORT_FILE_NAME "fucked-report.txt"
+#define REPORT_FILE_NAME "error-report.txt"
 #define OUTPUT_FILE_NAME "out.txt"
 
 /* times were counted in ticks before, and are seconds now */
@@ -385,6 +385,7 @@ TAG_GROUP(model, OLD_MODEL_DEFINITION_TAG, OLD_MODEL_DEFINITION_VERSION, 0, FLAG
 
 }
 
+static unsigned long all_ai_tag = 'ai**'; // the name is ours
 static unsigned long old_animation_graph_tag = OLD_ANIMATION_GRAPH_TAG;
 
 static tag_group const *temporary_groups[] =
@@ -401,7 +402,7 @@ static tag_fix_definition const tag_fixes[NUMBER_OF_TAG_FIXES] =
 	{ "print-weapon-labels", "converts old string_id's in weapons to class and label names", WEAPON_DEFINITION_TAG, NONE, _tag_fix_load, _tag_fix_ignores_read_only, print_weapon_labels },
 	{ "rename-weapon-labels", "converts old string_id's in weapons to class and label names", WEAPON_DEFINITION_TAG, NONE, _tag_fix_load, _tag_fix_checks_out, fix_rename_weapon_labels },
 	{ "find-all-objects-inheriting-markers", "searches through all tags (ugh!) for object tags inheriting parent markers", OBJECT_DEFINITION_TAG, NONE, _tag_fix_load, _tag_fix_ignores_read_only, find_object_inheriting_markers },
-	{ "update-scenario-ai-anims", "updates all tag references to old animation tags", 'ai**', NONE, _tag_fix_load, _tag_fix_checks_out, fix_animation_references },
+	{ "update-scenario-ai-anims", "updates all tag references to old animation tags", all_ai_tag, NONE, _tag_fix_load, _tag_fix_checks_out, fix_animation_references },
 	{ "update-scenario-anims", "updates all tag references to old animation tags", SCENARIO_GROUP_TAG, NONE, _tag_fix_load, _tag_fix_checks_out, fix_animation_references },
 	{ "update-widget-anims", "updates all tag references to old animation tags", USER_INTERFACE_GLOBALS_DEFINITION_TAG, NONE, _tag_fix_load, _tag_fix_checks_out, fix_animation_references },
 	{ "update-weapon-anims", "updates all tag references to old animation tags", WEAPON_DEFINITION_TAG, NONE, _tag_fix_load, _tag_fix_checks_out, fix_animation_references },
@@ -2757,12 +2758,12 @@ static bool fix_animation_references(wchar_t const *name, long tag_index, long o
 {
 	if (tag_index != NONE)
 	{
-		recursive_field_iterator iterator(tag_index);
+		recursive_field_iterator field_iter(tag_index);
 
-		iterator.add_scan_type(_field_tag_reference);
-		while (iterator.next())
+		field_iter.add_scan_type(_field_tag_reference);
+		while (field_iter.next())
 		{
-			tag_reference *reference = (tag_reference *)iterator.get().address;
+			tag_reference *reference = (tag_reference *)field_iter.get().address;
 
 			if (reference && reference->group_tag != NONE && reference->name_length > 0 && reference->group_tag == old_animation_graph_tag)
 			{

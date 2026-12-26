@@ -114,19 +114,10 @@ void render_objects_prepare_for_window(void)
 	{
 		bool first_person = director_get_perspective(render.user_index) == _director_perspective_first_person;
 
-		if (debug_first_person_models)
-		{
-			first_person = true;
-		}
-
 		if (first_person)
 		{
-			render_object_globals.first_person_camera_object_index = players_user_is_active(render.user_index) ? player_get(player_index_from_user_index(render.user_index))->unit_index : NONE;
-			render_object_globals.first_person_model_count = first_person_weapon_build_models(
-				render.user_index,
-				render_object_globals.first_person_camera_object_index,
-				MAXIMUM_NUMBER_OF_FIRST_PERSON_MODELS,
-				render_object_globals.first_person_models);
+			render_object_globals.first_person_camera_object_index = player_get_unit_index_from_user_index(render.user_index);
+			render_object_globals.first_person_model_count = 0;
 		}
 	}
 }
@@ -147,12 +138,11 @@ void render_objects_reset_render_state(long game_state_proc_flags)
 
 short render_object_get_render_model_count(long object_index, bool first_person)
 {
+	short count;
 	object_datum const *object = object_get(object_index);
 	object_definition const *object_definition = object_definition_get(object->definition_index);
 	match_assert(THIS_FILE, 215, object_definition);
 	s_model_definition const *model_definition = model_definition_get(object_definition->object.model.index);
-	match_assert(THIS_FILE, 224, model_definition);
-	short count;
 
 	if (first_person)
 	{
@@ -160,6 +150,7 @@ short render_object_get_render_model_count(long object_index, bool first_person)
 	}
 	else
 	{
+		match_assert(THIS_FILE, 224, model_definition);
 		count = model_definition->render_model.index != NONE;
 	}
 
@@ -223,8 +214,8 @@ shader_extern_info *render_object_get_render_state_info(long object_index)
 
 bool render_object_get_render_state_last_sample_position(long object_index, real_point3d *position)
 {
-	bool success = false;
 	long render_state_index;
+	bool success = false;
 
 	match_assert(THIS_FILE, 299, position);
 
@@ -264,6 +255,7 @@ void render_object_get_render_model_from_index(long object_index, bool first_per
 	{
 		render_first_person_model const *first_person_model = &render_object_globals.first_person_models[render_model_index_index];
 		render_model_definition const *render_model = (render_model_definition *)tag_get(RENDER_MODEL_DEFINITION_TAG, first_person_model->render_model_index);
+		match_assert(THIS_FILE, 347, render_model);
 
 		if (render_model->nodes.count > NUMBEROF(first_person_model->node_matrices))
 		{
@@ -272,7 +264,7 @@ void render_object_get_render_model_from_index(long object_index, bool first_per
 
 		*render_model_index = first_person_model->render_model_index;
 		*object_node_matrices = first_person_model->node_matrices;
-		*object_node_matrix_count = MIN(render_model->nodes.count, NUMBEROF(first_person_model->node_matrices));
+		*object_node_matrix_count = _tmpl_MIN<long>(render_model->nodes.count, NUMBEROF(first_person_model->node_matrices));
 		*flags = first_person_model->flags;
 		*render_model_object_index = first_person_model->object_index;
 	}
@@ -284,6 +276,7 @@ void render_object_get_render_model_from_index(long object_index, bool first_per
 		s_model_definition const *model_definition = model_definition_get(object_definition->object.model.index);
 		match_assert(THIS_FILE, 367, model_definition);
 		render_model_definition const *render_model = (render_model_definition *)tag_get(RENDER_MODEL_DEFINITION_TAG, model_definition->render_model.index);
+		match_assert(THIS_FILE, 369, render_model);
 
 		match_assert(THIS_FILE, 371, render_model_index_index==0);
 
@@ -402,7 +395,6 @@ bool render_object_should_cast_shadow(long object_index, light_definition const 
 bool render_object_should_cast_lightmap_shadows(long object_index, real *out_lightmap_shadow_alpha, bool *out_is_creature)
 {
 	object_datum const *object = object_get(object_index);
-	object_definition const *object_definition = object_definition_get(object->definition_index);
 	long object_type = object->object.object_identifier.get_type();
 	bool lightmap_shadows = false;
 	real lightmap_shadow_alpha = 0.0f;
@@ -411,20 +403,23 @@ bool render_object_should_cast_lightmap_shadows(long object_index, real *out_lig
 
 	if (!object->object.flags.test(_object_shadowless_bit))
 	{
-		switch (object_definition->object.lightmap_shadow_mode)
+		object_definition const *definition = object_definition_get(object->definition_index);
+		match_assert(THIS_FILE, 516, definition);
+
+		switch (definition->object.lightmap_shadow_mode)
 		{
 		case _object_lightmap_shadow_mode_never:
 			break;
 		case _object_lightmap_shadow_mode_always:
 		{
-			real_point3d bounding_center;
-			real radius;
-			real lod_distance;
 			byte model_alpha;
 			byte shadow_alpha;
+			real_point3d object_center;
+			real radius;
+			real lod_distance;
 
-			object_get_bounding_sphere(object_index, &bounding_center, &radius);
-			lod_distance = distance3d(&render.camera.position, &bounding_center);
+			object_get_bounding_sphere(object_index, &object_center, &radius);
+			lod_distance = distance3d(&render.camera.position, &object_center);
 			lod_distance *= render.camera.field_of_view_scale;
 			render_lod_new_compute_alpha_and_shadow_alpha(object_index, lod_distance, &model_alpha, &shadow_alpha);
 			lightmap_shadow_alpha = shadow_alpha / 255.0f;
@@ -433,11 +428,11 @@ bool render_object_should_cast_lightmap_shadows(long object_index, real *out_lig
 		case _object_lightmap_shadow_mode_default:
 			if (object_type == _object_type_biped || object_type == _object_type_vehicle)
 			{
+				byte model_alpha;
+				byte shadow_alpha;
 				real_point3d object_center;
 				real radius;
 				real lod_distance;
-				byte model_alpha;
-				byte shadow_alpha;
 
 				object_get_bounding_sphere(object_index, &object_center, &radius);
 				lod_distance = distance3d(&render.camera.position, &object_center);
@@ -455,8 +450,6 @@ bool render_object_should_cast_lightmap_shadows(long object_index, real *out_lig
 
 	if (lightmap_shadows && object_type == _object_type_biped)
 	{
-		unit_datum const *unit;
-
 		if (object->object.damage_flags.test(_object_dead_bit))
 		{
 			real seconds_at_rest = game_ticks_to_seconds((real)(game_time_get() - object->object.last_motion_time));
@@ -466,7 +459,7 @@ bool render_object_should_cast_lightmap_shadows(long object_index, real *out_lig
 			lightmap_shadows = lightmap_shadow_alpha > 0.0f;
 		}
 
-		unit = unit_get(object_index);
+		unit_datum const *unit = unit_get(object_index);
 
 		if (IN_RANGE(unit->unit.active_camouflage, 0.0f, 1.0f))
 		{
@@ -573,8 +566,8 @@ render_lighting *object_update_cached_render_lighting(long object_index, real le
 		{
 			object_datum const *parent_object = object_get(ultimate_parent_index);
 			object_definition const *definition = object_definition_get(parent_object->definition_index);
-			unsigned long flags = 0;
 			render_radiosity radiosity_storage;
+			unsigned long flags = 0;
 
 			if (parent_object->object.flags.test(_object_static_lighting_raycast_sideways_bit))
 			{
@@ -633,23 +626,26 @@ render_lighting const *object_get_cached_render_lighting(long object_index)
 void render_object_update_change_colors(long object_index, bool force_update)
 {
 	object_datum const *object = object_get(object_index);
-	object_definition const *object_definition = object_definition_get(object->definition_index);
 
-	if (object->object.cached_render_state_index != NONE
-		&& (force_update || TEST_BIT(object_definition->object.runtime_flags, _object_runtime_scaled_change_colors_bit)))
+	if (object->object.cached_render_state_index != NONE)
 	{
-		object_render_state *state = object_render_state_get(object->object.cached_render_state_index);
+		object_definition const *object_definition = object_definition_get(object->definition_index);
 
-		state->render_info.change_color_count = 0;
-
-		for (long change_color_index = 0; change_color_index < NUMBER_OF_OBJECT_CHANGE_COLORS; change_color_index++)
+		if (force_update || TEST_BIT(match_pointer(THIS_FILE, 768, object_definition)->object.runtime_flags, _object_runtime_scaled_change_colors_bit))
 		{
-			real_rgb_color color;
+			object_render_state *state = object_render_state_get(object->object.cached_render_state_index);
 
-			if (object_get_change_color(object_index, change_color_index, &color))
+			state->render_info.change_color_count = 0;
+
+			for (long change_color_index = 0; change_color_index < NUMBER_OF_OBJECT_CHANGE_COLORS; change_color_index++)
 			{
-				state->render_info.change_colors[change_color_index] = real_rgb_color_to_pixel32(&color);
-				state->render_info.change_color_count++;
+				real_rgb_color color;
+
+				if (object_get_change_color(object_index, change_color_index, &color))
+				{
+					state->render_info.change_colors[change_color_index] = real_rgb_color_to_pixel32(&color);
+					state->render_info.change_color_count++;
+				}
 			}
 		}
 	}
@@ -677,9 +673,10 @@ long object_get_cached_render_state(long object_index)
 
 		if (cache_index == NONE)
 		{
+			long starting_datum_index;
 			real best_entry_score = k_real_min;
 
-			for (long starting_datum_index = data_next_index(cached_object_render_states, NONE);
+			for (starting_datum_index = data_next_index(cached_object_render_states, NONE);
 				starting_datum_index != NONE;
 				starting_datum_index = data_next_index(cached_object_render_states, starting_datum_index))
 			{
@@ -711,8 +708,8 @@ long object_get_cached_render_state(long object_index)
 
 		if (dirty)
 		{
-			char *region_permutation_indices;
 			long region_count;
+			char *region_permutation_indices;
 
 			state->object_index = object_index;
 			state->refresh_frame_index = NONE;
@@ -793,27 +790,27 @@ static void object_refresh_lighting(long render_state_index, long object_index, 
 		{
 			if (level_of_detail_pixels > 400.0f)
 			{
-				refresh_radiosity = frames_since_refresh > 3;
+				refresh_radiosity = frames_since_refresh > 6;
 			}
 			else if (level_of_detail_pixels > 200.0f)
 			{
-				refresh_radiosity = frames_since_refresh > 6;
+				refresh_radiosity = frames_since_refresh > 12;
 			}
 			else if (level_of_detail_pixels > 100.0f)
 			{
-				refresh_radiosity = frames_since_refresh > 9;
+				refresh_radiosity = frames_since_refresh > 18;
 			}
 			else if (level_of_detail_pixels > 50.0f)
 			{
-				refresh_radiosity = frames_since_refresh > 15;
+				refresh_radiosity = frames_since_refresh > 30;
 			}
 			else if (level_of_detail_pixels > 10.0f)
 			{
-				refresh_radiosity = frames_since_refresh > 45;
+				refresh_radiosity = frames_since_refresh > 90;
 			}
 			else
 			{
-				refresh_radiosity = frames_since_refresh > 60;
+				refresh_radiosity = frames_since_refresh > 120;
 			}
 		}
 
@@ -849,13 +846,12 @@ static void object_refresh_lighting(long render_state_index, long object_index, 
 				render_radiosity *current = &state->radiosity;
 				render_radiosity *desired = &state->desired_radiosity;
 				real_vector3d translational_velocity;
+				real velocity_scale;
+				real distance_from_sample;
+				real speed;
 				real const k_min_speed_to_interpolate = 0.15f;
 				real const k_max_speed_to_interpolate = 30.0f;
 				real const k_min_distance_to_interpolate = 0.05f;
-				real distance_from_sample;
-				real velocity_scale;
-				real speed;
-
 				object_get_velocities(object_index, &translational_velocity, NULL);
 				speed = magnitude3d(&translational_velocity);
 				velocity_scale = (speed - k_min_speed_to_interpolate) / (k_max_speed_to_interpolate - k_min_speed_to_interpolate);
@@ -913,19 +909,19 @@ static void object_refresh_lighting(long render_state_index, long object_index, 
 	if (render_debug_object_lighting || (refreshed_radiosity && render_debug_object_lighting_refresh))
 	{
 		object_datum const *object = object_get(object_index);
-		real_point3d string_position = object->object.bounding_sphere_center;
-		render_radiosity const *radiosity = &state->radiosity;
+		char lighting_string[128];
+		real_point3d location = object->object.bounding_sphere_center;
 		real_rgb_color lightmap;
 		real_rgb_color diffuse;
-		char string[128];
+		render_radiosity const *radiosity = &state->radiosity;
 
 		pixel32_to_real_rgb_color(radiosity->lightmap_color, &lightmap);
 		pixel32_to_real_rgb_color(radiosity->diffuse_color, &diffuse);
-		csnzprintf(string, sizeof(string), "lc: %.2f, %.2f, %.2f   dc: %.2f, %.2f, %.2f",
+		csnzprintf(lighting_string, sizeof(lighting_string), "lc: %.2f, %.2f, %.2f   dc: %.2f, %.2f, %.2f",
 			lightmap.red, lightmap.green, lightmap.blue,
 			diffuse.red, diffuse.green, diffuse.blue);
-		string_position.z += object->object.bounding_sphere_radius;
-		render_debug_string_at_point(&string_position, string, global_real_argb_white);
+		location.z += object->object.bounding_sphere_radius;
+		render_debug_string_at_point(&location, lighting_string, global_real_argb_white);
 
 		if (render_debug_object_lighting_refresh && !render_debug_object_lighting)
 		{
@@ -937,10 +933,11 @@ static void object_refresh_lighting(long render_state_index, long object_index, 
 bool render_model_load(long render_model_index, byte *region_section_indices)
 {
 	render_model_definition const *render_model = NULL;
-	bool success = true;
 	long region_index;
+	bool success = true;
 
 	render_model = (render_model_definition *)tag_get(RENDER_MODEL_DEFINITION_TAG, render_model_index);
+	match_assert(THIS_FILE, 1112, render_model);
 
 	for (region_index = 0; region_index < render_model->regions.count; region_index++)
 	{
@@ -980,7 +977,7 @@ long render_model_allocate_and_fill_skinning_matrices(long render_model_index, b
 	return cpu_memory_designator;
 }
 
-void render_model_compute_region_section_indices(long object_index, long render_model_index, byte level_of_detail, byte *region_section_indices)
+void render_model_compute_region_section_indices(long object_index, long render_model_index, byte level_of_detail, byte *region_section_indices, unsigned long region_section_indices_count)
 {
 	char *region_render_permutation_indices = NULL;
 	render_model_definition const *render_model = NULL;
@@ -990,6 +987,7 @@ void render_model_compute_region_section_indices(long object_index, long render_
 	match_assert(THIS_FILE, 1187, region_section_indices);
 
 	render_model = (render_model_definition *)tag_get(RENDER_MODEL_DEFINITION_TAG, render_model_index);
+	match_assert(THIS_FILE, 1190, render_model);
 
 	if (object_index != NONE)
 	{
@@ -999,6 +997,8 @@ void render_model_compute_region_section_indices(long object_index, long render_
 		match_assert(THIS_FILE, 1198, region_count==render_model->regions.count);
 		region_render_permutation_indices = render_object_get_render_state_last_permutations(object_index);
 	}
+
+	match_assert(THIS_FILE, 1202, render_model->regions.count <= region_section_indices_count);
 
 	for (region_index = 0; region_index < render_model->regions.count; region_index++)
 	{
@@ -1042,11 +1042,11 @@ static void interpolate_real_rgb_color(real_rgb_color *current, real_rgb_color *
 
 static void interpolate_vector(real_vector3d *current, real_vector3d *desired, real maximum_speed)
 {
-	real current_magnitude = PIN(magnitude3d(current), 0.0001f, 10.0f);
-	real desired_magnitude = PIN(magnitude3d(desired), 0.0001f, 10.0f);
+	real_vector3d cross;
 	real_vector3d local_current;
 	real_vector3d local_desired;
-	real_vector3d cross;
+	real current_magnitude = PIN(magnitude3d(current), 0.0001f, 10.0f);
+	real desired_magnitude = PIN(magnitude3d(desired), 0.0001f, 10.0f);
 	real dot;
 
 	scale_vector3d(current, 1.0f / current_magnitude, &local_current);

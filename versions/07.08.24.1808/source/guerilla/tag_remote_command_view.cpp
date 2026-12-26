@@ -22,6 +22,30 @@
 #undef THIS_FILE
 #define THIS_FILE ".\\tag_remote_command_view.cpp"
 
+/* ---------- types */
+
+/* The layout that the controls of a mixing board ask for. The program shows that there is a class of its own, but not its name. */
+class c_remote_command_layout_manager : public c_child_dialog_layout_manager
+{
+public:
+	/* the name is a guess */
+	void change_layout(long control_type, CPoint* position)
+	{
+		switch (control_type)
+		{
+		case _mixing_board_control_begin_horizontal:
+			set_layout_to_horizontal();
+			break;
+		case _mixing_board_control_begin_vertical:
+			set_layout_to_vertical();
+			break;
+		case _mixing_board_control_end:
+			reset_layout_direction(position);
+			break;
+		}
+	}
+};
+
 /* ---------- globals */
 
 /* the dialogs for the types of fields; what only changes the layout has none */
@@ -90,7 +114,8 @@ bool tag_remote_command_view::commands_active()
 BOOL tag_remote_command_view::create_field_dialogs(CSize* size, CPoint* position)
 {
 	BOOL result = TRUE;
-	c_child_dialog_layout_manager layout_manager;
+	c_remote_command_layout_manager layout_manager;
+
 	for (long board_index = 0, board_count = m_boards.size(); board_index < board_count; board_index++)
 	{
 		c_hs_remote_tag_commands* board = m_boards.element(board_index);

@@ -10,6 +10,8 @@
 
 /* ---------- constants */
 
+#define THIS_FILE "..\\sound\\platform_sound_effect_definitions.cpp"
+
 enum
 {
 	k_maximum_number_of_override_mixbins = 8
@@ -17,7 +19,7 @@ enum
 
 /* ---------- prototypes */
 
-static void platform_sound_source_filter_initialize(s_platform_sound_source_filter *filter);
+static void platform_sound_source_filter_initialize(void *element);
 static bool sound_effect_collection_postprocess(long tag_index, bool for_editing);
 
 /* ---------- globals */
@@ -168,8 +170,10 @@ GLOBAL_TAG_ENUM(platform_sound_effect_input_enum, k_number_of_platform_sound_eff
 /* ---------- private code */
 
 /* a filter that lets everything through */
-static void platform_sound_source_filter_initialize(s_platform_sound_source_filter *filter)
+static void platform_sound_source_filter_initialize(void *element)
 {
+	s_platform_sound_source_filter *filter = (s_platform_sound_source_filter *)element;
+
 	filter->left_filter_frequency.scale_lower_bound = 8000.0f;
 	filter->left_filter_frequency.scale_upper_bound = 8000.0f;
 	filter->right_filter_frequency.scale_lower_bound = 8000.0f;
@@ -178,25 +182,25 @@ static void platform_sound_source_filter_initialize(s_platform_sound_source_filt
 
 static bool sound_effect_collection_postprocess(long tag_index, bool for_editing)
 {
+	bool success = true;
+
 	if (!for_editing)
 	{
 		s_platform_sound_playback_collection const *playback_collection = (s_platform_sound_playback_collection const *)tag_get(SOUND_EFFECT_COLLECTION_TAG, tag_index);
 
+		match_assert(THIS_FILE, 169, playback_collection);
+
 		for (long playback_index = 0; playback_index < playback_collection->playback_collection.count; playback_index++)
 		{
 			s_platform_sound_playback_named_definition const *playback = TAG_BLOCK_GET_ELEMENT(&playback_collection->playback_collection, playback_index, s_platform_sound_playback_named_definition);
+			s_platform_sound_effect_playback *sound_effect = playback->playback.sound_effect.count > 0 ? TAG_BLOCK_GET_ELEMENT(&playback->playback.sound_effect, 0, s_platform_sound_effect_playback) : NULL;
 
-			if (playback->playback.sound_effect.count > 0)
+			if (sound_effect)
 			{
-				s_platform_sound_effect_playback *sound_effect = TAG_BLOCK_GET_ELEMENT(&playback->playback.sound_effect, 0, s_platform_sound_effect_playback);
-
-				if (sound_effect)
-				{
-					platform_sound_effect_postprocess(sound_effect);
-				}
+				platform_sound_effect_postprocess(sound_effect);
 			}
 		}
 	}
 
-	return true;
+	return success;
 }

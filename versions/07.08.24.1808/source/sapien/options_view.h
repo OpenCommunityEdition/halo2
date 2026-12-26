@@ -18,12 +18,18 @@ public:
 	}
 
 	/* CDialogImpl::Create, with the number of the dialog as an argument, and the message map that gets the messages. */
-	HWND Create(HWND parent, int dialog_id, CMessageMap *message_map)
+	HWND Create(int dialog_id, CMessageMap *message_map, HWND parent, LPARAM init_parameter = NULL)
 	{
-		m_message_map = message_map;
-		_AtlWinModule.AddCreateWndData(&m_thunk.cd, (CDialogImplBaseT<CWindow> *)this);
+		match_atlassert(OPTIONS_VIEW_H, 18, m_hWnd == 0);
 
-		return ::CreateDialogParam(_AtlBaseModule.GetResourceInstance(), MAKEINTRESOURCE(dialog_id), parent, StartDialogProc, NULL);
+		m_message_map = message_map;
+		_Module.AddCreateWndData(&m_thunk.cd, (CDialogImplBaseT<CWindow> *)this);
+
+		HWND hWnd = ::CreateDialogParam(_Module.GetResourceInstance(), MAKEINTRESOURCE(dialog_id), parent, StartDialogProc, init_parameter);
+
+		match_atlassert(OPTIONS_VIEW_H, 24, m_hWnd == hWnd);
+
+		return hWnd;
 	}
 
 	BOOL DestroyWindow()
@@ -61,6 +67,7 @@ public:
 		return IsDialogMessage(pMsg);
 	}
 
+	void DoPaint(CDC dc);
 	void SetDialog(int dialog_id, CMessageMap *message_map);
 
 	BEGIN_MSG_MAP(COptionsView)

@@ -28,6 +28,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "architect/h2alang/h2alang.h"
+
 /* ---------- constants */
 
 #define THIS_FILE "..\\main\\console.cpp"
@@ -153,11 +155,12 @@ void console_execute_initial_commands(void)
 
 	if (init)
 	{
-		char buffer[200];
+		char buffer[200] = "";
+		char *nextToken = NULL;
 
 		while (fgets(buffer, sizeof(buffer) - 1, init))
 		{
-			strtok_debug(buffer, "\r\n\t");
+			strtok_s(buffer, "\r\n\t", &nextToken);
 			console_process_command(buffer, false);
 		}
 
@@ -172,13 +175,13 @@ static FILE *console_open_init(void)
 	switch (shell_application_type())
 	{
 	case _shell_application_editor:
-		init = fopen("editor_" INIT_FILE_NAME, "r");
+		fopen_s(&init, "editor_" INIT_FILE_NAME, "r");
 		break;
 	case _shell_application_tool:
-		init = fopen("tool_" INIT_FILE_NAME, "r");
+		fopen_s(&init, "tool_" INIT_FILE_NAME, "r");
 		break;
 	default:
-		init = fopen(INIT_FILE_NAME, "r");
+		fopen_s(&init, INIT_FILE_NAME, "r");
 		break;
 	}
 
@@ -193,11 +196,12 @@ bool console_get_command_slow(char const *command, c_static_string<256> *buffer)
 
 	if (init)
 	{
-		char temp[200];
+		char temp[200] = "";
+		char *nextToken = NULL;
 
 		while (fgets(temp, sizeof(temp) - 1, init))
 		{
-			strtok_debug(temp, "\r\n\t");
+			strtok_s(temp, "\r\n\t", &nextToken);
 
 			if (strncmp(command, temp, length) == 0)
 			{
@@ -292,6 +296,7 @@ void console_update(real dt)
 				{
 					console_process_command(console_globals.input_state.result, true);
 					console_globals.input_state.result[0] = '\0';
+					csmemset(console_globals.input_state.result, 0, sizeof(console_globals.input_state.result));
 					edit_text_selection_reset(&console_globals.input_state.edit);
 				}
 				else
@@ -344,6 +349,32 @@ void console_update(real dt)
 	console_globals.open_timeout_seconds = MAX(0.0f, console_globals.open_timeout_seconds - dt);
 }
 
+void console_printf(wchar_t const *format, ...)
+{
+	if (is_main_thread())
+	{
+		wchar_t buffer[MAXIMUM_CONSOLE_LINE_LENGTH + sizeof(EOL_STRING)];
+		va_list arglist;
+
+		va_start(arglist, format);
+		cvsnzprintf(buffer, MAXIMUM_CONSOLE_LINE_LENGTH, format, arglist);
+		va_end(arglist);
+
+		terminal_printf(NULL, c_string_resource(2269).c_str(), c_string_converter(buffer).get_wide());
+
+		if (console_dump_to_file)
+		{
+			wcscat_s(buffer, sizeof(buffer), L"\r\n");
+			write_to_error_file(_error_category_generic, _error_delayed, c_string_converter(buffer).get_utf8(), true);
+		}
+
+		if (console_dump_to_debug_display)
+		{
+			display_debug_string(c_string_converter(buffer).get_utf8());
+		}
+	}
+}
+
 void console_printf(char const *format, ...)
 {
 	if (is_main_thread())
@@ -375,6 +406,29 @@ void console_clear(void)
 	terminal_clear();
 }
 
+void console_warning(wchar_t const *format, ...)
+{
+	if (is_main_thread())
+	{
+		wchar_t buffer[MAXIMUM_CONSOLE_LINE_LENGTH + sizeof(EOL_STRING)];
+		va_list arglist;
+
+		va_start(arglist, format);
+		cvsnzprintf(buffer, MAXIMUM_CONSOLE_LINE_LENGTH, format, arglist);
+		va_end(arglist);
+
+		terminal_printf(global_real_argb_red, c_string_resource(2269).c_str(), c_string_converter(buffer).get_wide());
+
+		if (console_dump_to_file)
+		{
+			match_assert(THIS_FILE, 495, strlen(EOL_STRING) <= 2);
+
+			wcscat_s(buffer, sizeof(buffer), L"\r\n");
+			write_to_error_file(_error_category_generic, _error_silent, c_string_converter(buffer).get_utf8(), true);
+		}
+	}
+}
+
 void console_warning(char const *format, ...)
 {
 	if (is_main_thread())
@@ -404,8 +458,6 @@ static bool console_process_command(char const *command, bool interactive)
 
 	if (strlen(command) < MAXIMUM_CONSOLE_LINE_LENGTH)
 	{
-		main_status("console_command", "%s", command);
-
 		console_globals.newest_previous_command_index =
 			(console_globals.newest_previous_command_index + 1) % MAXIMUM_NUMBER_OF_PREVIOUS_COMMANDS;
 		csstrnzcpy(console_globals.previous_commands[console_globals.newest_previous_command_index], command, MAXIMUM_CONSOLE_LINE_LENGTH);
@@ -413,8 +465,6 @@ static bool console_process_command(char const *command, bool interactive)
 		console_globals.selected_previous_command_index = NONE;
 
 		result = hs_compile_and_evaluate(command, interactive);
-
-		main_status("console_command", NULL);
 	}
 
 	return result;
@@ -762,10 +812,10 @@ static bool string_cache_add(s_string_cache *cache, char const *string, real alp
 		cache->line_count = 0;
 		add = true;
 	}
-	else if (cache->alpha == alpha &&
-		cache->color.red == color.red &&
-		cache->color.green == color.green &&
-		cache->color.blue == color.blue &&
+	else if (alpha == cache->alpha &&
+		color.red == cache->color.red &&
+		color.green == cache->color.green &&
+		color.blue == cache->color.blue &&
 		justification == cache->justification)
 	{
 		add = true;

@@ -35,9 +35,11 @@ enum
 
 /* ---------- prototypes */
 
-/* tool 0x6d49a0 (bmp_file.obj) and 0x6b81c0 (GDI+, for all other formats); they return the error, their names are ours */
+/* in bitmaps/bmp_file.cpp; both return the error, their names are ours */
 wchar_t const *bmp_import(s_file_reference *file, bitmap_data **bitmap);
-wchar_t const *gdiplus_import(s_file_reference *file, bitmap_data **bitmap);
+
+/* reads all other formats with GDI+ */
+wchar_t const *bitmap_new_from_image_file(s_file_reference const *file, bitmap_data **bitmap);
 
 static bool bitmap_group_from_data_file(s_file_reference const *data_file, s_file_reference *tag_file);
 static bool import_tif(s_file_reference *file, void *user_data);
@@ -274,7 +276,7 @@ static bool import_bitmap_group(s_file_reference *file, bool retrying, bool warn
 	}
 	else
 	{
-		import_error = gdiplus_import(file, &plate);
+		import_error = bitmap_new_from_image_file(file, &plate);
 	}
 
 	if (!import_error && plate)

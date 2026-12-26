@@ -494,11 +494,11 @@ TAG_ENUM(animation_pool_frame_info_type_enum, 4)
 
 TAG_FLAGS(animation_pool_internal_flags, 8)
 {
-	"<unused>",
+	"<unused0>!",
 	"world relative",
-	"<unused>",
-	"<unused>",
-	"cached successfully",
+	"<unused1>!",
+	"<unused2>!",
+	"<unused3>!",
 	"compression disabled",
 	"old production checksum",
 	"valid production checksum"

@@ -252,8 +252,6 @@ void breakable_surface_damage(long instanced_geometry_instance_index, long break
 		structure_bsp const *structure = global_structure_bsp_get();
 		s_global_material_definition *material;
 		collision_bsp *bsp;
-		collision_surface *surface;
-		structure_collision_material *collision_material;
 
 		if (instanced_geometry_instance_index != NONE)
 		{
@@ -267,8 +265,8 @@ void breakable_surface_damage(long instanced_geometry_instance_index, long break
 			bsp = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 349, structure)->collision_bsp, 0, collision_bsp);
 		}
 
-		surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, seed_surface_index, collision_surface);
-		collision_material = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 353, structure)->collision_materials, surface->material_index, structure_collision_material);
+		collision_surface *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, seed_surface_index, collision_surface);
+		structure_collision_material *collision_material = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 353, structure)->collision_materials, surface->material_index, structure_collision_material);
 		material = global_get_material(collision_material->runtime_global_material_type);
 
 		match_assert(THIS_FILE, 357, material);
@@ -511,22 +509,23 @@ static void breakable_surface_effect(long instanced_geometry_instance_index, lon
 		{
 			collision_surface *surface = TAG_BLOCK_GET_ELEMENT(&collision_bsp->surfaces, seed_surface_index, collision_surface);
 			match_assert(THIS_FILE, 712, surface);
-			structure_collision_material *collision_material = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 713, structure_bsp)->collision_materials, surface->material_index, structure_collision_material);
+			structure_collision_material *material = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 713, structure_bsp)->collision_materials, surface->material_index, structure_collision_material);
 
 			match_assert(THIS_FILE, 715, surface->breakable_surface_index==breakable_surface_index);
 
 			material_index = surface->material_index;
-			global_material = global_get_material(collision_material->runtime_global_material_type);
+			match_assert(THIS_FILE, 718, material);
+			global_material = global_get_material(material->runtime_global_material_type);
 			match_assert(THIS_FILE, 722, global_material);
 		}
 
 		if (global_material->breakable_surface.index != NONE)
 		{
 			s_breakable_surface_definition *breakable_surface = (s_breakable_surface_definition *)tag_get(BREAKABLE_SURFACE_DEFINITION_TAG, global_material->breakable_surface.index);
+			real_rectangle3d total_bounds;
 			long surface_queue[MAXIMUM_BREAKABLE_SURFACE_QUEUE_SIZE];
 			short surface_queue_read_index = 0;
 			short surface_queue_write_index = 0;
-			real_rectangle3d total_bounds;
 
 			set_real_rectangle3d(&total_bounds, k_real_max, k_real_min, k_real_max, k_real_min, k_real_max, k_real_min);
 
@@ -537,14 +536,14 @@ static void breakable_surface_effect(long instanced_geometry_instance_index, lon
 				collision_surface *surface = TAG_BLOCK_GET_ELEMENT(&collision_bsp->surfaces, surface_index, collision_surface);
 				real_rectangle2d surface_bounds;
 				real_plane3d plane;
-				real_plane3d s_plane;
-				real_plane3d v_plane;
-				real_point3d origin;
-				real_point3d vertices3d[MAXIMUM_VERTICES_PER_COLLISION_SURFACE];
-				real_point2d vertices2d[MAXIMUM_VERTICES_PER_COLLISION_SURFACE];
 				short projection_axis;
 				bool projection_sign;
 				long vertex_count;
+				real_point3d vertices3d[MAXIMUM_VERTICES_PER_COLLISION_SURFACE];
+				real_point2d vertices2d[MAXIMUM_VERTICES_PER_COLLISION_SURFACE];
+				real_plane3d s_plane;
+				real_plane3d t_plane;
+				real_point3d origin;
 
 				set_real_rectangle2d(&surface_bounds, k_real_max, k_real_min, k_real_max, k_real_min);
 				bsp3d_get_plane_from_designator(&collision_bsp->bsp3d, surface->plane_designator, &plane);
@@ -622,7 +621,7 @@ static void breakable_surface_effect(long instanced_geometry_instance_index, lon
 					normalize3d(&s_normal);
 					cross_product3d(&plane.n, &s_normal, &t_normal);
 					plane3d_from_point_and_normal(&s_plane, &origin, &s_normal);
-					plane3d_from_point_and_normal(&v_plane, &origin, &t_normal);
+					plane3d_from_point_and_normal(&t_plane, &origin, &t_normal);
 				}
 
 				for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
@@ -630,7 +629,7 @@ static void breakable_surface_effect(long instanced_geometry_instance_index, lon
 					real_point3d const *vertex = &vertices3d[vertex_index];
 					real_point2d point;
 
-					set_real_point2d(&point, plane3d_distance_to_point(&s_plane, vertex), plane3d_distance_to_point(&v_plane, vertex));
+					set_real_point2d(&point, plane3d_distance_to_point(&s_plane, vertex), plane3d_distance_to_point(&t_plane, vertex));
 					real_rectangle2d_enclose_point(&surface_bounds, &point);
 					real_rectangle3d_enclose_point(&total_bounds, vertex);
 				}
@@ -645,10 +644,11 @@ static void breakable_surface_effect(long instanced_geometry_instance_index, lon
 						if (particle_system_index != NONE)
 						{
 							c_particle_system *particle_system = c_particle_system::get(particle_system_index);
+							rectangle2d bounds;
+							short particle_y;
+							short particle_x;
 							long particle_count = 0;
-							rectangle2d grid_extents;
 							real particle_spacing = breakable_surface->particle_density;
-							short particle_x, particle_y;
 
 							if (realcmp(particle_spacing, 0.0f))
 							{
@@ -659,34 +659,34 @@ static void breakable_surface_effect(long instanced_geometry_instance_index, lon
 
 							if (particle_spacing != 0.0f)
 							{
-								grid_extents.x0 = real_to_long_ceiling(PIN(surface_bounds.x0 / particle_spacing, -1000.0f, 1000.0f));
-								grid_extents.y0 = real_to_long_ceiling(PIN(surface_bounds.y0 / particle_spacing, -1000.0f, 1000.0f));
-								grid_extents.x1 = real_to_long_floor(PIN(surface_bounds.x1 / particle_spacing, -1000.0f, 1000.0f));
-								grid_extents.y1 = real_to_long_floor(PIN(surface_bounds.y1 / particle_spacing, -1000.0f, 1000.0f));
+								bounds.x0 = real_to_long_ceiling(PIN(surface_bounds.x0 / particle_spacing, -1000.0f, 1000.0f));
+								bounds.y0 = real_to_long_ceiling(PIN(surface_bounds.y0 / particle_spacing, -1000.0f, 1000.0f));
+								bounds.x1 = real_to_long_floor(PIN(surface_bounds.x1 / particle_spacing, -1000.0f, 1000.0f));
+								bounds.y1 = real_to_long_floor(PIN(surface_bounds.y1 / particle_spacing, -1000.0f, 1000.0f));
 							}
 							else if (surface_index == seed_surface_index)
 							{
-								grid_extents.x0 = grid_extents.y0 = grid_extents.x1 = grid_extents.y1 = 0;
+								bounds.x0 = bounds.y0 = bounds.x1 = bounds.y1 = 0;
 							}
 							else
 							{
-								grid_extents.x0 = grid_extents.y0 = 1;
-								grid_extents.x1 = grid_extents.y1 = 0;
+								bounds.x0 = bounds.y0 = 1;
+								bounds.x1 = bounds.y1 = 0;
 							}
 
-							for (particle_y = grid_extents.y0; particle_y <= grid_extents.y1; particle_y++)
+							for (particle_y = bounds.y0; particle_y <= bounds.y1; particle_y++)
 							{
-								for (particle_x = grid_extents.x0; particle_x <= grid_extents.x1; particle_x++)
+								for (particle_x = bounds.x0; particle_x <= bounds.x1; particle_x++)
 								{
 									real_point3d position = origin;
 									real_point2d position_2d_test;
-									real const k_randomness = 0.75f;
 									real_point2d jitter;
+									real const k_randomness = 0.75f;
 									jitter.x = (_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 903, -k_randomness, k_randomness));
 									jitter.y = (_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 904, -k_randomness, k_randomness));
 
 									point_from_line3d(&position, &s_plane.n, (particle_x + jitter.x) * particle_spacing, &position);
-									point_from_line3d(&position, &v_plane.n, (particle_y + jitter.y) * particle_spacing, &position);
+									point_from_line3d(&position, &t_plane.n, (particle_y + jitter.y) * particle_spacing, &position);
 									project_point3d(&position, projection_axis, projection_sign, &position_2d_test);
 
 									if (convex_hull2d_test_point(vertex_count, vertices2d, &position_2d_test, 0.0f))

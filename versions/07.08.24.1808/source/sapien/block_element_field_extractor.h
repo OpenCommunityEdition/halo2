@@ -26,7 +26,7 @@ public:
 	virtual void dispose_from_old_map();
 	virtual bool can_edit();
 
-	virtual void get_name(char *buffer, long buffer_size);
+	virtual void get_name(wchar_t *buffer, long buffer_size);
 	virtual void set_index(long index);
 	virtual long get_index() const;
 

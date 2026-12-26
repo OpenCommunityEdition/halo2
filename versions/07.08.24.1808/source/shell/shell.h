@@ -9,14 +9,25 @@
 /* ---------- constants */
 
 #define BUILD_NUMBER 11122
-#define BUILD_STRING "02.09.27.09809"
+#define BUILD_STRING "11122.07.08.24.1808.main"
 #if defined(TAG_BUILD)
-#define BUILD_CONFIGURATION "debug"
+#define BUILD_CONFIGURATION "symbols"
 #elif defined(DEBUG)
 #define BUILD_CONFIGURATION "symbols"
 #else
 #define BUILD_CONFIGURATION "profile"
 #endif
+
+/* the indices of shell_command_line_flags that shell_initialize sets, by the option */
+enum
+{
+	_shell_command_line_flag_windowed = 0,
+	_shell_command_line_flag_no_sound = 2,
+	_shell_command_line_flag_no_vsync = 5,
+	_shell_command_line_flag_monitor = 22,
+	_shell_command_line_flag_seconds_before_sign_change = 26, /* no option sets it, the name is ours */
+	_shell_command_line_flag_high_quality = 28
+};
 
 /* The names are those of Halo 3. */
 enum e_shell_tool_type
@@ -56,6 +67,7 @@ char const *shell_get_target(void);
 bool shell_command_line_flag_is_set(e_shell_command_line_flag flag);
 bool shell_build_number_is_compatible(long build_number);
 bool shell_build_string_is_compatible(char const *build_string);
+long shell_command_line_flag_get(e_shell_command_line_flag flag);
 
 bool shell_platform_initialize(void);
 void shell_platform_verify(void);

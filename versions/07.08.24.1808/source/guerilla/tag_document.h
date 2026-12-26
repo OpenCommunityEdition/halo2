@@ -19,7 +19,11 @@ class tag_document_undo_state
 public:
 	virtual tag_document_undo_state* revert(tag_document* document) = 0;
 	virtual ~tag_document_undo_state() {}
-	virtual bool is_complete() = 0;
+
+	virtual bool is_complete()
+	{
+		return true;
+	}
 };
 
 typedef boost::shared_ptr<tag_document_undo_state> tag_document_undo_state_ptr;
@@ -42,6 +46,15 @@ public:
 	virtual BOOL SaveModified();
 	virtual void set_modified();
 
+	void add_undo_state(tag_document_undo_state* undo_state);
+
+	/* what can be undone later: call them before the change; the names are guesses */
+	void add_edit_undo(field_dialog* dialog, field_information* field);
+	void add_block_delete_all_undo(block_information* block);
+	void add_block_insert_undo(block_information* block, long previous_index, bool with_data);
+	void add_block_delete_undo(block_information* block);
+
+	BOOL tag_import(char const* path);
 	int synchronize_block_states(int save);
 	void reset_title();
 	bool can_undo();

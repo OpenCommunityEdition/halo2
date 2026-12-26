@@ -249,7 +249,7 @@ void scenario_block_field_extractor::get_field_value_name(long index, tag_field 
 			}
 			else
 			{
-				csstrnzcpy(name, "~", maximum_length);
+				csstrnzcpy(name, L"~", maximum_length);
 			}
 		}
 		break;

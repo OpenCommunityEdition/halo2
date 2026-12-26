@@ -120,10 +120,12 @@ GLOBAL_TAG_STRUCT(character_physics_struct, 'chpy', "character physics", sizeof(
 
 #ifdef TAG_BUILD
 
-bool character_physics_ground_definition_postprocess(long tag_index, s_character_physics_ground_definition *ground_definition, bool for_editing)
+bool character_physics_ground_definition_postprocess(long tag_index, s_character_physics_ground_definition *definition, bool for_editing)
 {
 	if (!for_editing)
 	{
+		s_character_physics_ground_definition *ground_definition = definition;
+
 		ground_definition->runtime_minimum_normal_k = cosine(ground_definition->maximum_slope_angle);
 		ground_definition->runtime_downhill_k0 = sine(-ground_definition->downhill_falloff_angle);
 		ground_definition->runtime_downhill_k1 = sine(-ground_definition->downhill_cutoff_angle);
@@ -134,14 +136,12 @@ bool character_physics_ground_definition_postprocess(long tag_index, s_character
 	return true;
 }
 
-bool character_physics_definition_postprocess(long tag_index, s_character_physics_definition *character_physics_definition, bool for_editing)
+bool character_physics_definition_postprocess(long tag_index, s_character_physics_definition *definition, bool for_editing)
 {
+	s_character_physics_definition *character_physics_definition = definition;
+
 	if (!for_editing)
 	{
-		real const k_default_radius = 0.1f;
-		real const k_minimum_pill_length = 0.001f;
-		real const k_dead_size_scale = 0.35f;
-		real const k_minimum_mass = 30.0f;
 		bool centered_at_origin = character_physics_definition->flags.test(s_character_physics_definition::_centered_at_origin_bit);
 		bool shape_spherical = character_physics_definition->flags.test(s_character_physics_definition::_shape_spherical_bit);
 
@@ -150,34 +150,29 @@ bool character_physics_definition_postprocess(long tag_index, s_character_physic
 
 		if (character_physics_definition->collision_radius <= 0.0f)
 		{
-			character_physics_definition->collision_radius = k_default_radius;
+			character_physics_definition->collision_radius = 0.1f;
 		}
-		character_physics_definition->collision_radius = FLOOR(character_physics_definition->collision_radius, get_havok_constants()->havok_collision_tolerance);
+		character_physics_definition->collision_radius = _tmpl_FLOOR<real>(character_physics_definition->collision_radius, get_havok_constants()->havok_collision_tolerance);
 
-		real minimum_height = character_physics_definition->collision_radius + character_physics_definition->collision_radius + k_minimum_pill_length;
+		real minimum_height = character_physics_definition->collision_radius * 2.0f + 0.001f;
 		character_physics_definition->collision_height_crouching = MAX(minimum_height, character_physics_definition->collision_height_crouching);
 		character_physics_definition->collision_height_standing = MAX(minimum_height, character_physics_definition->collision_height_standing);
 
 		tag_block_resize(&character_physics_definition->dead_spheres, s_character_physics_definition::k_dead_size_count);
 		for (long dead_size_index = 0; dead_size_index < s_character_physics_definition::k_dead_size_count; dead_size_index++)
 		{
-			real radius = (dead_size_index * k_dead_size_scale + 1.0f) * character_physics_definition->collision_radius;
+			real radius = (dead_size_index * 0.35f + 1.0f) * character_physics_definition->collision_radius;
 			s_physics_model_sphere *dead_sphere = TAG_BLOCK_GET_ELEMENT(&character_physics_definition->dead_spheres, dead_size_index, s_physics_model_sphere);
+			hkTransform transform;
 
 			new (&dead_sphere->sphere_shape) hkSphereShape(radius);
 			new (&dead_sphere->transform_shape) hkTransformShape(&dead_sphere->sphere_shape);
-			real offset = 0.0f;
-
+			transform.setIdentity();
 			if (!centered_at_origin)
 			{
-				offset = radius;
+				transform.getTranslation()(2) += radius;
 			}
-			hkRotation &rotation = dead_sphere->transform_shape.getTransform().getRotation();
-
-			rotation.getColumn(0).set(1.0f, 0.0f, 0.0f);
-			rotation.getColumn(1).set(0.0f, 1.0f, 0.0f);
-			rotation.getColumn(2).set(0.0f, 0.0f, 1.0f);
-			dead_sphere->transform_shape.getTransform().getTranslation().set(0.0f, 0.0f, offset);
+			dead_sphere->transform_shape.setTransform(transform);
 		}
 
 		if (shape_spherical)
@@ -186,21 +181,16 @@ bool character_physics_definition_postprocess(long tag_index, s_character_physic
 			for (long shape_type = 0; shape_type < s_character_physics_definition::k_shape_type_count; shape_type++)
 			{
 				s_physics_model_sphere *sphere = TAG_BLOCK_GET_ELEMENT(&character_physics_definition->spheres, shape_type, s_physics_model_sphere);
+				hkTransform transform;
 
 				new (&sphere->sphere_shape) hkSphereShape(character_physics_definition->collision_radius);
 				new (&sphere->transform_shape) hkTransformShape(&sphere->sphere_shape);
-				real offset = 0.0f;
-
+				transform.setIdentity();
 				if (!centered_at_origin)
 				{
-					offset = character_physics_definition->collision_radius;
+					transform.getTranslation()(2) += character_physics_definition->collision_radius;
 				}
-				hkRotation &rotation = sphere->transform_shape.getTransform().getRotation();
-
-				rotation.getColumn(0).set(1.0f, 0.0f, 0.0f);
-				rotation.getColumn(1).set(0.0f, 1.0f, 0.0f);
-				rotation.getColumn(2).set(0.0f, 0.0f, 1.0f);
-				sphere->transform_shape.getTransform().getTranslation().set(0.0f, 0.0f, offset);
+				sphere->transform_shape.setTransform(transform);
 			}
 		}
 		else
@@ -209,6 +199,8 @@ bool character_physics_definition_postprocess(long tag_index, s_character_physic
 			for (long shape_type = 0; shape_type < s_character_physics_definition::k_shape_type_count; shape_type++)
 			{
 				s_physics_model_pill *pill = character_physics_definition_get_pill(character_physics_definition, shape_type);
+				hkVector4 bottom;
+				hkVector4 top;
 				real height = 0.0f;
 
 				switch (shape_type)
@@ -224,22 +216,22 @@ bool character_physics_definition_postprocess(long tag_index, s_character_physic
 					break;
 				}
 
-				hkVector4 bottom(0.0f, 0.0f, character_physics_definition->collision_radius);
-				hkVector4 top(0.0f, 0.0f, height - character_physics_definition->collision_radius);
+				bottom.set(0.0f, 0.0f, character_physics_definition->collision_radius);
+				top.set(0.0f, 0.0f, height - character_physics_definition->collision_radius);
 
 				if (centered_at_origin)
 				{
 					real half_height = height * 0.5f;
 
-					top(2) = top(2) - half_height;
-					bottom(2) = bottom(2) - half_height;
+					top(2) -= half_height;
+					bottom(2) -= half_height;
 				}
 
 				new (&pill->pill_shape) c_capsule_shape(top, bottom, character_physics_definition->collision_radius);
 			}
 		}
 
-		character_physics_definition->collision_mass = havok_compute_runtime_mass_from_definition_mass(FLOOR(character_physics_definition->collision_mass, k_minimum_mass));
+		character_physics_definition->collision_mass = havok_compute_runtime_mass_from_definition_mass(FLOOR(character_physics_definition->collision_mass, 30.0f));
 
 		character_physics_definition->collision_global_material_type = c_global_material_type(character_physics_definition->collision_global_material_name);
 		if (!character_physics_definition->collision_global_material_type.valid())
@@ -254,9 +246,12 @@ bool character_physics_definition_postprocess(long tag_index, s_character_physic
 			character_physics_definition->dead_collision_global_material_type = k_global_material_type_default;
 			error(_error_category_object_materials, _error_silent, "### character '%s' has no valid dead collision global material name set.  Using default material", tag_get_name(tag_index));
 		}
+	}
 
-		character_physics_ground_definition_postprocess(tag_index, &character_physics_definition->ground, false);
+	character_physics_ground_definition_postprocess(tag_index, &character_physics_definition->ground, for_editing);
 
+	if (!for_editing)
+	{
 		character_physics_definition_fixup(character_physics_definition);
 	}
 

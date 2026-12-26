@@ -57,10 +57,10 @@ static long g_next_deterministic_flag_index;
 void game_sound_deterministic_initialize(void)
 {
 	g_future_development_game_sound_deterministic_globals = (s_game_sound_deterministic_globals *)game_state_malloc("deterministic game sound globals", NULL, sizeof(s_game_sound_deterministic_globals));
-	match_assert(THIS_FILE, 52, g_future_development_game_sound_deterministic_globals);
+	match_malloc_assert(THIS_FILE, 52, g_future_development_game_sound_deterministic_globals);
 
 	g_malloc_state_game_sound_deterministic_globals = (s_game_sound_deterministic_globals *)match_malloc(THIS_FILE, 54, sizeof(s_game_sound_deterministic_globals));
-	match_assert(THIS_FILE, 55, g_malloc_state_game_sound_deterministic_globals);
+	match_malloc_assert(THIS_FILE, 55, g_malloc_state_game_sound_deterministic_globals);
 
 	g_game_sound_deterministic_globals = g_malloc_state_game_sound_deterministic_globals;
 }
@@ -97,6 +97,8 @@ static bool game_sound_deterministic_allocate_flags(long sound_definition_index)
 	bool success = true;
 	sound_definition *sound = sound_definition_get(sound_definition_index);
 
+	match_assert(THIS_FILE, 480, sound);
+
 	if (sound_class_get(sound->class_index)->is_deterministic())
 	{
 		if (sound->pitch_ranges.count == 1)
@@ -126,14 +128,15 @@ static bool game_sound_deterministic_allocate_flags(long sound_definition_index)
 
 static void game_sound_deterministic_allocate_all_flags(void)
 {
-	g_next_deterministic_flag_index = 0;
-
-	bool reported = false;
 	tag_iterator sound_iterator;
+	long sound_definition_index;
+	bool reported;
 
+	g_next_deterministic_flag_index = 0;
+	reported = false;
 	tag_iterator_new(&sound_iterator, SOUND_DEFINITION_TAG);
 
-	for (long sound_definition_index = tag_iterator_next(&sound_iterator); sound_definition_index != NONE; sound_definition_index = tag_iterator_next(&sound_iterator))
+	while ((sound_definition_index = tag_iterator_next(&sound_iterator)) != NONE)
 	{
 		if (!game_sound_deterministic_allocate_flags(sound_definition_index) && !reported)
 		{
@@ -209,7 +212,7 @@ bool game_sound_deterministic_set_permutation_state(long sound_definition_index,
 
 static long get_game_sound_deterministic_random_range(long lower_bound, long upper_bound)
 {
-	return _random_range(get_game_sound_deterministic_random_seed_address(), NULL, THIS_FILE, 158, (short)lower_bound, (short)upper_bound);
+	return _random_range(get_local_random_seed_address(), NULL, THIS_FILE, 158, (short)lower_bound, (short)upper_bound);
 }
 
 void game_sound_deterministic_pick_permutation(long sound_definition_index, s_game_sound_deterministic_permutation *out_deterministic_permutation, bool *exhausted_permutations)
@@ -274,10 +277,8 @@ void game_sound_deterministic_pick_permutation(long sound_definition_index, s_ga
 					SET_BIT(last_permutation_played_index, last_played_bit, g_game_sound_deterministic_globals->deterministic_permutation_flags.test(last_played_flag_index));
 				}
 
-				unsigned long *random_seed = get_game_sound_deterministic_random_seed_address();
-
 				out_deterministic_permutation->permutation_index = sound_definition_next_permutation_deterministic(sound, 0, (short)last_permutation_played_index,
-					&permutation_flags, random_seed, exhausted_permutations, ice_cream_flavor_available(_ice_cream_flavor_iwhbyd));
+					&permutation_flags, get_game_sound_deterministic_random_seed_address(), exhausted_permutations, ice_cream_flavor_available(_ice_cream_flavor_iwhbyd));
 
 				for (long last_played_bit = 0; last_played_bit < permutation_count_bits; last_played_bit++)
 				{
@@ -318,8 +319,6 @@ real game_sound_deterministic_get_permutation_playing_time(long sound_definition
 
 	if (sound_definition_index != NONE)
 	{
-		sound_definition *sound = sound_definition_get(sound_definition_index);
-
 		if (game_sound_deterministic_permutation_valid(deterministic_permutation))
 		{
 			if (game_is_language_neutral())
@@ -333,6 +332,9 @@ real game_sound_deterministic_get_permutation_playing_time(long sound_definition
 		}
 		else
 		{
+			sound_definition *sound = sound_definition_get(sound_definition_index);
+
+			match_assert(THIS_FILE, 307, sound);
 			game_time = (real)sound->maximum_play_milliseconds;
 		}
 	}
@@ -428,12 +430,12 @@ void game_sound_deterministic_update_timers(void)
 
 	if (game_is_campaign() && game_time_get() % ticks_per_update == 0)
 	{
-		tag_iterator iterator;
 		long sound_definition_index;
+		tag_iterator sound_iterator;
 
-		tag_iterator_new(&iterator, SOUND_DEFINITION_TAG);
+		tag_iterator_new(&sound_iterator, SOUND_DEFINITION_TAG);
 
-		while ((sound_definition_index = tag_iterator_next(&iterator)) != NONE)
+		while ((sound_definition_index = tag_iterator_next(&sound_iterator)) != NONE)
 		{
 			sound_definition *sound = sound_definition_get(sound_definition_index);
 

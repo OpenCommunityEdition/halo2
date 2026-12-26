@@ -153,7 +153,8 @@ void unit_lipsync_notify_sound_ending(long unit_index, long sound_definition_ind
 bool unit_update_lipsync_state(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation_data = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 97, unit)->unit.animation_storage);
+	match_assert(THIS_FILE, 97, unit);
+	s_unit_animation *unit_animation_data = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 98, unit)->unit.animation_storage);
 	unit_definition const *unit_definition = unit_definition_get(unit->definition_index);
 	s_lipsync_packed_data *lipsync = &unit_animation_data->lipsync_data;
 	bool updated = false;
@@ -177,10 +178,11 @@ bool unit_update_lipsync_state(long unit_index)
 
 		for (long slot_index = 0; slot_index < k_lipsync_total_slots; slot_index++)
 		{
+			real decay_weight = k_default_decay_weight;
 			long track_index;
 			real track_weight;
-			real decay_weight = k_default_decay_weight;
 
+			match_assert(THIS_FILE, 124, unit_definition);
 			if (unit_definition->unit.lipsync_scales.decay_weight > 0.0f)
 			{
 				decay_weight = unit_definition->unit.lipsync_scales.decay_weight;
@@ -247,29 +249,29 @@ void lipsync_pack_data_for_frame(s_lipsync_packed_data *packed_data, long sound_
 
 	match_assert(THIS_FILE, 218, packed_data->sound_definition_index== sound_definition_index);
 
-	if (lipsync_data->size > sizeof(s_lipsync_header) && lipsync_data->address)
+	if (lipsync_data->size > sizeof(s_lipsync_header) && tag_data_get_address(lipsync_data))
 	{
-		s_lipsync_header const *header = (s_lipsync_header const *)lipsync_data->address;
+		s_lipsync_header const *header_ptr = (s_lipsync_header const *)tag_data_get_address(lipsync_data);
 
-		if (header->version_number == k_lipsync_version)
+		if (header_ptr->version_number == k_lipsync_version)
 		{
-			long slot_count = 0;
-			real current_weight[k_lipsync_maximum_tracks];
 			long top_indices[k_lipsync_total_slots];
 			real top_weights[k_lipsync_total_slots];
+			real current_weight[k_lipsync_maximum_tracks];
+			long slot_count = 0;
 
 			csmemset(current_weight, 0, sizeof(current_weight));
 
 			for (long slot_index = 0; slot_index < k_lipsync_total_slots; slot_index++)
 			{
 				long frame_index;
-				real track_weight;
+				real weight;
 
-				lipsync_unpack_track_data(packed_data, slot_index, &frame_index, &track_weight);
+				lipsync_unpack_track_data(packed_data, slot_index, &frame_index, &weight);
 
-				if (frame_index >= 0 && frame_index < header->track_count && frame_index < k_lipsync_maximum_tracks)
+				if (frame_index >= 0 && frame_index < header_ptr->track_count && frame_index < k_lipsync_maximum_tracks)
 				{
-					current_weight[frame_index] = track_weight;
+					current_weight[frame_index] = weight;
 				}
 			}
 
@@ -278,13 +280,13 @@ void lipsync_pack_data_for_frame(s_lipsync_packed_data *packed_data, long sound_
 			csmemset(packed_data->track_indices, 0, sizeof(packed_data->track_indices));
 			csmemset(packed_data->track_weights, 0, sizeof(packed_data->track_weights));
 
-			match_assert(THIS_FILE, 255, header->track_count >= 0);
-			match_assert(THIS_FILE, 256, lipsync_data->size > sizeof(s_lipsync_header)+(sizeof(s_lipsync_track)*header->track_count));
+			match_assert(THIS_FILE, 255, header_ptr->track_count >= 0);
+			match_assert(THIS_FILE, 256, lipsync_data->size > sizeof(s_lipsync_header)+(sizeof(s_lipsync_track)*header_ptr->track_count));
 
-			s_lipsync_track const *tracks = (s_lipsync_track const *)(header + 1);
-			s_lipsync_key const *track_keys = (s_lipsync_key const *)&tracks[header->track_count];
+			s_lipsync_track const *tracks = (s_lipsync_track const *)(header_ptr + 1);
+			s_lipsync_key const *track_keys = (s_lipsync_key const *)&tracks[header_ptr->track_count];
 
-			for (long track_index = 0; track_index < header->track_count; track_index++)
+			for (long track_index = 0; track_index < header_ptr->track_count; track_index++)
 			{
 				real weight = 0.0f;
 				s_lipsync_track const *track = &tracks[track_index];
@@ -300,8 +302,8 @@ void lipsync_pack_data_for_frame(s_lipsync_packed_data *packed_data, long sound_
 					real last_key_time;
 					real last_key_weight;
 
-					lipsync_unpack_key_data(header, first_key, &first_key_time, &first_key_weight);
-					lipsync_unpack_key_data(header, last_key, &last_key_time, &last_key_weight);
+					lipsync_unpack_key_data(header_ptr, first_key, &first_key_time, &first_key_weight);
+					lipsync_unpack_key_data(header_ptr, last_key, &last_key_time, &last_key_weight);
 
 					if (time <= first_key_time || track->key_count == 1)
 					{
@@ -321,7 +323,7 @@ void lipsync_pack_data_for_frame(s_lipsync_packed_data *packed_data, long sound_
 							real key_time;
 							real key_weight;
 
-							lipsync_unpack_key_data(header, key, &key_time, &key_weight);
+							lipsync_unpack_key_data(header_ptr, key, &key_time, &key_weight);
 							key++;
 
 							if (key_time > time)
@@ -340,8 +342,8 @@ void lipsync_pack_data_for_frame(s_lipsync_packed_data *packed_data, long sound_
 							real end_time;
 							real end_weight;
 
-							lipsync_unpack_key_data(header, start_key, &start_time, &start_weight);
-							lipsync_unpack_key_data(header, end_key, &end_time, &end_weight);
+							lipsync_unpack_key_data(header_ptr, start_key, &start_time, &start_weight);
+							lipsync_unpack_key_data(header_ptr, end_key, &end_time, &end_weight);
 
 							real time_delta = end_time - start_time;
 
@@ -443,13 +445,15 @@ void unit_animation_process_lipsync_data(long unit_index, long sound_definition_
 	profile_enter(profile_section_animation_process_lipsync_data);
 
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation_data = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 453, unit)->unit.animation_storage);
-	unit_definition const *definition = unit_definition_get(unit->definition_index);
+	match_assert(THIS_FILE, 453, unit);
+	s_unit_animation *unit_animation_data = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 454, unit)->unit.animation_storage);
+	unit_definition const *unit_definition = unit_definition_get(unit->definition_index);
+	match_assert(THIS_FILE, 456, unit_definition);
 	real attack_weight = k_default_attack_weight;
 
-	if (definition->unit.lipsync_scales.attack_weight > 0.0f)
+	if (unit_definition->unit.lipsync_scales.attack_weight > 0.0f)
 	{
-		attack_weight = definition->unit.lipsync_scales.attack_weight;
+		attack_weight = unit_definition->unit.lipsync_scales.attack_weight;
 	}
 
 	unit_animation_data->lipsync_data.sound_definition_index = sound_definition_index;
@@ -474,7 +478,7 @@ void unit_animation_apply_facial_animation(long unit_index, c_animation_manager 
 	profile_enter(profile_section_animation_apply_lipsync_data);
 
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation_data = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 454, unit)->unit.animation_storage);
+	s_unit_animation *unit_animation_data = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 496, unit)->unit.animation_storage);
 
 	match_assert(THIS_FILE, 497, animation_manager);
 
@@ -526,18 +530,7 @@ void unit_animation_apply_facial_animation(long unit_index, c_animation_manager 
 			}
 		}
 	}
-	else if (unit_animation_data->lipsync_data.speak_scale != 0.0f)
-	{
-		if (unit_animation_data->lipsync_data.mouth_replacement_animation_id.valid())
-		{
-			animation_manager->precache_animation_by_id(unit_animation_data->lipsync_data.mouth_replacement_animation_id);
-		}
 
-		if (unit_animation_data->lipsync_data.mouth_phoneme_animation_id.valid())
-		{
-			animation_manager->precache_animation_by_id(unit_animation_data->lipsync_data.mouth_phoneme_animation_id);
-		}
-	}
 	else if (unit_animation_data->lipsync_data.mouth_phoneme_animation_id.valid()
 		&& unit_animation_data->blink_countdown > 0
 		&& unit_animation_data->blink_countdown < k_blink_total_ticks)
@@ -585,7 +578,7 @@ void lipsync_animation_render_debug(long unit_index, bool verbose)
 	unit_datum *unit = unit_get(unit_index);
 	s_unit_animation *unit_animation_data = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 622, unit)->unit.animation_storage);
 	long const max_text_length = 512;
-	char text[max_text_length];
+	char tempstring[max_text_length];
 	real_point3d head_point;
 
 	unit_get_head_position(unit_index, &head_point);
@@ -596,18 +589,18 @@ void lipsync_animation_render_debug(long unit_index, bool verbose)
 
 		if (unit_animation_data->lipsync_data.mouth_phoneme_animation_id.valid())
 		{
-			csnzprintf(text, max_text_length, ":0 \r\n");
+			csnzprintf(tempstring, max_text_length, ":0 \r\n");
 			can_animate = true;
 		}
 		else
 		{
-			csnzprintf(text, max_text_length, ":( \r\n");
+			csnzprintf(tempstring, max_text_length, ":( \r\n");
 			can_animate = false;
 		}
 
 		if (verbose)
 		{
-			csnzappendf(text, max_text_length, "time= %.03f\r\n", unit_animation_data->lipsync_data.time);
+			csnzappendf(tempstring, max_text_length, "time= %.03f\r\n", unit_animation_data->lipsync_data.time);
 
 			for (long slot_index = 0; slot_index < k_lipsync_total_slots; slot_index++)
 			{
@@ -615,13 +608,13 @@ void lipsync_animation_render_debug(long unit_index, bool verbose)
 				real weight;
 
 				lipsync_unpack_track_data(&unit_animation_data->lipsync_data, slot_index, &index, &weight);
-				csnzappendf(text, max_text_length, "%i  %0.03f \r\n", index, weight);
+				csnzappendf(tempstring, max_text_length, "%i  %0.03f \r\n", index, weight);
 			}
 
-			csnzappendf(text, max_text_length, "speak scale= %1.03f \r\n", unit_animation_data->lipsync_data.speak_scale);
+			csnzappendf(tempstring, max_text_length, "speak scale= %1.03f \r\n", unit_animation_data->lipsync_data.speak_scale);
 		}
 
-		render_debug_string_at_point(&head_point, text, can_animate ? global_real_argb_green : global_real_argb_red);
+		render_debug_string_at_point(&head_point, tempstring, can_animate ? global_real_argb_green : global_real_argb_red);
 	}
 }
 

@@ -7,7 +7,7 @@
 #include "rasterizer/rasterizer_profile.h"
 #include "rasterizer/xbox/rasterizer_xbox_fullscreen_passes.h"
 #include "rasterizer/xbox/rasterizer_xbox_main.h"
-#include "rasterizer/xbox/rasterizer_xbox_shader_submit.h"
+#include "rasterizer/dx9/rasterizer_dx9_submit.h"
 #include "rasterizer/xbox/rasterizer_xbox_shadowbuffer.h"
 #include "rasterizer/xbox/rasterizer_xbox_targets.h"
 #include "render/render.h"
@@ -16,9 +16,6 @@
 #include "render/render_primitive.h"
 #include "shaders/shader_definitions.h"
 
-#ifdef _XBOX
-#include "cseries/system_headers.h"
-#endif
 #include <string.h>
 
 /* ---------- constants */
@@ -154,9 +151,9 @@ bool get_layer_stipple_enabled(long layer_index)
 
 bool render_layer_begin(long layer)
 {
-	bool success = true;
-	long scene_type;
 	c_render_primitive_list *primitive_list;
+	long scene_type;
+	bool success = true;
 
 	match_assert(THIS_FILE, 307, layer>=0 && layer<k_number_of_render_layers);
 	match_assert(THIS_FILE, 308, g_render_layer_globals.current_render_layer==_render_layer_none);
@@ -262,13 +259,13 @@ bool render_layer_begin(long layer)
 		}
 		else if (layer == _render_layer_shadow_buffer_generate)
 		{
-			if (global_render_light_get_flag(_global_render_light_is_lightmap_bit) && !global_render_light_get_flag(_global_render_light_is_self_shadowing_bit))
+			if (rasterizer_target == _rasterizer_target_shadow_primary)
 			{
-				rasterizer_clear(FLAG(_rasterizer_clear_target_bit), 0x00ffffff, 0.0f, 0);
+				rasterizer_clear(FLAG(_rasterizer_clear_target_bit), 0xffffffff, 1.0f, 0);
 			}
 			else
 			{
-				rasterizer_clear(FLAG(_rasterizer_clear_z_bit) | FLAG(_rasterizer_clear_stencil_bit), 0, 1.0f, 0);
+				rasterizer_clear(FLAG(_rasterizer_clear_target_bit) | FLAG(_rasterizer_clear_z_bit), 0xffffffff, 1.0f, 0);
 			}
 		}
 
@@ -293,15 +290,11 @@ bool render_layer_begin(long layer)
 			break;
 		case _render_layer_shadow_buffer_generate:
 			success = true;
-#ifdef _XBOX
 			rasterizer_shadowbuffer_generation_begin();
-#endif
 			break;
 		case _render_layer_shadow_buffer_apply:
 			success = true;
-#ifdef _XBOX
 			rasterizer_shadowbuffer_application_begin();
-#endif
 			break;
 		case _render_layer_fog:
 			success = render_layer_fog(true);
@@ -311,12 +304,6 @@ bool render_layer_begin(long layer)
 			break;
 		}
 
-#ifdef _XBOX
-		if (render_layer_multisampled(layer))
-		{
-			rasterizer_submit_renderstate(D3DRS_MULTISAMPLERENDERTARGETMODE, D3DMULTISAMPLEMODE_4X);
-		}
-#endif
 	}
 
 	if (!success)
@@ -346,9 +333,7 @@ static bool render_layer_lightmap(bool begin)
 	}
 	else
 	{
-#ifdef _XBOX
 		rasterizer_unset_hack_palette(0);
-#endif
 	}
 
 	return result;
@@ -360,9 +345,7 @@ static bool render_layer_selfibloomination(bool begin)
 
 	if (begin)
 	{
-#ifdef _XBOX
 		global_rasterizer_state.selfibloomination = true;
-#endif
 	}
 
 	return result;
@@ -380,9 +363,7 @@ void render_layer_draw(void)
 	match_assert(THIS_FILE, 531, g_render_layer_globals.current_render_layer!=_render_layer_none);
 
 	global_rasterizer_state.current_render_layer = g_render_layer_globals.current_render_layer;
-#ifdef _XBOX
-	rasterizer_shader_submit_initialize();
-#endif
+	rasterizer_shader_submit_reset();
 
 	if (FLAG(g_render_layer_globals.current_render_layer) & g_primitive_list_layers)
 	{
@@ -437,7 +418,6 @@ void render_layer_end(void)
 				real_to_long_round(stencilshadow_control.texture_diffuse * 255.0f));
 		}
 		break;
-#ifdef _XBOX
 	case _render_layer_lightmap_indirect:
 		render_layer_lightmap(false);
 		break;
@@ -453,17 +433,11 @@ void render_layer_end(void)
 	case _render_layer_selfibloomination:
 		render_layer_selfibloomination(false);
 		break;
-#endif
 	}
 
-#ifdef _XBOX
-	if (render_layer_multisampled(g_render_layer_globals.current_render_layer))
-	{
-		rasterizer_submit_renderstate(D3DRS_MULTISAMPLERENDERTARGETMODE, D3DMULTISAMPLEMODE_1X);
-	}
-
-#endif
 	rasterizer_profile_insert_section_end();
+
+	match_assert(THIS_FILE, 640, g_render_layer_globals.current_render_layer >= 0 && g_render_layer_globals.current_render_layer < _countof(g_layer_settings));
 
 	if (g_layer_settings[g_render_layer_globals.current_render_layer].profile != NONE)
 	{

@@ -9,6 +9,7 @@
 #include "math/real_math.h"
 #include "rasterizer/rasterizer_cinematics.h"
 #include "rasterizer/rasterizer_globals.h"
+#include "rasterizer/xbox/rasterizer_xbox_porn_dof.h"
 #include "rasterizer/xbox/rasterizer_xbox_targets.h"
 #include "render/render.h"
 #include "saved_games/game_state.h"
@@ -46,7 +47,8 @@ struct s_rasterizer_cinematic_globals
 	real bloom_time[2];
 	real_rgb_color bloom_layer_tints[k_cinematic_bloom_layer_count];
 	bool bloom_layer_tint_modulated[k_cinematic_bloom_layer_count];
-	real bloom_layer_unknown[k_cinematic_bloom_layer_count];
+	long bloom_unknown;
+	real bloom_layer_unknown[k_cinematic_bloom_layer_count - 1];
 	bool crossfade_pending;
 	real crossfade_exponent;
 	real crossfade_time[2];
@@ -91,12 +93,8 @@ static s_rasterizer_cinematic_globals *rasterizer_cinematic_globals;
 void rasterizer_cinematics_initialize(void)
 {
 	rasterizer_cinematic_globals = (s_rasterizer_cinematic_globals *)game_state_malloc("rasterizer cinematics", NULL, sizeof(s_rasterizer_cinematic_globals));
-	match_assert(THIS_FILE, 115, rasterizer_cinematic_globals);
-#ifdef _XBOX
+	match_malloc_assert(THIS_FILE, 114, rasterizer_cinematic_globals);
 	rasterizer_cinematics_clear();
-#else
-	rasterizer_cinematic_globals = NULL;
-#endif
 }
 
 void rasterizer_cinematics_initialize_for_new_map(void)
@@ -110,6 +108,7 @@ void rasterizer_cinematics_dispose_from_old_map(void)
 
 void rasterizer_cinematics_dispose(void)
 {
+	rasterizer_cinematic_globals = NULL;
 }
 
 void rasterizer_cinematics_clear(void)
@@ -238,10 +237,19 @@ void rasterizer_screen_effect_set_crossfade2(real crossfade_time, real crossfade
 {
 	if (rasterizer_cinematic_globals)
 	{
-		rasterizer_cinematic_globals->crossfade_pending = true;
 		rasterizer_cinematic_globals->crossfade_exponent = crossfade_exponent;
 		rasterizer_cinematic_globals->crossfade_time[0] = rasterizer_time_get();
 		rasterizer_cinematic_globals->crossfade_time[1] = rasterizer_cinematic_globals->crossfade_time[0] + crossfade_time;
+
+		if (rasterizer_target_is_usable(_rasterizer_target_render_secondary))
+		{
+			rasterizer_crossfade_capture();
+			rasterizer_screen_effect_crossfade_capture_complete();
+		}
+		else
+		{
+			rasterizer_screen_effect_stop();
+		}
 	}
 }
 
@@ -264,7 +272,7 @@ rasterizer_screen_effect_parameters_OLD const *rasterizer_screen_effect_get_cine
 
 		if (rasterizer_cinematic_globals->convolution_time[1] != rasterizer_cinematic_globals->convolution_time[0])
 		{
-			convolution_t = PIN((rasterizer_time_get() - rasterizer_cinematic_globals->convolution_time[0]) / (rasterizer_cinematic_globals->convolution_time[1] - rasterizer_cinematic_globals->convolution_time[0]), 0.0f, 1.0f);
+			convolution_t = _tmpl_PIN<double>((rasterizer_time_get() - rasterizer_cinematic_globals->convolution_time[0]) / (rasterizer_cinematic_globals->convolution_time[1] - rasterizer_cinematic_globals->convolution_time[0]), 0.0f, 1.0f);
 		}
 		else
 		{
@@ -273,7 +281,7 @@ rasterizer_screen_effect_parameters_OLD const *rasterizer_screen_effect_get_cine
 
 		if (rasterizer_cinematic_globals->filter_time[1] != rasterizer_cinematic_globals->filter_time[0])
 		{
-			filter_factor = PIN((rasterizer_time_get() - rasterizer_cinematic_globals->filter_time[0]) / (rasterizer_cinematic_globals->filter_time[1] - rasterizer_cinematic_globals->filter_time[0]), 0.0f, 1.0f);
+			filter_factor = _tmpl_PIN<double>((rasterizer_time_get() - rasterizer_cinematic_globals->filter_time[0]) / (rasterizer_cinematic_globals->filter_time[1] - rasterizer_cinematic_globals->filter_time[0]), 0.0f, 1.0f);
 		}
 		else
 		{
@@ -317,17 +325,17 @@ rasterizer_screen_effect_parameters_OLD const *rasterizer_screen_effect_get_cine
 			rasterizer_cinematic_globals->depth_of_field_far_blur[1] > 0.0f)
 		{
 			real near_blur_t = 1.0f;
-			real far_blur_t = 1.0f;
 			real near_blur;
+			real far_blur_t = 1.0f;
 			real far_blur;
 
 			if (rasterizer_cinematic_globals->depth_of_field_near_blur_time[1] != rasterizer_cinematic_globals->depth_of_field_near_blur_time[0])
 			{
-				near_blur_t = PIN((rasterizer_time_get() - rasterizer_cinematic_globals->depth_of_field_near_blur_time[0]) / (rasterizer_cinematic_globals->depth_of_field_near_blur_time[1] - rasterizer_cinematic_globals->depth_of_field_near_blur_time[0]), 0.0f, 1.0f);
+				near_blur_t = _tmpl_PIN<double>((rasterizer_time_get() - rasterizer_cinematic_globals->depth_of_field_near_blur_time[0]) / (rasterizer_cinematic_globals->depth_of_field_near_blur_time[1] - rasterizer_cinematic_globals->depth_of_field_near_blur_time[0]), 0.0f, 1.0f);
 			}
 			if (rasterizer_cinematic_globals->depth_of_field_far_blur_time[1] != rasterizer_cinematic_globals->depth_of_field_far_blur_time[0])
 			{
-				far_blur_t = PIN((rasterizer_time_get() - rasterizer_cinematic_globals->depth_of_field_far_blur_time[0]) / (rasterizer_cinematic_globals->depth_of_field_far_blur_time[1] - rasterizer_cinematic_globals->depth_of_field_far_blur_time[0]), 0.0f, 1.0f);
+				far_blur_t = _tmpl_PIN<double>((rasterizer_time_get() - rasterizer_cinematic_globals->depth_of_field_far_blur_time[0]) / (rasterizer_cinematic_globals->depth_of_field_far_blur_time[1] - rasterizer_cinematic_globals->depth_of_field_far_blur_time[0]), 0.0f, 1.0f);
 			}
 
 			scalars_interpolate(rasterizer_cinematic_globals->depth_of_field_near_blur[0], rasterizer_cinematic_globals->depth_of_field_near_blur[1], near_blur_t, &near_blur);
@@ -376,7 +384,7 @@ rasterizer_screen_effect_parameters_OLD const *rasterizer_screen_effect_get_cine
 
 			if (rasterizer_cinematic_globals->bloom_time[1] != rasterizer_cinematic_globals->bloom_time[0])
 			{
-				bloom_t = PIN((rasterizer_time_get() - rasterizer_cinematic_globals->bloom_time[0]) / (rasterizer_cinematic_globals->bloom_time[1] - rasterizer_cinematic_globals->bloom_time[0]), 0.0f, 1.0f);
+				bloom_t = _tmpl_PIN<double>((rasterizer_time_get() - rasterizer_cinematic_globals->bloom_time[0]) / (rasterizer_cinematic_globals->bloom_time[1] - rasterizer_cinematic_globals->bloom_time[0]), 0.0f, 1.0f);
 			}
 
 			scalars_interpolate(rasterizer_cinematic_globals->bloom_size[0], rasterizer_cinematic_globals->bloom_size[1], bloom_t, &rasterizer_cinematic_globals->parameters.bloom_size);
@@ -391,10 +399,10 @@ rasterizer_screen_effect_parameters_OLD const *rasterizer_screen_effect_get_cine
 				rasterizer_cinematic_modulate_color(rasterizer_cinematic_globals->bloom_layer_tint_modulated[1], &rasterizer_cinematic_globals->bloom_layer_tints[1], rasterizer_cinematic_globals->parameters.bloom_layer_intensities[1], &rasterizer_cinematic_globals->parameters.bloom_layer_tints[1]);
 				rasterizer_cinematic_modulate_color(rasterizer_cinematic_globals->bloom_layer_tint_modulated[2], &rasterizer_cinematic_globals->bloom_layer_tints[2], rasterizer_cinematic_globals->parameters.bloom_layer_intensities[2], &rasterizer_cinematic_globals->parameters.bloom_layer_tints[2]);
 				rasterizer_cinematic_modulate_color(rasterizer_cinematic_globals->bloom_layer_tint_modulated[3], &rasterizer_cinematic_globals->bloom_layer_tints[3], rasterizer_cinematic_globals->parameters.bloom_layer_intensities[3], &rasterizer_cinematic_globals->parameters.bloom_layer_tints[3]);
+				rasterizer_cinematic_globals->parameters.bloom_unknown = rasterizer_cinematic_globals->bloom_unknown;
 				rasterizer_cinematic_globals->parameters.bloom_layer_unknown[0] = rasterizer_cinematic_globals->bloom_layer_unknown[0];
 				rasterizer_cinematic_globals->parameters.bloom_layer_unknown[1] = rasterizer_cinematic_globals->bloom_layer_unknown[1];
 				rasterizer_cinematic_globals->parameters.bloom_layer_unknown[2] = rasterizer_cinematic_globals->bloom_layer_unknown[2];
-				rasterizer_cinematic_globals->parameters.bloom_layer_unknown[3] = rasterizer_cinematic_globals->bloom_layer_unknown[3];
 			}
 		}
 
@@ -405,7 +413,7 @@ rasterizer_screen_effect_parameters_OLD const *rasterizer_screen_effect_get_cine
 
 			if (rasterizer_cinematic_globals->crossfade_time[1] != rasterizer_cinematic_globals->crossfade_time[0])
 			{
-				crossfade_t = PIN((rasterizer_time_get() - rasterizer_cinematic_globals->crossfade_time[0]) / (rasterizer_cinematic_globals->crossfade_time[1] - rasterizer_cinematic_globals->crossfade_time[0]), 0.0f, 1.0f);
+				crossfade_t = _tmpl_PIN<double>((rasterizer_time_get() - rasterizer_cinematic_globals->crossfade_time[0]) / (rasterizer_cinematic_globals->crossfade_time[1] - rasterizer_cinematic_globals->crossfade_time[0]), 0.0f, 1.0f);
 				crossfade_amount = PIN(1.0f - crossfade_t, 0.0f, 1.0f);
 			}
 
@@ -525,7 +533,7 @@ real rasterizer_get_cinematic_environment_map_attenuation(void)
 
 		if (rasterizer_cinematic_globals->environment_map_attenuation_time[1] != rasterizer_cinematic_globals->environment_map_attenuation_time[0])
 		{
-			attenuation_t = PIN((rasterizer_time_get() - rasterizer_cinematic_globals->environment_map_attenuation_time[0]) / (rasterizer_cinematic_globals->environment_map_attenuation_time[1] - rasterizer_cinematic_globals->environment_map_attenuation_time[0]), 0.0f, 1.0f);
+			attenuation_t = _tmpl_PIN<double>((rasterizer_time_get() - rasterizer_cinematic_globals->environment_map_attenuation_time[0]) / (rasterizer_cinematic_globals->environment_map_attenuation_time[1] - rasterizer_cinematic_globals->environment_map_attenuation_time[0]), 0.0f, 1.0f);
 		}
 
 		scalars_interpolate(rasterizer_cinematic_globals->environment_map_attenuation[0], rasterizer_cinematic_globals->environment_map_attenuation[1], attenuation_t, &attenuation);
@@ -540,6 +548,7 @@ void rasterizer_set_cinematic_environment_map_bitmap(long bitmap_index)
 	if (rasterizer_cinematic_globals && bitmap_index != NONE)
 	{
 		bitmap_group *bitmap_group = bitmap_group_get(bitmap_index);
+		match_assert(THIS_FILE, 1108, bitmap_group);
 
 		if (bitmap_group->type == _bitmap_type_cube_map && bitmap_group->bitmaps.count > 0)
 		{
@@ -654,7 +663,7 @@ real rasterizer_get_cinematic_layer(long layer_index)
 
 		if (rasterizer_cinematic_globals->layer_times[layer_index][1] != rasterizer_cinematic_globals->layer_times[layer_index][0])
 		{
-			layer_t = PIN((rasterizer_time_get() - rasterizer_cinematic_globals->layer_times[layer_index][0]) / (rasterizer_cinematic_globals->layer_times[layer_index][1] - rasterizer_cinematic_globals->layer_times[layer_index][0]), 0.0f, 1.0f);
+			layer_t = _tmpl_PIN<double>((rasterizer_time_get() - rasterizer_cinematic_globals->layer_times[layer_index][0]) / (rasterizer_cinematic_globals->layer_times[layer_index][1] - rasterizer_cinematic_globals->layer_times[layer_index][0]), 0.0f, 1.0f);
 		}
 
 		scalars_interpolate(rasterizer_cinematic_globals->layer_values[layer_index][0], rasterizer_cinematic_globals->layer_values[layer_index][1], layer_t, &value);

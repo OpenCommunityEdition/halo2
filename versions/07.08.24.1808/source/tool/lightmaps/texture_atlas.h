@@ -70,20 +70,26 @@ public:
 	long get_valid_pixel_count() const;
 	bool pixel_is_empty(long x, long y) const;
 
-	real_rgb_radiance const *get_pixel(long x, long y) const;
-	bool get_valid_pixel(long x, long y, real_rgb_radiance *pixel) const;
+	bool pixel_has_no_radiance(long x, long y) const;
 
-	bool pixel_has_no_radiance(long x, long y) const
+	real_rgb_radiance *get_pixel(long x, long y)
 	{
-		bool result = false;
+		long width = m_width;
+		long height = m_height;
 
-		if (x >= 0 && x < m_width && y >= 0 && y < m_height)
-		{
-			result = m_pixels[x + y * m_width].red < 0.0f;
-		}
-
-		return result;
+		return &m_pixels[x + y * width];
 	}
+
+	real_rgb_radiance const *get_pixel(long x, long y) const
+	{
+		long width = m_width;
+		long height = m_height;
+
+		return &m_pixels[x + y * width];
+	}
+
+	/* empty in this build */
+	void packed_bounds_changed();
 
 	void adjust(long y0, long y1, long x0, long x1);
 	void reduce(real maximum_difference);
@@ -118,6 +124,17 @@ public:
 	void build(long parameterized_triangle_index, real_point2d const *p0, real_point2d const *p1, real_point2d const *p2);
 	bool clip_by_rectangle(real_rectangle2d const *bounds);
 	void get_center(real_point2d *center) const;
+	bool point_inside(real_point2d const *point, real *s, real *t) const;
+
+	long get_parameterized_triangle_index() const
+	{
+		return m_parameterized_triangle_index;
+	}
+
+	real_point2d const *get_points() const
+	{
+		return m_points;
+	}
 
 	real_point2d m_clipped_points[k_maximum_clipped_triangle_points];
 	real_point2d m_points[3];
@@ -130,6 +147,8 @@ class c_texture_chart
 {
 public:
 	void get_flattened_triangle_neighbors(long triangle_index, long *neighbors);
+	void get_intermediate_triangle_neighbors(long triangle_index, long *neighbors);
+	void get_triangle_vertices(long triangle_index, real_point2d *points);
 	void get_packed_triangle_vertices(long triangle_index, real_point2d *points);
 	void get_subchart_relative_triangle_vertices(long triangle_index, real_point2d *points);
 	bool triangles_share_vertex(long triangle_index0, long triangle_index1);

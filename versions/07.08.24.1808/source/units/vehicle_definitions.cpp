@@ -10,9 +10,12 @@
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 #include "units/vehicle_definitions.h"
+#include "architect/h2alang/h2alang.h"
 
 #ifdef TAG_BUILD
 /* ---------- constants */
+
+#define THIS_FILE "..\\units\\vehicle_definitions.cpp"
 
 enum
 {
@@ -21,7 +24,7 @@ enum
 
 /* ---------- prototypes */
 
-static char *vehicle_gear_format(long tag_index, tag_block *block, long gear_index, char *string, long string_size);
+static wchar_t *vehicle_gear_format(long tag_index, tag_block *block, long gear_index, wchar_t *string, long string_size);
 static bool vehicle_postprocess(long tag_index, bool for_editing);
 
 /* ---------- globals */
@@ -202,6 +205,7 @@ TAG_GROUP(vehicle_collection, VEHICLE_COLLECTION_DEFINITION_TAG, 0, sizeof(struc
 void vehicle_definition_fixup(long vehicle_definition_index)
 {
 	struct vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle_definition_index);
+	match_assert(THIS_FILE, 445, vehicle_definition);
 
 	havok_vehicle_physics_definition_fixup(&vehicle_definition->vehicle.physics);
 }
@@ -256,15 +260,15 @@ GLOBAL_TAG_ENUM(vehicle_export_functions, 43)
 
 /* ---------- private code */
 
-static char *vehicle_gear_format(long tag_index, tag_block *block, long gear_index, char *string, long string_size)
+static wchar_t *vehicle_gear_format(long tag_index, tag_block *block, long gear_index, wchar_t *string, long string_size)
 {
 	if (gear_index == 0)
 	{
-		csstrnzcpy(string, "reverse", string_size);
+		csstrnzcpy(string, c_string_resource(4709).c_str(), string_size); /* "reverse" in 2004 */
 	}
 	else
 	{
-		csnzprintf(string, string_size, "drive: %d", gear_index);
+		csnzprintf(string, string_size, c_string_resource(4710).c_str(), gear_index); /* "drive: %d" in 2004 */
 	}
 
 	return string;

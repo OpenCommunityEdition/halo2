@@ -61,29 +61,6 @@ Halo 2 Vista, those of the constants with the number of fields from the assertio
 
 /* ---------- types */
 
-struct s_remote_real_bounds : public s_hs_remote_real_bounds
-{
-	s_remote_real_bounds(real lower, real upper, long step_count, real initial_value, long page_size)
-	{
-		this->initial_value = initial_value;
-		this->lower = lower;
-		this->upper = upper;
-		this->step_count = step_count;
-		this->page_size = page_size;
-	}
-};
-
-struct s_remote_long_bounds : public s_hs_remote_long_bounds
-{
-	s_remote_long_bounds(long lower, long upper, long initial_value, long page_size)
-	{
-		this->initial_value = initial_value;
-		this->lower = lower;
-		this->upper = upper;
-		this->page_size = page_size;
-	}
-};
-
 /* the classes */
 
 #define BEGIN_REMOTE_COMMANDS(line, name) \

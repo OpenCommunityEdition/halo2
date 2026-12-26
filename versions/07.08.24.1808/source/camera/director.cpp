@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "architect/architect_directories.h"
 #include "cache/cache_files.h"
 #include "camera/camera_scripting.h"
 #include "camera/dead_camera.h"
@@ -326,8 +327,8 @@ void director_update(real dt)
 			long player_index = player_index_from_user_index(user_index);
 			player_datum *player = player_get(player_index);
 			s_director *director = director_get(user_index);
-			s_camera_control controls;
 			s_observer_command command;
+			s_camera_control controls;
 			bool key;
 
 			director->inhibited_facing = false;
@@ -461,13 +462,15 @@ static void director_choose_camera(long user_index, bool initialize, bool key)
 
 void director_save_camera_named(char const *name)
 {
+	char camera_log_path[260];
 	char filename[256];
 	FILE *camera_file;
 
-	csnzprintf(filename, sizeof(filename), k_camera_filename_format, name, scenario_get_name());
+	/* an original bug: the directory is wide, %s takes its first letter only */
+	sprintf_s(camera_log_path, sizeof(camera_log_path), "%s\\%s", architect_personal_directory(), k_camera_filename_format);
+	csnzprintf(filename, sizeof(filename), camera_log_path, name, scenario_get_name());
 
-	camera_file = fopen(filename, "w");
-	if (camera_file)
+	if (fopen_s(&camera_file, filename, "w") == 0)
 	{
 		s_observer_result const *observer = observer_try_and_get_camera(0);
 
@@ -495,8 +498,7 @@ void director_load_camera_named(char const *name)
 
 	csnzprintf(filename, sizeof(filename), k_camera_filename_format, name, scenario_get_name());
 
-	camera_file = fopen(filename, "r");
-	if (camera_file)
+	if (fopen_s(&camera_file, filename, "r") == 0)
 	{
 		real_point3d position;
 		real_vector3d forward;
@@ -614,7 +616,7 @@ short director_desired_perspective(long unit_index, short *seat_state)
 		if (TEST_FLAG(_object_mask_unit, parent_object->object.object_identifier.get_type()))
 		{
 			unit_datum *parent_unit = (unit_datum *)parent_object;
-			unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&unit_definition_get(parent_unit->definition_index)->unit.seats, unit->unit.parent_seat_index, unit_seat);
+			unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&check_pointer(unit_definition_get(parent_unit->definition_index), "((struct unit_definition *)tag_get((UNIT_DEFINITION_TAG), ((parent_unit->definition_index))))", THIS_FILE, 838)->unit.seats, unit->unit.parent_seat_index, unit_seat);
 
 			third_person_on_enter = seat->flags.test(_unit_seat_third_person_on_enter_bit);
 			if (seat->flags.test(_unit_seat_third_person_camera_bit))
@@ -667,7 +669,7 @@ void director_script_camera(bool enabled)
 static void director_choose_game_perspective(long user_index, bool force)
 {
 	s_director *director = director_get(user_index);
-	long unit_index = players_user_is_active(user_index) ? player_get(player_index_from_user_index(user_index))->unit_index : NONE;
+	long unit_index = player_get_unit_index_from_user_index(user_index);
 	short seat_state;
 	short desired_perspective = director_desired_perspective(unit_index, &seat_state);
 
@@ -702,6 +704,13 @@ void director_set_quick_death_camera(long unit_index)
 		dead_camera_new_fast_switch((s_dead_camera *)director->camera_data, user_index);
 		director_set_camera(user_index, dead_camera_update, true);
 	}
+}
+
+long user_index_from_unit_index(long unit_index)
+{
+	long player_index = player_index_from_unit_index(unit_index);
+
+	return player_index == NONE ? NONE : player_get(player_index)->user_index;
 }
 
 static void director_choose_camera_game(long user_index, bool initialize, bool key)
@@ -846,6 +855,8 @@ static void director_set_camera(long user_index, camera_update_proc camera_proc,
 	{
 		s_game_globals_camera *camera_globals = TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->camera, 0, s_game_globals_camera);
 
+		match_assert(THIS_FILE, 1081, camera_globals);
+
 		if (camera_proc == following_camera_update)
 		{
 			change_pause = camera_globals->following_camera_change_pause;
@@ -885,13 +896,13 @@ static bool director_update_controls(long user_index, e_controller_index control
 
 		if (director_camera_switch_fast)
 		{
-			key = gamepad->button_frames[_gamepad_analog_button_black] == 1;
+			key = gamepad->button_frames[_gamepad_analog_button_white] == 1;
 		}
-		else if (gamepad->button_frames[_gamepad_analog_button_black] > 0)
+		else if (gamepad->button_frames[_gamepad_analog_button_white] > 0)
 		{
-			if (gamepad->button_msec[_gamepad_analog_button_black] > director->camera_rotate_msec + 1000)
+			if (gamepad->button_msec[_gamepad_analog_button_white] > director->camera_rotate_msec + 1000)
 			{
-				director->camera_rotate_msec = gamepad->button_msec[_gamepad_analog_button_black];
+				director->camera_rotate_msec = gamepad->button_msec[_gamepad_analog_button_white];
 				key = true;
 			}
 		}
@@ -944,7 +955,8 @@ static bool director_update_controls(long user_index, e_controller_index control
 			}
 		}
 	}
-	else if (user_index == players_first_active_user() && input_get_mouse_state())
+
+	if (user_index == players_first_active_user() && input_get_mouse_state())
 	{
 		mouse_state const *mouse = input_get_mouse_state();
 
@@ -1003,14 +1015,18 @@ static void director_process_variables(long user_index, c_camera_control_flags c
 
 	for (variable_index = 0; variable_index < k_number_of_director_variables; variable_index++)
 	{
+		bool negative;
+		bool positive;
+		bool reset;
 		s_director_variable_definition const *variable_definition = &variables[variable_index];
 		s_director_variable_instance *debug_variable = &director->debug_variables[variable_index];
 		/* The original asks the first variable, not this one. */
 		real scale = variables[0].has_hyper_scale ? director->debug_input_scale : 1.0f;
-		real velocity_scale = 1.0f - PIN(friction * director_globals.dtime, 0.0f, 1.0f);
-		bool negative = variable_definition->negative_bit != NONE && control_flags.test(variable_definition->negative_bit);
-		bool positive = variable_definition->positive_bit != NONE && control_flags.test(variable_definition->positive_bit);
-		bool reset = variable_definition->reset_bit != NONE && control_flags.test(variable_definition->reset_bit);
+		real velocity_scale = 1.0f - PIN(friction * director_globals.dtime, 0.0, 1.0);
+
+		negative = variable_definition->negative_bit != NONE && control_flags.test(variable_definition->negative_bit);
+		positive = variable_definition->positive_bit != NONE && control_flags.test(variable_definition->positive_bit);
+		reset = variable_definition->reset_bit != NONE && control_flags.test(variable_definition->reset_bit);
 
 		debug_variable->velocity *= velocity_scale;
 		if (negative && !positive)

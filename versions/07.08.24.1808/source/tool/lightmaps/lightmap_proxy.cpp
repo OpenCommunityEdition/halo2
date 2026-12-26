@@ -146,11 +146,8 @@ void c_lightmap_color_summer::get_output_color(real_rgb_color *color) const
 
 static void copy_section_without_lightmap(geometry_section const *source_section, geometry_section_info const *source_info, lightmap_geometry_section *section, lightmap_geometry_render_info *render_info, short additional_vertex_count)
 {
-	geometry_section *destination_section;
-	geometry_section *source = (geometry_section *)source_section;
-
 	tag_block_resize(&section->section_data, 1);
-	destination_section = TAG_BLOCK_GET_ELEMENT(&section->section_data, 0, geometry_section);
+	geometry_section *destination_section = TAG_BLOCK_GET_ELEMENT(&section->section_data, 0, geometry_section);
 	render_info->bitmap_index = NONE;
 	render_info->palette_index = NONE;
 
@@ -176,21 +173,21 @@ static void copy_section_without_lightmap(geometry_section const *source_section
 	section->section_info.section_lighting_flags = source_info->section_lighting_flags;
 
 	tag_block_delete_all_elements(&destination_section->parts);
-	tag_block_move(&destination_section->parts, &source->parts);
+	tag_block_move(&destination_section->parts, (tag_block *)&source_section->parts);
 	tag_block_delete_all_elements(&destination_section->subparts);
-	tag_block_move(&destination_section->subparts, &source->subparts);
+	tag_block_move(&destination_section->subparts, (tag_block *)&source_section->subparts);
 	tag_block_delete_all_elements(&destination_section->visibility_bounds);
-	tag_block_move(&destination_section->visibility_bounds, &source->visibility_bounds);
+	tag_block_move(&destination_section->visibility_bounds, (tag_block *)&source_section->visibility_bounds);
 	tag_block_delete_all_elements(&destination_section->raw_vertices);
-	tag_block_move(&destination_section->raw_vertices, &source->raw_vertices);
+	tag_block_move(&destination_section->raw_vertices, (tag_block *)&source_section->raw_vertices);
 	tag_block_delete_all_elements(&destination_section->indices);
-	tag_block_move(&destination_section->indices, &source->indices);
+	tag_block_move(&destination_section->indices, (tag_block *)&source_section->indices);
 	tag_block_delete_all_elements(&destination_section->mopp_reorder_table);
-	tag_block_move(&destination_section->mopp_reorder_table, &source->mopp_reorder_table);
+	tag_block_move(&destination_section->mopp_reorder_table, (tag_block *)&source_section->mopp_reorder_table);
 	tag_block_delete_all_elements(&destination_section->vertex_buffers);
-	tag_block_move(&destination_section->vertex_buffers, &source->vertex_buffers);
+	tag_block_move(&destination_section->vertex_buffers, (tag_block *)&source_section->vertex_buffers);
 	tag_data_free(&destination_section->visibility_mopp_code);
-	reassign_tag_data_and_memory(&destination_section->visibility_mopp_code, &source->visibility_mopp_code);
+	reassign_tag_data_and_memory(&destination_section->visibility_mopp_code, (tag_data *)&source_section->visibility_mopp_code);
 }
 
 bool c_cluster_proxy::unknown0(long unused0, long unused1)

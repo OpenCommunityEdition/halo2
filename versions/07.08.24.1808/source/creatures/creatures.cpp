@@ -166,8 +166,8 @@ bool creature_update(long creature_index)
 	creature_datum *creature = creature_get(creature_index);
 	creature_definition *creature_definition = creature_definition_get(creature->definition_index);
 	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(creature_index, creature, &creature->object.animation_manager);
-	s_character_physics_update_input_datum physics_input;
 	s_creature_animation_control animation_control;
+	s_character_physics_update_input_datum physics_input;
 	real_point3d position;
 	real_vector3d translational_velocity;
 	real movement_scale = 1.0f;
@@ -501,8 +501,8 @@ void creature_accelerate(long creature_index, real_vector3d const *acceleration)
 	creature_datum *creature = creature_get(creature_index);
 	creature_definition *creature_definition = creature_definition_get(creature->definition_index);
 	real_vector3d actual_acceleration;
-	real_vector3d translational_velocity;
 	real_vector3d new_velocity;
+	real_vector3d translational_velocity;
 
 	match_assert(THIS_FILE, 637, acceleration);
 
@@ -527,7 +527,7 @@ void creature_accelerate(long creature_index, real_vector3d const *acceleration)
 		point_from_line3d(
 			(real_point3d *)&creature->object.angular_velocity,
 			&angular_acceleration_axis,
-			(_real_random(get_random_seed_address(), "creature-random-rotation", THIS_FILE, 641) * (0.5f * _pi) * magnitude3d(acceleration)),
+			(_real_random(get_random_seed_address(), "creature-random-rotation", THIS_FILE, 662) * (0.5f * _pi) * magnitude3d(acceleration)),
 			(real_point3d *)&creature->object.angular_velocity);
 	}
 
@@ -551,7 +551,7 @@ void creature_damage_aftermath_compute(long creature_index, long being_damaged_f
 
 		if (MAX(creature_definition->creature.destroy_after_death_timer_min, creature_definition->creature.destroy_after_death_timer_max) > 0.0f)
 		{
-			real death_time = _real_random_range(get_random_seed_address(), "creature destroy-after-death timer", THIS_FILE, 673, creature_definition->creature.destroy_after_death_timer_min, creature_definition->creature.destroy_after_death_timer_max);
+			real death_time = _real_random_range(get_random_seed_address(), "creature destroy-after-death timer", THIS_FILE, 695, creature_definition->creature.destroy_after_death_timer_min, creature_definition->creature.destroy_after_death_timer_max);
 
 			creature->creature.destroy_after_death_timer = (short)game_seconds_to_ticks_round(death_time);
 		}
@@ -587,8 +587,8 @@ static bool creature_update_animation_desires(long creature_index, s_creature_an
 	{
 		object_datum *object = object_get(creature_index);
 		long node_orientation_count;
-		real_orientation *node_orientations = (real_orientation *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(creature_index, object, &object->object.node_orientations, sizeof(real_orientation), &node_orientation_count);
 		long original_node_orientation_count;
+		real_orientation *node_orientations = (real_orientation *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(creature_index, object, &object->object.node_orientations, sizeof(real_orientation), &node_orientation_count);
 		real_orientation *original_node_orientations = (real_orientation *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(creature_index, object, &object->object.original_node_orientations, sizeof(real_orientation), &original_node_orientation_count);
 		string_id previous_state = animation_manager->get_state_name();
 
@@ -812,12 +812,12 @@ static void creature_update_turning(long creature_index)
 		}
 
 		{
-			real_vector3d old_left;
-			real_vector3d new_up;
 			real_vector3d forward;
-			real_vector3d left;
-			real_vector3d up;
 			real_vector3d old_forward;
+			real_vector3d old_left;
+			real_vector3d up;
+			real_vector3d new_up;
+			real_vector3d left;
 			real_vector3d pitch_turning_velocity = *global_zero_vector3d;
 
 			object_get_orientation(creature_index, NULL, &up);

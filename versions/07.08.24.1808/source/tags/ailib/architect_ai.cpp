@@ -155,7 +155,8 @@ static bool g_ai_scratch_buffers_initialized;
 
 /* ---------- code */
 
-/* The tools hold the AI only as far as other code needs it: 2007 left the functions here and emptied them. */
+/* The tools hold the AI only as far as other code needs it: 2007 left the functions here and emptied them.
+The names of the empty ones follow from the order of 2004; the programs do not show them. */
 
 void ai_initialize(void)
 {

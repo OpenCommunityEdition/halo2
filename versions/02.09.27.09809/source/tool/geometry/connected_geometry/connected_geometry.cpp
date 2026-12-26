@@ -60,7 +60,7 @@ static struct
 
 /* ---------- code */
 
-inline void connected_geometry::invalidate_world_bounds(void)
+void connected_geometry::invalidate_world_bounds(void)
 {
 	world_bounds = *global_null_rectangle3d;
 	SET_FLAG(status_flags, _connected_geometry_status_built_world_bounds_bit, false);

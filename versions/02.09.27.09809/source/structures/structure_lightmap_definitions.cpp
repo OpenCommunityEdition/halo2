@@ -144,6 +144,7 @@ bool geometry_section_build_block_info(long tag_index, tag_block *tag_section, g
 bool geometry_section_prepare_for_cache(long tag_index, void *owner_structure, long owner_structure_size, tag_block *tag_section, geometry_block_info *block_info, long cache_file_type, c_geometry_block_cache_interface *cache_interface);
 bool geometry_section_verify_block_info(long tag_index, tag_block *tag_section, geometry_block_info *block_info);
 long rasterizer_e3_hack_palette_new(void const *palette);
+static bool structure_lightmap_prepare_for_cache(long tag_index, c_geometry_block_cache_interface *cache_interface);
 static void sky_model_evaluate(real_vector3d const *sun_direction, real_vector3d const *direction, real_vector3d const *color, real_vector3d *radiance, long sky_model, real intensity);
 
 /* ---------- tag definitions */
@@ -872,9 +873,9 @@ static bool structure_lightmap_geometry_bucket_postprocess(long tag_index, struc
 			if (get_runtime_platform_type() == _runtime_platform_xbox)
 			{
 				structure_lightmap_geometry_bucket_data *bucket_data;
+				rasterizer_vertex_declaration const *declaration;
 				long vertex_count;
 				long vertex_index;
-				rasterizer_vertex_declaration const *declaration;
 
 				tag_block_resize(&bucket->bucket_data, 1);
 				bucket_data = TAG_BLOCK_GET_ELEMENT(&bucket->bucket_data, 0, structure_lightmap_geometry_bucket_data);

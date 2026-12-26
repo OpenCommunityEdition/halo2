@@ -304,8 +304,8 @@ bitmap_data *bitmap_expand(bitmap_data const *source_bitmap, real source_offset_
 		{
 			for (x = 0; x < destination_size_x; x++)
 			{
-				real source_x = (source_size_x - 1.0f) * x / (destination_size_x - 1) + source_offset_x;
-				real source_y = (source_size_y - 1.0f) * y / (destination_size_y - 1) + source_offset_y;
+				real source_x = ((source_size_x - 1.0f) * x) / ((real)(destination_size_x - 1)) + source_offset_x;
+				real source_y = ((source_size_y - 1.0f) * y) / ((real)(destination_size_y - 1)) + source_offset_y;
 				long x_index = (long)floor(source_x);
 				long y_index = (long)floor(source_y);
 				real tx = source_x - x_index;
@@ -1235,9 +1235,9 @@ static void bitmap_2d_sharpen(bitmap_data *bitmap, real sharpen_amount, short co
 				short stop_index;
 				short i;
 
-				for (i = 0, stop_index = 4; i < stop_index; i++)
+				for (i = 0, stop_index = sizeof(pixel32); i < stop_index; i++)
 				{
-					short wrapped_i = i + 4*bitmap->width;
+					short wrapped_i = i + sizeof(pixel32)*bitmap->width;
 
 					dest_row[i] = (byte)PIN(-negative_table[previous_row[wrapped_i - 4]]
 						- negative_table[previous_row[i]]
@@ -1250,7 +1250,7 @@ static void bitmap_2d_sharpen(bitmap_data *bitmap, real sharpen_amount, short co
 						- negative_table[next_row[i + 4]], 0, PIXEL32_COMPONENT_MASK);
 				}
 
-				for (stop_index += 4*bitmap->width - 8; i < stop_index; i++)
+				for (stop_index += sizeof(pixel32)*(bitmap->width - 2); i < stop_index; i++)
 				{
 					dest_row[i] = (byte)PIN(-negative_table[previous_row[i - 4]]
 						- negative_table[previous_row[i]]
@@ -1263,9 +1263,9 @@ static void bitmap_2d_sharpen(bitmap_data *bitmap, real sharpen_amount, short co
 						- negative_table[next_row[i + 4]], 0, PIXEL32_COMPONENT_MASK);
 				}
 
-				for (stop_index += 4; i < stop_index; i++)
+				for (stop_index += sizeof(pixel32); i < stop_index; i++)
 				{
-					short wrapped_i = i - 4*bitmap->width;
+					short wrapped_i = i - sizeof(pixel32)*bitmap->width;
 
 					dest_row[i] = (byte)PIN(-negative_table[previous_row[i - 4]]
 						- negative_table[previous_row[i]]

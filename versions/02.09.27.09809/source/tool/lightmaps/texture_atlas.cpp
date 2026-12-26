@@ -255,8 +255,19 @@ static bool triangles_touch2d(real_point2d const *triangle0, real_point2d const 
 {
 	for (long pass_index = 0; pass_index < 2; pass_index++)
 	{
-		real_point2d const *triangle = pass_index ? triangle0 : triangle1;
-		real_point2d const *other_triangle = pass_index ? triangle1 : triangle0;
+		real_point2d const *triangle;
+		real_point2d const *other_triangle;
+
+		if (pass_index)
+		{
+			triangle = triangle0;
+			other_triangle = triangle1;
+		}
+		else
+		{
+			triangle = triangle1;
+			other_triangle = triangle0;
+		}
 
 		for (long edge_index = 0; edge_index < 3; edge_index++)
 		{
@@ -278,7 +289,7 @@ static bool triangles_touch2d(real_point2d const *triangle0, real_point2d const 
 					vector_from_points2d(&triangle[edge_index], &other_triangle[point_index], &offset);
 					t = dot_product2d(&edge, &offset) / length_squared;
 					t = PIN(t, 0.0f, 1.0f);
-					point_from_line2d((real_point2d const *)&offset, &edge, -t, (real_point2d *)&offset);
+					point_from_line2d((real_point2d *)&offset, &edge, -t, (real_point2d *)&offset);
 					x = fabs(offset.i);
 					y = fabs(offset.j);
 					if (MAX(x, y) <= MINIMUM_TRIANGLE_SEPARATION)
@@ -565,8 +576,12 @@ void c_texture_chart::prepare_for_rasterization()
 static bool compare_triangle_indices(void const *p1, void const *p2, void const *compare_data)
 {
 	c_texture_chart *chart = (c_texture_chart *)compare_data;
+	long triangle_index1 = *(long const *)p1;
+	c_texture_chart_triangle const *triangle1 = &chart->m_triangles[triangle_index1];
+	long triangle_index2 = *(long const *)p2;
+	c_texture_chart_triangle const *triangle2 = &chart->m_triangles[triangle_index2];
 
-	return chart->m_triangles[((s_sorted_triangle const *)p1)->triangle_index].m_ymin > chart->m_triangles[((s_sorted_triangle const *)p2)->triangle_index].m_ymin;
+	return triangle1->m_ymin > triangle2->m_ymin;
 }
 
 /* Lets the proxy that is being lit know of the light of a sample. */

@@ -280,9 +280,7 @@ long triangle_thrower::throw_triangle(long triangle_index)
 		polygon.resize(k_vertices_per_triangle_count);
 		for (triangle_vertex_index = 0; triangle_vertex_index < k_vertices_per_triangle_count; triangle_vertex_index++)
 		{
-			connected_vertex const *vertex = builder.connected->vertices.get_element(triangle->vertex_indices[triangle_vertex_index]);
-
-			polygon.element(triangle_vertex_index) = builder.connected->points.get_element(vertex->point_index)->position;
+			polygon.element(triangle_vertex_index) = builder.connected->points.get_element(builder.connected->vertices.get_element(triangle->vertex_indices[triangle_vertex_index])->point_index)->position;
 		}
 
 		if (TRIANGLE_PLANE_DESIGNATOR_REVERSED(triangle->plane_designator))

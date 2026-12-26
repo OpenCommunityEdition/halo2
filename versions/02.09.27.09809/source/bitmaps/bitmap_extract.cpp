@@ -981,13 +981,19 @@ static short extract_get_bitmap_format(bitmap_data const *bitmap)
 		case 0:
 			if (PIXEL32_RED(first_pixel) == PIXEL32_COMPONENT_MASK)
 			{
-				color_bits = MAX(color_bits, 1);
+				if (color_bits <= 1)
+				{
+					color_bits = 1;
+				}
 			}
 			break;
 		case PIXEL32_COMPONENT_MASK:
 			if (!PIXEL32_RED(first_pixel))
 			{
-				color_bits = MAX(color_bits, 1);
+				if (color_bits <= 1)
+				{
+					color_bits = 1;
+				}
 			}
 			break;
 		default:
@@ -1063,47 +1069,57 @@ static short extract_get_bitmap_format(bitmap_data const *bitmap)
 		}
 	}
 
-	switch (extract_data.group->force_format)
+	if (extract_data.group->force_format != _bitmap_group_force_format_default)
 	{
-	case _bitmap_group_force_format_default:
-		switch (extract_data.group->usage)
+		switch (extract_data.group->force_format)
 		{
-		case _bitmap_group_usage_height_map:
-		case _bitmap_group_usage_vector_map:
+		case _bitmap_group_force_format_g8b8:
+			format = _bitmap_format_g8b8;
+			break;
+		case _bitmap_group_force_format_dxt1:
+			format = _bitmap_format_dxt1;
+			break;
+		case _bitmap_group_force_format_dxt3:
+			format = _bitmap_format_dxt3;
+			break;
+		case _bitmap_group_force_format_dxt5:
+			format = _bitmap_format_dxt5;
+			break;
+		case _bitmap_group_force_format_ay8:
+			format = _bitmap_format_ay8;
+			break;
+		case _bitmap_group_force_format_a4r4g4b4:
+			format = _bitmap_format_a4r4g4b4;
+			break;
+		default:
+			match_unreachable(THIS_FILE, 1178);
+		}
+	}
+	else
+	{
+		if (extract_data.group->usage == _bitmap_group_usage_height_map ||
+			extract_data.group->usage == _bitmap_group_usage_vector_map)
+		{
 			if (!TEST_BIT(extract_data.group->flags, _bitmap_group_disable_vector_compression_bit))
 			{
 				format = _bitmap_format_p8_bump;
 			}
-			break;
-		case _bitmap_group_usage_embm:
-			format = _bitmap_format_v8u8;
-			break;
-		case _bitmap_group_usage_height_map_a8l8:
-			format = _bitmap_format_a8y8;
-			break;
-		case _bitmap_group_usage_height_map_g8b8:
-			format = _bitmap_format_g8b8;
-			break;
 		}
-		break;
-	case _bitmap_group_force_format_g8b8:
-		format = _bitmap_format_g8b8;
-		break;
-	case _bitmap_group_force_format_dxt1:
-		format = _bitmap_format_dxt1;
-		break;
-	case _bitmap_group_force_format_dxt3:
-		format = _bitmap_format_dxt3;
-		break;
-	case _bitmap_group_force_format_dxt5:
-		format = _bitmap_format_dxt5;
-		break;
-	case _bitmap_group_force_format_ay8:
-		format = _bitmap_format_ay8;
-		break;
-	case _bitmap_group_force_format_a4r4g4b4:
-		format = _bitmap_format_a4r4g4b4;
-		break;
+		else
+		{
+			switch (extract_data.group->usage)
+			{
+			case _bitmap_group_usage_height_map_g8b8:
+				format = _bitmap_format_g8b8;
+				break;
+			case _bitmap_group_usage_height_map_a8l8:
+				format = _bitmap_format_a8y8;
+				break;
+			case _bitmap_group_usage_embm:
+				format = _bitmap_format_v8u8;
+				break;
+			}
+		}
 	}
 
 	return format;
@@ -1410,7 +1426,6 @@ static short extract_bitmap_to_group(bitmap_data const *bitmap)
 
 bitmap_data *extract_build_debug_plate(bitmap_data const *bitmap, bool alpha_to_rgb, bool include_mipmaps, bool border, long flags)
 {
-	short mipmap_index;
 	bitmap_data *converted_bitmap = NULL;
 	bitmap_data *debug_bitmap = NULL;
 
@@ -1435,7 +1450,7 @@ bitmap_data *extract_build_debug_plate(bitmap_data const *bitmap, bool alpha_to_
 		short debug_width;
 		short debug_height;
 
-		for (mipmap_index = 0; mipmap_index <= bitmap->mipmap_count; mipmap_index++)
+		for (short mipmap_index = 0; mipmap_index <= bitmap->mipmap_count; mipmap_index++)
 		{
 			bitmap_data *mipmap_bitmap = NULL;
 			short width = MAX(1, bitmap->width >> mipmap_index);
@@ -1501,7 +1516,7 @@ bitmap_data *extract_build_debug_plate(bitmap_data const *bitmap, bool alpha_to_
 
 		if (include_mipmaps)
 		{
-			for (mipmap_index = 1; mipmap_index <= converted_bitmap->mipmap_count; mipmap_index++)
+			for (short mipmap_index = 1; mipmap_index <= converted_bitmap->mipmap_count; mipmap_index++)
 			{
 				debug_height += ((converted_bitmap->height * row_count) >> mipmap_index) + (border ? 4 : 0);
 			}
@@ -1521,7 +1536,7 @@ bitmap_data *extract_build_debug_plate(bitmap_data const *bitmap, bool alpha_to_
 				pixels[pixel_index] = PIXEL32_FROM_ARGB(0, 0, 0, 255);
 			}
 
-			for (mipmap_index = 0; mipmap_index <= (include_mipmaps ? converted_bitmap->mipmap_count : 0); mipmap_index++)
+			for (short mipmap_index = 0; mipmap_index <= (include_mipmaps ? converted_bitmap->mipmap_count : 0); mipmap_index++)
 			{
 				short destination_x = border ? 3 : 0;
 				bitmap_data *slice_bitmap = bitmap_2d_new(

@@ -1439,6 +1439,7 @@ bool characterize_sector_constructor(sector_constructor *sector, real_vector3d *
 static bool initialize_sector_constructor_from_surface(sector_constructor *sect, collision_bsp *bsp, long index, bool *out_open_edge_detected)
 {
 	collision_surface *surface;
+	bool success = true;
 
 	match_assert(THIS_FILE, 1680, index >= 0);
 	match_assert(THIS_FILE, 1681, out_open_edge_detected!=NULL);
@@ -1463,14 +1464,14 @@ static bool initialize_sector_constructor_from_surface(sector_constructor *sect,
 		sect->two_sided_ceiling = TEST_BIT(surface->flags, _collision_surface_two_sided_bit) && sect->normal.k <= 0.0f;
 
 		match_assert(THIS_FILE, 1707, sect->surface_index >= 0);
-
-		return true;
 	}
 	else
 	{
 		*out_open_edge_detected = true;
-		return false;
+		success = false;
 	}
+
+	return success;
 }
 
 static bool initialize_link_constructor_from_edge(link_constructor *link, collision_bsp *bsp, long index)
@@ -1636,11 +1637,13 @@ short clip_line_against_link(real_point3d const *point, real_vector3d const *vec
 	real_vector3d link_vector;
 	real_vector3d link_normal;
 	real_plane3d link_plane;
+	bool reversed;
 	bool facing;
 	bool intersects;
 	real t;
 
-	if (link->sectors[1] == NONE || sector_constructor_get(link->sectors[1]) != sector)
+	reversed = link->sectors[1] != NONE && sector_constructor_get(link->sectors[1]) == sector;
+	if (!reversed)
 	{
 		p1 = &vertex_constructor_get(link->index2)->point;
 		p0 = &vertex_constructor_get(link->index)->point;
@@ -1862,13 +1865,8 @@ bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d con
 
 	if (!line_from_planes3d(&plane0, &plane1, &point, &vector))
 	{
-		bool found_line = intersect_coplanar_sectors(sector_index0, sector_index1, normal0, normal1, &point, &vector);
-
+		success = success && intersect_coplanar_sectors(sector_index0, sector_index1, normal0, normal1, &point, &vector);
 		coplanar = true;
-		if (!found_line)
-		{
-			success = false;
-		}
 	}
 
 	if (success)
@@ -2017,26 +2015,24 @@ bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d con
 		}
 	}
 
+	if (success && (t0 == -REAL_MAX || t1 == REAL_MAX))
+	{
+		if (ai_debug.pathfinding_generation_verbose)
+		{
+			error(_error_silent, "### WARNING: Unable to find min/max clip bounds when intersecting surfaces");
+		}
+		success = false;
+	}
+
 	if (success)
 	{
-		if (t0 == -REAL_MAX || t1 == REAL_MAX)
-		{
-			if (ai_debug.pathfinding_generation_verbose)
-			{
-				error(_error_silent, "### WARNING: Unable to find min/max clip bounds when intersecting surfaces");
-			}
-			success = false;
-		}
-		else
-		{
-			point_from_line3d(&point, &vector, t0, p0);
-			point_from_line3d(&point, &vector, t1, p1);
+		point_from_line3d(&point, &vector, t0, p0);
+		point_from_line3d(&point, &vector, t1, p1);
 
-			success = plane3d_distance_to_point(&plane0, p0) < 0.05 &&
-				plane3d_distance_to_point(&plane0, p1) < 0.05 &&
-				plane3d_distance_to_point(&plane1, p0) < 0.05 &&
-				plane3d_distance_to_point(&plane1, p1) < 0.05;
-		}
+		success = plane3d_distance_to_point(&plane0, p0) < 0.05 &&
+			plane3d_distance_to_point(&plane0, p1) < 0.05 &&
+			plane3d_distance_to_point(&plane1, p0) < 0.05 &&
+			plane3d_distance_to_point(&plane1, p1) < 0.05;
 	}
 
 	return success;

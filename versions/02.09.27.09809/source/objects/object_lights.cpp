@@ -1423,6 +1423,7 @@ rasterizer_vertex_buffer *structure_lightmap_group_get_bucket_color_vb(
 	long section_index)
 {
 	rasterizer_vertex_buffer *vertex_buffer = NULL;
+#ifdef _XBOX
 	structure_lightmap_bucket_reference const *bucket_reference = NULL;
 	word const *offset_element;
 	long offset = 0;
@@ -1463,6 +1464,7 @@ rasterizer_vertex_buffer *structure_lightmap_group_get_bucket_color_vb(
 			vertex_buffer->default_vertex_offset_bytes = offset;
 		}
 	}
+#endif
 
 	return vertex_buffer;
 }

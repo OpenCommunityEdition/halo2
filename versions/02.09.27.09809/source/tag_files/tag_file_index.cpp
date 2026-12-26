@@ -814,6 +814,7 @@ tag_file_index_accelerator *tag_file_index_accelerator_new(void const *tag_file_
 
 	if (accelerator)
 	{
+		bool success = true;
 		tag_file_index_header const *header = tag_file_index_verify(tag_file_index);
 
 		csmemset(accelerator, 0, sizeof(*accelerator));
@@ -842,9 +843,14 @@ tag_file_index_accelerator *tag_file_index_accelerator_new(void const *tag_file_
 			}
 			else
 			{
-				match_free(THIS_FILE, 999, accelerator);
-				accelerator = NULL;
+				success = false;
 			}
+		}
+
+		if (!success)
+		{
+			match_free(THIS_FILE, 999, accelerator);
+			accelerator = NULL;
 		}
 	}
 

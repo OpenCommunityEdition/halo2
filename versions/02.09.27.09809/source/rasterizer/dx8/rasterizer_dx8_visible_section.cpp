@@ -243,7 +243,8 @@ void rasterizer_visible_section_part_render(long shader_index, short primitive_l
 
 					RASTERIZER_DX8_CALL_STRING(IDirect3DDevice8_SetIndices(global_d3d_device, index_buffer, 0), "global_d3d_device->SetIndices( index_buffer, 0)");
 
-					is_strip = TEST_BIT(render_visible_section->flags, _render_visible_section_is_strip_bit) && !TEST_BIT(part->flags, _geometry_part_no_strips_bit);
+					is_strip = TEST_BIT(render_visible_section->flags, _render_visible_section_is_strip_bit);
+					is_strip = is_strip && !TEST_BIT(part->flags, _geometry_part_no_strips_bit);
 					section_info = render_visible_geometry_get_geometry_section_info((short)visible_index, instanced_geometry);
 					RASTERIZER_DX8_CALL_STRING(IDirect3DDevice8_DrawIndexedPrimitive(global_d3d_device, is_strip ? D3DPT_TRIANGLESTRIP : D3DPT_TRIANGLELIST, 0, section_info->total_vertex_count, part->strip_start_index, is_strip ? part->strip_length - 2 : part->strip_length / 3), "global_d3d_device->DrawIndexedPrimitive( is_strip ? D3DPT_TRIANGLESTRIP : D3DPT_TRIANGLELIST, 0, section_info->total_vertex_count, part->indices_start_index, is_strip ? part->indices_length-2 : part->indices_length/3)");
 				}

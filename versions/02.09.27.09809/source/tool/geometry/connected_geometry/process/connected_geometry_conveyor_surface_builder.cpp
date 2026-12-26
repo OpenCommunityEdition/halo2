@@ -19,10 +19,6 @@ connected_conveyor_surface_builder::connected_conveyor_surface_builder(connected
 	match_assert(THIS_FILE, 19, geometry);
 }
 
-connected_conveyor_surface_builder::~connected_conveyor_surface_builder(void)
-{
-}
-
 /* A conveyor moves along the axes of its texture: every direction of them gets a material of its own. */
 bool connected_conveyor_surface_builder::build(void)
 {

@@ -24,7 +24,32 @@ class c_world_measure_game_view_message_handler : public c_world_measurement_gam
 private:
 	virtual bool can_handle_type(game_view_message_descriptor const &descriptor);
 	virtual unsigned long get_collision_flags();
-	virtual void render_points(real_point3d const *points, long point_count, unsigned long valid_point_flags);
+
+	virtual void render_points(real_point3d const *points, long point_count, unsigned long valid_point_flags)
+	{
+		if (point_count >= 2)
+		{
+			if ((valid_point_flags & MASK(2)) == MASK(2))
+			{
+				render_line_z_fail_transparent(points[0], points[1], *global_real_argb_yellow);
+
+				real_point3d text_position = points[0];
+
+				text_position.z += 0.2f;
+				render_debug_string_at_point(&text_position, csnzprintf(temporary, sizeof(temporary), "%.2f", distance3d(&points[0], &points[1])), global_real_argb_yellow);
+			}
+
+			if (TEST_FLAG(valid_point_flags, 0))
+			{
+				render_debug_point(true, &points[0], 0.2f, global_real_argb_red);
+			}
+
+			if (TEST_FLAG(valid_point_flags, 1))
+			{
+				render_debug_point(true, &points[1], 0.2f, global_real_argb_green);
+			}
+		}
+	}
 };
 
 /* ---------- globals */
@@ -43,30 +68,4 @@ bool c_world_measure_game_view_message_handler::can_handle_type(game_view_messag
 unsigned long c_world_measure_game_view_message_handler::get_collision_flags()
 {
 	return FLAG(_collision_test_structure_bit) | FLAG(_collision_test_instanced_geometry_bit) | FLAG(_collision_test_objects_bit) | FLAG(_collision_test_front_facing_surfaces_bit);
-}
-
-void c_world_measure_game_view_message_handler::render_points(real_point3d const *points, long point_count, unsigned long valid_point_flags)
-{
-	if (point_count >= 2)
-	{
-		if ((valid_point_flags & MASK(2)) == MASK(2))
-		{
-			render_line_z_fail_transparent(points[0], points[1], *global_real_argb_yellow);
-
-			real_point3d text_position = points[0];
-
-			text_position.z += 0.2f;
-			render_debug_string_at_point(&text_position, csnzprintf(temporary, sizeof(temporary), "%.2f", distance3d(&points[0], &points[1])), global_real_argb_yellow);
-		}
-
-		if (TEST_FLAG(valid_point_flags, 0))
-		{
-			render_debug_point(true, &points[0], 0.2f, global_real_argb_red);
-		}
-
-		if (TEST_FLAG(valid_point_flags, 1))
-		{
-			render_debug_point(true, &points[1], 0.2f, global_real_argb_green);
-		}
-	}
 }

@@ -434,6 +434,7 @@ bool intermediate_geometry::parse_vertices()
 			if (parse_success)
 			{
 				long index;
+				long texcoord_count;
 
 				csmemset(vertex->node_indices, NONE, sizeof(vertex->node_indices));
 				csmemset(vertex->node_weights, 0, sizeof(vertex->node_weights));
@@ -503,7 +504,6 @@ bool intermediate_geometry::parse_vertices()
 				else
 				{
 					long node_count;
-					long texcoord_count;
 
 					parse_success = parse_success && string_parser.get_long(&node_count);
 					for (index = 0; parse_success && index < node_count; index++)

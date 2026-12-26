@@ -77,3 +77,37 @@ choice of registers or places on the stack is another. Some of it is older than 
 blam.exe is linked without folding and without dropping: each inline function and template instance stands in it once, in the first object that has it. So what
 our objects have and its map has nowhere is a helper that the original does not have (about 150 names, 11 KB: array_template::get_element and element of many
 types, simulation_definition_index_*, `static __forceinline` parts of functions), and a function without a name can be told from its neighbours in our object.
+
+## Tables of the Windows programs that the source does not have
+
+They stand in the data of all four programs (0xd71cb4 and 0xde3e2c were looked up in blam.exe only). No code or data in blam.exe refers to them, except
+where it is said, so nothing gives their names, and they are left out instead of being named freely. The addresses are those of blam.exe. "Behind" names the file whose tables stand in front.
+
+| Address | Behind | Contents |
+|---|---|---|
+| 0xd71cb4 | `objects/widgets/cloth.cpp` | a tag reference to `snd!` |
+| 0xd737e0 | `items/weapon_definitions.cpp` | primary barrel, secondary barrel |
+| 0xd79bdc | `objects/object_definitions.cpp` | clip, clip and normalize, scale to fit; behind it tag references to `ligh` (0xd79be8) and `cont` (0xd79bf0) |
+| 0xdb84cc | `math/convex_hulls.cpp` | invalid, per vertex scenery, per pixel cluster, poop definition, poop instance; only the two field lists of the next line use it |
+| 0xdb8b90, 0xdb8c80 | `structures/structure_lightmap_definitions.cpp` | two lists of fields of a lightmap section, without a block: type, flags (0xdb84dc: leave me alone please), cluster index, bitmap index; then the raw blocks and vertex buffers in the first, geometry block info and section data in the second |
+| 0xdb8fe8, 0xdb8ff8 | `structures/structure_lightmap_definitions.cpp` | normal; unused |
+| 0xdb9ee8 | `text/text_group.cpp` | english (default), japanese, german, french, spanish, italian, korean, chinese, portuguese |
+| 0xdc82b8 | `animations/animation_definitions.cpp` | a list of fields without a block: node_index*, component flags, orientation* |
+| 0xdc94ac | `animations/animation_definitions.cpp` | s_ping, h_ping, s_kill, h_kill |
+| 0xdccb10 | `scenario/scenario_object_definitions.cpp` | bsp 0 to bsp 15 |
+| 0xdd2ad8 | `ai/character_definitions.cpp` | never, visible target, seek cover |
+| 0xddd4c0 | `ai/squads.cpp` | normal, none, random, sgt johnson, sgt lehto |
+| 0xde1b6c | `sound/sound_definitions.cpp` | (empty), front_speakers, rear_speakers, center_speakers |
+| 0xde3e2c | `ai/ai_scenario_definitions.cpp` | three flags of a conversation's participant: optional, has alternate, is alternate, each with an explanation |
+| 0xde3e7c | `ai/ai_scenario_definitions.cpp` | friendly actor, disembodied, in player's vehicle, not in a vehicle, prefer sergeant, any actor, radio unit, radio sergeant |
+| 0xdf7170 | `ai/styles.cpp` | 32 empty names |
+| 0xe004d8 | `effects/decal_definitions.cpp` | primary, secondary, light, alpha-tested, water |
+| 0xe2b6b4 | `game/multiplayer_event_definitions.cpp` | general, flavor, slayer, ctf, oddball, unused, king, unused, juggernaut, territories, assault |
+
+The list of the shape types (sphere, pill, box, ... list, mopp) stands 54 to 58 times in each program, nearly always as the
+copy that a header leaves in each file that includes it. Two
+blocks use a copy of their own and wait for that header: `global_mopp_shape_lists_block` with `global_section_mopp_shape` (0xd9b740 to 0xd9b99c,
+`geometry/geometry_definitions_new.cpp`) and a second `lists_block` (0xda3d60 to 0xda3ea4, `structures/structure_bsp_definitions.cpp`).
+
+The tag groups of `cellular_automata.cpp` and `cellular_automata2d.cpp` are also in tool (0xd55bd0 to 0xd56508), sapien (0xd73b60 to 0xd74498) and guerilla
+(0xd216b0 to 0xd21fe8), equal to ours, but without the two random seeds that follow them in blam.exe; the files are listed for blam only.

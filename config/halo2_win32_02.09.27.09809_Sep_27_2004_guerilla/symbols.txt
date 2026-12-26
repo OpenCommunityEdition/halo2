@@ -587,3 +587,9 @@ constant 0x01000310 tag_files.obj
 constant 0x01000310 user_interface.obj
 constant 0x01000310 user_interface_text.obj
 ?mapping_function@@3Utag_struct_definition@@A = 0x00CA9980 - size:0x10
+_oops = 0x00D5952A explorer_tree_bar.obj size:0x1
+_state_image_index = 0x00D5952C explorer_tree_bar.obj size:0x4
+_g_debug = 0x00E8A5E8 decoratorutils.obj size:0x4C
+_sharing_globals = 0x012B2A78 cache_file_builder.obj size:0x18
+?tag_index_live_update_map@@3V?$map@JV?$shared_ptr@Us_tag_live_update_datum@@@boost@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJV?$shared_ptr@Us_tag_live_update_datum@@@boost@@@std@@@4@@std@@A = 0x00D5A2FC tag_live_update.obj size:0xC
+?timer_live_update_map@@3V?$map@IV?$weak_ptr@Us_tag_live_update_datum@@@boost@@U?$less@I@std@@V?$allocator@U?$pair@$$CBIV?$weak_ptr@Us_tag_live_update_datum@@@boost@@@std@@@4@@std@@A = 0x00D5A308 tag_live_update.obj size:0xC

@@ -569,6 +569,7 @@ constant 0x00CC0020 bitmap_view.obj
 constant 0x00CC0020 function_dialog.obj
 constant 0x00CC0020 gridctrl.obj
 constant 0x00CC0020 proptreelist.obj
+constant 0x00CC0020 titletip.obj
 constant 0x00CC0020 upload_debug.obj
 constant 0x00CF8000 guerilla_application.obj
 constant 0x00E0E0E0 edit_grid_cell_renderer.obj

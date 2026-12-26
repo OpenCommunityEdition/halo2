@@ -44,6 +44,7 @@ void clip_triangle(s_decorator_decal_vertex const *triangle, s_decorator_decal_p
 long project_onto_subpart(geometry_section *section, long owner_index, bool instanced, long subpart_index, s_decorator_decal_vertex *vertices, long *vertex_count, s_decorator_decal_projection const *projection);
 long project_onto_hits(s_decorator_decal_vertex *vertices, long *vertex_count, geometry_section *section, long owner_index, bool instanced, hkArray<hkShapeKey> const *hits, bool ranges, s_decorator_decal_projection const *projection);
 void debug_draw_decal(long object_index, long widget_index);
+long triangle_outside_of_decal_projection(real_point3d const *points, s_decorator_decal_projection const *projection);
 
 /* ---------- globals */
 
@@ -161,32 +162,34 @@ void decorator_decal_debug_render(void)
 	real_argb_color color;
 	real_point3d centroid;
 
+	color.alpha = 1.0f;
+	color.red = 1.0f;
+	color.green = 0.6f;
+	color.blue = 0.0f;
 	bounds.x0 = -g_debug_projection.extents.i;
 	bounds.x1 = g_debug_projection.extents.i;
 	bounds.y0 = -g_debug_projection.extents.j;
 	bounds.y1 = g_debug_projection.extents.j;
 	bounds.z0 = -g_debug_projection.extents.k;
 	bounds.z1 = g_debug_projection.extents.k;
-	color.alpha = 1.0f;
-	color.red = 1.0f;
-	color.green = 0.6f;
-	color.blue = 0.0f;
 	render_debug_box_outline_oriented(false, &bounds, &g_debug_projection.transform, &color);
 
-	set_real_point3d(&centroid, 0.0f, 0.0f, 0.0f);
+	centroid.x = centroid.y = centroid.z = 0.0f;
 
 	for (long vertex_index = 0; vertex_index < g_debug_vertex_count; vertex_index += 3)
 	{
-		real_point3d point0 = g_debug_vertices[vertex_index].position;
-		real_point3d point1 = g_debug_vertices[vertex_index + 1].position;
-		real_point3d point2 = g_debug_vertices[vertex_index + 2].position;
+		real_point3d points[3];
 		real_argb_color outline_color;
+
+		points[0] = g_debug_vertices[vertex_index].position;
+		points[1] = g_debug_vertices[vertex_index + 1].position;
+		points[2] = g_debug_vertices[vertex_index + 2].position;
 
 		outline_color.alpha = 1.0f;
 		outline_color.red = 1.0f;
 		outline_color.green = 0.6f;
 		outline_color.blue = 0.0f;
-		render_debug_triangle_outline(false, &point0, &point1, &point2, &outline_color);
+		render_debug_triangle_outline(false, &points[0], &points[1], &points[2], &outline_color);
 	}
 
 	rasterizer_widget_submit(NONE, NONE, &centroid, debug_draw_decal, "test decal");
@@ -293,18 +296,19 @@ void debug_draw_decal(
 	long object_index,
 	long widget_index)
 {
+	rasterizer_widget_begin(1, 4, 3);
+
 	s_game_globals *game_globals = scenario_get_game_globals();
-	s_game_globals_rasterizer_data *rasterizer_data = game_globals->rasterizer_data.count > 0 ?
+	s_game_globals_rasterizer_data *rasterizer_data = game_globals->rasterizer_data.count != 0 ?
 		TAG_BLOCK_GET_ELEMENT(&game_globals->rasterizer_data, 0, s_game_globals_rasterizer_data) : NULL;
 	real_argb_color border_color;
 
-	rasterizer_widget_begin(1, 4, 3);
 	rasterizer_widget_set_texture(0, rasterizer_data->glow.index, 0, 1);
 
 	border_color.alpha = 0.0f;
-	border_color.red = 1.0f;
 	border_color.green = 1.0f;
 	border_color.blue = 1.0f;
+	border_color.red = 1.0f;
 	rasterizer_widget_set_texture_border_color(0, real_argb_color_to_pixel32(&border_color));
 
 	for (long vertex_index = 0; vertex_index < g_debug_vertex_count; vertex_index += 3)
@@ -329,6 +333,14 @@ void debug_draw_decal(
 	}
 
 	rasterizer_widget_end();
+}
+
+/* points: in the space of the box */
+long triangle_outside_of_decal_projection(
+	real_point3d const *points,
+	s_decorator_decal_projection const *projection)
+{
+	return !triangle_intersects_box(&projection->transform.position, &projection->extents, points);
 }
 
 static __forceinline real interpolate_triangle_value(
@@ -503,7 +515,7 @@ long project_onto_subpart(
 		matrix4x3_inverse_transform_point(&projection->transform, &points[1], &local_points[1]);
 		matrix4x3_inverse_transform_point(&projection->transform, &points[2], &local_points[2]);
 
-		if (triangle_intersects_box(&projection->transform.position, &projection->extents, local_points))
+		if (!triangle_outside_of_decal_projection(local_points, projection))
 		{
 			s_decorator_decal_vertex triangle[3];
 			s_decorator_decal_vertex clipped_vertices[k_maximum_clipped_triangle_vertices];

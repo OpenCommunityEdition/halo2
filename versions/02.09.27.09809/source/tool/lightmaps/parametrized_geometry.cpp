@@ -813,7 +813,11 @@ void c_parameterized_geometry::place_third_vertex(real_vector3d const *normal, l
 	point->x = texture_position.x;
 	point->y = texture_position.y;
 	snap_vertex_point(point);
-	separate_vertex_points(&m_vertices[vertex_index0].m_point, point, &m_vertices[vertex_index1].m_point);
+
+	c_parameterized_vertex const *vertex0 = &m_vertices[vertex_index0];
+	c_parameterized_vertex *vertex1 = &m_vertices[vertex_index1];
+
+	separate_vertex_points(&vertex0->m_point, point, &vertex1->m_point);
 }
 
 /* The vertex in which two edges meet, or NONE. */
@@ -869,7 +873,10 @@ real c_parameterized_geometry::vertex_distance(long vertex_index0, long vertex_i
 
 	if (vertex_index0 >= 0 && vertex_index0 < m_vertices.size() && vertex_index1 >= 0 && vertex_index1 < m_vertices.size())
 	{
-		distance = distance2d(&m_vertices[vertex_index0].m_point, &m_vertices[vertex_index1].m_point);
+		c_parameterized_vertex const *vertex0 = &m_vertices[vertex_index0];
+		c_parameterized_vertex const *vertex1 = &m_vertices[vertex_index1];
+
+		distance = distance2d(&vertex0->m_point, &vertex1->m_point);
 	}
 
 	return distance;

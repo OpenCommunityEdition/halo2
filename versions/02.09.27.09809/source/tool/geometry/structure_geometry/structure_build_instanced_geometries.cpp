@@ -128,8 +128,8 @@ protected:
 
 /* ---------- prototypes */
 
-static bool build_poop_connected_geometry(bool legacy_shader_names, connected_geometry *poop_connected_geometry, structure_poop_definition const *poop_definition, intermediate_geometry const *geometry, error_report_state *poop_error_state, bool verbose);
-static bool build_poop_render_leaves(collision_geometry *collision, array_template<structure_poop_definition> const *poop_definitions, array_template<structure_builder_leaf> *leaves, connected_geometry const *connected, long poop_definition_index);
+static bool build_poop_connected_geometry(bool legacy_shader_names, structure_poop_definition const *poop_definition, connected_geometry *poop_connected_geometry, intermediate_geometry const *geometry, error_report_state *poop_error_state, bool verbose);
+static bool build_poop_render_leaves(collision_geometry *collision, array_template<structure_poop_definition> const *poop_definitions, connected_geometry const *connected, array_template<structure_builder_leaf> *leaves, long poop_definition_index);
 static bool find_poop_instance_clusters(structure_builder *builder, structure_scene const *scene);
 
 static void initialize_poop_process_parameters(connected_geometry_process_parameters *process_parameters);
@@ -164,7 +164,7 @@ bool structure_builder::build_instanced_geometries(long structure_bsp_index, str
 		error_state->set_transform(&poop_definition->orientation);
 
 		success = success &&
-			build_poop_connected_geometry(legacy_shader_names, &render_connected, poop_definition, poop_definition->render_geometry, error_state, verbose) &&
+			build_poop_connected_geometry(legacy_shader_names, poop_definition, &render_connected, poop_definition->render_geometry, error_state, verbose) &&
 			render_connected.process(&render_process_parameters);
 
 		if (success)
@@ -199,7 +199,7 @@ bool structure_builder::build_instanced_geometries(long structure_bsp_index, str
 
 				initialize_poop_process_parameters(&collision_process_parameters);
 				collision_process_parameters.flags &= ~(FLAG(_connected_geometry_process_weld_vertices_bit) | FLAG(_connected_geometry_process_build_tangent_space_bit));
-				success = build_poop_connected_geometry(legacy_shader_names, &collision_connected, poop_definition, poop_definition->collision_geometry, error_state, verbose) &&
+				success = build_poop_connected_geometry(legacy_shader_names, poop_definition, &collision_connected, poop_definition->collision_geometry, error_state, verbose) &&
 					collision_connected.process(&collision_process_parameters);
 				poop_collision.setup(&collision_connected, NONE, error_state, verbose ? FLAG(_collision_geometry_verbose_bit) : 0);
 			}
@@ -222,7 +222,7 @@ bool structure_builder::build_instanced_geometries(long structure_bsp_index, str
 		render_leaves.resize(0);
 		if (TEST_BIT(poop_collision.status_flags, _collision_geometry_status_built_collision_geometry_bit) && !poop_definition->collision_geometry)
 		{
-			success = success && build_poop_render_leaves(&poop_collision, &scene->poop_definitions, &render_leaves, &render_connected, poop_definition_index);
+			success = success && build_poop_render_leaves(&poop_collision, &scene->poop_definitions, &render_connected, &render_leaves, poop_definition_index);
 		}
 
 		if (success)
@@ -281,7 +281,7 @@ static void initialize_poop_process_parameters(connected_geometry_process_parame
 	process_parameters->node_weight_epsilon = 1.0f / 64.0f;
 }
 
-static bool build_poop_connected_geometry(bool legacy_shader_names, connected_geometry *poop_connected_geometry, structure_poop_definition const *poop_definition, intermediate_geometry const *geometry, error_report_state *poop_error_state, bool verbose)
+static bool build_poop_connected_geometry(bool legacy_shader_names, structure_poop_definition const *poop_definition, connected_geometry *poop_connected_geometry, intermediate_geometry const *geometry, error_report_state *poop_error_state, bool verbose)
 {
 	connected_geometry_load_parameters load_parameters;
 	real_orientation orientation;
@@ -305,7 +305,7 @@ static bool build_poop_connected_geometry(bool legacy_shader_names, connected_ge
 	return success;
 }
 
-static bool build_poop_render_leaves(collision_geometry *collision, array_template<structure_poop_definition> const *poop_definitions, array_template<structure_builder_leaf> *leaves, connected_geometry const *connected, long poop_definition_index)
+static bool build_poop_render_leaves(collision_geometry *collision, array_template<structure_poop_definition> const *poop_definitions, connected_geometry const *connected, array_template<structure_builder_leaf> *leaves, long poop_definition_index)
 {
 	structure_poop_definition const *poop_definition = poop_definitions->get_element(poop_definition_index);
 	poop_render_leaf_builder leaf_builder(collision, connected, leaves);

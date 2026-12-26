@@ -46,6 +46,7 @@
 #define ENVIRONMENT_OBJECT_IS_MACHINE(scenario, index) ((index) >= (scenario)->scenery.count && (index) < (scenario)->machines.count + (scenario)->scenery.count)
 #define ENVIRONMENT_OBJECT_IS_OBJECT(scenario, index) (ENVIRONMENT_OBJECT_IS_SCENERY(scenario, index) || ENVIRONMENT_OBJECT_IS_MACHINE(scenario, index))
 #define ENVIRONMENT_OBJECT_IS_POOP(scenario, index) (!ENVIRONMENT_OBJECT_IS_OBJECT(scenario, index))
+#define ENVIRONMENT_OBJECT_TYPE(scenario, index) (ENVIRONMENT_OBJECT_IS_SCENERY(scenario, index) ? _object_type_scenery : ENVIRONMENT_OBJECT_IS_MACHINE(scenario, index) ? _object_type_machine : (e_object_type)NONE)
 
 /* ---------- prototypes */
 
@@ -1888,6 +1889,13 @@ static bool environment_object_get_bounding_sphere(scenario *scenario, short ind
 	return success;
 }
 
+static inline bool environment_object_index_is_machine(scenario *scenario, short index)
+{
+	long scenery_count = scenario->scenery.count;
+
+	return index >= scenery_count && index < scenario->machines.count + scenery_count;
+}
+
 /* Stores in the scenario, or for instanced geometry in the pathfinding data, which reference belongs to an environment object. */
 static void environment_object_set_pathfinding_ref_index(scenario *scenario, short index, pathfinding_data *pf_data, short object_ref_index)
 {
@@ -1898,39 +1906,7 @@ static void environment_object_set_pathfinding_ref_index(scenario *scenario, sho
 		match_assert(THIS_FILE, 2156, (placement_index >= 0) && (placement_index < pf_data->instanced_geometry_refs.count));
 		TAG_BLOCK_GET_ELEMENT(&pf_data->instanced_geometry_refs, placement_index, instanced_geometry_reference)->environment_object_index = object_ref_index;
 	}
-	else if (ENVIRONMENT_OBJECT_IS_MACHINE(scenario, index))
-	{
-		s_scenario_machine *machine = TAG_BLOCK_GET_ELEMENT(&scenario->machines, placement_index, s_scenario_machine);
-
-		if (machine->machine.pathfinding_object_indices.count <= global_structure_bsp_index)
-		{
-			if (object_ref_index == NONE)
-			{
-				return;
-			}
-
-			short bsp_index = (short)machine->machine.pathfinding_object_indices.count;
-
-			if (!tag_block_resize(&machine->machine.pathfinding_object_indices, global_structure_bsp_index + 1))
-			{
-				return;
-			}
-
-			for (; bsp_index < machine->machine.pathfinding_object_indices.count; bsp_index++)
-			{
-				pathfinding_object_index_list *element = TAG_BLOCK_GET_ELEMENT(&machine->machine.pathfinding_object_indices, bsp_index, pathfinding_object_index_list);
-
-				element->bsp_index = NONE;
-				element->pathfinding_object_index = NONE;
-			}
-		}
-
-		pathfinding_object_index_list *element = TAG_BLOCK_GET_ELEMENT(&machine->machine.pathfinding_object_indices, global_structure_bsp_index, pathfinding_object_index_list);
-
-		element->bsp_index = global_structure_bsp_index;
-		element->pathfinding_object_index = object_ref_index;
-	}
-	else if (ENVIRONMENT_OBJECT_IS_SCENERY(scenario, index))
+	else if (ENVIRONMENT_OBJECT_TYPE(scenario, index) == _object_type_scenery)
 	{
 		s_scenario_scenery *scenery = TAG_BLOCK_GET_ELEMENT(&scenario->scenery, placement_index, s_scenario_scenery);
 
@@ -1958,6 +1934,38 @@ static void environment_object_set_pathfinding_ref_index(scenario *scenario, sho
 		}
 
 		pathfinding_object_index_list *element = TAG_BLOCK_GET_ELEMENT(&scenery->scenery.pathfinding_object_indices, global_structure_bsp_index, pathfinding_object_index_list);
+
+		element->bsp_index = global_structure_bsp_index;
+		element->pathfinding_object_index = object_ref_index;
+	}
+	else if (environment_object_index_is_machine(scenario, index))
+	{
+		s_scenario_machine *machine = TAG_BLOCK_GET_ELEMENT(&scenario->machines, placement_index, s_scenario_machine);
+
+		if (machine->machine.pathfinding_object_indices.count <= global_structure_bsp_index)
+		{
+			if (object_ref_index == NONE)
+			{
+				return;
+			}
+
+			short bsp_index = (short)machine->machine.pathfinding_object_indices.count;
+
+			if (!tag_block_resize(&machine->machine.pathfinding_object_indices, global_structure_bsp_index + 1))
+			{
+				return;
+			}
+
+			for (; bsp_index < machine->machine.pathfinding_object_indices.count; bsp_index++)
+			{
+				pathfinding_object_index_list *element = TAG_BLOCK_GET_ELEMENT(&machine->machine.pathfinding_object_indices, bsp_index, pathfinding_object_index_list);
+
+				element->bsp_index = NONE;
+				element->pathfinding_object_index = NONE;
+			}
+		}
+
+		pathfinding_object_index_list *element = TAG_BLOCK_GET_ELEMENT(&machine->machine.pathfinding_object_indices, global_structure_bsp_index, pathfinding_object_index_list);
 
 		element->bsp_index = global_structure_bsp_index;
 		element->pathfinding_object_index = object_ref_index;

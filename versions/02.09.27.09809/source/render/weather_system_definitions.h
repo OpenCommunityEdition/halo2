@@ -83,10 +83,6 @@ struct s_weather_particle_system_data
 /* Particles in a box around the camera, which is divided among the players. */
 class c_particle_system_lite
 {
-#ifdef TAG_BUILD
-	friend bool build_cache_file_add_geometry_blocks(void *scratch);
-#endif
-
 public:
 	bool initialize();
 	bool destroy();
@@ -95,6 +91,19 @@ public:
 #ifdef TAG_BUILD
 	static bool postprocess(long tag_index, c_particle_system_lite *particle_system, bool for_editing);
 	bool prepare_for_cache(long tag_index, c_geometry_block_cache_interface *cache_interface);
+#endif
+
+#ifdef TAG_BUILD
+	/* for the cache file builder */
+	tag_block &get_cache_data_block()
+	{
+		return m_particle_system_data;
+	}
+
+	geometry_block_info &get_geometry_block_info()
+	{
+		return m_block_info;
+	}
 #endif
 
 private:
@@ -178,10 +187,6 @@ private:
 /* The whole tag. */
 class c_weather_system
 {
-#ifdef TAG_BUILD
-	friend bool build_cache_file_add_geometry_blocks(void *scratch);
-#endif
-
 public:
 	c_wind_model *get_wind_model()
 	{
@@ -199,6 +204,14 @@ public:
 	bool destroy();
 #ifdef TAG_BUILD
 	static bool postprocess_for_sync(long tag_index, c_geometry_block_cache_interface *cache_interface);
+#endif
+
+#ifdef TAG_BUILD
+	/* for the cache file builder */
+	tag_block &get_particle_systems()
+	{
+		return m_particle_systems;
+	}
 #endif
 
 private:

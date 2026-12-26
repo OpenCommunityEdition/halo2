@@ -16,6 +16,13 @@
 
 #define THIS_FILE ".\\editor_persist.cpp"
 
+/* ---------- prototypes */
+
+structured_resource_node &operator<<(structured_resource_node &node, real_point3d const &point);
+structured_resource_node &operator<<(structured_resource_node &node, real_euler_angles2d const &angles);
+structured_resource_node_reader const &operator>>(structured_resource_node_reader const &node, real_point3d &point);
+structured_resource_node_reader const &operator>>(structured_resource_node_reader const &node, real_euler_angles2d &angles);
+
 /* ---------- types */
 
 class persist_data_holder
@@ -82,17 +89,32 @@ public:
 		editor_register_scenario_data(this, _persist_data_type_configuration);
 	}
 
-	virtual char const *get_id();
-	virtual void archive(structured_resource_node &node);
-	virtual void extract(structured_resource_node const &node);
+	virtual char const *get_id()
+	{
+		return "map_editor_camera_point";
+	}
+	virtual void archive(structured_resource_node &node)
+	{
+		real_euler_angles2d orientation = { 0.0f, 0.0f };
+
+		euler_angles2d_from_vector3d(&orientation, &editor_render_camera.forward);
+		node["POSITION"] << editor_render_camera.position;
+		node["ORIENTATION"] << orientation;
+	}
+	virtual void extract(structured_resource_node const &node)
+	{
+		structured_resource_node_reader reader(node);
+		real_point3d position = { 0.0f, 0.0f, 0.0f };
+		real_euler_angles2d orientation = { 0.0f, 0.0f };
+
+		reader["POSITION"] >> position;
+		reader["ORIENTATION"] >> orientation;
+
+		render.camera.position = position;
+		editor_camera_set_position(&position, &orientation);
+		editor_camera_set_focus(&position, &orientation);
+	}
 };
-
-/* ---------- prototypes */
-
-structured_resource_node &operator<<(structured_resource_node &node, real_point3d const &point);
-structured_resource_node &operator<<(structured_resource_node &node, real_euler_angles2d const &angles);
-structured_resource_node_reader const &operator>>(structured_resource_node_reader const &node, real_point3d &point);
-structured_resource_node_reader const &operator>>(structured_resource_node_reader const &node, real_euler_angles2d &angles);
 
 /* ---------- globals */
 
@@ -123,21 +145,7 @@ void persist_data_holder::extract(structured_resource_node const &node)
 	}
 }
 
-char const *editor_camera_point_data::get_id()
-{
-	return "map_editor_camera_point";
-}
-
-void editor_camera_point_data::archive(structured_resource_node &node)
-{
-	real_euler_angles2d orientation = { 0.0f, 0.0f };
-
-	euler_angles2d_from_vector3d(&orientation, &editor_render_camera.forward);
-	node["POSITION"] << editor_render_camera.position;
-	node["ORIENTATION"] << orientation;
-}
-
-structured_resource_node &operator<<(structured_resource_node &node, real_point3d const &point)
+inline structured_resource_node &operator<<(structured_resource_node &node, real_point3d const &point)
 {
 	node["X"] << point.x;
 	node["Y"] << point.y;
@@ -146,7 +154,7 @@ structured_resource_node &operator<<(structured_resource_node &node, real_point3
 	return node;
 }
 
-structured_resource_node &operator<<(structured_resource_node &node, real_euler_angles2d const &angles)
+inline structured_resource_node &operator<<(structured_resource_node &node, real_euler_angles2d const &angles)
 {
 	node["YAW"] << angles.yaw;
 	node["PITCH"] << angles.pitch;
@@ -168,22 +176,7 @@ void editor_deregister_scenario_data(editor_scenario_data *object, persist_data_
 	persist_globals.holders[type].remove(object);
 }
 
-void editor_camera_point_data::extract(structured_resource_node const &node)
-{
-	real_point3d position = { 0.0f, 0.0f, 0.0f };
-	real_euler_angles2d orientation = { 0.0f, 0.0f };
-
-	structured_resource_node_reader reader(node);
-
-	reader["POSITION"] >> position;
-	reader["ORIENTATION"] >> orientation;
-
-	render.camera.position = position;
-	editor_camera_set_position(&position, &orientation);
-	editor_camera_set_focus(&position, &orientation);
-}
-
-structured_resource_node_reader const &operator>>(structured_resource_node_reader const &node, real_point3d &point)
+inline structured_resource_node_reader const &operator>>(structured_resource_node_reader const &node, real_point3d &point)
 {
 	node["X"] >> point.x;
 	node["Y"] >> point.y;
@@ -192,7 +185,7 @@ structured_resource_node_reader const &operator>>(structured_resource_node_reade
 	return node;
 }
 
-structured_resource_node_reader const &operator>>(structured_resource_node_reader const &node, real_euler_angles2d &angles)
+inline structured_resource_node_reader const &operator>>(structured_resource_node_reader const &node, real_euler_angles2d &angles)
 {
 	node["YAW"] >> angles.yaw;
 	node["PITCH"] >> angles.pitch;

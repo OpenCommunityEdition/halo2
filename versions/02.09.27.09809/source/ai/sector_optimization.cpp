@@ -21,7 +21,15 @@
 /* ---------- macros */
 
 /* the new index of something that may be NONE */
-#define REMAP_INDEX(index, table) ((index) != UNSIGNED_SHORT_MAX ? (table)[index] : UNSIGNED_SHORT_MAX)
+#define REMAP_INDEX(type, index, table) \
+	if ((index) != UNSIGNED_SHORT_MAX) \
+	{ \
+		(index) = (type)(table)[index]; \
+	} \
+	else \
+	{ \
+		(index) = UNSIGNED_SHORT_MAX; \
+	}
 
 /* ---------- prototypes */
 
@@ -217,12 +225,15 @@ bool collapse_link(long link_index, long *degenerate_sector_count, bool fuse, bo
 		sector_link_iterator iterator;
 		real_vector3d normal;
 
+		long from_index = link->index;
+		long to_index = link->index2;
+		bool fuse_from = false;
+		bool fuse_to = false;
+
 		get_sector_normal(s0, &normal);
 
 		short projection = projection_from_vector3d(&normal);
 		bool projection_sign = projection_sign_from_vector3d(&normal, projection);
-		long from_index = link->index;
-		long to_index = link->index2;
 		real_point3d *to = &vertex_constructor_get(to_index)->point;
 		real_point3d *from = &vertex_constructor_get(from_index)->point;
 
@@ -249,42 +260,47 @@ bool collapse_link(long link_index, long *degenerate_sector_count, bool fuse, bo
 		match_assert(THIS_FILE, 241, iterator.vertex_index == from_index);
 		sector_link_iterator_next(&iterator);
 
-		real_point3d *p2 = &vertex_constructor_get(iterator.vertex_index)->point;
 		long link2 = iterator.link_index;
+		real_point3d *p2 = &vertex_constructor_get(iterator.vertex_index)->point;
 		link_constructor *l2 = link_constructor_get(link2);
 
-		bool fuse_from = false;
-		bool fuse_to = false;
-
-		if (needs_curvature_test(ignore_interior, s0, s1) && !(success = test_curvature_3_points(p1, from, p2, to, projection, projection_sign)) && fuse)
+		if (needs_curvature_test(ignore_interior, s0, s1))
 		{
-			long other_sector = opposite_surface(l1, s0);
-
-			if (other_sector == opposite_surface(l2, s1) && surfaces_fusible(sector0, sector1, other_sector, l1, l2))
+			success = test_curvature_3_points(p1, from, p2, to, projection, projection_sign);
+			if (!success && fuse)
 			{
-				long t1 = cw_link(link1, sector0);
+				long other_sector = opposite_surface(l1, s0);
 
-				match_assert(THIS_FILE, 275, get_ccw_vertex(t1, s0) == get_cw_vertex(link1, s0));
-
-				real_point3d *t1_point = &vertex_constructor_get(get_cw_vertex(t1, s0))->point;
-				success = test_curvature_3_points(t1_point, p1, p2, from, projection, projection_sign);
-				if (success)
+				if (other_sector == opposite_surface(l2, s1) && surfaces_fusible(sector0, sector1, other_sector, l1, l2))
 				{
-					long t2 = get_ccw_link(link2, sector1);
+					long t1 = cw_link(link1, sector0);
 
-					match_assert(THIS_FILE, 282, get_cw_vertex(t2, s1) == get_ccw_vertex(link2, s1));
+					match_assert(THIS_FILE, 275, get_ccw_vertex(t1, s0) == get_cw_vertex(link1, s0));
 
-					real_point3d *t2_point = &vertex_constructor_get(get_ccw_vertex(t2, s1))->point;
-					success = test_curvature_3_points(p1, p2, t2_point, from, projection, projection_sign);
+					real_point3d *t1_point = &vertex_constructor_get(get_cw_vertex(t1, s0))->point;
+					success = test_curvature_3_points(t1_point, p1, p2, from, projection, projection_sign);
 					if (success)
 					{
-						fuse_from = true;
+						long t2 = get_ccw_link(link2, sector1);
+
+						match_assert(THIS_FILE, 282, get_cw_vertex(t2, s1) == get_ccw_vertex(link2, s1));
+
+						real_point3d *t2_point = &vertex_constructor_get(get_ccw_vertex(t2, s1))->point;
+						success = test_curvature_3_points(p1, p2, t2_point, from, projection, projection_sign);
+						if (success)
+						{
+							fuse_from = true;
+						}
 					}
 				}
 			}
 		}
+		else
+		{
+			success = true;
+		}
 
-		if (success || !needs_curvature_test(ignore_interior, s0, s1))
+		if (success)
 		{
 			real_point3d *p3 = p2;
 
@@ -296,35 +312,43 @@ bool collapse_link(long link_index, long *degenerate_sector_count, bool fuse, bo
 			long link3 = iterator.link_index;
 			link_constructor *l3 = link_constructor_get(link3);
 
-			if (needs_curvature_test(ignore_interior, s0, s1) && !(success = test_curvature_3_points(p3, to, p4, from, projection, projection_sign)) && fuse)
+			if (needs_curvature_test(ignore_interior, s0, s1))
 			{
-				long other_sector = opposite_surface(l3, s1);
-
-				if (other_sector == opposite_surface(l4, s0) && surfaces_fusible(sector0, sector1, other_sector, l3, l4))
+				success = test_curvature_3_points(p3, to, p4, from, projection, projection_sign);
+				if (!success && fuse)
 				{
-					long t3 = cw_link(link3, sector1);
+					long other_sector = opposite_surface(l3, s1);
 
-					match_assert(THIS_FILE, 326, get_ccw_vertex(t3, s1) == get_cw_vertex(link3, s1));
-
-					real_point3d *t3_point = &vertex_constructor_get(get_cw_vertex(t3, s1))->point;
-					success = test_curvature_3_points(t3_point, p3, p4, to, projection, projection_sign);
-					if (success)
+					if (other_sector == opposite_surface(l4, s0) && surfaces_fusible(sector0, sector1, other_sector, l3, l4))
 					{
-						long t4 = get_ccw_link(link4, sector0);
+						long t3 = cw_link(link3, sector1);
 
-						match_assert(THIS_FILE, 333, get_cw_vertex(t4, s0) == get_ccw_vertex(link4, s0));
+						match_assert(THIS_FILE, 326, get_ccw_vertex(t3, s1) == get_cw_vertex(link3, s1));
 
-						real_point3d *t4_point = &vertex_constructor_get(get_ccw_vertex(t4, s0))->point;
-						success = test_curvature_3_points(p3, p4, t4_point, to, projection, projection_sign);
+						real_point3d *t3_point = &vertex_constructor_get(get_cw_vertex(t3, s1))->point;
+						success = test_curvature_3_points(t3_point, p3, p4, to, projection, projection_sign);
 						if (success)
 						{
-							fuse_to = true;
+							long t4 = get_ccw_link(link4, sector0);
+
+							match_assert(THIS_FILE, 333, get_cw_vertex(t4, s0) == get_ccw_vertex(link4, s0));
+
+							real_point3d *t4_point = &vertex_constructor_get(get_ccw_vertex(t4, s0))->point;
+							success = test_curvature_3_points(p3, p4, t4_point, to, projection, projection_sign);
+							if (success)
+							{
+								fuse_to = true;
+							}
 						}
 					}
 				}
 			}
+			else
+			{
+				success = true;
+			}
 
-			if (success || !needs_curvature_test(ignore_interior, s0, s1))
+			if (success)
 			{
 				if (link1 != link2 && link3 != link4 && link1 != link_index && link3 != link_index)
 				{
@@ -671,10 +695,10 @@ static bool links_redundant(link_constructor *l1, link_constructor *l2)
 	}
 
 	if ((l1->sectors[0] == l2->sectors[0] && l1->sectors[1] == l2->sectors[1]) ||
-		(l1->sectors[0] == l2->sectors[1] && l1->sectors[1] == l2->sectors[0]))
+			(l1->sectors[0] == l2->sectors[1] && l1->sectors[1] == l2->sectors[0]))
 	{
 		if (!((link_constructor_get(l1->links[0]) == l2 || link_constructor_get(l1->links[1]) == l2) &&
-			(link_constructor_get(l2->links[0]) == l1 || link_constructor_get(l2->links[1]) == l1)))
+					(link_constructor_get(l2->links[0]) == l1 || link_constructor_get(l2->links[1]) == l1)))
 		{
 			SET_FLAG(l1->flags, _sector_link_chain_error, true);
 			SET_FLAG(l2->flags, _sector_link_chain_error, true);
@@ -682,23 +706,23 @@ static bool links_redundant(link_constructor *l1, link_constructor *l2)
 			{
 				error(_error_silent, "### WARNING: Chained edges reference same surfaces but not each other");
 			}
-			return false;
-		}
-
-		long next1 = link_constructor_get(l1->links[0]) == l2 ? l1->links[1] : l1->links[0];
-		long next2 = link_constructor_get(l2->links[0]) == l1 ? l2->links[1] : l2->links[0];
-
-		if (next1 == next2)
-		{
-			SET_FLAG(l1->flags, _sector_link_topology_error, true);
-			SET_FLAG(l2->flags, _sector_link_topology_error, true);
-			if (ai_debug.pathfinding_generation_verbose)
-			{
-				error(_error_silent, "### WARNING: Redundant links form loop with 3rd edge");
-			}
 		}
 		else
 		{
+			long next1 = link_constructor_get(l1->links[0]) == l2 ? l1->links[1] : l1->links[0];
+			long next2 = link_constructor_get(l2->links[0]) == l1 ? l2->links[1] : l2->links[0];
+
+			if (next1 == next2)
+			{
+				SET_FLAG(l1->flags, _sector_link_topology_error, true);
+				SET_FLAG(l2->flags, _sector_link_topology_error, true);
+				if (ai_debug.pathfinding_generation_verbose)
+				{
+					error(_error_silent, "### WARNING: Redundant links form loop with 3rd edge");
+				}
+				return false;
+			}
+
 			real_point3d *p0;
 			real_point3d *p1;
 			real_point3d *p2;
@@ -1174,15 +1198,18 @@ static bool sector_removable(pathfinding_data *pf_data, long sector_index)
 
 	if (TEST_FLAG(sect->flags, _sector_source_environment))
 	{
-		if ((!TEST_FLAG(sect->flags, _sector_floor) && sect->hint_index == NONE && !TEST_FLAG(sect->flags, _sector_step)) ||
-			(!TEST_FLAG(sect->flags, _sector_walkable) && !TEST_FLAG(sect->flags, _sector_interior)))
+		if (!TEST_FLAG(sect->flags, _sector_floor) && sect->hint_index == NONE && !TEST_FLAG(sect->flags, _sector_step))
 		{
 			removable = true;
+		}
+		else if (!TEST_FLAG(sect->flags, _sector_walkable) && !TEST_FLAG(sect->flags, _sector_interior))
+		{
+			removable = true;
+		}
 
-			if (sector_constructor_get(sector_index)->unknown23)
-			{
-				removable = false;
-			}
+		if (removable && sector_constructor_get(sector_index)->unknown23)
+		{
+			removable = false;
 		}
 	}
 
@@ -1198,25 +1225,25 @@ bool pathfinding_data_optimize(pathfinding_data *pf_data)
 	array_template<unsigned long> used_sectors;
 	array_template<unsigned long> used_links;
 	array_template<unsigned long> used_vertices;
-	long index;
-	long new_count;
 
-	used_sectors.resize_fill(BIT_VECTOR_SIZE_IN_LONGS(global_num_sectors), 0);
-	used_links.resize_fill(BIT_VECTOR_SIZE_IN_LONGS(global_num_links), 0);
-	used_vertices.resize_fill(BIT_VECTOR_SIZE_IN_LONGS(global_num_vertices), 0);
+	used_sectors.resize(BIT_VECTOR_SIZE_IN_LONGS(global_num_sectors));
+	used_links.resize(BIT_VECTOR_SIZE_IN_LONGS(global_num_links));
+	used_vertices.resize(BIT_VECTOR_SIZE_IN_LONGS(global_num_vertices));
 	used_sectors.bit_vector_clear();
 	used_links.bit_vector_clear();
 	used_vertices.bit_vector_clear();
 
-	for (index = 0; index < pf_data->sectors.count; index++)
+	for (long index = 0; index < pf_data->sectors.count; index++)
 	{
-		if (!sector_removable(pf_data, index))
+		bool removable = sector_removable(pf_data, index);
+
+		if (!removable)
 		{
 			used_sectors.bit_vector_set_flag(index, true);
 		}
 	}
 
-	for (index = 0; index < pf_data->hints.count; index++)
+	for (long index = 0; index < pf_data->hints.count; index++)
 	{
 		pathfinding_hint_data *hint = TAG_BLOCK_GET_ELEMENT(&pf_data->hints, index, pathfinding_hint_data);
 
@@ -1259,14 +1286,16 @@ bool pathfinding_data_optimize(pathfinding_data *pf_data)
 		}
 	}
 
-	for (index = 0; index < pf_data->sectors.count; index++)
+	for (long index = 0; index < pf_data->sectors.count; index++)
 	{
 		if (used_sectors.bit_vector_test_flag(index))
 		{
 			runtime_link_iterator iterator;
 
 			runtime_link_iterator_new(&iterator, pf_data, index, false);
-			while (runtime_link_iterator_next(&iterator))
+			sector_link *link;
+
+			while ((link = runtime_link_iterator_next(&iterator)) != NULL)
 			{
 				used_links.bit_vector_set_flag(iterator.link_index, true);
 				used_vertices.bit_vector_set_flag(iterator.vertex_index, true);
@@ -1274,7 +1303,7 @@ bool pathfinding_data_optimize(pathfinding_data *pf_data)
 		}
 	}
 
-	for (index = 0; index < pf_data->sector_links.count; index++)
+	for (long index = 0; index < pf_data->sector_links.count; index++)
 	{
 		if (used_links.bit_vector_test_flag(index))
 		{
@@ -1286,16 +1315,16 @@ bool pathfinding_data_optimize(pathfinding_data *pf_data)
 	}
 
 	/* where the sector on one side goes, its links are skipped */
-	for (index = 0; index < pf_data->sector_links.count; index++)
+	for (long index = 0; index < pf_data->sector_links.count; index++)
 	{
 		if (used_links.bit_vector_test_flag(index))
 		{
 			sector_link *link = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_links, index, sector_link);
 
-			if (used_sectors.bit_vector_test_flag(link->sectors[0]) != used_sectors.bit_vector_test_flag(link->sectors[1]))
+			if (used_sectors.bit_vector_test_flag(link->sectors[0]) ^ used_sectors.bit_vector_test_flag(link->sectors[1]))
 			{
 				bool reversed = used_sectors.bit_vector_test_flag(link->sectors[1]);
-				word vertex_index = reversed ? link->index2 : link->index;
+				long vertex_index = reversed ? link->index2 : link->index;
 				word next_link_index = runtime_cw_link(pf_data, index, link->sectors[reversed]);
 
 				while (next_link_index != UNSIGNED_SHORT_MAX)
@@ -1304,160 +1333,162 @@ bool pathfinding_data_optimize(pathfinding_data *pf_data)
 
 					if (next_link != link)
 					{
-						if (used_sectors.bit_vector_test_flag(next_link->sectors[0]) != used_sectors.bit_vector_test_flag(next_link->sectors[1]))
+						if (used_sectors.bit_vector_test_flag(next_link->sectors[0]) ^ used_sectors.bit_vector_test_flag(next_link->sectors[1]))
 						{
 							link->links[!reversed] = next_link_index;
 							break;
 						}
 
-						next_link_index = runtime_cw_link(pf_data, next_link_index, next_link->sectors[next_link->index2 == vertex_index]);
+						bool next_reversed = next_link->index2 == vertex_index;
+
+						next_link_index = runtime_cw_link(pf_data, next_link_index, next_link->sectors[next_reversed]);
 					}
 				}
 			}
 		}
 	}
 
-	new_count = 0;
-	for (index = 0; index < pf_data->sectors.count; index++)
+	long sector_count = 0;
+	for (long index = 0; index < pf_data->sectors.count; index++)
 	{
 		if (used_sectors.bit_vector_test_flag(index))
 		{
-			if (index != new_count)
+			if (index != sector_count)
 			{
 				sector *source = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, index, sector);
-				sector *destination = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, new_count, sector);
+				sector *destination = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, sector_count, sector);
 
 				*destination = *source;
 			}
-			sector_remap[index] = new_count++;
+			sector_remap[index] = sector_count++;
 		}
 		else
 		{
 			sector_remap[index] = NONE;
 		}
 	}
-	global_num_sectors = new_count;
+	global_num_sectors = sector_count;
 
-	new_count = 0;
-	for (index = 0; index < pf_data->sector_links.count; index++)
+	long link_count = 0;
+	for (long index = 0; index < pf_data->sector_links.count; index++)
 	{
 		if (used_links.bit_vector_test_flag(index))
 		{
-			if (index != new_count)
+			if (link_count != index)
 			{
 				sector_link *source = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_links, index, sector_link);
-				sector_link *destination = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_links, new_count, sector_link);
+				sector_link *destination = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_links, link_count, sector_link);
 
 				*destination = *source;
 			}
-			link_remap[index] = new_count++;
+			link_remap[index] = link_count++;
 		}
 		else
 		{
 			link_remap[index] = NONE;
 		}
 	}
-	global_num_links = new_count;
+	global_num_links = link_count;
 
-	new_count = 0;
-	for (index = 0; index < pf_data->sector_vertices.count; index++)
+	long vertex_count = 0;
+	for (long index = 0; index < pf_data->sector_vertices.count; index++)
 	{
 		if (used_vertices.bit_vector_test_flag(index))
 		{
-			if (index != new_count)
+			if (vertex_count != index)
 			{
 				sector_vertex *source = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, index, sector_vertex);
-				sector_vertex *destination = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, new_count, sector_vertex);
+				sector_vertex *destination = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, vertex_count, sector_vertex);
 
 				*destination = *source;
 			}
-			vertex_remap[index] = new_count++;
+			vertex_remap[index] = vertex_count++;
 		}
 		else
 		{
 			vertex_remap[index] = NONE;
 		}
 	}
-	global_num_vertices = new_count;
+	global_num_vertices = vertex_count;
 
 	tag_block_resize(&pf_data->sectors, global_num_sectors);
 	tag_block_resize(&pf_data->sector_links, global_num_links);
 	tag_block_resize(&pf_data->sector_vertices, global_num_vertices);
 
-	for (index = 0; index < pf_data->sectors.count; index++)
+	for (long index = 0; index < pf_data->sectors.count; index++)
 	{
 		sector *sect = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, index, sector);
 
 		sect->first_link_index = link_remap[sect->first_link_index];
 	}
 
-	for (index = 0; index < pf_data->sector_links.count; index++)
+	for (long index = 0; index < pf_data->sector_links.count; index++)
 	{
 		sector_link *link = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_links, index, sector_link);
 
-		link->index = (word)REMAP_INDEX(link->index, vertex_remap);
-		link->index2 = (word)REMAP_INDEX(link->index2, vertex_remap);
-		link->links[0] = (word)REMAP_INDEX(link->links[0], link_remap);
-		link->links[1] = (word)REMAP_INDEX(link->links[1], link_remap);
-		link->sectors[0] = (word)REMAP_INDEX(link->sectors[0], sector_remap);
-		link->sectors[1] = (word)REMAP_INDEX(link->sectors[1], sector_remap);
+		REMAP_INDEX(word, link->index, vertex_remap);
+		REMAP_INDEX(word, link->index2, vertex_remap);
+		REMAP_INDEX(word, link->links[0], link_remap);
+		REMAP_INDEX(word, link->links[1], link_remap);
+		REMAP_INDEX(word, link->sectors[0], sector_remap);
+		REMAP_INDEX(word, link->sectors[1], sector_remap);
 	}
 
-	for (index = 0; index < pf_data->hints.count; index++)
+	for (long index = 0; index < pf_data->hints.count; index++)
 	{
 		pathfinding_hint_data *hint = TAG_BLOCK_GET_ELEMENT(&pf_data->hints, index, pathfinding_hint_data);
 
 		switch (hint->type)
 		{
 		case _hint_type_intersection:
-			hint->intersection.link_index = REMAP_INDEX(hint->intersection.link_index, link_remap);
-			hint->intersection.environment_link_index = REMAP_INDEX(hint->intersection.environment_link_index, link_remap);
-			hint->intersection.adjacent_object_links[0] = REMAP_INDEX(hint->intersection.adjacent_object_links[0], link_remap);
-			hint->intersection.adjacent_object_links[1] = REMAP_INDEX(hint->intersection.adjacent_object_links[1], link_remap);
+			REMAP_INDEX(long, hint->intersection.link_index, link_remap);
+			REMAP_INDEX(long, hint->intersection.environment_link_index, link_remap);
+			REMAP_INDEX(long, hint->intersection.adjacent_object_links[0], link_remap);
+			REMAP_INDEX(long, hint->intersection.adjacent_object_links[1], link_remap);
 			break;
 		case _hint_type_jump:
 		case _hint_type_wall_jump:
-			hint->jump.point_index0 = (word)REMAP_INDEX(hint->jump.point_index0, vertex_remap);
-			hint->jump.point_index1 = (word)REMAP_INDEX(hint->jump.point_index1, vertex_remap);
-			hint->jump.point_index2 = (word)REMAP_INDEX(hint->jump.point_index2, vertex_remap);
-			hint->jump.point_index3 = (word)REMAP_INDEX(hint->jump.point_index3, vertex_remap);
-			hint->jump.destination_sector_index = (word)REMAP_INDEX(hint->jump.destination_sector_index, sector_remap);
+			REMAP_INDEX(word, hint->jump.point_index0, vertex_remap);
+			REMAP_INDEX(word, hint->jump.point_index1, vertex_remap);
+			REMAP_INDEX(word, hint->jump.point_index2, vertex_remap);
+			REMAP_INDEX(word, hint->jump.point_index3, vertex_remap);
+			REMAP_INDEX(word, hint->jump.destination_sector_index, sector_remap);
 			break;
 		case _hint_type_climb:
-			hint->climb.point_index = (word)REMAP_INDEX(hint->climb.point_index, vertex_remap);
-			hint->climb.normal_index = (word)REMAP_INDEX(hint->climb.normal_index, vertex_remap);
-			hint->climb.sector_index = (word)REMAP_INDEX(hint->climb.sector_index, sector_remap);
+			REMAP_INDEX(word, hint->climb.point_index, vertex_remap);
+			REMAP_INDEX(word, hint->climb.normal_index, vertex_remap);
+			REMAP_INDEX(word, hint->climb.sector_index, sector_remap);
 			break;
 		case _hint_type_hoist:
-			hint->hoist.point_index0 = (word)REMAP_INDEX(hint->hoist.point_index0, vertex_remap);
-			hint->hoist.point_index1 = (word)REMAP_INDEX(hint->hoist.point_index1, vertex_remap);
-			hint->hoist.normal_index = (word)REMAP_INDEX(hint->hoist.normal_index, vertex_remap);
-			hint->hoist.sector_index = (word)REMAP_INDEX(hint->hoist.sector_index, sector_remap);
+			REMAP_INDEX(word, hint->hoist.point_index0, vertex_remap);
+			REMAP_INDEX(word, hint->hoist.point_index1, vertex_remap);
+			REMAP_INDEX(word, hint->hoist.normal_index, vertex_remap);
+			REMAP_INDEX(word, hint->hoist.sector_index, sector_remap);
 			break;
 		}
 	}
 
-	for (index = 0; index < pf_data->bsp2d_refs.count; index++)
+	for (long index = 0; index < pf_data->bsp2d_refs.count; index++)
 	{
 		bsp2d_ref *ref = TAG_BLOCK_GET_ELEMENT(&pf_data->bsp2d_refs, index, bsp2d_ref);
 
-		if (ref->bsp2d_node_index >= 0)
+		if (!(ref->bsp2d_node_index & FLAG(31)))
 		{
-			ref->bsp2d_node_index = REMAP_INDEX(ref->bsp2d_node_index, sector_remap);
+			REMAP_INDEX(long, ref->bsp2d_node_index, sector_remap);
 		}
 	}
 
-	for (index = 0; index < pf_data->bsp2d_nodes.count; index++)
+	for (long index = 0; index < pf_data->bsp2d_nodes.count; index++)
 	{
 		sector_bsp2d_node *node = TAG_BLOCK_GET_ELEMENT(&pf_data->bsp2d_nodes, index, sector_bsp2d_node);
 
-		if (node->front_child >= 0)
+		if (!(node->front_child & FLAG(31)))
 		{
-			node->front_child = REMAP_INDEX(node->front_child, sector_remap);
+			REMAP_INDEX(long, node->front_child, sector_remap);
 		}
-		if (node->back_child >= 0)
+		if (!(node->back_child & FLAG(31)))
 		{
-			node->back_child = REMAP_INDEX(node->back_child, sector_remap);
+			REMAP_INDEX(long, node->back_child, sector_remap);
 		}
 	}
 

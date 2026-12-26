@@ -16,7 +16,9 @@
 enum
 {
 	KEYFRAME_KEY_COUNT_BITS = 12,
+#ifdef TAG_BUILD
 	MAXIMUM_FRAMES_BETWEEN_KEYS = 60
+#endif
 };
 
 /* ---------- macros */

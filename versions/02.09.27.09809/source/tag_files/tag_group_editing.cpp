@@ -365,7 +365,6 @@ static void adjust_block_reference(tag_field const *field, void *address, tag_bl
 	}
 	default:
 		match_vassert(THIS_FILE, 480, false, "invalid block reference type");
-		break;
 	}
 }
 
@@ -586,7 +585,6 @@ bool tag_field_matches_block_definition(tag_field const *field, tag_block_defini
 	}
 	default:
 		match_vassert(THIS_FILE, 733, false, "tried to match a block_definition to a non-block-index field");
-		break;
 	}
 
 	return result;
@@ -615,7 +613,6 @@ long tag_field_get_block_index(tag_field const *field, void const *address)
 		break;
 	default:
 		match_vassert(THIS_FILE, 764, false, "tried to get the index of a non-block-index field");
-		break;
 	}
 
 	return index;
@@ -662,7 +659,6 @@ void tag_field_set_block_index(tag_field const *field, void *address, long index
 		break;
 	default:
 		match_vassert(THIS_FILE, 824, false, "tried to set the index on a non-block-index field");
-		break;
 	}
 }
 
@@ -686,7 +682,6 @@ long tag_field_get_enum(tag_field const *field, void const *address)
 		break;
 	default:
 		match_vassert(THIS_FILE, 852, false, "tried to get the enum of a non-enum field");
-		break;
 	}
 
 	return value;
@@ -711,7 +706,6 @@ void tag_field_set_enum(tag_field const *field, void *address, long new_value)
 		break;
 	default:
 		match_vassert(THIS_FILE, 882, false, "tried to set the enum of a non-enum field");
-		break;
 	}
 }
 
@@ -772,7 +766,6 @@ void tag_field_get_string(tag_field const *field, void const *address, char *out
 		break;
 	default:
 		match_vassert(THIS_FILE, 952, false, "trying to get a string from a non-string field");
-		break;
 	}
 }
 
@@ -798,7 +791,6 @@ void tag_field_set_string(tag_field const *field, void *address, char const *in_
 		break;
 	default:
 		match_vassert(THIS_FILE, 986, false, "trying to set a string for a non-string field");
-		break;
 	}
 }
 
@@ -823,7 +815,6 @@ char const *tag_field_get_string_const(tag_field const *field, void const *addre
 		break;
 	default:
 		match_vassert(THIS_FILE, 1017, false, "trying to get a string from a non-string field");
-		break;
 	}
 
 	return string;
@@ -853,7 +844,6 @@ unsigned long tag_field_get_flags(tag_field const *field, void const *address)
 		break;
 	default:
 		match_vassert(THIS_FILE, 1049, false, "trying to retrieve flags for a non-flag field");
-		break;
 	}
 
 	return flags;
@@ -880,7 +870,6 @@ void tag_field_set_flags(tag_field const *field, void *address, unsigned long fl
 		break;
 	default:
 		match_vassert(THIS_FILE, 1081, false, "trying to retrieve flags for a non-flag field");
-		break;
 	}
 }
 
@@ -943,7 +932,6 @@ real tag_field_get_real(tag_field const *field, void const *address, long index)
 		break;
 	default:
 		match_vassert(THIS_FILE, 1156, false, "trying to get a real from a non-real field");
-		break;
 	}
 
 	return value;
@@ -993,7 +981,6 @@ void tag_field_set_real(tag_field const *field, void *address, long index, real 
 		break;
 	default:
 		match_vassert(THIS_FILE, 1209, false, "trying to set a real from a non-real field");
-		break;
 	}
 }
 
@@ -1052,7 +1039,6 @@ void tag_field_set_color(tag_field const *field, void *address, real_argb_color 
 		break;
 	default:
 		match_vassert(THIS_FILE, 1282, false, "trying to set a color on a non-color field");
-		break;
 	}
 }
 
@@ -1139,7 +1125,6 @@ long tag_field_get_integer(tag_field const *field, void const *address)
 		break;
 	default:
 		match_vassert(THIS_FILE, 1383, false, "trying to get a long from a field that cannot be implicitly converted to an integer");
-		break;
 	}
 
 	return value;
@@ -1158,7 +1143,6 @@ long tag_block_find_element_by_string_id(tag_block const *block, string_id strin
 	{
 		void const *element = tag_block_get_element(block, element_index);
 
-		bool found = false;
 
 		switch (first_field->type)
 		{
@@ -1169,34 +1153,31 @@ long tag_block_find_element_by_string_id(tag_block const *block, string_id strin
 
 			if (!strcmp(element_string, string_id_get_string_const(string)))
 			{
-				found = true;
+				result = element_index;
+				goto done;
 			}
 			break;
 		}
 		case _field_string_id:
 			if (*(string_id const *)element == string)
 			{
-				found = true;
+				result = element_index;
+				goto done;
 			}
 			break;
 		case _field_old_string_id:
 			if (((c_old_string_id const *)element)->m_id == string)
 			{
-				found = true;
+				result = element_index;
+				goto done;
 			}
 			break;
 		default:
 			match_unreachable(THIS_FILE, 1443);
-			break;
-		}
-
-		if (found)
-		{
-			result = element_index;
-			break;
 		}
 	}
 
+done:
 	return result;
 }
 

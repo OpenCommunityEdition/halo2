@@ -2059,7 +2059,7 @@ void explorer_tree_bar::OnSourceControlCheckin()
 
 			if (path_to_name_and_group(path, name, &group))
 			{
-				long tag_index = tag_loaded_exact(group->group_tag, name);
+				long tag_index = tags_interface::tag_loaded(group->group_tag, name);
 
 				if (tag_index != NONE)
 				{
@@ -2130,7 +2130,7 @@ static void synchronize_tag(char const* path)
 
 	if (path_to_name_and_group(path, name, &group))
 	{
-		long tag_index = tag_loaded_exact(group->group_tag, name);
+		long tag_index = tags_interface::tag_loaded(group->group_tag, name);
 
 		if (tag_index != NONE)
 		{

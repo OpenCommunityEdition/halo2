@@ -221,10 +221,10 @@ void block_field_extractor_base::get_folder_filters(array_template<s_field_filte
 
 	while (scanner.next())
 	{
-		s_field_filter filter;
-
 		if ((scanner.id() == 'filx' || scanner.id() == 'fil*') && scanner.field()[1].type != _field_terminator)
 		{
+			s_field_filter filter;
+
 			filter.field = scanner.field() + 1;
 			filter.offset = address_from_pointer(scanner.address()) - 1;
 			filter.priority = (long)scanner.definition();
@@ -232,6 +232,8 @@ void block_field_extractor_base::get_folder_filters(array_template<s_field_filte
 		}
 		else if (tag_field_get_value_type(scanner.field()) == _tag_field_value_block_index && scanner.definition() == &g_scenario_editor_folder_block)
 		{
+			s_field_filter filter;
+
 			filter.field = scanner.field();
 			filter.offset = address_from_pointer(scanner.address()) - 1;
 			filter.priority = LONG_MIN;
@@ -239,6 +241,8 @@ void block_field_extractor_base::get_folder_filters(array_template<s_field_filte
 		}
 		else if (scanner.id() == 'cflt')
 		{
+			s_field_filter filter;
+
 			filter.field = scanner.field();
 			filter.offset = NONE;
 			filter.priority = NONE;

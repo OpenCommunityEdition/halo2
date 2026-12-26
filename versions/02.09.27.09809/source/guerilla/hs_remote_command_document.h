@@ -14,6 +14,11 @@ public:
 
 	virtual BOOL OnOpenDocument(LPCTSTR path);
 
+	char const* get_name() const
+	{
+		return m_name;
+	}
+
 private:
 	CString m_name;
 };

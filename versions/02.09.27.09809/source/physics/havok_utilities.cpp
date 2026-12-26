@@ -17,6 +17,7 @@
 #include "physics/collision_bsp_definitions.h"
 #include "physics/collisions.h"
 #include "physics/havok_component.h"
+#include "physics/havok_memory.h"
 #include "physics/physics_model_definitions.h"
 #include "scenario/scenario.h"
 #include "shaders/shader_definitions.h"

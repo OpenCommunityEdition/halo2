@@ -895,7 +895,7 @@ unsigned char c_function_definition::get_color_count(void) const
 	s_function_definition_internal const *internal = get_internal(m_data.address);
 	unsigned char result = 0;
 
-	if (internal->m_color_graph_type != _function_color_graph_type_scalar)
+	if (internal->m_color_graph_type > _function_color_graph_type_scalar)
 	{
 		result = 1;
 		if (internal->m_function_type != _function_type_constant || TEST_FLAG(internal->m_flags, _function_flag_range_bit))

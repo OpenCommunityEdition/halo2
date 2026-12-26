@@ -1993,7 +1993,7 @@ bool structure_bsp_build_geometry(long tag_index, c_geometry_block_cache_interfa
 	{
 		s_water_definition *water = TAG_BLOCK_GET_ELEMENT(&structure_bsp->water_definitions, 0, s_water_definition);
 
-		success = water_definition_postprocess(tag_index, water, 0.0f);
+		success = success && water_definition_postprocess(tag_index, water, false);
 	}
 
 	if (success)
@@ -2261,23 +2261,35 @@ void geometry_section_build_subparts_from_subclusters(geometry_section *section,
 			{
 				new_subparts[part_index].strip_start_index = part->strip_start_index + part->strip_length;
 				new_subparts[part_index].part_index = part_index;
-			}
 
-			for (index = start_index; index < end_index; index++)
+				for (index = start_index; index < end_index; index++)
+				{
+					*TAG_BLOCK_GET_ELEMENT(&section->indices, index + part->strip_start_index + part->strip_length - start_index, word) = old_indices[index];
+					*TAG_BLOCK_GET_ELEMENT(index_reorder_table, index, word) = (word)(index + part->strip_start_index + part->strip_length - start_index);
+				}
+
+				part->strip_length += (word)index_count;
+				new_subparts[part_index].strip_length += index_count;
+			}
+			else
 			{
-				*TAG_BLOCK_GET_ELEMENT(&section->indices, index + part->strip_start_index + part->strip_length - start_index, word) = old_indices[index];
-				*TAG_BLOCK_GET_ELEMENT(index_reorder_table, index, word) = (word)(index + part->strip_start_index + part->strip_length - start_index);
-			}
+				for (index = start_index; index < end_index; index++)
+				{
+					*TAG_BLOCK_GET_ELEMENT(&section->indices, index + part->strip_start_index + part->strip_length - start_index, word) = old_indices[index];
+					*TAG_BLOCK_GET_ELEMENT(index_reorder_table, index, word) = (word)(index + part->strip_start_index + part->strip_length - start_index);
+				}
 
-			part->strip_length += (word)index_count;
-			new_subparts[part_index].strip_length += index_count;
+				part->strip_length += (word)index_count;
+				new_subparts[part_index].strip_length += index_count;
+			}
 		}
 
 		for (index = 0; index < k_maximum_parts_per_cluster; index++)
 		{
 			if (new_subparts[index].part_index != NONE && new_subparts[index].strip_length >= 3)
 			{
-				geometry_subpart *subpart = TAG_BLOCK_GET_ELEMENT(subparts, tag_block_add_element(subparts), geometry_subpart);
+				long subpart_index = tag_block_add_element(subparts);
+				geometry_subpart *subpart = TAG_BLOCK_GET_ELEMENT(subparts, subpart_index, geometry_subpart);
 
 				subpart->strip_start_index = (word)new_subparts[index].strip_start_index;
 				subpart->strip_length = (word)new_subparts[index].strip_length;
@@ -2329,8 +2341,8 @@ long geometry_section_write_part_mopp(c_geometry_section_shape const *cluster_sh
 
 	match_assert(THIS_FILE, 2499, cluster_shape && order_table);
 
-	geometry_section *section = cluster_shape->get_section();
 	long total_entries = order_table->getSize();
+	geometry_section *section = cluster_shape->get_section();
 
 	tag_block_resize(&section->mopp_reorder_table, section->mopp_reorder_table.count + 2 * total_entries);
 
@@ -2389,11 +2401,13 @@ void geometry_section_verify_visibility_mopp(hkMoppCode const *mopp_code, hkArra
 
 	for (long table_index = 0; table_index < 2; table_index++)
 	{
+		long table_offset = table_index ? element_count : 0;
+
 		element_bitvector.set_all(0);
 
 		for (long element_index = 0; element_index < element_count; element_index++)
 		{
-			long block_element_offset = starting_mopp_reorder_table_tag_block_offset + (table_index ? element_count : 0) + element_index;
+			long block_element_offset = starting_mopp_reorder_table_tag_block_offset + table_offset + element_index;
 
 			match_assert(THIS_FILE, 2578, block_element_offset>=starting_mopp_reorder_table_tag_block_offset && block_element_offset<starting_mopp_reorder_table_tag_block_offset+2*element_count);
 
@@ -2410,55 +2424,65 @@ void geometry_section_verify_visibility_mopp(hkMoppCode const *mopp_code, hkArra
 
 	element_bitvector.set_all(0);
 
+	hkSphere sphere;
 	real_rectangle3d bounds;
-	real_point3d center;
-	real_vector3d half_extent;
 
 	real_rectangle3d_from_hkAabb(&bounds, aabb);
-	set_real_point3d(&center, (bounds.x0 + bounds.x1) * 0.5f, (bounds.y0 + bounds.y1) * 0.5f, (bounds.z0 + bounds.z1) * 0.5f);
-	set_real_vector3d(&half_extent, (bounds.x1 - bounds.x0) * 0.5f, (bounds.y1 - bounds.y0) * 0.5f, (bounds.z1 - bounds.z0) * 0.5f);
-
-	hkSphere sphere(hkVector4(center.x, center.y, center.z), magnitude_squared3d(&half_extent));
-	hkArray<hkShapeKey> hits;
-	hkArray<hkShapeKey> partial_hits;
-
-	hkMoppUsingFloatAabbVirtualMachine_querySphereOptimized(mopp_code, sphere, &partial_hits, &hits);
-
-	for (long hit_index = 0; hit_index < hits.getSize(); hit_index += 2)
 	{
-		match_assert(THIS_FILE, 2614, hit_index+1<hits.getSize());
+		real_point3d center;
+		real_vector3d half_extent;
 
-		long start_offset = starting_mopp_reorder_table_tag_block_offset + element_count + hits[hit_index];
-		long end_offset = starting_mopp_reorder_table_tag_block_offset + element_count + hits[hit_index + 1];
+		center.x = (bounds.x1 + bounds.x0) * 0.5f;
+		center.y = (bounds.y1 + bounds.y0) * 0.5f;
+		center.z = (bounds.z1 + bounds.z0) * 0.5f;
+		half_extent.i = (bounds.x1 - bounds.x0) * 0.5f;
+		half_extent.j = (bounds.y1 - bounds.y0) * 0.5f;
+		half_extent.k = (bounds.z1 - bounds.z0) * 0.5f;
+		sphere.setPosition(hkVector4(center.x, center.y, center.z));
+		sphere.setRadius(magnitude_squared3d(&half_extent));
+	}
+	{
+		hkArray<hkShapeKey> hits;
+		hkArray<hkShapeKey> partial_hits;
 
-		match_assert(THIS_FILE, 2619, start_offset>=starting_mopp_reorder_table_tag_block_offset+element_count && start_offset<starting_mopp_reorder_table_tag_block_offset+2*element_count);
-		match_assert(THIS_FILE, 2620, end_offset>=starting_mopp_reorder_table_tag_block_offset+element_count && end_offset<starting_mopp_reorder_table_tag_block_offset+2*element_count);
+		hkMoppUsingFloatAabbVirtualMachine_querySphereOptimized(mopp_code, sphere, &partial_hits, &hits);
 
-		word start_index = *TAG_BLOCK_GET_ELEMENT(mopp_reorder_table, start_offset, word);
-		word end_index = *TAG_BLOCK_GET_ELEMENT(mopp_reorder_table, end_offset, word);
-
-		match_assert(THIS_FILE, 2626, start_index<=end_index);
-
-		for (long index = start_index; index <= end_index; index++)
+		for (long hit_index = 0; hit_index < hits.getSize(); hit_index += 2)
 		{
-			long order_offset = starting_mopp_reorder_table_tag_block_offset + index;
+			match_assert(THIS_FILE, 2614, hit_index+1<hits.getSize());
 
-			match_assert(THIS_FILE, 2631, order_offset>=starting_mopp_reorder_table_tag_block_offset && order_offset<starting_mopp_reorder_table_tag_block_offset+element_count);
+			long start_offset = starting_mopp_reorder_table_tag_block_offset + element_count + hits[hit_index];
+			long end_offset = starting_mopp_reorder_table_tag_block_offset + element_count + hits[hit_index + 1];
 
-			word element_index = *TAG_BLOCK_GET_ELEMENT(mopp_reorder_table, order_offset, word);
+			match_assert(THIS_FILE, 2619, start_offset>=starting_mopp_reorder_table_tag_block_offset+element_count && start_offset<starting_mopp_reorder_table_tag_block_offset+2*element_count);
+			match_assert(THIS_FILE, 2620, end_offset>=starting_mopp_reorder_table_tag_block_offset+element_count && end_offset<starting_mopp_reorder_table_tag_block_offset+2*element_count);
 
-			BIT_VECTOR_SET_FLAG(&element_bitvector[0], element_index, true);
+			word start_index = *TAG_BLOCK_GET_ELEMENT(mopp_reorder_table, start_offset, word);
+			word end_index = *TAG_BLOCK_GET_ELEMENT(mopp_reorder_table, end_offset, word);
+
+			match_assert(THIS_FILE, 2626, start_index<=end_index);
+
+			for (long index = start_index; index <= end_index; index++)
+			{
+				long order_offset = starting_mopp_reorder_table_tag_block_offset + index;
+
+				match_assert(THIS_FILE, 2631, order_offset>=starting_mopp_reorder_table_tag_block_offset && order_offset<starting_mopp_reorder_table_tag_block_offset+element_count);
+
+				word element_index = *TAG_BLOCK_GET_ELEMENT(mopp_reorder_table, order_offset, word);
+
+				BIT_VECTOR_SET_FLAG(&element_bitvector[0], element_index, true);
+			}
 		}
-	}
 
-	for (long hit_index = 0; hit_index < partial_hits.getSize(); hit_index++)
-	{
-		BIT_VECTOR_SET_FLAG(&element_bitvector[0], partial_hits[hit_index], true);
-	}
+		for (long hit_index = 0; hit_index < partial_hits.getSize(); hit_index++)
+		{
+			BIT_VECTOR_SET_FLAG(&element_bitvector[0], partial_hits[hit_index], true);
+		}
 
-	for (long element_index = 0; element_index < element_count; element_index++)
-	{
-		match_assert(THIS_FILE, 2645, BIT_VECTOR_TEST_FLAG(&element_bitvector[0], element_index));
+		for (long element_index = 0; element_index < element_count; element_index++)
+		{
+			match_assert(THIS_FILE, 2645, BIT_VECTOR_TEST_FLAG(&element_bitvector[0], element_index));
+		}
 	}
 }
 

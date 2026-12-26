@@ -3,10 +3,10 @@
 #include "stdafx.h"
 #include "cseries/cseries.h"
 #include "tag_files/tag_groups.h"
-#include "tool/tag_block_format_element.h"
 #include "guerilla/GridCtrl.h"
 #include "guerilla/InPlaceEditList.h"
 #include "guerilla/edit_grid_ui_state.h"
+#include "guerilla/edit_grid_visual_state.h"
 #include "guerilla/fixed_map.h"
 #include "guerilla/number_text_validators.h"
 #include "guerilla/tag_information.h"
@@ -16,11 +16,6 @@
 
 #undef THIS_FILE
 #define THIS_FILE ".\\text_list_grid_field_editor.cpp"
-
-enum
-{
-	MAXIMUM_FIELD_STRING_LENGTH = 256
-};
 
 /* ---------- globals */
 
@@ -64,7 +59,7 @@ void text_list_field_editor::end_editing(bool cancel)
 
 void split_string(const char* string, char delimiter, CStringArray& strings)
 {
-	match_assert(THIS_FILE, 61, delimiter);
+	match_assert(THIS_FILE, 68, delimiter);
 
 	while (string)
 	{
@@ -72,7 +67,7 @@ void split_string(const char* string, char delimiter, CStringArray& strings)
 
 		if (next)
 		{
-			match_assert(THIS_FILE, 68, *next==delimiter);
+			match_assert(THIS_FILE, 75, *next==delimiter);
 
 			CString substring;
 			long length = next - string;
@@ -155,24 +150,25 @@ void text_list_field_editor::start_editing(CGridCtrl* grid, const RECT& rectangl
 			header_string = "a: \nh: \ns: \nv: ";
 			break;
 		default:
-			match_unreachable(THIS_FILE, 247);
+			match_unreachable(THIS_FILE, 254);
 			break;
 		}
 
-		match_assert(THIS_FILE, 252, header_string);
+		match_assert(THIS_FILE, 259, header_string);
 		split_string(header_string, '\n', headers);
 
-		char field_string[MAXIMUM_FIELD_STRING_LENGTH];
+		{
+			CString field_string;
 
-		field_string[MAXIMUM_FIELD_STRING_LENGTH - 1] = 0;
+			ui_state->format_cell_data(visual_state->physical_row_to_logical_row(row), visual_state->physical_column_to_logical_column(column), field_string, false, field_info->address, '\n');
+			split_string(field_string, '\n', string_list);
+			match_assert(THIS_FILE, 274, headers.GetSize()==string_list.GetSize());
+		}
 
-		format_field_name(ui_state->get_tag_index_from_column(column - grid->GetFixedColumnCount()), field_info->field, field_info->address, offset_pointer(field_info->address, -field_info->parent_element_offset()), field_string, MAXIMUM_FIELD_STRING_LENGTH, false, '\n');
-		split_string(field_string, '\n', string_list);
-		match_assert(THIS_FILE, 267, headers.GetSize()==string_list.GetSize());
+		long field_type = field_info->field->type;
+		CTextValidator* validator = get_text_validator(compound_to_single_field_map.get(field_type));
 
-		CTextValidator* validator = get_text_validator(compound_to_single_field_map.get(field_info->field->type));
-
-		match_assert(THIS_FILE, 271, validator);
+		match_assert(THIS_FILE, 278, validator);
 		new CInPlaceEditList(grid, rect, LBS_NOTIFY | LBS_SORT, IDC_INPLACE_CONTROL, row, column, headers, string_list, character, ',', validator);
 	}
 }

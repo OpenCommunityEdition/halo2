@@ -817,23 +817,6 @@ inline CGridCellBase* CGridCtrl::GetDefaultCell(BOOL bFixedRow, BOOL bFixedCol) 
 	return (CGridCellBase*) &m_cellDefault;
 }
 
-inline BOOL CGridCtrl::SetCell(int nRow, int nCol, CGridCellBase* pCell)
-{
-	if (GetVirtualMode())
-		return FALSE;
-
-	if (nRow < 0 || nRow >= m_nRows || nCol < 0 || nCol >= m_nCols)
-		return FALSE;
-
-	GRID_ROW* pRow = m_RowData[nRow];
-	if (!pRow) return FALSE;
-
-	pCell->SetCoords( nRow, nCol);
-	pRow->SetAt(nCol, pCell);
-
-	return TRUE;
-}
-
 /////////////////////////////////////////////////////////////////////////////
 
 //{{AFX_INSERT_LOCATION}}

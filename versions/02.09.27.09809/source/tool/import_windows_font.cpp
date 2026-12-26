@@ -27,6 +27,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* cl expands the real function */
+#undef memset
+
 /* ---------- constants */
 
 #define THIS_FILE ".\\import_windows_font.cpp"
@@ -417,13 +420,9 @@ void font_write_icon(s_font_header *header, s_file_reference *file, bitmap_data 
 	{
 		for (long column = 0; column < icon_bitmap->width; column++)
 		{
-			pixel32 pixel = ((pixel32 *)bitmap_2d_address(icon_bitmap, 0, (short)row, 0))[column];
+			byte const *pixel = (byte const *)((pixel32 const *)bitmap_2d_address(icon_bitmap, 0, (short)row, 0) + column);
 
-			unpacked_buffer[unpacked_pixel_count++] = (unsigned short)(
-				(((pixel >> 28) & 0xf) << 12) |
-				(((pixel >> 20) & 0xf) << 8) |
-				(((pixel >> 12) & 0xf) << 4) |
-				((pixel >> 4) & 0xf));
+			unpacked_buffer[unpacked_pixel_count++] = (word)(((((((pixel[3] >> 4) << 4) | (pixel[2] >> 4)) << 4) | (pixel[1] >> 4)) << 4) | ((*(pixel32 const *)pixel >> 4) & 0xf));
 		}
 	}
 
@@ -568,9 +567,8 @@ static bool font_load_icons(bitmap_data **icon_bitmaps, unsigned long const *cha
 
 		wchar_string_to_ascii_string(icon_names[count], icon_name, sizeof(icon_name));
 		csnzprintf(icon_file_name, sizeof(icon_file_name), "data\\font_icons\\%s.tif", icon_name);
-		file_reference_create_from_path(&icon_file, icon_file_name, false);
 		icon_bitmaps[count] = NULL;
-		tiff_import(&icon_file, &icon_bitmaps[count], NULL, _bitmap_format_a8r8g8b8);
+		tiff_import(file_reference_create_from_path(&icon_file, icon_file_name, false), &icon_bitmaps[count], NULL, _bitmap_format_a8r8g8b8);
 
 		if (!icon_bitmaps[count])
 		{
@@ -1660,26 +1658,29 @@ long c_windows_font_exporter::export_glyphs(long character_count, unsigned long 
 
 	for (long character = 0; character < character_count; character++)
 	{
-		if (BIT_VECTOR_TEST_FLAG(characters, character) && !m_exported_characters.test((word)character))
+		long character_code = (word)character;
+
+		if (BIT_VECTOR_TEST_FLAG(characters, character) && !m_exported_characters.test(character_code))
 		{
 			byte pixels[MAXIMUM_GLYPH_OUTLINE_SIZE];
 			GLYPHMETRICS metrics;
-			MAT2 matrix = { 0 };
+			MAT2 matrix;
 			DWORD outline_size;
 
+			memset(&matrix, 0, sizeof(matrix));
 			matrix.eM11.value = 1;
 			matrix.eM22.value = 1;
-			outline_size = GetGlyphOutlineW(m_context, (word)character, GGO_GRAY8_BITMAP, &metrics, 0, pixels, &matrix);
+			outline_size = GetGlyphOutlineW(m_context, character_code, GGO_GRAY8_BITMAP, &metrics, 0, pixels, &matrix);
 			if (outline_size != GDI_ERROR)
 			{
-				if (outline_size > 0 && GetGlyphOutlineW(m_context, (word)character, GGO_GRAY8_BITMAP, &metrics, sizeof(pixels), pixels, &matrix) > 0)
+				if (outline_size > 0 && GetGlyphOutlineW(m_context, character_code, GGO_GRAY8_BITMAP, &metrics, sizeof(pixels), pixels, &matrix) > 0)
 				{
 					unsigned long row_size = (metrics.gmBlackBoxX + 3) & ~3;
 					ABC widths;
 
-					if (!GetCharABCWidthsW(m_context, (word)character, (word)character, &widths))
+					if (!GetCharABCWidthsW(m_context, character_code, character_code, &widths))
 					{
-						error(_error_silent, "### WARNING could not get ABC widths for character %d", character);
+						error(_error_silent, "### WARNING could not get ABC widths for character %d", character_code);
 						widths.abcA = 0;
 						widths.abcB = metrics.gmCellIncX;
 						widths.abcC = 0;
@@ -1691,20 +1692,20 @@ long c_windows_font_exporter::export_glyphs(long character_count, unsigned long 
 					unsigned long error_code;
 
 					file_reference_get_name(&m_directory, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), text_directory_name);
-					text_name.print("%s\\%.4x.txt", text_directory_name, (word)character);
+					text_name.print("%s\\%.4x.txt", text_directory_name, character_code);
 					file_reference_create_from_path(&text_file, text_name.get_string(), false);
 					if (file_exists(&text_file) && file_read_only(&text_file))
 					{
-						error(_error_silent, "### WARNING skipping glyph text for #%d", character);
+						error(_error_silent, "### WARNING skipping glyph text for #%d", character_code);
 					}
 					else if (file_create(&text_file) && file_open(&text_file, FLAG(_permission_write_bit), &error_code))
 					{
-						file_printf(&text_file, "%d %d %d %d %d", metrics.gmptGlyphOrigin.x, metrics.gmptGlyphOrigin.y, widths.abcA, widths.abcB, widths.abcC);
+						file_printf(&text_file, "%d %d %d %d %d", metrics.gmptGlyphOrigin.x, metrics.gmptGlyphOrigin.y, widths.abcA, widths.abcB, widths.abcB + widths.abcC);
 						file_close(&text_file);
 					}
 					else
 					{
-						error(_error_silent, "### ERROR failed to create glyph text file for #%d", character);
+						error(_error_silent, "### ERROR failed to create glyph text file for #%d", character_code);
 					}
 
 					char bitmap_directory_name[k_maximum_filename_length];
@@ -1712,11 +1713,11 @@ long c_windows_font_exporter::export_glyphs(long character_count, unsigned long 
 					s_file_reference bitmap_file;
 
 					file_reference_get_name(&m_directory, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), bitmap_directory_name);
-					bitmap_name.print("%s\\%.4x.tif", bitmap_directory_name, (word)character);
+					bitmap_name.print("%s\\%.4x.tif", bitmap_directory_name, character_code);
 					file_reference_create_from_path(&bitmap_file, bitmap_name.get_string(), false);
 					if (file_exists(&bitmap_file) && file_read_only(&bitmap_file))
 					{
-						error(_error_silent, "### WARNING skipping glyph bitmap for #%d", character);
+						error(_error_silent, "### WARNING skipping glyph bitmap for #%d", character_code);
 					}
 					else
 					{
@@ -1744,7 +1745,7 @@ long c_windows_font_exporter::export_glyphs(long character_count, unsigned long 
 				}
 
 				exported_count++;
-				m_exported_characters.set((word)character, true);
+				m_exported_characters.set(character_code, true);
 			}
 		}
 	}

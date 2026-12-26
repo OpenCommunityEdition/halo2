@@ -2598,10 +2598,9 @@ static long tag_load_fancy(unsigned long *group_tag, char const *name)
 
 static bool tag_group_tag_from_extension(char const *extension, unsigned long *group_tag)
 {
-#ifdef TAG_BUILD
 	for (short group_index = 0; group_index < NUMBEROF(tag_groups_list); group_index++)
 	{
-		tag_group *group = tag_groups_list[group_index];
+		tag_group const *group = tag_groups_list[group_index];
 
 		if (!strcmp(extension, group->name))
 		{
@@ -2609,18 +2608,6 @@ static bool tag_group_tag_from_extension(char const *extension, unsigned long *g
 			return true;
 		}
 	}
-#else
-	tag_group *group;
-
-	for (group = tag_group_get_next(NULL); group; group = tag_group_get_next(group))
-	{
-		if (!strcmp(extension, group->name))
-		{
-			*group_tag = group->group_tag;
-			return true;
-		}
-	}
-#endif
 
 	return false;
 }
@@ -2630,23 +2617,24 @@ static bool hs_parse_tag_reference(long expression_index)
 	hs_syntax_node *expression = hs_syntax_get(expression_index);
 	scenario *scenario = global_scenario_get();
 	char const *name = hs_compile_globals.compiled_source + expression->source_offset;
-	char tag_name[256];
-	unsigned long group_tag;
-	word name_length;
-	bool has_extension;
-	short reference_index;
 	bool success = false;
 	bool valid = true;
+	char const *period;
+	char tag_name[256];
+	unsigned long group_tag;
+	unsigned short name_length;
+	bool has_extension;
+	short reference_index;
 
 	match_assert(THIS_FILE, 2073, HS_TYPE_IS_TAG_REFERENCE(expression->type));
 
-	char const *period = strrchr(name, '.');
+	period = strrchr(name, '.');
 
 	if (period)
 	{
 		char const *extension = period + 1;
 
-		name_length = (word)(period - name);
+		name_length = (unsigned short)(period - name);
 		has_extension = true;
 
 		if (!tag_group_tag_from_extension(extension, &group_tag))
@@ -2654,13 +2642,12 @@ static bool hs_parse_tag_reference(long expression_index)
 			csnzprintf(hs_compile_globals.error_buffer, sizeof(hs_compile_globals.error_buffer), "Invalid tag file type: %s", extension);
 			hs_compile_globals.error_message = hs_compile_globals.error_buffer;
 			hs_compile_globals.error_offset = expression->source_offset;
-
 			valid = false;
 		}
 	}
 	else
 	{
-		name_length = (word)strlen(name);
+		name_length = (unsigned short)strlen(name);
 		group_tag = hs_tag_reference_type_group_tags[expression->type - FIRST_HS_TAG_REFERENCE_TYPE];
 		has_extension = false;
 	}
@@ -2696,7 +2683,7 @@ static bool hs_parse_tag_reference(long expression_index)
 
 			if (expression->data != NONE)
 			{
-				short new_reference_index = tag_block_add_element(&scenario->hs_references);
+				short new_reference_index = (short)tag_block_add_element(&scenario->hs_references);
 
 				if (new_reference_index != NONE)
 				{
@@ -2718,8 +2705,8 @@ static bool hs_parse_tag_reference(long expression_index)
 				hs_compile_globals.error_offset = expression->source_offset;
 			}
 		}
-
 	}
+
 	return success;
 }
 #else

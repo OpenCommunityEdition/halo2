@@ -137,7 +137,7 @@ void get_function_cell_layout(long tag_index, c_function_editor_definition* edit
 
 	CRect rect(cell_rect);
 
-	part_rects[_function_cell_part_dialog_button] = CRect(cell_rect.right - cell_rect.Height(), cell_rect.top, cell_rect.right, cell_rect.bottom);
+	part_rects[_function_cell_part_dialog_button] = CRect(CPoint(cell_rect.right - cell_rect.Height(), cell_rect.top), CPoint(cell_rect.right, cell_rect.bottom));
 
 	if (function)
 	{
@@ -163,14 +163,15 @@ void get_function_cell_layout(long tag_index, c_function_editor_definition* edit
 
 		part_rects[_function_cell_part_graph].right = part_rects[_function_cell_part_graph].left + width * graph_fraction;
 
-		for (long i = 0; i < color_count; i++)
+		if (color_count > 0)
 		{
-			CRect& color_rect = part_rects[_function_cell_part_first_color + i];
-
-			color_rect = rect;
-			color_rect.right = color_rect.right - width * 0.6666666f;
-			color_rect.top += i * rect.Height() / color_count;
-			color_rect.bottom -= (color_count - i - 1) * rect.Height() / color_count;
+			for (long i = 0; i < color_count; i++)
+			{
+				part_rects[_function_cell_part_first_color + i] = rect;
+				part_rects[_function_cell_part_first_color + i].right -= width * 0.6666666f;
+				part_rects[_function_cell_part_first_color + i].top += i * rect.Height() / color_count;
+				part_rects[_function_cell_part_first_color + i].bottom -= (color_count - i - 1) * rect.Height() / color_count;
+			}
 		}
 
 		rect.left += rect.Width() / 2;
@@ -182,7 +183,7 @@ void get_function_cell_layout(long tag_index, c_function_editor_definition* edit
 			long row_height = rect.Height() / row_count;
 
 			part_rects[_function_cell_part_ranged_button] = CRect(CPoint(rect.left, rect.top + 1), CSize(row_height - 1, row_height - 1));
-			part_rects[_function_cell_part_range_input] = CRect(rect.left + row_height + 2, rect.top, rect.right, rect.top + row_height);
+			part_rects[_function_cell_part_range_input] = CRect(CPoint(rect.left + row_height + 2, rect.top), CPoint(rect.right, rect.top + row_height));
 		}
 	}
 }

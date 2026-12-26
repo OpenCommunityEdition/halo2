@@ -6,8 +6,11 @@
 #include "cseries/track_memory.h"
 #include "geometry/geometry_definitions_new.h"
 #include "math/color_math.h"
+#include "math/random_math.h"
 #include "math/real_math.h"
 #include "models/render_model_definitions.h"
+#include "saved_games/game_state.h"
+#include "tag_files/tag_files.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 #include "tool/lightmaps/light_transport_manager.h"
@@ -18,6 +21,8 @@
 #include "tool/lightmaps/lightmaps.h"
 #include "tool/lightmaps/lightmaps_util.h"
 #include "tool/lightmaps/nu_grid.h"
+#include "tool/lightmaps/photon_map.h"
+#include "tool/tool.h"
 
 #include <stdio.h>
 
@@ -30,6 +35,8 @@ enum
 	k_maximum_render_model_sections = 256,
 	k_render_model_grid_dimension = 7
 };
+
+#define k_lightmap_random_seed 0xCAFEBEEF
 
 /* ---------- globals */
 
@@ -241,4 +248,47 @@ void render_render_model_level_of_detail_lightmaps(long source_index, long rende
 	}
 
 	match_delete(THIS_FILE, 253, global_lightmap_control.world_proxy);
+}
+
+void render_render_model_lightmaps(char const *name)
+{
+	long source_index;
+	long render_model_index;
+
+	printf("lightmapping render model %s...\n", name);
+	c_compressed_euler_angles2d::build_table();
+	geometry_vertex_buffer_interface_set(&lightmap_vertex_buffer_interface);
+	game_state_initialize();
+	random_math_initialize();
+	initialize_render_model_lightmap_globals();
+	random_seed_allow_use();
+	set_random_seed(k_lightmap_random_seed);
+
+	source_index = tag_load(RENDER_MODEL_DEFINITION_TAG, name, 0);
+	tag_orphan(source_index);
+	render_model_index = tag_load(RENDER_MODEL_DEFINITION_TAG, name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
+	if (render_model_index != NONE && create_render_model_lightmap_bitmap_groups(name))
+	{
+		if (tool_can_save_tag(render_model_index, true))
+		{
+			for (long level_of_detail = 5; level_of_detail >= 0; level_of_detail--)
+			{
+				render_render_model_level_of_detail_lightmaps(source_index, render_model_index, level_of_detail);
+			}
+			tag_save(render_model_index);
+		}
+		else
+		{
+			printf("ERROR: tags can't be saved (sure you checked them out]\n");
+		}
+	}
+	else
+	{
+		printf("ERROR: couldn't load render model %s (or bitmap)\n", name);
+	}
+}
+
+void generate_render_model_lightmaps(char **arguments)
+{
+	render_render_model_lightmaps(arguments[0]);
 }

@@ -3,6 +3,7 @@
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/track_memory.h"
+#include "devices/device_definitions.h"
 #include "geometry/geometry_definitions_new.h"
 #include "math/color_math.h"
 #include "math/real_math.h"
@@ -25,6 +26,7 @@
 #include "tool/lightmaps/parametrized_geometry.h"
 #include "tool/lightmaps/texture_atlas.h"
 
+#include <stdio.h>
 #include <vector>
 
 /* ---------- constants */
@@ -45,11 +47,36 @@ enum
 	_scenery_lightmapping_policy_dynamic
 };
 
+/* _device_definition.lightmap_flags */
+enum
+{
+	_device_not_in_lightmaps_bit = 0,
+	_device_not_in_light_probes_bit
+};
+
 /* ---------- prototypes */
 
 static void add_instanced_geometry_to_world_proxy(c_world_proxy *world_proxy);
 
 /* ---------- code */
+
+void delete_unwanted_device_objects()
+{
+	c_object_iterator<object_datum const> iterator;
+
+	iterator.begin(_object_mask_device, 0);
+	while (iterator.next())
+	{
+		device_definition const *definition = device_definition_get(iterator.get_datum()->definition_index);
+
+		if (global_lightmap_control.light_probes_only && TEST_FLAG(definition->device.lightmap_flags, _device_not_in_light_probes_bit)
+			|| !global_lightmap_control.light_probes_only && TEST_FLAG(definition->device.lightmap_flags, _device_not_in_lightmaps_bit))
+		{
+			printf("deleted unwanted device object\n");
+			object_delete_immediately(iterator.get_index());
+		}
+	}
+}
 
 void build_glowing_surface_lights(geometry_section const *section, tag_block const *materials, real_matrix4x3 const *transform, bool checkerboard)
 {
@@ -91,6 +118,7 @@ void build_glowing_surface_lights(geometry_section const *section, tag_block con
 						glowing_surface_light_builder->add_triangle(strip_index, indices[strip_index - 2], indices[strip_index - 1], indices[strip_index]);
 					}
 				}
+				glowing_surface_light_builder->end();
 				glowing_surface_light_builder->build_lights(checkerboard);
 				match_delete(THIS_FILE, 858, glowing_surface_light_builder);
 			}
@@ -98,33 +126,20 @@ void build_glowing_surface_lights(geometry_section const *section, tag_block con
 	}
 }
 
-/* Returns the object of a scenery element that gets light, or NONE. */
-static long scenery_get_object_index(s_scenario_scenery const *scenery)
-{
-	long palette_entry_count = global_scenario_get()->scenery_palette.count;
-	long object_index = scenery->object.object_identifier.find_object_index();
-
-	if (scenery->header.palette_entry_index < 0 || scenery->header.palette_entry_index >= palette_entry_count || scenery->object.placement_flags.test((e_scenario_object_placement_flags)0))
-	{
-		object_index = NONE;
-	}
-
-	return object_index;
-}
-
 void build_scenery_object_lights(long scenery_object_index)
 {
 	scenario const *scenario = global_scenario_get();
 	s_scenario_scenery const *scenery = TAG_BLOCK_GET_ELEMENT(&scenario->scenery, scenery_object_index, s_scenario_scenery const);
-	long object_index = scenery_get_object_index(scenery);
+	short palette_entry_index = scenery->header.palette_entry_index;
+	long object_index = scenery->object.object_identifier.find_object_index();
 
-	if (object_index != NONE)
+	if (palette_entry_index >= 0 && palette_entry_index < scenario->scenery_palette.count && object_index != NONE && !scenery->object.placement_flags.test((e_scenario_object_placement_flags)0))
 	{
 		object_datum const *object = object_get(object_index);
 
 		if (!scenery->scenery.game_engine_flags)
 		{
-			scenario_object_palette_entry const *palette_entry = TAG_BLOCK_GET_ELEMENT(&scenario->scenery_palette, scenery->header.palette_entry_index, scenario_object_palette_entry const);
+			scenario_object_palette_entry const *palette_entry = TAG_BLOCK_GET_ELEMENT(&scenario->scenery_palette, palette_entry_index, scenario_object_palette_entry const);
 			long model_index = ((scenery_definition const *)tag_get(SCENERY_DEFINITION_TAG, palette_entry->reference.index))->object.model.index;
 
 			if (model_index != NONE)
@@ -164,9 +179,10 @@ void build_structure_lights()
 
 	for (long cluster_index = 0; cluster_index < cluster_count; cluster_index++)
 	{
-		structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->clusters, cluster_index, structure_cluster const));
+		structure_bsp const *structure_bsp = global_structure_bsp_get();
+		structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, cluster_index, structure_cluster const));
 
-		build_glowing_surface_lights(&cluster_data->section, &global_structure_bsp_get()->materials, global_identity4x3, lightmap_cluster_is_culled(cluster_index));
+		build_glowing_surface_lights(&cluster_data->section, &structure_bsp->materials, global_identity4x3, lightmap_cluster_is_culled(cluster_index));
 	}
 
 	instance_count = global_structure_bsp_get()->instanced_geometry_instances.count;
@@ -175,9 +191,19 @@ void build_structure_lights()
 		structure_instanced_geometry_instance const *instance = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_instances, instance_index, structure_instanced_geometry_instance const);
 		structure_instanced_geometry_definition const *definition = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition const);
 		structure_cluster_data const *render_data = TAG_BLOCK_GET_ELEMENT(&definition->render_data, 0, structure_cluster_data const);
-		c_instanced_geometry_proxy const *proxy = global_lightmap_control.world_proxy->m_instanced_geometries[instance_index];
+		bool culled;
 
-		build_glowing_surface_lights(&render_data->section, &global_structure_bsp_get()->materials, &instance->world_transform, proxy ? proxy->m_culled : false);
+		if (!global_lightmap_control.world_proxy->m_instanced_geometries[instance_index])
+		{
+			culled = false;
+		}
+		else
+		{
+			culled = global_lightmap_control.world_proxy->m_instanced_geometries[instance_index]->m_culled;
+		}
+
+
+		build_glowing_surface_lights(&render_data->section, &global_structure_bsp_get()->materials, &instance->world_transform, culled);
 	}
 }
 
@@ -307,10 +333,12 @@ void add_structure_to_world_proxy(c_world_proxy *world_proxy)
 	lightmap_progress_new("importing structure");
 	for (cluster_index = 0; cluster_index < cluster_count; cluster_index++)
 	{
-		structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->clusters, cluster_index, structure_cluster const));
+		structure_bsp const *structure_bsp = global_structure_bsp_get();
+		structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, cluster_index, structure_cluster const));
 		bool culled = lightmap_cluster_is_culled(cluster_index);
+		bool unlit = lightmap_cluster_is_unlit(cluster_index);
 
-		geometry->add_section(&cluster_data->section, cluster_index, global_identity4x3, true, culled, lightmap_cluster_is_unlit(cluster_index));
+		geometry->add_section(&cluster_data->section, cluster_index, global_identity4x3, true, culled, unlit);
 		lightmap_progress_update(cluster_index, cluster_count);
 	}
 	lightmap_progress_done();
@@ -324,7 +352,8 @@ void add_structure_to_world_proxy(c_world_proxy *world_proxy)
 
 	for (cluster_index = 0; cluster_index < cluster_count; cluster_index++)
 	{
-		structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->clusters, cluster_index, structure_cluster const));
+		structure_bsp const *structure_bsp = global_structure_bsp_get();
+		structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, cluster_index, structure_cluster const));
 		c_section_proxy *section_proxy = match_new(THIS_FILE, 105, c_section_proxy)(world_proxy->m_structure_proxy);
 		c_texture_atlas *atlas = build_section_atlas(parameterized_geometry, cluster_index, &cluster_data->section, section_proxy->m_lightmap);
 
@@ -476,9 +505,10 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 {
 	scenario const *scenario = global_scenario_get();
 	s_scenario_scenery const *scenery = TAG_BLOCK_GET_ELEMENT(&scenario->scenery, scenery_object_index, s_scenario_scenery const);
-	long object_index = scenery_get_object_index(scenery);
+	short palette_entry_index = scenery->header.palette_entry_index;
+	long object_index = scenery->object.object_identifier.find_object_index();
 
-	if (object_index == NONE)
+	if (palette_entry_index < 0 || palette_entry_index >= scenario->scenery_palette.count || object_index == NONE || scenery->object.placement_flags.test((e_scenario_object_placement_flags)0))
 	{
 		return;
 	}
@@ -487,13 +517,22 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 
 	if (object->object.location.cluster_index != NONE)
 	{
+		bool deleted = false;
 		c_lightmap_intermediate_geometry *geometry = match_new(THIS_FILE, 268, c_lightmap_intermediate_geometry);
-		scenario_object_palette_entry const *palette_entry = TAG_BLOCK_GET_ELEMENT(&scenario->scenery_palette, scenery->header.palette_entry_index, scenario_object_palette_entry const);
+		scenario_object_palette_entry const *palette_entry = TAG_BLOCK_GET_ELEMENT(&scenario->scenery_palette, palette_entry_index, scenario_object_palette_entry const);
 		scenery_definition const *definition = (scenery_definition const *)tag_get(SCENERY_DEFINITION_TAG, palette_entry->reference.index);
 		short lightmapping_policy = scenery->scenery.lightmapping_policy;
-		bool gets_lightmap = !lightmapping_policy && (word)definition->scenery.lightmapping_policy < _scenery_lightmapping_policy_dynamic || lightmapping_policy == _scenery_lightmapping_policy_per_pixel + 1;
-		bool deleted = lightmapping_policy == _scenery_lightmapping_policy_per_vertex + 1 || !lightmapping_policy && definition->scenery.lightmapping_policy == _scenery_lightmapping_policy_dynamic;
-		long model_index = definition->object.model.index;
+		bool gets_lightmap = false;
+		long model_index;
+
+		if (!lightmapping_policy && (definition->scenery.lightmapping_policy == _scenery_lightmapping_policy_per_vertex || definition->scenery.lightmapping_policy == _scenery_lightmapping_policy_per_pixel) || lightmapping_policy == _scenery_lightmapping_policy_per_pixel + 1)
+		{
+			gets_lightmap = true;
+		}
+		if (lightmapping_policy == _scenery_lightmapping_policy_per_vertex + 1 || !lightmapping_policy && definition->scenery.lightmapping_policy == _scenery_lightmapping_policy_dynamic)
+		{
+			deleted = true;
+		}
 
 		/* what is only in some kinds of games must leave no shadow */
 		if (scenery->scenery.game_engine_flags)
@@ -502,6 +541,7 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 			deleted = true;
 		}
 
+		model_index = definition->object.model.index;
 		if (model_index != NONE)
 		{
 			s_model_definition const *model = (s_model_definition const *)tag_get(MODEL_DEFINITION_TAG, model_index);
@@ -509,14 +549,19 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 			if (model->render_model.index != NONE)
 			{
 				c_scenery_object_proxy *proxy = match_new(THIS_FILE, 304, c_scenery_object_proxy);
+				s_model_variant const *variant = NULL;
 				render_model_definition const *render_model = (render_model_definition const *)tag_get(RENDER_MODEL_DEFINITION_TAG, model->render_model.index);
-				s_model_variant const *variant = model->variants.count ? TAG_BLOCK_GET_ELEMENT(&model->variants, 0, s_model_variant const) : NULL;
 				std::vector<string_id> variant_region_names;
 				real_matrix4x3 transform;
 				real_vector3d forward;
 				real_vector3d up;
 				bool success = true;
 				long region_index;
+
+				if (model->variants.count)
+				{
+					variant = TAG_BLOCK_GET_ELEMENT(&model->variants, 0, s_model_variant const);
+				}
 
 				geometry->add_materials(&render_model->materials);
 				vectors3d_from_euler_angles3d(&forward, &up, &scenery->object.rotation);
@@ -671,15 +716,15 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 						c_nu_grid *section_grid = match_new(THIS_FILE, 536, c_nu_grid)(k_scenery_object_grid_dimension);
 
 						section_grid->add_geometry(geometry, proxy->m_sections[scenery_section_index].section_index, false);
-						if (section_grid->build(false))
+						if (!section_grid->build(false))
+						{
+							match_delete(THIS_FILE, 541, section_grid);
+						}
+						else
 						{
 							section_grid->m_owner = proxy;
 							proxy->m_section_grids.push_back(section_grid);
 							world_proxy->m_structure_proxy->m_grid->add_element(section_grid);
-						}
-						else
-						{
-							match_delete(THIS_FILE, 541, section_grid);
 						}
 					}
 

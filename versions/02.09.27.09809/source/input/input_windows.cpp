@@ -759,9 +759,7 @@ void input_update(void)
 
 		for (key_index = 0; key_index < NUMBER_OF_KEYS; key_index++)
 		{
-			long virtual_key = key_to_virtual_table[key_index];
-
-			update_button(&input_globals.key_frames[key_index], &input_globals.key_msec[key_index], (GetKeyState(virtual_key) & 0x8000) != 0, elapsed_msec);
+			update_button(&input_globals.key_frames[key_index], &input_globals.key_msec[key_index], (GetKeyState(key_to_virtual_table[key_index]) & 0x8000) != 0, elapsed_msec);
 		}
 
 		if (input_globals.mouse_device)

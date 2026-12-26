@@ -78,7 +78,7 @@ private:
 };
 
 /* The dialog of a block: chooses one of its elements, and shows the fields of that element in a view of their own. */
-class field_block_dialog_handler : public field_info_dialog_base, public c_embedded_tag_view_parent_interface, public CWindow, public CWinDataExchange<field_block_dialog_handler>
+class field_block_dialog_handler : public field_info_dialog_base, public CWindow, public CWinDataExchange<field_block_dialog_handler>, public c_embedded_tag_view_parent_interface
 {
 public:
 	field_block_dialog_handler() :
@@ -103,7 +103,7 @@ public:
 	{
 		actual_block = (tag_block *)address;
 
-		long parent_index = parent_view()->get_single_selected_index();
+		long parent_index = get_parent_index();
 
 		if (parent_index != NONE)
 		{
@@ -137,9 +137,19 @@ public:
 		view.ResetView(parent_view()->get_tag_index(), ((tag_block_definition const *)field_info->field->definition)->current_field_set->field_ptr, block_interface, enabled ? element_index : NONE, element, true);
 	}
 
+	long get_parent_index()
+	{
+		return parent_view()->get_single_selected_index();
+	}
+
+	long get_element_index() const
+	{
+		return element_index;
+	}
+
 	bool enable_state()
 	{
-		return actual_block && parent_view()->get_single_selected_index() != NONE;
+		return actual_block && get_parent_index() != NONE;
 	}
 
 	void reset_block_box()
@@ -247,7 +257,7 @@ public:
 		parent_view()->update_field(field_info->field, actual_block, &updater);
 		match_assert(THIS_FILE, 380, updater.get_block_evilly());
 
-		long index = tag_block_insert_element_and_adjust_indexes(parent_view()->get_tag_index(), updater.get_block_evilly(), element_index);
+		long index = tag_block_insert_element_and_adjust_indexes(parent_view()->get_tag_index(), updater.get_block_evilly(), get_element_index());
 
 		*actual_block = *updater.get_block_evilly();
 
@@ -261,7 +271,7 @@ public:
 
 	LRESULT OnDuplicate(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 	{
-		long index = tag_block_duplicate_element(actual_block, element_index);
+		long index = tag_block_duplicate_element(actual_block, get_element_index());
 
 		if (index != NONE)
 		{
@@ -278,7 +288,7 @@ public:
 		parent_view()->update_field(field_info->field, actual_block, &updater);
 		match_assert(THIS_FILE, 405, updater.get_block_evilly());
 
-		tag_block_delete_element_and_adjust_indexes(parent_view()->get_tag_index(), updater.get_block_evilly(), element_index);
+		tag_block_delete_element_and_adjust_indexes(parent_view()->get_tag_index(), updater.get_block_evilly(), get_element_index());
 		*actual_block = *updater.get_block_evilly();
 		reset_to_index(element_index);
 

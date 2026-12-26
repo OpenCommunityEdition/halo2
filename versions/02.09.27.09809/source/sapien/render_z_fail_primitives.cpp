@@ -95,8 +95,8 @@ void render_line_z_fail_transparent(real_point3d const &point0, real_point3d con
 	}
 }
 
-/* The callers give two more values, false and NONE, which are not used. */
-void render_quad_z_fail_transparent(bitmap_data *bitmap, real_point3d const &point0, real_point3d const &point1, real_point3d const &point2, real_point3d const &point3, real_argb_color const &color, real_argb_color const &line_color, bool unknown7, long unknown8)
+/* The last two values are not used. */
+void render_quad_z_fail_transparent(bitmap_data *bitmap, real_point3d const &point0, real_point3d const &point1, real_point3d const &point2, real_point3d const &point3, real_argb_color const &color, real_argb_color const &line_color, long unknown7, long unknown8)
 {
 	real_point3d points[NUMBER_OF_VERTICES_PER_QUAD];
 

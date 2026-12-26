@@ -9,6 +9,7 @@
 #include "sound/game_sound_definitions.h"
 #include "sound/looping_sound_manager.h"
 #include "sound/platform_sound_effect_definitions.h"
+#include "sound/sound_classes.h"
 #include "sound/sound_definitions.h"
 #include "sound/sound_effect_definitions.h"
 #include "sound/sound_effect_manager.h"

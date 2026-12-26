@@ -81,7 +81,7 @@ public:
 		return sscanf(string, "%d", out_integer_value) == 1;
 	}
 
-	virtual void unknown_24() = 0;
+	virtual bool unknown_24() = 0;
 	virtual void unknown_28() = 0;
 	virtual bool set_value(bool active, hs_remote_type type, void const *value) = 0;
 
@@ -93,7 +93,9 @@ public:
 
 /* sends the command with the values of its fields to the game */
 bool hs_send_remote_command(char const *command, c_hs_remote_command_field **fields, long field_count);
+#ifdef TAG_BUILD
 bool hs_remote_command_name_valid(char const *name);
+#endif
 
 /* runs an expression that came from the editor */
 bool hs_process_remote_command(char const *expression);

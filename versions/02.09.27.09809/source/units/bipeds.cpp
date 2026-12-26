@@ -2712,7 +2712,11 @@ static bool biped_update_relaxation(long biped_index)
 															havok_component->get_rigid_body_center_of_mass(rigid_body_index, &rigid_body_center_of_mass);
 															vector_from_points3d(&world_mass_center, &rigid_body_center_of_mass, &center_to_rigid_body);
 															distance = dot_product3d(&biped_axis, &center_to_rigid_body);
+#ifdef TAG_BUILD
+															scale = distance * ((distance < 0.0f ? k_opposite_side_scale : 1.0f) / maximum_distance);
+#else
 															scale = (distance < 0.0f ? k_opposite_side_scale : 1.0f) * distance / maximum_distance;
+#endif
 															if (rigid_body_index == best_parent_rigid_body_index)
 															{
 																scale = scale * k_death_rigid_body_scale;
@@ -2775,7 +2779,8 @@ static bool biped_update_relaxation(long biped_index)
 		{
 			long const ticks_between_tests = game_seconds_to_ticks_round(0.3f);
 
-			if ((DATUM_INDEX_TO_ABSOLUTE_INDEX(biped_index) + game_time_get()) % ticks_between_tests == 0)
+			long ticks_since_test = (DATUM_INDEX_TO_ABSOLUTE_INDEX(biped_index) + game_time_get()) % ticks_between_tests;
+			if (ticks_since_test == 0)
 			{
 				biped_bring_ragdoll_inside_world(biped_index);
 			}
@@ -4742,7 +4747,11 @@ void biped_impulse_vehicle_seat(long biped_index, e_biped_seat_impulse_type bipe
 
 					scale_vector3d(
 						global_down3d,
+#ifdef TAG_BUILD
+						acceleration_scale * global_gravity_get() * (game_tick_length() * (biped_definition->biped.physics.collision_mass / vehicle_havok_component->get_rigid_body_mass(rigid_body_index))),
+#else
 						game_tick_length() * acceleration_scale * (biped_definition->biped.physics.collision_mass / vehicle_havok_component->get_rigid_body_mass(rigid_body_index)) * global_gravity_get(),
+#endif
 						&acceleration_vector);
 					vehicle_havok_component->rigid_body_apply_acceleration_at_point(rigid_body_index, &biped_position, &acceleration_vector);
 				}

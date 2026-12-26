@@ -31,8 +31,6 @@
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 
-#ifdef _XBOX
-
 #include <xtl.h>
 #include <xmmintrin.h>
 
@@ -2050,5 +2048,3 @@ long texture_cache_get_locked_size(void)
 
 	return page_size * locked_pages;
 }
-
-#endif // _XBOX

@@ -6,6 +6,10 @@
 #include "math/real_math.h"
 #include "sapien/recorded_animation_compress.h"
 
+/* The allocations of the library were tracked, too. */
+#define XLOCALE "C:\\Program Files\\Microsoft Visual Studio .NET 2003\\VC7\\INCLUDE\\xlocale"
+#define free(pointer) match_free(XLOCALE, __LINE__, pointer)
+
 #include <fstream>
 
 /* ---------- constants */
@@ -25,6 +29,12 @@ enum
 	_facing_and_aiming_bit = 0,
 	_facing_and_looking_bit,
 	_aiming_and_looking_bit
+};
+
+enum
+{
+	/* this file does not know the index of the secondary weapon, the last event */
+	NUMBER_OF_KNOWN_PLAYBACK_V1_EVENTS = _playback_v1_secondary_weapon_index_set
 };
 
 /* ---------- macros */
@@ -147,7 +157,7 @@ static void *unused_functions[] =
 	dump_stream_v1
 };
 
-short event_size[NUMBER_OF_PLAYBACK_V1_EVENTS] =
+short event_size[NUMBER_OF_KNOWN_PLAYBACK_V1_EVENTS] =
 {
 	sizeof(animation_event_v1),
 	sizeof(animation_event_v1),
@@ -171,18 +181,17 @@ short event_size[NUMBER_OF_PLAYBACK_V1_EVENTS] =
 	sizeof(angle_vector_set_event_v1),
 	sizeof(angle_vector_set_event_v1),
 	sizeof(angle_vector_set_event_v1),
-	sizeof(angle_vector_set_event_v1),
-	sizeof(secondary_weapon_index_set_event_v1)
+	sizeof(angle_vector_set_event_v1)
 };
 
-char const *event_name[NUMBER_OF_PLAYBACK_V1_EVENTS] =
+char const *event_name[NUMBER_OF_KNOWN_PLAYBACK_V1_EVENTS] =
 {
 	"nothing",
 	"end",
 	"animation_seat_set",
 	"aiming_speed_set",
 	"control_flags_set",
-	"primary_weapon_index_set",
+	"weapon_index_set",
 	"throttle_set",
 	"vectors_synchronize",
 	"vectors_desynchronize",
@@ -199,8 +208,7 @@ char const *event_name[NUMBER_OF_PLAYBACK_V1_EVENTS] =
 	"facing_aiming_angles_set",
 	"facing_looking_angles_set",
 	"aiming_looking_angles_set",
-	"facing_aiming_looking_angles_set",
-	"secondary_weapon_index_set"
+	"facing_aiming_looking_angles_set"
 };
 
 /* From _playback_v1_vectors_synchronize on, the entries do not agree with the numbers of the events. */
@@ -473,7 +481,7 @@ long animation_compressor::stream_size()
 
 static void analyze_stream_v1(char const *stream)
 {
-	long event_count[NUMBER_OF_PLAYBACK_V1_EVENTS] = {0};
+	long event_count[NUMBER_OF_KNOWN_PLAYBACK_V1_EVENTS] = {0};
 	long total_size = sizeof(unit_control_data);
 	long header_size = 0;
 	word maximum_time_delta = 0;

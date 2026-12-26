@@ -346,7 +346,7 @@ bool characterize_sector_constructor(sector_constructor *sector, real_vector3d *
 long create_link(long index);
 long create_sector(long index);
 long create_vertex(void);
-long create_vertex(pathfinding_data *pf_data);
+long create_runtime_vertex(void);
 long create_hint(void);
 long create_hint(pathfinding_data *pf_data);
 short clip_line_against_link(real_point3d const *point, real_vector3d const *vector, sector_constructor const *sector, link_constructor const *link, real_vector3d const *normal, real *t0, real *t1, bool *collinear);

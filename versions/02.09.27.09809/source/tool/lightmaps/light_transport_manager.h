@@ -46,9 +46,4 @@ public:
 	long m_photon_map_index;
 };
 
-/* ---------- prototypes */
-
-/* Takes the device objects away that would only be in the way of the light. */
-void delete_unwanted_device_objects();
-
 #endif // __LIGHT_TRANSPORT_MANAGER_H__

@@ -1305,10 +1305,9 @@ static short extract_bitmap_to_group(bitmap_data const *bitmap)
 		else
 		{
 			mipmap_count = bitmap_get_max_mipmap_count(bitmap);
-
-			if (extract_data.group->type == _bitmap_group_type_sprites && mipmap_count >= BITMAP_MAXIMUM_SPRITE_PAGE_MIPMAP_COUNT)
+			if (extract_data.group->type == _bitmap_group_type_sprites)
 			{
-				mipmap_count = BITMAP_MAXIMUM_SPRITE_PAGE_MIPMAP_COUNT;
+				mipmap_count = MIN(BITMAP_MAXIMUM_SPRITE_PAGE_MIPMAP_COUNT, mipmap_count);
 			}
 		}
 

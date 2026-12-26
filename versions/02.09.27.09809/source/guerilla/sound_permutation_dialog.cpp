@@ -127,7 +127,8 @@ void c_sound_permutation_dialog::update_permutation()
 		if (block_info->get_block_definition() == &sound_permutations_block)
 		{
 			long permutation_index = block_info->get_element();
-			long pitch_range_index = block_info->get_parent_field()->get_element();
+			block_information* pitch_range_info = block_info->get_parent_field();
+			long pitch_range_index = pitch_range_info->get_element();
 
 			if (pitch_range_index != NONE && permutation_index != NONE)
 			{
@@ -135,10 +136,11 @@ void c_sound_permutation_dialog::update_permutation()
 
 				if (raw_info)
 				{
-					s_cache_file_sound_definition* sound = (s_cache_file_sound_definition*)tag_get(SOUND_DEFINITION_TAG, field_info->tag_info->get_tag_index());
+					s_cache_file_sound_definition* sound = (s_cache_file_sound_definition*)tag_get(SOUND_DEFINITION_TAG, field_info->tag_info->tag_index);
 					s_cache_file_sound_pitch_range* pitch_range = sound_definition_get_pitch_range(sound, pitch_range_index);
 
-					length = sound_pitch_range_get_default_sample_time(sound, pitch_range, raw_info->samples.size) * 0.001f;
+					length = sound_pitch_range_get_default_sample_time(sound, pitch_range, raw_info->samples.size);
+					length *= 0.001f;
 				}
 
 				s_cache_file_sound_permutation* permutation = TAG_BLOCK_GET_ELEMENT(block_info->get_block(), permutation_index, s_cache_file_sound_permutation);

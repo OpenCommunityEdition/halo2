@@ -687,8 +687,6 @@ double bsp3d_engineer_s::compute_axis_split_cost(array_template<polygon_plane_s>
 	long polygon_count = 0;
 	long extent_index;
 	array_template<extent_s> extents;
-	long below_count;
-	long above_count;
 
 	match_assert(THIS_FILE, 666, axis_index>=0 && axis_index<k_dimensions_in_3d_count);
 
@@ -736,12 +734,12 @@ double bsp3d_engineer_s::compute_axis_split_cost(array_template<polygon_plane_s>
 
 	qsort_elements(extents.elements, extents.count, extents.element_size, (sort_elements_compare_function)compare_extents, NULL);
 
+	long below_count = 0;
+	long above_count = polygon_count;
+
 	set_real_vector3d(&plane.n, 0.0f, 0.0f, 0.0f);
 	plane.n.n[axis_index] = 1.0f;
 	plane.d = 0.0f;
-
-	below_count = 0;
-	above_count = polygon_count;
 
 	if (extents.count > 1)
 	{
@@ -765,7 +763,9 @@ double bsp3d_engineer_s::compute_axis_split_cost(array_template<polygon_plane_s>
 			if (best_cost > cost)
 			{
 				best_cost = cost;
-				plane.d = (extents.element(split_index).value + extent.value) * 0.5f;
+				extent_s const &next_extent = extents.element(split_index);
+
+				plane.d = (extent.value + next_extent.value) * 0.5f;
 			}
 		}
 	}
@@ -1062,7 +1062,7 @@ child_s::contents_e node_s::trim(child_s *&child)
 
 	if (contents == _contents_solid)
 	{
-		child = new leaf_s(parent, _contents_solid);
+		child = new leaf_s(parent, contents);
 		delete this;
 	}
 

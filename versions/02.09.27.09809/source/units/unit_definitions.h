@@ -88,11 +88,15 @@ enum e_unit_definition_flags
 
 enum
 {
+#ifdef TAG_BUILD
 	MAXIMUM_NUMBER_OF_UNIT_CAMERA_TRACKS = 2,
 	MAXIMUM_POSTURES_PER_UNIT = 20,
+#endif
 	MAXIMUM_SEATS_PER_UNIT_DEFINITION = 32,
+#ifdef TAG_BUILD
 	MAXIMUM_INITIAL_WEAPONS_PER_UNIT = 4,
 	MAXIMUM_DIALOGUE_VARIANTS_PER_UNIT = 16
+#endif
 };
 
 /* ---------- types */

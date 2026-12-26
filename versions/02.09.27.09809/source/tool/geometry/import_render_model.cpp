@@ -12,6 +12,7 @@
 #include "tag_files/tag_groups.h"
 #include "tag_files/tag_import_definitions.h"
 #include "structures/structure_bsp_definitions.h"
+#include "tool/bulk_import/bulk_import_framework.h"
 #include "tool/geometry/collision_geometry/bsp_chopper.h"
 #include "tool/geometry/collision_geometry/collision_geometry.h"
 #include "tool/geometry/collision_geometry/real_polygon.h"
@@ -76,16 +77,35 @@ struct region_node
 class model_render_leaf_builder : public bsp_polygon_chopper
 {
 public:
-	model_render_leaf_builder(collision_geometry *collision, connected_geometry const *geometry, model_render_leaves *render_leaves);
+	model_render_leaf_builder(collision_geometry &collision, connected_geometry const *geometry, model_render_leaves *render_leaves) :
+		bsp_polygon_chopper(collision.bsp3d_nodes.count, collision.bsp3d_nodes.get_elements(), collision.planes.count, collision.planes.get_elements(), 3.0f / 4096.0f, true, false),
+		model_collision_geometry(collision),
+		geometry(geometry),
+		render_leaves(render_leaves)
+	{
+	}
 
-	void add_triangle(long triangle_index);
+	bool add_triangle(long triangle_index);
 
 protected:
-	virtual void leaf_handler(long leaf_index, real_polygon3d const &polygon, long on_node_index);
+	virtual void leaf_handler(long leaf_index, real_polygon3d const &polygon, long on_node_index)
+	{
+		if (leaf_index != NONE)
+		{
+			large_collision_leaf const *collision_leaf = model_collision_geometry.leaves.get_element(leaf_index);
+			model_render_leaf *render_leaf = render_leaves->get_element(leaf_index);
+
+			render_leaf->section_index = section_index;
+
+			model_render_leaf_triangle &triangle = render_leaf->triangles.new_element();
+			triangle.connected_triangle_index = triangle_index;
+			triangle.node_index = on_node_index;
+		}
+	}
 
 private:
 	long unknown[4]; /* nothing here uses them */
-	collision_geometry *collision;
+	collision_geometry &model_collision_geometry;
 	connected_geometry const *geometry;
 	model_render_leaves *render_leaves;
 	long triangle_index;
@@ -95,6 +115,7 @@ private:
 /* ---------- prototypes */
 
 static bool import_single_render_model(char const *name, unsigned long flags);
+static bool bulk_import_render_model(char const *directory, char const *name, char const *object_directory);
 static bool import_render_model_from_directory(unsigned long flags, long tag_index, char const *directory_name, s_file_reference const *directory);
 static void write_render_leaves_to_tag(render_model_definition *render_model, model_render_leaves const *render_leaves, array_template<connected_triangle_render_mapping> const *connected_to_render_triangle_mapping);
 static void find_region_nodes(long region_index, connected_geometry const *geometry, array_template<region_node> *nodes_per_region);
@@ -103,11 +124,6 @@ static void initialize_process_parameters(connected_geometry_process_parameters 
 static void initialize_prt_process_parameters(connected_geometry_process_parameters *parameters, bool transform_points_node_relative);
 
 /* ---------- globals */
-
-static import_definition render_model_import_definitions[] =
-{
-	{ "jms", NULL, NULL, NULL }
-};
 
 /* ---------- code */
 
@@ -139,6 +155,21 @@ void import_render_model_prt(char **arguments)
 	}
 }
 
+void bulk_render(char **arguments)
+{
+	bulk_import(arguments[0], bulk_import_render_model);
+}
+
+static bool bulk_import_render_model(char const *directory, char const *name, char const *object_directory)
+{
+	char object_name[512];
+
+	csnzprintf(object_name, sizeof(object_name), "%s\\%s", directory, name);
+	import_single_render_model(object_name, 0);
+
+	return true;
+}
+
 static bool import_single_render_model(char const *name, unsigned long flags)
 {
 	bool success = true;
@@ -155,7 +186,7 @@ static bool import_single_render_model(char const *name, unsigned long flags)
 			render_model_definition *render_model = render_model_definition_get(tag_index);
 
 			if (!tag_import_check_previous_version(&render_model->import_info) ||
-				!tool_import_files_needed(&render_model->import_info, render_model_import_definitions, NUMBEROF(render_model_import_definitions), &directory))
+				!tool_import_files_needed(&render_model->import_info, intermediate_geometry_import_definitions, k_intermediate_geometry_import_definition_count, &directory))
 			{
 				success = false;
 			}
@@ -221,10 +252,7 @@ static bool import_render_model_from_directory(unsigned long flags, long tag_ind
 
 	tool_progress_set_persistent(verbose);
 
-	if (!tag_import_begin(&render_model->import_info))
-	{
-		success = false;
-	}
+	success = success && tag_import_begin(&render_model->import_info);
 
 	if (success)
 	{
@@ -249,11 +277,11 @@ static bool import_render_model_from_directory(unsigned long flags, long tag_ind
 
 			if (prt)
 			{
+				load_parameters.forced_geometry_classification = 1;
 				load_parameters.flags = FLAG(_connected_geometry_load_sections_bit) |
 					FLAG(_connected_geometry_load_sections_by_node_bit) |
 					FLAG(_connected_geometry_load_collision_bit) |
 					FLAG(_connected_geometry_load_only_last_file_bit);
-				load_parameters.forced_geometry_classification = 1;
 				intermediate_geometry_load_directory(directory, &lod_geometry, verbose, &load_parameters, &render_model->import_info);
 				match_vassert(THIS_FILE, 150, lod_geometry.jms_file_count > 0, "PRT no lod connected: some JMS files failed to load");
 			}
@@ -274,38 +302,32 @@ static bool import_render_model_from_directory(unsigned long flags, long tag_ind
 
 	if (success)
 	{
-		if (!geometry.build())
+		success = success && geometry.build();
+		if (prt)
 		{
-			success = false;
+			success = success && lod_geometry.build();
 		}
 	}
 
 	if (success)
 	{
-		if (prt)
+		if (!prt)
 		{
-			if (!lod_geometry.build())
-			{
-				success = false;
-			}
-			else
-			{
-				initialize_prt_process_parameters(&process_parameters, false);
-			}
+			real size = MAX(geometry.world_bounds.x1 - geometry.world_bounds.x0,
+				MAX(geometry.world_bounds.y1 - geometry.world_bounds.y0, geometry.world_bounds.z1 - geometry.world_bounds.z0));
+			bool accurate = TEST_FLAG(flags, _import_render_model_accurate_bit);
+
+			initialize_process_parameters(&process_parameters, accurate, size, &report_state);
 		}
 		else
 		{
-			real width = geometry.world_bounds.x1 - geometry.world_bounds.x0;
-			real length = geometry.world_bounds.y1 - geometry.world_bounds.y0;
-			real height = geometry.world_bounds.z1 - geometry.world_bounds.z0;
-
-			initialize_process_parameters(&process_parameters, TEST_FLAG(flags, _import_render_model_accurate_bit), MAX(width, MAX(length, height)), &report_state);
+			initialize_prt_process_parameters(&process_parameters, false);
 		}
 	}
 
 	if (success)
 	{
-		success = geometry.process(&process_parameters);
+		success = success && geometry.process(&process_parameters);
 
 		if (prt)
 		{
@@ -321,7 +343,10 @@ static bool import_render_model_from_directory(unsigned long flags, long tag_ind
 
 	if (success)
 	{
-		success = success && render_geometry.process(RENDER_MODEL_DEFINITION_TAG, !prt, true, prt, TEST_FLAG(flags, _import_render_model_accurate_bit) ? 1 : 0);
+		bool is_stripified = !TEST_FLAG(flags, _import_render_model_prt_bit);
+		bool split_subparts_by_rigid_node = TEST_FLAG(flags, _import_render_model_prt_bit);
+
+		success = success && render_geometry.process(RENDER_MODEL_DEFINITION_TAG, is_stripified, true, split_subparts_by_rigid_node, TEST_FLAG(flags, _import_render_model_prt_bit) ? 2 : 0);
 	}
 
 	if (success)
@@ -442,7 +467,9 @@ static void write_render_leaves_to_tag(render_model_definition *render_model, mo
 			{
 				long render_leaves_index = section_index * MAXIMUM_NODES_PER_MODEL_RENDER_LEAF_REGION + region_node_index;
 
-				if (render_leaves[render_leaves_index].count > 0)
+				bool has_leaves = render_leaves[render_leaves_index].count > 0;
+
+				if (has_leaves)
 				{
 					model_render_leaves_reference *reference = &references.new_element();
 
@@ -476,10 +503,14 @@ static void write_render_leaves_to_tag(render_model_definition *render_model, mo
 
 					for (long leaf_index = 0; leaf_index < leaves->count; leaf_index++)
 					{
-						triangle_count += leaves->get_element(leaf_index)->triangles.count;
+						model_render_leaf const *render_leaf = leaves->get_element(leaf_index);
+
+						triangle_count += render_leaf->triangles.count;
 					}
 
-					if (tag_block_resize(&node_render_leaves->surface_references, triangle_count * NUMBER_OF_RENDER_SIDES))
+					long surface_count = triangle_count * NUMBER_OF_RENDER_SIDES;
+
+					if (tag_block_resize(&node_render_leaves->surface_references, surface_count))
 					{
 						long surface_reference_count = 0;
 
@@ -500,12 +531,18 @@ static void write_render_leaves_to_tag(render_model_definition *render_model, mo
 								{
 									long render_triangle_index = connected_to_render_triangle_mapping->get_element(triangle->connected_triangle_index)->triangle_indices[side];
 
-									if (render_triangle_index != NONE && triangle->node_index != NONE)
+
+									if (render_triangle_index != NONE)
 									{
-										surface_reference->lightmap_triangle_index = (word)render_triangle_index;
-										surface_reference->bsp3d_node_index = triangle->node_index;
-										surface_reference->strip_index = (word)(render_triangle_index * 3);
-										surface_reference_count++;
+										long node_index = triangle->node_index;
+
+										if (node_index != NONE)
+										{
+											surface_reference->lightmap_triangle_index = (word)render_triangle_index;
+											surface_reference->bsp3d_node_index = node_index;
+											surface_reference->strip_index = (word)(render_triangle_index * 3);
+											surface_reference_count++;
+										}
 									}
 								}
 							}
@@ -531,94 +568,78 @@ static void write_render_leaves_to_tag(render_model_definition *render_model, mo
 	}
 }
 
-model_render_leaf_builder::model_render_leaf_builder(collision_geometry *collision, connected_geometry const *geometry, model_render_leaves *render_leaves) :
-	bsp_polygon_chopper(collision->bsp3d_nodes.count, collision->bsp3d_nodes.get_elements(), collision->planes.count, collision->planes.get_elements(), 3.0f / 4096.0f, true, false),
-	collision(collision),
-	geometry(geometry),
-	render_leaves(render_leaves)
-{
-	render_leaves->resize(collision->leaves.count);
-}
-
-void model_render_leaf_builder::leaf_handler(long leaf_index, real_polygon3d const &polygon, long on_node_index)
-{
-	if (leaf_index != NONE)
-	{
-		large_collision_leaf const *collision_leaf = collision->leaves.get_element(leaf_index);
-		model_render_leaf *render_leaf = render_leaves->get_element(leaf_index);
-
-		render_leaf->section_index = section_index;
-
-		model_render_leaf_triangle *triangle = render_leaf->triangles.get_element(render_leaf->triangles.new_element_index());
-		triangle->connected_triangle_index = triangle_index;
-		triangle->node_index = on_node_index;
-	}
-}
-
-void model_render_leaf_builder::add_triangle(long triangle_index)
+bool model_render_leaf_builder::add_triangle(long triangle_index)
 {
 	connected_triangle const *triangle = geometry->triangles.get_element(triangle_index);
 	connected_material const *material = geometry->materials.get_element(triangle->material_index);
-	connected_section const *node_section = collision->geometry->sections.get_element(collision->geometry_section_index);
-	connected_node const *node = collision->geometry->nodes.get_element(node_section->node_index);
+	connected_section const *node_section = model_collision_geometry.geometry->sections.get_element(model_collision_geometry.geometry_section_index);
+	connected_node const *node = model_collision_geometry.geometry->nodes.get_element(node_section->node_index);
+
 	real_rectangle3d bounds = *global_null_rectangle3d;
 
-	for (long vertex_index = 0; vertex_index < collision->vertices.count; vertex_index++)
+	for (long vertex_index = 0; vertex_index < model_collision_geometry.vertices.count; vertex_index++)
 	{
-		real_rectangle3d_enclose_point(&bounds, &collision->vertices.get_element(vertex_index)->point);
+		real_rectangle3d_enclose_point(&bounds, &model_collision_geometry.vertices.get_element(vertex_index)->point);
 	}
 
 	if (TEST_FLAG(material->flags, _connected_material_render_bit))
 	{
 		real_polygon3d polygon;
-		real_vector3d normal;
-		long polygon_plane_designator = 0;
-		real nearest_distance = REAL_MAX;
 
 		polygon.resize(k_vertices_per_triangle_count);
 		for (long vertex = 0; vertex < k_vertices_per_triangle_count; vertex++)
 		{
-			connected_vertex const *connected_vertex = geometry->vertices.get_element(triangle->vertex_indices[vertex]);
-			real_point3d point = geometry->points.get_element(connected_vertex->point_index)->position;
+			real_point3d point = geometry->points.get_element(geometry->vertices.get_element(triangle->vertex_indices[vertex])->point_index)->position;
 
 			matrix4x3_inverse_transform_point(&node->default_matrix, &point, &point);
 			*polygon.get_element(vertex) = point;
 		}
 
-		polygon.normal(normal);
-
-		for (long bsp_plane_index = 0; bsp_plane_index < collision->bsp_to_connected_plane_indices.count; bsp_plane_index++)
 		{
-			long connected_plane_index = *collision->bsp_to_connected_plane_indices.get_element(bsp_plane_index);
+			real_vector3d normal;
+			long nearest_plane_designator = 0;
+			real nearest_distance = REAL_MAX;
 
-			if (connected_plane_index != NONE)
+			polygon.normal(normal);
+
+			for (long bsp_plane_index = 0; bsp_plane_index < model_collision_geometry.bsp_to_connected_plane_indices.count; bsp_plane_index++)
 			{
-				real_plane3d const *plane = &collision->geometry->planes.get_element(connected_plane_index)->plane;
-				real maximum_distance = 0.0f;
+				long connected_plane_index = *model_collision_geometry.bsp_to_connected_plane_indices.get_element(bsp_plane_index);
 
-				for (long vertex = 0; vertex < polygon.count; vertex++)
+				if (connected_plane_index != NONE)
 				{
-					real distance = (real)fabs(plane3d_distance_to_point(plane, polygon.get_element(vertex)));
+					real_plane3d const *plane = &model_collision_geometry.geometry->planes.get_element(connected_plane_index)->plane;
+					real maximum_distance = 0.0f;
 
-					maximum_distance = MAX(maximum_distance, distance);
-				}
+					for (long vertex = 0; vertex < polygon.count; vertex++)
+					{
+						real distance = (real)fabs(plane3d_distance_to_point(plane, polygon.get_element(vertex)));
 
-				if (maximum_distance < nearest_distance)
-				{
-					polygon_plane_designator = TRIANGLE_PLANE_DESIGNATOR(connected_plane_index, dot_product3d(&normal, &plane->n) < 0.0f);
-					nearest_distance = maximum_distance;
+						maximum_distance = MAX(distance, maximum_distance);
+					}
+
+					if (maximum_distance < nearest_distance)
+					{
+						bool reversed = dot_product3d(&normal, &plane->n) < 0.0f;
+
+						nearest_plane_designator = TRIANGLE_PLANE_DESIGNATOR(connected_plane_index, reversed);
+						nearest_distance = maximum_distance;
+					}
 				}
 			}
+
+			polygon_plane_designator = model_collision_geometry.get_bsp_plane(nearest_plane_designator);
 		}
 
-		this->polygon_plane_designator = collision->get_bsp_plane(polygon_plane_designator);
-		match_assert(THIS_FILE, 829, TRIANGLE_PLANE_DESIGNATOR_INDEX(this->polygon_plane_designator)>=0 && TRIANGLE_PLANE_DESIGNATOR_INDEX(this->polygon_plane_designator)<collision->planes.count);
+		match_assert(THIS_FILE, 829, TRIANGLE_PLANE_DESIGNATOR_INDEX(polygon_plane_designator)>=0 && TRIANGLE_PLANE_DESIGNATOR_INDEX(polygon_plane_designator)<model_collision_geometry.planes.count);
 
 		this->section_index = triangle->section_index;
 		this->triangle_index = triangle_index;
 		current_depth = 0;
-		chop(polygon, this->polygon_plane_designator);
+		chop(polygon, polygon_plane_designator);
 	}
+
+	return true;
 }
 
 static void find_region_nodes(long region_index, connected_geometry const *geometry, array_template<region_node> *nodes_per_region)
@@ -642,8 +663,8 @@ static bool build_render_leaves(connected_geometry const *geometry, connected_ge
 	collision_geometry unused_collision;
 	error_report_state unused_report_state(false);
 	error_report_state report_state(false);
-	array_template<collision_geometry> collisions;
 	bool success = true;
+	array_template<collision_geometry> collisions;
 
 	collisions.resize(lod_geometry->sections.count);
 	for (long section_index = 0; section_index < lod_geometry->sections.count && success; section_index++)
@@ -689,11 +710,16 @@ static bool build_render_leaves(connected_geometry const *geometry, connected_ge
 				for (long region_node_index = 0; region_node_index < nodes_per_region.count; region_node_index++)
 				{
 					region_node const *node = nodes_per_region.get_element(region_node_index);
-					model_render_leaf_builder builder(collisions.get_element(node->section_index), geometry, &render_leaves[section_index * MAXIMUM_NODES_PER_MODEL_RENDER_LEAF_REGION + region_node_index]);
+					collision_geometry *collision = collisions.get_element(node->section_index);
+					model_render_leaves *node_render_leaves = &render_leaves[section_index * MAXIMUM_NODES_PER_MODEL_RENDER_LEAF_REGION + region_node_index];
+					model_render_leaf_builder builder(*collision, geometry, node_render_leaves);
+
+					node_render_leaves->resize(collision->leaves.count);
 
 					for (long triangle_index = 0; triangle_index < geometry->triangles.count; triangle_index++)
 					{
 						connected_triangle const *triangle = geometry->triangles.get_element(triangle_index);
+						connected_section const *section = geometry->sections.get_element(triangle->section_index);
 
 						if (triangle->section_index == section_index && triangle->most_influential_node_index == node->node_index)
 						{

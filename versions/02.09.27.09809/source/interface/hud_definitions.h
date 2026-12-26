@@ -13,6 +13,7 @@
 /* ---------- constants */
 
 #define HUD_GLOBALS_DEFINITION_TAG 'hudg'
+#ifdef TAG_BUILD
 #define HUD_NUMBER_DEFINITION_TAG 'hud#'
 
 enum
@@ -32,6 +33,7 @@ enum
 	MAXIMUM_NUMBER_OF_MULTITEXTURE_OVERLAYS = 30,
 	MAXIMUM_NUMBER_OF_MULTITEXTURE_OVERLAY_EFFECTORS = 30,
 };
+#endif
 
 enum
 {
@@ -52,6 +54,7 @@ enum
 	NUMBER_OF_WAYPOINT_TYPES,
 };
 
+#ifdef TAG_BUILD
 enum
 {
 	_hud_waypoint_dont_rotate_offscreen,
@@ -65,6 +68,7 @@ enum
 	_hud_number_show_trailing_m,
 	NUMBER_OF_HUD_NUMBER_FLAGS,
 };
+#endif
 
 enum
 {
@@ -72,6 +76,7 @@ enum
 	NUMBER_OF_HUD_FLASH_FLAGS,
 };
 
+#ifdef TAG_BUILD
 enum
 {
 	_hud_icon_use_text_bit = 0,
@@ -160,6 +165,7 @@ enum
 	_hud_multitexture_overlay_wrap_mode_wrap,
 	NUMBER_OF_HUD_MULTITEXTURE_OVERLAY_WRAP_MODES,
 };
+#endif
 
 enum
 {
@@ -171,8 +177,10 @@ enum
 
 /* ---------- macros */
 
+#ifdef TAG_BUILD
 #define hud_globals_definition_get(index) ((hud_globals_definition *)tag_get(HUD_GLOBALS_DEFINITION_TAG, (index)))
 #define hud_number_definition_get(index) ((hud_number_definition *)tag_get(HUD_NUMBER_DEFINITION_TAG, (index)))
+#endif
 
 #ifdef TAG_BUILD
 /* the fields of the structures that several definitions share */
@@ -376,6 +384,7 @@ struct hud_timer_definition
 	long unused[10];
 };
 
+#ifdef TAG_BUILD
 struct sound_hud_element_definition
 {
 	tag_reference sound;
@@ -386,6 +395,7 @@ struct sound_hud_element_definition
 	byte pad[3];
 	long unused2[4];
 };
+#endif
 
 struct static_hud_element_definition
 {
@@ -430,6 +440,7 @@ struct number_hud_element_definition
 	long unused1[3];
 };
 
+#ifdef TAG_BUILD
 struct hud_number_definition
 {
 	tag_reference number_bitmap; /* bitmap_group */
@@ -481,6 +492,7 @@ struct multitexture_overlay_hud_element_definition
 	tag_block functions; /* multitexture_overlay_hud_element_effector_definition */
 	long unused3[32];
 };
+#endif
 
 struct hud_multiplayer_parameters_definition
 {

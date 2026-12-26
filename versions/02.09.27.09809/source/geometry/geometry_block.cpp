@@ -367,8 +367,6 @@ long geometry_section_stream_to_block(long tag_index, tag_block *tag_section, ge
 	long total_block_size = block_get_total_size(block_info);
 	long bytes_written = 0;
 	long section_data_offset = block_get_section_data_base(block_info);
-	long footer_offset;
-	long resource_index;
 	byte *tag_section_address;
 	unsigned long tag_section_element_size;
 	long tag_section_size;
@@ -396,13 +394,13 @@ long geometry_section_stream_to_block(long tag_index, tag_block *tag_section, ge
 		bytes_written = block_get_resource_data_base(block_info);
 	}
 
-	for (resource_index = 0; resource_index < block_info->resources.count; resource_index++)
+	for (long resource_index = 0; resource_index < block_info->resources.count; resource_index++)
 	{
 		geometry_block_resource *resource = TAG_BLOCK_GET_ELEMENT(&block_info->resources, resource_index, geometry_block_resource);
-		void *resource_pointer = NULL;
-		long resource_size = 0;
 		void *resource_tracking_structure = NULL;
 		rasterizer_vertex_buffer *vertex_buffer = NULL;
+		void *resource_pointer = NULL;
+		long resource_size = 0;
 
 		switch (resource->type)
 		{
@@ -574,7 +572,7 @@ long geometry_section_stream_to_block(long tag_index, tag_block *tag_section, ge
 	{
 		tag_field_scan_state scan_state;
 
-		for (resource_index = 0; resource_index < block_info->resources.count; resource_index++)
+		for (long resource_index = 0; resource_index < block_info->resources.count; resource_index++)
 		{
 			geometry_block_resource const *resource = TAG_BLOCK_GET_ELEMENT(&block_info->resources, resource_index, geometry_block_resource);
 			void *resource_pointer = geometry_section_get_resource_pointer(block_info, resource, total_block_size, block_data);
@@ -635,7 +633,6 @@ long geometry_section_stream_to_block(long tag_index, tag_block *tag_section, ge
 				}
 				default:
 					match_unreachable(THIS_FILE, 779);
-					break;
 			}
 		}
 
@@ -672,7 +669,7 @@ long geometry_section_stream_to_block(long tag_index, tag_block *tag_section, ge
 	else
 	{
 		/* a cache file has short blocks, so the fields are elsewhere */
-		for (resource_index = 0; resource_index < block_info->resources.count; resource_index++)
+		for (long resource_index = 0; resource_index < block_info->resources.count; resource_index++)
 		{
 			geometry_block_resource *resource = TAG_BLOCK_GET_ELEMENT(&block_info->resources, resource_index, geometry_block_resource);
 
@@ -683,7 +680,7 @@ long geometry_section_stream_to_block(long tag_index, tag_block *tag_section, ge
 	{
 		geometry_block_footer *footer;
 
-		footer_offset = block_get_footer_base(block_info);
+		long footer_offset = block_get_footer_base(block_info);
 		footer = (geometry_block_footer *)(block_data + footer_offset);
 		match_assert(THIS_FILE, 836, bytes_written<=footer_offset);
 		footer->signature = GEOMETRY_BLOCK_FOOTER_SIGNATURE;
@@ -783,8 +780,6 @@ bool geometry_section_prepare_for_cache(long tag_index, void *owner_structure, l
 void geometry_block_link(long tag_index, void *owner_structure, long owner_structure_size, tag_block_definition const *owner_block_definition, tag_block *tag_section, geometry_block_info *block_info)
 {
 	long section_offset;
-	long tag_section_offset;
-	long block_info_offset;
 
 	match_assert(THIS_FILE, 997, block_info);
 	match_assert(THIS_FILE, 998, tag_index!=NONE);
@@ -811,8 +806,7 @@ void geometry_block_link(long tag_index, void *owner_structure, long owner_struc
 
 	if (!runtime_platform_building_for_cache_file())
 	{
-		tag_section_offset = (long)tag_section;
-		block_info_offset = (long)block_info;
+		section_offset = pointer_difference(block_info, tag_section);
 	}
 	else
 	{
@@ -822,8 +816,8 @@ void geometry_block_link(long tag_index, void *owner_structure, long owner_struc
 		tag_field_scan_state_new(&scan_state, owner_block_definition->current_field_set->field_ptr, owner_structure);
 		tag_field_scan_state_add_all_field_types(&scan_state);
 
-		tag_section_offset = (long)tag_section;
-		block_info_offset = (long)tag_section;
+		long tag_section_offset;
+		long block_info_offset;
 		bool valid_section_offset = false;
 		bool valid_block_info_offset = false;
 
@@ -843,9 +837,9 @@ void geometry_block_link(long tag_index, void *owner_structure, long owner_struc
 
 		match_assert(THIS_FILE, 1057, valid_section_offset);
 		match_assert(THIS_FILE, 1058, valid_block_info_offset);
-	}
 
-	section_offset = tag_section_offset - block_info_offset;
+		section_offset = tag_section_offset - block_info_offset;
+	}
 
 	match_assert(THIS_FILE, 1063, section_offset>=SHORT_MIN && section_offset<=SHORT_MAX);
 

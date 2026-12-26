@@ -133,8 +133,8 @@ public:
 
 /* ---------- prototypes */
 
-long hs_get_prediction_ticks_ahead(void);
 #ifdef _XBOX
+long hs_get_prediction_ticks_ahead(void);
 void hs_predict_model_section(long render_model_index, long section_index);
 void hs_predict_structure_section(short structure_bsp_index, long section_index, bool is_instance);
 void hs_predict_lightmap_bucket(short structure_bsp_index, long bucket_index);
@@ -144,6 +144,7 @@ bool predicted_resources_precache_low(tag_block *predicted_resources);
 bool predicted_resources_precache_important(tag_block *predicted_resources);
 #else
 /* The other platforms predict nothing. */
+inline long hs_get_prediction_ticks_ahead(void) { return 0; }
 inline void hs_predict_model_section(long render_model_index, long section_index) {}
 inline void hs_predict_structure_section(short structure_bsp_index, long section_index, bool is_instance) {}
 inline void hs_predict_lightmap_bucket(short structure_bsp_index, long bucket_index) {}

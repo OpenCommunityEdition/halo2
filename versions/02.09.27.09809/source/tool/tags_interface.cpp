@@ -105,6 +105,11 @@ void tags_interface::dispose()
 	tags_interface_forget_open_tags();
 }
 
+long tags_interface::tag_loaded(unsigned long group_tag, char const *name)
+{
+	return ::tag_loaded(group_tag, name);
+}
+
 bool tags_interface::tag_is_read_only(long tag_index)
 {
 	return tag_file_read_only(tag_get_group_tag(tag_index), tag_get_name(tag_index));
@@ -171,7 +176,7 @@ void tags_interface::resume_notifications()
 {
 	if (--tag_notification_suspend_count <= 0)
 	{
-		for (pending_tag_notification_set_type::iterator i = pending_tag_notifications.begin(); i != pending_tag_notifications.end(); ++i)
+		for (pending_tag_notification_set_type::iterator end = pending_tag_notifications.end(), i = pending_tag_notifications.begin(); i != end; ++i)
 		{
 			send_tag_notification(i->first, i->second);
 		}
@@ -384,6 +389,7 @@ void tags_interface::tag_hold(long tag_index)
 bool tags_interface::tag_fetch(long tag_index)
 {
 	held_tag_map_type::iterator i = held_tag_map.find(tag_index);
+	bool result = false;
 
 	if (i != held_tag_map.end())
 	{
@@ -401,8 +407,7 @@ bool tags_interface::tag_fetch(long tag_index)
 			{
 				tag_block_delete_all_elements(&old_block);
 				tag_set_modified(tag_index, true);
-
-				return true;
+				result = true;
 			}
 			else
 			{
@@ -411,7 +416,7 @@ bool tags_interface::tag_fetch(long tag_index)
 		}
 	}
 
-	return false;
+	return result;
 }
 
 /* loads the open tags again whose files somebody else has written */

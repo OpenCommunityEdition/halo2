@@ -120,11 +120,14 @@ bool c_filtered_block_field_extractor::can_display_element(long index)
 		switch (tag_field_get_value_type(m_field_filter.field))
 		{
 		case _tag_field_value_block_index:
-			return m_filter_value == tag_field_get_integer(m_field_filter.field, offset_pointer(element, m_field_filter.offset));
+		case _tag_field_value_enum:
+			{
+				bool matches = m_filter_value == tag_field_get_integer(m_field_filter.field, offset_pointer(element, m_field_filter.offset));
+
+				return matches;
+			}
 		case _tag_field_value_flags:
 			return tag_field_test_flag(m_field_filter.field, offset_pointer(element, m_field_filter.offset), m_filter_value);
-		case _tag_field_value_enum:
-			return m_filter_value == tag_field_get_integer(m_field_filter.field, offset_pointer(element, m_field_filter.offset));
 		}
 	}
 

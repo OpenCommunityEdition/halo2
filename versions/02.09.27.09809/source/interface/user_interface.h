@@ -283,7 +283,9 @@ enum e_screen_id
 {
 	_screen_none = NONE,
 
+#ifdef TAG_BUILD
 	_screen_test = 1,
+#endif
 
 	_screen_gameshell_background_pane = 5,
 	_screen_main_menu,

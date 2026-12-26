@@ -111,7 +111,7 @@ bool sphere_intersects_cluster_portal(structure_bsp *structure, short portal_ind
 			bool sign = projection_sign_from_vector3d(&cluster_portal_plane->n, projection);
 			real projected_radius;
 
-			point_from_line3d(point, &cluster_portal_plane->n, -distance, &projected_centroid3d);
+			point_from_line3d(point, &cluster_portal_plane->n, (-distance), &projected_centroid3d);
 			project_point3d(&projected_centroid3d, projection, sign, &projected_centroid2d);
 
 			for (vertex_index = 0; vertex_index < portal->vertices.count; vertex_index++)

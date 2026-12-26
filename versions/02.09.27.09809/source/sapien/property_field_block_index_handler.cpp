@@ -6,6 +6,7 @@
 #include "sapien/field_editing_blackboard.h"
 #include "sapien/field_information_extractor.h"
 #include "sapien/generic_blackboard.h"
+#include "sapien/generic_blackboard.inl"
 #include "sapien/property_field_private_definitions.h"
 #include "sapien/scenario_block_field_extractor.h"
 #include "sapien/selection_updater.h"
@@ -42,6 +43,8 @@ hierarchy_item_container *find_block_hierarchy_container(tag_block_interface *bl
 
 /* ---------- types */
 
+typedef post_handler<field_editing_message, field_editing_descriptor> field_editing_handler;
+
 /* Sets a block index in every selected element. */
 class c_block_index_updater : public c_selection_updater
 {
@@ -68,8 +71,23 @@ public:
 		MESSAGE_HANDLER(WM_CHAR, OnChar)
 	END_MSG_MAP()
 
-	LRESULT OnChar(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled);
+	LRESULT OnChar(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
+	{
+		int control_id = GetDlgCtrlID();
+		NMCHAR notification;
 
+		notification.hdr.code = NM_CHAR;
+		notification.hdr.idFrom = control_id;
+		notification.hdr.hwndFrom = m_hWnd;
+		notification.ch = wParam;
+		notification.dwItemPrev = lParam;
+
+		CWindow parent = GetParent();
+
+		parent.SendMessage(WM_NOTIFY, control_id, (LPARAM)&notification);
+
+		return 0;
+	}
 };
 
 /* Compares the names of two elements, or that of one with a text. */
@@ -148,9 +166,23 @@ public:
 		::EnumChildWindows(*this, EnumChildProc, is_field_writable(m_field, m_address));
 	}
 
-	long get_index_for_combo_box();
+	long get_index_for_combo_box()
+	{
+		long result;
 
+		if (m_address)
+		{
+			long block_index = tag_field_get_block_index(m_field->field, m_address);
 
+			result = block_index + 1;
+		}
+		else
+		{
+			result = NONE;
+		}
+
+		return result;
+	}
 	BEGIN_MSG_MAP(field_block_index_dialog_handler)
 		if (m_updating)
 		{
@@ -237,16 +269,24 @@ public:
 			{
 				if (block != global_editor_facade->get_field_extractor()->get_tag_block())
 				{
-					self_registered_blackboard<field_editing_message, field_editing_descriptor> blackboard;
-					field_editing_descriptor descriptor;
-					bit_vector new_items(block->count());
+					generic_blackboard<field_editing_message, field_editing_descriptor> blackboard;
+					std::set<field_editing_handler *> const &handlers = self_registered_handler_list<field_editing_handler>::update_handler_list(NULL, false);
 
-					descriptor.block = block;
-					descriptor.active = false;
-					blackboard.set_descriptor(descriptor);
-					new_items.set_flag(element_index, true);
-					blackboard.post_message(field_editing_message(_field_editing_message_item_added, block, NULL, NULL, NULL, new_items, element_index));
-					blackboard.post_message(field_editing_message(_field_editing_message_item_duplicated, block, NULL, NULL, NULL, new_items, element_index));
+					std::for_each(handlers.begin(), handlers.end(), boost::bind(&generic_blackboard<field_editing_message, field_editing_descriptor>::add_handler, &blackboard, _1));
+
+					{
+						field_editing_descriptor descriptor;
+
+						descriptor.block = block;
+						descriptor.active = false;
+						blackboard.set_descriptor(descriptor);
+
+						bit_vector new_items(block->count());
+
+						new_items.set_flag(element_index, true);
+						blackboard.post_message(field_editing_message(_field_editing_message_item_added, block, NULL, NULL, NULL, new_items, element_index));
+						blackboard.post_message(field_editing_message(_field_editing_message_item_duplicated, block, NULL, NULL, NULL, new_items, element_index));
+					}
 				}
 
 				set_block_index(element_index);
@@ -289,7 +329,7 @@ public:
 	{
 		bHandled = wParam == IDC_BLOCK_INDEX;
 
-		if (bHandled)
+		if (wParam == IDC_BLOCK_INDEX)
 		{
 			((MEASUREITEMSTRUCT *)lParam)->itemHeight -= GetSystemMetrics(SM_CYSIZEFRAME);
 		}
@@ -307,7 +347,7 @@ public:
 			DRAWITEMSTRUCT *draw_item = (DRAWITEMSTRUCT *)lParam;
 			long element_index = draw_item->itemID - 1;
 
-			if (!draw_item->itemID || PIN(element_index, 0, (long)m_names.size() - 1) == element_index)
+			if (element_index == NONE || PIN(element_index, 0, (long)m_names.size() - 1) == element_index)
 			{
 				CDCHandle dc(draw_item->hDC);
 				COLORREF text_color = dc.GetTextColor();
@@ -364,12 +404,12 @@ public:
 
 		if (!m_sorted_indices.empty())
 		{
-			std::vector<long>::iterator iter = std::lower_bound(m_sorted_indices.begin(), m_sorted_indices.end(), m_search_text, s_block_element_name_less(m_names));
+			std::vector<long>::const_iterator iter = std::lower_bound(m_sorted_indices.begin(), m_sorted_indices.end(), m_search_text, s_block_element_name_less(m_names));
 
-			iter = PIN(iter, m_sorted_indices.begin(), m_sorted_indices.end() - 1);
-			set_block_index(*iter);
+			std::vector<long>::const_iterator pinned = PIN(iter, m_sorted_indices.begin(), m_sorted_indices.end() - 1);
+			set_block_index(*pinned);
 			update_field();
-			m_block_box.SetCurSel(*iter + 1);
+			m_block_box.SetCurSel(*pinned + 1);
 			m_block_box.Invalidate(FALSE);
 		}
 
@@ -411,7 +451,7 @@ protected:
 		unsigned long index_count = m_sorted_indices.size();
 		std::vector<long>::iterator iter = m_sorted_indices.begin();
 
-		for (unsigned long index = 0; index != index_count; index++, iter++)
+		for (unsigned long index = 0; index != index_count; iter++, index++)
 		{
 			*iter = index;
 		}
@@ -475,22 +515,4 @@ field_info_dialog_base *create_block_index_dialog(field_information *field)
 field_info_dialog_base *create_block_index_custom_search_dialog(field_information *field)
 {
 	return new field_block_index_custom_search_dialog_handler;
-}
-
-LRESULT c_block_index_combo_box::OnChar(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
-{
-	NMCHAR notification;
-
-	notification.hdr.hwndFrom = m_hWnd;
-	notification.hdr.idFrom = GetDlgCtrlID();
-	notification.hdr.code = NM_CHAR;
-	notification.ch = wParam;
-	notification.dwItemPrev = lParam;
-	GetParent().SendMessage(WM_NOTIFY, notification.hdr.idFrom, (LPARAM)&notification);
-
-	return 0;
-}
-long field_block_index_dialog_handler::get_index_for_combo_box()
-{
-	return m_address ? tag_field_get_block_index(m_field->field, m_address) + 1 : NONE;
 }

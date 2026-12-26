@@ -25,9 +25,9 @@ END_EASYSIZE_MAP
 
 error_dialog::error_dialog(int id, CRect const& window_rectangle, CWnd* parent) :
 	CDialog(id, parent),
-	message(""),
 	m_window_rectangle(window_rectangle)
 {
+	message = "";
 }
 
 CRect error_dialog::get_window_rectangle() const

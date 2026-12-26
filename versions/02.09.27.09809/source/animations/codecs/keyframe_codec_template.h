@@ -18,7 +18,9 @@
 
 /* ---------- macros */
 
+#ifdef TAG_BUILD
 #define KEYFRAME_CODEC_TEMPLATE_H "..\\..\\source\\animations\\codecs\\keyframe_codec_template.h"
+#endif
 
 /* ---------- forward declarations */
 

@@ -10,6 +10,9 @@
 #include "sapien/editor_collision_planes.h"
 #include "sapien/editor_facade.h"
 #include "sapien/editor_facade_interface.h"
+#include "sapien/field_information_extractor.h"
+#include "sapien/tag_block_interface.h"
+#include "networking/tools/remote_command.h"
 #include "sapien/editor_names.h"
 #include "sapien/editor_persist.h"
 #include "sapien/editor_renderer.h"
@@ -41,6 +44,8 @@ void editor_folders_initialize_for_new_map(void);
 void editor_folders_dispose_from_old_map(void);
 void editor_registry_forget_recent_tags(void);
 
+bool editor_save_scenario_resources(long scenario_index, bool split, bool save, bool save_as);
+bool scenario_save_temporary(long scenario_index);
 bool tag_file_checksum(unsigned long group_tag, char const *name, unsigned long *out_checksum);
 
 /* ---------- globals */
@@ -53,11 +58,14 @@ render_camera editor_render_camera;
 editor_data editor_globals;
 char old_map_name[256];
 
+extern tag_block_definition editor_comment_block;
+
 static bool map_is_changing;
 static dword active_commands;
 static CProgressWindow *progress_window;
 
 bool editor_map_is_loaded;
+bool editor_is_switching_structure_bsp;
 
 static unsigned long scenario_checksum = NONE;
 static bool structure_bsp_active;
@@ -116,6 +124,70 @@ void editor_set_active_commands(dword commands)
 	}
 }
 
+bool editor_switch_structure_bsp(short structure_bsp_index)
+{
+	bool success;
+
+	editor_is_switching_structure_bsp = true;
+	success = scenario_switch_structure_bsp(structure_bsp_index);
+	editor_is_switching_structure_bsp = false;
+
+	return success;
+}
+
+void editor_prepare_for_tag_reload(bool reloading_scenario)
+{
+	if (reloading_scenario)
+	{
+		unsigned long checksum;
+
+		editor_save_scenario_resources(global_scenario_index, false, false, false);
+
+		/* What is in the editor is kept as a temporary scenario, but not when somebody has changed the file. */
+		if (!tag_file_checksum(tag_get_group_tag(global_scenario_index), tag_get_name(global_scenario_index), &checksum) || checksum == scenario_checksum)
+		{
+			scenario_set_name_on_reload(tag_get_name(global_scenario_index));
+			scenario_save_temporary(global_scenario_index);
+		}
+	}
+}
+
+void editor_handle_tag_reload(bool reloading_scenario)
+{
+	if (reloading_scenario)
+	{
+		main_game_reload_map_by_name(tag_get_name(global_scenario_index), global_structure_bsp_index_get());
+	}
+}
+
+void editor_flag_new(char const *flag_name, char const *description, real_point3d const *point)
+{
+	tag_block_interface *comments = find_block_interface(global_scenario_index, &editor_comment_block);
+
+	if (comments)
+	{
+		global_editor_facade->navigate_to_block(comments, NONE);
+		global_editor_facade->perform_navigation();
+
+		if (global_editor_facade->get_field_extractor() && comments == global_editor_facade->get_field_extractor()->get_tag_block())
+		{
+			long index = global_editor_facade->add_item(true);
+
+			if (index != NONE)
+			{
+				editor_comment_definition *comment = (editor_comment_definition *)comments->get_element(index);
+
+				csstrnzcpy(comment->name, flag_name, sizeof(comment->name));
+				csstrnzcpy(comment->comment, description, sizeof(comment->comment));
+				comment->position = *point;
+				global_game_view_facade->set_selection(index, true);
+				global_editor_facade->activate_selection();
+				remote_camera_delay_update();
+			}
+		}
+	}
+}
+
 /* The lower four bits are the color, the others say how often its brightness is halved. */
 real_rgb_color *editor_get_palette_color(int color_index, real_rgb_color *color)
 {
@@ -123,7 +195,7 @@ real_rgb_color *editor_get_palette_color(int color_index, real_rgb_color *color)
 
 	if (color_index & ~0xf)
 	{
-		real scale = ldexp(1.0, -color_index >> 4);
+		real scale = ldexpf(1.0f, -color_index >> 4);
 
 		color->red *= scale;
 		color->green *= scale;

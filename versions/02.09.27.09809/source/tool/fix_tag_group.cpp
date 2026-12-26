@@ -1338,24 +1338,23 @@ static bool fix_bitmap(char const *name, long tag_index, long old_tag_index)
 			if (copy && copy->base_address)
 			{
 				unsigned long const *pixels = (unsigned long const *)bitmap_2d_address(copy, 0, 0, 0);
-				unsigned long minimum_red = 255;
-				unsigned long minimum_green = 255;
-				unsigned long minimum_blue = 255;
-				unsigned long minimum_alpha = 255;
-				unsigned long maximum_red = 0;
-				unsigned long maximum_green = 0;
-				unsigned long maximum_blue = 0;
-				unsigned long maximum_alpha = 0;
-				long luminance_error = 0;
+				long minimum_red = 255;
+				long maximum_red = 0;
+				long minimum_green = 255;
+				long maximum_green = 0;
+				long minimum_blue = 255;
+				long maximum_blue = 0;
+				long minimum_alpha = 255;
+				long maximum_alpha = 0;
 				long alpha_error = 0;
-				long pixel_count;
+				long luminance_error = 0;
 
 				extract_pixels_from_mipmap(bitmap, copy, 0);
-				pixel_count = bitmap->width * bitmap->height;
 
-				for (long pixel_index = 0; pixel_index < pixel_count; pixel_index++)
+				for (long pixel_index = 0; pixel_index < bitmap->width * bitmap->height; pixel_index++)
 				{
 					unsigned long pixel = pixels[pixel_index];
+
 					unsigned long red = (pixel >> 16) & 0xff;
 					minimum_red = MIN(red, minimum_red);
 					maximum_red = MAX(red, maximum_red);
@@ -1368,7 +1367,7 @@ static bool fix_bitmap(char const *name, long tag_index, long old_tag_index)
 					minimum_blue = MIN(blue, minimum_blue);
 					maximum_blue = MAX(blue, maximum_blue);
 
-					unsigned long alpha = (pixel >> 24) & 0xff;
+					unsigned long alpha = pixel >> 24;
 					minimum_alpha = MIN(alpha, minimum_alpha);
 					maximum_alpha = MAX(alpha, maximum_alpha);
 
@@ -1380,11 +1379,11 @@ static bool fix_bitmap(char const *name, long tag_index, long old_tag_index)
 					alpha_error = MAX(ABS((long)(blue - alpha)), alpha_error);
 				}
 
-				if (ABS((long)(minimum_red - maximum_red)) <= k_bitmap_maximum_error &&
-					ABS((long)(minimum_green - maximum_green)) <= k_bitmap_maximum_error &&
-					ABS((long)(minimum_blue - maximum_blue)) <= k_bitmap_maximum_error)
+				if (ABS(minimum_red - maximum_red) <= k_bitmap_maximum_error &&
+					ABS(minimum_green - maximum_green) <= k_bitmap_maximum_error &&
+					ABS(minimum_blue - maximum_blue) <= k_bitmap_maximum_error)
 				{
-					if (ABS((long)(minimum_alpha - maximum_alpha)) <= k_bitmap_maximum_error)
+					if (ABS(minimum_alpha - maximum_alpha) <= k_bitmap_maximum_error)
 					{
 						DESCRIBE_BITMAP();
 						fprintf(file, "%sshould be CONSTANT COLOR RGBA={%d,%d,%d,%d}, err={%d,%d,%d,%d})\n", description,

@@ -6,7 +6,6 @@
 #ifdef TAG_BUILD
 #include "bitmaps/bitmap_group.h"
 #include "bitmaps/bitmaps.h"
-#include "cache/cache_file_dynamic.h"
 #include "cseries/runtime_platform.h"
 #include "cseries/sort.h"
 #endif
@@ -14,6 +13,7 @@
 #ifdef TAG_BUILD
 #include "decorators/decorator_projected_decals.h"
 #include "decorators/decoratorutils.h"
+#include "editor/editor_stubs.h"
 #include "geometry/geometry_block.h"
 #include "geometry/geometry_definitions_new.h"
 #endif
@@ -281,7 +281,7 @@ c_decorator_placement_definition const &c_decorator_placement_definition::get_ta
 void c_decorator_placement_definition::initialize_for_new_structure_bsp()
 {
 #ifdef TAG_BUILD
-	if (dynamic_cache_file_open())
+	if (game_in_editor())
 	{
 		c_decorator_placement_definition &placement_definition = get_for_editing();
 
@@ -622,7 +622,7 @@ void count_decorators_of_cell(
 static void build_sprite_vertices(
 	rasterizer_vertex_decorator_sprite *vertices,
 	word *indices,
-	long first_vertex_index,
+	short first_vertex_index,
 	real width,
 	real height,
 	real_point3d const *position,
@@ -635,7 +635,7 @@ static void build_sprite_vertices(
 {
 	if (decorator_type == _decorator_type_cross_quad)
 	{
-		for (short vertex_index = 0; vertex_index < k_vertices_per_cross_quad; vertex_index++)
+		for (short vertex_index = 0; vertex_index < 8; vertices++, vertex_index++)
 		{
 			real_point3d point = k_sprite_corners[vertex_index];
 			real_matrix4x3 matrix;
@@ -669,7 +669,6 @@ static void build_sprite_vertices(
 				vertices->texcoord.y = k_sprite_corners[vertex_index].z > 0.0f ? texture_bounds->y0 : texture_bounds->y1;
 			}
 			vertices->color = color;
-			vertices++;
 		}
 
 		indices[0] = (word)first_vertex_index;
@@ -687,29 +686,30 @@ static void build_sprite_vertices(
 	}
 	else
 	{
-		for (short vertex_index = 0; vertex_index < 4; vertex_index++)
+		for (short vertex_index = 0; vertex_index < 4; vertices++, vertex_index++)
 		{
-			real_point3d point = k_sprite_corners[vertex_index];
+			real_point3d const *corner = &k_sprite_corners[vertex_index];
+			real_point3d point = *corner;
 
 			point.y -= origin->x;
 			point.z -= 1.0f - origin->y;
+
+			vertices->position = *position;
 			point.y *= width;
 			point.z *= height;
-			vertices->position = *position;
 			set_real_vector3d(&vertices->offset, point.x, point.y, point.z);
 			vertices->axis = *axis;
 
 			if (decorator_type == _decorator_type_screen_facing_quad)
 			{
-				vertices->texcoord.x = k_sprite_corners[vertex_index].y > 0.0f ? texture_bounds->x0 : texture_bounds->x1;
+				vertices->texcoord.x = corner->y > 0.0f ? texture_bounds->x0 : texture_bounds->x1;
 			}
 			else
 			{
-				vertices->texcoord.x = k_sprite_corners[vertex_index].y > 0.0f ? texture_bounds->x1 : texture_bounds->x0;
+				vertices->texcoord.x = corner->y > 0.0f ? texture_bounds->x1 : texture_bounds->x0;
 			}
-			vertices->texcoord.y = k_sprite_corners[vertex_index].z > 0.0f ? texture_bounds->y0 : texture_bounds->y1;
+			vertices->texcoord.y = corner->z > 0.0f ? texture_bounds->y0 : texture_bounds->y1;
 			vertices->color = color;
-			vertices++;
 		}
 
 		indices[0] = (word)first_vertex_index;
@@ -1196,8 +1196,8 @@ static bool build_decal_vertices(
 			}
 			else
 			{
-				direction = *global_up3d;
 				/* only leans a little */
+				direction = *global_up3d;
 				rotation = (rotation - k_half_circle - k_full_circle / 30.0f) * 0.125f + k_quarter_circle;
 			}
 
@@ -1214,6 +1214,7 @@ static bool build_decal_vertices(
 			matrix.left.j = side.j * cosine - direction.j * sine;
 			matrix.left.k = side.k * cosine - direction.k * sine;
 			point_from_line3d(&collision.point, &collision.plane.n, 0.001f, &matrix.position);
+
 			matrix.scale = 1.0f;
 
 			for (long vertex_index = 0; vertex_index < 4; vertex_index++, vertices++)
@@ -1383,22 +1384,29 @@ static __forceinline void get_sprite_bounds(
 	real_rectangle2d *bounds,
 	real_point2d *origin)
 {
-	bitmap_group_sequence const *sequence = NULL;
-
 	if (sequence_index < bitmap_group->sequences.count)
 	{
-		sequence = TAG_BLOCK_GET_ELEMENT(&bitmap_group->sequences, sequence_index, bitmap_group_sequence);
-	}
+		bitmap_group_sequence const *sequence = TAG_BLOCK_GET_ELEMENT(&bitmap_group->sequences, sequence_index, bitmap_group_sequence);
 
-	if (sequence != NULL && sequence->sprites.count > 0)
-	{
-		long sprite_index = (placement.x + placement.y + placement.z + placement.tint_interpolation) % sequence->sprites.count;
-		bitmap_group_sprite const *sprite = TAG_BLOCK_GET_ELEMENT(&sequence->sprites, sprite_index, bitmap_group_sprite);
+		if (sequence->sprites.count > 0)
+		{
+			long sprite_index = (placement.x + placement.y + placement.z + placement.tint_interpolation) % sequence->sprites.count;
+			bitmap_group_sprite const *sprite = TAG_BLOCK_GET_ELEMENT(&sequence->sprites, sprite_index, bitmap_group_sprite);
 
-		*bounds = sprite->bounds;
-		*origin = sprite->registration_point;
-		origin->x /= bounds->x1 - bounds->x0;
-		origin->y /= bounds->y1 - bounds->y0;
+			*bounds = sprite->bounds;
+			*origin = sprite->registration_point;
+			origin->x /= bounds->x1 - bounds->x0;
+			origin->y /= bounds->y1 - bounds->y0;
+		}
+		else
+		{
+			bounds->x0 = 0.0f;
+			bounds->x1 = 1.0f;
+			bounds->y0 = 0.0f;
+			bounds->y1 = 1.0f;
+			origin->x = 0.5f;
+			origin->y = 0.5f;
+		}
 	}
 	else
 	{
@@ -1431,310 +1439,322 @@ void c_decorator_placement_definition::build_cache_block(
 	{
 		s_decorator_group &group = get_decorator_group(group_index);
 
-		if (group.cache_block_index != cache_block_index ||
-			group.decorator_set_index < 0 ||
-			group.decorator_set_index >= scenario->decorator_palette.count)
+		if (group.cache_block_index == cache_block_index &&
+			group.decorator_set_index >= 0 &&
+			group.decorator_set_index < scenario->decorator_palette.count)
 		{
-			continue;
-		}
+			tag_reference *palette_entry = TAG_BLOCK_GET_ELEMENT(&scenario->decorator_palette, group.decorator_set_index, tag_reference);
 
-		c_decorator_set_definition const *decorator_set = decorator_set_get_from_palette(scenario, group.decorator_set_index);
-
-		if (decorator_set == NULL || group.class_index >= decorator_set->get_class_count())
-		{
-			group.index_count = 0;
-			group.vertex_count = 0;
-			continue;
-		}
-
-		c_decorator_class_definition const &decorator_class = decorator_set->get_class(group.class_index);
-
-		if (group.permutation_index >= decorator_class.get_permutation_count())
-		{
-			continue;
-		}
-
-		c_decorator_permutation_definition const &group_permutation = decorator_class.get_permutation(group.permutation_index);
-
-		if (group_permutation.get_shader_index() >= decorator_set->get_shader_count())
-		{
-			continue;
-		}
-
-		long shader_index = decorator_set->get_shader_tag_index(group_permutation.get_shader_index());
-
-		if (shader_index == NONE)
-		{
-			continue;
-		}
-
-		s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, shader_index);
-		long bitmap_group_index = NONE;
-		bitmap_group const *bitmap_group = NULL;
-		bitmap_data const *bitmap = NULL;
-
-		/* the base map */
-		shader_get_property(&shader->parameters, shader->shader_template.index, 0, 1, &bitmap_group_index);
-		if (bitmap_group_index != NONE)
-		{
-			bitmap_group = (struct bitmap_group const *)tag_get(BITMAP_GROUP_TAG, bitmap_group_index);
-			bitmap = bitmap_group_try_and_get_bitmap(bitmap_group_index, 0);
-		}
-
-		if (group.placement_count <= 0 && decorator_class.get_type() != _decorator_type_projected_decal)
-		{
-			continue;
-		}
-
-		switch (decorator_class.get_type())
-		{
-		case _decorator_type_floating_decal:
-			if (bitmap_group != NULL && bitmap != NULL)
+			if (palette_entry->index != NONE)
 			{
-				long first_index_index = data->decal_indices.count;
-				short vertex_count = 0;
-				long index_count = 0;
+				c_decorator_set_definition const *decorator_set = c_decorator_set_definition::get(palette_entry->index);
 
-				group.first_vertex_index = (word)data->decal_vertices.count;
-				group.first_index_index = (word)first_index_index;
-				tag_block_resize(&data->decal_vertices, data->decal_vertices.count + 4 * group.placement_count);
-				tag_block_resize(&data->decal_indices, first_index_index + 6 * group.placement_count);
-
-				rasterizer_vertex_decorator_decal *vertices = TAG_BLOCK_GET_ELEMENT(&data->decal_vertices, group.first_vertex_index, rasterizer_vertex_decorator_decal);
-				word *indices = TAG_BLOCK_GET_ELEMENT(&data->decal_indices, first_index_index, word);
-
-				for (long placement_index = 0; placement_index < group.placement_count; placement_index++)
+				if (group.class_index >= 0 && group.class_index < decorator_set->get_class_count())
 				{
-					long absolute_placement_index = group.first_placement_index + placement_index;
+					c_decorator_class_definition const &decorator_class = decorator_set->get_class(group.class_index);
 
-					if (absolute_placement_index >= 0 && absolute_placement_index < cache_block.get_placement_count())
+					if (group.permutation_index >= 0 && group.permutation_index < decorator_class.get_permutation_count())
 					{
-						s_decorator_placement const &placement = cache_block.get_placement(absolute_placement_index);
-						c_decorator_permutation_definition const &permutation = decorator_class.get_permutation(placement.permutation_index);
-						real_point3d position = decompress_position(placement.x, placement.y, placement.z);
-						real_vector3d up = decompress_up_vector(placement.compressed_up);
-						real_rgb_color color;
-						real_rgb_color tint_color;
-						real_rectangle2d bounds;
-						real_point2d origin;
+						c_decorator_permutation_definition const &group_permutation = decorator_class.get_permutation(group.permutation_index);
 
-						permutation.apply_tinting(placement, color, tint_color);
-						color.red *= tint_color.red;
-						color.green *= tint_color.green;
-						color.blue *= tint_color.blue;
-
-						pixel32 pixel_color = real_rgb_color_to_pixel32(&color);
-
-						get_sprite_bounds(bitmap_group, permutation.get_index(), placement, &bounds, &origin);
-
-						real scale = permutation.calculate_scale(decompress_scale(placement.compressed_scale));
-						real width = (bounds.x1 - bounds.x0) * bitmap->width * scale * k_world_units_per_decorator_pixel;
-						real height = (bounds.y1 - bounds.y0) * bitmap->height * scale * k_world_units_per_decorator_pixel;
-
-						position.x += cell_x * k_decorator_block_size;
-						position.y += cell_y * k_decorator_block_size;
-						position.z += cell_z * k_decorator_block_size;
-
-						if (build_decal_vertices(
-							vertices,
-							&position,
-							&up,
-							indices,
-							vertex_count + group.first_vertex_index,
-							width,
-							height,
-							decompress_rotation(placement.compressed_rotation) * k_2pi,
-							pixel_color,
-							&bounds,
-							&origin,
-							permutation.upright()))
+						if (group_permutation.get_shader_index() < decorator_set->get_shader_count())
 						{
-							vertices += 4;
-							vertex_count += 4;
-							indices += 6;
-							index_count += 6;
-						}
-					}
-				}
+							long shader_index = decorator_set->get_shader_tag_index(group_permutation.get_shader_index());
 
-				group.index_count = (word)index_count;
-				group.vertex_count = vertex_count;
-				tag_block_resize(&data->decal_vertices, group.first_vertex_index + vertex_count);
-				tag_block_resize(&data->decal_indices, first_index_index + index_count);
-			}
-			break;
-
-		case _decorator_type_projected_decal:
-			group.first_vertex_index = (word)data->decal_vertices.count;
-			group.first_index_index = (word)data->decal_indices.count;
-			group.vertex_count = 0;
-			group.index_count = 0;
-
-			for (long decal_index = 0; decal_index < m_decals.count; decal_index++)
-			{
-				s_decorator_projected_decal const &decal = get_projected_decal(decal_index);
-
-				if (group.decorator_set_index == decal.decorator_set_index &&
-					group.class_index == decal.class_index &&
-					group.permutation_index == decal.permutation_index &&
-					real_to_long_floor(decal.position.x * k_decorator_block_inverse_size) == cell_x &&
-					real_to_long_floor(decal.position.y * k_decorator_block_inverse_size) == cell_y &&
-					real_to_long_floor(decal.position.z * k_decorator_block_inverse_size) == cell_z)
-				{
-					s_decorator_decal_vertex decal_vertices[k_maximum_projected_decal_vertices];
-					long decal_vertex_count = k_maximum_projected_decal_vertices;
-					bitmap_group_sequence const *sequence = NULL;
-					real_rectangle2d bounds;
-					s_decorator_decal_projection projection;
-
-					if (group_permutation.get_index() < bitmap_group->sequences.count)
-					{
-						sequence = TAG_BLOCK_GET_ELEMENT(&bitmap_group->sequences, group_permutation.get_index(), bitmap_group_sequence);
-					}
-
-					if (sequence != NULL && sequence->sprites.count > 0)
-					{
-						bounds = TAG_BLOCK_GET_ELEMENT(&sequence->sprites, decal.sprite_index % sequence->sprites.count, bitmap_group_sprite)->bounds;
-					}
-					else
-					{
-						bounds.x0 = 0.0f;
-						bounds.x1 = 1.0f;
-						bounds.y0 = 0.0f;
-						bounds.y1 = 1.0f;
-					}
-
-					projection.transform.scale = 1.0f;
-					projection.transform.left = decal.up;
-					projection.transform.up = decal.left;
-					normalize3d(&projection.transform.left);
-					normalize3d(&projection.transform.up);
-					cross_product3d(&projection.transform.left, &projection.transform.up, &projection.transform.forward);
-					normalize3d(&projection.transform.forward);
-					projection.transform.position = decal.position;
-					projection.extents = decal.extents;
-
-					if (fabs(projection.extents.i) >= _real_epsilon &&
-						fabs(projection.extents.j) >= _real_epsilon &&
-						fabs(projection.extents.k) >= _real_epsilon &&
-						decorator_decal_build_vertices(decal_vertices, &decal_vertex_count, &projection) == 1 &&
-						decal_vertex_count > 0)
-					{
-						s_decorator_decal_vertex const *source = decal_vertices;
-						rasterizer_vertex_decorator_decal *vertex;
-
-						tag_block_resize(&data->decal_vertices, group.first_vertex_index + group.vertex_count + decal_vertex_count);
-						vertex = TAG_BLOCK_GET_ELEMENT(&data->decal_vertices, group.first_vertex_index + group.vertex_count, rasterizer_vertex_decorator_decal);
-						group.vertex_count += (word)decal_vertex_count;
-
-						for (long triangle_index = 0; triangle_index < decal_vertex_count / 3; triangle_index++, source += 3)
-						{
-							static long const triangle_vertex_order[3] = { 0, 1, 2 };
-
-							for (long corner_index = 0; corner_index < NUMBEROF(triangle_vertex_order); corner_index++, vertex++)
+							if (shader_index != NONE)
 							{
-								s_decorator_decal_vertex const *source_vertex = &source[triangle_vertex_order[corner_index]];
-								real_rgb_color lightmap_color;
-								real_rgb_color tint_color;
+								s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, shader_index);
+								long bitmap_group_index = NONE;
+								bitmap_group const *bitmap_group = NULL;
+								bitmap_data const *bitmap = NULL;
 
-								vertex->position = source_vertex->position;
-								vertex->texcoord0.x = (bounds.x1 - bounds.x0) * source_vertex->texcoord.x + bounds.x0;
-								vertex->texcoord0.y = (bounds.y1 - bounds.y0) * source_vertex->texcoord.y + bounds.y0;
+								/* the base map */
+								shader_get_property(&shader->parameters, shader->shader_template.index, 0, 1, &bitmap_group_index);
+								if (bitmap_group_index != NONE)
+								{
+									bitmap_group = (struct bitmap_group const *)tag_get(BITMAP_GROUP_TAG, bitmap_group_index);
+									bitmap = bitmap_group_try_and_get_bitmap(bitmap_group_index, 0);
+								}
 
-								lightmap_color = source_vertex->color;
-								tint_color = *global_real_rgb_white;
-								group_permutation.apply_tinting(lightmap_color, tint_color, decal.sprite_index & 7);
-								lightmap_color.red *= tint_color.red;
-								lightmap_color.green *= tint_color.green;
-								lightmap_color.blue *= tint_color.blue;
-								vertex->color = real_rgb_color_to_pixel32(&lightmap_color);
+								if (group.placement_count > 0 || decorator_class.get_type() == _decorator_type_projected_decal)
+								{
+									switch (decorator_class.get_type())
+									{
+									case _decorator_type_floating_decal:
+										if (bitmap_group != NULL && bitmap != NULL)
+										{
+											long first_index_index = data->decal_indices.count;
+											long vertex_count = 0;
+											long index_count = 0;
+
+											group.first_vertex_index = (word)data->decal_vertices.count;
+											group.first_index_index = (word)first_index_index;
+											tag_block_resize(&data->decal_vertices, data->decal_vertices.count + 4 * group.placement_count);
+											tag_block_resize(&data->decal_indices, first_index_index + 6 * group.placement_count);
+
+											rasterizer_vertex_decorator_decal *vertices = TAG_BLOCK_GET_ELEMENT(&data->decal_vertices, group.first_vertex_index, rasterizer_vertex_decorator_decal);
+											word *indices = TAG_BLOCK_GET_ELEMENT(&data->decal_indices, first_index_index, word);
+
+											for (long placement_index = 0; placement_index < group.placement_count; placement_index++)
+											{
+												long absolute_placement_index = group.first_placement_index + placement_index;
+
+												if (absolute_placement_index >= 0 && absolute_placement_index < cache_block.get_placement_count())
+												{
+													s_decorator_placement const &placement = cache_block.get_placement(absolute_placement_index);
+													c_decorator_permutation_definition const &permutation = decorator_class.get_permutation(placement.permutation_index);
+													real_point3d position = decompress_position(placement.x, placement.y, placement.z);
+													real_vector3d up = decompress_up_vector(placement.compressed_up);
+													real_rgb_color color;
+													real_rgb_color tint_color;
+													real_rectangle2d bounds;
+													real_point2d origin;
+
+													permutation.apply_tinting(placement, color, tint_color);
+													color.red *= tint_color.red;
+													color.green *= tint_color.green;
+													color.blue *= tint_color.blue;
+
+													pixel32 pixel_color = real_rgb_color_to_pixel32(&color);
+
+													get_sprite_bounds(bitmap_group, permutation.get_index(), placement, &bounds, &origin);
+
+													real scale = permutation.calculate_scale(decompress_scale(placement.compressed_scale));
+													real width = (bounds.x1 - bounds.x0) * bitmap->width * scale * k_world_units_per_decorator_pixel;
+													real height = (bounds.y1 - bounds.y0) * bitmap->height * scale * k_world_units_per_decorator_pixel;
+
+													position.x += cell_x * k_decorator_block_size;
+													position.y += cell_y * k_decorator_block_size;
+													position.z += cell_z * k_decorator_block_size;
+
+													real rotation = decompress_rotation(placement.compressed_rotation) * k_full_circle;
+
+													if (build_decal_vertices(
+																											vertices,
+																											&position,
+																											&up,
+																											indices,
+																											(word)(group.first_vertex_index + vertex_count),
+																											width,
+																											height,
+																											rotation,
+																											pixel_color,
+																											&bounds,
+																											&origin,
+																											permutation.upright()))
+													{
+														vertices += 4;
+														vertex_count += 4;
+														indices += 6;
+														index_count += 6;
+													}
+												}
+											}
+
+											group.index_count = (word)index_count;
+											group.vertex_count = (word)vertex_count;
+											tag_block_resize(&data->decal_vertices, group.first_vertex_index + vertex_count);
+											tag_block_resize(&data->decal_indices, first_index_index + index_count);
+										}
+										break;
+
+									case _decorator_type_projected_decal:
+										group.first_vertex_index = (word)data->decal_vertices.count;
+										group.first_index_index = (word)data->decal_indices.count;
+										group.vertex_count = 0;
+										group.index_count = 0;
+
+										for (long decal_index = 0; decal_index < m_decals.count; decal_index++)
+										{
+											s_decorator_projected_decal const &decal = get_projected_decal(decal_index);
+
+											if (group.decorator_set_index == decal.decorator_set_index &&
+												group.class_index == decal.class_index &&
+												group.permutation_index == decal.permutation_index &&
+												real_to_long_floor(decal.position.x * k_decorator_block_inverse_size) == cell_x &&
+												real_to_long_floor(decal.position.y * k_decorator_block_inverse_size) == cell_y &&
+												real_to_long_floor(decal.position.z * k_decorator_block_inverse_size) == cell_z)
+											{
+												s_decorator_decal_vertex decal_vertices[k_maximum_projected_decal_vertices];
+												long decal_vertex_count = k_maximum_projected_decal_vertices;
+												real_rectangle2d bounds;
+												s_decorator_decal_projection projection;
+
+												if (group_permutation.get_index() < bitmap_group->sequences.count)
+												{
+													bitmap_group_sequence const *sequence = TAG_BLOCK_GET_ELEMENT(&bitmap_group->sequences, group_permutation.get_index(), bitmap_group_sequence);
+
+													if (sequence->sprites.count > 0)
+													{
+														bounds = TAG_BLOCK_GET_ELEMENT(&sequence->sprites, decal.sprite_index % sequence->sprites.count, bitmap_group_sprite)->bounds;
+													}
+													else
+													{
+														bounds.x0 = 0.0f;
+														bounds.x1 = 1.0f;
+														bounds.y0 = 0.0f;
+														bounds.y1 = 1.0f;
+													}
+												}
+												else
+												{
+													bounds.x0 = 0.0f;
+													bounds.x1 = 1.0f;
+													bounds.y0 = 0.0f;
+													bounds.y1 = 1.0f;
+												}
+
+												projection.transform.left = decal.up;
+												projection.transform.up = decal.left;
+												normalize3d(&projection.transform.left);
+												normalize3d(&projection.transform.up);
+												cross_product3d(&projection.transform.left, &projection.transform.up, &projection.transform.forward);
+												normalize3d(&projection.transform.forward);
+												projection.transform.position = decal.position;
+												projection.transform.scale = 1.0f;
+												projection.extents = decal.extents;
+
+												if (!realcmp(projection.extents.i, 0.0f) &&
+													!realcmp(projection.extents.j, 0.0f) &&
+													!realcmp(projection.extents.k, 0.0f) &&
+													decorator_decal_build_vertices(decal_vertices, &decal_vertex_count, &projection) == 1 &&
+													decal_vertex_count > 0)
+												{
+													s_decorator_decal_vertex const *source = decal_vertices;
+													rasterizer_vertex_decorator_decal *vertex;
+
+													tag_block_resize(&data->decal_vertices, group.first_vertex_index + group.vertex_count + decal_vertex_count);
+													vertex = TAG_BLOCK_GET_ELEMENT(&data->decal_vertices, group.first_vertex_index + group.vertex_count, rasterizer_vertex_decorator_decal);
+													group.vertex_count += decal_vertex_count;
+
+													for (long triangle_index = 0; triangle_index < decal_vertex_count / 3; source += 3, triangle_index++)
+													{
+														static long const triangle_vertex_order[3] = { 0, 1, 2 };
+
+														for (long corner_index = 0; corner_index < 3; corner_index++, vertex++)
+														{
+															long source_index = triangle_vertex_order[corner_index];
+															real_rgb_color lightmap_color;
+															real_rgb_color tint_color;
+
+															vertex->position = source[source_index].position;
+															vertex->texcoord0.x = (bounds.x1 - bounds.x0) * source[source_index].texcoord.x + bounds.x0;
+															vertex->texcoord0.y = (bounds.y1 - bounds.y0) * source[source_index].texcoord.y + bounds.y0;
+
+															lightmap_color = source[source_index].color;
+															tint_color = *global_real_rgb_white;
+															group_permutation.apply_tinting(lightmap_color, tint_color, decal.sprite_index % 8);
+															lightmap_color.red *= tint_color.red;
+															lightmap_color.green *= tint_color.green;
+															lightmap_color.blue *= tint_color.blue;
+															vertex->color = real_rgb_color_to_pixel32(&lightmap_color);
+														}
+													}
+												}
+											}
+										}
+										break;
+
+									case _decorator_type_screen_facing_quad:
+									case _decorator_type_axis_rotating_quad:
+									case _decorator_type_cross_quad:
+										{
+											short vertices_per_placement = decorator_class.get_type() == _decorator_type_cross_quad ? 8 : 4;
+											short indices_per_placement = 3 * (vertices_per_placement / 2);
+
+											if (bitmap_group != NULL && bitmap != NULL)
+											{
+												long first_index_index = data->sprite_indices.count;
+												long vertex_count = 0;
+												long index_count = 0;
+
+												group.first_vertex_index = (word)data->sprite_vertices.count;
+												group.first_index_index = (word)first_index_index;
+												tag_block_resize(&data->sprite_vertices, data->sprite_vertices.count + vertices_per_placement * group.placement_count);
+												tag_block_resize(&data->sprite_indices, first_index_index + indices_per_placement * group.placement_count);
+
+												rasterizer_vertex_decorator_sprite *vertices = TAG_BLOCK_GET_ELEMENT(&data->sprite_vertices, group.first_vertex_index, rasterizer_vertex_decorator_sprite);
+												word *indices = TAG_BLOCK_GET_ELEMENT(&data->sprite_indices, first_index_index, word);
+
+												for (long placement_index = 0; placement_index < group.placement_count; placement_index++)
+												{
+													long absolute_placement_index = group.first_placement_index + placement_index;
+
+													if (absolute_placement_index >= 0 && absolute_placement_index < cache_block.get_placement_count())
+													{
+														s_decorator_placement const &placement = cache_block.get_placement(absolute_placement_index);
+														c_decorator_permutation_definition const &permutation = decorator_class.get_permutation(placement.permutation_index);
+														real_point3d position = decompress_position(placement.x, placement.y, placement.z);
+														real_vector3d axis = decompress_up_vector(placement.compressed_up);
+														real_rgb_color color;
+														real_rgb_color tint_color;
+														real_rectangle2d bounds;
+														real_point2d origin;
+
+														if (!permutation.align_to_normal())
+														{
+															axis = *global_up3d;
+														}
+
+														permutation.apply_tinting(placement, color, tint_color);
+														color.red *= tint_color.red;
+														color.green *= tint_color.green;
+														color.blue *= tint_color.blue;
+
+														pixel32 pixel_color = real_rgb_color_to_pixel32(&color);
+
+														get_sprite_bounds(bitmap_group, permutation.get_index(), placement, &bounds, &origin);
+
+														real scale = permutation.calculate_scale(decompress_scale(placement.compressed_scale));
+
+														position.x += cell_x * k_decorator_block_size;
+														position.y += cell_y * k_decorator_block_size;
+														position.z += cell_z * k_decorator_block_size;
+
+														build_sprite_vertices(
+															vertices,
+															indices,
+															(word)(group.first_vertex_index + vertex_count),
+															(bounds.x1 - bounds.x0) * bitmap->width * scale * k_world_units_per_decorator_pixel,
+															(bounds.y1 - bounds.y0) * bitmap->height * scale * k_world_units_per_decorator_pixel,
+															&position,
+															&axis,
+															decompress_rotation(placement.compressed_rotation) * k_full_circle,
+															pixel_color,
+															&bounds,
+															&origin,
+															decorator_class.get_type());
+														vertices += vertices_per_placement;
+														vertex_count += vertices_per_placement;
+														indices += indices_per_placement;
+														index_count += indices_per_placement;
+													}
+												}
+
+												group.index_count = (word)index_count;
+												group.vertex_count = (word)vertex_count;
+												tag_block_resize(&data->sprite_vertices, group.first_vertex_index + vertex_count);
+												tag_block_resize(&data->sprite_indices, first_index_index + index_count);
+											}
+										}
+										break;
+									}
+								}
 							}
 						}
 					}
 				}
-			}
-			break;
-
-		case _decorator_type_screen_facing_quad:
-		case _decorator_type_axis_rotating_quad:
-		case _decorator_type_cross_quad:
-			if (bitmap_group != NULL && bitmap != NULL)
-			{
-				short vertices_per_placement = decorator_class.get_type() == _decorator_type_cross_quad ? 8 : 4;
-				short indices_per_placement = 3 * (vertices_per_placement / 2);
-				long first_index_index = data->sprite_indices.count;
-				long vertex_count = 0;
-				long index_count = 0;
-
-				group.first_vertex_index = (word)data->sprite_vertices.count;
-				group.first_index_index = (word)first_index_index;
-				tag_block_resize(&data->sprite_vertices, data->sprite_vertices.count + vertices_per_placement * group.placement_count);
-				tag_block_resize(&data->sprite_indices, first_index_index + indices_per_placement * group.placement_count);
-
-				rasterizer_vertex_decorator_sprite *vertices = TAG_BLOCK_GET_ELEMENT(&data->sprite_vertices, group.first_vertex_index, rasterizer_vertex_decorator_sprite);
-				word *indices = TAG_BLOCK_GET_ELEMENT(&data->sprite_indices, first_index_index, word);
-
-				for (long placement_index = 0; placement_index < group.placement_count; placement_index++)
+				else
 				{
-					long absolute_placement_index = group.first_placement_index + placement_index;
-
-					if (absolute_placement_index >= 0 && absolute_placement_index < cache_block.get_placement_count())
-					{
-						s_decorator_placement const &placement = cache_block.get_placement(absolute_placement_index);
-						c_decorator_permutation_definition const &permutation = decorator_class.get_permutation(placement.permutation_index);
-						real_point3d position = decompress_position(placement.x, placement.y, placement.z);
-						real_vector3d axis = decompress_up_vector(placement.compressed_up);
-						real_rgb_color color;
-						real_rgb_color tint_color;
-						real_rectangle2d bounds;
-						real_point2d origin;
-
-						if (!permutation.align_to_normal())
-						{
-							axis = *global_up3d;
-						}
-
-						permutation.apply_tinting(placement, color, tint_color);
-						color.red *= tint_color.red;
-						color.green *= tint_color.green;
-						color.blue *= tint_color.blue;
-
-						pixel32 pixel_color = real_rgb_color_to_pixel32(&color);
-
-						get_sprite_bounds(bitmap_group, permutation.get_index(), placement, &bounds, &origin);
-
-						real scale = permutation.calculate_scale(decompress_scale(placement.compressed_scale));
-
-						position.x += cell_x * k_decorator_block_size;
-						position.y += cell_y * k_decorator_block_size;
-						position.z += cell_z * k_decorator_block_size;
-
-						build_sprite_vertices(
-							vertices,
-							indices,
-							(word)(group.first_vertex_index + vertex_count),
-							(bounds.x1 - bounds.x0) * bitmap->width * scale * k_world_units_per_decorator_pixel,
-							(bounds.y1 - bounds.y0) * bitmap->height * scale * k_world_units_per_decorator_pixel,
-							&position,
-							&axis,
-							decompress_rotation(placement.compressed_rotation) * k_2pi,
-							pixel_color,
-							&bounds,
-							&origin,
-							decorator_class.get_type());
-						vertices += vertices_per_placement;
-						vertex_count += vertices_per_placement;
-						indices += indices_per_placement;
-						index_count += indices_per_placement;
-					}
+					group.index_count = 0;
+					group.vertex_count = 0;
 				}
-
-				group.index_count = (word)index_count;
-				group.vertex_count = (word)vertex_count;
-				tag_block_resize(&data->sprite_vertices, group.first_vertex_index + vertex_count);
-				tag_block_resize(&data->sprite_indices, first_index_index + index_count);
 			}
-			break;
+			else
+			{
+				group.index_count = 0;
+				group.vertex_count = 0;
+			}
 		}
 	}
 
@@ -2791,11 +2811,8 @@ void c_decorator_placement_definition::build_for_structure_bsp()
 	scenario_structure_bsp_reference *bsp_reference = TAG_BLOCK_GET_ELEMENT(&scenario->structure_bsp_references, global_structure_bsp_index, scenario_structure_bsp_reference);
 	structure_bsp *structure = (structure_bsp *)tag_get(STRUCTURE_BSP_TAG, bsp_reference->structure_bsp.index);
 	c_decorator_placement_definition &source = *TAG_BLOCK_GET_ELEMENT(&scenario->decorators, 0, c_decorator_placement_definition);
-	real width = global_structure_bsp->world_bounds.x1 - global_structure_bsp->world_bounds.x0;
-	real depth = global_structure_bsp->world_bounds.y1 - global_structure_bsp->world_bounds.y0;
-	real height = global_structure_bsp->world_bounds.z1 - global_structure_bsp->world_bounds.z0;
-	real size = MAX(width, MAX(depth, height));
-	long dimension = (long)pow(2.0f, ceilf(logf(size * k_decorator_block_inverse_size) / logf(2.0f)));
+	real size = MAX(global_structure_bsp->world_bounds.x1 - global_structure_bsp->world_bounds.x0, MAX(global_structure_bsp->world_bounds.y1 - global_structure_bsp->world_bounds.y0, global_structure_bsp->world_bounds.z1 - global_structure_bsp->world_bounds.z0));
+	long dimension = real_to_long_round(pow(2.0f, ceil(log(size * k_decorator_block_inverse_size))));
 	c_decorator_placement_definition *placement_definition;
 	s_decorator_block_bounds bounds;
 

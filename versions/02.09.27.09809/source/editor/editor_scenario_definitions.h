@@ -5,6 +5,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "memory/static_arrays.h"
 #include "tag_files/tag_groups.h"
 
 #ifdef TAG_BUILD
@@ -22,7 +23,7 @@ enum
 struct s_scenario_editor_folder
 {
 	long parent_folder_index;
-	char name[256];
+	c_static_string<256> name;
 };
 
 /* ---------- globals */

@@ -40,7 +40,7 @@ public:
 	virtual BOOL Draw(CDC* dc, int row, int column, CRect rectangle, BOOL erase_background = TRUE);
 	virtual BOOL GetTextRect(int row, int column, LPRECT rectangle);
 	virtual BOOL GetTipTextRect(LPRECT rectangle);
-	virtual CSize GetTextExtent(int row, int column, LPCTSTR text, CDC* dc);
+	virtual CSize GetTextExtent(int row, int column, CString text, CDC* dc);
 	virtual CSize GetCellExtent(int row, int column, CDC* dc);
 	virtual BOOL HitTest(int row, int column, POINT point, LPRECT rectangle);
 

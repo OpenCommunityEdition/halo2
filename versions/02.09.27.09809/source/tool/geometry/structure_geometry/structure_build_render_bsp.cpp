@@ -12,6 +12,7 @@
 #include "tool/geometry/collision_geometry/real_polygon.h"
 #include "tool/geometry/connected_geometry/connected_geometry.h"
 #include "tool/geometry/structure_geometry/structure_builder.h"
+#include "tool/geometry/render_geometry/render_geometry.h"
 
 #include <stdio.h>
 

@@ -546,16 +546,16 @@ void c_particle_definition::construct(
 {
 	tag_reference_set(&definition->m_shader_template, SHADER_TEMPLATE_DEFINITION_TAG, "shaders\\shader_templates\\transparent\\particle_additive");
 
-	definition->m_color.set_default(c_particle_state::_particle_age, c_particle_state::_particle_random_seed_1, c_function_definition::_function_type_constant, 0.0f, 1.0f);
+	particle_property_set_default(&definition->m_color, c_particle_state::_particle_age, c_particle_state::_particle_random_seed_1, c_function_definition::_function_type_constant, 0.0f, 1.0f);
 	definition->m_color.get_function().set_color_graph_type(c_function_definition::_function_color_graph_type_two_color);
 	definition->m_color.get_function().set_color(0, 0xffffffff);
 	definition->m_color.get_function().set_color(1, 0xffffffff);
 	definition->m_color.get_function().set_color(2, 0xffffffff);
 	definition->m_color.get_function().set_color(3, 0xffffffff);
-	definition->m_alpha.set_default(c_particle_state::_particle_age, c_particle_state::_particle_random_seed_1, c_function_definition::_function_type_constant, 1.0f, 1.0f);
-	definition->m_scale.set_default(c_particle_state::_particle_age, c_particle_state::_particle_random_seed_1, c_function_definition::_function_type_constant, 1.0f, 1.0f);
-	definition->m_rotation.set_default(c_particle_state::_particle_rotation, c_particle_state::_particle_random_seed_1, c_function_definition::_function_type_identity, 0.0f, 1.0f);
-	definition->m_frame_index.set_default(c_particle_state::_particle_age, c_particle_state::_particle_random_seed_1, c_function_definition::_function_type_identity, 0.0f, 1.0f);
+	particle_property_set_default(&definition->m_alpha, c_particle_state::_particle_age, c_particle_state::_particle_random_seed_1, c_function_definition::_function_type_constant, 1.0f, 1.0f);
+	particle_property_set_default(&definition->m_scale, c_particle_state::_particle_age, c_particle_state::_particle_random_seed_1, c_function_definition::_function_type_constant, 1.0f, 1.0f);
+	particle_property_set_default(&definition->m_rotation, c_particle_state::_particle_rotation, c_particle_state::_particle_random_seed_1, c_function_definition::_function_type_identity, 0.0f, 1.0f);
+	particle_property_set_default(&definition->m_frame_index, c_particle_state::_particle_age, c_particle_state::_particle_random_seed_1, c_function_definition::_function_type_identity, 0.0f, 1.0f);
 }
 
 bool c_particle_definition::postprocess(
@@ -621,7 +621,7 @@ long c_particle_definition::get_vertex_shader_index(void) const
 {
 	long vertex_shader_index;
 
-	switch (m_billboard_type)
+	switch (get_billboard_type())
 	{
 	case 1:
 		vertex_shader_index = 8;

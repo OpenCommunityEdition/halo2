@@ -43,32 +43,31 @@ bool connected_conveyor_surface_builder::build(void)
 				connected_point *point0 = geometry->points.get_element(vertex0->point_index);
 				connected_point *point1 = geometry->points.get_element(vertex1->point_index);
 				connected_point *point2 = geometry->points.get_element(vertex2->point_index);
+				real_vector2d texcoord_edge1;
+				real_vector2d texcoord_edge2;
 				real_vector3d edge1;
 				real_vector3d edge2;
 				real_vector3d conveyor_u;
 				real_vector3d conveyor_v;
 				real determinant;
 				array_template<long> *indices;
-				real_vector2d texture1;
-				real_vector2d texture2;
 				long new_material_index = NONE;
 
-				vector_from_points2d(&vertex0->texcoords[0], &vertex1->texcoords[0], &texture1);
-				vector_from_points2d(&vertex0->texcoords[0], &vertex2->texcoords[0], &texture2);
+				vector_from_points2d(&vertex0->texcoords[0], &vertex1->texcoords[0], &texcoord_edge1);
+				vector_from_points2d(&vertex0->texcoords[0], &vertex2->texcoords[0], &texcoord_edge2);
 				vector_from_points3d(&point0->position, &point1->position, &edge1);
 				vector_from_points3d(&point0->position, &point2->position, &edge2);
-				determinant = cross_product2d(&texture1, &texture2);
-				/* written this way round so the computed path is the one laid out first, as in the original */
+				determinant = cross_product2d(&texcoord_edge1, &texcoord_edge2);
 				if (!(fabs(determinant) < 0.0001f))
 				{
 					real scale = 1.0f / determinant;
 
-					conveyor_u.i = (texture2.j * edge1.i - texture1.j * edge2.i) * scale;
-					conveyor_v.i = (texture1.i * edge2.i - texture2.i * edge1.i) * scale;
-					conveyor_u.j = (texture2.j * edge1.j - texture1.j * edge2.j) * scale;
-					conveyor_v.j = (texture1.i * edge2.j - texture2.i * edge1.j) * scale;
-					conveyor_u.k = (texture2.j * edge1.k - texture1.j * edge2.k) * scale;
-					conveyor_v.k = (texture1.i * edge2.k - texture2.i * edge1.k) * scale;
+					conveyor_u.i = (texcoord_edge2.j * edge1.i - texcoord_edge1.j * edge2.i) * scale;
+					conveyor_v.i = (texcoord_edge1.i * edge2.i - texcoord_edge2.i * edge1.i) * scale;
+					conveyor_u.j = (texcoord_edge2.j * edge1.j - texcoord_edge1.j * edge2.j) * scale;
+					conveyor_v.j = (texcoord_edge1.i * edge2.j - texcoord_edge2.i * edge1.j) * scale;
+					conveyor_u.k = (texcoord_edge2.j * edge1.k - texcoord_edge1.j * edge2.k) * scale;
+					conveyor_v.k = (texcoord_edge1.i * edge2.k - texcoord_edge2.i * edge1.k) * scale;
 				}
 				else
 				{

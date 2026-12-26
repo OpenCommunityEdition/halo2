@@ -17,6 +17,7 @@
 
 /* ---------- prototypes */
 
+inline real fast_abs(real x);
 bool free_move_hit_test(real_point3d const &position, real_quaternion const &orientation, real_point3d const &origin, real_vector3d const &direction, real radius, bool ignore_marker_options, real_point3d *hit_point);
 bool translate_hit_test(real_point3d const &position, real_quaternion const &orientation, real_point3d const &origin, real_vector3d const &direction, real radius, bool ignore_marker_options, long axis, real_point3d *hit_point);
 bool rotate_hit_test(real_point3d const &position, real_quaternion const &orientation, real_point3d const &origin, real_vector3d const &direction, real radius, bool ignore_marker_options, long plane, real_point3d *hit_point);
@@ -68,7 +69,7 @@ bool translate_hit_test(real_point3d const &position, real_quaternion const &ori
 
 		vector_from_points3d(&origin, &position, &to_position);
 		normalize3d(&to_position);
-		if (sin(HANDLE_FACES_VIEWER_ANGLE) < sin(angle_between_vectors3d(&to_position, (real_vector3d const *)&center)))
+		if (sin(angle_between_vectors3d(&to_position, (real_vector3d const *)&center)) > sin(HANDLE_FACES_VIEWER_ANGLE))
 		{
 			real distance;
 
@@ -92,7 +93,7 @@ bool rotate_hit_test(real_point3d const &position, real_quaternion const &orient
 	if (marker_config.rotation)
 	{
 		real_point3d center = { 0.0f, 0.0f, 0.0f };
-		real_point3d normal = { 0.0f, 0.0f, 0.0f };
+		real_point3d normal = { 0.0f };
 		real_vector3d to_position;
 
 		center.n[plane] = editor_get_world_size(position, radius, marker_config.axis_length) * 0.70710677f;
@@ -103,7 +104,7 @@ bool rotate_hit_test(real_point3d const &position, real_quaternion const &orient
 
 		vector_from_points3d(&origin, &position, &to_position);
 		normalize3d(&to_position);
-		if (cos(PLANE_FACES_VIEWER_ANGLE) < fabs(cos(angle_between_vectors3d(&to_position, (real_vector3d const *)&normal))))
+		if (fast_abs(cos(angle_between_vectors3d(&to_position, (real_vector3d const *)&normal))) > cos(PLANE_FACES_VIEWER_ANGLE))
 		{
 			real distance;
 
@@ -127,7 +128,7 @@ bool rotate_world_hit_test(real_point3d const &position, real_quaternion const &
 	if (marker_config.rotation)
 	{
 		real_point3d center = { 0.0f, 0.0f, 0.0f };
-		real_point3d normal = { 0.0f, 0.0f, 0.0f };
+		real_point3d normal = { 0.0f };
 		real_vector3d to_position;
 
 		center.n[plane] = editor_get_world_size(position, radius, marker_config.axis_length) * 0.70710677f;
@@ -136,7 +137,7 @@ bool rotate_world_hit_test(real_point3d const &position, real_quaternion const &
 
 		vector_from_points3d(&origin, &position, &to_position);
 		normalize3d(&to_position);
-		if (cos(PLANE_FACES_VIEWER_ANGLE) < fabs(cos(angle_between_vectors3d(&to_position, (real_vector3d const *)&normal))))
+		if (fast_abs(cos(angle_between_vectors3d(&to_position, (real_vector3d const *)&normal))) > cos(PLANE_FACES_VIEWER_ANGLE))
 		{
 			real_matrix4x3 matrix;
 			real distance;
@@ -157,6 +158,13 @@ bool rotate_world_hit_test(real_point3d const &position, real_quaternion const &
 	}
 
 	return hit;
+}
+
+inline real fast_abs(real x)
+{
+	*(unsigned long *)&x &= 0x7fffffff;
+
+	return x;
 }
 
 bool simple_marker_hit_test(real_point3d const &position, real_quaternion const &orientation, real_point3d const &origin, real_vector3d const &direction, real radius, long type, bool ignore_marker_options, real_point3d *hit_point)

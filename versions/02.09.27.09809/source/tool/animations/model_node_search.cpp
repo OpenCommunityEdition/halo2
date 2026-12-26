@@ -150,7 +150,7 @@ static bool find_model_nodes_import_jms(s_file_reference *file, void *user_data)
 		{
 			if (!find_nodes_data->nodes->count)
 			{
-				*find_nodes_data->nodes = geometry.nodes;
+				find_nodes_data->nodes->copy_from(&geometry.nodes);
 				*find_nodes_data->checksum = geometry.node_checksum;
 				csstrnzcpy(find_nodes_data->name, geometry.name, sizeof(find_nodes_data->name));
 			}

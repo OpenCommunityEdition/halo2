@@ -556,7 +556,7 @@ real c_area_lightmap_light::get_attenuation(real distance) const
 
 real c_area_lightmap_light::approximate_solid_angle(real_point3d const *point) const
 {
-	real angle = atan2(m_bounding_radius, distance3d(point, &m_center));
+	real angle = atan2(m_bounding_radius, distance_from_center(point));
 
 	return angle * angle * 8.0f * _pi;
 }
@@ -652,10 +652,15 @@ void c_area_lightmap_light::begin(long emissive_map_index, real emissive_power, 
 	}
 }
 
-void c_area_lightmap_light::add_vertex(long vertex_index, s_lightmap_light_vertex const *vertex)
+void c_area_lightmap_light::add_vertex(long vertex_index, real_point3d const *position, real_vector3d const *normal, real_point2d const *texcoord)
 {
+	s_lightmap_light_vertex vertex;
+
+	vertex.position = *position;
+	vertex.normal = *normal;
+	vertex.texcoord = *texcoord;
 	m_vertex_indices[vertex_index] = m_vertices.size();
-	m_vertices.push_back(*vertex);
+	m_vertices.push_back(vertex);
 }
 
 void c_area_lightmap_light::add_triangle(long unused, long vertex_index0, long vertex_index1, long vertex_index2)
@@ -1148,10 +1153,12 @@ void c_sun_lightmap_light::prt_radiance_along_ray(s_nu_grid_ray const *ray, s_nu
 		if (geometry && geometry->m_triangles[hit->triangle_index].m_sky_region_index == m_sky_region_index)
 		{
 			real_vector3d sun_direction;
+			real cosine;
 
 			negate_vector3d(&m_direction, &sun_direction);
 			normalize3d(&direction);
-			if (acos(dot_product3d(&direction, &sun_direction)) < m_angular_radius)
+			cosine = dot_product3d(&direction, &sun_direction);
+			if (acos(cosine) < m_angular_radius)
 			{
 				real scale = global_lightmap_control.sun_scale;
 				real_xyz_radiance xyz_radiance;
@@ -1340,16 +1347,20 @@ void c_glowing_surface_light_builder::add_triangle(long unused, long vertex_inde
 	m_triangles.push_back(triangle);
 }
 
+void c_glowing_surface_light_builder::end()
+{
+}
+
 /* Every group of triangles that are connected by their vertices becomes a light. */
 void c_glowing_surface_light_builder::build_lights(bool checkerboard)
 {
 	long triangle_count = m_triangles.size();
 	long vertex_count = m_vertices.size();
-	c_lightmap_vector<bool> triangles_used(triangle_count, false);
+	std::vector<bool, c_lightmap_allocator<bool> > triangles_used(triangle_count, false);
 
 	while (true)
 	{
-		c_lightmap_vector<bool> vertices_used(vertex_count, false);
+		std::vector<bool, c_lightmap_allocator<bool> > vertices_used(vertex_count, false);
 		c_lightmap_vector<long> light_triangle_indices;
 		long first_triangle_index;
 		bool found_triangle;
@@ -1405,18 +1416,16 @@ void c_glowing_surface_light_builder::build_lights(bool checkerboard)
 		{
 			if (vertices_used[vertex_index])
 			{
-				s_lightmap_light_vertex vertex = m_vertices[vertex_index];
+				s_lightmap_light_vertex const *vertex = &m_vertices[vertex_index];
 
-				light->add_vertex(vertex_index, &vertex);
+				light->add_vertex(vertex_index, &vertex->position, &vertex->normal, &vertex->texcoord);
 			}
 		}
 		for (long light_triangle_num = 0; light_triangle_num < light_triangle_count; light_triangle_num++)
 		{
-			light->add_triangle(
-				NONE,
-				m_triangles[light_triangle_indices[light_triangle_num]].vertex_indices[0],
-				m_triangles[light_triangle_indices[light_triangle_num]].vertex_indices[1],
-				m_triangles[light_triangle_indices[light_triangle_num]].vertex_indices[2]);
+			s_lightmap_light_triangle const *triangle = &m_triangles[light_triangle_indices[light_triangle_num]];
+
+			light->add_triangle(NONE, triangle->vertex_indices[0], triangle->vertex_indices[1], triangle->vertex_indices[2]);
 		}
 
 		if (light->end())

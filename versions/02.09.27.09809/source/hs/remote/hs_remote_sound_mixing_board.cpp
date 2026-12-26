@@ -7,6 +7,8 @@
 #include "networking/tools/remote_command.h"
 #include "sound/sound_classes.h"
 
+#include <algorithm>
+
 /* ---------- constants */
 
 #define THIS_FILE "\\halo2\\source\\hs\\remote\\hs_remote_sound_mixing_board.cpp"
@@ -52,6 +54,8 @@ private:
 
 c_hs_remote_mixing_board *hs_remote_sound_mixing_board_new();
 
+static void delete_field(c_hs_remote_command_field *field);
+
 /* ---------- globals */
 
 static s_hs_remote_real_bounds sound_class_gain_bounds = { 0.0f, -64.0f, 0.0f, 640, 30 };
@@ -65,29 +69,26 @@ long c_sound_mixing_board::get_control_count()
 
 long c_sound_mixing_board::get_control_type(long control_index)
 {
-	long field_index = control_index - 1;
-
-	if (field_index == PIN(field_index, 0, m_fields.count - 1))
+	if (IN_RANGE(control_index - 1, 0, m_fields.count - 1))
 	{
 		return _hs_remote_type_real;
 	}
 
 	if (control_index == 0)
 	{
-		return _mixing_board_control_first;
+		return _mixing_board_control_begin_vertical;
 	}
 
-	return control_index == m_fields.count ? _mixing_board_control_last : _mixing_board_control_none;
+	return control_index == m_fields.count ? _mixing_board_control_end : _mixing_board_control_none;
 }
 
 c_hs_remote_command_field *c_sound_mixing_board::get_control_field(long control_index)
 {
 	c_hs_remote_command_field *field = NULL;
-	long field_index = control_index - 1;
 
-	if (field_index == PIN(field_index, 0, m_fields.count - 1))
+	if (IN_RANGE(control_index - 1, 0, m_fields.count - 1))
 	{
-		field = m_fields.element(field_index);
+		field = m_fields.element(control_index - 1);
 	}
 
 	return field;
@@ -115,7 +116,7 @@ c_sound_mixing_board::c_sound_mixing_board() :
 {
 	for (long class_index = 0; class_index < NUMBER_OF_SOUND_CLASSES; class_index++)
 	{
-		if (sound_class_names[class_index])
+		if (sound_class_names[class_index][0])
 		{
 			m_fields.new_element() = new c_sound_class_gain_field(class_index, 0);
 		}
@@ -125,17 +126,18 @@ c_sound_mixing_board::c_sound_mixing_board() :
 /* deletes the fields */
 c_sound_mixing_board::~c_sound_mixing_board()
 {
-	c_hs_remote_command_field **end = m_fields.end();
-
-	for (c_hs_remote_command_field **field = m_fields.begin(); field != end; field++)
-	{
-		delete *field;
-	}
-
+	std::for_each(m_fields.begin(), m_fields.end(), delete_field);
 	m_fields.clear();
 }
 
 c_hs_remote_mixing_board *hs_remote_sound_mixing_board_new()
 {
 	return match_new(THIS_FILE, 133, c_sound_mixing_board);
+}
+
+/* ---------- private code */
+
+static void delete_field(c_hs_remote_command_field *field)
+{
+	delete field;
 }

@@ -66,9 +66,14 @@ void compute_world_orientations(c_model_animation_graph const *graph, long node_
 
 	compute_world_orientation(graph, node_index, local, world);
 
-	for (long child_node_index = node->first_child_node_index; child_node_index != NONE; child_node_index = graph->get_node(child_node_index)->next_sibling_node_index)
+	long child_node_index = node->first_child_node_index;
+
+	while (child_node_index != NONE)
 	{
 		compute_world_orientations(graph, child_node_index, local, world);
+
+		animation_graph_node const *child_node = graph->get_node(child_node_index);
+		child_node_index = child_node->next_sibling_node_index;
 	}
 }
 
@@ -386,7 +391,7 @@ static long find_rotated_parent_node(c_model_animation_graph const *graph, c_ani
 			break;
 		}
 
-		if (animation_data->node_contains_animated_rotation_data(node->parent_node_index))
+		if (BIT_VECTOR_TEST_FLAG(animation_data->get_animated_rotation_flags(), (short)node->parent_node_index))
 		{
 			return node->parent_node_index;
 		}
@@ -655,7 +660,8 @@ static void compute_frame_tolerance(c_model_animation_graph const *graph, c_mode
 	match_assert(THIS_FILE, 997, animation);
 	match_assert(THIS_FILE, 998, workspace);
 
-	long child_node_index = graph->get_node(node_index)->first_child_node_index;
+	animation_graph_node const *node = graph->get_node(node_index);
+	long child_node_index = node->first_child_node_index;
 
 	if (child_node_index == NONE)
 	{

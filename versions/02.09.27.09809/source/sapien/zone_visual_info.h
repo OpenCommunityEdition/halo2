@@ -20,10 +20,10 @@ public:
 	virtual void render();
 
 protected:
-	void render_firing_points(bit_vector const &areas, bit_vector const *highlighted_areas);
+	void render_firing_points(bit_vector const &areas);
 
 	zone_definition *m_zone;
-	tag_block_interface *m_zones;
+	tag_block_interface *m_zone_interface;
 };
 
 #endif // __ZONE_VISUAL_INFO_H__

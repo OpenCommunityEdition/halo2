@@ -4,6 +4,7 @@
 #include "cseries/cseries_errors.h"
 #include "cache/texture_cache.h"
 #include "game/multiplayer_game_hopper.h"
+#include "game/multiplayer_game_hopper_configuration_file.h"
 #include "game/multiplayer_game_hopper_file.h"
 #include "game/players.h"
 #include "input/controllers.h"
@@ -29,21 +30,11 @@
 
 enum
 {
-	k_hopper_timeout_never = 0x7fffffff,
-	k_multiplayer_hopper_storage_buffer_size = 0x20000
-};
-
-/* ---------- types */
-
-struct s_multiplayer_game_config
-{
-	c_hopper_configuration hopper_configurations[k_maximum_hoppers];
-	s_game_variant_playlist playlists[k_maximum_hoppers];
+	k_hopper_timeout_never = 0x7fffffff
 };
 
 /* ---------- prototypes */
 
-void multiplayer_game_hopper_file_build_default(s_multiplayer_game_config *config_file);
 static bool game_hopper_file_build_default_file(c_network_storage_item_interface *interface_item);
 static bool write_hopper_configuration_to_utility_drive(s_multiplayer_game_config *config_file);
 static void build_hopper_file_reference(s_file_reference *file_reference);

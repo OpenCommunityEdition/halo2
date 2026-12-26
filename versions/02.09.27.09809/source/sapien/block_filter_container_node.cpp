@@ -4,6 +4,7 @@
 #include "sapien/block_filter_container_node.h"
 #include "sapien/block_hierarchy_filter_container.h"
 #include "sapien/block_node_information_factory.h"
+#include "sapien/editor_folders.h"
 #include "sapien/tag_block_interface.h"
 #include "tag_files/tag_group_editing.h"
 #include "tag_files/tag_groups.h"
@@ -33,13 +34,6 @@ public:
 	virtual long get_folder(long folder_index) = 0;
 };
 
-/* ---------- prototypes */
-
-/* The folders of the editor (editor_folders.cpp); the names are guesses. */
-void editor_folders_update(long tag_offset, tag_block_interface *block);
-long editor_folders_get_count(long tag_offset);
-long editor_folders_get_folder(long tag_offset, long index);
-
 /* ---------- globals */
 
 extern tag_block_definition g_scenario_editor_folder_block;
@@ -60,43 +54,48 @@ dword *c_block_filter_container_node::save_node_path(dword *path, long path_leng
 
 static long get_filter_folder_count(block_field_extractor_base *block_extractor, s_field_filter const &block_filter)
 {
+	long folder_count = 0;
+
 	if (block_filter.field->id == CUSTOM_FOLDER_FILTER_TAG)
 	{
 		c_folder_filter *folder_filter = (c_folder_filter *)block_filter.field->definition;
 
 		match_assert(THIS_FILE, 114, folder_filter);
 
-		return folder_filter->get_folder_count();
+		folder_count = folder_filter->get_folder_count();
 	}
-
-	if (block_filter.field->definition == &g_scenario_editor_folder_block)
+	else if (block_filter.field->definition == &g_scenario_editor_folder_block)
 	{
 		tag_block_interface *block = block_extractor->get_tag_block();
 
 		editor_folders_update((long)block_extractor->get_tag_offset(), block);
-
-		return editor_folders_get_count((long)block_extractor->get_tag_offset());
+		folder_count = editor_folders_get_count((long)block_extractor->get_tag_offset());
 	}
-
-	switch (tag_field_get_value_type(block_filter.field))
+	else
 	{
-	case _tag_field_value_block_index:
+		switch (tag_field_get_value_type(block_filter.field))
 		{
-			tag_block_interface *block = block_extractor->resolve_block_reference((tag_block_definition const *)block_filter.field->definition);
-
-			if (block)
+		case _tag_field_value_block_index:
 			{
-				return block->count();
+				tag_block_definition const *definition = (tag_block_definition const *)block_filter.field->definition;
+				tag_block_interface *block = block_extractor->resolve_block_reference(definition);
+
+				if (block)
+				{
+					folder_count = block->count();
+				}
 			}
+			break;
+		case _tag_field_value_flags:
+			folder_count = *(short const *)block_filter.field->definition;
+			break;
+		case _tag_field_value_enum:
+			folder_count = *(short const *)block_filter.field->definition;
+			break;
 		}
-		break;
-	case _tag_field_value_flags:
-		return *(short const *)block_filter.field->definition;
-	case _tag_field_value_enum:
-		return *(short const *)block_filter.field->definition;
 	}
 
-	return 0;
+	return folder_count;
 }
 
 static long get_filter_folder(block_field_extractor_base *block_extractor, s_field_filter const &block_filter, long folder_index)
@@ -171,7 +170,14 @@ void c_block_filter_container_node::navigate_to_folder(long folder_index)
 
 HTREEITEM c_block_filter_container_node::get_last_tree_item()
 {
-	return m_folders.size() ? (HTREEITEM)m_folders.end()[-1].container->tree_item : NULL;
+	HTREEITEM last_tree_item = NULL;
+
+	if (m_folders.size() > 0)
+	{
+		last_tree_item = m_folders.end()[-1].container->tree_item;
+	}
+
+	return last_tree_item;
 }
 
 c_block_filter_container_node::c_block_filter_container_node(hierarchy_item_container *container, block_field_extractor_base *extractor, block_node_information_factory *factory) :
@@ -193,6 +199,8 @@ c_block_filter_container_node::~c_block_filter_container_node()
 		delete m_folders.element(folder_index).container;
 		m_folders.element(folder_index).container = NULL;
 	}
+
+	m_folders.clear();
 }
 
 /* Makes and removes folders until each filter has as many as it needs. */
@@ -238,12 +246,7 @@ void c_block_filter_container_node::update_folders()
 			long filter_value = get_filter_folder(m_extractor, filter, index);
 			long folder_index = first_folder_index + index;
 
-			if (!dynamic_array_insert_element((dynamic_array *)&m_folders, folder_index))
-			{
-				m_folders.throw_out_of_memory();
-			}
-
-			s_folder &folder = m_folders.element(folder_index);
+			s_folder &folder = m_folders.insert_element(folder_index);
 
 			folder.field = filter.field;
 			folder.filter_value = NONE;
@@ -259,11 +262,16 @@ void c_block_filter_container_node::update_folders()
 
 			m_folders.element(folder_index).filter_value = NONE;
 			delete m_folders.element(folder_index).container;
-			dynamic_array_delete_element((dynamic_array *)&m_folders, folder_index);
+			m_folders.delete_element(folder_index);
 			index_change--;
 		}
 
-		m_first_folder_indices.element(filter_index) = new_count ? first_folder_index : NONE;
+		if (!new_count)
+		{
+			first_folder_index = NONE;
+		}
+
+		m_first_folder_indices.element(filter_index) = first_folder_index;
 		m_folder_counts.element(filter_index) = new_count;
 	}
 

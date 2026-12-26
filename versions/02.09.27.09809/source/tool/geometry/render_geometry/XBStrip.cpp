@@ -219,15 +219,16 @@ int CStripper::CreateStrip(int triangle_index, int edge_index, int maximum_lengt
 				}
 				else if (GetNeighborCount(swap_triangle) == GetNeighborCount(next_triangle))
 				{
-					int after_swap_triangle = m_neighbors[swap_triangle * 6 + NEXT_EDGE(swap_triangle_edge, clockwise)];
+					swap_triangle = m_neighbors[swap_triangle * 6 + NEXT_EDGE(swap_triangle_edge, clockwise)];
+
 					int after_next_triangle = m_neighbors[next_triangle * 6 + SWAP_EDGE(next_edge, clockwise)];
 
 					if (after_next_triangle == NO_NEIGHBOR || m_used[after_next_triangle])
 					{
 						swap = TRUE;
 					}
-					else if (after_swap_triangle != NO_NEIGHBOR && !m_used[after_swap_triangle] &&
-						GetNeighborCount(after_swap_triangle) < GetNeighborCount(after_next_triangle))
+					else if (swap_triangle != NO_NEIGHBOR && !m_used[swap_triangle] &&
+						GetNeighborCount(swap_triangle) < GetNeighborCount(after_next_triangle))
 					{
 						swap = TRUE;
 					}

@@ -4,6 +4,7 @@
 
 /* ---------- headers */
 
+#include "boost/scoped_ptr.hpp"
 #include "guerilla/FieldCButton.h"
 #include "guerilla/FieldCComboBox.h"
 #include "guerilla/block_indent.h"
@@ -104,7 +105,7 @@ protected:
 	CStatic m_fields_frame;
 	block_indent m_top_indent;
 	block_indent m_left_indent;
-	std::auto_ptr<c_sorted_element_map> m_sorted_elements;
+	boost::scoped_ptr<c_sorted_element_map> m_sorted_elements;
 	field_dialog* m_last_child;
 	bool m_wide; // the list takes the place of the buttons
 	bool m_expanded;

@@ -68,13 +68,14 @@ static bool sync_file_finder_next(void *user_data, s_file_reference *file, s_fil
 
 	do
 	{
-		long weight = 1;
-		char path[k_maximum_filename_length];
+		char path[k_maximum_filename_length + k_tag_path_prefix_length];
 
 		if (!find_files_next(&finder->find_file_data, file, date))
 		{
 			break;
 		}
+
+		long weight = 1;
 
 		file_reference_get_fullpath(file, path);
 		for (unsigned long pattern_index = 0; pattern_index < NUMBEROF(xsync_magic_patterns); pattern_index++)

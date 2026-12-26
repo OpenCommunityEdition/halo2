@@ -267,6 +267,9 @@ Found while matching the last functions of the profile builds. None of this is v
   distinct member path of a global. One nested structure, an array instead of two members, an array initializer or a point instead of two reals can be the whole difference.
 - **Declarations.** The number of declarations in front of a function matters too, modulo 64 for some decisions and modulo 65536 for others. The original was compiled with a precompiled header whose contents
   are not known, so a few files have an include that only brings the right number. Such an include is not evidence for the original's.
+- **Two causes at once.** In `animations/animation_compute_orientations.cpp` 32 of 60 template instances differed. The order of the x87 products came from parentheses around a whole sum, `real dot = (a + b + c + d);`, in
+  a helper that is inlined earlier; the order of two loads came from the number of declarations modulo 64 (a variable, a parameter, a local and an enum constant count one each). Either fix alone looked useless. Add 0 to 63
+  `extern int dummy_N;` first to see which differences move with the number, and look for the cause of the others separately. Putting the functions into the order of their assertions' line numbers can bring the right number.
 - **Code that depends on `DEBUG`.** Helpers that are macros in one build and functions in the other, counters and variables that only assertions use.
 - **Jumps that cost nothing unoptimized**: a common `done:` label, a missing `break` in the last case, a block of its own around a few statements.
 - **A call where the original inlines** can mean that another function is missing. In `guerilla/structured_resource.cpp` (cl 13.00.9466, `/O2`) the first function of the object that uses

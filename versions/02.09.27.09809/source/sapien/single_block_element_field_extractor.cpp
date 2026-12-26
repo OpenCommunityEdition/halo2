@@ -76,16 +76,20 @@ void *c_single_block_element_field_extractor::get_address()
 __int64 c_single_block_element_field_extractor::get_tag_offset()
 {
 	long element_index = m_element_index_proc();
+	__int64 tag_offset;
 
 	if (IN_RANGE(element_index, 0, m_element_interface.get_parent()->count() - 1))
 	{
 		field_information_extractor *parent = get_parent();
-		__int64 offset = element_index * editor_get_max_element_size(m_element_interface.get_definition()) + parent->get_tag_offset();
 
-		return offset + m_parent_tag_offset;
+		tag_offset = element_index * editor_get_max_element_size(m_element_interface.get_definition()) + parent->get_tag_offset() + m_parent_tag_offset;
+	}
+	else
+	{
+		tag_offset = NONE;
 	}
 
-	return NONE;
+	return tag_offset;
 }
 
 bool c_single_block_element_field_extractor::can_edit()

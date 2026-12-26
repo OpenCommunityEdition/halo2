@@ -111,6 +111,38 @@ struct dynamic_array_wrapper : public dynamic_array
 	}
 };
 
+/* Sets a flag for as long as it exists: c_reentrancy_guard without its assertion. */
+class c_updating_lock
+{
+public:
+	c_updating_lock(bool &flag) :
+		m_flag(flag),
+		m_already_set(flag)
+	{
+		if (!m_already_set)
+		{
+			m_flag = true;
+		}
+	}
+
+	~c_updating_lock()
+	{
+		if (!m_already_set)
+		{
+			m_flag = false;
+		}
+	}
+
+	bool already_set() const
+	{
+		return m_already_set;
+	}
+
+private:
+	bool &m_flag;
+	bool m_already_set;
+};
+
 /* Goes through the flags of a vector that are set: next() is called before each of them. */
 template<typename t_bit_vector>
 class set_flag_iterator

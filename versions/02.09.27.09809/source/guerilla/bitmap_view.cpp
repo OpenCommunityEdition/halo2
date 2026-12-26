@@ -50,7 +50,10 @@ void c_bitmap_view_plate::set_bitmap(bitmap_view_doc *document, int plate_index,
 	{
 		CBitmap &bitmap = plate.bitmaps[mipmap_index][bitmap_index];
 
-		m_dc.SelectObject(&bitmap);
+		if (bitmap.GetSafeHandle())
+		{
+			::SelectObject(m_dc.m_hDC, bitmap.GetSafeHandle());
+		}
 		bitmap.GetBitmap(&m_bitmap);
 		m_valid = true;
 	}
@@ -66,7 +69,7 @@ void c_bitmap_view_plate::set_bitmap(bitmap_view_doc *document, int plate_index,
 
 void c_bitmap_view_plate::draw(CDC *destination, int x, int y, LPCRECT clip_rect, int zoom)
 {
-	CRect plate_rect(x, y, x + zoom * m_bitmap.bmWidth, y + zoom * m_bitmap.bmHeight);
+	CRect plate_rect(CPoint(x, y), CSize(zoom * m_bitmap.bmWidth, zoom * m_bitmap.bmHeight));
 	CRect visible_rect;
 
 	if (visible_rect.IntersectRect(&plate_rect, clip_rect))
@@ -75,10 +78,10 @@ void c_bitmap_view_plate::draw(CDC *destination, int x, int y, LPCRECT clip_rect
 		{
 			int left = (visible_rect.left - x - zoom + 1) / zoom;
 			int top = (visible_rect.top - y - zoom + 1) / zoom;
-			int right = (visible_rect.right + zoom - 1) / zoom;
-			int bottom = (visible_rect.bottom + zoom - 1) / zoom;
+			int width = (visible_rect.right + zoom - 1) / zoom - left;
+			int height = (visible_rect.bottom + zoom - 1) / zoom - top;
 
-			destination->StretchBlt(x + zoom * left, y + zoom * top, zoom * (right - left), zoom * (bottom - top), &m_dc, left, top, right - left, bottom - top, SRCCOPY);
+			destination->StretchBlt(x + zoom * left, y + zoom * top, zoom * width, zoom * height, &m_dc, left, top, width, height, SRCCOPY);
 		}
 		else
 		{
@@ -120,13 +123,17 @@ void bitmap_view::OnDraw(CDC* dc)
 	ScreenToClient(&bitmap_rect);
 	bitmap_rect.OffsetRect(GetScrollPosition());
 
-	int x = 0;
 	int zoom = m_zoom_box.GetItemData(m_zoom_index);
 
 	dc->GetClipBox(&clip_rect);
+
+	int x = 0;
+
 	for (int plate_index = 0; plate_index < m_plates.GetSize(); plate_index++)
 	{
-		m_plates[plate_index].draw(dc, bitmap_rect.left + x, bitmap_rect.top, &clip_rect, zoom);
+		CPoint position = bitmap_rect.TopLeft() + CSize(x, 0);
+
+		m_plates[plate_index].draw(dc, position.x, position.y, &clip_rect, zoom);
 		x += zoom * m_plates[plate_index].m_bitmap.bmWidth + k_plate_spacing;
 	}
 }
@@ -142,15 +149,13 @@ void bitmap_view::ResetBitmapBoxes()
 	bitmap_view_doc* document = GetDocument();
 	CRect bitmap_rect;
 	CRect client_rect;
-	int bitmap_index;
-	int plate_index;
 
-	for (bitmap_index = document->maximum_bitmap_count; bitmap_index < m_bitmap_box.GetCount(); bitmap_index++)
+	for (int bitmap_index = document->maximum_bitmap_count; bitmap_index < m_bitmap_box.GetCount(); bitmap_index++)
 	{
 		m_bitmap_box.DeleteString(bitmap_index);
 	}
 
-	for (bitmap_index = m_bitmap_box.GetCount(); bitmap_index < document->maximum_bitmap_count; bitmap_index++)
+	for (int bitmap_index = m_bitmap_box.GetCount(); bitmap_index < document->maximum_bitmap_count; bitmap_index++)
 	{
 		CString name;
 
@@ -159,7 +164,7 @@ void bitmap_view::ResetBitmapBoxes()
 	}
 
 	m_plates.SetSize(document->plates.GetSize());
-	for (plate_index = 0; plate_index < m_plates.GetSize(); plate_index++)
+	for (int plate_index = 0; plate_index < m_plates.GetSize(); plate_index++)
 	{
 		m_plates[plate_index].set_bitmap(document, plate_index, m_mipmap_index, m_bitmap_index);
 	}
@@ -172,7 +177,7 @@ void bitmap_view::ResetBitmapBoxes()
 	int height = 0;
 	int zoom = m_zoom_box.GetItemData(m_zoom_index);
 
-	for (plate_index = 0; plate_index < m_plates.GetSize(); plate_index++)
+	for (int plate_index = 0; plate_index < m_plates.GetSize(); plate_index++)
 	{
 		width += zoom * m_plates[plate_index].m_bitmap.bmWidth + k_plate_spacing;
 		height = max(height, m_plates[plate_index].m_bitmap.bmHeight);
@@ -223,11 +228,10 @@ void bitmap_view::OnInitialUpdate()
 	for (int zoom_index = 0; zoom_index < 6; zoom_index++)
 	{
 		CString name;
-		int zoom = 1 << zoom_index;
 
-		name.Format("x%d", zoom);
+		name.Format("x%d", 1 << zoom_index);
 		m_zoom_box.AddString(name);
-		m_zoom_box.SetItemData(zoom_index, zoom);
+		m_zoom_box.SetItemData(zoom_index, 1 << zoom_index);
 	}
 
 	m_tool_tip.Create(this);
@@ -245,7 +249,7 @@ void bitmap_view::OnMouseMove(UINT flags, CPoint point)
 	CFormView::OnMouseMove(flags, point);
 	m_bitmap_window.GetWindowRect(&bitmap_rect);
 	ScreenToClient(&bitmap_rect);
-	point = point - bitmap_rect.TopLeft();
+	CPoint window_point = point - bitmap_rect.TopLeft();
 
 	int zoom = m_zoom_box.GetItemData(m_zoom_index);
 
@@ -258,12 +262,12 @@ void bitmap_view::OnMouseMove(UINT flags, CPoint point)
 			BITMAP &bitmap = m_plates[plate_index].m_bitmap;
 			CRect zoom_rect(CPoint(x, 0), CSize(zoom * bitmap.bmWidth, zoom * bitmap.bmHeight));
 
-			if (zoom_rect.PtInRect(point))
+			if (zoom_rect.PtInRect(window_point))
 			{
-				point.x /= zoom;
-				point.y /= zoom;
+				window_point.x /= zoom;
+				window_point.y /= zoom;
 				unsigned long* bits = (unsigned long*)GetDocument()->plates[plate_index].bitmap_bits[m_mipmap_index][m_bitmap_index];
-				unsigned long color = bits[point.y * bitmap.bmWidth + point.x];
+				unsigned long color = bits[window_point.y * bitmap.bmWidth + window_point.x];
 				CString text;
 				CToolInfo tool_info;
 

@@ -73,9 +73,7 @@ public:
 
 		while (point != end)
 		{
-			center.x += point->x;
-			center.y += point->y;
-			center.z += point->z;
+			add_vectors3d((real_vector3d const *)&center, (real_vector3d const *)point, (real_vector3d *)&center);
 			++point;
 		}
 
@@ -90,10 +88,10 @@ public:
 			points_interpolate(point0, point1, 0.5f, &test_point);
 			points_interpolate(&center, &test_point, 1.0f + 1.0f / 4096.0f, &test_point);
 
+			collision_result collision;
+
 			if (collision_test_sphere(0, point0, 1.0f / 2048.0f, NONE, NONE) && collision_test_sphere(0, point1, 1.0f / 2048.0f, NONE, NONE))
 			{
-				collision_result collision;
-
 				if (collision_test_line(_collision_test_structure_geometry_flags, &center, &test_point, NONE, NONE, &collision))
 				{
 					((array_template<real_point3d> *)user_data)->new_element() = *point0;
@@ -175,10 +173,6 @@ void editor_get_cluster_color(structure_cluster const *cluster, real_rgb_color *
 	{
 		*color = cluster_colors.element(cluster_index);
 	}
-	else
-	{
-		*color = *global_real_rgb_grey;
-	}
 }
 
 void render_cluster_data(bit_vector const &clusters, array_template<real_rgb_color> const &colors, array_template<real> const &alphas, bool render_all_portals)
@@ -246,7 +240,6 @@ void reset_cluster_render_data(void)
 	for (portal_index = 0; portal_index < portal_count; portal_index++)
 	{
 		cluster_portal *portal = TAG_BLOCK_GET_ELEMENT(&structure_bsp->cluster_portals, portal_index, cluster_portal);
-		real_point3d const *points = TAG_BLOCK_GET_ELEMENT(&portal->vertices, 0, real_point3d);
 		long point_count = portal->vertices.count;
 
 		bsp3d_clip_polygon_to_leaves(

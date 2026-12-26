@@ -108,7 +108,7 @@ void block_tree_view_node::on_node_lose_focus(CTreelistviewView &view)
 
 HTREEITEM block_tree_view_node::get_last_tree_item()
 {
-	return child_items.size() > 0 ? child_items.begin()[child_items.size() - 1]->tree_item.m_hTreeItem : NULL;
+	return child_items.size() > 0 ? (*(child_items.end() - 1))->tree_item : CTreeItem();
 }
 
 new_hierarchy_item *block_tree_view_node::find_node(dword const *path, long path_length)
@@ -217,9 +217,7 @@ void block_tree_view_node::update_displayed_items()
 	{
 		m_displayed_items.clear();
 
-		long count = m_filtered_extractor->get_count();
-
-		for (long item_index = 0; item_index < count; item_index++)
+		for (long item_index = 0, count = m_filtered_extractor->get_count(); item_index < count; item_index++)
 		{
 			if (m_filtered_extractor->can_display_element(item_index))
 			{
@@ -231,20 +229,23 @@ void block_tree_view_node::update_displayed_items()
 
 long block_tree_view_node::find_child_index(long item_index)
 {
+	long result = NONE;
+
 	if (m_filtered_extractor)
 	{
 		long child_index = std::lower_bound(m_displayed_items.begin(), m_displayed_items.end(), item_index) - m_displayed_items.begin();
 
-		/* the original looks only whether the element found is not 0, not whether it is item_index */
 		if (m_displayed_items.is_valid_index(child_index) && m_displayed_items.element(child_index))
 		{
-			return child_index;
+			result = child_index;
 		}
-
-		return NONE;
+	}
+	else
+	{
+		result = item_index;
 	}
 
-	return item_index;
+	return result;
 }
 
 void block_tree_view_node::reset_data()
@@ -274,7 +275,9 @@ void block_tree_view_node::reset_data()
 
 		for (long child_index = 0; child_index < block_count; child_index++)
 		{
-			child_items[child_index]->set_index(m_filtered_extractor ? m_displayed_items.element(child_index) : child_index);
+			block_hierarchy_item_container *child_item = child_items[child_index];
+
+			child_item->set_index(m_filtered_extractor ? m_displayed_items.element(child_index) : child_index);
 		}
 
 		container->add_child_count(block_count - old_count);

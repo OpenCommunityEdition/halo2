@@ -176,67 +176,63 @@ void tag_database::load()
 			m_entries[new_index].group_tag = NONE;
 		}
 
-		tag_entry_index = 0;
-		if (success)
+		for (tag_entry_index = 0; success && tag_entry_index < tag_entry_count; tag_entry_index++)
 		{
-			for (; tag_entry_index < tag_entry_count; tag_entry_index++)
+			progress_update(tag_entry_index, tag_entry_count);
+
+			long unique_id = datum_absolute_index_to_index(m_unique_id_data, tag_entry_index);
+			s_tag_database_entry const *database_entry = TAG_BLOCK_GET_ELEMENT(&database->entries, tag_entry_index, s_tag_database_entry);
+
+			if (database_entry->name[0])
 			{
-				progress_update(tag_entry_index, tag_entry_count);
+				std::map<long, tag_entry>::iterator iterator = m_entries.find(unique_id);
 
-				long unique_id = datum_absolute_index_to_index(m_unique_id_data, tag_entry_index);
-				s_tag_database_entry const *database_entry = TAG_BLOCK_GET_ELEMENT(&database->entries, tag_entry_index, s_tag_database_entry);
-
-				if (database_entry->name[0])
+				if (iterator != m_entries.end() && iterator->second.group_tag == NONE)
 				{
-					std::map<long, tag_entry>::iterator iterator = m_entries.find(unique_id);
+					tag_entry &entry = iterator->second;
 
-					if (iterator != m_entries.end() && iterator->second.group_tag == NONE)
+					entry.unique_id = iterator->first;
+					entry.name = database_entry->name;
+					entry.group_tag = database_entry->group_tag;
+					entry.group = tag_group_get(database_entry->group_tag);
+					entry.file_state = _tag_file_state_unknown;
+					set_file_state(entry.unique_id, TEST_FLAG(database_entry->flags, _tag_database_entry_not_found_bit) ? _tag_file_state_unknown : _tag_file_state_exists);
+
 					{
-						tag_entry &entry = iterator->second;
+						c_tag_description description(entry.group_tag, entry.name);
 
-						entry.unique_id = iterator->first;
-						entry.name = database_entry->name;
-						entry.group_tag = database_entry->group_tag;
-						entry.group = tag_group_get(database_entry->group_tag);
-						entry.file_state = _tag_file_state_unknown;
-						set_file_state(entry.unique_id, TEST_FLAG(database_entry->flags, _tag_database_entry_not_found_bit) ? _tag_file_state_unknown : _tag_file_state_exists);
-
+						if (m_unique_ids.find(description) == m_unique_ids.end())
 						{
-							c_tag_description description(entry.group_tag, entry.name);
-
-							if (m_unique_ids.find(description) == m_unique_ids.end())
-							{
-								m_unique_ids[description] = iterator->first;
-							}
-							else
-							{
-								success = false;
-								break;
-							}
+							m_unique_ids[description] = iterator->first;
 						}
-
-						long child_id_index;
-						tag_block const *child_ids = &database_entry->child_ids;
-						long child_id_count = child_ids->count;
-
-						for (child_id_index = 0; child_id_index < child_id_count; child_id_index++)
+						else
 						{
-							s_tag_database_entry_reference const *reference = TAG_BLOCK_GET_ELEMENT(child_ids, child_id_index, s_tag_database_entry_reference);
-							long child_id = datum_absolute_index_to_index(m_unique_id_data, reference->entry_index);
-							tag_entry *child = find_tag_entry(child_id);
+							success = false;
+							break;
+						}
+					}
 
-							if (child)
-							{
-								entry.child_ids.insert(child_id);
-								child->parent_ids.insert(unique_id);
-							}
+					long child_id_index;
+					tag_block const *child_ids = &database_entry->child_ids;
+					long child_id_count = child_ids->count;
+
+					for (child_id_index = 0; child_id_index < child_id_count; child_id_index++)
+					{
+						s_tag_database_entry_reference const *reference = TAG_BLOCK_GET_ELEMENT(child_ids, child_id_index, s_tag_database_entry_reference);
+						long child_id = datum_absolute_index_to_index(m_unique_id_data, reference->entry_index);
+						tag_entry *child = find_tag_entry(child_id);
+
+						if (child)
+						{
+							entry.child_ids.insert(child_id);
+							child->parent_ids.insert(unique_id);
 						}
 					}
 				}
-				else
-				{
-					m_entries.erase(unique_id);
-				}
+			}
+			else
+			{
+				m_entries.erase(unique_id);
 			}
 		}
 
@@ -363,7 +359,7 @@ void tag_database::update()
 
 		progress_new("Building tag dependency database");
 		tag_file_indices_difference_new(&difference, m_tag_file_index, tag_file_index);
-		size = tag_file_index_size(tag_file_index);
+		size = tag_file_index_file_count(tag_file_index);
 
 		while (tag_file_indices_difference_next(&difference, &file))
 		{

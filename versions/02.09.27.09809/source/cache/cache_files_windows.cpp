@@ -503,7 +503,7 @@ static void cached_map_files_open_all(void)
 				{
 					for (e_shared_resource_database_type shared_type = _shared_resource_database_type_first; shared_type < k_shared_resource_database_type_count; shared_type++)
 					{
-						if (cached_map_file->header.shared_map_usage[shared_type])
+						if (cached_map_file->header.uses_shared_map[shared_type])
 						{
 							valid = shared_files_valid[shared_type];
 							if (valid)
@@ -1008,7 +1008,7 @@ static bool cache_file_copy_do_action(void)
 			{
 				for (e_shared_resource_database_type shared_type = _shared_resource_database_type_first; shared_type < k_shared_resource_database_type_count; shared_type++)
 				{
-					if (cache_file_copy_globals.copy_file_header.shared_map_usage[shared_type])
+					if (cache_file_copy_globals.copy_file_header.uses_shared_map[shared_type])
 					{
 						bool shared_file_valid = false;
 						e_map_file_index map_file_index = cached_map_file_get_shared_index(shared_type);

@@ -9,9 +9,6 @@ A grid of cells of different sizes that finds the first triangle a ray of the li
 /* this file finds the header beside it */
 #define LIGHTMAP_MEMORY_FILE "c:\\halo2\\source\\tool\\lightmaps\\lightmap_memory.h"
 
-/* and it was compiled with another version of it: only here deallocate looks at the pointer first */
-#define LIGHTMAP_MEMORY_TESTS_POINTER
-
 #include "cseries/allocation.h"
 #include "cseries/cseries.h"
 #include "cseries/debug_memory.h"
@@ -35,13 +32,6 @@ A grid of cells of different sizes that finds the first triangle a ray of the li
 /* a reference of a cell is a triangle of the grid's own mesh, or one of its elements */
 #define NU_GRID_REFERENCE_TRIANGLE_FLAG 0x80000000
 #define NU_GRID_REFERENCE_INDEX_MASK 0x7FFFFFFF
-
-/* ---------- macros */
-
-#define ENCLOSE_PROJECTION(axis, point, min, max) \
-	projection = (point)->x * (axis)->i + (point)->y * (axis)->j + (point)->z * (axis)->k; \
-	*(min) = MIN(*(min), projection); \
-	*(max) = MAX(*(max), projection)
 
 /* ---------- structures */
 
@@ -160,34 +150,39 @@ static bool __cdecl nu_grid_cell_hash_entry_compare(void const *a, void const *b
 
 /* ---------- code: triangles and rectangles */
 
-static void project_triangle(real_vector3d const *axis, real_point3d const *p0, real_point3d const *p1, real_point3d const *p2, real *min, real *max)
+static inline void enclose_projection(real_point3d const *point, real_vector3d const *axis, real *min, real *max)
 {
-	real projection;
+	real projection = dot_product3d((real_vector3d const *)point, axis);
 
+	*min = MIN(*min, projection);
+	*max = MAX(*max, projection);
+}
+
+static void project_triangle(real_point3d const *p0, real_point3d const *p1, real_point3d const *p2, real_vector3d const *axis, real *min, real *max)
+{
 	*min = REAL_MAX;
 	*max = -REAL_MAX;
-	ENCLOSE_PROJECTION(axis, p0, min, max);
-	ENCLOSE_PROJECTION(axis, p1, min, max);
-	ENCLOSE_PROJECTION(axis, p2, min, max);
+	enclose_projection(p0, axis, min, max);
+	enclose_projection(p1, axis, min, max);
+	enclose_projection(p2, axis, min, max);
 	match_assert(THIS_FILE, 1529, *min<=*max);
 }
 
-static void project_rectangle(real_vector3d const *axis, real_rectangle3d const *bounds, real *min, real *max)
+static void project_rectangle(real_rectangle3d const *bounds, real_vector3d const *axis, real *min, real *max)
 {
-	real projection;
 	real_point3d vertices[8];
 
 	rectangle3d_build_vertices(bounds, 8, vertices);
 	*min = REAL_MAX;
 	*max = -REAL_MAX;
-	ENCLOSE_PROJECTION(axis, &vertices[0], min, max);
-	ENCLOSE_PROJECTION(axis, &vertices[1], min, max);
-	ENCLOSE_PROJECTION(axis, &vertices[2], min, max);
-	ENCLOSE_PROJECTION(axis, &vertices[3], min, max);
-	ENCLOSE_PROJECTION(axis, &vertices[4], min, max);
-	ENCLOSE_PROJECTION(axis, &vertices[5], min, max);
-	ENCLOSE_PROJECTION(axis, &vertices[6], min, max);
-	ENCLOSE_PROJECTION(axis, &vertices[7], min, max);
+	enclose_projection(&vertices[0], axis, min, max);
+	enclose_projection(&vertices[1], axis, min, max);
+	enclose_projection(&vertices[2], axis, min, max);
+	enclose_projection(&vertices[3], axis, min, max);
+	enclose_projection(&vertices[4], axis, min, max);
+	enclose_projection(&vertices[5], axis, min, max);
+	enclose_projection(&vertices[6], axis, min, max);
+	enclose_projection(&vertices[7], axis, min, max);
 	match_assert(THIS_FILE, 1555, *min<=*max);
 }
 
@@ -206,7 +201,7 @@ static bool triangle_intersects_rectangle3d(real_plane3d const *plane, real_poin
 	vector_from_points3d(p1, p2, &edges[2]);
 
 	triangle_min = triangle_max = dot_product3d((real_vector3d const *)p0, &plane->n);
-	project_rectangle(&plane->n, bounds, &bounds_min, &bounds_max);
+	project_rectangle(bounds, &plane->n, &bounds_min, &bounds_max);
 	if (triangle_min - 0.001f > bounds_max || bounds_min - 0.001f > triangle_max)
 	{
 		return intersects;
@@ -219,7 +214,7 @@ static bool triangle_intersects_rectangle3d(real_plane3d const *plane, real_poin
 		bounds_min = bounds->m[dim_index][0];
 		bounds_max = bounds->m[dim_index][1];
 		unit_vector.n[dim_index] = 1.0f;
-		project_triangle(&unit_vector, p0, p1, p2, &triangle_min, &triangle_max);
+		project_triangle(p0, p1, p2, &unit_vector, &triangle_min, &triangle_max);
 		if (triangle_min - 0.001f > bounds_max || bounds_min - 0.001f > triangle_max)
 		{
 			return intersects;
@@ -236,8 +231,8 @@ static bool triangle_intersects_rectangle3d(real_plane3d const *plane, real_poin
 			unit_vector.n[dim_index] = 1.0f;
 			cross_product3d(&unit_vector, &edges[edge_index], &axis);
 			normalize3d(&axis);
-			project_triangle(&axis, p0, p1, p2, &triangle_min, &triangle_max);
-			project_rectangle(&axis, bounds, &bounds_min, &bounds_max);
+			project_triangle(p0, p1, p2, &axis, &triangle_min, &triangle_max);
+			project_rectangle(bounds, &axis, &bounds_min, &bounds_max);
 			if (triangle_min - 0.001f > bounds_max || bounds_min - 0.001f > triangle_max)
 			{
 				return intersects;
@@ -251,7 +246,7 @@ static bool triangle_intersects_rectangle3d(real_plane3d const *plane, real_poin
 }
 
 /* The weights of the three vertices at a point of the triangle, seen along the axis the projection leaves out. */
-static void triangle_get_barycentric_coordinates(real_point3d const *p0, real_point3d const *p1, real_point3d const *p2, real_point3d const *point, long projection, real projected_area, real_vector3d *weights)
+static void triangle_get_barycentric_coordinates(real_point3d const *point, real_point3d const *p0, real_point3d const *p1, real_point3d const *p2, long projection, real projected_area, real_vector3d *weights)
 {
 	real scale;
 
@@ -412,6 +407,12 @@ c_nu_grid_mesh::c_nu_grid_mesh(c_lightmap_intermediate_geometry const *geometry,
 	}
 }
 
+static inline void shade_point2d(real_point2d const *v0, real_point2d const *v1, real_point2d const *v2, real s, real t, real_point2d *result)
+{
+	result->x = shade_scalar(v0->x, v1->x, v2->x, s, t);
+	result->y = shade_scalar(v0->y, v1->y, v2->y, s, t);
+}
+
 /* What a hit needs beside its triangle and distance. */
 void c_nu_grid_mesh::finish_hit(s_nu_grid_ray const *ray, s_nu_grid_hit *hit) const
 {
@@ -421,26 +422,23 @@ void c_nu_grid_mesh::finish_hit(s_nu_grid_ray const *ray, s_nu_grid_hit *hit) co
 		real_vector3d weights;
 
 		point_from_line3d(&ray->position, &ray->direction, hit->distance, &hit->position);
-		triangle_get_barycentric_coordinates(&m_geometry->m_vertices[triangle->m_vertex_indices[0]].m_position, &m_geometry->m_vertices[triangle->m_vertex_indices[1]].m_position, &m_geometry->m_vertices[triangle->m_vertex_indices[2]].m_position, &hit->position, triangle->m_projection, triangle->m_projected_area, &weights);
+		triangle_get_barycentric_coordinates(&hit->position, &m_geometry->m_vertices[triangle->m_vertex_indices[0]].m_position, &m_geometry->m_vertices[triangle->m_vertex_indices[1]].m_position, &m_geometry->m_vertices[triangle->m_vertex_indices[2]].m_position, triangle->m_projection, triangle->m_projected_area, &weights);
 		hit->u = weights.j;
 		hit->v = weights.k;
 		hit->geometric_normal = triangle->m_plane.n;
 		shade_vector3d(&m_geometry->m_vertices[triangle->m_vertex_indices[0]].m_normal, &m_geometry->m_vertices[triangle->m_vertex_indices[1]].m_normal, &m_geometry->m_vertices[triangle->m_vertex_indices[2]].m_normal, weights.j, weights.k, &hit->normal);
 		normalize3d(&hit->normal);
-		hit->texcoord.x = shade_scalar(m_geometry->m_vertices[triangle->m_vertex_indices[0]].m_texcoord.x, m_geometry->m_vertices[triangle->m_vertex_indices[1]].m_texcoord.x, m_geometry->m_vertices[triangle->m_vertex_indices[2]].m_texcoord.x, hit->u, hit->v);
-		hit->texcoord.y = shade_scalar(m_geometry->m_vertices[triangle->m_vertex_indices[0]].m_texcoord.y, m_geometry->m_vertices[triangle->m_vertex_indices[1]].m_texcoord.y, m_geometry->m_vertices[triangle->m_vertex_indices[2]].m_texcoord.y, hit->u, hit->v);
+		shade_point2d(&m_geometry->m_vertices[triangle->m_vertex_indices[0]].m_texcoord, &m_geometry->m_vertices[triangle->m_vertex_indices[1]].m_texcoord, &m_geometry->m_vertices[triangle->m_vertex_indices[2]].m_texcoord, hit->u, hit->v, &hit->texcoord);
 	}
-}
-
-static inline bool triangle_side_is_negative(bool reversed, real product)
-{
-	return reversed ? product >= 0.0f : product < 0.0f;
 }
 
 bool c_nu_grid_mesh::test_ray(long triangle_index, s_nu_grid_ray_test const *ray_test, s_nu_grid_ray const *ray, s_nu_grid_hit *hit) const
 {
 	c_lightmap_mesh_triangle const *triangle = get_triangle(triangle_index);
 	bool result = false;
+	real product;
+	bool side;
+	bool other_side;
 
 	if (!TEST_FLAG(triangle->m_flags, c_lightmap_mesh_triangle::_valid_bit))
 	{
@@ -453,39 +451,49 @@ bool c_nu_grid_mesh::test_ray(long triangle_index, s_nu_grid_ray_test const *ray
 		return false;
 	}
 
-	bool side = triangle_side_is_negative(TEST_FLAG(triangle->m_flags, c_lightmap_mesh_triangle::_first_side_reversed_bit), plucker_coordinates_product(&ray_test->plucker_coordinates, &triangle->m_side_plucker_coordinates[0]));
-
-	if (side == triangle_side_is_negative(TEST_FLAG(triangle->m_flags, c_lightmap_mesh_triangle::_first_side_reversed_bit + 1), plucker_coordinates_product(&ray_test->plucker_coordinates, &triangle->m_side_plucker_coordinates[1]))
-		&& side == triangle_side_is_negative(TEST_FLAG(triangle->m_flags, c_lightmap_mesh_triangle::_first_side_reversed_bit + 2), plucker_coordinates_product(&ray_test->plucker_coordinates, &triangle->m_side_plucker_coordinates[2])))
+	product = plucker_coordinates_product(&ray_test->plucker_coordinates, &triangle->m_side_plucker_coordinates[0]);
+	side = TEST_FLAG(triangle->m_flags, c_lightmap_mesh_triangle::_first_side_reversed_bit) ? product >= 0.0f : product < 0.0f;
+	product = plucker_coordinates_product(&ray_test->plucker_coordinates, &triangle->m_side_plucker_coordinates[1]);
+	other_side = TEST_FLAG(triangle->m_flags, c_lightmap_mesh_triangle::_first_side_reversed_bit + 1) ? product >= 0.0f : product < 0.0f;
+	if (side == other_side)
 	{
-		real distance = triangle_get_ray_distance(triangle, ray_test, ray);
-
-		if (ray->minimum_distance - 0.00001f <= distance && ray->maximum_distance + 0.00001f >= distance)
+		product = plucker_coordinates_product(&ray_test->plucker_coordinates, &triangle->m_side_plucker_coordinates[2]);
+		other_side = TEST_FLAG(triangle->m_flags, c_lightmap_mesh_triangle::_first_side_reversed_bit + 2) ? product >= 0.0f : product < 0.0f;
+		if (side == other_side)
 		{
-			if (triangle->m_material_index == NONE)
+			real distance = triangle_get_ray_distance(triangle, ray_test, ray);
+
+			if (ray->minimum_distance - 0.00001f <= distance && ray->maximum_distance + 0.00001f >= distance)
 			{
-				hit->type = _nu_grid_hit_type_sky;
-				if (!ray->ignore_sky && (ray->sky_region_index == NONE || m_geometry->m_triangles[triangle_index + m_first_triangle_index].m_sky_region_index == ray->sky_region_index))
+				if (triangle->m_material_index == NONE)
 				{
+					hit->type = _nu_grid_hit_type_sky;
+					if (!ray->ignore_sky && (ray->sky_region_index == NONE || m_geometry->m_triangles[triangle_index + m_first_triangle_index].m_sky_region_index == ray->sky_region_index))
+					{
+						result = true;
+					}
+				}
+				else if (ray->sky_region_index == NONE)
+				{
+					if (triangle->test_flag(c_lightmap_mesh_triangle::_transparent_bit))
+					{
+						hit->type = _nu_grid_hit_type_transparent;
+					}
+					else if (triangle->test_flag(c_lightmap_mesh_triangle::_alpha_tested_bit))
+					{
+						hit->type = _nu_grid_hit_type_alpha_tested;
+					}
+					else
+					{
+						hit->type = _nu_grid_hit_type_opaque;
+					}
 					result = true;
 				}
-			}
-			else if (ray->sky_region_index == NONE)
-			{
-				if (TEST_FLAG(triangle->m_flags, c_lightmap_mesh_triangle::_transparent_bit))
+				if (result)
 				{
-					hit->type = _nu_grid_hit_type_transparent;
+					hit->distance = distance;
+					hit->triangle_index = triangle_index + m_first_triangle_index;
 				}
-				else
-				{
-					hit->type = TEST_FLAG(triangle->m_flags, c_lightmap_mesh_triangle::_alpha_tested_bit) ? _nu_grid_hit_type_alpha_tested : _nu_grid_hit_type_opaque;
-				}
-				result = true;
-			}
-			if (result)
-			{
-				hit->distance = distance;
-				hit->triangle_index = triangle_index + m_first_triangle_index;
 			}
 		}
 	}
@@ -660,11 +668,14 @@ bool c_nu_grid::test_ray_from_origin(s_nu_grid_ray_origin const *ray_origin, s_n
 	real current_minimum_distance = ray->minimum_distance;
 	real entry_distance = 0.0f;
 	bool result = false;
-	real_point3d end_point;
 	s_nu_grid_ray_test ray_test;
 
-	point_from_line3d(&ray->position, &ray->direction, maximum_distance, &end_point);
-	plucker_coordinates_from_points(&ray->position, &end_point, &ray_test.plucker_coordinates);
+	{
+		real_point3d end_point;
+
+		point_from_line3d(&ray->position, &ray->direction, maximum_distance, &end_point);
+		plucker_coordinates_from_points(&ray->position, &end_point, &ray_test.plucker_coordinates);
+	}
 	if (++g_ray_identifier == LONG_MAX)
 	{
 		g_ray_identifier = 0;
@@ -704,23 +715,29 @@ bool c_nu_grid::test_ray_from_origin(s_nu_grid_ray_origin const *ray_origin, s_n
 		/* where the ray leaves the cell on each axis */
 		for (dim_index = 0; dim_index < 3; dim_index++)
 		{
-			real plane;
-
 			if (signs[dim_index] >= 0.0f)
 			{
-				plane = m_cell_planes[indices[dim_index]][dim_index];
+				if (fabs(ray->direction.n[dim_index]) < 0.000001f)
+				{
+					next_distances[dim_index] = REAL_MAX;
+				}
+				else
+				{
+					next_distances[dim_index] = (m_cell_planes[indices[dim_index]][dim_index] - entry_point.n[dim_index]) / ray->direction.n[dim_index] + entry_distance;
+				}
 			}
 			else
 			{
-				plane = indices[dim_index] ? m_cell_planes[indices[dim_index] - 1][dim_index] : m_bounds.m[dim_index][0];
-			}
-			if (fabs(ray->direction.n[dim_index]) < 0.000001f)
-			{
-				next_distances[dim_index] = REAL_MAX;
-			}
-			else
-			{
-				next_distances[dim_index] = (plane - entry_point.n[dim_index]) / ray->direction.n[dim_index] + entry_distance;
+				real cell_begin = indices[dim_index] == 0 ? m_bounds.m[dim_index][0] : m_cell_planes[indices[dim_index] - 1][dim_index];
+
+				if (fabs(ray->direction.n[dim_index]) < 0.000001f)
+				{
+					next_distances[dim_index] = REAL_MAX;
+				}
+				else
+				{
+					next_distances[dim_index] = (cell_begin - entry_point.n[dim_index]) / ray->direction.n[dim_index] + entry_distance;
+				}
 			}
 			next_distances[dim_index] = MAX(next_distances[dim_index], entry_distance);
 		}
@@ -730,13 +747,24 @@ bool c_nu_grid::test_ray_from_origin(s_nu_grid_ray_origin const *ray_origin, s_n
 			long cell_designator = nug_designator_build(indices[0], indices[1], indices[2], m_maximum_dimension);
 			long *cell_index;
 
-			if (next_distances[0] <= next_distances[1])
+			if (next_distances[0] > next_distances[1])
 			{
-				dim_index = next_distances[0] <= next_distances[2] ? 0 : 2;
+				if (next_distances[1] > next_distances[2])
+				{
+					dim_index = 2;
+				}
+				else
+				{
+					dim_index = 1;
+				}
+			}
+			else if (next_distances[0] > next_distances[2])
+			{
+				dim_index = 2;
 			}
 			else
 			{
-				dim_index = next_distances[1] <= next_distances[2] ? 1 : 2;
+				dim_index = 0;
 			}
 
 			if (m_cell_hash.find(&cell_designator, &cell_index))
@@ -754,10 +782,11 @@ bool c_nu_grid::test_ray_from_origin(s_nu_grid_ray_origin const *ray_origin, s_n
 				for (; reference_count > 0; reference_count--, reference_index++)
 				{
 					dword reference = m_references[reference_index];
+					long index = reference & NU_GRID_REFERENCE_INDEX_MASK;
 
 					if (reference & NU_GRID_REFERENCE_TRIANGLE_FLAG)
 					{
-						if (!m_mesh->test_ray(reference & NU_GRID_REFERENCE_INDEX_MASK, &ray_test, ray, &test_hit))
+						if (!m_mesh->test_ray(index, &ray_test, ray, &test_hit))
 						{
 							continue;
 						}
@@ -765,7 +794,7 @@ bool c_nu_grid::test_ray_from_origin(s_nu_grid_ray_origin const *ray_origin, s_n
 					}
 					else
 					{
-						if (m_elements[reference]->is_active() || !m_elements[reference]->test_ray(ray, &test_hit))
+						if (m_elements[index]->is_active() || !m_elements[index]->test_ray(ray, &test_hit))
 						{
 							continue;
 						}
@@ -800,7 +829,7 @@ bool c_nu_grid::test_ray_from_origin(s_nu_grid_ray_origin const *ray_origin, s_n
 				break;
 			}
 
-			real cell_begin = indices[dim_index] ? m_cell_planes[indices[dim_index] - 1][dim_index] : m_bounds.m[dim_index][0];
+			real cell_begin = indices[dim_index] == 0 ? m_bounds.m[dim_index][0] : m_cell_planes[indices[dim_index] - 1][dim_index];
 			real delta_t = (m_cell_planes[indices[dim_index]][dim_index] - cell_begin) * inverse_direction[dim_index] * signs[dim_index];
 
 			match_assert(THIS_FILE, 454, delta_t>=0.0f);
@@ -922,7 +951,7 @@ bool c_nu_grid::build(bool print_statistics)
 
 		for (long triangle_index = 0; triangle_index < triangle_count; triangle_index++)
 		{
-			if (!m_mesh->get_triangle(triangle_index)->test_flag(c_lightmap_mesh_triangle::_ignored_by_lightmapper_bit))
+			if (m_mesh->get_triangle(triangle_index)->is_used_by_lightmapper())
 			{
 				real_rectangle3d bounds;
 
@@ -966,12 +995,12 @@ bool c_nu_grid::build(bool print_statistics)
 			last_cutoff = m_bounds.m[dim_index][0];
 			for (long bounds_index = 0; bounds_index < bounds_count; bounds_index++)
 			{
-				real upper_bound = reference_bounds[bounds_index].m[dim_index][1];
+				real_rectangle3d const *bounds = &reference_bounds[bounds_index];
 
-				if (upper_bound - last_cutoff > 0.01f || (cutoffs.size() == 0 && bounds_index == bounds_count - 1))
+				if (bounds->m[dim_index][1] - last_cutoff > 0.01f || (cutoffs.size() == 0 && bounds_index == bounds_count - 1))
 				{
 					cutoffs.push_back(bounds_index);
-					last_cutoff = upper_bound;
+					last_cutoff = bounds->m[dim_index][1];
 				}
 			}
 			cutoffs[cutoffs.size() - 1] = bounds_count - 1;
@@ -1166,7 +1195,8 @@ long c_nu_grid::get_nug_designator(real_point3d const *point, bool clamp) const
 					last_index = middle_index;
 				}
 			}
-			indices[dim_index] = PIN(first_index, 0, m_grid_dim[dim_index] - 1);
+			first_index = PIN(first_index, 0, m_grid_dim[dim_index] - 1);
+			indices[dim_index] = MIN(first_index, m_grid_dim[dim_index] - 1);
 		}
 		nug_designator = nug_designator_build(indices[0], indices[1], indices[2], m_maximum_dimension);
 	}
@@ -1268,14 +1298,4 @@ void c_transformed_nu_grid::get_bounds(real_rectangle3d *bounds)
 c_lightmap_proxy *c_transformed_nu_grid::get_owner()
 {
 	return m_owner;
-}
-
-void c_transformed_nu_grid::set_active(bool active)
-{
-	m_active = active;
-}
-
-bool c_transformed_nu_grid::is_active()
-{
-	return m_active;
 }

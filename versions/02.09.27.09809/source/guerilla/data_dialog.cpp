@@ -178,7 +178,7 @@ void data_dialog::OnOpenAsText()
 				file_write(&file, strlen(m_text), m_text) &&
 				file_close(&file))
 			{
-				ShellExecute(m_hWnd, "open", path, NULL, NULL, SW_SHOWNORMAL);
+				ShellExecute(*this, "open", path, NULL, NULL, SW_SHOWNORMAL);
 			}
 		}
 	}

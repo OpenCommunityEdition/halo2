@@ -66,8 +66,6 @@ static bool test_production_flag(long animation_graph_index, c_model_animation *
 
 static bool count_animated_nodes(long animation_graph_index, c_model_animation *animation)
 {
-	s_node_component_counts counts = { 0, 0, 0 };
-
 	if (animation->data_sizes.contains_animated_node_flags_data())
 	{
 		c_animation_data animation_data;
@@ -80,72 +78,76 @@ static bool count_animated_nodes(long animation_graph_index, c_model_animation *
 		rotation_flags = animation_data.get_animated_rotation_flags();
 		translation_flags = animation_data.get_animated_translation_flags();
 		scale_flags = animation_data.get_animated_scale_flags();
+		long rotation_count = 0;
+		long translation_count = 0;
+		long scale_count = 0;
+
 		node_count = animation->node_count;
 
 		for (long node_index = 0; node_index < node_count; node_index++)
 		{
-			counts.rotation += BIT_VECTOR_TEST_FLAG(rotation_flags, node_index);
-			counts.translation += BIT_VECTOR_TEST_FLAG(translation_flags, node_index);
-			counts.scale += BIT_VECTOR_TEST_FLAG(scale_flags, node_index);
+			rotation_count += BIT_VECTOR_TEST_FLAG(rotation_flags, node_index);
+			translation_count += BIT_VECTOR_TEST_FLAG(translation_flags, node_index);
+			scale_count += BIT_VECTOR_TEST_FLAG(scale_flags, node_index);
 		}
 
-		if (counts.rotation > 0 || counts.translation > 0 || counts.scale > 0)
+		if (rotation_count > 0 || translation_count > 0 || scale_count > 0)
 		{
-			if (counts.rotation > 0 && counts.translation == 0 && counts.scale == 0)
+			if (rotation_count > 0 && translation_count == 0 && scale_count == 0)
 			{
 				total_single_component_animations.rotation++;
 			}
-			if (counts.rotation == 0 && counts.translation > 0 && counts.scale == 0)
+			if (rotation_count == 0 && translation_count > 0 && scale_count == 0)
 			{
 				total_single_component_animations.translation++;
 			}
-			if (counts.rotation == 0 && counts.translation == 0 && counts.scale > 0)
+			if (rotation_count == 0 && translation_count == 0 && scale_count > 0)
 			{
 				total_single_component_animations.scale++;
 			}
 
-			if (counts.rotation == node_count)
+			if (rotation_count == node_count)
 			{
 				total_full_node_animations.rotation++;
 			}
-			if (counts.translation == node_count)
+			if (translation_count == node_count)
 			{
 				total_full_node_animations.translation++;
 			}
-			if (counts.scale == node_count)
+			if (scale_count == node_count)
 			{
 				total_full_node_animations.scale++;
 			}
 
-			if (counts.rotation == 1 && BIT_VECTOR_TEST_FLAG(rotation_flags, 0))
+			if (rotation_count == 1 && BIT_VECTOR_TEST_FLAG(rotation_flags, 0))
 			{
 				total_root_animations.rotation++;
 			}
-			if (counts.translation == 1 && BIT_VECTOR_TEST_FLAG(translation_flags, 0))
+			if (translation_count == 1 && BIT_VECTOR_TEST_FLAG(translation_flags, 0))
 			{
 				total_root_animations.translation++;
 			}
-			if (counts.scale == 1 && BIT_VECTOR_TEST_FLAG(scale_flags, 0))
+			if (scale_count == 1 && BIT_VECTOR_TEST_FLAG(scale_flags, 0))
 			{
 				total_root_animations.scale++;
 			}
 
-			total_animations.rotation += counts.rotation > 0;
-			total_animations.translation += counts.translation > 0;
-			total_animations.scale += counts.scale > 0;
-			total_nodes.rotation += counts.rotation;
-			total_nodes.translation += counts.translation;
-			total_nodes.scale += counts.scale;
-			total_frames.rotation += animation->frame_count * counts.rotation;
-			total_frames.translation += animation->frame_count * counts.translation;
-			total_frames.scale += animation->frame_count * counts.scale;
+			total_animations.rotation += rotation_count > 0;
+			total_animations.translation += translation_count > 0;
+			total_animations.scale += scale_count > 0;
+			total_nodes.rotation += rotation_count;
+			total_nodes.translation += translation_count;
+			total_nodes.scale += scale_count;
+			total_frames.rotation += animation->frame_count * rotation_count;
+			total_frames.translation += animation->frame_count * translation_count;
+			total_frames.scale += animation->frame_count * scale_count;
 
 			printf("%s => %s (r%i, t%i, s%i)\n",
 				tag_get_name(animation_graph_index),
 				string_id_get_string_const(animation->name),
-				counts.rotation,
-				counts.translation,
-				counts.scale);
+				rotation_count,
+				translation_count,
+				scale_count);
 
 			return true;
 		}
@@ -156,12 +158,15 @@ static bool count_animated_nodes(long animation_graph_index, c_model_animation *
 
 static void for_each_animation_in_directory(char const *directory, model_animation_test_proc test_animation, bool save_tags)
 {
+	void *tag_file_index;
+	long total_animations_found;
+	long total_graphs_found;
+
 	match_assert(THIS_FILE, 185, directory);
 
-	void *tag_file_index = tag_file_index_build(NULL, NULL, directory, false);
-	long total_animations_found = 0;
-	long total_graphs_found = 0;
-
+	tag_file_index = tag_file_index_build(NULL, NULL, directory, false);
+	total_animations_found = 0;
+	total_graphs_found = 0;
 	if (tag_file_index)
 	{
 		tag_file_index_iterator iterator;
@@ -316,7 +321,7 @@ void model_animation_count(char **arguments)
 		maximum_error = 0.0f;
 		for (i = 0; i < k_test_orientation_count; i++)
 		{
-			real error = (real)fabs(distance3d(&solved_orientations[i].translation, &parent.translation));
+			real error = (real)fabs(distance3d(&parent.translation, &solved_orientations[i].translation));
 
 			maximum_error = MAX(maximum_error, error);
 		}
@@ -339,9 +344,9 @@ void model_animation_count(char **arguments)
 			orientation_inverse(&local_orientations[i], &inverse);
 			orientations_multiply(&inverse, &world_orientations[i], &solved_orientations[i]);
 
-			error = (real)fabs(distance3d(&solved_orientations[i].translation, &parent.translation));
+			error = (real)fabs(distance3d(&parent.translation, &solved_orientations[i].translation));
 			maximum_error = MAX(maximum_error, error);
-			truncated_error = (real)fabs(distance3d(&solved_orientations[i].translation, &truncated_parent.translation));
+			truncated_error = (real)fabs(distance3d(&truncated_parent.translation, &solved_orientations[i].translation));
 			maximum_truncated_error = MAX(maximum_truncated_error, truncated_error);
 		}
 

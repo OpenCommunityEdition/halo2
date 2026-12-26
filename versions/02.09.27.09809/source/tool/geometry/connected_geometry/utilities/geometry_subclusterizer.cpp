@@ -389,10 +389,10 @@ static real compute_subcluster_score(long surface_count, real_rectangle3d const 
 	real volume = width * depth * height;
 	real volume_difference = (real)fabs(g_maximum_subcluster_volume - volume);
 	real excess_size = maximum_size > g_maximum_subcluster_volume * 0.75f ? maximum_size - g_maximum_subcluster_volume * 0.75f : 0.0f;
-	real excess_size_squared = excess_size * excess_size;
 	real shape_difference = (real)fabs(width - depth);
 
 	shape_difference += (real)fabs(depth - height);
+	real excess_size_squared = excess_size * excess_size;
 	shape_difference += (real)fabs(height - width);
 
 	if (shape_difference > 0.0f || volume_difference > 0.0f || excess_size_squared > 0.0f)

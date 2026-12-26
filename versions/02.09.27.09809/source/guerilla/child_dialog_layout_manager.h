@@ -5,6 +5,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "hs/remote/hs_remote_types.h"
 
 #include <stack>
 
@@ -44,6 +45,23 @@ public:
 		*size = m_bounds.Size();
 	}
 
+	/* the name is a guess */
+	void change_layout(long control_type, CPoint* position)
+	{
+		switch (control_type)
+		{
+		case _mixing_board_control_begin_horizontal:
+			set_layout_to_horizontal();
+			break;
+		case _mixing_board_control_begin_vertical:
+			set_layout_to_vertical();
+			break;
+		case _mixing_board_control_end:
+			reset_layout_direction(position);
+			break;
+		}
+	}
+
 protected:
 	enum e_layout_direction
 	{
@@ -66,10 +84,10 @@ protected:
 		switch (previous_group.direction)
 		{
 		case _layout_direction_horizontal:
-			group.bounds = CRect(previous_group.bounds.right, previous_group.bounds.top, previous_group.bounds.right, previous_group.bounds.top);
+			group.bounds = CRect(CPoint(previous_group.bounds.right, previous_group.bounds.top), CSize(0, 0));
 			break;
 		case _layout_direction_vertical:
-			group.bounds = CRect(previous_group.bounds.left, previous_group.bounds.bottom, previous_group.bounds.left, previous_group.bounds.bottom);
+			group.bounds = CRect(CPoint(previous_group.bounds.left, previous_group.bounds.bottom), CSize(0, 0));
 			break;
 		}
 		m_layout_stack.push(group);
@@ -84,10 +102,10 @@ protected:
 		switch (previous_group.direction)
 		{
 		case _layout_direction_horizontal:
-			group.bounds = CRect(previous_group.bounds.right, previous_group.bounds.top, previous_group.bounds.right, previous_group.bounds.top);
+			group.bounds = CRect(CPoint(previous_group.bounds.right, previous_group.bounds.top), CSize(0, 0));
 			break;
 		case _layout_direction_vertical:
-			group.bounds = CRect(previous_group.bounds.left, previous_group.bounds.bottom, previous_group.bounds.left, previous_group.bounds.bottom);
+			group.bounds = CRect(CPoint(previous_group.bounds.left, previous_group.bounds.bottom), CSize(0, 0));
 			break;
 		}
 		m_layout_stack.push(group);

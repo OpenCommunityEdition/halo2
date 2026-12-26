@@ -8,20 +8,13 @@
 #include "networking/online/online.h"
 #include "networking/online/online_account_xbox.h"
 #include "networking/online/online_bungienet_user.h"
+#include "networking/online/online_bungienet_user_file.h"
 #include "networking/online/online_task_xbox.h"
 #include "networking/online/online_xbox.h"
 
 /* ---------- constants */
 
 #define THIS_FILE "\\halo2\\source\\networking\\online\\online_bungienet_user.cpp"
-
-/* ---------- types */
-
-struct s_bungienet_user : public s_network_storage_file_header
-{
-	e_bungienet_user bungienet_user;
-	byte unknown14[0x300];
-};
 
 /* ---------- prototypes */
 

@@ -338,6 +338,10 @@ void rasterizer_debug_line_screenspace(point2d const *point0, point2d const *poi
 {
 }
 
+void rasterizer_debug_linestrip_screenspace(point2d const *points, short point_count, real_argb_color const *color)
+{
+}
+
 void rasterizer_debug_quad_screenspace(point2d const *points, real_argb_color const *colors, long color_count)
 {
 	debug_screenspace_vertex vertices[4];

@@ -1073,9 +1073,7 @@ LRESULT CMainFrame::OnDropObjects(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL
 				}
 				else
 				{
-					long light_count = extractor->get_tag_block()->count();
-
-					for (long index = 0; index < light_count && empty; index++)
+					for (long index = 0, light_count = extractor->get_tag_block()->count(); empty && index < light_count; index++)
 					{
 						s_scenario_light *light = (s_scenario_light *)extractor->get_tag_block()->get_element(index);
 

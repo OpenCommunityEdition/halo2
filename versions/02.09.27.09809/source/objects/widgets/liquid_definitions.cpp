@@ -18,6 +18,7 @@ enum
 
 void liquid_core_construct(s_liquid_core *core);
 void liquid_arc_construct(s_liquid_arc *arc);
+void liquid_definition_construct(struct liquid_definition *definition);
 
 /* ---------- globals */
 
@@ -136,7 +137,7 @@ TAG_BLOCK_CONSTRUCTED(static, liquid_arc_block, "arc", k_maximum_arcs_per_liquid
 	FIELD_TERMINATOR
 };
 
-TAG_GROUP(liquid, LIQUID_DEFINITION_TAG, 1, sizeof(struct liquid_definition), FLAG(_tag_group_can_be_reloaded_bit), NONE, NULL)
+TAG_BLOCK_CONSTRUCTED(static, liquid_block, "liquid", 1, sizeof(struct liquid_definition), NULL, NULL, liquid_definition_construct, NULL)
 {
 	FIELD_EXPLANATION("LIQUID", ""),
 	FIELD_PAD(2),
@@ -149,6 +150,8 @@ TAG_GROUP(liquid, LIQUID_DEFINITION_TAG, 1, sizeof(struct liquid_definition), FL
 	{ _field_block, "arcs", &liquid_arc_block },
 	FIELD_TERMINATOR
 };
+
+TAG_GROUP_WITH_BLOCK(liquid, LIQUID_DEFINITION_TAG, 1, FLAG(_tag_group_can_be_reloaded_bit), NONE, NULL, liquid_block);
 
 /* ---------- code */
 
@@ -190,4 +193,10 @@ void liquid_arc_construct(s_liquid_arc *arc)
 	initialize_constant_function(&arc->brightness_collision_scale, 1.0f, 1.0f, 1.0f);
 
 	arc->octave_flags = MASK(k_maximum_octaves_per_liquid_arc);
+}
+
+void liquid_definition_construct(struct liquid_definition *definition)
+{
+	definition->falloff_distance = 90.0f;
+	definition->cutoff_distance = 100.0f;
 }

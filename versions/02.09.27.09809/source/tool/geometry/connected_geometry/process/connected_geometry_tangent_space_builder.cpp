@@ -170,7 +170,9 @@ bool connected_tangent_space_builder::build_triangle_tangent_space(real skew_tol
 								cross_product3d(&triangle_tangent_space->normal, &axis0, &axis1);
 								normalize3d(&axis0);
 								normalize3d(&axis1);
-								add_vectors3d(&axis0, &axis1, &tangent);
+								tangent.n[0] = axis1.n[0] + axis0.n[0];
+								tangent.n[1] = axis1.n[1] + axis0.n[1];
+								tangent.n[2] = axis1.n[2] + axis0.n[2];
 								normalize3d(&tangent);
 
 								for (long triangle_vertex = 0; triangle_vertex < k_vertices_per_triangle_count; triangle_vertex++)
@@ -339,8 +341,8 @@ bool connected_tangent_space_builder::build_vertex_tangent_space(real smoothing_
 						}
 					} while (split);
 
-					tangent_sum = *global_zero_vector3d;
 					first_valid_tangent_space = NULL;
+					tangent_sum = *global_zero_vector3d;
 					rendered = false;
 
 					for (long i = 0; i < vertex->associated_triangle_designators.count; i++)
@@ -402,8 +404,8 @@ bool connected_tangent_space_builder::build_vertex_tangent_space(real smoothing_
 									subtract_vectors3d(&tangent_sum, &orthogonal, &tangent);
 									break;
 								case _connected_tangent_space_type_1d:
-									cross_product3d(&vertex->normal, &tangent_sum, &binormal);
 									tangent = tangent_sum;
+									cross_product3d(&vertex->normal, &tangent, &binormal);
 									break;
 								case _connected_tangent_space_type_degenerate_2d:
 									match_vassert(THIS_FILE, 508, false, "unsupported tangent space type");
@@ -699,6 +701,7 @@ long connected_tangent_space_builder::build_tangent_space(long triangle_index, r
 
 bool connected_tangent_space_builder::vertex_has_tangent_space(long vertex_index, long tangent_space_index) const
 {
+	bool result = false;
 	connected_vertex const *vertex = geometry->vertices.get_element(vertex_index);
 
 	match_assert(THIS_FILE, 959, tangent_space_index>=0 && tangent_space_index<MAXIMUM_TANGENT_SPACES_PER_CONNECTED_GEOMETRY);
@@ -717,11 +720,12 @@ bool connected_tangent_space_builder::vertex_has_tangent_space(long vertex_index
 		if (tangent_space->tangent_space_type != _connected_tangent_space_type_none
 			&& csmemcmp(&tangent_space->vertex_tangents[triangle_vertex], global_zero_vector3d, sizeof(*global_zero_vector3d)) != 0)
 		{
-			return true;
+			result = true;
+			break;
 		}
 	}
 
-	return false;
+	return result;
 }
 
 /* The two triangles whose tangents differ most, but first of all two that cannot share a vertex. True if the vertex has to be split between them. */
@@ -864,9 +868,14 @@ char const *connected_tangent_space_builder::get_tangent_space_error_name(long t
 
 static inline bool tangent_spaces_must_be_split(connected_triangle_tangent_space const *a, connected_triangle_tangent_space const *b)
 {
-	return !a->degenerate
-		&& !b->degenerate
-		&& (a->tangent_space_type != b->tangent_space_type
+	bool result = false;
+
+	if (!a->degenerate && !b->degenerate)
+	{
+		result = a->tangent_space_type != b->tangent_space_type
 			|| a->texcoord_index != b->texcoord_index
-			|| a->mirrored != b->mirrored);
+			|| a->mirrored != b->mirrored;
+	}
+
+	return result;
 }

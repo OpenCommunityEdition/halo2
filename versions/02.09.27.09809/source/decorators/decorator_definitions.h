@@ -304,10 +304,6 @@ private:
 
 class c_decorator_set_definition
 {
-#ifdef TAG_BUILD
-	friend bool build_cache_file_add_geometry_blocks(void *scratch);
-#endif
-
 public:
 #ifdef TAG_BUILD
 	enum
@@ -419,6 +415,19 @@ public:
 	static void delete_element(tag_block *block, long element_index);
 	static bool convert_from_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements,
 		tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
+#endif
+
+#ifdef TAG_BUILD
+	/* for the cache file builder */
+	tag_block &get_cache_data_block()
+	{
+		return m_cached_data;
+	}
+
+	geometry_block_info &get_geometry_block_info()
+	{
+		return m_geometry_block_info;
+	}
 #endif
 
 private:

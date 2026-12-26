@@ -86,7 +86,7 @@ long c_editor_collision_plane_picker::hit_test(long object_index, real_point3d c
 		real t;
 
 		plane.n = *global_up3d;
-		plane.d = collision_plane->height;
+		plane.d = collision_plane->z;
 		t = vector_intersect_plane3d(&origin, &direction, &plane);
 
 		if (IN_RANGE(t, 0.0f, 1.0f))
@@ -125,7 +125,7 @@ bool c_editor_collision_plane_picker::initialize_object(long object_index, edito
 {
 	s_editor_collision_plane *collision_plane = TAG_BLOCK_GET_ELEMENT(&editor_collision_planes, object_index, s_editor_collision_plane);
 
-	collision_plane->height = collision.point.z;
+	collision_plane->z = collision.point.z;
 
 	return true;
 }
@@ -156,7 +156,7 @@ void c_editor_collision_plane_move_task::initialize(create_tool_interface *tool,
 	s_editor_collision_plane const *collision_plane = TAG_BLOCK_GET_ELEMENT(&editor_collision_planes, tool->get_focus_index(), s_editor_collision_plane);
 
 	plane.n = *global_up3d;
-	plane.d = collision_plane->height;
+	plane.d = collision_plane->z;
 	point_from_line3d(&origin, &direction, vector_intersect_plane3d(&origin, &direction, &plane), &point);
 	m_translate_task.set_axis(*global_up3d);
 	m_translate_task.set_position(point);
@@ -172,8 +172,8 @@ void c_editor_collision_plane_move_task::move_to(create_tool_interface *tool, po
 
 	for (long plane_index = selected_items.first_set_flag(); plane_index != NONE; plane_index = selected_items.next_set_flag(plane_index))
 	{
-		real *height = &TAG_BLOCK_GET_ELEMENT(&editor_collision_planes, plane_index, s_editor_collision_plane)->height;
+		real *z = &TAG_BLOCK_GET_ELEMENT(&editor_collision_planes, plane_index, s_editor_collision_plane)->z;
 
-		*height += offset;
+		*z += offset;
 	}
 }

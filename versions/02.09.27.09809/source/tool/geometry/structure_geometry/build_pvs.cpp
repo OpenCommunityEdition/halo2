@@ -121,7 +121,6 @@ static bool portal_can_be_seen_through(structure_bsp const *structure, long port
 	cluster_portal const *portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, portal_index, cluster_portal);
 	bool blocked_by_door = TEST_FLAG(portal->flags, _cluster_portal_door_bit) && closed_doors;
 	bool blocked_by_one_way;
-	bool blocked_by_no_way;
 
 	*affected_by_door_portal |= TEST_FLAG(portal->flags, _cluster_portal_door_bit);
 	blocked_by_one_way =
@@ -129,9 +128,9 @@ static bool portal_can_be_seen_through(structure_bsp const *structure, long port
 		TEST_FLAG(portal->flags, _cluster_portal_one_way_reversed_bit) && portal->cluster_indices[1] == cluster_index;
 	*affected_by_one_way_portal |= blocked_by_one_way;
 
-	blocked_by_no_way = TEST_FLAG(portal->flags, _cluster_portal_no_way_bit);
+	bool no_way = TEST_BIT(portal->flags, _cluster_portal_no_way_bit);
 
-	return !blocked_by_door && !blocked_by_one_way && !blocked_by_no_way;
+	return !blocked_by_door && !blocked_by_one_way && !no_way;
 }
 
 static void build_pvs_row(structure_bsp const *structure, short start_cluster_index, real maximum_distance, unsigned long *pvs_row, bool closed_doors, bool *affected_by_one_way_portal, bool *affected_by_door_portal, long k_cluster_count)

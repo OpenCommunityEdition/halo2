@@ -55,10 +55,10 @@ void c_editor_collision_plane_game_view_message_handler::process_post(game_view_
 				real_point3d points[4];
 				real_argb_color color;
 
-				set_real_point3d(&points[0], structure_bsp->world_bounds.x0, structure_bsp->world_bounds.y0, plane->height);
-				set_real_point3d(&points[1], structure_bsp->world_bounds.x0, structure_bsp->world_bounds.y1, plane->height);
-				set_real_point3d(&points[2], structure_bsp->world_bounds.x1, structure_bsp->world_bounds.y1, plane->height);
-				set_real_point3d(&points[3], structure_bsp->world_bounds.x1, structure_bsp->world_bounds.y0, plane->height);
+				set_real_point3d(&points[0], structure_bsp->world_bounds.x0, structure_bsp->world_bounds.y0, plane->z);
+				set_real_point3d(&points[1], structure_bsp->world_bounds.x0, structure_bsp->world_bounds.y1, plane->z);
+				set_real_point3d(&points[2], structure_bsp->world_bounds.x1, structure_bsp->world_bounds.y1, plane->z);
+				set_real_point3d(&points[3], structure_bsp->world_bounds.x1, structure_bsp->world_bounds.y0, plane->z);
 				color.alpha = 0.3f;
 
 				if (editing_planes && message.selection.get_flag(plane_index))

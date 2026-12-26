@@ -112,7 +112,9 @@ void c_structure_breakable_surfaces_shape::compute_bounds()
 
 hkShapeKey c_breakable_surface_shape::getFirstKey() const
 {
-	return getNumChildShapes() > 0 ? 0 : HK_INVALID_SHAPE_KEY;
+	match_assert(THIS_FILE, 53, getNumChildShapes()>0);
+
+	return 0;
 }
 
 int c_breakable_surface_shape::getNumChildShapes() const
@@ -163,7 +165,10 @@ void c_breakable_surface_shape::build_collision_surface_shapes()
 
 		if (key->instanced_geometry_index != NONE)
 		{
-			transform = &TAG_BLOCK_GET_ELEMENT(&((structure_bsp *)tag_get(STRUCTURE_BSP_TAG, m_structure_bsp_index))->instanced_geometry_instances, key->instanced_geometry_index, structure_instanced_geometry_instance)->world_transform;
+			structure_bsp *structure = (structure_bsp *)tag_get(STRUCTURE_BSP_TAG, m_structure_bsp_index);
+			structure_instanced_geometry_instance const *instance = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_instances, key->instanced_geometry_index, structure_instanced_geometry_instance);
+
+			transform = &instance->world_transform;
 		}
 
 		new (&m_collision_surface_shapes[shape_index]) c_collision_surface_shape(bsp, key->instanced_geometry_index == NONE, NONE, m_surface_indexes[shape_index], transform, 0);
@@ -185,12 +190,14 @@ void c_breakable_surface_shape::build_collision_surface_shapes()
 	m_center.set((bounds.x0 + bounds.x1) * 0.5f, (bounds.y0 + bounds.y1) * 0.5f, (bounds.z0 + bounds.z1) * 0.5f, 0.0f);
 	m_half_extent.set((bounds.x1 - bounds.x0) * 0.5f, (bounds.y1 - bounds.y0) * 0.5f, (bounds.z1 - bounds.z0) * 0.5f, 0.0f);
 
+	{
 	hkTransform transform;
 	hkAabb aabb;
 
 	transform.setIdentity();
 	getAabb(transform, 0.1f, aabb);
 	real_rectangle3d_from_hkAabb(&key->bounding_rectangle, &aabb);
+	}
 }
 
 hkShapeKey c_structure_breakable_surfaces_shape::getNextKey(hkShapeKey old_key) const
@@ -248,99 +255,117 @@ bool build_breakable_surface_mopps(long structure_bsp_index)
 	}
 
 	structure_bsp *structure = (structure_bsp *)tag_get(STRUCTURE_BSP_TAG, structure_bsp_index);
-	collision_bsp *bsp = TAG_BLOCK_GET_ELEMENT(&structure->collision_bsp, 0, collision_bsp);
+	tag_block *surfaces = & TAG_BLOCK_GET_ELEMENT(&structure->collision_bsp, 0, collision_bsp)->surfaces;
 	c_structure_breakable_surfaces_shape *structure_breakable_surfaces_shape = new c_structure_breakable_surfaces_shape();
+	hkArray<c_breakable_surface_shape> &breakable_surface_shapes = structure_breakable_surfaces_shape->m_breakable_surface_shapes;
 	s_structure_physics *structure_physics = &structure->structure_physics;
 
 	tag_block_resize(&structure_physics->breakable_surface_key_table, 0);
 
-	for (long surface_index = 0; surface_index < bsp->surfaces.count; surface_index++)
+
+	for (long surface_index = 0; surface_index < surfaces->count; surface_index++)
 	{
-		collision_surface *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, collision_surface);
+		collision_surface *surface = TAG_BLOCK_GET_ELEMENT(surfaces, surface_index, collision_surface);
 
 		if (TEST_BIT(surface->flags, _collision_surface_breakable_bit))
 		{
-			c_breakable_surface_shape *breakable_surface_shape = NULL;
+			hkArray<long> *surface_indexes;
+			bool found = false;
+			long key_index;
 
-			for (long key_index = 0; key_index < structure_physics->breakable_surface_key_table.count; key_index++)
+			for (key_index = 0; key_index < structure_physics->breakable_surface_key_table.count; key_index++)
 			{
 				s_strucure_physics_breakable_surface_key_value *key = TAG_BLOCK_GET_ELEMENT(&structure_physics->breakable_surface_key_table, key_index, s_strucure_physics_breakable_surface_key_value);
 
 				if (key->instanced_geometry_index == NONE && key->breakable_surface_index == surface->breakable_surface_index)
 				{
-					breakable_surface_shape = &structure_breakable_surfaces_shape->m_breakable_surface_shapes[key_index];
+					found = true;
 					break;
 				}
 			}
 
-			if (!breakable_surface_shape)
+			if (!found)
 			{
-				breakable_surface_shape = &structure_breakable_surfaces_shape->m_breakable_surface_shapes.expandOne();
+				c_breakable_surface_shape *breakable_surface_shape = &breakable_surface_shapes.expandOne();
 
-				long key_index = tag_block_add_element(&structure_physics->breakable_surface_key_table);
-				s_strucure_physics_breakable_surface_key_value *key = TAG_BLOCK_GET_ELEMENT(&structure_physics->breakable_surface_key_table, key_index, s_strucure_physics_breakable_surface_key_value);
+				long new_key_index = tag_block_add_element(&structure_physics->breakable_surface_key_table);
+				s_strucure_physics_breakable_surface_key_value *key = TAG_BLOCK_GET_ELEMENT(&structure_physics->breakable_surface_key_table, new_key_index, s_strucure_physics_breakable_surface_key_value);
 
 				key->breakable_surface_index = surface->breakable_surface_index;
 				key->instanced_geometry_index = NONE;
 				key->seed_surface_index = surface_index;
-				new (breakable_surface_shape) c_breakable_surface_shape(structure_bsp_index, key_index);
+				new (breakable_surface_shape) c_breakable_surface_shape(structure_bsp_index, new_key_index);
 				match_assert(THIS_FILE, 297, breakable_surface_shape->m_surface_indexes.getSize()==0);
+				surface_indexes = &breakable_surface_shape->m_surface_indexes;
+			}
+			else
+			{
+				surface_indexes = &breakable_surface_shapes[key_index].m_surface_indexes;
 			}
 
-			breakable_surface_shape->m_surface_indexes.pushBack(surface_index);
+			surface_indexes->expandOne() = surface_index;
 		}
 	}
 
 	for (long instance_index = 0; instance_index < structure->instanced_geometry_instances.count; instance_index++)
 	{
 		structure_instanced_geometry_instance *instance = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_instances, instance_index, structure_instanced_geometry_instance);
-		collision_bsp *instance_bsp = &TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition)->collision_bsp;
+		structure_instanced_geometry_definition *definition = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition);
 
-		for (long surface_index = 0; surface_index < instance_bsp->surfaces.count; surface_index++)
+		surfaces = &definition->collision_bsp.surfaces;
+
+		for (long surface_index = 0; surface_index < surfaces->count; surface_index++)
 		{
-			collision_surface *surface = TAG_BLOCK_GET_ELEMENT(&instance_bsp->surfaces, surface_index, collision_surface);
+			collision_surface *surface = TAG_BLOCK_GET_ELEMENT(surfaces, surface_index, collision_surface);
 
 			if (TEST_BIT(surface->flags, _collision_surface_breakable_bit))
 			{
-				c_breakable_surface_shape *breakable_surface_shape = NULL;
+				hkArray<long> *surface_indexes;
+				bool found = false;
+				long key_index;
 
-				for (long key_index = 0; key_index < structure_physics->breakable_surface_key_table.count; key_index++)
+				for (key_index = 0; key_index < structure_physics->breakable_surface_key_table.count; key_index++)
 				{
 					s_strucure_physics_breakable_surface_key_value *key = TAG_BLOCK_GET_ELEMENT(&structure_physics->breakable_surface_key_table, key_index, s_strucure_physics_breakable_surface_key_value);
 
 					if (key->instanced_geometry_index == instance_index && key->breakable_surface_index == surface->breakable_surface_index)
 					{
-						breakable_surface_shape = &structure_breakable_surfaces_shape->m_breakable_surface_shapes[key_index];
+						found = true;
 						break;
 					}
 				}
 
-				if (!breakable_surface_shape)
+				if (!found)
 				{
-					breakable_surface_shape = &structure_breakable_surfaces_shape->m_breakable_surface_shapes.expandOne();
+					c_breakable_surface_shape *breakable_surface_shape = &breakable_surface_shapes.expandOne();
 
-					long key_index = tag_block_add_element(&structure_physics->breakable_surface_key_table);
-					s_strucure_physics_breakable_surface_key_value *key = TAG_BLOCK_GET_ELEMENT(&structure_physics->breakable_surface_key_table, key_index, s_strucure_physics_breakable_surface_key_value);
+					long new_key_index = tag_block_add_element(&structure_physics->breakable_surface_key_table);
+					s_strucure_physics_breakable_surface_key_value *key = TAG_BLOCK_GET_ELEMENT(&structure_physics->breakable_surface_key_table, new_key_index, s_strucure_physics_breakable_surface_key_value);
 
 					key->breakable_surface_index = surface->breakable_surface_index;
 					key->instanced_geometry_index = (short)instance_index;
 					key->seed_surface_index = surface_index;
-					new (breakable_surface_shape) c_breakable_surface_shape(structure_bsp_index, key_index);
+					new (breakable_surface_shape) c_breakable_surface_shape(structure_bsp_index, new_key_index);
 					match_assert(THIS_FILE, 343, breakable_surface_shape->m_surface_indexes.getSize()==0);
+					surface_indexes = &breakable_surface_shape->m_surface_indexes;
+				}
+				else
+				{
+					surface_indexes = &breakable_surface_shapes[key_index].m_surface_indexes;
 				}
 
-				breakable_surface_shape->m_surface_indexes.pushBack(surface_index);
+				surface_indexes->expandOne() = surface_index;
 			}
 		}
 	}
 
-	for (long shape_index = 0; shape_index < structure_breakable_surfaces_shape->m_breakable_surface_shapes.getSize(); shape_index++)
+	for (long shape_index = 0; shape_index < breakable_surface_shapes.getSize(); shape_index++)
 	{
-		structure_breakable_surfaces_shape->m_breakable_surface_shapes[shape_index].build_collision_surface_shapes();
+		breakable_surface_shapes[shape_index].build_collision_surface_shapes();
 	}
 	structure_breakable_surfaces_shape->compute_bounds();
 
-	if (structure_breakable_surfaces_shape->m_breakable_surface_shapes.getSize() > 0)
+	if (breakable_surface_shapes.getSize() > 0)
 	{
 		hkMoppFitToleranceRequirements requirements;
 		requirements.setAbsoluteFitToleranceOfTriangles(0.0625f);

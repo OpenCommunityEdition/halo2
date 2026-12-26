@@ -21,8 +21,8 @@ intermediate_scene_geometry_munger::intermediate_scene_geometry_munger(intermedi
 	scene(scene),
 	geometry(geometry)
 {
-	instance_path_indices.clear();
-	material_indices.clear();
+	instance_path_indices.resize(0);
+	material_indices.resize(0);
 	instance_path_indices.resize_fill(this->scene->get_definition_count(), NONE);
 	material_indices.resize_fill(this->scene->materials.count + 1, NONE);
 }
@@ -277,25 +277,39 @@ void intermediate_scene_geometry_munger::compute_node_relative_orientation(long 
 	}
 }
 
+/* NONE has no element: it stays NONE */
+static inline long get_remapped_index(array_template<long> const *remapped_indices, long index)
+{
+	long result = NONE;
+
+	if (index != NONE)
+	{
+		result = remapped_indices->element(index);
+	}
+
+	return result;
+}
+
 long intermediate_scene_geometry_munger::get_instance_path_index(long definition_index)
 {
-	long path_index = definition_index == NONE ? NONE : instance_path_indices.element(definition_index);
+	long path_index = get_remapped_index(&instance_path_indices, definition_index);
 
 	if (path_index == NONE && definition_index != NONE)
 	{
 		intermediate_object_definition const *definition = scene->get_definition(definition_index);
 
-		for (path_index = 0; path_index < geometry->instance_paths.count; path_index++)
+		for (long index = 0; index < geometry->instance_paths.count; index++)
 		{
-			intermediate_instance_path const *path = geometry->instance_paths.get_element(path_index);
+			intermediate_instance_path const *path = geometry->instance_paths.get_element(index);
 
 			if (!strcmp(path->path, definition->remote_reference_path) && !strcmp(path->name, definition->remote_reference_name))
 			{
+				path_index = index;
 				break;
 			}
 		}
 
-		if (path_index >= geometry->instance_paths.count)
+		if (path_index == NONE)
 		{
 			intermediate_instance_path *path;
 
@@ -318,19 +332,20 @@ long intermediate_scene_geometry_munger::get_material_index(long material_index,
 	if (result == NONE)
 	{
 		intermediate_scene_material unspecified_material = { "unspecified", "unspecified" };
-		intermediate_scene_material const *scene_material = material_index == NONE ? &unspecified_material : scene->materials.get_element(material_index);
+		intermediate_scene_material const *scene_material = material_index != NONE ? scene->materials.get_element(material_index) : &unspecified_material;
 
-		for (result = 0; result < geometry->materials.count; result++)
+		for (long index = 0; index < geometry->materials.count; index++)
 		{
-			intermediate_material const *material = geometry->materials.get_element(result);
+			intermediate_material const *material = geometry->materials.get_element(index);
 
 			if (!strcmp(material->shader_name, scene_material->shader) && !strcmp(material->name, scene_material->name))
 			{
+				result = index;
 				break;
 			}
 		}
 
-		if (result >= geometry->materials.count)
+		if (result == NONE)
 		{
 			intermediate_material *material;
 

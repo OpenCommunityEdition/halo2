@@ -24,11 +24,12 @@ enum
 	_hs_remote_field_unknown7_bit
 };
 
-/* what a cell of a mixing board shows: a hs_remote_type or one of these, whose names are guesses */
+/* what a control of a mixing board is: a hs_remote_type or one of these, which only change the layout. The names are guesses. */
 enum
 {
-	_mixing_board_control_first = 8,
-	_mixing_board_control_last,
+	_mixing_board_control_begin_horizontal = _hs_remote_type_explanation + 1,
+	_mixing_board_control_begin_vertical,
+	_mixing_board_control_end,
 	_mixing_board_control_none
 };
 
@@ -36,13 +37,32 @@ enum
 
 class c_hs_remote_command;
 
+/* A field with its name. The names of the class and of its members are guesses. */
+class c_hs_remote_named_field : public c_hs_remote_command_field
+{
+public:
+	__forceinline c_hs_remote_named_field(char const *name, unsigned long flags) :
+		m_name(name),
+		m_flags(flags)
+	{
+	}
+
+	virtual char const *get_name()
+	{
+		return m_name;
+	}
+
+protected:
+	char const *m_name;
+	unsigned long m_flags;
+};
+
 /* A field with its value. The names of the class and of its members are guesses. */
-class c_hs_remote_value_field : public c_hs_remote_command_field
+class c_hs_remote_value_field : public c_hs_remote_named_field
 {
 public:
 	__forceinline c_hs_remote_value_field(char const *name, unsigned long flags, hs_remote_type type) :
-		m_name(name),
-		m_flags(flags),
+		c_hs_remote_named_field(name, flags),
 		m_command(NULL),
 		m_type(type),
 		m_has_data(false)
@@ -51,8 +71,7 @@ public:
 	}
 
 	__forceinline c_hs_remote_value_field(char const *name, unsigned long flags, s_hs_remote_real_bounds const &bounds) :
-		m_name(name),
-		m_flags(flags),
+		c_hs_remote_named_field(name, flags),
 		m_command(NULL),
 		m_type(_hs_remote_type_real),
 		m_has_data(true)
@@ -64,8 +83,7 @@ public:
 	}
 
 	__forceinline c_hs_remote_value_field(char const *name, unsigned long flags, s_hs_remote_long_bounds const &bounds) :
-		m_name(name),
-		m_flags(flags),
+		c_hs_remote_named_field(name, flags),
 		m_command(NULL),
 		m_type(_hs_remote_type_long),
 		m_has_data(true)
@@ -78,17 +96,12 @@ public:
 
 	virtual ~c_hs_remote_value_field();
 
-	virtual char const *get_name()
-	{
-		return m_name;
-	}
-
 	virtual void update(bool active, bool *changed);
 	virtual bool needs_connection();
 	virtual void unknown_10(bool active);
 	virtual void to_string(char *string, long string_size);
 	virtual void get_string(char *string, long string_size);
-	virtual void unknown_24();
+	virtual bool unknown_24();
 	virtual void unknown_28();
 	virtual bool set_value(bool active, hs_remote_type type, void const *value);
 	virtual void const *get_data(hs_remote_type type);
@@ -109,8 +122,6 @@ protected:
 		set_value(false, _hs_remote_type_long, &value);
 	}
 
-	char const *m_name;
-	unsigned long m_flags;
 	c_hs_remote_command *m_command;
 	hs_remote_type m_type;
 	union

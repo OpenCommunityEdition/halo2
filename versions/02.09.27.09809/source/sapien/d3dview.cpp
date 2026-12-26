@@ -336,7 +336,9 @@ bool CMdid3dView::sphere_visible(real_point3d const &center, real radius)
 
 	set_real_rectangle2d(&bounds, editor_render_camera.viewport_bounds.x0, editor_render_camera.viewport_bounds.x1, editor_render_camera.viewport_bounds.y0, editor_render_camera.viewport_bounds.y1);
 
-	return rectangle_intersects_rectangle2d(&extents, &bounds);
+	bool visible = rectangle_intersects_rectangle2d(&extents, &bounds);
+
+	return visible;
 }
 
 long CMdid3dView::cluster_index_from_point(real_point3d const &point)

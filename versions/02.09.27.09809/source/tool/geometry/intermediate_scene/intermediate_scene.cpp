@@ -497,7 +497,6 @@ void intermediate_scene::assert_valid() const
 
 			default:
 				match_vassert(THIS_FILE, 522, false, "unasserted definition type");
-				break;
 		}
 	}
 
@@ -535,7 +534,6 @@ void intermediate_scene::assert_valid() const
 
 			default:
 				match_vassert(THIS_FILE, 561, false, "unasserted instance type");
-				break;
 		}
 	}
 }

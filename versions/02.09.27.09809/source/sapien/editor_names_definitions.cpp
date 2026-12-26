@@ -104,9 +104,11 @@ bool c_script_point_sets_name_checker::names_conflict(long first_index, long sec
 CString c_script_point_sets_name_checker::get_error(long first_index, long second_index) const
 {
 	char name[32];
-	CString error;
 
 	get_name(first_index, name, sizeof(name));
+
+	CString error;
+
 	error.Format("point sets %d and %d have the same name '%s'", first_index, second_index, name);
 
 	return error;

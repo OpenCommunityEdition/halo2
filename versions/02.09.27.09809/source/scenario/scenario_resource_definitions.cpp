@@ -1262,6 +1262,7 @@ static long tag_block_find_element(tag_block *block, tag_block *source_block, lo
 
 static void scenario_resource_field_adjust_indexes(struct scenario *scenario, scenario_resource_field_definition const *resource_field, long resource_index, void *resource)
 {
+	void *source = resource;
 	tag_block *dest_block = (tag_block *)((byte *)scenario + resource_field->scenario_offset);
 
 	switch (resource_field->type)
@@ -1269,7 +1270,7 @@ static void scenario_resource_field_adjust_indexes(struct scenario *scenario, sc
 	case _scenario_resource_block_append:
 	case _scenario_resource_block_master_by_index:
 		{
-			tag_block *source_block = (tag_block *)((byte *)resource + resource_field->resource_offset);
+			tag_block *source_block = (tag_block *)((byte *)source + resource_field->resource_offset);
 			long *new_indexes;
 			long element_index;
 

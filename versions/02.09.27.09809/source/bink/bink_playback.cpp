@@ -796,6 +796,18 @@ bool debug_bink;
 
 /* ---------- public code */
 
+void bink_playback_initialize(void)
+{
+}
+
+void bink_playback_dispose(void)
+{
+}
+
+void bink_playback_prepare_for_game_state_load(long game_state_flags)
+{
+}
+
 bool bink_playback_active(void)
 {
 	return false;

@@ -304,7 +304,7 @@ bool load_large_sound_pitch_ranges(s_cache_file_sound_definition *new_definition
 
 			if (!tag_block_resize(&new_range->permutations, old_range->permutations.count))
 			{
-				return success;
+				goto done;
 			}
 
 			for (long permutation_index = 0; permutation_index < old_range->permutations.count; permutation_index++)
@@ -338,6 +338,7 @@ bool load_large_sound_pitch_ranges(s_cache_file_sound_definition *new_definition
 		tag_block_delete_all_elements(&old_definition->pitch_ranges);
 	}
 
+done:
 	return success;
 }
 

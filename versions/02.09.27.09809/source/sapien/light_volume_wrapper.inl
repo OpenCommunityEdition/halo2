@@ -46,7 +46,7 @@ enum
 
 #define LIGHT_VOLUME_WRAPPER_INL "..\\..\\source\\sapien\\light_volume_wrapper.inl"
 
-#define DEGREES_TO_RADIANS(degrees) ((degrees) * (_pi / 180.0f))
+#define DEGREES_TO_RADIANS(degrees) ((degrees) * 0.017453292f)
 #define RADIANS_TO_DEGREES(radians) ((radians) * 57.29578f)
 
 #define MINIMUM_LIGHT_WIDTH 0.015625f
@@ -54,9 +54,10 @@ enum
 #define MAXIMUM_LIGHT_HEIGHT_SCALE 16.0f
 #define MINIMUM_LIGHT_NEAR_DISTANCE 0.0078125f
 #define MINIMUM_LIGHT_FALLOFF_LENGTH 0.125f
-#define MINIMUM_LIGHT_FIELD_OF_VIEW (DEGREES_TO_RADIANS(15.0f))
+#define MINIMUM_LIGHT_FIELD_OF_VIEW (DEGREES_TO_RADIANS(1.0f))
+#define MINIMUM_ORTHOGONAL_LIGHT_FIELD_OF_VIEW (DEGREES_TO_RADIANS(15.0f))
 #define MAXIMUM_LIGHT_FIELD_OF_VIEW (DEGREES_TO_RADIANS(120.0f))
-#define MAXIMUM_LIGHT_TARGET_ANGLE (DEGREES_TO_RADIANS(60.0f))
+#define MAXIMUM_LIGHT_TARGET_ANGLE (DEGREES_TO_RADIANS(60.0))
 
 /* ---------- types */
 
@@ -491,6 +492,8 @@ public:
 
 	virtual void set_value_custom_flags(s_scenario_light *light, real const &value, boost::shared_ptr<light_volume_editing_flags> flags)
 	{
+		/* always true, so the program does not have it: only its effect on the exception frame shows, the line is inferred */
+		match_vwarn(LIGHT_VOLUME_WRAPPER_INL, 511, true, NULL);
 	}
 };
 
@@ -578,7 +581,7 @@ public:
 			height /= light->light.width;
 			light->light.height_scale = PIN(height, MINIMUM_LIGHT_HEIGHT_SCALE, MAXIMUM_LIGHT_HEIGHT_SCALE);
 			field_of_view = arctangent((projection_height / light->light.height_scale - light->light.width) * 0.5f, 1.0f) * 2.0f;
-			light->light.field_of_view = PIN(field_of_view, MINIMUM_LIGHT_FIELD_OF_VIEW, MAXIMUM_LIGHT_FIELD_OF_VIEW);
+			light->light.field_of_view = PIN(field_of_view, MINIMUM_ORTHOGONAL_LIGHT_FIELD_OF_VIEW, MAXIMUM_LIGHT_FIELD_OF_VIEW);
 		}
 		else
 		{

@@ -19,14 +19,19 @@
 enum e_animation_internal_flags
 {
 	_animation_world_relative_bit = 1,
+#ifdef TAG_BUILD
 	_animation_unused_bit, /* only while the unused animations are looked for */
+#endif
 	_animation_written_to_cache_bit = 4,
 	_animation_compression_disabled_bit,
 	_animation_old_production_checksum_bit,
 	_animation_valid_production_checksum_bit,
+#ifdef TAG_BUILD
 	k_total_animation_internal_flags
+#endif
 };
 
+#ifdef TAG_BUILD
 /* c_model_animation.production_flags */
 enum e_animation_production_flags
 {
@@ -70,6 +75,7 @@ enum e_animation_graph_flags
 	k_animation_data_reordered_bit,
 	k_total_animation_graph_flags
 };
+#endif
 
 /* s_animation_transition_state.transition_type */
 enum e_transition_types
@@ -87,9 +93,12 @@ enum e_animation_graph_inheritance_flags
 {
 	k_inherit_root_trans_scale_only = 0,
 	k_inherit_for_use_on_player,
+#ifdef TAG_BUILD
 	k_total_animation_graph_inheritance_flags
+#endif
 };
 
+#ifdef TAG_BUILD
 enum
 {
 	k_max_animation_data_size = 0x2029700,
@@ -111,6 +120,7 @@ enum
 	k_max_object_overlays_per_graph = 32,
 	k_max_animation_inheritence_levels = 8
 };
+#endif
 
 /* ---------- forward declarations */
 

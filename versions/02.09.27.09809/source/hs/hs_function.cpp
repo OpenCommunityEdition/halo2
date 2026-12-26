@@ -620,59 +620,12 @@ static hs_function_definition const function##_definition = \
 #define HS_FUNCTION_TAG_1 HS_FUNCTION_STUB_1
 #endif
 
-/* These do something only on the Xbox; elsewhere their arguments are evaluated all the same. */
+/* These do something only on the Xbox. */
 #ifdef _XBOX
-#define HS_EVALUATE_XBOX(call) call
 #define HS_FUNCTION_XBOX_0 HS_FUNCTION_0
 #else
-#define HS_EVALUATE_XBOX(call)
 #define HS_FUNCTION_XBOX_0 HS_FUNCTION_STUB_0
 #endif
-
-#define HS_FUNCTION_XBOX_3(return_type, name, function, documentation, type0, type1, type2) \
-HS_EVALUATE_##return_type(return_type, function, HS_EVALUATE_XBOX(function(HS_ARGUMENT(type0, 0), HS_ARGUMENT(type1, 1), HS_ARGUMENT(type2, 2)))) \
-static hs_function_definition const function##_definition = \
-{ \
-	return_type, \
-	#name, \
-	0, \
-	hs_macro_function_parse, \
-	function##_evaluate, \
-	documentation, \
-	NULL, \
-	3, \
-	{type0, type1, type2} \
-}
-
-#define HS_FUNCTION_XBOX_2(return_type, name, function, documentation, type0, type1) \
-HS_EVALUATE_##return_type(return_type, function, HS_EVALUATE_XBOX(function(HS_ARGUMENT(type0, 0), HS_ARGUMENT(type1, 1)))) \
-static hs_function_definition const function##_definition = \
-{ \
-	return_type, \
-	#name, \
-	0, \
-	hs_macro_function_parse, \
-	function##_evaluate, \
-	documentation, \
-	NULL, \
-	2, \
-	{type0, type1} \
-}
-
-#define HS_FUNCTION_XBOX_1(return_type, name, function, documentation, type0) \
-HS_EVALUATE_##return_type(return_type, function, HS_EVALUATE_XBOX(function(HS_ARGUMENT(type0, 0)))) \
-static hs_function_definition const function##_definition = \
-{ \
-	return_type, \
-	#name, \
-	0, \
-	hs_macro_function_parse, \
-	function##_evaluate, \
-	documentation, \
-	NULL, \
-	1, \
-	{type0} \
-}
 
 /* ---------- prototypes */
 
@@ -1002,6 +955,12 @@ static hs_function_definition const object_to_unit_definition =
 };
 
 /* ---------- public code */
+
+#ifdef TAG_BUILD
+inline void online_message_send_test(long controller_from, long controller_to, char const *message)
+{
+}
+#endif
 
 HS_FUNCTION_1(_hs_type_boolean, not, hs_not, "returns the opposite of the expression.", _hs_type_boolean);
 HS_FUNCTION_3(_hs_type_real, pin, hs_pin, "returns the first value pinned between the second two", _hs_type_real, _hs_type_real, _hs_type_real);
@@ -1799,14 +1758,10 @@ HS_FUNCTION_0(_hs_type_void, rasterizer_layers_overdraw, rasterizer_profile_laye
 HS_FUNCTION_5(_hs_type_void, test_memory_allocators, test_memory_allocators, "performs tests on different memory allocators", _hs_type_long_integer, _hs_type_short_integer, _hs_type_short_integer, _hs_type_short_integer, _hs_type_long_integer);
 HS_FUNCTION_6(_hs_type_void, test_memory_allocators, test_memory_allocators_dump_to_file, "performs tests on different memory allocators and saves the results", _hs_type_long_integer, _hs_type_short_integer, _hs_type_short_integer, _hs_type_short_integer, _hs_type_long_integer, _hs_type_string);
 HS_FUNCTION_XBOX_0(_hs_type_void, display_video_standard, test_display_video_standard, "displays the video standard the game is in");
-#ifdef _XBOX
 HS_FUNCTION_DEBUG_1(_hs_type_void, test_xcr_monkey_enable, test_xcr_monkey_enable, "enable/disable controller monkeys for all in game players", _hs_type_boolean);
-#else
-HS_FUNCTION_XBOX_1(_hs_type_void, test_xcr_monkey_enable, test_xcr_monkey_enable, "enable/disable controller monkeys for all in game players", _hs_type_boolean);
-#endif
-HS_FUNCTION_XBOX_1(_hs_type_void, test_web_map_snapshot, test_web_map_snapshot, "takes two special screenshots and saves them, along with the camera information, as <name>.tif, <name>_secondary.tif and <name>_camera.txt", _hs_type_string);
-HS_FUNCTION_XBOX_1(_hs_type_void, test_telnet_status_enable, test_telnet_status_enable, "enable/disable status events being sent to the telnet console", _hs_type_boolean);
-HS_FUNCTION_XBOX_1(_hs_type_void, test_telnet_status_interval, test_telnet_status_interval, "sets the interval that status events are sent to the telnet console.", _hs_type_long_integer);
+HS_FUNCTION_1(_hs_type_void, test_web_map_snapshot, test_web_map_snapshot, "takes two special screenshots and saves them, along with the camera information, as <name>.tif, <name>_secondary.tif and <name>_camera.txt", _hs_type_string);
+HS_FUNCTION_1(_hs_type_void, test_telnet_status_enable, test_telnet_status_enable, "enable/disable status events being sent to the telnet console", _hs_type_boolean);
+HS_FUNCTION_1(_hs_type_void, test_telnet_status_interval, test_telnet_status_interval, "sets the interval that status events are sent to the telnet console.", _hs_type_long_integer);
 HS_FUNCTION_1(_hs_type_void, webstats_disable, network_webstats_disable, "disables webstats", _hs_type_boolean);
 HS_FUNCTION_1(_hs_type_void, webstats_test_submit, network_webstats_test_submit, "submits a string to webstats upload", _hs_type_string);
 
@@ -1856,13 +1811,13 @@ HS_FUNCTION_1(_hs_type_void, bug_now, create_and_upload_bug_files, "uploads file
 HS_FUNCTION_1(_hs_type_void, bug_now_lite, create_and_upload_bug_files_no_minidump, "uploads files (w/ no minidump) for bug <name>", _hs_type_string);
 HS_FUNCTION_1(_hs_type_void, bug_now_auto, create_and_upload_bug_files_auto_name, "uploads bug files, auto named <include_minidump>", _hs_type_boolean);
 HS_FUNCTION_2(_hs_type_object_list, object_list_children, object_list_children_by_definition, "returns list of child objects by definition.", _hs_type_object, _hs_type_object_definition);
-HS_FUNCTION_XBOX_2(_hs_type_void, voice_set_outgoing_channel_count, voice_set_outgoing_channel_count, "sets the outgoing channel count <in-game> <out-of-game>", _hs_type_long_integer, _hs_type_long_integer);
-HS_FUNCTION_XBOX_1(_hs_type_void, voice_set_voice_repeater_peer_index, voice_set_voice_repeater_peer_index, "sets the repeater peer index", _hs_type_long_integer);
-HS_FUNCTION_XBOX_2(_hs_type_void, voice_debug_spatalization, voice_debug_spatalization, "debug voice spatalization", _hs_type_long_integer, _hs_type_long_integer);
-HS_FUNCTION_XBOX_1(_hs_type_void, voice_set_volume_range, voice_set_volume_range, "sets the proximity volume range", _hs_type_long_integer);
-HS_FUNCTION_XBOX_1(_hs_type_void, voice_set_volume_base, voice_set_volume_base, "sets the proximity volume base", _hs_type_long_integer);
-HS_FUNCTION_XBOX_1(_hs_type_void, voice_set_proximity_linear, voice_set_proximity_linear, "sets the proximity spatalization", _hs_type_boolean);
-HS_FUNCTION_XBOX_3(_hs_type_void, voice_set_mute, voice_set_mute, "mute a player", _hs_type_long_integer, _hs_type_long_integer, _hs_type_boolean);
+HS_FUNCTION_2(_hs_type_void, voice_set_outgoing_channel_count, voice_set_outgoing_channel_count, "sets the outgoing channel count <in-game> <out-of-game>", _hs_type_long_integer, _hs_type_long_integer);
+HS_FUNCTION_1(_hs_type_void, voice_set_voice_repeater_peer_index, voice_set_voice_repeater_peer_index, "sets the repeater peer index", _hs_type_long_integer);
+HS_FUNCTION_2(_hs_type_void, voice_debug_spatalization, voice_debug_spatalization, "debug voice spatalization", _hs_type_long_integer, _hs_type_long_integer);
+HS_FUNCTION_1(_hs_type_void, voice_set_volume_range, voice_set_volume_range, "sets the proximity volume range", _hs_type_long_integer);
+HS_FUNCTION_1(_hs_type_void, voice_set_volume_base, voice_set_volume_base, "sets the proximity volume base", _hs_type_long_integer);
+HS_FUNCTION_1(_hs_type_void, voice_set_proximity_linear, voice_set_proximity_linear, "sets the proximity spatalization", _hs_type_boolean);
+HS_FUNCTION_3(_hs_type_void, voice_set_mute, voice_set_mute, "mute a player", _hs_type_long_integer, _hs_type_long_integer, _hs_type_boolean);
 HS_FUNCTION_2(_hs_type_void, net_leaderboard_clear, network_test_leaderboard_clear, "<hopper> <user index> clears the stats for the given hopper and user", _hs_type_long_integer, _hs_type_long_integer);
 HS_FUNCTION_4(_hs_type_void, net_leaderboard_set, network_test_leaderboard_set, "<hopper index> <user index> <stat index> <value> sets the stat for the given leaderboard and user", _hs_type_long_integer, _hs_type_long_integer, _hs_type_long_integer, _hs_type_long_integer);
 HS_FUNCTION_TAG_0(_hs_type_void, dump_loaded_tags, dump_loaded_tags, "dump a list of open tags to <map_name>_tags.txt");
@@ -1928,10 +1883,10 @@ HS_FUNCTION_0(_hs_type_void, game_save_cinematic_skip, game_save_cinematic_skip,
 HS_FUNCTION_0(_hs_type_void, cinematic_outro_start, cinematic_outro_start, "flag this cutscene as an outro cutscene");
 HS_FUNCTION_1(_hs_type_void, cinematic_enable_ambience_details, scripting_game_sound_enable_ambience_details, "enable/disable ambience details in cinematics", _hs_type_boolean);
 HS_FUNCTION_1(_hs_type_void, set_rasterizer_gamma, rasterizer_cinematics_set_gamma_power, "power", _hs_type_real);
-HS_FUNCTION_XBOX_2(_hs_type_void, predict_model_section, hs_predict_model_section, "predict a geometry block.", _hs_type_render_model_definition, _hs_type_long_integer);
-HS_FUNCTION_XBOX_3(_hs_type_void, predict_structure_section, hs_predict_structure_section, "predict a geometry block.", _hs_type_structure_bsp, _hs_type_long_integer, _hs_type_boolean);
-HS_FUNCTION_XBOX_2(_hs_type_void, predict_lightmap_bucket, hs_predict_lightmap_bucket, "predict a geometry block.", _hs_type_structure_bsp, _hs_type_long_integer);
-HS_FUNCTION_XBOX_2(_hs_type_void, predict_bitmap, hs_predict_bitmap, "predict a bitmap.", _hs_type_bitmap, _hs_type_long_integer);
+HS_FUNCTION_2(_hs_type_void, predict_model_section, hs_predict_model_section, "predict a geometry block.", _hs_type_render_model_definition, _hs_type_long_integer);
+HS_FUNCTION_3(_hs_type_void, predict_structure_section, hs_predict_structure_section, "predict a geometry block.", _hs_type_structure_bsp, _hs_type_long_integer, _hs_type_boolean);
+HS_FUNCTION_2(_hs_type_void, predict_lightmap_bucket, hs_predict_lightmap_bucket, "predict a geometry block.", _hs_type_structure_bsp, _hs_type_long_integer);
+HS_FUNCTION_2(_hs_type_void, predict_bitmap, hs_predict_bitmap, "predict a bitmap.", _hs_type_bitmap, _hs_type_long_integer);
 HS_FUNCTION_0(_hs_type_long_integer, get_prediction_offset, hs_get_prediction_ticks_ahead, "how many frames to predict ahead.");
 HS_FUNCTION_1(_hs_type_void, rasterizer_bloom_override, rasterizer_bloom_override_enabled, "enable", _hs_type_boolean);
 HS_FUNCTION_1(_hs_type_void, rasterizer_bloom_override_reset, rasterizer_bloom_override_reset, "reset", _hs_type_boolean);
@@ -1954,7 +1909,11 @@ HS_FUNCTION_0(_hs_type_void, cinematic_lightmap_shadow_disable, hs_disable_cinem
 HS_FUNCTION_0(_hs_type_void, cinematic_lightmap_shadow_enable, hs_enable_cinematic_lightmap_shadow, "turn on lightmap shadow in cinematics");
 HS_FUNCTION_2(_hs_type_void, predict_animation, precache_animation_by_name, "begin loading an animation for the graph provided", _hs_type_animation_graph, _hs_type_string_id);
 HS_FUNCTION_0(_hs_type_void, clan_data_cache_flush, clan_data_cache_flush, "flush clan data cache and stuff");
+#ifdef TAG_BUILD
+HS_FUNCTION_3(_hs_type_void, online_message_send, online_message_send_test, "send a message from <controller_from> to <controller_to>", _hs_type_long_integer, _hs_type_long_integer, _hs_type_string);
+#else
 HS_FUNCTION_STUB_3(_hs_type_void, online_message_send, online_message_send_test, "send a message from <controller_from> to <controller_to>", _hs_type_long_integer, _hs_type_long_integer, _hs_type_string);
+#endif
 
 hs_function_definition const *hs_function_table[] =
 {

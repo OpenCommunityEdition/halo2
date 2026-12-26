@@ -246,11 +246,13 @@ void shell_idle(void)
 			{
 				if (message.message == _message_extra_button_up)
 				{
-					if (HIWORD(message.wParam) == _extra_button_back)
+					long button = HIWORD(message.wParam);
+
+					if (button == _extra_button_back)
 					{
 						global_editor_facade->navigate_back();
 					}
-					else if (HIWORD(message.wParam) == _extra_button_forward)
+					else if (button == _extra_button_forward)
 					{
 						global_editor_facade->navigate_forward();
 					}

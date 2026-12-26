@@ -2,6 +2,7 @@
 
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
+#include "tag_files/tag_groups.h"
 #include "tool/skeletons/intermediate_skeleton.h"
 
 #include <stdio.h>
@@ -143,6 +144,9 @@ void intermediate_skeleton_node::name_unify()
 	{
 		csstrnzcpy(postfix, postfix_string, sizeof(postfix));
 	}
+
+	original_name[MAXIMUM_INTERMEDIATE_SKELETON_NODE_NAME_LENGTH - 1] = '\0';
+	string_id_convert_string(original_name);
 }
 
 unsigned long intermediate_skeleton::get_checksum()
@@ -498,8 +502,6 @@ bool intermediate_skeleton::update_child_sibling_indices_from_parent_index()
 
 bool intermediate_skeleton::process_sorted_order()
 {
-	unsigned long node_index;
-
 	if (!created)
 	{
 		error(_error_silent, "### ERROR intermediate_skeleton not created yet!\n");
@@ -512,9 +514,10 @@ bool intermediate_skeleton::process_sorted_order()
 
 	/* breadth first, the children of a node by name */
 	array_template<long> node_queue;
+	unsigned long node_index = 0;
 
 	node_queue.new_element() = root_node_index;
-	for (node_index = 0; node_index < nodes.size(); node_index++)
+	for (; node_index < nodes.size(); node_index++)
 	{
 		match_vassert(THIS_FILE, 502, node_queue.size()>node_index, "INVALID NODE STRUCTURE");
 
@@ -542,7 +545,7 @@ bool intermediate_skeleton::process_sorted_order()
 	array_template<intermediate_skeleton_node> sorted_nodes;
 
 	sorted_nodes.resize(nodes.size());
-	for (node_index = 0; node_index < nodes.size(); node_index++)
+	for (unsigned long node_index = 0; node_index < nodes.size(); node_index++)
 	{
 		intermediate_skeleton_node const *original_node = &nodes.element(sorted_to_original_indices[node_index]);
 		intermediate_skeleton_node *sorted_node = &sorted_nodes.element(node_index);

@@ -10,10 +10,12 @@
 
 /* ---------- constants */
 
+#ifdef TAG_BUILD
 enum
 {
 	MAXIMUM_CONTRAIL_POINT_STATES_PER_CONTRAIL = 16
 };
+#endif
 
 /* contrail_definition.scale_flags */
 enum

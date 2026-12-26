@@ -193,9 +193,12 @@ void c_function_dialog::DoDataExchange(CDataExchange* data_exchange)
 			}
 		}
 
-		unsigned char function_type = m_function->get_function_type();
+		long function_type = m_function->get_function_type();
 
-		if (function_type >= c_function_definition::_function_type_transition && function_type <= c_function_definition::_function_type_periodic)
+		switch (function_type)
+		{
+		case c_function_definition::_function_type_transition:
+		case c_function_definition::_function_type_periodic:
 		{
 			long graph_count = m_function->get_graph_count();
 
@@ -246,7 +249,8 @@ void c_function_dialog::DoDataExchange(CDataExchange* data_exchange)
 				}
 			}
 		}
-		else if (function_type == c_function_definition::_function_type_exponent)
+			break;
+		case c_function_definition::_function_type_exponent:
 		{
 			long graph_count = m_function->get_graph_count();
 
@@ -276,6 +280,8 @@ void c_function_dialog::DoDataExchange(CDataExchange* data_exchange)
 					m_function->set_exponent(graph_index, exponent);
 				}
 			}
+		}
+			break;
 		}
 
 		if (data_exchange->m_bSaveAndValidate)
@@ -322,14 +328,14 @@ void c_function_dialog::DoDataExchange(CDataExchange* data_exchange)
 					long value_index = value_box->GetCurSel();
 					CString text;
 
-					if (value_index == CB_ERR)
-					{
-						value_box->GetWindowText(text);
-					}
-					else
+					if (value_index != CB_ERR)
 					{
 						m_parameter_definitions[parameter].format_element(m_tag_index, value_index, text.GetBuffer(256), 256);
 						text.ReleaseBuffer();
+					}
+					else
+					{
+						value_box->GetWindowText(text);
 					}
 
 					if (data_exchange->m_bSaveAndValidate)
@@ -735,6 +741,11 @@ void c_function_dialog::reset_function_context_controls()
 
 		switch (function_type)
 		{
+		case c_function_definition::_function_type_constant:
+			k_constant_id_list.show(this);
+			k_control_point_id_list.hide(this);
+			k_clamp_id_list.hide(this);
+			break;
 		case c_function_definition::_function_type_identity:
 		case c_function_definition::_function_type_transition:
 		case c_function_definition::_function_type_periodic:
@@ -742,11 +753,6 @@ void c_function_dialog::reset_function_context_controls()
 			k_constant_id_list.hide(this);
 			k_control_point_id_list.hide(this);
 			k_clamp_id_list.show(this);
-			break;
-		case c_function_definition::_function_type_constant:
-			k_constant_id_list.show(this);
-			k_control_point_id_list.hide(this);
-			k_clamp_id_list.hide(this);
 			break;
 		default:
 			k_constant_id_list.hide(this);
@@ -793,18 +799,20 @@ void c_function_dialog::reset_layout_rects()
 {
 	if (m_function)
 	{
-		unsigned char function_type = m_function->get_function_type();
+		long function_type = m_function->get_function_type();
 
-		if ((function_type >= c_function_definition::_function_type_transition && function_type <= c_function_definition::_function_type_periodic) ||
-			function_type == c_function_definition::_function_type_exponent)
+		switch (function_type)
 		{
+		case c_function_definition::_function_type_transition:
+		case c_function_definition::_function_type_periodic:
+		case c_function_definition::_function_type_exponent:
 			m_graph_frame_rect = m_small_graph_frame_rect;
 			m_graph_rect = m_small_graph_rect;
-		}
-		else
-		{
+			break;
+		default:
 			m_graph_frame_rect = m_large_graph_frame_rect;
 			m_graph_rect = m_large_graph_rect;
+			break;
 		}
 
 		m_colors_rect.top = m_graph_frame_rect.top;
@@ -914,13 +922,16 @@ void c_function_dialog::reset_value_spinners()
 
 		if (buddy)
 		{
-			m_value_spinners[spinner_index].ShowWindow(buddy->IsWindowVisible() ? SW_SHOW : SW_HIDE);
+			bool visible = TEST_FLAG(buddy->GetStyle(), 28);
+
+			m_value_spinners[spinner_index].ShowWindow(visible ? SW_SHOW : SW_HIDE);
 
 			CString text;
 			char* end;
 
 			buddy->GetWindowText(text);
 			m_value_spinners[spinner_index].SetPos32(real_to_long_round(strtod(text, &end) * 100.0));
+			__asm fwait
 		}
 	}
 }
@@ -1391,8 +1402,12 @@ void c_function_dialog::update_function_graph()
 			}
 		}
 
-		if (m_function->get_function_type() == c_function_definition::_function_type_spline ||
-			m_function->get_function_type() == c_function_definition::_function_type_spline2)
+		long function_type = m_function->get_function_type();
+
+		switch (function_type)
+		{
+		case c_function_definition::_function_type_spline:
+		case c_function_definition::_function_type_spline2:
 		{
 			long graph_count = m_function->get_graph_count();
 			long first_graph_index = m_point_selected ? m_selected_point.graph_index + 1 : 0;
@@ -1421,6 +1436,8 @@ void c_function_dialog::update_function_graph()
 					m_graph_dc->SelectObject(old_pen);
 				}
 			}
+		}
+			break;
 		}
 
 		{
@@ -1475,9 +1492,7 @@ void c_function_dialog::update_function_graph()
 
 						m_graph_dc->FillSolidRect(x - 3, y - 3, 7, 7, RGB(0xff, 0xff, 0xff));
 
-						unsigned char component = intensity * 255.0f;
-
-						m_graph_dc->FillSolidRect(x - 2, y - 2, 5, 5, graph_index == 0 ? RGB(0, component, 0) : RGB(component, 0, 0));
+						m_graph_dc->FillSolidRect(x - 2, y - 2, 5, 5, graph_index == 0 ? RGB(0, intensity * 255.0f, 0) : RGB(intensity * 255.0f, 0, 0));
 					}
 				}
 			}

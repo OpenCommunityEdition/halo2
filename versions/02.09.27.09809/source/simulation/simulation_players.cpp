@@ -3,6 +3,7 @@
 #include "cseries/cseries.h"
 #include "game/aim_assist.h"
 #include "game/game.h"
+#include "game/game_engine.h"
 #include "game/game_options.h"
 #include "game/game_time.h"
 #include "game/player_control.h"

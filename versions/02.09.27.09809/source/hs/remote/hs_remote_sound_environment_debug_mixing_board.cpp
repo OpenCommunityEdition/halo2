@@ -6,6 +6,8 @@
 #include "memory/array.h"
 #include "networking/tools/remote_command.h"
 
+#include <algorithm>
+
 /* ---------- constants */
 
 #define THIS_FILE "\\halo2\\source\\hs\\remote\\hs_remote_sound_environment_debug_mixing_board.cpp"
@@ -19,13 +21,13 @@ enum
 
 struct s_sound_environment_parameter_bounds : public s_hs_remote_real_bounds
 {
-	s_sound_environment_parameter_bounds(real _initial_value, real _lower, real _upper, long _step_count, long _page_size)
+	s_sound_environment_parameter_bounds(real initial_value, real lower, real upper, long step_count, long page_size)
 	{
-		initial_value = _initial_value;
-		lower = _lower;
-		upper = _upper;
-		step_count = _step_count;
-		page_size = _page_size;
+		this->initial_value = initial_value;
+		this->lower = lower;
+		this->upper = upper;
+		this->step_count = step_count;
+		this->page_size = page_size;
 	}
 };
 
@@ -71,6 +73,8 @@ private:
 
 c_hs_remote_mixing_board *hs_remote_sound_environment_debug_mixing_board_new();
 
+static void delete_field(c_hs_remote_command_field *field);
+
 /* ---------- public code */
 
 long c_sound_environment_debug_mixing_board::get_control_count()
@@ -80,16 +84,14 @@ long c_sound_environment_debug_mixing_board::get_control_count()
 
 long c_sound_environment_debug_mixing_board::get_control_type(long control_index)
 {
-	long field_index = control_index - 2;
-
-	if (field_index == PIN(field_index, 0, m_fields.count - 1))
+	if (IN_RANGE(control_index - 2, 0, m_fields.count - 1))
 	{
 		return _hs_remote_type_real;
 	}
 
 	if (control_index == 0)
 	{
-		return _mixing_board_control_first;
+		return _mixing_board_control_begin_vertical;
 	}
 
 	if (control_index == 1)
@@ -97,7 +99,7 @@ long c_sound_environment_debug_mixing_board::get_control_type(long control_index
 		return _hs_remote_type_bool;
 	}
 
-	return control_index == m_fields.count ? _mixing_board_control_last : _mixing_board_control_none;
+	return control_index == m_fields.count ? _mixing_board_control_end : _mixing_board_control_none;
 }
 
 c_hs_remote_command_field *c_sound_environment_debug_mixing_board::get_control_field(long control_index)
@@ -110,11 +112,9 @@ c_hs_remote_command_field *c_sound_environment_debug_mixing_board::get_control_f
 	}
 	else
 	{
-		long field_index = control_index - 2;
-
-		if (field_index == PIN(field_index, 0, m_fields.count - 1))
+		if (IN_RANGE(control_index - 2, 0, m_fields.count - 1))
 		{
-			field = m_fields.element(field_index);
+			field = m_fields.element(control_index - 2);
 		}
 	}
 
@@ -165,13 +165,7 @@ c_sound_environment_debug_mixing_board::c_sound_environment_debug_mixing_board()
 /* deletes the fields */
 c_sound_environment_debug_mixing_board::~c_sound_environment_debug_mixing_board()
 {
-	c_hs_remote_command_field **end = m_fields.end();
-
-	for (c_hs_remote_command_field **field = m_fields.begin(); field != end; field++)
-	{
-		delete *field;
-	}
-
+	std::for_each(m_fields.begin(), m_fields.end(), delete_field);
 	m_fields.clear();
 }
 
@@ -180,3 +174,9 @@ c_hs_remote_mixing_board *hs_remote_sound_environment_debug_mixing_board_new()
 	return match_new(THIS_FILE, 160, c_sound_environment_debug_mixing_board);
 }
 
+/* ---------- private code */
+
+static void delete_field(c_hs_remote_command_field *field)
+{
+	delete field;
+}

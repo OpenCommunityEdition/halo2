@@ -796,7 +796,7 @@ bitmap_data *bitmap_group_get_bitmap_from_sequence(long bitmap_group_index, shor
 
 #ifdef TAG_BUILD
 
-short bitmap_group_add_bitmap(struct bitmap_group *group, short width, short height, short depth, short type, long format, short mipmap_count)
+short bitmap_group_add_bitmap(struct bitmap_group *group, short width, short height, short depth, long type, long format, short mipmap_count)
 {
 	return bitmap_group_add_bitmap_internal(group, width, height, depth, type, format, mipmap_count, true);
 }
@@ -1122,9 +1122,10 @@ static short bitmap_group_add_bitmap_internal(struct bitmap_group *group, short 
 			else
 			{
 				long bitmap_count = group->bitmaps.count;
+				tag_block *bitmaps = &group->bitmaps;
 				long pixel_data_size = bitmap_get_pixel_data_size(&fake_bitmap);
 
-				if (tag_block_resize(&group->bitmaps, group->bitmaps.count + 1)
+				if (tag_block_resize(bitmaps, bitmaps->count + 1)
 					&& (!allocate_pixels || tag_data_resize(&group->pixel_data, group->pixel_data.size + pixel_data_size)))
 				{
 					bitmap_data *new_bitmap;
@@ -1133,9 +1134,9 @@ static short bitmap_group_add_bitmap_internal(struct bitmap_group *group, short 
 					{
 						bitmap_data *previous_bitmap = NULL;
 
-						for (short bitmap_index = 0; bitmap_index < group->bitmaps.count; bitmap_index++)
+						for (short bitmap_index = 0; bitmap_index < bitmaps->count; bitmap_index++)
 						{
-							bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, bitmap_index, bitmap_data);
+							bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(bitmaps, bitmap_index, bitmap_data);
 
 							if (bitmap->base_address)
 							{
@@ -1165,7 +1166,7 @@ static short bitmap_group_add_bitmap_internal(struct bitmap_group *group, short 
 					}
 
 					new_bitmap_index = (short)bitmap_count;
-					new_bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, new_bitmap_index, bitmap_data);
+					new_bitmap = TAG_BLOCK_GET_ELEMENT(bitmaps, new_bitmap_index, bitmap_data);
 
 					match_assert(THIS_FILE, 1389, new_bitmap);
 
@@ -1186,7 +1187,7 @@ static short bitmap_group_add_bitmap_internal(struct bitmap_group *group, short 
 				else
 				{
 					error(_error_silent, "### ERROR failed to add bitmap to group (tag resize failed)");
-					tag_block_resize(&group->bitmaps, bitmap_count);
+					tag_block_resize(bitmaps, bitmap_count);
 				}
 			}
 		}

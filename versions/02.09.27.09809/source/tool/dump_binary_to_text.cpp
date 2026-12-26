@@ -18,31 +18,32 @@
 
 /* ---------- prototypes */
 
-static void write_binary_as_text(byte const *data, unsigned long size, char const *path);
-static void write_compressed_binary_as_text(void *data, unsigned long size, char const *header, char const *name, char const *path);
+void write_binary_as_text(byte const *data, unsigned long size, char const *path);
+void write_compressed_binary_as_text(void *data, unsigned long size, char const *header, char const *name, char const *path);
 
 /* ---------- code */
 
-static void write_binary_as_text(byte const *data, unsigned long size, char const *path)
+void write_binary_as_text(byte const *data, unsigned long size, char const *path)
 {
 	FILE *file = fopen(path, "w");
 
 	if (file)
 	{
-		for (unsigned long index = 0; index < size; index++)
+		fprintf(file, "{");
+		for (unsigned long index = 0; index < size;)
 		{
 			if (index % 8 == 0)
 			{
 				fprintf(file, "\n\t/*%08x*/", index);
 			}
-			fprintf(file, "0x%x, ", data[index]);
+			fprintf(file, "0x%x, ", data[index++]);
 		}
 		fprintf(file, "\n};\n");
 		fclose(file);
 	}
 }
 
-static void write_compressed_binary_as_text(void *data, unsigned long size, char const *header, char const *name, char const *path)
+void write_compressed_binary_as_text(void *data, unsigned long size, char const *header, char const *name, char const *path)
 {
 	byte *compressed_data = (byte *)match_malloc(THIS_FILE, 45, size);
 
@@ -97,10 +98,9 @@ void dump_binary(char **arguments)
 void dump_tiff_to_header(char **arguments)
 {
 	long level_count = atoi(arguments[0]);
-	char const *tiff_path = arguments[1];
 	char const *name = arguments[2];
 	char const *path = arguments[3];
-	TIFF *tiff = TIFFOpen(tiff_path, "r");
+	TIFF *tiff = TIFFOpen(arguments[1], "r");
 
 	if (tiff)
 	{
@@ -120,7 +120,6 @@ void dump_tiff_to_header(char **arguments)
 					if (levels)
 					{
 						long pixel_count = width * height;
-						c_static_string<256> header;
 
 						for (long pixel_index = 0; pixel_index < pixel_count; pixel_index++)
 						{
@@ -132,6 +131,8 @@ void dump_tiff_to_header(char **arguments)
 							level = real_rgb_color_brightness(&color) * level_count;
 							levels[pixel_index] = (byte)PIN(level, 0.0f, 15.0f);
 						}
+						c_static_string<256> header;
+
 						header.print(
 							"const dword %s_width= %d;\nconst dword %s_height= %d;\nconst dword %s_dequantization_factor= %d;\n",
 							name, width, name, height, name, 255 / level_count);

@@ -37,9 +37,9 @@ public:
 		m_location_index = location_index;
 	}
 
-	long get_shader_index(void) const
+	bool is_valid(void) const
 	{
-		return m_shader.index;
+		return m_location_index != NONE && m_shader.index != NONE;
 	}
 #endif
 

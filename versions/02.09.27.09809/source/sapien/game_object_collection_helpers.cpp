@@ -337,14 +337,15 @@ public:
 
 		if (object_type != NONE)
 		{
-			long element_size = block->get_definition()->current_field_set->element_size;
-			long element_index = (static_cast<char const *>(element) - static_cast<char const *>(block->get_element(0))) / element_size;
+			long element_size = object_type_definition_get(object_type)->placement_tag_block_definition->current_field_set->element_size;
+			long element_index = pointer_difference(block->get_element(0), element) / element_size;
 
 			object_index = editor_get_object_index(object_type, element_index);
 		}
 
 		return object_index;
 	}
+
 
 	virtual bool get_position(tag_block_interface *block, void const *element, real_point3d *position) const
 	{
@@ -423,7 +424,9 @@ public:
 		{
 			t_hint const *hint = static_cast<t_hint const *>(hints->get_element(hint_index));
 
-			ai_point_get_position(&hint->point0, position);
+			ai_point3d const *point = &hint->point0;
+
+			ai_point_get_position(point, position);
 
 			return true;
 		}
@@ -455,13 +458,18 @@ public:
 
 	virtual bool is_valid(tag_block_interface *block, void const *element, game_view_interface *game_view) const
 	{
-		return block->get_block_index(get_element_index(block, element), &t_definition) != NONE;
+		long element_index = get_element_index(block, element);
+
+		return block->get_block_index(element_index, &t_definition) != NONE;
 	}
 
 private:
 	long get_element_index(tag_block_interface *block, void const *element) const
 	{
-		return (static_cast<char const *>(element) - static_cast<char const *>(block->get_element(0))) / block->get_definition()->current_field_set->element_size;
+		void const *first_element = block->get_element(0);
+		long element_size = block->get_definition()->current_field_set->element_size;
+
+		return (static_cast<char const *>(element) - static_cast<char const *>(first_element)) / element_size;
 	}
 };
 
@@ -472,7 +480,11 @@ template<> bool c_ai_hint_reference<user_hint_well, user_hint_well_block>::get_p
 
 	if (has_points)
 	{
-		ai_point_get_position(&TAG_BLOCK_GET_ELEMENT(&hint->points, 0, user_hint_well_point)->position, position);
+		user_hint_well_point const *point = TAG_BLOCK_GET_ELEMENT(&hint->points, 0, user_hint_well_point);
+
+		ai_point3d const *position0 = &point->position;
+
+		ai_point_get_position(position0, position);
 	}
 
 	return has_points;
@@ -622,11 +634,11 @@ bool s_game_object_is_valid_helper<firing_position_definition>::is_position_vali
 
 	if (zones && zone)
 	{
-		firing_position_definition const *firing_positions = static_cast<firing_position_definition const *>(block->get_element(0));
-		zone_definition const *zone_element = static_cast<zone_definition const *>(zone->get_element(0));
-		zone_definition const *first_zone = static_cast<zone_definition const *>(zones->get_element(0));
+		char const *firing_positions = static_cast<char const *>(block->get_element(0));
+		char const *zone_element = static_cast<char const *>(zone->get_element(0));
+		char const *first_zone = static_cast<char const *>(zones->get_element(0));
 
-		valid = verify_firing_position((short)(zone_element - first_zone), (short)(element - firing_positions), false);
+		valid = verify_firing_position((zone_element - first_zone) / sizeof(zone_definition), ((char const *)element - firing_positions) / sizeof(firing_position_definition), false);
 	}
 
 	return valid && global_structure_bsp_index_get() != NONE && scenario_leaf_index_from_point(&position) != NONE;
@@ -690,7 +702,7 @@ void converter<real, game_object_orientation>::set_t_from_u(game_object_orientat
 	*facing = angles.yaw;
 }
 
-static void trigger_volume_get_matrix(scenario_trigger_volume const *volume, real_matrix4x3 *matrix)
+void trigger_volume_get_matrix(scenario_trigger_volume const *volume, real_matrix4x3 *matrix)
 {
 	*matrix = *global_identity4x3;
 

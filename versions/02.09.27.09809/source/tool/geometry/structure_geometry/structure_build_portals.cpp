@@ -616,17 +616,13 @@ bool structure_builder::collect_portal_fragments()
 						{
 							flags = FLAG(_cluster_portal_ai_deafening_bit);
 						}
-						else if (TEST_FLAG(material->flags, _connected_material_portal_one_way_bit) && PORTAL_PLANE_DESIGNATOR_REVERSED(portal->bsp_plane_designator))
+						else if (TEST_FLAG(material->flags, _connected_material_portal_one_way_bit) == true && PORTAL_PLANE_DESIGNATOR_REVERSED(portal->bsp_plane_designator))
 						{
 							flags = FLAG(_cluster_portal_one_way_reversed_bit);
 						}
-						else if (TEST_FLAG(material->flags, _connected_material_portal_one_way_reversed_bit))
-						{
-							flags = FLAG(_cluster_portal_blocks_sound_bit);
-						}
 						else
 						{
-							flags = 0;
+							flags = TEST_FLAG(material->flags, _connected_material_portal_one_way_reversed_bit) * FLAG(_cluster_portal_blocks_sound_bit);
 						}
 
 						portal->flags = flags;

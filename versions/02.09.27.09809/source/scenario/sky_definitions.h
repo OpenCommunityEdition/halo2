@@ -12,7 +12,9 @@
 
 enum e_sky_flags
 {
+#ifdef TAG_BUILD
 	_sky_fixed_in_worldspace_bit = 0,
+#endif
 
 	/* a cluster that only sees the sky does not get its fog */
 	_sky_no_fog_when_only_visible_bit = 4,
@@ -55,11 +57,13 @@ struct s_sky_light
 	tag_block radiosity;
 };
 
+#ifdef TAG_BUILD
 struct s_sky_cubemap
 {
 	tag_reference bitmap;
 	real power_scale;
 };
+#endif
 
 struct s_sky_definition
 {
@@ -106,6 +110,7 @@ struct s_sky_shader_function
 	char global_function_name[32];
 };
 
+#ifdef TAG_BUILD
 struct s_sky_animation
 {
 	short animation_index;
@@ -113,5 +118,6 @@ struct s_sky_animation
 	real period;
 	byte unused[28];
 };
+#endif
 
 #endif // __SKY_DEFINITIONS_H__

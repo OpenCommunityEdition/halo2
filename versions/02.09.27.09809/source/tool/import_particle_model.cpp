@@ -31,6 +31,10 @@ class c_particle_model_importer
 public:
 	c_particle_model_importer(char const *jmi_path);
 
+	~c_particle_model_importer()
+	{
+	}
+
 	bool import_model(char const *directory, char const *name, char const *object_directory);
 
 	long get_tag_index(void) const
@@ -48,7 +52,7 @@ private:
 
 /* ---------- prototypes */
 
-static void import_particle_model_from_jmi(char const *jmi_path);
+void import_particle_model_from_jmi(char const *jmi_path);
 static bool import_particle_model_object(char const *directory, char const *name, char const *object_directory);
 
 /* ---------- globals */
@@ -62,7 +66,7 @@ void import_particle_model(char **arguments)
 	import_particle_model_from_jmi(arguments[0]);
 }
 
-static void import_particle_model_from_jmi(char const *jmi_path)
+void import_particle_model_from_jmi(char const *jmi_path)
 {
 	c_particle_model_definition *definition;
 
@@ -129,35 +133,35 @@ bool c_particle_model_importer::import_model(char const *directory, char const *
 		c_particle_model &model = definition->get_model(model_index);
 		long first_vertex_index = definition->get_vertex_count();
 		array_template<s_particle_model_vertex> vertices;
-		array_template<word> indices;
 		long vertex_index;
-		unsigned long triangle_index;
+		long triangle_index;
 
 		vertices.resize_fill(m_geometry->vertices.count, 0);
 		for (vertex_index = 0; vertex_index < vertices.count; vertex_index++)
 		{
-			s_particle_model_vertex &vertex = vertices[vertex_index];
-			connected_vertex const &source_vertex = m_geometry->vertices[vertex_index];
+			s_particle_model_vertex &vertex = vertices.element(vertex_index);
+			connected_vertex const &source_vertex = m_geometry->vertices.element(vertex_index);
 
-			vertex.position = m_geometry->points[source_vertex.point_index].position;
+			vertex.position = m_geometry->points.element(source_vertex.point_index).position;
 			vertex.texcoord = source_vertex.texcoords[0];
 			vertex.normal = source_vertex.normal;
 			vertex.tangent = source_vertex.tangent_spaces[0].tangent;
 			vertex.binormal = source_vertex.tangent_spaces[0].binormal;
 		}
-		definition->add_vertices(&vertices[0], vertices.count);
+		definition->add_vertices(vertices.get_element(0), vertices.size());
 
+		array_template<word> indices;
 		indices.resize_fill(k_vertices_per_triangle_count * m_geometry->triangles.count, 0);
-		for (triangle_index = 0; triangle_index < (unsigned long)m_geometry->triangles.count; triangle_index++)
+		for (triangle_index = 0; triangle_index < m_geometry->triangles.size(); triangle_index++)
 		{
-			connected_triangle triangle = m_geometry->triangles[triangle_index];
+			connected_triangle triangle = m_geometry->triangles.element(triangle_index);
 
-			indices[k_vertices_per_triangle_count * triangle_index] = (word)(first_vertex_index + triangle.vertex_indices[0]);
-			indices[k_vertices_per_triangle_count * triangle_index + 1] = (word)(first_vertex_index + triangle.vertex_indices[1]);
-			indices[k_vertices_per_triangle_count * triangle_index + 2] = (word)(first_vertex_index + triangle.vertex_indices[2]);
+			indices.element(k_vertices_per_triangle_count * triangle_index) = (word)(first_vertex_index + triangle.vertex_indices[0]);
+			indices.element(k_vertices_per_triangle_count * triangle_index + 1) = (word)(first_vertex_index + triangle.vertex_indices[1]);
+			indices.element(k_vertices_per_triangle_count * triangle_index + 2) = (word)(first_vertex_index + triangle.vertex_indices[2]);
 		}
-		model.set_index_range((word)definition->get_index_count(), (word)indices.count);
-		definition->add_indices(&indices[0], indices.count);
+		model.set_index_range((word)definition->get_index_count(), (word)indices.size());
+		definition->add_indices(indices.get_element(0), indices.size());
 	}
 	else
 	{

@@ -214,7 +214,7 @@ public:
 		va_list arglist;
 
 		va_start(arglist, format);
-		vsprintf(text, format, arglist);
+		cvsnzprintf(text, sizeof(text), format, arglist);
 		va_end(arglist);
 
 		return errors->add_report(m_filename, m_line_number, (short)m_type, name, NONE, text);

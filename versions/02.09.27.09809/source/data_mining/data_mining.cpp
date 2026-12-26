@@ -3830,16 +3830,17 @@ void data_mine_daemon(void)
 	}
 	file_change_monitor_dispose();
 }
+
 void write_data_mine_data_from_xml(char **argv)
 {
 	match_assert(THIS_FILE, 3113, argv);
 
 	char const *xml_file = argv[0];
-	char const *name = argv[1];
+	char const *data_file = argv[1];
 
 	if (data_mine_load_xml_file(xml_file))
 	{
-		if (data_mine_flush_name(name))
+		if (data_mine_flush_name(data_file))
 		{
 			printf("data mine data file written from xml");
 		}

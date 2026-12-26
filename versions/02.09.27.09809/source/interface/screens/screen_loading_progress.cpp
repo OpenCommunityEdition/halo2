@@ -67,7 +67,9 @@ void c_screen_loading_progress::initialize(c_screen_widget_setup_parameters *par
 	loading_progress_globals.initial_progress = -1.0f;
 	loading_progress_globals.progress = 0.0f;
 	loading_progress_globals.last_time = system_milliseconds();
+#ifndef TAG_BUILD
 	rasterizer_ui_progress_start_track(&loading_progress_globals.progress);
+#endif
 	c_user_interface_widget::initialize();
 }
 
@@ -86,7 +88,9 @@ void c_screen_loading_progress::dispose()
 		}
 	}
 	c_user_interface_widget::dispose();
+#ifndef TAG_BUILD
 	rasterizer_ui_progress_stop();
+#endif
 }
 
 void c_screen_loading_progress::update()

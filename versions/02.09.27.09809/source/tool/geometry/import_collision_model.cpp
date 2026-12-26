@@ -146,7 +146,7 @@ void write_collision_model_geometry(connected_geometry const *geometry, array_te
 			connected_section const *section = geometry->sections.get_element(section_index);
 			collision_model_region *region = TAG_BLOCK_GET_ELEMENT(&collision_model->regions, section->region_index, collision_model_region);
 			collision_model_permutation *permutation = TAG_BLOCK_GET_ELEMENT(&region->permutations, section->permutation_index, collision_model_permutation);
-			long bsp_index = tool_tag_block_add_element(THIS_FILE, 525, &permutation->bsps);
+			long bsp_index = tool_tag_block_add_element(THIS_FILE, 575, &permutation->bsps);
 			collision_model_bsp *bsp = TAG_BLOCK_GET_ELEMENT(&permutation->bsps, bsp_index, collision_model_bsp);
 
 			match_assert(THIS_FILE, 578, section->node_index>=0 && section->node_index<geometry->nodes.count);

@@ -12,7 +12,6 @@ class connected_conveyor_surface_builder
 {
 public:
 	connected_conveyor_surface_builder(connected_geometry *geometry);
-	~connected_conveyor_surface_builder(void);
 
 	bool build(void);
 

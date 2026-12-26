@@ -15,7 +15,6 @@
 #include "game/game_globals.h"
 #include "math/real_math.h"
 #include "memory/array.h"
-#include "objects/objects.h"
 #include "rasterizer/rasterizer_globals.h"
 #include "rasterizer/rasterizer_vertex_shader_definitions.h"
 #include "render/render_layers.h"
@@ -764,7 +763,7 @@ c_shader_postprocess_builder::~c_shader_postprocess_builder(void)
 
 bool c_shader_postprocess_builder::build_shader(s_shader_postprocess_level_of_detail *level_of_detail, s_shader_postprocess_implementation *implementation, char const *name)
 {
-	bool success = false;
+	bool success;
 
 	m_from_shader = true;
 
@@ -772,14 +771,14 @@ bool c_shader_postprocess_builder::build_shader(s_shader_postprocess_level_of_de
 	{
 		m_name = name;
 
-		if (build_gpu_state(&level_of_detail->gpu_state, &implementation->gpu_constant_state, false, true) &&
+		success = build_gpu_state(&level_of_detail->gpu_state, &implementation->gpu_constant_state, false, true) &&
 			build_gpu_state(&level_of_detail->gpu_state, &implementation->gpu_volatile_state, true, true) &&
-			build_implementation(level_of_detail, implementation, &level_of_detail->gpu_state, &implementation->gpu_constant_state, &implementation->gpu_volatile_state))
-		{
-			success = true;
-		}
-
+			build_implementation(level_of_detail, implementation, &level_of_detail->gpu_state, &implementation->gpu_constant_state, &implementation->gpu_volatile_state);
 		m_name = NULL;
+	}
+	else
+	{
+		success = false;
 	}
 
 	return success;
@@ -787,7 +786,7 @@ bool c_shader_postprocess_builder::build_shader(s_shader_postprocess_level_of_de
 
 bool c_shader_postprocess_builder::build_pass(s_shader_pass_postprocess_implementation *pass_implementation, char const *name)
 {
-	bool success = false;
+	bool success;
 
 	if (pass_implementation)
 	{
@@ -796,15 +795,15 @@ bool c_shader_postprocess_builder::build_pass(s_shader_pass_postprocess_implemen
 		m_pass_postprocess_implementation = pass_implementation;
 		csmemset(pass_implementation->texture_extern_flags, 0, sizeof(pass_implementation->texture_extern_flags));
 
-		if (build_gpu_state(&pass_implementation->gpu_state, &pass_implementation->gpu_constant_state, false, false) &&
+		success = build_gpu_state(&pass_implementation->gpu_state, &pass_implementation->gpu_constant_state, false, false) &&
 			build_gpu_state(&pass_implementation->gpu_state, &pass_implementation->gpu_volatile_state, true, false) &&
 			build_default_render_states(&pass_implementation->gpu_state, &pass_implementation->gpu_constant_state, &pass_implementation->gpu_volatile_state, &pass_implementation->gpu_default_state) &&
-			build_pass_implementation(pass_implementation))
-		{
-			success = true;
-		}
-
+			build_pass_implementation(pass_implementation);
 		m_name = NULL;
+	}
+	else
+	{
+		success = false;
 	}
 
 	return success;
@@ -1525,12 +1524,7 @@ bool c_shader_postprocess_builder::build_textures(void)
 		s_shader_pass_texture const *texture = TAG_BLOCK_GET_ELEMENT(&m_source_implementation->textures, texture_index, s_shader_pass_texture);
 		long parameter_index = find_parameter(&m_bitmap_parameters, texture->source_parameter_name);
 		bool from_shader = texture->source_parameter_name != 0 && parameter_index != NONE && texture->source_extern == _shader_texture_extern_none;
-		bool dynamic = k_shader_texture_extern_definitions[texture->source_extern].dynamic;
-
-		if (bitmap_is_dynamic(texture_index))
-		{
-			dynamic = true;
-		}
+		bool dynamic = k_shader_texture_extern_definitions[texture->source_extern].dynamic || bitmap_is_dynamic(texture_index);
 
 		if (from_shader == m_from_shader && dynamic == m_dynamic)
 		{
@@ -1804,8 +1798,8 @@ void c_shader_postprocess_builder::build_bitmaps(void)
 
 							match_assert(THIS_FILE, 2538, overlay!=NULL);
 
-							overlay->transform_index = (byte)transform_type;
 							overlay->parameter_index = (char)parameter_index;
+							overlay->transform_index = (byte)transform_type;
 							overlay->animation_property_type = (byte)bitmap_parameter->type;
 							overlay->input_name = animation_property->input_name;
 							overlay->range_name = animation_property->range_name;
@@ -2333,7 +2327,7 @@ bool c_shader_postprocess_builder::build_pixel_shader_combiners(void)
 
 		while (true)
 		{
-			char code_buffer[16 * KILO] = { 0 };
+			char code_buffer[16 * KILO] = "";
 			char code_line[512];
 			long code_buffer_offset = 0;
 			char *argument = NULL;
@@ -2371,7 +2365,8 @@ bool c_shader_postprocess_builder::build_pixel_shader_combiners(void)
 
 				if (!parse_pixel_shader(m_name, code_buffer, register_pointers, register_pointer_count, line_index, combiners, &combiner_count, false))
 				{
-					return false;
+					success = false;
+					break;
 				}
 
 				::build_pixel_shader(combiners, combiner_count, &pixel_shader);
@@ -2380,13 +2375,12 @@ bool c_shader_postprocess_builder::build_pixel_shader_combiners(void)
 				{
 					for (combiner_index = 0; combiner_index < combiner_count; combiner_index++)
 					{
-						s_parse_combiner const *parse_combiner = &combiners[combiner_index];
 						s_pixel_shader_combiner *combiner = tag_block_index_add_element<s_pixel_shader_combiner>(&m_pass_postprocess_implementation->ps_combiners, current_permutation->combiners);
 
 						*(unsigned long *)combiner->color_register_pointer_indices = 0;
 						*(unsigned long *)combiner->alpha_register_pointer_indices = 0;
 
-						if (parse_combiner->general_combiner_flag)
+						if (combiners[combiner_index].general_combiner_flag)
 						{
 							match_assert(THIS_FILE, 3267, !combiners[combiner_index].final_combiner_flag);
 
@@ -2396,14 +2390,14 @@ bool c_shader_postprocess_builder::build_pixel_shader_combiners(void)
 							combiner->alpha_outputs = pixel_shader.PSAlphaOutputs[combiner_index];
 							combiner->constant0 = pixel_shader.PSConstant0[combiner_index];
 							combiner->constant1 = pixel_shader.PSConstant1[combiner_index];
-							combiner->color_register_pointer_indices[0] = (byte)REGISTER_POINTER_INDEX(parse_combiner->A_register[_parse_channel_color]);
-							combiner->color_register_pointer_indices[1] = (byte)REGISTER_POINTER_INDEX(parse_combiner->B_register[_parse_channel_color]);
-							combiner->color_register_pointer_indices[2] = (byte)REGISTER_POINTER_INDEX(parse_combiner->C_register[_parse_channel_color]);
-							combiner->color_register_pointer_indices[3] = (byte)REGISTER_POINTER_INDEX(parse_combiner->D_register[_parse_channel_color]);
-							combiner->alpha_register_pointer_indices[0] = (byte)REGISTER_POINTER_INDEX(parse_combiner->A_register[_parse_channel_alpha]);
-							combiner->alpha_register_pointer_indices[1] = (byte)REGISTER_POINTER_INDEX(parse_combiner->B_register[_parse_channel_alpha]);
-							combiner->alpha_register_pointer_indices[2] = (byte)REGISTER_POINTER_INDEX(parse_combiner->C_register[_parse_channel_alpha]);
-							combiner->alpha_register_pointer_indices[3] = (byte)REGISTER_POINTER_INDEX(parse_combiner->D_register[_parse_channel_alpha]);
+							combiner->color_register_pointer_indices[0] = (byte)REGISTER_POINTER_INDEX(combiners[combiner_index].A_register[_parse_channel_color]);
+							combiner->color_register_pointer_indices[1] = (byte)REGISTER_POINTER_INDEX(combiners[combiner_index].B_register[_parse_channel_color]);
+							combiner->color_register_pointer_indices[2] = (byte)REGISTER_POINTER_INDEX(combiners[combiner_index].C_register[_parse_channel_color]);
+							combiner->color_register_pointer_indices[3] = (byte)REGISTER_POINTER_INDEX(combiners[combiner_index].D_register[_parse_channel_color]);
+							combiner->alpha_register_pointer_indices[0] = (byte)REGISTER_POINTER_INDEX(combiners[combiner_index].A_register[_parse_channel_alpha]);
+							combiner->alpha_register_pointer_indices[1] = (byte)REGISTER_POINTER_INDEX(combiners[combiner_index].B_register[_parse_channel_alpha]);
+							combiner->alpha_register_pointer_indices[2] = (byte)REGISTER_POINTER_INDEX(combiners[combiner_index].C_register[_parse_channel_alpha]);
+							combiner->alpha_register_pointer_indices[3] = (byte)REGISTER_POINTER_INDEX(combiners[combiner_index].D_register[_parse_channel_alpha]);
 						}
 						else
 						{
@@ -2417,13 +2411,13 @@ bool c_shader_postprocess_builder::build_pixel_shader_combiners(void)
 							combiner->alpha_outputs = 0;
 							combiner->constant0 = pixel_shader.PSFinalCombinerConstant0;
 							combiner->constant1 = pixel_shader.PSFinalCombinerConstant1;
-							combiner->color_register_pointer_indices[0] = (byte)REGISTER_POINTER_INDEX(parse_combiner->final_A_register);
-							combiner->color_register_pointer_indices[1] = (byte)REGISTER_POINTER_INDEX(parse_combiner->final_B_register);
-							combiner->color_register_pointer_indices[2] = (byte)REGISTER_POINTER_INDEX(parse_combiner->final_C_register);
-							combiner->color_register_pointer_indices[3] = (byte)REGISTER_POINTER_INDEX(parse_combiner->final_D_register);
-							combiner->alpha_register_pointer_indices[0] = (byte)REGISTER_POINTER_INDEX(parse_combiner->final_E_register);
-							combiner->alpha_register_pointer_indices[1] = (byte)REGISTER_POINTER_INDEX(parse_combiner->final_F_register);
-							combiner->alpha_register_pointer_indices[2] = (byte)REGISTER_POINTER_INDEX(parse_combiner->final_alpha_register);
+							combiner->color_register_pointer_indices[0] = (byte)REGISTER_POINTER_INDEX(combiners[combiner_index].final_A_register);
+							combiner->color_register_pointer_indices[1] = (byte)REGISTER_POINTER_INDEX(combiners[combiner_index].final_B_register);
+							combiner->color_register_pointer_indices[2] = (byte)REGISTER_POINTER_INDEX(combiners[combiner_index].final_C_register);
+							combiner->color_register_pointer_indices[3] = (byte)REGISTER_POINTER_INDEX(combiners[combiner_index].final_D_register);
+							combiner->alpha_register_pointer_indices[0] = (byte)REGISTER_POINTER_INDEX(combiners[combiner_index].final_E_register);
+							combiner->alpha_register_pointer_indices[1] = (byte)REGISTER_POINTER_INDEX(combiners[combiner_index].final_F_register);
+							combiner->alpha_register_pointer_indices[2] = (byte)REGISTER_POINTER_INDEX(combiners[combiner_index].final_alpha_register);
 							combiner->alpha_register_pointer_indices[3] = 0;
 						}
 					}
@@ -2458,7 +2452,7 @@ bool c_shader_postprocess_builder::build_pixel_shader_combiners(void)
 
 							if (parameter_name[0] != '\0')
 							{
-								short parameter_index = find_parameter(&m_value_parameters, string_id_new(parameter_name));
+								long parameter_index = find_parameter(&m_value_parameters, string_id_new(parameter_name));
 
 								if (parameter_index != NONE)
 								{
@@ -2499,7 +2493,7 @@ bool c_shader_postprocess_builder::build_pixel_shader_combiners(void)
 
 						if (parameter_name[0] != '\0')
 						{
-							short parameter_index = find_parameter(&m_color_parameters, string_id_new(parameter_name));
+							long parameter_index = find_parameter(&m_color_parameters, string_id_new(parameter_name));
 
 							if (parameter_index != NONE)
 							{
@@ -2556,14 +2550,14 @@ bool c_shader_postprocess_builder::build_pixel_shader_combiners(void)
 
 					if (current_fragment->switch_parameter_index == NONE)
 					{
-						error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader (line #%d): bad switch argument \"%s\"", m_name, line_index, argument + 1);
+						error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader (line #%d): bad switch argument \"%s\"", m_name, line_index, argument);
 						success = false;
 					}
 				}
 				else
 				{
 					error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader (line #%d): unexpected switch, or bad argument", m_name, line_index);
-					return false;
+					success = false;
 				}
 				break;
 			case _pixel_shader_code_line_case:
@@ -2573,7 +2567,8 @@ bool c_shader_postprocess_builder::build_pixel_shader_combiners(void)
 				if (current_fragment->switch_parameter_index == NONE || enum_index < 0)
 				{
 					error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader (line #%d): unexpected case, or bad argument", m_name, line_index);
-					return false;
+					success = false;
+					break;
 				}
 
 				match_assert(THIS_FILE, 3498, m_pass_postprocess_implementation->ps_combiners.count<(1<<k_tag_block_index_start_bits)-1);
@@ -2610,21 +2605,21 @@ bool c_shader_postprocess_builder::build_pixel_shader_combiners(void)
 				else
 				{
 					error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader (line #%d): unexpected endswitch", m_name, line_index);
-					return false;
+					success = false;
 				}
 				break;
 			case _pixel_shader_code_line_define_register_pointer:
 				if (code_started)
 				{
 					error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader (line #%d): unexpected register-ptr after start of code", m_name, line_index);
-					return false;
+					success = false;
 				}
 				else if (!argument || argument[0] != '$' || argument[1] == '\0' || strlen(argument + 1) >= k_maximum_parse_variable_name_length)
 				{
 					error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader (line #%d): bad register-ptr string", m_name, line_index);
-					return false;
+					success = false;
 				}
-				else if (register_pointer_count < 0 || register_pointer_count >= _parse_register_maximum_user_defined_count)
+				else if (register_pointer_count >= NUMBEROF(register_pointers))
 				{
 					error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader (line #%d): too many register-ptrs (max= %d)", m_name, line_index, _parse_register_maximum_user_defined_count);
 					success = false;
@@ -2660,7 +2655,7 @@ bool c_shader_postprocess_builder::build_pixel_shader_combiners(void)
 				if (!argument || argument[0] != '$' || argument[1] == '\0' || strlen(argument + 1) >= k_maximum_parse_variable_name_length || !remaining || strlen(remaining) >= 32)
 				{
 					error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader (line #%d): register-ptr set string not found or too long", m_name, line_index);
-					return false;
+					success = false;
 				}
 				else
 				{
@@ -2678,7 +2673,7 @@ bool c_shader_postprocess_builder::build_pixel_shader_combiners(void)
 					}
 
 					/* register pointers were never finished: every use of one ends here */
-					error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader (line #%d): register-ptr \"%s\" has not been defined", m_name, line_index, name);
+					error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader (line #%d): register-ptr \"%s\" has not been defined", m_name, line_index, argument);
 					success = false;
 				}
 				break;
@@ -2691,10 +2686,9 @@ bool c_shader_postprocess_builder::build_pixel_shader_combiners(void)
 				if (!current_fragment || current_fragment->switch_parameter_index != NONE)
 				{
 					error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader (line #%d): unexpected end of code (missing endswitch?)", m_name, line_index);
-					return false;
+					success = false;
 				}
-
-				if (success)
+				else if (success)
 				{
 					if (force_fragmented ||
 						m_pass_postprocess_implementation->ps_fragments.count != 1 ||
@@ -2727,7 +2721,7 @@ bool c_shader_postprocess_builder::build_pixel_shader_combiners(void)
 
 									match_assert(THIS_FILE, 3868, current_permutation->enum_index>=0 && current_permutation->enum_index<sizeof(enum_bitvector)*8);
 
-									maximum_enum_index = MAX(maximum_enum_index, current_permutation->enum_index);
+									maximum_enum_index = MAX(current_permutation->enum_index, maximum_enum_index);
 
 									if (BIT_VECTOR_TEST_FLAG(enum_bitvector, current_permutation->enum_index))
 									{
@@ -2780,7 +2774,8 @@ bool c_shader_postprocess_builder::build_pixel_shader_combiners(void)
 								if (TEST_FLAG(TAG_BLOCK_GET_ELEMENT(&m_pass_postprocess_implementation->ps_permutations, permutation_index + current_fragment->permutations.start_index, s_pixel_shader_permutation)->flags, _pixel_shader_permutation_has_final_combiner_bit))
 								{
 									error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader: final combiner present in ps fragment #%d", m_name, fragment_index);
-									return false;
+									success = false;
+									return success;
 								}
 							}
 						}
@@ -2836,7 +2831,8 @@ bool c_shader_postprocess_builder::build_pixel_shader_combiners(void)
 				return success;
 			default:
 				error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader (line #%d): unknown line type (maybe an unsupported compiler directive?)", m_name, line_index);
-				return false;
+				success = false;
+				break;
 			}
 
 			if (!success)
@@ -5182,13 +5178,12 @@ bool c_shader_postprocess_builder_new::build_pixel_shader_combiners(void)
 				{
 					for (combiner_index = 0; combiner_index < combiner_count; combiner_index++)
 					{
-						s_parse_combiner const *parse_combiner = &combiners[combiner_index];
 						s_pixel_shader_combiner *combiner = tag_block_index_add_element<s_pixel_shader_combiner>(&m_pass_postprocess_definition->ps_combiners, current_permutation->combiners);
 
 						*(unsigned long *)combiner->color_register_pointer_indices = 0;
 						*(unsigned long *)combiner->alpha_register_pointer_indices = 0;
 
-						if (parse_combiner->general_combiner_flag)
+						if (combiners[combiner_index].general_combiner_flag)
 						{
 							match_assert(THIS_FILE, 7573, !combiners[combiner_index].final_combiner_flag);
 
@@ -5198,14 +5193,14 @@ bool c_shader_postprocess_builder_new::build_pixel_shader_combiners(void)
 							combiner->alpha_outputs = pixel_shader.PSAlphaOutputs[combiner_index];
 							combiner->constant0 = pixel_shader.PSConstant0[combiner_index];
 							combiner->constant1 = pixel_shader.PSConstant1[combiner_index];
-							combiner->color_register_pointer_indices[0] = (byte)REGISTER_POINTER_INDEX(parse_combiner->A_register[_parse_channel_color]);
-							combiner->color_register_pointer_indices[1] = (byte)REGISTER_POINTER_INDEX(parse_combiner->B_register[_parse_channel_color]);
-							combiner->color_register_pointer_indices[2] = (byte)REGISTER_POINTER_INDEX(parse_combiner->C_register[_parse_channel_color]);
-							combiner->color_register_pointer_indices[3] = (byte)REGISTER_POINTER_INDEX(parse_combiner->D_register[_parse_channel_color]);
-							combiner->alpha_register_pointer_indices[0] = (byte)REGISTER_POINTER_INDEX(parse_combiner->A_register[_parse_channel_alpha]);
-							combiner->alpha_register_pointer_indices[1] = (byte)REGISTER_POINTER_INDEX(parse_combiner->B_register[_parse_channel_alpha]);
-							combiner->alpha_register_pointer_indices[2] = (byte)REGISTER_POINTER_INDEX(parse_combiner->C_register[_parse_channel_alpha]);
-							combiner->alpha_register_pointer_indices[3] = (byte)REGISTER_POINTER_INDEX(parse_combiner->D_register[_parse_channel_alpha]);
+							combiner->color_register_pointer_indices[0] = (byte)REGISTER_POINTER_INDEX(combiners[combiner_index].A_register[_parse_channel_color]);
+							combiner->color_register_pointer_indices[1] = (byte)REGISTER_POINTER_INDEX(combiners[combiner_index].B_register[_parse_channel_color]);
+							combiner->color_register_pointer_indices[2] = (byte)REGISTER_POINTER_INDEX(combiners[combiner_index].C_register[_parse_channel_color]);
+							combiner->color_register_pointer_indices[3] = (byte)REGISTER_POINTER_INDEX(combiners[combiner_index].D_register[_parse_channel_color]);
+							combiner->alpha_register_pointer_indices[0] = (byte)REGISTER_POINTER_INDEX(combiners[combiner_index].A_register[_parse_channel_alpha]);
+							combiner->alpha_register_pointer_indices[1] = (byte)REGISTER_POINTER_INDEX(combiners[combiner_index].B_register[_parse_channel_alpha]);
+							combiner->alpha_register_pointer_indices[2] = (byte)REGISTER_POINTER_INDEX(combiners[combiner_index].C_register[_parse_channel_alpha]);
+							combiner->alpha_register_pointer_indices[3] = (byte)REGISTER_POINTER_INDEX(combiners[combiner_index].D_register[_parse_channel_alpha]);
 						}
 						else
 						{
@@ -5219,13 +5214,13 @@ bool c_shader_postprocess_builder_new::build_pixel_shader_combiners(void)
 							combiner->alpha_outputs = 0;
 							combiner->constant0 = pixel_shader.PSFinalCombinerConstant0;
 							combiner->constant1 = pixel_shader.PSFinalCombinerConstant1;
-							combiner->color_register_pointer_indices[0] = (byte)REGISTER_POINTER_INDEX(parse_combiner->final_A_register);
-							combiner->color_register_pointer_indices[1] = (byte)REGISTER_POINTER_INDEX(parse_combiner->final_B_register);
-							combiner->color_register_pointer_indices[2] = (byte)REGISTER_POINTER_INDEX(parse_combiner->final_C_register);
-							combiner->color_register_pointer_indices[3] = (byte)REGISTER_POINTER_INDEX(parse_combiner->final_D_register);
-							combiner->alpha_register_pointer_indices[0] = (byte)REGISTER_POINTER_INDEX(parse_combiner->final_E_register);
-							combiner->alpha_register_pointer_indices[1] = (byte)REGISTER_POINTER_INDEX(parse_combiner->final_F_register);
-							combiner->alpha_register_pointer_indices[2] = (byte)REGISTER_POINTER_INDEX(parse_combiner->final_alpha_register);
+							combiner->color_register_pointer_indices[0] = (byte)REGISTER_POINTER_INDEX(combiners[combiner_index].final_A_register);
+							combiner->color_register_pointer_indices[1] = (byte)REGISTER_POINTER_INDEX(combiners[combiner_index].final_B_register);
+							combiner->color_register_pointer_indices[2] = (byte)REGISTER_POINTER_INDEX(combiners[combiner_index].final_C_register);
+							combiner->color_register_pointer_indices[3] = (byte)REGISTER_POINTER_INDEX(combiners[combiner_index].final_D_register);
+							combiner->alpha_register_pointer_indices[0] = (byte)REGISTER_POINTER_INDEX(combiners[combiner_index].final_E_register);
+							combiner->alpha_register_pointer_indices[1] = (byte)REGISTER_POINTER_INDEX(combiners[combiner_index].final_F_register);
+							combiner->alpha_register_pointer_indices[2] = (byte)REGISTER_POINTER_INDEX(combiners[combiner_index].final_alpha_register);
 							combiner->alpha_register_pointer_indices[3] = 0;
 						}
 					}
@@ -5326,11 +5321,11 @@ bool c_shader_postprocess_builder_new::build_pixel_shader_combiners(void)
 									constant.pixel_constant.value_function = value_function;
 									constant.pixel_constant.scale_bias = false;
 
-									word source_extern = m_shader_pass_parameters.get_element(parameter_index)->source_extern;
+									long source_extern = m_shader_pass_parameters.get_element(parameter_index)->source_extern;
 
 									if (source_extern != 0)
 									{
-										constant.pixel_constant.scale_bias = BIT_VECTOR_TEST_FLAG(k_vector_colors, get_remapped_extern_index(source_extern));
+										constant.pixel_constant.scale_bias = BIT_VECTOR_TEST_FLAG(k_vector_colors, get_remapped_extern_index((word)source_extern));
 									}
 
 									add_pixel_constant(parameter_name_id, &constant);

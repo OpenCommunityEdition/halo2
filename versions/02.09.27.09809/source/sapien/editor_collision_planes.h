@@ -18,8 +18,8 @@ enum
 /* A horizontal plane of the editor on which objects can be placed where the map has no surface. */
 struct s_editor_collision_plane
 {
-	byte flags;
-	real height;
+	unsigned long flags;
+	real z;
 };
 
 /* ---------- prototypes */

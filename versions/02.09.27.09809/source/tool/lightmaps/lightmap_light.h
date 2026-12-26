@@ -155,12 +155,17 @@ public:
 	virtual void prt_radiance_along_ray(s_nu_grid_ray const *ray, s_nu_grid_hit const *hit, real_rgb_radiance *radiance) const;
 
 	void begin(long emissive_map_index, real emissive_power, real_linear_rgb_color const *color, real half_life);
-	void add_vertex(long vertex_index, s_lightmap_light_vertex const *vertex);
+	void add_vertex(long vertex_index, real_point3d const *position, real_vector3d const *normal, real_point2d const *texcoord);
 	void add_triangle(long unused, long vertex_index0, long vertex_index1, long vertex_index2);
 	bool end();
 
 private:
 	void get_color(real_point2d const *texcoord, real_linear_rgb_color *color) const;
+	real distance_from_center(real_point3d const *point) const
+	{
+		return distance3d(point, &m_center);
+	}
+
 	real approximate_solid_angle(real_point3d const *point) const;
 	void stratified_random_point_on_surface(long sample_index, long sample_count, real_point3d *point, real_vector3d *normal, real_point2d *texcoord) const;
 	real compute_luminance() const;
@@ -259,6 +264,7 @@ public:
 	void begin(long emissive_map_index, real emissive_power, real_linear_rgb_color const *color, real half_life);
 	void add_vertex(long vertex_index, real_point3d const *position, real_vector3d const *normal, real_point2d const *texcoord);
 	void add_triangle(long unused, long vertex_index0, long vertex_index1, long vertex_index2);
+	void end();
 	void build_lights(bool checkerboard);
 
 private:

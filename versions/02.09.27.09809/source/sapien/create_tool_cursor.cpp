@@ -128,7 +128,7 @@ bool editor_collision_test_vector(real_point3d const *point, real_vector3d const
 						real_plane3d plane;
 
 						plane.n = *global_up3d;
-						plane.d = collision_plane->height;
+						plane.d = collision_plane->z;
 
 						real t = vector_intersect_plane3d(point, &plane_vector, &plane);
 

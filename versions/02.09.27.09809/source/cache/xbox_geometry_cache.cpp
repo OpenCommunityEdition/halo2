@@ -28,8 +28,6 @@
 #include "tag_files/tag_files.h"
 #include "tag_files/tag_group_tags.h"
 
-#ifdef _XBOX
-
 #include <xtl.h>
 
 /* ---------- constants */
@@ -1208,5 +1206,3 @@ static void geometry_cache_idle_profiling(void)
 		}
 	}
 }
-
-#endif // _XBOX

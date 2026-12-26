@@ -127,8 +127,6 @@ private:
 
 						if (firing_point_index != NONE)
 						{
-							orders_interface->get_element(message.focus_index);
-
 							firing_position_definition *firing_point = (firing_position_definition *)collection.get_element_direct_only_use_for_extreme_measures(firing_point_index, &firing_positions_block);
 							long area_index = firing_point->area_index;
 
@@ -284,7 +282,9 @@ static void render_firing_points(game_view_interface *view, zone_definition *zon
 
 		selected_areas.clear();
 
-		for (area_type_map::const_iterator iterator = area_types.begin(); iterator != area_types.end(); ++iterator)
+		area_type_map::const_iterator end = area_types.end();
+
+		for (area_type_map::const_iterator iterator = area_types.begin(); iterator != end; ++iterator)
 		{
 			if (IN_RANGE(iterator->first, 0, zone->areas.count - 1))
 			{
@@ -310,7 +310,9 @@ static void render_firing_points(game_view_interface *view, zone_definition *zon
 				real_rgb_color const *color = NULL;
 				area_type_map::const_iterator iterator = area_types.find(firing_point.area_index);
 
-				if (iterator != area_types.end())
+				bool found = iterator != area_types.end();
+
+				if (found)
 				{
 					switch (iterator->second)
 					{

@@ -15,9 +15,9 @@
 static void get_bounding_box_face_points(real_rectangle3d const *bounds, real_matrix4x3 const *matrix, long face_index, real_point3d *points)
 {
 	long side = face_index % 2;
-	long axis0 = face_index / 2;
-	long axis1 = (axis0 + 1) % 3;
-	long axis2 = (axis0 + 2) % 3;
+	short axis0 = face_index / 2;
+	short axis1 = (axis0 + 1) % 3;
+	short axis2 = (axis0 + 2) % 3;
 
 	points[0].n[axis0] = bounds->n[axis0 * 2 + side];
 	points[0].n[axis1] = bounds->n[axis1 * 2 + 0];
@@ -81,10 +81,9 @@ void render_bounding_box_faces(real_matrix4x3 const *matrix, real_rectangle3d co
 			real_vector3d normal = { 0.0f, 0.0f, 0.0f };
 			real_vector3d world_normal;
 
-			unsigned long axis = (unsigned long)face_index / 2;
-			bool positive = (unsigned long)face_index % 2 != 0;
+			unsigned long side_count = 2;
 
-			normal.n[axis] = (real)(positive ? 1 : -1);
+			normal.n[(unsigned long)face_index / side_count] = (real)((unsigned long)face_index % side_count ? 1 : -1);
 			matrix4x3_transform_vector(matrix, &normal, &world_normal);
 
 			if (dot_product3d(&world_normal, &editor_render_camera.forward) < 0.0f)

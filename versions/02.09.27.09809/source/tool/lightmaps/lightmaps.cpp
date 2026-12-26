@@ -231,46 +231,6 @@ static bool vertex_buffer_unlock(rasterizer_vertex_buffer *vertex_buffer)
 	return true;
 }
 
-void render_render_model_lightmaps(char const *name)
-{
-	long source_index;
-	long render_model_index;
-
-	printf("lightmapping render model %s...\n", name);
-	c_compressed_euler_angles2d::build_table();
-	geometry_vertex_buffer_interface_set(&lightmap_vertex_buffer_interface);
-	game_state_initialize();
-	random_math_initialize();
-	initialize_render_model_lightmap_globals();
-	random_seed_allow_use();
-	set_random_seed(k_lightmap_random_seed);
-
-	source_index = tag_load(RENDER_MODEL_DEFINITION_TAG, name, 0);
-	tag_orphan(source_index);
-	render_model_index = tag_load(RENDER_MODEL_DEFINITION_TAG, name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
-	if (render_model_index == NONE || !create_render_model_lightmap_bitmap_groups(name))
-	{
-		printf("ERROR: couldn't load render model %s (or bitmap)\n", name);
-	}
-	else if (!tool_can_save_tag(render_model_index, true))
-	{
-		printf("ERROR: tags can't be saved (sure you checked them out]\n");
-	}
-	else
-	{
-		for (long level_of_detail = 5; level_of_detail >= 0; level_of_detail--)
-		{
-			render_render_model_level_of_detail_lightmaps(source_index, render_model_index, level_of_detail);
-		}
-		tag_save(render_model_index);
-	}
-}
-
-void generate_render_model_lightmaps(char **arguments)
-{
-	render_render_model_lightmaps(arguments[0]);
-}
-
 void c_lightmap_log::begin()
 {
 	char date_and_time[1024];
@@ -834,7 +794,7 @@ bool lightmap_point_is_outside_geometry(real_point3d const *point, real_vector3d
 }
 
 /* The light that a point on a surface sends on, and the direction from which most of it comes. */
-real_rgb_radiance *compute_light_value(long triangle_index, real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, real_rgb_radiance *result, long unused, real_vector3d *incident_direction)
+void compute_light_value(long triangle_index, real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, real_rgb_radiance *result, bool unused, real_vector3d *incident_direction)
 {
 	real_rgb_radiance radiance;
 	real_point3d position;
@@ -917,14 +877,14 @@ real_rgb_radiance *compute_light_value(long triangle_index, real_point3d const *
 			direct_magnitude = normalize3d(&maximum_direction);
 			if (indirect_magnitude > direct_magnitude)
 			{
-				direction = indirect_direction;
 				direction_scale = 0.5f;
+				direction = indirect_direction;
 			}
 			else
 			{
 				/* the more one light stands out, the harder are the shadows of a bump map */
-				direction = maximum_direction;
 				direction_scale = 0.5f + MIN(0.5f, MAX(0.001f, direct_magnitude) / MAX(0.001f, indirect_magnitude));
+				direction = maximum_direction;
 			}
 			scale_vector3d(&direction, direction_scale, incident_direction);
 		}
@@ -950,8 +910,6 @@ real_rgb_radiance *compute_light_value(long triangle_index, real_point3d const *
 	}
 
 	*result = radiance;
-
-	return result;
 }
 
 long dispose_light_transport_managers()
@@ -993,8 +951,6 @@ static void compute_light_probe(real_point3d const *point, real *red_coefficient
 		real average_brightness;
 		real exposure;
 		real normalization;
-		real_matrix3x3 rotation;
-		real scaled_coefficients[k_light_probe_coefficient_count];
 		FILE *file;
 		long coefficient_index;
 
@@ -1003,15 +959,17 @@ static void compute_light_probe(real_point3d const *point, real *red_coefficient
 		lightmap_progress_new(description);
 		while (cube_map.next())
 		{
+			long pixel_index;
 			real_vector3d vector;
 			real_rgb_radiance radiance;
 			real_linear_rgb_color transmission;
 			s_nu_grid_ray ray;
 			s_nu_grid_hit hit;
 
-			if (cube_map.get_pixel_index() % 10 == 0)
+			pixel_index = cube_map.get_pixel_index();
+			if (pixel_index % 10 == 0)
 			{
-				lightmap_progress_update(cube_map.get_pixel_index(), cube_map.get_pixel_count());
+				lightmap_progress_update(pixel_index, cube_map.get_pixel_count());
 			}
 
 			cube_map.get_vector(&vector);
@@ -1106,6 +1064,7 @@ static void compute_light_probe(real_point3d const *point, real *red_coefficient
 		lightmap_progress_new(description);
 		while (cube_map.next())
 		{
+			long pixel_index;
 			real_vector3d vector;
 			real_vector3d weighted_vector;
 			real_rgb_radiance radiance;
@@ -1118,9 +1077,10 @@ static void compute_light_probe(real_point3d const *point, real *red_coefficient
 			real weight;
 			real swap;
 
-			if (cube_map.get_pixel_index() % 10 == 0)
+			pixel_index = cube_map.get_pixel_index();
+			if (pixel_index % 10 == 0)
 			{
-				lightmap_progress_update(cube_map.get_pixel_index(), cube_map.get_pixel_count());
+				lightmap_progress_update(pixel_index, cube_map.get_pixel_count());
 			}
 
 			cube_map.get_vector(&vector);
@@ -1178,16 +1138,21 @@ static void compute_light_probe(real_point3d const *point, real *red_coefficient
 		mean_radiance->green *= normalization;
 		mean_radiance->blue *= normalization;
 
-		csmemset(&rotation, 0, sizeof(rotation));
-		rotation.forward.i = 1.0f;
-		rotation.left.k = 1.0f;
-		rotation.up.j = 1.0f;
-		sh_scale(scaled_coefficients, k_light_probe_harmonics_order, red_coefficients, 1.0f);
-		sh_rotate(red_coefficients, k_light_probe_harmonics_order, &rotation, scaled_coefficients);
-		sh_scale(scaled_coefficients, k_light_probe_harmonics_order, green_coefficients, 1.0f);
-		sh_rotate(green_coefficients, k_light_probe_harmonics_order, &rotation, scaled_coefficients);
-		sh_scale(scaled_coefficients, k_light_probe_harmonics_order, blue_coefficients, 1.0f);
-		sh_rotate(blue_coefficients, k_light_probe_harmonics_order, &rotation, scaled_coefficients);
+		{
+			real_matrix3x3 rotation;
+			real scaled_coefficients[k_light_probe_coefficient_count];
+
+			csmemset(&rotation, 0, sizeof(rotation));
+			rotation.forward.i = 1.0f;
+			rotation.left.k = 1.0f;
+			rotation.up.j = 1.0f;
+			sh_scale(scaled_coefficients, k_light_probe_harmonics_order, red_coefficients, 1.0f);
+			sh_rotate(red_coefficients, k_light_probe_harmonics_order, &rotation, scaled_coefficients);
+			sh_scale(scaled_coefficients, k_light_probe_harmonics_order, green_coefficients, 1.0f);
+			sh_rotate(green_coefficients, k_light_probe_harmonics_order, &rotation, scaled_coefficients);
+			sh_scale(scaled_coefficients, k_light_probe_harmonics_order, blue_coefficients, 1.0f);
+			sh_rotate(blue_coefficients, k_light_probe_harmonics_order, &rotation, scaled_coefficients);
+		}
 
 		if (normalize3d(mean_direction) == 0.0f)
 		{
@@ -1273,9 +1238,9 @@ void compute_light_probes()
 					probe->bump_direction = saved_probe.bump_direction;
 					probe->rotation_axis = saved_probe.rotation_axis;
 					probe->rotation_speed = saved_probe.rotation_speed;
+					probe->procedural_override = (short)saved_probe.procedural_override;
 					probe->procedural_parameter0 = saved_probe.procedural_parameter0;
 					probe->procedural_parameter1 = saved_probe.procedural_parameter1;
-					probe->procedural_override = (short)saved_probe.procedural_override;
 					probe->flags = saved_probe.flags;
 					if (probe->procedural_override)
 					{
@@ -1581,11 +1546,8 @@ static void render_lightmaps(char const *scenario_name, char const *bsp_name)
 				{
 					csstrnzcpy(changed_lightmap_names[structure_bsp_index], lightmap_path, 256);
 				}
-				else
-				{
-					debug_dump_out_of_memory("lightmaps.cpp", 833);
-				}
 			}
+			debug_dump_out_of_memory("lightmaps.cpp", 833);
 
 			dispose_light_transport_managers();
 			match_delete(THIS_FILE, 840, global_lightmap_control.world_proxy);
@@ -1596,16 +1558,16 @@ static void render_lightmaps(char const *scenario_name, char const *bsp_name)
 			if (tool_can_save_tag(global_scenario_index, true))
 			{
 				long scenario_index;
-				tag_block *references;
+				struct scenario *editable_scenario;
 
 				tag_orphan(global_scenario_index);
 				scenario_index = tag_load(SCENARIO_GROUP_TAG, scenario_name, 0);
-				references = &((struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index))->structure_bsp_references;
-				for (structure_bsp_index = 0; structure_bsp_index < references->count; structure_bsp_index++)
+				editable_scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
+				for (structure_bsp_index = 0; structure_bsp_index < editable_scenario->structure_bsp_references.count; structure_bsp_index++)
 				{
 					if (changed_lightmap_names.find(structure_bsp_index) != changed_lightmap_names.end())
 					{
-						scenario_structure_bsp_reference *reference = TAG_BLOCK_GET_ELEMENT(references, structure_bsp_index, scenario_structure_bsp_reference);
+						scenario_structure_bsp_reference *reference = TAG_BLOCK_GET_ELEMENT(&editable_scenario->structure_bsp_references, structure_bsp_index, scenario_structure_bsp_reference);
 
 						tag_reference_set(&reference->structure_lightmap, STRUCTURE_LIGHTMAP_TAG, changed_lightmap_names[structure_bsp_index]);
 						debug_free(changed_lightmap_names[structure_bsp_index], THIS_FILE, 863);

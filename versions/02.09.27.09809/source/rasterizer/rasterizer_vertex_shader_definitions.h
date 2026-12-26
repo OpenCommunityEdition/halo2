@@ -14,12 +14,14 @@
 
 /* ---------- constants */
 
+#ifdef TAG_BUILD
 enum e_vertex_shader_platform
 {
 	_vertex_shader_platform_pc = 0,
 	_vertex_shader_platform_xbox,
 	k_vertex_shader_platform_count
 };
+#endif
 
 /* ---------- classes */
 

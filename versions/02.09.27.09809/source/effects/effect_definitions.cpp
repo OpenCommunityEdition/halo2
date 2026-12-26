@@ -57,6 +57,7 @@ private:
 /* ---------- prototypes */
 
 static bool effect_particles_postprocess(long tag_index, effect_particles_definition *particles, bool for_editing);
+bool effect_part_type_must_be_deterministic(unsigned long group_tag);
 static bool effect_part_postprocess(long tag_index, effect_part_definition *part, bool for_editing);
 static bool effect_postprocess(long tag_index, bool for_editing);
 static void effect_rename_locations(long tag_index);
@@ -301,6 +302,14 @@ TAG_REFERENCE_DEFINITION(global_effect_reference, EFFECT_DEFINITION_TAG);
 
 /* ---------- private code */
 
+bool effect_part_type_must_be_deterministic(unsigned long group_tag)
+{
+	return group_tag == DAMAGE_EFFECT_DEFINITION_TAG
+		|| group_tag == OBJECT_DEFINITION_TAG
+		|| group_tag == LIGHT_DEFINITION_TAG
+		|| group_tag == CHARACTER_DEFINITION_TAG;
+}
+
 static bool effect_particles_postprocess(long tag_index, effect_particles_definition *particles, bool for_editing)
 {
 	if (!for_editing)
@@ -468,7 +477,7 @@ void c_effect_postprocessor::postprocess_beams(effect_event_definition *event)
 	{
 		c_beam_definition const *beam = TAG_BLOCK_GET_ELEMENT(&event->beams, beam_index, c_beam_definition);
 
-		if (beam->get_location_index() == NONE || beam->get_shader_index() == NONE)
+		if (!beam->is_valid())
 		{
 			error(_error_category_effects, _error_silent, "### WARNING effect '%s' beam is invalid", m_name);
 			m_invalid_beam_count++;
@@ -594,10 +603,7 @@ void c_effect_postprocessor::postprocess_parts(effect_event_definition *event)
 			disabled = true;
 		}
 
-		if (part->runtime_tag_reference_base_class_tag == DAMAGE_EFFECT_DEFINITION_TAG
-			|| part->runtime_tag_reference_base_class_tag == OBJECT_DEFINITION_TAG
-			|| part->runtime_tag_reference_base_class_tag == LIGHT_DEFINITION_TAG
-			|| part->runtime_tag_reference_base_class_tag == CHARACTER_DEFINITION_TAG)
+		if (effect_part_type_must_be_deterministic(part->runtime_tag_reference_base_class_tag))
 		{
 			m_definition->flags.set(_effect_must_be_deterministic_bit, true);
 		}

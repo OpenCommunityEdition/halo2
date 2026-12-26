@@ -32,6 +32,8 @@ class c_global_material_name_list;
 
 /* ---------- prototypes */
 
+inline ENUM_POSTFIX_INCREMENT(e_effect_type)
+
 c_global_material_type global_material_name_resolve_internal(s_game_globals const *game_globals, string_id name);
 s_global_material_definition *global_get_material_internal(s_game_globals const *game_globals, c_global_material_type type);
 e_scenario_type global_scenario_type_get(void);
@@ -432,9 +434,9 @@ static bool material_effects_postprocess(long tag_index, bool for_editing)
 		loaded_globals_index = tag_load(GAME_GLOBALS_DEFINITION_TAG, "globals\\globals", FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_without_children_bit));
 	}
 
-	for (long effect_index = 0; effect_index < effect_count; effect_index++)
+	for (e_effect_type effect_type = _material_effect_biped_walk; effect_type < effect_count; effect_type++)
 	{
-		material_effect_postprocess(tag_index, (e_effect_type)effect_index, TAG_BLOCK_GET_ELEMENT(&definition->effects, effect_index, s_material_effect), for_editing);
+		material_effect_postprocess(tag_index, effect_type, TAG_BLOCK_GET_ELEMENT(&definition->effects, effect_type, s_material_effect), for_editing);
 	}
 
 	if (loaded_globals_index != NONE)

@@ -76,9 +76,7 @@ public:
 
 	void deallocate(pointer elements, size_type count)
 	{
-#ifdef LIGHTMAP_MEMORY_TESTS_POINTER
 		if (elements)
-#endif
 		{
 			debug_free(elements, LIGHTMAP_MEMORY_FILE, 54);
 		}

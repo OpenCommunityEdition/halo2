@@ -45,7 +45,9 @@ bool dynamic_array_insert_element(dynamic_array *array, long index);
 void dynamic_array_delete_element(dynamic_array *array, long index);
 void dynamic_array_swap_elements(dynamic_array *array0, dynamic_array *array1);
 void *dynamic_array_get_element(dynamic_array const *array, long index, long element_size);
+#ifdef TAG_BUILD
 long dynamic_array_get_size_in_bytes(dynamic_array const *array);
+#endif
 bool map_sort_compare_function(long inA, long inB, void const *compare_data);
 
 /* ---------- templates */
@@ -85,7 +87,7 @@ struct array_template
 
 	t_type *begin()
 	{
-		return count ? get_element(0) : NULL;
+		return size() != 0 ? get_element(0) : NULL;
 	}
 
 	t_type *end()
@@ -295,6 +297,13 @@ struct array_template
 
 		return old_count;
 	}
+
+#ifdef TAG_BUILD
+	long grow(long add_count)
+	{
+		return grow_fill(add_count, 0);
+	}
+#endif
 
 	void swap(array_template<t_type> *other)
 	{

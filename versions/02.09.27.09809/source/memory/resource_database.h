@@ -23,13 +23,28 @@ void resource_database_dispose(s_resource_database *database, char const *file, 
 
 /* ---------- templates */
 
-/* a resource database whose user data has a type; the originals show only the assertion of dispose */
+/* a resource database whose user data has a type; the originals show only its assertions and its destructor */
 template<typename t_user_data>
 class c_resource_database
 {
 public:
+	c_resource_database() :
+		m_resource_database(NULL)
+	{
+	}
+
+	~c_resource_database()
+	{
+		if (m_resource_database)
+		{
+			resource_database_dispose(m_resource_database, RESOURCE_DATABASE_H, 101);
+		}
+	}
+
 	bool create(char const *name, long maximum_count, char const *file, long line, c_allocation_base *allocation)
 	{
+		match_assert(RESOURCE_DATABASE_H, 115, m_resource_database == NULL);
+
 		m_resource_database = resource_database_new(name, sizeof(t_user_data), maximum_count, file, line, allocation);
 
 		return m_resource_database != NULL;

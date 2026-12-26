@@ -304,6 +304,7 @@ unsigned char sound_file_aiff_markers_get(s_file_reference *file, array_template
 	if (file_open(file, FLAG(_permission_read_bit), &error_code))
 	{
 		aiff_chunk chunk;
+		aiff_marker_header header;
 
 		while (file_read_from_position(file, offset, sizeof(chunk), true, &chunk))
 		{
@@ -311,14 +312,12 @@ unsigned char sound_file_aiff_markers_get(s_file_reference *file, array_template
 
 			if (chunk.chunk_type == AIFF_MARKER_CHUNK_TYPE)
 			{
-				aiff_marker_header header;
-
 				offset += sizeof(chunk);
 
 				/* an original bug: the file stays open when it cannot be read */
 				if (!file_read_from_position(file, offset, sizeof(header), false, &header))
 				{
-					return success;
+					goto done;
 				}
 
 				offset += sizeof(header);
@@ -341,7 +340,7 @@ unsigned char sound_file_aiff_markers_get(s_file_reference *file, array_template
 
 					if (!file_read_from_position(file, offset, name_size, false, name))
 					{
-						return success;
+						goto done;
 					}
 
 					offset += name_size;
@@ -366,6 +365,7 @@ unsigned char sound_file_aiff_markers_get(s_file_reference *file, array_template
 		file_close(file);
 	}
 
+done:
 	return success;
 }
 
@@ -384,8 +384,8 @@ void sound_file_aiff_write(s_file_reference *file, sound_file_info const *info, 
 		byte_swap_data(&aiff_chunk_bs_definition, &chunk, 1);
 		file_write_to_position(file, sizeof(container), sizeof(chunk), &chunk);
 
-		format_info.channel_count = info->channel_count;
 		format_info.sample_size = info->significant_bits_per_sample;
+		format_info.channel_count = info->channel_count;
 		format_info.compression_type = AIFF_NO_COMPRESSION_TYPE;
 
 		switch (info->samples_per_second)
@@ -401,7 +401,7 @@ void sound_file_aiff_write(s_file_reference *file, sound_file_info const *info, 
 			break;
 		}
 
-		format_info.sample_frame_count = size / (info->significant_bits_per_sample * info->channel_count / CHAR_BITS);
+		format_info.sample_frame_count = size / (info->channel_count * info->significant_bits_per_sample / CHAR_BITS);
 		byte_swap_data(&aiff_format_info_p1_bs_definition, &format_info, 1);
 		file_write_to_position(file, sizeof(container) + sizeof(chunk), sizeof(format_info), &format_info);
 

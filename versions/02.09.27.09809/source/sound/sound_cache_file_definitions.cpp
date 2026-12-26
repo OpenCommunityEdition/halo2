@@ -281,10 +281,12 @@ bool cache_file_sound_definitions_build_gestalt(void)
 			}
 		}
 
-		if (tag_block_resize(&gestalt->playback_parameters, playback_parameters.size() + editable_playback_count)
+		bool unique_blocks_resized = tag_block_resize(&gestalt->playback_parameters, playback_parameters.size() + editable_playback_count)
 			&& tag_block_resize(&gestalt->scale_parameters, scale_modifiers.size() + editable_scale_count)
 			&& tag_block_resize(&gestalt->import_names, import_names.size())
-			&& tag_block_resize(&gestalt->pitch_range_parameters, pitch_range_parameters.size())
+			&& tag_block_resize(&gestalt->pitch_range_parameters, pitch_range_parameters.size());
+
+		if (unique_blocks_resized
 			&& tag_block_resize(&gestalt->pitch_ranges, pitch_range_count)
 			&& tag_block_resize(&gestalt->permutations, permutation_count)
 			&& tag_block_resize(&gestalt->custom_playbacks, custom_playback_count)

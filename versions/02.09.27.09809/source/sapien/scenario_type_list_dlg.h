@@ -122,7 +122,7 @@ public:
 	{
 		CRect list_rect;
 
-		if (!editor_get_registry_data("type_list_rect", &list_rect))
+		if (!editor_get_registry_binary("type_list_rect", &list_rect, sizeof(list_rect)))
 		{
 			CenterWindow(GetParent());
 			GetWindowRect(&list_rect);

@@ -74,7 +74,7 @@ public:
 		hierarchy_view_message_handler *previous_handler = NULL;
 		long item_index = 0;
 
-		for (hierarchy_menu_items::iterator iter = menu_items->begin(), end = menu_items->end(); iter != end; ++iter)
+		for (hierarchy_menu_items::iterator iter = menu_items->begin(), end = menu_items->end(); iter != end; ++iter, item_index++)
 		{
 			if (iter->handler != previous_handler && previous_handler)
 			{
@@ -87,8 +87,6 @@ public:
 			{
 				add_item(get_menu(), item_index, iter->text);
 			}
-
-			item_index++;
 		}
 	}
 
@@ -158,27 +156,27 @@ LRESULT CInstanceListView::OnTimer(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL
 {
 	if (wParam == m_scroll_timer && m_dragging)
 	{
-		CPoint point(GetMessagePos());
 		CRect client_rect;
 		LVHITTESTINFO hit_test;
-		int scroll_distance = 0;
 
+		hit_test.pt = CPoint(GetMessagePos());
 		GetClientRect(&client_rect);
-		hit_test.pt = point;
 		ScreenToClient(&hit_test.pt);
 		HitTest(&hit_test);
 
+		CSize scroll(0, 0);
+
 		if (hit_test.flags & LVHT_ABOVE)
 		{
-			scroll_distance = -MAX(-hit_test.pt.y, k_minimum_drag_scroll_distance);
+			scroll.cy = -FLOOR(-hit_test.pt.y, k_minimum_drag_scroll_distance);
 		}
 
 		if (hit_test.flags & LVHT_BELOW)
 		{
-			scroll_distance += MAX(client_rect.top - client_rect.bottom + hit_test.pt.y, k_minimum_drag_scroll_distance);
+			scroll.cy += FLOOR(client_rect.top - client_rect.bottom + hit_test.pt.y, k_minimum_drag_scroll_distance);
 		}
 
-		Scroll(CSize(0, scroll_distance));
+		Scroll(scroll);
 		bHandled = TRUE;
 	}
 	else
@@ -202,7 +200,7 @@ LRESULT CInstanceListView::OnMouseMove(UINT uMsg, WPARAM wParam, LPARAM lParam, 
 		ClientToScreen(&point);
 		CImageList::DragShowNolock(FALSE);
 
-		if (::WindowFromPoint(point) != m_hWnd)
+		if (::WindowFromPoint(point) != *this)
 		{
 			LVHITTESTINFO hit_test;
 
@@ -225,15 +223,17 @@ LRESULT CInstanceListView::OnMouseMove(UINT uMsg, WPARAM wParam, LPARAM lParam, 
 			}
 
 			CRect item_rect;
-			int top_index;
-			int line;
 
 			m_drag_cursor = m_saved_cursor;
-			top_index = GetTopIndex();
+
+			int top_index = GetTopIndex();
+
 			GetItemRect(top_index, &item_rect, LVIR_BOUNDS);
-			line = client_point.y - item_rect.Height() / 2 - item_rect.top;
-			line = line < 0 ? NONE : line / item_rect.Height();
-			drop_index = top_index + PIN(line, NONE, GetItemCount() - 1);
+
+			int line = client_point.y - item_rect.Height() / 2 - item_rect.top;
+			line = line >= 0 ? line / item_rect.Height() : NONE;
+			drop_index = PIN(line, NONE, GetItemCount() - 1);
+			drop_index += top_index;
 		}
 
 		if (m_drop_index != drop_index)
@@ -290,7 +290,7 @@ void CInstanceListView::begin_drag(CPoint point)
 {
 	if (m_drag_allowed)
 	{
-		POINT image_point;
+		CPoint image_point;
 		int focus_index;
 		int selected_index;
 
@@ -302,11 +302,14 @@ void CInstanceListView::begin_drag(CPoint point)
 
 		if (selected_index != NONE)
 		{
-			POINT second_image_point;
+			CPoint second_image_point;
 			CImageList second_image = CreateDragImage(selected_index, &second_image_point);
 			CImageList first_image = m_drag_image.Detach();
 
-			m_drag_image = ImageList_Merge(first_image, 0, second_image, 0, second_image_point.x - image_point.x, second_image_point.y - image_point.y);
+			int offset_y = second_image_point.y - image_point.y;
+			int offset_x = second_image_point.x - image_point.x;
+
+			m_drag_image = ImageList_Merge(first_image, 0, second_image, 0, offset_x, offset_y);
 			first_image.Destroy();
 			second_image.Destroy();
 		}
@@ -315,7 +318,7 @@ void CInstanceListView::begin_drag(CPoint point)
 		SetCapture();
 		m_drag_cursor = LoadCursor(NULL, MAKEINTRESOURCE(_hand_cursor));
 		m_saved_cursor = GetCursor();
-		m_drag_image.BeginDrag(0, point.x - image_point.x, point.y - image_point.y);
+		m_drag_image.BeginDrag(0, CPoint(point - image_point));
 		CImageList::DragEnter(::GetDesktopWindow(), point);
 	}
 }
@@ -546,7 +549,7 @@ LRESULT CTreelistviewView::OnTVSelChanged(int idCtrl, NMHDR *pnmh, BOOL &bHandle
 	return 0;
 }
 
-void CTreelistviewView::show_context_menu(long from_list_view, HWND window, POINT point)
+void CTreelistviewView::show_context_menu(long from_list_view, HWND window, CPoint point)
 {
 	hierarchy_menu_items menu_items;
 	s_hierarchy_view_message message;
@@ -645,9 +648,9 @@ void CTreelistviewView::request_refresh()
 
 LRESULT CTreelistviewView::OnLVNotify(int idCtrl, NMHDR *pnmh, BOOL &bHandled)
 {
-	LRESULT result = 0;
-
 	bHandled = FALSE;
+
+	LRESULT result = 0;
 
 	if (PIN(pnmh->code, LVN_LAST, LVN_FIRST) == pnmh->code)
 	{
@@ -677,15 +680,15 @@ LRESULT CTreelistviewView::OnLVCustomDraw(int idCtrl, NMHDR *pnmh, BOOL &bHandle
 
 	if (m_list_view.m_dragging)
 	{
-		switch (custom_draw->nmcd.dwDrawStage)
+		if (custom_draw->nmcd.dwDrawStage == CDDS_PREPAINT)
 		{
-		case CDDS_PREPAINT:
 			result = CDRF_NOTIFYITEMDRAW;
-			break;
-		case CDDS_ITEMPREPAINT:
+		}
+		else if (custom_draw->nmcd.dwDrawStage == CDDS_ITEMPREPAINT)
+		{
 			result = CDRF_NOTIFYPOSTPAINT;
-			break;
-		case CDDS_ITEMPOSTPAINT:
+		}
+		else if (custom_draw->nmcd.dwDrawStage == CDDS_ITEMPOSTPAINT)
 		{
 			CDCHandle dc(custom_draw->nmcd.hdc);
 			long item_index = custom_draw->nmcd.dwItemSpec;
@@ -695,16 +698,14 @@ LRESULT CTreelistviewView::OnLVCustomDraw(int idCtrl, NMHDR *pnmh, BOOL &bHandle
 
 			if (item_index == m_list_view.m_drop_index)
 			{
-				item_rect.top = item_rect.bottom - ((m_list_view.m_drop_index == m_list_view.GetItemCount() - 1) + 1);
+				item_rect.top = item_rect.bottom - (m_list_view.m_drop_index == m_list_view.GetItemCount() - 1 ? 2 : 1);
 				dc.Rectangle(&item_rect);
 			}
 			else if (item_index == m_list_view.m_drop_index + 1)
 			{
-				item_rect.bottom = item_rect.top + (m_list_view.m_drop_index == NONE) + 1;
+				item_rect.bottom = item_rect.top + (m_list_view.m_drop_index == NONE ? 2 : 1);
 				dc.Rectangle(&item_rect);
 			}
-			break;
-		}
 		}
 	}
 

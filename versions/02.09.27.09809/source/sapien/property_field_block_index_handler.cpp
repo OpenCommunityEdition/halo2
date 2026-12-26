@@ -78,13 +78,11 @@ public:
 
 		notification.hdr.code = NM_CHAR;
 		notification.hdr.idFrom = control_id;
-		notification.hdr.hwndFrom = m_hWnd;
+		notification.hdr.hwndFrom = *this;
 		notification.ch = wParam;
 		notification.dwItemPrev = lParam;
 
-		CWindow parent = GetParent();
-
-		parent.SendMessage(WM_NOTIFY, control_id, (LPARAM)&notification);
+		GetParent().SendMessage(WM_NOTIFY, control_id, (LPARAM)&notification);
 
 		return 0;
 	}

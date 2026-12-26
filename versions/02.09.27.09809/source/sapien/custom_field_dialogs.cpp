@@ -324,7 +324,7 @@ public:
 			if (definitions.size() == 1)
 			{
 				object_definition *definition = *definitions.begin();
-				c_variant_menu menu(m_hWnd, CPoint(lParam), definition);
+				c_variant_menu menu(*this, CPoint(lParam), definition);
 
 				menu.run();
 

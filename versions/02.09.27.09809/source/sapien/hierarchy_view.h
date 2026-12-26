@@ -54,7 +54,7 @@ public:
 	}
 
 	BEGIN_MSG_MAP(CInstanceListView)
-		if (m_dragging && (HIBYTE(GetKeyState(VK_ESCAPE)) & 0x80))
+		if (m_dragging && (((WORD)GetKeyState(VK_ESCAPE) >> 8) & 0x80))
 		{
 			end_drag(false);
 		}
@@ -188,7 +188,7 @@ public:
 private:
 	void enter_tree_item(HTREEITEM tree_item);
 	void leave_tree_item(HTREEITEM tree_item);
-	void show_context_menu(long from_list_view, HWND window, POINT point);
+	void show_context_menu(long from_list_view, HWND window, CPoint point);
 
 	/* Left over: block_list_view_node collects the selection now. */
 	bit_vector queued_selection;

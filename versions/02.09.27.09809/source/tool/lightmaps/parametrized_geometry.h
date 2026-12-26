@@ -106,6 +106,36 @@ private:
 	void add_edge_to_intermediate_edge(long intermediate_edge_index, long edge_index);
 
 public:
+	c_parameterized_vertex *get_vertex(long vertex_index)
+	{
+		return &m_vertices[vertex_index];
+	}
+
+	c_parameterized_vertex const *get_vertex(long vertex_index) const
+	{
+		return &m_vertices[vertex_index];
+	}
+
+	c_parameterized_edge *get_edge(long edge_index)
+	{
+		return &m_edges[edge_index];
+	}
+
+	c_parameterized_edge const *get_edge(long edge_index) const
+	{
+		return &m_edges[edge_index];
+	}
+
+	c_parameterized_triangle *get_triangle(long triangle_index)
+	{
+		return &m_triangles[triangle_index];
+	}
+
+	c_parameterized_triangle const *get_triangle(long triangle_index) const
+	{
+		return &m_triangles[triangle_index];
+	}
+
 	/* for every edge of the intermediate geometry, the edges it became: more than one where the texture is cut */
 	c_lightmap_block_array<c_lightmap_static_array<long, k_maximum_edges_per_intermediate_edge> > m_intermediate_edge_edge_indices;
 

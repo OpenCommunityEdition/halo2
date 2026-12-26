@@ -1168,7 +1168,7 @@ static __forceinline void compute_vertex_radiance(c_lightmap_proxy *proxy, c_lig
 	real_xyz_radiance xyz_radiance;
 
 	point_from_line3d(point, normal, k_surface_offset, &offset_point);
-	compute_light_value(NONE, &offset_point, normal, normal, radiance, 1, &incident_direction);
+	compute_light_value(NONE, &offset_point, normal, normal, radiance, true, &incident_direction);
 	rgb_radiance_to_xyz(radiance, &xyz_radiance);
 	if (global_lightmap_control.current_proxy)
 	{
@@ -1185,7 +1185,7 @@ static __forceinline void compute_vertex_radiance(c_lightmap_proxy *proxy, c_lig
 
 			negate_vector3d(normal, &back_normal);
 			point_from_line3d(point, &back_normal, k_surface_offset, &offset_point);
-			compute_light_value(NONE, &offset_point, &back_normal, &back_normal, &back_radiance, 1, &incident_direction);
+			compute_light_value(NONE, &offset_point, &back_normal, &back_normal, &back_radiance, true, &incident_direction);
 			radiance->red = (1.0f - material->m_foliage_scale) * radiance->red + back_radiance.red * material->m_foliage_scale;
 			radiance->green = (1.0f - material->m_foliage_scale) * radiance->green + back_radiance.green * material->m_foliage_scale;
 			radiance->blue = (1.0f - material->m_foliage_scale) * radiance->blue + back_radiance.blue * material->m_foliage_scale;
@@ -1782,7 +1782,7 @@ void c_structure_proxy::rasterize_render_model_sections(long *progress, long pro
 
 						rasterized_vertex.vertex_index = vertex_index;
 						point_from_line3d(&vertex->m_position, &vertex->m_normal, k_surface_offset, &point);
-						compute_light_value(NONE, &point, &vertex->m_normal, &vertex->m_normal, &radiance, 1, &incident_direction);
+						compute_light_value(NONE, &point, &vertex->m_normal, &vertex->m_normal, &radiance, true, &incident_direction);
 						rgb_radiance_to_xyz(&radiance, &xyz_radiance);
 						if (global_lightmap_control.current_proxy)
 						{

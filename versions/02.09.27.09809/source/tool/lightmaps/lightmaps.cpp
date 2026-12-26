@@ -794,7 +794,7 @@ bool lightmap_point_is_outside_geometry(real_point3d const *point, real_vector3d
 }
 
 /* The light that a point on a surface sends on, and the direction from which most of it comes. */
-void compute_light_value(long triangle_index, real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, real_rgb_radiance *result, long unused, real_vector3d *incident_direction)
+void compute_light_value(long triangle_index, real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, real_rgb_radiance *result, bool unused, real_vector3d *incident_direction)
 {
 	real_rgb_radiance radiance;
 	real_point3d position;

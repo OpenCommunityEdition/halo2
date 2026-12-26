@@ -13,6 +13,7 @@ triangles do not overlap, the light of every pixel is computed, and the subchart
 #include "bitmaps/bitmap_macros.h"
 #include "bitmaps/bitmaps.h"
 #include "cseries/cseries_errors.h"
+#include "cseries/profile.h"
 #include "cseries/progress.h"
 #include "cseries/sort.h"
 #include "tool/lightmaps/lightmap_intermediate_geometry.h"
@@ -55,6 +56,8 @@ enum
 #define MAXIMUM_COLOR_DIFFERENCE 0.015625f
 
 #define MAXIMUM_ATLAS_SIZE 1024.0f
+
+#define LARGER_MAGNITUDE(a, b) (fabs(a) > fabs(b) ? (a) : (b))
 
 enum
 {
@@ -350,7 +353,7 @@ bool c_texture_chart_subchart::pixel_is_empty(long x, long y) const
 		}
 	}
 
-	return x >= 0 && x < m_width && y >= 0 && y < m_height && m_pixels[x + y * m_width].red < 0.0f;
+	return pixel_has_no_radiance(x, y);
 }
 
 /* true if the triangles have a vertex in common, however it is laid out */
@@ -362,11 +365,11 @@ bool c_texture_chart::triangles_share_vertex(long triangle_index0, long triangle
 
 	for (long index0 = 0; index0 < k_vertices_per_triangle_count && !result; index0++)
 	{
-		long parameterized_vertex_index = m_vertices[triangle0->m_vertex_indices[index0]].parameterized_vertex_index;
+		long parameterized_vertex_index = get_vertex(triangle0->m_vertex_indices[index0])->parameterized_vertex_index;
 
 		for (long index1 = 0; index1 < k_vertices_per_triangle_count && !result; index1++)
 		{
-			if (parameterized_vertex_index == m_vertices[triangle1->m_vertex_indices[index1]].parameterized_vertex_index)
+			if (parameterized_vertex_index == get_vertex(triangle1->m_vertex_indices[index1])->parameterized_vertex_index)
 			{
 				result = true;
 			}
@@ -386,12 +389,12 @@ void c_texture_chart::get_flattened_triangle_neighbors(long triangle_index, long
 	match_assert(THIS_FILE, 386, neighbors);
 
 	parameterized_triangle_index = m_triangles[triangle_index].m_parameterized_triangle_index;
-	parameterized_triangle = &m_parameterized_geometry->m_triangles[parameterized_triangle_index];
+	parameterized_triangle = m_parameterized_geometry->get_triangle(parameterized_triangle_index);
 
 	for (edge_index = 0; edge_index < 3; edge_index++)
 	{
-		c_parameterized_edge const *parameterized_edge = &m_parameterized_geometry->m_edges[parameterized_triangle->m_edge_indices[edge_index]];
 		long neighbor_index = NONE;
+		c_parameterized_edge const *parameterized_edge = m_parameterized_geometry->get_edge(parameterized_triangle->m_edge_indices[edge_index]);
 		long parameterized_neighbor_index;
 
 		if (parameterized_edge->m_triangle_indices[0] == parameterized_triangle_index)
@@ -422,11 +425,11 @@ void c_texture_chart::get_packed_triangle_vertices(long triangle_index, real_poi
 	match_assert(THIS_FILE, 470, triangle->m_subchart_index!=NONE);
 	match_assert(THIS_FILE, 471, points);
 
-	subchart = &m_subcharts[triangle->m_subchart_index];
+	subchart = get_subchart(triangle->m_subchart_index);
 
 	for (point_index = 0; point_index < 3; point_index++)
 	{
-		points[point_index] = m_vertices[triangle->m_vertex_indices[point_index]].point;
+		points[point_index] = get_vertex(triangle->m_vertex_indices[point_index])->point;
 	}
 
 	for (point_index = 0; point_index < 3; point_index++)
@@ -458,8 +461,10 @@ void c_texture_chart::get_packed_triangle_vertices(long triangle_index, real_poi
 
 		for (point_index = 0; point_index < 3; point_index++)
 		{
-			points[point_index].x += subchart->m_packed_bounds.x0;
-			points[point_index].y += subchart->m_packed_bounds.y0;
+			real_point2d *point = &points[point_index];
+
+			point->x += subchart->m_packed_bounds.x0;
+			point->y += subchart->m_packed_bounds.y0;
 		}
 
 		subchart = subchart->m_parent;
@@ -475,26 +480,26 @@ void c_texture_chart::get_subchart_relative_triangle_vertices(long triangle_inde
 	match_assert(THIS_FILE, 530, triangle->m_subchart_index!=NONE);
 	match_assert(THIS_FILE, 531, points);
 
-	subchart = &m_subcharts[triangle->m_subchart_index];
+	subchart = get_subchart(triangle->m_subchart_index);
 
 	for (long point_index = 0; point_index < 3; point_index++)
 	{
-		points[point_index].x = m_vertices[triangle->m_vertex_indices[point_index]].point.x - subchart->m_real_bounds.x0;
-		points[point_index].y = m_vertices[triangle->m_vertex_indices[point_index]].point.y - subchart->m_real_bounds.y0;
+		points[point_index].x = get_vertex(triangle->m_vertex_indices[point_index])->point.x - subchart->m_real_bounds.x0;
+		points[point_index].y = get_vertex(triangle->m_vertex_indices[point_index])->point.y - subchart->m_real_bounds.y0;
 	}
 }
 
 /* Unfolds the triangle on the other side of an edge onto the plane of the first one. */
 static void place_adjascent_triangle(c_parameterized_geometry const *geometry, long triangle_index, real_point2d const *points, long side_index, long adjascent_triangle_index, real_point2d *adjascent_points, long adjascent_side_index)
 {
-	c_parameterized_triangle const *triangle = &geometry->m_triangles[triangle_index];
-	c_parameterized_triangle const *adjascent_triangle = &geometry->m_triangles[adjascent_triangle_index];
-	real length = geometry->m_edges[triangle->m_edge_indices[side_index]].m_length;
-	real adjascent_length = geometry->m_edges[adjascent_triangle->m_edge_indices[adjascent_side_index]].m_length;
-	real scale = adjascent_length == 0.0f ? 0.0f : length / adjascent_length;
-	bool flipped = false;
+	c_parameterized_triangle const *triangle = geometry->get_triangle(triangle_index);
+	c_parameterized_triangle const *adjascent_triangle = geometry->get_triangle(adjascent_triangle_index);
+	c_parameterized_edge const *edge = geometry->get_edge(triangle->m_edge_indices[side_index]);
+	c_parameterized_edge const *adjascent_edge = geometry->get_edge(adjascent_triangle->m_edge_indices[adjascent_side_index]);
+	real scale = adjascent_edge->m_length == 0.0f ? 0.0f : edge->m_length / adjascent_edge->m_length;
+	bool flipped;
 	long opposite_vertex_index = (adjascent_side_index + 2) % 3;
-	real_point2d opposite_point = geometry->m_vertices[adjascent_triangle->m_vertex_indices[opposite_vertex_index]].m_point;
+	real_point2d opposite_point = geometry->get_vertex(adjascent_triangle->m_vertex_indices[opposite_vertex_index])->m_point;
 	real_matrix4x3 matrix;
 	real_matrix4x3 adjascent_matrix;
 	real_vector2d edge0;
@@ -507,6 +512,7 @@ static void place_adjascent_triangle(c_parameterized_geometry const *geometry, l
 	vector_from_points2d(&points[0], &points[2], &edge1);
 	area = cross_product2d(&edge1, &edge0);
 	set_real_point3d(&point, opposite_point.x, opposite_point.y, 0.0f);
+	flipped = false;
 
 	if (area < _real_epsilon)
 	{
@@ -519,8 +525,8 @@ static void place_adjascent_triangle(c_parameterized_geometry const *geometry, l
 		real_matrix4x3 *current_matrix = pass_index ? &matrix : &adjascent_matrix;
 		long index0 = pass_index ? side_index : (adjascent_side_index + 1) % 3;
 		long index1 = pass_index ? (side_index + 1) % 3 : adjascent_side_index;
-		real_point2d p0 = pass_index ? points[index0] : geometry->m_vertices[current_triangle->m_vertex_indices[index0]].m_point;
-		real_point2d p1 = pass_index ? points[index1] : geometry->m_vertices[current_triangle->m_vertex_indices[index1]].m_point;
+		real_point2d p0 = pass_index ? points[index0] : geometry->get_vertex(current_triangle->m_vertex_indices[index0])->m_point;
+		real_point2d p1 = pass_index ? points[index1] : geometry->get_vertex(current_triangle->m_vertex_indices[index1])->m_point;
 		real_point3d position;
 		real_vector3d forward;
 		real_vector3d up;
@@ -584,32 +590,13 @@ static bool compare_triangle_indices(void const *p1, void const *p2, void const 
 	return triangle1->m_ymin > triangle2->m_ymin;
 }
 
-/* Lets the proxy that is being lit know of the light of a sample. */
-void c_texture_chart::add_sample_to_proxy(c_texture_chart_triangle_fragment const *fragment, real u, real v, real_rgb_radiance const *radiance, real_vector3d const *incident_direction)
-{
-	long intermediate_triangle_index = m_parameterized_geometry->m_triangles[fragment->m_parameterized_triangle_index].m_intermediate_triangle_index;
-	c_lightmap_mesh_triangle const *triangle = &m_parameterized_geometry->m_intermediate_geometry->m_mesh_triangles[intermediate_triangle_index];
-	long vertex_indices[k_vertices_per_triangle_count];
-	real vertex_weights[k_vertices_per_triangle_count];
-	real_xyz_radiance xyz_radiance;
-
-	vertex_indices[0] = triangle->m_vertex_indices[0];
-	vertex_indices[1] = triangle->m_vertex_indices[1];
-	vertex_indices[2] = triangle->m_vertex_indices[2];
-	vertex_weights[0] = (1.0f - u + v + 1.0f) * 0.5f;
-	vertex_weights[1] = (u + 1.0f) * 0.5f;
-	vertex_weights[2] = (v + 1.0f) * 0.5f;
-
-	rgb_radiance_to_xyz(radiance, &xyz_radiance);
-	if (global_lightmap_control.current_proxy)
-	{
-		global_lightmap_control.current_proxy->add_light_sample(incident_direction, xyz_radiance.y, vertex_indices, vertex_weights);
-	}
-}
-
 /* The light of a part of a pixel. If its center lies on no triangle, other points in it and around it are tried. */
 bool c_texture_chart::get_sample_radiance(s_get_pixel_color_data *data, bool *hit_unlit, bool unlit, real_rectangle2d const *sample_bounds, real_rgb_radiance *radiance, real_matrix4x3 const *transform, bool *solid)
 {
+	long fragment_count = data->fragments.size();
+	real width = sample_bounds->x1 - sample_bounds->x0;
+	real height = sample_bounds->y1 - sample_bounds->y0;
+	bool found = false;
 	real_point2d const sample_offsets[k_sample_offset_count] =
 	{
 		{0.5f, 0.5f},
@@ -630,10 +617,6 @@ bool c_texture_chart::get_sample_radiance(s_get_pixel_color_data *data, bool *hi
 		{1.0f, 1.25f},
 		{1.25f, 1.25f}
 	};
-	long fragment_count = data->fragments.size();
-	real width = sample_bounds->x1 - sample_bounds->x0;
-	real height = sample_bounds->y1 - sample_bounds->y0;
-	bool found = false;
 
 	radiance->red = radiance->green = radiance->blue = 0.0f;
 
@@ -668,14 +651,32 @@ bool c_texture_chart::get_sample_radiance(s_get_pixel_color_data *data, bool *hi
 				{
 					*hit_unlit = true;
 				}
-				else if (!*hit_unlit)
+
+				if (!*hit_unlit)
 				{
 					if (lightmap_point_is_outside_geometry(&position, &normal, &geometric_normal))
 					{
 						real_vector3d incident_direction;
+						c_lightmap_mesh_triangle const *triangle;
+						long vertex_indices[k_vertices_per_triangle_count];
+						real vertex_weights[k_vertices_per_triangle_count];
+						real_xyz_radiance xyz_radiance;
 
-						compute_light_value(intermediate_triangle_index, &position, &normal, &geometric_normal, radiance, 0, &incident_direction);
-						add_sample_to_proxy(fragment, u, v, radiance, &incident_direction);
+						compute_light_value(intermediate_triangle_index, &position, &normal, &geometric_normal, radiance, false, &incident_direction);
+						triangle = &m_parameterized_geometry->m_intermediate_geometry->m_mesh_triangles[m_parameterized_geometry->m_triangles[parameterized_triangle_index].m_intermediate_triangle_index];
+						vertex_indices[0] = triangle->m_vertex_indices[0];
+						vertex_indices[1] = triangle->m_vertex_indices[1];
+						vertex_indices[2] = triangle->m_vertex_indices[2];
+						vertex_weights[0] = ((1.0f - u + v) + 1.0f) * 0.5f;
+						vertex_weights[1] = (u + 1.0f) * 0.5f;
+						vertex_weights[2] = (v + 1.0f) * 0.5f;
+
+						/* the proxy that is being lit gets to know the light, too */
+						rgb_radiance_to_xyz(radiance, &xyz_radiance);
+						if (global_lightmap_control.current_proxy)
+						{
+							global_lightmap_control.current_proxy->add_light_sample(&incident_direction, xyz_radiance.y, vertex_indices, vertex_weights);
+						}
 						*solid = false;
 						break;
 					}
@@ -702,12 +703,10 @@ void c_texture_chart::get_pixel_radiance(real_point2d const *point, std::list<lo
 	s_get_pixel_color_data data;
 	std::list<long *>::iterator iterator;
 
-	data.bounds.x0 = point->x - 1.0f;
-	data.bounds.x1 = point->x + 1.0f;
-	data.bounds.y0 = point->y - 1.0f;
-	data.bounds.y1 = point->y + 1.0f;
+	iterator = active_triangles->begin();
+	set_real_rectangle2d(&data.bounds, point->x - 1.0f, point->x + 1.0f, point->y - 1.0f, point->y + 1.0f);
 
-	for (iterator = active_triangles->begin(); iterator != active_triangles->end(); ++iterator)
+	while (iterator != active_triangles->end())
 	{
 		c_texture_chart_triangle const *triangle = &m_triangles[**iterator];
 
@@ -726,6 +725,7 @@ void c_texture_chart::get_pixel_radiance(real_point2d const *point, std::list<lo
 				data.fragments.pop_back();
 			}
 		}
+		++iterator;
 	}
 
 	if (data.fragments.empty())
@@ -737,7 +737,11 @@ void c_texture_chart::get_pixel_radiance(real_point2d const *point, std::list<lo
 		bool sample_pixel = false;
 
 		/* every slave lights its share of the pixels */
-		if (global_lightmap_control.slave_index == NONE || (sampled_pixel_count + global_lightmap_control.slave_index) % global_lightmap_control.slave_count == 0)
+		if (global_lightmap_control.slave_index == NONE)
+		{
+			sample_pixel = true;
+		}
+		else if ((sampled_pixel_count + global_lightmap_control.slave_index) % global_lightmap_control.slave_count == 0)
 		{
 			sample_pixel = true;
 		}
@@ -757,27 +761,25 @@ void c_texture_chart::get_pixel_radiance(real_point2d const *point, std::list<lo
 			bool hit_unlit = false;
 			real_rgb_radiance summed_radiance = {0.0f, 0.0f, 0.0f};
 			long fragment_count;
+			bool single_fragment;
 
 			find_neighbor_fragments(&data);
 			fragment_count = data.fragments.size();
+			single_fragment = fragment_count == 1;
 
 			for (long y = 0; y < samples_per_side; y++)
 			{
-				real sample_y = y / real_samples_per_side + half_sample_size;
+				real sample_y = y / (real)samples_per_side + half_sample_size;
 
 				for (long x = 0; x < samples_per_side; x++)
 				{
-					real sample_x = x / real_samples_per_side + half_sample_size;
+					real sample_x = x / (real)samples_per_side + half_sample_size;
 					real_rectangle2d sample_bounds;
 					real_rgb_radiance sample_radiance;
 					bool solid = false;
 					bool found;
 
-					sample_bounds.x0 = point->x - 0.5f + sample_x - half_sample_size;
-					sample_bounds.x1 = point->x - 0.5f + sample_x + half_sample_size;
-					sample_bounds.y0 = point->y - 0.5f + sample_y - half_sample_size;
-					sample_bounds.y1 = point->y - 0.5f + sample_y + half_sample_size;
-
+					set_real_rectangle2d(&sample_bounds, point->x - 0.5f + sample_x - half_sample_size, point->x - 0.5f + sample_x + half_sample_size, point->y - 0.5f + sample_y - half_sample_size, point->y - 0.5f + sample_y + half_sample_size);
 					found = get_sample_radiance(&data, &hit_unlit, unlit, &sample_bounds, &sample_radiance, transform, &solid);
 					if (hit_unlit)
 					{
@@ -807,6 +809,7 @@ void c_texture_chart::get_pixel_radiance(real_point2d const *point, std::list<lo
 				{
 					c_texture_chart_triangle_fragment const *fragment = &data.fragments[fragment_index];
 					real_point2d center;
+					real_rgb_radiance sample_radiance;
 					real u;
 					real v;
 
@@ -826,15 +829,32 @@ void c_texture_chart::get_pixel_radiance(real_point2d const *point, std::list<lo
 						{
 							hit_unlit = true;
 						}
-						else if (!hit_unlit)
+
+						if (!hit_unlit)
 						{
 							if (lightmap_point_is_outside_geometry(&position, &normal, &geometric_normal))
 							{
-								real_rgb_radiance sample_radiance;
 								real_vector3d incident_direction;
+								c_lightmap_mesh_triangle const *triangle;
+								long vertex_indices[k_vertices_per_triangle_count];
+								real vertex_weights[k_vertices_per_triangle_count];
+								real_xyz_radiance xyz_radiance;
 
-								compute_light_value(intermediate_triangle_index, &position, &normal, &geometric_normal, &sample_radiance, fragment_count == 1, &incident_direction);
-								add_sample_to_proxy(fragment, u, v, &sample_radiance, &incident_direction);
+								compute_light_value(intermediate_triangle_index, &position, &normal, &geometric_normal, &sample_radiance, single_fragment, &incident_direction);
+								triangle = &m_parameterized_geometry->m_intermediate_geometry->m_mesh_triangles[m_parameterized_geometry->m_triangles[parameterized_triangle_index].m_intermediate_triangle_index];
+								vertex_indices[0] = triangle->m_vertex_indices[0];
+								vertex_indices[1] = triangle->m_vertex_indices[1];
+								vertex_indices[2] = triangle->m_vertex_indices[2];
+								vertex_weights[0] = ((1.0f - u + v) + 1.0f) * 0.5f;
+								vertex_weights[1] = (u + 1.0f) * 0.5f;
+								vertex_weights[2] = (v + 1.0f) * 0.5f;
+
+								/* the proxy that is being lit gets to know the light, too */
+								rgb_radiance_to_xyz(&sample_radiance, &xyz_radiance);
+								if (global_lightmap_control.current_proxy)
+								{
+									global_lightmap_control.current_proxy->add_light_sample(&incident_direction, xyz_radiance.y, vertex_indices, vertex_weights);
+								}
 								match_assert(THIS_FILE, 2492, sample_radiance.red>=0.f && sample_radiance.green>=0.f && sample_radiance.blue>=0.f);
 								sample_count++;
 								summed_radiance.red += sample_radiance.red;
@@ -844,6 +864,7 @@ void c_texture_chart::get_pixel_radiance(real_point2d const *point, std::list<lo
 							else
 							{
 								solid_sample_count++;
+								sample_radiance.red = sample_radiance.blue = sample_radiance.green = 0.0f;
 							}
 						}
 					}
@@ -868,7 +889,7 @@ void c_texture_chart::get_pixel_radiance(real_point2d const *point, std::list<lo
 				static bool build_checkerboard = true;
 				static real_rgb_radiance dark_radiance;
 				static real_rgb_radiance light_radiance;
-				bool odd = (((long)floor(point->y) + (long)floor(point->x)) & 1) != 0;
+				bool odd = (((long)floor(point->x) + (long)floor(point->y)) & 1) != 0;
 
 				if (build_checkerboard)
 				{
@@ -891,9 +912,10 @@ void c_texture_chart::get_pixel_radiance(real_point2d const *point, std::list<lo
 
 				match_assert(THIS_FILE, 2558, summed_radiance.red>=0.f && summed_radiance.green>=0.f && summed_radiance.blue>=0.f);
 				scale = 1.0f / sample_count;
-				radiance->red = summed_radiance.red * scale;
-				radiance->green = summed_radiance.green * scale;
-				radiance->blue = summed_radiance.blue * scale;
+				summed_radiance.red *= scale;
+				summed_radiance.green *= scale;
+				summed_radiance.blue *= scale;
+				*radiance = summed_radiance;
 			}
 		}
 	}
@@ -1749,10 +1771,6 @@ void c_texture_chart_subchart::adjust(long y0, long y1, long x0, long x1)
 /* Makes one pixel of four as long as they have about the same color, then puts a border of one pixel around the subchart. */
 void c_texture_chart_subchart::reduce(real maximum_difference)
 {
-	static long const neighbor_offsets[k_neighbor_pixel_count][2] =
-	{
-		{1, 0}, {0, 1}, {-1, 0}, {0, -1}, {1, 1}, {-1, 1}, {-1, -1}, {1, -1}
-	};
 	long new_width = (m_width >> 1) + (m_width & 1);
 	long new_height = (m_height >> 1) + (m_height & 1);
 
@@ -1772,10 +1790,13 @@ void c_texture_chart_subchart::reduce(real maximum_difference)
 				long old_pixel_count = 0;
 
 				new_pixel->red = new_pixel->green = new_pixel->blue = 0.0f;
-				for (long old_y = 2 * y; old_y < 2 * y + k_pixels_per_smaller_pixel; old_y++)
+				for (long offset_y = 0; offset_y < k_pixels_per_smaller_pixel; offset_y++)
 				{
-					for (long old_x = 2 * x; old_x < 2 * x + k_pixels_per_smaller_pixel; old_x++)
+					for (long offset_x = 0; offset_x < k_pixels_per_smaller_pixel; offset_x++)
 					{
+						long old_x = 2 * x + offset_x;
+						long old_y = 2 * y + offset_y;
+
 						if (old_x < m_width && old_y < m_height)
 						{
 							real_rgb_radiance const *old_pixel = &m_pixels[old_x + old_y * m_width];
@@ -1814,7 +1835,7 @@ void c_texture_chart_subchart::reduce(real maximum_difference)
 						red = old_color.red - new_color.red;
 						green = old_color.green - new_color.green;
 						blue = old_color.blue - new_color.blue;
-						difference = MAX(fabs(red), MAX(fabs(green), fabs(blue)));
+						difference = fabs(LARGER_MAGNITUDE(red, LARGER_MAGNITUDE(green, blue)));
 						largest_difference = MAX(largest_difference, difference);
 					}
 
@@ -1866,6 +1887,10 @@ void c_texture_chart_subchart::reduce(real maximum_difference)
 				}
 				else
 				{
+							long const neighbor_offsets[k_neighbor_pixel_count][2] =
+						{
+							{1, 0}, {0, 1}, {-1, 0}, {0, -1}, {1, 1}, {-1, 1}, {-1, -1}, {1, -1}
+						};
 					long neighbor_index;
 
 					for (neighbor_index = 0; neighbor_index < k_neighbor_pixel_count; neighbor_index++)
@@ -2050,7 +2075,7 @@ void c_texture_atlas::analyze_subcharts(bool reduce)
 
 			while (true)
 			{
-				for (x = 0; x < width && !subchart->pixel_is_valid(x, y0); x++)
+				for (x = 0; x < width && subchart->pixel_has_no_radiance(x, y0); x++)
 				{
 				}
 				if (x != width)
@@ -2062,7 +2087,7 @@ void c_texture_atlas::analyze_subcharts(bool reduce)
 
 			while (true)
 			{
-				for (x = 0; x < width && !subchart->pixel_is_valid(x, y1); x++)
+				for (x = 0; x < width && subchart->pixel_has_no_radiance(x, y1); x++)
 				{
 				}
 				if (x != width)
@@ -2074,7 +2099,7 @@ void c_texture_atlas::analyze_subcharts(bool reduce)
 
 			while (true)
 			{
-				for (y = 0; y < height && !subchart->pixel_is_valid(x0, y); y++)
+				for (y = 0; y < height && subchart->pixel_has_no_radiance(x0, y); y++)
 				{
 				}
 				if (y != height)
@@ -2086,7 +2111,7 @@ void c_texture_atlas::analyze_subcharts(bool reduce)
 
 			while (true)
 			{
-				for (y = 0; y < height && !subchart->pixel_is_valid(x1, y); y++)
+				for (y = 0; y < height && subchart->pixel_has_no_radiance(x1, y); y++)
 				{
 				}
 				if (y != height)
@@ -2315,6 +2340,7 @@ void c_texture_chart::build_subcharts()
 			long index;
 
 			triangle_index = queue.front();
+			triangle = &m_triangles[triangle_index];
 			queue.pop();
 
 			subchart_triangle_count = subchart.m_triangle_indices.size();

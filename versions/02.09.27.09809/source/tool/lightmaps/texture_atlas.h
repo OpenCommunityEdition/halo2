@@ -75,6 +75,18 @@ public:
 		return x >= 0 && x < m_width && y >= 0 && y < m_height && m_pixels[x + y * m_width].red >= 0.0f;
 	}
 
+	bool pixel_has_no_radiance(long x, long y) const
+	{
+		bool result = false;
+
+		if (x >= 0 && x < m_width && y >= 0 && y < m_height)
+		{
+			result = m_pixels[x + y * m_width].red < 0.0f;
+		}
+
+		return result;
+	}
+
 	void adjust(long y0, long y1, long x0, long x1);
 	void reduce(real maximum_difference);
 	void find_empty_subboxes();
@@ -129,6 +141,21 @@ public:
 	void write_out_radiance_bitmap(long bitmap_group_index, long bitmap_index);
 	void read_in_radiance_bitmaps(long bitmap_group_index, long *bitmap_index);
 
+	c_texture_chart_subchart *get_subchart(long subchart_index)
+	{
+		return &m_subcharts[subchart_index];
+	}
+
+	s_texture_chart_vertex *get_vertex(long vertex_index)
+	{
+		return &m_vertices[vertex_index];
+	}
+
+	c_texture_chart_triangle *get_triangle(long triangle_index)
+	{
+		return &m_triangles[triangle_index];
+	}
+
 	c_lightmap_block_array<c_texture_chart_subchart> m_subcharts;
 	c_lightmap_block_array<s_texture_chart_vertex> m_vertices;
 	c_lightmap_block_array<c_texture_chart_triangle> m_triangles;
@@ -142,7 +169,6 @@ public:
 private:
 	void find_neighbor_fragments(s_get_pixel_color_data *data);
 	bool get_sample_radiance(s_get_pixel_color_data *data, bool *hit_unlit, bool unlit, real_rectangle2d const *sample_bounds, real_rgb_radiance *radiance, real_matrix4x3 const *transform, bool *solid);
-	void add_sample_to_proxy(c_texture_chart_triangle_fragment const *fragment, real u, real v, real_rgb_radiance const *radiance, real_vector3d const *incident_direction);
 	void get_pixel_radiance(real_point2d const *point, std::list<long *> *active_triangles, real_rgb_radiance *radiance, real_matrix4x3 const *transform, bool unlit);
 };
 

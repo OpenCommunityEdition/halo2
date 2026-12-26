@@ -841,23 +841,23 @@ bool intermediate_actor_build_uncompressed_data(unsigned long const *translation
 	long node_index;
 	long frame_index;
 
-	uncompressed_data->resize_fill(total_animated_data_size, 0);
+	uncompressed_data->resize(total_animated_data_size);
 	animation_header = (s_uncompressed_animation_header *)uncompressed_data->elements;
 	csmemset(animation_header, 0, sizeof(*animation_header));
-	animation_header->header.compression_type = 2;
 	animation_header->header.total_rotated_nodes = (byte)total_rotated_nodes;
 	animation_header->header.total_translated_nodes = (byte)total_translated_nodes;
 	animation_header->header.total_scaled_nodes = (byte)total_scaled_nodes;
-	animation_header->header.translation_offset = sizeof(*animation_header) + animated_rotation_size;
-	animation_header->header.scale_offset = sizeof(*animation_header) + animated_rotation_size + animated_translation_size;
 	animation_header->rotation_stride = frame_count * sizeof(real_quaternion);
 	animation_header->translation_stride = frame_count * sizeof(real_point3d);
 	animation_header->scale_stride = frame_count * sizeof(real);
+	animation_header->header.translation_offset = sizeof(*animation_header) + animated_rotation_size;
+	animation_header->header.scale_offset = animation_header->header.translation_offset + animated_translation_size;
+	animation_header->header.compression_type = 2;
 
-	animated_translation_data = (real_point3d *)(uncompressed_data->elements + animation_header->header.translation_offset);
-	animated_scale_data = (real *)(uncompressed_data->elements + animation_header->header.scale_offset);
 	animated_rotation_data_start = (real_quaternion *)(uncompressed_data->elements + sizeof(*animation_header));
 	animated_rotation_data = animated_rotation_data_start;
+	animated_translation_data = (real_point3d *)(uncompressed_data->elements + animation_header->header.translation_offset);
+	animated_scale_data = (real *)(uncompressed_data->elements + animation_header->header.scale_offset);
 
 	for (node_index = 0; node_index<node_count; node_index++)
 	{

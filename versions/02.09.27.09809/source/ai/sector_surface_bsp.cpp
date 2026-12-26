@@ -1172,7 +1172,9 @@ static long flood_fill_untouched_surface(pathfinding_data *pf_data, long surface
 			bsp3d_get_plane_from_designator(&bsp->bsp3d, collision_surface_get(bsp, other_surface_index)->plane_designator, &other_plane);
 			other_normal = other_plane.n;
 			dot = dot_product3d(&normal, &other_normal);
-			if (dot > best_dot)
+			bool better = dot > best_dot;
+
+			if (better)
 			{
 				best_dot = dot;
 				best_surface_index = other_surface_index;

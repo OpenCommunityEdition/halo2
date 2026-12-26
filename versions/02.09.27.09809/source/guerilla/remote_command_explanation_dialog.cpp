@@ -65,7 +65,7 @@ bool c_remote_command_explanation_dialog::create(tag_remote_command_view* view, 
 		execute_button->GetWindowRect(&execute_rect);
 		ScreenToClient(&execute_rect);
 
-		CSize explanation_margin = window_rect.Size() - explanation_rect.Size();
+		CSize explanation_margin = CSize(window_rect.Size() - explanation_rect.Size());
 		CPoint explanation_position = explanation_rect.TopLeft() - window_rect.TopLeft();
 
 		if (!has_title)
@@ -74,14 +74,14 @@ bool c_remote_command_explanation_dialog::create(tag_remote_command_view* view, 
 			explanation_margin.cy -= title_rect.Size().cy;
 		}
 
-		CSize indent_margin = window_rect.Size() - indent_rect.Size();
+		CSize indent_margin = CSize(window_rect.Size() - indent_rect.Size());
 		short explanation_height = has_explanation ? m_explanation.get_preferred_height() : 0;
 		short title_height = has_title ? title_rect.Size().cy : 0;
 		short window_height = has_explanation ? explanation_margin.cy + explanation_height : explanation_margin.cy;
 
-		copy_button->SetWindowPos(NULL, copy_rect.left, copy_rect.top + window_height - window_rect.Size().cy, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW);
-		append_button->SetWindowPos(NULL, append_rect.left, append_rect.top + window_height - window_rect.Size().cy, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW);
-		execute_button->SetWindowPos(NULL, execute_rect.left, execute_rect.top + window_height - window_rect.Size().cy, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW);
+		copy_button->SetWindowPos(NULL, copy_rect.left, window_height - window_rect.Height() + copy_rect.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW);
+		append_button->SetWindowPos(NULL, append_rect.left, window_height - window_rect.Height() + append_rect.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW);
+		execute_button->SetWindowPos(NULL, execute_rect.left, window_height - window_rect.Height() + execute_rect.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW);
 		SetWindowPos(NULL, 0, 0, window_rect.Size().cx, window_height, SWP_NOMOVE | SWP_NOZORDER | SWP_SHOWWINDOW);
 		GetWindowRect(&window_rect);
 

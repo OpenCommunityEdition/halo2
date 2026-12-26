@@ -219,8 +219,11 @@ public:
 					}
 				}
 
-				m_columns.push_back(boost::shared_ptr<tag_column>(new tag_column(tag_index)));
-				return true;
+				if (tag_index != NONE)
+				{
+					m_columns.push_back(boost::shared_ptr<tag_column>(new tag_column(tag_index)));
+					return true;
+				}
 			}
 		}
 

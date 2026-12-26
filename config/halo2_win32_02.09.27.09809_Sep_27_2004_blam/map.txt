@@ -51489,6 +51489,8 @@ base 00400000
 00ddba34 d ref -:- _lists_block
 00ddbc04 d ref -:- _mopps_block
 00ddca10 d ref -:- _constraint_block_definitions
+00ddd4ac ds hand blamlibWin32Tag_Debug:squads.obj _squad_unique_leader_type_enum_strings
+00ddd4c0 ds hand blamlibWin32Tag_Debug:squads.obj _squad_unique_leader_type_enum
 00dddc38 ds ref -:- _force_active_in_editor
 00dde640 ds ref -:- _ai_path_flying_section
 00ddec58 d ref -:- _ai_moving_ground_section

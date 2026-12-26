@@ -47818,6 +47818,8 @@ base 00400000
 00de7f48 ds ref -:- _g_profile_actor_delete
 00de8560 ds ref -:- _g_profile_actor_died
 00de8bc4 d ref -:- ?enable_animation_influenced_flight@@3_NA
+00de95fc ds hand blamlibWin32Tag_Debug:squads.obj _squad_unique_leader_type_enum_strings
+00de9610 ds hand blamlibWin32Tag_Debug:squads.obj _squad_unique_leader_type_enum
 00de9d88 d ref -:- _force_active_in_editor
 00de9d88 ds ref -:- _force_active_in_editor
 00de9e30 ds ref -:- _ai_path_flying_section

@@ -47291,6 +47291,8 @@ base 00400000
 00d0e77c d ref -:- ?user_hint_flight_block@@3Utag_block_definition@@A
 00d0ee0c d ref -:- ?direction_delta_x@@3PAFA
 00d0ee20 d ref -:- ?direction_delta_y@@3PAFA
+00d0f884 ds hand blamlibWin32Tag_Debug:squads.obj _squad_unique_leader_type_enum_strings
+00d0f898 ds hand blamlibWin32Tag_Debug:squads.obj _squad_unique_leader_type_enum
 00d0f9a4 d ref -:- ?squad_groups_block@@3Utag_block_definition@@A
 00d0fe04 d ref -:- ?squads_block@@3Utag_block_definition@@A
 00d10010 d ref -:- _force_active_in_editor

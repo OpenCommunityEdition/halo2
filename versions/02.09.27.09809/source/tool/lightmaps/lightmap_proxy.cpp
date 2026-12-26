@@ -80,7 +80,7 @@ void radiance_to_output_color(real_rgb_radiance const *radiance, real_linear_rgb
 
 static void copy_section_without_lightmap(geometry_section_info const *source_info, lightmap_geometry_section *section, geometry_section const *source_section, structure_lightmap_render_info *render_info, short additional_vertex_count);
 static real get_maximum_error_increase(std::vector<real, c_lightmap_allocator<real > > const *original_errors, std::vector<real, c_lightmap_allocator<real > > const *errors);
-static void share_incident_light(c_lightmap_intermediate_geometry const *geometry, c_vertex_incident_lights *incident_lights, unsigned long *visited_vertices, long vertex_index, long pass);
+static void share_incident_light(c_lightmap_intermediate_geometry const *geometry, c_vertex_incident_lights *incident_lights, long *visited_vertices, long vertex_index, long pass);
 static void share_incident_lights(c_lightmap_intermediate_geometry const *geometry, c_vertex_incident_lights *incident_lights);
 static void fill_invalid_geometry_vertices(c_lightmap_intermediate_geometry const *geometry, c_vertex_radiances *radiances, c_vertex_incident_lights *incident_lights);
 
@@ -1358,7 +1358,7 @@ void c_scenery_object_proxy::add_light_sample(real_vector3d const *incident_dire
 }
 
 /* The first pass gives a vertex the light of all vertices that are the same, the second gives it back to them. */
-static void share_incident_light(c_lightmap_intermediate_geometry const *geometry, c_vertex_incident_lights *incident_lights, unsigned long *visited_vertices, long vertex_index, long pass)
+static void share_incident_light(c_lightmap_intermediate_geometry const *geometry, c_vertex_incident_lights *incident_lights, long *visited_vertices, long vertex_index, long pass)
 {
 	long edge_count = geometry->m_edges.size();
 
@@ -1494,7 +1494,7 @@ void c_world_proxy::fill_invalid_vertices()
 
 static void share_incident_lights(c_lightmap_intermediate_geometry const *geometry, c_vertex_incident_lights *incident_lights)
 {
-	std::vector<unsigned long, c_lightmap_allocator<unsigned long > > visited_vertices;
+	std::vector<long, c_lightmap_allocator<long > > visited_vertices;
 	long edge_count = geometry->m_edges.size();
 
 	visited_vertices.resize(BIT_VECTOR_SIZE_IN_LONGS(geometry->m_intermediate_vertices.size()), 0);

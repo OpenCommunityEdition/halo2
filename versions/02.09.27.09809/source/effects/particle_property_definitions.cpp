@@ -200,10 +200,10 @@ void c_particle_property::postprocess(
 
 	if (m_function.is_constant())
 	{
-		real value = m_function.evaluate(0.0f, 0.0f);
-
 		if (scalar)
 		{
+			real value = m_function.evaluate(0.0f, 0.0f);
+
 			value = m_function.map_to_output_range(value);
 			m_function.set_function_type(c_function_definition::_function_type_constant);
 			m_function.set_ranged(false);
@@ -212,6 +212,7 @@ void c_particle_property::postprocess(
 		}
 		else
 		{
+			real value = m_function.evaluate(0.0f, 0.0f);
 			unsigned long color = m_function.evaluate_color(value);
 
 			m_function.set_function_type(c_function_definition::_function_type_constant);

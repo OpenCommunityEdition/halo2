@@ -2751,15 +2751,15 @@ __forceinline long c_world_proxy::find_geometry_bucket(long incident_direction_o
 
 	for (long bucket_index = 0; bucket_index < bucket_count; bucket_index++)
 	{
-		s_geometry_bucket const *bucket = &m_geometry_buckets[bucket_index];
-
-		if (bucket->incident_direction_only == incident_direction_only)
+		if (m_geometry_buckets[bucket_index].incident_direction_only == incident_direction_only)
 		{
+			s_geometry_bucket const *bucket = &m_geometry_buckets[bucket_index];
+
 			for (long long_index = 0; long_index < 16; long_index++)
 			{
 				if (cluster_bit_vector[long_index] & bucket->cluster_bit_vector[long_index])
 				{
-					if (vertex_count + bucket->vertices.size() < MAXIMUM_VERTICES_PER_GEOMETRY_SECTION)
+					if (vertex_count + m_geometry_buckets[bucket_index].vertices.size() < MAXIMUM_VERTICES_PER_GEOMETRY_SECTION)
 					{
 						return bucket_index;
 					}

@@ -1325,15 +1325,13 @@ static bool tag_load_into_instance(long tag_index, unsigned long parent_group_ta
 		{
 			c_tag_group_loader loader(group_tag, name, tag_index, flags);
 			long previous_tracked_tag_index = tag_group_dependencies_get_tracked_tag_index();
-			bool for_editing;
 
 			tag_group_dependencies_set_tracked_tag_index(tag_index);
 
 			instance->group_tag = group_tag;
 			instance->parent_group_tags[0] = group->parent_tag;
 			instance->parent_group_tags[1] = group->parent_tag == NONE ? NONE : tag_group_get(group->parent_tag)->parent_tag;
-			for_editing = TEST_FLAG(flags, _tag_load_for_editing_bit);
-			instance->for_editing = for_editing;
+			instance->for_editing = TEST_FLAG(flags, _tag_load_for_editing_bit);
 			instance->orphan = TEST_FLAG(flags, _tag_load_orphan_bit);
 			instance->postprocessed = !TEST_FLAG(flags, _tag_load_without_postprocess_bit);
 			instance->read_only = read_only;
@@ -1360,7 +1358,7 @@ static bool tag_load_into_instance(long tag_index, unsigned long parent_group_ta
 					g_tag_load_group_name = group->name;
 					g_tag_load_tag_name = instance->name;
 
-					if (!TEST_FLAG(flags, _tag_load_without_postprocess_bit) && !group_postprocess_tag(tag_index, for_editing))
+					if (!TEST_FLAG(flags, _tag_load_without_postprocess_bit) && !group_postprocess_tag(tag_index, TEST_FLAG(flags, _tag_load_for_editing_bit)))
 					{
 						if (!TEST_FLAG(instance->flags, _tag_instance_suppress_errors_bit))
 						{

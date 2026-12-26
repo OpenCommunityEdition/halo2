@@ -317,7 +317,7 @@ unsigned char sound_file_aiff_markers_get(s_file_reference *file, array_template
 				/* an original bug: the file stays open when it cannot be read */
 				if (!file_read_from_position(file, offset, sizeof(header), false, &header))
 				{
-					return success;
+					goto done;
 				}
 
 				offset += sizeof(header);
@@ -340,7 +340,7 @@ unsigned char sound_file_aiff_markers_get(s_file_reference *file, array_template
 
 					if (!file_read_from_position(file, offset, name_size, false, name))
 					{
-						return success;
+						goto done;
 					}
 
 					offset += name_size;
@@ -365,6 +365,7 @@ unsigned char sound_file_aiff_markers_get(s_file_reference *file, array_template
 		file_close(file);
 	}
 
+done:
 	return success;
 }
 

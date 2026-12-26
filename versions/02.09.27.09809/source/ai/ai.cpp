@@ -32,7 +32,6 @@
 #include "ai/path.h"
 #include "ai/props.h"
 #include "ai/sector.h"
-#include "ai/sector_analysis.h"
 #include "ai/sector_environment_objects.h"
 #include "ai/sector_geometry.h"
 #include "ai/squads.h"

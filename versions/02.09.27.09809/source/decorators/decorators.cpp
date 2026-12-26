@@ -1617,7 +1617,7 @@ void c_decorator_placement_definition::build_cache_block(
 													vertex = TAG_BLOCK_GET_ELEMENT(&data->decal_vertices, group.first_vertex_index + group.vertex_count, rasterizer_vertex_decorator_decal);
 													group.vertex_count += decal_vertex_count;
 
-													for (long triangle_index = 0; triangle_index < decal_vertex_count / 3; triangle_index++, source += 3)
+													for (long triangle_index = 0; triangle_index < decal_vertex_count / 3; source += 3, triangle_index++)
 													{
 														static long const triangle_vertex_order[3] = { 0, 1, 2 };
 

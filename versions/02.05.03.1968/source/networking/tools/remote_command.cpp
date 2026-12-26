@@ -1061,19 +1061,16 @@ static bool remote_command_process_tag_placement(s_remote_tag_placement const *t
 		{
 			observer_result const *camera = observer_get_camera(user_index);
 			unsigned long base_group_tag = tag_group_get_base_class(tag_placement->group_tag);
+			bool placeable = base_group_tag == OBJECT_DEFINITION_TAG && tag_index != NONE;
 
-			if (base_group_tag == OBJECT_DEFINITION_TAG && tag_index != NONE)
+			if (placeable)
 			{
 				object_definition const *definition = (object_definition const *)tag_get(base_group_tag, tag_index);
 				object_placement_data data;
-				real distance;
 
 				global_random_seed_allow_use();
 				object_placement_data_new(&data, tag_index, NONE);
-				distance = definition->object.bounding_radius + 1.0f;
-				data.position.x = camera->forward.i * distance + camera->position.x;
-				data.position.y = camera->forward.j * distance + camera->position.y;
-				data.position.z = camera->forward.k * distance + camera->position.z;
+				point_from_line3d(&camera->position, &camera->forward, definition->object.bounding_radius + 1.0f, &data.position);
 
 				long object_index = object_new(&data);
 

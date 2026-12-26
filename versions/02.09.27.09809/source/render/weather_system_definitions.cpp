@@ -210,6 +210,13 @@ static tag_field weather_system_block_fields[] =
 
 /* ---------- code */
 
+#ifdef TAG_BUILD
+long c_particle_system_lite::get_maximum_particle_count()
+{
+	return m_maximum_particle_count;
+}
+#endif
+
 static bool animated_background_plate_postprocess(long tag_index, c_animated_background_plate *background_plate, bool for_editing)
 {
 	background_plate->reset();
@@ -259,8 +266,8 @@ bool c_particle_system_lite::postprocess(long tag_index, c_particle_system_lite 
 
 			tag_block_resize(&particle_system->m_particle_system_data, 1);
 			data = TAG_BLOCK_GET_ELEMENT(&particle_system->m_particle_system_data, 0, s_weather_particle_system_data);
-			tag_block_resize(&data->particles, particle_system->m_maximum_particle_count);
-			tag_block_resize(&data->particle_states, particle_system->m_maximum_particle_count);
+			tag_block_resize(&data->particles, particle_system->get_maximum_particle_count());
+			tag_block_resize(&data->particle_states, particle_system->get_maximum_particle_count());
 			particle_system->initialize();
 
 			success = geometry_section_build_block_info(tag_index, &particle_system->m_particle_system_data, &particle_system->m_block_info) && success;

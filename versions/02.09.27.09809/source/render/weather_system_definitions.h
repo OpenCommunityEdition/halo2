@@ -91,9 +91,15 @@ public:
 #ifdef TAG_BUILD
 	static bool postprocess(long tag_index, c_particle_system_lite *particle_system, bool for_editing);
 	bool prepare_for_cache(long tag_index, c_geometry_block_cache_interface *cache_interface);
+	long get_maximum_particle_count();
 #endif
 
 #ifdef TAG_BUILD
+	long get_maximum_particle_count()
+	{
+		return m_maximum_particle_count;
+	}
+
 	/* for the cache file builder */
 	tag_block &get_cache_data_block()
 	{

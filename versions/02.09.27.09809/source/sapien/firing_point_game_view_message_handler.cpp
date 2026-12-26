@@ -208,7 +208,6 @@ private:
 
 		return index;
 	}
-
 };
 
 /* ---------- globals */

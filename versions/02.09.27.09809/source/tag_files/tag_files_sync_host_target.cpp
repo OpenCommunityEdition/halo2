@@ -608,6 +608,7 @@ public:
 		tag_file_indices_difference difference;
 		tag_file_index_file file;
 		long copy_count;
+		bool success = true;
 
 		match_assert(THIS_FILE, 888, out_differences);
 
@@ -657,59 +658,66 @@ public:
 		m_cache_builder->flush(cached_target);
 		target->delete_file(TAG_FILE_INDEX_NAME);
 
-		if (!cached_target->commit())
+		/* what fails is reported, but does not end the synchronization */
+		if (success)
 		{
-			error(_error_silent, "### FAILED TO COMMIT CACHEABLE TAGS (this will result in a lot of files not loading correctly)");
-
-			tag_file_indices_difference_new_with_forced_groups(&difference, m_old_index, m_new_index, m_dirty_group_tags.get_elements(), m_dirty_group_tags.size());
-			while (tag_file_indices_difference_next(&difference, &file))
+			if (!cached_target->commit())
 			{
-				if (!tag_files_sync_ignore_tag(file.group_tag, file.name))
-				{
-					char local_path[256];
-					char remote_path[256];
+				error(_error_silent, "### FAILED TO COMMIT CACHEABLE TAGS (this will result in a lot of files not loading correctly)");
 
-					tag_file_get_path(file.group_tag, file.name, local_path);
-					csnzprintf(remote_path, sizeof(remote_path), "%s\\%s", tag_files_get_root_directory_path(), file.short_name);
-					file.version = NONE;
-					tag_file_index_update_file(m_new_index, difference.new_iterator.file_index, &file);
+				tag_file_indices_difference_new_with_forced_groups(&difference, m_old_index, m_new_index, m_dirty_group_tags.get_elements(), m_dirty_group_tags.size());
+				while (tag_file_indices_difference_next(&difference, &file))
+				{
+					if (!tag_files_sync_ignore_tag(file.group_tag, file.name))
+					{
+						char local_path[256];
+						char remote_path[256];
+
+						tag_file_get_path(file.group_tag, file.name, local_path);
+						csnzprintf(remote_path, sizeof(remote_path), "%s\\%s", tag_files_get_root_directory_path(), file.short_name);
+						file.version = NONE;
+						tag_file_index_update_file(m_new_index, difference.new_iterator.file_index, &file);
+					}
 				}
+			}
+
+			if (success)
+			{
+				progress_new("copying tags");
+
+				copy_count = 0;
+				tag_file_indices_difference_new_with_forced_groups(&difference, m_old_index, m_new_index, m_dirty_group_tags.get_elements(), m_dirty_group_tags.size());
+				while (tag_file_indices_difference_next(&difference, &file))
+				{
+					if (!tag_files_sync_ignore_tag(file.group_tag, file.name))
+					{
+						char local_path[256];
+						char remote_path[256];
+
+						tag_file_get_path(file.group_tag, file.name, local_path);
+						csnzprintf(remote_path, sizeof(remote_path), "%s\\%s", tag_files_get_root_directory_path(), file.short_name);
+
+						if (copy_tag(&file, target, local_path, remote_path))
+						{
+							tag_file_index_update_file(m_new_index, difference.new_iterator.file_index, &file);
+							*out_differences = true;
+						}
+						else
+						{
+							tag_file_index_file_invalidate(&file);
+							tag_file_index_update_file(m_new_index, difference.new_iterator.file_index, &file);
+							error(_error_silent, "### FAILED TO COPY '%s'", local_path, remote_path);
+						}
+						copy_count++;
+						progress_update_with_description(copy_count, total_copy_count, local_path);
+					}
+				}
+
+				progress_done();
 			}
 		}
 
-		progress_new("copying tags");
-
-		copy_count = 0;
-		tag_file_indices_difference_new_with_forced_groups(&difference, m_old_index, m_new_index, m_dirty_group_tags.get_elements(), m_dirty_group_tags.size());
-		while (tag_file_indices_difference_next(&difference, &file))
-		{
-			if (!tag_files_sync_ignore_tag(file.group_tag, file.name))
-			{
-				char local_path[256];
-				char remote_path[256];
-
-				tag_file_get_path(file.group_tag, file.name, local_path);
-				csnzprintf(remote_path, sizeof(remote_path), "%s\\%s", tag_files_get_root_directory_path(), file.short_name);
-
-				if (copy_tag(&file, target, local_path, remote_path))
-				{
-					tag_file_index_update_file(m_new_index, difference.new_iterator.file_index, &file);
-					*out_differences = true;
-				}
-				else
-				{
-					tag_file_index_file_invalidate(&file);
-					tag_file_index_update_file(m_new_index, difference.new_iterator.file_index, &file);
-					error(_error_silent, "### FAILED TO COPY '%s'", local_path, remote_path);
-				}
-				copy_count++;
-				progress_update_with_description(copy_count, total_copy_count, local_path);
-			}
-		}
-
-		progress_done();
-
-		return true;
+		return success;
 	}
 	bool save_old_index(c_persist_stream *persist_stream) const
 	{

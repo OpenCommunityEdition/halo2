@@ -111,6 +111,445 @@ public:
 	}
 };
 
+class firing_point_offset_dialog : public custom_field_dialog_handler, public CWindow, public CWinDataExchange<firing_point_offset_dialog>
+{
+public:
+	virtual void reset_address(void *address)
+	{
+	}
+
+	BEGIN_MSG_MAP(firing_point_offset_dialog)
+		m_hWnd = hWnd;
+		MESSAGE_HANDLER(WM_INITDIALOG, OnInitDialog)
+		COMMAND_CODE_HANDLER(EN_CHANGE, OnChange)
+	END_MSG_MAP()
+
+	BEGIN_DDX_MAP(firing_point_offset_dialog)
+		DDX_FLOAT(IDC_FIRING_POINT_HEIGHT, firing_point_height)
+		DDX_FLOAT(IDC_FIRING_POINT_VARIANCE, firing_point_variance)
+	END_DDX_MAP()
+
+	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
+	{
+		DoDataExchange(DDX_LOAD);
+
+		return 0;
+	}
+
+	LRESULT OnChange(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
+	{
+		DoDataExchange(DDX_SAVE);
+
+		return 0;
+	}
+};
+
+static custom_factory<firing_point_offset_dialog, IDD_FIRING_POINT_OFFSET> firing_point_offset_factory;
+
+class decal_alignment_dialog : public custom_field_dialog_handler, public CWindow, public CWinDataExchange<decal_alignment_dialog>
+{
+public:
+	virtual void reset_address(void *address)
+	{
+	}
+
+	BEGIN_MSG_MAP(decal_alignment_dialog)
+		m_hWnd = hWnd;
+		MESSAGE_HANDLER(WM_INITDIALOG, OnInitDialog)
+		COMMAND_CODE_HANDLER(CBN_SELCHANGE, OnSelectionChange)
+	END_MSG_MAP()
+
+	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
+	{
+		axis = GetDlgItem(IDC_DECAL_ALIGNMENT_AXIS);
+		axis.ResetContent();
+		axis.AddString("NONE");
+		axis.AddString("x-axis positive");
+		axis.AddString("x-axis negative");
+		axis.AddString("y-axis positive");
+		axis.AddString("y-axis negative");
+		axis.AddString("z-axis positive");
+		axis.AddString("z-axis negative");
+		axis.SetCurSel(decal_alignment_axis);
+
+		return 0;
+	}
+
+	LRESULT OnSelectionChange(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
+	{
+		decal_alignment_axis = axis.GetCurSel();
+
+		return 0;
+	}
+
+private:
+	CComboBox axis;
+};
+
+static custom_factory<decal_alignment_dialog, IDD_DECAL_ALIGNMENT> decal_alignment_factory;
+
+/* The pathfinding policy that the definitions of the selected scenery have in common. */
+class c_scenery_default_pathfinding_dialog : public custom_field_dialog_handler, public CWindow
+{
+public:
+	BEGIN_MSG_MAP(c_scenery_default_pathfinding_dialog)
+		m_hWnd = hWnd;
+		MESSAGE_HANDLER(WM_INITDIALOG, OnInitDialog)
+	END_MSG_MAP()
+
+	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
+	{
+		::SetWindowText(GetDlgItem(IDC_FIELD_NAME), "Default pathfinding");
+		::EnableWindow(GetDlgItem(IDC_STRING_EDIT), FALSE);
+
+		return 0;
+	}
+
+	virtual void reset_address(void *address)
+	{
+		long policy = NONE;
+
+		if (address)
+		{
+			property_view_interface *view = parent_view_;
+
+			if (view)
+			{
+				bit_vector const &selected_items = view->get_selected_items();
+
+				if (selected_items.first_set_flag() != NONE)
+				{
+					tag_block_interface *block = parent_view_->get_block_interface();
+
+					if (block->get_definition() == &scenario_scenery_block)
+					{
+						tag_block_interface *palette = block->resolve_block_reference(&scenario_scenery_palette_block);
+
+						{
+							long palette_count = palette->count();
+							bit_vector palette_indices(palette_count);
+							long index;
+
+							for (index = selected_items.first_set_flag(); index != NONE; index = selected_items.next_set_flag(index))
+							{
+								short palette_index = ((s_scenario_object const *)block->get_element(index))->header.palette_entry_index;
+
+								if (IN_RANGE(palette_index, 0, palette_count - 1))
+								{
+									palette_indices.set_flag(palette_index, true);
+								}
+							}
+
+							for (index = palette_indices.first_set_flag(); index != NONE; index = palette_indices.next_set_flag(index))
+							{
+								tag_reference const *reference = (tag_reference const *)palette->get_element(index);
+								long scenery_index = reference->index;
+
+								if (scenery_index != NONE)
+								{
+									scenery_definition const *definition = (scenery_definition const *)tag_get(SCENERY_DEFINITION_TAG, scenery_index);
+
+									if (policy == NONE)
+									{
+										policy = definition->scenery.pathfinding_policy;
+									}
+									else if (policy != definition->scenery.pathfinding_policy)
+									{
+										policy = NONE;
+										break;
+									}
+								}
+							}
+						}
+
+						if (policy != NONE && IN_RANGE(policy, 0, scenery_pathfinding_policy_enum.count - 1))
+						{
+							::SetWindowText(GetDlgItem(IDC_STRING_EDIT), scenery_pathfinding_policy_enum.strings[policy]);
+
+							return;
+						}
+					}
+				}
+			}
+		}
+
+		::SetWindowText(GetDlgItem(IDC_STRING_EDIT), "");
+	}
+};
+
+static custom_factory<c_scenery_default_pathfinding_dialog, IDD_STRING> scenery_default_pathfinding_factory;
+
+/* A check box for each flag; a flag with a '!' in its name gets a button. */
+class c_flags_dialog_base : public custom_field_dialog_handler, public CWindow
+{
+public:
+	BEGIN_MSG_MAP(c_flags_dialog_base)
+		m_hWnd = hWnd;
+		MESSAGE_HANDLER(WM_INITDIALOG, OnInitDialog)
+		MESSAGE_HANDLER(WM_CTLCOLORSTATIC, OnColorControl)
+		COMMAND_CODE_HANDLER(BN_CLICKED, OnButtonClick)
+	END_MSG_MAP()
+
+	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
+	{
+		CStatic frame;
+		CRect bounds;
+		HFONT font = GetFont();
+		long flag_count = get_flag_count();
+
+		::SetWindowText(GetDlgItem(IDC_FIELD_NAME), get_name());
+
+		CWindow flag_template = GetDlgItem(IDC_FLAG);
+
+		flag_template.GetWindowRect(&bounds);
+
+		long flag_height = bounds.Height();
+
+		flag_template.ShowWindow(SW_HIDE);
+
+		CWindow frame_template = GetDlgItem(IDC_FLAGS_FRAME);
+
+		if (flag_count > 0)
+		{
+			CRect client_rect;
+
+			frame_template.GetWindowRect(&bounds);
+			frame_template.GetClientRect(&client_rect);
+			GetParent().ScreenToClient((POINT *)&bounds.left);
+			GetParent().ScreenToClient((POINT *)&bounds.right);
+
+			long border_height = bounds.Height() - client_rect.Height();
+
+			bounds.bottom = bounds.top + flag_count * flag_height + border_height;
+			frame.Create(m_hWnd, bounds, NULL, WS_CHILD | WS_VISIBLE, WS_EX_CLIENTEDGE);
+
+			GetWindowRect(&bounds);
+			bounds.bottom = bounds.top + flag_count * flag_height + border_height;
+			GetParent().ScreenToClient((POINT *)&bounds.left);
+			GetParent().ScreenToClient((POINT *)&bounds.right);
+			MoveWindow(&bounds);
+		}
+		else
+		{
+			::ShowWindow(GetDlgItem(IDC_FIELD_NAME), SW_HIDE);
+		}
+
+		frame_template.ShowWindow(SW_HIDE);
+
+		if (flag_count > 0)
+		{
+			{
+				CRect rect;
+
+				frame.GetClientRect(&rect);
+				frame.ClientToScreen(&rect);
+				ScreenToClient((POINT *)&rect.left);
+				ScreenToClient((POINT *)&rect.right);
+
+				bounds = rect;
+				bounds.left += 2;
+				bounds.bottom = bounds.top + flag_height;
+			}
+
+			for (long bit_index = 0; bit_index < flag_count; bit_index++)
+			{
+				char const *flag_name = get_flag_name(bit_index);
+				bool is_button = strrchr(flag_name, '!') != NULL;
+				CButton button;
+
+				button.Create(m_hWnd, bounds, flag_name, WS_CHILD | WS_VISIBLE | BS_FLAT | (is_button ? BS_PUSHBUTTON : BS_AUTOCHECKBOX) | (bit_index == 0 ? WS_GROUP | WS_TABSTOP : 0));
+				button.SetWindowLong(GWL_ID, FIRST_FLAG_BUTTON_ID + bit_index);
+				button.SetFont(font);
+				bounds.OffsetRect(CSize(0, flag_height));
+				button.Invalidate();
+				button.SetWindowPos(frame, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE);
+			}
+		}
+
+		return 0;
+	}
+
+	LRESULT OnColorControl(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
+	{
+		long control_id = ::GetDlgCtrlID((HWND)lParam);
+
+		if (control_id >= FIRST_FLAG_BUTTON_ID)
+		{
+			if (uMsg == WM_CTLCOLORSTATIC)
+			{
+				CDCHandle dc = (HDC)wParam;
+
+				dc.SetBkMode(TRANSPARENT);
+
+				if (!can_display_flag(control_id - FIRST_FLAG_BUTTON_ID))
+				{
+					dc.SetTextColor(RGB(128, 128, 128));
+				}
+
+				return (LRESULT)::GetSysColorBrush(COLOR_WINDOW);
+			}
+			else if (uMsg == WM_CTLCOLORBTN)
+			{
+				CDCHandle dc = (HDC)wParam;
+
+				dc.SetBkMode(TRANSPARENT);
+
+				if (!can_display_flag(control_id - FIRST_FLAG_BUTTON_ID))
+				{
+					dc.SetTextColor(RGB(128, 128, 128));
+				}
+
+				return (LRESULT)::GetStockObject(WHITE_BRUSH);
+			}
+		}
+
+		bHandled = FALSE;
+
+		return 0;
+	}
+
+	LRESULT OnButtonClick(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
+	{
+		bool checked = CButton(GetDlgItem(wID)).GetCheck() == BST_CHECKED;
+
+		update_flag(get_flags(), wID - FIRST_FLAG_BUTTON_ID, checked);
+
+		return 0;
+	}
+
+protected:
+	virtual char const *get_name() = 0;
+	virtual char const *get_flag_name(long bit_index) = 0;
+	virtual long get_flag_count() = 0;
+	virtual unsigned long get_flags() = 0;
+
+	virtual bool can_display_flag(long bit_index)
+	{
+		return true;
+	}
+
+	virtual void update_flag(unsigned long flags, long bit_index, bool value) = 0;
+
+	void update_buttons()
+	{
+		unsigned long flags = get_flags();
+
+		for (long bit_index = 0; bit_index < get_flag_count(); bit_index++)
+		{
+			CButton(GetDlgItem(FIRST_FLAG_BUTTON_ID + bit_index)).SetCheck(TEST_FLAG(flags, bit_index));
+		}
+	}
+
+	void set_editable_flags(unsigned long editable_flags)
+	{
+		for (long bit_index = 0; bit_index < get_flag_count(); bit_index++)
+		{
+			CWindow button = GetDlgItem(FIRST_FLAG_BUTTON_ID + bit_index);
+			bool editable = TEST_FLAG(editable_flags, bit_index);
+
+			if (editable != (button.IsWindowEnabled() != FALSE))
+			{
+				button.Invalidate();
+				button.EnableWindow(editable);
+			}
+		}
+	}
+};
+
+/* The structure bsps in which an object is placed by hand. */
+class c_manual_bsp_flags_dialog : public c_flags_dialog_base
+{
+public:
+	class c_flags_updater : public c_selection_updater
+	{
+	public:
+		c_flags_updater(unsigned long flags) :
+			m_flags(flags)
+		{
+		}
+
+		virtual void update(tag_field const *field, void *data) const
+		{
+			tag_field_set_flags(field, data, m_flags);
+		}
+
+	private:
+		unsigned long m_flags;
+	};
+
+	c_manual_bsp_flags_dialog() :
+		m_address(NULL)
+	{
+	}
+
+protected:
+	virtual char const *get_name()
+	{
+		return "manual bsp flags";
+	}
+
+	virtual char const *get_flag_name(long bit_index)
+	{
+		char const *flag_name = "";
+		scenario *scenario = global_scenario_get();
+
+		if (IN_RANGE(bit_index, 0, scenario->structure_bsp_references.count - 1))
+		{
+			flag_name = tag_name_strip_path(TAG_BLOCK_GET_ELEMENT(&scenario->structure_bsp_references, bit_index, scenario_structure_bsp_reference)->structure_bsp.name);
+		}
+
+		return flag_name;
+	}
+
+	virtual long get_flag_count()
+	{
+		return global_scenario_get()->structure_bsp_references.count;
+	}
+
+	virtual unsigned long get_flags()
+	{
+		return tag_field_get_flags(field->field, m_address);
+	}
+
+	virtual bool can_display_flag(long bit_index)
+	{
+		return parent_view_->can_display_field_data(field->field, m_address);
+	}
+
+	virtual void update_flag(unsigned long flags, long bit_index, bool value)
+	{
+		SET_FLAG(flags, bit_index, value);
+		parent_view_->update_field(field->field, m_address, &c_flags_updater(flags));
+		parent_view_->set_modified();
+	}
+
+public:
+	virtual void reset_address(void *address)
+	{
+		m_address = address;
+		update_buttons();
+
+		if (parent_view_->can_edit_field_data(field->field, m_address))
+		{
+			set_editable_flags(FLAG_RANGE(0, get_flag_count()));
+		}
+		else
+		{
+			set_editable_flags(0);
+		}
+
+		for (long bit_index = 0; bit_index < get_flag_count(); bit_index++)
+		{
+			CWindow(GetDlgItem(FIRST_FLAG_BUTTON_ID + bit_index)).InvalidateRect(NULL, FALSE);
+		}
+	}
+
+private:
+	void *m_address;
+};
+
+static custom_factory<c_manual_bsp_flags_dialog, IDD_FLAGS> manual_bsp_flags_factory;
+
 /* Gives the field of the selected items a string. */
 class c_string_selection_updater : public c_selection_updater
 {
@@ -350,417 +789,6 @@ public:
 
 static custom_factory<c_object_variant_string_dialog_handler, IDD_STRING> object_variant_string_factory;
 
-/* A slider for a value from 0 to 1. */
-class custom_slider_dialog : public custom_field_dialog_handler, public CWindow
-{
-public:
-	custom_slider_dialog(real *value, const char *name) :
-		value(value),
-		name(name)
-	{
-	}
-
-	virtual void reset_address(void *address)
-	{
-	}
-
-	BEGIN_MSG_MAP(custom_slider_dialog)
-		m_hWnd = hWnd;
-		MESSAGE_HANDLER(WM_INITDIALOG, OnInitDialog)
-		MESSAGE_HANDLER(WM_HSCROLL, OnScroll)
-	END_MSG_MAP()
-
-	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
-	{
-		CWindow name_window = GetDlgItem(IDC_FIELD_NAME);
-
-		name_window.SetWindowText(name);
-
-		CTrackBarCtrl slider = GetDlgItem(IDC_SLIDER);
-
-		slider.SetRange(0, SLIDER_STEP_COUNT);
-		slider.SetPos(*value * slider.GetRangeMax());
-
-		return 0;
-	}
-
-	LRESULT OnScroll(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
-	{
-		CTrackBarCtrl slider = GetDlgItem(IDC_SLIDER);
-
-		if ((HWND)lParam == slider)
-		{
-			long maximum = slider.GetRangeMax();
-
-			*value = (real)slider.GetPos() / maximum;
-		}
-
-		return 0;
-	}
-
-private:
-	real *value;
-	CString name;
-};
-
-class light_volume_alpha_slider : public custom_slider_dialog
-{
-public:
-	light_volume_alpha_slider() :
-		custom_slider_dialog(&light_plane_alpha, "light plane alpha")
-	{
-	}
-};
-
-static custom_factory<light_volume_alpha_slider, IDD_SLIDER> light_volume_alpha_factory;
-
-class firing_point_offset_dialog : public custom_field_dialog_handler, public CWindow, public CWinDataExchange<firing_point_offset_dialog>
-{
-public:
-	virtual void reset_address(void *address)
-	{
-	}
-
-	BEGIN_MSG_MAP(firing_point_offset_dialog)
-		m_hWnd = hWnd;
-		MESSAGE_HANDLER(WM_INITDIALOG, OnInitDialog)
-		COMMAND_CODE_HANDLER(EN_CHANGE, OnChange)
-	END_MSG_MAP()
-
-	BEGIN_DDX_MAP(firing_point_offset_dialog)
-		DDX_FLOAT(IDC_FIRING_POINT_HEIGHT, firing_point_height)
-		DDX_FLOAT(IDC_FIRING_POINT_VARIANCE, firing_point_variance)
-	END_DDX_MAP()
-
-	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
-	{
-		DoDataExchange(DDX_LOAD);
-
-		return 0;
-	}
-
-	LRESULT OnChange(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
-	{
-		DoDataExchange(DDX_SAVE);
-
-		return 0;
-	}
-};
-
-static custom_factory<firing_point_offset_dialog, IDD_FIRING_POINT_OFFSET> firing_point_offset_factory;
-
-class decal_alignment_dialog : public custom_field_dialog_handler, public CWindow, public CWinDataExchange<decal_alignment_dialog>
-{
-public:
-	virtual void reset_address(void *address)
-	{
-	}
-
-	BEGIN_MSG_MAP(decal_alignment_dialog)
-		m_hWnd = hWnd;
-		MESSAGE_HANDLER(WM_INITDIALOG, OnInitDialog)
-		COMMAND_CODE_HANDLER(CBN_SELCHANGE, OnSelectionChange)
-	END_MSG_MAP()
-
-	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
-	{
-		axis = GetDlgItem(IDC_DECAL_ALIGNMENT_AXIS);
-		axis.ResetContent();
-		axis.AddString("NONE");
-		axis.AddString("x-axis positive");
-		axis.AddString("x-axis negative");
-		axis.AddString("y-axis positive");
-		axis.AddString("y-axis negative");
-		axis.AddString("z-axis positive");
-		axis.AddString("z-axis negative");
-		axis.SetCurSel(decal_alignment_axis);
-
-		return 0;
-	}
-
-	LRESULT OnSelectionChange(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
-	{
-		decal_alignment_axis = axis.GetCurSel();
-
-		return 0;
-	}
-
-private:
-	CComboBox axis;
-};
-
-static custom_factory<decal_alignment_dialog, IDD_DECAL_ALIGNMENT> decal_alignment_factory;
-
-/* A check box for each flag; a flag with a '!' in its name gets a button. */
-class c_flags_dialog_base : public custom_field_dialog_handler, public CWindow
-{
-public:
-	BEGIN_MSG_MAP(c_flags_dialog_base)
-		m_hWnd = hWnd;
-		MESSAGE_HANDLER(WM_INITDIALOG, OnInitDialog)
-		MESSAGE_HANDLER(WM_CTLCOLORSTATIC, OnColorControl)
-		COMMAND_CODE_HANDLER(BN_CLICKED, OnButtonClick)
-	END_MSG_MAP()
-
-	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
-	{
-		CStatic frame;
-		CRect bounds;
-		HFONT font = GetFont();
-		long flag_count = get_flag_count();
-
-		::SetWindowText(GetDlgItem(IDC_FIELD_NAME), get_name());
-
-		CWindow flag_template = GetDlgItem(IDC_FLAG);
-
-		flag_template.GetWindowRect(&bounds);
-
-		long flag_height = bounds.Height();
-
-		flag_template.ShowWindow(SW_HIDE);
-
-		CWindow frame_template = GetDlgItem(IDC_FLAGS_FRAME);
-
-		if (flag_count > 0)
-		{
-			CRect client_rect;
-
-			frame_template.GetWindowRect(&bounds);
-			frame_template.GetClientRect(&client_rect);
-			GetParent().ScreenToClient((POINT *)&bounds.left);
-			GetParent().ScreenToClient((POINT *)&bounds.right);
-
-			long border_height = bounds.Height() - client_rect.Height();
-
-			bounds.bottom = bounds.top + flag_count * flag_height + border_height;
-			frame.Create(m_hWnd, bounds, NULL, WS_CHILD | WS_VISIBLE, WS_EX_CLIENTEDGE);
-
-			GetWindowRect(&bounds);
-			bounds.bottom = bounds.top + flag_count * flag_height + border_height;
-			GetParent().ScreenToClient((POINT *)&bounds.left);
-			GetParent().ScreenToClient((POINT *)&bounds.right);
-			MoveWindow(&bounds);
-		}
-		else
-		{
-			::ShowWindow(GetDlgItem(IDC_FIELD_NAME), SW_HIDE);
-		}
-
-		frame_template.ShowWindow(SW_HIDE);
-
-		if (flag_count > 0)
-		{
-			{
-				CRect rect;
-
-				frame.GetClientRect(&rect);
-				frame.ClientToScreen(&rect);
-				ScreenToClient((POINT *)&rect.left);
-				ScreenToClient((POINT *)&rect.right);
-
-				bounds = rect;
-				bounds.left += 2;
-				bounds.bottom = bounds.top + flag_height;
-			}
-
-			for (long bit_index = 0; bit_index < flag_count; bit_index++)
-			{
-				char const *flag_name = get_flag_name(bit_index);
-				bool is_button = strrchr(flag_name, '!') != NULL;
-				CButton button;
-
-				button.Create(m_hWnd, bounds, flag_name, WS_CHILD | WS_VISIBLE | BS_FLAT | (is_button ? BS_PUSHBUTTON : BS_AUTOCHECKBOX) | (bit_index == 0 ? WS_GROUP | WS_TABSTOP : 0));
-				button.SetWindowLong(GWL_ID, FIRST_FLAG_BUTTON_ID + bit_index);
-				button.SetFont(font);
-				bounds.OffsetRect(CSize(0, flag_height));
-				button.Invalidate();
-				button.SetWindowPos(frame, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE);
-			}
-		}
-
-		return 0;
-	}
-
-	LRESULT OnColorControl(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
-	{
-		long control_id = ::GetDlgCtrlID((HWND)lParam);
-
-		if (control_id >= FIRST_FLAG_BUTTON_ID)
-		{
-			if (uMsg == WM_CTLCOLORSTATIC)
-			{
-				CDCHandle dc = (HDC)wParam;
-
-				dc.SetBkMode(TRANSPARENT);
-
-				if (!can_display_flag(control_id - FIRST_FLAG_BUTTON_ID))
-				{
-					dc.SetTextColor(RGB(128, 128, 128));
-				}
-
-				return (LRESULT)::GetSysColorBrush(COLOR_WINDOW);
-			}
-			else if (uMsg == WM_CTLCOLORBTN)
-			{
-				CDCHandle dc = (HDC)wParam;
-
-				dc.SetBkMode(TRANSPARENT);
-
-				if (!can_display_flag(control_id - FIRST_FLAG_BUTTON_ID))
-				{
-					dc.SetTextColor(RGB(128, 128, 128));
-				}
-
-				return (LRESULT)::GetStockObject(WHITE_BRUSH);
-			}
-		}
-
-		bHandled = FALSE;
-
-		return 0;
-	}
-
-	LRESULT OnButtonClick(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
-	{
-		bool checked = CButton(GetDlgItem(wID)).GetCheck() == BST_CHECKED;
-
-		update_flag(get_flags(), wID - FIRST_FLAG_BUTTON_ID, checked);
-
-		return 0;
-	}
-
-protected:
-	virtual char const *get_name() = 0;
-	virtual char const *get_flag_name(long bit_index) = 0;
-	virtual long get_flag_count() = 0;
-	virtual unsigned long get_flags() = 0;
-
-	virtual bool can_display_flag(long bit_index)
-	{
-		return true;
-	}
-
-	virtual void update_flag(unsigned long flags, long bit_index, bool value) = 0;
-
-	void update_buttons()
-	{
-		unsigned long flags = get_flags();
-
-		for (long bit_index = 0; bit_index < get_flag_count(); bit_index++)
-		{
-			CButton(GetDlgItem(FIRST_FLAG_BUTTON_ID + bit_index)).SetCheck(TEST_FLAG(flags, bit_index));
-		}
-	}
-
-	void set_editable_flags(unsigned long editable_flags)
-	{
-		for (long bit_index = 0; bit_index < get_flag_count(); bit_index++)
-		{
-			CWindow button = GetDlgItem(FIRST_FLAG_BUTTON_ID + bit_index);
-			bool editable = TEST_FLAG(editable_flags, bit_index);
-
-			if (editable != (button.IsWindowEnabled() != FALSE))
-			{
-				button.Invalidate();
-				button.EnableWindow(editable);
-			}
-		}
-	}
-};
-
-/* The structure bsps in which an object is placed by hand. */
-class c_manual_bsp_flags_dialog : public c_flags_dialog_base
-{
-public:
-	class c_flags_updater : public c_selection_updater
-	{
-	public:
-		c_flags_updater(unsigned long flags) :
-			m_flags(flags)
-		{
-		}
-
-		virtual void update(tag_field const *field, void *data) const
-		{
-			tag_field_set_flags(field, data, m_flags);
-		}
-
-	private:
-		unsigned long m_flags;
-	};
-
-	c_manual_bsp_flags_dialog() :
-		m_address(NULL)
-	{
-	}
-
-	virtual void reset_address(void *address)
-	{
-		m_address = address;
-		update_buttons();
-
-		if (parent_view_->can_edit_field_data(field->field, m_address))
-		{
-			set_editable_flags(FLAG_RANGE(0, get_flag_count()));
-		}
-		else
-		{
-			set_editable_flags(0);
-		}
-
-		for (long bit_index = 0; bit_index < get_flag_count(); bit_index++)
-		{
-			CWindow(GetDlgItem(FIRST_FLAG_BUTTON_ID + bit_index)).InvalidateRect(NULL, FALSE);
-		}
-	}
-
-protected:
-	virtual char const *get_name()
-	{
-		return "manual bsp flags";
-	}
-
-	virtual char const *get_flag_name(long bit_index)
-	{
-		char const *flag_name = "";
-		scenario *scenario = global_scenario_get();
-
-		if (IN_RANGE(bit_index, 0, scenario->structure_bsp_references.count - 1))
-		{
-			flag_name = tag_name_strip_path(TAG_BLOCK_GET_ELEMENT(&scenario->structure_bsp_references, bit_index, scenario_structure_bsp_reference)->structure_bsp.name);
-		}
-
-		return flag_name;
-	}
-
-	virtual long get_flag_count()
-	{
-		return global_scenario_get()->structure_bsp_references.count;
-	}
-
-	virtual unsigned long get_flags()
-	{
-		return tag_field_get_flags(field->field, m_address);
-	}
-
-	virtual bool can_display_flag(long bit_index)
-	{
-		return parent_view_->can_display_field_data(field->field, m_address);
-	}
-
-	virtual void update_flag(unsigned long flags, long bit_index, bool value)
-	{
-		SET_FLAG(flags, bit_index, value);
-		parent_view_->update_field(field->field, m_address, &c_flags_updater(flags));
-		parent_view_->set_modified();
-	}
-
-private:
-	void *m_address;
-};
-
-static custom_factory<c_manual_bsp_flags_dialog, IDD_FLAGS> manual_bsp_flags_factory;
-
 /* The flags of a definition, which stand in a variable of the editor. */
 class custom_flags_dialog : public c_flags_dialog_base
 {
@@ -834,6 +862,70 @@ public:
 
 static custom_factory<light_volume_editing_flags_dialog, IDD_FLAGS> light_volume_editing_flags_factory;
 
+/* A slider for a value from 0 to 1. */
+class custom_slider_dialog : public custom_field_dialog_handler, public CWindow
+{
+public:
+	custom_slider_dialog(real *value, const char *name) :
+		value(value),
+		name(name)
+	{
+	}
+
+	virtual void reset_address(void *address)
+	{
+	}
+
+	BEGIN_MSG_MAP(custom_slider_dialog)
+		m_hWnd = hWnd;
+		MESSAGE_HANDLER(WM_INITDIALOG, OnInitDialog)
+		MESSAGE_HANDLER(WM_HSCROLL, OnScroll)
+	END_MSG_MAP()
+
+	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
+	{
+		CWindow name_window = GetDlgItem(IDC_FIELD_NAME);
+
+		name_window.SetWindowText(name);
+
+		CTrackBarCtrl slider = GetDlgItem(IDC_SLIDER);
+
+		slider.SetRange(0, SLIDER_STEP_COUNT);
+		slider.SetPos(*value * slider.GetRangeMax());
+
+		return 0;
+	}
+
+	LRESULT OnScroll(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
+	{
+		CTrackBarCtrl slider = GetDlgItem(IDC_SLIDER);
+
+		if ((HWND)lParam == slider)
+		{
+			long maximum = slider.GetRangeMax();
+
+			*value = (real)slider.GetPos() / maximum;
+		}
+
+		return 0;
+	}
+
+private:
+	real *value;
+	CString name;
+};
+
+class light_volume_alpha_slider : public custom_slider_dialog
+{
+public:
+	light_volume_alpha_slider() :
+		custom_slider_dialog(&light_plane_alpha, "light plane alpha")
+	{
+	}
+};
+
+static custom_factory<light_volume_alpha_slider, IDD_SLIDER> light_volume_alpha_factory;
+
 class camera_point_editing_flags_dialog : public custom_flags_dialog
 {
 public:
@@ -857,97 +949,6 @@ public:
 
 static custom_factory<c_scenario_object_editing_flags_dialog, IDD_FLAGS> scenario_object_editing_flags_factory;
 
-/* The pathfinding policy that the definitions of the selected scenery have in common. */
-class c_scenery_default_pathfinding_dialog : public custom_field_dialog_handler, public CWindow
-{
-public:
-	virtual void reset_address(void *address)
-	{
-		long policy = NONE;
-
-		if (address)
-		{
-			property_view_interface *view = parent_view_;
-
-			if (view)
-			{
-				bit_vector const &selected_items = view->get_selected_items();
-
-				if (selected_items.first_set_flag() != NONE)
-				{
-					tag_block_interface *block = parent_view_->get_block_interface();
-
-					if (block->get_definition() == &scenario_scenery_block)
-					{
-						tag_block_interface *palette = block->resolve_block_reference(&scenario_scenery_palette_block);
-
-						{
-							long palette_count = palette->count();
-							bit_vector palette_indices(palette_count);
-							long index;
-
-							for (index = selected_items.first_set_flag(); index != NONE; index = selected_items.next_set_flag(index))
-							{
-								short palette_index = ((s_scenario_object const *)block->get_element(index))->header.palette_entry_index;
-
-								if (IN_RANGE(palette_index, 0, palette_count - 1))
-								{
-									palette_indices.set_flag(palette_index, true);
-								}
-							}
-
-							for (index = palette_indices.first_set_flag(); index != NONE; index = palette_indices.next_set_flag(index))
-							{
-								tag_reference const *reference = (tag_reference const *)palette->get_element(index);
-								long scenery_index = reference->index;
-
-								if (scenery_index != NONE)
-								{
-									scenery_definition const *definition = (scenery_definition const *)tag_get(SCENERY_DEFINITION_TAG, scenery_index);
-
-									if (policy == NONE)
-									{
-										policy = definition->scenery.pathfinding_policy;
-									}
-									else if (policy != definition->scenery.pathfinding_policy)
-									{
-										policy = NONE;
-										break;
-									}
-								}
-							}
-						}
-
-						if (policy != NONE && IN_RANGE(policy, 0, scenery_pathfinding_policy_enum.count - 1))
-						{
-							::SetWindowText(GetDlgItem(IDC_STRING_EDIT), scenery_pathfinding_policy_enum.strings[policy]);
-
-							return;
-						}
-					}
-				}
-			}
-		}
-
-		::SetWindowText(GetDlgItem(IDC_STRING_EDIT), "");
-	}
-
-	BEGIN_MSG_MAP(c_scenery_default_pathfinding_dialog)
-		m_hWnd = hWnd;
-		MESSAGE_HANDLER(WM_INITDIALOG, OnInitDialog)
-	END_MSG_MAP()
-
-	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
-	{
-		::SetWindowText(GetDlgItem(IDC_FIELD_NAME), "Default pathfinding");
-		::EnableWindow(GetDlgItem(IDC_STRING_EDIT), FALSE);
-
-		return 0;
-	}
-};
-
-static custom_factory<c_scenery_default_pathfinding_dialog, IDD_STRING> scenery_default_pathfinding_factory;
-
 /* What the decorator tool paints. */
 struct s_decorator_brush_reference
 {
@@ -966,94 +967,7 @@ public:
 	{
 	}
 
-	BEGIN_MSG_MAP(c_decorator_set_dialog_handler)
-		m_hWnd = hWnd;
-
-		if (m_updating)
-		{
-			return FALSE;
-		}
-
-		MESSAGE_HANDLER(WM_INITDIALOG, OnInitDialog)
-		COMMAND_HANDLER(IDC_DECORATOR_SET, CBN_SELENDOK, OnSetChange)
-		COMMAND_HANDLER(IDC_DECORATOR_CLASS, CBN_SELENDOK, OnClassChange)
-		COMMAND_HANDLER(IDC_DECORATOR_PERMUTATION, CBN_SELENDOK, OnPermutationChange)
-	END_MSG_MAP()
-
-	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
-	{
-		m_sets = GetDlgItem(IDC_DECORATOR_SET);
-		m_classes = GetDlgItem(IDC_DECORATOR_CLASS);
-		m_permutations = GetDlgItem(IDC_DECORATOR_PERMUTATION);
-
-		return 0;
-	}
-
-	LRESULT OnSetChange(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
-	{
-		if (m_brush)
-		{
-			m_brush->palette_index = m_palette_indices.element(m_sets.GetCurSel());
-			update_sets(false, true, true);
-		}
-
-		return 0;
-	}
-
-	LRESULT OnClassChange(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
-	{
-		if (m_brush)
-		{
-			m_brush->class_index = m_class_indices.element(m_classes.GetCurSel());
-
-			tag_block_interface *palette = parent_view_->resolve_block_reference(&scenario_decorator_set_palette_entry_block);
-
-			update_classes(palette, false, true);
-		}
-
-		return 0;
-	}
-
-	LRESULT OnPermutationChange(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
-	{
-		if (m_brush)
-		{
-			/* the first line is the random permutation */
-			m_brush->permutation_index = m_permutations.GetCurSel() - 1;
-		}
-
-		return 0;
-	}
-
-	virtual void reset_address(void *address)
-	{
-		m_brush = (s_decorator_brush_reference *)address;
-		update_sets(true, true, true);
-	}
-
 private:
-	static bool set_has_type(long set_index, unsigned long type_flags)
-	{
-		bool result = false;
-
-		if (set_index != NONE)
-		{
-			c_decorator_set_definition const *set = c_decorator_set_definition::get(set_index);
-			long class_count = set->get_class_count();
-
-			for (long class_index = 0; class_index < class_count; class_index++)
-			{
-				if (TEST_FLAG(type_flags, set->get_class(class_index).get_type()))
-				{
-					result = true;
-					break;
-				}
-			}
-		}
-
-		return result;
-	}
-
 	void update_sets(bool fill_sets, bool fill_classes, bool fill_permutations)
 	{
 		tag_block_interface *palette = parent_view_->resolve_block_reference(&scenario_decorator_set_palette_entry_block);
@@ -1106,6 +1020,73 @@ private:
 		update_classes(palette, fill_classes, fill_permutations);
 	}
 
+public:
+	LRESULT OnSetChange(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
+	{
+		if (m_brush)
+		{
+			m_brush->palette_index = m_palette_indices.element(m_sets.GetCurSel());
+			update_sets(false, true, true);
+		}
+
+		return 0;
+	}
+
+	LRESULT OnClassChange(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
+	{
+		if (m_brush)
+		{
+			m_brush->class_index = m_class_indices.element(m_classes.GetCurSel());
+
+			tag_block_interface *palette = parent_view_->resolve_block_reference(&scenario_decorator_set_palette_entry_block);
+
+			update_classes(palette, false, true);
+		}
+
+		return 0;
+	}
+
+	LRESULT OnPermutationChange(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
+	{
+		if (m_brush)
+		{
+			/* the first line is the random permutation */
+			m_brush->permutation_index = m_permutations.GetCurSel() - 1;
+		}
+
+		return 0;
+	}
+
+	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
+	{
+		m_sets = GetDlgItem(IDC_DECORATOR_SET);
+		m_classes = GetDlgItem(IDC_DECORATOR_CLASS);
+		m_permutations = GetDlgItem(IDC_DECORATOR_PERMUTATION);
+
+		return 0;
+	}
+
+	BEGIN_MSG_MAP(c_decorator_set_dialog_handler)
+		m_hWnd = hWnd;
+
+		if (m_updating)
+		{
+			return FALSE;
+		}
+
+		MESSAGE_HANDLER(WM_INITDIALOG, OnInitDialog)
+		COMMAND_HANDLER(IDC_DECORATOR_SET, CBN_SELENDOK, OnSetChange)
+		COMMAND_HANDLER(IDC_DECORATOR_CLASS, CBN_SELENDOK, OnClassChange)
+		COMMAND_HANDLER(IDC_DECORATOR_PERMUTATION, CBN_SELENDOK, OnPermutationChange)
+	END_MSG_MAP()
+
+	virtual void reset_address(void *address)
+	{
+		m_brush = (s_decorator_brush_reference *)address;
+		update_sets(true, true, true);
+	}
+
+private:
 	void update_classes(tag_block_interface *palette, bool fill_classes, bool fill_permutations)
 	{
 		c_decorator_set_definition const *set = NULL;
@@ -1184,6 +1165,28 @@ private:
 				m_permutations.SetCurSel(m_brush->permutation_index + 1);
 			}
 		}
+	}
+
+	static bool set_has_type(long set_index, unsigned long type_flags)
+	{
+		bool result = false;
+
+		if (set_index != NONE)
+		{
+			c_decorator_set_definition const *set = c_decorator_set_definition::get(set_index);
+			long class_count = set->get_class_count();
+
+			for (long class_index = 0; class_index < class_count; class_index++)
+			{
+				if (TEST_FLAG(type_flags, set->get_class(class_index).get_type()))
+				{
+					result = true;
+					break;
+				}
+			}
+		}
+
+		return result;
 	}
 
 	bool m_updating;

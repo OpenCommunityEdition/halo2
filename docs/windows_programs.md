@@ -23,12 +23,12 @@ State of December 25 2026. Everything these functions do is written; what differ
 | `update_function_graph` | `guerilla/function_dialog.cpp` | guerilla | all 1,028 instructions are equal, 196 have other stack slots. One array of two pens for the spline and the curve leaves 48 |
 | `extract_text_from_data_object` | `guerilla/guerilla_application.cpp` | guerilla | two exception state numbers of 196 instructions: three nested objects that leave no code are missing |
 | `get_node_ref` | `guerilla/structured_resource.cpp` | guerilla | the source is right: see [project.md](project.md#the-prototype-of-may-2003) |
-| `save_preferences`, `load_preferences`, `open_tag` | `guerilla/guerilla_frame.cpp`, `multi_tag_frame.cpp` | guerilla | the source is right: `tools/split.py` does not name the address where a function goes on after a catch block |
+| `open_tag` | `guerilla/multi_tag_frame.cpp` | guerilla | the source is right, all bytes are equal: `handlers` in `tools/split.py` does not name its exception handler, because cl put an instruction between `mov eax, fs:[0]` and `push -1` |
 
-Not to be written, because the linker dropped the code that used them and nothing else tells what it was: 14 functions of
-`guerilla/tag_remote_command_view.cpp`, three of `guerilla/music_play_dialog.cpp`, and eight inline functions of 1 to 47 bytes: `use_count`
-(`tag_live_update.cpp`), `point_from_line3d` (`remote_command.cpp` in guerilla, `custom_field_dialogs.cpp` in sapien), `subtract_vectors3d`
-(`custom_field_dialogs.cpp`), and in blam `hkMath::sqrt`, `hkShape::getUserData`, `cache_files_get_checksum` and `cache_files_copy_do_work`.
+Not to be written, because the linker dropped the code that used them and nothing else tells what it was: three functions of
+`guerilla/music_play_dialog.cpp`, and seven inline functions of 1 to 47 bytes: `use_count` (`tag_live_update.cpp`), `point_from_line3d` and
+`subtract_vectors3d` (`custom_field_dialogs.cpp` in sapien), and in blam `hkMath::sqrt`, `hkShape::getUserData`, `cache_files_get_checksum` and
+`cache_files_copy_do_work`.
 `uncompress_vector_from_controller` of sapien matches, but is counted for the wrong one of two objects that the linker merged.
 
 ## Who works on what

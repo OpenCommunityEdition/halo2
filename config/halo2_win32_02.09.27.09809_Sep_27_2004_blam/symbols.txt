@@ -689,3 +689,4 @@ constant 0x0100030C user_interface_text.obj
 constant 0x01000310 tag_files.obj
 constant 0x01000310 user_interface.obj
 constant 0x01000310 user_interface_text.obj
+constant 0x00FF00FF platform_sound_effect_postprocess_xbox.obj

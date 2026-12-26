@@ -602,6 +602,15 @@ static void bsp3d_test_sphere_recursive(
 	}
 }
 
+/* Only the Xbox has something to prefetch with. */
+#ifdef _XBOX
+#define sse_prefetch_L1(address) _mm_prefetch((char const *)(address), _MM_HINT_NTA)
+#else
+inline void sse_prefetch_L1(void *address)
+{
+}
+#endif
+
 inline void prefetch_node(
 	collision_bsp const *bsp,
 	long index)
@@ -610,18 +619,14 @@ inline void prefetch_node(
 	{
 		bsp3d_node const *node = TAG_BLOCK_GET_ELEMENT(&bsp->bsp3d.nodes, index, bsp3d_node);
 
-#ifdef _XBOX
-		_mm_prefetch((char const *)node, _MM_HINT_NTA);
-#endif
+		sse_prefetch_L1((void *)node);
 	}
 	else if (index != NONE)
 	{
 		long leaf_index = index & k_bsp3d_child_index_mask;
 		collision_leaf const *leaf = TAG_BLOCK_GET_ELEMENT(&bsp->leaves, leaf_index, collision_leaf);
 
-#ifdef _XBOX
-		_mm_prefetch((char const *)leaf, _MM_HINT_NTA);
-#endif
+		sse_prefetch_L1((void *)leaf);
 	}
 }
 

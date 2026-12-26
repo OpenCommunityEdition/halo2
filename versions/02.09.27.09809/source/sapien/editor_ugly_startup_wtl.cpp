@@ -254,25 +254,27 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char *lpstrCmdL
 {
 	int nRet = 0;
 
-	/* The original first asks a function that always returns true; its name is not known. */
-	__try
+	if (shell_check_version())
 	{
-		HRESULT hRes = ::OleInitialize(NULL);
-		INITCOMMONCONTROLSEX iccx;
+		__try
+		{
+			HRESULT hRes = ::OleInitialize(NULL);
+			INITCOMMONCONTROLSEX iccx;
 
-		iccx.dwSize = sizeof(iccx);
-		iccx.dwICC = ICC_COOL_CLASSES | ICC_BAR_CLASSES;
+			iccx.dwSize = sizeof(iccx);
+			iccx.dwICC = ICC_COOL_CLASSES | ICC_BAR_CLASSES;
 
-		BOOL bRet = ::InitCommonControlsEx(&iccx);
+			BOOL bRet = ::InitCommonControlsEx(&iccx);
 
-		hRes = _Module.Init(NULL, hInstance);
-		editor_initialize_registry();
-		nRet = Run(lpstrCmdLine, nCmdShow);
-		_Module.Term();
-		::OleUninitialize();
-	}
-	__except (generic_exception_filter(GetExceptionCode(), GetExceptionInformation()))
-	{
+			hRes = _Module.Init(NULL, hInstance);
+			editor_initialize_registry();
+			nRet = Run(lpstrCmdLine, nCmdShow);
+			_Module.Term();
+			::OleUninitialize();
+		}
+		__except (generic_exception_filter(GetExceptionCode(), GetExceptionInformation()))
+		{
+		}
 	}
 
 	return nRet;

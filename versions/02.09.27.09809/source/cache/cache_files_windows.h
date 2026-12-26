@@ -47,9 +47,21 @@ void cache_files_copy_stop(char const *map_name);
 e_cache_file_load_action cache_files_get_load_action(char const *map_name);
 e_cache_file_status cache_files_get_file_status(char const *map_name);
 void cache_file_copy_texture_cache_termination_proc(void *ptr, void *user_data);
+#ifdef TAG_BUILD
+inline void cache_file_map_clear_all_failures(void)
+{
+}
+#else
 void cache_file_map_clear_all_failures(void);
+#endif
 char const *shared_database_type_get_string(e_shared_resource_database_type database_type);
+#ifdef TAG_BUILD
+inline void cache_files_copy_do_work(void)
+{
+}
+#else
 void cache_files_copy_do_work(void);
+#endif
 bool cache_files_copy_in_progress(void);
 real cache_files_individual_map_progress(char const *map_name);
 void cache_files_copy_halt(void);

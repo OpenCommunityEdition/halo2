@@ -151,9 +151,7 @@ void render_debug_clients(void)
 		simulation_debug_render();
 		object_lights_debug_render();
 		data_mine_render();
-#ifdef _XBOX
 		voice_render();
-#endif
 		debug_render_observer();
 		render_debug_scenario_comments();
 	}

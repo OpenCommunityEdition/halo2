@@ -86,15 +86,6 @@ struct packable_box
 		rectangle->y1 = bounds.y1 + offset.y;
 	}
 
-	void rotate()
-	{
-		long_rectangle2d old_bounds = bounds;
-
-		rotated = !rotated;
-		bounds.x1 = bounds.x0 + old_bounds.y1 - old_bounds.y0;
-		bounds.y1 = bounds.y0 + old_bounds.x1 - old_bounds.x0;
-	}
-
 	bool move(long direction, std::list<packable_box *> *placed_boxes, long_point2d *bounds);
 
 	long_rectangle2d bounds;
@@ -263,16 +254,8 @@ static bool triangles_touch2d(real_point2d const *triangle0, real_point2d const 
 		real_point2d const *triangle;
 		real_point2d const *other_triangle;
 
-		if (pass_index)
-		{
-			triangle = triangle0;
-			other_triangle = triangle1;
-		}
-		else
-		{
-			triangle = triangle1;
-			other_triangle = triangle0;
-		}
+		triangle = pass_index ? triangle0 : triangle1;
+		other_triangle = pass_index ? triangle1 : triangle0;
 
 		for (long edge_index = 0; edge_index < 3; edge_index++)
 		{
@@ -1374,7 +1357,11 @@ static void pack_boxes(long_point2d *bounds, std::list<packable_box *> *boxes, s
 
 				if (pass_index == 1)
 				{
-					box.rotate();
+					long_rectangle2d old_bounds = box.bounds;
+
+					box.rotated = !box.rotated;
+					box.bounds.x1 = box.bounds.x0 + old_bounds.y1 - old_bounds.y0;
+					box.bounds.y1 = box.bounds.y0 + old_bounds.x1 - old_bounds.x0;
 				}
 
 				corner.x = bounds->x;

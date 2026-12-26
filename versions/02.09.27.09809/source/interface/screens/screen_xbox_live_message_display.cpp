@@ -72,6 +72,27 @@ c_xbox_live_message_display_list *c_xbox_live_message_display_list::m_message_di
 
 /* ---------- code */
 
+#ifndef _XBOX
+/* there is no voice on Windows */
+
+void voice_device_set_processing_mode(e_controller_index controller_index, e_voice_processing_mode mode)
+{
+}
+
+e_voice_processing_mode voice_device_get_processing_mode(e_controller_index controller_index)
+{
+	return _voice_processing_mode_inactive;
+}
+
+void voice_mail_playback_begin(e_controller_index controller_index, void const *buffer, long buffer_size)
+{
+}
+
+void voice_mail_playback_end(e_controller_index controller_index)
+{
+}
+#endif // _XBOX
+
 c_xbox_live_message_display_list::c_xbox_live_message_display_list(short controller_mask) :
 	c_list_widget(controller_mask),
 	m_list_items(),

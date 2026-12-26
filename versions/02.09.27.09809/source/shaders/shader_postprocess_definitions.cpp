@@ -2894,28 +2894,24 @@ bool c_shader_postprocess_builder::build_default_render_states(s_shader_gpu_stat
 					tag_block_delete_element(&gpu_state->render_states, render_states->start_index + render_state_index);
 					render_states->count--;
 
-					if (constant_state->render_states.start_index > render_states->start_index)
+					for (long other_state_index = 0; other_state_index < NUMBEROF(states); other_state_index++)
 					{
-						constant_state->render_states.start_index--;
+						if (states[other_state_index]->render_states.start_index > render_states->start_index)
+						{
+							states[other_state_index]->render_states.start_index--;
+						}
 					}
-
-					if (volatile_state->render_states.start_index > render_states->start_index)
-					{
-						volatile_state->render_states.start_index--;
-					}
-
-					if (default_state->render_states.start_index > render_states->start_index)
-					{
-						default_state->render_states.start_index--;
-					}
-
-					continue;
 				}
-
-				*tag_block_index_add_element<s_render_state>(&gpu_state->render_states, default_state->render_states) = *default_render_state;
+				else
+				{
+					*tag_block_index_add_element<s_render_state>(&gpu_state->render_states, default_state->render_states) = *default_render_state;
+					render_state_index++;
+				}
 			}
-
-			render_state_index++;
+			else
+			{
+				render_state_index++;
+			}
 		}
 	}
 

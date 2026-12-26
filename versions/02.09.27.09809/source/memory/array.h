@@ -298,6 +298,13 @@ struct array_template
 		return old_count;
 	}
 
+#ifdef TAG_BUILD
+	long grow(long add_count)
+	{
+		return grow_fill(add_count, 0);
+	}
+#endif
+
 	void swap(array_template<t_type> *other)
 	{
 		dynamic_array_swap_elements((dynamic_array *)this, (dynamic_array *)other);

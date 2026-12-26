@@ -6239,7 +6239,7 @@ void c_model_animation_graph::add_animation_to_cache(long graph_index, c_animati
 
 			if (alignment_padding > 0)
 			{
-				animation_cache->grow_fill(alignment_padding, 0);
+				animation_cache->grow(alignment_padding);
 			}
 
 			animation_cache->append(animation->animation_tag_data.address, animation->animation_tag_data.size);

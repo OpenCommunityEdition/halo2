@@ -9,7 +9,9 @@ VEHICLES.CPP
 #include "animations/animation_channel.h"
 #include "animations/animation_definitions.h"
 #include "animations/animation_manager.h"
+#ifndef TAG_BUILD
 #include "cache/cache_files.h"
+#endif
 #include "cseries/cseries_errors.h"
 #include "cseries/profile.h"
 #include "effects/effects.h"
@@ -17,6 +19,7 @@ VEHICLES.CPP
 #include "game/game_globals.h"
 #include "game/game_time.h"
 #include "game/players.h"
+#include "items/weapons.h"
 #include "main/console.h"
 #include "math/random_math.h"
 #include "math/real_math.h"

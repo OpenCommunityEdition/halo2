@@ -488,6 +488,7 @@ bool c_nu_grid::test_ray_from_origin(s_nu_grid_ray_origin const *ray_origin, s_n
 				{
 					next_distances[dim_index] = (m_cell_planes[indices[dim_index]][dim_index] - entry_point.n[dim_index]) / ray->direction.n[dim_index] + entry_distance;
 				}
+				next_distances[dim_index] = MAX(next_distances[dim_index], entry_distance);
 			}
 			else
 			{
@@ -501,8 +502,8 @@ bool c_nu_grid::test_ray_from_origin(s_nu_grid_ray_origin const *ray_origin, s_n
 				{
 					next_distances[dim_index] = (cell_begin - entry_point.n[dim_index]) / ray->direction.n[dim_index] + entry_distance;
 				}
+				next_distances[dim_index] = MAX(next_distances[dim_index], entry_distance);
 			}
-			next_distances[dim_index] = MAX(next_distances[dim_index], entry_distance);
 		}
 
 		while (true)
@@ -603,8 +604,8 @@ bool c_nu_grid::test_ray_from_origin(s_nu_grid_ray_origin const *ray_origin, s_n
 			current_minimum_distance = next_distances[dim_index];
 			next_distances[dim_index] += delta_t;
 		}
-		ray->maximum_distance = maximum_distance;
 		ray->minimum_distance = minimum_distance;
+		ray->maximum_distance = maximum_distance;
 	}
 
 	if (result && hit->element == this)

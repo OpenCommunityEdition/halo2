@@ -183,11 +183,7 @@ void cache_files_enable_writes(void);
 void cache_files_disable_writes(void);
 #endif
 bool valid_cache_files_address(void *address);
-#ifdef TAG_BUILD
-inline void cache_files_enable_write_range(void *address, long size) {}
-#else
 void cache_files_enable_write_range(void *address, long size);
-#endif
 void tag_iterator_new(tag_iterator *iterator, unsigned long key_group_tag);
 long tag_iterator_next(tag_iterator *iterator);
 long cache_file_read(long tag_index, long offset, long size, void *buffer, bool volatile *completion_flag_reference, e_async_category category, e_async_priority priority);

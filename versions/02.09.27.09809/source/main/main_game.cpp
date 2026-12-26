@@ -142,6 +142,22 @@ static s_main_game_globals main_game_globals;
 
 bool debug_load_panic_to_main_menu;
 
+#ifdef TAG_BUILD
+
+/* ---------- inline code */
+
+/* Windows has no physical memory map */
+
+inline void physical_memory_stage_push(memory_stage stage)
+{
+}
+
+inline void physical_memory_stage_pop(memory_stage stage)
+{
+}
+
+#endif
+
 /* ---------- code */
 
 void main_game_initialize(void)

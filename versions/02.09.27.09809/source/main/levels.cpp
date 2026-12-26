@@ -63,6 +63,17 @@ static int __cdecl sort_multiplayer_map(void const *a, void const *b);
 s_data_array *g_multiplayer_map_handles = NULL;
 s_data_array *g_single_player_map_handles = NULL;
 
+#ifdef TAG_BUILD
+
+/* ---------- inline code */
+
+/* the tags of the tag programs are always writable */
+inline void cache_files_enable_write_range(void *address, long size)
+{
+}
+
+#endif
+
 /* ---------- code */
 
 void levels_initialize(void)

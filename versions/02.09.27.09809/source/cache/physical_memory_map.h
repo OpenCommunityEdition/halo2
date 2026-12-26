@@ -67,18 +67,10 @@ struct s_physical_memory_journal_entry;
 
 void physical_memory_initialize(void);
 void physical_memory_dispose(void);
-#ifdef _XBOX
 void physical_memory_stage_push(memory_stage stage);
 void physical_memory_stage_pop(memory_stage stage);
+#ifdef _XBOX
 void *_physical_memory_malloc(memory_stage stage, char const *name, long size, unsigned long flags, char const *file, long line);
-#else
-inline void physical_memory_stage_push(memory_stage stage)
-{
-}
-
-inline void physical_memory_stage_pop(memory_stage stage)
-{
-}
 #endif
 void physical_memory_free(void *base_address);
 void *physical_memory_map_physical_address(unsigned long physical_address);

@@ -118,7 +118,7 @@ void jittered_vector_in_cone(real_vector3d const *vector, real angle, real_vecto
 	real_vector3d local_vector;
 
 	pitch = _real_random(get_random_seed_address(), "lightmap-jittered-pitch", THIS_FILE, 375);
-	yaw = _real_random_range(get_random_seed_address(), "lightmap-jittered-yaw", THIS_FILE, 377, -_pi, _pi);
+	yaw = (_real_random_range(get_random_seed_address(), "lightmap-jittered-yaw", THIS_FILE, 377, -_pi, _pi));
 
 	compute_basis_from_normal(vector, &basis);
 	angles.pitch = 0.5f * _pi - square_root(pitch) * angle;

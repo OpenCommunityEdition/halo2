@@ -367,8 +367,6 @@ long geometry_section_stream_to_block(long tag_index, tag_block *tag_section, ge
 	long total_block_size = block_get_total_size(block_info);
 	long bytes_written = 0;
 	long section_data_offset = block_get_section_data_base(block_info);
-	long footer_offset;
-	long resource_index;
 	byte *tag_section_address;
 	unsigned long tag_section_element_size;
 	long tag_section_size;
@@ -396,13 +394,13 @@ long geometry_section_stream_to_block(long tag_index, tag_block *tag_section, ge
 		bytes_written = block_get_resource_data_base(block_info);
 	}
 
-	for (resource_index = 0; resource_index < block_info->resources.count; resource_index++)
+	for (long resource_index = 0; resource_index < block_info->resources.count; resource_index++)
 	{
 		geometry_block_resource *resource = TAG_BLOCK_GET_ELEMENT(&block_info->resources, resource_index, geometry_block_resource);
-		void *resource_pointer = NULL;
-		long resource_size = 0;
 		void *resource_tracking_structure = NULL;
 		rasterizer_vertex_buffer *vertex_buffer = NULL;
+		void *resource_pointer = NULL;
+		long resource_size = 0;
 
 		switch (resource->type)
 		{
@@ -574,7 +572,7 @@ long geometry_section_stream_to_block(long tag_index, tag_block *tag_section, ge
 	{
 		tag_field_scan_state scan_state;
 
-		for (resource_index = 0; resource_index < block_info->resources.count; resource_index++)
+		for (long resource_index = 0; resource_index < block_info->resources.count; resource_index++)
 		{
 			geometry_block_resource const *resource = TAG_BLOCK_GET_ELEMENT(&block_info->resources, resource_index, geometry_block_resource);
 			void *resource_pointer = geometry_section_get_resource_pointer(block_info, resource, total_block_size, block_data);
@@ -672,7 +670,7 @@ long geometry_section_stream_to_block(long tag_index, tag_block *tag_section, ge
 	else
 	{
 		/* a cache file has short blocks, so the fields are elsewhere */
-		for (resource_index = 0; resource_index < block_info->resources.count; resource_index++)
+		for (long resource_index = 0; resource_index < block_info->resources.count; resource_index++)
 		{
 			geometry_block_resource *resource = TAG_BLOCK_GET_ELEMENT(&block_info->resources, resource_index, geometry_block_resource);
 
@@ -683,7 +681,7 @@ long geometry_section_stream_to_block(long tag_index, tag_block *tag_section, ge
 	{
 		geometry_block_footer *footer;
 
-		footer_offset = block_get_footer_base(block_info);
+		long footer_offset = block_get_footer_base(block_info);
 		footer = (geometry_block_footer *)(block_data + footer_offset);
 		match_assert(THIS_FILE, 836, bytes_written<=footer_offset);
 		footer->signature = GEOMETRY_BLOCK_FOOTER_SIGNATURE;

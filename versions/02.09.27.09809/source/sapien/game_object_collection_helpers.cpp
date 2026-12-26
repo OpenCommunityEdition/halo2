@@ -11,6 +11,8 @@
 #include "ai/firing_positions.h"
 #include "ai/ai_hint_definitions.h"
 #include "ai/squads.h"
+#include "camera/observer.h"
+#include "decorators/decorators.h"
 #include "decorators/decorator_projected_decals.h"
 #include "math/real_math.h"
 #include "models/models.h"

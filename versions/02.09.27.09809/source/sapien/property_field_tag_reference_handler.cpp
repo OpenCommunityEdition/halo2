@@ -54,6 +54,11 @@ private:
 	CString m_name;
 };
 
+static inline bool tag_reference_exists(tag_reference const *reference)
+{
+	return reference && tag_file_exists(reference->group_tag, reference->name);
+}
+
 /* The dialog of a tag reference: the name of the tag, red when its file does not exist, and a button to browse for another. */
 class field_tag_reference_dialog_handler : public field_info_dialog_base, public CWindow, public CWinDataExchange<field_tag_reference_dialog_handler>
 {
@@ -87,7 +92,7 @@ public:
 	{
 		if (!m_exchanging)
 		{
-			bool existed = m_reference && tag_file_exists(m_reference->group_tag, m_reference->name);
+			bool existed = tag_reference_exists(m_reference);
 
 			m_exchanging = true;
 
@@ -100,7 +105,7 @@ public:
 
 			::InvalidateRect(m_hWnd, NULL, FALSE);
 
-			if (existed == !(bool)(BOOL)(m_reference && tag_file_exists(m_reference->group_tag, m_reference->name)))
+			if (existed == !tag_reference_exists(m_reference))
 			{
 				::InvalidateRect(GetDlgItem(IDC_TAG_REFERENCE), NULL, FALSE);
 			}
@@ -116,7 +121,7 @@ public:
 		CWindow window = *this;
 		LRESULT result = ::DefWindowProc(window, uMsg, wParam, lParam);
 
-		if (::GetDlgCtrlID((HWND)lParam) == IDC_TAG_REFERENCE && !(m_reference && tag_file_exists(m_reference->group_tag, m_reference->name)) && !browsing)
+		if (::GetDlgCtrlID((HWND)lParam) == IDC_TAG_REFERENCE && !tag_reference_exists(m_reference) && !browsing)
 		{
 			dc.SetTextColor(RGB(255, 0, 0));
 		}

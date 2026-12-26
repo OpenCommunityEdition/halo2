@@ -727,20 +727,18 @@ bool c_parameterized_geometry::candidate_is_valid(s_triangle_candidate *candidat
 	else
 	{
 		long new_vertex_corner = candidate->vertex_indices[0] == NONE ? 0 : (candidate->vertex_indices[1] == NONE ? 1 : 2);
-		long corner0 = (new_vertex_corner + 1) % k_vertices_per_triangle_count;
+		long vertex_index0 = candidate->vertex_indices[(new_vertex_corner + 1) % k_vertices_per_triangle_count];
 
-		long vertex_index0 = candidate->vertex_indices[corner0];
-		points[corner0] = m_vertices[vertex_index0].m_point;
+		points[(new_vertex_corner + 1) % k_vertices_per_triangle_count] = m_vertices[vertex_index0].m_point;
 
-		long corner1 = (new_vertex_corner + 2) % k_vertices_per_triangle_count;
+		long vertex_index1 = candidate->vertex_indices[(new_vertex_corner + 2) % k_vertices_per_triangle_count];
 
-		long vertex_index1 = candidate->vertex_indices[corner1];
-		points[corner1] = m_vertices[vertex_index1].m_point;
+		points[(new_vertex_corner + 2) % k_vertices_per_triangle_count] = m_vertices[vertex_index1].m_point;
 
 		real_vector3d normal;
 
 		negate_vector3d(&m_intermediate_geometry->m_mesh_triangles[candidate->intermediate_triangle_index].m_plane.n, &normal);
-		place_third_vertex(&normal, candidate->intermediate_triangle_index, candidate->vertex_indices[corner0], candidate->vertex_indices[corner1], candidate->new_intermediate_vertex_index, &candidate->new_vertex_point);
+		place_third_vertex(&normal, candidate->intermediate_triangle_index, candidate->vertex_indices[(new_vertex_corner + 1) % k_vertices_per_triangle_count], candidate->vertex_indices[(new_vertex_corner + 2) % k_vertices_per_triangle_count], candidate->new_intermediate_vertex_index, &candidate->new_vertex_point);
 		points[new_vertex_corner] = candidate->new_vertex_point;
 	}
 

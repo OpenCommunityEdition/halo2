@@ -293,6 +293,7 @@ class Splitter:
         """The exception handlers of our functions, which are static too: see link_names in tools/cl.py."""
         result = []
         starts = sorted({s.address + self.delta for s in self.symbols if s.function} | {self.text.end})
+        prolog = next((s.address + self.delta for s in self.symbols if s.name == "__EH_prolog"), None)
         for s in self.symbols:
             if s.function and self.ours(s) and self.text.va <= s.address + self.delta < self.text.end:
                 # Near its start, after setting up the frame if it has one: `push -1; push handler; mov eax, fs:[0]`, or with the
@@ -314,6 +315,16 @@ class Splitter:
                         result.append(dataclasses.replace(s, name="__ehhandler$" + s.name, address=at - self.delta, static=True, inline=False,
                                                           offset=s.offset + at - self.delta - s.address))
                         break
+                else:
+                    # Optimised for size (interface/), the function lets __EH_prolog set up the frame: `mov eax, handler; call
+                    # __EH_prolog` at its very start.
+                    start = s.address + self.delta
+                    if prolog is not None and len(code) >= 10 and code[:1] == b"\xB8" and code[5:6] == b"\xE8" and \
+                            start + 10 + int.from_bytes(code[6:10], "little", signed=True) == prolog:
+                        at = int.from_bytes(code[1:5], "little")
+                        if self.text.va <= at < self.text.end - 10 and self.xbe.read(at, 6)[::5] == b"\xB8\xE9":
+                            result.append(dataclasses.replace(s, name="__ehhandler$" + s.name, address=at - self.delta, static=True,
+                                                              inline=False, offset=s.offset + at - self.delta - s.address))
         return result
 
     def ours(self, symbol):

@@ -29,9 +29,9 @@ bool editor_collision_test_vector(real_point3d const *point, real_vector3d const
 	if (editor_map_is_loaded)
 	{
 		collision_result collision;
+		long last_object_index = NONE;
 		real_point3d test_point = *point;
 		real_vector3d test_vector = *vector;
-		long last_object_index = NONE;
 		long ignored_object_count = 0;
 		unsigned long test_flags = _collision_test_objects_sight_blocking_flags | _collision_test_structure_geometry_flags | FLAG(_collision_test_ignore_invisible_surfaces_bit);
 

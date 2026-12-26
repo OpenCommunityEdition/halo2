@@ -960,7 +960,7 @@ void c_lightmap_intermediate_geometry::get_indirect_illumination(c_indirect_illu
 	c_lightmap_intermediate_triangle const *triangle = &m_triangles[triangle_index];
 	c_lightmap_mesh_triangle const *mesh_triangle = &m_mesh_triangles[triangle_index];
 
-	if (!mesh_triangle->test_flag(c_lightmap_mesh_triangle::_culled_bit))
+	if (!m_mesh_triangles[triangle_index].test_flag(c_lightmap_mesh_triangle::_culled_bit))
 	{
 		long side_count = triangle->m_indirect_illumination_side_count;
 		long step_count = side_count - 1;
@@ -1021,7 +1021,8 @@ void c_lightmap_intermediate_geometry::get_indirect_illumination(c_indirect_illu
 			match_assert(THIS_FILE, 1238, tr_sample_offset<triangle->m_indirect_illumination_entry_count);
 			long bl_entry_index = triangle->m_first_indirect_illumination_entry_index + bl_sample_offset;
 			s_indirect_illumination_entry const *tr_entry = &(*entries)[triangle->m_first_indirect_illumination_entry_index + tr_sample_offset];
-			s_indirect_illumination_entry const *tl_entry = &(*entries)[triangle->m_first_indirect_illumination_entry_index + tl_sample_offset];
+			long tl_entry_index = triangle->m_first_indirect_illumination_entry_index + tl_sample_offset;
+			s_indirect_illumination_entry const *tl_entry = &(*entries)[tl_entry_index];
 
 			shade_vector3d(
 				(real_vector3d const *)&tl_entry->radiance,

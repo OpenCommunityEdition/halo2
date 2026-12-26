@@ -180,7 +180,6 @@ void c_portal_path_shortener::move_point(long point_index)
 			real_point3d midpoint;
 			real_point3d adjusted_previous_point;
 			real_point3d adjusted_next_point;
-			real_point3d projected_point;
 			real_point3d point;
 			real_plane3d adjusted_plane;
 			real previous_distance;
@@ -189,7 +188,6 @@ void c_portal_path_shortener::move_point(long point_index)
 			real half_length_squared;
 			real slope;
 			real intercept;
-			real reciprocal_j;
 			real numerator;
 
 			/* to a space with the middle of both neighbors at the origin and both on the x axis */
@@ -199,9 +197,7 @@ void c_portal_path_shortener::move_point(long point_index)
 				real adjusted_distance;
 
 				points_interpolate(&previous_point, &next_point, 0.5f, &midpoint);
-				matrix.position.x = -midpoint.x;
-				matrix.position.y = -midpoint.y;
-				matrix.position.z = -midpoint.z;
+				negate_vector3d((real_vector3d *)&midpoint, (real_vector3d *)&matrix.position);
 				matrix4x3_transform_point(&matrix, &previous_point, &adjusted_previous_point);
 				matrix4x3_transform_point(&matrix, &midpoint, &adjusted_midpoint);
 				adjusted_distance = distance3d(global_origin3d, &adjusted_previous_point);
@@ -235,23 +231,26 @@ void c_portal_path_shortener::move_point(long point_index)
 
 			if (previous_distance < next_distance)
 			{
+				real_point3d projected_point;
+
 				project_point_onto_plane3d(&adjusted_previous_point, &adjusted_plane, &projected_point);
 				length = distance3d(&adjusted_next_point, &projected_point) + previous_distance;
 			}
 			else
 			{
+				real_point3d projected_point;
+
 				project_point_onto_plane3d(&adjusted_next_point, &adjusted_plane, &projected_point);
 				length = distance3d(&adjusted_previous_point, &projected_point) + next_distance;
 			}
 
 			/* where an ellipse with the neighbors as its foci touches the line of the plane */
 			half_length_squared = (length * 0.5f) * (length * 0.5f);
-			reciprocal_j = 1.0f / adjusted_plane.n.j;
-			slope = -(adjusted_plane.n.i * reciprocal_j);
-			intercept = -(reciprocal_j * adjusted_plane.d);
+			slope = -(adjusted_plane.n.i / adjusted_plane.n.j);
+			intercept = -(adjusted_plane.d / adjusted_plane.n.j);
 			numerator = -(intercept * slope * half_length_squared);
 
-			point.x = numerator / ((half_length_squared - distance_squared3d(&adjusted_previous_point, &adjusted_next_point)) + (slope * slope * half_length_squared));
+			point.x = numerator / ((half_length_squared - distance_squared3d(&adjusted_previous_point, &adjusted_next_point)) + (SQR(slope) * half_length_squared));
 			point.y = point.x * slope + intercept;
 			point.z = 0.0f;
 

@@ -1302,7 +1302,11 @@ static bool import_font(char const *file_name, char const *option)
 								long total_unpacked_size;
 
 								file_reference_create_from_path(&file, file_name, false);
-								success = file_create(&file) && file_open(&file, FLAG(_permission_write_bit), &error_code);
+								success = file_create(&file);
+								if (success)
+								{
+									success = file_open(&file, FLAG(_permission_write_bit), &error_code);
+								}
 								match_assert(THIS_FILE, 1425, success);
 								success = GetTextMetricsA(context, &text_metrics) != 0;
 								match_assert(THIS_FILE, 1428, success);
@@ -1344,9 +1348,17 @@ static bool import_font(char const *file_name, char const *option)
 								header.leading_width = 0;
 
 								// the header is written again when it is complete
-								success = file_set_position(&file, 0, false) && file_write(&file, sizeof(empty_block), empty_block);
+								success = file_set_position(&file, 0, false);
+								if (success)
+								{
+									success = file_write(&file, sizeof(empty_block), empty_block);
+								}
 								match_assert(THIS_FILE, 1483, success);
-								success = file_set_position(&file, FONT_FILE_PUBLIC_HEADER_OFFSET, false) && file_write(&file, sizeof(empty_block), empty_block);
+								success = file_set_position(&file, FONT_FILE_PUBLIC_HEADER_OFFSET, false);
+								if (success)
+								{
+									success = file_write(&file, sizeof(empty_block), empty_block);
+								}
 								match_assert(THIS_FILE, 1491, success);
 
 								missing_character_index = 0;
@@ -1372,7 +1384,11 @@ static bool import_font(char const *file_name, char const *option)
 									}
 								}
 
-								success = file_set_position(&file, FONT_FILE_CHARACTER_INDICES_OFFSET, false) && file_write(&file, NUMBER_OF_UTF16_CHARACTERS * sizeof(long), character_indices);
+								success = file_set_position(&file, FONT_FILE_CHARACTER_INDICES_OFFSET, false);
+								if (success)
+								{
+									success = file_write(&file, NUMBER_OF_UTF16_CHARACTERS * sizeof(long), character_indices);
+								}
 								match_assert(THIS_FILE, 1528, success);
 								match_free(THIS_FILE, 1529, character_indices);
 

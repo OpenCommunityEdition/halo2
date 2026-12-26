@@ -4991,8 +4991,8 @@ bool c_shader_postprocess_builder_new::build_vertex_shader_constants(void)
 		constant.vertex_constant.constant_index = source_constant->register_index;
 		constant.vertex_constant.constant_bank = source_constant->register_bank;
 		constant.vertex_constant.transform_index = find_bitmap_parameter(source_constant->parameter_name);
-		constant.vertex_constant.texture_stage_index = source_constant->scale_by_texture_stage;
 		constant.vertex_constant.component_mask = source_constant->component_mask;
+		constant.vertex_constant.texture_stage_index = source_constant->scale_by_texture_stage;
 
 		if (constant.vertex_constant.texture_stage_index != 0)
 		{

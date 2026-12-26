@@ -180,7 +180,6 @@ long triangle_cluster_axe_s::chop(long triangle_index)
 			long connected_plane_designator = triangle.plane_designator;
 			long bsp_plane_index = connected_to_bsp_plane_indices.element(TRIANGLE_PLANE_DESIGNATOR_INDEX(connected_plane_designator));
 			long bsp_plane_designator = bsp_plane_index != NONE ? LARGE_BSP3D_DESIGNATOR(bsp_plane_index, TRIANGLE_PLANE_DESIGNATOR_REVERSED(connected_plane_designator)) : NONE;
-			long area_index;
 			bool split = false;
 
 			polygon.resize(k_vertices_per_triangle_count);
@@ -216,7 +215,7 @@ long triangle_cluster_axe_s::chop(long triangle_index)
 				}
 			}
 
-			for (area_index = 0; area_index < cluster_areas.count; area_index++)
+			for (long area_index = 0; area_index < cluster_areas.count; area_index++)
 			{
 				real area = cluster_areas.element(area_index);
 
@@ -232,7 +231,6 @@ long triangle_cluster_axe_s::chop(long triangle_index)
 				structure_builder_cluster const &cluster = clusters.element(primary_cluster_index);
 				real secondary_area = 0.0f;
 				long secondary_cluster_index = NONE;
-				long index;
 
 				if (verbose && cluster_index != NONE && primary_cluster_index != cluster_index)
 				{
@@ -244,7 +242,7 @@ long triangle_cluster_axe_s::chop(long triangle_index)
 				cluster_index = primary_cluster_index;
 
 				/* the largest part that is in a neighbour of this cluster */
-				for (index = 0; index < cluster.portal_designators.count; index++)
+				for (long index = 0; index < cluster.portal_designators.count; index++)
 				{
 					long portal_designator = cluster.portal_designators.element(index);
 					long portal_index = portal_designator & MASK(31);
@@ -264,7 +262,7 @@ long triangle_cluster_axe_s::chop(long triangle_index)
 
 				if (secondary_cluster_index != NONE)
 				{
-					for (index = 0; index < cluster.portal_designators.count; index++)
+					for (long index = 0; index < cluster.portal_designators.count; index++)
 					{
 						long portal_designator = cluster.portal_designators.element(index);
 						long portal_index = portal_designator & MASK(31);

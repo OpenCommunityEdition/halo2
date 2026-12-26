@@ -1506,6 +1506,7 @@ base 00400000
 004321f0 f code executable:animation_recorder_tool.obj ?dispose@recording_manager@@UAEXXZ
 00432240 f code executable:animation_recorder_tool.obj ?update_tick@animation_recorder_tool@@UAEXXZ
 00432380 f hand executable:animation_recorder_tool.obj ??1?$deque@V?$shared_ptr@Vtask@animation_recorder_tool@@@boost@@V?$allocator@V?$shared_ptr@Vtask@animation_recorder_tool@@@boost@@@std@@@std@@QAE@XZ
+00432380 f hand executable:animation_recorder_tool.obj ??1?$deque@V?$shared_ptr@Ufacade_undo_state@editor_facade@@@boost@@V?$allocator@V?$shared_ptr@Ufacade_undo_state@editor_facade@@@boost@@@std@@@std@@QAE@XZ
 00432390 f code executable:animation_recorder_tool.obj ?_Xlen@?$deque@Uunit_control_data@@V?$allocator@Uunit_control_data@@@std@@@std@@IBEXXZ
 00432390 f code executable:animation_recorder_tool.obj ?_Xlen@?$deque@V?$shared_ptr@Vtask@animation_recorder_tool@@@boost@@V?$allocator@V?$shared_ptr@Vtask@animation_recorder_tool@@@boost@@@std@@@std@@IBEXXZ
 00432400 f code executable:animation_recorder_tool.obj ?_Growmap@?$deque@V?$shared_ptr@Vtask@animation_recorder_tool@@@boost@@V?$allocator@V?$shared_ptr@Vtask@animation_recorder_tool@@@boost@@@std@@@std@@IAEXI@Z
@@ -1554,6 +1555,7 @@ base 00400000
 004338b0 f code executable:light_volume_picker.obj ??0?$value@V?$function@XUunusable@0detail@boost@@U1023@U1023@U1023@U1023@U1023@U1023@U1023@U1023@U1023@@boost@@@_bi@boost@@QAE@ABV?$function@XUunusable@0detail@boost@@U1023@U1023@U1023@U1023@U1023@U1023@U1023@U1023@U1023@@2@@Z
 004338f0 f code executable:animation_recorder_tool.obj ??$assign_to@V?$bind_t@XP6AXAAVCWindow@ATL@@AAV?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@2@@ZV?$list2@V?$arg@$00@boost@@V?$reference_wrapper@V?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@@2@@_bi@boost@@@_bi@boost@@@?$function1@XAAVCWindow@ATL@@Uempty_function_policy@boost@@Uempty_function_mixin@4@V?$allocator@Vfunction_base@boost@@@std@@@boost@@AAEXV?$bind_t@XP6AXAAVCWindow@ATL@@AAV?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@2@@ZV?$list2@V?$arg@$00@boost@@V?$reference_wrapper@V?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@@2@@_bi@boost@@@_bi@1@Ufunction_obj_tag@function@detail@1@@Z
 00433950 f hand blamlibWin32Tag_Debug:pc_animation_cache.obj ?animation_cache_unavailable@@YA_NXZ
+00433950 f hand blamlibWin32Tag_Debug:pc_animation_cache.obj ?dynamic_cache_file_open@@YA_NXZ
 00433950 f ref library:- ?bink_playback_active@@YA_NXZ
 00433950 f ref library:- ?bink_playback_in_progress@@YA_NXZ
 00433950 f ref library:- ?downloaded_content_find_first@@YA_NPAPAUs_downloaded_content_find@@PAUs_downloaded_content@@@Z
@@ -4347,7 +4349,7 @@ base 00400000
 0048f770 f code executable:editor_folders.obj ?_Tidy@?$deque@JV?$allocator@J@std@@@std@@IAEXXZ
 0048f770 f code executable:editor_facade.obj ?_Tidy@?$deque@PAXV?$allocator@PAX@std@@@std@@IAEXXZ
 0048f770 f code executable:animation_recorder_tool.obj ?_Tidy@?$deque@Uunit_control_data@@V?$allocator@Uunit_control_data@@@std@@@std@@IAEXXZ
-0048f7e0 f code executable:editor_facade.obj ??1?$deque@V?$shared_ptr@Ufacade_undo_state@editor_facade@@@boost@@V?$allocator@V?$shared_ptr@Ufacade_undo_state@editor_facade@@@boost@@@std@@@std@@QAE@XZ
+0048f7e0 d hand -:- ??1?$deque@PAXV?$allocator@PAX@std@@@std@@QAE@XZ
 0048f7f0 f code executable:editor_facade.obj ??0?$deque@V?$shared_ptr@Ufacade_undo_state@editor_facade@@@boost@@V?$allocator@V?$shared_ptr@Ufacade_undo_state@editor_facade@@@boost@@@std@@@std@@QAE@XZ
 0048f810 f code executable:editor_facade.obj ?editor_facade_pop_ui_state@@YAXXZ
 0048f890 f code executable:editor_facade.obj ?editor_facade_delete_ui_states@@YAXXZ
@@ -10092,6 +10094,9 @@ base 00400000
 006430b0 f code objectslibWin32Tag_Debug:object_scripting.obj ?object_at_marker@@YAJJW4string_id@@@Z
 00643150 f code objectslibWin32Tag_Debug:object_scripting.obj ?object_scripting_set_velocity2@@YAXJMMM@Z
 00643240 f hand objectslibWin32Tag_Debug:object_scripting.obj ??1c_bitstream@@QAE@XZ
+00643240 f hand objectslibWin32Tag_Debug:object_scripting.obj ?editor_collision_planes_dispose_from_old_map@@YAXXZ
+00643240 f hand objectslibWin32Tag_Debug:object_scripting.obj ?editor_collision_planes_initialize_for_new_map@@YAXXZ
+00643240 f hand objectslibWin32Tag_Debug:object_scripting.obj ?file_change_watch_initialize@@YAXXZ
 00643240 f hand objectslibWin32Tag_Debug:object_scripting.obj ??1c_environment_light_suppressor@@QAE@XZ
 00643240 f hand objectslibWin32Tag_Debug:object_scripting.obj ??1c_hash@@QAE@XZ
 00643240 f hand objectslibWin32Tag_Debug:object_scripting.obj ??1c_network_time_statistics@@QAE@XZ
@@ -26870,6 +26875,7 @@ base 00400000
 00a6bbec d ref -:- ??_C@_0BE@JMOCGKJG@?4?2editor_facade?4cpp?$AA@
 00a6bc04 d ref -:- ??_7editor_facade_undo_collection@editor_facade@@6B@
 00a6bc0c d ref -:- ??_C@_0CG@KDBALOGP@temp_scenario?2sapien_temp_scenar@
+00a6bc38 d hand -:- ??_7?$counted_base_impl@PAUfacade_undo_state@editor_facade@@U?$checked_deleter@Ufacade_undo_state@editor_facade@@@boost@@@detail@boost@@6B@
 00a6bc8c d ref -:- ??_C@_0BM@NBOEDCBD@IN_RANGE?$CIindex?0?50?0?5count?91?$CJ?$AA@
 00a6bca8 d ref -:- ??_C@_0BJ@FJBFPKEF@?4?2bit_vector_inlines?4cpp?$AA@
 00a6bcc4 d ref -:- ??_C@_0BG@HAGJKNEA@first_long?$DM?$DNlast_long?$AA@
@@ -26943,7 +26949,6 @@ base 00400000
 00a6c41c d ref -:- ??_C@_1BM@ECELDHEE@?$AAv?$AAe?$AAr?$AAs?$AAi?$AAo?$AAn?$AA?$DN?$AA?$CC?$AA1?$AA?4?$AA0?$AA?$CC?$AA?$AA@
 00a6c438 d ref -:- ??_C@_04CLMONKIF@node?$AA@
 00a6c488 d ref -:- __GUID_2933bf86_7b36_11d2_b20e_00c04f983e60
-00a6c49c d ref -:- ??_7?$counted_base_impl@PAUfacade_undo_state@editor_facade@@U?$checked_deleter@Ufacade_undo_state@editor_facade@@@boost@@@detail@boost@@6B@
 00a6c49c d ref -:- ??_7?$counted_base_impl@PAVstructured_resource_node_implementation@@U?$checked_deleter@Vstructured_resource_node_implementation@@@boost@@@detail@boost@@6B@
 00a6c4a4 d ref -:- ??_C@_0BG@LHLFLDEE@doc?4GetInterfacePtr?$CI?$CJ?$AA@
 00a6c4bc d ref -:- ??_C@_05PMAFOJDE@RIGHT?$AA@

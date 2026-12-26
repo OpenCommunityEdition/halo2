@@ -1251,11 +1251,11 @@ base 00400000
 00441030 f code graphicslibWin32Tag_Debug:decorators.obj ?initialize_for_new_structure_bsp@c_decorator_placement_definition@@SAXXZ
 00441100 f hand graphicslibWin32Tag_Debug:decorators.obj ?build_for_structure_bsp@c_decorator_placement_definition@@SAXXZ
 004413c0 f code blamlibWin32Tag_Debug:rasterizer_dx8_decals.obj ?rasterizer_decals_initialize@@YAXXZ
-004413e0 f code blamlibWin32Tag_Debug:rasterizer_dx8_decals.obj ?rasterizer_decals_dispose@@YAXXZ
+004413e0 d hand -:- ?rasterizer_decals_update_function_pointers@@YAXJ@Z
 004413f0 f code blamlibWin32Tag_Debug:rasterizer_dx8_decals.obj ?rasterizer_decals_initialize_for_new_map@@YAXXZ
 00441400 f code blamlibWin32Tag_Debug:rasterizer_dx8_decals.obj ?rasterizer_decals_dispose_from_old_map@@YAXXZ
 00441410 f code blamlibWin32Tag_Debug:rasterizer_dx8_decals.obj ?rasterizer_decals_flush@@YAXXZ
-00441420 f hand blamlibWin32Tag_Debug:rasterizer_dx8_decals.obj ?rasterizer_decals_update_function_pointers@@YAXJ@Z
+00441420 d hand -:- ?rasterizer_decals_dispose@@YAXXZ
 00441430 f code blamlibWin32Tag_Debug:rasterizer_dx8_decals.obj ?rasterizer_decal_vertices_begin_update@@YAXXZ
 00441440 f code blamlibWin32Tag_Debug:rasterizer_dx8_decals.obj ?rasterizer_decal_vertices_end_update@@YAXXZ
 00441450 f code blamlibWin32Tag_Debug:rasterizer_dx8_decals.obj ?rasterizer_decal_vertices_new@@YAJJ@Z
@@ -26824,7 +26824,7 @@ base 00400000
 0095d570 f code blamlibWin32Tag_Debug:tag_files_sync_host_target.obj ?get_element@?$array_template@Us_target_file_copy@@@@QAEPAUs_target_file_copy@@J@Z
 0095d590 f hand blamlibWin32Tag_Debug:tag_files_sync_host_target.obj ?size@?$array_template@Us_target_file_copy@@@@QBEIXZ
 0095d5a0 f hand blamlibWin32Tag_Debug:simple_persist_streams.obj ?size@?$array_template@D@@QBEIXZ
-0095d5b0 f hand blamlibWin32Tag_Debug:tag_files_sync_host_target.obj ?get_elements@?$array_template@D@@QAEPADXZ
+0095d5b0 d hand -:- ?get_elements@?$array_template@E@@QAEPAEXZ
 0095d5c0 f code blamlibWin32Tag_Debug:tag_files_sync_host_target.obj ?throw_out_of_memory@?$array_template@Us_target_file_entry@@@@QAEXXZ
 0095d5e0 f code blamlibWin32Tag_Debug:tag_files_sync_host_target.obj ?resize_fill@?$array_template@Us_target_file_entry@@@@QAEXJJ@Z
 0095d690 f code blamlibWin32Tag_Debug:tag_files_sync_host_target.obj ?throw_out_of_memory@?$array_template@Us_target_file_copy@@@@QAEXXZ
@@ -27525,7 +27525,7 @@ base 00400000
 0096cd40 f code blamlibWin32Tag_Debug:simple_persist_streams.obj ?set_position@c_nested_persist_stream@@UAE_NK@Z
 0096cd60 f code blamlibWin32Tag_Debug:simple_persist_streams.obj ?get_position@c_nested_persist_stream@@UAE_NPAK@Z
 0096cd80 f code blamlibWin32Tag_Debug:simple_persist_streams.obj ?get_total_size@c_nested_persist_stream@@UAE_NPAK@Z
-0096cda0 f code blamlibWin32Tag_Debug:simple_persist_streams.obj ??0c_array_persist_stream@@QAE@PAU?$array_template@D@@_N@Z
+0096cda0 d hand -:- ??0c_array_persist_stream@@QAE@PAU?$array_template@E@@_N@Z
 0096cdd0 f code blamlibWin32Tag_Debug:simple_persist_streams.obj ?get_position@c_array_persist_stream@@UAE_NPAK@Z
 0096ce30 f code blamlibWin32Tag_Debug:simple_persist_streams.obj ??0c_persist_chunk_writer@@QAE@PAVc_persist_stream@@@Z
 0096ce90 f code blamlibWin32Tag_Debug:simple_persist_streams.obj ?begin_chunk@c_persist_chunk_writer@@QAEPAVc_persist_stream@@KJK@Z
@@ -28761,7 +28761,6 @@ base 00400000
 00b033ac d ref -:- __imp__CharLowerA@4
 00b033b0 d ref -:- __imp__GetWindowTextA@12
 00b033b8 d ref -:- __imp__CharLowerW@4
-00b033c0 d ref -:- __imp__GetTickCount@0
 00b033c0 d ref -:- __imp__timeGetTime@0
 00b033c4 d ref -:- __imp__waveOutOpen@24
 00b033c8 d ref -:- __imp__waveOutUnprepareHeader@12
@@ -37698,7 +37697,7 @@ base 00400000
 00b842dc d ref -:- ??_C@_0DH@IOFMAGOM@?$CInew_system_address?$CGk_system_mal@
 00b84318 d ref -:- ?g_zero_buffer@@3QBDB
 00b84528 d ref -:- ?global_real_argb_color_table_size@@3JB
-00b8452c d ref -:- ??_7c_system_allocation@@6B@
+00b8452c d hand -:- ??_7c_allocation_base@@6B@
 00b84534 d ref -:- ??_7c_normal_allocation@@6B@
 00b8453c d ref -:- ??_7c_no_allocation@@6B@
 00b84544 d ref -:- ??_C@_0P@BMKHPDCK@?$CFs?$CI?$CFd?$CJ?3?5?$CFs?3?5?$CFs?$AA@
@@ -37747,7 +37746,7 @@ base 00400000
 00b84928 d ref -:- ??_C@_06IMIOLHEM@german?$AA@
 00b84930 d ref -:- ??_C@_08IHPNMLGM@japanese?$AA@
 00b8493c d ref -:- ??_C@_07CNNBJDHA@english?$AA@
-00b84944 d hand -:- ??_7c_allocation_base@@6B@
+00b84944 d hand -:- ??_7c_system_allocation@@6B@
 00b8494c d ref -:- ??_C@_0CD@NLGPOGNB@size?$DO0?5?$CG?$CG?5size?$DMMAXIMUM_STRING_SI@
 00b84970 d ref -:- ??_C@_0CJ@FLHAFPGI@current_length?$DO?$DN0?5?$CG?$CG?5current_len@
 00b8499c d ref -:- ??_C@_01IDAFKMJL@_?$AA@

@@ -7685,7 +7685,6 @@ base 00400000
 005dec40 f code blamlibWin32Tag_Debug:decorator_brushes.obj ??1?$array_template@Us_decorator_brush_selection@@@@QAE@XZ
 005deca0 f code blamlibWin32Tag_Debug:decorator_brushes.obj ??0c_decorator_brush@@QAE@XZ
 005ded10 f code blamlibWin32Tag_Debug:decorator_brushes.obj ??1c_decorator_brush@@QAE@XZ
-005ded10 f code executable:render_geometry.obj ??1render_region@@QAE@XZ
 005ded70 fs code graphicslibWin32Tag_Debug:render_lod_new.obj ?render_lod_new_get_region_zsort_offsets@@YAXJJJPAUrender_lod_info@@@Z
 005dee90 fs code graphicslibWin32Tag_Debug:render_lod_new.obj ?render_lod_new_geometry_in_cache@@YA_NJPBDPADJ_NPAEPA_N@Z
 005df220 fs code graphicslibWin32Tag_Debug:render_lod_new.obj ?render_lod_distances_valid@@YA_NPBM@Z
@@ -14445,7 +14444,7 @@ base 00400000
 007cd210 f code blamlibWin32Tag_Debug:simple_persist_streams.obj ?set_position@c_nested_persist_stream@@UAE_NK@Z
 007cd230 f code blamlibWin32Tag_Debug:simple_persist_streams.obj ?get_position@c_nested_persist_stream@@UAE_NPAK@Z
 007cd250 f code blamlibWin32Tag_Debug:simple_persist_streams.obj ?get_total_size@c_nested_persist_stream@@UAE_NPAK@Z
-007cd270 f code blamlibWin32Tag_Debug:simple_persist_streams.obj ??0c_array_persist_stream@@QAE@PAU?$array_template@D@@_N@Z
+007cd270 d hand -:- ??0c_array_persist_stream@@QAE@PAU?$array_template@E@@_N@Z
 007cd2a0 f code blamlibWin32Tag_Debug:simple_persist_streams.obj ?get_position@c_array_persist_stream@@UAE_NPAK@Z
 007cd300 f code blamlibWin32Tag_Debug:simple_persist_streams.obj ??0c_persist_chunk_writer@@QAE@PAVc_persist_stream@@@Z
 007cd360 f code blamlibWin32Tag_Debug:simple_persist_streams.obj ?begin_chunk@c_persist_chunk_writer@@QAEPAVc_persist_stream@@KJK@Z
@@ -15539,6 +15538,7 @@ base 00400000
 0081a970 f code blamlibWin32Tag_Debug:game_state.obj ?game_state_dispose@@YAXXZ
 0081a9a0 f code blamlibWin32Tag_Debug:game_state.obj ?game_state_initialize_for_new_structure_bsp@@YAXXZ
 0081a9c0 f hand blamlibWin32Tag_Debug:game_state.obj ??1c_bitstream@@QAE@XZ
+0081a9c0 f hand blamlibWin32Tag_Debug:game_state.obj ?animation_compression_log_begin@@YAXPBD@Z
 0081a9c0 f hand blamlibWin32Tag_Debug:game_state.obj ??1c_environment_light_suppressor@@QAE@XZ
 0081a9c0 f hand blamlibWin32Tag_Debug:game_state.obj ??1c_hash@@QAE@XZ
 0081a9c0 f hand blamlibWin32Tag_Debug:game_state.obj ??1c_network_time_statistics@@QAE@XZ

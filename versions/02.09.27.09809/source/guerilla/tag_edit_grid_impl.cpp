@@ -1297,7 +1297,7 @@ private:
 
 	static bool tag_ss_can_checkin(boost::shared_ptr<tag_source_safe_object> object)
 	{
-		return object.get() && object->is_checked_out_to_me();
+		return object.get() && object->can_write();
 	}
 
 	static bool tag_ss_can_undo_checkout(boost::shared_ptr<tag_source_safe_object> object)

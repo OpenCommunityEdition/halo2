@@ -13,23 +13,16 @@ library, `blamlibWin32Tag_Debug`, so a shared file belongs to all of them. The [
 
 ## What is open
 
-State of December 26 2026. Everything these functions do is written; what differs is registers, stack slots or a few instructions.
-
-| Function | File | Programs | Known |
-|---|---|---|---|
-| `extract_text_from_data_object` | `guerilla/guerilla_application.cpp` | guerilla | two exception state numbers of 196 instructions: three nested objects that leave no code are missing |
-| `get_node_ref` | `guerilla/structured_resource.cpp` | guerilla | the source is right: see [project.md](project.md#the-prototype-of-may-2003) |
-
-`blam`, `sapien` and `tool` are complete. What is left is all in `guerilla.exe`. Besides the functions above, some cannot be written, because the linker
-dropped the code that used them and nothing else tells what it was: three functions of `guerilla/music_play_dialog.cpp`, `use_count` in
-`tag_live_update.cpp` and the inline functions of `c_child_dialog_layout_manager`.
+Nothing, as of December 26 2026: every function of `blam`, `guerilla`, `sapien` and `tool` is equal. In `guerilla.exe`, 20 functions are equal only
+with code that was made up, because the linker had dropped the original's. It is marked with "Reconstructed" in the source;
+[project.md](project.md#the-prototype-of-may-2003) lists it and what it is based on. If you find a better source for it, replace it.
 
 In sapien, `custom_field_dialogs.cpp` has copies of `point_from_line3d` and `subtract_vectors3d` that nothing in the object calls. An `extern` prototype
 makes cl write them; how the original asked for them is not known.
 
 ## Who works on what
 
-Nobody is working on the functions above at the moment. Look here before you start, put your name behind what you take and push that first.
+Look here before you start, put your name behind what you take and push that first.
 
 | Part | Taken by | Since |
 |---|---|---|

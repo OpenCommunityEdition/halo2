@@ -24,7 +24,7 @@
 Three builds of the game, each with its own folder in `versions/`: `02.09.15.09656` from Sep 15 2004 and `02.09.27.09809` from Sep 27 2004,
 and the prototype `02.05.03.1968` from May 3 2003. Every function of all three matches.
 
-So do the Windows programs of May 2003, but for a [short list](docs/windows_programs.md#what-is-open): `tool.exe`, which imports assets into tags and builds
+So do the Windows programs of May 2003 (20 functions of `guerilla.exe` with [reconstructed code](docs/windows_programs.md#what-is-open) around them): `tool.exe`, which imports assets into tags and builds
 maps, the tag editor `guerilla.exe`, the level editor `sapien.exe` and the game itself, `blam.exe`.
 
 The same four programs of Sep 27 2004 are [set up and open to work on](docs/windows_programs_2004.md). They came without linker maps, so theirs are rebuilt.

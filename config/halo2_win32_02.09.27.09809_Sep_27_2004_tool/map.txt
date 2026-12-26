@@ -2903,6 +2903,7 @@ base 00400000
 004b5620 f hand executable:lightmap_datum.obj ?_Insert_n@?$vector@Us_scenery_section@@V?$c_lightmap_allocator@Us_scenery_section@@@@@std@@IAEXViterator@12@IABUs_scenery_section@@@Z
 004b5880 f code executable:lightmap_datum.obj ?_Insert_n@?$vector@W4string_id@@V?$allocator@W4string_id@@@std@@@std@@IAEXViterator@12@IABW4string_id@@@Z
 004b5ac0 f hand executable:lightmap_datum.obj ?_Insert_n@?$vector@JV?$c_lightmap_allocator@J@@@std@@IAEXViterator@12@IABJ@Z
+004b5ac0 f hand executable:lightmap_render_model.obj ?_Insert_n@?$vector@PAV?$c_lightmap_vector@Us_rasterized_vertex@@@@V?$c_lightmap_allocator@PAV?$c_lightmap_vector@Us_rasterized_vertex@@@@@@@std@@IAEXViterator@12@IABQAV?$c_lightmap_vector@Us_rasterized_vertex@@@@@Z
 004b5ac0 f hand executable:lightmap_datum.obj ?_Insert_n@?$vector@PAUs_indirect_illumination_entry@@V?$c_lightmap_allocator@PAUs_indirect_illumination_entry@@@@@std@@IAEXViterator@12@IABQAUs_indirect_illumination_entry@@@Z
 004b5ac0 f hand executable:lightmap_datum.obj ?_Insert_n@?$vector@PAUs_instanced_geometry_definition@@V?$c_lightmap_allocator@PAUs_instanced_geometry_definition@@@@@std@@IAEXViterator@12@IABQAUs_instanced_geometry_definition@@@Z
 004b5ac0 f hand executable:lightmap_datum.obj ?_Insert_n@?$vector@PAUs_photon@@V?$c_lightmap_allocator@PAUs_photon@@@@@std@@IAEXViterator@12@IABQAUs_photon@@@Z

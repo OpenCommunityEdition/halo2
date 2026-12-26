@@ -131,8 +131,13 @@ static long find_highest_priority_fog_plane(structure_bsp const *structure, tag_
 static long find_highest_priority_fog_zone(structure_bsp const *structure, tag_block const *fog_zone_index_block);
 static void build_cluster_fog_designators(structure_bsp *structure, scenario const *scenario);
 static void report_cluster_fog_errors(structure_bsp const *structure, error_report_state *errors);
+static bool compare_render_lines(s_structure_debug_info_render_line const *a, s_structure_debug_info_render_line const *b, void const *data);
+static bool compare_indices(long const *a, long const *b, void const *data);
+static inline void sort_render_line_block(tag_block *block);
+static inline void sort_index_block(tag_block *block);
 static void sort_fog_debug_info(structure_bsp *structure);
 static void triangle_find_clusters(s_structure_debug_info *debug_info, structure_builder const *builder, long fog_plane_index, long triangle_index, real_plane3d const *plane, unsigned long *hit_cluster_bitvector);
+static void project_bounds_onto_plane(real_plane3d const *plane, real_rectangle3d const *bounds, real_point3d *points);
 static void fog_plane_find_clusters(structure_builder const *builder, real_plane3d const *plane, s_structure_debug_info *debug_info, long fog_plane_index, unsigned long *hit_cluster_bitvector);
 static void add_triangle_edge_lines(real_plane3d const *plane, array_template<s_fog_triangle> const *triangles, short boundary_type, short internal_type, tag_block *result);
 
@@ -570,22 +575,28 @@ static void build_fog_zone_immersion(structure_bsp *structure, connected_geometr
 			long immersion = cluster_immersions.element(cluster_index);
 			real_point3d cluster_center;
 
-			rectangle3d_center(&cluster->bounds, &cluster_center);
+			cluster_center.x = (cluster->bounds.x0 + cluster->bounds.x1) * 0.5f;
+			cluster_center.y = (cluster->bounds.y0 + cluster->bounds.y1) * 0.5f;
+			cluster_center.z = (cluster->bounds.z0 + cluster->bounds.z1) * 0.5f;
 			render_line_block_add_cube(&fog_zone->render_lines, _structure_debug_info_render_line_type_fog_zone_cluster_centroid, (short)immersion, 7, &cluster_center, 0.125f);
 
 			for (long cluster_portal_index = 0; cluster_portal_index < cluster->portal_indices.count; cluster_portal_index++)
 			{
 				long portal_index = *TAG_BLOCK_GET_ELEMENT(&cluster->portal_indices, cluster_portal_index, short);
 				cluster_portal *portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, portal_index, cluster_portal);
-				long adjacent_cluster_index = portal->cluster_indices[0];
+				long adjacent_cluster_index;
 				long adjacent_immersion;
 				long render_line_index;
 				s_structure_debug_info_render_line *render_line;
 
-				if (adjacent_cluster_index == cluster_index)
+				if (portal->cluster_indices[0] == cluster_index)
 				{
 					match_assert(THIS_FILE, 679, portal->cluster_indices[1]!=cluster_index);
 					adjacent_cluster_index = portal->cluster_indices[1];
+				}
+				else
+				{
+					adjacent_cluster_index = portal->cluster_indices[0];
 				}
 
 				adjacent_immersion = cluster_immersions.element(adjacent_cluster_index);
@@ -601,12 +612,10 @@ static void build_fog_zone_immersion(structure_bsp *structure, connected_geometr
 				if (!visited_portals.bit_vector_test_flag(portal_index))
 				{
 					s_structure_cluster_debug_info *adjacent_cluster_debug_info = TAG_BLOCK_GET_ELEMENT(&debug_info->clusters, adjacent_cluster_index, s_structure_cluster_debug_info);
-
+					long code = NONE;
 					visited_portals.bit_vector_set_flag(portal_index, true);
-
 					structure_fog_plane *fog_plane = NULL;
 					structure_fog_plane *adjacent_fog_plane = NULL;
-					long code = NONE;
 					long portal_immersion = immersion;
 					long adjacent_portal_immersion = adjacent_immersion;
 					bool below_fog_plane = false;
@@ -1187,7 +1196,7 @@ static void triangle_find_clusters(s_structure_debug_info *debug_info, structure
 }
 
 /* The corners of the bounds, moved onto the plane along the axis that it faces most. */
-static void project_bounds_onto_plane(real_rectangle3d const *bounds, real_plane3d const *plane, real_point3d *points)
+static void project_bounds_onto_plane(real_plane3d const *plane, real_rectangle3d const *bounds, real_point3d *points)
 {
 	long projection = projection_from_vector3d(&plane->n);
 	bool sign = projection_sign_from_vector3d(&plane->n, (short)projection);
@@ -1220,7 +1229,7 @@ static void fog_plane_find_clusters(structure_builder const *builder, real_plane
 	c_fog_polygon_chopper chopper(builder, fog_plane_debug_info, &triangles, hit_cluster_bitvector, false);
 	real_point3d points[4];
 
-	project_bounds_onto_plane(&builder->world_bounds, plane, points);
+	project_bounds_onto_plane(plane, &builder->world_bounds, points);
 	chopper.chop_points(NUMBEROF(points), points, plane);
 }
 

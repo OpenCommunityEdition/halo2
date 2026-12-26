@@ -147,7 +147,7 @@ void cinematic_initialize_for_new_map(void)
 	csmemset(cinematic_globals, 0, sizeof(s_cinematic_globals_definition));
 	csmemset(cinematic_globals->active_titles, NONE, sizeof(cinematic_globals->active_titles));
 
-	if (!dynamic_cache_file_open() && hs_running_game_scripts() && game_is_campaign())
+	if (!game_in_editor() && hs_running_game_scripts() && game_is_campaign())
 	{
 		cinematic_globals->letter_box = true;
 		cinematic_globals->letter_box_amount = 1.0f;
@@ -160,7 +160,7 @@ void cinematic_dispose_from_old_map(void)
 {
 	match_assert(THIS_FILE, 169, cinematic_globals);
 
-	if (dynamic_cache_file_open() || !hs_running_game_scripts() || !game_is_campaign())
+	if (game_in_editor() || !hs_running_game_scripts() || !game_is_campaign())
 	{
 		cinematic_globals->letter_box = false;
 	}

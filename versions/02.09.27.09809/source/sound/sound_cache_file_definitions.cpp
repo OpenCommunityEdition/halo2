@@ -213,67 +213,71 @@ bool cache_file_sound_definitions_build_gestalt(void)
 		long editable_playback_count = 0;
 		long editable_scale_count = 0;
 		long permutation_flag_count = 0;
-		tag_iterator iterator;
-		long sound_definition_index;
-
-		tag_iterator_new(&iterator, SOUND_DEFINITION_TAG);
-
-		for (sound_definition_index = tag_iterator_next(&iterator); sound_definition_index != NONE; sound_definition_index = tag_iterator_next(&iterator))
 		{
-			s_cache_file_sound_definition *sound = sound_definition_get(sound_definition_index);
+			tag_iterator iterator;
 
-			if (g_cache_file_sounds_are_editable && sound_class_get(sound->class_index)->allow_cache_file_editing())
+			tag_iterator_new(&iterator, SOUND_DEFINITION_TAG);
+
+			for (long sound_definition_index = tag_iterator_next(&iterator); sound_definition_index != NONE; sound_definition_index = tag_iterator_next(&iterator))
 			{
-				editable_scale_count++;
-				editable_playback_count++;
-			}
-			else
-			{
-				playback_parameters.insert(sound->playback);
-				scale_modifiers.insert(sound->scale);
-			}
+				s_cache_file_sound_definition *sound = sound_definition_get(sound_definition_index);
 
-			pitch_range_count += sound->pitch_ranges.count;
-
-			for (long range_index = 0; range_index < sound->pitch_ranges.count; range_index++)
-			{
-				s_cache_file_sound_pitch_range *range = sound_definition_get_pitch_range(sound, range_index);
-				s_cache_file_sound_pitch_range_parameters parameters;
-
-				parameters.natural_pitch = range->natural_pitch;
-				parameters.bend = range->bend;
-				parameters.runtime_bend = range->runtime_bend;
-				pitch_range_parameters.insert(parameters);
-				import_names.insert(range->name);
-				permutation_count += range->permutations.count;
-
-				if (!sound_class_get(sound->class_index)->is_deterministic() && range->permutations.count > 1)
+				if (g_cache_file_sounds_are_editable && sound_class_get(sound->class_index)->allow_cache_file_editing())
 				{
-					permutation_flag_count += align_up(range->permutations.count, 3);
+					editable_scale_count++;
+					editable_playback_count++;
+				}
+				else
+				{
+					playback_parameters.insert(sound->playback);
+					scale_modifiers.insert(sound->scale);
 				}
 
-				for (long permutation_index = 0; permutation_index < range->permutations.count; permutation_index++)
+				pitch_range_count += sound->pitch_ranges.count;
+
+				for (long range_index = 0; range_index < sound->pitch_ranges.count; range_index++)
 				{
-					s_cache_file_sound_permutation *permutation = sound_pitch_range_get_permutation(range, permutation_index);
+					s_cache_file_sound_pitch_range *range = sound_definition_get_pitch_range(sound, range_index);
+					short natural_pitch = range->natural_pitch;
+					s_sound_parameter_range_shorts bend = range->bend;
+					s_sound_parameter_range_shorts runtime_bend = range->runtime_bend;
+					s_cache_file_sound_pitch_range_parameters parameters;
 
-					import_names.insert(permutation->name);
-					chunk_count += permutation->chunks.count;
+					parameters.natural_pitch = natural_pitch;
+					parameters.bend = bend;
+					parameters.runtime_bend = runtime_bend;
+					pitch_range_parameters.insert(parameters);
+					import_names.insert(range->name);
+					permutation_count += range->permutations.count;
+
+					if (!sound_class_get(sound->class_index)->is_deterministic() && range->permutations.count > 1)
+					{
+						permutation_flag_count += align_up(range->permutations.count, 3);
+					}
+
+					for (long permutation_index = 0; permutation_index < range->permutations.count; permutation_index++)
+					{
+						s_cache_file_sound_permutation *permutation = sound_pitch_range_get_permutation(range, permutation_index);
+
+						import_names.insert(permutation->name);
+						chunk_count += permutation->chunks.count;
+					}
 				}
-			}
 
-			if (sound_definition_try_and_get_extra_info(sound))
-			{
-				extra_info_count++;
-			}
+				if (sound_definition_try_and_get_extra_info(sound))
+				{
+					extra_info_count++;
+				}
 
-			if (sound_definition_try_and_get_promotion_parameters(sound))
-			{
-				promotion_count++;
-			}
+				if (sound_definition_try_and_get_promotion_parameters(sound))
+				{
+					promotion_count++;
+				}
 
-			if (sound_definition_try_and_get_platform_playback(sound))
-			{
-				custom_playback_count++;
+				if (sound_definition_try_and_get_platform_playback(sound))
+				{
+					custom_playback_count++;
+				}
 			}
 		}
 
@@ -310,6 +314,9 @@ bool cache_file_sound_definitions_build_gestalt(void)
 			}
 
 			tag_iterator sound_iterator;
+
+			tag_iterator_new(&sound_iterator, SOUND_DEFINITION_TAG);
+
 			long next_playback_index = playback_parameters.size();
 			long next_scale_index = scale_modifiers.size();
 			long next_pitch_range_index = 0;
@@ -320,9 +327,7 @@ bool cache_file_sound_definitions_build_gestalt(void)
 			long next_extra_info_index = 0;
 			long next_permutation_flag_index = 0;
 
-			tag_iterator_new(&sound_iterator, SOUND_DEFINITION_TAG);
-
-			for (sound_definition_index = tag_iterator_next(&sound_iterator); sound_definition_index != NONE; sound_definition_index = tag_iterator_next(&sound_iterator))
+			for (long sound_definition_index = tag_iterator_next(&sound_iterator); sound_definition_index != NONE; sound_definition_index = tag_iterator_next(&sound_iterator))
 			{
 				s_cache_file_sound_definition *sound = sound_definition_get(sound_definition_index);
 				bool editable = g_cache_file_sounds_are_editable && sound_class_get(sound->class_index)->allow_cache_file_editing();
@@ -335,26 +340,42 @@ bool cache_file_sound_definitions_build_gestalt(void)
 				packed_sound.compression = sound->compression;
 				packed_sound.maximum_play_milliseconds = sound->maximum_play_milliseconds;
 
-				if (editable)
-				{
-					*TAG_BLOCK_GET_ELEMENT(&gestalt->playback_parameters, next_playback_index, s_sound_definition_playback_parameters) = sound->playback;
-					packed_sound.playback_index = (short)next_playback_index++;
-					*TAG_BLOCK_GET_ELEMENT(&gestalt->scale_parameters, next_scale_index, s_sound_definition_scale_modifiers) = sound->scale;
-					packed_sound.scale_index = next_scale_index++;
-				}
-				else
+				if (!editable)
 				{
 					unsigned long playback_index = std::distance(playback_parameters.begin(), playback_parameters.find(sound->playback));
 
-					match_vassert(THIS_FILE, 428, playback_index<playback_parameters.size(), "unaccounted playback parameter");
+					if (playback_index>=playback_parameters.size())
+					{
+						match_vassert(THIS_FILE, 428, false, "unaccounted playback parameter");
+
+						goto done;
+					}
 
 					packed_sound.playback_index = (short)playback_index;
+				}
+				else
+				{
+					*TAG_BLOCK_GET_ELEMENT(&gestalt->playback_parameters, next_playback_index, s_sound_definition_playback_parameters) = sound->playback;
+					packed_sound.playback_index = (short)next_playback_index++;
+				}
 
+				if (!editable)
+				{
 					unsigned long scale_index = std::distance(scale_modifiers.begin(), scale_modifiers.find(sound->scale));
 
-					match_vassert(THIS_FILE, 447, scale_index<scale_modifiers.size(), "unaccounted scale parameter");
+					if (scale_index>=scale_modifiers.size())
+					{
+						match_vassert(THIS_FILE, 447, false, "unaccounted scale parameter");
+
+						goto done;
+					}
 
 					packed_sound.scale_index = scale_index;
+				}
+				else
+				{
+					*TAG_BLOCK_GET_ELEMENT(&gestalt->scale_parameters, next_scale_index, s_sound_definition_scale_modifiers) = sound->scale;
+					packed_sound.scale_index = next_scale_index++;
 				}
 
 				packed_sound.first_pitch_range_index = (short)next_pitch_range_index;
@@ -364,21 +385,34 @@ bool cache_file_sound_definitions_build_gestalt(void)
 				{
 					s_cache_file_sound_pitch_range *range = sound_definition_get_pitch_range(sound, range_index);
 					s_packed_sound_pitch_range *packed_range = TAG_BLOCK_GET_ELEMENT(&gestalt->pitch_ranges, next_pitch_range_index, s_packed_sound_pitch_range);
+					short natural_pitch = range->natural_pitch;
+					s_sound_parameter_range_shorts bend = range->bend;
+					s_sound_parameter_range_shorts runtime_bend = range->runtime_bend;
 					s_cache_file_sound_pitch_range_parameters parameters;
 
-					parameters.natural_pitch = range->natural_pitch;
-					parameters.bend = range->bend;
-					parameters.runtime_bend = range->runtime_bend;
+					parameters.natural_pitch = natural_pitch;
+					parameters.bend = bend;
+					parameters.runtime_bend = runtime_bend;
 
 					unsigned long parameter_index = std::distance(pitch_range_parameters.begin(), pitch_range_parameters.find(parameters));
 
-					match_vassert(THIS_FILE, 477, parameter_index<pitch_range_parameters.size(), "unaccounted pitch range parameter");
+					if (parameter_index>=pitch_range_parameters.size())
+					{
+						match_vassert(THIS_FILE, 477, false, "unaccounted pitch range parameter");
+
+						goto done;
+					}
 
 					packed_range->pitch_range_parameter_index = (short)parameter_index;
 
 					unsigned long range_name_index = std::distance(import_names.begin(), import_names.find(range->name));
 
-					match_vassert(THIS_FILE, 489, range_name_index<import_names.size(), "unaccounted pitch range name");
+					if (range_name_index>=import_names.size())
+					{
+						match_vassert(THIS_FILE, 489, false, "unaccounted pitch range name");
+
+						goto done;
+					}
 
 					packed_range->import_name_index = (short)range_name_index;
 					packed_range->first_permutation_index = (short)next_permutation_index;
@@ -402,11 +436,17 @@ bool cache_file_sound_definitions_build_gestalt(void)
 						s_packed_sound_permutation *packed_permutation = TAG_BLOCK_GET_ELEMENT(&gestalt->permutations, next_permutation_index, s_packed_sound_permutation);
 						unsigned long permutation_name_index = std::distance(import_names.begin(), import_names.find(permutation->name));
 
-						match_vassert(THIS_FILE, 522, permutation_name_index<import_names.size(), "unaccounted permutation name");
+						if (permutation_name_index>=import_names.size())
+						{
+							match_vassert(THIS_FILE, 522, false, "unaccounted permutation name");
+
+							goto done;
+						}
+
+						packed_permutation->import_name_index = (short)permutation_name_index;
 
 						long encoded_skip_fraction = (long)(permutation->skip_fraction * UNSIGNED_SHORT_MAX);
 
-						packed_permutation->import_name_index = (short)permutation_name_index;
 						packed_permutation->encoded_skip_fraction = (unsigned short)PIN(encoded_skip_fraction, 0, UNSIGNED_SHORT_MAX);
 						packed_permutation->encoded_gain_db = (char)permutation->gain_db.to_real();
 						packed_permutation->permutation_info_index = permutation->permutation_info_index;
@@ -422,10 +462,20 @@ bool cache_file_sound_definitions_build_gestalt(void)
 							*TAG_BLOCK_GET_ELEMENT(&gestalt->chunks, next_chunk_index, s_sound_permutation_chunk) = *chunk;
 						}
 
-						match_vassert(THIS_FILE, 546, next_chunk_index==packed_permutation->first_chunk_index+packed_permutation->chunk_count, "mismatch in chunks");
+						if (next_chunk_index!=packed_permutation->first_chunk_index+packed_permutation->chunk_count)
+						{
+							match_vassert(THIS_FILE, 546, false, "mismatch in chunks");
+
+							goto done;
+						}
 					}
 
-					match_vassert(THIS_FILE, 553, next_permutation_index==packed_range->first_permutation_index+packed_range->permutation_count, "mismatch in permutations");
+					if (next_permutation_index!=packed_range->first_permutation_index+packed_range->permutation_count)
+					{
+						match_vassert(THIS_FILE, 553, false, "mismatch in permutations");
+
+						goto done;
+					}
 				}
 
 				s_cache_file_sound_definition_extra_info *extra_info = sound_definition_try_and_get_extra_info(sound);
@@ -486,7 +536,7 @@ bool cache_file_sound_definitions_build_gestalt(void)
 
 				if (!tag_block_resize(root_block, 1))
 				{
-					return success;
+					goto done;
 				}
 
 				*TAG_BLOCK_GET_ELEMENT(root_block, 0, s_packed_sound_definition) = packed_sound;
@@ -496,6 +546,7 @@ bool cache_file_sound_definitions_build_gestalt(void)
 		}
 	}
 
+done:
 	return success;
 }
 

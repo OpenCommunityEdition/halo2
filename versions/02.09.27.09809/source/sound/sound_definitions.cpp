@@ -2030,10 +2030,11 @@ static bool looping_sound_components_synchronized(long looping_sound_definition_
 		{
 			s_cache_file_sound_definition const *primary_sound = sound_definition_get(primary_component->index);
 			s_cache_file_sound_definition const *secondary_sound = sound_definition_get(secondary_component->index);
-			long pitch_range_count = primary_sound->pitch_ranges.count;
 
-			if (pitch_range_count == secondary_sound->pitch_ranges.count)
+			if (primary_sound->pitch_ranges.count == secondary_sound->pitch_ranges.count)
 			{
+				long pitch_range_count = primary_sound->pitch_ranges.count;
+
 				for (long range_index = 0; range_index < pitch_range_count; range_index++)
 				{
 					s_cache_file_sound_pitch_range const *primary_range = TAG_BLOCK_GET_ELEMENT(&primary_sound->pitch_ranges, range_index, s_cache_file_sound_pitch_range);
@@ -2090,7 +2091,7 @@ static bool looping_sound_components_synchronized(long looping_sound_definition_
 			else
 			{
 				error(_error_category_sound, _error_silent, "### WARNING looping sound '%s' components '%s' and '%s' do not have the same number of pitch ranges (%d vs %d)",
-					tag_get_name(looping_sound_definition_index), primary_component->name, secondary_component->name, pitch_range_count, secondary_sound->pitch_ranges.count);
+					tag_get_name(looping_sound_definition_index), primary_component->name, secondary_component->name, primary_sound->pitch_ranges.count, secondary_sound->pitch_ranges.count);
 				synchronized = false;
 			}
 		}

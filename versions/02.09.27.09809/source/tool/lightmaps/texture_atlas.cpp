@@ -1783,7 +1783,7 @@ void c_texture_chart_subchart::reduce(real maximum_difference)
 	long new_width = (m_width >> 1) + (m_width & 1);
 	long new_height = (m_height >> 1) + (m_height & 1);
 
-	while (m_width > new_width + 2 && m_height > new_height + 2)
+	while (new_width + 2 < m_width && new_height + 2 < m_height)
 	{
 		c_lightmap_vector<real_rgb_radiance> new_pixels;
 		bool similar = true;
@@ -1835,16 +1835,10 @@ void c_texture_chart_subchart::reduce(real maximum_difference)
 					for (long old_pixel_index = 0; old_pixel_index < old_pixel_count; old_pixel_index++)
 					{
 						real_rgb_color old_color;
-						real red;
-						real green;
-						real blue;
 						real difference;
 
 						radiance_to_pixel_color(&old_pixels[old_pixel_index], &old_color);
-						red = old_color.red - new_color.red;
-						green = old_color.green - new_color.green;
-						blue = old_color.blue - new_color.blue;
-						difference = fabs(LARGER_MAGNITUDE(red, LARGER_MAGNITUDE(green, blue)));
+						difference = fabs(LARGER_MAGNITUDE(old_color.red - new_color.red, LARGER_MAGNITUDE(old_color.green - new_color.green, old_color.blue - new_color.blue)));
 						largest_difference = MAX(largest_difference, difference);
 					}
 

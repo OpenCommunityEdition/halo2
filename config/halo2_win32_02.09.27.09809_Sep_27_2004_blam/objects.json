@@ -158,6 +158,7 @@
             "versions/02.09.27.09809/source/devices/device_definitions.cpp": "blamlibWin32Tag_Debug/device_definitions.obj",
             "versions/02.09.27.09809/source/dialogs/edit_text.cpp": "blamlibWin32Tag_Debug/edit_text.obj",
             "versions/02.09.27.09809/source/editor/editor_flags.cpp": "blamlibWin32Tag_Debug/editor_flags.obj",
+            "versions/02.09.27.09809/source/editor/editor_render_stubs.cpp": "blamlibWin32Tag_Debug/editor_render_stubs.obj",
             "versions/02.09.27.09809/source/editor/editor_scenario_definitions.cpp": "blamlibWin32Tag_Debug/editor_scenario_definitions.obj",
             "versions/02.09.27.09809/source/editor/function_editor_definitions.cpp": "blamlibWin32Tag_Debug/function_editor_definitions.obj",
             "versions/02.09.27.09809/source/editor/material_string_editor.cpp": "blamlibWin32Tag_Debug/material_string_editor.obj",

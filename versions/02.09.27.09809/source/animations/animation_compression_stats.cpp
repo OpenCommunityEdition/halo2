@@ -827,15 +827,16 @@ void animation_compression_write_statistics(long local_file, long graph_index)
 		{
 			s_component_statistics const *static_components = g_total_statistics.static_components;
 			s_component_statistics const *animated_components = g_total_statistics.animated_components;
-			unsigned long raw_rotation = 8 * g_total_statistics.frame_count * (animated_components[_orientation_component_rotation].node_count + static_components[_orientation_component_rotation].node_count);
-			unsigned long raw_translation = 12 * g_total_statistics.frame_count * (animated_components[_orientation_component_translation].node_count + static_components[_orientation_component_translation].node_count);
-			unsigned long raw_scale = 4 * g_total_statistics.frame_count * (animated_components[_orientation_component_scale].node_count + static_components[_orientation_component_scale].node_count);
+			s_animation_statistics const *totals = &g_total_statistics;
+			unsigned long raw_rotation = 8 * totals->frame_count * (animated_components[_orientation_component_rotation].node_count + static_components[_orientation_component_rotation].node_count);
+			unsigned long raw_translation = 12 * totals->frame_count * (animated_components[_orientation_component_translation].node_count + static_components[_orientation_component_translation].node_count);
+			unsigned long raw_scale = 4 * totals->frame_count * (animated_components[_orientation_component_scale].node_count + static_components[_orientation_component_scale].node_count);
 			unsigned long raw_size = raw_rotation + raw_translation + raw_scale;
 			unsigned long halo1_rotation = 8 * (animated_components[_orientation_component_rotation].frame_count + static_components[_orientation_component_rotation].frame_count);
 			unsigned long halo1_translation = 12 * (animated_components[_orientation_component_translation].frame_count + static_components[_orientation_component_translation].frame_count);
 			unsigned long halo1_scale = 4 * (animated_components[_orientation_component_scale].frame_count + static_components[_orientation_component_scale].frame_count);
 			unsigned long halo1_size = halo1_rotation + halo1_translation + halo1_scale;
-			long halo2_size = g_total_statistics.static_size + g_total_statistics.animated_size;
+			long halo2_size = totals->static_size + totals->animated_size;
 			real raw_ratio = 0.f;
 			real halo1_ratio = 0.f;
 

@@ -150,6 +150,7 @@ base 00400000
 004037c0 f code executable:guerilla_application.obj ?OnUpdateSourceControlUndoCheckout@guerilla_application@@IAEXPAVCCmdUI@@@Z
 00403840 f code executable:guerilla_application.obj ?OnUpdateSourceControlHistory@guerilla_application@@IAEXPAVCCmdUI@@@Z
 004038c0 f hand executable:guerilla_application.obj ??1?$CComQIPtr@UIDataObject@@$1?_GUID_0000010e_0000_0000_c000_000000000046@@3U__s_GUID@@B@ATL@@QAE@XZ
+004038c0 f hand blamlibWin32Tag_Debug:source_control_source_depot.obj ??1?$CComQIPtr@UISDClientApi@@$1?_GUID_a81bb025_1174_4bc7_930e_c3158cf87237@@3U__s_GUID@@B@ATL@@QAE@XZ
 004038d0 f code executable:explorer_tree_bar.obj ?Find@?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@QBEHDH@Z
 004038d0 f code executable:guerilla_application.obj ?Find@?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@ATL@@QBEHDH@Z
 00403910 f code executable:guerilla_application.obj ??8ATL@@YA_NABV?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@0@0@Z

@@ -779,6 +779,7 @@ base 00400000
 00418370 f code executable:property_field_factory.obj ??0field_dialog_factory@@QAE@P6APAVfield_info_dialog_base@@PAVfield_information@@@ZF@Z
 004183d0 f hand executable:custom_field_dialogs.obj ?get_dialog_id@?$custom_factory@Vdecal_alignment_dialog@@$0EODD@@@UAEHPAVfield_information@@@Z
 004183e0 f hand executable:custom_field_dialogs.obj ?dispose@?$custom_factory@Vdecal_alignment_dialog@@$0EODD@@@UAEXPAVfield_info_dialog_handler@@@Z
+004183e0 f hand executable:property_field_factory.obj ?dispose@field_dialog_factory@@UAEXPAVfield_info_dialog_handler@@@Z
 00418400 f hand executable:custom_field_dialogs.obj ?get_dialog_id@?$custom_factory@Vc_hs_string_dialog_handler@@$0BHJA@@@UAEHPAVfield_information@@@Z
 00418410 f hand executable:custom_field_dialogs.obj ?get_dialog_id@?$custom_factory@Vlight_volume_editing_flags_dialog@@$0KK@@@UAEHPAVfield_information@@@Z
 00418420 f hand executable:custom_field_dialogs.obj ?get_dialog_id@?$custom_factory@Vlight_volume_alpha_slider@@$0EODE@@@UAEHPAVfield_information@@@Z
@@ -15043,6 +15044,7 @@ base 00400000
 0075e9dd f code blamlibWin32Tag_Debug:user_interface.obj ?user_interface_create_new_profile@@YA_NW4e_controller_index@@W4e_virtual_keyboard_context@@@Z
 0075ea4e f code blamlibWin32Tag_Debug:user_interface.obj ??0c_test_list@@QAE@FPAVc_list_item_widget@@J@Z
 0075ea7b f hand blamlibWin32Tag_Debug:user_interface.obj ?get_text@c_list_widget@@UAEPAVc_user_interface_text@@XZ
+0075ea7b f hand blamlibWin32Tag_Debug:user_interface_widget.obj ?get_intro_animation_delay_milliseconds@c_user_interface_widget@@UAEJXZ
 0075ea7b f code blamlibWin32Tag_Debug:screen_online_y_menu.obj ?load@c_screen_online_menu_friends_list_pane@@SAPAVc_screen_widget@@PAUc_screen_widget_setup_parameters@@@Z
 0075ea7b f code blamlibWin32Tag_Debug:screen_postgame_statistics.obj ?load@c_screen_pcr_damage_stats_pane@@SAPAVc_screen_widget@@PAUc_screen_widget_setup_parameters@@@Z
 0075ea7e f code blamlibWin32Tag_Debug:user_interface.obj ?get_list_item_array@c_test_list@@UAEPAVc_list_item_widget@@XZ
@@ -16464,6 +16466,7 @@ base 00400000
 007beae0 f code blamlibWin32Tag_Debug:behavior.obj ?behavior_log_display@@YAXXZ
 007beb40 f code blamlibWin32Tag_Debug:behavior.obj ?behavior_index_by_name@@YAFPAD@Z
 007beb80 fs hand blamlibWin32Tag_Debug:behavior.obj ?behavior_alert_get_desire@@YAFJ@Z
+007beb80 fs hand blamlibWin32Tag_Debug:swarm_behavior.obj ?behavior_swarm_root_get_desire@@YAFJ@Z
 007beb90 f code blamlibWin32Tag_Debug:behavior.obj ?behavior_alert_activate@@YA_NJPAUbehavior_state@@@Z
 007bebc0 fs code blamlibWin32Tag_Debug:behavior.obj ?actor_action_find_escape_from_danger@@YA_NJPAFPAMPATreal_vector2d@@PA_N@Z
 007bef60 fs code blamlibWin32Tag_Debug:behavior.obj ?actor_action_try_to_dive@@YA_NJFMPATreal_vector2d@@M@Z

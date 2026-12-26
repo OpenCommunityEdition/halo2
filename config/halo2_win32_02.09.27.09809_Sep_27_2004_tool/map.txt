@@ -18360,6 +18360,7 @@ base 00400000
 008b1600 f code blamlibWin32Tag_Debug:behavior.obj ?behavior_retreat_deactivate@@YAXJPAUbehavior_state@@@Z
 008b1630 f code blamlibWin32Tag_Debug:behavior.obj ?retreat_flush_prop@@YAXJPAUbehavior_state@@J@Z
 008b1650 fs hand blamlibWin32Tag_Debug:behavior.obj ?behavior_root_get_desire@@YAFJ@Z
+008b1650 fs hand blamlibWin32Tag_Debug:swarm_behavior.obj ?behavior_swarm_root_get_desire@@YAFJ@Z
 008b1660 f code blamlibWin32Tag_Debug:behavior.obj ?coverme_investigate_get_impulse@@YAFJPAUbehavior_state@@@Z
 008b1840 f code blamlibWin32Tag_Debug:behavior.obj ?behavior_search_get_desire@@YAFJ@Z
 008b18b0 f code blamlibWin32Tag_Debug:behavior.obj ?behavior_search_deactivate@@YAXJPAUbehavior_state@@@Z

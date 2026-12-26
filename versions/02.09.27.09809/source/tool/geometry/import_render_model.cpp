@@ -503,10 +503,14 @@ static void write_render_leaves_to_tag(render_model_definition *render_model, mo
 
 					for (long leaf_index = 0; leaf_index < leaves->count; leaf_index++)
 					{
-						triangle_count += leaves->get_element(leaf_index)->triangles.count;
+						model_render_leaf const *render_leaf = leaves->get_element(leaf_index);
+
+						triangle_count += render_leaf->triangles.count;
 					}
 
-					if (tag_block_resize(&node_render_leaves->surface_references, triangle_count * NUMBER_OF_RENDER_SIDES))
+					long surface_count = triangle_count * NUMBER_OF_RENDER_SIDES;
+
+					if (tag_block_resize(&node_render_leaves->surface_references, surface_count))
 					{
 						long surface_reference_count = 0;
 
@@ -526,6 +530,7 @@ static void write_render_leaves_to_tag(render_model_definition *render_model, mo
 								for (long side = 0; side < NUMBER_OF_RENDER_SIDES; side++)
 								{
 									long render_triangle_index = connected_to_render_triangle_mapping->get_element(triangle->connected_triangle_index)->triangle_indices[side];
+
 
 									if (render_triangle_index != NONE)
 									{

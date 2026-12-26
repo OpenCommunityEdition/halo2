@@ -260,8 +260,8 @@ bool collapse_link(long link_index, long *degenerate_sector_count, bool fuse, bo
 		match_assert(THIS_FILE, 241, iterator.vertex_index == from_index);
 		sector_link_iterator_next(&iterator);
 
-		real_point3d *p2 = &vertex_constructor_get(iterator.vertex_index)->point;
 		long link2 = iterator.link_index;
+		real_point3d *p2 = &vertex_constructor_get(iterator.vertex_index)->point;
 		link_constructor *l2 = link_constructor_get(link2);
 
 		if (needs_curvature_test(ignore_interior, s0, s1))
@@ -695,10 +695,10 @@ static bool links_redundant(link_constructor *l1, link_constructor *l2)
 	}
 
 	if ((l1->sectors[0] == l2->sectors[0] && l1->sectors[1] == l2->sectors[1]) ||
-		(l1->sectors[0] == l2->sectors[1] && l1->sectors[1] == l2->sectors[0]))
+			(l1->sectors[0] == l2->sectors[1] && l1->sectors[1] == l2->sectors[0]))
 	{
 		if (!((link_constructor_get(l1->links[0]) == l2 || link_constructor_get(l1->links[1]) == l2) &&
-			(link_constructor_get(l2->links[0]) == l1 || link_constructor_get(l2->links[1]) == l1)))
+					(link_constructor_get(l2->links[0]) == l1 || link_constructor_get(l2->links[1]) == l1)))
 		{
 			SET_FLAG(l1->flags, _sector_link_chain_error, true);
 			SET_FLAG(l2->flags, _sector_link_chain_error, true);
@@ -706,23 +706,23 @@ static bool links_redundant(link_constructor *l1, link_constructor *l2)
 			{
 				error(_error_silent, "### WARNING: Chained edges reference same surfaces but not each other");
 			}
-			return false;
-		}
-
-		long next1 = link_constructor_get(l1->links[0]) == l2 ? l1->links[1] : l1->links[0];
-		long next2 = link_constructor_get(l2->links[0]) == l1 ? l2->links[1] : l2->links[0];
-
-		if (next1 == next2)
-		{
-			SET_FLAG(l1->flags, _sector_link_topology_error, true);
-			SET_FLAG(l2->flags, _sector_link_topology_error, true);
-			if (ai_debug.pathfinding_generation_verbose)
-			{
-				error(_error_silent, "### WARNING: Redundant links form loop with 3rd edge");
-			}
 		}
 		else
 		{
+			long next1 = link_constructor_get(l1->links[0]) == l2 ? l1->links[1] : l1->links[0];
+			long next2 = link_constructor_get(l2->links[0]) == l1 ? l2->links[1] : l2->links[0];
+
+			if (next1 == next2)
+			{
+				SET_FLAG(l1->flags, _sector_link_topology_error, true);
+				SET_FLAG(l2->flags, _sector_link_topology_error, true);
+				if (ai_debug.pathfinding_generation_verbose)
+				{
+					error(_error_silent, "### WARNING: Redundant links form loop with 3rd edge");
+				}
+				return false;
+			}
+
 			real_point3d *p0;
 			real_point3d *p1;
 			real_point3d *p2;

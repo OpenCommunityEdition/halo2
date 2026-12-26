@@ -240,6 +240,16 @@ public:
 		return block[element_index];
 	}
 
+	T const *get_element(long offset) const
+	{
+		return &(*this)[offset];
+	}
+
+	T *get_element(long offset)
+	{
+		return &(*this)[offset];
+	}
+
 	long push_back(T const &element)
 	{
 		long block_index = m_element_count >> block_bits;

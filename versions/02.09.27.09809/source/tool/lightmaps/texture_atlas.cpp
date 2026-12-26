@@ -399,12 +399,12 @@ void c_texture_chart::get_flattened_triangle_neighbors(long triangle_index, long
 	match_assert(THIS_FILE, 386, neighbors);
 
 	parameterized_triangle_index = m_triangles[triangle_index].m_parameterized_triangle_index;
-	parameterized_triangle = m_parameterized_geometry->get_triangle(parameterized_triangle_index);
+	parameterized_triangle = m_parameterized_geometry->m_triangles.get_element(parameterized_triangle_index);
 
 	for (edge_index = 0; edge_index < 3; edge_index++)
 	{
 		long neighbor_index = NONE;
-		c_parameterized_edge const *parameterized_edge = m_parameterized_geometry->get_edge(parameterized_triangle->m_edge_indices[edge_index]);
+		c_parameterized_edge const *parameterized_edge = m_parameterized_geometry->m_edges.get_element(parameterized_triangle->m_edge_indices[edge_index]);
 		long parameterized_neighbor_index;
 
 		if (parameterized_edge->m_triangle_indices[0] == parameterized_triangle_index)
@@ -507,14 +507,14 @@ void c_texture_chart::get_subchart_relative_triangle_vertices(long triangle_inde
 /* Unfolds the triangle on the other side of an edge onto the plane of the first one. */
 static void place_adjascent_triangle(c_parameterized_geometry const *geometry, long triangle_index, real_point2d const *points, long side_index, long adjascent_triangle_index, real_point2d *adjascent_points, long adjascent_side_index)
 {
-	c_parameterized_triangle const *triangle = geometry->get_triangle(triangle_index);
-	c_parameterized_triangle const *adjascent_triangle = geometry->get_triangle(adjascent_triangle_index);
-	c_parameterized_edge const *edge = geometry->get_edge(triangle->m_edge_indices[side_index]);
-	c_parameterized_edge const *adjascent_edge = geometry->get_edge(adjascent_triangle->m_edge_indices[adjascent_side_index]);
+	c_parameterized_triangle const *triangle = geometry->m_triangles.get_element(triangle_index);
+	c_parameterized_triangle const *adjascent_triangle = geometry->m_triangles.get_element(adjascent_triangle_index);
+	c_parameterized_edge const *edge = geometry->m_edges.get_element(triangle->m_edge_indices[side_index]);
+	c_parameterized_edge const *adjascent_edge = geometry->m_edges.get_element(adjascent_triangle->m_edge_indices[adjascent_side_index]);
 	real scale = adjascent_edge->m_length == 0.0f ? 0.0f : edge->m_length / adjascent_edge->m_length;
 	bool flipped;
 	long opposite_vertex_index = (adjascent_side_index + 2) % 3;
-	real_point2d opposite_point = geometry->get_vertex(adjascent_triangle->m_vertex_indices[opposite_vertex_index])->m_point;
+	real_point2d opposite_point = geometry->m_vertices.get_element(adjascent_triangle->m_vertex_indices[opposite_vertex_index])->m_point;
 	real_matrix4x3 matrix;
 	real_matrix4x3 adjascent_matrix;
 	real_vector2d edge0;
@@ -540,8 +540,8 @@ static void place_adjascent_triangle(c_parameterized_geometry const *geometry, l
 		real_matrix4x3 *current_matrix = pass_index ? &matrix : &adjascent_matrix;
 		long index0 = pass_index ? side_index : (adjascent_side_index + 1) % 3;
 		long index1 = pass_index ? (side_index + 1) % 3 : adjascent_side_index;
-		real_point2d p0 = pass_index ? points[index0] : geometry->get_vertex(current_triangle->m_vertex_indices[index0])->m_point;
-		real_point2d p1 = pass_index ? points[index1] : geometry->get_vertex(current_triangle->m_vertex_indices[index1])->m_point;
+		real_point2d p0 = pass_index ? points[index0] : geometry->m_vertices.get_element(current_triangle->m_vertex_indices[index0])->m_point;
+		real_point2d p1 = pass_index ? points[index1] : geometry->m_vertices.get_element(current_triangle->m_vertex_indices[index1])->m_point;
 		real_point3d position;
 		real_vector3d forward;
 		real_vector3d up;
@@ -653,7 +653,7 @@ bool c_texture_chart::get_sample_radiance(s_get_pixel_color_data *data, bool *hi
 				point_in_triangle2d(&point, &fragment->m_points[0], &fragment->m_points[2], &fragment->m_points[1], &v, &u))
 			{
 				long parameterized_triangle_index = fragment->m_parameterized_triangle_index;
-				long intermediate_triangle_index = m_parameterized_geometry->m_triangles[parameterized_triangle_index].m_intermediate_triangle_index;
+				long intermediate_triangle_index = m_parameterized_geometry->m_triangles.get_element(parameterized_triangle_index)->m_intermediate_triangle_index;
 				real_point3d position;
 				real_vector3d normal;
 				real_vector3d geometric_normal;
@@ -678,7 +678,7 @@ bool c_texture_chart::get_sample_radiance(s_get_pixel_color_data *data, bool *hi
 						real_xyz_radiance xyz_radiance;
 
 						compute_light_value(intermediate_triangle_index, &position, &normal, &geometric_normal, radiance, false, &incident_direction);
-						triangle = &m_parameterized_geometry->m_intermediate_geometry->m_mesh_triangles[m_parameterized_geometry->m_triangles[parameterized_triangle_index].m_intermediate_triangle_index];
+						triangle = &m_parameterized_geometry->m_intermediate_geometry->m_mesh_triangles[m_parameterized_geometry->m_triangles.get_element(parameterized_triangle_index)->m_intermediate_triangle_index];
 						vertex_indices[0] = triangle->m_vertex_indices[0];
 						vertex_indices[1] = triangle->m_vertex_indices[1];
 						vertex_indices[2] = triangle->m_vertex_indices[2];
@@ -723,11 +723,12 @@ void c_texture_chart::get_pixel_radiance(real_point2d const *point, std::list<lo
 
 	while (iterator != active_triangles->end())
 	{
-		c_texture_chart_triangle const *triangle = &m_triangles[**iterator];
+		long const *triangle_index = *iterator;
+		c_texture_chart_triangle const *triangle = &m_triangles[*triangle_index];
 
 		if (triangle->m_parameterized_triangle_index >= 0 &&
 			triangle->m_parameterized_triangle_index < m_parameterized_geometry->m_triangles.size() &&
-			m_parameterized_geometry->m_triangles[triangle->m_parameterized_triangle_index].m_valid)
+			m_parameterized_geometry->m_triangles.get_element(triangle->m_parameterized_triangle_index)->m_valid)
 		{
 			c_texture_chart_triangle_fragment new_fragment;
 			c_texture_chart_triangle_fragment *fragment;
@@ -769,14 +770,15 @@ void c_texture_chart::get_pixel_radiance(real_point2d const *point, std::list<lo
 		if (sample_pixel)
 		{
 			long samples_per_side = global_lightmap_control.pixel_sample_count;
-			real real_samples_per_side = samples_per_side;
-			real half_sample_size = 1.0f / (real_samples_per_side + real_samples_per_side);
+			real half_sample_size = 1.0f / ((real)samples_per_side + (real)samples_per_side);
 			long sample_count = 0;
 			long solid_sample_count = 0;
 			bool hit_unlit = false;
-			real_rgb_radiance summed_radiance = {0.0f, 0.0f, 0.0f};
+			real_rgb_radiance summed_radiance;
 			long fragment_count;
 			bool single_fragment;
+
+			summed_radiance.red = summed_radiance.green = summed_radiance.blue = 0.0f;
 
 			find_neighbor_fragments(&data);
 			fragment_count = data.fragments.size();
@@ -833,7 +835,7 @@ void c_texture_chart::get_pixel_radiance(real_point2d const *point, std::list<lo
 						point_in_triangle2d(&center, &fragment->m_points[0], &fragment->m_points[2], &fragment->m_points[1], &v, &u))
 					{
 						long parameterized_triangle_index = fragment->m_parameterized_triangle_index;
-						long intermediate_triangle_index = m_parameterized_geometry->m_triangles[parameterized_triangle_index].m_intermediate_triangle_index;
+						long intermediate_triangle_index = m_parameterized_geometry->m_triangles.get_element(parameterized_triangle_index)->m_intermediate_triangle_index;
 						real_point3d position;
 						real_vector3d normal;
 						real_vector3d geometric_normal;
@@ -856,7 +858,7 @@ void c_texture_chart::get_pixel_radiance(real_point2d const *point, std::list<lo
 								real_xyz_radiance xyz_radiance;
 
 								compute_light_value(intermediate_triangle_index, &position, &normal, &geometric_normal, &sample_radiance, single_fragment, &incident_direction);
-								triangle = &m_parameterized_geometry->m_intermediate_geometry->m_mesh_triangles[m_parameterized_geometry->m_triangles[parameterized_triangle_index].m_intermediate_triangle_index];
+								triangle = &m_parameterized_geometry->m_intermediate_geometry->m_mesh_triangles[m_parameterized_geometry->m_triangles.get_element(parameterized_triangle_index)->m_intermediate_triangle_index];
 								vertex_indices[0] = triangle->m_vertex_indices[0];
 								vertex_indices[1] = triangle->m_vertex_indices[1];
 								vertex_indices[2] = triangle->m_vertex_indices[2];
@@ -1411,7 +1413,7 @@ void c_texture_chart_subchart::compute_bounds(c_texture_chart const *chart)
 
 	for (index = 0; index < triangle_count; index++)
 	{
-		c_texture_chart_triangle const *triangle = chart->get_triangle(m_triangle_indices[index]);
+		c_texture_chart_triangle const *triangle = chart->m_triangles.get_element(m_triangle_indices[index]);
 		long vertex_index;
 
 		for (vertex_index = 0; vertex_index < 3; vertex_index++)
@@ -1457,7 +1459,7 @@ void c_texture_chart::find_neighbor_fragments(s_get_pixel_color_data *data)
 
 	for (index = 0; index < fragment_count; index++)
 	{
-		long intermediate_triangle_index = m_parameterized_geometry->m_triangles[data->fragments[index].m_parameterized_triangle_index].m_intermediate_triangle_index;
+		long intermediate_triangle_index = m_parameterized_geometry->m_triangles.get_element(data->fragments[index].m_parameterized_triangle_index)->m_intermediate_triangle_index;
 		long helper_count = helpers.size();
 		long neighbor_indices[3];
 		long neighbor_index;
@@ -1478,7 +1480,7 @@ void c_texture_chart::find_neighbor_fragments(s_get_pixel_color_data *data)
 					}
 				}
 
-				if (helper_index == helper_count && m_parameterized_geometry->m_triangles[parameterized_triangle_index].m_valid)
+				if (helper_index == helper_count && m_parameterized_geometry->m_triangles.get_element(parameterized_triangle_index)->m_valid)
 				{
 					s_find_neighbor_fragments_helper helper;
 
@@ -1495,10 +1497,10 @@ void c_texture_chart::find_neighbor_fragments(s_get_pixel_color_data *data)
 		long helper_count = helpers.size();
 		c_texture_chart_triangle_fragment const *fragment = &data->fragments[helpers[pending_helper_index].fragment_index];
 		long triangle_index = fragment->m_parameterized_triangle_index;
-		long intermediate_triangle_index = m_parameterized_geometry->m_triangles[triangle_index].m_intermediate_triangle_index;
+		long intermediate_triangle_index = m_parameterized_geometry->m_triangles.get_element(triangle_index)->m_intermediate_triangle_index;
 		c_lightmap_intermediate_triangle const *intermediate_triangle = &intermediate_geometry->m_triangles[intermediate_triangle_index];
 		long adjascent_triangle_index = helpers[pending_helper_index].parameterized_triangle_index;
-		long adjascent_intermediate_triangle_index = m_parameterized_geometry->m_triangles[adjascent_triangle_index].m_intermediate_triangle_index;
+		long adjascent_intermediate_triangle_index = m_parameterized_geometry->m_triangles.get_element(adjascent_triangle_index)->m_intermediate_triangle_index;
 		c_lightmap_intermediate_triangle const *adjascent_intermediate_triangle = &intermediate_geometry->m_triangles[adjascent_intermediate_triangle_index];
 
 		if (intermediate_geometry->m_mesh_triangles[adjascent_intermediate_triangle_index].test_flag(c_lightmap_mesh_triangle::_valid_bit))
@@ -1541,7 +1543,7 @@ void c_texture_chart::find_neighbor_fragments(s_get_pixel_color_data *data)
 			if (new_fragment.clip_by_rectangle(&data->bounds))
 			{
 				long new_fragment_index = data->fragments.size();
-				long new_intermediate_triangle_index = m_parameterized_geometry->m_triangles[new_fragment.m_parameterized_triangle_index].m_intermediate_triangle_index;
+				long new_intermediate_triangle_index = m_parameterized_geometry->m_triangles.get_element(new_fragment.m_parameterized_triangle_index)->m_intermediate_triangle_index;
 				long neighbor_indices[3];
 				long neighbor_index;
 

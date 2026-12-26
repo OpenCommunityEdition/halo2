@@ -206,7 +206,7 @@ bool c_nested_persist_stream::get_total_size(unsigned long *out_total_size)
 	return true;
 }
 
-c_array_persist_stream::c_array_persist_stream(array_template<char> *array, bool can_grow) :
+c_array_persist_stream::c_array_persist_stream(array_template<byte> *array, bool can_grow) :
 	m_array(array),
 	m_position(0),
 	m_can_grow(can_grow)

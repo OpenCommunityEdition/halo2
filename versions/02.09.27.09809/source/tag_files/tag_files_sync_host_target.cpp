@@ -769,8 +769,8 @@ bool tag_file_system_save(
 	c_tag_file_cache_builder const *cache_builder)
 {
 	bool success = false;
-	array_template<char> index_data;
-	array_template<char> cache_index_data;
+	array_template<byte> index_data;
+	array_template<byte> cache_index_data;
 	c_array_persist_stream index_stream(&index_data, true);
 	c_array_persist_stream cache_index_stream(&cache_index_data, true);
 

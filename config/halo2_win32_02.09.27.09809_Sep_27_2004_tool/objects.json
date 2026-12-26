@@ -567,6 +567,7 @@
             "versions/02.09.27.09809/source/physics/impacts.cpp": "blamlibWin32Tag_Debug/impacts.obj",
             "versions/02.09.27.09809/source/physics/materials_definitions.cpp": "blamlibWin32Tag_Debug/materials_definitions.obj",
             "versions/02.09.27.09809/source/physics/physics_constants.cpp": "blamlibWin32Tag_Debug/physics_constants.obj",
+            "versions/02.09.27.09809/source/physics/physics_definitions.cpp": "blamlibWin32Tag_Debug/physics_definitions.obj",
             "versions/02.09.27.09809/source/physics/physics_model_definitions.cpp": "blamlibWin32Tag_Debug/physics_model_definitions.obj",
             "versions/02.09.27.09809/source/physics/physics_models.cpp": "blamlibWin32Tag_Debug/physics_models.obj",
             "versions/02.09.27.09809/source/physics/physics_variables.cpp": "blamlibWin32Tag_Debug/physics_variables.obj",

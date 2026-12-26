@@ -1216,8 +1216,13 @@ static long extract_mipmap_chain(bitmap_data const *source_bitmap, bitmap_data *
 			long y;
 
 			if (!extract_find_mipmap_edge(source_bitmap, x0 + mipmap_width - 1, y0, true, false, 0, 1, &end_x, &end_y) ||
-				mipmap_height != end_y - y0 ||
-				x0 < 0 ||
+				mipmap_height != end_y - y0)
+			{
+				error(_error_silent, "### terminating mipmap chain early ...");
+				break;
+			}
+
+			if (x0 < 0 ||
 				x0 + mipmap_width > source_bitmap->width ||
 				y0 < 0 ||
 				y0 + mipmap_height > source_bitmap->height)
@@ -1225,6 +1230,7 @@ static long extract_mipmap_chain(bitmap_data const *source_bitmap, bitmap_data *
 				error(_error_silent, "### terminating mipmap chain early ...");
 				break;
 			}
+
 
 			mipmap_bitmap = bitmap_2d_new((short)mipmap_width, (short)mipmap_height, 0, _bitmap_format_a8r8g8b8, 0);
 
@@ -1256,6 +1262,7 @@ static long extract_mipmap_chain(bitmap_data const *source_bitmap, bitmap_data *
 
 			x0 = next_x;
 			y0 = next_y;
+
 		}
 	}
 

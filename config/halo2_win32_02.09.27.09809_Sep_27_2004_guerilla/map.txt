@@ -22427,6 +22427,7 @@ base 00400000
 0099085a f code library:- __Tolower
 009909e6 f code library:- __Toupper
 00990ca0 f code library:- ___WSAFDIsSet@8
+00990e80 f hand library:- ___CxxFrameHandler
 009913a0 f ref library:- _memmove
 009916e0 f code library:- _malloc
 00991b00 f code library:- _calloc

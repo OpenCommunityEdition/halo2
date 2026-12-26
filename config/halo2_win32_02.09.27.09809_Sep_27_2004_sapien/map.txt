@@ -24712,6 +24712,7 @@ base 00400000
 009fa380 f code library:- _calloc
 009fa410 f code library:- _realloc
 009fa9e0 f code library:- _free
+009fbc20 f hand library:- ___CxxFrameHandler
 009fc030 f code library:- __CxxThrowException@8
 009fc140 f ref library:- ??9type_info@@QBEHABV0@@Z
 009fc170 f ref library:- ?before@type_info@@QBEHABV1@@Z

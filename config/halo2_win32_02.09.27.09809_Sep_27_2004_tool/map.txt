@@ -23592,6 +23592,7 @@ base 00400000
 00a74d4e f ref library:- _free
 00a74dbf f ref library:- ??3@YAXPAX@Z
 00a74e22 f ref library:- ??_M@YGXPAXIHP6EX0@Z@Z
+00a74f0b f hand library:- ___CxxFrameHandler
 00a7533d f ref library:- _atexit
 00a7539b f ref library:- _fclose
 00a753ec f ref library:- _fprintf

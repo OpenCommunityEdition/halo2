@@ -63,21 +63,152 @@ class ai_point_game_view_message_handler :
 	public self_registered_post_handler<field_editing_message, field_editing_descriptor>
 {
 private:
-	virtual bool can_handle_type(game_view_message_descriptor const &descriptor);
-	virtual void process_post(game_view_message const &message);
+	virtual bool can_handle_type(game_view_message_descriptor const &descriptor)
+	{
+		tag_field const *fields = descriptor.field_extractor->get_fields();
+
+		return fields == firing_positions_block.current_field_set->field_ptr;
+	}
+
+	virtual void process_post(game_view_message const &message)
+	{
+		if (message.field_extractor->can_edit())
+		{
+			tag_block_interface *block = message.field_extractor->get_tag_block();
+			zone_definition *zone = (zone_definition *)assert_cast<block_element_field_extractor *>(message.field_extractor->get_parent())->get_address();
+
+			if (message.type == _game_view_message_mouse_wheel)
+			{
+				firing_position_definition *focus_position = (firing_position_definition *)(message.focus_index != NONE ?
+					block->get_element(message.focus_index) :
+					message.field_extractor->get_address());
+				long area_index = PIN(focus_position->area_index - SGN(message.wheel_delta), NONE, zone->areas.count - 1);
+				long index;
+
+				for (index = message.selection.first_set_flag(); index != NONE; index = message.selection.next_set_flag(index))
+				{
+					((firing_position_definition *)block->get_element(index))->area_index = (short)area_index;
+				}
+
+				if (message.focus_index != NONE)
+				{
+					editor_set_modified(NONE, true);
+				}
+				else
+				{
+					focus_position->area_index = (short)area_index;
+				}
+
+				message.view->update(true);
+			}
+			else if (message.type == _game_view_message_key_down)
+			{
+				if (block->count() && message.key == 'N' && editor_is_key_down(VK_CONTROL))
+				{
+					tag_block_wrapper<area_definition> areas(&zone->areas);
+					long area_index = areas.append();
+
+					if (area_index != NONE)
+					{
+						area_definition &area = areas[area_index];
+						long index;
+
+						if (editor_is_key_down(VK_SHIFT))
+						{
+							csnzprintf(area.name, sizeof(area.name), "vehicle_area_%d", area_index);
+							area.flags |= FLAG(_area_flags_vehicle_bit);
+						}
+						else
+						{
+							csnzprintf(area.name, sizeof(area.name), "areas_%d", area_index);
+						}
+
+						for (index = message.selection.first_set_flag(); index != NONE; index = message.selection.next_set_flag(index))
+						{
+							((firing_position_definition *)block->get_element(index))->area_index = (short)area_index;
+						}
+
+						((firing_position_definition *)message.field_extractor->get_address())->area_index = (short)area_index;
+						message.view->update(true);
+					}
+				}
+			}
+		}
+	}
 
 	virtual void post_handler<game_view_message, game_view_message_descriptor>::cleanup_handler()
 	{
 	}
 
-	virtual bool can_handle_type(field_editing_descriptor const &descriptor);
-	virtual void process_post(field_editing_message const &message);
+	virtual bool can_handle_type(field_editing_descriptor const &descriptor)
+	{
+		return get_point_type_index(descriptor.block) != NONE;
+	}
+
+	virtual void process_post(field_editing_message const &message)
+	{
+		long point_type_index = get_point_type_index(message.block);
+
+		switch (message.type)
+		{
+		case _field_editing_message_views_updated:
+			{
+				ai_point_type const &point_type = ai_point_types[point_type_index];
+				tag_block_interface *block = message.block;
+				tag_block_definition *parent_definition = point_type.parent_definition;
+				byte *first_parent = (byte *)block->resolve_block_reference(parent_definition)->get_element(0);
+				long parent_index = ((byte *)block->resolve_element_reference(point_type.parent_definition)->get_element(0) - first_parent) / point_type.parent_element_size;
+				long index;
+
+				for (index = message.items.last_set_flag(); index != NONE; index = message.items.prev_set_flag(index))
+				{
+					point_type.handle_move((short)parent_index, (short)index);
+				}
+			}
+			break;
+
+		case _field_editing_message_items_deleted:
+			{
+				ai_point_type const &point_type = ai_point_types[point_type_index];
+
+				if (point_type.handle_delete)
+				{
+					tag_block_interface *block = message.block;
+					byte *first_parent = (byte *)block->resolve_block_reference(point_type.parent_definition)->get_element(0);
+					long parent_index = ((byte *)block->resolve_element_reference(point_type.parent_definition)->get_element(0) - first_parent) / point_type.parent_element_size;
+
+					point_type.handle_delete((short)parent_index);
+				}
+			}
+			break;
+		}
+	}
 
 	virtual void post_handler<field_editing_message, field_editing_descriptor>::cleanup_handler()
 	{
 	}
 
-	long get_point_type_index(tag_block_interface *block) const;
+	long get_point_type_index(tag_block_interface *block) const
+	{
+		tag_field const *fields = block ? block->get_fields() : NULL;
+		long index;
+
+		for (index = 0; index < NUMBEROF(ai_point_types); index++)
+		{
+			if (ai_point_types[index].definition->current_field_set->field_ptr == fields)
+			{
+				break;
+			}
+		}
+
+		if (index >= NUMBEROF(ai_point_types))
+		{
+			index = NONE;
+		}
+
+		return index;
+	}
+
 };
 
 /* ---------- globals */
@@ -127,143 +258,5 @@ static void delete_unused_areas(short zone_index)
 		}
 
 		editor_delete_block_elements(global_scenario_index, &zone->areas, unused_areas);
-	}
-}
-
-bool ai_point_game_view_message_handler::can_handle_type(game_view_message_descriptor const &descriptor)
-{
-	tag_field const *fields = descriptor.field_extractor->get_fields();
-
-	return fields == firing_positions_block.current_field_set->field_ptr;
-}
-
-void ai_point_game_view_message_handler::process_post(game_view_message const &message)
-{
-	if (message.field_extractor->can_edit())
-	{
-		tag_block_interface *block = message.field_extractor->get_tag_block();
-		zone_definition *zone = (zone_definition *)assert_cast<block_element_field_extractor *>(message.field_extractor->get_parent())->get_address();
-
-		if (message.type == _game_view_message_mouse_wheel)
-		{
-			firing_position_definition *focus_position = (firing_position_definition *)(message.focus_index != NONE ?
-				block->get_element(message.focus_index) :
-				message.field_extractor->get_address());
-			long area_index = PIN(focus_position->area_index - SGN(message.wheel_delta), NONE, zone->areas.count - 1);
-			long index;
-
-			for (index = message.selection.first_set_flag(); index != NONE; index = message.selection.next_set_flag(index))
-			{
-				((firing_position_definition *)block->get_element(index))->area_index = (short)area_index;
-			}
-
-			if (message.focus_index != NONE)
-			{
-				editor_set_modified(NONE, true);
-			}
-			else
-			{
-				focus_position->area_index = (short)area_index;
-			}
-
-			message.view->update(true);
-		}
-		else if (message.type == _game_view_message_key_down)
-		{
-			if (block->count() && message.key == 'N' && editor_is_key_down(VK_CONTROL))
-			{
-				tag_block_wrapper<area_definition> areas(&zone->areas);
-				long area_index = areas.append();
-
-				if (area_index != NONE)
-				{
-					area_definition &area = areas[area_index];
-					long index;
-
-					if (editor_is_key_down(VK_SHIFT))
-					{
-						csnzprintf(area.name, sizeof(area.name), "vehicle_area_%d", area_index);
-						area.flags |= FLAG(_area_flags_vehicle_bit);
-					}
-					else
-					{
-						csnzprintf(area.name, sizeof(area.name), "areas_%d", area_index);
-					}
-
-					for (index = message.selection.first_set_flag(); index != NONE; index = message.selection.next_set_flag(index))
-					{
-						((firing_position_definition *)block->get_element(index))->area_index = (short)area_index;
-					}
-
-					((firing_position_definition *)message.field_extractor->get_address())->area_index = (short)area_index;
-					message.view->update(true);
-				}
-			}
-		}
-	}
-}
-
-bool ai_point_game_view_message_handler::can_handle_type(field_editing_descriptor const &descriptor)
-{
-	return get_point_type_index(descriptor.block) != NONE;
-}
-
-long ai_point_game_view_message_handler::get_point_type_index(tag_block_interface *block) const
-{
-	tag_field const *fields = block ? block->get_fields() : NULL;
-	long index;
-
-	for (index = 0; index < NUMBEROF(ai_point_types); index++)
-	{
-		if (ai_point_types[index].definition->current_field_set->field_ptr == fields)
-		{
-			break;
-		}
-	}
-
-	if (index >= NUMBEROF(ai_point_types))
-	{
-		index = NONE;
-	}
-
-	return index;
-}
-
-void ai_point_game_view_message_handler::process_post(field_editing_message const &message)
-{
-	long point_type_index = get_point_type_index(message.block);
-
-	switch (message.type)
-	{
-	case _field_editing_message_views_updated:
-		{
-			ai_point_type const &point_type = ai_point_types[point_type_index];
-			tag_block_interface *block = message.block;
-			tag_block_definition *parent_definition = point_type.parent_definition;
-			byte *first_parent = (byte *)block->resolve_block_reference(parent_definition)->get_element(0);
-			long parent_index = ((byte *)block->resolve_element_reference(point_type.parent_definition)->get_element(0) - first_parent) / point_type.parent_element_size;
-			long index;
-
-			for (index = message.items.last_set_flag(); index != NONE; index = message.items.prev_set_flag(index))
-			{
-				point_type.handle_move((short)parent_index, (short)index);
-			}
-		}
-		break;
-
-	case _field_editing_message_items_deleted:
-		{
-			ai_point_type const &point_type = ai_point_types[point_type_index];
-
-			if (point_type.handle_delete)
-			{
-				tag_block_interface *block = message.block;
-				byte *first_parent = (byte *)block->resolve_block_reference(point_type.parent_definition)->get_element(0);
-				long parent_index = ((byte *)block->resolve_element_reference(point_type.parent_definition)->get_element(0) - first_parent) / point_type.parent_element_size;
-
-				point_type.handle_delete((short)parent_index);
-			}
-		}
-		break;
 	}
 }

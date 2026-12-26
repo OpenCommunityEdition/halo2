@@ -50766,6 +50766,17 @@ base 00400000
 00df8350 ds ref -:- _g_variant_parameter_type_and_offset_functions
 00df8510 ds ref -:- ?last_missing_parameter@?EB@??get_text_value_pair_value_from_variant_parameter_value@@YAJPBUs_game_variant@@W4e_game_variant_parameter@@@Z@4W43@A
 00dfa508 d ref -:- _user_interface_screen_widget_definition_screen_id_enum_strings
+00dfbc60 ds hand blamlibWin32Tag_Debug:hud_messaging_definitions.obj _string_data_definition
+00dfbc7c ds hand blamlibWin32Tag_Debug:hud_messaging_definitions.obj _hud_message_elements_block_fields
+00dfbcb0 ds hand blamlibWin32Tag_Debug:hud_messaging_definitions.obj _hud_message_elements_block_field_sets
+00dfbcfc ds hand blamlibWin32Tag_Debug:hud_messaging_definitions.obj _hud_message_elements_block
+00dfbd38 ds hand blamlibWin32Tag_Debug:hud_messaging_definitions.obj _hud_messages_block_fields
+00dfbda8 ds hand blamlibWin32Tag_Debug:hud_messaging_definitions.obj _hud_messages_block_field_sets
+00dfbdf4 ds hand blamlibWin32Tag_Debug:hud_messaging_definitions.obj _hud_messages_block
+00dfbe30 ds hand blamlibWin32Tag_Debug:hud_messaging_definitions.obj _hud_message_text_block_fields
+00dfbe80 ds hand blamlibWin32Tag_Debug:hud_messaging_definitions.obj _hud_message_text_block_field_sets
+00dfbecc ds hand blamlibWin32Tag_Debug:hud_messaging_definitions.obj _hud_message_text_block
+00dfbf08 d hand blamlibWin32Tag_Debug:hud_messaging_definitions.obj ?hud_message_text_group@@3Utag_group@@A
 00e00098 d ref -:- ?sound_references_block@@3Utag_block_definition@@A
 00e01840 ds hand blamlibWin32Tag_Debug:wind_definitions.obj _wind_block_fields
 00e018b0 ds hand blamlibWin32Tag_Debug:wind_definitions.obj _wind_block_field_sets

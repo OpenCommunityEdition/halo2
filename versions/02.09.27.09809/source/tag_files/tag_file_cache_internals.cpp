@@ -39,12 +39,12 @@ struct s_tag_file_cache_group_versions_header
 
 /* ---------- prototypes */
 
-static s_data_array *tag_file_cache_blocks_new(long maximum_count, c_allocation_base *allocation);
+s_data_array *tag_file_cache_blocks_new(long maximum_count, c_allocation_base *allocation);
 static bool tag_file_cache_group_is_dirty(s_tag_file_cache_group_version const *group_version, c_tag_file_cache_versions const *old_versions, c_tag_file_cache_versions const *current_versions);
 
 /* ---------- code */
 
-static s_data_array *tag_file_cache_blocks_new(long maximum_count, c_allocation_base *allocation)
+s_data_array *tag_file_cache_blocks_new(long maximum_count, c_allocation_base *allocation)
 {
 	return data_new("tag file cache blocks", maximum_count, sizeof(s_tag_file_cache_block), 0, THIS_FILE, 48, allocation);
 }
@@ -162,25 +162,16 @@ void c_tag_file_cache_chunk_reader::handle_chunk(unsigned long signature, long v
 	switch (signature)
 	{
 	case k_tag_file_cache_group_versions_signature:
-		if (!m_group_versions_read && (unsigned long)version <= k_tag_file_cache_group_versions_version)
+		if (!m_group_versions_read && (version == 0 || version == k_tag_file_cache_group_versions_version))
 		{
 			s_tag_file_cache_group_versions_header header;
 			c_tag_file_cache_versions old_versions;
 			c_tag_file_cache_versions current_versions;
 
 			old_versions.set_all(NONE);
-			if (version == 0)
+			switch (version)
 			{
-				/* the first version had the number of groups, eight versions and no number of them */
-				if (!chunk_stream->read(&header.group_count, sizeof(header.group_count)) || !chunk_stream->read(&old_versions, sizeof(old_versions)))
-				{
-					return;
-				}
-				chunk_stream->move_position(sizeof(long));
-				header.cache_type_count = k_number_of_tag_file_cache_types + 1;
-			}
-			else
-			{
+			case k_tag_file_cache_group_versions_version:
 				if (!chunk_stream->read(&header, sizeof(header)) || !chunk_stream->read(&old_versions, MIN(header.cache_type_count, k_number_of_tag_file_cache_types) * sizeof(long)))
 				{
 					return;
@@ -189,6 +180,20 @@ void c_tag_file_cache_chunk_reader::handle_chunk(unsigned long signature, long v
 				{
 					chunk_stream->move_position((header.cache_type_count - k_number_of_tag_file_cache_types) * sizeof(long));
 				}
+				break;
+
+			case 0:
+				/* the first version had the number of groups, eight versions and no number of them */
+				if (!chunk_stream->read(&header.group_count, sizeof(header.group_count)) || !chunk_stream->read(&old_versions, sizeof(old_versions)))
+				{
+					return;
+				}
+				chunk_stream->move_position(sizeof(long));
+				header.cache_type_count = k_number_of_tag_file_cache_types + 1;
+				break;
+
+			default:
+				return;
 			}
 
 			m_group_versions_read = true;

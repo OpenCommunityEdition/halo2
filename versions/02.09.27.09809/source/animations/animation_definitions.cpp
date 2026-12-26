@@ -5324,7 +5324,9 @@ void c_model_animation_graph::cull_unused_animations(s_file_reference *file, arr
 					only_type_name = ((c_weapon_type const *)tag_block_get_element(&weapon_class->types, 0))->name;
 				}
 
-				if (string_id_in_array(weapon_class->name, class_array) || weapon_class->types.count > 1 || only_type_name != _string_id_any)
+				string_id class_name = weapon_class->name;
+
+				if (string_id_in_array(class_name, class_array) || weapon_class->types.count > 1 || only_type_name != _string_id_any)
 				{
 					class_index++;
 				}

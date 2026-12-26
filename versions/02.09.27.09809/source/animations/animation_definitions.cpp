@@ -2020,9 +2020,9 @@ bool c_model_animation::remove_animation_data(char data_type)
 
 		if (!old_size || tag_data_resize(&animation_tag_data, new_size))
 		{
-			byte *destination = (byte *)animation_tag_data.address;
-
 			result = true;
+
+			byte *destination = (byte *)animation_tag_data.address;
 
 			switch (data_type)
 			{

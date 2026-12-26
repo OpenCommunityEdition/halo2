@@ -55,7 +55,11 @@ static void add_widgets_to_render_list_recursive(
 	s_depth_sorted_widget render_list[],
 	long *render_count);
 static int __cdecl widget_depth_sort_proc(void const *a, void const *b);
+#ifdef _XBOX
+static void supablur(real amount);
+#else
 void supablur(real amount);
+#endif
 
 /* ---------- public code */
 
@@ -802,9 +806,9 @@ static int __cdecl widget_depth_sort_proc(void const *a, void const *b)
 	return result;
 }
 
-void supablur(real amount)
-{
 #ifdef _XBOX
+static void supablur(real amount)
+{
 	real blur_amount = 3.75f * amount;
 	real const filter_scale = 1.0f;
 	real const filter_box_factor = 1.0f;
@@ -826,5 +830,9 @@ void supablur(real amount)
 		max_factor,
 		0.0f);
 	output_target = output_target;
-#endif
 }
+#else
+void supablur(real amount)
+{
+}
+#endif

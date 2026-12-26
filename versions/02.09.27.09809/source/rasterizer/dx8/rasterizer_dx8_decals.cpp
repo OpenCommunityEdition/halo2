@@ -20,7 +20,7 @@ void rasterizer_decals_initialize(void)
 	game_state_gpu_malloc("decal vertices", NULL, k_maximum_decal_vertices * sizeof(decal_vertex));
 }
 
-void rasterizer_decals_dispose(void)
+void rasterizer_decals_update_function_pointers(long game_state_proc_flags)
 {
 }
 
@@ -36,7 +36,7 @@ void rasterizer_decals_flush(void)
 {
 }
 
-void rasterizer_decals_update_function_pointers(long game_state_proc_flags)
+void rasterizer_decals_dispose(void)
 {
 }
 

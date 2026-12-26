@@ -4557,7 +4557,8 @@ void c_model_animation_graph::build_weapon_list()
 
 	tag_block_delete_all_elements(weapon_block);
 
-	s_weapon_class_listing *listing = (s_weapon_class_listing *)tag_block_get_element(weapon_block, tag_block_add_element(weapon_block));
+	long listing_index = tag_block_add_element(weapon_block);
+	s_weapon_class_listing *listing = (s_weapon_class_listing *)tag_block_get_element(weapon_block, listing_index);
 
 	listing->weapon_name = _string_id_any;
 	listing->weapon_class = _string_id_any;
@@ -4836,7 +4837,8 @@ bool c_model_animation_graph::recompress_animations(long graph_index, bool force
 
 					if (((s_animation_codec_header const *)animation_data.get_compressed_data())->compression_type != _blend_screen_codec)
 					{
-						compress_animation(graph_index, animation, _animation_compression_best_accuracy);
+						animation->desired_compression_setting = _animation_compression_best_accuracy;
+						compress_animation(graph_index, animation, animation->desired_compression_setting);
 					}
 				}
 			}
@@ -4847,7 +4849,7 @@ bool c_model_animation_graph::recompress_animations(long graph_index, bool force
 				if (strstr(animation_name, ":acc_") && animation->frame_count < 10)
 				{
 					animation->desired_compression_setting = _animation_compression_best_accuracy;
-					compress_animation(graph_index, animation, _animation_compression_best_accuracy);
+					compress_animation(graph_index, animation, animation->desired_compression_setting);
 				}
 			}
 		}

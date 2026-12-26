@@ -928,7 +928,7 @@ void c_texture_chart::get_pixel_radiance(real_point2d const *point, std::list<lo
 
 inline bool radiance_is_solid(real_rgb_radiance const *radiance)
 {
-	return radiance->green == SOLID_PIXEL_GREEN && radiance->red == 0.0f && radiance->blue == 0.0f;
+	return radiance->red == 0.0f && radiance->green == SOLID_PIXEL_GREEN && radiance->blue == 0.0f;
 }
 
 void c_texture_chart::rasterize_subcharts(long *progress, long total_pixel_count, real_matrix4x3 const *transform, bool unlit)

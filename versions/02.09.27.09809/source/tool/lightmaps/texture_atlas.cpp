@@ -1595,13 +1595,17 @@ void c_texture_atlas::pack(long unused)
 				rotated = true;
 			}
 
-			box.rotated = rotated;
-			box.bounds.y0 = 0;
-			box.bounds.x0 = 0;
-			box.bounds.y1 = height;
-			box.bounds.x1 = width;
+			long_rectangle2d bounds;
+
+			bounds.x0 = 0;
+			bounds.y0 = 0;
+			bounds.x1 = width;
+			bounds.y1 = height;
+
+			box.bounds = bounds;
 			box.chart_index = chart_index;
 			box.subchart_index = subchart_index;
+			box.rotated = rotated;
 			boxes.push_back(box);
 		}
 	}

@@ -15378,6 +15378,9 @@ constant 0x800000 unit_scripting_commands.obj
 # file_change_watch.obj
 ?file_change_overlapped@@3U_OVERLAPPED@@A = 0x008A1C38 file_change_watch.obj size:0x14
 home ?actor_variant_definition_postprocess@@YA_NJ_N@Z actor_definitions.obj
+# Two functions with the same name, folded: that with references is of sapien itself, that with pointers of the game.
+home ?uncompress_vector_from_controller@@YAXAATreal_vector3d@@ABUdirection_playback_controller@@@Z recorded_animation_compress.obj
+home ?uncompress_vector_from_controller@@YAXPATreal_vector3d@@PBUdirection_playback_controller@@@Z recorded_animation_playback.obj
 home ?reply_filter_searching@@YA_NJPAUai_information_packet@@J@Z ai_communication.obj
 home ?postprocess_bitmap@@YA_NJPAX_N@Z bitmap_group.obj
 home ?ctf_engine_dispose_from_old_map@@YAXXZ game_engine_ctf.obj

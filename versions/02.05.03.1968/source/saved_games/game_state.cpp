@@ -129,6 +129,14 @@ static s_game_state_globals game_state_globals;
 
 /* ---------- code */
 
+#ifdef TAG_BUILD
+/* the Windows programs load tag files and no cache file */
+inline unsigned long cache_files_get_checksum(void)
+{
+	return NONE;
+}
+#endif
+
 void game_state_reset_mapping(void)
 {
 	game_state_protect_buffer(game_state_globals.base_address, k_game_state_cpu_size, k_game_state_gpu_size);
@@ -193,11 +201,7 @@ void game_state_initialize_for_new_map(void)
 	game_state_globals.header->allocation_size_checksum = game_state_globals.allocation_size_checksum;
 	strcpy(game_state_globals.header->map_name, tag_get_name(global_scenario_index));
 	strcpy(game_state_globals.header->build_number, BUILD_STRING);
-#ifdef TAG_BUILD
-	game_state_globals.header->cache_file_checksum = NONE;
-#else
 	game_state_globals.header->cache_file_checksum = cache_files_get_checksum();
-#endif
 	csmemcpy(&game_state_globals.header->options, game_options_get(), sizeof(game_state_globals.header->options));
 
 #ifdef GAME_STATE_DEBUG_SERVER

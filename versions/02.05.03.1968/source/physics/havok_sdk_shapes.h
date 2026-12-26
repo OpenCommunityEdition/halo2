@@ -90,7 +90,7 @@ public:
 
 	void const *getUserData() const
 	{
-		return m_userData;
+		return const_cast<hkShape *>(this)->getUserData();
 	}
 
 protected:

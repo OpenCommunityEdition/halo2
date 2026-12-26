@@ -89,6 +89,9 @@ class LinkerMap:
                 homes[name(s)].add(s.object)
         for symbol, home in more:
             homes[symbol.split("@@")[0]].add(home)
+        exact = collections.defaultdict(set)
+        for symbol, home in more:
+            exact[symbol].add(home)
         libraries = {s.object: s.library for s in self.symbols if s.object}
         shared = collections.Counter(s.address for s in self.symbols if s.function)
         # Equal statics of several objects became one: the map lists it once for each, but always with the same object.
@@ -102,7 +105,9 @@ class LinkerMap:
                 for i, home in zip(places, objects):
                     self.symbols[i] = replace(self.symbols[i], object=home, library=libraries[home])
         for i, s in enumerate(self.symbols):
-            if s.function and s.static and shared[s.address] > 1 and len(homes[name(s)]) == 1:
-                home, = homes[name(s)]
+            # Overloads share the short name: a line with the whole name decides first.
+            found = exact[s.name] if len(exact[s.name]) == 1 else homes[name(s)]
+            if s.function and s.static and shared[s.address] > 1 and len(found) == 1:
+                home, = found
                 if home != s.object and home in libraries:
                     self.symbols[i] = replace(s, object=home, library=libraries[home])

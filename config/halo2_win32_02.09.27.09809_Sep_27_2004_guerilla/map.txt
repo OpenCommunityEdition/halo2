@@ -16142,7 +16142,11 @@ base 00400000
 007be980 f code blamlibWin32Tag_Debug:cache_file_builder.obj ??A?$map@PBUtag_data_definition@@JU?$less@PBUtag_data_definition@@@std@@V?$allocator@U?$pair@QBUtag_data_definition@@J@std@@@3@@std@@QAEAAJABQBUtag_data_definition@@@Z
 007bea00 f place blamlibWin32Tag_Debug:cache_file_builder.obj ??A?$map@PBUtag_block_definition@@Us_block_memory@@U?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@Us_block_memory@@@std@@@4@@std@@QAEAAUs_block_memory@@ABQBUtag_block_definition@@@Z
 007bea80 f hand blamlibWin32Tag_Debug:cache_file_builder.obj ??1?$_Tree@V?$_Tmap_traits@PBUtag_block_definition@@JU?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@J@std@@@3@$0A@@std@@@std@@QAE@XZ
+007bea80 f hand blamlibWin32Tag_Debug:cache_file_builder.obj ??1?$map@PBUtag_block_definition@@JU?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@J@std@@@3@@std@@QAE@XZ
+007bea80 f hand blamlibWin32Tag_Debug:cache_file_builder.obj ?_Tidy@?$_Tree@V?$_Tmap_traits@PBUtag_block_definition@@JU?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@J@std@@@3@$0A@@std@@@std@@IAEXXZ
 007beac0 f hand blamlibWin32Tag_Debug:cache_file_builder.obj ??1?$_Tree@V?$_Tmap_traits@PBUtag_data_definition@@JU?$less@PBUtag_data_definition@@@std@@V?$allocator@U?$pair@QBUtag_data_definition@@J@std@@@3@$0A@@std@@@std@@QAE@XZ
+007beac0 f hand blamlibWin32Tag_Debug:cache_file_builder.obj ??1?$map@PBUtag_data_definition@@JU?$less@PBUtag_data_definition@@@std@@V?$allocator@U?$pair@QBUtag_data_definition@@J@std@@@3@@std@@QAE@XZ
+007beac0 f hand blamlibWin32Tag_Debug:cache_file_builder.obj ?_Tidy@?$_Tree@V?$_Tmap_traits@PBUtag_data_definition@@JU?$less@PBUtag_data_definition@@@std@@V?$allocator@U?$pair@QBUtag_data_definition@@J@std@@@3@$0A@@std@@@std@@IAEXXZ
 007beb00 f code blamlibWin32Tag_Debug:cache_file_builder.obj ??1?$_Tree@V?$_Tmap_traits@PBUtag_block_definition@@Us_block_memory@@U?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@Us_block_memory@@@std@@@4@$0A@@std@@@std@@QAE@XZ
 007beb00 f code blamlibWin32Tag_Debug:cache_file_builder.obj ??1?$map@PBUtag_block_definition@@Us_block_memory@@U?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@Us_block_memory@@@std@@@4@@std@@QAE@XZ
 007beb00 f code blamlibWin32Tag_Debug:cache_file_builder.obj ?_Tidy@?$_Tree@V?$_Tmap_traits@PBUtag_block_definition@@Us_block_memory@@U?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@Us_block_memory@@@std@@@4@$0A@@std@@@std@@IAEXXZ
@@ -20871,7 +20875,6 @@ base 00400000
 008c6017 f code blamlibWin32Tag_Debug:user_interface_player_widget.obj ?setup@c_player_widget@@QAEXPBTpoint2d@@@Z
 008c6140 f code blamlibWin32Tag_Debug:user_interface_player_widget.obj ?test@?$c_flags_no_init@W4e_player_widget_valid_bit@c_player_widget_representation@@K$09@@QBE_NW4e_player_widget_valid_bit@c_player_widget_representation@@@Z
 008c6199 f code blamlibWin32Tag_Debug:user_interface_player_widget.obj ?set@?$c_flags_no_init@W4e_player_widget_valid_bit@c_player_widget_representation@@K$09@@QAEXW4e_player_widget_valid_bit@c_player_widget_representation@@_N@Z
-008c6199 f code blamlibWin32Tag_Debug:player_profile.obj ?set@?$c_flags_no_init@W4e_profile_flags@@K$01@@QAEXW4e_profile_flags@@_N@Z
 008c61fb f code blamlibWin32Tag_Debug:user_interface_player_widget.obj ?set_player_name@c_player_widget_representation@@QAEXPBG@Z
 008c6211 f code blamlibWin32Tag_Debug:user_interface_player_widget.obj ?get_player_name@c_player_widget_representation@@QBEPBGXZ
 008c6228 f code blamlibWin32Tag_Debug:user_interface_player_widget.obj ?set_player_appearance@c_player_widget_representation@@QAEXPBUs_player_appearance@@@Z
@@ -21074,7 +21077,6 @@ base 00400000
 008cb3f8 f code blamlibWin32Tag_Debug:screen_campaign_options_dialog.obj ?item_selected@c_campaign_options_list@@QAEXABQAUs_event_record@@ABJ@Z
 008cb53e f code blamlibWin32Tag_Debug:screen_campaign_options_dialog.obj ?update@c_campaign_options_list@@UAEXXZ
 008cb647 f code blamlibWin32Tag_Debug:screen_campaign_options_dialog.obj ??0c_campaign_options_list@@QAE@F@Z
-008cb812 f code blamlibWin32Tag_Debug:screen_campaign_options_dialog.obj ??_Gc_screen_loading_progress@@UAEPAXI@Z
 008cb812 f code blamlibWin32Tag_Debug:screen_settings.obj ??_Gc_settings_list@@UAEPAXI@Z
 008cb831 f code blamlibWin32Tag_Debug:screen_settings.obj ?get_list_item_array_count@c_settings_list@@UAEJXZ
 008cb83f f code blamlibWin32Tag_Debug:screen_settings.obj ?format_item@c_settings_list@@UAEXPAVc_list_item_widget@@W4e_list_item_skin@@@Z
@@ -22713,7 +22715,7 @@ base 00400000
 00a1a6c0 fs hand executable:stdafx.obj _$E23
 00a1a6d0 fs hand executable:transparent_static.obj _$E5
 00a1a6e0 fs hand executable:edit_grid_cell_renderer.obj _$E25
-00a1a780 fs hand executable:edit_grid_cell_renderer.obj _$E27
+00a1a780 f none executable:edit_grid_cell_renderer.obj guerilla04_sub_00a1a780
 00a1a7a0 fs code executable:edit_grid_field_editor.obj _$E25
 00a1a7c0 fs code executable:edit_grid_field_editor.obj _$E28
 00a1a7e0 fs code executable:edit_grid_field_editor.obj _$E31
@@ -22738,7 +22740,7 @@ base 00400000
 00a1aa30 fs code executable:text_list_grid_field_editor.obj _$E5
 00a1aa60 fs code executable:data_dialog.obj _$E25
 00a1aa80 fs code executable:field_custom_dialog.obj _$E25
-00a1aaa0 fs hand executable:tool_command_history.obj _$E28
+00a1aaa0 fs hand executable:proptree.obj _$E1
 00a1aac0 fs code executable:proptree.obj _$E5
 00a1aae0 fs code executable:proptree.obj _$E8
 00a1ab00 fs code executable:ai_dialogue_view.obj _$E25
@@ -22759,7 +22761,6 @@ base 00400000
 00a1ae50 fs code executable:tags_interface.obj _$E30
 00a1ae70 fs code executable:tags_source_safe.obj _$E5
 00a1ae90 f hand executable:tag_function_information_handler.obj _$E25
-00a1ae90 fs code executable:edit_grid_cell_renderer.obj _$E28
 00a1aeb0 fs code executable:tag_database.obj _$E25
 00a1aed0 fs code blamlibWin32Tag_Debug:rasterizer_dx8_vertex_shaders_initialize.obj _$E21
 00a1af00 fs code graphicslibWin32Tag_Debug:rasterizer_transparent_geometry.obj _$E21
@@ -22959,7 +22960,6 @@ base 00400000
 00a1f530 f none library:- guerilla04_sub_00a1f530
 00a203c0 fs code executable:guerilla_application.obj _$E43
 00a203d0 fs code executable:guerilla_application.obj _$E29
-00a203d0 fs code executable:gridcell.obj _$E6
 00a203e0 fs code executable:guerilla_application.obj _$E32
 00a203f0 fs code executable:guerilla_application.obj _$E26
 00a20410 fs code executable:guerilla_application.obj _$E35
@@ -22969,7 +22969,6 @@ base 00400000
 00a20440 fs code executable:gridctrl.obj _$E7
 00a20450 fs code executable:gridctrl.obj _$E6
 00a20460 f code executable:edit_grid_cell_renderer.obj ?grid_color@?BJ@??draw_data_and_background@impl@edit_grid_cell_renderer@@ABEXPAUcell_render_data@12@J@Z@$AVCPen@@A
-00a20460 f hand executable:edit_grid_field_editor.obj _$E29
 00a20470 fs hand executable:edit_grid_cell_renderer.obj _$E28
 00a20480 fs code executable:edit_grid_field_editor.obj _$E26
 00a20490 fs code executable:edit_grid_field_editor.obj _$E29
@@ -22992,7 +22991,7 @@ base 00400000
 00a205a0 fs hand executable:number_text_validators.obj _$E33
 00a205b0 fs code executable:data_dialog.obj _$E26
 00a205c0 fs code executable:field_custom_dialog.obj _$E26
-00a205d0 fs hand executable:tool_command_history.obj _$E29
+00a205d0 fs hand executable:proptree.obj _$E2
 00a205e0 fs code executable:proptree.obj _$E6
 00a205f0 fs code executable:proptree.obj _$E9
 00a20600 fs code executable:ai_dialogue_view.obj _$E26
@@ -23014,7 +23013,6 @@ base 00400000
 00a206f0 fs code executable:tags_interface.obj _$E37
 00a20700 fs code executable:tags_source_safe.obj _$E6
 00a20710 f hand executable:tag_function_information_handler.obj _$E26
-00a20710 fs code executable:edit_grid_field_editor.obj _$E29
 00a20720 fs code executable:tag_database.obj _$E26
 00a20730 fs code graphicslibWin32Tag_Debug:rasterizer_transparent_geometry.obj _$E22
 00a20750 fs code graphicslibWin32Tag_Debug:render_lights.obj _$E22
@@ -23059,7 +23057,6 @@ base 00400000
 00a209f0 fs code blamlibWin32Tag_Debug:actors.obj _$E22
 00a20a10 fs hand blamlibWin32Tag_Debug:cache_file_builder.obj _$E40
 00a20a30 fs hand blamlibWin32Tag_Debug:cache_file_builder.obj _$E37
-00a20a30 fs code blamlibWin32Tag_Debug:cache_file_builder.obj _$E40
 00a20a40 fs code blamlibWin32Tag_Debug:cache_file_builder.obj _$E34
 00a20a60 fs hand blamlibWin32Tag_Debug:cache_file_builder.obj _$E43
 00a20a70 fs hand blamlibWin32Tag_Debug:cache_file_builder.obj _$E46

@@ -482,14 +482,16 @@ static void recursive_create_edge_refs(pathfinding_data *pf_data, sector_link *l
 		real_point3d target;
 		collision_edge *edge;
 
-		if (split_edge_between_vertices(link, end_vertex_index, edge_normal, vertex_index))
+		bool split = split_edge_between_vertices(link, end_vertex_index, edge_normal, vertex_index);
+
+		if (split)
 		{
 			return;
 		}
 
 		/* the surface at the vertex that comes closest to where the link goes */
-		add_vectors3d((real_vector3d *)&point, direction, (real_vector3d *)&target);
 		ev_iterator_new(&vertex_iterator, vertex_index);
+		add_vectors3d((real_vector3d *)&point, direction, (real_vector3d *)&target);
 		best_distance = k_real_max;
 		while ((edge = ev_iterator_next(&vertex_iterator)) != NULL)
 		{
@@ -560,10 +562,10 @@ static void recursive_create_edge_refs(pathfinding_data *pf_data, sector_link *l
 	else
 	{
 		collision_surface *surface = collision_surface_get(global_sector_bsp, surface_index);
+		real best_distance = 0.0f;
 		long new_vertex_index = NONE;
 		long new_surface_index = NONE;
 		long new_edge_index = NONE;
-		real best_distance = 0.0f;
 		bool found = false;
 		real_point3d new_point;
 		collision_edge *edge;

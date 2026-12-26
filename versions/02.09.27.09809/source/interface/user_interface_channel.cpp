@@ -55,7 +55,11 @@ static void add_widgets_to_render_list_recursive(
 	s_depth_sorted_widget render_list[],
 	long *render_count);
 static int __cdecl widget_depth_sort_proc(void const *a, void const *b);
+#ifdef _XBOX
+static void supablur(real amount);
+#else
 void supablur(real amount);
+#endif
 
 /* ---------- public code */
 

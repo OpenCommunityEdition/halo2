@@ -78,14 +78,14 @@ public:
 		{
 			if (iter->handler != previous_handler && previous_handler)
 			{
-				add_separator(get_menu());
+				add_separator(get_menu().m_hMenu);
 			}
 
 			previous_handler = iter->handler;
 
 			if (iter->handler)
 			{
-				add_item(get_menu(), item_index, iter->text);
+				add_item(get_menu().m_hMenu, item_index, iter->text);
 			}
 		}
 	}

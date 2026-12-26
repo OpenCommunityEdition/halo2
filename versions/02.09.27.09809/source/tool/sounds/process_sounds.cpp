@@ -14,7 +14,6 @@
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 #include "tool/sounds/import_sound_commands.h"
-#include "tool/sounds/process_sounds.h"
 #include "tool/tool.h"
 
 #include <stdio.h>
@@ -67,7 +66,75 @@ public:
 		}
 	}
 
-	void process(s_cache_file_sound_definition *sound) const;
+	void process(s_cache_file_sound_definition *sound) const
+	{
+		switch (m_type)
+		{
+			case _sound_process_set_gain:
+			{
+				real_decibel gain = convert_real_to_decibels_direct(m_real_value);
+				real_decibel old_gain = sound->playback.gain_base_db;
+
+				sound->playback.gain_base_db = pin_gain_db(gain);
+				printf("gain: %.1f=>%.1f", old_gain.db, sound->playback.gain_base_db.db);
+				break;
+			}
+
+			case _sound_process_add_gain:
+			{
+				real_decibel gain = convert_real_to_decibels_direct(m_real_value);
+				real_decibel old_gain = sound->playback.gain_base_db;
+
+				sound->playback.gain_base_db = pin_gain_db(old_gain + gain);
+				printf("gain: %.1f=>%.1f", old_gain.db, sound->playback.gain_base_db.db);
+				break;
+			}
+
+			case _sound_process_subtract_gain:
+			{
+				real_decibel gain = convert_real_to_decibels_direct(-m_real_value);
+				real_decibel old_gain = sound->playback.gain_base_db;
+
+				sound->playback.gain_base_db = pin_gain_db(old_gain + gain);
+				printf("gain: %.1f=>%.1f", old_gain.db, sound->playback.gain_base_db.db);
+				break;
+			}
+
+			case _sound_process_set_maximum_distance:
+			{
+				real distance = m_real_value;
+				real old_distance = sound->playback.maximum_distance;
+
+				sound->playback.maximum_distance = MAX(0.0f, distance);
+				printf("maximum distance: %.1f=>%.1f", old_distance, sound->playback.maximum_distance);
+				break;
+			}
+
+			case _sound_process_set_minimum_distance:
+			{
+				real distance = m_real_value;
+				real old_distance = sound->playback.minimum_distance;
+
+				sound->playback.minimum_distance = MAX(0.0f, distance);
+				printf("minimum distance: %.1f=>%.1f", old_distance, sound->playback.minimum_distance);
+				break;
+			}
+
+			case _sound_process_set_class:
+			{
+				short class_index = (short)m_long_value;
+				short old_class_index = sound->class_index;
+
+				sound->class_index = (char)class_index;
+				printf("sound class: %s=>%s", sound_class_names[old_class_index], sound_class_names[class_index]);
+				break;
+			}
+
+			default:
+				match_vassert(THIS_FILE, 127, false, "halt()");
+				break;
+		}
+	}
 
 private:
 	union
@@ -258,76 +325,6 @@ void count_all_class_sounds(char **arguments)
 		}
 
 		tag_file_index_free(tag_file_index);
-	}
-}
-
-void c_sound_process::process(s_cache_file_sound_definition *sound) const
-{
-	switch (m_type)
-	{
-		case _sound_process_set_gain:
-		{
-			real_decibel gain = convert_real_to_decibels_direct(m_real_value);
-			real_decibel old_gain = sound->playback.gain_base_db;
-
-			sound->playback.gain_base_db = pin_gain_db(gain);
-			printf("gain: %.1f=>%.1f", old_gain.db, sound->playback.gain_base_db.db);
-			break;
-		}
-
-		case _sound_process_add_gain:
-		{
-			real_decibel gain = convert_real_to_decibels_direct(m_real_value);
-			real_decibel old_gain = sound->playback.gain_base_db;
-
-			sound->playback.gain_base_db = pin_gain_db(old_gain + gain);
-			printf("gain: %.1f=>%.1f", old_gain.db, sound->playback.gain_base_db.db);
-			break;
-		}
-
-		case _sound_process_subtract_gain:
-		{
-			real_decibel gain = convert_real_to_decibels_direct(-m_real_value);
-			real_decibel old_gain = sound->playback.gain_base_db;
-
-			sound->playback.gain_base_db = pin_gain_db(old_gain + gain);
-			printf("gain: %.1f=>%.1f", old_gain.db, sound->playback.gain_base_db.db);
-			break;
-		}
-
-		case _sound_process_set_maximum_distance:
-		{
-			real distance = m_real_value;
-			real old_distance = sound->playback.maximum_distance;
-
-			sound->playback.maximum_distance = MAX(0.0f, distance);
-			printf("maximum distance: %.1f=>%.1f", old_distance, sound->playback.maximum_distance);
-			break;
-		}
-
-		case _sound_process_set_minimum_distance:
-		{
-			real distance = m_real_value;
-			real old_distance = sound->playback.minimum_distance;
-
-			sound->playback.minimum_distance = MAX(0.0f, distance);
-			printf("minimum distance: %.1f=>%.1f", old_distance, sound->playback.minimum_distance);
-			break;
-		}
-
-		case _sound_process_set_class:
-		{
-			short class_index = (short)m_long_value;
-			short old_class_index = sound->class_index;
-
-			sound->class_index = (char)class_index;
-			printf("sound class: %s=>%s", sound_class_names[old_class_index], sound_class_names[class_index]);
-			break;
-		}
-
-		default:
-			match_vassert(THIS_FILE, 127, false, "halt()");
-			break;
 	}
 }
 

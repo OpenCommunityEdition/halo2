@@ -41,11 +41,16 @@ public:
 
 	static void tag_changed(void *user_data, long tag_index, long message);
 
-	CArray<long, long> tag_indices;
+	CArray<long> tag_indices;
 	CArray<c_bitmap_doc_plate, c_bitmap_doc_plate const&> plates;
 	long maximum_bitmap_count;
 
 protected:
+	virtual BOOL OnNewDocument()
+	{
+		return TRUE;
+	}
+
 	DECLARE_MESSAGE_MAP()
 };
 

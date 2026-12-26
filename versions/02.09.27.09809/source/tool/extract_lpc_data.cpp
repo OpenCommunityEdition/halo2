@@ -217,7 +217,7 @@ real compute_lpc_weights(std::vector<double> const &autocorrelation_values, std:
 			double reflection;
 			double prediction;
 
-			output_weights->swap(last_weights);
+			last_weights.swap(*output_weights);
 
 			prediction = std::inner_product(last_weights.begin(), last_weights.begin() + i, std::reverse_iterator<std::vector<double>::const_iterator>(autocorrelation_values.begin() + i + 1), 0.0);
 			reflection = (autocorrelation_values[i + 1] - prediction) / error;

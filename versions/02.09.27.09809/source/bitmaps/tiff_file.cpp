@@ -394,7 +394,6 @@ char const *tiff_import(s_file_reference const *file, bitmap_data **bitmap_refer
 
 												default:
 													match_halt(THIS_FILE, 447);
-													break;
 												}
 											}
 											else

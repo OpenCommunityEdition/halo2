@@ -307,6 +307,7 @@ void render_cell_data(CDC* dc, CRect const& cell_rect, long row, long column, fi
 					case _field_real_ahsv_color:
 					{
 						CRect button_rect(text_rect);
+						UINT button_state = DFCS_BUTTONPUSH;
 
 						if (!TEST_FLAG(render_flags, _field_render_color_name_bit))
 						{
@@ -329,7 +330,7 @@ void render_cell_data(CDC* dc, CRect const& cell_rect, long row, long column, fi
 							dc->DrawText("RGB ", text_rect, DT_RIGHT);
 						}
 
-						dc->DrawFrameControl(button_rect, DFC_BUTTON, DFCS_BUTTONPUSH);
+						dc->DrawFrameControl(button_rect, DFC_BUTTON, button_state);
 						button_rect.DeflateRect(2, 2);
 
 						if (!TEST_FLAG(render_flags, _field_render_default_bit))
@@ -363,6 +364,7 @@ void render_cell_data(CDC* dc, CRect const& cell_rect, long row, long column, fi
 						break;
 
 					case _field_enum:
+					case _field_long_enum:
 					case _field_short_block_index:
 					case _field_custom_short_block_index:
 					case _field_long_block_index:

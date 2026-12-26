@@ -26,6 +26,7 @@
 #include "rasterizer/rasterizer_decals.h"
 #include "rasterizer/rasterizer_globals.h"
 #include "render/render_debug.h"
+#include "render/render_primitive.h"
 #include "saved_games/game_state.h"
 #include "saved_games/game_state_allocation.h"
 #include "scenario/scenario.h"

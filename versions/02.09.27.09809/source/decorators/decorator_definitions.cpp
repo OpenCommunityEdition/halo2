@@ -222,6 +222,11 @@ real c_decorator_permutation_definition::g_fade_offsets[k_number_of_decorator_fa
 
 #ifdef TAG_BUILD
 
+inline c_decorator_set_definition *decorator_set_definition_get(long tag_index)
+{
+	return (c_decorator_set_definition *)tag_get(DECORATOR_SET_DEFINITION_TAG, tag_index);
+}
+
 static __forceinline void write_decorator_model_vertex(
 	rasterizer_vertex_declaration const *declaration,
 	s_decorator_model_vertex const *vertex,
@@ -490,7 +495,7 @@ void c_decorator_permutation_definition::apply_tinting(real_rgb_color &lightmap_
 
 bool c_decorator_set_definition::postprocess(long tag_index, bool for_editing)
 {
-	c_decorator_set_definition *decorator_set = (c_decorator_set_definition *)tag_get(DECORATOR_SET_DEFINITION_TAG, tag_index);
+	c_decorator_set_definition *decorator_set = decorator_set_definition_get(tag_index);
 
 	if (!for_editing)
 	{

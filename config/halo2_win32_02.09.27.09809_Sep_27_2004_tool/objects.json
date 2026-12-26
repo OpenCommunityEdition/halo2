@@ -15,6 +15,7 @@
             "versions/02.09.27.09809/source/tool/animations/model_node_search.cpp": "executable/model_node_search.obj",
             "versions/02.09.27.09809/source/tool/bulk_import/bulk_import.cpp": "executable/bulk_import.obj",
             "versions/02.09.27.09809/source/tool/bulk_import/bulk_import_framework.cpp": "executable/bulk_import_framework.obj",
+            "versions/02.09.27.09809/source/tool/convert_tiled_tiff.cpp": "executable/convert_tiled_tiff.obj",
             "versions/02.09.27.09809/source/tool/dump_binary_to_text.cpp": "executable/dump_binary_to_text.obj",
             "versions/02.09.27.09809/source/tool/dump_tag_table.cpp": "executable/dump_tag_table.obj",
             "versions/02.09.27.09809/source/tool/export_tag_to_XML.cpp": "executable/export_tag_to_xml.obj",

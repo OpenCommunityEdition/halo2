@@ -180,7 +180,7 @@ bool g_crash_upload_files_complete[k_crash_upload_file_count];
 bool suppress_upload_debug = false;
 _g_bug_creation_globals g_bug_creation_globals;
 #ifndef _XBOX
-s_event_handle g_crash_upload_event;
+s_event_handle g_crash_upload_event = k_invalid_event_handle;
 #endif
 
 /* ---------- code */

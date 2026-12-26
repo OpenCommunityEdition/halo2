@@ -151,7 +151,7 @@ public:
 		return const_cast<intermediate_object_instance *>(static_cast<intermediate_scene const *>(this)->get_instance(instance_index));
 	}
 
-	void assert_valid() const;
+	void assert_valid();
 
 	long version;
 	char source_name[k_maximum_intermediate_string_size];

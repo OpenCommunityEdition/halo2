@@ -155,7 +155,7 @@ static long sound_command_update_gain_bounds(long tag_index);
 static long sound_command_update_skip_fraction(long tag_index, __int64 offset);
 static long sound_command_update_permutation_gain(long tag_index, __int64 offset);
 static long sound_command_update_location(long tag_index);
-static long sound_get_bytes_from_samples(unsigned long sample_count, e_sound_compression compression, e_sound_encoding encoding);
+static long sound_get_bytes_from_samples(e_sound_encoding encoding, e_sound_compression compression, unsigned long sample_count);
 static bool sound_playback_parameters_postprocess(long sound_definition_index, s_sound_definition_playback_parameters *playback, bool for_editing);
 static void sound_scale_modifier_postprocess(s_sound_parameter_range *scale_modifier);
 static bool sound_scale_modifiers_postprocess(long sound_definition_index, s_sound_definition_scale_modifiers *scale, bool for_editing);
@@ -675,13 +675,27 @@ static tag_field sound_definition_fields_v2[] =
 	FIELD_TERMINATOR
 };
 
+/* a field set of another file */
+#define TAG_FIELD_SET_COPY(field_set) \
+	{ \
+		(field_set).field_ptr, \
+		(field_set).index, \
+		(field_set).convert, \
+		(field_set).unused, \
+		(field_set).headerless_element_size, \
+		(field_set).element_size, \
+		(field_set).alignment_bits, \
+		(field_set).parent_version, \
+		(field_set).original_fields \
+	}
+
 static tag_field_set sound_definition_field_sets[] =
 {
-	old_sound_definition_field_set,
-	large_sound_definition_field_sets[0],
-	large_sound_definition_field_sets[1],
-	large_sound_definition_field_sets[2],
-	TAG_FIELD_SET(sound_definition_fields_v1, 0, load_sound_definition_v1, sizeof(sound_definition_v1)),
+	TAG_FIELD_SET_COPY(old_sound_definition_field_set),
+	TAG_FIELD_SET_COPY(large_sound_definition_field_sets[0]),
+	TAG_FIELD_SET_COPY(large_sound_definition_field_sets[1]),
+	TAG_FIELD_SET_COPY(large_sound_definition_field_sets[2]),
+	TAG_FIELD_SET(sound_definition_fields_v1, 0, load_sound_definition_v1, sizeof(struct sound_definition_v1)),
 	TAG_FIELD_SET(sound_definition_fields_v2, 0, NULL, sizeof(sound_definition))
 };
 
@@ -1005,7 +1019,7 @@ static long sound_command_update_location(long tag_index)
 	return result;
 }
 
-static long sound_get_bytes_from_samples(unsigned long sample_count, e_sound_compression compression, e_sound_encoding encoding)
+static long sound_get_bytes_from_samples(e_sound_encoding encoding, e_sound_compression compression, unsigned long sample_count)
 {
 	long byte_count = 0;
 
@@ -1503,16 +1517,17 @@ static bool sound_permutation_postprocess(long sound_definition_index, s_cache_f
 	if (permutation->chunks.count == 0)
 	{
 		s_sound_permutation_raw_info const *raw_info = sound_definition_get_current_permutation_raw_info(sound_definition_index, permutation->permutation_info_index);
+		long part_index = 0;
 		long previous_byte_offset = 0;
 
 		/* the markers cut the samples into parts between which a looping sound can change */
-		for (long part_index = 0; part_index < raw_info->markers.count + 1; part_index++)
+		while (part_index < raw_info->markers.count + 1)
 		{
 			long part_size;
 
 			if (part_index < raw_info->markers.count)
 			{
-				part_size = sound_get_bytes_from_samples(TAG_BLOCK_GET_ELEMENT(&raw_info->markers, part_index, s_sound_permutation_marker)->sample_offset, sound->compression, sound->encoding);
+				part_size = sound_get_bytes_from_samples(sound->encoding, sound->compression, TAG_BLOCK_GET_ELEMENT(&raw_info->markers, part_index, s_sound_permutation_marker)->sample_offset);
 			}
 			else
 			{
@@ -1529,14 +1544,15 @@ static bool sound_permutation_postprocess(long sound_definition_index, s_cache_f
 
 				if (!tag_block_resize(&permutation->chunks, first_chunk_index + chunk_count))
 				{
-					return false;
+					success = false;
+					break;
 				}
 
 				for (long chunk_index = 0; chunk_index < chunk_count; chunk_index++)
 				{
 					s_sound_permutation_chunk *chunk = TAG_BLOCK_GET_ELEMENT(&permutation->chunks, first_chunk_index + chunk_index, s_sound_permutation_chunk);
 
-					chunk->set_sample_size(chunk_index == chunk_count - 1 ? part_size - chunk_index * chunk_size : chunk_size);
+					chunk->set_sample_size(chunk_index != chunk_count - 1 ? chunk_size : part_size - chunk_index * chunk_size);
 					chunk->clear_flags();
 					chunk->file_offset = raw_info->samples.stream_position + previous_byte_offset + chunk_index * chunk_size;
 					chunk->cache_block_index = NONE;
@@ -1549,6 +1565,7 @@ static bool sound_permutation_postprocess(long sound_definition_index, s_cache_f
 			}
 
 			previous_byte_offset += part_size;
+			part_index++;
 		}
 	}
 

@@ -8,6 +8,7 @@ class c_function_dc : public CDC
 {
 public:
 	c_function_dc(CDC* dc, const CSize& size, const CSize& border);
+	~c_function_dc();
 
 	void clear();
 

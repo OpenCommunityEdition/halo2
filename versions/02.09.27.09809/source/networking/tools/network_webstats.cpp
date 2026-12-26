@@ -286,18 +286,17 @@ static void do_uploading_work(
 	if (!g_webstats_globals.upload_client.is_started())
 	{
 		bool started = false;
-#ifdef _XBOX
+
 		if (online_lsp_is_active())
 		{
+#ifdef _XBOX
 			started = start_lsp_upload();
+#endif
 		}
 		else
 		{
 			started = start_raw_upload();
 		}
-#else
-		started = start_raw_upload();
-#endif
 
 		if (!started)
 		{

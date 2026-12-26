@@ -2,6 +2,9 @@
 
 #include "cseries/cseries.h"
 #include "effects/particle_event_definitions.h"
+#ifdef TAG_BUILD
+#include "render/render_debug.h"
+#endif
 
 /* ---------- constants */
 
@@ -24,3 +27,11 @@ void c_particle_collision_event::initialize(real_point3d const *position, real_v
 	m_collision_forward = forward;
 	m_collision_normal = *normal;
 }
+
+#ifdef TAG_BUILD
+/* Nothing calls it any more. */
+void particle_event_render_debug_point(real_point3d const *point)
+{
+	render_debug_point(true, point, 0.5f, global_real_argb_cyan);
+}
+#endif

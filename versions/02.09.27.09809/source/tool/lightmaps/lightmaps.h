@@ -136,8 +136,8 @@ public:
 		unsigned long total_seconds = (end_time - start_time) / 1000;
 		unsigned long total_minutes = total_seconds / 60;
 		unsigned long hours = total_minutes / 60;
-		unsigned long minutes = total_minutes - hours * 60;
 		unsigned long seconds = total_seconds - total_minutes * 60;
+		unsigned long minutes = total_minutes - hours * 60;
 
 		match_assert("..\\..\\source\\tool\\lightmaps\\lightmaps.h", 172, write_location);
 		csnzprintf(write_location, maximum_length, "%.2d:%.2d:%.2d [h:m:s]", hours, minutes, seconds);
@@ -215,14 +215,14 @@ struct s_lightmap_control
 	c_lightmap_log log;
 	long unknown94;
 	bool store_direct_photons;
-	c_lightmap_vector<bitmap_data const *> sky_cube_maps;
-	c_lightmap_vector<real> sky_cube_map_scales;
+	std::vector<bitmap_data const *, c_lightmap_allocator<bitmap_data const * > > sky_cube_maps;
+	std::vector<real, c_lightmap_allocator<real > > sky_cube_map_scales;
 	error_report_state *error_report;
 	c_world_proxy *world_proxy;
 	c_nu_grid *nu_grid;
-	c_lightmap_vector<c_light_transport_manager *> light_transport_managers;
-	c_lightmap_vector<c_sun_lightmap_light *> sun_lights;
-	c_lightmap_vector<c_lightmap_light *> lights;
+	std::vector<c_light_transport_manager *, c_lightmap_allocator<c_light_transport_manager * > > light_transport_managers;
+	std::vector<c_sun_lightmap_light *, c_lightmap_allocator<c_sun_lightmap_light * > > sun_lights;
+	std::vector<c_lightmap_light *, c_lightmap_allocator<c_lightmap_light * > > lights;
 	long unknownf8;
 	scenario_structure_bsp_reference const *structure_bsp_reference;
 	bool disable_scenario_lights;

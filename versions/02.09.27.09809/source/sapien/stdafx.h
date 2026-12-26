@@ -13,6 +13,7 @@
 /* CString is that of ATL */
 #define _WTL_NO_CSTRING
 
+#include <winsock2.h>
 #include "cseries/atl_debug_memory.h"
 #include <atlbase.h>
 #include <atlapp.h>

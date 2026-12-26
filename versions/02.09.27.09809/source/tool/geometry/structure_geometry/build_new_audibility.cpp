@@ -281,10 +281,20 @@ void c_portal_path_shortener::set_point(real_point3d const *point, long point_in
 	{
 		long next_vertex_index = (vertex_index + 1) % portal.vertex_count;
 		real_plane2d edge_plane;
+		real plane_dot_vector;
 		real t;
 
 		plane2d_from_points(&edge_plane, &portal.projected_vertices[vertex_index], &portal.projected_vertices[next_vertex_index]);
-		t = vector_intersect_plane2d(&portal.projected_centroid, &vector, &edge_plane);
+		plane_dot_vector = dot_product2d(&edge_plane.n, &vector);
+
+		if (plane_dot_vector != 0.0f)
+		{
+			t = -plane2d_distance_to_point(&edge_plane, &portal.projected_centroid) / plane_dot_vector;
+		}
+		else
+		{
+			t = 0.0f;
+		}
 
 		if (t > 0.0f && t < 1.0f)
 		{

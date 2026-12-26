@@ -19,7 +19,14 @@ void online_lsp_deactivate(void);
 bool online_lsp_service_available(void);
 bool online_lsp_is_searching(void);
 void online_lsp_search_update(void);
+#ifdef _XBOX
 bool online_lsp_is_active(void);
+#else
+inline bool online_lsp_is_active(void)
+{
+	return false;
+}
+#endif
 void online_lsp_begin_search(void);
 dword online_lsp_get_activated_ip_address(void);
 dword online_lsp_get_server_count(void);

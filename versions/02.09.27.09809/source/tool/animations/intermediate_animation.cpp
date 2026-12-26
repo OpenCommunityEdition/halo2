@@ -554,7 +554,7 @@ void intermediate_actor_get_animated_node_flags(long animation_type, unsigned lo
 }
 
 /* the rotation of an overlay is relative to its first frame */
-static void copy_rotation(real_quaternion const *rotation, real_quaternion *destination, real_quaternion const *base_rotation, long animation_type)
+static void copy_rotation(long animation_type, real_quaternion const *rotation, real_quaternion *destination, real_quaternion const *base_rotation)
 {
 	match_assert(THIS_FILE, 1540, destination);
 
@@ -844,17 +844,17 @@ bool intermediate_actor_build_uncompressed_data(unsigned long const *translation
 	uncompressed_data->resize(total_animated_data_size);
 	animation_header = (s_uncompressed_animation_header *)uncompressed_data->elements;
 	csmemset(animation_header, 0, sizeof(*animation_header));
+	animation_header->header.compression_type = 2;
 	animation_header->header.total_rotated_nodes = (byte)total_rotated_nodes;
 	animation_header->header.total_translated_nodes = (byte)total_translated_nodes;
 	animation_header->header.total_scaled_nodes = (byte)total_scaled_nodes;
+	animation_header->header.translation_offset = sizeof(*animation_header) + animated_rotation_size;
+	animation_header->header.scale_offset = animation_header->header.translation_offset + animated_translation_size;
 	animation_header->rotation_stride = frame_count * sizeof(real_quaternion);
 	animation_header->translation_stride = frame_count * sizeof(real_point3d);
 	animation_header->scale_stride = frame_count * sizeof(real);
-	animation_header->header.translation_offset = sizeof(*animation_header) + animated_rotation_size;
-	animation_header->header.scale_offset = animation_header->header.translation_offset + animated_translation_size;
-	animation_header->header.compression_type = 2;
 
-	animated_rotation_data_start = (real_quaternion *)(uncompressed_data->elements + sizeof(*animation_header));
+	animated_rotation_data_start = (real_quaternion *)((long)uncompressed_data->elements + sizeof(*animation_header));
 	animated_rotation_data = animated_rotation_data_start;
 	animated_translation_data = (real_point3d *)(uncompressed_data->elements + animation_header->header.translation_offset);
 	animated_scale_data = (real *)(uncompressed_data->elements + animation_header->header.scale_offset);
@@ -865,9 +865,9 @@ bool intermediate_actor_build_uncompressed_data(unsigned long const *translation
 		{
 			for (frame_index = 0; frame_index<frame_count; frame_index++)
 			{
-				long actor_frame_index = animation_type==_animation_base ? frame_index : frame_index + 1;
+				long actor_frame_index = animation_type!=_animation_base ? frame_index + 1 : frame_index;
 
-				copy_rotation(&intermediate_actor->frames.elements[actor_frame_index].nodes.elements[node_index].orientation.rotation, animated_rotation_data, &first_frame->nodes.elements[node_index].orientation.rotation, animation_type);
+				copy_rotation(animation_type, &intermediate_actor->frames.elements[actor_frame_index].nodes.elements[node_index].orientation.rotation, animated_rotation_data, &first_frame->nodes.elements[node_index].orientation.rotation);
 
 				/* the shorter way from the frame before */
 				if (frame_index>0 && quaternions_dot(animated_rotation_data - 1, animated_rotation_data)<0.0f)
@@ -895,7 +895,7 @@ bool intermediate_actor_build_uncompressed_data(unsigned long const *translation
 		{
 			for (frame_index = 0; frame_index<frame_count; frame_index++)
 			{
-				long actor_frame_index = animation_type==_animation_base ? frame_index : frame_index + 1;
+				long actor_frame_index = animation_type!=_animation_base ? frame_index + 1 : frame_index;
 				real_point3d const *first_translation = &first_frame->nodes.elements[node_index].orientation.translation;
 				real_point3d const *translation = &intermediate_actor->frames.elements[actor_frame_index].nodes.elements[node_index].orientation.translation;
 
@@ -922,14 +922,17 @@ bool intermediate_actor_build_uncompressed_data(unsigned long const *translation
 		{
 			for (frame_index = 0; frame_index<frame_count; frame_index++)
 			{
-				long actor_frame_index = animation_type==_animation_base ? frame_index : frame_index + 1;
+				long actor_frame_index = animation_type!=_animation_base ? frame_index + 1 : frame_index;
 				real scale = intermediate_actor->frames.elements[actor_frame_index].nodes.elements[node_index].orientation.scale;
 
 				if (animation_type==_animation_overlay)
 				{
-					scale /= first_frame->nodes.elements[node_index].orientation.scale;
+					*animated_scale_data = scale / first_frame->nodes.elements[node_index].orientation.scale;
 				}
-				*animated_scale_data = scale;
+				else
+				{
+					*animated_scale_data = scale;
+				}
 				match_vassert(THIS_FILE, 1697, valid_real(*animated_scale_data), csnzprintf(temporary, sizeof(temporary),
 					"%s: assert_valid_real(0x%08X %f)", "*animated_scale_data", *(long *)animated_scale_data, *animated_scale_data));
 				animated_scale_data++;

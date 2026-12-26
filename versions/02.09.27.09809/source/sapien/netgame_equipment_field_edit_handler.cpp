@@ -92,7 +92,7 @@ inline bool c_netgame_equipment_update_handler::can_handle_type(field_editing_de
 	return valid;
 }
 
-void c_netgame_equipment_object::update(scenario_netgame_equipment const *equipment)
+inline void c_netgame_equipment_object::update(scenario_netgame_equipment const *equipment)
 {
 	long definition_index = first_object_from_collection(equipment->item_vehicle_collection.index);
 
@@ -129,7 +129,7 @@ void c_netgame_equipment_object::update(scenario_netgame_equipment const *equipm
 	}
 }
 
-void c_netgame_equipment_object::create(scenario_netgame_equipment const *equipment)
+inline void c_netgame_equipment_object::create(scenario_netgame_equipment const *equipment)
 {
 	long definition_index = first_object_from_collection(equipment->item_vehicle_collection.index);
 

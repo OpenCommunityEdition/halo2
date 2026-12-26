@@ -633,6 +633,7 @@ static char const *parse_register(char const *s, bool allow_register_ptrs, e_par
 {
 	bool has_mapping = false;
 	long token = NONE;
+	bool valid = false;
 
 	match_assert(THIS_FILE, 773, s);
 	match_assert(THIS_FILE, 774, register_index);
@@ -666,10 +667,14 @@ static char const *parse_register(char const *s, bool allow_register_ptrs, e_par
 		if (has_mapping)
 		{
 			s = parse_expected_char(s, ')');
-			if (!s)
+			if (s)
 			{
-				return NULL;
+				valid = true;
 			}
+		}
+		else
+		{
+			valid = true;
 		}
 	}
 	else if (parse_test_char(&s, '$', true))
@@ -687,23 +692,21 @@ static char const *parse_register(char const *s, bool allow_register_ptrs, e_par
 				if (!has_mapping)
 				{
 					*register_index = (e_parse_register)(_parse_register_user_defined0 + register_ptr_index);
+					valid = true;
 				}
 				else
 				{
 					parse_error("register-ptrs cannot be used with input mappings", s);
-					return NULL;
 				}
 			}
 			else
 			{
 				parse_error("register-ptrs cannot be used for output registers", s);
-				return NULL;
 			}
 		}
 		else
 		{
 			parse_error("undeclared register-ptr", s);
-			return NULL;
 		}
 	}
 	else
@@ -712,6 +715,10 @@ static char const *parse_register(char const *s, bool allow_register_ptrs, e_par
 
 		csnzprintf(buffer, sizeof(buffer), "expected register name, got \"%s\"", s);
 		parse_error(buffer, s);
+	}
+
+	if (!valid)
+	{
 		return NULL;
 	}
 

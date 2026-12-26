@@ -118,7 +118,7 @@ void jittered_vector_in_cone(real_vector3d const *vector, real angle, real_vecto
 	real_vector3d local_vector;
 
 	pitch = _real_random(get_random_seed_address(), "lightmap-jittered-pitch", THIS_FILE, 375);
-	yaw = _real_random_range(get_random_seed_address(), "lightmap-jittered-yaw", THIS_FILE, 377, -_pi, _pi);
+	yaw = (_real_random_range(get_random_seed_address(), "lightmap-jittered-yaw", THIS_FILE, 377, -_pi, _pi));
 
 	compute_basis_from_normal(vector, &basis);
 	angles.pitch = 0.5f * _pi - square_root(pitch) * angle;
@@ -676,18 +676,26 @@ void build_light_transport_managers()
 	}
 
 	global_lightmap_control.light_transport_managers.push_back(manager);
-	global_lightmap_control.lights.free_memory();
+	global_lightmap_control.lights.clear();
 
 	manager_count = global_lightmap_control.light_transport_managers.size();
 
 	for (long index = 0; index < manager_count; index++)
 	{
+		real power = 0.0f;
+		long light_count = global_lightmap_control.light_transport_managers[index]->m_lights.size();
+
+		for (long light_index = 0; light_index < light_count; light_index++)
+		{
+			c_lightmap_light *light = global_lightmap_control.light_transport_managers[index]->m_lights[light_index];
+
+			power += light->m_power;
+		}
+
 		real fraction = 1.0f - (real)index / MAX(manager_count - 1, 1);
 
 		manager = global_lightmap_control.light_transport_managers[index];
-		manager->m_radiance_estimate_photon_count = global_lightmap_control.radiance_estimate_photon_count;
-		manager->m_radiance_estimate_minimum_photon_count = global_lightmap_control.radiance_estimate_minimum_photon_count;
-		manager->m_search_distance = (fraction * (global_lightmap_control.search_distance_upper_bound - global_lightmap_control.search_distance_lower_bound) + global_lightmap_control.search_distance_lower_bound) * search_distance_scale;
+		manager->set_radiance_estimate((fraction * (global_lightmap_control.search_distance_upper_bound - global_lightmap_control.search_distance_lower_bound) + global_lightmap_control.search_distance_lower_bound) * search_distance_scale, global_lightmap_control.radiance_estimate_minimum_photon_count, global_lightmap_control.radiance_estimate_photon_count);
 		global_lightmap_control.light_transport_managers[index]->assign_photon_counts(global_lightmap_control.photon_count / manager_count);
 	}
 

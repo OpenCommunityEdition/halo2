@@ -33,7 +33,7 @@ protected:
 
 private:
 	CMenu m_menu;
-	CArray<long, long> m_item_data;
+	CArray<long> m_item_data;
 	CArray<CMenu*, CMenu* const&> m_submenus;
 };
 

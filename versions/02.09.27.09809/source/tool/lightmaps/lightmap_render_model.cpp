@@ -123,11 +123,13 @@ static bool import_render_model(long render_model_index, long level_of_detail, c
 		long section_index = get_first_permutation(regions, region_index)->section_indices[level_of_detail];
 		render_model_section *section;
 		render_model_section_data const *section_data;
+		unsigned long mask = FLAG(section_index & (LONG_BITS - 1));
+		unsigned long word = lit_section_bit_vector[section_index >> LONG_BITS_BITS];
 
-		if (!BIT_VECTOR_TEST_FLAG(lit_section_bit_vector, section_index))
+		if (!(word & mask))
 		{
 			found_new_section = true;
-			BIT_VECTOR_SET_FLAG(lit_section_bit_vector, section_index, true);
+			lit_section_bit_vector[section_index >> LONG_BITS_BITS] |= mask;
 		}
 
 		section = get_section(render_model_index, section_index);

@@ -1676,6 +1676,9 @@ long c_windows_font_exporter::export_glyphs(long character_count, unsigned long 
 				{
 					if (outline_size > 0 && GetGlyphOutlineW(m_context, character_code, GGO_GRAY8_BITMAP, &metrics, sizeof(pixels), pixels, &matrix) > 0)
 					{
+						char text_directory_name[k_maximum_filename_length];
+						s_file_reference text_file;
+						c_static_string<256> text_name;
 						unsigned long row_size = (metrics.gmBlackBoxX + 3) & ~3;
 						ABC widths;
 
@@ -1687,14 +1690,12 @@ long c_windows_font_exporter::export_glyphs(long character_count, unsigned long 
 							widths.abcC = 0;
 						}
 
-						char text_directory_name[k_maximum_filename_length];
-						c_static_string<256> text_name;
-						s_file_reference text_file;
 						unsigned long error_code;
 
 						file_reference_get_name(&m_directory, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), text_directory_name);
 						text_name.print("%s\\%.4x.txt", text_directory_name, character_code);
 						file_reference_create_from_path(&text_file, text_name.get_string(), false);
+
 						if (file_exists(&text_file) && file_read_only(&text_file))
 						{
 							error(_error_silent, "### WARNING skipping glyph text for #%d", character_code);
@@ -1709,8 +1710,8 @@ long c_windows_font_exporter::export_glyphs(long character_count, unsigned long 
 							error(_error_silent, "### ERROR failed to create glyph text file for #%d", character_code);
 						}
 
-						char bitmap_directory_name[k_maximum_filename_length];
 						c_static_string<256> bitmap_name;
+						char bitmap_directory_name[k_maximum_filename_length];
 						s_file_reference bitmap_file;
 
 						file_reference_get_name(&m_directory, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), bitmap_directory_name);
@@ -1723,7 +1724,7 @@ long c_windows_font_exporter::export_glyphs(long character_count, unsigned long 
 						else
 						{
 							bitmap_data *bitmap = bitmap_2d_new((short)metrics.gmBlackBoxX, (short)metrics.gmBlackBoxY, 0, _bitmap_format_a8r8g8b8, 0);
-							
+
 							bitmap_fill(bitmap, 0x00ff0000);
 							for (unsigned long y = 0; y < metrics.gmBlackBoxY; y++)
 							{
@@ -1736,8 +1737,7 @@ long c_windows_font_exporter::export_glyphs(long character_count, unsigned long 
 
 									*pixel = (PIN(alpha, 0, 255) << 24) | 0x00ffffff;
 								}
-
-															}
+							}
 
 							file_create(&bitmap_file);
 							tiff_export(&bitmap_file, bitmap);
@@ -1750,7 +1750,6 @@ long c_windows_font_exporter::export_glyphs(long character_count, unsigned long 
 				}
 			}
 		}
-
 	}
 
 	return exported_count;

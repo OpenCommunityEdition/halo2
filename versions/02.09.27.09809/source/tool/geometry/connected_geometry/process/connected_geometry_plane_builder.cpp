@@ -2221,8 +2221,8 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 						triangle_index_index,
 						plane->triangle_indices.element(triangle_index_index),
 						correct_triangle_bitvector.bit_vector_test_flag(triangle_index_index) ? "on" : "off",
-						changed_errors.element(triangle_index_index),
 						unchanged_errors.element(triangle_index_index),
+						changed_errors.element(triangle_index_index),
 						changed ? "changed" : "unchanged");
 				}
 
@@ -2364,7 +2364,8 @@ bool connected_plane_builder::split_plane(long plane_index, bool unused, bool ke
 
 						for (long triangle_designator_index = 0; triangle_designator_index < vertex->associated_triangle_designators.count; triangle_designator_index++)
 						{
-							long triangle_index = VERTEX_TRIANGLE_DESIGNATOR_INDEX(vertex->associated_triangle_designators.element(triangle_designator_index));
+							long triangle_designator = vertex->associated_triangle_designators.element(triangle_designator_index);
+							long triangle_index = VERTEX_TRIANGLE_DESIGNATOR_INDEX(triangle_designator);
 							connected_triangle const *triangle = geometry->triangles.get_element(triangle_index);
 
 							long triangle_plane_index = TRIANGLE_PLANE_DESIGNATOR_INDEX(triangle->plane_designator);

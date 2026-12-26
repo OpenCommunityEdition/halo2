@@ -82,7 +82,7 @@ struct s_add_part_data
 	std::map<long, std::vector<long, c_lightmap_allocator<long> > > edge_indices;
 
 	/* the intermediate vertex of each raw vertex */
-	c_lightmap_vector<long> vertex_indices;
+	std::vector<long, c_lightmap_allocator<long> > vertex_indices;
 
 	bool transparent;
 	bool opaque;
@@ -498,8 +498,8 @@ void c_lightmap_intermediate_geometry::resolve_non_manifold_edges()
 			m_triangles[triangle_index].replace_edge_index(edge_index, new_edge_index);
 			m_triangles[paired_triangle_index].replace_edge_index(edge_index, new_edge_index);
 			m_edges.push_back(new_edge);
-			edge = &m_edges[edge_index];
 			edge_count++;
+			edge = &m_edges[edge_index];
 		}
 
 		/* two triangles that both go the same way along the edge cannot be on its two sides */
@@ -519,8 +519,8 @@ void c_lightmap_intermediate_geometry::resolve_non_manifold_edges()
 				new_edge.add_triangle_index(triangle_index);
 				m_triangles[triangle_index].replace_edge_index(edge_index, new_edge_index);
 				m_edges.push_back(new_edge);
-				edge = &m_edges[edge_index];
 				edge_count++;
+				edge = &m_edges[edge_index];
 			}
 		}
 
@@ -563,7 +563,7 @@ void c_lightmap_intermediate_geometry::find_shared_edges()
 	if (m_maximum_section_index != NONE)
 	{
 		long edge_count = m_edges.size();
-		c_lightmap_vector<long> sorted_edge_indices(edge_count);
+		std::vector<long, c_lightmap_allocator<long> > sorted_edge_indices(edge_count);
 
 		for (long unsorted_index = 0; unsorted_index < edge_count; unsorted_index++)
 		{
@@ -579,7 +579,9 @@ void c_lightmap_intermediate_geometry::find_shared_edges()
 			long material_index = m_mesh_triangles[edge->m_triangle_indices[0]].m_material_index;
 
 			lightmap_progress_update(index, edge_count);
-			if (edge->m_shared_edge_index == NONE && edge->m_triangle_indices[1] == NONE)
+			long shared_edge_index = edge->m_shared_edge_index;
+
+			if (shared_edge_index == NONE && edge->m_triangle_indices[1] == NONE)
 			{
 				long side = get_filled_triangle_side(edge_index, edge->m_triangle_indices[0]);
 
@@ -599,10 +601,12 @@ void c_lightmap_intermediate_geometry::find_shared_edges()
 						long other_side = get_filled_triangle_side(other_edge_index, other_edge->m_triangle_indices[0]);
 						bool shared = false;
 
-						if (points_match(&m_vertices[edge->m_vertex_indices[0]].m_position, &m_vertices[other_edge->m_vertex_indices[0]].m_position)
+						bool match = points_match(&m_vertices[edge->m_vertex_indices[0]].m_position, &m_vertices[other_edge->m_vertex_indices[0]].m_position)
 							&& points_match(&m_vertices[edge->m_vertex_indices[1]].m_position, &m_vertices[other_edge->m_vertex_indices[1]].m_position)
 							&& normals_match(&m_vertices[edge->m_vertex_indices[0]].m_normal, &m_vertices[other_edge->m_vertex_indices[0]].m_normal)
-							&& normals_match(&m_vertices[edge->m_vertex_indices[1]].m_normal, &m_vertices[other_edge->m_vertex_indices[1]].m_normal)
+							&& normals_match(&m_vertices[edge->m_vertex_indices[1]].m_normal, &m_vertices[other_edge->m_vertex_indices[1]].m_normal);
+
+						if (match
 							&& texcoords_match(&m_vertices[edge->m_vertex_indices[0]].m_texcoord, &m_vertices[other_edge->m_vertex_indices[0]].m_texcoord)
 							&& texcoords_match(&m_vertices[edge->m_vertex_indices[1]].m_texcoord, &m_vertices[other_edge->m_vertex_indices[1]].m_texcoord)
 							&& side != other_side)
@@ -891,10 +895,14 @@ void c_lightmap_intermediate_geometry::compute_indirect_illumination_entries(c_l
 			&& mesh_triangle->test_flag(c_lightmap_mesh_triangle::_opaque_bit)
 			&& !mesh_triangle->test_flag(c_lightmap_mesh_triangle::_culled_bit))
 		{
-			real length0 = distance3d(&m_vertices[mesh_triangle->m_vertex_indices[0]].m_position, &m_vertices[mesh_triangle->m_vertex_indices[1]].m_position);
-			real length1 = distance3d(&m_vertices[mesh_triangle->m_vertex_indices[2]].m_position, &m_vertices[mesh_triangle->m_vertex_indices[0]].m_position);
-			real average_length = (length0 + length1) * 0.5f;
-			real side_length = MIN(get_triangle_lightmap_resolution_scale(triangle_index) * 0.25f, 2.0f) * average_length + 0.5f;
+			real_vector3d side0;
+			real_vector3d side1;
+
+			vector_from_points3d(&m_vertices[mesh_triangle->m_vertex_indices[0]].m_position, &m_vertices[mesh_triangle->m_vertex_indices[1]].m_position, &side0);
+			vector_from_points3d(&m_vertices[mesh_triangle->m_vertex_indices[2]].m_position, &m_vertices[mesh_triangle->m_vertex_indices[0]].m_position, &side1);
+
+			real average_length = (magnitude3d(&side0) + magnitude3d(&side1)) * 0.5f;
+			real side_length = MIN(2.0f, get_triangle_lightmap_resolution_scale(triangle_index) * 0.25f) * average_length + 0.5f;
 			long side_count = MAX((long)floor(side_length), 2);
 			real step = 1.0f / ((side_count - 1) + side_count * 2.0f * INDIRECT_ILLUMINATION_ENTRY_OFFSET);
 
@@ -909,9 +917,9 @@ void c_lightmap_intermediate_geometry::compute_indirect_illumination_entries(c_l
 				for (long u_index = 0; u_index < side_count - v_index; u_index++)
 				{
 					real u = u_index * step + INDIRECT_ILLUMINATION_ENTRY_OFFSET;
-					c_lightmap_mesh_vertex const *vertex0 = &m_vertices[mesh_triangle->m_vertex_indices[0]];
-					c_lightmap_mesh_vertex const *vertex1 = &m_vertices[mesh_triangle->m_vertex_indices[1]];
 					c_lightmap_mesh_vertex const *vertex2 = &m_vertices[mesh_triangle->m_vertex_indices[2]];
+					c_lightmap_mesh_vertex const *vertex1 = &m_vertices[mesh_triangle->m_vertex_indices[1]];
+					c_lightmap_mesh_vertex const *vertex0 = &m_vertices[mesh_triangle->m_vertex_indices[0]];
 					s_indirect_illumination_entry entry;
 					real_point3d position;
 					real_vector3d normal;
@@ -950,12 +958,9 @@ void c_lightmap_intermediate_geometry::compute_indirect_illumination_entries(c_l
 void c_lightmap_intermediate_geometry::get_indirect_illumination(c_indirect_illumination_entries const *entries, long triangle_index, real u, real v, long unused, real_rgb_radiance *radiance) const
 {
 	c_lightmap_intermediate_triangle const *triangle = &m_triangles[triangle_index];
+	c_lightmap_mesh_triangle const *mesh_triangle = &m_mesh_triangles[triangle_index];
 
-	if (m_mesh_triangles[triangle_index].test_flag(c_lightmap_mesh_triangle::_culled_bit))
-	{
-		radiance->red = radiance->green = radiance->blue = 0.0f;
-	}
-	else
+	if (!mesh_triangle->test_flag(c_lightmap_mesh_triangle::_culled_bit))
 	{
 		long side_count = triangle->m_indirect_illumination_side_count;
 		long step_count = side_count - 1;
@@ -987,16 +992,20 @@ void c_lightmap_intermediate_geometry::get_indirect_illumination(c_indirect_illu
 		if (u_index + v_index + 2 < side_count && u_fraction + v_fraction >= 1.0f)
 		{
 			long bl_sample_offset = u_index + INDIRECT_ILLUMINATION_ROW_OFFSET(side_count, v_index + 1);
-			long br_sample_offset = bl_sample_offset + 1;
+			long br_sample_offset = u_index + INDIRECT_ILLUMINATION_ROW_OFFSET(side_count, v_index + 1) + 1;
 			long tr_sample_offset = INDIRECT_ILLUMINATION_ROW_OFFSET(side_count, v_index) + u_index + 1;
 
 			match_assert(THIS_FILE, 1216, br_sample_offset<triangle->m_indirect_illumination_entry_count);
 			match_assert(THIS_FILE, 1217, bl_sample_offset<triangle->m_indirect_illumination_entry_count);
 			match_assert(THIS_FILE, 1218, tr_sample_offset<triangle->m_indirect_illumination_entry_count);
+			tr_sample_offset += triangle->m_first_indirect_illumination_entry_index;
+			s_indirect_illumination_entry const *bl_entry = &(*entries)[triangle->m_first_indirect_illumination_entry_index + bl_sample_offset];
+			s_indirect_illumination_entry const *br_entry = &(*entries)[triangle->m_first_indirect_illumination_entry_index + br_sample_offset];
+
 			shade_vector3d(
-				(real_vector3d const *)&(*entries)[triangle->m_first_indirect_illumination_entry_index + br_sample_offset].radiance,
-				(real_vector3d const *)&(*entries)[triangle->m_first_indirect_illumination_entry_index + bl_sample_offset].radiance,
-				(real_vector3d const *)&(*entries)[triangle->m_first_indirect_illumination_entry_index + tr_sample_offset].radiance,
+				(real_vector3d const *)&br_entry->radiance,
+				(real_vector3d const *)&bl_entry->radiance,
+				(real_vector3d const *)&(*entries)[tr_sample_offset].radiance,
 				1.0f - u_fraction,
 				1.0f - v_fraction,
 				(real_vector3d *)radiance);
@@ -1005,19 +1014,27 @@ void c_lightmap_intermediate_geometry::get_indirect_illumination(c_indirect_illu
 		{
 			long tl_sample_offset = u_index + INDIRECT_ILLUMINATION_ROW_OFFSET(side_count, v_index);
 			long bl_sample_offset = u_index + INDIRECT_ILLUMINATION_ROW_OFFSET(side_count, v_index + 1);
-			long tr_sample_offset = tl_sample_offset + 1;
+			long tr_sample_offset = u_index + INDIRECT_ILLUMINATION_ROW_OFFSET(side_count, v_index) + 1;
 
 			match_assert(THIS_FILE, 1236, tl_sample_offset<triangle->m_indirect_illumination_entry_count);
 			match_assert(THIS_FILE, 1237, bl_sample_offset<triangle->m_indirect_illumination_entry_count);
 			match_assert(THIS_FILE, 1238, tr_sample_offset<triangle->m_indirect_illumination_entry_count);
+			long bl_entry_index = triangle->m_first_indirect_illumination_entry_index + bl_sample_offset;
+			s_indirect_illumination_entry const *tr_entry = &(*entries)[triangle->m_first_indirect_illumination_entry_index + tr_sample_offset];
+			s_indirect_illumination_entry const *tl_entry = &(*entries)[triangle->m_first_indirect_illumination_entry_index + tl_sample_offset];
+
 			shade_vector3d(
-				(real_vector3d const *)&(*entries)[triangle->m_first_indirect_illumination_entry_index + tl_sample_offset].radiance,
-				(real_vector3d const *)&(*entries)[triangle->m_first_indirect_illumination_entry_index + tr_sample_offset].radiance,
-				(real_vector3d const *)&(*entries)[triangle->m_first_indirect_illumination_entry_index + bl_sample_offset].radiance,
+				(real_vector3d const *)&tl_entry->radiance,
+				(real_vector3d const *)&tr_entry->radiance,
+				(real_vector3d const *)&(*entries)[bl_entry_index].radiance,
 				u_fraction,
 				v_fraction,
 				(real_vector3d *)radiance);
 		}
+	}
+	else
+	{
+		radiance->red = radiance->green = radiance->blue = 0.0f;
 	}
 
 	radiance->red = MAX(radiance->red, 0.0f);
@@ -1157,9 +1174,9 @@ void c_lightmap_intermediate_geometry::add_sky_surfaces()
 	data.transparent = false;
 	data.opaque = false;
 	data.alpha_tested = false;
-	data.unlit = false;
-	data.culled = false;
 	data.dislikes_photons = false;
+	data.culled = false;
+	data.unlit = false;
 	data.ignored_by_lightmapper = false;
 
 	for (long surface_index = 0; surface_index < surface_count; surface_index++)
@@ -1167,7 +1184,9 @@ void c_lightmap_intermediate_geometry::add_sky_surfaces()
 		collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, collision_surface const);
 		structure_collision_material const *material = surface->material_index == NONE ? NULL : TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->collision_materials, surface->material_index, structure_collision_material const);
 
-		BIT_VECTOR_SET_FLAG(sky_surface_bit_vector, surface_index, !material || material->shader.index == NONE && material->old_shader.index == NONE);
+		bool sky = !material || material->shader.index == NONE && material->old_shader.index == NONE;
+
+		BIT_VECTOR_SET_FLAG(sky_surface_bit_vector, surface_index, sky);
 	}
 
 	while (true)
@@ -1188,7 +1207,7 @@ void c_lightmap_intermediate_geometry::add_sky_surfaces()
 			break;
 		}
 
-		c_lightmap_vector<long> region_surface_indices;
+		std::vector<long, c_lightmap_allocator<long> > region_surface_indices;
 		std::stack<long> surfaces_to_visit;
 		long sky_index = NONE;
 		bool checkerboard = true;

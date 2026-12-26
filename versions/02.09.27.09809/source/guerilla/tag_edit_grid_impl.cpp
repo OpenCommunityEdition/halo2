@@ -1598,19 +1598,21 @@ private:
 		{
 			tag_select_dialog dialog;
 			long tag_count = get_valid_tag_count();
+			long selected_tag_count = 0;
 
 			for (long column = 0; column < tag_count; ++column)
 			{
 				dialog.m_tags.push_back(get_valid_tag_index(column));
+				++selected_tag_count;
 			}
 
-			if (tag_count >= 1 && (tag_count == 1 || dialog.DoModal() == IDOK))
+			if (selected_tag_count >= 1 && (selected_tag_count == 1 || dialog.DoModal() == IDOK))
 			{
-				long selected_tag_count = dialog.m_tags.size();
+				long placed_tag_count = dialog.m_tags.size();
 
-				for (long selected_tag = 0; selected_tag < selected_tag_count; ++selected_tag)
+				for (long placed_tag = 0; placed_tag < placed_tag_count; ++placed_tag)
 				{
-					long tag_index = dialog.m_tags.at(selected_tag);
+					long tag_index = dialog.m_tags.at(placed_tag);
 
 					remote_tag_placement(tag_get_group_tag(tag_index), tag_get_name(tag_index));
 				}

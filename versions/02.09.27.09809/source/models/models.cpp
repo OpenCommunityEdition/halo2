@@ -2,7 +2,9 @@
 
 #include "cseries/cseries.h"
 #include "animations/animation_definitions.h"
+#ifndef TAG_BUILD
 #include "cache/cache_files.h"
+#endif
 #include "cseries/cseries_errors.h"
 #include "cseries/profile.h"
 #include "effects/effects.h"

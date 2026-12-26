@@ -2055,9 +2055,11 @@ static void merge_groups_of_cell(
 		c_decorator_permutation_definition const &permutation = decorator_set->get_class(group.class_index).get_permutation(group.permutation_index);
 		long shader_index = permutation.get_shader_index();
 		long class_index = group.class_index;
+
+		long other_index = collection.m_decorator_group_count - 1;
 		long fade_distance = permutation.get_fade_distance();
 
-		for (long other_index = collection.m_decorator_group_count - 1; other_index > group_index; other_index--)
+		for (; other_index > group_index; other_index--)
 		{
 			s_decorator_group const &other_group = placement_definition.get_decorator_group(collection.m_first_group_index + other_index);
 			long other_set_index = other_group.decorator_set_index;

@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "ai/actors.h"
 #include "ai/ai_debug.h"
 #include "ai/ai_hint_definitions.h"
 #include "ai/sector.h"
@@ -45,6 +46,7 @@
 #define ENVIRONMENT_OBJECT_IS_MACHINE(scenario, index) ((index) >= (scenario)->scenery.count && (index) < (scenario)->machines.count + (scenario)->scenery.count)
 #define ENVIRONMENT_OBJECT_IS_OBJECT(scenario, index) (ENVIRONMENT_OBJECT_IS_SCENERY(scenario, index) || ENVIRONMENT_OBJECT_IS_MACHINE(scenario, index))
 #define ENVIRONMENT_OBJECT_IS_POOP(scenario, index) (!ENVIRONMENT_OBJECT_IS_OBJECT(scenario, index))
+#define ENVIRONMENT_OBJECT_TYPE(scenario, index) (ENVIRONMENT_OBJECT_IS_SCENERY(scenario, index) ? _object_type_scenery : ENVIRONMENT_OBJECT_IS_MACHINE(scenario, index) ? _object_type_machine : (e_object_type)NONE)
 
 /* ---------- prototypes */
 
@@ -859,9 +861,12 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 	long incident_link_sector2_index;
 	short incident_link_count_sector1;
 	short incident_link_count_sector2;
-	real_vector3d normal1;
-	real_vector3d normal2;
-	real_vector3d vector;
+	sector_constructor *sector1;
+	sector_constructor *sector2;
+	real_vector3d sector1_normal;
+	real_vector3d sector2_normal;
+	real_vector3d const *normal1 = &sector1_normal;
+	real_vector3d const *normal2 = &sector2_normal;
 	bool result;
 
 	if (g_debug_intersection_sector1_index != NONE && g_debug_intersection_sector2_index != NONE &&
@@ -870,17 +875,15 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 		debug_break();
 	}
 
-	sector_constructor *sector1 = sector_constructor_get(sector1_index);
-	sector_constructor *sector2 = sector_constructor_get(sector2_index);
-
-	normal1 = sector1->normal;
-	normal2 = sector2->normal;
-
+	sector1 = sector_constructor_get(sector1_index);
+	sector2 = sector_constructor_get(sector2_index);
+	sector1_normal = sector1->normal;
+	sector2_normal = sector2->normal;
 	result = intersect_sectors(
 		sector1_index,
 		sector2_index,
-		&normal1,
-		&normal2,
+		normal1,
+		normal2,
 		&intersection_point1,
 		&intersection_point2,
 		&sector1_bounds_point1,
@@ -894,30 +897,29 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 
 	if (!result)
 	{
-		return result;
+		return false;
 	}
 
-	if (result && incident_link_sector2_index == NONE)
+	if (incident_link_sector2_index == NONE)
 	{
-		sector_constructor *sector2 = sector_constructor_get(sector2_index);
-		if (TEST_BIT(sector2->flags, _sector_source_environment))
+		if (TEST_BIT(sector_constructor_get(sector2_index)->flags, _sector_source_environment))
 		{
 			real_vector3d cross;
+			real_vector3d vector;
 			real_plane3d cutting_plane;
 			long new_link_index;
 
 			vector_from_points3d(&intersection_point1, &intersection_point2, &vector);
-			cross_product3d(&normal2, &vector, &cross);
+			cross_product3d(normal2, &vector, &cross);
 			normalize3d(&cross);
-			if (dot_product3d(&cross, &normal1) < 0.0f)
+			if (dot_product3d(&cross, normal1) < 0.0f)
 			{
 				scale_vector3d(&cross, -1.0f, &cross);
 			}
 
-			cutting_plane.n = cross;
-			cutting_plane.d = dot_product3d(&cutting_plane.n, (real_vector3d *)&intersection_point1);
+			plane3d_from_point_and_normal(&cutting_plane, &intersection_point1, &cross);
 
-			result = split_sector2(sector2_index, &normal2, &cutting_plane, &new_link_index, sector2_bounds_point1, sector2_bounds_point2, &intersection_point1, &intersection_point2);
+			result = split_sector2(sector2_index, normal2, &cutting_plane, &new_link_index, sector2_bounds_point1, sector2_bounds_point2, &intersection_point1, &intersection_point2);
 			if (result)
 			{
 				result = mark_intersection_link(new_link_index, sector2_index, sector1_index, object_index, 1.0f, make_hints, crouchable);
@@ -933,6 +935,7 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 			long link_index;
 			link_constructor *link;
 			real_vector3d cross;
+			real_vector3d vector;
 			real cross_size;
 			real direction;
 			bool reversed;
@@ -952,15 +955,13 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 			SET_FLAG(link->flags, _sector_link_both_sectors_walkable, true);
 			SET_FLAG(link->flags, _sector_link_magic_hanging_link, true);
 
-			vector.i = intersection_point2.x - intersection_point1.x;
-			vector.j = intersection_point2.y - intersection_point1.y;
-			vector.k = intersection_point2.z - intersection_point1.z;
+			vector_from_points3d(&intersection_point1, &intersection_point2, &vector);
 			normalize3d(&vector);
-			cross_product3d(&normal1, &vector, &cross);
+			cross_product3d(normal1, &vector, &cross);
 			cross_size = normalize3d(&cross);
 			match_assert(THIS_FILE, 967, cross_size > 1.0e-4);
 
-			direction = dot_product3d(&cross, &normal2);
+			direction = dot_product3d(&cross, normal2);
 			if (fabs(direction) < 0.0001)
 			{
 				real_point3d centroid1;
@@ -1003,17 +1004,17 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 	else
 	{
 		real best_dot = -1.0f;
-		long next_link_index;
+		long next_link_index = incident_link_sector2_index;
 		short link_count;
 
 		match_assert(THIS_FILE, 1032, incident_link_count_sector2 > 0);
 
-		next_link_index = incident_link_sector2_index;
 		for (link_count = 0; link_count < incident_link_count_sector2; link_count++)
 		{
 			long this_link_index = next_link_index;
 			link_constructor *link = link_constructor_get(this_link_index);
 			bool link_reversed = link->sectors[1] == sector2_index;
+			real_vector3d vector;
 			real_vector3d cross;
 			real direction;
 			bool reversed;
@@ -1022,35 +1023,36 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 			match_assert(THIS_FILE, 1045, (link_count==0) || (this_link_index != incident_link_sector2_index));
 
 			vector_from_points3d(&vertex_constructor_get(link->index)->point, &vertex_constructor_get(link->index2)->point, &vector);
-			cross_product3d(&normal2, &vector, &cross);
+			cross_product3d(normal2, &vector, &cross);
 			normalize3d(&cross);
 
 			if (incident_link_sector1_index != NONE)
 			{
 				link_constructor *incident_link;
+				real_vector3d incident_vector;
 				real_vector3d inward1;
 				real_vector3d inward2;
 				real dot;
 
 				if (link_reversed)
 				{
-					cross_product3d(&vector, &normal2, &inward2);
+					cross_product3d(&vector, normal2, &inward2);
 				}
 				else
 				{
-					cross_product3d(&normal2, &vector, &inward2);
+					cross_product3d(normal2, &vector, &inward2);
 				}
 				normalize3d(&inward2);
 
 				incident_link = link_constructor_get(incident_link_sector1_index);
-				vector_from_points3d(&vertex_constructor_get(incident_link->index)->point, &vertex_constructor_get(incident_link->index2)->point, &vector);
+				vector_from_points3d(&vertex_constructor_get(incident_link->index)->point, &vertex_constructor_get(incident_link->index2)->point, &incident_vector);
 				if (incident_link->sectors[1] == sector1_index)
 				{
-					cross_product3d(&vector, &normal1, &inward1);
+					cross_product3d(&incident_vector, normal1, &inward1);
 				}
 				else
 				{
-					cross_product3d(&normal1, &vector, &inward1);
+					cross_product3d(normal1, &incident_vector, &inward1);
 				}
 				normalize3d(&inward1);
 
@@ -1065,7 +1067,7 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 				best_dot = 1.0f;
 			}
 
-			direction = dot_product3d(&cross, &normal1);
+			direction = dot_product3d(&cross, normal1);
 			if (fabs(direction) < 0.0001 || incident_link_sector1_index != NONE)
 			{
 				reversed = link->sectors[1] == sector2_index;
@@ -1082,7 +1084,7 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 			}
 		}
 
-		result = break_intersection_links(sector2_index, object_index, best_dot, &normal2, incident_link_sector2_index, incident_link_count_sector2, &intersection_point1, &intersection_point2, sector2_bounds_point1, sector2_bounds_point2, sector1_index, incident_link_sector1_index != NONE, make_hints, crouchable);
+		result = break_intersection_links(sector2_index, object_index, best_dot, normal2, incident_link_sector2_index, incident_link_count_sector2, &intersection_point1, &intersection_point2, sector2_bounds_point1, sector2_bounds_point2, sector1_index, incident_link_sector1_index != NONE, make_hints, crouchable);
 	}
 
 	return result;
@@ -1887,6 +1889,13 @@ static bool environment_object_get_bounding_sphere(scenario *scenario, short ind
 	return success;
 }
 
+static inline bool environment_object_index_is_machine(scenario *scenario, short index)
+{
+	long scenery_count = scenario->scenery.count;
+
+	return index >= scenery_count && index < scenario->machines.count + scenery_count;
+}
+
 /* Stores in the scenario, or for instanced geometry in the pathfinding data, which reference belongs to an environment object. */
 static void environment_object_set_pathfinding_ref_index(scenario *scenario, short index, pathfinding_data *pf_data, short object_ref_index)
 {
@@ -1897,39 +1906,7 @@ static void environment_object_set_pathfinding_ref_index(scenario *scenario, sho
 		match_assert(THIS_FILE, 2156, (placement_index >= 0) && (placement_index < pf_data->instanced_geometry_refs.count));
 		TAG_BLOCK_GET_ELEMENT(&pf_data->instanced_geometry_refs, placement_index, instanced_geometry_reference)->environment_object_index = object_ref_index;
 	}
-	else if (ENVIRONMENT_OBJECT_IS_MACHINE(scenario, index))
-	{
-		s_scenario_machine *machine = TAG_BLOCK_GET_ELEMENT(&scenario->machines, placement_index, s_scenario_machine);
-
-		if (machine->machine.pathfinding_object_indices.count <= global_structure_bsp_index)
-		{
-			if (object_ref_index == NONE)
-			{
-				return;
-			}
-
-			short bsp_index = (short)machine->machine.pathfinding_object_indices.count;
-
-			if (!tag_block_resize(&machine->machine.pathfinding_object_indices, global_structure_bsp_index + 1))
-			{
-				return;
-			}
-
-			for (; bsp_index < machine->machine.pathfinding_object_indices.count; bsp_index++)
-			{
-				pathfinding_object_index_list *element = TAG_BLOCK_GET_ELEMENT(&machine->machine.pathfinding_object_indices, bsp_index, pathfinding_object_index_list);
-
-				element->bsp_index = NONE;
-				element->pathfinding_object_index = NONE;
-			}
-		}
-
-		pathfinding_object_index_list *element = TAG_BLOCK_GET_ELEMENT(&machine->machine.pathfinding_object_indices, global_structure_bsp_index, pathfinding_object_index_list);
-
-		element->bsp_index = global_structure_bsp_index;
-		element->pathfinding_object_index = object_ref_index;
-	}
-	else if (ENVIRONMENT_OBJECT_IS_SCENERY(scenario, index))
+	else if (ENVIRONMENT_OBJECT_TYPE(scenario, index) == _object_type_scenery)
 	{
 		s_scenario_scenery *scenery = TAG_BLOCK_GET_ELEMENT(&scenario->scenery, placement_index, s_scenario_scenery);
 
@@ -1957,6 +1934,38 @@ static void environment_object_set_pathfinding_ref_index(scenario *scenario, sho
 		}
 
 		pathfinding_object_index_list *element = TAG_BLOCK_GET_ELEMENT(&scenery->scenery.pathfinding_object_indices, global_structure_bsp_index, pathfinding_object_index_list);
+
+		element->bsp_index = global_structure_bsp_index;
+		element->pathfinding_object_index = object_ref_index;
+	}
+	else if (environment_object_index_is_machine(scenario, index))
+	{
+		s_scenario_machine *machine = TAG_BLOCK_GET_ELEMENT(&scenario->machines, placement_index, s_scenario_machine);
+
+		if (machine->machine.pathfinding_object_indices.count <= global_structure_bsp_index)
+		{
+			if (object_ref_index == NONE)
+			{
+				return;
+			}
+
+			short bsp_index = (short)machine->machine.pathfinding_object_indices.count;
+
+			if (!tag_block_resize(&machine->machine.pathfinding_object_indices, global_structure_bsp_index + 1))
+			{
+				return;
+			}
+
+			for (; bsp_index < machine->machine.pathfinding_object_indices.count; bsp_index++)
+			{
+				pathfinding_object_index_list *element = TAG_BLOCK_GET_ELEMENT(&machine->machine.pathfinding_object_indices, bsp_index, pathfinding_object_index_list);
+
+				element->bsp_index = NONE;
+				element->pathfinding_object_index = NONE;
+			}
+		}
+
+		pathfinding_object_index_list *element = TAG_BLOCK_GET_ELEMENT(&machine->machine.pathfinding_object_indices, global_structure_bsp_index, pathfinding_object_index_list);
 
 		element->bsp_index = global_structure_bsp_index;
 		element->pathfinding_object_index = object_ref_index;

@@ -4,7 +4,6 @@
 
 #include "cseries/cseries.h"
 #include "bitmaps/bitmap_group.h"
-#include "camera/observer.h"
 #include "cseries/cseries_windows.h"
 #include "decorators/decorator_brushes.h"
 #include "decorators/decorator_projected_decals.h"
@@ -123,6 +122,8 @@ private:
 
 static unsigned long g_last_single_time;
 static c_decorator_brush g_decorator_brush;
+
+#include "camera/observer.h"
 
 /* ---------- public code */
 
@@ -321,10 +322,12 @@ byte c_decorator_brush::choose_permutation() const
 /* Gives a decal the permutation of the brush and a random sprite. */
 void c_decorator_placement_definition::choose_projected_decal_permutation(s_decorator_projected_decal &decal)
 {
-	s_decorator_brush_type type = g_decorator_brush.m_type;
+	byte decorator_set_index;
+	byte class_index;
 
-	decal.decorator_set_index = type.decorator_set_index;
-	decal.class_index = type.class_index;
+	g_decorator_brush.get(&decorator_set_index, &class_index, NULL);
+	decal.decorator_set_index = decorator_set_index;
+	decal.class_index = class_index;
 	decal.permutation_index = g_decorator_brush.choose_permutation();
 
 	c_decorator_set_definition const *decorator_set = c_decorator_set_definition::get(
@@ -583,8 +586,8 @@ void decorator_brush_airbrush(
 		perpendicular3d(&axis, &forward);
 		cross_product3d(&axis, &forward, &left);
 
-		distance = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 684, 0.0f, radius);
-		angle = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 685, 0.0f, k_full_circle);
+		distance = (_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 684, 0.0f, radius));
+		angle = (_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 685, 0.0f, k_full_circle));
 
 		target = *point;
 		scale_vector3d(&forward, sin(angle) * distance, &forward);

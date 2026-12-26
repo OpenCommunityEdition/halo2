@@ -1098,13 +1098,11 @@ static void parse_matchmaking_game_countdown_string(e_utf32 character, c_static_
 
 static void parse_new_content_available(e_utf32 character, c_static_wchar_string<256> *text)
 {
-#ifdef _XBOX
 	if (online_content_search_new_content_is_available())
 	{
 		text->print(L"%c", (wchar_t)_unicode_character_private_use_content_available);
 	}
 	else
-#endif
 	{
 		text->clear();
 	}

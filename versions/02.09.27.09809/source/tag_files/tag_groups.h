@@ -204,8 +204,7 @@ The blocks are static, except with GLOBAL_. A block or group with several versio
 		(parent_version), \
 		fields, \
 		#element_size, \
-		{ #fields "_byte_swap_definition", (element_size), NULL, BYTE_SWAP_DEFINITION_SIGNATURE, false }, \
-		0 \
+		{ #fields "_byte_swap_definition", (element_size), NULL, BYTE_SWAP_DEFINITION_SIGNATURE } \
 	}
 
 #define TAG_FIELD_SET(fields, index, convert_proc, element_size) \

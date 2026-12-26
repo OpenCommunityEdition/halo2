@@ -1037,7 +1037,9 @@ void render_geometry::build_node_maps(long maximum_nodes_per_model, long maximum
 				break;
 			}
 
-			csnzappendf(message, sizeof(message), "\r\n\t'%s'", geometry->nodes.get_element(node_index)->name);
+			connected_node const *node = geometry->nodes.get_element(node_index);
+
+			csnzappendf(message, sizeof(message), "\r\n\t'%s'", node->name);
 		}
 
 		match_report_warning(THIS_FILE, 1488)(error_state, message, "");
@@ -4109,14 +4111,20 @@ real render_geometry::evaluate_subpart(long triangle_count, real_rectangle3d con
 	real largest_dimension = MAX(width, MAX(depth, height));
 	real value = 0.0f;
 	real volume = height * depth * width;
+	real shape_difference = 0.0f;
 	real volume_difference = fabsf(maximum_subpart_size - volume);
 	real excess = largest_dimension > maximum_subpart_size * 0.75f ? largest_dimension - maximum_subpart_size * 0.75f : 0.0f;
 	real excess_squared = excess * excess;
-	real shape_difference = fabsf(height - width) + fabsf(depth - height) + fabsf(depth - width);
+	real dimensions[3] = { width, depth, height };
+
+	for (long axis = 0; axis < 3; axis++)
+	{
+		shape_difference += fabsf(dimensions[axis] - dimensions[(axis + 1) % 3]);
+	}
 
 	if (shape_difference > 0.0f || volume_difference > 0.0f || excess_squared > 0.0f)
 	{
-		value = (real)triangle_count / (excess_squared + shape_difference + volume_difference);
+		value = (real)triangle_count / ((excess_squared + shape_difference) + volume_difference);
 	}
 	else if (shape_difference == 0.0f && volume_difference == 0.0f && volume != 0.0f)
 	{

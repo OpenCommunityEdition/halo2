@@ -138,7 +138,7 @@ public:
 	}
 
 	long m_dimension;
-	c_lightmap_vector<real_rgb_radiance> m_pixels;
+	std::vector<real_rgb_radiance, c_lightmap_allocator<real_rgb_radiance > > m_pixels;
 	real_vector3d m_face_normals[k_face_count];
 	real_vector3d m_face_axes[k_face_count];
 	point2d m_face_positions[k_face_count];
@@ -1243,7 +1243,9 @@ void compute_light_probes()
 			{
 				s_saved_light_probe saved_probe = saved_light_probes.element(saved_probe_index);
 
-				if (distance3d(&saved_probe.sample_point, &probe->sample_point) < k_light_probe_sample_point_tolerance)
+				real_point3d const *saved_point = &saved_probe.sample_point;
+
+				if (distance3d(saved_point, &probe->sample_point) < k_light_probe_sample_point_tolerance)
 				{
 					probe->color_tint = saved_probe.color_tint;
 					probe->bump_direction = saved_probe.bump_direction;

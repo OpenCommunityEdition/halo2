@@ -15,7 +15,6 @@
 #include "physics/havok_vehicle_physics_definitions.h"
 #include "physics/physics_model_definitions.h"
 #include "tag_files/string_ids.h"
-#include "tag_files/tag_files.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 #include "units/vehicle_definitions.h"

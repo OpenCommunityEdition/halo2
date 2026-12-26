@@ -10,7 +10,9 @@ VEHICLES.CPP
 #include "animations/animation_definitions.h"
 #include "animations/animation_manager.h"
 #ifndef TAG_BUILD
+#ifndef TAG_BUILD
 #include "cache/cache_files.h"
+#endif
 #endif
 #include "cseries/cseries_errors.h"
 #include "cseries/profile.h"

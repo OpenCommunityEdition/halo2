@@ -17,6 +17,10 @@
 /* the control of the first bit of a field of flags */
 #define FIRST_FLAG_CONTROL_ID 10000
 
+/* ---------- globals */
+
+static ATOM edit_window_class = 0;
+
 /* ---------- types */
 
 /* Sets only the part of the field that the user changed: one flag, or one coordinate of a point. */
@@ -282,8 +286,6 @@ public:
 	}
 
 private:
-	static ATOM edit_window_class;
-
 	short field_type;
 	void *address;
 	field_exchange_function notify_handler;
@@ -291,10 +293,6 @@ private:
 	bool updating;
 	field_dialog_data dialog_data;
 };
-
-/* ---------- globals */
-
-ATOM default_field_info_handler::edit_window_class = 0;
 
 /* ---------- code */
 

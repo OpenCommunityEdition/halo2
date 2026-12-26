@@ -1279,6 +1279,12 @@ static bool fix_shader_pass(char const *name, long tag_index, long old_tag_index
 		strncat_debug(description, ".", sizeof(description)); \
 	}
 
+struct s_bitmap_component_range
+{
+	long minimum;
+	long maximum;
+};
+
 static bool fix_bitmap(char const *name, long tag_index, long old_tag_index)
 {
 	static FILE *file = NULL;
@@ -1344,14 +1350,10 @@ static bool fix_bitmap(char const *name, long tag_index, long old_tag_index)
 			if (copy && copy->base_address)
 			{
 				unsigned long const *pixels = (unsigned long const *)bitmap_2d_address(copy, 0, 0, 0);
-				long minimum_red = 255;
-				long maximum_red = 0;
-				long minimum_green = 255;
-				long maximum_green = 0;
-				long minimum_blue = 255;
-				long maximum_blue = 0;
-				long minimum_alpha = 255;
-				long maximum_alpha = 0;
+				s_bitmap_component_range red = { 255, 0 };
+				s_bitmap_component_range green = { 255, 0 };
+				s_bitmap_component_range blue = { 255, 0 };
+				s_bitmap_component_range alpha = { 255, 0 };
 				long luminance_error = 0;
 				long alpha_error = 0;
 
@@ -1361,17 +1363,17 @@ static bool fix_bitmap(char const *name, long tag_index, long old_tag_index)
 				{
 					unsigned long pixel = pixels[pixel_index];
 
-					minimum_red = MIN(PIXEL32_RED(pixel), minimum_red);
-					maximum_red = MAX(PIXEL32_RED(pixel), maximum_red);
+					red.minimum = MIN(PIXEL32_RED(pixel), red.minimum);
+					red.maximum = MAX(PIXEL32_RED(pixel), red.maximum);
 
-					minimum_green = MIN(PIXEL32_GREEN(pixel), minimum_green);
-					maximum_green = MAX(PIXEL32_GREEN(pixel), maximum_green);
+					green.minimum = MIN(PIXEL32_GREEN(pixel), green.minimum);
+					green.maximum = MAX(PIXEL32_GREEN(pixel), green.maximum);
 
-					minimum_blue = MIN(PIXEL32_BLUE(pixel), minimum_blue);
-					maximum_blue = MAX(PIXEL32_BLUE(pixel), maximum_blue);
+					blue.minimum = MIN(PIXEL32_BLUE(pixel), blue.minimum);
+					blue.maximum = MAX(PIXEL32_BLUE(pixel), blue.maximum);
 
-					minimum_alpha = MIN(PIXEL32_ALPHA(pixel), minimum_alpha);
-					maximum_alpha = MAX(PIXEL32_ALPHA(pixel), maximum_alpha);
+					alpha.minimum = MIN(PIXEL32_ALPHA(pixel), alpha.minimum);
+					alpha.maximum = MAX(PIXEL32_ALPHA(pixel), alpha.maximum);
 
 					luminance_error = MAX(ABS((long)(PIXEL32_RED(pixel) - PIXEL32_GREEN(pixel))), luminance_error);
 					luminance_error = MAX(ABS((long)(PIXEL32_GREEN(pixel) - PIXEL32_BLUE(pixel))), luminance_error);
@@ -1381,24 +1383,24 @@ static bool fix_bitmap(char const *name, long tag_index, long old_tag_index)
 					alpha_error = MAX(ABS((long)(PIXEL32_BLUE(pixel) - PIXEL32_ALPHA(pixel))), alpha_error);
 				}
 
-				if (ABS(minimum_red - maximum_red) <= k_bitmap_maximum_error &&
-					ABS(minimum_green - maximum_green) <= k_bitmap_maximum_error &&
-					ABS(minimum_blue - maximum_blue) <= k_bitmap_maximum_error)
+				if (ABS(red.minimum - red.maximum) <= k_bitmap_maximum_error &&
+					ABS(green.minimum - green.maximum) <= k_bitmap_maximum_error &&
+					ABS(blue.minimum - blue.maximum) <= k_bitmap_maximum_error)
 				{
-					if (ABS(minimum_alpha - maximum_alpha) <= k_bitmap_maximum_error)
+					if (ABS(alpha.minimum - alpha.maximum) <= k_bitmap_maximum_error)
 					{
 						DESCRIBE_BITMAP();
 						fprintf(file, "%sshould be CONSTANT COLOR RGBA={%d,%d,%d,%d}, err={%d,%d,%d,%d})\n", description,
-							minimum_red, minimum_green, minimum_blue, minimum_alpha,
-							maximum_red - minimum_red, maximum_green - minimum_green, maximum_blue - minimum_blue, maximum_alpha - minimum_alpha);
+							red.minimum, green.minimum, blue.minimum, alpha.minimum,
+							red.maximum - red.minimum, green.maximum - green.minimum, blue.maximum - blue.minimum, alpha.maximum - alpha.minimum);
 					}
 					else if (bitmap->format != _bitmap_format_a8)
 					{
 						DESCRIBE_BITMAP();
 						fprintf(file, "%sshould be CONSTANT COLOR RGB={%d,%d,%d}, err={%d,%d,%d}, ALPHA=[%d,%d]\n", description,
-							minimum_red, minimum_green, minimum_blue,
-							maximum_red - minimum_red, maximum_green - minimum_green, maximum_blue - minimum_blue,
-							minimum_alpha, maximum_alpha);
+							red.minimum, green.minimum, blue.minimum,
+							red.maximum - red.minimum, green.maximum - green.minimum, blue.maximum - blue.minimum,
+							alpha.minimum, alpha.maximum);
 					}
 				}
 				else if (has_alpha && alpha_error <= k_bitmap_maximum_error)
@@ -1409,13 +1411,13 @@ static bool fix_bitmap(char const *name, long tag_index, long old_tag_index)
 				else if (has_color && luminance_error <= k_bitmap_maximum_error)
 				{
 					DESCRIBE_BITMAP();
-					if (minimum_alpha >= 255 - k_bitmap_maximum_error && maximum_alpha >= 255 - k_bitmap_maximum_error)
+					if (alpha.minimum >= 255 - k_bitmap_maximum_error && alpha.maximum >= 255 - k_bitmap_maximum_error)
 					{
-						fprintf(file, "%sshould be LUMINANCE w/ NO ALPHA (LUMINANCE error= %d, ALPHA=[%d,%d])\n", description, luminance_error, minimum_alpha, maximum_alpha);
+						fprintf(file, "%sshould be LUMINANCE w/ NO ALPHA (LUMINANCE error= %d, ALPHA=[%d,%d])\n", description, luminance_error, alpha.minimum, alpha.maximum);
 					}
 					else
 					{
-						fprintf(file, "%sshould be SEPARATE ALPHA-LUMINANCE (LUMINANCE error= %d, ALPHA=[%d,%d])\n", description, luminance_error, minimum_alpha, maximum_alpha);
+						fprintf(file, "%sshould be SEPARATE ALPHA-LUMINANCE (LUMINANCE error= %d, ALPHA=[%d,%d])\n", description, luminance_error, alpha.minimum, alpha.maximum);
 					}
 				}
 				else if (is_32_bit && bitmap->width > 32 && bitmap->height > 32)

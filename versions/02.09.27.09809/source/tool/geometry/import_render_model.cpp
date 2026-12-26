@@ -97,9 +97,9 @@ protected:
 
 			render_leaf->section_index = section_index;
 
-			model_render_leaf_triangle &triangle = render_leaf->triangles.new_element();
-			triangle.connected_triangle_index = triangle_index;
-			triangle.node_index = on_node_index;
+			model_render_leaf_triangle *triangle = render_leaf->triangles.get_new_element();
+			triangle->connected_triangle_index = triangle_index;
+			triangle->node_index = on_node_index;
 		}
 	}
 

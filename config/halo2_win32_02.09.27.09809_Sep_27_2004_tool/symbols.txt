@@ -651,6 +651,7 @@ constant 0x00CC0020 upload_debug.obj
 constant 0x00F00000 bitmap_drawing.obj
 constant 0x00FC0000 rasterizer_occlusion.obj
 constant 0x00FF4060 rasterizer_dx8_main.obj
+constant 0x00FFFFFF bitmap_utilities.obj
 constant 0x01000134 tag_file_cache_builder.obj
 constant 0x01000138 tag_file_cache_builder.obj
 constant 0x0100013C tag_file_cache_builder.obj

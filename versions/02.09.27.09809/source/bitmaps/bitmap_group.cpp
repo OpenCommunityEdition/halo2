@@ -491,7 +491,7 @@ static bool postprocess_bitmap_pixels(bitmap_data *bitmap, long bitmap_group_ind
 		bitmap->base_address = NULL;
 		bitmap->hardware_format = NULL;
 
-		for (long texture_size = k_texture_size_first; texture_size < k_texture_size_count; texture_size++)
+		for (e_texture_size texture_size = k_texture_size_first; texture_size < k_texture_size_count; texture_size++)
 		{
 			bitmap->pixels_size[texture_size] = 0;
 			bitmap->cache_block_index[texture_size] = NONE;
@@ -596,7 +596,7 @@ static bool postprocess_bitmap_group(long bitmap_group_index, bool editing)
 				bitmap->base_address = NULL;
 				bitmap->hardware_format = NULL;
 
-				for (long texture_size = k_texture_size_first; texture_size < k_texture_size_count; texture_size++)
+				for (e_texture_size texture_size = k_texture_size_first; texture_size < k_texture_size_count; texture_size++)
 				{
 					bitmap->pixels_size[texture_size] = 0;
 					bitmap->cache_block_index[texture_size] = NONE;

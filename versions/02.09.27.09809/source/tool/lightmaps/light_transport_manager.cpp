@@ -66,6 +66,12 @@ void c_light_transport_manager::add_light(c_lightmap_light *light)
 	m_lights.push_back(light);
 }
 
+/* Photons only see the front of a surface. */
+inline bool lightmap_hit_is_front_facing(s_nu_grid_hit const *hit, real_vector3d const *direction)
+{
+	return !(hit->geometric_normal.i * direction->i + hit->geometric_normal.j * direction->j + hit->geometric_normal.k * direction->k > 0.0f);
+}
+
 /* Follows a photon until it is absorbed or leaves the level. */
 bool c_light_transport_manager::cast_photon(real_point3d const *point, real_vector3d const *vector, real_rgb_radiance const *power, c_lightmap_light *light, long light_index)
 {
@@ -106,14 +112,14 @@ bool c_light_transport_manager::cast_photon(real_point3d const *point, real_vect
 				switch (hit.type)
 				{
 				case _nu_grid_hit_type_opaque:
-					if (!(dot_product3d(&hit.geometric_normal, &ray.direction) > 0.0f))
+					if (lightmap_hit_is_front_facing(&hit, &ray.direction))
 					{
 						reflected = true;
 						can_store_photon = true;
 					}
 					break;
 				case _nu_grid_hit_type_alpha_tested:
-					if (!(dot_product3d(&hit.geometric_normal, &ray.direction) > 0.0f))
+					if (lightmap_hit_is_front_facing(&hit, &ray.direction))
 					{
 						material = lightmap_hit_get_material(&hit);
 						if (material)

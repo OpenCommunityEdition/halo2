@@ -129,17 +129,13 @@ bool shader_validate(long shader_index)
 			/* the answer is kept in the template: it is asked for by every shader that has this pair */
 			bool invalid_pair = false;
 			bool valid_pair = false;
-			tag_block *invalid_light_responses;
-			tag_block *valid_light_responses;
 			long index;
 
 			match_assert(THIS_FILE, 115, shader_template);
 
-			invalid_light_responses = &shader_template->external_light_responses[_external_light_responses_invalid];
-
-			for (index = 0; index < invalid_light_responses->count; index++)
+			for (index = 0; index < shader_template->external_light_responses[_external_light_responses_invalid].count; index++)
 			{
-				long light_response_index = *TAG_BLOCK_GET_ELEMENT(invalid_light_responses, index, long);
+				long light_response_index = *TAG_BLOCK_GET_ELEMENT(&shader_template->external_light_responses[_external_light_responses_invalid], index, long);
 
 				match_assert(THIS_FILE, 121, light_response_index!=NONE);
 				if (light_response_index == shader->light_response.index)
@@ -149,11 +145,9 @@ bool shader_validate(long shader_index)
 				}
 			}
 
-			valid_light_responses = &shader_template->external_light_responses[_external_light_responses_valid];
-
-			for (index = 0; index < valid_light_responses->count; index++)
+			for (index = 0; index < shader_template->external_light_responses[_external_light_responses_valid].count; index++)
 			{
-				long light_response_index = *TAG_BLOCK_GET_ELEMENT(valid_light_responses, index, long);
+				long light_response_index = *TAG_BLOCK_GET_ELEMENT(&shader_template->external_light_responses[_external_light_responses_valid], index, long);
 
 				match_assert(THIS_FILE, 134, light_response_index!=NONE);
 				if (light_response_index == shader->light_response.index)
@@ -176,16 +170,16 @@ bool shader_validate(long shader_index)
 
 				if (shader_validate_parameters(shader_index, "shader", NULL, &shader_template->categories, &shader_template->levels_of_detail, &light_response->categories, &light_response->levels_of_detail))
 				{
-					index = tag_block_add_element(valid_light_responses);
-					*TAG_BLOCK_GET_ELEMENT(valid_light_responses, index, long) = shader->light_response.index;
+					index = tag_block_add_element(&shader_template->external_light_responses[_external_light_responses_valid]);
+					*TAG_BLOCK_GET_ELEMENT(&shader_template->external_light_responses[_external_light_responses_valid], index, long) = shader->light_response.index;
 				}
 				else
 				{
 					error(_error_category_shaders, _error_silent, "### ERROR invalid shader template/light-response pair referenced from shader '%s' (skipping validation):   shader template '%s'   light response '%s'",
 						tag_get_name(shader_index), tag_get_name(shader->shader_template.index), tag_get_name(shader->light_response.index));
 					valid = false;
-					index = tag_block_add_element(invalid_light_responses);
-					*TAG_BLOCK_GET_ELEMENT(invalid_light_responses, index, long) = shader->light_response.index;
+					index = tag_block_add_element(&shader_template->external_light_responses[_external_light_responses_invalid]);
+					*TAG_BLOCK_GET_ELEMENT(&shader_template->external_light_responses[_external_light_responses_invalid], index, long) = shader->light_response.index;
 					skip_validation = true;
 				}
 			}

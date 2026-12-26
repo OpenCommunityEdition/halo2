@@ -1217,7 +1217,7 @@ static bool import_font(char const *file_name, char const *option)
 										y += glyph_height;
 									}
 
-									if (!GetCharABCWidthsW(context, (wchar_t)character, (wchar_t)character, &abc))
+									if (!GetCharABCWidthsW(context, string[0], string[0], &abc))
 									{
 										abc.abcA = 0;
 										abc.abcB = size.cx;

@@ -399,13 +399,11 @@ base 00400000
 0040a340 f code executable:ide_frame.obj ??_G?$CSimpleDialog@$0BAC@$00@ATL@@UAEPAXI@Z
 0040a340 f code executable:ide_frame.obj ??_G?$CSimpleDialog@$0EOCN@$00@ATL@@UAEPAXI@Z
 0040a340 f code executable:animation_recorder_tool.obj ??_G?$CSimpleDialog@$0GE@$0A@@ATL@@UAEPAXI@Z
-0040a340 f code executable:editor_ugly_startup_wtl.obj ??_G?$CSplitterWindowT@$00@WTL@@UAEPAXI@Z
 0040a340 f code executable:ide_frame.obj ??_GBSPDialog@@UAEPAXI@Z
 0040a340 f code executable:ide_frame.obj ??_GCAboutDlg@@UAEPAXI@Z
 0040a340 f code executable:property_complex_field_defs.obj ??_GCColorDialog@WTL@@UAEPAXI@Z
 0040a340 f code executable:editor.obj ??_GCFileDialog@WTL@@UAEPAXI@Z
 0040a340 f code executable:hierarchy_view.obj ??_GCInstanceListView@@UAEPAXI@Z
-0040a340 f code executable:editor_ugly_startup_wtl.obj ??_GCOptionsDialog@@UAEPAXI@Z
 0040a340 f code executable:property_field_dialog.obj ??_GCTagStringEdit@@UAEPAXI@Z
 0040a340 f code executable:type_list_dlg.obj ??_GCTypeListDlg@@UAEPAXI@Z
 0040a340 f code executable:ide_frame.obj ??_GDropObjectDialog@?4??OnDropObjects@CMainFrame@@QAEJGGPAUHWND__@@AAH@Z@UAEPAXI@Z
@@ -597,7 +595,6 @@ base 00400000
 00410ce0 f code executable:block_list_view_node.obj ??$_Buffered_rotate@PAJHJ@std@@YAPAJPAJ00HHAAV?$_Temp_iterator@J@0@@Z
 00410e50 f code executable:block_list_view_node.obj ??$_Uninit_fill_n@PAV?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@IV12@V?$allocator@V?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@@std@@@std@@YAXPAV?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@IABV12@AAV?$allocator@V?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@@0@U_Nonscalar_ptr_iterator_tag@0@@Z
 00410f00 f code executable:block_list_view_node.obj ?_Xran@?$vector@V?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@V?$allocator@V?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@@std@@@std@@IBEXXZ
-00410f70 f hand executable:hierarchy_view.obj ?_Xlen@?$vector@KV?$allocator@K@std@@@std@@IBEXXZ
 00410f70 f hand executable:block_list_view_node.obj ?_Xlen@?$vector@V?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@V?$allocator@V?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@@std@@@std@@IBEXXZ
 00410fe0 f code executable:block_list_view_node.obj ?erase@?$_Tree@V?$_Tmap_traits@PAVtag_block_interface@@PAVblock_list_view_node@@U?$less@PAVtag_block_interface@@@std@@V?$allocator@U?$pair@QAVtag_block_interface@@PAVblock_list_view_node@@@std@@@4@$0A@@std@@@std@@QAE?AViterator@12@V312@@Z
 004112a0 f code executable:block_list_view_node.obj ?_Insert@?$_Tree@V?$_Tmap_traits@PAVtag_block_interface@@PAVblock_list_view_node@@U?$less@PAVtag_block_interface@@@std@@V?$allocator@U?$pair@QAVtag_block_interface@@PAVblock_list_view_node@@@std@@@4@$0A@@std@@@std@@IAE?AViterator@12@_NPAU_Node@?$_Tree_nod@V?$_Tmap_traits@PAVtag_block_interface@@PAVblock_list_view_node@@U?$less@PAVtag_block_interface@@@std@@V?$allocator@U?$pair@QAVtag_block_interface@@PAVblock_list_view_node@@@std@@@4@$0A@@std@@@2@ABU?$pair@QAVtag_block_interface@@PAVblock_list_view_node@@@2@@Z
@@ -2700,6 +2697,8 @@ base 00400000
 00454200 f code executable:editor_ugly_startup_wtl.obj ??1CChildFrame@@UAE@XZ
 00454260 f code executable:editor_ugly_startup_wtl.obj ?ProcessWindowMessage@COptionsDialog@@UAEHPAUHWND__@@IIJAAJK@Z
 004542a0 f code executable:editor_ugly_startup_wtl.obj ??_GCHierarchyDialogBar@@UAEPAXI@Z
+004542a0 f hand executable:editor_ugly_startup_wtl.obj ??_GCOptionsDialog@@UAEPAXI@Z
+004542a0 f hand executable:editor_ugly_startup_wtl.obj ??_G?$CSplitterWindowT@$00@WTL@@UAEPAXI@Z
 004542d0 f code executable:editor_ugly_startup_wtl.obj ??1COptionsMainFrame@@UAE@XZ
 00454340 f code executable:editor_ugly_startup_wtl.obj ??0CAppModule@WTL@@QAE@XZ
 00454360 f code executable:editor_ugly_startup_wtl.obj ??_GCAppModule@WTL@@UAEPAXI@Z
@@ -2790,7 +2789,6 @@ base 00400000
 004574c0 f code executable:editor_ugly_startup_wtl.obj ?VTFromRegType@CRegParser@ATL@@KAHPBDAAG@Z
 00457570 f code executable:editor_ugly_startup_wtl.obj ?AllocateHeap@?$CTempBuffer@D$0BAA@VCCRTAllocator@ATL@@@ATL@@AAEXI@Z
 00457570 f code executable:editor_ugly_startup_wtl.obj ?AllocateHeap@?$CTempBuffer@D$0EAA@VCCRTAllocator@ATL@@@ATL@@AAEXI@Z
-00457570 f code executable:editor_ugly_startup_wtl.obj ?AllocateHeap@?$CTempBuffer@D$0IA@VCCRTAllocator@ATL@@@ATL@@AAEXI@Z
 00457570 f code executable:editor_ugly_startup_wtl.obj ?AllocateHeap@?$CTempBuffer@E$0BAA@VCCRTAllocator@ATL@@@ATL@@AAEXI@Z
 004575a0 f hand executable:editor_ugly_startup_wtl.obj ??1?$CTempBuffer@D$0BAA@VCCRTAllocator@ATL@@@ATL@@QAE@XZ
 004575a0 f hand executable:editor_ugly_startup_wtl.obj ??1?$CTempBuffer@D$0EAA@VCCRTAllocator@ATL@@@ATL@@QAE@XZ
@@ -3608,7 +3606,6 @@ base 00400000
 0047b4d0 f code executable:filtered_block_field_extractor.obj ?create@c_filtered_block_field_extractor_factory@@UAEPAVfield_information_extractor@@PAV2@@Z
 0047b5a0 f code executable:firing_position_field_extractor.obj ?can_edit@c_firing_position_field_extractor@@UAE_NXZ
 0047b600 f code executable:firing_position_field_extractor.obj ??0c_firing_position_field_extractor_factory@@QAE@KJP6AXJPAX@ZP6AXPAUtag_block@@0@Z@Z
-0047b630 f code executable:block_field_extractor.obj ??_Gblock_field_extractor@@UAEPAXI@Z
 0047b630 f code executable:firing_position_field_extractor.obj ??_Gc_firing_position_field_extractor@@UAEPAXI@Z
 0047b660 f code executable:firing_position_field_extractor.obj ??1block_field_extractor@@UAE@XZ
 0047b660 f code executable:firing_position_field_extractor.obj ??1c_firing_position_field_extractor@@UAE@XZ
@@ -24786,7 +24783,7 @@ base 00400000
 00a5a2a0 fs hand executable:editor_persist.obj _$E30
 00a5a2c0 fs code executable:editor_save.obj _$E27
 00a5a2e0 f hand executable:editor_scenario_palette.obj _$E27
-00a5a300 fs code executable:tags_interface.obj _$E24
+00a5a300 fs hand executable:editor_ugly_startup_wtl.obj _$E28
 00a5a320 fs code executable:editor_update.obj _$E7
 00a5a340 fs hand executable:ide_calculate_baggage.obj _$E37
 00a5a360 fs code executable:ide_calculate_baggage.obj _$E28
@@ -25255,8 +25252,7 @@ base 00400000
 00a60e90 fs code executable:new_hierarchy_items.obj _$E88
 00a60ea0 fs code executable:new_hierarchy_items.obj _$E87
 00a60eb0 fs code executable:new_hierarchy_items.obj _$E36
-00a60ec0 fs code executable:tags_interface.obj _$E24
-00a60ec0 fs code executable:ai_hint_reference_game_view_message_handler.obj _$E28
+00a60ec0 fs hand executable:block_field_extractor_base.obj _$E28
 00a60ed0 fs code executable:multiselect_update_object.obj _$E28
 00a60f10 fs code executable:ai_tag_edit_handler.obj _$E28
 00a60f20 fs code executable:ai_tag_edit_handler.obj _$E31

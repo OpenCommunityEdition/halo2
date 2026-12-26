@@ -61,7 +61,9 @@
         "versions/02.09.27.09809/source/sapien/light_volume_picker.cpp": "game_executable",
         "versions/02.09.27.09809/source/sapien/node_information_data.cpp": "game_executable",
         "versions/02.09.27.09809/source/sapien/stdafx.cpp": "sapien_stdafx",
-        "versions/02.09.27.09809/source/guerilla/": "sapien_guerilla"
+        "versions/02.09.27.09809/source/guerilla/": "sapien_guerilla",
+        // Does not begin with stdafx.h either: its functions of ATL have the memory manager of cseries.
+        "versions/02.09.27.09809/source/guerilla/tag_information.cpp": "game_executable"
     },
     "cflags": {
         // /D_WIN32_WINNT=0x0400: the program imports SwitchToThread, which the headers only have from there on.

@@ -667,6 +667,21 @@ static c_structure_paint_game_view_message_handler global_structure_paint_game_v
 
 /* ---------- code */
 
+/* Reconstructed: the first function of the object is the iterator for constructors of arrays, but the function with the array was dropped by the linker.
+	What it did is a guess: the file gets the triangles of a cluster and draws on bitmaps. */
+void structure_paint_draw_triangle(HDC dc, real_point2d const *texcoords, long width, long height)
+{
+	CPoint points[3];
+
+	for (long vertex_index = 0; vertex_index < NUMBEROF(points); vertex_index++)
+	{
+		points[vertex_index].x = real_to_long_round(width * texcoords[vertex_index].x);
+		points[vertex_index].y = real_to_long_round(height * texcoords[vertex_index].y);
+	}
+
+	::Polygon(dc, points, NUMBEROF(points));
+}
+
 void structure_cluster_get_triangle(long cluster_index, long part_index, long strip_index, real_point3d *points, real_point2d *texcoords)
 {
 	structure_bsp *structure_bsp = global_structure_bsp_get();

@@ -17,6 +17,8 @@
 #include "toolbox/tag_helpers.h"
 #include "tool/tag_block_format_element.h"
 #include "tool/tags_interface.h"
+#include "cseries/atl_debug_memory.h"
+#include <atlstr.h>
 
 #include <stdlib.h>
 #include <string.h>

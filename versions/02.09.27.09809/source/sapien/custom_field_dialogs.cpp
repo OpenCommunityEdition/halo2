@@ -57,6 +57,9 @@ long editor_get_object_index(e_object_type object_type, long scenario_datum_inde
 
 /* ---------- prototypes */
 
+/* The object has a copy of this inline function that nothing in it calls; how it was asked for is a guess (as in May 2003). */
+extern real_vector3d *subtract_vectors3d(real_vector3d const *a, real_vector3d const *b, real_vector3d *result);
+
 bool on_scenario_object_editing_flags_update(unsigned long flags, long bit_index, bool value, property_view_interface *view);
 
 /* ---------- globals */

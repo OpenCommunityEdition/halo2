@@ -3629,8 +3629,8 @@ base 00400000
 0047c570 f code executable:tag_information.obj ?tag_new@tag_information@@UAE_NKPBD@Z
 0047c5d0 f code executable:tag_information.obj ?tag_open@tag_information@@UAE_NKPBD@Z
 0047c620 f code executable:tag_information.obj ?tag_reset@tag_information@@UAE_NXZ
-0047c670 f code executable:tag_dependencies.obj ??1?$array_template@Utag_field_scan_state@@@@QAE@XZ
-0047c6e0 f code executable:tag_dependencies.obj ??1recursive_field_iterator@@QAE@XZ
+0047c670 f hand executable:tag_information.obj ??1?$array_template@Utag_field_scan_state@@@@QAE@XZ
+0047c6e0 f hand executable:tag_information.obj ??1recursive_field_iterator@@QAE@XZ
 0047c750 f code executable:tag_live_update.obj ??1_Node@?$_Tree_nod@V?$_Tmap_traits@IV?$weak_ptr@Us_tag_live_update_datum@@@boost@@U?$less@I@std@@V?$allocator@U?$pair@$$CBIV?$weak_ptr@Us_tag_live_update_datum@@@boost@@@std@@@4@$0A@@std@@@std@@QAE@XZ
 0047c790 f code executable:tag_live_update.obj ?_Buynode@?$_Tree@V?$_Tmap_traits@IV?$weak_ptr@Us_tag_live_update_datum@@@boost@@U?$less@I@std@@V?$allocator@U?$pair@$$CBIV?$weak_ptr@Us_tag_live_update_datum@@@boost@@@std@@@4@$0A@@std@@@std@@IAEPAU_Node@?$_Tree_nod@V?$_Tmap_traits@IV?$weak_ptr@Us_tag_live_update_datum@@@boost@@U?$less@I@std@@V?$allocator@U?$pair@$$CBIV?$weak_ptr@Us_tag_live_update_datum@@@boost@@@std@@@4@$0A@@std@@@2@XZ
 0047c790 f code executable:tags_interface.obj ?_Buynode@?$_Tree@V?$_Tmap_traits@JUs_file_last_modification_date@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUs_file_last_modification_date@@@std@@@3@$0A@@std@@@std@@IAEPAU_Node@?$_Tree_nod@V?$_Tmap_traits@JUs_file_last_modification_date@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUs_file_last_modification_date@@@std@@@3@$0A@@std@@@2@XZ
@@ -22941,7 +22941,7 @@ base 00400000
 00a1f1f0 fs code blamlibWin32Tag_Debug:particle_property_definitions.obj _$E23
 00a1f210 fs code blamlibWin32Tag_Debug:behavior_misc.obj _$E21
 00a1f250 fs code blamlibWin32Tag_Debug:behavior_misc.obj _$E23
-00a1f270 fs hand blamlibWin32Tag_Debug:hs_globals_external.obj _$E21
+00a1f270 fs hand blamlibWin32Tag_Debug:hs_globals_external.obj _$E29
 00a1f280 fs code blamlibWin32Tag_Debug:actor_type_grunt.obj _$E21
 00a1f2e0 fs code blamlibWin32Tag_Debug:actor_type_sentinel.obj _$E21
 00a1f300 fs code blamlibWin32Tag_Debug:actor_type_juggernaut.obj _$E21

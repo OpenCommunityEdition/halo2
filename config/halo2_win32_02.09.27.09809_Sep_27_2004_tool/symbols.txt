@@ -119,7 +119,6 @@ _tool_progress_globals = 0x00E3AAE0 - size:0x4
 ?global_lightmap_control@@3Us_lightmap_control@@A = 0x00E3E0A0 - size:0x1A4
 _saved_light_probes = 0x00E3E264 - size:0xC
 ?find_lights_globals@@3U__unnamed@@A = 0x00E3E2E4 - size:0x10
-?photon_map_globals@@3U__unnamed@@A = 0x00E3E340 - size:0x10
 ?stack@?1??find_lights_non_recursive@c_photon_map@@AAEXJPAJ@Z@4V?$c_simple_stack@J@@A = 0x00E3E36C - size:0x18
 _network = 0x00E3F028 - size:0x1000
 _stack_walk_globals = 0x00E40040 - size:0x118
@@ -665,3 +664,4 @@ constant 0x0100030C user_interface_text.obj
 constant 0x01000310 tag_files.obj
 constant 0x01000310 user_interface.obj
 constant 0x01000310 user_interface_text.obj
+?photon_map_globals@@3U__unnamed@@A = 0x00E3E324 - size:0x2C

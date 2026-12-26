@@ -339,8 +339,8 @@ bool light_volume_postprocess(long tag_index, s_light_volume *volume, bool for_e
 							real r = volume->radius_function.evaluate_and_map_to_output_range(x_buffer[element_index].x, (real)function_index) * radius_scale;
 
 							r = PIN(r, volume->radius_fraction_minimum, 1.0f);
-							x_buffer[element_index].r = r;
 							x_buffer[element_index].r_sum = (element_index > 0 ? x_buffer[element_index - 1].r_sum : 0.0f) + r;
+							x_buffer[element_index].r = r;
 						}
 					}
 

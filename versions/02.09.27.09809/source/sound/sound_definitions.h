@@ -193,6 +193,11 @@ public:
 		return get_secondary_index_internal();
 	}
 
+	bool get_flag() const
+	{
+		return TEST_BIT(m_designator, LONG_BITS - 1);
+	}
+
 	void set_primary_index(long new_primary_index)
 	{
 		match_assert(SOUND_DEFINITIONS_H, 66, IN_RANGE(new_primary_index, 0, MAX_INDEX_WITH_BITS(LONG_DESIGNATOR_PRIMARY_INDEX_BITS(k_secondary_index_bits, k_has_flag))));
@@ -204,7 +209,7 @@ public:
 	{
 		match_assert(SOUND_DEFINITIONS_H, 75, IN_RANGE(new_secondary_index, 0, MAX_INDEX_WITH_BITS(LONG_DESIGNATOR_PRIMARY_INDEX_BITS(k_secondary_index_bits, k_has_flag))));
 
-		m_designator = (m_designator & ~((unsigned long)MASK(k_secondary_index_bits) << k_primary_index_bits)) | (new_secondary_index << k_primary_index_bits);
+		set(get_primary_index(), new_secondary_index, get_flag());
 	}
 
 private:
@@ -371,7 +376,7 @@ struct s_sound_permutation_raw_info
 #ifdef TAG_BUILD
 	tag_block markers;                            /* s_sound_permutation_marker */
 	short compression;
-	char language;                                /* e_language */
+	c_enum<e_language, char, 0, k_language_count> language;
 	char pad;
 #endif
 };

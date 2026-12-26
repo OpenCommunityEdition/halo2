@@ -1324,7 +1324,7 @@ static bool sound_pitch_range_postprocess_languages(long sound_definition_index,
 		{
 			s_cache_file_sound_permutation *permutation = TAG_BLOCK_GET_ELEMENT(&range->permutations, permutation_index, s_cache_file_sound_permutation);
 			s_sound_definition_language_permutation_info const *permutation_info = TAG_BLOCK_GET_ELEMENT(&extra_info->language_permutation_infos, permutation->permutation_info_index, s_sound_definition_language_permutation_info);
-			c_flags_no_init<e_language, unsigned long, k_language_count> missing_languages;
+			c_flags<e_language, unsigned long, k_language_count> missing_languages;
 
 			missing_languages.set_all();
 			permutation->language_neutral_milliseconds = 0;
@@ -1337,12 +1337,12 @@ static bool sound_pitch_range_postprocess_languages(long sound_definition_index,
 				if (language_time_milliseconds > UNSIGNED_SHORT_MAX)
 				{
 					error(_error_category_localization, _error_silent, "sound '%s' permutation %s:%s for %s is longer than 65.5 seconds (%.2f seconds), clamping to 65.5 seconds",
-						tag_get_name(sound_definition_index), string_id_get_string_const(range->name), string_id_get_string_const(permutation->name), get_language_display_name((e_language)raw_info->language), language_time_milliseconds * 0.001f);
+						tag_get_name(sound_definition_index), string_id_get_string_const(range->name), string_id_get_string_const(permutation->name), get_language_display_name(raw_info->language), language_time_milliseconds * 0.001f);
 					language_time_milliseconds = UNSIGNED_SHORT_MAX;
 				}
 
 				permutation->language_neutral_milliseconds = (unsigned short)MAX(permutation->language_neutral_milliseconds, language_time_milliseconds);
-				missing_languages.set((e_language)raw_info->language, false);
+				missing_languages.set(raw_info->language, false);
 				c_static_flags<MAXIMUM_PERMUTATIONS_PER_PITCH_RANGE> &permutations = language_permutations[raw_info->language];
 
 				permutations.set(permutation_index, true);
@@ -1432,7 +1432,7 @@ static bool sound_pitch_range_postprocess_languages(long sound_definition_index,
 									new_raw_info->mouth_data = best_raw_info->mouth_data;
 								}
 
-								new_raw_info->language = (char)language;
+								new_raw_info->language = language;
 
 								match_assert(THIS_FILE, 1279, new_raw_info->samples.size>0);
 							}
@@ -2486,7 +2486,9 @@ static long sound_find_language_raw_info(tag_block const *raw_infos, e_language 
 
 	for (long raw_info_index = 0; raw_info_index < raw_infos->count; raw_info_index++)
 	{
-		if (language == TAG_BLOCK_GET_ELEMENT(raw_infos, raw_info_index, s_sound_permutation_raw_info)->language)
+		s_sound_permutation_raw_info const *raw_info = TAG_BLOCK_GET_ELEMENT(raw_infos, raw_info_index, s_sound_permutation_raw_info);
+
+		if (raw_info->language == language)
 		{
 			result = raw_info_index;
 			break;

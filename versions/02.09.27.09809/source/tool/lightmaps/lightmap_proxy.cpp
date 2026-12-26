@@ -1692,10 +1692,11 @@ void c_scenery_object_proxy::rasterize(long *progress, long progress_total)
 				unsigned long valid_vertices[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_VERTICES_PER_GEOMETRY_SECTION + 1)];
 				long nearest_vertex_indices[MAXIMUM_VERTICES_PER_GEOMETRY_SECTION];
 				real nearest_distances[MAXIMUM_VERTICES_PER_GEOMETRY_SECTION];
+				long vertex_index;
 
 				activate_section_grids(section_num);
 				csmemset(valid_vertices, 0, sizeof(valid_vertices));
-				for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
+				for (vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 				{
 					c_lightmap_intermediate_vertex const *intermediate_vertex = &m_intermediate_geometry->m_intermediate_vertices[vertex_index];
 					c_lightmap_mesh_vertex const *vertex = &m_intermediate_geometry->m_vertices[vertex_index];
@@ -1822,7 +1823,7 @@ void c_scenery_object_proxy::rasterize(long *progress, long progress_total)
 							}
 						}
 					}
-					for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
+					for (vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 					{
 						if (m_intermediate_geometry->m_intermediate_vertices[vertex_index].m_section_index == section_index)
 						{
@@ -2107,6 +2108,8 @@ void c_section_palette::build(bool sample_few_pixels, bool include_neighbors)
 	unsigned long neighbor_cluster_bit_vector[16];
 	long atlas_count = m_atlases.size();
 	long maximum_component_count = 0;
+	long y;
+	long x;
 	long component_count;
 
 	color_map.resize(3 * k_colors_per_palette, 0);
@@ -2172,9 +2175,9 @@ void c_section_palette::build(bool sample_few_pixels, bool include_neighbors)
 		bitmap_data const *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, bitmap_index, bitmap_data);
 		unsigned long const *pixel = (unsigned long const *)bitmap_2d_address(bitmap, 0, 0, 0);
 
-		for (long y = 0; y < bitmap->height; y++)
+		for (y = 0; y < bitmap->height; y++)
 		{
-			for (long x = 0; x < bitmap->width; x++)
+			for (x = 0; x < bitmap->width; x++)
 			{
 				if ((*pixel & 0xFF000000) == 0xFF000000)
 				{
@@ -2207,9 +2210,9 @@ void c_section_palette::build(bool sample_few_pixels, bool include_neighbors)
 				bitmap_data const *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, bitmap_index, bitmap_data);
 				unsigned long const *pixel = (unsigned long const *)bitmap_2d_address(bitmap, 0, 0, 0);
 
-				for (long y = 0; y < bitmap->height; y++)
+				for (y = 0; y < bitmap->height; y++)
 				{
-					for (long x = 0; x < bitmap->width; x++)
+					for (x = 0; x < bitmap->width; x++)
 					{
 						if ((*pixel & 0xFF000000) == 0xFF000000)
 						{

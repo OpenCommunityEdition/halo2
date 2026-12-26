@@ -188,17 +188,19 @@ void c_material_string_editor::initialize(long tag_index)
 		long material_count = materials->count;
 		long parent_material_indices[k_maximum_material_types];
 		long parent_string_indices[k_maximum_material_types];
-		long parent_index_count = 1;
-		long string_index = 1;
 		s_material_string *root;
+		long parent_index_count;
+		long string_index;
 
 		strings.resize_fill(material_count + 1, 0);
 		root = strings.get_element(0);
 		root->first_child_index = NONE;
 		root->child_count = 0;
 		csstrnzcpy(root->name, "<root>", sizeof(root->name));
+		parent_index_count = 1;
 		parent_material_indices[0] = NONE;
 		parent_string_indices[0] = 0;
+		string_index = 1;
 
 		/* the children of a material follow each other */
 		for (long parent_index_index = 0; parent_index_index < parent_index_count; parent_index_index++)

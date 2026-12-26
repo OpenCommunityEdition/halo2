@@ -226,7 +226,12 @@ static long g_minimum_group_placement_counts[k_number_of_decorator_types] = { 16
 static long g_maximum_group_radii[k_number_of_decorator_types] = { 2, 4, 4, 4, 4, 4 };
 
 /* the second four are only for cross quads */
-static real_point3d const k_sprite_corners[8] =
+enum
+{
+	k_vertices_per_cross_quad = 8
+};
+
+static real_point3d const k_sprite_corners[k_vertices_per_cross_quad] =
 {
 	{ 0.0f, 0.0f, 0.0f },
 	{ 0.0f, 0.0f, 1.0f },
@@ -630,26 +635,22 @@ static void build_sprite_vertices(
 {
 	if (decorator_type == _decorator_type_cross_quad)
 	{
-		real sine = sin(rotation);
-		real cosine = cos(rotation);
-
-		for (short vertex_index = 0; vertex_index < NUMBEROF(k_sprite_corners); vertex_index++, vertices++)
+		for (short vertex_index = 0; vertex_index < k_vertices_per_cross_quad; vertex_index++)
 		{
-			real_point3d const *corner = &k_sprite_corners[vertex_index];
-			real_point3d point = *corner;
+			real_point3d point = k_sprite_corners[vertex_index];
 			real_matrix4x3 matrix;
 
 			point.z = (point.z - (1.0f - origin->y)) * height;
-			if (vertex_index < 4)
-			{
-				point.y = (point.y - origin->x) * width;
-			}
-			else
+			if (vertex_index >= 4)
 			{
 				point.x = (point.x - origin->x) * width;
 			}
+			else
+			{
+				point.y = (point.y - origin->x) * width;
+			}
 
-			matrix4x3_rotation_from_axis_and_angle(&matrix, axis, sine, cosine);
+			matrix4x3_rotation_from_axis_and_angle(&matrix, axis, sin(rotation), cos(rotation));
 			matrix4x3_transform_point(&matrix, &point, &point);
 
 			vertices->position = *position;
@@ -659,15 +660,16 @@ static void build_sprite_vertices(
 
 			if (vertex_index < 4)
 			{
-				vertices->texcoord.x = corner->y > 0.0f ? texture_bounds->x1 : texture_bounds->x0;
-				vertices->texcoord.y = corner->z > 0.0f ? texture_bounds->y0 : texture_bounds->y1;
+				vertices->texcoord.x = k_sprite_corners[vertex_index].y > 0.0f ? texture_bounds->x1 : texture_bounds->x0;
+				vertices->texcoord.y = k_sprite_corners[vertex_index].z > 0.0f ? texture_bounds->y0 : texture_bounds->y1;
 			}
 			else
 			{
-				vertices->texcoord.x = corner->x > 0.0f ? texture_bounds->x1 : texture_bounds->x0;
-				vertices->texcoord.y = corner->z > 0.0f ? texture_bounds->y0 : texture_bounds->y1;
+				vertices->texcoord.x = k_sprite_corners[vertex_index].x > 0.0f ? texture_bounds->x1 : texture_bounds->x0;
+				vertices->texcoord.y = k_sprite_corners[vertex_index].z > 0.0f ? texture_bounds->y0 : texture_bounds->y1;
 			}
 			vertices->color = color;
+			vertices++;
 		}
 
 		indices[0] = (word)first_vertex_index;
@@ -685,31 +687,29 @@ static void build_sprite_vertices(
 	}
 	else
 	{
-		for (long vertex_index = 0; vertex_index < 4; vertex_index++, vertices++)
+		for (short vertex_index = 0; vertex_index < 4; vertex_index++)
 		{
-			real_point3d const *corner = &k_sprite_corners[vertex_index];
-			real_vector3d offset;
+			real_point3d point = k_sprite_corners[vertex_index];
 
-			offset.i = corner->x;
-			offset.j = corner->y - origin->x;
-			offset.k = corner->z - (1.0f - origin->y);
-
+			point.y -= origin->x;
+			point.z -= 1.0f - origin->y;
+			point.y *= width;
+			point.z *= height;
 			vertices->position = *position;
-			vertices->offset.i = offset.i;
-			vertices->offset.j = offset.j * width;
-			vertices->offset.k = offset.k * height;
+			set_real_vector3d(&vertices->offset, point.x, point.y, point.z);
 			vertices->axis = *axis;
 
 			if (decorator_type == _decorator_type_screen_facing_quad)
 			{
-				vertices->texcoord.x = corner->y > 0.0f ? texture_bounds->x0 : texture_bounds->x1;
+				vertices->texcoord.x = k_sprite_corners[vertex_index].y > 0.0f ? texture_bounds->x0 : texture_bounds->x1;
 			}
 			else
 			{
-				vertices->texcoord.x = corner->y > 0.0f ? texture_bounds->x1 : texture_bounds->x0;
+				vertices->texcoord.x = k_sprite_corners[vertex_index].y > 0.0f ? texture_bounds->x1 : texture_bounds->x0;
 			}
-			vertices->texcoord.y = corner->z > 0.0f ? texture_bounds->y0 : texture_bounds->y1;
+			vertices->texcoord.y = k_sprite_corners[vertex_index].z > 0.0f ? texture_bounds->y0 : texture_bounds->y1;
 			vertices->color = color;
+			vertices++;
 		}
 
 		indices[0] = (word)first_vertex_index;
@@ -1170,12 +1170,12 @@ static bool build_decal_vertices(
 	bool upright)
 {
 	bool success = false;
+	collision_result collision;
 
 	if (width > 0.0f && height > 0.0f)
 	{
 		real_point3d test_point;
 		real_vector3d test_vector;
-		collision_result collision;
 
 		point_from_line3d(position, up, 0.1f, &test_point);
 		scale_vector3d(up, -1.0f, &test_vector);
@@ -1188,18 +1188,17 @@ static bool build_decal_vertices(
 			real sine;
 			real cosine;
 
-			matrix.scale = 1.0f;
 			matrix.up = collision.plane.n;
 
-			if (upright)
+			if (!upright)
 			{
-				direction = *global_up3d;
-				/* only leans a little */
-				rotation = (rotation - k_pi - k_2pi / 30.0f) * 0.125f + k_half_pi;
+				perpendicular3d(&matrix.up, &direction);
 			}
 			else
 			{
-				perpendicular3d(&matrix.up, &direction);
+				direction = *global_up3d;
+				/* only leans a little */
+				rotation = (rotation - k_half_circle - k_full_circle / 30.0f) * 0.125f + k_quarter_circle;
 			}
 
 			sine = sin(rotation);
@@ -1215,14 +1214,17 @@ static bool build_decal_vertices(
 			matrix.left.j = side.j * cosine - direction.j * sine;
 			matrix.left.k = side.k * cosine - direction.k * sine;
 			point_from_line3d(&collision.point, &collision.plane.n, 0.001f, &matrix.position);
+			matrix.scale = 1.0f;
 
-			for (long vertex_index = 0; vertex_index < NUMBEROF(k_decal_corners); vertex_index++, vertices++)
+			for (long vertex_index = 0; vertex_index < 4; vertex_index++, vertices++)
 			{
 				real_point3d const *corner = &k_decal_corners[vertex_index];
 				real_point3d point = *corner;
 
-				point.x = (point.x - origin->x) * width;
-				point.y = (point.y - origin->y) * height;
+				point.x -= origin->x;
+				point.y -= origin->y;
+				point.x *= width;
+				point.y *= height;
 
 				matrix4x3_transform_point(&matrix, &point, &vertices->position);
 				vertices->texcoord0.x = corner->x > 0.0f ? texture_bounds->x0 : texture_bounds->x1;

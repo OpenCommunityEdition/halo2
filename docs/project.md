@@ -128,7 +128,7 @@ All functions match and all variables that can be compared have the original's v
 
 For `tool.exe`, whose map lists static functions too:
 
-- **Three functions do not match yet**: `import_font`, `sectors_generate_intersection` and `build_atlas`. Everything they do is written;
+- **One function does not match yet**: `import_font`. Everything it does is written;
   [windows_programs.md](windows_programs.md#what-is-open) tells what differs.
 - **Functions that tool's linker left out** are in the source when the game or another program of that day has them, or when tool's own data
   shows that they were there. For the last kind the name and the code are inferred, and a comment in the source says so: `import_strings`,

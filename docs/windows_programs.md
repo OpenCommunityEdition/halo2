@@ -17,10 +17,8 @@ State of December 25 2026. Everything these functions do is written; what differ
 
 | Function | File | Programs | Known |
 |---|---|---|---|
-| `sectors_generate_intersection` | `ai/sector_environment_objects.cpp` | all four | 9 of 552 instructions differ. `normal2` and an index change registers as soon as a block where `normal2` is live has one more use of a repeated constant or address: the original probably has one that leaves no instruction |
 | `import_font` | `tool/import_windows_font.cpp` | tool | 84 of 1,974 differ, nearly all of them stack slots. The height of a glyph is computed before the glyph's fields and kept in `edx` |
-| `build_atlas` | `tool/lightmaps/lightmap_datum.cpp` | tool | 4 of 527 differ, the rest are shifted offsets. One more use of `parameterized_geometry` between `resize` and `build_subcharts` would make all of it equal |
-| `update_function_graph` | `guerilla/function_dialog.cpp` | guerilla | all 1,028 instructions are equal, 196 have other stack slots. One array of two pens for the spline and the curve leaves 48 |
+| `update_function_graph` | `guerilla/function_dialog.cpp` | guerilla | the source is right: `tools/split.py` takes the colours `0xC0C0C0` and `0x808080` for addresses (`symbols.txt` needs a `constant` line for each) |
 | `extract_text_from_data_object` | `guerilla/guerilla_application.cpp` | guerilla | two exception state numbers of 196 instructions: three nested objects that leave no code are missing |
 | `get_node_ref` | `guerilla/structured_resource.cpp` | guerilla | the source is right: see [project.md](project.md#the-prototype-of-may-2003) |
 | `open_tag` | `guerilla/multi_tag_frame.cpp` | guerilla | the source is right, all bytes are equal: `handlers` in `tools/split.py` does not name its exception handler, because cl put an instruction between `mov eax, fs:[0]` and `push -1` |

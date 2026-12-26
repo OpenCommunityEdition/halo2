@@ -26222,7 +26222,6 @@ base 00400000
 0094774c f code blamlibWin32Tag_Debug:screen_online_y_menu_clanmates_list.obj ?clanmates_list_pane_is_active@c_screen_online_menu_expanded@@QAE_NXZ
 0094775f f code blamlibWin32Tag_Debug:screen_online_y_menu_clanmates_list.obj ?initialize@c_clanmates_list@@UAEXXZ
 0094777d f code blamlibWin32Tag_Debug:screen_online_y_menu_clanmates_list.obj ?update@c_clanmates_list@@UAEXXZ
-0094777d f code blamlibWin32Tag_Debug:screen_online_y_menu_friends_list.obj ?update@c_friends_list@@UAEXXZ
 009477b3 f code blamlibWin32Tag_Debug:screen_online_y_menu_clanmates_list.obj ?format_item@c_clanmates_list@@UAEXPAVc_list_item_widget@@W4e_list_item_skin@@@Z
 00947881 f code blamlibWin32Tag_Debug:screen_online_y_menu_clanmates_list.obj ?player_selected@c_clanmates_list@@QAEXABQAUs_event_record@@ABJ@Z
 00947a0f f code blamlibWin32Tag_Debug:screen_online_y_menu_clanmates_list.obj ?get_message_summaries@c_clanmates_list@@UAEPBUs_message_summary@@PAJ@Z

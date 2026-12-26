@@ -13714,7 +13714,6 @@ base 00400000
 0070aa10 fs code blamlibWin32Tag_Debug:havok.obj ?havok_build_mopp@@YAPAVc_environment_mopp_bv_tree_shape@@PAVc_environment_surface_shape@@@Z
 0070aea0 f code blamlibWin32Tag_Debug:havok.obj ??0hkConvexWelderShape@@QAE@PBVhkBvTreeShape@@@Z
 0070af20 f code blamlibWin32Tag_Debug:havok.obj ??_GhkConvexWelderShape@@UAEPAXI@Z
-0070af50 f hand blamlibWin32Tag_Debug:physics_model_definitions.obj ??1hkBvTreeShape@@MAE@XZ
 0070af50 f hand blamlibWin32Tag_Debug:havok.obj ??1hkConvexWelderShape@@UAE@XZ
 0070aff0 f code blamlibWin32Tag_Debug:havok.obj ?havok_profile_start@@YAXXZ
 0070b080 f code blamlibWin32Tag_Debug:havok.obj ?havok_profile_end@@YAXXZ
@@ -23425,7 +23424,6 @@ base 00400000
 0094595b f code blamlibWin32Tag_Debug:screen_online_y_menu_clanmates_list.obj ?clanmates_list_pane_is_active@c_screen_online_menu_expanded@@QAE_NXZ
 0094596e f code blamlibWin32Tag_Debug:screen_online_y_menu_clanmates_list.obj ?initialize@c_clanmates_list@@UAEXXZ
 0094598c f code blamlibWin32Tag_Debug:screen_online_y_menu_clanmates_list.obj ?update@c_clanmates_list@@UAEXXZ
-0094598c f code blamlibWin32Tag_Debug:screen_online_y_menu_friends_list.obj ?update@c_friends_list@@UAEXXZ
 009459c2 f code blamlibWin32Tag_Debug:screen_online_y_menu_clanmates_list.obj ?format_item@c_clanmates_list@@UAEXPAVc_list_item_widget@@W4e_list_item_skin@@@Z
 00945a90 f code blamlibWin32Tag_Debug:screen_online_y_menu_clanmates_list.obj ?player_selected@c_clanmates_list@@QAEXABQAUs_event_record@@ABJ@Z
 00945c1e f code blamlibWin32Tag_Debug:screen_online_y_menu_clanmates_list.obj ?get_message_summaries@c_clanmates_list@@UAEPBUs_message_summary@@PAJ@Z

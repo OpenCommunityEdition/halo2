@@ -568,9 +568,8 @@ static bool font_load_icons(bitmap_data **icon_bitmaps, unsigned long const *cha
 
 		wchar_string_to_ascii_string(icon_names[count], icon_name, sizeof(icon_name));
 		csnzprintf(icon_file_name, sizeof(icon_file_name), "data\\font_icons\\%s.tif", icon_name);
-		file_reference_create_from_path(&icon_file, icon_file_name, false);
 		icon_bitmaps[count] = NULL;
-		tiff_import(&icon_file, &icon_bitmaps[count], NULL, _bitmap_format_a8r8g8b8);
+		tiff_import(file_reference_create_from_path(&icon_file, icon_file_name, false), &icon_bitmaps[count], NULL, _bitmap_format_a8r8g8b8);
 
 		if (!icon_bitmaps[count])
 		{
@@ -1664,9 +1663,10 @@ long c_windows_font_exporter::export_glyphs(long character_count, unsigned long 
 		{
 			byte pixels[MAXIMUM_GLYPH_OUTLINE_SIZE];
 			GLYPHMETRICS metrics;
-			MAT2 matrix = { 0 };
+			MAT2 matrix;
 			DWORD outline_size;
 
+			ZeroMemory(&matrix, sizeof(matrix));
 			matrix.eM11.value = 1;
 			matrix.eM22.value = 1;
 			outline_size = GetGlyphOutlineW(m_context, (word)character, GGO_GRAY8_BITMAP, &metrics, 0, pixels, &matrix);
@@ -1699,7 +1699,7 @@ long c_windows_font_exporter::export_glyphs(long character_count, unsigned long 
 					}
 					else if (file_create(&text_file) && file_open(&text_file, FLAG(_permission_write_bit), &error_code))
 					{
-						file_printf(&text_file, "%d %d %d %d %d", metrics.gmptGlyphOrigin.x, metrics.gmptGlyphOrigin.y, widths.abcA, widths.abcB, widths.abcC);
+						file_printf(&text_file, "%d %d %d %d %d", metrics.gmptGlyphOrigin.x, metrics.gmptGlyphOrigin.y, widths.abcA, widths.abcB, widths.abcB + widths.abcC);
 						file_close(&text_file);
 					}
 					else

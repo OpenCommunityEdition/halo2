@@ -138,6 +138,7 @@ tag_block_interface *tag_block_interface::resolve_block_reference_on_failure(tag
 
 long tag_block_interface::resolve_element_index(tag_block_definition const *referenced_block_definition)
 {
+	long element_index = NONE;
 	tag_block_interface *element_interface = resolve_element_reference(referenced_block_definition);
 
 	if (element_interface)
@@ -151,9 +152,9 @@ long tag_block_interface::resolve_element_index(tag_block_definition const *refe
 
 			match_assert(THIS_FILE, 149, (element_offset % referenced_block_definition->current_field_set->element_size)== 0);
 
-			return element_offset / referenced_block_definition->current_field_set->element_size;
+			element_index = element_offset / referenced_block_definition->current_field_set->element_size;
 		}
 	}
 
-	return NONE;
+	return element_index;
 }

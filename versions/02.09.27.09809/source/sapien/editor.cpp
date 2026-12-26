@@ -123,7 +123,7 @@ real_rgb_color *editor_get_palette_color(int color_index, real_rgb_color *color)
 
 	if (color_index & ~0xf)
 	{
-		real scale = ldexp(1.0, -color_index >> 4);
+		real scale = ldexpf(1.0f, -color_index >> 4);
 
 		color->red *= scale;
 		color->green *= scale;

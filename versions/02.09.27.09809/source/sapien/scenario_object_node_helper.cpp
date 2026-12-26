@@ -15,7 +15,7 @@
 
 /* ---------- globals */
 
-static node_information_facade *g_active_node_info;
+node_information_facade *g_active_node_info;
 
 /* ---------- code */
 
@@ -55,7 +55,7 @@ void scenario_object_node_helper::activate(node_information_facade *facade)
 	match_assert(THIS_FILE, 63, g_active_node_info==NULL);
 
 	g_active_node_info = facade;
-	reset(g_active_node_info);
+	reset(facade);
 }
 
 void scenario_object_node_helper::deactivate(node_information_facade *owner)

@@ -81,10 +81,9 @@ void render_bounding_box_faces(real_matrix4x3 const *matrix, real_rectangle3d co
 			real_vector3d normal = { 0.0f, 0.0f, 0.0f };
 			real_vector3d world_normal;
 
-			unsigned long axis = (unsigned long)face_index / 2;
-			bool positive = (unsigned long)face_index % 2 != 0;
+			unsigned long side_count = 2;
 
-			normal.n[axis] = (real)(positive ? 1 : -1);
+			normal.n[(unsigned long)face_index / side_count] = (real)((unsigned long)face_index % side_count ? 1 : -1);
 			matrix4x3_transform_vector(matrix, &normal, &world_normal);
 
 			if (dot_product3d(&world_normal, &editor_render_camera.forward) < 0.0f)

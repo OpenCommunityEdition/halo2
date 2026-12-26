@@ -1420,9 +1420,6 @@ static void fill_invalid_geometry_vertices(c_lightmap_intermediate_geometry cons
 	{
 		nearest_vertex_indices[vertex_index] = NONE;
 		nearest_distances_squared[vertex_index] = 1048576.0f;
-	}
-	for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
-	{
 		if (!(*radiances)[vertex_index].is_invalid())
 		{
 			BIT_VECTOR_SET_FLAG(valid_vertices, vertex_index, true);

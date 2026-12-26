@@ -1616,7 +1616,6 @@ base 00400000
 00435de0 f code executable:explorer_tree_bar.obj ?GiveFeedback@tag_reference_data_source@@UAGJK@Z
 00435df0 f code executable:explorer_tree_bar.obj ?QueryInterface@?$CComObjectStack@Vtag_reference_data_source@@@ATL@@UAGJABU_GUID@@PAPAX@Z
 00435e00 f code executable:explorer_tree_bar.obj ?CreateInstance@?$_com_ptr_t@V?$_com_IIID@UIDragSourceHelper@@$1?IID_IDragSourceHelper@@3U_GUID@@B@@@@QAEJABU_GUID@@PAUIUnknown@@K@Z
-00435e00 f code executable:structured_resource.obj ?CreateInstance@?$_com_ptr_t@V?$_com_IIID@UIXMLDOMDocument@@$1?_GUID_2933bf81_7b36_11d2_b20e_00c04f983e60@@3U__s_GUID@@B@@@@QAEJABU_GUID@@PAUIUnknown@@K@Z
 00435e90 f code executable:explorer_tree_bar.obj ??1?$pair@$$CBV?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@J@std@@QAE@XZ
 00435e90 f code executable:tag_database.obj ??1?$pair@$$CBV?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@ATL@@PBUtag_entry@@@std@@QAE@XZ
 00435e90 f code executable:field_dialog.obj ??1field_dialog_static_text@@QAE@XZ
@@ -41601,7 +41600,6 @@ base 00400000
 00c2c1dc d hand -:- ??_7COleDispatchException@@6B@
 00c2c5dc d hand -:- ??_7COleBusyDialog@@6B@
 00c2c734 d ref -:- _IID_IDragSourceHelper
-00c2c734 d ref -:- __GUID_2933bf81_7b36_11d2_b20e_00c04f983e60
 00c2c744 d ref -:- _CLSID_DragDropHelper
 00c2c754 d ref -:- _IID_IShellFolder
 00c2c774 d ref -:- _IID_IDataObject

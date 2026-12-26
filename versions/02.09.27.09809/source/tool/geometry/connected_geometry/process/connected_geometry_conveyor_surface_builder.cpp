@@ -19,10 +19,6 @@ connected_conveyor_surface_builder::connected_conveyor_surface_builder(connected
 	match_assert(THIS_FILE, 19, geometry);
 }
 
-connected_conveyor_surface_builder::~connected_conveyor_surface_builder(void)
-{
-}
-
 /* A conveyor moves along the axes of its texture: every direction of them gets a material of its own. */
 bool connected_conveyor_surface_builder::build(void)
 {
@@ -47,32 +43,32 @@ bool connected_conveyor_surface_builder::build(void)
 				connected_point *point0 = geometry->points.get_element(vertex0->point_index);
 				connected_point *point1 = geometry->points.get_element(vertex1->point_index);
 				connected_point *point2 = geometry->points.get_element(vertex2->point_index);
-				real u1 = vertex1->texcoords[0].x - vertex0->texcoords[0].x;
-				real v1 = vertex1->texcoords[0].y - vertex0->texcoords[0].y;
-				real u2 = vertex2->texcoords[0].x - vertex0->texcoords[0].x;
-				real v2 = vertex2->texcoords[0].y - vertex0->texcoords[0].y;
 				real_vector3d edge1;
 				real_vector3d edge2;
 				real_vector3d conveyor_u;
 				real_vector3d conveyor_v;
 				real determinant;
 				array_template<long> *indices;
+				real_vector2d texture1;
+				real_vector2d texture2;
 				long new_material_index = NONE;
 
+				vector_from_points2d(&vertex0->texcoords[0], &vertex1->texcoords[0], &texture1);
+				vector_from_points2d(&vertex0->texcoords[0], &vertex2->texcoords[0], &texture2);
 				vector_from_points3d(&point0->position, &point1->position, &edge1);
 				vector_from_points3d(&point0->position, &point2->position, &edge2);
-				determinant = u1 * v2 - u2 * v1;
+				determinant = cross_product2d(&texture1, &texture2);
 				/* written this way round so the computed path is the one laid out first, as in the original */
-				if (fabs(determinant) >= 0.0001f)
+				if (!(fabs(determinant) < 0.0001f))
 				{
 					real scale = 1.0f / determinant;
 
-					conveyor_u.i = (edge1.i * v2 - edge2.i * v1) * scale;
-					conveyor_v.i = (u1 * edge2.i - u2 * edge1.i) * scale;
-					conveyor_u.j = (edge1.j * v2 - edge2.j * v1) * scale;
-					conveyor_v.j = (u1 * edge2.j - u2 * edge1.j) * scale;
-					conveyor_u.k = (edge1.k * v2 - edge2.k * v1) * scale;
-					conveyor_v.k = (u1 * edge2.k - u2 * edge1.k) * scale;
+					conveyor_u.i = (texture2.j * edge1.i - texture1.j * edge2.i) * scale;
+					conveyor_v.i = (texture1.i * edge2.i - texture2.i * edge1.i) * scale;
+					conveyor_u.j = (texture2.j * edge1.j - texture1.j * edge2.j) * scale;
+					conveyor_v.j = (texture1.i * edge2.j - texture2.i * edge1.j) * scale;
+					conveyor_u.k = (texture2.j * edge1.k - texture1.j * edge2.k) * scale;
+					conveyor_v.k = (texture1.i * edge2.k - texture2.i * edge1.k) * scale;
 				}
 				else
 				{

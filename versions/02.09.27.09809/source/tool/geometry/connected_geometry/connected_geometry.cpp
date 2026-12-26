@@ -60,7 +60,7 @@ static struct
 
 /* ---------- code */
 
-inline void connected_geometry::invalidate_world_bounds(void)
+void connected_geometry::invalidate_world_bounds(void)
 {
 	world_bounds = *global_null_rectangle3d;
 	SET_FLAG(status_flags, _connected_geometry_status_built_world_bounds_bit, false);
@@ -2483,12 +2483,10 @@ bool connected_geometry::compare_triangle_indices_by_transparent_material(long c
 	connected_triangle const *triangle_b = geometry->triangles.get_element(*b);
 	connected_material const *material_a = geometry->materials.get_element(triangle_a->material_index);
 	connected_material const *material_b = geometry->materials.get_element(triangle_b->material_index);
-	bool transparent_a = TEST_FLAG(material_a->flags, _connected_material_render_transparent_bit);
-	bool transparent_b = TEST_FLAG(material_b->flags, _connected_material_render_transparent_bit);
 
-	if (transparent_a != transparent_b)
+	if (TEST_FLAG(material_a->flags, _connected_material_render_transparent_bit) != TEST_FLAG(material_b->flags, _connected_material_render_transparent_bit))
 	{
-		return transparent_b;
+		return TEST_FLAG(material_b->flags, _connected_material_render_transparent_bit);
 	}
 	if (triangle_a->material_index != triangle_b->material_index)
 	{

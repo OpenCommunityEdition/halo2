@@ -267,12 +267,14 @@ void serialize_element(c_serializer *serializer, long index, connected_vertex *v
 
 	for (tangent_space_index = 0; tangent_space_index < MAXIMUM_TANGENT_SPACES_PER_CONNECTED_GEOMETRY; tangent_space_index++)
 	{
+		connected_vertex_tangent_space *tangent_space = &vertex->tangent_spaces[tangent_space_index];
+
 		csnzprintf(value_name, sizeof(value_name), "tangent_space%d", tangent_space_index);
 		serializer->begin_block(value_name);
-		serializer->serialize_long("tangent_space_type", &vertex->tangent_spaces[tangent_space_index].tangent_space_type);
-		serializer->serialize_long("texcoord_index", &vertex->tangent_spaces[tangent_space_index].texcoord_index);
-		serializer->serialize_real_vector3d("binormal", &vertex->tangent_spaces[tangent_space_index].binormal);
-		serializer->serialize_real_vector3d("tangent", &vertex->tangent_spaces[tangent_space_index].tangent);
+		serializer->serialize_long("tangent_space_type", &tangent_space->tangent_space_type);
+		serializer->serialize_long("texcoord_index", &tangent_space->texcoord_index);
+		serializer->serialize_real_vector3d("binormal", &tangent_space->binormal);
+		serializer->serialize_real_vector3d("tangent", &tangent_space->tangent);
 		serializer->end_block(value_name);
 	}
 

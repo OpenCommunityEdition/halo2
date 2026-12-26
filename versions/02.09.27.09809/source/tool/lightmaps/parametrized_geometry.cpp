@@ -598,9 +598,11 @@ bool c_parameterized_geometry::permutation_is_valid(long *edge_indices, long *in
 
 					if (shared_index != NONE)
 					{
-						candidate->vertex_indices[0] = m_edges[edge_indices[0]].other_vertex_index(shared_index);
+						long edge_index0 = edge_indices[0];
+						candidate->vertex_indices[0] = m_edges[edge_index0].other_vertex_index(shared_index);
 						candidate->vertex_indices[1] = shared_index;
-						candidate->vertex_indices[2] = m_edges[edge_indices[1]].other_vertex_index(shared_index);
+						long edge_index1 = edge_indices[1];
+						candidate->vertex_indices[2] = m_edges[edge_index1].other_vertex_index(shared_index);
 						candidate->type = _candidate_shares_two_edges;
 						valid = true;
 					}
@@ -615,8 +617,10 @@ bool c_parameterized_geometry::permutation_is_valid(long *edge_indices, long *in
 					if (shared_index != NONE)
 					{
 						candidate->vertex_indices[0] = shared_index;
-						candidate->vertex_indices[1] = m_edges[edge_indices[0]].other_vertex_index(shared_index);
-						candidate->vertex_indices[2] = m_edges[edge_indices[2]].other_vertex_index(shared_index);
+						long edge_index0 = edge_indices[0];
+						candidate->vertex_indices[1] = m_edges[edge_index0].other_vertex_index(shared_index);
+						long edge_index2 = edge_indices[2];
+						candidate->vertex_indices[2] = m_edges[edge_index2].other_vertex_index(shared_index);
 						candidate->type = _candidate_shares_two_edges;
 						valid = true;
 					}
@@ -624,7 +628,8 @@ bool c_parameterized_geometry::permutation_is_valid(long *edge_indices, long *in
 				else
 				{
 					bool edge_side = TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_edge_designators[0]);
-					c_parameterized_edge const *edge = &m_edges[edge_indices[0]];
+					long edge_index = edge_indices[0];
+					c_parameterized_edge const *edge = &m_edges[edge_index];
 
 					candidate->vertex_indices[0] = edge->m_vertex_indices[edge_side ? 1 : 0];
 					candidate->vertex_indices[1] = edge->m_vertex_indices[edge_side ? 0 : 1];
@@ -645,8 +650,10 @@ bool c_parameterized_geometry::permutation_is_valid(long *edge_indices, long *in
 
 					if (shared_index != NONE)
 					{
-						candidate->vertex_indices[0] = m_edges[edge_indices[2]].other_vertex_index(shared_index);
-						candidate->vertex_indices[1] = m_edges[edge_indices[1]].other_vertex_index(shared_index);
+						long edge_index2 = edge_indices[2];
+						candidate->vertex_indices[0] = m_edges[edge_index2].other_vertex_index(shared_index);
+						long edge_index1 = edge_indices[1];
+						candidate->vertex_indices[1] = m_edges[edge_index1].other_vertex_index(shared_index);
 						candidate->vertex_indices[2] = shared_index;
 						candidate->type = _candidate_shares_two_edges;
 						valid = true;
@@ -655,7 +662,8 @@ bool c_parameterized_geometry::permutation_is_valid(long *edge_indices, long *in
 				else
 				{
 					bool edge_side = TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_edge_designators[1]);
-					c_parameterized_edge const *edge = &m_edges[edge_indices[1]];
+					long edge_index = edge_indices[1];
+					c_parameterized_edge const *edge = &m_edges[edge_index];
 
 					candidate->vertex_indices[0] = NONE;
 					candidate->vertex_indices[1] = edge->m_vertex_indices[edge_side ? 1 : 0];
@@ -670,7 +678,8 @@ bool c_parameterized_geometry::permutation_is_valid(long *edge_indices, long *in
 				match_assert(THIS_FILE, 814, edge_indices[2]!=NONE);
 
 				bool edge_side = TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_edge_designators[2]);
-				c_parameterized_edge const *edge = &m_edges[edge_indices[2]];
+				long edge_index = edge_indices[2];
+				c_parameterized_edge const *edge = &m_edges[edge_index];
 
 				candidate->vertex_indices[0] = edge->m_vertex_indices[edge_side ? 0 : 1];
 				candidate->vertex_indices[1] = NONE;

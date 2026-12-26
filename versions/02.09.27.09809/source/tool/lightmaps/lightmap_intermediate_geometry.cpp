@@ -579,7 +579,9 @@ void c_lightmap_intermediate_geometry::find_shared_edges()
 			long material_index = m_mesh_triangles[edge->m_triangle_indices[0]].m_material_index;
 
 			lightmap_progress_update(index, edge_count);
-			if (edge->m_shared_edge_index == NONE && edge->m_triangle_indices[1] == NONE)
+			long shared_edge_index = edge->m_shared_edge_index;
+
+			if (shared_edge_index == NONE && edge->m_triangle_indices[1] == NONE)
 			{
 				long side = get_filled_triangle_side(edge_index, edge->m_triangle_indices[0]);
 
@@ -599,10 +601,12 @@ void c_lightmap_intermediate_geometry::find_shared_edges()
 						long other_side = get_filled_triangle_side(other_edge_index, other_edge->m_triangle_indices[0]);
 						bool shared = false;
 
-						if (points_match(&m_vertices[edge->m_vertex_indices[0]].m_position, &m_vertices[other_edge->m_vertex_indices[0]].m_position)
+						bool match = points_match(&m_vertices[edge->m_vertex_indices[0]].m_position, &m_vertices[other_edge->m_vertex_indices[0]].m_position)
 							&& points_match(&m_vertices[edge->m_vertex_indices[1]].m_position, &m_vertices[other_edge->m_vertex_indices[1]].m_position)
 							&& normals_match(&m_vertices[edge->m_vertex_indices[0]].m_normal, &m_vertices[other_edge->m_vertex_indices[0]].m_normal)
-							&& normals_match(&m_vertices[edge->m_vertex_indices[1]].m_normal, &m_vertices[other_edge->m_vertex_indices[1]].m_normal)
+							&& normals_match(&m_vertices[edge->m_vertex_indices[1]].m_normal, &m_vertices[other_edge->m_vertex_indices[1]].m_normal);
+
+						if (match
 							&& texcoords_match(&m_vertices[edge->m_vertex_indices[0]].m_texcoord, &m_vertices[other_edge->m_vertex_indices[0]].m_texcoord)
 							&& texcoords_match(&m_vertices[edge->m_vertex_indices[1]].m_texcoord, &m_vertices[other_edge->m_vertex_indices[1]].m_texcoord)
 							&& side != other_side)

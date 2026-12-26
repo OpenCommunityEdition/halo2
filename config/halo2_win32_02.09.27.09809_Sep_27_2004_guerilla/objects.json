@@ -342,6 +342,7 @@
             "versions/02.09.27.09809/source/effects/particle_system_definitions.cpp": "blamlibWin32Tag_Debug/particle_system_definitions.obj",
             "versions/02.09.27.09809/source/effects/player_effects.cpp": "blamlibWin32Tag_Debug/player_effects.obj",
             "versions/02.09.27.09809/source/errors/error_geometry_old.cpp": "blamlibWin32Tag_Debug/error_geometry_old.obj",
+            "versions/02.09.27.09809/source/errors/error_report_definitions.cpp": "blamlibWin32Tag_Debug/error_report_definitions.obj",
             "versions/02.09.27.09809/source/errors/error_report_render.cpp": "blamlibWin32Tag_Debug/error_report_render.obj",
             "versions/02.09.27.09809/source/game/aim_assist.cpp": "blamlibWin32Tag_Debug/aim_assist.obj",
             "versions/02.09.27.09809/source/game/cheats.cpp": "blamlibWin32Tag_Debug/cheats.obj",

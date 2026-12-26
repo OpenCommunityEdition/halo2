@@ -42837,6 +42837,14 @@ base 00400000
 00d22fa4 d ref -:- ?particle_controller_type_enum@@3Uenum_definition@@A
 00d23284 d ref -:- _particle_controller_order
 00d23284 ds ref -:- _particle_controller_order
+00d24e00 ds hand blamlibWin32Tag_Debug:color_table_group.obj _color_block_fields
+00d24e30 ds hand blamlibWin32Tag_Debug:color_table_group.obj _color_block_field_sets
+00d24e7c ds hand blamlibWin32Tag_Debug:color_table_group.obj _color_block
+00d24eb4 d hand blamlibWin32Tag_Debug:color_table_group.obj ?global_color_table_reference@@3Utag_reference_definition@@A
+00d24ec0 ds hand blamlibWin32Tag_Debug:color_table_group.obj _color_table_block_fields
+00d24ee0 ds hand blamlibWin32Tag_Debug:color_table_group.obj _color_table_block_field_sets
+00d24f2c ds hand blamlibWin32Tag_Debug:color_table_group.obj _color_table_block
+00d24f68 d hand blamlibWin32Tag_Debug:color_table_group.obj ?color_table_group@@3Utag_group@@A
 00d25260 d ref -:- _collision_model_permutation_fields_v0
 00d25260 ds ref -:- _collision_model_permutation_fields_v0
 00d252c0 d ref -:- _collision_model_permutation_fields_current

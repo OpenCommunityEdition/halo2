@@ -206,6 +206,7 @@
             "versions/02.09.27.09809/source/bitmaps/bitmap_utilities.cpp": "blamlibWin32Tag_Debug/bitmap_utilities.obj",
             "versions/02.09.27.09809/source/bitmaps/bitmaps.cpp": "blamlibWin32Tag_Debug/bitmaps.obj",
             "versions/02.09.27.09809/source/bitmaps/bitmaps_quantitize.cpp": "blamlibWin32Tag_Debug/bitmaps_quantitize.obj",
+            "versions/02.09.27.09809/source/bitmaps/color_table_group.cpp": "blamlibWin32Tag_Debug/color_table_group.obj",
             "versions/02.09.27.09809/source/bitmaps/s3tc/s3tc.cpp": "blamlibWin32Tag_Debug/s3tc.obj",
             "versions/02.09.27.09809/source/bitmaps/tiff_file.cpp": "blamlibWin32Tag_Debug/tiff_file.obj",
             "versions/02.09.27.09809/source/cache/cache_file_builder.cpp": "blamlibWin32Tag_Debug/cache_file_builder.obj",

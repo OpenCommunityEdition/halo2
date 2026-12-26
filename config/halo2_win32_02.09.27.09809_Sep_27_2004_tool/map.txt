@@ -46356,6 +46356,14 @@ base 00400000
 00da741c ds ref -:- _particle_controller_order
 00da77b0 d ref -:- _effect_part_type_group_tags
 00da77b0 ds ref -:- _effect_part_type_group_tags
+00da91b0 ds hand blamlibWin32Tag_Debug:color_table_group.obj _color_block_fields
+00da91e0 ds hand blamlibWin32Tag_Debug:color_table_group.obj _color_block_field_sets
+00da922c ds hand blamlibWin32Tag_Debug:color_table_group.obj _color_block
+00da9264 d hand blamlibWin32Tag_Debug:color_table_group.obj ?global_color_table_reference@@3Utag_reference_definition@@A
+00da9270 ds hand blamlibWin32Tag_Debug:color_table_group.obj _color_table_block_fields
+00da9290 ds hand blamlibWin32Tag_Debug:color_table_group.obj _color_table_block_field_sets
+00da92dc ds hand blamlibWin32Tag_Debug:color_table_group.obj _color_table_block
+00da9318 d hand blamlibWin32Tag_Debug:color_table_group.obj ?color_table_group@@3Utag_group@@A
 00da93c8 d ref -:- _physics_shape_type_enum
 00da93c8 ds ref -:- _physics_shape_type_enum
 00da9b34 d ref -:- ?permutations_block@@3Utag_block_definition@@A

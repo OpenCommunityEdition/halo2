@@ -46992,6 +46992,14 @@ base 00400000
 00d75730 ds ref -:- _k_collision_test_fraction_per_update
 00d75734 d ref -:- _particle_controller_order
 00d75734 ds ref -:- _particle_controller_order
+00d76f48 ds hand blamlibWin32Tag_Debug:color_table_group.obj _color_block_fields
+00d76f78 ds hand blamlibWin32Tag_Debug:color_table_group.obj _color_block_field_sets
+00d76fc4 ds hand blamlibWin32Tag_Debug:color_table_group.obj _color_block
+00d76ffc d hand blamlibWin32Tag_Debug:color_table_group.obj ?global_color_table_reference@@3Utag_reference_definition@@A
+00d77008 ds hand blamlibWin32Tag_Debug:color_table_group.obj _color_table_block_fields
+00d77028 ds hand blamlibWin32Tag_Debug:color_table_group.obj _color_table_block_field_sets
+00d77074 ds hand blamlibWin32Tag_Debug:color_table_group.obj _color_table_block
+00d770b0 d hand blamlibWin32Tag_Debug:color_table_group.obj ?color_table_group@@3Utag_group@@A
 00d77178 d ref -:- ?global_model_state_names@@3PAPBDA
 00d78578 d ref -:- _g_tracked_tag_index
 00d78578 ds ref -:- _g_tracked_tag_index

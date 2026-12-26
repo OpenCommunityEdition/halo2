@@ -7,7 +7,6 @@
 #include "input/controllers.h"
 #include "interface/screens/online_menu_player_data.h"
 #include "interface/screens/screen_error_dialog.h"
-#include "interface/screens/screen_online_y_menu_friends_list.h"
 #include "interface/screens/screen_online_y_menu_player_selected_list.h"
 #include "interface/screens/screen_xbox_live_message_display.h"
 #include "interface/user_interface.h"

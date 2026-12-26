@@ -783,8 +783,6 @@ bool geometry_section_prepare_for_cache(long tag_index, void *owner_structure, l
 void geometry_block_link(long tag_index, void *owner_structure, long owner_structure_size, tag_block_definition const *owner_block_definition, tag_block *tag_section, geometry_block_info *block_info)
 {
 	long section_offset;
-	long tag_section_offset;
-	long block_info_offset;
 
 	match_assert(THIS_FILE, 997, block_info);
 	match_assert(THIS_FILE, 998, tag_index!=NONE);
@@ -811,8 +809,7 @@ void geometry_block_link(long tag_index, void *owner_structure, long owner_struc
 
 	if (!runtime_platform_building_for_cache_file())
 	{
-		tag_section_offset = (long)tag_section;
-		block_info_offset = (long)block_info;
+		section_offset = pointer_difference(block_info, tag_section);
 	}
 	else
 	{
@@ -822,8 +819,8 @@ void geometry_block_link(long tag_index, void *owner_structure, long owner_struc
 		tag_field_scan_state_new(&scan_state, owner_block_definition->current_field_set->field_ptr, owner_structure);
 		tag_field_scan_state_add_all_field_types(&scan_state);
 
-		tag_section_offset = (long)tag_section;
-		block_info_offset = (long)tag_section;
+		long tag_section_offset;
+		long block_info_offset;
 		bool valid_section_offset = false;
 		bool valid_block_info_offset = false;
 
@@ -843,9 +840,9 @@ void geometry_block_link(long tag_index, void *owner_structure, long owner_struc
 
 		match_assert(THIS_FILE, 1057, valid_section_offset);
 		match_assert(THIS_FILE, 1058, valid_block_info_offset);
-	}
 
-	section_offset = tag_section_offset - block_info_offset;
+		section_offset = tag_section_offset - block_info_offset;
+	}
 
 	match_assert(THIS_FILE, 1063, section_offset>=SHORT_MIN && section_offset<=SHORT_MAX);
 

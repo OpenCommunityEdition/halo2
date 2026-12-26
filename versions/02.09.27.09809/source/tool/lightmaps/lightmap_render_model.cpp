@@ -185,7 +185,7 @@ static void write_to_render_model(long render_model_index)
 	for (long section_proxy_index = 0; section_proxy_index < section_proxy_count; section_proxy_index++)
 	{
 		c_render_model_section_proxy const *section_proxy = proxy->m_render_model_sections[section_proxy_index];
-		c_lightmap_vector<s_rasterized_vertex> const *lightmap_vertices = proxy->m_render_model_section_vertices[section_proxy_index];
+		std::vector<s_rasterized_vertex, c_lightmap_allocator<s_rasterized_vertex > > const *lightmap_vertices = proxy->m_render_model_section_vertices[section_proxy_index];
 
 		if (section_proxy && lightmap_vertices)
 		{

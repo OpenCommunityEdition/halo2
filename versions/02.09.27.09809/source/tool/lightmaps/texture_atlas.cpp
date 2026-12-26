@@ -1739,7 +1739,7 @@ void c_texture_chart_subchart::adjust(long y0, long y1, long x0, long x1)
 
 	if (old_width != new_width || old_height != new_height)
 	{
-		c_lightmap_vector<real_rgb_radiance> old_pixels = m_pixels;
+		std::vector<real_rgb_radiance, c_lightmap_allocator<real_rgb_radiance > > old_pixels = m_pixels;
 		long x;
 		long y;
 

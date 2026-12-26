@@ -536,7 +536,7 @@ inline void c_nu_grid_cell_hash::add(long nug_designator, long cell_index)
 
 bool c_nu_grid_cell_hash::find(long const *nug_designator, long **cell_index)
 {
-	c_lightmap_vector<s_nu_grid_cell_hash_entry> *bucket = &m_buckets[get_bucket_index(*nug_designator)];
+	std::vector<s_nu_grid_cell_hash_entry, c_lightmap_allocator<s_nu_grid_cell_hash_entry > > *bucket = &m_buckets[get_bucket_index(*nug_designator)];
 	long first_index = 0;
 	long last_index = (long)bucket->size() - 1;
 	bool found = false;
@@ -568,7 +568,7 @@ bool c_nu_grid_cell_hash::find(long const *nug_designator, long **cell_index)
 
 __forceinline bool c_nu_grid_cell_hash::find_unsorted(long nug_designator, long **cell_index)
 {
-	c_lightmap_vector<s_nu_grid_cell_hash_entry> *bucket = &m_buckets[get_bucket_index(nug_designator)];
+	std::vector<s_nu_grid_cell_hash_entry, c_lightmap_allocator<s_nu_grid_cell_hash_entry > > *bucket = &m_buckets[get_bucket_index(nug_designator)];
 	long entry_count = bucket->size();
 
 	for (long entry_index = 0; entry_index < entry_count; entry_index++)
@@ -590,7 +590,7 @@ void c_nu_grid_cell_hash::sort()
 {
 	for (long bucket_index = 0; bucket_index < k_nu_grid_cell_hash_bucket_count; bucket_index++)
 	{
-		c_lightmap_vector<s_nu_grid_cell_hash_entry> *bucket = &m_buckets[bucket_index];
+		std::vector<s_nu_grid_cell_hash_entry, c_lightmap_allocator<s_nu_grid_cell_hash_entry > > *bucket = &m_buckets[bucket_index];
 
 		qsort_elements(&*bucket->begin(), bucket->size(), sizeof(s_nu_grid_cell_hash_entry), nu_grid_cell_hash_entry_compare, NULL);
 	}

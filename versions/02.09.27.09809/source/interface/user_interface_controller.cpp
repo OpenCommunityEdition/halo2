@@ -304,11 +304,7 @@ void user_interface_controller_update(void)
 
 			SET_BIT(controller->flags, _user_interface_controller_memory_unit_a_bit, input_gamepad_has_memory_unit(memory_unit_indices[controller_index * 2], &drive_letter));
 			SET_BIT(controller->flags, _user_interface_controller_memory_unit_b_bit, input_gamepad_has_memory_unit(memory_unit_indices[controller_index * 2 + 1], &drive_letter));
-#ifdef _XBOX
 			SET_BIT(controller->flags, _user_interface_controller_voice_connected_bit, voice_device_is_connected(controller_index));
-#else
-			SET_BIT(controller->flags, _user_interface_controller_voice_connected_bit, false);
-#endif
 		}
 		else
 		{
@@ -686,10 +682,8 @@ void user_interface_controller_set_player_profile(e_controller_index controller_
 		saved_game_files_add_tracked_saved_game(controller->profile_index);
 	}
 
-#ifdef _XBOX
 	voice_set_voice_mask(controller_index, profile->voice_mask);
 	voice_set_controller_output_preference(controller_index, profile->voice_output_setting);
-#endif
 }
 
 void user_interface_controller_set_player_profile_force_dirty(e_controller_index controller_index, s_player_profile *profile, long profile_index)
@@ -979,9 +973,7 @@ void user_interface_controller_update_network_properties(e_controller_index cont
 
 		user_interface_controller_get_player_configuration(controller_index, &controller_user_identifier, &player_data);
 		network_session_interface_get_local_user_identifier(controller_interface->user_index, &network_user_identifier);
-#ifdef _XBOX
 		player_voice_settings = voice_get_controller_settings(controller_index);
-#endif
 
 		match_vassert(
 			THIS_FILE,

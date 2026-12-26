@@ -265,9 +265,7 @@ static void main_loop_body(void)
 	shell_idle();
 	errors_idle();
 	tag_files_sync_idle();
-#ifdef _XBOX
 	cache_files_copy_do_work();
-#endif
 	main_loading_idle();
 	async_statistics_display();
 	main_verify_memory();
@@ -285,9 +283,7 @@ static void main_loop_body(void)
 		main_time_frame_rate_debug();
 		terminal_update(world_seconds_elapsed);
 		console_update(world_seconds_elapsed);
-#ifdef _XBOX
 		telnet_console_process();
-#endif
 		xbox_connection_update();
 		remote_command_process();
 		debug_menu_update();

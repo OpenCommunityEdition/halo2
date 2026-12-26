@@ -22,8 +22,8 @@ struct s_network_session_player;
 void *voice_memory_allocate(unsigned long size, _XALLOC_ATTRIBUTES attributes);
 void voice_memory_free(void *pointer, _XALLOC_ATTRIBUTES attributes);
 unsigned long voice_memory_size(void *pointer, _XALLOC_ATTRIBUTES attributes);
-void voice_render(void);
 #ifdef _XBOX
+void voice_render(void);
 void voice_memory_initialize(e_map_memory_configuration memory_configuration);
 void voice_memory_dispose(void);
 bool voice_lifecycle_in_game(void);
@@ -38,6 +38,10 @@ bool voice_message_header_valid(void const *buffer, long buffer_size);
 void voice_memory_initialize_y_menu(void);
 void voice_memory_dispose_y_menu(void);
 #else
+inline void voice_render(void)
+{
+}
+
 inline void voice_memory_initialize(e_map_memory_configuration memory_configuration)
 {
 }
@@ -114,14 +118,26 @@ inline void voice_set_volume_base(long volume_base) {}
 inline void voice_set_proximity_linear(bool linear) {}
 inline void voice_set_mute(long source_player_index, long destination_player_index, bool mute) {}
 #endif
+#ifdef _XBOX
 void voice_set_voice_mask(e_controller_index controller_index, e_voice_mask mask);
+#else
+inline void voice_set_voice_mask(e_controller_index controller_index, e_voice_mask mask) {}
+#endif
 bool voice_mail_active(e_controller_index controller_index);
 long voice_mail_calculate_required_buffer_size_for_message(long duration_ms);
 void voice_mail_recording_start(e_controller_index controller_index, long max_duration_ms, void *buffer, long buffer_size, unsigned long *bytes_written, unsigned long *duration_written);
 void voice_mail_recording_stop(e_controller_index controller_index);
-void voice_set_controller_output_preference(e_controller_index controller_index, e_voice_output_setting preference);
-void voice_clear_controller_preferences(e_controller_index controller_index);
+#ifdef _XBOX
 unsigned long voice_get_controller_settings(e_controller_index controller_index);
+#else
+inline unsigned long voice_get_controller_settings(e_controller_index controller_index) { return 0; }
+#endif
+#ifdef _XBOX
+void voice_set_controller_output_preference(e_controller_index controller_index, e_voice_output_setting preference);
+#else
+inline void voice_set_controller_output_preference(e_controller_index controller_index, e_voice_output_setting preference) {}
+#endif
+void voice_clear_controller_preferences(e_controller_index controller_index);
 void voice_initialize_voice_engine(void);
 void voice_dispose_voice_engine(void);
 void network_process_voice_data(void const *voice_data, long size);

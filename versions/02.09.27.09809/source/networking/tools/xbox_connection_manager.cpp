@@ -53,7 +53,7 @@ void xbox_connection_set_xbox_name(char const *name)
 /* ---------- constants */
 
 /* what the xbox has done so far, in the order in which it happens; the names are inferred */
-enum
+enum e_xbox_notification
 {
 	_xbox_notification_none = 0,
 	_xbox_notification_reboot,
@@ -61,6 +61,8 @@ enum
 	_xbox_notification_title_started,
 	_xbox_notification_title_running
 };
+
+inline ENUM_PREFIX_INCREMENT(e_xbox_notification)
 
 /* ---------- prototypes */
 
@@ -95,7 +97,7 @@ void xbox_connection_update(void)
 {
 	if (g_xbox_notification != _xbox_notification_none)
 	{
-		long handled = g_xbox_notification_handled;
+		e_xbox_notification handled = (e_xbox_notification)g_xbox_notification_handled;
 		long current = g_xbox_notification;
 
 		if (handled > current)
@@ -106,7 +108,7 @@ void xbox_connection_update(void)
 
 		while (handled < current)
 		{
-			handled++;
+			++handled;
 			switch (handled)
 			{
 			case _xbox_notification_reboot:

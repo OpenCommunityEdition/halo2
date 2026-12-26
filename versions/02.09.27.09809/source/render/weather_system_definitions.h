@@ -95,6 +95,11 @@ public:
 #endif
 
 #ifdef TAG_BUILD
+	long get_maximum_particle_count()
+	{
+		return m_maximum_particle_count;
+	}
+
 	/* for the cache file builder */
 	tag_block &get_cache_data_block()
 	{

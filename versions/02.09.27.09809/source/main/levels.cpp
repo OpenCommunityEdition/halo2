@@ -223,9 +223,7 @@ static bool apply_patch(s_downloaded_content const *content, s_scenario_patch_fi
 		{
 			tag_reference bitmap_tag = level->bitmap;
 
-#ifdef _XBOX
 			cache_files_enable_write_range(level, sizeof(s_multiplayer_ui_level_definition));
-#endif
 			csmemset(level, 0, sizeof(s_multiplayer_ui_level_definition));
 
 			csmemcpy(level->description, patch_file->description, sizeof(level->description));

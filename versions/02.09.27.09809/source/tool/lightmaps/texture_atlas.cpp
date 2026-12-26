@@ -342,8 +342,9 @@ bool c_texture_chart_subchart::pixel_is_empty(long x, long y) const
 {
 	long subbox_index;
 	long subbox_count = m_empty_subboxes.size();
+	bool result = false;
 
-	for (subbox_index = 0; subbox_index < subbox_count; subbox_index++)
+	for (subbox_index = 0; !result && subbox_index < subbox_count; subbox_index++)
 	{
 		long_rectangle2d const *subbox = &m_empty_subboxes[subbox_index];
 
@@ -353,7 +354,15 @@ bool c_texture_chart_subchart::pixel_is_empty(long x, long y) const
 		}
 	}
 
-	return pixel_has_no_radiance(x, y);
+	{
+		long_point2d size;
+
+		size.x = m_width;
+		size.y = m_height;
+		result = x >= 0 && x < size.x && y >= 0 && y < size.y && m_pixels[x + y * size.x].red < 0.0f;
+	}
+
+	return result;
 }
 
 /* true if the triangles have a vertex in common, however it is laid out */

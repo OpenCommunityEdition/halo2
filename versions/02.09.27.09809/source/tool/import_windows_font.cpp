@@ -1168,10 +1168,10 @@ static bool import_font(char const *file_name, char const *option)
 						{
 							KERNINGPAIR kerning_pairs[k_font_maximum_number_of_kerning_pairs];
 							long kerning_pair_count = font_get_kerning_pairs(context, kerning_pairs);
-							unsigned long x = 0;
-							unsigned long y = 0;
-							long glyph_index = 0;
 							long glyph_height = maximum_line_height + 1;
+							unsigned long x = 0;
+							long glyph_index = 0;
+							unsigned long y = 0;
 							long icon_index;
 							long i;
 

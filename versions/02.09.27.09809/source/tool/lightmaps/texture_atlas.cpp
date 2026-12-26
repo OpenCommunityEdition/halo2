@@ -1357,7 +1357,8 @@ void c_texture_chart::rasterize_subcharts(long *progress, long total_pixel_count
 									neighbor_y >= 0 && neighbor_y < height &&
 									!BIT_VECTOR_TEST_FLAG(&filled_bit_vector[0], neighbor_x + neighbor_y * width))
 								{
-									real_rgb_radiance const *neighbor = &subchart->m_pixels[neighbor_x + neighbor_y * subchart->m_width];
+									long neighbor_row = neighbor_y * subchart->m_width;
+									real_rgb_radiance const *neighbor = &subchart->m_pixels[neighbor_row + neighbor_x];
 
 									if (!radiance_is_solid(neighbor) && !(neighbor->red <= 0.0f && neighbor->green <= 0.0f && neighbor->blue <= 0.0f))
 									{

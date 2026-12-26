@@ -545,7 +545,6 @@ base 00400000
 00423c30 fs code executable:tool.obj ?print_version@@YAXPAPAD@Z
 00423c40 f code executable:tool.obj ?print@?$c_static_string@$0GE@@@QAAPBDPBDZZ
 00423ca0 fs code executable:tool.obj ?import_file_changed@@YAXPAUimport_definition_file_watch_context@@JPBUs_file_reference@@@Z
-00423ca0 fs ref library:- ?import_file_changed@@YAXPAUimport_definition_file_watch_context@@W4file_change_type@@PBUs_file_reference@@@Z
 00423d50 f code executable:tool.obj ?data_change_watch_with_import_definitions@@YAXPAUimport_definition@@FPBUs_file_reference@@PAX@Z
 00423e80 f code executable:tool.obj ?tool_progress_initialize@@YAXXZ
 00423ed0 fs code executable:tool.obj ?compare_import_file@@YA_NPAUs_file_reference@@PAX@Z
@@ -621,7 +620,6 @@ base 00400000
 00426a20 f hand executable:tags_interface.obj ??1?$_Tree@V?$_Tmap_traits@JJU?$less@J@std@@V?$allocator@U?$pair@$$CBJJ@std@@@2@$0A@@std@@@std@@QAE@XZ
 00426a20 f hand executable:tags_interface.obj ??1?$map@JJU?$less@J@std@@V?$allocator@U?$pair@$$CBJJ@std@@@2@@std@@QAE@XZ
 00426a20 f hand executable:tags_interface.obj ?_Tidy@?$_Tree@V?$_Tmap_traits@JJU?$less@J@std@@V?$allocator@U?$pair@$$CBJJ@std@@@2@$0A@@std@@@std@@IAEXXZ
-00426a20 f code executable:tag_block_format_element.obj ?_Tidy@?$_Tree@V?$_Tmap_traits@PBUtag_block_definition@@Ublock_name_field_data@@U?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@Ublock_name_field_data@@@std@@@4@$0A@@std@@@std@@IAEXXZ
 00426a60 f code executable:tags_interface.obj ??1?$_Tree@V?$_Tmap_traits@JUheld_tag_block@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUheld_tag_block@@@std@@@3@$0A@@std@@@std@@QAE@XZ
 00426a60 f code executable:tags_interface.obj ??1?$map@JUheld_tag_block@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUheld_tag_block@@@std@@@3@@std@@QAE@XZ
 00426a60 f code executable:tags_interface.obj ?_Tidy@?$_Tree@V?$_Tmap_traits@JUheld_tag_block@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUheld_tag_block@@@std@@@3@$0A@@std@@@std@@IAEXXZ
@@ -632,6 +630,7 @@ base 00400000
 00426ae0 f code executable:tag_block_format_element.obj ??1?$map@PBUtag_block_definition@@Ublock_name_field_data@@U?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@Ublock_name_field_data@@@std@@@4@@std@@QAE@XZ
 00426ae0 f hand executable:tags_interface.obj ??1?$multimap@JUtag_notify_proxy@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUtag_notify_proxy@@@std@@@3@@std@@QAE@XZ
 00426ae0 f hand executable:tags_interface.obj ?_Tidy@?$_Tree@V?$_Tmap_traits@JUtag_notify_proxy@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUtag_notify_proxy@@@std@@@3@$00@std@@@std@@IAEXXZ
+00426ae0 f hand executable:tag_block_format_element.obj ?_Tidy@?$_Tree@V?$_Tmap_traits@PBUtag_block_definition@@Ublock_name_field_data@@U?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@Ublock_name_field_data@@@std@@@4@$0A@@std@@@std@@IAEXXZ
 00426b20 f hand executable:tags_interface.obj ??0?$map@JUheld_tag_block@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUheld_tag_block@@@std@@@3@@std@@QAE@XZ
 00426b50 f hand executable:tags_interface.obj ??0?$map@JUs_file_last_modification_date@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUs_file_last_modification_date@@@std@@@3@@std@@QAE@XZ
 00426b50 f code executable:tag_block_format_element.obj ??0?$map@PBUtag_block_definition@@Ublock_name_field_data@@U?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@Ublock_name_field_data@@@std@@@4@@std@@QAE@XZ
@@ -680,6 +679,7 @@ base 00400000
 004281e0 f code blamlibWin32Tag_Debug:havok_shapes.obj ??1c_null_shape@?EM@??getChildShape@c_environment_surface_shape@@UBEPBVhkShape@@IAAY0BAA@D@Z@UAE@XZ
 004281e0 f code blamlibWin32Tag_Debug:havok_component.obj ??1c_object_rigid_body_deactivator@?DC@??connect_to_havok_world@c_havok_component@@QAEXXZ@UAE@XZ
 004281e0 f code executable:import_physics_model.obj ??1hkSphereRepShape@@UAE@XZ
+004281e0 f hand executable:build_breakable_surface_mopp.obj ??1hkShape@@UAE@XZ
 004281f0 f code executable:import_physics_model.obj ??_Gc_multi_sphere_shape@@UAEPAXI@Z
 00428220 f code executable:import_physics_model.obj ??1c_multi_sphere_shape@@UAE@XZ
 004282b0 f code executable:import_physics_model.obj ??0hkMassProperties@@QAE@XZ
@@ -1519,7 +1519,7 @@ base 00400000
 00458d70 f code executable:connected_geometry_plane_builder.obj ?sort_incorrect_planes@connected_plane_builder@@CA_NJJPBX@Z
 00458e00 f hand executable:connected_geometry_plane_builder.obj ?remove_triangle_from_plane@connected_plane_builder@@AAEXJ@Z
 00459360 f code executable:connected_geometry_plane_builder.obj ?update_diagnostics@connected_plane_builder@@AAEXXZ
-004593a0 f ref executable:real_polygon.obj ?clear@?$array_template@Treal_point2d@@@@QAEXXZ
+004593a0 f hand executable:real_polygon.obj ?clear@?$array_template@Treal_point3d@@@@QAEXXZ
 004593a0 f code executable:connected_geometry_plane_builder.obj ?clear@?$array_template@Treal_point3d@@@@QAEXXZ
 004593a0 f code executable:render_geometry.obj ?clear@?$array_template@Urender_dsq_vertex@@@@QAEXXZ
 00459400 f code executable:connected_geometry_plane_builder.obj ?copy_from@?$array_template@Treal_point3d@@@@QAEXPBU1@@Z
@@ -2855,7 +2855,6 @@ base 00400000
 004b52d0 f code executable:lightmap_datum.obj ??1?$vector@_NV?$c_lightmap_allocator@_N@@@std@@QAE@XZ
 004b5310 f hand executable:extract_lpc_data.obj ?_Xlen@?$vector@FV?$allocator@F@std@@@std@@IBEXXZ
 004b5310 f hand executable:lightmap_intermediate_geometry.obj ?_Xlen@?$vector@IV?$c_lightmap_allocator@I@@@std@@IBEXXZ
-004b5310 f hand executable:lightmap_proxy.obj ?_Xlen@?$vector@KV?$c_lightmap_allocator@K@@@std@@IBEXXZ
 004b5310 f hand executable:lightmap_datum.obj ?_Xlen@?$vector@PAUc_texture_chart_reference@@V?$c_lightmap_allocator@PAUc_texture_chart_reference@@@@@std@@IBEXXZ
 004b5310 f hand executable:lightmap_datum.obj ?_Xlen@?$vector@PAUs_indirect_illumination_entry@@V?$c_lightmap_allocator@PAUs_indirect_illumination_entry@@@@@std@@IBEXXZ
 004b5310 f hand executable:lightmap_datum.obj ?_Xlen@?$vector@PAUs_instanced_geometry_definition@@V?$c_lightmap_allocator@PAUs_instanced_geometry_definition@@@@@std@@IBEXXZ
@@ -3082,7 +3081,6 @@ base 00400000
 004bcee0 f hand executable:lightmap_intermediate_geometry.obj ?_Xlen@?$vector@_NV?$c_lightmap_allocator@_N@@@std@@IBEXXZ
 004bcf60 f hand executable:lightmap_intermediate_geometry.obj ?_Xlen@?$vector@IV?$c_lightmap_allocator@I@@@std@@IBEXXZ
 004bcf60 f hand executable:lightmap_intermediate_geometry.obj ?_Xlen@?$vector@JV?$c_lightmap_allocator@J@@@std@@IBEXXZ
-004bcf60 f hand executable:lightmaps.obj ?_Xlen@?$vector@PBUbitmap_data@@V?$c_lightmap_allocator@PBUbitmap_data@@@@@std@@IBEXXZ
 004bcf60 f hand executable:lightmap_intermediate_geometry.obj ?_Xlen@?$vector@Vc_lightmap_intermediate_edge@@V?$c_lightmap_allocator@Vc_lightmap_intermediate_edge@@@@@std@@IBEXXZ
 004bcf60 f hand executable:lightmap_intermediate_geometry.obj ?_Xlen@?$vector@Vc_lightmap_intermediate_triangle@@V?$c_lightmap_allocator@Vc_lightmap_intermediate_triangle@@@@@std@@IBEXXZ
 004bcf60 f hand executable:lightmap_intermediate_geometry.obj ?_Xlen@?$vector@Vc_lightmap_intermediate_vertex@@V?$c_lightmap_allocator@Vc_lightmap_intermediate_vertex@@@@@std@@IBEXXZ
@@ -3730,7 +3728,6 @@ base 00400000
 004d6f20 f hand executable:lightmaps.obj ?gather_lights@@YAXXZ
 004d7030 f hand executable:lightmaps.obj ??_Gc_point_lightmap_light@@UAEPAXI@Z
 004d7030 f hand executable:lightmaps_util.obj ??_Gc_sun_lightmap_light@@UAEPAXI@Z
-004d7030 f code executable:lightmaps.obj ??_Gc_world_proxy@@QAEPAXI@Z
 004d7060 f hand executable:lightmaps.obj ??1c_lightmap_light@@UAE@XZ
 004d7060 f hand executable:lightmaps.obj ??1c_point_lightmap_light@@UAE@XZ
 004d7060 f hand executable:lightmaps_util.obj ??1c_sun_lightmap_light@@UAE@XZ
@@ -3750,7 +3747,6 @@ base 00400000
 004d7c20 f code executable:lightmaps.obj ?dispose_light_transport_managers@@YAJXZ
 004d7cd0 f code executable:lightmaps.obj ?_Xlen@?$vector@PAVc_sun_lightmap_light@@V?$c_lightmap_allocator@PAVc_sun_lightmap_light@@@@@std@@IBEXXZ
 004d7cd0 f hand executable:lightmaps.obj ?_Xlen@?$vector@PBUbitmap_data@@V?$c_lightmap_allocator@PBUbitmap_data@@@@@std@@IBEXXZ
-004d7cd0 f hand executable:texture_atlas.obj ?_Xlen@?$vector@Tlong_rectangle2d@@V?$c_lightmap_allocator@Tlong_rectangle2d@@@@@std@@IBEXXZ
 004d7cd0 f hand executable:lightmaps.obj ?_Xlen@?$vector@Ureal_rgb_radiance@@V?$c_lightmap_allocator@Ureal_rgb_radiance@@@@@std@@IBEXXZ
 004d7cd0 f hand executable:lightmap_intermediate_geometry.obj ?_Xlen@?$vector@Vc_lightmap_intermediate_vertex@@V?$c_lightmap_allocator@Vc_lightmap_intermediate_vertex@@@@@std@@IBEXXZ
 004d7d50 f code executable:lightmaps.obj ?_Insert@?$_Tree@V?$_Tmap_traits@HPADU?$less@H@std@@V?$allocator@U?$pair@$$CBHPAD@std@@@2@$0A@@std@@@std@@IAE?AViterator@12@_NPAU_Node@?$_Tree_nod@V?$_Tmap_traits@HPADU?$less@H@std@@V?$allocator@U?$pair@$$CBHPAD@std@@@2@$0A@@std@@@2@ABU?$pair@$$CBHPAD@2@@Z
@@ -4204,7 +4200,6 @@ base 00400000
 004f4a50 f hand executable:process_sounds.obj ?set_sound_class@@YAXPAPAD@Z
 004f4b40 f hand executable:process_sounds.obj ?process_sound_tags@@YAXPAPAD@Z
 004f4bc0 fs code executable:bulk_import.obj ?bulk_import_open_tag@@YAJKPBD@Z
-004f4bc0 fs ref library:- ?bulk_import_open_tag@@YAJPBDK@Z
 004f4ca0 fs code executable:bulk_import.obj ?bulk_import_model@@YA_NPBD00@Z
 004f4f00 fs code executable:bulk_import.obj ?bulk_import_object_of_group@@YA_NPBD00K@Z
 004f5020 fs code executable:bulk_import.obj ?bulk_import_crate_object@@YA_NPBD00@Z
@@ -5053,7 +5048,6 @@ base 00400000
 0056fb45 f code blamlibWin32Tag_Debug:user_interface_networking.obj ?user_interface_squad_set_hopper@@YAXW4e_network_game_hopper@@@Z
 0056fb6b f code blamlibWin32Tag_Debug:user_interface_networking.obj ?user_interface_squad_get_hopper@@YA?AW4e_network_game_hopper@@XZ
 0056fb70 f code blamlibWin32Tag_Debug:user_interface_networking.obj ?user_interface_squad_current_session_is_ranked_hopper@@YA_NXZ
-0056fb70 f code blamlibWin32Tag_Debug:user_interface_networking.obj ?user_interface_squad_current_session_is_unranked_hopper@@YA_NXZ
 0056fb95 f code blamlibWin32Tag_Debug:user_interface_networking.obj ?user_interface_squad_set_join_permission@@YAXW4e_squad_join_permission@@@Z
 0056fc04 f code blamlibWin32Tag_Debug:user_interface_networking.obj ?user_interface_squad_get_join_permission@@YA?AW4e_squad_join_permission@@XZ
 0056fc5d f code blamlibWin32Tag_Debug:user_interface_networking.obj ?user_interface_squad_end_game@@YA_NXZ
@@ -6269,7 +6263,7 @@ base 00400000
 005939ab f code blamlibWin32Tag_Debug:user_interface_model_block.obj ??0c_model_widget@@QAE@PAUs_ui_model_scene_reference@@@Z
 00593a3b f code blamlibWin32Tag_Debug:user_interface_model_block.obj ?set_object_base_change_color_by_index@c_model_widget@@AAEXJPBTreal_rgb_color@@@Z
 00593b04 f code blamlibWin32Tag_Debug:user_interface_model_block.obj ?set_object_emblem_info@c_model_widget@@AAEXPBUs_emblem_info@@@Z
-00593bb8 f hand blamlibWin32Tag_Debug:user_interface_model_block.obj ??1c_tab_view_widget@@UAE@XZ
+00593bb8 f hand blamlibWin32Tag_Debug:user_interface_model_block.obj ??1c_model_widget@@UAE@XZ
 00593bbd f code blamlibWin32Tag_Debug:user_interface_model_block.obj ?render@c_model_widget@@UAEXPBTrectangle2d@@@Z
 00593f20 f code blamlibWin32Tag_Debug:user_interface_model_block.obj ?set_biped_animation_state_by_name@c_model_widget@@QAEXW4string_id@@@Z
 0059400a f code blamlibWin32Tag_Debug:user_interface_model_block.obj ?set_appearance@c_model_widget@@QAEXPBUs_player_appearance@@W4e_player_character_type@@@Z
@@ -8120,9 +8114,7 @@ base 00400000
 005fd720 f code networkinglibWin32Tag_Debug:network_session_interface.obj ?network_session_interface_reset@@YAXJ@Z
 005fd7a0 f code networkinglibWin32Tag_Debug:network_session_interface.obj ?network_squad_session_get_start_mode@@YA?AW4e_network_game_start_mode@@XZ
 005fd7e0 f code networkinglibWin32Tag_Debug:network_session_interface.obj ?network_squad_session_get_hopper@@YA?AW4e_network_game_hopper@@XZ
-005fd820 f code networkinglibWin32Tag_Debug:network_session_interface.obj ?network_squad_session_set_playlist_name@@YA_NPBG@Z
 005fd820 f code networkinglibWin32Tag_Debug:network_session_interface.obj ?network_squad_session_set_privacy_mode@@YA_NJ@Z
-005fd820 f code networkinglibWin32Tag_Debug:network_session_interface.obj ?network_squad_session_set_ui_state@@YA_NPBUs_network_ui_state@@@Z
 005fd860 f code networkinglibWin32Tag_Debug:network_session_interface.obj ?network_squad_session_get_privacy_mode@@YAJXZ
 005fd8a0 f code networkinglibWin32Tag_Debug:network_session_interface.obj ?network_session_interface_set_local_name@@YAXPBG0@Z
 005fd990 f code networkinglibWin32Tag_Debug:network_session_interface.obj ?network_session_interface_add_local_user@@YAJPBUs_player_identifier@@@Z
@@ -11532,7 +11524,6 @@ base 00400000
 0070d140 f code objectslibWin32Tag_Debug:unit_animation.obj ?unit_animation_get_primary_key_frame_status@@YA?AW4e_unit_animation_key_frame_status@@J@Z
 0070d160 f code objectslibWin32Tag_Debug:unit_animation.obj ?unit_animation_get_secondary_key_frame_status@@YA?AW4e_unit_animation_key_frame_status@@J@Z
 0070d180 f code objectslibWin32Tag_Debug:unit_animation.obj ?unit_animation_get_primary_key_time@@YAMJ@Z
-0070d180 f code objectslibWin32Tag_Debug:unit_animation.obj ?unit_animation_get_secondary_key_time@@YAMJ@Z
 0070d1b0 f code objectslibWin32Tag_Debug:unit_animation.obj ?unit_animation_is_running_action_overlay@@YA_NJ@Z
 0070d230 f code objectslibWin32Tag_Debug:unit_animation.obj ?unit_animation_get_action_name@@YA?AW4string_id@@J@Z
 0070d280 f code objectslibWin32Tag_Debug:unit_animation.obj ?unit_animation_set_animation_time@@YA_NJM_N@Z
@@ -12488,7 +12479,6 @@ base 00400000
 00757830 fs code blamlibWin32Tag_Debug:tag_groups.obj ?destroy_group_parents@@YAXXZ
 007578d0 fs code blamlibWin32Tag_Debug:tag_groups.obj ?build_group_byte_swap_codes@@YAXXZ
 00757920 fs code blamlibWin32Tag_Debug:tag_groups.obj ?destroy_group_byte_swap_codes@@YAXXZ
-00757920 fs code blamlibWin32Tag_Debug:tag_groups.obj ?verify_group_field_definitions@@YAXXZ
 00757970 f code blamlibWin32Tag_Debug:tag_groups.obj ?tag_group_get@@YAPAUtag_group@@K@Z
 007579f0 f code blamlibWin32Tag_Debug:tag_groups.obj ?block_has_tag_block@c_block_in_tag_finder@?1??find_tag_block_parent_tag@@YAJPBUtag_block@@@Z@ABE_NPAU3@@Z
 00757ab0 f hand blamlibWin32Tag_Debug:tag_groups.obj ??0s_string_id_globals@@QAE@XZ
@@ -13224,7 +13214,6 @@ base 00400000
 007860c0 f code blamlibWin32Tag_Debug:real_math.obj ?pitch_vectors@@YAXPATreal_vector3d@@0MM@Z
 00786140 f code blamlibWin32Tag_Debug:real_math.obj ?generate_up_vector3d@@YAPATreal_vector3d@@PBT1@PAT1@@Z
 00786270 f code blamlibWin32Tag_Debug:real_math.obj ?real_vector3d_build_axes_from_vectors@@YAXPBTreal_vector3d@@0PAT1@11@Z
-00786570 f ref blamlibWin32Tag_Debug:real_math.obj ?approximate_normals_interpolate@@YAXPBTreal_vector3d@@0MPAT1@@Z
 00786570 f code blamlibWin32Tag_Debug:real_math.obj ?fast_normals_interpolate@@YAXPBTreal_vector3d@@0MPAT1@@Z
 007865c0 f code blamlibWin32Tag_Debug:real_math.obj ?normals_interpolate@@YAXPBTreal_vector3d@@0MPAT1@@Z
 007866d0 f code blamlibWin32Tag_Debug:real_math.obj ?pin_normal_to_cone3d@@YA_NPBTreal_vector3d@@0MMPAT1@@Z
@@ -14192,7 +14181,6 @@ base 00400000
 007be7b0 f hand blamlibWin32Tag_Debug:physics_model_definitions.obj ??_Gc_bv_shape@@UAEPAXI@Z
 007be7b0 f hand blamlibWin32Tag_Debug:physics_model_definitions.obj ??_GhkShape@@UAEPAXI@Z
 007be7e0 f hand blamlibWin32Tag_Debug:physics_model_definitions.obj ??1c_bv_shape@@UAE@XZ
-007be7e0 f hand blamlibWin32Tag_Debug:physics_model_definitions.obj ??1hkShape@@UAE@XZ
 007be7f0 f code blamlibWin32Tag_Debug:physics_model_definitions.obj ??_Gc_capsule_shape@@UAEPAXI@Z
 007be820 f code blamlibWin32Tag_Debug:physics_model_definitions.obj ??1c_capsule_shape@@UAE@XZ
 007be8b0 f code blamlibWin32Tag_Debug:physics_model_definitions.obj ??_Gc_sphere_shape@@UAEPAXI@Z
@@ -15498,10 +15486,8 @@ base 00400000
 008123c0 f code blamlibWin32Tag_Debug:animation_codecs.obj ??$add_key@V?$c_raw_data_wrapper@Treal_point3d@@@@@@YAXGPBV?$c_raw_data_wrapper@Treal_point3d@@@@PAU?$array_template@G@@PAU?$array_template@V?$c_raw_data_wrapper@Treal_point3d@@@@@@@Z
 008124f0 f code blamlibWin32Tag_Debug:animation_codecs.obj ??1?$array_template@Treal_point2d@@@@QAE@XZ
 008124f0 f code blamlibWin32Tag_Debug:animation_codecs.obj ??1?$array_template@V?$c_raw_data_wrapper@Treal_point3d@@@@@@QAE@XZ
-008124f0 f code executable:real_polygon.obj ??1real_polygon2d@@QAE@XZ
 008124f0 f code blamlibWin32Tag_Debug:animation_codecs.obj ??1real_polygon3d@@QAE@XZ
 00812510 f code blamlibWin32Tag_Debug:animation_codecs.obj ??1?$array_template@V?$c_raw_data_wrapper@M@@@@QAE@XZ
-00812510 f code executable:connected_geometry_point_welder.obj ??1point_neighborhood@@QAE@XZ
 00812530 f hand blamlibWin32Tag_Debug:animation_codecs.obj ??$find_scale_keys@V?$c_raw_data_wrapper@M@@@@YAXPBVc_model_animation_graph@@PBVc_model_animation@@PAUs_compression_workspace@@JMKPAU?$array_template@G@@PAU?$array_template@V?$c_raw_data_wrapper@M@@@@@Z
 00812810 f hand blamlibWin32Tag_Debug:animation_codecs.obj ??$find_rotation_keys@Vc_quantized_quaternion_8byte@@@@YAXPBVc_model_animation_graph@@PBVc_model_animation@@PAUs_compression_workspace@@JMKPAU?$array_template@G@@PAU?$array_template@Vc_quantized_quaternion_8byte@@@@@Z
 00812b30 f hand blamlibWin32Tag_Debug:animation_codecs.obj ??$find_translation_keys@V?$c_raw_data_wrapper@Treal_point3d@@@@@@YAXPBVc_model_animation_graph@@PBVc_model_animation@@PAUs_compression_workspace@@JMKPAU?$array_template@G@@PAU?$array_template@V?$c_raw_data_wrapper@Treal_point3d@@@@@@@Z
@@ -18313,6 +18299,7 @@ base 00400000
 008af000 f code blamlibWin32Tag_Debug:behavior.obj ?behavior_guard_flush_firing_position_indices@@YAXJPAUbehavior_state@@_N@Z
 008af020 f code blamlibWin32Tag_Debug:behavior.obj ?sleep_impulse_get_impulse@@YAFJPAUbehavior_state@@@Z
 008af030 f code blamlibWin32Tag_Debug:behavior.obj ?behavior_idle_next@@YAFJPAUbehavior_state@@0@Z
+008af030 f hand blamlibWin32Tag_Debug:behavior.obj ?behavior_wander_next@@YAFJPAUbehavior_state@@0@Z
 008af040 f code blamlibWin32Tag_Debug:behavior.obj ?behavior_idle_activate@@YA_NJPAUbehavior_state@@@Z
 008af070 f code blamlibWin32Tag_Debug:behavior.obj ?behavior_investigate_get_desire@@YAFJ@Z
 008af0e0 f code blamlibWin32Tag_Debug:behavior.obj ?behavior_investigate_activate@@YA_NJPAUbehavior_state@@@Z
@@ -18525,7 +18512,6 @@ base 00400000
 008b9070 f code blamlibWin32Tag_Debug:behavior.obj ?cure_isolation_visible_enemy@@YA_NJPAUpath_state@@@Z
 008b9180 f code blamlibWin32Tag_Debug:behavior.obj ?cure_isolation_undirected@@YA_NJPAUpath_state@@@Z
 008b9370 f hand blamlibWin32Tag_Debug:behavior.obj ?behavior_cure_isolation_get_desire@@YAFJ@Z
-008b9370 f hand blamlibWin32Tag_Debug:behavior.obj ?behavior_wander_next@@YAFJPAUbehavior_state@@0@Z
 008b9380 fs code blamlibWin32Tag_Debug:behavior.obj ?behavior_cure_isolation_next@@YAFJPAUbehavior_state@@0@Z
 008b93a0 fs code blamlibWin32Tag_Debug:behavior.obj ?behavior_cure_isolation_activate@@YA_NJPAUbehavior_state@@@Z
 008b93c0 fs code blamlibWin32Tag_Debug:behavior.obj ?behavior_cure_isolation_perform@@YA_NJPAUbehavior_state@@@Z
@@ -20419,7 +20405,6 @@ base 00400000
 00960610 f code blamlibWin32Tag_Debug:geometry_section_mopp.obj ??_Gc_geometry_section_part_subparts_shape@@UAEPAXI@Z
 00960610 f code blamlibWin32Tag_Debug:geometry_section_mopp.obj ??_Gc_geometry_section_shape@@UAEPAXI@Z
 00960610 f code blamlibWin32Tag_Debug:geometry_section_mopp.obj ??_Gc_geometry_section_subpart_shape@@UAEPAXI@Z
-00960610 f code blamlibWin32Tag_Debug:geometry_section_mopp.obj ??_GhkShapeCollection@@UAEPAXI@Z
 00960640 f code blamlibWin32Tag_Debug:geometry_section_mopp.obj ?getChildShape@c_geometry_section_subpart_shape@@UBEPBVhkShape@@IAAY0BAA@D@Z
 009609d0 f code blamlibWin32Tag_Debug:geometry_section_mopp.obj ??1c_geometry_section_part_shape@@UAE@XZ
 009609d0 f code blamlibWin32Tag_Debug:geometry_section_mopp.obj ??1c_geometry_section_part_subparts_shape@@UAE@XZ
@@ -21517,7 +21502,6 @@ base 00400000
 00984240 fs code blamlibWin32Tag_Debug:hs_function.obj ?rasterizer_profile_shaders_exclude_evaluate@@YAXFJ_N@Z
 00984280 fs code blamlibWin32Tag_Debug:hs_function.obj ?rasterizer_profile_shaders_exclude_all_evaluate@@YAXFJ_N@Z
 009842a0 fs code blamlibWin32Tag_Debug:hs_function.obj ?rasterizer_debug_display_bitmap_evaluate@@YAXFJ_N@Z
-009842e0 fs code blamlibWin32Tag_Debug:hs_function.obj ?animation_cache_flush_evaluate@@YAXFJ_N@Z
 009842e0 fs code blamlibWin32Tag_Debug:hs_function.obj ?rasterizer_lens_flares_clear_for_frame_evaluate@@YAXFJ_N@Z
 00984300 fs code blamlibWin32Tag_Debug:hs_function.obj ?rasterizer_test_screen_set_evaluate@@YAXFJ_N@Z
 00984340 fs code blamlibWin32Tag_Debug:hs_function.obj ?rasterizer_test_screen_supablur_set_evaluate@@YAXFJ_N@Z
@@ -23697,7 +23681,6 @@ base 00400000
 00abea40 fs hand executable:tags_interface.obj _$E37
 00abea50 fs code executable:model_animation_importer.obj _$E22
 00abea60 fs code executable:model_animation_importer.obj _$E25
-00abea70 fs code executable:lightmaps.obj _$E25
 00abea70 fs hand executable:lightmaps.obj _$E31
 00abea80 fs code executable:lightmaps.obj _$E22
 00abea90 fs hand executable:lightmaps.obj _$E25
@@ -23744,7 +23727,6 @@ base 00400000
 00abf380 fs code blamlibWin32Tag_Debug:source_control_source_depot.obj _$E29
 00abf390 fs hand blamlibWin32Tag_Debug:cache_file_builder.obj _$E40
 00abf3b0 fs hand blamlibWin32Tag_Debug:cache_file_builder.obj _$E37
-00abf3b0 fs code blamlibWin32Tag_Debug:cache_file_builder.obj _$E40
 00abf3c0 fs code blamlibWin32Tag_Debug:cache_file_builder.obj _$E34
 00abf3e0 fs hand blamlibWin32Tag_Debug:cache_file_builder.obj _$E43
 00abf3f0 fs hand blamlibWin32Tag_Debug:cache_file_builder.obj _$E46
@@ -46337,6 +46319,10 @@ base 00400000
 00d97210 d ref -:- ?global_attitude_names@@3PAPBDA
 00d977d0 d ref -:- _material_effect_names
 00d977d0 ds ref -:- _material_effect_names
+00d999b8 ds hand blamlibWin32Tag_Debug:wind_definitions.obj _wind_block_fields
+00d99a28 ds hand blamlibWin32Tag_Debug:wind_definitions.obj _wind_block_field_sets
+00d99a74 ds hand blamlibWin32Tag_Debug:wind_definitions.obj _wind_block
+00d99ab0 d hand blamlibWin32Tag_Debug:wind_definitions.obj ?wind_group@@3Utag_group@@A
 00d9a980 d ref -:- _scenario_game_type_enum
 00d9a980 ds ref -:- _scenario_game_type_enum
 00d9aa30 d ref -:- _scenario_team_designator_enum_strings

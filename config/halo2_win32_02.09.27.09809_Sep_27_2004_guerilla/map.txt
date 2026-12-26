@@ -32,6 +32,7 @@ base 00400000
 00401270 f code executable:block_indent.obj ?OnPaint@block_indent@@AAEXXZ
 00401360 f code executable:block_indent.obj ?block_indent_proc@@YGJPAUHWND__@@IIJ@Z
 00401420 f code executable:block_indent.obj ??_GCBrush@@UAEPAXI@Z
+00401420 f hand executable:gridctrl.obj ??_GCPen@@UAEPAXI@Z
 00401450 f code executable:block_indent.obj ?Register@block_indent@@CAHXZ
 004014b0 f code executable:block_indent.obj ?CreateObject@block_indent@@SGPAVCObject@@XZ
 00401530 f code blamlibWin32Tag_Debug:cache_file_builder.obj ?_AtlGetThreadACPFake@ATL@@YGIXZ
@@ -306,7 +307,6 @@ base 00400000
 00409330 f code executable:guerilla_frame.obj ?save_preferences@guerilla_frame@@IAEXAAVstructured_resource_node@@@Z
 00409670 f code executable:guerilla_frame.obj ?load_preferences@guerilla_frame@@IAEXABVstructured_resource_node@@@Z
 00409ad0 f code executable:guerilla_frame.obj ?OnCreate@guerilla_frame@@IAEHPAUtagCREATESTRUCTA@@@Z
-00409bd0 f code executable:guerilla_frame.obj ??1CMDIFrameWnd@@UAE@XZ
 00409bd0 f hand executable:guerilla_frame.obj ?Run@guerilla_application@@UAEHXZ
 00409be0 f code executable:new_dialog.obj ?GetMessageMap@new_dialog@@MBEPBUAFX_MSGMAP@@XZ
 00409bf0 f code executable:new_dialog.obj ??0new_dialog@@QAE@PAVCWnd@@@Z
@@ -590,6 +590,7 @@ base 00400000
 0040e8b0 f hand executable:gridctrl.obj ??1CBrush@@UAE@XZ
 0040e8b0 f hand executable:gridctrl.obj ??1CFont@@UAE@XZ
 0040e8b0 f hand executable:gridctrl.obj ??1CPen@@UAE@XZ
+0040e8b0 f hand executable:cooldialogbar.obj ??1CGdiObject@@UAE@XZ
 0040e8c0 f code executable:gridctrl.obj ?CreateCompatibleBitmap@CBitmap@@QAEHPAVCDC@@HH@Z
 0040e8f0 f code executable:gridctrl.obj ?CreateCompatibleDC@CDC@@QAEHPAV1@@Z
 0040e930 f code executable:gridctrl.obj ?SelectObject@CDC@@QAEPAVCBitmap@@PAV2@@Z
@@ -849,7 +850,6 @@ base 00400000
 0041dea0 f code executable:inplaceeditlist.obj ?OnKillFocus@CInPlaceEditList@@IAEXPAVCWnd@@@Z
 0041def0 f code executable:inplaceeditlist.obj ?OnKillFocus@CListEdit@@IAEXPAVCWnd@@@Z
 0041df30 f code executable:inplacelist.obj ??1CComboEdit@@UAE@XZ
-0041df30 f ref executable:inplacelist.obj ??1CGdiObject@@UAE@XZ
 0041df40 f code executable:inplacelist.obj ?PreTranslateMessage@CComboEdit@@UAEHPAUtagMSG@@@Z
 0041df40 f code executable:inplaceeditlist.obj ?PreTranslateMessage@CListEdit@@UAEHPAUtagMSG@@@Z
 0041df90 f hand executable:inplacelist.obj ?GetMessageMap@CComboEdit@@MBEPBUAFX_MSGMAP@@XZ
@@ -1084,6 +1084,7 @@ base 00400000
 00425d60 f hand executable:edit_grid_tag_info.obj ?create_tag_with_template_grid_info@@YAPAVc_tag_with_template_grid_info@@PBUs_tag_grid_definition@@V?$shared_ptr@Vc_tag_template_interface@@@boost@@@Z
 00425df0 f hand executable:edit_grid_tag_info.obj ??1?$deque@V?$shared_ptr@Vtag_column@@@boost@@V?$allocator@V?$shared_ptr@Vtag_column@@@boost@@@std@@@std@@QAE@XZ
 00425df0 f code executable:tag_import_history.obj ??1tag_import_command_history_globals_definition@@QAE@XZ
+00425df0 f hand executable:tag_document.obj ??1?$deque@V?$shared_ptr@Vtag_document_undo_state@@@boost@@V?$allocator@V?$shared_ptr@Vtag_document_undo_state@@@boost@@@std@@@std@@QAE@XZ
 00425e00 f code executable:edit_grid_tag_info.obj ?_Growmap@?$deque@PAVfield_information@@V?$allocator@PAVfield_information@@@std@@@std@@IAEXI@Z
 00425f50 f code executable:edit_grid_tag_info.obj ?push_back@?$deque@PAVfield_information@@V?$allocator@PAVfield_information@@@std@@@std@@QAEXABQAVfield_information@@@Z
 00425fd0 f code executable:edit_grid_tag_info.obj ?initialize_fields@edit_grid_tag_info_base@@IAEXPAVfield_information@@@Z
@@ -1592,7 +1593,6 @@ base 00400000
 00435960 f hand executable:explorer_tree_bar.obj ??0directory_name_compare@@QAE@V?$shared_ptr@Unode_directory@@@boost@@@Z
 00435960 f code executable:explorer_tree_bar.obj ??0file_name_compare@@QAE@V?$shared_ptr@Unode_directory@@@boost@@@Z
 004359c0 f hand executable:explorer_tree_bar.obj ??_GCMenu@@UAEPAXI@Z
-004359c0 f hand executable:explorer_tree_bar.obj ??_GCPen@@UAEPAXI@Z
 004359f0 f code executable:tag_database.obj ?_Lrotate@?$_Tree@V?$_Tset_traits@JU?$less@J@std@@V?$allocator@J@2@$0A@@std@@@std@@IAEXPAU_Node@?$_Tree_nod@V?$_Tset_traits@JU?$less@J@std@@V?$allocator@J@2@$0A@@std@@@2@@Z
 004359f0 f code executable:explorer_tree_bar.obj ?_Lrotate@?$_Tree@V?$_Tset_traits@PAU_TREEITEM@@U?$less@PAU_TREEITEM@@@std@@V?$allocator@PAU_TREEITEM@@@3@$0A@@std@@@std@@IAEXPAU_Node@?$_Tree_nod@V?$_Tset_traits@PAU_TREEITEM@@U?$less@PAU_TREEITEM@@@std@@V?$allocator@PAU_TREEITEM@@@3@$0A@@std@@@2@@Z
 004359f0 f code blamlibWin32Tag_Debug:cache_file_builder.obj ?_Lrotate@?$_Tree@V?$_Tset_traits@PBUtag_block_definition@@U?$less@PBUtag_block_definition@@@std@@V?$allocator@PBUtag_block_definition@@@3@$0A@@std@@@std@@IAEXPAU_Node@?$_Tree_nod@V?$_Tset_traits@PBUtag_block_definition@@U?$less@PBUtag_block_definition@@@std@@V?$allocator@PBUtag_block_definition@@@3@$0A@@std@@@2@@Z
@@ -1823,6 +1823,8 @@ base 00400000
 0043d950 f code executable:explorer_tree_bar.obj ??0node_directory@@QAE@PAVCTreeCtrl@@@Z
 0043d9a0 f hand executable:explorer_tree_bar.obj ??1node_directory@@QAE@XZ
 0043da20 f hand executable:explorer_tree_bar.obj ??1?$map@PAU_TREEITEM@@V?$shared_ptr@Unode_directory@@@boost@@U?$less@PAU_TREEITEM@@@std@@V?$allocator@U?$pair@QAU_TREEITEM@@V?$shared_ptr@Unode_directory@@@boost@@@std@@@5@@std@@QAE@XZ
+0043da20 f hand executable:explorer_tree_bar.obj ??1?$_Tree@V?$_Tmap_traits@PAU_TREEITEM@@V?$shared_ptr@Unode_directory@@@boost@@U?$less@PAU_TREEITEM@@@std@@V?$allocator@U?$pair@QAU_TREEITEM@@V?$shared_ptr@Unode_directory@@@boost@@@std@@@5@$0A@@std@@@std@@QAE@XZ
+0043da20 f hand executable:explorer_tree_bar.obj ?_Tidy@?$_Tree@V?$_Tmap_traits@PAU_TREEITEM@@V?$shared_ptr@Unode_directory@@@boost@@U?$less@PAU_TREEITEM@@@std@@V?$allocator@U?$pair@QAU_TREEITEM@@V?$shared_ptr@Unode_directory@@@boost@@@std@@@5@$0A@@std@@@std@@IAEXXZ
 0043da60 f code executable:explorer_tree_bar.obj ?OnOK@explorer_tree_bar@@MAEXXZ
 0043da90 f code executable:explorer_tree_bar.obj ?OnSelChangedTree@explorer_tree_bar@@IAEXPAUtagNMHDR@@PAJ@Z
 0043db70 f code executable:explorer_tree_bar.obj ??0?$vector@V?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@V?$allocator@V?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@@std@@@std@@QAE@I@Z
@@ -1861,11 +1863,9 @@ base 00400000
 0043f6a0 f hand executable:explorer_tree_bar.obj ??0explorer_tree_bar@@QAE@XZ
 0043f850 f ref executable:explorer_tree_bar.obj ??1explorer_tree_bar@@UAE@XZ
 0043f9b0 f code executable:explorer_tree_bar.obj ?filter_directory@explorer_tree_bar@@IAEXAAV?$shared_ptr@Unode_directory@@@boost@@K@Z
-0043fb90 f code executable:explorer_tree_bar.obj ??1?$_Tree@V?$_Tmap_traits@PAU_TREEITEM@@V?$shared_ptr@Unode_directory@@@boost@@U?$less@PAU_TREEITEM@@@std@@V?$allocator@U?$pair@QAU_TREEITEM@@V?$shared_ptr@Unode_directory@@@boost@@@std@@@5@$0A@@std@@@std@@QAE@XZ
 0043fb90 f code executable:explorer_tree_bar.obj ??1?$_Tree@V?$_Tmap_traits@V?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@JU?$less@V?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@@std@@V?$allocator@U?$pair@$$CBV?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@J@std@@@4@$0A@@std@@@std@@QAE@XZ
 0043fb90 f code executable:explorer_tree_bar.obj ??1?$map@V?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@JU?$less@V?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@@std@@V?$allocator@U?$pair@$$CBV?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@J@std@@@4@@std@@QAE@XZ
 0043fb90 f code executable:explorer_tree_bar.obj ??1source_control_flags_map@@QAE@XZ
-0043fb90 f code executable:explorer_tree_bar.obj ?_Tidy@?$_Tree@V?$_Tmap_traits@PAU_TREEITEM@@V?$shared_ptr@Unode_directory@@@boost@@U?$less@PAU_TREEITEM@@@std@@V?$allocator@U?$pair@QAU_TREEITEM@@V?$shared_ptr@Unode_directory@@@boost@@@std@@@5@$0A@@std@@@std@@IAEXXZ
 0043fb90 f code executable:explorer_tree_bar.obj ?_Tidy@?$_Tree@V?$_Tmap_traits@V?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@JU?$less@V?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@@std@@V?$allocator@U?$pair@$$CBV?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@J@std@@@4@$0A@@std@@@std@@IAEXXZ
 0043fbd0 f code executable:explorer_tree_bar.obj ?remove_file@explorer_tree_bar@@IAEXPAUnode_file@@@Z
 0043fc50 f code executable:explorer_tree_bar.obj ?reset_filter_list@explorer_tree_bar@@IAEXXZ
@@ -1990,7 +1990,6 @@ base 00400000
 004466a0 f code executable:tag_document.obj ?revert_state@tag_document@@IAEXPAV?$deque@V?$shared_ptr@Vtag_document_undo_state@@@boost@@V?$allocator@V?$shared_ptr@Vtag_document_undo_state@@@boost@@@std@@@std@@0@Z
 00446980 f code executable:tag_document.obj ?undo@tag_document@@QAEXXZ
 004469a0 f code executable:tag_document.obj ?redo@tag_document@@QAEXXZ
-004469c0 f hand executable:tag_document.obj ??1?$deque@V?$shared_ptr@Vtag_document_undo_state@@@boost@@V?$allocator@V?$shared_ptr@Vtag_document_undo_state@@@boost@@@std@@@std@@QAE@XZ
 004469c0 f hand executable:tag_frame.obj ??1c_tag_frame_splitter@@UAE@XZ
 004469d0 f code executable:tag_frame.obj ?CreateView@c_tag_frame_splitter@@UAEHHHPAUCRuntimeClass@@UtagSIZE@@PAUCCreateContext@@@Z
 00446b60 f hand executable:tag_frame.obj ?DeleteView@c_tag_frame_splitter@@UAEXHH@Z
@@ -2076,7 +2075,6 @@ base 00400000
 00449240 f hand executable:tag_view.obj ??1c_tag_view_layout_manager@@QAE@XZ
 00449250 f code executable:tag_view.obj ?set_header@windows_import_output_generator@@UAEXV?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@ATL@@@Z
 004492c0 f code executable:tag_view.obj ?CreateObject@tag_view@@SGPAVCObject@@XZ
-00449320 f code executable:tag_view.obj ??_G?$shared_ptr@Us_navigation_focus@tag_view@@@boost@@QAEPAXI@Z
 00449320 f code executable:tag_view.obj ??_Gtag_view@@UAEPAXI@Z
 00449350 f code executable:tag_view.obj ?OnFileGetTagReport@tag_view@@IAEXXZ
 00449510 f code executable:tag_view.obj ?_Xlen@?$deque@Us_window_position@@V?$allocator@Us_window_position@@@std@@@std@@IBEXXZ
@@ -2807,7 +2805,6 @@ base 00400000
 0045ded0 f hand executable:packet_pipe.obj ?get_pipe_path@@YA?AV?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@ATL@@PBD@Z
 0045df50 f hand executable:packet_pipe.obj ??0c_packet_pipe_server@@QAE@PBD0PAUdata_packet_group_definition@@KJP6A_NJPBXJ2@Z@Z
 0045e020 f code executable:packet_pipe.obj ??0c_packet_pipe_client@@QAE@PBD0PAUdata_packet_group_definition@@KJ@Z
-0045e090 f hand executable:file_finder.obj ??1?$CComQIPtr@UIFolderFilterSite@@$1?_GUID_c0a651f5_b48b_11d2_b5ed_006097c686f6@@3U__s_GUID@@B@ATL@@QAE@XZ
 0045e090 f hand executable:remote_console_dialog.obj ??1CSingleLock@@QAE@XZ
 0045e0a0 f code executable:remote_console_dialog.obj ?Init@CCriticalSection@@AAEHXZ
 0045e120 f code executable:remote_console_dialog.obj ??0CCriticalSection@@QAE@XZ
@@ -3346,6 +3343,7 @@ base 00400000
 004724f0 f hand executable:ai_dialogue_frame.obj ?GetRuntimeClass@c_ai_dialogue_frame@@UBEPAUCRuntimeClass@@XZ
 00472500 f hand executable:ai_dialogue_frame.obj ??_Gc_ai_dialogue_frame@@UAEPAXI@Z
 00472530 f hand executable:ai_dialogue_frame.obj ??1c_ai_dialogue_frame@@UAE@XZ
+00472530 f hand executable:guerilla_frame.obj ??1CMDIFrameWnd@@UAE@XZ
 00472540 f hand executable:ai_dialogue_frame.obj ?CreateObject@c_ai_dialogue_frame@@SGPAVCObject@@XZ
 004725a0 f hand executable:ai_dialogue_view.obj ?OnSetFocus@c_ai_dialogue_view@@IAEXPAVCWnd@@@Z
 004725b0 f hand executable:ai_dialogue_view.obj ?GetRuntimeClass@c_ai_dialogue_view@@UBEPAUCRuntimeClass@@XZ
@@ -3388,7 +3386,6 @@ base 00400000
 00473960 f hand executable:ai_dialogue_view.obj ?remove_sound@c_ai_dialogue_view@@AAEXJ@Z
 004739e0 f code executable:ai_dialogue_view.obj ??0c_ai_dialogue_view@@IAE@XZ
 00473ac0 f code executable:ai_dialogue_view.obj ??_Gc_ai_dialogue_view@@UAEPAXI@Z
-00473ac0 f code executable:ai_dialogue_view.obj ??_Gc_sound_permutation_field_cell@@UAEPAXI@Z
 00473af0 f code executable:ai_dialogue_view.obj ?OnDestroy@c_ai_dialogue_view@@IAEXXZ
 00473b40 f code executable:ai_dialogue_view.obj ?rebuild@c_ai_dialogue_view@@AAEXXZ
 00473c00 f code executable:ai_dialogue_view.obj ?sound_notify@c_ai_dialogue_view@@AAEXJJ@Z
@@ -3762,6 +3759,8 @@ base 00400000
 0047f2c0 f code executable:tags_interface.obj ?insert@?$_Tree@V?$_Tmap_traits@JUheld_tag_block@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUheld_tag_block@@@std@@@3@$0A@@std@@@std@@QAE?AViterator@12@V312@ABU?$pair@$$CBJUheld_tag_block@@@2@@Z
 0047f420 f code executable:tags_interface.obj ?insert@?$_Tree@V?$_Tmap_traits@JUs_file_last_modification_date@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUs_file_last_modification_date@@@std@@@3@$0A@@std@@@std@@QAE?AViterator@12@V312@ABU?$pair@$$CBJUs_file_last_modification_date@@@2@@Z
 0047f580 f hand executable:tags_interface.obj ??1?$map@JUheld_tag_block@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUheld_tag_block@@@std@@@3@@std@@QAE@XZ
+0047f580 f hand executable:tags_interface.obj ??1?$_Tree@V?$_Tmap_traits@JUheld_tag_block@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUheld_tag_block@@@std@@@3@$0A@@std@@@std@@QAE@XZ
+0047f580 f hand executable:tags_interface.obj ?_Tidy@?$_Tree@V?$_Tmap_traits@JUheld_tag_block@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUheld_tag_block@@@std@@@3@$0A@@std@@@std@@IAEXXZ
 0047f5c0 f code executable:tags_interface.obj ??1?$_Tree@V?$_Tmap_traits@JUs_file_last_modification_date@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUs_file_last_modification_date@@@std@@@3@$0A@@std@@@std@@QAE@XZ
 0047f5c0 f code executable:tags_interface.obj ??1?$map@JUs_file_last_modification_date@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUs_file_last_modification_date@@@std@@@3@@std@@QAE@XZ
 0047f5c0 f code executable:tags_interface.obj ?_Tidy@?$_Tree@V?$_Tmap_traits@JUs_file_last_modification_date@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUs_file_last_modification_date@@@std@@@3@$0A@@std@@@std@@IAEXXZ
@@ -3780,10 +3779,8 @@ base 00400000
 0047f800 f hand executable:tags_source_safe.obj ??0?$map@V?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@ATL@@V?$weak_ptr@Vtag_ss_object_impl@@@boost@@UCStringLess@@V?$allocator@U?$pair@$$CBV?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@ATL@@V?$weak_ptr@Vtag_ss_object_impl@@@boost@@@std@@@std@@@std@@QAE@XZ
 0047f800 f hand executable:tags_interface.obj ??0?$multimap@JUtag_notify_proxy@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUtag_notify_proxy@@@std@@@3@@std@@QAE@XZ
 0047f830 f code executable:tags_interface.obj ??A?$map@JUs_file_last_modification_date@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUs_file_last_modification_date@@@std@@@3@@std@@QAEAAUs_file_last_modification_date@@ABJ@Z
-0047f8b0 f code executable:tags_interface.obj ??1?$_Tree@V?$_Tmap_traits@JUheld_tag_block@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUheld_tag_block@@@std@@@3@$0A@@std@@@std@@QAE@XZ
 0047f8b0 f code executable:tags_interface.obj ??1?$_Tree@V?$_Tset_traits@U?$pair@JJ@std@@U?$less@U?$pair@JJ@std@@@2@V?$allocator@U?$pair@JJ@std@@@2@$0A@@std@@@std@@QAE@XZ
 0047f8b0 f code executable:tags_interface.obj ??1?$set@U?$pair@JJ@std@@U?$less@U?$pair@JJ@std@@@2@V?$allocator@U?$pair@JJ@std@@@2@@std@@QAE@XZ
-0047f8b0 f code executable:tags_interface.obj ?_Tidy@?$_Tree@V?$_Tmap_traits@JUheld_tag_block@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUheld_tag_block@@@std@@@3@$0A@@std@@@std@@IAEXXZ
 0047f8b0 f code executable:tags_interface.obj ?_Tidy@?$_Tree@V?$_Tset_traits@U?$pair@JJ@std@@U?$less@U?$pair@JJ@std@@@2@V?$allocator@U?$pair@JJ@std@@@2@$0A@@std@@@std@@IAEXXZ
 0047f8f0 f code executable:tags_interface.obj ?tag_new@tags_interface@@SAJKPBD@Z
 0047f930 f code executable:tags_interface.obj ?tag_hold@tags_interface@@SAXJ@Z
@@ -6339,9 +6336,7 @@ base 00400000
 00537d70 f code networkinglibWin32Tag_Debug:network_session_interface.obj ?network_session_interface_reset@@YAXJ@Z
 00537df0 f code networkinglibWin32Tag_Debug:network_session_interface.obj ?network_squad_session_get_start_mode@@YA?AW4e_network_game_start_mode@@XZ
 00537e30 f code networkinglibWin32Tag_Debug:network_session_interface.obj ?network_squad_session_get_hopper@@YA?AW4e_network_game_hopper@@XZ
-00537e70 f code networkinglibWin32Tag_Debug:network_session_interface.obj ?network_squad_session_set_playlist_name@@YA_NPBG@Z
 00537e70 f code networkinglibWin32Tag_Debug:network_session_interface.obj ?network_squad_session_set_privacy_mode@@YA_NJ@Z
-00537e70 f code networkinglibWin32Tag_Debug:network_session_interface.obj ?network_squad_session_set_ui_state@@YA_NPBUs_network_ui_state@@@Z
 00537eb0 f code networkinglibWin32Tag_Debug:network_session_interface.obj ?network_squad_session_get_privacy_mode@@YAJXZ
 00537ef0 f code networkinglibWin32Tag_Debug:network_session_interface.obj ?network_session_interface_set_local_name@@YAXPBG0@Z
 00537fe0 f code networkinglibWin32Tag_Debug:network_session_interface.obj ?network_session_interface_add_local_user@@YAJPBUs_player_identifier@@@Z
@@ -7394,6 +7389,7 @@ base 00400000
 00578640 f code blamlibWin32Tag_Debug:havok_shapes.obj ??1c_null_shape@?EM@??getChildShape@c_environment_surface_shape@@UBEPBVhkShape@@IAAY0BAA@D@Z@UAE@XZ
 00578640 f code blamlibWin32Tag_Debug:havok_component.obj ??1c_object_rigid_body_deactivator@?DC@??connect_to_havok_world@c_havok_component@@QAEXXZ@UAE@XZ
 00578640 f code networkinglibWin32Tag_Debug:simulation_game_internal.obj ??1hkShape@@UAE@XZ
+00578640 f hand blamlibWin32Tag_Debug:physics_model_definitions.obj ??1hkPhantomCallbackShape@@UAE@XZ
 00578650 f code networkinglibWin32Tag_Debug:simulation_game_internal.obj ?simulation_calculate_entity_relevance@@YAMJPBJMPBUs_simulation_view_telemetry_data@@PA_N@Z
 00578970 f code networkinglibWin32Tag_Debug:simulation_game_internal.obj ?simulation_calculate_event_relevance@@YAMPAVc_simulation_event_definition@@PBVc_replication_outgoing_event@@MPBUs_simulation_view_telemetry_data@@PA_N@Z
 00578ac0 f code networkinglibWin32Tag_Debug:simulation_game_internal.obj ?simulation_calculate_position_relevance@@YAMPBTreal_point3d@@MPBUs_simulation_view_telemetry_data@@@Z
@@ -9371,7 +9367,6 @@ base 00400000
 00614710 f code objectslibWin32Tag_Debug:unit_animation.obj ?unit_animation_get_primary_key_frame_status@@YA?AW4e_unit_animation_key_frame_status@@J@Z
 00614730 f code objectslibWin32Tag_Debug:unit_animation.obj ?unit_animation_get_secondary_key_frame_status@@YA?AW4e_unit_animation_key_frame_status@@J@Z
 00614750 f code objectslibWin32Tag_Debug:unit_animation.obj ?unit_animation_get_primary_key_time@@YAMJ@Z
-00614750 f code objectslibWin32Tag_Debug:unit_animation.obj ?unit_animation_get_secondary_key_time@@YAMJ@Z
 00614780 f code objectslibWin32Tag_Debug:unit_animation.obj ?unit_animation_is_running_action_overlay@@YA_NJ@Z
 00614800 f code objectslibWin32Tag_Debug:unit_animation.obj ?unit_animation_get_action_name@@YA?AW4string_id@@J@Z
 00614850 f code objectslibWin32Tag_Debug:unit_animation.obj ?unit_animation_set_animation_time@@YA_NJM_N@Z
@@ -10005,7 +10000,6 @@ base 00400000
 00637420 fs code blamlibWin32Tag_Debug:tag_groups.obj ?destroy_group_parents@@YAXXZ
 006374c0 fs code blamlibWin32Tag_Debug:tag_groups.obj ?build_group_byte_swap_codes@@YAXXZ
 00637510 fs code blamlibWin32Tag_Debug:tag_groups.obj ?destroy_group_byte_swap_codes@@YAXXZ
-00637510 fs code blamlibWin32Tag_Debug:tag_groups.obj ?verify_group_field_definitions@@YAXXZ
 00637560 f code blamlibWin32Tag_Debug:tag_groups.obj ?tag_group_get@@YAPAUtag_group@@K@Z
 006375e0 f code blamlibWin32Tag_Debug:tag_groups.obj ?block_has_tag_block@c_block_in_tag_finder@?1??find_tag_block_parent_tag@@YAJPBUtag_block@@@Z@ABE_NPAU3@@Z
 006376a0 f hand blamlibWin32Tag_Debug:tag_groups.obj ??0s_string_id_globals@@QAE@XZ
@@ -10671,7 +10665,6 @@ base 00400000
 00665840 f code blamlibWin32Tag_Debug:real_math.obj ?pitch_vectors@@YAXPATreal_vector3d@@0MM@Z
 006658c0 f code blamlibWin32Tag_Debug:real_math.obj ?generate_up_vector3d@@YAPATreal_vector3d@@PBT1@PAT1@@Z
 006659f0 f code blamlibWin32Tag_Debug:real_math.obj ?real_vector3d_build_axes_from_vectors@@YAXPBTreal_vector3d@@0PAT1@11@Z
-00665cf0 f ref blamlibWin32Tag_Debug:real_math.obj ?approximate_normals_interpolate@@YAXPBTreal_vector3d@@0MPAT1@@Z
 00665cf0 f code blamlibWin32Tag_Debug:real_math.obj ?fast_normals_interpolate@@YAXPBTreal_vector3d@@0MPAT1@@Z
 00665d40 f code blamlibWin32Tag_Debug:real_math.obj ?pin_normal_to_cone3d@@YA_NPBTreal_vector3d@@0MMPAT1@@Z
 00666040 f code blamlibWin32Tag_Debug:real_math.obj ?reflect_vector3d@@YAPATreal_vector3d@@PBT1@0PAT1@@Z
@@ -14477,7 +14470,6 @@ base 00400000
 007473b3 f code blamlibWin32Tag_Debug:user_interface_networking.obj ?user_interface_squad_set_hopper@@YAXW4e_network_game_hopper@@@Z
 007473d9 f code blamlibWin32Tag_Debug:user_interface_networking.obj ?user_interface_squad_get_hopper@@YA?AW4e_network_game_hopper@@XZ
 007473de f code blamlibWin32Tag_Debug:user_interface_networking.obj ?user_interface_squad_current_session_is_ranked_hopper@@YA_NXZ
-007473de f code blamlibWin32Tag_Debug:user_interface_networking.obj ?user_interface_squad_current_session_is_unranked_hopper@@YA_NXZ
 00747403 f code blamlibWin32Tag_Debug:user_interface_networking.obj ?user_interface_squad_set_join_permission@@YAXW4e_squad_join_permission@@@Z
 00747472 f code blamlibWin32Tag_Debug:user_interface_networking.obj ?user_interface_squad_get_join_permission@@YA?AW4e_squad_join_permission@@XZ
 007474cb f code blamlibWin32Tag_Debug:user_interface_networking.obj ?user_interface_squad_end_game@@YA_NXZ
@@ -15539,7 +15531,6 @@ base 00400000
 00791420 f hand blamlibWin32Tag_Debug:physics_model_definitions.obj ??_Gc_bv_shape@@UAEPAXI@Z
 00791420 f hand blamlibWin32Tag_Debug:physics_model_definitions.obj ??_GhkPhantomCallbackShape@@UAEPAXI@Z
 00791450 f hand blamlibWin32Tag_Debug:physics_model_definitions.obj ??1c_bv_shape@@UAE@XZ
-00791450 f hand blamlibWin32Tag_Debug:physics_model_definitions.obj ??1hkPhantomCallbackShape@@UAE@XZ
 00791460 f code blamlibWin32Tag_Debug:physics_model_definitions.obj ??_Gc_multi_sphere_shape@@UAEPAXI@Z
 00791490 f code blamlibWin32Tag_Debug:physics_model_definitions.obj ??1c_multi_sphere_shape@@UAE@XZ
 00791520 f code blamlibWin32Tag_Debug:physics_model_definitions.obj ??_Gc_box_shape@@UAEPAXI@Z
@@ -16142,7 +16133,11 @@ base 00400000
 007be980 f code blamlibWin32Tag_Debug:cache_file_builder.obj ??A?$map@PBUtag_data_definition@@JU?$less@PBUtag_data_definition@@@std@@V?$allocator@U?$pair@QBUtag_data_definition@@J@std@@@3@@std@@QAEAAJABQBUtag_data_definition@@@Z
 007bea00 f place blamlibWin32Tag_Debug:cache_file_builder.obj ??A?$map@PBUtag_block_definition@@Us_block_memory@@U?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@Us_block_memory@@@std@@@4@@std@@QAEAAUs_block_memory@@ABQBUtag_block_definition@@@Z
 007bea80 f hand blamlibWin32Tag_Debug:cache_file_builder.obj ??1?$_Tree@V?$_Tmap_traits@PBUtag_block_definition@@JU?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@J@std@@@3@$0A@@std@@@std@@QAE@XZ
+007bea80 f hand blamlibWin32Tag_Debug:cache_file_builder.obj ??1?$map@PBUtag_block_definition@@JU?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@J@std@@@3@@std@@QAE@XZ
+007bea80 f hand blamlibWin32Tag_Debug:cache_file_builder.obj ?_Tidy@?$_Tree@V?$_Tmap_traits@PBUtag_block_definition@@JU?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@J@std@@@3@$0A@@std@@@std@@IAEXXZ
 007beac0 f hand blamlibWin32Tag_Debug:cache_file_builder.obj ??1?$_Tree@V?$_Tmap_traits@PBUtag_data_definition@@JU?$less@PBUtag_data_definition@@@std@@V?$allocator@U?$pair@QBUtag_data_definition@@J@std@@@3@$0A@@std@@@std@@QAE@XZ
+007beac0 f hand blamlibWin32Tag_Debug:cache_file_builder.obj ??1?$map@PBUtag_data_definition@@JU?$less@PBUtag_data_definition@@@std@@V?$allocator@U?$pair@QBUtag_data_definition@@J@std@@@3@@std@@QAE@XZ
+007beac0 f hand blamlibWin32Tag_Debug:cache_file_builder.obj ?_Tidy@?$_Tree@V?$_Tmap_traits@PBUtag_data_definition@@JU?$less@PBUtag_data_definition@@@std@@V?$allocator@U?$pair@QBUtag_data_definition@@J@std@@@3@$0A@@std@@@std@@IAEXXZ
 007beb00 f code blamlibWin32Tag_Debug:cache_file_builder.obj ??1?$_Tree@V?$_Tmap_traits@PBUtag_block_definition@@Us_block_memory@@U?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@Us_block_memory@@@std@@@4@$0A@@std@@@std@@QAE@XZ
 007beb00 f code blamlibWin32Tag_Debug:cache_file_builder.obj ??1?$map@PBUtag_block_definition@@Us_block_memory@@U?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@Us_block_memory@@@std@@@4@@std@@QAE@XZ
 007beb00 f code blamlibWin32Tag_Debug:cache_file_builder.obj ?_Tidy@?$_Tree@V?$_Tmap_traits@PBUtag_block_definition@@Us_block_memory@@U?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@Us_block_memory@@@std@@@4@$0A@@std@@@std@@IAEXXZ
@@ -17002,7 +16997,6 @@ base 00400000
 007ed990 f code blamlibWin32Tag_Debug:hs_remote_sound_mixbins_mixing_board.obj ??0c_sound_mixbin_headroom_field@@QAE@JPBD@Z
 007eda40 f code blamlibWin32Tag_Debug:hs_remote_sound_mixbins_mixing_board.obj ?send@c_sound_mixbin_headroom_field@@UAE_NXZ
 007eda90 f code blamlibWin32Tag_Debug:hs_remote_sound_mixbins_mixing_board.obj ??0c_sound_mixbins_mixing_board@@QAE@XZ
-007edb50 f code blamlibWin32Tag_Debug:hs_remote_sound_mixbins_mixing_board.obj ??_Gc_sound_mixbin_headroom_field@@UAEPAXI@Z
 007edb50 f code blamlibWin32Tag_Debug:hs_remote_sound_mixbins_mixing_board.obj ??_Gc_sound_mixbins_mixing_board@@UAEPAXI@Z
 007edb80 f code blamlibWin32Tag_Debug:hs_remote_sound_mixbins_mixing_board.obj ?hs_remote_sound_mixbins_mixing_board_new@@YAPAVc_hs_remote_mixing_board@@XZ
 007edbf0 f hand blamlibWin32Tag_Debug:hs_remote_sound_mixing_board.obj ?get_control_count@c_sound_mixing_board@@UAEJXZ
@@ -18220,7 +18214,6 @@ base 00400000
 00823670 f code blamlibWin32Tag_Debug:geometry_section_mopp.obj ??_Gc_geometry_section_part_subparts_shape@@UAEPAXI@Z
 00823670 f code blamlibWin32Tag_Debug:geometry_section_mopp.obj ??_Gc_geometry_section_shape@@UAEPAXI@Z
 00823670 f code blamlibWin32Tag_Debug:geometry_section_mopp.obj ??_Gc_geometry_section_subpart_shape@@UAEPAXI@Z
-00823670 f code blamlibWin32Tag_Debug:geometry_section_mopp.obj ??_GhkShapeCollection@@UAEPAXI@Z
 008236a0 f hand blamlibWin32Tag_Debug:geometry_section_mopp.obj ??0c_geometry_section_shape@@QAE@PAUgeometry_section@@PBUgeometry_section_info@@W4e_geometry_section_shape_type@@@Z
 008236d0 f code blamlibWin32Tag_Debug:geometry_section_mopp.obj ?getChildShape@c_geometry_section_subpart_shape@@UBEPBVhkShape@@IAAY0BAA@D@Z
 00823a60 f code blamlibWin32Tag_Debug:geometry_section_mopp.obj ?getChildShape@c_geometry_section_part_shape@@UBEPBVhkShape@@IAAY0BAA@D@Z
@@ -20871,7 +20864,6 @@ base 00400000
 008c6017 f code blamlibWin32Tag_Debug:user_interface_player_widget.obj ?setup@c_player_widget@@QAEXPBTpoint2d@@@Z
 008c6140 f code blamlibWin32Tag_Debug:user_interface_player_widget.obj ?test@?$c_flags_no_init@W4e_player_widget_valid_bit@c_player_widget_representation@@K$09@@QBE_NW4e_player_widget_valid_bit@c_player_widget_representation@@@Z
 008c6199 f code blamlibWin32Tag_Debug:user_interface_player_widget.obj ?set@?$c_flags_no_init@W4e_player_widget_valid_bit@c_player_widget_representation@@K$09@@QAEXW4e_player_widget_valid_bit@c_player_widget_representation@@_N@Z
-008c6199 f code blamlibWin32Tag_Debug:player_profile.obj ?set@?$c_flags_no_init@W4e_profile_flags@@K$01@@QAEXW4e_profile_flags@@_N@Z
 008c61fb f code blamlibWin32Tag_Debug:user_interface_player_widget.obj ?set_player_name@c_player_widget_representation@@QAEXPBG@Z
 008c6211 f code blamlibWin32Tag_Debug:user_interface_player_widget.obj ?get_player_name@c_player_widget_representation@@QBEPBGXZ
 008c6228 f code blamlibWin32Tag_Debug:user_interface_player_widget.obj ?set_player_appearance@c_player_widget_representation@@QAEXPBUs_player_appearance@@@Z
@@ -21074,7 +21066,6 @@ base 00400000
 008cb3f8 f code blamlibWin32Tag_Debug:screen_campaign_options_dialog.obj ?item_selected@c_campaign_options_list@@QAEXABQAUs_event_record@@ABJ@Z
 008cb53e f code blamlibWin32Tag_Debug:screen_campaign_options_dialog.obj ?update@c_campaign_options_list@@UAEXXZ
 008cb647 f code blamlibWin32Tag_Debug:screen_campaign_options_dialog.obj ??0c_campaign_options_list@@QAE@F@Z
-008cb812 f code blamlibWin32Tag_Debug:screen_campaign_options_dialog.obj ??_Gc_screen_loading_progress@@UAEPAXI@Z
 008cb812 f code blamlibWin32Tag_Debug:screen_settings.obj ??_Gc_settings_list@@UAEPAXI@Z
 008cb831 f code blamlibWin32Tag_Debug:screen_settings.obj ?get_list_item_array_count@c_settings_list@@UAEJXZ
 008cb83f f code blamlibWin32Tag_Debug:screen_settings.obj ?format_item@c_settings_list@@UAEXPAVc_list_item_widget@@W4e_list_item_skin@@@Z
@@ -22713,7 +22704,7 @@ base 00400000
 00a1a6c0 fs hand executable:stdafx.obj _$E23
 00a1a6d0 fs hand executable:transparent_static.obj _$E5
 00a1a6e0 fs hand executable:edit_grid_cell_renderer.obj _$E25
-00a1a780 fs hand executable:edit_grid_cell_renderer.obj _$E27
+00a1a780 f none executable:edit_grid_cell_renderer.obj guerilla04_sub_00a1a780
 00a1a7a0 fs code executable:edit_grid_field_editor.obj _$E25
 00a1a7c0 fs code executable:edit_grid_field_editor.obj _$E28
 00a1a7e0 fs code executable:edit_grid_field_editor.obj _$E31
@@ -22738,7 +22729,7 @@ base 00400000
 00a1aa30 fs code executable:text_list_grid_field_editor.obj _$E5
 00a1aa60 fs code executable:data_dialog.obj _$E25
 00a1aa80 fs code executable:field_custom_dialog.obj _$E25
-00a1aaa0 fs hand executable:tool_command_history.obj _$E28
+00a1aaa0 fs hand executable:proptree.obj _$E1
 00a1aac0 fs code executable:proptree.obj _$E5
 00a1aae0 fs code executable:proptree.obj _$E8
 00a1ab00 fs code executable:ai_dialogue_view.obj _$E25
@@ -22759,7 +22750,6 @@ base 00400000
 00a1ae50 fs code executable:tags_interface.obj _$E30
 00a1ae70 fs code executable:tags_source_safe.obj _$E5
 00a1ae90 f hand executable:tag_function_information_handler.obj _$E25
-00a1ae90 fs code executable:edit_grid_cell_renderer.obj _$E28
 00a1aeb0 fs code executable:tag_database.obj _$E25
 00a1aed0 fs code blamlibWin32Tag_Debug:rasterizer_dx8_vertex_shaders_initialize.obj _$E21
 00a1af00 fs code graphicslibWin32Tag_Debug:rasterizer_transparent_geometry.obj _$E21
@@ -22959,7 +22949,6 @@ base 00400000
 00a1f530 f none library:- guerilla04_sub_00a1f530
 00a203c0 fs code executable:guerilla_application.obj _$E43
 00a203d0 fs code executable:guerilla_application.obj _$E29
-00a203d0 fs code executable:gridcell.obj _$E6
 00a203e0 fs code executable:guerilla_application.obj _$E32
 00a203f0 fs code executable:guerilla_application.obj _$E26
 00a20410 fs code executable:guerilla_application.obj _$E35
@@ -22969,7 +22958,6 @@ base 00400000
 00a20440 fs code executable:gridctrl.obj _$E7
 00a20450 fs code executable:gridctrl.obj _$E6
 00a20460 f code executable:edit_grid_cell_renderer.obj ?grid_color@?BJ@??draw_data_and_background@impl@edit_grid_cell_renderer@@ABEXPAUcell_render_data@12@J@Z@$AVCPen@@A
-00a20460 f hand executable:edit_grid_field_editor.obj _$E29
 00a20470 fs hand executable:edit_grid_cell_renderer.obj _$E28
 00a20480 fs code executable:edit_grid_field_editor.obj _$E26
 00a20490 fs code executable:edit_grid_field_editor.obj _$E29
@@ -22992,7 +22980,7 @@ base 00400000
 00a205a0 fs hand executable:number_text_validators.obj _$E33
 00a205b0 fs code executable:data_dialog.obj _$E26
 00a205c0 fs code executable:field_custom_dialog.obj _$E26
-00a205d0 fs hand executable:tool_command_history.obj _$E29
+00a205d0 fs hand executable:proptree.obj _$E2
 00a205e0 fs code executable:proptree.obj _$E6
 00a205f0 fs code executable:proptree.obj _$E9
 00a20600 fs code executable:ai_dialogue_view.obj _$E26
@@ -23014,7 +23002,6 @@ base 00400000
 00a206f0 fs code executable:tags_interface.obj _$E37
 00a20700 fs code executable:tags_source_safe.obj _$E6
 00a20710 f hand executable:tag_function_information_handler.obj _$E26
-00a20710 fs code executable:edit_grid_field_editor.obj _$E29
 00a20720 fs code executable:tag_database.obj _$E26
 00a20730 fs code graphicslibWin32Tag_Debug:rasterizer_transparent_geometry.obj _$E22
 00a20750 fs code graphicslibWin32Tag_Debug:render_lights.obj _$E22
@@ -23059,7 +23046,6 @@ base 00400000
 00a209f0 fs code blamlibWin32Tag_Debug:actors.obj _$E22
 00a20a10 fs hand blamlibWin32Tag_Debug:cache_file_builder.obj _$E40
 00a20a30 fs hand blamlibWin32Tag_Debug:cache_file_builder.obj _$E37
-00a20a30 fs code blamlibWin32Tag_Debug:cache_file_builder.obj _$E40
 00a20a40 fs code blamlibWin32Tag_Debug:cache_file_builder.obj _$E34
 00a20a60 fs hand blamlibWin32Tag_Debug:cache_file_builder.obj _$E43
 00a20a70 fs hand blamlibWin32Tag_Debug:cache_file_builder.obj _$E46
@@ -42832,6 +42818,10 @@ base 00400000
 00d16e58 ds ref -:- _g_variant_parameter_type_and_offset_functions
 00d17018 ds ref -:- ?last_missing_parameter@?EB@??get_text_value_pair_value_from_variant_parameter_value@@YAJPBUs_game_variant@@W4e_game_variant_parameter@@@Z@4W43@A
 00d1eba0 d ref -:- ?sound_references_block@@3Utag_block_definition@@A
+00d205a8 ds hand blamlibWin32Tag_Debug:wind_definitions.obj _wind_block_fields
+00d20618 ds hand blamlibWin32Tag_Debug:wind_definitions.obj _wind_block_field_sets
+00d20664 ds hand blamlibWin32Tag_Debug:wind_definitions.obj _wind_block
+00d206a0 d hand blamlibWin32Tag_Debug:wind_definitions.obj ?wind_group@@3Utag_group@@A
 00d22f88 d ref -:- ?particle_physics_flags@@3Uflags_definition@@A
 00d22fa4 d ref -:- ?particle_controller_type_enum@@3Uenum_definition@@A
 00d23284 d ref -:- _particle_controller_order

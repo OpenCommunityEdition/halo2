@@ -26,7 +26,7 @@ bool scenario_checkin(long scenario_index);
 
 static void add_tag_path(array_template<s_source_control_path> *paths, tag_reference const *reference);
 static void add_resource_paths(array_template<s_source_control_path> *paths, long scenario_index);
-static void scenario_add_to_source_control(long scenario_index);
+void scenario_add_to_source_control(long scenario_index);
 
 /* ---------- code */
 
@@ -52,26 +52,27 @@ bool editor_save_scenario_resources(long scenario_index, bool split, bool save, 
 	bool editable = true;
 	bool exists = tag_exists(tag_get_group_tag(scenario_index), tag_get_name(scenario_index));
 	bool save_all = !exists || save_as;
-	bool can_save = true;
-	bool success = false;
+	bool success = true;
 
-	if (scenario->scenario_resources.count)
+	if (!scenario->scenario_resources.count && !split)
+	{
+		success = false;
+	}
+	else if (scenario->scenario_resources.count)
 	{
 		scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&scenario->scenario_resources, 0, scenario_resources_definition);
 
 		if (resources->references.count != NUMBER_OF_SCENARIO_RESOURCE_TYPES && tag_file_read_only(tag_get_group_tag(scenario_index), tag_get_name(scenario_index)))
 		{
 			editable = false;
-			can_save = !split;
+			success = !split;
 		}
 	}
-	else
-	{
-		can_save = split;
-	}
 
-	if (can_save)
+	if (success)
 	{
+		success = false;
+
 		if (!scenario_has_split_resources(scenario_index) && split)
 		{
 			scenario_resource_make_valid_for_scenario(scenario_index);
@@ -187,8 +188,8 @@ static void add_resource_paths(array_template<s_source_control_path> *paths, lon
 bool scenario_update_from_source_control(long scenario_index)
 {
 	long new_scenario_index = scenario_index;
-	char const *name = tag_get_name(scenario_index);
-	unsigned long group_tag = tag_get_group_tag(scenario_index);
+	char const *name = tag_get_name(new_scenario_index);
+	unsigned long group_tag = tag_get_group_tag(new_scenario_index);
 	bool success = true;
 	s_file_reference file;
 	char path[256];
@@ -198,14 +199,14 @@ bool scenario_update_from_source_control(long scenario_index)
 
 	if (TEST_FLAG(source_control_get_file_flags(path), _source_control_file_different_bit))
 	{
-		if (source_control_get_latest_file(path))
-		{
-			new_scenario_index = tag_load(group_tag, name, 13);
-		}
-		else
+		if (!source_control_get_latest_file(path))
 		{
 			terminal_printf(global_real_argb_red, source_control_get_error());
 			success = false;
+		}
+		else
+		{
+			new_scenario_index = tag_load(group_tag, name, 13);
 		}
 	}
 
@@ -221,7 +222,7 @@ bool scenario_update_from_source_control(long scenario_index)
 			{
 				terminal_printf(global_real_argb_red, source_control_get_error());
 				global_editor_facade->reload_to_current_state(true);
-				terminal_printf(global_real_argb_green, "updated '%s' successfully", tag_name_strip_path(tag_get_name(scenario_index)));
+				terminal_printf(global_real_argb_green, "updated '%s' successfully", tag_name_strip_path(tag_get_name(new_scenario_index)));
 			}
 			else
 			{
@@ -248,8 +249,10 @@ bool scenario_checkin(long scenario_index)
 	{
 		array_template<s_source_control_path> paths;
 		s_file_reference file;
+		char const *name = tag_get_name(scenario_index);
+		unsigned long group_tag = tag_get_group_tag(scenario_index);
 
-		tag_file_get_file_reference(&file, tag_get_group_tag(scenario_index), tag_get_name(scenario_index));
+		tag_file_get_file_reference(&file, group_tag, name);
 		file_reference_get_path(&file, paths.get_new_element()->path);
 		add_resource_paths(&paths, scenario_index);
 		source_control_checkin_and_checkout_files(&paths);
@@ -258,17 +261,21 @@ bool scenario_checkin(long scenario_index)
 	return true;
 }
 
-static void scenario_add_to_source_control(long scenario_index)
+void scenario_add_to_source_control(long scenario_index)
 {
 	if (source_control_logged_on())
 	{
 		s_file_reference file;
 		char path[256];
+		char const *name = tag_get_name(scenario_index);
+		unsigned long group_tag = tag_get_group_tag(scenario_index);
 
-		tag_file_get_file_reference(&file, tag_get_group_tag(scenario_index), tag_get_name(scenario_index));
+		tag_file_get_file_reference(&file, group_tag, name);
 		file_reference_get_path(&file, path);
 
-		if (TEST_FLAG(source_control_get_file_flags(path), _source_control_file_checked_out_bit))
+		bool checked_out = TEST_FLAG(source_control_get_file_flags(path), _source_control_file_checked_out_bit);
+
+		if (checked_out)
 		{
 			array_template<s_source_control_path> paths;
 

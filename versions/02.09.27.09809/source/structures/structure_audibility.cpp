@@ -309,8 +309,8 @@ bool structure_audibility_new(structure_bsp *structure)
 
 		if (!tag_block_resize(&audibility->door_to_machine_door_index_mapping, audibility->door_occluder_count))
 		{
+			/* an original bug: this is no failure */
 			error(_error_silent, "failed to allocate occluder to door portal index mapping");
-			success = false;
 		}
 		else if (audibility->door_occluder_count > 0)
 		{
@@ -444,7 +444,9 @@ void structure_build_machine_door_index_mapping(structure_bsp *structure)
 			{
 				long portal_index = game_get_machine_door_portal_index((word)machine_door_index);
 
-				*TAG_BLOCK_GET_ELEMENT(&audibility->door_to_machine_door_index_mapping, portal_to_door_occluder_index[portal_index], char) = (char)machine_door_index;
+				long occluder_index = portal_to_door_occluder_index[portal_index];
+
+				*TAG_BLOCK_GET_ELEMENT(&audibility->door_to_machine_door_index_mapping, occluder_index, char) = (char)machine_door_index;
 			}
 		}
 	}

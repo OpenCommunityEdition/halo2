@@ -1,7 +1,6 @@
 /* ---------- headers */
 
 #include "stdafx.h"
-#include <map>
 #include "cseries/cseries.h"
 #include "guerilla/tag_function_information_handler.h"
 #include "editor/function_editor_definitions.h"
@@ -148,6 +147,33 @@ static long get_part_under_point(long tag_index, c_function_editor_definition* f
 	}
 
 	return part_index == k_function_cell_part_count ? NONE : part_index;
+}
+
+/* the name of what was chosen for a parameter */
+static CString get_function_value_name(long tag_index, s_function_value_definition const* value_definition, char const* value_string, long value_index)
+{
+	CString name;
+
+	switch (value_definition->type)
+	{
+	case _function_value_block_index:
+		format_block_element_name(tag_index, static_cast<tag_block const*>(value_definition->definition), value_index, name.GetBuffer(256), 256);
+		name.ReleaseBuffer();
+		break;
+	case _function_value_enum:
+	{
+		enum_definition const* definition = static_cast<enum_definition const*>(value_definition->definition);
+
+		name = PIN(value_index, 0, definition->count - 1) == value_index ? definition->strings[value_index] : "BAD";
+		break;
+	}
+	case _function_value_string - 1:
+	case _function_value_string:
+		name = value_string;
+		break;
+	}
+
+	return name;
 }
 
 /* the functions, custom fields with the id 'fned' */
@@ -338,33 +364,6 @@ public:
 		return get_part_under_point(tag_index, function_editor, static_cast<c_function_definition*>(data), cell_rect, point, render_flags, k_function_cell_hit_parts);
 	}
 
-	/* the name of what was chosen for a parameter */
-	static CString get_function_value_name(long tag_index, s_function_value_definition const* value_definition, char const* value_string, long value_index)
-	{
-		CString name;
-
-		switch (value_definition->type)
-		{
-		case _function_value_block_index:
-			format_block_element_name(tag_index, static_cast<tag_block const*>(value_definition->definition), value_index, name.GetBuffer(256), 256);
-			name.ReleaseBuffer();
-			break;
-		case _function_value_enum:
-		{
-			enum_definition const* definition = static_cast<enum_definition const*>(value_definition->definition);
-
-			name = PIN(value_index, 0, definition->count - 1) == value_index ? definition->strings[value_index] : "BAD";
-			break;
-		}
-		case _function_value_string - 1:
-		case _function_value_string:
-			name = value_string;
-			break;
-		}
-
-		return name;
-	}
-
 	virtual void draw(CDC* dc, CRect const& cell_rect, long row, long column, void* data, edit_grid_ui_state* ui_state, unsigned long render_flags)
 	{
 		CRect text_rect(cell_rect);
@@ -518,8 +517,6 @@ public:
 
 /* ---------- globals */
 
-static std::multimap<unsigned long, c_field_information_handler*> g_field_information_handlers;
-
 static c_function_information_handler g_function_information_handler;
 
 /* ---------- code */
@@ -558,37 +555,4 @@ bool c_function_tag_information::create_tag_fields_recursive(block_information* 
 	}
 
 	return true;
-}
-
-c_field_information_handler* c_field_information_handler::find_handler(tag_field const* field)
-{
-	typedef std::multimap<unsigned long, c_field_information_handler*> handler_map;
-
-	c_field_information_handler* result = NULL;
-
-	if (g_field_information_handlers.empty())
-	{
-		for (c_startup_list_datum<c_field_information_handler>* datum = g_first; datum; datum = datum->get_next())
-		{
-			c_field_information_handler* handler = static_cast<c_field_information_handler*>(datum);
-
-			g_field_information_handlers.insert(handler_map::value_type(handler->get_field_id(), handler));
-		}
-	}
-
-	if (!g_field_information_handlers.empty())
-	{
-		std::pair<handler_map::iterator, handler_map::iterator> range = g_field_information_handlers.equal_range(field->id);
-
-		for (handler_map::iterator iter = range.first, end = range.second; iter != end; ++iter)
-		{
-			if (iter->second->handles_field(field))
-			{
-				result = iter->second;
-				break;
-			}
-		}
-	}
-
-	return result;
 }

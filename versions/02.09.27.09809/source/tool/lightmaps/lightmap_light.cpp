@@ -672,15 +672,16 @@ void c_area_lightmap_light::add_vertex(long vertex_index, real_point3d const *po
 	m_vertices.push_back(vertex);
 }
 
-void c_area_lightmap_light::add_triangle(long unused, long vertex_index0, long vertex_index1, long vertex_index2)
+void c_area_lightmap_light::add_triangle(long unused, long index0, long index1, long index2)
 {
-	long index0 = m_vertex_indices[vertex_index0];
-	long index1 = m_vertex_indices[vertex_index1];
-	long index2 = m_vertex_indices[vertex_index2];
 	s_lightmap_light_triangle triangle;
 	real_vector3d side0;
 	real_vector3d side1;
 	real_vector3d normal;
+
+	index0 = m_vertex_indices[index0];
+	index1 = m_vertex_indices[index1];
+	index2 = m_vertex_indices[index2];
 
 	match_assert(THIS_FILE, 1138, index0!=NONE);
 	match_assert(THIS_FILE, 1139, index1!=NONE);
@@ -1361,12 +1362,13 @@ void c_glowing_surface_light_builder::add_vertex(long vertex_index, real_point3d
 	}
 }
 
-void c_glowing_surface_light_builder::add_triangle(long unused, long vertex_index0, long vertex_index1, long vertex_index2)
+void c_glowing_surface_light_builder::add_triangle(long unused, long index0, long index1, long index2)
 {
-	long index0 = m_vertex_indices[vertex_index0];
-	long index1 = m_vertex_indices[vertex_index1];
-	long index2 = m_vertex_indices[vertex_index2];
 	s_lightmap_light_triangle triangle;
+
+	index0 = m_vertex_indices[index0];
+	index1 = m_vertex_indices[index1];
+	index2 = m_vertex_indices[index2];
 
 	match_assert(THIS_FILE, 1937, index0!=NONE);
 	match_assert(THIS_FILE, 1938, index1!=NONE);

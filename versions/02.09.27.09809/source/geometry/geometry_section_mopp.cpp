@@ -63,7 +63,7 @@ void c_geometry_section_shape::getAabb(hkTransform const &local_to_world, hkReal
 		real_rectangle3d_enclose_rectangle(&bounds, geometry_part_get_bounds(TAG_BLOCK_GET_ELEMENT(&m_section->parts, part_index, geometry_part)));
 	}
 
-	center.set((bounds.x1 + bounds.x0) * 0.5f, (bounds.y1 + bounds.y0) * 0.5f, (bounds.z1 + bounds.z0) * 0.5f);
+	center.set((bounds.x0 + bounds.x1) * 0.5f, (bounds.y0 + bounds.y1) * 0.5f, (bounds.z0 + bounds.z1) * 0.5f);
 	half_extent.set((bounds.x1 - bounds.x0) * 0.5f, (bounds.y1 - bounds.y0) * 0.5f, (bounds.z1 - bounds.z0) * 0.5f);
 	match_assert(THIS_FILE, 45, IN_RANGE(half_extent(_x), _real_epsilon, 10000.0f));
 	match_assert(THIS_FILE, 46, IN_RANGE(half_extent(_y), _real_epsilon, 10000.0f));

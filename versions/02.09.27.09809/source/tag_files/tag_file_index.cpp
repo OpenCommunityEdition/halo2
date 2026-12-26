@@ -725,21 +725,24 @@ bool tag_file_indices_difference_next(tag_file_indices_difference *difference, t
 
 			if (sort_order == 0)
 			{
+				bool changed = false;
+
 				if (file_compare_last_modification_dates(&difference->old_file.last_modification_date, &file->last_modification_date) != 0 ||
 					difference->old_file.version != file->version ||
 					file_compare_last_modification_dates(&difference->old_file.last_modification_date, &k_unknown_last_modification_date) == 0)
 				{
-					different = true;
+					changed = true;
 				}
 				else if (difference->forced_group_tags && difference->forced_group_tag_count > 0)
 				{
 					unsigned long const *forced_group_tags_end = difference->forced_group_tags + difference->forced_group_tag_count;
 
-					different = std::find(difference->forced_group_tags, forced_group_tags_end, difference->old_file.group_tag) != forced_group_tags_end;
+					changed = std::find(difference->forced_group_tags, forced_group_tags_end, difference->old_file.group_tag) != forced_group_tags_end;
 				}
 
-				if (different)
+				if (changed)
 				{
+					different = changed;
 					difference->found_in_old_index = true;
 				}
 			}

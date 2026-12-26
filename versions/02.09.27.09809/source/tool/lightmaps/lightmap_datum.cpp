@@ -517,12 +517,12 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 
 	if (object->object.location.cluster_index != NONE)
 	{
+		bool deleted = false;
 		c_lightmap_intermediate_geometry *geometry = match_new(THIS_FILE, 268, c_lightmap_intermediate_geometry);
 		scenario_object_palette_entry const *palette_entry = TAG_BLOCK_GET_ELEMENT(&scenario->scenery_palette, palette_entry_index, scenario_object_palette_entry const);
 		scenery_definition const *definition = (scenery_definition const *)tag_get(SCENERY_DEFINITION_TAG, palette_entry->reference.index);
 		short lightmapping_policy = scenery->scenery.lightmapping_policy;
 		bool gets_lightmap = false;
-		bool deleted = false;
 		long model_index;
 
 		if (!lightmapping_policy && (definition->scenery.lightmapping_policy == _scenery_lightmapping_policy_per_vertex || definition->scenery.lightmapping_policy == _scenery_lightmapping_policy_per_pixel) || lightmapping_policy == _scenery_lightmapping_policy_per_pixel + 1)
@@ -716,15 +716,15 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 						c_nu_grid *section_grid = match_new(THIS_FILE, 536, c_nu_grid)(k_scenery_object_grid_dimension);
 
 						section_grid->add_geometry(geometry, proxy->m_sections[scenery_section_index].section_index, false);
-						if (section_grid->build(false))
+						if (!section_grid->build(false))
+						{
+							match_delete(THIS_FILE, 541, section_grid);
+						}
+						else
 						{
 							section_grid->m_owner = proxy;
 							proxy->m_section_grids.push_back(section_grid);
 							world_proxy->m_structure_proxy->m_grid->add_element(section_grid);
-						}
-						else
-						{
-							match_delete(THIS_FILE, 541, section_grid);
 						}
 					}
 

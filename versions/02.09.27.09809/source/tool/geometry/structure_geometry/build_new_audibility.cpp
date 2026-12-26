@@ -179,14 +179,10 @@ void c_portal_path_shortener::move_point(long point_index)
 			real_matrix4x3 rotation;
 			real_point3d midpoint;
 			real_point3d adjusted_previous_point;
-			real_point3d adjusted_midpoint;
 			real_point3d adjusted_next_point;
 			real_point3d projected_point;
 			real_point3d point;
 			real_plane3d adjusted_plane;
-			real_vector3d adjusted_normal;
-			real adjusted_distance;
-			real angle;
 			real previous_distance;
 			real next_distance;
 			real length;
@@ -197,15 +193,21 @@ void c_portal_path_shortener::move_point(long point_index)
 			real numerator;
 
 			/* to a space with the middle of both neighbors at the origin and both on the x axis */
-			points_interpolate(&previous_point, &next_point, 0.5f, &midpoint);
-			matrix.position.x = -midpoint.x;
-			matrix.position.y = -midpoint.y;
-			matrix.position.z = -midpoint.z;
-			matrix4x3_transform_point(&matrix, &previous_point, &adjusted_previous_point);
-			matrix4x3_transform_point(&matrix, &midpoint, &adjusted_midpoint);
-			adjusted_distance = distance3d(global_origin3d, &adjusted_previous_point);
+			{
+				real_point3d adjusted_previous_point;
+				real_point3d adjusted_midpoint;
+				real adjusted_distance;
 
-			match_assert(THIS_FILE, 151, realcmp(adjusted_distance, distance/2.0f));
+				points_interpolate(&previous_point, &next_point, 0.5f, &midpoint);
+				matrix.position.x = -midpoint.x;
+				matrix.position.y = -midpoint.y;
+				matrix.position.z = -midpoint.z;
+				matrix4x3_transform_point(&matrix, &previous_point, &adjusted_previous_point);
+				matrix4x3_transform_point(&matrix, &midpoint, &adjusted_midpoint);
+				adjusted_distance = distance3d(global_origin3d, &adjusted_previous_point);
+
+				match_assert(THIS_FILE, 151, realcmp(adjusted_distance, distance/2.0f));
+			}
 
 			if (distance > 0.0f)
 			{
@@ -213,11 +215,16 @@ void c_portal_path_shortener::move_point(long point_index)
 				matrix4x3_multiply(&rotation, &matrix, &matrix);
 			}
 
-			/* the normal of the portal into the xy plane */
-			matrix4x3_transform_normal(&matrix, &portal.plane.n, &adjusted_normal);
-			angle = -atan2(adjusted_normal.k, adjusted_normal.j);
-			matrix4x3_rotation_from_axis_and_angle(&rotation, global_forward3d, sin(angle), cos(angle));
-			matrix4x3_multiply(&rotation, &matrix, &matrix);
+			{
+				real_vector3d adjusted_normal;
+				real angle;
+
+				/* the normal of the portal into the xy plane */
+				matrix4x3_transform_normal(&matrix, &portal.plane.n, &adjusted_normal);
+				angle = -atan2(adjusted_normal.k, adjusted_normal.j);
+				matrix4x3_rotation_from_axis_and_angle(&rotation, global_forward3d, sin(angle), cos(angle));
+				matrix4x3_multiply(&rotation, &matrix, &matrix);
+			}
 
 			matrix4x3_transform_point(&matrix, &previous_point, &adjusted_previous_point);
 			matrix4x3_transform_point(&matrix, &next_point, &adjusted_next_point);
@@ -244,7 +251,7 @@ void c_portal_path_shortener::move_point(long point_index)
 			intercept = -(reciprocal_j * adjusted_plane.d);
 			numerator = -(intercept * slope * half_length_squared);
 
-			point.x = numerator / (half_length_squared - distance_squared3d(&adjusted_previous_point, &adjusted_next_point) + slope * slope * half_length_squared);
+			point.x = numerator / ((half_length_squared - distance_squared3d(&adjusted_previous_point, &adjusted_next_point)) + (slope * slope * half_length_squared));
 			point.y = point.x * slope + intercept;
 			point.z = 0.0f;
 
@@ -476,7 +483,7 @@ void c_portal_path_finder::traverse(structure_bsp *structure, long portal_index,
 	{
 		cluster_portal *portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, portal_index, cluster_portal);
 
-		if (!(portal->flags & (FLAG(_cluster_portal_no_way_bit) | FLAG(_cluster_portal_blocks_sound_bit))))
+		if (!TEST_FLAG(portal->flags, _cluster_portal_no_way_bit) && !TEST_FLAG(portal->flags, _cluster_portal_blocks_sound_bit))
 		{
 			deafened = deafened || TEST_FLAG(portal->flags, _cluster_portal_ai_deafening_bit);
 
@@ -501,13 +508,13 @@ void c_portal_path_finder::traverse(structure_bsp *structure, long portal_index,
 
 					for (long cluster_portal_index = 0; cluster_portal_index < cluster->portal_indices.count; cluster_portal_index++)
 					{
-						long next_portal_index = *TAG_BLOCK_GET_ELEMENT(&cluster->portal_indices, cluster_portal_index, short);
+						short next_portal_index = *TAG_BLOCK_GET_ELEMENT(&cluster->portal_indices, cluster_portal_index, short);
 
 						if (!m_visited_portals.test(next_portal_index) && next_portal_index != portal_index)
 						{
 							cluster_portal *next_portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, next_portal_index, cluster_portal);
 
-							if (!(next_portal->flags & (FLAG(_cluster_portal_no_way_bit) | FLAG(_cluster_portal_blocks_sound_bit))) &&
+							if (!TEST_FLAG(next_portal->flags, _cluster_portal_no_way_bit) && !TEST_FLAG(next_portal->flags, _cluster_portal_blocks_sound_bit) &&
 								!(TEST_FLAG(next_portal->flags, _cluster_portal_one_way_bit) && next_portal->cluster_indices[0] == cluster_index) &&
 								!(TEST_FLAG(next_portal->flags, _cluster_portal_one_way_reversed_bit) && next_portal->cluster_indices[1] == cluster_index))
 							{

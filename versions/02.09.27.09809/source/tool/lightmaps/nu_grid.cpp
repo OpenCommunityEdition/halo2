@@ -331,7 +331,7 @@ static bool clip_ray_to_rectangle3d(real_rectangle3d const *bounds, real_point3d
 	return clip_ray_to_box(t0, t1, &relative_position, direction, bounds->x1 - bounds->x0, bounds->y1 - bounds->y0, bounds->z1 - bounds->z0);
 }
 
-static real triangle_get_ray_distance(c_lightmap_mesh_triangle const *triangle, s_nu_grid_ray_test const *ray_test, s_nu_grid_ray const *ray)
+static real triangle_get_ray_distance(s_nu_grid_ray_test const *ray_test, s_nu_grid_ray const *ray, c_lightmap_mesh_triangle const *triangle)
 {
 	if (triangle->m_last_ray_identifier != ray_test->identifier)
 	{
@@ -441,7 +441,7 @@ bool c_nu_grid_mesh::test_ray(long triangle_index, s_nu_grid_ray_test const *ray
 	}
 
 	/* the other side has a triangle of its own */
-	if (triangle->m_two_sided_triangle_index != NONE && dot_product3d(&ray->direction, &triangle->m_plane.n) > 0.0f)
+	if (triangle->m_two_sided_triangle_index != NONE && dot_product3d(&triangle->m_plane.n, &ray->direction) > 0.0f)
 	{
 		return false;
 	}
@@ -456,14 +456,16 @@ bool c_nu_grid_mesh::test_ray(long triangle_index, s_nu_grid_ray_test const *ray
 		other_side = TEST_FLAG(triangle->m_flags, c_lightmap_mesh_triangle::_first_side_reversed_bit + 2) ? product >= 0.0f : product < 0.0f;
 		if (side == other_side)
 		{
-			real distance = triangle_get_ray_distance(triangle, ray_test, ray);
+			real distance = triangle_get_ray_distance(ray_test, ray, triangle);
 
 			if (ray->minimum_distance - 0.00001f <= distance && ray->maximum_distance + 0.00001f >= distance)
 			{
 				if (triangle->m_material_index == NONE)
 				{
 					hit->type = _nu_grid_hit_type_sky;
-					if (!ray->ignore_sky && (ray->sky_region_index == NONE || m_geometry->m_triangles[triangle_index + m_first_triangle_index].m_sky_region_index == ray->sky_region_index))
+					c_lightmap_intermediate_triangle const &geometry_triangle = m_geometry->m_triangles[triangle_index + m_first_triangle_index];
+
+					if (!ray->ignore_sky && (ray->sky_region_index == NONE || geometry_triangle.m_sky_region_index == ray->sky_region_index))
 					{
 						result = true;
 					}
@@ -473,16 +475,18 @@ bool c_nu_grid_mesh::test_ray(long triangle_index, s_nu_grid_ray_test const *ray
 					if (triangle->test_flag(c_lightmap_mesh_triangle::_transparent_bit))
 					{
 						hit->type = _nu_grid_hit_type_transparent;
+						result = true;
 					}
 					else if (triangle->test_flag(c_lightmap_mesh_triangle::_alpha_tested_bit))
 					{
 						hit->type = _nu_grid_hit_type_alpha_tested;
+						result = true;
 					}
 					else
 					{
 						hit->type = _nu_grid_hit_type_opaque;
+						result = true;
 					}
-					result = true;
 				}
 				if (result)
 				{

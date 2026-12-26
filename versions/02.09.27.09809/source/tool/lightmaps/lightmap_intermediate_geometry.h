@@ -157,6 +157,11 @@ public:
 	}
 
 	/* false if the triangle goes from the first vertex to the second, true if it goes the other way */
+	bool is_used_by_lightmapper() const
+	{
+		return !TEST_FLAG(m_flags, _ignored_by_lightmapper_bit);
+	}
+
 	bool get_edge_side(long vertex_index0, long vertex_index1) const
 	{
 		bool edge_side = false;

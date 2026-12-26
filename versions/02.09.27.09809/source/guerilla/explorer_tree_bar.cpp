@@ -1961,9 +1961,8 @@ void explorer_tree_bar::copy_or_move_tags(bool copy)
 		}
 		else
 		{
-			while (parent && items.find(parent) == items.end())
+			for (; parent && items.find(parent) == items.end(); parent = m_tree.GetParentItem(parent))
 			{
-				parent = m_tree.GetParentItem(parent);
 			}
 
 			if (parent)

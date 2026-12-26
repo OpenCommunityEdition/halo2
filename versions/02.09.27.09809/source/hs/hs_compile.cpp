@@ -2527,6 +2527,30 @@ static bool hs_parse_unit_seat_mapping(long expression_index)
 					}
 				}
 
+				if (seat_mapping_start_index==NONE)
+				{
+					if (hs_compile_globals.permanent)
+					{
+						seat_mapping_start_index = scenario->hs_unit_seats.count;
+
+						if (tag_block_resize(&scenario->hs_unit_seats, scenario->hs_unit_seats.count + seat_mapping_count))
+						{
+							s_hs_unit_seat_mapping *new_seat_mappings = TAG_BLOCK_GET_RANGE(&scenario->hs_unit_seats, seat_mapping_start_index, seat_mapping_count, s_hs_unit_seat_mapping);
+
+							csmemcpy(new_seat_mappings, mapping_stack.get_elements(), seat_mapping_count * sizeof(s_hs_unit_seat_mapping));
+						}
+						else
+						{
+							hs_compile_globals.error_message = "ran out of unit seat space for scripts (tell someone to raise the hs_unit_seat_block maximum)";
+							seat_mapping_start_index = NONE;
+						}
+					}
+					else
+					{
+						hs_compile_globals.error_message = "couldn't find a precompiled unit seat mapping";
+					}
+				}
+
 				if (seat_mapping_start_index!=NONE)
 				{
 					expression->data = hs_encode_unit_seat_mapping(seat_mapping_start_index, seat_mapping_count);

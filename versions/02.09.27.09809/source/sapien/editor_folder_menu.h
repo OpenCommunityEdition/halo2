@@ -5,11 +5,11 @@
 /* ---------- types */
 
 /* Commands of the main window that work on the whole scenario, with their accelerators. */
-class c_editor_folder_menu : public CMessageFilter
+class c_manual_accelerator_handler : public CMessageFilter
 {
 public:
-	c_editor_folder_menu(HWND window);
-	~c_editor_folder_menu();
+	c_manual_accelerator_handler(HWND window);
+	~c_manual_accelerator_handler();
 
 	/* Whether the command was one of the menu. */
 	BOOL on_command(int id);

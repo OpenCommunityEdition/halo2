@@ -34,25 +34,25 @@ static ACCEL g_accelerators[] =
 
 /* ---------- code */
 
-c_editor_folder_menu::c_editor_folder_menu(HWND window) :
+c_manual_accelerator_handler::c_manual_accelerator_handler(HWND window) :
 	m_window(window)
 {
 	m_accelerators = CreateAcceleratorTable(g_accelerators, NUMBEROF(g_accelerators));
 	_Module.GetMessageLoop()->AddMessageFilter(this);
 }
 
-c_editor_folder_menu::~c_editor_folder_menu()
+c_manual_accelerator_handler::~c_manual_accelerator_handler()
 {
 	DestroyAcceleratorTable(m_accelerators);
 	m_accelerators = NULL;
 }
 
-BOOL c_editor_folder_menu::PreTranslateMessage(MSG *message)
+BOOL c_manual_accelerator_handler::PreTranslateMessage(MSG *message)
 {
 	return TranslateAccelerator(m_window, m_accelerators, message) != 0;
 }
 
-BOOL c_editor_folder_menu::on_command(int id)
+BOOL c_manual_accelerator_handler::on_command(int id)
 {
 	BOOL handled = TRUE;
 

@@ -192,7 +192,7 @@ public:
 	CPropertyMainFrame m_property_frame;
 	COptionsMainFrame m_options_frame;
 	COutputMainFrame m_output_frame;
-	boost::scoped_ptr<c_editor_folder_menu> m_folder_menu;
+	boost::scoped_ptr<c_manual_accelerator_handler> m_folder_menu;
 	bool m_xbox_resync_running;
 };
 

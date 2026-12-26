@@ -2202,8 +2202,15 @@ static long read_pixel_shader_code_line(tag_data const *code_data, long *code_of
 	*argument_ptr = NULL;
 	*remaining_ptr = NULL;
 
-	if (*code_offset < code_data->size)
+	bool done = false;
+
+	while (!done)
 	{
+		if (*code_offset >= code_data->size)
+		{
+			return _pixel_shader_code_line_end;
+		}
+
 		char const *code = (char const *)code_data->address;
 		long start_offset = *code_offset;
 		long current_offset;
@@ -2286,18 +2293,20 @@ static long read_pixel_shader_code_line(tag_data const *code_data, long *code_of
 				}
 			}
 
-			return NONE;
+			done = true;
 		}
-
-		if (code_line[0] == '/' && code_line[1] == '/')
+		else
 		{
-			return _pixel_shader_code_line_comment;
-		}
+			if (code_line[0] == '/' && code_line[1] == '/')
+			{
+				return _pixel_shader_code_line_comment;
+			}
 
-		return _pixel_shader_code_line_code;
+			return _pixel_shader_code_line_code;
+		}
 	}
 
-	return _pixel_shader_code_line_end;
+	return NONE;
 }
 
 bool pixel_shader_permutation_compare(s_pixel_shader_permutation const *a, s_pixel_shader_permutation const *b, void const *data)

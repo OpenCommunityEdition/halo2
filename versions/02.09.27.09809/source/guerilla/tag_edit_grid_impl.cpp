@@ -1594,7 +1594,9 @@ private:
 
 	afx_msg void OnEditPlaceTag()
 	{
-		if (check_xbox_connection())
+		bool connected = check_xbox_connection();
+
+		if (connected)
 		{
 			tag_select_dialog dialog;
 			long tag_count = get_valid_tag_count();

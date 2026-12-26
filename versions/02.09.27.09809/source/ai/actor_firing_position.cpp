@@ -599,7 +599,7 @@ static void pre_evaluator_pursuit(long actor_index, firing_position_evaluation_c
 			}
 			else if (firing_position->path_distance_from_actor < evaluation_context->maximum_allowable_range)
 			{
-				evaluation = ((evaluation_context->maximum_allowable_range - firing_position->path_distance_from_actor) * evaluation * (1.0f / (evaluation_context->maximum_allowable_range / 2.0f)));
+				evaluation = (evaluation_context->maximum_allowable_range - firing_position->path_distance_from_actor) * evaluation * (1.0f / (evaluation_context->maximum_allowable_range / 2.0f));
 			}
 			else
 			{
@@ -611,8 +611,7 @@ static void pre_evaluator_pursuit(long actor_index, firing_position_evaluation_c
 			{
 				if (firing_position->path_distance_to_target < 20.0f)
 				{
-					real preference = (20.0f - firing_position->path_distance_to_target) * 5.0f / 20.0f;
-					firing_position_store_evaluation_debug(evaluation_context, firing_position, preference, _evaluator_pursuit_targetdistance);
+					firing_position_store_evaluation_debug(evaluation_context, firing_position, (20.0f - firing_position->path_distance_to_target) * 5.0f / 20.0f, _evaluator_pursuit_targetdistance);
 				}
 				else if (evaluation_context->evaluation_data.pursue.friendly_pursuit)
 				{
@@ -642,7 +641,7 @@ static void pre_evaluator_pursuit(long actor_index, firing_position_evaluation_c
 					else
 					{
 						direction_dot /= 0.70710677f;
-						preference = 15.0f * (direction_dot < 0.0f ? 0.0f : direction_dot);
+						preference = 15.0f * MAX(0.0f, direction_dot);
 					}
 					firing_position_store_evaluation_debug(evaluation_context, firing_position, preference, _evaluator_pursuit_targethint);
 				}
@@ -661,8 +660,7 @@ static void pre_evaluator_pursuit(long actor_index, firing_position_evaluation_c
 					else
 					{
 						direction_dot /= 0.70710677f;
-						real preference = 15.0f * (direction_dot < 0.0f ? 0.0f : direction_dot);
-						firing_position_store_evaluation_debug(evaluation_context, firing_position, preference, _evaluator_pursuit_targethint);
+						firing_position_store_evaluation_debug(evaluation_context, firing_position, 15.0f * MAX(0.0f, direction_dot), _evaluator_pursuit_targethint);
 					}
 				}
 			}

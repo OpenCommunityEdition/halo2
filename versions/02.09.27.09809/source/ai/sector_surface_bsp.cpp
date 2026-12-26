@@ -1132,9 +1132,8 @@ static long flood_fill_untouched_surface(pathfinding_data *pf_data, long surface
 	real best_dot = -k_real_max;
 	collision_surface_edge_iterator iterator;
 	collision_edge *edge;
-	real_plane3d other_plane;
-	real_plane3d best_plane;
 	real_vector3d normal;
+	real_point3d point;
 
 	{
 		real_plane3d plane;
@@ -1151,6 +1150,7 @@ static long flood_fill_untouched_surface(pathfinding_data *pf_data, long surface
 
 		if (!BIT_VECTOR_TEST_FLAG(building_sector_flags, other_surface_index))
 		{
+			real_plane3d other_plane;
 			real_vector3d other_normal;
 			real dot;
 
@@ -1186,9 +1186,9 @@ static long flood_fill_untouched_surface(pathfinding_data *pf_data, long surface
 			collision_edge *best_edge = collision_edge_get(bsp, best_edge_index);
 			collision_vertex *vertex0 = collision_vertex_get(bsp, best_edge->vertex_indices[0]);
 			collision_vertex *vertex1 = collision_vertex_get(bsp, best_edge->vertex_indices[1]);
-			real_point3d point;
-			real_vector3d edge_vector;
+			real_plane3d best_plane;
 			real_vector3d inward;
+			real_vector3d edge_vector;
 
 			real_vector3d *point1 = (real_vector3d *)&vertex1->point;
 

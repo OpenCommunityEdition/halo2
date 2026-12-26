@@ -1417,6 +1417,7 @@ void c_glowing_surface_light_builder::build_lights(bool checkerboard)
 {
 	long triangle_count = m_triangles.size();
 	long vertex_count = m_vertices.size();
+	std::vector<s_lightmap_light_triangle, c_lightmap_allocator<s_lightmap_light_triangle> > const &triangles = m_triangles;
 	std::vector<bool, c_lightmap_allocator<bool> > triangles_used(triangle_count, false);
 
 	while (true)
@@ -1485,7 +1486,7 @@ void c_glowing_surface_light_builder::build_lights(bool checkerboard)
 		{
 			long triangle_index = light_triangle_indices[light_triangle_num];
 
-			light->add_triangle(NONE, m_triangles[triangle_index].vertex_indices[0], m_triangles[triangle_index].vertex_indices[1], m_triangles[triangle_index].vertex_indices[2]);
+			light->add_triangle(NONE, triangles[triangle_index].vertex_indices[0], triangles[triangle_index].vertex_indices[1], triangles[triangle_index].vertex_indices[2]);
 		}
 
 		if (light->end())

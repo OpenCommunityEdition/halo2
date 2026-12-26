@@ -1542,28 +1542,38 @@ bool c_shader_postprocess_builder::build_vertex_shader_constants(void)
 		s_shader_pass_constant const *constant = TAG_BLOCK_GET_ELEMENT(&m_source_implementation->vertex_shader_constants, constant_index, s_shader_pass_constant);
 		s_shader_parameter const *shader_parameter = get_shader_parameter(constant->parameter_name);
 		s_shader_template_parameter const *template_parameter = get_template_parameter(constant->parameter_name);
-		array_template<s_shader_pass_parameter> *parameters;
+		s_shader_pass_parameter const *parameter = NULL;
 		long parameter_index = NONE;
-		bool valid = true;
 
 		switch (get_parameter_type_from_component_mask(constant->component_mask))
 		{
-		case _shader_parameter_type_value: parameters = &m_value_parameters; break;
-		case _shader_parameter_type_color: parameters = &m_color_parameters; break;
-		case _shader_parameter_type_bitmap: parameters = &m_bitmap_parameters; break;
+		case _shader_parameter_type_value:
+			parameter_index = find_value_parameter(constant->parameter_name);
+			if (parameter_index != NONE)
+			{
+				parameter = m_value_parameters.get_element(parameter_index);
+			}
+			break;
+		case _shader_parameter_type_color:
+			parameter_index = find_color_parameter(constant->parameter_name);
+			if (parameter_index != NONE)
+			{
+				parameter = m_color_parameters.get_element(parameter_index);
+			}
+			break;
+		case _shader_parameter_type_bitmap:
+			parameter_index = find_bitmap_parameter(constant->parameter_name);
+			if (parameter_index != NONE)
+			{
+				parameter = m_bitmap_parameters.get_element(parameter_index);
+			}
+			break;
 		default:
 			match_unreachable(THIS_FILE, 2272);
-			valid = false;
-		}
-
-		if (valid)
-		{
-			parameter_index = find_parameter(parameters, constant->parameter_name);
 		}
 
 		if (parameter_index != NONE)
 		{
-			s_shader_pass_parameter const *parameter = parameters->get_element(parameter_index);
 			bool use_shader = parameter->source_extern == 0;
 			bool dynamic = use_shader ? parameter_is_dynamic(shader_parameter, template_parameter) : extern_is_dynamic(parameter->source_extern);
 			bool from_shader = use_shader ? use_shader : extern_depends_on_shader(parameter->source_extern);

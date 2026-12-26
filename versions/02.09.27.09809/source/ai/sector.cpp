@@ -2190,7 +2190,9 @@ void sector_link_iterator_new(sector_link_iterator *iterator, long sector_index,
 	iterator->link_index = NONE;
 	if (first_link_index == NONE)
 	{
-		iterator->first_link_index = sector_constructor_get(sector_index)->first_link_index;
+		sector_constructor *sector = sector_constructor_get(sector_index);
+
+		iterator->first_link_index = sector->first_link_index;
 	}
 	else
 	{

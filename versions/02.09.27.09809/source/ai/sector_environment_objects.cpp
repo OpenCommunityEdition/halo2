@@ -903,6 +903,7 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 		if (TEST_BIT(sector2->flags, _sector_source_environment))
 		{
 			real_vector3d cross;
+			real_vector3d vector;
 			real_plane3d cutting_plane;
 			long new_link_index;
 
@@ -1003,12 +1004,11 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 	else
 	{
 		real best_dot = -1.0f;
-		long next_link_index;
+		long next_link_index = incident_link_sector2_index;
 		short link_count;
 
 		match_assert(THIS_FILE, 1032, incident_link_count_sector2 > 0);
 
-		next_link_index = incident_link_sector2_index;
 		for (link_count = 0; link_count < incident_link_count_sector2; link_count++)
 		{
 			long this_link_index = next_link_index;

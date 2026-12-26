@@ -1082,48 +1082,50 @@ void hud_messaging_render(long user_index)
 
 		{
 			hud_messaging_datum *player_messages = hud_messages_get(user_index);
-			long ticks = game_time_get();
-			real_argb_color primary_shadow = *global_real_argb_black;
-			long bottom_y = (render.camera.window_bounds.y1 - render.camera.viewport_bounds.y0) - 40;
-			real_argb_color text_color;
-			rectangle2d string_bounds;
-
-			text_color.rgb = *default_hud_color(user_index);
-			string_bounds.x0 = render.camera.window_bounds.x0 - render.camera.viewport_bounds.x0;
-			string_bounds.x1 = render.camera.window_bounds.x1 - render.camera.viewport_bounds.x0;
-			string_bounds.y0 = (short)bottom_y;
-			long start_time = player_messages->primary_message_time;
-			string_bounds.y1 = (short)(bottom_y + 5 * line_size);
-
-			if (ticks >= start_time && ticks < start_time + player_messages->primary_message_duration)
-			{
-				real primary_fade = 1.0f - (real)(ticks - start_time) / (real)(player_messages->primary_message_duration == 0 ? 1 : player_messages->primary_message_duration);
-
-				primary_fade = pow(primary_fade, 0.4f);
-				text_color.alpha = get_global_hud_fade(user_index) * primary_fade;
-				primary_shadow.alpha = get_global_hud_fade(user_index) * primary_fade;
-				draw_string_set_draw_mode(fid, _text_style_plain, _text_justification_center, 0, &text_color, &primary_shadow);
-				if (precache_wchar_string(player_messages->primary_message.msg))
-				{
-					rasterizer_draw_wchar_string_lite(&string_bounds, player_messages->primary_message.msg);
-				}
-			}
 
 			{
-				wchar_t text[256];
-				long const buffer_size = 256;
+				long ticks = game_time_get();
+				real_argb_color primary_shadow = *global_real_argb_black;
+				long bottom_y = (render.camera.window_bounds.y1 - render.camera.viewport_bounds.y0) - 40;
+				real_argb_color text_color;
+				rectangle2d string_bounds;
 
-				string_bounds.y0 += 18;
-				string_bounds.y1 += 18;
 				text_color.rgb = *default_hud_color(user_index);
-				text_color.alpha = get_global_hud_fade(user_index);
-				primary_shadow.alpha = get_global_hud_fade(user_index);
-				if (game_engine_hud_get_state_message(player_index_from_user_index(user_index), text, buffer_size, true))
+				string_bounds.x0 = render.camera.window_bounds.x0 - render.camera.viewport_bounds.x0;
+				string_bounds.x1 = render.camera.window_bounds.x1 - render.camera.viewport_bounds.x0;
+				string_bounds.y0 = bottom_y;
+				string_bounds.y1 = string_bounds.y0 + 5 * line_size;
+
+				if (ticks >= player_messages->primary_message_time && ticks < player_messages->primary_message_time + player_messages->primary_message_duration)
 				{
+					real primary_fade = 1.0f - (real)(ticks - player_messages->primary_message_time) / (real)(player_messages->primary_message_duration == 0 ? 1 : player_messages->primary_message_duration);
+
+					primary_fade = pow(primary_fade, 0.4f);
+					text_color.alpha = get_global_hud_fade(user_index) * primary_fade;
+					primary_shadow.alpha = get_global_hud_fade(user_index) * primary_fade;
 					draw_string_set_draw_mode(fid, _text_style_plain, _text_justification_center, 0, &text_color, &primary_shadow);
-					if (precache_wchar_string(text))
+					if (precache_wchar_string(player_messages->primary_message.msg))
 					{
-						rasterizer_draw_wchar_string_lite(&string_bounds, text);
+						rasterizer_draw_wchar_string_lite(&string_bounds, player_messages->primary_message.msg);
+					}
+				}
+
+				{
+					wchar_t text[256];
+					long const buffer_size = 256;
+
+					string_bounds.y0 += 18;
+					string_bounds.y1 += 18;
+					text_color.rgb = *default_hud_color(user_index);
+					text_color.alpha = get_global_hud_fade(user_index);
+					primary_shadow.alpha = get_global_hud_fade(user_index);
+					if (game_engine_hud_get_state_message(player_index_from_user_index(user_index), text, buffer_size, true))
+					{
+						draw_string_set_draw_mode(fid, _text_style_plain, _text_justification_center, 0, &text_color, &primary_shadow);
+						if (precache_wchar_string(text))
+						{
+							rasterizer_draw_wchar_string_lite(&string_bounds, text);
+						}
 					}
 				}
 			}

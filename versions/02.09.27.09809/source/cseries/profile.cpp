@@ -19,6 +19,7 @@
 #include "math/color_math.h"
 #include "memory/memory_pool.h"
 #include "objects/object_types.h"
+#include "objects/objects.h"
 #include "objects/objects_profile.h"
 #include "physics/collision_usage.h"
 #include "rasterizer/rasterizer_globals.h"

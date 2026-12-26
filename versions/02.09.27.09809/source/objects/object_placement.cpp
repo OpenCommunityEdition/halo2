@@ -245,6 +245,9 @@ void object_placement_prepare_to_switch_structure_bsp(short new_structure_bsp_in
 
 void object_placement_restore(long game_state_flags)
 {
+#ifdef TAG_BUILD
+	object_placement_reconnect_to_map();
+#endif
 }
 
 void object_placement_reset_from_teleport(long object_index)

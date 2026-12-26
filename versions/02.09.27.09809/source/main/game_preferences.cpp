@@ -76,7 +76,11 @@ static void global_preferences_make_safe(s_global_preferences *preferences);
 
 /* ---------- globals */
 
+#ifdef TAG_BUILD
+char const *k_global_preferences_path = "bin\\saved_game_files\\preferences.dat";
+#else
 char const *k_global_preferences_path = "z:\\preferences.dat";
+#endif
 
 static s_global_preferences_globals g_global_preferences;
 

@@ -1341,173 +1341,6 @@ void guerilla_application::OnUpdateSourceControlUndoCheckout(CCmdUI* command_ui)
 		(update_vss_item(document, false), document->m_source_safe_object->is_checked_out_to_me()));
 }
 
-void guerilla_application::load_workspace(CString path)
-{
-	m_loading_workspace = true;
-
-	try
-	{
-		structured_resource_document document(path);
-		structured_resource_node const* node = document.load_data();
-
-		if (node)
-		{
-			try
-			{
-				structured_resource_node const& guerilla_node = (*node)["GUERILLA"];
-
-				try
-				{
-					guerilla_node["SOURCE_CONTROL_CONNECT"] >> g_source_control_connect;
-					source_control_connect(g_source_control_connect);
-				}
-				catch (...)
-				{
-					g_source_control_connect = true;
-				}
-
-				try
-				{
-					bool suppress_dialogs;
-
-					guerilla_node["SOURCE_CONTROL_DIALOGS_SUPPRESS"] >> suppress_dialogs;
-					source_control_set_silent(suppress_dialogs);
-				}
-				catch (...)
-				{
-				}
-			}
-			catch (...)
-			{
-			}
-
-			static_cast<guerilla_frame*>(m_pMainWnd)->load_preferences(*node);
-			import_command_history_load(*node);
-			tool_command_history_load(*node);
-			m_remote_console->load_preferences(*node);
-		}
-	}
-	catch (...)
-	{
-		DeleteFile(path);
-	}
-
-	m_loading_workspace = false;
-}
-
-void guerilla_application::save_workspace(CString path)
-{
-	s_file_reference file;
-
-	file_reference_create_from_path(&file, path, false);
-
-	if (!file_exists(&file))
-	{
-		file_create_parent_directories_if_not_present(&file);
-	}
-
-	try
-	{
-		structured_resource_document document(path);
-		structured_resource_node& node = document.edit_data();
-
-		try
-		{
-			structured_resource_node& guerilla_node = node["GUERILLA"];
-
-			guerilla_node["SOURCE_CONTROL_CONNECT"] << g_source_control_connect;
-			guerilla_node["SOURCE_CONTROL_DIALOGS_SUPPRESS"] << source_control_silent();
-		}
-		catch (...)
-		{
-		}
-
-		static_cast<guerilla_frame*>(m_pMainWnd)->save_preferences(node);
-		import_command_history_save(node);
-		tool_command_history_save(node);
-		m_remote_console->save_preferences(node);
-		document.save_data();
-	}
-	catch (...)
-	{
-	}
-}
-
-void guerilla_application::save_current_workspace()
-{
-	save_workspace(CString("prefs\\guerilla.cfg"));
-}
-
-void guerilla_application::OnFileLoadWorkspace()
-{
-	CFileDialog dialog(TRUE, NULL, NULL, OFN_FILEMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_ENABLESIZING, "workspace|*.cfg||");
-
-	dialog.GetOFN().lpstrInitialDir = ".";
-	dialog.GetOFN().lpstrFile = static_cast<char*>(_alloca(256));
-	dialog.GetOFN().lpstrFile[0] = '\0';
-	dialog.GetOFN().nMaxFile = 255;
-	dialog.GetOFN().lpstrDefExt = "cfg";
-
-	if (dialog.DoModal() == IDOK)
-	{
-		load_workspace(dialog.GetFileName());
-	}
-}
-
-void guerilla_application::OnFileSaveWorkspace()
-{
-	CFileDialog dialog(FALSE, NULL, NULL, OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_ENABLESIZING, "workspace|*.cfg||");
-
-	dialog.GetOFN().lpstrInitialDir = ".";
-	dialog.GetOFN().lpstrFile = static_cast<char*>(_alloca(256));
-	dialog.GetOFN().lpstrFile[0] = '\0';
-	dialog.GetOFN().nMaxFile = 255;
-	dialog.GetOFN().lpstrDefExt = "cfg";
-
-	if (dialog.DoModal() == IDOK)
-	{
-		save_workspace(dialog.GetFileName());
-	}
-}
-
-static LONG WINAPI unhandled_exception_filter(EXCEPTION_POINTERS* exception_pointers)
-{
-	generic_exception_filter(exception_pointers->ExceptionRecord->ExceptionCode, exception_pointers);
-
-	return EXCEPTION_EXECUTE_HANDLER;
-}
-
-static void guerilla_progress_new(char const* description, void* user_data)
-{
-	match_assert(THIS_FILE, 1831, user_data);
-
-	CProgressWnd** window = static_cast<CProgressWnd**>(user_data);
-
-	*window = new CProgressWnd(AfxGetMainWnd(), description, TRUE);
-	(*window)->EnableCancelButton(FALSE);
-	(*window)->SetRange(0, 100);
-}
-
-static void guerilla_progress_update(char const* description, char const* optional_description, long percent, void* user_data)
-{
-	match_assert(THIS_FILE, 1845, user_data);
-
-	CProgressWnd** window = static_cast<CProgressWnd**>(user_data);
-
-	(*window)->SetText(optional_description ? optional_description : "");
-	(*window)->SetPos(percent);
-}
-
-static void guerilla_progress_done(char const* description, void* user_data)
-{
-	match_assert(THIS_FILE, 1860, user_data);
-
-	CProgressWnd** window = static_cast<CProgressWnd**>(user_data);
-
-	delete *window;
-	*window = NULL;
-}
-
 static char const* path_get_default_directory()
 {
 	return g_default_directory;
@@ -1687,6 +1520,135 @@ CString extract_file_name(IDataObject* data_object, long index)
 	return file_name;
 }
 
+void guerilla_application::load_workspace(CString path)
+{
+	m_loading_workspace = true;
+
+	try
+	{
+		structured_resource_document document(path);
+		structured_resource_node const* node = document.load_data();
+
+		if (node)
+		{
+			try
+			{
+				structured_resource_node const& guerilla_node = (*node)["GUERILLA"];
+
+				try
+				{
+					guerilla_node["SOURCE_CONTROL_CONNECT"] >> g_source_control_connect;
+					source_control_connect(g_source_control_connect);
+				}
+				catch (...)
+				{
+					g_source_control_connect = true;
+				}
+
+				try
+				{
+					bool suppress_dialogs;
+
+					guerilla_node["SOURCE_CONTROL_DIALOGS_SUPPRESS"] >> suppress_dialogs;
+					source_control_set_silent(suppress_dialogs);
+				}
+				catch (...)
+				{
+				}
+			}
+			catch (...)
+			{
+			}
+
+			static_cast<guerilla_frame*>(m_pMainWnd)->load_preferences(*node);
+			import_command_history_load(*node);
+			tool_command_history_load(*node);
+			m_remote_console->load_preferences(*node);
+		}
+	}
+	catch (...)
+	{
+		DeleteFile(path);
+	}
+
+	m_loading_workspace = false;
+}
+
+void guerilla_application::save_workspace(CString path)
+{
+	s_file_reference file;
+
+	file_reference_create_from_path(&file, path, false);
+
+	if (!file_exists(&file))
+	{
+		file_create_parent_directories_if_not_present(&file);
+	}
+
+	try
+	{
+		structured_resource_document document(path);
+		structured_resource_node& node = document.edit_data();
+
+		try
+		{
+			structured_resource_node& guerilla_node = node["GUERILLA"];
+
+			guerilla_node["SOURCE_CONTROL_CONNECT"] << g_source_control_connect;
+			guerilla_node["SOURCE_CONTROL_DIALOGS_SUPPRESS"] << source_control_silent();
+		}
+		catch (...)
+		{
+		}
+
+		static_cast<guerilla_frame*>(m_pMainWnd)->save_preferences(node);
+		import_command_history_save(node);
+		tool_command_history_save(node);
+		m_remote_console->save_preferences(node);
+		document.save_data();
+	}
+	catch (...)
+	{
+	}
+}
+
+void guerilla_application::save_current_workspace()
+{
+	save_workspace(CString("prefs\\guerilla.cfg"));
+}
+
+void guerilla_application::OnFileLoadWorkspace()
+{
+	CFileDialog dialog(TRUE, NULL, NULL, OFN_FILEMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_ENABLESIZING, "workspace|*.cfg||");
+
+	dialog.GetOFN().lpstrInitialDir = ".";
+	dialog.GetOFN().lpstrFile = static_cast<char*>(_alloca(256));
+	dialog.GetOFN().lpstrFile[0] = '\0';
+	dialog.GetOFN().nMaxFile = 255;
+	dialog.GetOFN().lpstrDefExt = "cfg";
+
+	if (dialog.DoModal() == IDOK)
+	{
+		load_workspace(dialog.GetFileName());
+	}
+}
+
+void guerilla_application::OnFileSaveWorkspace()
+{
+	CFileDialog dialog(FALSE, NULL, NULL, OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_ENABLESIZING, "workspace|*.cfg||");
+
+	dialog.GetOFN().lpstrInitialDir = ".";
+	dialog.GetOFN().lpstrFile = static_cast<char*>(_alloca(256));
+	dialog.GetOFN().lpstrFile[0] = '\0';
+	dialog.GetOFN().nMaxFile = 255;
+	dialog.GetOFN().lpstrDefExt = "cfg";
+
+	if (dialog.DoModal() == IDOK)
+	{
+		save_workspace(dialog.GetFileName());
+	}
+}
+
 CString extract_text_from_data_object(IDataObject* data_object)
 {
 	tag_group const* group;
@@ -1762,6 +1724,44 @@ void copy_text_to_clipboard(CString text)
 		}
 		CloseClipboard();
 	}
+}
+
+static LONG WINAPI unhandled_exception_filter(EXCEPTION_POINTERS* exception_pointers)
+{
+	generic_exception_filter(exception_pointers->ExceptionRecord->ExceptionCode, exception_pointers);
+
+	return EXCEPTION_EXECUTE_HANDLER;
+}
+
+static void guerilla_progress_new(char const* description, void* user_data)
+{
+	match_assert(THIS_FILE, 1831, user_data);
+
+	CProgressWnd** window = static_cast<CProgressWnd**>(user_data);
+
+	*window = new CProgressWnd(AfxGetMainWnd(), description, TRUE);
+	(*window)->EnableCancelButton(FALSE);
+	(*window)->SetRange(0, 100);
+}
+
+static void guerilla_progress_update(char const* description, char const* optional_description, long percent, void* user_data)
+{
+	match_assert(THIS_FILE, 1845, user_data);
+
+	CProgressWnd** window = static_cast<CProgressWnd**>(user_data);
+
+	(*window)->SetText(optional_description ? optional_description : "");
+	(*window)->SetPos(percent);
+}
+
+static void guerilla_progress_done(char const* description, void* user_data)
+{
+	match_assert(THIS_FILE, 1860, user_data);
+
+	CProgressWnd** window = static_cast<CProgressWnd**>(user_data);
+
+	delete *window;
+	*window = NULL;
 }
 
 void find_and_open_referrent_tags(unsigned long group_tag, char const* name)

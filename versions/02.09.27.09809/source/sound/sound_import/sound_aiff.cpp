@@ -145,7 +145,7 @@ static byte_swap_code aiff_marker_header_bs_codes[] =
 
 static byte_swap_definition aiff_marker_header_bs_definition =
 {
-	"aiff marker header",
+	"aiff marker chunk",
 	sizeof(aiff_marker_header),
 	aiff_marker_header_bs_codes,
 	BYTE_SWAP_DEFINITION_SIGNATURE,

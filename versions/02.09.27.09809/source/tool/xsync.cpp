@@ -132,7 +132,7 @@ void xsync_magic(char **arguments)
 }
 
 /* The file has the name of a tag file on each line. */
-static void xsync_file_list(char const *filename, bool only_newer)
+static void xsync_file_list(char const *filename, bool update_existing_files)
 {
 	array_template<s_file_reference> files;
 	FILE *list = fopen(filename, "rt");
@@ -160,16 +160,16 @@ static void xsync_file_list(char const *filename, bool only_newer)
 			file_reference_set_name(file, line);
 		}
 		fclose(list);
-		sync_files(files.get_elements(), files.count, only_newer, 0);
+		sync_files(files.get_elements(), files.count, update_existing_files, 0);
 	}
 }
 
 void xsync_list(char **arguments)
 {
-	xsync_file_list(arguments[0], false);
+	xsync_file_list(arguments[0], true);
 }
 
 void xsync_list_only_newer(char **arguments)
 {
-	xsync_file_list(arguments[0], true);
+	xsync_file_list(arguments[0], false);
 }

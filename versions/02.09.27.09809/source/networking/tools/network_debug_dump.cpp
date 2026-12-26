@@ -94,7 +94,11 @@ static void fill_packed_sessionid_filename(char const *filename, c_static_string
 char const *k_session_description_title_string = "title= ";
 char const *k_session_description_build_string = "build= ";
 char const *k_session_description_system_string = "system name= ";
+#ifdef TAG_BUILD
+char const *k_netdebug_session_description_file_location = "session_description.txt";
+#else
 char const *k_netdebug_session_description_file_location = "d:\\session_description.txt";
+#endif
 char const *k_sessionid_filename_pack_token = "#";
 char const *k_debug_server_url = "/upload_server/upload.ashx";
 

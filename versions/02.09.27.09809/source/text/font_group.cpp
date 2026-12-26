@@ -107,8 +107,13 @@ static word decode_pixel(word pen_color, byte quantized_pixel);
 
 /* ---------- globals */
 
+#ifdef TAG_BUILD
+char const *k_hard_drive_font_directory = "maps\\fonts\\";
+char const *k_dvd_font_directory = "maps\\fonts\\";
+#else
 char const *k_hard_drive_font_directory = "z:\\fonts\\";
 char const *k_dvd_font_directory = "d:\\maps\\fonts\\";
+#endif
 
 static e_language g_font_table_language = _language_invalid;
 static e_font_index g_font_indices[k_public_font_id_count];

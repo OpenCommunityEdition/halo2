@@ -120,10 +120,8 @@ static void portal_activation_setup_portals(void)
 {
 #ifdef TAG_BUILD
 	game_portals_reset();
-	portal_activation_clear_portals();
-#else
-	portal_activation_door_portal_search_for_doors();
 #endif
+	portal_activation_door_portal_search_for_doors();
 	portal_activation_deactivate_all_no_way_portals();
 }
 

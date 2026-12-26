@@ -390,7 +390,7 @@ void placement_datum::move_and_snap_with_vector(real_vector3d const &vector, int
 				real_vector3d ray = vector;
 
 				normalize3d(&ray);
-				scale_vector3d(&ray, sign * step * 3.0f, &ray);
+				scale_vector3d(&ray, (sign * step) * 3.0f, &ray);
 
 				if (collision_test_sphere(0, &start, marker_config.collision_radius, NONE, NONE))
 				{

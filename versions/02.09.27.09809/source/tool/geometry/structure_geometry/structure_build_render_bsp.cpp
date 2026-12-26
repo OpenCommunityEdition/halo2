@@ -6,7 +6,6 @@
 #include "math/color_math.h"
 #include "math/real_math.h"
 #include "physics/bsp3d.h"
-#include "scenario/scenario_constants.h"
 #include "tool/geometry/collision_geometry/bsp_chopper.h"
 #include "tool/geometry/collision_geometry/collision_geometry.h"
 #include "tool/geometry/collision_geometry/real_polygon.h"

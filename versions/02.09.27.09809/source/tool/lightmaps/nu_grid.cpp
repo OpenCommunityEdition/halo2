@@ -407,6 +407,12 @@ c_nu_grid_mesh::c_nu_grid_mesh(c_lightmap_intermediate_geometry const *geometry,
 	}
 }
 
+static inline void shade_point2d(real_point2d const *v0, real_point2d const *v1, real_point2d const *v2, real s, real t, real_point2d *result)
+{
+	result->x = shade_scalar(v0->x, v1->x, v2->x, s, t);
+	result->y = shade_scalar(v0->y, v1->y, v2->y, s, t);
+}
+
 /* What a hit needs beside its triangle and distance. */
 void c_nu_grid_mesh::finish_hit(s_nu_grid_ray const *ray, s_nu_grid_hit *hit) const
 {
@@ -422,8 +428,7 @@ void c_nu_grid_mesh::finish_hit(s_nu_grid_ray const *ray, s_nu_grid_hit *hit) co
 		hit->geometric_normal = triangle->m_plane.n;
 		shade_vector3d(&m_geometry->m_vertices[triangle->m_vertex_indices[0]].m_normal, &m_geometry->m_vertices[triangle->m_vertex_indices[1]].m_normal, &m_geometry->m_vertices[triangle->m_vertex_indices[2]].m_normal, weights.j, weights.k, &hit->normal);
 		normalize3d(&hit->normal);
-		hit->texcoord.x = shade_scalar(m_geometry->m_vertices[triangle->m_vertex_indices[0]].m_texcoord.x, m_geometry->m_vertices[triangle->m_vertex_indices[1]].m_texcoord.x, m_geometry->m_vertices[triangle->m_vertex_indices[2]].m_texcoord.x, hit->u, hit->v);
-		hit->texcoord.y = shade_scalar(m_geometry->m_vertices[triangle->m_vertex_indices[0]].m_texcoord.y, m_geometry->m_vertices[triangle->m_vertex_indices[1]].m_texcoord.y, m_geometry->m_vertices[triangle->m_vertex_indices[2]].m_texcoord.y, hit->u, hit->v);
+		shade_point2d(&m_geometry->m_vertices[triangle->m_vertex_indices[0]].m_texcoord, &m_geometry->m_vertices[triangle->m_vertex_indices[1]].m_texcoord, &m_geometry->m_vertices[triangle->m_vertex_indices[2]].m_texcoord, hit->u, hit->v, &hit->texcoord);
 	}
 }
 
@@ -470,13 +475,17 @@ bool c_nu_grid_mesh::test_ray(long triangle_index, s_nu_grid_ray_test const *ray
 				}
 				else if (ray->sky_region_index == NONE)
 				{
-					if (TEST_FLAG(triangle->m_flags, c_lightmap_mesh_triangle::_transparent_bit))
+					if (triangle->test_flag(c_lightmap_mesh_triangle::_transparent_bit))
 					{
 						hit->type = _nu_grid_hit_type_transparent;
 					}
+					else if (triangle->test_flag(c_lightmap_mesh_triangle::_alpha_tested_bit))
+					{
+						hit->type = _nu_grid_hit_type_alpha_tested;
+					}
 					else
 					{
-						hit->type = TEST_FLAG(triangle->m_flags, c_lightmap_mesh_triangle::_alpha_tested_bit) ? _nu_grid_hit_type_alpha_tested : _nu_grid_hit_type_opaque;
+						hit->type = _nu_grid_hit_type_opaque;
 					}
 					result = true;
 				}
@@ -1186,7 +1195,8 @@ long c_nu_grid::get_nug_designator(real_point3d const *point, bool clamp) const
 					last_index = middle_index;
 				}
 			}
-			indices[dim_index] = PIN(first_index, 0, m_grid_dim[dim_index] - 1);
+			first_index = PIN(first_index, 0, m_grid_dim[dim_index] - 1);
+			indices[dim_index] = MIN(first_index, m_grid_dim[dim_index] - 1);
 		}
 		nug_designator = nug_designator_build(indices[0], indices[1], indices[2], m_maximum_dimension);
 	}

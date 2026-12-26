@@ -87,7 +87,7 @@ struct array_template
 
 	t_type *begin()
 	{
-		return count ? get_element(0) : NULL;
+		return size() != 0 ? get_element(0) : NULL;
 	}
 
 	t_type *end()

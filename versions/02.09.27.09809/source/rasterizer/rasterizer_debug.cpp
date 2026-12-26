@@ -26,7 +26,7 @@
 
 #define THIS_FILE "\\halo2\\source\\rasterizer\\rasterizer_debug.cpp"
 
-#define SCALE_AND_OFFSET(value, scale, offset) ((value) * (scale) + (offset))
+#define SCALE_AND_OFFSET(value, scale, offset) (offset) + (scale) * (value)
 
 enum
 {

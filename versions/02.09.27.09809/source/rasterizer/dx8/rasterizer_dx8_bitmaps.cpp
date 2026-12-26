@@ -531,7 +531,7 @@ void *rasterizer_texture_lock(bitmap_data *bitmap, e_rasterizer_texture_lock loc
 {
 	bool success= true;
 	void *data= NULL;
-	IDirect3DTexture8 *texture= (IDirect3DTexture8 *)_texture_cache_bitmap_get_hardware_format(bitmap, 7, 0.0f);
+	IDirect3DTexture8 *texture= (IDirect3DTexture8 *)texture_cache_bitmap_high_resolution_load(bitmap);
 
 	if (texture)
 	{
@@ -551,7 +551,7 @@ void *rasterizer_texture_lock(bitmap_data *bitmap, e_rasterizer_texture_lock loc
 void rasterizer_texture_unlock(bitmap_data *bitmap)
 {
 	bool success= true;
-	IDirect3DTexture8 *texture= (IDirect3DTexture8 *)_texture_cache_bitmap_get_hardware_format(bitmap, 7, 0.0f);
+	IDirect3DTexture8 *texture= (IDirect3DTexture8 *)texture_cache_bitmap_high_resolution_load(bitmap);
 
 	if (texture)
 	{

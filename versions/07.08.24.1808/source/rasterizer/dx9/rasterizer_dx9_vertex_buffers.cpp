@@ -40,10 +40,10 @@ bool rasterizer_vertex_buffer_lock(rasterizer_vertex_buffer *vertex_buffer, long
 	long lock_offset;
 	long lock_size;
 
-	match_assert(THIS_FILE, 35, vertex_buffer);
+	match_assert(THIS_FILE, 30, vertex_buffer);
 	match_assert(THIS_FILE, 36, vertex_buffer->stride);
-	match_assert(THIS_FILE, 37, vertex_buffer->hardware_format);
-	match_assert(THIS_FILE, 38, rasterizer_vertex_buffer_valid_range(vertex_buffer, first_vertex_index, vertex_count));
+	match_assert(THIS_FILE, 31, vertex_buffer->hardware_format);
+	match_assert(THIS_FILE, 33, rasterizer_vertex_buffer_valid_range(vertex_buffer, first_vertex_index, vertex_count));
 
 	lock_offset = vertex_buffer->default_vertex_offset_bytes + first_vertex_index * vertex_buffer->stride;
 	lock_size = vertex_count * vertex_buffer->stride;
@@ -62,7 +62,7 @@ bool rasterizer_vertex_buffer_lock(rasterizer_vertex_buffer *vertex_buffer, long
 	current_lock_data = *data;
 	current_lock_size = lock_size;
 
-	match_assert(THIS_FILE, 57, out_buffer_size);
+	match_assert(THIS_FILE, 50, out_buffer_size);
 	*out_buffer_size = vertex_count * vertex_buffer->stride;
 
 	return success;
@@ -72,8 +72,8 @@ bool rasterizer_vertex_buffer_unlock(rasterizer_vertex_buffer *vertex_buffer)
 {
 	bool success = true;
 
-	match_assert(THIS_FILE, 68, vertex_buffer);
-	match_assert(THIS_FILE, 69, vertex_buffer->hardware_format);
+	match_assert(THIS_FILE, 63, vertex_buffer);
+	match_assert(THIS_FILE, 64, vertex_buffer->hardware_format);
 	match_assert(THIS_FILE, 72, current_lock_vertex_buffer==vertex_buffer);
 
 	if (vertex_buffer->base_address)
@@ -111,7 +111,7 @@ bool rasterizer_vertex_buffer_allocate_cpu_access(rasterizer_vertex_buffer *vert
 
 void rasterizer_vertex_buffer_deallocate_cpu_access(rasterizer_vertex_buffer *vertex_buffer)
 {
-	match_assert(THIS_FILE, 122, vertex_buffer);
+	match_assert(THIS_FILE, 114, vertex_buffer);
 
 	if (vertex_buffer->base_address)
 	{

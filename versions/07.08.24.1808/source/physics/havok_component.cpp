@@ -648,7 +648,7 @@ void c_havok_component::DEBUG_validate()
 	{
 		real_matrix4x3 matrix;
 		get_rigid_body_transform(rigid_body_index, &matrix);
-		match_assert_valid_real_matrix4x3(THIS_FILE, 786, &matrix);
+		match_assert_valid_real_matrix4x3(THIS_FILE, 805, &matrix);
 	}
 }
 #endif
@@ -2542,7 +2542,7 @@ void c_havok_component::align_rigid_bodies_to_object_tranform(long havok_compone
 		object_get_world_matrix(get_object_index(), &object_matrix);
 		matrix4x3_inverse(&old_object_matrix, &inverse_old_object_matrix);
 		matrix4x3_multiply(&object_matrix, &inverse_old_object_matrix, &transform);
-		match_assert_valid_real_matrix4x3(THIS_FILE, 3859, &transform);
+		match_assert_valid_real_matrix4x3(THIS_FILE, 3897, &transform);
 
 		for (long rigid_body_index = 0; rigid_body_index < get_rigid_body_count(); rigid_body_index++)
 		{
@@ -2550,7 +2550,7 @@ void c_havok_component::align_rigid_bodies_to_object_tranform(long havok_compone
 			real_matrix4x3 transformed_matrix;
 
 			get_rigid_body_transform(rigid_body_index, &matrix);
-			match_assert_valid_real_matrix4x3(THIS_FILE, 3868, &matrix);
+			match_assert_valid_real_matrix4x3(THIS_FILE, 3906, &matrix);
 			matrix4x3_multiply(&transform, &matrix, &transformed_matrix);
 
 			/* Repeated alignment accumulates error: make the axes perpendicular again. */
@@ -2569,7 +2569,7 @@ void c_havok_component::align_rigid_bodies_to_object_tranform(long havok_compone
 				cross_product3d(&transformed_matrix.up, &transformed_matrix.forward, &transformed_matrix.left);
 				normalize3d(&transformed_matrix.left);
 			}
-			match_assert_valid_real_matrix4x3(THIS_FILE, 3889, &transformed_matrix);
+			match_assert_valid_real_matrix4x3(THIS_FILE, 3927, &transformed_matrix);
 			set_rigid_body_transform(rigid_body_index, &transformed_matrix);
 		}
 
@@ -2604,7 +2604,7 @@ void c_havok_component::calculate_object_transform(real_matrix4x3 *object_transf
 		match_assert(THIS_FILE, 3969, get_rigid_body_count()==1);
 
 		*object_transform = *object_space_rigid_body_transform;
-		match_assert_valid_real_matrix4x3(THIS_FILE, 3933, object_transform);
+		match_assert_valid_real_matrix4x3(THIS_FILE, 3998, object_transform);
 		if (FLAG(object_get_type(get_object_index())) & _object_mask_biped)
 		{
 			real z_offset;
@@ -2624,9 +2624,9 @@ void c_havok_component::calculate_object_transform(real_matrix4x3 *object_transf
 			s_model_definition *model_definition = (s_model_definition *)tag_get(MODEL_DEFINITION_TAG, object_definition->object.model.index);
 			render_model_definition *render_model_definition = (::render_model_definition *)tag_get(RENDER_MODEL_DEFINITION_TAG, model_definition->render_model.index);
 			render_model_node *render_model_node = TAG_BLOCK_GET_ELEMENT(&render_model_definition->nodes, get_object_postion_controlling_node_index(), ::render_model_node);
-			match_assert_valid_real_matrix4x3(THIS_FILE, 3958, &render_model_node->default_inverse_matrix);
+			match_assert_valid_real_matrix4x3(THIS_FILE, 4000, &render_model_node->default_inverse_matrix);
 			matrix4x3_multiply(object_transform, &render_model_node->default_inverse_matrix, object_transform);
-			match_assert_valid_real_matrix4x3(THIS_FILE, 3960, object_transform);
+			match_assert_valid_real_matrix4x3(THIS_FILE, 4006, object_transform);
 		}
 	}
 	else
@@ -4538,7 +4538,7 @@ hkRigidBody *c_havok_component::build_rigid_body(hkShape const *shape, bool use_
 			{
 				real_matrix4x3 phantom_transform;
 				matrix4x3_from_hkTransform(&phantom_transform, &m_phantom_transform);
-				match_assert_valid_real_matrix4x3(THIS_FILE, 5683, &phantom_transform);
+				match_assert_valid_real_matrix4x3(THIS_FILE, 5733, &phantom_transform);
 			}
 #endif
 		}
@@ -5095,7 +5095,7 @@ void c_havok_component::get_rigid_body_transform(long rigid_body_index, real_mat
 #ifdef DEBUG
 	real_matrix4x3 test_transform;
 	matrix4x3_from_hkTransform(&test_transform, &havok_transform);
-	match_assert_valid_real_matrix4x3(THIS_FILE, 1768, &test_transform);
+	match_assert_valid_real_matrix4x3(THIS_FILE, 1790, &test_transform);
 #endif
 
 	if (has_phantom_transform())

@@ -220,7 +220,7 @@ static large_bsp3d_node const *get_bsp_node(leaf_map_input_data const *input, lo
 	match_assert(THIS_FILE, 241, input);
 	match_assert(THIS_FILE, 242, input->bsp3d_nodes);
 	match_assert(THIS_FILE, 243, input->bsp3d_node_count>=0);
-	match_vassert(THIS_FILE, 231, VALID_INDEX(node_index, input->bsp3d_node_count), csnzprintf(temporary, sizeof(temporary), "leaf map: #%d is not a valid bsp node index in [#0,#%d)", node_index, input->bsp3d_node_count));
+	match_vassert(THIS_FILE, 245, VALID_INDEX(node_index, input->bsp3d_node_count), csnzprintf(temporary, sizeof(temporary), "leaf map: #%d is not a valid bsp node index in [#0,#%d)", node_index, input->bsp3d_node_count));
 
 	return &input->bsp3d_nodes[node_index];
 }
@@ -230,14 +230,14 @@ static real_plane3d const *get_bsp_plane(leaf_map_input_data const *input, long 
 	match_assert(THIS_FILE, 254, input);
 	match_assert(THIS_FILE, 255, input->bsp3d_planes);
 	match_assert(THIS_FILE, 256, input->bsp3d_plane_count>=0);
-	match_vassert(THIS_FILE, 244, VALID_INDEX(plane_index, input->bsp3d_plane_count), csnzprintf(temporary, sizeof(temporary), "leaf map: #%d is not a valid bsp plane index in [#0,#%d)", plane_index, input->bsp3d_plane_count));
+	match_vassert(THIS_FILE, 258, VALID_INDEX(plane_index, input->bsp3d_plane_count), csnzprintf(temporary, sizeof(temporary), "leaf map: #%d is not a valid bsp plane index in [#0,#%d)", plane_index, input->bsp3d_plane_count));
 
 	return &input->bsp3d_planes[plane_index];
 }
 
 static bool build_leaf_map(leaf_map *map, leaf_map_input_data const *input, real epsilon)
 {
-	build_leaf_map_data *data = (build_leaf_map_data *)match_malloc(THIS_FILE, 266, sizeof(build_leaf_map_data));
+	build_leaf_map_data *data = (build_leaf_map_data *)match_malloc(THIS_FILE, 280, sizeof(build_leaf_map_data));
 	if (data)
 	{
 		bool success;

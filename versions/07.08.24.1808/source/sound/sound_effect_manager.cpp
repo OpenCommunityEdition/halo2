@@ -634,7 +634,7 @@ static void sound_effect_get_source(long sound_effect_index, s_sound_source *sou
 		break;
 
 	default:
-		match_vwarn(THIS_FILE, 855, false, NULL);
+		match_vwarn(THIS_FILE, 859, false, NULL);
 		break;
 	}
 }

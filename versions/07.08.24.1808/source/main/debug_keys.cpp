@@ -37,7 +37,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "\\halo2\\source\\main\\debug_keys.cpp"
+#define THIS_FILE "..\\main\\debug_keys.cpp"
 
 #define DEBUG_GAME_SPEED_MINOR_STEP 0.1f
 #define DEBUG_GAME_SPEED_MAJOR_STEP 1.0f
@@ -223,7 +223,7 @@ void debug_keys_initialize(void)
 
 	if (!global_debug_key_down)
 	{
-		global_debug_key_down = (long *)match_malloc(THIS_FILE, 246, BIT_VECTOR_SIZE_IN_LONGS(key_count) * sizeof(long));
+		global_debug_key_down = (long *)match_malloc(THIS_FILE, 277, BIT_VECTOR_SIZE_IN_LONGS(key_count) * sizeof(long));
 		match_assert(THIS_FILE, 247, global_debug_key_down);
 
 		csmemset(global_debug_key_down, 0, BIT_VECTOR_SIZE_IN_LONGS(key_count) * sizeof(long));

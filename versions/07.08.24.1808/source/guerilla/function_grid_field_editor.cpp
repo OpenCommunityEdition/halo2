@@ -426,7 +426,7 @@ void c_function_grid_field_editor::start_editing(CGridCtrl* grid, const RECT& re
 							}
 							break;
 						default:
-							match_vwarn(THIS_FILE, 426, false, NULL);
+							match_vwarn(THIS_FILE, 435, false, NULL);
 							break;
 						}
 

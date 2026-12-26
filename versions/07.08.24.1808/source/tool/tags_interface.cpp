@@ -14,7 +14,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE ".\\tags_interface.cpp"
+#define THIS_FILE "..\\guerilla\\tags_interface.cpp"
 
 enum
 {

@@ -29,7 +29,7 @@ bool rasterizer_bitmap_new(bitmap_data *bitmap)
 	bool success= true;
 	bool unsupported_bitmap= false;
 
-	match_assert(THIS_FILE, 30, bitmap);
+	match_assert(THIS_FILE, 128, bitmap);
 
 	bitmap->hardware_format= NULL;
 	if (get_runtime_platform_type()==_runtime_platform_not_xbox)
@@ -57,7 +57,7 @@ bool rasterizer_bitmap_new(bitmap_data *bitmap)
 				success= rasterizer_allocate_cube_texture(bitmap->width, bitmap->mipmap_count, 0, bitmap->format, &bitmap->hardware_format);
 				break;
 			default:
-				match_unreachable(THIS_FILE, 74);
+				match_unreachable(THIS_FILE, 169);
 			}
 		}
 	}
@@ -70,7 +70,7 @@ bool rasterizer_bitmap_new(bitmap_data *bitmap)
 		}
 		else
 		{
-			match_assert(THIS_FILE, 87, bitmap->hardware_format == NULL);
+			match_assert(THIS_FILE, 178, bitmap->hardware_format == NULL);
 			error(_error_silent, "### ERROR failed to create bitmap hardware format");
 		}
 	}
@@ -84,9 +84,9 @@ void rasterizer_bitmap_2d_changed_rect(bitmap_data *bitmap, rectangle2d const *r
 	D3DLOCKED_RECT d3d_locked_rect;
 	RECT dest_rect;
 
-	match_assert(THIS_FILE, 102, bitmap);
-	match_assert(THIS_FILE, 103, !TEST_BIT(bitmap->flags, _bitmap_compressed_bit));
-	match_assert(THIS_FILE, 104, bitmap->mipmap_count==0);
+	match_assert(THIS_FILE, 251, bitmap);
+	match_assert(THIS_FILE, 252, !TEST_BIT(bitmap->flags, _bitmap_compressed_bit));
+	match_assert(THIS_FILE, 253, bitmap->mipmap_count==0);
 
 	dest_rect.left= rect->x0;
 	dest_rect.top= rect->y0;
@@ -119,7 +119,7 @@ void rasterizer_bitmap_2d_changed_rect(bitmap_data *bitmap, rectangle2d const *r
 
 void rasterizer_bitmap_changed(bitmap_data *bitmap)
 {
-	match_assert(THIS_FILE, 151, bitmap);
+	match_assert(THIS_FILE, 368, bitmap);
 
 	switch (bitmap->type)
 	{
@@ -133,7 +133,7 @@ void rasterizer_bitmap_changed(bitmap_data *bitmap)
 		rasterizer_bitmap_cm_changed(bitmap);
 		break;
 	default:
-		match_vassert(THIS_FILE, 165, false, "### ERROR unsupported bitmap type");
+		match_vassert(THIS_FILE, 384, false, "### ERROR unsupported bitmap type");
 	}
 }
 
@@ -411,7 +411,7 @@ bool rasterizer_build_fake_bitmap_from_texture(void const *void_texture, bitmap_
 	bool is_linear;
 
 	match_assert(THIS_FILE, 514, texture);
-	match_assert(THIS_FILE, 515, bitmap);
+	match_assert(THIS_FILE, 874, bitmap);
 
 	IDirect3DTexture8_GetLevelDesc(texture, 0, &desc);
 	csmemset(bitmap, 0, sizeof(*bitmap));
@@ -479,8 +479,8 @@ void rasterizer_palette_delete(void *hardware_palette)
 
 static void rasterizer_hardware_format_to_bitmap_format(D3DFORMAT hardware_format, long *bitmap_format, bool *bitmap_linear, bool palettized_bump)
 {
-	match_assert(THIS_FILE, 593, bitmap_format);
-	match_assert(THIS_FILE, 594, bitmap_linear);
+	match_assert(THIS_FILE, 979, bitmap_format);
+	match_assert(THIS_FILE, 980, bitmap_linear);
 
 	*bitmap_linear= false;
 	*bitmap_format= NONE;

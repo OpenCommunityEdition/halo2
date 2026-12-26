@@ -10,7 +10,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "\\halo2\\source\\hs\\remote\\hs_remote_sound_mixbins_mixing_board.cpp"
+#define THIS_FILE "..\\hs\\remote\\hs_remote_sound_mixbins_mixing_board.cpp"
 
 enum
 {
@@ -159,7 +159,7 @@ c_hs_remote_sound_mixbin_commands::c_hs_remote_sound_mixbin_commands()
 
 c_hs_remote_tag_commands *hs_remote_sound_mixbins_mixing_board_new()
 {
-	return match_new(THIS_FILE, 148, c_hs_remote_sound_mixbin_commands);
+	return match_new(THIS_FILE, 156, c_hs_remote_sound_mixbin_commands);
 }
 
 /* ---------- private code */

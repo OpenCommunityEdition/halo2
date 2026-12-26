@@ -2124,7 +2124,7 @@ long cache_file_get_maximum_size(e_scenario_type scenario_type)
 		break;
 
 	default:
-		match_halt(THIS_FILE, 2454);
+		match_halt(THIS_FILE, 2953);
 		break;
 	}
 

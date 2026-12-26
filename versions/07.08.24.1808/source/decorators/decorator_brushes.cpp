@@ -24,7 +24,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "\\halo2\\source\\decorators\\decorator_brushes.cpp"
+#define THIS_FILE "..\\decorators\\decorator_brushes.cpp"
 
 enum
 {

@@ -728,7 +728,7 @@ void intermediate_geometry::assert_is_valid() const
 		intermediate_marker const *marker = markers.get_element(index);
 
 		match_assert(THIS_FILE, 906, marker->node_index==NONE || nodes.is_valid_index(marker->node_index));
-		match_assert_valid_real_orientation(THIS_FILE, 902, &marker->orientation);
+		match_assert_valid_real_orientation(THIS_FILE, 907, &marker->orientation);
 		match_assert(THIS_FILE, 908, marker->orientation.scale>=0.0f);
 	}
 
@@ -769,10 +769,10 @@ void intermediate_geometry::assert_is_valid() const
 
 		for (texcoord_index = 0; texcoord_index < MAXIMUM_TEXCOORDS_PER_INTERMEDIATE_VERTEX; texcoord_index++)
 		{
-			match_assert_valid_real_point2d(THIS_FILE, 951, &vertex->texcoords[texcoord_index]);
+			match_assert_valid_real_point2d(THIS_FILE, 956, &vertex->texcoords[texcoord_index]);
 		}
-		match_assert_valid_real_point3d(THIS_FILE, 954, &vertex->position);
-		match_assert_valid_real_normal3d(THIS_FILE, 955, &vertex->normal);
+		match_assert_valid_real_point3d(THIS_FILE, 959, &vertex->position);
+		match_assert_valid_real_normal3d(THIS_FILE, 960, &vertex->normal);
 	}
 
 	for (index = 0; index < triangles.count; index++)

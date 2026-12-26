@@ -39,7 +39,7 @@ char const *error_name_open_edge_inconsistent_windings = "open edge - inconsiste
 
 static void *__cdecl XBStrip_malloc(dword size)
 {
-	return match_malloc(THIS_FILE, 106, size);
+	return match_malloc(THIS_FILE, 107, size);
 }
 
 render_geometry::render_geometry()

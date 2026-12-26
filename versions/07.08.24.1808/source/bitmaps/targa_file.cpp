@@ -11,7 +11,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "\\halo2\\source\\bitmaps\\targa_file.cpp"
+#define THIS_FILE "..\\bitmaps\\targa_file.cpp"
 
 enum
 {
@@ -70,10 +70,10 @@ bool targa_export(s_file_reference *file, bitmap_data const *bitmap)
 	unsigned long file_error = 0;
 	byte image_descriptor_alpha_bits;
 
-	match_assert(THIS_FILE, 98, file != NULL);
-	match_assert(THIS_FILE, 99, bitmap != NULL);
-	match_assert(THIS_FILE, 100, bitmap->type==_bitmap_type_2d);
-	match_assert(THIS_FILE, 101, bitmap->width<=MAXIMUM_INPUT_IMAGE_WIDTH);
+	match_assert(THIS_FILE, 101, file != NULL);
+	match_assert(THIS_FILE, 102, bitmap != NULL);
+	match_assert(THIS_FILE, 103, bitmap->type==_bitmap_type_2d);
+	match_assert(THIS_FILE, 104, bitmap->width<=MAXIMUM_INPUT_IMAGE_WIDTH);
 
 	if (file_create(file) && file_open(file, FLAG(_permission_write_bit), &file_error))
 	{
@@ -248,7 +248,7 @@ bitmap_data *targa_import(s_file_reference *file)
 							break;
 
 						default:
-							match_unreachable(THIS_FILE, 274);
+							match_unreachable(THIS_FILE, 289);
 							break;
 						}
 					}
@@ -297,14 +297,14 @@ bitmap_data *targa_import(s_file_reference *file)
 								break;
 
 							default:
-								match_unreachable(THIS_FILE, 318);
+								match_unreachable(THIS_FILE, 333);
 								break;
 							}
 						}
 
 						if (TEST_BIT(header.image_descriptor, _tga_image_descriptor_vertical_orientation_bit))
 						{
-							match_assert(THIS_FILE, 325, bitmap->width<=MAXIMUM_INPUT_IMAGE_WIDTH);
+							match_assert(THIS_FILE, 345, bitmap->width<=MAXIMUM_INPUT_IMAGE_WIDTH);
 
 							for (long i = 0, j = bitmap->height - 1; i < j; i++, j--)
 							{

@@ -59,7 +59,7 @@ void game_sound_deterministic_initialize(void)
 	g_future_development_game_sound_deterministic_globals = (s_game_sound_deterministic_globals *)game_state_malloc("deterministic game sound globals", NULL, sizeof(s_game_sound_deterministic_globals));
 	match_assert(THIS_FILE, 52, g_future_development_game_sound_deterministic_globals);
 
-	g_malloc_state_game_sound_deterministic_globals = (s_game_sound_deterministic_globals *)match_malloc(THIS_FILE, 54, sizeof(s_game_sound_deterministic_globals));
+	g_malloc_state_game_sound_deterministic_globals = (s_game_sound_deterministic_globals *)match_malloc(THIS_FILE, 52, sizeof(s_game_sound_deterministic_globals));
 	match_assert(THIS_FILE, 55, g_malloc_state_game_sound_deterministic_globals);
 
 	g_game_sound_deterministic_globals = g_malloc_state_game_sound_deterministic_globals;

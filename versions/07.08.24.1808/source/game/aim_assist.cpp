@@ -246,7 +246,7 @@ bool player_aim_projectile(long player_index, s_aim_assist_targeting_result cons
 
 	match_assert(THIS_FILE, 302, targeting);
 	match_assert(THIS_FILE, 303, position);
-	match_assert_valid_real_normal3d(THIS_FILE, 299, direction);
+	match_assert_valid_real_normal3d(THIS_FILE, 304, direction);
 
 	collision_log_begin_user(THIS_FILE, 301, _collision_user_aim_assist);
 
@@ -833,7 +833,7 @@ static bool aim_assist_evaluate_target(aim_assist_parameters const *parameters, 
 		real_vector3d vector_from_target;
 
 		negate_vector3d(&target->direction, &vector_from_target);
-		match_assert_valid_real_normal3d(THIS_FILE, 1060, &target->cone_axis);
+		match_assert_valid_real_normal3d(THIS_FILE, 1070, &target->cone_axis);
 
 		real dot = dot_product3d(&vector_from_target, &target->cone_axis);
 		real angle_with_axis = arccosine(PIN(dot, -1.0f, 1.0f));

@@ -75,7 +75,7 @@ void texture_cache_test_malloc(void)
 
 void *texture_cache_malloc(long size, e_texture_cache_allocation allocation_speed, char const *source_file, long source_line, void *user_data, void (*idle_proc)(void *, void *), void (*termination_proc)(void *, void *))
 {
-	return match_malloc(THIS_FILE, 113, size);
+	return match_malloc(THIS_FILE, 900, size);
 }
 
 void texture_cache_free(void *pointer, char const *source_file, long source_line)

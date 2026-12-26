@@ -306,7 +306,7 @@ bool tag_import_extract_to_file(tag_block const *import_info_block, long file_in
 		tag_import_info const *import_info = TAG_BLOCK_GET_ELEMENT(import_info_block, 0, tag_import_info);
 		tag_import_file const *import_file = TAG_BLOCK_GET_ELEMENT(&import_info->files, file_index, tag_import_file);
 		uLongf buffer_size = import_file->size;
-		void *buffer = match_malloc(THIS_FILE, 369, import_file->size);
+		void *buffer = match_malloc(THIS_FILE, 411, import_file->size);
 		int result;
 
 		match_assert(THIS_FILE, 372, buffer);

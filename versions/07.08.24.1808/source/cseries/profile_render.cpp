@@ -797,7 +797,7 @@ static void profile_render_build_cumulative_indices(long value_index)
 		}
 		else
 		{
-			match_vwarn(THIS_FILE, 951, false, NULL);
+			match_vwarn(THIS_FILE, 966, false, NULL);
 		}
 	}
 }

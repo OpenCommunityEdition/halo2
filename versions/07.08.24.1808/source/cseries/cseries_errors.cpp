@@ -401,7 +401,7 @@ bool errors_add_fatal_error_callback(void (*proc)(void))
 	}
 	else
 	{
-		match_vwarn(THIS_FILE, 452, false, NULL);
+		match_vwarn(THIS_FILE, 539, false, NULL);
 	}
 
 	return success;

@@ -5621,7 +5621,7 @@ bool c_model_animation_graph::convert_old_animation_data_order(long graph_index)
 
 			if (old_data_size > 0)
 			{
-				byte *temp_buffer = (byte *)match_malloc(THIS_FILE, 6885, old_data_size);
+				byte *temp_buffer = (byte *)match_malloc(THIS_FILE, 7092, old_data_size);
 
 				match_assert(THIS_FILE, 6886, temp_buffer);
 

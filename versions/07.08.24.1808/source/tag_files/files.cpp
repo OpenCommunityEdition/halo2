@@ -243,7 +243,7 @@ void file_trim(s_file_reference *reference, long max_size)
 	bool success;
 	s_file_reference *file = reference;
 	bool opened = false;
-	void *buffer = match_malloc(THIS_FILE, 326, max_size);
+	void *buffer = match_malloc(THIS_FILE, 329, max_size);
 	unsigned long file_error_code;
 	long size;
 
@@ -317,7 +317,7 @@ void *file_read_into_memory_with_null_padding(s_file_reference *reference, unsig
 		*size = file_size + padding_size;
 		if (*size > 0)
 		{
-			buffer = match_malloc(THIS_FILE, 408, *size);
+			buffer = match_malloc(THIS_FILE, 411, *size);
 			if (buffer != NULL)
 			{
 				if (file_read(reference, file_size, false, buffer))

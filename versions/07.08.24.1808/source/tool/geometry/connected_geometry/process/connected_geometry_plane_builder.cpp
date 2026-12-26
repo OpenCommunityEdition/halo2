@@ -2922,7 +2922,7 @@ long connected_plane_builder::generate_starting_plane(long triangle_index)
 		diagnostics.rigid_plane_count++;
 	}
 
-	match_assert_valid_real_plane3d(THIS_FILE, 913, &plane->original_plane);
+	match_assert_valid_real_plane3d(THIS_FILE, 914, &plane->original_plane);
 	match_assert(THIS_FILE, 915, plane3d_passes_through_point(&plane->original_plane, &points[0]->position, _plane_point_tolerance));
 	match_assert(THIS_FILE, 916, plane3d_passes_through_point(&plane->original_plane, &points[1]->position, _plane_point_tolerance));
 	match_assert(THIS_FILE, 917, plane3d_passes_through_point(&plane->original_plane, &points[2]->position, _plane_point_tolerance));
@@ -3739,8 +3739,8 @@ long connected_plane_builder::merge_plane_in_bucket(long plane_index, plane_merg
 	{
 		plane_bucket_entry *entry = bucket->entries.get_element(i);
 
-		match_assert_valid_real_normal3d(THIS_FILE, 2310, &entry->merge_info.plane.n);
-		match_assert_valid_real_normal3d(THIS_FILE, 2311, &merge_info->plane.n);
+		match_assert_valid_real_normal3d(THIS_FILE, 2311, &entry->merge_info.plane.n);
+		match_assert_valid_real_normal3d(THIS_FILE, 2312, &merge_info->plane.n);
 
 		if (entry->plane_index != plane_index && entry->plane_index != NONE)
 		{

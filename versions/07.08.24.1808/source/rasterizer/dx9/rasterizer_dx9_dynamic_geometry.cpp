@@ -160,15 +160,15 @@ long rasterizer_dynamic_geometry_new(long type, long usage, long primitive_type,
 	bool success= true;
 	long dynamic_geometry_index= NONE;
 
-	match_assert(THIS_FILE, 219, type>=0 && type<k_number_of_rasterizer_dynamic_geometry_types);
-	match_assert(THIS_FILE, 220, usage>=0 && usage<k_number_of_rasterizer_dynamic_geometry_usages);
-	match_assert(THIS_FILE, 221, primitive_type>=0 && primitive_type<k_number_of_rasterizer_dynamic_geometry_primitive_types);
-	match_assert(THIS_FILE, 222, vertex_count>0 && vertex_count<=UNSIGNED_SHORT_MAX);
-	match_assert(THIS_FILE, 223, index_count>=0 && index_count<=UNSIGNED_SHORT_MAX);
-	match_assert(THIS_FILE, 224, vertex_builder);
+	match_assert(THIS_FILE, 178, type>=0 && type<k_number_of_rasterizer_dynamic_geometry_types);
+	match_assert(THIS_FILE, 179, usage>=0 && usage<k_number_of_rasterizer_dynamic_geometry_usages);
+	match_assert(THIS_FILE, 180, primitive_type>=0 && primitive_type<k_number_of_rasterizer_dynamic_geometry_primitive_types);
+	match_assert(THIS_FILE, 181, vertex_count>0 && vertex_count<=UNSIGNED_SHORT_MAX);
+	match_assert(THIS_FILE, 182, index_count>=0 && index_count<=UNSIGNED_SHORT_MAX);
+	match_assert(THIS_FILE, 183, vertex_builder);
 
-	match_assert(THIS_FILE, 225, vertex_size==rasterizer_vertex_get_stride_from_declaration(rasterizer_vertex_get_declaration(vertex_declaration_index)));
-	match_assert(THIS_FILE, 226, vertex_size>0 && vertex_size<=UNSIGNED_CHAR_MAX);
+	match_assert(THIS_FILE, 184, vertex_size==rasterizer_vertex_get_stride_from_declaration(rasterizer_vertex_get_declaration(vertex_declaration_index)));
+	match_assert(THIS_FILE, 185, vertex_size>0 && vertex_size<=UNSIGNED_CHAR_MAX);
 
 	if (type==_rasterizer_dynamic_geometry_type_immediate)
 	{
@@ -312,8 +312,8 @@ bool rasterizer_dynamic_geometry_delete(long geometry_index)
 
 bool rasterizer_dynamic_geometry_build_vertices_default(void *data, unsigned long size, void *context)
 {
-	match_assert(THIS_FILE, 437, data);
-	match_assert(THIS_FILE, 438, context);
+	match_assert(THIS_FILE, 528, data);
+	match_assert(THIS_FILE, 529, context);
 	csmemcpy(data, context, size);
 
 	return true;
@@ -340,7 +340,7 @@ static long primitive_count_from_vertex_count(long primitive_type, long vertex_c
 		primitive_count= vertex_count - 2;
 		break;
 	default:
-		match_unreachable(THIS_FILE, 468);
+		match_unreachable(THIS_FILE, 561);
 	}
 
 	return primitive_count;

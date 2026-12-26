@@ -303,7 +303,7 @@ void rasterizer_debug_dispose(void)
 
 void rasterizer_debug_begin_screenspace(void)
 {
-	match_assert(THIS_FILE, 372, global_d3d_device);
+	match_assert(THIS_FILE, 261, global_d3d_device);
 	IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_CULLMODE, D3DCULL_NONE);
 	IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_ALPHABLENDENABLE, false);
 	IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_ALPHATESTENABLE, false);
@@ -347,8 +347,8 @@ void rasterizer_debug_quad_screenspace(point2d const *points, real_argb_color co
 	debug_screenspace_vertex vertices[4];
 	short index;
 
-	match_assert(THIS_FILE, 438, points && colors && (color_count==1 || color_count==4));
-	match_assert(THIS_FILE, 439, global_d3d_device);
+	match_assert(THIS_FILE, 384, points && colors && (color_count==1 || color_count==4));
+	match_assert(THIS_FILE, 385, global_d3d_device);
 	for (index= 0; index<4; index++)
 	{
 		vertices[index].x= points[index].x;

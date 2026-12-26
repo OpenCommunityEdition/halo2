@@ -609,7 +609,7 @@ void player_effect_get_screen_flash(long user_index, render_screen_flash *screen
 		}
 	}
 
-	match_assert_valid_real(THIS_FILE, 739, screen_flash->intensity);
+	match_assert_valid_real(THIS_FILE, 740, screen_flash->intensity);
 }
 
 void player_effect_get_damage_indicators(long user_index, byte *damage_indicators, real_vector3d *damage_direction_in_viewspace, byte *damage_ticks)

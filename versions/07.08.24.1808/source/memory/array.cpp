@@ -177,7 +177,7 @@ bool dynamic_array_insert_element(dynamic_array *array, long index)
 	match_assert(THIS_FILE, 205, array->element_size>0);
 	match_assert(THIS_FILE, 206, array->count>=0);
 	match_assert(THIS_FILE, 207, (array->count!=0)==(array->elements!=NULL));
-	match_vassert(THIS_FILE, 207, index>=0 && index<=array->count, csnzprintf(temporary, sizeof(temporary), "index %d outside array range [0,%d]", index, array->count));
+	match_vassert(THIS_FILE, 208, index>=0 && index<=array->count, csnzprintf(temporary, sizeof(temporary), "index %d outside array range [0,%d]", index, array->count));
 
 	if (dynamic_array_add_element(array)!=NONE)
 	{

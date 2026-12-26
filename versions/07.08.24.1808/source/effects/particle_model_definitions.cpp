@@ -393,7 +393,7 @@ void c_particle_model_definition::render_callback(
 		matrix3x3_from_axis_and_angle(&rotate, global_up3d, sine_theta, cos_theta);
 		break;
 	default:
-		match_unreachable(THIS_FILE, 309);
+		match_unreachable(THIS_FILE, 272);
 		break;
 	}
 

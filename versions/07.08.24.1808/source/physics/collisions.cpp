@@ -1306,8 +1306,8 @@ short collision_move_point(
 	short clip_count = 0;
 	real_vector3d clip_line_vector;
 
-	match_assert_valid_real_point3d(THIS_FILE, 1464, old_position);
-	match_assert_valid_real_vector3d(THIS_FILE, 1465, old_velocity);
+	match_assert_valid_real_point3d(THIS_FILE, 1475, old_position);
+	match_assert_valid_real_vector3d(THIS_FILE, 1476, old_velocity);
 	match_assert(THIS_FILE, 1477, features->count[_collision_feature_sphere]<=MAXIMUM_COLLISION_FEATURES_PER_TEST);
 	match_assert(THIS_FILE, 1478, features->count[_collision_feature_cylinder]<=MAXIMUM_COLLISION_FEATURES_PER_TEST);
 	match_assert(THIS_FILE, 1479, features->count[_collision_feature_prism]<=MAXIMUM_COLLISION_FEATURES_PER_TEST);
@@ -1317,8 +1317,8 @@ short collision_move_point(
 		collision_plane *collision = &collisions[collision_count];
 
 		match_assert(THIS_FILE, 1492, collision_count<maximum_collision_count);
-		match_assert_valid_real_point3d(THIS_FILE, 1482, &clipped_position);
-		match_assert_valid_real_vector3d(THIS_FILE, 1483, &clipped_velocity);
+		match_assert_valid_real_point3d(THIS_FILE, 1493, &clipped_position);
+		match_assert_valid_real_vector3d(THIS_FILE, 1494, &clipped_velocity);
 
 		if (collision_features_test_vector(features, &clipped_position, &clipped_velocity, collision))
 		{
@@ -1329,9 +1329,9 @@ short collision_move_point(
 			position = collision->point;
 			scale_vector3d(&velocity, 1.0f - collision->t, &velocity);
 
-			match_assert_valid_real_point3d(THIS_FILE, 1494, &position);
-			match_assert_valid_real_vector3d(THIS_FILE, 1495, &velocity);
-			match_assert_valid_real_plane3d(THIS_FILE, 1496, &collision->plane);
+			match_assert_valid_real_point3d(THIS_FILE, 1505, &position);
+			match_assert_valid_real_vector3d(THIS_FILE, 1506, &velocity);
+			match_assert_valid_real_plane3d(THIS_FILE, 1507, &collision->plane);
 
 			if (collision->surface_index == NONE || collision->object_index == NONE)
 			{
@@ -1354,8 +1354,8 @@ short collision_move_point(
 				if (dot_product3d(&clipped_velocity, &collisions[clip_collisions[0]].plane.n) < -_real_epsilon &&
 					line_from_planes3d(&collisions[new_clip_collisions[0]].plane, &collisions[clip_collisions[0]].plane, &clip_line_point, &clip_line_vector))
 				{
-					match_assert_valid_real_point3d(THIS_FILE, 1525, &clip_line_point);
-					match_assert_valid_real_vector3d(THIS_FILE, 1526, &clip_line_vector);
+					match_assert_valid_real_point3d(THIS_FILE, 1536, &clip_line_point);
+					match_assert_valid_real_vector3d(THIS_FILE, 1537, &clip_line_vector);
 
 					new_clip_count = 2;
 					new_clip_collisions[1] = clip_collisions[0];
@@ -1367,7 +1367,7 @@ short collision_move_point(
 						if (dot_product3d(&clipped_velocity, &collisions[clip_collisions[1]].plane.n) < -_real_epsilon &&
 							point_from_planes3d(&collisions[new_clip_collisions[0]].plane, &collisions[new_clip_collisions[1]].plane, &collisions[clip_collisions[1]].plane, &clip_point))
 						{
-							match_assert_valid_real_point3d(THIS_FILE, 1538, &clip_point);
+							match_assert_valid_real_point3d(THIS_FILE, 1549, &clip_point);
 
 							new_clip_count = 3;
 							new_clip_collisions[2] = clip_collisions[1];
@@ -1380,8 +1380,8 @@ short collision_move_point(
 					dot_product3d(&clipped_velocity, &collisions[clip_collisions[1]].plane.n) < -_real_epsilon &&
 					line_from_planes3d(&collisions[new_clip_collisions[0]].plane, &collisions[clip_collisions[1]].plane, &clip_line_point, &clip_line_vector))
 				{
-					match_assert_valid_real_point3d(THIS_FILE, 1554, &clip_line_point);
-					match_assert_valid_real_vector3d(THIS_FILE, 1555, &clip_line_vector);
+					match_assert_valid_real_point3d(THIS_FILE, 1565, &clip_line_point);
+					match_assert_valid_real_vector3d(THIS_FILE, 1566, &clip_line_vector);
 
 					new_clip_count = 2;
 					new_clip_collisions[1] = clip_collisions[1];
@@ -1390,8 +1390,8 @@ short collision_move_point(
 				}
 			}
 
-			match_assert_valid_real_point3d(THIS_FILE, 1566, &clipped_position);
-			match_assert_valid_real_vector3d(THIS_FILE, 1567, &clipped_velocity);
+			match_assert_valid_real_point3d(THIS_FILE, 1577, &clipped_position);
+			match_assert_valid_real_vector3d(THIS_FILE, 1578, &clipped_velocity);
 
 			clip_count = new_clip_count;
 			csmemcpy(clip_collisions, new_clip_collisions, new_clip_count * sizeof(short));
@@ -1404,7 +1404,7 @@ short collision_move_point(
 		else
 		{
 			clipped_position = collision->point;
-			match_assert_valid_real_point3d(THIS_FILE, 1580, &clipped_position);
+			match_assert_valid_real_point3d(THIS_FILE, 1591, &clipped_position);
 			break;
 		}
 	}
@@ -1416,16 +1416,16 @@ short collision_move_point(
 		*new_velocity = *old_velocity;
 		break;
 	case 1:
-		match_assert_valid_real_plane3d(THIS_FILE, 1596, &clip_plane);
+		match_assert_valid_real_plane3d(THIS_FILE, 1607, &clip_plane);
 		clip_velocity_to_plane(old_velocity, &clip_plane, new_velocity);
 		break;
 	case 2:
-		match_assert_valid_real_point3d(THIS_FILE, 1601, &clip_line_point);
-		match_assert_valid_real_vector3d(THIS_FILE, 1602, &clip_line_vector);
+		match_assert_valid_real_point3d(THIS_FILE, 1612, &clip_line_point);
+		match_assert_valid_real_vector3d(THIS_FILE, 1613, &clip_line_vector);
 		clip_velocity_to_line(old_velocity, &clip_line_point, &clip_line_vector, new_velocity);
 		break;
 	case 3:
-		match_assert_valid_real_point3d(THIS_FILE, 1607, &clip_point);
+		match_assert_valid_real_point3d(THIS_FILE, 1618, &clip_point);
 		set_real_vector3d(new_velocity, 0.0f, 0.0f, 0.0f);
 		break;
 	default:
@@ -1433,8 +1433,8 @@ short collision_move_point(
 		break;
 	}
 
-	match_assert_valid_real_point3d(THIS_FILE, 1615, new_position);
-	match_assert_valid_real_vector3d(THIS_FILE, 1616, new_velocity);
+	match_assert_valid_real_point3d(THIS_FILE, 1626, new_position);
+	match_assert_valid_real_vector3d(THIS_FILE, 1627, new_velocity);
 
 	if (clip_count > 1 && collision_count < maximum_collision_count)
 	{
@@ -1517,8 +1517,8 @@ short collision_move_point(
 		}
 	}
 
-	match_assert_valid_real_point3d(THIS_FILE, 1708, new_position);
-	match_assert_valid_real_vector3d(THIS_FILE, 1709, new_velocity);
+	match_assert_valid_real_point3d(THIS_FILE, 1719, new_position);
+	match_assert_valid_real_vector3d(THIS_FILE, 1720, new_velocity);
 
 	return collision_count;
 }
@@ -1788,7 +1788,7 @@ bool collision_get_unobstructed_point(
 	bool fixed_sphere = false;
 
 	match_assert(THIS_FILE, 1983, center);
-	match_assert_valid_real_point3d(THIS_FILE, 1973, center);
+	match_assert_valid_real_point3d(THIS_FILE, 1984, center);
 	match_assert(THIS_FILE, 1985, new_center);
 	match_assert(THIS_FILE, 1986, new_radius);
 

@@ -13,7 +13,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE ".\\squad_debug_game_view_message_handler.cpp"
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\squad_debug_game_view_message_handler.cpp"
 
 enum
 {
@@ -139,7 +139,7 @@ public:
 							break;
 
 						default:
-							match_vwarn(THIS_FILE, 205, false, NULL);
+							match_vwarn(THIS_FILE, 236, false, NULL);
 							break;
 						}
 					}

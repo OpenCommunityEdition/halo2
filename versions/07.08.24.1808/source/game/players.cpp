@@ -3514,8 +3514,8 @@ static void player_build_facing_vector_from_throttle(
 		limit2d(&throttle, 1.0f);
 	}
 
-	match_assert_valid_real_normal3d(THIS_FILE, 4445, &facing_vector);
-	match_assert_valid_real_vector2d(THIS_FILE, 4446, &throttle);
+	match_assert_valid_real_normal3d(THIS_FILE, 4568, &facing_vector);
+	match_assert_valid_real_vector2d(THIS_FILE, 4569, &throttle);
 	match_assert(THIS_FILE, 4570, throttle.i>=-1.0f && throttle.i<=+1.0f);
 	match_assert(THIS_FILE, 4571, throttle.j>=-1.0f && throttle.j<=+1.0f);
 
@@ -3532,8 +3532,8 @@ static void player_build_axes_from_desired_facing(
 {
 	match_assert(THIS_FILE, 4464, desired_facing_vector);
 	match_assert(THIS_FILE, 4465, current_facing_vector);
-	match_assert_valid_real_normal3d(THIS_FILE, 4343, desired_facing_vector);
-	match_assert_valid_real_normal3d(THIS_FILE, 4344, current_facing_vector);
+	match_assert_valid_real_normal3d(THIS_FILE, 4466, desired_facing_vector);
+	match_assert_valid_real_normal3d(THIS_FILE, 4467, current_facing_vector);
 
 	axes[0] = *desired_facing_vector;
 	axes[0].k = 0.0f;

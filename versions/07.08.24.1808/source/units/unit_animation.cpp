@@ -2202,12 +2202,12 @@ void unit_animation_preprocess_node_orientations(long unit_index, c_static_flags
 
 					if (weapon_up_bounds || weapon_down_bounds)
 					{
-						match_assert_valid_real_normal3d(THIS_FILE, 2651, &unit->unit.aiming_vector);
+						match_assert_valid_real_normal3d(THIS_FILE, 2671, &unit->unit.aiming_vector);
 						matrix4x3_inverse_transform_normal(&world_matrix, &unit->unit.aiming_vector, &relative_aiming_vector);
-						match_assert_valid_real_vector3d(THIS_FILE, 2655, &relative_aiming_vector);
+						match_assert_valid_real_vector3d(THIS_FILE, 2675, &relative_aiming_vector);
 						euler_angles2d_from_vector3d(&relative_aiming_angles, &relative_aiming_vector);
-						match_assert_valid_real(THIS_FILE, 2657, relative_aiming_angles.pitch);
-						match_assert_valid_real(THIS_FILE, 2658, relative_aiming_angles.yaw);
+						match_assert_valid_real(THIS_FILE, 2677, relative_aiming_angles.pitch);
+						match_assert_valid_real(THIS_FILE, 2678, relative_aiming_angles.yaw);
 
 						unit_animation->flags.set(_unit_animation_aiming_with_euler_screen_bit, true);
 
@@ -2313,14 +2313,14 @@ void unit_animation_preprocess_node_orientations(long unit_index, c_static_flags
 
 							if (look_bounds)
 							{
-								match_assert_valid_real_normal3d(THIS_FILE, 2821, &unit->unit.looking_vector);
+								match_assert_valid_real_normal3d(THIS_FILE, 2841, &unit->unit.looking_vector);
 								matrix4x3_inverse_transform_normal(&world_matrix, &unit->unit.looking_vector, &relative_looking_vector);
-								match_assert_valid_real_vector3d(THIS_FILE, 2823, &relative_looking_vector);
+								match_assert_valid_real_vector3d(THIS_FILE, 2843, &relative_looking_vector);
 								euler_angles2d_from_vector3d(&relative_looking_angles, &relative_looking_vector);
 								relative_looking_angles.yaw = relative_looking_angles.yaw - relative_aiming_angles.yaw;
 								relative_looking_angles.pitch = relative_looking_angles.pitch - relative_aiming_angles.pitch;
-								match_assert_valid_real(THIS_FILE, 2830, relative_looking_angles.yaw);
-								match_assert_valid_real(THIS_FILE, 2831, relative_looking_angles.pitch);
+								match_assert_valid_real(THIS_FILE, 2850, relative_looking_angles.yaw);
+								match_assert_valid_real(THIS_FILE, 2851, relative_looking_angles.pitch);
 
 								unit_animation->flags.set(_unit_animation_looking_with_euler_screen_bit, true);
 								unit_animation->looking_screen_bounds.x0 = -look_bounds->negative_yaw_delta * look_bounds->negative_yaw_frame_count;
@@ -2501,7 +2501,7 @@ void unit_animation_apply_eye_tracking(long unit_index, c_static_flags<255> cons
 
 			if (object_get_markers_by_string_id(unit_index, _string_id_head, &marker, 1) > 0)
 			{
-				match_assert_valid_real_point3d(THIS_FILE, 3147, focus_point);
+				match_assert_valid_real_point3d(THIS_FILE, 3173, focus_point);
 
 				if (unit->unit.left_eye_node >= 0 && unit->unit.left_eye_node < total_matrices
 					&& (!adjustable_nodes || adjustable_nodes->test(unit->unit.left_eye_node)))

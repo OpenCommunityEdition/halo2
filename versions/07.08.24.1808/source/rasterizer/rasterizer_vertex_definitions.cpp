@@ -645,8 +645,8 @@ void rasterizer_vertex_write_skip_bytes(
 	rasterizer_vertex_register_mapping const *register_mapping,
 	void **data)
 {
-	match_assert(THIS_FILE, 30, register_mapping);
-	match_assert(THIS_FILE, 31, data && *data);
+	match_assert(THIS_FILE, 25, register_mapping);
+	match_assert(THIS_FILE, 26, data && *data);
 }
 
 void rasterizer_vertex_write_real_point3d(
@@ -1448,7 +1448,7 @@ unsigned long compress_real_vector3d_to_int32(
 	long j;
 	long k;
 
-	match_assert(THIS_FILE, 1418, v);
+	match_assert(THIS_FILE, 1535, v);
 	match_vassert(THIS_FILE, 1427, v->i>=-1.0f && v->i<=1.0f && v->j>=-1.0f && v->j<=1.0f && v->k>=-1.0f && v->k<=1.0f,
 		csnzprintf(temporary, sizeof(temporary), "invalid vector= [%f %f %f] 0x%x%x%x", v->i, v->j, v->k,
 		*(unsigned long *)&v->i, *(unsigned long *)&v->j, *(unsigned long *)&v->k));

@@ -17,7 +17,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "\\halo2\\source\\objects\\widgets\\cellular_automata2d.cpp"
+#define THIS_FILE "..\\objects\\widgets\\cellular_automata2d.cpp"
 
 #define CELLULAR_AUTOMATA2D_DEFINITION_TAG 'whip'
 

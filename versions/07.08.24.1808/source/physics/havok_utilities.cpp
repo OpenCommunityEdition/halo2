@@ -245,8 +245,8 @@ bool calculate_conveyor_surface_velocity(long material_index, real_vector3d *sur
 		{
 			match_assert(THIS_FILE, 277, valid_real(u_animation));
 			match_assert(THIS_FILE, 278, valid_real(v_animation));
-			match_assert_valid_real_vector3d(THIS_FILE, 271, &conveyor->u);
-			match_assert_valid_real_vector3d(THIS_FILE, 272, &conveyor->v);
+			match_assert_valid_real_vector3d(THIS_FILE, 279, &conveyor->u);
+			match_assert_valid_real_vector3d(THIS_FILE, 280, &conveyor->v);
 
 			scale_vector3d(&conveyor->u, -u_animation, &u_vector);
 			scale_vector3d(&conveyor->v, -v_animation, &v_vector);
@@ -319,7 +319,7 @@ void real_point3d_from_hkVector4(real_point3d *p, hkVector4 const *v)
 	match_assert(THIS_FILE, 366, p && v);
 
 	set_real_point3d(p, (*v)(0), (*v)(1), (*v)(2));
-	match_assert_valid_real_point3d(THIS_FILE, 362, p);
+	match_assert_valid_real_point3d(THIS_FILE, 370, p);
 }
 
 void real_vector3d_from_hkVector4(real_vector3d *v, hkVector4 const *w)
@@ -327,7 +327,7 @@ void real_vector3d_from_hkVector4(real_vector3d *v, hkVector4 const *w)
 	match_assert(THIS_FILE, 379, v && w);
 
 	set_real_vector3d(v, (*w)(0), (*w)(1), (*w)(2));
-	match_assert_valid_real_vector3d(THIS_FILE, 375, v);
+	match_assert_valid_real_vector3d(THIS_FILE, 383, v);
 }
 
 void real_rectangle3d_from_hkVector4_half_extents(real_rectangle3d *b, hkVector4 const *v)
@@ -369,7 +369,7 @@ void matrix4x3_from_hkTransform(real_matrix4x3 *matrix, hkTransform const *trans
 	matrix->scale = 1.0f;
 	matrix3x3_from_hkMatrix3(&matrix->matrix3x3, &transform->getRotation());
 	real_point3d_from_hkVector4(&matrix->position, &transform->getTranslation());
-	match_assert_valid_real_matrix4x3(THIS_FILE, 430, matrix);
+	match_assert_valid_real_matrix4x3(THIS_FILE, 438, matrix);
 }
 
 void real_quaternion_from_hkQuaternion(real_quaternion *quaternion, hkQuaternion const *havok_quaternion)
@@ -391,7 +391,7 @@ void real_quaternion_from_hkQuaternion(real_quaternion *quaternion, hkQuaternion
 void hkVector4_from_real_point3d(hkVector4 *v, real_point3d const *p)
 {
 	match_assert(THIS_FILE, 478, v && p);
-	match_assert_valid_real_point3d(THIS_FILE, 471, p);
+	match_assert_valid_real_point3d(THIS_FILE, 479, p);
 
 	v->set(p->x, p->y, p->z);
 }
@@ -399,7 +399,7 @@ void hkVector4_from_real_point3d(hkVector4 *v, real_point3d const *p)
 void hkVector4_from_real_vector3d(hkVector4 *v, real_vector3d const *w)
 {
 	match_assert(THIS_FILE, 490, v && w);
-	match_assert_valid_real_vector3d(THIS_FILE, 483, w);
+	match_assert_valid_real_vector3d(THIS_FILE, 491, w);
 
 	v->set(w->i, w->j, w->k);
 }
@@ -429,7 +429,7 @@ void hkAabb_from_real_rectangle3d(hkAabb *aabb, real_rectangle3d const *bounds)
 void hkTransform_from_matrix4x3(hkTransform *transform, real_matrix4x3 const *matrix)
 {
 	match_assert(THIS_FILE, 536, transform && matrix);
-	match_assert_valid_real_matrix4x3(THIS_FILE, 529, matrix);
+	match_assert_valid_real_matrix4x3(THIS_FILE, 537, matrix);
 
 	hkMatrix3_from_matrix3x3(&transform->getRotation(), &matrix->matrix3x3);
 	transform->setTranslation(hkVector4(matrix->position.x, matrix->position.y, matrix->position.z));

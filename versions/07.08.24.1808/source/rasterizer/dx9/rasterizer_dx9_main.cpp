@@ -458,10 +458,10 @@ void rasterizer_frame_begin(rasterizer_frame_begin_parameters const *parameters)
 {
 	bool success= true;
 
-	match_assert(THIS_FILE, 556, global_d3d_device);
-	match_assert(THIS_FILE, 558, parameters);
-	match_assert(THIS_FILE, 559, parameters->frame_type>_render_frame_none && parameters->frame_type<NUMBER_OF_RENDER_FRAME_TYPES);
-	match_assert(THIS_FILE, 560, parameters->time>=0.0f);
+	match_assert(THIS_FILE, 2190, global_d3d_device);
+	match_assert(THIS_FILE, 2192, parameters);
+	match_assert(THIS_FILE, 2193, parameters->frame_type>_render_frame_none && parameters->frame_type<NUMBER_OF_RENDER_FRAME_TYPES);
+	match_assert(THIS_FILE, 2194, parameters->time>=0.0f);
 	global_frame_parameters= *parameters;
 	if (rasterizer_globals.clip_planes.z_near==0.0f)
 	{
@@ -609,7 +609,7 @@ bool rasterizer_window_begin(rasterizer_window_begin_parameters const *parameter
 {
 	bool result= true;
 
-	match_assert(THIS_FILE, 821, g_rasterizer_window_stack_top<RASTERIZER_MAX_NESTED_WINDOW_DEPTH);
+	match_assert(THIS_FILE, 2629, g_rasterizer_window_stack_top<RASTERIZER_MAX_NESTED_WINDOW_DEPTH);
 	g_rasterizer_window_stack_top++;
 	g_window_parameters_stack[g_rasterizer_window_stack_top]= *parameters;
 	rasterizer_setup_window(&g_window_parameters_stack[g_rasterizer_window_stack_top]);
@@ -669,8 +669,8 @@ void rasterizer_postprocess_frame(void)
 
 void rasterizer_window_end(void)
 {
-	match_assert(THIS_FILE, 918, global_d3d_device);
-	match_assert(THIS_FILE, 932, g_rasterizer_window_stack_top>=0);
+	match_assert(THIS_FILE, 3163, global_d3d_device);
+	match_assert(THIS_FILE, 3209, g_rasterizer_window_stack_top>=0);
 	if (--g_rasterizer_window_stack_top >= 0)
 	{
 		real_rectangle2d frustum_bounds;
@@ -689,7 +689,7 @@ void rasterizer_frame_end(void)
 	bool success= true;
 	short index;
 
-	match_assert(THIS_FILE, 963, global_d3d_device);
+	match_assert(THIS_FILE, 3240, global_d3d_device);
 	RASTERIZER_DX8_CALL(IDirect3DDevice8_EndScene(global_d3d_device));
 	for (index= 0; index<RASTERIZER_MAXIMUM_TEXTURE_STAGES; index++)
 	{
@@ -711,7 +711,7 @@ void rasterizer_present(bitmap_data *screenshot_bitmap, bool depth_buffer)
 {
 	bool success= true;
 
-	match_assert(THIS_FILE, 1006, global_d3d_device);
+	match_assert(THIS_FILE, 3298, global_d3d_device);
 	if (screenshot_bitmap && screenshot_bitmap->base_address)
 	{
 		rectangle2d bounds= rasterizer_globals.screen_bounds;
@@ -975,8 +975,8 @@ void rasterizer_set_texture(short stage, e_bitmap_type type, e_bitmap_usage usag
 	bool success= false;
 
 	match_assert(THIS_FILE, 1375, stage>=0 && stage<RASTERIZER_MAXIMUM_TEXTURE_STAGES);
-	match_assert(THIS_FILE, 1376, type>=0 && type<k_bitmap_type_count);
-	match_assert(THIS_FILE, 1377, usage>=0 && usage<k_bitmap_usage_count);
+	match_assert(THIS_FILE, 4047, type>=0 && type<k_bitmap_type_count);
+	match_assert(THIS_FILE, 4048, usage>=0 && usage<k_bitmap_usage_count);
 	if ((rasterizer_debug_options.bump_mapping || usage!=_bitmap_usage_vector) && bitmap_group_index!=NONE)
 	{
 		bitmap_group const *group= bitmap_group_get(bitmap_group_index);
@@ -1219,8 +1219,8 @@ bool rasterizer_allocate_cube_texture(long size, long mipmap_count, long usage, 
 		mipmap_count= 0;
 	}
 
-	match_assert(THIS_FILE, 1905, out_hardware_format);
-	match_assert(THIS_FILE, 1906, (usage >= 0) && (usage < NUMBER_OF_RASTERIZER_TEXTURE_USAGES));
+	match_assert(THIS_FILE, 6004, out_hardware_format);
+	match_assert(THIS_FILE, 6005, (usage >= 0) && (usage < NUMBER_OF_RASTERIZER_TEXTURE_USAGES));
 	RASTERIZER_DX8_CALL(IDirect3DDevice8_CreateCubeTexture(
 		global_d3d_device,
 		size,
@@ -1279,8 +1279,8 @@ bool rasterizer_allocate_index_buffer(long index_count, long usage, void **out_h
 	bool success= true;
 	long buffer_size= index_count*sizeof(word);
 
-	match_assert(THIS_FILE, 2005, out_hardware_format);
-	match_assert(THIS_FILE, 2006, (usage >= 0) && (usage < NUMBER_OF_RASTERIZER_BUFFER_USAGES));
+	match_assert(THIS_FILE, 6121, out_hardware_format);
+	match_assert(THIS_FILE, 6122, (usage >= 0) && (usage < NUMBER_OF_RASTERIZER_BUFFER_USAGES));
 	RASTERIZER_DX8_CALL(IDirect3DDevice8_CreateIndexBuffer(
 		global_d3d_device,
 		buffer_size,
@@ -1329,9 +1329,9 @@ bool rasterizer_allocate_vertex_buffer(long vertex_count, long vertex_size, long
 	bool success= true;
 	long buffer_size= vertex_count*vertex_size + extra_size;
 
-	match_assert(THIS_FILE, 2080, global_d3d_device);
-	match_assert(THIS_FILE, 2081, out_hardware_format);
-	match_assert(THIS_FILE, 2082, usage>=0 && usage<NUMBER_OF_RASTERIZER_BUFFER_USAGES);
+	match_assert(THIS_FILE, 6167, global_d3d_device);
+	match_assert(THIS_FILE, 6168, out_hardware_format);
+	match_assert(THIS_FILE, 6169, usage>=0 && usage<NUMBER_OF_RASTERIZER_BUFFER_USAGES);
 	RASTERIZER_DX8_CALL(IDirect3DDevice8_CreateVertexBuffer(
 		global_d3d_device,
 		buffer_size,
@@ -1351,7 +1351,7 @@ bool rasterizer_allocate_vertex_buffer(long vertex_count, long vertex_size, long
 
 void rasterizer_deallocate_texture(void *hardware_format)
 {
-	match_assert(THIS_FILE, 2112, hardware_format);
+	match_assert(THIS_FILE, 6193, hardware_format);
 	debug_track_nonheap_free(hardware_format, THIS_FILE, 2113);
 	if (hardware_format)
 	{
@@ -1456,7 +1456,7 @@ long rasterizer_e3_hack_palette_new(void const *palette_data)
 	}
 	else
 	{
-		match_vassert(THIS_FILE, 2261, false, "blew k_rasterizer_e3_hack_palette_count");
+		match_vassert(THIS_FILE, 6419, false, "blew k_rasterizer_e3_hack_palette_count");
 	}
 
 	return palette_index;
@@ -1485,7 +1485,7 @@ unsigned long rasterizer_sample_hack_palette(long palette_index, long color_inde
 	}
 	else if (palette_index != NONE)
 	{
-		match_vwarn(THIS_FILE, 2296, false, "rasterizer_sample_hack_palette: invalid palette index");
+		match_vwarn(THIS_FILE, 6499, false, "rasterizer_sample_hack_palette: invalid palette index");
 	}
 
 	return color;

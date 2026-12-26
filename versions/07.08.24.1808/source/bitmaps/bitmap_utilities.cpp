@@ -954,7 +954,7 @@ static void bitmap_2d_smooth(bitmap_data *bitmap, short filter_size, short const
 	{
 		long bitmap_data_size = bitmap_get_pixel_data_size(bitmap);
 		pixel32 *pixels = (pixel32 *)bitmap_mipmap_address(bitmap, 0);
-		pixel32 *buffer = (pixel32 *)match_malloc(THIS_FILE, 1247, bitmap_data_size);
+		pixel32 *buffer = (pixel32 *)match_malloc(THIS_FILE, 1294, bitmap_data_size);
 
 		if (buffer)
 		{
@@ -1051,7 +1051,7 @@ static void bitmap_3d_smooth(bitmap_data *bitmap, short filter_size, short const
 	{
 		long bitmap_data_size = bitmap_get_pixel_data_size(bitmap);
 		pixel32 *pixels = (pixel32 *)bitmap_mipmap_address(bitmap, 0);
-		pixel32 *buffer = (pixel32 *)match_malloc(THIS_FILE, 1352, bitmap_data_size);
+		pixel32 *buffer = (pixel32 *)match_malloc(THIS_FILE, 1407, bitmap_data_size);
 
 		if (buffer)
 		{
@@ -1241,7 +1241,7 @@ static void bitmap_2d_sharpen(bitmap_data *bitmap, real sharpen_amount, short co
 	if (bitmap->width >= 3 && bitmap->height >= 3)
 	{
 		long bitmap_data_size = bitmap_get_pixel_data_size(bitmap);
-		pixel32 *buffer = (pixel32 *)match_malloc(THIS_FILE, 1559, bitmap_data_size);
+		pixel32 *buffer = (pixel32 *)match_malloc(THIS_FILE, 1626, bitmap_data_size);
 
 		if (buffer)
 		{
@@ -1365,7 +1365,7 @@ static void bitmap_2d_alpha_bleed(bitmap_data *bitmap, short passes)
 	match_assert(THIS_FILE, 1771, passes>0);
 
 	bitmap_data_size = bitmap_get_pixel_data_size(bitmap);
-	buffer = (pixel32 *)match_malloc(THIS_FILE, 1695, bitmap_data_size);
+	buffer = (pixel32 *)match_malloc(THIS_FILE, 1774, bitmap_data_size);
 
 	if (buffer)
 	{
@@ -1503,7 +1503,7 @@ static void bitmap_2d_height_map(bitmap_data *bitmap, bool use_sharp_filter, boo
 	match_assert(THIS_FILE, 1972, bump_height>0.0f);
 
 	pixel_data_size = bitmap_get_pixel_data_size(bitmap);
-	buffer = (pixel32 *)match_malloc(THIS_FILE, 1880, pixel_data_size);
+	buffer = (pixel32 *)match_malloc(THIS_FILE, 1975, pixel_data_size);
 
 	if (buffer)
 	{
@@ -1698,7 +1698,7 @@ static void bitmap_2d_vector_map(bitmap_data *bitmap)
 	match_assert(THIS_FILE, 2357, bitmap->type==_bitmap_type_2d);
 
 	pixel_data_size = bitmap_get_pixel_data_size(bitmap);
-	buffer = (pixel32 *)match_malloc(THIS_FILE, 2253, pixel_data_size);
+	buffer = (pixel32 *)match_malloc(THIS_FILE, 2360, pixel_data_size);
 
 	if (buffer)
 	{

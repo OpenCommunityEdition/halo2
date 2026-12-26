@@ -283,7 +283,7 @@ static void havok_dump_camera()
 
 static void havok_dump_polygons(collision_bsp *bsp)
 {
-	match_assert(THIS_FILE, 314, bsp);
+	match_assert(THIS_FILE, 338, bsp);
 
 	long surface_count = bsp->surfaces.count;
 
@@ -300,7 +300,7 @@ static void havok_dump_polygons(collision_bsp *bsp)
 	if (surface_count > 0)
 	{
 		long buffer_size = surface_count * sizeof(s_havok_dump_surface_shape) + sizeof(long);
-		char *buffer = (char *)match_malloc(THIS_FILE, 333, buffer_size);
+		char *buffer = (char *)match_malloc(THIS_FILE, 342, buffer_size);
 
 		surface_shapes = (s_havok_dump_surface_shape *)(buffer + sizeof(long));
 		*(long *)buffer = surface_count;

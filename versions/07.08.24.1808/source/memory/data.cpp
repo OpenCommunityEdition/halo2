@@ -636,7 +636,7 @@ static void datum_initialize(s_data_array *data, s_datum_header *header)
 
 		for (byte_index = sizeof(s_datum_header); byte_index < data->size; byte_index++)
 		{
-			match_vassert(THIS_FILE, 789, bytes[byte_index] == UNUSED_DATUM_PATTERN,
+			match_vassert(THIS_FILE, 805, bytes[byte_index] == UNUSED_DATUM_PATTERN,
 				csnzprintf(temporary, sizeof(temporary), "%s index #%d isn't as free as it should be (something is writing to an unused datum)",
 					data->name,
 					(byte *)header - (byte *)data->data));
@@ -694,26 +694,26 @@ void *datum_get(s_data_array *data, long index)
 
 	match_assert(THIS_FILE, 869, data);
 	match_assert(THIS_FILE, 870, data->valid);
-	match_vassert(THIS_FILE, 856, index != NONE,
+	match_vassert(THIS_FILE, 872, index != NONE,
 		csnzprintf(temporary, sizeof(temporary), "tried to access %s index NONE", data->name));
-	match_vassert(THIS_FILE, 857, DATUM_INDEX_TO_IDENTIFIER(index) != 0,
+	match_vassert(THIS_FILE, 873, DATUM_INDEX_TO_IDENTIFIER(index) != 0,
 		csnzprintf(temporary, sizeof(temporary), "tried to access %s using datum_get() with an absolute index #%d", data->name, index));
 
 	if (absolute_index < 0 || absolute_index >= data->count)
 	{
-		match_vassert(THIS_FILE, 862, false,
+		match_vassert(THIS_FILE, 878, false,
 			csnzprintf(temporary, sizeof(temporary), "%s index #%d (0x%x) is out of range (%d)", data->name, absolute_index, index, data->count));
 	}
 
 	if (DATUM_IS_FREE(header))
 	{
-		match_vassert(THIS_FILE, 867, false,
+		match_vassert(THIS_FILE, 883, false,
 			csnzprintf(temporary, sizeof(temporary), "%s index #%d (0x%x) is unused", data->name, absolute_index, index));
 	}
 
 	if (header->identifier != DATUM_INDEX_TO_IDENTIFIER(index))
 	{
-		match_vassert(THIS_FILE, 872, false,
+		match_vassert(THIS_FILE, 888, false,
 			csnzprintf(temporary, sizeof(temporary), "%s index #%d (0x%x) is changed, should be 0x%x", data->name, absolute_index, index, BUILD_DATUM_INDEX(header->identifier, absolute_index)));
 	}
 
@@ -728,20 +728,20 @@ void *datum_get_absolute(s_data_array *data, long absolute_index)
 
 	match_assert(THIS_FILE, 905, data);
 	match_assert(THIS_FILE, 906, data->valid);
-	match_vassert(THIS_FILE, 892, absolute_index != NONE,
+	match_vassert(THIS_FILE, 908, absolute_index != NONE,
 		csnzprintf(temporary, sizeof(temporary), "tried to access %s index NONE", data->name));
-	match_vassert(THIS_FILE, 893, DATUM_INDEX_TO_IDENTIFIER(absolute_index) == 0,
+	match_vassert(THIS_FILE, 909, DATUM_INDEX_TO_IDENTIFIER(absolute_index) == 0,
 		csnzprintf(temporary, sizeof(temporary), "tried to access %s using datum_get_absolute() with a non absolute index #%d", data->name, absolute_index));
 
 	if (absolute_index < 0 || absolute_index >= data->count)
 	{
-		match_vassert(THIS_FILE, 898, false,
+		match_vassert(THIS_FILE, 914, false,
 			csnzprintf(temporary, sizeof(temporary), "%s absolute index #%d is out of range (%d)", data->name, absolute_index, data->count));
 	}
 
 	if (DATUM_IS_FREE(header))
 	{
-		match_vassert(THIS_FILE, 903, false,
+		match_vassert(THIS_FILE, 919, false,
 			csnzprintf(temporary, sizeof(temporary), "%s absolute index #%d is unused", data->name, absolute_index));
 	}
 
@@ -763,9 +763,9 @@ void *datum_try_and_get(s_data_array const *data, long index)
 		long absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(index);
 		long identifier = DATUM_INDEX_TO_IDENTIFIER(index);
 
-		match_vassert(THIS_FILE, 927, identifier != 0,
+		match_vassert(THIS_FILE, 943, identifier != 0,
 			csnzprintf(temporary, sizeof(temporary), "tried to access %s using datum_try_and_get() with an absolute index #%d", data->name, index));
-		match_vassert(THIS_FILE, 928, absolute_index >= 0 && absolute_index < data->maximum_count,
+		match_vassert(THIS_FILE, 944, absolute_index >= 0 && absolute_index < data->maximum_count,
 			csnzprintf(temporary, sizeof(temporary), "tried to access %s using datum_try_and_get() with an index 0x%08X outside maximum range [0, %d)", data->name, index, data->maximum_count));
 
 		if (absolute_index < data->count)
@@ -1031,7 +1031,7 @@ void data_verify(s_data_array const *data)
 	}
 	else
 	{
-		match_vassert(THIS_FILE, 1292, false,
+		match_vassert(THIS_FILE, 1308, false,
 			csnzprintf(temporary, sizeof(temporary), "%s data array @%p is bad or not allocated", data->name, data));
 	}
 }
@@ -1047,7 +1047,7 @@ static void data_verify_slow(s_data_array const *data)
 		{
 			bool memory_is_bad_data_pattern = memory_is_set(header + 1, UNUSED_DATUM_PATTERN, data->size - sizeof(*header));
 
-			match_vassert(THIS_FILE, 1260, memory_is_bad_data_pattern,
+			match_vassert(THIS_FILE, 1276, memory_is_bad_data_pattern,
 				csnzprintf(temporary, sizeof(temporary), "%s index #%d isn't as free as it should be (something is writing to an unused datum)", data->name, index));
 			match_assert(THIS_FILE, 1277, !BIT_VECTOR_TEST_FLAG(data->in_use_bit_vector, index));
 		}

@@ -320,7 +320,7 @@ real_vector3d *generate_up_vector3d(real_vector3d const *forward, real_vector3d 
 
 	cross_product3d(&right, forward, up);
 
-	match_assert_valid_real_vector3d_axes2(THIS_FILE, 477, forward, up);
+	match_assert_valid_real_vector3d_axes2(THIS_FILE, 484, forward, up);
 
 	return up;
 }
@@ -329,11 +329,11 @@ void real_vector3d_build_axes_from_forward(real_vector3d const *forward_vector, 
 {
 	real_vector3d dummy_forward;
 
-	match_assert_valid_real_normal3d(THIS_FILE, 491, forward_vector);
+	match_assert_valid_real_normal3d(THIS_FILE, 498, forward_vector);
 
 	real_vector3d_build_axes_from_vectors(forward_vector, global_up3d, &dummy_forward, left_vector, up_vector);
 
-	match_assert_valid_real_vector3d_axes3(THIS_FILE, 498, forward_vector, left_vector, up_vector);
+	match_assert_valid_real_vector3d_axes3(THIS_FILE, 505, forward_vector, left_vector, up_vector);
 }
 
 void real_vector3d_build_axes_from_vectors(real_vector3d const *forward_vector, real_vector3d const *up_vector, real_vector3d *out_forward, real_vector3d *out_left, real_vector3d *out_up)
@@ -367,7 +367,7 @@ void real_vector3d_build_axes_from_vectors(real_vector3d const *forward_vector, 
 	cross_product3d(out_forward, out_left, out_up);
 	normalize3d(out_up);
 
-	match_assert_valid_real_vector3d_axes3(THIS_FILE, 548, out_forward, out_left, out_up);
+	match_assert_valid_real_vector3d_axes3(THIS_FILE, 555, out_forward, out_left, out_up);
 }
 
 void approximate_normals_interpolate(real_vector3d const *a, real_vector3d const *b, real t, real_vector3d *result)
@@ -441,8 +441,8 @@ bool pin_normal_to_cone3d(real_vector3d const *normal, real_vector3d const *dire
 {
 	bool pinned;
 
-	match_assert_valid_real_normal3d(THIS_FILE, 694, normal);
-	match_assert_valid_real_normal3d(THIS_FILE, 695, direction);
+	match_assert_valid_real_normal3d(THIS_FILE, 701, normal);
+	match_assert_valid_real_normal3d(THIS_FILE, 702, direction);
 
 	if (dot_product3d(normal, direction) >= cosine)
 	{
@@ -466,7 +466,7 @@ bool pin_normal_to_cone3d(real_vector3d const *normal, real_vector3d const *dire
 		pinned = true;
 	}
 
-	match_assert_valid_real_normal3d(THIS_FILE, 719, result);
+	match_assert_valid_real_normal3d(THIS_FILE, 726, result);
 
 	return pinned;
 }
@@ -2089,7 +2089,7 @@ bool sphere_intersects_triangle3d(real_point3d const *center, real radius, real_
 bool circle_intersects_cone2d(real_point2d const *center, real radius, real_point2d const *base, real_vector2d const *direction, real distance, real sine, real cosine)
 {
 	match_assert(THIS_FILE, 2646, sine>0.0f && cosine>=0.0f);
-	match_assert_valid_real_sine_cosine(THIS_FILE, 2640, sine, cosine);
+	match_assert_valid_real_sine_cosine(THIS_FILE, 2647, sine, cosine);
 
 	real_vector2d v;
 	vector_from_points2d(base, center, &v);
@@ -2112,7 +2112,7 @@ bool circle_intersects_cone2d(real_point2d const *center, real radius, real_poin
 bool sphere_intersects_cone3d(real_point3d const *center, real radius, real_point3d const *base, real_vector3d const *direction, real distance, real sine, real cosine)
 {
 	match_assert(THIS_FILE, 2678, sine>0.0f && cosine>=0.0f);
-	match_assert_valid_real_sine_cosine(THIS_FILE, 2672, sine, cosine);
+	match_assert_valid_real_sine_cosine(THIS_FILE, 2679, sine, cosine);
 
 	real_vector3d v;
 	vector_from_points3d(base, center, &v);
@@ -2710,7 +2710,7 @@ unsigned char quantize_real_to_byte_lower_bound(real min, real max, real value)
 {
 	unsigned char test;
 
-	match_vassert(THIS_FILE, 3343, min-k_real_epsilon<=value && max+k_real_epsilon>=value, csnzprintf(temporary, sizeof(temporary), "%lf is not between %lf and %lf", value, min, max));
+	match_vassert(THIS_FILE, 3350, min-k_real_epsilon<=value && max+k_real_epsilon>=value, csnzprintf(temporary, sizeof(temporary), "%lf is not between %lf and %lf", value, min, max));
 
 	if (max - min > k_real_epsilon)
 	{
@@ -2735,7 +2735,7 @@ unsigned char quantize_real_to_byte_upper_bound(real min, real max, real value)
 {
 	unsigned char test;
 
-	match_vassert(THIS_FILE, 3372, min-k_real_epsilon<=value && max+k_real_epsilon>=value, csnzprintf(temporary, sizeof(temporary), "%lf is not between %lf and %lf", value, min, max));
+	match_vassert(THIS_FILE, 3379, min-k_real_epsilon<=value && max+k_real_epsilon>=value, csnzprintf(temporary, sizeof(temporary), "%lf is not between %lf and %lf", value, min, max));
 
 	if (max - min > k_real_epsilon)
 	{
@@ -3263,7 +3263,7 @@ real polygon3d_area(long point_count, real_point3d const *const points, real_vec
 	real area = 0.0f;
 
 	match_assert(THIS_FILE, 3995, valid_polygon3d(point_count, points));
-	match_assert_valid_real_normal3d(THIS_FILE, 3989, normal);
+	match_assert_valid_real_normal3d(THIS_FILE, 3996, normal);
 
 	for (point_index = 2; point_index < point_count; point_index++)
 	{
@@ -3280,7 +3280,7 @@ real polygon3d_area(long point_count, real_point3d const *const points, real_vec
 
 void plane2d_distance_to_polygon(real_plane2d const *plane, long point_count, real_point2d const *const points, real *min, real *max)
 {
-	match_assert_valid_real_plane2d(THIS_FILE, 4012, plane);
+	match_assert_valid_real_plane2d(THIS_FILE, 4019, plane);
 	match_assert(THIS_FILE, 4020, valid_polygon2d(point_count, points));
 
 	*min = k_real_max;
@@ -3304,7 +3304,7 @@ void plane2d_distance_to_polygon(real_plane2d const *plane, long point_count, re
 
 void plane3d_distance_to_polygon(real_plane3d const *plane, long point_count, real_point3d const *const points, real *min, real *max)
 {
-	match_assert_valid_real_plane3d(THIS_FILE, 4038, plane);
+	match_assert_valid_real_plane3d(THIS_FILE, 4045, plane);
 	match_assert(THIS_FILE, 4046, valid_polygon3d(point_count, points));
 
 	*min = k_real_max;
@@ -3441,7 +3441,7 @@ long plane3d_clip_polygon(real_plane3d const *plane, bool clip_above, real epsil
 void project_polygon2d(long point_count, real_point2d const *const points, real_plane3d const *plane, long projection_axis, bool projection_sign, real_point3d *const projected_points)
 {
 	match_assert(THIS_FILE, 4220, valid_polygon2d(point_count, points));
-	match_assert_valid_real_plane3d(THIS_FILE, 4210, plane);
+	match_assert_valid_real_plane3d(THIS_FILE, 4221, plane);
 	match_assert(THIS_FILE, 4222, point_count==0 || projected_points);
 
 	for (long point_index = 0; point_index < point_count; point_index++)

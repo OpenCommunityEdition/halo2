@@ -667,7 +667,7 @@ static bool cheat_drop_object(unsigned long drop_group_tag, char const *drop_tag
 
 static bool cheat_drop_effect(unsigned long drop_group_tag, char const *drop_tag_path, long effect_definition_index, real_point3d const *position, real_vector3d const *forward)
 {
-	match_assert_valid_real_normal3d(THIS_FILE, 758, forward);
+	match_assert_valid_real_normal3d(THIS_FILE, 778, forward);
 
 	bool success = false;
 

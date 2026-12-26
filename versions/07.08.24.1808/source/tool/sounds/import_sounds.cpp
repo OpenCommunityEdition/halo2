@@ -230,12 +230,12 @@ void initialize_import_sound_globals(s_sound_import_parameters const *parameters
 
 		if (!import_sound_globals.buffer)
 		{
-			import_sound_globals.buffer = (byte *)match_malloc(THIS_FILE, 211, MAXIMUM_INTERMEDIATE_SOUND_DATA_SIZE);
+			import_sound_globals.buffer = (byte *)match_malloc(THIS_FILE, 219, MAXIMUM_INTERMEDIATE_SOUND_DATA_SIZE);
 		}
 
 		if (!import_sound_globals.compressed_buffer)
 		{
-			import_sound_globals.compressed_buffer = (byte *)match_malloc(THIS_FILE, 216, MAXIMUM_SOUND_DATA_SIZE);
+			import_sound_globals.compressed_buffer = (byte *)match_malloc(THIS_FILE, 224, MAXIMUM_SOUND_DATA_SIZE);
 		}
 	}
 

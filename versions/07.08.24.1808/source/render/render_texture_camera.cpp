@@ -208,7 +208,7 @@ static bool render_texture_camera_get_matrix(real_matrix4x3 *out_matrix)
 		}
 	}
 
-	match_assert_valid_real_matrix4x3(THIS_FILE, 193, &matrix);
+	match_assert_valid_real_matrix4x3(THIS_FILE, 194, &matrix);
 
 	if (out_matrix)
 	{

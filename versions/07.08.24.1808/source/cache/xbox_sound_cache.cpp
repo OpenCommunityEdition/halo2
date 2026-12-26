@@ -255,7 +255,7 @@ void sound_cache_sound_delete(s_sound_permutation_chunk *sound)
 			csnzprintf(temporary, sizeof(temporary), "tried to delete sound %s(%s) from the cache while it was playing (soft).",
 				tag_get_name(cache_sound_get(sound->cache_block_index)->owner_tag_index),
 				sound_permutation_chunk_get_debug_name(sound)));
-		match_vassert(THIS_FILE, 263, cache_sound_get(sound->cache_block_index)->hardware_reference_count == 0,
+		match_vassert(THIS_FILE, 296, cache_sound_get(sound->cache_block_index)->hardware_reference_count == 0,
 			csnzprintf(temporary, sizeof(temporary), "tried to delete sound %s(%s) from the cache while it was playing (hard).",
 				tag_get_name(cache_sound_get(sound->cache_block_index)->owner_tag_index),
 				sound_permutation_chunk_get_debug_name(sound)));

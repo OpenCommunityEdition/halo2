@@ -322,7 +322,7 @@ int file_finder::SHBrowseCallbackProc(HWND window, UINT message, LPARAM paramete
 				}
 				else
 				{
-					match_vwarn(THIS_FILE, 209, m_initialized, NULL);
+					match_vwarn(THIS_FILE, 212, m_initialized, NULL);
 				}
 			}
 			break;

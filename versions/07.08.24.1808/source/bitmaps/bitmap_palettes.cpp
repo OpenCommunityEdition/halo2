@@ -161,7 +161,7 @@ unsigned char bitmap_palette_find_closest_match(bool vectors, unsigned long cons
 bool bitmap_palettize(bitmap_data const *source_bitmap, bool vectors, bool dither, unsigned long const *palette, bitmap_data *destination_bitmap, short mipmap_index)
 {
 	long error_terms_size = bitmap_get_pixel_count(source_bitmap) * sizeof(real_argb_color);
-	real_argb_color *error_terms = (real_argb_color *)match_malloc(THIS_FILE, 207, error_terms_size);
+	real_argb_color *error_terms = (real_argb_color *)match_malloc(THIS_FILE, 210, error_terms_size);
 
 	if (error_terms)
 	{

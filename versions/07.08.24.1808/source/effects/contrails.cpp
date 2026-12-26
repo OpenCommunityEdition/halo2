@@ -437,7 +437,7 @@ static void contrail_add_points(long contrail_index, short contrail_point_count,
 									real one_minus_t = 1.0f - t;
 									real_point3d interpolated_position;
 
-									match_assert_valid_real(THIS_FILE, 517, t);
+									match_assert_valid_real(THIS_FILE, 527, t);
 									point->density = t * point->density + one_minus_t * first_contrail_point->density;
 									interpolated_position.x = t * point->position.x + one_minus_t * first_contrail_point->position.x;
 									interpolated_position.y = t * point->position.y + one_minus_t * first_contrail_point->position.y;

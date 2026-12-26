@@ -151,7 +151,7 @@ void c_particle_location::pulse(real dt, c_particle_system *parent_system, c_par
 	c_particle_system_definition const *system_definition = parent_system->get_particle_system_definition();
 	long emitter_count = system_definition->get_emitter_count();
 
-	match_assert_valid_real_point3d(THIS_FILE, 173, &parent_orientation->position);
+	match_assert_valid_real_point3d(THIS_FILE, 175, &parent_orientation->position);
 	m_position = parent_orientation->position;
 	m_first_person = first_person;
 
@@ -257,7 +257,7 @@ void c_particle_location::add_particle(c_particle_state_list *particle_states, c
 
 void c_particle_location::initialize(c_particle_system *parent_system, real_point3d const &position)
 {
-	match_assert_valid_real_point3d(THIS_FILE, 298, &position);
+	match_assert_valid_real_point3d(THIS_FILE, 302, &position);
 	m_position = position;
 }
 

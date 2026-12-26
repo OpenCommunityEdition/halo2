@@ -1378,10 +1378,10 @@ void light_build_visibility_projections(light_state const *state, light_geometry
 			cross_product3d(&projection->basis_to_world.up, &cross_vector, &projection->basis_to_world.left);
 			normalize3d(&projection->basis_to_world.left);
 			cross_product3d(&projection->basis_to_world.left, &projection->basis_to_world.up, &projection->basis_to_world.forward);
-			match_assert_valid_real_vector3d_right_handed_axes3(THIS_FILE, 1804, &projection->basis_to_world.basis[_x], &projection->basis_to_world.basis[_y], &projection->basis_to_world.basis[_z]);
+			match_assert_valid_real_vector3d_right_handed_axes3(THIS_FILE, 1840, &projection->basis_to_world.basis[_x], &projection->basis_to_world.basis[_y], &projection->basis_to_world.basis[_z]);
 			projection->basis_to_world.position = geometry->intermediate.origin;
 			projection->basis_to_world.scale = 1.0f;
-			match_assert_valid_real_matrix4x3(THIS_FILE, 1809, &projection->basis_to_world);
+			match_assert_valid_real_matrix4x3(THIS_FILE, 1845, &projection->basis_to_world);
 
 			for (long vertex_index = 0; vertex_index < k_vertices_per_quadrilateral_count; vertex_index++)
 			{
@@ -1407,7 +1407,7 @@ void light_build_visibility_projections(light_state const *state, light_geometry
 			projection->basis_to_world.forward = geometry->intermediate.basis_right;
 			projection->basis_to_world.left = state->up;
 			negate_vector3d(&state->forward, &projection->basis_to_world.up);
-			match_assert_valid_real_vector3d_right_handed_axes3(THIS_FILE, 1954, &projection->basis_to_world.basis[_x], &projection->basis_to_world.basis[_y], &projection->basis_to_world.basis[_z]);
+			match_assert_valid_real_vector3d_right_handed_axes3(THIS_FILE, 1990, &projection->basis_to_world.basis[_x], &projection->basis_to_world.basis[_y], &projection->basis_to_world.basis[_z]);
 			projection->basis_to_world.position = geometry->intermediate.origin;
 			projection->basis_to_world.scale = 1.0f;
 

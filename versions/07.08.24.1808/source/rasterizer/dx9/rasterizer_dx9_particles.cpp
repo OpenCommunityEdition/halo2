@@ -265,7 +265,7 @@ void rasterizer_particle_group_add_directed(
 
 void rasterizer_particle_group_end(void)
 {
-	match_assert(THIS_FILE, 317, rasterizer_particle_globals.inside_block==true);
+	match_assert(THIS_FILE, 420, rasterizer_particle_globals.inside_block==true);
 	rasterizer_particle_globals.inside_block = false;
 }
 

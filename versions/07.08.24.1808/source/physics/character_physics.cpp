@@ -149,8 +149,8 @@ long c_character_physics_component::get_localized_physics_object_in_use_index() 
 
 void c_character_physics_component::update(s_character_physics_update_output_datum *physics_output, s_character_physics_update_input_datum const *physics_input)
 {
-	match_assert_valid_real_normal3d(THIS_FILE, 158, &physics_input->up);
-	match_assert_valid_real_normal3d(THIS_FILE, 159, &physics_input->forward);
+	match_assert_valid_real_normal3d(THIS_FILE, 159, &physics_input->up);
+	match_assert_valid_real_normal3d(THIS_FILE, 160, &physics_input->forward);
 	match_assert(THIS_FILE, 161, physics_input->mode==get_mode());
 	match_assert(THIS_FILE, 162, physics_input->sub_initialized);
 

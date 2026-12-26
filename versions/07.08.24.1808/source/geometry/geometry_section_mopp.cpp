@@ -144,7 +144,7 @@ hkShape const *c_geometry_section_subpart_shape::getChildShape(hkShapeKey key, A
 	{
 		real_point3d const *vertex = &TAG_BLOCK_GET_ELEMENT(&m_section->raw_vertices, triangle_indices[vertex_index], geometry_vertex)->position;
 
-		match_assert_valid_real_point3d(THIS_FILE, 197, vertex);
+		match_assert_valid_real_point3d(THIS_FILE, 202, vertex);
 		match_assert(THIS_FILE, 204, IN_RANGE(vertex->x, -10000.f, 10000.0f));
 		match_assert(THIS_FILE, 205, IN_RANGE(vertex->y, -10000.f, 10000.0f));
 		match_assert(THIS_FILE, 206, IN_RANGE(vertex->z, -10000.f, 10000.0f));

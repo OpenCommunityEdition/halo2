@@ -411,7 +411,7 @@ static void render_lightmaps(char const *scenario_name, char const *bsp_name)
 
 			merged_bitmap_group_index = NONE;
 			global_lightmap_control.structure_bsp_reference = TAG_BLOCK_GET_ELEMENT(&scenario->structure_bsp_references, structure_bsp_index, scenario_structure_bsp_reference const);
-			global_lightmap_control.world_proxy = match_new(THIS_FILE, 452, c_world_proxy);
+			global_lightmap_control.world_proxy = match_new(THIS_FILE, 507, c_world_proxy);
 			csnzprintf(lightmap_tag_path, sizeof(lightmap_tag_path), "%s_%s_lightmap", scenario_name, name);
 			if (!scenario_switch_structure_bsp(structure_bsp_index))
 			{
@@ -649,7 +649,7 @@ static void render_lightmaps(char const *scenario_name, char const *bsp_name)
 			if (strcmp(lightmap_tag_path, global_lightmap_control.structure_bsp_reference->structure_lightmap.name) != 0)
 			{
 				lightmap_references_changed = true;
-				bsp_reference_index_to_lightmap_tag_name[structure_bsp_index] = (char *)match_malloc(THIS_FILE, 827, 256);
+				bsp_reference_index_to_lightmap_tag_name[structure_bsp_index] = (char *)match_malloc(THIS_FILE, 896, 256);
 				if (bsp_reference_index_to_lightmap_tag_name[structure_bsp_index])
 				{
 					csstrnzcpy(bsp_reference_index_to_lightmap_tag_name[structure_bsp_index], lightmap_tag_path, 256);
@@ -1247,7 +1247,7 @@ void gather_lights()
 
 			if (light->scenario_light_index != NONE || light->object_attachment_index != NONE && light_belongs_to_scenery(light))
 			{
-				c_point_light_lightmap_light *lightmap_light = match_new(THIS_FILE, 1237, c_point_light_lightmap_light);
+				c_point_light_lightmap_light *lightmap_light = match_new(THIS_FILE, 1314, c_point_light_lightmap_light);
 
 				if (lightmap_light->submit_scenario_light(light_index))
 				{

@@ -70,7 +70,7 @@ void data_dialog::DoDataExchange(CDataExchange* data_exchange)
 
 			long maximum_size = static_cast<tag_data_definition const*>(field_info->field->definition)->maximum_size;
 
-			m_text = static_cast<char*>(match_malloc(THIS_FILE, 86, maximum_size));
+			m_text = static_cast<char*>(match_malloc(THIS_FILE, 89, maximum_size));
 			m_text_edit.SetLimitText(maximum_size - 1);
 		}
 	}

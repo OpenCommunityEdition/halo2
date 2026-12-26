@@ -244,7 +244,7 @@ static void _byte_swap_data(byte_swap_definition *definition, void *data, byte_s
 					}
 					else
 					{
-						match_vassert(THIS_FILE, 290, false,
+						match_vassert(THIS_FILE, 291, false,
 							csnzprintf(temporary, sizeof(temporary), "%s bs @%p.#%d has invalid code #%d", definition->name, codes, codes_index, code));
 					}
 				}

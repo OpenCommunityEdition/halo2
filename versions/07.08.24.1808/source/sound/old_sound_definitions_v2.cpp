@@ -363,18 +363,18 @@ static bool large_sound_pitch_range_postprocess(long tag_index, s_large_sound_pi
 
 static bool load_large_sound_definition(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
-	match_assert(THIS_FILE, 502, old_count==new_count);
+	match_assert(THIS_FILE, 503, old_count==new_count);
 
 	if (old_element_size != sizeof(s_large_sound_definition))
 	{
-		match_halt(THIS_FILE, 507);
+		match_halt(THIS_FILE, 508);
 
 		return false;
 	}
 
 	if (new_element_size != sizeof(sound_definition))
 	{
-		match_halt(THIS_FILE, 514);
+		match_halt(THIS_FILE, 515);
 
 		return false;
 	}

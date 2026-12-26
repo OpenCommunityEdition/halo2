@@ -1028,7 +1028,7 @@ long hs_compile_expression(long source_size, char const *source_data, char const
 		else
 		{
 			old_size = 0;
-			hs_compile_globals.compiled_source = (char *)match_malloc(THIS_FILE, 309, source_size + 1);
+			hs_compile_globals.compiled_source = (char *)match_malloc(THIS_FILE, 313, source_size + 1);
 			hs_compile_globals.malloced = true;
 
 			match_assert(THIS_FILE, 312, hs_compile_globals.compiled_source);

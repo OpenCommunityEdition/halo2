@@ -558,7 +558,7 @@ void tag_database::update_tag(c_tag_description const &description)
 					}
 					else
 					{
-						match_vwarn(THIS_FILE, 822, false, NULL);
+						match_vwarn(THIS_FILE, 824, false, NULL);
 					}
 				}
 
@@ -586,7 +586,7 @@ void tag_database::update_tag(c_tag_description const &description)
 	}
 	else
 	{
-		match_vwarn(THIS_FILE, 858, false, NULL);
+		match_vwarn(THIS_FILE, 860, false, NULL);
 	}
 }
 

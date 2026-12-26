@@ -429,7 +429,7 @@ bool rasterizer_debug_get_cluster_vertex_normal(structure_cluster_data const *cl
 		if (vertices && vertex_index >= 0 && vertex_index < vb->count)
 		{
 			*normal = vertices[vertex_index].normal;
-			match_assert_valid_real_vector3d(THIS_FILE, 477, normal);
+			match_assert_valid_real_vector3d(THIS_FILE, 461, normal);
 			success = true;
 		}
 	}
@@ -440,7 +440,7 @@ bool rasterizer_debug_get_cluster_vertex_normal(structure_cluster_data const *cl
 		if (vertices && vertex_index >= 0 && vertex_index < vb->count)
 		{
 			uncompress_int32_to_real_vector3d(vertices[vertex_index].normal, normal);
-			match_assert_valid_real_vector3d(THIS_FILE, 488, normal);
+			match_assert_valid_real_vector3d(THIS_FILE, 472, normal);
 			success = true;
 		}
 	}
@@ -472,9 +472,9 @@ bool rasterizer_debug_get_cluster_tangent_space(structure_cluster_data const *cl
 			*tangent = vertices[vertex_index].tangent;
 			*binormal = vertices[vertex_index].binormal;
 			*normal = vertices[vertex_index].normal;
-			match_assert_valid_real_vector3d(THIS_FILE, 527, tangent);
-			match_assert_valid_real_vector3d(THIS_FILE, 528, binormal);
-			match_assert_valid_real_vector3d(THIS_FILE, 529, normal);
+			match_assert_valid_real_vector3d(THIS_FILE, 511, tangent);
+			match_assert_valid_real_vector3d(THIS_FILE, 512, binormal);
+			match_assert_valid_real_vector3d(THIS_FILE, 513, normal);
 			success = true;
 		}
 	}
@@ -487,9 +487,9 @@ bool rasterizer_debug_get_cluster_tangent_space(structure_cluster_data const *cl
 			uncompress_int32_to_real_vector3d(vertices[vertex_index].tangent, tangent);
 			uncompress_int32_to_real_vector3d(vertices[vertex_index].binormal, binormal);
 			uncompress_int32_to_real_vector3d(vertices[vertex_index].normal, normal);
-			match_assert_valid_real_vector3d(THIS_FILE, 542, tangent);
-			match_assert_valid_real_vector3d(THIS_FILE, 543, binormal);
-			match_assert_valid_real_vector3d(THIS_FILE, 544, normal);
+			match_assert_valid_real_vector3d(THIS_FILE, 526, tangent);
+			match_assert_valid_real_vector3d(THIS_FILE, 527, binormal);
+			match_assert_valid_real_vector3d(THIS_FILE, 528, normal);
 			success = true;
 		}
 	}
@@ -517,7 +517,7 @@ bool rasterizer_debug_get_cluster_texture_coordinate(structure_cluster_data cons
 		if (texcoords && vertex_index >= 0 && vertex_index < vb->count)
 		{
 			*texcoord = texcoords[vertex_index];
-			match_assert_valid_real_point2d(THIS_FILE, 577, texcoord);
+			match_assert_valid_real_point2d(THIS_FILE, 561, texcoord);
 			success = true;
 		}
 	}
@@ -529,7 +529,7 @@ bool rasterizer_debug_get_cluster_texture_coordinate(structure_cluster_data cons
 		{
 			texcoord->x = uncompress_int16_to_real(texcoords[vertex_index].x);
 			texcoord->y = uncompress_int16_to_real(texcoords[vertex_index].y);
-			match_assert_valid_real_point2d(THIS_FILE, 589, texcoord);
+			match_assert_valid_real_point2d(THIS_FILE, 573, texcoord);
 			success = true;
 		}
 	}
@@ -554,7 +554,7 @@ bool rasterizer_debug_get_cluster_lightmap_texture_coordinate(structure_lightmap
 	if (texcoords && vertex_index >= 0 && vertex_index < lightmap_section_data->texcoord_vertex_buffer.count)
 	{
 		*texcoord = texcoords[vertex_index];
-		match_assert_valid_real_point2d(THIS_FILE, 620, texcoord);
+		match_assert_valid_real_point2d(THIS_FILE, 604, texcoord);
 		success = true;
 	}
 

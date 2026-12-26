@@ -543,7 +543,7 @@ void c_language_pack::string_list_get_string(string_id string, wchar_t *buffer, 
 {
 	if (m_data_loaded)
 	{
-		match_assert(THIS_FILE, 684, buffer);
+		match_assert(THIS_FILE, 849, buffer);
 
 		utf8 const *utf8_text = get_string_utf8(string, start_index, count);
 
@@ -555,7 +555,7 @@ void c_language_pack::string_list_get_normal_string(string_id string, c_static_w
 {
 	if (m_data_loaded)
 	{
-		match_assert(THIS_FILE, 694, buffer);
+		match_assert(THIS_FILE, 859, buffer);
 
 		wchar_t utf16_text[256];
 		utf8 const *utf8_text = get_string_utf8(string, start_index, count);

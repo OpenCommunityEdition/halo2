@@ -297,7 +297,7 @@ bool geometry_section_build_block_info(long tag_index, tag_block *tag_section, g
 
 							if (tag_field_scan(&invalid_field_scan_state))
 							{
-								match_vassert(THIS_FILE, 323, false, csnzprintf(temporary, sizeof(temporary), "geometry_section_build_block_info: invalid field %s (type %s)!", invalid_field_scan_state.field->name, tag_field_type_name(invalid_field_scan_state.field->type)));
+								match_vassert(THIS_FILE, 333, false, csnzprintf(temporary, sizeof(temporary), "geometry_section_build_block_info: invalid field %s (type %s)!", invalid_field_scan_state.field->name, tag_field_type_name(invalid_field_scan_state.field->type)));
 							}
 						}
 
@@ -336,7 +336,7 @@ bool geometry_section_build_block_info(long tag_index, tag_block *tag_section, g
 				case _field_old_string_id:
 				case _field_tag_reference:
 				{
-					match_vassert(THIS_FILE, 382, false, csnzprintf(temporary, sizeof(temporary), "geometry_section_build_block_info: there are non-streamable fields in %s!", tag_section->definition->name));
+					match_vassert(THIS_FILE, 392, false, csnzprintf(temporary, sizeof(temporary), "geometry_section_build_block_info: there are non-streamable fields in %s!", tag_section->definition->name));
 					break;
 				}
 			}

@@ -11,7 +11,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "\\halo2\\source\\hs\\remote\\hs_remote_sound_mixing_board.cpp"
+#define THIS_FILE "..\\hs\\remote\\hs_remote_sound_mixing_board.cpp"
 
 enum
 {
@@ -136,7 +136,7 @@ c_hs_remote_sound_mixing_board_commands::~c_hs_remote_sound_mixing_board_command
 
 c_hs_remote_tag_commands *hs_remote_sound_mixing_board_new()
 {
-	return match_new(THIS_FILE, 133, c_hs_remote_sound_mixing_board_commands);
+	return match_new(THIS_FILE, 141, c_hs_remote_sound_mixing_board_commands);
 }
 
 /* ---------- private code */

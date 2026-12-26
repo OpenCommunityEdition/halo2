@@ -12,7 +12,7 @@
 
 /* __FILE__ in the original: sapien's project named this file by its path, guerilla's by its bare name */
 #ifdef SAPIEN_BUILD
-#define THIS_FILE "\\halo2\\source\\guerilla\\structured_resource.cpp"
+#define THIS_FILE "e:\\h2v\\main\\source\\h2guerilla\\structured_resource.cpp"
 #else
 #define THIS_FILE ".\\structured_resource.cpp"
 #endif
@@ -214,7 +214,7 @@ public:
 	{
 		HRESULT hr = m_document.CreateInstance(CLSID_DOMDocument2);
 
-		match_assert(THIS_FILE, 219, SUCCEEDED(hr));
+		match_assert(THIS_FILE, 225, SUCCEEDED(hr));
 	}
 
 	IXMLDOMDocumentPtr m_document;

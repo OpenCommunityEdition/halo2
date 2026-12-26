@@ -1006,7 +1006,7 @@ real cache_file_map_progress_helper(e_scenario_type scenario_type, char const *m
 				progress = total - progress;
 				break;
 			default:
-				match_unreachable(THIS_FILE, 1157);
+				match_unreachable(THIS_FILE, 1256);
 				break;
 			}
 		}

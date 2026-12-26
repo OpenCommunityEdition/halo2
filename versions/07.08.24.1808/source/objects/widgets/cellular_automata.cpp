@@ -19,7 +19,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "\\halo2\\source\\objects\\widgets\\cellular_automata.cpp"
+#define THIS_FILE "..\\objects\\widgets\\cellular_automata.cpp"
 
 #define CELLULAR_AUTOMATA_DEFINITION_TAG 'devo'
 
@@ -381,7 +381,7 @@ long cellular_automata_new(long definition_index)
 				for (layer_index = 0; layer_index <= ca->layer_counts[dimension_index]; layer_index++)
 				{
 					texture_indices[dimension_index][layer_index] = texture_page_texture_new(page, ca->dimensions[dimension_index].width, ca->dimensions[dimension_index].height, true);
-					match_vassert(THIS_FILE, 348, texture_indices[dimension_index][layer_index]!=NONE, "texture_indices[dimension][layer_index]!=NONE");
+					match_vassert(THIS_FILE, 350, texture_indices[dimension_index][layer_index]!=NONE, "texture_indices[dimension][layer_index]!=NONE");
 				}
 			}
 
@@ -416,8 +416,8 @@ long cellular_automata_new(long definition_index)
 			success = false;
 		}
 
-		ca->cells = (cellular_automata_cell *)match_malloc(THIS_FILE, 390, ca->cell_count * sizeof(cellular_automata_cell));
-		ca->plane_buffer = (cellular_automata_cell *)match_malloc(THIS_FILE, 391, 2 * ca->cells_per_plane * sizeof(cellular_automata_cell));
+		ca->cells = (cellular_automata_cell *)match_malloc(THIS_FILE, 392, ca->cell_count * sizeof(cellular_automata_cell));
+		ca->plane_buffer = (cellular_automata_cell *)match_malloc(THIS_FILE, 393, 2 * ca->cells_per_plane * sizeof(cellular_automata_cell));
 
 		if (ca->cells && ca->plane_buffer)
 		{
@@ -448,7 +448,7 @@ long cellular_automata_new(long definition_index)
 
 void cellular_automata_delete(long cellular_automata_index)
 {
-	match_assert(THIS_FILE, 427, global_ca_initialized);
+	match_assert(THIS_FILE, 429, global_ca_initialized);
 
 	match_free(THIS_FILE, 429, global_cellular_automata->cells);
 	match_free(THIS_FILE, 430, global_cellular_automata->plane_buffer);
@@ -635,7 +635,7 @@ static cellular_automata_cell const *cellular_automata_get_neighbor(cellular_aut
 		break;
 	}
 
-	match_assert(THIS_FILE, 958, result!=cell);
+	match_assert(THIS_FILE, 960, result!=cell);
 
 	return result;
 }

@@ -416,7 +416,7 @@ void intermediate_scene::assert_valid()
 				intermediate_sphere_definition const *sphere_definition = (intermediate_sphere_definition const *)definition;
 
 				assert_valid_definition(definition_index);
-				match_assert_valid_real(THIS_FILE, 452, sphere_definition->radius);
+				match_assert_valid_real(THIS_FILE, 473, sphere_definition->radius);
 				match_assert(THIS_FILE, 474, sphere_definition->material_index==NONE || materials.is_valid_index(sphere_definition->material_index));
 				break;
 			}
@@ -426,8 +426,8 @@ void intermediate_scene::assert_valid()
 				intermediate_pill_definition const *pill_definition = (intermediate_pill_definition const *)definition;
 
 				assert_valid_definition(definition_index);
-				match_assert_valid_real(THIS_FILE, 462, pill_definition->height);
-				match_assert_valid_real(THIS_FILE, 463, pill_definition->radius);
+				match_assert_valid_real(THIS_FILE, 483, pill_definition->height);
+				match_assert_valid_real(THIS_FILE, 484, pill_definition->radius);
 				match_assert(THIS_FILE, 485, pill_definition->material_index==NONE || materials.is_valid_index(pill_definition->material_index));
 				break;
 			}
@@ -437,7 +437,7 @@ void intermediate_scene::assert_valid()
 				intermediate_box_definition const *box_definition = (intermediate_box_definition const *)definition;
 
 				assert_valid_definition(definition_index);
-				match_assert_valid_real_vector3d(THIS_FILE, 473, &box_definition->half_extents);
+				match_assert_valid_real_vector3d(THIS_FILE, 494, &box_definition->half_extents);
 				match_assert(THIS_FILE, 495, box_definition->material_index==NONE || materials.is_valid_index(box_definition->material_index));
 				break;
 			}
@@ -459,13 +459,13 @@ void intermediate_scene::assert_valid()
 					long node_index_index;
 					long texcoords_index;
 
-					match_assert_valid_real_point3d(THIS_FILE, 490, &vertex->position);
-					match_assert_valid_real_normal3d(THIS_FILE, 491, &vertex->normal);
+					match_assert_valid_real_point3d(THIS_FILE, 511, &vertex->position);
+					match_assert_valid_real_normal3d(THIS_FILE, 512, &vertex->normal);
 
 					for (node_index_index = 0; node_index_index < k_maximum_intermediate_scene_nodes_per_vertex; node_index_index++)
 					{
 						match_assert(THIS_FILE, 515, vertex->node_indices[node_index_index]==NONE || (vertex->node_indices[node_index_index]>=0 && vertex->node_indices[node_index_index]<mesh_definition->node_count));
-						match_assert_valid_real(THIS_FILE, 495, vertex->node_weights[node_index_index]);
+						match_assert_valid_real(THIS_FILE, 516, vertex->node_weights[node_index_index]);
 
 						if (maximum_node_index < vertex->node_indices[node_index_index])
 						{
@@ -475,7 +475,7 @@ void intermediate_scene::assert_valid()
 
 					for (texcoords_index = 0; texcoords_index < k_maximum_intermediate_scene_texcoords_per_vertex; texcoords_index++)
 					{
-						match_assert_valid_real_point2d(THIS_FILE, 502, &vertex->texcoords[texcoords_index]);
+						match_assert_valid_real_point2d(THIS_FILE, 523, &vertex->texcoords[texcoords_index]);
 					}
 				}
 
@@ -577,10 +577,10 @@ void intermediate_scene::assert_valid_instance(long instance_index) const
 	}
 
 	match_assert(THIS_FILE, 634, VALID_BITS(object_instance->inheritance_flags, k_intermediate_object_inheritance_flags_count));
-	match_assert_valid_real_orientation(THIS_FILE, 614, &object_instance->object_parent_relative_orientation);
-	match_assert_valid_real_orientation(THIS_FILE, 615, &object_instance->object_world_relative_orientation);
-	match_assert_valid_real_orientation(THIS_FILE, 616, &object_instance->geometry_object_relative_orientation);
-	match_assert_valid_real_orientation(THIS_FILE, 617, &object_instance->geometry_world_relative_orientation);
+	match_assert_valid_real_orientation(THIS_FILE, 635, &object_instance->object_parent_relative_orientation);
+	match_assert_valid_real_orientation(THIS_FILE, 636, &object_instance->object_world_relative_orientation);
+	match_assert_valid_real_orientation(THIS_FILE, 637, &object_instance->geometry_object_relative_orientation);
+	match_assert_valid_real_orientation(THIS_FILE, 638, &object_instance->geometry_world_relative_orientation);
 }
 
 long intermediate_scene::get_definition_count() const

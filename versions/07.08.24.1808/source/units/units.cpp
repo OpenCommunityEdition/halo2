@@ -434,17 +434,17 @@ void unit_control_verify(unit_control_data const *control_data)
 	match_assert(THIS_FILE, 2441, control_data->throttle.k>=-1.0f && control_data->throttle.k<=+1.0f);
 	match_assert(THIS_FILE, 2442, control_data->aiming_speed>=0 && control_data->aiming_speed<k_unit_aiming_speeds_count);
 	match_assert(THIS_FILE, 2443, VALID_BITS(control_data->control_flags, k_unit_control_flags_count));
-	match_assert_valid_real_normal3d(THIS_FILE, 2318, &control_data->facing_vector);
-	match_assert_valid_real_normal3d(THIS_FILE, 2319, &control_data->aiming_vector);
-	match_assert_valid_real_normal3d(THIS_FILE, 2320, &control_data->looking_vector);
-	match_assert_valid_real_point3d(THIS_FILE, 2321, &control_data->gaze_position);
+	match_assert_valid_real_normal3d(THIS_FILE, 2444, &control_data->facing_vector);
+	match_assert_valid_real_normal3d(THIS_FILE, 2445, &control_data->aiming_vector);
+	match_assert_valid_real_normal3d(THIS_FILE, 2446, &control_data->looking_vector);
+	match_assert_valid_real_point3d(THIS_FILE, 2447, &control_data->gaze_position);
 	match_assert(THIS_FILE, 2448, control_data->weapon_set.weapon_indices[_unit_weapon_set_primary]==NONE || (control_data->weapon_set.weapon_indices[_unit_weapon_set_primary]>=0 && control_data->weapon_set.weapon_indices[_unit_weapon_set_primary]<k_maximum_weapons_per_unit));
 	match_assert(THIS_FILE, 2449, control_data->weapon_set.weapon_indices[_unit_weapon_set_secondary]==NONE || (control_data->weapon_set.weapon_indices[_unit_weapon_set_secondary]>=0 && control_data->weapon_set.weapon_indices[_unit_weapon_set_secondary]<k_maximum_weapons_per_unit));
 	match_assert(THIS_FILE, 2450, control_data->weapon_set.weapon_indices[_unit_weapon_set_primary]==NONE || (control_data->weapon_set.weapon_indices[_unit_weapon_set_primary]!=control_data->weapon_set.weapon_indices[_unit_weapon_set_secondary]));
 	match_assert(THIS_FILE, 2451, control_data->grenade_index==NONE || (control_data->grenade_index>=0 && control_data->grenade_index<k_unit_grenade_types_count));
 	match_assert(THIS_FILE, 2452, control_data->zoom_level==NONE || (control_data->zoom_level>=0));
-	match_assert_valid_real(THIS_FILE, 2327, control_data->primary_trigger);
-	match_assert_valid_real(THIS_FILE, 2328, control_data->secondary_trigger);
+	match_assert_valid_real(THIS_FILE, 2453, control_data->primary_trigger);
+	match_assert_valid_real(THIS_FILE, 2454, control_data->secondary_trigger);
 	match_assert(THIS_FILE, 2455, aim_assist_targeting_valid((const s_aim_assist_targeting_result *) control_data->aim_assist_data));
 }
 #endif
@@ -1021,7 +1021,7 @@ void unit_euler_aiming_update(
 		}
 	}
 
-	match_assert_valid_real_normal3d(THIS_FILE, 3309, aiming_vector);
+	match_assert_valid_real_normal3d(THIS_FILE, 3440, aiming_vector);
 }
 
 bool unit_has_animation_to_enter_seat(long unit_index, long vehicle_index, short seat_index)
@@ -1806,7 +1806,7 @@ static void unit_running_blind(long unit_index, real_vector3d *run_vector)
 		*run_vector = *global_forward3d;
 	}
 
-	match_assert_valid_real_normal3d(THIS_FILE, 9529, run_vector);
+	match_assert_valid_real_normal3d(THIS_FILE, 9786, run_vector);
 
 	{
 		real positive_angle_allowed = 1.0f;
@@ -1872,7 +1872,7 @@ static void unit_running_blind(long unit_index, real_vector3d *run_vector)
 		rotate_vector_about_axis(run_vector, global_up3d, sine(unit->unit.run_blindly_angle), cosine(unit->unit.run_blindly_angle));
 	}
 
-	match_assert_valid_real_normal3d(THIS_FILE, 9598, run_vector);
+	match_assert_valid_real_normal3d(THIS_FILE, 9855, run_vector);
 }
 
 bool unit_is_flying_through_air(long unit_index)
@@ -2380,7 +2380,7 @@ bool unit_new(long unit_index, object_placement_data *data, bool *out_of_memory)
 			unit_speech->last_speech_finished_time = NONE;
 			unit_dialogue_setup(unit_index, data->variant_name);
 
-			match_assert_valid_real_normal3d(THIS_FILE, 422, &unit->object.forward);
+			match_assert_valid_real_normal3d(THIS_FILE, 445, &unit->object.forward);
 
 			unit->unit.desired_looking_vector = unit->unit.looking_vector = unit->object.forward;
 			unit->unit.desired_aiming_vector = unit->unit.aiming_vector = unit->object.forward;
@@ -2586,7 +2586,7 @@ static bool unit_update_control(long unit_index)
 
 				if (enable_control)
 				{
-					match_assert_valid_real_normal3d(THIS_FILE, 820, &driver_unit->unit.desired_facing_vector);
+					match_assert_valid_real_normal3d(THIS_FILE, 931, &driver_unit->unit.desired_facing_vector);
 
 					unit->unit.control_flags |= driver_unit->unit.control_flags & MASK(_unit_control_primary_weapon_primary_trigger_bit);
 					unit->unit.desired_facing_vector = driver_unit->unit.desired_facing_vector;
@@ -2631,7 +2631,7 @@ static bool unit_update_control(long unit_index)
 
 				if (enable_aiming)
 				{
-					match_assert_valid_real_normal3d(THIS_FILE, 879, &gunner_unit->unit.desired_aiming_vector);
+					match_assert_valid_real_normal3d(THIS_FILE, 990, &gunner_unit->unit.desired_aiming_vector);
 
 					unit->unit.desired_aiming_vector = gunner_unit->unit.desired_aiming_vector;
 					unit->unit.desired_looking_vector = unit->unit.desired_aiming_vector;
@@ -3568,7 +3568,7 @@ bool unit_clip_vector_to_aiming_screen_bounds(long unit_index, real_vector3d *ve
 	bool needs_clipping;
 	real_rectangle2d const *bounds;
 
-	match_assert_valid_real_normal3d(THIS_FILE, 5904, vector);
+	match_assert_valid_real_normal3d(THIS_FILE, 6078, vector);
 
 	if (use_looking_screen)
 	{
@@ -3595,7 +3595,7 @@ bool unit_clip_vector_to_aiming_screen_bounds(long unit_index, real_vector3d *ve
 			real_vector3d relative_left;
 
 			relative_forward = unit->unit.aiming_vector;
-			match_assert_valid_real_normal3d(THIS_FILE, 5935, &relative_forward);
+			match_assert_valid_real_normal3d(THIS_FILE, 6109, &relative_forward);
 
 			cross_product3d(&relative_up, &relative_forward, &relative_left);
 			cross_product3d(&relative_forward, &relative_left, &relative_up);
@@ -3606,21 +3606,21 @@ bool unit_clip_vector_to_aiming_screen_bounds(long unit_index, real_vector3d *ve
 			}
 		}
 
-		match_assert_valid_real_vector3d_axes2(THIS_FILE, 5951, &relative_forward, &relative_up);
+		match_assert_valid_real_vector3d_axes2(THIS_FILE, 6125, &relative_forward, &relative_up);
 
 		{
 			real_vector3d relative_vector;
 
 			matrix4x3_from_point_and_vectors(&matrix, global_origin3d, &relative_forward, &relative_up);
-			match_assert_valid_real_matrix4x3(THIS_FILE, 5958, &matrix);
+			match_assert_valid_real_matrix4x3(THIS_FILE, 6132, &matrix);
 
 			matrix4x3_inverse_transform_normal(&matrix, vector, &relative_vector);
-			match_assert_valid_real_vector3d(THIS_FILE, 5960, &relative_vector);
+			match_assert_valid_real_vector3d(THIS_FILE, 6134, &relative_vector);
 			euler_angles2d_from_vector3d(&relative_aiming_angles, &relative_vector);
 		}
 
-		match_assert_valid_real(THIS_FILE, 5963, relative_aiming_angles.pitch);
-		match_assert_valid_real(THIS_FILE, 5964, relative_aiming_angles.yaw);
+		match_assert_valid_real(THIS_FILE, 6137, relative_aiming_angles.pitch);
+		match_assert_valid_real(THIS_FILE, 6138, relative_aiming_angles.yaw);
 
 		if (relative_aiming_angles.yaw < bounds->x0)
 		{
@@ -3648,13 +3648,13 @@ bool unit_clip_vector_to_aiming_screen_bounds(long unit_index, real_vector3d *ve
 		{
 			real_vector3d relative_vector;
 
-			match_assert_valid_real(THIS_FILE, 5995, relative_aiming_angles.pitch);
-			match_assert_valid_real(THIS_FILE, 5996, relative_aiming_angles.yaw);
+			match_assert_valid_real(THIS_FILE, 6169, relative_aiming_angles.pitch);
+			match_assert_valid_real(THIS_FILE, 6170, relative_aiming_angles.yaw);
 
 			vector3d_from_euler_angles2d(&relative_vector, &relative_aiming_angles);
-			match_assert_valid_real_vector3d(THIS_FILE, 5999, &relative_vector);
+			match_assert_valid_real_vector3d(THIS_FILE, 6173, &relative_vector);
 			matrix4x3_transform_normal(&matrix, &relative_vector, vector);
-			match_assert_valid_real_vector3d(THIS_FILE, 6001, vector);
+			match_assert_valid_real_vector3d(THIS_FILE, 6175, vector);
 		}
 	}
 
@@ -5368,7 +5368,7 @@ static bool unit_update_aiming(long unit_index)
 
 			if (angular_velocity_limit == 0.0f && angular_acceleration_limit == 0.0f)
 			{
-				match_assert_valid_real_normal3d(THIS_FILE, 1722, &unit->unit.desired_aiming_vector);
+				match_assert_valid_real_normal3d(THIS_FILE, 1842, &unit->unit.desired_aiming_vector);
 				unit->unit.aiming_vector = unit->unit.desired_aiming_vector;
 				if (unit_should_clip_to_aiming_bounds(unit_index))
 				{
@@ -5423,7 +5423,7 @@ static bool unit_update_aiming(long unit_index)
 
 			unit->unit.aiming_change = (unsigned char)(aiming_change * 255.0f);
 			unit->unit.horizontal_aiming_change = (unsigned char)(horizontal_aiming_change * 255.0f);
-			match_assert_valid_real_normal3d(THIS_FILE, 1791, &unit->unit.aiming_vector);
+			match_assert_valid_real_normal3d(THIS_FILE, 1911, &unit->unit.aiming_vector);
 		}
 
 		{
@@ -5458,7 +5458,7 @@ static bool unit_update_aiming(long unit_index)
 				unit_verify_vectors(unit_index, "unit-update-look-3d");
 			}
 
-			match_assert_valid_real_normal3d(THIS_FILE, 1847, &unit->unit.looking_vector);
+			match_assert_valid_real_normal3d(THIS_FILE, 1967, &unit->unit.looking_vector);
 		}
 
 		if (!realcmp(last_aiming_vector.i, unit->unit.aiming_vector.i)

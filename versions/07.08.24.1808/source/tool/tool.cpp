@@ -508,7 +508,7 @@ bool use_import_definitions(import_definition *definitions, short definition_cou
 {
 	import_definitions_scope scope(definitions, definition_count);
 	bool success = true;
-	s_file_reference *files = (s_file_reference *)match_malloc(THIS_FILE, 583, k_maximum_import_files * sizeof(s_file_reference));
+	s_file_reference *files = (s_file_reference *)match_malloc(THIS_FILE, 723, k_maximum_import_files * sizeof(s_file_reference));
 
 	if (files)
 	{

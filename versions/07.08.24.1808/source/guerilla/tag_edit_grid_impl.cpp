@@ -2029,7 +2029,7 @@ public:
 				help_type = (e_tag_template_help_type)2;
 				break;
 			default:
-				match_vwarn(THIS_FILE, 2498, false, NULL);
+				match_vwarn(THIS_FILE, 2579, false, NULL);
 				break;
 			}
 

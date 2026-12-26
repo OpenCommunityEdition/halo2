@@ -1063,14 +1063,14 @@ static bool object_set_position_internal(long object_index, real_point3d const *
 		real_vector3d desired_forward = forward ? *forward : object->object.forward;
 		real_vector3d desired_up = up ? *up : object->object.up;
 
-		match_assert_valid_real_point3d(THIS_FILE, 1219, &desired_position);
-		match_assert_valid_real_vector3d_axes2(THIS_FILE, 1220, &desired_forward, &desired_up);
+		match_assert_valid_real_point3d(THIS_FILE, 1231, &desired_position);
+		match_assert_valid_real_vector3d_axes2(THIS_FILE, 1232, &desired_forward, &desired_up);
 
 		{
 			real_matrix4x3 matrix;
 
 			matrix4x3_from_point_and_vectors(&matrix, &desired_position, &desired_forward, &desired_up);
-			match_assert_valid_real_matrix4x3_named(THIS_FILE, 1230, &matrix, "object_set_position with an invalid position");
+			match_assert_valid_real_matrix4x3_named(THIS_FILE, 1242, &matrix, "object_set_position with an invalid position");
 		}
 
 		{
@@ -1086,7 +1086,7 @@ static bool object_set_position_internal(long object_index, real_point3d const *
 
 			object_compute_origin_matrix(object_index, &desired_position, &desired_forward, &desired_up, object->object.scale,
 				object->object.flags.test(_object_mirrored_bit), parent_node_matrix, parent_mirrored, &matrix);
-			match_assert_valid_real_matrix4x3_named(THIS_FILE, 1259, &matrix, "object_set_position with an invalid position");
+			match_assert_valid_real_matrix4x3_named(THIS_FILE, 1271, &matrix, "object_set_position with an invalid position");
 		}
 	}
 #endif
@@ -1457,10 +1457,10 @@ long object_new(object_placement_data *data)
 	long object_index = NONE;
 	bool out_of_memory = false;
 
-	match_assert_valid_real_point3d(THIS_FILE, 1810, &data->position);
-	match_assert_valid_real_vector3d_axes2(THIS_FILE, 1811, &data->forward, &data->up);
-	match_assert_valid_real_vector3d(THIS_FILE, 1812, &data->angular_velocity);
-	match_assert_valid_real_vector3d(THIS_FILE, 1813, &data->translational_velocity);
+	match_assert_valid_real_point3d(THIS_FILE, 1834, &data->position);
+	match_assert_valid_real_vector3d_axes2(THIS_FILE, 1835, &data->forward, &data->up);
+	match_assert_valid_real_vector3d(THIS_FILE, 1836, &data->angular_velocity);
+	match_assert_valid_real_vector3d(THIS_FILE, 1837, &data->translational_velocity);
 	match_assert(THIS_FILE, 1838, data->scale>0.0f);
 
 	if (!TEST_BIT(data->flags, _new_object_exact_placement_bit) && data->definition_index != NONE)
@@ -1484,7 +1484,7 @@ long object_new(object_placement_data *data)
 		{
 			long old_object_index = data->object_identifier.find_object_index();
 
-			match_vassert(THIS_FILE, 1840, old_object_index == NONE, g_temporary_string.print("object_new creating duplicate of 0x%x", old_object_index));
+			match_vassert(THIS_FILE, 1864, old_object_index == NONE, g_temporary_string.print("object_new creating duplicate of 0x%x", old_object_index));
 		}
 #endif
 
@@ -2459,7 +2459,7 @@ void object_align_marker_to_matrix(long object_index, object_marker const *child
 	match_assert(THIS_FILE, 3124, object);
 	match_assert(THIS_FILE, 3125, child_marker);
 	match_assert(THIS_FILE, 3126, destination_matrix);
-	match_assert_valid_real_matrix4x3(THIS_FILE, 3080, destination_matrix);
+	match_assert_valid_real_matrix4x3(THIS_FILE, 3128, destination_matrix);
 
 	matrix4x3_from_point_and_vectors(&final_matrix, &object->object.relative_position, &object->object.forward, &object->object.up);
 	matrix4x3_inverse(&final_matrix, &marker_transform_matrix);
@@ -2915,7 +2915,7 @@ void object_get_orientation(long object_index, real_vector3d *forward, real_vect
 
 	if (forward && up)
 	{
-		match_assert_valid_real_vector3d_axes2(THIS_FILE, 3660, forward, up);
+		match_assert_valid_real_vector3d_axes2(THIS_FILE, 3711, forward, up);
 	}
 }
 
@@ -3533,7 +3533,7 @@ void *object_get_and_verify_type(long object_index, unsigned long valid_type_fla
 {
 	object_datum *object = object_header_get(object_index)->datum;
 
-	match_vassert(THIS_FILE, 4437, TEST_BIT(valid_type_flags, object->object.object_identifier.get_type()),
+	match_vassert(THIS_FILE, 4499, TEST_BIT(valid_type_flags, object->object.object_identifier.get_type()),
 		csnzprintf(temporary, sizeof(temporary), "got an object type we didn't expect (expected one of 0x%08x but got #%d).", valid_type_flags, object->object.object_identifier.get_type()));
 
 	return object;
@@ -5297,13 +5297,13 @@ static void object_compute_node_matrices_non_recursive(long object_index)
 
 			if (!world_relative)
 			{
-				match_vassert(THIS_FILE, 6617, valid_real_point3d(&object->object.relative_position), csnzprintf(temporary, sizeof(temporary),
+				match_vassert(THIS_FILE, 6690, valid_real_point3d(&object->object.relative_position), csnzprintf(temporary, sizeof(temporary),
 					"%s had a bad position before compute_node_matrices (%f,%f,%f)", tag_get_name(object->definition_index),
 					object->object.relative_position.x, object->object.relative_position.y, object->object.relative_position.z));
-				match_vassert(THIS_FILE, 6618, point_in_bounds(&object->object.relative_position, k_maximum_scenario_dimension), csnzprintf(temporary, sizeof(temporary),
+				match_vassert(THIS_FILE, 6691, point_in_bounds(&object->object.relative_position, k_maximum_scenario_dimension), csnzprintf(temporary, sizeof(temporary),
 					"%s is outside scenario before compute_node_matrices (%f,%f,%f)", tag_get_name(object->definition_index),
 					object->object.relative_position.x, object->object.relative_position.y, object->object.relative_position.z));
-				match_vassert(THIS_FILE, 6619, valid_real_vector3d_axes2(&object->object.forward, &object->object.up), csnzprintf(temporary, sizeof(temporary),
+				match_vassert(THIS_FILE, 6692, valid_real_vector3d_axes2(&object->object.forward, &object->object.up), csnzprintf(temporary, sizeof(temporary),
 					"%s had a bad forward and up before compute_node_matrices (%f,%f,%f)x(%f,%f,%f)", tag_get_name(object->definition_index),
 					object->object.forward.i, object->object.forward.j, object->object.forward.k,
 					object->object.up.i, object->object.up.j, object->object.up.k));
@@ -5396,7 +5396,7 @@ static void object_compute_node_matrices_non_recursive(long object_index)
 						node_matrices[root_node_index].position.x, node_matrices[root_node_index].position.y, node_matrices[root_node_index].position.z);
 					error(_error_silent, "                scale %f", node_matrices[root_node_index].scale);
 
-					match_assert_valid_real_matrix4x3_named(THIS_FILE, 6716, &node_matrices[root_node_index], "object_compute_node_matrices root node matrix");
+					match_assert_valid_real_matrix4x3_named(THIS_FILE, 6791, &node_matrices[root_node_index], "object_compute_node_matrices root node matrix");
 				}
 #endif
 			}
@@ -5721,7 +5721,7 @@ static void object_compute_origin_matrix(long object_index, real_point3d const *
 				tag_get_name(object_get(object_get(object_index)->object.parent_object_index)->definition_index),
 				tag_get_name(object_get(object_index)->definition_index));
 
-			match_assert_valid_real_matrix4x3_named(THIS_FILE, 7144, parent_node_matrix, parentbuf);
+			match_assert_valid_real_matrix4x3_named(THIS_FILE, 7223, parent_node_matrix, parentbuf);
 		}
 #endif
 
@@ -6889,8 +6889,8 @@ static void objects_dump_initialize_for_new_map(void)
 		headers_storage_size = k_maximum_objects_per_map * sizeof(object_header_datum);
 		storage_size = k_maximum_objects_per_map * maximum_datum_size;
 
-		object_dump_globals.cached_object_headers = (object_header_datum *)match_malloc(THIS_FILE, 8454, headers_storage_size);
-		object_dump_globals.cached_object_datum_storage = (byte *)match_malloc(THIS_FILE, 8455, storage_size);
+		object_dump_globals.cached_object_headers = (object_header_datum *)match_malloc(THIS_FILE, 8556, headers_storage_size);
+		object_dump_globals.cached_object_datum_storage = (byte *)match_malloc(THIS_FILE, 8557, storage_size);
 
 		match_assert(THIS_FILE, 8457, object_dump_globals.cached_object_headers && object_dump_globals.cached_object_datum_storage);
 

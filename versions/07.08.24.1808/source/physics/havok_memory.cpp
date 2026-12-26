@@ -436,7 +436,7 @@ void *havok_aligned_malloc(int size, int alignment)
 
 		csnzprintf(error_buffer, sizeof(error_buffer), "Your system has run out of memory with a request for of %d bytes from havok", size);
 		debug_dump_out_of_memory(THIS_FILE, 453);
-		match_vassert(THIS_FILE, 455, false, error_buffer);
+		match_vassert(THIS_FILE, 458, false, error_buffer);
 		create_and_upload_bug_files(error_buffer);
 	}
 
@@ -589,7 +589,7 @@ void *c_havok_memory::allocate(int nbytes, HK_MEMORY_CLASS cl)
 	if (!memory)
 	{
 		havok_display_stats(true);
-		match_vassert(THIS_FILE, 665, false, csnzprintf(temporary, sizeof(temporary), "havok pool has fatally run out of memory with request for %d bytes", nbytes));
+		match_vassert(THIS_FILE, 675, false, csnzprintf(temporary, sizeof(temporary), "havok pool has fatally run out of memory with request for %d bytes", nbytes));
 	}
 #endif
 
@@ -699,7 +699,7 @@ void *c_havok_memory::alignedAllocate(int alignment, int nbytes, HK_MEMORY_CLASS
 	if (!memory)
 	{
 		havok_display_stats(true);
-		match_vassert(THIS_FILE, 783, false, csnzprintf(temporary, sizeof(temporary), "havok pool has fatally run out of memory with request for %d bytes", nbytes));
+		match_vassert(THIS_FILE, 793, false, csnzprintf(temporary, sizeof(temporary), "havok pool has fatally run out of memory with request for %d bytes", nbytes));
 	}
 #endif
 
@@ -794,7 +794,7 @@ void *c_havok_memory::allocateChunk(int nbytes, HK_MEMORY_CLASS cl)
 				if (!g_havok_memory_globals.overflow_pool_memory)
 				{
 					havok_display_stats(true);
-					match_vassert(THIS_FILE, 887, false, csnzprintf(temporary, sizeof(temporary), "overflow buffer is not available and runtime pool is full.  Failed reques for %d bytes", nbytes));
+					match_vassert(THIS_FILE, 897, false, csnzprintf(temporary, sizeof(temporary), "overflow buffer is not available and runtime pool is full.  Failed reques for %d bytes", nbytes));
 				}
 #endif
 
@@ -815,7 +815,7 @@ void *c_havok_memory::allocateChunk(int nbytes, HK_MEMORY_CLASS cl)
 	if (!memory)
 	{
 		havok_display_stats(true);
-		match_vassert(THIS_FILE, 906, false, csnzprintf(temporary, sizeof(temporary), "havok pool has fatally run out of memory with request for %d bytes", nbytes));
+		match_vassert(THIS_FILE, 916, false, csnzprintf(temporary, sizeof(temporary), "havok pool has fatally run out of memory with request for %d bytes", nbytes));
 	}
 #endif
 

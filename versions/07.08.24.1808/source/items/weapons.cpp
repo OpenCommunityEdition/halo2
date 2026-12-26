@@ -1439,8 +1439,8 @@ bool weapon_aim(long weapon_index, short barrel_index, real_point3d const *origi
 
 		if (barrel_definition->projectile.index != NONE)
 		{
-			match_assert_valid_real_point3d(THIS_FILE, 2581, origin);
-			match_assert_valid_real_point3d(THIS_FILE, 2582, target_point);
+			match_assert_valid_real_point3d(THIS_FILE, 2661, origin);
+			match_assert_valid_real_point3d(THIS_FILE, 2662, target_point);
 
 			projectile_aim(barrel_definition->projectile.index, origin, target_point, NULL, NULL, ballistic_arcing_fraction, NULL, lob, result_aim_vector, result_velocity, result_ticks, result_distance, result_linear);
 			success = true;
@@ -1458,7 +1458,7 @@ bool weapon_aim(long weapon_index, short barrel_index, real_point3d const *origi
 
 	if (success && result_aim_vector)
 	{
-		match_assert_valid_real_normal3d(THIS_FILE, 2617, result_aim_vector);
+		match_assert_valid_real_normal3d(THIS_FILE, 2697, result_aim_vector);
 	}
 
 	return success;
@@ -1565,7 +1565,7 @@ real weapon_get_zoom_magnification(long weapon_index, short zoom_level)
 		real maximum = weapon_definition->weapon.zoom_magnification_maximum > 0.0f ? weapon_definition->weapon.zoom_magnification_maximum : 1.0f;
 
 		magnification = power(maximum / minimum, exponent) * minimum;
-		match_assert_valid_real(THIS_FILE, 2770, magnification);
+		match_assert_valid_real(THIS_FILE, 2854, magnification);
 		match_assert(THIS_FILE, 2855, magnification>0.0f);
 	}
 
@@ -4715,7 +4715,7 @@ void weapon_owner_update(long weapon_index, c_weapon_control_flags control_flags
 		object_wake(weapon_index);
 	}
 
-	match_assert_valid_real(THIS_FILE, 2173, weapon->weapon.primary_trigger);
+	match_assert_valid_real(THIS_FILE, 2251, weapon->weapon.primary_trigger);
 }
 
 long weapon_get_rounds_inventory(long weapon_index, long magazine_index, bool this_weapon_only)

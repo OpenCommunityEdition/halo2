@@ -1675,8 +1675,8 @@ static void unit_throw_grenade_release(long unit_index, bool premature, real_poi
 					aiming_vector = unit->unit.aiming_vector;
 				}
 
-				match_assert_valid_real_point3d(THIS_FILE, 1371, &aiming_origin);
-				match_assert_valid_real_normal3d(THIS_FILE, 1372, &aiming_vector);
+				match_assert_valid_real_point3d(THIS_FILE, 1402, &aiming_origin);
+				match_assert_valid_real_normal3d(THIS_FILE, 1403, &aiming_vector);
 
 				if (unit->unit.player_index != NONE)
 				{
@@ -3241,7 +3241,7 @@ static bool unit_action_enter_seat(long unit_index, long parent_unit_index, shor
 			match_assert(THIS_FILE, 3553, unit->object.parent_object_index==parent_unit_index);
 			unit->unit.parent_seat_index = seat_index;
 			simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_parent_vehicle_bit));
-			match_vassert(THIS_FILE, 3494, distance3d(&unit->object.bounding_sphere_center, &parent_unit->object.bounding_sphere_center)<parent_unit->object.bounding_sphere_radius+5.0f, csnzprintf(temporary, sizeof(temporary), "unit %s attached to parent %s, go get butcher (bug 23356)", object_describe(unit_index), object_describe(parent_unit_index)));
+			match_vassert(THIS_FILE, 3566, distance3d(&unit->object.bounding_sphere_center, &parent_unit->object.bounding_sphere_center)<parent_unit->object.bounding_sphere_radius+5.0f, csnzprintf(temporary, sizeof(temporary), "unit %s attached to parent %s, go get butcher (bug 23356)", object_describe(unit_index), object_describe(parent_unit_index)));
 			unit_update_driver_and_gunner(parent_unit_index);
 
 			if (is_vehicle)

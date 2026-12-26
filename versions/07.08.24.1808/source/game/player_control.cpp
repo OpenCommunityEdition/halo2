@@ -485,9 +485,9 @@ static void player_control_build_action(long player_index, real world_seconds_el
 	player_control->primary_trigger = input.primary_trigger;
 	player_control->secondary_trigger = input.secondary_trigger;
 
-	match_assert_valid_real_vector2d(THIS_FILE, 1244, &player_control->throttle);
-	match_assert_valid_real_euler_angles2d(THIS_FILE, 1245, &player_control->desired_angles);
-	match_assert_valid_real(THIS_FILE, 1246, player_control->primary_trigger);
+	match_assert_valid_real_vector2d(THIS_FILE, 1601, &player_control->throttle);
+	match_assert_valid_real_euler_angles2d(THIS_FILE, 1602, &player_control->desired_angles);
+	match_assert_valid_real(THIS_FILE, 1603, player_control->primary_trigger);
 
 	if (player_control->unit_index != NONE && TEST_BIT(_object_mask_biped, object_get_type(player_control->unit_index)))
 	{
@@ -1069,14 +1069,14 @@ static void player_control_get_controller_input(long input_user_index, e_control
 	}
 
 	player_control_action_test_input(&input_state, input);
-	match_assert_valid_real(THIS_FILE, 970, input->primary_trigger);
+	match_assert_valid_real(THIS_FILE, 1309, input->primary_trigger);
 }
 
 real_euler_angles2d const *player_control_get_facing_angles(long output_user_index)
 {
 	player_control const *player_control = player_control_get(output_user_index);
 
-	match_assert_valid_real_euler_angles2d(THIS_FILE, 1349, &player_control->desired_angles);
+	match_assert_valid_real_euler_angles2d(THIS_FILE, 1708, &player_control->desired_angles);
 
 	return &player_control->desired_angles;
 }
@@ -1189,7 +1189,7 @@ void player_control_set_unit_index(long user_index, long unit_index)
 			player_control->desired_grenade_index = unit->unit.desired_grenade_index;
 			player_control->desired_zoom_level = unit->unit.desired_zoom_level;
 
-			match_assert_valid_real_euler_angles2d(THIS_FILE, 1480, &player_control->desired_angles);
+			match_assert_valid_real_euler_angles2d(THIS_FILE, 1842, &player_control->desired_angles);
 		}
 	}
 }
@@ -1272,8 +1272,8 @@ void player_control_set_facing(long input_user_index, real_vector3d const *forwa
 
 	euler_angles2d_from_vector3d(&player_control->desired_angles, forward);
 
-	match_assert_valid_real(THIS_FILE, 1581, player_control->desired_angles.pitch);
-	match_assert_valid_real(THIS_FILE, 1582, player_control->desired_angles.yaw);
+	match_assert_valid_real(THIS_FILE, 1947, player_control->desired_angles.pitch);
+	match_assert_valid_real(THIS_FILE, 1948, player_control->desired_angles.yaw);
 
 	if (player_control->desired_angles.yaw < 0.0f)
 	{
@@ -1319,7 +1319,7 @@ static void player_control_modify_desired_angles(long user_index, real delta_yaw
 	s_unit_camera_info camera_info;
 	real limit_interpolation_rate = 1.0f / 512.0f;
 
-	match_assert_valid_real_euler_angles2d(THIS_FILE, 1650, &player_control->desired_angles);
+	match_assert_valid_real_euler_angles2d(THIS_FILE, 2016, &player_control->desired_angles);
 
 	player_control_get_unit_camera_info(user_index, &camera_info);
 	player_control->desired_angles.yaw += delta_yaw;
@@ -1412,7 +1412,7 @@ static void player_control_modify_desired_angles(long user_index, real delta_yaw
 			real pitch_error = fabs(player_control->desired_angles.pitch - autolevel) * one_over_quarter_circle;
 			real velocity_per_tick = magnitude3d(&unit->object.translational_velocity) * game_tick_length();
 
-			match_assert_valid_real(THIS_FILE, 1745, player_control->desired_angles.pitch);
+			match_assert_valid_real(THIS_FILE, 2111, player_control->desired_angles.pitch);
 
 			if (autolevel != 0.0f)
 			{
@@ -1425,7 +1425,7 @@ static void player_control_modify_desired_angles(long user_index, real delta_yaw
 				interpolate_scalar(&player_control->desired_angles.pitch, autolevel, pitch_error * constants->look_autolevel_scale * velocity_per_tick);
 			}
 
-			match_assert_valid_real(THIS_FILE, 1756, player_control->desired_angles.pitch);
+			match_assert_valid_real(THIS_FILE, 2122, player_control->desired_angles.pitch);
 		}
 	}
 
@@ -1434,7 +1434,7 @@ static void player_control_modify_desired_angles(long user_index, real delta_yaw
 	player_control->desired_angles.pitch += delta_pitch;
 	player_control->desired_angles.pitch = PIN(player_control->desired_angles.pitch, player_control->pitch_minimum, player_control->pitch_maximum);
 
-	match_assert_valid_real_euler_angles2d(THIS_FILE, 1766, &player_control->desired_angles);
+	match_assert_valid_real_euler_angles2d(THIS_FILE, 2132, &player_control->desired_angles);
 }
 
 void player_control_unzoom_all(void)

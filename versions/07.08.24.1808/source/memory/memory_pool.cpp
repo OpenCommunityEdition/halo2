@@ -799,7 +799,7 @@ static s_memory_pool_block *memory_pool_block_get(s_memory_pool *pool, void **re
 
 	if (!pool->doesnt_track_references)
 	{
-		match_vassert(THIS_FILE, 982, block->reference==reference, csnzprintf(temporary, sizeof(temporary), "expected reference %08x but got %08x", block->reference, reference));
+		match_vassert(THIS_FILE, 990, block->reference==reference, csnzprintf(temporary, sizeof(temporary), "expected reference %08x but got %08x", block->reference, reference));
 	}
 
 	match_assert(THIS_FILE, 992, memory_pool_block_valid(pool, block));

@@ -1026,7 +1026,7 @@ void havok_object_new_recursive(long ultimate_parent_object_index, long object_i
 		object_datum *child_object = object_get(child_object_index);
 		if (child_object_index == ultimate_parent_object_index)
 		{
-			match_vassert(THIS_FILE, 1183, false, csnzprintf(temporary, sizeof(temporary), "object %d is in a circular loop with itself", object_describe(object_index)));
+			match_vassert(THIS_FILE, 1201, false, csnzprintf(temporary, sizeof(temporary), "object %d is in a circular loop with itself", object_describe(object_index)));
 			break;
 		}
 
@@ -1140,7 +1140,7 @@ void havok_object_delete_recursive(long ultimate_parent_object_index, long objec
 		object_datum *child_object = object_get(child_object_index);
 		if (child_object_index == ultimate_parent_object_index)
 		{
-			match_vassert(THIS_FILE, 1296, false, csnzprintf(temporary, sizeof(temporary), "object %d is in a circular loop with itself", object_describe(object_index)));
+			match_vassert(THIS_FILE, 1314, false, csnzprintf(temporary, sizeof(temporary), "object %d is in a circular loop with itself", object_describe(object_index)));
 			break;
 		}
 

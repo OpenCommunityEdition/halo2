@@ -1285,7 +1285,7 @@ static void scenario_resource_field_adjust_indexes(struct scenario *scenario, sc
 					new_indexes[element_index] = tag_block_find_element(dest_block, source_block, element_index, resource_field->match);
 					break;
 				default:
-					match_vwarn(THIS_FILE, 1861, false, NULL);
+					match_vwarn(THIS_FILE, 5908, false, NULL);
 					break;
 				}
 			}
@@ -2092,7 +2092,7 @@ bool scenario_resource_save(long scenario_index, char const *name, scenario_reso
 				}
 				default:
 				{
-					match_vwarn(THIS_FILE, 2529, false, NULL);
+					match_vwarn(THIS_FILE, 6581, false, NULL);
 					break;
 				}
 			}
@@ -2235,7 +2235,7 @@ static bool scenario_resource_load(long scenario_index, scenario_resources_defin
 					}
 					default:
 					{
-						match_vwarn(THIS_FILE, 2716, false, NULL);
+						match_vwarn(THIS_FILE, 6772, false, NULL);
 						break;
 					}
 				}

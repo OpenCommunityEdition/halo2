@@ -80,7 +80,7 @@ static __forceinline real parse_real()
 
 intermediate_animation *intermediate_animation_new_from_jma(s_file_reference *file)
 {
-	intermediate_animation *animation = match_new(THIS_FILE, 131, intermediate_animation);
+	intermediate_animation *animation = match_new(THIS_FILE, 138, intermediate_animation);
 	bool success = false;
 
 	if (animation)
@@ -880,7 +880,7 @@ bool intermediate_actor_build_uncompressed_data(unsigned long const *translation
 					rotation->w = -rotation->w;
 				}
 
-				match_vassert(THIS_FILE, 1658, valid_real_quaternion(animated_rotation_data), csnzprintf(temporary, sizeof(temporary),
+				match_vassert(THIS_FILE, 1677, valid_real_quaternion(animated_rotation_data), csnzprintf(temporary, sizeof(temporary),
 					"%s: assert_valid_real_quaternion(%f, %f, %f / %f)", "animated_rotation_data", animated_rotation_data->v.i, animated_rotation_data->v.j, animated_rotation_data->v.k, animated_rotation_data->w));
 				animated_rotation_data++;
 				match_assert(THIS_FILE, 1679, (long)animated_rotation_data-(long)animated_rotation_data_start <= animated_rotation_size);
@@ -909,7 +909,7 @@ bool intermediate_actor_build_uncompressed_data(unsigned long const *translation
 				{
 					*animated_translation_data = *translation;
 				}
-				match_assert_valid_real_point3d(THIS_FILE, 1678, animated_translation_data);
+				match_assert_valid_real_point3d(THIS_FILE, 1697, animated_translation_data);
 				animated_translation_data++;
 			}
 		}
@@ -933,7 +933,7 @@ bool intermediate_actor_build_uncompressed_data(unsigned long const *translation
 				{
 					*animated_scale_data = scale;
 				}
-				match_vassert(THIS_FILE, 1697, valid_real(*animated_scale_data), csnzprintf(temporary, sizeof(temporary),
+				match_vassert(THIS_FILE, 1716, valid_real(*animated_scale_data), csnzprintf(temporary, sizeof(temporary),
 					"%s: assert_valid_real(0x%08X %f)", "*animated_scale_data", *(long *)animated_scale_data, *animated_scale_data));
 				animated_scale_data++;
 			}

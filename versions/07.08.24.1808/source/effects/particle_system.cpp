@@ -997,8 +997,8 @@ real c_particle_system::get_scale() const
 
 void c_particle_system::add_particle(real_point3d const &position, real_vector3d const &velocity)
 {
-	match_assert_valid_real_point3d(THIS_FILE, 1279, &position);
-	match_assert_valid_real_vector3d(THIS_FILE, 1280, &velocity);
+	match_assert_valid_real_point3d(THIS_FILE, 1294, &position);
+	match_assert_valid_real_vector3d(THIS_FILE, 1295, &velocity);
 
 	if (IN_RANGE(position.x, -100000.0f, 100000.0f)
 		&& IN_RANGE(position.y, -100000.0f, 100000.0f)

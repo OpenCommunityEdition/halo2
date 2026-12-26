@@ -182,7 +182,7 @@ bool bitmaps_extract(bitmap_group *group, char const *debug_plate_name)
 	match_assert(THIS_FILE, 207, group->usage >=0 && group->usage <NUMBER_OF_BITMAP_GROUP_USAGES);
 
 	temporary_bitmap_list.count = 0;
-	temporary_bitmap_list.bitmaps = (extracted_bitmap *)match_malloc(THIS_FILE, 188, MAXIMUM_TEMPORARY_BITMAPS * sizeof(*temporary_bitmap_list.bitmaps));
+	temporary_bitmap_list.bitmaps = (extracted_bitmap *)match_malloc(THIS_FILE, 210, MAXIMUM_TEMPORARY_BITMAPS * sizeof(*temporary_bitmap_list.bitmaps));
 
 	if (!temporary_bitmap_list.bitmaps)
 	{

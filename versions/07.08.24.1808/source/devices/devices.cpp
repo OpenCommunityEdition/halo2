@@ -1244,12 +1244,12 @@ void device_animate_position(long device_index, real target_pos, real travel_tim
 static void setup_device_animation_control(s_device_animation_control *control, real target_pos, real total_time, real acceleration_time, real deceleration_time, real start_velocity, real end_velocity)
 {
 	match_assert(THIS_FILE, 1245, control);
-	match_assert_valid_real(THIS_FILE, 1232, target_pos);
-	match_assert_valid_real(THIS_FILE, 1233, total_time);
-	match_assert_valid_real(THIS_FILE, 1234, acceleration_time);
-	match_assert_valid_real(THIS_FILE, 1235, deceleration_time);
-	match_assert_valid_real(THIS_FILE, 1236, start_velocity);
-	match_assert_valid_real(THIS_FILE, 1237, end_velocity);
+	match_assert_valid_real(THIS_FILE, 1246, target_pos);
+	match_assert_valid_real(THIS_FILE, 1247, total_time);
+	match_assert_valid_real(THIS_FILE, 1248, acceleration_time);
+	match_assert_valid_real(THIS_FILE, 1249, deceleration_time);
+	match_assert_valid_real(THIS_FILE, 1250, start_velocity);
+	match_assert_valid_real(THIS_FILE, 1251, end_velocity);
 
 	total_time = MAX(total_time, 0.0f);
 	acceleration_time = MAX(acceleration_time, 0.0f);

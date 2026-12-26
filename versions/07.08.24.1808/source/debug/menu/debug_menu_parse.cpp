@@ -248,7 +248,7 @@ void debug_menu_parse(c_debug_menu *root_menu, char const *file_name)
 		size = ftell(file);
 		fseek(file, 0, SEEK_SET);
 
-		buffer = (char *)match_malloc(THIS_FILE, 909, size + 1);
+		buffer = (char *)match_malloc(THIS_FILE, 914, size + 1);
 		file_data = buffer;
 		line_count = 1;
 

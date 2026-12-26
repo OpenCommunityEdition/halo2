@@ -1502,7 +1502,7 @@ static void biped_offset_first_person_camera(long biped_index, real_point3d *cam
 	match_assert(THIS_FILE, 1988, camera_position);
 	match_assert(THIS_FILE, 1989, camera_forward);
 	match_assert(THIS_FILE, 1990, camera_up);
-	match_assert_valid_real_point3d(THIS_FILE, 1951, camera_position);
+	match_assert_valid_real_point3d(THIS_FILE, 1991, camera_position);
 	valid_real_vector3d_axes2(camera_forward, camera_up);
 
 	if (biped_definition->biped.fp_camera_interpolation_start_angle < biped_definition->biped.fp_camera_interpolation_end_angle)
@@ -1562,7 +1562,7 @@ static void biped_offset_first_person_camera(long biped_index, real_point3d *cam
 		camera_position->z += relative_adjustment.k;
 	}
 
-	match_assert_valid_real_point3d(THIS_FILE, 2046, camera_position);
+	match_assert_valid_real_point3d(THIS_FILE, 2086, camera_position);
 	valid_real_vector3d_axes2(camera_forward, camera_up);
 }
 
@@ -2285,7 +2285,7 @@ static void biped_verify_object_vectors(long biped_index, char const *descriptio
 	{
 		biped_definition *biped_definition = biped_definition_get(biped->definition_index);
 
-		match_vassert(THIS_FILE, 2924, false, csnzprintf(temporary, sizeof(temporary), "biped %s (%s%s%s): %s vector failure: (%f, %f, %f) / (%f, %f, %f)",
+		match_vassert(THIS_FILE, 2983, false, csnzprintf(temporary, sizeof(temporary), "biped %s (%s%s%s): %s vector failure: (%f, %f, %f) / (%f, %f, %f)",
 			tag_name_strip_path(tag_get_name(biped->definition_index)),
 			biped->biped.physics.get_mode() == c_character_physics_component::_mode_flying ? "flying" :
 				biped_definition->biped.physics.flags.test(s_character_physics_definition::_use_player_physics_bit) ? "player-physics" :
@@ -5237,7 +5237,7 @@ void biped_move_calculate_controlled_by_aiming(real_vector3d const *movement_vec
 				normalize3d_with_default(desired_facing_vector_ref, &facings[_biped_facing_forward]);
 			}
 
-			match_assert_valid_real_normal3d(THIS_FILE, 6378, desired_facing_vector_ref);
+			match_assert_valid_real_normal3d(THIS_FILE, 6495, desired_facing_vector_ref);
 		}
 	}
 	else
@@ -5313,7 +5313,7 @@ void biped_move_calculate_controlled_by_aiming(real_vector3d const *movement_vec
 		if (desired_facing_vector_ref)
 		{
 			*desired_facing_vector_ref = facings[best_facing_index];
-			match_assert_valid_real_normal3d(THIS_FILE, 6456, desired_facing_vector_ref);
+			match_assert_valid_real_normal3d(THIS_FILE, 6573, desired_facing_vector_ref);
 		}
 	}
 }

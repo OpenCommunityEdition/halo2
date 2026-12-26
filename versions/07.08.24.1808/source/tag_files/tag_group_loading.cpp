@@ -141,7 +141,7 @@ bool c_tag_group_loader::read_recursive_tag_block(tag_block_definition const *bl
 			{
 				long field_set_size = has_useless_padding ? field_set->element_size + field_set->useless_padding_size : field_set->element_size;
 
-				temporary_elements = match_malloc(THIS_FILE, 264, fsd.count * MAX(fsd.element_size, field_set_size));
+				temporary_elements = match_malloc(THIS_FILE, 280, fsd.count * MAX(fsd.element_size, field_set_size));
 				elements = (byte *)temporary_elements;
 			}
 
@@ -742,7 +742,7 @@ bool c_tag_group_loader::read_recursive_tag_struct(tag_struct_definition const *
 		{
 			if (field_set->element_size)
 			{
-				byte *old_struct = (byte *)match_malloc(THIS_FILE, 1084, field_set->element_size);
+				byte *old_struct = (byte *)match_malloc(THIS_FILE, 1230, field_set->element_size);
 
 				if (old_struct)
 				{

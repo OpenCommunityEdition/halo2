@@ -794,7 +794,7 @@ void c_photon_map::find_lights_near_point(real radius, real_point3d const *point
 
 void c_compressed_euler_angles2d::build_table()
 {
-	vector_table = (real_vector3d *)match_malloc(THIS_FILE, 1364, (UNSIGNED_CHAR_MAX + 1) * (UNSIGNED_CHAR_MAX + 1) * sizeof(real_vector3d));
+	vector_table = (real_vector3d *)match_malloc(THIS_FILE, 1366, (UNSIGNED_CHAR_MAX + 1) * (UNSIGNED_CHAR_MAX + 1) * sizeof(real_vector3d));
 	if (vector_table)
 	{
 		lightmap_progress_new("building table");

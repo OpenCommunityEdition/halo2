@@ -105,7 +105,7 @@ void *tag_file_index_load_from_stream(c_persist_stream *persist_stream)
 
 	if (persist_stream->get_total_size(&index_size) && index_size >= sizeof(tag_file_index_header))
 	{
-		tag_file_index_header *header = (tag_file_index_header *)match_malloc(THIS_FILE, 115, index_size);
+		tag_file_index_header *header = (tag_file_index_header *)match_malloc(THIS_FILE, 120, index_size);
 
 		if (header)
 		{
@@ -187,7 +187,7 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 
 	void *result = NULL;
 	tag_file_index_accelerator *accelerator = old_index ? tag_file_index_accelerator_new(old_index) : NULL;
-	tag_file_index_file *files = (tag_file_index_file *)match_malloc(THIS_FILE, 242, k_maximum_tag_files_per_index * sizeof(tag_file_index_file));
+	tag_file_index_file *files = (tag_file_index_file *)match_malloc(THIS_FILE, 287, k_maximum_tag_files_per_index * sizeof(tag_file_index_file));
 	long old_file_count = 0;
 	long tag_file_count = 0;
 	unsigned long name_buffer_size = 0;
@@ -311,7 +311,7 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 			qsort(files, tag_file_count, sizeof(tag_file_index_file), tag_file_index_build_qsort_proc);
 
 			unsigned long files_size = tag_file_count * sizeof(tag_file_index_entry);
-			tag_file_index_header *header = (tag_file_index_header *)match_malloc(THIS_FILE, 407, sizeof(tag_file_index_header) + files_size + name_buffer_size);
+			tag_file_index_header *header = (tag_file_index_header *)match_malloc(THIS_FILE, 482, sizeof(tag_file_index_header) + files_size + name_buffer_size);
 
 			if (header)
 			{
@@ -812,7 +812,7 @@ static unsigned long tag_file_index_accelerator_checksum_name_and_group(unsigned
 
 tag_file_index_accelerator *tag_file_index_accelerator_new(void const *tag_file_index)
 {
-	tag_file_index_accelerator *accelerator = (tag_file_index_accelerator *)match_malloc(THIS_FILE, 944, sizeof(tag_file_index_accelerator));
+	tag_file_index_accelerator *accelerator = (tag_file_index_accelerator *)match_malloc(THIS_FILE, 1038, sizeof(tag_file_index_accelerator));
 
 	if (accelerator)
 	{
@@ -824,7 +824,7 @@ tag_file_index_accelerator *tag_file_index_accelerator_new(void const *tag_file_
 
 		if (header->tag_file_count)
 		{
-			tag_file_index_accelerated_file *files = (tag_file_index_accelerated_file *)match_malloc(THIS_FILE, 963, header->tag_file_count * sizeof(tag_file_index_accelerated_file));
+			tag_file_index_accelerated_file *files = (tag_file_index_accelerated_file *)match_malloc(THIS_FILE, 1057, header->tag_file_count * sizeof(tag_file_index_accelerated_file));
 
 			if (files)
 			{

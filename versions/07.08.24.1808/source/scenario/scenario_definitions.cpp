@@ -2283,7 +2283,7 @@ static void merge_scenario(long tag_index, scenario *scenario)
 							}
 							else
 							{
-								match_vassert(THIS_FILE, 3275, false, csnzprintf(temporary, sizeof(temporary), "can't add any more items to scenario block '%s'", child_block->definition->name));
+								match_vassert(THIS_FILE, 4688, false, csnzprintf(temporary, sizeof(temporary), "can't add any more items to scenario block '%s'", child_block->definition->name));
 							}
 						}
 					}
@@ -3310,7 +3310,7 @@ static void scenario_postprocess_object_identifiers(long tag_index)
 						{
 							c_static_string<512> error_string;
 
-							match_vassert(THIS_FILE, 4336, false, error_string.print(
+							match_vassert(THIS_FILE, 5887, false, error_string.print(
 								"scenario objects %s %d and %d have the same editor object id.\n"
 								"This is most likely due to someone duplicating an object\n"
 								"in guerilla rather than in sapien. This is user error, not\n"

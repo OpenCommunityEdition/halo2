@@ -57,7 +57,7 @@ void *game_state_allocate_buffer(long cpu_size, long gpu_size)
 	else
 	{
 		error(_error_silent, "### WARNING: allocating game state failed (%d)", GetLastError());
-		result = match_malloc(THIS_FILE, 55, cpu_size + gpu_size);
+		result = match_malloc(THIS_FILE, 86, cpu_size + gpu_size);
 		pc_game_state_globals.buffer_at_fixed_address = false;
 	}
 

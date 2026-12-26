@@ -624,7 +624,7 @@ void c_tag_block_stripper::strip_fields(void)
 		}
 
 		{
-			void *expanded_block_memory = match_malloc(THIS_FILE, 351, element_size * m_source_block->count);
+			void *expanded_block_memory = match_malloc(THIS_FILE, 384, element_size * m_source_block->count);
 			byte *stripped_data_start = (byte *)m_stripped_data;
 			byte *stripped_data_output = stripped_data_start;
 			c_tag_field_scanner scanner(m_source_block->definition->current_field_set->field_ptr, expanded_block_memory);
@@ -682,7 +682,7 @@ void c_tag_block_stripper::calculate_stripped_fields(void)
 
 	if (m_source_block->count && m_stripped_element_size != m_source_block->definition->current_field_set->element_size)
 	{
-		m_stripped_data = match_malloc(THIS_FILE, 418, MAX(m_source_block->count * m_stripped_element_size, 1));
+		m_stripped_data = match_malloc(THIS_FILE, 451, MAX(m_source_block->count * m_stripped_element_size, 1));
 	}
 	else
 	{
@@ -892,7 +892,7 @@ void *tag_get(unsigned long expected_group_tag, long tag_index)
 		char group_string[8];
 		tag_group *group = tag_group_get(instance ? instance->group_tag : expected_group_tag);
 
-		match_vassert(THIS_FILE, 669, false,
+		match_vassert(THIS_FILE, 791, false,
 			csnzprintf(temporary, sizeof(temporary), "tag_get(0x%x) %s group '%s' is invalid (%s)",
 				tag_index,
 				instance ? instance->name : "NULL instance",
@@ -907,7 +907,7 @@ void *tag_get(unsigned long expected_group_tag, long tag_index)
 		char group_tag_string[8];
 		char group_string[8];
 
-		match_vassert(THIS_FILE, 683, false,
+		match_vassert(THIS_FILE, 805, false,
 			csnzprintf(temporary, sizeof(temporary), "tag_get(0x%x) expected group '%s' but got group '%s'",
 				tag_index,
 				expected_group ? expected_group->name : tag_to_string(expected_group_tag, group_tag_string),
@@ -1661,7 +1661,7 @@ bool tag_data_load(void *block_element, tag_data *data, bool fail_silently, void
 	{
 		if (!address)
 		{
-			address = match_malloc(THIS_FILE, 1676, data->size);
+			address = match_malloc(THIS_FILE, 1817, data->size);
 		}
 
 		if (address && tag_file_read(data->stream_position, data->size, fail_silently, address))
@@ -1825,7 +1825,7 @@ static void tag_block_delete_element_range_internal(tag_block *block, long first
 	match_assert(THIS_FILE, 2031, block->count>=0);
 	match_assert(THIS_FILE, 2032, first_index>=0 && first_index<block->count);
 	match_assert(THIS_FILE, 2033, count>=0 && first_index+count<=block->count);
-	match_vassert(THIS_FILE, 1884, block->definition->current_field_set->field_ptr,
+	match_vassert(THIS_FILE, 2040, block->definition->current_field_set->field_ptr,
 		csnzprintf(temporary, sizeof(temporary), "'%s' block has NULL fields", block->definition->name));
 
 	if (block->definition->delete_block && call_delete_procedure)
@@ -1931,7 +1931,7 @@ bool tag_block_resize(tag_block *block, long element_count)
 
 bool tag_block_swap_elements(tag_block *block, long index0, long index1)
 {
-	void *temporary_element = match_malloc(THIS_FILE, 2024, block->definition->current_field_set->element_size);
+	void *temporary_element = match_malloc(THIS_FILE, 2180, block->definition->current_field_set->element_size);
 	bool success = false;
 
 	match_assert(THIS_FILE, 2183, block && block->definition);
@@ -1953,7 +1953,7 @@ bool tag_block_swap_elements(tag_block *block, long index0, long index1)
 
 long tag_block_insert_element(tag_block *block, long index)
 {
-	void *temporary_element = match_malloc(THIS_FILE, 2050, block->definition->current_field_set->element_size);
+	void *temporary_element = match_malloc(THIS_FILE, 2206, block->definition->current_field_set->element_size);
 	long new_index = NONE;
 
 	match_assert(THIS_FILE, 2209, block && block->definition);
@@ -3484,7 +3484,7 @@ static void build_byte_swap_codes_for_block_definition(tag_block_definition *blo
 						shrinks_in_cache_file = true;
 						break;
 					case _field_block:
-						match_vassert(THIS_FILE, 4096, fields[field_index].definition,
+						match_vassert(THIS_FILE, 4410, fields[field_index].definition,
 							csnzprintf(temporary, sizeof(temporary), "definition '%s' of block field '%s' is NULL", fields[field_index].name, block_definition->name));
 						match_assert(THIS_FILE, 4411, fields[field_index].definition != block_definition);
 						build_byte_swap_codes_for_block_definition((tag_block_definition *)fields[field_index].definition);
@@ -3496,7 +3496,7 @@ static void build_byte_swap_codes_for_block_definition(tag_block_definition *blo
 					{
 						tag_block_definition *struct_block_definition;
 
-						match_vassert(THIS_FILE, 4109, fields[field_index].definition,
+						match_vassert(THIS_FILE, 4423, fields[field_index].definition,
 							csnzprintf(temporary, sizeof(temporary), "definition '%s' of struct field '%s' is NULL", fields[field_index].name, block_definition->name));
 						struct_block_definition = ((tag_struct_definition const *)fields[field_index].definition)->struct_block_definition;
 						match_assert(THIS_FILE, 4427, struct_block_definition != block_definition);
@@ -3546,7 +3546,7 @@ static void build_byte_swap_codes_for_block_definition(tag_block_definition *blo
 
 			field_set->useless_padding_size = useless_padding_size;
 
-			allocated_codes = (byte_swap_code *)match_malloc(THIS_FILE, 4149, code_index * sizeof(byte_swap_code));
+			allocated_codes = (byte_swap_code *)match_malloc(THIS_FILE, 4463, code_index * sizeof(byte_swap_code));
 			if (allocated_codes)
 			{
 				csmemcpy(allocated_codes, temporary_codes, code_index * sizeof(byte_swap_code));
@@ -3702,7 +3702,7 @@ static void build_group_parents(void)
 					}
 				} while (parent_group);
 
-				combined_fields = (byte *)match_malloc(THIS_FILE, 4344, (total_field_count + 1) * sizeof(tag_field));
+				combined_fields = (byte *)match_malloc(THIS_FILE, 4658, (total_field_count + 1) * sizeof(tag_field));
 				if (combined_fields)
 				{
 					byte *next_combined_field = combined_fields;
@@ -4323,14 +4323,14 @@ void *tag_block_get_element_with_size(tag_block const *block, long index, long e
 			char const *group_name = result ? tag_group_get(result->group_tag)->name : "";
 			char const *tag_name = result ? result->name : "<unknown>";
 
-			match_vassert(THIS_FILE, 4956, false,
+			match_vassert(THIS_FILE, 5318, false,
 				csnzprintf(temporary, sizeof(temporary), "#%d is not a valid %s index in [#0, #%d) in tag '%s.%s'",
 					index, block->definition ? tag_block_get_name(block) : "<unknown>", block->count, tag_name, group_name));
 		}
 		else
 #endif
 		{
-			match_vassert(THIS_FILE, 4965, false,
+			match_vassert(THIS_FILE, 5331, false,
 				csnzprintf(temporary, sizeof(temporary), "#%d is not a valid %s index in [#0, #%d)",
 					index, tag_block_get_name(block), block->count));
 		}
@@ -4369,14 +4369,14 @@ void *tag_block_get_range_with_size(tag_block const *block, long index, long cou
 			char const *group_name = instance ? tag_group_get(instance->group_tag)->name : "";
 			char const *tag_name = instance ? instance->name : "<unknown>";
 
-			match_vassert(THIS_FILE, 5005, false,
+			match_vassert(THIS_FILE, 5379, false,
 				csnzprintf(temporary, sizeof(temporary), "[#%d, #%d) is not a valid %s index in [#0, #%d) in tag '%s.%s'",
 					index, index + count, block->definition ? tag_block_get_name(block) : "<unknown>", block->count, tag_name, group_name));
 		}
 		else
 #endif
 		{
-			match_vassert(THIS_FILE, 5015, false,
+			match_vassert(THIS_FILE, 5389, false,
 				csnzprintf(temporary, sizeof(temporary), "[#%d, #%d) is not a valid %s range in [#0, #%d)",
 					index, index + count, tag_block_get_name(block), block->count));
 		}
@@ -4401,7 +4401,7 @@ void *tag_block_get_element_within_range_with_size(tag_block const *block, long 
 	}
 #endif
 
-	match_vassert(THIS_FILE, 5054, offset_index >= 0 && offset_index < count,
+	match_vassert(THIS_FILE, 5428, offset_index >= 0 && offset_index < count,
 		csnzprintf(temporary, sizeof(temporary), "#%d is not a valid index in range [#0, #%d) embedded at #%d in [#0, #%d) block '%s'",
 			offset_index, count, base_index, block->count, block_definition_name));
 
@@ -4435,9 +4435,9 @@ void string_id_get_pointers(char ***strings, long *count)
 
 static void string_id_initialize(void)
 {
-	string_id_globals.ascii_strings = (char **)match_malloc(THIS_FILE, 5113, k_maximum_string_ids * sizeof(char *));
+	string_id_globals.ascii_strings = (char **)match_malloc(THIS_FILE, 5487, k_maximum_string_ids * sizeof(char *));
 	match_assert(THIS_FILE, 5114, string_id_globals.ascii_strings != NULL);
-	string_id_globals.ascii_storage = (char *)match_malloc(THIS_FILE, 5116, k_maximum_string_id_storage);
+	string_id_globals.ascii_storage = (char *)match_malloc(THIS_FILE, 5488, k_maximum_string_id_storage);
 	match_assert(THIS_FILE, 5117, string_id_globals.ascii_storage != NULL);
 	string_id_globals.hash_table.create("string id globals", 2 * k_maximum_string_ids, k_maximum_string_ids,
 		string_hash_table_hash_function, string_hash_table_compare_function, THIS_FILE, 5126, g_normal_allocation);

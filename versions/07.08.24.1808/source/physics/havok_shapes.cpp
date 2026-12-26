@@ -1259,8 +1259,8 @@ void c_environment_surface_shape::verify_child_shapes()
 
 		for (long dimension = 0; dimension < 3; dimension++)
 		{
-			match_assert_valid_real(THIS_FILE, 1413, rectangle.m[dimension][0]);
-			match_assert_valid_real(THIS_FILE, 1414, rectangle.m[dimension][1]);
+			match_assert_valid_real(THIS_FILE, 1428, rectangle.m[dimension][0]);
+			match_assert_valid_real(THIS_FILE, 1429, rectangle.m[dimension][1]);
 			match_assert(THIS_FILE, 1430, rectangle.m[dimension][1]>=rectangle.m[dimension][0]);
 
 			dimension_sum += rectangle.m[dimension][1] - rectangle.m[dimension][0];
@@ -1288,7 +1288,7 @@ void c_environment_surface_shape::verify_child_shapes()
 		{
 			real radius = calculate_havok_shape_bounding_sphere_radius(shape);
 
-			match_assert_valid_real(THIS_FILE, 1446, radius);
+			match_assert_valid_real(THIS_FILE, 1461, radius);
 			match_assert(THIS_FILE, 1462, radius>=_valid_real_epsilon);
 		}
 		break;

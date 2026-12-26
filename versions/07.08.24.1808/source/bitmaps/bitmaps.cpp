@@ -223,7 +223,7 @@ bitmap_data *bitmap_2d_new(short width, short height, short mipmap_count_excludi
 	match_assert(THIS_FILE, 213, bitmap_format_type_valid_width (format, _bitmap_type_2d, width));
 	match_assert(THIS_FILE, 214, bitmap_format_type_valid_height(format, _bitmap_type_2d, height));
 
-	bitmap_data *bitmap = (bitmap_data *)match_malloc(THIS_FILE, 216, sizeof(bitmap_data));
+	bitmap_data *bitmap = (bitmap_data *)match_malloc(THIS_FILE, 229, sizeof(bitmap_data));
 
 	if (bitmap)
 	{
@@ -256,7 +256,7 @@ bitmap_data *bitmap_2d_new(short width, short height, short mipmap_count_excludi
 
 		if (!TEST_BIT(flags, _bitmap_preallocated_bit))
 		{
-			bitmap->base_address = match_malloc(THIS_FILE, 249, bitmap_get_pixel_data_size(bitmap));
+			bitmap->base_address = match_malloc(THIS_FILE, 268, bitmap_get_pixel_data_size(bitmap));
 		}
 
 		if (bitmap->base_address || TEST_BIT(flags, _bitmap_preallocated_bit))
@@ -282,7 +282,7 @@ bitmap_data *bitmap_3d_new(short width, short height, short depth, short mipmap_
 	match_assert(THIS_FILE, 309, bitmap_format_type_valid_height(format, _bitmap_type_3d, height));
 	match_assert(THIS_FILE, 310, bitmap_format_type_valid_depth (format, _bitmap_type_3d, depth));
 
-	bitmap_data *bitmap = (bitmap_data *)match_malloc(THIS_FILE, 283, sizeof(bitmap_data));
+	bitmap_data *bitmap = (bitmap_data *)match_malloc(THIS_FILE, 312, sizeof(bitmap_data));
 
 	if (bitmap)
 	{
@@ -311,7 +311,7 @@ bitmap_data *bitmap_3d_new(short width, short height, short depth, short mipmap_
 			SET_BIT(bitmap->flags, _bitmap_palettized_bit, true);
 		}
 
-		bitmap->base_address = match_malloc(THIS_FILE, 312, bitmap_get_pixel_data_size(bitmap));
+		bitmap->base_address = match_malloc(THIS_FILE, 341, bitmap_get_pixel_data_size(bitmap));
 
 		if (bitmap->base_address)
 		{
@@ -335,7 +335,7 @@ bitmap_data *bitmap_cube_map_new(short width, short mipmap_count_excluding_highe
 	match_assert(THIS_FILE, 376, bitmap_format_type_valid_width(format, _bitmap_type_cube_map, width));
 	match_assert(THIS_FILE, 377, (width&(width-1))==0);
 
-	bitmap_data *bitmap = (bitmap_data *)match_malloc(THIS_FILE, 342, sizeof(bitmap_data));
+	bitmap_data *bitmap = (bitmap_data *)match_malloc(THIS_FILE, 379, sizeof(bitmap_data));
 
 	if (bitmap)
 	{
@@ -362,7 +362,7 @@ bitmap_data *bitmap_cube_map_new(short width, short mipmap_count_excluding_highe
 			SET_BIT(bitmap->flags, _bitmap_palettized_bit, true);
 		}
 
-		bitmap->base_address = match_malloc(THIS_FILE, 372, bitmap_get_pixel_data_size(bitmap));
+		bitmap->base_address = match_malloc(THIS_FILE, 409, bitmap_get_pixel_data_size(bitmap));
 
 		if (bitmap->base_address)
 		{
@@ -653,7 +653,7 @@ unsigned long bitmap_2d_get_pixel(bitmap_data const *bitmap, real_point2d const 
 	match_assert(THIS_FILE, 807, !TEST_BIT(bitmap->flags, _bitmap_linear_bit));
 	match_assert(THIS_FILE, 889, point);
 	match_assert(THIS_FILE, 890, lod>=0.0f && lod<=1.0f);
-	match_assert_valid_real_point2d(THIS_FILE, 810, point);
+	match_assert_valid_real_point2d(THIS_FILE, 891, point);
 
 	if (bitmap->base_address)
 	{
@@ -728,10 +728,10 @@ static unsigned long bitmap_get_pixel_internal(void const *base_address, long pi
 		{
 			if (!warned)
 			{
-				match_vwarn(THIS_FILE, 738, block_address >= base_address,
+				match_vwarn(THIS_FILE, 819, block_address >= base_address,
 					csnzprintf(temporary, sizeof(temporary), "bitmap_get_pixel_internal tried to access compressed block @ -%d bytes from address start (w=%d, h=%d, x=%d, y=%d)",
 						(byte const *)base_address - block_address, mipmap_width, mipmap_height, original_x, original_y));
-				match_vwarn(THIS_FILE, 745, block_address < (byte const *)base_address + pixels_size,
+				match_vwarn(THIS_FILE, 826, block_address < (byte const *)base_address + pixels_size,
 					csnzprintf(temporary, sizeof(temporary), "bitmap_get_pixel_internal tried to access compressed block @ -%d bytes from address end (w=%d, h=%d, x=%d, y=%d)",
 						block_address - (byte const *)base_address - pixels_size, mipmap_width, mipmap_height, original_x, original_y));
 				warned = true;

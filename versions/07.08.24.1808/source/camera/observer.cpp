@@ -338,7 +338,7 @@ static void observer_apply_camera_effect(long user_index)
 			}
 		}
 
-		match_assert_valid_real_vector3d_axes2(THIS_FILE, 286, &forward, &up);
+		match_assert_valid_real_vector3d_axes2(THIS_FILE, 289, &forward, &up);
 
 		if (!TEST_BIT(observer->last_command.flags, _observer_command_ignore_obstructions_bit))
 		{
@@ -594,7 +594,7 @@ static void observer_update_command(long user_index)
 
 				if (TEST_BIT(observer->pending_command->flags, _observer_command_relative_bit))
 				{
-					match_assert_valid_real_matrix4x3(THIS_FILE, 737, &observer->pending_command->focus_space);
+					match_assert_valid_real_matrix4x3(THIS_FILE, 742, &observer->pending_command->focus_space);
 					matrix4x3_inverse(&observer->pending_command->focus_space, &old_to_new_transform);
 				}
 				else
@@ -604,11 +604,11 @@ static void observer_update_command(long user_index)
 
 				if (observer->is_relative)
 				{
-					match_assert_valid_real_matrix4x3(THIS_FILE, 747, &observer->focus_space);
+					match_assert_valid_real_matrix4x3(THIS_FILE, 752, &observer->focus_space);
 					matrix4x3_multiply(&old_to_new_transform, &observer->focus_space, &old_to_new_transform);
 				}
 
-				match_assert_valid_real_matrix4x3(THIS_FILE, 751, &old_to_new_transform);
+				match_assert_valid_real_matrix4x3(THIS_FILE, 756, &old_to_new_transform);
 
 				matrix4x3_transform_point(&old_to_new_transform, &observer->focus_position, &observer->focus_position);
 				matrix4x3_transform_vector(&old_to_new_transform, &observer->forward, &observer->forward);
@@ -864,7 +864,7 @@ static void observer_update_positions(long user_index)
 
 	for (parameter_index = 0; parameter_index < k_observer_real_velocities_count; parameter_index++)
 	{
-		match_assert_valid_real(THIS_FILE, 1150, observer->velocities.n[parameter_index]);
+		match_assert_valid_real(THIS_FILE, 1155, observer->velocities.n[parameter_index]);
 	}
 
 	for (parameter_index = 0; parameter_index < k_observer_parameters_count; parameter_index++)
@@ -981,8 +981,8 @@ static void observer_rotational_displacement(real_vector3d const *forward0, real
 	real_matrix4x3 orientation_matrix0;
 	real_matrix4x3 orientation_matrix1;
 
-	match_assert_valid_real_vector3d_axes2(THIS_FILE, 1290, forward0, up0);
-	match_assert_valid_real_vector3d_axes2(THIS_FILE, 1291, forward1, up1);
+	match_assert_valid_real_vector3d_axes2(THIS_FILE, 1295, forward0, up0);
+	match_assert_valid_real_vector3d_axes2(THIS_FILE, 1296, forward1, up1);
 
 	matrix4x3_rotation_from_vectors(&orientation_matrix0, forward0, up0);
 	matrix4x3_rotation_from_vectors(&orientation_matrix1, forward1, up1);
@@ -1046,7 +1046,7 @@ static void observer_postcheck(long user_index)
 	focus_position.y = observer->focus_offset.i * camera_horizontal.j - observer->focus_offset.j * camera_horizontal.i + focus_position.y;
 	focus_position.z = focus_position.z + observer->focus_offset.k;
 
-	match_assert_valid_real_vector3d_axes2(THIS_FILE, 1403, &observer->forward, &observer->up);
+	match_assert_valid_real_vector3d_axes2(THIS_FILE, 1408, &observer->forward, &observer->up);
 	match_assert(THIS_FILE, 1409, valid_field_of_view(observer->horizontal_field_of_view));
 
 	observer->result.velocity.i = -observer->velocities.focus_position.i;
@@ -1067,7 +1067,7 @@ static void observer_postcheck(long user_index)
 		matrix4x3_transform_vector(&observer->focus_space, &observer->result.forward, &observer->result.forward);
 		matrix4x3_transform_vector(&observer->focus_space, &observer->result.up, &observer->result.up);
 
-		match_assert_valid_real_vector3d_axes2(THIS_FILE, 1427, &observer->result.forward, &observer->result.up);
+		match_assert_valid_real_vector3d_axes2(THIS_FILE, 1432, &observer->result.forward, &observer->result.up);
 
 		add_vectors3d(&observer->result.velocity, &observer->last_command.focus_velocity, &observer->result.velocity);
 	}
@@ -1468,7 +1468,7 @@ void observer_assert_command_valid(s_observer_command *command)
 {
 	if (!observer_valid_camera_command(command))
 	{
-		match_vassert(THIS_FILE, 1906, false, csnzprintf(temporary, sizeof(temporary),
+		match_vassert(THIS_FILE, 1911, false, csnzprintf(temporary, sizeof(temporary),
 			"Invalid camera command.\nF: (%f, %f, %f) U: (%f, %f, %f)\nP: (%f, %f, %f) O: (%f, %f, %f)\nD: %f V: (%f, %f, %f), FOV: %f, T: %f, FL: %ld",
 			command->forward.i, command->forward.j, command->forward.k,
 			command->up.i, command->up.j, command->up.k,

@@ -312,7 +312,7 @@ long const c_recent_actions::k_recent_action_count;
 
 void player_training_profile_data_set_completion_count_all(s_player_training_profile_data *data, bool completed)
 {
-	match_assert(THIS_FILE, 299, data);
+	match_assert(THIS_FILE, 318, data);
 
 	csmemset(data, completed ? 0xff : 0, sizeof(s_player_training_profile_data));
 }

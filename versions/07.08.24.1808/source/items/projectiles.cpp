@@ -424,7 +424,7 @@ bool projectile_update(long projectile_index)
 		add_vectors3d(&projectile->object.translational_velocity, &linear_local_space_velocity, &projectile->object.translational_velocity);
 	}
 
-	match_assert_valid_real_vector3d_axes2(THIS_FILE, 541, &projectile->object.forward, &projectile->object.up);
+	match_assert_valid_real_vector3d_axes2(THIS_FILE, 552, &projectile->object.forward, &projectile->object.up);
 
 	return true;
 }
@@ -522,7 +522,7 @@ static void projectile_translate(long projectile_index, real_vector3d *unswept_v
 		real average_speed = speed;
 		real_vector3d average_velocity = projectile->object.translational_velocity;
 
-		match_assert_valid_real_vector3d(THIS_FILE, 637, &projectile->object.translational_velocity);
+		match_assert_valid_real_vector3d(THIS_FILE, 650, &projectile->object.translational_velocity);
 
 		profile_enter(projectile_update_ba);
 
@@ -662,7 +662,7 @@ static void projectile_translate(long projectile_index, real_vector3d *unswept_v
 
 		profile_exit(projectile_update_bd);
 
-		match_assert_valid_real_point3d(THIS_FILE, 790, &new_position);
+		match_assert_valid_real_point3d(THIS_FILE, 803, &new_position);
 
 		collision_log_begin_user(THIS_FILE, 792, _collision_user_projectiles);
 		profile_enter(projectile_update_be);
@@ -810,7 +810,7 @@ static void projectile_translate(long projectile_index, real_vector3d *unswept_v
 
 	profile_exit(projectile_action_update);
 
-	match_assert_valid_real_vector3d_axes2(THIS_FILE, 978, &projectile->object.forward, &projectile->object.up);
+	match_assert_valid_real_vector3d_axes2(THIS_FILE, 1000, &projectile->object.forward, &projectile->object.up);
 
 	profile_exit(projectile_update_c);
 	profile_exit(projectile_update_section);
@@ -979,7 +979,7 @@ bool projectile_aim_ballistic(
 		}
 
 		match_assert(THIS_FILE, 1204, result_aim_vector);
-		match_assert_valid_real_normal3d(THIS_FILE, 1181, &aim_vector);
+		match_assert_valid_real_normal3d(THIS_FILE, 1205, &aim_vector);
 		*result_aim_vector = aim_vector;
 
 		if (result_distance)
@@ -1053,7 +1053,7 @@ bool projectile_aim_linear(
 	}
 
 	match_assert(THIS_FILE, 1270, result_aim_vector);
-	match_assert_valid_real_normal3d(THIS_FILE, 1247, &aim_vector);
+	match_assert_valid_real_normal3d(THIS_FILE, 1271, &aim_vector);
 	*result_aim_vector = aim_vector;
 
 	if (result_distance)
@@ -1144,7 +1144,7 @@ bool projectile_aim(
 
 	if (result_aim_vector)
 	{
-		match_assert_valid_real_normal3d(THIS_FILE, 1311, result_aim_vector);
+		match_assert_valid_real_normal3d(THIS_FILE, 1337, result_aim_vector);
 	}
 
 	return aiming_successful;
@@ -1169,11 +1169,11 @@ void projectile_accelerate(long projectile_index, real_vector3d const *accelerat
 {
 	projectile_datum *projectile = projectile_get(projectile_index);
 
-	match_assert_valid_real_vector3d(THIS_FILE, 1339, acceleration);
+	match_assert_valid_real_vector3d(THIS_FILE, 1365, acceleration);
 
 	if (projectile->object.parent_object_index == NONE)
 	{
-		match_assert_valid_real_vector3d(THIS_FILE, 1343, &projectile->object.translational_velocity);
+		match_assert_valid_real_vector3d(THIS_FILE, 1369, &projectile->object.translational_velocity);
 		add_vectors3d(
 			&projectile->object.translational_velocity,
 			acceleration,
@@ -1195,7 +1195,7 @@ void projectile_accelerate(long projectile_index, real_vector3d const *accelerat
 
 		projectile_adjust_for_angular_velocity_change(projectile_index);
 		object_set_at_rest(projectile_index, false);
-		match_assert_valid_real_vector3d(THIS_FILE, 1361, &projectile->object.translational_velocity);
+		match_assert_valid_real_vector3d(THIS_FILE, 1387, &projectile->object.translational_velocity);
 	}
 }
 

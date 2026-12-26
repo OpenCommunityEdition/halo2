@@ -479,7 +479,7 @@ static void hs_object_orient(long object_index, short flag_index, bool set_posit
 		real_vector3d up_vector;
 		real_vector3d relative_forward;
 
-		match_assert_valid_real_point3d(THIS_FILE, 523, &flag->position);
+		match_assert_valid_real_point3d(THIS_FILE, 528, &flag->position);
 
 		if (set_position)
 		{

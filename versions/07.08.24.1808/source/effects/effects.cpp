@@ -509,8 +509,8 @@ long effect_new_from_creation_data(s_effect_creation_data *creation_data)
 				}
 				else
 				{
-					match_vassert(THIS_FILE, 615, creation_data->scale_a >= 0.0f && creation_data->scale_a <= 1.0f, csnzprintf(temporary, sizeof(temporary), "scale_a %f not in [0,1]", creation_data->scale_a));
-					match_vassert(THIS_FILE, 616, creation_data->scale_b >= 0.0f && creation_data->scale_b <= 1.0f, csnzprintf(temporary, sizeof(temporary), "scale_b %f not in [0,1]", creation_data->scale_b));
+					match_vassert(THIS_FILE, 633, creation_data->scale_a >= 0.0f && creation_data->scale_a <= 1.0f, csnzprintf(temporary, sizeof(temporary), "scale_a %f not in [0,1]", creation_data->scale_a));
+					match_vassert(THIS_FILE, 634, creation_data->scale_b >= 0.0f && creation_data->scale_b <= 1.0f, csnzprintf(temporary, sizeof(temporary), "scale_b %f not in [0,1]", creation_data->scale_b));
 
 					impulse_effect_initialize(effect, creation_data->scale_a, creation_data->scale_b, creation_data->color, creation_data->impulse_field);
 				}
@@ -624,7 +624,7 @@ static void verify_creation_data(s_effect_creation_data const *creation_data)
 		}
 	}
 
-	match_assert_valid_real_vector3d(THIS_FILE, 537, &creation_data->translational_velocity);
+	match_assert_valid_real_vector3d(THIS_FILE, 551, &creation_data->translational_velocity);
 	match_assert(THIS_FILE, 552, string_id_get_string_const(creation_data->scale_a_function_reference) != NULL);
 	match_assert(THIS_FILE, 553, string_id_get_string_const(creation_data->scale_b_function_reference) != NULL);
 }
@@ -700,8 +700,8 @@ void build_gravity_effect_vectors(real_point3d const *point, s_effect_vector *co
 
 void build_common_effect_vectors(real_point3d const *point, real_vector3d const *forward, real_vector3d const *normal, s_effect_vector *effect_vectors)
 {
-	match_assert_valid_real_normal3d(THIS_FILE, 793, forward);
-	match_assert_valid_real_normal3d(THIS_FILE, 794, normal);
+	match_assert_valid_real_normal3d(THIS_FILE, 813, forward);
+	match_assert_valid_real_normal3d(THIS_FILE, 814, normal);
 
 	string_id effect_vector_names[k_common_effect_vector_count] =
 	{
@@ -730,7 +730,7 @@ void build_common_effect_vectors(real_point3d const *point, real_vector3d const 
 
 	for (long effect_vector_index = 0; effect_vector_index < k_common_effect_vector_count; effect_vector_index++)
 	{
-		match_assert_valid_real_normal3d(THIS_FILE, 830, &effect_vectors[effect_vector_index].forward);
+		match_assert_valid_real_normal3d(THIS_FILE, 850, &effect_vectors[effect_vector_index].forward);
 	}
 }
 
@@ -1488,7 +1488,7 @@ static void impulse_effect_initialize(effect_datum *effect, real scale_a, real s
 	effect->scale_b = scale_b;
 	actual_color = color ? color : global_real_rgb_white;
 	effect->color = *actual_color;
-	match_assert_valid_real_rgb_color(THIS_FILE, 1952, &effect->color);
+	match_assert_valid_real_rgb_color(THIS_FILE, 1982, &effect->color);
 	if (impulse_field)
 	{
 		effect->impulse_field = *impulse_field;
@@ -1708,7 +1708,7 @@ static void effect_marker_list_get_marker(object_marker *result, effect_marker_l
 	real_vector3d up;
 
 	match_assert(THIS_FILE, 2241, effect_marker_index>=0 && effect_marker_index<marker_list->count);
-	match_assert_valid_real_normal3d(THIS_FILE, 2207, &marker_list->effect_vectors[effect_marker_index].forward);
+	match_assert_valid_real_normal3d(THIS_FILE, 2242, &marker_list->effect_vectors[effect_marker_index].forward);
 
 	result->node_index = marker_list->node_index;
 	if (marker_list->node_matrix)
@@ -1722,7 +1722,7 @@ static void effect_marker_list_get_marker(object_marker *result, effect_marker_l
 		forward = marker_list->effect_vectors[effect_marker_index].forward;
 	}
 
-	match_assert_valid_real_normal3d(THIS_FILE, 2222, &forward);
+	match_assert_valid_real_normal3d(THIS_FILE, 2257, &forward);
 	perpendicular3d(&forward, &up);
 	normalize3d(&up);
 	matrix4x3_from_point_and_vectors(&result->node_matrix, &point, &forward, &up);

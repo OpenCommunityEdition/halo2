@@ -372,9 +372,9 @@ void c_particle_emitter::spawn_particle(c_particle_state_list *particle_states, 
 			particle_states->update_states(c_particle_state::k_particle_states);
 			emitter_def->initialize_particle(particle_states, particle, parent_system);
 
-			match_assert_valid_real(THIS_FILE, 448, scale);
-			match_assert_valid_real_point3d(THIS_FILE, 449, &particle->m_position);
-			match_assert_valid_real_vector3d(THIS_FILE, 450, &particle->m_velocity);
+			match_assert_valid_real(THIS_FILE, 450, scale);
+			match_assert_valid_real_point3d(THIS_FILE, 451, &particle->m_position);
+			match_assert_valid_real_vector3d(THIS_FILE, 452, &particle->m_velocity);
 
 			particle->m_position.x *= scale;
 			particle->m_position.y *= scale;

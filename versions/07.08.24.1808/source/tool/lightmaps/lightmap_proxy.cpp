@@ -2917,7 +2917,7 @@ c_photon_map *c_cluster_proxy::get_photon_map(long photon_map_index)
 	}
 	if (!m_photon_maps[photon_map_index])
 	{
-		m_photon_maps[photon_map_index] = match_new(THIS_FILE, 3691, c_photon_map)(k_expected_photon_count);
+		m_photon_maps[photon_map_index] = match_new(THIS_FILE, 3712, c_photon_map)(k_expected_photon_count);
 	}
 
 	return m_photon_maps[photon_map_index];

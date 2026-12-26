@@ -1603,7 +1603,7 @@ static real interpolate_noise(real const *samples, real x, real y)
 
 static real *add_noise(long size_x, long size_y, long frequency_x, long frequency_y, real exponent, real scale, real *noise)
 {
-	real *frequency_noise = (real *)match_malloc(THIS_FILE, 2211, frequency_x * frequency_y * sizeof(real));
+	real *frequency_noise = (real *)match_malloc(THIS_FILE, 2214, frequency_x * frequency_y * sizeof(real));
 
 	if (frequency_noise)
 	{
@@ -1611,7 +1611,7 @@ static real *add_noise(long size_x, long size_y, long frequency_x, long frequenc
 
 		if (!noise)
 		{
-			noise = (real *)match_malloc(THIS_FILE, 2219, size_x * size_y * sizeof(real));
+			noise = (real *)match_malloc(THIS_FILE, 2222, size_x * size_y * sizeof(real));
 
 			if (noise)
 			{
@@ -1676,7 +1676,7 @@ static real *add_noise(long size_x, long size_y, long frequency_x, long frequenc
 static void blur_noise(long size_x, long size_y, real *noise, long pass_count)
 {
 	long buffer_size = size_x * size_y * sizeof(real);
-	real *temporary_buffer = (real *)match_malloc(THIS_FILE, 2300, buffer_size);
+	real *temporary_buffer = (real *)match_malloc(THIS_FILE, 2303, buffer_size);
 
 	match_assert(THIS_FILE, 2302, noise);
 
@@ -1846,7 +1846,7 @@ real *build_noise(long size_x, long size_y, long skip_low_octaves, long skip_hig
 	{
 		long buffer_size = size_x * size_y * sizeof(real);
 
-		noise = (real *)match_malloc(THIS_FILE, 2506, buffer_size);
+		noise = (real *)match_malloc(THIS_FILE, 2509, buffer_size);
 
 		if (noise)
 		{

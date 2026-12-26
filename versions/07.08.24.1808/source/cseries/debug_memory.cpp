@@ -265,7 +265,7 @@ void *debug_malloc(unsigned int size, long alignment_bits, char const *source_fi
 
 static void check_debug_memory_globals(char const *source_file, long source_line)
 {
-	match_vassert(THIS_FILE, 320, debug_memory_globals.header_signature == DEBUG_MEMORY_GLOBALS_SIGNATURE && debug_memory_globals.trailer_signature == DEBUG_MEMORY_GLOBALS_SIGNATURE,
+	match_vassert(THIS_FILE, 273, debug_memory_globals.header_signature == DEBUG_MEMORY_GLOBALS_SIGNATURE && debug_memory_globals.trailer_signature == DEBUG_MEMORY_GLOBALS_SIGNATURE,
 		csnzprintf(temporary, sizeof(temporary), "Debug memory manager is uninitialized or corrupted. (%s:%d)", source_file, source_line));
 }
 
@@ -372,9 +372,9 @@ static void check_header(s_pointer_header *header, char const *source_file, long
 {
 	char const *failure = NULL;
 
-	match_vassert(THIS_FILE, 335, debug_memory_globals.header_queue,
+	match_vassert(THIS_FILE, 288, debug_memory_globals.header_queue,
 		csnzprintf(temporary, sizeof(temporary), "Attempted an operation with pointer at 0x%x when no pointers have been allocated. (%s:%d)", header + 1, source_file, source_line));
-	match_vassert(THIS_FILE, 340, header >= debug_memory_globals.valid_header_range_bottom && header <= debug_memory_globals.valid_header_range_top,
+	match_vassert(THIS_FILE, 293, header >= debug_memory_globals.valid_header_range_bottom && header <= debug_memory_globals.valid_header_range_top,
 		csnzprintf(temporary, sizeof(temporary), "Attempted an operation with pointer at 0x%x, outside of the valid pointer range. (%s:%d)", header + 1, source_file, source_line));
 
 	if (header->signature == POINTER_FREED_SIGNATURE)
@@ -390,7 +390,7 @@ static void check_header(s_pointer_header *header, char const *source_file, long
 		failure = "Checksum is incorrect.";
 	}
 
-	match_vassert(THIS_FILE, 358, !failure,
+	match_vassert(THIS_FILE, 311, !failure,
 		csnzprintf(temporary, sizeof(temporary), "Invalid pointer: %s header: 0x%x signature: 0x%x size: 0x%x (accessed by %s:%d)", failure, header, header->signature, header->size, source_file, source_line));
 }
 

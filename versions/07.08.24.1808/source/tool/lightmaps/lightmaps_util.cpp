@@ -582,7 +582,7 @@ void build_light_transport_managers()
 	qsort_4byte(&*global_lightmap_control.lights.begin(), global_lightmap_control.lights.size(), compare_lights_by_luminance, NULL);
 
 	manager_index = 0;
-	current_manager = match_new(THIS_FILE, 690, c_light_transport_manager)(manager_index++);
+	current_manager = match_new(THIS_FILE, 692, c_light_transport_manager)(manager_index++);
 	maximum_luminance = 0.0f;
 	light_count = global_lightmap_control.lights.size();
 	manager_light_count = 0;
@@ -596,7 +596,7 @@ void build_light_transport_managers()
 		if (luminance > 0.01f && luminance * 10.0f < maximum_luminance || manager_light_count >= k_maximum_lights_per_light_transport_manager)
 		{
 			global_lightmap_control.light_transport_managers.push_back(current_manager);
-			current_manager = match_new(THIS_FILE, 708, c_light_transport_manager)(manager_index++);
+			current_manager = match_new(THIS_FILE, 710, c_light_transport_manager)(manager_index++);
 			manager_light_count = 0;
 			maximum_luminance = 0.0f;
 		}
@@ -856,7 +856,7 @@ void build_sky_lights(long sky_index, long sky_definition_index)
 
 							if (radiosity->flags & (FLAG(2) | FLAG(3)))
 							{
-								c_sun_lightmap_light *lightmap_sky_light = match_new(THIS_FILE, 1192, c_sun_lightmap_light);
+								c_sun_lightmap_light *lightmap_sky_light = match_new(THIS_FILE, 1194, c_sun_lightmap_light);
 								real_euler_angles2d sun_vector_angles = sky_light->direction;
 								real diameter = radiosity->diameter;
 								real power = radiosity->power == 0.0f ? 1.0f : radiosity->power;
@@ -914,7 +914,7 @@ void lightmap_add_sky_cube_map_lights(long sky_index, bool only_from_above)
 		{
 			for (long light_index = 0; light_index < k_lights_per_sky_region; light_index++)
 			{
-				c_sky_lightmap_light *light = match_new(THIS_FILE, 1273, c_sky_lightmap_light);
+				c_sky_lightmap_light *light = match_new(THIS_FILE, 1275, c_sky_lightmap_light);
 				real_rgb_radiance cubemap_sample;
 				real_vector3d random_sky_vector;
 				real_vector3d cubemap_sample_direction;

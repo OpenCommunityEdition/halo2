@@ -33,7 +33,7 @@ void c_single_tag_file::initialize()
 	m_tag_is_open = false;
 	m_buffer_size = 0;
 	match_assert(THIS_FILE, 27, m_buffer==NULL);
-	m_buffer = (byte *)match_malloc(THIS_FILE, 25, k_max_buffer_size);
+	m_buffer = (byte *)match_malloc(THIS_FILE, 28, k_max_buffer_size);
 }
 
 void c_single_tag_file::dispose()

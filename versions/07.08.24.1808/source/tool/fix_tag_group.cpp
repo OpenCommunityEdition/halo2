@@ -2049,7 +2049,7 @@ static bool check_structure_materials(char const *name, long tag_index, long old
 
 			// the buffer is neither terminated nor freed, and the file stays open
 			file_get_size(&file, &size);
-			buffer = (char *)match_malloc(THIS_FILE, 5752, size);
+			buffer = (char *)match_malloc(THIS_FILE, 5862, size);
 			file_set_position(&file, 0, false);
 			file_read(&file, size, true, buffer);
 

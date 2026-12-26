@@ -106,7 +106,7 @@ inline render_model_section *get_section(long render_model_index, long section_i
 static bool import_render_model(long render_model_index, long level_of_detail, c_world_proxy *world_proxy)
 {
 	render_model_definition *render_model = (render_model_definition *)tag_get(RENDER_MODEL_DEFINITION_TAG, render_model_index);
-	c_lightmap_intermediate_geometry *geometry = match_new(THIS_FILE, 265, c_lightmap_intermediate_geometry);
+	c_lightmap_intermediate_geometry *geometry = match_new(THIS_FILE, 271, c_lightmap_intermediate_geometry);
 	tag_block const *materials = &render_model->materials;
 	tag_block const *regions;
 	bool found_new_section;
@@ -143,7 +143,7 @@ static bool import_render_model(long render_model_index, long level_of_detail, c
 	if (found_new_section)
 	{
 		geometry->finish_building(NULL, NONE);
-		world_proxy->m_structure_proxy->m_grid = match_new(THIS_FILE, 312, c_nug)(k_render_model_grid_dimension);
+		world_proxy->m_structure_proxy->m_grid = match_new(THIS_FILE, 318, c_nug)(k_render_model_grid_dimension);
 		world_proxy->m_structure_proxy->m_grid->add_geometry(geometry, NONE, false);
 
 		c_nug *grid = world_proxy->m_structure_proxy->m_grid;
@@ -160,10 +160,10 @@ static bool import_render_model(long render_model_index, long level_of_detail, c
 			c_render_model_section_proxy *section_proxy;
 
 			render_model_section_get_cached_section_data(section);
-			section_proxy = match_new(THIS_FILE, 337, c_render_model_section_proxy);
+			section_proxy = match_new(THIS_FILE, 343, c_render_model_section_proxy);
 			section_proxy->m_section_index = section_index;
 			world_proxy->m_structure_proxy->m_render_model_sections.push_back(section_proxy);
-			world_proxy->m_structure_proxy->m_render_model_section_vertices.push_back(match_new(THIS_FILE, 342, c_lightmap_vector<s_rasterized_vertex>));
+			world_proxy->m_structure_proxy->m_render_model_section_vertices.push_back(match_new(THIS_FILE, 348, c_lightmap_vector<s_rasterized_vertex>));
 		}
 
 		for (region_index = 0; region_index < region_count; region_index++)
@@ -223,7 +223,7 @@ static void write_to_render_model(long render_model_index)
 
 void render_render_model_level_of_detail_lightmaps(long source_index, long render_model_index, long level_of_detail)
 {
-	global_lightmap_control.world_proxy = match_new(THIS_FILE, 189, c_world_proxy);
+	global_lightmap_control.world_proxy = match_new(THIS_FILE, 195, c_world_proxy);
 
 	if (import_render_model(source_index, level_of_detail, global_lightmap_control.world_proxy))
 	{

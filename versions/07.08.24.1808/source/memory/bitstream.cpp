@@ -293,7 +293,7 @@ bool c_bitstream::begin_consistency_check()
 void c_bitstream::finish_writing(long *bits_wasted)
 {
 	match_assert(THIS_FILE, 422, writing());
-	match_vassert(THIS_FILE, 422, !overflowed(), csnzprintf(temporary, sizeof(temporary),
+	match_vassert(THIS_FILE, 427, !overflowed(), csnzprintf(temporary, sizeof(temporary),
 		"bitstream overflowed (%d bits > %d max-size), cannot be written successfully",
 		m_current_bit_position, m_data_size_bytes * CHAR_BITS));
 
@@ -402,7 +402,7 @@ void c_bitstream::write_integer(char const *debug_string, unsigned long value, l
 		c_static_string<256> assert_string;
 
 		assert_string.print("%u exceeds max value of %u", value, FLAG(size_in_bits));
-		match_vassert(THIS_FILE, 576, false, assert_string.get_string());
+		match_vassert(THIS_FILE, 627, false, assert_string.get_string());
 	}
 
 	if (m_structure_descriptions_enabled)
@@ -594,7 +594,7 @@ void c_bitstream::axes_compute_reference_internal(real_vector3d const *up, real_
 	match_assert(THIS_FILE, 831, up);
 	match_assert(THIS_FILE, 905, forward_reference);
 	match_assert(THIS_FILE, 906, left_reference);
-	match_assert_valid_real_normal3d(THIS_FILE, 834, up);
+	match_assert_valid_real_normal3d(THIS_FILE, 907, up);
 
 	{
 		real up_dot_forward = dot_product3d(up, global_forward3d);
@@ -622,7 +622,7 @@ void c_bitstream::axes_compute_reference_internal(real_vector3d const *up, real_
 		match_assert(THIS_FILE, 937, left_magnitude>_real_epsilon);
 	}
 
-	match_assert_valid_real_vector3d_axes3(THIS_FILE, 867, forward_reference, left_reference, up);
+	match_assert_valid_real_vector3d_axes3(THIS_FILE, 940, forward_reference, left_reference, up);
 }
 
 real c_bitstream::axes_to_angle_internal(real_vector3d const *forward, real_vector3d const *up)
@@ -2153,7 +2153,7 @@ void c_bitstream::generate_read_error(char const *format, ...)
 	{
 		if (fatal_error)
 		{
-			match_vassert(THIS_FILE, 2961, false, error_buf);
+			match_vassert(THIS_FILE, 3110, false, error_buf);
 		}
 		else
 		{

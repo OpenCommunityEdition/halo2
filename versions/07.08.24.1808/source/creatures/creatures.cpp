@@ -136,7 +136,7 @@ bool creature_new(long creature_index, object_placement_data *data, bool *out_of
 
 		if (success)
 		{
-			match_assert_valid_real_normal3d(THIS_FILE, 143, &creature->object.forward);
+			match_assert_valid_real_normal3d(THIS_FILE, 162, &creature->object.forward);
 
 			creature->creature.team_index = data->creator_team_index;
 			if (game_is_campaign() && (creature->creature.team_index == _campaign_team_default || creature->creature.team_index == NONE))
@@ -481,8 +481,8 @@ void creature_control_verify(s_creature_control_data const *data)
 	match_assert(THIS_FILE, 599, data);
 	match_assert(THIS_FILE, 601, VALID_BITS(data->control_flags, k_creature_control_flags_count));
 	match_assert(THIS_FILE, 602, data->turning_speed>=0 && data->turning_speed<k_creature_turning_speeds_count);
-	match_assert_valid_real_vector3d(THIS_FILE, 582, &data->throttle);
-	match_assert_valid_real_vector3d_axes2(THIS_FILE, 583, &data->forward, &data->up);
+	match_assert_valid_real_vector3d(THIS_FILE, 603, &data->throttle);
+	match_assert_valid_real_vector3d_axes2(THIS_FILE, 604, &data->forward, &data->up);
 }
 
 void creature_set_actively_controlled(long creature_index, bool actively_controlled)
@@ -838,7 +838,7 @@ static void creature_update_turning(long creature_index)
 				real_point3d position = creature->object.relative_position;
 
 				object_type_fix_transform(creature_index, &position, &forward, &up);
-				match_assert_valid_real_vector3d_axes2(THIS_FILE, 1045, &forward, &up);
+				match_assert_valid_real_vector3d_axes2(THIS_FILE, 1069, &forward, &up);
 
 				real up_delta = dot_product3d(&up, &creature->object.up);
 				real forward_delta = dot_product3d(&forward, &creature->object.forward);

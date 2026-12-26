@@ -121,7 +121,7 @@ void visibility_collection_initialize(void)
 	collection_maximums camera_maximums = { 1, MAXIMUM_CLUSTERS_PER_VISIBILITY_REGION, 64, 256, 384, 0 };
 	collection_maximums light_maximums = { MAXIMUM_PROJECTIONS_PER_VISIBILITY_REGION, 64, 1, 128, 96, 256 };
 
-	g_region_memory = (s_visibility_region *)match_malloc(THIS_FILE, 66, 2 * sizeof(s_visibility_region));
+	g_region_memory = (s_visibility_region *)match_malloc(THIS_FILE, 67, 2 * sizeof(s_visibility_region));
 
 	camera_visibility.allocate_collection(&camera_maximums, &g_region_memory[0]);
 	light_visibility.allocate_collection(&light_maximums, &g_region_memory[1]);

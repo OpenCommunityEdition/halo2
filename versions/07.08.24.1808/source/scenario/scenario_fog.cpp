@@ -1191,7 +1191,7 @@ static void fog_build_camera_dependent_planar_fog_parameters(long cluster_index,
 		else
 		{
 			match_assert(THIS_FILE, 1583, result->fog_plane_valid);
-			match_assert_valid_real_plane3d(THIS_FILE, 1545, &result->fog_plane);
+			match_assert_valid_real_plane3d(THIS_FILE, 1584, &result->fog_plane);
 			match_assert(THIS_FILE, 1585, result->planar_max_distance>0.0f);
 			match_assert(THIS_FILE, 1586, result->planar_max_depth>0.0f);
 

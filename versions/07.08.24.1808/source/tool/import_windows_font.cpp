@@ -630,7 +630,7 @@ static bool font_load_icons(bitmap_data **icon_bitmaps, unsigned long const *cha
 long font_get_available_characters(HDC context, long maximum_character_count, unsigned long *vector)
 {
 	long available_count = 0, skipped_count = 0;
-	GLYPHSET *glyph_set = (GLYPHSET *)match_malloc(THIS_FILE, 716, GetFontUnicodeRanges(context, NULL));
+	GLYPHSET *glyph_set = (GLYPHSET *)match_malloc(THIS_FILE, 736, GetFontUnicodeRanges(context, NULL));
 
 	GetFontUnicodeRanges(context, glyph_set);
 	csmemset(vector, 0, BIT_VECTOR_SIZE_IN_BYTES(maximum_character_count));
@@ -1077,7 +1077,7 @@ static bool import_font(char const *file_name, char const *option)
 			printf("%ld glyphs being exported from this font\n", number_of_glyphs);
 
 			total_character_count = custom_icon_count + number_of_glyphs;
-			glyphs = (font_glyph *)match_malloc(THIS_FILE, 1177, total_character_count * sizeof(font_glyph));
+			glyphs = (font_glyph *)match_malloc(THIS_FILE, 1197, total_character_count * sizeof(font_glyph));
 
 			if (glyphs)
 			{
@@ -1363,7 +1363,7 @@ static bool import_font(char const *file_name, char const *option)
 								match_assert(THIS_FILE, 1513, success);
 
 								missing_character_index = 0;
-								character_indices = (long *)match_malloc(THIS_FILE, 1496, NUMBER_OF_UTF16_CHARACTERS * sizeof(long));
+								character_indices = (long *)match_malloc(THIS_FILE, 1519, NUMBER_OF_UTF16_CHARACTERS * sizeof(long));
 								memset(character_indices, NONE, NUMBER_OF_UTF16_CHARACTERS * sizeof(long));
 
 								for (i = 0; i < total_character_count; i++)
@@ -1395,7 +1395,7 @@ static bool import_font(char const *file_name, char const *option)
 
 								packed_size_of_pixel_data = 0;
 								unpacked_size_of_pixel_data = 0;
-								pixel_data_buffer = (byte *)match_malloc(THIS_FILE, 1535, 1);
+								pixel_data_buffer = (byte *)match_malloc(THIS_FILE, 1559, 1);
 								pixel_data_offset = FONT_FILE_CHARACTERS_OFFSET + total_character_count * sizeof(s_font_character);
 								success = file_set_position(&file, FONT_FILE_CHARACTERS_OFFSET, false);
 								match_assert(THIS_FILE, 1565, success);

@@ -3217,14 +3217,14 @@ static void channel_refresh_state(short channel_index)
 
 			if (!sound_permutation_available_to_start(sound_permutation_get_chunk(channel->playing_permutation, channel->playing_chunk_index)))
 			{
-				match_vwarn(THIS_FILE, 3866, false, NULL);
+				match_vwarn(THIS_FILE, 3919, false, NULL);
 				state = _sound_source_idle;
 			}
 		}
 
 		if (channel->playing_permutation && state < _sound_source_playing)
 		{
-			match_vwarn(THIS_FILE, 3875, channel->queued_permutation==NULL, csnzprintf(temporary, sizeof(temporary), "sound channel %d is not playing but still has a queued\tpermutation", channel_index));
+			match_vwarn(THIS_FILE, 3928, channel->queued_permutation==NULL, csnzprintf(temporary, sizeof(temporary), "sound channel %d is not playing but still has a queued\tpermutation", channel_index));
 			sound_permutation_release(sound_permutation_get_chunk(channel->playing_permutation, channel->playing_chunk_index));
 			channel->playing_permutation = NULL;
 			channel->playing_chunk_index = NONE;

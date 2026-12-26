@@ -2305,13 +2305,13 @@ bool connected_geometry::add_intermediate_vertices_and_triangles(intermediate_ge
 
 	if (intermediate_geometry->vertices.count != 0 && intermediate_geometry->triangles.count != 0)
 	{
-		long *section_vertex_indices = match_new_array(THIS_FILE, 2859, long, sections.count * intermediate_geometry->vertices.count);
-		unsigned long *vertex_section_flags = match_new_array(THIS_FILE, 2860, unsigned long, BIT_VECTOR_SIZE_IN_LONGS(sections.count * intermediate_geometry->vertices.count));
-		long *triangle_section_indices = match_new_array(THIS_FILE, 2861, long, intermediate_geometry->triangles.count);
-		long *section_triangle_indices = match_new_array(THIS_FILE, 2862, long, intermediate_geometry->triangles.count);
-		long *material_failed_triangle_counts = match_new_array(THIS_FILE, 2863, long, parsed_intermediate_materials.count);
-		long *section_vertex_counts = match_new_array(THIS_FILE, 2864, long, sections.count);
-		long *section_triangle_counts = match_new_array(THIS_FILE, 2865, long, sections.count);
+		long *section_vertex_indices = match_new_array(THIS_FILE, 2893, long, sections.count * intermediate_geometry->vertices.count);
+		unsigned long *vertex_section_flags = match_new_array(THIS_FILE, 2894, unsigned long, BIT_VECTOR_SIZE_IN_LONGS(sections.count * intermediate_geometry->vertices.count));
+		long *triangle_section_indices = match_new_array(THIS_FILE, 2895, long, intermediate_geometry->triangles.count);
+		long *section_triangle_indices = match_new_array(THIS_FILE, 2896, long, intermediate_geometry->triangles.count);
+		long *material_failed_triangle_counts = match_new_array(THIS_FILE, 2897, long, parsed_intermediate_materials.count);
+		long *section_vertex_counts = match_new_array(THIS_FILE, 2898, long, sections.count);
+		long *section_triangle_counts = match_new_array(THIS_FILE, 2899, long, sections.count);
 		long section_index;
 		long intermediate_vertex_index;
 		long intermediate_triangle_index;

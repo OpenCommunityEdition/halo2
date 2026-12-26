@@ -462,7 +462,7 @@ void render_debug_circle(bool immediate, real_point3d const *center, real_vector
 	transform.position = *global_origin3d;
 	transform.scale = 1.0f;
 
-	match_assert_valid_real_matrix4x3(THIS_FILE, 556, &transform);
+	match_assert_valid_real_matrix4x3(THIS_FILE, 560, &transform);
 
 	{
 		real_point2d points[CIRCLE_DIVISIONS + 1];
@@ -899,7 +899,7 @@ void render_debug_box_outline(bool immediate, real_rectangle3d const *bounds, re
 {
 	match_assert(THIS_FILE, 1144, bounds);
 	match_assert(THIS_FILE, 1145, color);
-	match_assert_valid_real_argb_color(THIS_FILE, 1142, color);
+	match_assert_valid_real_argb_color(THIS_FILE, 1146, color);
 
 	if (render_debug_draw_immediately(color))
 	{

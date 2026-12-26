@@ -50,7 +50,7 @@ e_shell_user_choice shell_ask_user(char const *message, char const *caption, e_s
 			choice = _shell_user_ok;
 			break;
 		default:
-			match_vwarn(THIS_FILE, 412, false, NULL);
+			match_vwarn(THIS_FILE, 1043, false, NULL);
 			break;
 		}
 	}

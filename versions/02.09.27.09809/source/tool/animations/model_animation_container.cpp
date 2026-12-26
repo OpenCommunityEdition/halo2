@@ -40,14 +40,17 @@ bool c_model_animation_container::exists(char const *name) const
 
 bool c_model_animation_container::save() const
 {
+	bool result;
+
 	match_assert(THIS_FILE, 71, m_tag_index != NONE);
 
+	result = false;
 	if (m_tag_index != NONE && TEST_BIT(m_flags, _open_for_writing))
 	{
-		return tag_save(m_tag_index);
+		result = tag_save(m_tag_index);
 	}
 
-	return false;
+	return result;
 }
 
 void c_model_animation_container::close()

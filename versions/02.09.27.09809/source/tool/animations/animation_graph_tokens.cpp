@@ -85,13 +85,9 @@ static bool parse_transition_token(char const *token, long *variant)
 {
 	bool result;
 
-	if ((strlen(token) != 1 && strlen(token) != 2) || token[0] != '2')
+	result = (strlen(token) == 1 || strlen(token) == 2) && token[0] == '2';
+	if (result)
 	{
-		result = false;
-	}
-	else
-	{
-		result = true;
 		*variant = 0;
 		if (strlen(token) == 2)
 		{

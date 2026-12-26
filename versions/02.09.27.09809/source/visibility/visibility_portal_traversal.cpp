@@ -505,8 +505,8 @@ static bool build_working_portal_stack_add_working_portal_to_region(cluster_work
 {
 	structure_bsp const *structure = global_structure_bsp_get();
 	long region_cluster_index;
-	visibility_cluster *region_cluster = NULL;
 	bool success = true;
+	visibility_cluster *region_cluster = NULL;
 
 	match_assert(THIS_FILE, 479, cluster_index>=0 && cluster_index<structure->clusters.count);
 

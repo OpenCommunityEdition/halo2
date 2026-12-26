@@ -658,11 +658,11 @@ void player_effect_apply_camera_effect_matrix(long user_index, real_matrix4x3 *m
 			{
 				if (TEST_BIT(player_effect_globals->global_flags, _scripted_effect_ending_bit))
 				{
-					scale *= ((real)scripted_effect->timer / (real)scripted_effect->total_time);
+					scale *= (real)scripted_effect->timer / (real)scripted_effect->total_time;
 				}
 				else
 				{
-					scale *= (1.0f - (real)scripted_effect->timer / (real)scripted_effect->total_time);
+					scale *= 1.0f - (real)scripted_effect->timer / (real)scripted_effect->total_time;
 				}
 			}
 
@@ -676,8 +676,8 @@ void player_effect_apply_camera_effect_matrix(long user_index, real_matrix4x3 *m
 				_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 847, -1.0f, 1.0f) * scale * scripted_effect->max_rotation.roll);
 			set_real_point3d(
 				&effect_matrix.position,
-				(_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 850, -1.0f, 1.0f) * scale * scripted_effect->max_translation.y),
-				(_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 851, -1.0f, 1.0f) * scale * scripted_effect->max_translation.x),
+				_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 850, -1.0f, 1.0f) * scale * scripted_effect->max_translation.y,
+				_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 851, -1.0f, 1.0f) * scale * scripted_effect->max_translation.x,
 				_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 852, -1.0f, 1.0f) * scale * scripted_effect->max_translation.z);
 			matrix4x3_multiply(matrix, &effect_matrix, matrix);
 		}
@@ -698,8 +698,8 @@ void player_effect_apply_camera_effect_matrix(long user_index, real_matrix4x3 *m
 					real_vector3d axis;
 
 					cross_product3d(global_up3d, &datum->direction, &axis);
-					matrix4x3_rotation_from_axis_and_angle(&impulse_matrix, &axis, sine(scale * impulse->temporary_rotation), cosine(scale * impulse->temporary_rotation));
-					scale_vector3d(&datum->direction, scale * impulse->temporary_translation, (real_vector3d *)&impulse_matrix.position);
+					matrix4x3_rotation_from_axis_and_angle(&impulse_matrix, &axis, sine(scale * impulse->temporary_rotation), cosine((scale * impulse->temporary_rotation)));
+					scale_vector3d(&datum->direction, (scale * impulse->temporary_translation), (real_vector3d *)&impulse_matrix.position);
 					point_from_line3d(&impulse_matrix.position, &datum->jitter, scale, &impulse_matrix.position);
 				}
 
@@ -712,7 +712,7 @@ void player_effect_apply_camera_effect_matrix(long user_index, real_matrix4x3 *m
 				real effect_scale = TEST_BIT(datum->flags, _camera_shake_just_started_bit)
 					? 1.0f
 					: effect_scale_value(shake->falloff_transition_function, datum->camera_shake_scale, shake->duration - game_ticks_to_seconds((real)datum->camera_shake_time_left), shake->duration);
-				real function_input = (shake->duration - game_ticks_to_seconds((real)datum->camera_shake_time_left)) / shake->periodic_period;
+				real function_input = ((shake->duration - game_ticks_to_seconds((real)datum->camera_shake_time_left)) / shake->periodic_period);
 				real wobble = periodic_function_evaluate(shake->periodic_function, function_input);
 				real scale = (1.0f - shake->periodic_weight) * effect_scale + effect_scale * wobble * shake->periodic_weight;
 				real translation_magnitude = MAX(shake->random_translation_magnitude * scale, 0.0f);

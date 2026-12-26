@@ -46,6 +46,11 @@ public:
 		}
 	}
 
+	c_startup_list_datum* get_next() const
+	{
+		return m_next;
+	}
+
 protected:
 	c_startup_list_datum* m_next;
 	c_startup_list_datum* m_previous;

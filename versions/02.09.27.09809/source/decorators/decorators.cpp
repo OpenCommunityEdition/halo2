@@ -690,7 +690,9 @@ static void build_sprite_vertices(
 			point.z -= 1.0f - origin->y;
 
 			vertices->position = *position;
-			set_real_vector3d(&vertices->offset, point.x, point.y * width, point.z * height);
+			point.y *= width;
+			point.z *= height;
+			set_real_vector3d(&vertices->offset, point.x, point.y, point.z);
 			vertices->axis = *axis;
 
 			if (decorator_type == _decorator_type_screen_facing_quad)

@@ -1066,7 +1066,7 @@ void light_get_geometry_from_scenario(light_definition const *definition, s_scen
 		geometry->spherical.specular_radius = scenario_light->light.cutoff_distance;
 		if (definition->geometry.spherical.specular_radius != 0.0f)
 		{
-			geometry->spherical.specular_radius *= definition->geometry.spherical.specular_radius / definition->geometry.spherical.diffuse_radius;
+			geometry->spherical.specular_radius *= (definition->geometry.spherical.specular_radius / definition->geometry.spherical.diffuse_radius);
 		}
 	}
 	else

@@ -1643,45 +1643,45 @@ static char const *parse_append_constant_to_combiner(char const *s, long constan
 
 	*constant_set = true;
 
-	if (component_count > 1)
+	if (component_count > 1 && parse_test_char(&s, '$', false))
 	{
-		if (parse_test_char(&s, '$', false))
-		{
-			byte unused;
+		byte unused;
 
-			s = parse_byte(s, &unused, color_variable_name, color_function_type);
-
-			return s;
-		}
-
-		s = parse_expected_char(s, '{');
-		if (!s)
-		{
-			return NULL;
-		}
+		s = parse_byte(s, &unused, color_variable_name, color_function_type);
 	}
-
-	for (component_index = 0; s && component_index < component_count; component_index++)
+	else
 	{
-		if (component_index > 0)
+		if (component_count > 1)
 		{
-			s = parse_expected_char(s, ',');
+			s = parse_expected_char(s, '{');
 			if (!s)
 			{
 				return NULL;
 			}
 		}
 
-		match_assert(THIS_FILE, 1958, component_index<NUMBEROF(constant_variable_name_ptr));
-		s = parse_byte(s, &components[component_index], constant_variable_name_ptr[component_index], constant_function_type_ptr[component_index]);
-	}
-
-	if (component_count > 1)
-	{
-		s = parse_expected_char(s, '}');
-		if (!s)
+		for (component_index = 0; s && component_index < component_count; component_index++)
 		{
-			return NULL;
+			if (component_index > 0)
+			{
+				s = parse_expected_char(s, ',');
+				if (!s)
+				{
+					return NULL;
+				}
+			}
+
+			match_assert(THIS_FILE, 1958, component_index<NUMBEROF(constant_variable_name_ptr));
+			s = parse_byte(s, &components[component_index], constant_variable_name_ptr[component_index], constant_function_type_ptr[component_index]);
+		}
+
+		if (component_count > 1)
+		{
+			s = parse_expected_char(s, '}');
+			if (!s)
+			{
+				return NULL;
+			}
 		}
 	}
 

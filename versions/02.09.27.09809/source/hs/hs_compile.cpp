@@ -38,7 +38,6 @@
 #include "tag_files/tag_group_dependencies.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
-
 #ifdef TAG_BUILD
 #include "tag_files/tag_groups_list.h"
 #endif

@@ -46,7 +46,7 @@ static bool pill2d_verify_collision_helper(
 	path_error_info const *error_info);
 
 #ifdef TAG_BUILD
-static bool pathfinding_test_ray2d_helper(long current_sector_index, long link_index, real_point3d const *start_point, real_vector2d const *direction, real_plane2d const *decision_plane, long *next_sector_index, bool rev, real cw_distance, real ccw_distance, real_point3d *pright, real_point3d *pleft, path_collision_result *result);
+bool pathfinding_test_ray2d_helper(long current_sector_index, long link_index, real_point3d const *start_point, real_vector2d const *direction, real_plane2d const *decision_plane, long *next_sector_index, bool rev, real cw_distance, real ccw_distance, real_point3d *pright, real_point3d *pleft, path_collision_result *result);
 #endif
 
 /* ---------- globals */
@@ -804,6 +804,8 @@ bool sector_test_ray(pathfinding_data const *pf_data, real_point3d const *start,
 {
 	sector *current_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, sector_index, sector);
 	real_vector3d normal;
+	short reference_frame;
+	bool found = false;
 
 	match_assert(THIS_FILE, 885, next_sector_index_ref);
 
@@ -814,111 +816,121 @@ bool sector_test_ray(pathfinding_data const *pf_data, real_point3d const *start,
 	result->t = distance;
 
 	get_sector_normal(current_sector, &normal);
-	if (ai_reference_frame_inverse_transform_vector(sector_find_reference_frame(sector_index), &normal, &normal))
+	reference_frame = sector_find_reference_frame(sector_index);
+	if (ai_reference_frame_inverse_transform_vector(reference_frame, &normal, &normal))
 	{
 		short projection = projection_from_vector3d(&normal);
 		bool projection_sign = projection_sign_from_vector3d(&normal, projection);
 		real_point2d projected_direction;
 		real_point3d projected_start;
-		real_plane2d decision_plane;
+		real_vector2d decision_normal;
 
 		project_point3d((real_point3d const *)direction, projection, projection_sign, &projected_direction);
 		project_point3d(start, projection, projection_sign, (real_point2d *)&projected_start);
 		projected_start.z = start->n[projection];
 
-		decision_plane.n.i = -projected_direction.y;
-		decision_plane.n.j = projected_direction.x;
-		if (normalize2d(&decision_plane.n) > 0.00001)
+		decision_normal.i = -projected_direction.y;
+		decision_normal.j = projected_direction.x;
+		if (normalize2d(&decision_normal) > 0.00001)
 		{
 			bool first_environment_link = true;
 			runtime_link_iterator iterator;
 			sector_link *slink;
 			real_point3d right;
 			real_point3d left;
+			real_plane2d decision_plane;
 			real cw_distance;
 			real ccw_distance;
 
-			decision_plane.d = dot_product2d(&decision_plane.n, (real_vector2d *)&projected_start);
+			plane2d_from_point_and_normal(&decision_plane, (real_point2d *)&projected_start, &decision_normal);
 
 			runtime_link_iterator_new(&iterator, pf_data, sector_index, true);
 			while ((slink = runtime_link_iterator_next(&iterator)) != NULL)
 			{
 				long next_sector_index = NONE;
+				bool valid = true;
 
-				if (TEST_BIT(current_sector->flags, _sector_source_environment) && TEST_BIT(slink->flags, _sector_link_magic_hanging_link))
+				if (TEST_BIT(current_sector->flags, _sector_source_environment))
 				{
-					sector *other_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, slink->sectors[slink->sectors[1] != sector_index], sector);
+					bool hanging = TEST_BIT(slink->flags, _sector_link_magic_hanging_link);
 
-					match_assert(THIS_FILE, 938, !TEST_BIT(other_sector->flags, _sector_source_environment));
-
-					if (!TEST_BIT(other_sector->flags, _sector_walkable))
+					if (hanging)
 					{
-						continue;
+						long other_sector_index = slink->sectors[slink->sectors[1] != sector_index];
+						sector *other_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, other_sector_index, sector);
+
+						match_assert(THIS_FILE, 938, !TEST_BIT(other_sector->flags, _sector_source_environment));
+
+						valid = TEST_BIT(other_sector->flags, _sector_walkable);
 					}
 				}
 
-				if (iterator.hint_index != NONE)
+				if (valid)
 				{
-					real_point3d *left_vertex = &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, iterator.vertex_index, sector_vertex)->point;
-					real_point3d *right_vertex = &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, iterator.reversed ? slink->index2 : slink->index, sector_vertex)->point;
-
-					project_point3d(left_vertex, projection, projection_sign, (real_point2d *)&left);
-					left.z = left_vertex->n[projection];
-					project_point3d(right_vertex, projection, projection_sign, (real_point2d *)&right);
-					right.z = right_vertex->n[projection];
-
-					cw_distance = plane2d_distance_to_point(&decision_plane, (real_point2d *)&right);
-				}
-				else
-				{
-					real_point3d *left_vertex;
-
-					if (first_environment_link)
+					if (iterator.hint_index != NONE)
 					{
-						real_point3d *right_vertex = &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, iterator.reversed ? slink->index2 : slink->index, sector_vertex)->point;
+						real_point3d *left_vertex = &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, iterator.vertex_index, sector_vertex)->point;
+						real_point3d *right_vertex = iterator.reversed ? &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, slink->index2, sector_vertex)->point : &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, slink->index, sector_vertex)->point;
 
+						project_point3d(left_vertex, projection, projection_sign, (real_point2d *)&left);
+						left.z = left_vertex->n[projection];
 						project_point3d(right_vertex, projection, projection_sign, (real_point2d *)&right);
 						right.z = right_vertex->n[projection];
-						first_environment_link = false;
+
 						cw_distance = plane2d_distance_to_point(&decision_plane, (real_point2d *)&right);
+						ccw_distance = plane2d_distance_to_point(&decision_plane, (real_point2d *)&left);
 					}
 					else
 					{
-						cw_distance = ccw_distance;
-						right = left;
+						real_point3d *left_vertex;
+
+						if (first_environment_link)
+						{
+							real_point3d *right_vertex = iterator.reversed ? &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, slink->index2, sector_vertex)->point : &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, slink->index, sector_vertex)->point;
+
+							project_point3d(right_vertex, projection, projection_sign, (real_point2d *)&right);
+							right.z = right_vertex->n[projection];
+							first_environment_link = false;
+							cw_distance = plane2d_distance_to_point(&decision_plane, (real_point2d *)&right);
+						}
+						else
+						{
+							cw_distance = ccw_distance;
+							right = left;
+						}
+
+						left_vertex = &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, iterator.vertex_index, sector_vertex)->point;
+						project_point3d(left_vertex, projection, projection_sign, (real_point2d *)&left);
+						left.z = left_vertex->n[projection];
+						ccw_distance = plane2d_distance_to_point(&decision_plane, (real_point2d *)&left);
 					}
 
-					left_vertex = &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, iterator.vertex_index, sector_vertex)->point;
-					project_point3d(left_vertex, projection, projection_sign, (real_point2d *)&left);
-					left.z = left_vertex->n[projection];
-				}
-
-				ccw_distance = plane2d_distance_to_point(&decision_plane, (real_point2d *)&left);
-
-				if (pathfinding_test_ray2d_helper(pf_data, sector_index, iterator.link_index, &projected_start, (real_vector2d *)&projected_direction, &decision_plane, &next_sector_index, iterator.reversed, cw_distance, ccw_distance, &right, &left, result))
-				{
-					if (result->t - distance > 0.0001)
+					if (pathfinding_test_ray2d_helper(pf_data, sector_index, iterator.link_index, &projected_start, (real_vector2d *)&projected_direction, &decision_plane, &next_sector_index, iterator.reversed, cw_distance, ccw_distance, &right, &left, result))
 					{
-						result->collision = false;
-						result->link_index = UNSIGNED_SHORT_MAX;
-						result->t = distance;
-						*next_sector_index_ref = NONE;
-					}
-					else
-					{
-						result->collision = true;
-						*next_sector_index_ref = next_sector_index;
-					}
+						found = true;
+						if (result->t - distance > 0.0001)
+						{
+							result->collision = false;
+							result->link_index = UNSIGNED_SHORT_MAX;
+							result->t = distance;
+							*next_sector_index_ref = NONE;
+						}
+						else
+						{
+							result->collision = true;
+							*next_sector_index_ref = next_sector_index;
+						}
 
-					point_from_line3d(start, direction, result->t, &result->point);
+						point_from_line3d(start, direction, result->t, &result->point);
 
-					return true;
+						break;
+					}
 				}
 			}
 		}
 	}
 
-	return false;
+	return found;
 }
 
 /* The same while pathfinding data are generated. */
@@ -926,6 +938,7 @@ bool sector_test_ray(real_point3d const *start, long sector_index, real_vector3d
 {
 	sector_constructor *current_sector = sector_constructor_get(sector_index);
 	real_vector3d normal;
+	bool found = false;
 
 	match_assert(THIS_FILE, 1123, next_sector_index_ref);
 
@@ -942,25 +955,26 @@ bool sector_test_ray(real_point3d const *start, long sector_index, real_vector3d
 		bool projection_sign = projection_sign_from_vector3d(&normal, projection);
 		real_point2d projected_direction;
 		real_point3d projected_start;
-		real_plane2d decision_plane;
+		real_vector2d decision_normal;
 
 		project_point3d((real_point3d const *)direction, projection, projection_sign, &projected_direction);
 		project_point3d(start, projection, projection_sign, (real_point2d *)&projected_start);
 		projected_start.z = start->n[projection];
 
-		decision_plane.n.i = -projected_direction.y;
-		decision_plane.n.j = projected_direction.x;
-		if (normalize2d(&decision_plane.n) > 0.00001)
+		decision_normal.i = -projected_direction.y;
+		decision_normal.j = projected_direction.x;
+		if (normalize2d(&decision_normal) > 0.00001)
 		{
 			bool first_link = true;
 			sector_link_iterator iterator;
 			link_constructor *link;
 			real_point3d right;
 			real_point3d left;
+			real_plane2d decision_plane;
 			real cw_distance;
 			real ccw_distance;
 
-			decision_plane.d = dot_product2d(&decision_plane.n, (real_vector2d *)&projected_start);
+			plane2d_from_point_and_normal(&decision_plane, (real_point2d *)&projected_start, &decision_normal);
 
 			sector_link_iterator_new(&iterator, sector_index, NONE);
 			while ((link = sector_link_iterator_next(&iterator)) != NULL)
@@ -970,7 +984,7 @@ bool sector_test_ray(real_point3d const *start, long sector_index, real_vector3d
 
 				if (first_link)
 				{
-					real_point3d *right_vertex = &vertex_constructor_get(iterator.reversed ? link->index2 : link->index)->point;
+					real_point3d *right_vertex = iterator.reversed ? &vertex_constructor_get(link->index2)->point : &vertex_constructor_get(link->index)->point;
 
 					project_point3d(right_vertex, projection, projection_sign, (real_point2d *)&right);
 					right.z = right_vertex->n[projection];
@@ -990,6 +1004,7 @@ bool sector_test_ray(real_point3d const *start, long sector_index, real_vector3d
 
 				if (pathfinding_test_ray2d_helper(sector_index, iterator.link_index, &projected_start, (real_vector2d *)&projected_direction, &decision_plane, &next_sector_index, iterator.reversed, cw_distance, ccw_distance, &right, &left, result))
 				{
+					found = true;
 					if (result->t - distance > 0.0001)
 					{
 						result->collision = false;
@@ -1005,16 +1020,16 @@ bool sector_test_ray(real_point3d const *start, long sector_index, real_vector3d
 
 					point_from_line3d(start, direction, result->t, &result->point);
 
-					return true;
+					break;
 				}
 			}
 		}
 	}
 
-	return false;
+	return found;
 }
 
-static bool pathfinding_test_ray2d_helper(long current_sector_index, long link_index, real_point3d const *start_point, real_vector2d const *direction, real_plane2d const *decision_plane, long *next_sector_index, bool rev, real cw_distance, real ccw_distance, real_point3d *pright, real_point3d *pleft, path_collision_result *result)
+bool pathfinding_test_ray2d_helper(long current_sector_index, long link_index, real_point3d const *start_point, real_vector2d const *direction, real_plane2d const *decision_plane, long *next_sector_index, bool rev, real cw_distance, real ccw_distance, real_point3d *pright, real_point3d *pleft, path_collision_result *result)
 {
 	static profile_section profile_section_ai_path_test_ray2d_helper = { "ai_path_test_ray2d_helper", NONE, true };
 	bool return_value = false;

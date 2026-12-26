@@ -267,6 +267,8 @@ void serialize_element(c_serializer *serializer, long index, connected_vertex *v
 
 	for (tangent_space_index = 0; tangent_space_index < MAXIMUM_TANGENT_SPACES_PER_CONNECTED_GEOMETRY; tangent_space_index++)
 	{
+		connected_vertex_tangent_space *tangent_space = &vertex->tangent_spaces[tangent_space_index];
+
 		csnzprintf(value_name, sizeof(value_name), "tangent_space%d", tangent_space_index);
 		connected_vertex_tangent_space *tangent_space = &vertex->tangent_spaces[tangent_space_index];
 

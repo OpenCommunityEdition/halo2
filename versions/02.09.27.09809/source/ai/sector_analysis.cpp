@@ -1125,11 +1125,11 @@ bool pathfinding_attach_firing_position(pathfinding_data *pf_data, short zone_in
 
 		if (firing_position->position.reference_frame != NONE)
 		{
-			real_vector3d relative_normal;
+			real_vector3d local_normal;
 
-			if (ai_reference_frame_inverse_transform_vector(firing_position->position.reference_frame, &normal, &relative_normal))
+			if (ai_reference_frame_inverse_transform_vector(firing_position->position.reference_frame, &normal, &local_normal))
 			{
-				euler_angles2d_from_vector3d(&firing_position->normal, &relative_normal);
+				euler_angles2d_from_vector3d(&firing_position->normal, &local_normal);
 			}
 		}
 

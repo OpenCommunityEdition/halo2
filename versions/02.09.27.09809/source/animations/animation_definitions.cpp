@@ -4838,7 +4838,8 @@ bool c_model_animation_graph::recompress_animations(long graph_index, bool force
 
 					if (((s_animation_codec_header const *)animation_data.get_compressed_data())->compression_type != _blend_screen_codec)
 					{
-						compress_animation(graph_index, animation, _animation_compression_best_accuracy);
+						animation->desired_compression_setting = _animation_compression_best_accuracy;
+						compress_animation(graph_index, animation, animation->desired_compression_setting);
 					}
 				}
 			}
@@ -4849,7 +4850,7 @@ bool c_model_animation_graph::recompress_animations(long graph_index, bool force
 				if (strstr(animation_name, ":acc_") && animation->frame_count < 10)
 				{
 					animation->desired_compression_setting = _animation_compression_best_accuracy;
-					compress_animation(graph_index, animation, _animation_compression_best_accuracy);
+					compress_animation(graph_index, animation, animation->desired_compression_setting);
 				}
 			}
 		}

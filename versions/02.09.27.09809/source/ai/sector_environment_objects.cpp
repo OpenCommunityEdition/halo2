@@ -1358,18 +1358,27 @@ void mark_interior_sectors(void)
 		{
 			sector_constructor *sector = sector_constructor_get(link->sectors[1]);
 
-			if (TEST_FLAG(sector->flags, _sector_source_environment) &&
-				(link->intersection_object_index == NONE || sector_inside_environment_object(link->intersection_object_index, link->sectors[1])))
+			if (TEST_FLAG(sector->flags, _sector_source_environment))
 			{
-				if (TEST_FLAG(link->flags, _sector_link_crouchable))
+				bool inside = true;
+
+				if (link->intersection_object_index != NONE)
 				{
-					SET_FLAG(sector->flags, _sector_crouchable, true);
+					inside = sector_inside_environment_object(link->intersection_object_index, link->sectors[1]);
 				}
-				else
+
+				if (inside)
 				{
-					SET_FLAG(sector->flags, _sector_walkable, false);
-					SET_FLAG(sector->flags, _sector_interior, true);
-					sector->interior_object_index = link->intersection_object_index;
+					if (TEST_FLAG(link->flags, _sector_link_crouchable))
+					{
+						SET_FLAG(sector->flags, _sector_crouchable, true);
+					}
+					else
+					{
+						SET_FLAG(sector->flags, _sector_walkable, false);
+						SET_FLAG(sector->flags, _sector_interior, true);
+						sector->interior_object_index = link->intersection_object_index;
+					}
 				}
 			}
 		}
@@ -1989,7 +1998,7 @@ bool test_collinearity(real_point3d const *point0, real_point3d const *point1, r
 	normalize3d(&vector0);
 	normalize3d(&vector1);
 
-	if (magnitude3d(cross_product3d(&vector0, &vector1, &cross)) < 0.05 && dot_product3d(&vector0, &vector1) > 0.0f)
+	if (magnitude3d(cross_product3d(&vector0, &vector1, &cross)) < 0.06 && dot_product3d(&vector0, &vector1) > 0.0f)
 	{
 		collinear = true;
 	}
@@ -2156,7 +2165,8 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 
 	if (link1_index != NONE && link2_index != NONE)
 	{
-		real_vector3d split_vector;
+		real_vector3d split_line;
+		real_vector3d *split_vector = &split_line;
 		real_vector3d cross;
 		link_constructor *links[2];
 
@@ -2195,18 +2205,18 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 			link2_index = cw_link(link2_index, sector_index);
 		}
 
-		vector_from_points3d(&start_intersection, &end_intersection, &split_vector);
-		normalize3d(&split_vector);
+		vector_from_points3d(&start_intersection, &end_intersection, split_vector);
+		normalize3d(split_vector);
 
 		/* the new sector is on the front of the cutting plane */
-		cross_product3d(normal, &split_vector, &cross);
+		cross_product3d(normal, split_vector, &cross);
 		real dot = dot_product3d(&cross, &cutting_plane->n);
 		if (dot < 0.0f)
 		{
 			real_point3d temp_point;
 			long temp_index;
 
-			scale_vector3d(&split_vector, -1.0f, &split_vector);
+			scale_vector3d(split_vector, -1.0f, split_vector);
 
 			temp_point = start_intersection;
 			start_intersection = end_intersection;
@@ -2221,7 +2231,7 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 			end_vertex_index = temp_index;
 		}
 
-		if (dot_product3d(&split_vector, (real_vector3d *)intersection_point1) > dot_product3d(&split_vector, (real_vector3d *)intersection_point2))
+		if (dot_product3d(split_vector, (real_vector3d *)intersection_point1) > dot_product3d(split_vector, (real_vector3d *)intersection_point2))
 		{
 			real_point3d *temp_point;
 			bool temp_bounded;

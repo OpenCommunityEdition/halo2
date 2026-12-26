@@ -378,7 +378,8 @@ void add_structure_to_world_proxy(c_world_proxy *world_proxy)
 	}
 
 	world_proxy->m_structure_proxy->m_grid->add_geometry(geometry, NONE, true);
-	world_proxy->m_structure_proxy->m_grid->m_owner = world_proxy->m_structure_proxy;
+	c_nu_grid *structure_grid = world_proxy->m_structure_proxy->m_grid;
+	structure_grid->m_owner = world_proxy->m_structure_proxy;
 
 	for (cluster_index = 0; cluster_index < cluster_count; cluster_index++)
 	{

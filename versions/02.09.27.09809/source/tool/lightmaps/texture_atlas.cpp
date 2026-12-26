@@ -417,14 +417,15 @@ void c_texture_chart::get_flattened_triangle_neighbors(long triangle_index, long
 
 void c_texture_chart::get_packed_triangle_vertices(long triangle_index, real_point2d *points)
 {
-	c_texture_chart_triangle const *triangle = &m_triangles[triangle_index];
 	c_texture_chart_subchart const *subchart;
 	long point_index;
+	c_texture_chart_triangle const *triangle = &m_triangles[triangle_index];
 
 	match_assert(THIS_FILE, 470, triangle->m_subchart_index!=NONE);
 	match_assert(THIS_FILE, 471, points);
 
-	subchart = get_subchart(triangle->m_subchart_index);
+	long subchart_index = triangle->m_subchart_index;
+	subchart = get_subchart(subchart_index);
 
 	for (point_index = 0; point_index < 3; point_index++)
 	{
@@ -922,7 +923,7 @@ void c_texture_chart::get_pixel_radiance(real_point2d const *point, std::list<lo
 
 inline bool radiance_is_solid(real_rgb_radiance const *radiance)
 {
-	return radiance->red == 0.0f && radiance->green == SOLID_PIXEL_GREEN && radiance->blue == 0.0f;
+	return radiance->green == SOLID_PIXEL_GREEN && radiance->red == 0.0f && radiance->blue == 0.0f;
 }
 
 void c_texture_chart::rasterize_subcharts(long *progress, long total_pixel_count, real_matrix4x3 const *transform, bool unlit)
@@ -1773,7 +1774,7 @@ void c_texture_chart_subchart::reduce(real maximum_difference)
 	long new_width = (m_width >> 1) + (m_width & 1);
 	long new_height = (m_height >> 1) + (m_height & 1);
 
-	while (new_width + 2 < m_width && new_height + 2 < m_height)
+	while (m_width > new_width + 2 && m_height > new_height + 2)
 	{
 		c_lightmap_vector<real_rgb_radiance> new_pixels;
 		bool similar = true;
@@ -1782,7 +1783,7 @@ void c_texture_chart_subchart::reduce(real maximum_difference)
 
 		for (long y = 0; similar && y < new_height; y++)
 		{
-			for (long x = 0; similar && x < new_width; x++)
+			for (long x = 0; x < new_width && similar; x++)
 			{
 				real_rgb_radiance *new_pixel = &new_pixels[x + y * new_width];
 				real_rgb_radiance old_pixels[k_pixels_per_smaller_pixel * k_pixels_per_smaller_pixel];
@@ -1969,8 +1970,8 @@ void c_texture_chart_subchart::find_empty_subboxes()
 			long y;
 
 			box.x0 = seed->x;
-			box.y0 = seed->y;
 			box.x1 = seed->x + 1;
+			box.y0 = seed->y;
 			box.y1 = seed->y + 1;
 
 			do

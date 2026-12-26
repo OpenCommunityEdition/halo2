@@ -1523,10 +1523,13 @@ void c_function_dialog::update_function_graph()
 
 			for (long triangle_column = 0; triangle_column < k_gradient_width; triangle_column++)
 			{
+				long first_vertex_index = triangle_column * (k_gradient_height + 1);
+				long first_triangle_index = 2 * triangle_column * k_gradient_height;
+
 				for (long triangle_row = 0; triangle_row < k_gradient_height; triangle_row++)
 				{
-					long vertex_index = triangle_column * (k_gradient_height + 1) + triangle_row;
-					long upper_index = 2 * (triangle_column * k_gradient_height + triangle_row);
+					long vertex_index = first_vertex_index + triangle_row;
+					long upper_index = first_triangle_index + 2 * triangle_row;
 					long lower_index = upper_index + 1;
 
 					triangles[upper_index].Vertex1 = vertex_index;

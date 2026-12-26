@@ -156,13 +156,12 @@ static bool count_animated_nodes(long animation_graph_index, c_model_animation *
 
 static void for_each_animation_in_directory(char const *directory, model_animation_test_proc test_animation, bool save_tags)
 {
-	void *tag_file_index;
+	match_assert(THIS_FILE, 185, directory);
+
+	void *tag_file_index = tag_file_index_build(NULL, NULL, directory, false);
 	long total_animations_found = 0;
 	long total_graphs_found = 0;
 
-	match_assert(THIS_FILE, 185, directory);
-
-	tag_file_index = tag_file_index_build(NULL, NULL, directory, false);
 	if (tag_file_index)
 	{
 		tag_file_index_iterator iterator;

@@ -7,6 +7,7 @@
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/debug_memory.h"
+#include "game/game.h"
 #include "math/real_math.h"
 #include "tag_files/files.h"
 #include "tool/import_bitmaps.h"

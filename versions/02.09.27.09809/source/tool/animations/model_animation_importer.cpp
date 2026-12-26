@@ -1426,7 +1426,9 @@ void reimport_model_animations(char **arguments)
 									character_name = strstr(character_directory, "\\characters\\");
 									if (weapon_name && character_name)
 									{
-										csnzprintf(character_name, sizeof(character_directory) - (character_name - character_directory), "%s", weapon_name);
+										long character_offset = character_name - character_directory;
+
+										csnzprintf(&character_directory[character_offset], sizeof(character_directory) - character_offset, "%s", weapon_name);
 										first_person_name = strstr(character_directory, "fp_");
 										if (first_person_name)
 										{
@@ -1450,7 +1452,9 @@ void reimport_model_animations(char **arguments)
 									first_person_name = strstr(hands_directory, "\\fp\\");
 									if (first_person_name)
 									{
-										csnzprintf(first_person_name, sizeof(hands_directory) - (first_person_name - hands_directory), "\\fp");
+										long hands_offset = first_person_name - hands_directory;
+
+										csnzprintf(&hands_directory[hands_offset], sizeof(hands_directory) - hands_offset, "\\fp");
 										csnzprintf(render_files, sizeof(render_files), "c:\\halo2\\%s\\render\\*.*", hands_directory);
 									}
 

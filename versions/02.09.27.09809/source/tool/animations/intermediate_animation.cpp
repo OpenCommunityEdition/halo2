@@ -461,25 +461,26 @@ static void fix__actor_nodes(intermediate_animation_actor *actor)
 /* the exported orientations are relative to the root of the actor, those of the animation relative to the parent */
 static bool fix__actor_orientations(intermediate_animation_actor *actor)
 {
-	for (short exported_frame_index = 0; exported_frame_index<actor->frames.count; exported_frame_index++)
-	{
-		intermediate_animation_frame *frame = &actor->frames[exported_frame_index];
+	short frame_index;
+	short node_index;
 
-		for (short exported_node_index = 0; exported_node_index<actor->node_count; exported_node_index++)
+	for (frame_index = 0; frame_index<actor->frames.count; frame_index++)
+	{
+		intermediate_animation_frame *frame = &actor->frames[frame_index];
+
+		for (node_index = 0; node_index<actor->node_count; node_index++)
 		{
-			frame->nodes[exported_node_index].exported_orientation = frame->nodes[exported_node_index].orientation;
+			intermediate_animation_frame_node *node = &frame->nodes[node_index];
+
+			node->exported_orientation = node->orientation;
 		}
 	}
 
 	if (global_version_number>=INTERMEDIATE_ANIMATION_VERSION)
 	{
-		short frame_index;
-
 		for (frame_index = 0; frame_index<actor->frames.count; frame_index++)
 		{
 			intermediate_animation_frame *frame = &actor->frames[frame_index];
-			short node_index;
-
 			for (node_index = actor->node_count-1; node_index>=0; node_index--)
 			{
 				intermediate_animation_frame_node *child_frame_node = &frame->nodes[node_index];
@@ -853,10 +854,10 @@ bool intermediate_actor_build_uncompressed_data(unsigned long const *translation
 	animation_header->translation_stride = frame_count * sizeof(real_point3d);
 	animation_header->scale_stride = frame_count * sizeof(real);
 
-	animated_rotation_data = (real_quaternion *)(uncompressed_data->elements + sizeof(*animation_header));
-	animated_rotation_data_start = animated_rotation_data;
-	animated_scale_data = (real *)(uncompressed_data->elements + animation_header->header.scale_offset);
 	animated_translation_data = (real_point3d *)(uncompressed_data->elements + animation_header->header.translation_offset);
+	animated_scale_data = (real *)(uncompressed_data->elements + animation_header->header.scale_offset);
+	animated_rotation_data_start = (real_quaternion *)(uncompressed_data->elements + sizeof(*animation_header));
+	animated_rotation_data = animated_rotation_data_start;
 
 	for (node_index = 0; node_index<node_count; node_index++)
 	{
@@ -871,10 +872,12 @@ bool intermediate_actor_build_uncompressed_data(unsigned long const *translation
 				/* the shorter way from the frame before */
 				if (frame_index>0 && quaternions_dot(animated_rotation_data - 1, animated_rotation_data)<0.0f)
 				{
-					animated_rotation_data->v.i = -animated_rotation_data->v.i;
-					animated_rotation_data->v.j = -animated_rotation_data->v.j;
-					animated_rotation_data->v.k = -animated_rotation_data->v.k;
-					animated_rotation_data->w = -animated_rotation_data->w;
+					real_quaternion *rotation = animated_rotation_data;
+
+					rotation->v.i = -rotation->v.i;
+					rotation->v.j = -rotation->v.j;
+					rotation->v.k = -rotation->v.k;
+					rotation->w = -rotation->w;
 				}
 
 				match_vassert(THIS_FILE, 1658, valid_real_quaternion(animated_rotation_data), csnzprintf(temporary, sizeof(temporary),

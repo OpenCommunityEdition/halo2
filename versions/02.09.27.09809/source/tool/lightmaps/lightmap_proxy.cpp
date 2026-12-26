@@ -1709,7 +1709,9 @@ void c_scenery_object_proxy::rasterize(long *progress, long progress_total)
 						real_linear_rgb_color linear_color;
 
 						rasterized_vertex.vertex_index = vertex_index;
-						if (lightmap_point_is_outside_geometry(&vertex->m_position, &vertex->m_normal, &vertex->m_normal))
+						bool outside_geometry = lightmap_point_is_outside_geometry(&vertex->m_position, &vertex->m_normal, &vertex->m_normal);
+
+						if (outside_geometry)
 						{
 							BIT_VECTOR_SET_FLAG(valid_vertices, vertex_data_index, true);
 						}

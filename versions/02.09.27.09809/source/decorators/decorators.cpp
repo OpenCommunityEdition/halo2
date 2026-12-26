@@ -2806,11 +2806,8 @@ void c_decorator_placement_definition::build_for_structure_bsp()
 	scenario_structure_bsp_reference *bsp_reference = TAG_BLOCK_GET_ELEMENT(&scenario->structure_bsp_references, global_structure_bsp_index, scenario_structure_bsp_reference);
 	structure_bsp *structure = (structure_bsp *)tag_get(STRUCTURE_BSP_TAG, bsp_reference->structure_bsp.index);
 	c_decorator_placement_definition &source = *TAG_BLOCK_GET_ELEMENT(&scenario->decorators, 0, c_decorator_placement_definition);
-	real width = global_structure_bsp->world_bounds.x1 - global_structure_bsp->world_bounds.x0;
-	real depth = global_structure_bsp->world_bounds.y1 - global_structure_bsp->world_bounds.y0;
-	real height = global_structure_bsp->world_bounds.z1 - global_structure_bsp->world_bounds.z0;
-	real size = MAX(width, MAX(depth, height));
-	long dimension = (long)pow(2.0f, ceilf(logf(size * k_decorator_block_inverse_size) / logf(2.0f)));
+	real size = MAX(global_structure_bsp->world_bounds.x1 - global_structure_bsp->world_bounds.x0, MAX(global_structure_bsp->world_bounds.y1 - global_structure_bsp->world_bounds.y0, global_structure_bsp->world_bounds.z1 - global_structure_bsp->world_bounds.z0));
+	long dimension = real_to_long_round(pow(2.0f, ceil(log(size * k_decorator_block_inverse_size))));
 	c_decorator_placement_definition *placement_definition;
 	s_decorator_block_bounds bounds;
 

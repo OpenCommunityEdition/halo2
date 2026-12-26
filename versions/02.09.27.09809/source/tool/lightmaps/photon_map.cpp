@@ -389,7 +389,7 @@ static void split_bounds_by_position_and_axis(real_rectangle3d const *bounds, re
 }
 
 /* Orders the photons so that those before the median lie below it on the axis, and those after it above. */
-static void median_split(c_photon_array *photon_array, long *photons, long start_index, long end_index, long median_index, long axis)
+static void median_split(long *photons, long start_index, long end_index, long median_index, long axis, c_photon_array *photon_array)
 {
 	long left_index = start_index;
 	long right_index = end_index;
@@ -456,10 +456,11 @@ static void balance_segment(long *balanced_photons, long *photons, long index, l
 	}
 
 	axis = get_largest_axis(bounds);
-	median_split(photon_array, photons, start_index, end_index, median_index, axis);
+	median_split(photons, start_index, end_index, median_index, axis, photon_array);
 	balanced_photons[index] = photons[median_index];
 	(*photon_array)[balanced_photons[index]].axis = axis;
-	split_bounds_by_position_and_axis(bounds, &(*photon_array)[photons[median_index]].position, axis, &lower_bounds, &upper_bounds);
+	long photon_index = photons[median_index];
+	split_bounds_by_position_and_axis(bounds, &(*photon_array)[photon_index].position, axis, &lower_bounds, &upper_bounds);
 
 	if (start_index < median_index)
 	{

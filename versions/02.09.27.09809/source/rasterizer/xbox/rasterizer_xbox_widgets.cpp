@@ -966,4 +966,14 @@ long rasterizer_widget_get_occlusion_test_result(
 	return 0;
 }
 
+/* May 2003 has the following two here. */
+
+void _rasterizer_lens_flares_submit_occlusion_tests(void)
+{
+}
+
+void _rasterizer_lens_flares_draw(void)
+{
+}
+
 #endif // _XBOX

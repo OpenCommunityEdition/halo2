@@ -1508,6 +1508,10 @@ void rasterizer_global_bloom_set_cinematic_brightness(real brightness, real over
 {
 }
 
+void rasterizer_get_bloom_values(real *brightness, real *overbright)
+{
+}
+
 void rasterizer_shadow_buffer_set_cinematic_shadow_projection(real_rectangle3d const *projected_bounds, real_rectangle2d const *frame_bounds)
 {
 }

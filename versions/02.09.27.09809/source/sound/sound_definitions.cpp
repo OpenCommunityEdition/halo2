@@ -406,6 +406,14 @@ GLOBAL_TAG_ENUM(sound_import_type_enum, k_number_of_sound_import_types)
 	"multi-layer"
 };
 
+GLOBAL_TAG_ENUM(sound_effects_directory_enum, k_number_of_sound_output_effects)
+{
+	"",
+	"front_speakers",
+	"rear_speakers",
+	"center_speakers"
+};
+
 enum_definition sound_class_enum =
 {
 	NUMBER_OF_SOUND_CLASSES,

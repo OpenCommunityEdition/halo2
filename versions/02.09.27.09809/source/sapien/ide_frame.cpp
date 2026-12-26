@@ -360,7 +360,7 @@ LRESULT CMainFrame::OnCreate(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHan
 	{
 		ShowWindow(SW_SHOWMAXIMIZED);
 	}
-	m_folder_menu.reset(new c_editor_folder_menu(m_hWnd));
+	m_folder_menu.reset(new c_editor_folder_menu(*this));
 	window_globals.hWnd = m_hWnd;
 	window_globals.hWndPresentTarget = m_child_frame.m_hWndClient;
 

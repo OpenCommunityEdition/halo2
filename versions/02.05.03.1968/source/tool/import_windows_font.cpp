@@ -202,10 +202,11 @@ static bool import_font(char const *file_name)
 		long number_of_glyphs = 0;
 		font_glyph *glyphs = NULL;
 		HBITMAP bitmap = NULL;
-		unsigned long x = 0;
-		unsigned long y = 0;
+		long x = 0;
+		long y = 0;
 		long glyph_index = 0;
 		wchar_t string[2] = L"A";
+		SIZE size;
 		GLYPHSET *glyph_set = NULL;
 		bitmap_data *icon_bitmaps[NUMBER_OF_FONT_ICONS] = { 0 };
 		long height = -MulDiv(point_size, GetDeviceCaps(context, LOGPIXELSY), POINTS_PER_INCH);
@@ -282,6 +283,7 @@ static bool import_font(char const *file_name)
 
 		if (!success)
 		{
+			success = false;
 			goto cleanup;
 		}
 
@@ -475,7 +477,6 @@ static bool import_font(char const *file_name)
 			{
 				BITMAPINFO bitmap_info = { 0 };
 				pixel32 *pixels = NULL;
-				SIZE size;
 
 				bitmap_info.bmiHeader.biSize = sizeof(bitmap_info.bmiHeader);
 				bitmap_info.bmiHeader.biWidth = texture_width;
@@ -604,7 +605,7 @@ static bool import_font(char const *file_name)
 								abc.abcC = 0;
 							}
 
-							long const &height = size.cy + 1;
+							long height = size.cy + 1;
 
 							glyphs[glyph_index].character = (word)(glyph_set->ranges[range].wcLow + glyph);
 							glyphs[glyph_index].x = (short)x;
@@ -762,7 +763,6 @@ static bool import_font(char const *file_name)
 						for (short icon_index = 0; icon_index < NUMBER_OF_FONT_ICONS; icon_index++, glyph_index++)
 						{
 							font_glyph *glyph = &glyphs[glyph_index];
-							long row;
 
 							csmemset(&character, 0, sizeof(character));
 							character.character_width = icon_bitmaps[icon_index]->width;
@@ -772,10 +772,10 @@ static bool import_font(char const *file_name)
 							character.bitmap_origin_y = (short)text_metrics.tmAscent;
 							character.pixel_address = pixel_data_offset + pixel_data_size;
 
-							for (row = 0; row < glyph->height; row++)
+							for (y = 0; y < glyph->height; y++)
 							{
-								pixel32 *destination = &pixels[(glyph->y + row) * texture_width + glyph->x];
-								void *source = bitmap_2d_address(icon_bitmaps[icon_index], 0, (short)row, 0);
+								pixel32 *destination = &pixels[(glyph->y + y) * texture_width + glyph->x];
+								void *source = bitmap_2d_address(icon_bitmaps[icon_index], 0, (short)y, 0);
 
 								csmemcpy(destination, source, glyph->width * sizeof(pixel32));
 							}
@@ -783,11 +783,11 @@ static bool import_font(char const *file_name)
 							font_character_validate(&character);
 							unpacked_pixel_count = 0;
 
-							for (row = 0; row < icon_bitmaps[icon_index]->height; row++)
+							for (y = 0; y < icon_bitmaps[icon_index]->height; y++)
 							{
-								for (long column = 0; column < icon_bitmaps[icon_index]->width; column++)
+								for (x = 0; x < icon_bitmaps[icon_index]->width; x++)
 								{
-									unpacked_buffer[unpacked_pixel_count++] = (byte)((pixel32 *)bitmap_2d_address(icon_bitmaps[icon_index], 0, (short)row, 0))[column];
+									unpacked_buffer[unpacked_pixel_count++] = (byte)((pixel32 *)bitmap_2d_address(icon_bitmaps[icon_index], 0, (short)y, 0))[x];
 								}
 							}
 

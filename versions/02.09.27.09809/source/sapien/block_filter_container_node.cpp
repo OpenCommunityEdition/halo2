@@ -209,9 +209,8 @@ void c_block_filter_container_node::update_folders()
 	HTREEITEM insert_after = container->get_insert_after(this);
 	long index_change = 0;
 	long old_folder_count = m_folders.size();
-	long filter_count = m_filters.size();
 
-	for (long filter_index = 0; filter_index < filter_count; filter_index++)
+	for (long filter_index = 0, filter_count = m_filters.size(); filter_index < filter_count; filter_index++)
 	{
 		s_field_filter const &filter = m_filters.element(filter_index);
 
@@ -223,47 +222,49 @@ void c_block_filter_container_node::update_folders()
 		long first_folder_index = m_first_folder_indices.element(filter_index);
 		long old_count = m_folder_counts.element(filter_index);
 		long new_count = get_filter_folder_count(m_extractor, filter);
-		long index;
 
 		if (first_folder_index != NONE)
 		{
-			long common_count = MIN(old_count, new_count);
-
-			for (index = 0; index < common_count; index++)
+			for (long index = 0, common_count = MIN(old_count, new_count); index < common_count; index++)
 			{
 				m_folders.element(first_folder_index + index).filter_value = get_filter_folder(m_extractor, filter, index);
 				insert_after = m_folders.element(first_folder_index + index).container->tree_item;
 			}
 		}
 
-		for (index = old_count; index < new_count; index++)
+		if (old_count < new_count)
 		{
-			if (first_folder_index == NONE)
+			for (long index = old_count; index < new_count; index++)
 			{
-				first_folder_index = m_folders.size();
+				if (first_folder_index == NONE)
+				{
+					first_folder_index = m_folders.size();
+				}
+
+				long filter_value = get_filter_folder(m_extractor, filter, index);
+				long folder_index = first_folder_index + index;
+
+				s_folder &folder = m_folders.insert_element(folder_index);
+
+				folder.field = filter.field;
+				folder.filter_value = NONE;
+				folder.container = m_factory->create_and_populate_filter_hierarchy(container->tree_item, insert_after, this, container->node_info.get(), filter, filter_value);
+				folder.filter_value = filter_value;
+				insert_after = m_folders.element(folder_index).container->tree_item;
+				index_change++;
 			}
-
-			long filter_value = get_filter_folder(m_extractor, filter, index);
-			long folder_index = first_folder_index + index;
-
-			s_folder &folder = m_folders.insert_element(folder_index);
-
-			folder.field = filter.field;
-			folder.filter_value = NONE;
-			folder.container = m_factory->create_and_populate_filter_hierarchy(container->tree_item, insert_after, this, container->node_info.get(), filter, filter_value);
-			folder.filter_value = filter_value;
-			insert_after = m_folders.element(folder_index).container->tree_item;
-			index_change++;
 		}
-
-		for (index = old_count - 1; index >= new_count; index--)
+		else
 		{
-			long folder_index = first_folder_index + index;
+			for (long index = old_count - 1; index >= new_count; index--)
+			{
+				long folder_index = first_folder_index + index;
 
-			m_folders.element(folder_index).filter_value = NONE;
-			delete m_folders.element(folder_index).container;
-			m_folders.delete_element(folder_index);
-			index_change--;
+				m_folders.element(folder_index).filter_value = NONE;
+				delete m_folders.element(folder_index).container;
+				m_folders.delete_element(folder_index);
+				index_change--;
+			}
 		}
 
 		if (!new_count)

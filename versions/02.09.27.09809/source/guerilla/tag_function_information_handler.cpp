@@ -39,8 +39,8 @@ extern tag_struct_definition mapping_function;
 class c_function_field_information : public field_information
 {
 public:
-	c_function_field_information(tag_field const* field, void* address, tag_information* tag_info) :
-		field_information(NULL, field, NONE, tag_field_size(field), address, tag_info)
+	c_function_field_information(s_function_miscellaneous_value_definition const& value_definition, tag_information* tag_info) :
+		field_information(NULL, value_definition.field, NONE, tag_field_size(value_definition.field), const_cast<void*>(value_definition.address), tag_info)
 	{
 	}
 
@@ -150,7 +150,7 @@ static long get_part_under_point(long tag_index, c_function_editor_definition* f
 }
 
 /* the name of what was chosen for a parameter */
-static CString get_function_value_name(long tag_index, s_function_value_definition const* value_definition, char const* value_string, long value_index)
+CString get_function_value_name(long tag_index, s_function_value_definition const* value_definition, char const* value_string, long value_index)
 {
 	CString name;
 
@@ -196,102 +196,108 @@ public:
 		unsigned long tag;
 
 		parser->get_tag(&tag, VALUE_DELIMITER);
-		if (tag == 'fncp')
+		switch (tag)
 		{
-			CString text;
+		case 'fngr':
+		{
+				long command;
 
-			parser->get_string(text.GetBuffer(1024), 1024, '\0');
-			text.ReleaseBuffer();
-
-			c_tag_importer importer(text.GetBuffer(1024), 1024);
-			file_parser* field_parser = importer.get_parser();
-
-			importer.walk(NULL, mapping_function.struct_block_definition->current_field_set->field_ptr, function, NULL);
-			function->verify_data();
-
-			while (field_parser->try_to_advance_line())
-			{
-				char field_name[128];
-
-				field_parser->get_string(field_name, sizeof(field_name), VALUE_DELIMITER);
-
-				long parameter_count = function_editor->get_miscellaneous_parameter_count(function);
-
-				for (long parameter_index = 0; parameter_index < parameter_count; parameter_index++)
+				parser->get_long_integer(&command, VALUE_DELIMITER);
+				switch (command)
 				{
-					s_function_miscellaneous_value_definition value_definition;
-
-					if (function_editor->get_miscellaneous_parameter_definition(function, parameter_index, &value_definition))
+				case _command_constants:
+					if (function->get_function_type() == c_function_definition::_function_type_constant && !function->get_color_graph_type())
 					{
-						char name[128];
+						long constant_count;
+						real constant;
 
-						field_information::unpack_name_field(name, value_definition.field->name, sizeof(name), NONE);
-						if (strncmp(name, field_name, strlen(field_name)) == 0)
+						parser->get_long_integer(&constant_count, VALUE_DELIMITER);
+						function->set_ranged(constant_count == 2);
+						parser->get_real(&constant, VALUE_DELIMITER);
+						function->set_constant(0, constant);
+						if (constant_count == 2)
 						{
-							try
+							parser->get_real(&constant, VALUE_DELIMITER);
+							function->set_constant(1, constant);
+						}
+					}
+					break;
+				case _command_color_0:
+				case _command_color_0 + 1:
+				case _command_color_0 + 2:
+				case _command_color_3:
+					if (function->get_function_type() == c_function_definition::_function_type_constant && function->get_color_graph_type())
+					{
+						long color;
+
+						parser->get_long_integer(&color, '\t');
+						function->set_color(command - _command_color_0, color);
+					}
+					break;
+				case _command_range_parameter:
+					if (function_editor)
+					{
+						char parameter_string[256];
+						long value_index;
+
+						parser->get_string(parameter_string, sizeof(parameter_string), VALUE_DELIMITER);
+						parser->get_long_integer(&value_index, VALUE_DELIMITER);
+						function_editor->initialize();
+						function_editor->set_function_parameter_value_index(function, _function_parameter_range, parameter_string, value_index);
+					}
+					break;
+				default:
+					match_unreachable(THIS_FILE, 341);
+					break;
+				}
+			break;
+		}
+
+		case 'fncp':
+		{
+				CString text;
+
+				parser->get_string(text.GetBuffer(1024), 1024, '\0');
+				text.ReleaseBuffer();
+
+				c_tag_importer importer(text.GetBuffer(1024), 1024);
+				file_parser* field_parser = importer.get_parser();
+
+				tag_field const* fields = mapping_function.struct_block_definition->current_field_set->field_ptr;
+
+				importer.walk(NULL, fields, function, NULL);
+				function->verify_data();
+
+				while (field_parser->try_to_advance_line())
+				{
+					char field_name[128];
+
+					field_parser->get_string(field_name, sizeof(field_name), VALUE_DELIMITER);
+
+					for (long parameter_index = 0, parameter_count = function_editor->get_miscellaneous_parameter_count(function); parameter_index < parameter_count; parameter_index++)
+					{
+						s_function_miscellaneous_value_definition value_definition;
+
+						if (function_editor->get_miscellaneous_parameter_definition(function, parameter_index, &value_definition))
+						{
+							char name[128];
+
+							field_information::unpack_name_field(name, value_definition.field->name, sizeof(name), NONE);
+							if (strncmp(name, field_name, strlen(field_name)) == 0)
 							{
-								parse_field(value_definition.field, field_parser, const_cast<void*>(value_definition.address));
-							}
-							catch (...)
-							{
+								try
+								{
+									parse_field(value_definition.field, field_parser, const_cast<void*>(value_definition.address));
+								}
+								catch (...)
+								{
+								}
 							}
 						}
 					}
 				}
-			}
+			break;
 		}
-		else if (tag == 'fngr')
-		{
-			long command;
-
-			parser->get_long_integer(&command, VALUE_DELIMITER);
-			switch (command)
-			{
-			case _command_color_0:
-			case _command_color_0 + 1:
-			case _command_color_0 + 2:
-			case _command_color_3:
-				if (function->get_function_type() == c_function_definition::_function_type_constant && function->get_color_graph_type())
-				{
-					long color;
-
-					parser->get_long_integer(&color, '\t');
-					function->set_color(command - _command_color_0, color);
-				}
-				break;
-			case _command_range_parameter:
-				if (function_editor)
-				{
-					char parameter_string[256];
-					long value_index;
-
-					parser->get_string(parameter_string, sizeof(parameter_string), VALUE_DELIMITER);
-					parser->get_long_integer(&value_index, VALUE_DELIMITER);
-					function_editor->initialize();
-					function_editor->set_function_parameter_value_index(function, _function_parameter_range, parameter_string, value_index);
-				}
-				break;
-			case _command_constants:
-				if (function->get_function_type() == c_function_definition::_function_type_constant && !function->get_color_graph_type())
-				{
-					long constant_count;
-					real constant;
-
-					parser->get_long_integer(&constant_count, VALUE_DELIMITER);
-					function->set_ranged(constant_count == 2);
-					parser->get_real(&constant, VALUE_DELIMITER);
-					function->set_constant(0, constant);
-					if (constant_count == 2)
-					{
-						parser->get_real(&constant, VALUE_DELIMITER);
-						function->set_constant(1, constant);
-					}
-				}
-				break;
-			default:
-				match_unreachable(THIS_FILE, 341);
-				break;
-			}
 		}
 	}
 
@@ -303,16 +309,16 @@ public:
 			c_function_definition* function = static_cast<c_function_definition*>(const_cast<void*>(data));
 			c_tag_exporter exporter(tag_index);
 
-			exporter.walk(parent_block, mapping_function.struct_block_definition->current_field_set->field_ptr, data, parent_element);
+			tag_field const* fields = mapping_function.struct_block_definition->current_field_set->field_ptr;
+
+			exporter.walk(parent_block, fields, data, parent_element);
 
 			CString text = exporter.get_text();
 			char tag_string[5];
 
 			csnzprintf(buffer, buffer_size, "%s,%s", tag_to_string('fncp', tag_string), static_cast<char const*>(text));
 
-			long parameter_count = function_editor->get_miscellaneous_parameter_count(function);
-
-			for (long parameter_index = 0; parameter_index < parameter_count; parameter_index++)
+			for (long parameter_index = 0, parameter_count = function_editor->get_miscellaneous_parameter_count(function); parameter_index < parameter_count; parameter_index++)
 			{
 				s_function_miscellaneous_value_definition value_definition;
 
@@ -343,11 +349,9 @@ public:
 		{
 			temporary[0] = '\0';
 
-			long count = function->get_color_count() ? function->get_color_count() : function->get_graph_count();
-
-			for (long i = 0; i < count; i++)
+			for (long i = 0, count = function->get_color_count() == 0 ? function->get_graph_count() : function->get_color_count(); i < count; i++)
 			{
-				csstrnzcat(temporary, i ? "0\n" : "0", sizeof(temporary));
+				csstrnzcat(temporary, i == 0 ? "0" : "0\n", sizeof(temporary));
 			}
 
 			return cell->GetTextExtent(0, 0, temporary).cy;
@@ -528,10 +532,9 @@ c_function_tag_information::c_function_tag_information(c_function_editor_definit
 	s_tag_template_parameter parameter;
 
 	tag_template_build_function_parameter("", function_editor, &parameter);
+	m_function_field.name = "function";
 	m_function_field.id = parameter.id;
 	m_function_field.type = parameter.type;
-	m_function_field.id = parameter.id;
-	m_function_field.name = "function";
 	m_function_field.definition = parameter.definition;
 }
 
@@ -539,7 +542,11 @@ bool c_function_tag_information::create_tag_fields_recursive(block_information* 
 {
 	m_function_editor->initialize();
 
-	*first_created_field = new c_function_field_information(&m_function_field, m_function, this);
+	s_function_miscellaneous_value_definition function_definition;
+
+	function_definition.field = &m_function_field;
+	function_definition.address = m_function;
+	*first_created_field = new c_function_field_information(function_definition, this);
 	first_created_field = &(*first_created_field)->next_field;
 
 	long parameter_count = m_function_editor->get_miscellaneous_parameter_count(m_function);
@@ -550,7 +557,7 @@ bool c_function_tag_information::create_tag_fields_recursive(block_information* 
 
 		if (m_function_editor->get_miscellaneous_parameter_definition(m_function, parameter_index, &value_definition))
 		{
-			*first_created_field = new c_function_field_information(value_definition.field, const_cast<void*>(value_definition.address), this);
+			*first_created_field = new c_function_field_information(value_definition, this);
 			first_created_field = &(*first_created_field)->next_field;
 		}
 	}

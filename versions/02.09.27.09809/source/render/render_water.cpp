@@ -808,10 +808,10 @@ bool water_definition_postprocess(long tag_index, s_water_definition *water_defi
 
 			if (vertex_buffer_interface->vertex_buffer_lock(vertex_buffer, 0, k_water_maximum_vertex_count, (void **)&vertices, &expected_buffer_size))
 			{
-				long bytes_written = 0;
 				real x = 0.0f;
 				real angle = -(angle_step * 12.0f);
 				real maximum_angle = 1.5707964f - angle_step * (1.0f / 3.0f);
+				long bytes_written = 0;
 
 				for (; angle < maximum_angle; angle += angle_step)
 				{
@@ -857,12 +857,15 @@ bool water_definition_postprocess(long tag_index, s_water_definition *water_defi
 
 			for (word row = 0; row < row_count - 1; row++)
 			{
+				word row_start = row * k_water_vertices_per_row;
+				word next_row_start = (row + 1) * k_water_vertices_per_row;
+
 				for (word column = 0; column < k_water_quads_per_row; column++)
 				{
-					*indices++ = row * k_water_vertices_per_row + column;
-					*indices++ = (row + 1) * k_water_vertices_per_row + column;
-					*indices++ = (row + 1) * k_water_vertices_per_row + column + 1;
-					*indices++ = row * k_water_vertices_per_row + column + 1;
+					*indices++ = row_start + column;
+					*indices++ = next_row_start + column;
+					*indices++ = next_row_start + column + 1;
+					*indices++ = row_start + column + 1;
 				}
 			}
 

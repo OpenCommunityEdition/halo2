@@ -1858,7 +1858,7 @@ byte *cache_file_builder_stream_tag_block(long tag_index, tag_block *block, unsi
 					tag_reference const *source_reference = (tag_reference const *)source;
 					s_cache_file_tag_reference *dest_reference = (s_cache_file_tag_reference *)destination;
 
-					match_assert(THIS_FILE, 4001, source_reference->index==NONE || ( DATUM_INDEX_TO_ABSOLUTE_INDEX(source_reference->index)>=0 && DATUM_INDEX_TO_ABSOLUTE_INDEX(source_reference->index)<MAXIMUM_SIMULTANEOUS_TAG_INSTANCES ));
+					match_assert(THIS_FILE, 4001, source_reference->index==NONE || ( DATUM_INDEX_TO_ABSOLUTE_INDEX(source_reference->index)>=0 && DATUM_INDEX_TO_ABSOLUTE_INDEX(source_reference->index)<MAXIMUM_SIMULTANEOUS_TAG_INSTANCES));
 
 					dest_reference->group_tag = source_reference->group_tag;
 					dest_reference->index = source_reference->index;
@@ -1936,6 +1936,8 @@ byte *cache_file_builder_stream_tag_block(long tag_index, tag_block *block, unsi
 			tag_block_memory[definition].count += block->count;
 			tag_block_memory[definition].size += elements_size;
 		}
+
+		return stream;
 	}
 
 	return stream;

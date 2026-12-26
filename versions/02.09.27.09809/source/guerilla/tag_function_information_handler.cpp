@@ -176,6 +176,11 @@ CString get_function_value_name(long tag_index, s_function_value_definition cons
 	return name;
 }
 
+struct s_function_cell_layout
+{
+	CRect part_rects[k_function_cell_part_count];
+};
+
 /* the functions, custom fields with the id 'fned' */
 class c_function_information_handler : public c_field_information_handler
 {
@@ -387,9 +392,9 @@ public:
 				function_editor->initialize();
 			}
 
-			CRect part_rects[k_function_cell_part_count];
+			s_function_cell_layout layout;
 
-			get_function_cell_layout(tag_index, function_editor, function, cell_rect, render_flags, part_rects);
+			get_function_cell_layout(tag_index, function_editor, function, cell_rect, render_flags, layout.part_rects);
 
 			switch (function->get_function_type())
 			{
@@ -407,7 +412,7 @@ public:
 						text.Format("start: %.2f\nend:   %.2f", function->get_clamp_range_min(), function->get_clamp_range_max());
 						break;
 					}
-					dc->DrawText(text, -1, part_rects[_function_cell_part_graph], 0);
+					dc->DrawText(text, -1, layout.part_rects[_function_cell_part_graph], 0);
 				}
 				else
 				{
@@ -429,14 +434,15 @@ public:
 						text = "start:\n\n\nend:";
 						break;
 					}
-					dc->DrawText(text, -1, part_rects[_function_cell_part_graph], 0);
+					dc->DrawText(text, -1, layout.part_rects[_function_cell_part_graph], 0);
 
 					for (long color_index = 0; color_index < color_count; color_index++)
 					{
+						pixel32 pixel = function->get_color(color_index);
 						real_rgb_color color;
 
-						pixel32_to_real_rgb_color(function->get_color(color_index), &color);
-						render_rgb_color(dc, part_rects[_function_cell_part_first_color + color_index], &color);
+						pixel32_to_real_rgb_color(pixel, &color);
+						render_rgb_color(dc, layout.part_rects[_function_cell_part_first_color + color_index], &color);
 					}
 				}
 				break;
@@ -448,11 +454,13 @@ public:
 			if (function_editor && function_editor->function_parameter_valid(tag_index, function, _function_parameter_range) && (enabled || function->get_graph_count() == 2))
 			{
 				CSize text_size = dc->GetTextExtent("0");
-				CRect ranged_rect(part_rects[_function_cell_part_ranged_button]);
+				{
+					CRect ranged_rect(layout.part_rects[_function_cell_part_ranged_button]);
 
-				ranged_rect.bottom = ranged_rect.top + MIN(cell_rect.Height(), text_size.cy);
-				ranged_rect.right = ranged_rect.left + MIN(ranged_rect.Height(), ranged_rect.Width());
-				dc->DrawFrameControl(ranged_rect, DFC_BUTTON, DFCS_BUTTONCHECK | DFCS_FLAT | (function->get_ranged() ? DFCS_CHECKED : 0));
+					ranged_rect.bottom = ranged_rect.top + MIN(cell_rect.Height(), text_size.cy);
+					ranged_rect.right = ranged_rect.left + MIN(ranged_rect.Height(), ranged_rect.Width());
+					dc->DrawFrameControl(ranged_rect, DFC_BUTTON, DFCS_BUTTONCHECK | DFCS_FLAT | (function->get_ranged() ? DFCS_CHECKED : 0));
+				}
 
 				CString text("range: ");
 				s_function_value_definition value_definition;
@@ -464,11 +472,11 @@ public:
 				{
 					text += get_function_value_name(tag_index, &value_definition, value_string, value_index);
 				}
-				dc->DrawText(text, -1, part_rects[_function_cell_part_range_input], 0);
+				dc->DrawText(text, -1, layout.part_rects[_function_cell_part_range_input], 0);
 
 				if (enabled && function_editor->get_parameter_definition(tag_index, function, _function_parameter_range, &value_definition) && value_definition.definition)
 				{
-					CRect scroll_rect(part_rects[_function_cell_part_range_input]);
+					CRect scroll_rect(layout.part_rects[_function_cell_part_range_input]);
 
 					scroll_rect.bottom = scroll_rect.top + MIN(cell_rect.Height(), text_size.cy);
 					scroll_rect.left = scroll_rect.right - MIN(scroll_rect.Height(), scroll_rect.Width());

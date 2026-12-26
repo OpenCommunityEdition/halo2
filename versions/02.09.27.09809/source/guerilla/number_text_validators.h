@@ -26,7 +26,7 @@ public:
 		char* end;
 		real value = (real)strtod(text, &end);
 
-		return (0.0f <= value && value <= 1.0f && end && !*end) || text == ".";
+		return (0.0f <= value && value <= 1.0f && end && !*end) || text == "." || text == "-" || text == "-.";
 	}
 };
 

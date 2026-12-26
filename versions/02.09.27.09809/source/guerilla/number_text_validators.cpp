@@ -22,7 +22,7 @@ public:
 
 		errno = 0;
 		long value = strtol(text, &end, 0);
-		return errno != ERANGE && end && !*end && value >= (std::numeric_limits<t_integer>::min)() && value <= (std::numeric_limits<t_integer>::max)();
+		return text == "-" || (errno != ERANGE && end && !*end && value >= (std::numeric_limits<t_integer>::min)() && value <= (std::numeric_limits<t_integer>::max)());
 	}
 };
 
@@ -34,7 +34,7 @@ public:
 		char* end;
 
 		strtod(text, &end);
-		return (end && !*end) || text == ".";
+		return (end && !*end) || text == "." || text == "-" || text == "-.";
 	}
 };
 

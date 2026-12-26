@@ -52,7 +52,7 @@ tag_block* tag_block_path::get_block() const
 	block_count = block_info_path.size() - 1;
 	for (i = 0; i < block_count && element; ++i)
 	{
-		tag_block* block = (tag_block*)block_info_path[i]->fixup_address(element, _field_address_type_4);
+		tag_block* block = (tag_block*)block_info_path[i]->fixup_address(element, _field_address_type_5);
 		long block_index = block_indices[i];
 
 		if (block && block_index < block->count)
@@ -65,7 +65,7 @@ tag_block* tag_block_path::get_block() const
 		}
 	}
 
-	return (tag_block*)block_info_path.back()->fixup_address(element, _field_address_type_4);
+	return (tag_block*)block_info_path.back()->fixup_address(element, _field_address_type_5);
 }
 
 block_information* tag_block_path::get_block_info() const

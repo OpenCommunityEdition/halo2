@@ -121,7 +121,7 @@ void tag_reference_grid_field_editor::start_editing(CGridCtrl* grid, const RECT&
 
 			{
 				CString path = path_from_name_and_group(reference->name, tag_group_get(reference->group_tag));
-				CFileDialog dialog(TRUE, NULL, path, OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_FILEMUSTEXIST, filter);
+				CFileDialog dialog(TRUE, NULL, path, OFN_ENABLESIZING | OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_FILEMUSTEXIST, filter);
 				CString default_directory = path_get_default_directory(tag_reference_definition_get_group_tag((const tag_reference_definition*)field->field->definition));
 
 				if (!reference->name_length)

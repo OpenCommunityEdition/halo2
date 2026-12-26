@@ -95,7 +95,6 @@ private:
 			WAVEFORMATEX format;
 			BYTE extra_data[32];
 		} adpcm_format;
-		WAVEFORMATEX* format = &adpcm_format.format;
 		bool success = false;
 
 		m_encoding = NONE;
@@ -107,6 +106,8 @@ private:
 			waveOutClose(m_wave_out);
 			m_wave_out = NULL;
 		}
+
+		WAVEFORMATEX* format = &adpcm_format.format;
 
 		pcm_format.wFormatTag = WAVE_FORMAT_PCM;
 		pcm_format.wBitsPerSample = 16;

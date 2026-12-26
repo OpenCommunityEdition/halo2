@@ -228,7 +228,11 @@ void tool_interface_dialog::initialize_property_tree(CPropTree* property_tree)
 			tool_command_history_get_arguments(command_index, &arguments);
 			arguments.SetSize(import->argument_count);
 
-			for (long argument_index = 0; argument_index < import->argument_count; argument_index++)
+			long argument_index = 0;
+
+			if (import->argument_count > 0)
+			{
+			for (; argument_index < import->argument_count; argument_index++)
 			{
 				import_class_argument const* argument = &import->arguments[argument_index];
 				CPropTreeItem* item = NULL;
@@ -301,7 +305,8 @@ void tool_interface_dialog::initialize_property_tree(CPropTree* property_tree)
 					{
 						CString options(static_cast<char const*>(argument->definition));
 						csstrtok_data data;
-						char* option = csstrtok(options.GetBuffer(options.GetLength() + 1), "|", false, &data);
+						char* buffer = options.GetBuffer(options.GetLength() + 1);
+						char* option = csstrtok(buffer, "|", false, &data);
 
 						while (option && *option)
 						{
@@ -333,6 +338,7 @@ void tool_interface_dialog::initialize_property_tree(CPropTree* property_tree)
 				{
 					first_item = item;
 				}
+			}
 			}
 
 			command_combo->AddOptionTree(first_item, verb, command_index);

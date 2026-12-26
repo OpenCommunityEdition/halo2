@@ -33,6 +33,9 @@ public:
 			case _sound_import_single_file:
 				run_single_file_command(directory);
 				break;
+			case _sound_import_single_layer:
+				run_single_layer_command(directory);
+				break;
 			case _sound_import_looping:
 			case _sound_import_looping_scenery:
 				import_sounds(directory, m_import_parameters);
@@ -43,7 +46,6 @@ public:
 			case _sound_import_single_mixed:
 				run_single_mixed_command(directory);
 				break;
-			case _sound_import_single_layer:
 			case _sound_import_music:
 				run_single_layer_command(directory);
 				break;

@@ -1061,24 +1061,23 @@ inline void sine_table_lookup(short table_angle, real &out_sine, real &out_cosin
 
 	if (table_index <= k_sine_table_eighth_circle)
 	{
-		real table_sine = sine_table[table_index] * sign;
-
-		out_sine = table_sine;
-		out_cosine = square_root(1.0f - table_sine * table_sine);
+		out_sine = sine_table[table_index] * sign;
+		out_cosine = square_root(1.0f - out_sine * out_sine);
 	}
 	else if (table_index >= k_sine_table_half_circle - k_sine_table_eighth_circle)
 	{
-		real table_sine = sine_table[k_sine_table_half_circle - table_index] * sign;
-
-		out_sine = table_sine;
-		out_cosine = -square_root(1.0f - table_sine * table_sine);
+		out_sine = sine_table[k_sine_table_half_circle - table_index] * sign;
+		out_cosine = -square_root(1.0f - out_sine * out_sine);
+	}
+	else if (table_index <= k_sine_table_quarter_circle)
+	{
+		out_cosine = sine_table[k_sine_table_quarter_circle - table_index];
+		out_sine = square_root(1.0f - out_cosine * out_cosine) * sign;
 	}
 	else
 	{
-		real table_cosine = table_index <= k_sine_table_quarter_circle ? sine_table[k_sine_table_quarter_circle - table_index] : -sine_table[table_index - k_sine_table_quarter_circle];
-
-		out_cosine = table_cosine;
-		out_sine = square_root(1.0f - table_cosine * table_cosine) * sign;
+		out_cosine = -sine_table[table_index - k_sine_table_quarter_circle];
+		out_sine = square_root(1.0f - out_cosine * out_cosine) * sign;
 	}
 
 	angle = table_angle * (_pi / k_sine_table_half_circle);

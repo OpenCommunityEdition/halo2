@@ -85,6 +85,14 @@ struct array_template
 		return count;
 	}
 
+#ifdef ARRAY_TEMPLATE_HAS_EMPTY
+	/* only for string_editor_base.cpp: one more declaration here changes the registers of functions in many other files */
+	bool empty() const
+	{
+		return size() == 0;
+	}
+#endif
+
 	t_type *begin()
 	{
 		return size() != 0 ? get_element(0) : NULL;

@@ -612,6 +612,14 @@ public:
 		csstrnzcpy(m_string, string, k_maximum_count);
 	}
 
+#ifdef STATIC_STRING_HAS_VPRINT
+	/* only for cache_file_builder.cpp: one more declaration here changes the registers of functions in many other files */
+	void vprint(char const *format, va_list arguments)
+	{
+		cvsnzprintf(m_string, k_maximum_count, format, arguments);
+	}
+#endif
+
 	char const *append(char const *string)
 	{
 		csstrnzcat(m_string, string, k_maximum_count);

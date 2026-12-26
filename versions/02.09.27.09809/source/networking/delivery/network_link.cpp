@@ -56,6 +56,13 @@ bool c_network_link::initialize_link()
 	return success;
 }
 
+#ifdef TAG_BUILD
+/* blam.exe has this function here. Nothing calls it and no map names it: name and parameters are unknown. */
+void network_link_unknown0(void)
+{
+}
+#endif
+
 bool c_network_link::create_endpoint(
 	long endpoint_type,
 	long port,

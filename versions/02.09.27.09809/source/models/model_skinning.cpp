@@ -27,6 +27,13 @@ bool debug_render_model_skinning_disable = false;
 
 /* ---------- public code */
 
+#ifdef TAG_BUILD
+/* blam.exe has this function here. Nothing calls it and no map names it: name and parameters are unknown. */
+void model_skinning_unknown0(void)
+{
+}
+#endif
+
 long render_model_get_skinning_matrix_count(long render_model_index, long level_of_detail, byte const *region_section_indices)
 {
 	render_model_definition const *render_model = render_model_definition_get(render_model_index);

@@ -30,8 +30,27 @@ void c_particle_collision_event::initialize(real_point3d const *position, real_v
 
 #ifdef TAG_BUILD
 /* Nothing calls it any more. */
+/* blam.exe has a member function here that returns the long at +0x10 of its object. Nothing calls it and no map names it: class and names are unknown. */
+struct s_particle_event_unknown
+{
+	long get_unknown10() const;
+
+	long unknown0[4];
+	long unknown10;
+};
+
+long s_particle_event_unknown::get_unknown10() const
+{
+	return unknown10;
+}
+
 void particle_event_render_debug_point(real_point3d const *point)
 {
 	render_debug_point(true, point, 0.5f, global_real_argb_cyan);
+}
+
+/* blam.exe has this function here. Nothing calls it and no map names it: name and parameters are unknown. */
+void particle_event_unknown0(void)
+{
 }
 #endif

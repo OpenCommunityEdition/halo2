@@ -40,6 +40,13 @@ unsigned long c_controller_sign_in_setup::m_logon_last_completed_time;
 
 /* ---------- public code */
 
+#ifdef TAG_BUILD
+/* blam.exe has this function here. Nothing calls it and no map names it: name and parameters are unknown. */
+void user_interface_controller_sign_in_unknown0(void)
+{
+}
+#endif
+
 c_controller_sign_in_setup::c_controller_sign_in_setup(void)
 {
 	m_controller_index = k_no_controller;

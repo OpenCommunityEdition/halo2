@@ -23,8 +23,8 @@ them written and only different in registers, stack slots or the order of a few 
 - **`build_pixel_shader_combiners`** of the old shader builder (`shaders/shader_postprocess_definitions.cpp`, blam, 5,896 bytes): registers.
 - **`cseries/profile.cpp`**, the initializer of the table of attributions (2,690 bytes): the source is right, see the number of declarations below.
 
-A few functions cannot be written, because the linker dropped the code that used them and nothing tells what it was, and `blam.exe` has 18 functions
-of 1 to 9 bytes that nobody calls and no map names.
+The linker dropped much code, so what used some of the functions had to be made up; it is marked in the source. `blam.exe` has functions of 1 to 9
+bytes that nobody calls and no map names: 21 of them have the name `unknown`.
 
 **What decides whether a function matches** when its code is right, found out on these programs:
 

@@ -536,7 +536,7 @@ base 00400000
 00413e30 fs code graphicslibWin32Tag_Debug:render.obj ?render_fullscreen_text@@YAXPBDPBTreal_rgb_color@@1@Z
 00413ef0 f code graphicslibWin32Tag_Debug:render.obj ?render_fullscreen_text_proc@@YAXPAUs_render_fullscreen_text_context@@@Z
 00413f10 f code graphicslibWin32Tag_Debug:render.obj ?render_blank_frame@@YAXP6AXPAX@Z0PBTreal_rgb_color@@@Z
-00414010 f code graphicslibWin32Tag_Debug:render.obj ?rasterizer_progress_bar_display@@YAXM@Z
+00414010 f hand graphicslibWin32Tag_Debug:render.obj ?render_unknown0@@YAXXZ
 00414020 fs code graphicslibWin32Tag_Debug:render.obj ?render_view@@YAXJPBUrender_camera@@0_NJJ1PBTreal_rectangle2d@@JJW4e_controller_index@@1JPBUs_render_fog@@1JPAVc_rasterizer_autoexposure_settings@@1PAUrender_screen_flash@@@Z
 004143c0 f code graphicslibWin32Tag_Debug:render.obj ?render_scene@@YAXJ_N00JJM@Z
 00414d40 f code graphicslibWin32Tag_Debug:render.obj ?render_ui_view@@YAXFFFFPATreal_vector3d@@0PATreal_point3d@@M@Z
@@ -856,11 +856,11 @@ base 00400000
 00427e60 f code graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj ?animation_property_allowed@c_shader_postprocess_builder_new@@ABE_NJPBUs_shader_template_parameter@@@Z
 00427f70 f code graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj ?get_bitmap_transform_type@c_shader_postprocess_builder_new@@ABEJJ@Z
 00427fd0 f hand graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj ?get_default_bitmap_transform@c_shader_postprocess_builder_new@@ABEMPBUs_shader_template_parameter@@J@Z
-00428010 f none graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj blam04_sub_00428010
+00428010 f hand graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj ?shader_postprocess_unknown0@@YGXJJJ@Z
 00428014 f none graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj blam04_sub_00428014
 00428020 f code graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj ?get_property_parameter_name@c_shader_postprocess_builder_new@@ABE?AW4string_id@@PBUs_shader_template_definition@@J@Z
-00428070 f none graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj blam04_sub_00428070
-00428080 f none graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj blam04_sub_00428080
+00428070 f hand graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj ?shader_postprocess_unknown1@@YGJJJJJJ@Z
+00428080 f hand graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj ?shader_postprocess_unknown2@@YGJJJ@Z
 00428090 f hand graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj ?get_implementation@c_shader_postprocess_builder_new@@ABEPAUs_shader_postprocess_implementation_new@@PAUs_shader_postprocess_definition_new@@JJJJ@Z
 00428450 f hand graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj ?parameter_is_dynamic@c_shader_postprocess_builder_new@@ABE_NPBUs_shader_parameter@@PBUs_shader_template_parameter@@@Z
 00428530 f code graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj ?extern_is_dynamic@c_shader_postprocess_builder_new@@ABE_NG@Z
@@ -1208,7 +1208,7 @@ base 00400000
 0043c6a0 f code graphicslibWin32Tag_Debug:decorators.obj ?placement_was_inserted@c_decorator_placement_definition@@QAEXABUs_decorator_placement_reference@@@Z
 0043c700 f code graphicslibWin32Tag_Debug:decorators.obj ?placement_was_deleted@c_decorator_placement_definition@@QAEXABUs_decorator_placement_reference@@@Z
 0043c780 f hand graphicslibWin32Tag_Debug:decorators.obj ?for_each_cell_helper@c_decorator_placement_definition@@AAEXP6AXAAV1@AAVc_decorator_cell_collection@@JJJJ@ZJJJJJ@Z
-0043c860 f code graphicslibWin32Tag_Debug:decorators.obj ?prepare_for_cache@c_decorator_cache_block@@QAEXJ@Z
+0043c860 f hand graphicslibWin32Tag_Debug:decorators.obj ?decorators_unknown0@@YGXJ@Z
 0043c870 f hand graphicslibWin32Tag_Debug:decorators.obj ?count_decorators_of_cell@@YAXAAVc_decorator_placement_definition@@AAVc_decorator_cell_collection@@JJJJ@Z
 0043c920 f hand graphicslibWin32Tag_Debug:decorators.obj ?build_sprite_vertices@@YAXPAUrasterizer_vertex_decorator_sprite@@PAGFMMPBTreal_point3d@@PBTreal_vector3d@@MKPBTreal_rectangle2d@@PBTreal_point2d@@J@Z
 0043cbe0 f code graphicslibWin32Tag_Debug:decorators.obj ?reset@c_decorator_cell_collection@@QAEXXZ
@@ -1523,7 +1523,7 @@ base 00400000
 0044c9a0 f code blamlibWin32Tag_Debug:rasterizer_dx8_visible_section.obj ?rasterizer_decorator_decal_build@@YA_NJFJJJJPAUs_rendered_geometry@@@Z
 0044cb20 f code blamlibWin32Tag_Debug:rasterizer_dx8_visible_section.obj ?rasterizer_decorator_sprite_build@@YA_NJFJJJJPAUs_rendered_geometry@@@Z
 0044cca0 f code blamlibWin32Tag_Debug:rasterizer_dx8_visible_section.obj ?fast_normalize3d@@YAPATreal_vector3d@@PAT1@@Z
-0044cd00 f none blamlibWin32Tag_Debug:rasterizer_dx8_visible_section.obj blam04_sub_0044cd00
+0044cd00 f hand blamlibWin32Tag_Debug:rasterizer_dx8_visible_section.obj ?rasterizer_visible_section_unknown0@@YA_NXZ
 0044cd10 f hand blamlibWin32Tag_Debug:rasterizer_dx8_visible_section.obj ?set_real_vector4d@@YAPATreal_vector4d@@PAT1@MMMM@Z
 0044cd30 f code blamlibWin32Tag_Debug:rasterizer_dx8_visible_section.obj ?rasterizer_decorator_decal_render@@YAXJFJJJJPBUs_rendered_geometry@@@Z
 0044d110 f code blamlibWin32Tag_Debug:rasterizer_dx8_visible_section.obj ?rasterizer_decorator_screen_sprite_render@@YAXJFJJJJPBUs_rendered_geometry@@@Z
@@ -1813,14 +1813,14 @@ base 00400000
 00466d90 f hand blamlibWin32Tag_Debug:decorator_brushes.obj ?compress_scale@@YAKM@Z
 00466de0 f hand blamlibWin32Tag_Debug:decorator_brushes.obj ?compress_rotation@@YAKM@Z
 00466e30 f code blamlibWin32Tag_Debug:decorator_brushes.obj ?_random_range@@YAFPAKPBD1KFF@Z
-00466e80 f none blamlibWin32Tag_Debug:decorator_brushes.obj blam04_sub_00466e80
+00466e80 f hand blamlibWin32Tag_Debug:decorator_brushes.obj ?decorator_brush_unknown0@@YAXXZ
 00466e90 f code blamlibWin32Tag_Debug:decorator_brushes.obj ?get_axis@c_decorator_brush@@QBEXPBTreal_vector3d@@PAT2@@Z
 00466f20 f code blamlibWin32Tag_Debug:decorator_brushes.obj ?set@c_decorator_brush@@QAEXEED@Z
 00466f40 f code blamlibWin32Tag_Debug:decorator_brushes.obj ?get@c_decorator_brush@@QBEXPAE0PAD@Z
 00466f70 f hand blamlibWin32Tag_Debug:decorator_brushes.obj ?get_bounds@c_decorator_brush@@ABEXPBTreal_point3d@@PBTreal_vector3d@@MMPATreal_rectangle3d@@@Z
 00467100 f hand blamlibWin32Tag_Debug:decorator_brushes.obj ?get_decorator_set@c_decorator_brush@@ABEPBVc_decorator_set_definition@@XZ
-00467140 f none blamlibWin32Tag_Debug:decorator_brushes.obj blam04_sub_00467140
-00467150 f none blamlibWin32Tag_Debug:decorator_brushes.obj blam04_sub_00467150
+00467140 f hand blamlibWin32Tag_Debug:decorator_brushes.obj ?unknown0@c_decorator_brush@@AAEXJJJ@Z
+00467150 f hand blamlibWin32Tag_Debug:decorator_brushes.obj ?decorator_brush_unknown1@@YAXXZ
 00467160 f hand blamlibWin32Tag_Debug:decorator_brushes.obj ?decorator_brush_set@@YAXEED@Z
 00467180 f code blamlibWin32Tag_Debug:decorator_brushes.obj ?decorator_rebuild_all@@YAXXZ
 004671a0 f code blamlibWin32Tag_Debug:decorator_brushes.obj ??0?$array_template@Us_decorator_brush_selection@@@@QAE@XZ
@@ -3020,7 +3020,7 @@ base 00400000
 004b0810 f code networkinglibWin32Tag_Debug:transport_security.obj ?transport_secure_key_create@@YA_NJJ_N@Z
 004b08d0 f hand networkinglibWin32Tag_Debug:network_link.obj ?is_loopback_server@c_network_channel@@QBE_NXZ
 004b08f0 f hand networkinglibWin32Tag_Debug:network_link.obj ?is_loopback_client@c_network_channel@@QBE_NXZ
-004b0910 f none networkinglibWin32Tag_Debug:network_link.obj blam04_sub_004b0910
+004b0910 f hand networkinglibWin32Tag_Debug:network_link.obj ?network_link_unknown0@@YAXXZ
 004b0920 f code networkinglibWin32Tag_Debug:network_link.obj ?create_endpoint@c_network_link@@AAE_NJJ_NPAPAUtransport_endpoint@@@Z
 004b0a90 f code networkinglibWin32Tag_Debug:network_link.obj ?attach_out_of_band@c_network_link@@QAEXPAVc_network_out_of_band_consumer@@@Z
 004b0af0 f code networkinglibWin32Tag_Debug:network_link.obj ?destroy_endpoints@c_network_link@@QAEXXZ
@@ -9056,7 +9056,7 @@ base 00400000
 00620fb0 f code blamlibWin32Tag_Debug:matrix_math.obj ?matrix4x3_transform_plane@@YAPAUreal_plane3d@@PBUreal_matrix4x3@@PBU1@PAU1@@Z
 00621030 f code blamlibWin32Tag_Debug:matrix_math.obj ?matrix4x3_inverse_transform_plane@@YAPAUreal_plane3d@@PBUreal_matrix4x3@@PBU1@PAU1@@Z
 006210b0 f code blamlibWin32Tag_Debug:matrix_math.obj ?matrix3x3_from_forward_and_up@@YAPAUreal_matrix3x3@@PAU1@PBTreal_vector3d@@1@Z
-00621120 f none blamlibWin32Tag_Debug:model_skinning.obj blam04_sub_00621120
+00621120 f hand blamlibWin32Tag_Debug:model_skinning.obj ?model_skinning_unknown0@@YAXXZ
 00621130 f code blamlibWin32Tag_Debug:model_skinning.obj ?render_model_get_skinning_matrix_count@@YAJJJPBE@Z
 00621280 f code blamlibWin32Tag_Debug:model_skinning.obj ?render_model_get_skinning_size_in_bytes@@YAJJ@Z
 006212a0 f code blamlibWin32Tag_Debug:model_skinning.obj ?model_skinning_get_region_matrices@@YAPBUs_model_skinning_matrix@@PBUs_model_skinning@@JPAJ@Z
@@ -10975,7 +10975,7 @@ base 00400000
 0067fd90 f code blamlibWin32Tag_Debug:game_engine.obj ?game_engine_promote_to_simulation_authority@@YAXXZ
 006800b0 f code blamlibWin32Tag_Debug:game_engine.obj ?game_engine_initialize_for_new_map@@YAXXZ
 00680320 f code blamlibWin32Tag_Debug:game_engine.obj ?game_engine_update@@YAXXZ
-006807c0 f hand blamlibWin32Tag_Debug:game_engine.obj ?voice_local_player_hears_remote_talking_player@@YA_NJJ@Z
+006807c0 f hand blamlibWin32Tag_Debug:loading.obj ?main_loading_get_action@@YA_NPAUs_main_loading_action@@@Z
 006807d0 fs code blamlibWin32Tag_Debug:loading.obj ?get_next_scenario_path@@YAPBDXZ
 00680840 f hand blamlibWin32Tag_Debug:loading.obj ?main_loading_idle@@YAXXZ
 00680850 f code blamlibWin32Tag_Debug:loading.obj ?main_loading_is_idle@@YA_NXZ
@@ -11853,7 +11853,7 @@ base 00400000
 006b3650 f hand blamlibWin32Tag_Debug:scenario_definitions.obj ?get_elements@?$c_static_array@J$0BAA@@@QAEPAJXZ
 006b3660 f hand blamlibWin32Tag_Debug:scenario_definitions.obj ?get_total_element_size@?$c_static_array@J$0BAA@@@QBEJXZ
 006b3670 f code blamlibWin32Tag_Debug:scenario_definitions.obj ?valid@?$c_static_array@J$0BAA@@@QBE_NJ@Z
-006b3690 f none blamlibWin32Tag_Debug:scenario_definitions.obj blam04_sub_006b3690
+006b3690 f hand blamlibWin32Tag_Debug:scenario_definitions.obj ?scenario_unknown0@@YAXXZ
 006b36a0 f code blamlibWin32Tag_Debug:scenario_definitions.obj ?throw_out_of_memory@?$array_template@Us_moved_object@c_structure_object_updater@@@@QAEXXZ
 006b36c0 f hand blamlibWin32Tag_Debug:scenario_definitions.obj ?throw_out_of_memory@?$array_template@J@@QAEXXZ
 006b36e0 f code blamlibWin32Tag_Debug:scenario_definitions.obj ?throw_out_of_memory@?$array_template@K@@QAEXXZ
@@ -12401,7 +12401,7 @@ base 00400000
 006cde40 f hand blamlibWin32Tag_Debug:ai_debug.obj ?ai_debug_object_get_actor@@YAJJ@Z
 006cdf30 f code blamlibWin32Tag_Debug:ai_debug.obj ?ai_debug_get_this_actor@@YAJXZ
 006ce190 f code blamlibWin32Tag_Debug:ai_debug.obj ?ai_debug_render_aiming_validity@@YAXXZ
-006ce390 f code blamlibWin32Tag_Debug:ai_debug.obj ?ai_debug_sound_point_set@@YAXXZ
+006ce390 f hand blamlibWin32Tag_Debug:ai_debug.obj ?ai_debug_speech_update@@YAXXZ
 006ce3a0 f code blamlibWin32Tag_Debug:ai_debug.obj ?ai_scripting_break_on_vocalization@@YAXW4string_id@@@Z
 006ce3b0 f code blamlibWin32Tag_Debug:ai_debug.obj ?ai_debug_idle_look_clear@@YAXJ@Z
 006ce3e0 f code blamlibWin32Tag_Debug:ai_debug.obj ?ai_debug_idle_look_addprop@@YAXJM@Z
@@ -12646,7 +12646,7 @@ base 00400000
 006e2b60 fs code blamlibWin32Tag_Debug:xbox_sound_cache.obj ?sound_cache_locked_block_proc@@YA_NJ@Z
 006e2ba0 fs code blamlibWin32Tag_Debug:xbox_sound_cache.obj ?sound_cache_delete_block_proc@@YAXJ@Z
 006e2c90 fs code blamlibWin32Tag_Debug:xbox_sound_cache.obj ?sound_cache_get_sound_cache_packet_name@@YAPBDPADJJ@Z
-006e2cf0 f none blamlibWin32Tag_Debug:xbox_sound_cache.obj blam04_sub_006e2cf0
+006e2cf0 f hand blamlibWin32Tag_Debug:xbox_sound_cache.obj ?sound_cache_unknown0@@YA_NXZ
 006e2d00 fs code blamlibWin32Tag_Debug:xbox_sound_cache.obj ?sound_cache_get_sound_base_address@@YAPAXJ@Z
 006e2d20 f hand blamlibWin32Tag_Debug:xbox_sound_cache.obj ?sound_cache_protect_sound@@YAXPAUs_sound_permutation_chunk@@_N@Z
 006e2d30 fs code blamlibWin32Tag_Debug:xbox_sound_cache.obj ?sound_lruv_render_page_usage_callback@@YAPBTreal_rgb_color@@JE@Z
@@ -13359,7 +13359,7 @@ base 00400000
 00705e00 f hand blamlibWin32Tag_Debug:structure_lightmap_definitions.obj ?structure_lightmap_section_data_delete@@YAXPAUtag_block@@J@Z
 00705e40 f code blamlibWin32Tag_Debug:structure_lightmap_definitions.obj ?load_old_structure_lightmap_section@@YA_NKPBUtag_field@@JJPAX0JJ1@Z
 00706000 f hand blamlibWin32Tag_Debug:structure_lightmap_definitions.obj ?structure_lightmap_postprocess_section_group@@YA_NJPAUstructure_lightmap_section@@_N@Z
-00706010 f none blamlibWin32Tag_Debug:structure_lightmap_definitions.obj blam04_sub_00706010  # maybe ?get_impact_datum_index@c_havok_contact_point@@QBEJXZ
+00706010 f hand blamlibWin32Tag_Debug:structure_lightmap_definitions.obj ?structure_lightmap_unknown0@@YA_NXZ
 00706020 f place blamlibWin32Tag_Debug:structure_lightmap_definitions.obj ?lightmap_geometry_section_cache_data_delete@@YAXPAUtag_block@@J@Z
 00706040 f code blamlibWin32Tag_Debug:structure_lightmap_definitions.obj ?structure_lightmap_section_data_available@@YA_NPBUstructure_lightmap_section@@@Z
 007060b0 f code blamlibWin32Tag_Debug:structure_lightmap_definitions.obj ?structure_lightmap_section_get_cached_data@@YAPBUstructure_lightmap_section_data@@PBUstructure_lightmap_section@@@Z
@@ -18181,9 +18181,9 @@ base 00400000
 007eb7b0 f hand blamlibWin32Tag_Debug:object_function_string_editor.obj ?dispose@c_object_function_string_editor@@UAEXXZ
 007eb7c0 f code blamlibWin32Tag_Debug:object_function_string_editor.obj ??0?$array_template@Us_string_entry@@@@QAE@XZ
 007eb7e0 f code blamlibWin32Tag_Debug:object_function_string_editor.obj ?throw_out_of_memory@?$array_template@Us_string_entry@@@@QAEXXZ
-007eb800 f none blamlibWin32Tag_Debug:object_function_string_editor.obj blam04_sub_007eb800
+007eb800 f hand blamlibWin32Tag_Debug:object_function_string_editor.obj ?reset@s_object_function_string_editor_unknown@@QAEXXZ
 007eb810 f code blamlibWin32Tag_Debug:object_function_string_editor.obj ?resize_fill@?$array_template@Us_string_entry@@@@QAEXJJ@Z
-007eb8d0 f none blamlibWin32Tag_Debug:object_function_string_editor.obj blam04_sub_007eb8d0
+007eb8d0 f hand blamlibWin32Tag_Debug:object_function_string_editor.obj ??0s_object_function_string_editor_unknown@@QAE@XZ
 007eb8e0 f code blamlibWin32Tag_Debug:object_function_string_editor.obj ?initialize@c_object_function_string_editor@@UAEXJ@Z
 007ebae0 f code blamlibWin32Tag_Debug:object_function_string_editor.obj ?resize@?$array_template@Us_string_entry@@@@QAEXJ@Z
 007ebb00 f code blamlibWin32Tag_Debug:object_function_string_editor.obj ??1?$array_template@Us_string_entry@@@@QAE@XZ
@@ -18701,7 +18701,7 @@ base 00400000
 007fc4e0 f code blamlibWin32Tag_Debug:sound_dsound_pc.obj ?platform_sound_source_verify_sounds@@YA_NJPBUs_sound_permutation_chunk@@0@Z
 007fc4f0 f code blamlibWin32Tag_Debug:sound_dsound_pc.obj ?platform_sound_voice_is_idle_async@@YA_NJ@Z
 007fc500 f code blamlibWin32Tag_Debug:sound_dsound_pc.obj ?platform_sound_voice_update_properties@@YAXJPBUs_platform_sound_voice_update_definition@@@Z
-007fc510 f none blamlibWin32Tag_Debug:sound_dsound_pc.obj blam04_sub_007fc510
+007fc510 f hand blamlibWin32Tag_Debug:sound_dsound_pc.obj ?platform_sound_unknown0@@YAXXZ
 007fc520 f code blamlibWin32Tag_Debug:sound_dsound_pc.obj ?platform_sound_voice_initialize_properties@@YAXJ@Z
 007fc530 f code blamlibWin32Tag_Debug:sound_dsound_pc.obj ?platform_sound_source_signal_complete@@YAXJ@Z
 007fc540 f code blamlibWin32Tag_Debug:sound_dsound_pc.obj ?platform_sound_source_prepare_for_unpause@@YAXJJ@Z
@@ -23659,7 +23659,7 @@ base 00400000
 008d31c0 f ref blamlibWin32Tag_Debug:online_content_download_pc.obj ?downloaded_content_find_first@@YA_NPAPAUs_downloaded_content_find@@PAUs_downloaded_content@@@Z
 008d31d0 f ref blamlibWin32Tag_Debug:online_content_download_pc.obj ?downloaded_content_find_next@@YA_NPAUs_downloaded_content_find@@PAUs_downloaded_content@@@Z
 008d31d3 f hand blamlibWin32Tag_Debug:online_content_download_pc.obj ?online_content_search_notify_new_content_results@@YAXJ@Z
-008d31d4 f none blamlibWin32Tag_Debug:user_interface_controller_sign_in.obj blam04_sub_008d31d4
+008d31d4 f hand blamlibWin32Tag_Debug:user_interface_controller_sign_in.obj ?user_interface_controller_sign_in_unknown0@@YAXXZ
 008d31d5 f hand blamlibWin32Tag_Debug:user_interface_controller_sign_in.obj ?get_data@c_screen_xbox_live_task_progress_dialog@@QAEPAXXZ
 008d31dc f code blamlibWin32Tag_Debug:user_interface_controller_sign_in.obj ??0c_controller_sign_in_setup@@QAE@XZ
 008d322a f code blamlibWin32Tag_Debug:user_interface_controller_sign_in.obj ?begin@c_controller_sign_in_setup@@QAEXW4e_controller_index@@@Z
@@ -25480,7 +25480,7 @@ base 00400000
 00932690 f hand blamlibWin32Tag_Debug:tag_files_sync_pc.obj ??0c_changed_tag_iterator@@QAE@XZ
 009326a0 f code blamlibWin32Tag_Debug:tag_files_sync_pc.obj ?tag_files_sync_platform_dispose@@YAXXZ
 009326c0 f hand blamlibWin32Tag_Debug:tag_files_sync_pc.obj ?tag_files_sync_platform_idle@@YAXXZ
-009326d0 f none blamlibWin32Tag_Debug:tag_files_sync_pc.obj blam04_sub_009326d0
+009326d0 f hand blamlibWin32Tag_Debug:tag_files_sync_pc.obj ?tag_files_sync_platform_unknown0@@YAXXZ
 009326e0 f code blamlibWin32Tag_Debug:tag_files_sync_pc.obj ?tag_files_sync_platform_iterator_new@@YAPAVc_changed_tag_iterator@@XZ
 00932700 f hand blamlibWin32Tag_Debug:tag_files_sync_pc.obj ?tag_files_sync_platform_iterator_delete@@YAXPAVc_changed_tag_iterator@@@Z
 00932710 f hand blamlibWin32Tag_Debug:tag_files_sync_pc.obj ?tag_files_sync_platform_begin@@YAXXZ
@@ -25666,9 +25666,9 @@ base 00400000
 00939260 f code blamlibWin32Tag_Debug:texture_page.obj ?texture_page_texture_delete@@YAXPAUtexture_page@@J@Z
 00939290 f code blamlibWin32Tag_Debug:texture_page.obj ?texture_page_resize@@YA_NPAUtexture_page@@FF@Z
 009392f0 f code blamlibWin32Tag_Debug:particle_event_definitions.obj ?initialize@c_particle_collision_event@@QAEXPBTreal_point3d@@PBTreal_vector3d@@1Vc_global_material_type@@@Z
-00939430 f none blamlibWin32Tag_Debug:particle_event_definitions.obj blam04_sub_00939430  # maybe ?get_data_index@c_list_item_widget@@QAEJXZ
+00939430 f hand blamlibWin32Tag_Debug:particle_event_definitions.obj ?get_unknown10@s_particle_event_unknown@@QBEJXZ
 00939440 f hand blamlibWin32Tag_Debug:particle_event_definitions.obj ?particle_event_render_debug_point@@YAXPBTreal_point3d@@@Z
-00939460 f none blamlibWin32Tag_Debug:particle_event_definitions.obj blam04_sub_00939460
+00939460 f hand blamlibWin32Tag_Debug:particle_event_definitions.obj ?particle_event_unknown0@@YAXXZ
 00939470 f hand blamlibWin32Tag_Debug:rasterizer_dx8_particles.obj ?rasterizer_particle_group_end@@YAXXZ
 009394c0 f code blamlibWin32Tag_Debug:rasterizer_dx8_particles.obj ?rasterizer_upload_particle_system_constants@@YAXXZ
 00939860 f hand blamlibWin32Tag_Debug:rasterizer_dx8_particles.obj ?rasterizer_particle_group_begin@@YA_NJJJJJPBUreal_matrix4x3@@@Z

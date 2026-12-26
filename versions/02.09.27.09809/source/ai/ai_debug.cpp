@@ -102,6 +102,7 @@ enum
 
 /* ---------- prototypes */
 
+void ai_debug_speech_update(void);
 void ai_debug_path_storage_update(void);
 void ai_debug_clear_storage(void);
 void ai_debug_select_zone(long zone_index);
@@ -883,7 +884,7 @@ void ai_debug_update(void)
 		ai_debug.fix_actor_variants = false;
 	}
 
-	ai_debug_sound_point_set();
+	ai_debug_speech_update();
 	ai_debug_path_storage_update();
 }
 
@@ -3593,6 +3594,10 @@ void ai_debug_render_aiming_validity(void)
 }
 
 void ai_debug_sound_point_set(void)
+{
+}
+
+void ai_debug_speech_update(void)
 {
 }
 

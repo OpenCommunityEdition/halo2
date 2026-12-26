@@ -321,6 +321,12 @@ bool rasterizer_decorator_sprite_build(long shader_index, short primitive_list_i
 	return false;
 }
 
+/* blam.exe has this function here. Nothing calls it and no map names it: name and parameters are unknown. */
+bool rasterizer_visible_section_unknown0(void)
+{
+	return false;
+}
+
 void rasterizer_decorator_decal_render(long shader_index, short primitive_list_index, long level_of_detail, long layer_index, long pass_index, long user_data, s_rendered_geometry const *geometry)
 {
 	static real block_areas[3] =

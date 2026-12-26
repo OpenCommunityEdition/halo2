@@ -1,5 +1,7 @@
 /* ---------- headers */
 
+#define ARRAY_TEMPLATE_HAS_EMPTY
+
 #include "cseries/cseries.h"
 #include "editor/string_editor_base.h"
 
@@ -109,7 +111,7 @@ bool c_string_editor_base::get_string(long item, char *string, unsigned long siz
 
 bool c_string_editor_base::empty(void) const
 {
-	return entries.size() == 0;
+	return entries.empty();
 }
 
 long c_string_editor_base::add_root(long child_count)

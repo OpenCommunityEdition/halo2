@@ -604,6 +604,13 @@ void c_decorator_placement_definition::for_each_cell_helper(
 }
 
 /* Adds the placements of a cell to the counts of the types. */
+#ifdef TAG_BUILD
+/* blam.exe has this function here. Nothing calls it and no map names it: name and parameter are unknown, and so is whether it is a member of a class. */
+void __stdcall decorators_unknown0(long)
+{
+}
+#endif
+
 void count_decorators_of_cell(
 	c_decorator_placement_definition &placement_definition,
 	c_decorator_cell_collection &collection,

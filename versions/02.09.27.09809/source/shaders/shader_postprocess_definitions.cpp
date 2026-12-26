@@ -6088,6 +6088,22 @@ bool c_shader_postprocess_builder_new::parameter_is_dynamic(s_shader_parameter c
 	return result;
 }
 
+/* blam.exe has these three functions here. Nothing calls them and no map names them: names and parameters are unknown, and so is whether they are
+	members of the class: a declaration there changes the registers of add_template_parameters. */
+void __stdcall shader_postprocess_unknown0(long, long, long)
+{
+}
+
+long __stdcall shader_postprocess_unknown1(long, long, long, long, long)
+{
+	return NONE;
+}
+
+long __stdcall shader_postprocess_unknown2(long, long)
+{
+	return NONE;
+}
+
 string_id c_shader_postprocess_builder_new::get_property_parameter_name(s_shader_template_definition const *shader_template, long property_type) const
 {
 	for (long property_index = 0; property_index < shader_template->properties.count; property_index++)

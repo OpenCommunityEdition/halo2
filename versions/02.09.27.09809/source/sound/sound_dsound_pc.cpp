@@ -531,6 +531,11 @@ void platform_sound_voice_update_properties(long voice_index, s_platform_sound_v
 {
 }
 
+/* blam.exe has this function here. Nothing calls it and no map names it: name and parameters are unknown. */
+void platform_sound_unknown0(void)
+{
+}
+
 void platform_sound_voice_initialize_properties(long voice_index)
 {
 }

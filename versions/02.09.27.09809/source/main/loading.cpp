@@ -119,7 +119,12 @@ void main_loading_idle(void)
 #endif
 }
 
-#ifndef TAG_BUILD
+#ifdef TAG_BUILD
+bool main_loading_get_action(s_main_loading_action *out_action)
+{
+	return false;
+}
+#else
 static bool main_loading_get_action(s_main_loading_action *out_action)
 {
 	scenario const *scenario = global_scenario_try_and_get();

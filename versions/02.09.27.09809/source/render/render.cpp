@@ -1172,3 +1172,10 @@ void render_blank_frame(void (*render_proc)(void *context), void *context, real_
 	rasterizer_window_end();
 	rasterizer_frame_end();
 }
+
+#ifdef TAG_BUILD
+/* blam.exe has this function here. Nothing calls it and no map names it: name and parameters are unknown. */
+void render_unknown0(void)
+{
+}
+#endif

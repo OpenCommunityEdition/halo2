@@ -116,6 +116,7 @@ public:
 private:
 	c_decorator_set_definition const *get_decorator_set() const;
 	void get_bounds(real_point3d const *point, real_vector3d const *axis, real radius, real height, real_rectangle3d *bounds) const;
+	void unknown0(long, long, long);
 	void clear_modified_cache_blocks();
 	void add_modified_cache_block(long cache_block_index, long cell_x, long cell_y, long cell_z);
 };
@@ -128,6 +129,11 @@ static c_decorator_brush g_decorator_brush;
 #include "camera/observer.h"
 
 /* ---------- public code */
+
+/* blam.exe has this function here. Nothing calls it and no map names it: name and parameters are unknown. */
+void decorator_brush_unknown0(void)
+{
+}
 
 void c_decorator_brush::set(
 	byte decorator_set_index,
@@ -1011,6 +1017,15 @@ void c_decorator_brush::undo()
 	}
 
 	m_undo.clear();
+}
+
+/* blam.exe has these two functions here. Nothing calls them and no map names them: names, class and parameters are unknown. */
+void c_decorator_brush::unknown0(long, long, long)
+{
+}
+
+void decorator_brush_unknown1(void)
+{
 }
 
 void decorator_brush_set(

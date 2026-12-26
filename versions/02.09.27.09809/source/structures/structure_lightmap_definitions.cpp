@@ -530,6 +530,14 @@ bool structure_lightmap_postprocess_section_group(long tag_index, structure_ligh
 	return true;
 }
 
+#ifdef TAG_BUILD
+/* blam.exe has this function here. Nothing calls it and no map names it: name and parameters are unknown. */
+bool structure_lightmap_unknown0(void)
+{
+	return true;
+}
+#endif
+
 static void lightmap_geometry_section_cache_data_delete(tag_block *block, long element_index)
 {
 	geometry_delete(TAG_BLOCK_GET_ELEMENT(block, element_index, geometry_section));

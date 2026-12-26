@@ -1449,6 +1449,13 @@ static tag_block_definition *unmerged_scenario_blocks[] =
 
 /* ---------- public code */
 
+#ifdef TAG_BUILD
+/* blam.exe has this function here. Nothing calls it and no map names it: name and parameters are unknown. */
+void scenario_unknown0(void)
+{
+}
+#endif
+
 bool scenario_write_patch_file_for_global_scenario(void)
 {
 	return scenario_write_patch_file(global_scenario_index);

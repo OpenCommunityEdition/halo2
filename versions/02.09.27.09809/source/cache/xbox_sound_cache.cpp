@@ -443,6 +443,14 @@ static char const *sound_cache_get_sound_cache_packet_name(char *buffer, long bu
 		sound_permutation_chunk_get_debug_index(cache_sound->sound));
 }
 
+#ifdef TAG_BUILD
+/* blam.exe has this function here. Nothing calls it and no map names it: name and parameters are unknown. */
+bool sound_cache_unknown0(void)
+{
+	return false;
+}
+#endif
+
 static void *sound_cache_get_sound_base_address(long cache_block_index)
 {
 	return offset_pointer(xbox_sound_cache_globals.base_address, lruv_block_get_address(xbox_sound_cache_globals.cache, cache_block_index));

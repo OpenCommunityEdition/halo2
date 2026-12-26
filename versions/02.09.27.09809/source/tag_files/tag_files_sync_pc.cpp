@@ -175,6 +175,11 @@ void tag_files_sync_platform_dispose(void);
 void tag_files_sync_platform_idle(void);
 bool tag_files_sync_platform_tags_changed(void);
 void tag_files_sync_platform_begin(void);
+/* blam.exe has this function here. Nothing calls it and no map names it: name and parameters are unknown. */
+void tag_files_sync_platform_unknown0(void)
+{
+}
+
 c_changed_tag_iterator *tag_files_sync_platform_iterator_new(void);
 void tag_files_sync_platform_iterator_delete(c_changed_tag_iterator *iterator);
 void tag_files_sync_platform_end(void);

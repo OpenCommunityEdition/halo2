@@ -32,6 +32,26 @@ void c_object_function_string_editor::dispose(void)
 	clear();
 }
 
+/* blam.exe has this function here. Nothing calls it and no map names it: name and parameters are unknown. */
+/* blam.exe has a constructor and a function here that set the first long of their object to 0. No map names them: class and names are unknown. */
+struct s_object_function_string_editor_unknown
+{
+	s_object_function_string_editor_unknown();
+	void reset();
+
+	long unknown0;
+};
+
+s_object_function_string_editor_unknown::s_object_function_string_editor_unknown() :
+	unknown0(0)
+{
+}
+
+void s_object_function_string_editor_unknown::reset()
+{
+	unknown0 = 0;
+}
+
 void c_object_function_string_editor::initialize(long tag_index)
 {
 	unsigned long group_tag;

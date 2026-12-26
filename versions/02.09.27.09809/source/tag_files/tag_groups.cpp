@@ -1217,7 +1217,8 @@ static void remove_invalid_tags(void)
 			{
 				if (!TEST_FLAG(instance->flags, _tag_instance_suppress_errors_bit))
 				{
-					error(_error_category_tags, _error_silent, "TAG_LOAD: removing invalid tag %s", instance->name);
+					// instance is never NULL here, the test is inferred from the registers and its text is not in the program
+					error(_error_category_tags, _error_silent, "TAG_LOAD: removing invalid tag %s", instance ? instance->name : "");
 				}
 
 				tag_unload(iterator.get_index());

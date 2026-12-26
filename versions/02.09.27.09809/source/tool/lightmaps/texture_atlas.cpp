@@ -251,22 +251,21 @@ static bool triangles_touch2d(real_point2d const *triangle0, real_point2d const 
 {
 	for (long pass_index = 0; pass_index < 2; pass_index++)
 	{
-		real_point2d const *triangle;
-		real_point2d const *other_triangle;
-
-		triangle = pass_index ? triangle0 : triangle1;
-		other_triangle = pass_index ? triangle1 : triangle0;
+		real_point2d const *triangle = pass_index ? triangle0 : triangle1;
+		real_point2d const *other_triangle = pass_index ? triangle1 : triangle0;
 
 		for (long edge_index = 0; edge_index < 3; edge_index++)
 		{
-			real_vector2d edge;
-			real length_squared;
-
-			vector_from_points2d(&triangle[edge_index], &triangle[(edge_index + 1) % 3], &edge);
-			length_squared = magnitude_squared2d(&edge);
-
 			for (long point_index = 0; point_index < 3; point_index++)
 			{
+				real_point2d const *point0 = &triangle[edge_index];
+				real_point2d const *point1 = &triangle[(edge_index + 1) % 3];
+				real_vector2d edge;
+				real length_squared;
+
+				vector_from_points2d(point0, point1, &edge);
+				length_squared = magnitude_squared2d(&edge);
+
 				if (length_squared > _real_epsilon)
 				{
 					real_vector2d offset;
@@ -274,7 +273,7 @@ static bool triangles_touch2d(real_point2d const *triangle0, real_point2d const 
 					real x;
 					real y;
 
-					vector_from_points2d(&triangle[edge_index], &other_triangle[point_index], &offset);
+					vector_from_points2d(point0, &other_triangle[point_index], &offset);
 					t = dot_product2d(&edge, &offset) / length_squared;
 					t = PIN(t, 0.0f, 1.0f);
 					point_from_line2d((real_point2d *)&offset, &edge, -t, (real_point2d *)&offset);

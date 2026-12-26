@@ -33,33 +33,36 @@ bool editor_can_edit_block(long tag_index, tag_block_interface const *block_inte
 
 	if (tag_index == NONE)
 	{
-		return false;
+		result = false;
 	}
-
-	switch (tag_get_group_tag(tag_index))
+	else
 	{
-	case STRUCTURE_BSP_TAG:
-		return false;
-	case SCENARIO_GROUP_TAG:
-	{
-		bool block_in_resource;
-
-		result = scenario_block_writeable(tag_index, definition, &block_in_resource);
-
-		if (!block_in_resource)
+		switch (tag_get_group_tag(tag_index))
 		{
+		case STRUCTURE_BSP_TAG:
+			result = false;
+			break;
+		case SCENARIO_GROUP_TAG:
+		{
+			bool block_in_resource;
+
+			result = scenario_block_writeable(tag_index, definition, &block_in_resource);
+
+			if (!block_in_resource)
+			{
+				result = !tag_file_read_only(tag_get_group_tag(tag_index), tag_get_name(tag_index));
+			}
+
+			if (definition == &scenario_object_names_block)
+			{
+				result = true;
+			}
+			break;
+		}
+		default:
 			result = !tag_file_read_only(tag_get_group_tag(tag_index), tag_get_name(tag_index));
+			break;
 		}
-
-		if (definition == &scenario_object_names_block)
-		{
-			result = true;
-		}
-		break;
-	}
-	default:
-		result = !tag_file_read_only(tag_get_group_tag(tag_index), tag_get_name(tag_index));
-		break;
 	}
 
 	/* The points of a set that belongs to one structure can be edited only in that structure. */
@@ -71,12 +74,14 @@ bool editor_can_edit_block(long tag_index, tag_block_interface const *block_inte
 		{
 			cs_point_set const *point_set = (cs_point_set const *)point_sets->get_element(0);
 
-			if (point_set->manual_bsp_index != NONE && point_set->manual_bsp_index != global_structure_bsp_index_get())
+			if (point_set->manual_bsp_index == NONE || point_set->manual_bsp_index == global_structure_bsp_index_get())
 			{
-				return false;
+				result = true;
 			}
-
-			return true;
+			else
+			{
+				result = false;
+			}
 		}
 	}
 

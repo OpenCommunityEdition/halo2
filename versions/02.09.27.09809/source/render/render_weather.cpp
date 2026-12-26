@@ -1415,7 +1415,7 @@ bool c_particle_system_lite::initialize()
 			particle->position.z = f_random_minus1_to_1() * m_view_box_height;
 			particle_state->wander.i = f_random_minus1_to_1();
 			particle_state->wander.j = f_random_minus1_to_1();
-			particle_state->wander.k = f_random_minus1_to_1();
+			particle_state->wander.k = (f_random_minus1_to_1());
 		}
 
 		m_initialized = true;

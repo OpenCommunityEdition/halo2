@@ -661,7 +661,7 @@ static void render_debug_structure_draw_cluster_bbox(long cluster_index, s_rende
 				extent.j = (cluster->bounds.y0 - cluster->bounds.y1) * 0.5f;
 				extent.k = (cluster->bounds.z0 - cluster->bounds.z1) * 0.5f;
 				radius = magnitude3d(&extent);
-				distance = FLOOR(distance3d(&render.camera.position, &centroid) - radius, 0.0f);
+				distance = MAX(0.0f, distance3d(&render.camera.position, &centroid) - radius);
 				opacity = CLAMP((distance - render_debug_structure_globals.line_distance_range[1]) / (render_debug_structure_globals.line_distance_range[0] - render_debug_structure_globals.line_distance_range[1]), 0.0f, 1.0f);
 				opacity = CLAMP((render_debug_structure_globals.line_opacity_range[1] - render_debug_structure_globals.line_opacity_range[0]) * opacity + render_debug_structure_globals.line_opacity_range[0], 0.0f, 1.0f);
 			}

@@ -77,7 +77,7 @@ union u_dump_object_data
 
 static s_dump_object *new_dump_objects(void);
 static bool compare_dump_objects(long machine_count, s_dump_machine *machines);
-static bool read_dump_update(FILE **streams, long *file_index, long machine_index, long file_count, s_dump_update_header *update_header, s_dump_object *dump_objects);
+static bool read_dump_update(long machine_index, long *file_index, FILE **streams, long file_count, s_dump_update_header *update_header, s_dump_object *dump_objects);
 
 /* ---------- public code */
 
@@ -146,7 +146,10 @@ void analyze_object_dumps(char const * const *arguments)
 						{
 							opened_file_count++;
 							machine_count = MAX(machine_count, dump_machine_index + 1);
-							machines[dump_machine_index].file_count = MAX(machines[dump_machine_index].file_count, dump_file_index + 1);
+
+							s_dump_machine *machine = &machines[dump_machine_index];
+
+							machine->file_count = MAX(machine->file_count, dump_file_index + 1);
 						}
 					}
 				}
@@ -187,8 +190,6 @@ void analyze_object_dumps(char const * const *arguments)
 
 		if (files_are_valid)
 		{
-			long update_count = 0;
-
 			error(_error_silent, "beginning analysis of %d files from %d machines...", opened_file_count, machine_count);
 
 			for (machine_index = 0; machine_index < machine_count; machine_index++)
@@ -196,6 +197,8 @@ void analyze_object_dumps(char const * const *arguments)
 				machines[machine_index].file_index = 0;
 				machines[machine_index].objects = new_dump_objects();
 			}
+
+			long update_count = 0;
 
 			progress_new("analyzing updates");
 
@@ -206,9 +209,7 @@ void analyze_object_dumps(char const * const *arguments)
 
 				for (machine_index = 0; machine_index < machine_count; machine_index++)
 				{
-					s_dump_machine *machine = &machines[machine_index];
-
-					if (read_dump_update(machine->streams, &machine->file_index, machine_index, machine->file_count, &machine->update_header, machine->objects))
+					if (read_dump_update(machine_index, &machines[machine_index].file_index, machines[machine_index].streams, machines[machine_index].file_count, &machines[machine_index].update_header, machines[machine_index].objects))
 					{
 						updated_machine_count++;
 					}
@@ -250,19 +251,17 @@ void analyze_object_dumps(char const * const *arguments)
 
 	for (machine_index = 0; machine_index < machine_count; machine_index++)
 	{
-		s_dump_machine *machine = &machines[machine_index];
-
-		if (machine->objects)
+		if (machines[machine_index].objects)
 		{
-			machine->objects = NULL;
+			machines[machine_index].objects = NULL;
 		}
 
-		for (file_index = 0; file_index < machine->file_count; file_index++)
+		for (file_index = 0; file_index < machines[machine_index].file_count; file_index++)
 		{
-			if (machine->streams[file_index])
+			if (machines[machine_index].streams[file_index])
 			{
-				fclose(machine->streams[file_index]);
-				machine->streams[file_index] = NULL;
+				fclose(machines[machine_index].streams[file_index]);
+				machines[machine_index].streams[file_index] = NULL;
 			}
 		}
 	}
@@ -350,7 +349,7 @@ static bool compare_dump_objects(long machine_count, s_dump_machine *machines)
 }
 
 /* reads the objects of the next update; goes on with the machine's next file at the end of one */
-static bool read_dump_update(FILE **streams, long *file_index, long machine_index, long file_count, s_dump_update_header *update_header, s_dump_object *dump_objects)
+static bool read_dump_update(long machine_index, long *file_index, FILE **streams, long file_count, s_dump_update_header *update_header, s_dump_object *dump_objects)
 {
 	match_assert(THIS_FILE, 428, file_count>0);
 	match_assert(THIS_FILE, 429, file_index);

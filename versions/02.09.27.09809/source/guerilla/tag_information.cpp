@@ -658,7 +658,7 @@ void block_information::parse_element(long index, file_parser *parser)
 				char visible_name[512];
 				field_information *child_field;
 
-				parser->get_string(field_name, sizeof(field_name) - 1, FIELD_DELIMITER);
+				parser->get_string(field_name, sizeof(field_name), FIELD_DELIMITER);
 
 				if (!strncmp(field_name, end_element_string, END_ELEMENT_STRING_LENGTH))
 				{
@@ -669,7 +669,7 @@ void block_information::parse_element(long index, file_parser *parser)
 					break;
 				}
 
-				parser->get_string(field_type, sizeof(field_type) - 1, FIELD_DELIMITER);
+				parser->get_string(field_type, sizeof(field_type), FIELD_DELIMITER);
 
 				for (child_field = get_first_printable_child_field(); child_field; child_field = child_field->get_next_printable_field())
 				{

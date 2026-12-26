@@ -629,17 +629,22 @@ long c_photon_map::collect_photons(real radius, long maximum_search_count, long 
 	return found_count;
 }
 
-/* The lines through the points a and b, each at a right angle to its normal, meet here. */
-inline void intersect_hull_edges(real ai, real aj, real a_extent, real bi, real bj, real b_extent, real_point2d *point)
+/* The point at the distance from the origin in the direction. */
+inline void get_hull_edge(real_vector2d const *normal, real distance, real_point2d *point, real_vector2d *direction)
 {
-	real ax = ai * a_extent;
-	real ay = aj * a_extent;
-	real bx = bi * b_extent;
-	real by = bj * b_extent;
-	real t = ((ay - by) * -bj - (ax - bx) * bi) / (-aj * bi - ai * -bj);
+	point->x = distance * normal->i;
+	point->y = distance * normal->j;
+	direction->i = -normal->j;
+	direction->j = normal->i;
+}
 
-	point->x = -aj * t + ax;
-	point->y = ai * t + ay;
+/* Where the lines meet that go through the points in the directions. */
+inline void intersect_hull_edges(real_point2d const *point0, real_vector2d const *direction0, real_point2d const *point1, real_vector2d const *direction1, real_point2d *intersection)
+{
+	real t = ((point0->y - point1->y) * direction1->i - (point0->x - point1->x) * direction1->j) / (direction0->i * direction1->j - direction0->j * direction1->i);
+
+	intersection->x = direction0->i * t + point0->x;
+	intersection->y = direction0->j * t + point0->y;
 }
 
 inline real hull_triangle_area(real_point2d const *p0, real_point2d const *p1, real_point2d const *p2)
@@ -658,9 +663,19 @@ inline real hull_triangle_area(real_point2d const *p0, real_point2d const *p1, r
 /* The area of the octagon around the photons on the plane of the point. */
 static real estimate_area(long photon_count, real_point3d const *point, real_vector3d const *normal, s_found_photon const *found_photons)
 {
+	real_vector2d const directions[k_photon_hull_axis_count] =
+	{
+		{ 1.0f, 0.0f },
+		{ SQRT_HALF, SQRT_HALF },
+		{ 0.0f, 1.0f },
+		{ -SQRT_HALF, SQRT_HALF }
+	};
 	real_matrix3x3 basis;
-	real maximum[k_photon_hull_axis_count];
-	real minimum[k_photon_hull_axis_count];
+	struct
+	{
+		real maximum[k_photon_hull_axis_count];
+		real minimum[k_photon_hull_axis_count];
+	} extents;
 	real_point2d points[k_photon_hull_point_count];
 	real area = 0.0f;
 	long axis;
@@ -669,52 +684,60 @@ static real estimate_area(long photon_count, real_point3d const *point, real_vec
 
 	for (axis = 0; axis < k_photon_hull_axis_count; axis++)
 	{
-		maximum[axis] = -REAL_MAX;
-		minimum[axis] = REAL_MAX;
+		extents.maximum[axis] = -REAL_MAX;
+		extents.minimum[axis] = REAL_MAX;
 	}
 
 	for (long photon_index = 0; photon_index < photon_count; photon_index++)
 	{
 		real_vector3d offset;
 		real_vector3d local;
-		real distances[k_photon_hull_axis_count];
 
 		vector_from_points3d(point, &found_photons[photon_index].photon->position, &offset);
 		matrix3x3_inverse_transform_vector(&basis, &offset, &local);
 
-		distances[0] = local.i;
-		distances[1] = local.i * SQRT_HALF + local.j * SQRT_HALF;
-		distances[2] = local.j;
-		distances[3] = local.j * SQRT_HALF - local.i * SQRT_HALF;
-
 		for (axis = 0; axis < k_photon_hull_axis_count; axis++)
 		{
-			maximum[axis] = MAX(maximum[axis], distances[axis]);
-			minimum[axis] = MIN(minimum[axis], distances[axis]);
+			real distance = local.i * directions[axis].i + local.j * directions[axis].j;
+
+			extents.maximum[axis] = MAX(extents.maximum[axis], distance);
+			extents.minimum[axis] = MIN(extents.minimum[axis], distance);
 		}
 	}
 
 	for (axis = 0; axis < k_photon_hull_axis_count; axis++)
 	{
-		real extent = maximum[axis] - minimum[axis];
+		real extent = extents.maximum[axis] - extents.minimum[axis];
 
 		if (extent < MINIMUM_PHOTON_EXTENT)
 		{
 			real growth = (MINIMUM_PHOTON_EXTENT - extent) * 0.5f;
 
-			maximum[axis] += growth;
-			minimum[axis] -= growth;
+			extents.maximum[axis] += growth;
+			extents.minimum[axis] -= growth;
 		}
 	}
 
-	intersect_hull_edges(-SQRT_HALF, SQRT_HALF, minimum[3], 1.0f, 0.0f, maximum[0], &points[0]);
-	intersect_hull_edges(1.0f, 0.0f, maximum[0], SQRT_HALF, SQRT_HALF, maximum[1], &points[1]);
-	intersect_hull_edges(SQRT_HALF, SQRT_HALF, maximum[1], 0.0f, 1.0f, maximum[2], &points[2]);
-	intersect_hull_edges(0.0f, 1.0f, maximum[2], -SQRT_HALF, SQRT_HALF, maximum[3], &points[3]);
-	intersect_hull_edges(-SQRT_HALF, SQRT_HALF, maximum[3], 1.0f, 0.0f, minimum[0], &points[4]);
-	intersect_hull_edges(1.0f, 0.0f, minimum[0], SQRT_HALF, SQRT_HALF, minimum[1], &points[5]);
-	intersect_hull_edges(SQRT_HALF, SQRT_HALF, minimum[1], 0.0f, 1.0f, minimum[2], &points[6]);
-	intersect_hull_edges(0.0f, 1.0f, minimum[2], -SQRT_HALF, SQRT_HALF, minimum[3], &points[7]);
+	real_point2d previous_point;
+	real_vector2d previous_direction;
+	real_point2d edge_point;
+	real_vector2d edge_direction;
+
+	get_hull_edge(&directions[3], extents.minimum[3], &previous_point, &previous_direction);
+	for (axis = 0; axis < k_photon_hull_axis_count; axis++)
+	{
+		get_hull_edge(&directions[axis], extents.maximum[axis], &edge_point, &edge_direction);
+		intersect_hull_edges(&previous_point, &previous_direction, &edge_point, &edge_direction, &points[axis]);
+		previous_point = edge_point;
+		previous_direction = edge_direction;
+	}
+	for (axis = 0; axis < k_photon_hull_axis_count; axis++)
+	{
+		get_hull_edge(&directions[axis], extents.minimum[axis], &edge_point, &edge_direction);
+		intersect_hull_edges(&previous_point, &previous_direction, &edge_point, &edge_direction, &points[k_photon_hull_axis_count + axis]);
+		previous_point = edge_point;
+		previous_direction = edge_direction;
+	}
 
 	for (long point_index = 1; point_index < k_photon_hull_point_count - 1; point_index++)
 	{

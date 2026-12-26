@@ -8902,7 +8902,6 @@ base 00400000
 00616170 fs code blamlibWin32Tag_Debug:tag_groups.obj ?destroy_group_parents@@YAXXZ
 00616210 fs code blamlibWin32Tag_Debug:tag_groups.obj ?build_group_byte_swap_codes@@YAXXZ
 00616260 fs code blamlibWin32Tag_Debug:tag_groups.obj ?destroy_group_byte_swap_codes@@YAXXZ
-00616260 fs code blamlibWin32Tag_Debug:tag_groups.obj ?verify_group_field_definitions@@YAXXZ
 006162b0 f code blamlibWin32Tag_Debug:tag_groups.obj ?tag_group_get@@YAPAUtag_group@@K@Z
 00616330 f code blamlibWin32Tag_Debug:tag_groups.obj ?block_has_tag_block@c_block_in_tag_finder@?1??find_tag_block_parent_tag@@YAJPBUtag_block@@@Z@ABE_NPAU3@@Z
 006163f0 f hand blamlibWin32Tag_Debug:tag_groups.obj ??0s_string_id_globals@@QAE@XZ
@@ -34177,9 +34176,9 @@ base 00400000
 00b4ed18 d ref -:- ??_C@_0EG@INCPKNGC@simulation?3event?3?5invalid?5booted@
 00b4ed60 d hand -:- ??_7c_simulation_game_engine_event_definition@@6B@
 00b4edbc ds ref -:- _k_real_epsilon
-00b4edc8 d ref -:- ??_7c_simulation_object_entity_definition@@6B@
+00b4edc8 d hand -:- ??_7c_simulation_entity_definition@@6B@
 00b4ee38 d hand -:- ??_7c_simulation_unit_entity_definition@@6B@
-00b4eed0 d ref -:- ??_7c_simulation_entity_definition@@6B@
+00b4eed0 d hand -:- ??_7c_simulation_object_entity_definition@@6B@
 00b4ef64 d hand -:- ??_7c_simulation_unit_exit_vehicle_event_definition@@6B@
 00b4ef94 d hand -:- ??_7c_simulation_unit_board_vehicle_event_definition@@6B@
 00b4efc4 d hand -:- ??_7c_simulation_unit_grenade_initiate_event_definition@@6B@
@@ -55309,7 +55308,6 @@ base 00400000
 0121a8b0 ds ref -:- _loading_globals
 0121a9bc ds ref -:- _loading_globals
 0121aad0 d ref -:- ?disable_progress_screen@@3_NA
-0121aad4 d hand -:- ?previous_tag_load_progress_callback@@3P6AXKPBD@ZA
 0121aad4 ds ref -:- _previous_tag_load_progress_callback
 0121aad8 ds ref -:- _main_game_globals
 0121cf28 d ref -:- ?debug_load_panic_to_main_menu@@3_NA

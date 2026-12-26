@@ -145,10 +145,10 @@ def link_names(path):
                     addend, = struct.unpack_from("<I", data, code + at)
                     struct.pack_into("<I", data, code + at, addend + value - begin)
                     struct.pack_into("<I", data, relocations + i * 10 + 4, numbers[section, begin])
-        # A catch block returns where to go on: `mov eax, label; ret`. Refer to that by the function too.
+        # A catch block returns where to go on: `mov eax, label; ret`. Refer to that by the function too. The labels can be functions themselves.
         for i, (at, target) in enumerate(places):
             value, place = label(target)
-            begin = max((v for v, s, _, _ in functions if s == section and v <= value), default=None)
+            begin = max((v for v, s, _, n in functions if s == section and v <= value and not n.startswith(b"$L")), default=None)
             if data[code + at - 1] == 0xB8 and data[code + at + 4] == 0xC3 and place == section and begin is not None:
                 addend, = struct.unpack_from("<I", data, code + at)
                 struct.pack_into("<I", data, code + at, addend + value - begin)

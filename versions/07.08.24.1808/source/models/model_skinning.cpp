@@ -42,6 +42,7 @@ bool debug_render_model_skinning_disable = false;
 long render_model_get_skinning_matrix_count(long render_model_index, long level_of_detail, byte const *region_section_indices)
 {
 	render_model_definition const *render_model = render_model_definition_get(render_model_index);
+	match_assert(THIS_FILE, 37, render_model);
 	long result = 0;
 
 	match_assert(THIS_FILE, 41, level_of_detail>=0 && level_of_detail<NUMBER_OF_GEOMETRY_DETAIL_LEVELS);
@@ -68,6 +69,7 @@ long render_model_get_skinning_matrix_count(long render_model_index, long level_
 		{
 			long section_index = region_section_indices[region_index];
 			render_model_section const *section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, section_index, render_model_section);
+			match_assert(THIS_FILE, 75, section);
 
 			match_assert(THIS_FILE, 76, section->section_info.node_map_size>0 || !TEST_BIT(render_model->flags, _render_model_force_node_maps_bit));
 
@@ -96,6 +98,7 @@ long render_model_get_skinning_size_in_bytes(long skinning_matrix_count)
 long render_model_build_skinning_for_base_nodes(long render_model_index, real_matrix4x3 const *object_node_matrices, s_model_skinning_matrix *base_node_matrices)
 {
 	render_model_definition const *render_model = render_model_definition_get(render_model_index);
+	match_assert(THIS_FILE, 107, render_model);
 
 	match_assert(THIS_FILE, 109, object_node_matrices);
 	match_assert(THIS_FILE, 110, base_node_matrices);
@@ -143,6 +146,7 @@ void render_model_build_skinning(long object_index, long render_model_index, rea
 #endif
 	s_model_skinning_matrix *base_node_matrices = base_node_matrix_storage;
 	render_model_definition const *render_model = render_model_definition_get(render_model_index);
+	match_assert(THIS_FILE, 168, render_model);
 	long section_group_index = render_model->section_group_indices[level_of_detail];
 	long base_node_matrix_count = 0;
 
@@ -174,6 +178,7 @@ void render_model_build_skinning(long object_index, long render_model_index, rea
 	base_node_matrix_count = render_model_build_skinning_for_base_nodes(render_model_index, rendering_node_matrices, base_node_matrices);
 
 	render_model_section_group const *section_group = TAG_BLOCK_GET_ELEMENT(&render_model->section_groups, section_group_index, render_model_section_group);
+	match_assert(THIS_FILE, 213, section_group);
 
 	for (long compound_node_index = 0; compound_node_index < section_group->compound_nodes.count; compound_node_index++)
 	{
@@ -350,10 +355,10 @@ void model_skinning_inverse_transform_normal(s_model_skinning const *skinning, l
 {
 	real_matrix4x3 node_matrix;
 
-	match_assert(THIS_FILE, 462, skinning);
-	match_assert(THIS_FILE, 463, node_index>=0 && node_index<skinning->base_node_matrix_count);
-	match_assert(THIS_FILE, 464, normal);
-	match_assert(THIS_FILE, 465, result);
+	match_assert(THIS_FILE, 471, skinning);
+	match_assert(THIS_FILE, 472, node_index>=0 && node_index<skinning->base_node_matrix_count);
+	match_assert(THIS_FILE, 473, normal);
+	match_assert(THIS_FILE, 474, result);
 
 	model_skinning_get_node_matrix(skinning, node_index, &node_matrix);
 	matrix4x3_inverse_transform_normal(&node_matrix, normal, result);
@@ -363,10 +368,10 @@ void model_skinning_inverse_transform_point(s_model_skinning const *skinning, lo
 {
 	real_matrix4x3 node_matrix;
 
-	match_assert(THIS_FILE, 481, skinning);
-	match_assert(THIS_FILE, 482, node_index>=0 && node_index<skinning->base_node_matrix_count);
-	match_assert(THIS_FILE, 483, point);
-	match_assert(THIS_FILE, 484, result);
+	match_assert(THIS_FILE, 490, skinning);
+	match_assert(THIS_FILE, 491, node_index>=0 && node_index<skinning->base_node_matrix_count);
+	match_assert(THIS_FILE, 492, point);
+	match_assert(THIS_FILE, 493, result);
 
 	model_skinning_get_node_matrix(skinning, node_index, &node_matrix);
 	matrix4x3_inverse_transform_point(&node_matrix, point, result);
@@ -376,10 +381,10 @@ void model_skinning_transform_normal(s_model_skinning const *skinning, long node
 {
 	real_matrix4x3 node_matrix;
 
-	match_assert(THIS_FILE, 500, skinning);
-	match_assert(THIS_FILE, 501, node_index>=0 && node_index<skinning->base_node_matrix_count);
-	match_assert(THIS_FILE, 502, normal);
-	match_assert(THIS_FILE, 503, result);
+	match_assert(THIS_FILE, 509, skinning);
+	match_assert(THIS_FILE, 510, node_index>=0 && node_index<skinning->base_node_matrix_count);
+	match_assert(THIS_FILE, 511, normal);
+	match_assert(THIS_FILE, 512, result);
 
 	model_skinning_get_node_matrix(skinning, node_index, &node_matrix);
 	matrix4x3_transform_normal(&node_matrix, normal, result);

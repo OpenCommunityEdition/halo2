@@ -149,7 +149,7 @@ long contrail_new(long definition_index, long object_index, short attachment_ind
 				contrail_datum *contrail = contrail_get(contrail_index);
 				object_datum const *object = object_get(object_index);
 				object_definition const *object_definition = (::object_definition *)tag_get(OBJECT_DEFINITION_TAG, object->definition_index);
-				object_attachment_definition const *attachment = TAG_BLOCK_GET_ELEMENT(&object_definition->object.attachments, attachment_index, object_attachment_definition);
+				object_attachment_definition const *attachment = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 175, object_definition)->object.attachments, attachment_index, object_attachment_definition);
 				short instance_index;
 
 				contrail->flags = 0;
@@ -305,7 +305,7 @@ real contrail_scale_random_value(real density, real lower_bound, real upper_boun
 	real scaled_lower_bound = contrail_scale_value(density, lower_bound, scale_flags, first_bit_index);
 	real scaled_range = contrail_scale_value(density, upper_bound - lower_bound, scale_flags, first_bit_index + 1);
 
-	return _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 360, 0.0f, scaled_range) + scaled_lower_bound;
+	return _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 365, 0.0f, scaled_range) + scaled_lower_bound;
 }
 
 /* ---------- private code */
@@ -325,9 +325,9 @@ static void contrail_next_frame(contrail_datum *contrail)
 		if (contrail->sequence_index < 0
 			|| contrail->sequence_index >= bitmap_group->sequences.count
 			|| contrail->frame_index < 0
-			|| contrail->frame_index >= TAG_BLOCK_GET_ELEMENT(&bitmap_group->sequences, contrail->sequence_index, bitmap_group_sequence)->bitmap_count)
+			|| contrail->frame_index >= TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 385, bitmap_group)->sequences, contrail->sequence_index, bitmap_group_sequence)->bitmap_count)
 		{
-			contrail->sequence_index = _random_range(get_local_random_seed_address(), NULL, THIS_FILE, 381, contrail_definition->first_sequence_index, contrail_definition->first_sequence_index + contrail_definition->sequence_count);
+			contrail->sequence_index = _random_range(get_local_random_seed_address(), NULL, THIS_FILE, 387, contrail_definition->first_sequence_index, contrail_definition->first_sequence_index + contrail_definition->sequence_count);
 			contrail->frame_index = 0;
 		}
 	}
@@ -423,7 +423,7 @@ static void contrail_add_points(long contrail_index, short contrail_point_count,
 								real_vector3d direction;
 								real_vector3d object_velocity;
 
-								_random_vector_in_cone3d(get_local_random_seed_address(), NULL, THIS_FILE, 491, &marker->matrix.forward, 0.0f, cone_angle, &direction);
+								_random_vector_in_cone3d(get_local_random_seed_address(), NULL, THIS_FILE, 501, &marker->matrix.forward, 0.0f, cone_angle, &direction);
 								point->position = marker->matrix.position;
 								scenario_location_from_point(&point->location, &point->position);
 								object_get_velocities(contrail->object_index, &object_velocity, NULL);
@@ -486,7 +486,7 @@ static void contrail_update_points(long contrail_index, real dt)
 				{
 					if (TEST_FLAG(point->flags, _contrail_point_transitioning_bit))
 					{
-						contrail_point_state const *state = TAG_BLOCK_GET_ELEMENT(&contrail_definition->states, point->state_index + 1, contrail_point_state);
+						contrail_point_state const *state = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 596, contrail_definition)->states, point->state_index + 1, contrail_point_state);
 
 						point->state_index += 1;
 						point->time = 0.0f;
@@ -527,7 +527,7 @@ static void contrail_update_points(long contrail_index, real dt)
 			}
 			else if (!TEST_FLAG(point->flags, _contrail_point_living_dead_bit))
 			{
-				contrail_point_state const *state = TAG_BLOCK_GET_ELEMENT(&contrail_definition->states, point->state_index, contrail_point_state);
+				contrail_point_state const *state = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 601, contrail_definition)->states, point->state_index, contrail_point_state);
 
 				if (state->physics.index != NONE)
 				{
@@ -595,7 +595,7 @@ static void contrail_verify(long contrail_index)
 		long attachment_count;
 		s_object_attachment const *attachments = (s_object_attachment *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(contrail->object_index, object, &object->object.attachments, sizeof(s_object_attachment), &attachment_count);
 
-		match_vassert(THIS_FILE, 709, contrail->attachment_index >= 0 && contrail->attachment_index < attachment_count,
+		match_vassert(THIS_FILE, 601, contrail->attachment_index >= 0 && contrail->attachment_index < attachment_count,
 			csnzprintf(temporary, sizeof(temporary), "contrail %s attachment index %d is outside the valid range [0, %d).", tag_get_name(contrail->definition_index), contrail->attachment_index, attachment_count));
 		match_vassert(THIS_FILE, 710, attachments[contrail->attachment_index].attachment_index == contrail_index,
 			csnzprintf(temporary, sizeof(temporary), "contrail %s (%ld) has an object that thinks it's attached to %ld", tag_get_name(contrail->definition_index), contrail_index, attachments[contrail->attachment_index].attachment_index));

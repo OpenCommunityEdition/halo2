@@ -59,9 +59,7 @@ struct bsp3d_node
 
 	long get_child_index(bool above) const
 	{
-		extract_24_from_32 const *child_index = (extract_24_from_32 const *)((byte const *)this + 3 * above + 1);
-
-		return child_index->data;
+		return ((extract_24_from_32 const *)(above ? (byte const *)this + 4 : (byte const *)this + 1))->data;
 	}
 };
 
@@ -190,6 +188,10 @@ struct large_collision_vertex
 	long first_edge_index;
 };
 #endif
+
+/* ---------- macros */
+
+#define collision_bsp_get_surface(bsp, surface_index) TAG_BLOCK_GET_ELEMENT(&(bsp)->surfaces, surface_index, collision_surface)
 
 /* ---------- globals */
 

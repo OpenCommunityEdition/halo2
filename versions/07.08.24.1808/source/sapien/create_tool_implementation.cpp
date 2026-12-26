@@ -3,6 +3,7 @@
 #include "stdafx.h"
 #include "sapien/create_tool_implementation.h"
 
+#include "architect/h2alang/h2alang.h"
 #include "camera/editor_flying_camera.h"
 #include "main/console.h"
 #include "math/real_math.h"
@@ -20,7 +21,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE ".\\create_tool_implementation.cpp"
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\create_tool_implementation.cpp"
 
 /* ---------- types */
 
@@ -34,7 +35,7 @@ public:
 		MESSAGE_HANDLER(WM_INITDIALOG, OnInitDialog)
 		COMMAND_ID_HANDLER(IDOK, OnOK)
 		COMMAND_ID_HANDLER(IDCANCEL, OnCancel)
-	END_MSG_MAP()
+	match_end_msg_map(THIS_FILE, 299)
 
 	BEGIN_DDX_MAP(c_object_reset_z_dialog)
 		DDX_FLOAT(IDC_RESET_OBJECT_Z_RANGE, x_z_range)
@@ -52,9 +53,9 @@ public:
 	{
 		CenterWindow();
 		m_direction = GetDlgItem(IDC_RESET_OBJECT_Z_DIRECTION);
-		m_direction.InsertString(_reset_object_z_both, "both");
-		m_direction.InsertString(_reset_object_z_up, "up");
-		m_direction.InsertString(_reset_object_z_down, "down");
+		m_direction.InsertString(_reset_object_z_both, c_string_resource(267).c_str());
+		m_direction.InsertString(_reset_object_z_up, c_string_resource(2141).c_str());
+		m_direction.InsertString(_reset_object_z_down, c_string_resource(2143).c_str());
 		DoDataExchange(DDX_LOAD);
 
 		return TRUE;
@@ -64,7 +65,7 @@ public:
 	{
 		if (DoDataExchange(DDX_SAVE))
 		{
-			EndDialog(IDOK);
+			EndDialog(wID);
 		}
 
 		return 0;
@@ -72,7 +73,7 @@ public:
 
 	LRESULT OnCancel(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 	{
-		EndDialog(IDCANCEL);
+		EndDialog(wID);
 
 		return 0;
 	}
@@ -232,7 +233,7 @@ void create_tool_implementation::on_left_button_down(point2d const &point)
 	{
 		interaction_task<create_tool_interface> *previous_task = current_task;
 
-		current_task = previous_task ? previous_task->on_left_button_down(this, point) : NULL;
+		current_task = current_task ? current_task->on_left_button_down(this, point) : NULL;
 
 		if (!current_task)
 		{
@@ -261,7 +262,7 @@ void create_tool_implementation::on_left_button_up(point2d const &point)
 	{
 		interaction_task<create_tool_interface> *previous_task = current_task;
 
-		current_task = previous_task ? previous_task->on_left_button_up(this, point) : NULL;
+		current_task = current_task ? current_task->on_left_button_up(this, point) : NULL;
 		mouse_position = point;
 
 		if (!current_task)
@@ -282,7 +283,7 @@ void create_tool_implementation::on_right_button_down(point2d const &point)
 	{
 		interaction_task<create_tool_interface> *previous_task = current_task;
 
-		current_task = previous_task ? previous_task->on_right_button_down(this, point) : NULL;
+		current_task = current_task ? current_task->on_right_button_down(this, point) : NULL;
 		mouse_position = point;
 
 		if (!current_task)
@@ -303,7 +304,7 @@ void create_tool_implementation::on_right_button_up(point2d const &point)
 	{
 		interaction_task<create_tool_interface> *previous_task = current_task;
 
-		current_task = previous_task ? previous_task->on_right_button_up(this, point) : NULL;
+		current_task = current_task ? current_task->on_right_button_up(this, point) : NULL;
 		mouse_position = point;
 
 		if (!current_task)
@@ -324,7 +325,7 @@ void create_tool_implementation::on_mouse_move(point2d const &point)
 	{
 		interaction_task<create_tool_interface> *previous_task = current_task;
 
-		current_task = previous_task ? previous_task->on_mouse_move(this, point) : NULL;
+		current_task = current_task ? current_task->on_mouse_move(this, point) : NULL;
 		mouse_position = point;
 
 		if (!current_task)
@@ -480,32 +481,21 @@ bool create_tool_implementation::use_object_local_axes() const
 
 create_tool_move_task *create_tool_implementation::get_move_task(long move_selection_type)
 {
-	if (object_collection)
-	{
-		return object_collection->get_move_task(move_selection_type);
-	}
-
-	return NULL;
+	return object_collection ? object_collection->get_move_task(move_selection_type) : NULL;
 }
 
-long create_tool_implementation::index_from_ray(real_point3d const &origin, real_vector3d const &direction, long *hit_selection_type)
+long create_tool_implementation::index_from_ray(real_point3d const &origin, real_vector3d const &direction, long *selection_type)
 {
-	if (object_collection)
-	{
-		return object_collection->index_from_ray(origin, direction, hit_selection_type, &get_selected_items());
-	}
+	match_line_base(501);
 
-	return NONE;
+	match_assert(THIS_FILE, __LINE__Var + 1, selection_type);
+
+	return object_collection ? object_collection->index_from_ray(origin, direction, selection_type, &get_selected_items()) : NONE;
 }
 
 long create_tool_implementation::position_item(long index, real_point3d const &origin, real_vector3d const &direction)
 {
-	if (object_collection)
-	{
-		return object_collection->position_item(index, origin, direction);
-	}
-
-	return NONE;
+	return object_collection ? object_collection->position_item(index, origin, direction) : NONE;
 }
 
 bool create_tool_implementation::get_item_screen_position(long index, real_point2d *position)
@@ -531,5 +521,7 @@ void create_tool_implementation::move_selected_objects_to_position(real_point3d 
 
 void create_tool_implementation::rotate_selected_objects_with_vector_and_angle(real_vector3d const &axis, real angle, bool world_axes)
 {
-	match_vwarn(THIS_FILE, 553, false, NULL);
+	match_line_base(555);
+
+	match_vwarn(THIS_FILE, __LINE__Var + 1, false, NULL);
 }

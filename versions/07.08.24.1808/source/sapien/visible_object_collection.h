@@ -26,7 +26,7 @@ struct game_object_orientation
 };
 
 /* The objects of the selected block of the scenario, which the create tool shows and moves. */
-class __declspec(novtable) visible_object_collection
+class visible_object_collection
 {
 public:
 	virtual void reset() = 0;
@@ -43,7 +43,7 @@ public:
 	virtual void set_item_position_with_collision(long index, editor_collision_result const &collision) = 0;
 	virtual void set_item_orientation(long index, game_object_orientation const &orientation) = 0;
 	virtual void get_invalid_items(bit_vector const &items, bit_vector *invalid_items) = 0;
-	virtual void get_element_name(long index, char *buffer, long buffer_size) = 0;
+	virtual void get_element_name(long index, wchar_t *buffer, long buffer_size) = 0;
 	virtual bool is_visible(long index) = 0;
 	virtual long get_ignored_object_index(long index) = 0;
 	virtual real get_surface_offset() = 0;

@@ -44,9 +44,9 @@ enum
 	k_font_cache_maximum_predicted_count = 256,
 	k_font_cache_hash_table_number_of_buckets = 2 * k_font_cache_maximum_character_count,
 
-	k_font_pixel_cache_page_size_bits = 4,
+	k_font_pixel_cache_page_size_bits = 5,
 	k_font_pixel_cache_page_size = 1 << k_font_pixel_cache_page_size_bits,
-	k_font_pixel_cache_page_count = 1920,
+	k_font_pixel_cache_page_count = 4096,
 	k_font_pixel_cache_size = k_font_pixel_cache_page_count * k_font_pixel_cache_page_size
 };
 
@@ -166,18 +166,6 @@ void font_cache_delete(void)
 
 void font_cache_debug_render(void)
 {
-	if (g_font_cache_status)
-	{
-		unsigned long white = 0xFFFFFFFF;
-		bitmap_data *bitmap = rasterizer_text_cache_get_bitmap();
-		long blend_function = 0;
-		real_rectangle2d bounds;
-
-		bounds.x0 = bounds.y0 = 0.0f;
-		bounds.x1 = bitmap->width;
-		bounds.y1 = bitmap->height;
-		draw_bitmap(bitmap, &bounds, &bounds, white, false, blend_function);
-	}
 }
 
 void font_cache_idle_status_lines(void)
@@ -383,13 +371,13 @@ s_font_character const *font_cache_cahracter_loaded(e_font_id font, utf32 charac
 
 static void character_data_initialize(void)
 {
-	font_cache_globals.character_data = data_new("character data", k_font_cache_maximum_character_count, sizeof(s_character_datum), 0, THIS_FILE, 461, g_normal_allocation);
+	font_cache_globals.character_data = data_new("character data", k_font_cache_maximum_character_count, sizeof(s_character_datum), 0, THIS_FILE, 469, g_normal_allocation);
 	match_assert(THIS_FILE, 470, font_cache_globals.character_data);
 
-	font_cache_globals.predicted_data = data_new("predicted data", k_font_cache_maximum_predicted_count, sizeof(s_font_cache_predicted_datum), 0, THIS_FILE, 465, g_normal_allocation);
+	font_cache_globals.predicted_data = data_new("predicted data", k_font_cache_maximum_predicted_count, sizeof(s_font_cache_predicted_datum), 0, THIS_FILE, 473, g_normal_allocation);
 	match_assert(THIS_FILE, 474, font_cache_globals.predicted_data);
 
-	font_cache_globals.character_hash_table.create("font character hash table", k_font_cache_hash_table_number_of_buckets, k_font_cache_maximum_character_count, font_character_hash_function, font_character_compare_function, THIS_FILE, 469, g_normal_allocation);
+	font_cache_globals.character_hash_table.create("font character hash table", k_font_cache_hash_table_number_of_buckets, k_font_cache_maximum_character_count, font_character_hash_function, font_character_compare_function, THIS_FILE, 477, g_normal_allocation);
 	data_make_valid(font_cache_globals.character_data);
 	data_make_valid(font_cache_globals.predicted_data);
 }
@@ -398,18 +386,18 @@ static void character_data_terminate(void)
 {
 	if (font_cache_globals.character_hash_table.created())
 	{
-		font_cache_globals.character_hash_table.dispose(THIS_FILE, 482);
+		font_cache_globals.character_hash_table.dispose(THIS_FILE, 490);
 	}
 
 	if (font_cache_globals.predicted_data)
 	{
-		data_dispose(font_cache_globals.predicted_data, THIS_FILE, 487);
+		data_dispose(font_cache_globals.predicted_data, THIS_FILE, 495);
 		font_cache_globals.predicted_data = NULL;
 	}
 
 	if (font_cache_globals.character_data)
 	{
-		data_dispose(font_cache_globals.character_data, THIS_FILE, 493);
+		data_dispose(font_cache_globals.character_data, THIS_FILE, 501);
 		font_cache_globals.character_data = NULL;
 	}
 }
@@ -478,7 +466,9 @@ static e_character_data_index character_data_allocate(e_font_index font_index, e
 			character_datum->hardware_block_index = NONE;
 
 			{
-				bool added = font_cache_globals.character_hash_table.add(&character_datum->key, &datum_index);
+				bool added = false;
+
+				added = font_cache_globals.character_hash_table.add(&character_datum->key, &datum_index);
 
 				match_assert(THIS_FILE, 586, added);
 			}
@@ -619,9 +609,12 @@ static void character_data_do_work_lifecycle_character_data_being_read(s_charact
 
 static void font_character_make_valid(s_font_character *font_character)
 {
-	if (font_character->bitmap_width < 0 || font_character->bitmap_width > k_font_character_maximum_bitmap_width ||
-		font_character->bitmap_height < 0 || font_character->bitmap_height > k_font_character_maximum_bitmap_height ||
-		font_character->packed_size <= 0 || font_character->packed_size > k_font_maximum_packed_byte_count)
+	bool valid = true;
+
+	valid = valid && font_character->bitmap_width >= 0 && font_character->bitmap_width <= k_font_character_maximum_bitmap_width;
+	valid = valid && font_character->bitmap_height >= 0 && font_character->bitmap_height <= k_font_character_maximum_bitmap_height;
+	valid = valid && font_character->packed_size > 0 && font_character->packed_size <= k_font_maximum_packed_byte_count;
+	if (!valid)
 	{
 		match_vassert(THIS_FILE, 696, false, "font character make valid found an invalid character");
 		font_character->bitmap_width = PIN(font_character->bitmap_width, 0, k_font_character_maximum_bitmap_width);
@@ -704,8 +697,8 @@ static bool font_character_compare_function(void const *in_key1, void const *in_
 static void pixel_data_initialize(void)
 {
 	font_cache_globals.pixel_base_address = system_malloc(k_font_pixel_cache_size);
-	font_cache_globals.pixel_data = data_new("font pixel data", k_font_cache_maximum_character_count, sizeof(s_font_pixel_datum), 0, THIS_FILE, 879, g_normal_allocation);
-	font_cache_globals.pixel_cache = lruv_new("font pixel data", k_font_pixel_cache_page_count, k_font_pixel_cache_page_size_bits, k_font_cache_maximum_character_count, font_pixel_cache_delete_block_proc, font_pixel_cache_locked_block_proc, NULL, THIS_FILE, 881, g_normal_allocation);
+	font_cache_globals.pixel_data = data_new("font pixel data", k_font_cache_maximum_character_count, sizeof(s_font_pixel_datum), 0, THIS_FILE, 890, g_normal_allocation);
+	font_cache_globals.pixel_cache = lruv_new("font pixel data", k_font_pixel_cache_page_count, k_font_pixel_cache_page_size_bits, k_font_cache_maximum_character_count, font_pixel_cache_delete_block_proc, font_pixel_cache_locked_block_proc, NULL, THIS_FILE, 892, g_normal_allocation);
 	lruv_debug_register(font_cache_globals.pixel_cache);
 	lruv_set_hole_algorithm(font_cache_globals.pixel_cache, _lruv_hole_algorithm_blend);
 	data_make_valid(font_cache_globals.pixel_data);
@@ -715,14 +708,14 @@ static void pixel_data_terminate(void)
 {
 	if (font_cache_globals.pixel_cache)
 	{
-		lruv_delete(font_cache_globals.pixel_cache, THIS_FILE, 895);
+		lruv_delete(font_cache_globals.pixel_cache, THIS_FILE, 906);
 		lruv_debug_unregister(font_cache_globals.pixel_cache);
 		font_cache_globals.pixel_cache = NULL;
 	}
 
 	if (font_cache_globals.pixel_data)
 	{
-		data_dispose(font_cache_globals.pixel_data, THIS_FILE, 901);
+		data_dispose(font_cache_globals.pixel_data, THIS_FILE, 912);
 		font_cache_globals.pixel_data = NULL;
 	}
 }
@@ -845,8 +838,8 @@ void font_cache_flush(void)
 {
 	if (font_cache_globals.character_data)
 	{
-		c_data_iterator<s_font_cache_predicted_datum> predicted_iterator;
 		c_data_iterator<s_character_datum> character_iterator;
+		c_data_iterator<s_font_cache_predicted_datum> predicted_iterator;
 
 		predicted_iterator.begin(font_cache_globals.predicted_data);
 		while (predicted_iterator.next())

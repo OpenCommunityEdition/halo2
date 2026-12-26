@@ -6,7 +6,7 @@
 template<typename T, typename U>
 T assert_cast(U u)
 {
-	match_assert("..\\..\\source\\sapien\\assert_cast.h", 9, dynamic_cast<T>(u));
+	match_assert("e:\\h2v\\main\\source\\h2sapien\\assert_cast.h", 9, dynamic_cast<T>(u));
 
 	return static_cast<T>(u);
 }

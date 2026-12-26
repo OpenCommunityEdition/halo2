@@ -131,7 +131,7 @@ static void portal_activation_deactivate_all_no_way_portals(void)
 
 	for (long portal_index = 0; portal_index < structure->cluster_portals.count; portal_index++)
 	{
-		cluster_portal *portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, portal_index, cluster_portal);
+		cluster_portal *portal = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 136, structure)->cluster_portals, portal_index, cluster_portal);
 
 		if (TEST_FLAG(portal->flags, _cluster_portal_no_way_bit))
 		{
@@ -179,7 +179,7 @@ static void portal_activation_door_portal_search_for_doors(void)
 
 	for (long portal_index = 0; portal_index < structure->cluster_portals.count; portal_index++)
 	{
-		cluster_portal *portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, portal_index, cluster_portal);
+		cluster_portal *portal = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 203, structure)->cluster_portals, portal_index, cluster_portal);
 
 		if (TEST_FLAG(portal->flags, _cluster_portal_door_bit))
 		{
@@ -201,6 +201,7 @@ static void portal_activation_door_portal_search_for_doors(void)
 					{
 						machine_datum *machine = machine_get(object_index);
 						machine_definition *machine_definition = machine_definition_get(machine->definition_index);
+						match_assert(THIS_FILE, 224, machine_definition);
 
 						if (machine_definition->machine.type == _machine_door)
 						{
@@ -225,7 +226,7 @@ static void portal_activation_door_portal_search_for_doors(void)
 		}
 	}
 
-	portal_device_mapping = TAG_BLOCK_GET_ELEMENT(&structure->portal_device_mapping, 0, s_structure_portal_device_map);
+	portal_device_mapping = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 254, structure)->portal_device_mapping, 0, s_structure_portal_device_map);
 	tag_block_resize(&portal_device_mapping->device_to_portal_map, 0);
 	tag_block_resize(&portal_device_mapping->game_portal_to_portal_map, 0);
 

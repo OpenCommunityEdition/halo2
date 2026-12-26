@@ -36,7 +36,7 @@ public:
 	virtual void set_item_position_with_collision(long index, editor_collision_result const &collision);
 	virtual void set_item_orientation(long index, game_object_orientation const &orientation);
 	virtual void get_invalid_items(bit_vector const &items, bit_vector *invalid_items);
-	virtual void get_element_name(long index, char *buffer, long buffer_size);
+	virtual void get_element_name(long index, wchar_t *buffer, long buffer_size);
 	virtual bool is_visible(long index);
 	virtual long get_ignored_object_index(long index);
 	virtual real get_surface_offset();

@@ -46,9 +46,15 @@ struct s_animation_token_list
 class c_animation_graph_tokens
 {
 public:
+	c_animation_graph_tokens();
 	c_animation_graph_tokens(char const *name);
 
+	void clear();
 	void set_name(char const *name);
+	void set(char const *name);
+	void set(string_id name);
+	void append(string_id name);
+	void append(char const *name);
 	void convert_old_names();
 	void add_default_tokens();
 
@@ -69,14 +75,14 @@ public:
 
 	string_id get_token(unsigned long index) const
 	{
-		match_assert("..\\..\\source\\tool\\animations\\animation_graph_tokens.h", 149, index < m_token_count);
+		match_assert("e:\\h2v\\main\\source\\h2tool\\animations\\animation_graph_tokens.h", 149, index < m_token_count && index < k_max_tokens_in_set);
 
 		return m_tokens[index];
 	}
 
 	char const *get_token_string(unsigned long index) const
 	{
-		match_assert("..\\..\\source\\tool\\animations\\animation_graph_tokens.h", 155, index < m_token_count);
+		match_assert("e:\\h2v\\main\\source\\h2tool\\animations\\animation_graph_tokens.h", 155, index < m_token_count && index < k_max_tokens_in_set);
 
 		return string_id_get_string_const(m_tokens[index]);
 	}
@@ -88,8 +94,12 @@ public:
 
 	long get_token_type(unsigned long index) const;
 	long find_token_type(long type) const;
-	long get_damage_region(unsigned long index) const;
 	long get_damage_direction(unsigned long index) const;
+	long get_damage_region(unsigned long index) const;
+
+	/* the same two for the states of a transition; their names are not known */
+	long get_transition_direction(unsigned long index) const;
+	long get_transition_region(unsigned long index) const;
 	string_id combine_tokens(long start_index, long index_count) const;
 
 private:

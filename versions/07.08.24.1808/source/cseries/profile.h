@@ -270,7 +270,6 @@ class c_stop_watch
 public:
 	c_stop_watch();
 	c_stop_watch(bool start_paused);
-	~c_stop_watch() {}
 
 	__int64 start();
 	__int64 hold();
@@ -299,10 +298,13 @@ inline ENUM_POSTFIX_INCREMENT(e_profile_mode)
 #ifdef _XBOX
 inline __int64 RDTSC(void)
 #else
-inline __declspec(noinline) __int64 RDTSC(void)
+inline __declspec(naked) __int64 RDTSC(void)
 #endif
 {
 	__asm rdtsc
+#ifndef _XBOX
+	__asm ret
+#endif
 }
 
 #endif // __PROFILE_H__

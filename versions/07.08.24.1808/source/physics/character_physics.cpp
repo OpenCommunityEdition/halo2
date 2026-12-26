@@ -509,6 +509,7 @@ void character_physics_update_input_datum_initialize_ground(s_character_physics_
 	if (physics_definition->flags.test(s_character_physics_definition::_use_player_physics_bit) && !disable_player_physics)
 	{
 		s_game_globals_player_information const *player_information = TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->player_information, 0, s_game_globals_player_information);
+		match_assert(THIS_FILE, 665, player_information);
 		real_vector3d throttle = physics_input->throttle;
 		real scale = 1.0f;
 		real input_throttle_magnitude_squared = magnitude_squared3d(&throttle);

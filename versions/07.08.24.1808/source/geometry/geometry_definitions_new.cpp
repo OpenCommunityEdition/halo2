@@ -17,8 +17,15 @@
 #include "rasterizer/rasterizer_vertex_definitions.h"
 #include "rasterizer/rasterizer_vertex_types.h"
 #include "shaders/shaders.h"
+#include "shell/shell.h"
 #include "tag_files/tag_groups.h"
 #endif
+
+#include "cseries/system_headers.h"
+
+#include "architect/h2alang/h2alang.h"
+
+#include <float.h>
 
 /* ---------- constants */
 
@@ -44,15 +51,13 @@ enum
 
 /* from the bounds to [-1,1] */
 #define compress_real_to_bounds(value, lower_bound, upper_bound) \
-	PIN(2.0f * ((value) - (lower_bound)) / ((upper_bound) - (lower_bound)) - 1.0f, -1.0f, 1.0f)
+	PIN(2.0f * ((value) - (lower_bound)) / ((upper_bound) - (lower_bound)) + -1.0f, -1.0f, 1.0f)
+
+/* NULL when nothing has set it */
+#define geometry_is_prebuilt() \
+	(global_vertex_buffer_interface->geometry_is_prebuilt && global_vertex_buffer_interface->geometry_is_prebuilt())
 
 /* ---------- structures */
-
-struct compressed_lightmap_uv
-{
-	short u;
-	short v;
-};
 
 struct geometry_part_centroid
 {
@@ -107,17 +112,17 @@ struct geometry_section_old
 /* ---------- prototypes */
 
 void geometry_postprocess_pin_texcoord(real_point2d *texcoord);
+static void copy_real_or_zero(real *destination, real const *source);
 static void convert_geometry_parts(tag_block *new_parts, tag_block const *old_parts);
 void convert_geometry_subparts(tag_block *subparts, tag_block const *parts);
 static bool convert_geometry_section(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
-static bool geometry_is_prebuilt(void);
 static void geometry_postprocess_compute_lod_mipmap_magic_numbers(geometry_section *geometry, geometry_section_info const *section_info);
-static bool geometry_postprocess_write_lightmap_vertex_buffer(long lighting_flag, geometry_section *geometry, geometry_section_info const *section_info, long tag_index, long vertex_buffer_index);
-static bool geometry_postprocess_precompress_raw_vertices(geometry_section *geometry, geometry_section_info const *section_info);
+static bool geometry_postprocess_write_lightmap_vertex_buffer(long lighting_flag, long tag_index, geometry_section *geometry, geometry_section_info const *section_info, long vertex_buffer_index);
+static bool geometry_postprocess_precompress_raw_vertices(long tag_index, geometry_section *geometry, geometry_section_info const *section_info);
 static bool geometry_postprocess_write_vertex_buffers(long tag_index, geometry_section *geometry, geometry_section_info const *section_info);
 static bool geometry_postprocess_create_vertex_buffer(long tag_index, rasterizer_vertex_buffer *vertex_buffer, rasterizer_vertex_declaration const *declaration, long vertex_count, long actual_vertex_offset, long default_vertex_offset);
 static bool geometry_postprocess_write_vertex_buffer(long tag_index, geometry_section const *geometry, long first_vertex_index, long vertex_count, rasterizer_vertex_buffer *vertex_buffer);
-static void geometry_postprocess_get_point_skinning(long tag_index, geometry_point const *point, byte node_indices[MAXIMUM_NODES_PER_GEOMETRY_VERTEX], real node_weights[MAXIMUM_NODES_PER_GEOMETRY_VERTEX]);
+static void geometry_postprocess_get_point_skinning(long tag_index, geometry_point const *point, long unused, byte node_indices[MAXIMUM_NODES_PER_GEOMETRY_VERTEX], real node_weights[MAXIMUM_NODES_PER_GEOMETRY_VERTEX]);
 
 /* ---------- globals */
 
@@ -138,15 +143,15 @@ extern tag_reference_definition global_shader_reference;
 
 inline void rectangle3d_get_center(real_rectangle3d const *bounds, real_point3d *center)
 {
-	center->x = (bounds->x1 - bounds->x0) * 0.5f + bounds->x0;
-	center->y = (bounds->y1 - bounds->y0) * 0.5f + bounds->y0;
-	center->z = (bounds->z1 - bounds->z0) * 0.5f + bounds->z0;
+	center->x = (bounds->x1 - bounds->x0) / 2.0f + bounds->x0;
+	center->y = (bounds->y1 - bounds->y0) / 2.0f + bounds->y0;
+	center->z = (bounds->z1 - bounds->z0) / 2.0f + bounds->z0;
 }
 
 inline void rectangle2d_get_center(real_rectangle2d const *bounds, real_point2d *center)
 {
-	center->x = (bounds->x1 - bounds->x0) * 0.5f + bounds->x0;
-	center->y = (bounds->y1 - bounds->y0) * 0.5f + bounds->y0;
+	center->x = (bounds->x1 - bounds->x0) / 2.0f + bounds->x0;
+	center->y = (bounds->y1 - bounds->y0) / 2.0f + bounds->y0;
 }
 
 #endif
@@ -585,6 +590,20 @@ geometry_vertex_buffer_interface const *geometry_vertex_buffer_interface_get(voi
 	return global_vertex_buffer_interface;
 }
 
+/* An invalid number becomes 0. The name is ours. */
+static void copy_real_or_zero(real *destination, real const *source)
+{
+	__try
+	{
+		*destination = *source;
+	}
+	__except (GetExceptionCode() == STATUS_FLOAT_INVALID_OPERATION)
+	{
+		_clearfp();
+		*destination = 0.0f;
+	}
+}
+
 static void convert_geometry_parts(tag_block *new_parts, tag_block const *old_parts)
 {
 	if (old_parts->count > 0)
@@ -606,7 +625,7 @@ static void convert_geometry_parts(tag_block *new_parts, tag_block const *old_pa
 			new_part->maximum_nodes_per_vertex = old_part->maximum_nodes_per_vertex;
 			new_part->contributing_compound_node_count = old_part->contributing_compound_node_count;
 			*(geometry_part_centroid *)&new_part->position = old_part->centroid;
-			new_part->lod_mipmap_magic_number = old_part->lod_mipmap_magic_number;
+			copy_real_or_zero(&new_part->lod_mipmap_magic_number, &old_part->lod_mipmap_magic_number);
 			new_part->bounds = old_part->bounds;
 		}
 	}
@@ -633,6 +652,7 @@ void convert_geometry_subparts(tag_block *subparts, tag_block const *parts)
 
 static bool convert_geometry_section(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
+	bool success = true;
 	geometry_section_old *old_section = (geometry_section_old *)old_elements;
 	geometry_section *new_section = (geometry_section *)new_elements;
 
@@ -642,7 +662,7 @@ static bool convert_geometry_section(unsigned long version, tag_field const *old
 	tag_block_move(&new_section->raw_vertices, &old_section->raw_vertices);
 	tag_block_resize(&old_section->parts, 0);
 
-	return true;
+	return success;
 }
 
 void geometry_postprocess_materials(long tag_index, tag_block *materials)
@@ -659,6 +679,8 @@ void geometry_postprocess_materials(long tag_index, tag_block *materials)
 		else
 		{
 			s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
+
+			match_assert(THIS_FILE, 1453, shader);
 
 			if (shader->shader_template.index != NONE)
 			{
@@ -701,34 +723,67 @@ void geometry_postprocess_materials(long tag_index, tag_block *materials)
 	}
 }
 
+bool geometry_postprocess_check_material_transparency(long tag_index, geometry_section const *geometry, tag_block *materials)
+{
+	bool success = true;
+
+	match_assert(THIS_FILE, 1512, geometry);
+	match_assert(THIS_FILE, 1513, materials);
+
+	for (long part_index = 0; part_index < geometry->parts.count; part_index++)
+	{
+		geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&geometry->parts, part_index, geometry_part);
+
+		if (geometry_part_type_is_renderable(part->type))
+		{
+			geometry_material *material = TAG_BLOCK_GET_ELEMENT(materials, part->material_index, geometry_material);
+			bool part_transparent = geometry_part_type_is_transparent(part->type);
+			bool shader_transparent = shader_transparency_from_path(material->shader.name);
+
+			if (part_transparent != shader_transparent)
+			{
+				error(_error_category_objects, _error_silent, c_string_resource(2543).c_str(), c_string_converter(tag_get_name(tag_index)).get_wide(), c_string_converter(material->shader.name).get_wide(),
+					shader_transparent ? c_string_resource(2544) : c_string_resource(2545),
+					part_transparent ? c_string_resource(2544) : c_string_resource(2545));
+				success = false;
+			}
+		}
+	}
+
+	return success;
+}
+
 real geometry_postprocess_analyze_uv_space_per_world_unit(real *uv_space_per_world_unit_list, long list_size)
 {
+	long index;
+	long count;
 	real average = 0.0f;
 	real variance = 0.0f;
 	real maximum = -REAL_MAX;
 	real minimum = REAL_MAX;
 	real best_difference = REAL_MAX;
 	real result = 0.0f;
-	long count = list_size / sizeof(real);
+	real standard_deviation;
+	real ideal_deviation = 2.1f;
+
+	count = list_size / sizeof(real);
 
 	if (count > 0)
 	{
-		real standard_deviation;
-		long index;
-
 		for (index = 0; index < count; index++)
 		{
 			average += uv_space_per_world_unit_list[index];
 			maximum = MAX(maximum, uv_space_per_world_unit_list[index]);
-			minimum = MIN(minimum, uv_space_per_world_unit_list[index]);
+			minimum = CEILING(minimum, uv_space_per_world_unit_list[index]);
 		}
-		average *= 1.0f / count;
+		average /= count;
 
 		for (index = 0; index < count; index++)
 		{
 			variance += SQR(uv_space_per_world_unit_list[index] - average);
 		}
-		standard_deviation = square_root(1.0f / count * variance);
+		variance /= count;
+		standard_deviation = square_root(variance);
 
 		if (standard_deviation > 0.0001f)
 		{
@@ -736,15 +791,10 @@ real geometry_postprocess_analyze_uv_space_per_world_unit(real *uv_space_per_wor
 			{
 				real deviation = (uv_space_per_world_unit_list[index] - average) / standard_deviation;
 
-				if (deviation > 0.0f)
+				if (deviation > 0.0f && fabs(deviation - ideal_deviation) < best_difference)
 				{
-					real difference = fabsf(deviation - 2.1f);
-
-					if (difference < best_difference)
-					{
-						best_difference = difference;
-						result = uv_space_per_world_unit_list[index];
-					}
+					best_difference = fabs(deviation - ideal_deviation);
+					result = uv_space_per_world_unit_list[index];
 				}
 			}
 		}
@@ -760,41 +810,12 @@ real geometry_postprocess_analyze_uv_space_per_world_unit(real *uv_space_per_wor
 /* No program calls it, so its name is a guess. */
 void geometry_postprocess_pin_texcoord(real_point2d *texcoord)
 {
+	real limit = 100000.0f;
+
 	match_assert(THIS_FILE, 1625, texcoord);
 
-	texcoord->x = PIN(texcoord->x, -100000.0f, 100000.0f);
-	texcoord->y = PIN(texcoord->y, -100000.0f, 100000.0f);
-}
-
-bool geometry_postprocess_check_material_transparency(long tag_index, geometry_section const *geometry, tag_block *materials)
-{
-	bool success = true;
-
-	match_assert(THIS_FILE, 1512, geometry);
-	match_assert(THIS_FILE, 1513, materials);
-
-	for (long part_index = 0; part_index < geometry->parts.count; part_index++)
-	{
-		geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&geometry->parts, part_index, geometry_part);
-
-		if (geometry_part_type_is_renderable(part->type))
-		{
-			geometry_material *material = TAG_BLOCK_GET_ELEMENT(materials, part->material_index, geometry_material);
-			bool part_transparent = !geometry_part_type_is_opaque(part->type);
-			bool shader_transparent = shader_transparency_from_path(material->shader.name);
-
-			if (part_transparent != shader_transparent)
-			{
-				error(_error_category_objects, _error_silent, "### ERROR geometry '%s' shader '%s' is %s but was imported as %s", tag_get_name(tag_index), material->shader.name, shader_transparent ? "transparent" : "opaque", part_transparent ? "transparent" : "opaque");
-				success = false;
-
-				tag_reference_set(&material->shader, NONE, "");
-				tag_reference_set(&material->old_shader, NONE, "");
-			}
-		}
-	}
-
-	return success;
+	texcoord->x = PIN(texcoord->x, -limit, limit);
+	texcoord->y = PIN(texcoord->y, -limit, limit);
 }
 
 bool geometry_postprocess(long tag_index, geometry_section *geometry, geometry_section_info const *section_info)
@@ -803,9 +824,6 @@ bool geometry_postprocess(long tag_index, geometry_section *geometry, geometry_s
 
 	if (geometry->raw_vertices.count > 0)
 	{
-		long vertex_buffer_count;
-		long vertex_buffer_index;
-
 		if (get_runtime_platform_type() == _runtime_platform_not_xbox)
 		{
 			for (long vertex_index = 0; vertex_index < geometry->raw_vertices.count; vertex_index++)
@@ -818,7 +836,8 @@ bool geometry_postprocess(long tag_index, geometry_section *geometry, geometry_s
 
 		geometry_postprocess_compute_lod_mipmap_magic_numbers(geometry, section_info);
 
-		vertex_buffer_count = NUMBER_OF_GEOMETRY_VERTEX_BUFFERS;
+		bool write_vertex_buffers = true;
+		long vertex_buffer_count = NUMBER_OF_GEOMETRY_VERTEX_BUFFERS;
 		if (TEST_FLAG(section_info->section_lighting_flags, _geometry_section_has_lightmap_texcoords_bit))
 		{
 			vertex_buffer_count++;
@@ -831,25 +850,27 @@ bool geometry_postprocess(long tag_index, geometry_section *geometry, geometry_s
 		{
 			vertex_buffer_count++;
 		}
-		tag_block_resize(&geometry->vertex_buffers, vertex_buffer_count);
 
-		success = success && geometry_postprocess_write_vertex_buffers(tag_index, geometry, section_info);
+		if (write_vertex_buffers)
+		{
+			tag_block_resize(&geometry->vertex_buffers, vertex_buffer_count);
+			success = success && geometry_postprocess_write_vertex_buffers(tag_index, geometry, section_info);
 
-		vertex_buffer_index = NUMBER_OF_GEOMETRY_VERTEX_BUFFERS;
-		if (TEST_FLAG(section_info->section_lighting_flags, _geometry_section_has_lightmap_texcoords_bit))
-		{
-			success = success && geometry_postprocess_write_lightmap_vertex_buffer(_geometry_section_has_lightmap_texcoords_bit, geometry, section_info, tag_index, vertex_buffer_index);
-			vertex_buffer_index++;
-		}
-		if (TEST_FLAG(section_info->section_lighting_flags, _geometry_section_has_lightmap_incident_radiosity_bit))
-		{
-			success = success && geometry_postprocess_write_lightmap_vertex_buffer(_geometry_section_has_lightmap_incident_radiosity_bit, geometry, section_info, tag_index, vertex_buffer_index);
-			vertex_buffer_index++;
-		}
-		if (TEST_FLAG(section_info->section_lighting_flags, _geometry_section_has_lightmap_colors_bit))
-		{
-			success = success && geometry_postprocess_write_lightmap_vertex_buffer(_geometry_section_has_lightmap_colors_bit, geometry, section_info, tag_index, vertex_buffer_index);
-			vertex_buffer_index++;
+			long vertex_buffer_index = NUMBER_OF_GEOMETRY_VERTEX_BUFFERS;
+			if (TEST_FLAG(section_info->section_lighting_flags, _geometry_section_has_lightmap_texcoords_bit))
+			{
+				success = success && geometry_postprocess_write_lightmap_vertex_buffer(_geometry_section_has_lightmap_texcoords_bit, tag_index, geometry, section_info, vertex_buffer_index);
+				vertex_buffer_index++;
+			}
+			if (TEST_FLAG(section_info->section_lighting_flags, _geometry_section_has_lightmap_incident_radiosity_bit))
+			{
+				success = success && geometry_postprocess_write_lightmap_vertex_buffer(_geometry_section_has_lightmap_incident_radiosity_bit, tag_index, geometry, section_info, vertex_buffer_index);
+				vertex_buffer_index++;
+			}
+			if (TEST_FLAG(section_info->section_lighting_flags, _geometry_section_has_lightmap_colors_bit))
+			{
+				success = success && geometry_postprocess_write_lightmap_vertex_buffer(_geometry_section_has_lightmap_colors_bit, tag_index, geometry, section_info, vertex_buffer_index);
+			}
 		}
 	}
 
@@ -858,38 +879,36 @@ bool geometry_postprocess(long tag_index, geometry_section *geometry, geometry_s
 		tag_block_resize(&geometry->raw_vertices, 0);
 	}
 
-	if (get_runtime_platform_type() != _runtime_platform_xbox)
+	if (!is_dedicated_server() && shell_application_type() != _shell_application_tool && get_runtime_platform_type() != _runtime_platform_xbox && geometry->indices.count)
 	{
-		geometry->index_buffer = rasterizer_index_buffer_new(&geometry->indices);
+		geometry_section_index_buffer_new(geometry);
+		rasterizer_index_buffer_new(geometry->indices.count, tag_block_get_address(&geometry->indices), &geometry->index_buffer->hardware_index_buffer);
 	}
 
 	return success;
 }
 
-static bool geometry_is_prebuilt(void)
-{
-	return global_vertex_buffer_interface->geometry_is_prebuilt && global_vertex_buffer_interface->geometry_is_prebuilt();
-}
-
 /* How much of the texture a part shows in relation to its size in the section. */
 static void geometry_postprocess_compute_lod_mipmap_magic_numbers(geometry_section *geometry, geometry_section_info const *section_info)
 {
-	real_point2d centroid2d;
-	real_point2d far2d;
-
 	if (geometry->raw_vertices.count > 0)
 	{
 		if (section_info->compression_info.count > 0)
 		{
+			real section_radius;
+			real part_radius;
+			real relative_radius;
+			geometry_vertex const *vertex;
 			geometry_compression_info const *compression_info = TAG_BLOCK_GET_ELEMENT(&section_info->compression_info, 0, geometry_compression_info);
+			real_rectangle2d tex_bounds = *global_null_rectangle2d;
+			real_rectangle3d pos_bounds = *global_null_rectangle3d;
 			real_point3d centroid3d;
 			real_point3d far3d;
-			real section_radius;
+			real_point2d centroid2d;
+			real_point2d far2d;
 
 			rectangle3d_get_center(&compression_info->position_bounds, &centroid3d);
-			far3d.x = compression_info->position_bounds.x1;
-			far3d.y = compression_info->position_bounds.y1;
-			far3d.z = compression_info->position_bounds.z1;
+			set_real_point3d(&far3d, compression_info->position_bounds.x1, compression_info->position_bounds.y1, compression_info->position_bounds.z1);
 			section_radius = PIN(distance3d(&centroid3d, &far3d), 0.0001f, 100.0f);
 
 			for (long part_index = 0; part_index < geometry->parts.count; part_index++)
@@ -898,15 +917,13 @@ static void geometry_postprocess_compute_lod_mipmap_magic_numbers(geometry_secti
 
 				if (part->indices_length > 0)
 				{
-					word const *part_indices = (word const *)geometry->indices.address;
-					real_rectangle2d tex_bounds = *global_null_rectangle2d;
-					real_rectangle3d pos_bounds = *global_null_rectangle3d;
-					real relative_radius;
+					word const *part_indices = (word const *)tag_block_get_address(&geometry->indices);
+
+					tex_bounds = *global_null_rectangle2d;
+					pos_bounds = *global_null_rectangle3d;
 
 					for (long vertex_index = 0; vertex_index < part->indices_length; vertex_index++)
 					{
-						geometry_vertex const *vertex;
-
 						match_assert(THIS_FILE, 1847, vertex_index+part->indices_start_index>=0 && vertex_index+part->indices_start_index<geometry->indices.count);
 						vertex = TAG_BLOCK_GET_ELEMENT(&geometry->raw_vertices, part_indices[vertex_index + part->indices_start_index], geometry_vertex);
 						real_rectangle2d_enclose_point(&tex_bounds, &vertex->texcoord);
@@ -919,15 +936,13 @@ static void geometry_postprocess_compute_lod_mipmap_magic_numbers(geometry_secti
 					tex_bounds.y1 = PIN(tex_bounds.y1, -10000.0f, 10000.0f);
 
 					rectangle3d_get_center(&pos_bounds, &centroid3d);
-					far3d.x = pos_bounds.x1;
-					far3d.y = pos_bounds.y1;
-					far3d.z = pos_bounds.z1;
-					relative_radius = PIN(distance3d(&centroid3d, &far3d), 0.0001f, 100.0f) / section_radius;
-					relative_radius = PIN(relative_radius, 0.2, 1.0f);
+					set_real_point3d(&far3d, pos_bounds.x1, pos_bounds.y1, pos_bounds.z1);
+					part_radius = PIN(distance3d(&centroid3d, &far3d), 0.0001f, 100.0f);
+					relative_radius = PIN(part_radius / section_radius, 0.2, 1.0f);
 					rectangle2d_get_center(&tex_bounds, &centroid2d);
-					far2d.x = tex_bounds.x1;
-					far2d.y = tex_bounds.y1;
-					part->lod_mipmap_magic_number = relative_radius / PIN(2.0f * distance2d(&centroid2d, &far2d), 0.0001f, 1.0f);
+					set_real_point2d(&far2d, tex_bounds.x1, tex_bounds.y1);
+					real texcoord_diameter = PIN(2.0f * distance2d(&centroid2d, &far2d), 0.0001f, 1.0f);
+					part->lod_mipmap_magic_number = relative_radius / texcoord_diameter;
 				}
 				else
 				{
@@ -937,20 +952,25 @@ static void geometry_postprocess_compute_lod_mipmap_magic_numbers(geometry_secti
 		}
 		else
 		{
+			real section_radius;
+			real part_radius;
+			real relative_radius;
+			geometry_vertex const *vertex;
+			real_rectangle2d tex_bounds = *global_null_rectangle2d;
 			real_rectangle3d pos_bounds = *global_null_rectangle3d;
 			real_point3d centroid3d;
 			real_point3d far3d;
-			real section_radius;
+			real_point2d centroid2d;
+			real_point2d far2d;
 
 			for (long vertex_index = 0; vertex_index < geometry->raw_vertices.count; vertex_index++)
 			{
-				real_rectangle3d_enclose_point(&pos_bounds, &TAG_BLOCK_GET_ELEMENT(&geometry->raw_vertices, vertex_index, geometry_vertex)->point.position);
+				vertex = TAG_BLOCK_GET_ELEMENT(&geometry->raw_vertices, vertex_index, geometry_vertex);
+				real_rectangle3d_enclose_point(&pos_bounds, &vertex->point.position);
 			}
 
 			rectangle3d_get_center(&pos_bounds, &centroid3d);
-			far3d.x = pos_bounds.x1;
-			far3d.y = pos_bounds.y1;
-			far3d.z = pos_bounds.z1;
+			set_real_point3d(&far3d, pos_bounds.x1, pos_bounds.y1, pos_bounds.z1);
 			section_radius = PIN(distance3d(&centroid3d, &far3d), 0.0001f, 100.0f);
 
 			for (long part_index = 0; part_index < geometry->parts.count; part_index++)
@@ -959,17 +979,15 @@ static void geometry_postprocess_compute_lod_mipmap_magic_numbers(geometry_secti
 
 				if (part->indices_length > 0)
 				{
-					word const *part_indices = (word const *)geometry->indices.address;
-					real_rectangle2d tex_bounds = *global_null_rectangle2d;
-					real texcoord_diameter;
-					real relative_radius;
+					word const *part_indices = (word const *)tag_block_get_address(&geometry->indices);
 
+					match_assert(THIS_FILE, 1904, part->indices_length <= 0 || part_indices);
+
+					tex_bounds = *global_null_rectangle2d;
 					pos_bounds = *global_null_rectangle3d;
 
 					for (long vertex_index = 0; vertex_index < part->indices_length; vertex_index++)
 					{
-						geometry_vertex const *vertex;
-
 						match_assert(THIS_FILE, 1912, vertex_index+part->indices_start_index>=0 && vertex_index+part->indices_start_index<geometry->indices.count);
 						vertex = TAG_BLOCK_GET_ELEMENT(&geometry->raw_vertices, part_indices[vertex_index + part->indices_start_index], geometry_vertex);
 						real_rectangle2d_enclose_point(&tex_bounds, &vertex->texcoord);
@@ -982,68 +1000,54 @@ static void geometry_postprocess_compute_lod_mipmap_magic_numbers(geometry_secti
 					tex_bounds.y1 = PIN(tex_bounds.y1, -10000.0f, 10000.0f);
 
 					rectangle2d_get_center(&tex_bounds, &centroid2d);
-					far2d.x = tex_bounds.x1;
-					far2d.y = tex_bounds.y1;
-					texcoord_diameter = PIN(2.0f * distance2d(&centroid2d, &far2d), 0.0001f, 1.0f);
+					set_real_point2d(&far2d, tex_bounds.x1, tex_bounds.y1);
+					real texcoord_diameter = PIN(2.0f * distance2d(&centroid2d, &far2d), 0.0001f, 1.0f);
 					rectangle3d_get_center(&pos_bounds, &centroid3d);
-					far3d.x = pos_bounds.x1;
-					far3d.y = pos_bounds.y1;
-					far3d.z = pos_bounds.z1;
-					relative_radius = PIN(distance3d(&centroid3d, &far3d), 0.0001f, 100.0f) / section_radius;
-					part->lod_mipmap_magic_number = PIN(relative_radius, 0.2f, 1.0f) / texcoord_diameter;
+					set_real_point3d(&far3d, pos_bounds.x1, pos_bounds.y1, pos_bounds.z1);
+					part_radius = PIN(distance3d(&centroid3d, &far3d), 0.0001f, 100.0f);
+					relative_radius = PIN(part_radius / section_radius, 0.2f, 1.0f);
+					part->lod_mipmap_magic_number = relative_radius / texcoord_diameter;
 				}
 			}
 		}
 	}
 }
 
-static bool geometry_postprocess_write_lightmap_vertex_buffer(long lighting_flag, geometry_section *geometry, geometry_section_info const *section_info, long tag_index, long vertex_buffer_index)
+static bool geometry_postprocess_write_lightmap_vertex_buffer(long lighting_flag, long tag_index, geometry_section *geometry, geometry_section_info const *section_info, long vertex_buffer_index)
 {
 	bool success = true;
-	bool compressed = TEST_FLAG(section_info->geometry_compression_flags, _geometry_compression_secondary_texcoord_bit);
 
 	if (!geometry_is_prebuilt())
 	{
 		rasterizer_vertex_declaration const *declaration = NULL;
-		rasterizer_vertex_buffer *vertex_buffer;
-		long vertex_count;
 
 		switch (lighting_flag)
 		{
 			case _geometry_section_has_lightmap_texcoords_bit:
 			{
-				if (!compressed)
-				{
-					declaration = rasterizer_vertex_get_declaration(_rasterizer_vertex_declaration_secondary_texcoord);
-					byte stride = rasterizer_vertex_get_stride_from_declaration(declaration);
-					match_assert(THIS_FILE, 2064, stride== sizeof(real_vector2d));
-				}
-				else
-				{
-					declaration = rasterizer_vertex_get_declaration(_rasterizer_vertex_declaration_secondary_texcoord_compressed);
-					byte stride = rasterizer_vertex_get_stride_from_declaration(declaration);
-					match_assert(THIS_FILE, 1496, stride== sizeof(compressed_lightmap_uv));
-				}
+				declaration = rasterizer_vertex_get_declaration(_rasterizer_vertex_declaration_secondary_texcoord);
+				long stride = rasterizer_vertex_get_stride_from_declaration(declaration);
+				match_assert(THIS_FILE, 2064, stride== sizeof(real_vector2d));
 				break;
 			}
 			case _geometry_section_has_lightmap_incident_radiosity_bit:
 			{
 				declaration = rasterizer_vertex_get_declaration(_rasterizer_vertex_declaration_incident_radiosity_compressed);
-				byte stride = rasterizer_vertex_get_stride_from_declaration(declaration);
-				match_assert(THIS_FILE, 1504, stride== sizeof(long));
+				long stride = rasterizer_vertex_get_stride_from_declaration(declaration);
+				match_assert(THIS_FILE, 2078, stride== sizeof(real_vector3d));
 				break;
 			}
 			case _geometry_section_has_lightmap_colors_bit:
 			{
 				declaration = rasterizer_vertex_get_declaration(_rasterizer_vertex_declaration_color_compressed);
-				byte stride = rasterizer_vertex_get_stride_from_declaration(declaration);
-				match_assert(THIS_FILE, 1517, stride== 3);
+				long stride = rasterizer_vertex_get_stride_from_declaration(declaration);
+				match_assert(THIS_FILE, 2091, stride== 4);
 				break;
 			}
 		}
 
-		vertex_count = geometry->raw_vertices.count;
-		vertex_buffer = TAG_BLOCK_GET_ELEMENT(&geometry->vertex_buffers, vertex_buffer_index, rasterizer_vertex_buffer);
+		long vertex_count = geometry->raw_vertices.count;
+		rasterizer_vertex_buffer *vertex_buffer = TAG_BLOCK_GET_ELEMENT(&geometry->vertex_buffers, vertex_buffer_index, rasterizer_vertex_buffer);
 
 		if (geometry_postprocess_create_vertex_buffer(tag_index, vertex_buffer, declaration, vertex_count, 0, 0))
 		{
@@ -1052,9 +1056,10 @@ static bool geometry_postprocess_write_lightmap_vertex_buffer(long lighting_flag
 
 			if (global_vertex_buffer_interface->vertex_buffer_lock(vertex_buffer, 0, vertex_count, &data, &expected_buffer_size))
 			{
+				long vertex_index;
 				long bytes_written = 0;
 
-				for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
+				for (vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 				{
 					geometry_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&geometry->raw_vertices, vertex_index, geometry_vertex);
 
@@ -1062,37 +1067,28 @@ static bool geometry_postprocess_write_lightmap_vertex_buffer(long lighting_flag
 					{
 						case _geometry_section_has_lightmap_texcoords_bit:
 						{
-							if (!compressed)
-							{
-								((real_point2d *)data)[vertex_index] = vertex->primary_lightmap_texcoord;
-								bytes_written += sizeof(real_point2d);
-							}
-							else
-							{
-								compressed_lightmap_uv *uv = (compressed_lightmap_uv *)data + vertex_index;
+							real_point2d *texcoord = (real_point2d *)data + vertex_index;
 
-								uv->u = compress_real_to_int16_clamp(vertex->primary_lightmap_texcoord.x);
-								uv->v = compress_real_to_int16_clamp(vertex->primary_lightmap_texcoord.y);
-								bytes_written += sizeof(compressed_lightmap_uv);
-							}
+							*texcoord = vertex->primary_lightmap_texcoord;
+							bytes_written += sizeof(*texcoord);
 							break;
 						}
 						case _geometry_section_has_lightmap_incident_radiosity_bit:
 						{
-							unsigned long *incident_direction = (unsigned long *)data + vertex_index;
+							real_vector3d *incident_direction = (real_vector3d *)data + vertex_index;
 
-							*incident_direction = compress_real_vector3d_to_int32_clamp(&vertex->primary_lightmap_incident_direction);
-							bytes_written += sizeof(unsigned long);
+							*incident_direction = vertex->primary_lightmap_incident_direction;
+							bytes_written += sizeof(*incident_direction);
 							break;
 						}
 						case _geometry_section_has_lightmap_colors_bit:
 						{
-							byte *color = (byte *)data + 3 * vertex_index;
+							byte *color = (byte *)data + 4 * vertex_index;
 
-							color[0] = (byte)(vertex->primary_lightmap_color[0] * 255.0f);
-							color[1] = (byte)(vertex->primary_lightmap_color[1] * 255.0f);
-							color[2] = (byte)(vertex->primary_lightmap_color[2] * 255.0f);
-							bytes_written += 3;
+							*color++ = (byte)(vertex->primary_lightmap_color[0] * 255.0f);
+							*color++ = (byte)(vertex->primary_lightmap_color[1] * 255.0f);
+							*color++ = (byte)(vertex->primary_lightmap_color[2] * 255.0f);
+							bytes_written += 4;
 							break;
 						}
 					}
@@ -1115,14 +1111,14 @@ static bool geometry_postprocess_write_lightmap_vertex_buffer(long lighting_flag
 	return success;
 }
 
-static bool geometry_postprocess_precompress_raw_vertices(geometry_section *geometry, geometry_section_info const *section_info)
+static bool geometry_postprocess_precompress_raw_vertices(long tag_index, geometry_section *geometry, geometry_section_info const *section_info)
 {
-	bool not_xbox = get_runtime_platform_type() == _runtime_platform_not_xbox;
+	bool success = true;
 
 	match_assert(THIS_FILE, 2203, geometry);
 	match_assert(THIS_FILE, 2204, section_info);
 
-	if (!not_xbox && section_info->compression_info.count > 0)
+	if (section_info->compression_info.count > 0)
 	{
 		geometry_compression_info const *compression_info = TAG_BLOCK_GET_ELEMENT(&section_info->compression_info, 0, geometry_compression_info);
 
@@ -1152,25 +1148,20 @@ static bool geometry_postprocess_precompress_raw_vertices(geometry_section *geom
 		}
 	}
 
-	return true;
+	return success;
 }
 
 static bool geometry_postprocess_write_vertex_buffers(long tag_index, geometry_section *geometry, geometry_section_info const *section_info)
 {
 	bool success = true;
 
-	geometry_postprocess_precompress_raw_vertices(geometry, section_info);
+	geometry_postprocess_precompress_raw_vertices(tag_index, geometry, section_info);
 
 	for (long vertex_buffer_index = 0; vertex_buffer_index < NUMBER_OF_GEOMETRY_VERTEX_BUFFERS; vertex_buffer_index++)
 	{
 		rasterizer_vertex_buffer *vertex_buffer = TAG_BLOCK_GET_ELEMENT(&geometry->vertex_buffers, vertex_buffer_index, rasterizer_vertex_buffer);
-		long maximum_nodes_per_vertex = MAX(section_info->opaque_maximum_nodes_per_vertex, section_info->transparent_maximum_nodes_per_vertex);
-		rasterizer_vertex_declaration const *declaration = rasterizer_vertex_get_declaration(rasterizer_vertex_get_declaration_from_buffer_index(vertex_buffer_index, section_info->geometry_classification_OLD, section_info->geometry_compression_flags, maximum_nodes_per_vertex, false));
-
-		if (get_runtime_platform_type() != _runtime_platform_xbox && vertex_buffer_index == _geometry_vertex_buffer_position && section_info->geometry_classification_OLD != _geometry_classification_world)
-		{
-			declaration = rasterizer_vertex_get_declaration(_rasterizer_vertex_declaration_skinned_2_nodes);
-		}
+		long declaration_index = rasterizer_vertex_get_declaration_from_buffer_index(vertex_buffer_index, section_info->geometry_classification_OLD, section_info->geometry_compression_flags, MAX(section_info->opaque_maximum_nodes_per_vertex, section_info->transparent_maximum_nodes_per_vertex), false);
+		rasterizer_vertex_declaration const *declaration = rasterizer_vertex_get_declaration(declaration_index);
 
 		if (!geometry_is_prebuilt())
 		{
@@ -1197,7 +1188,10 @@ static bool geometry_postprocess_create_vertex_buffer(long tag_index, rasterizer
 	match_assert(THIS_FILE, 2270, declaration);
 	match_assert(THIS_FILE, 2271, vertex_count>=0);
 
-	if (!global_vertex_buffer_interface->vertex_buffer_new(vertex_buffer, declaration, vertex_count, actual_vertex_offset * stride, default_vertex_offset * stride, true, NULL, 0, tag_index))
+	if (global_vertex_buffer_interface->vertex_buffer_new(vertex_buffer, declaration, vertex_count, actual_vertex_offset * stride, default_vertex_offset * stride, true, NULL, 0, tag_index))
+	{
+	}
+	else
 	{
 		success = false;
 	}
@@ -1207,6 +1201,7 @@ static bool geometry_postprocess_create_vertex_buffer(long tag_index, rasterizer
 
 static bool geometry_postprocess_write_vertex_buffer(long tag_index, geometry_section const *geometry, long first_vertex_index, long vertex_count, rasterizer_vertex_buffer *vertex_buffer)
 {
+	bool success = true;
 	void *data = NULL;
 	long expected_buffer_size = 0;
 
@@ -1228,12 +1223,12 @@ static bool geometry_postprocess_write_vertex_buffer(long tag_index, geometry_se
 
 			for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 			{
-				geometry_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&geometry->raw_vertices, vertex_index + first_vertex_index, geometry_vertex);
+				geometry_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&geometry->raw_vertices, first_vertex_index + vertex_index, geometry_vertex);
 				void const *data_saved = data;
-				byte node_indices[MAXIMUM_NODES_PER_GEOMETRY_VERTEX];
-				real node_weights[MAXIMUM_NODES_PER_GEOMETRY_VERTEX];
+				byte node_indices[MAXIMUM_NODES_PER_GEOMETRY_VERTEX] = { 0, 0, 0, 255 };
+				real node_weights[MAXIMUM_NODES_PER_GEOMETRY_VERTEX] = { 0.0f, 0.0f, 0.0f, 255.0f };
 
-				geometry_postprocess_get_point_skinning(tag_index, &vertex->point, node_indices, node_weights);
+				geometry_postprocess_get_point_skinning(tag_index, &vertex->point, 0, node_indices, node_weights);
 
 				switch (rasterizer_vertex_get_type_from_declaration_index(vertex_buffer->type))
 				{
@@ -1242,64 +1237,44 @@ static bool geometry_postprocess_write_vertex_buffer(long tag_index, geometry_se
 					data = (real_point3d *)data + 1;
 					break;
 
-				case _rasterizer_vertex_type_rigid_compressed:
-					*(short *)data = compress_real_to_int16_clamp(vertex->point.position.x);
-					data = (short *)data + 1;
-					*(short *)data = compress_real_to_int16_clamp(vertex->point.position.y);
-					data = (short *)data + 1;
-					*(short *)data = compress_real_to_int16_clamp(vertex->point.position.z);
-					data = (short *)data + 1;
-					break;
-
 				case _rasterizer_vertex_type_skinned_1_node:
+				case _rasterizer_vertex_type_skinned_1_node_compressed:
 					*(real_point3d *)data = vertex->point.position;
 					data = (real_point3d *)data + 1;
 					*(byte *)data = node_indices[0];
-					data = (byte *)data + 4;
-					break;
-
-				case _rasterizer_vertex_type_skinned_1_node_compressed:
-					*(short *)data = compress_real_to_int16_clamp(vertex->point.position.x);
-					data = (short *)data + 1;
-					*(short *)data = compress_real_to_int16_clamp(vertex->point.position.y);
-					data = (short *)data + 1;
-					*(short *)data = compress_real_to_int16_clamp(vertex->point.position.z);
-					data = (short *)data + 1;
-					*(byte *)data = node_indices[0];
-					data = (byte *)data + 2;
+					data = (byte *)data + 1;
+					*(byte *)data = 0;
+					data = (byte *)data + 1;
+					*(byte *)data = 0;
+					data = (byte *)data + 1;
+					*(byte *)data = 0;
+					data = (byte *)data + 1;
 					break;
 
 				case _rasterizer_vertex_type_skinned_2_nodes:
+				case _rasterizer_vertex_type_skinned_2_nodes_compressed:
 					*(real_point3d *)data = vertex->point.position;
 					data = (real_point3d *)data + 1;
 					*(byte *)data = node_indices[0];
 					data = (byte *)data + 1;
 					*(byte *)data = node_indices[1];
 					data = (byte *)data + 1;
-					*(byte *)data = compress_real_to_int8_clamp(node_weights[0]);
+					*(byte *)data = 0;
 					data = (byte *)data + 1;
-					*(byte *)data = compress_real_to_int8_clamp(node_weights[1]);
-					data = (byte *)data + 1;
-					break;
-
-				case _rasterizer_vertex_type_skinned_2_nodes_compressed:
-					*(short *)data = compress_real_to_int16_clamp(vertex->point.position.x);
-					data = (short *)data + 1;
-					*(short *)data = compress_real_to_int16_clamp(vertex->point.position.y);
-					data = (short *)data + 1;
-					*(short *)data = compress_real_to_int16_clamp(vertex->point.position.z);
-					data = (short *)data + 2;
-					*(byte *)data = node_indices[0];
-					data = (byte *)data + 1;
-					*(byte *)data = node_indices[1];
+					*(byte *)data = 0;
 					data = (byte *)data + 1;
 					*(byte *)data = compress_real_to_int8_clamp(node_weights[0]);
 					data = (byte *)data + 1;
 					*(byte *)data = compress_real_to_int8_clamp(node_weights[1]);
+					data = (byte *)data + 1;
+					*(byte *)data = 0;
+					data = (byte *)data + 1;
+					*(byte *)data = 0;
 					data = (byte *)data + 1;
 					break;
 
 				case _rasterizer_vertex_type_skinned_3_nodes:
+				case _rasterizer_vertex_type_skinned_3_nodes_compressed:
 					*(real_point3d *)data = vertex->point.position;
 					data = (real_point3d *)data + 1;
 					*(byte *)data = node_indices[0];
@@ -1307,64 +1282,23 @@ static bool geometry_postprocess_write_vertex_buffer(long tag_index, geometry_se
 					*(byte *)data = node_indices[1];
 					data = (byte *)data + 1;
 					*(byte *)data = node_indices[2];
-					data = (byte *)data + 2;
-					*(byte *)data = compress_real_to_int8_clamp(node_weights[0]);
 					data = (byte *)data + 1;
-					*(byte *)data = compress_real_to_int8_clamp(node_weights[1]);
-					data = (byte *)data + 1;
-					*(byte *)data = compress_real_to_int8_clamp(node_weights[2]);
-					data = (byte *)data + 2;
-					break;
-
-				case _rasterizer_vertex_type_skinned_3_nodes_compressed:
-					*(short *)data = compress_real_to_int16_clamp(vertex->point.position.x);
-					data = (short *)data + 1;
-					*(short *)data = compress_real_to_int16_clamp(vertex->point.position.y);
-					data = (short *)data + 1;
-					*(short *)data = compress_real_to_int16_clamp(vertex->point.position.z);
-					data = (short *)data + 1;
-					*(byte *)data = node_indices[0];
-					data = (byte *)data + 1;
-					*(byte *)data = node_indices[1];
-					data = (byte *)data + 1;
-					*(byte *)data = node_indices[2];
+					*(byte *)data = 0;
 					data = (byte *)data + 1;
 					*(byte *)data = compress_real_to_int8_clamp(node_weights[0]);
 					data = (byte *)data + 1;
 					*(byte *)data = compress_real_to_int8_clamp(node_weights[1]);
 					data = (byte *)data + 1;
 					*(byte *)data = compress_real_to_int8_clamp(node_weights[2]);
+					data = (byte *)data + 1;
+					*(byte *)data = 0;
 					data = (byte *)data + 1;
 					break;
 
 				case _rasterizer_vertex_type_skinned_4_nodes:
+				case _rasterizer_vertex_type_skinned_4_nodes_compressed:
 					*(real_point3d *)data = vertex->point.position;
 					data = (real_point3d *)data + 1;
-					*(byte *)data = node_indices[0];
-					data = (byte *)data + 1;
-					*(byte *)data = node_indices[1];
-					data = (byte *)data + 1;
-					*(byte *)data = node_indices[2];
-					data = (byte *)data + 1;
-					*(byte *)data = node_indices[3];
-					data = (byte *)data + 1;
-					*(byte *)data = compress_real_to_int8_clamp(node_weights[0]);
-					data = (byte *)data + 1;
-					*(byte *)data = compress_real_to_int8_clamp(node_weights[1]);
-					data = (byte *)data + 1;
-					*(byte *)data = compress_real_to_int8_clamp(node_weights[2]);
-					data = (byte *)data + 1;
-					*(byte *)data = compress_real_to_int8_clamp(node_weights[3]);
-					data = (byte *)data + 1;
-					break;
-
-				case _rasterizer_vertex_type_skinned_4_nodes_compressed:
-					*(short *)data = compress_real_to_int16_clamp(vertex->point.position.x);
-					data = (short *)data + 1;
-					*(short *)data = compress_real_to_int16_clamp(vertex->point.position.y);
-					data = (short *)data + 1;
-					*(short *)data = compress_real_to_int16_clamp(vertex->point.position.z);
-					data = (short *)data + 2;
 					*(byte *)data = node_indices[0];
 					data = (byte *)data + 1;
 					*(byte *)data = node_indices[1];
@@ -1386,6 +1320,12 @@ static bool geometry_postprocess_write_vertex_buffer(long tag_index, geometry_se
 				case _rasterizer_vertex_type_skinning_1_node:
 					*(byte *)data = node_indices[0];
 					data = (byte *)data + 1;
+					*(byte *)data = 0;
+					data = (byte *)data + 1;
+					*(byte *)data = 0;
+					data = (byte *)data + 1;
+					*(byte *)data = 0;
+					data = (byte *)data + 1;
 					break;
 
 				case _rasterizer_vertex_type_skinning_2_nodes:
@@ -1393,9 +1333,17 @@ static bool geometry_postprocess_write_vertex_buffer(long tag_index, geometry_se
 					data = (byte *)data + 1;
 					*(byte *)data = node_indices[1];
 					data = (byte *)data + 1;
+					*(byte *)data = 0;
+					data = (byte *)data + 1;
+					*(byte *)data = 0;
+					data = (byte *)data + 1;
 					*(byte *)data = compress_real_to_int8_clamp(node_weights[0]);
 					data = (byte *)data + 1;
 					*(byte *)data = compress_real_to_int8_clamp(node_weights[1]);
+					data = (byte *)data + 1;
+					*(byte *)data = 0;
+					data = (byte *)data + 1;
+					*(byte *)data = 0;
 					data = (byte *)data + 1;
 					break;
 
@@ -1406,11 +1354,15 @@ static bool geometry_postprocess_write_vertex_buffer(long tag_index, geometry_se
 					data = (byte *)data + 1;
 					*(byte *)data = node_indices[2];
 					data = (byte *)data + 1;
+					*(byte *)data = 0;
+					data = (byte *)data + 1;
 					*(byte *)data = compress_real_to_int8_clamp(node_weights[0]);
 					data = (byte *)data + 1;
 					*(byte *)data = compress_real_to_int8_clamp(node_weights[1]);
 					data = (byte *)data + 1;
 					*(byte *)data = compress_real_to_int8_clamp(node_weights[2]);
+					data = (byte *)data + 1;
+					*(byte *)data = 0;
 					data = (byte *)data + 1;
 					break;
 
@@ -1454,6 +1406,7 @@ static bool geometry_postprocess_write_vertex_buffer(long tag_index, geometry_se
 					break;
 
 				case _rasterizer_vertex_type_tangent_space:
+				case _rasterizer_vertex_type_tangent_space_compressed:
 					*(real_vector3d *)data = vertex->normal;
 					data = (real_vector3d *)data + 1;
 					*(real_vector3d *)data = vertex->binormal;
@@ -1462,63 +1415,30 @@ static bool geometry_postprocess_write_vertex_buffer(long tag_index, geometry_se
 					data = (real_vector3d *)data + 1;
 					break;
 
-				case _rasterizer_vertex_type_tangent_space_compressed:
-					*(unsigned long *)data = compress_real_vector3d_to_int32_clamp(&vertex->normal);
-					data = (unsigned long *)data + 1;
-					*(unsigned long *)data = compress_real_vector3d_to_int32_clamp(&vertex->binormal);
-					data = (unsigned long *)data + 1;
-					*(unsigned long *)data = compress_real_vector3d_to_int32_clamp(&vertex->tangent);
-					data = (unsigned long *)data + 1;
-					break;
-
 				case _rasterizer_vertex_type_anisotropic_binormal:
+				case _rasterizer_vertex_type_anisotropic_binormal_compressed:
 					*(real_vector3d *)data = vertex->anisotropic_binormal;
 					data = (real_vector3d *)data + 1;
 					break;
 
-				case _rasterizer_vertex_type_anisotropic_binormal_compressed:
-					*(unsigned long *)data = compress_real_vector3d_to_int32_clamp(&vertex->anisotropic_binormal);
-					data = (unsigned long *)data + 1;
-					break;
-
 				case _rasterizer_vertex_type_texcoord_normal:
+				case _rasterizer_vertex_type_texcoord_normal_compressed:
 					*(real_point2d *)data = vertex->texcoord;
 					data = (real_point2d *)data + 1;
-					*(unsigned long *)data = compress_real_vector3d_to_int32_clamp(&vertex->normal);
-					data = (unsigned long *)data + 1;
-					break;
-
-				case _rasterizer_vertex_type_texcoord_normal_compressed:
-					*(short *)data = compress_real_to_int16_clamp(vertex->texcoord.x);
-					data = (short *)data + 1;
-					*(short *)data = compress_real_to_int16_clamp(vertex->texcoord.y);
-					data = (short *)data + 1;
-					*(unsigned long *)data = compress_real_vector3d_to_int32_clamp(&vertex->normal);
-					data = (unsigned long *)data + 1;
+					*(real_vector3d *)data = vertex->normal;
+					data = (real_vector3d *)data + 1;
 					break;
 
 				case _rasterizer_vertex_type_texcoord_tangent_space:
+				case _rasterizer_vertex_type_texcoord_tangent_space_compressed:
 					*(real_point2d *)data = vertex->texcoord;
 					data = (real_point2d *)data + 1;
-					*(unsigned long *)data = compress_real_vector3d_to_int32_clamp(&vertex->normal);
-					data = (unsigned long *)data + 1;
-					*(unsigned long *)data = compress_real_vector3d_to_int32_clamp(&vertex->binormal);
-					data = (unsigned long *)data + 1;
-					*(unsigned long *)data = compress_real_vector3d_to_int32_clamp(&vertex->tangent);
-					data = (unsigned long *)data + 1;
-					break;
-
-				case _rasterizer_vertex_type_texcoord_tangent_space_compressed:
-					*(short *)data = compress_real_to_int16_clamp(vertex->texcoord.x);
-					data = (short *)data + 1;
-					*(short *)data = compress_real_to_int16_clamp(vertex->texcoord.y);
-					data = (short *)data + 1;
-					*(unsigned long *)data = compress_real_vector3d_to_int32_clamp(&vertex->normal);
-					data = (unsigned long *)data + 1;
-					*(unsigned long *)data = compress_real_vector3d_to_int32_clamp(&vertex->binormal);
-					data = (unsigned long *)data + 1;
-					*(unsigned long *)data = compress_real_vector3d_to_int32_clamp(&vertex->tangent);
-					data = (unsigned long *)data + 1;
+					*(real_vector3d *)data = vertex->normal;
+					data = (real_vector3d *)data + 1;
+					*(real_vector3d *)data = vertex->binormal;
+					data = (real_vector3d *)data + 1;
+					*(real_vector3d *)data = vertex->tangent;
+					data = (real_vector3d *)data + 1;
 					break;
 
 				default:
@@ -1530,15 +1450,21 @@ static bool geometry_postprocess_write_vertex_buffer(long tag_index, geometry_se
 			}
 
 			global_vertex_buffer_interface->vertex_buffer_unlock(vertex_buffer);
-
-			return true;
+		}
+		else
+		{
+			success = false;
 		}
 	}
+	else
+	{
+		success = false;
+	}
 
-	return false;
+	return success;
 }
 
-static void geometry_postprocess_get_point_skinning(long tag_index, geometry_point const *point, byte node_indices[MAXIMUM_NODES_PER_GEOMETRY_VERTEX], real node_weights[MAXIMUM_NODES_PER_GEOMETRY_VERTEX])
+static void geometry_postprocess_get_point_skinning(long tag_index, geometry_point const *point, long unused, byte node_indices[MAXIMUM_NODES_PER_GEOMETRY_VERTEX], real node_weights[MAXIMUM_NODES_PER_GEOMETRY_VERTEX])
 {
 	if (point->adjusted_compound_node_index != NONE)
 	{
@@ -1549,6 +1475,9 @@ static void geometry_postprocess_get_point_skinning(long tag_index, geometry_poi
 	}
 	else
 	{
+		match_vassert(THIS_FILE, 2540, NUMBEROF(point->node_indices_OLD)==MAXIMUM_NODES_PER_GEOMETRY_VERTEX, "NUMBEROF(point->node_indices_OLD)==MAXIMUM_NODE_INDICES_PER_GEOMETRY_POINT");
+		match_vassert(THIS_FILE, 2541, NUMBEROF(point->node_indices_NEW)==MAXIMUM_NODES_PER_GEOMETRY_VERTEX, "NUMBEROF(point->node_indices_NEW)==MAXIMUM_NODE_INDICES_PER_GEOMETRY_POINT");
+
 		for (long node_num = 0; node_num < MAXIMUM_NODES_PER_GEOMETRY_VERTEX; node_num++)
 		{
 			long node_index = point->node_indices_NEW[node_num];
@@ -1556,7 +1485,7 @@ static void geometry_postprocess_get_point_skinning(long tag_index, geometry_poi
 			if (node_index == NONE)
 			{
 				node_index = 0;
-				match_assert(THIS_FILE, 2013, point->node_weights[node_num]==0.0f);
+				match_assert(THIS_FILE, 2550, point->node_weights[node_num]==0.0f);
 			}
 
 			node_indices[node_num] = (byte)node_index;
@@ -1566,6 +1495,9 @@ static void geometry_postprocess_get_point_skinning(long tag_index, geometry_poi
 
 	if (!point->use_new_node_indices)
 	{
+		match_vassert(THIS_FILE, 2563, NUMBEROF(point->node_indices_OLD)==MAXIMUM_NODES_PER_GEOMETRY_VERTEX, "NUMBEROF(point->node_indices_OLD)==MAXIMUM_NODE_INDICES_PER_GEOMETRY_POINT");
+		match_vassert(THIS_FILE, 2564, NUMBEROF(point->node_indices_NEW)==MAXIMUM_NODES_PER_GEOMETRY_VERTEX, "NUMBEROF(point->node_indices_NEW)==MAXIMUM_NODE_INDICES_PER_GEOMETRY_POINT");
+
 		for (long node_num = 0; node_num < MAXIMUM_NODES_PER_GEOMETRY_VERTEX; node_num++)
 		{
 			long node_index = point->node_indices_OLD[node_num];
@@ -1573,7 +1505,7 @@ static void geometry_postprocess_get_point_skinning(long tag_index, geometry_poi
 			if (node_index == NONE)
 			{
 				node_index = 0;
-				match_assert(THIS_FILE, 2036, point->node_weights[node_num]==0.0f);
+				match_assert(THIS_FILE, 2573, point->node_weights[node_num]==0.0f);
 			}
 
 			node_indices[node_num] = (byte)node_index;
@@ -1592,7 +1524,17 @@ void geometry_section_move(geometry_section *destination, geometry_section *sour
 	reassign_tag_data_and_memory(&destination->visibility_mopp_code, &source->visibility_mopp_code);
 	tag_block_move(&destination->mopp_reorder_table, &source->mopp_reorder_table);
 	tag_block_move(&destination->vertex_buffers, &source->vertex_buffers);
-	destination->index_buffer = source->index_buffer;
+
+	destination->index_buffer = NULL;
+	if (source->index_buffer)
+	{
+		destination->index_buffer = new geometry_section_index_buffer;
+		destination->index_buffer->part_ranges = new geometry_index_range[source->parts.count];
+		destination->index_buffer->subpart_ranges = new geometry_index_range[source->subparts.count];
+		csmemcpy(destination->index_buffer->part_ranges, source->index_buffer->part_ranges, source->parts.count * sizeof(geometry_index_range));
+		csmemcpy(destination->index_buffer->subpart_ranges, source->index_buffer->subpart_ranges, source->subparts.count * sizeof(geometry_index_range));
+		destination->index_buffer->hardware_index_buffer = source->index_buffer->hardware_index_buffer;
+	}
 }
 
 void geometry_delete(geometry_section *geometry)
@@ -1606,9 +1548,89 @@ void geometry_delete(geometry_section *geometry)
 
 	if (geometry->index_buffer)
 	{
-		rasterizer_index_buffer_delete(geometry->index_buffer);
-		geometry->index_buffer = NULL;
+		rasterizer_index_buffer_delete(geometry->index_buffer->hardware_index_buffer);
+		geometry_section_index_buffer_delete(&geometry->index_buffer);
 	}
+}
+
+void geometry_section_index_buffer_new(geometry_section *geometry)
+{
+	word const *indices;
+	long index;
+
+	geometry->index_buffer = new geometry_section_index_buffer;
+	geometry->index_buffer->part_ranges = NULL;
+	geometry->index_buffer->subpart_ranges = NULL;
+
+	if (geometry->parts.count > 0)
+	{
+		geometry->index_buffer->part_ranges = new geometry_index_range[geometry->parts.count];
+	}
+	if (geometry->subparts.count > 0)
+	{
+		geometry->index_buffer->subpart_ranges = new geometry_index_range[geometry->subparts.count];
+	}
+
+	indices = (word const *)tag_block_get_address(&geometry->indices);
+
+	for (index = 0; index < geometry->parts.count; index++)
+	{
+		geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&geometry->parts, index, geometry_part);
+		geometry_index_range *range = &geometry->index_buffer->part_ranges[index];
+		long end_index;
+		long strip_index;
+
+		range->first_vertex_index = indices[part->indices_start_index];
+		range->last_vertex_index = range->first_vertex_index;
+		end_index = part->indices_start_index + part->indices_length;
+		for (strip_index = part->indices_start_index + 1; strip_index < end_index; strip_index++)
+		{
+			if (range->last_vertex_index < indices[strip_index])
+			{
+				range->last_vertex_index = indices[strip_index];
+			}
+			if (range->first_vertex_index > indices[strip_index])
+			{
+				range->first_vertex_index = indices[strip_index];
+			}
+		}
+	}
+
+	for (index = 0; index < geometry->subparts.count; index++)
+	{
+		geometry_subpart const *subpart = TAG_BLOCK_GET_ELEMENT(&geometry->subparts, index, geometry_subpart);
+		geometry_index_range *range = &geometry->index_buffer->subpart_ranges[index];
+		long end_index;
+		long strip_index;
+
+		range->first_vertex_index = indices[subpart->indices_start_index];
+		range->last_vertex_index = range->first_vertex_index;
+		end_index = subpart->indices_start_index + subpart->indices_length;
+		for (strip_index = subpart->indices_start_index + 1; strip_index < end_index; strip_index++)
+		{
+			if (range->last_vertex_index < indices[strip_index])
+			{
+				range->last_vertex_index = indices[strip_index];
+			}
+			if (range->first_vertex_index > indices[strip_index])
+			{
+				range->first_vertex_index = indices[strip_index];
+			}
+		}
+	}
+}
+
+void geometry_section_index_buffer_delete(geometry_section_index_buffer **index_buffer)
+{
+	if (!*index_buffer)
+	{
+		return;
+	}
+
+	delete[] (*index_buffer)->part_ranges;
+	delete[] (*index_buffer)->subpart_ranges;
+	delete *index_buffer;
+	*index_buffer = NULL;
 }
 
 #endif
@@ -1763,11 +1785,13 @@ long geometry_material_get_diffuse_map_index(geometry_material const *material)
 		s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
 		s_shader_postprocess_definition_new const *shader_postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
 
-		bitmap_group_index = shader_postprocess->get_bitmap_property(_shader_bitmap_property_diffuse_map)->bitmap_index;
+		match_assert(THIS_FILE, 3061, shader_postprocess);
+
+		bitmap_group_index = match_pointer(THIS_FILE, 3062, shader_postprocess->get_bitmap_property(_shader_bitmap_property_diffuse_map))->bitmap_index;
 
 		if (bitmap_group_index != NONE)
 		{
-			bitmap_group_index = shader_postprocess->get_bitmap(bitmap_group_index)->bitmap_group_index;
+			bitmap_group_index = match_pointer(THIS_FILE, 3066, shader_postprocess->get_bitmap(bitmap_group_index))->bitmap_group_index;
 		}
 	}
 
@@ -1783,11 +1807,13 @@ long geometry_material_get_lightmap_alphatest_map_index(geometry_material const 
 		s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
 		s_shader_postprocess_definition_new const *shader_postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
 
-		bitmap_group_index = shader_postprocess->get_bitmap_property(_shader_bitmap_property_lightmap_alphatest_map)->bitmap_index;
+		match_assert(THIS_FILE, 3083, shader_postprocess);
+
+		bitmap_group_index = match_pointer(THIS_FILE, 3084, shader_postprocess->get_bitmap_property(_shader_bitmap_property_lightmap_alphatest_map))->bitmap_index;
 
 		if (bitmap_group_index != NONE)
 		{
-			bitmap_group_index = shader_postprocess->get_bitmap(bitmap_group_index)->bitmap_group_index;
+			bitmap_group_index = match_pointer(THIS_FILE, 3088, shader_postprocess->get_bitmap(bitmap_group_index))->bitmap_group_index;
 		}
 	}
 
@@ -1803,11 +1829,13 @@ long geometry_material_get_lightmap_translucent_map_index(geometry_material cons
 		s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
 		s_shader_postprocess_definition_new const *shader_postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
 
-		bitmap_group_index = shader_postprocess->get_bitmap_property(_shader_bitmap_property_lightmap_translucent_map)->bitmap_index;
+		match_assert(THIS_FILE, 3105, shader_postprocess);
+
+		bitmap_group_index = match_pointer(THIS_FILE, 3106, shader_postprocess->get_bitmap_property(_shader_bitmap_property_lightmap_translucent_map))->bitmap_index;
 
 		if (bitmap_group_index != NONE)
 		{
-			bitmap_group_index = shader_postprocess->get_bitmap(bitmap_group_index)->bitmap_group_index;
+			bitmap_group_index = match_pointer(THIS_FILE, 3110, shader_postprocess->get_bitmap(bitmap_group_index))->bitmap_group_index;
 		}
 	}
 
@@ -1823,7 +1851,9 @@ void geometry_material_get_lightmap_translucent_color(geometry_material const *m
 		s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
 		s_shader_postprocess_definition_new const *shader_postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
 
-		*color = shader_postprocess->get_color_property(_shader_color_property_lightmap_translucent_color)->color;
+		match_assert(THIS_FILE, 3128, shader_postprocess);
+
+		*color = match_pointer(THIS_FILE, 3129, shader_postprocess->get_color_property(_shader_color_property_lightmap_translucent_color))->color;
 	}
 }
 
@@ -1836,7 +1866,9 @@ real geometry_material_get_lightmap_translucent_alpha(geometry_material const *m
 		s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
 		s_shader_postprocess_definition_new const *shader_postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
 
-		translucent_alpha = shader_postprocess->get_value_property(_shader_value_property_lightmap_translucent_alpha)->value;
+		match_assert(THIS_FILE, 3145, shader_postprocess);
+
+		translucent_alpha = match_pointer(THIS_FILE, 3146, shader_postprocess->get_value_property(_shader_value_property_lightmap_translucent_alpha))->value;
 	}
 
 	return translucent_alpha;
@@ -1851,11 +1883,13 @@ long geometry_material_get_lightmap_emissive_map_index(geometry_material const *
 		s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
 		s_shader_postprocess_definition_new const *shader_postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
 
-		bitmap_group_index = shader_postprocess->get_bitmap_property(_shader_bitmap_property_lightmap_emissive_map)->bitmap_index;
+		match_assert(THIS_FILE, 3162, shader_postprocess);
+
+		bitmap_group_index = match_pointer(THIS_FILE, 3163, shader_postprocess->get_bitmap_property(_shader_bitmap_property_lightmap_emissive_map))->bitmap_index;
 
 		if (bitmap_group_index != NONE)
 		{
-			bitmap_group_index = shader_postprocess->get_bitmap(bitmap_group_index)->bitmap_group_index;
+			bitmap_group_index = match_pointer(THIS_FILE, 3167, shader_postprocess->get_bitmap(bitmap_group_index))->bitmap_group_index;
 		}
 	}
 
@@ -1873,7 +1907,9 @@ void geometry_material_get_lightmap_emissive_color(geometry_material const *mate
 		s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
 		s_shader_postprocess_definition_new const *shader_postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
 
-		*color = shader_postprocess->get_color_property(_shader_color_property_lightmap_emissive_color)->color;
+		match_assert(THIS_FILE, 3187, shader_postprocess);
+
+		*color = match_pointer(THIS_FILE, 3188, shader_postprocess->get_color_property(_shader_color_property_lightmap_emissive_color))->color;
 	}
 }
 
@@ -1886,7 +1922,9 @@ real geometry_material_get_lightmap_emissive_power(geometry_material const *mate
 		s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
 		s_shader_postprocess_definition_new const *shader_postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
 
-		emissive_power = shader_postprocess->get_value_property(_shader_value_property_lightmap_emissive_power)->value;
+		match_assert(THIS_FILE, 3204, shader_postprocess);
+
+		emissive_power = match_pointer(THIS_FILE, 3205, shader_postprocess->get_value_property(_shader_value_property_lightmap_emissive_power))->value;
 	}
 
 	if (material)
@@ -1911,6 +1949,8 @@ real geometry_material_get_lightmap_resolution_scale(geometry_material const *ma
 		s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
 		s_shader_postprocess_definition_new const *shader_postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
 
+		match_assert(THIS_FILE, 3232, shader_postprocess);
+
 		real shader_resolution_scale = shader_postprocess->get_value_property(_shader_value_property_lightmap_resolution_scale)->value;
 
 		if (shader_resolution_scale != 0.0f)
@@ -1934,14 +1974,16 @@ real geometry_material_get_lightmap_resolution_scale(geometry_material const *ma
 
 real geometry_material_get_lightmap_half_life(geometry_material const *material)
 {
-	real half_life;
 	real shader_half_life = 0.0f;
 	real material_half_life = 0.0f;
+	real half_life;
 
 	if (material && material->shader.index != NONE)
 	{
 		s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
 		s_shader_postprocess_definition_new const *shader_postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
+
+		match_assert(THIS_FILE, 3268, shader_postprocess);
 
 		shader_half_life = shader_postprocess->get_value_property(_shader_value_property_lightmap_half_life)->value;
 	}
@@ -1985,6 +2027,8 @@ real geometry_material_get_lightmap_diffuse_scale(geometry_material const *mater
 		s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
 		s_shader_postprocess_definition_new const *shader_postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
 
+		match_assert(THIS_FILE, 3313, shader_postprocess);
+
 		diffuse_scale = shader_postprocess->get_value_property(_shader_value_property_lightmap_diffuse_scale)->value;
 
 		if (diffuse_scale == 0.0f)
@@ -2015,6 +2059,8 @@ real geometry_material_get_lightmap_foliage_scale(geometry_material const *mater
 		s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
 		s_shader_postprocess_definition_new const *shader_postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
 
+		match_assert(THIS_FILE, 3346, shader_postprocess);
+
 		foliage_scale = shader_postprocess->get_value_property(_shader_value_property_lightmap_foliage_scale)->value;
 	}
 
@@ -2044,11 +2090,15 @@ geometry_material_property const *geometry_material_get_property_by_type(geometr
 
 bool geometry_section_has_subpart_mopp(geometry_section *geometry_section)
 {
+	match_assert(THIS_FILE, 3386, geometry_section);
+
 	return geometry_section->mopp_reorder_table.count > 0;
 }
 
 bool geometry_section_has_part_mopp(geometry_section *geometry_section)
 {
+	match_assert(THIS_FILE, 3393, geometry_section);
+
 	return geometry_section->mopp_reorder_table.count > 2 * geometry_section->subparts.count;
 }
 

@@ -50,7 +50,7 @@ void *dynamic_array_realloc(dynamic_array *array, long count)
 
 	if (actual_count!=old_count)
 	{
-		elements = debug_realloc(array->elements, actual_count*array->element_size, 0, THIS_FILE, 72, NULL, NULL, NULL);
+		elements = debug_realloc(array->elements, actual_count*array->element_size, 0, THIS_FILE, 73, NULL, NULL, NULL);
 	}
 	else
 	{
@@ -133,7 +133,7 @@ void dynamic_array_delete(dynamic_array *array)
 
 	if (elements)
 	{
-		array->elements = debug_realloc(elements, 0, 0, THIS_FILE, 159, NULL, NULL, NULL);
+		array->elements = debug_realloc(elements, 0, 0, THIS_FILE, 160, NULL, NULL, NULL);
 	}
 }
 

@@ -367,7 +367,7 @@ static void effect_rename_locations(long tag_index)
 
 	for (long location_index = 0; location_index < effect->locations.count; location_index++)
 	{
-		effect_location_definition *location = TAG_BLOCK_GET_ELEMENT(&effect->locations, location_index, effect_location_definition);
+		effect_location_definition *location = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 510, effect)->locations, location_index, effect_location_definition);
 
 		switch (location->marker_name)
 		{
@@ -397,7 +397,7 @@ static void effect_verify_events(long tag_index)
 
 	for (long event_index = 0; event_index < effect->events.count; event_index++)
 	{
-		TAG_BLOCK_GET_ELEMENT(&effect->events, event_index, effect_event_definition);
+		TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 547, effect)->events, event_index, effect_event_definition);
 	}
 }
 
@@ -517,7 +517,7 @@ static void effect_delete_unused_locations(long tag_index)
 
 	for (long event_index = 0; event_index < effect->events.count; event_index++)
 	{
-		effect_event_definition *event = TAG_BLOCK_GET_ELEMENT(&effect->events, event_index, effect_event_definition);
+		effect_event_definition *event = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 596, effect)->events, event_index, effect_event_definition);
 
 		for (long part_index = 0; part_index < event->parts.count; part_index++)
 		{
@@ -634,7 +634,7 @@ void c_effect_postprocessor::postprocess_flags(void)
 
 	for (long event_index = 0; event_index < m_effect->events.count; event_index++)
 	{
-		effect_event_definition *event = TAG_BLOCK_GET_ELEMENT(&m_effect->events, event_index, effect_event_definition);
+		effect_event_definition *event = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 757, m_effect)->events, event_index, effect_event_definition);
 
 		if (event->duration_lower_bound > 0.0f || event->duration_upper_bound > 0.0f)
 		{

@@ -2,6 +2,7 @@
 
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
+#include "cseries/cseries_windows.h"
 #include "effects/particle_model_definitions.h"
 #include "errors/error_report.h"
 #include "math/real_math.h"
@@ -18,6 +19,7 @@
 #include "tool/tool.h"
 
 #include <string.h>
+#include <wchar.h>
 
 /* ---------- constants */
 
@@ -29,21 +31,20 @@
 class c_particle_model_importer
 {
 public:
-	c_particle_model_importer(char const *jmi_path);
+	c_particle_model_importer(wchar_t const *jmi_path);
 
 	~c_particle_model_importer()
 	{
 	}
 
-	bool import_model(char const *directory, char const *object_name, char const *object_directory);
+	bool import_model(wchar_t const *directory, wchar_t const *object_name, wchar_t *message);
 
-	long get_tag_index(void) const
+	c_particle_model_definition *get_definition(void) const
 	{
-		return m_tag_index;
+		return c_particle_model_definition::get_writable(m_tag_index);
 	}
 
-private:
-	bool load_geometry(char const *source_name, error_report_state *error_state);
+	bool load_geometry(wchar_t const *source_name, error_report_state *error_state);
 	bool process_geometry(void);
 
 	connected_geometry *m_geometry;
@@ -52,8 +53,9 @@ private:
 
 /* ---------- prototypes */
 
-void import_particle_model_from_jmi(char const *jmi_path);
-static bool import_particle_model_object(char const *directory, char const *name, char const *object_directory);
+void import_particle_model_from_jmi(wchar_t const *jmi_path);
+static c_particle_model_importer *get_particle_model_importer(void);
+static bool import_particle_model_object(wchar_t const *directory, wchar_t const *name, wchar_t *message);
 
 /* ---------- globals */
 
@@ -61,12 +63,12 @@ static c_particle_model_importer *g_particle_model_importer;
 
 /* ---------- code */
 
-void import_particle_model(char **arguments)
+void import_particle_model(wchar_t **arguments)
 {
 	import_particle_model_from_jmi(arguments[0]);
 }
 
-void import_particle_model_from_jmi(char const *jmi_path)
+void import_particle_model_from_jmi(wchar_t const *jmi_path)
 {
 	c_particle_model_definition *definition;
 
@@ -74,95 +76,118 @@ void import_particle_model_from_jmi(char const *jmi_path)
 
 	g_particle_model_importer = new c_particle_model_importer(jmi_path);
 
-	definition = (c_particle_model_definition *)tag_get(PARTICLE_MODEL_DEFINITION_TAG, g_particle_model_importer->get_tag_index());
+	definition = g_particle_model_importer->get_definition();
 	definition->clear();
 	bulk_import(jmi_path, import_particle_model_object);
-	tag_save(g_particle_model_importer->get_tag_index());
+	tag_save(g_particle_model_importer->m_tag_index);
 
 	delete g_particle_model_importer;
 }
 
-static bool import_particle_model_object(char const *directory, char const *name, char const *object_directory)
+static c_particle_model_importer *get_particle_model_importer(void)
 {
-	return g_particle_model_importer->import_model(directory, name, object_directory);
+	return g_particle_model_importer;
 }
 
-c_particle_model_importer::c_particle_model_importer(char const *jmi_path)
+static bool import_particle_model_object(wchar_t const *directory, wchar_t const *name, wchar_t *message)
 {
-	char tag_path[k_maximum_filename_length];
-	char *extension;
+	return get_particle_model_importer()->import_model(directory, name, message);
+}
+
+c_particle_model_importer::c_particle_model_importer(wchar_t const *jmi_path)
+{
+	wchar_t tag_path[k_maximum_filename_length];
+	wchar_t *extension = NULL;
 
 	match_assert(THIS_FILE, 69, jmi_path!=NULL);
 
-	strncpy(tag_path, jmi_path, sizeof(tag_path));
-	extension = strrchr(tag_path, '.');
+	wcsncpy_s(tag_path, NUMBEROF(tag_path), jmi_path, NUMBEROF(tag_path));
+	extension = wcsrchr(tag_path, L'.');
 	if (extension)
 	{
-		*extension = '\0';
+		*extension = L'\0';
 	}
 
+	char tag_path_char[k_maximum_filename_length];
+
 	m_geometry = NULL;
-	m_tag_index = tag_load(PARTICLE_MODEL_DEFINITION_TAG, tag_path, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
+
+	if (!WideCharToMultiByte(CP_UTF8, 0, tag_path, NONE, tag_path_char, sizeof(tag_path_char), NULL, NULL))
+	{
+		match_assert(THIS_FILE, 84, false);
+	}
+
+	m_tag_index = tag_load(PARTICLE_MODEL_DEFINITION_TAG, tag_path_char, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
 	if (m_tag_index == NONE)
 	{
-		m_tag_index = tag_new(PARTICLE_MODEL_DEFINITION_TAG, tag_path);
+		m_tag_index = tag_new(PARTICLE_MODEL_DEFINITION_TAG, tag_path_char);
 	}
 }
 
-bool c_particle_model_importer::import_model(char const *directory, char const *object_name, char const *object_directory)
+bool c_particle_model_importer::import_model(wchar_t const *directory, wchar_t const *object_name, wchar_t *message)
 {
-	c_particle_model_definition *definition = (c_particle_model_definition *)tag_get(PARTICLE_MODEL_DEFINITION_TAG, get_tag_index());
-	string_id model_name = string_id_new(object_name);
+	bool success = true;
+	c_particle_model_definition *definition = get_definition();
+	char object_name_char[260];
+
+	if (!WideCharToMultiByte(CP_UTF8, 0, object_name, NONE, object_name_char, sizeof(object_name_char), NULL, NULL))
+	{
+		match_assert(THIS_FILE, 122, false);
+	}
+
+	string_id model_name = string_id_new(object_name_char);
 	error_report_state error_state(false);
-	char input_path[512];
-	long model_index;
-	bool success;
+	wchar_t input_path[512];
+	wchar_t *source_name = input_path;
 
 	m_geometry = new connected_geometry();
 
-	csnzprintf(input_path, sizeof(input_path), "%s\\%s", directory, object_name);
+	csnzprintf(input_path, NUMBEROF(input_path), L"%s\\%s", directory, object_name);
 	success = load_geometry(input_path, &error_state);
 	if (success)
 	{
 		success = process_geometry();
 	}
 
-	model_index = definition->new_model(model_name);
+	long model_index = definition->new_model(model_name);
+
 	if (model_index != NONE)
 	{
-		c_particle_model &model = definition->get_model(model_index);
+		c_particle_model *model = NULL;
+
+		model = &definition->get_model(model_index);
+
 		long first_vertex_index = definition->get_vertex_count();
 		array_template<s_particle_model_vertex> new_vertices;
-		long vertex_index;
-		long triangle_index;
 
-		new_vertices.resize_fill(m_geometry->vertices.size(), 0);
-		for (vertex_index = 0; vertex_index < (long)new_vertices.size(); vertex_index++)
+		new_vertices.resize(m_geometry->vertices.count);
+		for (long vertex_index = 0; vertex_index < new_vertices.count; vertex_index++)
 		{
-			s_particle_model_vertex &vertex = new_vertices.element(vertex_index);
-			connected_vertex const &source_vertex = m_geometry->vertices.element(vertex_index);
+			s_particle_model_vertex *vertex = &new_vertices.element(vertex_index);
+			connected_vertex *source_vertex = &m_geometry->vertices.element(vertex_index);
+			connected_point *source_point = &m_geometry->points.element(source_vertex->point_index);
 
-			vertex.position = m_geometry->points.element(source_vertex.point_index).position;
-			vertex.texcoord = source_vertex.texcoords[0];
-			vertex.normal = source_vertex.normal;
-			vertex.tangent = source_vertex.tangent_spaces[0].tangent;
-			vertex.binormal = source_vertex.tangent_spaces[0].binormal;
+			vertex->position = source_point->position;
+			vertex->texcoord = source_vertex->texcoords[0];
+			vertex->normal = source_vertex->normal;
+			vertex->tangent = source_vertex->tangent_spaces[0].tangent;
+			vertex->binormal = source_vertex->tangent_spaces[0].binormal;
 		}
-		definition->add_vertices(new_vertices.get_element(0), new_vertices.size());
+		definition->add_vertices(&new_vertices.element(0), new_vertices.size());
 
 		array_template<word> new_indices;
 
-		new_indices.resize_fill(k_vertices_per_triangle_count * m_geometry->triangles.size(), 0);
-		for (triangle_index = 0; triangle_index < m_geometry->triangles.size(); triangle_index++)
+		new_indices.resize(m_geometry->triangles.size() * k_vertices_per_triangle_count);
+		for (long triangle_index = 0; triangle_index < m_geometry->triangles.size(); triangle_index++)
 		{
 			connected_triangle triangle = m_geometry->triangles.element(triangle_index);
 
-			new_indices.element(k_vertices_per_triangle_count * triangle_index) = (word)(first_vertex_index + triangle.vertex_indices[0]);
-			new_indices.element(k_vertices_per_triangle_count * triangle_index + 1) = (word)(first_vertex_index + triangle.vertex_indices[1]);
-			new_indices.element(k_vertices_per_triangle_count * triangle_index + 2) = (word)(first_vertex_index + triangle.vertex_indices[2]);
+			new_indices.element(triangle_index * k_vertices_per_triangle_count) = (word)(triangle.vertex_indices[0] + first_vertex_index);
+			new_indices.element(triangle_index * k_vertices_per_triangle_count + 1) = (word)(triangle.vertex_indices[1] + first_vertex_index);
+			new_indices.element(triangle_index * k_vertices_per_triangle_count + 2) = (word)(triangle.vertex_indices[2] + first_vertex_index);
 		}
-		model.set_index_range((word)definition->get_index_count(), (word)new_indices.size());
-		definition->add_indices(new_indices.get_element(0), new_indices.size());
+		model->set_index_range((word)definition->get_index_count(), (word)new_indices.size());
+		definition->add_indices(&new_indices.element(0), new_indices.size());
 	}
 	else
 	{
@@ -175,23 +200,22 @@ bool c_particle_model_importer::import_model(char const *directory, char const *
 	return success;
 }
 
-bool c_particle_model_importer::load_geometry(char const *source_name, error_report_state *error_state)
+bool c_particle_model_importer::load_geometry(wchar_t const *source_name, error_report_state *error_state)
 {
 	bool success = true;
-	s_file_reference directory;
-	char tag_directory_name[k_maximum_filename_length];
-	char tag_name[k_maximum_filename_length];
+	connected_geometry_load_parameters load_parameters;
+	s_file_reference data_directory;
+	wchar_t tag_path[k_maximum_filename_length];
+	wchar_t tag_name[k_maximum_filename_length];
 
-	if (tool_build_paths(source_name, "render", &directory, tag_directory_name, tag_name))
+	if (tool_build_paths(source_name, "render", &data_directory, tag_path, tag_name))
 	{
-		connected_geometry_load_parameters parameters;
-
 		m_geometry->setup(source_name, NULL, global_identity_orientation, error_state, 0);
 
-		memset(&parameters, 0, sizeof(parameters));
-		parameters.flags = FLAG(_connected_geometry_load_sections_bit) | FLAG(_connected_geometry_load_shaders_bit) | FLAG(_connected_geometry_load_shaders_using_directories_bit);
-		parameters.forced_geometry_classification = 1;
-		intermediate_geometry_load_directory(&directory, m_geometry, false, &parameters, NULL);
+		csmemset(&load_parameters, 0, sizeof(load_parameters));
+		load_parameters.flags = FLAG(_connected_geometry_load_sections_bit) | FLAG(_connected_geometry_load_shaders_bit) | FLAG(_connected_geometry_load_shaders_using_directories_bit);
+		load_parameters.forced_geometry_classification = 1;
+		intermediate_geometry_load_directory(&data_directory, m_geometry, false, &load_parameters, NULL);
 
 		if (m_geometry->intermediate_geometry_failed_count > 0)
 		{
@@ -202,7 +226,7 @@ bool c_particle_model_importer::load_geometry(char const *source_name, error_rep
 		{
 			char directory_name[k_maximum_filename_length];
 
-			file_reference_get_name(&directory, FLAG(_name_directory_bit), directory_name);
+			file_reference_get_directory(&data_directory, directory_name);
 			error(_error_silent, "### ERROR couldn't load any JMS files from directory '%s'", directory_name);
 			success = false;
 		}
@@ -213,45 +237,46 @@ bool c_particle_model_importer::load_geometry(char const *source_name, error_rep
 
 bool c_particle_model_importer::process_geometry(void)
 {
-	bool success = m_geometry->build();
+	bool success = true;
+
+	success = m_geometry->build();
 
 	if (success)
 	{
-		connected_geometry_process_parameters parameters;
-		real size = MAX(m_geometry->world_bounds.x1 - m_geometry->world_bounds.x0,
-			MAX(m_geometry->world_bounds.y1 - m_geometry->world_bounds.y0, m_geometry->world_bounds.z1 - m_geometry->world_bounds.z0));
-		real tolerance;
-		real distance_tolerance;
-
-		memset(&parameters, 0, sizeof(parameters));
-		tolerance = size * (1.0f / 512.0f);
-		parameters.flags = FLAG(_connected_geometry_process_weld_points_bit) |
+		connected_geometry_process_parameters process_parameters;
+		unsigned long flags = FLAG(_connected_geometry_process_weld_points_bit) |
 			FLAG(_connected_geometry_process_weld_vertices_bit) |
 			FLAG(_connected_geometry_process_build_tangent_space_bit) |
 			FLAG(_connected_geometry_process_remove_degenerate_triangles_bit) |
 			FLAG(_connected_geometry_process_compute_world_bounds_bit);
-		parameters.point_precise_position_tolerance = 1.0f / 32768.0f;
-		parameters.point_coarse_position_tolerance = PIN(tolerance, 1.0f / 16384.0f, 1.0f / 1024.0f);
-		parameters.point_node_weight_tolerance = 1.0f / 64.0f;
-		parameters.vertex_texcoord_tolerances[0] = 1.0f / 1024.0f;
-		parameters.vertex_texcoord_tolerances[1] = 1.0f / 1024.0f;
-		parameters.vertex_normal_tolerance = 1.0f;
-		parameters.triangle_tangent_space_tolerance = 60.0f;
-		parameters.vertex_tangent_space_tolerance = 60.0f;
-		distance_tolerance = MIN(tolerance, 1.0f / 2048.0f);
-		parameters.plane_builder_flags = 0;
-		parameters.tiny_geometry_size = 1.0f / 256.0f;
-		parameters.tiny_add_point_distance_tolerance = 0.5f * distance_tolerance;
-		parameters.tiny_move_point_distance_tolerance = distance_tolerance;
-		parameters.large_geometry_size = 1.0f / 16.0f;
-		parameters.large_add_point_distance_tolerance = 2.0f * distance_tolerance;
-		parameters.large_move_point_distance_tolerance = 4.0f * distance_tolerance;
-		parameters.add_triangle_normal_angle_tolerance = 0.125f;
-		parameters.merge_plane_normal_angle_tolerance = 0.25f;
-		parameters.merge_plane_tolerance_scale = 1.0f;
-		parameters.node_weight_epsilon = 1.0f / 64.0f;
+		real size = MAX(m_geometry->world_bounds.x1 - m_geometry->world_bounds.x0,
+			MAX(m_geometry->world_bounds.y1 - m_geometry->world_bounds.y0, m_geometry->world_bounds.z1 - m_geometry->world_bounds.z0));
+		real distance_tolerance;
 
-		success = m_geometry->process(&parameters);
+		csmemset(&process_parameters, 0, sizeof(process_parameters));
+		process_parameters.flags = flags;
+		process_parameters.point_precise_position_tolerance = 1.0f / 32768.0f;
+		process_parameters.point_coarse_position_tolerance = PIN(size / 512.0f, 1.0f / 16384.0f, 1.0f / 1024.0f);
+		process_parameters.point_node_weight_tolerance = 1.0f / 64.0f;
+		process_parameters.vertex_texcoord_tolerances[0] = 1.0f / 1024.0f;
+		process_parameters.vertex_texcoord_tolerances[1] = 1.0f / 1024.0f;
+		process_parameters.vertex_normal_tolerance = 1.0f;
+		process_parameters.triangle_tangent_space_tolerance = 60.0f;
+		process_parameters.vertex_tangent_space_tolerance = 60.0f;
+		distance_tolerance = MIN(size / 512.0f, 1.0f / 2048.0f);
+		process_parameters.plane_builder_flags = 0;
+		process_parameters.tiny_geometry_size = 1.0f / 256.0f;
+		process_parameters.tiny_add_point_distance_tolerance = 0.5f * distance_tolerance;
+		process_parameters.tiny_move_point_distance_tolerance = 1.0f * distance_tolerance;
+		process_parameters.large_geometry_size = 1.0f / 16.0f;
+		process_parameters.large_add_point_distance_tolerance = 2.0f * distance_tolerance;
+		process_parameters.large_move_point_distance_tolerance = 4.0f * distance_tolerance;
+		process_parameters.add_triangle_normal_angle_tolerance = 0.125f;
+		process_parameters.merge_plane_normal_angle_tolerance = 0.25f;
+		process_parameters.merge_plane_tolerance_scale = 1.0f;
+		process_parameters.node_weight_epsilon = 1.0f / 64.0f;
+
+		success = m_geometry->process(&process_parameters);
 	}
 
 	return success;

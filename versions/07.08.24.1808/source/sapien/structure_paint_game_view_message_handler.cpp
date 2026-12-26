@@ -29,7 +29,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE ".\\structure_paint_game_view_message_handler.cpp"
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\structure_paint_game_view_message_handler.cpp"
 
 enum
 {

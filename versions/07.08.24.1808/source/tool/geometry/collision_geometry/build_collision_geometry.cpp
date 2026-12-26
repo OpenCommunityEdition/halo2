@@ -1,5 +1,6 @@
 /* ---------- headers */
 
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/progress.h"
@@ -28,27 +29,26 @@ struct open_edge_material_set
 
 bool collision_geometry::build_collision_geometry()
 {
-	long open_edge_count;
-	long connected_triangle_index;
+	bool success = true;
 
 	match_assert(THIS_FILE, 39, !TEST_BIT(status_flags, _collision_geometry_status_built_collision_geometry_bit));
 
-	open_edge_count = 0;
+	long open_edge_count = 0;
+
 	if (TEST_FLAG(parameter_flags, _collision_geometry_verbose_bit))
 	{
-		printf("building collision geometry...\n");
+		wprintf(c_string_resource(3459).c_str()); // "building collision geometry...\n"
 	}
 
 	{
 		array_template<open_edge_material_set> open_edge_sets;
-		long connected_edge_index;
 
 		used_edge_count = 0;
 		error_state->set_category_generation_flags("open edge", FLAG(_error_report_generation_silent_bit));
 
-		progress_new("examining edges");
+		progress_new(c_string_resource(5070).c_str()); // "examining edges"
 		edge_trackers.resize(geometry->edges.count);
-		for (connected_edge_index = 0; connected_edge_index < geometry->edges.count; connected_edge_index++)
+		for (long connected_edge_index = 0; connected_edge_index < geometry->edges.count; connected_edge_index++)
 		{
 			edge_tracker *tracker = edge_trackers.get_element(connected_edge_index);
 
@@ -56,48 +56,51 @@ bool collision_geometry::build_collision_geometry()
 
 			if (!tracker->create_from_edge(geometry, this, connected_edge_index))
 			{
-				long report_index;
-
 				open_edge_count++;
-				report_index = match_report_error(THIS_FILE, 70)(geometry->error_state, "open edge", "open edge (#%d)", connected_edge_index);
+
+				long report_index = match_report_error(THIS_FILE, 71)(geometry->error_state, "open edge", "open edge (#%d)", connected_edge_index);
 
 				geometry->error_add_edge(report_index, geometry->error_state, connected_edge_index, global_real_argb_red);
 
 				{
 					connected_edge const *edge = geometry->edges.get_element(connected_edge_index);
 					open_edge_material_set edge_materials;
-					long triangle_index;
-					long set_index;
 
-					for (triangle_index = 0; triangle_index < edge->adjacent_triangle_designators.count; triangle_index++)
+					for (long triangle_index = 0; triangle_index < edge->adjacent_triangle_designators.count; triangle_index++)
 					{
-						connected_triangle const *triangle = geometry->triangles.get_element(EDGE_TRIANGLE_DESIGNATOR_INDEX(edge->adjacent_triangle_designators.element(triangle_index)));
+						long connected_triangle_index = EDGE_TRIANGLE_DESIGNATOR_INDEX(*edge->adjacent_triangle_designators.get_element(triangle_index));
+						connected_triangle const *triangle = geometry->triangles.get_element(connected_triangle_index);
 
 						edge_materials.material_indices.new_element() = triangle->material_index;
 					}
 					edge_materials.material_indices.sort(material_index_compare_function, NULL);
 
+					long set_index;
+
 					for (set_index = 0; set_index < open_edge_sets.count; set_index++)
 					{
 						open_edge_material_set const *set = open_edge_sets.get_element(set_index);
+						bool same_materials = true;
 
-						if (set->material_indices.count == edge_materials.material_indices.count)
+						if (set->material_indices.count != edge_materials.material_indices.count)
 						{
-							bool same_materials = true;
-							long index;
-
-							for (index = 0; index < edge_materials.material_indices.count; index++)
+							same_materials = false;
+						}
+						else
+						{
+							for (long index = 0; index < edge_materials.material_indices.count; index++)
 							{
-								if (set->material_indices.element(index) != edge_materials.material_indices.element(index))
+								if (*set->material_indices.get_element(index) != edge_materials.material_indices.element(index))
 								{
 									same_materials = false;
 									break;
 								}
 							}
-							if (same_materials)
-							{
-								break;
-							}
+						}
+
+						if (same_materials)
+						{
+							break;
 						}
 					}
 					if (set_index >= open_edge_sets.count)
@@ -116,161 +119,164 @@ bool collision_geometry::build_collision_geometry()
 		if (open_edge_count > 0)
 		{
 			char errbuf[256];
-			long set_index;
 
 			csnzprintf(errbuf, sizeof(errbuf), "there are %d open or degenerate edges", open_edge_count);
-			match_report_error(THIS_FILE, 150)(error_state, errbuf, "the bsp will still import but this MUST be fixed!");
-			for (set_index = 0; set_index < open_edge_sets.count; set_index++)
+			match_report_error(THIS_FILE, 151)(error_state, errbuf, "the bsp will still import but this MUST be fixed!");
+			for (long set_index = 0; set_index < open_edge_sets.count; set_index++)
 			{
 				open_edge_material_set const *set = open_edge_sets.get_element(set_index);
-				char messagebuf[1024];
-				long index;
+				wchar_t messagebuf[1024];
 
-				csstrnzcpy(messagebuf, "", sizeof(messagebuf));
-				for (index = 0; index < set->material_indices.count; index++)
+				csstrnzcpy(messagebuf, L"", NUMBEROF(messagebuf));
+				for (long index = 0; index < set->material_indices.count; index++)
 				{
-					connected_material const *material = geometry->materials.get_element(set->material_indices.element(index));
+					long material_index = *set->material_indices.get_element(index);
+					connected_material const *material = geometry->materials.get_element(material_index);
 
 					if (index > 0)
 					{
-						csstrnzcat(messagebuf, " / ", sizeof(messagebuf));
+						csstrnzcat(messagebuf, L" / ", NUMBEROF(messagebuf));
 					}
-					csstrnzcat(messagebuf, material->original_shader_name, sizeof(messagebuf));
-					if (strcmp(material->original_material_name, ""))
+					csstrnzcat(messagebuf, material->original_shader_name, NUMBEROF(messagebuf));
+					if (wcscmp(material->original_material_name, L"") != 0)
 					{
-						csstrnzcat(messagebuf, " (", sizeof(messagebuf));
-						csstrnzcat(messagebuf, material->original_material_name, sizeof(messagebuf));
-						csstrnzcat(messagebuf, ")", sizeof(messagebuf));
+						csstrnzcat(messagebuf, L" (", NUMBEROF(messagebuf));
+						csstrnzcat(messagebuf, material->original_material_name, NUMBEROF(messagebuf));
+						csstrnzcat(messagebuf, L")", NUMBEROF(messagebuf));
 					}
 				}
-				error(_error_silent, "\t%3d edges: %s", set->edge_count, messagebuf);
+				error(_error_silent, c_string_resource(3460).c_str(), set->edge_count, c_string_converter(messagebuf).get_wide()); // "\t%3d edges: %s"
 			}
 		}
 	}
 
-	surfaces.resize(2 * geometry->triangles.count + (open_edge_count > 0));
-	vertices.resize(geometry->points.count);
-	used_surface_count = 0;
-	used_vertex_count = 0;
-	connected_triangle_to_surface_indices.resize_fill(surfaces.count, NONE);
-	connected_point_to_vertex_indices.resize_fill(vertices.count, NONE);
-	surface_to_connected_triangle_designators.resize(surfaces.count);
-
-	progress_new("building collision surfaces");
-	for (connected_triangle_index = 0; connected_triangle_index < geometry->triangles.count; connected_triangle_index++)
+	if (success)
 	{
-		connected_triangle const *triangle = geometry->triangles.get_element(connected_triangle_index);
+		surfaces.resize(2 * geometry->triangles.count + (open_edge_count > 0));
+		vertices.resize(geometry->points.count);
+		used_surface_count = 0;
+		used_vertex_count = 0;
+		connected_triangle_to_surface_indices.resize_fill(surfaces.count, NONE);
+		connected_point_to_vertex_indices.resize_fill(vertices.count, NONE);
+		surface_to_connected_triangle_designators.resize(surfaces.count);
 
-		progress_update(connected_triangle_index, geometry->triangles.count);
-
-		if (geometry_section_index == NONE || triangle->section_index == geometry_section_index)
+		progress_new(c_string_resource(5071).c_str()); // "building collision surfaces"
+		for (long connected_triangle_index = 0; connected_triangle_index < geometry->triangles.count; connected_triangle_index++)
 		{
-			connected_material const *material = geometry->materials.get_element(triangle->material_index);
+			connected_triangle const *triangle = geometry->triangles.get_element(connected_triangle_index);
 
-			if (TEST_FLAG(material->flags, _connected_material_collision_bit))
+			progress_update(connected_triangle_index, geometry->triangles.count);
+
+			if (geometry_section_index == NONE || triangle->section_index == geometry_section_index)
 			{
-				add_collision_surface(connected_triangle_index, false);
-				if (TEST_FLAG(material->flags, _connected_material_collision_two_sided_bit))
+				connected_material const *material = geometry->materials.get_element(triangle->material_index);
+
+				if (TEST_FLAG(material->flags, _connected_material_collision_bit))
 				{
-					add_collision_surface(connected_triangle_index, true);
-				}
-			}
-		}
-	}
-	progress_done();
-
-	/* the program makes this surface twice, and only uses the second one */
-	if (open_edge_count > 0)
-	{
-		connected_material const *material = geometry->materials.get_element(0);
-		large_collision_surface *surface;
-
-		open_edge_surface_index = surfaces.new_element_index();
-		surface = surfaces.get_element(open_edge_surface_index);
-		surface->flags = FLAG(_collision_surface_invalid_bit);
-		surface->material_index = 0;
-		surface->breakable_surface_index = static_cast<byte>(material->breakable_surface_index);
-		surface->plane_designator = 0;
-		surface->first_edge_index = NONE;
-	}
-	else
-	{
-		open_edge_surface_index = NONE;
-	}
-
-	/* an invalid surface takes the free sides of the open edges */
-	if (open_edge_count > 0)
-	{
-		large_collision_surface *surface;
-		long first_open_edge_index = NONE;
-		long material_index = NONE;
-		long breakable_surface_index;
-		long connected_material_index;
-		long edge_index;
-
-		for (connected_material_index = 0; connected_material_index < geometry->materials.count; connected_material_index++)
-		{
-			connected_material const *material = geometry->materials.get_element(connected_material_index);
-
-			if (TEST_FLAG(material->flags, _connected_material_collision_bit))
-			{
-				material_index = connected_material_index;
-				breakable_surface_index = material->breakable_surface_index;
-				break;
-			}
-		}
-		match_assert(THIS_FILE, 278, material_index!=NONE);
-
-		open_edge_surface_index = used_surface_count++;
-		surface = surfaces.get_element(open_edge_surface_index);
-		surface->material_index = static_cast<short>(material_index);
-		surface->flags = FLAG(_collision_surface_invalid_bit);
-		surface->breakable_surface_index = static_cast<byte>(breakable_surface_index);
-		surface->plane_designator = 0;
-		surface->first_edge_index = NONE;
-
-		for (edge_index = 0; edge_index < edges.count; edge_index++)
-		{
-			large_collision_edge *edge = edges.get_element(edge_index);
-			long adjacent_edge_index;
-
-			match_assert(THIS_FILE, 299, surfaces.is_valid_index(edge->surface_indices[0]) || surfaces.is_valid_index(edge->surface_indices[1]));
-
-			for (adjacent_edge_index = 0; adjacent_edge_index < 2; adjacent_edge_index++)
-			{
-				if (edge->surface_indices[adjacent_edge_index] == NONE)
-				{
-					edge->surface_indices[adjacent_edge_index] = open_edge_surface_index;
-					edge->edge_indices[adjacent_edge_index] = edge_index;
-					if (first_open_edge_index == NONE)
+					add_collision_surface(connected_triangle_index, false);
+					if (TEST_FLAG(material->flags, _connected_material_collision_two_sided_bit))
 					{
-						first_open_edge_index = edge_index;
+						add_collision_surface(connected_triangle_index, true);
 					}
-				}
-				else
-				{
-					match_assert(THIS_FILE, 316, surfaces.is_valid_index(edge->surface_indices[adjacent_edge_index]));
-					match_assert(THIS_FILE, 317, edge->surface_indices[adjacent_edge_index]!=open_edge_surface_index);
 				}
 			}
 		}
+		progress_done();
 
-		surface = surfaces.get_element(open_edge_surface_index);
-		match_assert(THIS_FILE, 326, first_open_edge_index!=NONE);
-		surface->first_edge_index = first_open_edge_index;
+		/* the program makes this surface twice, and only uses the second one */
+		if (open_edge_count > 0)
+		{
+			long material_index = 0;
+			connected_material const *material = geometry->materials.get_element(material_index);
+
+			open_edge_surface_index = surfaces.new_element_index();
+
+			large_collision_surface *surface = surfaces.get_element(open_edge_surface_index);
+
+			surface->flags = FLAG(_collision_surface_invalid_bit);
+			surface->material_index = static_cast<short>(material_index);
+			surface->breakable_surface_index = static_cast<byte>(material->breakable_surface_index);
+			surface->plane_designator = 0;
+			surface->first_edge_index = NONE;
+		}
+		else
+		{
+			open_edge_surface_index = NONE;
+		}
+
+		/* an invalid surface takes the free sides of the open edges */
+		if (open_edge_count > 0)
+		{
+			long first_open_edge_index = NONE;
+			long edge_index;
+			long material_index = NONE;
+			long breakable_surface_index;
+			large_collision_surface *surface;
+
+			for (long connected_material_index = 0; connected_material_index < geometry->materials.count; connected_material_index++)
+			{
+				connected_material const *material = geometry->materials.get_element(connected_material_index);
+
+				if (TEST_FLAG(material->flags, _connected_material_collision_bit))
+				{
+					material_index = connected_material_index;
+					breakable_surface_index = material->breakable_surface_index;
+					break;
+				}
+			}
+			match_assert(THIS_FILE, 278, material_index!=NONE);
+
+			open_edge_surface_index = used_surface_count++;
+			surface = surfaces.get_element(open_edge_surface_index);
+			surface->flags = FLAG(_collision_surface_invalid_bit);
+			surface->material_index = static_cast<short>(material_index);
+			surface->breakable_surface_index = static_cast<byte>(breakable_surface_index);
+			surface->plane_designator = 0;
+			surface->first_edge_index = NONE;
+
+			for (edge_index = 0; edge_index < edges.count; edge_index++)
+			{
+				large_collision_edge *edge = edges.get_element(edge_index);
+
+				match_assert(THIS_FILE, 299, surfaces.is_valid_index(edge->surface_indices[0]) || surfaces.is_valid_index(edge->surface_indices[1]));
+
+				for (long adjacent_edge_index = 0; adjacent_edge_index < 2; adjacent_edge_index++)
+				{
+					if (edge->surface_indices[adjacent_edge_index] == NONE)
+					{
+						edge->surface_indices[adjacent_edge_index] = open_edge_surface_index;
+						edge->edge_indices[adjacent_edge_index] = edge_index;
+						if (first_open_edge_index == NONE)
+						{
+							first_open_edge_index = edge_index;
+						}
+					}
+					else
+					{
+						match_assert(THIS_FILE, 316, surfaces.is_valid_index(edge->surface_indices[adjacent_edge_index]));
+						match_assert(THIS_FILE, 317, edge->surface_indices[adjacent_edge_index]!=open_edge_surface_index);
+					}
+				}
+			}
+
+			large_collision_surface *open_edge_surface = surfaces.get_element(open_edge_surface_index);
+
+			match_assert(THIS_FILE, 326, first_open_edge_index!=NONE);
+			open_edge_surface->first_edge_index = first_open_edge_index;
+		}
+		else
+		{
+			open_edge_surface_index = NONE;
+		}
+
+		surfaces.resize(used_surface_count);
+		vertices.resize(used_vertex_count);
+		surface_to_connected_triangle_designators.resize(surfaces.count);
+
+		assert_geometry_valid();
 	}
-	else
-	{
-		open_edge_surface_index = NONE;
-	}
 
-	surfaces.resize(used_surface_count);
-	vertices.resize(used_vertex_count);
-	surface_to_connected_triangle_designators.resize(surfaces.count);
-
-	assert_geometry_valid();
-
-	progress_new("cleaning up after building collision geometry");
+	progress_new(c_string_resource(5072).c_str()); // "cleaning up after building collision geometry"
 	edge_trackers.clear();
 	connected_triangle_to_surface_indices.clear();
 	connected_point_to_vertex_indices.clear();
@@ -278,7 +284,7 @@ bool collision_geometry::build_collision_geometry()
 
 	SET_FLAG(status_flags, _collision_geometry_status_built_collision_geometry_bit, true);
 
-	return true;
+	return success;
 }
 
 bool collision_geometry::has_open_edges() const
@@ -291,9 +297,9 @@ bool collision_geometry::material_index_compare_function(long const *material_in
 	return *material_index0 > *material_index1;
 }
 
-long collision_geometry::get_bsp_plane(long connected_plane_designator)
+long collision_geometry::get_bsp_plane(long connected_plane_designator) const
 {
-	long bsp_plane_designator = connected_to_bsp_plane_indices.element(TRIANGLE_PLANE_DESIGNATOR_INDEX(connected_plane_designator));
+	long bsp_plane_designator = *connected_to_bsp_plane_indices.get_element(TRIANGLE_PLANE_DESIGNATOR_INDEX(connected_plane_designator));
 
 	if (bsp_plane_designator != NONE && TRIANGLE_PLANE_DESIGNATOR_REVERSED(connected_plane_designator))
 	{
@@ -305,29 +311,26 @@ long collision_geometry::get_bsp_plane(long connected_plane_designator)
 
 long collision_geometry::add_collision_surface(long connected_triangle_index, bool reversed)
 {
-	long surface_index = connected_triangle_to_surface_indices.element(2 * connected_triangle_index + reversed);
+	long surface_index;
+
+	if (reversed)
+	{
+		surface_index = connected_triangle_to_surface_indices.element(2 * connected_triangle_index + 1);
+	}
+	else
+	{
+		surface_index = connected_triangle_to_surface_indices.element(2 * connected_triangle_index);
+	}
 
 	if (surface_index == NONE)
 	{
 		connected_triangle const *triangle = geometry->triangles.get_element(connected_triangle_index);
 		connected_material const *material = geometry->materials.get_element(triangle->material_index);
 		large_collision_surface *surface;
-		connected_triangle_designators *surface_designators;
 		long connected_vertex_indices[3][2];
 		long connected_edge_indices[3];
 		long vertex_indices[3][2];
 		long edge_indices[3];
-		large_collision_edge *edge0;
-		large_collision_edge *edge1;
-		large_collision_edge *edge2;
-		large_collision_vertex *vertex0;
-		large_collision_vertex *vertex1;
-		large_collision_vertex *vertex2;
-		bool edge0_side;
-		bool edge1_side;
-		bool edge2_side;
-		long index;
-		long side;
 
 		match_assert(THIS_FILE, 385, used_surface_count < surfaces.count);
 		surface_index = used_surface_count++;
@@ -350,9 +353,16 @@ long collision_geometry::add_collision_surface(long connected_triangle_index, bo
 			surface->plane_designator ^= FLAG(31);
 		}
 
-		connected_triangle_to_surface_indices.element(2 * connected_triangle_index + reversed) = surface_index;
+		if (reversed)
+		{
+			connected_triangle_to_surface_indices.element(2 * connected_triangle_index + 1) = surface_index;
+		}
+		else
+		{
+			connected_triangle_to_surface_indices.element(2 * connected_triangle_index) = surface_index;
+		}
 
-		surface_designators = surface_to_connected_triangle_designators.get_element(surface_index);
+		connected_triangle_designators *surface_designators = surface_to_connected_triangle_designators.get_element(surface_index);
 		match_assert(THIS_FILE, 420, surface_designators->triangle_designators.count == 0);
 		surface_designators->triangle_designators.new_element() = LARGE_BSP3D_DESIGNATOR(connected_triangle_index, reversed);
 
@@ -378,9 +388,9 @@ long collision_geometry::add_collision_surface(long connected_triangle_index, bo
 		connected_edge_indices[1] = TRIANGLE_EDGE_DESIGNATOR_INDEX(triangle->edge_designators[1]);
 		connected_edge_indices[2] = TRIANGLE_EDGE_DESIGNATOR_INDEX(triangle->edge_designators[2]);
 
-		for (index = 0; index < 3; index++)
+		for (long index = 0; index < 3; index++)
 		{
-			for (side = 0; side < 2; side++)
+			for (long side = 0; side < 2; side++)
 			{
 				connected_vertex const *vertex = geometry->vertices.get_element(connected_vertex_indices[index][side]);
 
@@ -388,20 +398,20 @@ long collision_geometry::add_collision_surface(long connected_triangle_index, bo
 			}
 		}
 
-		for (index = 0; index < 3; index++)
+		for (long index = 0; index < 3; index++)
 		{
-			edge_indices[index] = edge_trackers.get_element(connected_edge_indices[index])->add_edge_for_surface(surface_index, reversed, vertex_indices[index][0], vertex_indices[index][1]);
+			edge_indices[index] = add_collision_edge(connected_edge_indices[index], surface_index, reversed, vertex_indices[index][0], vertex_indices[index][1]);
 		}
 
-		edge0 = edges.get_element(edge_indices[0]);
-		edge1 = edges.get_element(edge_indices[1]);
-		edge2 = edges.get_element(edge_indices[2]);
-		vertex0 = vertices.get_element(vertex_indices[0][0]);
-		vertex1 = vertices.get_element(vertex_indices[1][0]);
-		vertex2 = vertices.get_element(vertex_indices[2][0]);
-		edge0_side = edge0->surface_indices[1] == surface_index;
-		edge1_side = edge1->surface_indices[1] == surface_index;
-		edge2_side = edge2->surface_indices[1] == surface_index;
+		large_collision_edge *edge0 = edges.get_element(edge_indices[0]);
+		large_collision_edge *edge1 = edges.get_element(edge_indices[1]);
+		large_collision_edge *edge2 = edges.get_element(edge_indices[2]);
+		large_collision_vertex *vertex0 = vertices.get_element(vertex_indices[0][0]);
+		large_collision_vertex *vertex1 = vertices.get_element(vertex_indices[1][0]);
+		large_collision_vertex *vertex2 = vertices.get_element(vertex_indices[2][0]);
+		bool edge0_side = edge0->surface_indices[1] == surface_index;
+		bool edge1_side = edge1->surface_indices[1] == surface_index;
+		bool edge2_side = edge2->surface_indices[1] == surface_index;
 
 		match_assert(THIS_FILE, 489, edge0->vertex_indices[ edge0_side] == vertex_indices[0][0]);
 		match_assert(THIS_FILE, 490, edge0->vertex_indices[!edge0_side] == vertex_indices[0][1]);
@@ -468,8 +478,9 @@ long collision_geometry::add_collision_surface(long connected_triangle_index, bo
 			vertex2->first_edge_index = edge_indices[2];
 		}
 
-		for (index = 0; index < 3; index++)
+		for (long index = 0; index < 3; index++)
 		{
+			long side;
 			large_collision_edge const *edge = edges.get_element(edge_indices[index]);
 
 			for (side = 0; side < 2; side++)
@@ -478,8 +489,11 @@ long collision_geometry::add_collision_surface(long connected_triangle_index, bo
 				{
 					large_collision_edge const *adjacent_edge = edges.get_element(edge->edge_indices[side]);
 
-					match_vassert(THIS_FILE, 561, (adjacent_edge->vertex_indices[0] == edge->vertex_indices[!side] && adjacent_edge->surface_indices[0] == edge->surface_indices[side]) ||
-						(adjacent_edge->vertex_indices[1] == edge->vertex_indices[!side] && adjacent_edge->surface_indices[1] == edge->surface_indices[side]), "edge doesn't share a vertex or surface with an adjacent edge");
+					if (!((adjacent_edge->vertex_indices[0] == edge->vertex_indices[!side] && adjacent_edge->surface_indices[0] == edge->surface_indices[side]) ||
+						(adjacent_edge->vertex_indices[1] == edge->vertex_indices[!side] && adjacent_edge->surface_indices[1] == edge->surface_indices[side])))
+					{
+						match_vassert(THIS_FILE, 561, false, "edge doesn't share a vertex or surface with an adjacent edge");
+					}
 				}
 			}
 		}
@@ -490,7 +504,7 @@ long collision_geometry::add_collision_surface(long connected_triangle_index, bo
 
 long collision_geometry::add_collision_vertex(long connected_point_index)
 {
-	long vertex_index = connected_point_to_vertex_indices.element(connected_point_index);
+	long vertex_index = *connected_point_to_vertex_indices.get_element(connected_point_index);
 
 	if (vertex_index == NONE)
 	{
@@ -508,6 +522,22 @@ long collision_geometry::add_collision_vertex(long connected_point_index)
 	}
 
 	return vertex_index;
+}
+
+long collision_geometry::add_collision_edge(long connected_edge_index, long surface_index, bool reversed, long vertex0_index, long vertex1_index)
+{
+	edge_tracker *tracker = edge_trackers.get_element(connected_edge_index);
+	long edge_index = tracker->add_edge_for_surface(surface_index, reversed, vertex0_index, vertex1_index);
+
+	return edge_index;
+}
+
+/* does not look at the edge of the connected geometry that it is for */
+long collision_geometry::new_edge(long connected_edge_index)
+{
+	long edge_index = used_edge_count++;
+
+	return edge_index;
 }
 
 long collision_geometry::add_surface_to_edge(long edge_index, bool collision_edge_side, long surface_index, long vertex0_index, long vertex1_index)
@@ -537,7 +567,6 @@ bool edge_tracker::create_from_edge(connected_geometry *connected_geom, collisio
 {
 	connected_edge const *edge = connected_geom->edges.get_element(connected_edge_index);
 	bool all_triangles_joined = true;
-	long index;
 
 	this->connected_geom = connected_geom;
 	this->collision_geom = collision_geom;
@@ -546,10 +575,11 @@ bool edge_tracker::create_from_edge(connected_geometry *connected_geom, collisio
 
 	/* a two-sided triangle has an entry for each side */
 	triangles.resize(2 * edge->adjacent_triangle_designators.count);
-	for (index = 0; index < edge->adjacent_triangle_designators.count; index++)
+	for (long index = 0; index < edge->adjacent_triangle_designators.count; index++)
 	{
-		long triangle_designator = edge->adjacent_triangle_designators.element(index);
+		long triangle_designator = *edge->adjacent_triangle_designators.get_element(index);
 		long triangle_index = EDGE_TRIANGLE_DESIGNATOR_INDEX(triangle_designator);
+		long triangle_type = NONE;
 		connected_triangle const *triangle = connected_geom->triangles.get_element(triangle_index);
 		connected_material const *material = connected_geom->materials.get_element(triangle->material_index);
 
@@ -557,8 +587,6 @@ bool edge_tracker::create_from_edge(connected_geometry *connected_geom, collisio
 		{
 			if (TEST_FLAG(material->flags, _connected_material_collision_bit))
 			{
-				long triangle_type;
-
 				if (TEST_FLAG(material->flags, _connected_material_collision_two_sided_bit))
 				{
 					if (TEST_FLAG(material->flags, _connected_material_collision_separate_sides_bit))
@@ -577,12 +605,15 @@ bool edge_tracker::create_from_edge(connected_geometry *connected_geom, collisio
 					triangle_type = _triangle_one_sided;
 					one_sided_triangle_count++;
 				}
+			}
+		}
 
-				create_triangle_entry(triangle_index, triangle_type, false, EDGE_TRIANGLE_DESIGNATOR_REVERSED(triangle_designator));
-				if (triangle_type == _triangle_two_sided || triangle_type == _triangle_two_sided_separate)
-				{
-					create_triangle_entry(triangle_index, triangle_type, true, !EDGE_TRIANGLE_DESIGNATOR_REVERSED(triangle_designator));
-				}
+		if (triangle_type != NONE)
+		{
+			create_triangle_entry(triangle_index, triangle_type, false, EDGE_TRIANGLE_DESIGNATOR_REVERSED(triangle_designator));
+			if (triangle_type == _triangle_two_sided || triangle_type == _triangle_two_sided_separate)
+			{
+				create_triangle_entry(triangle_index, triangle_type, true, !EDGE_TRIANGLE_DESIGNATOR_REVERSED(triangle_designator));
 			}
 		}
 	}
@@ -591,13 +622,17 @@ bool edge_tracker::create_from_edge(connected_geometry *connected_geom, collisio
 
 	if (triangles.count > 0)
 	{
-		join_triangles(FLAG(_triangle_one_sided), FLAG(_triangle_two_sided), false, _edge_closed_one_sided_to_two_sided);
-		join_triangles(FLAG(_triangle_one_sided), FLAG(_triangle_one_sided), false, _edge_closed_one_sided);
-		join_triangles(FLAG(_triangle_two_sided) | FLAG(_triangle_two_sided_separate), FLAG(_triangle_two_sided) | FLAG(_triangle_two_sided_separate), false, _edge_closed_two_sided);
-		join_triangles(FLAG(_triangle_two_sided) | FLAG(_triangle_two_sided_separate), FLAG(_triangle_two_sided) | FLAG(_triangle_two_sided_separate), true, _edge_closed_two_sided_to_itself);
+		long const one_sided_flags = FLAG(_triangle_one_sided);
+		long const two_sided_flags = FLAG(_triangle_two_sided);
+		long const any_two_sided_flags = FLAG(_triangle_two_sided) | FLAG(_triangle_two_sided_separate);
+
+		join_triangles(one_sided_flags, two_sided_flags, false, _edge_closed_one_sided_to_two_sided);
+		join_triangles(one_sided_flags, one_sided_flags, false, _edge_closed_one_sided);
+		join_triangles(any_two_sided_flags, any_two_sided_flags, false, _edge_closed_two_sided);
+		join_triangles(any_two_sided_flags, any_two_sided_flags, true, _edge_closed_two_sided_to_itself);
 
 		/* what is left has nothing on the other side */
-		for (index = 0; index < triangles.count; index++)
+		for (long index = 0; index < triangles.count; index++)
 		{
 			edge_tracker_triangle_entry const *triangle = triangles.get_element(index);
 
@@ -625,9 +660,12 @@ bool edge_tracker::create_from_edge(connected_geometry *connected_geom, collisio
 		}
 	}
 
-	for (index = 0; index < triangles.count; index++)
+	long triangle_index;
+	long edge_index;
+
+	for (triangle_index = 0; triangle_index < triangles.count; triangle_index++)
 	{
-		edge_tracker_triangle_entry const *triangle = triangles.get_element(index);
+		edge_tracker_triangle_entry const *triangle = triangles.get_element(triangle_index);
 
 		match_assert(THIS_FILE, 820, (triangle->triangle_type >= 0) && (triangle->triangle_type < NUMBER_OF_EDGE_TRACKER_TRIANGLE_TYPES));
 		match_assert(THIS_FILE, 821, (triangle->edge_type >= 0) && (triangle->edge_type < NUMBER_OF_EDGE_TRACKER_ENTRY_TYPES));
@@ -641,38 +679,34 @@ bool edge_tracker::create_from_edge(connected_geometry *connected_geom, collisio
 		}
 	}
 
+	for (edge_index = 0; edge_index < edges.count; edge_index++)
 	{
-		long edge_index;
+		edge_tracker_entry const *local_edge = edges.get_element(edge_index);
+		edge_tracker_triangle_entry const *triangle0 = triangles.get_element(local_edge->triangle_entry_indices[0]);
 
-		for (edge_index = 0; edge_index < edges.count; edge_index++)
+		match_assert(THIS_FILE, 837, (local_edge->edge_type >= 0) && (local_edge->edge_type < NUMBER_OF_EDGE_TRACKER_ENTRY_TYPES));
+		match_assert(THIS_FILE, 838, (local_edge->collision_edge_index >= 0) && (local_edge->collision_edge_index < collision_geom->used_edge_count));
+
+		match_assert(THIS_FILE, 840, triangle0->edge_entry_index == edge_index);
+		match_assert(THIS_FILE, 841, triangle0->edge_type == local_edge->edge_type);
+		match_assert(THIS_FILE, 842, triangle0->expected_collision_edge_index == local_edge->collision_edge_index);
+
+		if (local_edge->triangle_entry_indices[1] != NONE)
 		{
-			edge_tracker_entry const *edge = edges.get_element(edge_index);
-			edge_tracker_triangle_entry const *triangle0 = triangles.get_element(edge->triangle_entry_indices[0]);
+			edge_tracker_triangle_entry const *triangle1 = triangles.get_element(local_edge->triangle_entry_indices[1]);
 
-			match_assert(THIS_FILE, 820, (edge->edge_type >= 0) && (edge->edge_type < NUMBER_OF_EDGE_TRACKER_ENTRY_TYPES));
-			match_assert(THIS_FILE, 821, (edge->collision_edge_index >= 0) && (edge->collision_edge_index < collision_geom->used_edge_count));
+			match_assert(THIS_FILE, 848, triangle1->edge_entry_index == edge_index);
+			match_assert(THIS_FILE, 849, triangle1->edge_type == local_edge->edge_type);
+			match_assert(THIS_FILE, 850, triangle1->expected_collision_edge_index == local_edge->collision_edge_index);
 
-			match_assert(THIS_FILE, 840, triangle0->edge_entry_index == edge_index);
-			match_assert(THIS_FILE, 824, triangle0->edge_type == edge->edge_type);
-			match_assert(THIS_FILE, 825, triangle0->expected_collision_edge_index == edge->collision_edge_index);
+			match_assert(THIS_FILE, 852, triangle0->connected_triangle_reversed != triangle1->connected_triangle_reversed);
 
-			if (edge->triangle_entry_indices[1] != NONE)
-			{
-				edge_tracker_triangle_entry const *triangle1 = triangles.get_element(edge->triangle_entry_indices[1]);
-
-				match_assert(THIS_FILE, 848, triangle1->edge_entry_index == edge_index);
-				match_assert(THIS_FILE, 832, triangle1->edge_type == edge->edge_type);
-				match_assert(THIS_FILE, 833, triangle1->expected_collision_edge_index == edge->collision_edge_index);
-
-				match_assert(THIS_FILE, 852, triangle0->connected_triangle_reversed != triangle1->connected_triangle_reversed);
-
-				match_assert(THIS_FILE, 837, (edge->edge_type >= _edge_closed_one_sided) && (edge->edge_type <= _edge_closed_one_sided_to_two_sided));
-			}
-			else
-			{
-				match_assert(THIS_FILE, 858, !all_triangles_joined);
-				match_assert(THIS_FILE, 842, (edge->edge_type == _edge_open_one_sided) || (edge->edge_type == _edge_open_two_sided));
-			}
+			match_assert(THIS_FILE, 854, (local_edge->edge_type >= _edge_closed_one_sided) && (local_edge->edge_type <= _edge_closed_one_sided_to_two_sided));
+		}
+		else
+		{
+			match_assert(THIS_FILE, 858, !all_triangles_joined);
+			match_assert(THIS_FILE, 859, (local_edge->edge_type == _edge_open_one_sided) || (local_edge->edge_type == _edge_open_two_sided));
 		}
 	}
 
@@ -681,9 +715,9 @@ bool edge_tracker::create_from_edge(connected_geometry *connected_geom, collisio
 
 long edge_tracker::join_triangles(long triangle_type_flags0, long triangle_type_flags1, bool allow_same_triangle, long edge_type)
 {
-	long triangle0_index;
+	long result = 0;
 
-	for (triangle0_index = 0; triangle0_index < triangles.count; triangle0_index++)
+	for (long triangle0_index = 0; triangle0_index < triangles.count; triangle0_index++)
 	{
 		edge_tracker_triangle_entry const *triangle0 = triangles.get_element(triangle0_index);
 
@@ -712,7 +746,7 @@ long edge_tracker::join_triangles(long triangle_type_flags0, long triangle_type_
 		}
 	}
 
-	return 0;
+	return result;
 }
 
 void edge_tracker::create_triangle_entry(long connected_triangle_index, long triangle_type, bool collision_surface_reversed, bool connected_triangle_reversed)
@@ -737,13 +771,13 @@ void edge_tracker::join_triangle_entries(long entry0_index, long entry1_index, l
 	edge_tracker_triangle_entry *entry1 = triangles.get_element(entry1_index);
 	long edge_entry_index = edges.new_element_index();
 	edge_tracker_entry *edge = edges.get_element(edge_entry_index);
-	long collision_edge_index;
 
 	match_assert(THIS_FILE, 988, entry0->connected_triangle_reversed != entry1->connected_triangle_reversed);
 	match_assert(THIS_FILE, 989, entry0->edge_entry_index == NONE);
 	match_assert(THIS_FILE, 990, entry1->edge_entry_index == NONE);
 
-	collision_edge_index = collision_geom->used_edge_count++;
+	long collision_edge_index = collision_geom->new_edge(connected_edge_index);
+
 	edge->edge_type = edge_type;
 	edge->collision_edge_index = collision_edge_index;
 	edge->triangle_entry_indices[0] = entry0_index;
@@ -763,11 +797,11 @@ void edge_tracker::create_open_triangle_entry(long entry_index, long edge_type)
 	edge_tracker_triangle_entry *entry = triangles.get_element(entry_index);
 	long edge_entry_index = edges.new_element_index();
 	edge_tracker_entry *edge = edges.get_element(edge_entry_index);
-	long collision_edge_index;
 
 	match_assert(THIS_FILE, 1022, entry->edge_entry_index == NONE);
 
-	collision_edge_index = collision_geom->used_edge_count++;
+	long collision_edge_index = collision_geom->new_edge(connected_edge_index);
+
 	edge->edge_type = edge_type;
 	edge->collision_edge_index = collision_edge_index;
 	edge->triangle_entry_indices[0] = entry_index;
@@ -782,15 +816,13 @@ long edge_tracker::add_edge_for_surface(long surface_index, bool reversed, long 
 {
 	connected_triangle_designators const *triangle_designators = collision_geom->surface_to_connected_triangle_designators.get_element(surface_index);
 	edge_tracker_triangle_entry const *triangle_entry;
+	long index;
 	long connected_triangle_index;
 	long collision_edge_index;
 	bool collision_edge_side;
-	long edge_vertex0_index;
-	long edge_vertex1_index;
-	long index;
 
 	match_assert(THIS_FILE, 1056, triangle_designators->triangle_designators.count == 1);
-	connected_triangle_index = LARGE_BSP3D_DESIGNATOR_INDEX(triangle_designators->triangle_designators.element(0));
+	connected_triangle_index = LARGE_BSP3D_DESIGNATOR_INDEX(*triangle_designators->triangle_designators.get_element(0));
 
 	triangle_entry = NULL;
 	for (index = 0; index < triangles.count; index++)
@@ -805,18 +837,21 @@ long edge_tracker::add_edge_for_surface(long surface_index, bool reversed, long 
 	}
 	match_assert(THIS_FILE, 1072, triangle_entry != NULL);
 
+	long edge_vertex0_index;
+	long edge_vertex1_index;
+
 	collision_edge_index = triangle_entry->expected_collision_edge_index;
 	if (triangle_entry->connected_triangle_reversed)
 	{
+		collision_edge_side = true;
 		edge_vertex0_index = vertex1_index;
 		edge_vertex1_index = vertex0_index;
-		collision_edge_side = true;
 	}
 	else
 	{
+		collision_edge_side = false;
 		edge_vertex0_index = vertex0_index;
 		edge_vertex1_index = vertex1_index;
-		collision_edge_side = false;
 	}
 
 	collision_geom->add_surface_to_edge(collision_edge_index, collision_edge_side, surface_index, edge_vertex0_index, edge_vertex1_index);

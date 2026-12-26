@@ -236,6 +236,7 @@ bool lights_enable(bool enable)
 long light_new_attached(long definition_index, long object_index, short object_attachment_index, string_id object_function_reference, short object_change_color_reference)
 {
 	light_definition const *light_definition = light_definition_get(definition_index);
+	match_assert(THIS_FILE, 267, light_definition);
 	long light_index = NONE;
 	bool place_lightmap_lights = game_mode_get() == _game_mode_tool || game_mode_get() == _game_mode_editor;
 	bool light_is_lightmap_only = light_definition->radiosity.default_lightmap_setting == _light_default_lightmap_setting_static;
@@ -341,6 +342,7 @@ long light_new_unattached(long definition_index, long object_index, short node_i
 static long light_new_from_scenario(long definition_index, long scenario_light_index, bool create_lightmap_lights, s_scenario_light const *scenario_light_object)
 {
 	light_definition const *definition = light_definition_get(definition_index);
+	match_assert(THIS_FILE, 399, definition);
 	long light_index = NONE;
 	bool place_light = true;
 
@@ -438,13 +440,14 @@ static long light_new_from_scenario(long definition_index, long scenario_light_i
 static long light_place(long scenario_light_index, bool create_lightmap_lights)
 {
 	scenario *current_scenario = global_scenario_get();
-	s_scenario_light const *scenario_light_object = TAG_BLOCK_GET_ELEMENT(&current_scenario->lights, scenario_light_index, s_scenario_light const);
+	s_scenario_light const *scenario_light_object = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 643, current_scenario)->lights, scenario_light_index, s_scenario_light const);
+	match_assert(THIS_FILE, 645, scenario_light_object);
 	long light_index = NONE;
 	long palette_entry_index = scenario_light_object->header.palette_entry_index;
 
 	if (palette_entry_index != NONE && palette_entry_index >= 0 && palette_entry_index < current_scenario->lights_palette.count)
 	{
-		scenario_object_palette_entry const *palette_entry = TAG_BLOCK_GET_ELEMENT(&current_scenario->lights_palette, palette_entry_index, scenario_object_palette_entry const);
+		scenario_object_palette_entry const *palette_entry = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 652, current_scenario)->lights_palette, palette_entry_index, scenario_object_palette_entry const);
 
 		if (palette_entry->reference.index != NONE)
 		{
@@ -620,6 +623,7 @@ static void light_update_state(long light_index)
 {
 	light_datum *light = light_get(light_index);
 	light_definition const *light_definition = light_definition_get(light->definition_index);
+	match_assert(THIS_FILE, 814, light_definition);
 	long object_index = NONE;
 	object_datum const *object = NULL;
 
@@ -836,6 +840,7 @@ static void light_prepare_for_window(long light_index)
 {
 	light_datum *light = light_get(light_index);
 	light_definition const *light_definition = light_definition_get(light->definition_index);
+	match_assert(THIS_FILE, 1037, light_definition);
 
 	light->state.illumination_fade = light_get_fade_distance_value(&light->lod_sphere_center, light->lod_sphere_radius, light_definition->distance_fading.illumination_fade, 10.0f, k_light_illumination_fade_distances);
 	light->state.shadow_fade = light_get_fade_distance_value(&light->lod_sphere_center, light->lod_sphere_radius, light_definition->distance_fading.shadow_fade, 5.0f, k_light_shadow_fade_distances);
@@ -980,6 +985,7 @@ bool light_build_render_geometry(long light_index, light_geometry *geometry, boo
 {
 	light_datum const *light = light_get(light_index);
 	struct light_definition const *light_definition = light_definition_get(light->definition_index);
+	match_assert(THIS_FILE, 1321, light_definition);
 	bool render_light = false;
 	bool allowed = true;
 
@@ -1084,10 +1090,11 @@ void light_get_geometry(long light_index, light_geometry *geometry)
 	light_datum const *light = light_get(light_index);
 	light_definition const *definition = light_definition_get(light->definition_index);
 	s_scenario_light const *scenario_light = NULL;
+	match_assert(THIS_FILE, 1472, scenario_light);
 
 	if (light->scenario_light_index != NONE)
 	{
-		scenario_light = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->lights, light->scenario_light_index, s_scenario_light const);
+		scenario_light = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1470, global_scenario_get())->lights, light->scenario_light_index, s_scenario_light const);
 		if (!TEST_BIT(scenario_light->light.flags, _scenario_light_custom_geometry_bit))
 		{
 			scenario_light = NULL;
@@ -1123,7 +1130,7 @@ bool light_geometry_is_valid(char const *light_name, light_definition const *lig
 	{
 		bitmap_group const *group = (bitmap_group const *)tag_get(BITMAP_GROUP_TAG, light_definition->gel.map.index);
 
-		gel = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, 0, bitmap_data const);
+		gel = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1527, group)->bitmaps, 0, bitmap_data const);
 	}
 
 	if (light_type_is_spherical(geometry->geometry_type))
@@ -1199,7 +1206,8 @@ void light_build_intermediate_geometry(light_state const *state, light_definitio
 		if (definition->gel.map.index != NONE)
 		{
 			bitmap_group const *group = (bitmap_group const *)tag_get(BITMAP_GROUP_TAG, definition->gel.map.index);
-			bitmap_data const *gel = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, 0, bitmap_data const);
+			bitmap_data const *gel = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1615, group)->bitmaps, 0, bitmap_data const);
+			match_assert(THIS_FILE, 1617, gel);
 
 			match_assert(THIS_FILE, 1618, gel->width > 0);
 			intermediate_frustum->inverse_aspect *= (real)gel->height / (real)gel->width;
@@ -1593,9 +1601,9 @@ void light_reconnect_to_map(long light_index)
 				&light->state.offset_origin_distance);
 			if (!stepped_to_point_inside_world)
 			{
-				if (light->scenario_light_index == NONE || !BIT_VECTOR_TEST_FLAG(g_invalid_scenario_lights, light->scenario_light_index))
+				if (light->scenario_light_index == NONE || !BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 2242, g_invalid_scenario_lights), light->scenario_light_index))
 				{
-					BIT_VECTOR_SET_FLAG(g_invalid_scenario_lights, light->scenario_light_index, true);
+					BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 2244, g_invalid_scenario_lights), light->scenario_light_index, true);
 				}
 			}
 		}
@@ -2187,7 +2195,7 @@ long light_index_from_name_index(short name_index)
 
 			if (light->scenario_light_index != NONE)
 			{
-				s_scenario_light const *scenario_light_object = TAG_BLOCK_GET_ELEMENT(&current_scenario->lights, light->scenario_light_index, s_scenario_light const);
+				s_scenario_light const *scenario_light_object = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 3105, current_scenario)->lights, light->scenario_light_index, s_scenario_light const);
 
 				if (scenario_light_object->header.name_index == name_index)
 				{

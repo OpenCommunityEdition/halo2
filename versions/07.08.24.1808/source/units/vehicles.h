@@ -25,7 +25,9 @@ enum e_vehicle_flags
 	_vehicle_blurred_bit = 0,
 	_vehicle_e_brake_blurred_bit,
 	_vehicle_hovering_bit,
-	_vehicle_control_jump_bit,                       /* brakes */
+	_vehicle_control_jump_bit,
+	_vehicle_control_trick_bit,
+	_vehicle_control_brake_bit,
 	_vehicle_control_boost_bit,
 	_vehicle_control_e_brake_bit,
 	_vehicle_upending_bit,

@@ -8,7 +8,7 @@
 
 /* ---------- constants */
 
-#define CONNECTED_GEOMETRY_EDGE_BUILDER_H "..\\..\\source\\tool\\geometry\\connected_geometry\\process\\connected_geometry_edge_builder.h"
+#define CONNECTED_GEOMETRY_EDGE_BUILDER_H "e:\\h2v\\main\\source\\h2tool\\geometry\\connected_geometry\\process\\connected_geometry_edge_builder.h"
 
 /* ---------- types */
 
@@ -48,6 +48,7 @@ private:
 inline void connected_edge_builder::create_triangle(long triangle_index, long vertex0_index, long vertex1_index, long vertex2_index, long edge0_index, long edge1_index, long edge2_index)
 {
 	connected_triangle *triangle = geometry->triangles.get_element(triangle_index);
+	long i;
 
 	match_assert(CONNECTED_GEOMETRY_EDGE_BUILDER_H, 110, !geometry->is_triangle_discarded(triangle_index));
 
@@ -58,20 +59,20 @@ inline void connected_edge_builder::create_triangle(long triangle_index, long ve
 	triangle->edge_designators[1] = TRIANGLE_EDGE_DESIGNATOR(edge1_index, false);
 	triangle->edge_designators[2] = TRIANGLE_EDGE_DESIGNATOR(edge2_index, false);
 
-	for (long vertex_num = 0; vertex_num < k_vertices_per_triangle_count; vertex_num++)
+	for (i = 0; i < k_vertices_per_triangle_count; i++)
 	{
-		connected_vertex *vertex = geometry->vertices.get_element(triangle->vertex_indices[vertex_num]);
+		connected_vertex *vertex = geometry->vertices.get_element(triangle->vertex_indices[i]);
 
-		*vertex->associated_triangle_designators.get_new_element() = VERTEX_TRIANGLE_DESIGNATOR(triangle_index, vertex_num);
+		vertex->associated_triangle_designators.new_element() = VERTEX_TRIANGLE_DESIGNATOR(triangle_index, i);
 	}
 
-	for (long edge_num = 0; edge_num < k_edges_per_triangle_count; edge_num++)
+	for (i = 0; i < k_edges_per_triangle_count; i++)
 	{
-		long edge_index = TRIANGLE_EDGE_DESIGNATOR_INDEX(triangle->edge_designators[edge_num]);
-		bool edge_reversed = TRIANGLE_EDGE_DESIGNATOR_REVERSED(triangle->edge_designators[edge_num]);
+		long edge_index = TRIANGLE_EDGE_DESIGNATOR_INDEX(triangle->edge_designators[i]);
+		bool edge_reversed = TRIANGLE_EDGE_DESIGNATOR_REVERSED(triangle->edge_designators[i]);
 		connected_edge *edge = geometry->edges.get_element(edge_index);
 
-		*edge->adjacent_triangle_designators.get_new_element() = EDGE_TRIANGLE_DESIGNATOR(triangle_index, edge_num, edge_reversed);
+		edge->adjacent_triangle_designators.new_element() = EDGE_TRIANGLE_DESIGNATOR(triangle_index, i, edge_reversed);
 	}
 }
 
@@ -88,7 +89,7 @@ inline void connected_edge_builder::create_edge(long edge_index, long point0_ind
 	{
 		connected_point *point = geometry->points.get_element(edge->point_indices[edge_endpoint]);
 
-		*point->adjacent_edge_designators.get_new_element() = POINT_EDGE_DESIGNATOR(edge_index, edge_endpoint);
+		point->adjacent_edge_designators.new_element() = POINT_EDGE_DESIGNATOR(edge_index, edge_endpoint);
 	}
 
 	edge->section_index = geometry->compute_edge_section_index(edge_index);
@@ -97,23 +98,24 @@ inline void connected_edge_builder::create_edge(long edge_index, long point0_ind
 inline void connected_edge_builder::discard_triangle(long triangle_index, array_template<bool> *discarded_triangle_flags)
 {
 	connected_triangle *triangle = geometry->triangles.get_element(triangle_index);
+	long i;
 
 	match_assert(CONNECTED_GEOMETRY_EDGE_BUILDER_H, 177, discarded_triangle_flags);
 	match_assert(CONNECTED_GEOMETRY_EDGE_BUILDER_H, 178, discarded_triangle_flags->count<=triangle_index || !discarded_triangle_flags->element(triangle_index));
 
-	for (long vertex_num = 0; vertex_num < k_vertices_per_triangle_count; vertex_num++)
+	for (i = 0; i < k_vertices_per_triangle_count; i++)
 	{
-		long vertex_index = triangle->vertex_indices[vertex_num];
-		bool deleted = geometry->delete_vertex_triangle_designator(vertex_index, VERTEX_TRIANGLE_DESIGNATOR(triangle_index, vertex_num));
+		long vertex_index = triangle->vertex_indices[i];
+		bool deleted = geometry->delete_vertex_triangle_designator(vertex_index, VERTEX_TRIANGLE_DESIGNATOR(triangle_index, i));
 
 		match_assert(CONNECTED_GEOMETRY_EDGE_BUILDER_H, 188, deleted);
 	}
 
-	for (long edge_num = 0; edge_num < k_edges_per_triangle_count; edge_num++)
+	for (i = 0; i < k_edges_per_triangle_count; i++)
 	{
-		long edge_index = TRIANGLE_EDGE_DESIGNATOR_INDEX(triangle->edge_designators[edge_num]);
-		bool edge_reversed = TRIANGLE_EDGE_DESIGNATOR_REVERSED(triangle->edge_designators[edge_num]);
-		bool deleted = geometry->delete_edge_triangle_designator(edge_index, EDGE_TRIANGLE_DESIGNATOR(triangle_index, edge_num, edge_reversed));
+		long edge_index = TRIANGLE_EDGE_DESIGNATOR_INDEX(triangle->edge_designators[i]);
+		bool edge_reversed = TRIANGLE_EDGE_DESIGNATOR_REVERSED(triangle->edge_designators[i]);
+		bool deleted = geometry->delete_edge_triangle_designator(edge_index, EDGE_TRIANGLE_DESIGNATOR(triangle_index, i, edge_reversed));
 
 		match_assert(CONNECTED_GEOMETRY_EDGE_BUILDER_H, 200, deleted);
 	}

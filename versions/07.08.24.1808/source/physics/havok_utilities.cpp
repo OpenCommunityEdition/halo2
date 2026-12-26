@@ -79,7 +79,11 @@ static real k_havok_maximum_mass_scale_inverse = 1.0f / k_havok_maximum_mass_sca
 c_runtime_node_to_physics_model_rigid_body_index_mapping::c_runtime_node_to_physics_model_rigid_body_index_mapping(long object_index, bool include_all_permutations)
 {
 	object_datum *object = object_get(object_index);
+	match_assert(THIS_FILE, 79, object);
+
 	object_definition *object_definition = object_definition_get(object->definition_index);
+	match_assert(THIS_FILE, 81, object_definition);
+
 	long model_definition_index = object_definition->object.model.index;
 
 	m_node_count = 0;
@@ -89,9 +93,9 @@ c_runtime_node_to_physics_model_rigid_body_index_mapping::c_runtime_node_to_phys
 		s_model_definition *model = model_definition_get(model_definition_index);
 		if (model->physics_model.index != NONE)
 		{
-			s_physics_model_definition *physics_model = physics_model_definition_get(model->physics_model.index);
-			char *region_permutation_indices;
 			long region_count;
+			char *region_permutation_indices;
+			s_physics_model_definition *physics_model = physics_model_definition_get(model->physics_model.index);
 
 			object_get_region_information(object_index, &region_count, &region_permutation_indices, NULL, NULL);
 
@@ -110,7 +114,7 @@ c_runtime_node_to_physics_model_rigid_body_index_mapping::c_runtime_node_to_phys
 				s_physics_model_rigid_body *rigid_body = TAG_BLOCK_GET_ELEMENT(&physics_model->rigid_bodies, rigid_body_index, s_physics_model_rigid_body);
 				long node_index = rigid_body->node_index;
 
-				match_assert(THIS_FILE, 112, IN_RANGE(m_node_count, 0, static_cast<long>(NUMBEROF(m_node_to_rigid_body_mapping))));
+				match_assert(THIS_FILE, 114, _tmpl_IN_RANGE<long>(m_node_count, 0, static_cast<long>(NUMBEROF(m_node_to_rigid_body_mapping))));
 				match_assert(THIS_FILE, 115, node_index==NONE || IN_RANGE(node_index, 0, m_node_count-1));
 
 				s_node_to_rigid_body_mapping *mapping = node_index == NONE ? &m_object_space_node_to_rigid_body_mapping : &m_node_to_rigid_body_mapping[node_index];
@@ -127,7 +131,7 @@ c_runtime_node_to_physics_model_rigid_body_index_mapping::c_runtime_node_to_phys
 
 				if (add_rigid_body)
 				{
-					match_assert(THIS_FILE, 130, IN_RANGE(mapping->rigid_body_count, 0, static_cast<long>(NUMBEROF(mapping->rigid_body_indices))-1));
+					match_assert(THIS_FILE, 132, _tmpl_IN_RANGE<long>(mapping->rigid_body_count, 0, static_cast<long>(NUMBEROF(mapping->rigid_body_indices))-1));
 
 					mapping->rigid_body_indices[mapping->rigid_body_count] = static_cast<char>(rigid_body_index);
 					mapping->rigid_body_count++;
@@ -140,7 +144,11 @@ c_runtime_node_to_physics_model_rigid_body_index_mapping::c_runtime_node_to_phys
 c_runtime_node_to_havok_component_rigid_body_index_mapping::c_runtime_node_to_havok_component_rigid_body_index_mapping(long object_index)
 {
 	object_datum *object = object_get(object_index);
+	match_assert(THIS_FILE, 147, object);
+
 	object_definition *object_definition = object_definition_get(object->definition_index);
+	match_assert(THIS_FILE, 149, object_definition);
+
 	long model_definition_index = object_definition->object.model.index;
 
 	m_node_count = 0;
@@ -156,7 +164,7 @@ c_runtime_node_to_havok_component_rigid_body_index_mapping::c_runtime_node_to_ha
 
 			m_node_count = physics_model->nodes.count;
 
-			match_assert(THIS_FILE, 161, IN_RANGE(m_node_count, 0, static_cast<long>(NUMBEROF(m_node_to_rigid_body_mapping))));
+			match_assert(THIS_FILE, 165, _tmpl_IN_RANGE<long>(m_node_count, 0, static_cast<long>(NUMBEROF(m_node_to_rigid_body_mapping))));
 
 			csmemset(m_node_to_rigid_body_mapping, NONE, sizeof(m_node_to_rigid_body_mapping));
 
@@ -170,8 +178,8 @@ c_runtime_node_to_havok_component_rigid_body_index_mapping::c_runtime_node_to_ha
 						long node_index = TAG_BLOCK_GET_ELEMENT(&physics_model->rigid_bodies, physics_model_rigid_body_index, s_physics_model_rigid_body)->node_index;
 						if (node_index != NONE)
 						{
-							match_assert(THIS_FILE, 176, IN_RANGE(node_index, 0, static_cast<long>(NUMBEROF(m_node_to_rigid_body_mapping))-1));
-							match_assert(THIS_FILE, 177, IN_RANGE(node_index, 0, static_cast<long>(NUMBEROF(m_node_to_rigid_body_mapping))-1));
+							match_assert(THIS_FILE, 180, _tmpl_IN_RANGE<long>(node_index, 0, static_cast<long>(NUMBEROF(m_node_to_rigid_body_mapping))-1));
+							match_assert(THIS_FILE, 181, _tmpl_IN_RANGE<long>(node_index, 0, static_cast<long>(NUMBEROF(m_node_to_rigid_body_mapping))-1));
 
 							m_node_to_rigid_body_mapping[node_index] = static_cast<char>(rigid_body_index);
 						}
@@ -192,8 +200,10 @@ void calculate_model_region_and_permutation_from_physics_model_region_and_permut
 	match_assert(THIS_FILE, 207, model_perumtation_index!=NULL);
 
 	s_model_definition *model = model_definition_get(model_definition_index);
-	char *region_permutation_indices;
 	long region_count;
+	char *region_permutation_indices;
+
+	match_assert(THIS_FILE, 210, model);
 
 	object_get_region_information(object_index, &region_count, &region_permutation_indices, NULL, NULL);
 
@@ -222,18 +232,19 @@ void calculate_model_region_and_permutation_from_physics_model_region_and_permut
 
 bool calculate_conveyor_surface_velocity(long material_index, real_vector3d *surface_velocity)
 {
-	structure_collision_material const *material = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->collision_materials, material_index, structure_collision_material);
+	structure_collision_material const *material = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 252, global_structure_bsp_get())->collision_materials, material_index, structure_collision_material);
 	bool result = false;
 
 	match_assert(THIS_FILE, 255, surface_velocity!=NULL);
+	match_assert(THIS_FILE, 257, material);
 
 	if (material->conveyor_surface_index != NONE && global_structure_bsp_get()->conveyor_surfaces.count > material->conveyor_surface_index)
 	{
-		structure_conveyor_surface const *conveyor = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->conveyor_surfaces, material->conveyor_surface_index, structure_conveyor_surface);
-		real_vector3d u_vector;
-		real_vector3d v_vector;
+		structure_conveyor_surface const *conveyor = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 262, global_structure_bsp_get())->conveyor_surfaces, material->conveyor_surface_index, structure_conveyor_surface);
 		real u_animation;
 		real v_animation;
+		real_vector3d u_vector;
+		real_vector3d v_vector;
 
 		result = shader_get_bitmap_2D_animation_slope(material->shader.index, _shader_bitmap_property_diffuse_map, &u_animation, &v_animation);
 		if (!result)
@@ -437,7 +448,7 @@ void hkTransform_from_matrix4x3(hkTransform *transform, real_matrix4x3 const *ma
 
 void hkMatrix3_from_matrix3x3(hkMatrix3 *rotation, real_matrix3x3 const *matrix)
 {
-	match_assert(THIS_FILE, 541, rotation && matrix);
+	match_assert(THIS_FILE, 549, rotation && matrix);
 
 	hkVector4_from_real_vector3d(&rotation->getColumn(0), &matrix->forward);
 	hkVector4_from_real_vector3d(&rotation->getColumn(1), &matrix->left);
@@ -475,10 +486,10 @@ bool calculate_localized_physics_space_linear_velocity(long localized_physics_ha
 
 		if (IN_RANGE(rigid_body_index, 0, havok_component->get_rigid_body_count() - 1))
 		{
-			real_matrix4x3 translation_matrix;
+			real_vector3d point_linear_velocity;
 			real_matrix4x3 current_transform;
 			real_matrix4x3 matrix_b_inverse;
-			real_vector3d point_linear_velocity;
+			real_matrix4x3 translation_matrix;
 
 			havok_component->get_rigid_body_transform(rigid_body_index, &current_transform);
 			matrix4x3_inverse(&current_transform, &matrix_b_inverse);
@@ -751,8 +762,8 @@ bool havok_ray_cast_in_aabb_phantom(long havok_component_index, s_havok_ray_test
 bool havok_ray_cast_in_aabb_phantom(hkAabbPhantom *aabb_phantom, s_havok_ray_test *ray_test, long havok_component_to_ignore)
 {
 	hkAabb const &phantom_aabb = aabb_phantom->getAabb();
-	hkWorldRayCastInput input;
 	real_point3d end_point;
+	hkWorldRayCastInput input;
 
 	point_from_line3d(&ray_test->start_point, &ray_test->vector, 1.0f, &end_point);
 
@@ -906,7 +917,9 @@ void calculate_havok_shape_properties(hkShape const *shape, hkRigidBody const *r
 			if (object_type == _object_type_biped)
 			{
 				biped_datum *biped = biped_get(havok_component->get_object_index());
+				match_assert(THIS_FILE, 1100, biped);
 				biped_definition *biped_definition = (struct biped_definition *)tag_get(BIPED_DEFINITION_TAG, biped->definition_index);
+				match_assert(THIS_FILE, 1102, biped_definition);
 				bool is_dead = biped->object.damage_flags.test(_object_dead_bit);
 
 				*friction = rigid_body->getMaterial().getFriction();
@@ -916,7 +929,9 @@ void calculate_havok_shape_properties(hkShape const *shape, hkRigidBody const *r
 			else if (object_type == _object_type_creature)
 			{
 				creature_datum *creature = creature_get(havok_component->get_object_index());
+				match_assert(THIS_FILE, 1112, creature);
 				creature_definition *creature_definition = (struct creature_definition *)tag_get(CREATURE_DEFINITION_TAG, creature->definition_index);
+				match_assert(THIS_FILE, 1114, creature_definition);
 				bool is_dead = creature->object.damage_flags.test(_object_dead_bit);
 
 				*friction = rigid_body->getMaterial().getFriction();
@@ -1012,7 +1027,7 @@ static real calculate_bounding_sphere_recursive(hkShape const *shape, real curre
 
 			result_radius = sphere_shape->getRadius() + static_cast<real>(current_transform.getTranslation().length3());
 			*minimum_dimension = MIN(*minimum_dimension, sphere_shape->getRadius());
-			*mimimum_dimension_of_largest_shape = MAX(*mimimum_dimension_of_largest_shape, sphere_shape->getRadius() * 2.0f);
+			*mimimum_dimension_of_largest_shape = MAX(*mimimum_dimension_of_largest_shape, sphere_shape->getRadius() * 2.0);
 		}
 		break;
 		case HK_SHAPE_TRIANGLE:
@@ -1230,6 +1245,10 @@ bool calculate_closest_point_and_normal_on_havok_component(long havok_component_
 						distance = contact_point.getDistance();
 						real_point3d_from_hkVector4(closest_point, &contact_point.getPosition());
 						real_vector3d_from_hkVector4(closest_normal, &contact_point.getNormal());
+						if (distance < 0.0f)
+						{
+							/* the original has a test against 0 here without anything in it; which comparison it is does not show */
+						}
 						found = true;
 					}
 				}
@@ -1253,7 +1272,9 @@ long havok_object_compute_rigid_body_index_of_node(long object_index, long node_
 	if (node_index != NONE)
 	{
 		object_datum *object = object_get(object_index);
+		match_assert(THIS_FILE, 1508, object);
 		object_definition *object_definition = object_definition_get(object->definition_index);
+		match_assert(THIS_FILE, 1510, object_definition);
 		s_model_definition *model_definition = model_definition_get(object_definition->object.model.index);
 		s_physics_model_definition *physics_model_definition = physics_model_definition_get(model_definition->physics_model.index);
 		c_havok_component *havok_component = havok_component_get(object->object.havok_component_index);
@@ -1302,8 +1323,9 @@ long mopp_code_data_add_mopp_code(tag_data *data, hkMoppCode const *mopp_code)
 {
 	long offset = data->size;
 	long size = mopp_code->getSize();
+	long new_size = offset + align_address(size, 4);
 
-	if (tag_data_resize(data, offset + ((size + 15) & ~15)))
+	if (tag_data_resize(data, new_size))
 	{
 		csmemcpy(tag_data_get_pointer(data, offset, size), mopp_code, size);
 	}
@@ -1317,14 +1339,16 @@ long mopp_code_data_add_mopp_code(tag_data *data, hkMoppCode const *mopp_code)
 
 void mopp_code_data_byte_swap(void *block_element, void *address, long size)
 {
-	long offset;
+	long offset = 0;
 
-	for (offset = 0; offset < size; )
+	match_assert(THIS_FILE, 1577, sizeof(hkMoppCode)%sizeof(long)==0);
+
+	while (offset < size)
 	{
-		hkMoppCode *mopp_code = (hkMoppCode *)((char *)address + offset);
+		hkMoppCode *mopp_code = (hkMoppCode *)offset_pointer(address, offset);
 
 		byte_swap_memory(mopp_code, 12, _4byte);
-		offset += (mopp_code->getSize() + 15) & ~15;
+		offset += align_address(mopp_code->getSize(), 4);
 	}
 
 	match_assert(THIS_FILE, 1588, offset==size);

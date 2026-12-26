@@ -255,6 +255,7 @@ void collision_model_flag_deterministic_nodes(long collision_model_definition_in
 			for (long bsp_index = 0; bsp_index < permutation->bsp_physics.count; bsp_index++)
 			{
 				collision_model_bsp *bsp = TAG_BLOCK_GET_ELEMENT(&permutation->bsps, bsp_index, collision_model_bsp);
+				match_assert(THIS_FILE, 517, bsp);
 
 				if (bsp->node_index >= 0)
 				{
@@ -336,7 +337,7 @@ long collision_model_count_bad_surfaces(long collision_model_definition_index)
 
 	for (long region_index = 0; region_index < collision_model->regions.count; region_index++)
 	{
-		collision_model_region *region = TAG_BLOCK_GET_ELEMENT(&collision_model->regions, region_index, collision_model_region);
+		collision_model_region *region = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 442, collision_model)->regions, region_index, collision_model_region);
 
 		for (long permutation_index = 0; permutation_index < region->permutations.count; permutation_index++)
 		{
@@ -362,7 +363,7 @@ void collision_model_build_bsp_physics(long collision_model_definition_index, lo
 	{
 		for (long region_index = 0; region_index < collision_model->regions.count; region_index++)
 		{
-			collision_model_region *region = TAG_BLOCK_GET_ELEMENT(&collision_model->regions, region_index, collision_model_region);
+			collision_model_region *region = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 504, collision_model)->regions, region_index, collision_model_region);
 
 			for (long permutation_index = 0; permutation_index < region->permutations.count; permutation_index++)
 			{

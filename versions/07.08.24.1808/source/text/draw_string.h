@@ -26,6 +26,7 @@ enum e_text_justification
 	_text_justification_left = 0,
 	_text_justification_right,
 	_text_justification_center,
+	_text_justification_left_show_end, // name ours: as left, but a line that is too long shows its end
 	k_text_justifications_count
 };
 
@@ -83,6 +84,7 @@ struct s_font_drawing_globals
 	void *permutation_context;
 	short tab_stop_count;
 	short tab_stops[k_maximum_number_of_tab_stops];
+	bool truncate_text; // name ours: ends the text where the line is full
 	short initial_indent;
 	short paragraph_indent;
 };
@@ -101,7 +103,7 @@ void draw_string_set_shadow_color(real_argb_color const *shadow_color);
 void draw_string_set_permutation_proc(draw_character_permutation_proc permutation_proc, void *permutation_context);
 void draw_string_get_color(real_argb_color *color);
 bool draw_string_get_shadow_color(real_argb_color *color);
-void draw_string_set_format(e_text_style style, e_text_justification justification, unsigned long flags);
+void draw_string_set_format(e_text_style style, e_text_justification justification, unsigned long flags, bool truncate_text = false);
 bool precache_string_for_font(char const *string, e_font_id font);
 bool precache_wchar_string_for_font(wchar_t const *string, e_font_id font);
 bool precache_utf32_string_for_font(utf32 const *string, e_font_id font);
@@ -114,7 +116,7 @@ void draw_string_reset_state(void);
 void draw_string_set_tab_stops(short const *tab_stops, short count);
 void draw_string_set_color(real_argb_color const *color);
 void draw_string_set_font(e_font_id font);
-void draw_string_set_draw_mode(e_font_id font, e_text_style style, e_text_justification justification, unsigned long flags, real_argb_color const *color, real_argb_color const *shadow_color);
+void draw_string_set_draw_mode(e_font_id font, e_text_style style, e_text_justification justification, unsigned long flags, real_argb_color const *color, real_argb_color const *shadow_color, bool truncate_text = false);
 
 /* ---------- globals */
 

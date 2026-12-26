@@ -5,19 +5,17 @@
 #include "game/player_rumble.h"
 #include "game/players.h"
 #include "input/input_xbox.h"
-#include "interface/user_interface_controller.h"
 #include "main/main.h"
 #include "math/real_math.h"
 #include "memory/data.h"
 #include "objects/damage_effect_definitions.h"
 #include "saved_games/game_state.h"
-#include "simulation/simulation.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 
 /* ---------- constants */
 
-#define THIS_FILE "\\halo2\\source\\game\\player_rumble.cpp"
+#define THIS_FILE "..\\game\\player_vibration.cpp"
 
 enum
 {
@@ -67,13 +65,13 @@ static rumble_data rumble_calculate(player_rumble_datum *datum);
 
 /* ---------- globals */
 
-static rumble_global_data *rumble_globals;
+static rumble_global_data *vibration_globals;
 
 /* ---------- public code */
 
 void rumble_initialize(void)
 {
-	rumble_globals = (rumble_global_data *)game_state_malloc("rumble", NULL, sizeof(rumble_global_data));
+	vibration_globals = (rumble_global_data *)game_state_malloc("vibration", NULL, sizeof(rumble_global_data));
 }
 
 void rumble_dispose(void)
@@ -82,11 +80,11 @@ void rumble_dispose(void)
 
 void rumble_initialize_for_new_map(void)
 {
-	csmemset(rumble_globals, 0, sizeof(rumble_global_data));
+	csmemset(vibration_globals, 0, sizeof(rumble_global_data));
 
 	for (long user_index = 0; user_index < k_number_of_users; user_index++)
 	{
-		player_rumble_datum *datum = &rumble_globals->player_rumble_data[user_index];
+		player_rumble_datum *datum = &vibration_globals->player_rumble_data[user_index];
 
 		for (long impulse_index = 0; impulse_index < k_maximum_rumble_impulses; impulse_index++)
 		{
@@ -104,20 +102,20 @@ void rumble_dispose_from_old_map(void)
 
 void rumble_player_clear_scripted_effect(void)
 {
-	rumble_globals->scripted_rumble.scale = 0.0f;
-	rumble_globals->scripted_rumble.left_frequency = 0.0f;
-	rumble_globals->scripted_rumble.right_frequency = 0.0f;
+	vibration_globals->scripted_rumble.scale = 0.0f;
+	vibration_globals->scripted_rumble.left_frequency = 0.0f;
+	vibration_globals->scripted_rumble.right_frequency = 0.0f;
 }
 
 void rumble_player_set_scripted_values(real left, real right)
 {
-	rumble_globals->scripted_rumble.left_frequency = left;
-	rumble_globals->scripted_rumble.right_frequency = right;
+	vibration_globals->scripted_rumble.left_frequency = left;
+	vibration_globals->scripted_rumble.right_frequency = right;
 }
 
 void rumble_player_set_scripted_scale(real scale)
 {
-	rumble_globals->scripted_rumble.scale = scale;
+	vibration_globals->scripted_rumble.scale = scale;
 }
 
 void rumble_update(real dt)
@@ -126,7 +124,7 @@ void rumble_update(real dt)
 
 	csmemset(vibration_updated, 0, sizeof(vibration_updated));
 
-	if (main_time_halted() || simulation_starting_up())
+	if (main_time_halted())
 	{
 	}
 	else
@@ -146,10 +144,10 @@ void rumble_update(real dt)
 			{
 				player_datum *player = player_get(player_index);
 
-				if (player->controller_index != NONE && user_interface_controller_get_rumble_enabled(player->controller_index))
+				if (player->controller_index != NONE)
 				{
 					input_set_gamepad_rumbler_state((short)player->controller_index, vibration.left_frequency, vibration.right_frequency);
-					match_assert(THIS_FILE, 186, player->controller_index>=0 && player->controller_index<k_number_of_controllers);
+					match_assert(THIS_FILE, 198, player->controller_index>=0 && player->controller_index<k_number_of_controllers);
 					vibration_updated[player->controller_index] = true;
 				}
 			}
@@ -167,10 +165,10 @@ void rumble_update(real dt)
 
 inline player_rumble_datum *rumble_get(long user_index)
 {
-	match_assert(THIS_FILE, 68, rumble_globals);
-	match_assert(THIS_FILE, 69, user_index>=0 && user_index<k_number_of_users);
+	match_assert(THIS_FILE, 72, vibration_globals);
+	match_assert(THIS_FILE, 73, user_index>=0 && user_index<k_number_of_users);
 
-	return &rumble_globals->player_rumble_data[user_index];
+	return &vibration_globals->player_rumble_data[user_index];
 }
 
 void rumble_player_impulse(long user_index, long damage_response_index, long class_index, real scale)
@@ -213,11 +211,11 @@ void rumble_player_clear(long user_index)
 
 void rumble_clear_all_now(void)
 {
-	csmemset(rumble_globals, 0, sizeof(rumble_global_data));
+	csmemset(vibration_globals, 0, sizeof(rumble_global_data));
 
 	for (long user_index = 0; user_index < k_number_of_users; user_index++)
 	{
-		player_rumble_datum *datum = &rumble_globals->player_rumble_data[user_index];
+		player_rumble_datum *datum = &vibration_globals->player_rumble_data[user_index];
 
 		for (long impulse_index = 0; impulse_index < k_maximum_rumble_impulses; impulse_index++)
 		{
@@ -258,7 +256,7 @@ static rumble_data rumble_calculate(player_rumble_datum *datum)
 			s_damage_effect_definition *damage_effect_definition = damage_effect_definition_get(datum->impulse[impulse_index].damage_response_index);
 			real time_elapsed = datum->time_elapsed[impulse_index];
 
-			if (datum->impulse[impulse_index].class_index >= 0 && datum->impulse[impulse_index].class_index < damage_effect_definition->player_responses.count)
+			if (datum->impulse[impulse_index].class_index >= 0 && datum->impulse[impulse_index].class_index < match_pointer(THIS_FILE, 326, damage_effect_definition)->player_responses.count)
 			{
 				s_damage_effect_player_response_definition *rumble = TAG_BLOCK_GET_ELEMENT(&damage_effect_definition->player_responses, datum->impulse[impulse_index].class_index, s_damage_effect_player_response_definition);
 
@@ -275,10 +273,10 @@ static rumble_data rumble_calculate(player_rumble_datum *datum)
 		}
 	}
 
-	if (rumble_globals->scripted_rumble.scale != 0.0f)
+	if (vibration_globals->scripted_rumble.scale != 0.0f)
 	{
-		magnitudes[_rumble_frequency_low] += rumble_globals->scripted_rumble.left_frequency * rumble_globals->scripted_rumble.scale;
-		magnitudes[_rumble_frequency_high] += rumble_globals->scripted_rumble.right_frequency * rumble_globals->scripted_rumble.scale;
+		magnitudes[_rumble_frequency_low] += vibration_globals->scripted_rumble.left_frequency * vibration_globals->scripted_rumble.scale;
+		magnitudes[_rumble_frequency_high] += vibration_globals->scripted_rumble.right_frequency * vibration_globals->scripted_rumble.scale;
 	}
 
 	result.left_frequency = (word)real_to_long_round(PIN(magnitudes[_rumble_frequency_low] * UNSIGNED_SHORT_MAX, 0.0f, UNSIGNED_SHORT_MAX));

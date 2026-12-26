@@ -17,37 +17,6 @@ static char *vertex_shader_classification_format(long tag_index, tag_block *bloc
 
 /* ---------- definitions */
 
-TAG_ENUM(vertex_attributes_attribute_enum, 21)
-{
-	"position",
-	"node indices",
-	"node weights",
-	"tex coord",
-	"normal",
-	"binormal",
-	"tangent",
-	"aniso binormal",
-	"incident radiosity",
-	"secondary texcoord",
-	"secondary position",
-	"secondary node indices",
-	"secondary node weights",
-	"secondary isq select",
-	"color",
-	"tint factor",
-	"dsq plane",
-	"billboard offset",
-	"billboard axis",
-	"pca_cluster_id",
-	"pca_vertex_weights"
-};
-
-TAG_BLOCK_NAMED(vertex_attributes_block, "attribute", c_vertex_shader_classification::k_register_count, sizeof(word), NULL, NULL, NULL)
-{
-	{ _field_enum, "attribute^", &vertex_attributes_attribute_enum },
-	FIELD_TERMINATOR
-};
-
 static TAG_DATA_DEFINITION(compiled_shader_block, 0, 0, c_vertex_shader_classification::k_maximum_vertex_shader_size, NULL, NULL);
 
 static TAG_DATA_DEFINITION(code_block, 6, 0, UNSIGNED_SHORT_MAX, NULL, NULL);
@@ -55,7 +24,6 @@ static TAG_DATA_DEFINITION(code_block, 6, 0, UNSIGNED_SHORT_MAX, NULL, NULL);
 TAG_BLOCK_NAMED(vertex_shader_classification_block, "classification", c_vertex_shader_definition::k_vertex_shader_classification_count, sizeof(c_vertex_shader_classification), vertex_shader_classification_postprocess, vertex_shader_classification_format, NULL)
 {
 	FIELD_PAD(4),
-	{ _field_block, "vertex attributes", &vertex_attributes_block },
 	{ _field_data, "compiled shader", &compiled_shader_block },
 	{ _field_data, "code", &code_block },
 	FIELD_TERMINATOR
@@ -72,6 +40,7 @@ TAG_GROUP(vertex_shader, VERTEX_SHADER_DEFINITION_TAG, 1, sizeof(c_vertex_shader
 	{ _field_enum, "platform", &vertex_shader_platform_enum },
 	FIELD_PAD(2),
 	{ _field_block, "geometry classifications", &vertex_shader_classification_block },
+	{ _field_long_integer, "output swizzles" },
 	FIELD_TERMINATOR
 };
 
@@ -111,21 +80,6 @@ static char *vertex_shader_classification_format(long tag_index, tag_block *bloc
 	return csstrnzcpy(buffer, k_geometry_classification_names[index], buffer_size);
 }
 
-void c_vertex_shader_classification::delete_vertex_attributes(void)
-{
-	tag_block_resize(&m_vertex_attributes, 0);
-}
-
-void c_vertex_shader_classification::add_vertex_attribute(word vertex_attribute)
-{
-	long index= tag_block_add_element(&m_vertex_attributes);
-
-	match_assert(THIS_FILE, 155, index!=NONE);
-	match_assert(THIS_FILE, 156, vertex_attribute<NUMBER_OF_RASTERIZER_VERTEX_ATTRIBUTES);
-
-	*TAG_BLOCK_GET_ELEMENT(&m_vertex_attributes, index, word)= vertex_attribute;
-}
-
 void c_vertex_shader_classification::set_shader(void const *shader, unsigned long size_in_bytes, char const *code, long code_size)
 {
 	match_assert(THIS_FILE, 144, shader!=NULL);
@@ -146,8 +100,7 @@ void c_vertex_shader_classification::set_shader(void const *shader, unsigned lon
 
 void c_vertex_shader_classification::clear(void)
 {
-	unknown0 = 0;
-	tag_block_resize(&m_vertex_attributes, 0);
+	m_handle = NULL;
 	tag_data_resize(&m_compiled_shader, 0);
 	tag_data_resize(&m_code, 0);
 }

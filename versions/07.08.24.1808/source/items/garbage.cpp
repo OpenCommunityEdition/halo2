@@ -7,7 +7,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "\\halo2\\source\\items\\garbage.cpp"
+#define THIS_FILE "..\\items\\garbage.cpp"
 
 static real const k_garbage_minimum_lifetime = 10.0f;
 static real const k_garbage_maximum_lifetime = 20.0f;
@@ -25,7 +25,7 @@ bool garbage_new(long garbage_index, object_placement_data *data, bool *out_of_m
 		get_random_seed_address(),
 		"garbage-timer",
 		THIS_FILE,
-		33,
+		36,
 		k_garbage_minimum_lifetime,
 		k_garbage_maximum_lifetime);
 	/* nothing reads destroy_time, so the lifetime has no effect */

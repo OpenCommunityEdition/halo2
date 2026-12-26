@@ -11,7 +11,7 @@
 
 /* ---------- macros */
 
-#define SOUND_DSOUND_H "..\\..\\source\\sound\\sound_dsound.h"
+#define SOUND_DSOUND_H "e:\\h2v\\main\\source\\sound\\sound_dsound.h"
 
 /* ---------- inline code */
 

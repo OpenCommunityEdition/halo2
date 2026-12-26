@@ -31,7 +31,6 @@ enum
 	INPUT_DEVICE_ENUMERATION_TIME_MILLISECONDS = 2000
 };
 
-static real const k_degrees_to_radians = _pi / 180.0f;
 
 /* ---------- types */
 

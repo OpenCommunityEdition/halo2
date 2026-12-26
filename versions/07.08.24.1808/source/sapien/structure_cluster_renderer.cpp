@@ -14,7 +14,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE ".\\structure_cluster_renderer.cpp"
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\structure_cluster_renderer.cpp"
 
 enum
 {

@@ -319,6 +319,7 @@ void render_lod_new_compute_alpha_and_shadow_alpha(
 	else
 	{
 		object_definition const *object_definition = object_definition_get(object->definition_index);
+		match_assert(THIS_FILE, 424, object_definition);
 
 		if (object_definition->object.model.index != NONE)
 		{
@@ -493,7 +494,7 @@ static short render_object_get_object_render_info(
 
 					if (TEST_BIT(model_definition->flags, _model_active_camo_always_on_bit))
 					{
-						match_assert(THIS_FILE, 622, global_rasterizer_data);
+						match_assert(THIS_FILE, 620, global_rasterizer_data);
 						SET_BIT(info->effect_flags, _render_object_effect_active_camouflage_bit, true);
 						SET_BIT(info->effect_flags, _render_object_effect_sort_as_transparent_bit, true);
 						info->effect_shader_indices[_render_object_effect_shader_active_camouflage] = global_rasterizer_data->default_shader.index;
@@ -506,7 +507,7 @@ static short render_object_get_object_render_info(
 
 						if (unit->unit.active_camouflage > 0.0f)
 						{
-							match_assert(THIS_FILE, 635, global_rasterizer_data);
+							match_assert(THIS_FILE, 633, global_rasterizer_data);
 							SET_BIT(info->effect_flags, _render_object_effect_active_camouflage_bit, true);
 							info->effect_shader_indices[_render_object_effect_shader_active_camouflage] = global_rasterizer_data->default_shader.index;
 							info->effect_amounts[_render_object_effect_shader_active_camouflage] = unit->unit.active_camouflage;
@@ -614,6 +615,7 @@ static void render_lod_new_get_region_zsort_offsets(
 
 	object_datum const *object = object_get(object_index);
 	object_definition const *object_definition = object_definition_get(object->definition_index);
+	match_assert(THIS_FILE, 749, object_definition);
 	s_model_definition const *model_definition = model_definition_get(object_definition->object.model.index);
 
 	if (object->object.model_variant_index != NONE && render_model_count == 1)
@@ -621,10 +623,12 @@ static void render_lod_new_get_region_zsort_offsets(
 		for (long region_index = 0; region_index < model_definition->runtime_regions.count; region_index++)
 		{
 			s_model_variant const *variant = TAG_BLOCK_GET_ELEMENT(&model_definition->variants, object->object.model_variant_index, s_model_variant);
+			match_assert(THIS_FILE, 760, variant);
 
 			if (variant->runtime_variant_region_indices[region_index] != NONE)
 			{
 				s_model_variant_region const *variant_region = TAG_BLOCK_GET_ELEMENT(&variant->regions, variant->runtime_variant_region_indices[region_index], s_model_variant_region);
+				match_assert(THIS_FILE, 765, variant_region);
 
 				info->region_zsort_offset_enums[0][region_index] = variant_region->sort_offset;
 			}
@@ -667,6 +671,7 @@ static bool render_lod_new_find_geometry(
 {
 	bool in_cache = false;
 	render_model_definition const *render_model = render_model_definition_get(render_model_index);
+	match_assert(THIS_FILE, 807, render_model);
 
 	match_assert(THIS_FILE, 809, desired_level_of_detail && section_indices && region_count && using_old_permutation);
 	match_assert(THIS_FILE, 810, *desired_level_of_detail>=0 && *desired_level_of_detail<NUMBER_OF_GEOMETRY_DETAIL_LEVELS);
@@ -723,6 +728,7 @@ static bool render_lod_new_geometry_in_cache(
 	bool *using_old_permutation)
 {
 	render_model_definition const *render_model = render_model_definition_get(render_model_index);
+	match_assert(THIS_FILE, 885, render_model);
 	long region_index;
 	word loaded_region_flags = 0;
 	bool all_regions_in_cache = true;

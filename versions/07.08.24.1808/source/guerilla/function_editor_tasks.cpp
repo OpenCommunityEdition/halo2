@@ -74,16 +74,24 @@ private:
 
 /* ---------- code */
 
+/* does nothing; the name is a guess */
+inline bool find_right_button_function_point(c_function_definition* function, const real_point2d& point, s_function_point* out_function_point)
+{
+	return false;
+}
+
 c_function_editor_task* c_default_function_task::on_left_button_down(c_function_editor_task_controller* controller, const real_point2d& point)
 {
 	s_function_point function_point;
 
 	if (controller->find_function_point(point, &function_point, false))
 	{
-		return new c_move_function_point_task(controller, function_point, point);
+		return match_debug_new(101) c_move_function_point_task(controller, function_point, point);
 	}
-
-	controller->unselect_point();
+	else
+	{
+		controller->unselect_point();
+	}
 
 	return this;
 }
@@ -94,24 +102,36 @@ c_function_editor_task* c_default_function_task::on_left_button_double_click(c_f
 
 	if (controller->find_function_point(point, &function_point, true))
 	{
-		return new c_move_function_point_task(controller, function_point, point);
+		return match_debug_new(119) c_move_function_point_task(controller, function_point, point);
 	}
-
-	controller->unselect_point();
+	else
+	{
+		controller->unselect_point();
+	}
 
 	return this;
 }
 
 c_function_editor_task* c_default_function_task::on_right_button_down(c_function_editor_task_controller* controller, const real_point2d& point)
 {
-	controller->get_function();
+	s_function_point function_point;
+
+	if (find_right_button_function_point(controller->get_function(), point, &function_point))
+	{
+		return match_debug_new(137) c_move_function_point_task(controller, function_point, point);
+	}
 
 	return this;
 }
 
 c_function_editor_task* c_default_function_task::on_right_button_double_click(c_function_editor_task_controller* controller, const real_point2d& point)
 {
-	controller->get_function();
+	s_function_point function_point;
+
+	if (find_right_button_function_point(controller->get_function(), point, &function_point))
+	{
+		return match_debug_new(151) c_move_function_point_task(controller, function_point, point);
+	}
 
 	return this;
 }

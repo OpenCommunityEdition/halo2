@@ -26,8 +26,8 @@ public:
 
 	DECLARE_WND_SUPERCLASS(NULL, CEdit::GetWndClassName())
 
-	BEGIN_MSG_MAP(COutputView)
-	END_MSG_MAP()
+	/* the message map lies in the .cpp file */
+	virtual BOOL ProcessWindowMessage(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT &lResult, DWORD dwMsgMapID = 0);
 };
 
 #endif // __OUTPUT_VIEW_H__

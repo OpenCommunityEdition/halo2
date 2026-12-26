@@ -75,8 +75,6 @@
 #include "saved_games/game_variant.h"
 #include "saved_games/player_profile.h"
 #include "scenario/scenario.h"
-#include "simulation/game_interface/simulation_game_action.h"
-#include "simulation/game_interface/simulation_game_engine_player.h"
 #include "simulation/simulation.h"
 #include "simulation/simulation_update.h"
 #include "structures/structure_bsp_definitions.h"
@@ -286,8 +284,7 @@ void players_initialize_for_new_map(void)
 	}
 	else
 	{
-		match_assert(THIS_FILE, 291, !simulation_reset_in_progress());
-
+	
 		csmemset(players_globals, 0, sizeof(players_global_data));
 		player_user_mapping_reset();
 		players_globals->bsp_switch_trigger_volume_index = NONE;
@@ -308,8 +305,7 @@ void players_dispose_from_old_map(void)
 	}
 	else
 	{
-		match_assert(THIS_FILE, 324, !simulation_reset_in_progress());
-
+	
 		data_make_invalid(player_data);
 		ai_players_reset();
 		players_globals->players_in_game_count = 0;
@@ -360,22 +356,23 @@ void player_positions_initialize_for_new_structure_bsp(void)
 	if (players_globals->bsp_switch_trigger_volume_index != NONE)
 	{
 		scenario *scenario = global_scenario_get();
-		scenario_bsp_switch_trigger_volume *trigger = TAG_BLOCK_GET_ELEMENT(&scenario->bsp_switch_trigger_volumes, players_globals->bsp_switch_trigger_volume_index, scenario_bsp_switch_trigger_volume);
+		scenario_bsp_switch_trigger_volume *trigger = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 430, scenario)->bsp_switch_trigger_volumes, players_globals->bsp_switch_trigger_volume_index, scenario_bsp_switch_trigger_volume);
+		match_assert(THIS_FILE, 433, trigger);
 		player_datum const *switching_player = player_get(players_globals->bsp_switch_player_index);
 
 		if (trigger->cutscene_flag_indices[1] != NONE)
 		{
-			real_point3d const *destination = &TAG_BLOCK_GET_ELEMENT(&scenario->cutscene_flags, trigger->cutscene_flag_indices[1], scenario_cutscene_flag)->position;
+			real_point3d const *destination = &TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 441, scenario)->cutscene_flags, trigger->cutscene_flag_indices[1], scenario_cutscene_flag)->position;
 			real_point3d const *source;
 			real_vector3d offset;
 
 			if (trigger->cutscene_flag_indices[0] != NONE)
 			{
-				source = &TAG_BLOCK_GET_ELEMENT(&scenario->cutscene_flags, trigger->cutscene_flag_indices[0], scenario_cutscene_flag)->position;
+				source = &TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 446, scenario)->cutscene_flags, trigger->cutscene_flag_indices[0], scenario_cutscene_flag)->position;
 			}
 			else
 			{
-				scenario_trigger_volume *trigger_volume = TAG_BLOCK_GET_ELEMENT(&scenario->trigger_volumes, trigger->trigger_volume_index, scenario_trigger_volume);
+				scenario_trigger_volume *trigger_volume = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 450, scenario)->trigger_volumes, trigger->trigger_volume_index, scenario_trigger_volume);
 
 				match_assert(THIS_FILE, 424, trigger_volume->object_name_index==NONE);
 				source = &trigger_volume->position;
@@ -419,7 +416,8 @@ void player_positions_initialize_for_new_structure_bsp(void)
 
 			if (trigger->cutscene_flag_indices[2] != NONE)
 			{
-				scenario_cutscene_flag *cutscene_flag = TAG_BLOCK_GET_ELEMENT(&scenario->cutscene_flags, trigger->cutscene_flag_indices[2], scenario_cutscene_flag);
+				scenario_cutscene_flag *cutscene_flag = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 500, scenario)->cutscene_flags, trigger->cutscene_flag_indices[2], scenario_cutscene_flag);
+				match_assert(THIS_FILE, 520, cutscene_flag);
 				real offset = 0.0f;
 				real_point3d test_point = cutscene_flag->position;
 
@@ -437,7 +435,7 @@ void player_positions_initialize_for_new_structure_bsp(void)
 
 			if (trigger->cutscene_flag_indices[3] != NONE)
 			{
-				scenario_cutscene_flag *cutscene_flag = TAG_BLOCK_GET_ELEMENT(&scenario->cutscene_flags, trigger->cutscene_flag_indices[3], scenario_cutscene_flag);
+				scenario_cutscene_flag *cutscene_flag = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 519, scenario)->cutscene_flags, trigger->cutscene_flag_indices[3], scenario_cutscene_flag);
 				real offset = 0.0f;
 				real_point3d test_point = cutscene_flag->position;
 
@@ -570,7 +568,6 @@ long player_new(long player_array_index, game_player_options const *options)
 		if (!options->player_left_game)
 		{
 			players_globals->players_in_game_count += 1;
-			simulation_player_joined_game(player_index);
 			ai_player_state_create(player_index);
 			game_engine_player_added(player_index);
 		}
@@ -643,7 +640,7 @@ static void player_validate_configuration(long player_index, s_player_configurat
 
 		for (long starting_location_index = 0; starting_location_index < scenario->players.count; starting_location_index++)
 		{
-			scenario_player *starting_location = TAG_BLOCK_GET_ELEMENT(&scenario->players, starting_location_index, scenario_player);
+			scenario_player *starting_location = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 735, scenario)->players, starting_location_index, scenario_player);
 
 			if (starting_location->campaign_player_type != NONE)
 			{
@@ -654,6 +651,23 @@ static void player_validate_configuration(long player_index, s_player_configurat
 
 		configuration_data->team_index = _campaign_team_player;
 		configuration_data->appearance.player_character_type = (e_player_character_type)player_character_type;
+	}
+	else if (game_is_multiplayer())
+	{
+		e_player_character_type player_character_type;
+
+		switch (configuration_data->appearance.player_character_type)
+		{
+		case _player_character_type_dervish:
+		case _player_character_type_elite:
+			player_character_type = _player_character_type_elite;
+			break;
+		default:
+			player_character_type = _player_character_type_spartan;
+			break;
+		}
+
+		configuration_data->appearance.player_character_type = player_character_type;
 	}
 
 	if (override_player_character_type >= 0 && override_player_character_type < k_player_character_type_count)
@@ -675,22 +689,6 @@ static void player_validate_configuration(long player_index, s_player_configurat
 	{
 		configuration_data->overall_skill = PIN(configuration_data->overall_skill, 0, k_maximum_player_skill_level);
 	}
-
-	if (configuration_data->hopper == NONE || configuration_data->hopper < 0 || configuration_data->hopper >= k_network_game_hopper_count)
-	{
-		configuration_data->hopper = NONE;
-		configuration_data->hopper_experience = NONE;
-		configuration_data->hopper_skill_level = NONE;
-		configuration_data->hopper_adjusted_skill_level = NONE;
-	}
-	else
-	{
-		configuration_data->hopper_experience = PIN(configuration_data->hopper_experience, 0, k_maximum_player_experience);
-		configuration_data->hopper_adjusted_skill_level = PIN(configuration_data->hopper_adjusted_skill_level, 0, k_maximum_player_skill_level);
-		configuration_data->hopper_skill_level = PIN(configuration_data->hopper_skill_level, 0, k_maximum_player_skill_level);
-	}
-
-	configuration_data->handicap_level = PIN(configuration_data->handicap_level, 0, k_maximum_player_handicap);
 
 	if (!IN_RANGE(configuration_data->bungienet_user_role, 0, k_bungienet_user_count - 1))
 	{
@@ -724,7 +722,6 @@ void player_rejoined_game(long player_index, game_player_options const *options)
 	player_reset(player_index, false, options);
 
 	players_globals->players_in_game_count += 1;
-	simulation_player_joined_game(player_index);
 	game_engine_player_rejoined(player_index);
 	players_verify();
 }
@@ -1245,7 +1242,6 @@ void player_set_unit_index(long player_index, long unit_index)
 
 			old_unit->unit.player_index = NONE;
 			old_unit->unit.last_player_index = player_index;
-			simulation_action_object_update(player->unit_index, FLAG(_simulation_unit_update_control_bit));
 			unit_set_actively_controlled(player->unit_index, false);
 			player->unit_index = NONE;
 		}
@@ -1268,7 +1264,6 @@ void player_set_unit_index(long player_index, long unit_index)
 
 			new_unit->unit.player_index = player_index;
 			new_unit->unit.last_player_index = NONE;
-			simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_control_bit));
 			unit_set_actively_controlled(unit_index, true);
 			player->unit_index = unit_index;
 			player->dead_unit_index = NONE;
@@ -1527,7 +1522,7 @@ void players_update_before_game(struct simulation_update const *update)
 
 		if (multiplayer_player_indices_count > 1)
 		{
-			player_to_spawn_num = _random(get_random_seed_address(), "spawn-order-permutation", THIS_FILE, 2103) % multiplayer_player_indices_count;
+			player_to_spawn_num = _random(get_random_seed_address(), "match_pointer(THIS_FILE, 2182, spawn-order-permutation)", THIS_FILE, 2103) % multiplayer_player_indices_count;
 		}
 
 		if (game_engine_should_spawn_player(multiplayer_player_indices_to_spawn[player_to_spawn_num]))
@@ -1642,7 +1637,6 @@ void players_update_before_game(struct simulation_update const *update)
 						game_grief_record_ejection(player_index);
 						if (game_is_predicted())
 						{
-							simulation_request_player_boot(griefer_player_index, player_index);
 						}
 						else
 						{
@@ -1833,7 +1827,6 @@ static void players_update_activation(void)
 					{
 						game_engine_player_activated(iterator.get_index());
 					}
-					simulation_action_game_engine_player_update(iterator.get_absolute_index(), FLAG(_simulation_game_engine_player_update_active_in_game_bit));
 				}
 			}
 		}
@@ -1934,7 +1927,6 @@ void players_update_after_game(struct simulation_update const *update)
 			player->telefrag_timer--;
 			if (player->telefrag_timer == 0)
 			{
-				simulation_action_game_engine_player_update(DATUM_INDEX_TO_ABSOLUTE_INDEX(player_iterator.get_index()), FLAG(_simulation_game_engine_player_update_blocking_teleporter_bit));
 				player_telefrag_effect_stop(player_iterator.get_index());
 			}
 		}
@@ -1955,7 +1947,6 @@ void players_update_after_game(struct simulation_update const *update)
 			if (player->vehicle_ban_timer == 0)
 			{
 				SET_BIT(player->flags, _player_vehicle_entrance_ban_bit, false);
-				simulation_action_game_engine_player_update(DATUM_INDEX_TO_ABSOLUTE_INDEX(player_iterator.get_index()), FLAG(_simulation_game_engine_player_update_vehicle_entrance_ban_bit));
 			}
 		}
 
@@ -1985,7 +1976,7 @@ void players_update_after_game(struct simulation_update const *update)
 
 				for (trigger_volume_index = 0; trigger_volume_index < scenario->bsp_switch_trigger_volumes.count; trigger_volume_index++)
 				{
-					scenario_bsp_switch_trigger_volume *trigger_volume = TAG_BLOCK_GET_ELEMENT(&scenario->bsp_switch_trigger_volumes, trigger_volume_index, scenario_bsp_switch_trigger_volume);
+					scenario_bsp_switch_trigger_volume *trigger_volume = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 2547, scenario)->bsp_switch_trigger_volumes, trigger_volume_index, scenario_bsp_switch_trigger_volume);
 
 					if (trigger_volume->source_bsp_index == global_structure_bsp_index
 						&& scenario_trigger_volume_test_object(trigger_volume->trigger_volume_index, player->unit_index))
@@ -2416,7 +2407,7 @@ static bool player_teleport_internal(long player_index, long source_unit_index, 
 
 		for (trigger_volume_index = 0; trigger_volume_index < scenario->bsp_switch_trigger_volumes.count; trigger_volume_index++)
 		{
-			scenario_bsp_switch_trigger_volume *switch_trigger = TAG_BLOCK_GET_ELEMENT(&scenario->bsp_switch_trigger_volumes, trigger_volume_index, scenario_bsp_switch_trigger_volume);
+			scenario_bsp_switch_trigger_volume *switch_trigger = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 3107, scenario)->bsp_switch_trigger_volumes, trigger_volume_index, scenario_bsp_switch_trigger_volume);
 
 			if (switch_trigger->source_bsp_index == global_structure_bsp_index && scenario_trigger_volume_test_object(switch_trigger->trigger_volume_index, player->unit_index))
 			{
@@ -2684,7 +2675,7 @@ long find_best_starting_location_index(long player_index, long unit_definition_i
 
 	for (starting_location_index = 0; starting_location_index < scenario->players.count; starting_location_index++)
 	{
-		scenario_player *starting_location = TAG_BLOCK_GET_ELEMENT(&scenario->players, starting_location_index, scenario_player);
+		scenario_player *starting_location = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 3432, scenario)->players, starting_location_index, scenario_player);
 		real rating = game_engine_rate_starting_location(player_index, starting_location, use_seed, &destructively_modified_random_seed, &proxy_collection);
 
 		if (rating > best_starting_location_rating && game_engine_validate_starting_location(player_index, unit_definition_index, starting_location))
@@ -2724,7 +2715,7 @@ static void player_predict_spawn(long player_index)
 			if (best_starting_location_index != NONE)
 			{
 				scenario *scenario = global_scenario_get();
-				scenario_player *starting_location = TAG_BLOCK_GET_ELEMENT(&scenario->players, best_starting_location_index, scenario_player);
+				scenario_player *starting_location = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 3508, scenario)->players, best_starting_location_index, scenario_player);
 				location location;
 
 				scenario_location_from_point(&location, &starting_location->position);
@@ -2905,7 +2896,7 @@ bool player_spawn(long player_index)
 			if (players_globals->pseudo_killed_unit_index == NONE || !unit_try_and_get(players_globals->pseudo_killed_unit_index))
 			{
 				scenario *scenario = global_scenario_get();
-				scenario_player *starting_location = TAG_BLOCK_GET_ELEMENT(&scenario->players, best_starting_location_index, scenario_player);
+				scenario_player *starting_location = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 3715, scenario)->players, best_starting_location_index, scenario_player);
 				real local_facing;
 
 				object_placement_data_new(&placement_data, unit_definition_index, NONE, NULL);
@@ -2948,7 +2939,7 @@ bool player_spawn(long player_index)
 			else
 			{
 				scenario *scenario = global_scenario_get();
-				scenario_player *starting_location = TAG_BLOCK_GET_ELEMENT(&scenario->players, best_starting_location_index, scenario_player);
+				scenario_player *starting_location = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 3769, scenario)->players, best_starting_location_index, scenario_player);
 				real_point3d position;
 				real facing;
 				real_vector3d forward;
@@ -2966,8 +2957,6 @@ bool player_spawn(long player_index)
 			if (unit_index != NONE)
 			{
 				player_set_unit_index(player_index, unit_index);
-				simulation_action_object_create(unit_index);
-				simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_control_bit));
 
 				if (game_is_multiplayer())
 				{
@@ -3120,7 +3109,6 @@ static void player_submit_actions(long player_index, long unit_index, player_act
 		&& (unit_get_current_primary_weapon(unit_index) != NONE || unit_get_current_secondary_weapon(unit_index) != NONE))
 	{
 		SET_BIT(action->control_flags, _unit_control_reload_bit, true);
-		simulation_action_unit_reload(unit_index);
 		SET_BIT(action->action_flags, _player_action_primary_initiate_bit, false);
 	}
 
@@ -3128,7 +3116,7 @@ static void player_submit_actions(long player_index, long unit_index, player_act
 	{
 		unit_datum *parent_unit = unit_get(unit->object.parent_object_index);
 		unit_definition *parent_unit_definition = unit_definition_get(parent_unit->definition_index);
-		unit_seat *parent_seat = TAG_BLOCK_GET_ELEMENT(&parent_unit_definition->unit.seats, unit->unit.parent_seat_index, unit_seat);
+		unit_seat *parent_seat = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 4037, parent_unit_definition)->unit.seats, unit->unit.parent_seat_index, unit_seat);
 
 		if (parent_seat->flags.test(_unit_seat_boarding_bit) && !unit_is_in_entering_state(unit_index))
 		{
@@ -3168,7 +3156,6 @@ static void player_submit_actions(long player_index, long unit_index, player_act
 
 				if (game_is_predicted())
 				{
-					simulation_request_unit_exit_vehicle(unit_index);
 					used_action = true;
 				}
 				else
@@ -3322,6 +3309,7 @@ static void player_submit_actions(long player_index, long unit_index, player_act
 	if (unit->object.parent_object_index == NONE && !game_is_multiplayer())
 	{
 		s_game_globals_player_control *player_control = TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->player_control, 0, s_game_globals_player_control);
+		match_assert(THIS_FILE, 4315, player_control);
 		bool sprinting = false;
 		bool soft_sprint_ding = false;
 		bool hard_sprint_ding = false;
@@ -3616,9 +3604,9 @@ void players_compute_combined_pvs(unsigned long *combined_pvs, bool local_only, 
 
 				for (cluster_index = 0; cluster_index < structure_bsp->clusters.count; cluster_index++)
 				{
-					if (!BIT_VECTOR_TEST_FLAG(combined_pvs, cluster_index) && BIT_VECTOR_TEST_FLAG(player_pvs, cluster_index))
+					if (!BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 4673, combined_pvs), cluster_index) && BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 4674, player_pvs), cluster_index))
 					{
-						if (BIT_VECTOR_TEST_FLAG(player_active_pvs, cluster_index))
+						if (BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 4676, player_active_pvs), cluster_index))
 						{
 							activation_reason[cluster_index] = _cluster_activation_reason_player_pvs;
 						}
@@ -3829,7 +3817,6 @@ static void player_examine_nearby_item(long player_index, long item_index)
 						{
 							if (game_is_predicted())
 							{
-								simulation_request_pickup_powerup(player_index, item_index);
 							}
 							else
 							{
@@ -3859,7 +3846,6 @@ static void player_examine_nearby_item(long player_index, long item_index)
 				{
 					if (game_is_predicted())
 					{
-						simulation_request_pickup_weapon(player->unit_index, item_index, _unit_add_weapon_as_primary_weapon);
 					}
 					else
 					{
@@ -4241,7 +4227,6 @@ static bool player_try_to_swap_weapons(long player_index, bool primary_weapon, s
 				{
 					if (game_is_predicted())
 					{
-						simulation_request_pickup_weapon(player->unit_index, weapon_index, (short)add_weapon_mode);
 						handled = true;
 					}
 					else
@@ -4288,7 +4273,6 @@ static bool player_try_to_put_away_weapon(long player_index, bool primary_weapon
 			{
 				if (game_is_predicted())
 				{
-					simulation_request_put_away_weapon(player->unit_index, (short)weapon_set_index);
 					handled = true;
 				}
 				else if (unit_put_away_weapon(player->unit_index, (short)weapon_set_index, false))
@@ -4316,7 +4300,6 @@ static bool player_try_to_drop_weapon(long player_index, bool primary_weapon)
 		{
 			if (game_is_predicted())
 			{
-				simulation_request_drop_weapon(player->unit_index, (short)weapon_set_index);
 				handled = true;
 			}
 			else
@@ -4343,7 +4326,6 @@ static bool player_handle_interaction_press(long player_index, s_player_interact
 		{
 			if (game_is_predicted())
 			{
-				simulation_request_flip_vehicle(player->unit_index, interaction->object_index);
 			}
 			else
 			{
@@ -4376,7 +4358,6 @@ static bool player_handle_interaction_held(long player_index, s_player_interacti
 		{
 			if (game_is_predicted())
 			{
-				simulation_request_touch_device(player->unit_index, interaction->object_index);
 				player_training_device_touched(interaction->object_index, player_index);
 			}
 			else
@@ -4396,6 +4377,7 @@ static bool player_handle_interaction_held(long player_index, s_player_interacti
 		{
 			unit_datum const *interaction_unit = unit_get(interaction->object_index);
 			unit_definition const *interaction_unit_definition = unit_definition_get(interaction_unit->definition_index);
+			match_assert(THIS_FILE, 5790, interaction_unit_definition);
 			short seat_index = interaction->seat_index;
 
 			if (seat_index >= 0 && seat_index < interaction_unit_definition->unit.seats.count)
@@ -4407,7 +4389,6 @@ static bool player_handle_interaction_held(long player_index, s_player_interacti
 				{
 					if (game_is_predicted())
 					{
-						simulation_request_unit_enter_vehicle(player->unit_index, interaction->object_index, seat_index);
 					}
 					else
 					{
@@ -4469,6 +4450,7 @@ static void player_handle_powerup_equipment(long player_index, long equipment_in
 	equipment_datum const *equipment = equipment_get(equipment_index);
 	object_header_datum const *object_header = object_header_get(equipment_index);
 	equipment_definition const *equipment_definition = equipment_definition_get(equipment->definition_index);
+	match_assert(THIS_FILE, 5899, equipment_definition);
 	short powerup_duration = (short)game_seconds_to_ticks_round(equipment_definition->equipment.powerup_duration);
 	bool object_being_deleted = false;
 
@@ -4533,7 +4515,6 @@ static void player_handle_powerup_equipment(long player_index, long equipment_in
 
 			data_mine_insert_equipment_event(_event_sp_game_equipment_pickup, player_index, definition_index);
 			hud_picked_up_powerup(player->user_index, definition_index);
-			simulation_action_pickup_powerup(player->unit_index, definition_index);
 
 			if (player->user_index != NONE)
 			{
@@ -4641,7 +4622,6 @@ void player_notify_vehicle_ejection_finished(long player_index)
 
 		SET_FLAG(player->flags, _player_vehicle_entrance_ban_bit, true);
 		player->vehicle_ban_timer = (short)game_seconds_to_ticks_round(k_ejection_vehicle_ban_time);
-		simulation_action_game_engine_player_update((short)DATUM_INDEX_TO_ABSOLUTE_INDEX(player_index), FLAG(_simulation_game_engine_player_update_vehicle_entrance_ban_bit));
 	}
 }
 
@@ -4786,7 +4766,7 @@ void players_store_persistent_campaign_data_on_game_won(game_options *options)
 
 	if (global_scenario_get()->players.count > 0)
 	{
-		scenario_player const *starting_location = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->players, 0, scenario_player);
+		scenario_player const *starting_location = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 6375, global_scenario_get())->players, 0, scenario_player);
 
 		if (starting_location->campaign_player_type == _player_character_type_dervish)
 		{
@@ -4905,11 +4885,12 @@ static void players_store_persistent_weapon(long weapon_index, s_persistent_camp
 {
 	weapon_datum const *weapon = weapon_get(weapon_index);
 	weapon_definition const *weapon_def = weapon_definition_get(weapon->definition_index);
+	match_assert(THIS_FILE, 6310, weapon_def);
 	long damage_reporting_type = _damage_reporting_type_unknown;
 
 	if (weapon_def->weapon.barrels.count > 0)
 	{
-		weapon_barrel_definition const *barrel_def = TAG_BLOCK_GET_ELEMENT(&weapon_def->weapon.barrels, 0, weapon_barrel_definition);
+		weapon_barrel_definition const *barrel_def = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 6319, weapon_def)->weapon.barrels, 0, weapon_barrel_definition);
 
 		if (barrel_def->projectile.index != NONE)
 		{
@@ -4950,7 +4931,7 @@ s_persistent_campaign_player const *players_get_persistent_campaign_player_from_
 
 	if (global_scenario_get()->players.count > 0)
 	{
-		scenario_player const *starting_location = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->players, 0, scenario_player);
+		scenario_player const *starting_location = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 6510, global_scenario_get())->players, 0, scenario_player);
 
 		if (starting_location->campaign_player_type == _player_character_type_dervish)
 		{
@@ -5058,7 +5039,7 @@ static long players_build_weapon_from_persistent_campaign_data(s_persistent_camp
 
 			if (weapon_def->weapon.barrels.count > 0)
 			{
-				weapon_barrel_definition const *barrel_def = TAG_BLOCK_GET_ELEMENT(&weapon_def->weapon.barrels, 0, weapon_barrel_definition);
+				weapon_barrel_definition const *barrel_def = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 6556, weapon_def)->weapon.barrels, 0, weapon_barrel_definition);
 
 				if (barrel_def->projectile.index != NONE)
 				{
@@ -5276,7 +5257,6 @@ static void player_leave_game_internal(long player_index)
 	}
 #endif
 
-	simulation_player_left_game(player_index);
 
 	player->machine_index = NONE;
 	csmemset(&player->machine_identifier, 0, sizeof(player->machine_identifier));
@@ -5819,10 +5799,6 @@ void player_configuration_initialize(s_player_configuration *player_data)
 	player_data->team_index = 0;
 	player_data->displayed_skill = NONE;
 	player_data->overall_skill = NONE;
-	player_data->hopper = NONE;
-	player_data->hopper_experience = NONE;
-	player_data->hopper_adjusted_skill_level = NONE;
-	player_data->hopper_skill_level = NONE;
 	player_data->handicap_level = 0;
 }
 

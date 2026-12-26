@@ -73,7 +73,7 @@ public:
 
 private:
 	bool m_message_of_the_day_loaded;
-	c_static_wchar_string<256> m_message_of_the_day;
+	c_static_wchar_string<512> m_message_of_the_day;
 	c_xbox_live_main_menu_list m_list;
 };
 

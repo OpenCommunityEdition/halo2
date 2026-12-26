@@ -68,7 +68,7 @@ bool runtime_data_compress(void const *uncompressed_buffer, unsigned long uncomp
 	if (maximum_compressed_size >= sizeof(compressed_header))
 	{
 		long allocation_size = k_data_compression_scratch_size;
-		void *allocation_buffer = texture_cache_malloc(allocation_size, _texture_cache_allocation_most_reliable, THIS_FILE, 101, NULL, NULL, NULL);
+		void *allocation_buffer = texture_cache_malloc(allocation_size, _texture_cache_allocation_most_reliable, THIS_FILE, 98, NULL, NULL, NULL);
 
 		if (allocation_buffer)
 		{
@@ -96,7 +96,7 @@ bool runtime_data_compress(void const *uncompressed_buffer, unsigned long uncomp
 				fixed_memory_pool_free(zlib_pool);
 			}
 
-			texture_cache_free(allocation_buffer, THIS_FILE, 130);
+			texture_cache_free(allocation_buffer, THIS_FILE, 99);
 		}
 	}
 
@@ -107,7 +107,7 @@ bool runtime_data_decompress(void const *compressed_buffer, unsigned long compre
 {
 	bool success = false;
 	long allocation_size = k_data_decompression_scratch_size;
-	void *allocation_buffer = texture_cache_malloc(allocation_size, _texture_cache_allocation_most_reliable, THIS_FILE, 148, NULL, NULL, NULL);
+	void *allocation_buffer = texture_cache_malloc(allocation_size, _texture_cache_allocation_most_reliable, THIS_FILE, 143, NULL, NULL, NULL);
 
 	if (allocation_buffer)
 	{
@@ -130,7 +130,7 @@ bool runtime_data_decompress(void const *compressed_buffer, unsigned long compre
 			fixed_memory_pool_free(zlib_pool);
 		}
 
-		texture_cache_free(allocation_buffer, THIS_FILE, 168);
+		texture_cache_free(allocation_buffer, THIS_FILE, 144);
 	}
 
 	return success;

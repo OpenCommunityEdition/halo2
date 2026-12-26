@@ -7,6 +7,7 @@
 #include "editor/editor_stubs.h"
 #include "game/game_time.h"
 #include "physics/havok.h"
+#include "physics/havok_debug.h"
 #include "physics/havok_memory.h"
 #include "physics/havok_memory_pool.h"
 #include "physics/havok_runtime_pool.h"
@@ -161,7 +162,7 @@ void havok_memory_dispose()
 	{
 		dispose_2nd_overflow_pool(g_havok_memory_globals.second_overflow_pool_memory);
 		g_havok_memory_globals.second_overflow_pool_memory = NULL;
-		texture_cache_free(g_havok_memory_globals.second_overflow_pool_buffer, THIS_FILE, 140);
+		texture_cache_free(g_havok_memory_globals.second_overflow_pool_buffer, THIS_FILE, 142);
 		g_havok_memory_globals.second_overflow_pool_buffer = NULL;
 	}
 
@@ -209,8 +210,8 @@ void havok_memory_update_initialize()
 	match_assert(THIS_FILE, 198, g_havok_memory_globals.overflow_pool_memory==NULL);
 	match_assert(THIS_FILE, 199, g_havok_memory_globals.memory_allocator_buffer!=NULL);
 
-	long const k_16_byte_alignment_mask = 15;
 	long overflow_memory_size;
+	long const k_16_byte_alignment_mask = 15;
 	char *overflow_memory_buffer = (char *)visibility_collection_borrow_region_memory(&overflow_memory_size);
 	match_vassert(THIS_FILE, 204, overflow_memory_size >= k_minimum_overflow_memory_size, "hey Ben! why are you short changing me?");
 
@@ -232,7 +233,7 @@ void havok_memory_update_initialize()
 
 void havok_memory_garbage_collect()
 {
-	if (!game_in_editor() && !havok_garbage_collection_locked())
+	if (!game_in_editor() && !havok_debug_force_malloc() && !havok_garbage_collection_locked())
 	{
 		long const k_maximum_garbage_collection_iterations = 8;
 		e_havok_memory_condition_type current_memory_condition = havok_get_memory_condition_type(false);
@@ -251,7 +252,7 @@ void havok_memory_garbage_collect()
 
 			if (current_memory_condition >= _havok_memory_condition_type_red)
 			{
-				error(_error_silent, "Havok memory usage has peaked unexpectedly.  We must clean the fuck up.  Fixing up...");
+				error(_error_silent, "Havok memory usage has peaked unexpectedly.  We must clean up...");
 				havok_display_stats(true);
 			}
 
@@ -342,7 +343,7 @@ void havok_memory_update_dispose()
 	{
 		dispose_2nd_overflow_pool(g_havok_memory_globals.second_overflow_pool_memory);
 		g_havok_memory_globals.second_overflow_pool_memory = NULL;
-		texture_cache_free(g_havok_memory_globals.second_overflow_pool_buffer, THIS_FILE, 345);
+		texture_cache_free(g_havok_memory_globals.second_overflow_pool_buffer, THIS_FILE, 348);
 		g_havok_memory_globals.second_overflow_pool_buffer = NULL;
 	}
 }
@@ -359,7 +360,7 @@ static hkMemory *havok_get_2nd_overflow_pool()
 
 		while (buffer_count >= k_minimum_2nd_overflow_pool_buffer_size)
 		{
-			g_havok_memory_globals.second_overflow_pool_buffer = (char *)texture_cache_malloc(buffer_count, _texture_cache_allocation_most_reliable, THIS_FILE, 375, NULL, NULL, NULL);
+			g_havok_memory_globals.second_overflow_pool_buffer = (char *)texture_cache_malloc(buffer_count, _texture_cache_allocation_most_reliable, THIS_FILE, 378, NULL, NULL, NULL);
 			if (g_havok_memory_globals.second_overflow_pool_buffer)
 			{
 				break;
@@ -368,7 +369,7 @@ static hkMemory *havok_get_2nd_overflow_pool()
 			buffer_count >>= 1;
 		}
 
-		match_assert(THIS_FILE, 385, g_havok_memory_globals.second_overflow_pool_buffer!=NULL);
+		match_malloc_assert(THIS_FILE, 388, g_havok_memory_globals.second_overflow_pool_buffer!=NULL);
 
 		char *aligned_pool_buffer = (char *)align_pointer(g_havok_memory_globals.second_overflow_pool_buffer, k_alignement_bits);
 		long buffer_alignment_offset = aligned_pool_buffer - g_havok_memory_globals.second_overflow_pool_buffer;
@@ -423,11 +424,10 @@ void *havok_aligned_malloc(int size, int alignment)
 
 	return NULL;
 #else
-	long const k_alignment_bits = 4;
-
-	match_assert(THIS_FILE, 437, g_havok_memory_globals.active_memory_allocator_type==_memory_allocator_type_system || game_in_editor());
+	match_assert(THIS_FILE, 440, g_havok_memory_globals.active_memory_allocator_type==_memory_allocator_type_system || game_in_editor() || havok_debug_force_malloc());
 	match_assert(THIS_FILE, 441, g_havok_memory_globals.initialized);
 
+	long const k_alignment_bits = 4;
 	void *memory = system_malloc_aligned(size, k_alignment_bits);
 
 	if (!memory)
@@ -435,12 +435,12 @@ void *havok_aligned_malloc(int size, int alignment)
 		char error_buffer[256];
 
 		csnzprintf(error_buffer, sizeof(error_buffer), "Your system has run out of memory with a request for of %d bytes from havok", size);
-		debug_dump_out_of_memory(THIS_FILE, 453);
+		debug_dump_out_of_memory(THIS_FILE, 456);
 		match_vassert(THIS_FILE, 458, false, error_buffer);
 		create_and_upload_bug_files(error_buffer);
 	}
 
-	debug_track_nonheap_alloc(memory, size, _debug_memory_type_normal, THIS_FILE, 461, "havok_aligned_malloc", "", "");
+	debug_track_nonheap_alloc(memory, size, _debug_memory_type_normal, THIS_FILE, 464, "havok_aligned_malloc", "", "");
 
 	return memory;
 #endif
@@ -452,10 +452,10 @@ void havok_aligned_free(void *pointer)
 	match_unreachable(THIS_FILE, 471);
 #else
 	match_assert(THIS_FILE, 478, g_havok_memory_globals.initialized);
-	match_assert(THIS_FILE, 476, g_havok_memory_globals.active_memory_allocator_type==_memory_allocator_type_system || game_in_editor());
+	match_assert(THIS_FILE, 479, g_havok_memory_globals.active_memory_allocator_type==_memory_allocator_type_system || game_in_editor() || havok_debug_force_malloc());
 
 	system_free_aligned(pointer);
-	debug_track_nonheap_free(pointer, THIS_FILE, 480);
+	debug_track_nonheap_free(pointer, THIS_FILE, 483);
 #endif
 }
 
@@ -493,6 +493,10 @@ void havok_memory_temporary_initialize_system_allocator()
 #else
 	match_assert(THIS_FILE, 527, !havok_memory_allocator_is_initialized());
 
+	if (!g_havok_memory_globals.memory_allocator_buffer)
+	{
+		havok_memory_initialize_global_allocations();
+	}
 	havok_memory_initialize();
 	g_havok_memory_globals.active_memory_allocator_type = _memory_allocator_type_system;
 	hkBaseSystem::init();
@@ -561,9 +565,9 @@ void *c_havok_memory::allocate(int nbytes, HK_MEMORY_CLASS cl)
 		if (!memory)
 		{
 #ifndef _XBOX
-			if (game_in_editor())
+			if (game_in_editor() || havok_debug_force_malloc())
 			{
-				match_assert(THIS_FILE, 640, g_havok_memory_globals.malloc_memory!=NULL);
+				match_malloc_assert(THIS_FILE, 650, g_havok_memory_globals.malloc_memory!=NULL);
 
 				memory = g_havok_memory_globals.malloc_memory->allocate(nbytes, cl);
 			}
@@ -622,9 +626,9 @@ void c_havok_memory::deallocate(void *ptr)
 				g_havok_memory_globals.startup_pool_memory->deallocate(ptr);
 			}
 #ifndef _XBOX
-			else if (game_in_editor())
+			else if (game_in_editor() || havok_debug_force_malloc())
 			{
-				match_assert(THIS_FILE, 704, g_havok_memory_globals.malloc_memory!=NULL);
+				match_malloc_assert(THIS_FILE, 714, g_havok_memory_globals.malloc_memory!=NULL);
 
 				g_havok_memory_globals.malloc_memory->deallocate(ptr);
 			}
@@ -671,9 +675,9 @@ void *c_havok_memory::alignedAllocate(int alignment, int nbytes, HK_MEMORY_CLASS
 		if (!memory)
 		{
 #ifndef _XBOX
-			if (game_in_editor())
+			if (game_in_editor() || havok_debug_force_malloc())
 			{
-				match_assert(THIS_FILE, 758, g_havok_memory_globals.malloc_memory!=NULL);
+				match_malloc_assert(THIS_FILE, 768, g_havok_memory_globals.malloc_memory!=NULL);
 
 				memory = g_havok_memory_globals.malloc_memory->alignedAllocate(alignment, nbytes, cl);
 			}
@@ -732,9 +736,9 @@ void c_havok_memory::alignedDeallocate(void *ptr)
 				g_havok_memory_globals.startup_pool_memory->alignedDeallocate(ptr);
 			}
 #ifndef _XBOX
-			else if (game_in_editor())
+			else if (game_in_editor() || havok_debug_force_malloc())
 			{
-				match_assert(THIS_FILE, 822, g_havok_memory_globals.malloc_memory!=NULL);
+				match_malloc_assert(THIS_FILE, 832, g_havok_memory_globals.malloc_memory!=NULL);
 
 				g_havok_memory_globals.malloc_memory->alignedDeallocate(ptr);
 			}
@@ -781,9 +785,9 @@ void *c_havok_memory::allocateChunk(int nbytes, HK_MEMORY_CLASS cl)
 		if (!memory)
 		{
 #ifndef _XBOX
-			if (game_in_editor())
+			if (game_in_editor() || havok_debug_force_malloc())
 			{
-				match_assert(THIS_FILE, 876, g_havok_memory_globals.malloc_memory!=NULL);
+				match_malloc_assert(THIS_FILE, 886, g_havok_memory_globals.malloc_memory!=NULL);
 
 				memory = g_havok_memory_globals.malloc_memory->allocateChunk(nbytes, cl);
 			}
@@ -848,9 +852,9 @@ void c_havok_memory::deallocateChunk(void *ptr, int nbytes, HK_MEMORY_CLASS cl)
 				g_havok_memory_globals.startup_pool_memory->deallocateChunk(ptr, nbytes, cl);
 			}
 #ifndef _XBOX
-			else if (game_in_editor())
+			else if (game_in_editor() || havok_debug_force_malloc())
 			{
-				match_assert(THIS_FILE, 947, g_havok_memory_globals.malloc_memory!=NULL);
+				match_malloc_assert(THIS_FILE, 957, g_havok_memory_globals.malloc_memory!=NULL);
 
 				g_havok_memory_globals.malloc_memory->deallocateChunk(ptr, nbytes, cl);
 			}

@@ -49,6 +49,11 @@ public:
 	virtual hkShapeKey getNextKey(hkShapeKey old_key) const;
 	virtual hkShape const *getChildShape(hkShapeKey key, AllocBuffer &buffer) const;
 
+	long get_key_index() const
+	{
+		return m_key_index;
+	}
+
 	void build_collision_surface_shapes();
 
 	hkArray<c_collision_surface_shape> m_collision_surface_shapes;
@@ -126,9 +131,7 @@ int c_breakable_surface_shape::getNumChildShapes() const
 
 hkShapeKey c_breakable_surface_shape::getNextKey(hkShapeKey old_key) const
 {
-	hkShapeKey key = old_key + 1;
-
-	return key < (hkShapeKey)m_collision_surface_shapes.getSize() ? key : HK_INVALID_SHAPE_KEY;
+	return old_key + 1 < (hkShapeKey)m_collision_surface_shapes.getSize() ? old_key + 1 : HK_INVALID_SHAPE_KEY;
 }
 
 hkShape const *c_breakable_surface_shape::getChildShape(hkShapeKey key, AllocBuffer &buffer) const
@@ -144,18 +147,21 @@ void c_breakable_surface_shape::getAabb(hkTransform const &local_to_world, hkRea
 void c_breakable_surface_shape::build_collision_surface_shapes()
 {
 	structure_bsp *structure = (structure_bsp *)tag_get(STRUCTURE_BSP_TAG, m_structure_bsp_index);
-	s_strucure_physics_breakable_surface_key_value *key = TAG_BLOCK_GET_ELEMENT(&structure->structure_physics.breakable_surface_key_table, m_key_index, s_strucure_physics_breakable_surface_key_value);
+	s_structure_physics *structure_physics = &structure->structure_physics;
+	s_strucure_physics_breakable_surface_key_value *key = TAG_BLOCK_GET_ELEMENT(&structure_physics->breakable_surface_key_table, m_key_index, s_strucure_physics_breakable_surface_key_value);
 	collision_bsp const *bsp;
 
 	if (key->instanced_geometry_index != NONE)
 	{
 		structure_instanced_geometry_instance const *instance = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_instances, key->instanced_geometry_index, structure_instanced_geometry_instance);
 
-		bsp = &TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition)->bsp;
+		structure_instanced_geometry_definition const *definition = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition);
+
+		bsp = &definition->bsp;
 	}
 	else
 	{
-		bsp = TAG_BLOCK_GET_ELEMENT(&structure->collision_bsp, 0, collision_bsp);
+		bsp = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 94, structure)->collision_bsp, 0, collision_bsp);
 	}
 
 	m_collision_surface_shapes.setSize(m_surface_indexes.getSize());
@@ -190,19 +196,19 @@ void c_breakable_surface_shape::build_collision_surface_shapes()
 	m_center.set((b.x0 + b.x1) * 0.5f, (b.y0 + b.y1) * 0.5f, (b.z0 + b.z1) * 0.5f, 0.0f);
 	m_half_extent.set((b.x1 - b.x0) * 0.5f, (b.y1 - b.y0) * 0.5f, (b.z1 - b.z0) * 0.5f, 0.0f);
 
-	{
 	hkTransform local_to_world;
 	hkAabb aabb;
 
 	local_to_world.setIdentity();
 	getAabb(local_to_world, 0.1f, aabb);
 	real_rectangle3d_from_hkAabb(&key->bounding_rectangle, &aabb);
-	}
 }
 
 hkShapeKey c_structure_breakable_surfaces_shape::getNextKey(hkShapeKey old_key) const
 {
-	return old_key < (hkShapeKey)(getNumChildShapes() - 1) ? old_key + 1 : HK_INVALID_SHAPE_KEY;
+	hkShapeKey next_key = old_key < (hkShapeKey)(getNumChildShapes() - 1) ? old_key + 1 : HK_INVALID_SHAPE_KEY;
+
+	return next_key;
 }
 
 int c_structure_breakable_surfaces_shape::getNumChildShapes() const
@@ -212,11 +218,13 @@ int c_structure_breakable_surfaces_shape::getNumChildShapes() const
 
 hkShapeKey c_structure_breakable_surfaces_shape::getFirstKey() const
 {
-	return m_breakable_surface_shapes.getSize() > 0 ? m_breakable_surface_shapes[0].m_key_index : HK_INVALID_SHAPE_KEY;
+	return m_breakable_surface_shapes.getSize() > 0 ? m_breakable_surface_shapes[0].get_key_index() : HK_INVALID_SHAPE_KEY;
 }
 
 hkShape const *c_structure_breakable_surfaces_shape::getChildShape(hkShapeKey key, AllocBuffer &buffer) const
 {
+	hkShape const *shape = NULL; // unused in the original as well
+
 	return &m_breakable_surface_shapes[key];
 }
 
@@ -245,21 +253,16 @@ bool build_breakable_surface_mopps(long structure_bsp_index)
 	{
 		havok_memory_update_dispose();
 	}
-	if (allocator_was_initialized)
-	{
-		havok_set_active_memory_allocator(_memory_allocator_type_system);
-	}
-	else
-	{
-		havok_memory_temporary_initialize_system_allocator();
-	}
+	allocator_was_initialized ? havok_set_active_memory_allocator(_memory_allocator_type_system) : havok_memory_temporary_initialize_system_allocator();
 
 	structure_bsp *structure = (structure_bsp *)tag_get(STRUCTURE_BSP_TAG, structure_bsp_index);
-	collision_bsp *bsp = TAG_BLOCK_GET_ELEMENT(&structure->collision_bsp, 0, collision_bsp);
+	s_structure_physics *structure_physics = &structure->structure_physics;
+	collision_bsp *bsp = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 255, structure)->collision_bsp, 0, collision_bsp);
 	c_structure_breakable_surfaces_shape *structure_breakable_surfaces_shape = new c_structure_breakable_surfaces_shape();
 	hkArray<c_breakable_surface_shape> &breakable_surface_shapes = structure_breakable_surfaces_shape->m_breakable_surface_shapes;
-	s_structure_physics *structure_physics = &structure->structure_physics;
+	bool success = true; // unused in the original as well
 
+	match_assert(THIS_FILE, 260, &breakable_surface_shapes==&structure_breakable_surfaces_shape->m_breakable_surface_shapes);
 	tag_block_resize(&structure_physics->breakable_surface_key_table, 0);
 
 	for (long surface_index = 0; surface_index < bsp->surfaces.count; surface_index++)
@@ -303,10 +306,11 @@ bool build_breakable_surface_mopps(long structure_bsp_index)
 	{
 		structure_instanced_geometry_instance *instance = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_instances, instance_index, structure_instanced_geometry_instance);
 		structure_instanced_geometry_definition *definition = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition);
+		collision_bsp *definition_bsp = &definition->bsp;
 
-		for (long surface_index = 0; surface_index < definition->bsp.surfaces.count; surface_index++)
+		for (long surface_index = 0; surface_index < definition_bsp->surfaces.count; surface_index++)
 		{
-			collision_surface *surface = TAG_BLOCK_GET_ELEMENT(&definition->bsp.surfaces, surface_index, collision_surface);
+			collision_surface *surface = TAG_BLOCK_GET_ELEMENT(&definition_bsp->surfaces, surface_index, collision_surface);
 
 			if (TEST_BIT(surface->flags, _collision_surface_breakable_bit))
 			{
@@ -372,14 +376,7 @@ bool build_breakable_surface_mopps(long structure_bsp_index)
 	match_assert(THIS_FILE, 382, structure_breakable_surfaces_shape->getReferenceCount()==1);
 	structure_breakable_surfaces_shape->removeReference();
 
-	if (allocator_was_initialized)
-	{
-		havok_set_active_memory_allocator(active_allocator);
-	}
-	else
-	{
-		havok_memory_temporary_dispose_system_allocator();
-	}
+	allocator_was_initialized ? havok_set_active_memory_allocator(active_allocator) : havok_memory_temporary_dispose_system_allocator();
 	if (update_memory_was_initialized)
 	{
 		havok_memory_update_initialize();

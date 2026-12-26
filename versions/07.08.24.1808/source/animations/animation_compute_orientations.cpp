@@ -213,9 +213,9 @@ static void compute_node_orientations_template()
 	match_assert(THIS_FILE, 237, g_settings.decompressors.component[_orientation_component_scale]);
 
 	real_orientation *output = NULL;
-	long total_nodes_to_process = g_settings.total_source_nodes;
-	byte const *bit_vector;
 	long source_node_index;
+	byte const *bit_vector;
+	long total_nodes_to_process = g_settings.total_source_nodes;
 
 	g_workspace.rotation_node_index = 0;
 	g_workspace.translation_node_index = 0;
@@ -734,9 +734,9 @@ static void internal_compute_node_orientations(c_model_animation_graph const *gr
 				g_settings.remap_setting = k_remap_nodes;
 			}
 
-			match_assert(THIS_FILE, 832, g_settings.node_remap_data->node_remap_flags.address);
+			match_assert(THIS_FILE, 835, g_settings.node_remap_data->node_remap_flags.offset_from_base_address!=NONE);
 			match_assert(THIS_FILE, 836, g_settings.node_remap_data->node_remap_flags.count >= BIT_VECTOR_SIZE_IN_LONGS(g_settings.animation->node_count));
-			match_assert(THIS_FILE, 834, g_settings.node_remap_data->node_remap.address);
+			match_assert(THIS_FILE, 837, g_settings.node_remap_data->node_remap.offset_from_base_address!=NONE);
 			match_assert(THIS_FILE, 838, g_settings.node_remap_data->node_remap.count >= g_settings.animation->node_count);
 
 			g_settings.total_source_nodes = g_settings.animation->node_count;
@@ -806,9 +806,7 @@ void compute_node_orientations(c_model_animation_graph const *graph, c_animation
 	byte const *data_limit = address + MIN(animation_data.total_size(), MAXIMUM_PREFETCH_SIZE);
 	while (address < data_limit)
 	{
-#ifdef _XBOX
-		_mm_prefetch((char const *)address, _MM_HINT_T0);
-#endif
+		sse_prefetch(address);
 		address += CACHE_LINE_SIZE;
 	}
 
@@ -937,7 +935,7 @@ static bool build_object_space_correction_data(c_model_animation_graph const *gr
 	match_assert(THIS_FILE, 1286, destination_node_count<=k_max_nodes_per_animation);
 	match_assert(THIS_FILE, 1287, destination_node_count<=graph->get_node_count());
 	match_assert(THIS_FILE, 1288, destination_node_count>0);
-	match_assert(THIS_FILE, 1286, !node_remap_data || (node_remap_data->node_remap_flags.address != NULL && node_remap_data->node_remap.address != NULL));
+	match_assert(THIS_FILE, 1289, !node_remap_data || (node_remap_data->node_remap_flags.offset_from_base_address!=NONE && node_remap_data->node_remap.offset_from_base_address!=NONE));
 
 	if (animation->object_space_nodes.count > 0)
 	{
@@ -946,14 +944,14 @@ static bool build_object_space_correction_data(c_model_animation_graph const *gr
 			s_object_space_node_data const *object_space_node = TAG_BLOCK_GET_ELEMENT(&animation->object_space_nodes, object_space_node_index, s_object_space_node_data const);
 			long graph_node_index = object_space_node->node_index;
 
-			if (node_remap_data == NULL || BIT_VECTOR_TEST_FLAG((unsigned long const *)node_remap_data->node_remap_flags.address, object_space_node->node_index))
+			if (node_remap_data == NULL || BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 1300, (unsigned long*)tag_block_get_address(&node_remap_data->node_remap_flags)), object_space_node->node_index))
 			{
 				if (node_remap_data != NULL)
 				{
-					match_assert(THIS_FILE, 1302, node_remap_data->node_remap.address);
+					match_assert(THIS_FILE, 1305, node_remap_data->node_remap.offset_from_base_address!=NONE);
 					match_assert(THIS_FILE, 1306, object_space_node_index<node_remap_data->node_remap.count);
 
-					short const *node_remap_table = (short const *)node_remap_data->node_remap.address;
+					short const *node_remap_table = (short const *)tag_block_get_address(&node_remap_data->node_remap);
 					graph_node_index = node_remap_table[graph_node_index];
 				}
 
@@ -1005,12 +1003,14 @@ static bool build_object_space_correction_data(c_model_animation_graph const *gr
 
 static bool remap_node_node_orientation_index(long node_index, long *remapped_node_index)
 {
-	unsigned long const *node_remap_flags = (unsigned long const *)g_settings.node_remap_data->node_remap_flags.address;
-	short const *node_remap_table = (short const *)g_settings.node_remap_data->node_remap.address;
+	unsigned long const *node_remap_flags = (unsigned long const *)tag_block_get_address(&g_settings.node_remap_data->node_remap_flags);
+	short const *node_remap_table = (short const *)tag_block_get_address(&g_settings.node_remap_data->node_remap);
 	bool result = false;
 
-	if (BIT_VECTOR_TEST_FLAG(node_remap_flags, node_index))
+	if (BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 66, node_remap_flags), node_index))
 	{
+		match_assert(THIS_FILE, 68, node_remap_table);
+
 		long destination_node_index = node_remap_table[node_index];
 		if (destination_node_index >= 0 && destination_node_index < g_settings.total_destination_nodes)
 		{

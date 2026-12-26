@@ -74,7 +74,7 @@ public:
 
 	static c_screen_widget *load(c_screen_widget_setup_parameters *parameters);
 
-	void get_clan_matchup_string(c_static_wchar_string<256> *out_string);
+	void get_clan_matchup_string(c_static_wchar_string<512> *out_string);
 	string_id get_matchmaking_state_string();
 	bool handle_automation_event(s_event_record *event);
 	void leave_matchmaking(s_event_record *event);
@@ -90,8 +90,8 @@ protected:
 	e_matchmaking_stage_pane m_matchmaking_stage;
 	dword m_last_faq_load_time;
 	bool m_faq_loaded;
-	c_static_wchar_string<256> m_quick_options_strings[k_maximum_quick_options];
-	c_static_wchar_string<256> m_faq_string;
+	c_static_wchar_string<512> m_quick_options_strings[k_maximum_quick_options];
+	c_static_wchar_string<512> m_faq_string;
 	c_matchmaking_list m_matchmaking_list;
 };
 

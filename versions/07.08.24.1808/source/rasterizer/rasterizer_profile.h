@@ -11,7 +11,7 @@
 
 enum
 {
-	k_rasterizer_profile_stall_count = 26
+	k_rasterizer_profile_stall_count = 25
 };
 
 enum e_rasterizer_profile_mode
@@ -73,7 +73,6 @@ enum e_rasterizer_lock
 	_rasterizer_lock_detail_object,
 	_rasterizer_lock_decal_update,
 	_rasterizer_lock_decal_vertices,
-	_rasterizer_lock_bink,
 	_rasterizer_lock_ui,
 	_rasterizer_lock_cinema,
 	_rasterizer_lock_koth,

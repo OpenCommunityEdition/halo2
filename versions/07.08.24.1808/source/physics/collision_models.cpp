@@ -182,6 +182,7 @@ bool collision_model_bsp_iterator_next(
 	else
 	{
 		collision_model_bsp const *bsp = TAG_BLOCK_GET_ELEMENT(&permutation->bsps, bsp_index, collision_model_bsp const);
+		match_assert(THIS_FILE, 206, bsp);
 
 		match_assert(THIS_FILE, 207, bsp->node_index>=0 && bsp->node_index<iterator->collision_model->nodes.count);
 		match_assert(THIS_FILE, 208, bsp->bsp.bsp3d.nodes.count>0);
@@ -201,7 +202,7 @@ collision_bsp const *collision_model_get_bsp(
 	match_assert(THIS_FILE, 226, instance->collision_model);
 	match_assert(THIS_FILE, 227, bsp_reference!=NONE);
 
-	collision_model_region const *region = TAG_BLOCK_GET_ELEMENT(&instance->collision_model->regions, (bsp_reference >> 24) & 0xFF, collision_model_region const);
+	collision_model_region const *region = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 242, instance)->collision_model->regions, (bsp_reference >> 24) & 0xFF, collision_model_region const);
 	collision_model_permutation const *permutation = TAG_BLOCK_GET_ELEMENT(&region->permutations, (bsp_reference >> 16) & 0xFF, collision_model_permutation const);
 	collision_model_bsp const *bsp = TAG_BLOCK_GET_ELEMENT(&permutation->bsps, (bsp_reference >> 8) & 0xFF, collision_model_bsp const);
 
@@ -232,7 +233,7 @@ void collision_model_plane_from_designator(
 	collision_bsp const *bsp = collision_model_get_bsp(instance, bsp_reference);
 	long node_index = collision_model_get_bsp_node_index(instance, bsp_reference);
 
-	match_assert(THIS_FILE, 257, bsp);
+	match_assert(THIS_FILE, 262, bsp);
 
 	bsp3d_get_plane_from_designator(&bsp->bsp3d, plane_designator, plane);
 	matrix4x3_transform_plane(&instance->matrices[node_index], plane, plane);

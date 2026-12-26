@@ -12,7 +12,7 @@
 
 /* ---------- constants */
 
-#define WIDGET_TYPES_H "..\\..\\source\\objects\\widgets\\widget_types.h"
+#define WIDGET_TYPES_H "e:\\h2v\\main\\source\\objects\\widgets\\widget_types.h"
 
 /* ---------- types */
 

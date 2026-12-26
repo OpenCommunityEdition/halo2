@@ -10,6 +10,7 @@
 
 /* ---------- constants */
 
+#undef THIS_FILE
 #define THIS_FILE ".\\modify_filter_dialog.cpp"
 
 /* ---------- message map */

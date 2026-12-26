@@ -44,11 +44,6 @@
 
 #define THIS_FILE "..\\units\\unit_animation.cpp"
 
-enum
-{
-	k_seat_change_cache_delay_ticks = 4
-};
-
 #define k_minimum_blend_ratio 0.0001f
 #define k_maximum_blend_ratio 0.9999f
 
@@ -132,7 +127,6 @@ static profile_section profile_section_unit_animation_update = { "unit_animation
 string_id unit_animation_get_desired_seat(long unit_index, bool crouching, bool prevent_cache_delay)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
 	string_id desired_seat = _string_id_current;
 
 	switch (unit->unit.desired_animation_seat)
@@ -163,36 +157,13 @@ string_id unit_animation_get_desired_seat(long unit_index, bool crouching, bool 
 		break;
 	}
 
-	if (desired_seat != _string_id_current && desired_seat != _string_id_climb && !prevent_cache_delay)
-	{
-		string_id current_seat;
-		string_id current_state;
-
-		if (unit_animation_get_seat_and_state(unit_index, &current_seat, &current_state) && current_seat != desired_seat)
-		{
-			unit_animation->seat_change_cache_delay--;
-
-			if (unit_animation->seat_change_cache_delay < 0)
-			{
-				unit_animation->seat_change_cache_delay = k_seat_change_cache_delay_ticks;
-			}
-			else
-			{
-				c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
-
-				animation_manager->precache_goal(desired_seat, _string_id_current, _string_id_current, true, false);
-				desired_seat = current_seat;
-			}
-		}
-	}
-
 	return desired_seat;
 }
 
 void unit_animation_stop_animations(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 192, unit)->unit.animation_storage);
 	long i;
 	long j;
 
@@ -201,7 +172,6 @@ void unit_animation_stop_animations(long unit_index)
 	unit_animation->primary_impulse_channel.reset();
 	unit_animation->secondary_impulse_channel.reset();
 	unit_animation->overlay_channel.reset();
-	unit_animation->seat_change_cache_delay = 0;
 
 	for (i = 0; i < k_unit_auxilary_animation_count; i++)
 	{
@@ -219,12 +189,13 @@ void unit_animation_stop_animations(long unit_index)
 void unit_animation_restore_graph(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	match_assert(THIS_FILE, 223, unit);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 225, unit)->unit.animation_storage);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 227, unit)->object.animation_manager);
 	unit_definition *unit_definition = unit_definition_get(unit->definition_index);
+	match_assert(THIS_FILE, 229, unit_definition);
 	long default_animation_graph_index = model_get_animation_graph_index(unit_definition->object.model.index);
 
-	unit_animation->seat_change_cache_delay = 0;
 
 	match_assert(THIS_FILE, 236, !TEST_FLAG(unit_animation->flags, _unit_animation_custom_bit));
 
@@ -239,7 +210,8 @@ void unit_animation_restore_graph(long unit_index)
 void unit_animation_reset(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+	match_assert(THIS_FILE, 255, unit);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 256, unit)->unit.animation_storage);
 	unit_definition *unit_definition;
 	c_animation_manager *animation_manager;
 
@@ -252,13 +224,12 @@ void unit_animation_reset(long unit_index)
 	csmemset(&unit_animation->aiming_screen_bounds, 0, sizeof(unit_animation->aiming_screen_bounds));
 	csmemset(&unit_animation->looking_screen_bounds, 0, sizeof(unit_animation->looking_screen_bounds));
 	unit_animation->blink_countdown = 0;
-	unit_animation->seat_change_cache_delay = 0;
 
 	unit_definition = unit_definition_get(unit->definition_index);
 	unit_animation->left_eye_bone_index = (short)model_find_node(unit_definition->object.model.index, _string_id_eye_left);
 	unit_animation->right_eye_bone_index = (short)model_find_node(unit_definition->object.model.index, _string_id_eye_right);
 
-	animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 281, unit)->object.animation_manager);
 	if (animation_manager)
 	{
 		animation_manager->reset_weapon();
@@ -275,7 +246,7 @@ void unit_animation_reset(long unit_index)
 bool unit_animation_test_seat(long unit_index, string_id seat_name)
 {
 	unit_datum *unit = unit_get(unit_index);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 303, unit)->object.animation_manager);
 
 	return animation_manager->validate_mode(seat_name);
 }
@@ -283,7 +254,7 @@ bool unit_animation_test_seat(long unit_index, string_id seat_name)
 bool unit_animation_test_seat_and_state(long unit_index, string_id seat_name, string_id state_name)
 {
 	unit_datum *unit = unit_get(unit_index);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 314, unit)->object.animation_manager);
 
 	return animation_manager->find_goal(seat_name, _string_id_current, _string_id_current, state_name, 0);
 }
@@ -291,7 +262,7 @@ bool unit_animation_test_seat_and_state(long unit_index, string_id seat_name, st
 bool unit_animation_test_seat_and_impulse(long unit_index, string_id seat_name, string_id impulse_name)
 {
 	unit_datum *unit = unit_get(unit_index);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 325, unit)->object.animation_manager);
 
 	if (seat_name == _string_id_current)
 	{
@@ -316,8 +287,8 @@ bool unit_animation_test_seat_and_impulse(long unit_index, string_id seat_name, 
 bool unit_animation_set_seat_weapons_and_state(long unit_index, string_id new_seat, string_id new_weapon_class, string_id new_weapon_type, string_id new_state, real minimum_interpolation_time, long animation_flags, bool force_interpolation)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 363, unit)->unit.animation_storage);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 364, unit)->object.animation_manager);
 	string_id previous_seat = animation_manager->get_mode_name();
 	string_id previous_state = animation_manager->get_state_name();
 	bool success = false;
@@ -401,7 +372,7 @@ bool unit_animation_set_seat_and_state(long unit_index, string_id new_seat, stri
 string_id unit_animation_get_state(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 483, unit)->object.animation_manager);
 	string_id current_state = _string_id_invalid;
 
 	if (animation_manager->valid())
@@ -415,7 +386,7 @@ string_id unit_animation_get_state(long unit_index)
 bool unit_animation_get_seat_and_state(long unit_index, string_id *current_seat, string_id *current_state)
 {
 	unit_datum *unit = unit_get(unit_index);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 501, unit)->object.animation_manager);
 	bool success = false;
 
 	match_assert(THIS_FILE, 504, current_seat);
@@ -439,7 +410,7 @@ bool unit_animation_get_seat_and_state(long unit_index, string_id *current_seat,
 real unit_animation_get_animation_time(long unit_index, real *animation_duration)
 {
 	unit_datum *unit = unit_get(unit_index);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 528, unit)->object.animation_manager);
 
 	if (animation_duration)
 	{
@@ -457,7 +428,7 @@ e_unit_animation_key_frame_status unit_animation_get_primary_key_frame_status(lo
 static e_unit_animation_key_frame_status unit_animation_get_key_frame_status(long unit_index, bool primary)
 {
 	unit_datum *unit = unit_get(unit_index);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 541, unit)->object.animation_manager);
 	e_unit_animation_key_frame_status status = _unit_animation_key_frame_status_none;
 
 	if (animation_manager->valid())
@@ -500,7 +471,7 @@ e_unit_animation_key_frame_status unit_animation_get_secondary_key_frame_status(
 real unit_animation_get_primary_key_time(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	c_animation_manager const *animation_manager = (c_animation_manager const *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	c_animation_manager const *animation_manager = (c_animation_manager const *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 592, unit)->object.animation_manager);
 	c_animation_channel const *animation_channel = animation_manager->get_animation_channel();
 
 	return animation_channel->get_primary_key_time();
@@ -509,7 +480,7 @@ real unit_animation_get_primary_key_time(long unit_index)
 real unit_animation_get_secondary_key_time(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	c_animation_manager const *animation_manager = (c_animation_manager const *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	c_animation_manager const *animation_manager = (c_animation_manager const *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 602, unit)->object.animation_manager);
 	c_animation_channel const *animation_channel = animation_manager->get_animation_channel();
 
 	return animation_channel->get_secondary_key_time();
@@ -518,7 +489,7 @@ real unit_animation_get_secondary_key_time(long unit_index)
 bool unit_animation_is_running_action_overlay(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 613, unit)->unit.animation_storage);
 	c_animation_channel *animation_channel = &unit_animation->primary_impulse_channel;
 	bool is_running_overlay = false;
 
@@ -542,7 +513,7 @@ bool unit_animation_is_running_action_overlay(long unit_index)
 bool unit_animation_is_running_damage_overlay(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 639, unit)->unit.animation_storage);
 	c_animation_channel *animation_channel = &unit_animation->overlay_channel;
 	bool is_running_overlay = false;
 
@@ -557,7 +528,7 @@ bool unit_animation_is_running_damage_overlay(long unit_index)
 string_id unit_animation_get_action_name(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 657, unit)->unit.animation_storage);
 	c_animation_channel *animation_channel = &unit_animation->primary_impulse_channel;
 	string_id current_action_name = _string_id_invalid;
 
@@ -572,7 +543,7 @@ string_id unit_animation_get_action_name(long unit_index)
 bool unit_animation_set_animation_time(long unit_index, real animation_time, bool time_from_end)
 {
 	unit_datum *unit = unit_get(unit_index);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 676, unit)->object.animation_manager);
 	bool success = false;
 
 	if (animation_manager->valid())
@@ -592,7 +563,7 @@ bool unit_animation_set_animation_time(long unit_index, real animation_time, boo
 bool unit_animation_build_root_matrix_by_seat_and_state(long unit_index, string_id seat_name, string_id state_name, bool use_default_weapon_class, long search_flags, real_matrix4x3 *matrix)
 {
 	unit_datum *unit = unit_get(unit_index);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 704, unit)->object.animation_manager);
 	c_animation_id animation_id;
 	bool success = false;
 
@@ -619,7 +590,7 @@ bool unit_animation_range_and_ticks_by_seat_and_state(long unit_index, string_id
 	if (!object_prevent_animation_cache_access(unit_index))
 	{
 		unit_datum *unit = unit_get(unit_index);
-		c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+		c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 747, unit)->object.animation_manager);
 		c_animation_id animation_id;
 		c_model_animation const *animation = NULL;
 
@@ -636,7 +607,7 @@ bool unit_animation_range_and_ticks_by_seat_and_state(long unit_index, string_id
 		}
 		else
 		{
-			s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+			s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 765, unit)->unit.animation_storage);
 			c_animation_channel animation_channel(unit_animation->primary_impulse_channel);
 
 			if (animation_manager->setup_animation_channel_by_parallel_impulse(&animation_channel, _string_id_current, _string_id_current, state_name, k_animation_playback_default_flags) &&
@@ -674,7 +645,7 @@ bool unit_animation_range_and_ticks_by_seat_and_state(long unit_index, string_id
 bool unit_animation_test_weapon(long unit_index, string_id seat_name, string_id weapon_class_name, string_id weapon_type_name)
 {
 	unit_datum *unit = unit_get(unit_index);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 810, unit)->object.animation_manager);
 	c_animation_id result_id = animation_manager->find_goal_animation_id(seat_name, weapon_class_name, weapon_type_name, _string_id_idle, FLAG(_allow_default_state_bit));
 
 	return result_id.valid();
@@ -683,8 +654,8 @@ bool unit_animation_test_weapon(long unit_index, string_id seat_name, string_id 
 bool unit_animation_set_weapon(long unit_index, string_id weapon_class_name, string_id weapon_type_name, bool primary_weapon)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 824, unit)->unit.animation_storage);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 825, unit)->object.animation_manager);
 	string_id previous_weapon_class = animation_manager->get_weapon_class_name();
 	string_id previous_weapon_type = animation_manager->get_weapon_type_name();
 	bool success = false;
@@ -756,9 +727,9 @@ bool unit_animation_set_weapon(long unit_index, string_id weapon_class_name, str
 bool unit_animation_set_ping_animation(long unit_index, long ping_type, short damage_direction, short damage_part, bool *set_impulse, short *actual_direction, short *actual_part)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 914, unit)->unit.animation_storage);
 	unit_definition *unit_definition = unit_definition_get(unit->definition_index);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 916, unit)->object.animation_manager);
 	string_id new_state = _string_id_invalid;
 	string_id desired_seat = _string_id_invalid;
 	string_id damage_name = _string_id_invalid;
@@ -924,9 +895,9 @@ bool unit_animation_set_custom_animation(long unit_index, long animation_graph_i
 			if (desired_animation.valid())
 			{
 				unit_datum *unit = unit_get(unit_index);
-				s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+				s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 1130, unit)->unit.animation_storage);
 				unit_definition *unit_definition = unit_definition_get(unit->definition_index);
-				c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+				c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 1132, unit)->object.animation_manager);
 
 				unit_stop_custom_animation(unit_index, _string_id_current);
 
@@ -983,8 +954,8 @@ bool unit_animation_state_interruptable(long unit_index, long new_state, bool ur
 {
 	bool interruptable = true;
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 1200, unit)->unit.animation_storage);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 1201, unit)->object.animation_manager);
 	c_animation_channel *impulse_channel;
 	bool weapon_allows_interruption = false;
 	bool event_allows_interruption = false;
@@ -1232,9 +1203,9 @@ bool unit_animation_prevents_impulse(long unit_index)
 {
 	bool busy = false;
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 1488, unit)->unit.animation_storage);
 	c_animation_channel *impulse_channel = &unit_animation->primary_impulse_channel;
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 1490, unit)->object.animation_manager);
 	string_id state_name = animation_manager->get_state_name();
 	string_id impulse_name = impulse_channel->get_impulse_name();
 	bool weapons_recovered = false;
@@ -1375,7 +1346,7 @@ bool unit_animation_prevents_impulse(long unit_index)
 bool unit_animation_action_loops(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 1648, unit)->unit.animation_storage);
 	c_animation_channel *impulse_channel = &unit_animation->primary_impulse_channel;
 	bool loops = false;
 
@@ -1396,7 +1367,7 @@ bool unit_animation_state_loops(long unit_index)
 {
 	bool loops = true;
 	unit_datum *unit = unit_get(unit_index);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 1670, unit)->object.animation_manager);
 
 	if (unit_is_in_entering_state(unit_index))
 	{
@@ -1475,8 +1446,8 @@ bool unit_animation_state_loops(long unit_index)
 bool unit_animation_allows_weapon_ik(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 1751, unit)->unit.animation_storage);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 1752, unit)->object.animation_manager);
 	bool weapon_ik = true;
 
 	switch (unit_animation->primary_impulse_channel.get_impulse_name())
@@ -1559,7 +1530,7 @@ bool unit_animation_allows_vehicle_ik(long unit_index)
 
 	if (unit->object.parent_object_index != NONE && unit->unit.parent_seat_index != NONE)
 	{
-		c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+		c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 1852, unit)->object.animation_manager);
 		string_id state_name = animation_manager->get_state_name();
 
 		vehicle_ik = true;
@@ -1609,8 +1580,8 @@ bool unit_animation_allows_vehicle_ik(long unit_index)
 static bool unit_animation_allows_playback_adjustment(long unit_index, e_animation_playback_flags playback_flag)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 1908, unit)->unit.animation_storage);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 1909, unit)->object.animation_manager);
 	bool permitted = true;
 	c_model_animation const *active_animation = animation_manager->get_current_state_animation();
 
@@ -1632,9 +1603,9 @@ static bool unit_animation_allows_playback_adjustment(long unit_index, e_animati
 bool unit_animation_update(long unit_index, unit_animation_control_data const *control_data)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 1936, unit)->unit.animation_storage);
 	unit_definition *unit_definition = unit_definition_get(unit->definition_index);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 1938, unit)->object.animation_manager);
 	bool need_new_state = false;
 	bool force_interrupt = false;
 	string_id desired_seat = _string_id_current;
@@ -1703,9 +1674,9 @@ bool unit_animation_update(long unit_index, unit_animation_control_data const *c
 		{
 			object_datum *object = object_get(unit_index);
 			long node_orientation_count;
-			real_orientation *node_orientations = (real_orientation *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(unit_index, object, &object->object.node_orientations, sizeof(real_orientation), &node_orientation_count);
+			real_orientation *node_orientations = (real_orientation *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(unit_index, object, &match_pointer(THIS_FILE, 2025, object)->object.node_orientations, sizeof(real_orientation), &node_orientation_count);
 			long original_node_orientation_count;
-			real_orientation *original_node_orientations = (real_orientation *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(unit_index, object, &object->object.original_node_orientations, sizeof(real_orientation), &original_node_orientation_count);
+			real_orientation *original_node_orientations = (real_orientation *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(unit_index, object, &match_pointer(THIS_FILE, 2026, object)->object.original_node_orientations, sizeof(real_orientation), &original_node_orientation_count);
 
 			match_assert(THIS_FILE, 2029, original_node_orientation_count == node_orientation_count);
 
@@ -1919,27 +1890,6 @@ bool unit_animation_update(long unit_index, unit_animation_control_data const *c
 				needs_update = true;
 			}
 		}
-		else
-		{
-			static long precache_counter = 0;
-
-			precache_counter++;
-
-			if ((unit_index & 15) == (precache_counter & 15))
-			{
-				animation_manager->precache_current_goal(true, true);
-
-				for (long inventory_index = 0; inventory_index < k_maximum_weapons_per_unit; inventory_index++)
-				{
-					long weapon_index = unit->unit.weapon_object_indices[inventory_index];
-
-					if (weapon_index != NONE)
-					{
-						weapon_precache_animations(weapon_index, unit_index);
-					}
-				}
-			}
-		}
 	}
 
 	if (!animation_manager->paused())
@@ -2068,9 +2018,9 @@ bool unit_animation_update(long unit_index, unit_animation_control_data const *c
 void unit_animation_preprocess_node_orientations(long unit_index, c_static_flags<255> const *node_mask, long node_orientations_count, real_orientation *node_orientations)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 2480, unit)->unit.animation_storage);
 	unit_definition *unit_definition = unit_definition_get(unit->definition_index);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 2482, unit)->object.animation_manager);
 	c_model_animation_graph const *graph = animation_manager->get_graph();
 	render_model_definition *render_model = model_get_render_model(unit_definition->object.model.index);
 	c_animation_channel temp_channel;
@@ -2388,7 +2338,7 @@ void unit_animation_preprocess_node_orientations(long unit_index, c_static_flags
 void unit_animation_preprocess_root_node_matrix(long unit_index, real_matrix4x3 *node_matrix)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 2979, unit)->unit.animation_storage);
 
 	match_assert(THIS_FILE, 2981, node_matrix);
 
@@ -2424,9 +2374,11 @@ void unit_enable_eye_tracking(long unit_index, bool setting)
 void unit_animation_postprocess_node_matrices(long unit_index, long node_matrix_count, real_matrix4x3 *node_matrices)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+	match_assert(THIS_FILE, 3068, unit);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 3069, unit)->unit.animation_storage);
 	unit_definition *unit_definition = unit_definition_get(unit->definition_index);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	match_assert(THIS_FILE, 3071, unit_definition);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 3072, unit)->object.animation_manager);
 
 	if (!unit_definition->unit.flags.test(_unit_simple_creature_bit) && animation_manager->valid())
 	{
@@ -2461,7 +2413,7 @@ bool unit_animation_eye_tracking_in_progress(long unit_index)
 	if (!unit_definition->unit.flags.test(_unit_simple_creature_bit)
 		&& animation_manager->valid()
 		&& enable_eye_tracking
-		&& (TEST_BIT(unit->unit.control_flags, _unit_control_gaze_bit) || unit->unit.flags.test(_unit_enable_eye_tracking_bit))
+		&& (TEST_BIT_64(unit->unit.control_flags, _unit_control_gaze_bit) || unit->unit.flags.test(_unit_enable_eye_tracking_bit))
 		&& (unit->unit.left_eye_node != NONE || unit->unit.right_eye_node != NONE))
 	{
 		result = true;
@@ -2479,7 +2431,7 @@ void unit_animation_apply_eye_tracking(long unit_index, c_static_flags<255> cons
 		unit_datum *unit = unit_get(unit_index);
 		real_point3d const *focus_point = NULL;
 
-		if (TEST_BIT(unit->unit.control_flags, _unit_control_gaze_bit))
+		if (TEST_BIT_64(unit->unit.control_flags, _unit_control_gaze_bit))
 		{
 			focus_point = &unit->unit.gaze_position;
 		}
@@ -2562,8 +2514,8 @@ static void aim_eye_matrix_at_world_point(real_point3d const *focus_point, real_
 static void unit_animation_locate_auxilary_animations(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 3201, unit)->unit.animation_storage);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 3202, unit)->object.animation_manager);
 
 	if (animation_manager)
 	{
@@ -2662,8 +2614,8 @@ static void unit_animation_locate_auxilary_animations(long unit_index)
 static void unit_animation_update_impulses_on_mode_change(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 3476, unit)->unit.animation_storage);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 3477, unit)->object.animation_manager);
 
 	animation_manager->update_animation_channel_on_graph_change(&unit_animation->primary_impulse_channel, _string_id_current, _string_id_current);
 	animation_manager->update_animation_channel_on_graph_change(&unit_animation->overlay_channel, _string_id_current, _string_id_current);
@@ -2718,8 +2670,8 @@ void append_animation_name(char const *prefix, char const *suffix, char *debug_s
 void unit_animation_render_debug(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 3600, unit)->unit.animation_storage);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 3601, unit)->object.animation_manager);
 	long const k_max_string_size = 512;
 	char output_string[k_max_string_size];
 	c_model_animation_graph const *animation_graph;
@@ -2781,7 +2733,7 @@ void unit_animation_set_forced_seat(string_id seat_id)
 static void reset_interpolators(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 3692, unit)->unit.animation_storage);
 
 	unit_animation->weapon_ik_interpolator.disable();
 	unit_animation->mode_ik_interpolator.disable();
@@ -2799,7 +2751,7 @@ static void reset_interpolators(long unit_index)
 static bool update_interpolators(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 3713, unit)->unit.animation_storage);
 	bool awake = false;
 
 	awake |= unit_animation->weapon_ik_interpolator.update();
@@ -2814,8 +2766,8 @@ static bool update_interpolators(long unit_index)
 static void process_weapon_ik(long unit_index, long weapon_index, long node_matrices_count, real_matrix4x3 *node_matrices)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 3807, unit)->unit.animation_storage);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 3808, unit)->object.animation_manager);
 
 	if (animation_manager->valid() && weapon_index != NONE && unit_animation->weapon_ik_interpolator.enabled())
 	{
@@ -2880,8 +2832,8 @@ static void process_all_ik_points(long hand_object_index, long grip_object_index
 static void process_mode_ik(long unit_index, long parent_object_index, long node_matrices_count, real_matrix4x3 *node_matrices)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 3842, unit)->unit.animation_storage);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 3843, unit)->object.animation_manager);
 
 	if (animation_manager->valid() && parent_object_index != NONE && unit_animation->mode_ik_interpolator.enabled())
 	{
@@ -2901,7 +2853,7 @@ void unit_animation_raise_weapon(long unit_index, real interpolation_time)
 	if (unit_index != NONE)
 	{
 		unit_datum *unit = unit_get(unit_index);
-		s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+		s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 3877, unit)->unit.animation_storage);
 
 		unit_animation->lower_weapon_interpolator.set_status(false, interpolation_time);
 	}
@@ -2912,7 +2864,7 @@ void unit_animation_lower_weapon(long unit_index, real interpolation_time)
 	if (unit_index != NONE)
 	{
 		unit_datum *unit = unit_get(unit_index);
-		s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+		s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 3890, unit)->unit.animation_storage);
 
 		unit_animation->lower_weapon_interpolator.set_status(true, interpolation_time);
 	}
@@ -2921,7 +2873,7 @@ void unit_animation_lower_weapon(long unit_index, real interpolation_time)
 bool unit_animation_weapon_raised(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 3900, unit)->unit.animation_storage);
 
 	return !unit_animation->lower_weapon_interpolator.enabled()
 		|| (unit_animation->lower_weapon_interpolator.interpolating_off() && unit_animation->lower_weapon_interpolator.finished());
@@ -2930,7 +2882,7 @@ bool unit_animation_weapon_raised(long unit_index)
 bool unit_animation_weapon_lowered(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 3911, unit)->unit.animation_storage);
 
 	return unit_animation->lower_weapon_interpolator.interpolating_on() && unit_animation->lower_weapon_interpolator.finished();
 }
@@ -2938,7 +2890,7 @@ bool unit_animation_weapon_lowered(long unit_index)
 real unit_animation_weapon_height(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 3921, unit)->unit.animation_storage);
 
 	return unit_animation->lower_weapon_interpolator.get_ratio();
 }
@@ -2946,7 +2898,7 @@ real unit_animation_weapon_height(long unit_index)
 bool unit_animation_is_active(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 3930, unit)->object.animation_manager);
 
 	return animation_manager && animation_manager->valid() && !animation_manager->paused() && !animation_manager->state_channel_paused();
 }
@@ -2954,8 +2906,8 @@ bool unit_animation_is_active(long unit_index)
 bool unit_animation_start_action(long unit_index, string_id action_name, e_unit_weapon_config weapon_config, real interpolation_time, c_animation_channel const **animation_channel_reference)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 3947, unit)->unit.animation_storage);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 3948, unit)->object.animation_manager);
 	c_animation_channel *animation_channel = weapon_config == k_unit_animation_secondary_weapon_only ? &unit_animation->secondary_impulse_channel : &unit_animation->primary_impulse_channel;
 	bool result = false;
 	string_id weapon_class = _string_id_current;
@@ -2996,7 +2948,7 @@ bool unit_animation_start_action(long unit_index, string_id action_name, e_unit_
 
 		if (unit_animation_get_seat_and_state(unit_index, &current_seat, &current_state) && current_state == action_name)
 		{
-			c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+			c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 3995, unit)->object.animation_manager);
 
 			if (animation_channel_reference)
 			{
@@ -3008,7 +2960,7 @@ bool unit_animation_start_action(long unit_index, string_id action_name, e_unit_
 
 		if (!result && unit_animation_set_seat_and_state(unit_index, _string_id_current, action_name, interpolation_time, 0))
 		{
-			c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+			c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 4014, unit)->object.animation_manager);
 
 			if (animation_channel_reference)
 			{
@@ -3025,7 +2977,7 @@ bool unit_animation_start_action(long unit_index, string_id action_name, e_unit_
 bool unit_animation_is_running_action(long unit_index, string_id action_name)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 4031, unit)->unit.animation_storage);
 	bool result = false;
 
 	if (unit_animation->primary_impulse_channel.get_impulse_name() == action_name)
@@ -3053,7 +3005,7 @@ bool unit_animation_is_running_action(long unit_index, string_id action_name)
 bool unit_animation_stop_action(long unit_index, string_id action_name)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 4062, unit)->unit.animation_storage);
 	c_animation_channel *animation_channel = &unit_animation->primary_impulse_channel;
 	bool result = false;
 
@@ -3094,7 +3046,7 @@ bool unit_animation_stop_action(long unit_index, string_id action_name)
 void unit_animation_stop_parallel_impulses(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 4108, unit)->unit.animation_storage);
 
 	unit_animation->primary_impulse_channel.reset();
 	unit_animation->secondary_impulse_channel.reset();
@@ -3120,8 +3072,8 @@ bool unit_animation_validate_state(long unit_index, long state_name, e_unit_weap
 {
 	bool valid = false;
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 4148, unit)->unit.animation_storage);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 4149, unit)->object.animation_manager);
 	string_id weapon_class = _string_id_current;
 	string_id weapon_type = _string_id_current;
 
@@ -3145,8 +3097,8 @@ bool unit_animation_validate_parallel_impulse(long unit_index, long impulse_name
 {
 	bool valid = false;
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 4180, unit)->unit.animation_storage);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 4181, unit)->object.animation_manager);
 	c_animation_channel temp_player;
 	string_id weapon_class = _string_id_current;
 	string_id weapon_type = _string_id_current;
@@ -3170,8 +3122,8 @@ bool unit_animation_validate_parallel_impulse(long unit_index, long impulse_name
 static void unit_animation_locate_constant_overlay(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 4208, unit)->object.animation_manager);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 4209, unit)->unit.animation_storage);
 	bool success = animation_manager->setup_animation_channel_by_parallel_impulse(&unit_animation->overlay_channel, _string_id_current, _string_id_current, _string_id_constant_overlay, k_animation_playback_default_flags | FLAG(_animation_playback_delay_start_bit));
 
 	if (success)
@@ -3183,8 +3135,8 @@ static void unit_animation_locate_constant_overlay(long unit_index)
 void unit_jump_to_end_of_current_state_animation(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
-	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 4228, unit)->object.animation_manager);
+	s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 4229, unit)->unit.animation_storage);
 
 	animation_manager->go_to_end_of_state_animation();
 	reset_interpolators(unit_index);
@@ -3206,7 +3158,7 @@ static void unit_animation_report_missing_animation(long unit_index, string_id d
 
 		if (!TEST_MASK(FLAG(unit->object.object_identifier.get_type()), _object_mask_vehicle) || desired_state != _string_id_idle)
 		{
-			c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+			c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 4262, unit)->object.animation_manager);
 
 			if (!animation_manager->awaiting_transition())
 			{
@@ -3233,7 +3185,7 @@ bool unit_animation_allows_gunner_control(long unit_index)
 	if (unit_index != NONE)
 	{
 		unit_datum *unit = unit_get(unit_index);
-		c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+		c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 4302, unit)->object.animation_manager);
 		string_id state_name = animation_manager->get_state_name();
 
 		if (!animation_manager->state_channel_finished())

@@ -293,12 +293,13 @@ static bool build_working_portal_stack_traverse_portals(long projection_index, l
 		working_portal_s const *working_portal = working_portal_stack->portal_stack.get(working_portal_index);
 		short cluster_index = working_portal->cluster_index;
 		structure_bsp const *structure = global_structure_bsp_get();
-		structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
+		structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 221, structure)->clusters, cluster_index, structure_cluster);
+		match_assert(THIS_FILE, 225, cluster);
 		long portal_index_index;
 
 		for (portal_index_index = 0; portal_index_index < cluster->portal_indices.count; portal_index_index++)
 		{
-			long portal_index = *TAG_BLOCK_GET_ELEMENT(&cluster->portal_indices, portal_index_index, short);
+			long portal_index = *TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 230, cluster)->portal_indices, portal_index_index, short);
 			transformed_portal_s const *transformed_portal = transformed_portal_cache->transform_portal(portal_index);
 
 			if (transformed_portal)
@@ -538,7 +539,7 @@ static bool build_working_portal_stack_add_working_portal_to_region(cluster_work
 
 	if (success)
 	{
-		match_assert(THIS_FILE, 513, region_cluster);
+		match_assert(THIS_FILE, 688, region_cluster);
 
 		do
 		{
@@ -560,7 +561,7 @@ static bool build_working_portal_stack_add_working_portal_to_region(cluster_work
 
 						if (working_portal->portal_index != NONE)
 						{
-							cluster_portal const *portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, working_portal->portal_index, cluster_portal);
+							cluster_portal const *portal = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 856, structure)->cluster_portals, working_portal->portal_index, cluster_portal);
 
 							volume->plane_index = portal->plane_index;
 						}
@@ -636,7 +637,8 @@ static void render_debug_working_portal_stack(visibility_projection const *proje
 		{
 			if (working_portal->portal_index != NONE)
 			{
-				cluster_portal const *portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, working_portal->portal_index, cluster_portal const);
+				cluster_portal const *portal = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 881, structure)->cluster_portals, working_portal->portal_index, cluster_portal const);
+				match_assert(THIS_FILE, 883, portal);
 
 				if (portal->cluster_indices[0] != visibility_debug_portals_cluster_index && portal->cluster_indices[1] != visibility_debug_portals_cluster_index)
 				{
@@ -657,7 +659,7 @@ static void render_debug_working_portal_stack(visibility_projection const *proje
 
 			if (working_portal->portal_index != NONE)
 			{
-				cluster_portal const *portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, working_portal->portal_index, cluster_portal const);
+				cluster_portal const *portal = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 881, structure)->cluster_portals, working_portal->portal_index, cluster_portal const);
 
 				if (TEST_FLAG(portal->flags, _cluster_portal_one_way_bit) || TEST_FLAG(portal->flags, _cluster_portal_one_way_reversed_bit))
 				{
@@ -889,7 +891,8 @@ transformed_portal_s *transformed_portal_cache_s::transform_portal(long portal_i
 	{
 		if (point_stack.remaining() >= MAXIMUM_POINTS_PER_PORTAL_HULL)
 		{
-			cluster_portal const *portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, portal_index, cluster_portal const);
+			cluster_portal const *portal = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1180, structure)->cluster_portals, portal_index, cluster_portal const);
+			match_assert(THIS_FILE, 1186, portal);
 			real_point3d basis_points[MAXIMUM_POINTS_PER_PORTAL_HULL];
 			real_point3d clipped_points[MAXIMUM_POINTS_PER_PORTAL_HULL];
 			long clipped_point_count;
@@ -1025,7 +1028,7 @@ bool transformed_portal_cache_s::projection_origin_in_portal(cluster_portal cons
 
 	for (vertex_index = 0; vertex_index < portal->vertices.count; vertex_index++)
 	{
-		project_point3d(TAG_BLOCK_GET_ELEMENT(&portal->vertices, vertex_index, real_point3d const), projection_axis, projection_sign, &vertices2d[vertex_index]);
+		project_point3d(TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1345, portal)->vertices, vertex_index, real_point3d const), projection_axis, projection_sign, &vertices2d[vertex_index]);
 	}
 
 	return convex_hull2d_test_point((short)portal->vertices.count, vertices2d, &origin2d, _real_epsilon) != false;

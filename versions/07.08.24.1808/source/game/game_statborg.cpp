@@ -81,7 +81,6 @@ void c_game_statborg::stats_reset_for_round_switch()
 			{
 				m_player_stats[player_index].stats[_statborg_entry_round_score] = 0;
 			}
-			simulation_action_game_statborg_update(FLAG(player_index + _simulation_game_statborg_update_first_player_bit));
 		}
 	}
 
@@ -94,7 +93,6 @@ void c_game_statborg::stats_reset_for_round_switch()
 			{
 				m_team_stats[team_index].stats[_statborg_entry_round_score] = 0;
 			}
-			simulation_action_game_statborg_update(FLAG(team_index + _simulation_game_statborg_update_first_team_bit));
 		}
 	}
 }
@@ -233,7 +231,6 @@ void c_game_statborg::reset_player_stat(long player_index, long statistic)
 	match_assert(THIS_FILE, 339, statistic>=0 && statistic<k_statborg_entry_total_stat_count);
 
 	m_player_stats[absolute_player_index].stats[statistic] = 0;
-	simulation_action_game_statborg_update(FLAG(absolute_player_index + _simulation_game_statborg_update_first_player_bit));
 }
 
 void c_game_statborg::player_stat_max_candidate(long player_index, long statistic, short new_max, bool propagate_to_teams)
@@ -247,7 +244,6 @@ void c_game_statborg::player_stat_max_candidate(long player_index, long statisti
 	if (m_player_stats[absolute_player_index].stats[statistic] < new_max)
 	{
 		m_player_stats[absolute_player_index].stats[statistic] = new_max;
-		simulation_action_game_statborg_update(FLAG(absolute_player_index + _simulation_game_statborg_update_first_player_bit));
 	}
 
 	if (propagate_to_teams && current_game_engine() && game_engine_has_teams())
@@ -269,7 +265,6 @@ void c_game_statborg::adjust_player_stat(long player_index, long statistic, shor
 	match_assert(THIS_FILE, 394, statistic>=0 && statistic<k_statborg_entry_total_stat_count);
 
 	m_player_stats[absolute_player_index].stats[statistic] = PIN(m_player_stats[absolute_player_index].stats[statistic] + adjustment, k_stat_minimum_value, k_stat_maximum_value);
-	simulation_action_game_statborg_update(FLAG(absolute_player_index + _simulation_game_statborg_update_first_player_bit));
 
 	if (game_results_statistic != NONE)
 	{
@@ -303,7 +298,6 @@ void c_game_statborg::reset_team_stat(long team_index, long statistic)
 	match_assert(THIS_FILE, 439, statistic>=0 && statistic<k_statborg_entry_total_stat_count);
 
 	m_team_stats[team_index].stats[statistic] = 0;
-	simulation_action_game_statborg_update(FLAG(team_index + _simulation_game_statborg_update_first_team_bit));
 }
 
 void c_game_statborg::team_stat_max_candidate(long team_index, long statistic, short new_max)
@@ -315,7 +309,6 @@ void c_game_statborg::team_stat_max_candidate(long team_index, long statistic, s
 	if (m_team_stats[team_index].stats[statistic] < new_max)
 	{
 		m_team_stats[team_index].stats[statistic] = new_max;
-		simulation_action_game_statborg_update(FLAG(team_index + _simulation_game_statborg_update_first_team_bit));
 	}
 }
 
@@ -325,7 +318,6 @@ void c_game_statborg::adjust_team_stat(long team_index, long statistic, short ad
 	match_assert(THIS_FILE, 476, statistic>=0 && statistic<k_statborg_entry_total_stat_count);
 
 	m_team_stats[team_index].stats[statistic] = PIN(m_team_stats[team_index].stats[statistic] + adjustment, k_stat_minimum_value, k_stat_maximum_value);
-	simulation_action_game_statborg_update(FLAG(team_index + _simulation_game_statborg_update_first_team_bit));
 
 	if (game_results_statistic != NONE)
 	{
@@ -398,8 +390,6 @@ void c_game_statborg::player_indices_swapped(long player_absolute_index_a, long 
 		csmemcpy(&temp, &m_player_stats[absolute_index_a], sizeof(temp));
 		csmemcpy(&m_player_stats[absolute_index_a], &m_player_stats[absolute_index_b], sizeof(m_player_stats[absolute_index_a]));
 		csmemcpy(&m_player_stats[absolute_index_b], &temp, sizeof(m_player_stats[absolute_index_b]));
-		simulation_action_game_statborg_update(FLAG(absolute_index_a + _simulation_game_statborg_update_first_player_bit));
-		simulation_action_game_statborg_update(FLAG(absolute_index_b + _simulation_game_statborg_update_first_player_bit));
 	}
 }
 
@@ -418,7 +408,6 @@ void c_game_statborg::clear_player_stats(long player_index)
 	match_assert(THIS_FILE, 608, absolute_player_index>=0 && absolute_player_index<k_maximum_multiplayer_players);
 
 	csmemset(&m_player_stats[absolute_player_index], 0, sizeof(m_player_stats[absolute_player_index]));
-	simulation_action_game_statborg_update(FLAG(absolute_player_index + _simulation_game_statborg_update_first_player_bit));
 }
 
 void c_game_statborg::record_damage(long object_index, real damage, long damage_owner_player_index, long damage_owner_object_index, short damage_owner_team_index)

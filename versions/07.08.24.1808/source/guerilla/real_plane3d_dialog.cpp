@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "guerilla/real_plane3d_dialog.h"
 #include "guerilla/tag_information.h"
@@ -8,9 +9,18 @@
 #include "math/real_math.h"
 #include "tag_files/tag_groups.h"
 
+#undef THIS_FILE
+#define THIS_FILE ".\\real_plane3d_dialog.cpp"
+
 /* ---------- message map */
 
+#define new match_debug_new(18)
 IMPLEMENT_DYNCREATE(real_plane3d_dialog, field_dialog_named)
+#undef new
+
+real_plane3d_dialog::real_plane3d_dialog()
+{
+}
 
 BEGIN_MESSAGE_MAP(real_plane3d_dialog, field_dialog)
 	ON_EN_CHANGE(IDC_I, SetModifiedFlag)
@@ -20,15 +30,6 @@ BEGIN_MESSAGE_MAP(real_plane3d_dialog, field_dialog)
 END_MESSAGE_MAP()
 
 /* ---------- code */
-
-real_plane3d_dialog::real_plane3d_dialog()
-{
-}
-
-int real_plane3d_dialog::create(CWnd* parent, field_information* field_info)
-{
-	return field_dialog_named::create(parent, IDD, field_info, _field_real_plane3d);
-}
 
 void real_plane3d_dialog::DoDataExchange(CDataExchange* data_exchange)
 {
@@ -56,4 +57,19 @@ void real_plane3d_dialog::postprocess()
 	{
 		normalize3d(&((real_plane3d*)field_info->address)->n);
 	}
+}
+
+int real_plane3d_dialog::create(CWnd* parent, field_information* field_info)
+{
+	BOOL result = field_dialog_named::create(parent, IDD, field_info, _field_real_plane3d);
+
+	if (result)
+	{
+		GetDlgItem(IDC_I_LABEL)->SetWindowText(c_string_resource(17).c_str());
+		GetDlgItem(IDC_J_LABEL)->SetWindowText(c_string_resource(18).c_str());
+		GetDlgItem(IDC_K_LABEL)->SetWindowText(c_string_resource(19).c_str());
+		GetDlgItem(IDC_D_LABEL)->SetWindowText(c_string_resource(20).c_str());
+	}
+
+	return result;
 }

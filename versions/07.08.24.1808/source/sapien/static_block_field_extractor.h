@@ -14,19 +14,9 @@ class static_block_field_extractor : public c_generic_block_field_extractor
 public:
 	static_block_field_extractor(field_information_extractor *parent, unsigned long active_commands, tag_block *block);
 
-	virtual __int64 get_tag_offset()
-	{
-		return NONE;
-	}
-
-	virtual void initialize_new_element(long index, void *element)
-	{
-	}
-
-	virtual tag_block_definition const *get_block_definition()
-	{
-		return m_block_interface.get_definition();
-	}
+	virtual __int64 get_tag_offset();
+	virtual void initialize_new_element(long index, void *element);
+	virtual tag_block_definition const *get_block_definition();
 };
 
 class static_block_field_extractor_factory : public block_field_extractor_base_factory

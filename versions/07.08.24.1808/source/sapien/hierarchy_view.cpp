@@ -19,7 +19,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE ".\\hierarchy_view.cpp"
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\hierarchy_view.cpp"
 
 enum
 {
@@ -66,7 +66,7 @@ public:
 class c_hierarchy_context_menu : public c_dynamic_context_menu
 {
 public:
-	c_hierarchy_context_menu(HWND parent, POINT point, hierarchy_menu_items *menu_items) :
+	c_hierarchy_context_menu(HWND parent, CPoint point, hierarchy_menu_items *menu_items) :
 		c_dynamic_context_menu(parent, point),
 		m_menu_items(menu_items),
 		m_selected_index(NONE)
@@ -78,14 +78,14 @@ public:
 		{
 			if (iter->handler != previous_handler && previous_handler)
 			{
-				add_separator(get_menu().m_hMenu);
+				add_separator(get_menu());
 			}
 
 			previous_handler = iter->handler;
 
 			if (iter->handler)
 			{
-				add_item(get_menu().m_hMenu, item_index, iter->text);
+				add_item(get_menu(), item_index, iter->text);
 			}
 		}
 	}
@@ -96,7 +96,7 @@ public:
 	}
 
 protected:
-	virtual void on_open_submenu(HMENU menu, long value, long index)
+	virtual void on_open_submenu(CMenuHandle menu, long value, long index)
 	{
 	}
 
@@ -452,6 +452,8 @@ void CTreelistviewView::reset(editor_view_persist_collection const *undo_collect
 
 void CTreelistviewView::add_undo_state(editor_view_persist_collection *undo_collection, bool redo)
 {
+	match_line_base(524);
+
 	boost::shared_ptr<hierarchy_view_undo_state> undo_state(new hierarchy_view_undo_state);
 
 	if (!redo)
@@ -462,7 +464,7 @@ void CTreelistviewView::add_undo_state(editor_view_persist_collection *undo_coll
 			dword tag_array[k_maximum_node_path_length];
 			dword *end = selected_node.save_node_path(tag_array, NUMBEROF(tag_array));
 
-			match_warn(THIS_FILE, 527, mission->find_node(tag_array, end-tag_array)==&selected_node);
+			match_warn(THIS_FILE, __LINE__Var + 13, mission->find_node(tag_array, end-tag_array)==&selected_node);
 
 			undo_state->node_path.clear();
 			undo_state->node_path.insert(undo_state->node_path.begin(), tag_array, end);

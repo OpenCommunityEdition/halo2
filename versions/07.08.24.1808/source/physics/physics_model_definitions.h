@@ -33,7 +33,7 @@
 
 /* ---------- constants */
 
-#define PHYSICS_MODEL_DEFINITIONS_H "..\\..\\source\\physics\\physics_model_definitions.h"
+#define PHYSICS_MODEL_DEFINITIONS_H "e:\\h2v\\main\\source\\physics\\physics_model_definitions.h"
 
 enum
 {

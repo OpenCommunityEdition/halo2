@@ -11,7 +11,7 @@
 
 /* ---------- constants */
 
-#define LIGHT_DEFINITIONS_H "..\\..\\source\\objects\\light_definitions.h"
+#define LIGHT_DEFINITIONS_H "e:\\h2v\\main\\source\\objects\\light_definitions.h"
 
 /* light_definition.flags */
 enum

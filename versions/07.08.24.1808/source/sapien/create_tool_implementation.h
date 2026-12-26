@@ -51,7 +51,7 @@ public:
 	virtual void set_hilight_index(long index);
 	virtual void set_object_collection(visible_object_collection *collection);
 	virtual create_tool_move_task *get_move_task(long move_selection_type);
-	virtual long index_from_ray(real_point3d const &origin, real_vector3d const &direction, long *hit_selection_type);
+	virtual long index_from_ray(real_point3d const &origin, real_vector3d const &direction, long *selection_type);
 	virtual long position_item(long index, real_point3d const &origin, real_vector3d const &direction);
 	virtual bool get_item_screen_position(long index, real_point2d *position);
 	virtual bool suppress_modifier_keys_for_selection() const;

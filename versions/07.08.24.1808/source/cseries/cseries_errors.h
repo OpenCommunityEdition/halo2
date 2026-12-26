@@ -65,12 +65,15 @@ bool errors_add_fatal_error_callback(void (*proc)(void));
 void call_fatal_error_callbacks(void);
 void error(e_error_priority priority, char const *format, ...);
 void error(e_error_category category, e_error_priority priority, char const *format, ...);
+void error(e_error_priority priority, wchar_t const *format, ...);
+void error(e_error_category category, e_error_priority priority, wchar_t const *format, ...);
 real_rgb_color error_color(e_error_category category);
 void error_enable_display(e_error_category category, bool enable);
 void error_enable_output_to_generic_file(e_error_category category, bool enable);
 e_error_category error_category_from_string(char const *name);
 void error_enable_display_by_string(char const *name, bool enable);
 void __cdecl error_va(e_error_category category, e_error_priority priority, char const *format, char *arguments);
+void __cdecl error_va(e_error_category category, e_error_priority priority, wchar_t const *format, char *arguments);
 void errors_output_to_debug_file(bool output_to_debug_file);
 void errors_overflow_suppression_enable(bool overflow_suppression);
 #ifdef TAG_BUILD
@@ -78,6 +81,7 @@ void errors_suppress_dialogs(bool suppress);
 bool errors_dialogs_suppressed(void);
 #endif
 char const *error_get(void);
+wchar_t const *error_get_wide(void);
 void errors_clear(void);
 void errors_idle(void);
 void write_to_error_file(e_error_category category, e_error_priority priority, char const *string, bool date);

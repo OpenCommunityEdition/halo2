@@ -114,9 +114,10 @@ void byteswap_unicode_data(void *block_element, wchar_t *string, long size)
 {
 	match_assert(THIS_FILE, 37, string && !(size&1));
 
-	for (long character_index = size / sizeof(wchar_t) - 1; character_index >= 0; character_index--)
+	size /= sizeof(wchar_t);
+	while (--size >= 0)
 	{
-		string[character_index] = UNICODE_FILE_CHARACTER(string[character_index]);
+		string[size] = UNICODE_FILE_CHARACTER(string[size]);
 	}
 }
 
@@ -127,15 +128,20 @@ bool multilingual_unicode_string_list_test_string(long tag_index, string_id stri
 	if (tag_index != NONE)
 	{
 		s_multilingual_unicode_string_list_group_header const *header = (s_multilingual_unicode_string_list_group_header const *)tag_get(MULTILINGUAL_UNICODE_STRING_LIST_GROUP_TAG, tag_index);
-		long reference_count = header->string_references.count;
 
-		for (long reference_index = 0; reference_index < reference_count; reference_index++)
+		match_assert(THIS_FILE, 130, header);
+
+		for (long reference_index = 0; reference_index < header->string_references.count; reference_index++)
 		{
-			s_multilingual_unicode_string_reference const *reference = (s_multilingual_unicode_string_reference const *)header->string_references.address + reference_index;
+			s_multilingual_unicode_string_reference const *reference = (s_multilingual_unicode_string_reference const *)tag_block_get_address(&header->string_references) + reference_index;
 
 			if (reference->id == string)
 			{
-				valid = true;
+				/* an original bug: this is always true, offsets[language] was meant */
+				if (reference->offsets >= 0)
+				{
+					valid = true;
+				}
 				break;
 			}
 		}
@@ -144,65 +150,24 @@ bool multilingual_unicode_string_list_test_string(long tag_index, string_id stri
 	return valid;
 }
 
-long string_list_get_count(long tag_index)
+void string_list_get_normal_string(long tag_index, string_id string, c_static_wchar_string<512> *buffer)
 {
-	long count = 0;
+	e_language language = get_current_language();
 
-	if (tag_index != NONE)
-	{
-		s_multilingual_unicode_string_list_group_header const *header = (s_multilingual_unicode_string_list_group_header const *)tag_get(MULTILINGUAL_UNICODE_STRING_LIST_GROUP_TAG, tag_index);
-
-		count = header->string_references.count;
-	}
-
-	return count;
+	string_list_get_normal_string_by_language(tag_index, string, language, buffer);
 }
 
-static utf8 const *string_list_get_string_utf8(long tag_index, string_id string, e_language language)
+void string_list_get_string(long tag_index, string_id string, wchar_t *buffer, long buffer_count)
 {
-	utf8 const *utf8_text = NULL;
+	e_language language = get_current_language();
 
-	if (tag_index != NONE)
-	{
-		s_multilingual_unicode_string_list_group_header const *header = (s_multilingual_unicode_string_list_group_header const *)tag_get(MULTILINGUAL_UNICODE_STRING_LIST_GROUP_TAG, tag_index);
-		long reference_count = header->string_references.count;
-
-		for (long reference_index = 0; reference_index < reference_count; reference_index++)
-		{
-			s_multilingual_unicode_string_reference const *reference = (s_multilingual_unicode_string_reference const *)header->string_references.address + reference_index;
-
-			if (reference->id == string)
-			{
-				long offset = reference->offsets[language];
-
-				/* what is not translated appears in english */
-				if (offset < 0 && language != _language_english)
-				{
-					offset = reference->offsets[_language_english];
-				}
-
-				if (offset >= 0 && offset < header->text_data.size)
-				{
-					utf8_text = (utf8 const *)header->text_data.address + offset;
-				}
-
-				break;
-			}
-		}
-	}
-
-	if (!utf8_text)
-	{
-		utf8_text = string_id_string_missing(string);
-	}
-
-	return utf8_text;
+	string_list_get_string_by_language(tag_index, string, language, buffer, buffer_count);
 }
 
-void string_list_get_normal_string_by_language(long tag_index, string_id string, e_language language, c_static_wchar_string<256> *buffer)
+void string_list_get_normal_string_by_language(long tag_index, string_id string, e_language language, c_static_wchar_string<512> *buffer)
 {
-	wchar_t utf16_text[256];
 	utf8 const *utf8_text;
+	wchar_t utf16_text[512];
 
 	match_assert(THIS_FILE, 179, buffer!=NULL);
 
@@ -218,18 +183,32 @@ void string_list_get_string_by_language(long tag_index, string_id string, e_lang
 	utf8_string_to_wchar_string(utf8_text, buffer, buffer_count);
 }
 
-void string_list_get_normal_string(long tag_index, string_id string, c_static_wchar_string<256> *buffer)
+long string_list_get_count(long tag_index)
 {
-	e_language language = get_current_language();
+	long count = 0;
 
-	string_list_get_normal_string_by_language(tag_index, string, language, buffer);
+	if (tag_index != NONE)
+	{
+		s_multilingual_unicode_string_list_group_header const *header = (s_multilingual_unicode_string_list_group_header const *)tag_get(MULTILINGUAL_UNICODE_STRING_LIST_GROUP_TAG, tag_index);
+
+		match_assert(THIS_FILE, 212, header);
+		count = header->string_references.count;
+	}
+
+	return count;
 }
 
-void string_list_get_string(long tag_index, string_id string, wchar_t *buffer, long buffer_count)
+/* The string of a cache file, whose strings are in the language packs of the globals. Nobody calls it in the tag programs; the name is ours. */
+void string_list_get_normal_string_from_language_pack(long tag_index, string_id string, e_language language, c_static_wchar_string<512> *buffer)
 {
-	e_language language = get_current_language();
+	if (tag_index != NONE)
+	{
+		s_multilingual_unicode_string_list_group_header const *header = (s_multilingual_unicode_string_list_group_header const *)tag_get(MULTILINGUAL_UNICODE_STRING_LIST_GROUP_TAG, tag_index);
+		long start_index = header->language_pack_offsets[language].start_index;
+		long count = header->language_pack_offsets[language].string_count;
 
-	string_list_get_string_by_language(tag_index, string, language, buffer, buffer_count);
+		scenario_get_game_globals()->language_packs[language].string_list_get_normal_string(string, buffer, start_index, count);
+	}
 }
 
 #else
@@ -251,7 +230,7 @@ bool multilingual_unicode_string_list_test_string(long tag_index, string_id stri
 	return valid;
 }
 
-void string_list_get_normal_string(long tag_index, string_id string, c_static_wchar_string<256> *buffer)
+void string_list_get_normal_string(long tag_index, string_id string, c_static_wchar_string<512> *buffer)
 {
 	if (tag_index != NONE)
 	{
@@ -278,7 +257,7 @@ void string_list_get_string(long tag_index, string_id string, wchar_t *buffer, l
 }
 
 /* an original bug: these two ignore the language, so every language gets the string of the current one */
-void string_list_get_normal_string_by_language(long tag_index, string_id string, e_language language, c_static_wchar_string<256> *buffer)
+void string_list_get_normal_string_by_language(long tag_index, string_id string, e_language language, c_static_wchar_string<512> *buffer)
 {
 	string_list_get_normal_string(tag_index, string, buffer);
 }
@@ -408,6 +387,82 @@ wchar_t const *wchar_printf_string_find_next_format(wchar_t const *string, e_for
 	return current_string;
 }
 
+#ifdef TAG_BUILD
+static utf8 const *string_list_get_string_utf8(long tag_index, string_id string, e_language language)
+{
+	utf8 const *utf8_text = NULL;
+	long offset = NONE;
+
+	if (tag_index != NONE)
+	{
+		s_multilingual_unicode_string_list_group_header const *header = (s_multilingual_unicode_string_list_group_header const *)tag_get(MULTILINGUAL_UNICODE_STRING_LIST_GROUP_TAG, tag_index);
+
+		match_assert(THIS_FILE, 520, header);
+
+		for (long reference_index = 0; reference_index < header->string_references.count; reference_index++)
+		{
+			s_multilingual_unicode_string_reference const *reference = (s_multilingual_unicode_string_reference const *)tag_block_get_address(&header->string_references) + reference_index;
+
+			if (reference->id == string)
+			{
+				offset = reference->offsets[language];
+
+				/* what is not translated appears in english */
+				if (offset < 0 && language != _language_english)
+				{
+					offset = reference->offsets[_language_english];
+				}
+
+				break;
+			}
+		}
+
+		if (offset >= 0 && offset < header->text_data.size)
+		{
+			utf8_text = (utf8 const *)tag_data_get_pointer(&header->text_data, offset, 0);
+		}
+	}
+
+	if (!utf8_text)
+	{
+		utf8_text = string_id_string_missing(string);
+	}
+
+	return utf8_text;
+}
+#endif
+
+static utf8 const *string_id_string_missing(string_id id)
+{
+	char const *result = "";
+
+#ifdef DEBUG
+	static char missing_string_buffers[k_missing_string_buffer_count][k_missing_string_buffer_size];
+	static unsigned long missing_string_buffer_index;
+
+	switch (id)
+	{
+	case _string_id_invalid:
+		result = "<invalid string id>";
+		break;
+	case _string_id_empty_string:
+		result = "";
+		break;
+	default:
+		{
+			char const *string = string_id_get_string_const(id);
+
+			csnzprintf(missing_string_buffers[missing_string_buffer_index], sizeof(missing_string_buffers[missing_string_buffer_index]), sizeof(missing_string_buffers[missing_string_buffer_index]), "_string_id_%hs", string);
+			result = missing_string_buffers[missing_string_buffer_index];
+			missing_string_buffer_index = (missing_string_buffer_index + 1) % NUMBEROF(missing_string_buffers);
+		}
+		break;
+	}
+#endif
+
+	return (utf8 const *)result;
+}
+
 c_language_pack::c_language_pack()
 {
 	m_string_references = NULL;
@@ -441,7 +496,7 @@ bool c_language_pack::unload_data()
 	return true;
 }
 
-bool c_language_pack::load_data()
+bool c_language_pack::load_data(e_language language)
 {
 #ifndef TAG_BUILD
 	cache_files_enable_write_range(&m_string_references, sizeof(m_string_references));
@@ -486,37 +541,6 @@ utf8 const *c_language_pack::get_string_utf8(string_id string, long start_index,
 	return utf8_text;
 }
 
-static utf8 const *string_id_string_missing(string_id id)
-{
-	char const *result = "";
-
-#ifdef DEBUG
-	static char missing_string_buffers[k_missing_string_buffer_count][k_missing_string_buffer_size];
-	static unsigned long missing_string_buffer_index;
-
-	switch (id)
-	{
-	case _string_id_invalid:
-		result = "<invalid string id>";
-		break;
-	case _string_id_empty_string:
-		result = "";
-		break;
-	default:
-		{
-			char const *string = string_id_get_string_const(id);
-
-			csnzprintf(missing_string_buffers[missing_string_buffer_index], sizeof(missing_string_buffers[missing_string_buffer_index]), "_string_id_%hs", string);
-			result = missing_string_buffers[missing_string_buffer_index];
-			missing_string_buffer_index = (missing_string_buffer_index + 1) % NUMBEROF(missing_string_buffers);
-		}
-		break;
-	}
-#endif
-
-	return (utf8 const *)result;
-}
-
 bool c_language_pack::multilingual_unicode_string_list_test_string(string_id string, long start_index, long count)
 {
 	bool found = false;
@@ -551,14 +575,14 @@ void c_language_pack::string_list_get_string(string_id string, wchar_t *buffer, 
 	}
 }
 
-void c_language_pack::string_list_get_normal_string(string_id string, c_static_wchar_string<256> *buffer, long start_index, long count)
+void c_language_pack::string_list_get_normal_string(string_id string, c_static_wchar_string<512> *buffer, long start_index, long count)
 {
 	if (m_data_loaded)
 	{
 		match_assert(THIS_FILE, 859, buffer);
 
-		wchar_t utf16_text[256];
 		utf8 const *utf8_text = get_string_utf8(string, start_index, count);
+		wchar_t utf16_text[512];
 
 		utf8_string_to_wchar_string(utf8_text, utf16_text, NUMBEROF(utf16_text));
 		buffer->set(utf16_text);

@@ -70,9 +70,9 @@ public:
 
 	static c_screen_widget *load(c_screen_widget_setup_parameters *parameters)
 	{
-		c_screen_multiplayer_setting_menu *screen = UI_NEW("..\\..\\source\\interface\\screens\\screen_multiplayer_profile_settings_menu.h", 69)
+		c_screen_multiplayer_setting_menu *screen = UI_NEW("e:\\h2v\\main\\source\\interface\\screens\\screen_multiplayer_profile_settings_menu.h", 69)
 			c_screen_multiplayer_setting_menu(parameters->m_channel, parameters->m_window_index, parameters->m_controller_mask);
-		match_assert("..\\..\\source\\interface\\screens\\screen_multiplayer_profile_settings_menu.h", 70, screen != NULL);
+		match_assert("e:\\h2v\\main\\source\\interface\\screens\\screen_multiplayer_profile_settings_menu.h", 70, screen != NULL);
 		screen->set_allocated(true);
 		user_interface_advance_to_screen(screen, parameters);
 		return screen;

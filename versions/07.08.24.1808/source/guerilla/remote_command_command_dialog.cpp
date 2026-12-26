@@ -1,13 +1,19 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "architect/h2alang/h2alang.h"
 #include "guerilla/remote_command_command_dialog.h"
 
 #include "hs/hs_remote.h"
 
+#undef THIS_FILE
+#define THIS_FILE ".\\remote_command_command_dialog.cpp"
+
 /* ---------- message map */
 
+#define new match_debug_new(17)
 IMPLEMENT_DYNCREATE(c_remote_command_command_dialog, c_remote_command_field_dialog)
+#undef new
 
 BEGIN_MESSAGE_MAP(c_remote_command_command_dialog, c_remote_command_field_dialog)
 	ON_BN_CLICKED(IDC_REMOTE_COMMAND_COMMAND, on_change)
@@ -26,7 +32,7 @@ bool c_remote_command_command_dialog::size_recursive(tag_remote_command_view* vi
 
 	if (button)
 	{
-		button->SetWindowText(m_field->get_name());
+		button->SetWindowText(c_string_converter(m_field->get_name()).get_wide());
 	}
 
 	return c_remote_command_field_dialog::size_recursive(view, position);

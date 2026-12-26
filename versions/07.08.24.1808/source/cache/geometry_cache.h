@@ -25,6 +25,7 @@ enum e_geometry_block_info_bit
 	_geometry_block_cached_bit = 0,
 	_geometry_block_uses_dynamic_cache_bit,
 	_geometry_block_predicted_bit,
+	_geometry_block_is_not_section_bit, // the section data is no geometry_section; the name is ours
 	k_number_of_geometry_block_info_bits
 };
 
@@ -121,11 +122,6 @@ inline bool geometry_cache_block_load(geometry_block_info *block_info)
 	if (!result)
 	{
 		c_prediction_stats::stats_add_missed_resource(_predicted_resource_cluster_geometry);
-	}
-
-	if (geometry_block_info_valid(block_info) && cinematic_in_progress())
-	{
-		c_prediction_stats::add_requrested_geometry_blocks(block_info);
 	}
 
 	return result;

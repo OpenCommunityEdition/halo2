@@ -43,6 +43,7 @@ long render_model_find_marker_group_by_name(long render_model_index, string_id n
 	if (render_model_index != NONE && name != _string_id_invalid && name != _string_id_empty_string)
 	{
 		render_model_definition const *render_model = render_model_definition_get(render_model_index);
+		match_assert(THIS_FILE, 43, render_model);
 
 		for (long marker_group_index = 0; marker_group_index < render_model->marker_groups.count; marker_group_index++)
 		{
@@ -100,6 +101,8 @@ static long render_model_get_markers_by_group_index(long render_model_index, lon
 			match_assert(THIS_FILE, 101, node_count==model->nodes.count);
 		}
 
+		match_assert(THIS_FILE, 104, marker_group);
+
 		for (marker_index = 0; marker_index < marker_group->markers.count; marker_index++)
 		{
 			render_model_marker const *marker = TAG_BLOCK_GET_ELEMENT(&marker_group->markers, marker_index, render_model_marker);
@@ -152,12 +155,16 @@ static long render_model_get_markers_by_group_index(long render_model_index, lon
 /* The pairs of sections form a triangle: one bit for each pair, by rows of the upper section. */
 bool render_model_check_shadow_manifold_by_section_pair(long render_model_index, long lower_section_index, long upper_section_index)
 {
-	render_model_definition const *addr = render_model_definition_get(render_model_index);
+	render_model_definition const *render_model = render_model_definition_get(render_model_index);
 	long pair_index = lower_section_index + upper_section_index * (upper_section_index - 1) / 2;
 
 	match_assert(THIS_FILE, 191, lower_section_index<upper_section_index);
 
-	return !BIT_VECTOR_TEST_FLAG((dword const *)addr->invalid_section_pair_bits.address, pair_index);
+	dword const *addr = (dword const *)tag_block_get_address(&render_model->invalid_section_pair_bits);
+
+	match_assert(THIS_FILE, 194, addr);
+
+	return !BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 196, addr), pair_index);
 }
 
 bool render_model_check_shadow_manifold(long render_model_index, char const *region_permutation_indices)
@@ -171,6 +178,7 @@ void render_model_apply_two_bone_ik(long hand_render_model_index, long hand_node
 {
 	render_model_definition const *hand_render_model = render_model_definition_get(hand_render_model_index);
 	render_model_node const *hand_node = TAG_BLOCK_GET_ELEMENT(&hand_render_model->nodes, hand_node_index, render_model_node);
+	match_assert(THIS_FILE, 255, hand_node);
 	short elbow_node_index = hand_node->parent_node_index;
 
 	match_assert(THIS_FILE, 260, hand_render_model->nodes.count==node_matrices_count);
@@ -183,8 +191,8 @@ void render_model_apply_two_bone_ik(long hand_render_model_index, long hand_node
 		if (shoulder_node_index != NONE)
 		{
 			real_matrix4x3 desired_hand_matrix;
-			real_matrix4x3 inverse_hand_matrix;
 			real_matrix4x3 finger_change_matrix;
+			real_matrix4x3 inverse_hand_matrix;
 
 			matrix4x3_inverse(hand_marker_matrix, &desired_hand_matrix);
 			matrix4x3_multiply(grip_marker_matrix, &desired_hand_matrix, &desired_hand_matrix);

@@ -21,6 +21,8 @@
 
 /* ---------- constants */
 
+#define THIS_FILE "..\\shaders\\shader_definitions.cpp"
+
 enum
 {
 	k_number_of_shader_animation_property_types = 14,
@@ -29,7 +31,7 @@ enum
 	k_maximum_categories_per_shader_template = 16,
 	k_maximum_pass_references_per_shader_template = 16,
 	k_shader_level_of_detail_count = 8,
-	k_maximum_textures_per_shader_pass_implementation = 4,
+	k_maximum_textures_per_shader_pass_implementation = 8,
 	k_maximum_vertex_shader_constants_per_shader_pass_implementation = 32,
 	k_maximum_implementations_per_shader_pass = 32
 };
@@ -41,6 +43,7 @@ bool shader_pass_postprocess(long shader_pass_index);
 static bool shader_postprocess(long shader_index, bool for_editing);
 static bool shader_template_postprocess(long shader_template_index, bool for_editing);
 static bool shader_pass_postprocess(long shader_pass_index, bool for_editing);
+static bool shader_light_response_postprocess(long light_response_index, bool for_editing);
 
 /* ---------- globals */
 
@@ -206,6 +209,8 @@ TAG_GROUP_FULL(shader, SHADER_DEFINITION_TAG, 1, sizeof(s_shader_definition), FL
 	{ _field_real, "lightmap specular brightness" },
 	{ _field_real, "lightmap ambient bias:[-1,1]" },
 	{ _field_block, "postprocess properties", &long_block },
+	{ _field_real, "Added depth bias offset" },
+	{ _field_real, "Added depth bias slope scale" },
 	FIELD_TERMINATOR
 };
 
@@ -624,6 +629,8 @@ TAG_BLOCK_NAMED(shader_pass_vertex_shader_constant_block, "vs constant", k_maxim
 	FIELD_TERMINATOR
 };
 
+TAG_REFERENCE_DEFINITION(global_pixel_shader_reference, 'pixl');
+
 TAG_BLOCK_NAMED(shader_pass_implementation_block, "implementation", k_maximum_implementations_per_shader_pass, sizeof(s_shader_pass_implementation), NULL, NULL, NULL)
 {
 	{ _field_word_flags, "flags", &shader_pass_implementation_flags },
@@ -649,7 +656,8 @@ TAG_BLOCK_NAMED(shader_pass_implementation_block, "implementation", k_maximum_im
 	{ _field_block, "fill state", &shader_state_fill_state_block },
 	{ _field_block, "misc state", &shader_state_misc_state_block },
 	{ _field_block, "constants", &shader_state_constant_block },
-	FIELD_USELESS_PAD(240),
+	{ _field_tag_reference, "pixel shader", &global_pixel_shader_reference },
+	FIELD_USELESS_PAD(224),
 	FIELD_TERMINATOR
 };
 
@@ -661,6 +669,15 @@ TAG_GROUP(shader_pass, SHADER_PASS_DEFINITION_TAG, 1, sizeof(s_shader_pass_defin
 	FIELD_PAD(2),
 	{ _field_block, "implementations", &shader_pass_implementation_block },
 	{ _field_block, "postprocess definition*", &shader_pass_postprocess_definition_new_block },
+	FIELD_TERMINATOR
+};
+
+TAG_GROUP(shader_light_response, SHADER_LIGHT_RESPONSE_DEFINITION_TAG, 2, sizeof(s_shader_light_response_definition), FLAG(_tag_group_is_game_critical_bit) | FLAG(_tag_group_can_be_reloaded_bit), NONE, shader_light_response_postprocess)
+{
+	{ _field_block, "categories", &shader_template_category_block },
+	{ _field_block, "shader LODs", &shader_template_level_of_detail_block },
+	FIELD_PAD(2),
+	FIELD_PAD(2),
 	FIELD_TERMINATOR
 };
 
@@ -731,12 +748,15 @@ static bool shader_postprocess(long shader_index, bool for_editing)
 	{
 		s_shader_definition *shader = (s_shader_definition *)tag_get(SHADER_DEFINITION_TAG, shader_index);
 
+		match_assert(THIS_FILE, 2702, shader);
 		shader_postprocess_remove_unused_parameters(shader_index, &shader->parameters, shader->shader_template.index, shader->light_response.index);
 
 		if (shader_validate(shader_index))
 		{
 			success = shader_postprocess_build(shader_index, &shader->parameters, shader->shader_template.index, shader->light_response.index, &shader->runtime_properties, &shader->postprocess_definition);
-			SET_FLAG(shader->runtime_flags, _shader_runtime_transparent_bit, shader_transparency_from_template(shader->shader_template.index));
+			bool transparent = shader_transparency_from_template(shader->shader_template.index);
+
+			SET_FLAG(shader->runtime_flags, _shader_runtime_transparent_bit, transparent);
 		}
 		else
 		{
@@ -754,6 +774,8 @@ static bool shader_postprocess(long shader_index, bool for_editing)
 
 static bool shader_template_postprocess(long shader_template_index, bool for_editing)
 {
+	bool success = true;
+
 	if (!for_editing)
 	{
 		s_shader_template_definition *shader_template = (s_shader_template_definition *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
@@ -770,18 +792,23 @@ static bool shader_template_postprocess(long shader_template_index, bool for_edi
 		SET_FLAG(shader_template->runtime_flags, _shader_template_runtime_postprocessed_bit, true);
 	}
 
-	return true;
+	return success;
 }
 
 static bool shader_pass_postprocess(long shader_pass_index, bool for_editing)
 {
+	bool success = true;
+
 	if (!for_editing)
 	{
 		s_shader_pass_definition *pass = (s_shader_pass_definition *)tag_get(SHADER_PASS_DEFINITION_TAG, shader_pass_index);
 
 		shader_pass_postprocess_remove_unused_parameters(shader_pass_index);
 
-		if (!shader_pass_validate(shader_pass_index) || !shader_pass_postprocess(shader_pass_index))
+		if (shader_pass_validate(shader_pass_index) && shader_pass_postprocess(shader_pass_index))
+		{
+		}
+		else
 		{
 			SET_FLAG(pass->runtime_flags, _shader_pass_runtime_invalid_bit, true);
 		}
@@ -789,7 +816,29 @@ static bool shader_pass_postprocess(long shader_pass_index, bool for_editing)
 		SET_FLAG(pass->runtime_flags, _shader_pass_runtime_postprocessed_bit, true);
 	}
 
-	return true;
+	return success;
+}
+
+static bool shader_light_response_postprocess(long light_response_index, bool for_editing)
+{
+	bool success = true;
+
+	if (!for_editing)
+	{
+		s_shader_light_response_definition *light_response = (s_shader_light_response_definition *)tag_get(SHADER_LIGHT_RESPONSE_DEFINITION_TAG, light_response_index);
+
+		if (shader_light_response_validate(light_response_index))
+		{
+		}
+		else
+		{
+			SET_FLAG(light_response->runtime_flags, _shader_light_response_runtime_invalid_bit, true);
+		}
+
+		SET_FLAG(light_response->runtime_flags, _shader_light_response_runtime_postprocessed_bit, true);
+	}
+
+	return success;
 }
 
 #endif

@@ -83,7 +83,7 @@ void game_engine_build_spawn_zone_globals(void)
 {
 	s_game_globals *game_globals = scenario_get_game_globals();
 	s_multiplayer_globals_definition *multiplayer_globals = (s_multiplayer_globals_definition *)tag_get(MULTIPLAYER_GLOBALS_DEFINITION_TAG, game_globals->multiplayer_globals.index);
-	s_multiplayer_runtime_globals_definition *runtime_data = TAG_BLOCK_GET_ELEMENT(&multiplayer_globals->runtime, 0, s_multiplayer_runtime_globals_definition);
+	s_multiplayer_runtime_globals_definition *runtime_data = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 144, multiplayer_globals)->runtime, 0, s_multiplayer_runtime_globals_definition);
 	scenario *scenario = global_scenario_get();
 	long dynamic_spawn_zone_index;
 
@@ -100,7 +100,7 @@ void game_engine_build_spawn_zone_globals(void)
 
 	if (scenario->spawn_data.count > 0)
 	{
-		s_scenario_spawn_data *spawn_data = TAG_BLOCK_GET_ELEMENT(&scenario->spawn_data, 0, s_scenario_spawn_data);
+		s_scenario_spawn_data *spawn_data = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 161, scenario)->spawn_data, 0, s_scenario_spawn_data);
 
 		if (spawn_data->dynamic_spawn_lower_height != 0.0f)
 		{
@@ -114,7 +114,7 @@ void game_engine_build_spawn_zone_globals(void)
 
 		for (long overload_index = 0; overload_index < spawn_data->dynamic_spawn_overloads.count; overload_index++)
 		{
-			s_dynamic_spawn_zone_overload *overload = TAG_BLOCK_GET_ELEMENT(&spawn_data->dynamic_spawn_overloads, overload_index, s_dynamic_spawn_zone_overload);
+			s_dynamic_spawn_zone_overload *overload = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 176, spawn_data)->dynamic_spawn_overloads, overload_index, s_dynamic_spawn_zone_overload);
 
 			spawn_zone_globals.dynamic_spawn_zones[overload->dynamic_zone_type].inner_radius = overload->inner_radius;
 			spawn_zone_globals.dynamic_spawn_zones[overload->dynamic_zone_type].outer_radius = overload->outer_radius;
@@ -177,8 +177,9 @@ real game_engine_rate_starting_location(long player_index, scenario_player *star
 	{
 		s_game_globals *game_globals = scenario_get_game_globals();
 		s_multiplayer_globals_definition *multiplayer_globals = (s_multiplayer_globals_definition *)tag_get(MULTIPLAYER_GLOBALS_DEFINITION_TAG, game_globals->multiplayer_globals.index);
-		s_multiplayer_runtime_globals_definition *runtime_data = TAG_BLOCK_GET_ELEMENT(&multiplayer_globals->runtime, 0, s_multiplayer_runtime_globals_definition);
-		s_multiplayer_constants *constants = TAG_BLOCK_GET_ELEMENT(&runtime_data->multiplayer_constants, 0, s_multiplayer_constants);
+		s_multiplayer_runtime_globals_definition *runtime_data = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 642, multiplayer_globals)->runtime, 0, s_multiplayer_runtime_globals_definition);
+		s_multiplayer_constants *constants = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 643, runtime_data)->multiplayer_constants, 0, s_multiplayer_constants);
+		match_assert(THIS_FILE, 645, constants);
 
 		if (use_seed)
 		{
@@ -335,7 +336,7 @@ void game_engine_render_spawn_points(void)
 
 		for (starting_location_index = 0; starting_location_index < scenario->players.count; starting_location_index++)
 		{
-			scenario_player *starting_location = TAG_BLOCK_GET_ELEMENT(&scenario->players, starting_location_index, scenario_player);
+			scenario_player *starting_location = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 810, scenario)->players, starting_location_index, scenario_player);
 			real_point3d position;
 
 			scenario_player_get_position_and_facing(starting_location, &position, NULL);
@@ -397,7 +398,7 @@ void game_engine_render_spawn_points(void)
 			{
 				s_game_globals *game_globals = scenario_get_game_globals();
 				s_multiplayer_globals_definition *multiplayer_globals = (s_multiplayer_globals_definition *)tag_get(MULTIPLAYER_GLOBALS_DEFINITION_TAG, game_globals->multiplayer_globals.index);
-				s_multiplayer_runtime_globals_definition *runtime_data = TAG_BLOCK_GET_ELEMENT(&multiplayer_globals->runtime, 0, s_multiplayer_runtime_globals_definition);
+				s_multiplayer_runtime_globals_definition *runtime_data = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 871, multiplayer_globals)->runtime, 0, s_multiplayer_runtime_globals_definition);
 				long biped_definition_index = runtime_data->default_biped.index;
 
 				if (!game_engine_validate_starting_location(player_index, biped_definition_index, starting_location))
@@ -442,7 +443,7 @@ static void build_scenario_spawn_zones(long player_index, s_spawn_influencer_pro
 
 	if (scenario->spawn_data.count > 0)
 	{
-		s_scenario_spawn_data *spawn_data = TAG_BLOCK_GET_ELEMENT(&scenario->spawn_data, 0, s_scenario_spawn_data);
+		s_scenario_spawn_data *spawn_data = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 223, scenario)->spawn_data, 0, s_scenario_spawn_data);
 		tag_block *spawn_zone_block = NULL;
 		long spawn_zone_index;
 
@@ -535,11 +536,12 @@ static void get_static_spawn_zone_heights(s_static_spawn_zone const *spawn_zone,
 		scenario *scenario = global_scenario_get();
 		s_game_globals *game_globals = scenario_get_game_globals();
 		s_multiplayer_globals_definition *multiplayer_globals = (s_multiplayer_globals_definition *)tag_get(MULTIPLAYER_GLOBALS_DEFINITION_TAG, game_globals->multiplayer_globals.index);
-		s_multiplayer_runtime_globals_definition *runtime_data = TAG_BLOCK_GET_ELEMENT(&multiplayer_globals->runtime, 0, s_multiplayer_runtime_globals_definition);
+		s_multiplayer_runtime_globals_definition *runtime_data = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 337, multiplayer_globals)->runtime, 0, s_multiplayer_runtime_globals_definition);
+		match_assert(THIS_FILE, 347, runtime_data);
 
 		if (scenario->spawn_data.count > 0)
 		{
-			s_scenario_spawn_data *spawn_data = TAG_BLOCK_GET_ELEMENT(&scenario->spawn_data, 0, s_scenario_spawn_data);
+			s_scenario_spawn_data *spawn_data = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 343, scenario)->spawn_data, 0, s_scenario_spawn_data);
 
 			if (spawn_data->dynamic_spawn_lower_height == 0.0f)
 			{
@@ -565,11 +567,12 @@ static void get_static_spawn_zone_heights(s_static_spawn_zone const *spawn_zone,
 		scenario *scenario = global_scenario_get();
 		s_game_globals *game_globals = scenario_get_game_globals();
 		s_multiplayer_globals_definition *multiplayer_globals = (s_multiplayer_globals_definition *)tag_get(MULTIPLAYER_GLOBALS_DEFINITION_TAG, game_globals->multiplayer_globals.index);
-		s_multiplayer_runtime_globals_definition *runtime_data = TAG_BLOCK_GET_ELEMENT(&multiplayer_globals->runtime, 0, s_multiplayer_runtime_globals_definition);
+		s_multiplayer_runtime_globals_definition *runtime_data = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 371, multiplayer_globals)->runtime, 0, s_multiplayer_runtime_globals_definition);
+		match_assert(THIS_FILE, 357, runtime_data);
 
 		if (scenario->spawn_data.count > 0)
 		{
-			s_scenario_spawn_data *spawn_data = TAG_BLOCK_GET_ELEMENT(&scenario->spawn_data, 0, s_scenario_spawn_data);
+			s_scenario_spawn_data *spawn_data = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 375, scenario)->spawn_data, 0, s_scenario_spawn_data);
 
 			if (spawn_data->dynamic_spawn_upper_height == 0.0f)
 			{
@@ -602,8 +605,8 @@ static void build_object_spawn_zones(long player_index, s_spawn_influencer_proxy
 {
 	s_game_globals *game_globals = scenario_get_game_globals();
 	s_multiplayer_globals_definition *multiplayer_globals = (s_multiplayer_globals_definition *)tag_get(MULTIPLAYER_GLOBALS_DEFINITION_TAG, game_globals->multiplayer_globals.index);
-	s_multiplayer_runtime_globals_definition *runtime_data = TAG_BLOCK_GET_ELEMENT(&multiplayer_globals->runtime, 0, s_multiplayer_runtime_globals_definition);
-	s_multiplayer_constants *spawn_constants = TAG_BLOCK_GET_ELEMENT(&runtime_data->multiplayer_constants, 0, s_multiplayer_constants);
+	s_multiplayer_runtime_globals_definition *runtime_data = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 418, multiplayer_globals)->runtime, 0, s_multiplayer_runtime_globals_definition);
+	s_multiplayer_constants *spawn_constants = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 419, runtime_data)->multiplayer_constants, 0, s_multiplayer_constants);
 	player_datum *player = player_get(player_index);
 	c_object_iterator<object_datum> object_iterator;
 

@@ -1,5 +1,6 @@
 /* ---------- headers */
 
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "editor/object_function_string_editor.h"
 #include "guerilla/tag_utilities.h"
@@ -23,7 +24,7 @@ void c_object_function_string_editor::add_strings(long parent_index, enum_defini
 {
 	for (long i = 0; i < definition->count; i++)
 	{
-		add_string(parent_index, i, definition->strings[i]);
+		add_string(parent_index, i, c_string_resource(definition->strings[i]).c_str());
 	}
 }
 
@@ -76,11 +77,11 @@ void c_object_function_string_editor::initialize(long tag_index)
 	if (has_tag_functions && ((object_definition *)tag_get(OBJECT_DEFINITION_TAG, tag_index))->object.functions.count > 0)
 	{
 		object_definition *definition = (object_definition *)tag_get(OBJECT_DEFINITION_TAG, tag_index);
-		long parent_index = add_child(root_index, menu_index, definition->object.functions.count, tag_name_strip_path(tag_get_name(tag_index)), false);
+		long parent_index = add_child(root_index, menu_index, definition->object.functions.count, c_string_converter(tag_name_strip_path(tag_get_name(tag_index))).get_wide(), false);
 
 		for (long i = 0; i < definition->object.functions.count; i++)
 		{
-			add_string(parent_index, i, string_id_get_string_const(TAG_BLOCK_GET_ELEMENT(&definition->object.functions, i, s_object_function_definition)->export_name));
+			add_string(parent_index, i, c_string_converter(string_id_get_string_const(TAG_BLOCK_GET_ELEMENT(&definition->object.functions, i, s_object_function_definition)->export_name)).get_wide());
 		}
 		menu_index++;
 	}
@@ -95,7 +96,7 @@ void c_object_function_string_editor::initialize(long tag_index)
 
 			if (export_functions)
 			{
-				long parent_index = add_child(root_index, menu_index, export_functions->count, part_definitions[i]->name, false);
+				long parent_index = add_child(root_index, menu_index, export_functions->count, c_string_converter(part_definitions[i]->name).get_wide(), false);
 
 				add_strings(parent_index, export_functions);
 				menu_index++;

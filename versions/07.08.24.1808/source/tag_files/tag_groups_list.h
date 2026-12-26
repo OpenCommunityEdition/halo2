@@ -15,6 +15,7 @@ extern tag_group biped_group;
 extern tag_group bitmap_group;
 extern tag_group breakable_surface_group;
 extern tag_group cache_file_sound_group;
+extern tag_group mouse_cursor_definition_group;
 extern tag_group camera_track_group;
 extern tag_group cellular_automata_group;
 extern tag_group cellular_automata2d_group;
@@ -122,6 +123,7 @@ extern tag_group user_interface_shared_globals_definition_group;
 extern tag_group vehicle_group;
 extern tag_group vehicle_collection_group;
 extern tag_group vertex_shader_group;
+extern tag_group pixel_shader_group;
 extern tag_group weapon_group;
 extern tag_group weapon_hud_interface_group;
 extern tag_group weather_system_group;
@@ -178,6 +180,7 @@ static tag_group *tag_groups_list[] =
 	&shader_light_response_group,
 	&shader_pass_group,
 	&vertex_shader_group,
+	&pixel_shader_group,
 	&decorator_set_group,
 	&decorators_group,
 	&sky_group,
@@ -247,7 +250,8 @@ static tag_group *tag_groups_list[] =
 	&sound_mix_group,
 	&sound_dialogue_constants_group,
 	&sound_cache_file_gestalt_group,
-	&cache_file_sound_group
+	&cache_file_sound_group,
+	&mouse_cursor_definition_group
 };
 
 #endif // __TAG_GROUPS_LIST_H__

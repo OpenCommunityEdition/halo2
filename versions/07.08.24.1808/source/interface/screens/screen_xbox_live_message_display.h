@@ -117,7 +117,7 @@ public:
 
 	static c_screen_widget *load(c_screen_widget_setup_parameters *parameters)
 	{
-		c_screen_xbox_live_message_display *screen = UI_NEW("..\\..\\source\\interface\\screens\\screen_xbox_live_message_display.h", 137)
+		c_screen_xbox_live_message_display *screen = UI_NEW("e:\\h2v\\main\\source\\interface\\screens\\screen_xbox_live_message_display.h", 137)
 			c_screen_xbox_live_message_display(parameters->m_channel, parameters->m_window_index, parameters->m_controller_mask);
 		if (screen != NULL)
 		{

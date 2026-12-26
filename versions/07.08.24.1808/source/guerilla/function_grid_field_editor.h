@@ -31,6 +31,12 @@ enum
 
 /* ---------- types */
 
+/* the rectangles of the parts of a cell with a function; the names are not known, the callers' variable is `edit_bounds` */
+struct s_function_cell_layout
+{
+	CRect part_rects[k_function_cell_part_count];
+};
+
 class c_function_editor_definition;
 
 class c_function_grid_field_editor : public edit_grid_field_editor
@@ -53,6 +59,6 @@ private:
 
 /* ---------- prototypes */
 
-void get_function_cell_layout(long tag_index, c_function_editor_definition* editor_definition, c_function_definition* function, const CRect& cell_rect, unsigned char flags, CRect* part_rects);
+void get_function_cell_layout(long tag_index, c_function_editor_definition* editor_definition, c_function_definition* function, const CRect& cell_rect, unsigned long flags, s_function_cell_layout* layout);
 
 #endif // __FUNCTION_GRID_FIELD_EDITOR_H__

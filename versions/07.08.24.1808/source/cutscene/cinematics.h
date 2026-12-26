@@ -40,6 +40,7 @@ void scripted_time_code_start(bool start);
 void scripted_time_code_reset(void);
 void hs_subtitle(string_id subtitle_id, real duration);
 bool cinematic_in_progress(void);
+bool campaign_cinematic_in_progress(void);
 
 /* ---------- globals */
 

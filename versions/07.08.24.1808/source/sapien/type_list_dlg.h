@@ -8,16 +8,25 @@
 #include "objects/object_scenario_definitions.h"
 #include "toolbox/tag_helpers.h"
 
+/* ---------- constants */
+
+#define TYPE_LIST_DLG_H "e:\\h2v\\main\\source\\h2sapien\\type_list_dlg.h"
+
 /* ---------- types */
 
 /* The list of the tags in a palette of the scenario: a dialog of its own, or a page of CScenarioTypeListDlg. */
 class CTypeListDlg : public CDialogImpl<CTypeListDlg>, public CMessageFilter
 {
 public:
+	CTypeListDlg(tag_block &new_palette, char const *new_extension, unsigned long new_tag_group, int new_dialog_id);
 	CTypeListDlg();
 
 	void initialize(tag_block &new_palette, char const *new_extension, unsigned long new_tag_group, int new_dialog_id);
-	HWND Create(HWND parent, long parameter);
+
+	INT_PTR DoModal(HWND hWndParent = ::GetActiveWindow(), LPARAM dwInitParam = NULL);
+	BOOL EndDialog(int nRetCode);
+	HWND Create(HWND hWndParent, LPARAM dwInitParam = NULL);
+
 	void refresh_list(bool create_columns);
 
 	virtual BOOL PreTranslateMessage(MSG *pMsg);
@@ -31,7 +40,7 @@ public:
 		COMMAND_ID_HANDLER(IDC_ADD_TYPE, OnAddType)
 		COMMAND_ID_HANDLER(IDC_EDIT_TYPE, OnEditType)
 		COMMAND_ID_HANDLER(IDC_DELETE_TYPE, OnDeleteType)
-	END_MSG_MAP()
+	match_end_msg_map(TYPE_LIST_DLG_H, 37)
 
 	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled);
 	LRESULT OnShowWindow(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled);

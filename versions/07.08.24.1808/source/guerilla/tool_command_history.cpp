@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <deque>
+#include <exception>
 #include <iterator>
 
 /* ---------- constants */
@@ -20,7 +21,7 @@
 
 // an iterator over the numbers themselves
 template<typename type>
-class self_iterator : public std::iterator<std::random_access_iterator_tag, type>
+class self_iterator : public std::iterator<std::forward_iterator_tag, type>
 {
 public:
 	self_iterator(type value) :
@@ -28,7 +29,7 @@ public:
 	{
 	}
 
-	type operator*() const
+	type const& operator*() const
 	{
 		return m_value;
 	}
@@ -45,17 +46,6 @@ public:
 		return m_value == other.m_value;
 	}
 
-	/* the library of Visual C++ 2005 asks for the distance */
-	std::ptrdiff_t operator-(self_iterator const& other) const
-	{
-		return m_value - other.m_value;
-	}
-
-	bool operator<(self_iterator const& other) const
-	{
-		return m_value < other.m_value;
-	}
-
 	bool operator!=(self_iterator const& other) const
 	{
 		return m_value != other.m_value;
@@ -65,13 +55,19 @@ private:
 	type m_value;
 };
 
+template<typename type>
+self_iterator<type> make_self_iterator(type const& value)
+{
+	return self_iterator<type>(value);
+}
+
 struct tool_command_history_globals_definition
 {
 public:
 	tool_command_history_globals_definition()
 	{
 		mru_order.resize(NUMBER_OF_IMPORT_CLASSES);
-		std::copy(self_iterator<unsigned int>(0), self_iterator<unsigned int>(NUMBER_OF_IMPORT_CLASSES), mru_order.begin());
+		reset_order();
 	}
 
 	long get_count() const
@@ -81,12 +77,16 @@ public:
 
 	import_class const* get_class(long mru_index) const
 	{
-		return import_classes[command_index_from_mru_index(mru_index)];
+		long command_index = command_index_from_mru_index(mru_index);
+
+		return import_classes[command_index];
 	}
 
 	void get_arguments(long mru_index, CStringArray* result) const
 	{
-		result->Copy(arguments[command_index_from_mru_index(mru_index)]);
+		long command_index = command_index_from_mru_index(mru_index);
+
+		result->Copy(arguments[command_index]);
 	}
 
 	void set_last_used(CString verb, CStringArray const& new_arguments)
@@ -96,31 +96,35 @@ public:
 		mru_order.erase(std::find(mru_order.begin(), mru_order.end(), command_index));
 		mru_order.push_front(command_index);
 		arguments[command_index].Copy(new_arguments);
+
+		return;
 	}
 
 	void save_preferences(structured_resource_node& node) const
 	{
-		structured_resource_node& history_node = node["TOOL_COMMAND_HISTORY"];
-		long count = get_count();
+		structured_resource_node& history_node = node[L"TOOL_COMMAND_HISTORY"];
+		long count = mru_order.size();
 
 		for (long mru_index = 0; mru_index < count; mru_index++)
 		{
 			long command_index = command_index_from_mru_index(mru_index);
-			structured_resource_node::iterator iter = history_node.add_child("TOOL_COMMAND");
+			structured_resource_node::iterator iter = history_node.add_child(L"TOOL_COMMAND");
 
 			if (iter)
 			{
 				import_class const* command_class = get_class(mru_index);
 
-				(*iter)["VERB"] << command_class->verb;
+				// there is no `operator<<` for wide strings: the original stores whether there is a verb
+				(*iter)[L"VERB"] << command_class->verb;
 
-				long argument_count = arguments[command_index].GetSize();
+				CStringArray const& command_arguments = arguments[command_index];
+				long argument_count = command_arguments.GetSize();
 
 				for (long argument_index = 0; argument_index < argument_count; argument_index++)
 				{
-					structured_resource_node::iterator argument_iter = (*iter).add_child("ARGUMENT");
+					structured_resource_node::iterator argument_iter = (*iter).add_child(L"ARGUMENT");
 
-					*argument_iter << arguments[command_index].GetAt(argument_index);
+					*argument_iter << command_arguments[argument_index];
 				}
 			}
 		}
@@ -135,28 +139,28 @@ public:
 
 		try
 		{
-			structured_resource_node const& history_node = node["TOOL_COMMAND_HISTORY"];
+			structured_resource_node const& history_node = node[L"TOOL_COMMAND_HISTORY"];
 			structured_resource_node::const_iterator iter;
 
-			for (iter = history_node.get_first_child("TOOL_COMMAND"); iter; ++iter)
+			for (iter = history_node.get_first_child(L"TOOL_COMMAND"); iter; ++iter)
 			{
 				try
 				{
 					CString verb;
 
-					(*iter)["VERB"] >> verb;
+					(*iter)[L"VERB"] >> verb;
 
 					long command_index = command_index_from_verb(verb);
 
-					if (command_index != NONE && BIT_VECTOR_TEST_FLAG(command_bit_vector, command_index))
+					if (command_index != NONE && BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 47, command_bit_vector), command_index))
 					{
 						mru_order.push_back(command_index);
-						BIT_VECTOR_SET_FLAG(command_bit_vector, command_index, false);
+						BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 50, command_bit_vector), command_index, false);
 						arguments[command_index].RemoveAll();
 
 						structured_resource_node::const_iterator argument_iter;
 
-						for (argument_iter = (*iter).get_first_child("ARGUMENT"); argument_iter; ++argument_iter)
+						for (argument_iter = (*iter).get_first_child(L"ARGUMENT"); argument_iter; ++argument_iter)
 						{
 							CString argument;
 
@@ -165,18 +169,18 @@ public:
 						}
 					}
 				}
-				catch (...)
+				catch (std::exception const&)
 				{
 				}
 			}
 		}
-		catch (...)
+		catch (std::exception const&)
 		{
 		}
 
 		for (long command_index = 0; command_index < NUMBER_OF_IMPORT_CLASSES; command_index++)
 		{
-			if (BIT_VECTOR_TEST_FLAG(command_bit_vector, command_index))
+			if (BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 80, command_bit_vector), command_index))
 			{
 				mru_order.push_back(command_index);
 			}
@@ -184,6 +188,11 @@ public:
 	}
 
 private:
+	void reset_order()
+	{
+		std::copy(make_self_iterator<unsigned int>(0), make_self_iterator<unsigned int>(NUMBER_OF_IMPORT_CLASSES), mru_order.begin());
+	}
+
 	long command_index_from_mru_index(long mru_index) const
 	{
 		match_assert(THIS_FILE, 169, IN_RANGE(mru_index, 0, mru_order.size()-1));
@@ -207,7 +216,12 @@ private:
 			}
 		}
 
-		return command_index == NUMBER_OF_IMPORT_CLASSES ? NONE : command_index;
+		if (command_index == NUMBER_OF_IMPORT_CLASSES)
+		{
+			command_index = NONE;
+		}
+
+		return command_index;
 	}
 
 	CStringArray arguments[NUMBER_OF_IMPORT_CLASSES];

@@ -4,6 +4,7 @@
 #include "cseries/cseries_errors.h"
 #include "cseries/debug_memory.h"
 #include "cseries/progress.h"
+#include "architect/h2alang/h2alang.h"
 #include "objects/objects.h"
 #include "tag_files/files.h"
 
@@ -53,210 +54,197 @@ struct s_dump_machine
 	s_dump_update_header update_header;
 };
 
-/* to look at both objects in the debugger */
-union u_dump_object_data
-{
-	void *object;
-	void *unit;
-	void *biped;
-	void *vehicle;
-	void *item;
-	void *weapon;
-	void *equipment;
-	void *garbage;
-	void *projectile;
-	void *scenery;
-	void *sound_scenery;
-	void *device;
-	void *machine;
-	void *control;
-	void *light_fixture;
-};
-
 /* ---------- prototypes */
 
 static s_dump_object *new_dump_objects(void);
-static bool compare_dump_objects(long machine_count, s_dump_machine *machines);
-static bool read_dump_update(long machine_index, long *file_index, FILE **streams, long file_count, s_dump_update_header *update_header, s_dump_object *dump_objects);
+static void delete_dump_objects(s_dump_object *objects);
+static long find_difference(void const *data0, void const *data1, long size);
+static bool compare_dump_objects(long update_index, long machine_count, s_dump_machine *machines);
+static bool read_dump_update(long machine_index, long file_count, long *file_index, FILE **streams, s_dump_update_header *update_header, s_dump_object *dump_objects);
+static void examine_dump_object(void *data);
 
 /* ---------- public code */
 
 /* compares the objects that the machines of a network game have written after each update; files: NAME_mMACHINE_FILE.dump */
 void analyze_object_dumps(char const * const *arguments)
 {
-	s_file_reference files[k_maximum_dump_files];
-	s_dump_machine machines[k_maximum_machines];
-	s_file_reference directory_file_reference;
+	s_dump_machine *machines = new s_dump_machine[k_maximum_machines];
 	long machine_count = 0;
 	long opened_file_count = 0;
-	long machine_index;
-	long file_index;
+	bool success = true;
 
 	csmemset(machines, 0, sizeof(machines));
-	file_reference_create_from_path(&directory_file_reference, arguments[0], true);
 
-	short file_count = (short)find_files(0, &directory_file_reference, k_maximum_machines, files);
-
-	for (short index = 0; index < file_count; index++)
 	{
-		char filename[256];
-		char parsed_name[256];
-		char extension[256];
+		s_file_reference directory_file_reference;
+		s_file_reference *files = new s_file_reference[k_maximum_dump_files];
+		short index;
+		short file_count;
 
-		file_reference_get_name(&files[index], FLAG(0) | FLAG(2) | FLAG(3), filename);
-		file_reference_get_name(&files[index], FLAG(2), parsed_name);
-		file_reference_get_name(&files[index], FLAG(3), extension);
+		file_reference_create_from_path(&directory_file_reference, arguments[0], true);
+		file_count = (short)find_files(0, &directory_file_reference, k_maximum_machines, files);
 
-		if (strcmp_debug(extension, "dump") == 0)
+		for (index = 0; index < file_count; index++)
 		{
-			long dump_file_index = NONE;
-			char *separator = strrchr(parsed_name, '_');
+			char filename[256];
+			char parsed_name[256];
+			char extension[256];
 
-			if (separator)
+			file_reference_get_name(&files[index], FLAG(0) | FLAG(2) | FLAG(3), filename);
+			file_reference_get_name(&files[index], FLAG(2), parsed_name);
+			file_reference_get_name(&files[index], FLAG(3), extension);
+
+			if (strcmp_debug(extension, "dump") == 0)
 			{
-				dump_file_index = atoi(separator + 1);
-				*separator = '\0';
-			}
+				long machine_index = NONE;
+				long file_index = NONE;
+				char *separator = strrchr(parsed_name, '_');
 
-			separator = strrchr(parsed_name, '_');
-
-			if (separator && separator[1] == 'm')
-			{
-				long dump_machine_index = atoi(separator + 2);
-
-				*separator = '\0';
-
-				if (VALID_INDEX(dump_machine_index, k_maximum_machines) && VALID_INDEX(dump_file_index, k_maximum_files_per_machine))
+				if (separator)
 				{
-					FILE **stream = &machines[dump_machine_index].streams[dump_file_index];
+					file_index = atoi(separator + 1);
+					*separator = '\0';
+				}
 
-					if (*stream)
+				separator = strrchr(parsed_name, '_');
+
+				if (separator && separator[1] == 'm')
+				{
+					machine_index = atoi(separator + 2);
+					*separator = '\0';
+				}
+
+				if (VALID_INDEX(machine_index, k_maximum_machines) && VALID_INDEX(file_index, k_maximum_files_per_machine))
+				{
+					if (machines[machine_index].streams[file_index])
 					{
-						error(_error_silent, "### ERROR found multiple files for machine %d and file-index %d (trying to load '%s')", dump_machine_index, dump_file_index, filename);
+						error(_error_silent, c_string_resource(3181).c_str(), machine_index, file_index, c_string_converter(filename).get_wide());
+					}
+					else if (fopen_s(&machines[machine_index].streams[file_index], filename, "rb") != 0)
+					{
+						error(_error_silent, c_string_resource(3182).c_str(), c_string_converter(filename).get_wide());
 					}
 					else
 					{
-						*stream = fopen(filename, "rb");
-
-						if (!*stream)
-						{
-							error(_error_silent, "### ERROR couldn't open dump file '%s'", filename);
-						}
-						else
-						{
-							opened_file_count++;
-							machine_count = MAX(machine_count, dump_machine_index + 1);
-
-							s_dump_machine *machine = &machines[dump_machine_index];
-
-							machine->file_count = MAX(machine->file_count, dump_file_index + 1);
-						}
+						opened_file_count++;
+						machine_count = MAX(machine_count, machine_index + 1);
+						machines[machine_index].file_count = MAX(machines[machine_index].file_count, file_index + 1);
 					}
 				}
 			}
 		}
+
+		delete[] files;
 	}
 
 	if (!machine_count)
 	{
-		error(_error_silent, "couldn't find any dump files to analyze");
+		error(_error_silent, c_string_resource(3183).c_str());
+		success = false;
 	}
 	else
 	{
-		bool files_are_valid = true;
+		long machine_index;
 
-		error(_error_silent, "opened %d files from %d machines", opened_file_count, machine_count);
+		error(_error_silent, c_string_resource(3184).c_str(), opened_file_count, machine_count);
 
 		for (machine_index = 0; machine_index < machine_count; machine_index++)
 		{
-			s_dump_machine *machine = &machines[machine_index];
+			long file_index;
 
-			for (file_index = 0; file_index < machine->file_count; file_index++)
+			for (file_index = 0; file_index < machines[machine_index].file_count; file_index++)
 			{
-				if (!machine->streams[file_index])
+				if (!machines[machine_index].streams[file_index])
 				{
-					error(_error_silent, "### ERROR machine %d appears to be missing file %d (out of its set of %d)", machine_index, file_index, machine->file_count);
-					machine->file_count = file_index;
+					error(_error_silent, c_string_resource(3185).c_str(), machine_index, file_index, machines[machine_index].file_count);
+					machines[machine_index].file_count = file_index;
 				}
 			}
 
-			if (!machine->file_count)
+			if (!machines[machine_index].file_count)
 			{
-				error(_error_silent, "### ERROR found no starting file for machine %d, cannot analyze dumps", machine_index);
-				files_are_valid = false;
+				error(_error_silent, c_string_resource(3186).c_str(), machine_index);
+				success = false;
 				break;
 			}
 		}
+	}
 
-		if (files_are_valid)
+	if (success)
+	{
+		long machine_index;
+		long update_count;
+
+		error(_error_silent, c_string_resource(3187).c_str(), opened_file_count, machine_count);
+
+		for (machine_index = 0; machine_index < machine_count; machine_index++)
 		{
-			error(_error_silent, "beginning analysis of %d files from %d machines...", opened_file_count, machine_count);
+			machines[machine_index].file_index = 0;
+			machines[machine_index].objects = new_dump_objects();
+		}
 
-			for (machine_index = 0; machine_index < machine_count; machine_index++)
+		update_count = 0;
+		progress_new(L"analyzing updates");
+
+		while (true)
+		{
+			long finished_machine_index = NONE;
+			long index;
+			long updated_machine_count = 0;
+
+			for (index = 0; index < machine_count; index++)
 			{
-				machines[machine_index].file_index = 0;
-				machines[machine_index].objects = new_dump_objects();
+				s_dump_machine *machine = &machines[index];
+
+				if (read_dump_update(index, machine->file_count, &machine->file_index, machine->streams, &machine->update_header, machine->objects))
+				{
+					updated_machine_count++;
+				}
+				else if (finished_machine_index == NONE)
+				{
+					finished_machine_index = index;
+				}
 			}
 
-			long update_count = 0;
-
-			progress_new("analyzing updates");
-
-			while (true)
+			if (finished_machine_index != NONE)
 			{
-				long finished_machine_index = NONE;
-				long updated_machine_count = 0;
-
-				for (machine_index = 0; machine_index < machine_count; machine_index++)
+				if (updated_machine_count > 0)
 				{
-					if (read_dump_update(machine_index, &machines[machine_index].file_index, machines[machine_index].streams, machines[machine_index].file_count, &machines[machine_index].update_header, machines[machine_index].objects))
-					{
-						updated_machine_count++;
-					}
-					else if (finished_machine_index == NONE)
-					{
-						finished_machine_index = machine_index;
-					}
+					error(_error_silent, c_string_resource(3188).c_str(), index, updated_machine_count);
 				}
-
-				if (finished_machine_index != NONE)
-				{
-					if (updated_machine_count > 0)
-					{
-						error(_error_silent, "ran out of updates for machine %d (%d other machines still had updates)", machine_index, updated_machine_count);
-					}
-					break;
-				}
-
-				if (!compare_dump_objects(machine_count, machines))
-				{
-					error(_error_silent, "objects differed starting at game update %ld!", update_count);
-					break;
-				}
-
+				break;
+			}
+			else if (compare_dump_objects(update_count, machine_count, machines))
+			{
 				update_count++;
 
 				if (update_count % 1000 == 0)
 				{
-					char temp_buffer[1024];
+					wchar_t temp_buffer[1024];
 
-					progress_update_with_description(0, 0, csnzprintf(temp_buffer, sizeof(temp_buffer), "analyzing update %d", update_count));
+					progress_update_with_description(0, 0, csnzprintf(temp_buffer, NUMBEROF(temp_buffer), L"analyzing update %d", update_count));
 				}
 			}
-
-			progress_done();
-			error(_error_silent, "done, %ld game updates compared", update_count);
+			else
+			{
+				error(_error_silent, c_string_resource(3189).c_str(), update_count);
+				break;
+			}
 		}
+
+		progress_done();
+		error(_error_silent, c_string_resource(3190).c_str(), update_count);
 	}
 
-	for (machine_index = 0; machine_index < machine_count; machine_index++)
+	for (long machine_index = 0; machine_index < machine_count; machine_index++)
 	{
 		if (machines[machine_index].objects)
 		{
+			delete_dump_objects(machines[machine_index].objects);
 			machines[machine_index].objects = NULL;
 		}
 
-		for (file_index = 0; file_index < machines[machine_index].file_count; file_index++)
+		for (long file_index = 0; file_index < machines[machine_index].file_count; file_index++)
 		{
 			if (machines[machine_index].streams[file_index])
 			{
@@ -265,22 +253,46 @@ void analyze_object_dumps(char const * const *arguments)
 			}
 		}
 	}
+
+	delete[] machines;
 }
 
 /* ---------- private code */
 
 static s_dump_object *new_dump_objects(void)
 {
-	s_dump_object *objects = (s_dump_object *)debug_malloc(k_maximum_objects_per_map * sizeof(s_dump_object), 0, THIS_FILE, 283, NULL, NULL, NULL);
+	s_dump_object *objects = (s_dump_object *)debug_malloc(k_maximum_objects_per_map * sizeof(s_dump_object), 0, THIS_FILE, 285, NULL, NULL, NULL);
 
-	match_assert(THIS_FILE, 285, objects);
+	match_vassert(THIS_FILE, 287, objects, NULL ? NULL : "objects");
 
 	csmemset(objects, 0, k_maximum_objects_per_map * sizeof(s_dump_object));
 
 	return objects;
 }
 
-static bool compare_dump_objects(long machine_count, s_dump_machine *machines)
+/* empty in the original too: the memory is not freed */
+static void delete_dump_objects(s_dump_object *objects)
+{
+}
+
+static long find_difference(void const *data0, void const *data1, long size)
+{
+	char const *bytes0 = (char const *)data0;
+	char const *bytes1 = (char const *)data1;
+	unsigned long byte_offset;
+
+	for (byte_offset = 0; byte_offset < (unsigned long)size; byte_offset++)
+	{
+		if (bytes0[byte_offset] != bytes1[byte_offset])
+		{
+			return byte_offset;
+		}
+	}
+
+	return NONE;
+}
+
+static bool compare_dump_objects(long update_index, long machine_count, s_dump_machine *machines)
 {
 	bool success = true;
 
@@ -290,8 +302,8 @@ static bool compare_dump_objects(long machine_count, s_dump_machine *machines)
 		{
 			for (long other_machine_index = machine_index + 1; other_machine_index < machine_count; other_machine_index++)
 			{
-				s_dump_object const *object0 = &machines[machine_index].objects[object_index];
-				s_dump_object const *object1 = &machines[other_machine_index].objects[object_index];
+				s_dump_object *object0 = &machines[machine_index].objects[object_index];
+				s_dump_object *object1 = &machines[other_machine_index].objects[object_index];
 
 				if (object_index == 0 && machines[machine_index].update_header.random_seed != machines[other_machine_index].update_header.random_seed)
 				{
@@ -301,41 +313,102 @@ static bool compare_dump_objects(long machine_count, s_dump_machine *machines)
 
 				if (object0->size != object1->size || (object0->data && object1->data && csmemcmp(object0->data, object1->data, object0->size) != 0))
 				{
-					byte const *data0 = (byte const *)object0->data;
-					byte const *data1 = (byte const *)object1->data;
-					unsigned long byte_offset = 0;
-					object_datum const *object_datums[2];
-					long object_types[2];
-					u_dump_object_data object_data[2];
+					/* only to look at both objects in the debugger */
+					long difference_offset = find_difference(object0->data, object1->data, object0->size);
+					e_object_type object_types[2];
+					object_datum *object_datums[2];
+					void *unit_datums[2] = { NULL, NULL };
+					void *biped_datums[2] = { NULL, NULL };
+					void *vehicle_datums[2] = { NULL, NULL };
+					void *item_datums[2] = { NULL, NULL };
+					void *weapon_datums[2] = { NULL, NULL };
+					void *equipment_datums[2] = { NULL, NULL };
+					void *garbage_datums[2] = { NULL, NULL };
+					void *projectile_datums[2] = { NULL, NULL };
+					void *scenery_datums[2] = { NULL, NULL };
+					void *sound_scenery_datums[2] = { NULL, NULL };
+					void *device_datums[2] = { NULL, NULL };
+					void *machine_datums[2] = { NULL, NULL };
+					void *control_datums[2] = { NULL, NULL };
+					void *light_fixture_datums[2] = { NULL, NULL };
+					long index;
 
-					while (byte_offset < (unsigned long)object0->size && data0[byte_offset] == data1[byte_offset])
-					{
-						byte_offset++;
-					}
-
-					object_datums[0] = (object_datum const *)data0;
-					object_datums[1] = (object_datum const *)data1;
+					object_datums[0] = (object_datum *)object0->data;
+					object_datums[1] = (object_datum *)object1->data;
 					object_types[0] = object_datums[0]->object.object_identifier.get_type();
 					object_types[1] = object_datums[1]->object.object_identifier.get_type();
 
-					for (long index = 0; index < 2; index++)
+					for (index = 0; index < 2; index++)
 					{
-						unsigned long type_mask = FLAG(object_types[index]);
+						if (FLAG(object_types[index]) & _object_mask_unit)
+						{
+							unit_datums[index] = object_datums[index];
+						}
 
-						if (type_mask & _object_mask_unit) object_data[index].unit = (void *)object_datums[index];
-						if (type_mask & FLAG(_object_type_biped)) object_data[index].biped = (void *)object_datums[index];
-						if (type_mask & FLAG(_object_type_vehicle)) object_data[index].vehicle = (void *)object_datums[index];
-						if (type_mask & _object_mask_item) object_data[index].item = (void *)object_datums[index];
-						if (type_mask & FLAG(_object_type_weapon)) object_data[index].weapon = (void *)object_datums[index];
-						if (type_mask & FLAG(_object_type_equipment)) object_data[index].equipment = (void *)object_datums[index];
-						if (type_mask & FLAG(_object_type_garbage)) object_data[index].garbage = (void *)object_datums[index];
-						if (type_mask & FLAG(_object_type_projectile)) object_data[index].projectile = (void *)object_datums[index];
-						if (type_mask & FLAG(_object_type_scenery)) object_data[index].scenery = (void *)object_datums[index];
-						if (type_mask & FLAG(_object_type_sound_scenery)) object_data[index].sound_scenery = (void *)object_datums[index];
-						if (type_mask & _object_mask_device) object_data[index].device = (void *)object_datums[index];
-						if (type_mask & FLAG(_object_type_machine)) object_data[index].machine = (void *)object_datums[index];
-						if (type_mask & FLAG(_object_type_control)) object_data[index].control = (void *)object_datums[index];
-						if (type_mask & FLAG(_object_type_light_fixture)) object_data[index].light_fixture = (void *)object_datums[index];
+						if (FLAG(object_types[index]) & FLAG(_object_type_biped))
+						{
+							biped_datums[index] = object_datums[index];
+						}
+
+						if (FLAG(object_types[index]) & FLAG(_object_type_vehicle))
+						{
+							vehicle_datums[index] = object_datums[index];
+						}
+
+						if (FLAG(object_types[index]) & _object_mask_item)
+						{
+							item_datums[index] = object_datums[index];
+						}
+
+						if (FLAG(object_types[index]) & FLAG(_object_type_weapon))
+						{
+							weapon_datums[index] = object_datums[index];
+						}
+
+						if (FLAG(object_types[index]) & FLAG(_object_type_equipment))
+						{
+							equipment_datums[index] = object_datums[index];
+						}
+
+						if (FLAG(object_types[index]) & FLAG(_object_type_garbage))
+						{
+							garbage_datums[index] = object_datums[index];
+						}
+
+						if (FLAG(object_types[index]) & FLAG(_object_type_projectile))
+						{
+							projectile_datums[index] = object_datums[index];
+						}
+
+						if (FLAG(object_types[index]) & FLAG(_object_type_scenery))
+						{
+							scenery_datums[index] = object_datums[index];
+						}
+
+						if (FLAG(object_types[index]) & FLAG(_object_type_sound_scenery))
+						{
+							sound_scenery_datums[index] = object_datums[index];
+						}
+
+						if (FLAG(object_types[index]) & _object_mask_device)
+						{
+							device_datums[index] = object_datums[index];
+						}
+
+						if (FLAG(object_types[index]) & FLAG(_object_type_machine))
+						{
+							machine_datums[index] = object_datums[index];
+						}
+
+						if (FLAG(object_types[index]) & FLAG(_object_type_control))
+						{
+							control_datums[index] = object_datums[index];
+						}
+
+						if (FLAG(object_types[index]) & FLAG(_object_type_light_fixture))
+						{
+							light_fixture_datums[index] = object_datums[index];
+						}
 					}
 
 					match_vwarn(THIS_FILE, 409, false, "objects differ");
@@ -349,8 +422,10 @@ static bool compare_dump_objects(long machine_count, s_dump_machine *machines)
 }
 
 /* reads the objects of the next update; goes on with the machine's next file at the end of one */
-static bool read_dump_update(long machine_index, long *file_index, FILE **streams, long file_count, s_dump_update_header *update_header, s_dump_object *dump_objects)
+static bool read_dump_update(long machine_index, long file_count, long *file_index, FILE **streams, s_dump_update_header *update_header, s_dump_object *dump_objects)
 {
+	bool success = false;
+
 	match_assert(THIS_FILE, 430, file_count>0);
 	match_assert(THIS_FILE, 431, file_index);
 	match_assert(THIS_FILE, 432, streams);
@@ -363,40 +438,45 @@ static bool read_dump_update(long machine_index, long *file_index, FILE **stream
 
 		if (fread(update_header, sizeof(s_dump_update_header), 1, streams[*file_index]))
 		{
-			bool success = true;
+			bool failed = false;
+			short object_index;
 
-			for (short object_index = 0; object_index < update_header->object_count; object_index++)
+			for (object_index = 0; object_index < update_header->object_count; object_index++)
 			{
 				s_dump_object_header object_header;
+				bool object_read = false;
 
-				if (!fread(&object_header, sizeof(object_header), 1, streams[*file_index]))
+				if (fread(&object_header, sizeof(object_header), 1, streams[*file_index]))
 				{
-					success = false;
-					break;
+					s_dump_object *dump_object = &dump_objects[object_header.index];
+
+					match_assert(THIS_FILE, 453, object_header.index>=0 && object_header.index<k_maximum_objects_per_map);
+
+					dump_object->size = object_header.size;
+					dump_object->data = debug_realloc(dump_object->data, dump_object->size, 0, THIS_FILE, 456, NULL, NULL, NULL);
+					match_assert(THIS_FILE, 457, dump_object->data);
+
+					if (fread(dump_object->data, dump_object->size, 1, streams[*file_index]))
+					{
+						examine_dump_object(dump_object->data);
+						object_read = true;
+					}
 				}
 
-				s_dump_object *dump_object = &dump_objects[object_header.index];
-
-				match_assert(THIS_FILE, 453, object_header.index>=0 && object_header.index<k_maximum_objects_per_map);
-
-				dump_object->size = object_header.size;
-				dump_object->data = debug_realloc(dump_object->data, object_header.size, 0, THIS_FILE, 454, NULL, NULL, NULL);
-				match_assert(THIS_FILE, 457, dump_object->data);
-
-				if (!fread(dump_object->data, dump_object->size, 1, streams[*file_index]))
+				if (!object_read)
 				{
-					success = false;
+					error(_error_silent, c_string_resource(3191).c_str(), machine_index);
+					failed = true;
+					*file_index = file_count;
 					break;
 				}
 			}
 
-			if (success)
+			if (!failed)
 			{
-				return true;
+				success = true;
+				break;
 			}
-
-			error(_error_silent, "### ERROR unexpected end-of-file reading machine %d file %d", machine_index);
-			*file_index = file_count;
 		}
 		else
 		{
@@ -404,5 +484,98 @@ static bool read_dump_update(long machine_index, long *file_index, FILE **stream
 		}
 	}
 
-	return false;
+	return success;
+}
+
+/* the original's name is not known; it computes nothing, its variables are there for the debugger */
+static void examine_dump_object(void *data)
+{
+	object_datum *object = (object_datum *)data;
+	object_datum *object_datums[2] = { object, NULL };
+	e_object_type object_types[2] = { object->object.object_identifier.get_type(), (e_object_type)NONE };
+	long index = 0;
+	void *unit_datums[2] = { NULL, NULL };
+	void *biped_datums[2] = { NULL, NULL };
+	void *vehicle_datums[2] = { NULL, NULL };
+	void *item_datums[2] = { NULL, NULL };
+	void *weapon_datums[2] = { NULL, NULL };
+	void *equipment_datums[2] = { NULL, NULL };
+	void *garbage_datums[2] = { NULL, NULL };
+	void *projectile_datums[2] = { NULL, NULL };
+	void *scenery_datums[2] = { NULL, NULL };
+	void *sound_scenery_datums[2] = { NULL, NULL };
+	void *device_datums[2] = { NULL, NULL };
+	void *machine_datums[2] = { NULL, NULL };
+	void *control_datums[2] = { NULL, NULL };
+	void *light_fixture_datums[2] = { NULL, NULL };
+
+	if (FLAG(object_types[index]) & _object_mask_unit)
+	{
+		unit_datums[index] = object_datums[index];
+	}
+
+	if (FLAG(object_types[index]) & FLAG(_object_type_biped))
+	{
+		biped_datums[index] = object_datums[index];
+	}
+
+	if (FLAG(object_types[index]) & FLAG(_object_type_vehicle))
+	{
+		vehicle_datums[index] = object_datums[index];
+	}
+
+	if (FLAG(object_types[index]) & _object_mask_item)
+	{
+		item_datums[index] = object_datums[index];
+	}
+
+	if (FLAG(object_types[index]) & FLAG(_object_type_weapon))
+	{
+		weapon_datums[index] = object_datums[index];
+	}
+
+	if (FLAG(object_types[index]) & FLAG(_object_type_equipment))
+	{
+		equipment_datums[index] = object_datums[index];
+	}
+
+	if (FLAG(object_types[index]) & FLAG(_object_type_garbage))
+	{
+		garbage_datums[index] = object_datums[index];
+	}
+
+	if (FLAG(object_types[index]) & FLAG(_object_type_projectile))
+	{
+		projectile_datums[index] = object_datums[index];
+	}
+
+	if (FLAG(object_types[index]) & FLAG(_object_type_scenery))
+	{
+		scenery_datums[index] = object_datums[index];
+	}
+
+	if (FLAG(object_types[index]) & FLAG(_object_type_sound_scenery))
+	{
+		sound_scenery_datums[index] = object_datums[index];
+	}
+
+	if (FLAG(object_types[index]) & _object_mask_device)
+	{
+		device_datums[index] = object_datums[index];
+	}
+
+	if (FLAG(object_types[index]) & FLAG(_object_type_machine))
+	{
+		machine_datums[index] = object_datums[index];
+	}
+
+	if (FLAG(object_types[index]) & FLAG(_object_type_control))
+	{
+		control_datums[index] = object_datums[index];
+	}
+
+	if (FLAG(object_types[index]) & FLAG(_object_type_light_fixture))
+	{
+		light_fixture_datums[index] = object_datums[index];
+	}
 }

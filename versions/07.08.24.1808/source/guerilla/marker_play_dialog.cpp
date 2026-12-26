@@ -5,9 +5,14 @@
 #include "guerilla/tag_information.h"
 #include "tag_files/tag_groups.h"
 
+#undef THIS_FILE
+#define THIS_FILE ".\\marker_play_dialog.cpp"
+
 /* ---------- message map */
 
+#define new match_debug_new(11)
 IMPLEMENT_DYNCREATE(c_marker_play_dialog, field_dialog)
+#undef new
 
 BEGIN_MESSAGE_MAP(c_marker_play_dialog, field_dialog)
 	ON_BN_CLICKED(IDC_DATA_PLAY, OnPlay)

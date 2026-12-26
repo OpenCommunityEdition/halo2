@@ -1,13 +1,13 @@
 /* ---------- constants */
 
-#define LOOPING_SOUND_TRACK_DEFINITION_INL "..\\..\\source\\sound\\looping_sound_track_definition.inl"
+#define LOOPING_SOUND_TRACK_DEFINITION_INL "e:\\h2v\\main\\source\\sound\\looping_sound_track_definition.inl"
 
 /* ---------- types */
 
 struct looping_sound_track_v1
 {
 	unsigned long flags;
-	real_decibel gain_db;
+	real gain;
 	real fade_in_duration;
 	real fade_out_duration;
 	long unused0[8];
@@ -111,7 +111,7 @@ static bool load_old_looping_sound_track(unsigned long version, tag_field const 
 
 		new_track->name = string_id_new("reimport_me");
 		new_track->flags = old_track->flags;
-		new_track->gain_db = old_track->gain_db;
+		new_track->gain_db = tag_convert_to_real_decibel(old_track->gain);
 		new_track->fade_in_duration = old_track->fade_in_duration;
 		new_track->fade_out_duration = old_track->fade_out_duration;
 		reassign_tag_reference_and_memory(&new_track->start_sound, &old_track->start_sound);

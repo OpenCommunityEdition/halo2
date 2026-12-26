@@ -169,18 +169,40 @@ TAG_GROUP(cache_file_sound, CACHE_FILE_SOUND_TAG, 1, sizeof(s_cache_file_sound_d
 
 /* ---------- public code */
 
-bool cache_file_sound_definitions_create_gestalt(void)
+bool cache_file_sound_definitions_create_gestalt(s_cache_file_header *header, bool build_for_shared)
 {
 	bool success = false;
-	s_sound_globals_definition *sound_globals = scenario_get_game_globals()->sound_globals.count ? TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->sound_globals, 0, s_sound_globals_definition) : NULL;
 
-	match_assert(THIS_FILE, 219, sound_globals);
-
-	if (sound_globals)
+	if (!build_for_shared)
 	{
-		sound_globals->runtime_gestalt_sound_definition_index = tag_new(SOUND_CACHE_FILE_GESTALT_TAG, "I've got a lovely bunch of coconuts");
+		s_sound_globals_definition *sound_globals = GAME_GLOBALS_GET_BLOCK_ELEMENT(scenario_get_game_globals(), sound_globals, 0, s_sound_globals_definition);
 
-		if (sound_globals->runtime_gestalt_sound_definition_index != NONE)
+		match_assert(THIS_FILE, 226, sound_globals);
+
+		if (sound_globals)
+		{
+			sound_globals->runtime_gestalt_sound_definition_index = tag_new(SOUND_CACHE_FILE_GESTALT_TAG, "I've got a lovely bunch of coconuts");
+
+			if (sound_globals->runtime_gestalt_sound_definition_index != NONE)
+			{
+				success = true;
+			}
+		}
+
+		header->custom_sound_gestalt_index = NONE;
+	}
+	else
+	{
+		long shared_gestalt_index;
+
+		match_assert(THIS_FILE, 241, header);
+		shared_gestalt_index = tag_new(SOUND_CACHE_FILE_GESTALT_TAG, "I've got a lovely bunch of coconuts");
+		match_assert(THIS_FILE, 245, shared_gestalt_index!=NONE);
+		match_assert(THIS_FILE, 246, DATUM_INDEX_TO_ABSOLUTE_INDEX(shared_gestalt_index)>=FIRST_SHARED_TAG_INSTANCE_INDEX);
+
+		header->custom_sound_gestalt_index = tag_new(SOUND_CACHE_FILE_GESTALT_TAG, "I've got custom multiplayer coconuts, and I don't know why!");
+
+		if (header->custom_sound_gestalt_index != NONE)
 		{
 			success = true;
 		}
@@ -190,16 +212,31 @@ bool cache_file_sound_definitions_create_gestalt(void)
 }
 
 /* Collects the parts of all sounds in the gestalt, equal ones only once, and puts the packed definitions into the tags of the sounds. */
-bool cache_file_sound_definitions_build_gestalt(void)
+bool cache_file_sound_definitions_build_gestalt(s_cache_file_header *header, bool build_for_shared)
 {
 	bool success = false;
-	s_sound_globals_definition *sound_globals = scenario_get_game_globals()->sound_globals.count ? TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->sound_globals, 0, s_sound_globals_definition) : NULL;
+	long gestalt_index = NONE;
 
-	match_assert(THIS_FILE, 270, sound_globals);
-
-	if (sound_globals && sound_globals->runtime_gestalt_sound_definition_index != NONE)
+	if (!build_for_shared)
 	{
-		s_sound_cache_file_gestalt_definition *gestalt = (s_sound_cache_file_gestalt_definition *)tag_get(SOUND_CACHE_FILE_GESTALT_TAG, sound_globals->runtime_gestalt_sound_definition_index);
+		s_sound_globals_definition *sound_globals = GAME_GLOBALS_GET_BLOCK_ELEMENT(scenario_get_game_globals(), sound_globals, 0, s_sound_globals_definition);
+
+		match_assert(THIS_FILE, 270, sound_globals);
+
+		if (sound_globals)
+		{
+			gestalt_index = sound_globals->runtime_gestalt_sound_definition_index;
+		}
+	}
+	else
+	{
+		match_assert(THIS_FILE, 279, header);
+		gestalt_index = header->custom_sound_gestalt_index;
+	}
+
+	if (gestalt_index != NONE)
+	{
+		s_sound_cache_file_gestalt_definition *gestalt = (s_sound_cache_file_gestalt_definition *)tag_get(SOUND_CACHE_FILE_GESTALT_TAG, gestalt_index);
 		t_playback_parameters_set playback_set;
 		t_scale_modifiers_set scale_set;
 		t_pitch_range_parameters_set pitch_range_gestalt_set;
@@ -219,8 +256,16 @@ bool cache_file_sound_definitions_build_gestalt(void)
 
 			tag_iterator_new(&iterator, SOUND_DEFINITION_TAG);
 
-			for (long sound_definition_index = tag_iterator_next(&iterator); sound_definition_index != NONE; sound_definition_index = tag_iterator_next(&iterator))
+			long sound_definition_index;
+
+			while ((sound_definition_index = tag_iterator_next(&iterator)) != NONE)
 			{
+				/* the sounds of the shared maps are not taken again */
+				if (build_for_shared && DATUM_INDEX_TO_ABSOLUTE_INDEX(sound_definition_index) >= FIRST_SHARED_TAG_INSTANCE_INDEX)
+				{
+					break;
+				}
+
 				sound_definition *sound = sound_definition_get(sound_definition_index);
 
 				if (g_cache_file_sounds_are_editable && sound_class_get(sound->class_index)->allow_cache_file_editing())
@@ -239,15 +284,12 @@ bool cache_file_sound_definitions_build_gestalt(void)
 				for (long range_index = 0; range_index < sound->pitch_ranges.count; range_index++)
 				{
 					s_sound_pitch_range *range = sound_definition_get_pitch_range(sound, range_index);
-					short natural_pitch = range->natural_pitch;
-					s_sound_parameter_range_shorts bend = range->bend;
-					s_sound_parameter_range_shorts runtime_bend = range->runtime_bend;
-					s_cache_file_sound_pitch_range_parameters parameters;
+					s_cache_file_sound_pitch_range_parameters pitch_range_gestalt;
 
-					parameters.natural_pitch = natural_pitch;
-					parameters.bend = bend;
-					parameters.runtime_bend = runtime_bend;
-					pitch_range_gestalt_set.insert(parameters);
+					pitch_range_gestalt.natural_pitch = range->natural_pitch;
+					pitch_range_gestalt.bend = range->bend;
+					pitch_range_gestalt.runtime_bend = range->runtime_bend;
+					pitch_range_gestalt_set.insert(pitch_range_gestalt);
 					import_names_set.insert(range->name);
 					permutation_count += range->permutations.count;
 
@@ -282,12 +324,10 @@ bool cache_file_sound_definitions_build_gestalt(void)
 			}
 		}
 
-		bool unique_blocks_resized = tag_block_resize(&gestalt->playback_parameters, playback_set.size() + editable_playback_count)
+		if (tag_block_resize(&gestalt->playback_parameters, playback_set.size() + editable_playback_count)
 			&& tag_block_resize(&gestalt->scale_parameters, scale_set.size() + editable_scale_count)
 			&& tag_block_resize(&gestalt->import_names, import_names_set.size())
-			&& tag_block_resize(&gestalt->pitch_range_parameters, pitch_range_gestalt_set.size());
-
-		if (unique_blocks_resized
+			&& tag_block_resize(&gestalt->pitch_range_parameters, pitch_range_gestalt_set.size())
 			&& tag_block_resize(&gestalt->pitch_ranges, pitch_range_count)
 			&& tag_block_resize(&gestalt->permutations, permutation_count)
 			&& tag_block_resize(&gestalt->custom_playbacks, custom_playback_count)
@@ -320,6 +360,7 @@ bool cache_file_sound_definitions_build_gestalt(void)
 
 			tag_iterator_new(&iterator, SOUND_DEFINITION_TAG);
 
+			long sound_definition_index;
 			long next_playback_index = playback_set.size();
 			long next_scale_index = scale_set.size();
 			long next_pitch_range_index = 0;
@@ -330,8 +371,14 @@ bool cache_file_sound_definitions_build_gestalt(void)
 			long next_extra_info_index = 0;
 			long next_permutation_flag_index = 0;
 
-			for (long sound_definition_index = tag_iterator_next(&iterator); sound_definition_index != NONE; sound_definition_index = tag_iterator_next(&iterator))
+			while ((sound_definition_index = tag_iterator_next(&iterator)) != NONE)
 			{
+				/* the sounds of the shared maps are not taken again */
+				if (build_for_shared && DATUM_INDEX_TO_ABSOLUTE_INDEX(sound_definition_index) >= FIRST_SHARED_TAG_INSTANCE_INDEX)
+				{
+					break;
+				}
+
 				sound_definition *sound = sound_definition_get(sound_definition_index);
 				bool editable = g_cache_file_sounds_are_editable && sound_class_get(sound->class_index)->allow_cache_file_editing();
 				s_cache_file_sound_definition cached_sound;
@@ -378,7 +425,8 @@ bool cache_file_sound_definitions_build_gestalt(void)
 				else
 				{
 					*TAG_BLOCK_GET_ELEMENT(&gestalt->scale_parameters, next_scale_index, s_sound_definition_scale_modifiers) = sound->scale;
-					cached_sound.scale_index = next_scale_index++;
+					cached_sound.scale_index = next_scale_index;
+					next_scale_index++;
 				}
 
 				cached_sound.first_pitch_range_index = (short)next_pitch_range_index;
@@ -388,16 +436,13 @@ bool cache_file_sound_definitions_build_gestalt(void)
 				{
 					s_sound_pitch_range *range = sound_definition_get_pitch_range(sound, range_index);
 					s_cache_file_sound_pitch_range *packed_range = TAG_BLOCK_GET_ELEMENT(&gestalt->pitch_ranges, next_pitch_range_index, s_cache_file_sound_pitch_range);
-					s_sound_parameter_range_shorts runtime_bend = range->runtime_bend;
-					short natural_pitch = range->natural_pitch;
-					s_sound_parameter_range_shorts bend = range->bend;
-					s_cache_file_sound_pitch_range_parameters parameters;
+					s_cache_file_sound_pitch_range_parameters pitch_range_gestalt;
 
-					parameters.natural_pitch = natural_pitch;
-					parameters.bend = bend;
-					parameters.runtime_bend = runtime_bend;
+					pitch_range_gestalt.natural_pitch = range->natural_pitch;
+					pitch_range_gestalt.bend = range->bend;
+					pitch_range_gestalt.runtime_bend = range->runtime_bend;
 
-					unsigned long parameter_index = std::distance(pitch_range_gestalt_set.begin(), pitch_range_gestalt_set.find(parameters));
+					unsigned long parameter_index = std::distance(pitch_range_gestalt_set.begin(), pitch_range_gestalt_set.find(pitch_range_gestalt));
 
 					if (parameter_index>=pitch_range_gestalt_set.size())
 					{
@@ -447,10 +492,7 @@ bool cache_file_sound_definitions_build_gestalt(void)
 						}
 
 						packed_permutation->import_name_index = (short)permutation_name_index;
-
-						long encoded_skip_fraction = (long)(permutation->skip_fraction * UNSIGNED_SHORT_MAX);
-
-						packed_permutation->encoded_skip_fraction = (unsigned short)PIN(encoded_skip_fraction, 0, UNSIGNED_SHORT_MAX);
+						packed_permutation->encoded_skip_fraction = (unsigned short)PIN((long)(permutation->skip_fraction * UNSIGNED_SHORT_MAX), 0, UNSIGNED_SHORT_MAX);
 						packed_permutation->encoded_gain_db = (char)permutation->gain_db.to_real();
 						packed_permutation->permutation_info_index = permutation->permutation_info_index;
 						packed_permutation->language_neutral_milliseconds = permutation->language_neutral_milliseconds;
@@ -462,7 +504,9 @@ bool cache_file_sound_definitions_build_gestalt(void)
 						{
 							s_sound_permutation_chunk const *chunk = sound_permutation_get_chunk(permutation, chunk_index);
 
-							*TAG_BLOCK_GET_ELEMENT(&gestalt->chunks, next_chunk_index, s_sound_permutation_chunk) = *chunk;
+							s_sound_permutation_chunk *packed_chunk = TAG_BLOCK_GET_ELEMENT(&gestalt->chunks, next_chunk_index, s_sound_permutation_chunk);
+
+							*packed_chunk = *chunk;
 						}
 
 						if (next_chunk_index!=packed_permutation->first_chunk_index+packed_permutation->chunk_count)
@@ -506,10 +550,11 @@ bool cache_file_sound_definitions_build_gestalt(void)
 					tag_block fake_promotion_block;
 
 					tag_block_initialize(&fake_promotion_block, gestalt->promotions.definition);
-					fake_promotion_block.address = sound_definition_try_and_get_promotion_parameters(sound);
+					fake_promotion_block.offset_from_base_address = tag_address_to_offset(sound_definition_try_and_get_promotion_parameters(sound));
 					fake_promotion_block.count = 1;
 					duplicate_recursive_tag_block(&fake_promotion_block, 0, &gestalt->promotions, next_promotion_index);
-					cached_sound.promotion_index = next_promotion_index++;
+					cached_sound.promotion_index = next_promotion_index;
+					next_promotion_index++;
 				}
 				else
 				{
@@ -521,10 +566,11 @@ bool cache_file_sound_definitions_build_gestalt(void)
 					tag_block fake_playback_block;
 
 					tag_block_initialize(&fake_playback_block, gestalt->custom_playbacks.definition);
-					fake_playback_block.address = (void *)sound_definition_try_and_get_platform_playback(sound);
+					fake_playback_block.offset_from_base_address = tag_address_to_offset(sound_definition_try_and_get_platform_playback(sound));
 					fake_playback_block.count = 1;
 					duplicate_recursive_tag_block(&fake_playback_block, 0, &gestalt->custom_playbacks, next_custom_playback_index);
-					cached_sound.custom_playback_index = next_custom_playback_index++;
+					cached_sound.custom_playback_index = next_custom_playback_index;
+					next_custom_playback_index++;
 				}
 				else
 				{

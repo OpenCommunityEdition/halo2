@@ -51,9 +51,10 @@ new_hierarchy_item *organizer_node::find_node(dword const *path, long path_lengt
 
 	if (path_length)
 	{
+		long index;
 		long child_count = child_containers.size();
 
-		for (long index = 0; index < child_count && !node; index++)
+		for (index = 0; index < child_count && !node; index++)
 		{
 			node = child_containers[index]->find_node(path, path_length);
 		}
@@ -125,9 +126,10 @@ new_hierarchy_item *c_try_and_get_organizer_node::find_node(dword const *path, l
 
 	if (path_length)
 	{
+		long index;
 		long child_count = child_containers.size();
 
-		for (long index = 0; index < child_count && !node; index++)
+		for (index = 0; index < child_count && !node; index++)
 		{
 			node = child_containers[index]->find_node(path, path_length);
 		}

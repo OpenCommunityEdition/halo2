@@ -15,7 +15,7 @@
 
 /* ---------- constants */
 
-#define OBJECTS_H "..\\..\\source\\objects\\objects.h"
+#define OBJECTS_H "e:\\h2v\\main\\source\\objects\\objects.h"
 
 enum
 {
@@ -241,10 +241,6 @@ class c_object_identifier
 {
 public:
 	c_object_identifier()
-	{
-	}
-
-	~c_object_identifier()
 	{
 	}
 

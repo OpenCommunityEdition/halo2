@@ -326,16 +326,11 @@ struct s_game_results
 	bool initialized;
 	bool finalized;
 	bool unreliable;
-	e_network_game_hopper hopper_identifier;
-	wchar_t hopper_name[k_language_count][k_hopper_maximum_name_length];
-	bool hopper_ranked;
-	bool hopper_team_based;
-	bool hopper_clan_based;
 	bool team_game;
 	unsigned __int64 game_instance;
 	s_game_variant game_variant;
 	e_map_id map_id;
-	char scenario_path[260];
+	wchar_t scenario_path[260];
 	bool started;
 	unsigned long start_time;
 	bool finished;
@@ -348,6 +343,7 @@ struct s_game_results
 	s_game_results_statistics statistics;
 	s_game_results_events events;
 	s_game_results_machine_data machines[k_maximum_machines];
+	byte unknownDBBB[0xA8];
 };
 
 class c_game_results :
@@ -463,6 +459,8 @@ void game_results_stop_recording(void);
 void game_results_start_updating(void);
 void game_results_stop_updating(void);
 bool game_results_get_game_updating(void);
+e_map_id game_results_get_map_id(void);
+void game_results_get_game_variant_name(wchar_t *name, long maximum_count);
 e_game_engine_type game_results_get_game_type(void);
 long game_results_get_final_player_score(long player_absolute_index);
 long game_results_get_final_team_score(long team_index);

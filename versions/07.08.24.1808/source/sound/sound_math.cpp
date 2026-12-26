@@ -82,7 +82,10 @@ void calculate_positional_plus_center_speaker_gain(real_vector3d const *localize
 real calculate_distance_attenuation(real minimum_distance, real maximum_distance, real distance)
 {
 	real linear_attenuation = normalize_and_clamp_linear(maximum_distance, minimum_distance, distance, false);
-	real rolloff_factor = minimum_distance / MAX(minimum_distance, distance);
+	real rolloff_factor;
+
+	match_assert(THIS_FILE, 105, MAX(minimum_distance,distance) != 0);
+	rolloff_factor = minimum_distance / MAX(minimum_distance, distance);
 
 	return rolloff_factor * linear_attenuation;
 }

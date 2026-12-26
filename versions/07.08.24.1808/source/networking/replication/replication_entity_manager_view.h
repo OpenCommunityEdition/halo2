@@ -11,7 +11,7 @@
 
 /* ---------- constants */
 
-#define REPLICATION_ENTITY_MANAGER_VIEW_H "..\\..\\source\\networking\\replication\\replication_entity_manager_view.h"
+#define REPLICATION_ENTITY_MANAGER_VIEW_H "e:\\h2v\\main\\source\\networking\\replication\\replication_entity_manager_view.h"
 
 enum e_replication_entity_status_type
 {

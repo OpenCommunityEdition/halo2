@@ -13,6 +13,7 @@
 
 /* ---------- constants */
 
+#undef THIS_FILE
 #define THIS_FILE ".\\guerilla_frame.cpp"
 
 /* ---------- message map */

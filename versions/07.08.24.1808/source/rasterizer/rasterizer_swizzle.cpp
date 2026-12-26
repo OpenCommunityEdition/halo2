@@ -399,7 +399,7 @@ bool rasterizer_xbox_bitmap_swizzle(
 					default:
 						if (rasterizer_xbox_bitmap_valid(bitmap))
 						{
-							match_vassert(THIS_FILE, 423, false, g_temporary_string.print("### ERROR rasterizer_xbox_bitmap_valid and rasterizer_xbox_swizzle disagree on valid bitmap formats (bytes per pixel==%d)", bytes_per_pixel));
+							match_vassert(THIS_FILE, 423, false, g_temporary_string.print("### ERROR rasterizer_dx9_bitmap_valid and rasterizer_dx9_swizzle disagree on valid bitmap formats (bytes per pixel==%d)", bytes_per_pixel));
 						}
 						else
 						{
@@ -422,7 +422,7 @@ bool rasterizer_xbox_bitmap_swizzle(
 					default:
 						if (rasterizer_xbox_bitmap_valid(bitmap))
 						{
-							match_vassert(THIS_FILE, 450, false, g_temporary_string.print("### ERROR rasterizer_xbox_bitmap_valid and rasterizer_xbox_swizzle disagree on valid bitmap formats (bytes per pixel==%d)", bytes_per_pixel));
+							match_vassert(THIS_FILE, 450, false, g_temporary_string.print("### ERROR rasterizer_dx9_bitmap_valid and rasterizer_dx9_swizzle disagree on valid bitmap formats (bytes per pixel==%d)", bytes_per_pixel));
 						}
 						else
 						{
@@ -432,9 +432,9 @@ bool rasterizer_xbox_bitmap_swizzle(
 					break;
 				case _bitmap_type_cube_map:
 				{
+					short face_index;
 					char *face_source= (char *)source_pixels;
 					char *face_buffer= (char *)temporary_buffer;
-					short face_index;
 
 					for (face_index= 0; face_index<k_cube_map_faces_count; face_index++)
 					{
@@ -452,7 +452,7 @@ bool rasterizer_xbox_bitmap_swizzle(
 						default:
 							if (rasterizer_xbox_bitmap_valid(bitmap))
 							{
-								match_vassert(THIS_FILE, 483, false, g_temporary_string.print("### ERROR rasterizer_xbox_bitmap_valid and rasterizer_xbox_swizzle disagree on valid bitmap formats (bytes per pixel==%d)", bytes_per_pixel));
+								match_vassert(THIS_FILE, 483, false, g_temporary_string.print("### ERROR rasterizer_dx9_bitmap_valid and rasterizer_dx9_swizzle disagree on valid bitmap formats (bytes per pixel==%d)", bytes_per_pixel));
 							}
 							else
 							{
@@ -488,15 +488,6 @@ short rasterizer_xbox_bitmap_get_max_mipmap_count(
 	match_assert(THIS_FILE, 520, bitmap_verify(bitmap, false));
 
 	return rasterizer_xbox_bitmap_size_get_max_mipmap_count(bitmap->width, bitmap->height, bitmap->depth, bitmap->format, TEST_BIT(bitmap->flags, _bitmap_linear_bit), bitmap->mipmap_count);
-}
-
-short rasterizer_xbox_bitmap_get_low_detail_max_mipmap_count(
-	bitmap_data const *bitmap)
-{
-	match_assert(THIS_FILE, 534, bitmap_verify(bitmap, false));
-	match_assert(THIS_FILE, 535, !bitmap->low_detail_format.initialized);
-
-	return rasterizer_xbox_bitmap_size_get_max_mipmap_count(bitmap->low_detail_format.width, bitmap->low_detail_format.height, bitmap->low_detail_format.depth, bitmap->low_detail_format.format, TEST_BIT(bitmap->flags, _bitmap_linear_bit), 0);
 }
 
 short rasterizer_xbox_bitmap_size_get_max_mipmap_count(
@@ -541,20 +532,11 @@ long rasterizer_xbox_bitmap_size_get_pixel_data_size(
 	long size;
 
 	mipmap_count= rasterizer_xbox_bitmap_size_get_max_mipmap_count(width, height, depth, bitmap_format, linear, mipmap_count);
-	if (linear)
-	{
-		match_assert(THIS_FILE, 613, mipmap_count==0);
-		match_assert(THIS_FILE, 614, !bitmap_format_is_compressed(bitmap_format));
-
-		row_byte_alignment= D3DTEXTURE_PITCH_ALIGNMENT;
-	}
-
 	size= bitmap_size_get_total_pixel_size(width, height, depth, bitmap_format, row_byte_alignment, mipmap_count);
 
 	match_assert(THIS_FILE, 605, (D3DTEXTURE_ALIGNMENT&(D3DTEXTURE_ALIGNMENT-1))==0);
 	match_assert(THIS_FILE, 606, D3DTEXTURE_ALIGNMENT==D3DTEXTURE_CUBEFACE_ALIGNMENT);
 
-	size+= (D3DTEXTURE_ALIGNMENT-size)&(D3DTEXTURE_ALIGNMENT-1);
 	if (type==_bitmap_type_cube_map)
 	{
 		size*= k_cube_map_faces_count;
@@ -574,94 +556,7 @@ bool rasterizer_xbox_bitmap_rebuild_hardware_format(
 	e_texture_size texture_size,
 	bool *swizzled)
 {
-	static short const face_mapping_inverse_table[k_cube_map_faces_count]= { 0, 2, 1, 3, 4, 5 };
-	bitmap_data const *bitmap= hardware_bitmap;
-	long size= rasterizer_xbox_bitmap_get_pixel_data_size(bitmap);
-	long offset= 0;
-	char *buffer= NULL;
-	bool success= true;
-	short face_count;
-	short face_index;
-
-	*swizzled= false;
-	face_count= bitmap->type==_bitmap_type_cube_map ? k_cube_map_faces_count : 1;
-
-	match_assert(THIS_FILE, 672, bitmap);
-	match_assert(THIS_FILE, 673, bitmap->base_address);
-
-	buffer= (char *)match_malloc(THIS_FILE, 676, size);
-	if (buffer)
-	{
-		csmemset(buffer, 0, size);
-		*swizzled= rasterizer_xbox_bitmap_swizzle(hardware_bitmap);
-		for (face_index= 0; face_index<face_count; face_index++)
-		{
-			short mipmap_count= rasterizer_xbox_bitmap_get_max_mipmap_count(bitmap);
-			short mipmap_index;
-
-			for (mipmap_index= 0; mipmap_index<=mipmap_count; mipmap_index++)
-			{
-				char *mipmap_address= (char *)bitmap_mipmap_address(bitmap, mipmap_index);
-				long mipmap_size= bitmap_mipmap_get_pixel_data_size(bitmap, mipmap_index);
-				short adjusted_face_index= face_mapping_inverse_table[face_index];
-
-				if (bitmap->type==_bitmap_type_cube_map)
-				{
-					mipmap_size/= k_cube_map_faces_count;
-				}
-
-				if (TEST_BIT(bitmap->flags, _bitmap_linear_bit))
-				{
-					long row_pitch;
-					long row_padding;
-					short row;
-
-					match_assert(THIS_FILE, 715, face_index==0 && adjusted_face_index==0);
-					match_assert(THIS_FILE, 716, mipmap_index==0);
-					match_assert(THIS_FILE, 717, !TEST_BIT(bitmap->flags, _bitmap_compressed_bit));
-					match_assert(THIS_FILE, 718, (D3DTEXTURE_PITCH_ALIGNMENT&(D3DTEXTURE_PITCH_ALIGNMENT-1))==0);
-
-					row_pitch= bitmap_mipmap_get_row_pitch(bitmap, mipmap_index);
-					row_padding= (D3DTEXTURE_PITCH_ALIGNMENT-row_pitch)&(D3DTEXTURE_PITCH_ALIGNMENT-1);
-					for (row= 0; row<bitmap->height; row++)
-					{
-						csmemcpy(buffer+offset, mipmap_address, row_pitch);
-						offset+= row_pitch;
-						csmemset(buffer+offset, 0, row_padding);
-						mipmap_address+= row_pitch;
-						offset+= row_padding;
-					}
-				}
-				else
-				{
-					csmemcpy(buffer+offset, mipmap_address+adjusted_face_index*mipmap_size, mipmap_size);
-					offset+= mipmap_size;
-				}
-			}
-
-			{
-				long padding= (D3DTEXTURE_ALIGNMENT-offset)&(D3DTEXTURE_ALIGNMENT-1);
-
-				match_assert(THIS_FILE, 744, (D3DTEXTURE_ALIGNMENT&(D3DTEXTURE_ALIGNMENT-1))==0);
-				match_assert(THIS_FILE, 745, D3DTEXTURE_ALIGNMENT==D3DTEXTURE_CUBEFACE_ALIGNMENT);
-
-				csmemset(buffer+offset, 0, padding);
-				offset+= padding;
-			}
-		}
-
-		match_assert(THIS_FILE, 752, offset==size);
-
-		csmemcpy(bitmap->base_address, buffer, size);
-		match_free(THIS_FILE, 756, buffer);
-	}
-	else
-	{
-		error(_error_silent, "### ERROR rasterizer_xbox_bitmap_rebuild_hardware_format failed (out of memory)");
-		success= false;
-	}
-
-	return success;
+	return true;
 }
 
 /* ---------- private code */

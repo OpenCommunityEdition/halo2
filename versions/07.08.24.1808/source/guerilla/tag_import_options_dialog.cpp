@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "architect/h2alang/h2alang.h"
 #include "guerilla/tag_import_options_dialog.h"
 
 #include "guerilla/error_dialog.h"
@@ -14,6 +15,11 @@
 #include <boost/bind.hpp>
 #include <algorithm>
 #include <deque>
+
+/* ---------- constants */
+
+#undef THIS_FILE
+#define THIS_FILE ".\\tag_import_options_dialog.cpp"
 
 /* ---------- types */
 
@@ -30,37 +36,63 @@ public:
 	{
 		CPropTreeItemCombo* combo_item = dynamic_cast<CPropTreeItemCombo*>(m_item);
 
+		match_assert(THIS_FILE, 35, combo_item);
+
 		combo_item->CreateComboBox(WS_CHILD | WS_VSCROLL | CBS_DROPDOWNLIST, selection);
 		combo_item->ResetContent();
 
-		std::for_each(options, options + option_count, boost::bind(&CComboBox::AddString, combo_item, _1));
+		long i = 0;
+		wchar_t** t_names = match_debug_new(42) wchar_t*[option_count];
+		match_assert(THIS_FILE, 43, t_names);
+
+		for (i = 0; i < option_count; i++)
+		{
+			c_string_resource h2a_name(options[i]);
+			long length = csstrnlen(h2a_name.c_str(), k_maximum_string_resource_length);
+
+			t_names[i] = match_debug_new(48) wchar_t[length + 1];
+			match_assert(THIS_FILE, 49, t_names[i]);
+			csstrnzcpy(t_names[i], h2a_name.c_str(), length);
+			t_names[i][length] = 0;
+		}
+
+		std::for_each(t_names, t_names + option_count, boost::bind(&CComboBox::AddString, combo_item, _1));
+
+		for (i = 0; i < option_count; i++)
+		{
+			delete[] t_names[i];
+		}
+		delete[] t_names;
 
 		combo_item->SetCurSel(selection ? *selection : 0);
 	}
 
-	virtual void set_option_label(const char* label)
+	virtual void set_option_label(const wchar_t* label)
 	{
 		CPropTreeItemStatic* static_item = dynamic_cast<CPropTreeItemStatic*>(m_item);
 
+		match_assert(THIS_FILE, 71, static_item);
 		static_item->SetItemStaticText(CString(label));
 	}
 
-	virtual boost::shared_ptr<import_options> add_option_group(import_option_type type, const char* name, bool* checked, bool enabled)
+	virtual boost::shared_ptr<import_options> add_option_group(import_option_type type, const wchar_t* name, bool* checked, bool enabled)
 	{
 		CPropTreeItem* option_item = NULL;
 
 		switch (type)
 		{
 			case _import_option_group:
-				option_item = new CPropTreeItem;
+				option_item = match_debug_new(83) CPropTreeItem;
 				break;
 			case _import_option_label:
-				option_item = new CPropTreeItemStatic;
+				option_item = match_debug_new(87) CPropTreeItemStatic;
 				break;
 			case _import_option_list:
-				option_item = new CPropTreeItemCombo;
+				option_item = match_debug_new(91) CPropTreeItemCombo;
 				break;
 		}
+
+		match_assert(THIS_FILE, 95, option_item);
 
 		m_property_tree->InsertItem(option_item, m_item);
 		option_item->SetLabelText(name);
@@ -68,7 +100,7 @@ public:
 		option_item->Expand();
 		option_item->HasCheckBox(checked, checked != NULL);
 
-		return boost::shared_ptr<import_options>(new import_property_generator(m_property_tree, option_item));
+		return boost::shared_ptr<import_options>(match_debug_new(104) import_property_generator(m_property_tree, option_item));
 	}
 
 private:
@@ -108,16 +140,16 @@ tag_import_options_dialog::~tag_import_options_dialog()
 
 void tag_import_options_dialog::initialize_property_tree(CPropTree* property_tree)
 {
-	m_importer->get_options(m_name, m_group_tag, boost::shared_ptr<import_options>(new import_property_generator(property_tree, NULL)), false);
+	m_importer->get_options(c_string_converter(m_name).get_utf8(), m_group_tag, boost::shared_ptr<import_options>(match_debug_new(148) import_property_generator(property_tree, NULL)), false);
 }
 
 void tag_import_options_dialog::OnOK()
 {
 	CDialog::OnOK();
-	import_command_save(m_name, m_group_tag, m_importer);
+	import_command_save(c_string_converter(m_name).get_utf8(), m_group_tag, m_importer);
 
 	import_parameter_generator generator;
-	m_importer->dump_parameters(m_name, m_group_tag, &generator);
+	m_importer->dump_parameters(c_string_converter(m_name).get_utf8(), m_group_tag, &generator);
 
 	windows_import_output_generator error_output;
 	import_command_begin();

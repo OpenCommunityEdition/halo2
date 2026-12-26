@@ -22,7 +22,10 @@ enum
 	k_number_of_foreground_emblems = 64,
 	k_number_of_background_emblems = 32,
 
-	k_default_look_sensitivity = 3
+	k_default_look_sensitivity = 3,
+
+	k_saved_control_count = 57,
+	k_maximum_saved_buttons_per_control = 5
 };
 
 enum e_player_color_index
@@ -82,7 +85,8 @@ enum e_controller_settings_flags
 	_controller_settings_flag_vibration_disabled,
 	_controller_settings_flag_flight_invert_look,
 	_controller_settings_flag_autolevel,
-	k_controller_settings_flags_count = 5
+	_controller_settings_flag_bit6 = 6,           /* set for a new profile, its meaning is unknown */
+	k_controller_settings_flags_count
 };
 
 /* s_player_profile.flags */
@@ -132,7 +136,6 @@ struct s_emblem_info
 	byte foreground_emblem_index;
 	byte background_emblem_index;
 	c_flags_no_init<e_emblem_info_flags, byte, k_emblem_info_flags_count> flags;
-	byte pad3;
 };
 
 struct s_player_appearance
@@ -140,10 +143,18 @@ struct s_player_appearance
 	c_player_color_index change_color_index[k_object_change_color_count];
 	c_player_character_type player_character_type;
 	s_emblem_info emblem_info;
-	byte unknown9;                                /* no array: the functions with one of these on the stack have no security cookie */
-	byte unknownA;
-	byte unknownB;
-	long unknownC;
+};
+
+/* What the PC added to the controller settings: a copy of the first buttons of each control in the input preferences. */
+struct s_controller_settings_control
+{
+	long button_count;
+	struct
+	{
+		long device;
+		long button;
+		long modifier;
+	} buttons[k_maximum_saved_buttons_per_control];
 };
 
 struct s_controller_settings
@@ -152,12 +163,27 @@ struct s_controller_settings
 	byte button_preset;                           /* e_button_preset */
 	byte joystick_preset;                         /* e_joystick_preset */
 	byte look_sensitivity;
-	byte unknown7[13];
+	byte unknown7;                                /* always has the same value as look_sensitivity: that of the mouse? */
+	byte unknown8[4];
+	s_controller_settings_control controls[k_saved_control_count];
+};
+
+/* The last search for a game on the net. No name of the original is known but `search`. */
+struct s_player_profile_search
+{
+	byte unknown0;
+	byte unknown1;
+	byte maximum_player_count;                    /* a guess: 16 */
+	byte unknown3[5];
+	long game_variant_index;
+	long unknownC;
+	byte unknown10[416];
+	wchar_t game_variant_name[32];
 };
 
 struct s_player_profile
 {
-	byte unknown0[4];
+	long version;                                 /* a guess: always 1 */
 	c_flags_no_init<e_profile_flags, unsigned long, k_profile_flags_count> flags;
 	wchar_t name[k_maximum_player_profile_name_length];
 	char last_used_gamertag[k_player_profile_gamertag_length];
@@ -165,17 +191,18 @@ struct s_player_profile
 	e_map_id last_campaign_level;
 	byte unknown60[132];
 	e_network_game_hopper last_used_hopper;
-	byte unknownE8[4];
+	s_player_profile_search search;
+	byte unknown2D8[4];
 	c_static_array<e_map_id, k_campaign_difficulty_levels_count> completed_solo_levels;
 	s_controller_settings controller_settings;
-	byte unknown110[8];
+	byte unknown1138[16];
 	s_player_appearance appearance;
 	s_player_training_profile_data training_profile_data;
 	e_voice_mask voice_mask;
 	e_voice_output_setting voice_output_setting;
 	bool appear_offline;
 	c_enum<e_subtitle_setting, byte, _subtitle_setting_automatic, k_subtitle_setting_count> subtitle_setting;
-	byte unknown152[142];
+	byte unknown117A[142];
 };
 
 /* ---------- prototypes */

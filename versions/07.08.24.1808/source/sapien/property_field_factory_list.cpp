@@ -95,10 +95,16 @@ field_info_dialog_factory *field_class_factory[NUMBER_OF_TAG_FIELD_TYPES] =
 
 field_info_dialog_factory *get_field_class_factory(field_information const *field)
 {
+	field_info_dialog_factory *factory = NULL;
+
 	if (custom_field_class_factory.can_handle_field(field))
 	{
-		return &custom_field_class_factory;
+		factory = &custom_field_class_factory;
+	}
+	else
+	{
+		factory = field_class_factory[field->field->type];
 	}
 
-	return field_class_factory[field->field->type];
+	return factory;
 }

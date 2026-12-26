@@ -9,7 +9,7 @@
 
 /* ---------- constants */
 
-#define ONLINE_STATISTICS_H "..\\..\\source\\networking\\online\\online_statistics.h"
+#define ONLINE_STATISTICS_H "e:\\h2v\\main\\source\\networking\\online\\online_statistics.h"
 
 /* the negative ones are the columns that Xbox Live itself keeps for every leaderboard */
 enum e_leaderboard_statistic

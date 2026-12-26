@@ -6,8 +6,10 @@
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/cseries_windows.h"
+#include "cseries/debug_memory.h"
 #include "text/unicode.h"
 
+#include <new>
 #include <stdarg.h>
 #include <stdio.h>
 #include <wchar.h>
@@ -72,6 +74,10 @@ static bool utf32_is_non_beginning_character(utf32 character);
 static bool utf32_is_non_ending_character(utf32 character);
 static long e_utf32_character_to_utf8_string(e_utf32 utf32_character, utf8 *dst, long buffer_count);
 
+/* ---------- globals */
+
+static bool g_escape_characters_enabled = true;
+
 /* ---------- code */
 
 int ustrcmp(wchar_t const *string1, wchar_t const *string2)
@@ -115,8 +121,8 @@ wchar_t *ustrchr(wchar_t const *string, wchar_t c)
 
 int ustrcoll(wchar_t const *string1, wchar_t const *string2)
 {
-	match_assert(THIS_FILE, 189, string1 != NULL);
-	match_assert(THIS_FILE, 190, string2 != NULL);
+	match_assert(THIS_FILE, 192, string1 != NULL);
+	match_assert(THIS_FILE, 193, string2 != NULL);
 
 	int result = wcscoll(string1, string2);
 
@@ -125,8 +131,8 @@ int ustrcoll(wchar_t const *string1, wchar_t const *string2)
 
 unsigned int ustrcspn(wchar_t const *string, wchar_t const *character_set)
 {
-	match_assert(THIS_FILE, 207, string != NULL);
-	match_assert(THIS_FILE, 208, character_set != NULL);
+	match_assert(THIS_FILE, 210, string != NULL);
+	match_assert(THIS_FILE, 211, character_set != NULL);
 
 	unsigned int result = wcscspn(string, character_set);
 
@@ -168,26 +174,15 @@ int ustrncmp(wchar_t const *string1, wchar_t const *string2, long count)
 	return result;
 }
 
-wchar_t *ustrncpy(wchar_t *dest, wchar_t const *src, long count)
-{
-	match_assert(THIS_FILE, 319, dest != NULL);
-	match_assert(THIS_FILE, 320, src != NULL);
-
-	wchar_t *result = wcsncpy(dest, src, count);
-
-	return result;
-}
-
 wchar_t *ustrnzcpy(wchar_t *dest, wchar_t const *src, long count)
 {
 	match_assert(THIS_FILE, 344, dest != NULL);
 	match_assert(THIS_FILE, 345, src != NULL);
 	match_assert(THIS_FILE, 346, count > 0);
 
-	wchar_t *result = ustrncpy(dest, src, count - 1);
-	dest[count - 1] = 0;
+	wcsncpy_s(dest, count, src, _TRUNCATE);
 
-	return result;
+	return dest;
 }
 
 wchar_t *ustrpbrk(wchar_t const *string, wchar_t const *character_set)
@@ -229,15 +224,6 @@ wchar_t *ustrstr(wchar_t const *string, wchar_t const *character_set)
 	return result;
 }
 
-wchar_t *ustrtok(wchar_t *string, wchar_t const *delimiters)
-{
-	match_assert(THIS_FILE, 492, delimiters != NULL);
-
-	wchar_t *result = wcstok(string, delimiters);
-
-	return result;
-}
-
 unsigned int ustrxfrm(wchar_t *dest, wchar_t const *src, long count)
 {
 	match_assert(THIS_FILE, 534, dest != NULL);
@@ -252,7 +238,7 @@ wchar_t *ustrnlwr(wchar_t *string, long count)
 {
 	wchar_t *p;
 
-	match_assert(THIS_FILE, 558, string!=NULL);
+	match_assert(THIS_FILE, 553, string!=NULL);
 
 	for (p = string; *p != 0 && count >= 0; p++, count--)
 	{
@@ -266,7 +252,7 @@ wchar_t *ustrnupr(wchar_t *string, long count)
 {
 	wchar_t *p;
 
-	match_assert(THIS_FILE, 574, string!=NULL);
+	match_assert(THIS_FILE, 569, string!=NULL);
 
 	for (p = string; *p != 0 && count >= 0; p++, count--)
 	{
@@ -388,58 +374,57 @@ int utolower(wchar_t c)
 
 wchar_t ufgetc(FILE *stream)
 {
-	match_assert(THIS_FILE, 839, stream != NULL);
+	match_assert(THIS_FILE, 834, stream != NULL);
 
 	return fgetwc(stream);
 }
 
 wchar_t ufputc(wchar_t c, FILE *stream)
 {
-	match_assert(THIS_FILE, 851, stream != NULL);
+	match_assert(THIS_FILE, 846, stream != NULL);
 
 	return fputwc(c, stream);
 }
 
 wchar_t uungetc(wchar_t c, FILE *stream)
 {
-	match_assert(THIS_FILE, 863, stream != NULL);
+	match_assert(THIS_FILE, 858, stream != NULL);
 
 	return ungetwc(c, stream);
 }
 
 wchar_t *ufgets(wchar_t *string, int size, FILE *stream)
 {
-	match_assert(THIS_FILE, 876, string != NULL);
+	match_assert(THIS_FILE, 871, string != NULL);
 
 	return fgetws(string, size, stream);
 }
 
 int ufputs(wchar_t const *string, FILE *stream)
 {
-	match_assert(THIS_FILE, 889, string != NULL);
+	match_assert(THIS_FILE, 884, string != NULL);
 
 	return fputws(string, stream);
 }
 
-wchar_t *ugets(wchar_t *string)
+wchar_t *ugets(wchar_t *string, long size)
 {
-	match_assert(THIS_FILE, 901, string != NULL);
+	match_assert(THIS_FILE, 897, string != NULL);
 	check_destination_buffer(string);
-
-	return _getws(string);
+	return _getws_s(string, size);
 }
 
 int uputs(wchar_t const *string)
 {
-	match_assert(THIS_FILE, 915, string != NULL);
+	match_assert(THIS_FILE, 911, string != NULL);
 
 	return _putws(string);
 }
 
 int ufprintf(FILE *stream, wchar_t const *format, ...)
 {
-	va_list ap;
 	int result;
+	va_list ap;
 
 	match_assert(THIS_FILE, 926, stream != NULL);
 	match_assert(THIS_FILE, 927, format != NULL);
@@ -453,8 +438,8 @@ int ufprintf(FILE *stream, wchar_t const *format, ...)
 
 int uprintf(wchar_t const *format, ...)
 {
-	va_list ap;
 	int result;
+	va_list ap;
 
 	match_assert(THIS_FILE, 949, format != NULL);
 
@@ -465,34 +450,18 @@ int uprintf(wchar_t const *format, ...)
 	return result;
 }
 
-int usnprintf(wchar_t *string, long size, wchar_t const *format, ...)
-{
-	va_list ap;
-	int result;
-
-	match_assert(THIS_FILE, 977, string != NULL);
-	check_destination_buffer(string);
-
-	va_start(ap, format);
-	result = _vsnwprintf(string, size, format, ap);
-	va_end(ap);
-
-	return result;
-}
-
 int usnzprintf(wchar_t *string, long size, wchar_t const *format, ...)
 {
-	va_list ap;
 	int result;
+	va_list ap;
 
 	match_assert(THIS_FILE, 1000, string != NULL);
 	match_assert(THIS_FILE, 1001, size > 0);
 	check_destination_buffer(string);
 
 	va_start(ap, format);
-	result = _vsnwprintf(string, size - 1, format, ap);
+	result = _vsnwprintf_s(string, size - 1, _TRUNCATE, format, ap);
 	va_end(ap);
-	string[size - 1] = 0;
 
 	return result;
 }
@@ -520,8 +489,7 @@ int uvsnzprintf(wchar_t *string, long size, wchar_t const *format, char *args)
 	match_assert(THIS_FILE, 1055, size>0);
 	check_destination_buffer(string);
 
-	result = _vsnwprintf(string, size - 1, format, args);
-	string[size - 1] = 0;
+	result = _vsnwprintf_s(string, size - 1, _TRUNCATE, format, args);
 
 	return result;
 }
@@ -538,7 +506,9 @@ FILE *ufopen(wchar_t const *path, wchar_t const *mode)
 	match_assert(THIS_FILE, 1111, path != NULL);
 	match_assert(THIS_FILE, 1112, mode != NULL);
 
-	return _wfopen(path, mode);
+	FILE *f;
+
+	return _wfopen_s(&f, path, mode) == 0 ? f : NULL;
 }
 
 int ufclose(FILE *stream)
@@ -553,7 +523,9 @@ FILE *ufreopen(wchar_t const *path, wchar_t const *mode, FILE *stream)
 	match_assert(THIS_FILE, 1134, path != NULL);
 	match_assert(THIS_FILE, 1135, mode != NULL);
 
-	return _wfreopen(path, mode, stream);
+	FILE *f;
+
+	return _wfreopen_s(&f, path, mode, stream) == 0 ? f : NULL;
 }
 
 void uperror(wchar_t const *string)
@@ -577,26 +549,26 @@ FILE *upopen(wchar_t const *command, wchar_t const *mode)
 
 int uremove(wchar_t const *path)
 {
-	match_assert(THIS_FILE, 1181, path != NULL);
+	match_assert(THIS_FILE, 1175, path != NULL);
 
 	return _wremove(path);
 }
 
-wchar_t *utmpnam(wchar_t *string)
+int utmpnam(wchar_t *string, long size)
 {
-	return _wtmpnam(string);
+	return _wtmpnam_s(string, size) == 0;
 }
 
 long ustrtol(wchar_t const *nptr, wchar_t **endptr, int base)
 {
-	match_assert(THIS_FILE, 1205, nptr != NULL);
+	match_assert(THIS_FILE, 1200, nptr != NULL);
 
 	return wcstol(nptr, endptr, base);
 }
 
 unsigned long ustrtoul(wchar_t const *nptr, wchar_t **endptr, int base)
 {
-	match_assert(THIS_FILE, 1223, nptr != NULL);
+	match_assert(THIS_FILE, 1218, nptr != NULL);
 
 	return wcstoul(nptr, endptr, base);
 }
@@ -651,12 +623,85 @@ void wchar_string_to_ascii_string(wchar_t const *in_src, char *in_dst, long in_b
 	}
 }
 
+void unicode_set_escape_characters_enabled(bool enabled)
+{
+	g_escape_characters_enabled = enabled;
+}
+
+bool unicode_get_escape_characters_enabled(void)
+{
+	return g_escape_characters_enabled;
+}
+
+/* Doubles every escape character, so that the text is shown as it is. */
+void wchar_string_escape(wchar_t *dst, long dst_count, wchar_t const *src, long src_count)
+{
+	long dst_index = 0;
+
+	if (dst_count <= 0)
+	{
+		return;
+	}
+
+	for (long src_index = 0; src_index < src_count && dst_index < dst_count; src_index++, dst_index++)
+	{
+		if (src[src_index] == k_escape_character)
+		{
+			if (dst_index < dst_count - 2)
+			{
+				dst[dst_index] = k_escape_character;
+				dst_index++;
+				dst[dst_index] = k_escape_character;
+			}
+			else
+			{
+				dst[dst_index] = 0;
+				break;
+			}
+		}
+		else
+		{
+			dst[dst_index] = src[src_index];
+		}
+	}
+
+	if (dst_index < dst_count)
+	{
+		dst[dst_index] = 0;
+	}
+	dst[dst_count - 1] = 0;
+}
+
+/* Is there an escape character that is not doubled? */
+bool wchar_string_has_escape_sequence(wchar_t const *string, long count)
+{
+	bool result = false;
+
+	for (long index = 0; index < count - 1; index++)
+	{
+		if (string[index] == k_escape_character)
+		{
+			if (string[index + 1] != k_escape_character)
+			{
+				result = true;
+				break;
+			}
+			else
+			{
+				index++;
+			}
+		}
+	}
+
+	return result;
+}
+
 utf32 ascii_string_to_utf32_character(char const *in_src, char const **out_next)
 {
 	char const *src = in_src;
 	char const *next = src + 1;
-	byte unsigned_ascii_char = *src;
 	utf32 result;
+	byte unsigned_ascii_char = *src;
 
 	result.character = _unicode_end_of_string;
 
@@ -689,6 +734,7 @@ utf32 ascii_string_to_utf32_character(char const *in_src, char const **out_next)
 
 static utf32 wchar_escape_character_to_utf32(wchar_t character, bool *out_found_escape_character)
 {
+	utf32 result;
 	bool found_escape_character = false;
 
 	match_assert(THIS_FILE, 1322, out_found_escape_character!= NULL);
@@ -703,31 +749,33 @@ static utf32 wchar_escape_character_to_utf32(wchar_t character, bool *out_found_
 		{ 't', _unicode_end_of_column },
 		{ 0, _unicode_end_of_string }
 	};
-	utf32 result;
 
 	result.character = (e_utf32)k_escape_character;
 
-	for (long escape_code_index = 0; ascii_escape_table[escape_code_index].wchar_character != 0; escape_code_index++)
+	if (g_escape_characters_enabled)
 	{
-		if (character == ascii_escape_table[escape_code_index].wchar_character)
+		for (long escape_code_index = 0; ascii_escape_table[escape_code_index].wchar_character != 0; escape_code_index++)
 		{
-			found_escape_character = true;
-			result.character = ascii_escape_table[escape_code_index].unicode_character;
-			break;
+			if (character == ascii_escape_table[escape_code_index].wchar_character)
+			{
+				found_escape_character = true;
+				result.character = ascii_escape_table[escape_code_index].unicode_character;
+				break;
+			}
 		}
-	}
 
-	if (!found_escape_character && character != 0)
-	{
-		static unsigned long next_allowed_error = 0;
-		unsigned long current_time = system_milliseconds();
-
-		if (current_time > next_allowed_error)
+		if (!found_escape_character && character != 0)
 		{
-			unsigned long const error_interval = 60000;
+			static unsigned long next_allowed_error = 0;
+			unsigned long current_time = system_milliseconds();
 
-			next_allowed_error = current_time + error_interval;
-			error(_error_silent, "found an unknown escape sequence '|%c'", character);
+			if (current_time > next_allowed_error)
+			{
+				unsigned long const error_interval = 60000;
+
+				next_allowed_error = current_time + error_interval;
+				error(_error_silent, "found an unknown escape sequence '|%c'", character);
+			}
 		}
 	}
 
@@ -740,8 +788,8 @@ utf32 wchar_string_to_utf32_character(wchar_t const *in_src, wchar_t const **out
 {
 	wchar_t const *src = in_src;
 	wchar_t const *next = src + 1;
-	wchar_t character = *src;
 	utf32 result;
+	wchar_t character = *src;
 
 	result.character = _unicode_end_of_string;
 
@@ -770,6 +818,124 @@ utf32 wchar_string_to_utf32_character(wchar_t const *in_src, wchar_t const **out
 	return result;
 }
 
+static bool utf8_character_get_encoding_size(char first_character, long *encoding_size)
+{
+	unsigned long const mask_high_1_bits = 0x80;
+	unsigned long const mask_high_3_bits = 0xE0;
+	unsigned long const mask_high_4_bits = 0xF0;
+	unsigned long const mask_high_5_bits = 0xF8;
+	bool valid = true;
+
+	*encoding_size = 1;
+	if ((first_character & mask_high_1_bits) == 0)
+	{
+		*encoding_size = 1;
+	}
+	else if ((first_character & mask_high_3_bits) == 0xC0)
+	{
+		*encoding_size = 2;
+	}
+	else if ((first_character & mask_high_4_bits) == 0xE0)
+	{
+		*encoding_size = 3;
+	}
+	else if ((first_character & mask_high_5_bits) == 0xF0)
+	{
+		*encoding_size = 4;
+	}
+	else
+	{
+		valid = false;
+	}
+
+	return valid;
+}
+
+utf32 utf8_string_to_utf32_character(char const *in_src, char const **out_next)
+{
+	utf8 const *src = (utf8 const *)in_src;
+	utf8 const *next = src + 1;
+	utf32 result;
+	unsigned long character = src[0].character;
+	bool valid = true;
+
+	result.character = _unicode_end_of_string;
+
+	if (character == k_escape_character)
+	{
+		bool found_escape_character = false;
+		byte escape_character = src[1].character;
+
+		result = wchar_escape_character_to_utf32((char)escape_character, &found_escape_character);
+
+		if (found_escape_character)
+		{
+			next++;
+		}
+	}
+	else
+	{
+		long encoding_size = 1;
+
+		if (!utf8_character_get_encoding_size(src[0].character, &encoding_size))
+		{
+			result.character = _unicode_character_not_found;
+		}
+		else
+		{
+			unsigned long const mask_high_2_bits = 0xC0;
+			unsigned long const mask_high_3_bits = 0xE0;
+			unsigned long const mask_high_4_bits = 0xF0;
+			unsigned long const mask_high_5_bits = 0xF8;
+
+			valid = true;
+			character = src[0].character;
+
+			switch (encoding_size)
+			{
+			case 1:
+				character = src[0].character;
+				break;
+			case 2:
+				character = src[0].character & ~mask_high_3_bits;
+				break;
+			case 3:
+				character = src[0].character & ~mask_high_4_bits;
+				break;
+			case 4:
+				character = src[0].character & ~mask_high_5_bits;
+				break;
+			default:
+				match_unreachable(THIS_FILE, 1619);
+			}
+
+			for (long pair_index = 1; valid && pair_index < encoding_size; pair_index++)
+			{
+				unsigned long current_character = src[pair_index].character;
+
+				character <<= 6;
+				character |= current_character & ~mask_high_2_bits;
+
+				if ((current_character & mask_high_2_bits) != 0x80)
+				{
+					valid = false;
+				}
+			}
+		}
+
+		if (valid)
+		{
+			next += PIN(encoding_size, 1, 4) - 1;
+			result.raw_character = character;
+		}
+	}
+
+	match_assert(THIS_FILE, 1642, out_next != NULL);
+	*out_next = (char const *)next;
+
+	return result;
+}
+
 void ascii_string_to_utf32_string(char const *src, utf32 *dst, long buffer_count)
 {
 	string_to_utf32_string<char>(src, dst, ascii_string_to_utf32_character, buffer_count);
@@ -778,6 +944,11 @@ void ascii_string_to_utf32_string(char const *src, utf32 *dst, long buffer_count
 void wchar_string_to_utf32_string(wchar_t const *src, utf32 *dst, long buffer_count)
 {
 	string_to_utf32_string<wchar_t>(src, dst, wchar_string_to_utf32_character, buffer_count);
+}
+
+void utf8_string_to_utf32_string(char const *src, utf32 *dst, long buffer_count)
+{
+	string_to_utf32_string<char>(src, dst, utf8_string_to_utf32_character, buffer_count);
 }
 
 void ascii_string_to_wchar_string(char const *in_src, wchar_t *in_dst, long in_buffer_count)
@@ -1460,10 +1631,11 @@ bool utf32_can_line_break(utf32 previous_character, utf32 character)
 		bool character_is_east_asian = utf32_is_east_asian_character(character);
 		bool character_is_non_beginning = utf32_is_non_beginning_character(character);
 		bool previous_character_is_non_ending = utf32_is_non_ending_character(previous_character);
+		bool character_is_key_icon = utf32_is_key_icon(character);
 
-		can_line_break =
-			(previous_character_is_white_space || previous_character_is_east_asian || character_is_east_asian) &&
-			!character_is_non_beginning && !previous_character_is_non_ending;
+		can_line_break = character_is_key_icon ||
+			((previous_character_is_white_space || previous_character_is_east_asian || character_is_east_asian) &&
+			!character_is_non_beginning && !previous_character_is_non_ending);
 	}
 
 	return can_line_break;
@@ -1624,6 +1796,109 @@ bool is_private_use_character(wchar_t character)
 	return private_use_character;
 }
 
+/* The name is a guess: the text from one of these characters to the next is drawn in the middle of the first one (see draw_string.cpp). */
+bool utf32_is_key_icon(utf32 character)
+{
+	bool key_icon = false;
+
+	key_icon = character.character >= _unicode_private_font_icon_first_key && character.character <= _unicode_private_font_icon_last_key;
+
+	return key_icon;
+}
+
+/* Has every high surrogate its low one? */
+bool wchar_string_is_valid_utf16(wchar_t const *string)
+{
+	bool valid = true;
+
+	valid = valid && string;
+	if (valid)
+	{
+		long count = wcslen(string);
+		bool byte_swapped = string[0] == 0xFFFE;
+
+		for (long index = 0; index < count; index++)
+		{
+			wchar_t character = string[index];
+
+			if (byte_swapped)
+			{
+				character = (character >> 8) | ((character << 8) & 0xFF00);
+			}
+
+			if (character < k_first_high_surrogate || character > k_last_low_surrogate)
+			{
+				continue;
+			}
+			else if (character >= k_first_high_surrogate && character <= k_last_high_surrogate)
+			{
+				index++;
+				if (index < count)
+				{
+					wchar_t low_surrogate = string[index];
+
+					if (byte_swapped)
+					{
+						low_surrogate = (low_surrogate >> 8) | ((low_surrogate << 8) & 0xFF00);
+					}
+
+					if (low_surrogate < k_first_low_surrogate || low_surrogate > k_last_low_surrogate)
+					{
+						valid = false;
+						break;
+					}
+				}
+				else
+				{
+					valid = false;
+					break;
+				}
+			}
+			else
+			{
+				valid = false;
+				break;
+			}
+		}
+	}
+
+	return valid;
+}
+
+bool wchar_string_has_special_character(wchar_t const *string)
+{
+	bool result = false;
+
+	if (string)
+	{
+		long count = wcslen(string);
+		bool byte_swapped = string[0] == 0xFFFE;
+
+		for (long index = 0; index < count; index++)
+		{
+			wchar_t character = string[index];
+
+			if (byte_swapped)
+			{
+				character = (character >> 8) | ((character << 8) & 0xFF00);
+			}
+
+			if (is_private_use_character(character))
+			{
+				result = true;
+				break;
+			}
+			else if (uiscntrl(character))
+			{
+				result = true;
+				break;
+			}
+		}
+	}
+
+	return result;
+}
+
 void utf8_string_to_wchar_string(utf8 const *src, wchar_t *dst, long buffer_count)
 {
 	long src_index = 0;
@@ -1637,9 +1912,9 @@ void utf8_string_to_wchar_string(utf8 const *src, wchar_t *dst, long buffer_coun
 	while (src[src_index].character != 0)
 	{
 		bool valid = true;
+		unsigned long character;
 		unsigned long first_character = src[src_index].character;
 		long encoding_size = 1;
-		unsigned long character;
 
 		if ((first_character & mask_high_1_bits) == 0)
 		{
@@ -1731,7 +2006,7 @@ void wchar_string_to_utf8_string(wchar_t const *src, utf8 *dst, long buffer_coun
 		buffer_index += MIN(count, buffer_count - buffer_index);
 	}
 
-	if (buffer_index < buffer_count)
+	if (buffer_index >= 0 && buffer_index < buffer_count)
 	{
 		dst[buffer_index].character = 0;
 	}
@@ -1794,6 +2069,310 @@ static long e_utf32_character_to_utf8_string(e_utf32 utf32_character, utf8 *dst,
 	}
 
 	return encoding_length;
+}
+
+/* The number of bytes, or NONE when `size` cuts a character */
+long utf8_string_length(utf8 const *src, long size)
+{
+	long index = 0;
+
+	while (index < size && src[index].character != 0)
+	{
+		if ((src[index].character & 0xF0) == 0xF0)
+		{
+			index += 4;
+		}
+		else if ((src[index].character & 0xE0) == 0xE0)
+		{
+			index += 3;
+		}
+		else if ((src[index].character & 0xC0) == 0xC0)
+		{
+			index += 2;
+		}
+		else
+		{
+			index++;
+		}
+	}
+
+	if (index > size)
+	{
+		return NONE;
+	}
+
+	return index;
+}
+
+/* How many bytes the text needs as UTF-8 */
+long wchar_string_utf8_size(wchar_t const *string, long count)
+{
+	unsigned long maximum_character_one_byte_encoding = 0x7F;
+	unsigned long maximum_character_two_byte_encoding = 0x7FF;
+	unsigned long maximum_character_three_byte_encoding = 0xFFFF;
+	unsigned long maximum_character_four_byte_encoding = 0x1FFFFF;
+	long size = 0;
+
+	for (long index = 0; index < count && string[index] != 0; index++)
+	{
+		unsigned long character = string[index];
+
+		if (character < maximum_character_one_byte_encoding)
+		{
+			size += 1;
+		}
+		else if (character < maximum_character_two_byte_encoding)
+		{
+			size += 2;
+		}
+		else if (character < maximum_character_three_byte_encoding)
+		{
+			size += 3;
+		}
+		else if (character < maximum_character_four_byte_encoding)
+		{
+			size += 4;
+		}
+		else
+		{
+			return NONE;
+		}
+	}
+
+	return size;
+}
+
+/* ---------- c_utf8_string */
+
+void c_utf8_string::set(char const *string, long count)
+{
+	reset();
+	if (!string)
+	{
+		return;
+	}
+
+	if (count == 0)
+	{
+		m_count = 0;
+		return;
+	}
+
+	m_count = count;
+	if (count < 0)
+	{
+		m_count = csstrnlen(string, 4096) + 1;
+	}
+
+	if (!(m_string = new char[m_count]))
+	{
+		reset();
+		return;
+	}
+
+	if (memcpy_s(m_string, m_count, string, PIN(count, 0, m_count)) != 0)
+	{
+		dispose();
+	}
+}
+
+void c_utf8_string::reset()
+{
+	m_string = NULL;
+	m_count = NONE;
+}
+
+void c_utf8_string::set(wchar_t const *string, long count)
+{
+	reset();
+	if (!string)
+	{
+		return;
+	}
+
+	if (count < 0)
+	{
+		count = csstrnlen(string, 4096) + 1;
+	}
+
+	if (count == 0)
+	{
+		m_count = 0;
+		return;
+	}
+
+	m_count = wchar_string_utf8_size(string, count) + 1;
+	if (!(m_string = new char[m_count]))
+	{
+		reset();
+		return;
+	}
+
+	wchar_string_to_utf8_string(string, (utf8 *)m_string, m_count);
+	m_string[m_count - 1] = 0;
+}
+
+void c_utf8_string::dispose()
+{
+	if (m_string)
+	{
+		delete[] m_string;
+	}
+	reset();
+}
+
+/* ---------- c_wide_string */
+
+void c_wide_string::set(char const *string, long count)
+{
+	reset();
+	if (!string)
+	{
+		return;
+	}
+
+	/* the original tests the count, but does not use it */
+	if (count < 0)
+	{
+		do {} while (0);
+	}
+
+	m_count = utf8_string_length((utf8 const *)string, 4096) + 1;
+	if (m_count <= 0)
+	{
+		reset();
+		return;
+	}
+
+	if (!(m_string = new wchar_t[m_count]))
+	{
+		reset();
+		return;
+	}
+
+	utf8_string_to_wchar_string((utf8 const *)string, m_string, m_count);
+	m_string[m_count - 1] = 0;
+}
+
+void c_wide_string::reset()
+{
+	m_string = NULL;
+	m_count = NONE;
+	m_ascii_string = NULL;
+	m_ascii_count = NONE;
+}
+
+char const *c_wide_string::get_ascii()
+{
+	if (!m_string)
+	{
+		return "(null)";
+	}
+
+	m_ascii_count = m_count;
+	if (!(m_ascii_string = new char[m_ascii_count]))
+	{
+		return "(null)";
+	}
+
+	wchar_string_to_ascii_string(m_string, m_ascii_string, m_ascii_count);
+	m_ascii_string[m_ascii_count - 1] = 0;
+
+	return m_ascii_string;
+}
+
+wchar_t const *c_wide_string::c_str()
+{
+	return m_string ? m_string : L"(null)";
+}
+
+void c_wide_string::dispose()
+{
+	if (m_string)
+	{
+		delete[] m_string;
+	}
+	if (m_ascii_string)
+	{
+		delete[] m_ascii_string;
+	}
+	reset();
+}
+
+/* ---------- c_text_file_buffer */
+
+bool c_text_file_buffer::get_text(wchar_t **text, long *count)
+{
+	if (m_size <= 0)
+	{
+		return false;
+	}
+
+	*text = NULL;
+	if (!m_data)
+	{
+		return false;
+	}
+
+	/* original bugs: a short is never equal to these numbers, and the mark of UTF-16 is 0xFEFF */
+	short byte_order_mark = *(short *)m_data;
+	if (byte_order_mark == 0xFFEE)
+	{
+		return convert_utf16((char *)m_data + 2, text, count);
+	}
+	else if (byte_order_mark == 0xEFBB && ((byte *)m_data)[2] == 0xBF)
+	{
+		return convert_utf8((char *)m_data + 3, text, count);
+	}
+	else
+	{
+		return convert_ascii((char *)m_data, text, count);
+	}
+}
+
+bool c_text_file_buffer::convert_ascii(char const *string, wchar_t **text, long *count)
+{
+	*count = m_size;
+	*text = (wchar_t *)debug_malloc(*count * sizeof(wchar_t), false, THIS_FILE, 0x133d, NULL, NULL, 0);
+	if (!*text)
+	{
+		return false;
+	}
+
+	ascii_string_to_wchar_string(string, *text, *count);
+
+	return true;
+}
+
+bool c_text_file_buffer::convert_utf8(char const *string, wchar_t **text, long *count)
+{
+	if (m_size < 0x40000)
+	{
+		*count = _mbstrnlen(string, m_size) + 1;
+	}
+	else
+	{
+		*count = m_size;
+	}
+
+	*text = (wchar_t *)debug_malloc(*count * sizeof(wchar_t), false, THIS_FILE, 0x134e, NULL, NULL, 0);
+	if (!*text)
+	{
+		return false;
+	}
+
+	utf8_string_to_wchar_string((utf8 const *)string, *text, *count);
+
+	return true;
+}
+
+bool c_text_file_buffer::convert_utf16(char const *string, wchar_t **text, long *count)
+{
+	*count = m_size >> 1;
+	*text = (wchar_t *)debug_malloc(m_size, false, THIS_FILE, 0x135a, NULL, NULL, 0);
+	csmemcpy(*text, string, m_size);
+
+	return true;
 }
 
 template <typename t_character>

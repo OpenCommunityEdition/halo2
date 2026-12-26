@@ -13,7 +13,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE ".\\block_list_view_node.cpp"
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\block_list_view_node.cpp"
 
 enum
 {

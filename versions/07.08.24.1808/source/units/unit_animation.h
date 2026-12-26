@@ -72,7 +72,6 @@ struct s_unit_animation
 {
 	c_flags_no_init<e_unit_animation_flags, word, k_unit_animation_flags_count> flags;
 	byte blink_countdown;
-	char seat_change_cache_delay;
 	real_rectangle2d aiming_screen_bounds;
 	real_rectangle2d looking_screen_bounds;
 	long external_animation_graph_index;

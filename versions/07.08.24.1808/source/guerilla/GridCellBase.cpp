@@ -48,12 +48,16 @@
 #include "guerilla/GridCellBase.h"
 
 #ifdef _DEBUG
-#define new DEBUG_NEW
 #undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
+static char THIS_FILE[] = ".\\GridCellBase.cpp";
 #endif
 
+// MFC's TRACE with the line of the original
+#define match_trace(line) ATL::CTraceFileAndLineInfo(".\\GridCellBase.cpp", line)
+
+#define new match_debug_new(54)
 IMPLEMENT_DYNCREATE(CGridCellBase, CObject)
+#undef new
 
 /////////////////////////////////////////////////////////////////////////////
 // GridCellBase
@@ -120,7 +124,7 @@ BOOL CGridCellBase::Draw(CDC* pDC, int nRow, int nCol, CRect rect,  BOOL bEraseB
 	// depend on it's value being that which was passed in.
 
 	CGridCtrl* pGrid = GetGrid();
-	ASSERT(pGrid);
+	match_afx_assert(THIS_FILE, 120, pGrid);
 
 	if (!pGrid || !pDC)
 		return FALSE;
@@ -171,7 +175,7 @@ BOOL CGridCellBase::Draw(CDC* pDC, int nRow, int nCol, CRect rect,  BOOL bEraseB
 				CBrush brush(TextBkClr);
 				pDC->FillRect(rect, &brush);
 			}
-			CATCH(CResourceException, e)
+			match_catch(171, CResourceException, e)
 			{
 				//e->ReportError();
 			}
@@ -195,7 +199,7 @@ BOOL CGridCellBase::Draw(CDC* pDC, int nRow, int nCol, CRect rect,  BOOL bEraseB
 				CBrush brush(TextClr);
 				pDC->FrameRect(rect, &brush);
 			}
-			CATCH(CResourceException, e)
+			match_catch(195, CResourceException, e)
 			{
 				//e->ReportError();
 			}
@@ -276,7 +280,6 @@ BOOL CGridCellBase::Draw(CDC* pDC, int nRow, int nCol, CRect rect,  BOOL bEraseB
 #endif
 	{
 		CFont *pFont = GetFontObject();
-		ASSERT(pFont);
 		if (pFont)
 			pDC->SelectObject(pFont);
 	}
@@ -401,7 +404,7 @@ BOOL CGridCellBase::Draw(CDC* pDC, int nRow, int nCol, CRect rect,  BOOL bEraseB
 // Not yet implemented
 void CGridCellBase::OnMouseEnter(int /*nRow*/, int /*nCol*/, CPoint /*PointCellRelative*/)
 {
-	TRACE0("Mouse entered cell\n");
+	match_trace(408)(_T("%s"), _T("Mouse entered cell\n"));
 }
 
 void CGridCellBase::OnMouseOver(int /*nRow*/, int /*nCol*/, CPoint /*PointCellRelative*/)
@@ -412,31 +415,31 @@ void CGridCellBase::OnMouseOver(int /*nRow*/, int /*nCol*/, CPoint /*PointCellRe
 // Not Yet Implemented
 void CGridCellBase::OnMouseLeave(int /*nRow*/, int /*nCol*/, CPoint /*PointCellRelative*/)
 {
-	TRACE0("Mouse left cell\n");
+	match_trace(419)(_T("%s"), _T("Mouse left cell\n"));
 }
 
 void CGridCellBase::OnClick(int /*nRow*/, int /*nCol*/, CPoint PointCellRelative)
 {
 	UNUSED_ALWAYS(PointCellRelative);
-	TRACE2("Mouse Left btn up in cell at x=%i y=%i\n", PointCellRelative.x, PointCellRelative.y);
+	match_trace(425)(_T("Mouse Left btn up in cell at x=%i y=%i\n"), PointCellRelative.x, PointCellRelative.y);
 }
 
 void CGridCellBase::OnClickDown(int /*nRow*/, int /*nCol*/, CPoint PointCellRelative)
 {
 	UNUSED_ALWAYS(PointCellRelative);
-	TRACE2("Mouse Left btn down in cell at x=%i y=%i\n", PointCellRelative.x, PointCellRelative.y);
+	match_trace(431)(_T("Mouse Left btn down in cell at x=%i y=%i\n"), PointCellRelative.x, PointCellRelative.y);
 }
 
 void CGridCellBase::OnRClick(int /*nRow*/, int /*nCol*/, CPoint PointCellRelative)
 {
 	UNUSED_ALWAYS(PointCellRelative);
-	TRACE2("Mouse right-clicked in cell at x=%i y=%i\n", PointCellRelative.x, PointCellRelative.y);
+	match_trace(437)(_T("Mouse right-clicked in cell at x=%i y=%i\n"), PointCellRelative.x, PointCellRelative.y);
 }
 
 void CGridCellBase::OnDblClick(int /*nRow*/, int /*nCol*/, CPoint PointCellRelative)
 {
 	UNUSED_ALWAYS(PointCellRelative);
-	TRACE2("Mouse double-clicked in cell at x=%i y=%i\n", PointCellRelative.x, PointCellRelative.y);
+	match_trace(443)(_T("Mouse double-clicked in cell at x=%i y=%i\n"), PointCellRelative.x, PointCellRelative.y);
 }
 
 // Return TRUE if you set the cursor
@@ -453,7 +456,7 @@ BOOL CGridCellBase::OnSetCursor()
 
 void CGridCellBase::OnEndEdit()
 {
-	ASSERT( FALSE);
+	match_afx_assert(THIS_FILE, 460,  FALSE);
 }
 
 BOOL CGridCellBase::ValidateEdit(CString str)
@@ -486,8 +489,8 @@ BOOL CGridCellBase::GetTextRect(int /*nRow*/, int /*nCol*/, LPRECT pRect)  // i/
 
 BOOL CGridCellBase::HitTest(int nRow, int nCol, POINT point, LPRECT /*pRect*/)
 {
-	CRect rc;
-	GetTextRect(nRow, nCol, rc);
+	CRect rc(0, 0, 0, 0);
+	GetTextRect(nRow, nCol, &rc);
 	return rc.PtInRect(point);
 }
 
@@ -495,7 +498,7 @@ BOOL CGridCellBase::HitTest(int nRow, int nCol, POINT point, LPRECT /*pRect*/)
 CSize CGridCellBase::GetTextExtent(int /*nRow*/, int /*nCol*/, CString szText, LPRECT pRect /*= NULL*/, CDC* pDC /*= NULL*/)
 {
 	CGridCtrl* pGrid = GetGrid();
-	ASSERT(pGrid);
+	match_afx_assert(THIS_FILE, 495, pGrid);
 
 	BOOL bReleaseDC = FALSE;
 	if (pDC == NULL || szText.IsEmpty())
@@ -505,7 +508,7 @@ CSize CGridCellBase::GetTextExtent(int /*nRow*/, int /*nCol*/, CString szText, L
 		if (pDC == NULL || szText.IsEmpty())
 		{
 			CGridDefaultCell* pDefCell = (CGridDefaultCell*) GetDefaultCell();
-			ASSERT(pDefCell);
+			match_afx_assert(THIS_FILE, 505, pDefCell);
 			return CSize(pDefCell->GetWidth(), pDefCell->GetHeight());
 		}
 		bReleaseDC = TRUE;
@@ -586,7 +589,7 @@ CSize CGridCellBase::GetCellExtent(int nRow, int nCol, CDC* pDC)
 	if (nImage >= 0)
 	{
 		CGridCtrl* pGrid = GetGrid();
-		ASSERT(pGrid);
+		match_afx_assert(THIS_FILE, 589, pGrid);
 
 		if (pGrid->GetImageList())
 		{

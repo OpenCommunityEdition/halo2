@@ -361,12 +361,12 @@ void c_particle_emitter::spawn_particle(c_particle_state_list *particle_states, 
 			particle->m_next_particle = m_particle_list_head;
 			m_particle_list_head = particle_index;
 			particle->m_flags = FLAG(c_particle::_particle_flag_spawned_bit);
-			particle->m_collision_countdown = _random_range(get_local_random_seed_address(), NULL, THIS_FILE, 434, 0, k_maximum_collision_countdown);
+			particle->m_collision_countdown = _random_range(get_local_random_seed_address(), NULL, THIS_FILE, 436, 0, k_maximum_collision_countdown);
 			particle->m_age = 0.0f;
-			particle->m_random_seed[0] = (unsigned short)real_to_long_chop(_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 436, 0.0f, 1.0f) * UNSIGNED_SHORT_MAX);
-			particle->m_random_seed[1] = (unsigned short)real_to_long_chop(_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 437, 0.0f, 1.0f) * UNSIGNED_SHORT_MAX);
-			particle->m_random_seed[2] = (unsigned short)real_to_long_chop(_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 438, 0.0f, 1.0f) * UNSIGNED_SHORT_MAX);
-			particle->m_random_seed[3] = (unsigned short)real_to_long_chop(_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 439, 0.0f, 1.0f) * UNSIGNED_SHORT_MAX);
+			particle->m_random_seed[0] = (unsigned short)real_to_long_chop(_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 438, 0.0f, 1.0f) * UNSIGNED_SHORT_MAX);
+			particle->m_random_seed[1] = (unsigned short)real_to_long_chop(_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 439, 0.0f, 1.0f) * UNSIGNED_SHORT_MAX);
+			particle->m_random_seed[2] = (unsigned short)real_to_long_chop(_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 440, 0.0f, 1.0f) * UNSIGNED_SHORT_MAX);
+			particle->m_random_seed[3] = (unsigned short)real_to_long_chop(_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 441, 0.0f, 1.0f) * UNSIGNED_SHORT_MAX);
 			particle->m_emission_time = parent_system->get_age();
 			particle_states->set_particle(particle);
 			particle_states->update_states(c_particle_state::k_particle_states);
@@ -402,7 +402,7 @@ void c_particle_emitter::spawn_particle(c_particle_state_list *particle_states, 
 					set_real_vector3d(&displacement, 0.0f, 0.0f, -1.0f);
 					position.z += 1.0f;
 
-					collision_log_begin_user(THIS_FILE, 480, _collision_user_particles);
+					collision_log_begin_user(THIS_FILE, 482, _collision_user_particles);
 					if (collision_test_vector(
 						FLAG(_collision_test_structure_bit) |
 						FLAG(_collision_test_instanced_geometry_bit) |
@@ -420,7 +420,7 @@ void c_particle_emitter::spawn_particle(c_particle_state_list *particle_states, 
 					{
 						particle->kill();
 					}
-					collision_log_end_user(THIS_FILE, 498);
+					collision_log_end_user(THIS_FILE, 500);
 				}
 
 				if (system_def->get_inherit_effect_velocity())
@@ -489,14 +489,14 @@ void c_particle_emitter::add_particle(c_particle_state_list *particle_states, c_
 		particle->m_next_particle = m_particle_list_head;
 		m_particle_list_head = particle_index;
 		particle->m_flags = FLAG(c_particle::_particle_flag_spawned_bit);
-		particle->m_collision_countdown = _random_range(get_local_random_seed_address(), NULL, THIS_FILE, 573, 0, k_maximum_collision_countdown);
+		particle->m_collision_countdown = _random_range(get_local_random_seed_address(), NULL, THIS_FILE, 575, 0, k_maximum_collision_countdown);
 		particle->m_age = 0.0f;
-		particle->m_random_seed[0] = (unsigned short)real_to_long_chop(_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 575, 0.0f, 1.0f) * UNSIGNED_SHORT_MAX);
-		particle->m_random_seed[1] = (unsigned short)real_to_long_chop(_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 576, 0.0f, 1.0f) * UNSIGNED_SHORT_MAX);
-		particle->m_random_seed[2] = (unsigned short)real_to_long_chop(_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 577, 0.0f, 1.0f) * UNSIGNED_SHORT_MAX);
-		particle->m_random_seed[3] = (unsigned short)real_to_long_chop(_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 578, 0.0f, 1.0f) * UNSIGNED_SHORT_MAX);
+		particle->m_random_seed[0] = (unsigned short)real_to_long_chop(_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 577, 0.0f, 1.0f) * UNSIGNED_SHORT_MAX);
+		particle->m_random_seed[1] = (unsigned short)real_to_long_chop(_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 578, 0.0f, 1.0f) * UNSIGNED_SHORT_MAX);
+		particle->m_random_seed[2] = (unsigned short)real_to_long_chop(_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 579, 0.0f, 1.0f) * UNSIGNED_SHORT_MAX);
+		particle->m_random_seed[3] = (unsigned short)real_to_long_chop(_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 580, 0.0f, 1.0f) * UNSIGNED_SHORT_MAX);
 		particle->m_emission_time = parent_system->get_age();
-		particle->m_rotation = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 580, 0.0f, 1.0f);
+		particle->m_rotation = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 582, 0.0f, 1.0f);
 		particle_states->set_particle(particle);
 		particle_states->update_states(c_particle_state::k_particle_states);
 		emitter_def->initialize_particle_simple(particle_states, particle, parent_system, position, velocity);

@@ -66,6 +66,7 @@ public:
 	static void dispose_from_map();
 	static void dispose_from_game();
 	static void initialize_for_new_structure_bsp();
+	static void dispose_from_old_structure_bsp();
 
 	static long create(c_particle_system_definition const *definition, long effect_index, long tag_definition_index, unsigned long definition_index, long event_index);
 	static void destroy(long particle_system_index);

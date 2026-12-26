@@ -120,6 +120,11 @@ enum e_utf32
 	_unicode_private_font_icon_animating_right_thumbstick0 = 0xE12F,
 	_unicode_private_font_icon_animating_right_thumbstick1 = 0xE130,
 	_unicode_private_font_icon_animating_right_thumbstick2 = 0xE131,
+
+	/* keys of the keyboard, the text of the key follows; both names are ours */
+	_unicode_private_font_icon_first_key = 0xE132,
+	_unicode_private_font_icon_last_key = 0xE13B,
+
 	k_last_unicode_private_font_icon = 0xE2FF,
 	k_first_unicode_private_sequence_character = 0xE300,
 	_unicode_private_use_set_font = 0xE300,
@@ -264,13 +269,12 @@ int ustrcoll(wchar_t const *string1, wchar_t const *string2);
 unsigned int ustrcspn(wchar_t const *string, wchar_t const *character_set);
 wchar_t *ustrnzcat(wchar_t *dest, wchar_t const *src, long count);
 int ustrncmp(wchar_t const *string1, wchar_t const *string2, long count);
-wchar_t *ustrncpy(wchar_t *dest, wchar_t const *src, long count);
+wchar_t *ustrncpy(wchar_t *dest, wchar_t const *src, long count); // gone in 2007: only for code that is not converted yet
 wchar_t *ustrnzcpy(wchar_t *dest, wchar_t const *src, long count);
 wchar_t *ustrpbrk(wchar_t const *string, wchar_t const *character_set);
 wchar_t *ustrrchr(wchar_t const *string, wchar_t c);
 unsigned int ustrspn(wchar_t const *string, wchar_t const *character_set);
 wchar_t *ustrstr(wchar_t const *string, wchar_t const *character_set);
-wchar_t *ustrtok(wchar_t *string, wchar_t const *delimiters);
 unsigned int ustrxfrm(wchar_t *dest, wchar_t const *src, long count);
 wchar_t *ustrnlwr(wchar_t *string, long count);
 wchar_t *ustrnupr(wchar_t *string, long count);
@@ -294,11 +298,11 @@ wchar_t ufputc(wchar_t c, _iobuf *stream);
 wchar_t uungetc(wchar_t c, _iobuf *stream);
 wchar_t *ufgets(wchar_t *string, int size, _iobuf *stream);
 int ufputs(wchar_t const *string, _iobuf *stream);
-wchar_t *ugets(wchar_t *string);
+wchar_t *ugets(wchar_t *string, long size);
 int uputs(wchar_t const *string);
 int ufprintf(_iobuf *stream, wchar_t const *format, ...);
 int uprintf(wchar_t const *format, ...);
-int usnprintf(wchar_t *string, long size, wchar_t const *format, ...);
+int usnprintf(wchar_t *string, long size, wchar_t const *format, ...); // gone in 2007: only for code that is not converted yet
 int usnzprintf(wchar_t *string, long size, wchar_t const *format, ...);
 int uvfprintf(_iobuf *stream, wchar_t const *format, char *args);
 int uvprintf(wchar_t const *format, char *args);
@@ -310,16 +314,22 @@ _iobuf *ufreopen(wchar_t const *path, wchar_t const *mode, _iobuf *stream);
 void uperror(wchar_t const *string);
 _iobuf *upopen(wchar_t const *command, wchar_t const *mode);
 int uremove(wchar_t const *path);
-wchar_t *utmpnam(wchar_t *string);
+int utmpnam(wchar_t *string, long size);
 long ustrtol(wchar_t const *nptr, wchar_t **endptr, int base);
 unsigned long ustrtoul(wchar_t const *nptr, wchar_t **endptr, int base);
 double ustrtod(wchar_t const *nptr, wchar_t **endptr);
 int uatoi(wchar_t const *string);
 void wchar_string_to_ascii_string(wchar_t const *in_src, char *in_dst, long in_buffer_count);
+void unicode_set_escape_characters_enabled(bool enabled);
+bool unicode_get_escape_characters_enabled(void);
+void wchar_string_escape(wchar_t *dst, long dst_count, wchar_t const *src, long src_count);
+bool wchar_string_has_escape_sequence(wchar_t const *string, long count);
 utf32 ascii_string_to_utf32_character(char const *in_src, char const **out_next);
 utf32 wchar_string_to_utf32_character(wchar_t const *in_src, wchar_t const **out_next);
+utf32 utf8_string_to_utf32_character(char const *in_src, char const **out_next);
 void ascii_string_to_utf32_string(char const *src, utf32 *dst, long buffer_count);
 void wchar_string_to_utf32_string(wchar_t const *src, utf32 *dst, long buffer_count);
+void utf8_string_to_utf32_string(char const *src, utf32 *dst, long buffer_count);
 void ascii_string_to_wchar_string(char const *in_src, wchar_t *in_dst, long in_buffer_count);
 long utf32_character_to_utf16_string(utf32 src, utf16 *dst, long buffer_count);
 utf32 utf16_string_to_utf32_character(utf16 const *src, utf16 const **next);
@@ -330,7 +340,68 @@ bool utf32_is_id_continue(utf32 character);
 bool utf32_is_alphabetic(utf32 character);
 bool utf32_can_line_break(utf32 previous_character, utf32 character);
 bool is_private_use_character(wchar_t character);
+bool utf32_is_key_icon(utf32 character);
+bool wchar_string_is_valid_utf16(wchar_t const *string);
+bool wchar_string_has_special_character(wchar_t const *string);
 void utf8_string_to_wchar_string(utf8 const *src, wchar_t *dst, long buffer_count);
 void wchar_string_to_utf8_string(wchar_t const *src, utf8 *dst, long buffer_count);
+long utf8_string_length(utf8 const *src, long size);
+long wchar_string_utf8_size(wchar_t const *string, long count);
+
+/* ---------- classes */
+
+/* 2007: strings on the heap that convert between UTF-8 and wide characters. The names are ours. */
+
+class c_utf8_string
+{
+public:
+	c_utf8_string(char const *string, long count = NONE) { set(string, count); }
+	c_utf8_string(wchar_t const *string, long count = NONE) { set(string, count); }
+	~c_utf8_string() { dispose(); }
+
+	void set(char const *string, long count);
+	void reset();
+	void set(wchar_t const *string, long count);
+	void dispose();
+
+	char *m_string;
+	long m_count;
+};
+
+class c_wide_string
+{
+public:
+	c_wide_string(char const *string, long count = NONE) { set(string, count); }
+	~c_wide_string() { dispose(); }
+
+	void set(char const *string, long count);
+	void reset();
+	char const *get_ascii();
+	wchar_t const *c_str();
+	void dispose();
+
+	wchar_t *m_string;
+	long m_count;
+	char *m_ascii_string;
+	long m_ascii_count;
+};
+
+/* The content of a text file in ASCII, UTF-8 or UTF-16 (tool 0x7bc120 .. 0x7bc320; the names are ours). */
+class c_text_file_buffer
+{
+public:
+	c_text_file_buffer(void *data, long size) { m_data = data; m_size = size; }
+	~c_text_file_buffer() {}
+
+	bool get_text(wchar_t **text, long *count);
+
+private:
+	bool convert_ascii(char const *string, wchar_t **text, long *count);
+	bool convert_utf8(char const *string, wchar_t **text, long *count);
+	bool convert_utf16(char const *string, wchar_t **text, long *count);
+
+	void *m_data;
+	long m_size;
+};
 
 #endif // __UNICODE_H__

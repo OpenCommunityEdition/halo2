@@ -21,8 +21,8 @@ protected:
 	CMenu* get_menu();
 
 	bool add_separator(CMenu* menu);
-	bool add_item(CMenu* menu, long data, const char* text);
-	CMenu* add_submenu(CMenu* menu, long data, const char* text);
+	bool add_item(CMenu* menu, long data, const wchar_t* text);
+	CMenu* add_submenu(CMenu* menu, long data, const wchar_t* text);
 
 	virtual void on_open_submenu(CMenu* menu, long data, UINT index) = 0;
 	virtual void on_select(long data) = 0;

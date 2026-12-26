@@ -154,6 +154,7 @@ void rasterizer_window_end(void);
 bool rasterizer_scene_begin(rasterizer_scene_begin_parameters const *parameters);
 bool rasterizer_scene_end(void);
 void rasterizer_render_scene(bool lightmaps_only);
+void rasterizer_interface_draw(void);
 void rasterizer_postprocess_scene(long user_index, bool draw_lens_flares, bool draw_bloom);
 void rasterizer_postprocess_frame(void);
 void rasterizer_set_stencil_mode(short stencil_mode);
@@ -198,9 +199,6 @@ bool rasterizer_set_texture_non_blocking(short stage, e_bitmap_type type, e_bitm
 
 #ifdef _XBOX
 extern D3DDevice *global_d3d_device;
-#else
-struct IDirect3DDevice8;
-extern IDirect3DDevice8 *global_d3d_device;
 #endif
 extern long _cull_front;
 

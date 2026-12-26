@@ -308,9 +308,9 @@ bool lightmap_hit_is_unrasterized(s_nu_grid_hit const *hit)
 	return result;
 }
 
-c_lightmap_intermediate_geometry const *lightmap_hit_get_geometry(s_nu_grid_hit const *hit)
+c_lightmap_geometry const *lightmap_hit_get_geometry(s_nu_grid_hit const *hit)
 {
-	c_lightmap_intermediate_geometry const *lightmap_geometry = NULL;
+	c_lightmap_geometry const *lightmap_geometry = NULL;
 
 	if (hit->element)
 	{
@@ -328,7 +328,7 @@ c_lightmap_intermediate_geometry const *lightmap_hit_get_geometry(s_nu_grid_hit 
 bool lightmap_hit_get_diffuse_map(s_nu_grid_hit const *hit, bitmap_data const **diffuse_map)
 {
 	bool result = false;
-	c_lightmap_intermediate_geometry const *geometry = lightmap_hit_get_geometry(hit);
+	c_lightmap_geometry const *geometry = lightmap_hit_get_geometry(hit);
 
 	if (geometry)
 	{
@@ -347,7 +347,7 @@ bool lightmap_hit_get_diffuse_map(s_nu_grid_hit const *hit, bitmap_data const **
 bool lightmap_hit_dislikes_photons(s_nu_grid_hit const *hit)
 {
 	bool result = false;
-	c_lightmap_intermediate_geometry const *geometry = lightmap_hit_get_geometry(hit);
+	c_lightmap_geometry const *geometry = lightmap_hit_get_geometry(hit);
 
 	if (geometry)
 	{
@@ -362,7 +362,7 @@ real lightmap_hit_get_diffuse_scale(s_nu_grid_hit const *hit)
 	static bool compute_default_scale = true;
 	static real default_scale;
 	real result;
-	c_lightmap_intermediate_geometry const *geometry;
+	c_lightmap_geometry const *geometry;
 
 	if (compute_default_scale)
 	{
@@ -398,7 +398,7 @@ void lightmap_hit_get_reflectance(s_nu_grid_hit const *hit, real_linear_rgb_colo
 
 c_lightmap_material const *lightmap_hit_get_material(s_nu_grid_hit const *hit)
 {
-	c_lightmap_intermediate_geometry const *geometry = lightmap_hit_get_geometry(hit);
+	c_lightmap_geometry const *geometry = lightmap_hit_get_geometry(hit);
 	c_lightmap_material const *material = NULL;
 
 	if (geometry)
@@ -417,7 +417,7 @@ c_lightmap_material const *lightmap_hit_get_material(s_nu_grid_hit const *hit)
 long lightmap_hit_get_sky_index(s_nu_grid_hit const *hit)
 {
 	long result = NONE;
-	c_lightmap_intermediate_geometry const *geometry = lightmap_hit_get_geometry(hit);
+	c_lightmap_geometry const *geometry = lightmap_hit_get_geometry(hit);
 
 	if (geometry)
 	{
@@ -717,10 +717,10 @@ long merge_radiance_bitmaps(char const *scenario_name, char const *bsp_name, lon
 					else if (slave_bitmap->format == _bitmap_format_x8r8g8b8)
 					{
 						long pixels_size = merged_bitmap->width * sizeof(pixel32) * merged_bitmap->height;
-						long pixel_count = pixels_size / sizeof(s_vertex_incident_light);
+						long pixel_count = pixels_size / sizeof(c_incident_radiosity_summer);
 						long pixel_index = 0;
-						s_vertex_incident_light const *slave_pixels = (s_vertex_incident_light const *)bitmap_2d_address(slave_bitmap, 0, 0, 0);
-						s_vertex_incident_light *merged_pixels = (s_vertex_incident_light *)bitmap_2d_address(merged_bitmap, 0, 0, 0);
+						c_incident_radiosity_summer const *slave_pixels = (c_incident_radiosity_summer const *)bitmap_2d_address(slave_bitmap, 0, 0, 0);
+						c_incident_radiosity_summer *merged_pixels = (c_incident_radiosity_summer *)bitmap_2d_address(merged_bitmap, 0, 0, 0);
 
 						for (pixel_index = 0; pixel_index < pixel_count; pixel_index++)
 						{
@@ -730,10 +730,10 @@ long merge_radiance_bitmaps(char const *scenario_name, char const *bsp_name, lon
 					else if (slave_bitmap->format == _bitmap_format_a8r8g8b8)
 					{
 						long pixels_size = merged_bitmap->width * sizeof(pixel32) * merged_bitmap->height;
-						long pixel_count = pixels_size / sizeof(s_vertex_radiance);
+						long pixel_count = pixels_size / sizeof(c_lightmap_color_summer);
 						long pixel_index = 0;
-						s_vertex_radiance const *slave_pixels = (s_vertex_radiance const *)bitmap_2d_address(slave_bitmap, 0, 0, 0);
-						s_vertex_radiance *merged_pixels = (s_vertex_radiance *)bitmap_2d_address(merged_bitmap, 0, 0, 0);
+						c_lightmap_color_summer const *slave_pixels = (c_lightmap_color_summer const *)bitmap_2d_address(slave_bitmap, 0, 0, 0);
+						c_lightmap_color_summer *merged_pixels = (c_lightmap_color_summer *)bitmap_2d_address(merged_bitmap, 0, 0, 0);
 
 						for (pixel_index = 0; pixel_index < pixel_count; pixel_index++)
 						{
@@ -834,7 +834,7 @@ void build_sky_lights(long sky_index, long sky_definition_index)
 
 		if (!global_lightmap_control.disable_sky_lights)
 		{
-			c_lightmap_intermediate_geometry const *geometry = global_lightmap_control.world_proxy->m_structure_proxy->m_parameterized_geometry->m_intermediate_geometry;
+			c_lightmap_geometry const *geometry = global_lightmap_control.world_proxy->m_structure_proxy->m_parameterized_geometry->m_intermediate_geometry;
 			long sky_region_count = geometry->m_sky_region_to_sky_index.size();
 
 			for (long sky_region_index = 0; sky_region_index < sky_region_count; sky_region_index++)
@@ -855,7 +855,7 @@ void build_sky_lights(long sky_index, long sky_definition_index)
 
 							if (radiosity->flags & (FLAG(2) | FLAG(3)))
 							{
-								c_sun_lightmap_light *lightmap_sky_light = match_new(THIS_FILE, 1194, c_sun_lightmap_light);
+								c_sun_lightmap_light *lightmap_sky_light = match_new(THIS_FILE, 1150, c_sun_lightmap_light);
 								real_euler_angles2d sun_vector_angles = sky_light->direction;
 								real diameter = radiosity->diameter;
 								real power = radiosity->power == 0.0f ? 1.0f : radiosity->power;
@@ -880,7 +880,7 @@ void build_sky_lights(long sky_index, long sky_definition_index)
 								}
 								else
 								{
-									match_delete(THIS_FILE, 1229, lightmap_sky_light);
+									match_delete(THIS_FILE, 1194, lightmap_sky_light);
 								}
 							}
 						}
@@ -902,7 +902,7 @@ void build_sky_lights(long sky_index, long sky_definition_index)
 /* A hundred lights in random directions for every part of the sky that shows this sky. */
 void lightmap_add_sky_cube_map_lights(long sky_index, bool only_from_above)
 {
-	c_lightmap_intermediate_geometry const *geometry = global_lightmap_control.world_proxy->m_structure_proxy->m_parameterized_geometry->m_intermediate_geometry;
+	c_lightmap_geometry const *geometry = global_lightmap_control.world_proxy->m_structure_proxy->m_parameterized_geometry->m_intermediate_geometry;
 	long sky_region_count = geometry->m_sky_region_to_sky_index.size();
 
 	for (long sky_region_index = 0; sky_region_index < sky_region_count; sky_region_index++)
@@ -913,7 +913,7 @@ void lightmap_add_sky_cube_map_lights(long sky_index, bool only_from_above)
 		{
 			for (long light_index = 0; light_index < k_lights_per_sky_region; light_index++)
 			{
-				c_sky_lightmap_light *light = match_new(THIS_FILE, 1275, c_sky_lightmap_light);
+				c_sky_lightmap_light *light = match_new(THIS_FILE, 1231, c_sky_lightmap_light);
 				real_rgb_radiance cubemap_sample;
 				real_vector3d random_sky_vector;
 				real_vector3d cubemap_sample_direction;
@@ -924,9 +924,9 @@ void lightmap_add_sky_cube_map_lights(long sky_index, bool only_from_above)
 
 				do
 				{
-					random_sky_vector.i = _real_random_range(get_random_seed_address(), "lightmap-sky", THIS_FILE, 1286, -1.0f, 1.0f);
-					random_sky_vector.j = _real_random_range(get_random_seed_address(), "lightmap-sky", THIS_FILE, 1287, -1.0f, 1.0f);
-					random_sky_vector.k = _real_random_range(get_random_seed_address(), "lightmap-sky", THIS_FILE, 1288, -1.0f, 1.0f);
+					random_sky_vector.i = _real_random_range(get_random_seed_address(), "lightmap-sky", THIS_FILE, 1288, -1.0f, 1.0f);
+					random_sky_vector.j = _real_random_range(get_random_seed_address(), "lightmap-sky", THIS_FILE, 1289, -1.0f, 1.0f);
+					random_sky_vector.k = _real_random_range(get_random_seed_address(), "lightmap-sky", THIS_FILE, 1290, -1.0f, 1.0f);
 				}
 				while (magnitude_squared3d(&random_sky_vector) > 1.0f);
 
@@ -947,7 +947,7 @@ void lightmap_add_sky_cube_map_lights(long sky_index, bool only_from_above)
 				else
 				{
 					light->~c_sky_lightmap_light();
-					debug_free(light, THIS_FILE, 1309);
+					debug_free(light, THIS_FILE, 1311);
 				}
 			}
 		}
@@ -972,7 +972,7 @@ bool lightmap_test_ray_with_transmission(s_nu_grid_ray_origin const *ray_origin,
 
 		if (result)
 		{
-			c_lightmap_intermediate_geometry const *geometry = lightmap_hit_get_geometry(hit);
+			c_lightmap_geometry const *geometry = lightmap_hit_get_geometry(hit);
 
 			if (geometry)
 			{
@@ -1033,8 +1033,8 @@ bool lightmap_test_ray_with_transmission(s_nu_grid_ray_origin const *ray_origin,
 
 void plucker_coordinates_from_points(real_point3d const *v0, real_point3d const *v1, s_plucker_coordinates *plucker_coordinates)
 {
-	match_assert(THIS_FILE, 1926, v0);
-	match_assert(THIS_FILE, 1927, v1);
+	match_assert(THIS_FILE, 1928, v0);
+	match_assert(THIS_FILE, 1929, v1);
 	match_assert(THIS_FILE, 1930, plucker_coordinates);
 
 	plucker_coordinates->elements[0] = v0->x * v1->y - v1->x * v0->y;

@@ -531,54 +531,51 @@ bool load_old_structure_lightmap_section(unsigned long version, tag_field const 
 {
 	bool success = true;
 
-	switch (version)
+	if (version != 0)
 	{
-		case 0:
+		match_vwarn(THIS_FILE, 702, false, "unknown structure_lightmap section version");
+		return false;
+	}
+
+	long count = MIN(old_count, new_count);
+	old_structure_lightmap_section *old_sections = (old_structure_lightmap_section *)old_elements;
+	structure_lightmap_section *new_sections = (structure_lightmap_section *)new_elements;
+	long index;
+
+	csmemset(new_sections, 0, new_count * sizeof(structure_lightmap_section));
+
+	for (index = 0; index < count; index++)
+	{
+		old_structure_lightmap_section *old_section = &old_sections[index];
+		structure_lightmap_section *new_section = &new_sections[index];
+		structure_lightmap_section_data *section_data;
+
+		tag_block_delete_all_elements(&old_section->raw_fake_direct_illumination);
+		tag_block_delete_all_elements(&old_section->section_palette);
+		tag_block_initialize(&new_section->block_info.resources, &global_geometry_block_resource_block);
+		tag_block_initialize(&new_section->section_data, &structure_lightmap_section_data_block);
+
+		if (tag_block_resize(&new_section->section_data, 1))
 		{
-			old_structure_lightmap_section *old_sections = (old_structure_lightmap_section *)old_elements;
-			structure_lightmap_section *new_sections = (structure_lightmap_section *)new_elements;
-			long count = MIN(old_count, new_count);
-			long index;
-
-			csmemset(new_sections, 0, new_count * sizeof(structure_lightmap_section));
-
-			for (index = 0; index < count; index++)
-			{
-				old_structure_lightmap_section *old_section = &old_sections[index];
-				structure_lightmap_section *new_section = &new_sections[index];
-				structure_lightmap_section_data *section_data;
-
-				tag_block_delete_all_elements(&old_section->raw_fake_direct_illumination);
-				tag_block_delete_all_elements(&old_section->section_palette);
-				tag_block_initialize(&new_section->block_info.resources, &global_geometry_block_resource_block);
-				tag_block_initialize(&new_section->section_data, &structure_lightmap_section_data_block);
-
-				if (!tag_block_resize(&new_section->section_data, 1))
-				{
-					success = false;
-					break;
-				}
-
-				section_data = TAG_BLOCK_GET_ELEMENT(&new_section->section_data, 0, structure_lightmap_section_data);
-				tag_block_initialize(&new_section->palette_colors, &structure_lightmap_palette_color_block);
-				tag_block_initialize(&section_data->raw_fake_direct_illumination, &structure_lightmap_section_direct_illumination_vertex_block);
-				section_data->raw_indices = old_section->raw_indices;
-				section_data->raw_texcoords = old_section->raw_texcoords;
-				section_data->raw_vertex_map = old_section->raw_vertex_map;
-				section_data->raw_incident_radiosity = old_section->raw_incident_radiosity;
-				section_data->raw_vertex_colors = old_section->raw_vertex_colors;
-
-				new_section->type = old_section->type;
-				new_section->flags = old_section->flags;
-				new_section->section_index = old_section->section_index;
-			}
-
+			section_data = TAG_BLOCK_GET_ELEMENT(&new_section->section_data, 0, structure_lightmap_section_data);
+		}
+		else
+		{
+			success = false;
 			break;
 		}
 
-		default:
-			match_display_assert(THIS_FILE, 702, false, "unknown structure_lightmap section version", false);
-			return false;
+		tag_block_initialize(&new_section->palette_colors, &structure_lightmap_palette_color_block);
+		tag_block_initialize(&section_data->raw_fake_direct_illumination, &structure_lightmap_section_direct_illumination_vertex_block);
+		section_data->raw_indices = old_section->raw_indices;
+		section_data->raw_texcoords = old_section->raw_texcoords;
+		section_data->raw_vertex_map = old_section->raw_vertex_map;
+		section_data->raw_incident_radiosity = old_section->raw_incident_radiosity;
+		section_data->raw_vertex_colors = old_section->raw_vertex_colors;
+
+		new_section->type = old_section->type;
+		new_section->flags = old_section->flags;
+		new_section->section_index = old_section->section_index;
 	}
 
 	return success;
@@ -602,48 +599,74 @@ bool structure_lightmap_unknown0(void)
 
 static void lightmap_geometry_section_cache_data_delete(tag_block *block, long element_index)
 {
-	geometry_delete(TAG_BLOCK_GET_ELEMENT(block, element_index, geometry_section));
+	geometry_section *geometry = TAG_BLOCK_GET_ELEMENT(block, element_index, geometry_section);
+
+	geometry_delete(geometry);
 }
 
-static void sky_model_evaluate(real_vector3d const *sun_direction, real_vector3d const *direction, real_vector3d const *color, real_vector3d *radiance, long sky_model, real intensity)
+static void sky_model_evaluate(long sky_model, real_vector3d const *direction, real_vector3d const *sun_direction, real intensity, real_vector3d const *color, real_vector3d *radiance)
 {
 	real_vector3d sun_dir = *sun_direction;
-	real luminance;
 
 	normalize3d(&sun_dir);
 
 	switch (sky_model)
 	{
+	case _sky_model_cloudy:
+	case _sky_model_partly_cloudy:
+	default:
+	{
+		real cosine_theta = direction->k;
+		real luminance = (1.0f + 2.0f * cosine_theta) * intensity / 3.0f;
+
+		if (luminance < 0.0f)
+		{
+			luminance = 0.0f;
+		}
+
+		radiance->i = luminance * color->i;
+		radiance->j = luminance * color->j;
+		radiance->k = luminance * color->k;
+		break;
+	}
 	case _sky_model_clear:
 	{
+		real a = 0.91f;
+		real b = 10.0f;
+		real c = 0.45f;
+		real d = 0.32f;
+		real cosine_theta = direction->k;
 		real cosine_gamma = dot_product3d(&sun_dir, direction);
+		real cosine_sun_theta = sun_dir.k;
+		real gamma = acosf(cosine_gamma);
+		real sun_theta = acosf(cosine_sun_theta);
+		real gradation = 1.0f - exp(-d / cosine_theta);
+		real indicatrix = exp(gamma * -3.0f) * b + a + c * cosine_gamma * cosine_gamma;
+		real zenith = (exp(sun_theta * -3.0f) * b + a + c * cosine_sun_theta * cosine_sun_theta) * 0.274f;
+		real luminance = gradation * indicatrix / zenith * intensity;
 
-		luminance = (10.0f * exp(-3.0f * acosf(cosine_gamma)) + 0.45f * cosine_gamma * cosine_gamma + 0.91f)
-			* (1.0f - exp((-1.0f / direction->k) * 0.32f))
-			/ ((10.0f * exp(-3.0f * acosf(sun_dir.k)) + 0.45f * sun_dir.k * sun_dir.k + 0.91f) * 0.274f)
-			* intensity;
+		if (luminance < 0.0f)
+		{
+			luminance = 0.0f;
+		}
+
+		radiance->i = luminance * color->i;
+		radiance->j = luminance * color->j;
+		radiance->k = luminance * color->k;
 		break;
 	}
-	default:
-		luminance = (2.0f * direction->k + 1.0f) * intensity / 3.0f;
-		break;
 	}
-
-	luminance = FLOOR(luminance, 0.0f);
-	radiance->i = color->i * luminance;
-	radiance->j = color->j * luminance;
-	radiance->k = color->k * luminance;
 }
 
 /* The sky is sampled at every texel of a cube map, which counts with its solid angle. */
-static void sky_model_to_spherical_harmonics(real_vector3d const *color, long sky_model, real_vector3d const *sun_direction, real intensity, real *red, real *green, real *blue)
+static void sky_model_to_spherical_harmonics(long sky_model, real_vector3d const *sun_direction, real intensity, real_vector3d const *color, real *red, real *green, real *blue)
 {
+	real_vector3d sample_vector;
 	real red_temp[k_lighting_environment_sh_coefficient_count];
 	real green_temp[k_lighting_environment_sh_coefficient_count];
 	real blue_temp[k_lighting_environment_sh_coefficient_count];
 	real weight_sum;
 	long face_index;
-	long coefficient_index;
 
 	csmemset(red_temp, 0, sizeof(red_temp));
 	csmemset(green_temp, 0, sizeof(green_temp));
@@ -656,17 +679,18 @@ static void sky_model_to_spherical_harmonics(real_vector3d const *color, long sk
 
 		for (y = 0; y < k_sky_cube_map_resolution; y++)
 		{
-			real v = 2.0f * ((real)y / (k_sky_cube_map_resolution - 1)) - 1.0f;
 			long x;
 
 			for (x = 0; x < k_sky_cube_map_resolution; x++)
 			{
-				real_vector3d sample_vector;
+				real v = 2.0f * ((real)y / (k_sky_cube_map_resolution - 1)) - 1.0f;
+				real u = 2.0f * ((real)x / (k_sky_cube_map_resolution - 1)) - 1.0f;
 				real_vector3d sample_color;
 				real local_coefficients[k_lighting_environment_sh_coefficient_count];
 				real weight;
-				real distance_squared;
-				real u = 2.0f * ((real)x / (k_sky_cube_map_resolution - 1)) - 1.0f;
+				real texel_v;
+				real texel_u;
+				long coefficient_index;
 
 				switch (face_index)
 				{
@@ -703,27 +727,26 @@ static void sky_model_to_spherical_harmonics(real_vector3d const *color, long sk
 				}
 
 				normalize3d(&sample_vector);
-				sky_model_evaluate(sun_direction, &sample_vector, color, &sample_color, sky_model, intensity);
+				sky_model_evaluate(sky_model, &sample_vector, sun_direction, intensity, color, &sample_color);
 				sh_eval_direction(local_coefficients, k_lighting_environment_sh_order, &sample_vector);
 
 				/* the position of the texel again, now for the solid angle it covers */
-				weight = 2.0f * ((real)y / (k_sky_cube_map_resolution - 1)) - 1.0f;
-				distance_squared = 2.0f * ((real)x / (k_sky_cube_map_resolution - 1)) - 1.0f;
-				distance_squared = distance_squared * distance_squared + weight * weight + 1.0f;
-				weight = 4.0f / (sqrtf(distance_squared) * distance_squared);
+				texel_v = 2.0f * ((real)y / (k_sky_cube_map_resolution - 1)) - 1.0f;
+				texel_u = 2.0f * ((real)x / (k_sky_cube_map_resolution - 1)) - 1.0f;
+				weight = 4.0f / ((1.0f + texel_v * texel_v + texel_u * texel_u) * sqrtf(1.0f + texel_v * texel_v + texel_u * texel_u));
 				weight_sum += weight;
 
 				for (coefficient_index = 0; coefficient_index < k_lighting_environment_sh_coefficient_count; coefficient_index++)
 				{
-					red_temp[coefficient_index] += sample_color.i * weight * local_coefficients[coefficient_index];
-					green_temp[coefficient_index] += sample_color.j * weight * local_coefficients[coefficient_index];
-					blue_temp[coefficient_index] += sample_color.k * weight * local_coefficients[coefficient_index];
+					red_temp[coefficient_index] += local_coefficients[coefficient_index] * weight * sample_color.i;
+					green_temp[coefficient_index] += local_coefficients[coefficient_index] * weight * sample_color.j;
+					blue_temp[coefficient_index] += local_coefficients[coefficient_index] * weight * sample_color.k;
 				}
 			}
 		}
 	}
 
-	for (coefficient_index = 0; coefficient_index < k_lighting_environment_sh_coefficient_count; coefficient_index++)
+	for (long coefficient_index = 0; coefficient_index < k_lighting_environment_sh_coefficient_count; coefficient_index++)
 	{
 		red[coefficient_index] = (red_temp[coefficient_index] / weight_sum) * 10.0f;
 		green[coefficient_index] = (green_temp[coefficient_index] / weight_sum) * 10.0f;
@@ -736,17 +759,17 @@ static void lighting_environment_build_procedural(real *red, real *green, real *
 	switch (procedural_override)
 	{
 	case _procedural_override_cie_clear_sky:
-		sky_model_to_spherical_harmonics(parameter0, _sky_model_clear, (real_vector3d const *)parameter1, parameter1->l, red, green, blue);
+		sky_model_to_spherical_harmonics(_sky_model_clear, (real_vector3d const *)parameter1, parameter1->l, parameter0, red, green, blue);
 		*mean_incoming_light_direction = *(real_vector3d const *)parameter1;
 		*incoming_light_intensity = *(real_point3d const *)parameter0;
 		break;
 	case _procedural_override_cie_partly_cloudy:
-		sky_model_to_spherical_harmonics(parameter0, _sky_model_partly_cloudy, (real_vector3d const *)parameter1, parameter1->l, red, green, blue);
+		sky_model_to_spherical_harmonics(_sky_model_partly_cloudy, (real_vector3d const *)parameter1, parameter1->l, parameter0, red, green, blue);
 		*mean_incoming_light_direction = *(real_vector3d const *)parameter1;
 		*incoming_light_intensity = *(real_point3d const *)parameter0;
 		break;
 	case _procedural_override_cie_cloudy:
-		sky_model_to_spherical_harmonics(parameter0, _sky_model_cloudy, (real_vector3d const *)parameter1, parameter1->l, red, green, blue);
+		sky_model_to_spherical_harmonics(_sky_model_cloudy, (real_vector3d const *)parameter1, parameter1->l, parameter0, red, green, blue);
 		*mean_incoming_light_direction = *(real_vector3d const *)parameter1;
 		*incoming_light_intensity = *(real_point3d const *)parameter0;
 		break;
@@ -778,26 +801,27 @@ static bool structure_lightmap_prepare_for_cache(long tag_index, c_tag_file_cach
 	bool success = true;
 	structure_lightmap *lightmap = (structure_lightmap *)tag_get(STRUCTURE_LIGHTMAP_TAG, tag_index);
 
+	match_assert(THIS_FILE, 149, lightmap);
+
 	if (lightmap->groups.count > 0)
 	{
 		structure_lightmap_group *group = TAG_BLOCK_GET_ELEMENT(&lightmap->groups, 0, structure_lightmap_group);
-		long index;
 
-		for (index = 0; success && index < group->clusters.count; index++)
+		for (long index = 0; success && index < group->clusters.count; index++)
 		{
 			lightmap_geometry_section *section = TAG_BLOCK_GET_ELEMENT(&group->clusters, index, lightmap_geometry_section);
 
 			success &= geometry_section_prepare_for_cache(tag_index, section, sizeof(lightmap_geometry_section), &section->section_data, &section->block_info, 4, cache_interface);
 		}
 
-		for (index = 0; success && index < group->poop_definitions.count; index++)
+		for (long index = 0; success && index < group->poop_definitions.count; index++)
 		{
 			lightmap_geometry_section *section = TAG_BLOCK_GET_ELEMENT(&group->poop_definitions, index, lightmap_geometry_section);
 
 			success &= geometry_section_prepare_for_cache(tag_index, section, sizeof(lightmap_geometry_section), &section->section_data, &section->block_info, 4, cache_interface);
 		}
 
-		for (index = 0; index < group->geometry_buckets.count; index++)
+		for (long index = 0; index < group->geometry_buckets.count; index++)
 		{
 			lightmap_vertex_buffer_bucket *bucket = TAG_BLOCK_GET_ELEMENT(&group->geometry_buckets, index, lightmap_vertex_buffer_bucket);
 
@@ -820,28 +844,23 @@ static bool structure_lightmap_postprocess(long tag_index, bool for_editing)
 		{
 			structure_lightmap_group *group = TAG_BLOCK_GET_ELEMENT(&lightmap->groups, 0, structure_lightmap_group);
 			long palette_count = group->section_palettes.count;
-			long palette_index;
-			long environment_count;
-			long environment_index;
 
 			if (palette_count > 0)
 			{
-				for (palette_index = 0; palette_index < palette_count; palette_index++)
+				for (long palette_index = 0; palette_index < palette_count; palette_index++)
 				{
-					long palette_handle = rasterizer_e3_hack_palette_new(tag_block_get_element(&group->section_palettes, palette_index));
+					void *palette = tag_block_get_element(&group->section_palettes, palette_index);
+					long palette_handle = rasterizer_e3_hack_palette_new(palette);
 
 					match_assert(THIS_FILE, 432, palette_handle==NONE || palette_handle==palette_index);
 				}
 			}
 
-			environment_count = group->lighting_environments.count;
+			long environment_count = group->lighting_environments.count;
 
-			for (environment_index = 0; environment_index < environment_count; environment_index++)
+			for (long environment_index = 0; environment_index < environment_count; environment_index++)
 			{
 				structure_lightmap_lighting_environment *environment = TAG_BLOCK_GET_ELEMENT(&group->lighting_environments, environment_index, structure_lightmap_lighting_environment);
-				real tint_red;
-				real tint_green;
-				real tint_blue;
 
 				if (environment->procedural_override != _procedural_override_none)
 				{
@@ -849,22 +868,14 @@ static bool structure_lightmap_postprocess(long tag_index, bool for_editing)
 						environment->procedural_override, &environment->procedural_parameter0, &environment->procedural_parameter1);
 				}
 
-				if (environment->color_tint.red == 0.0f && environment->color_tint.green == 0.0f && environment->color_tint.blue == 0.0f)
-				{
-					tint_red = 1.0f;
-					tint_green = 1.0f;
-					tint_blue = 1.0f;
-				}
-				else
-				{
-					tint_red = environment->color_tint.red;
-					tint_green = environment->color_tint.green;
-					tint_blue = environment->color_tint.blue;
-				}
+				bool tint_is_unset = environment->color_tint.red == 0.0f && environment->color_tint.green == 0.0f && environment->color_tint.blue == 0.0f;
+				real tint_red = tint_is_unset ? 1.0f : environment->color_tint.red;
+				real tint_green = tint_is_unset ? 1.0f : environment->color_tint.green;
+				real tint_blue = tint_is_unset ? 1.0f : environment->color_tint.blue;
 
-				sh_scale(environment->red_coefficients, k_lighting_environment_sh_order, environment->red_coefficients, tint_red * lightmap->prt_scale);
-				sh_scale(environment->green_coefficients, k_lighting_environment_sh_order, environment->green_coefficients, tint_green * lightmap->prt_scale);
-				sh_scale(environment->blue_coefficients, k_lighting_environment_sh_order, environment->blue_coefficients, tint_blue * lightmap->prt_scale);
+				sh_scale(environment->red_coefficients, k_lighting_environment_sh_order, environment->red_coefficients, lightmap->prt_scale * tint_red);
+				sh_scale(environment->green_coefficients, k_lighting_environment_sh_order, environment->green_coefficients, lightmap->prt_scale * tint_green);
+				sh_scale(environment->blue_coefficients, k_lighting_environment_sh_order, environment->blue_coefficients, lightmap->prt_scale * tint_blue);
 
 				if (environment->bump_direction.i == 0.0f && environment->bump_direction.j == 0.0f && environment->bump_direction.k == 0.0f)
 				{
@@ -889,9 +900,12 @@ static bool lightmap_geometry_section_postprocess(long tag_index, lightmap_geome
 			{
 				geometry_section *geometry = TAG_BLOCK_GET_ELEMENT(&section->section_data, 0, geometry_section);
 
-				geometry_block_info_initialize(&section->block_info);
-				success = geometry_postprocess(tag_index, geometry, &section->section_info);
-				success = success && geometry_section_build_block_info(tag_index, &section->section_data, &section->block_info);
+				if (geometry->vertex_buffers.count)
+				{
+					geometry_block_info_initialize(&section->block_info);
+					success = geometry_postprocess(tag_index, geometry, &section->section_info);
+					success = success && geometry_section_build_block_info(tag_index, &section->section_data, &section->block_info);
+				}
 			}
 		}
 		else
@@ -950,18 +964,17 @@ static bool structure_lightmap_geometry_bucket_postprocess(long tag_index, light
 	{
 		if (!bucket->block_info.flags.test(_geometry_block_cached_bit))
 		{
-			if (get_runtime_platform_type() == _runtime_platform_xbox)
+			if (!geometry_vertex_buffer_interface_get()->geometry_is_prebuilt)
 			{
 				lightmap_vertex_buffer_bucket_cache_data *bucket_data;
-				rasterizer_vertex_declaration const *declaration;
-				long vertex_count;
-				long vertex_index;
 
 				tag_block_resize(&bucket->bucket_data, 1);
 				bucket_data = TAG_BLOCK_GET_ELEMENT(&bucket->bucket_data, 0, lightmap_vertex_buffer_bucket_cache_data);
 				tag_block_resize(&bucket_data->vertex_buffers, 2);
 				geometry_block_info_initialize(&bucket->block_info);
-				vertex_count = bucket->raw_vertices.count;
+
+				rasterizer_vertex_declaration const *declaration = NULL;
+				long vertex_count = bucket->raw_vertices.count;
 
 				if (TEST_FLAG(bucket->flags, _structure_lightmap_geometry_bucket_incident_direction_bit))
 				{
@@ -971,20 +984,22 @@ static bool structure_lightmap_geometry_bucket_postprocess(long tag_index, light
 
 					if (vertex_buffer_interface->vertex_buffer_new(vertex_buffer, declaration, vertex_count, 0, 0, true, NULL, 0, tag_index))
 					{
-						unsigned long *data = NULL;
+						real_vector3d *data = NULL;
 						long expected_buffer_size = 0;
 
 						if (vertex_buffer_interface->vertex_buffer_lock(vertex_buffer, 0, vertex_count, (void **)&data, &expected_buffer_size))
 						{
-							for (vertex_index = 0; vertex_index < vertex_count; vertex_index++)
+							match_assert(THIS_FILE, 1486, data);
+
+							for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 							{
 								lightmap_bucket_vertex *vertex = TAG_BLOCK_GET_ELEMENT(&bucket->raw_vertices, vertex_index, lightmap_bucket_vertex);
-								unsigned long *direction = &data[vertex_index];
+								real_vector3d *direction = &data[vertex_index];
 
 								vertex->incident_direction.i = PIN(vertex->incident_direction.i, -1.0f, 1.0f);
 								vertex->incident_direction.j = PIN(vertex->incident_direction.j, -1.0f, 1.0f);
 								vertex->incident_direction.k = PIN(vertex->incident_direction.k, -1.0f, 1.0f);
-								*direction = compress_real_vector3d_to_int32_clamp(&vertex->incident_direction);
+								*direction = vertex->incident_direction;
 							}
 
 							vertex_buffer_interface->vertex_buffer_unlock(vertex_buffer);
@@ -1013,14 +1028,15 @@ static bool structure_lightmap_geometry_bucket_postprocess(long tag_index, light
 
 						if (vertex_buffer_interface->vertex_buffer_lock(vertex_buffer, 0, vertex_count, (void **)&data, &expected_buffer_size))
 						{
-							for (vertex_index = 0; vertex_index < vertex_count; vertex_index++)
+							for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 							{
 								lightmap_bucket_vertex *vertex = TAG_BLOCK_GET_ELEMENT(&bucket->raw_vertices, vertex_index, lightmap_bucket_vertex);
-								byte *color = &data[3 * vertex_index];
+								byte *color = &data[4 * vertex_index];
 
 								color[0] = (byte)(vertex->color.red * 255.0f);
 								color[1] = (byte)(vertex->color.green * 255.0f);
 								color[2] = (byte)(vertex->color.blue * 255.0f);
+								color[3] = 0;
 							}
 
 							vertex_buffer_interface->vertex_buffer_unlock(vertex_buffer);
@@ -1055,26 +1071,27 @@ static bool structure_lightmap_build_geometry(long tag_index, c_tag_file_cache_w
 	bool success = true;
 	structure_lightmap *lightmap = (structure_lightmap *)tag_get(STRUCTURE_LIGHTMAP_TAG, tag_index);
 
+	match_assert(THIS_FILE, 101, lightmap);
+
 	if (lightmap->groups.count > 0)
 	{
 		structure_lightmap_group *group = TAG_BLOCK_GET_ELEMENT(&lightmap->groups, 0, structure_lightmap_group);
-		long index;
 
-		for (index = 0; success && index < group->clusters.count; index++)
+		for (long index = 0; success && index < group->clusters.count; index++)
 		{
 			lightmap_geometry_section *section = TAG_BLOCK_GET_ELEMENT(&group->clusters, index, lightmap_geometry_section);
 
 			success &= lightmap_geometry_section_postprocess(tag_index, section, false);
 		}
 
-		for (index = 0; success && index < group->poop_definitions.count; index++)
+		for (long index = 0; success && index < group->poop_definitions.count; index++)
 		{
 			lightmap_geometry_section *section = TAG_BLOCK_GET_ELEMENT(&group->poop_definitions, index, lightmap_geometry_section);
 
 			success &= lightmap_geometry_section_postprocess(tag_index, section, false);
 		}
 
-		for (index = 0; index < group->geometry_buckets.count; index++)
+		for (long index = 0; index < group->geometry_buckets.count; index++)
 		{
 			lightmap_vertex_buffer_bucket *bucket = TAG_BLOCK_GET_ELEMENT(&group->geometry_buckets, index, lightmap_vertex_buffer_bucket);
 
@@ -1126,7 +1143,7 @@ bool runtime_lightmap_cluster_is_valid(structure_lightmap_group const *group, lo
 bool lightmap_cluster_validate(structure_cluster const *cluster, structure_lightmap_section const *section, structure_lightmap_cluster_info const *cluster_info)
 {
 	bool result = false;
-	structure_cluster_data const *cluster_data = TAG_BLOCK_GET_ELEMENT(&cluster->cluster_data, 0, structure_cluster_data);
+	structure_cluster_data const *cluster_data = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1230, cluster)->cluster_data, 0, structure_cluster_data);
 	bool volume_matches = false;
 
 	if (cluster_info)
@@ -1155,13 +1172,15 @@ bool lightmap_cluster_validate(structure_cluster const *cluster, structure_light
 
 	if (cluster_info
 		&& volume_matches
-		&& cluster_data->section.parts.count == cluster_info->part_count
+		&& match_pointer(THIS_FILE, 1261, cluster_data)->section.parts.count == cluster_info->part_count
 		&& cluster->section_info.total_vertex_count == cluster_info->total_vertex_count)
 	{
 		for (long part_index = 0; part_index < cluster_data->section.parts.count; part_index++)
 		{
 			geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.parts, part_index, geometry_part);
 			structure_lightmap_cluster_part const *lightmap_part_info = TAG_BLOCK_GET_ELEMENT(&cluster_info->parts, part_index, structure_lightmap_cluster_part);
+
+			match_assert(THIS_FILE, 1271, lightmap_part_info);
 
 			if (lightmap_part_info->strip_length == part->indices_length)
 			{
@@ -1183,9 +1202,10 @@ void structure_lightmap_finish_matching(long structure_bsp_index, long lightmap_
 
 unsigned long generate_strip_crc(word *strip_indices, long strip_index_count)
 {
+	long strip_index;
 	unsigned long crc = NONE;
 
-	for (long strip_index = 0; strip_index < strip_index_count; strip_index++)
+	for (strip_index = 0; strip_index < strip_index_count; strip_index++)
 	{
 		unsigned long value = strip_indices[strip_index] * (strip_index + 1);
 

@@ -1,5 +1,6 @@
 /* ---------- headers */
 
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "cseries/progress.h"
 #include "cseries/sort.h"
@@ -33,10 +34,6 @@ enum
 
 static real const k_leaf_color_epsilon = 1.0f / 128.0f;
 
-/* ---------- macros */
-
-#define BSP3D_SPLIT_COST(below_count, above_count) (abs((below_count) - (above_count)) + 2 * ((below_count) + (above_count)))
-
 /* ---------- types */
 
 struct bsp3d_engineer_s;
@@ -45,36 +42,17 @@ struct node_s;
 
 struct polygon_s : public real_polygon3d
 {
-	polygon_s()
-	{
-		plane_designator = NONE;
-		is_hint = false;
-		is_two_sided = false;
-		is_connection = false;
-		below = NULL;
-		above = NULL;
-	}
-
-	polygon_s(long plane_designator, bool is_hint, bool is_two_sided, bool is_connection)
+	polygon_s(long plane_designator = NONE, bool is_connection = false)
 	{
 		this->plane_designator = plane_designator;
-		this->is_hint = is_hint;
-		this->is_two_sided = is_two_sided;
+		is_hint = false;
+		is_two_sided = false;
 		this->is_connection = is_connection;
 		below = NULL;
 		above = NULL;
 	}
 
-	polygon_s &operator=(polygon_s const &other)
-	{
-		copy_properties(other);
-		real_polygon3d::operator=(other);
-
-		return *this;
-	}
-
-	/* everything but the points */
-	void copy_properties(polygon_s const &other)
+	void operator=(polygon_s const &other)
 	{
 		plane_designator = other.plane_designator;
 		is_hint = other.is_hint;
@@ -82,6 +60,25 @@ struct polygon_s : public real_polygon3d
 		is_connection = other.is_connection;
 		below = other.below;
 		above = other.above;
+		resize(other.count);
+		csmemcpy(get_elements(), other.get_elements(), other.count * other.element_size);
+	}
+
+	long clip(real_plane3d const &plane, bool clip_above, real epsilon, bool snap_to_plane)
+	{
+		return real_polygon3d::clip(plane, clip_above, epsilon, snap_to_plane);
+	}
+
+	long clip(real_plane3d const &plane, bool clip_above, real epsilon, bool snap_to_plane, polygon_s &result) const
+	{
+		result.plane_designator = plane_designator;
+		result.is_hint = is_hint;
+		result.is_two_sided = is_two_sided;
+		result.is_connection = is_connection;
+		result.below = below;
+		result.above = above;
+
+		return real_polygon3d::clip(plane, clip_above, epsilon, snap_to_plane, result);
 	}
 
 	void swap(polygon_s &other)
@@ -219,7 +216,7 @@ struct leaf_s : public child_s
 	}
 
 	leaf_s(node_s const *parent, contents_e contents)
-		: child_s(parent), color(contents != _contents_solid ? (contents != _contents_empty ? 0.0f : 1.0f) : -1.0f)
+		: child_s(parent), color(color_from_contents(contents))
 	{
 	}
 
@@ -248,6 +245,16 @@ struct leaf_s : public child_s
 	virtual contents_e trim(child_s *&child);
 	virtual long build_bsp3d(bsp3d_engineer_s &engineer);
 
+	real color_from_contents(contents_e contents) const
+	{
+		return contents != _contents_solid ? (contents != _contents_empty ? 0.0f : 1.0f) : -1.0f;
+	}
+
+	contents_e contents_from_color(real color) const
+	{
+		return color < 0.0f ? _contents_solid : _contents_empty;
+	}
+
 	/* the connection to the leaf above this one */
 	connection_s *get_connection(leaf_s *leaf)
 	{
@@ -262,12 +269,7 @@ struct leaf_s : public child_s
 			}
 		}
 
-		connection_s *connection = new connection_s(this, leaf);
-
-		leaf->connections.new_element() = connection;
-		connections.new_element() = connection;
-
-		return connection;
+		return connections.new_element() = leaf->connections.new_element() = new connection_s(this, leaf);
 	}
 
 	real color; // from -1 for a solid leaf to 1 for an empty one
@@ -288,12 +290,15 @@ struct bsp3d_engineer_s
 
 	void build_bsp();
 	void color_leaves();
+	void trim();
 	void build_bsp3d();
 
+	void build_world_bounds();
 	void build_bounding_planes();
 	void build_connection_points();
 	void build_planes();
 	void build_polygon_planes(array_template<polygon_plane_s> &polygon_planes);
+	void build_children(array_template<polygon_plane_s> &polygon_planes);
 	void build_child(node_s const *parent, child_s *&child, array_template<polygon_plane_s> &polygon_planes);
 	long choose_splitting_plane(array_template<polygon_plane_s> const &polygon_planes);
 	double compute_plane_split_cost(array_template<polygon_plane_s> const &polygon_planes, long plane_index) const;
@@ -304,8 +309,8 @@ struct bsp3d_engineer_s
 	void build_connections(array_template<polygon_s> const &polygons);
 	real compute_leaf_color(leaf_s const *leaf);
 
-	static void color_leaves_progress_new(char const *description, void *user_data);
-	static void color_leaves_progress_done(char const *description, void *user_data);
+	static void color_leaves_progress_new(wchar_t const *description, void *user_data);
+	static void color_leaves_progress_done(wchar_t const *description, void *user_data);
 
 	collision_geometry *geometry;
 	real_plane3d bounding_planes[k_dimensions_in_3d_count][2];
@@ -336,7 +341,7 @@ inline real_rectangle3d *real_rectangle3d_scale_about_center(real_rectangle3d co
 
 bool collision_geometry::build_bsp3d()
 {
-	bool success;
+	bool success = false;
 
 	match_assert(THIS_FILE, 287, !TEST_BIT(status_flags, _collision_geometry_status_built_bsp3d_bit));
 
@@ -345,19 +350,16 @@ bool collision_geometry::build_bsp3d()
 
 		engineer.build_bsp();
 		engineer.color_leaves();
-		if (engineer.root)
-		{
-			engineer.root->trim(engineer.root);
-		}
+		engineer.trim();
 		engineer.build_bsp3d();
 
-		assert_plane_mappings_valid();
 		assert_bsp_valid();
+		assert_plane_mappings_valid();
 		success = check_bsp();
 
 		if (TEST_FLAG(parameter_flags, _collision_geometry_verbose_bit))
 		{
-			printf("built bsp - %d nodes %d leaves\n", bsp3d_nodes.count, leaf_count);
+			wprintf(c_string_resource(3457).c_str(), bsp3d_nodes.count, leaf_count); // "built bsp - %d nodes %d leaves\n"
 		}
 	}
 
@@ -370,19 +372,17 @@ void bsp3d_engineer_s::build_bsp()
 {
 	array_template<polygon_plane_s> polygon_planes;
 
-	real_rectangle3d_scale_about_center(&geometry->geometry->world_bounds, 2.0f, &geometry->world_bounds);
-
+	build_world_bounds();
 	build_bounding_planes();
 	build_connection_points();
 	build_planes();
 	build_polygon_planes(polygon_planes);
+	build_children(polygon_planes);
+}
 
-	progress_new("building bsp3d children...");
-	progress = 0;
-	progress_total = polygon_planes.count;
-	progress_update(progress, progress_total);
-	build_child(NULL, root, polygon_planes);
-	progress_done();
+void bsp3d_engineer_s::build_world_bounds()
+{
+	real_rectangle3d_scale_about_center(&geometry->geometry->world_bounds, 2.0f, &geometry->world_bounds);
 }
 
 /* The planes around the world face in. */
@@ -415,12 +415,10 @@ void bsp3d_engineer_s::build_connection_points()
 		for (bool sign = false; ; sign = true)
 		{
 			real_point2d *points = connection_points[axis_index][sign];
-			long component_a = global_projection3d_mappings[axis_index][sign][0];
-			real a0 = geometry->world_bounds.m[component_a][0];
-			real a1 = geometry->world_bounds.m[component_a][1];
-			long component_b = global_projection3d_mappings[axis_index][sign][1];
-			real b0 = geometry->world_bounds.m[component_b][0];
-			real b1 = geometry->world_bounds.m[component_b][1];
+			real a0 = geometry->world_bounds.m[global_projection3d_mappings[axis_index][sign][0]][0];
+			real a1 = geometry->world_bounds.m[global_projection3d_mappings[axis_index][sign][0]][1];
+			real b0 = geometry->world_bounds.m[global_projection3d_mappings[axis_index][sign][1]][0];
+			real b1 = geometry->world_bounds.m[global_projection3d_mappings[axis_index][sign][1]][1];
 
 			set_real_point2d(&points[0], a0, b0);
 			set_real_point2d(&points[1], a1, b0);
@@ -451,14 +449,18 @@ void bsp3d_engineer_s::build_planes()
 		{
 			long connected_plane_index = LARGE_BSP3D_DESIGNATOR_INDEX(triangle.plane_designator);
 
-			if (geometry->connected_to_bsp_plane_indices.element(connected_plane_index) == NONE &&
-				TEST_FLAG(geometry->geometry->materials.element(triangle.material_index).flags, _connected_material_collision_bsp_bit))
+			if (geometry->connected_to_bsp_plane_indices.element(connected_plane_index) == NONE)
 			{
-				long plane_index = plane_count++;
+				connected_material const &material = geometry->geometry->materials.element(triangle.material_index);
 
-				geometry->planes.element(plane_index) = geometry->geometry->planes.element(connected_plane_index).plane;
-				geometry->connected_to_bsp_plane_indices.element(connected_plane_index) = plane_index;
-				geometry->bsp_to_connected_plane_indices.element(plane_index) = connected_plane_index;
+				if (TEST_FLAG(material.flags, _connected_material_collision_bsp_bit))
+				{
+					long plane_index = plane_count++;
+
+					geometry->planes.element(plane_index) = geometry->geometry->planes.get_element(connected_plane_index)->plane;
+					geometry->connected_to_bsp_plane_indices.element(connected_plane_index) = plane_index;
+					geometry->bsp_to_connected_plane_indices.element(plane_index) = connected_plane_index;
+				}
 			}
 		}
 	}
@@ -476,7 +478,7 @@ void bsp3d_engineer_s::build_polygon_planes(array_template<polygon_plane_s> &pol
 		polygon_planes.element(polygon_plane_index).plane_index = polygon_plane_index;
 	}
 
-	progress_new("building bsp3d polygons...");
+	progress_new(c_string_resource(5065).c_str()); // "building bsp3d polygons..."
 
 	for (long triangle_index = 0; triangle_index < geometry->geometry->triangles.count; triangle_index++)
 	{
@@ -491,7 +493,8 @@ void bsp3d_engineer_s::build_polygon_planes(array_template<polygon_plane_s> &pol
 			if (TEST_FLAG(material.flags, _connected_material_collision_bsp_bit))
 			{
 				long plane_index = geometry->connected_to_bsp_plane_indices.element(LARGE_BSP3D_DESIGNATOR_INDEX(triangle.plane_designator));
-				polygon_s &polygon = polygon_planes.element(plane_index).polygons.new_element();
+				polygon_plane_s &polygon_plane = polygon_planes.element(plane_index);
+				polygon_s &polygon = polygon_plane.polygons.new_element();
 
 				polygon.plane_designator = LARGE_BSP3D_DESIGNATOR(plane_index, LARGE_BSP3D_DESIGNATOR_FLAG(triangle.plane_designator));
 				polygon.is_hint = !TEST_FLAG(material.flags, _connected_material_collision_bit);
@@ -506,12 +509,22 @@ void bsp3d_engineer_s::build_polygon_planes(array_template<polygon_plane_s> &pol
 					connected_vertex const &vertex = geometry->geometry->vertices.element(triangle.vertex_indices[point_index]);
 					connected_point const &point = geometry->geometry->points.element(vertex.point_index);
 
-					polygon.element(point_index) = point.position;
+					*polygon.get_element(point_index) = point.position;
 				}
 			}
 		}
 	}
 
+	progress_done();
+}
+
+void bsp3d_engineer_s::build_children(array_template<polygon_plane_s> &polygon_planes)
+{
+	progress_new(c_string_resource(5066).c_str()); // "building bsp3d children..."
+	progress = 0;
+	progress_total = polygon_planes.count;
+	progress_update(progress, progress_total);
+	build_child(NULL, root, polygon_planes);
 	progress_done();
 }
 
@@ -560,13 +573,10 @@ long bsp3d_engineer_s::choose_splitting_plane(array_template<polygon_plane_s> co
 
 	if (polygon_planes.count > MAXIMUM_POLYGON_PLANES_TO_TEST)
 	{
-		double best_cost = DBL_MAX;
 		real_plane3d best_axis_plane;
-		real_plane3d negative_axis_plane;
-		long axis_index;
-		long plane_index;
+		double best_cost = DBL_MAX;
 
-		for (axis_index = 0; axis_index < k_dimensions_in_3d_count; axis_index++)
+		for (long axis_index = 0; axis_index < k_dimensions_in_3d_count; axis_index++)
 		{
 			real_plane3d axis_plane;
 			double cost = compute_axis_split_cost(polygon_planes, axis_index, axis_plane);
@@ -577,6 +587,9 @@ long bsp3d_engineer_s::choose_splitting_plane(array_template<polygon_plane_s> co
 				best_axis_plane = axis_plane;
 			}
 		}
+
+		real_plane3d negative_axis_plane;
+		long plane_index;
 
 		plane3d_negate(&best_axis_plane, &negative_axis_plane);
 
@@ -655,7 +668,7 @@ double bsp3d_engineer_s::compute_plane_split_cost(array_template<polygon_plane_s
 		}
 	}
 
-	return BSP3D_SPLIT_COST(below_count, above_count);
+	return bsp_plane_split_cost(below_count, above_count);
 }
 
 static bool compare_extents(extent_s const *a, extent_s const *b, void const *user_data)
@@ -685,7 +698,6 @@ double bsp3d_engineer_s::compute_axis_split_cost(array_template<polygon_plane_s>
 {
 	double best_cost = DBL_MAX;
 	long polygon_count = 0;
-	long extent_index;
 	array_template<extent_s> extents;
 
 	match_assert(THIS_FILE, 667, axis_index>=0 && axis_index<k_dimensions_in_3d_count);
@@ -695,8 +707,9 @@ double bsp3d_engineer_s::compute_axis_split_cost(array_template<polygon_plane_s>
 		polygon_count += polygon_planes.element(polygon_plane_index).polygons.count;
 	}
 
-	extents.resize_fill(2 * polygon_count, 0);
-	extent_index = 0;
+	extents.resize(2 * polygon_count);
+
+	long extent_index = 0;
 
 	for (long polygon_plane_index = 0; polygon_plane_index < polygon_planes.count; polygon_plane_index++)
 	{
@@ -705,7 +718,7 @@ double bsp3d_engineer_s::compute_axis_split_cost(array_template<polygon_plane_s>
 		for (long polygon_index = 0; polygon_index < polygon_plane.polygons.count; polygon_index++)
 		{
 			polygon_s const &polygon = polygon_plane.polygons.element(polygon_index);
-			real_point3d const *points = polygon.elements;
+			real_point3d const *points = polygon.get_elements();
 			extent_s &minimum = extents.element(extent_index++);
 			extent_s &maximum = extents.element(extent_index++);
 
@@ -718,11 +731,11 @@ double bsp3d_engineer_s::compute_axis_split_cost(array_template<polygon_plane_s>
 			{
 				real value = points[point_index].n[axis_index];
 
-				if (value < minimum.value)
+				if (minimum.value > value)
 				{
 					minimum.value = value;
 				}
-				if (value > maximum.value)
+				if (maximum.value < value)
 				{
 					maximum.value = value;
 				}
@@ -732,7 +745,7 @@ double bsp3d_engineer_s::compute_axis_split_cost(array_template<polygon_plane_s>
 
 	match_assert(THIS_FILE, 718, extent_index==2*polygon_count);
 
-	qsort_elements(extents.elements, extents.count, extents.element_size, (sort_elements_compare_function)compare_extents, NULL);
+	extents.sort(compare_extents, NULL);
 
 	long below_count = 0;
 	long above_count = polygon_count;
@@ -741,32 +754,27 @@ double bsp3d_engineer_s::compute_axis_split_cost(array_template<polygon_plane_s>
 	plane.n.n[axis_index] = 1.0f;
 	plane.d = 0.0f;
 
-	if (extents.count > 1)
+	for (long split_index = 0; split_index + 1 < extents.count; split_index++)
 	{
-		for (long split_index = 1; split_index < extents.count; split_index++)
+		extent_s const &extent = extents.element(split_index);
+
+		if (extent.maximum)
 		{
-			extent_s const &extent = extents.element(split_index - 1);
-			double cost;
+			above_count--;
+			match_assert(THIS_FILE, 744, above_count>=0);
+		}
+		else
+		{
+			below_count++;
+			match_assert(THIS_FILE, 749, below_count<=polygon_count);
+		}
 
-			if (extent.maximum)
-			{
-				above_count--;
-				match_assert(THIS_FILE, 744, above_count>=0);
-			}
-			else
-			{
-				below_count++;
-				match_assert(THIS_FILE, 749, below_count<=polygon_count);
-			}
+		double cost = bsp_plane_split_cost(below_count, above_count);
 
-			cost = BSP3D_SPLIT_COST(below_count, above_count);
-			if (best_cost > cost)
-			{
-				best_cost = cost;
-				extent_s const &next_extent = extents.element(split_index);
-
-				plane.d = (extent.value + next_extent.value) * 0.5f;
-			}
+		if (best_cost > cost)
+		{
+			best_cost = cost;
+			plane.d = (extent.value + extents.element(split_index + 1).value) * 0.5f;
 		}
 	}
 
@@ -781,13 +789,12 @@ void bsp3d_engineer_s::split_polygons(long plane_index, array_template<polygon_p
 	for (long polygon_plane_index = 0; polygon_plane_index < polygon_planes.count; polygon_plane_index++)
 	{
 		polygon_plane_s &polygon_plane = polygon_planes.element(polygon_plane_index);
-		long polygon_index;
 
 		if (polygon_plane.plane_index != plane_index)
 		{
 			polygon_plane_s *clipped_polygon_plane[2] = { NULL, NULL };
 
-			for (polygon_index = 0; polygon_index < polygon_plane.polygons.count; polygon_index++)
+			for (long polygon_index = 0; polygon_index < polygon_plane.polygons.count; polygon_index++)
 			{
 				polygon_s const &polygon = polygon_plane.polygons.element(polygon_index);
 				real min;
@@ -805,7 +812,6 @@ void bsp3d_engineer_s::split_polygons(long plane_index, array_template<polygon_p
 					{
 						polygon_s temporary_polygon;
 
-						temporary_polygon.copy_properties(polygon);
 						if (polygon.clip(plane, child_index != 0, 0.0f, false, temporary_polygon) > 0)
 						{
 							if (!clipped_polygon_plane[child_index])
@@ -836,14 +842,13 @@ void bsp3d_engineer_s::split_polygons(long plane_index, array_template<polygon_p
 		}
 		else
 		{
-			for (polygon_index = 0; polygon_index < polygon_plane.polygons.count; polygon_index++)
+			for (long polygon_index = 0; polygon_index < polygon_plane.polygons.count; polygon_index++)
 			{
 				polygon_s const &polygon = polygon_plane.polygons.element(polygon_index);
 
 				if (polygon.is_hint || polygon.is_two_sided)
 				{
-					polygon_plane.polygons.delete_element(polygon_index);
-					polygon_index--;
+					polygon_plane.polygons.delete_element(polygon_index--);
 				}
 			}
 			polygon_plane.swap(polygon_planes.element(0));
@@ -858,7 +863,7 @@ void bsp3d_engineer_s::split_polygons(long plane_index, array_template<polygon_p
 		if (polygon_plane.plane_index != plane_index)
 		{
 			polygon_plane.plane_index = plane_index;
-			polygon_plane.polygons.clear();
+			polygon_plane.polygons.resize(0);
 		}
 	}
 }
@@ -866,29 +871,23 @@ void bsp3d_engineer_s::split_polygons(long plane_index, array_template<polygon_p
 /* Adds the polygon of the whole plane of a node, cut by the world and by the planes of the nodes above it. */
 void bsp3d_engineer_s::build_connection_polygon(node_s const &node, array_template<polygon_s> &polygons)
 {
-	polygon_s connection_polygon(LARGE_BSP3D_DESIGNATOR(node.plane_index, false), false, false, true);
+	polygon_s connection_polygon(LARGE_BSP3D_DESIGNATOR(node.plane_index, false), true);
 	real_plane3d const &plane = geometry->planes.element(node.plane_index);
 	long projection_axis = projection_from_vector3d(&plane.n);
-	bool projection_sign = projection_sign_from_vector3d(&plane.n, (short)projection_axis) ? true : false;
-	child_s const *child;
+	bool projection_sign = projection_sign_from_vector3d(&plane.n, (short)projection_axis) ? 1 : 0;
 
 	connection_polygon.resize(4);
-	project_polygon2d(4, connection_points[projection_axis][projection_sign], &plane, projection_axis, projection_sign, connection_polygon.elements);
+	project_polygon2d(4, connection_points[projection_axis][projection_sign], &plane, projection_axis, projection_sign, connection_polygon.get_elements());
 
 	match_assert(THIS_FILE, 932, projection_axis>=0 && projection_axis<3);
 	connection_polygon.clip(bounding_planes[projection_axis][0], true, 0.0f, false);
 	connection_polygon.clip(bounding_planes[projection_axis][1], true, 0.0f, false);
 
-	for (child = &node; child->parent; child = child->parent)
+	for (child_s const *child = &node; child->parent; child = child->parent)
 	{
 		match_assert(THIS_FILE, 943, (child->parent->below==child)!=(child->parent->above==child));
 
-		{
-			real_plane3d const &parent_plane = geometry->planes.element(child->parent->plane_index);
-			bool above = child->parent->above == child;
-
-			connection_polygon.clip(parent_plane, above, BSP3D_EPSILON, false);
-		}
+		connection_polygon.clip(geometry->planes.element(child->parent->plane_index), child->parent->above == child, BSP3D_EPSILON, false);
 	}
 
 	polygons.new_element().swap(connection_polygon);
@@ -904,7 +903,7 @@ void bsp3d_engineer_s::chop_polygons(node_s const &node, array_template<polygon_
 		node.below->chop_polygon(*this, polygons.element(polygon_index), temporary_polygons);
 	}
 
-	polygons.clear();
+	polygons.resize(0);
 
 	for (long below_polygon_index = 0; below_polygon_index < temporary_polygons.count; below_polygon_index++)
 	{
@@ -920,7 +919,6 @@ void node_s::chop_polygon(bsp3d_engineer_s const &engineer, polygon_s &polygon, 
 	{
 		polygon_s clipped_polygon;
 
-		clipped_polygon.copy_properties(polygon);
 		if (polygon.clip(plane, child_index != 0, BSP3D_EPSILON, false, clipped_polygon) > 0)
 		{
 			children[child_index]->chop_polygon(engineer, clipped_polygon, polygons);
@@ -973,36 +971,36 @@ void bsp3d_engineer_s::build_connections(array_template<polygon_s> const &polygo
 /* Solid and empty space spreads from the polygons through the openings between the leaves. */
 void bsp3d_engineer_s::color_leaves()
 {
+	long iteration;
 	real previous_delta = 1.0f;
 	progress_callbacks callbacks;
 
-	progress_new("coloring leaves");
+	progress_new(c_string_resource(5067).c_str()); // "coloring leaves"
 
 	csmemset(&callbacks, 0, sizeof(callbacks));
 	callbacks.new_proc = color_leaves_progress_new;
 	callbacks.done_proc = color_leaves_progress_done;
 	progress_set_custom_callbacks(&callbacks);
 
-	for (long iteration = 0; iteration < MAXIMUM_LEAF_COLORING_ITERATIONS; iteration++)
+	for (iteration = 0; iteration < MAXIMUM_LEAF_COLORING_ITERATIONS; iteration++)
 	{
-		char progress_description[256];
 		real delta = 0.0f;
+		long leaf_index;
+		wchar_t progress_description[256];
 
-		csnzprintf(progress_description, sizeof(progress_description), "coloring leaves (iteration %4d delta %.2f)", iteration, previous_delta);
+		csnzprintf(progress_description, NUMBEROF(progress_description), c_string_resource(5127).c_str(), iteration, previous_delta); // "coloring leaves (iteration %4d delta %.2f)"
 		progress_new(progress_description);
 
-		for (long leaf_index = 0; leaf_index < leaves.count; leaf_index++)
+		for (leaf_index = 0; leaf_index < leaves.count; leaf_index++)
 		{
 			leaf_s *leaf = leaves.element(leaf_index);
 			real old_color = leaf->color;
-			real color_delta;
 
 			progress_update(leaf_index, leaves.count);
 			leaf->color = compute_leaf_color(leaf);
-			color_delta = fabs(leaf->color - old_color);
-			if (delta < color_delta)
+			if (delta < fabs(leaf->color - old_color))
 			{
-				delta = color_delta;
+				delta = fabs(leaf->color - old_color);
 			}
 		}
 
@@ -1017,11 +1015,11 @@ void bsp3d_engineer_s::color_leaves()
 	progress_done();
 }
 
-void bsp3d_engineer_s::color_leaves_progress_new(char const *description, void *user_data)
+void bsp3d_engineer_s::color_leaves_progress_new(wchar_t const *description, void *user_data)
 {
 }
 
-void bsp3d_engineer_s::color_leaves_progress_done(char const *description, void *user_data)
+void bsp3d_engineer_s::color_leaves_progress_done(wchar_t const *description, void *user_data)
 {
 }
 
@@ -1033,22 +1031,24 @@ real bsp3d_engineer_s::compute_leaf_color(leaf_s const *leaf)
 	for (long connection_index = 0; connection_index < leaf->connections.count; connection_index++)
 	{
 		connection_s const *connection = leaf->connections.element(connection_index);
-		real other_color = connection->leaves[connection->below == leaf]->color;
+		leaf_s const *other_leaf = connection->leaves[connection->below == leaf];
+		real other_color = other_leaf->color;
 
 		match_assert(THIS_FILE, 1147, (connection->below==leaf)!=(connection->above==leaf));
 
 		total_area += connection->area;
-		total_color += other_color * connection->open_area + (connection->below == leaf ? -connection->facing_area : connection->facing_area);
+		total_color += connection->open_area * other_color + (connection->below == leaf ? -connection->facing_area : connection->facing_area);
 	}
 
-	if (total_area != 0.0f)
+	return total_area != 0.0f ? PIN(total_color / total_area, -1.0f, 1.0f) : 0.0f;
+}
+
+void bsp3d_engineer_s::trim()
+{
+	if (root)
 	{
-		real color = total_color / total_area;
-
-		return PIN(color, -1.0f, 1.0f);
+		root->trim(root);
 	}
-
-	return 0.0f;
 }
 
 child_s::contents_e node_s::trim(child_s *&child)
@@ -1057,10 +1057,9 @@ child_s::contents_e node_s::trim(child_s *&child)
 
 	if (contents != above->trim(above))
 	{
-		return _contents_mixed;
+		contents = _contents_mixed;
 	}
-
-	if (contents == _contents_solid)
+	else if (contents == _contents_solid)
 	{
 		child = new leaf_s(parent, contents);
 		delete this;
@@ -1071,7 +1070,7 @@ child_s::contents_e node_s::trim(child_s *&child)
 
 child_s::contents_e leaf_s::trim(child_s *&child)
 {
-	return color < 0.0f ? _contents_solid : _contents_empty;
+	return contents_from_color(color);
 }
 
 void bsp3d_engineer_s::build_bsp3d()

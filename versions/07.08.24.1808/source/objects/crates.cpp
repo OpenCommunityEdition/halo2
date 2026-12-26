@@ -22,8 +22,8 @@
 
 bool crate_new(long crate_index, object_placement_data *data, bool *out_of_memory)
 {
-	s_physics_model_instance instance;
 	crate_datum *crate = crate_get(crate_index);
+	s_physics_model_instance instance;
 	bool success = false;
 
 	crate->crate.flags.clear();
@@ -31,6 +31,7 @@ bool crate_new(long crate_index, object_placement_data *data, bool *out_of_memor
 	if (data->definition_index != NONE)
 	{
 		crate_definition *definition = (crate_definition *)tag_get(CRATE_DEFINITION_TAG, data->definition_index);
+		match_assert(THIS_FILE, 31, definition);
 
 		if (TEST_BIT(definition->crate.flags, _crate_definition_does_not_block_aoe_bit))
 		{
@@ -45,9 +46,10 @@ bool crate_new(long crate_index, object_placement_data *data, bool *out_of_memor
 			{
 				s_physics_model_definition *physics_model_def = (s_physics_model_definition *)tag_get(PHYSICS_MODEL_DEFINITION_TAG, model_def->physics_model.index);
 				long rigid_body_count = physics_model_def->rigid_bodies.count;
+				long rigid_body_index;
 				bool any_rigid_bodies_bigger_than_small = false;
 
-				for (long rigid_body_index = 0; rigid_body_index < rigid_body_count; rigid_body_index++)
+				for (rigid_body_index = 0; rigid_body_index < rigid_body_count; rigid_body_index++)
 				{
 					s_physics_model_rigid_body *rigid_body = TAG_BLOCK_GET_ELEMENT(&physics_model_def->rigid_bodies, rigid_body_index, s_physics_model_rigid_body);
 

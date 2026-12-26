@@ -40,6 +40,7 @@ private:
 bool tag_file_report_error(bool fatal, long *worst_error, long error);
 string_id string_id_number(long index);
 char const *tag_name_strip_path(char const *name);
+wchar_t const *tag_name_strip_path(wchar_t const *name);
 
 #ifdef TAG_BUILD
 void tag_files_open(void);

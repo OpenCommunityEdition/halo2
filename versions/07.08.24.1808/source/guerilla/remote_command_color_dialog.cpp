@@ -9,9 +9,14 @@
 
 #include <afxdlgs.h>
 
+#undef THIS_FILE
+#define THIS_FILE ".\\remote_command_color_dialog.cpp"
+
 /* ---------- message map */
 
+#define new match_debug_new(16)
 IMPLEMENT_DYNCREATE(c_remote_command_color_dialog, c_remote_command_field_dialog)
+#undef new
 
 BEGIN_MESSAGE_MAP(c_remote_command_color_dialog, CDialog)
 	ON_BN_CLICKED(IDC_COLOR_BUTTON, OnColorButton)
@@ -55,10 +60,7 @@ void c_remote_command_color_dialog::on_color_changed(bool save_and_validate)
 		button->Invalidate(FALSE);
 	}
 
-	pixel32 value = m_color;
-	bool commands_active = m_view->commands_active();
-
-	m_field->set_value(commands_active, _hs_remote_type_color, &value);
+	m_field->set_color(m_view->commands_active(), m_color);
 	on_change();
 }
 
@@ -69,8 +71,8 @@ void c_remote_command_color_dialog::OnDrawItem(int control_id, LPDRAWITEMSTRUCT 
 		CDC* dc = CDC::FromHandle(draw_item->hDC);
 		CRect bounds(draw_item->rcItem);
 		COLORREF outer_top_left;
-		COLORREF outer_bottom_right;
 		COLORREF inner_top_left;
+		COLORREF outer_bottom_right;
 		COLORREF inner_bottom_right;
 
 		if (draw_item->itemState & ODS_SELECTED)
@@ -88,12 +90,12 @@ void c_remote_command_color_dialog::OnDrawItem(int control_id, LPDRAWITEMSTRUCT 
 			inner_bottom_right = GetSysColor(COLOR_3DSHADOW);
 		}
 
-		dc->FillSolidRect(bounds, GetSysColor(COLOR_3DFACE));
-		dc->Draw3dRect(bounds, outer_top_left, outer_bottom_right);
-		bounds.InflateRect(-1, -1);
-		dc->Draw3dRect(bounds, inner_top_left, inner_bottom_right);
-		bounds.InflateRect(-1, -1);
-		dc->FillSolidRect(bounds, RGB((m_color >> 16) & 0xFF, (m_color >> 8) & 0xFF, m_color & 0xFF));
+		dc->FillSolidRect(&bounds, GetSysColor(COLOR_3DFACE));
+		dc->Draw3dRect(&bounds, outer_top_left, outer_bottom_right);
+		bounds.DeflateRect(1, 1);
+		dc->Draw3dRect(&bounds, inner_top_left, inner_bottom_right);
+		bounds.DeflateRect(1, 1);
+		dc->FillSolidRect(&bounds, RGB((m_color >> 16) & 0xFF, (m_color >> 8) & 0xFF, m_color & 0xFF));
 	}
 	else
 	{
@@ -110,9 +112,7 @@ void c_remote_command_color_dialog::OnColorButton()
 
 	if (picker.DoModal() == IDOK)
 	{
-		COLORREF color = picker.m_cc.rgbResult;
-
-		m_color = 0xFF000000 | (GetRValue(color) << 16) | (GetGValue(color) << 8) | GetBValue(color);
+		m_color = 0xFF000000 | (GetRValue(picker.m_cc.rgbResult) << 16) | (GetGValue(picker.m_cc.rgbResult) << 8) | GetBValue(picker.m_cc.rgbResult);
 		on_color_changed(false);
 	}
 }

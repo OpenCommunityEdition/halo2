@@ -13,7 +13,7 @@ void main_game_launch_default(void);
 void main_game_reset_map(void);
 #ifdef TAG_BUILD
 void main_game_reload_map(short structure_bsp_index);
-void main_game_reload_map_by_name(char const *map_name, short structure_bsp_index);
+void main_game_reload_map_by_name(wchar_t const *map_name, short structure_bsp_index);
 #endif
 bool main_game_reset_in_progress(void);
 void main_game_change(game_options const *options);

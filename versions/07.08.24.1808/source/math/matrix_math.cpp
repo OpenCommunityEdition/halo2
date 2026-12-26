@@ -15,13 +15,20 @@ enum
 	k_maximum_svd_iterations = 100
 };
 
+/* ---------- prototypes */
+
+static double nr_pythag(double a, double b);
+
 /* ---------- macros */
 
 #define SIGN(a, b) ((b) >= 0.0 ? ((a) >= 0.0 ? (a) : -(a)) : ((a) >= 0.0 ? -(a) : (a)))
 
-/* ---------- prototypes */
+/* ---------- inline code */
 
-static double nr_pythag(double a, double b);
+inline double nr_sign(double a, double b)
+{
+	return SIGN(a, b);
+}
 
 /* ---------- code */
 
@@ -61,10 +68,10 @@ void matrix4x3_inverse(real_matrix4x3 const *matrix, real_matrix4x3 *result)
 {
 	if (matrix->scale != 0.0f)
 	{
-		real swap;
 		real x = -matrix->origin.x;
 		real y = -matrix->origin.y;
 		real z = -matrix->origin.z;
+		real swap;
 
 		if (matrix->scale != 1.0f)
 		{
@@ -333,8 +340,8 @@ void matrix4x3_to_orientation(real_matrix4x3 const *matrix, real_orientation *or
 
 void matrix4x3_from_plane(real_matrix4x3 *matrix, real_plane3d const *plane)
 {
-	real_point3d origin;
 	real_vector3d forward;
+	real_point3d origin;
 
 	match_assert(THIS_FILE, 606, valid_real_plane3d(plane));
 
@@ -357,10 +364,10 @@ void matrix4x3_to_point_and_vectors(real_matrix4x3 const *matrix, real_point3d *
 
 real_vector3d *vector_from_matrices4x3(real_matrix4x3 const *a, real_matrix4x3 const *b, real_vector3d *rotation)
 {
+	real_matrix4x3 a_inverse;
+	real_matrix4x3 displacement_rotation_matrix;
 	real_quaternion displacement_rotation_quaternion;
 	real angle;
-	real_matrix4x3 displacement_rotation_matrix;
-	real_matrix4x3 a_inverse;
 
 	matrix4x3_inverse(a, &a_inverse);
 	matrix4x3_multiply(b, &a_inverse, &displacement_rotation_matrix);
@@ -389,19 +396,21 @@ real_plane3d *matrix4x3_inverse_transform_plane(real_matrix4x3 const *matrix, re
 		{
 			result->d /= matrix->scale;
 		}
+
+		matrix4x3_inverse_transform_vector(matrix, &plane->n, &result->n);
 	}
 	else
 	{
 		result->d = 0.0f;
 	}
 
-	matrix4x3_inverse_transform_vector(matrix, &plane->n, &result->n);
-
 	return result;
 }
 
 real_point3d *matrix4x3_transform_point(real_matrix4x3 const *matrix, real_point3d const *point, real_point3d *result)
 {
+	match_assert(THIS_FILE, 665, matrix && point && result);
+
 	real x = point->x;
 	real y = point->y;
 	real z = point->z;
@@ -575,6 +584,8 @@ void matrix4x3_transform_points(real_matrix4x3 const *matrix, long point_count, 
 #else
 void matrix4x3_transform_points(real_matrix4x3 const *matrix, long point_count, real_point3d const *const points, real_point3d *const results)
 {
+	match_assert(THIS_FILE, 861, point_count <= 0 || points);
+
 	for (long point_index = 0; point_index < point_count; point_index++)
 	{
 		matrix4x3_transform_point(matrix, &points[point_index], &results[point_index]);
@@ -675,35 +686,82 @@ __declspec(naked) void __fastcall matrix4x3_multiply(real_matrix4x3 const *a, re
 	}
 }
 #else
-void __fastcall matrix4x3_multiply(real_matrix4x3 const *a, real_matrix4x3 const *b, real_matrix4x3 *result)
+__declspec(naked) void __fastcall matrix4x3_multiply(real_matrix4x3 const *a, real_matrix4x3 const *b, real_matrix4x3 *result)
 {
-	real_matrix4x3 copy;
-
-	if (a == result)
+	__asm
 	{
-		copy = *a;
-		a = &copy;
+		mov eax, [esp + 04h]
+		movss xmm2, [ecx + 24h]
+		movhps xmm2, [ecx + 1Ch]
+		movss xmm3, [edx + 04h]
+		movss xmm4, [edx + 08h]
+		movss xmm0, [ecx + 04h]
+		movhps xmm0, [ecx + 08h]
+		shufps xmm2, xmm2, 36h
+		shufps xmm3, xmm3, 0
+		movss xmm1, [ecx + 10h]
+		movhps xmm1, [ecx + 14h]
+		shufps xmm4, xmm4, 0
+		mulps xmm3, xmm0
+		movss xmm5, [edx + 0Ch]
+		movss xmm6, [edx + 10h]
+		mulps xmm4, xmm1
+		shufps xmm5, xmm5, 0
+		mulps xmm5, xmm2
+		shufps xmm6, xmm6, 0
+		mulps xmm6, xmm0
+		addps xmm3, xmm4
+		movss xmm7, [edx + 14h]
+		movss xmm4, [edx + 20h]
+		shufps xmm7, xmm7, 0
+		addps xmm3, xmm5
+		mulps xmm7, xmm1
+		shufps xmm4, xmm4, 0
+		movss xmm5, [edx + 18h]
+		shufps xmm5, xmm5, 0
+		mulps xmm4, xmm1
+		mulps xmm5, xmm2
+		addps xmm6, xmm7
+		movss xmm7, [edx + 1Ch]
+		movss [eax + 04h], xmm3
+		movhps [eax + 08h], xmm3
+		addps xmm6, xmm5
+		shufps xmm7, xmm7, 0
+		movss xmm5, [edx + 24h]
+		mulps xmm7, xmm0
+		shufps xmm5, xmm5, 0
+		movss [eax + 10h], xmm6
+		mulps xmm5, xmm2
+		addps xmm7, xmm4
+		movhps [eax + 14h], xmm6
+		addps xmm7, xmm5
+		shufps xmm7, xmm7, 8Fh
+		movhps [eax + 1Ch], xmm7
+		movss [eax + 24h], xmm7
+		movss xmm3, [edx + 28h]
+		movss xmm4, [edx + 2Ch]
+		movss xmm5, [edx + 30h]
+		shufps xmm3, xmm3, 0
+		shufps xmm4, xmm4, 0
+		shufps xmm5, xmm5, 0
+		mulps xmm3, xmm0
+		mulps xmm4, xmm1
+		mulps xmm5, xmm2
+		movss xmm6, [ecx + 28h]
+		addps xmm3, xmm4
+		movhps xmm6, [ecx + 2Ch]
+		addps xmm3, xmm5
+		movss xmm5, [ecx]
+		movss xmm0, xmm5
+		mulss xmm0, [edx]
+		shufps xmm5, xmm5, 0
+		mulps xmm3, xmm5
+		addps xmm3, xmm6
+		movss [eax + 28h], xmm3
+		movhps [eax + 2Ch], xmm3
+		movss [eax], xmm0
+		ret 4
 	}
-
-	if (b == result)
-	{
-		copy = *b;
-		b = &copy;
-	}
-
-	result->forward.i = a->forward.i * b->forward.i + a->left.i * b->forward.j + a->up.i * b->forward.k;
-	result->forward.j = a->forward.j * b->forward.i + a->left.j * b->forward.j + a->up.j * b->forward.k;
-	result->forward.k = a->forward.k * b->forward.i + a->left.k * b->forward.j + a->up.k * b->forward.k;
-	result->left.i = a->forward.i * b->left.i + a->left.i * b->left.j + a->up.i * b->left.k;
-	result->left.j = a->forward.j * b->left.i + a->left.j * b->left.j + a->up.j * b->left.k;
-	result->left.k = a->forward.k * b->left.i + a->left.k * b->left.j + a->up.k * b->left.k;
-	result->up.i = a->forward.i * b->up.i + a->left.i * b->up.j + a->up.i * b->up.k;
-	result->up.j = a->forward.j * b->up.i + a->left.j * b->up.j + a->up.j * b->up.k;
-	result->up.k = a->forward.k * b->up.i + a->left.k * b->up.j + a->up.k * b->up.k;
-	result->position.x = a->scale * (a->forward.i * b->position.x + a->left.i * b->position.y + a->up.i * b->position.z) + a->position.x;
-	result->position.y = a->scale * (a->forward.j * b->position.x + a->left.j * b->position.y + a->up.j * b->position.z) + a->position.y;
-	result->position.z = a->scale * (a->forward.k * b->position.x + a->left.k * b->position.y + a->up.k * b->position.z) + a->position.z;
-	result->scale = a->scale * b->scale;
 }
 #endif
 
@@ -760,14 +818,14 @@ real_matrix3x3 *matrix3x3_inverse(real_matrix3x3 const *matrix, real determinant
 	}
 
 	{
-		short i;
-		short j;
-
 		match_assert_valid_real(THIS_FILE, 1255, determinant);
 
 		real oodeterminant = 1.0f / determinant;
 
 		match_assert_valid_real(THIS_FILE, 1261, oodeterminant);
+
+		short i;
+		short j;
 
 		for (i = 0; i < 3; i++)
 		{
@@ -778,7 +836,7 @@ real_matrix3x3 *matrix3x3_inverse(real_matrix3x3 const *matrix, real determinant
 				short j1 = j < 2 ? j + 1 : 0;
 				short j2 = j > 0 ? j - 1 : 2;
 
-				result->n[j][i] = (matrix->n[i1][j1] * matrix->n[i2][j2] - matrix->n[i1][j2] * matrix->n[i2][j1]) * oodeterminant;
+				result->n[j][i] = oodeterminant * (matrix->n[i1][j1] * matrix->n[i2][j2] - matrix->n[i1][j2] * matrix->n[i2][j1]);
 			}
 		}
 	}
@@ -912,14 +970,14 @@ real_vector3d *matrix3x3_inverse_transform_vector(real_matrix3x3 const *matrix, 
 
 bool linear_equation_solve_3x3(double const a[3][3], double const b[3], double x[3])
 {
-	long row_index;
 	long x_pivot;
 	long y_pivot;
+	long row_index;
 	long reduce_indices[2];
 	double x_pivot_row[4];
 	double y_pivot_row[3];
-	double final_row[2];
 	double reduced_rows[2][3];
+	double final_row[2];
 
 	if (abs(a[1][0]) > abs(a[2][0]))
 	{
@@ -1034,10 +1092,13 @@ bool linear_equation_solve_4x4(double const a[4][4], double const b[4], double x
 		{
 			return false;
 		}
-	}
-	for (row_index = 0; row_index < 3; row_index++)
-	{
-		y_reduced_indices[row_index] = (x_pivot + row_index + 1) % 4;
+		else
+		{
+			for (row_index = 0; row_index < 3; row_index++)
+			{
+				y_reduced_indices[row_index] = (x_pivot + row_index + 1) % 4;
+			}
+		}
 	}
 	x_pivot_row[0] = a[x_pivot][0];
 	x_pivot_row[1] = a[x_pivot][1] / x_pivot_row[0];
@@ -1069,10 +1130,13 @@ bool linear_equation_solve_4x4(double const a[4][4], double const b[4], double x
 		{
 			return false;
 		}
-	}
-	for (row_index = 0; row_index < 2; row_index++)
-	{
-		z_reduced_indices[row_index] = (y_pivot + row_index + 1) % 3;
+		else
+		{
+			for (row_index = 0; row_index < 2; row_index++)
+			{
+				z_reduced_indices[row_index] = (y_pivot + row_index + 1) % 3;
+			}
+		}
 	}
 	y_pivot_row[0] = y_reduced_rows[y_pivot][0];
 	y_pivot_row[1] = y_reduced_rows[y_pivot][1] / y_pivot_row[0];
@@ -1178,9 +1242,9 @@ bool singular_value_decomposition(double const *matrix, long row_count, long col
 	/* Golub-Reinsch, from Numerical Recipes (svdcmp): a becomes u, and a = u * w * transpose(v) */
 	{
 		bool flag;
+		double rv1[k_maximum_svd_rows];
 		long i, its, j, jj, k, l, nm;
 		double anorm, c, f, g, h, s, scale, x, y, z;
-		double rv1[k_maximum_svd_rows];
 
 		/* Householder reduction to bidiagonal form */
 		g = scale = anorm = 0.0;
@@ -1203,7 +1267,7 @@ bool singular_value_decomposition(double const *matrix, long row_count, long col
 						s += a[k][i] * a[k][i];
 					}
 					f = a[i][i];
-					g = -SIGN(sqrt(s), f);
+					g = -nr_sign(sqrt(s), f);
 					h = f * g - s;
 					a[i][i] = f - g;
 					for (j = l; j < n; j++)
@@ -1240,7 +1304,7 @@ bool singular_value_decomposition(double const *matrix, long row_count, long col
 						s += a[i][k] * a[i][k];
 					}
 					f = a[i][l];
-					g = -SIGN(sqrt(s), f);
+					g = -nr_sign(sqrt(s), f);
 					h = f * g - s;
 					a[i][l] = f - g;
 					for (k = l; k < n; k++)
@@ -1353,6 +1417,7 @@ bool singular_value_decomposition(double const *matrix, long row_count, long col
 						flag = false;
 						break;
 					}
+					match_assert(THIS_FILE, 1920, nm>=0);
 					if (abs(w[nm]) + anorm == anorm)
 					{
 						break;
@@ -1373,11 +1438,13 @@ bool singular_value_decomposition(double const *matrix, long row_count, long col
 						g = w[i];
 						h = nr_pythag(f, g);
 						w[i] = h;
+						match_assert(THIS_FILE, 1933, h!=0);
 						h = 1.0 / h;
 						c = g * h;
 						s = -f * h;
 						for (j = 0; j < m; j++)
 						{
+							match_assert(THIS_FILE, 1938, nm>=0);
 							y = a[j][nm];
 							z = a[j][i];
 							a[j][nm] = y * c + z * s;
@@ -1407,9 +1474,11 @@ bool singular_value_decomposition(double const *matrix, long row_count, long col
 				/* shift from the bottom 2x2 minor */
 				x = w[l];
 				nm = k - 1;
+				match_assert(THIS_FILE, 1963, nm>=0);
 				y = w[nm];
 				g = rv1[nm];
 				h = rv1[k];
+				match_assert(THIS_FILE, 1967, h*y != 0);
 				f = ((y - z) * (y + z) + (g - h) * (g + h)) / (2.0 * h * y);
 				g = nr_pythag(f, 1.0);
 				f = ((x - z) * (x + z) + h * ((y / (f + SIGN(g, f))) - h)) / x;
@@ -1424,6 +1493,7 @@ bool singular_value_decomposition(double const *matrix, long row_count, long col
 					h = s * g;
 					g = c * g;
 					z = nr_pythag(f, h);
+					match_assert(THIS_FILE, 1980, z!=0);
 					rv1[j] = z;
 					c = f / z;
 					s = h / z;
@@ -1562,9 +1632,9 @@ void matrix4x3_rotation_from_angles(real_matrix4x3 *matrix, real yaw, real pitch
 
 void matrix4x3_rotation_to_angles(real_matrix4x3 *matrix, real_euler_angles3d *angles)
 {
-	real C;
 	real tr_x;
 	real tr_y;
+	real C;
 
 	angles->pitch = -arcsine(matrix->up.i);
 	C = cosine(angles->pitch);

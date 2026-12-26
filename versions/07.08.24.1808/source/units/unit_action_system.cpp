@@ -743,7 +743,7 @@ void unit_action_animation_finished(long unit_index, long animation_name, long *
 	if (unit_is_in_entering_state(unit_index))
 	{
 		object_datum *local_unit = (object_datum *)unit_get(unit_index);
-		c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, local_unit, &local_unit->object.animation_manager);
+		c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, local_unit, &match_pointer(THIS_FILE, 467, local_unit)->object.animation_manager);
 		string_id mode_name = animation_manager->get_mode_name();
 
 		if (mode_name == _string_id_corner_cover_left || mode_name == _string_id_corner_cover_right || mode_name == _string_id_bunker_cover)
@@ -1370,7 +1370,7 @@ static bool unit_action_throw_grenade_submit(long unit_index, unit_action_reques
 
 	if (unit->unit.current_grenade_index != NONE)
 	{
-		match_assert(THIS_FILE, 1529, unit->unit.current_grenade_index>=0 && unit->unit.current_grenade_index<k_unit_grenade_types_count);
+		match_assert(THIS_FILE, 1185, unit->unit.current_grenade_index>=0 && unit->unit.current_grenade_index<k_unit_grenade_types_count);
 
 		grenade = scenario_get_game_globals()->grenades.count != 0 ?
 			TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->grenades, unit->unit.current_grenade_index, s_game_globals_grenade) :
@@ -1386,9 +1386,12 @@ static bool unit_action_throw_grenade_submit(long unit_index, unit_action_reques
 		if (unit->object.parent_object_index != NONE && unit->unit.parent_seat_index != NONE)
 		{
 			unit_datum *parent_unit = unit_get(unit->object.parent_object_index);
+			match_assert(THIS_FILE, 1547, parent_unit);
 			unit_definition *parent_definition = unit_definition_get(parent_unit->definition_index);
+			match_assert(THIS_FILE, 1549, parent_definition);
 			object_marker garbage;
 			unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&parent_definition->unit.seats, unit->unit.parent_seat_index, unit_seat);
+			match_assert(THIS_FILE, 1551, seat);
 
 			if (!seat->flags.test(_unit_seat_allows_weapons_bit))
 			{
@@ -1616,7 +1619,7 @@ static void unit_throw_grenade_release(long unit_index, bool premature, real_poi
 		{
 			unit_datum *parent_unit = unit_get(unit->object.parent_object_index);
 			::unit_definition *parent_unit_definition = unit_definition_get(parent_unit->definition_index);
-			unit_seat *parent_seat = TAG_BLOCK_GET_ELEMENT(&parent_unit_definition->unit.seats, unit->unit.parent_seat_index, unit_seat);
+			unit_seat *parent_seat = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1321, parent_unit_definition)->unit.seats, unit->unit.parent_seat_index, unit_seat);
 
 			if (parent_seat->flags.test(_unit_seat_boarding_bit))
 			{
@@ -1718,7 +1721,7 @@ power_fraction /= unit_action_state->throw_full_power_ticks;
 
 				if (power_fraction < 1.0f)
 				{
-					real fumble_speed = _real_random_range(get_random_seed_address(), "grenade-fumble-velocity", THIS_FILE, 1418, k_grenade_fumble_velocity_lower_bound, k_grenade_fumble_velocity_upper_bound);
+					real fumble_speed = _real_random_range(get_random_seed_address(), "grenade-fumble-velocity", THIS_FILE, 1449, k_grenade_fumble_velocity_lower_bound, k_grenade_fumble_velocity_upper_bound);
 					real_vector3d fumble_velocity;
 
 					scale_vector3d(&unit->unit.aiming_vector, fumble_speed, &fumble_velocity);
@@ -2003,7 +2006,7 @@ static void unit_action_weapon_ready(long unit_index, string_id desired_mode, bo
 		}
 		else
 		{
-			c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+			c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 2015, unit)->object.animation_manager);
 
 			error(
 				_error_category_animation,
@@ -2112,8 +2115,11 @@ static void unit_action_weapon_set_unarmed_animation(long unit_index, bool prima
 	if (unit->object.parent_object_index != NONE && unit->unit.parent_seat_index != NONE)
 	{
 		unit_datum *parent_unit = unit_get(unit->object.parent_object_index);
+		match_assert(THIS_FILE, 1915, parent_unit);
 		unit_definition *parent_unit_definition = unit_definition_get(parent_unit->definition_index);
-		unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&parent_unit_definition->unit.seats, unit->unit.parent_seat_index, unit_seat);
+		match_assert(THIS_FILE, 1917, parent_unit_definition);
+		unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1918, parent_unit_definition)->unit.seats, unit->unit.parent_seat_index, unit_seat);
+		match_assert(THIS_FILE, 1919, seat);
 		long parent_weapon_index = unit_get_current_primary_weapon(unit->object.parent_object_index);
 
 		if (seat->flags.test(_unit_seat_gunner_bit)
@@ -2422,14 +2428,14 @@ static bool unit_action_open_submit(long unit_index, unit_action_request const *
 		else if (request->vehicle_open_or_close.startup_only == true)
 		{
 			unit_datum *unit = unit_get(unit_index);
-			c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+			c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 2591, unit)->object.animation_manager);
 
 			animation_manager->pause_state_channel(true);
 		}
 		else
 		{
 			unit_datum *unit = unit_get(unit_index);
-			c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+			c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 2603, unit)->object.animation_manager);
 
 			animation_manager->pause_state_channel(false);
 		}
@@ -2464,7 +2470,7 @@ static bool unit_action_vehicle_animation_submit(long unit_index, string_id anim
 static void go_to_last_frame_of_open_animation(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 2638, unit)->object.animation_manager);
 
 	if (animation_manager->get_state_name() == _string_id_opening)
 	{
@@ -2499,14 +2505,14 @@ static bool unit_action_close_submit(long unit_index, unit_action_request const 
 		else if (request->vehicle_open_or_close.startup_only == true)
 		{
 			unit_datum *unit = unit_get(unit_index);
-			c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+			c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 2644, unit)->object.animation_manager);
 
 			animation_manager->pause_state_channel(true);
 		}
 		else
 		{
 			unit_datum *unit = unit_get(unit_index);
-			c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+			c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 2679, unit)->object.animation_manager);
 
 			animation_manager->pause_state_channel(false);
 		}
@@ -2518,7 +2524,7 @@ static bool unit_action_close_submit(long unit_index, unit_action_request const 
 static void go_to_last_frame_of_closing_animation(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 2685, unit)->object.animation_manager);
 
 	if (animation_manager->get_state_name() == _string_id_closing)
 	{
@@ -2554,7 +2560,7 @@ static bool unit_action_ai_impulse_submit(long unit_index, unit_action_request c
 		if (unit_animation_start_action(unit_index, request->ai_impulse.animation, k_unit_animation_current_weapon_config, interpolation_time, NULL))
 		{
 			unit_datum *unit = unit_get(unit_index);
-			s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+			s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 2742, unit)->unit.animation_storage);
 
 			unit_animation->flags.set(_unit_animation_postpone_weapon_ik_until_interpolation_ends_bit, true);
 
@@ -2695,7 +2701,7 @@ s_unit_action_player_melee_strike const *unit_action_melee_player_choose_strike(
 
 	if (strike_count > 0)
 	{
-		strike_num = _random_range(get_random_seed_address(), "melee-strike", THIS_FILE, 2862, 0, (short)strike_count);
+		strike_num = _random_range(get_random_seed_address(), "melee-strike", THIS_FILE, 2916, 0, (short)strike_count);
 
 		match_assert(THIS_FILE, 2918, strike_num>=0 && strike_num<strike_count && strike_num<NUMBEROF(strike_indices));
 
@@ -3100,8 +3106,11 @@ static void unit_action_vehicle_entry_finished(long unit_index, long action_type
 	if (unit->object.parent_object_index != NONE && unit->unit.parent_seat_index != NONE)
 	{
 		unit_datum *parent_unit = unit_get(unit->object.parent_object_index);
+		match_assert(THIS_FILE, 3521, parent_unit);
 		unit_definition *parent_unit_definition = unit_definition_get(parent_unit->definition_index);
-		unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&parent_unit_definition->unit.seats, unit->unit.parent_seat_index, unit_seat);
+		match_assert(THIS_FILE, 3523, parent_unit_definition);
+		unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 3524, parent_unit_definition)->unit.seats, unit->unit.parent_seat_index, unit_seat);
+		match_assert(THIS_FILE, 3525, seat);
 
 		object_set_hidden(unit_index, seat->flags.test(_unit_seat_invisible_bit));
 
@@ -3216,8 +3225,11 @@ static bool unit_action_enter_seat(long unit_index, long parent_unit_index, shor
 
 			bool is_vehicle = TEST_MASK(FLAG(object_get_type(unit_index)), _object_mask_vehicle);
 			unit_datum *parent_unit = unit_get(parent_unit_index);
+			match_assert(THIS_FILE, 3521, parent_unit);
 			unit_definition *parent_unit_definition = unit_definition_get(parent_unit->definition_index);
-			unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&parent_unit_definition->unit.seats, seat_index, unit_seat);
+			match_assert(THIS_FILE, 3523, parent_unit_definition);
+			unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 3524, parent_unit_definition)->unit.seats, seat_index, unit_seat);
+			match_assert(THIS_FILE, 3525, seat);
 			real_matrix4x3 local_root_matrix;
 
 			if (unit->unit.player_index != NONE)
@@ -3286,7 +3298,7 @@ static bool unit_action_enter_seat(long unit_index, long parent_unit_index, shor
 
 			{
 				long original_node_orientation_count = 0;
-				real_orientation *original_node_orientations = (real_orientation *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(unit_index, unit, &unit->object.original_node_orientations, sizeof(real_orientation), &original_node_orientation_count);
+				real_orientation *original_node_orientations = (real_orientation *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(unit_index, unit, &match_pointer(THIS_FILE, 3630, unit)->object.original_node_orientations, sizeof(real_orientation), &original_node_orientation_count);
 				real_quaternion new_quaternion;
 
 				matrix4x3_rotation_to_quaternion(&local_root_matrix, &new_quaternion);
@@ -3507,9 +3519,11 @@ static void unit_action_vehicle_exit_finished(long unit_index, long action_type)
 static void unit_action_vehicle_exit_internal(long unit_index, bool exit_to_standing, bool kill)
 {
 	unit_datum *unit = unit_get(unit_index);
+	match_assert(THIS_FILE, 4038, unit);
 	unit_definition *unit_definition = unit_definition_get(unit->definition_index);
+	match_assert(THIS_FILE, 4040, unit_definition);
 	render_model_definition *render_model = model_get_render_model(unit_definition->object.model.index);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 4046, unit)->object.animation_manager);
 	c_animation_channel const *channel = animation_manager->get_animation_channel();
 	real_vector3d exit_velocity;
 	real_matrix4x3 old_world_matrix;
@@ -3569,7 +3583,9 @@ static bool unit_action_vehicle_board_submit(long unit_index, unit_action_reques
 			long parent_unit_index = unit->object.parent_object_index;
 			unit_datum *parent_unit = (unit_datum *)parent_object;
 			unit_definition *parent_unit_definition = unit_definition_get(parent_unit->definition_index);
-			unit_seat *seat_definition = TAG_BLOCK_GET_ELEMENT(&parent_unit_definition->unit.seats, unit->unit.parent_seat_index, unit_seat);
+			match_assert(THIS_FILE, 4215, parent_unit_definition);
+			unit_seat *seat_definition = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 4216, parent_unit_definition)->unit.seats, unit->unit.parent_seat_index, unit_seat);
+			match_assert(THIS_FILE, 4217, seat_definition);
 
 			if (!unit_action_state->executing_actions.test(_unit_action_vehicle_board) &&
 				seat_definition->flags.test(_unit_seat_boarding_bit) &&
@@ -3589,7 +3605,7 @@ static bool unit_action_vehicle_board_submit(long unit_index, unit_action_reques
 
 					if (seat_definition->flags.test(_unit_seat_boarding_enter_seat_bit))
 					{
-						unit_seat *target_seat_definition = TAG_BLOCK_GET_ELEMENT(&parent_unit_definition->unit.seats, seat_definition->boarding_seat, unit_seat);
+						unit_seat *target_seat_definition = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 4248, parent_unit_definition)->unit.seats, seat_definition->boarding_seat, unit_seat);
 
 						if (target_seat_definition->flags.test(_unit_seat_driver_bit))
 						{
@@ -3648,7 +3664,7 @@ static bool unit_allowed_to_launch_board(long unit_index, long vehicle_unit_inde
 			}
 			else if (passenger_iterator.passenger_seat_index != NONE)
 			{
-				unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&vehicle_unit_definition->unit.seats, passenger_iterator.passenger_seat_index, unit_seat);
+				unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 4172, vehicle_unit_definition)->unit.seats, passenger_iterator.passenger_seat_index, unit_seat);
 
 				if (seat->flags.test(_unit_seat_boarding_bit) && seat->boarding_seat == destination_seat_index)
 				{
@@ -3679,8 +3695,11 @@ static void unit_action_vehicle_board_finished(long unit_index, long action_type
 	{
 		long parent_unit_index = unit->object.parent_object_index;
 		unit_datum *parent_unit = unit_get(unit->object.parent_object_index);
+		match_assert(THIS_FILE, 4309, parent_unit);
 		unit_definition *parent_unit_definition = unit_definition_get(parent_unit->definition_index);
-		unit_seat *seat_definition = TAG_BLOCK_GET_ELEMENT(&parent_unit_definition->unit.seats, unit->unit.parent_seat_index, unit_seat);
+		match_assert(THIS_FILE, 4311, parent_unit_definition);
+		unit_seat *seat_definition = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 4312, parent_unit_definition)->unit.seats, unit->unit.parent_seat_index, unit_seat);
+		match_assert(THIS_FILE, 4313, seat_definition);
 
 		if (seat_definition->boarding_seat != NONE)
 		{
@@ -3928,7 +3947,7 @@ static void unit_action_climb_attach_finished(long unit_index, long action_type)
 		{
 			unit_datum *unit = unit_get(unit_index);
 			long original_node_orientation_count;
-			real_orientation *original_node_orientations = (real_orientation *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(unit_index, unit, &unit->object.original_node_orientations, sizeof(real_orientation), &original_node_orientation_count);
+			real_orientation *original_node_orientations = (real_orientation *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(unit_index, unit, &match_pointer(THIS_FILE, 4720, unit)->object.original_node_orientations, sizeof(real_orientation), &original_node_orientation_count);
 			real_matrix4x3 world_matrix;
 			real_matrix4x3 inverse_world_matrix;
 			real_matrix4x3 relative_root_matrix;
@@ -3938,7 +3957,7 @@ static void unit_action_climb_attach_finished(long unit_index, long action_type)
 			matrix4x3_inverse(&world_matrix, &inverse_world_matrix);
 			matrix4x3_multiply(&inverse_world_matrix, &root_matrix, &relative_root_matrix);
 			matrix4x3_rotation_to_quaternion(&relative_root_matrix, &local_rotation);
-			match_assert(THIS_FILE, 4621, MODEL_ROOT_NODE_INDEX<original_node_orientation_count);
+			match_assert(THIS_FILE, 4728, MODEL_ROOT_NODE_INDEX<original_node_orientation_count);
 			original_node_orientations[MODEL_ROOT_NODE_INDEX].translation = relative_root_matrix.position;
 			original_node_orientations[MODEL_ROOT_NODE_INDEX].rotation = local_rotation;
 		}
@@ -4172,7 +4191,7 @@ static void unit_action_posture_exit_end(long unit_index, string_id mode_name, s
 
 		{
 			long original_node_orientation_count;
-			real_orientation *original_node_orientations = (real_orientation *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(unit_index, unit, &unit->object.original_node_orientations, sizeof(real_orientation), &original_node_orientation_count);
+			real_orientation *original_node_orientations = (real_orientation *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(unit_index, unit, &match_pointer(THIS_FILE, 5078, unit)->object.original_node_orientations, sizeof(real_orientation), &original_node_orientation_count);
 			real_matrix4x3 world_matrix;
 			real_matrix4x3 inverse_world_matrix;
 			real_matrix4x3 relative_root_matrix;
@@ -4705,7 +4724,7 @@ static bool unit_action_resurrect_submit(long unit_index, unit_action_request co
 
 		{
 			long original_node_orientation_count;
-			real_orientation *original_node_orientations = (real_orientation *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(unit_index, unit, &unit->object.original_node_orientations, sizeof(real_orientation), &original_node_orientation_count);
+			real_orientation *original_node_orientations = (real_orientation *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(unit_index, unit, &match_pointer(THIS_FILE, 5837, unit)->object.original_node_orientations, sizeof(real_orientation), &original_node_orientation_count);
 			real_matrix4x3 new_object_matrix;
 			real_point3d new_position;
 			real_quaternion new_orientation;
@@ -4835,7 +4854,7 @@ static bool unit_action_emit_ai_update(long unit_index, long action_type)
 {
 	unit_datum *unit = unit_get(unit_index);
 	s_unit_action_state *unit_action_state = unit_action_state_get(unit_index, unit);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 5990, unit)->object.animation_manager);
 	bool result = true;
 	string_id seat_name;
 	string_id state_name;
@@ -4891,7 +4910,7 @@ static bool unit_action_berserk_submit(long unit_index, unit_action_request cons
 
 	if (success)
 	{
-		c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+		c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 6068, unit)->object.animation_manager);
 		c_animation_channel const *animation_channel = animation_manager->get_animation_channel();
 		real primary_key_time;
 
@@ -5166,10 +5185,10 @@ static void unit_align_facing(long unit_index, real_vector2d const *alignment_ve
 
 	if (unit->object.parent_object_index == NONE)
 	{
-		match_assert_valid_real_normal2d(THIS_FILE, 6282, alignment_vector);
+		match_assert_valid_real_normal2d(THIS_FILE, 6399, alignment_vector);
 		set_real_vector3d(&unit->object.forward, alignment_vector->i, alignment_vector->j, 0.0f);
 		unit->object.up = *global_up3d;
-		match_assert_valid_real_vector3d_axes2(THIS_FILE, 6286, &unit->object.forward, &unit->object.up);
+		match_assert_valid_real_vector3d_axes2(THIS_FILE, 6403, &unit->object.forward, &unit->object.up);
 	}
 }
 
@@ -5234,7 +5253,7 @@ static bool unit_action_set_posture(long unit_index, e_unit_posture posture_inde
 
 			{
 				long original_node_orientation_count;
-				real_orientation *original_node_orientations = (real_orientation *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(unit_index, unit, &unit->object.original_node_orientations, sizeof(real_orientation), &original_node_orientation_count);
+				real_orientation *original_node_orientations = (real_orientation *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(unit_index, unit, &match_pointer(THIS_FILE, 6513, unit)->object.original_node_orientations, sizeof(real_orientation), &original_node_orientation_count);
 				real_matrix4x3 new_object_matrix;
 				real_point3d new_position;
 				real_quaternion new_orientation;
@@ -5275,6 +5294,7 @@ static bool unit_action_fix_pill(long unit_index, string_id mode_name, string_id
 
 	{
 		unit_definition *unit_definition = unit_definition_get(unit->definition_index);
+		match_assert(THIS_FILE, 6569, unit_definition);
 		render_model_definition *render_model = model_get_render_model(unit_definition->object.model.index);
 		real_point3d default_translation;
 		real_quaternion default_rotation;
@@ -5310,7 +5330,7 @@ static bool unit_action_fix_pill(long unit_index, string_id mode_name, string_id
 
 		{
 			long original_node_orientation_count;
-			real_orientation *original_node_orientations = (real_orientation *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(unit_index, unit, &unit->object.original_node_orientations, sizeof(real_orientation), &original_node_orientation_count);
+			real_orientation *original_node_orientations = (real_orientation *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(unit_index, unit, &match_pointer(THIS_FILE, 6610, unit)->object.original_node_orientations, sizeof(real_orientation), &original_node_orientation_count);
 
 			match_assert(THIS_FILE, 6612, MODEL_ROOT_NODE_INDEX<original_node_orientation_count);
 

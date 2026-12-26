@@ -59,7 +59,9 @@ long sound_playback_controller_find_add_reference(long controller_identifier)
 		if (controller_index != NONE)
 		{
 			c_sound_playback_controller *controller = sound_playback_controller_get(controller_index);
-			char new_reference_count = controller->add_reference();
+			char new_reference_count = NONE;
+
+			new_reference_count = controller->add_reference();
 			match_assert(THIS_FILE, 81, new_reference_count>1);
 		}
 	}
@@ -192,6 +194,11 @@ void sound_playback_controllers_update(void)
 
 void sound_playback_controllers_synch_playback(bool restart_from_pause)
 {
+	if (!sound_is_active())
+	{
+		return;
+	}
+
 	for (long controller_index = data_next_index(g_sound_playback_controller_data, NONE);
 		controller_index != NONE;
 		controller_index = data_next_index(g_sound_playback_controller_data, controller_index))
@@ -200,13 +207,9 @@ void sound_playback_controllers_synch_playback(bool restart_from_pause)
 		bool start_synchronized_sounds = restart_from_pause
 			? controller->can_restart_synchronized_sound()
 			: controller->can_start_synchronized_sounds();
-		if (start_synchronized_sounds)
+		if (start_synchronized_sounds && !restart_from_pause)
 		{
-			platform_sound_synch_playback(controller_index);
-			if (!restart_from_pause)
-			{
-				controller->on_synch_playback();
-			}
+			controller->on_synch_playback();
 		}
 	}
 }
@@ -238,7 +241,7 @@ unsigned long c_sound_playback_controller::get_random_seed()
 
 void c_sound_playback_controller::update()
 {
-	_random(&m_random_seed, NULL, THIS_FILE, 281);
+	_random(&m_random_seed, NULL, THIS_FILE, 284);
 }
 
 long c_sound_playback_controller::get_identifier() const

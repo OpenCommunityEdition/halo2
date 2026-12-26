@@ -1,5 +1,6 @@
 /* ---------- headers */
 
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/progress.h"
@@ -16,12 +17,14 @@
 connected_conveyor_surface_builder::connected_conveyor_surface_builder(connected_geometry *geometry)
 {
 	this->geometry = geometry;
-	match_assert(THIS_FILE, 20, geometry);
+	match_vassert(THIS_FILE, 20, this->geometry, "geometry");
 }
 
 /* A conveyor moves along the axes of its texture: every direction of them gets a material of its own. */
 bool connected_conveyor_surface_builder::build(void)
 {
+	bool success = true;
+
 	match_assert(THIS_FILE, 30, TEST_BIT(geometry->status_flags, _connected_geometry_status_built_geometry_bit));
 	match_assert(THIS_FILE, 31, TEST_BIT(geometry->status_flags, _connected_geometry_status_built_planes_bit));
 	match_assert(THIS_FILE, 32, !TEST_BIT(geometry->status_flags, _connected_geometry_status_built_conveyor_surfaces_bit));
@@ -37,6 +40,9 @@ bool connected_conveyor_surface_builder::build(void)
 
 			if (TEST_FLAG(geometry->materials.get_element(triangle->material_index)->flags, _connected_material_collision_conveyor_bit))
 			{
+				long new_material_index = NONE;
+				real_vector3d u;
+				real_vector3d v;
 				connected_vertex *vertex0 = geometry->vertices.get_element(triangle->vertex_indices[0]);
 				connected_vertex *vertex1 = geometry->vertices.get_element(triangle->vertex_indices[1]);
 				connected_vertex *vertex2 = geometry->vertices.get_element(triangle->vertex_indices[2]);
@@ -47,18 +53,15 @@ bool connected_conveyor_surface_builder::build(void)
 				real_vector2d e1_2d;
 				real_vector3d e0_3d;
 				real_vector3d e1_3d;
-				real_vector3d u;
-				real_vector3d v;
 				real determinant;
 				array_template<long> *indices;
-				long new_material_index = NONE;
 
 				vector_from_points2d(&vertex0->texcoords[0], &vertex1->texcoords[0], &e0_2d);
 				vector_from_points2d(&vertex0->texcoords[0], &vertex2->texcoords[0], &e1_2d);
 				vector_from_points3d(&point0->position, &point1->position, &e0_3d);
 				vector_from_points3d(&point0->position, &point2->position, &e1_3d);
 				determinant = cross_product2d(&e0_2d, &e1_2d);
-				if (!(fabs(determinant) < 0.0001f))
+				if (!realcmp(determinant, 0.0f))
 				{
 					real scale = 1.0f / determinant;
 
@@ -71,7 +74,7 @@ bool connected_conveyor_surface_builder::build(void)
 				}
 				else
 				{
-					error(_error_silent, "### WARNING conveyor triangle using material %s isn't mapped nicely (if at all?)", geometry->materials.get_element(triangle->material_index)->name);
+					error(_error_silent, c_string_resource(3512).c_str(), c_string_converter(geometry->materials.get_element(triangle->material_index)->name).get_wide());
 					u = *global_zero_vector3d;
 					v = *global_zero_vector3d;
 				}
@@ -79,15 +82,15 @@ bool connected_conveyor_surface_builder::build(void)
 				indices = conveyor_material_map.get_element(triangle->material_index);
 				for (long index = 0; index < indices->count; index++)
 				{
-					long material_index = *indices->get_element(index);
+					long material_index = indices->element(index);
 					connected_material *material = geometry->materials.get_element(material_index);
 
-					if (fabs(material->conveyor_u.i - u.i) < 0.001f &&
-						fabs(material->conveyor_u.j - u.j) < 0.001f &&
-						fabs(material->conveyor_u.k - u.k) < 0.001f &&
-						fabs(material->conveyor_v.i - v.i) < 0.001f &&
-						fabs(material->conveyor_v.j - v.j) < 0.001f &&
-						fabs(material->conveyor_v.k - v.k) < 0.001f)
+					if (_realcmp(material->conveyor_u.i, u.i, k_valid_real_epsilon) &&
+						_realcmp(material->conveyor_u.j, u.j, k_valid_real_epsilon) &&
+						_realcmp(material->conveyor_u.k, u.k, k_valid_real_epsilon) &&
+						_realcmp(material->conveyor_v.i, v.i, k_valid_real_epsilon) &&
+						_realcmp(material->conveyor_v.j, v.j, k_valid_real_epsilon) &&
+						_realcmp(material->conveyor_v.k, v.k, k_valid_real_epsilon))
 					{
 						new_material_index = material_index;
 						break;
@@ -112,7 +115,7 @@ bool connected_conveyor_surface_builder::build(void)
 			}
 		}
 
-		progress_new("reassigning vertex material indices");
+		progress_new(c_string_resource(0x1416).c_str());
 		for (long vertex_index = 0; vertex_index < geometry->vertices.count; vertex_index++)
 		{
 			connected_vertex *vertex = geometry->vertices.get_element(vertex_index);
@@ -125,5 +128,5 @@ bool connected_conveyor_surface_builder::build(void)
 
 	SET_FLAG(geometry->status_flags, _connected_geometry_status_built_conveyor_surfaces_bit, true);
 
-	return true;
+	return success;
 }

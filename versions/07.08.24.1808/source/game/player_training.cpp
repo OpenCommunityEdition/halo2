@@ -300,7 +300,6 @@ GLOBAL_TAG_ENUM(player_training_vehicle_type_enum, 7)
 
 #endif // TAG_BUILD
 
-static real const k_degrees_to_radians = _pi / 180.0f;
 
 s_player_training_globals *player_training_globals;
 bool player_training_debug;
@@ -622,7 +621,7 @@ void player_training_render_screen(long user_index)
 			{
 				set_global_hud_betrayer_index(betrayer_player);
 
-				c_static_wchar_string<256> betrayal_text;
+				c_static_wchar_string<512> betrayal_text;
 
 				if (game_grief_can_eject(player_index))
 				{
@@ -675,7 +674,7 @@ void player_training_render_screen(long user_index)
 
 			if (handled)
 			{
-				c_static_wchar_string<256> text;
+				c_static_wchar_string<512> text;
 
 				hud_get_string(training_text, &text);
 				ustrnzcpy(buffer, text.get_string(), NUMBEROF(buffer));
@@ -1977,7 +1976,7 @@ static bool unit_in_driving_seat(long unit_index, long desired_vehicle_type, boo
 	{
 		vehicle_datum *vehicle = vehicle_get(unit->object.parent_object_index);
 		::vehicle_definition *vehicle_def = vehicle_definition_get(vehicle->definition_index);
-		unit_seat *vehicle_seat = TAG_BLOCK_GET_ELEMENT(&vehicle_def->unit.seats, unit->unit.parent_seat_index, unit_seat);
+		unit_seat *vehicle_seat = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 2329, vehicle_def)->unit.seats, unit->unit.parent_seat_index, unit_seat);
 
 		if (vehicle_seat->flags.test(_unit_seat_driver_bit)
 			&& (vehicle_def->vehicle.training_type == desired_vehicle_type

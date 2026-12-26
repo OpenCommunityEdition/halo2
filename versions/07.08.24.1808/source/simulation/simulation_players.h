@@ -84,8 +84,8 @@ public:
 
 	bool is_local() const
 	{
-		match_assert("..\\..\\source\\simulation\\simulation_players.h", 211, exists());
-		match_assert("..\\..\\source\\simulation\\simulation_players.h", 212, m_player_type>=0 && m_player_type<k_simulation_player_type_count);
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_players.h", 211, exists());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_players.h", 212, m_player_type>=0 && m_player_type<k_simulation_player_type_count);
 
 		return m_player_type == _simulation_player_type_local_authoritative ||
 			m_player_type == _simulation_player_type_local_predicted ||
@@ -94,22 +94,22 @@ public:
 
 	bool is_predictive() const
 	{
-		match_assert("..\\..\\source\\simulation\\simulation_players.h", 223, exists());
-		match_assert("..\\..\\source\\simulation\\simulation_players.h", 224, m_player_type>=0 && m_player_type<k_simulation_player_type_count);
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_players.h", 223, exists());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_players.h", 224, m_player_type>=0 && m_player_type<k_simulation_player_type_count);
 
 		return m_player_type == _simulation_player_type_remote_predicted;
 	}
 
 	bool active() const
 	{
-		match_assert("..\\..\\source\\simulation\\simulation_players.h", 233, exists());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_players.h", 233, exists());
 
 		return m_active;
 	}
 
 	bool pending_deletion() const
 	{
-		match_assert("..\\..\\source\\simulation\\simulation_players.h", 241, exists());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_players.h", 241, exists());
 
 		return m_pending_deletion;
 	}
@@ -121,23 +121,23 @@ public:
 
 	long get_player_index() const
 	{
-		match_assert("..\\..\\source\\simulation\\simulation_players.h", 257, exists());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_players.h", 257, exists());
 
 		return m_player_datum_index;
 	}
 
 	void get_identifier(s_player_identifier *player_identifier) const
 	{
-		match_assert("..\\..\\source\\simulation\\simulation_players.h", 265, exists());
-		match_assert("..\\..\\source\\simulation\\simulation_players.h", 266, player_identifier);
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_players.h", 265, exists());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_players.h", 266, player_identifier);
 
 		*player_identifier = m_player_identifier;
 	}
 
 	void get_machine_identifier(s_machine_identifier *player_machine_identifier) const
 	{
-		match_assert("..\\..\\source\\simulation\\simulation_players.h", 276, exists());
-		match_assert("..\\..\\source\\simulation\\simulation_players.h", 277, player_machine_identifier);
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_players.h", 276, exists());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_players.h", 277, player_machine_identifier);
 
 		*player_machine_identifier = m_player_machine_identifier;
 	}

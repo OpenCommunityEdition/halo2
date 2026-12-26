@@ -40,12 +40,18 @@ struct s_file_reference;
 
 struct intermediate_scene_material
 {
-	char shader[k_maximum_intermediate_string_size];
-	char name[k_maximum_intermediate_string_size];
+	wchar_t shader[k_maximum_intermediate_string_size];
+	wchar_t name[k_maximum_intermediate_string_size];
 };
 
-/* Where a definition or an instance is: the array of its type and the index in it. */
-struct intermediate_object_reference
+/* Where a definition or an instance is: the array of its type and the index in it. Two types in 2007; their names are guesses. */
+struct intermediate_definition_reference
+{
+	long type;
+	long index;
+};
+
+struct intermediate_instance_reference
 {
 	long type;
 	long index;
@@ -55,8 +61,8 @@ struct intermediate_object_reference
 struct intermediate_object_definition
 {
 	long type;
-	char remote_reference_path[k_maximum_intermediate_string_size];
-	char remote_reference_name[k_maximum_intermediate_string_size];
+	wchar_t remote_reference_path[k_maximum_intermediate_string_size];
+	wchar_t remote_reference_name[k_maximum_intermediate_string_size];
 	array_template<long> instance_indices;
 };
 
@@ -103,7 +109,7 @@ struct intermediate_mesh_definition : public intermediate_object_definition
 
 struct intermediate_object_instance
 {
-	char name[k_maximum_intermediate_string_size];
+	wchar_t name[k_maximum_intermediate_string_size];
 	long type;
 	long identifier;
 	long definition_index;
@@ -128,8 +134,9 @@ public:
 	intermediate_scene();
 
 	bool parse(s_file_reference const *file);
-	bool parse_text(long size, char *text);
-	void remove_scales();
+	bool parse_text(unsigned long ass_size, wchar_t *ass);
+	bool parse_binary(unsigned long size, void const *data);
+	bool remove_scales();
 
 	intermediate_object_definition const *get_definition(long definition_index) const;
 	intermediate_object_instance const *get_instance(long instance_index) const;
@@ -151,16 +158,16 @@ public:
 		return const_cast<intermediate_object_instance *>(static_cast<intermediate_scene const *>(this)->get_instance(instance_index));
 	}
 
-	void assert_valid();
+	bool assert_valid();
 
 	long version;
-	char source_name[k_maximum_intermediate_string_size];
-	char source_version[k_maximum_intermediate_string_size];
-	char owner_user[k_maximum_intermediate_string_size];
-	char owner_machine[k_maximum_intermediate_string_size];
+	wchar_t source_name[k_maximum_intermediate_string_size];
+	wchar_t source_version[k_maximum_intermediate_string_size];
+	wchar_t owner_user[k_maximum_intermediate_string_size];
+	wchar_t owner_machine[k_maximum_intermediate_string_size];
 	array_template<intermediate_scene_material> materials;
-	array_template<intermediate_object_reference> definition_references;
-	array_template<intermediate_object_reference> instance_references;
+	array_template<intermediate_definition_reference> definition_references;
+	array_template<intermediate_instance_reference> instance_references;
 	array_template<intermediate_object_definition> object_definitions;
 	array_template<intermediate_sphere_definition> sphere_definitions;
 	array_template<intermediate_pill_definition> pill_definitions;

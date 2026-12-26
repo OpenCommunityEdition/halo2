@@ -68,7 +68,7 @@ s_data_array *g_liquid_data;
 
 void liquid_initialize(void)
 {
-	g_liquid_data = data_new("liquid", MAXIMUM_LIQUIDS_PER_MAP, sizeof(liquid_datum), 0, THIS_FILE, 76, g_gamestate_allocation);
+	g_liquid_data = data_new("liquid", MAXIMUM_LIQUIDS_PER_MAP, sizeof(liquid_datum), 0, THIS_FILE, 78, g_gamestate_allocation);
 	if (!g_liquid_data)
 	{
 		match_vassert(THIS_FILE, 82, false, "couldn't allocate liquid globals");
@@ -101,6 +101,7 @@ long liquid_new(long liquid_definition_index, long object_index)
 	{
 		real time = game_time_get_safe_in_seconds();
 		s_liquid_definition *definition = liquid_definition_get(liquid_definition_index);
+		match_assert(THIS_FILE, 130, definition);
 
 		if (definition->type == _liquid_type_projectile_from_weapon)
 		{
@@ -217,6 +218,7 @@ void liquid_render_submit(short collection_type, long liquid_index)
 			&& (liquid->last_attached_time == -1.0f || liquid->last_attached_time >= time - k_liquid_fade_time))
 		{
 			s_liquid_definition *definition = liquid_definition_get(liquid->definition_index);
+			match_assert(THIS_FILE, 287, definition);
 			long marker_count = 0;
 			bool first_person = false;
 			object_marker markers;
@@ -283,6 +285,7 @@ void liquid_update(real dt)
 		{
 			liquid_datum *liquid = liquid_get(liquid_index);
 			s_liquid_definition *definition = liquid_definition_get(liquid->definition_index);
+			match_assert(THIS_FILE, 397, definition);
 
 			if (liquid->last_attached_time > time)
 			{
@@ -294,7 +297,7 @@ void liquid_update(real dt)
 				for (long arc_index = 0; arc_index < definition->arcs.count; arc_index++)
 				{
 					s_liquid_state *state = &liquid->arc_states[arc_index];
-					s_liquid_arc *arc = TAG_BLOCK_GET_ELEMENT(&definition->arcs, arc_index, s_liquid_arc);
+					s_liquid_arc *arc = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 287, definition)->arcs, arc_index, s_liquid_arc);
 
 					rasterizer_liquid_state_update(state, arc, dt);
 				}
@@ -334,6 +337,7 @@ s_liquid_state const *liquid_get_arc_state_const(long liquid_index, long arc_ind
 	{
 		liquid_datum *liquid = liquid_get(liquid_index);
 		s_liquid_definition *definition = liquid_definition_get(liquid->definition_index);
+		match_assert(THIS_FILE, 465, definition);
 
 		match_assert(THIS_FILE, 466, IN_RANGE(arc_index, 0, definition->arcs.count - 1));
 		result = &liquid->arc_states[arc_index];

@@ -11,7 +11,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE ".\\scenario_object_node_helper.cpp"
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\scenario_object_node_helper.cpp"
 
 /* ---------- globals */
 
@@ -24,6 +24,14 @@ scenario_object_node_helper::scenario_object_node_helper(boost::shared_ptr<scena
 	collection(collection),
 	pickers(pickers),
 	next_helper(NULL)
+{
+}
+
+scenario_object_node_helper::scenario_object_node_helper(boost::shared_ptr<scenario_object_collection_helper> &helper, boost::shared_ptr<scenario_object_collection> &collection, boost::shared_ptr<scenario_object_picker_container> const &pickers, node_information_helper *next_helper) :
+	helper(helper),
+	collection(collection),
+	pickers(pickers),
+	next_helper(next_helper)
 {
 }
 
@@ -52,7 +60,8 @@ void scenario_object_node_helper::reset(node_information_facade *facade)
 
 void scenario_object_node_helper::activate(node_information_facade *facade)
 {
-	match_assert(THIS_FILE, 63, g_active_node_info==NULL);
+	match_line_base(62);
+	match_assert(THIS_FILE, __LINE__Var + 1, g_active_node_info==NULL);
 
 	g_active_node_info = facade;
 	reset(facade);
@@ -60,7 +69,8 @@ void scenario_object_node_helper::activate(node_information_facade *facade)
 
 void scenario_object_node_helper::deactivate(node_information_facade *owner)
 {
-	match_assert(THIS_FILE, 74, g_active_node_info==owner);
+	match_line_base(73);
+	match_assert(THIS_FILE, __LINE__Var + 1, g_active_node_info==owner);
 
 	g_active_node_info = NULL;
 }

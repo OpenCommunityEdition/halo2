@@ -273,6 +273,7 @@ static char *vehicle_gear_format(long tag_index, tag_block *block, long gear_ind
 static bool vehicle_postprocess(long tag_index, bool for_editing)
 {
 	vehicle_definition *vehicle_definition = vehicle_definition_get(tag_index);
+	match_assert(THIS_FILE, 374, vehicle_definition);
 
 	if (vehicle_definition->vehicle.crouch_transition_time > 0.0f)
 	{

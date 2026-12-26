@@ -48,10 +48,10 @@ public:
 
 protected:
 	e_ui_error m_error;
-	c_static_wchar_string<256> m_title;
-	c_static_wchar_string<256> m_message;
-	c_static_wchar_string<256> m_ok_text;
-	c_static_wchar_string<256> m_cancel_text;
+	c_static_wchar_string<512> m_title;
+	c_static_wchar_string<512> m_message;
+	c_static_wchar_string<512> m_ok_text;
+	c_static_wchar_string<512> m_cancel_text;
 	c_enum<e_default_error_button, byte, _default_error_button_none, k_default_error_button_count> m_default_button;
 	bool (*m_update_callback)(c_screen_error_dialog *, e_ui_error);
 };

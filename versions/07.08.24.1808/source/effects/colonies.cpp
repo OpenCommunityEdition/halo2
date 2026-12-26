@@ -280,7 +280,6 @@ static void colony_render_end(void);
 static real const k_cell_size = 0.25f;
 static real const k_spore_radius_quantum = 0.01f;
 static real const k_spore_normal_quantum = 1.0f / 127.0f;
-static real const k_degrees_to_radians = _pi / 180.0f;
 
 real colonies_time_scale = 1.0f;
 long debug_colonies_spore_desires = NONE;
@@ -2828,7 +2827,7 @@ static void colonized_objects_update(real delta_time)
 				{
 					spore->colonized_object_index = NONE;
 
-					if (_real_random(get_local_random_seed_address(), NULL, THIS_FILE, 3604) < 0.7f)
+					if (_real_random(get_local_random_seed_address(), NULL, THIS_FILE, 3606) < 0.7f)
 					{
 						spore_die(colonized_object->colony_index, spore_iterator.get_index());
 					}
@@ -2882,18 +2881,18 @@ static long floater_new(long definition_index, word flags, real_point3d const *p
 
 		if (TEST_BIT(floater->flags, _floater_spore_pod_bit))
 		{
-			floater->radius = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 3662, 0.1f, 0.16f);
+			floater->radius = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 3664, 0.1f, 0.16f);
 			floater->lifetime = 0.0f;
 		}
 		else if (TEST_BIT(floater->flags, _floater_short_lived_bit))
 		{
-			floater->radius = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 3667, 0.05f, 0.07f);
-			floater->lifetime = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 3668, 0.3f, 0.5f);
+			floater->radius = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 3669, 0.05f, 0.07f);
+			floater->lifetime = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 3670, 0.3f, 0.5f);
 		}
 		else
 		{
-			floater->radius = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 3672, 0.07f, 0.1f);
-			floater->lifetime = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 3673, 0.45f, 0.75f);
+			floater->radius = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 3674, 0.07f, 0.1f);
+			floater->lifetime = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 3675, 0.45f, 0.75f);
 		}
 	}
 
@@ -2935,8 +2934,8 @@ static void floaters_update(real delta_time)
 					{
 						real_vector3d debris_velocity;
 
-						_random_direction3d(get_local_random_seed_address(), NULL, THIS_FILE, 3730, &debris_velocity);
-						scale_vector3d(&debris_velocity, _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 3731, 0.7f, 1.0f), &debris_velocity);
+						_random_direction3d(get_local_random_seed_address(), NULL, THIS_FILE, 3732, &debris_velocity);
+						scale_vector3d(&debris_velocity, _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 3733, 0.7f, 1.0f), &debris_velocity);
 						floater_new(floater->definition_index, FLAG(_floater_short_lived_bit), &collision.point, &debris_velocity);
 					}
 

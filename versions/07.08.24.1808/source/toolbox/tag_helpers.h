@@ -10,7 +10,7 @@
 
 /* ---------- constants */
 
-#define TAG_HELPERS_H "..\\..\\source\\toolbox\\tag_helpers.h"
+#define TAG_HELPERS_H "e:\\h2v\\main\\source\\toolbox\\tag_helpers.h"
 
 /* ---------- forward declarations */
 
@@ -26,9 +26,25 @@ public:
 	typedef t_type *iterator;
 	typedef t_type &reference;
 
+	tag_block_wrapper() :
+		block(NULL)
+	{
+	}
+
 	tag_block_wrapper(tag_block *block) :
 		block(block)
 	{
+	}
+
+	void set_block(tag_block *new_block)
+	{
+		block = new_block;
+	}
+
+
+	tag_block *get_block() const
+	{
+		return block;
 	}
 
 	bool full() const

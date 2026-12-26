@@ -385,22 +385,59 @@ void rasterizer_globals_initialize(void)
 {
 	rasterizer_globals.frame_index = 1;
 	rasterizer_globals.clip_planes = rasterizer_clip_defaults;
-	if (rasterizer_globals.vblank_rate == 0)
-	{
-		rasterizer_globals.vblank_rate = 60;
-	}
+	rasterizer_globals.refresh_rate = 60;
+	rasterizer_globals.back_buffer_format = 21; /* D3DFMT_A8R8G8B8 */
+	rasterizer_globals.depth_stencil_format = 75; /* D3DFMT_D24S8 */
+	rasterizer_globals.display_mode = _rasterizer_display_mode_borderless;
+	rasterizer_globals.widescreen = false;
+	rasterizer_globals.unknown61 = true;
+	rasterizer_globals.display_width = 800;
+	rasterizer_globals.display_height = 600;
+	rasterizer_globals.width = 800;
+	rasterizer_globals.height = 600;
+	rasterizer_globals.render_scale = 1.0f;
+	rasterizer_globals.screen_bounds.x1 = 800;
+	rasterizer_globals.screen_bounds.x0 = 0;
+	rasterizer_globals.screen_bounds.y1 = 600;
+	rasterizer_globals.screen_bounds.y0 = 0;
+	rasterizer_globals.frame_bounds = rasterizer_globals.screen_bounds;
+	rasterizer_globals.unknownC0 = 1.0f;
+	rasterizer_globals.unknownC4 = 0.0f;
+	rasterizer_globals.unknownC8 = 0.05f;
+	rasterizer_globals.unknownCC = 1.0f;
+	rasterizer_globals.device_lost = false;
+	rasterizer_globals.unknownD5 = false;
+	rasterizer_globals.unknownE0 = false;
 }
 
-void rasterizer_globals_set_bounds(long x, long y, real scale)
+void rasterizer_globals_set_bounds(long width, long height, long border_x, long border_y, short offset_x, short offset_y, real aspect_scale, real scale)
 {
 	rasterizer_globals.screen_bounds.x0 = 0;
 	rasterizer_globals.screen_bounds.y0 = 0;
-	rasterizer_globals.screen_bounds.x1 = (short)((real)RASTERIZER_TARGET_WIDTH * scale);
-	rasterizer_globals.screen_bounds.y1 = (short)((real)RASTERIZER_TARGET_HEIGHT * scale);
-	rasterizer_globals.frame_bounds.x0 = rasterizer_globals.screen_bounds.x0 + x;
-	rasterizer_globals.frame_bounds.x1 = rasterizer_globals.screen_bounds.x1 - x;
-	rasterizer_globals.frame_bounds.y0 = rasterizer_globals.screen_bounds.y0 + y;
-	rasterizer_globals.frame_bounds.y1 = rasterizer_globals.screen_bounds.y1 - y;
+	rasterizer_globals.width = width;
+	rasterizer_globals.height = height;
+	rasterizer_globals.screen_bounds.x1 = (short)((real)width * scale);
+	rasterizer_globals.screen_bounds.y1 = (short)((real)height * scale);
+	rasterizer_globals.frame_bounds.x0 = rasterizer_globals.screen_bounds.x0 + border_x;
+	rasterizer_globals.frame_bounds.x1 = rasterizer_globals.screen_bounds.x1 - border_x;
+	rasterizer_globals.frame_bounds.y0 = rasterizer_globals.screen_bounds.y0 + border_y;
+	rasterizer_globals.frame_bounds.y1 = rasterizer_globals.screen_bounds.y1 - border_y;
+	rasterizer_globals.offset_x = offset_x;
+	rasterizer_globals.offset_y = offset_y;
+	rasterizer_globals.aspect_scale = aspect_scale;
+}
+
+/* Empty in 2007: what the two arguments were is not known. */
+void rasterizer_globals_unused(long unused0, long unused1)
+{
+}
+
+void rasterizer_set_bloom_quality(long bloom_quality)
+{
+	if (bloom_quality >= 0 && bloom_quality < 3)
+	{
+		rasterizer_globals.bloom_quality = bloom_quality;
+	}
 }
 
 __int64 rasterizer_get_vblank_index(void)
@@ -410,7 +447,17 @@ __int64 rasterizer_get_vblank_index(void)
 
 long rasterizer_get_vblank_rate(void)
 {
-	return rasterizer_globals.vblank_rate;
+	return 60;
+}
+
+long rasterizer_get_target_width(void)
+{
+	return rasterizer_globals.width;
+}
+
+long rasterizer_get_target_height(void)
+{
+	return rasterizer_globals.height;
 }
 
 void rasterizer_get_screen_bounds(rectangle2d *screen_bounds)
@@ -434,7 +481,7 @@ void rasterizer_get_z_planes(real *z_near, real *z_far)
 
 bool rasterizer_get_is_pal(void)
 {
-	return rasterizer_globals.pal;
+	return false;
 }
 
 bool rasterizer_get_is_widescreen(void)

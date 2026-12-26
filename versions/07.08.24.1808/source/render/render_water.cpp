@@ -252,7 +252,7 @@ bool c_water_renderer::render_refraction()
 bool c_water_renderer::set_water_shader_constants(s_water_definition const *water_definition)
 {
 #ifdef _XBOX
-	match_assert(THIS_FILE, 443, water_definition);
+	match_assert(THIS_FILE, 513, water_definition);
 
 	update_bump_matrices(water_definition);
 	set_water_constants(water_definition);
@@ -266,7 +266,7 @@ bool c_water_renderer::render_visibility_OLD(s_water_definition const *water)
 {
 	D3DPIXELSHADERDEF visibility_pixel_shader;
 
-	match_assert(THIS_FILE, 456, water);
+	match_assert(THIS_FILE, 784, water);
 
 	if (SUCCEEDED(m_visibility_tests_OLD[render.player_window_index].start_test()))
 	{
@@ -357,7 +357,7 @@ long c_water_renderer::submit_visibility_NEW(void const *occlusion_data, void *u
 	D3DPIXELSHADERDEF visibility_pixel_shader;
 	s_water_definition const *water = (s_water_definition const *)user_data;
 
-	match_assert(THIS_FILE, 574, water);
+	match_assert(THIS_FILE, 854, water);
 
 	rasterizer_shader_submit_initialize();
 	rasterizer_submit_global_vertex_shader(_rasterizer_global_vertex_shader_debug, 0, 0);

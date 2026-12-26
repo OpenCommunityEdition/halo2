@@ -14,6 +14,8 @@
 
 /* ---------- constants */
 
+#define THIS_FILE "..\\objects\\light_definitions.cpp"
+
 /* light_gel_parameters.specular_mask */
 enum
 {
@@ -256,6 +258,7 @@ TAG_GROUP(light, LIGHT_DEFINITION_TAG, 4, sizeof(struct light_definition), FLAG(
 static bool light_postprocess(long tag_index, bool for_editing)
 {
 	light_definition *light_definition = light_definition_get(tag_index);
+	match_assert(THIS_FILE, 702, light_definition);
 
 	if (!for_editing)
 	{
@@ -333,7 +336,7 @@ static bool light_postprocess(long tag_index, bool for_editing)
 		if (light_definition->gel.map.index != NONE)
 		{
 			bitmap_group *group = bitmap_group_get(light_definition->gel.map.index);
-			bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, 0, bitmap_data);
+			bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 792, group)->bitmaps, 0, bitmap_data);
 
 			light_definition->gel.runtime_aspect_ratio = (real)bitmap->width / bitmap->height;
 		}

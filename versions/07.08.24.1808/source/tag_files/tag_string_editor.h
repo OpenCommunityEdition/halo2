@@ -27,8 +27,8 @@ public:
 	virtual long get_child_count(long item) const = 0;
 	virtual long get_child(long item, long child_index) const = 0;
 	virtual long get_item_type(long item) const = 0;
-	virtual bool get_string(long item, char *string, unsigned long size) const = 0;
-	virtual bool string_exists(char const *string) const = 0;
+	virtual bool get_string(long item, wchar_t *string, unsigned long size) const = 0;
+	virtual bool string_exists(wchar_t const *string) const = 0;
 };
 
 #endif // __TAG_STRING_EDITOR_H__

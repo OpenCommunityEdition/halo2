@@ -553,6 +553,16 @@ public:
 	void write_to_render_model_tag(render_model_definition *render_model) const;
 	void write_to_structure_tag(structure_bsp *structure) const;
 	void write_to_instanced_geometry_definition(geometry_section *out_geometry_section, structure_instanced_geometry_definition *definition, array_template<structure_builder_cluster> const *clusters) const;
+	array_template<connected_triangle_render_mapping> const *get_connected_triangle_mappings() const
+	{
+		return &connected_triangle_mappings;
+	}
+
+	render_section const *get_section(long section_index) const
+	{
+		return sections.get_element(section_index);
+	}
+
 	void write_to_geometry_compression_info(geometry_compression_info *out_compression_info, long *out_compression_mask) const;
 	void write_to_geometry_section(long section_index, geometry_section_info *out_geometry_section_info, geometry_section *out_geometry_section, long geometry_compression_flags, long visibility_type) const;
 	void build_visibility_bounds(geometry_section *out_geometry_section, geometry_section_info const *geometry_section_info) const;
@@ -673,7 +683,7 @@ private:
 	static bool compare_compound_node_influences_by_node_weight_error(render_compound_node_influence const *compound_node_influence1, render_compound_node_influence const *compound_node_influence2, void const *data);
 
 public:
-	char name[32];
+	wchar_t name[32];
 	unsigned long status_flags;
 	connected_geometry const *geometry;
 	structure_builder const *builder;

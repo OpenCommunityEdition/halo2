@@ -10,7 +10,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE ".\\simple_marker_renderer.cpp"
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\simple_marker_renderer.cpp"
 
 /* ---------- types */
 
@@ -23,7 +23,7 @@ static real const idle_hilighted_marker_brightness = 0.7f;
 static real const selected_marker_brightness = 0.85f;
 static real const selected_hilighted_marker_brightness = 1.0f;
 
-static real_argb_color const marker_colors[NUMBER_OF_MARKERS] =
+static real_argb_color const default_marker_colors[NUMBER_OF_MARKERS] =
 {
 	{ 1.0f, 1.0f, 1.0f, 1.0f },
 	{ 1.0f, 1.0f, 0.5f, 0.0f },
@@ -39,13 +39,14 @@ static real_argb_color const marker_colors[NUMBER_OF_MARKERS] =
 
 void render_debug_quad(real_point3d const *position, real_vector3d const *surface_normal, real_rgb_color const *rgb, bool selected, bool filled, real size)
 {
-	real_point3d corners[4];
-	real_argb_color color;
+	match_line_base(17);
 	real_matrix4x3 local_transform;
+	real_argb_color color;
+	real_point3d corners[4];
 
-	match_assert(THIS_FILE, 21, position);
-	match_assert(THIS_FILE, 22, surface_normal);
-	match_assert(THIS_FILE, 23, rgb);
+	match_assert(THIS_FILE, __LINE__Var + 4, position);
+	match_assert(THIS_FILE, __LINE__Var + 5, surface_normal);
+	match_assert(THIS_FILE, __LINE__Var + 6, rgb);
 
 	matrix4x3_rotation_between_vectors(&local_transform, global_up3d, surface_normal);
 	local_transform.position = *position;
@@ -53,10 +54,18 @@ void render_debug_quad(real_point3d const *position, real_vector3d const *surfac
 	color.alpha = 1.0f;
 	color.rgb = *rgb;
 
-	set_real_point3d(&corners[0], -size, -size, 0.0f);
-	set_real_point3d(&corners[1], size, -size, 0.0f);
-	set_real_point3d(&corners[2], size, size, 0.0f);
-	set_real_point3d(&corners[3], -size, size, 0.0f);
+	corners[0].x = -size;
+	corners[0].y = -size;
+	corners[0].z = 0.0f;
+	corners[1].x = size;
+	corners[1].y = -size;
+	corners[1].z = 0.0f;
+	corners[2].x = size;
+	corners[2].y = size;
+	corners[2].z = 0.0f;
+	corners[3].x = -size;
+	corners[3].y = size;
+	corners[3].z = 0.0f;
 	matrix4x3_transform_points(&local_transform, NUMBEROF(corners), corners, corners);
 
 	if (filled || selected)
@@ -72,40 +81,40 @@ void render_debug_quad(real_point3d const *position, real_vector3d const *surfac
 
 void render_simple_marker(real_point3d const &position, real_quaternion const &orientation, real scale, real_point3d const &camera_position, unsigned long marker_flags, long hilight_marker, bool selected, bool hilighted)
 {
-	real_argb_color colors[NUMBER_OF_MARKERS];
-	long marker_index;
+	real_argb_color marker_colors[NUMBER_OF_MARKERS];
 
-	csmemcpy(colors, marker_colors, sizeof(colors));
-	for (marker_index = 0; marker_index < NUMBER_OF_MARKERS; marker_index++)
+	memcpy_s(marker_colors, sizeof(marker_colors), default_marker_colors, sizeof(marker_colors));
+
+	for (long marker_index = 0; marker_index < NUMBER_OF_MARKERS; marker_index++)
 	{
 		if (selected)
 		{
 			if (hilighted && marker_index == hilight_marker)
 			{
-				colors[marker_index].red *= selected_hilighted_marker_brightness;
-				colors[marker_index].green *= selected_hilighted_marker_brightness;
-				colors[marker_index].blue *= selected_hilighted_marker_brightness;
+				marker_colors[marker_index].red *= selected_hilighted_marker_brightness;
+				marker_colors[marker_index].green *= selected_hilighted_marker_brightness;
+				marker_colors[marker_index].blue *= selected_hilighted_marker_brightness;
 			}
 			else
 			{
-				colors[marker_index].red *= selected_marker_brightness;
-				colors[marker_index].green *= selected_marker_brightness;
-				colors[marker_index].blue *= selected_marker_brightness;
+				marker_colors[marker_index].red *= selected_marker_brightness;
+				marker_colors[marker_index].green *= selected_marker_brightness;
+				marker_colors[marker_index].blue *= selected_marker_brightness;
 			}
 		}
 		else
 		{
 			if (hilighted && marker_index == hilight_marker)
 			{
-				colors[marker_index].red *= idle_hilighted_marker_brightness;
-				colors[marker_index].green *= idle_hilighted_marker_brightness;
-				colors[marker_index].blue *= idle_hilighted_marker_brightness;
+				marker_colors[marker_index].red *= idle_hilighted_marker_brightness;
+				marker_colors[marker_index].green *= idle_hilighted_marker_brightness;
+				marker_colors[marker_index].blue *= idle_hilighted_marker_brightness;
 			}
 			else
 			{
-				colors[marker_index].red *= idle_marker_brightness;
-				colors[marker_index].green *= idle_marker_brightness;
-				colors[marker_index].blue *= idle_marker_brightness;
+				marker_colors[marker_index].red *= idle_marker_brightness;
+				marker_colors[marker_index].green *= idle_marker_brightness;
+				marker_colors[marker_index].blue *= idle_marker_brightness;
 			}
 		}
 	}
@@ -121,13 +130,14 @@ void render_simple_marker(real_point3d const &position, real_quaternion const &o
 		render_marker_plane,
 		render_marker_horizontal_plane
 	};
+	long part_index;
 	z_fail_transparent_marker_renderer marker_renderer;
 
-	for (marker_index = NUMBER_OF_MARKERS - 1; marker_index >= 0; marker_index--)
+	for (part_index = NUMBER_OF_MARKERS - 1; part_index >= 0; part_index--)
 	{
-		if (TEST_FLAG(marker_flags, marker_index))
+		if (TEST_FLAG(marker_flags, part_index))
 		{
-			render_marker_part[marker_index](&marker_renderer, &orientation, &camera_position, &position, scale, &colors[marker_index], marker_index, hilighted && hilight_marker == marker_index);
+			render_marker_part[part_index](&marker_renderer, &orientation, &camera_position, &position, scale, &marker_colors[part_index], part_index, hilighted && hilight_marker == part_index);
 		}
 	}
 }

@@ -276,9 +276,9 @@ bool compare_profile_render_globals_values(long value_index0, long value_index1,
 
 void profile_render_dump_current_frame_info(real frame_msec)
 {
-	unsigned long error_code;
-	s_file_reference dump_file;
 	char dump_name[256];
+	s_file_reference dump_file;
+	unsigned long error_code;
 
 	profile_generate_dump_file_reference(&dump_file, ".txt");
 	file_reference_get_fullpath(&dump_file, dump_name);

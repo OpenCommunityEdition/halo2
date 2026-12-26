@@ -18,7 +18,7 @@
 
 /* ---------- constants */
 
-#define SIMULATION_VIEW_H "..\\..\\source\\simulation\\simulation_view.h"
+#define SIMULATION_VIEW_H "e:\\h2v\\main\\source\\simulation\\simulation_view.h"
 
 enum e_simulation_view_type
 {

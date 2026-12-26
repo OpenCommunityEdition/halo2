@@ -85,6 +85,17 @@ static s_rasterizer_memory_globals rasterizer_memory_globals;
 void rasterizer_memory_initialize(
 	void)
 {
+	static bool initialize= true;
+
+	if (initialize)
+	{
+		initialize= false;
+	}
+	else
+	{
+		return;
+	}
+
 	match_assert(THIS_FILE, 79, !rasterizer_memory_globals.initialized);
 	match_assert(THIS_FILE, 82, k_rasterizer_GPU_memory_pool_count<=(1<<RASTERIZER_MEMORY_DESIGNATOR_POOL_INDEX_BITS));
 
@@ -340,6 +351,7 @@ void *rasterizer_memory_allocate_from_CPU_puddle(
 	match_assert(THIS_FILE, 423, rasterizer_memory_globals.initialized);
 	match_assert(THIS_FILE, 424, element_count>=0);
 	match_assert(THIS_FILE, 425, element_size>0);
+	match_assert(THIS_FILE, 428, element_count <= LONG_MAX/element_size && (element_count*element_size) + rasterizer_memory_globals.CPU_memory_puddle_size > rasterizer_memory_globals.CPU_memory_puddle_size);
 
 	if (element_count*element_size + rasterizer_memory_globals.CPU_memory_puddle_size<=k_rasterizer_CPU_puddle_size_in_bytes)
 	{

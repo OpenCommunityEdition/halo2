@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "architect/h2alang/h2alang.h"
 #include "guerilla/function_dialog.h"
 
 #include <algorithm>
@@ -74,7 +75,12 @@ inline long control_id_to_parameter_type(int control_id)
 {
 	long parameter = std::find(g_parameter_control_ids, g_parameter_control_ids + k_function_parameter_count, control_id) - g_parameter_control_ids;
 
-	return IN_RANGE(parameter, 0, k_function_parameter_count - 1) ? parameter : NONE;
+	if (!IN_RANGE(parameter, 0, k_function_parameter_count - 1))
+	{
+		parameter = NONE;
+	}
+
+	return parameter;
 }
 
 inline COLORREF pixel32_to_colorref(pixel32 color)
@@ -84,7 +90,7 @@ inline COLORREF pixel32_to_colorref(pixel32 color)
 
 inline pixel32 colorref_to_pixel32(COLORREF color)
 {
-	return (((GetRValue(color) << 8) | GetGValue(color)) << 8) | GetBValue(color);
+	return (GetRValue(color) << 16) | (GetGValue(color) << 8) | GetBValue(color);
 }
 
 #define SET_GRADIENT_VERTEX_COLOR(vertex, color) \
@@ -96,7 +102,7 @@ inline pixel32 colorref_to_pixel32(COLORREF color)
 c_function_dialog::c_function_dialog(c_function_dialog_parent* parent) :
 	m_parent(parent),
 	m_editor_definition(NULL),
-	m_default_task(new c_default_function_task),
+	m_default_task(match_debug_new(137) c_default_function_task),
 	m_graph_dc(NULL),
 	m_gradient_dc(NULL),
 	m_graph_visible(true),
@@ -120,7 +126,6 @@ c_function_dialog::~c_function_dialog()
 
 void c_function_dialog::DoDataExchange(CDataExchange* data_exchange)
 {
-	CDialog::DoDataExchange(data_exchange);
 	DDX_Control(data_exchange, IDC_FUNCTION_OUTPUT_TEXT, m_output_text);
 	DDX_Control(data_exchange, IDC_FUNCTION_MASTER_TYPE, m_master_type);
 	DDX_Control(data_exchange, IDC_FUNCTION_CONTROL_POINT_X, m_control_point_x);
@@ -155,7 +160,8 @@ void c_function_dialog::DoDataExchange(CDataExchange* data_exchange)
 			&& m_selected_point.graph_index < m_function->get_graph_count()
 			&& m_selected_point.point_index < m_function->get_control_point_count(m_selected_point.graph_index))
 		{
-			real_point2d control_point_copy = *m_function->get_control_point(m_selected_point.graph_index, m_selected_point.point_index);
+			const real_point2d* control_point = m_function->get_control_point(m_selected_point.graph_index, m_selected_point.point_index);
+			real_point2d control_point_copy = *control_point;
 
 			TolerantDDX_Text(data_exchange, IDC_FUNCTION_CONTROL_POINT_X, control_point_copy.x);
 			TolerantDDX_Text(data_exchange, IDC_FUNCTION_CONTROL_POINT_Y, control_point_copy.y);
@@ -286,12 +292,11 @@ void c_function_dialog::DoDataExchange(CDataExchange* data_exchange)
 
 		if (data_exchange->m_bSaveAndValidate)
 		{
-			long new_function_type = tag_field_combo_get_enum_value(&m_master_type);
-
-			new_function_type = PIN(new_function_type, 0, c_function_definition::k_function_type_count - 1);
-			if (new_function_type != m_function->get_function_type())
+			function_type = tag_field_combo_get_enum_value(&m_master_type);
+			function_type = PIN(function_type, 0, c_function_definition::k_function_type_count - 1);
+			if (function_type != m_function->get_function_type())
 			{
-				m_function->set_function_type(new_function_type);
+				m_function->set_function_type(function_type);
 				m_function->calc_default_values();
 			}
 		}
@@ -304,12 +309,11 @@ void c_function_dialog::DoDataExchange(CDataExchange* data_exchange)
 
 		if (data_exchange->m_bSaveAndValidate)
 		{
-			long new_color_graph_type = tag_field_combo_get_enum_value(&m_color_count);
-
-			new_color_graph_type = PIN(new_color_graph_type, 0, c_function_definition::k_function_color_graph_type_count - 1);
-			if (new_color_graph_type != m_function->get_color_graph_type())
+			color_graph_type = tag_field_combo_get_enum_value(&m_color_count);
+			color_graph_type = PIN(color_graph_type, 0, c_function_definition::k_function_color_graph_type_count - 1);
+			if (color_graph_type != m_function->get_color_graph_type())
 			{
-				m_function->set_color_graph_type(new_color_graph_type);
+				m_function->set_color_graph_type(color_graph_type);
 			}
 		}
 		else
@@ -326,21 +330,23 @@ void c_function_dialog::DoDataExchange(CDataExchange* data_exchange)
 					int control_id = g_parameter_control_ids[parameter];
 					CComboBox* value_box = static_cast<CComboBox*>(GetDlgItem(control_id));
 					long value_index = value_box->GetCurSel();
-					CString text;
+					CString value_text;
 
 					if (value_index != CB_ERR)
 					{
-						m_parameter_definitions[parameter].format_element(m_tag_index, value_index, text.GetBuffer(256), 256);
-						text.ReleaseBuffer();
+						c_wrapped_function_value_definition* definition = &m_parameter_definitions[parameter];
+
+						definition->format_element(m_tag_index, value_index, value_text.GetBuffer(256), 256);
+						value_text.ReleaseBuffer();
 					}
 					else
 					{
-						value_box->GetWindowText(text);
+						value_box->GetWindowText(value_text);
 					}
 
 					if (data_exchange->m_bSaveAndValidate)
 					{
-						m_editor_definition->set_function_parameter_value_index(m_function, static_cast<e_function_parameter>(parameter), text, value_index);
+						m_editor_definition->set_function_parameter_value_index(m_function, static_cast<e_function_parameter>(parameter), value_text, value_index);
 					}
 				}
 			}
@@ -413,11 +419,13 @@ void c_function_dialog::OnSpinnerChange(UINT control_id, NMHDR* header, LRESULT*
 {
 	if (IN_RANGE(control_id, k_first_spinner_id, k_last_spinner_id))
 	{
+		NMUPDOWN* up_down = reinterpret_cast<NMUPDOWN*>(header);
 		CSpinButtonCtrl* spinner = static_cast<CSpinButtonCtrl*>(GetDlgItem(control_id));
 		CString new_value;
-		int position = reinterpret_cast<NMUPDOWN*>(header)->iPos;
 
-		new_value.Format("%.2f", position * 0.01f);
+		int position = up_down->iPos;
+
+		new_value.Format(L"%.2f", position / 100.0f);
 		spinner->GetBuddy()->SetWindowText(new_value);
 	}
 
@@ -448,7 +456,7 @@ void c_function_dialog::OnChangeColorCount()
 void c_function_dialog::OnGraphToggleClicked()
 {
 	m_graph_visible = !m_graph_visible;
-	GetDlgItem(IDC_FUNCTION_GRAPH_TOGGLE)->SetWindowText(m_graph_visible ? "-" : "+");
+	GetDlgItem(IDC_FUNCTION_GRAPH_TOGGLE)->SetWindowText(m_graph_visible ? L"-" : L"+");
 	update_window_size();
 }
 
@@ -489,9 +497,8 @@ void c_function_dialog::OnColorClicked(UINT control_id)
 		picker.m_cc.rgbResult = pixel32_to_colorref(color);
 		if (picker.DoModal() == IDOK)
 		{
-			pixel32 new_color = colorref_to_pixel32(picker.GetColor());
-
-			m_function->set_color(color_index, new_color);
+			color = colorref_to_pixel32(picker.m_cc.rgbResult);
+			m_function->set_color(color_index, color);
 			m_color_buttons[color_index].Invalidate();
 			update_function_graph();
 			SetModifiedFlag();
@@ -501,7 +508,7 @@ void c_function_dialog::OnColorClicked(UINT control_id)
 
 /* ---------- code */
 
-bool c_function_dialog::create(long tag_index, c_function_editor_definition* editor_definition, const char* name, CWnd* parent)
+bool c_function_dialog::create(long tag_index, c_function_editor_definition* editor_definition, const wchar_t* name, CWnd* parent)
 {
 	m_tag_index = tag_index;
 	m_editor_definition = editor_definition;
@@ -525,7 +532,10 @@ void c_function_dialog::reset_function_type_controls()
 {
 	unsigned long color_flags;
 
-	if (!m_editor_definition || !m_function || !m_editor_definition->get_valid_color_types(m_tag_index, m_function, &color_flags))
+	if (m_editor_definition && m_function && m_editor_definition->get_valid_color_types(m_tag_index, m_function, &color_flags))
+	{
+	}
+	else
 	{
 		color_flags = MASK(c_function_definition::k_function_color_graph_type_count + 1);
 	}
@@ -546,7 +556,10 @@ void c_function_dialog::reset_input_value_controls()
 
 	if (m_editor_definition && m_function)
 	{
-		if (!m_editor_definition->get_valid_parameters(m_function, &m_valid_parameters))
+		if (m_editor_definition->get_valid_parameters(m_function, &m_valid_parameters))
+		{
+		}
+		else
 		{
 			m_valid_parameters = 0;
 		}
@@ -571,8 +584,8 @@ void c_function_dialog::reset_input_value_controls()
 						DWORD style = (value_box->GetStyle() & ~CBS_DROPDOWNLIST) | g_value_box_styles[value_box_type];
 						CRect rect;
 
-						value_box->GetDroppedControlRect(&rect);
-						ScreenToClient(&rect);
+						value_box->GetDroppedControlRect(rect);
+						ScreenToClient(rect);
 
 						CFont* font = value_box->GetFont();
 
@@ -590,27 +603,30 @@ void c_function_dialog::reset_input_value_controls()
 						value_box->InitStorage(count, 0);
 					}
 
-					for (long delete_index = value_box->GetCount(); delete_index >= count; delete_index--)
+					long current_count = value_box->GetCount();
+					long string_index;
+
+					for (string_index = current_count; string_index >= count; string_index--)
 					{
-						value_box->DeleteString(delete_index);
+						value_box->DeleteString(string_index);
 					}
 
-					for (long add_index = value_box->GetCount(); add_index < count; add_index++)
+					for (string_index = value_box->GetCount(); string_index < count; string_index++)
 					{
 						value_box->AddString(NULL);
 					}
 
 					{
-						char value_text[256];
+						wchar_t value_text[256];
 						long value_box_index;
 
-						if (m_editor_definition->get_function_parameter_value_index(m_tag_index, m_function, static_cast<e_function_parameter>(parameter), value_text, sizeof(value_text), &value_box_index))
+						if (m_editor_definition->get_function_parameter_value_index(m_tag_index, m_function, static_cast<e_function_parameter>(parameter), value_text, NUMBEROF(value_text), &value_box_index))
 						{
 							if (m_controls_invalid || value_box_index != value_box->GetCurSel())
 							{
 								if (value_box_index == NONE)
 								{
-									value_box->SelectString(value_box_index, value_text);
+									value_box->SelectString(NONE, value_text);
 									value_box->SetWindowText(value_text);
 								}
 								else
@@ -630,7 +646,7 @@ void c_function_dialog::reset_input_value_controls()
 				}
 				else
 				{
-					m_valid_parameters &= ~FLAG(parameter);
+					SET_FLAG(m_valid_parameters, parameter, false);
 					parameter_id_lists[parameter]->disable(this);
 				}
 			}
@@ -642,8 +658,10 @@ void c_function_dialog::reset_input_value_controls()
 
 		if (m_valid_parameters & FLAG(_function_parameter_range))
 		{
-			CWnd* range_box = GetDlgItem(IDC_FUNCTION_RANGE_INPUT);
+			int control_id = g_parameter_control_ids[_function_parameter_range];
+			CWnd* range_box = GetDlgItem(control_id);
 
+			match_assert(THIS_FILE, 713, m_function);
 			range_box->EnableWindow(m_function->get_ranged());
 		}
 	}
@@ -665,16 +683,19 @@ void c_function_dialog::reset_function_context_controls()
 
 		switch (function_type)
 		{
+		case c_function_definition::_function_type_periodic:
+			k_function_id_list1.show(this);
+			ranged ? k_function_id_list2.show(this) : k_function_id_list2.hide(this);
+			k_periodic_id_list1.show(this);
+			ranged ? k_periodic_id_list2.show(this) : k_periodic_id_list2.hide(this);
+			k_exponent_id_list1.hide(this);
+			k_exponent_id_list2.hide(this);
+			tag_field_fill_combo_box(&m_function_index[0], &global_periodic_functions_enum);
+			tag_field_fill_combo_box(&m_function_index[1], &global_periodic_functions_enum);
+			break;
 		case c_function_definition::_function_type_transition:
 			k_function_id_list1.show(this);
-			if (ranged)
-			{
-				k_function_id_list2.show(this);
-			}
-			else
-			{
-				k_function_id_list2.hide(this);
-			}
+			ranged ? k_function_id_list2.show(this) : k_function_id_list2.hide(this);
 			k_periodic_id_list1.hide(this);
 			k_periodic_id_list2.hide(this);
 			k_exponent_id_list1.hide(this);
@@ -682,52 +703,14 @@ void c_function_dialog::reset_function_context_controls()
 			tag_field_fill_combo_box(&m_function_index[0], &global_transition_functions_enum);
 			tag_field_fill_combo_box(&m_function_index[1], &global_transition_functions_enum);
 			break;
-		case c_function_definition::_function_type_periodic:
-			k_function_id_list1.show(this);
-			if (ranged)
-			{
-				k_function_id_list2.show(this);
-			}
-			else
-			{
-				k_function_id_list2.hide(this);
-			}
-			k_periodic_id_list1.show(this);
-			if (ranged)
-			{
-				k_periodic_id_list2.show(this);
-			}
-			else
-			{
-				k_periodic_id_list2.hide(this);
-			}
-			k_exponent_id_list1.hide(this);
-			k_exponent_id_list2.hide(this);
-			tag_field_fill_combo_box(&m_function_index[0], &global_periodic_functions_enum);
-			tag_field_fill_combo_box(&m_function_index[1], &global_periodic_functions_enum);
-			break;
 		case c_function_definition::_function_type_exponent:
 			k_function_id_list1.show(this);
-			if (ranged)
-			{
-				k_function_id_list2.show(this);
-			}
-			else
-			{
-				k_function_id_list2.hide(this);
-			}
+			ranged ? k_function_id_list2.show(this) : k_function_id_list2.hide(this);
 			k_periodic_id_list1.hide(this);
 			k_periodic_id_list2.hide(this);
 			k_function_index_id_list.hide(this);
 			k_exponent_id_list1.show(this);
-			if (ranged)
-			{
-				k_exponent_id_list2.show(this);
-			}
-			else
-			{
-				k_exponent_id_list2.hide(this);
-			}
+			ranged ? k_exponent_id_list2.show(this) : k_exponent_id_list2.hide(this);
 			break;
 		default:
 			k_function_id_list1.hide(this);
@@ -773,13 +756,13 @@ void c_function_dialog::update_window_size()
 
 	if (m_graph_visible)
 	{
-		if (m_function && m_function->get_function_type() == c_function_definition::_function_type_constant)
+		if (!m_function || m_function->get_function_type() != c_function_definition::_function_type_constant)
 		{
-			m_size = m_constant_size;
+			m_size = m_expanded_size;
 		}
 		else
 		{
-			m_size = m_expanded_size;
+			m_size = m_constant_size;
 		}
 	}
 	else
@@ -828,76 +811,49 @@ void c_function_dialog::reset_color_buttons()
 	{
 		bool scalar = m_function->get_color_graph_type() == c_function_definition::_function_color_graph_type_scalar;
 
-		if (m_function->get_function_type() == c_function_definition::_function_type_constant && m_function->get_color_count() <= 2)
-		{
-			long color_count = MIN(m_function->get_color_count(), 2);
-			CRect rects[2];
-
-			m_constant_min.GetWindowRect(&rects[0]);
-			m_constant_max.GetWindowRect(&rects[1]);
-			ScreenToClient(&rects[0]);
-			ScreenToClient(&rects[1]);
-
-			for (long color_index = 0; color_index < color_count; color_index++)
-			{
-				m_color_buttons[color_index].SetWindowPos(NULL, rects[color_index].left, rects[color_index].top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW | SWP_NOOWNERZORDER);
-				m_color_buttons[color_index].Invalidate(FALSE);
-			}
-
-			for (unsigned long hidden_index = color_count; hidden_index < NUMBEROF(m_color_buttons); hidden_index++)
-			{
-				m_color_buttons[hidden_index].ShowWindow(SW_HIDE);
-			}
-
-			if (scalar)
-			{
-				k_constant_id_list.show(this);
-			}
-			else
-			{
-				k_constant_id_list.hide(this);
-			}
-		}
-		else
+		if (m_function->get_function_type() != c_function_definition::_function_type_constant || m_function->get_color_count() > 2)
 		{
 			long color_count = m_function->get_color_count();
 			long offset = m_graph_frame_rect.Height() - m_colors_rect.Width();
+			long color_index;
 
-			for (long color_index = 0; color_index < color_count; color_index++)
+			for (color_index = 0; color_index < color_count; color_index++)
 			{
-				m_color_buttons[color_index].SetWindowPos(NULL, m_colors_rect.left, m_colors_rect.top + offset - color_index * offset / MAX(color_count - 1, 1), 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW | SWP_NOOWNERZORDER);
+				m_color_buttons[color_index].SetWindowPos(NULL, m_colors_rect.left, m_colors_rect.top + offset - offset * color_index / MAX(color_count - 1, 1), 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW | SWP_NOOWNERZORDER);
 				m_color_buttons[color_index].Invalidate(FALSE);
 			}
 
-			CRect old_min_rect;
-			CRect old_max_rect;
+			CRect old_clamp_min_rect;
+			CRect old_clamp_max_rect;
 
-			m_clamp_min.GetWindowRect(&old_min_rect);
-			ScreenToClient(&old_min_rect);
-			m_clamp_max.GetWindowRect(&old_max_rect);
-			ScreenToClient(&old_max_rect);
-			m_clamp_min.SetWindowPos(NULL, m_colors_rect.left, m_colors_rect.top + m_graph_frame_rect.Height() - old_min_rect.Height(), 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER);
+			m_clamp_min.GetWindowRect(old_clamp_min_rect);
+			ScreenToClient(old_clamp_min_rect);
+			m_clamp_max.GetWindowRect(old_clamp_max_rect);
+			ScreenToClient(old_clamp_max_rect);
+			m_clamp_min.SetWindowPos(NULL, m_colors_rect.left, m_colors_rect.top + m_graph_frame_rect.Height() - old_clamp_min_rect.Height(), 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER);
 			m_clamp_max.SetWindowPos(NULL, m_colors_rect.left, m_colors_rect.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER);
 
-			CRect new_min_rect;
-			CRect new_max_rect;
-			CRect min_spinner_rect;
-			CRect max_spinner_rect;
+			CRect new_clamp_min_rect;
+			CRect new_clamp_max_rect;
 
-			m_clamp_min.GetWindowRect(&new_min_rect);
-			ScreenToClient(&new_min_rect);
-			m_clamp_max.GetWindowRect(&new_max_rect);
-			ScreenToClient(&new_max_rect);
-			m_value_spinners[2].GetWindowRect(&min_spinner_rect);
-			ScreenToClient(&min_spinner_rect);
-			m_value_spinners[3].GetWindowRect(&max_spinner_rect);
-			ScreenToClient(&max_spinner_rect);
-			m_value_spinners[2].SetWindowPos(NULL, min_spinner_rect.left, min_spinner_rect.top + new_min_rect.top - old_min_rect.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER);
-			m_value_spinners[3].SetWindowPos(NULL, max_spinner_rect.left, max_spinner_rect.top + new_max_rect.top - old_max_rect.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER);
+			m_clamp_min.GetWindowRect(new_clamp_min_rect);
+			ScreenToClient(new_clamp_min_rect);
+			m_clamp_max.GetWindowRect(new_clamp_max_rect);
+			ScreenToClient(new_clamp_max_rect);
 
-			for (unsigned long hidden_index = color_count; hidden_index < NUMBEROF(m_color_buttons); hidden_index++)
+			CRect clamp_min_slider_rect;
+			CRect clamp_max_slider_rect;
+
+			m_value_spinners[2].GetWindowRect(clamp_min_slider_rect);
+			ScreenToClient(clamp_min_slider_rect);
+			m_value_spinners[3].GetWindowRect(clamp_max_slider_rect);
+			ScreenToClient(clamp_max_slider_rect);
+			m_value_spinners[2].SetWindowPos(NULL, clamp_min_slider_rect.left, clamp_min_slider_rect.top - old_clamp_min_rect.top + new_clamp_min_rect.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER);
+			m_value_spinners[3].SetWindowPos(NULL, clamp_max_slider_rect.left, clamp_max_slider_rect.top - old_clamp_max_rect.top + new_clamp_max_rect.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER);
+
+			for (color_index = color_count; color_index < NUMBEROF(m_color_buttons); color_index++)
 			{
-				m_color_buttons[hidden_index].ShowWindow(SW_HIDE);
+				m_color_buttons[color_index].ShowWindow(SW_HIDE);
 			}
 
 			k_constant_id_list.hide(this);
@@ -911,7 +867,69 @@ void c_function_dialog::reset_color_buttons()
 				k_clamp_id_list.hide(this);
 			}
 		}
+		else
+		{
+			long color_count = MIN(m_function->get_color_count(), 2);
+			long color_index;
+			CRect bounds[2];
+
+			m_constant_min.GetWindowRect(bounds[0]);
+			m_constant_max.GetWindowRect(bounds[1]);
+			ScreenToClient(&bounds[0]);
+			ScreenToClient(&bounds[1]);
+
+			for (color_index = 0; color_index < color_count; color_index++)
+			{
+				m_color_buttons[color_index].SetWindowPos(NULL, bounds[color_index].left, bounds[color_index].top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW | SWP_NOOWNERZORDER);
+				m_color_buttons[color_index].Invalidate(FALSE);
+			}
+
+			for (color_index = color_count; color_index < NUMBEROF(m_color_buttons); color_index++)
+			{
+				m_color_buttons[color_index].ShowWindow(SW_HIDE);
+			}
+
+			if (scalar)
+			{
+				k_constant_id_list.show(this);
+			}
+			else
+			{
+				k_constant_id_list.hide(this);
+			}
+		}
 	}
+}
+
+/* the number in a text as the position of a spinner; the name is a guess */
+static real spinner_position_from_string(const wchar_t* string)
+{
+	real value_real = 0.0f;
+	wchar_t* end;
+
+	__try
+	{
+		value_real = wcstod(string, &end);
+		if (valid_real(value_real))
+		{
+			value_real = value_real * 100.0f;
+		}
+		if (!valid_real(value_real))
+		{
+			value_real = 0.0f;
+		}
+		if (value_real > LONG_MAX || value_real < LONG_MIN)
+		{
+			value_real = 0.0f;
+		}
+	}
+	__except (GetExceptionCode() >= EXCEPTION_FLT_DENORMAL_OPERAND && GetExceptionCode() <= EXCEPTION_FLT_UNDERFLOW ? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_SEARCH)
+	{
+		_clearfp();
+		value_real = 0.0f;
+	}
+
+	return value_real;
 }
 
 void c_function_dialog::reset_value_spinners()
@@ -927,10 +945,13 @@ void c_function_dialog::reset_value_spinners()
 			m_value_spinners[spinner_index].ShowWindow(visible ? SW_SHOW : SW_HIDE);
 
 			CString value_string;
-			char* end;
 
 			buddy->GetWindowText(value_string);
-			m_value_spinners[spinner_index].SetPos32(real_to_long_round(strtod(value_string, &end) * 100.0));
+
+			real position = spinner_position_from_string(value_string);
+
+			__asm fwait
+			m_value_spinners[spinner_index].SetPos32(real_to_long_round(position));
 			__asm fwait
 		}
 	}
@@ -947,21 +968,21 @@ BOOL c_function_dialog::OnInitDialog()
 	CWnd* graph_toggle = GetDlgItem(IDC_FUNCTION_GRAPH_TOGGLE);
 	CWnd* constant_min = GetDlgItem(IDC_FUNCTION_CONSTANT_MIN);
 
-	small_graph->GetWindowRect(&m_small_graph_frame_rect);
-	ScreenToClient(&m_small_graph_frame_rect);
+	small_graph->GetWindowRect(m_small_graph_frame_rect);
+	ScreenToClient(m_small_graph_frame_rect);
 	small_graph->DestroyWindow();
-	large_graph->GetWindowRect(&m_large_graph_frame_rect);
-	ScreenToClient(&m_large_graph_frame_rect);
+	large_graph->GetWindowRect(m_large_graph_frame_rect);
+	ScreenToClient(m_large_graph_frame_rect);
 	large_graph->DestroyWindow();
-	gradient->GetWindowRect(&m_gradient_rect);
-	ScreenToClient(&m_gradient_rect);
+	gradient->GetWindowRect(m_gradient_rect);
+	ScreenToClient(m_gradient_rect);
 	gradient->DestroyWindow();
 	m_large_graph_frame_rect.left = m_gradient_rect.left;
 	m_large_graph_frame_rect.right = m_gradient_rect.right;
 	m_small_graph_frame_rect.left = m_gradient_rect.left;
 	m_small_graph_frame_rect.right = m_gradient_rect.right;
-	colors->GetWindowRect(&m_colors_rect);
-	ScreenToClient(&m_colors_rect);
+	colors->GetWindowRect(m_colors_rect);
+	ScreenToClient(m_colors_rect);
 	colors->DestroyWindow();
 
 	m_small_graph_rect = calc_graph_rect(m_small_graph_frame_rect);
@@ -972,26 +993,30 @@ BOOL c_function_dialog::OnInitDialog()
 	{
 		CClientDC dc(this);
 
-		m_graph_dc = new c_function_dc(&dc, m_large_graph_rect.Size(), CSize(k_graph_border, k_graph_border));
-		m_gradient_dc = new c_function_dc(&dc, m_gradient_rect.Size(), CSize(0, 0));
+		m_graph_dc = match_debug_new(786) c_function_dc(&dc, m_large_graph_rect.Size(), CSize(k_graph_border, k_graph_border));
+		m_gradient_dc = match_debug_new(787) c_function_dc(&dc, m_gradient_rect.Size(), CSize(0, 0));
 	}
 
-	{
-		CRect rect;
+	CRect client_rect;
 
-		GetWindowRect(&rect);
-		m_expanded_size = rect.Size();
-		graph_toggle->GetWindowRect(&rect);
-		ScreenToClient(&rect);
-		m_collapsed_size.cx = m_expanded_size.cx;
-		m_collapsed_size.cy = rect.bottom + 2;
-		constant_min->GetWindowRect(&rect);
-		ScreenToClient(&rect);
-		m_constant_size.cx = m_expanded_size.cx;
-		m_constant_size.cy = rect.bottom + 2;
-		m_old_size = m_expanded_size;
-		m_size = m_expanded_size;
-	}
+	GetWindowRect(client_rect);
+	m_expanded_size = client_rect.Size();
+
+	CRect toggle_rect;
+
+	graph_toggle->GetWindowRect(toggle_rect);
+	ScreenToClient(&toggle_rect);
+	m_collapsed_size.cx = m_expanded_size.cx;
+	m_collapsed_size.cy = toggle_rect.bottom + 2;
+
+	CRect constant_input_rect;
+
+	constant_min->GetWindowRect(constant_input_rect);
+	ScreenToClient(&constant_input_rect);
+	m_constant_size.cx = m_expanded_size.cx;
+	m_constant_size.cy = constant_input_rect.bottom + 2;
+	m_old_size = m_expanded_size;
+	m_size = m_expanded_size;
 
 	UpdateData(FALSE);
 	reset_function_type_controls();
@@ -1024,8 +1049,8 @@ BOOL c_function_dialog::OnInitDialog()
 	{
 		CRect rect;
 
-		buddy_window_configs[spinner_index].buddy->GetWindowRect(&rect);
-		ScreenToClient(&rect);
+		buddy_window_configs[spinner_index].buddy->GetWindowRect(rect);
+		ScreenToClient(rect);
 		rect.left = rect.right - k_spinner_width;
 		m_value_spinners[spinner_index].Create(WS_CHILD | UDS_ALIGNRIGHT | UDS_ARROWKEYS, rect, this, k_first_spinner_id + spinner_index);
 
@@ -1059,7 +1084,7 @@ BOOL c_function_dialog::OnInitDialog()
 		m_color_buttons[color_index].Create(NULL, WS_CHILD | BS_OWNERDRAW, rect, this, k_first_color_button_id + color_index);
 	}
 
-	reset_input_value_controls();
+	reset_value_controls();
 	reset_function_context_controls();
 	reset_color_buttons();
 	UpdateData(FALSE);
@@ -1083,8 +1108,8 @@ void c_function_dialog::OnDrawItem(int control_id, DRAWITEMSTRUCT* draw_item)
 			CDC* dc = CDC::FromHandle(draw_item->hDC);
 			CRect bounds(draw_item->rcItem);
 			COLORREF outer_top_left;
-			COLORREF outer_bottom_right;
 			COLORREF inner_top_left;
+			COLORREF outer_bottom_right;
 			COLORREF inner_bottom_right;
 
 			if (draw_item->itemState & ODS_SELECTED)
@@ -1102,12 +1127,15 @@ void c_function_dialog::OnDrawItem(int control_id, DRAWITEMSTRUCT* draw_item)
 				inner_bottom_right = GetSysColor(COLOR_3DSHADOW);
 			}
 
-			dc->FillSolidRect(bounds, GetSysColor(COLOR_3DFACE));
-			dc->Draw3dRect(bounds, outer_top_left, outer_bottom_right);
+			dc->FillSolidRect(&bounds, GetSysColor(COLOR_3DFACE));
+			dc->Draw3dRect(&bounds, outer_top_left, outer_bottom_right);
 			bounds.DeflateRect(1, 1);
-			dc->Draw3dRect(bounds, inner_top_left, inner_bottom_right);
+			dc->Draw3dRect(&bounds, inner_top_left, inner_bottom_right);
+
+			long color_index = control_id - k_first_color_button_id;
+
 			bounds.DeflateRect(1, 1);
-			dc->FillSolidRect(bounds, pixel32_to_colorref(m_function->get_color(control_id - k_first_color_button_id)));
+			dc->FillSolidRect(&bounds, pixel32_to_colorref(m_function->get_color(color_index)));
 		}
 	}
 	else if (control_id_to_parameter_type(control_id) != NONE)
@@ -1116,11 +1144,15 @@ void c_function_dialog::OnDrawItem(int control_id, DRAWITEMSTRUCT* draw_item)
 
 		if (m_valid_parameters & FLAG(parameter))
 		{
-			char value_name[256];
+			c_wrapped_function_value_definition* definition = &m_parameter_definitions[parameter];
+			wchar_t value_name[256];
 
-			if (!m_parameter_definitions[parameter].format_element(m_tag_index, draw_item->itemID, value_name, sizeof(value_name)))
+			if (definition->format_element(m_tag_index, draw_item->itemID, value_name, NUMBEROF(value_name)))
 			{
-				csstrnzcpy(value_name, "", sizeof(value_name));
+			}
+			else
+			{
+				csstrnzcpy(value_name, L"", NUMBEROF(value_name));
 			}
 			draw_combo_box_item(draw_item, value_name);
 		}
@@ -1133,9 +1165,7 @@ void c_function_dialog::OnDrawItem(int control_id, DRAWITEMSTRUCT* draw_item)
 
 void c_function_dialog::OnMeasureItem(int control_id, MEASUREITEMSTRUCT* measure_item)
 {
-	const int* control_ids_end = g_parameter_control_ids + k_function_parameter_count;
-
-	if (std::find(g_parameter_control_ids, control_ids_end, control_id) != control_ids_end)
+	if (std::find(g_parameter_control_ids, g_parameter_control_ids + k_function_parameter_count, control_id) != g_parameter_control_ids + k_function_parameter_count)
 	{
 		measure_item->itemHeight -= GetSystemMetrics(SM_CYFRAME);
 	}
@@ -1147,13 +1177,10 @@ void c_function_dialog::OnMeasureItem(int control_id, MEASUREITEMSTRUCT* measure
 
 void c_function_dialog::update_output_text(const CRect& rect, const CPoint& point, e_function_graph_rect graph_rect, real_point2d* out_point)
 {
-	real_point2d graph_point;
 	CPoint relative_point = point - rect.TopLeft();
-	real y = PIN(1.0f - (real)relative_point.y / rect.Height(), 0.0f, 1.0f);
-	real x = PIN((real)relative_point.x / rect.Width(), 0.0f, 1.0f);
+	real_point2d graph_point;
 
-	graph_point.x = x;
-	graph_point.y = y;
+	set_real_point2d(&graph_point, PIN((real)relative_point.x / rect.Width(), 0.0f, 1.0f), PIN(1.0f - (real)relative_point.y / rect.Height(), 0.0f, 1.0f));
 
 	switch (graph_rect)
 	{
@@ -1161,10 +1188,10 @@ void c_function_dialog::update_output_text(const CRect& rect, const CPoint& poin
 		break;
 	case _function_graph_rect_gradient:
 	{
-		real value0 = m_function->evaluate(x, 0.0f);
-		real value1 = m_function->evaluate(x, 1.0f);
+		real value0 = m_function->evaluate(graph_point.x, 0.0f);
+		real value1 = m_function->evaluate(graph_point.x, 1.0f);
 
-		graph_point.y = (value1 - value0) * y + value0;
+		graph_point.y = (value1 - value0) * graph_point.y + value0;
 		break;
 	}
 	default:
@@ -1180,14 +1207,19 @@ void c_function_dialog::update_output_text(const CRect& rect, const CPoint& poin
 
 	if (m_function->get_color_graph_type() == c_function_definition::_function_color_graph_type_scalar)
 	{
-		real value = m_function->evaluate(x, graph_point.y);
+		real value = m_function->evaluate(graph_point.x, graph_point.y);
 
 		graph_point.y = m_function->map_to_output_range(value);
 	}
 
 	CString output;
 
-	output.Format(" X: %.2f\n Y: %.2f\n\n R: %d\n G: %d\n B: %d", x, graph_point.y, (color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff);
+	output.Format(L" %s: %.2f\n %s: %.2f\n\n %s: %d\n %s: %d\n %s: %d",
+		c_string_resource(4), graph_point.x,
+		c_string_resource(5), graph_point.y,
+		c_string_resource(11), (color >> 16) & 0xff,
+		c_string_resource(12), (color >> 8) & 0xff,
+		c_string_resource(13), color & 0xff);
 	m_output_text.SetWindowText(output);
 }
 
@@ -1211,11 +1243,18 @@ bool c_function_dialog::find_function_point(const real_point2d& point, s_functio
 	match_assert(THIS_FILE, 1556, out_function_point);
 
 	bool found = false;
+	long graph_offset;
+	real closest_distance = REAL_MAX;
+	s_function_point best_point;
+
+	best_point.graph_index = 0;
+	best_point.point_index = 0;
+
 	long graph_count = m_function->get_graph_count();
 	long first_graph_index = m_point_selected ? m_selected_point.graph_index + (find_next ? 1 : 0) : 0;
 	long first_point_index = m_point_selected ? m_selected_point.point_index + (find_next ? 1 : 0) : 0;
 
-	for (long graph_offset = 0; graph_offset < graph_count; graph_offset++)
+	for (graph_offset = 0; graph_offset < graph_count; graph_offset++)
 	{
 		long graph_index = (graph_offset + first_graph_index) % graph_count;
 		long point_count = m_function->get_control_point_count(graph_index);
@@ -1223,23 +1262,26 @@ bool c_function_dialog::find_function_point(const real_point2d& point, s_functio
 		for (long point_offset = 0; point_offset < point_count; point_offset++)
 		{
 			long point_index = (point_offset + first_point_index) % point_count;
+			const real_point2d* control_point = m_function->get_control_point(graph_index, point_index);
+			real distance = distance_squared2d(control_point, &point);
 
-			double distance_squared = distance_squared2d(m_function->get_control_point(graph_index, point_index), &point);
-
-			if ((real)distance_squared <= SQR(0.05f))
+			if (distance <= SQR(0.05f))
 			{
-				s_function_point best_point;
-
-				found = true;
+				closest_distance = distance;
 				best_point.graph_index = graph_index;
 				best_point.point_index = point_index;
-				*out_function_point = best_point;
 				goto done;
 			}
 		}
 	}
 
 done:
+	if (closest_distance <= SQR(0.05f))
+	{
+		found = true;
+		*out_function_point = best_point;
+	}
+
 	return found;
 }
 
@@ -1282,7 +1324,9 @@ CRect c_function_dialog::calc_graph_rect(const CRect& rect)
 
 	if (rect.Height() > k_graph_height)
 	{
-		function_rect.top = rect.top + (rect.Height() - k_graph_height) / 2;
+		long border = (rect.Height() - k_graph_height) / 2;
+
+		function_rect.top = rect.top + border;
 		function_rect.bottom = function_rect.top + k_graph_height;
 	}
 	else
@@ -1293,7 +1337,9 @@ CRect c_function_dialog::calc_graph_rect(const CRect& rect)
 
 	if (rect.Width() > k_graph_width)
 	{
-		function_rect.left = rect.left + (rect.Width() - k_graph_width) / 2;
+		long border = (rect.Width() - k_graph_width) / 2;
+
+		function_rect.left = rect.left + border;
 		function_rect.right = function_rect.left + k_graph_width;
 	}
 	else
@@ -1309,6 +1355,9 @@ void c_function_dialog::update_function_graph()
 {
 	if (m_function)
 	{
+		CPen* thick_pen;
+		CPen* thin_pen;
+
 		m_graph_dc->clear();
 
 		if (m_function->get_function_type() != c_function_definition::_function_type_constant && m_function->get_color_graph_type() != c_function_definition::_function_color_graph_type_scalar)
@@ -1343,17 +1392,18 @@ void c_function_dialog::update_function_graph()
 			case 4:
 			{
 				long color_count = m_function->get_color_count();
+				long graph_height = m_graph_rect.Height(); // not used
 
 				vertex_count = 2 * color_count;
 				rect_count = color_count - 1;
-				for (long rect_index = 0; rect_index < rect_count; rect_index++)
+				for (long rect_index = 0; rect_index < color_count - 1; rect_index++)
 				{
-					long upper_index = 2 * rect_index;
-					long lower_index = upper_index + 1;
 					pixel32 bottom_color = m_function->get_color(rect_index);
 					pixel32 top_color = m_function->get_color(rect_index + 1);
-					long bottom = m_graph_rect.Height() - m_graph_rect.Height() * rect_index / rect_count;
-					long top = m_graph_rect.Height() - m_graph_rect.Height() * (rect_index + 1) / rect_count;
+					long upper_index = 2 * rect_index;
+					long lower_index = upper_index + 1;
+					long bottom = m_graph_rect.Height() - m_graph_rect.Height() * rect_index / (color_count - 1);
+					long top = m_graph_rect.Height() - (rect_index + 1) * m_graph_rect.Height() / (color_count - 1);
 
 					background_vertices[upper_index].x = 0;
 					background_vertices[upper_index].y = top;
@@ -1378,28 +1428,35 @@ void c_function_dialog::update_function_graph()
 		}
 
 		{
-			CPen thick_pen(PS_SOLID, 3, RGB(0xc0, 0xc0, 0xc0));
-			CPen thin_pen(PS_SOLID, 1, RGB(0x80, 0x80, 0x80));
-			CPen* pens[] = { &thick_pen, &thin_pen };
+			thick_pen = match_debug_new(1754) CPen(PS_SOLID, 3, RGB(0xc0, 0xc0, 0xc0));
+			thin_pen = match_debug_new(1755) CPen(PS_SOLID, 1, RGB(0x80, 0x80, 0x80));
+
+			CPen* pens[] = { thick_pen, thin_pen };
+			CPen* old_pen = NULL;
 
 			for (unsigned long pen_index = 0; pen_index < NUMBEROF(pens); pen_index++)
 			{
-				CPen* old_pen = m_graph_dc->SelectObject(pens[pen_index]);
+				long line_index;
 
-				for (long row = 0; row <= k_graph_grid_count; row++)
+				old_pen = m_graph_dc->SelectObject(pens[pen_index]);
+
+				for (line_index = 0; line_index <= k_graph_grid_count; line_index++)
 				{
-					m_graph_dc->MoveTo(0, m_graph_rect.Height() * row / k_graph_grid_count);
-					m_graph_dc->LineTo(m_graph_rect.Width(), m_graph_rect.Height() * row / k_graph_grid_count);
+					m_graph_dc->MoveTo(0, m_graph_rect.Height() * line_index / k_graph_grid_count);
+					m_graph_dc->LineTo(m_graph_rect.Width(), m_graph_rect.Height() * line_index / k_graph_grid_count);
 				}
 
-				for (long column = 0; column <= k_graph_grid_count; column++)
+				for (line_index = 0; line_index <= k_graph_grid_count; line_index++)
 				{
-					m_graph_dc->MoveTo(m_graph_rect.Width() * column / k_graph_grid_count, 0);
-					m_graph_dc->LineTo(m_graph_rect.Width() * column / k_graph_grid_count, m_graph_rect.Height());
+					m_graph_dc->MoveTo(m_graph_rect.Width() * line_index / k_graph_grid_count, 0);
+					m_graph_dc->LineTo(m_graph_rect.Width() * line_index / k_graph_grid_count, m_graph_rect.Height());
 				}
 
 				m_graph_dc->SelectObject(old_pen);
 			}
+
+			delete thick_pen;
+			delete thin_pen;
 		}
 
 		long function_type = m_function->get_function_type();
@@ -1410,18 +1467,22 @@ void c_function_dialog::update_function_graph()
 		case c_function_definition::_function_type_spline2:
 		{
 			long graph_count = m_function->get_graph_count();
+			long graph_offset;
 			long first_graph_index = m_point_selected ? m_selected_point.graph_index + 1 : 0;
 
-			for (long graph_offset = 0; graph_offset < graph_count; graph_offset++)
+			for (graph_offset = 0; graph_offset < graph_count; graph_offset++)
 			{
-				long graph_index = (first_graph_index + graph_offset) % graph_count;
-				CPen thick_pen(PS_SOLID, 3, m_point_selected && m_selected_point.graph_index == graph_index ? RGB(0x80, 0x80, 0x80) : RGB(0, 0, 0));
-				CPen thin_pen(PS_SOLID, 1, graph_index == 0 ? RGB(0, 0xff, 0) : RGB(0xff, 0, 0));
-				CPen* pens[] = { &thick_pen, &thin_pen };
+				long graph_index = (graph_offset + first_graph_index) % graph_count;
+
+				thick_pen = match_debug_new(1804) CPen(PS_SOLID, 3, m_point_selected && m_selected_point.graph_index == graph_index ? RGB(0x80, 0x80, 0x80) : RGB(0, 0, 0));
+				thin_pen = match_debug_new(1805) CPen(PS_SOLID, 1, graph_index == 0 ? RGB(0, 0xff, 0) : RGB(0xff, 0, 0));
+
+				CPen* pens[] = { thick_pen, thin_pen };
+				CPen* old_pen = NULL;
 
 				for (unsigned long pen_index = 0; pen_index < NUMBEROF(pens); pen_index++)
 				{
-					CPen* old_pen = m_graph_dc->SelectObject(pens[pen_index]);
+					old_pen = m_graph_dc->SelectObject(pens[pen_index]);
 					const real_point2d* control_points[4];
 
 					control_points[0] = m_function->get_control_point(graph_index, 0);
@@ -1429,12 +1490,15 @@ void c_function_dialog::update_function_graph()
 					control_points[2] = m_function->get_control_point(graph_index, 2);
 					control_points[3] = m_function->get_control_point(graph_index, 3);
 
-					m_graph_dc->MoveTo(m_graph_rect.Width() * control_points[0]->x, real_to_long_round(m_graph_rect.Height() * (1.0f - control_points[0]->y)));
-					m_graph_dc->LineTo(m_graph_rect.Width() * control_points[1]->x, real_to_long_round(m_graph_rect.Height() * (1.0f - control_points[1]->y)));
-					m_graph_dc->MoveTo(m_graph_rect.Width() * control_points[3]->x, real_to_long_round(m_graph_rect.Height() * (1.0f - control_points[3]->y)));
-					m_graph_dc->LineTo(m_graph_rect.Width() * control_points[2]->x, real_to_long_round(m_graph_rect.Height() * (1.0f - control_points[2]->y)));
+					m_graph_dc->MoveTo(m_graph_rect.Width() * control_points[0]->x, real_to_long_round((1.0f - control_points[0]->y) * m_graph_rect.Height()));
+					m_graph_dc->LineTo(m_graph_rect.Width() * control_points[1]->x, real_to_long_round((1.0f - control_points[1]->y) * m_graph_rect.Height()));
+					m_graph_dc->MoveTo(m_graph_rect.Width() * control_points[3]->x, real_to_long_round((1.0f - control_points[3]->y) * m_graph_rect.Height()));
+					m_graph_dc->LineTo(m_graph_rect.Width() * control_points[2]->x, real_to_long_round((1.0f - control_points[2]->y) * m_graph_rect.Height()));
 					m_graph_dc->SelectObject(old_pen);
 				}
+
+				delete thick_pen;
+				delete thin_pen;
 			}
 		}
 			break;
@@ -1442,41 +1506,46 @@ void c_function_dialog::update_function_graph()
 
 		{
 			long graph_count = m_function->get_graph_count();
+			long graph_offset;
 			long first_graph_index = m_point_selected ? m_selected_point.graph_index + 1 : 0;
 
-			for (long graph_offset = 0; graph_offset < graph_count; graph_offset++)
+			for (graph_offset = 0; graph_offset < graph_count; graph_offset++)
 			{
-				long graph_index = (first_graph_index + graph_offset) % graph_count;
-				CPen thick_pen(PS_SOLID, 3, m_point_selected && m_selected_point.graph_index == graph_index ? RGB(0xff, 0xff, 0xff) : RGB(0, 0, 0));
-				CPen thin_pen(PS_SOLID, 1, graph_index == 0 ? RGB(0, 0xff, 0) : RGB(0xff, 0, 0));
-				CPen* pens[] = { &thick_pen, &thin_pen };
-				real range = graph_index;
+				long graph_index = (graph_offset + first_graph_index) % graph_count;
+
+				thick_pen = match_debug_new(1849) CPen(PS_SOLID, 3, m_point_selected && m_selected_point.graph_index == graph_index ? RGB(0xff, 0xff, 0xff) : RGB(0, 0, 0));
+				thin_pen = match_debug_new(1850) CPen(PS_SOLID, 1, graph_index == 0 ? RGB(0, 0xff, 0) : RGB(0xff, 0, 0));
+
+				CPen* pens[] = { thick_pen, thin_pen };
+				CPen* old_pen = NULL;
 
 				for (unsigned long pen_index = 0; pen_index < NUMBEROF(pens); pen_index++)
 				{
-					CPen* old_pen = m_graph_dc->SelectObject(pens[pen_index]);
+					old_pen = m_graph_dc->SelectObject(pens[pen_index]);
 
-					m_graph_dc->MoveTo(0, real_to_long_round((1.0f - m_function->evaluate(0.0f, range)) * m_graph_rect.Height()));
+					m_graph_dc->MoveTo(0, real_to_long_round((1.0f - m_function->evaluate(0.0f, graph_index)) * m_graph_rect.Height()));
 					for (long segment_index = 1; segment_index <= k_graph_segment_count; segment_index++)
 					{
-						real input = segment_index * (1.0f / k_graph_segment_count);
-						long y = real_to_long_round((1.0f - m_function->evaluate(input, range)) * m_graph_rect.Height());
-						long x = real_to_long_round(m_graph_rect.Width() * input);
+						real input = (real)segment_index / k_graph_segment_count;
 
-						m_graph_dc->LineTo(x, y);
+						m_graph_dc->LineTo(real_to_long_round(m_graph_rect.Width() * input), real_to_long_round((1.0f - m_function->evaluate(input, graph_index)) * m_graph_rect.Height()));
 					}
 					m_graph_dc->SelectObject(old_pen);
 				}
+
+				delete thick_pen;
+				delete thin_pen;
 			}
 		}
 
 		{
 			long graph_count = m_function->get_graph_count();
+			long graph_offset;
 			long first_graph_index = m_point_selected ? m_selected_point.graph_index + 1 : 0;
 
-			for (long graph_offset = 0; graph_offset < graph_count; graph_offset++)
+			for (graph_offset = 0; graph_offset < graph_count; graph_offset++)
 			{
-				long graph_index = (first_graph_index + graph_offset) % graph_count;
+				long graph_index = (graph_offset + first_graph_index) % graph_count;
 				long point_count = m_function->get_control_point_count(graph_index);
 
 				if (point_count)
@@ -1487,12 +1556,10 @@ void c_function_dialog::update_function_graph()
 						bool hilighted = m_point_hilighted && graph_index == m_hilighted_point.graph_index && point_index == m_hilighted_point.point_index;
 						real intensity = selected ? (hilighted ? 1.0f : 0.6f) : (hilighted ? 0.8f : 0.0f);
 						const real_point2d* point = m_function->get_control_point(graph_index, point_index);
-						long y = real_to_long_round(m_graph_rect.Height() * (1.0f - point->y));
-						long x = real_to_long_round(m_graph_rect.Width() * point->x);
+						CPoint graph_point(real_to_long_round(m_graph_rect.Width() * point->x), real_to_long_round((1.0f - point->y) * m_graph_rect.Height()));
 
-						m_graph_dc->FillSolidRect(x - 3, y - 3, 7, 7, RGB(0xff, 0xff, 0xff));
-
-						m_graph_dc->FillSolidRect(x - 2, y - 2, 5, 5, graph_index == 0 ? RGB(0, intensity * 255.0f, 0) : RGB(intensity * 255.0f, 0, 0));
+						m_graph_dc->FillSolidRect(graph_point.x - 3, graph_point.y - 3, 7, 7, RGB(0xff, 0xff, 0xff));
+						m_graph_dc->FillSolidRect(graph_point.x - 2, graph_point.y - 2, 5, 5, graph_index == 0 ? RGB(0, intensity * 255.0f, 0) : RGB(intensity * 255.0f, 0, 0));
 					}
 				}
 			}
@@ -1503,32 +1570,35 @@ void c_function_dialog::update_function_graph()
 			TRIVERTEX background_vertices[k_gradient_vertex_count];
 			GRADIENT_TRIANGLE background_indices[k_gradient_triangle_count];
 
-			for (long column = 0; column <= k_gradient_width; column++)
+			long column;
+			long column_vertex_count = k_gradient_height + 1; // not used
+
+			for (column = 0; column <= k_gradient_width; column++)
 			{
-				real input = column * 0.01f;
+				real input = (real)column / k_gradient_width;
+				long first_vertex_index = column * (k_gradient_height + 1);
 
 				for (long row = 0; row <= k_gradient_height; row++)
 				{
-					real range = 1.0f - row * 0.05f;
+					real range = 1.0f - (real)row / k_gradient_height;
 					real output = m_function->evaluate(input, range);
 					pixel32 color = m_function->evaluate_color(output);
 
-					long vertex_index = column * (k_gradient_height + 1) + row;
-
-					background_vertices[vertex_index].x = m_gradient_rect.Width() * column / k_gradient_width;
-					background_vertices[vertex_index].y = m_gradient_rect.Height() * row / k_gradient_height;
-					SET_GRADIENT_VERTEX_COLOR(background_vertices[vertex_index], color);
+					background_vertices[first_vertex_index + row].x = m_gradient_rect.Width() * column / k_gradient_width;
+					background_vertices[first_vertex_index + row].y = m_gradient_rect.Height() * row / k_gradient_height;
+					SET_GRADIENT_VERTEX_COLOR(background_vertices[first_vertex_index + row], color);
 				}
 			}
 
-			for (long triangle_column = 0; triangle_column < k_gradient_width; triangle_column++)
+			for (column = 0; column < k_gradient_width; column++)
 			{
-				long base_triangle_index = 2 * triangle_column * k_gradient_height;
+				long first_triangle_index = column * k_gradient_height * 2;
+				long first_vertex_index = column * (k_gradient_height + 1);
 
-				for (long triangle_row = 0; triangle_row < k_gradient_height; triangle_row++)
+				for (long row = 0; row < k_gradient_height; row++)
 				{
-					long vertex_index = triangle_column * (k_gradient_height + 1) + triangle_row;
-					long upper_index = base_triangle_index + 2 * triangle_row;
+					long vertex_index = first_vertex_index + row;
+					long upper_index = first_triangle_index + row * 2;
 					long lower_index = upper_index + 1;
 
 					background_indices[upper_index].Vertex1 = vertex_index;
@@ -1552,7 +1622,9 @@ void c_function_dialog::update_function_graph()
 		m_graph_dc->FillSolidRect(0, 0, m_graph_rect.Width(), m_graph_rect.Height(), RGB(0, 0, 0));
 	}
 
-	redraw_graph();
+	CClientDC dc(this);
+
+	on_graph_draw(&dc);
 }
 
 void c_function_dialog::on_graph_draw(CDC* dc)
@@ -1569,19 +1641,29 @@ void c_function_dialog::on_graph_draw(CDC* dc)
 	}
 }
 
+void c_function_dialog::reset_value_controls()
+{
+	reset_input_value_controls();
+}
+
+void c_function_dialog::reset_controls()
+{
+	reset_value_controls();
+	if (m_function)
+	{
+		reset_function_type_controls();
+		reset_function_context_controls();
+		reset_color_buttons();
+		UpdateData(FALSE);
+	}
+	update_function_graph();
+}
+
 void c_function_dialog::OnPaint()
 {
 	if (m_controls_invalid)
 	{
-		reset_input_value_controls();
-		if (m_function)
-		{
-			reset_function_type_controls();
-			reset_function_context_controls();
-			reset_color_buttons();
-			UpdateData(FALSE);
-		}
-		update_function_graph();
+		reset_controls();
 	}
 	m_controls_invalid = false;
 
@@ -1619,12 +1701,12 @@ void c_function_dialog::process_task_command(c_function_editor_task* (c_function
 		}
 		else
 		{
-			m_output_text.SetWindowText("");
+			m_output_text.SetWindowText(L"");
 		}
 	}
 	else
 	{
-		m_output_text.SetWindowText("");
+		m_output_text.SetWindowText(L"");
 	}
 }
 

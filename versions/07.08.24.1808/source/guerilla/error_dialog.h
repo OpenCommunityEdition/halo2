@@ -17,7 +17,7 @@ public:
 	/* where the window was when it was closed */
 	CRect get_window_rectangle() const;
 
-	char const* message;
+	LPCTSTR message;
 
 protected:
 	virtual void DoDataExchange(CDataExchange* data_exchange);

@@ -6,19 +6,24 @@
 #include "guerilla/tolerant_data_exchange.h"
 #include "tag_files/tag_groups.h"
 
+#undef THIS_FILE
+#define THIS_FILE ".\\long_integer_dialog.cpp"
+
 /* ---------- message map */
 
+#define new match_debug_new(14)
 IMPLEMENT_DYNCREATE(long_integer_dialog, field_dialog_named_with_units)
+#undef new
+
+long_integer_dialog::long_integer_dialog()
+{
+}
 
 BEGIN_MESSAGE_MAP(long_integer_dialog, field_dialog_named_with_units)
 	ON_EN_CHANGE(IDC_LONG_INTEGER, SetModifiedFlag)
 END_MESSAGE_MAP()
 
 /* ---------- code */
-
-long_integer_dialog::long_integer_dialog()
-{
-}
 
 void long_integer_dialog::DoDataExchange(CDataExchange* data_exchange)
 {

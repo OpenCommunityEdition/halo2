@@ -37,11 +37,11 @@ public:
 			position->y += child_bounds.Height();
 			break;
 		default:
-			match_vassert("..\\..\\source\\guerilla\\child_dialog_layout_manager.h", 37, false, "invalid layout direction");
+			match_vassert("e:\\h2v\\main\\source\\h2guerilla\\child_dialog_layout_manager.h", 37, false, "invalid layout direction");
 			break;
 		}
-		group.bounds.UnionRect(&child_bounds, &group.bounds);
-		m_bounds.UnionRect(&m_bounds, &child_bounds);
+		group.bounds.UnionRect(child_bounds, group.bounds);
+		m_bounds.UnionRect(m_bounds, child_bounds);
 		*size = m_bounds.Size();
 	}
 
@@ -83,11 +83,11 @@ protected:
 		next_group.direction = _layout_direction_horizontal;
 		switch (last_group.direction)
 		{
-		case _layout_direction_horizontal:
-			next_group.bounds = CRect(CPoint(last_group.bounds.right, last_group.bounds.top), CSize(0, 0));
-			break;
 		case _layout_direction_vertical:
 			next_group.bounds = CRect(CPoint(last_group.bounds.left, last_group.bounds.bottom), CSize(0, 0));
+			break;
+		case _layout_direction_horizontal:
+			next_group.bounds = CRect(CPoint(last_group.bounds.right, last_group.bounds.top), CSize(0, 0));
 			break;
 		}
 		m_layout_stack.push(next_group);
@@ -101,11 +101,11 @@ protected:
 		next_group.direction = _layout_direction_vertical;
 		switch (last_group.direction)
 		{
-		case _layout_direction_horizontal:
-			next_group.bounds = CRect(CPoint(last_group.bounds.right, last_group.bounds.top), CSize(0, 0));
-			break;
 		case _layout_direction_vertical:
 			next_group.bounds = CRect(CPoint(last_group.bounds.left, last_group.bounds.bottom), CSize(0, 0));
+			break;
+		case _layout_direction_horizontal:
+			next_group.bounds = CRect(CPoint(last_group.bounds.right, last_group.bounds.top), CSize(0, 0));
 			break;
 		}
 		m_layout_stack.push(next_group);
@@ -116,23 +116,23 @@ protected:
 		s_layout_group last_group = m_layout_stack.top();
 
 		m_layout_stack.pop();
-		match_assert("..\\..\\source\\guerilla\\child_dialog_layout_manager.h", 96, !m_layout_stack.empty());
+		match_assert("e:\\h2v\\main\\source\\h2guerilla\\child_dialog_layout_manager.h", 96, !m_layout_stack.empty());
 
 		s_layout_group& group = m_layout_stack.top();
 
-		group.bounds.UnionRect(&group.bounds, &last_group.bounds);
+		group.bounds.UnionRect(group.bounds, last_group.bounds);
 		switch (group.direction)
 		{
-		case _layout_direction_horizontal:
-			position->x = group.bounds.right;
-			position->y = group.bounds.top;
-			break;
 		case _layout_direction_vertical:
 			position->x = group.bounds.left;
 			position->y = group.bounds.bottom;
 			break;
+		case _layout_direction_horizontal:
+			position->x = group.bounds.right;
+			position->y = group.bounds.top;
+			break;
 		default:
-			match_vassert("..\\..\\source\\guerilla\\child_dialog_layout_manager.h", 114, false, "invalid layout direction");
+			match_vassert("e:\\h2v\\main\\source\\h2guerilla\\child_dialog_layout_manager.h", 114, false, "invalid layout direction");
 			break;
 		}
 	}

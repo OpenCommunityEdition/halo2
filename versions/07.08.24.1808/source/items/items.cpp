@@ -84,8 +84,8 @@ void item_initialize_for_new_structure_bsp(long item_index)
 		item->item.flags.test(_item_on_structure_bit) &&
 		item->item.bsp_index != global_structure_bsp_index_get())
 	{
-		collision_result collision;
 		real_vector3d down;
+		collision_result collision;
 
 		scale_vector3d(global_down3d, 0.1f, &down);
 
@@ -139,6 +139,7 @@ void item_maintain_z_up(long item_index)
 {
 	item_datum *item = item_get(item_index);
 	item_definition const *item_definition = item_definition_get(item->definition_index);
+	match_assert(THIS_FILE, 230, item_definition);
 
 	if (item->object.parent_object_index == NONE &&
 		!item->object.flags.test(_object_in_limbo_bit) &&
@@ -179,7 +180,7 @@ bool item_update(long item_index)
 
 		if (item->object.physics_flags.test(_object_at_rest_bit))
 		{
-			if (item_definition->item.flags.test(_item_antigravity_bit))
+			if (match_pointer(THIS_FILE, 268, item_definition)->item.flags.test(_item_antigravity_bit))
 			{
 			}
 			else if (item->item.flags.test(_item_on_structure_bit) &&
@@ -249,10 +250,10 @@ bool item_update(long item_index)
 
 				object_get_damage_owner(item_index, &damage_owner);
 
-				if (item_definition->item.detonation_damage_effect.index != NONE)
+				if (match_pointer(THIS_FILE, 351, item_definition)->item.detonation_damage_effect.index != NONE)
 				{
-					s_damage_data damage_data;
 					real_point3d origin;
+					s_damage_data damage_data;
 
 					object_get_origin(item_index, &origin);
 					damage_data_new(&damage_data, item_definition->item.detonation_damage_effect.index);
@@ -282,19 +283,19 @@ bool item_update(long item_index)
 		}
 
 		if (item->object.owner_object_index != NONE &&
-			item_definition->item.predicted_bitmaps.count > 0)
+			match_pointer(THIS_FILE, 375, item_definition)->item.predicted_bitmaps.count > 0)
 		{
 			need_to_predict_bitmaps = true;
 		}
 	}
-	else if (item->object.parent_object_index != NONE && item_definition->item.predicted_bitmaps.count > 0)
+	else if (item->object.parent_object_index != NONE && match_pointer(THIS_FILE, 382, item_definition)->item.predicted_bitmaps.count > 0)
 	{
 		need_to_predict_bitmaps = true;
 	}
 
 	if (need_to_predict_bitmaps)
 	{
-		predicted_resources_predict_item_bitmaps(&item_definition->item.predicted_bitmaps);
+		predicted_resources_predict_item_bitmaps(&match_pointer(THIS_FILE, 390, item_definition)->item.predicted_bitmaps);
 	}
 
 	item_translate(item_index);
@@ -308,7 +309,7 @@ static void item_translate(long item_index)
 	item_definition const *item_definition = item_definition_get(item->definition_index);
 
 	profile_enter(item_move_section);
-	collision_log_begin_user(THIS_FILE, 396, _collision_user_items);
+	collision_log_begin_user(THIS_FILE, 406, _collision_user_items);
 
 	if (item->object.flags.test(_object_connected_to_map_bit))
 	{
@@ -323,16 +324,18 @@ static void item_translate(long item_index)
 
 		if (!item->object.physics_flags.test(_object_at_rest_bit))
 		{
+			real_vector3d new_velocity;
+			real_vector3d new_angular_velocity;
 			real dt = game_tick_length();
 			bool item_moved = false;
 			bool came_to_rest = false;
-			real_vector3d unswept_velocity = item->object.translational_velocity;
+			bool has_local_space_velocity;
 			real_vector3d local_space_velocity;
-			real_vector3d new_velocity;
-			real_vector3d new_angular_velocity;
-			real_point3d new_position;
+			real_vector3d unswept_velocity = item->object.translational_velocity;
 			collision_result collision;
-			bool has_local_space_velocity = object_move_in_early_mover_local_space(item_index, &local_space_velocity, &unswept_velocity, true);
+			real_point3d new_position;
+
+			has_local_space_velocity = object_move_in_early_mover_local_space(item_index, &local_space_velocity, &unswept_velocity, true);
 
 			new_velocity = item->object.translational_velocity;
 			new_angular_velocity = item->object.angular_velocity;
@@ -454,11 +457,12 @@ static void item_translate(long item_index)
 						bounce_speed = MIN(bounce_speed, 15.0f);
 					}
 
-					if (TEST_BIT(collision.flags, _collision_surface_conveyor_bit) && collision.type == _collision_result_structure)
+					if (TEST_BIT(collision.flags, _collision_surface_conveyor_bit))
 					{
 						real_vector3d surface_velocity;
+						real const maximum_impact_speed = 3.0f;
 
-						if (calculate_conveyor_surface_velocity(
+						if (collision.type == _collision_result_structure && ABS(impact_speed) < maximum_impact_speed && calculate_conveyor_surface_velocity(
 							TAG_BLOCK_GET_ELEMENT(&global_collision_bsp_get()->surfaces, collision.surface_index, collision_surface)->material_index,
 							&surface_velocity))
 						{
@@ -469,18 +473,18 @@ static void item_translate(long item_index)
 								real const maximum_side_speed = 3.25f;
 								real const surface_acceleration = 12.0f;
 								real acceleration = game_tick_length() * surface_acceleration;
+								real_vector3d away_vector;
 								real side_speed;
 								real speed_along_conveyor;
-								real_vector3d side_direction;
 
-								cross_product3d(&collision.plane.n, &surface_velocity, &side_direction);
-								side_speed = dot_product3d(&side_direction, &unswept_velocity);
+								cross_product3d(&collision.plane.n, &surface_velocity, &away_vector);
+								side_speed = dot_product3d(&away_vector, &unswept_velocity);
 
 								if (ABS(side_speed) < maximum_side_speed)
 								{
 									point_from_line3d(
 										(real_point3d const *)&new_velocity,
-										&side_direction,
+										&away_vector,
 										side_speed < 0.0f ? -acceleration : acceleration,
 										(real_point3d *)&new_velocity);
 								}
@@ -592,7 +596,7 @@ static void item_translate(long item_index)
 		}
 	}
 
-	collision_log_end_user(THIS_FILE, 689);
+	collision_log_end_user(THIS_FILE, 701);
 	profile_exit(item_move_section);
 }
 
@@ -609,6 +613,7 @@ static void item_update_collsion_effects(long item_index, real_point3d const *ne
 {
 	item_datum const *item = item_get(item_index);
 	item_definition const *item_definition = item_definition_get(item->definition_index);
+	match_assert(THIS_FILE, 727, item_definition);
 
 	match_assert(THIS_FILE, 729, new_velocity!=NULL);
 	match_assert(THIS_FILE, 730, collision!=NULL);
@@ -659,8 +664,8 @@ static void item_update_collsion_effects(long item_index, real_point3d const *ne
 
 bool dangerous_items_near_player(long *dangerous_object_index)
 {
-	bool dangerous = false;
 	c_object_iterator<item_datum> iterator;
+	bool dangerous = false;
 
 	iterator.begin(_object_mask_item, FLAG(_object_header_active_bit));
 
@@ -710,7 +715,6 @@ void item_in_unit_inventory(long item_index, long owner_unit_index)
 		scenario_location_clear(&item->object.location);
 
 		item_adjust_scale(item_index);
-		simulation_action_object_delete(item_index);
 
 		if (FLAG(object_get_type(item_index)) & _object_mask_weapon)
 		{
@@ -720,8 +724,6 @@ void item_in_unit_inventory(long item_index, long owner_unit_index)
 			{
 				game_engine_multiplayer_weapon_picked_up(item_index, owner_unit_index);
 			}
-
-			weapon_precache_animations(item_index, owner_unit_index);
 		}
 	}
 	else
@@ -762,7 +764,6 @@ void item_in_unit_inventory(long item_index, long owner_unit_index)
 		item->item.inventory_unit_index = NONE;
 
 		item_adjust_scale(item_index);
-		simulation_action_object_create(item_index);
 
 		if (FLAG(object_get_type(item_index)) & _object_mask_weapon)
 		{
@@ -865,14 +866,24 @@ bool item_in_hand(long item_index)
 	return in_hand;
 }
 
+/* nothing in the tools calls it: the name is made up */
+void item_clear_resting_flags(long item_index)
+{
+	item_datum *item = item_get(item_index);
+
+	item->item.flags.set(_item_on_structure_bit, false);
+	item->item.flags.set(_item_on_object_bit, false);
+}
+
 void item_accelerate(long item_index, real_vector3d const *acceleration, bool detonates_explosives)
 {
 	item_datum *item = item_get(item_index);
-	item_definition const *item_definition = item_definition_get(item->definition_index);
 
 	if (!item->item.flags.test(_item_does_not_accelerate_bit))
 	{
-		collision_log_begin_user(THIS_FILE, 1038, _collision_user_items);
+		item_definition const *item_definition = item_definition_get(item->definition_index);
+
+		collision_log_begin_user(THIS_FILE, 1068, _collision_user_items);
 
 		if (item->object.parent_object_index == NONE && !item->item.flags.test(_item_in_unit_inventory_bit))
 		{
@@ -880,7 +891,7 @@ void item_accelerate(long item_index, real_vector3d const *acceleration, bool de
 
 			if (detonates_explosives
 				&& !game_is_multiplayer()
-				&& item_definition->item.flags.test(_item_destroyed_by_explosions_bit))
+				&& match_pointer(THIS_FILE, 1078, item_definition)->item.flags.test(_item_destroyed_by_explosions_bit))
 			{
 				item_detonate(item_index);
 			}
@@ -893,35 +904,10 @@ void item_accelerate(long item_index, real_vector3d const *acceleration, bool de
 				}
 				else
 				{
-					object_marker marker;
+					real_point3d new_point;
 
-					if (object_get_markers_by_string_id(item_index, _string_id_ground_point, &marker, 1))
+					if (item_get_ground_point(item_index, &new_point))
 					{
-						real_plane3d collision_plane;
-						real_point3d new_point;
-						real distance;
-
-						if (item->item.rested_instanced_geometry_instance_index == NONE)
-						{
-							collision_bsp const *bsp = global_collision_bsp_get();
-							collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, item->item.rested_surface_index, collision_surface);
-
-							bsp3d_get_plane_from_designator(&bsp->bsp3d, surface->plane_designator, &collision_plane);
-						}
-						else
-						{
-							structure_bsp const *structure = global_structure_bsp_get();
-							structure_instanced_geometry_instance const *instance = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_instances, item->item.rested_instanced_geometry_instance_index, structure_instanced_geometry_instance);
-							structure_instanced_geometry_definition const *geometry = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition);
-							collision_bsp const *bsp = &geometry->bsp;
-							collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, item->item.rested_surface_index, collision_surface);
-
-							bsp3d_get_plane_from_designator(&bsp->bsp3d, surface->plane_designator, &collision_plane);
-							matrix4x3_transform_plane(&instance->world_transform, &collision_plane, &collision_plane);
-						}
-
-						distance = plane3d_distance_to_point(&collision_plane, &marker.matrix.position);
-						point_from_line3d(&marker.matrix.position, &collision_plane.n, (-distance + 0.05f), &new_point);
 						object_set_position(item_index, &new_point, NULL, NULL, NULL);
 					}
 
@@ -949,7 +935,7 @@ void item_accelerate(long item_index, real_vector3d const *acceleration, bool de
 					up = *global_up3d;
 				}
 
-				scale_vector3d(&up, _real_random_range(get_random_seed_address(), "item-spin", THIS_FILE, 1136, -0.5f * _pi, 0.5f * _pi), &angular_acceleration);
+				scale_vector3d(&up, _real_random_range(get_random_seed_address(), "item-spin", THIS_FILE, 1134, -0.5f * _pi, 0.5f * _pi), &angular_acceleration);
 			}
 			else
 			{
@@ -957,17 +943,17 @@ void item_accelerate(long item_index, real_vector3d const *acceleration, bool de
 
 				if (magnitude < _real_epsilon)
 				{
-					magnitude = _real_random(get_random_seed_address(), "item-rotation-magnitude", THIS_FILE, 1145);
+					magnitude = _real_random(get_random_seed_address(), "item-rotation-magnitude", THIS_FILE, 1143);
 				}
 
 				cross_product3d(global_up3d, acceleration, &angular_acceleration);
 
 				if (!(normalize3d(&angular_acceleration) > 0.0f))
 				{
-					_random_direction3d(get_random_seed_address(), "item-rotation-axis", THIS_FILE, 1151, &angular_acceleration);
+					_random_direction3d(get_random_seed_address(), "item-rotation-axis", THIS_FILE, 1149, &angular_acceleration);
 				}
 
-				scale_vector3d(&angular_acceleration, _real_random(get_random_seed_address(), "item-rotation-magnitude", THIS_FILE, 1154) * (0.5f * _pi) * magnitude, &angular_acceleration);
+				scale_vector3d(&angular_acceleration, _real_random(get_random_seed_address(), "item-rotation-magnitude", THIS_FILE, 1152) * (0.5f * _pi) * magnitude, &angular_acceleration);
 			}
 
 			{
@@ -982,18 +968,19 @@ void item_accelerate(long item_index, real_vector3d const *acceleration, bool de
 			item_adjust_for_angular_velocity_change(item_index);
 		}
 
-		collision_log_end_user(THIS_FILE, 1171);
+		collision_log_end_user(THIS_FILE, 1169);
 	}
 }
 
 void item_detonate(long item_index)
 {
 	item_datum *item = item_get(item_index);
-	struct item_definition const *item_definition = item_definition_get(item->definition_index);
-	s_damage_owner damage_owner;
 
 	if (item->item.detonation_ticks == 0)
 	{
+		s_damage_owner damage_owner;
+		struct item_definition const *item_definition = item_definition_get(item->definition_index);
+		match_assert(THIS_FILE, 1184, item_definition);
 		real detonation_time = _real_random_range(get_random_seed_address(), "item-detonation-time", THIS_FILE, 1186,
 			item_definition->item.detonation_delay_timer_lower_bound, item_definition->item.detonation_delay_timer_upper_bound);
 
@@ -1006,15 +993,15 @@ void item_detonate(long item_index)
 static void item_adjust_for_angular_velocity_change(long item_index)
 {
 	item_datum *item = item_get(item_index);
-	real_vector3d rotation_axis = item->object.angular_velocity;
-	real angular_speed = normalize3d(&rotation_axis);
+	real_vector3d angular_velocity_axis = item->object.angular_velocity;
+	real angular_speed = normalize3d(&angular_velocity_axis);
 
 	if (angular_speed > 0.001f && !item->object.physics_flags.test(_object_at_rest_bit))
 	{
 		real theta = game_tick_length() * angular_speed;
 
 		item->item.flags.set(_item_has_nonzero_angular_velocity_bit, true);
-		item->item.rotation_axis = rotation_axis;
+		item->item.rotation_axis = angular_velocity_axis;
 		item->item.rotation_sine = sine(theta);
 		item->item.rotation_cosine = cosine(theta);
 	}
@@ -1028,8 +1015,8 @@ static void item_adjust_for_angular_velocity_change(long item_index)
 
 static void item_align_to_normal_and_point(long item_index, real_vector3d const *normal, real_point3d const *position, real_point3d *new_position)
 {
-	item_datum *item = item_get(item_index);
 	object_marker marker;
+	item_datum *item = item_get(item_index);
 
 	match_assert(THIS_FILE, 1236, normal);
 
@@ -1037,9 +1024,9 @@ static void item_align_to_normal_and_point(long item_index, real_vector3d const 
 		&& !item->item.flags.test(_item_in_unit_inventory_bit)
 		&& object_get_markers_by_string_id(item_index, _string_id_ground_point, &marker, 1))
 	{
-		real_matrix4x3 ground_point_matrix;
-		real_vector3d forward;
 		real scale_squared;
+		real_vector3d forward;
+		real_matrix4x3 ground_point_matrix;
 
 		if (!position)
 		{
@@ -1051,7 +1038,7 @@ static void item_align_to_normal_and_point(long item_index, real_vector3d const 
 			new_position = &marker.matrix.position;
 		}
 
-		scale_squared = (dot_product3d(normal, &marker.matrix.up) + 1.0f) * 2.0f;
+		scale_squared = 2.0f * (1.0f + dot_product3d(normal, &marker.matrix.up));
 
 		if (scale_squared > k_real_epsilon)
 		{
@@ -1102,6 +1089,53 @@ void item_mark_relevance(long item_index)
 	item->item.last_relevant_time = game_time_get();
 }
 
+bool item_get_ground_point(long item_index, real_point3d *ground_point)
+{
+	bool use_origin = true;
+	item_datum const *item = item_get(item_index);
+
+	if (item->item.flags.test(_item_on_structure_bit))
+	{
+		object_marker marker;
+
+		if (object_get_markers_by_string_id(item_index, _string_id_ground_point, &marker, 1))
+		{
+			real_plane3d collision_plane;
+			real distance;
+
+			if (item->item.rested_instanced_geometry_instance_index == NONE)
+			{
+				collision_bsp const *bsp = global_collision_bsp_get();
+				collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, item->item.rested_surface_index, collision_surface);
+
+				bsp3d_get_plane_from_designator(&bsp->bsp3d, surface->plane_designator, &collision_plane);
+			}
+			else
+			{
+				structure_bsp const *structure = global_structure_bsp_get();
+				structure_instanced_geometry_instance const *instance = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_instances, item->item.rested_instanced_geometry_instance_index, structure_instanced_geometry_instance);
+				structure_instanced_geometry_definition const *geometry = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition);
+				collision_bsp const *bsp = &geometry->bsp;
+				collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, item->item.rested_surface_index, collision_surface);
+
+				bsp3d_get_plane_from_designator(&bsp->bsp3d, surface->plane_designator, &collision_plane);
+				matrix4x3_transform_plane(&instance->world_transform, &collision_plane, &collision_plane);
+			}
+
+			distance = plane3d_distance_to_point(&collision_plane, &marker.matrix.position);
+			point_from_line3d(&marker.matrix.position, &collision_plane.n, (-distance + 0.05f), ground_point);
+			use_origin = false;
+		}
+	}
+
+	if (use_origin)
+	{
+		object_get_origin(item_index, ground_point);
+	}
+
+	return !use_origin;
+}
+
 static void item_adjust_scale(long item_index)
 {
 	item_datum const *item = item_get(item_index);
@@ -1114,6 +1148,7 @@ static void item_adjust_scale(long item_index)
 	else
 	{
 		struct item_definition const *item_definition = item_definition_get(item->definition_index);
+		match_assert(THIS_FILE, 1378, item_definition);
 		real item_scale = game_is_multiplayer() ? item_definition->item.multiplayer_scale : item_definition->item.campaign_scale;
 
 		if (item_scale > 0.0f)

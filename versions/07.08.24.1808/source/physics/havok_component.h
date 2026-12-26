@@ -19,7 +19,7 @@
 
 /* ---------- constants */
 
-#define HAVOK_COMPONENT_H "..\\..\\source\\physics\\havok_component.h"
+#define HAVOK_COMPONENT_H "e:\\h2v\\main\\source\\physics\\havok_component.h"
 
 enum
 {

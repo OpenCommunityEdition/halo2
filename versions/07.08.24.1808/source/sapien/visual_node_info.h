@@ -5,7 +5,7 @@
 /* ---------- types */
 
 /* What a node of the hierarchy draws in the game view while it is active. */
-class __declspec(novtable) visual_node_info
+class visual_node_info
 {
 public:
 	virtual void reset() = 0;

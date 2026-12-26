@@ -5,6 +5,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
+#include <wchar.h>
 
 #include "cseries/cseries.h"
 #include "cseries/allocation.h"
@@ -57,9 +58,13 @@ static e_language get_e_language_from_xbox_language(unsigned long xbox_language)
 
 extern char const g_zero_buffer[256] = { 0 };
 
+static char const *k_language_environment_variable = "BLAM_LANGUAGE";
+
 char temporary[256];
 #ifdef DEBUG
 bool g_catch_exceptions = false;
+/* c_flags_no_init raises an exception for invalid flags in place of an assertion. Nothing in the tools sets it: the name is a guess. */
+bool g_invalid_flags_raise_exception = false;
 #else
 bool g_catch_exceptions = true;
 #endif
@@ -145,8 +150,16 @@ static byte *g_stack_warning;
 static byte *g_stack_warning_reset;
 #endif
 
+static bool g_current_language_valid;
+/* Nothing in the tools sets this one: the name is a guess. */
+static bool g_raise_exception_on_assert;
 static e_language g_current_language = _language_invalid;
 static e_region g_current_region = _region_invalid;
+
+/* ---------- private prototypes */
+
+template<typename t_character> static int csstricmp_template(t_character const *s1, t_character const *s2);
+template<typename t_character> static unsigned int csstrnlen_template(t_character const *s, unsigned int size);
 
 /* ---------- code */
 
@@ -198,6 +211,13 @@ void display_assert(char const *information, char const *file, long line, bool f
 		error(_error_log, "%s(%d): %s: %s", file, line, fatal ? "ASSERT" : "WARNING", information ? information : "");
 	}
 
+	if (g_raise_exception_on_assert)
+	{
+		__asm popad
+
+		RaiseException(0xC0000001, 0, 0, NULL); // STATUS_UNSUCCESSFUL
+	}
+
 	if (fatal)
 	{
 		call_fatal_error_callbacks();
@@ -219,6 +239,11 @@ void display_assert(char const *information, char const *file, long line, bool f
 	}
 }
 #endif
+
+/* The tools have no crash screen. */
+void main_halt_and_catch_fire(void)
+{
+}
 
 #ifdef DEBUG
 #undef memcpy
@@ -267,12 +292,12 @@ void memmove_guarded(void *destination, void const *source, unsigned int size, v
 #ifdef DEBUG
 #undef memcmp
 
-void *csmemset(void *buffer, int c, unsigned int size)
+void *csmemset(void *destination, int c, unsigned int size)
 {
-	match_assert(THIS_FILE, 357, size==0 || buffer);
+	match_assert(THIS_FILE, 392, size==0 || destination);
 	match_assert(THIS_FILE, 393, size>=0 && size<=MAXIMUM_MEMSET_SIZE);
 
-	return memset(buffer, c, size);
+	return memset(destination, c, size);
 }
 
 int csmemcmp(void const *p1, void const *p2, unsigned int size)
@@ -286,9 +311,25 @@ int csmemcmp(void const *p1, void const *p2, unsigned int size)
 
 int csstricmp(char const *s1, char const *s2)
 {
+	return csstricmp_template(s1, s2);
+}
+
+int csstricmp(__wchar_t const *s1, __wchar_t const *s2)
+{
+	return csstricmp_template((wchar_t const *)s1, (wchar_t const *)s2);
+}
+
+int csstricmp(wchar_t const *s1, wchar_t const *s2)
+{
+	return csstricmp_template(s1, s2);
+}
+
+template<typename t_character>
+static int csstricmp_template(t_character const *s1, t_character const *s2)
+{
 	int i;
 
-	match_assert(THIS_FILE, 384, s1 && s2);
+	match_assert(THIS_FILE, 419, s1 && s2);
 
 	for (i = 0; ; i++)
 	{
@@ -328,24 +369,26 @@ int csstrnicmp(char const *s1, char const *s2, unsigned int count)
 			i = 0;
 			break;
 		}
+		else
+		{
+			int a = towlower(s1[i]);
+			int b = towlower(s2[i]);
 
-		int a = towlower(s1[i]);
-		int b = towlower(s2[i]);
-
-		if (a == 0)
-		{
-			i = b != 0 ? -1 : 0;
-			break;
-		}
-		else if (b == 0)
-		{
-			i = a != 0 ? 1 : 0;
-			break;
-		}
-		else if (a != b)
-		{
-			i = a > b ? 1 : -1;
-			break;
+			if (a == 0)
+			{
+				i = b != 0 ? -1 : 0;
+				break;
+			}
+			else if (b == 0)
+			{
+				i = a != 0 ? 1 : 0;
+				break;
+			}
+			else if (a != b)
+			{
+				i = a > b ? 1 : -1;
+				break;
+			}
 		}
 	}
 
@@ -381,33 +424,73 @@ char *csstristr(char const *haystack, char const *needle)
 
 char *csstrnzcpy(char *s1, char const *s2, unsigned int size)
 {
+	match_assert(THIS_FILE, 519, s1 && s2);
+	match_assert(THIS_FILE, 520, size>0 && size<MAXIMUM_STRING_SIZE);
+
+	errno_t result = strncpy_s(s1, size, s2, _TRUNCATE);
+
+	return s1;
+}
+
+char *csstrnzcpy(char *s1, unsigned int size, char const *s2, unsigned int count)
+{
+	match_assert(THIS_FILE, 536, s1 && s2);
+	match_assert(THIS_FILE, 537, size>0 && size<MAXIMUM_STRING_SIZE);
+	match_assert(THIS_FILE, 538, count>0 && count<MAXIMUM_STRING_SIZE);
+
+	errno_t result = strncpy_s(s1, size, s2, count);
+
+	return s1;
+}
+
+wchar_t *csstrnzcpy(wchar_t *s1, wchar_t const *s2, unsigned int size)
+{
 	match_assert(THIS_FILE, 549, s1 && s2);
 	match_assert(THIS_FILE, 550, size>0 && size<MAXIMUM_STRING_SIZE);
 
-	char *result = strncpy_debug(s1, s2, size);
-	s1[size - 1] = '\0';
+	errno_t result = wcsncpy_s(s1, size, s2, _TRUNCATE);
 
-	return result;
+	return s1;
+}
+
+wchar_t *csstrnzcpy(wchar_t *s1, unsigned int size, wchar_t const *s2, unsigned int count)
+{
+	match_assert(THIS_FILE, 566, s1 && s2);
+	match_assert(THIS_FILE, 567, size>0 && size<MAXIMUM_STRING_SIZE);
+	match_assert(THIS_FILE, 568, count>0 && count<MAXIMUM_STRING_SIZE);
+
+	errno_t result = wcsncpy_s(s1, size, s2, count);
+
+	return s1;
 }
 
 char *csstrnzcat(char *s1, char const *s2, unsigned int size)
 {
-	match_assert(THIS_FILE, 498, s1 && s2);
-	match_assert(THIS_FILE, 499, size>0 && size<MAXIMUM_STRING_SIZE);
+	match_assert(THIS_FILE, 583, s1 && s2);
+	match_assert(THIS_FILE, 584, size>0 && size<MAXIMUM_STRING_SIZE);
 
-	unsigned int length = csstrnlen(s1, size);
-	char *result = strncpy_debug(s1 + length, s2, size - length);
-	s1[size - 1] = '\0';
+	strncat_s(s1, size, s2, _TRUNCATE);
 
-	return result;
+	return s1;
 }
 
-unsigned int csstrnlen(char const *s, unsigned int size)
+wchar_t *csstrnzcat(wchar_t *s1, wchar_t const *s2, unsigned int size)
+{
+	match_assert(THIS_FILE, 599, s1 && s2);
+	match_assert(THIS_FILE, 600, size>0 && size<MAXIMUM_STRING_SIZE);
+
+	wcsncat_s(s1, size, s2, _TRUNCATE);
+
+	return s1;
+}
+
+template<typename t_character>
+static unsigned int csstrnlen_template(t_character const *s, unsigned int size)
 {
 	unsigned int length = 0;
 
-	match_assert(THIS_FILE, 514, s);
-	match_assert(THIS_FILE, 515, size>=0 && size<MAXIMUM_STRING_SIZE);
+	match_assert(THIS_FILE, 614, s);
+	match_assert(THIS_FILE, 615, size>=0 && size<MAXIMUM_STRING_SIZE);
 
 	while (length < size && *s++ != '\0')
 	{
@@ -417,11 +500,21 @@ unsigned int csstrnlen(char const *s, unsigned int size)
 	return length;
 }
 
+unsigned int csstrnlen(char const *s, unsigned int size)
+{
+	return csstrnlen_template(s, size);
+}
+
+unsigned int csstrnlen(wchar_t const *s, unsigned int size)
+{
+	return csstrnlen_template(s, size);
+}
+
 char *csstrnupr(char *s, unsigned int size)
 {
 	char *ptr = s;
 
-	match_assert(THIS_FILE, 528, s);
+	match_assert(THIS_FILE, 630, s);
 	match_assert(THIS_FILE, 631, size>=0 && size<MAXIMUM_STRING_SIZE);
 
 	while (*ptr != '\0' && size-- > 0)
@@ -433,11 +526,27 @@ char *csstrnupr(char *s, unsigned int size)
 	return s;
 }
 
+wchar_t *csstrnupr(wchar_t *s, unsigned int size)
+{
+	wchar_t *ptr = s;
+
+	match_assert(THIS_FILE, 644, s);
+	match_assert(THIS_FILE, 645, size>=0 && size<MAXIMUM_STRING_SIZE);
+
+	while (*ptr != '\0' && size-- > 0)
+	{
+		*ptr = towupper(*ptr);
+		ptr++;
+	}
+
+	return s;
+}
+
 char *csstrnlwr(char *s, unsigned int size)
 {
 	char *ptr = s;
 
-	match_assert(THIS_FILE, 542, s);
+	match_assert(THIS_FILE, 658, s);
 	match_assert(THIS_FILE, 659, size>=0 && size<MAXIMUM_STRING_SIZE);
 
 	while (*ptr != '\0' && size-- > 0)
@@ -467,6 +576,7 @@ char *csstrtok(char *s, char const *delimiters, bool skip_multiple_delimiters, c
 	if (skip_multiple_delimiters && next_string)
 	{
 		next_string += strspn(next_string, delimiters);
+		match_assert(THIS_FILE, 699, next_string);
 		if (*next_string == '\0')
 		{
 			next_string = NULL;
@@ -489,6 +599,72 @@ char *csstrtok(char *s, char const *delimiters, bool skip_multiple_delimiters, c
 	return result;
 }
 
+__wchar_t *csstrtok(__wchar_t *s, __wchar_t const *delimiters, bool skip_multiple_delimiters, csstrtok_native_wide_data *data)
+{
+	match_assert(THIS_FILE, 735, data);
+	match_assert(THIS_FILE, 736, delimiters);
+
+	wchar_t *next_string = (wchar_t *)(s == NULL ? data->next_string : s);
+
+	if (skip_multiple_delimiters && next_string)
+	{
+		next_string += wcsspn(next_string, (wchar_t const *)delimiters);
+		match_assert(THIS_FILE, 744, next_string);
+		if (*next_string == '\0')
+		{
+			next_string = NULL;
+		}
+	}
+
+	wchar_t *result = next_string;
+
+	if (next_string)
+	{
+		next_string = wcspbrk(next_string, (wchar_t const *)delimiters);
+		if (next_string)
+		{
+			*next_string++ = '\0';
+		}
+	}
+
+	data->next_string = (__wchar_t *)next_string;
+
+	return (__wchar_t *)result;
+}
+
+wchar_t *csstrtok(wchar_t *s, wchar_t const *delimiters, bool skip_multiple_delimiters, csstrtok_wide_data *data)
+{
+	match_assert(THIS_FILE, 780, data);
+	match_assert(THIS_FILE, 781, delimiters);
+
+	wchar_t *next_string = s == NULL ? data->next_string : s;
+
+	if (skip_multiple_delimiters && next_string)
+	{
+		next_string += wcsspn(next_string, delimiters);
+		match_assert(THIS_FILE, 789, next_string);
+		if (*next_string == '\0')
+		{
+			next_string = NULL;
+		}
+	}
+
+	wchar_t *result = next_string;
+
+	if (next_string)
+	{
+		next_string = wcspbrk(next_string, delimiters);
+		if (next_string)
+		{
+			*next_string++ = '\0';
+		}
+	}
+
+	data->next_string = next_string;
+
+	return result;
+}
+
 char *csnzprintf(char *buffer, unsigned int size, char const *format, ...)
 {
 	va_list arglist;
@@ -500,15 +676,76 @@ char *csnzprintf(char *buffer, unsigned int size, char const *format, ...)
 	return buffer;
 }
 
+wchar_t *csnzprintf(wchar_t *buffer, unsigned int size, wchar_t const *format, ...)
+{
+	va_list arglist;
+
+	va_start(arglist, format);
+	cvsnzprintf(buffer, size, format, arglist);
+	va_end(arglist);
+
+	return buffer;
+}
+
+char *csnzprintf(char *buffer, unsigned int buffer_size, unsigned int size, char const *format, ...)
+{
+	va_list arglist;
+
+	va_start(arglist, format);
+	cvsnzprintf(buffer, buffer_size, size, format, arglist);
+	va_end(arglist);
+
+	return buffer;
+}
+
+wchar_t *csnzprintf(wchar_t *buffer, unsigned int buffer_size, unsigned int size, wchar_t const *format, ...)
+{
+	va_list arglist;
+
+	va_start(arglist, format);
+	cvsnzprintf(buffer, buffer_size, size, format, arglist);
+	va_end(arglist);
+
+	return buffer;
+}
+
 char *csnzappendf(char *buffer, unsigned int size, char const *format, ...)
 {
-	long current_length = strlen(buffer);
 	va_list arglist;
+	long current_length = strlen(buffer);
 
 	match_assert(THIS_FILE, 887, current_length>=0 && current_length<size);
 
 	va_start(arglist, format);
 	cvsnzprintf(buffer + current_length, size - current_length, format, arglist);
+	va_end(arglist);
+
+	return buffer;
+}
+
+wchar_t *csnzappendf(wchar_t *buffer, unsigned int size, wchar_t const *format, ...)
+{
+	va_list arglist;
+	long current_length = wcslen(buffer);
+
+	match_assert(THIS_FILE, 905, current_length>=0 && current_length<size);
+
+	va_start(arglist, format);
+	cvsnzprintf(buffer + current_length, size - current_length, format, arglist);
+	va_end(arglist);
+
+	return buffer;
+}
+
+char *csnzappendf(char *buffer, unsigned int buffer_size, unsigned int size, char const *format, ...)
+{
+	va_list arglist;
+	long current_length = strlen(buffer);
+
+	match_assert(THIS_FILE, 926, current_length>=0 && current_length<size);
+
+	va_start(arglist, format);
+	cvsnzprintf(buffer + current_length, buffer_size - current_length, size == _TRUNCATE ? _TRUNCATE : size - current_length, format, arglist);
 	va_end(arglist);
 
 	return buffer;
@@ -520,8 +757,40 @@ int __cdecl cvsnzprintf(char *buffer, unsigned int size, char const *format, cha
 	match_assert(THIS_FILE, 944, format);
 	match_assert(THIS_FILE, 945, size > 0);
 
-	int chars_written = _vsnprintf(buffer, size - 1, format, arglist);
-	buffer[size - 1] = '\0';
+	int chars_written = _vsnprintf_s(buffer, size, _TRUNCATE, format, arglist);
+
+	return chars_written;
+}
+
+int __cdecl cvsnzprintf(wchar_t *buffer, unsigned int size, wchar_t const *format, char *arglist)
+{
+	match_assert(THIS_FILE, 960, buffer);
+	match_assert(THIS_FILE, 961, format);
+	match_assert(THIS_FILE, 962, size > 0);
+
+	int chars_written = _vsnwprintf_s(buffer, size, _TRUNCATE, format, arglist);
+
+	return chars_written;
+}
+
+int __cdecl cvsnzprintf(char *buffer, unsigned int buffer_size, unsigned int size, char const *format, char *arglist)
+{
+	match_assert(THIS_FILE, 998, buffer);
+	match_assert(THIS_FILE, 999, format);
+	match_assert(THIS_FILE, 1000, size > 0);
+
+	int chars_written = _vsnprintf_s(buffer, buffer_size, size, format, arglist);
+
+	return chars_written;
+}
+
+int __cdecl cvsnzprintf(wchar_t *buffer, unsigned int buffer_size, unsigned int size, wchar_t const *format, char *arglist)
+{
+	match_assert(THIS_FILE, 1017, buffer);
+	match_assert(THIS_FILE, 1018, format);
+	match_assert(THIS_FILE, 1019, size > 0);
+
+	int chars_written = _vsnwprintf_s(buffer, buffer_size, size, format, arglist);
 
 	return chars_written;
 }
@@ -588,12 +857,14 @@ char *strncpy_debug(char *s1, char const *s2, unsigned int size)
 	match_assert(THIS_FILE, 1173, s1 && s2);
 	match_assert(THIS_FILE, 1174, size>=0 && size<MAXIMUM_STRING_SIZE);
 
-	return strncpy(s1, s2, size);
+	strncpy_s(s1, size, s2, size);
+
+	return s1;
 }
 
 unsigned int strlen_debug(char const *s)
 {
-	match_assert(THIS_FILE, 817, s);
+	match_assert(THIS_FILE, 1186, s);
 
 	unsigned int length = strlen(s);
 	match_assert(THIS_FILE, 1188, length>=0 && length<MAXIMUM_STRING_SIZE);
@@ -621,49 +892,52 @@ void memory_set_protection(void *address, long size, e_memory_protection protect
 	{
 		return;
 	}
-
-	match_assert(THIS_FILE, 1238, (((long) address) & k_physical_memory_page_mask) == 0);
-	match_assert(THIS_FILE, 1239, (size & k_physical_memory_page_mask) == 0);
+	else
+	{
+		match_assert(THIS_FILE, 1238, (((long) address) & k_physical_memory_page_mask) == 0);
+		match_assert(THIS_FILE, 1239, (size & k_physical_memory_page_mask) == 0);
 
 #ifdef _XBOX
-	if (physical)
-	{
-		dword physical_protection;
-
-		switch (protection)
+		if (physical)
 		{
-		case _memory_protection_noaccess:
-		case _memory_protection_readonly:
-			physical_protection = PAGE_READONLY;
-			break;
-		case _memory_protection_readwrite:
-			physical_protection = PAGE_READWRITE;
-			break;
-		}
+			dword physical_protection;
 
-		XPhysicalProtect(address, size, physical_protection);
-	}
-	else
+			switch (protection)
+			{
+			case _memory_protection_noaccess:
+			case _memory_protection_readonly:
+				physical_protection = PAGE_READONLY;
+				break;
+			case _memory_protection_readwrite:
+				physical_protection = PAGE_READWRITE;
+				break;
+			}
+
+			XPhysicalProtect(address, size, physical_protection);
+		}
+		else
 #endif
-	{
-		dword virtual_protection;
-		dword old_protection;
-
-		switch (protection)
 		{
-		case _memory_protection_noaccess:
-			virtual_protection = PAGE_READONLY;
-			break;
-		case _memory_protection_readonly:
-			virtual_protection = PAGE_READONLY;
-			break;
-		case _memory_protection_readwrite:
-			virtual_protection = PAGE_READWRITE;
-			break;
-		}
+			BOOL success;
+			dword virtual_protection;
+			dword ignored;
 
-		BOOL success = VirtualProtect(address, size, virtual_protection, &old_protection);
-		match_vassert(THIS_FILE, 1280, success, "VirtualProtect failed");
+			switch (protection)
+			{
+			case _memory_protection_noaccess:
+				virtual_protection = PAGE_READONLY;
+				break;
+			case _memory_protection_readonly:
+				virtual_protection = PAGE_READONLY;
+				break;
+			case _memory_protection_readwrite:
+				virtual_protection = PAGE_READWRITE;
+				break;
+			}
+
+			success = VirtualProtect(address, size, virtual_protection, &ignored);
+			match_vassert(THIS_FILE, 1280, success, "VirtualProtect failed");
+		}
 	}
 }
 
@@ -708,14 +982,58 @@ void c_no_allocation::DEALLOCATE(void *pointer, char const *file, long line)
 
 e_language get_current_language(void)
 {
-	if (g_current_language == _language_invalid)
+	if (g_current_language_valid)
 	{
-#ifdef _XBOX
-		g_current_language = get_e_language_from_xbox_language(XGetLanguage());
-#else
-		g_current_language = _language_english;
-#endif
+		return g_current_language;
 	}
+
+	word language_id = GetUserDefaultLangID();
+	word primary_language_id = PRIMARYLANGID(language_id);
+
+	switch (primary_language_id)
+	{
+	case LANG_JAPANESE:
+		g_current_language = _language_japanese;
+		break;
+	case LANG_GERMAN:
+		g_current_language = _language_german;
+		break;
+	case LANG_FRENCH:
+		g_current_language = _language_french;
+		break;
+	case LANG_SPANISH:
+		g_current_language = _language_spanish;
+		break;
+	case LANG_ITALIAN:
+		g_current_language = _language_italian;
+		break;
+	case LANG_KOREAN:
+		g_current_language = _language_korean;
+		break;
+	case LANG_CHINESE:
+		g_current_language = _language_traditional_chinese;
+		break;
+	default:
+		g_current_language = _language_english;
+		break;
+	}
+
+	char lang_var[3];
+	size_t lang_var_size;
+
+	if (getenv_s(&lang_var_size, lang_var, sizeof(lang_var), k_language_environment_variable) == 0 && lang_var_size > 0)
+	{
+		int language = atoi(lang_var);
+
+		if (language < 0 || language >= k_language_count)
+		{
+			language = _language_english;
+		}
+
+		g_current_language = (e_language)language;
+	}
+
+	g_current_language_valid = true;
 
 	return g_current_language;
 }
@@ -803,24 +1121,24 @@ char const *get_current_language_suffix(void)
 	return result;
 }
 
-char const *get_language_display_name(e_language language)
+wchar_t const *get_language_display_name(e_language language)
 {
-	char const *result = "";
+	wchar_t const *result = L"";
 	struct
 	{
 		e_language language;
-		char const *name;
+		wchar_t const *name;
 	} language_table[] =
 	{
-		{ _language_english, "english" },
-		{ _language_japanese, "japanese" },
-		{ _language_german, "german" },
-		{ _language_french, "french" },
-		{ _language_spanish, "spanish" },
-		{ _language_italian, "italian" },
-		{ _language_korean, "korean" },
-		{ _language_traditional_chinese, "chinese" },
-		{ _language_portuguese, "portuguese" }
+		{ _language_english, L"english" },
+		{ _language_japanese, L"japanese" },
+		{ _language_german, L"german" },
+		{ _language_french, L"french" },
+		{ _language_spanish, L"spanish" },
+		{ _language_italian, L"italian" },
+		{ _language_korean, L"korean" },
+		{ _language_traditional_chinese, L"chinese" },
+		{ _language_portuguese, L"portuguese" }
 	};
 
 	for (long i = 0; i < NUMBEROF(language_table); i++)
@@ -910,6 +1228,12 @@ e_region get_e_region_from_xbox_region(unsigned long xbox_region)
 
 	return region;
 }
+
+#ifndef _XBOX
+void stack_walk(short levels_to_ignore)
+{
+}
+#endif
 
 #if defined(DEBUG) && defined(_XBOX)
 

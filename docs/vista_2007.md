@@ -4,8 +4,8 @@
 `guerilla07`. They are not optimized, have assertions and came without maps. **This is a basic setup: most functions do not match yet.** The
 [README](../README.md#progress) has the numbers.
 
-- **Setting up**: `python bootstrap.py --orig "path/to/the/programs"`. It downloads the compiler, Visual C++ 2005 (14.00.50727.42) with its MFC, ATL
-  and Platform SDK. sapien07 needs WTL as sapien04 does.
+- **Setting up**: `python bootstrap.py --orig "path/to/the/programs"`. It downloads the compiler, Visual C++ 2005 with Service Pack 1 (14.00.50727.762), and the MFC, ATL and
+  Platform SDK of the version without it. sapien07 needs WTL as sapien04 does.
 - **Source**: `versions/07.08.24.1808/source` began as a copy of `02.09.27.09809`, which is three years older. Changed so far: what the
   compiler rejects, the assertion macro, and the lines and file names of the assertions, which a script took from the programs where it recognized
   the function. Assertions in other functions still have the lines of 2004.

@@ -4,6 +4,12 @@
 #include "cseries/runtime_platform.h"
 #ifdef TAG_BUILD
 #include "cseries/cseries_errors.h"
+
+#include "cseries/system_headers.h"
+
+/* ---------- macros */
+
+#define THIS_FILE "..\\cseries\\runtime_platform.cpp"
 #endif
 
 #ifdef TAG_BUILD
@@ -42,6 +48,37 @@ e_runtime_platform_type set_runtime_platform_type(e_runtime_platform_type new_ty
 
 #ifdef TAG_BUILD
 
+bool runtime_platform_set_language_by_name(wchar_t const *language_name)
+{
+	bool success = false;
+
+	for (e_language language = k_first_language; language < k_language_count; ++language)
+	{
+		if (_wcsicmp(language_name, get_language_display_name(language)) == 0)
+		{
+			runtime_platform_set_language(language);
+			success = true;
+		}
+	}
+
+	return success;
+}
+
+void runtime_platform_select_language(char const *new_language_string)
+{
+	wchar_t new_language_string_wide[260];
+
+	if (MultiByteToWideChar(CP_UTF8, 0, new_language_string, NONE, new_language_string_wide, NUMBEROF(new_language_string_wide)) == 0)
+	{
+		match_assert(THIS_FILE, 62, false);
+	}
+
+	if (!runtime_platform_set_language_by_name(new_language_string_wide))
+	{
+		error(_error_silent, "language '%s' is not supported", new_language_string);
+	}
+}
+
 /* the language that the tags are loaded and built for */
 e_language runtime_platform_get_language(void)
 {
@@ -50,7 +87,7 @@ e_language runtime_platform_get_language(void)
 
 e_language runtime_platform_set_language(e_language new_language)
 {
-	e_language old_language = g_runtime_language;
+	e_language old_language = runtime_platform_get_language();
 
 	g_runtime_language = new_language;
 
@@ -65,30 +102,6 @@ bool runtime_platform_building_for_cache_file(void)
 void runtime_platform_set_building_for_cache_file(bool building_for_cache_file)
 {
 	g_building_for_cache_file = building_for_cache_file;
-}
-
-bool runtime_platform_set_language_by_name(char const *language_name)
-{
-	bool success = false;
-
-	for (e_language language = k_first_language; language < k_language_count; ++language)
-	{
-		if (stricmp(language_name, get_language_display_name(language)) == 0)
-		{
-			g_runtime_language = language;
-			success = true;
-		}
-	}
-
-	return success;
-}
-
-void runtime_platform_select_language(char const *language_name)
-{
-	if (!runtime_platform_set_language_by_name(language_name))
-	{
-		error(_error_silent, "language '%s' is not supported", language_name);
-	}
 }
 
 #endif

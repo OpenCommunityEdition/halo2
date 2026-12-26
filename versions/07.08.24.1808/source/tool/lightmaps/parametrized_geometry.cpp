@@ -180,7 +180,7 @@ c_parameterized_geometry::c_parameterized_geometry()
 	m_intermediate_geometry = NULL;
 }
 
-void c_parameterized_geometry::prepare(c_lightmap_intermediate_geometry *intermediate_geometry)
+void c_parameterized_geometry::prepare(c_lightmap_geometry *intermediate_geometry)
 {
 	m_intermediate_geometry = intermediate_geometry;
 	m_intermediate_triangle_triangle_indices.resize(intermediate_geometry->m_triangles.size(), NONE);
@@ -253,7 +253,7 @@ void c_parameterized_geometry::parametrize()
 
 void c_parameterized_geometry::place_initial_triangle(long intermediate_triangle_index)
 {
-	c_lightmap_intermediate_triangle const *intermediate_triangle = &m_intermediate_geometry->m_triangles[intermediate_triangle_index];
+	c_lightmap_triangle const *intermediate_triangle = &m_intermediate_geometry->m_triangles[intermediate_triangle_index];
 	c_lightmap_mesh_triangle const *mesh_triangle = &m_intermediate_geometry->m_mesh_triangles[intermediate_triangle_index];
 	bool edges_flipped[k_vertices_per_triangle_count] =
 	{
@@ -366,7 +366,7 @@ void c_parameterized_geometry::apply_candidate(s_triangle_candidate *candidate)
 
 	if (candidate)
 	{
-		c_lightmap_intermediate_triangle const *intermediate_triangle = &m_intermediate_geometry->m_triangles[candidate->intermediate_triangle_index];
+		c_lightmap_triangle const *intermediate_triangle = &m_intermediate_geometry->m_triangles[candidate->intermediate_triangle_index];
 		bool edges_flipped[k_vertices_per_triangle_count] =
 		{
 			TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_triangle->m_edge_designators[0]),
@@ -487,7 +487,7 @@ void c_parameterized_geometry::append_invalid_triangles(s_parametrize_data *data
 
 void c_parameterized_geometry::append_neighbors(s_parametrize_data *data, long intermediate_triangle_index)
 {
-	c_lightmap_intermediate_triangle const *intermediate_triangle = &m_intermediate_geometry->m_triangles[intermediate_triangle_index];
+	c_lightmap_triangle const *intermediate_triangle = &m_intermediate_geometry->m_triangles[intermediate_triangle_index];
 
 	for (long side_index = 0; side_index < k_vertices_per_triangle_count; side_index++)
 	{
@@ -505,7 +505,7 @@ void c_parameterized_geometry::append_neighbors(s_parametrize_data *data, long i
 	}
 }
 
-inline void get_edge_designators(c_lightmap_intermediate_triangle const *triangle, long *edge_designators)
+inline void get_edge_designators(c_lightmap_triangle const *triangle, long *edge_designators)
 {
 	edge_designators[0] = triangle->m_edge_designators[0];
 	edge_designators[1] = triangle->m_edge_designators[1];
@@ -564,9 +564,9 @@ void c_parameterized_geometry::find_candidates(s_parametrize_data *data, long in
 }
 
 /* The vertex with which the edge begins, seen from the triangle. */
-inline long get_first_vertex_index(c_lightmap_intermediate_geometry const *geometry, long edge_designator)
+inline long get_first_vertex_index(c_lightmap_geometry const *geometry, long edge_designator)
 {
-	c_lightmap_intermediate_edge const *edge = &geometry->m_edges[TRIANGLE_EDGE_DESIGNATOR_INDEX(edge_designator)];
+	c_lightmap_edge const *edge = &geometry->m_edges[TRIANGLE_EDGE_DESIGNATOR_INDEX(edge_designator)];
 
 	return edge->m_vertex_indices[TRIANGLE_EDGE_DESIGNATOR_SIDE(edge_designator) ? 0 : 1];
 }
@@ -745,7 +745,7 @@ bool c_parameterized_geometry::candidate_is_valid(s_triangle_candidate *candidat
 
 	for (long side_index = 0; side_index < k_vertices_per_triangle_count; side_index++)
 	{
-		c_lightmap_intermediate_triangle const *intermediate_triangle = &m_intermediate_geometry->m_triangles[candidate->intermediate_triangle_index];
+		c_lightmap_triangle const *intermediate_triangle = &m_intermediate_geometry->m_triangles[candidate->intermediate_triangle_index];
 		long intermediate_edge_index = TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_triangle->m_edge_designators[side_index]);
 		real scale = m_intermediate_geometry->get_triangle_lightmap_resolution_scale(candidate->intermediate_triangle_index);
 		real length = scale * m_intermediate_geometry->m_edges[intermediate_edge_index].m_length;

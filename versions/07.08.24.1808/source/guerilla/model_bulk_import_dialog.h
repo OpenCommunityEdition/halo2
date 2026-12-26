@@ -23,6 +23,8 @@ public:
 	virtual int create(CWnd* parent, field_information* field_info);
 
 protected:
+	virtual void DoDataExchange(CDataExchange* data_exchange);
+
 	afx_msg void OnImport();
 
 	DECLARE_MESSAGE_MAP()

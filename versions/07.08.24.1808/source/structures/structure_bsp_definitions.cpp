@@ -18,7 +18,6 @@
 #include "memory/static_arrays.h"
 #include "physics/collision_bsp_physics_definitions.h"
 #include "rasterizer/rasterizer_globals.h"
-#include "render/render_visible_geometry.h"
 #include "scenario/scenario.h"
 #include "scenario/scenario_fog.h"
 #include "structures/structure_bsp_definitions.h"
@@ -78,7 +77,7 @@
 enum
 {
 	k_maximum_parts_per_cluster = 255,
-	MAXIMUM_INDICES_PER_OLD_CLUSTER = 65536
+	MAXIMUM_INDICES_PER_OLD_CLUSTER = 65535
 };
 
 enum
@@ -124,11 +123,6 @@ enum
 	MAXIMUM_SURFACES_PER_STRUCTURE = 131072,
 	k_maximum_fake_lightprobes_per_structure_bsp = 2048
 };
-
-/* ---------- macros */
-
-#define structure_bsp_leaf_index_from_point(structure_bsp, point) bsp3d_test_point(&TAG_BLOCK_GET_ELEMENT(&(structure_bsp)->collision_bsp, 0, collision_bsp)->bsp3d, 0, point)
-#define structure_bsp_cluster_index_from_leaf_index(structure_bsp, leaf_index) ((leaf_index) == NONE ? NONE : TAG_BLOCK_GET_ELEMENT(&(structure_bsp)->leaves, leaf_index, structure_leaf)->cluster_index)
 
 /* ---------- types */
 
@@ -378,7 +372,6 @@ bool geometry_section_prepare_for_cache(long tag_index, void *owner_structure, l
 long collision_bsp_count_bad_surfaces(collision_bsp const *bsp);
 void collision_bsp_physics_build(s_collision_bsp_physics_definition *definition, collision_bsp const *bsp, long model_definition_index);
 void collision_instanced_geometry_build_mopp_codes(long structure_bsp_index);
-void rasterizer_index_buffer_delete(void *index_buffer);
 void mopp_code_data_byte_swap(void *block_element, void *address, long size);
 
 static void structure_cluster_delete(tag_block *block, long element_index);
@@ -1361,7 +1354,9 @@ TAG_GROUP_DEFINITION(scenario_structure_bsp, STRUCTURE_BSP_TAG, 5, FLAG(_tag_gro
 
 static void structure_cluster_delete(tag_block *block, long element_index)
 {
-	geometry_cache_block_delete(&TAG_BLOCK_GET_ELEMENT(block, element_index, structure_cluster)->block_info);
+	structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(block, element_index, structure_cluster);
+
+	geometry_cache_block_delete(&cluster->block_info);
 }
 
 static void adjust_decal_position(scenario_decal const *decal, real_point3d *position)
@@ -1372,50 +1367,32 @@ static void adjust_decal_position(scenario_decal const *decal, real_point3d *pos
 	angles.yaw = decal->yaw * DECAL_YAW_SCALE;
 	angles.pitch = decal->pitch * DECAL_PITCH_SCALE;
 	vector3d_from_euler_angles2d(&direction, &angles);
-	position->x = decal->position.x - direction.i * DECAL_CLUSTER_TEST_DISTANCE;
-	position->y = decal->position.y - direction.j * DECAL_CLUSTER_TEST_DISTANCE;
-	position->z = decal->position.z - direction.k * DECAL_CLUSTER_TEST_DISTANCE;
+	point_from_line3d(&decal->position, &direction, -DECAL_CLUSTER_TEST_DISTANCE, position);
 }
 
-static __forceinline long decal_get_cluster_index(structure_bsp *structure_bsp, scenario_decal const *decal)
+/* the name is ours */
+static long structure_bsp_cluster_index_from_point(structure_bsp const *structure, real_point3d const *point)
 {
-	real_point3d position;
+	long leaf_index = bsp3d_test_point(&TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 265, structure)->collision_bsp, 0, collision_bsp)->bsp3d, 0, point);
 
-	adjust_decal_position(decal, &position);
-
-	return structure_bsp_cluster_index_from_leaf_index(structure_bsp, structure_bsp_leaf_index_from_point(structure_bsp, &position));
+	return leaf_index == NONE ? NONE : TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 266, structure)->leaves, leaf_index, structure_leaf)->cluster_index;
 }
 
-static __forceinline void offset_decal_position(char yaw, char pitch, real_point3d *position)
+static int __cdecl compare_decals(void const *a, void const *b)
 {
-	real_euler_angles2d angles;
-	real_vector3d direction;
-
-	angles.yaw = yaw * DECAL_YAW_SCALE;
-	angles.pitch = pitch * DECAL_PITCH_SCALE;
-	vector3d_from_euler_angles2d(&direction, &angles);
-	position->x -= direction.i * DECAL_CLUSTER_TEST_DISTANCE;
-	position->y -= direction.j * DECAL_CLUSTER_TEST_DISTANCE;
-	position->z -= direction.k * DECAL_CLUSTER_TEST_DISTANCE;
-}
-
-static int __cdecl compare_decals(void const *lhs, void const *rhs)
-{
+	scenario_decal const *lhs = (scenario_decal const *)a;
+	scenario_decal const *rhs = (scenario_decal const *)b;
 	real_point3d lhs_pos;
 	real_point3d rhs_pos;
-	long cluster_index_a;
-	long cluster_index_b;
 
 	match_assert(THIS_FILE, 293, sort_structure_bsp);
-	match_assert(THIS_FILE, 272, lhs);
-	match_assert(THIS_FILE, 273, rhs);
+	match_assert(THIS_FILE, 294, lhs);
+	match_assert(THIS_FILE, 295, rhs);
 
-	adjust_decal_position((scenario_decal const *)lhs, &lhs_pos);
-	adjust_decal_position((scenario_decal const *)rhs, &rhs_pos);
-	cluster_index_a = structure_bsp_cluster_index_from_leaf_index(sort_structure_bsp, structure_bsp_leaf_index_from_point(sort_structure_bsp, &lhs_pos));
-	cluster_index_b = structure_bsp_cluster_index_from_leaf_index(sort_structure_bsp, structure_bsp_leaf_index_from_point(sort_structure_bsp, &rhs_pos));
+	adjust_decal_position(lhs, &lhs_pos);
+	adjust_decal_position(rhs, &rhs_pos);
 
-	return cluster_index_a - cluster_index_b;
+	return structure_bsp_cluster_index_from_point(sort_structure_bsp, &lhs_pos) - structure_bsp_cluster_index_from_point(sort_structure_bsp, &rhs_pos);
 }
 
 static bool structure_bsp_postprocess(long tag_index, bool for_editing)
@@ -1425,8 +1402,6 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 
 	if (!for_editing)
 	{
-		long cluster_index;
-
 		tag_block_resize(&structure->nodes, 0);
 
 		{
@@ -1437,30 +1412,35 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 
 			for (material_index = 0; material_index < structure->materials.count; material_index++)
 			{
-				geometry_material *material = TAG_BLOCK_GET_ELEMENT(&structure->materials, material_index, geometry_material);
+				geometry_material *material = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 453, structure)->materials, material_index, geometry_material);
 
-				if (material->shader.index != NONE && !((s_shader_definition *)tag_get(SHADER_DEFINITION_TAG, material->shader.index))->material_name)
+				if (material->shader.index != NONE)
 				{
-					error(_error_category_environment_materials, _error_silent, "### WARNING structure '%s' material #%d shader '%s' has no material name",
-						tag_get_name(tag_index), material_index, tag_get_name(material->shader.index));
+					s_shader_definition *shader = (s_shader_definition *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
+
+					if (!shader->material_name)
+					{
+						error(_error_category_environment_materials, _error_silent, "### WARNING structure '%s' material #%d shader '%s' has no material name",
+							tag_get_name(tag_index), material_index, tag_get_name(material->shader.index));
+					}
 				}
 			}
 
-			for (cluster_index = 0; cluster_index < structure->clusters.count; cluster_index++)
+			if (success)
 			{
-				structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
+				long cluster_index;
 
-				if (cluster->cluster_data.count > 0)
+				for (cluster_index = 0; cluster_index < structure->clusters.count; cluster_index++)
 				{
-					structure_cluster_data *cluster_data = TAG_BLOCK_GET_ELEMENT(&cluster->cluster_data, 0, structure_cluster_data);
+					structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 479, structure)->clusters, cluster_index, structure_cluster);
 
-					geometry_postprocess_check_material_transparency(tag_index, &cluster_data->section, &structure->materials);
-				}
-				else
-				{
-					bool cached = cluster->block_info.flags.test(_geometry_block_cached_bit);
+					if (cluster->cluster_data.count > 0)
+					{
+						structure_cluster_data *cluster_data = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 483, cluster)->cluster_data, 0, structure_cluster_data);
 
-					if (!cached)
+						geometry_postprocess_check_material_transparency(tag_index, &cluster_data->section, &structure->materials);
+					}
+					else if (!cluster->block_info.flags.test(_geometry_block_cached_bit))
 					{
 						error(_error_silent, "### ERROR structure bsp '%s' cluster #%d has no section data", tag_get_name(tag_index), cluster_index);
 						success = false;
@@ -1470,15 +1450,19 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 
 			if (success)
 			{
+				long material_index;
+
 				for (material_index = 0; material_index < structure->collision_materials.count; material_index++)
 				{
-					structure_collision_material *material = TAG_BLOCK_GET_ELEMENT(&structure->collision_materials, material_index, structure_collision_material);
+					structure_collision_material *material = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 504, structure)->collision_materials, material_index, structure_collision_material);
 
 					material->runtime_global_material_type = k_global_material_type_invalid;
 
 					if (material->shader.index != NONE)
 					{
-						material->runtime_global_material_type = global_material_name_resolve(((s_shader_definition *)tag_get(SHADER_DEFINITION_TAG, material->shader.index))->material_name);
+						s_shader_definition *shader = (s_shader_definition *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
+
+						material->runtime_global_material_type = global_material_name_resolve(shader->material_name);
 					}
 
 					if (!global_get_material(material->runtime_global_material_type))
@@ -1496,7 +1480,7 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 
 				for (object_index = 0; object_index < structure->environment_objects.count; object_index++)
 				{
-					structure_environment_object *object = TAG_BLOCK_GET_ELEMENT(&structure->environment_objects, object_index, structure_environment_object);
+					structure_environment_object *object = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 529, structure)->environment_objects, object_index, structure_environment_object);
 					long object_type = object_type_from_group_tag(object->exported_object_type);
 
 					if (object_type == NONE)
@@ -1507,9 +1491,9 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 
 					if (object->palette_index != NONE)
 					{
-						structure_environment_object_palette_entry *palette_entry = TAG_BLOCK_GET_ELEMENT(&structure->environment_object_palette, object->palette_index, structure_environment_object_palette_entry);
+						structure_environment_object_palette_entry *palette_entry = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 540, structure)->environment_object_palette, object->palette_index, structure_environment_object_palette_entry);
 
-						palette_entry->runtime_object_type_flags |= FLAG(object_type);
+						SET_FLAG(palette_entry->runtime_object_type_flags, object_type, true);
 					}
 				}
 			}
@@ -1528,31 +1512,30 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 			}
 
 			{
-				structure_detail_object_data *detail_object_data = structure->detail_object_data.count ? TAG_BLOCK_GET_ELEMENT(&structure->detail_object_data, 0, structure_detail_object_data) : NULL;
+				structure_detail_object_data *detail_object_data = match_pointer(THIS_FILE, 563, structure)->detail_object_data.count ? TAG_BLOCK_GET_ELEMENT(&structure->detail_object_data, 0, structure_detail_object_data) : NULL;
 				scenario *scenario = global_scenario_try_and_get();
 				bool valid;
 
 				if (!detail_object_data)
 				{
 					tag_block_add_element(&structure->detail_object_data);
-					detail_object_data = structure->detail_object_data.count ? TAG_BLOCK_GET_ELEMENT(&structure->detail_object_data, 0, structure_detail_object_data) : NULL;
+					detail_object_data = match_pointer(THIS_FILE, 570, structure)->detail_object_data.count ? TAG_BLOCK_GET_ELEMENT(&structure->detail_object_data, 0, structure_detail_object_data) : NULL;
+					match_assert(THIS_FILE, 572, detail_object_data);
 				}
 
 				valid = scenario && scenario->detail_object_collection_palette.count && detail_object_data->cells.count && detail_object_data->detail_objects.count && detail_object_data->detail_objects_counts.count;
 				SET_FLAG(detail_object_data->flags, _structure_detail_object_data_valid_bit, valid);
 				SET_FLAG(detail_object_data->flags, _structure_detail_object_data_dirty_bit, false);
 
-				if (!valid)
+				if (!valid && (detail_object_data->cells.count || detail_object_data->detail_objects.count || detail_object_data->detail_objects_counts.count))
 				{
-					if (detail_object_data->cells.count || detail_object_data->detail_objects.count || detail_object_data->detail_objects_counts.count)
-					{
-						tag_block_resize(&detail_object_data->cells, 0);
-						tag_block_resize(&detail_object_data->detail_objects, 0);
-						tag_block_resize(&detail_object_data->detail_objects_counts, 0);
-						error(_error_silent, "invalid detail object data in structure %s", tag_get_name(tag_index));
-					}
+					tag_block_resize(&detail_object_data->cells, 0);
+					tag_block_resize(&detail_object_data->detail_objects, 0);
+					tag_block_resize(&detail_object_data->detail_objects_counts, 0);
+					error(_error_silent, "invalid detail object data in structure %s", tag_get_name(tag_index));
 				}
-				else
+
+				if (valid)
 				{
 					postprocess_detail_objects(scenario, detail_object_data);
 				}
@@ -1567,13 +1550,13 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 
 					for (fog_plane_index = 0; fog_plane_index < structure->fog_planes.count; fog_plane_index++)
 					{
-						s_structure_fog_plane *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, fog_plane_index, s_structure_fog_plane);
+						s_structure_fog_plane *fog_plane = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 611, structure)->fog_planes, fog_plane_index, s_structure_fog_plane);
 
 						fog_plane->runtime_global_material_type = k_global_material_type_invalid;
 
 						if (IN_RANGE(fog_plane->scenario_planar_fog_index, 0, scenario->planar_fog_palette.count - 1))
 						{
-							s_scenario_planar_fog_palette_entry *planar_fog = TAG_BLOCK_GET_ELEMENT(&scenario->planar_fog_palette, fog_plane->scenario_planar_fog_index, s_scenario_planar_fog_palette_entry);
+							s_scenario_planar_fog_palette_entry *planar_fog = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 617, scenario)->planar_fog_palette, fog_plane->scenario_planar_fog_index, s_scenario_planar_fog_palette_entry);
 
 							fog_plane->runtime_global_material_type = planar_fog->runtime_global_material_type;
 						}
@@ -1591,7 +1574,7 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 
 					for (index = 0; index < scenario->cluster_data.count; index++)
 					{
-						scenario_cluster_data *cluster_data = TAG_BLOCK_GET_ELEMENT(&scenario->cluster_data, index, scenario_cluster_data);
+						scenario_cluster_data *cluster_data = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 635, scenario)->cluster_data, index, scenario_cluster_data);
 
 						if (tag_loaded(cluster_data->structure_bsp.group_tag, cluster_data->structure_bsp.name) == tag_index)
 						{
@@ -1602,9 +1585,10 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 
 					if (cluster_data_index != NONE && cluster_data_index < scenario->cluster_data.count)
 					{
-						scenario_cluster_data *cluster_data = TAG_BLOCK_GET_ELEMENT(&scenario->cluster_data, cluster_data_index, scenario_cluster_data);
+						scenario_cluster_data *cluster_data = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 647, scenario)->cluster_data, cluster_data_index, scenario_cluster_data);
 						bool structure_changed = scenario_cluster_data_is_out_of_date(global_scenario_index, cluster_data_index);
 						long centroid_count;
+						long cluster_index;
 
 						tag_block_delete_all_elements(&structure->background_sound_palette);
 						tag_block_delete_all_elements(&structure->sound_environment_palette);
@@ -1618,7 +1602,7 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 
 						for (cluster_index = 0; cluster_index < structure->clusters.count; cluster_index++)
 						{
-							structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
+							structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 668, structure)->clusters, cluster_index, structure_cluster);
 							long source_index = NONE;
 
 							if (!structure_changed)
@@ -1627,15 +1611,17 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 							}
 							else
 							{
-								real closest_distance_squared = REAL_MAX;
 								real_point3d cluster_centroid;
+								real closest_distance_squared;
 								long point_index;
 
 								rectangle3d_center(&cluster->bounds, &cluster_centroid);
+								closest_distance_squared = REAL_MAX;
 
 								for (point_index = 0; point_index < cluster_data->cluster_centroids.count; point_index++)
 								{
-									real distance_squared = distance_squared3d(&cluster_centroid, TAG_BLOCK_GET_ELEMENT(&cluster_data->cluster_centroids, point_index, real_point3d));
+									real_point3d const *centroid = TAG_BLOCK_GET_ELEMENT(&cluster_data->cluster_centroids, point_index, real_point3d);
+									real distance_squared = distance_squared3d(&cluster_centroid, centroid);
 
 									if (distance_squared < closest_distance_squared)
 									{
@@ -1685,10 +1671,11 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 			if (!game_in_editor())
 			{
 				scenario *scenario = global_scenario_try_and_get();
+				long index;
 
-				for (cluster_index = 0; cluster_index < structure->clusters.count; cluster_index++)
+				for (index = 0; index < structure->clusters.count; index++)
 				{
-					structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
+					structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 752, structure)->clusters, index, structure_cluster);
 
 					cluster->first_runtime_decal_index = NONE;
 					cluster->runtime_decal_count = 0;
@@ -1698,69 +1685,74 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 
 				if (scenario && scenario->decals.count)
 				{
-					unsigned long touched_clusters[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_CLUSTERS_PER_STRUCTURE)] = { 0 };
 					long last_cluster_index = NONE;
 					long next_index = 0;
-					long decal_index;
+					unsigned long touched_clusters[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_CLUSTERS_PER_STRUCTURE)] = { 0 };
 
 					sort_structure_bsp = structure;
-					qsort(TAG_BLOCK_GET_ELEMENT(&scenario->decals, 0, scenario_decal), scenario->decals.count, sizeof(scenario_decal), compare_decals);
+					qsort(TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 768, scenario)->decals, 0, scenario_decal), scenario->decals.count, sizeof(scenario_decal), compare_decals);
 
-					for (decal_index = 0; decal_index < scenario->decals.count; decal_index++)
+					for (index = 0; index < scenario->decals.count; index++)
 					{
-						scenario_decal *decal = TAG_BLOCK_GET_ELEMENT(&scenario->decals, decal_index, scenario_decal);
+						scenario_decal *decal = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 772, scenario)->decals, index, scenario_decal);
+						scenario_decal_palette_entry *palette_entry = decal->palette_index == NONE ? NULL : TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 773, scenario)->decal_palette, decal->palette_index, scenario_decal_palette_entry);
 
-						if (decal->palette_index != NONE)
+						if (palette_entry && palette_entry->reference.index != NONE)
 						{
-							scenario_decal_palette_entry *palette_entry = TAG_BLOCK_GET_ELEMENT(&scenario->decal_palette, decal->palette_index, scenario_decal_palette_entry);
+							long current_cluster_index;
+							real_point3d position;
 
-							if (palette_entry && palette_entry->reference.index != NONE)
+							adjust_decal_position(decal, &position);
+							current_cluster_index = structure_bsp_cluster_index_from_point(structure, &position);
+
+							match_vassert(THIS_FILE, 784, current_cluster_index==last_cluster_index || (current_cluster_index!=NONE && !BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 784, touched_clusters), current_cluster_index)),
+								"current_cluster_index==last_cluster_index || (current_cluster_index!=NONE && !BIT_VECTOR_TEST_FLAG(touched_clusters, current_cluster_index))");
+
+							if (current_cluster_index != NONE)
 							{
-								long current_cluster_index = decal_get_cluster_index(structure, decal);
+								structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 788, structure)->clusters, current_cluster_index, structure_cluster);
+								long new_index = tag_block_add_element(&structure->runtime_decals);
+								structure_runtime_decal *runtime_decal;
+								real_euler_angles2d angles;
+								real_vector3d direction;
 
-								match_assert(THIS_FILE, 784, current_cluster_index==last_cluster_index || (current_cluster_index!=NONE && !BIT_VECTOR_TEST_FLAG(touched_clusters, current_cluster_index)));
+								match_assert(THIS_FILE, 791, new_index==next_index);
 
-								if (current_cluster_index != NONE)
+								if (cluster->first_runtime_decal_index == NONE)
 								{
-									structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, current_cluster_index, structure_cluster);
-									long new_index = tag_block_add_element(&structure->runtime_decals);
-									structure_runtime_decal *runtime_decal;
-
-									match_assert(THIS_FILE, 791, new_index==next_index);
-
-									if (cluster->first_runtime_decal_index == NONE)
-									{
-										cluster->first_runtime_decal_index = (short)next_index;
-									}
-
-									cluster->runtime_decal_count++;
-
-									runtime_decal = TAG_BLOCK_GET_ELEMENT(&structure->runtime_decals, next_index, structure_runtime_decal);
-									runtime_decal->position = decal->position;
-									runtime_decal->palette_index = (byte)decal->palette_index;
-									runtime_decal->yaw = decal->yaw;
-									runtime_decal->pitch = decal->pitch;
-
-									offset_decal_position(decal->yaw, decal->pitch, &runtime_decal->position);
-
-									next_index++;
-									BIT_VECTOR_SET_FLAG(touched_clusters, current_cluster_index, true);
+									cluster->first_runtime_decal_index = (short)next_index;
 								}
 
-								last_cluster_index = current_cluster_index;
+								cluster->runtime_decal_count++;
+
+								runtime_decal = structure_bsp_get_runtime_decal(structure, next_index);
+								runtime_decal->position = decal->position;
+								runtime_decal->palette_index = (byte)decal->palette_index;
+								runtime_decal->yaw = decal->yaw;
+								runtime_decal->pitch = decal->pitch;
+
+								angles.yaw = decal->yaw * DECAL_YAW_SCALE;
+								angles.pitch = decal->pitch * DECAL_PITCH_SCALE;
+								vector3d_from_euler_angles2d(&direction, &angles);
+								point_from_line3d(&runtime_decal->position, &direction, -DECAL_CLUSTER_TEST_DISTANCE, &runtime_decal->position);
+
+								next_index++;
+								BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 822, touched_clusters), current_cluster_index, true);
 							}
+
+							last_cluster_index = current_cluster_index;
 						}
 					}
 				}
 			}
 
 			{
-				short silent_cluster_count = 0;
 				short index;
+				short silent_cluster_count = 0;
 
 				for (index = 0; index < structure->clusters.count; index++)
 				{
-					structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, index, structure_cluster);
+					structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 838, structure)->clusters, index, structure_cluster);
 
 					if (cluster->background_sound_palette_index == NONE || cluster->sound_environment_palette_index == NONE)
 					{
@@ -1774,44 +1766,49 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 				}
 			}
 
+		}
+
+		if (success)
+		{
 			success = structure_bsp_prepare_for_cache(tag_index, NULL);
+		}
 
-			if (success)
+		if (success)
+		{
+			long definition_index;
+
+			for (definition_index = 0; definition_index < structure->instanced_geometry_definitions.count; definition_index++)
 			{
-				long definition_index;
+				structure_instanced_geometry_definition *definition = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, definition_index, structure_instanced_geometry_definition);
 
-				for (definition_index = 0; definition_index < structure->instanced_geometry_definitions.count; definition_index++)
+				if (definition->bsp.surfaces.count > 0)
 				{
-					structure_instanced_geometry_definition *definition = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, definition_index, structure_instanced_geometry_definition);
-
-					if (definition->bsp.surfaces.count > 0)
+					if (tag_block_resize(&definition->bsp_physics, 1))
 					{
-						if (tag_block_resize(&definition->bsp_physics, 1))
-						{
-							s_collision_bsp_physics_definition *physics = TAG_BLOCK_GET_ELEMENT(&definition->bsp_physics, 0, s_collision_bsp_physics_definition);
-							collision_bsp_physics_build(physics, &definition->bsp, NONE);
-						}
-						else
-						{
-							error(_error_log, "### OUT OF MEMORY failed to add bsp physics for instance definition #%d", definition_index);
-							success = false;
-						}
+						s_collision_bsp_physics_definition *physics = TAG_BLOCK_GET_ELEMENT(&definition->bsp_physics, 0, s_collision_bsp_physics_definition);
+
+						collision_bsp_physics_build(physics, &definition->bsp, NONE);
+					}
+					else
+					{
+						error(_error_log, "### OUT OF MEMORY failed to add bsp physics for instance definition #%d", definition_index);
+						success = false;
 					}
 				}
 			}
+		}
 
-			if (success)
+		if (success)
+		{
+			long instance_index;
+
+			for (instance_index = 0; instance_index < structure->instanced_geometry_instances.count; instance_index++)
 			{
-				long instance_index;
+				structure_instanced_geometry_instance *instance = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_instances, instance_index, structure_instanced_geometry_instance);
+				structure_instanced_geometry_definition *definition = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition);
 
-				for (instance_index = 0; instance_index < structure->instanced_geometry_instances.count; instance_index++)
-				{
-					structure_instanced_geometry_instance *instance = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_instances, instance_index, structure_instanced_geometry_instance);
-					structure_instanced_geometry_definition *definition = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition);
-
-					matrix4x3_transform_point(&instance->world_transform, &definition->bounding_sphere_center, &instance->world_bounding_sphere_center);
-					instance->world_bounding_sphere_radius = instance->world_transform.scale * definition->bounding_sphere_radius;
-				}
+				matrix4x3_transform_point(&instance->world_transform, &definition->bounding_sphere_center, &instance->world_bounding_sphere_center);
+				instance->world_bounding_sphere_radius = instance->world_transform.scale * definition->bounding_sphere_radius;
 			}
 		}
 
@@ -1820,8 +1817,8 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 
 			for (leaf_index = 0; leaf_index < structure->leaves.count; leaf_index++)
 			{
-				structure_leaf *leaf = TAG_BLOCK_GET_ELEMENT(&structure->leaves, leaf_index, structure_leaf);
-				structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, leaf->cluster_index, structure_cluster);
+				structure_leaf *leaf = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 896, structure)->leaves, leaf_index, structure_leaf);
+				structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 897, structure)->clusters, leaf->cluster_index, structure_cluster);
 
 				if (cluster->index_reorder_table.count > 0)
 				{
@@ -1829,8 +1826,7 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 
 					for (reference_index = 0; reference_index < leaf->surface_reference_count; reference_index++)
 					{
-						structure_surface_reference *reference = TAG_BLOCK_GET_ELEMENT(&structure->surface_references, reference_index + leaf->first_surface_reference_index, structure_surface_reference);
-
+						structure_surface_reference *reference = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 903, structure)->surface_references, reference_index + leaf->first_surface_reference_index, structure_surface_reference);
 						word const *strip_index = TAG_BLOCK_GET_ELEMENT(&cluster->index_reorder_table, reference->strip_index, word);
 						reference->strip_index = *strip_index;
 						reference->lightmap_triangle_index = *strip_index / 3;
@@ -1839,9 +1835,15 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 			}
 		}
 
-		for (cluster_index = 0; cluster_index < structure->clusters.count; cluster_index++)
 		{
-			tag_block_delete_all_elements(&TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster)->index_reorder_table);
+			long cluster_index;
+
+			for (cluster_index = 0; cluster_index < structure->clusters.count; cluster_index++)
+			{
+				structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 914, structure)->clusters, cluster_index, structure_cluster);
+
+				tag_block_delete_all_elements(&cluster->index_reorder_table);
+			}
 		}
 
 		{
@@ -1863,7 +1865,6 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 						for (reference_index = 0; reference_index < leaf->surface_reference_count; reference_index++)
 						{
 							structure_surface_reference *reference = TAG_BLOCK_GET_ELEMENT(&definition->surface_references, reference_index + leaf->first_surface_reference_index, structure_surface_reference);
-
 							word const *strip_index = TAG_BLOCK_GET_ELEMENT(&definition->index_reorder_table, reference->strip_index, word);
 							reference->strip_index = *strip_index;
 							reference->lightmap_triangle_index = *strip_index / 3;
@@ -1884,7 +1885,7 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 
 				for (portal_index = 0; portal_index < structure->cluster_portals.count; portal_index++)
 				{
-					cluster_portal *portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, portal_index, cluster_portal);
+					cluster_portal *portal = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 949, structure)->cluster_portals, portal_index, cluster_portal);
 
 					if (TEST_FLAG(portal->flags, _cluster_portal_door_bit))
 					{
@@ -1926,19 +1927,25 @@ bool structure_bsp_prepare_for_cache(long tag_index, c_tag_file_cache_writer *ca
 {
 	bool success = true;
 	structure_bsp *structure = (struct structure_bsp *)tag_get(STRUCTURE_BSP_TAG, tag_index);
-	long cluster_index;
+
+	match_assert(THIS_FILE, 362, structure);
 
 	if (structure->import_info.count)
 	{
-		structure->import_info_checksum = tag_import_build_checksum(TAG_BLOCK_GET_ELEMENT(&structure->import_info, 0, tag_import_info));
+		structure->import_info_checksum = tag_import_build_checksum(TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 368, structure)->import_info, 0, tag_import_info));
 		tag_block_delete_all_elements(&structure->import_info);
 	}
 
-	for (cluster_index = 0; success && cluster_index < structure->clusters.count; cluster_index++)
+	if (success)
 	{
-		structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
+		long cluster_index;
 
-		success = success && geometry_section_prepare_for_cache(tag_index, cluster, sizeof(structure_cluster), &cluster->cluster_data, &cluster->block_info, 3, cache_interface);
+		for (cluster_index = 0; success && cluster_index < structure->clusters.count; cluster_index++)
+		{
+			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 376, structure)->clusters, cluster_index, structure_cluster);
+
+			success = success && geometry_section_prepare_for_cache(tag_index, cluster, sizeof(structure_cluster), &cluster->cluster_data, &cluster->block_info, 3, cache_interface);
+		}
 	}
 
 	if (success)
@@ -1967,12 +1974,12 @@ bool structure_bsp_prepare_for_cache(long tag_index, c_tag_file_cache_writer *ca
 long structure_bsp_count_bad_surfaces(long tag_index)
 {
 	structure_bsp *structure = (struct structure_bsp *)tag_get(STRUCTURE_BSP_TAG, tag_index);
-	long bad_surface_count = collision_bsp_count_bad_surfaces(TAG_BLOCK_GET_ELEMENT(&structure->collision_bsp, 0, collision_bsp));
+	long bad_surface_count = collision_bsp_count_bad_surfaces(TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 991, structure)->collision_bsp, 0, collision_bsp));
 	long definition_index;
 
 	for (definition_index = 0; definition_index < structure->instanced_geometry_definitions.count; definition_index++)
 	{
-		bad_surface_count += collision_bsp_count_bad_surfaces(&TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, definition_index, structure_instanced_geometry_definition)->bsp);
+		bad_surface_count = collision_bsp_count_bad_surfaces(&TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, definition_index, structure_instanced_geometry_definition)->bsp) + bad_surface_count;
 	}
 
 	return bad_surface_count;
@@ -1986,7 +1993,7 @@ static bool structure_cluster_postprocess(long tag_index, structure_cluster *clu
 	{
 		if (!cluster->block_info.flags.test(_geometry_block_cached_bit))
 		{
-			structure_cluster_data *cluster_data = TAG_BLOCK_GET_ELEMENT(&cluster->cluster_data, 0, structure_cluster_data);
+			structure_cluster_data *cluster_data = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 191, cluster)->cluster_data, 0, structure_cluster_data);
 			bool empty = cluster_data->section.raw_vertices.count == 0;
 
 			geometry_block_info_initialize(&cluster->block_info);
@@ -1995,9 +2002,9 @@ static bool structure_cluster_postprocess(long tag_index, structure_cluster *clu
 			{
 				get_runtime_platform_type();
 			}
-			else if (!empty)
+			else
 			{
-				success = false;
+				success = empty;
 			}
 
 			success = success && geometry_section_build_block_info(tag_index, &cluster->cluster_data, &cluster->block_info);
@@ -2014,31 +2021,37 @@ static bool structure_cluster_postprocess(long tag_index, structure_cluster *clu
 bool structure_bsp_build_geometry(long tag_index, c_tag_file_cache_writer *cache_interface)
 {
 	bool success = true;
-	structure_bsp *structure_bsp = (struct structure_bsp *)tag_get(STRUCTURE_BSP_TAG, tag_index);
-	long cluster_index;
+	structure_bsp *structure = (struct structure_bsp *)tag_get(STRUCTURE_BSP_TAG, tag_index);
 
-	for (cluster_index = 0; success && cluster_index < structure_bsp->clusters.count; cluster_index++)
+	match_assert(THIS_FILE, 315, structure);
+
+	if (success)
 	{
-		structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, cluster_index, structure_cluster);
+		long cluster_index;
 
-		success = success && structure_cluster_postprocess(tag_index, cluster, false);
+		for (cluster_index = 0; success && cluster_index < structure->clusters.count; cluster_index++)
+		{
+			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 321, structure)->clusters, cluster_index, structure_cluster);
+
+			success = success && structure_cluster_postprocess(tag_index, cluster, false);
+		}
 	}
 
 	if (success)
 	{
 		long definition_index;
 
-		for (definition_index = 0; definition_index < structure_bsp->instanced_geometry_definitions.count; definition_index++)
+		for (definition_index = 0; definition_index < structure->instanced_geometry_definitions.count; definition_index++)
 		{
-			structure_instanced_geometry_definition *definition = TAG_BLOCK_GET_ELEMENT(&structure_bsp->instanced_geometry_definitions, definition_index, structure_instanced_geometry_definition);
+			structure_instanced_geometry_definition *definition = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, definition_index, structure_instanced_geometry_definition);
 
 			success = success && structure_instanced_geometry_definition_postprocess(tag_index, definition, false);
 		}
 	}
 
-	if (success && structure_bsp->water_definitions.count > 0)
+	if (success && structure->water_definitions.count > 0)
 	{
-		s_water_definition *water = TAG_BLOCK_GET_ELEMENT(&structure_bsp->water_definitions, 0, s_water_definition);
+		s_water_definition *water = TAG_BLOCK_GET_ELEMENT(&structure->water_definitions, 0, s_water_definition);
 
 		success = success && water_definition_postprocess(tag_index, water, false);
 	}
@@ -2056,146 +2069,141 @@ static void structure_cluster_data_old_delete(tag_block *block, long element_ind
 	structure_cluster_data_old *cluster_data = TAG_BLOCK_GET_ELEMENT(block, element_index, structure_cluster_data_old);
 
 	geometry_delete(&cluster_data->section);
-
-	if (cluster_data->runtime_index_buffer)
-	{
-		rasterizer_index_buffer_delete(cluster_data->runtime_index_buffer);
-		cluster_data->runtime_index_buffer = NULL;
-	}
 }
 
 static void structure_cluster_data_delete(tag_block *block, long element_index)
 {
-	geometry_delete(&TAG_BLOCK_GET_ELEMENT(block, element_index, structure_cluster_data)->section);
+	structure_cluster_data *cluster_data = TAG_BLOCK_GET_ELEMENT(block, element_index, structure_cluster_data);
+
+	geometry_delete(&cluster_data->section);
 }
 
 static bool load_old_structure_bsp_leaf(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
-	bool success = true;
-
-	switch (version)
+	if (version != 0)
 	{
-		case 0:
-		{
-			structure_leaf_v1 *old_leaves = (structure_leaf_v1 *)old_elements;
-			structure_leaf *new_leaves = (structure_leaf *)new_elements;
-			long count = MIN(old_count, new_count);
-			long index;
-
-			for (index = 0; index < count; index++)
-			{
-				structure_leaf_v1 *old_leaf = &old_leaves[index];
-				structure_leaf *new_leaf = &new_leaves[index];
-
-				new_leaf->cluster_index = old_leaf->cluster_index;
-				new_leaf->first_surface_reference_index = old_leaf->first_surface_reference_index;
-				new_leaf->surface_reference_count = old_leaf->surface_reference_count;
-			}
-
-			break;
-		}
-
-		default:
-			match_display_assert(THIS_FILE, 2037, false, "unknown structure_bsp leaf version", false);
-			return false;
+		match_vwarn(THIS_FILE, 2037, false, "unknown structure_bsp leaf version");
+		return false;
 	}
 
-	return success;
+	long count = MIN(old_count, new_count);
+	structure_leaf_v1 *old_leaves = (structure_leaf_v1 *)old_elements;
+	structure_leaf *new_leaves = (structure_leaf *)new_elements;
+	long index;
+
+	for (index = 0; index < count; index++)
+	{
+		structure_leaf_v1 *old_leaf = &old_leaves[index];
+		structure_leaf *new_leaf = &new_leaves[index];
+
+		new_leaf->cluster_index = old_leaf->cluster_index;
+		new_leaf->first_surface_reference_index = old_leaf->first_surface_reference_index;
+		new_leaf->surface_reference_count = old_leaf->surface_reference_count;
+	}
+
+	return true;
 }
 
 static bool load_old_structure_bsp_surface_reference(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
-	bool success = true;
-
-	switch (version)
+	if (version != 0)
 	{
-		case 0:
-		{
-			structure_surface_reference_v1 *old_refs = (structure_surface_reference_v1 *)old_elements;
-			structure_surface_reference *new_refs = (structure_surface_reference *)new_elements;
-			long count = MIN(old_count, new_count);
-			long index;
-
-			for (index = 0; index < count; index++)
-			{
-				structure_surface_reference_v1 *old_ref = &old_refs[index];
-				structure_surface_reference *new_ref = &new_refs[index];
-
-				match_assert(THIS_FILE, 1742, old_ref->lightmap_triangle_index>=0 && old_ref->lightmap_triangle_index<UNSIGNED_SHORT_MAX);
-				new_ref->lightmap_triangle_index = (word)old_ref->lightmap_triangle_index;
-
-				match_assert(THIS_FILE, 1745, old_ref->index>=0 && old_ref->index<UNSIGNED_SHORT_MAX);
-				new_ref->strip_index = (word)old_ref->index;
-
-				new_ref->bsp3d_node_index = old_ref->bsp3d_node_index;
-			}
-
-			break;
-		}
-
-		default:
-			match_display_assert(THIS_FILE, 1728, false, "unknown structure_bsp surface reference version", false);
-			return false;
+		match_vwarn(THIS_FILE, 2120, false, "unknown structure_bsp surface reference version");
+		return false;
 	}
 
-	return success;
+	long count = MIN(old_count, new_count);
+	structure_surface_reference_v1 *old_refs = (structure_surface_reference_v1 *)old_elements;
+	structure_surface_reference *new_refs = (structure_surface_reference *)new_elements;
+	long index;
+
+	for (index = 0; index < count; index++)
+	{
+		structure_surface_reference_v1 *old_ref = &old_refs[index];
+		structure_surface_reference *new_ref = &new_refs[index];
+
+		if (!VALID_INDEX(old_ref->lightmap_triangle_index, UNSIGNED_SHORT_MAX))
+		{
+			return false;
+		}
+
+		new_ref->lightmap_triangle_index = (word)old_ref->lightmap_triangle_index;
+
+		if (!VALID_INDEX(old_ref->index, UNSIGNED_SHORT_MAX))
+		{
+			return false;
+		}
+
+		new_ref->strip_index = (word)old_ref->index;
+		new_ref->bsp3d_node_index = old_ref->bsp3d_node_index;
+	}
+
+	return true;
 }
 
 static bool load_old_structure_bsp_cluster(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
 	bool success = true;
 
-	switch (version)
+	if (version != 0)
 	{
-		case 0:
+		match_vwarn(THIS_FILE, 2927, false, "unknown structure_bsp cluster version");
+		return false;
+	}
+
+	long count = MIN(old_count, new_count);
+	structure_cluster_v1 *old_clusters = (structure_cluster_v1 *)old_elements;
+	structure_cluster_v2 *new_clusters = (structure_cluster_v2 *)new_elements;
+	long index;
+
+	for (index = 0; index < count; index++)
+	{
+		structure_cluster_v1 *old_cluster = &old_clusters[index];
+		structure_cluster_v2 *new_cluster = &new_clusters[index];
+		structure_cluster_data_old *cluster_data;
+
+		if (tag_block_resize(&new_cluster->cluster_data, 1))
 		{
-			structure_cluster_v1 *old_clusters = (structure_cluster_v1 *)old_elements;
-			structure_cluster_v2 *new_clusters = (structure_cluster_v2 *)new_elements;
-			long count = MIN(old_count, new_count);
-			long index;
+			tag_block const *cluster_data_block = &new_cluster->cluster_data;
+			long const element_size = sizeof(structure_cluster_data_old);
 
-			for (index = 0; index < count; index++)
+			if (!cluster_data_block->definition
+				|| !cluster_data_block->definition->current_field_set
+				|| cluster_data_block->definition->current_field_set->element_size != element_size)
 			{
-				structure_cluster_v1 *old_cluster = &old_clusters[index];
-				structure_cluster_v2 *new_cluster = &new_clusters[index];
-				structure_cluster_data_old *cluster_data;
-
-				if (!tag_block_resize(&new_cluster->cluster_data, 1))
-				{
-					success = false;
-					break;
-				}
-
-				cluster_data = TAG_BLOCK_GET_ELEMENT(&new_cluster->cluster_data, 0, structure_cluster_data_old);
-				csmemcpy(&cluster_data->section, &old_cluster->section, sizeof(cluster_data->section));
-				cluster_data->strip_segments = old_cluster->strip_segments;
-				cluster_data->strip_segment_references = old_cluster->strip_segment_references;
-				csmemcpy(&cluster_data->isq_info, &old_cluster->isq_info, sizeof(cluster_data->isq_info));
-
-				csmemcpy(&new_cluster->section_info, &old_cluster->section_info, sizeof(new_cluster->section_info));
-				new_cluster->bounds = old_cluster->bounds;
-				new_cluster->scenario_sky_index = (char)old_cluster->sky_index;
-				new_cluster->scenario_visible_sky_index = (char)old_cluster->visible_sky_index;
-				new_cluster->planar_fog_designator = (char)old_cluster->planar_fog_designator;
-				new_cluster->background_sound_palette_index = old_cluster->background_sound_palette_index;
-				new_cluster->sound_environment_palette_index = old_cluster->sound_environment_palette_index;
-				new_cluster->weather_palette_index = old_cluster->weather_palette_index;
-				new_cluster->ambience_sound_cluster_index = NONE;
-				new_cluster->reverb_sound_cluster_index = NONE;
-				new_cluster->first_runtime_decal_index = old_cluster->first_runtime_decal_index;
-				new_cluster->runtime_decal_count = old_cluster->runtime_decal_count;
-				csmemcpy(&new_cluster->subclusters, &old_cluster->subclusters, sizeof(new_cluster->subclusters));
-				csmemcpy(&new_cluster->predicted_resources, &old_cluster->predicted_resources, sizeof(new_cluster->predicted_resources));
-				csmemcpy(&new_cluster->portal_indices, &old_cluster->portal_indices, sizeof(new_cluster->portal_indices));
-				new_cluster->checksum_from_structure = old_cluster->checksum_from_structure;
+				success = false;
+				break;
 			}
 
+			cluster_data = TAG_BLOCK_GET_ELEMENT(&new_cluster->cluster_data, 0, structure_cluster_data_old);
+		}
+		else
+		{
+			success = false;
 			break;
 		}
 
-		default:
-			match_display_assert(THIS_FILE, 2927, false, "unknown structure_bsp cluster version", false);
-			return false;
+		csmemcpy(&cluster_data->section, &old_cluster->section, sizeof(cluster_data->section));
+		cluster_data->strip_segments = old_cluster->strip_segments;
+		cluster_data->strip_segment_references = old_cluster->strip_segment_references;
+		csmemcpy(&cluster_data->isq_info, &old_cluster->isq_info, sizeof(cluster_data->isq_info));
+
+		csmemcpy(&new_cluster->section_info, &old_cluster->section_info, sizeof(new_cluster->section_info));
+		new_cluster->bounds = old_cluster->bounds;
+		new_cluster->scenario_sky_index = (char)old_cluster->sky_index;
+		new_cluster->scenario_visible_sky_index = (char)old_cluster->visible_sky_index;
+		new_cluster->planar_fog_designator = (char)old_cluster->planar_fog_designator;
+		new_cluster->background_sound_palette_index = old_cluster->background_sound_palette_index;
+		new_cluster->sound_environment_palette_index = old_cluster->sound_environment_palette_index;
+		new_cluster->weather_palette_index = old_cluster->weather_palette_index;
+		new_cluster->ambience_sound_cluster_index = NONE;
+		new_cluster->reverb_sound_cluster_index = NONE;
+		new_cluster->first_runtime_decal_index = old_cluster->first_runtime_decal_index;
+		new_cluster->runtime_decal_count = old_cluster->runtime_decal_count;
+		csmemcpy(&new_cluster->subclusters, &old_cluster->subclusters, sizeof(new_cluster->subclusters));
+		csmemcpy(&new_cluster->predicted_resources, &old_cluster->predicted_resources, sizeof(new_cluster->predicted_resources));
+		csmemcpy(&new_cluster->portal_indices, &old_cluster->portal_indices, sizeof(new_cluster->portal_indices));
+		new_cluster->checksum_from_structure = old_cluster->checksum_from_structure;
 	}
 
 	return success;
@@ -2210,22 +2218,29 @@ static int __cdecl compare_subparts(void const *lhs, void const *rhs)
 	{
 		return -1;
 	}
-
-	if ((short)a->part_index > (short)b->part_index)
+	else if ((short)a->part_index > (short)b->part_index)
 	{
 		return 1;
 	}
-
-	return a->indices_start_index < b->indices_start_index ? -1 : 1;
+	else if (a->indices_start_index < b->indices_start_index)
+	{
+		return -1;
+	}
+	else
+	{
+		return 1;
+	}
 }
 
 void geometry_section_sort_subparts(tag_block *subparts, tag_block *parts)
 {
 	if (subparts->count > 0)
 	{
+		void *tag_block_address = tag_block_get_address(subparts);
 		long subpart_index;
 
-		qsort(subparts->address, subparts->count, sizeof(geometry_subpart), compare_subparts);
+		match_assert(THIS_FILE, 3029, tag_block_address);
+		qsort(tag_block_address, subparts->count, sizeof(geometry_subpart), compare_subparts);
 
 		for (subpart_index = 0; subpart_index < subparts->count; subpart_index++)
 		{
@@ -2248,95 +2263,114 @@ void geometry_section_sort_subparts(tag_block *subparts, tag_block *parts)
 /* The strips of a part are brought together, and every part of a subcluster becomes a subpart. */
 void geometry_section_build_subparts_from_subclusters(geometry_section *section, structure_cluster_data_old *old_cluster_data, tag_block *subclusters, tag_block *index_reorder_table)
 {
-	tag_block *subparts = &section->subparts;
+	geometry_section *new_section = section;
+	tag_block *new_parts = &new_section->parts;
+	tag_block *new_subparts = &new_section->subparts;
+	tag_block *new_indices = &new_section->indices;
 	word old_indices[MAXIMUM_INDICES_PER_OLD_CLUSTER];
-	long index;
-	long part_index;
-	long subcluster_index;
 
-	tag_block_resize(index_reorder_table, section->indices.count);
+	tag_block_resize(index_reorder_table, new_indices->count);
+	match_assert(THIS_FILE, 3058, _countof(old_indices) >= new_indices->count);
 
-	for (index = 0; index < section->indices.count; index++)
+	for (long index = 0; index < new_indices->count; index++)
 	{
-		old_indices[index] = *TAG_BLOCK_GET_ELEMENT(&section->indices, index, word);
-		*TAG_BLOCK_GET_ELEMENT(index_reorder_table, index, word) = (word)index;
+		word *new_index = TAG_BLOCK_GET_ELEMENT(new_indices, index, word);
+
+		old_indices[index] = *new_index;
+
+		word *reordered_index = TAG_BLOCK_GET_ELEMENT(index_reorder_table, index, word);
+
+		*reordered_index = (word)index;
 	}
 
-	tag_block_resize(subparts, 0);
+	tag_block_resize(new_subparts, 0);
 
-	for (part_index = 0; part_index < section->parts.count; part_index++)
+	for (long part_index = 0; part_index < new_parts->count; part_index++)
 	{
-		geometry_part *part = TAG_BLOCK_GET_ELEMENT(&section->parts, part_index, geometry_part);
+		geometry_part *part = TAG_BLOCK_GET_ELEMENT(new_parts, part_index, geometry_part);
 
 		part->first_subpart_index = k_maximum_parts_per_cluster;
 		part->subpart_count = 0;
 		part->indices_length = 0;
 	}
 
-	for (subcluster_index = 0; subcluster_index < subclusters->count; subcluster_index++)
+	long const maximum_part_count = k_maximum_parts_per_cluster;
+	struct
 	{
-		struct
-		{
-			long part_index;
-			long strip_start_index;
-			long strip_length;
-		} helpers[k_maximum_parts_per_cluster];
-		structure_subcluster *subcluster;
-		long reference_index;
+		long part_index;
+		long strip_start_index;
+		long strip_length;
+	} helpers[maximum_part_count];
+	short used_part_count;
 
-		for (index = 0; index < k_maximum_parts_per_cluster; index++)
+	for (long subcluster_index = 0; subcluster_index < subclusters->count; subcluster_index++)
+	{
+		for (long index = 0; index < maximum_part_count; index++)
 		{
 			helpers[index].part_index = NONE;
 			helpers[index].strip_start_index = 0;
 			helpers[index].strip_length = 0;
 		}
 
-		subcluster = TAG_BLOCK_GET_ELEMENT(subclusters, subcluster_index, structure_subcluster);
+		used_part_count = 0;
 
-		for (reference_index = 0; reference_index < subcluster->strip_reference_count; reference_index++)
+		structure_subcluster *subcluster = TAG_BLOCK_GET_ELEMENT(subclusters, subcluster_index, structure_subcluster);
+
+		for (long reference_index = 0; reference_index < subcluster->strip_reference_count; reference_index++)
 		{
-			structure_indices_segment_reference *reference = TAG_BLOCK_GET_ELEMENT(&old_cluster_data->strip_segment_references, reference_index + subcluster->first_strip_reference_index, structure_indices_segment_reference);
-			structure_indices_segment *segment = TAG_BLOCK_GET_ELEMENT(&old_cluster_data->strip_segments, reference->strip_segment_index, structure_indices_segment);
-			structure_indices_segment *next_segment = TAG_BLOCK_GET_ELEMENT(&old_cluster_data->strip_segments, reference->strip_segment_index + 1, structure_indices_segment);
+			structure_indices_segment_reference *reference = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 3099, old_cluster_data)->strip_segment_references, subcluster->first_strip_reference_index + reference_index, structure_indices_segment_reference);
+			structure_indices_segment *segment = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 3101, old_cluster_data)->strip_segments, reference->strip_segment_index, structure_indices_segment);
+			structure_indices_segment *next_segment = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 3103, old_cluster_data)->strip_segments, reference->strip_segment_index + 1, structure_indices_segment);
 			long start_index = segment->strip_start_index;
 			long end_index = next_segment->strip_start_index;
 			long index_count = end_index - start_index;
 			short part_index = reference->part_index;
-			geometry_part *part = TAG_BLOCK_GET_ELEMENT(&section->parts, part_index, geometry_part);
+			geometry_part *part = TAG_BLOCK_GET_ELEMENT(new_parts, part_index, geometry_part);
 
 			if (helpers[part_index].part_index == NONE)
 			{
-				helpers[part_index].strip_start_index = part->indices_start_index + part->indices_length;
 				helpers[part_index].part_index = part_index;
+				helpers[part_index].strip_start_index = part->indices_length + part->indices_start_index;
 
-				for (index = start_index; index < end_index; index++)
+				for (long index = start_index; index < end_index; index++)
 				{
-					*TAG_BLOCK_GET_ELEMENT(&section->indices, index + part->indices_start_index + part->indices_length - start_index, word) = old_indices[index];
-					*TAG_BLOCK_GET_ELEMENT(index_reorder_table, index, word) = (word)(index + part->indices_start_index + part->indices_length - start_index);
+					word *new_index = TAG_BLOCK_GET_ELEMENT(new_indices, part->indices_start_index + part->indices_length + (index - start_index), word);
+
+					*new_index = old_indices[index];
+
+					word *reordered_index = TAG_BLOCK_GET_ELEMENT(index_reorder_table, index, word);
+
+					*reordered_index = (word)(part->indices_start_index + part->indices_length + (index - start_index));
 				}
 
-				part->indices_length += (word)index_count;
+				part->indices_length += index_count;
 				helpers[part_index].strip_length += index_count;
+				used_part_count++;
 			}
 			else
 			{
-				for (index = start_index; index < end_index; index++)
+				for (long index = start_index; index < end_index; index++)
 				{
-					*TAG_BLOCK_GET_ELEMENT(&section->indices, index + part->indices_start_index + part->indices_length - start_index, word) = old_indices[index];
-					*TAG_BLOCK_GET_ELEMENT(index_reorder_table, index, word) = (word)(index + part->indices_start_index + part->indices_length - start_index);
+					word *new_index = TAG_BLOCK_GET_ELEMENT(new_indices, part->indices_start_index + part->indices_length + (index - start_index), word);
+
+					*new_index = old_indices[index];
+
+					word *reordered_index = TAG_BLOCK_GET_ELEMENT(index_reorder_table, index, word);
+
+					*reordered_index = (word)(part->indices_start_index + part->indices_length + (index - start_index));
 				}
 
-				part->indices_length += (word)index_count;
+				part->indices_length += index_count;
 				helpers[part_index].strip_length += index_count;
 			}
 		}
 
-		for (index = 0; index < k_maximum_parts_per_cluster; index++)
+		for (short index = 0; index < maximum_part_count; index++)
 		{
 			if (helpers[index].part_index != NONE && helpers[index].strip_length >= 3)
 			{
-				long subpart_index = tag_block_add_element(subparts);
-				geometry_subpart *subpart = TAG_BLOCK_GET_ELEMENT(subparts, subpart_index, geometry_subpart);
+				long subpart_index = tag_block_add_element(new_subparts);
+				geometry_subpart *subpart = TAG_BLOCK_GET_ELEMENT(new_subparts, subpart_index, geometry_subpart);
 
 				subpart->indices_start_index = (word)helpers[index].strip_start_index;
 				subpart->indices_length = (word)helpers[index].strip_length;
@@ -2345,7 +2379,7 @@ void geometry_section_build_subparts_from_subclusters(geometry_section *section,
 		}
 	}
 
-	geometry_section_sort_subparts(subparts, &section->parts);
+	geometry_section_sort_subparts(new_subparts, new_parts);
 }
 
 /* The mopp code gives the subparts back in the order in which it was built. The first half of the table leads from there to the subpart,
@@ -2354,7 +2388,7 @@ void geometry_section_write_subpart_mopp(c_geometry_section_shape const *cluster
 {
 	match_assert(THIS_FILE, 3178, cluster_shape && order_table);
 
-	geometry_section *section = cluster_shape->get_section();
+	geometry_section *section = cluster_shape->m_section;
 	long total_entries = order_table->getSize();
 
 	tag_data_resize(&section->visibility_mopp_code, 0);
@@ -2364,9 +2398,11 @@ void geometry_section_write_subpart_mopp(c_geometry_section_shape const *cluster
 	{
 		match_assert(THIS_FILE, 3189, mopp_code!=NULL);
 
-		long offset = mopp_code_data_add_mopp_code(&section->visibility_mopp_code, mopp_code);
+		if (mopp_code_data_add_mopp_code(&section->visibility_mopp_code, mopp_code) == NONE)
+		{
+			match_vassert(THIS_FILE, 3192, false, "couldn't write the mopp code data to the section (ben should increase the tag data size)");
+		}
 
-		match_vassert(THIS_FILE, 3192, offset!=NONE, "couldn't write the mopp code data to the section (ben should increase the tag data size)");
 		match_assert(THIS_FILE, 3194, section->visibility_mopp_code.size>0);
 		match_assert(THIS_FILE, 3195, mopp_code_data_get_mopp_code(&section->visibility_mopp_code, 0)->getReferenceCount()==1);
 	}
@@ -2386,34 +2422,42 @@ long geometry_section_write_part_mopp(c_geometry_section_shape const *cluster_sh
 {
 	long offset;
 
-	match_assert(THIS_FILE, 2499, cluster_shape && order_table);
+	match_assert(THIS_FILE, 3213, cluster_shape && order_table);
 
 	long total_entries = order_table->getSize();
-	geometry_section *section = cluster_shape->get_section();
+	long previous_element_count = 0;
+	geometry_section *section = cluster_shape->m_section;
 
-	tag_block_resize(&section->mopp_reorder_table, section->mopp_reorder_table.count + 2 * total_entries);
+	previous_element_count = section->mopp_reorder_table.count;
+	tag_block_resize(&section->mopp_reorder_table, previous_element_count + 2 * total_entries);
+	match_assert(THIS_FILE, 3224, total_entries>0);
 
 	if (total_entries > 0)
 	{
 		long previous_size;
 
-		match_assert(THIS_FILE, 2512, mopp_code!=NULL);
+		match_assert(THIS_FILE, 3228, mopp_code!=NULL);
 
 		previous_size = section->visibility_mopp_code.size;
 		offset = mopp_code_data_add_mopp_code(&section->visibility_mopp_code, mopp_code);
 
-		match_assert(THIS_FILE, 2516, offset==previous_size);
-		match_assert(THIS_FILE, 2517, align_address(offset, k_havok_alignment_bits)==offset);
-		match_vassert(THIS_FILE, 2521, offset!=NONE, "couldn't write the mopp code data to the section (ben should increase the tag data size)");
-		match_assert(THIS_FILE, 2523, section->visibility_mopp_code.size>0);
-		match_assert(THIS_FILE, 2524, mopp_code_data_get_mopp_code(&section->visibility_mopp_code, 0)->getReferenceCount()==1);
+		match_assert(THIS_FILE, 3232, offset==previous_size);
+		match_assert(THIS_FILE, 3233, align_address(offset, k_havok_alignment_bits)==offset);
+
+		if (offset == NONE)
+		{
+			match_vassert(THIS_FILE, 3237, false, "couldn't write the mopp code data to the section (ben should increase the tag data size)");
+		}
+
+		match_assert(THIS_FILE, 3239, section->visibility_mopp_code.size>0);
+		match_assert(THIS_FILE, 3240, mopp_code_data_get_mopp_code(&section->visibility_mopp_code, 0)->getReferenceCount()==1);
 	}
 
 	for (long entry_index = 0; entry_index < total_entries; entry_index++)
 	{
 		word reordered_index = (word)(*order_table)[entry_index];
 
-		match_assert(THIS_FILE, 2530, reordered_index>=0 && reordered_index<total_entries);
+		match_assert(THIS_FILE, 3246, reordered_index>=0 && reordered_index<total_entries);
 
 		word *reorder_element = geometry_section_get_mopp_part_reorder_element(section, reordered_index);
 		word *order_element = geometry_section_get_mopp_part_order_element(section, (short)entry_index);
@@ -2438,12 +2482,12 @@ void geometry_section_verify_visibility_mopp(hkMoppCode const *mopp_code, hkArra
 	for (long hit_index = 0; hit_index < ordered_elements.getSize(); hit_index++)
 	{
 		match_assert(THIS_FILE, 3276, ordered_elements[hit_index]>=0 && ordered_elements[hit_index]<element_count);
-		BIT_VECTOR_SET_FLAG(&element_bitvector[0], ordered_elements[hit_index], true);
+		BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 3277, &element_bitvector[0]), ordered_elements[hit_index], true);
 	}
 
 	for (long element_index = 0; element_index < element_count; element_index++)
 	{
-		match_assert(THIS_FILE, 3282, BIT_VECTOR_TEST_FLAG(&element_bitvector[0], element_index));
+		match_vassert(THIS_FILE, 3282, BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 3282, &element_bitvector[0]), element_index), "BIT_VECTOR_TEST_FLAG(&element_bitvector[0], element_index)");
 	}
 
 	for (long table_index = 0; table_index < 2; table_index++)
@@ -2454,40 +2498,40 @@ void geometry_section_verify_visibility_mopp(hkMoppCode const *mopp_code, hkArra
 
 		for (long element_index = 0; element_index < element_count; element_index++)
 		{
-			long block_element_offset = starting_mopp_reorder_table_tag_block_offset + table_offset + element_index;
+			long block_element_offset = starting_mopp_reorder_table_tag_block_offset + element_index + table_offset;
 
 			match_assert(THIS_FILE, 3294, block_element_offset>=starting_mopp_reorder_table_tag_block_offset && block_element_offset<starting_mopp_reorder_table_tag_block_offset+2*element_count);
 
-			unsigned long reordered_index = *TAG_BLOCK_GET_ELEMENT(mopp_reorder_table, block_element_offset, word);
+			word const *reordered_index = TAG_BLOCK_GET_ELEMENT(mopp_reorder_table, block_element_offset, word);
 
-			BIT_VECTOR_SET_FLAG(&element_bitvector[0], reordered_index, true);
+			BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 3296, &element_bitvector[0]), *reordered_index, true);
 		}
 
 		for (long element_index = 0; element_index < element_count; element_index++)
 		{
-			match_assert(THIS_FILE, 3301, BIT_VECTOR_TEST_FLAG(&element_bitvector[0], element_index));
+			match_vassert(THIS_FILE, 3301, BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 3301, &element_bitvector[0]), element_index), "BIT_VECTOR_TEST_FLAG(&element_bitvector[0], element_index)");
 		}
 	}
 
 	element_bitvector.set_all(0);
 
-	hkSphere sphere;
 	real_rectangle3d bounds;
+	hkSphere sphere;
+	hkVector4 position;
+	real_point3d center;
+	real_vector3d half_extent;
 
 	real_rectangle3d_from_hkAabb(&bounds, aabb);
-	{
-		real_point3d center;
-		real_vector3d half_extent;
+	center.x = (bounds.x1 + bounds.x0) / 2.0f;
+	center.y = (bounds.y1 + bounds.y0) / 2.0f;
+	center.z = (bounds.z1 + bounds.z0) / 2.0f;
+	half_extent.i = (bounds.x1 - bounds.x0) / 2.0f;
+	half_extent.j = (bounds.y1 - bounds.y0) / 2.0f;
+	half_extent.k = (bounds.z1 - bounds.z0) / 2.0f;
+	position.set(center.x, center.y, center.z);
+	sphere.setPosition(position);
+	sphere.setRadius(half_extent.i * half_extent.i + half_extent.j * half_extent.j + half_extent.k * half_extent.k);
 
-		center.x = (bounds.x1 + bounds.x0) * 0.5f;
-		center.y = (bounds.y1 + bounds.y0) * 0.5f;
-		center.z = (bounds.z1 + bounds.z0) * 0.5f;
-		half_extent.i = (bounds.x1 - bounds.x0) * 0.5f;
-		half_extent.j = (bounds.y1 - bounds.y0) * 0.5f;
-		half_extent.k = (bounds.z1 - bounds.z0) * 0.5f;
-		sphere.setPosition(hkVector4(center.x, center.y, center.z));
-		sphere.setRadius(magnitude_squared3d(&half_extent));
-	}
 	{
 		hkArray<hkShapeKey> hits;
 		hkArray<hkShapeKey> partial_hits;
@@ -2498,8 +2542,8 @@ void geometry_section_verify_visibility_mopp(hkMoppCode const *mopp_code, hkArra
 		{
 			match_assert(THIS_FILE, 3330, hit_index+1<hits.getSize());
 
-			long start_offset = starting_mopp_reorder_table_tag_block_offset + element_count + (long)hits[hit_index];
-			long end_offset = starting_mopp_reorder_table_tag_block_offset + element_count + (long)hits[hit_index + 1];
+			long start_offset = starting_mopp_reorder_table_tag_block_offset + hits[hit_index] + element_count;
+			long end_offset = starting_mopp_reorder_table_tag_block_offset + hits[hit_index + 1] + element_count;
 
 			match_assert(THIS_FILE, 3335, start_offset>=starting_mopp_reorder_table_tag_block_offset+element_count && start_offset<starting_mopp_reorder_table_tag_block_offset+2*element_count);
 			match_assert(THIS_FILE, 3336, end_offset>=starting_mopp_reorder_table_tag_block_offset+element_count && end_offset<starting_mopp_reorder_table_tag_block_offset+2*element_count);
@@ -2515,20 +2559,20 @@ void geometry_section_verify_visibility_mopp(hkMoppCode const *mopp_code, hkArra
 
 				match_assert(THIS_FILE, 3347, order_offset>=starting_mopp_reorder_table_tag_block_offset && order_offset<starting_mopp_reorder_table_tag_block_offset+element_count);
 
-				unsigned long element_index = *TAG_BLOCK_GET_ELEMENT(mopp_reorder_table, order_offset, word);
+				word element_index = *TAG_BLOCK_GET_ELEMENT(mopp_reorder_table, order_offset, word);
 
-				BIT_VECTOR_SET_FLAG(&element_bitvector[0], element_index, true);
+				BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 3350, &element_bitvector[0]), element_index, true);
 			}
 		}
 
 		for (long hit_index = 0; hit_index < partial_hits.getSize(); hit_index++)
 		{
-			BIT_VECTOR_SET_FLAG(&element_bitvector[0], partial_hits[hit_index], true);
+			BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 3356, &element_bitvector[0]), partial_hits[hit_index], true);
 		}
 
 		for (long element_index = 0; element_index < element_count; element_index++)
 		{
-			match_assert(THIS_FILE, 3361, BIT_VECTOR_TEST_FLAG(&element_bitvector[0], element_index));
+			match_vassert(THIS_FILE, 3361, BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 3361, &element_bitvector[0]), element_index), "BIT_VECTOR_TEST_FLAG(&element_bitvector[0], element_index)");
 		}
 	}
 }
@@ -2545,14 +2589,9 @@ void geometry_section_build_visibility_mopp(geometry_section *geometry_section, 
 	{
 		havok_memory_update_dispose();
 	}
-	if (allocator_was_initialized)
-	{
-		havok_set_active_memory_allocator(_memory_allocator_type_system);
-	}
-	else
-	{
-		havok_memory_temporary_initialize_system_allocator();
-	}
+	allocator_was_initialized
+		? (havok_set_active_memory_allocator(_memory_allocator_type_system), 0)
+		: (havok_memory_temporary_initialize_system_allocator(), 0);
 
 	{
 		hkMoppCode *mopp_code = NULL;
@@ -2580,10 +2619,12 @@ void geometry_section_build_visibility_mopp(geometry_section *geometry_section, 
 			{
 				match_assert(THIS_FILE, 3403, mopp_code->getReferenceCount()==1);
 				mopp_code->removeReference();
+				mopp_code = NULL;
 			}
 
 			match_assert(THIS_FILE, 3408, cluster_shape->getReferenceCount()==1);
 			cluster_shape->removeReference();
+			cluster_shape = NULL;
 		}
 
 		if (geometry_section->parts.count > 0)
@@ -2600,20 +2641,17 @@ void geometry_section_build_visibility_mopp(geometry_section *geometry_section, 
 
 			match_assert(THIS_FILE, 3431, mopp_code->getReferenceCount()==1);
 			mopp_code->removeReference();
+			mopp_code = NULL;
 
 			match_assert(THIS_FILE, 3435, cluster_shape->getReferenceCount()==1);
 			cluster_shape->removeReference();
+			cluster_shape = NULL;
 		}
 	}
 
-	if (allocator_was_initialized)
-	{
-		havok_set_active_memory_allocator(active_allocator);
-	}
-	else
-	{
-		havok_memory_temporary_dispose_system_allocator();
-	}
+	allocator_was_initialized
+		? (havok_set_active_memory_allocator(active_allocator), 0)
+		: (havok_memory_temporary_dispose_system_allocator(), 0);
 	if (update_memory_was_initialized)
 	{
 		havok_memory_update_initialize();
@@ -2653,27 +2691,98 @@ static bool load_old_structure_bsp_cluster_v2(unsigned long version, tag_field c
 	tag_block_resize(&new_cluster->cluster_data, 1);
 	cluster_data = TAG_BLOCK_GET_ELEMENT(&new_cluster->cluster_data, 0, structure_cluster_data);
 	old_cluster_data = TAG_BLOCK_GET_ELEMENT(&old_cluster->cluster_data, 0, structure_cluster_data_old);
+
+	if (!old_cluster_data)
+	{
+		return false;
+	}
+
 	geometry_section_move(&cluster_data->section, &old_cluster_data->section);
 	geometry_section_build_subparts_from_subclusters(&cluster_data->section, old_cluster_data, &old_cluster->subclusters, &new_cluster->index_reorder_table);
 	tag_block_resize(&old_cluster_data->strip_segment_references, 0);
 	tag_block_resize(&old_cluster_data->strip_segments, 0);
 	tag_block_resize(&old_cluster->cluster_data, 0);
-	new_cluster->section_info.total_subpart_count = (word)cluster_data->section.subparts.count;
+
+	geometry_section *section = &cluster_data->section;
+	geometry_section_info *section_info = &new_cluster->section_info;
+
+	section_info->total_subpart_count = (word)section->subparts.count;
+
+	tag_data *visibility_mopp_code = &old_cluster->visibility_mopp_code;
+
 	tag_block_delete_all_elements(&old_cluster->subclusters);
 	tag_block_delete_all_elements(&old_cluster->visibility_mopp_leaves);
-	tag_data_resize(&old_cluster->visibility_mopp_code, 0);
-	geometry_section_build_visibility_mopp(&cluster_data->section, &new_cluster->section_info);
+	tag_data_resize(visibility_mopp_code, 0);
+	geometry_section_build_visibility_mopp(section, section_info);
 
 	return true;
 }
 
 #endif
 
+/* ---------- classes */
+
+/* Both assertions have the same line: the class comes out of a macro, whose name the programs do not hold. */
+class c_bit_vector_iterator
+{
+public:
+	void begin(unsigned long *bit_vector, long size_in_bits)
+	{
+		match_assert(THIS_FILE, 4194, bit_vector);
+		match_assert(THIS_FILE, 4194, size_in_bits>0);
+
+		m_bit_vector = bit_vector;
+		m_size_in_longs = BIT_VECTOR_SIZE_IN_LONGS(size_in_bits);
+		m_current_long_index = 0;
+		m_current_long = m_bit_vector[0];
+	}
+
+	bool next_index(long *index)
+	{
+		while (!m_current_long && ++m_current_long_index < m_size_in_longs)
+		{
+			m_current_long = m_bit_vector[m_current_long_index];
+		}
+
+		if (m_current_long_index < m_size_in_longs)
+		{
+			long bit_index = least_significant_bit(m_current_long);
+
+			*index = m_current_long_index * LONG_BITS + bit_index;
+			SET_BIT(m_current_long, bit_index, false);
+
+			return true;
+		}
+
+		return false;
+	}
+
+private:
+	__forceinline long least_significant_bit(long value)
+	{
+		long bit_index;
+
+		__asm
+		{
+			mov ecx, NONE
+			bsf ecx, value
+			mov bit_index, ecx
+		}
+
+		return bit_index;
+	}
+
+	short m_size_in_longs;
+	short m_current_long_index;
+	unsigned long m_current_long;
+	unsigned long *m_bit_vector;
+};
+
 /* ---------- public code */
 
 void structure_bsp_compute_cluster_active_pvs(structure_bsp const *structure_bsp, short cluster_index, unsigned long *destination_pvs, short destination_size_in_bytes)
 {
-	structure_cluster const *starting_cluster = TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, cluster_index, structure_cluster);
+	structure_cluster const *starting_cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 4237, structure_bsp)->clusters, cluster_index, structure_cluster);
 	long pvs_size_in_elements = structure_bsp->clusters.count;
 	long pvs_size_in_longs = BIT_VECTOR_SIZE_IN_LONGS(structure_bsp->clusters.count);
 	long pvs_size_in_bytes = pvs_size_in_longs * sizeof(unsigned long);
@@ -2683,9 +2792,9 @@ void structure_bsp_compute_cluster_active_pvs(structure_bsp const *structure_bsp
 
 	if (TEST_BIT(starting_cluster->flags, _structure_cluster_pvs_affected_by_door_portal_bit))
 	{
-		bool expanding_pvs = false;
-		unsigned long expanded_pvs[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_CLUSTERS_PER_STRUCTURE)];
 		unsigned long visited_portal_indices[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_CLUSTER_PORTALS_PER_STRUCTURE)];
+		unsigned long expanded_pvs[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_CLUSTERS_PER_STRUCTURE)];
+		bool expanding_pvs = false;
 
 		csmemcpy(destination_pvs, structure_bsp_get_cluster_closed_door_pvs(structure_bsp, cluster_index), pvs_size_in_bytes);
 		csmemcpy(expanded_pvs, destination_pvs, pvs_size_in_bytes);
@@ -2701,15 +2810,15 @@ void structure_bsp_compute_cluster_active_pvs(structure_bsp const *structure_bsp
 
 			while (iterator.next_index(&iterated_cluster_index))
 			{
-				structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, iterated_cluster_index, structure_cluster);
+				structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 4271, structure_bsp)->clusters, iterated_cluster_index, structure_cluster);
 
 				for (long cluster_portal_index = 0; cluster_portal_index < cluster->portal_indices.count; cluster_portal_index++)
 				{
-					long structure_portal_index = *TAG_BLOCK_GET_ELEMENT(&cluster->portal_indices, cluster_portal_index, short);
+					long structure_portal_index = *TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 4275, cluster)->portal_indices, cluster_portal_index, short);
 
-					if (!BIT_VECTOR_TEST_FLAG(visited_portal_indices, structure_portal_index))
+					if (!BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 4277, visited_portal_indices), structure_portal_index))
 					{
-						cluster_portal const *portal = TAG_BLOCK_GET_ELEMENT(&structure_bsp->cluster_portals, structure_portal_index, cluster_portal);
+						cluster_portal const *portal = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 4279, structure_bsp)->cluster_portals, structure_portal_index, cluster_portal);
 
 						if (TEST_BIT(portal->flags, _cluster_portal_door_bit) && portal_activation_portal_is_active(structure_portal_index))
 						{
@@ -2721,13 +2830,14 @@ void structure_bsp_compute_cluster_active_pvs(structure_bsp const *structure_bsp
 							bit_vector_or(pvs_size_in_elements, local_pvs, expanded_pvs, expanded_pvs);
 						}
 
-						BIT_VECTOR_SET_FLAG(visited_portal_indices, structure_portal_index, true);
+						BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 4295, visited_portal_indices), structure_portal_index, true);
 					}
 				}
 			}
 
 			if (csmemcmp(expanded_pvs, destination_pvs, pvs_size_in_bytes) != 0)
 			{
+				match_assert(THIS_FILE, 4303, pvs_size_in_bytes <= sizeof(expanded_pvs));
 				csmemcpy(destination_pvs, expanded_pvs, pvs_size_in_bytes);
 				expanding_pvs = true;
 			}
@@ -2757,7 +2867,7 @@ unsigned long *structure_bsp_get_cluster_pvs(structure_bsp const *structure_bsp,
 	match_assert(THIS_FILE, 4334, cluster_index>=0 && cluster_index<structure_bsp->clusters.count);
 	match_assert(THIS_FILE, 4335, (cluster_index+1)*BIT_VECTOR_SIZE_IN_LONGS(structure_bsp->clusters.count)<=structure_bsp->cluster_pvs_data.size);
 
-	return (unsigned long *)structure_bsp->cluster_pvs_data.address + cluster_index * BIT_VECTOR_SIZE_IN_LONGS(structure_bsp->clusters.count);
+	return TAG_DATA_GET_POINTER(&structure_bsp->cluster_pvs_data, cluster_index * (BIT_VECTOR_SIZE_IN_LONGS(structure_bsp->clusters.count) * sizeof(unsigned long)), sizeof(unsigned long), unsigned long);
 }
 
 /* The bit vectors for closed doors follow those for open doors, unless the structure has none. */
@@ -2766,13 +2876,14 @@ unsigned long *structure_bsp_get_cluster_closed_door_pvs(structure_bsp const *st
 	match_assert(THIS_FILE, 4350, structure_bsp);
 
 	long pvs_size_in_longs = BIT_VECTOR_SIZE_IN_LONGS(structure_bsp->clusters.count);
-	long total_size_in_longs = pvs_size_in_longs * structure_bsp->clusters.count;
+	long total_regular_pvs_data_size_in_longs = pvs_size_in_longs * structure_bsp->clusters.count;
 
 	match_assert(THIS_FILE, 4355, cluster_index>=0 && cluster_index<structure_bsp->clusters.count);
+	match_assert(THIS_FILE, 4356, total_regular_pvs_data_size_in_longs <= LONG_MAX/sizeof(long));
 
-	if (total_size_in_longs * sizeof(unsigned long) < structure_bsp->cluster_pvs_data.size)
+	if (total_regular_pvs_data_size_in_longs * sizeof(unsigned long) < structure_bsp->cluster_pvs_data.size)
 	{
-		return (unsigned long *)structure_bsp->cluster_pvs_data.address + total_size_in_longs + cluster_index * pvs_size_in_longs;
+		return TAG_DATA_GET_POINTER(&structure_bsp->cluster_pvs_data, 0, structure_bsp->cluster_pvs_data.size, unsigned long) + total_regular_pvs_data_size_in_longs + cluster_index * pvs_size_in_longs;
 	}
 	else
 	{
@@ -2823,7 +2934,9 @@ bool structure_bsp_cluster_has_planar_fog(long cluster_index, long expected_plan
 		}
 		else
 		{
-			structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
+			structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 4437, structure)->clusters, cluster_index, structure_cluster);
+
+			match_assert(THIS_FILE, 4439, cluster);
 
 			if (cluster->planar_fog_designator != NONE)
 			{
@@ -2834,8 +2947,9 @@ bool structure_bsp_cluster_has_planar_fog(long cluster_index, long expected_plan
 					if (cluster->planar_fog_designator & k_planar_fog_designator_fog_plane_flag)
 					{
 						long fog_plane_index = cluster->planar_fog_designator & k_planar_fog_designator_index_mask;
-						s_structure_fog_plane const *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, fog_plane_index, s_structure_fog_plane);
+						s_structure_fog_plane const *fog_plane = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 4451, structure)->fog_planes, fog_plane_index, s_structure_fog_plane);
 
+						match_assert(THIS_FILE, 4453, fog_plane);
 						scenario_planar_fog_index = fog_plane->scenario_planar_fog_index;
 					}
 					else
@@ -2845,7 +2959,9 @@ bool structure_bsp_cluster_has_planar_fog(long cluster_index, long expected_plan
 
 					if (scenario_planar_fog_index != NONE)
 					{
-						s_scenario_planar_fog_palette_entry const *planar_fog_palette_entry = TAG_BLOCK_GET_ELEMENT(&scenario->planar_fog_palette, scenario_planar_fog_index, s_scenario_planar_fog_palette_entry);
+						s_scenario_planar_fog_palette_entry const *planar_fog_palette_entry = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 4463, scenario)->planar_fog_palette, scenario_planar_fog_index, s_scenario_planar_fog_palette_entry);
+
+						match_assert(THIS_FILE, 4465, planar_fog_palette_entry);
 
 						if (planar_fog_palette_entry->planar_fog.index == expected_planar_fog_definition_index)
 						{
@@ -2877,7 +2993,7 @@ structure_cluster_data const *structure_bsp_cluster_get_cached_data(structure_cl
 
 	if (structure_bsp_cluster_data_available(cluster))
 	{
-		cluster_data = TAG_BLOCK_GET_ELEMENT(&cluster->cluster_data, 0, structure_cluster_data);
+		cluster_data = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 4503, cluster)->cluster_data, 0, structure_cluster_data);
 	}
 
 	match_vassert(THIS_FILE, 4506, cluster_data, "structure_bsp_cluster_data is unavailable (you must load it using geometry_cache_block_load!)");

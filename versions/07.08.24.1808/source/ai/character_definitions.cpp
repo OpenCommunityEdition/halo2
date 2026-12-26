@@ -5,6 +5,7 @@
 #include "ai/behavior_structures.h"
 #include "ai/character_definitions.h"
 #include "ai/styles.h"
+#include "architect/h2alang/h2alang.h"
 #include "cache/cache_files.h"
 #include "creatures/creature_definitions.h"
 #include "items/weapons.h"
@@ -239,16 +240,16 @@ struct character_definition_v2
 extern enum_definition global_grenade_type_enum;
 
 
-static char *format_attitude_properties_block(long tag_index, tag_block *block, long element_index, char *string, long string_size);
+static wchar_t *format_attitude_properties_block(long tag_index, tag_block *block, long element_index, wchar_t *string, long string_size);
 static bool character_vitality_properties_postprocess(long tag_index, character_vitality_properties *properties, bool for_editing);
-static char *format_perception_properties_block(long tag_index, tag_block *block, long element_index, char *string, long string_size);
+static wchar_t *format_perception_properties_block(long tag_index, tag_block *block, long element_index, wchar_t *string, long string_size);
 static bool character_look_properties_postprocess(long tag_index, character_look_properties *properties, bool for_editing);
 static bool character_evasion_properties_postprocess(long tag_index, character_evasion_properties *properties, bool for_editing);
 static bool character_presearch_properties_convert_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 static bool character_charge_properties_convert_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 static bool character_charge_properties_convert_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 static bool character_charge_properties_convert_v3(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
-static char *format_firing_pattern_block(long tag_index, tag_block *block, long element_index, char *string, long string_size);
+static wchar_t *format_firing_pattern_block(long tag_index, tag_block *block, long element_index, wchar_t *string, long string_size);
 static bool character_weapon_properties_postprocess(long tag_index, character_weapon_properties *properties, bool for_editing);
 static bool character_weapon_properties_convert_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 static bool character_grenade_properties_postprocess(long tag_index, character_grenade_properties *properties, bool for_editing);
@@ -1269,72 +1270,35 @@ TAG_GROUP_WITH_BLOCK(character, CHARACTER_DEFINITION_TAG, 1, FLAG(_tag_group_is_
 
 /* ---------- tag code */
 
-static char *format_attitude_properties_block(
+/* the tools of 2007 have the tag definitions of the AI, but none of its behavior: what is empty here is empty in the programs */
+static wchar_t *format_attitude_properties_block(
 	long tag_index,
 	tag_block *block,
 	long element_index,
-	char *string,
+	wchar_t *string,
 	long string_size)
 {
-	csstrnzcpy(string, global_attitude_names[element_index], string_size);
+	csstrnzcpy(string, c_string_resource(global_attitude_names[element_index]).c_str(), string_size);
 
 	return string;
 }
 
-/* the original function is not optimized */
-#pragma optimize("", off)
 static bool character_vitality_properties_postprocess(
 	long tag_index,
 	character_vitality_properties *properties,
 	bool for_editing)
 {
-	if (properties->body_recharge_time > _real_epsilon)
-	{
-		properties->runtime_body_recharge_velocity = 1.0f / properties->body_recharge_time;
-	}
-	else
-	{
-		properties->runtime_body_recharge_velocity = 0.0f;
-	}
-
-	if (properties->shield_recharge_time > _real_epsilon)
-	{
-		properties->runtime_shield_recharge_velocity = 1.0f / properties->shield_recharge_time;
-	}
-	else
-	{
-		properties->runtime_shield_recharge_velocity = 1000.0f;
-	}
-
 	return true;
 }
-#pragma optimize("", on)
 
-static char *format_perception_properties_block(
+static wchar_t *format_perception_properties_block(
 	long tag_index,
 	tag_block *block,
 	long element_index,
-	char *string,
+	wchar_t *string,
 	long string_size)
 {
-	switch (element_index)
-	{
-	case _perception_mode_alert:
-		csstrnzcpy(string, "infantry", string_size);
-		break;
-	case _perception_mode_vehicle:
-		csstrnzcpy(string, "vehicle", string_size);
-		break;
-	case _perception_mode_focused:
-		csstrnzcpy(string, "infantry fight", string_size);
-		break;
-	case _perception_mode_idle:
-		csstrnzcpy(string, "infantry idle", string_size);
-		break;
-	default:
-		match_assert(THIS_FILE, 277, false);
-		break;
-	}
+	csstrnzcpy(string, L"", string_size);
 
 	return string;
 }
@@ -1344,14 +1308,6 @@ static bool character_look_properties_postprocess(
 	character_look_properties *properties,
 	bool for_editing)
 {
-	if (!for_editing)
-	{
-		properties->runtime_maximum_aiming_deviation_cosine.yaw = cosine(properties->maximum_aiming_deviation.yaw);
-		properties->runtime_maximum_aiming_deviation_cosine.pitch = cosine(properties->maximum_aiming_deviation.pitch);
-		properties->runtime_maximum_looking_deviation_cosine.yaw = cosine(properties->maximum_looking_deviation.yaw);
-		properties->runtime_maximum_looking_deviation_cosine.pitch = cosine(properties->maximum_looking_deviation.pitch);
-	}
-
 	return true;
 }
 
@@ -1360,14 +1316,6 @@ static bool character_evasion_properties_postprocess(
 	character_evasion_properties *properties,
 	bool for_editing)
 {
-	if (!for_editing)
-	{
-		if (properties->evasion_chance > 1.0f)
-		{
-			properties->evasion_chance = 1.0f;
-		}
-	}
-
 	return true;
 }
 
@@ -1382,27 +1330,7 @@ static bool character_presearch_properties_convert_v1(
 	long new_element_size,
 	void *new_elements)
 {
-	if (version == 0 && old_element_size == sizeof(character_presearch_properties_v1))
-	{
-		character_presearch_properties_v1 *old_properties = (character_presearch_properties_v1 *)old_elements;
-		character_presearch_properties *new_properties = (character_presearch_properties *)new_elements;
-
-		new_properties->flags = old_properties->flags;
-		new_properties->min_presearch_time_min = old_properties->min_presearch_time;
-		new_properties->min_presearch_time_max = old_properties->min_presearch_time;
-		new_properties->max_presearch_time_min = old_properties->max_presearch_time;
-		new_properties->max_presearch_time_max = old_properties->max_presearch_time;
-		new_properties->min_certainty_radius = old_properties->min_certainty_radius;
-		new_properties->deprecated_max_uncover_distance = old_properties->max_uncover_distance;
-		new_properties->suppressing_fire_time_min = 2.0f;
-		new_properties->suppressing_fire_time_max = 3.0f;
-
-		return true;
-	}
-
-	match_assert(THIS_FILE, 702, 0);
-
-	return false;
+	return true;
 }
 
 static bool character_charge_properties_convert_v1(
@@ -1416,32 +1344,7 @@ static bool character_charge_properties_convert_v1(
 	long new_element_size,
 	void *new_elements)
 {
-	if (version == 0 && old_element_size == sizeof(character_charge_properties_v1))
-	{
-		character_charge_properties_v1 *old_properties = (character_charge_properties_v1 *)old_elements;
-		character_charge_properties *new_properties = (character_charge_properties *)new_elements;
-
-		new_properties->flags = old_properties->flags;
-		new_properties->melee_consider_range = old_properties->melee_attack_range;
-		new_properties->melee_attack_range = old_properties->melee_attack_range;
-		new_properties->melee_abort_range = old_properties->melee_abort_range;
-		new_properties->melee_attack_timer = old_properties->melee_attack_timer;
-		new_properties->melee_attack_delay_timer = old_properties->melee_attack_delay_timer;
-		new_properties->melee_leap_range_lower_bound = old_properties->melee_leap_range_lower_bound;
-		new_properties->melee_leap_range_upper_bound = old_properties->melee_leap_range_upper_bound;
-		new_properties->melee_leap_ideal_velocity = old_properties->melee_leap_velocity;
-		new_properties->melee_leap_max_velocity = old_properties->melee_leap_velocity;
-		new_properties->melee_leap_chance = old_properties->melee_leap_chance;
-		new_properties->melee_leap_ballistic = old_properties->melee_leap_ballistic;
-		new_properties->melee_chance = 1.0f;
-		new_properties->melee_leap_delay_timer = old_properties->melee_attack_delay_timer;
-
-		return true;
-	}
-
-	match_assert(THIS_FILE, 868, 0);
-
-	return false;
+	return true;
 }
 
 static bool character_charge_properties_convert_v2(
@@ -1455,32 +1358,7 @@ static bool character_charge_properties_convert_v2(
 	long new_element_size,
 	void *new_elements)
 {
-	if (version == 1 && old_element_size == sizeof(character_charge_properties_v2))
-	{
-		character_charge_properties_v2 *old_properties = (character_charge_properties_v2 *)old_elements;
-		character_charge_properties *new_properties = (character_charge_properties *)new_elements;
-
-		new_properties->flags = old_properties->flags;
-		new_properties->melee_consider_range = old_properties->melee_attack_range;
-		new_properties->melee_attack_range = old_properties->melee_attack_range;
-		new_properties->melee_abort_range = old_properties->melee_abort_range;
-		new_properties->melee_attack_timer = old_properties->melee_attack_timer;
-		new_properties->melee_attack_delay_timer = old_properties->melee_attack_delay_timer;
-		new_properties->melee_leap_range_lower_bound = old_properties->melee_leap_range_lower_bound;
-		new_properties->melee_leap_range_upper_bound = old_properties->melee_leap_range_upper_bound;
-		new_properties->melee_leap_ideal_velocity = old_properties->melee_leap_velocity;
-		new_properties->melee_leap_max_velocity = old_properties->melee_leap_velocity;
-		new_properties->melee_leap_chance = old_properties->melee_leap_chance;
-		new_properties->melee_leap_ballistic = old_properties->melee_leap_ballistic;
-		new_properties->melee_chance = 1.0f;
-		new_properties->melee_leap_delay_timer = old_properties->melee_attack_delay_timer;
-
-		return true;
-	}
-
-	match_assert(THIS_FILE, 908, 0);
-
-	return false;
+	return true;
 }
 
 static bool character_charge_properties_convert_v3(
@@ -1494,49 +1372,17 @@ static bool character_charge_properties_convert_v3(
 	long new_element_size,
 	void *new_elements)
 {
-	if (version == 2 && old_element_size == sizeof(character_charge_properties_v3))
-	{
-		character_charge_properties_v3 *old_properties = (character_charge_properties_v3 *)old_elements;
-		character_charge_properties *new_properties = (character_charge_properties *)new_elements;
-
-		new_properties->flags = old_properties->flags;
-		new_properties->melee_consider_range = old_properties->melee_attack_range;
-		new_properties->melee_chance = 1.0f;
-		new_properties->melee_attack_range = old_properties->melee_attack_range;
-		new_properties->melee_abort_range = old_properties->melee_abort_range;
-		new_properties->melee_attack_timer = old_properties->melee_attack_timer;
-		new_properties->melee_attack_delay_timer = old_properties->melee_attack_delay_timer;
-		new_properties->melee_leap_range_lower_bound = old_properties->melee_leap_range_lower_bound;
-		new_properties->melee_leap_range_upper_bound = old_properties->melee_leap_range_upper_bound;
-		new_properties->melee_leap_chance = old_properties->melee_leap_chance;
-		new_properties->melee_leap_ideal_velocity = old_properties->melee_leap_ideal_velocity;
-		new_properties->melee_leap_max_velocity = old_properties->melee_leap_max_velocity;
-		new_properties->melee_leap_ballistic = old_properties->melee_leap_ballistic;
-		new_properties->melee_leap_delay_timer = old_properties->melee_attack_delay_timer;
-
-		return true;
-	}
-
-	match_assert(THIS_FILE, 948, 0);
-
-	return false;
+	return true;
 }
 
-static char *format_firing_pattern_block(
+static wchar_t *format_firing_pattern_block(
 	long tag_index,
 	tag_block *block,
 	long element_index,
-	char *string,
+	wchar_t *string,
 	long string_size)
 {
-	if (element_index == 0)
-	{
-		csstrnzcpy(string, "inaccurate", string_size);
-	}
-	else
-	{
-		csstrnzcpy(string, "really accurate", string_size);
-	}
+	csstrnzcpy(string, L"", string_size);
 
 	return string;
 }
@@ -1546,36 +1392,6 @@ static bool character_weapon_properties_postprocess(
 	character_weapon_properties *properties,
 	bool for_editing)
 {
-	if (!for_editing)
-	{
-		if (properties->normal_accuracy.accuracy_time <= 0.0f)
-		{
-			properties->normal_accuracy.accuracy_time = 0.333f;
-		}
-
-		if (properties->heroic_accuracy.accuracy_time <= 0.0f)
-		{
-			properties->heroic_accuracy.accuracy_time = 0.333f;
-		}
-
-		if (properties->legendary_accuracy.accuracy_time <= 0.0f)
-		{
-			properties->legendary_accuracy.accuracy_time = 0.333f;
-		}
-	}
-
-	if (properties->timid_combat_range_lower_bound == 0.0f && properties->timid_combat_range_upper_bound == 0.0f)
-	{
-		properties->timid_combat_range_lower_bound = properties->normal_combat_range_lower_bound;
-		properties->timid_combat_range_upper_bound = properties->normal_combat_range_upper_bound;
-	}
-
-	if (properties->aggressive_combat_range_lower_bound == 0.0f && properties->aggressive_combat_range_upper_bound == 0.0f)
-	{
-		properties->aggressive_combat_range_lower_bound = properties->normal_combat_range_lower_bound;
-		properties->aggressive_combat_range_upper_bound = properties->normal_combat_range_upper_bound;
-	}
-
 	return true;
 }
 
@@ -1590,74 +1406,7 @@ static bool character_weapon_properties_convert_v1(
 	long new_element_size,
 	void *new_elements)
 {
-	if (version == 0 && old_element_size == sizeof(character_weapon_properties_v1))
-	{
-		character_weapon_properties_v1 *old_properties = (character_weapon_properties_v1 *)old_elements;
-		character_weapon_properties *new_properties = (character_weapon_properties *)new_elements;
-		character_firing_pattern *firing_pattern;
-
-		tag_block_resize(&new_properties->firing_patterns_v2, 1);
-		firing_pattern = TAG_BLOCK_GET_ELEMENT(&new_properties->firing_patterns_v2, 0, character_firing_pattern);
-
-		new_properties->flags = old_properties->flags;
-		reassign_tag_reference_and_memory(&new_properties->weapon, &old_properties->weapon);
-		new_properties->maximum_firing_range = old_properties->maximum_firing_distance;
-		new_properties->minimum_firing_range = old_properties->minimum_firing_range;
-		new_properties->normal_combat_range_lower_bound = old_properties->desired_combat_range_lower_bound;
-		new_properties->normal_combat_range_upper_bound = old_properties->desired_combat_range_upper_bound;
-		new_properties->timid_combat_range_lower_bound = old_properties->desired_combat_range_lower_bound;
-		new_properties->timid_combat_range_upper_bound = old_properties->desired_combat_range_upper_bound;
-		new_properties->aggressive_combat_range_lower_bound = old_properties->desired_combat_range_lower_bound;
-		new_properties->aggressive_combat_range_upper_bound = old_properties->desired_combat_range_upper_bound;
-		new_properties->weapon_bombardment_range = old_properties->bombardment_range;
-		new_properties->max_special_target_distance = old_properties->max_special_target_distance;
-		new_properties->weapon_super_ballistic_range = old_properties->super_ballistic_range;
-		new_properties->min_ballistic_range = old_properties->ballistic_firing_lower_bound;
-		new_properties->max_ballistic_range = old_properties->ballistic_firing_upper_bound;
-		new_properties->min_ballistic_fraction = old_properties->ballistic_fraction_lower_bound;
-		new_properties->max_ballistic_fraction = old_properties->ballistic_fraction_upper_bound;
-		new_properties->first_burst_delay_lower_bound = old_properties->first_burst_delay_time_lower_bound;
-		new_properties->first_burst_delay_upper_bound = old_properties->first_burst_delay_time_upper_bound;
-		new_properties->surprise_delay_time = old_properties->surprise_delay_time;
-		new_properties->surprise_wildfire_time = old_properties->surprise_fire_wildly_time;
-		new_properties->death_wildfire_chance = old_properties->death_fire_wildly_chance;
-		new_properties->death_wildfire_time = old_properties->death_fire_wildly_time;
-		new_properties->gun_offset_stand = old_properties->gun_offset_stand;
-		new_properties->gun_offset_crouch = old_properties->gun_offset_crouch;
-		new_properties->special_fire_mode = old_properties->special_fire_mode;
-		new_properties->special_fire_situation = old_properties->special_fire_situation;
-		new_properties->special_fire_chance = old_properties->special_fire_chance;
-		new_properties->special_fire_delay = old_properties->special_fire_delay;
-		new_properties->special_damage_modifier = old_properties->special_damage_modifier;
-		new_properties->special_projectile_error = old_properties->special_projectile_error;
-		new_properties->weapon_loaded_lower_bound = old_properties->drop_weapon_loaded_lower_bound;
-		new_properties->weapon_loaded_upper_bound = old_properties->drop_weapon_loaded_upper_bound;
-		new_properties->weapon_ammo_lower_bound = old_properties->drop_weapon_ammo_lower_bound;
-		new_properties->weapon_ammo_upper_bound = old_properties->drop_weapon_ammo_upper_bound;
-
-		firing_pattern->rate_of_fire = old_properties->rate_of_fire;
-		firing_pattern->target_track_fraction = old_properties->target_tracking;
-		firing_pattern->target_lead_fraction = old_properties->target_leading;
-		firing_pattern->burst_origin_radius = old_properties->burst_origin_radius;
-		firing_pattern->burst_origin_angle = old_properties->burst_origin_angle;
-		firing_pattern->burst_return_length_lower_bound = old_properties->burst_return_length_lower_bound;
-		firing_pattern->burst_return_length_upper_bound = old_properties->burst_return_length_upper_bound;
-		firing_pattern->burst_return_angle = old_properties->burst_return_angle;
-		firing_pattern->burst_duration_lower_bound = old_properties->burst_duration_lower_bound;
-		firing_pattern->burst_duration_upper_bound = old_properties->burst_duration_upper_bound;
-		firing_pattern->burst_separation_lower_bound = old_properties->burst_separation_lower_bound;
-		firing_pattern->burst_separation_upper_bound = old_properties->burst_separation_upper_bound;
-		firing_pattern->weapon_damage_modifier = old_properties->weapon_damage_modifier;
-		firing_pattern->projectile_error_angle = old_properties->projectile_error;
-		firing_pattern->burst_maximum_angular_velocity = old_properties->burst_angular_velocity;
-		firing_pattern->burst_maximum_error_angle = _pi / 2.0f;
-
-		return true;
-	}
-
-	match_assert(THIS_FILE, 1545, 0);
-
-	return false;
+	return true;
 }
 
 static bool character_grenade_properties_postprocess(
@@ -1665,29 +1414,6 @@ static bool character_grenade_properties_postprocess(
 	character_grenade_properties *properties,
 	bool for_editing)
 {
-	if (!for_editing)
-	{
-		if (properties->grenade_ideal_velocity == 0.0f && properties->grenade_maximum_velocity > 0.0f)
-		{
-			properties->grenade_ideal_velocity = properties->grenade_maximum_velocity;
-		}
-
-		if (properties->throw_grenade_chance > 1.0f)
-		{
-			properties->throw_grenade_chance = 1.0f;
-		}
-
-		if (properties->grenade_uncover_chance > 1.0f)
-		{
-			properties->grenade_uncover_chance = 1.0f;
-		}
-
-		if (properties->anti_vehicle_grenade_chance > 1.0f)
-		{
-			properties->anti_vehicle_grenade_chance = 1.0f;
-		}
-	}
-
 	return true;
 }
 
@@ -1702,46 +1428,14 @@ static bool character_vehicle_properties_convert_v1(
 	long new_element_size,
 	void *new_elements)
 {
-	if (version == 0 && old_element_size == sizeof(character_vehicle_properties_v1))
-	{
-		character_vehicle_properties_v1 *old_properties = (character_vehicle_properties_v1 *)old_elements;
-		character_vehicle_properties *new_properties = (character_vehicle_properties *)new_elements;
+	return true;
+}
 
-		new_properties->unit = old_properties->unit;
-		new_properties->flags = old_properties->flags;
-		new_properties->ai_pathfinding_radius = old_properties->ai_pathfinding_radius;
-		new_properties->ai_destination_radius = old_properties->ai_destination_radius;
-		new_properties->ai_decel_distance = old_properties->ai_decel_distance;
-		new_properties->ai_turning_radius = old_properties->ai_turning_radius;
-		new_properties->ai_inner_turning_radius = old_properties->ai_inner_turning_radius;
-		new_properties->ai_ideal_turning_radius = old_properties->ai_ideal_turning_radius;
-		new_properties->ai_steering_max_angle = old_properties->ai_banshee_steering_maximum;
-		new_properties->ai_max_steering_trigger_angle = old_properties->ai_max_steering_angle;
-		new_properties->ai_max_angle_delta = old_properties->ai_max_steering_delta;
-		new_properties->ai_oversteer_scale = old_properties->ai_oversteering_scale;
-		new_properties->ai_oversteer_angle_lower_bound = old_properties->ai_oversteering_lower_bound;
-		new_properties->ai_oversteer_angle_upper_bound = old_properties->ai_oversteering_upper_bound;
-		new_properties->ai_sideslip_distance = old_properties->ai_sideslip_distance;
-		new_properties->ai_avoidance_distance = old_properties->ai_avoidance_distance;
-		new_properties->ai_max_throttle = old_properties->ai_throttle_maximum;
-		new_properties->ai_min_throttle_scale_goal = old_properties->ai_goal_min_throttle_scale;
-		new_properties->ai_min_throttle_scale_turn = old_properties->ai_turn_min_throttle_scale;
-		new_properties->ai_min_throttle_scale_direction = old_properties->ai_direction_min_throttle_scale;
-		new_properties->ai_acceleration_scale = old_properties->ai_acceleration_scale;
-		new_properties->ai_aim_deviation_yaw = old_properties->ai_allowable_aim_deviation_angle;
-		new_properties->ai_charge_repeat_time = old_properties->ai_charge_repeat_timeout;
-		new_properties->ai_charge_look_ahead_time = old_properties->ai_charge_look_ahead_time;
-		new_properties->charge_distance = old_properties->ai_charge_consider_distance;
-		new_properties->charge_abort_distance = old_properties->ai_charge_abort_distance;
-		new_properties->ai_cover_min_distance = old_properties->ai_cover_min_distance;
-		new_properties->ai_cover_time = old_properties->ai_cover_time;
-
-		return true;
-	}
-
-	match_assert(THIS_FILE, 1780, 0);
-
-	return false;
+static bool character_definition_postprocess(
+	long tag_index,
+	bool for_editing)
+{
+	return true;
 }
 
 static bool character_definition_convert_v1(
@@ -1755,82 +1449,6 @@ static bool character_definition_convert_v1(
 	long new_element_size,
 	void *new_elements)
 {
-	match_assert(THIS_FILE, 2277, old_count==new_count);
-	match_assert(THIS_FILE, 2278, old_count==1);
-
-	if (version != 0)
-	{
-		match_halt(THIS_FILE, 2282);
-
-		return false;
-	}
-
-	if (old_element_size != sizeof(character_definition_v1))
-	{
-		match_halt(THIS_FILE, 2288);
-
-		return false;
-	}
-
-	if (new_element_size != sizeof(struct character_definition))
-	{
-		match_halt(THIS_FILE, 2294);
-
-		return false;
-	}
-
-	character_definition_v1 *old_definition = (character_definition_v1 *)old_elements;
-	struct character_definition *new_definition = (struct character_definition *)new_elements;
-
-	new_definition->flags = old_definition->flags;
-	reassign_tag_reference_and_memory(&new_definition->parent_reference, &old_definition->parent_reference);
-	reassign_tag_reference_and_memory(&new_definition->unit_reference, &old_definition->unit_reference);
-	reassign_tag_reference_and_memory(&new_definition->style_reference, &old_definition->style_reference);
-	reassign_tag_reference_and_memory(&new_definition->major_character_reference, &old_definition->major_character_reference);
-
-	if (old_definition->model_variant != _string_id_empty_string)
-	{
-		long variant_index = tag_block_add_element(&new_definition->variants);
-
-		if (variant_index != NONE)
-		{
-			character_variant *variant = TAG_BLOCK_GET_ELEMENT(&new_definition->variants, variant_index, character_variant);
-
-			variant->variant_name = old_definition->model_variant;
-		}
-	}
-
-	tag_block_move(&new_definition->general, &old_definition->general);
-	tag_block_move(&new_definition->vitality, &old_definition->vitality);
-	tag_block_move(&new_definition->placement, &old_definition->placement);
-	tag_block_move(&new_definition->perception, &old_definition->perception);
-	tag_block_move(&new_definition->look, &old_definition->look);
-	tag_block_move(&new_definition->movement, &old_definition->movement);
-	tag_block_move(&new_definition->ready, &old_definition->ready);
-	tag_block_move(&new_definition->engage, &old_definition->engage);
-	tag_block_move(&new_definition->charge, &old_definition->charge);
-	tag_block_move(&new_definition->evasion, &old_definition->evasion);
-	tag_block_move(&new_definition->cover, &old_definition->cover);
-	tag_block_move(&new_definition->retreat, &old_definition->retreat);
-	tag_block_move(&new_definition->search, &old_definition->search);
-	tag_block_move(&new_definition->presearch, &old_definition->presearch);
-	tag_block_move(&new_definition->idle, &old_definition->idle);
-	tag_block_move(&new_definition->weapon, &old_definition->weapon);
-	tag_block_move(&new_definition->grenades, &old_definition->grenades);
-	tag_block_move(&new_definition->vehicles, &old_definition->vehicles);
-
-	tag_block_resize(&new_definition->firing_pattern, new_definition->weapon.count);
-
-	for (short weapon_index = 0; weapon_index < new_definition->firing_pattern.count; weapon_index++)
-	{
-		character_firing_pattern_properties *firing_pattern = TAG_BLOCK_GET_ELEMENT(&new_definition->firing_pattern, weapon_index, character_firing_pattern_properties);
-		character_weapon_properties *weapon = TAG_BLOCK_GET_ELEMENT(&new_definition->weapon, weapon_index, character_weapon_properties);
-
-		destroy_tag_reference(&firing_pattern->weapon);
-		csmemcpy(&firing_pattern->weapon, &weapon->weapon, sizeof(tag_reference));
-		tag_block_move(&firing_pattern->firing_patterns, &weapon->firing_patterns_v2);
-	}
-
 	return true;
 }
 
@@ -1845,79 +1463,12 @@ static bool character_definition_convert_v2(
 	long new_element_size,
 	void *new_elements)
 {
-	match_assert(THIS_FILE, 2366, old_count==new_count);
-	match_assert(THIS_FILE, 2367, old_count==1);
-
-	if (version != 1)
-	{
-		match_halt(THIS_FILE, 2371);
-
-		return false;
-	}
-
-	if (old_element_size != sizeof(character_definition_v2))
-	{
-		match_halt(THIS_FILE, 2377);
-
-		return false;
-	}
-
-	if (new_element_size != sizeof(struct character_definition))
-	{
-		match_halt(THIS_FILE, 2383);
-
-		return false;
-	}
-
-	character_definition_v2 *old_definition = (character_definition_v2 *)old_elements;
-	struct character_definition *new_definition = (struct character_definition *)new_elements;
-
-	new_definition->flags = old_definition->flags;
-	reassign_tag_reference_and_memory(&new_definition->parent_reference, &old_definition->parent_reference);
-	reassign_tag_reference_and_memory(&new_definition->unit_reference, &old_definition->unit_reference);
-	reassign_tag_reference_and_memory(&new_definition->creature_reference, &old_definition->creature_reference);
-	reassign_tag_reference_and_memory(&new_definition->style_reference, &old_definition->style_reference);
-	reassign_tag_reference_and_memory(&new_definition->major_character_reference, &old_definition->major_character_reference);
-
-	if (old_definition->model_variant != _string_id_empty_string)
-	{
-		long variant_index = tag_block_add_element(&new_definition->variants);
-
-		if (variant_index != NONE)
-		{
-			character_variant *variant = TAG_BLOCK_GET_ELEMENT(&new_definition->variants, variant_index, character_variant);
-
-			variant->variant_name = old_definition->model_variant;
-		}
-	}
-
-	tag_block_move(&new_definition->general, &old_definition->general);
-	tag_block_move(&new_definition->vitality, &old_definition->vitality);
-	tag_block_move(&new_definition->placement, &old_definition->placement);
-	tag_block_move(&new_definition->perception, &old_definition->perception);
-	tag_block_move(&new_definition->look, &old_definition->look);
-	tag_block_move(&new_definition->movement, &old_definition->movement);
-	tag_block_move(&new_definition->swarm, &old_definition->swarm);
-	tag_block_move(&new_definition->ready, &old_definition->ready);
-	tag_block_move(&new_definition->engage, &old_definition->engage);
-	tag_block_move(&new_definition->charge, &old_definition->charge);
-	tag_block_move(&new_definition->evasion, &old_definition->evasion);
-	tag_block_move(&new_definition->cover, &old_definition->cover);
-	tag_block_move(&new_definition->retreat, &old_definition->retreat);
-	tag_block_move(&new_definition->search, &old_definition->search);
-	tag_block_move(&new_definition->presearch, &old_definition->presearch);
-	tag_block_move(&new_definition->idle, &old_definition->idle);
-	tag_block_move(&new_definition->vocalization, &old_definition->vocalization);
-	tag_block_move(&new_definition->weapon, &old_definition->weapon);
-	tag_block_move(&new_definition->firing_pattern, &old_definition->firing_pattern);
-	tag_block_move(&new_definition->grenades, &old_definition->grenades);
-	tag_block_move(&new_definition->vehicles, &old_definition->vehicles);
-
 	return true;
 }
 
 bool character_definition_resolve_references(long tag_index)
 {
+	bool success = true;
 	struct character_definition *definition = character_definition_get(tag_index);
 
 	for (short vehicle_index = 0; vehicle_index < definition->vehicles.count; vehicle_index++)
@@ -1946,65 +1497,7 @@ bool character_definition_resolve_references(long tag_index)
 		firing_pattern->weapon.index = tag_loaded(WEAPON_DEFINITION_TAG, firing_pattern->weapon.name);
 	}
 
-	return true;
-}
-
-static bool character_definition_postprocess(
-	long tag_index,
-	bool for_editing)
-{
-	struct character_definition *definition = character_definition_get(tag_index);
-
-	character_definition_resolve_references(tag_index);
-
-	if (definition->variants.count > 0)
-	{
-		s_model_definition *model_definition = NULL;
-		long model_definition_index = NONE;
-
-		if (definition->unit_reference.index != NONE)
-		{
-			model_definition_index = unit_definition_get(definition->unit_reference.index)->object.model.index;
-		}
-		else if (definition->creature_reference.index != NONE)
-		{
-			model_definition_index = creature_definition_get(definition->creature_reference.index)->object.model.index;
-		}
-
-		if (model_definition_index != NONE)
-		{
-			model_definition = (s_model_definition *)tag_get(MODEL_DEFINITION_TAG, model_definition_index);
-		}
-
-		for (short variant_index = 0; variant_index < definition->variants.count; variant_index++)
-		{
-			character_variant *variant = TAG_BLOCK_GET_ELEMENT(&definition->variants, variant_index, character_variant);
-
-			variant->variant_index = NONE;
-			variant->dialogue_variant = _string_id_empty_string;
-
-			if (model_definition != NULL)
-			{
-				for (short model_variant_index = 0; model_variant_index < model_definition->variants.count; model_variant_index++)
-				{
-					s_model_variant *model_variant = TAG_BLOCK_GET_ELEMENT(&model_definition->variants, model_variant_index, s_model_variant);
-
-					if (model_variant->name == variant->variant_name)
-					{
-						variant->variant_index = model_variant_index;
-
-						if (model_variant->dialogue.index != NONE)
-						{
-							variant->dialogue_variant = dialogue_definition_get(model_variant->dialogue.index)->designator;
-						}
-						break;
-					}
-				}
-			}
-		}
-	}
-
-	return true;
+	return success;
 }
 
 #endif // TAG_BUILD
@@ -2024,8 +1517,10 @@ character_general_properties *character_definition_general_properties_get(long c
 			result = TAG_BLOCK_GET_ELEMENT(&character_definition->general, 0, character_general_properties);
 			break;
 		}
-
-		character_definition_index = character_definition->parent_reference.index;
+		else
+		{
+			character_definition_index = character_definition->parent_reference.index;
+		}
 	}
 
 	return result;
@@ -2044,8 +1539,10 @@ character_placement_properties *character_definition_placement_properties_get(lo
 			result = TAG_BLOCK_GET_ELEMENT(&character_definition->placement, 0, character_placement_properties);
 			break;
 		}
-
-		character_definition_index = character_definition->parent_reference.index;
+		else
+		{
+			character_definition_index = character_definition->parent_reference.index;
+		}
 	}
 
 	return result;
@@ -2064,8 +1561,10 @@ character_vitality_properties *character_definition_vitality_properties_get(long
 			result = TAG_BLOCK_GET_ELEMENT(&character_definition->vitality, 0, character_vitality_properties);
 			break;
 		}
-
-		character_definition_index = character_definition->parent_reference.index;
+		else
+		{
+			character_definition_index = character_definition->parent_reference.index;
+		}
 	}
 
 	return result;
@@ -2084,8 +1583,10 @@ character_movement_properties *character_definition_movement_properties_get(long
 			result = TAG_BLOCK_GET_ELEMENT(&character_definition->movement, 0, character_movement_properties);
 			break;
 		}
-
-		character_definition_index = character_definition->parent_reference.index;
+		else
+		{
+			character_definition_index = character_definition->parent_reference.index;
+		}
 	}
 
 	return result;
@@ -2104,8 +1605,10 @@ character_vocalization_properties *character_definition_vocalization_properties_
 			result = TAG_BLOCK_GET_ELEMENT(&character_definition->vocalization, 0, character_vocalization_properties);
 			break;
 		}
-
-		character_definition_index = character_definition->parent_reference.index;
+		else
+		{
+			character_definition_index = character_definition->parent_reference.index;
+		}
 	}
 
 	return result;
@@ -2124,8 +1627,10 @@ character_boarding_properties *character_definition_boarding_properties_get(long
 			result = TAG_BLOCK_GET_ELEMENT(&character_definition->boarding, 0, character_boarding_properties);
 			break;
 		}
-
-		character_definition_index = character_definition->parent_reference.index;
+		else
+		{
+			character_definition_index = character_definition->parent_reference.index;
+		}
 	}
 
 	return result;
@@ -2144,8 +1649,10 @@ character_boss_properties *character_definition_boss_properties_get(long charact
 			result = TAG_BLOCK_GET_ELEMENT(&character_definition->boss, 0, character_boss_properties);
 			break;
 		}
-
-		character_definition_index = character_definition->parent_reference.index;
+		else
+		{
+			character_definition_index = character_definition->parent_reference.index;
+		}
 	}
 
 	return result;
@@ -2188,8 +1695,10 @@ character_swarm_properties *character_definition_swarm_multi_properties_get(long
 			}
 			break;
 		}
-
-		character_definition_index = character_definition->parent_reference.index;
+		else
+		{
+			character_definition_index = character_definition->parent_reference.index;
+		}
 	}
 
 	return result;
@@ -2232,8 +1741,10 @@ character_engage_properties *character_definition_engage_multi_properties_get(lo
 			}
 			break;
 		}
-
-		character_definition_index = character_definition->parent_reference.index;
+		else
+		{
+			character_definition_index = character_definition->parent_reference.index;
+		}
 	}
 
 	return result;
@@ -2276,8 +1787,10 @@ character_evasion_properties *character_definition_evasion_multi_properties_get(
 			}
 			break;
 		}
-
-		character_definition_index = character_definition->parent_reference.index;
+		else
+		{
+			character_definition_index = character_definition->parent_reference.index;
+		}
 	}
 
 	return result;
@@ -2320,8 +1833,10 @@ character_cover_properties *character_definition_cover_multi_properties_get(long
 			}
 			break;
 		}
-
-		character_definition_index = character_definition->parent_reference.index;
+		else
+		{
+			character_definition_index = character_definition->parent_reference.index;
+		}
 	}
 
 	return result;
@@ -2364,8 +1879,10 @@ character_search_properties *character_definition_search_multi_properties_get(lo
 			}
 			break;
 		}
-
-		character_definition_index = character_definition->parent_reference.index;
+		else
+		{
+			character_definition_index = character_definition->parent_reference.index;
+		}
 	}
 
 	return result;
@@ -2408,8 +1925,10 @@ character_presearch_properties *character_definition_presearch_multi_properties_
 			}
 			break;
 		}
-
-		character_definition_index = character_definition->parent_reference.index;
+		else
+		{
+			character_definition_index = character_definition->parent_reference.index;
+		}
 	}
 
 	return result;
@@ -2452,8 +1971,10 @@ character_retreat_properties *character_definition_retreat_multi_properties_get(
 			}
 			break;
 		}
-
-		character_definition_index = character_definition->parent_reference.index;
+		else
+		{
+			character_definition_index = character_definition->parent_reference.index;
+		}
 	}
 
 	return result;
@@ -2496,8 +2017,10 @@ character_charge_properties *character_definition_charge_multi_properties_get(lo
 			}
 			break;
 		}
-
-		character_definition_index = character_definition->parent_reference.index;
+		else
+		{
+			character_definition_index = character_definition->parent_reference.index;
+		}
 	}
 
 	return result;
@@ -2540,8 +2063,10 @@ character_ready_properties *character_definition_ready_multi_properties_get(long
 			}
 			break;
 		}
-
-		character_definition_index = character_definition->parent_reference.index;
+		else
+		{
+			character_definition_index = character_definition->parent_reference.index;
+		}
 	}
 
 	return result;
@@ -2584,8 +2109,10 @@ character_idle_properties *character_definition_idle_multi_properties_get(long a
 			}
 			break;
 		}
-
-		character_definition_index = character_definition->parent_reference.index;
+		else
+		{
+			character_definition_index = character_definition->parent_reference.index;
+		}
 	}
 
 	return result;
@@ -2604,43 +2131,6 @@ character_look_properties *character_definition_look_properties_get(long charact
 			result = TAG_BLOCK_GET_ELEMENT(&character_definition->look, 0, character_look_properties);
 			break;
 		}
-
-		character_definition_index = character_definition->parent_reference.index;
-	}
-
-	return result;
-}
-
-character_perception_properties *actor_perception_properties_get(long actor_index)
-{
-	actor_datum *actor = DATUM_GET(actor_data, actor_index, actor_datum);
-	long character_definition_index = actor->meta.character_definition_index;
-	character_perception_properties *result = NULL;
-
-	while (character_definition_index != NONE && result == NULL)
-	{
-		struct character_definition *character_definition = (struct character_definition *)tag_get(CHARACTER_DEFINITION_TAG, character_definition_index);
-
-		if (character_definition->perception.count > _perception_mode_vehicle && actor->input.root_vehicle_index != NONE)
-		{
-			result = TAG_BLOCK_GET_ELEMENT(&character_definition->perception, _perception_mode_vehicle, character_perception_properties);
-			break;
-		}
-		else if (character_definition->perception.count > _perception_mode_focused && actor->state.combat_status >= _actor_combat_status_uninspected)
-		{
-			result = TAG_BLOCK_GET_ELEMENT(&character_definition->perception, _perception_mode_focused, character_perception_properties);
-			break;
-		}
-		else if (character_definition->perception.count > _perception_mode_idle && actor->state.combat_status <= _actor_combat_status_idle)
-		{
-			result = TAG_BLOCK_GET_ELEMENT(&character_definition->perception, _perception_mode_idle, character_perception_properties);
-			break;
-		}
-		else if (character_definition->perception.count > _perception_mode_alert)
-		{
-			result = TAG_BLOCK_GET_ELEMENT(&character_definition->perception, _perception_mode_alert, character_perception_properties);
-			break;
-		}
 		else
 		{
 			character_definition_index = character_definition->parent_reference.index;
@@ -2650,17 +2140,16 @@ character_perception_properties *actor_perception_properties_get(long actor_inde
 	return result;
 }
 
+character_perception_properties *actor_perception_properties_get(long actor_index)
+{
+	character_perception_properties *result = NULL;
+
+	return result;
+}
+
 character_weapon_properties *actor_weapon_properties_get(long actor_index)
 {
 	character_weapon_properties *result = NULL;
-	long weapon_index = actor_get_weapon(actor_index);
-
-	if (weapon_index != NONE)
-	{
-		weapon_datum *weapon = (weapon_datum *)object_get_and_verify_type(weapon_index, _object_mask_weapon);
-		long weapon_definition_index = weapon->definition_index;
-		result = character_weapon_properties_get(actor_index, weapon_definition_index);
-	}
 
 	return result;
 }
@@ -2670,43 +2159,13 @@ character_weapon_properties *character_weapon_properties_get(
 	long weapon_definition_index)
 {
 	character_weapon_properties *result = NULL;
-	actor_datum *actor = DATUM_GET(actor_data, actor_index, actor_datum);
-	long character_definition_index = actor->meta.character_definition_index;
-	struct character_definition *character_definition = NULL;
 
-	while (character_definition_index != NONE)
-	{
-		character_definition = (struct character_definition *)tag_get(CHARACTER_DEFINITION_TAG, character_definition_index);
-
-		for (short index = 0; index < character_definition->weapon.count; index++)
-		{
-			character_weapon_properties *weapon_properties = TAG_BLOCK_GET_ELEMENT(&character_definition->weapon, index, character_weapon_properties);
-
-			if (weapon_properties->weapon.index == weapon_definition_index)
-			{
-				result = weapon_properties;
-				goto done;
-			}
-		}
-
-		character_definition_index = character_definition->parent_reference.index;
-	}
-
-done:
 	return result;
 }
 
 character_firing_pattern_properties *actor_firing_pattern_properties_get(long actor_index)
 {
 	character_firing_pattern_properties *result = NULL;
-	long weapon_index = actor_get_weapon(actor_index);
-
-	if (weapon_index != NONE)
-	{
-		weapon_datum *weapon = (weapon_datum *)object_get_and_verify_type(weapon_index, _object_mask_weapon);
-		long weapon_definition_index = weapon->definition_index;
-		result = character_firing_pattern_properties_get(actor_index, weapon_definition_index);
-	}
 
 	return result;
 }
@@ -2716,46 +2175,13 @@ character_firing_pattern_properties *character_firing_pattern_properties_get(
 	long weapon_definition_index)
 {
 	character_firing_pattern_properties *result = NULL;
-	actor_datum *actor = DATUM_GET(actor_data, actor_index, actor_datum);
-	long character_definition_index = actor->meta.character_definition_index;
-	struct character_definition *character_definition = NULL;
 
-	while (character_definition_index != NONE)
-	{
-		character_definition = (struct character_definition *)tag_get(CHARACTER_DEFINITION_TAG, character_definition_index);
-
-		for (short firing_pattern_index = 0; firing_pattern_index < character_definition->firing_pattern.count; firing_pattern_index++)
-		{
-			character_firing_pattern_properties *firing_properties = TAG_BLOCK_GET_ELEMENT(&character_definition->firing_pattern, firing_pattern_index, character_firing_pattern_properties);
-
-			if (firing_properties->weapon.index == weapon_definition_index)
-			{
-				result = firing_properties;
-				goto done;
-			}
-		}
-
-		character_definition_index = character_definition->parent_reference.index;
-	}
-
-done:
 	return result;
 }
 
 character_grenade_properties *actor_grenade_properties_get(long actor_index)
 {
 	character_grenade_properties *result = NULL;
-	actor_datum *actor = DATUM_GET(actor_data, actor_index, actor_datum);
-
-	if (actor->meta.unit_index != NONE)
-	{
-		short grenade_type = unit_get_current_grenade_type(actor->meta.unit_index);
-
-		if (grenade_type != NONE)
-		{
-			result = character_grenade_properties_get(actor->meta.character_definition_index, grenade_type);
-		}
-	}
 
 	return result;
 }
@@ -2794,28 +2220,6 @@ character_vehicle_properties *character_vehicle_properties_get(
 	long unit_definition_index)
 {
 	character_vehicle_properties *result = NULL;
-	actor_datum *actor = DATUM_GET(actor_data, actor_index, actor_datum);
-	long character_definition_index = actor->meta.character_definition_index;
-	struct character_definition *character_definition = NULL;
 
-	while (character_definition_index != NONE)
-	{
-		character_definition = (struct character_definition *)tag_get(CHARACTER_DEFINITION_TAG, character_definition_index);
-
-		for (short vehicle_block_index = 0; vehicle_block_index < character_definition->vehicles.count; vehicle_block_index++)
-		{
-			character_vehicle_properties *vehicle_properties = TAG_BLOCK_GET_ELEMENT(&character_definition->vehicles, vehicle_block_index, character_vehicle_properties);
-
-			if (vehicle_properties->unit.index == unit_definition_index)
-			{
-				result = vehicle_properties;
-				goto done;
-			}
-		}
-
-		character_definition_index = character_definition->parent_reference.index;
-	}
-
-done:
 	return result;
 }

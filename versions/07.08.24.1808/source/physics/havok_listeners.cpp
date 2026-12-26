@@ -218,10 +218,10 @@ void c_entity_listener::calculate_contact_point_properties(real *friction, real 
 	match_assert(THIS_FILE, 257, global_material_type_b != NULL);
 
 	long const k_maximum_bodies = 2;
-	c_global_material_type *materials[k_maximum_bodies] = { global_material_type_a, global_material_type_b };
-	hkCdBody const *bodies[k_maximum_bodies] = { body_a, body_b };
 	real frictions[k_maximum_bodies];
 	real restitutions[k_maximum_bodies];
+	c_global_material_type *materials[k_maximum_bodies] = { global_material_type_a, global_material_type_b };
+	hkCdBody const *bodies[k_maximum_bodies] = { body_a, body_b };
 	bool frictionless_contact = false;
 
 	for (long body_index = 0; body_index < k_maximum_bodies; body_index++)
@@ -538,22 +538,16 @@ void c_broad_phase_border_listener::collidableAddedCallback(hkCollidableAddedEve
 		if (havok_component_index != NONE)
 		{
 			c_havok_component *havok_component = havok_component_get(havok_component_index);
-			long object_index = havok_component->get_object_index();
 
 			havok_component->set_is_outside_broadphase(true);
-			if (simulation_query_object_is_predicted(object_index))
-			{
-			}
-			else
-			{
-				object_datum *object = object_get(havok_component->get_object_index());
-				error(_error_category_objects, _error_delayed, "rigid body has exited broadphase at (%f %f %f).  The associated object has been deleted. %s",
-					object->object.relative_position.x,
-					object->object.relative_position.y,
-					object->object.relative_position.z,
-					object_describe(havok_component->get_object_index()));
-				object_delete(havok_component->get_object_index());
-			}
+
+			object_datum *object = object_get(havok_component->get_object_index());
+			error(_error_category_objects, _error_delayed, "rigid body has exited broadphase at (%f %f %f).  The associated object has been deleted. %s",
+				object->object.relative_position.x,
+				object->object.relative_position.y,
+				object->object.relative_position.z,
+				object_describe(havok_component->get_object_index()));
+			object_delete(havok_component->get_object_index());
 		}
 	}
 }

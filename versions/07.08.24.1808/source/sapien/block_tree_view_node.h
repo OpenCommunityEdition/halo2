@@ -41,11 +41,12 @@ public:
 	virtual HTREEITEM get_last_tree_item();
 
 private:
-	void delete_children();
 	void add_children(long count);
 	void remove_child(long index);
 	void update_displayed_items();
-	long find_child_index(long item_index);
+	long get_item_index(long child_index) const;
+	long find_child_index(long item_index) const;
+	long get_item_count() const;
 
 	boost::scoped_ptr<c_filtered_tree_node_edit_handler> m_edit_handler;
 	long unknown_0C; /* nothing in this file uses it */

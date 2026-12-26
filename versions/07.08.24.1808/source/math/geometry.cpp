@@ -7,14 +7,29 @@
 
 #define THIS_FILE "..\\math\\geometry.cpp"
 
+/* ---------- templates */
+
+/* like check_pointer, for any type; the name is ours */
+template<typename t_type>
+inline t_type check_value(t_type value, char const *string, char const *file, long line)
+{
+	if (!value)
+	{
+		display_assert(string, file, line, true);
+		halt(true);
+	}
+
+	return value;
+}
+
 /* ---------- public code */
 
 void geometry_compute_points_minimum_bounding_sphere(real_point3d *points, long point_count, real_point3d *sphere_center, real *sphere_radius)
 {
+	real_point3d farthest_center;
 	long farthest_points[2] = { 0, 0 };
 	real farthest_points_radius = 0.0f;
 	real farthest_points_distance_squared = 0.0f;
-	real_point3d farthest_center;
 
 	match_assert(THIS_FILE, 25, points && sphere_center && sphere_radius);
 
@@ -136,14 +151,14 @@ void geometry_compute_points_bounding_box_sphere(real_point3d *input_points, lon
 
 long geometry_get_approximate_exterior_points(real_point3d *input_points, long input_point_count, real percentage_close, real_point3d *output_points, long max_output_point_count)
 {
-	long output_point_count = 0;
+	unsigned long output_point_count = 0;
 
 	match_assert(THIS_FILE, 171, max_output_point_count>=input_point_count);
 
 	if (input_point_count > 2)
 	{
-		real bounding_box_sphere_approximation_radius_squared;
 		real_point3d bounding_box_sphere_approximation_center;
+		real bounding_box_sphere_approximation_radius_squared;
 
 		geometry_compute_points_bounding_box_sphere(input_points, input_point_count, &bounding_box_sphere_approximation_center, &bounding_box_sphere_approximation_radius_squared);
 		bounding_box_sphere_approximation_radius_squared *= bounding_box_sphere_approximation_radius_squared;
@@ -152,8 +167,11 @@ long geometry_get_approximate_exterior_points(real_point3d *input_points, long i
 		{
 			if (distance_squared3d(&bounding_box_sphere_approximation_center, &input_points[index]) > bounding_box_sphere_approximation_radius_squared * percentage_close)
 			{
-				output_points[output_point_count] = input_points[index];
-				output_point_count++;
+				if (check_value(output_point_count < max_output_point_count, "output_point_count < max_output_point_count", THIS_FILE, 188))
+				{
+					output_points[output_point_count] = input_points[index];
+					output_point_count++;
+				}
 			}
 		}
 	}

@@ -2068,7 +2068,7 @@ void havok_display_stats(bool error_output)
 			BYTES_TO_KILOBYTES(havok_memory_usage.runtime_pool_memory_usage.page_size),
 			BYTES_TO_KILOBYTES(havok_memory_usage.runtime_pool_memory_usage.page_size - havok_memory_usage.runtime_pool_memory_usage.current_page_free_bytes));
 
-		match_assert(THIS_FILE, 2484, IN_RANGE(havok_memory_usage.runtime_pool_memory_usage.bucket_count, 0, static_cast<long>(NUMBEROF(havok_memory_usage.runtime_pool_memory_usage.buckets))));
+		match_assert(THIS_FILE, 2516, IN_RANGE(havok_memory_usage.runtime_pool_memory_usage.bucket_count, 0, static_cast<long>(NUMBEROF(havok_memory_usage.runtime_pool_memory_usage.buckets))));
 
 		for (long bucket_index = 0; bucket_index < havok_memory_usage.runtime_pool_memory_usage.bucket_count; bucket_index++)
 		{

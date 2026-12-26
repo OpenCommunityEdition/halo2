@@ -90,10 +90,15 @@ private:
 	void begin(long current_pass);
 	bool build_points(void);
 	void build_slice_groups(void);
+	void sort_point_references(void);
+	bool check_point_reference_slice_ordering(void) const;
 	void build_point_groups(void);
+	bool check_point_groups(void) const;
 	void build_point_group_neighbor_connectivity(void);
+	bool check_point_group_neighbor_connectivity(void) const;
 	void build_point_references(void);
 	void build_point_neighborhoods(void);
+	bool check_point_neighborhoods(void) const;
 	void weld_point_positions(void);
 	void weld_point_skinning(void);
 	void weld_points(void);
@@ -106,6 +111,7 @@ private:
 	static bool compare_point_references_by_position_component(point_reference const *a, point_reference const *b, void const *data);
 	static bool compare_point_references_by_slice_index(point_reference const *a, point_reference const *b, void const *data);
 	static long find_point_group_by_slice_index(void const *key, void const *element, void const *data);
+	static long find_point_reference_by_slice_index(void const *key, void const *element, void const *data);
 
 	connected_point_welder_diagnostics diagnostics[MAXIMUM_CONNECTED_POINT_WELDER_PASSES];
 	connected_geometry *geometry;

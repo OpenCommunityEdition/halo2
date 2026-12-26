@@ -19,12 +19,15 @@ public:
 	{
 	}
 
-	virtual void create(field_information *field, HWND window, property_view_interface *view) = 0;
+	virtual void create(field_information *field, HWND window, property_view_interface *view)
+	{
+		parent_view_ = view;
+	}
 
 protected:
 	property_view_interface *parent_view()
 	{
-		match_assert("..\\..\\source\\sapien\\property_field_private_definitions.h", 41, parent_view_);
+		match_assert("e:\\h2v\\main\\source\\h2sapien\\property_field_private_definitions.h", 41, parent_view_);
 
 		return parent_view_;
 	}

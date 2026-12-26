@@ -22,7 +22,7 @@ enum
 
 struct s_material_string
 {
-	char name[k_maximum_material_string_length];
+	wchar_t name[k_maximum_material_string_length];
 	long first_child_index;
 	long child_count;
 };
@@ -42,8 +42,8 @@ public:
 	virtual long get_child_count(long item) const;
 	virtual long get_child(long item, long child_index) const;
 	virtual long get_item_type(long item) const;
-	virtual bool get_string(long item, char *string, unsigned long size) const;
-	virtual bool string_exists(char const *string) const;
+	virtual bool get_string(long item, wchar_t *string, unsigned long size) const;
+	virtual bool string_exists(wchar_t const *string) const;
 
 	void clear(void);
 

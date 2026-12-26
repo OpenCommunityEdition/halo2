@@ -73,6 +73,7 @@ void render_sky_prepare_for_window(void)
 	if (render_sky_visible())
 	{
 		s_sky_definition *sky = scenario_get_sky_definition((short)render.visible_sky_index, NULL);
+		match_assert(THIS_FILE, 85, sky);
 		render_model_definition const *sky_model = (render_model_definition const *)tag_get(RENDER_MODEL_DEFINITION_TAG, sky->render_model.index);
 		long node_count = sky_model->nodes.count;
 		real_orientation node_orientations[MAXIMUM_NODES_PER_MODEL];
@@ -93,7 +94,7 @@ bool render_sky_cluster_is_visible_sky_cluster(long cluster_index)
 
 	if (cluster_index != NONE && render_sky_visible() && global_structure_bsp_index_get() != NONE && global_structure_bsp_get()->structure_sky_to_owner_cluster_lookup.count > 0)
 	{
-		if (*TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->structure_sky_to_owner_cluster_lookup, render.visible_sky_index, short) == cluster_index)
+		if (*TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 120, global_structure_bsp_get())->structure_sky_to_owner_cluster_lookup, render.visible_sky_index, short) == cluster_index)
 		{
 			result = true;
 		}
@@ -109,6 +110,7 @@ real render_sky_get_scale(void)
 	if (render_sky_visible())
 	{
 		s_sky_definition *sky = scenario_get_sky_definition((short)render.visible_sky_index, NULL);
+		match_assert(THIS_FILE, 137, sky);
 
 		scale = sky->render_model_scale;
 	}
@@ -131,6 +133,7 @@ bool render_sky_modify_node_matrices(real_vector3d const *offset, real_matrix4x3
 		match_assert(THIS_FILE, 162, offset && node_matrices && destination_matrices);
 
 		s_sky_definition *sky = scenario_get_sky_definition((short)render.visible_sky_index, NULL);
+		match_assert(THIS_FILE, 165, sky);
 		real_matrix4x3 sky_scale_matrix;
 		real_euler_angles2d forward_angles;
 		long node_index;
@@ -178,6 +181,7 @@ void render_sky(void)
 	if (render_sky_visible())
 	{
 		s_sky_definition *sky = scenario_get_sky_definition((short)render.visible_sky_index, NULL);
+		match_assert(THIS_FILE, 219, sky);
 		render_model_definition const *sky_model = (render_model_definition const *)tag_get(RENDER_MODEL_DEFINITION_TAG, sky->render_model.index);
 		real shader_values[MAXIMUM_SHADER_FUNCTIONS_PER_SKY];
 		real_matrix4x3 scaled_node_matrices[MAXIMUM_NODES_PER_MODEL];
@@ -217,6 +221,7 @@ void render_sky_submit_lens_flares(void)
 	if (render_sky_visible() && render_sky_globals.node_matrices_valid)
 	{
 		s_sky_definition *sky = scenario_get_sky_definition((short)render.visible_sky_index, NULL);
+		match_assert(THIS_FILE, 267, sky);
 		long light_index;
 
 		for (light_index = 0; light_index < sky->lights.count; light_index++)

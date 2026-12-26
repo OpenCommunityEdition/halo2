@@ -27,7 +27,6 @@ public:
 
 protected:
 	virtual void DoDataExchange(CDataExchange* data_exchange);
-	virtual BOOL OnInitDialog();
 
 	bool can_flag_be_modified(long flag_index);
 

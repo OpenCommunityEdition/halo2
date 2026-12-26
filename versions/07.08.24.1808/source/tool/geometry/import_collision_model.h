@@ -4,6 +4,6 @@
 
 /* ---------- prototypes */
 
-void import_collision_model(char **arguments);
+void import_collision_model(wchar_t **arguments);
 
 #endif // __IMPORT_COLLISION_MODEL_H__

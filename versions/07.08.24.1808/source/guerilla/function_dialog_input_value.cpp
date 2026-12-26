@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "math/real_math.h"
 #include "guerilla/function_dialog_input_value.h"
@@ -20,8 +21,12 @@ long c_wrapped_function_value_definition::count()
 	switch (m_type)
 	{
 	case _type_block:
-		result = (m_block ? m_block->count : 0) + 1;
+	{
+		tag_block const *block = m_block;
+
+		result = (block ? block->count : 0) + 1;
 		break;
+	}
 	case _type_enum:
 		result = m_enum->count;
 		break;
@@ -37,7 +42,7 @@ long c_wrapped_function_value_definition::count()
 	return result;
 }
 
-bool c_wrapped_function_value_definition::format_element(long tag_index, long element_index, char *buffer, long buffer_size)
+bool c_wrapped_function_value_definition::format_element(long tag_index, long element_index, wchar_t *buffer, long buffer_size)
 {
 	bool result = false;
 
@@ -45,15 +50,16 @@ bool c_wrapped_function_value_definition::format_element(long tag_index, long el
 	{
 	case _type_block:
 	{
+		tag_block const *block = m_block;
 		long block_index = element_index - 1;
 
-		if (m_block && IN_RANGE(block_index, 0, m_block->count - 1))
+		if (block && IN_RANGE(block_index, 0, block->count - 1))
 		{
-			result = format_block_element_name(tag_index, m_block, block_index, buffer, buffer_size) != NULL;
+			result = format_block_element_name(tag_index, block, block_index, buffer, buffer_size) != NULL;
 		}
 		else if (block_index == NONE)
 		{
-			csstrnzcpy(buffer, "NONE", buffer_size);
+			csstrnzcpy(buffer, c_string_resource(21).c_str(), buffer_size);
 			result = true;
 		}
 		break;
@@ -64,7 +70,7 @@ bool c_wrapped_function_value_definition::format_element(long tag_index, long el
 
 		if (IN_RANGE(element_index, 0, string_count - 1))
 		{
-			csstrnzcpy(buffer, m_enum->strings[element_index], buffer_size);
+			csstrnzcpy(buffer, c_string_resource(m_enum->strings[element_index]).c_str(), buffer_size);
 			result = true;
 		}
 		break;
@@ -76,7 +82,7 @@ bool c_wrapped_function_value_definition::format_element(long tag_index, long el
 
 		if (IN_RANGE(element_index, 0, string_count - 1))
 		{
-			csstrnzcpy(buffer, m_string_list->strings[element_index], buffer_size);
+			csstrnzcpy(buffer, c_string_resource(m_string_list->strings[element_index]).c_str(), buffer_size);
 			result = true;
 		}
 		break;

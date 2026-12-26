@@ -2,6 +2,8 @@
 
 #include "stdafx.h"
 #include "sapien/editor_save.h"
+#include "architect/architect_directories.h"
+#include "architect/h2alang/h2alang.h"
 #include "sapien/editor.h"
 #include "sapien/editor_facade_interface.h"
 #include "sapien/editor_scenario_palette.h"
@@ -18,6 +20,10 @@
 
 #include <set>
 
+/* ---------- constants */
+
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\editor_save.cpp"
+
 /* ---------- prototypes */
 
 bool editor_save_loaded_tag(long tag_index);
@@ -31,11 +37,26 @@ static std::set<c_tag_description> modified_tags;
 
 /* ---------- code */
 
+void editor_initialize_save_data(void)
+{
+}
+
+void editor_dispose_save_data(void)
+{
+}
+
 static bool editor_save_scenario_tag(void)
 {
-	bool success = tag_save(global_scenario_index);
+	match_line_base(18);
 
-	csstrnzcpy(old_map_name, tag_get_name(global_scenario_index), 256);
+	bool success = true;
+
+	success = tag_save(global_scenario_index);
+
+	if (!MultiByteToWideChar(CP_UTF8, 0, tag_get_name(global_scenario_index), -1, old_map_name, 256))
+	{
+		match_assert(THIS_FILE, __LINE__Var + 6, false);
+	}
 
 	return success;
 }
@@ -54,6 +75,133 @@ bool editor_save_tag_scenario(bool save_as)
 	return success;
 }
 
+bool editor_save_as_scenario(void)
+{
+	match_line_base(45);
+
+	c_string_resource file_filter_from_table(2133);
+	CString file_filter(file_filter_from_table.c_str());
+
+	file_filter.Replace('|', '\0');
+
+	bool saved = false;
+	CFileDialog file_box(FALSE, L"scenario", NULL, OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR, file_filter, window_globals.hWnd);
+	bool accepted;
+	c_string_converter directory_resolved(directory);
+
+	file_box.m_ofn.lpstrInitialDir = directory_resolved.get_wide();
+	accepted = file_box.DoModal(GetActiveWindow()) == IDOK;
+
+	while (accepted && !saved)
+	{
+		wchar_t path_to[MAX_PATH] = L"";
+		wchar_t save_path[MAX_PATH] = L"";
+
+		wcscpy_s(save_path, NUMBEROF(save_path), c_string_converter(file_box.m_ofn.lpstrFile).get_wide());
+		architect_set_override_directory(save_path);
+		architect_set_root_directory(save_path);
+
+		wchar_t *tags_directory = wcsstr(save_path, L"\\tags\\");
+
+		if (tags_directory)
+		{
+			wcscpy_s(path_to, NUMBEROF(path_to), tags_directory + 6);
+		}
+		else
+		{
+			MessageBox(NULL, c_string_resource(5046).c_str(), c_string_resource(585).c_str(), MB_OK);
+		}
+
+		_wcslwr_s(path_to, NUMBEROF(path_to));
+
+		if (wcsstr(c_string_converter(file_box.m_ofn.lpstrFile).get_wide(), L"\\tags\\") &&
+			wcsstr(path_to, L".scenario") - path_to == wcslen(path_to) - strlen(".scenario"))
+		{
+			char path_char[MAX_PATH];
+
+			*wcsstr(path_to, L".scenario") = '\0';
+
+			if (wcscmp(editor_globals.options.scenario_path, path_to))
+			{
+				csstrnzcpy(editor_globals.options.scenario_path, path_to, NUMBEROF(editor_globals.options.scenario_path));
+
+				if (!WideCharToMultiByte(CP_UTF8, 0, editor_globals.options.scenario_path, -1, path_char, sizeof(path_char), NULL, NULL))
+				{
+					match_assert(THIS_FILE, __LINE__Var + 56, false);
+				}
+
+				tag_rename(global_scenario_index, path_char);
+			}
+
+			if (!WideCharToMultiByte(CP_UTF8, 0, editor_globals.options.scenario_path, -1, path_char, sizeof(path_char), NULL, NULL))
+			{
+				match_assert(THIS_FILE, __LINE__Var + 62, false);
+			}
+
+			saved = editor_save_tag_scenario(tag_exists('scnr', path_char));
+		}
+
+		if (!saved)
+		{
+			MessageBox(window_globals.hWnd, c_string_resource(5047).c_str(), c_string_resource(585).c_str(), MB_OK);
+			accepted = file_box.DoModal(GetActiveWindow()) == IDOK;
+		}
+	}
+
+	if (!accepted)
+	{
+		real_argb_color white = { 1.0f, 1.0f, 1.0f, 1.0f };
+
+		terminal_printf(&white, c_string_resource(4116).c_str());
+	}
+
+	long tag_index = editor_get_current_tag_index();
+
+	editor_set_modified(tag_index, editor_is_tag_modified(tag_index) && !saved);
+
+	if (saved)
+	{
+		csstrnzcpy(directory, c_string_converter(file_box.m_ofn.lpstrFile).get_wide(), MAX_PATH);
+	}
+
+	return saved;
+}
+
+void editor_registry_forget_recent_tags(void)
+{
+	modified_tags.clear();
+}
+
+void editor_dispose_save_data_for_old_map(void)
+{
+}
+
+void editor_set_modified(long tag_index, bool modified)
+{
+	long real_tag_index = tag_index == NONE ? global_property_information->get_active_tag_index() : tag_index;
+	c_tag_description tag_desc(tag_get_group_tag(real_tag_index), tag_get_name(real_tag_index));
+
+	if (modified)
+	{
+		if (modified_tags.find(tag_desc) == modified_tags.end())
+		{
+			modified_tags.insert(tag_desc);
+		}
+	}
+	else
+	{
+		modified_tags.erase(tag_desc);
+	}
+}
+
+bool editor_is_tag_modified(long tag_index)
+{
+	long real_tag_index = tag_index == NONE ? global_property_information->get_active_tag_index() : tag_index;
+	c_tag_description tag_desc(tag_get_group_tag(real_tag_index), tag_get_name(real_tag_index));
+
+	return modified_tags.find(tag_desc) != modified_tags.end();
+}
+
 long editor_get_current_tag_index(void)
 {
 	long tag_index = global_editor_facade->get_current_tag_index();
@@ -66,102 +214,38 @@ long editor_get_current_tag_index(void)
 	return tag_index;
 }
 
+bool editor_save(void)
+{
+	return editor_save_tag(editor_get_current_tag_index());
+}
+
+bool editor_save_as(void)
+{
+	return editor_save_tag_as(editor_get_current_tag_index());
+}
+
 bool editor_save_loaded_tag(long tag_index)
 {
+	match_line_base(205);
+
+	bool saved = false;
+
 	if (tag_get_group_tag(tag_index) == 'scnr')
 	{
-		csstrnzcpy(old_map_name, tag_get_name(global_scenario_index), 256);
-		csstrnzcpy(editor_globals.options.scenario_path, old_map_name, sizeof(editor_globals.options.scenario_path));
-
-		return editor_save_tag_scenario(false);
-	}
-
-	return tag_save(tag_index);
-}
-
-bool editor_save_as_scenario(void)
-{
-	bool saved = false;
-	CFileDialog file_box(FALSE, "scenario", NULL, OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR, "scenario tags", window_globals.hWnd);
-
-	file_box.m_ofn.lpstrInitialDir = directory;
-
-	bool accepted = file_box.DoModal(GetActiveWindow()) == IDOK;
-
-	while (accepted && !saved)
-	{
-		char working_directory[MAX_PATH];
-		char path_to[MAX_PATH];
-
-		GetCurrentDirectory(sizeof(working_directory), working_directory);
-		PathRelativePathTo(path_to, working_directory, FILE_ATTRIBUTE_DIRECTORY, file_box.m_ofn.lpstrFile, 0);
-		csstrnlwr(path_to, sizeof(path_to));
-
-		if (strstr(path_to, ".\\tags\\") == path_to && strstr(path_to, ".scenario") - path_to == strlen(path_to) - strlen(".scenario"))
+		if (!MultiByteToWideChar(CP_UTF8, 0, tag_get_name(global_scenario_index), -1, old_map_name, 256))
 		{
-			*strstr(path_to, ".scenario") = '\0';
-			csstrnzcpy(editor_globals.options.scenario_path, path_to + strlen(".\\tags\\"), sizeof(editor_globals.options.scenario_path));
-			tag_rename(global_scenario_index, editor_globals.options.scenario_path);
-			saved = editor_save_tag_scenario(tag_exists('scnr', editor_globals.options.scenario_path));
+			match_assert(THIS_FILE, __LINE__Var + 7, false);
 		}
 
-		if (saved)
-		{
-			global_editor_facade->update_undo_resource_state();
-		}
-		else
-		{
-			MessageBox(window_globals.hWnd, "The file could not be saved. Save to a different filename", "Oops", MB_OK);
-			accepted = file_box.DoModal(GetActiveWindow()) == IDOK;
-		}
-	}
-
-	if (!accepted)
-	{
-		real_argb_color white = { 1.0f, 1.0f, 1.0f, 1.0f };
-
-		terminal_printf(&white, "save cancelled");
-	}
-
-	editor_globals.scenario_modified = editor_globals.scenario_modified && !saved;
-
-	return saved;
-}
-
-void editor_registry_forget_recent_tags(void)
-{
-	modified_tags.clear();
-}
-
-bool editor_is_tag_modified(long tag_index)
-{
-	if (tag_index == NONE)
-	{
-		tag_index = global_property_information->get_active_tag_index();
-	}
-
-	c_tag_description tag_desc(tag_get_group_tag(tag_index), tag_get_name(tag_index));
-
-	return modified_tags.find(tag_desc) != modified_tags.end();
-}
-
-void editor_set_modified(long tag_index, bool modified)
-{
-	if (tag_index == NONE)
-	{
-		tag_index = global_property_information->get_active_tag_index();
-	}
-
-	c_tag_description tag_desc(tag_get_group_tag(tag_index), tag_get_name(tag_index));
-
-	if (modified)
-	{
-		modified_tags.insert(tag_desc);
+		csstrnzcpy(editor_globals.options.scenario_path, old_map_name, NUMBEROF(editor_globals.options.scenario_path));
+		saved = editor_save_tag_scenario(false);
 	}
 	else
 	{
-		modified_tags.erase(tag_desc);
+		saved = tag_save(tag_index);
 	}
+
+	return saved;
 }
 
 bool editor_save_tag(long tag_index)
@@ -179,35 +263,49 @@ bool editor_save_tag(long tag_index)
 
 bool editor_save_tag_as(long tag_index)
 {
+	match_line_base(237);
+
 	bool saved = false;
+	unsigned long group_tag = tag_get_group_tag(tag_index);
 
-	if (tag_get_group_tag(tag_index) == 'scnr')
+	if (group_tag == 'scnr')
 	{
-		CFileDialog file_box(FALSE, "scenario", NULL, OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR, "scenario tags", window_globals.hWnd);
+		CFileDialog file_box(FALSE, L"scenario", NULL, OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR, c_string_resource(2133).c_str(), window_globals.hWnd);
+		bool accepted;
+		c_string_converter directory_resolved(directory);
 
-		file_box.m_ofn.lpstrInitialDir = directory;
-
-		bool accepted = file_box.DoModal(GetActiveWindow()) == IDOK;
+		file_box.m_ofn.lpstrInitialDir = directory_resolved.get_wide();
+		accepted = file_box.DoModal(GetActiveWindow()) == IDOK;
 
 		while (accepted && !saved)
 		{
-			char path[MAX_PATH];
-			char path_to[MAX_PATH];
+			csstrnzcpy(directory, c_string_converter(file_box.m_ofn.lpstrFile).get_wide(), MAX_PATH);
 
-			GetCurrentDirectory(sizeof(path), path);
-			PathRelativePathTo(path_to, path, FILE_ATTRIBUTE_DIRECTORY, file_box.m_ofn.lpstrFile, 0);
-			csstrnlwr(path_to, sizeof(path_to));
+			wchar_t path[MAX_PATH];
+			wchar_t path_to[MAX_PATH];
 
-			if (strstr(path_to, ".\\tags\\") == path_to && strstr(path_to, ".scenario") - path_to == strlen(path_to) - strlen(".scenario"))
+			GetCurrentDirectory(NUMBEROF(path), path);
+			PathRelativePathTo(path_to, path, FILE_ATTRIBUTE_DIRECTORY, c_string_converter(file_box.m_ofn.lpstrFile).get_wide(), 0);
+			_wcslwr_s(path_to, NUMBEROF(path_to));
+
+			if (wcsstr(path_to, L".\\tags\\") == path_to && wcsstr(path_to, L".scenario") - path_to == wcslen(path_to) - wcslen(L".scenario"))
 			{
-				*strstr(path_to, ".scenario") = '\0';
-				tag_rename(tag_index, path_to + strlen(".\\tags\\"));
+				char path_char[MAX_PATH];
+
+				*wcsstr(path_to, L".scenario") = '\0';
+
+				if (!WideCharToMultiByte(CP_UTF8, 0, path_to + wcslen(L".\\tags\\"), -1, path_char, sizeof(path_char), NULL, NULL))
+				{
+					match_assert(THIS_FILE, __LINE__Var + 35, false);
+				}
+
+				tag_rename(tag_index, path_char);
 				saved = editor_save_loaded_tag(tag_index);
 			}
 
 			if (!saved)
 			{
-				MessageBox(window_globals.hWnd, "The file could not be saved. This isn't good. Save to a different filename", "Oops", MB_OK);
+				MessageBox(window_globals.hWnd, c_string_resource(5047).c_str(), c_string_resource(585).c_str(), MB_OK);
 				accepted = file_box.DoModal(GetActiveWindow()) == IDOK;
 			}
 		}
@@ -216,12 +314,12 @@ bool editor_save_tag_as(long tag_index)
 		{
 			real_argb_color white = { 1.0f, 1.0f, 1.0f, 1.0f };
 
-			terminal_printf(&white, "save cancelled");
+			terminal_printf(&white, c_string_resource(4116).c_str());
 		}
 	}
 	else
 	{
-		MessageBox(window_globals.hWnd, "The file is currently read-only and cannot be renamed. Try checking out the file or disable the read-only flag.", "Oops", MB_OK);
+		MessageBox(window_globals.hWnd, c_string_resource(2137).c_str(), c_string_resource(585).c_str(), MB_OK);
 	}
 
 	editor_set_modified(tag_index, editor_is_tag_modified(tag_index) && !saved);
@@ -236,13 +334,21 @@ long editor_check_should_save_tag(long tag_index)
 
 	if (tag_index != NONE && editor_is_tag_modified(tag_index))
 	{
-		char buf[256];
-		int result;
+		wchar_t buf[256];
+		int result = IDCANCEL;
 
-		csnzprintf(buf, sizeof(buf), "Save changes to %s.%s?", tag_get_name(tag_index), tag_group_get(tag_get_group_tag(tag_index))->name);
-		result = MessageBox(window_globals.hWnd, buf, "Sapien", MB_YESNOCANCEL);
+		csnzprintf(buf, NUMBEROF(buf), c_string_resource(5049).c_str(), c_string_converter(tag_get_name(tag_index)).get_wide(),
+			c_string_converter(tag_group_get(tag_get_group_tag(tag_index))->name).get_wide());
+		result = MessageBox(window_globals.hWnd, buf, c_string_resource(1).c_str(), MB_YESNOCANCEL);
 
-		cancelled = result != IDNO && (result != IDYES || !editor_save_tag(tag_index) && !editor_save_tag_as(tag_index));
+		if (result == IDNO || result == IDYES && (editor_save_tag(tag_index) || editor_save_tag_as(tag_index)))
+		{
+			cancelled = FALSE;
+		}
+		else
+		{
+			cancelled = TRUE;
+		}
 	}
 
 	return cancelled;
@@ -251,11 +357,11 @@ long editor_check_should_save_tag(long tag_index)
 long editor_check_should_save(void)
 {
 	long cancelled = FALSE;
-	full_iterator<std::set<c_tag_description> > iter(modified_tags.begin(), modified_tags.end());
+	full_const_iterator<std::set<c_tag_description> > iter(modified_tags.begin(), modified_tags.end());
 
 	while (!cancelled && iter)
 	{
-		long tag_index = tag_loaded(iter->group_tag, iter->name);
+		long tag_index = tag_loaded(iter->group_tag, c_string_converter(iter->name).get_utf8());
 
 		++iter;
 
@@ -266,14 +372,4 @@ long editor_check_should_save(void)
 	}
 
 	return cancelled;
-}
-
-bool editor_save(void)
-{
-	return editor_save_tag(editor_get_current_tag_index());
-}
-
-bool editor_save_as(void)
-{
-	return editor_save_tag_as(editor_get_current_tag_index());
 }

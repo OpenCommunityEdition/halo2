@@ -1,7 +1,6 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "ai/ai.h"
 #include "cseries/cseries_errors.h"
 #include "game/game.h"
 #include "game/game_allegiance.h"
@@ -385,7 +384,6 @@ bool game_allegiance_incident(short aggressor_team_index, short victim_team_inde
 					if (allegiance->incident_threshold != NONE && allegiance->current_incidents >= allegiance->incident_threshold)
 					{
 						game_allegiance_broken(allegiance, true, false);
-						ai_handle_allegiance_status_changed(allegiance->team1_index, allegiance->team2_index, true, false);
 						became_broken = true;
 					}
 
@@ -459,6 +457,5 @@ static void game_allegiance_broken(game_allegiance *allegiance, bool currently_b
 		}
 
 		allegiance->status_changed = true;
-		ai_handle_allegiance_status_changed(allegiance->team1_index, allegiance->team2_index, currently_broken, permanently_broken);
 	}
 }

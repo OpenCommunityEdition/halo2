@@ -67,7 +67,7 @@ public:
 
 	static void *operator new(unsigned int size, void *address)
 	{
-		match_assert("..\\..\\source\\networking\\delivery\\network_connection.h", 97, size==sizeof(c_network_connection));
+		match_assert("e:\\h2v\\main\\source\\networking\\delivery\\network_connection.h", 97, size==sizeof(c_network_connection));
 		return address;
 	}
 

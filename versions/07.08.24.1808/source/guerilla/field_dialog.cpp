@@ -13,7 +13,8 @@
 
 /* ---------- constants */
 
-static const char static_text_class_name[] = "Static";
+#undef THIS_FILE
+#define THIS_FILE ".\\field_dialog.cpp"
 
 /* ---------- globals */
 
@@ -25,7 +26,6 @@ IMPLEMENT_DYNAMIC(field_dialog, CDialog)
 
 BEGIN_MESSAGE_MAP(field_dialog, CDialog)
 	ON_WM_PAINT()
-	ON_WM_DELETEITEM()
 	ON_WM_WINDOWPOSCHANGING()
 END_MESSAGE_MAP()
 
@@ -40,12 +40,12 @@ field_dialog_static_text::field_dialog_static_text(const field_dialog* dialog, c
 	format(DT_VCENTER)
 {
 	window->GetWindowText(text);
-	window->GetWindowRect(&rect);
-	dialog->ScreenToClient(&rect);
+	window->GetWindowRect(rect);
+	dialog->ScreenToClient(rect);
 
 	DWORD style = window->GetStyle();
 
-	if (text.Find('\n') == -1)
+	if (text.Find('\n') == NONE)
 	{
 		format |= DT_SINGLELINE;
 	}
@@ -53,7 +53,7 @@ field_dialog_static_text::field_dialog_static_text(const field_dialog* dialog, c
 	switch (style & SS_TYPEMASK)
 	{
 	case SS_LEFT:
-		format |= DT_LEFT;
+		format = format | DT_LEFT;
 		break;
 	case SS_CENTER:
 		format |= DT_CENTER;
@@ -76,7 +76,7 @@ field_dialog::field_dialog() :
 	m_position(0, 0)
 {
 	field_info = NULL;
-	m_tool_tip = new CToolTipCtrl;
+	m_tool_tip = match_debug_new(84) CToolTipCtrl;
 	m_created = FALSE;
 	m_static_text_count = 0;
 }
@@ -101,18 +101,23 @@ void field_dialog::set_field_parent(tag_view_interface* parent)
 
 int field_dialog::create(CWnd* parent, UINT template_id, field_information* field_info, short field_type)
 {
-	this->field_info = field_info;
+	match_afx_assert(THIS_FILE, 127, parent);
+	match_afx_assert(THIS_FILE, 128, field_info);
+	match_afx_assert(THIS_FILE, 129, field_info->field->type == field_type);
+	match_afx_assert(THIS_FILE, 130, !field_info->dialog);
 
 	int result = FALSE;
 
+	this->field_info = field_info;
+
 	if (Create(template_id, parent))
 	{
-		char color_buffer[64];
+		wchar_t color_buffer[64];
 		real_argb_color color;
 
 		this->field_info->dialog = this;
 		result = TRUE;
-		this->field_info->get_color(color_buffer, sizeof(color_buffer));
+		this->field_info->get_color(color_buffer, NUMBEROF(color_buffer));
 
 		if (string_to_color(color_buffer, &color))
 		{
@@ -133,29 +138,13 @@ int field_dialog::update(int save_and_validate)
 	{
 		block_information* parent_field = field_info->get_parent_field();
 
-		if (parent_field)
+		if (parent_field && parent_field->dialog)
 		{
-			block_dialog* parent_dialog = (block_dialog*)parent_field->dialog;
-
-			if (parent_dialog)
-			{
-				parent_dialog->check_blockname(field_info);
-			}
+			((block_dialog*)parent_field->dialog)->check_blockname(field_info);
 		}
 	}
 
 	return result;
-}
-
-void field_dialog::postprocess()
-{
-}
-
-bool field_dialog::child_modified(field_information* child_field_info)
-{
-	field_dialog* parent_dialog = dynamic_cast<field_dialog*>(GetParent());
-
-	return parent_dialog ? parent_dialog->child_modified(child_field_info) : true;
 }
 
 bool field_dialog::can_be_modified()
@@ -163,71 +152,18 @@ bool field_dialog::can_be_modified()
 	return (expert_mode && !field_info->tag_info->is_read_only()) || !field_info->is_read_only();
 }
 
-bool field_dialog::can_field_name_be_modified(const char* name)
+bool field_dialog::can_field_name_be_modified(const wchar_t* name)
 {
 	return (expert_mode && !field_info->tag_info->is_read_only()) || !field_info->is_read_only(name);
 }
 
-int field_dialog::post_create_initialize(tag_view_interface* view)
-{
-	static char class_name[8];
-	CWnd* next_window;
-
-	for (CWnd* window = GetWindow(GW_CHILD); window; window = next_window)
-	{
-		next_window = window->GetNextWindow();
-		GetClassName(window->GetSafeHwnd(), class_name, sizeof(class_name));
-
-		if (!csstricmp(class_name, static_text_class_name))
-		{
-			m_static_texts[m_static_text_count++] = field_dialog_static_text(this, window);
-			window->DestroyWindow();
-		}
-
-	}
-
-	return TRUE;
-}
-
-int field_dialog::size_recursive(tag_view_interface* view, CPoint* position)
-{
-	SetWindowPos(NULL, position->x, position->y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW | SWP_NOOWNERZORDER | SWP_DEFERERASE);
-
-	return TRUE;
-}
-
-void field_dialog::set_height(int height)
+void field_dialog::postprocess()
 {
 }
 
 bool field_dialog::is_visible()
 {
 	return m_field_parent && m_field_parent->is_field_dialog_visible(this);
-}
-
-void field_dialog::SetModifiedFlag()
-{
-	update(TRUE);
-
-	field_dialog* parent_dialog = dynamic_cast<field_dialog*>(GetParent());
-
-	if (!parent_dialog || parent_dialog->child_modified(field_info))
-	{
-		if (field_info->tag_info->document)
-		{
-			field_info->tag_info->document->set_modified();
-		}
-	}
-}
-
-void field_dialog::PostNcDestroy()
-{
-	if (field_info && field_info->dialog == this)
-	{
-		field_info->dialog = NULL;
-	}
-
-	delete this;
 }
 
 void field_dialog::DoDataExchange(CDataExchange* data_exchange)
@@ -237,17 +173,8 @@ void field_dialog::DoDataExchange(CDataExchange* data_exchange)
 
 void field_dialog::enable_control(CWnd* window)
 {
-	bool was_enabled;
-	bool enabled;
-
-	if (window->IsKindOf(RUNTIME_CLASS(CEdit)))
-	{
-		was_enabled = !(window->GetStyle() & ES_READONLY);
-	}
-	else
-	{
-		was_enabled = window->IsWindowEnabled() != FALSE;
-	}
+	bool was_enabled = window->IsKindOf(RUNTIME_CLASS(CEdit)) ? !(window->GetStyle() & ES_READONLY) : window->IsWindowEnabled() != FALSE;
+	bool enabled = false;
 
 	if (window->IsKindOf(RUNTIME_CLASS(CEdit)) ||
 		window->IsKindOf(RUNTIME_CLASS(CButton)) ||
@@ -261,7 +188,9 @@ void field_dialog::enable_control(CWnd* window)
 		enabled = field_info->address != NULL;
 	}
 
-	if (was_enabled != enabled)
+	bool changed = was_enabled != enabled;
+
+	if (changed)
 	{
 		if (window->IsKindOf(RUNTIME_CLASS(CEdit)))
 		{
@@ -276,7 +205,7 @@ void field_dialog::enable_control(CWnd* window)
 		{
 			if (window->IsKindOf(RUNTIME_CLASS(CEdit)))
 			{
-				window->SetWindowText("");
+				window->SetWindowText(_T(""));
 			}
 			else if (window->IsKindOf(RUNTIME_CLASS(CComboBox)))
 			{
@@ -296,9 +225,70 @@ void field_dialog::CheckEnablement(CDataExchange* data_exchange)
 
 	if (!data_exchange->m_bSaveAndValidate)
 	{
-		for (CWnd* window = GetWindow(GW_CHILD); window; window = window->GetNextWindow())
+		CWnd* window = GetWindow(GW_CHILD);
+
+		while (window)
 		{
 			enable_control(window);
+			window = window->GetNextWindow();
+		}
+	}
+}
+
+int field_dialog::post_create_initialize(tag_view_interface* view)
+{
+	static TCHAR class_name[30];
+	CWnd* window;
+	CWnd* next_window;
+
+	for (window = GetWindow(GW_CHILD); window; window = next_window)
+	{
+		next_window = window->GetNextWindow();
+		GetClassName(*window, class_name, NUMBEROF(class_name));
+
+		if (!_tcsicmp(class_name, _T("Static")))
+		{
+			match_afx_assert(THIS_FILE, 308, m_static_text_count < MAXIMUM_STATIC_TEXTS_PER_FIELD_DIALOG);
+			m_static_texts[m_static_text_count++] = field_dialog_static_text(this, window);
+			window->DestroyWindow();
+		}
+
+	}
+
+	return TRUE;
+}
+
+int field_dialog::size_recursive(tag_view_interface* view, CPoint* position)
+{
+	SetWindowPos(NULL, position->x, position->y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW | SWP_NOOWNERZORDER | SWP_DEFERERASE);
+
+	return TRUE;
+}
+
+field_dialog* field_dialog::get_parent_field_dialog()
+{
+	return dynamic_cast<field_dialog*>(GetParent());
+}
+
+bool field_dialog::child_modified(field_information* child_field_info)
+{
+	field_dialog* parent_dialog = get_parent_field_dialog();
+
+	return parent_dialog ? parent_dialog->child_modified(child_field_info) : true;
+}
+
+void field_dialog::SetModifiedFlag()
+{
+	match_afx_assert(THIS_FILE, 345, field_info);
+	update(TRUE);
+
+	field_dialog* parent_dialog = get_parent_field_dialog();
+
+	if (!parent_dialog || parent_dialog->child_modified(field_info))
+	{
+		if (field_info->tag_info->document)
+		{
+			field_info->tag_info->document->set_modified();
 		}
 	}
 }
@@ -307,11 +297,11 @@ BOOL field_dialog::OnInitDialog()
 {
 	if (m_tool_tip->Create(GetWindow(GW_OWNER)))
 	{
-		char tip[256 + 1];
+		wchar_t tip[256 + 1];
 
 		field_info->get_help(tip, 256);
 
-		if (strlen(tip))
+		if (wcslen(tip))
 		{
 			m_tool_tip->AddTool(this, tip);
 
@@ -325,8 +315,55 @@ BOOL field_dialog::OnInitDialog()
 	return CDialog::OnInitDialog();
 }
 
+// the message map does not name it and nothing calls it: the name is a guess
+void field_dialog::OnEnable(BOOL enable)
+{
+	Invalidate();
+}
+
+void field_dialog::OnPaint()
+{
+	CPaintDC dc(this);
+
+	if (is_visible())
+	{
+		CFont* font;
+		CFont* old_font;
+		COLORREF old_color;
+
+		old_color = dc.SetTextColor(GetSysColor(COLOR_HIGHLIGHTTEXT));
+		font = GetFont();
+		old_font = dc.SelectObject(font);
+
+		for (int text_index = 0; text_index < m_static_text_count; text_index++)
+		{
+			if (field_info->address)
+			{
+				old_color = dc.SetTextColor(GetSysColor(COLOR_WINDOWTEXT));
+				dc.DrawText(m_static_texts[text_index].text, m_static_texts[text_index].rect, m_static_texts[text_index].format);
+			}
+			else
+			{
+				CRect incremented_bounds = m_static_texts[text_index].rect;
+
+				incremented_bounds.left++;
+				incremented_bounds.bottom++;
+
+				old_color = dc.SetTextColor(GetSysColor(COLOR_HIGHLIGHTTEXT));
+				dc.DrawText(m_static_texts[text_index].text, incremented_bounds, m_static_texts[text_index].format);
+				dc.SetTextColor(GetSysColor(COLOR_GRAYTEXT));
+				dc.DrawText(m_static_texts[text_index].text, m_static_texts[text_index].rect, m_static_texts[text_index].format);
+			}
+		}
+
+		dc.SelectObject(old_font);
+		dc.SetTextColor(old_color);
+	}
+}
+
 BOOL field_dialog::PreTranslateMessage(MSG* message)
 {
+	match_afx_assert(THIS_FILE, 443, m_tool_tip);
 	m_tool_tip->RelayEvent(message);
 
 	HACCEL accelerators = LoadAccelerators(AfxGetApp()->m_hInstance, MAKEINTRESOURCE(IDR_FIELD_DIALOG));
@@ -339,39 +376,18 @@ BOOL field_dialog::PreTranslateMessage(MSG* message)
 	return CDialog::PreTranslateMessage(message);
 }
 
-void field_dialog::OnPaint()
+void field_dialog::PostNcDestroy()
 {
-	CPaintDC dc(this);
-
-	if (is_visible())
+	if (field_info && field_info->dialog == this)
 	{
-		COLORREF old_color = dc.SetTextColor(GetSysColor(COLOR_HIGHLIGHTTEXT));
-		CFont* old_font = dc.SelectObject(GetFont());
-
-		for (int text_index = 0; text_index < m_static_text_count; text_index++)
-		{
-			if (field_info->address)
-			{
-				old_color = dc.SetTextColor(GetSysColor(COLOR_WINDOWTEXT));
-				dc.DrawText(m_static_texts[text_index].text, &m_static_texts[text_index].rect, m_static_texts[text_index].format);
-			}
-			else
-			{
-				CRect incremented_bounds = m_static_texts[text_index].rect;
-
-				incremented_bounds.left++;
-				incremented_bounds.bottom++;
-
-				old_color = dc.SetTextColor(GetSysColor(COLOR_HIGHLIGHTTEXT));
-				dc.DrawText(m_static_texts[text_index].text, &incremented_bounds, m_static_texts[text_index].format);
-				dc.SetTextColor(GetSysColor(COLOR_GRAYTEXT));
-				dc.DrawText(m_static_texts[text_index].text, &m_static_texts[text_index].rect, m_static_texts[text_index].format);
-			}
-		}
-
-		dc.SelectObject(old_font);
-		dc.SetTextColor(old_color);
+		field_info->dialog = NULL;
 	}
+
+	delete this;
+}
+
+void field_dialog::set_height(int height)
+{
 }
 
 void field_dialog::OnWindowPosChanging(WINDOWPOS* window_position)

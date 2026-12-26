@@ -4,11 +4,11 @@
 
 /* ---------- prototypes */
 
-void import_render_model(char **arguments);
-void import_render_model_verbose(char **arguments);
-void import_render_model_accurate(char **arguments);
-void import_render_model_prt(char **arguments);
-void import_render_model_overwrite(char **arguments);
-void extract_render_model_data(char **arguments);
+void import_render_model(wchar_t **arguments);
+void import_render_model_verbose(wchar_t **arguments);
+void import_render_model_accurate(wchar_t **arguments);
+void import_render_model_prt(wchar_t **arguments);
+void import_render_model_overwrite(wchar_t **arguments);
+void extract_render_model_data(wchar_t **arguments);
 
 #endif // __IMPORT_RENDER_MODEL_H__

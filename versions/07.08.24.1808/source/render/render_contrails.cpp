@@ -25,7 +25,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "\\halo2\\source\\render\\render_contrails.cpp"
+#define THIS_FILE "..\\render\\render_contrails.cpp"
 
 /* ---------- types */
 
@@ -61,10 +61,10 @@ inline real contrail_fade(contrail_definition *contrail_definition, short fade_m
 
 	if (fade_mode != _shader_framebuffer_fade_mode_none)
 	{
-		real_vector3d camera_vector;
+		real_vector3d eye_to_point;
 
-		vector_from_points3d(world_point, &render.camera.position, &camera_vector);
-		fade = fabs(dot_product3d(&camera_vector, world_normal) / magnitude3d(&camera_vector));
+		vector_from_points3d(world_point, &render.camera.position, &eye_to_point);
+		fade = fabs(dot_product3d(&eye_to_point, world_normal) / magnitude3d(&eye_to_point));
 
 		if (TEST_FLAG(contrail_definition->flags, _contrail_fades_slowly_bit))
 		{
@@ -109,12 +109,14 @@ static void render_contrails(unsigned long render_type_flags)
 			contrail_index != NONE;
 			contrail_index = data_next_index(contrail_data, contrail_index))
 		{
-			short instance_index;
 			contrail_datum *contrail = contrail_get(contrail_index);
 			contrail_definition *contrail_definition = contrail_definition_get(contrail->definition_index);
+			short instance_index;
 
 			for (instance_index = 0; instance_index < MAXIMUM_INSTANCES_PER_CONTRAIL; instance_index++)
 			{
+				match_assert(THIS_FILE, 80, contrail_definition);
+
 				if (TEST_FLAG(render_type_flags, contrail_definition->render_type) && contrail->contrail_point_counts[instance_index] >= 2)
 				{
 					render_contrail(contrail, contrail_definition, instance_index);
@@ -130,17 +132,15 @@ static void render_contrail(contrail_datum *contrail, contrail_definition *contr
 	{
 		bitmap_group *bitmap_group = bitmap_group_get(contrail_definition->bitmap.index);
 		long bitmap_index = bitmap_group_get_bitmap_index_from_sequence(contrail_definition->bitmap.index, contrail->sequence_index, contrail->frame_index);
-		bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&bitmap_group->bitmaps, bitmap_index, bitmap_data);
-
-		rasterizer_profile_lock_begin(_rasterizer_lock_contrail);
+		bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 473, bitmap_group)->bitmaps, bitmap_index, bitmap_data);
 
 		if (texture_cache_bitmap_precache(bitmap, 0.0f))
 		{
 			short segment_count = contrail->contrail_point_counts[instance_index] - 1;
 			short vertex_count = 2 * segment_count + 2;
 			char const *name = NULL;
-			contrail_point_datum *contrail_point = contrail_point_get(contrail->first_contrail_point_indices[instance_index]);
 			s_contrail_submit_context builder_data;
+			contrail_point_datum *contrail_point = contrail_point_get(contrail->first_contrail_point_indices[instance_index]);
 
 			if (global_rasterizer_state.transparent_node_names_enabled)
 			{
@@ -168,8 +168,6 @@ static void render_contrail(contrail_datum *contrail, contrail_definition *contr
 				&contrail_point->position,
 				name);
 		}
-
-		rasterizer_profile_lock_end();
 	}
 }
 
@@ -199,8 +197,8 @@ static bool contrail_vertex_builder(void *data, unsigned long size, void *contex
 	{
 		contrail_point_datum *contrail_point = contrail_point_get(point_index);
 		real_argb_color rgbcolor;
-		pixel32 color;
 		real_vector3d normal;
+		pixel32 color;
 		real_point3d point0;
 		real_point3d point1;
 		real width;
@@ -224,9 +222,11 @@ static bool contrail_vertex_builder(void *data, unsigned long size, void *contex
 			if (TEST_FLAG(contrail_point->flags, _contrail_point_transitioning_bit))
 			{
 				contrail_point_state *next_state = TAG_BLOCK_GET_ELEMENT(&definition->states, contrail_point->state_index + 1, contrail_point_state);
-				real t = contrail_point->time;
-				real next_width = contrail_scale_value(contrail_point->density, next_state->width, next_state->scale_flags, _contrail_state_width_bit);
+				real next_width;
 				real_argb_color next_color;
+				real t = contrail_point->time;
+
+				next_width = contrail_scale_value(contrail_point->density, next_state->width, next_state->scale_flags, _contrail_state_width_bit);
 
 				/* an original bug: color_scale comes from the flags of the current state; the color of the next one is scaled wrongly if they differ */
 				next_color.alpha = (next_state->color_upper_bound.alpha - next_state->color_lower_bound.alpha) * color_scale + next_state->color_lower_bound.alpha;
@@ -245,7 +245,7 @@ static bool contrail_vertex_builder(void *data, unsigned long size, void *contex
 		{
 			object_datum *object = object_get(contrail->object_index);
 			object_definition *object_definition = object_definition_get(object->definition_index);
-			object_attachment_definition *attachment = TAG_BLOCK_GET_ELEMENT(&object_definition->object.attachments, contrail->attachment_index, object_attachment_definition);
+			object_attachment_definition *attachment = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 217, object_definition)->object.attachments, contrail->attachment_index, object_attachment_definition);
 			real_rgb_color change_color = *global_real_rgb_white;
 
 			object_get_change_color(contrail->object_index, attachment->change_color_reference, &change_color);

@@ -11,7 +11,7 @@
 
 /* ---------- constants */
 
-#define BITMAPS_H "..\\..\\source\\bitmaps\\bitmaps.h"
+#define BITMAPS_H "e:\\h2v\\main\\source\\bitmaps\\bitmaps.h"
 
 enum
 {
@@ -20,8 +20,8 @@ enum
 
 enum
 {
-	k_maximum_bitmap_width = 30000,
-	k_maximum_bitmap_height = 30000,
+	k_maximum_bitmap_width = 2048,
+	k_maximum_bitmap_height = 2048,
 	k_maximum_bitmap_depth = 256
 };
 
@@ -97,6 +97,9 @@ enum
 	/* Set together with _bitmap_swizzled_bit when the pixels are written for the game. The name is a guess. */
 	_bitmap_swizzled_by_tool_bit,
 #endif
+
+	/* New since 2004, only counted here. */
+	_bitmap_unknown13_bit,
 
 	k_bitmap_flag_count
 };
@@ -175,6 +178,15 @@ struct s_low_detail_format
 	short depth;
 };
 
+/* rasterizer_globals.frame_index at two moments. The names are ours; packed because they lie at 0x5C. */
+#pragma pack(push, 4)
+struct s_bitmap_frame_indices
+{
+	__int64 hardware_format_created;
+	__int64 last_used;
+};
+#pragma pack(pop)
+
 struct bitmap_data
 {
 	unsigned long signature;
@@ -204,7 +216,11 @@ struct bitmap_data
 	/* The low detail format is enough from this level of detail on. */
 	real low_detail_lod;
 
-	s_low_detail_format low_detail_format;
+	union
+	{
+		s_low_detail_format low_detail_format; // of 2004, for code that is not converted yet
+		s_bitmap_frame_indices frame_indices;
+	};
 
 	/* Until when hardware_format can be used without touching the cache block. */
 	long hardware_format_lruv_age;
@@ -278,7 +294,7 @@ inline real texture_size_get_mipmap_offset(e_texture_size texture_size)
 		k_texture_size_low_mipmap_offset
 	};
 
-	match_assert(BITMAPS_H, 196, (texture_size >= k_texture_size_first) && (texture_size < k_texture_size_count));
+	match_assert(BITMAPS_H, 205, (texture_size >= k_texture_size_first) && (texture_size < k_texture_size_count));
 
 	return mipmap_offset_table[texture_size];
 }

@@ -9,7 +9,7 @@
 
 /* ---------- constants */
 
-#define ONLINE_H "..\\..\\source\\networking\\online\\online.h"
+#define ONLINE_H "e:\\h2v\\main\\source\\networking\\online\\online.h"
 
 enum
 {

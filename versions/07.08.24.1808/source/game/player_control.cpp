@@ -630,7 +630,7 @@ static void player_control_get_controller_input(long input_user_index, e_control
 			{
 				unit_datum const *parent_unit = unit_get(unit->object.parent_object_index);
 				unit_definition const *parent_unit_definition = unit_definition_get(parent_unit->definition_index);
-				unit_seat const *parent_seat = TAG_BLOCK_GET_ELEMENT(&parent_unit_definition->unit.seats, unit->unit.parent_seat_index, unit_seat);
+				unit_seat const *parent_seat = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 696, parent_unit_definition)->unit.seats, unit->unit.parent_seat_index, unit_seat);
 				real min_speed_reference = parent_seat->min_speed_reference;
 				real max_speed_reference = parent_seat->max_speed_reference;
 				real parent_unit_speed_denom = max_speed_reference - min_speed_reference;
@@ -1104,6 +1104,7 @@ real player_control_get_field_of_view(long output_user_index)
 	{
 		unit_datum const *unit = unit_get(player_control->unit_index);
 		unit_definition const *unit_definition = unit_definition_get(unit->definition_index);
+		match_assert(THIS_FILE, 1744, unit_definition);
 
 		field_of_view = unit_get_field_of_view(player_control->unit_index, unit_definition->unit.camera_field_of_view, player_control->desired_zoom_level);
 	}
@@ -1129,7 +1130,8 @@ void player_control_get_unit_camera_info(long output_user_index, s_unit_camera_i
 		{
 			unit_datum const *parent_unit = unit_get(unit->object.parent_object_index);
 			unit_definition const *parent_unit_definition = unit_definition_get(parent_unit->definition_index);
-			unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&parent_unit_definition->unit.seats, unit->unit.parent_seat_index, unit_seat);
+			match_assert(THIS_FILE, 1776, parent_unit_definition);
+			unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1778, parent_unit_definition)->unit.seats, unit->unit.parent_seat_index, unit_seat);
 
 			camera_info->unit_index = unit->object.parent_object_index;
 			camera_info->unit_camera = &seat->camera;
@@ -1142,7 +1144,7 @@ void player_control_get_unit_camera_info(long output_user_index, s_unit_camera_i
 		}
 		else
 		{
-			camera_info->unit_camera = &unit_definition_get(unit->definition_index)->unit.camera;
+			camera_info->unit_camera = &match_pointer(THIS_FILE, 1792, unit_definition_get(unit->definition_index))->unit.camera;
 		}
 	}
 }
@@ -1328,7 +1330,7 @@ static void player_control_modify_desired_angles(long user_index, real delta_yaw
 	{
 		unit_datum const *unit = unit_get(camera_info.unit_index);
 		struct unit_definition const *unit_definition = unit_definition_get(unit->definition_index);
-		unit_seat const *seat_definition = TAG_BLOCK_GET_ELEMENT(&unit_definition->unit.seats, camera_info.seat_index, unit_seat);
+		unit_seat const *seat_definition = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 2028, unit_definition)->unit.seats, camera_info.seat_index, unit_seat);
 
 		if (seat_definition->yaw_minimum != 0.0f || seat_definition->yaw_maximum != 0.0f)
 		{

@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "guerilla/real_plane2d_dialog.h"
 #include "guerilla/tag_information.h"
@@ -8,9 +9,18 @@
 #include "math/real_math.h"
 #include "tag_files/tag_groups.h"
 
+#undef THIS_FILE
+#define THIS_FILE ".\\real_plane2d_dialog.cpp"
+
 /* ---------- message map */
 
+#define new match_debug_new(19)
 IMPLEMENT_DYNCREATE(real_plane2d_dialog, field_dialog_named)
+#undef new
+
+real_plane2d_dialog::real_plane2d_dialog()
+{
+}
 
 BEGIN_MESSAGE_MAP(real_plane2d_dialog, field_dialog_named)
 	ON_EN_CHANGE(IDC_PLANE2D_I, SetModifiedFlag)
@@ -46,9 +56,14 @@ void real_plane2d_dialog::postprocess()
 
 BOOL real_plane2d_dialog::create(CWnd* parent, field_information* field)
 {
-	return field_dialog_named::create(parent, IDD, field, _field_real_plane2d);
-}
+	BOOL result = field_dialog_named::create(parent, IDD, field, _field_real_plane2d);
 
-real_plane2d_dialog::real_plane2d_dialog()
-{
+	if (result)
+	{
+		GetDlgItem(IDC_I_LABEL)->SetWindowText(c_string_resource(17).c_str());
+		GetDlgItem(IDC_J_LABEL)->SetWindowText(c_string_resource(18).c_str());
+		GetDlgItem(IDC_D_LABEL)->SetWindowText(c_string_resource(20).c_str());
+	}
+
+	return result;
 }

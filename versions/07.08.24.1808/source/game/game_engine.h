@@ -227,8 +227,8 @@ void game_engine_get_timer(long *timer_type, long *timer_seconds);
 bool game_engine_team_designator_is_valid(long team_designator);
 short game_engine_team_designator_to_team_index(long team_designator);
 short game_engine_team_index_to_team_designator(long team_index);
-void game_engine_get_place_string(long place, c_static_wchar_string<256> *string);
-void game_engine_get_score_string(long score, c_static_wchar_string<256> *string);
+void game_engine_get_place_string(long place, c_static_wchar_string<512> *string);
+void game_engine_get_score_string(long score, c_static_wchar_string<512> *string);
 bool game_engine_hud_should_render(long player_index);
 real game_engine_hud_get_fade(long user_index);
 void game_engine_render_before_ui(void);
@@ -291,7 +291,7 @@ void game_engine_respond_to_betrayal(long dead_player_index, long killing_player
 long game_engine_get_current_talker(long user_index);
 bool game_engine_hud_should_not_fade_messages(long user_index);
 bool game_engine_restricts_object_creation_from_effects(void);
-void game_engine_get_universal_string(string_id string, c_static_wchar_string<256> *text);
+void game_engine_get_universal_string(string_id string, c_static_wchar_string<512> *text);
 
 /* ---------- globals */
 

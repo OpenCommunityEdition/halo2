@@ -895,7 +895,7 @@ short object_types_get_maximum_datum_size(void)
 	short maximum_size = 0;
 	for (e_object_type object_type = _object_type_first; object_type < k_object_types_count; object_type++)
 	{
-		maximum_size = MAX(object_type_get_datum_size(object_type), maximum_size);
+		maximum_size = _tmpl_MAX<short>(object_type_get_datum_size(object_type), maximum_size);
 	}
 
 	return maximum_size;
@@ -945,8 +945,7 @@ void object_types_initialize(void)
 			{
 				break;
 			}
-
-			if (child_definition->next == NULL)
+			else if (child_definition->next == NULL)
 			{
 				*reference = child_definition;
 				reference = &child_definition->next;
@@ -1001,8 +1000,8 @@ void object_types_dispose_from_old_map(void)
 void object_type_initialize_for_new_structure_bsp(long object_index)
 {
 	object_datum const *object = object_get(object_index);
-	short part_index;
 	object_type_definition const *definition = object_type_definition_get(object->object.object_identifier.get_type());
+	short part_index;
 
 	for (part_index = 0; definition->part_definitions[part_index] != NULL; part_index++)
 	{
@@ -1017,8 +1016,8 @@ void object_type_initialize_for_new_structure_bsp(long object_index)
 void object_type_dispose_from_old_structure_bsp(long object_index)
 {
 	object_datum const *object = object_get(object_index);
-	short part_index;
 	object_type_definition const *definition = object_type_definition_get(object->object.object_identifier.get_type());
+	short part_index;
 
 	for (part_index = 0; definition->part_definitions[part_index] != NULL; part_index++)
 	{
@@ -1032,9 +1031,9 @@ void object_type_dispose_from_old_structure_bsp(long object_index)
 
 void object_type_adjust_placement(object_placement_data *data)
 {
-	short part_index;
 	e_object_type object_type = object_type_from_definition_index(data->definition_index);
 	object_type_definition const *definition = object_type_definition_get(object_type);
+	short part_index;
 
 	for (part_index = 0; definition->part_definitions[part_index] != NULL; part_index++)
 	{
@@ -1049,9 +1048,9 @@ void object_type_adjust_placement(object_placement_data *data)
 bool object_type_new(long object_index, object_placement_data *data, bool *out_of_memory)
 {
 	object_datum *object = object_get(object_index);
+	object_type_definition const *definition = object_type_definition_get(object->object.object_identifier.get_type());
 	short part_index;
 	bool success;
-	object_type_definition const *definition = object_type_definition_get(object->object.object_identifier.get_type());
 
 	success = true;
 
@@ -1070,8 +1069,8 @@ bool object_type_new(long object_index, object_placement_data *data, bool *out_o
 void object_type_place(long object_index, s_scenario_object *scenario_object)
 {
 	object_datum const *object = object_get(object_index);
-	short part_index;
 	object_type_definition const *definition = object_type_definition_get(object->object.object_identifier.get_type());
+	short part_index;
 
 	for (part_index = 0; definition->part_definitions[part_index] != NULL; part_index++)
 	{
@@ -1086,8 +1085,8 @@ void object_type_place(long object_index, s_scenario_object *scenario_object)
 void object_type_unplace(long object_index)
 {
 	object_datum const *object = object_get(object_index);
-	short part_index;
 	object_type_definition const *definition = object_type_definition_get(object->object.object_identifier.get_type());
+	short part_index;
 
 	for (part_index = 0; definition->part_definitions[part_index] != NULL; part_index++)
 	{
@@ -1102,8 +1101,8 @@ void object_type_unplace(long object_index)
 void object_type_create_children(long object_index)
 {
 	object_datum const *object = object_get(object_index);
-	short part_index;
 	object_type_definition const *definition = object_type_definition_get(object->object.object_identifier.get_type());
+	short part_index;
 
 	for (part_index = 0; definition->part_definitions[part_index] != NULL; part_index++)
 	{
@@ -1118,8 +1117,8 @@ void object_type_create_children(long object_index)
 void object_type_delete(long object_index)
 {
 	object_datum *object = object_get(object_index);
-	short part_index;
 	object_type_definition const *definition = object_type_definition_get(object->object.object_identifier.get_type());
+	short part_index;
 
 	for (part_index = 0; definition->part_definitions[part_index] != NULL; part_index++)
 	{
@@ -1134,8 +1133,8 @@ void object_type_delete(long object_index)
 bool object_type_update(long object_index)
 {
 	object_datum const *object = object_get(object_index);
-	short part_index;
 	object_type_definition const *definition = object_type_definition_get(object->object.object_identifier.get_type());
+	short part_index;
 	bool awake = false;
 
 	for (part_index = 0; definition->part_definitions[part_index] != NULL; part_index++)
@@ -1168,8 +1167,8 @@ void object_type_move(long object_index)
 bool object_type_compute_activation(long object_index, unsigned long const *cluster_activation, bool *out_active)
 {
 	object_datum const *object = object_get(object_index);
-	bool computed;
 	object_type_definition const *definition = object_type_definition_get(object->object.object_identifier.get_type());
+	bool computed;
 
 	computed = false;
 
@@ -1190,8 +1189,8 @@ bool object_type_compute_activation(long object_index, unsigned long const *clus
 bool object_type_compute_function_value(long object_index, string_id function, real *value, bool *active)
 {
 	object_datum const *object = object_get(object_index);
-	bool exists;
 	object_type_definition const *definition = object_type_definition_get(object->object.object_identifier.get_type());
+	bool exists;
 
 	exists = false;
 	*value = 0.0f;
@@ -1218,8 +1217,8 @@ bool object_type_compute_function_value(long object_index, string_id function, r
 void object_type_attach_simulation_entity(long object_index)
 {
 	object_datum const *object = object_get(object_index);
-	short part_index;
 	object_type_definition const *definition = object_type_definition_get(object->object.object_identifier.get_type());
+	short part_index;
 
 	match_assert(THIS_FILE, 1428, object->object.simulation_entity_index!=NONE);
 
@@ -1236,8 +1235,8 @@ void object_type_attach_simulation_entity(long object_index)
 void object_type_detach_simulation_entity(long object_index)
 {
 	object_datum const *object = object_get(object_index);
-	short part_index;
 	object_type_definition const *definition = object_type_definition_get(object->object.object_identifier.get_type());
+	short part_index;
 
 	match_assert(THIS_FILE, 1450, object->object.simulation_entity_index!=NONE);
 
@@ -1254,8 +1253,8 @@ void object_type_detach_simulation_entity(long object_index)
 void object_type_handle_deleted_object(long object_index, long deleted_object_index)
 {
 	object_datum const *object = object_get(object_index);
-	short part_index;
 	object_type_definition const *definition = object_type_definition_get(object->object.object_identifier.get_type());
+	short part_index;
 
 	for (part_index = 0; definition->part_definitions[part_index] != NULL; part_index++)
 	{
@@ -1270,8 +1269,8 @@ void object_type_handle_deleted_object(long object_index, long deleted_object_in
 void object_type_handle_deleted_player(long object_index, long deleted_player_index)
 {
 	object_datum const *object = object_get(object_index);
-	short part_index;
 	object_type_definition const *definition = object_type_definition_get(object->object.object_identifier.get_type());
+	short part_index;
 
 	for (part_index = 0; definition->part_definitions[part_index] != NULL; part_index++)
 	{
@@ -1286,8 +1285,8 @@ void object_type_handle_deleted_player(long object_index, long deleted_player_in
 void object_type_handle_region_destroyed(long object_index, short region_index, unsigned long damage_region_flags)
 {
 	object_datum const *object = object_get(object_index);
-	short part_index;
 	object_type_definition const *definition = object_type_definition_get(object->object.object_identifier.get_type());
+	short part_index;
 
 	for (part_index = 0; definition->part_definitions[part_index] != NULL; part_index++)
 	{
@@ -1302,9 +1301,9 @@ void object_type_handle_region_destroyed(long object_index, short region_index, 
 bool object_type_handle_parent_destroyed(long object_index)
 {
 	object_datum const *object = object_get(object_index);
+	object_type_definition const *definition = object_type_definition_get(object->object.object_identifier.get_type());
 	short part_index;
 	bool handled;
-	object_type_definition const *definition = object_type_definition_get(object->object.object_identifier.get_type());
 
 	handled = false;
 
@@ -1323,8 +1322,8 @@ bool object_type_handle_parent_destroyed(long object_index)
 void object_type_preprocess_node_orientations(long object_index, c_static_flags<MAXIMUM_NODES_PER_MODEL> const *node_mask, long node_orientation_count, real_orientation *node_orientations)
 {
 	object_datum const *object = object_get(object_index);
-	short part_index;
 	object_type_definition const *definition = object_type_definition_get(object->object.object_identifier.get_type());
+	short part_index;
 
 	for (part_index = 0; definition->part_definitions[part_index] != NULL; part_index++)
 	{
@@ -1339,8 +1338,8 @@ void object_type_preprocess_node_orientations(long object_index, c_static_flags<
 void object_type_preprocess_root_node_matrix(long object_index, real_matrix4x3 *node_matrix)
 {
 	object_datum const *object = object_get(object_index);
-	short part_index;
 	object_type_definition const *definition = object_type_definition_get(object->object.object_identifier.get_type());
+	short part_index;
 
 	for (part_index = 0; definition->part_definitions[part_index] != NULL; part_index++)
 	{
@@ -1355,8 +1354,8 @@ void object_type_preprocess_root_node_matrix(long object_index, real_matrix4x3 *
 void object_type_postprocess_node_matrices(long object_index, long node_matrices_count, real_matrix4x3 *node_matrices)
 {
 	object_datum const *object = object_get(object_index);
-	short part_index;
 	object_type_definition const *definition = object_type_definition_get(object->object.object_identifier.get_type());
+	short part_index;
 
 	for (part_index = 0; definition->part_definitions[part_index] != NULL; part_index++)
 	{
@@ -1371,8 +1370,8 @@ void object_type_postprocess_node_matrices(long object_index, long node_matrices
 void object_type_reset(long object_index)
 {
 	object_datum const *object = object_get(object_index);
-	short part_index;
 	object_type_definition const *definition = object_type_definition_get(object->object.object_identifier.get_type());
+	short part_index;
 
 	for (part_index = 0; definition->part_definitions[part_index] != NULL; part_index++)
 	{
@@ -1436,8 +1435,8 @@ static bool should_render_debug_object(long object_index)
 void object_type_notify_impulse_sound(long object_index, long sound_definition_index, long impulse_sound_index)
 {
 	object_datum const *object = object_get(object_index);
-	short part_index;
 	object_type_definition const *definition = object_type_definition_get(object->object.object_identifier.get_type());
+	short part_index;
 
 	for (part_index = 0; definition->part_definitions[part_index] != NULL; part_index++)
 	{
@@ -1480,9 +1479,11 @@ e_object_type object_type_search_from_name(char const *tag_name)
 
 	for (unsigned long group_index = 0; group_index < NUMBEROF(table); group_index++)
 	{
-		if (tag_exists(table[group_index], tag_name))
+		unsigned long group_tag = table[group_index];
+
+		if (tag_exists(group_tag, tag_name))
 		{
-			object_type = object_type_from_group_tag(table[group_index]);
+			object_type = object_type_from_group_tag(group_tag);
 			match_assert(THIS_FILE, 1778, object_type != _object_type_none);
 		}
 	}

@@ -52,6 +52,7 @@ short scenery_pathfinding_policy(long scenery_definition_index, s_scenario_scene
 		case _scenario_scenery_pathfinding_default:
 			{
 				struct scenery_definition const *scenery_definition = (struct scenery_definition *)tag_get(SCENERY_DEFINITION_TAG, scenery_definition_index);
+				match_assert(THIS_FILE, 58, scenery_definition);
 
 				result = scenery_definition->scenery.pathfinding_policy;
 			}
@@ -78,6 +79,7 @@ short scenery_lightmapping_policy(long scenery_index)
 {
 	scenery_datum const *scenery = scenery_get(scenery_index);
 	scenery_definition const *definition = (scenery_definition *)tag_get(SCENERY_DEFINITION_TAG, scenery->definition_index);
+	match_assert(THIS_FILE, 86, definition);
 
 	return definition->scenery.lightmapping_policy;
 }
@@ -97,6 +99,8 @@ void scenery_place(long scenery_index, s_scenario_scenery *scenario_scenery)
 
 	switch (scenery->scenery.pathfinding_policy)
 	{
+	case _pathfinding_policy_dynamic:
+		break;
 	case _pathfinding_policy_static:
 		if (global_structure_bsp_index >= 0 && global_structure_bsp_index < scenario_scenery->scenery.pathfinding_object_indices.count)
 		{
@@ -173,7 +177,7 @@ bool scenery_update(long scenery_index)
 
 	if (object_has_animation_manager(scenery_index))
 	{
-		c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(scenery_index, scenery, &scenery->object.animation_manager);
+		c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(scenery_index, scenery, &match_pointer(THIS_FILE, 209, scenery)->object.animation_manager);
 
 		animation_manager->update_state_animation(object_animation_callback, scenery_index, 0, NULL, NULL);
 		if (animation_manager->valid() && animation_manager->get_current_state_animation()->get_frame_count() > 1)
@@ -238,7 +242,7 @@ void scenery_animation_start_idle(long scenery_index)
 
 	if (object_has_animation_manager(scenery_index))
 	{
-		c_animation_manager const *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(scenery_index, scenery, &scenery->object.animation_manager);
+		c_animation_manager const *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(scenery_index, scenery, &match_pointer(THIS_FILE, 334, scenery)->object.animation_manager);
 		long animation_graph_index = animation_manager->get_graph_tag_index();
 
 		if (animation_graph_index != NONE)
@@ -261,7 +265,7 @@ short scenery_animation_get_ticks_remaining_for_scripting(long scenery_index)
 
 		if (object_has_animation_manager(scenery_index))
 		{
-			c_animation_manager const *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(scenery_index, scenery, &scenery->object.animation_manager);
+			c_animation_manager const *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(scenery_index, scenery, &match_pointer(THIS_FILE, 360, scenery)->object.animation_manager);
 
 			if (animation_manager->valid())
 			{
@@ -359,7 +363,7 @@ long scenery_get_mopp_index(long scenery_index)
 
 	if (scenery->object.scenario_datum_index != NONE)
 	{
-		s_scenario_scenery const *scenario_scenery = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->scenery, scenery->object.scenario_datum_index, s_scenario_scenery);
+		s_scenario_scenery const *scenario_scenery = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 466, global_scenario_get())->scenery, scenery->object.scenario_datum_index, s_scenario_scenery);
 
 		scenery_mopp_index = scenario_scenery->scenery.havok_mopp_index - 1;
 	}
@@ -379,11 +383,11 @@ static bool scenery_animation_start_private(long scenery_index, long animation_g
 
 		if (object_has_animation_manager(scenery_index))
 		{
-			c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(scenery_index, scenery, &scenery->object.animation_manager);
+			c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(scenery_index, scenery, &match_pointer(THIS_FILE, 495, scenery)->object.animation_manager);
 			scenery_definition const *scenery_definition = (::scenery_definition *)tag_get(SCENERY_DEFINITION_TAG, scenery->definition_index);
 
 			if (animation_manager->compare_graph_indices(animation_graph_index)
-				|| animation_manager->reset_graph(animation_graph_index, scenery_definition->object.model.index, true))
+				|| animation_manager->reset_graph(animation_graph_index, match_pointer(THIS_FILE, 499, scenery_definition)->object.model.index, true))
 			{
 				c_animation_id animation_id = animation_manager->find_animation(animation_name_id);
 
@@ -452,6 +456,7 @@ static void scenery_initialize_lightmap_object_index(long object_index)
 {
 	scenery_datum *scenery = scenery_get(object_index);
 	object_definition const *definition = (object_definition *)tag_get(OBJECT_DEFINITION_TAG, scenery->definition_index);
+	match_assert(THIS_FILE, 609, definition);
 	long lightmap_object_index = NONE;
 
 	if (definition->object.model.index != NONE && scenery_lightmapping_policy(object_index) != _scenery_lightmapping_policy_dynamic)

@@ -415,10 +415,10 @@ static bool load_large_sound_definition(unsigned long version, tag_field const *
 
 static bool load_large_sound_definition_with_gains_and_pitches(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
-	match_assert(THIS_FILE, 581, old_count==1);
-	match_assert(THIS_FILE, 582, new_count==1);
-	match_assert(THIS_FILE, 583, old_count==new_count);
-	match_assert(THIS_FILE, 584, old_fields==large_sound_definition_fields);
+	match_assert(THIS_FILE, 582, old_count==1);
+	match_assert(THIS_FILE, 583, new_count==1);
+	match_assert(THIS_FILE, 584, old_count==new_count);
+	match_assert(THIS_FILE, 585, old_fields==large_sound_definition_fields);
 
 	convert_gain_and_pitch_fields(old_fields, old_elements, old_element_size);
 
@@ -427,10 +427,10 @@ static bool load_large_sound_definition_with_gains_and_pitches(unsigned long ver
 
 static bool load_large_sound_definition_with_pitches(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
-	match_assert(THIS_FILE, 601, old_count==1);
-	match_assert(THIS_FILE, 602, new_count==1);
-	match_assert(THIS_FILE, 603, old_count==new_count);
-	match_assert(THIS_FILE, 604, old_fields==large_sound_definition_fields);
+	match_assert(THIS_FILE, 602, old_count==1);
+	match_assert(THIS_FILE, 603, new_count==1);
+	match_assert(THIS_FILE, 604, old_count==new_count);
+	match_assert(THIS_FILE, 605, old_fields==large_sound_definition_fields);
 
 	convert_pitch_fields(old_fields, old_elements, old_element_size);
 

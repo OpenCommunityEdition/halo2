@@ -10,6 +10,8 @@
 
 /* ---------- constants */
 
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\create_tool_handler.cpp"
+
 #define IDD_CREATE_TOOL_OPTIONS 228
 
 #define IDC_TRANSLATE_NUDGE 1030
@@ -36,11 +38,11 @@
 #define DDX_CHECK_BOOL(nID, var) \
 	if (nCtlID == (UINT)-1 || nCtlID == nID) \
 	{ \
-		int value = var; \
-		DDX_Check(nID, value, bSaveAndValidate); \
+		int blah = var; \
+		DDX_Check(nID, blah, bSaveAndValidate); \
 		if (bSaveAndValidate) \
 		{ \
-			var = value != 0; \
+			var = blah != 0; \
 		} \
 	}
 
@@ -86,7 +88,7 @@ public:
 		MESSAGE_HANDLER(WM_DESTROY, OnDestroy)
 		COMMAND_CODE_HANDLER(EN_CHANGE, OnCommand)
 		COMMAND_CODE_HANDLER(BN_CLICKED, OnCommand)
-	END_MSG_MAP()
+	match_end_msg_map(THIS_FILE, 64)
 
 	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
@@ -121,6 +123,9 @@ public:
 
 		return 0;
 	}
+
+private:
+	CPoint m_point; /* nothing uses it; the name is a guess */
 };
 
 /* ---------- prototypes */
@@ -168,7 +173,7 @@ COptionsDlg dlgMain;
 
 void create_tool_initialize(void)
 {
-	editor_get_registry_data("create_tool_config", &marker_config);
+	editor_get_registry_data(L"create_tool_config", &marker_config);
 	marker_config.marker_snap_distance = 0.8f;
 	marker_config.center_handle_size = 10.0f;
 	marker_config.axis_length = 64.0f;
@@ -188,7 +193,7 @@ void create_tool_initialize(void)
 void create_tool_dispose(void)
 {
 	editor_set_option_dialog(NONE, NULL);
-	editor_set_registry_binary("create_tool_config", &marker_config, sizeof(marker_config));
+	editor_set_registry_data(L"create_tool_config", marker_config);
 }
 
 BOOL COptionsDlg::PreTranslateMessage(MSG *pMsg)

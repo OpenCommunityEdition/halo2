@@ -20,7 +20,7 @@ class CMdid3dView :
 	public CWindowImpl<CMdid3dView>
 {
 public:
-	DECLARE_WND_CLASS("halo_game_view")
+	DECLARE_WND_CLASS(L"halo_game_view")
 
 	CMdid3dView();
 	~CMdid3dView();
@@ -41,6 +41,11 @@ public:
 		bHandled = FALSE;
 
 		return 0;
+	}
+
+	BOOL PreTranslateMessage(MSG *pMsg)
+	{
+		return FALSE;
 	}
 
 	void render();

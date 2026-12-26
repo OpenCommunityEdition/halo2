@@ -79,7 +79,7 @@ public:
 
 	virtual void dynamic_direct_radiance_at_point(real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, s_nu_grid_ray_origin const *ray_origin, real_rgb_radiance *radiance)
 	{
-		match_unreachable("..\\..\\source\\tool\\lightmaps\\lightmap_light.h", 153);
+		match_unreachable("e:\\h2v\\main\\source\\h2tool\\lightmaps\\lightmap_light.h", 153);
 	}
 
 	virtual void prt_radiance_along_ray(s_nu_grid_ray const *ray, s_nu_grid_hit const *hit, real_rgb_radiance *radiance) const = 0;

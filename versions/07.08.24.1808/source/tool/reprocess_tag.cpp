@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "architect/h2alang/h2alang.h"
 #include "tool/reprocess_tag.h"
 #include "cseries/cseries_errors.h"
 #include "math/real_math.h"
@@ -22,6 +23,12 @@
 
 /* ---------- code */
 
+/* the name is a guess */
+static inline bool tag_block_definition_has_useless_padding(tag_block_definition const *definition)
+{
+	return TEST_FLAG(definition->current_field_set->flags, _tag_field_set_has_useless_padding_bit);
+}
+
 void verify_tag_files(char **arguments)
 {
 	void *index = tag_file_index_build(NULL, NULL, NULL, false);
@@ -34,14 +41,12 @@ void verify_tag_files(char **arguments)
 		{
 			if (!group->child_count)
 			{
-				bool has_useless_padding = TEST_FLAG(group->header_block_definition->current_field_set->flags, _tag_field_set_has_useless_padding_bit);
-
-				if (has_useless_padding)
+				if (tag_block_definition_has_useless_padding(group->header_block_definition))
 				{
 					tag_file_index_iterator iterator;
 					tag_file_index_file file;
 
-					error(_error_silent, "verifying %s tags", group->name);
+					error(_error_silent, c_string_resource(3197).c_str(), c_string_converter(group->name).get_wide());
 
 					tag_file_index_iterator_new(&iterator, index, group->group_tag, NULL, false);
 					while (tag_file_index_iterator_next(&iterator, &file))
@@ -50,7 +55,7 @@ void verify_tag_files(char **arguments)
 
 						if (tag_index == NONE)
 						{
-							error(_error_silent, "### BAD TAG: %s.%s", file.name, tag_group_get(file.group_tag)->name);
+							error(_error_silent, c_string_resource(3198).c_str(), c_string_converter(file.name).get_wide(), c_string_converter(tag_group_get(file.group_tag)->name).get_wide());
 						}
 						else
 						{
@@ -72,45 +77,45 @@ void verify_tag_files(char **arguments)
 
 void strip_single_tag_file(char **arguments)
 {
-	error(_error_silent, "cannot strip useless fields...");
+	error(_error_silent, c_string_resource(3200).c_str());
 }
 
 void tag_file_report(char **arguments)
 {
-	s_file_reference file;
+	s_file_reference tag_file;
 
-	file_reference_create_from_path(&file, arguments[0], false);
+	file_reference_create_from_path(&tag_file, arguments[0], false);
 
-	char tag_name[k_maximum_filename_length] = "";
-	char group_name[k_maximum_filename_length] = "";
+	char tag_name[k_maximum_filename_length] = { 0 };
+	char extension[k_maximum_filename_length] = { 0 };
 	unsigned long group_tag;
 
-	file_reference_get_name(&file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), tag_name);
-	file_reference_get_name(&file, FLAG(_name_extension_bit), group_name);
+	file_reference_get_name(&tag_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), tag_name);
+	file_reference_get_name(&tag_file, FLAG(_name_extension_bit), extension);
 
-	group_tag = group_name_to_group_tag(group_name);
+	group_tag = group_name_to_group_tag(extension);
 	if (group_tag != NONE && tag_file_exists(group_tag, tag_name))
 	{
 		long globals_index = tag_load(GAME_GLOBALS_DEFINITION_TAG, GLOBALS_TAG_NAME, FLAG(_tag_load_without_children_bit));
 
 		if (globals_index == NONE)
 		{
-			error(_error_silent, "unable to load game globals '%s', loading tag may fail", GLOBALS_TAG_NAME);
+			error(_error_silent, c_string_resource(3201).c_str(), c_string_converter(GLOBALS_TAG_NAME).get_wide());
 		}
 		else
 		{
 			global_game_globals = (s_game_globals *)tag_get(GAME_GLOBALS_DEFINITION_TAG, globals_index);
 		}
 
-		tag_load(group_tag, tag_name, 0);
+		long tag_index = tag_load(group_tag, tag_name, 0);
 		tag_groups_dispose_from_old_map();
 	}
 	else
 	{
-		error(_error_silent, "### tag %s does not exist...", arguments[0]);
+		error(_error_silent, c_string_resource(3202).c_str(), c_string_converter(arguments[0]).get_wide());
 	}
 
-	error(_error_silent, "### report end");
+	error(_error_silent, c_string_resource(3203).c_str());
 }
 
 void verify_tag_load(char **arguments)
@@ -119,7 +124,7 @@ void verify_tag_load(char **arguments)
 
 	file_reference_create_from_path(&tag_file, arguments[0], false);
 
-	char extension[k_maximum_filename_length] = "";
+	char extension[k_maximum_filename_length] = { 0 };
 	unsigned long group_tag;
 
 	file_reference_get_name(&tag_file, FLAG(_name_extension_bit), extension);
@@ -127,7 +132,7 @@ void verify_tag_load(char **arguments)
 	group_tag = group_name_to_group_tag(extension);
 	if (group_tag != NONE)
 	{
-		char tag_name[k_maximum_filename_length] = "";
+		char tag_name[k_maximum_filename_length] = { 0 };
 		long tag_index;
 
 		file_reference_get_name(&tag_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), tag_name);
@@ -142,62 +147,74 @@ void verify_tag_load(char **arguments)
 	}
 }
 
+/* the same as strip_single_tag_file(); no command calls it, the name is a guess */
+void strip_all_tag_files(char **arguments)
+{
+	error(_error_silent, c_string_resource(3200).c_str());
+}
+
 void reprocess_tag_files(char **arguments)
 {
-	char path[512];
+	char cPath[512];
+	long group_index = 0;
+	s_find_file_data tag_file_find_data;
 	s_file_reference directory;
-	s_find_file_data find_data;
-	s_file_reference file;
-	file_last_modification_date date;
+	s_file_reference found_file;
+	file_last_modification_date found_file_date;
 
-	csnzprintf(path, sizeof(path), "tags\\%s", arguments[0]);
-	file_reference_create_from_path(&directory, path, true);
+	csnzprintf(cPath, sizeof(cPath), "tags\\%s", arguments[0]);
+	file_reference_create_from_path(&directory, cPath, true);
 
-	find_files_start(&find_data, FLAG(_find_files_recursive_bit), &directory);
-	while (find_files_next(&find_data, &file, &date))
+	find_files_start(&tag_file_find_data, FLAG(_find_files_recursive_bit), &directory);
+	while (find_files_next(&tag_file_find_data, &found_file, &found_file_date))
 	{
-		char name[k_maximum_filename_length] = "";
-		char *extension;
+		char cFilename[k_maximum_filename_length] = { 0 };
 
-		file_reference_get_fullpath(&file, name);
-		extension = strrchr(name, '.');
-		if (extension)
+		file_reference_get_fullpath(&found_file, cFilename);
+
+		char *extension = (char *)strrchr((char const *)cFilename, '.');
+
+		if (!extension)
 		{
-			long group_index;
+			continue;
+		}
 
-			extension++;
-			for (group_index = 0; group_index < NUMBEROF(tag_groups_list); group_index++)
+		extension++;
+		for (group_index = 0; group_index < NUMBEROF(tag_groups_list); group_index++)
+		{
+			if (!csstricmp(tag_groups_list[group_index]->name, extension))
 			{
-				if (!csstricmp(tag_groups_list[group_index]->name, extension))
-				{
-					break;
-				}
-			}
-
-			if (group_index < NUMBEROF(tag_groups_list))
-			{
-				if (file_read_only(&file))
-				{
-					printf("   Error - \"%s\" is read-only\r\n", name);
-				}
-				else
-				{
-					printf("Processing: \"%s\"\r\n", name);
-
-					extension--;
-					*extension = '\0';
-
-					bool success = tag_reprocess(tag_groups_list[group_index]->group_tag, &name[sizeof(TAGS_DIRECTORY_PREFIX) - 1]);
-
-					tag_groups_unload_all();
-					if (!success)
-					{
-						*extension = '.';
-						printf("   Error occurred processing \"%s\"\\r\n", name);
-					}
-				}
+				break;
 			}
 		}
+
+		if (group_index >= NUMBEROF(tag_groups_list))
+		{
+			continue;
+		}
+
+		bool read_only = file_read_only(&found_file);
+
+		if (read_only)
+		{
+			wprintf(c_string_resource(3205).c_str(), c_string_converter(cFilename).get_wide());
+			continue;
+		}
+
+		wprintf(c_string_resource(3206).c_str(), c_string_converter(cFilename).get_wide());
+
+		extension--;
+		*extension = '\0';
+
+		bool success = tag_reprocess(tag_groups_list[group_index]->group_tag, &cFilename[sizeof(TAGS_DIRECTORY_PREFIX) - 1]);
+
+		tag_groups_unload_all();
+		if (!success)
+		{
+			*extension = '.';
+			wprintf(c_string_resource(3207).c_str(), c_string_converter(cFilename).get_wide());
+			continue;
+		}
 	}
-	find_files_end(&find_data);
+	find_files_end(&tag_file_find_data);
 }

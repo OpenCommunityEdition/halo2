@@ -6,6 +6,8 @@
 
 long editor_get_current_tag_index(void);
 
+void editor_initialize_save_data(void);
+void editor_dispose_save_data(void);
 void editor_initialize_save_data_for_new_map(void);
 void editor_dispose_save_data_for_old_map(void);
 

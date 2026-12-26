@@ -38,6 +38,12 @@ private:
 	t_member t_value::* m_member;
 };
 
+template<typename t_value, typename t_member, typename t_compare>
+member_compare_t<t_value, t_member, t_compare> member_compare(t_member t_value::* member, t_compare compare)
+{
+	return member_compare_t<t_value, t_member, t_compare>(member);
+}
+
 // a sorted map over a static array, which ends with the element that has the terminator as its key
 template<typename t_key, typename t_mapped, typename t_compare = std::less<t_key> >
 class fixed_map
@@ -59,18 +65,14 @@ public:
 		{
 			m_end++;
 		}
-		std::sort(m_begin, m_end, member_compare_t<value_type, t_key, t_compare>(&value_type::key));
+		std::sort(m_begin, m_end, member_compare(&value_type::key, t_compare()));
 	}
 
 	const t_mapped& get(const t_key& key) const
 	{
-		value_type* value = std::lower_bound(m_begin, m_end, key, member_compare_t<value_type, t_key, t_compare>(&value_type::key));
+		value_type* value = std::lower_bound(m_begin, m_end, key, member_compare(&value_type::key, t_compare()));
 
-		if (value != m_end && !t_compare()(key, value->key))
-		{
-			return value->value;
-		}
-		return m_default_value;
+		return value != m_end && !t_compare()(key, value->key) ? value->value : m_default_value;
 	}
 
 private:

@@ -49,6 +49,8 @@ unsigned int system_get_used_memory_size_aligned(void *aligned_pointer);
 void system_memory_information_get(s_system_memory_information *information);
 void system_show_wait_cursor(void);
 void system_alert(char const *error_message);
+void system_alert(wchar_t const *error_message);
+void system_milliseconds_start_before_sign_change(unsigned long milliseconds);
 unsigned long system_milliseconds(void);
 unsigned long system_seconds(void);
 void system_get_date_and_time(char *string, short max_length, bool filename_format);

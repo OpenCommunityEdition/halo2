@@ -35,16 +35,25 @@ enum e_shell_application_type
 	k_shell_application_count
 };
 
+enum e_shell_command_line_flag
+{
+	_shell_command_line_flag_25 = 25, /* what it is called is unknown: the game runs one tick for each frame */
+	k_number_of_shell_command_line_flags = 29
+};
+
 /* ---------- prototypes */
 
-bool shell_initialize(void);
+bool shell_initialize(char const *executable_path);
+bool shell_initialize(char const *executable_path); // tool of 2007
 void shell_dispose(void);
 bool shell_application_is_paused(void);
 void shell_application_pause(bool paused);
 e_shell_application_type shell_application_type(void);
+bool is_dedicated_server(void);
 e_shell_tool_type shell_tool_type(void);
 char const *shell_get_version(void);
 char const *shell_get_target(void);
+bool shell_command_line_flag_is_set(e_shell_command_line_flag flag);
 bool shell_build_number_is_compatible(long build_number);
 bool shell_build_string_is_compatible(char const *build_string);
 

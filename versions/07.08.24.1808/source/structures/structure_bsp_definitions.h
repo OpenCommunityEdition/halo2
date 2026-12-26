@@ -564,4 +564,14 @@ void geometry_section_build_visibility_mopp(geometry_section *geometry_section, 
 bool structure_instanced_geometry_definition_postprocess(long tag_index, structure_instanced_geometry_definition *definition, bool for_editing);
 #endif
 
+/* ---------- inlines */
+
+/* the name is ours */
+inline structure_runtime_decal *structure_bsp_get_runtime_decal(structure_bsp const *structure, long runtime_decal_index)
+{
+	match_assert("e:\\h2v\\main\\source\\structures\\structure_bsp_definitions.h", 820, structure);
+
+	return TAG_BLOCK_GET_ELEMENT(&match_pointer("e:\\h2v\\main\\source\\structures\\structure_bsp_definitions.h", 821, structure)->runtime_decals, runtime_decal_index, structure_runtime_decal);
+}
+
 #endif // __STRUCTURE_BSP_DEFINITIONS_H__

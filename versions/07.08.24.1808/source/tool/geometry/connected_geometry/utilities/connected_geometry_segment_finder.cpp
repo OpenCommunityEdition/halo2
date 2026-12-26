@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "architect/h2alang/h2alang.h"
 #include "cseries/progress.h"
 #include "math/real_math.h"
 #include "tool/geometry/connected_geometry/connected_geometry.h"
@@ -33,6 +34,8 @@ void connected_segment_finder::setup(connected_geometry const *geometry)
 
 void connected_segment_finder::find_connected_segments(unsigned long find_flags, long section_index, long material_index, long material_type, unsigned long material_flags, char const *description, connected_segment_proc segment_proc, void const *data)
 {
+	bool success = true;
+
 	match_assert(THIS_FILE, 52, geometry);
 
 	triangle_segment_indices.clear();
@@ -71,13 +74,14 @@ void connected_segment_finder::find_connected_segments(unsigned long find_flags,
 	if (material_type != NONE)
 	{
 		bool found = false;
-		long i;
 
 		match_assert(THIS_FILE, 100, material_type>=0 && material_type<NUMBER_OF_CONNECTED_MATERIAL_TYPES);
 
-		for (i = 0; i < geometry->materials.count; i++)
+		for (long i = 0; i < geometry->materials.count; i++)
 		{
-			if (geometry->materials.get_element(i)->type == material_type)
+			connected_material const *material = geometry->materials.get_element(i);
+
+			if (material->type == material_type)
 			{
 				found = true;
 				break;
@@ -86,10 +90,11 @@ void connected_segment_finder::find_connected_segments(unsigned long find_flags,
 
 		if (!found)
 		{
-			return;
+			success = false;
 		}
 	}
 
+	if (success)
 	{
 		array_template<long> segment_triangle_indices_array;
 		array_template<long> segment_edge_indices_array;
@@ -99,9 +104,9 @@ void connected_segment_finder::find_connected_segments(unsigned long find_flags,
 
 		if (description)
 		{
-			char description_buffer[256];
+			wchar_t description_buffer[256];
 
-			csnzprintf(description_buffer, sizeof(description_buffer), "finding %s", description);
+			csnzprintf(description_buffer, NUMBEROF(description_buffer), c_string_resource(5128).c_str(), c_string_converter(description).get_wide());
 			progress_new(description_buffer);
 		}
 
@@ -112,7 +117,7 @@ void connected_segment_finder::find_connected_segments(unsigned long find_flags,
 				progress_update(triangle_index, geometry->triangles.count);
 			}
 
-			if (*triangle_segment_indices.get_element(triangle_index) == NONE && triangle_is_in_segment(triangle_index))
+			if (triangle_segment_indices.element(triangle_index) == NONE && triangle_is_in_segment(triangle_index))
 			{
 				connected_triangle const *triangle = geometry->triangles.get_element(triangle_index);
 				long segment_material_index = material_index;
@@ -145,7 +150,10 @@ void connected_segment_finder::find_connected_segments(unsigned long find_flags,
 
 				if (segment_edge_indices)
 				{
-					match_vassert(THIS_FILE, 182, TEST_BIT(find_flags, _connected_segment_finder_convex_bit), "edge loop finding is only supported with convex segments for now");
+					if (!TEST_FLAG(find_flags, _connected_segment_finder_convex_bit))
+					{
+						match_vassert(THIS_FILE, 182, false, "edge loop finding is only supported with convex segments for now");
+					}
 				}
 
 				if (segment_proc)
@@ -168,10 +176,22 @@ bool connected_segment_finder::triangle_is_in_segment(long triangle_index) const
 	connected_material const *material = geometry->materials.get_element(triangle->material_index);
 	bool result = true;
 
-	if ((section_index != NONE && triangle->section_index != section_index) ||
-		(material_index != NONE && triangle->material_index != material_index) ||
-		(material_type != NONE && material->type != material_type) ||
-		((material->flags & material_flags) != material_flags))
+	if (result && section_index != NONE && triangle->section_index != section_index)
+	{
+		result = false;
+	}
+
+	if (result && material_index != NONE && triangle->material_index != material_index)
+	{
+		result = false;
+	}
+
+	if (result && material_type != NONE && material->type != material_type)
+	{
+		result = false;
+	}
+
+	if (result && (material->flags & material_flags) != material_flags)
 	{
 		result = false;
 	}
@@ -186,7 +206,7 @@ long connected_segment_finder::add_geometry_to_segment_recursive(long segment_ma
 	long triangle_count = 1;
 	long edge_num;
 
-	*triangle_segment_indices.get_element(triangle_index) = segment_index;
+	triangle_segment_indices.element(triangle_index) = segment_index;
 
 	if (segment_triangle_indices)
 	{
@@ -205,6 +225,7 @@ long connected_segment_finder::add_geometry_to_segment_recursive(long segment_ma
 		long first_adjacent_triangle_index = NONE;
 		long first_adjacent_triangle_side;
 		bool first_adjacent_triangle_reversed;
+		bool add_triangles = true;
 		long i;
 
 		adjacent_triangles_in_segment.resize(BIT_VECTOR_SIZE_IN_LONGS(edge->adjacent_triangle_designators.count));
@@ -212,66 +233,70 @@ long connected_segment_finder::add_geometry_to_segment_recursive(long segment_ma
 
 		for (i = 0; i < edge->adjacent_triangle_designators.count; i++)
 		{
-			long adjacent_triangle_designator = *edge->adjacent_triangle_designators.get_element(i);
+			long adjacent_triangle_designator = edge->adjacent_triangle_designators.element(i);
 			long adjacent_triangle_index = EDGE_TRIANGLE_DESIGNATOR_INDEX(adjacent_triangle_designator);
 			bool adjacent_triangle_reversed = EDGE_TRIANGLE_DESIGNATOR_REVERSED(adjacent_triangle_designator);
 
-			if (adjacent_triangle_index != triangle_index && triangle_is_in_segment(adjacent_triangle_index))
+			if (adjacent_triangle_index != triangle_index)
 			{
-				connected_triangle const *adjacent_triangle = geometry->triangles.get_element(adjacent_triangle_index);
-				bool add_triangle = true;
+				bool adjacent_triangle_in_segment = triangle_is_in_segment(adjacent_triangle_index);
 
-				adjacent_triangles_in_segment.bit_vector_set_flag(i, true);
-				total_adjacent_in_segment++;
-
-				if (*triangle_segment_indices.get_element(adjacent_triangle_index) != NONE)
+				if (adjacent_triangle_in_segment)
 				{
-					add_triangle = false;
-				}
+					connected_triangle const *adjacent_triangle = geometry->triangles.get_element(adjacent_triangle_index);
+					bool add_triangle = true;
 
-				if (add_triangle && TEST_FLAG(find_flags, _connected_segment_finder_separate_materials_bit))
-				{
-					match_assert(THIS_FILE, 311, segment_material_index!=NONE);
+					adjacent_triangles_in_segment.bit_vector_set_flag(i, true);
+					total_adjacent_in_segment++;
 
-					add_triangle = adjacent_triangle->material_index == segment_material_index;
-				}
-
-				if (add_triangle && TEST_FLAG(find_flags, _connected_segment_finder_separate_planes_bit))
-				{
-					match_assert(THIS_FILE, 323, segment_plane_designator!=NONE);
-
-					if (TEST_FLAG(find_flags, _connected_segment_finder_separate_plane_sides_bit))
+					if (triangle_segment_indices.element(adjacent_triangle_index) != NONE)
 					{
-						add_triangle = adjacent_triangle->plane_designator == segment_plane_designator;
+						add_triangle = false;
 					}
-					else
+
+					if (add_triangle && TEST_FLAG(find_flags, _connected_segment_finder_separate_materials_bit))
 					{
-						add_triangle = TRIANGLE_PLANE_DESIGNATOR_INDEX(adjacent_triangle->plane_designator) == TRIANGLE_PLANE_DESIGNATOR_INDEX(segment_plane_designator);
+						match_assert(THIS_FILE, 311, segment_material_index!=NONE);
+
+						add_triangle = adjacent_triangle->material_index == segment_material_index;
 					}
-				}
 
-				if (segment_edge_indices && adjacent_triangle_reversed == edge_reversed)
-				{
-					add_triangle = false;
-				}
+					if (add_triangle && TEST_FLAG(find_flags, _connected_segment_finder_separate_planes_bit))
+					{
+						match_assert(THIS_FILE, 323, segment_plane_designator!=NONE);
 
-				if (add_triangle)
-				{
-					adjacent_triangles_can_propagate.bit_vector_set_flag(i, true);
-					total_adjacent_to_add++;
-					first_adjacent_triangle_index = adjacent_triangle_index;
-					first_adjacent_triangle_reversed = adjacent_triangle_reversed;
-					first_adjacent_triangle_side = EDGE_TRIANGLE_DESIGNATOR_EDGE(adjacent_triangle_designator);
+						if (TEST_FLAG(find_flags, _connected_segment_finder_separate_plane_sides_bit))
+						{
+							add_triangle = adjacent_triangle->plane_designator == segment_plane_designator;
+						}
+						else
+						{
+							add_triangle = TRIANGLE_PLANE_DESIGNATOR_INDEX(adjacent_triangle->plane_designator) == TRIANGLE_PLANE_DESIGNATOR_INDEX(segment_plane_designator);
+						}
+					}
+
+					if (segment_edge_indices && adjacent_triangle_reversed == edge_reversed)
+					{
+						add_triangle = false;
+					}
+
+					if (add_triangle)
+					{
+						adjacent_triangles_can_propagate.bit_vector_set_flag(i, true);
+						total_adjacent_to_add++;
+						first_adjacent_triangle_index = adjacent_triangle_index;
+						first_adjacent_triangle_reversed = adjacent_triangle_reversed;
+						first_adjacent_triangle_side = EDGE_TRIANGLE_DESIGNATOR_EDGE(adjacent_triangle_designator);
+					}
 				}
 			}
 		}
 
 		if (total_adjacent_to_add > 0)
 		{
-			long edge_loop_index = NONE;
-			long bordering_edge_designators[2];
 			long new_edge_designators[2];
-			bool add_triangles = true;
+			long bordering_edge_designators[2];
+			long edge_loop_index = NONE;
 
 			if (TEST_FLAG(find_flags, _connected_segment_finder_separate_at_meeting_edge_bit) && total_adjacent_in_segment > 1)
 			{
@@ -289,7 +314,7 @@ long connected_segment_finder::add_geometry_to_segment_recursive(long segment_ma
 
 				for (edge_loop_index = 0; edge_loop_index < segment_edge_indices->count; edge_loop_index++)
 				{
-					if (*segment_edge_indices->get_element(edge_loop_index) == triangle->edge_designators[edge_num])
+					if (segment_edge_indices->element(edge_loop_index) == triangle->edge_designators[edge_num])
 					{
 						break;
 					}
@@ -298,8 +323,8 @@ long connected_segment_finder::add_geometry_to_segment_recursive(long segment_ma
 				match_assert(THIS_FILE, 405, segment_edge_indices->is_valid_index(edge_loop_index));
 
 				match_assert(THIS_FILE, 408, segment_edge_indices->count>=3);
-				bordering_edge_designators[0] = *segment_edge_indices->get_element((edge_loop_index + segment_edge_indices->count - 1) % segment_edge_indices->count);
-				bordering_edge_designators[1] = *segment_edge_indices->get_element((edge_loop_index + 1) % segment_edge_indices->count);
+				bordering_edge_designators[0] = segment_edge_indices->element((edge_loop_index + segment_edge_indices->count - 1) % segment_edge_indices->count);
+				bordering_edge_designators[1] = segment_edge_indices->element((edge_loop_index + 1) % segment_edge_indices->count);
 
 				match_assert(THIS_FILE, 414, first_adjacent_triangle_side>=0 && first_adjacent_triangle_side<k_edges_per_triangle_count);
 				match_assert(THIS_FILE, 415, TRIANGLE_EDGE_DESIGNATOR_INDEX(adjacent_triangle->edge_designators[first_adjacent_triangle_side])==edge_index);
@@ -313,9 +338,12 @@ long connected_segment_finder::add_geometry_to_segment_recursive(long segment_ma
 				match_assert(THIS_FILE, 424, segment_plane_designator!=NONE);
 				match_assert(THIS_FILE, 425, TEST_BIT(find_flags, _connected_segment_finder_build_edge_loop_bit));
 
-				if (!edges_are_convex_at_point(segment_plane_designator, bordering_edge_designators[0], new_edge_designators[0]) ||
-					!edges_are_convex_at_point(segment_plane_designator, new_edge_designators[0], new_edge_designators[1]) ||
-					!edges_are_convex_at_point(segment_plane_designator, new_edge_designators[1], bordering_edge_designators[1]))
+				if (edges_are_convex_at_point(segment_plane_designator, bordering_edge_designators[0], new_edge_designators[0]) &&
+					edges_are_convex_at_point(segment_plane_designator, new_edge_designators[0], new_edge_designators[1]) &&
+					edges_are_convex_at_point(segment_plane_designator, new_edge_designators[1], bordering_edge_designators[1]))
+				{
+				}
+				else
 				{
 					add_triangles = false;
 				}
@@ -327,34 +355,35 @@ long connected_segment_finder::add_geometry_to_segment_recursive(long segment_ma
 				{
 					if (adjacent_triangles_can_propagate.bit_vector_test_flag(i))
 					{
-						long adjacent_triangle_designator = *edge->adjacent_triangle_designators.get_element(i);
+						long adjacent_triangle_designator = edge->adjacent_triangle_designators.element(i);
 						long adjacent_triangle_index = EDGE_TRIANGLE_DESIGNATOR_INDEX(adjacent_triangle_designator);
 						connected_triangle const *adjacent_triangle = geometry->triangles.get_element(first_adjacent_triangle_index);
 
 						if (segment_edge_indices)
 						{
-							long desired_point_indices[3];
 							long loop_edge_designators[4];
-							long check_point_index;
+							long desired_point_indices[3];
+							long new_vertex_index;
 
 							match_assert(THIS_FILE, 455, adjacent_triangle_index==first_adjacent_triangle_index);
 
-							*segment_edge_indices->get_element(edge_loop_index) = new_edge_designators[0];
+							segment_edge_indices->element(edge_loop_index) = new_edge_designators[0];
 							segment_edge_indices->insert_element(edge_loop_index + 1) = new_edge_designators[1];
 
 							desired_point_indices[0] = edge->point_indices[edge_reversed];
 							desired_point_indices[2] = edge->point_indices[!edge_reversed];
-							desired_point_indices[1] = geometry->vertices.get_element(adjacent_triangle->vertex_indices[(first_adjacent_triangle_side + 2) % k_vertices_per_triangle_count])->point_index;
+							new_vertex_index = adjacent_triangle->vertex_indices[(first_adjacent_triangle_side + 2) % k_vertices_per_triangle_count];
+							desired_point_indices[1] = geometry->vertices.get_element(new_vertex_index)->point_index;
 
 							match_assert(THIS_FILE, 475, segment_edge_indices->count>=4);
-							loop_edge_designators[0] = *segment_edge_indices->get_element((edge_loop_index + segment_edge_indices->count - 1) % segment_edge_indices->count);
-							loop_edge_designators[1] = *segment_edge_indices->get_element(edge_loop_index % segment_edge_indices->count);
-							loop_edge_designators[2] = *segment_edge_indices->get_element((edge_loop_index + 1) % segment_edge_indices->count);
-							loop_edge_designators[3] = *segment_edge_indices->get_element((edge_loop_index + 2) % segment_edge_indices->count);
+							loop_edge_designators[0] = segment_edge_indices->element((edge_loop_index + segment_edge_indices->count - 1) % segment_edge_indices->count);
+							loop_edge_designators[1] = segment_edge_indices->element(edge_loop_index % segment_edge_indices->count);
+							loop_edge_designators[2] = segment_edge_indices->element((edge_loop_index + 1) % segment_edge_indices->count);
+							loop_edge_designators[3] = segment_edge_indices->element((edge_loop_index + 2) % segment_edge_indices->count);
 							match_assert(THIS_FILE, 480, loop_edge_designators[1]==new_edge_designators[0]);
 							match_assert(THIS_FILE, 481, loop_edge_designators[2]==new_edge_designators[1]);
 
-							for (check_point_index = 0; check_point_index < 3; check_point_index++)
+							for (long check_point_index = 0; check_point_index < 3; check_point_index++)
 							{
 								connected_edge const *prev_edge = geometry->edges.get_element(TRIANGLE_EDGE_DESIGNATOR_INDEX(loop_edge_designators[check_point_index]));
 								connected_edge const *next_edge = geometry->edges.get_element(TRIANGLE_EDGE_DESIGNATOR_INDEX(loop_edge_designators[check_point_index + 1]));
@@ -402,7 +431,7 @@ bool connected_segment_finder::edges_are_convex_at_point(long plane_designator, 
 	vector_from_points3d(&geometry->points.get_element(point_indices[0])->position, &geometry->points.get_element(point_indices[1])->position, &edge_vectors[0]);
 	vector_from_points3d(&geometry->points.get_element(point_indices[1])->position, &geometry->points.get_element(point_indices[2])->position, &edge_vectors[1]);
 	cross_product3d(&edge_vectors[0], &edge_vectors[1], &polygon_normal);
-	dot_product = dot_product3d(&plane->plane.n, &polygon_normal);
+	dot_product = dot_product3d(&polygon_normal, &plane->plane.n);
 
 	if (TRIANGLE_PLANE_DESIGNATOR_REVERSED(plane_designator))
 	{

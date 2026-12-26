@@ -979,6 +979,8 @@ void profile_dump(char const *name, e_profile_sort_mode sort_mode, e_profile_dum
 	}
 	else
 	{
+		match_vassert(THIS_FILE, 1289, profile_globals.section_count < SHORT_MAX / sizeof(*sections), "arithmetic overflow");
+		match_assert(THIS_FILE, 1290, profile_globals.section_count < _countof(sections));
 		csmemcpy(sections, profile_globals.sections, profile_globals.section_count * sizeof(*sections));
 		sorted_count = profile_globals.section_count;
 	}
@@ -1226,10 +1228,11 @@ static void profile_calibrate(void)
 #ifdef _XBOX
 	profile_globals.timer_frequency = CPU_CYCLES_PER_SECOND;
 #else
-	__int64 start_cycles = profile_get_time();
 	LARGE_INTEGER begin_time;
 	LARGE_INTEGER end_time;
 	LARGE_INTEGER frequency;
+	__int64 start_cycles = RDTSC();
+	__int64 end_cycles;
 
 	QueryPerformanceCounter(&begin_time);
 	QueryPerformanceFrequency(&frequency);
@@ -1239,7 +1242,8 @@ static void profile_calibrate(void)
 		QueryPerformanceCounter(&end_time);
 	} while (end_time.QuadPart < begin_time.QuadPart + frequency.QuadPart / 100);
 
-	profile_globals.timer_frequency = (profile_get_time() - start_cycles) * frequency.QuadPart / (end_time.QuadPart - begin_time.QuadPart);
+	end_cycles = RDTSC();
+	profile_globals.timer_frequency = (end_cycles - start_cycles) * frequency.QuadPart / (end_time.QuadPart - begin_time.QuadPart);
 #endif
 	profile_globals.calibrated = true;
 }
@@ -1307,8 +1311,8 @@ static void profile_interval_begin(void)
 
 	if (profile_globals.fastcap_enabled)
 	{
-		s_file_reference dump_file;
 		char profile_file_name[k_maximum_filename_length];
+		s_file_reference dump_file;
 
 		profile_generate_dump_file_reference(&dump_file, NULL);
 		file_reference_get_fullpath(&dump_file, profile_file_name);
@@ -1420,8 +1424,8 @@ static void profile_interval_end(void)
 	}
 	else if (profile_globals.cpu_profile_enabled)
 	{
-		profile_section *available_sections[MAXIMUM_PROFILE_SECTIONS];
 		real time_scale = k_profile_cpu_scale_msec;
+		profile_section *available_sections[MAXIMUM_PROFILE_SECTIONS];
 		short active_section_count = 0;
 
 		for (index = 0; index < profile_globals.section_count; index++)
@@ -1482,9 +1486,9 @@ static void profile_interval_end(void)
 	}
 	else if (profile_globals.current_profile_mode == _profile_mode_collision)
 	{
-		char const **names;
 		real cpu_times[NUMBER_OF_COLLISION_FUNCTION_TYPES];
 		long calls[NUMBER_OF_COLLISION_FUNCTION_TYPES];
+		char const **names;
 
 		if (collision_log_query_functions(&names, cpu_times, calls))
 		{
@@ -1496,9 +1500,9 @@ static void profile_interval_end(void)
 	}
 	else if (profile_globals.current_profile_mode == _profile_mode_collision_vector)
 	{
-		char const **names;
 		real cpu_times[NUMBER_OF_COLLISION_USER_TYPES];
 		long calls[NUMBER_OF_COLLISION_USER_TYPES];
+		char const **names;
 
 		if (collision_log_query_users(0, &names, cpu_times, calls))
 		{
@@ -1569,8 +1573,8 @@ static void profile_interval_end(void)
 	}
 	else if (profile_globals.current_profile_mode == _profile_mode_io)
 	{
-		c_static_array<long, k_async_category_count> requested_io;
 		real value_scale = 100.0f;
+		c_static_array<long, k_async_category_count> requested_io;
 
 		async_categories_update_requested();
 		async_categories_get_requested(&requested_io);
@@ -1640,20 +1644,21 @@ static void profile_interval_end(void)
 		bool dump_allowed = true;
 		scenario *global_scenario = global_scenario_try_and_get();
 
-		if (global_scenario && global_scenario->type != _scenario_type_main_menu)
+		if (!global_scenario || global_scenario->type == _scenario_type_main_menu)
 		{
-			if (!game_in_progress())
-			{
-				dump_allowed = false;
-			}
-			else if (game_time_get() < 200)
-			{
-				dump_allowed = false;
-			}
-			else if (game_engine_globals->current_state == _game_engine_state_post_round)
-			{
-				dump_allowed = false;
-			}
+			dump_allowed = true;
+		}
+		else if (!game_in_progress())
+		{
+			dump_allowed = false;
+		}
+		else if (game_time_get() < 200)
+		{
+			dump_allowed = false;
+		}
+		else if (game_engine_globals->current_state == _game_engine_state_post_round)
+		{
+			dump_allowed = false;
 		}
 
 		if (dump_allowed && profile_time_to_msec(profile_globals.last_dump_time, end_time) >= profile_interval_dump_suppression_timeout * 1000.0f && interval_duration > dump_threshold)

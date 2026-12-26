@@ -457,7 +457,7 @@ static bool cloth_new_attachment(long cloth_datum_index, long object_index)
 			cloth_vertex_definition const *vertex_definition = TAG_BLOCK_GET_ELEMENT(&cloth_definition->vertices, vertex_index, cloth_vertex_definition);
 
 			point_from_line3d(&vertex_definition->initial_position, (real_vector3d *)&center, 1.0f, &cloth->dynamic_vertices[vertex_index].position);
-			BIT_VECTOR_SET_FLAG(cloth->attached_bit_vector, vertex_index, false);
+			BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 524, cloth->attached_bit_vector), vertex_index, false);
 		}
 
 		for (long iteration = 0; iteration < k_cloth_new_iterations; iteration++)
@@ -617,21 +617,21 @@ static void cloth_constrain_positions_relaxation(long cloth_datum_index)
 			scale_vector3d(&rod, delta, &rod);
 
 			/* When one end is attached, the other one moves for both. */
-			if (!BIT_VECTOR_TEST_FLAG(cloth->attached_bit_vector, link->indices[0]))
+			if (!BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 649, cloth->attached_bit_vector), link->indices[0]))
 			{
 				point_from_line3d(&vertex1->position, &rod, -1.0f, &vertex1->position);
 
-				if (BIT_VECTOR_TEST_FLAG(cloth->attached_bit_vector, link->indices[1]))
+				if (BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 652, cloth->attached_bit_vector), link->indices[1]))
 				{
 					point_from_line3d(&vertex1->position, &rod, -1.0f, &vertex1->position);
 				}
 			}
 
-			if (!BIT_VECTOR_TEST_FLAG(cloth->attached_bit_vector, link->indices[1]))
+			if (!BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 654, cloth->attached_bit_vector), link->indices[1]))
 			{
 				point_from_line3d(&vertex2->position, &rod, 1.0f, &vertex2->position);
 
-				if (BIT_VECTOR_TEST_FLAG(cloth->attached_bit_vector, link->indices[0]))
+				if (BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 657, cloth->attached_bit_vector), link->indices[0]))
 				{
 					point_from_line3d(&vertex2->position, &rod, 1.0f, &vertex2->position);
 				}
@@ -692,7 +692,7 @@ static void cloth_enforce_attachments(long cloth_datum_index)
 			}
 
 			cloth->dynamic_vertices[attachment->vertex_index].position = marker[attachment->marker_index].matrix.position;
-			BIT_VECTOR_SET_FLAG(cloth->attached_bit_vector, attachment->vertex_index, true);
+			BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 722, cloth->attached_bit_vector), attachment->vertex_index, true);
 		}
 	}
 }
@@ -720,7 +720,7 @@ static void cloth_update_positions_verlet(long cloth_datum_index)
 			cloth_vertex *vertex = &cloth->dynamic_vertices[vertex_index];
 			real_vector3d vertex_wind = wind_acceleration;
 
-			if (!BIT_VECTOR_TEST_FLAG(cloth->attached_bit_vector, vertex_index))
+			if (!BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 845, cloth->attached_bit_vector), vertex_index))
 			{
 				real_point3d position = vertex->position;
 				real_point3d last_position = vertex->last_position;

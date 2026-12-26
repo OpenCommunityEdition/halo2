@@ -1,5 +1,6 @@
 /* ---------- headers */
 
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "cseries/progress.h"
 #include "memory/array.h"
@@ -11,8 +12,6 @@
 /* ---------- constants */
 
 #define THIS_FILE ".\\geometry\\connected_geometry\\process\\connected_geometry_edge_builder.cpp"
-
-#define EDGE_LINE_TOLERANCE 0.01f
 
 /* ---------- structures */
 
@@ -32,7 +31,8 @@ struct connected_edge_junction
 
 /* ---------- globals */
 
-static real const edge_line_tolerance_squared = EDGE_LINE_TOLERANCE * EDGE_LINE_TOLERANCE;
+static real const edge_line_tolerance = 0.01f;
+static real const edge_line_tolerance_squared = edge_line_tolerance * edge_line_tolerance;
 
 /* ---------- code */
 
@@ -52,8 +52,8 @@ connected_edge_builder::~connected_edge_builder(void)
 /* 0: the same line; a difference of either sign gives 1 */
 static long compare_edge_lines(connected_edge_line const *a, connected_edge_line const *b)
 {
-	real distance_tolerance = EDGE_LINE_TOLERANCE;
-	real direction_tolerance = EDGE_LINE_TOLERANCE;
+	real distance_tolerance = 0.01f;
+	real direction_tolerance = 0.01f;
 	real_vector3d v1;
 
 	if (dot_product3d(&a->direction, &b->direction) < 0.0f)
@@ -91,6 +91,7 @@ bool connected_edge_builder::build(void)
 {
 	array_template<bool> discarded_triangle_flags;
 	array_template<bool> discarded_edge_flags;
+	bool success = true;
 
 	begin();
 
@@ -102,7 +103,7 @@ bool connected_edge_builder::build(void)
 	   most others and the text about t-junctions are ours. */
 	if (false)
 	{
-		progress_new("building edges");
+		progress_new(c_string_resource(0x13df).c_str());
 
 		for (long triangle_index = 0; triangle_index < geometry->triangles.count; triangle_index++)
 		{
@@ -120,11 +121,11 @@ bool connected_edge_builder::build(void)
 					connected_point *point = geometry->points.get_element(vertex->point_index);
 
 					edge->point_indices[edge_endpoint] = vertex->point_index;
-					*point->adjacent_edge_designators.get_new_element() = POINT_EDGE_DESIGNATOR(edge_index, edge_endpoint);
+					point->adjacent_edge_designators.new_element() = POINT_EDGE_DESIGNATOR(edge_index, edge_endpoint);
 				}
 
 				edge->section_index = triangle->section_index;
-				*edge->adjacent_triangle_designators.get_new_element() = EDGE_TRIANGLE_DESIGNATOR(triangle_index, edge_num, false);
+				edge->adjacent_triangle_designators.new_element() = EDGE_TRIANGLE_DESIGNATOR(triangle_index, edge_num, false);
 				triangle->edge_designators[edge_num] = TRIANGLE_EDGE_DESIGNATOR(edge_index, false);
 			}
 		}
@@ -134,11 +135,11 @@ bool connected_edge_builder::build(void)
 			array_template<connected_edge_line> lines;
 			array_template<long> edge_line_indices;
 			long removed_junction_count = 0;
+			long triangle_index;
 
 			{
 				array_template<connected_edge_line> temp_lines;
 				real_point3d world_centroid;
-				connected_edge_line const *previous_line;
 
 				rectangle3d_center(&geometry->world_bounds, &world_centroid);
 
@@ -151,7 +152,7 @@ bool connected_edge_builder::build(void)
 
 					vector_from_points3d(&point0->position, &point1->position, &v);
 
-					if (normalize3d(&v) > EDGE_LINE_TOLERANCE)
+					if (normalize3d(&v) > edge_line_tolerance)
 					{
 						long line_index = temp_lines.new_element_index();
 						connected_edge_line *line = &temp_lines.element(line_index);
@@ -160,12 +161,13 @@ bool connected_edge_builder::build(void)
 						vector_from_points3d(&point0->position, &world_centroid, &v);
 						point_from_line3d((real_point3d *)&v, &line->direction, -dot_product3d(&v, &line->direction), (real_point3d *)&v);
 						line->distance_from_centroid = magnitude3d(&v);
-						*line->edge_indices.get_new_element() = edge_index;
+						line->edge_indices.new_element() = edge_index;
 					}
 				}
 
 				temp_lines.sort(sort_edge_lines, NULL);
-				previous_line = NULL;
+
+				connected_edge_line const *previous_line = NULL;
 
 				for (long temp_line_index = 0; temp_line_index < temp_lines.count; temp_line_index++)
 				{
@@ -200,7 +202,7 @@ bool connected_edge_builder::build(void)
 				}
 			}
 
-			for (long triangle_index = 0; triangle_index < geometry->triangles.count; triangle_index++)
+			for (triangle_index = 0; triangle_index < geometry->triangles.count; triangle_index++)
 			{
 				if (discarded_triangle_flags.count <= triangle_index || !discarded_triangle_flags.element(triangle_index))
 				{
@@ -225,7 +227,7 @@ bool connected_edge_builder::build(void)
 						vector_from_points3d(&point0->position, &point1->position, &edge_vector_normalized);
 						edge_length = normalize3d(&edge_vector_normalized);
 
-						if (edge_length >= EDGE_LINE_TOLERANCE &&
+						if (edge_length >= edge_line_tolerance &&
 							csmemcmp(point0->node_indices, point1->node_indices, sizeof(point0->node_indices)) == 0 &&
 							csmemcmp(point0->node_weights, point1->node_weights, sizeof(point0->node_weights)) == 0)
 						{
@@ -234,8 +236,8 @@ bool connected_edge_builder::build(void)
 							array_template<long> point_queue;
 							long point_queue_index = 0;
 
-							*point_queue.get_new_element() = point0_index;
-							*point_queue.get_new_element() = point1_index;
+							point_queue.new_element() = point0_index;
+							point_queue.new_element() = point1_index;
 
 							/* points between the ends of this edge: first those of the edges on the same line ... */
 							if (edge_index < edge_line_indices.count)
@@ -263,8 +265,8 @@ bool connected_edge_builder::build(void)
 											distance = dot_product3d(&v, &edge_vector_normalized);
 											point_from_line3d((real_point3d *)&v, &edge_vector_normalized, -distance, (real_point3d *)&v);
 
-											if (distance > EDGE_LINE_TOLERANCE &&
-												distance < edge_length - EDGE_LINE_TOLERANCE &&
+											if (distance > edge_line_tolerance &&
+												distance < edge_length - edge_line_tolerance &&
 												magnitude_squared3d(&v) < edge_line_tolerance_squared)
 											{
 												if (point_queue_visited_points.count == 0)
@@ -280,7 +282,7 @@ bool connected_edge_builder::build(void)
 
 													junction->point_index = point_index;
 													junction->distance = distance;
-													*point_queue.get_new_element() = point_index;
+													point_queue.new_element() = point_index;
 													point_queue_visited_points.bit_vector_set_flag(point_index, true);
 												}
 											}
@@ -319,8 +321,8 @@ bool connected_edge_builder::build(void)
 										distance = dot_product3d(&v, &edge_vector_normalized);
 										point_from_line3d((real_point3d *)&v, &edge_vector_normalized, -distance, (real_point3d *)&v);
 
-										if (distance > EDGE_LINE_TOLERANCE &&
-											distance < edge_length - EDGE_LINE_TOLERANCE &&
+										if (distance > edge_line_tolerance &&
+											distance < edge_length - edge_line_tolerance &&
 											magnitude_squared3d(&v) < edge_line_tolerance_squared)
 										{
 											if (point_queue_visited_points.count == 0)
@@ -336,7 +338,7 @@ bool connected_edge_builder::build(void)
 
 												junction->point_index = adjacent_point_index;
 												junction->distance = distance;
-												*point_queue.get_new_element() = adjacent_point_index;
+												point_queue.new_element() = adjacent_point_index;
 												point_queue_visited_points.bit_vector_set_flag(adjacent_point_index, true);
 											}
 										}
@@ -361,7 +363,7 @@ bool connected_edge_builder::build(void)
 									{
 										real distance = ABS(junctions.element(junction_index).distance - edge_length / 2.0f);
 
-										if (junction_index == 0 || distance < median_distance)
+										if (junction_index == 0 || median_distance > distance)
 										{
 											median_distance = distance;
 											median_junction_index = junction_index;
@@ -428,7 +430,7 @@ bool connected_edge_builder::build(void)
 									new_vertex->precise = false;
 									geometry->interpolate_vertex(new_vertex_index, vertex0_index, vertex1_index, junction->distance / edge_length);
 									new_vertex->point_index = junction->point_index;
-									*junction_point->associated_vertex_indices.get_new_element() = new_vertex_index;
+									junction_point->associated_vertex_indices.new_element() = new_vertex_index;
 
 									discard_triangle(triangle_index, &discarded_triangle_flags);
 									discard_edge(edge_index, &discarded_edge_flags);
@@ -453,7 +455,7 @@ bool connected_edge_builder::build(void)
 
 			if (removed_junction_count > 0)
 			{
-				printf("removed %d t-junctions\n", removed_junction_count);
+				wprintf(c_string_resource(3513).c_str(), removed_junction_count);
 			}
 		}
 
@@ -507,7 +509,7 @@ bool connected_edge_builder::build(void)
 
 									match_assert(THIS_FILE, 571, adjacent_triangle_edge<k_edges_per_triangle_count);
 
-									*edge->adjacent_triangle_designators.get_new_element() = EDGE_TRIANGLE_DESIGNATOR(adjacent_triangle_index, adjacent_triangle_edge, adjacent_triangle_reversed != reversed);
+									edge->adjacent_triangle_designators.new_element() = EDGE_TRIANGLE_DESIGNATOR(adjacent_triangle_index, adjacent_triangle_edge, adjacent_triangle_reversed != reversed);
 									adjacent_triangle->edge_designators[adjacent_triangle_edge] = TRIANGLE_EDGE_DESIGNATOR(edge_index, adjacent_triangle_reversed != reversed);
 								}
 
@@ -541,7 +543,7 @@ bool connected_edge_builder::build(void)
 	}
 	else if (geometry->triangles.count > 0)
 	{
-		progress_new("building edges");
+		progress_new(c_string_resource(0x13df).c_str());
 		for (long triangle_index = 0; triangle_index < geometry->triangles.count; triangle_index++)
 		{
 			connected_triangle *triangle = geometry->triangles.get_element(triangle_index);
@@ -549,14 +551,17 @@ bool connected_edge_builder::build(void)
 			progress_update(triangle_index, geometry->triangles.count);
 			for (long edge_num = 0; edge_num < k_edges_per_triangle_count; edge_num++)
 			{
-				connected_vertex const *vertex0 = geometry->vertices.get_element(triangle->vertex_indices[edge_num]);
+				long vertex0_index = triangle->vertex_indices[edge_num];
+				connected_vertex const *vertex0 = geometry->vertices.get_element(vertex0_index);
 				connected_point const *point0 = geometry->points.get_element(vertex0->point_index);
-				connected_vertex const *vertex1 = geometry->vertices.get_element(triangle->vertex_indices[(edge_num + 1) % k_vertices_per_triangle_count]);
+				long vertex1_index = triangle->vertex_indices[(edge_num + 1) % k_vertices_per_triangle_count];
+				connected_vertex const *vertex1 = geometry->vertices.get_element(vertex1_index);
+				long adjacent_edge_index;
 				bool edge_found = false;
 
 				match_assert(THIS_FILE, 639, triangle->edge_designators[edge_num]==NONE);
 
-				for (long adjacent_edge_index = 0; adjacent_edge_index < point0->adjacent_edge_designators.count; adjacent_edge_index++)
+				for (adjacent_edge_index = 0; adjacent_edge_index < point0->adjacent_edge_designators.count; adjacent_edge_index++)
 				{
 					long edge_designator = *point0->adjacent_edge_designators.get_element(adjacent_edge_index);
 					long edge_index = POINT_EDGE_DESIGNATOR_INDEX(edge_designator);
@@ -568,7 +573,7 @@ bool connected_edge_builder::build(void)
 					if (edge->point_indices[1 - edge_endpoint] == vertex1->point_index)
 					{
 						triangle->edge_designators[edge_num] = edge_designator;
-						*edge->adjacent_triangle_designators.get_new_element() = EDGE_TRIANGLE_DESIGNATOR(triangle_index, edge_num, edge_endpoint != 0);
+						edge->adjacent_triangle_designators.new_element() = EDGE_TRIANGLE_DESIGNATOR(triangle_index, edge_num, edge_endpoint != 0);
 
 						if (edge->section_index != triangle->section_index)
 						{
@@ -589,13 +594,13 @@ bool connected_edge_builder::build(void)
 					edge->point_indices[0] = vertex0->point_index;
 					edge->point_indices[1] = vertex1->point_index;
 					edge->section_index = triangle->section_index;
-					*edge->adjacent_triangle_designators.get_new_element() = EDGE_TRIANGLE_DESIGNATOR(triangle_index, edge_num, false);
+					edge->adjacent_triangle_designators.new_element() = EDGE_TRIANGLE_DESIGNATOR(triangle_index, edge_num, false);
 
 					for (long edge_endpoint = 0; edge_endpoint < k_vertices_per_line_count; edge_endpoint++)
 					{
 						connected_point *point = geometry->points.get_element(edge->point_indices[edge_endpoint]);
 
-						*point->adjacent_edge_designators.get_new_element() = POINT_EDGE_DESIGNATOR(edge_index, edge_endpoint);
+						point->adjacent_edge_designators.new_element() = POINT_EDGE_DESIGNATOR(edge_index, edge_endpoint);
 					}
 				}
 			}
@@ -605,7 +610,7 @@ bool connected_edge_builder::build(void)
 
 	end();
 
-	return true;
+	return success;
 }
 
 void connected_edge_builder::begin(void)
@@ -618,12 +623,31 @@ void connected_edge_builder::begin(void)
 		FLAG(_connected_geometry_status_edges_separated_by_section_bit)
 		| FLAG(_connected_geometry_status_edges_sorted_by_section_bit));
 
+	/* for the part of build() that is switched off */
+	if (false)
+	{
+		if (check_edges)
+		{
+			geometry->remove_section_status_relation(
+				FLAG(_connected_geometry_status_vertices_separated_by_section_bit)
+				| FLAG(_connected_geometry_status_vertices_sorted_by_section_bit)
+				| FLAG(_connected_geometry_status_triangles_sorted_by_section_bit));
+		}
+	}
+
 	csmemset(&diagnostics, 0, sizeof(diagnostics));
 }
 
 void connected_edge_builder::end(void)
 {
 	match_assert(THIS_FILE, 735, geometry);
+
+	/* for the part of build() that is switched off */
+	if (false)
+	{
+		geometry->flush_discarded_geometry();
+		geometry->reapply_geometry_classifications();
+	}
 
 	SET_FLAG(geometry->status_flags, _connected_geometry_status_built_edges_bit, true);
 

@@ -19,6 +19,10 @@ enum
 	k_maximum_hs_unit_seat_mappings = 65536
 };
 
+/* ---------- macros */
+
+#define scenario_get_hs_script(scenario, script_index) TAG_BLOCK_GET_ELEMENT(&(scenario)->hs_scripts, script_index, hs_script)
+
 /* ---------- types */
 
 struct hs_script

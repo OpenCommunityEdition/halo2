@@ -32,12 +32,12 @@ void c_debug_menu_scroll::update()
 
 	if (get_selection() + 1 >= get_first() + get_num_visible())
 	{
-		set_first(MIN(get_first() + 1, FLOOR(get_num_items(), get_num_visible()) - get_num_visible()));
+		set_first(_tmpl_MIN(get_first() + 1, _tmpl_FLOOR(get_num_items(), get_num_visible()) - get_num_visible()));
 	}
 
 	if (get_selection() - 1 < get_first())
 	{
-		set_first(FLOOR(get_first() - 1, 0));
+		set_first(_tmpl_FLOOR(get_first() - 1, 0));
 	}
 }
 
@@ -101,7 +101,7 @@ short c_debug_menu_scroll::get_first()
 
 void c_debug_menu_scroll::set_first(short first)
 {
-	match_assert(THIS_FILE, 96, first >= 0 && first <= FLOOR(get_num_items(), get_num_visible()) - get_num_visible());
+	match_assert(THIS_FILE, 96, first >= 0 && first <= _tmpl_FLOOR(get_num_items(), get_num_visible()) - get_num_visible());
 
 	m_first = first;
 }

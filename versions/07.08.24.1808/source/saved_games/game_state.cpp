@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "architect/architect_directories.h"
 #include "cache/cache_files.h"
 #include "cache/geometry_cache.h"
 #include "cache/texture_cache.h"
@@ -8,6 +9,7 @@
 #include "cseries/cseries_errors.h"
 #include "cseries/debug_memory.h"
 #include "cseries/upload_debug.h"
+#include "cutscene/cinematics.h"
 #include "game/game.h"
 #include "game/game_options.h"
 #include "game/game_save.h"
@@ -130,7 +132,10 @@ struct s_game_state_globals
 
 /* ---------- prototypes */
 
+static void game_state_finish_load_from_persistent_storage(void);
+#ifndef TAG_BUILD
 static void game_state_persistent_save_termination_proc(void *block, void *user_data);
+#endif
 #ifdef GAME_STATE_DEBUG_SERVER
 static void game_state_upload_to_debug_server(char const *name);
 static void game_state_upload_to_debug_server_immediate_completion_callback(void *user_data);
@@ -155,7 +160,13 @@ char const *k_game_state_test_option_description[k_game_state_test_option_count]
 
 static s_game_state_globals game_state_globals;
 
+#ifdef TAG_BUILD
+static bool const k_tracked_build = false;
+#else
 static bool const k_tracked_build = true;
+#endif
+
+static game_state_header load_from_persistent_storage_origin_header;
 
 static FILE *g_game_state_allocation_file = NULL;
 
@@ -264,8 +275,8 @@ void game_state_dispose_from_old_structure_bsp(void)
 
 void *game_state_malloc(char const *name, char const *type, long unaligned_size)
 {
-	long size = (unaligned_size + 3) & ~3;
 	void *address;
+	long size = (unaligned_size + 3) & ~3;
 
 	match_assert(THIS_FILE, 390, !(size&3));
 	match_assert(THIS_FILE, 393, !game_state_globals.locked);
@@ -285,6 +296,9 @@ void *game_state_malloc_aligned(char const *name, char const *type, long in_size
 	match_vassert(THIS_FILE, 418, alignment_bits < 6, "trying to align by hand on boundries greater than 32bytes is silly");
 
 	long request_size = in_size + FLAG(alignment_bits);
+
+	match_assert(THIS_FILE, 423, request_size >= in_size);
+
 	void *address = game_state_malloc(name, type, request_size);
 
 	address = (void *)align_address((unsigned int)address, alignment_bits);
@@ -331,7 +345,6 @@ void game_state_save(void)
 	csmemcpy(&game_state_globals.saved_game_headers[game_state_globals.current_saved_game_index], game_state_globals.header, sizeof(game_state_header));
 
 	game_state_call_after_save_procs(0);
-	main_time_reset();
 }
 
 void game_state_prepare_for_revert(void)
@@ -386,8 +399,7 @@ void game_state_revert(unsigned long revert_flags)
 			&& game_state_header_prepare_to_load(&header, true, false, NULL)
 			&& game_state_header_matches(game_state_globals.header, &header))
 		{
-			game_state_header origin_header = *game_state_globals.header;
-			bool done = false;
+			bool done;
 			bool reverted_by_scripting = TEST_BIT(revert_flags, _game_state_revert_by_scripting_bit);
 			bool keep_playing_outros = TEST_BIT(revert_flags, _game_state_revert_keep_playing_cinematic_outros_bit);
 			long game_state_flags = 0;
@@ -396,18 +408,11 @@ void game_state_revert(unsigned long revert_flags)
 			SET_BIT(game_state_flags, _keep_playing_cinematic_outros_bit, keep_playing_outros);
 
 			game_state_call_before_load_procs(game_state_flags);
-			while (!done)
-			{
-				done = game_state_read_from_file(game_state_globals.current_saved_game_index);
-				match_vassert(THIS_FILE, 548, done, "failed to read the gamestate, we are toast");
-				done = game_state_header_matches(game_state_globals.header, &header);
-				match_vassert(THIS_FILE, 550, done, "whoops, mismatched saved game files on the utility drive, we're butterred");
-			}
+			done = game_state_read_from_file(game_state_globals.current_saved_game_index);
 			game_state_call_after_load_procs(game_state_flags);
 
 			game_state_verify();
-			match_assert(THIS_FILE, 560, game_state_header_matches(&origin_header, game_state_globals.header));
-			success = true;
+			success = done && game_state_header_matches(game_state_globals.header, &header);
 		}
 	}
 
@@ -417,11 +422,16 @@ void game_state_revert(unsigned long revert_flags)
 	}
 }
 
+static void game_state_finish_load_from_persistent_storage(void)
+{
+	game_state_verify();
+	match_assert(THIS_FILE, 597, game_state_header_matches(&load_from_persistent_storage_origin_header, game_state_globals.header));
+	game_state_save();
+	game_state_globals.loaded_from_persistent_storage = true;
+}
+
 void game_state_try_and_load_from_persistent_storage(long saved_game_file_index)
 {
-#ifdef TAG_BUILD
-	error(_error_silent, "persistent gamestate is disabled in untracked builds!");
-#else
 	bool success = false;
 	bool changed_maps = false;
 
@@ -429,7 +439,7 @@ void game_state_try_and_load_from_persistent_storage(long saved_game_file_index)
 	{
 		game_state_header header;
 
-		match_assert(THIS_FILE, 586, game_in_progress());
+		match_assert(THIS_FILE, 616, game_in_progress());
 
 		if (game_state_read_header_from_persistent_storage_blocking(saved_game_file_index, &header, sizeof(header), k_game_state_file_size))
 		{
@@ -439,16 +449,12 @@ void game_state_try_and_load_from_persistent_storage(long saved_game_file_index)
 				{
 					if (game_state_header_matches(game_state_globals.header, &header))
 					{
-						game_state_header origin_header = *game_state_globals.header;
+						load_from_persistent_storage_origin_header = *game_state_globals.header;
 
 						game_state_call_before_load_procs(FLAG(_flush_networking_bit) | FLAG(_rebuild_players_bit));
 						game_state_read_from_persistent_storage_blocking(saved_game_file_index, game_state_globals.base_address, k_game_state_file_size);
 						game_state_call_after_load_procs(FLAG(_flush_networking_bit) | FLAG(_rebuild_players_bit));
-
-						game_state_verify();
-						match_assert(THIS_FILE, 615, game_state_header_matches(&origin_header, game_state_globals.header));
-						game_state_save();
-						game_state_globals.loaded_from_persistent_storage = true;
+						game_state_finish_load_from_persistent_storage();
 						success = true;
 					}
 					else
@@ -480,16 +486,13 @@ void game_state_try_and_load_from_persistent_storage(long saved_game_file_index)
 	{
 		main_menu_launch();
 	}
-#endif
 }
 
 bool game_state_is_blocking_due_to_shitty_hard_drive(void)
 {
-#ifdef TAG_BUILD
-	return false;
-#else
 	bool blocking = false;
 
+#ifndef TAG_BUILD
 	if (geometry_cache_is_blocking())
 	{
 		blocking = game_state_globals.loaded_from_persistent_storage;
@@ -498,9 +501,9 @@ bool game_state_is_blocking_due_to_shitty_hard_drive(void)
 	{
 		game_state_globals.loaded_from_persistent_storage = false;
 	}
+#endif
 
 	return blocking;
-#endif
 }
 
 bool game_state_can_save_to_persistent_storage(void)
@@ -510,6 +513,7 @@ bool game_state_can_save_to_persistent_storage(void)
 
 void game_state_save_to_persistent_storage_nonblocking(s_saved_game_io_completion *completion)
 {
+#ifndef TAG_BUILD
 	match_assert(THIS_FILE, 702, completion);
 
 	if (k_tracked_build)
@@ -545,8 +549,10 @@ void game_state_save_to_persistent_storage_nonblocking(s_saved_game_io_completio
 			}
 		}
 	}
+#endif
 }
 
+#ifndef TAG_BUILD
 static void game_state_persistent_save_termination_proc(void *block, void *user_data)
 {
 	if (!user_interface_storage_io_in_progress())
@@ -554,6 +560,7 @@ static void game_state_persistent_save_termination_proc(void *block, void *user_
 		texture_cache_free(block, THIS_FILE, 687);
 	}
 }
+#endif
 
 bool game_state_read_persistent_storage_header_nonblocking(long saved_game_file_index, byte (&header_storage)[k_maximum_game_state_header_size], s_saved_game_io_completion *completion)
 {
@@ -712,7 +719,17 @@ void game_state_load_core(char const *name)
 
 bool game_state_reverted(void)
 {
-	return game_state_globals.revert_time == game_time_get();
+	bool just_reverted = game_state_globals.revert_time == game_time_get();
+	bool reverted = just_reverted;
+
+	if (campaign_cinematic_in_progress() && main_time_get_native_tick_rate() > 30)
+	{
+		bool reverted_last_tick = game_state_globals.revert_time >= 0 && game_state_globals.revert_time == game_time_get() - 1;
+
+		reverted = reverted || reverted_last_tick;
+	}
+
+	return reverted;
 }
 
 bool game_state_get_game_options_from_core(char const *core_name, game_options *options)
@@ -868,7 +885,6 @@ char const *game_state_get_test_option_string(void)
 
 void game_state_set_test_options(char const *test_option)
 {
-	main_status("test-type", "%s", test_option);
 #ifdef GAME_STATE_DEBUG_SERVER
 	if (test_option != NULL)
 	{
@@ -997,11 +1013,11 @@ void game_state_get_core_file_reference(char const *core_name, s_file_reference 
 	file_reference_create_from_path(file, filename.get_string(), false);
 }
 
-bool create_file_from_buffer(char const *file_name, char const *file_contents)
+bool create_file_from_buffer(char const *file_name, wchar_t const *file_contents)
 {
 	bool success = false;
-	unsigned long file_error_code = 0;
 	s_file_reference file;
+	unsigned long file_error_code = 0;
 
 	match_assert(THIS_FILE, 1376, file_name);
 	match_assert(THIS_FILE, 1377, file_contents);
@@ -1019,7 +1035,7 @@ bool create_file_from_buffer(char const *file_name, char const *file_contents)
 	}
 	else
 	{
-		success = file_write(&file, strlen(file_contents), file_contents);
+		success = file_write(&file, wcslen(file_contents), file_contents);
 		file_close(&file);
 		if (!success)
 		{
@@ -1075,11 +1091,6 @@ static bool game_state_header_valid(game_state_header *header)
 static bool game_state_header_prepare_to_load(game_state_header *header, bool allow_networking, bool allow_change_maps, bool *out_changed_maps)
 {
 	bool success = true;
-
-	if (!allow_networking)
-	{
-		network_life_cycle_end();
-	}
 
 	header->options.game_simulation = _game_simulation_local;
 	game_state_globals.header->options.game_simulation = _game_simulation_local;
@@ -1162,11 +1173,15 @@ static void game_state_allocation_record(char const *name, char const *type, lon
 {
 	if (g_game_state_allocation_file == NULL)
 	{
-		g_game_state_allocation_file = fopen(GAME_STATE_ALLOCATION_FILE_NAME, "w");
+		char gamestate_path[260];
+
+		/* The directory is a wide string: this prints only its first character. */
+		sprintf_s(gamestate_path, sizeof(gamestate_path), "%s\\%s", architect_personal_directory(), GAME_STATE_ALLOCATION_FILE_NAME);
+		fopen_s(&g_game_state_allocation_file, gamestate_path, "w");
 	}
 	if (g_game_state_allocation_file != NULL)
 	{
-		fprintf(g_game_state_allocation_file, "% 40s% 20s% 10d%s\n", name, type, size, gpu ? "*" : "");
+		fprintf(g_game_state_allocation_file, "% 40s% 20s% 10d%s\n", name ? name : "null", type ? type : "null", size, gpu ? "*" : "");
 		fflush(g_game_state_allocation_file);
 	}
 }
@@ -1273,7 +1288,7 @@ void game_state_read_from_persistent_storage_blocking(long saved_game_file_index
 {
 	s_saved_game_io_completion completion;
 
-	match_assert(THIS_FILE, 1672, buffer);
+	match_assert(THIS_FILE, 1750, buffer);
 
 	if (saved_game_file_read_auxilary_data_nonblocking(saved_game_file_index, NULL, 0, buffer, buffer_size, &completion))
 	{

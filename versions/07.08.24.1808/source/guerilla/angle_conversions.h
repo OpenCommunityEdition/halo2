@@ -6,16 +6,12 @@
 
 #include "math/real_math.h"
 
-/* ---------- code */
+/* ---------- macros */
 
-inline real radians_to_degrees(real angle)
-{
-	return angle * 57.29578f;
-}
+static real const k_radians_to_degrees = 57.29578f;
 
-inline real degrees_to_radians(real angle)
-{
-	return angle * 0.017453292f;
-}
+// macros in 2007: the unoptimized program calls no function for them
+#define radians_to_degrees(angle) ((angle) * k_radians_to_degrees)
+#define degrees_to_radians(angle) ((angle) * k_degrees_to_radians)
 
 #endif // __ANGLE_CONVERSIONS_H__

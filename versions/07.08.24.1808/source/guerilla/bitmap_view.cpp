@@ -159,7 +159,7 @@ void bitmap_view::ResetBitmapBoxes()
 	{
 		CString name;
 
-		name.Format("bitmap: %d", bitmap_index);
+		name.Format(_T("bitmap: %d"), bitmap_index);
 		m_bitmap_box.AddString(name);
 	}
 
@@ -229,15 +229,15 @@ void bitmap_view::OnInitialUpdate()
 	{
 		CString name;
 
-		name.Format("x%d", 1 << zoom_index);
+		name.Format(_T("x%d"), 1 << zoom_index);
 		m_zoom_box.AddString(name);
 		m_zoom_box.SetItemData(zoom_index, 1 << zoom_index);
 	}
 
 	m_tool_tip.Create(this);
 	m_tool_tip.SetMaxTipWidth(100);
-	m_tool_tip.AddTool(this, "Hello!");
-	m_tool_tip.AddTool(&m_bitmap_window, "Hello!");
+	m_tool_tip.AddTool(this, _T("Hello!"));
+	m_tool_tip.AddTool(&m_bitmap_window, _T("Hello!"));
 	m_tool_tip.SetDelayTime(TTDT_INITIAL, 0);
 	CFormView::OnInitialUpdate();
 }
@@ -271,7 +271,7 @@ void bitmap_view::OnMouseMove(UINT flags, CPoint point)
 				CString text;
 				CToolInfo tool_info;
 
-				text.Format("R=%d\r\nG=%d\r\nB=%d\r\nA=%d", (color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF, color >> 24);
+				text.Format(_T("R=%d\r\nG=%d\r\nB=%d\r\nA=%d"), (color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF, color >> 24);
 				m_tool_tip.GetToolInfo(tool_info, this);
 				tool_info.lpszText = text.GetBuffer(255);
 				m_tool_tip.SetToolInfo(&tool_info);

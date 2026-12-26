@@ -53,6 +53,7 @@ void render_debug_point(bool immediate, real_point3d const *point, real size, re
 void render_debug_triangle(bool immediate, real_point3d const *point0, real_point3d const *point1, real_point3d const *point2, real_argb_color const *color);
 void render_debug_box_outline(bool immediate, real_rectangle3d const *bounds, real_argb_color const *color);
 void render_debug_string_at_point(real_point3d const *point, char const *string, real_argb_color const *color);
+void render_debug_string_at_point(real_point3d const *point, wchar_t const *string, real_argb_color const *color);
 void render_debug_line(bool immediate, real_point3d const *point0, real_point3d const *point1, real_argb_color const *color);
 void render_debug_circle(bool immediate, real_plane3d const *plane, short projection_axis, bool projection_sign, real_point2d const *center, real radius, real_argb_color const *color, real offset);
 void render_debug_circle(bool immediate, real_point3d const *center, real_vector3d const *normal, real radius, real_argb_color const *color);

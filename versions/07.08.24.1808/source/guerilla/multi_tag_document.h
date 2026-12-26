@@ -28,7 +28,7 @@ public:
 
 	void set_parent_frame(multi_tag_frame *frame)
 	{
-		match_assert("..\\..\\source\\guerilla\\multi_tag_document.h", 27, !parent_frame);
+		match_assert("e:\\h2v\\main\\source\\h2guerilla\\multi_tag_document.h", 27, !parent_frame);
 		parent_frame = frame;
 	}
 

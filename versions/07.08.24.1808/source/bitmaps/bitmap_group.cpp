@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "architect/h2alang/h2alang.h"
 #include "bitmaps/bitmap_group.h"
 #include "bitmaps/bitmaps.h"
 
@@ -837,7 +838,7 @@ bool bitmap_group_allocate_pixels(struct bitmap_group *group)
 		return true;
 	}
 
-	error(_error_silent, "### ERROR failed to allocate bitmap data!");
+	error(_error_silent, c_string_resource(2377).c_str());
 
 	return false;
 }
@@ -880,7 +881,7 @@ void bitmap_group_remove_bitmap(struct bitmap_group *group, long removed_bitmap_
 
 		if (!tag_block_resize(&group->bitmaps, group->bitmaps.count - 1))
 		{
-			error(_error_silent, "### ERROR tag_block_resize failed!\n");
+			error(_error_silent, c_string_resource(2378).c_str());
 		}
 
 		if (tag_data_resize(&group->pixel_data, group->pixel_data.size - removed_bitmap_size))
@@ -899,7 +900,7 @@ void bitmap_group_remove_bitmap(struct bitmap_group *group, long removed_bitmap_
 		}
 		else
 		{
-			error(_error_silent, "### ERROR tag_data_resize failed!\n");
+			error(_error_silent, c_string_resource(2379).c_str());
 		}
 	}
 }
@@ -968,7 +969,7 @@ void bitmap_group_insert_bitmap(struct bitmap_group *group, long inserted_bitmap
 		}
 		else
 		{
-			error(_error_silent, "### ERROR couldn't insert bitmap!\n");
+			error(_error_silent, c_string_resource(2380).c_str());
 		}
 	}
 }
@@ -1079,7 +1080,7 @@ static short bitmap_group_add_bitmap_internal(struct bitmap_group *group, short 
 		}
 		else if ((width & (width - 1)) || (height & (height - 1)) || (depth & (depth - 1)))
 		{
-			error(_error_silent, "### WARNING skipping bitmap with non-power-of-two dimensions (#%dx#%d#%d)", width, height, depth);
+			error(_error_silent, c_string_resource(2372).c_str(), width, height, depth);
 			success = false;
 		}
 		else if (group->type == _bitmap_group_type_cube_maps)
@@ -1090,7 +1091,7 @@ static short bitmap_group_add_bitmap_internal(struct bitmap_group *group, short 
 			}
 			else
 			{
-				error(_error_silent, "### WARNING skipping cube map with non-square faces (#%dx#%d)", width, height);
+				error(_error_silent, c_string_resource(2373).c_str(), width, height);
 				success = false;
 			}
 		}
@@ -1113,11 +1114,11 @@ static short bitmap_group_add_bitmap_internal(struct bitmap_group *group, short 
 
 			if (group->type == _bitmap_group_type_cube_maps && width != height)
 			{
-				error(_error_silent, "### WARNING skipping cube map with non-square faces (#%dx#%d)", width, height);
+				error(_error_silent, c_string_resource(2372).c_str(), width, height);
 			}
 			else if (!TEST_BIT(fake_bitmap.flags, _bitmap_has_power_of_two_dimensions_bit) && group->type != _bitmap_group_type_interface_bitmaps)
 			{
-				error(_error_silent, "### WARNING skipping bitmap with non power-of-two dimensions (#%dx#%d)", width, height);
+				error(_error_silent, c_string_resource(2374).c_str(), width, height);
 			}
 			else
 			{
@@ -1155,7 +1156,7 @@ static short bitmap_group_add_bitmap_internal(struct bitmap_group *group, short 
 
 									if (space_between)
 									{
-										error(_error_silent, "### WARNING bitmap group pixel data isn't tight");
+										error(_error_silent, c_string_resource(2375).c_str());
 									}
 								}
 
@@ -1186,7 +1187,7 @@ static short bitmap_group_add_bitmap_internal(struct bitmap_group *group, short 
 				}
 				else
 				{
-					error(_error_silent, "### ERROR failed to add bitmap to group (tag resize failed)");
+					error(_error_silent, c_string_resource(2376).c_str());
 					tag_block_resize(bitmaps, bitmap_count);
 				}
 			}

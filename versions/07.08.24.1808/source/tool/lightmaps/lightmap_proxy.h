@@ -16,7 +16,7 @@
 
 /* ---------- constants */
 
-#define LIGHTMAP_PROXY_FILE "..\\..\\source\\tool\\lightmaps\\lightmap_proxy.h"
+#define LIGHTMAP_PROXY_FILE "e:\\h2v\\main\\source\\h2tool\\lightmaps\\lightmap_proxy.h"
 
 /* ---------- types */
 
@@ -34,9 +34,10 @@ class c_structure_proxy;
 /* ---------- classes */
 
 /* The light that comes to a vertex: the sum of the directions, and what is needed to make a mean of it. */
-struct s_vertex_incident_light
+class c_incident_radiosity_summer
 {
-	s_vertex_incident_light()
+public:
+	c_incident_radiosity_summer()
 	{
 		clear();
 	}
@@ -50,11 +51,9 @@ struct s_vertex_incident_light
 
 	void add(real_vector3d const *incident_direction, real scale);
 
-	void add(s_vertex_incident_light const *other)
+	void add(c_incident_radiosity_summer const *other)
 	{
-		direction.i += other->direction.i;
-		direction.j += other->direction.j;
-		direction.k += other->direction.k;
+		add_vectors3d(&direction, &other->direction, &direction);
 		luminance += other->luminance;
 		weight += other->weight;
 	}
@@ -67,8 +66,9 @@ struct s_vertex_incident_light
 	void get_mean(real_vector3d *mean) const
 	{
 		real scale = 1.0f / weight;
+		real mean_scale = luminance * scale * scale;
 
-		scale_vector3d(&direction, scale * (scale * luminance), mean);
+		scale_vector3d(&direction, (real)(luminance * scale * scale), mean);
 	}
 
 	real_vector3d direction;
@@ -77,9 +77,10 @@ struct s_vertex_incident_light
 };
 
 /* The color of a vertex as a sum. A weight of -1 belongs to a vertex that is inside of something. */
-struct s_vertex_radiance
+class c_lightmap_color_summer
 {
-	s_vertex_radiance()
+public:
+	c_lightmap_color_summer()
 	{
 		clear();
 	}
@@ -92,9 +93,23 @@ struct s_vertex_radiance
 		weight = 0.0f;
 	}
 
+	bool is_valid() const
+	{
+		return weight > _real_epsilon;
+	}
+
 	bool is_invalid() const
 	{
 		return weight <= -1.0f;
+	}
+
+	void get_mean(real_rgb_radiance *mean) const
+	{
+		real scale = 1.0f / weight;
+
+		mean->red = radiance.red * scale;
+		mean->green = radiance.green * scale;
+		mean->blue = radiance.blue * scale;
 	}
 
 	void add(real_rgb_radiance const *color, real color_weight)
@@ -108,27 +123,24 @@ struct s_vertex_radiance
 		}
 	}
 
-	void add(s_vertex_radiance const *other);
+	void add(c_lightmap_color_summer const *other);
 	void get_output_color(real_rgb_color *color) const;
 
 	real_rgb_radiance radiance;
 	real weight;
 };
 
-typedef c_lightmap_block_array<s_vertex_incident_light> c_vertex_incident_lights;
-typedef c_lightmap_block_array<s_vertex_radiance> c_vertex_radiances;
+typedef c_lightmap_block_array<c_incident_radiosity_summer> c_vertex_incident_lights;
+typedef c_lightmap_block_array<c_lightmap_color_summer> c_vertex_radiances;
 
 /* Something that gets a lightmap. */
 class i_nug_owner
 {
 public:
-	virtual bool unknown0(long unused0, long unused1)
-	{
-		return true;
-	}
+	virtual bool unknown0(long unused0, long unused1) = 0;
 
 	virtual bool get_indirect_illumination(s_nu_grid_hit const *hit, real_rgb_radiance *radiance) = 0;
-	virtual bool get_geometry(s_nu_grid_hit const *hit, c_lightmap_intermediate_geometry const **geometry) = 0;
+	virtual bool get_geometry(s_nu_grid_hit const *hit, c_lightmap_geometry const **geometry) = 0;
 	virtual bool is_unrasterized(s_nu_grid_hit const *hit) = 0;
 	virtual bool is_unlit(s_nu_grid_hit const *hit) = 0;
 	virtual c_photon_map *get_photon_map(long photon_map_index) = 0;
@@ -137,14 +149,15 @@ public:
 	virtual void add_light_sample(real_vector3d const *incident_direction, real luminance, long const *vertex_indices, real const *weights) = 0;
 };
 
-struct c_texture_chart_reference
+class c_section_part_proxy
 {
-	c_texture_chart_reference()
+public:
+	c_section_part_proxy()
 	{
 		m_chart = NULL;
 	}
 
-	~c_texture_chart_reference()
+	~c_section_part_proxy()
 	{
 		if (m_chart)
 		{
@@ -156,19 +169,20 @@ struct c_texture_chart_reference
 };
 
 /* A vertex of a lightmap, as the tag has it. */
-struct s_lightmap_section_vertex
+struct s_textured_lightmap_vertex_info
 {
 	long intermediate_vertex_index;
 	real_point2d texcoord;
 	real_vector3d incident_direction;
 };
 
-typedef std::vector<s_lightmap_section_vertex, c_lightmap_allocator<s_lightmap_section_vertex > > c_lightmap_section_vertices;
+typedef std::vector<s_textured_lightmap_vertex_info, c_lightmap_allocator<s_textured_lightmap_vertex_info > > c_lightmap_section_vertices;
 
 /* The colors of the vertices, or the pixels, of a part of a geometry. */
-struct s_section_lightmap
+class c_section_proxy
 {
-	~s_section_lightmap()
+public:
+	~c_section_proxy()
 	{
 		for (unsigned int chart_index = 0; chart_index < m_chart_references.size(); chart_index++)
 		{
@@ -183,7 +197,7 @@ struct s_section_lightmap
 	void write_to_tag(real_matrix4x3 const *transform, c_vertex_incident_lights *incident_lights, long vertex_count, geometry_section const *source_section, geometry_section_info const *source_info, lightmap_geometry_section *section, lightmap_geometry_render_info *render_info, bool per_vertex);
 
 	/* for every part of the section, NULL if it has no lightmap */
-	std::vector<c_texture_chart_reference *, c_lightmap_allocator<c_texture_chart_reference * > > m_chart_references;
+	std::vector<c_section_part_proxy *, c_lightmap_allocator<c_section_part_proxy * > > m_chart_references;
 	c_texture_atlas *m_atlas;
 };
 
@@ -193,7 +207,7 @@ class c_cluster_proxy : public i_nug_owner
 public:
 	c_cluster_proxy(c_structure_proxy *structure_proxy)
 	{
-		m_lightmap = match_new(LIGHTMAP_PROXY_FILE, 313, s_section_lightmap);
+		m_lightmap = match_new(LIGHTMAP_PROXY_FILE, 313, c_section_proxy);
 		m_grid = NULL;
 		m_structure_proxy = structure_proxy;
 	}
@@ -202,13 +216,13 @@ public:
 
 	virtual bool unknown0(long unused0, long unused1);
 	virtual bool get_indirect_illumination(s_nu_grid_hit const *hit, real_rgb_radiance *radiance);
-	virtual bool get_geometry(s_nu_grid_hit const *hit, c_lightmap_intermediate_geometry const **geometry);
+	virtual bool get_geometry(s_nu_grid_hit const *hit, c_lightmap_geometry const **geometry);
 	virtual bool is_unrasterized(s_nu_grid_hit const *hit);
 	virtual bool is_unlit(s_nu_grid_hit const *hit);
 	virtual c_photon_map *get_photon_map(long photon_map_index);
 	virtual void add_light_sample(real_vector3d const *incident_direction, real luminance, long const *vertex_indices, real const *weights);
 
-	s_section_lightmap *m_lightmap;
+	c_section_proxy *m_lightmap;
 	c_nug *m_grid;
 	c_structure_proxy *m_structure_proxy;
 
@@ -216,7 +230,7 @@ public:
 	std::vector<c_photon_map *, c_lightmap_allocator<c_photon_map * > > m_photon_maps;
 };
 
-struct s_rasterized_vertex
+struct s_per_vertex_lightmap_data
 {
 	real_rgb_color color;
 	byte unknown0c[12];
@@ -232,7 +246,7 @@ class c_render_model_section_proxy
 public:
 	c_render_model_section_proxy()
 	{
-		m_lightmap = match_new(LIGHTMAP_PROXY_FILE, 346, s_section_lightmap);
+		m_lightmap = match_new(LIGHTMAP_PROXY_FILE, 346, c_section_proxy);
 	}
 
 	~c_render_model_section_proxy()
@@ -243,7 +257,7 @@ public:
 		}
 	}
 
-	s_section_lightmap *m_lightmap;
+	c_section_proxy *m_lightmap;
 	long m_section_index;
 };
 
@@ -258,8 +272,9 @@ public:
 
 	~c_structure_proxy();
 
+	virtual bool unknown0(long unused0, long unused1);
 	virtual bool get_indirect_illumination(s_nu_grid_hit const *hit, real_rgb_radiance *radiance);
-	virtual bool get_geometry(s_nu_grid_hit const *hit, c_lightmap_intermediate_geometry const **geometry);
+	virtual bool get_geometry(s_nu_grid_hit const *hit, c_lightmap_geometry const **geometry);
 	virtual bool is_unrasterized(s_nu_grid_hit const *hit);
 	virtual bool is_unlit(s_nu_grid_hit const *hit);
 	virtual c_photon_map *get_photon_map(long photon_map_index);
@@ -268,16 +283,16 @@ public:
 	void rasterize_render_model_sections(long *progress, long progress_total);
 
 	/* a render model has no parameterized geometry */
-	c_lightmap_intermediate_geometry *get_intermediate_geometry() const
+	c_lightmap_geometry *get_intermediate_geometry() const
 	{
 		return m_parameterized_geometry ? m_parameterized_geometry->m_intermediate_geometry : m_intermediate_geometry;
 	}
 
 	std::vector<c_cluster_proxy *, c_lightmap_allocator<c_cluster_proxy * > > m_sections;
 	std::vector<c_render_model_section_proxy *, c_lightmap_allocator<c_render_model_section_proxy * > > m_render_model_sections;
-	std::vector<c_lightmap_vector<s_rasterized_vertex> *, c_lightmap_allocator<c_lightmap_vector<s_rasterized_vertex> *> > m_render_model_section_vertices;
+	std::vector<c_lightmap_vector<s_per_vertex_lightmap_data> *, c_lightmap_allocator<c_lightmap_vector<s_per_vertex_lightmap_data> *> > m_render_model_section_vertices;
 	c_parameterized_geometry *m_parameterized_geometry;
-	c_lightmap_intermediate_geometry *m_intermediate_geometry;
+	c_lightmap_geometry *m_intermediate_geometry;
 	c_nug *m_grid;
 	c_indirect_illumination_entries m_indirect_illumination_entries;
 	c_vertex_incident_lights m_incident_lights;
@@ -285,7 +300,7 @@ public:
 };
 
 /* Where the vertices of a section are. */
-struct s_scenery_section_bucket_reference
+struct s_scenario_object_section_bucket_data
 {
 	long bucket_index;
 	long first_vertex_index;
@@ -304,8 +319,9 @@ public:
 
 	~c_poop_instance_proxy();
 
+	virtual bool unknown0(long unused0, long unused1);
 	virtual bool get_indirect_illumination(s_nu_grid_hit const *hit, real_rgb_radiance *radiance);
-	virtual bool get_geometry(s_nu_grid_hit const *hit, c_lightmap_intermediate_geometry const **geometry);
+	virtual bool get_geometry(s_nu_grid_hit const *hit, c_lightmap_geometry const **geometry);
 	virtual bool is_unrasterized(s_nu_grid_hit const *hit);
 	virtual bool is_unlit(s_nu_grid_hit const *hit);
 	virtual c_photon_map *get_photon_map(long photon_map_index);
@@ -314,7 +330,7 @@ public:
 	void rasterize_vertices(long *vertex_counter);
 
 	long m_definition_index;
-	s_section_lightmap *m_lightmap;
+	c_section_proxy *m_lightmap;
 	real_matrix4x3 m_transform;
 	c_nug_instance *m_grid_element;
 	bool m_unlit;
@@ -323,7 +339,7 @@ public:
 
 	/* it is in the way of the light only while there are light probes to compute */
 	bool m_only_for_light_probes;
-	s_scenery_section_bucket_reference m_bucket_reference;
+	s_scenario_object_section_bucket_data m_bucket_reference;
 	c_indirect_illumination_entries m_indirect_illumination_entries;
 	c_vertex_incident_lights m_incident_lights;
 
@@ -334,18 +350,19 @@ public:
 };
 
 /* What all instances of a geometry have in common. */
-struct s_instanced_geometry_definition
+class c_poop_definition_proxy
 {
-	s_instanced_geometry_definition()
+public:
+	c_poop_definition_proxy()
 	{
 		m_parameterized_geometry = NULL;
+		m_written = false;
 		m_grid = NULL;
 		m_section = NULL;
-		m_written = false;
 		m_has_per_pixel_instance = false;
 	}
 
-	~s_instanced_geometry_definition()
+	~c_poop_definition_proxy()
 	{
 		match_delete(LIGHTMAP_PROXY_FILE, 574, m_parameterized_geometry);
 	}
@@ -361,11 +378,11 @@ struct s_instanced_geometry_definition
 };
 
 /* A section of the render model of a scenery object. */
-struct s_scenery_section
+struct s_scenario_object_section_info
 {
 	short region_index;
-	word level_of_detail_flags;
-	word permutation_flags;
+	short level_of_detail_flags;
+	short permutation_flags;
 	short section_index;
 };
 
@@ -379,14 +396,15 @@ public:
 
 	~c_scenario_object_proxy();
 
+	virtual bool unknown0(long unused0, long unused1);
 	virtual bool get_indirect_illumination(s_nu_grid_hit const *hit, real_rgb_radiance *radiance);
-	virtual bool get_geometry(s_nu_grid_hit const *hit, c_lightmap_intermediate_geometry const **geometry);
+	virtual bool get_geometry(s_nu_grid_hit const *hit, c_lightmap_geometry const **geometry);
 	virtual bool is_unrasterized(s_nu_grid_hit const *hit);
 	virtual bool is_unlit(s_nu_grid_hit const *hit);
 	virtual c_photon_map *get_photon_map(long photon_map_index);
 	virtual void add_light_sample(real_vector3d const *incident_direction, real luminance, long const *vertex_indices, real const *weights);
 
-	s_scenery_section *find_section(short section_index);
+	s_scenario_object_section_info *find_section(short section_index);
 
 	/* only the highest level of detail is in the way of the light, or only what is seen together with a section */
 	void activate_default_grids();
@@ -397,17 +415,17 @@ public:
 
 	c_object_identifier m_object_identifier;
 	long m_render_model_checksum;
-	std::vector<s_scenery_section_bucket_reference *, c_lightmap_allocator<s_scenery_section_bucket_reference * > > m_bucket_references;
+	std::vector<s_scenario_object_section_bucket_data *, c_lightmap_allocator<s_scenario_object_section_bucket_data * > > m_bucket_references;
 	real_point3d m_position;
 	long m_cluster_index;
 	long m_scenery_object_index;
 	long m_import_info_checksum;
 	long m_render_model_section_count;
-	std::vector<s_scenery_section, c_lightmap_allocator<s_scenery_section > > m_sections;
-	std::vector<s_section_lightmap *, c_lightmap_allocator<s_section_lightmap * > > m_lightmaps;
-	std::vector<c_lightmap_vector<s_rasterized_vertex> *, c_lightmap_allocator<c_lightmap_vector<s_rasterized_vertex> *> > m_vertices;
+	std::vector<s_scenario_object_section_info, c_lightmap_allocator<s_scenario_object_section_info > > m_sections;
+	std::vector<c_section_proxy *, c_lightmap_allocator<c_section_proxy * > > m_lightmaps;
+	std::vector<c_lightmap_vector<s_per_vertex_lightmap_data> *, c_lightmap_allocator<c_lightmap_vector<s_per_vertex_lightmap_data> *> > m_vertices;
 	std::vector<c_nug *, c_lightmap_allocator<c_nug * > > m_section_grids;
-	c_lightmap_intermediate_geometry *m_intermediate_geometry;
+	c_lightmap_geometry *m_intermediate_geometry;
 	c_nug *m_grid;
 	c_indirect_illumination_entries m_indirect_illumination_entries;
 	c_vertex_incident_lights m_incident_lights;
@@ -415,7 +433,7 @@ public:
 };
 
 /* The 256 colors that some atlases share. */
-class c_section_palette
+class c_palette_proxy
 {
 public:
 	bool has_cluster(std::vector<long, c_lightmap_allocator<long > > const *cluster_indices) const;
@@ -431,7 +449,7 @@ public:
 	std::vector<long, c_lightmap_allocator<long > > m_cluster_indices;
 };
 
-struct s_geometry_bucket_vertex
+struct s_bucket_vertex
 {
 	bool has_color;
 	real_rgb_color color;
@@ -439,9 +457,10 @@ struct s_geometry_bucket_vertex
 };
 
 /* The vertices of things that are near each other. */
-struct s_geometry_bucket
+class c_bucket_proxy
 {
-	s_geometry_bucket()
+public:
+	c_bucket_proxy()
 	{
 		csmemset(m_cluster_bitvector, 0, sizeof(m_cluster_bitvector));
 	}
@@ -449,7 +468,7 @@ struct s_geometry_bucket
 	/* the colors are in a bitmap */
 	long m_incident_direction_only;
 	unsigned long m_cluster_bitvector[16];
-	std::vector<s_geometry_bucket_vertex, c_lightmap_allocator<s_geometry_bucket_vertex > > m_vertices;
+	std::vector<s_bucket_vertex, c_lightmap_allocator<s_bucket_vertex > > m_vertices;
 };
 
 /* Everything in the level that gets light. */
@@ -482,18 +501,18 @@ public:
 	void find_lights_near_point(long photon_map_index, real search_distance, real_point3d const *point, unsigned long *light_bit_vector);
 
 	c_structure_proxy *m_structure_proxy;
-	std::vector<c_section_palette, c_lightmap_allocator<c_section_palette > > m_palettes;
+	std::vector<c_palette_proxy, c_lightmap_allocator<c_palette_proxy > > m_palettes;
 
 	/* for everything that gets no light */
-	c_section_palette m_unrasterized_palette;
+	c_palette_proxy m_unrasterized_palette;
 	std::vector<c_scenario_object_proxy *, c_lightmap_allocator<c_scenario_object_proxy * > > m_scenery_objects;
-	std::vector<s_instanced_geometry_definition *, c_lightmap_allocator<s_instanced_geometry_definition * > > m_instanced_geometry_definitions;
+	std::vector<c_poop_definition_proxy *, c_lightmap_allocator<c_poop_definition_proxy * > > m_instanced_geometry_definitions;
 	std::vector<c_poop_instance_proxy *, c_lightmap_allocator<c_poop_instance_proxy * > > m_instanced_geometries;
-	std::vector<s_geometry_bucket, c_lightmap_allocator<s_geometry_bucket > > m_geometry_buckets;
+	std::vector<c_bucket_proxy, c_lightmap_allocator<c_bucket_proxy > > m_geometry_buckets;
 
 	/* of the objects that are only in the way of the light */
 	std::vector<c_nug *, c_lightmap_allocator<c_nug * > > m_blocking_grids;
-	std::vector<c_lightmap_intermediate_geometry *, c_lightmap_allocator<c_lightmap_intermediate_geometry * > > m_blocking_geometries;
+	std::vector<c_lightmap_geometry *, c_lightmap_allocator<c_lightmap_geometry * > > m_blocking_geometries;
 
 private:
 	void add_atlas_to_palette(c_texture_atlas *atlas, long cluster_index, std::vector<long, c_lightmap_allocator<long > > const *cluster_indices, bool unrasterized);

@@ -721,7 +721,7 @@ static char *format_unit_hud_reference(long tag_index, tag_block *block, long hu
 
 static char *format_unit_camera_track(long tag_index, tag_block *block, long camera_track_index, char *string, long string_size)
 {
-	match_assert(THIS_FILE, 162, camera_track_index>=0 && camera_track_index<MAXIMUM_NUMBER_OF_UNIT_CAMERA_TRACKS);
+	match_assert(THIS_FILE, 191, camera_track_index>=0 && camera_track_index<MAXIMUM_NUMBER_OF_UNIT_CAMERA_TRACKS);
 
 	return csstrnzcpy(string, unit_camera_track_names[camera_track_index], string_size);
 }
@@ -807,7 +807,7 @@ static bool unit_seat_postprocess(long tag_index, void *element, bool for_editin
 
 static char *format_powered_seat(long tag_index, tag_block *block, long powered_seat_index, char *string, long string_size)
 {
-	match_assert(THIS_FILE, 801, powered_seat_index>=0 && powered_seat_index<k_powered_seats_count);
+	match_assert(THIS_FILE, 830, powered_seat_index>=0 && powered_seat_index<k_powered_seats_count);
 
 	return csstrnzcpy(string, powered_seat_names[powered_seat_index], string_size);
 }
@@ -930,6 +930,7 @@ static bool unit_seat_convert(unsigned long version, tag_field const *old_fields
 static bool unit_postprocess(long tag_index, bool for_editing)
 {
 	unit_definition *unit_definition = unit_definition_get(tag_index);
+	match_assert(THIS_FILE, 1191, unit_definition);
 
 	if (!for_editing)
 	{

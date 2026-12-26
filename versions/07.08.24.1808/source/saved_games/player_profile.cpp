@@ -2,11 +2,14 @@
 
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
+#include "game/game_engine_util.h"
 #include "game/game_globals.h"
 #include "game/players.h"
 #include "input/controllers.h"
 #include "input/input_abstraction.h"
+#include "main/licensing.h"
 #include "math/random_math.h"
+#include "saved_games/game_variant.h"
 #include "saved_games/player_profile.h"
 #include "saved_games/saved_game_files.h"
 #include "scenario/scenario.h"
@@ -14,9 +17,17 @@
 #include "tag_files/tag_groups.h"
 #include "text/unicode.h"
 
+#include <stdlib.h>
+#include <wchar.h>
+
 /* ---------- constants */
 
+/* sapien compiles this file itself, with its full path and /ZI (see match_line_base) */
+#ifdef SAPIEN_BUILD
+#define THIS_FILE "e:\\h2v\\main\\source\\saved_games\\player_profile.cpp"
+#else
 #define THIS_FILE "..\\saved_games\\player_profile.cpp"
+#endif
 
 enum
 {
@@ -27,6 +38,8 @@ enum
 
 /* ---------- prototypes */
 
+static void build_default_search(s_player_profile_search *search);
+static void build_default_controls(s_player_profile *profile);
 static void build_default_profile(s_player_profile *profile, long default_player_profile_index);
 static bool player_profile_read(long player_profile_index, s_player_profile *profile);
 static void player_profile_fixup(s_player_profile *profile);
@@ -42,6 +55,35 @@ void player_profiles_dispose(void)
 {
 }
 
+static void build_default_search(s_player_profile_search *search)
+{
+	match_line_base(64);
+	s_game_variant default_variant;
+	word profile_count;
+	long profile_indices[101];
+
+	match_assert(THIS_FILE, __LINE__Var + 1, search);
+
+	csmemset(search, 0, sizeof(*search));
+	search->unknown0 = 7;
+	search->unknown1 = 0;
+	build_default_game_variant(&default_variant, _game_variant_type_slayer);
+	wcscpy_s(search->game_variant_name, NUMBEROF(search->game_variant_name), default_variant.name);
+	profile_count = NUMBEROF(profile_indices);
+	game_variants_enumerate_available_to_controller(_controller0, _saved_game_file_type_game_variant_slayer, &profile_count, profile_indices);
+	search->game_variant_index = profile_indices[0];
+	search->unknownC = NONE;
+	search->maximum_player_count = 16;
+}
+
+static void build_default_controls(s_player_profile *profile)
+{
+	s_input_preferences temp_preferences;
+
+	input_abstraction_get_default_preferences(&temp_preferences, 0, 0, 0, false);
+	input_abstraction_preferences_to_controller_settings(&temp_preferences, &profile->controller_settings);
+}
+
 void player_profiles_enumerate_available_to_controller(e_controller_index controller_index, word *profile_count, long *const profile_indices, bool include_defaults)
 {
 	saved_game_files_enumerate_available_to_controller(controller_index, _saved_game_file_type_player_profile, profile_count, profile_indices, include_defaults);
@@ -49,6 +91,7 @@ void player_profiles_enumerate_available_to_controller(e_controller_index contro
 
 long player_profile_new(e_controller_index controller_index, wchar_t *const new_profile_name)
 {
+	match_line_base(121);
 	long player_profile_index = create_enumerated_saved_game_file(_saved_game_file_type_player_profile, controller_index, new_profile_name);
 
 	if (player_profile_index != NONE)
@@ -57,14 +100,17 @@ long player_profile_new(e_controller_index controller_index, wchar_t *const new_
 
 		build_default_profile(&profile, 0);
 		profile.flags.clear();
-		profile.appearance.change_color_index[_object_change_color_primary].set_raw_value(_random(get_local_random_seed_address(), NULL, THIS_FILE, 77) % k_number_of_new_profile_colors);
-		profile.appearance.change_color_index[_object_change_color_secondary].set_raw_value(_random(get_local_random_seed_address(), NULL, THIS_FILE, 78) % k_number_of_new_profile_colors);
-		profile.appearance.change_color_index[_object_change_color_tertiary].set_raw_value(_random(get_local_random_seed_address(), NULL, THIS_FILE, 79) % k_number_of_new_profile_colors);
-		profile.appearance.change_color_index[_object_change_color_quaternary].set_raw_value(_random(get_local_random_seed_address(), NULL, THIS_FILE, 80) % k_number_of_new_profile_colors);
-		profile.appearance.emblem_info.foreground_emblem_index = _random(get_local_random_seed_address(), NULL, THIS_FILE, 82) % k_number_of_foreground_emblems;
-		profile.appearance.emblem_info.background_emblem_index = _random(get_local_random_seed_address(), NULL, THIS_FILE, 83) % k_number_of_background_emblems;
+		profile.controller_settings.flags.set(_controller_settings_flag_bit6, true);
+		profile.appearance.change_color_index[_object_change_color_primary].set_raw_value(_random(get_local_random_seed_address(), NULL, THIS_FILE, __LINE__Var + 13) % k_number_of_new_profile_colors);
+		profile.appearance.change_color_index[_object_change_color_secondary].set_raw_value(_random(get_local_random_seed_address(), NULL, THIS_FILE, __LINE__Var + 14) % k_number_of_new_profile_colors);
+		profile.appearance.change_color_index[_object_change_color_tertiary].set_raw_value(_random(get_local_random_seed_address(), NULL, THIS_FILE, __LINE__Var + 15) % k_number_of_new_profile_colors);
+		profile.appearance.change_color_index[_object_change_color_quaternary].set_raw_value(_random(get_local_random_seed_address(), NULL, THIS_FILE, __LINE__Var + 16) % k_number_of_new_profile_colors);
+		profile.appearance.emblem_info.foreground_emblem_index = _random(get_local_random_seed_address(), NULL, THIS_FILE, __LINE__Var + 18) % k_number_of_foreground_emblems;
+		profile.appearance.emblem_info.background_emblem_index = _random(get_local_random_seed_address(), NULL, THIS_FILE, __LINE__Var + 19) % k_number_of_background_emblems;
 		ustrnzcpy(profile.name, new_profile_name, k_maximum_player_profile_name_length);
 		profile.completed_solo_levels.set_all(_map_id_none);
+		build_default_search(&profile.search);
+		build_default_controls(&profile);
 
 		if (player_profile_write(player_profile_index, &profile))
 		{
@@ -86,18 +132,36 @@ long player_profile_new(e_controller_index controller_index, wchar_t *const new_
 
 bool player_profile_get(long player_profile_index, s_player_profile *profile)
 {
-	bool success = false;
+	match_line_base(173);
+	bool success = true;
 
-	match_assert(THIS_FILE, 176, profile);
+	match_assert(THIS_FILE, __LINE__Var + 3, profile);
 
-	if (player_profile_index == NONE)
+	/* the protection against copies: without a license the profile sometimes cannot be read */
+	if (rand() % 20 < 4)
 	{
-		build_default_profile(profile, 0);
-		success = true;
+		licensing_update();
+		if (licensing_get(_licsec_unlicensed))
+		{
+			if (rand() % 100 < 20)
+			{
+				success = false;
+			}
+			player_set_unlicensed(0);
+		}
 	}
-	else
+
+	if (success)
 	{
-		success = player_profile_read(player_profile_index, profile);
+		if (player_profile_index == NONE)
+		{
+			build_default_profile(profile, 0);
+			success = true;
+		}
+		else
+		{
+			success = player_profile_read(player_profile_index, profile);
+		}
 	}
 
 	return success;
@@ -105,12 +169,13 @@ bool player_profile_get(long player_profile_index, s_player_profile *profile)
 
 bool player_profile_get_by_name(wchar_t const *saved_game_file_name, s_player_profile *profile, long *out_player_profile_index)
 {
+	match_line_base(225);
 	bool result = false;
+	long profile_indices[k_maximum_enumerated_saved_game_files_any_type_per_memory_unit];
 	word number_of_profiles = k_maximum_enumerated_saved_game_files_any_type_per_memory_unit;
 	bool include_defaults = true;
-	long profile_indices[k_maximum_enumerated_saved_game_files_any_type_per_memory_unit];
 
-	match_assert(THIS_FILE, 231, saved_game_file_name!=NULL);
+	match_assert(THIS_FILE, __LINE__Var + 6, saved_game_file_name!=NULL);
 
 	if (out_player_profile_index)
 	{
@@ -155,7 +220,8 @@ bool player_profile_get_by_name(wchar_t const *saved_game_file_name, s_player_pr
 
 bool player_profile_save_blocking(long player_profile_index, s_player_profile *profile)
 {
-	match_assert(THIS_FILE, 282, profile);
+	match_line_base(279);
+	match_assert(THIS_FILE, __LINE__Var + 3, profile);
 
 	bool success = player_profile_index != NONE ? player_profile_write(player_profile_index, profile) : false;
 
@@ -164,8 +230,9 @@ bool player_profile_save_blocking(long player_profile_index, s_player_profile *p
 
 bool player_profile_save_nonblocking(long player_profile_index, s_player_profile *profile, s_saved_game_io_completion *in_out_io_completion)
 {
-	match_assert(THIS_FILE, 295, profile);
-	match_assert(THIS_FILE, 296, in_out_io_completion);
+	match_line_base(292);
+	match_assert(THIS_FILE, __LINE__Var + 3, profile);
+	match_assert(THIS_FILE, __LINE__Var + 4, in_out_io_completion);
 
 	bool success = player_profile_index != NONE ? saved_game_file_write_nonblocking(player_profile_index, profile->name, profile, sizeof(s_player_profile), in_out_io_completion) : false;
 
@@ -174,8 +241,8 @@ bool player_profile_save_nonblocking(long player_profile_index, s_player_profile
 
 real_argb_color player_profile_get_argb_color(long index)
 {
-	real_rgb_color _rgb_color = player_profile_get_rgb_color(index);
 	real_argb_color _argb_color;
+	real_rgb_color _rgb_color = player_profile_get_rgb_color(index);
 
 	_argb_color.alpha = 1.0f;
 	_argb_color.rgb = _rgb_color;
@@ -225,20 +292,22 @@ real_rgb_color player_profile_get_rgb_color(long index)
 
 long player_profile_get_random_good_color(void)
 {
-	long result = _random_range(get_local_random_seed_address(), NULL, THIS_FILE, 270, 0, 3);
+	match_line_base(359);
+	long result = _random_range(get_local_random_seed_address(), NULL, THIS_FILE, __LINE__Var + 1, 0, 3);
 
 	return result;
 }
 
 long player_profile_get_random_color(void)
 {
+	match_line_base(368);
 	long result = 0;
 
 	if (global_scenario_try_and_get())
 	{
 		s_game_globals *globals = scenario_get_game_globals();
 
-		result = _random_range(get_local_random_seed_address(), NULL, THIS_FILE, 285, 0, (short)globals->profile_colors.count);
+		result = _random_range(get_local_random_seed_address(), NULL, THIS_FILE, __LINE__Var + 7, 0, (short)globals->profile_colors.count);
 	}
 
 	return result;
@@ -246,7 +315,8 @@ long player_profile_get_random_color(void)
 
 void player_profile_get_highest_completed_solo_level(s_player_profile const *profile, e_map_id *out_map_id, e_campaign_difficulty_level *out_difficulty)
 {
-	match_assert(THIS_FILE, 386, profile && out_map_id && out_difficulty);
+	match_line_base(385);
+	match_assert(THIS_FILE, __LINE__Var + 1, profile && out_map_id && out_difficulty);
 
 	*out_map_id = _map_id_none;
 	*out_difficulty = _campaign_difficulty_level_normal;
@@ -309,7 +379,7 @@ void player_profile_create_and_corrupt_from_command_line(char const *name)
 
 		if (player_profile_get(profile_index, &profile))
 		{
-			s_file_reference file;
+			bool result;
 
 			/* Half a file of garbage. */
 			((long *)&profile)[0] = NONE;
@@ -319,7 +389,9 @@ void player_profile_create_and_corrupt_from_command_line(char const *name)
 				((long *)&profile)[index] = 'spoo';
 			}
 
-			bool result = saved_game_file_open(&file, profile_index) &&
+			s_file_reference file;
+
+			result = saved_game_file_open(&file, profile_index) &&
 				file_write(&file, sizeof(profile) / 2, &profile) &&
 				file_set_eof(&file, sizeof(profile) / 2) &&
 				file_close(&file);
@@ -337,9 +409,11 @@ void player_profile_create_and_corrupt_from_command_line(char const *name)
 
 void player_profile_initialize_default(s_player_profile *out_profile)
 {
-	match_assert(THIS_FILE, 500, out_profile);
+	match_line_base(499);
+	match_assert(THIS_FILE, __LINE__Var + 1, out_profile);
 
 	csmemset(out_profile, 0, sizeof(s_player_profile));
+	out_profile->version = 1;
 	out_profile->appearance.change_color_index[_object_change_color_primary] = k_default_primary_color;
 	out_profile->appearance.change_color_index[_object_change_color_secondary] = k_default_secondary_color;
 	out_profile->appearance.change_color_index[_object_change_color_tertiary] = k_default_tertiary_color;
@@ -348,16 +422,21 @@ void player_profile_initialize_default(s_player_profile *out_profile)
 	out_profile->appearance.emblem_info.background_emblem_index = 0;
 	out_profile->flags.set(_profile_flag_guest, true);
 	out_profile->controller_settings.look_sensitivity = k_default_look_sensitivity;
+	out_profile->controller_settings.unknown7 = k_default_look_sensitivity;
 	out_profile->controller_settings.flags.clear();
 	out_profile->controller_settings.button_preset = _button_preset_standard;
 	out_profile->controller_settings.joystick_preset = _joystick_preset_standard;
+	build_default_search(&out_profile->search);
+	build_default_controls(out_profile);
 }
 
 static void build_default_profile(s_player_profile *profile, long default_player_profile_index)
 {
-	match_assert(THIS_FILE, 535, (profile != NULL) && (default_player_profile_index>=0) && (default_player_profile_index<k_default_profiles_count));
+	match_line_base(534);
+	match_assert(THIS_FILE, __LINE__Var + 1, (profile != NULL) && (default_player_profile_index>=0) && (default_player_profile_index<k_default_profiles_count));
 
 	csmemset(profile, 0, sizeof(s_player_profile));
+	profile->version = 1;
 	ustrnzcpy(profile->name, L"Guest", k_maximum_player_profile_name_length);
 	profile->appearance.change_color_index[_object_change_color_primary] = k_default_primary_color;
 	profile->appearance.change_color_index[_object_change_color_secondary] = k_default_secondary_color;
@@ -367,7 +446,9 @@ static void build_default_profile(s_player_profile *profile, long default_player
 	profile->appearance.emblem_info.background_emblem_index = 0;
 	profile->flags.set(_profile_flag_guest, true);
 	profile->controller_settings.look_sensitivity = k_default_look_sensitivity;
+	profile->controller_settings.unknown7 = k_default_look_sensitivity;
 	profile->controller_settings.flags.clear();
+	build_default_search(&profile->search);
 
 	switch (default_player_profile_index)
 	{
@@ -380,20 +461,25 @@ static void build_default_profile(s_player_profile *profile, long default_player
 		profile->controller_settings.button_preset = _button_preset_standard;
 		profile->controller_settings.joystick_preset = _joystick_preset_standard;
 		profile->controller_settings.flags.set(_controller_settings_flag_invert_look, true);
+		profile->controller_settings.flags.set(_controller_settings_flag_vibration_disabled, true);
 		break;
 
 	default:
-		match_vassert(THIS_FILE, 576, false, "unknown default profile configuration requested");
+		match_vassert(THIS_FILE, __LINE__Var + 42, false, "unknown default profile configuration requested");
 		break;
 	}
+
+	build_default_search(&profile->search);
+	build_default_controls(profile);
 }
 
 static bool player_profile_read(long player_profile_index, s_player_profile *profile)
 {
+	match_line_base(609);
 	s_player_profile temp_profile;
 	bool success;
 
-	match_assert(THIS_FILE, 613, profile!=NULL);
+	match_assert(THIS_FILE, __LINE__Var + 4, profile!=NULL);
 
 	success = saved_game_file_read_blocking(player_profile_index, &temp_profile, sizeof(s_player_profile));
 
@@ -409,7 +495,8 @@ static bool player_profile_read(long player_profile_index, s_player_profile *pro
 
 static void player_profile_fixup(s_player_profile *profile)
 {
-	match_assert(THIS_FILE, 589, profile != NULL);
+	match_line_base(588);
+	match_assert(THIS_FILE, __LINE__Var + 1, profile != NULL);
 
 	profile->name[k_maximum_player_profile_name_length - 1] = L'\0';
 
@@ -426,9 +513,10 @@ static void player_profile_fixup(s_player_profile *profile)
 
 static bool player_profile_write(long player_profile_index, s_player_profile *profile)
 {
+	match_line_base(629);
 	bool success;
 
-	match_assert(THIS_FILE, 632, profile!=NULL);
+	match_assert(THIS_FILE, __LINE__Var + 3, profile!=NULL);
 
 	success = saved_game_file_write_blocking(player_profile_index, profile->name, profile, sizeof(s_player_profile));
 

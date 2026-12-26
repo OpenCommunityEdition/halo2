@@ -25,7 +25,7 @@ enum
 enum
 {
 	FILE_REFERENCE_SIZE = 272,
-	FIND_FILE_DATA_SIZE = 904
+	FIND_FILE_DATA_SIZE = 1176
 };
 
 enum
@@ -89,6 +89,7 @@ enum e_file_timer_type
 {
 	_file_timer_type_create = 0,
 	_file_timer_type_set_writeable,
+	_file_timer_type_set_hidden,
 	_file_timer_type_delete,
 	_file_timer_type_exists,
 	_file_timer_type_rename,
@@ -145,6 +146,7 @@ typedef s_file_last_modification_date file_last_modification_date;
 
 bool file_location_is_valid(short location);
 bool file_set_writeable(s_file_reference *file, bool writeable);
+bool file_set_hidden(s_file_reference *file, bool hidden);
 bool file_delete(s_file_reference *file);
 bool file_exists(s_file_reference const *file);
 bool file_rename(s_file_reference *file, char const *name);
@@ -230,6 +232,21 @@ inline bool file_handle_is_valid(s_file_handle file)
 inline char *file_reference_get_path(s_file_reference const *reference, char *path)
 {
 	return file_reference_get_name(reference, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), path);
+}
+
+inline char *file_reference_get_filename(s_file_reference const *reference, char *name)
+{
+	return file_reference_get_name(reference, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), name);
+}
+
+inline char *file_reference_get_directory(s_file_reference const *reference, char *directory)
+{
+	return file_reference_get_name(reference, FLAG(_name_directory_bit), directory);
+}
+
+inline char *file_reference_get_parent_directory(s_file_reference const *reference, char *directory)
+{
+	return file_reference_get_name(reference, FLAG(_name_parent_directory_bit), directory);
 }
 
 #endif // __FILES_H__

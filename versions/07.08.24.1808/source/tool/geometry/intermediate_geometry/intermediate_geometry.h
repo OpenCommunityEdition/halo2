@@ -46,13 +46,13 @@ struct tag_block;
 
 struct intermediate_material
 {
-	char name[MAXIMUM_INTERMEDIATE_PATH_LENGTH];
-	char shader_name[MAXIMUM_INTERMEDIATE_PATH_LENGTH];
+	wchar_t name[MAXIMUM_INTERMEDIATE_PATH_LENGTH];
+	wchar_t shader_name[MAXIMUM_INTERMEDIATE_PATH_LENGTH];
 };
 
 struct intermediate_node
 {
-	char name[MAXIMUM_INTERMEDIATE_NAME_LENGTH];
+	wchar_t name[MAXIMUM_INTERMEDIATE_NAME_LENGTH];
 	long parent_node_index;
 	long first_child_node_index;
 	long next_sibling_node_index;
@@ -64,21 +64,21 @@ struct intermediate_node
 
 struct intermediate_marker
 {
-	char name[MAXIMUM_INTERMEDIATE_PATH_LENGTH];
-	char jms_name[MAXIMUM_INTERMEDIATE_PATH_LENGTH];
+	wchar_t name[MAXIMUM_INTERMEDIATE_PATH_LENGTH];
+	wchar_t jms_name[MAXIMUM_INTERMEDIATE_PATH_LENGTH];
 	long node_index;
 	real_orientation orientation; // the scale is the radius
 };
 
 struct intermediate_instance_path
 {
-	char path[MAXIMUM_INTERMEDIATE_PATH_LENGTH];
-	char name[MAXIMUM_INTERMEDIATE_PATH_LENGTH];
+	wchar_t path[MAXIMUM_INTERMEDIATE_PATH_LENGTH];
+	wchar_t name[MAXIMUM_INTERMEDIATE_PATH_LENGTH];
 };
 
 struct intermediate_instance_marker
 {
-	char name[MAXIMUM_INTERMEDIATE_PATH_LENGTH];
+	wchar_t name[MAXIMUM_INTERMEDIATE_PATH_LENGTH];
 	long path_index;
 	long unique_identifier;
 	real_orientation orientation;
@@ -101,7 +101,7 @@ struct intermediate_triangle
 
 struct intermediate_sphere
 {
-	char name[MAXIMUM_INTERMEDIATE_NAME_LENGTH];
+	wchar_t name[MAXIMUM_INTERMEDIATE_NAME_LENGTH];
 	long node_index;
 	long material_index;
 	real_orientation orientation;
@@ -110,7 +110,7 @@ struct intermediate_sphere
 
 struct intermediate_box
 {
-	char name[MAXIMUM_INTERMEDIATE_NAME_LENGTH];
+	wchar_t name[MAXIMUM_INTERMEDIATE_NAME_LENGTH];
 	long node_index;
 	long material_index;
 	real_orientation orientation;
@@ -121,7 +121,7 @@ struct intermediate_box
 
 struct intermediate_capsule
 {
-	char name[MAXIMUM_INTERMEDIATE_NAME_LENGTH];
+	wchar_t name[MAXIMUM_INTERMEDIATE_NAME_LENGTH];
 	long node_index;
 	long material_index;
 	real_orientation orientation;
@@ -131,7 +131,7 @@ struct intermediate_capsule
 
 struct intermediate_convex_shape
 {
-	char name[MAXIMUM_INTERMEDIATE_NAME_LENGTH];
+	wchar_t name[MAXIMUM_INTERMEDIATE_NAME_LENGTH];
 	long node_index;
 	long material_index;
 	real_orientation orientation;
@@ -140,7 +140,7 @@ struct intermediate_convex_shape
 
 struct intermediate_hinge_constraint
 {
-	char name[MAXIMUM_INTERMEDIATE_NAME_LENGTH];
+	wchar_t name[MAXIMUM_INTERMEDIATE_NAME_LENGTH];
 	long node_index_a;
 	long node_index_b;
 	real_orientation orientation_a;
@@ -153,7 +153,7 @@ struct intermediate_hinge_constraint
 
 struct intermediate_ragdoll_constraint
 {
-	char name[MAXIMUM_INTERMEDIATE_NAME_LENGTH];
+	wchar_t name[MAXIMUM_INTERMEDIATE_NAME_LENGTH];
 	long node_index_a;
 	long node_index_b;
 	real_orientation orientation_a;
@@ -169,7 +169,7 @@ struct intermediate_ragdoll_constraint
 /* the members of the next three constraints have the names of the later versions of the JMS format */
 struct intermediate_car_wheel_constraint
 {
-	char name[MAXIMUM_INTERMEDIATE_NAME_LENGTH];
+	wchar_t name[MAXIMUM_INTERMEDIATE_NAME_LENGTH];
 	long node_index_a;
 	long node_index_b;
 	real_orientation orientation_a;
@@ -184,7 +184,7 @@ struct intermediate_car_wheel_constraint
 
 struct intermediate_point_to_point_constraint
 {
-	char name[MAXIMUM_INTERMEDIATE_NAME_LENGTH];
+	wchar_t name[MAXIMUM_INTERMEDIATE_NAME_LENGTH];
 	long node_index_a;
 	long node_index_b;
 	real_orientation orientation_a;
@@ -201,7 +201,7 @@ struct intermediate_point_to_point_constraint
 
 struct intermediate_prismatic_constraint
 {
-	char name[MAXIMUM_INTERMEDIATE_NAME_LENGTH];
+	wchar_t name[MAXIMUM_INTERMEDIATE_NAME_LENGTH];
 	long node_index_a;
 	long node_index_b;
 	real_orientation orientation_a;
@@ -214,7 +214,7 @@ struct intermediate_prismatic_constraint
 
 struct intermediate_bounding_sphere
 {
-	short type;
+	word type;
 	real_point3d center;
 	real radius;
 };
@@ -234,12 +234,13 @@ struct intermediate_geometry_format
 class intermediate_geometry
 {
 public:
+	intermediate_geometry();
 	intermediate_geometry(error_report_state *error_state, unsigned long flags);
 	~intermediate_geometry();
 
 	bool parse_jms(s_file_reference *file);
 
-	char name[MAXIMUM_INTERMEDIATE_PATH_LENGTH];
+	wchar_t name[MAXIMUM_INTERMEDIATE_PATH_LENGTH];
 	s_file_reference file;
 
 	array_template<intermediate_material> materials;
@@ -266,6 +267,7 @@ public:
 private:
 	void reset();
 	void setup(error_report_state *error_state, unsigned long flags);
+	void fix();
 	void fix_nodes();
 	void fix_orientations();
 	void remap_node_index(long *node_index, array_template<long> const *node_remap) const;

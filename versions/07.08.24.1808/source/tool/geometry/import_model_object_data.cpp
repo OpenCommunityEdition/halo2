@@ -5,9 +5,11 @@
 #include "errors/error_report.h"
 #include "models/model_definitions.h"
 #include "tag_files/files.h"
+#include "tag_files/tag_files.h"
 #include "tool/geometry/import_model_object_data.h"
 #include "tool/geometry/intermediate_geometry/intermediate_geometry.h"
 #include "tool/tool.h"
+#include "architect/h2alang/h2alang.h"
 
 /* ---------- constants */
 
@@ -49,12 +51,12 @@ static bool import_model_object_data_callback(intermediate_geometry const *geome
 	return true;
 }
 
-bool import_model_object_data(unsigned long flags, char const *model_path, s_model_object_data *object_data)
+bool import_model_object_data(unsigned long flags, wchar_t const *model_path, s_model_object_data *object_data)
 {
 	bool success = true;
 	s_file_reference data_directory;
-	char tag_path[256];
-	char tag_name[256];
+	wchar_t tag_path[256];
+	wchar_t tag_name[256];
 	error_report_state error_state(TEST_FLAG(flags, _import_model_object_data_verbose_bit));
 
 	object_data->bounding_sphere_type = 0;
@@ -65,6 +67,7 @@ bool import_model_object_data(unsigned long flags, char const *model_path, s_mod
 	}
 	else
 	{
+		/* a wide string for a narrow format: so in the original */
 		error(_error_silent, "### ERROR unable to find 'render' data directory for '%s'", model_path);
 		success = false;
 	}
@@ -72,14 +75,31 @@ bool import_model_object_data(unsigned long flags, char const *model_path, s_mod
 	return success;
 }
 
-void verify_collision_directory(char **arguments)
+/* the name is not known; the importer that it calls does nothing any more */
+static long import_collision_data(s_file_reference const *data_reference, wchar_t const *tag_name, bool verbose)
+{
+	return NONE;
+}
+
+void verify_collision_directory(wchar_t **arguments)
 {
 	s_file_reference data_reference;
-	char tag_path[256];
-	char tag_name[256];
+	wchar_t tag_path[256];
+	wchar_t tag_name[256];
+	bool verbose = false;
 
-	if (!tool_build_paths(arguments[0], "collision", &data_reference, tag_path, tag_name))
+	if (tool_build_paths(arguments[0], "collision", &data_reference, tag_path, tag_name))
 	{
-		error(_error_silent, "### ERROR unable to find 'collision' data directory for '%s'", arguments[0]);
+		long tag_index = import_collision_data(&data_reference, tag_name, verbose);
+
+		if (tag_index != NONE)
+		{
+			tag_save(tag_index);
+			tag_unload(tag_index);
+		}
+	}
+	else
+	{
+		error(_error_silent, c_string_resource(5014).c_str(), arguments[0]); // "### ERROR unable to find 'collision' data directory for '%s'"
 	}
 }

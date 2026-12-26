@@ -15,7 +15,7 @@
 
 /* ---------- constants */
 
-#define SCREEN_FRIENDS_OPTIONS_DIALOG_H "..\\..\\source\\interface\\screens\\screen_friends_options_dialog.h"
+#define SCREEN_FRIENDS_OPTIONS_DIALOG_H "e:\\h2v\\main\\source\\interface\\screens\\screen_friends_options_dialog.h"
 
 enum e_friends_option
 {

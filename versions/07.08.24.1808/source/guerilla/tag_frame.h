@@ -11,19 +11,16 @@
 /* Shows the remote commands of a tag above its fields. Their view is only hidden when the frame is not split, so that it keeps its state. */
 class c_tag_frame_splitter : public CSplitterWnd
 {
+	friend class tag_frame;
+
 public:
 	c_tag_frame_splitter() :
 		m_remote_view(NULL)
 	{
 		m_cxSplitter = m_cySplitter = 4;
-		m_cxSplitterGap = m_cySplitterGap = 4;
 		m_cxBorderShare = m_cyBorderShare = 0;
+		m_cxSplitterGap = m_cySplitterGap = 4;
 		m_cxBorder = m_cyBorder = 2;
-	}
-
-	void set_dynamic_view_class(CRuntimeClass* view_class)
-	{
-		m_pDynamicViewClass = view_class;
 	}
 
 	virtual BOOL CreateView(int row, int column, CRuntimeClass* view_class, SIZE size, CCreateContext* context);
@@ -56,6 +53,8 @@ protected:
 	DECLARE_MESSAGE_MAP()
 
 private:
+	CScrollView* get_scroll_view();
+
 	c_tag_frame_splitter m_splitter;
 	bool m_split;
 };

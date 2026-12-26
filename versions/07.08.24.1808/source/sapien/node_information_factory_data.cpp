@@ -9,7 +9,7 @@
 /* ---------- constants */
 
 #undef THIS_FILE
-#define THIS_FILE ".\\node_information_factory_data.cpp"
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\node_information_factory_data.cpp"
 
 /* ---------- code */
 
@@ -22,7 +22,9 @@ node_factory_initialization_data &node_factory_initialization_data::set_parent(n
 
 node_factory_initialization_data &node_factory_initialization_data::set_parent(node_information_factory *parent_factory)
 {
-	match_assert(THIS_FILE, 33, parent_factory==NULL);
+	match_line_base(32);
+
+	match_assert(THIS_FILE, __LINE__Var + 1, parent_factory==NULL);
 
 	return *this;
 }

@@ -23,8 +23,8 @@ class import_options
 {
 public:
 	virtual void set_option_list(const char** options, long option_count, long* selection) = 0;
-	virtual void set_option_label(const char* label) = 0;
-	virtual boost::shared_ptr<import_options> add_option_group(import_option_type type, const char* name, bool* checked, bool enabled) = 0;
+	virtual void set_option_label(const wchar_t* label) = 0;
+	virtual boost::shared_ptr<import_options> add_option_group(import_option_type type, const wchar_t* name, bool* checked, bool enabled) = 0;
 };
 
 class import_parameters
@@ -36,7 +36,7 @@ public:
 class import_output_generator
 {
 public:
-	virtual void add_error_message(const char* message) = 0;
+	virtual void add_error_message(const wchar_t* message) = 0;
 	virtual void set_header(CString header) = 0;
 };
 

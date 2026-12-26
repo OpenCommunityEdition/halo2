@@ -51,7 +51,7 @@ public:
 
 	e_matchmaking_seeker_result get_result()
 	{
-		match_assert("..\\..\\source\\networking\\logic\\logic_matchmaking_seeker.h", 143, m_search_active);
+		match_assert("e:\\h2v\\main\\source\\networking\\logic\\logic_matchmaking_seeker.h", 143, m_search_active);
 		return m_search_result;
 	}
 

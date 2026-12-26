@@ -8,9 +8,14 @@
 #include "guerilla/multi_tag_frame.h"
 #include "tool/tags_interface.h"
 
+#undef THIS_FILE
+#define THIS_FILE ".\\multi_tag_document.cpp"
+
 /* ---------- message map */
 
+#define new match_debug_new(26)
 IMPLEMENT_DYNCREATE(multi_tag_document, CDocument)
+#undef new
 
 BEGIN_MESSAGE_MAP(multi_tag_document, CDocument)
 	ON_COMMAND(ID_FILE_SAVE, OnFileSave)

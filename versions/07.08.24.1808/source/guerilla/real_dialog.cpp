@@ -7,19 +7,24 @@
 #include "guerilla/tolerant_data_exchange.h"
 #include "tag_files/tag_field_values.h"
 
+#undef THIS_FILE
+#define THIS_FILE ".\\real_dialog.cpp"
+
 /* ---------- message map */
 
+#define new match_debug_new(14)
 IMPLEMENT_DYNCREATE(real_dialog, field_dialog)
+#undef new
+
+real_dialog::real_dialog()
+{
+}
 
 BEGIN_MESSAGE_MAP(real_dialog, field_dialog)
 	ON_EN_CHANGE(IDC_REAL, SetModifiedFlag)
 END_MESSAGE_MAP()
 
 /* ---------- code */
-
-real_dialog::real_dialog()
-{
-}
 
 void real_dialog::DoDataExchange(CDataExchange* data_exchange)
 {

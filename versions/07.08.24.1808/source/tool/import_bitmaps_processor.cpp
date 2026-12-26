@@ -11,6 +11,7 @@
 #include "tag_files/files.h"
 #include "tool/import_bitmaps.h"
 #include "tool/tool.h"
+#include "architect/h2alang/h2alang.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -72,8 +73,8 @@ enum
 
 /* ---------- macros */
 
-#define REAL_TO_CHANNEL(value) ((byte)PIN(floorf((value) * 256.0f), 0.0f, 255.0f))
-#define BUILD_PIXEL(alpha, red, green, blue) ((((((((dword)(alpha)) << 8) | (red)) << 8) | (green)) << 8) | (blue))
+#define REAL_TO_CHANNEL(value) ((byte)PIN(floorf(256.0f * value), 0.0f, 255.0f))
+#define BUILD_PIXEL(alpha, red, green, blue) (((alpha) << 24) | ((red) << 16) | ((green) << 8) | (blue))
 
 /* ---------- structures */
 
@@ -125,7 +126,7 @@ static bool process_quadratic(dword const *src_data, dword *dst_data, long size_
 static bool process_plasma_control(dword const *src_data, dword *dst_data, long size_x, long size_y, real k, real e);
 static real interpolate_noise(real const *samples, real x, real y);
 static real *add_noise(long size_x, long size_y, long frequency_x, long frequency_y, real exponent, real scale, real *noise);
-static void blur_noise(long size_x, long size_y, real *noise, long pass_count);
+static void blur_noise(long size_x, long size_y, long pass_count, real *noise);
 static void normalize_noise(long size_x, long size_y, real *noise);
 real *build_noise(long size_x, long size_y, long skip_low_octaves, long skip_high_octaves, real roughness, long blur_count);
 static bool process_noise(dword *dst_data, long size_x, long size_y, long skip_low_octaves, long skip_high_octaves, real roughness, long blur_count, long seed);
@@ -1579,13 +1580,15 @@ static bool process_plasma_control(dword const *src_data, dword *dst_data, long 
 	return true;
 }
 
-static inline real interpolate_cubic(real const *v, real t)
+static real interpolate_cubic(real const *v, real t)
 {
 	real p = (v[3] - v[2]) - (v[0] - v[1]);
 	real q = (v[0] - v[1]) - p;
 	real r = v[2] - v[0];
+	real s = v[1];
+	real result = ((t * p + q) * t + r) * t + s;
 
-	return ((p * t + q) * t + r) * t + v[1];
+	return result;
 }
 
 static real interpolate_noise(real const *samples, real x, real y)
@@ -1603,44 +1606,48 @@ static real interpolate_noise(real const *samples, real x, real y)
 
 static real *add_noise(long size_x, long size_y, long frequency_x, long frequency_y, real exponent, real scale, real *noise)
 {
-	real *frequency_noise = (real *)match_malloc(THIS_FILE, 2214, frequency_x * frequency_y * sizeof(real));
+	real *frequency_noise = (real *)match_malloc(THIS_FILE, 2214, frequency_x * sizeof(real) * frequency_y);
 
 	if (frequency_noise)
 	{
-		csmemset(frequency_noise, 0, frequency_x * frequency_y * sizeof(real));
+		csmemset(frequency_noise, 0, frequency_x * sizeof(real) * frequency_y);
 
 		if (!noise)
 		{
-			noise = (real *)match_malloc(THIS_FILE, 2222, size_x * size_y * sizeof(real));
+			noise = (real *)match_malloc(THIS_FILE, 2222, size_x * sizeof(real) * size_y);
 
 			if (noise)
 			{
-				csmemset(noise, 0, size_x * size_y * sizeof(real));
+				csmemset(noise, 0, size_x * sizeof(real) * size_y);
 			}
 		}
 
 		if (noise)
 		{
-			for (long y = 0; y < frequency_y; y++)
-			{
-				for (long x = 0; x < frequency_x; x++)
-				{
-					real value = PIN(rand() * (1.0f / RAND_MAX), 0.0f, 1.0f);
+			long x;
+			long y;
 
-					frequency_noise[y * frequency_x + x] = powf(value, exponent);
+			for (y = 0; y < frequency_y; y++)
+			{
+				for (x = 0; x < frequency_x; x++)
+				{
+					real value = PIN((real)rand() / (real)RAND_MAX, 0.0f, 1.0f);
+
+					frequency_noise[y * frequency_x + x] = power(value, exponent);
 				}
 			}
 
-			for (long y = 0; y < size_y; y++)
+			for (y = 0; y < size_y; y++)
 			{
-				for (long x = 0; x < size_x; x++)
+				for (x = 0; x < size_x; x++)
 				{
+					long sample_count_x = NUMBER_OF_NOISE_SAMPLES; // both are never read
+					long sample_count_y = NUMBER_OF_NOISE_SAMPLES;
 					real tmp[NUMBER_OF_NOISE_SAMPLES * NUMBER_OF_NOISE_SAMPLES];
-					long i, j;
-					real noise_x, noise_y;
-
 					long x0 = x * frequency_x / size_x + frequency_x - 2;
 					long y0 = y * frequency_y / size_y + frequency_y - 2;
+					long i;
+					long j;
 
 					for (j = 0; j < NUMBER_OF_NOISE_SAMPLES; j++)
 					{
@@ -1656,8 +1663,8 @@ static real *add_noise(long size_x, long size_y, long frequency_x, long frequenc
 						}
 					}
 
-					noise_x = (real)(x * frequency_x) / (real)size_x;
-					noise_y = (real)(y * frequency_y) / (real)size_y;
+					real noise_x = (real)(x * frequency_x) / (real)size_x;
+					real noise_y = (real)(y * frequency_y) / (real)size_y;
 
 					match_assert(THIS_FILE, 2280, x>=0 && x<size_x);
 					match_assert(THIS_FILE, 2281, y>=0 && y<size_y);
@@ -1667,34 +1674,33 @@ static real *add_noise(long size_x, long size_y, long frequency_x, long frequenc
 			}
 		}
 
-		match_free(THIS_FILE, 2288, frequency_noise);
+		match_free(THIS_FILE, 2291, frequency_noise);
 	}
 
 	return noise;
 }
 
-static void blur_noise(long size_x, long size_y, real *noise, long pass_count)
+static void blur_noise(long size_x, long size_y, long pass_count, real *noise)
 {
-	long buffer_size = size_x * size_y * sizeof(real);
-	real *temporary_buffer = (real *)match_malloc(THIS_FILE, 2303, buffer_size);
+	real *temporary_buffer = (real *)match_malloc(THIS_FILE, 2303, size_x * sizeof(real) * size_y);
 
-	match_assert(THIS_FILE, 2302, noise);
+	match_vassert(THIS_FILE, 2305, noise, false ? NULL : "noise");
 
 	if (temporary_buffer)
 	{
 		real *src_buffer = noise;
 		real *dst_buffer = temporary_buffer;
 		long pass_index;
+		long x;
+		long y;
 
 		for (pass_index = 0; pass_index < pass_count; pass_index++)
 		{
-			real *swap_buffer;
-			long x, y;
-
 			for (y = 0; y < size_y; y++)
 			{
 				for (x = 0; x < size_x; x++)
 				{
+					real kernel_weight = 16.0f;
 					real k_filter_kernel[KERNEL_SIZE][KERNEL_SIZE] =
 					{
 						{ 1.0f, 2.0f, 1.0f },
@@ -1702,27 +1708,29 @@ static void blur_noise(long size_x, long size_y, real *noise, long pass_count)
 						{ 1.0f, 2.0f, 1.0f }
 					};
 					real sum = 0.0f;
-					long i, j;
+					long i;
+					long j;
 
-					for (j = 0; j < KERNEL_SIZE; j++)
+					for (j = -1; j < 2; j++)
 					{
-						for (i = 0; i < KERNEL_SIZE; i++)
+						for (i = -1; i < 2; i++)
 						{
-							long x2 = (x + size_x - 1 + i) % size_x;
-							long y2 = (y + size_y - 1 + j) % size_y;
+							long x2 = (x + i + size_x) % size_x;
+							long y2 = (y + j + size_y) % size_y;
 
 							match_assert(THIS_FILE, 2340, x2>=0 && x2<size_x);
 							match_assert(THIS_FILE, 2341, y2>=0 && y2<size_y);
 
-							sum += src_buffer[y2 * size_x + x2] * k_filter_kernel[i][j];
+							sum += k_filter_kernel[i + 1][j + 1] * src_buffer[y2 * size_x + x2];
 						}
 					}
 
-					dst_buffer[y * size_x + x] = sum * (1.0f / 16.0f);
+					dst_buffer[y * size_x + x] = sum / kernel_weight;
 				}
 			}
 
-			swap_buffer = src_buffer;
+			real *swap_buffer = src_buffer;
+
 			src_buffer = dst_buffer;
 			dst_buffer = swap_buffer;
 
@@ -1731,10 +1739,10 @@ static void blur_noise(long size_x, long size_y, real *noise, long pass_count)
 
 		if (src_buffer != noise)
 		{
-			csmemcpy(noise, src_buffer, buffer_size);
+			csmemcpy(noise, src_buffer, size_x * sizeof(real) * size_y);
 		}
 
-		match_free(THIS_FILE, 2363, temporary_buffer);
+		match_free(THIS_FILE, 2366, temporary_buffer);
 	}
 }
 
@@ -1742,19 +1750,20 @@ static void normalize_noise(long size_x, long size_y, real *noise)
 {
 	real minimum = 0.0f;
 	real maximum = 0.0f;
+	long x;
+	long y;
 
 	match_assert(THIS_FILE, 2382, noise);
 
-	for (long y = 0; y < size_y; y++)
+	for (y = 0; y < size_y; y++)
 	{
-		for (long x = 0; x < size_x; x++)
+		for (x = 0; x < size_x; x++)
 		{
 			real value = noise[y * size_x + x];
 
 			if (x == 0 && y == 0)
 			{
-				minimum = value;
-				maximum = value;
+				minimum = maximum = value;
 			}
 			else
 			{
@@ -1768,31 +1777,31 @@ static void normalize_noise(long size_x, long size_y, real *noise)
 	{
 		real scale = 1.0f / (maximum - minimum);
 
-		for (long y = 0; y < size_y; y++)
+		for (y = 0; y < size_y; y++)
 		{
-			for (long x = 0; x < size_x; x++)
+			for (x = 0; x < size_x; x++)
 			{
-				real value = (noise[y * size_x + x] - minimum) * scale;
+				real value = noise[y * size_x + x];
 
-				noise[y * size_x + x] = PIN(value, 0.0f, 1.0f);
+				noise[y * size_x + x] = PIN((value - minimum) * scale, 0.0f, 1.0f);
 			}
 		}
 	}
 	else
 	{
-		csmemset(noise, 0, size_x * size_y * sizeof(real));
+		csmemset(noise, 0, size_x * sizeof(real) * size_y);
 	}
 }
 
 real *build_noise(long size_x, long size_y, long skip_low_octaves, long skip_high_octaves, real roughness, long blur_count)
 {
 	real *noise = NULL;
+	long minimum_octave = 2; // never read
 	long maximum_octave = 0;
-	long octave;
 
 	if (roughness < 0.0f || roughness > 1.0f)
 	{
-		printf("roughness is %f, should be in range [0,1]\n", roughness);
+		wprintf(c_string_resource(3033).c_str(), roughness);
 		roughness = PIN(roughness, 0.0f, 1.0f);
 	}
 
@@ -1801,33 +1810,39 @@ real *build_noise(long size_x, long size_y, long skip_low_octaves, long skip_hig
 		maximum_octave++;
 	}
 
-	for (octave = 2; octave <= maximum_octave; octave++)
+	for (long octave = 2; octave <= maximum_octave; octave++)
 	{
-		long frequency = 1 << octave;
+		long frequency_x = 1 << octave;
+		long frequency_y = 1 << octave;
+		bool skip = false;
 
-		if (octave > maximum_octave - skip_high_octaves)
+		if (octave <= maximum_octave - skip_high_octaves)
 		{
-			break;
-		}
+			real scale = power(2.0f - roughness, -(real)(octave - 2));
 
-		real scale = powf(2.0f - roughness, -(real)(octave - 2));
-		bool skip = octave - 2 < skip_low_octaves;
+			skip = octave - 2 < skip_low_octaves;
 
-		if (!skip)
-		{
-			printf("building octave %dx%d (scale= %f)...\n", frequency, frequency, scale);
+			if (!skip)
+			{
+				wprintf(c_string_resource(3034).c_str(), frequency_x, frequency_y, scale);
+			}
+			else
+			{
+				scale = 0.0f;
+			}
+
+			// an octave that is skipped is built all the same, so that the random numbers of the next ones stay
+			noise = add_noise(size_x, size_y, frequency_x, frequency_y, 1.0f, scale, noise);
 		}
 		else
 		{
-			scale = 0.0f;
+			skip = true;
+			break;
 		}
-
-		// an octave that is skipped is built all the same, so that the random numbers of the next ones stay
-		noise = add_noise(size_x, size_y, frequency, frequency, 1.0f, scale, noise);
 
 		if (skip)
 		{
-			printf("skipping octave %dx%d ...\n", frequency, frequency);
+			wprintf(c_string_resource(3035).c_str(), 1 << octave, 1 << octave);
 		}
 	}
 
@@ -1835,24 +1850,20 @@ real *build_noise(long size_x, long size_y, long skip_low_octaves, long skip_hig
 	{
 		if (blur_count > 0)
 		{
-			printf("blurring %d times ...\n", blur_count);
-			blur_noise(size_x, size_y, noise, blur_count);
+			wprintf(c_string_resource(3036).c_str(), blur_count);
+			blur_noise(size_x, size_y, blur_count, noise);
 		}
 
-		printf("normalizing ...\n");
+		wprintf(c_string_resource(3037).c_str());
 		normalize_noise(size_x, size_y, noise);
 	}
 	else
 	{
-		long buffer_size = size_x * size_y * sizeof(real);
-
-		noise = (real *)match_malloc(THIS_FILE, 2509, buffer_size);
+		noise = (real *)match_malloc(THIS_FILE, 2509, size_x * sizeof(real) * size_y);
 
 		if (noise)
 		{
-			// made up: both sides are the same and leave no test in the code. A use of octave after the loop gives noise and
-			// blur_count the registers of the original; what the original had here is not known (Halo 2 Vista has no such use)
-			octave > 2 ? csmemset(noise, 0, buffer_size) : csmemset(noise, 0, buffer_size);
+			csmemset(noise, 0, size_x * sizeof(real) * size_y);
 		}
 	}
 
@@ -1861,7 +1872,11 @@ real *build_noise(long size_x, long size_y, long skip_low_octaves, long skip_hig
 
 static bool process_noise(dword *dst_data, long size_x, long size_y, long skip_low_octaves, long skip_high_octaves, real roughness, long blur_count, long seed)
 {
-	real *noise;
+	bool const verbose = true;
+	bool success = true;
+	real *noise = NULL;
+	long x;
+	long y;
 
 	match_assert(THIS_FILE, 2534, dst_data);
 
@@ -1873,23 +1888,23 @@ static bool process_noise(dword *dst_data, long size_x, long size_y, long skip_l
 	// the noise is not freed
 	if (noise)
 	{
-		long x, y;
-
 		for (y = 0; y < size_y; y++)
 		{
 			for (x = 0; x < size_x; x++)
 			{
-				long address = y * size_x + x;
-				byte value = (byte)PIN(floorf(noise[address] * 256.0f), 0.0f, 255.0f);
+				byte value = REAL_TO_CHANNEL(noise[y * size_x + x]);
 
-				dst_data[address] = BUILD_PIXEL(value, value, value, value);
+				dst_data[y * size_x + x] = BUILD_PIXEL(value, value, value, value);
 			}
 		}
 	}
 
-	printf("done.\n");
+	if (verbose)
+	{
+		wprintf(c_string_resource(3032).c_str());
+	}
 
-	return true;
+	return success;
 }
 
 static bool process_convolution(dword const *src_data, dword *dst_data, long size_x, long size_y, long pass_count, long blur_pass_count, real exponent, real bias)
@@ -1946,7 +1961,7 @@ static bool process_convolution(dword const *src_data, dword *dst_data, long siz
 				}
 			}
 
-			blur_noise(size_x, size_y, buffers[buffer_index], blur_pass_count);
+			blur_noise(size_x, size_y, blur_pass_count, buffers[buffer_index]);
 		}
 	}
 
@@ -1979,8 +1994,11 @@ static bool process_convolution(dword const *src_data, dword *dst_data, long siz
 
 static bool process_gradient(dword *dst_data, long size_x, long size_y, real exponent, char const *options)
 {
+	bool const verbose = true;
+	bool success = true;
 	long type = _gradient_linear;
-	long x, y;
+	long x;
+	long y;
 
 	match_assert(THIS_FILE, 2692, dst_data);
 
@@ -1995,44 +2013,50 @@ static bool process_gradient(dword *dst_data, long size_x, long size_y, real exp
 		type = _gradient_spike;
 	}
 
-	for (y = 0; y < size_y; y++)
+	if (type != NONE)
 	{
-		for (x = 0; x < size_x; x++)
+		for (y = 0; y < size_y; y++)
 		{
-			real u = (real)x / (real)(size_x - 1);
-			real v = (real)y / (real)(size_y - 1);
-			real w = 0.0f;
-
-			if (exponent != 0.0f && exponent != 1.0f)
+			for (x = 0; x < size_x; x++)
 			{
-				u = powf(u, exponent);
-				v = powf(v, exponent);
-				w = v;
-			}
+				real u = (real)x / (real)(size_x - 1);
+				real v = (real)y / (real)(size_y - 1);
+				real w = 0.0f;
 
-			if (type == _gradient_cosine)
-			{
-				u = PIN(0.5f - cosf(u * _pi) * 0.5f, 0.0f, 1.0f);
-				v = PIN(0.5f - cosf(v * _pi) * 0.5f, 0.0f, 1.0f);
-				w = v;
-			}
-			else if (type == _gradient_spike)
-			{
-				real distance;
+				if (exponent != 0.0f && exponent != 1.0f)
+				{
+					u = power(u, exponent);
+					v = power(v, exponent);
+					w = v;
+				}
 
-				u = u + u - 1.0f;
-				v = v + v - 1.0f;
-				distance = 1.0f - fabs(u * u > v * v ? u : v);
-				w = 1.0f - sqrt(1.0f - distance * distance);
-			}
+				if (type == _gradient_cosine)
+				{
+					u = PIN(0.5f - cosine(u * k_pi) * 0.5f, 0.0f, 1.0f);
+					v = PIN(0.5f - cosine(v * k_pi) * 0.5f, 0.0f, 1.0f);
+					w = v;
+				}
+				else if (type == _gradient_spike)
+				{
+					u = 2.0f * u - 1.0f;
+					v = 2.0f * v - 1.0f;
 
-			dst_data[y * size_x + x] = BUILD_PIXEL(REAL_TO_CHANNEL(v * u), REAL_TO_CHANNEL(w), REAL_TO_CHANNEL(u), REAL_TO_CHANNEL(u));
+					real distance = fabsf(u * u > v * v ? u : v);
+
+					w = 1.0f - square_root(1.0f - (1.0f - distance) * (1.0f - distance));
+				}
+
+				dst_data[y * size_x + x] = BUILD_PIXEL(REAL_TO_CHANNEL(u * v), REAL_TO_CHANNEL(w), REAL_TO_CHANNEL(u), REAL_TO_CHANNEL(u));
+			}
+		}
+
+		if (verbose)
+		{
+			wprintf(c_string_resource(3032).c_str());
 		}
 	}
 
-	printf("done.\n");
-
-	return true;
+	return success;
 }
 
 static void build_procedural_map(char **arguments, char const *command)
@@ -2048,8 +2072,8 @@ static void build_procedural_map(char **arguments, char const *command)
 
 		if (bitmap)
 		{
-			bool known_command = true;
-			bool success;
+			bool success = true;
+			bool unknown_command = false;
 
 			if (strcmp(command, "noise") == 0)
 			{
@@ -2069,31 +2093,30 @@ static void build_procedural_map(char **arguments, char const *command)
 			}
 			else
 			{
-				error(_error_silent, "### unknown command \"%s\"", command);
-				known_command = false;
+				error(_error_silent, c_string_resource(2988).c_str(), c_string_converter(command).get_wide());
+				success = false;
+				unknown_command = true;
 			}
 
-			if (known_command)
+			if (!unknown_command)
 			{
-				s_file_reference file = build_output_file_reference(arguments[0], command, success);
-				char const *tiff_error = tiff_export(&file, bitmap);
-
-				if (tiff_error)
-				{
-					error(_error_silent, "### ERROR %s", tiff_error);
-				}
+				/* 2004 wrote the bitmap to a file here; the test is all that 2007 shows of it */
 			}
-
-			bitmap_delete(bitmap);
 		}
 		else
 		{
-			error(_error_silent, "### ERROR failed to create new bitmap");
+			error(_error_silent, c_string_resource(2991).c_str());
+		}
+
+		if (bitmap)
+		{
+			bitmap_delete(bitmap);
+			bitmap = NULL;
 		}
 	}
 	else
 	{
-		error(_error_silent, "### ERROR bitmap must be between 16 and 4096 pixels in size, and power-of-two dimensions");
+		error(_error_silent, c_string_resource(2994).c_str());
 	}
 }
 
@@ -2109,133 +2132,14 @@ void build_gradient_map(char **arguments)
 
 static void build_processed_map(char **arguments, char const *command)
 {
-	s_file_reference source_file;
-
 	if (strstr(arguments[0], "--.tif"))
 	{
-		if (tool_build_paths(arguments[0], NULL, &source_file, NULL, NULL))
-		{
-			bitmap_data *source_bitmap = NULL;
-			char const *tiff_error = tiff_import(&source_file, &source_bitmap, NULL, NONE);
-			bitmap_data *bitmap = bitmap_2d_new(source_bitmap->width, source_bitmap->height, 0, source_bitmap->format, source_bitmap->flags);
-			bitmap_data *error_bitmap = bitmap_2d_new(source_bitmap->width, source_bitmap->height, 0, source_bitmap->format, source_bitmap->flags);
-
-			if (!tiff_error)
-			{
-				if (bitmap && error_bitmap)
-				{
-					bitmap_data *result_bitmap = bitmap;
-					bool known_command = true;
-					bool success = false;
-
-					if (strcmp(command, "trace") == 0)
-					{
-						real time_bias = (real)atof(arguments[2]);
-						real time_scale = (real)atof(arguments[3]);
-						real minimum_delta_time = (real)atof(arguments[4]);
-						real maximum_delta_time = (real)atof(arguments[5]);
-						real maximum_step = minimum_delta_time != maximum_delta_time ? maximum_delta_time * (1.0f / 256.0f) : 1.0f / 16.0f;
-						real minimum_step = minimum_delta_time != maximum_delta_time ? minimum_delta_time * (1.0f / 256.0f) : 0.0f;
-
-						real scale = time_scale != 0.0f ? time_scale : 1.0f;
-
-						success = process_trace(
-							(dword const *)source_bitmap->base_address,
-							(dword *)bitmap->base_address,
-							(dword *)error_bitmap->base_address,
-							bitmap->width,
-							bitmap->height,
-							time_bias,
-							scale,
-							minimum_step,
-							maximum_step,
-							true,
-							strstr(arguments[1], "linear") != NULL,
-							strstr(arguments[1], "closed") != NULL,
-							strstr(arguments[1], "periodic") != NULL);
-					}
-					else if (strcmp(command, "quadratic") == 0)
-					{
-						success = process_quadratic(
-							(dword const *)source_bitmap->base_address,
-							(dword *)bitmap->base_address,
-							source_bitmap->width,
-							source_bitmap->height);
-					}
-					else if (strcmp(command, "plasma_control") == 0)
-					{
-						success = process_plasma_control(
-							(dword const *)source_bitmap->base_address,
-							(dword *)bitmap->base_address,
-							source_bitmap->width,
-							source_bitmap->height,
-							(real)atof(arguments[1]),
-							(real)atof(arguments[2]));
-					}
-					else if (strcmp(command, "convolution") == 0)
-					{
-						success = process_convolution(
-							(dword const *)source_bitmap->base_address,
-							(dword *)bitmap->base_address,
-							source_bitmap->width,
-							source_bitmap->height,
-							atoi(arguments[1]),
-							atoi(arguments[2]),
-							(real)atof(arguments[3]),
-							(real)atof(arguments[4]));
-					}
-					else
-					{
-						error(_error_silent, "### unknown command \"%s\"", command);
-						known_command = false;
-					}
-
-					if (known_command)
-					{
-						if (!success)
-						{
-							error(_error_silent, "### writing error bitmap...");
-							result_bitmap = error_bitmap;
-						}
-
-						s_file_reference file = build_output_file_reference(arguments[0], command, success);
-
-						tiff_error = tiff_export(&file, result_bitmap);
-
-						if (tiff_error)
-						{
-							error(_error_silent, "### ERROR %s", tiff_error);
-						}
-					}
-				}
-				else
-				{
-					error(_error_silent, "### ERROR failed to create new bitmap");
-				}
-
-				if (bitmap)
-				{
-					bitmap_delete(bitmap);
-				}
-
-				if (error_bitmap)
-				{
-					bitmap_delete(error_bitmap);
-				}
-			}
-			else
-			{
-				error(_error_silent, "### ERROR %s", tiff_error);
-			}
-		}
-		else
-		{
-			error(_error_silent, "### ERROR no files found!");
-		}
+		/* 2004 read the file here, called process_trace, process_quadratic, process_plasma_control or process_convolution and wrote the result.
+		In 2007 nothing is left of it, but the line numbers show that these functions still stood in the file. */
 	}
 	else
 	{
-		error(_error_silent, "### ERROR source map must end in \"--.tif\"!");
+		error(_error_silent, c_string_resource(2993).c_str());
 	}
 }
 

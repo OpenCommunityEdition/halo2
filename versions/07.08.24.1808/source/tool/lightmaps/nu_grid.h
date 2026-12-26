@@ -26,7 +26,7 @@ enum
 
 /* ---------- types */
 
-class c_lightmap_intermediate_geometry;
+class c_lightmap_geometry;
 class i_nug_owner;
 class c_nug;
 class c_nug_element;
@@ -85,7 +85,7 @@ public:
 };
 
 /* The references of one cell are a run in the list of the grid. */
-struct s_nu_grid_cell
+struct s_nug_cell
 {
 	long first_reference_index;
 	long reference_count;
@@ -133,9 +133,14 @@ public:
 	virtual ~c_nug();
 
 	/* NONE for the triangles of all sections */
-	void add_geometry(c_lightmap_intermediate_geometry const *geometry, long section_index, bool only_sky);
+	void add_geometry(c_lightmap_geometry const *geometry, long section_index, bool only_sky);
 	void add_element(c_nug_element *element);
 	bool build(bool print_statistics);
+
+	void set_owner(i_nug_owner *owner)
+	{
+		m_owner = owner;
+	}
 
 	bool get_ray_origin(real_point3d const *point, s_nu_grid_ray_origin *ray_origin, bool clamp) const;
 	bool test_ray_from_origin(s_nu_grid_ray_origin const *ray_origin, s_nu_grid_ray *ray, s_nu_grid_hit *hit);
@@ -155,7 +160,7 @@ public:
 private:
 	c_nu_grid_mesh *m_mesh;
 	std::vector<c_nug_element *, c_lightmap_allocator<c_nug_element * > > m_elements;
-	std::vector<s_nu_grid_cell, c_lightmap_allocator<s_nu_grid_cell > > m_cells;
+	std::vector<s_nug_cell, c_lightmap_allocator<s_nug_cell > > m_cells;
 	std::vector<long, c_lightmap_allocator<long > > m_references;
 	c_fast_hash_table m_cell_hash;
 	bool m_built;
@@ -181,7 +186,11 @@ public:
 	virtual bool intersects_cell(real_rectangle3d const *bounds);
 	virtual bool test_ray(s_nu_grid_ray *ray, s_nu_grid_hit *hit);
 	virtual void get_bounds(real_rectangle3d *bounds);
-	virtual i_nug_owner *get_owner();
+
+	virtual i_nug_owner *get_owner()
+	{
+		return m_owner;
+	}
 
 	virtual void set_active(bool active)
 	{

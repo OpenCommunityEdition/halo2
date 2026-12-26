@@ -403,6 +403,7 @@ static void sound_effect_update_components_internal(long sound_effect_index, e_s
 	s_sound_source effect_source;
 	s_game_looping_sound_parameters loop_parameters;
 
+	effect_source.cylinder_height = 0.0f;
 	sound_effect_get_source(sound_effect_index, &effect_source);
 
 	if (sound_effect->source_type == _sound_effect_source_looping)
@@ -425,6 +426,9 @@ static void sound_effect_update_components_internal(long sound_effect_index, e_s
 			case LOOPING_SOUND_DEFINITION_TAG:
 			{
 				looping_sound_definition const *loop_definition = (looping_sound_definition const *)tag_get(LOOPING_SOUND_DEFINITION_TAG, component->sound.index);
+
+				match_assert(THIS_FILE, 552, loop_definition);
+
 				bool use_source_loop_parameters = TEST_BIT(component->flags, _sound_effect_component_transition_with_origin_looping_sound_bit) && sound_effect->source_type == _sound_effect_source_looping;
 
 				if (use_source_loop_parameters)
@@ -624,6 +628,7 @@ static void sound_effect_get_source(long sound_effect_index, s_sound_source *sou
 
 	case _sound_effect_source_looping:
 		game_looping_sound_get_source(sound_effect->get_identifier(sound_effect_index), source);
+		source->default_spatialization_mode = _sound_spatialization_mode_none;
 		break;
 
 	case _sound_effect_source_manual:

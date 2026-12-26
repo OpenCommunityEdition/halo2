@@ -2,6 +2,8 @@
 
 #include "stdafx.h"
 
+#include "architect/architect_directories.h"
+#include "architect/h2alang/h2alang.h"
 #include "cseries/file_change_watch.h"
 #include "cseries/progress.h"
 #include "main/main_game.h"
@@ -12,13 +14,11 @@
 #include "sapien/editor_facade_interface.h"
 #include "sapien/field_information_extractor.h"
 #include "sapien/tag_block_interface.h"
-#include "networking/tools/remote_command.h"
 #include "sapien/editor_names.h"
 #include "sapien/editor_persist.h"
 #include "sapien/editor_renderer.h"
 #include "sapien/editor_save.h"
 #include "sapien/ide_frame.h"
-#include "sapien/ProgressWindow.h"
 #include "sapien/structure_cluster_renderer.h"
 #include "scenario/scenario.h"
 #include "scenario/scenario_definitions.h"
@@ -29,11 +29,15 @@
 #include <math.h>
 #include <shlwapi.h>
 
+/* ---------- constants */
+
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\editor.cpp"
+
 /* ---------- prototypes */
 
-static void editor_progress_new(char const *description, void *user_data);
-static void editor_progress_update(char const *description, char const *optional_description, long percent_complete, void *user_data);
-static void editor_progress_done(char const *description, void *user_data);
+static void editor_progress_new(wchar_t const *description, void *user_data);
+static void editor_progress_update(wchar_t const *description, wchar_t const *optional_description, real progress, void *user_data);
+static void editor_progress_done(wchar_t const *description, void *user_data);
 
 void editor_decorator_brush_initialize(void);
 
@@ -44,25 +48,30 @@ void editor_folders_initialize_for_new_map(void);
 void editor_folders_dispose_from_old_map(void);
 void editor_registry_forget_recent_tags(void);
 
+/* in sapien_ui_extensions.cpp; these names are ours, too */
+void sapien_progress_set_text(CString text);
+void sapien_progress_set_range(int lower, int upper);
+void sapien_progress_set_position(int position);
+void sapien_progress_hide(void);
+
 bool editor_save_scenario_resources(long scenario_index, bool split, bool save, bool save_as);
 bool scenario_save_temporary(long scenario_index);
 bool tag_file_checksum(unsigned long group_tag, char const *name, unsigned long *out_checksum);
 
 /* ---------- globals */
 
-char directory[MAX_PATH] = "tags\\levels";
-char current_directory[MAX_PATH];
+wchar_t directory[MAX_PATH] = L"tags\\levels";
+wchar_t current_directory[MAX_PATH];
 
 render_projection editor_render_projection;
 render_camera editor_render_camera;
 editor_data editor_globals;
-char old_map_name[256];
+wchar_t old_map_name[256];
 
 extern tag_block_definition editor_comment_block;
 
 static bool map_is_changing;
 static dword active_commands;
-static CProgressWindow *progress_window;
 
 bool editor_map_is_loaded;
 bool editor_is_switching_structure_bsp;
@@ -70,14 +79,13 @@ bool editor_is_switching_structure_bsp;
 static unsigned long scenario_checksum = NONE;
 static bool structure_bsp_active;
 static bool ui_state_saved;
-static bool exit_requested;
 
 static progress_callbacks editor_progress_callbacks =
 {
 	editor_progress_new,
 	editor_progress_update,
 	editor_progress_done,
-	&progress_window
+	NULL
 };
 
 static real_rgb_color palette_colors[16] =
@@ -102,100 +110,212 @@ static real_rgb_color palette_colors[16] =
 
 /* ---------- code */
 
-char const *editor_current_directory(void)
+wchar_t const *editor_current_directory(void)
 {
 	return current_directory;
 }
 
 bool editor_get_command_active_state(dword command_index)
 {
+	match_line_base(69);
+
+	match_assert(THIS_FILE, __LINE__Var + 1, command_index<NUMBER_OF_EDITOR_COMMANDS);
+
 	return (active_commands & (1 << command_index)) != 0;
 }
 
 void editor_set_active_commands(dword commands)
 {
-	if (editor_globals.no_render)
+	active_commands = editor_globals.no_render ? NONE : commands;
+}
+
+/* Asks for a scenario and gives its name without the folder of the tags and the extension. Nobody calls it; the name is ours. */
+bool editor_get_scenario_name(CString &name)
+{
+	c_string_resource filter_from_table(2133);
+	CString filter(filter_from_table.c_str());
+
+	filter.Replace('|', '\0');
+
+	CFileDialog file_box(TRUE, L"scenario", NULL, OFN_HIDEREADONLY | OFN_NOCHANGEDIR, filter, window_globals.hWnd);
+	bool result = false;
+	int length = MAX_PATH;
+	wchar_t t_directory[MAX_PATH];
+
+	if (editor_get_registry_string(L"last directory", t_directory, &length))
 	{
-		active_commands = NONE;
+		csstrnzcpy(directory, c_string_converter(t_directory).get_wide(), length);
 	}
 	else
 	{
-		active_commands = commands;
+		csstrnzcpy(directory, L"tags\\scenarios", MAX_PATH);
 	}
-}
 
-bool editor_switch_structure_bsp(short structure_bsp_index)
-{
-	bool success;
+	c_string_converter directory_resolved(directory);
 
-	editor_is_switching_structure_bsp = true;
-	success = scenario_switch_structure_bsp(structure_bsp_index);
-	editor_is_switching_structure_bsp = false;
+	file_box.m_ofn.lpstrInitialDir = directory_resolved.get_wide();
 
-	return success;
-}
-
-void editor_prepare_for_tag_reload(bool reloading_scenario)
-{
-	if (reloading_scenario)
+	if (file_box.DoModal(GetActiveWindow()) == IDOK)
 	{
-		unsigned long scenario_file_checksum;
+		wchar_t path[MAX_PATH];
+		wchar_t path_to[MAX_PATH];
 
-		editor_save_scenario_resources(global_scenario_index, false, false, false);
+		GetCurrentDirectory(MAX_PATH, path);
+		PathRelativePathTo(path_to, path, FILE_ATTRIBUTE_DIRECTORY, c_string_converter(file_box.m_ofn.lpstrFile).get_wide(), 0);
+		_wcslwr_s(path_to, MAX_PATH);
 
-		/* What is in the editor is kept as a temporary scenario, but not when somebody has changed the file. */
-		if (!tag_file_checksum(tag_get_group_tag(global_scenario_index), tag_get_name(global_scenario_index), &scenario_file_checksum) || scenario_file_checksum == scenario_checksum)
+		if (wcsstr(path_to, L".\\tags\\") == path_to && wcsstr(path_to, L".scenario") - path_to == wcslen(path_to) - wcslen(L".scenario"))
 		{
-			scenario_set_name_on_reload(tag_get_name(global_scenario_index));
-			scenario_save_temporary(global_scenario_index);
+			*wcsstr(path_to, L".scenario") = '\0';
+			name = path_to + wcslen(L".\\tags\\");
+			csstrnzcpy(directory, path_to, MAX_PATH);
+			*wcsrchr(directory, '\\') = '\0';
+			editor_set_registry_string(L"last directory", c_string_converter(directory).get_wide());
+			result = true;
+		}
+		else
+		{
+			MessageBox(window_globals.hWnd, c_string_resource(2139).c_str(), c_string_resource(585).c_str(), MB_OK);
 		}
 	}
+
+	return result;
 }
 
-void editor_handle_tag_reload(bool reloading_scenario)
+bool editor_get_scenario(bool keep_current)
 {
-	if (reloading_scenario)
+	bool result = false;
+	c_string_resource filter_from_table(2133);
+	CString filter(filter_from_table.c_str());
+
+	filter.Replace('|', '\0');
+
+	CFileDialog file_box(TRUE, L"scenario", NULL, OFN_HIDEREADONLY | OFN_NOCHANGEDIR, filter, window_globals.hWnd);
+	int length = MAX_PATH;
+	wchar_t t_directory[MAX_PATH];
+
+	if (editor_get_registry_string(L"last directory", t_directory, &length))
 	{
-		main_game_reload_map_by_name(tag_get_name(global_scenario_index), global_structure_bsp_index_get());
+		csstrnzcpy(directory, c_string_converter(t_directory).get_wide(), length);
 	}
+	else
+	{
+		csstrnzcpy(directory, L"tags\\scenarios", MAX_PATH);
+	}
+
+	c_string_converter directory_resolved(directory);
+
+	file_box.m_ofn.lpstrInitialDir = directory_resolved.get_wide();
+
+	if (file_box.DoModal(GetActiveWindow()) == IDOK)
+	{
+		if (!editor_set_scenario(c_string_converter(file_box.m_ofn.lpstrFile).get_wide()))
+		{
+			MessageBox(window_globals.hWnd, c_string_resource(2139).c_str(), c_string_resource(585).c_str(), MB_OK);
+		}
+
+		result = true;
+	}
+	else if (!keep_current)
+	{
+		csstrnzcpy(editor_globals.options.scenario_path, L"", MAX_PATH);
+	}
+
+	return result;
 }
 
-void editor_flag_new(char const *flag_name, char const *description, real_point3d const *point)
+/* Starts to load a scenario from its path. The scenario can lie below the folder of the tags or in a folder "scenarios". */
+bool editor_set_scenario(wchar_t const *file_name)
 {
-	tag_block_interface *comments = find_block_interface(global_scenario_index, &editor_comment_block);
+	bool result = false;
+	wchar_t path_to[MAX_PATH] = { 0 };
+	wchar_t current_dir[MAX_PATH] = { 0 };
 
-	if (comments)
+	if (file_name)
 	{
-		global_editor_facade->navigate_to_block(comments, NONE);
-		global_editor_facade->perform_navigation();
+		wchar_t save_path[MAX_PATH];
+		wchar_t *tags_folder;
+		wchar_t _scenario_full_path_lower[MAX_PATH];
 
-		if (global_editor_facade->get_field_extractor() && comments == global_editor_facade->get_field_extractor()->get_tag_block())
+		architect_set_override_directory(file_name);
+		csstrnzcpy(save_path, file_name, MAX_PATH);
+		tags_folder = wcsstr(save_path, L"\\tags\\");
+
+		if (tags_folder)
 		{
-			long index = global_editor_facade->add_item(true);
+			*tags_folder = '\0';
+		}
 
-			if (index != NONE)
+		architect_set_root_directory(save_path);
+		GetCurrentDirectory(MAX_PATH, current_dir);
+		csstrnzcpy(_scenario_full_path_lower, file_name, MAX_PATH);
+		_wcslwr_s(_scenario_full_path_lower, MAX_PATH);
+		_wcslwr_s(current_dir, MAX_PATH);
+
+		if (wcsstr(_scenario_full_path_lower, current_dir))
+		{
+			PathRelativePathTo(path_to, current_dir, FILE_ATTRIBUTE_DIRECTORY, file_name, 0);
+			csnzprintf(path_to, MAX_PATH, L"%s", path_to + 7);
+		}
+		else
+		{
+			wchar_t *scenarios_folder = wcsstr(_scenario_full_path_lower, L"scenarios\\");
+
+			if (scenarios_folder)
 			{
-				editor_comment_definition *comment = (editor_comment_definition *)comments->get_element(index);
-
-				csstrnzcpy(comment->name, flag_name, sizeof(comment->name));
-				csstrnzcpy(comment->comment, description, sizeof(comment->comment));
-				comment->position = *point;
-				global_game_view_facade->set_selection(index, true);
-				global_editor_facade->activate_selection();
-				remote_camera_delay_update();
+				csnzprintf(path_to, MAX_PATH, L"%s", scenarios_folder);
+			}
+			else
+			{
+				MessageBox(NULL, c_string_resource(2134).c_str(), c_string_resource(585).c_str(), MB_OK);
 			}
 		}
+
+		if (wcsstr(file_name, L"\\tags\\") && wcsstr(path_to, L".scenario") - path_to == wcslen(path_to) - wcslen(L".scenario"))
+		{
+			game_options_new(&editor_globals.options);
+			editor_globals.options.game_mode = 1;
+			*wcsstr(path_to, L".scenario") = '\0';
+			csstrnzcpy(editor_globals.options.scenario_path, path_to, MAX_PATH);
+			csstrnzcpy(old_map_name, path_to, NUMBEROF(old_map_name));
+			game_options_setup_default_players(1, &editor_globals.options);
+			main_game_change(&editor_globals.options);
+			editor_globals.scenario_modified = false;
+			map_is_changing = true;
+			csstrnzcpy(directory, path_to, MAX_PATH);
+
+			wchar_t *last_slash = wcsrchr(directory, '\\');
+
+			if (last_slash)
+			{
+				*last_slash = '\0';
+				editor_set_registry_string(L"last directory", c_string_converter(directory).get_wide());
+			}
+			else
+			{
+				editor_set_registry_string(L"last directory", L"");
+			}
+
+			editor_registry_forget_recent_tags();
+			result = true;
+		}
 	}
+
+	return result;
 }
 
 /* The lower four bits are the color, the others say how often its brightness is halved. */
 real_rgb_color *editor_get_palette_color(int color_index, real_rgb_color *color)
 {
+	match_line_base(272);
+
+	match_assert(THIS_FILE, __LINE__Var + 21, color);
+
 	*color = palette_colors[color_index & 0xf];
 
-	if (color_index & ~0xf)
+	if (color_index >> 4)
 	{
-		real scale = ldexpf(1.0f, -color_index >> 4);
+		real scale = ldexp(1.0f, -color_index >> 4);
 
 		color->red *= scale;
 		color->green *= scale;
@@ -249,7 +369,7 @@ bool editor_structure_bsp_is_active(void)
 
 void editor_initialize_for_new_map(void)
 {
-	static BOOL main_frame_initialized = FALSE;
+	static bool main_frame_initialized = false;
 
 	editor_map_is_loaded = true;
 	structure_bsp_active = false;
@@ -268,7 +388,7 @@ void editor_initialize_for_new_map(void)
 	if (!main_frame_initialized)
 	{
 		main_frame->m_hierarchy_frame.m_view.initialize_me_first();
-		main_frame_initialized = TRUE;
+		main_frame_initialized = true;
 	}
 
 	if (!ui_state_saved)
@@ -284,6 +404,7 @@ void editor_initialize_for_new_map(void)
 
 void editor_dispose_from_old_map(void)
 {
+	global_hierarchy_facade_interface->set_active_node_information(NULL);
 	scenario_checksum = NONE;
 	editor_map_is_loaded = false;
 	structure_bsp_active = false;
@@ -332,118 +453,121 @@ void editor_dispose_from_old_structure_bsp(void)
 
 long editor_get_structure_bsp_index(void)
 {
+	match_line_base(467);
 	long structure_bsp_index = global_structure_bsp_index_get();
 
-	if (structure_bsp_index != NONE)
-	{
-		return TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->structure_bsp_references, structure_bsp_index, scenario_structure_bsp_reference)->structure_bsp.index;
-	}
-
-	return NONE;
+	return structure_bsp_index != NONE ?
+		TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, __LINE__Var + 3, global_scenario_get())->structure_bsp_references, structure_bsp_index, scenario_structure_bsp_reference)->structure_bsp.index :
+		NONE;
 }
 
 bool editor_should_resolve_block_references(tag_field const *block_field)
 {
-	return !strchr(block_field->name, '@');
+	return !wcschr(c_string_resource(block_field->name).c_str(), '@');
 }
 
 bool editor_should_resolve_tag_reference(tag_field const *reference_field)
 {
-	return true;
+	return !wcschr(c_string_resource(reference_field->name).c_str(), '@');
 }
 
-static void editor_progress_new(char const *description, void *user_data)
+static void editor_progress_new(wchar_t const *description, void *user_data)
 {
-	CProgressWindow **window = (CProgressWindow **)user_data;
-
-	*window = new CProgressWindow(*(CWindow *)main_frame, description, TRUE);
-	(*window)->EnableCancelButton(FALSE);
-	(*window)->SetRange(0, 100, 1);
+	sapien_progress_set_text(description);
+	sapien_progress_set_range(0, 100);
 }
 
-static void editor_progress_update(char const *description, char const *optional_description, long percent_complete, void *user_data)
+static void editor_progress_update(wchar_t const *description, wchar_t const *optional_description, real progress, void *user_data)
 {
-	CProgressWindow **window = (CProgressWindow **)user_data;
-
-	(*window)->SetText(optional_description ? optional_description : "");
-	(*window)->SetPos(percent_complete);
-}
-
-static void editor_progress_done(char const *description, void *user_data)
-{
-	CProgressWindow **window = (CProgressWindow **)user_data;
-
-	delete *window;
-	*window = NULL;
-}
-
-/* Starts to load a scenario from its path. Only a scenario below the folder of the tags can be opened. */
-bool editor_set_scenario(char const *file_name)
-{
-	bool result = false;
-	char path_to[MAX_PATH] = "";
-	char current_dir[MAX_PATH] = "";
-
-	if (file_name)
+	if (optional_description)
 	{
-		GetCurrentDirectory(sizeof(current_dir), current_dir);
-		PathRelativePathTo(path_to, current_dir, FILE_ATTRIBUTE_DIRECTORY, file_name, 0);
-		csstrnlwr(path_to, sizeof(path_to));
+		sapien_progress_set_text(optional_description);
+	}
 
-		if (strstr(path_to, ".\\tags\\") == path_to && strstr(path_to, ".scenario") - path_to == (long)(strlen(path_to) - strlen(".scenario")))
+	sapien_progress_set_position((int)progress);
+}
+
+static void editor_progress_done(wchar_t const *description, void *user_data)
+{
+	sapien_progress_set_range(0, 1);
+	sapien_progress_set_position(1);
+	sapien_progress_hide();
+}
+
+bool editor_switch_structure_bsp(short structure_bsp_index)
+{
+	bool success = false;
+
+	editor_is_switching_structure_bsp = true;
+	success = scenario_switch_structure_bsp(structure_bsp_index);
+	editor_is_switching_structure_bsp = false;
+
+	return success;
+}
+
+void editor_prepare_for_tag_reload(bool reloading_scenario)
+{
+	if (reloading_scenario)
+	{
+		unsigned long scenario_file_checksum;
+
+		editor_save_scenario_resources(global_scenario_index, false, false, false);
+
+		/* What is in the editor is kept as a temporary scenario, but not when somebody has changed the file. */
+		if (!tag_file_checksum(tag_get_group_tag(global_scenario_index), tag_get_name(global_scenario_index), &scenario_file_checksum) || scenario_file_checksum == scenario_checksum)
 		{
-			game_options_new(&editor_globals.options);
-			result = true;
-			editor_globals.options.game_mode = 1;
-			*strstr(path_to, ".scenario") = '\0';
-			csstrnzcpy(editor_globals.options.scenario_path, path_to + strlen(".\\tags\\"), sizeof(editor_globals.options.scenario_path));
-			csstrnzcpy(old_map_name, editor_globals.options.scenario_path, sizeof(old_map_name));
-			game_options_setup_default_players(1, &editor_globals.options);
-			main_game_change(&editor_globals.options);
-			editor_globals.scenario_modified = false;
-			map_is_changing = true;
-
-			csstrnzcpy(directory, path_to, sizeof(directory));
-			*strrchr(directory, '\\') = '\0';
-			editor_set_registry_string("last directory", directory);
-			editor_registry_forget_recent_tags();
+			scenario_set_name_on_reload(tag_get_name(global_scenario_index));
+			scenario_save_temporary(global_scenario_index);
 		}
 	}
-
-	return result;
 }
 
-void editor_get_scenario(bool keep_current)
+void editor_handle_tag_reload(bool reloading_scenario)
 {
-	CFileDialog file_box(TRUE, "scenario", NULL, OFN_HIDEREADONLY | OFN_NOCHANGEDIR, "scenario tags\0*.scenario", window_globals.hWnd);
-	int length = sizeof(directory);
+	match_line_base(571);
 
-	if (!editor_get_registry_string("last directory", directory, &length))
+	if (reloading_scenario)
 	{
-		csstrnzcpy(directory, "tags\\scenarios", sizeof(directory));
-	}
+		wchar_t name[MAX_PATH];
 
-	file_box.m_ofn.lpstrInitialDir = directory;
-
-	if (file_box.DoModal(GetActiveWindow()) == IDOK)
-	{
-		if (!editor_set_scenario(file_box.m_ofn.lpstrFile))
+		if (!MultiByteToWideChar(CP_UTF8, 0, tag_get_name(global_scenario_index), -1, name, MAX_PATH))
 		{
-			MessageBox(window_globals.hWnd, "You tried to open a non-scenario tag. Bad! (or set your working directory fool!)", "Oops...", MB_OK);
+			match_assert(THIS_FILE, __LINE__Var + 6, false);
+		}
+
+		main_game_reload_map_by_name(name, global_structure_bsp_index_get());
+	}
+}
+
+void editor_flag_new(char const *flag_name, char const *description, real_point3d const *point)
+{
+	match_line_base(591);
+
+	match_assert(THIS_FILE, __LINE__Var + 1, flag_name);
+	match_assert(THIS_FILE, __LINE__Var + 2, description);
+	match_assert(THIS_FILE, __LINE__Var + 3, point);
+
+	tag_block_interface *comments = find_block_interface(global_scenario_index, &editor_comment_block);
+
+	if (comments)
+	{
+		global_editor_facade->navigate_to_block(comments, NONE);
+		global_editor_facade->perform_navigation();
+
+		if (global_editor_facade->get_field_extractor() && comments == global_editor_facade->get_field_extractor()->get_tag_block())
+		{
+			long index = global_editor_facade->add_item(true);
+
+			if (index != NONE)
+			{
+				editor_comment_definition *comment = (editor_comment_definition *)comments->get_element(index);
+
+				csstrnzcpy(comment->name, flag_name, sizeof(comment->name));
+				csstrnzcpy(comment->comment, description, sizeof(comment->comment));
+				comment->position = *point;
+				global_game_view_facade->set_selection(index, true);
+				global_editor_facade->activate_selection();
+			}
 		}
 	}
-	else if (!keep_current)
-	{
-		csstrnzcpy(editor_globals.options.scenario_path, "", sizeof(editor_globals.options.scenario_path));
-	}
-}
-
-bool editor_exit_requested(void)
-{
-	return exit_requested;
-}
-
-void editor_set_exit_requested(bool requested)
-{
-	exit_requested = requested;
 }

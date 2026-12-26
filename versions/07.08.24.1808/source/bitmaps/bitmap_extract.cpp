@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "architect/h2alang/h2alang.h"
 #include <stdio.h>
 #include "bitmaps/bitmap_drawing.h"
 #include "bitmaps/bitmap_extract.h"
@@ -186,7 +187,7 @@ bool bitmaps_extract(bitmap_group *group, char const *debug_plate_name)
 
 	if (!temporary_bitmap_list.bitmaps)
 	{
-		error(_error_silent, "### ERROR extract: failed to allocate bitmap array");
+		error(_error_silent, c_string_resource(2317).c_str());
 		success = false;
 	}
 
@@ -195,7 +196,7 @@ bool bitmaps_extract(bitmap_group *group, char const *debug_plate_name)
 		!tag_block_resize(&group->sequences, 0) ||
 		!tag_data_resize(&group->pixel_data, 0))
 	{
-		error(_error_silent, "### ERROR extract: failed to resize bitmap group tags to zero");
+		error(_error_silent, c_string_resource(2320).c_str());
 		success = false;
 	}
 	else
@@ -234,13 +235,13 @@ bool bitmaps_extract(bitmap_group *group, char const *debug_plate_name)
 			}
 			else
 			{
-				error(_error_silent, "### ERROR extract: failed to decompress color plate");
+				error(_error_silent, c_string_resource(2321).c_str());
 				success = false;
 			}
 		}
 		else
 		{
-			error(_error_silent, "### ERROR extract: failed to allocate color plate");
+			error(_error_silent, c_string_resource(2322).c_str());
 			success = false;
 		}
 	}
@@ -454,7 +455,7 @@ static void extract_verify_unbroken_horizontal_border(short bottom)
 		{
 			if (PIXEL32_RGB_BITS(*(pixel32 *)bitmap_2d_address(extract_data.plate, x, bottom, 0)) != extract_data.sequence_divider_color)
 			{
-				error(_error_silent, "### WARNING horizontal border broken at (#%d,#%d)", x, bottom);
+				error(_error_silent, c_string_resource(2328).c_str(), x, bottom);
 				break;
 			}
 		}
@@ -621,7 +622,7 @@ static bool extract_plate()
 		}
 		else
 		{
-			error(_error_silent, "### ERROR extract: failed to allocate sequence");
+			error(_error_silent, c_string_resource(2327).c_str());
 			success = false;
 		}
 	}
@@ -684,20 +685,20 @@ static bool extract_plateless_cube_map(bitmap_data const *bitmap)
 				}
 				else
 				{
-					error(_error_silent, "### ERROR extract: failed to allocate temporary bitmap");
+					error(_error_silent, c_string_resource(2329).c_str());
 					success = false;
 				}
 			}
 		}
 		else
 		{
-			error(_error_silent, "### ERROR extract: can't handle more than (#%d) temporary bitmaps", MAXIMUM_TEMPORARY_BITMAPS);
+			error(_error_silent, c_string_resource(2330).c_str(), MAXIMUM_TEMPORARY_BITMAPS);
 			success = false;
 		}
 	}
 	else
 	{
-		error(_error_silent, "### ERROR extract: plateless cube map had invalid dimensions #%dx#%d", bitmap->width, bitmap->height);
+		error(_error_silent, c_string_resource(2331).c_str(), bitmap->width, bitmap->height);
 		success = false;
 	}
 
@@ -758,7 +759,7 @@ static bool extract_bitmap(rectangle2d const *bounds)
 						PIXEL32_RGB_BITS(color) &&
 						!warned_about_zero_alpha)
 					{
-						error(_error_silent, "### WARNING usage set to alpha; non-zero color overlaps with zero-alpha");
+						error(_error_silent, c_string_resource(2332).c_str());
 						warned_about_zero_alpha = true;
 					}
 
@@ -769,7 +770,7 @@ static bool extract_bitmap(rectangle2d const *bounds)
 					{
 						if (PIXEL32_ALPHA(color) != 0 && PIXEL32_ALPHA(color) != ALPHA_ONE && !warned_about_dxt1_alpha)
 						{
-							error(_error_silent, "### WARNING bitmap with greater than 1-bit alpha being compressed as DXT1");
+							error(_error_silent, c_string_resource(2333).c_str());
 							warned_about_dxt1_alpha = true;
 						}
 
@@ -821,7 +822,7 @@ static bool extract_bitmap(rectangle2d const *bounds)
 				}
 				else
 				{
-					error(_error_silent, "### ERROR extract: tried to extract non-2d textures without a valid place but they weren't cube maps and/or EXTRACT_PLATELESS_CUBE_MAPS aren't allowed");
+					error(_error_silent, c_string_resource(2335).c_str());
 					success = false;
 				}
 
@@ -862,26 +863,26 @@ static bool extract_bitmap(rectangle2d const *bounds)
 					}
 					else
 					{
-						error(_error_silent, "### ERROR extract: failed to add sprite to sequence");
+						error(_error_silent, c_string_resource(2336).c_str());
 						success = false;
 					}
 				}
 			}
 			else
 			{
-				error(_error_silent, "### ERROR extract: can't handle more than (#%d) temporary bitmaps", MAXIMUM_TEMPORARY_BITMAPS);
+				error(_error_silent, c_string_resource(2330).c_str(), MAXIMUM_TEMPORARY_BITMAPS);
 				success = false;
 			}
 		}
 		else
 		{
-			error(_error_silent, "### ERROR extract: failed to allocate temporary bitmap");
+			error(_error_silent, c_string_resource(2329).c_str());
 			success = false;
 		}
 	}
 	else
 	{
-		error(_error_silent, "### WARNING skipped a bitmap which contained no data");
+		error(_error_silent, c_string_resource(2337).c_str());
 	}
 
 	return success;
@@ -1284,12 +1285,12 @@ static long extract_mipmap_chain(bitmap_data const *source_bitmap, bitmap_data *
 			}
 			else
 			{
-				error(_error_silent, "### terminating mipmap chain early ...");
+				error(_error_silent, c_string_resource(2338).c_str());
 			}
 		}
 		else
 		{
-			error(_error_silent, "### terminating mipmap chain early ...");
+			error(_error_silent, c_string_resource(2338).c_str());
 		}
 	}
 
@@ -1738,7 +1739,7 @@ bitmap_data *extract_build_debug_plate(bitmap_data const *bitmap, bool alpha_to_
 				}
 				else
 				{
-					error(_error_silent, "### ERROR failed to allocate debug slice bitmap");
+					error(_error_silent, c_string_resource(2344).c_str());
 				}
 
 				bitmap_delete(slice_bitmap);
@@ -1747,12 +1748,12 @@ bitmap_data *extract_build_debug_plate(bitmap_data const *bitmap, bool alpha_to_
 		}
 		else
 		{
-			error(_error_silent, "### ERROR failed to allocate debug plate bitmap");
+			error(_error_silent, c_string_resource(2345).c_str());
 		}
 	}
 	else
 	{
-		error(_error_silent, "### ERROR failed to allocate debug bitmap");
+		error(_error_silent, c_string_resource(2346).c_str());
 	}
 
 	if (debug_bitmap && debug_bitmap->base_address && alpha_to_rgb)
@@ -1921,7 +1922,7 @@ static void extract_mipmaps_to_bitmap(bitmap_data const *source_bitmap, bitmap_d
 		}
 		else
 		{
-			error(_error_silent, "### ERROR extract: failed to allocate temporary bitmap");
+			error(_error_silent, c_string_resource(2329).c_str());
 
 			return;
 		}
@@ -2253,11 +2254,11 @@ static bool process_3d_bitmaps()
 
 		if (incompatible_slices)
 		{
-			error(_error_silent, "### WARNING skipping 3D texture with incompatible slices");
+			error(_error_silent, c_string_resource(2347).c_str());
 		}
 		else if (slice_count & (slice_count - 1))
 		{
-			error(_error_silent, "### WARNING skipping 3D texture with non power-of-two slice count");
+			error(_error_silent, c_string_resource(2348).c_str());
 		}
 		else
 		{
@@ -2293,7 +2294,7 @@ static bool process_3d_bitmaps()
 			}
 			else
 			{
-				error(_error_silent, "### ERROR extract: failed to allocate temporary bitmap");
+				error(_error_silent, c_string_resource(2329).c_str());
 				success = false;
 			}
 
@@ -2330,7 +2331,7 @@ static bool process_cube_maps()
 			}
 			else
 			{
-				error(_error_silent, "### WARNING skipping cube map with non-square faces");
+				error(_error_silent, c_string_resource(2349).c_str());
 				skip_cube_map = true;
 			}
 		}
@@ -2346,13 +2347,13 @@ static bool process_cube_maps()
 				}
 				else
 				{
-					error(_error_silent, "### WARNING skipping cube map with incompatible-size faces");
+					error(_error_silent, c_string_resource(2350).c_str());
 					skip_cube_map = true;
 				}
 			}
 			else
 			{
-				error(_error_silent, "### WARNING skipping cube map which spanned sequence");
+				error(_error_silent, c_string_resource(2351).c_str());
 				skip_cube_map = true;
 			}
 
@@ -2364,7 +2365,7 @@ static bool process_cube_maps()
 		}
 		else if (!skip_cube_map)
 		{
-			error(_error_silent, "### ERROR extract: failed to create temporary bitmap");
+			error(_error_silent, c_string_resource(2352).c_str());
 			success = false;
 		}
 
@@ -2397,7 +2398,7 @@ static bool process_cube_maps()
 	{
 		if (success)
 		{
-			error(_error_silent, "### WARNING skipping cube map with less than six faces");
+			error(_error_silent, c_string_resource(2353).c_str());
 		}
 
 		bitmap_delete(temporary_bitmap);

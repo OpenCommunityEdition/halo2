@@ -11,7 +11,7 @@
 
 /* ---------- constants */
 
-#define SCREEN_LOADING_PROGRESS_H "..\\..\\source\\interface\\screens\\screen_loading_progress.h"
+#define SCREEN_LOADING_PROGRESS_H "e:\\h2v\\main\\source\\interface\\screens\\screen_loading_progress.h"
 
 /* the only mode there is */
 enum e_loading_mode

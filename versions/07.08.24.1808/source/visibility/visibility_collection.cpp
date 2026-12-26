@@ -134,7 +134,7 @@ void visibility_collection_dispose(void)
 
 	if (g_region_memory != NULL)
 	{
-		match_free(THIS_FILE, 79, g_region_memory);
+		match_free(THIS_FILE, 80, g_region_memory);
 		g_region_memory = NULL;
 	}
 }
@@ -1019,6 +1019,7 @@ void c_visibility_collection::create_render_visible_sections_from_instances()
 	{
 		short instanced_geometry_index = m_instanced_geometries->get_item(index);
 		structure_instanced_geometry_instance *instance = TAG_BLOCK_GET_ELEMENT(&structure_bsp->instanced_geometry_instances, instanced_geometry_index, structure_instanced_geometry_instance);
+		match_assert(THIS_FILE, 1151, instance);
 		long visibility_flags = item_flags_to_section_visibility_flags(m_instanced_geometries->get_flags(index));
 		real size_in_pixels = render_projection_sphere_diameter_in_pixels(&render.projection, &instance->world_bounding_sphere_center, instance->world_bounding_sphere_radius);
 		short region_cluster_memory_index = m_instanced_geometries->get_region_cluster_memory_index(index);
@@ -1178,7 +1179,7 @@ bool c_visibility_collection::create_render_visible_sections_from_object(long in
 
 void c_visibility_collection::create_render_visible_sections_for_attached_objects(s_object_section_creation_data *data, bool render_attached_objects, bool effect_pass, bool ignore_first_person)
 {
-	match_assert(THIS_FILE, 1347, data);
+	match_assert(THIS_FILE, 1355, data);
 
 	if (data->info.render_model_count > 0)
 	{
@@ -1194,8 +1195,8 @@ void c_visibility_collection::create_render_visible_sections_for_attached_object
 
 				vector_from_points3d(&m_sphere_center, &data->object_center, &camera_to_object);
 				data->zsort_key = dot_product3d(&render.camera.forward, &camera_to_object);
-				match_assert(THIS_FILE, 1364, valid_real(data->zsort_key));
-				match_assert(THIS_FILE, 1365, valid_real_point3d(&data->object_center));
+				match_assert(THIS_FILE, 1371, valid_real(data->zsort_key));
+				match_assert(THIS_FILE, 1372, valid_real_point3d(&data->object_center));
 
 				active_camouflage = false;
 
@@ -1223,8 +1224,8 @@ void c_visibility_collection::create_render_visible_sections_for_attached_object
 
 				vector_from_points3d(&m_sphere_center, &data->object_center, &camera_to_object);
 				zsort_key = dot_product3d(&render.camera.forward, &camera_to_object);
-				match_assert(THIS_FILE, 1397, valid_real(data->zsort_key));
-				match_assert(THIS_FILE, 1398, valid_real_point3d(&data->object_center));
+				match_assert(THIS_FILE, 1404, valid_real(data->zsort_key));
+				match_assert(THIS_FILE, 1405, valid_real_point3d(&data->object_center));
 
 				active_camouflage = true;
 
@@ -1250,7 +1251,7 @@ void c_visibility_collection::create_render_visible_sections_for_attached_object
 			{
 				s_object_section_creation_data effect_data = *data;
 
-				match_assert(THIS_FILE, 1431, !(TEST_BIT(effect_data.info.effect_flags, _render_object_effect_prt_bit)));
+				match_assert(THIS_FILE, 1438, !(TEST_BIT(effect_data.info.effect_flags, _render_object_effect_prt_bit)));
 
 				data->info.effect_flags &= ~FLAG(_render_object_effect_shield_damage_bit);
 				SET_BIT(effect_data.item_section_flags, _render_visible_section_sort_as_transparent_bit, true);
@@ -1497,7 +1498,8 @@ void c_visibility_collection::collect_structure_elements_from_regions()
 		{
 			visibility_cluster const *visible_cluster = visibility_region_get_cluster(m_region, region_cluster_index);
 			structure_bsp *structure = global_structure_bsp_get();
-			structure_cluster *cluster_definition = TAG_BLOCK_GET_ELEMENT(&structure->clusters, visible_cluster->cluster_index, structure_cluster);
+			structure_cluster *cluster_definition = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1714, structure)->clusters, visible_cluster->cluster_index, structure_cluster);
+			match_assert(THIS_FILE, 1728, cluster_definition);
 
 			match_assert(THIS_FILE, 1718, visible_cluster->cluster_index>=0 && visible_cluster->cluster_index<MAXIMUM_CLUSTERS_PER_STRUCTURE);
 
@@ -1539,8 +1541,9 @@ void c_visibility_collection::collect_structure_elements_from_regions()
 
 			for (long instance_index = 0; instance_index < cluster_definition->instanced_geometry_indices.count; instance_index++)
 			{
-				word structure_instance_index = *TAG_BLOCK_GET_ELEMENT(&cluster_definition->instanced_geometry_indices, instance_index, word);
+				word structure_instance_index = *TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1728, cluster_definition)->instanced_geometry_indices, instance_index, word);
 				structure_instanced_geometry_instance *instance = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_instances, structure_instance_index, structure_instanced_geometry_instance);
+				match_assert(THIS_FILE, 1759, instance);
 				structure_instanced_geometry_definition *definition = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition);
 
 				if (structure_instanced_geometry_unmarked(structure_instance_index))
@@ -1705,6 +1708,7 @@ static bool object_is_multiplayer_weapon(long object_index)
 	if (object->object.object_identifier.get_type() == _object_type_weapon)
 	{
 		weapon_definition *weapon_def = weapon_definition_get(object->definition_index);
+		match_assert(THIS_FILE, 1961, weapon_def);
 
 		result = weapon_def->weapon.multiplayer_weapon_type != _weapon_multiplayer_type_none;
 	}

@@ -23,7 +23,7 @@ class structured_resource_node;
 class editor_scenario_data
 {
 public:
-	virtual char const *get_id() = 0;
+	virtual wchar_t const *get_id() = 0;
 	virtual void archive(structured_resource_node &node) = 0;
 	virtual void extract(structured_resource_node const &node) = 0;
 };

@@ -24,10 +24,10 @@ protected:
 
 	void set_arrays(long node_count, large_bsp3d_node const *nodes, long plane_count, real_plane3d const *planes)
 	{
-		match_assert("..\\..\\source\\tool\\geometry\\collision_geometry\\bsp_chopper.h", 44, node_count>=0);
-		match_assert("..\\..\\source\\tool\\geometry\\collision_geometry\\bsp_chopper.h", 45, (node_count>0)==(nodes!=NULL));
-		match_assert("..\\..\\source\\tool\\geometry\\collision_geometry\\bsp_chopper.h", 46, plane_count>=0);
-		match_assert("..\\..\\source\\tool\\geometry\\collision_geometry\\bsp_chopper.h", 47, (plane_count>0)==(planes!=NULL));
+		match_assert("e:\\h2v\\main\\source\\h2tool\\geometry\\collision_geometry\\bsp_chopper.h", 44, node_count>=0);
+		match_assert("e:\\h2v\\main\\source\\h2tool\\geometry\\collision_geometry\\bsp_chopper.h", 45, (node_count>0)==(nodes!=NULL));
+		match_assert("e:\\h2v\\main\\source\\h2tool\\geometry\\collision_geometry\\bsp_chopper.h", 46, plane_count>=0);
+		match_assert("e:\\h2v\\main\\source\\h2tool\\geometry\\collision_geometry\\bsp_chopper.h", 47, (plane_count>0)==(planes!=NULL));
 
 		this->node_count = node_count;
 		this->nodes = nodes;
@@ -35,16 +35,22 @@ protected:
 		this->planes = planes;
 	}
 
+	void set_epsilon(real epsilon, bool snap_to_plane)
+	{
+		this->epsilon = epsilon;
+		this->snap_to_plane = snap_to_plane;
+	}
+
 	void push_node(long node_index, bool child_index)
 	{
-		match_assert("..\\..\\source\\tool\\geometry\\collision_geometry\\bsp_chopper.h", 63, current_depth < MAXIMUM_BSP3D_DEPTH);
+		match_assert("e:\\h2v\\main\\source\\h2tool\\geometry\\collision_geometry\\bsp_chopper.h", 63, current_depth < MAXIMUM_BSP3D_DEPTH);
 		node_stack[current_depth] = LARGE_BSP3D_DESIGNATOR(node_index, child_index);
 		current_depth++;
 	}
 
 	void pop_node()
 	{
-		match_assert("..\\..\\source\\tool\\geometry\\collision_geometry\\bsp_chopper.h", 69, current_depth > 0);
+		match_assert("e:\\h2v\\main\\source\\h2tool\\geometry\\collision_geometry\\bsp_chopper.h", 69, current_depth > 0);
 		current_depth--;
 		node_stack[current_depth] = NONE;
 	}

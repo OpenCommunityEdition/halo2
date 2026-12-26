@@ -586,6 +586,7 @@ void render_light_visibility_postprocess(c_visibility_collection *collection, lo
 {
 	light_datum *light = light_get(light_index);
 	light_definition *light_definition = light_definition_get(definition_index);
+	match_assert(THIS_FILE, 745, light_definition);
 
 	if (TEST_FLAG(light_definition->flags, _light_environment_doesnt_cast_stencil_shadows_bit))
 	{
@@ -879,7 +880,7 @@ static bool obb_visible(s_oriented_bounding_box *obb)
 		k_box_edge_count = 12
 	};
 
-	match_assert(THIS_FILE, 1211, obb);
+	match_assert(THIS_FILE, 1248, obb);
 
 	c_visibility_collection *camera_collection = visibility_collection_get_global_camera_collection();
 	s_visibility_region const *region = camera_collection->get_region();
@@ -1232,7 +1233,7 @@ static void render_object_simple_lightmap_shadow(long object_index, real opacity
 		FLAG(_collision_test_front_facing_surfaces_bit) |
 		FLAG(_collision_test_ignore_invisible_surfaces_bit);
 
-	collision_log_begin_user(THIS_FILE, 1704, _collision_user_creature_lightmap_shadows);
+	collision_log_begin_user(THIS_FILE, 1746, _collision_user_creature_lightmap_shadows);
 
 	if (opacity > 0.05f && collision_test_vector(collision_flags, &creature->object.bounding_sphere_center, global_down3d, NONE, NONE, &collision))
 	{
@@ -1286,7 +1287,7 @@ static void render_object_simple_lightmap_shadow(long object_index, real opacity
 		}
 	}
 
-	collision_log_end_user(THIS_FILE, 1767);
+	collision_log_end_user(THIS_FILE, 1809);
 }
 
 #endif

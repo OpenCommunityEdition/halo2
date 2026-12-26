@@ -14,7 +14,7 @@
 
 /* ---------- constants */
 
-#define FIELD_EXTRACTOR_BASE_CPP ".\\field_extractor_base.cpp"
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\field_extractor_base.cpp"
 
 /* ---------- code */
 
@@ -25,7 +25,9 @@ field_extractor_base::field_extractor_base(field_information_extractor *parent) 
 
 field_extractor_base::~field_extractor_base()
 {
-	match_assert(FIELD_EXTRACTOR_BASE_CPP, 28, child_extractors.size()==0);
+	match_line_base(17);
+
+	match_assert(THIS_FILE, __LINE__Var + 11, child_extractors.size()==0);
 
 	if (parent)
 	{
@@ -131,7 +133,7 @@ void field_extractor_base::remove_child_info(field_information_extractor *child)
 
 	if (iterator != child_extractors.end())
 	{
-		dynamic_array_delete_element(&child_extractors, iterator - begin);
+		child_extractors.delete_element(iterator - begin);
 	}
 }
 

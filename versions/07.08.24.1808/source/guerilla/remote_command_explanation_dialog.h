@@ -25,6 +25,7 @@ public:
 protected:
 	afx_msg void OnCopyText();
 	afx_msg void OnAppendText();
+	afx_msg void OnExecute();
 
 	DECLARE_MESSAGE_MAP()
 

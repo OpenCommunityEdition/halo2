@@ -151,9 +151,9 @@ public:
 		e_screen_id screen_id = (parameters->m_channel == _user_interface_channel_gameshell_dialog) ?
 			_screen_playlist_listing_online_game_options :
 			_screen_playlist_listing_online;
-		c_screen_playlist_listing *screen = UI_NEW("..\\..\\source\\interface\\screens\\screen_playlist_listing.h", 159)
+		c_screen_playlist_listing *screen = UI_NEW("e:\\h2v\\main\\source\\interface\\screens\\screen_playlist_listing.h", 159)
 			c_screen_playlist_listing(parameters->m_channel, parameters->m_window_index, parameters->m_controller_mask, _version_online_play);
-		match_assert("..\\..\\source\\interface\\screens\\screen_playlist_listing.h", 164, screen != NULL);
+		match_assert("e:\\h2v\\main\\source\\interface\\screens\\screen_playlist_listing.h", 164, screen != NULL);
 		screen->set_allocated(true);
 		screen->m_list.set_display_xbox_live_hoppers(true);
 		screen->m_list.set_display_user_hoppers(false);
@@ -165,9 +165,9 @@ public:
 
 	static c_screen_widget *load_for_editing(c_screen_widget_setup_parameters *parameters)
 	{
-		c_screen_playlist_listing *screen = UI_NEW("..\\..\\source\\interface\\screens\\screen_playlist_listing.h", 177)
+		c_screen_playlist_listing *screen = UI_NEW("e:\\h2v\\main\\source\\interface\\screens\\screen_playlist_listing.h", 177)
 			c_screen_playlist_listing(parameters->m_channel, parameters->m_window_index, parameters->m_controller_mask, _version_editing);
-		match_assert("..\\..\\source\\interface\\screens\\screen_playlist_listing.h", 182, screen != NULL);
+		match_assert("e:\\h2v\\main\\source\\interface\\screens\\screen_playlist_listing.h", 182, screen != NULL);
 		screen->set_allocated(true);
 		screen->m_list.set_display_xbox_live_hoppers(false);
 		screen->m_list.set_display_user_hoppers(true);
@@ -179,9 +179,9 @@ public:
 
 	static c_screen_widget *load_for_offline_play(c_screen_widget_setup_parameters *parameters)
 	{
-		c_screen_playlist_listing *screen = UI_NEW("..\\..\\source\\interface\\screens\\screen_playlist_listing.h", 195)
+		c_screen_playlist_listing *screen = UI_NEW("e:\\h2v\\main\\source\\interface\\screens\\screen_playlist_listing.h", 195)
 			c_screen_playlist_listing(parameters->m_channel, parameters->m_window_index, parameters->m_controller_mask, _version_offline_play);
-		match_assert("..\\..\\source\\interface\\screens\\screen_playlist_listing.h", 200, screen != NULL);
+		match_assert("e:\\h2v\\main\\source\\interface\\screens\\screen_playlist_listing.h", 200, screen != NULL);
 		screen->set_allocated(true);
 		screen->m_list.set_display_xbox_live_hoppers(false);
 		screen->m_list.set_display_user_hoppers(true);

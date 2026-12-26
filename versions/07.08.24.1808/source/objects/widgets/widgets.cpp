@@ -49,7 +49,7 @@ s_data_array *widget_data;
 
 void widgets_initialize(void)
 {
-	widget_data = data_new("widget", MAXIMUM_WIDGETS_PER_MAP, sizeof(widget_datum), 0, THIS_FILE, 58, g_gamestate_allocation);
+	widget_data = data_new("widget", MAXIMUM_WIDGETS_PER_MAP, sizeof(widget_datum), 0, THIS_FILE, 55, g_gamestate_allocation);
 	match_assert(THIS_FILE, 56, widget_data);
 
 	for (short type = 0; type < NUMBER_OF_WIDGET_TYPES; type++)
@@ -117,7 +117,8 @@ void widgets_new(long object_index)
 
 	for (index = 0; index < object_definition->object.widgets.count; index++)
 	{
-		object_definition_widget *object_definition_widget = TAG_BLOCK_GET_ELEMENT(&object_definition->object.widgets, index, struct object_definition_widget);
+		object_definition_widget *object_definition_widget = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 142, object_definition)->object.widgets, index, struct object_definition_widget);
+		match_assert(THIS_FILE, 143, object_definition_widget);
 		short type = tag_group_to_widget_type(object_definition_widget->type.group_tag);
 
 		if (type != NONE && object_definition_widget->type.index != NONE)

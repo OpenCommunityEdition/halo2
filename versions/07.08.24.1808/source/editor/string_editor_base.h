@@ -22,7 +22,7 @@ enum
 
 struct s_string_entry
 {
-	char name[k_maximum_string_entry_name_length];
+	wchar_t name[k_maximum_string_entry_name_length];
 	long first_child_index;
 	long child_count;
 
@@ -43,14 +43,14 @@ public:
 	virtual long get_child_count(long item) const;
 	virtual long get_child(long item, long child_index) const;
 	virtual long get_item_type(long item) const;
-	virtual bool get_string(long item, char *string, unsigned long size) const;
-	virtual bool string_exists(char const *string) const;
+	virtual bool get_string(long item, wchar_t *string, unsigned long size) const;
+	virtual bool string_exists(wchar_t const *string) const;
 
 protected:
 	bool empty(void) const;
 	long add_root(long child_count);
-	long add_child(long parent_index, long child_index, long child_count, char const *string_entry_name, bool selectable);
-	void add_string(long parent_index, long child_index, char const *name);
+	long add_child(long parent_index, long child_index, long child_count, wchar_t const *string_entry_name, bool selectable);
+	void add_string(long parent_index, long child_index, wchar_t const *name);
 	void clear(void);
 	void sort(void);
 

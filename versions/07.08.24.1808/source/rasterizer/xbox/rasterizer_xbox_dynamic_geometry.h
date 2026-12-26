@@ -28,9 +28,11 @@ enum
 	_rasterizer_dynamic_geometry_primitive_type_point_list = 0,
 	_rasterizer_dynamic_geometry_primitive_type_line_list,
 	_rasterizer_dynamic_geometry_primitive_type_triangle_list,
-	_rasterizer_dynamic_geometry_primitive_type_quad_list,
 	_rasterizer_dynamic_geometry_primitive_type_triangle_strip,
-	k_number_of_rasterizer_dynamic_geometry_primitive_types
+	k_number_of_rasterizer_dynamic_geometry_primitive_types,
+
+	/* gone in 2007, for code that is not converted yet */
+	_rasterizer_dynamic_geometry_primitive_type_quad_list
 };
 
 /* ---------- types */

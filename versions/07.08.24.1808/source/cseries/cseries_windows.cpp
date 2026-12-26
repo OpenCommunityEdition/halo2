@@ -6,8 +6,10 @@
 #include "cseries/debug_memory.h"
 #include "main/main.h"
 #include "memory/static_arrays.h"
+#include "text/unicode.h"
 
 #include "cseries/system_headers.h"
+#include "architect/h2alang/h2alang.h"
 #ifdef _XBOX
 #include <xbdm.h>
 #else
@@ -38,6 +40,11 @@ enum
 inline void *system_pointer_from_aligned_pointer(void *aligned_pointer);
 
 /* ---------- globals */
+
+extern bool force_crash_uploads;
+
+/* what system_milliseconds adds to the clock of Windows; the name is ours */
+static unsigned long g_system_milliseconds_offset;
 
 static bool g_set_always_a_debugger_present;
 static bool g_set_never_a_debugger_present;
@@ -79,23 +86,6 @@ void *get_library_procedure(char const *library_name, char const *procedure_name
 	return procedure;
 }
 
-bool debugging_dialogs_enabled(void)
-{
-	char dummy_string_space[2] = { 0 };
-
-	return GetEnvironmentVariable("DONT_TREAD_ON_ME_WITH_DEBUGGING_DIALOGS", dummy_string_space, sizeof(dummy_string_space)) == 0;
-}
-
-bool tool_upload_spawning_enabled(void)
-{
-	char dummy_string_space[2] = { 0 };
-
-	return GetEnvironmentVariable("DONT_SPAWN_TOOL_FOR_UPLOADS", dummy_string_space, sizeof(dummy_string_space)) == 0;
-}
-
-#endif
-
-#ifdef DEBUG
 void display_debug_string(char const *string)
 {
 	if (is_debugger_present())
@@ -104,10 +94,27 @@ void display_debug_string(char const *string)
 
 		debug_string.set(string);
 		debug_string.append("\n");
-		OutputDebugString(debug_string.get_string());
+		OutputDebugStringW(c_wide_string(debug_string.get_string()).c_str());
 	}
 }
 
+bool debugging_dialogs_enabled(void)
+{
+	char dummy_string_space[2] = "";
+
+	return GetEnvironmentVariable("DONT_TREAD_ON_ME_WITH_DEBUGGING_DIALOGS", dummy_string_space, sizeof(dummy_string_space)) == 0;
+}
+
+bool tool_upload_spawning_enabled(void)
+{
+	char dummy_string_space[2] = "";
+
+	return GetEnvironmentVariable("DONT_SPAWN_TOOL_FOR_UPLOADS", dummy_string_space, sizeof(dummy_string_space)) == 0;
+}
+
+#endif
+
+#ifdef DEBUG
 void handle_fatal_error(unsigned long exception_code, char const *exception_string)
 {
 #ifndef _XBOX
@@ -116,39 +123,25 @@ void handle_fatal_error(unsigned long exception_code, char const *exception_stri
 	csnzprintf(info_message, sizeof(info_message), "%s\nWould you like a programmer to debug this?\n(You can also view more extensive error messages in debug.txt)",
 		exception_string ? exception_string : "<unknown error>");
 
-	if (debugging_dialogs_enabled())
-	{
-		char const *title = "FATAL EXECUTION ERROR";
+	bool debug = debugging_dialogs_enabled()
+		&& MessageBox(NULL, info_message, exception_code != NONE ? "FATAL EXECUTION ERROR" : "ASSERTION FAILED", MB_YESNO | MB_TASKMODAL) == IDYES;
 
-		if (exception_code == NONE)
+	if (debug)
+	{
+		char command_line[520] = "";
+
+		if (command_line[0] == '\0')
 		{
-			title = "ASSERTION FAILED";
+			GetCurrentDirectory(sizeof(command_line), command_line);
+			csnzappendf(command_line, sizeof(command_line), "\\bin\\windbg.exe.lnk -p %ld -e %ld -c \"~000 S\"",
+				GetCurrentProcessId(), exception_code == NONE ? STATUS_BREAKPOINT : exception_code);
 		}
 
-		if (MessageBox(NULL, info_message, title, MB_YESNO | MB_TASKMODAL) == IDYES)
+		if (system(command_line) == 0)
 		{
-			char command_line[520] = "";
-
-			if (command_line[0] == '\0')
+			while (!is_debugger_present())
 			{
-				GetCurrentDirectory(sizeof(command_line), command_line);
-				unsigned long debug_event = STATUS_BREAKPOINT;
-
-				if (exception_code != NONE)
-				{
-					debug_event = exception_code;
-				}
-
-				csnzappendf(command_line, sizeof(command_line), "\\bin\\windbg.exe.lnk -p %ld -e %ld -c \"~000 S\"",
-					GetCurrentProcessId(), debug_event);
-			}
-
-			if (system(command_line) == 0)
-			{
-				while (!is_debugger_present())
-				{
-					Sleep(0);
-				}
+				Sleep(0);
 			}
 		}
 	}
@@ -170,12 +163,16 @@ void system_unique_identifier_get(system_unique_identifier *identifier)
 #ifdef _XBOX
 	match_halt(THIS_FILE, 205);
 #else
+	match_assert(THIS_FILE, 219, sizeof(struct system_unique_identifier)==sizeof(GUID));
+
 	csmemset(identifier, 0, sizeof(*identifier));
 
-	if (CoCreateGuid((GUID *)identifier) != S_OK)
+	if (CoCreateGuid((GUID *)identifier) == S_OK)
 	{
-		match_halt(THIS_FILE, 228);
+		return;
 	}
+
+	match_halt(THIS_FILE, 228);
 #endif
 }
 
@@ -189,9 +186,21 @@ bool system_unique_identifiers_equal(system_unique_identifier const *identifier1
 		&& csmemcmp(identifier1, identifier2, sizeof(*identifier1)) == 0;
 }
 
+/* The clock starts so many milliseconds before it reaches 0x80000000, to test what becomes of the signs. The name is ours. */
+void system_milliseconds_start_before_sign_change(unsigned long milliseconds)
+{
+	unsigned long sign_change = 0x80000000;
+	unsigned long current_time = timeGetTime();
+	unsigned long offset = 0x80000000 - current_time;
+
+	g_system_milliseconds_offset = offset - milliseconds;
+}
+
 unsigned long system_milliseconds(void)
 {
-	return timeGetTime();
+	unsigned long milliseconds = timeGetTime() + g_system_milliseconds_offset;
+
+	return milliseconds;
 }
 
 unsigned long system_seconds(void)
@@ -252,6 +261,7 @@ void *system_malloc_aligned(unsigned int size, long alignment_bits)
 
 	match_assert(THIS_FILE, 418, k_system_malloc_alignment>=k_header_size);
 	match_assert(THIS_FILE, 419, size>0);
+	match_assert(THIS_FILE, 420, size < LONG_MAX);
 
 	{
 		long alignment = MAX(k_system_malloc_alignment, (unsigned long)(1 << alignment_bits));
@@ -401,7 +411,14 @@ void system_show_wait_cursor(void)
 void system_alert(char const *error_message)
 {
 #ifndef _XBOX
-	MessageBox(NULL, error_message, "Error", MB_OK);
+	MessageBoxA(NULL, error_message, c_string_converter(c_string_resource(585).c_str()).get_utf8(), MB_OK);
+#endif
+}
+
+void system_alert(wchar_t const *error_message)
+{
+#ifndef _XBOX
+	MessageBoxW(NULL, error_message, c_string_converter(c_string_resource(585).c_str()).get_wide(), MB_OK);
 #endif
 }
 
@@ -430,6 +447,10 @@ bool is_debugger_present(void)
 
 		FreeLibrary(library);
 	}
+
+	debugger_present |= g_set_always_a_debugger_present;
+	debugger_present &= !g_set_never_a_debugger_present;
+	debugger_present &= !force_crash_uploads;
 #endif
 
 	return debugger_present;

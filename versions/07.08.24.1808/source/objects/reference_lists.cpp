@@ -22,15 +22,23 @@ enum
 #ifdef _XBOX
 #define PREFETCH(address) _mm_prefetch((char const *)(address), _MM_HINT_T0)
 #else
-#define PREFETCH(address) ((void)(address))
+#define PREFETCH(address) sse_prefetch(address)
+#endif
+
+/* ---------- inline code */
+
+#ifndef _XBOX
+inline void sse_prefetch(void const *address)
+{
+}
 #endif
 
 /* ---------- public code */
 
 s_data_array *reference_list_new(char const *name, long payload_size, long maximum_count)
 {
-	char buffer[256];
 	s_data_array *result;
+	char buffer[256];
 
 	match_assert(THIS_FILE, 24, payload_size>=0);
 
@@ -69,8 +77,10 @@ long reference_list_get_next_datum_index(s_data_array *array, long *reference_in
 
 		return reference->datum_index;
 	}
-
-	return NONE;
+	else
+	{
+		return NONE;
+	}
 }
 
 long reference_list_get_next_datum_and_payload(s_data_array *array, long *reference_index, long payload_size, void const **out_payload)
@@ -94,8 +104,10 @@ long reference_list_get_next_datum_and_payload(s_data_array *array, long *refere
 
 		return reference->datum_index;
 	}
-
-	return NONE;
+	else
+	{
+		return NONE;
+	}
 }
 
 void reference_list_add(s_data_array *array, long *first_reference_index, long datum_index, long payload_size, void const *payload)

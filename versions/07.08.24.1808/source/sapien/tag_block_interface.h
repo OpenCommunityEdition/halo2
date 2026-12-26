@@ -11,7 +11,7 @@
 
 /* ---------- constants */
 
-#define TAG_BLOCK_INTERFACE_H "..\\..\\source\\sapien\\tag_block_interface.h"
+#define TAG_BLOCK_INTERFACE_H "e:\\h2v\\main\\source\\h2sapien\\tag_block_interface.h"
 
 /* ---------- types */
 
@@ -37,8 +37,8 @@ public:
 	virtual long add_element() = 0;
 	virtual bool swap_elements(long first_index, long second_index) = 0;
 	virtual bool reorder_elements(long const *old_index_to_new_index_map, long new_count) = 0;
-	virtual void get_element_name(long index, char *name, long maximum_length) = 0;
-	virtual void get_field_value_name(long index, tag_field const *field, long field_offset, char *name, long maximum_length) = 0;
+	virtual void get_element_name(long index, wchar_t *name, long maximum_length) = 0;
+	virtual void get_field_value_name(long index, tag_field const *field, long field_offset, wchar_t *name, long maximum_length) = 0;
 	virtual bool matches_real_block(tag_block const *real_block) const = 0;
 	virtual long get_real_block_index(long index, tag_block const *real_block) const = 0;
 

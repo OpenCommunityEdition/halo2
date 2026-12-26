@@ -70,9 +70,9 @@ public:
 
 	static c_screen_widget *load(c_screen_widget_setup_parameters *parameters)
 	{
-		c_screen_player_profile_edit *screen = UI_NEW("..\\..\\source\\interface\\screens\\screen_player_profile_edit_menu.h", 62)
+		c_screen_player_profile_edit *screen = UI_NEW("e:\\h2v\\main\\source\\interface\\screens\\screen_player_profile_edit_menu.h", 62)
 			c_screen_player_profile_edit(parameters->m_channel, parameters->m_window_index, parameters->m_controller_mask);
-		match_assert("..\\..\\source\\interface\\screens\\screen_player_profile_edit_menu.h", 63, screen != NULL);
+		match_assert("e:\\h2v\\main\\source\\interface\\screens\\screen_player_profile_edit_menu.h", 63, screen != NULL);
 		screen->set_allocated(true);
 		screen->set_sign_in_after_edit(true);
 		user_interface_advance_to_screen(screen, parameters);
@@ -81,9 +81,9 @@ public:
 
 	static c_screen_widget *load_for_edit(c_screen_widget_setup_parameters *parameters)
 	{
-		c_screen_player_profile_edit *screen = UI_NEW("..\\..\\source\\interface\\screens\\screen_player_profile_edit_menu.h", 73)
+		c_screen_player_profile_edit *screen = UI_NEW("e:\\h2v\\main\\source\\interface\\screens\\screen_player_profile_edit_menu.h", 73)
 			c_screen_player_profile_edit(parameters->m_channel, parameters->m_window_index, parameters->m_controller_mask);
-		match_assert("..\\..\\source\\interface\\screens\\screen_player_profile_edit_menu.h", 74, screen != NULL);
+		match_assert("e:\\h2v\\main\\source\\interface\\screens\\screen_player_profile_edit_menu.h", 74, screen != NULL);
 		screen->set_allocated(true);
 		user_interface_advance_to_screen(screen, parameters);
 		return screen;

@@ -14,7 +14,7 @@
 
 /* ---------- constants */
 
-#define SCREEN_LOOK_SENSITIVITY_H "..\\..\\source\\interface\\screens\\screen_look_sensitivity.h"
+#define SCREEN_LOOK_SENSITIVITY_H "e:\\h2v\\main\\source\\interface\\screens\\screen_look_sensitivity.h"
 
 enum
 {

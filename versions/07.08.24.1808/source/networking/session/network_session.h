@@ -16,7 +16,7 @@
 
 /* ---------- constants */
 
-#define NETWORK_SESSION_H "..\\..\\source\\networking\\session\\network_session.h"
+#define NETWORK_SESSION_H "e:\\h2v\\main\\source\\networking\\session\\network_session.h"
 
 enum
 {

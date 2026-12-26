@@ -369,10 +369,10 @@ private:
 	{
 		s_channel_observer *observer = &m_channel_observers[observer_index];
 
-		match_assert("..\\..\\source\\networking\\session\\network_observer.h", 556, observer_index>=0 && observer_index<k_network_maximum_observers);
-		match_assert("..\\..\\source\\networking\\session\\network_observer.h", 557, owner_type>=0 && owner_type<k_network_observer_owner_count);
-		match_assert("..\\..\\source\\networking\\session\\network_observer.h", 560, observer->state>_observer_state_none && observer->state<k_observer_state_count);
-		match_assert("..\\..\\source\\networking\\session\\network_observer.h", 561, TEST_BIT(observer->owner_flags, owner_type));
+		match_assert("e:\\h2v\\main\\source\\networking\\session\\network_observer.h", 556, observer_index>=0 && observer_index<k_network_maximum_observers);
+		match_assert("e:\\h2v\\main\\source\\networking\\session\\network_observer.h", 557, owner_type>=0 && owner_type<k_network_observer_owner_count);
+		match_assert("e:\\h2v\\main\\source\\networking\\session\\network_observer.h", 560, observer->state>_observer_state_none && observer->state<k_observer_state_count);
+		match_assert("e:\\h2v\\main\\source\\networking\\session\\network_observer.h", 561, TEST_BIT(observer->owner_flags, owner_type));
 
 		return observer;
 	}
@@ -381,10 +381,10 @@ private:
 	{
 		s_channel_observer const *observer = &m_channel_observers[observer_index];
 
-		match_assert("..\\..\\source\\networking\\session\\network_observer.h", 573, observer_index>=0 && observer_index<k_network_maximum_observers);
-		match_assert("..\\..\\source\\networking\\session\\network_observer.h", 574, owner_type>=0 && owner_type<k_network_observer_owner_count);
-		match_assert("..\\..\\source\\networking\\session\\network_observer.h", 577, observer->state>_observer_state_none && observer->state<k_observer_state_count);
-		match_assert("..\\..\\source\\networking\\session\\network_observer.h", 578, TEST_BIT(observer->owner_flags, owner_type));
+		match_assert("e:\\h2v\\main\\source\\networking\\session\\network_observer.h", 573, observer_index>=0 && observer_index<k_network_maximum_observers);
+		match_assert("e:\\h2v\\main\\source\\networking\\session\\network_observer.h", 574, owner_type>=0 && owner_type<k_network_observer_owner_count);
+		match_assert("e:\\h2v\\main\\source\\networking\\session\\network_observer.h", 577, observer->state>_observer_state_none && observer->state<k_observer_state_count);
+		match_assert("e:\\h2v\\main\\source\\networking\\session\\network_observer.h", 578, TEST_BIT(observer->owner_flags, owner_type));
 
 		return observer;
 	}

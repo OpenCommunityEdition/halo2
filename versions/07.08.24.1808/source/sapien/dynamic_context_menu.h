@@ -8,10 +8,10 @@
 class c_dynamic_context_menu : public CWindowImpl<c_dynamic_context_menu>
 {
 public:
-	c_dynamic_context_menu(HWND parent, POINT point);
+	c_dynamic_context_menu(HWND parent, CPoint point);
 	~c_dynamic_context_menu();
 
-	DECLARE_WND_CLASS("dynamic_context_menu_window")
+	DECLARE_WND_CLASS(L"dynamic_context_menu_window")
 
 	BEGIN_MSG_MAP(c_dynamic_context_menu)
 		MESSAGE_HANDLER(WM_INITMENUPOPUP, OnInitMenuPopup)
@@ -23,12 +23,13 @@ public:
 	void run();
 
 	CMenuHandle get_menu() const;
-	bool add_separator(HMENU menu);
-	bool add_item(HMENU menu, long value, char const *text);
+	bool add_item(CMenuHandle menu, long value, char const *text);
+	bool add_separator(CMenuHandle menu);
+	CMenuHandle add_submenu(CMenuHandle menu, long value, char const *text);
 
 protected:
 	/* `value` is that of the submenu. */
-	virtual void on_open_submenu(HMENU menu, long value, long index) = 0;
+	virtual void on_open_submenu(CMenuHandle menu, long value, long index) = 0;
 	virtual void on_select_item(long value) = 0;
 
 	CMenu m_menu;

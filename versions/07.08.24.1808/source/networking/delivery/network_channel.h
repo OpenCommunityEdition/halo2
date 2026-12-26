@@ -162,7 +162,7 @@ public:
 
 	void *operator new(unsigned int size, void *address)
 	{
-		match_assert("..\\..\\source\\networking\\delivery\\network_channel.h", 275, size==sizeof(c_network_channel));
+		match_assert("e:\\h2v\\main\\source\\networking\\delivery\\network_channel.h", 275, size==sizeof(c_network_channel));
 		return address;
 	}
 
@@ -215,7 +215,7 @@ public:
 		long reason = _network_channel_reason_none;
 		if (closed())
 		{
-			match_assert("..\\..\\source\\networking\\delivery\\network_channel.h", 514, m_channel_closure_reason>_network_channel_reason_none && m_channel_closure_reason<k_network_channel_reason_count);
+			match_assert("e:\\h2v\\main\\source\\networking\\delivery\\network_channel.h", 514, m_channel_closure_reason>_network_channel_reason_none && m_channel_closure_reason<k_network_channel_reason_count);
 			reason = m_channel_closure_reason;
 		}
 		return reason;
@@ -289,7 +289,7 @@ public:
 	bool get_remote_address(transport_address *address) const
 	{
 		bool result = false;
-		match_assert("..\\..\\source\\networking\\delivery\\network_channel.h", 610, address);
+		match_assert("e:\\h2v\\main\\source\\networking\\delivery\\network_channel.h", 610, address);
 		if (get_state() != _network_channel_state_none && get_state() != _network_channel_state_empty)
 		{
 			*address = m_remote_address;

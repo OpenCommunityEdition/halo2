@@ -20,6 +20,10 @@ private:
 	static int CALLBACK SHBrowseThunk(HWND window, UINT message, LPARAM parameter, LPARAM data);
 	int SHBrowseCallbackProc(HWND window, UINT message, LPARAM parameter);
 
+	/* nothing calls them: the names are guesses after the two above */
+	static UINT_PTR CALLBACK open_file_name_thunk(file_finder* finder, HWND window, UINT message, WPARAM word_parameter, LPARAM long_parameter);
+	UINT_PTR open_file_name_hook(HWND window, UINT message, WPARAM word_parameter, LPARAM long_parameter);
+
 	bool m_find_directory;
 	bool m_initialized;
 	CString m_title;

@@ -12,7 +12,7 @@
 
 /* ---------- constants */
 
-#define SOUND_DEFINITIONS_H "..\\..\\source\\sound\\sound_definitions.h"
+#define SOUND_DEFINITIONS_H "e:\\h2v\\main\\source\\sound\\sound_definitions.h"
 
 enum e_sound_definition_flags
 {
@@ -176,7 +176,12 @@ public:
 
 	void set(long primary_index, long secondary_index, bool flag)
 	{
-		m_designator = (primary_index & MASK(k_primary_index_bits)) | (secondary_index << k_primary_index_bits);
+		m_designator = k_has_flag ?
+			(primary_index & MASK(LONG_DESIGNATOR_PRIMARY_INDEX_BITS(k_secondary_index_bits, 1)))
+				| ((secondary_index << LONG_DESIGNATOR_PRIMARY_INDEX_BITS(k_secondary_index_bits, 1)) & (MASK(k_secondary_index_bits) << LONG_DESIGNATOR_PRIMARY_INDEX_BITS(k_secondary_index_bits, 1)))
+				| (flag ? FLAG(LONG_BITS - 1) : 0) :
+			(primary_index & MASK(LONG_DESIGNATOR_PRIMARY_INDEX_BITS(k_secondary_index_bits, 0)))
+				| ((secondary_index << LONG_DESIGNATOR_PRIMARY_INDEX_BITS(k_secondary_index_bits, 0)) & (MASK(k_secondary_index_bits) << LONG_DESIGNATOR_PRIMARY_INDEX_BITS(k_secondary_index_bits, 0)));
 	}
 
 	long get_primary_index() const
@@ -196,14 +201,14 @@ public:
 
 	void set_primary_index(long new_primary_index)
 	{
-		match_assert(SOUND_DEFINITIONS_H, 66, IN_RANGE(new_primary_index, 0, MAX_INDEX_WITH_BITS(LONG_DESIGNATOR_PRIMARY_INDEX_BITS(k_secondary_index_bits, k_has_flag))));
+		match_assert(SOUND_DEFINITIONS_H, 69, IN_RANGE(new_primary_index, 0, MAX_INDEX_WITH_BITS(LONG_DESIGNATOR_PRIMARY_INDEX_BITS(k_secondary_index_bits, k_has_flag))));
 
-		m_designator = (m_designator & ~MASK(k_primary_index_bits)) | (new_primary_index & MASK(k_primary_index_bits));
+		set(new_primary_index, get_secondary_index_internal(), get_flag());
 	}
 
 	void set_secondary_index(long new_secondary_index)
 	{
-		match_assert(SOUND_DEFINITIONS_H, 75, IN_RANGE(new_secondary_index, 0, MAX_INDEX_WITH_BITS(LONG_DESIGNATOR_PRIMARY_INDEX_BITS(k_secondary_index_bits, k_has_flag))));
+		match_assert(SOUND_DEFINITIONS_H, 78, IN_RANGE(new_secondary_index, 0, MAX_INDEX_WITH_BITS(LONG_DESIGNATOR_PRIMARY_INDEX_BITS(k_secondary_index_bits, k_has_flag))));
 
 		set(get_primary_index(), new_secondary_index, get_flag());
 	}
@@ -314,7 +319,7 @@ struct s_sound_parameter_range_decibels
 
 struct s_sound_override_playback_location
 {
-	c_flags_no_init<e_sound_override_location_bit, unsigned long, k_number_of_sound_override_location_bits> override_flags;
+	c_flags<e_sound_override_location_bit, unsigned long, k_number_of_sound_override_location_bits> override_flags;
 	real azimuth;
 	real_decibel positional_gain_db;
 	real_decibel first_person_gain_db;
@@ -457,7 +462,7 @@ struct sound_definition
 	char class_index;
 	c_enum<e_sound_sample_rate, char, 0, 3> sample_rate;
 	char output_effect;
-	char import_type;
+	byte import_type;
 	s_sound_definition_playback_parameters playback;
 	s_sound_definition_scale_modifiers scale;
 	short pad0;
@@ -626,16 +631,14 @@ extern tag_group sound_looping_group;
 /* ---------- inline code */
 
 #ifdef TAG_BUILD
-inline bool looping_sound_track_is_surround(looping_sound_track const *track)
-{
-	return TEST_MASK(FLAG((char)track->output_effect), FLAG(_sound_output_effect_front_speakers) | FLAG(_sound_output_effect_rear_speakers) | FLAG(_sound_output_effect_center_speakers));
-}
+#define looping_sound_track_is_surround(track) \
+	TEST_MASK(FLAG((track)->output_effect), FLAG(_sound_output_effect_front_speakers) | FLAG(_sound_output_effect_rear_speakers) | FLAG(_sound_output_effect_center_speakers))
 #endif
 
 #ifdef DEBUG
 inline long sound_samples_per_second(short sample_rate)
 {
-	match_assert(SOUND_DEFINITIONS_H, 761, IN_RANGE(sample_rate, 0, NUMBER_OF_SOUND_SAMPLE_RATES-1));
+	match_assert(SOUND_DEFINITIONS_H, 771, IN_RANGE(sample_rate, 0, NUMBER_OF_SOUND_SAMPLE_RATES-1));
 
 	return sound_sample_rate_samples_per_second[sample_rate];
 }

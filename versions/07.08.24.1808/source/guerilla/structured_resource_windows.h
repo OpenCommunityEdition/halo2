@@ -12,7 +12,9 @@
 
 structured_resource_node& operator<<(structured_resource_node& node, POINT const& value);
 structured_resource_node& operator<<(structured_resource_node& node, RECT const& value);
+structured_resource_node& operator<<(structured_resource_node& node, CStringA const& value);
 structured_resource_node& operator<<(structured_resource_node& node, CString const& value);
+structured_resource_node& operator<<(structured_resource_node& node, CAtlStringA const& value);
 structured_resource_node& operator<<(structured_resource_node& node, CAtlString const& value);
 structured_resource_node& operator<<(structured_resource_node& node, WINDOWPLACEMENT const& placement);
 

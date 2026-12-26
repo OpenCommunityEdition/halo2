@@ -46,12 +46,12 @@ public:
 		return csstricmp(strings->get_element(a)->name, strings->get_element(b)->name) < 0;
 	}
 
-	bool operator()(long a, char const *b) const
+	bool operator()(long a, wchar_t const *b) const
 	{
 		return csstricmp(strings->get_element(a)->name, b) < 0;
 	}
 
-	bool operator()(char const *a, long b) const
+	bool operator()(wchar_t const *a, long b) const
 	{
 		return csstricmp(a, strings->get_element(b)->name) < 0;
 	}
@@ -131,7 +131,7 @@ long c_material_string_editor::get_child(long item, long child_index) const
 	return (result & ~FLAG(_material_string_item_menu_bit)) | (has_children ? FLAG(_material_string_item_menu_bit) : 0);
 }
 
-bool c_material_string_editor::get_string(long item, char *string, unsigned long size) const
+bool c_material_string_editor::get_string(long item, wchar_t *string, unsigned long size) const
 {
 	bool success = false;
 	long index = material_string_item_get_index(item);
@@ -147,7 +147,7 @@ bool c_material_string_editor::get_string(long item, char *string, unsigned long
 	return success;
 }
 
-bool c_material_string_editor::string_exists(char const *string) const
+bool c_material_string_editor::string_exists(wchar_t const *string) const
 {
 	return std::binary_search(const_cast<array_template<long> &>(sorted_indices).begin(), const_cast<array_template<long> &>(sorted_indices).end(), string, c_material_string_compare(&strings));
 }
@@ -189,6 +189,7 @@ void c_material_string_editor::initialize(long tag_index)
 		long material_parent_indices[k_maximum_material_types];
 		long string_parent_indices[k_maximum_material_types];
 		s_material_string *root;
+		char s_material_name[k_maximum_material_string_length];
 		long parent_index_count;
 		long string_index;
 		long parent_index_index;
@@ -197,7 +198,7 @@ void c_material_string_editor::initialize(long tag_index)
 		root = strings.get_element(0);
 		root->first_child_index = NONE;
 		root->child_count = 0;
-		csstrnzcpy(root->name, "<root>", sizeof(root->name));
+		csstrnzcpy(root->name, L"<root>", NUMBEROF(root->name));
 		parent_index_count = 1;
 		parent_index_index = 0;
 		material_parent_indices[0] = NONE;
@@ -228,7 +229,8 @@ void c_material_string_editor::initialize(long tag_index)
 					material_string = strings.get_element(string_index);
 					material_string->first_child_index = NONE;
 					material_string->child_count = 0;
-					string_id_get_string(material->material_name, material_string->name);
+					string_id_get_string(material->material_name, s_material_name);
+					ascii_string_to_wchar_string(s_material_name, material_string->name, sizeof(material_string->name));
 
 					if (current_string_index != NONE)
 					{

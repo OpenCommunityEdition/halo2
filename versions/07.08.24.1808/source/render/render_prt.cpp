@@ -163,6 +163,7 @@ inline real_point3d const *get_region_node_position(byte *region_section_indices
 			byte node_index = *TAG_BLOCK_GET_ELEMENT(&section_data->node_map, node_map_index, byte);
 			long node_count;
 			real_matrix4x3 *node_matrices = object_get_node_matrices(object_index, &node_count);
+			match_assert(THIS_FILE, 349, node_matrices);
 
 			position = &node_matrices[node_index].position;
 		}
@@ -698,6 +699,7 @@ rasterizer_vertex_buffer *c_prt_manager::get_pca_weights_vb_new(prt_info *info, 
 		if (found && geometry_cache_block_load(&info->block_info))
 		{
 			rasterizer_vertex_buffer *vertex_buffer = TAG_BLOCK_GET_ELEMENT(&info->vertex_buffers, 0, rasterizer_vertex_buffer);
+			match_assert(THIS_FILE, 836, vertex_buffer);
 			bool compressed = vertex_buffer->type == _rasterizer_vertex_declaration_pca_weights_compressed;
 			long byte_offset = compressed ? vertex_offset * sizeof(s_compressed_pca_vertex) : vertex_offset * sizeof(s_pca_vertex);
 

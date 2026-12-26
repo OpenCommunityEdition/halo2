@@ -15,7 +15,7 @@
 #define DECLARE_WRITE_TO_STREAM(type) \
 bool write_to_stream(type const &data) \
 { \
-	m_successful = m_successful && grow_stream(sizeof(type)); \
+	m_successful = m_successful && grow_stream(m_stream_size + sizeof(type)); \
 	\
 	if (m_successful) \
 	{ \
@@ -42,9 +42,8 @@ public:
 private:
 	bool write_header(byte event_type);
 
-	bool grow_stream(long size)
+	bool grow_stream(long new_size)
 	{
-		long new_size = m_stream_size + size;
 		bool success = m_stream.count >= new_size;
 
 		if (!success)
@@ -53,10 +52,11 @@ private:
 
 			while (new_count <= new_size)
 			{
-				new_count = 2 * new_count + 1;
+				new_count *= 2;
+				new_count++;
 			}
 
-			success = dynamic_array_resize(&m_stream, new_count);
+			success = m_stream.resize(new_count);
 		}
 
 		return success;
@@ -77,7 +77,7 @@ private:
 
 	dynamic_array_wrapper<char> m_stream;
 	long m_stream_size;
-	long m_time_delta;
+	long time_delta;
 	bool m_successful;
 	unit_control_data m_control;
 	animation_playback_controller m_controller;

@@ -75,7 +75,7 @@ void block_field_extractor_base::get_name(long index, char *name, long maximum_l
 	get_tag_block()->get_element_name(index, name, maximum_length);
 }
 
-void block_field_extractor_base::get_field_value_name(long index, tag_field const *field, long field_offset, char *name, long maximum_length)
+void block_field_extractor_base::get_field_value_name(long index, tag_field const *field, long field_offset, wchar_t *name, long maximum_length)
 {
 	get_tag_block()->get_field_value_name(index, field, field_offset, name, maximum_length);
 }

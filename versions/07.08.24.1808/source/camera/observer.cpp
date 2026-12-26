@@ -12,6 +12,7 @@
 #include "game/players.h"
 #include "interface/first_person_weapons.h"
 #include "main/console.h"
+#include "main/main.h"
 #include "main/main_render.h"
 #include "physics/collision_usage.h"
 #include "physics/collisions.h"
@@ -197,8 +198,8 @@ void observer_initialize_before_saved_game(long game_state_proc_flags)
 
 			if (players_user_is_active(user_index))
 			{
-				location observer_location;
 				s_observer *observer = observer_get(user_index);
+				location observer_location;
 
 				scenario_location_from_point(&observer_location, &observer->result.position);
 
@@ -238,7 +239,7 @@ void observer_initialize_after_load_saved_game(long game_state_proc_flags)
 {
 	if (!game_is_networked())
 	{
-		observer_globals.full_block_requested_for_next_tick = true;
+		observer_block_for_one_frame();
 	}
 }
 
@@ -292,11 +293,6 @@ static void observer_apply_camera_effect(long user_index)
 
 	if (user_index != NONE)
 	{
-		if (director_get_perspective(user_index) == _director_perspective_first_person)
-		{
-			first_person_weapon_apply_camera_effect(user_index, &camera_effect_matrix);
-		}
-
 		if (!console_is_active() && !game_time_get_paused())
 		{
 			switch (director_get_perspective(user_index))
@@ -310,10 +306,10 @@ static void observer_apply_camera_effect(long user_index)
 	}
 
 	{
-		real_vector3d forward;
-		real_vector3d up;
 		real_matrix4x3 camera_matrix;
 		real_point3d position;
+		real_vector3d forward;
+		real_vector3d up;
 
 		position = observer->result.position;
 		forward = observer->result.forward;
@@ -342,13 +338,13 @@ static void observer_apply_camera_effect(long user_index)
 
 		if (!TEST_BIT(observer->last_command.flags, _observer_command_ignore_obstructions_bit))
 		{
-			location camera_location;
+			location location;
 
-			scenario_location_from_point(&camera_location, &position);
+			scenario_location_from_point(&location, &position);
 
-			real const collision_scale = 0.9f;
 			real t;
-			bool under_media = scenario_location_underwater(&camera_location, &position, NULL);
+			real const collision_scale = 0.9f;
+			bool under_media = scenario_location_underwater(&location, &position, NULL);
 			bool collision = observer_collision_test_with_t(&observer->result.position, &position, &t, under_media);
 
 			if (collision)
@@ -399,6 +395,7 @@ void observer_game_tick(void)
 	{
 		if (!game_is_multiplayer())
 		{
+			main_update_pending_structure_bsp_switch();
 			main_render_start_blocking_frame();
 			geometry_cache_block_for_one_frame(_geometry_block_type_all);
 			texture_cache_block_for_one_frame(_texture_cache_block_type_all);
@@ -491,8 +488,8 @@ s_observer_result const *observer_try_and_get_camera(long user_index)
 
 bool observer_command_has_finished(long user_index)
 {
-	short parameter_index;
 	s_observer const *observer = observer_get(user_index);
+	short parameter_index;
 
 	if (observer->last_command.timer != 0.0f)
 	{
@@ -635,8 +632,8 @@ static void observer_update_command(long user_index)
 
 static void observer_pass_time(long user_index)
 {
-	short parameter_index;
 	s_observer *observer = observer_get(user_index);
+	short parameter_index;
 	real *timers = observer->last_command.parameter_timers;
 
 	if (!TEST_BIT(observer->pending_command->flags, _observer_command_freeze_camera_bit))
@@ -663,9 +660,7 @@ static void observer_update_displacements(long user_index)
 
 static void observer_update_polynomial(long user_index)
 {
-	short parameter_index;
 	s_observer *observer = observer_get(user_index);
-
 	real const *accelerations = observer->accelerations.n;
 	real const *displacements = observer->displacements.n;
 	real const *velocities = observer->velocities.n;
@@ -676,6 +671,7 @@ static void observer_update_polynomial(long user_index)
 	real *e = observer->e;
 	real *f = observer->f;
 	real const *times = observer->last_command.parameter_timers;
+	short parameter_index;
 
 	observer_validate_camera_command(&observer->last_command);
 
@@ -787,9 +783,7 @@ static void observer_update_accelerations(long user_index)
 
 static void observer_update_velocities(long user_index)
 {
-	short parameter_index;
 	s_observer *observer = observer_get(user_index);
-
 	real *velocities = observer->velocities.n;
 	real const *displacements = observer->displacements.n;
 	real *a = observer->a;
@@ -801,6 +795,7 @@ static void observer_update_velocities(long user_index)
 	real *times = observer->last_command.parameter_timers;
 	unsigned char const *flags = observer->last_command.parameter_flags;
 	real one_over_dtime = 1.0 / observer_globals.dtime;
+	short parameter_index;
 
 	for (parameter_index = 0; parameter_index < k_observer_parameters_count; parameter_index++)
 	{
@@ -846,10 +841,8 @@ static void observer_update_velocities(long user_index)
 
 static void observer_update_positions(long user_index)
 {
-	short parameter_index;
 	s_observer *observer = observer_get(user_index);
 	s_observer_derivative new_camera_displacements;
-
 	real *positions = observer->positions;
 	real *camera_displacements = new_camera_displacements.n;
 	real const *velocities = observer->velocities.n;
@@ -861,6 +854,7 @@ static void observer_update_positions(long user_index)
 	real *e = observer->e;
 	real *f = observer->f;
 	real *times = observer->last_command.parameter_timers;
+	short parameter_index;
 
 	for (parameter_index = 0; parameter_index < k_observer_real_velocities_count; parameter_index++)
 	{
@@ -954,8 +948,8 @@ static void observer_update_positions(long user_index)
 
 static void observer_find_displacement(real const position0[], real const position1[], s_observer_derivative *displacement)
 {
-	real *d = displacement->n;
 	short parameter_index;
+	real *d = displacement->n;
 
 	for (parameter_index = 0; parameter_index < k_observer_cartesian_reals_count; parameter_index++)
 	{
@@ -1165,9 +1159,9 @@ static void predict_cluster_safe(long cluster_index)
 
 static void observer_check_penetration(real_point3d *focus_position, real_vector3d const *forward, real_vector3d const *up, real *distance, real safe_distance)
 {
-	real safe_t = 1.0f;
 	real_vector3d camera_ray;
 	real_point3d camera_point;
+	real safe_t = 1.0f;
 	location location;
 	bool underwater;
 
@@ -1190,8 +1184,8 @@ static void observer_check_penetration(real_point3d *focus_position, real_vector
 		short direction_index;
 		real minimum_t = safe_t;
 		real_vector3d const *minimum_basis_vector = NULL;
-		real basis_length = sine_region_angle * *distance;
 		real minimum_sign;
+		real basis_length = sine_region_angle * *distance;
 
 		camera_region_basis[0] = *up;
 		cross_product3d(up, forward, &camera_region_basis[1]);
@@ -1265,7 +1259,7 @@ static bool observer_collision_test_with_t(real_point3d const *p0, real_point3d 
 		SET_BIT(flags, _collision_test_media_bit, false);
 	}
 
-	collision_log_begin_user(THIS_FILE, 1668, _collision_user_observer);
+	collision_log_begin_user(THIS_FILE, 1673, _collision_user_observer);
 
 	if (collision_test_line(flags, p0, p1, NONE, NONE, &collision))
 	{
@@ -1273,7 +1267,7 @@ static bool observer_collision_test_with_t(real_point3d const *p0, real_point3d 
 		result = true;
 	}
 
-	collision_log_end_user(THIS_FILE, 1674);
+	collision_log_end_user(THIS_FILE, 1679);
 
 	return result;
 }
@@ -1305,15 +1299,11 @@ static void observer_result_compute_parameters(s_observer_result *in_out_observe
 	{
 		real half_field_of_view = 0.5f * in_out_observer_result->vertical_field_of_view;
 		real_point2d angles;
+		real total_height = tan(half_field_of_view);
 		real_vector3d pre_offset_forward;
 
-		{
-			real total_height = tan(half_field_of_view);
-
-			angles.x = atan(total_height * in_out_observer_result->view_offset.i);
-			angles.y = atan(total_height * in_out_observer_result->view_offset.j);
-		}
-
+		angles.x = atan(total_height * in_out_observer_result->view_offset.i);
+		angles.y = atan(total_height * in_out_observer_result->view_offset.j);
 		pre_offset_forward = in_out_observer_result->forward;
 
 		{
@@ -1447,7 +1437,7 @@ void observer_build_result_from_point_and_vectors(s_observer_result *out_observe
 {
 	match_assert(THIS_FILE, 1880, position);
 	match_assert(THIS_FILE, 1881, forward);
-	match_assert(THIS_FILE, 1877, up);
+	match_assert(THIS_FILE, 1882, up);
 	match_assert(THIS_FILE, 1883, out_observer_result);
 
 	csmemset(out_observer_result, 0, sizeof(s_observer_result));

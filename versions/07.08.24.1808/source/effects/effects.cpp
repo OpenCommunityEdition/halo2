@@ -235,7 +235,6 @@ static bool effect_part_allowed_by_disposition(bool effect_is_nonviolent, short 
 static void effect_generate_part(effect_datum const *effect, effect_part_definition const *part_definition, effect_location_datum *location, bool never_attached, real_point3d const *world_point, real_vector3d const *world_forward, real_vector3d const *world_up, real scale);
 static void effect_random_translational_velocity(unsigned long *seed, effect_datum const *effect, real_vector3d const *forward, real_vector3d *direction, real_vector3d *velocity, real lower_bound, real upper_bound, real cone_angle, unsigned long a_scale_flags, unsigned long b_scale_flags);
 static real effect_real_random_range(unsigned long *seed, effect_datum const *effect, real lower_bound, real upper_bound, unsigned long a_scale_flags, unsigned long b_scale_flags, short first_bit_index);
-static void effect_random_angular_velocity(unsigned long *seed, effect_datum const *effect, real_vector3d *angular_velocity, real lower_bound, real upper_bound, unsigned long a_scale_flags, unsigned long b_scale_flags);
 static void effect_restart_particle_systems(effect_datum *effect);
 static effect_location_datum *effect_location_get_next_instance(effect_datum const *effect, long *location_datum_index, short camera_mode);
 static void effect_get_node_matrix(effect_datum *effect, short node_designator, real_matrix4x3 *node_matrix);
@@ -279,8 +278,8 @@ static profile_section effect_update_lighting_section = { "effect_update_lightin
 
 void effects_initialize(void)
 {
-	effect_data = data_new("effect", MAXIMUM_EFFECTS_PER_MAP, sizeof(effect_datum), 0, THIS_FILE, 306, g_gamestate_allocation);
-	effect_location_data = data_new("effect location", MAXIMUM_EFFECT_LOCATIONS_PER_MAP, sizeof(effect_location_datum), 0, THIS_FILE, 307, g_gamestate_allocation);
+	effect_data = data_new("effect", MAXIMUM_EFFECTS_PER_MAP, sizeof(effect_datum), 0, THIS_FILE, 320, g_gamestate_allocation);
+	effect_location_data = data_new("effect location", MAXIMUM_EFFECT_LOCATIONS_PER_MAP, sizeof(effect_location_datum), 0, THIS_FILE, 321, g_gamestate_allocation);
 
 	if (effect_data && effect_location_data)
 	{
@@ -441,6 +440,7 @@ c_particle_system *effect_get_next_system(c_particle_system *particle_system)
 
 void effects_dispose_from_old_structure_bsp(void)
 {
+	c_particle_system::dispose_from_old_structure_bsp();
 }
 
 long effect_new_from_creation_data(s_effect_creation_data *creation_data)
@@ -476,16 +476,9 @@ long effect_new_from_creation_data(s_effect_creation_data *creation_data)
 				{
 					match_assert(THIS_FILE, 593, creation_data->object_index!=NONE);
 
-					long user_index = first_person_weapon_get_user_index(creation_data->object_index);
-
 					if (object_try_and_get(creation_data->object_index))
 					{
 						effect->object_index = creation_data->object_index;
-					}
-
-					if (user_index != NONE && first_person_weapon_validate_weapon_index(user_index, creation_data->object_index))
-					{
-						effect->first_person_user_index = user_index;
 					}
 
 					effect->flags.set(_effect_potentially_first_person_bit, true);
@@ -638,6 +631,9 @@ static bool effect_in_player_range(s_effect_creation_data const *creation_data)
 	if (creation_data->definition_index != NONE && creation_data->collision && creation_data->collision->location.cluster_index != NONE && !cinematic_in_progress())
 	{
 		effect_definition const *definition = effect_definition_get(creation_data->definition_index);
+
+		match_assert(THIS_FILE, 734, definition);
+
 		real always_play_distance = definition->always_play_distance;
 		real never_play_distance = definition->never_play_distance;
 
@@ -660,11 +656,11 @@ static bool effect_in_player_range(s_effect_creation_data const *creation_data)
 				}
 			}
 
-			if (always_play_distance * always_play_distance > best_distance_squared)
+			if (best_distance_squared < (real)(always_play_distance * always_play_distance))
 			{
 				/* somebody is close enough to play it in any case */
 			}
-			else if (best_distance_squared > never_play_distance * never_play_distance)
+			else if (best_distance_squared > (real)(never_play_distance * never_play_distance))
 			{
 				play = false;
 			}
@@ -675,7 +671,7 @@ static bool effect_in_player_range(s_effect_creation_data const *creation_data)
 				match_assert(THIS_FILE, 771, clusters_bit_vector!=NULL);
 				match_assert(THIS_FILE, 772, IN_RANGE(creation_data->collision->location.cluster_index, 0, MAXIMUM_CLUSTERS_PER_STRUCTURE));
 
-				play = BIT_VECTOR_TEST_FLAG(clusters_bit_vector, creation_data->collision->location.cluster_index);
+				play = BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 774, clusters_bit_vector), creation_data->collision->location.cluster_index);
 			}
 		}
 		else if (debug_effects_play_distances)
@@ -740,8 +736,8 @@ long effect_new_from_point_vector(long definition_index, real_point3d const *poi
 
 	if (definition_index != NONE && point)
 	{
-		long effect_vector_count = k_common_effect_vector_count;
 		s_effect_vector effect_vectors[k_common_effect_vector_count + 1];
+		long effect_vector_count = k_common_effect_vector_count;
 
 		build_common_effect_vectors(point, forward, normal, effect_vectors);
 
@@ -762,8 +758,8 @@ long effect_new_from_point_vector(long definition_index, real_point3d const *poi
 
 long effect_new_looping(long definition_index, long object_index, string_id scale_a_function_reference, string_id scale_b_function_reference, short change_color_reference)
 {
-	s_effect_creation_data creation_data;
 	s_effect_vector effect_vectors[k_gravity_effect_vector_count];
+	s_effect_creation_data creation_data;
 
 	if (object_index != NONE)
 	{
@@ -984,24 +980,6 @@ void effects_render(long user_index)
 
 void effects_ui_render(long user_index)
 {
-	if (user_interface_should_render_fancy())
-	{
-		for (long effect_index = data_next_index(effect_data, NONE); effect_index != NONE; effect_index = data_next_index(effect_data, effect_index))
-		{
-			effect_datum const *effect = effect_get(effect_index);
-			long particle_system_index = effect->first_particle_system_index;
-
-			effect_render(effect_index, user_index);
-
-			while (particle_system_index != NONE)
-			{
-				c_particle_system *particle_system = c_particle_system::get(particle_system_index);
-
-				c_particle_system::submit(particle_system_index, false, false, true);
-				particle_system_index = particle_system->get_next_sibling();
-			}
-		}
-	}
 }
 
 void effects_update(void)
@@ -1045,14 +1023,16 @@ static void effect_update_render(long effect_index, real dt)
 /* Moves the locations of a particle system that lives in the space of its effect. Returns the next one of the effect. */
 static long effect_update_particle_system(long effect_index, long particle_system_index, real dt)
 {
-	c_profile_section_scoped scoped_profile(&effect_update_particle_system_section);
+	c_profile_section_scoped profile_scope_effect_update_particle_system(&effect_update_particle_system_section);
 	effect_datum *effect = effect_get(effect_index);
 	c_particle_system *particle_system = c_particle_system::get(particle_system_index);
 	long next_particle_system_index = particle_system->get_next_sibling();
 	c_particle_system_definition const *particle_system_definition = particle_system->get_particle_system_definition();
-	long location_datum_index = effect->location_datum_indices[particle_system_definition->get_location_index()];
+
+	match_assert(THIS_FILE, 1272, particle_system_definition);
 
 	s_particle_system_pulse pulse;
+	long location_datum_index = effect->location_datum_indices[particle_system_definition->get_location_index()];
 	effect_location_datum *location;
 
 	if (particle_system_definition->get_coordinate_system())
@@ -1107,6 +1087,8 @@ static void effect_stop_attached_liquids(effect_datum *effect)
 {
 	effect_definition const *effect_definition = effect_definition_get(effect->definition_index);
 
+	match_assert(THIS_FILE, 1333, effect_definition);
+
 	if (effect_definition->flags.test(_effect_has_attached_liquids_bit))
 	{
 		for (long event_index = 0; event_index < effect_definition->events.count; event_index++)
@@ -1131,6 +1113,8 @@ static void effect_start(long effect_index)
 {
 	effect_datum *effect = effect_get(effect_index);
 	effect_definition const *effect_definition = effect_definition_get(effect->definition_index);
+
+	match_assert(THIS_FILE, 1390, effect_definition);
 
 	effect->flags.set(_effect_stopped_bit, false);
 	effect_set_event(effect_index, 0);
@@ -1169,6 +1153,8 @@ static void effect_delete_locations(long effect_index)
 	if (effect)
 	{
 		effect_definition const *effect_definition = effect_definition_get(effect->definition_index);
+
+		match_assert(THIS_FILE, 1420, effect_definition);
 
 		for (long location_index = 0; location_index < effect_definition->locations.count; location_index++)
 		{
@@ -1218,7 +1204,7 @@ static void effect_detach(long effect_index)
 		if (object)
 		{
 			long attachment_count;
-			s_object_attachment *attachments = (s_object_attachment *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(effect->object_index, object, &object->object.attachments, sizeof(s_object_attachment), &attachment_count);
+			s_object_attachment *attachments = (s_object_attachment *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(effect->object_index, object, &match_pointer(THIS_FILE, 1498, object)->object.attachments, sizeof(s_object_attachment), &attachment_count);
 
 			for (long attachment_index = 0; attachment_index < attachment_count; attachment_index++)
 			{
@@ -1272,7 +1258,6 @@ bool effect_delete(long effect_index)
 void effects_notify_first_person(long user_index, long object_index, bool first_person)
 {
 	match_assert(THIS_FILE, 1560, user_index>=0 && user_index<k_number_of_users);
-	match_assert(THIS_FILE, 1534, first_person_weapon_validate_weapon_index(user_index, object_index));
 
 	for (long effect_index = data_next_index(effect_data, NONE); effect_index != NONE; effect_index = data_next_index(effect_data, effect_index))
 	{
@@ -1291,6 +1276,8 @@ void effects_notify_first_person(long user_index, long object_index, bool first_
 		else if (effect->first_person_user_index == user_index && effect->object_index == object_index)
 		{
 			effect_definition const *effect_definition = effect_definition_get(effect->definition_index);
+
+			match_assert(THIS_FILE, 1589, effect_definition);
 
 			for (long location_index = 0; location_index < effect_definition->locations.count; location_index++)
 			{
@@ -1347,7 +1334,7 @@ bool dangerous_effects_near_player(void)
 		effect_datum *effect = effect_get(effect_index);
 		effect_definition const *definition = effect_definition_get(effect->definition_index);
 
-		if (!effect->flags.test(_effect_stopped_bit) && definition->runtime_danger_radius != 0.0f)
+		if (!effect->flags.test(_effect_stopped_bit) && match_pointer(THIS_FILE, 1659, definition)->runtime_danger_radius != 0.0f)
 		{
 			c_data_iterator<player_datum> player_iterator;
 
@@ -1401,7 +1388,7 @@ static long effect_allocate(long definition_index, s_damage_owner const *damage_
 	{
 		effect_definition const *effect_definition = effect_definition_get(definition_index);
 
-		if (deterministic || !effect_definition->flags.test(_effect_must_be_deterministic_bit))
+		if (deterministic || !match_pointer(THIS_FILE, 1897, effect_definition)->flags.test(_effect_must_be_deterministic_bit))
 		{
 			if (effect_definition->events.count > 0)
 			{
@@ -1508,6 +1495,8 @@ static void effect_set_event(long effect_index, short event_index)
 	{
 		effect_definition const *effect_definition = effect_definition_get(effect->definition_index);
 
+		match_assert(THIS_FILE, 2005, effect_definition);
+
 		if (event_index >= 0 && event_index < effect_definition->events.count)
 		{
 			effect_event_definition const *event = TAG_BLOCK_GET_ELEMENT(&effect_definition->events, event_index, effect_event_definition);
@@ -1521,7 +1510,7 @@ static void effect_set_event(long effect_index, short event_index)
 			}
 			else
 			{
-				effect->event_duration = _real_random_range(effect_get_random_seed(effect->definition_index), NULL, THIS_FILE, 1991,
+				effect->event_duration = _real_random_range(effect_get_random_seed(effect->definition_index), NULL, THIS_FILE, 2022,
 					event->delay_lower_bound, event->delay_upper_bound);
 			}
 			effect_restart_particle_systems(effect);
@@ -1531,7 +1520,7 @@ static void effect_set_event(long effect_index, short event_index)
 
 static unsigned long *effect_get_random_seed(long effect_definition_index)
 {
-	if (effect_definition_get(effect_definition_index)->flags.test(_effect_must_be_deterministic_bit))
+	if (match_pointer(THIS_FILE, 1734, effect_definition_get(effect_definition_index))->flags.test(_effect_must_be_deterministic_bit))
 	{
 		return get_random_seed_address();
 	}
@@ -1544,11 +1533,14 @@ static unsigned long *effect_get_random_seed(long effect_definition_index)
 static void effect_build_locations(long effect_index, long object_index, long first_person_user_index, s_effect_vector const *effect_vectors, long effect_vector_count, long node_index)
 {
 	effect_datum *effect = effect_get(effect_index);
-	effect_marker_list marker_list;
 	long any_marker_index = find_string_id_from_effect_vector_list(_string_id_any, effect_vector_count, effect_vectors);
 	effect_definition const *effect_definition = effect_definition_get(effect->definition_index);
 
+	match_assert(THIS_FILE, 2061, effect_definition);
+
 	effect_delete_locations(effect_index);
+
+	effect_marker_list marker_list;
 
 	marker_list.count = effect_vector_count;
 	marker_list.effect_vectors = effect_vectors;
@@ -1597,17 +1589,6 @@ static void effect_build_locations(long effect_index, long object_index, long fi
 				if (marker_count == 0 && location_marker_name == _string_id_root)
 				{
 					marker_count = 1;
-				}
-
-				if (first_person_user_index != NONE)
-				{
-					long first_person_marker_count = first_person_weapon_get_markers_by_string_id(object_index, location_marker_name, &markers[marker_count], (short)(NUMBEROF(markers) - marker_count));
-
-					for (long first_person_marker_index = 0; first_person_marker_index < first_person_marker_count; first_person_marker_index++)
-					{
-						SET_FLAG(marker_is_first_person_flags, first_person_marker_index + marker_count, true);
-					}
-					marker_count += first_person_marker_count;
 				}
 			}
 
@@ -1731,6 +1712,8 @@ static void effect_marker_list_get_marker(object_marker *result, effect_marker_l
 static bool effect_compute_scenario_location(effect_datum *effect)
 {
 	effect_definition const *effect_definition = effect_definition_get(effect->definition_index);
+
+	match_assert(THIS_FILE, 2271, effect_definition);
 	effect_location_datum const *location = NULL;
 
 	for (long location_index = 0; location_index < effect_definition->locations.count; location_index++)
@@ -1928,19 +1911,9 @@ static void verify_effect(effect_datum *effect)
 	{
 		match_assert(THIS_FILE, 2328, effect->first_person_user_index>=0 && effect->first_person_user_index<k_number_of_users);
 		match_assert(THIS_FILE, 2329, effect->flags.test(_effect_potentially_first_person_bit));
-		match_assert(THIS_FILE, 2293, first_person_weapon_validate_weapon_index(effect->first_person_user_index, effect->object_index));
 	}
 	else if (effect->object_index != NONE)
 	{
-		if (effect->flags.test(_effect_potentially_first_person_bit))
-		{
-			long user_index = first_person_weapon_get_user_index(effect->object_index);
-
-			if (user_index != NONE)
-			{
-				match_assert(THIS_FILE, 2305, !first_person_weapon_validate_weapon_index(effect->first_person_user_index, effect->object_index));
-			}
-		}
 	}
 	else if (!effect->flags.test(_effect_deleted_bit))
 	{
@@ -1963,9 +1936,9 @@ static bool effect_update_time(long effect_index, real dt)
 	for (long iteration = 0; dt >= 0.0f && !effect->flags.test(_effect_stopped_bit) && iteration < MAXIMUM_EFFECT_EVENTS_PER_UPDATE; iteration++)
 	{
 		real event_time_remaining = effect->event_duration - effect->event_time;
+		bool change_states;
 		real original_event_time = effect->event_time;
 		real time_this_iteration = MIN(event_time_remaining, dt);
-		bool change_states;
 
 		if (dt >= event_time_remaining)
 		{
@@ -2013,6 +1986,8 @@ static bool effect_update_time(long effect_index, real dt)
 		{
 			effect_event_definition const *event = TAG_BLOCK_GET_ELEMENT(&effect_definition->events, effect->event_index, effect_event_definition);
 
+			match_assert(THIS_FILE, 2795, event);
+
 			effect->flags.set(_effect_in_duration_bit, true);
 			effect->event_time = 0.0f;
 			effect->last_event_fraction = -1.0f;
@@ -2022,7 +1997,7 @@ static bool effect_update_time(long effect_index, real dt)
 			}
 			else
 			{
-				effect->event_duration = _real_random_range(effect_get_random_seed(effect->definition_index), NULL, THIS_FILE, 2755,
+				effect->event_duration = _real_random_range(effect_get_random_seed(effect->definition_index), NULL, THIS_FILE, 2807,
 					event->duration_lower_bound, event->duration_upper_bound);
 			}
 			if (!effect->flags.test(_effect_invisible_bit))
@@ -2048,6 +2023,8 @@ static void effect_pulse_particle_systems(long effect_index, real last_event_tim
 	e_effect_first_person first_person = effect_get_first_person(effect);
 	c_profile_section_scoped profile_scope_effect_pulse_particle_systems(&profile_section_effect_pulse_particle_systems);
 
+	match_assert(THIS_FILE, 2631, event_definition);
+
 	for (long particle_system_index = 0; particle_system_index < event_definition->particle_systems.count; particle_system_index++)
 	{
 		c_particle_system_definition const *particle_system_definition = TAG_BLOCK_GET_ELEMENT(&event_definition->particle_systems, particle_system_index, c_particle_system_definition);
@@ -2071,8 +2048,8 @@ static void effect_pulse_particle_systems(long effect_index, real last_event_tim
 
 static void effect_pulse_particle_system(effect_datum *effect, c_particle_system *particle_system, c_particle_system_definition const *particle_system_definition, real last_event_time, real dt, bool local_space)
 {
-	long location_datum_index = effect->location_datum_indices[particle_system_definition->get_location_index()];
 	s_particle_system_pulse pulse;
+	long location_datum_index = effect->location_datum_indices[particle_system_definition->get_location_index()];
 	effect_location_datum *location;
 
 	if (effect->location.cluster_index != NONE)
@@ -2128,10 +2105,12 @@ static c_particle_system *effect_create_particle_system(long effect_index, long 
 	e_effect_first_person first_person = effect_get_first_person(effect);
 	c_particle_system *result = NULL;
 
+	match_assert(THIS_FILE, 2579, particle_system_definition);
+
 	if (effect_particle_system_allowed(effect, particle_system_definition, first_person))
 	{
-		long location_index = particle_system_definition->get_location_index();
 		effect_location_datum const *location;
+		long location_index = particle_system_definition->get_location_index();
 
 		if (location_index != NONE)
 		{
@@ -2160,6 +2139,9 @@ static c_particle_system *effect_create_particle_system(long effect_index, long 
 static long effect_get_next_event_index(effect_datum const *effect)
 {
 	effect_definition const *effect_definition = effect_definition_get(effect->definition_index);
+
+	match_assert(THIS_FILE, 2663, effect_definition);
+
 	long loop_start_index = effect_definition->loop_start_index;
 	long loop_stop_index = effect_definition->events.count - 1;
 	long next_event_index = effect->event_index;
@@ -2187,7 +2169,7 @@ static long effect_get_next_event_index(effect_datum const *effect)
 			effect_event_definition const *event_definition = TAG_BLOCK_GET_ELEMENT(&effect_definition->events, next_event_index, effect_event_definition);
 
 			if (event_definition->skip_fraction > 0.0f
-				&& _real_random(effect_get_random_seed(effect->definition_index), NULL, THIS_FILE, 2651) < TAG_BLOCK_GET_ELEMENT(&effect_definition->events, next_event_index, effect_event_definition)->skip_fraction)
+				&& _real_random(effect_get_random_seed(effect->definition_index), NULL, THIS_FILE, 2701) < TAG_BLOCK_GET_ELEMENT(&effect_definition->events, next_event_index, effect_event_definition)->skip_fraction)
 			{
 				done = false;
 			}
@@ -2251,6 +2233,8 @@ static bool effect_update_object(long effect_index)
 
 			if (!effect_active)
 			{
+				match_assert(THIS_FILE, 2914, effect_definition);
+
 				if (effect_definition->flags.test(_effect_deleted_when_inactive_bit))
 				{
 					if (effect_delete(effect_index))
@@ -2279,7 +2263,7 @@ static bool effect_update_object(long effect_index)
 			}
 		}
 
-		if (effect && (effect_definition->flags.test(_effect_samples_lightmap_bit) || effect_definition->flags.test(_effect_samples_diffuse_texture_bit)))
+		if (effect && (match_pointer(THIS_FILE, 2949, effect_definition)->flags.test(_effect_samples_lightmap_bit) || effect_definition->flags.test(_effect_samples_diffuse_texture_bit)))
 		{
 			effect_update_lighting_samples(effect, effect->object_index, NULL, false);
 		}
@@ -2305,7 +2289,6 @@ static bool effect_update_visibility(long effect_index)
 {
 	c_profile_section_scoped profile_scope_effect_update_visibility(&profile_section_effect_update_visibility);
 	effect_datum *effect = effect_get(effect_index);
-	effect_definition const *effect_definition = effect_definition_get(effect->definition_index);
 	bool invisible = true;
 
 	if (effect->location.cluster_index != NONE)
@@ -2316,6 +2299,10 @@ static bool effect_update_visibility(long effect_index)
 		}
 		else if (!cinematic_in_progress())
 		{
+			effect_definition const *effect_definition = effect_definition_get(effect->definition_index);
+
+			match_assert(THIS_FILE, 2978, effect_definition);
+
 			if (effect_definition->flags.test(_effect_must_be_deterministic_bit))
 			{
 				invisible = !scenario_location_potentially_visible(&effect->location);
@@ -2365,6 +2352,8 @@ static void effect_generate_lens_flares(effect_datum *effect, long effect_index)
 	effect_event_definition const *event_definition = TAG_BLOCK_GET_ELEMENT(&effect_definition->events, effect->event_index, effect_event_definition);
 	long lens_flare_count = 0;
 
+	match_assert(THIS_FILE, 3071, event_definition);
+
 	for (long part_index = 0; part_index < event_definition->parts.count; part_index++)
 	{
 		effect_part_definition const *part = TAG_BLOCK_GET_ELEMENT(&event_definition->parts, part_index, effect_part_definition);
@@ -2376,9 +2365,9 @@ static void effect_generate_lens_flares(effect_datum *effect, long effect_index)
 			part->location_index >= 0 &&
 			part->location_index < effect_definition->locations.count)
 		{
+			effect_location_datum *location;
 			long location_datum_index = effect->location_datum_indices[part->location_index];
 			long camera_mode = _effect_camera_mode_both;
-			effect_location_datum *location;
 			bool is_first_person = effect->first_person_user_index != NONE &&
 				render.user_index == effect->first_person_user_index &&
 				user_is_first_person(effect->first_person_user_index);
@@ -2494,12 +2483,14 @@ static void effect_generate_beams(effect_datum *effect)
 	effect_definition const *effect_definition = (::effect_definition *)tag_get(EFFECT_DEFINITION_TAG, effect->definition_index);
 	effect_event_definition const *event_definition = TAG_BLOCK_GET_ELEMENT(&effect_definition->events, effect->event_index, effect_event_definition);
 
+	match_assert(THIS_FILE, 3239, event_definition);
+
 	for (long beam_index = 0; beam_index < event_definition->beams.count; beam_index++)
 	{
 		c_beam_definition const *beam_definition = TAG_BLOCK_GET_ELEMENT(&event_definition->beams, beam_index, c_beam_definition);
 		real age = effect->event_duration > 0.0f ? effect->event_time / effect->event_duration : 0.0f;
-		long location_datum_index = effect->location_datum_indices[beam_definition->get_location_index()];
 		effect_location_datum *location;
+		long location_datum_index = effect->location_datum_indices[beam_definition->get_location_index()];
 
 		while ((location = effect_location_get_next_instance(effect, &location_datum_index, _effect_camera_mode_both)) != NULL)
 		{
@@ -2567,7 +2558,7 @@ static void effect_generate_accelerations(effect_datum *effect)
 						world_up = location->matrix.up;
 					}
 
-					_random_vector_in_cone3d(get_random_seed_address(), "effect-object-accelerate", THIS_FILE, 3265, &world_forward, acceleration_definition->inner_cone_angle, acceleration_definition->outer_cone_angle, &acceleration);
+					_random_vector_in_cone3d(get_random_seed_address(), "effect-object-accelerate", THIS_FILE, 3326, &world_forward, acceleration_definition->inner_cone_angle, acceleration_definition->outer_cone_angle, &acceleration);
 					normalize3d(&acceleration);
 					scale_vector3d(&acceleration, object_definition->object.acceleration_scale * acceleration_definition->acceleration, &acceleration);
 					object_set_damage_owner(effect->object_index, &effect->damage_owner);
@@ -2580,11 +2571,12 @@ static void effect_generate_accelerations(effect_datum *effect)
 
 static void effect_generate_parts(effect_datum *effect)
 {
-	short part_index;
 	effect_definition const *effect_definition = (::effect_definition *)tag_get(EFFECT_DEFINITION_TAG, effect->definition_index);
 	effect_event_definition const *event_definition = TAG_BLOCK_GET_ELEMENT(&effect_definition->events, effect->event_index, effect_event_definition);
 
-	for (part_index = 0; part_index < event_definition->parts.count; part_index++)
+	match_assert(THIS_FILE, 3351, event_definition);
+
+	for (short part_index = 0; part_index < event_definition->parts.count; part_index++)
 	{
 		effect_part_definition const *part_definition = TAG_BLOCK_GET_ELEMENT(&event_definition->parts, part_index, effect_part_definition);
 
@@ -2594,15 +2586,15 @@ static void effect_generate_parts(effect_datum *effect)
 			part_definition->location_index != NONE &&
 			effect_part_allowed_by_disposition(effect->flags.test(_effect_nonviolent_bit), part_definition->disposition))
 		{
-			effect_location_datum *location;
 			long location_datum_index = effect->location_datum_indices[part_definition->location_index];
+			effect_location_datum *location;
 
 			while ((location = effect_location_get_next_instance(effect, &location_datum_index, _effect_camera_mode_independent)) != NULL)
 			{
+				bool force_unattached = part_definition->flags.test(_effect_part_definition_never_attached_bit);
 				real_point3d world_point;
 				real_vector3d world_forward;
 				real_vector3d world_up;
-				bool force_unattached = part_definition->flags.test(_effect_part_definition_never_attached_bit);
 
 				if (location->node_designator != NONE)
 				{
@@ -2628,8 +2620,8 @@ static void effect_generate_parts(effect_datum *effect)
 
 				if (part_definition->flags.test(_effect_part_definition_offset_sphere_bit))
 				{
+					real radius_modifier = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 3402, part_definition->radius_modifier_lower_bound, part_definition->radius_modifier_upper_bound);
 					real obstructed_radius;
-					real radius_modifier = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 3339, part_definition->radius_modifier_lower_bound, part_definition->radius_modifier_upper_bound);
 					unsigned long collision_flags =
 						FLAG(_collision_test_structure_bit) |
 						FLAG(_collision_test_instanced_geometry_bit) |
@@ -2651,8 +2643,14 @@ static void effect_generate_parts(effect_datum *effect)
 				if (effect_allowed_by_environment(part_definition->environment, &effect->location, &world_point))
 				{
 					real scale = effect_scale(effect, 1.0f, part_definition->a_scales, part_definition->b_scales, _effect_part_type_scale_bit);
+					bool create = true;
 
-					if (!effect->flags.test(_effect_cannot_create_objects_bit) || part_definition->runtime_tag_reference_base_class_tag != OBJECT_DEFINITION_TAG)
+					if (effect->flags.test(_effect_cannot_create_objects_bit) && part_definition->runtime_tag_reference_base_class_tag == OBJECT_DEFINITION_TAG)
+					{
+						create = false;
+					}
+
+					if (create)
 					{
 						effect_generate_part(effect, part_definition, location, force_unattached, &world_point, &world_forward, &world_up, scale);
 					}
@@ -2723,48 +2721,6 @@ static void effect_generate_part(effect_datum const *effect, effect_part_definit
 		object_placement_data data;
 
 		object_placement_data_new(&data, part_definition->reference.index, effect->object_index, &effect->damage_owner);
-		if (simulation_query_object_placement(&data))
-		{
-			real_vector3d direction;
-			long object_index;
-
-			data.position = *world_point;
-			data.forward = *world_forward;
-			data.up = *world_up;
-			effect_random_translational_velocity(
-				get_random_seed_address(),
-				effect,
-				world_forward,
-				&direction,
-				&data.translational_velocity,
-				part_definition->velocity_lower_bound,
-				part_definition->velocity_upper_bound,
-				part_definition->velocity_cone_angle,
-				part_definition->a_scales,
-				part_definition->b_scales);
-			data.translational_velocity.i += effect->velocity.i;
-			data.translational_velocity.j += effect->velocity.j;
-			data.translational_velocity.k += effect->velocity.k;
-			effect_random_angular_velocity(
-				get_random_seed_address(),
-				effect,
-				&data.angular_velocity,
-				part_definition->angular_velocity_lower_bound,
-				part_definition->angular_velocity_upper_bound,
-				part_definition->a_scales,
-				part_definition->b_scales);
-
-			object_index = object_new(&data);
-			if (object_index != NONE)
-			{
-				object_set_garbage(object_index, true, 0);
-				simulation_action_object_create(object_index);
-			}
-			else
-			{
-				error(_error_silent, "effect %s couldn't create object %s", tag_get_name(effect->definition_index), tag_get_name(part_definition->reference.index));
-			}
-		}
 		break;
 	}
 	case SOUND_DEFINITION_TAG:
@@ -2809,10 +2765,10 @@ static void effect_generate_part(effect_datum const *effect, effect_part_definit
 	case DECAL_DEFINITION_TAG:
 		if (part_definition->flags.test(_effect_part_definition_draw_regardless_of_distance_bit) ||
 			active_user_close_to_point_not_deterministic(world_point, effect_decal_maximum_distance, _adjust_for_fov_scale) ||
-			_real_random(get_local_random_seed_address(), NULL, THIS_FILE, 3533) < effect_distant_decal_chance)
+			_real_random(get_local_random_seed_address(), NULL, THIS_FILE, 3598) < effect_distant_decal_chance)
 		{
-			real_vector3d direction;
 			real_vector3d cast_vector;
+			real_vector3d direction;
 
 			effect_random_translational_velocity(
 				get_local_random_seed_address(),
@@ -2825,28 +2781,15 @@ static void effect_generate_part(effect_datum const *effect, effect_part_definit
 				part_definition->velocity_cone_angle,
 				part_definition->a_scales,
 				part_definition->b_scales);
-			decal_new(part_definition->reference.index, world_point, &cast_vector, _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 3544, part_definition->radius_modifier_lower_bound, part_definition->radius_modifier_upper_bound), false, NONE, NULL, g_effect_creation_collision);
+			decal_new(part_definition->reference.index, world_point, &cast_vector, _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 3609, part_definition->radius_modifier_lower_bound, part_definition->radius_modifier_upper_bound), false, NONE, NULL, g_effect_creation_collision);
 		}
 		break;
 	case COLONY_DEFINITION_TAG:
-		colony_new(part_definition->reference.index, world_point, _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 3552, part_definition->radius_modifier_lower_bound, part_definition->radius_modifier_upper_bound));
+		colony_new(part_definition->reference.index, world_point, _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 3617, part_definition->radius_modifier_lower_bound, part_definition->radius_modifier_upper_bound));
 		break;
 	case LENS_FLARE_DEFINITION_TAG:
 	case LIGHT_VOLUME_DEFINITION_TAG:
 	case LIQUID_DEFINITION_TAG:
-		break;
-	case CHARACTER_DEFINITION_TAG:
-		if (part_definition->reference.index != NONE && !EFFECT_LOCATION_IS_FIRST_PERSON(location->node_designator))
-		{
-			ai_handle_effect_creation(
-				part_definition->reference.index,
-				(short)game_seconds_to_ticks_round(effect->event_duration),
-				effect->object_index,
-				EFFECT_LOCATION_NODE_INDEX(location->node_designator),
-				part_definition->velocity_lower_bound,
-				part_definition->velocity_upper_bound,
-				&location->matrix);
-		}
 		break;
 	default:
 	{
@@ -2866,14 +2809,14 @@ static void effect_random_translational_velocity(unsigned long *seed, effect_dat
 {
 	real speed = effect_real_random_range(seed, effect, lower_bound, upper_bound, a_scale_flags, b_scale_flags, _effect_velocity_bit);
 
-	cone_angle = effect_scale(effect, cone_angle, a_scale_flags, b_scale_flags, _effect_velocity_cone_bit) * _real_random(seed, NULL, THIS_FILE, 1744);
+	cone_angle = effect_scale(effect, cone_angle, a_scale_flags, b_scale_flags, _effect_velocity_cone_bit) * _real_random(seed, NULL, THIS_FILE, 1774);
 	*direction = *forward;
 
 	if (cone_angle != 0.0f)
 	{
 		real_vector3d random_axis;
 
-		rotate_vector_about_axis(direction, _random_direction3d(seed, NULL, THIS_FILE, 1753, &random_axis), sine(cone_angle), cosine(cone_angle));
+		rotate_vector_about_axis(direction, _random_direction3d(seed, NULL, THIS_FILE, 1783, &random_axis), sine(cone_angle), cosine(cone_angle));
 	}
 
 	velocity->i = direction->i * speed;
@@ -2886,24 +2829,7 @@ static real effect_real_random_range(unsigned long *seed, effect_datum const *ef
 	real scaled_lower_bound = effect_scale(effect, lower_bound, a_scale_flags, b_scale_flags, first_bit_index);
 	real scaled_range = effect_scale(effect, upper_bound - lower_bound, a_scale_flags, b_scale_flags, first_bit_index + 1);
 
-	return _real_random_range(seed, NULL, THIS_FILE, 1727, 0.0f, scaled_range) + scaled_lower_bound;
-}
-
-static void effect_random_angular_velocity(unsigned long *seed, effect_datum const *effect, real_vector3d *angular_velocity, real lower_bound, real upper_bound, unsigned long a_scale_flags, unsigned long b_scale_flags)
-{
-	real magnitude = effect_real_random_range(seed, effect, lower_bound, upper_bound, a_scale_flags, b_scale_flags, _effect_angular_velocity_bit);
-
-	if (magnitude != 0.0f)
-	{
-		_random_direction3d(seed, NULL, THIS_FILE, 1776, angular_velocity);
-		angular_velocity->i *= magnitude;
-		angular_velocity->j *= magnitude;
-		angular_velocity->k *= magnitude;
-	}
-	else
-	{
-		*angular_velocity = *global_zero_vector3d;
-	}
+	return _real_random_range(seed, NULL, THIS_FILE, 1757, 0.0f, scaled_range) + scaled_lower_bound;
 }
 
 static void effect_restart_particle_systems(effect_datum *effect)
@@ -2939,8 +2865,10 @@ static effect_location_datum *effect_location_get_next_instance(effect_datum con
 		location = DATUM_GET(effect_location_data, *location_datum_index, effect_location_datum);
 		*location_datum_index = location->next_instance_location_index;
 
+		bool want_first_person;
 		bool first_person = EFFECT_LOCATION_IS_FIRST_PERSON(location->node_designator);
-		bool want_first_person = false;
+
+		want_first_person = false;
 
 		switch (camera_mode)
 		{
@@ -2963,28 +2891,14 @@ static effect_location_datum *effect_location_get_next_instance(effect_datum con
 
 static void effect_get_node_matrix(effect_datum *effect, short node_designator, real_matrix4x3 *node_matrix)
 {
-	if (EFFECT_LOCATION_IS_FIRST_PERSON(node_designator) && effect->first_person_user_index != NONE)
-	{
-		first_person_weapon_get_worldspace_node_matrix(effect->first_person_user_index, effect->object_index, EFFECT_LOCATION_NODE_INDEX(node_designator), node_matrix);
-	}
-	else
-	{
-		match_assert(THIS_FILE, 3762, node_matrix);
+	match_assert(THIS_FILE, 3762, node_matrix);
 
-		*node_matrix = *object_get_node_matrix(effect->object_index, EFFECT_LOCATION_NODE_INDEX(node_designator));
-	}
+	*node_matrix = *object_get_node_matrix(effect->object_index, EFFECT_LOCATION_NODE_INDEX(node_designator));
 }
 
 static void effect_get_node_matrix_world_or_local(effect_datum *effect, short node_designator, real_matrix4x3 *node_matrix, bool local_space)
 {
-	if (local_space && EFFECT_LOCATION_IS_FIRST_PERSON(node_designator) && effect->first_person_user_index != NONE)
-	{
-		*node_matrix = *first_person_weapon_get_camera_relative_node_matrix(effect->first_person_user_index, effect->object_index, EFFECT_LOCATION_NODE_INDEX(node_designator));
-	}
-	else
-	{
-		effect_get_node_matrix(effect, node_designator, node_matrix);
-	}
+	effect_get_node_matrix(effect, node_designator, node_matrix);
 }
 
 void effect_add_particle_system(long effect_index, long particle_system_index)
@@ -3095,6 +3009,8 @@ bool effect_ping_from_impact(long effect_index, real scale_a, real scale_b, real
 
 		if (location_matrix != NULL)
 		{
+			match_assert(THIS_FILE, 4038, effect_definition);
+
 			for (long location_index = 0; location_index < effect_definition->locations.count; location_index++)
 			{
 				long location_datum_index = effect->location_datum_indices[location_index];
@@ -3154,11 +3070,11 @@ c_particle_system_definition const *effect_get_particle_system_definition(long e
 
 void effects_object_model_state_changed(long object_index)
 {
-	object_datum const *parent = object_get(object_index);
-	long object_attachment_count;
-	s_object_attachment const *object_attachments = (s_object_attachment *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(object_index, parent, &parent->object.attachments, sizeof(s_object_attachment), &object_attachment_count);
+	object_datum const *object = object_get(object_index);
+	long attachment_count;
+	s_object_attachment const *object_attachments = (s_object_attachment *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(object_index, object, &match_pointer(THIS_FILE, 4133, object)->object.attachments, sizeof(s_object_attachment), &attachment_count);
 
-	for (long attachment_index = 0; attachment_index < object_attachment_count; attachment_index++)
+	for (long attachment_index = 0; attachment_index < attachment_count; attachment_index++)
 	{
 		if (object_attachments[attachment_index].attachment_type == _object_attachment_type_effect)
 		{
@@ -3208,6 +3124,9 @@ bool effect_update_attached_sound(long effect_index, real_point3d *out_position,
 	if (effect != NULL)
 	{
 		effect_definition const *effect_definition = (::effect_definition *)tag_get(EFFECT_DEFINITION_TAG, effect->definition_index);
+
+		match_assert(THIS_FILE, 4198, effect_definition);
+
 		long location_datum_index = effect->location_datum_indices[effect_definition->looping_sound_location_index];
 		effect_location_datum *location = effect_location_get_next_instance(effect, &location_datum_index, _effect_camera_mode_both);
 
@@ -3267,6 +3186,9 @@ static bool effect_handle_deleted_object(long effect_index)
 	if (!effect_delete(effect_index))
 	{
 		effect_definition const *effect_definition = (::effect_definition *)tag_get(EFFECT_DEFINITION_TAG, effect->definition_index);
+
+		match_assert(THIS_FILE, 4250, effect_definition);
+
 		effect_location_datum *location_datum = NULL;
 
 		for (long location_index = 0; location_index < effect_definition->locations.count; location_index++)
@@ -3366,7 +3288,9 @@ static void effect_update_lighting_samples(effect_datum *effect, long object_ind
 
 		radiosity.diffuse_color = 0xFF404040;
 		radiosity.lightmap_color = 0xFF404040;
-		set_real_vector3d(&radiosity.incident_radiosity_vector, 0.0f, 0.0f, -1.0f);
+		radiosity.incident_radiosity_vector.i = 0.0f;
+		radiosity.incident_radiosity_vector.j = 0.0f;
+		radiosity.incident_radiosity_vector.k = -1.0f;
 
 		if (creation_data != NULL && creation_data->collision != NULL)
 		{

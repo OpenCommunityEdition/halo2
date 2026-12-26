@@ -22,7 +22,7 @@ public:
 	short get_first();
 
 protected:
-	virtual short get_num_items_to_render() { return MIN(get_num_items(), get_num_visible()); }
+	virtual short get_num_items_to_render() { return _tmpl_MIN(get_num_items(), get_num_visible()); }
 
 private:
 	void set_num_visible(short num_visible);

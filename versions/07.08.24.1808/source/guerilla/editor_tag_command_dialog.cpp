@@ -1,11 +1,14 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "architect/h2alang/h2alang.h"
 #include "guerilla/editor_tag_command_dialog.h"
-#include "guerilla/guerilla_application.h"
 #include "guerilla/tag_information.h"
 #include "guerilla/tag_remote_command_builder.h"
 #include "tool/tags_interface.h"
+
+#undef THIS_FILE
+#define THIS_FILE ".\\editor_tag_command_dialog.cpp"
 
 /* ---------- constants */
 
@@ -22,7 +25,9 @@ typedef unsigned long (*editor_tag_command_proc)(long tag_index, __int64 field_o
 
 /* ---------- message map */
 
+#define new match_debug_new(19)
 IMPLEMENT_DYNCREATE(c_editor_tag_command_dialog, field_dialog)
+#undef new
 
 BEGIN_MESSAGE_MAP(c_editor_tag_command_dialog, field_dialog)
 	ON_BN_CLICKED(IDC_REMOTE_COMMAND_EXECUTE, OnExecute)
@@ -40,7 +45,7 @@ int c_editor_tag_command_dialog::create(CWnd* parent, field_information* new_fie
 
 		if (button)
 		{
-			button->SetWindowText(field_info->field->name);
+			button->SetWindowText(c_string_resource(field_info->field->name).c_str());
 		}
 	}
 
@@ -49,7 +54,7 @@ int c_editor_tag_command_dialog::create(CWnd* parent, field_information* new_fie
 
 void c_editor_tag_command_dialog::OnExecute()
 {
-	bool repeat;
+	bool repeat = false;
 
 	do
 	{
@@ -65,5 +70,5 @@ void c_editor_tag_command_dialog::OnExecute()
 		}
 		repeat = TEST_BIT(flags, _editor_tag_command_repeat_bit);
 	}
-	while (repeat && check_xbox_connection());
+	while (repeat);
 }

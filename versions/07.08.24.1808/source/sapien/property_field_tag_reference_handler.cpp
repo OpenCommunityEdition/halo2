@@ -3,6 +3,7 @@
 #include "stdafx.h"
 #include "sapien/property_field_tag_reference_handler.h"
 
+#include "architect/h2alang/h2alang.h"
 #include "cseries/debug_memory.h"
 #include "math/real_math.h"
 #include "sapien/property_field_private_definitions.h"
@@ -14,7 +15,7 @@
 /* ---------- constants */
 
 #undef THIS_FILE
-#define THIS_FILE ".\\property_field_tag_reference_handler.cpp"
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\property_field_tag_reference_handler.cpp"
 
 /* ---------- types */
 
@@ -32,19 +33,17 @@ public:
 	{
 		if (field->type == _field_tag_reference)
 		{
-			tag_reference *reference = static_cast<tag_reference *>(data);
-
-			tag_reference_set(reference, m_group_tag, m_name);
+			tag_reference_set(static_cast<tag_reference *>(data), m_group_tag, c_string_converter(m_name).get_utf8());
 
 			unsigned long flags = static_cast<tag_reference_definition const *>(field->definition)->flags;
 
-			if (!TEST_FLAG(flags, 0) && TEST_FLAG(flags, 1) && TEST_FLAG(flags, 2))
+			if (TEST_FLAG(flags, 0) || !TEST_FLAG(flags, 1) || !TEST_FLAG(flags, 2))
 			{
-				reference->index = tag_loaded(m_group_tag, m_name);
+				resolve_tag_reference(static_cast<tag_reference *>(data));
 			}
 			else
 			{
-				resolve_tag_reference(reference);
+				static_cast<tag_reference *>(data)->index = tag_loaded(m_group_tag, c_string_converter(m_name).get_utf8());
 			}
 		}
 	}
@@ -65,7 +64,7 @@ class field_tag_reference_dialog_handler : public field_info_dialog_base, public
 public:
 	virtual void create(field_information *field, HWND window, property_view_interface *view)
 	{
-		parent_view_ = view;
+		field_info_dialog_base::create(field, window, view);
 		m_field = field;
 		m_reference = (tag_reference *)field->address;
 		m_hWnd = window;
@@ -86,7 +85,7 @@ public:
 		MESSAGE_HANDLER(WM_CTLCOLOREDIT, OnColorEdit)
 		MESSAGE_HANDLER(WM_CTLCOLORSTATIC, OnColorStatic)
 		MESSAGE_HANDLER(WM_INITDIALOG, OnInitDialog)
-	END_MSG_MAP()
+	match_end_msg_map(THIS_FILE, 77)
 
 	void DoSafeDataExchange(BOOL save, UINT control_id = (UINT)-1)
 	{
@@ -103,11 +102,13 @@ public:
 				DDX_Text(IDC_TAG_REFERENCE, temp, -1, save, TRUE, 255);
 			}
 
-			::InvalidateRect(m_hWnd, NULL, FALSE);
+			InvalidateRect(NULL, FALSE);
 
 			if (existed == !tag_reference_exists(m_reference))
 			{
-				::InvalidateRect(GetDlgItem(IDC_TAG_REFERENCE), NULL, FALSE);
+				HWND reference_window = GetDlgItem(IDC_TAG_REFERENCE);
+
+				::InvalidateRect(reference_window, NULL, FALSE);
 			}
 
 			::EnableWindow(GetDlgItem(IDC_TAG_REFERENCE_EDIT), FALSE);
@@ -118,8 +119,7 @@ public:
 	LRESULT OnColorEdit(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
 		CDCHandle dc = (HDC)wParam;
-		CWindow window = *this;
-		LRESULT result = ::DefWindowProc(window, uMsg, wParam, lParam);
+		LRESULT result = ::DefWindowProc(*this, uMsg, wParam, lParam);
 
 		if (::GetDlgCtrlID((HWND)lParam) == IDC_TAG_REFERENCE && !tag_reference_exists(m_reference) && !browsing)
 		{
@@ -131,24 +131,31 @@ public:
 
 	LRESULT OnColorStatic(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
-		CWindow window = *this;
-		LRESULT result = ::DefWindowProc(window, uMsg, wParam, lParam);
-		CDCHandle dc = (HDC)wParam;
+		LRESULT result = ::DefWindowProc(*this, uMsg, wParam, lParam);
 
-		dc.SetTextColor(parent_view()->can_display_field_data(m_field->field, m_reference) ? dc.GetTextColor() : RGB(128, 128, 128));
-		dc.SetBkMode(TRANSPARENT);
+		{
+			CDCHandle dc = (HDC)wParam;
+			COLORREF color = parent_view()->can_display_field_data(m_field->field, m_reference) ? dc.GetTextColor() : RGB(128, 128, 128);
+
+			dc.SetTextColor(color);
+			dc.SetBkMode(TRANSPARENT);
+		}
 
 		return result;
 	}
 
 	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
-		LOGFONT lf;
+		CWindow title = GetDlgItem(IDC_FIELD_NAME);
 
-		HFONT font = CWindow(GetDlgItem(IDC_FIELD_NAME)).GetFont();
+		{
+			CFontHandle font = title.GetFont();
+			LOGFONT lf;
 
-		::GetObject(font, sizeof(lf), &lf);
-		m_font.CreateFontIndirect(&lf);
+			font.GetLogFont(&lf);
+			m_font.CreateFontIndirect(&lf);
+		}
+
 		m_exchanging = false;
 		DoSafeDataExchange(FALSE);
 
@@ -198,7 +205,7 @@ public:
 
 	LRESULT OnClear(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 	{
-		c_tag_reference_updater updater(NONE, CString(""));
+		c_tag_reference_updater updater(NONE, CString(_T("")));
 
 		parent_view()->update_field(m_field->field, m_reference, &updater);
 		parent_view()->set_modified();

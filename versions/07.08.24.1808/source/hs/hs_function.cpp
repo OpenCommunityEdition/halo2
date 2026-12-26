@@ -128,7 +128,7 @@
 
 /* ---------- constants */
 
-#define HS_FUNCTION_H "..\\..\\source\\hs\\hs_function.h"
+#define HS_FUNCTION_H "e:\\h2v\\main\\source\\hs\\hs_function.h"
 
 #define hs_random_range(lower_bound, upper_bound) _random_range(get_random_seed_address(), "hs-random-range", HS_FUNCTION_H, 175, (lower_bound), (upper_bound))
 #define hs_real_random_range(lower_bound, upper_bound) _real_random_range(get_random_seed_address(), "hs-real-random-range", HS_FUNCTION_H, 176, (lower_bound), (upper_bound))
@@ -600,6 +600,110 @@ static hs_function_definition const function##_definition = \
 	{type0, type1, type2} \
 }
 
+#define HS_FUNCTION_STUB_4(return_type, name, function, documentation, type0, type1, type2, type3) \
+HS_EVALUATE_STUB(return_type, function) \
+static hs_function_definition const function##_definition = \
+{ \
+	return_type, \
+	#name, \
+	0, \
+	hs_macro_function_parse, \
+	function##_evaluate, \
+	documentation, \
+	NULL, \
+	4, \
+	{type0, type1, type2, type3} \
+}
+
+#define HS_FUNCTION_STUB_5(return_type, name, function, documentation, type0, type1, type2, type3, type4) \
+HS_EVALUATE_STUB(return_type, function) \
+static hs_function_definition const function##_definition = \
+{ \
+	return_type, \
+	#name, \
+	0, \
+	hs_macro_function_parse, \
+	function##_evaluate, \
+	documentation, \
+	NULL, \
+	5, \
+	{type0, type1, type2, type3, type4} \
+}
+
+#define HS_FUNCTION_COMMAND_SCRIPT_STUB_0(return_type, name, function, documentation) \
+HS_EVALUATE_STUB(return_type, function) \
+static hs_function_definition const function##_definition = \
+{ \
+	return_type, \
+	#name, \
+	FLAG(_hs_function_flag_command_script_atom), \
+	hs_macro_function_parse, \
+	function##_evaluate, \
+	documentation, \
+	NULL, \
+	0 \
+}
+
+#define HS_FUNCTION_COMMAND_SCRIPT_STUB_1(return_type, name, function, documentation, type0) \
+HS_EVALUATE_STUB(return_type, function) \
+static hs_function_definition const function##_definition = \
+{ \
+	return_type, \
+	#name, \
+	FLAG(_hs_function_flag_command_script_atom), \
+	hs_macro_function_parse, \
+	function##_evaluate, \
+	documentation, \
+	NULL, \
+	1, \
+	{type0} \
+}
+
+#define HS_FUNCTION_COMMAND_SCRIPT_STUB_2(return_type, name, function, documentation, type0, type1) \
+HS_EVALUATE_STUB(return_type, function) \
+static hs_function_definition const function##_definition = \
+{ \
+	return_type, \
+	#name, \
+	FLAG(_hs_function_flag_command_script_atom), \
+	hs_macro_function_parse, \
+	function##_evaluate, \
+	documentation, \
+	NULL, \
+	2, \
+	{type0, type1} \
+}
+
+#define HS_FUNCTION_COMMAND_SCRIPT_STUB_3(return_type, name, function, documentation, type0, type1, type2) \
+HS_EVALUATE_STUB(return_type, function) \
+static hs_function_definition const function##_definition = \
+{ \
+	return_type, \
+	#name, \
+	FLAG(_hs_function_flag_command_script_atom), \
+	hs_macro_function_parse, \
+	function##_evaluate, \
+	documentation, \
+	NULL, \
+	3, \
+	{type0, type1, type2} \
+}
+
+#define HS_FUNCTION_COMMAND_SCRIPT_STUB_4(return_type, name, function, documentation, type0, type1, type2, type3) \
+HS_EVALUATE_STUB(return_type, function) \
+static hs_function_definition const function##_definition = \
+{ \
+	return_type, \
+	#name, \
+	FLAG(_hs_function_flag_command_script_atom), \
+	hs_macro_function_parse, \
+	function##_evaluate, \
+	documentation, \
+	NULL, \
+	4, \
+	{type0, type1, type2, type3} \
+}
+
 /* Functions that only the debug build has: elsewhere they do nothing. */
 #ifdef DEBUG
 #define HS_FUNCTION_DEBUG_0 HS_FUNCTION_0
@@ -630,7 +734,6 @@ static hs_function_definition const function##_definition = \
 /* ---------- prototypes */
 
 void hs_object_definition_predict_old(long definition_index);
-void network_webstats_test_submit(char const *player_name);
 void rasterizer_disable_lightmap_shadows(bool disable);
 void hs_weather_start(real transition_time);
 void hs_weather_stop(real transition_time);
@@ -640,6 +743,26 @@ void user_interface_test_error_ok(short error_code);
 void user_interface_test_error_ok_cancel(short error_code);
 void user_interface_test_confirmation(short error_code);
 void clan_data_cache_flush(void);
+// 2007: the names of these are ours, after the names that the scripts use; the functions are in the files of sound, rasterizer, render, main and interface
+void sound_set_trace_callback_level(long level);
+void sound_dump_miles_debug(void);
+void rasterizer_decal_depth_bias(real bias);
+void rasterizer_decal_depth_bias_slope_scale(real scale);
+void rasterizer_hud_ten_foot(short hud_type);
+void rasterizer_blur(short quality);
+void scenario_dump_scenario_signature_enable(void);
+void scenario_force_signature_failure_enable(void);
+void scenario_force_name_failure_enable(void);
+void scenario_ignore_failures_enable(void);
+void scenario_dump_scenario_signature_disable(void);
+void scenario_force_signature_failure_disable(void);
+void scenario_force_name_failure_disable(void);
+void scenario_ignore_failures_disable(void);
+void loading_screen_fade_to_white(void);
+void rasterizer_debug_frame_usage(bool enable);
+void rasterizer_debug_crap_pixel_shader(bool enable);
+void enable_render_light_suppressor(void);
+void disable_render_light_suppressor(void);
 #ifdef TAG_BUILD
 void decorator_rebuild_all(void);
 void dump_loaded_tags(void);
@@ -648,8 +771,6 @@ void error_report_hide_substring(char const *substring);
 void error_report_list(void);
 void error_report_show_all(void);
 void error_report_show_substring(char const *substring);
-void runtime_platform_select_language(char const *language_name);
-void scripting_set_runtime_platform_language_from_string(char const *language_name);
 #endif
 
 /* ---------- globals */
@@ -1221,177 +1342,178 @@ HS_FUNCTION_1(_hs_type_void, cheat_active_camouflage, cheat_active_camouflage, "
 HS_FUNCTION_2(_hs_type_void, cheat_active_camouflage_by_player, cheat_active_camouflage_by_user, "gives a specific player active camouflage", _hs_type_short_integer, _hs_type_boolean);
 HS_FUNCTION_0(_hs_type_void, cheats_load, cheats_load, "reloads the cheats.txt file");
 HS_FUNCTION_1(_hs_type_void, drop, cheat_drop_tag_name, "drops the named tag e.g. objects\\vehicles\\banshee\\banshee.vehicle", _hs_type_string);
-HS_FUNCTION_1(_hs_type_void, ai_enable, ai_globals_set_ai_active, "turns all AI on or off.", _hs_type_boolean);
-HS_FUNCTION_0(_hs_type_boolean, ai_enabled, ai_globals_get_ai_active, "returns whether AI is turned on or off.");
-HS_FUNCTION_1(_hs_type_void, ai_grenades, ai_globals_grenades_enabled, "turns grenade inventory on or off.", _hs_type_boolean);
-HS_FUNCTION_1(_hs_type_void, ai_dialogue_enable, ai_globals_dialogue_enable, "turn combat dialogue on/off", _hs_type_boolean);
-HS_FUNCTION_0(_hs_type_void, ai_dialogue_log_reset, ai_dialogue_log_reset, "reset the dialogue log");
-HS_FUNCTION_1(_hs_type_void, ai_dialogue_log_dump, ai_dialogue_log_dump, "dump a file of the given name with csv statistics on vocalizations", _hs_type_string);
-HS_FUNCTION_1(_hs_type_object, ai_get_object, ai_scripting_get_object, "returns the unit/object corresponding to the given actor", _hs_type_ai);
-HS_FUNCTION_1(_hs_type_unit, ai_get_unit, ai_scripting_get_unit, "returns the unit/object corresponding to the given actor", _hs_type_ai);
-HS_FUNCTION_2(_hs_type_void, ai_attach, ai_scripting_attach_unit, "attaches the specified unit to the specified encounter.", _hs_type_unit, _hs_type_ai);
-HS_FUNCTION_2(_hs_type_void, ai_attach_units, ai_scripting_attach_units, "attaches the specified list of units to the specified encounter.", _hs_type_object_list, _hs_type_ai);
-HS_FUNCTION_1(_hs_type_void, ai_detach, ai_scripting_detach_unit, "detaches the specified unit from all AI.", _hs_type_unit);
-HS_FUNCTION_1(_hs_type_void, ai_detach_units, ai_scripting_detach_units, "detaches the specified list of units from all AI.", _hs_type_object_list);
-HS_FUNCTION_1(_hs_type_void, ai_place, ai_scripting_place, "places the specified squad on the map.", _hs_type_ai);
-HS_FUNCTION_2(_hs_type_void, ai_place, ai_scripting_place2, "places the given number of members of the specified squad.", _hs_type_ai, _hs_type_short_integer);
-HS_FUNCTION_2(_hs_type_void, ai_place_in_vehicle, ai_scripting_place_in_vehicle, "places the specified squad (1st arg) on the map in the vehicles belonging to the specified vehicle squad (2nd arg).", _hs_type_ai, _hs_type_ai);
-HS_FUNCTION_2(_hs_type_void, ai_cannot_die, ai_scripting_cannot_die, "AI cannot die from damage (as opposed to by scripting)", _hs_type_ai, _hs_type_boolean);
-HS_FUNCTION_1(_hs_type_boolean, ai_vitality_pinned, ai_scripting_vitality_pinned, "Returns true if the ai's units are ALL vitality pinned (see object_vitality_pinned)", _hs_type_ai);
-HS_FUNCTION_1(_hs_type_void, ai_kill, ai_scripting_kill, "instantly kills the specified encounter and/or squad.", _hs_type_ai);
-HS_FUNCTION_1(_hs_type_void, ai_kill_silent, ai_scripting_kill_silent, "instantly and silently (no animation or sound played) kills the specified encounter and/or squad.", _hs_type_ai);
-HS_FUNCTION_1(_hs_type_void, ai_erase, ai_scripting_erase, "erases the specified encounter and/or squad.", _hs_type_ai);
-HS_FUNCTION_0(_hs_type_void, ai_erase_all, ai_scripting_erase_all, "erases all AI.");
-HS_FUNCTION_2(_hs_type_void, ai_disposable, ai_scripting_disposable, "enables or disables automatic garbage collection for actors in the specified encounter and/or squad.", _hs_type_ai, _hs_type_boolean);
-HS_FUNCTION_1(_hs_type_void, ai_select, ai_scripting_select_squad, "selects the specified squad.", _hs_type_ai);
-HS_FUNCTION_0(_hs_type_void, ai_deselect, ai_scripting_deselect, "clears the selected encounter.");
-HS_FUNCTION_2(_hs_type_void, ai_set_deaf, ai_scripting_set_deaf, "enables or disables hearing for actors in the specified encounter.", _hs_type_ai, _hs_type_boolean);
-HS_FUNCTION_2(_hs_type_void, ai_set_blind, ai_scripting_set_blind, "enables or disables sight for actors in the specified encounter.", _hs_type_ai, _hs_type_boolean);
-HS_FUNCTION_2(_hs_type_void, ai_magically_see, ai_magically_see, "Make one squad magically aware of another.", _hs_type_ai, _hs_type_ai);
-HS_FUNCTION_2(_hs_type_void, ai_magically_see_object, ai_magically_see_object, "Make a squad magically aware of a particular object.", _hs_type_ai, _hs_type_object);
-HS_FUNCTION_2(_hs_type_void, ai_set_active_camo, ai_scripting_set_active_camo, "Turn on active camoflage on actor/squad/squad-group", _hs_type_ai, _hs_type_boolean);
-HS_FUNCTION_2(_hs_type_void, ai_suppress_combat, ai_scripting_suppress_combat, "Turn on/off combat suppression on actor/squad/squad-group", _hs_type_ai, _hs_type_boolean);
-HS_FUNCTION_2(_hs_type_void, ai_migrate, ai_scripting_migrate, "makes all or part of an encounter move to another encounter.", _hs_type_ai, _hs_type_ai);
-HS_FUNCTION_2(_hs_type_void, ai_allegiance, ai_scripting_allegiance, "creates an allegiance between two teams.", _hs_type_enum_team, _hs_type_enum_team);
-HS_FUNCTION_2(_hs_type_void, ai_allegiance_remove, ai_scripting_allegiance_remove, "destroys an allegiance between two teams.", _hs_type_enum_team, _hs_type_enum_team);
-HS_FUNCTION_2(_hs_type_void, ai_braindead, ai_scripting_braindead, "makes a group of actors braindead, or restores them to life (in their initial state)", _hs_type_ai, _hs_type_boolean);
-HS_FUNCTION_2(_hs_type_void, ai_braindead_by_unit, ai_scripting_braindead_by_unit, "makes a list of objects braindead, or restores them to life. if you pass in a vehicle index, it makes all actors in that vehicle braindead (including any built-in guns)", _hs_type_object_list, _hs_type_boolean);
-HS_FUNCTION_2(_hs_type_void, ai_disregard, ai_scripting_ignore, "if TRUE, forces all actors to completely disregard the specified units, otherwise lets them acknowledge the units again", _hs_type_object_list, _hs_type_boolean);
-HS_FUNCTION_2(_hs_type_void, ai_prefer_target, ai_scripting_prefer_target, "if TRUE, *ALL* enemies will prefer to attack the specified units. if FALSE, removes the preference.", _hs_type_object_list, _hs_type_boolean);
-HS_FUNCTION_1(_hs_type_void, ai_teleport_to_starting_location_if_outside_bsp, ai_scripting_teleport_to_starting_location_if_outside_bsp, "teleports a group of actors to the starting locations of their current squad(s) if they are currently outside the world.", _hs_type_ai);
-HS_FUNCTION_1(_hs_type_void, ai_renew, ai_scripting_renew, "refreshes the health and grenade count of a group of actors, so they are as good as new", _hs_type_ai);
-HS_FUNCTION_2(_hs_type_void, ai_force_active, ai_scripting_force_active, "forces an encounter to remain active (i.e. not freeze in place) even if there are no players nearby", _hs_type_ai, _hs_type_boolean);
-HS_FUNCTION_2(_hs_type_void, ai_force_active_by_unit, ai_scripting_force_active_by_unit, "forces a named actor that is NOT in an encounter to remain active (i.e. not freeze in place) even if there are no players nearby", _hs_type_unit, _hs_type_boolean);
-HS_FUNCTION_2(_hs_type_void, ai_playfight, ai_scripting_playfight, "sets an encounter to be playfighting or not", _hs_type_ai, _hs_type_boolean);
-HS_FUNCTION_0(_hs_type_void, ai_reconnect, ai_scripting_reconnect, "reconnects all AI information to the current structure bsp (use this after you create encounters or command lists in sapien, or place new firing points or command list points)");
-HS_FUNCTION_2(_hs_type_void, ai_berserk, ai_scripting_berserk, "forces a group of actors to start or stop berserking", _hs_type_ai, _hs_type_boolean);
-HS_FUNCTION_2(_hs_type_void, ai_set_team, ai_scripting_set_team, "makes an encounter change to a new team", _hs_type_ai, _hs_type_enum_team);
-HS_FUNCTION_2(_hs_type_void, ai_allow_dormant, ai_scripting_allow_dormant, "either enables or disables automatic dormancy for a group of actors", _hs_type_ai, _hs_type_boolean);
-HS_FUNCTION_1(_hs_type_boolean, ai_is_attacking, ai_scripting_is_attacking, "returns whether a platoon is in the attacking mode (or if an encounter is specified, returns whether any platoon in that encounter is attacking)", _hs_type_ai);
-HS_FUNCTION_1(_hs_type_short_integer, ai_fighting_count, ai_fighting_count, "return the number of actors that are fighting in a squad or squad_group", _hs_type_ai);
-HS_FUNCTION_1(_hs_type_short_integer, ai_living_count, ai_scripting_living_count, "return the number of living actors in the specified encounter and/or squad.", _hs_type_ai);
-HS_FUNCTION_1(_hs_type_real, ai_living_fraction, ai_scripting_living_fraction, "return the fraction [0-1] of living actors in the specified encounter and/or squad.", _hs_type_ai);
-HS_FUNCTION_1(_hs_type_real, ai_strength, ai_scripting_strength, "return the current strength (average body vitality from 0-1) of the specified encounter and/or squad.", _hs_type_ai);
-HS_FUNCTION_1(_hs_type_short_integer, ai_swarm_count, ai_scripting_swarm_count, "return the number of swarm actors in the specified encounter and/or squad.", _hs_type_ai);
-HS_FUNCTION_1(_hs_type_short_integer, ai_nonswarm_count, ai_scripting_nonswarm_count, "return the number of non-swarm actors in the specified encounter and/or squad.", _hs_type_ai);
-HS_FUNCTION_1(_hs_type_object_list, ai_actors, object_list_from_ai_reference, "converts an ai reference to an object list.", _hs_type_ai);
-HS_FUNCTION_2(_hs_type_boolean, ai_allegiance_broken, ai_scripting_allegiance_broken, "returns whether two teams have an allegiance that is currently broken by traitorous behavior", _hs_type_enum_team, _hs_type_enum_team);
-HS_FUNCTION_2(_hs_type_void, ai_set_orders, ai_scripting_set_orders, "Takes the squad or squad group (arg1) and gives it the order (arg3) in zone (arg2). Use the zone_name/order_name format", _hs_type_ai, _hs_type_ai_orders);
-HS_FUNCTION_1(_hs_type_short_integer, ai_spawn_count, ai_spawn_count, "returns the number of actors spawned in the given squad or squad group", _hs_type_ai);
-HS_FUNCTION_1(_hs_type_ai, object_get_ai, object_get_ai, "returns the ai attached to this object, if any", _hs_type_object);
-HS_FUNCTION_2(_hs_type_boolean, ai_trigger_test, ai_scripting_trigger_test, "Tests the named trigger on the named squad", _hs_type_string, _hs_type_ai);
-HS_FUNCTION_0(_hs_type_boolean, generate_pathfinding, ai_scripting_pathfinding_generate_all, "Generate pathfinding info for all structure bsps in the current scenario");
-HS_FUNCTION_0(_hs_type_void, ai_render_paths_all, ai_scripting_render_paths_all, "Turns on raw, smoothed, avoided paths and avoidance obstacles");
-HS_FUNCTION_1(_hs_type_vehicle, ai_vehicle_get, ai_vehicle_get, "Returns the vehicle that the given actor is in.", _hs_type_ai);
-HS_FUNCTION_1(_hs_type_vehicle, ai_vehicle_get_from_starting_location, ai_vehicle_get_from_starting_location, "Returns the vehicle that was spawned at the given starting location.", _hs_type_ai);
-HS_FUNCTION_3(_hs_type_boolean, ai_vehicle_reserve_seat, ai_vehicle_reserve_seat, "Reserves the given seat on the given vehicle (so that AI may not enter it", _hs_type_vehicle, _hs_type_string_id, _hs_type_boolean);
-HS_FUNCTION_2(_hs_type_boolean, ai_vehicle_reserve, ai_vehicle_reserve, "Reserves the given vehicle (so that AI may not enter it", _hs_type_vehicle, _hs_type_boolean);
-HS_FUNCTION_3(_hs_type_void, ai_vehicle_enter, ai_vehicle_enter, "tells a group of actors to get into a vehicle, in the substring-specified seats (e.g. passenger for pelican)... does not interrupt any actors who are already going to vehicles", _hs_type_ai, _hs_type_unit, _hs_type_unit_seat_mapping);
-HS_FUNCTION_2(_hs_type_void, ai_vehicle_enter, ai_vehicle_enter2, "tells a group of actors to get into a vehicle... does not interrupt any actors who are already going to vehicles", _hs_type_ai, _hs_type_unit);
-HS_FUNCTION_3(_hs_type_void, ai_vehicle_enter_immediate, ai_vehicle_enter_immediate, "the given group of actors is snapped into a vehicle, in the substring-specified seats (e.g. passenger for pelican)... does not interrupt any actors who are already going to vehicles", _hs_type_ai, _hs_type_unit, _hs_type_unit_seat_mapping);
-HS_FUNCTION_2(_hs_type_void, ai_vehicle_enter_immediate, ai_vehicle_enter_immediate2, "the given group of actors is snapped into a vehicle", _hs_type_ai, _hs_type_unit);
-HS_FUNCTION_1(_hs_type_short_integer, ai_enter_squad_vehicles, ai_enter_squad_vehicles, "Instructs the ai in the given squad to get in all their vehicles", _hs_type_ai);
-HS_FUNCTION_2(_hs_type_void, ai_vehicle_exit, ai_scripting_exit_vehicle, "tells a group of actors to get out of any vehicles that they are in (if their seat matches the substring)", _hs_type_ai, _hs_type_unit_seat_mapping);
-HS_FUNCTION_1(_hs_type_void, ai_vehicle_exit, ai_scripting_exit_vehicle2, "tells a group of actors to get out of any vehicles that they are in", _hs_type_ai);
-HS_FUNCTION_1(_hs_type_boolean, vehicle_overturned, ai_vehicle_overturned, "Returns true if the vehicle is overturned", _hs_type_vehicle);
-HS_FUNCTION_1(_hs_type_void, vehicle_flip, ai_vehicle_flip, "Flips an overturned vehicle", _hs_type_vehicle);
-HS_FUNCTION_1(_hs_type_short_integer, ai_combat_status, ai_scripting_combat_status, "Returns the highest integer combat status in the given squad-group/squad/actor", _hs_type_ai);
-HS_FUNCTION_1(_hs_type_boolean, flock_start, flock_start, "The flock starts producing boids", _hs_type_string_id);
-HS_FUNCTION_1(_hs_type_boolean, flock_stop, flock_stop, "The flock stops producing boids", _hs_type_string_id);
-HS_FUNCTION_1(_hs_type_boolean, flock_create, ai_scripting_flock_create, "Create the given flock", _hs_type_string_id);
-HS_FUNCTION_1(_hs_type_boolean, flock_delete, ai_scripting_flock_delete, "Delete the given flock", _hs_type_string_id);
-HS_FUNCTION_0(_hs_type_void, ai_verify_tags, ai_scripting_verify_tags, "Verifies state of ai-related tags (e.g. orders, squads, zones, etc.)");
-HS_FUNCTION_1(_hs_type_boolean, ai_wall_lean, ai_scripting_wall_lean, "Makes the actor lean against a wall RIGHT NOW", _hs_type_ai);
-HS_FUNCTION_2(_hs_type_real, ai_play_line, ai_play_line, "Play the given mission dialogue line on the given ai", _hs_type_ai, _hs_type_string_id);
-HS_FUNCTION_2(_hs_type_real, ai_play_line_at_player, ai_play_line_at_player, "Play the given mission dialogue line on the given ai, directing the ai's gaze at the nearest visible player", _hs_type_ai, _hs_type_string_id);
-HS_FUNCTION_2(_hs_type_real, ai_play_line_on_object, ai_play_line_on_object, "Play the given mission dialogue line on the given object (uses first available variant)", _hs_type_object, _hs_type_string_id);
-HS_FUNCTION_3(_hs_type_boolean, ai_scene, ai_scene_start1, "Start the named scene, with the named command script on the named squad", _hs_type_string_id, _hs_type_ai_command_script, _hs_type_ai);
-HS_FUNCTION_4(_hs_type_boolean, ai_scene, ai_scene_start2, "Start the named scene, with the named command script on the named set of squads", _hs_type_string_id, _hs_type_ai_command_script, _hs_type_ai, _hs_type_ai);
-HS_FUNCTION_5(_hs_type_boolean, ai_scene, ai_scene_start3, "Start the named scene, with the named command script on the named set of squads", _hs_type_string_id, _hs_type_ai_command_script, _hs_type_ai, _hs_type_ai, _hs_type_ai);
-HS_FUNCTION_2(_hs_type_void, cs_run_command_script, ai_attach_cs, "Causes the specified actor(s) to start executing a command script immediately (discarding any other command scripts in the queue)", _hs_type_ai, _hs_type_ai_command_script);
-HS_FUNCTION_2(_hs_type_void, cs_queue_command_script, ai_queue_cs, "Add a command script onto the end of an actor's command script queue", _hs_type_ai, _hs_type_ai_command_script);
-HS_FUNCTION_2(_hs_type_void, cs_stack_command_script, ai_stack_cs, "Push a command script to the top of the actor's command script queue", _hs_type_ai, _hs_type_ai_command_script);
-HS_FUNCTION_3(_hs_type_void, cs_run_joint_command_script, ai_attach_joint_cs2, "Causes the specified actor(s) to start executing a command script immediately (discarding any other command scripts in the queue)", _hs_type_ai_command_script, _hs_type_ai, _hs_type_ai);
-HS_FUNCTION_4(_hs_type_void, cs_run_joint_command_script, ai_attach_joint_cs3, "Causes the specified actor(s) to start executing a command script immediately (discarding any other command scripts in the queue)", _hs_type_ai_command_script, _hs_type_ai, _hs_type_ai, _hs_type_ai);
-HS_FUNCTION_2(_hs_type_boolean, cs_command_script_running, cs_command_script_running, "Returns true if the ai is running the command script in question", _hs_type_ai, _hs_type_ai_command_script);
-HS_FUNCTION_2(_hs_type_boolean, cs_command_script_queued, cs_command_script_queued, "Returns true if the command script is in the ai's cs queue", _hs_type_ai, _hs_type_ai_command_script);
-HS_FUNCTION_1(_hs_type_short_integer, cs_number_queued, cs_number_queued, "Returns the number of queued command scripts", _hs_type_ai);
-HS_FUNCTION_COMMAND_SCRIPT_1(_hs_type_void, cs_switch, cs_switch, "Switch control of the joint command script to the given member", _hs_type_string_id);
-HS_FUNCTION_COMMAND_SCRIPT_1(_hs_type_void, cs_switch_index, cs_switch_by_index, "Switch control of the joint command script to the given member", _hs_type_short_integer);
-HS_FUNCTION_COMMAND_SCRIPT_1(_hs_type_void, cs_transfer, cs_transfer_replace, "Transfer control of the command script to the given actor (replacing what he has)", _hs_type_ai);
-HS_FUNCTION_COMMAND_SCRIPT_1(_hs_type_void, cs_transfer_stack, cs_transfer_stack, "Transfer control of the command script to the given actor (stacking it)", _hs_type_ai);
-HS_FUNCTION_COMMAND_SCRIPT_1(_hs_type_void, cs_transfer_queue, cs_transfer_queue, "Transfer control of the command script to the given actor (queueing it)", _hs_type_ai);
-HS_FUNCTION_COMMAND_SCRIPT_1(_hs_type_void, cs_fly_to, cs_fly_to, "Flies the actor to the given point", _hs_type_point_ref);
-HS_FUNCTION_COMMAND_SCRIPT_2(_hs_type_void, cs_fly_to, cs_fly_to2, "Flies the actor to the given point (within the given tolerance)", _hs_type_point_ref, _hs_type_real);
-HS_FUNCTION_COMMAND_SCRIPT_2(_hs_type_void, cs_fly_to_and_face, cs_fly_to_and_face, "Flies the actor to the given point and orients him in the appropriate direction", _hs_type_point_ref, _hs_type_point_ref);
-HS_FUNCTION_COMMAND_SCRIPT_3(_hs_type_void, cs_fly_to_and_face, cs_fly_to_and_face2, "Flies the actor to the given point and orients him in the appropriate direction (within the given tolerance)", _hs_type_point_ref, _hs_type_point_ref, _hs_type_real);
-HS_FUNCTION_COMMAND_SCRIPT_1(_hs_type_void, cs_fly_by, cs_fly_by, "Flies the actor through the given point", _hs_type_point_ref);
-HS_FUNCTION_COMMAND_SCRIPT_2(_hs_type_void, cs_fly_by, cs_fly_by2, "Flies the actor through the given point (within the given tolerance)", _hs_type_point_ref, _hs_type_real);
-HS_FUNCTION_COMMAND_SCRIPT_1(_hs_type_void, cs_go_to, cs_go_to, "Moves the actor to a specified point", _hs_type_point_ref);
-HS_FUNCTION_COMMAND_SCRIPT_2(_hs_type_void, cs_go_to, cs_go_to2, "Moves the actor to a specified point, attenuating throttle by the given amount when near the goal", _hs_type_point_ref, _hs_type_real);
-HS_FUNCTION_COMMAND_SCRIPT_2(_hs_type_void, cs_go_by, cs_go_by, "Actor moves toward the point, and considers it hit when it breaks the indicated plane", _hs_type_point_ref, _hs_type_point_ref);
-HS_FUNCTION_COMMAND_SCRIPT_3(_hs_type_void, cs_go_by, cs_go_by2, "Actor moves toward the point, and considers it hit when it breaks the indicated plane, attenuating throttle by the given amount when near the goal", _hs_type_point_ref, _hs_type_point_ref, _hs_type_real);
-HS_FUNCTION_COMMAND_SCRIPT_2(_hs_type_void, cs_go_to_and_face, cs_go_to_and_face, "Moves the actor to a specified point and has him face the second point", _hs_type_point_ref, _hs_type_point_ref);
-HS_FUNCTION_COMMAND_SCRIPT_1(_hs_type_void, cs_start_to, cs_start_to, "Moves the actor to a specified point. DOES NOT BLOCK SCRIPT EXECUTION.", _hs_type_point_ref);
-HS_FUNCTION_COMMAND_SCRIPT_1(_hs_type_void, cs_go_to_nearest, cs_go_to_nearest, "Given a point set, AI goes toward the nearest point", _hs_type_point_ref);
-HS_FUNCTION_0(_hs_type_boolean, cs_moving, cs_moving, "Returns TRUE if the actor is currently following a path");
-HS_FUNCTION_2(_hs_type_void, cs_look, cs_look, "Actor looks at the point for the remainder of the cs, or until overridden", _hs_type_boolean, _hs_type_point_ref);
-HS_FUNCTION_1(_hs_type_void, cs_look_player, cs_look_player, "Actor looks at nearest player for the duration of the cs, or until overridden", _hs_type_boolean);
-HS_FUNCTION_2(_hs_type_void, cs_look_object, cs_look_object, "Actor looks at the object for the duration of the cs, or until overridden", _hs_type_boolean, _hs_type_object);
-HS_FUNCTION_2(_hs_type_void, cs_aim, cs_aim, "Actor aims at the point for the remainder of the cs, or until overridden (overrides look)", _hs_type_boolean, _hs_type_point_ref);
-HS_FUNCTION_1(_hs_type_void, cs_aim_player, cs_aim_player, "Actor aims at nearest player for the duration of the cs, or until overridden (overrides look)", _hs_type_boolean);
-HS_FUNCTION_2(_hs_type_void, cs_aim_object, cs_aim_object, "Actor aims at the object for the duration of the cs, or until overridden (overrides look)", _hs_type_boolean, _hs_type_object);
-HS_FUNCTION_2(_hs_type_void, cs_face, cs_face, "Actor faces exactly the point for the remainder of the cs, or until overridden (overrides aim, look)", _hs_type_boolean, _hs_type_point_ref);
-HS_FUNCTION_1(_hs_type_void, cs_face_player, cs_face_player, "Actor faces exactly the nearest player for the duration of the cs, or until overridden (overrides aim, look)", _hs_type_boolean);
-HS_FUNCTION_2(_hs_type_void, cs_face_object, cs_face_object, "Actor faces exactly the given object for the duration of the cs, or until overridden (overrides aim, look)", _hs_type_boolean, _hs_type_object);
-HS_FUNCTION_COMMAND_SCRIPT_3(_hs_type_void, cs_move_in_direction, cs_move_in_direction, "Actor moves at given angle, for the given distance, optionally with the given facing (angle, distance, facing)", _hs_type_real, _hs_type_real, _hs_type_real);
-HS_FUNCTION_COMMAND_SCRIPT_1(_hs_type_void, cs_pause, cs_pause, "The actor does nothing for the given number of seconds", _hs_type_real);
-HS_FUNCTION_1(_hs_type_void, cs_shoot, cs_shoot_at_target, "Actor is allowed to shoot at its target or not", _hs_type_boolean);
-HS_FUNCTION_2(_hs_type_void, cs_shoot, cs_shoot_at_target2, "Actor shoots at given target", _hs_type_boolean, _hs_type_object);
-HS_FUNCTION_2(_hs_type_void, cs_shoot_point, cs_shoot_at_point, "Actor shoots at given point", _hs_type_boolean, _hs_type_point_ref);
-HS_FUNCTION_1(_hs_type_void, cs_vehicle_speed, cs_vehicle_speed, "Set the speed at which the actor will drive a vehicle, expressed as a multiplier 0-1", _hs_type_real);
-HS_FUNCTION_COMMAND_SCRIPT_2(_hs_type_void, cs_grenade, cs_grenade, "Actor throws a grenade, either by tossing (arg2=0), lobbing (1) or bouncing (2)", _hs_type_point_ref, _hs_type_short_integer);
-HS_FUNCTION_COMMAND_SCRIPT_2(_hs_type_void, cs_jump, cs_jump, "Actor jumps in direction of angle at the given velocity (angle, velocity)", _hs_type_real, _hs_type_real);
-HS_FUNCTION_COMMAND_SCRIPT_2(_hs_type_void, cs_jump_to_point, cs_jump_to_point, "Actor jumps with given horizontal and vertical velocity", _hs_type_real, _hs_type_real);
-HS_FUNCTION_COMMAND_SCRIPT_1(_hs_type_void, cs_vocalize, cs_vocalize, "Actor emits vocalization of given type", _hs_type_short_integer);
-HS_FUNCTION_COMMAND_SCRIPT_1(_hs_type_void, cs_play_sound, cs_play_sound, "Actor plays an impulse sound and the atom blocks until it is complete", _hs_type_sound);
-HS_FUNCTION_COMMAND_SCRIPT_2(_hs_type_void, cs_play_sound, cs_play_sound2, "Actor plays an impulse sound and the atom blocks for the given percentage of the sound's total length", _hs_type_sound, _hs_type_real);
-HS_FUNCTION_COMMAND_SCRIPT_3(_hs_type_void, cs_play_sound, cs_play_sound3, "Actor plays an impulse sound and the atom blocks for the given percentage of the sound's total length, at the given volume (0..1)", _hs_type_sound, _hs_type_real, _hs_type_real);
-HS_FUNCTION_COMMAND_SCRIPT_1(_hs_type_void, cs_stop_sound, cs_stop_sound, "Stops the specified impulse sound.", _hs_type_sound);
-HS_FUNCTION_COMMAND_SCRIPT_4(_hs_type_void, cs_custom_animation, cs_start_custom_animation, "starts a custom animation playing on the unit (interpolates into animation if last parameter is TRUE)", _hs_type_animation_graph, _hs_type_string_id, _hs_type_real, _hs_type_boolean);
-HS_FUNCTION_0(_hs_type_void, cs_stop_custom_animation, cs_stop_custom_animation, "Stop running a custom animation");
-HS_FUNCTION_COMMAND_SCRIPT_1(_hs_type_void, cs_play_line, cs_play_line, "Play the named line in the current scene", _hs_type_string_id);
-HS_FUNCTION_COMMAND_SCRIPT_1(_hs_type_void, cs_die, cs_die, "Actor dies in specified manner", _hs_type_short_integer);
-HS_FUNCTION_2(_hs_type_void, cs_teleport, cs_teleport, "Actor teleports to point1 facing point2", _hs_type_point_ref, _hs_type_point_ref);
-HS_FUNCTION_COMMAND_SCRIPT_2(_hs_type_void, cs_animate, cs_animate, "Actor performs animation with given modifier (anim-ref, modifier)", _hs_type_long_integer, _hs_type_short_integer);
-HS_FUNCTION_1(_hs_type_void, cs_movement_mode, cs_movement_mode, "Actor switches to given animation mode", _hs_type_short_integer);
-HS_FUNCTION_1(_hs_type_void, cs_crouch, cs_crouch, "Actor crouches for the remainder of the command script, or until overridden", _hs_type_boolean);
-HS_FUNCTION_2(_hs_type_void, cs_crouch, cs_crouch2, "Actor crouches / uncrouches, transitioning over the given number of seconds", _hs_type_boolean, _hs_type_real);
-HS_FUNCTION_COMMAND_SCRIPT_1(_hs_type_void, cs_set_pathfinding_radius, cs_set_pathfinding_radius, "Sets the actor's pathfinding radius (this distance at which a destination is considered to have been reached) for the remainder of the command script", _hs_type_real);
-HS_FUNCTION_COMMAND_SCRIPT_1(_hs_type_void, cs_go_to_vehicle, cs_go_to_vehicle, "Actor gets in the appropriate vehicle", _hs_type_vehicle);
-HS_FUNCTION_COMMAND_SCRIPT_1(_hs_type_void, cs_set_behavior, cs_set_behavior, "Actor performs the indicated behavior", _hs_type_ai_behavior);
-HS_FUNCTION_COMMAND_SCRIPT_4(_hs_type_void, cs_formation, cs_formation, "Actor initiates a formation of the given type at the given point, facing (initially) at the given other point. Formation types are (0) 1x column (1) 2x column ... (4) wall (5) wedge.", _hs_type_short_integer, _hs_type_ai, _hs_type_point_ref, _hs_type_point_ref);
-HS_FUNCTION_COMMAND_SCRIPT_1(_hs_type_void, cs_deploy_turret, cs_deploy_turret, "Deploy a turret at the given script point", _hs_type_point_ref);
-HS_FUNCTION_COMMAND_SCRIPT_4(_hs_type_void, cs_approach, cs_approach, "(approach <object> <distance> <max-distance> <follow-distance>)", _hs_type_object, _hs_type_real, _hs_type_real, _hs_type_real);
-HS_FUNCTION_COMMAND_SCRIPT_4(_hs_type_void, cs_start_approach, cs_start_approach, "(approach <object> <distance> <max-distance> <follow-distance>) NON-BLOCKING", _hs_type_object, _hs_type_real, _hs_type_real, _hs_type_real);
-HS_FUNCTION_COMMAND_SCRIPT_3(_hs_type_void, cs_approach_player, cs_approach_player, "(approach player <distance> <max-distance> <follow-distance>)", _hs_type_real, _hs_type_real, _hs_type_real);
-HS_FUNCTION_COMMAND_SCRIPT_3(_hs_type_void, cs_start_approach_player, cs_start_approach_player, "(approach <distance> <max-distance> <follow-distance>) NON-BLOCKING", _hs_type_real, _hs_type_real, _hs_type_real);
-HS_FUNCTION_COMMAND_SCRIPT_0(_hs_type_void, cs_approach_stop, cs_approach_stop, "Actor stops approaching");
-HS_FUNCTION_1(_hs_type_void, cs_ignore_obstacles, cs_ignore_obstacles, "Actor does not avoid obstacles when true", _hs_type_boolean);
-HS_FUNCTION_2(_hs_type_void, cs_turn_sharpness, cs_turn_sharpness, "Set the sharpness of a vehicle turn (values 0 -> 1). Only applicable to nondirectional flying vehicles (e.g. dropships)", _hs_type_boolean, _hs_type_real);
-HS_FUNCTION_1(_hs_type_void, cs_vehicle_speed_instantaneous, cs_vehicle_speed_instantaneous, "Set the instantaneous speed of the vehicle we're driving", _hs_type_real);
-HS_FUNCTION_1(_hs_type_void, cs_vehicle_boost, cs_boost, "Enables or disables boost", _hs_type_boolean);
-HS_FUNCTION_1(_hs_type_void, cs_abort_on_alert, cs_abort_on_alert, "Command script ends prematurely when actor's combat status raises to 'alert' or higher", _hs_type_boolean);
-HS_FUNCTION_1(_hs_type_void, cs_abort_on_damage, cs_abort_on_damage, "Command script ends prematurely when actor is damaged", _hs_type_boolean);
-HS_FUNCTION_1(_hs_type_void, cs_abort_on_combat_status, cs_abort_on_combat_status, "Command script ends prematurely when actor's combat status rises to given level", _hs_type_short_integer);
-HS_FUNCTION_1(_hs_type_void, cs_enable_targeting, cs_enable_targeting, "Actor autonomous target selection enabled/disabled.", _hs_type_boolean);
-HS_FUNCTION_1(_hs_type_void, cs_enable_looking, cs_enable_looking, "Actor autonomous looking enabled/disabled.", _hs_type_boolean);
-HS_FUNCTION_1(_hs_type_void, cs_enable_moving, cs_enable_moving, "Actor autonomous moving enabled/disabled.", _hs_type_boolean);
-HS_FUNCTION_1(_hs_type_void, cs_enable_dialogue, cs_enable_dialogue, "Actor combat dialogue enabled/disabled.", _hs_type_boolean);
-HS_FUNCTION_1(_hs_type_void, cs_suppress_dialogue_global, cs_suppress_dialogue_global, "Combat dialogue is suppressed for the remainder of the command script", _hs_type_boolean);
-HS_FUNCTION_1(_hs_type_void, cs_set_style, cs_set_style, "Override the actor's style", _hs_type_style);
-HS_FUNCTION_1(_hs_type_void, cs_force_combat_status, cs_force_combat_status, "Force the actor's combat status (0= no override, 1= asleep, 2=idle, 3= alert, 4= active)", _hs_type_short_integer);
-HS_FUNCTION_1(_hs_type_void, cs_enable_pathfinding_failsafe, cs_enable_pathfinding_failsafe, "Actor blocks until pathfinding calls succeed", _hs_type_boolean);
+HS_FUNCTION_STUB_1(_hs_type_void, ai_enable, ai_globals_set_ai_active, "turns all AI on or off.", _hs_type_boolean);
+HS_FUNCTION_STUB_0(_hs_type_boolean, ai_enabled, ai_globals_get_ai_active, "returns whether AI is turned on or off.");
+HS_FUNCTION_STUB_1(_hs_type_void, ai_grenades, ai_globals_grenades_enabled, "turns grenade inventory on or off.", _hs_type_boolean);
+HS_FUNCTION_STUB_1(_hs_type_void, ai_dialogue_enable, ai_globals_dialogue_enable, "turn combat dialogue on/off", _hs_type_boolean);
+HS_FUNCTION_STUB_0(_hs_type_void, ai_dialogue_log_reset, ai_dialogue_log_reset, "reset the dialogue log");
+HS_FUNCTION_STUB_1(_hs_type_void, ai_dialogue_log_dump, ai_dialogue_log_dump, "dump a file of the given name with csv statistics on vocalizations", _hs_type_string);
+HS_FUNCTION_STUB_1(_hs_type_object, ai_get_object, ai_scripting_get_object, "returns the unit/object corresponding to the given actor", _hs_type_ai);
+HS_FUNCTION_STUB_1(_hs_type_unit, ai_get_unit, ai_scripting_get_unit, "returns the unit/object corresponding to the given actor", _hs_type_ai);
+HS_FUNCTION_STUB_2(_hs_type_void, ai_attach, ai_scripting_attach_unit, "attaches the specified unit to the specified encounter.", _hs_type_unit, _hs_type_ai);
+HS_FUNCTION_STUB_2(_hs_type_void, ai_attach_units, ai_scripting_attach_units, "attaches the specified list of units to the specified encounter.", _hs_type_object_list, _hs_type_ai);
+HS_FUNCTION_STUB_1(_hs_type_void, ai_detach, ai_scripting_detach_unit, "detaches the specified unit from all AI.", _hs_type_unit);
+HS_FUNCTION_STUB_1(_hs_type_void, ai_detach_units, ai_scripting_detach_units, "detaches the specified list of units from all AI.", _hs_type_object_list);
+HS_FUNCTION_STUB_1(_hs_type_void, ai_place, ai_scripting_place, "places the specified squad on the map.", _hs_type_ai);
+HS_FUNCTION_STUB_2(_hs_type_void, ai_place, ai_scripting_place2, "places the given number of members of the specified squad.", _hs_type_ai, _hs_type_short_integer);
+HS_FUNCTION_STUB_2(_hs_type_void, ai_place_in_vehicle, ai_scripting_place_in_vehicle, "places the specified squad (1st arg) on the map in the vehicles belonging to the specified vehicle squad (2nd arg).", _hs_type_ai, _hs_type_ai);
+HS_FUNCTION_STUB_2(_hs_type_void, ai_cannot_die, ai_scripting_cannot_die, "AI cannot die from damage (as opposed to by scripting)", _hs_type_ai, _hs_type_boolean);
+HS_FUNCTION_STUB_1(_hs_type_boolean, ai_vitality_pinned, ai_scripting_vitality_pinned, "Returns true if the ai's units are ALL vitality pinned (see object_vitality_pinned)", _hs_type_ai);
+HS_FUNCTION_STUB_2(_hs_type_void, ai_overcomes_oversteer, ai_scripting_overcomes_oversteer, "Don't use this for anything other than bug 3926.  AI magically cancels vehicle oversteer.", _hs_type_ai, _hs_type_boolean);
+HS_FUNCTION_STUB_1(_hs_type_void, ai_kill, ai_scripting_kill, "instantly kills the specified encounter and/or squad.", _hs_type_ai);
+HS_FUNCTION_STUB_1(_hs_type_void, ai_kill_silent, ai_scripting_kill_silent, "instantly and silently (no animation or sound played) kills the specified encounter and/or squad.", _hs_type_ai);
+HS_FUNCTION_STUB_1(_hs_type_void, ai_erase, ai_scripting_erase, "erases the specified encounter and/or squad.", _hs_type_ai);
+HS_FUNCTION_STUB_0(_hs_type_void, ai_erase_all, ai_scripting_erase_all, "erases all AI.");
+HS_FUNCTION_STUB_2(_hs_type_void, ai_disposable, ai_scripting_disposable, "enables or disables automatic garbage collection for actors in the specified encounter and/or squad.", _hs_type_ai, _hs_type_boolean);
+HS_FUNCTION_STUB_1(_hs_type_void, ai_select, ai_scripting_select_squad, "selects the specified squad.", _hs_type_ai);
+HS_FUNCTION_STUB_0(_hs_type_void, ai_deselect, ai_scripting_deselect, "clears the selected encounter.");
+HS_FUNCTION_STUB_2(_hs_type_void, ai_set_deaf, ai_scripting_set_deaf, "enables or disables hearing for actors in the specified encounter.", _hs_type_ai, _hs_type_boolean);
+HS_FUNCTION_STUB_2(_hs_type_void, ai_set_blind, ai_scripting_set_blind, "enables or disables sight for actors in the specified encounter.", _hs_type_ai, _hs_type_boolean);
+HS_FUNCTION_STUB_2(_hs_type_void, ai_magically_see, ai_magically_see, "Make one squad magically aware of another.", _hs_type_ai, _hs_type_ai);
+HS_FUNCTION_STUB_2(_hs_type_void, ai_magically_see_object, ai_magically_see_object, "Make a squad magically aware of a particular object.", _hs_type_ai, _hs_type_object);
+HS_FUNCTION_STUB_2(_hs_type_void, ai_set_active_camo, ai_scripting_set_active_camo, "Turn on active camoflage on actor/squad/squad-group", _hs_type_ai, _hs_type_boolean);
+HS_FUNCTION_STUB_2(_hs_type_void, ai_suppress_combat, ai_scripting_suppress_combat, "Turn on/off combat suppression on actor/squad/squad-group", _hs_type_ai, _hs_type_boolean);
+HS_FUNCTION_STUB_2(_hs_type_void, ai_migrate, ai_scripting_migrate, "makes all or part of an encounter move to another encounter.", _hs_type_ai, _hs_type_ai);
+HS_FUNCTION_STUB_2(_hs_type_void, ai_allegiance, ai_scripting_allegiance, "creates an allegiance between two teams.", _hs_type_enum_team, _hs_type_enum_team);
+HS_FUNCTION_STUB_2(_hs_type_void, ai_allegiance_remove, ai_scripting_allegiance_remove, "destroys an allegiance between two teams.", _hs_type_enum_team, _hs_type_enum_team);
+HS_FUNCTION_STUB_2(_hs_type_void, ai_braindead, ai_scripting_braindead, "makes a group of actors braindead, or restores them to life (in their initial state)", _hs_type_ai, _hs_type_boolean);
+HS_FUNCTION_STUB_2(_hs_type_void, ai_braindead_by_unit, ai_scripting_braindead_by_unit, "makes a list of objects braindead, or restores them to life. if you pass in a vehicle index, it makes all actors in that vehicle braindead (including any built-in guns)", _hs_type_object_list, _hs_type_boolean);
+HS_FUNCTION_STUB_2(_hs_type_void, ai_disregard, ai_scripting_ignore, "if TRUE, forces all actors to completely disregard the specified units, otherwise lets them acknowledge the units again", _hs_type_object_list, _hs_type_boolean);
+HS_FUNCTION_STUB_2(_hs_type_void, ai_prefer_target, ai_scripting_prefer_target, "if TRUE, *ALL* enemies will prefer to attack the specified units. if FALSE, removes the preference.", _hs_type_object_list, _hs_type_boolean);
+HS_FUNCTION_STUB_1(_hs_type_void, ai_teleport_to_starting_location_if_outside_bsp, ai_scripting_teleport_to_starting_location_if_outside_bsp, "teleports a group of actors to the starting locations of their current squad(s) if they are currently outside the world.", _hs_type_ai);
+HS_FUNCTION_STUB_1(_hs_type_void, ai_renew, ai_scripting_renew, "refreshes the health and grenade count of a group of actors, so they are as good as new", _hs_type_ai);
+HS_FUNCTION_STUB_2(_hs_type_void, ai_force_active, ai_scripting_force_active, "forces an encounter to remain active (i.e. not freeze in place) even if there are no players nearby", _hs_type_ai, _hs_type_boolean);
+HS_FUNCTION_STUB_2(_hs_type_void, ai_force_active_by_unit, ai_scripting_force_active_by_unit, "forces a named actor that is NOT in an encounter to remain active (i.e. not freeze in place) even if there are no players nearby", _hs_type_unit, _hs_type_boolean);
+HS_FUNCTION_STUB_2(_hs_type_void, ai_playfight, ai_scripting_playfight, "sets an encounter to be playfighting or not", _hs_type_ai, _hs_type_boolean);
+HS_FUNCTION_STUB_0(_hs_type_void, ai_reconnect, ai_scripting_reconnect, "reconnects all AI information to the current structure bsp (use this after you create encounters or command lists in sapien, or place new firing points or command list points)");
+HS_FUNCTION_STUB_2(_hs_type_void, ai_berserk, ai_scripting_berserk, "forces a group of actors to start or stop berserking", _hs_type_ai, _hs_type_boolean);
+HS_FUNCTION_STUB_2(_hs_type_void, ai_set_team, ai_scripting_set_team, "makes an encounter change to a new team", _hs_type_ai, _hs_type_enum_team);
+HS_FUNCTION_STUB_2(_hs_type_void, ai_allow_dormant, ai_scripting_allow_dormant, "either enables or disables automatic dormancy for a group of actors", _hs_type_ai, _hs_type_boolean);
+HS_FUNCTION_STUB_1(_hs_type_boolean, ai_is_attacking, ai_scripting_is_attacking, "returns whether a platoon is in the attacking mode (or if an encounter is specified, returns whether any platoon in that encounter is attacking)", _hs_type_ai);
+HS_FUNCTION_STUB_1(_hs_type_short_integer, ai_fighting_count, ai_fighting_count, "return the number of actors that are fighting in a squad or squad_group", _hs_type_ai);
+HS_FUNCTION_STUB_1(_hs_type_short_integer, ai_living_count, ai_scripting_living_count, "return the number of living actors in the specified encounter and/or squad.", _hs_type_ai);
+HS_FUNCTION_STUB_1(_hs_type_real, ai_living_fraction, ai_scripting_living_fraction, "return the fraction [0-1] of living actors in the specified encounter and/or squad.", _hs_type_ai);
+HS_FUNCTION_STUB_1(_hs_type_real, ai_strength, ai_scripting_strength, "return the current strength (average body vitality from 0-1) of the specified encounter and/or squad.", _hs_type_ai);
+HS_FUNCTION_STUB_1(_hs_type_short_integer, ai_swarm_count, ai_scripting_swarm_count, "return the number of swarm actors in the specified encounter and/or squad.", _hs_type_ai);
+HS_FUNCTION_STUB_1(_hs_type_short_integer, ai_nonswarm_count, ai_scripting_nonswarm_count, "return the number of non-swarm actors in the specified encounter and/or squad.", _hs_type_ai);
+HS_FUNCTION_STUB_1(_hs_type_object_list, ai_actors, object_list_from_ai_reference, "converts an ai reference to an object list.", _hs_type_ai);
+HS_FUNCTION_STUB_2(_hs_type_boolean, ai_allegiance_broken, ai_scripting_allegiance_broken, "returns whether two teams have an allegiance that is currently broken by traitorous behavior", _hs_type_enum_team, _hs_type_enum_team);
+HS_FUNCTION_STUB_2(_hs_type_void, ai_set_orders, ai_scripting_set_orders, "Takes the squad or squad group (arg1) and gives it the order (arg3) in zone (arg2). Use the zone_name/order_name format", _hs_type_ai, _hs_type_ai_orders);
+HS_FUNCTION_STUB_1(_hs_type_short_integer, ai_spawn_count, ai_spawn_count, "returns the number of actors spawned in the given squad or squad group", _hs_type_ai);
+HS_FUNCTION_STUB_1(_hs_type_ai, object_get_ai, object_get_ai, "returns the ai attached to this object, if any", _hs_type_object);
+HS_FUNCTION_STUB_2(_hs_type_boolean, ai_trigger_test, ai_scripting_trigger_test, "Tests the named trigger on the named squad", _hs_type_string, _hs_type_ai);
+HS_FUNCTION_STUB_0(_hs_type_boolean, generate_pathfinding, ai_scripting_pathfinding_generate_all, "Generate pathfinding info for all structure bsps in the current scenario");
+HS_FUNCTION_STUB_0(_hs_type_void, ai_render_paths_all, ai_scripting_render_paths_all, "Turns on raw, smoothed, avoided paths and avoidance obstacles");
+HS_FUNCTION_STUB_1(_hs_type_vehicle, ai_vehicle_get, ai_vehicle_get, "Returns the vehicle that the given actor is in.", _hs_type_ai);
+HS_FUNCTION_STUB_1(_hs_type_vehicle, ai_vehicle_get_from_starting_location, ai_vehicle_get_from_starting_location, "Returns the vehicle that was spawned at the given starting location.", _hs_type_ai);
+HS_FUNCTION_STUB_3(_hs_type_boolean, ai_vehicle_reserve_seat, ai_vehicle_reserve_seat, "Reserves the given seat on the given vehicle (so that AI may not enter it", _hs_type_vehicle, _hs_type_string_id, _hs_type_boolean);
+HS_FUNCTION_STUB_2(_hs_type_boolean, ai_vehicle_reserve, ai_vehicle_reserve, "Reserves the given vehicle (so that AI may not enter it", _hs_type_vehicle, _hs_type_boolean);
+HS_FUNCTION_STUB_3(_hs_type_void, ai_vehicle_enter, ai_vehicle_enter, "tells a group of actors to get into a vehicle, in the substring-specified seats (e.g. passenger for pelican)... does not interrupt any actors who are already going to vehicles", _hs_type_ai, _hs_type_unit, _hs_type_unit_seat_mapping);
+HS_FUNCTION_STUB_2(_hs_type_void, ai_vehicle_enter, ai_vehicle_enter2, "tells a group of actors to get into a vehicle... does not interrupt any actors who are already going to vehicles", _hs_type_ai, _hs_type_unit);
+HS_FUNCTION_STUB_3(_hs_type_void, ai_vehicle_enter_immediate, ai_vehicle_enter_immediate, "the given group of actors is snapped into a vehicle, in the substring-specified seats (e.g. passenger for pelican)... does not interrupt any actors who are already going to vehicles", _hs_type_ai, _hs_type_unit, _hs_type_unit_seat_mapping);
+HS_FUNCTION_STUB_2(_hs_type_void, ai_vehicle_enter_immediate, ai_vehicle_enter_immediate2, "the given group of actors is snapped into a vehicle", _hs_type_ai, _hs_type_unit);
+HS_FUNCTION_STUB_1(_hs_type_short_integer, ai_enter_squad_vehicles, ai_enter_squad_vehicles, "Instructs the ai in the given squad to get in all their vehicles", _hs_type_ai);
+HS_FUNCTION_STUB_2(_hs_type_void, ai_vehicle_exit, ai_scripting_exit_vehicle, "tells a group of actors to get out of any vehicles that they are in (if their seat matches the substring)", _hs_type_ai, _hs_type_unit_seat_mapping);
+HS_FUNCTION_STUB_1(_hs_type_void, ai_vehicle_exit, ai_scripting_exit_vehicle2, "tells a group of actors to get out of any vehicles that they are in", _hs_type_ai);
+HS_FUNCTION_STUB_1(_hs_type_boolean, vehicle_overturned, ai_vehicle_overturned, "Returns true if the vehicle is overturned", _hs_type_vehicle);
+HS_FUNCTION_STUB_1(_hs_type_void, vehicle_flip, ai_vehicle_flip, "Flips an overturned vehicle", _hs_type_vehicle);
+HS_FUNCTION_STUB_1(_hs_type_short_integer, ai_combat_status, ai_scripting_combat_status, "Returns the highest integer combat status in the given squad-group/squad/actor", _hs_type_ai);
+HS_FUNCTION_STUB_1(_hs_type_boolean, flock_start, flock_start, "The flock starts producing boids", _hs_type_string_id);
+HS_FUNCTION_STUB_1(_hs_type_boolean, flock_stop, flock_stop, "The flock stops producing boids", _hs_type_string_id);
+HS_FUNCTION_STUB_1(_hs_type_boolean, flock_create, ai_scripting_flock_create, "Create the given flock", _hs_type_string_id);
+HS_FUNCTION_STUB_1(_hs_type_boolean, flock_delete, ai_scripting_flock_delete, "Delete the given flock", _hs_type_string_id);
+HS_FUNCTION_STUB_0(_hs_type_void, ai_verify_tags, ai_scripting_verify_tags, "Verifies state of ai-related tags (e.g. orders, squads, zones, etc.)");
+HS_FUNCTION_STUB_1(_hs_type_boolean, ai_wall_lean, ai_scripting_wall_lean, "Makes the actor lean against a wall RIGHT NOW", _hs_type_ai);
+HS_FUNCTION_STUB_2(_hs_type_real, ai_play_line, ai_play_line, "Play the given mission dialogue line on the given ai", _hs_type_ai, _hs_type_string_id);
+HS_FUNCTION_STUB_2(_hs_type_real, ai_play_line_at_player, ai_play_line_at_player, "Play the given mission dialogue line on the given ai, directing the ai's gaze at the nearest visible player", _hs_type_ai, _hs_type_string_id);
+HS_FUNCTION_STUB_2(_hs_type_real, ai_play_line_on_object, ai_play_line_on_object, "Play the given mission dialogue line on the given object (uses first available variant)", _hs_type_object, _hs_type_string_id);
+HS_FUNCTION_STUB_3(_hs_type_boolean, ai_scene, ai_scene_start1, "Start the named scene, with the named command script on the named squad", _hs_type_string_id, _hs_type_ai_command_script, _hs_type_ai);
+HS_FUNCTION_STUB_4(_hs_type_boolean, ai_scene, ai_scene_start2, "Start the named scene, with the named command script on the named set of squads", _hs_type_string_id, _hs_type_ai_command_script, _hs_type_ai, _hs_type_ai);
+HS_FUNCTION_STUB_5(_hs_type_boolean, ai_scene, ai_scene_start3, "Start the named scene, with the named command script on the named set of squads", _hs_type_string_id, _hs_type_ai_command_script, _hs_type_ai, _hs_type_ai, _hs_type_ai);
+HS_FUNCTION_STUB_2(_hs_type_void, cs_run_command_script, ai_attach_cs, "Causes the specified actor(s) to start executing a command script immediately (discarding any other command scripts in the queue)", _hs_type_ai, _hs_type_ai_command_script);
+HS_FUNCTION_STUB_2(_hs_type_void, cs_queue_command_script, ai_queue_cs, "Add a command script onto the end of an actor's command script queue", _hs_type_ai, _hs_type_ai_command_script);
+HS_FUNCTION_STUB_2(_hs_type_void, cs_stack_command_script, ai_stack_cs, "Push a command script to the top of the actor's command script queue", _hs_type_ai, _hs_type_ai_command_script);
+HS_FUNCTION_STUB_3(_hs_type_void, cs_run_joint_command_script, ai_attach_joint_cs2, "Causes the specified actor(s) to start executing a command script immediately (discarding any other command scripts in the queue)", _hs_type_ai_command_script, _hs_type_ai, _hs_type_ai);
+HS_FUNCTION_STUB_4(_hs_type_void, cs_run_joint_command_script, ai_attach_joint_cs3, "Causes the specified actor(s) to start executing a command script immediately (discarding any other command scripts in the queue)", _hs_type_ai_command_script, _hs_type_ai, _hs_type_ai, _hs_type_ai);
+HS_FUNCTION_STUB_2(_hs_type_boolean, cs_command_script_running, cs_command_script_running, "Returns true if the ai is running the command script in question", _hs_type_ai, _hs_type_ai_command_script);
+HS_FUNCTION_STUB_2(_hs_type_boolean, cs_command_script_queued, cs_command_script_queued, "Returns true if the command script is in the ai's cs queue", _hs_type_ai, _hs_type_ai_command_script);
+HS_FUNCTION_STUB_1(_hs_type_short_integer, cs_number_queued, cs_number_queued, "Returns the number of queued command scripts", _hs_type_ai);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_1(_hs_type_void, cs_switch, cs_switch, "Switch control of the joint command script to the given member", _hs_type_string_id);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_1(_hs_type_void, cs_switch_index, cs_switch_by_index, "Switch control of the joint command script to the given member", _hs_type_short_integer);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_1(_hs_type_void, cs_transfer, cs_transfer_replace, "Transfer control of the command script to the given actor (replacing what he has)", _hs_type_ai);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_1(_hs_type_void, cs_transfer_stack, cs_transfer_stack, "Transfer control of the command script to the given actor (stacking it)", _hs_type_ai);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_1(_hs_type_void, cs_transfer_queue, cs_transfer_queue, "Transfer control of the command script to the given actor (queueing it)", _hs_type_ai);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_1(_hs_type_void, cs_fly_to, cs_fly_to, "Flies the actor to the given point", _hs_type_point_ref);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_2(_hs_type_void, cs_fly_to, cs_fly_to2, "Flies the actor to the given point (within the given tolerance)", _hs_type_point_ref, _hs_type_real);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_2(_hs_type_void, cs_fly_to_and_face, cs_fly_to_and_face, "Flies the actor to the given point and orients him in the appropriate direction", _hs_type_point_ref, _hs_type_point_ref);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_3(_hs_type_void, cs_fly_to_and_face, cs_fly_to_and_face2, "Flies the actor to the given point and orients him in the appropriate direction (within the given tolerance)", _hs_type_point_ref, _hs_type_point_ref, _hs_type_real);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_1(_hs_type_void, cs_fly_by, cs_fly_by, "Flies the actor through the given point", _hs_type_point_ref);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_2(_hs_type_void, cs_fly_by, cs_fly_by2, "Flies the actor through the given point (within the given tolerance)", _hs_type_point_ref, _hs_type_real);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_1(_hs_type_void, cs_go_to, cs_go_to, "Moves the actor to a specified point", _hs_type_point_ref);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_2(_hs_type_void, cs_go_to, cs_go_to2, "Moves the actor to a specified point, attenuating throttle by the given amount when near the goal", _hs_type_point_ref, _hs_type_real);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_2(_hs_type_void, cs_go_by, cs_go_by, "Actor moves toward the point, and considers it hit when it breaks the indicated plane", _hs_type_point_ref, _hs_type_point_ref);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_3(_hs_type_void, cs_go_by, cs_go_by2, "Actor moves toward the point, and considers it hit when it breaks the indicated plane, attenuating throttle by the given amount when near the goal", _hs_type_point_ref, _hs_type_point_ref, _hs_type_real);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_2(_hs_type_void, cs_go_to_and_face, cs_go_to_and_face, "Moves the actor to a specified point and has him face the second point", _hs_type_point_ref, _hs_type_point_ref);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_1(_hs_type_void, cs_start_to, cs_start_to, "Moves the actor to a specified point. DOES NOT BLOCK SCRIPT EXECUTION.", _hs_type_point_ref);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_1(_hs_type_void, cs_go_to_nearest, cs_go_to_nearest, "Given a point set, AI goes toward the nearest point", _hs_type_point_ref);
+HS_FUNCTION_STUB_0(_hs_type_boolean, cs_moving, cs_moving, "Returns TRUE if the actor is currently following a path");
+HS_FUNCTION_STUB_2(_hs_type_void, cs_look, cs_look, "Actor looks at the point for the remainder of the cs, or until overridden", _hs_type_boolean, _hs_type_point_ref);
+HS_FUNCTION_STUB_1(_hs_type_void, cs_look_player, cs_look_player, "Actor looks at nearest player for the duration of the cs, or until overridden", _hs_type_boolean);
+HS_FUNCTION_STUB_2(_hs_type_void, cs_look_object, cs_look_object, "Actor looks at the object for the duration of the cs, or until overridden", _hs_type_boolean, _hs_type_object);
+HS_FUNCTION_STUB_2(_hs_type_void, cs_aim, cs_aim, "Actor aims at the point for the remainder of the cs, or until overridden (overrides look)", _hs_type_boolean, _hs_type_point_ref);
+HS_FUNCTION_STUB_1(_hs_type_void, cs_aim_player, cs_aim_player, "Actor aims at nearest player for the duration of the cs, or until overridden (overrides look)", _hs_type_boolean);
+HS_FUNCTION_STUB_2(_hs_type_void, cs_aim_object, cs_aim_object, "Actor aims at the object for the duration of the cs, or until overridden (overrides look)", _hs_type_boolean, _hs_type_object);
+HS_FUNCTION_STUB_2(_hs_type_void, cs_face, cs_face, "Actor faces exactly the point for the remainder of the cs, or until overridden (overrides aim, look)", _hs_type_boolean, _hs_type_point_ref);
+HS_FUNCTION_STUB_1(_hs_type_void, cs_face_player, cs_face_player, "Actor faces exactly the nearest player for the duration of the cs, or until overridden (overrides aim, look)", _hs_type_boolean);
+HS_FUNCTION_STUB_2(_hs_type_void, cs_face_object, cs_face_object, "Actor faces exactly the given object for the duration of the cs, or until overridden (overrides aim, look)", _hs_type_boolean, _hs_type_object);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_3(_hs_type_void, cs_move_in_direction, cs_move_in_direction, "Actor moves at given angle, for the given distance, optionally with the given facing (angle, distance, facing)", _hs_type_real, _hs_type_real, _hs_type_real);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_1(_hs_type_void, cs_pause, cs_pause, "The actor does nothing for the given number of seconds", _hs_type_real);
+HS_FUNCTION_STUB_1(_hs_type_void, cs_shoot, cs_shoot_at_target, "Actor is allowed to shoot at its target or not", _hs_type_boolean);
+HS_FUNCTION_STUB_2(_hs_type_void, cs_shoot, cs_shoot_at_target2, "Actor shoots at given target", _hs_type_boolean, _hs_type_object);
+HS_FUNCTION_STUB_2(_hs_type_void, cs_shoot_point, cs_shoot_at_point, "Actor shoots at given point", _hs_type_boolean, _hs_type_point_ref);
+HS_FUNCTION_STUB_1(_hs_type_void, cs_vehicle_speed, cs_vehicle_speed, "Set the speed at which the actor will drive a vehicle, expressed as a multiplier 0-1", _hs_type_real);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_2(_hs_type_void, cs_grenade, cs_grenade, "Actor throws a grenade, either by tossing (arg2=0), lobbing (1) or bouncing (2)", _hs_type_point_ref, _hs_type_short_integer);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_2(_hs_type_void, cs_jump, cs_jump, "Actor jumps in direction of angle at the given velocity (angle, velocity)", _hs_type_real, _hs_type_real);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_2(_hs_type_void, cs_jump_to_point, cs_jump_to_point, "Actor jumps with given horizontal and vertical velocity", _hs_type_real, _hs_type_real);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_1(_hs_type_void, cs_vocalize, cs_vocalize, "Actor emits vocalization of given type", _hs_type_short_integer);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_1(_hs_type_void, cs_play_sound, cs_play_sound, "Actor plays an impulse sound and the atom blocks until it is complete", _hs_type_sound);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_2(_hs_type_void, cs_play_sound, cs_play_sound2, "Actor plays an impulse sound and the atom blocks for the given percentage of the sound's total length", _hs_type_sound, _hs_type_real);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_3(_hs_type_void, cs_play_sound, cs_play_sound3, "Actor plays an impulse sound and the atom blocks for the given percentage of the sound's total length, at the given volume (0..1)", _hs_type_sound, _hs_type_real, _hs_type_real);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_1(_hs_type_void, cs_stop_sound, cs_stop_sound, "Stops the specified impulse sound.", _hs_type_sound);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_4(_hs_type_void, cs_custom_animation, cs_start_custom_animation, "starts a custom animation playing on the unit (interpolates into animation if last parameter is TRUE)", _hs_type_animation_graph, _hs_type_string_id, _hs_type_real, _hs_type_boolean);
+HS_FUNCTION_STUB_0(_hs_type_void, cs_stop_custom_animation, cs_stop_custom_animation, "Stop running a custom animation");
+HS_FUNCTION_COMMAND_SCRIPT_STUB_1(_hs_type_void, cs_play_line, cs_play_line, "Play the named line in the current scene", _hs_type_string_id);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_1(_hs_type_void, cs_die, cs_die, "Actor dies in specified manner", _hs_type_short_integer);
+HS_FUNCTION_STUB_2(_hs_type_void, cs_teleport, cs_teleport, "Actor teleports to point1 facing point2", _hs_type_point_ref, _hs_type_point_ref);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_2(_hs_type_void, cs_animate, cs_animate, "Actor performs animation with given modifier (anim-ref, modifier)", _hs_type_long_integer, _hs_type_short_integer);
+HS_FUNCTION_STUB_1(_hs_type_void, cs_movement_mode, cs_movement_mode, "Actor switches to given animation mode", _hs_type_short_integer);
+HS_FUNCTION_STUB_1(_hs_type_void, cs_crouch, cs_crouch, "Actor crouches for the remainder of the command script, or until overridden", _hs_type_boolean);
+HS_FUNCTION_STUB_2(_hs_type_void, cs_crouch, cs_crouch2, "Actor crouches / uncrouches, transitioning over the given number of seconds", _hs_type_boolean, _hs_type_real);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_1(_hs_type_void, cs_set_pathfinding_radius, cs_set_pathfinding_radius, "Sets the actor's pathfinding radius (this distance at which a destination is considered to have been reached) for the remainder of the command script", _hs_type_real);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_1(_hs_type_void, cs_go_to_vehicle, cs_go_to_vehicle, "Actor gets in the appropriate vehicle", _hs_type_vehicle);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_1(_hs_type_void, cs_set_behavior, cs_set_behavior, "Actor performs the indicated behavior", _hs_type_ai_behavior);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_4(_hs_type_void, cs_formation, cs_formation, "Actor initiates a formation of the given type at the given point, facing (initially) at the given other point. Formation types are (0) 1x column (1) 2x column ... (4) wall (5) wedge.", _hs_type_short_integer, _hs_type_ai, _hs_type_point_ref, _hs_type_point_ref);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_1(_hs_type_void, cs_deploy_turret, cs_deploy_turret, "Deploy a turret at the given script point", _hs_type_point_ref);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_4(_hs_type_void, cs_approach, cs_approach, "(approach <object> <distance> <max-distance> <follow-distance>)", _hs_type_object, _hs_type_real, _hs_type_real, _hs_type_real);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_4(_hs_type_void, cs_start_approach, cs_start_approach, "(approach <object> <distance> <max-distance> <follow-distance>) NON-BLOCKING", _hs_type_object, _hs_type_real, _hs_type_real, _hs_type_real);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_3(_hs_type_void, cs_approach_player, cs_approach_player, "(approach player <distance> <max-distance> <follow-distance>)", _hs_type_real, _hs_type_real, _hs_type_real);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_3(_hs_type_void, cs_start_approach_player, cs_start_approach_player, "(approach <distance> <max-distance> <follow-distance>) NON-BLOCKING", _hs_type_real, _hs_type_real, _hs_type_real);
+HS_FUNCTION_COMMAND_SCRIPT_STUB_0(_hs_type_void, cs_approach_stop, cs_approach_stop, "Actor stops approaching");
+HS_FUNCTION_STUB_1(_hs_type_void, cs_ignore_obstacles, cs_ignore_obstacles, "Actor does not avoid obstacles when true", _hs_type_boolean);
+HS_FUNCTION_STUB_2(_hs_type_void, cs_turn_sharpness, cs_turn_sharpness, "Set the sharpness of a vehicle turn (values 0 -> 1). Only applicable to nondirectional flying vehicles (e.g. dropships)", _hs_type_boolean, _hs_type_real);
+HS_FUNCTION_STUB_1(_hs_type_void, cs_vehicle_speed_instantaneous, cs_vehicle_speed_instantaneous, "Set the instantaneous speed of the vehicle we're driving", _hs_type_real);
+HS_FUNCTION_STUB_1(_hs_type_void, cs_vehicle_boost, cs_boost, "Enables or disables boost", _hs_type_boolean);
+HS_FUNCTION_STUB_1(_hs_type_void, cs_abort_on_alert, cs_abort_on_alert, "Command script ends prematurely when actor's combat status raises to 'alert' or higher", _hs_type_boolean);
+HS_FUNCTION_STUB_1(_hs_type_void, cs_abort_on_damage, cs_abort_on_damage, "Command script ends prematurely when actor is damaged", _hs_type_boolean);
+HS_FUNCTION_STUB_1(_hs_type_void, cs_abort_on_combat_status, cs_abort_on_combat_status, "Command script ends prematurely when actor's combat status rises to given level", _hs_type_short_integer);
+HS_FUNCTION_STUB_1(_hs_type_void, cs_enable_targeting, cs_enable_targeting, "Actor autonomous target selection enabled/disabled.", _hs_type_boolean);
+HS_FUNCTION_STUB_1(_hs_type_void, cs_enable_looking, cs_enable_looking, "Actor autonomous looking enabled/disabled.", _hs_type_boolean);
+HS_FUNCTION_STUB_1(_hs_type_void, cs_enable_moving, cs_enable_moving, "Actor autonomous moving enabled/disabled.", _hs_type_boolean);
+HS_FUNCTION_STUB_1(_hs_type_void, cs_enable_dialogue, cs_enable_dialogue, "Actor combat dialogue enabled/disabled.", _hs_type_boolean);
+HS_FUNCTION_STUB_1(_hs_type_void, cs_suppress_dialogue_global, cs_suppress_dialogue_global, "Combat dialogue is suppressed for the remainder of the command script", _hs_type_boolean);
+HS_FUNCTION_STUB_1(_hs_type_void, cs_set_style, cs_set_style, "Override the actor's style", _hs_type_style);
+HS_FUNCTION_STUB_1(_hs_type_void, cs_force_combat_status, cs_force_combat_status, "Force the actor's combat status (0= no override, 1= asleep, 2=idle, 3= alert, 4= active)", _hs_type_short_integer);
+HS_FUNCTION_STUB_1(_hs_type_void, cs_enable_pathfinding_failsafe, cs_enable_pathfinding_failsafe, "Actor blocks until pathfinding calls succeed", _hs_type_boolean);
 HS_FUNCTION_1(_hs_type_void, camera_control, director_script_camera, "toggles script control of the camera.", _hs_type_boolean);
 HS_FUNCTION_2(_hs_type_void, camera_set, scripted_camera_set_absolute, "moves the camera to the specified camera point over the specified number of ticks.", _hs_type_cutscene_camera_point, _hs_type_short_integer);
 HS_FUNCTION_3(_hs_type_void, camera_set_relative, scripted_camera_set, "moves the camera to the specified camera point over the specified number of ticks (position is relative to the specified object).", _hs_type_cutscene_camera_point, _hs_type_short_integer, _hs_type_object);
@@ -1400,8 +1522,6 @@ HS_FUNCTION_4(_hs_type_void, camera_set_animation_relative, scripted_camera_set_
 HS_FUNCTION_5(_hs_type_void, camera_predict_resources_at_frame, scripted_camera_predict_resources_at_frame, "predict resources at a frame in camera animation.", _hs_type_animation_graph, _hs_type_string_id, _hs_type_unit, _hs_type_cutscene_flag, _hs_type_long_integer);
 HS_FUNCTION_1(_hs_type_void, camera_predict_resources_at_point, scripted_camera_predict_resources_at_point, "predict resources given a camera point", _hs_type_cutscene_camera_point);
 HS_FUNCTION_1(_hs_type_void, camera_set_first_person, scripted_camera_set_first_person, "makes the scripted camera follow a unit.", _hs_type_unit);
-HS_FUNCTION_TAG_1(_hs_type_void, camera_place_relative, scripted_camera_set_placement_relative, "all subsequent camera placement in sapien be marked as relative to this object", _hs_type_object);
-HS_FUNCTION_TAG_0(_hs_type_void, camera_place_worldspace, scripted_camera_set_placement_absolute, "all subsequent camera placement in sapien will be marked as worldspace");
 HS_FUNCTION_0(_hs_type_short_integer, camera_time, scripted_camera_time_in_hs_ticks, "returns the number of ticks remaining in the current camera interpolation.");
 HS_FUNCTION_2(_hs_type_void, camera_set_field_of_view, scripted_camera_set_field_of_view, "sets the field of view", _hs_type_real, _hs_type_short_integer);
 HS_FUNCTION_2(_hs_type_void, camera_set_pan, scripted_camera_set_pan, "moves the camera to the specified camera point over the specified number of ticks with a constant speed.", _hs_type_cutscene_camera_point, _hs_type_short_integer);
@@ -1474,8 +1594,8 @@ HS_FUNCTION_1(_hs_type_void, game_initial_bsp, main_game_launch_set_initial_stru
 HS_FUNCTION_1(_hs_type_void, game_tick_rate, main_game_launch_set_tick_rate, "debug map launching: sets the tick rate for the next map.", _hs_type_long_integer);
 HS_FUNCTION_1(_hs_type_void, game_start, main_game_launch, "debug map launching: starts a game on the specified map.", _hs_type_string);
 HS_FUNCTION_3(_hs_type_void, game_rate, game_time_set_rate_scale, "changes game update rate (DANGER: only use if you know what you're doing!)", _hs_type_real, _hs_type_real, _hs_type_real);
-HS_FUNCTION_0(_hs_type_void, texture_cache_flush, texture_cache_flush, "don't make me kick your ass");
-HS_FUNCTION_0(_hs_type_void, geometry_cache_flush, geometry_cache_flush, "we fear change");
+HS_FUNCTION_STUB_0(_hs_type_void, texture_cache_flush, texture_cache_flush, "don't make me kick your ass");
+HS_FUNCTION_STUB_0(_hs_type_void, geometry_cache_flush, geometry_cache_flush, "we fear change");
 HS_FUNCTION_0(_hs_type_void, sound_cache_flush, sound_cache_flush, "i'm a rebel!");
 HS_FUNCTION_0(_hs_type_void, animation_cache_flush, animation_cache_flush, "it's just sooooo wrong");
 HS_FUNCTION_0(_hs_type_void, font_cache_flush, font_cache_flush, "");
@@ -1496,9 +1616,9 @@ HS_FUNCTION_1(_hs_type_void, profile_mode, profile_set_mode_by_name, "sets the c
 HS_FUNCTION_1(_hs_type_void, collision_log_enable, collision_log_enable, "enables or disables collision logging.", _hs_type_boolean);
 HS_FUNCTION_1(_hs_type_void, damage_control_get, damage_control_get, "gets a damage control setting by string", _hs_type_string);
 HS_FUNCTION_2(_hs_type_void, damage_control_set, damage_control_set, "sets a damage control setting by string", _hs_type_string, _hs_type_boolean);
-HS_FUNCTION_0(_hs_type_void, ai_lines, ai_profile_change_render_spray, "cycles through AI line-spray modes");
-HS_FUNCTION_0(_hs_type_void, ai_debug_sound_point_set, ai_debug_sound_point_set, "drops the AI debugging sound point at the camera location");
-HS_FUNCTION_DEBUG_1(_hs_type_void, ai_dialogue_break_on_vocalization, ai_scripting_break_on_vocalization, "break when the following vocalization is chosen for utterance", _hs_type_string_id);
+HS_FUNCTION_STUB_0(_hs_type_void, ai_lines, ai_profile_change_render_spray, "cycles through AI line-spray modes");
+HS_FUNCTION_STUB_0(_hs_type_void, ai_debug_sound_point_set, ai_debug_sound_point_set, "drops the AI debugging sound point at the camera location");
+HS_FUNCTION_STUB_1(_hs_type_void, ai_dialogue_break_on_vocalization, ai_scripting_break_on_vocalization, "break when the following vocalization is chosen for utterance", _hs_type_string_id);
 HS_FUNCTION_4(_hs_type_void, fade_in, scripted_player_effect_screen_fade_in, "does a screen fade in from a particular color", _hs_type_real, _hs_type_real, _hs_type_real, _hs_type_short_integer);
 HS_FUNCTION_4(_hs_type_void, fade_out, scripted_player_effect_screen_fade_out, "does a screen fade out to a particular color", _hs_type_real, _hs_type_real, _hs_type_real, _hs_type_short_integer);
 HS_FUNCTION_0(_hs_type_void, cinematic_start, cinematic_start, "initializes game to start a cinematic (interruptive) cutscene");
@@ -1511,8 +1631,8 @@ HS_FUNCTION_1(_hs_type_void, cinematic_set_title, cinematic_set_title, "activate
 HS_FUNCTION_2(_hs_type_void, cinematic_set_title_delayed, cinematic_set_title_delayed, "activates the chapter title, delayed by <real> seconds", _hs_type_cutscene_title, _hs_type_real);
 HS_FUNCTION_1(_hs_type_void, cinematic_suppress_bsp_object_creation, cinematic_scripting_suppress_bsp_object_creation, "suppresses or enables the automatic creation of objects during cutscenes due to a bsp switch", _hs_type_boolean);
 HS_FUNCTION_2(_hs_type_void, cinematic_subtitle, hs_subtitle, "displays the named subtitle for <real> seconds", _hs_type_string_id, _hs_type_real);
-HS_FUNCTION_0(_hs_type_void, attract_mode_start, attract_mode_start, "starts an attract mode movie");
-HS_FUNCTION_1(_hs_type_void, attract_mode_set_seconds, attract_mode_set_countdown_length, "sets number of seconds of the attract mode countdown timer.", _hs_type_long_integer);
+HS_FUNCTION_STUB_0(_hs_type_void, attract_mode_start, attract_mode_start, "starts an attract mode movie");
+HS_FUNCTION_STUB_1(_hs_type_void, attract_mode_set_seconds, attract_mode_set_countdown_length, "sets number of seconds of the attract mode countdown timer.", _hs_type_long_integer);
 HS_FUNCTION_0(_hs_type_void, game_won, game_won, "causes the player to successfully finish the current level and move to the next");
 HS_FUNCTION_1(_hs_type_void, game_lost, game_lost, "marks the game as lost or not lost", _hs_type_boolean);
 HS_FUNCTION_0(_hs_type_void, game_revert, main_revert_map_scripting, "causes the player to revert to his previous saved game (for testing, the first bastard that does this to me gets it in the head)");
@@ -1522,7 +1642,7 @@ HS_FUNCTION_1(_hs_type_void, game_can_use_flashlights, game_can_use_flashlights_
 HS_FUNCTION_0(_hs_type_void, game_save_and_quit, main_save_and_exit_campaign, "save & quit to the main menu");
 HS_FUNCTION_0(_hs_type_void, game_save_unsafe, main_save_map, "saves right now, even if the game is in an immediate-loss state (NEVER USE THIS! EVER!)");
 HS_FUNCTION_2(_hs_type_void, debug_spawning, game_engine_debug_spawning, "debugs spawn points for the inputted player", _hs_type_string, _hs_type_boolean);
-HS_FUNCTION_1(_hs_type_void, king_set_hill, game_engine_king_set_hill, "sets which index the active hill should be", _hs_type_long_integer);
+HS_FUNCTION_STUB_1(_hs_type_void, king_set_hill, game_engine_king_set_hill, "sets which index the active hill should be", _hs_type_long_integer);
 HS_FUNCTION_0(_hs_type_void, core_load, main_load_core, "loads debug game state from core\\core.bin");
 HS_FUNCTION_1(_hs_type_void, core_load_name, main_load_core_name, "loads debug game state from core\\<path>", _hs_type_string);
 HS_FUNCTION_0(_hs_type_void, core_save, main_save_core, "saves debug game state to core\\core.bin");
@@ -1568,29 +1688,31 @@ HS_FUNCTION_2(_hs_type_void, sound_class_enable_ducker, scripting_sound_class_en
 HS_FUNCTION_2(_hs_type_void, debug_sound_environment_parameter, platform_sound_set_debug_sound_environment_parameter, "", _hs_type_long_integer, _hs_type_real);
 HS_FUNCTION_2(_hs_type_void, sound_set_global_effect, scripted_game_sound_player_effects_set_global_effect, "bleh", _hs_type_string_id, _hs_type_real);
 HS_FUNCTION_2(_hs_type_void, sound_set_global_effect_scale, scripted_game_sound_player_effects_set_global_effect_scale, "more bleh", _hs_type_string_id, _hs_type_real);
+HS_FUNCTION_1(_hs_type_void, sound_set_trace_callback_level, sound_set_trace_callback_level, "set Miles tracing callback depth", _hs_type_long_integer);
+HS_FUNCTION_0(_hs_type_void, sound_dump_miles_debug, sound_dump_miles_debug, "dump Miles timing info and other goodies");
 HS_FUNCTION_2(_hs_type_void, vehicle_hover, vehicle_hover, "stops the vehicle from running real physics and runs fake hovering physics instead.", _hs_type_vehicle, _hs_type_boolean);
 HS_FUNCTION_1(_hs_type_long_integer, vehicle_count_bipeds_killed, vehicle_count_bipeds_killed, "returns how many people this vehicle has killed", _hs_type_vehicle);
 HS_FUNCTION_1(_hs_type_void, biped_ragdoll, biped_ragdoll, "given a dead biped, turns on ragdoll", _hs_type_unit);
-HS_FUNCTION_2(_hs_type_void, hud_cinematic_fade, scripted_hud_set_fade, "parameter 1 is how, parameter 2 is when", _hs_type_real, _hs_type_real);
-HS_FUNCTION_1(_hs_type_boolean, show_hud, scripted_show_hud, "shows or hides the hud", _hs_type_boolean);
-HS_FUNCTION_1(_hs_type_boolean, show_hud_help_text, scripted_show_hud_help_text, "shows or hides the hud help text", _hs_type_boolean);
-HS_FUNCTION_1(_hs_type_boolean, show_hud_messages, scripted_show_hud_messages, "shows or hides the hud messages", _hs_type_boolean);
-HS_FUNCTION_1(_hs_type_void, enable_hud_help_flash, scripted_hud_set_flashing_state, "starts/stops the help text flashing", _hs_type_boolean);
-HS_FUNCTION_0(_hs_type_void, hud_help_flash_restart, scripted_hud_restart_flashing, "resets the timer for the help text flashing");
+HS_FUNCTION_STUB_2(_hs_type_void, hud_cinematic_fade, scripted_hud_set_fade, "parameter 1 is how, parameter 2 is when", _hs_type_real, _hs_type_real);
+HS_FUNCTION_STUB_1(_hs_type_boolean, show_hud, scripted_show_hud, "shows or hides the hud", _hs_type_boolean);
+HS_FUNCTION_STUB_1(_hs_type_boolean, show_hud_help_text, scripted_show_hud_help_text, "shows or hides the hud help text", _hs_type_boolean);
+HS_FUNCTION_STUB_1(_hs_type_boolean, show_hud_messages, scripted_show_hud_messages, "shows or hides the hud messages", _hs_type_boolean);
+HS_FUNCTION_STUB_1(_hs_type_void, enable_hud_help_flash, scripted_hud_set_flashing_state, "starts/stops the help text flashing", _hs_type_boolean);
+HS_FUNCTION_STUB_0(_hs_type_void, hud_help_flash_restart, scripted_hud_restart_flashing, "resets the timer for the help text flashing");
 HS_FUNCTION_1(_hs_type_void, hud_show_training_text, player_training_show_scripted_training_text, "true turns on scripted training text", _hs_type_boolean);
 HS_FUNCTION_1(_hs_type_void, hud_set_training_text, player_training_set_scripted_training_text, "sets the string id fo the scripted training text", _hs_type_string_id);
 HS_FUNCTION_1(_hs_type_void, hud_enable_training, player_training_enable_scripted, "true turns training on, false turns it off.", _hs_type_boolean);
 HS_FUNCTION_0(_hs_type_void, player_training_activate_flashlight, player_training_activate_flashlight, "guess");
 HS_FUNCTION_0(_hs_type_void, player_training_activate_crouch, player_training_activate_crouch, "guess");
 HS_FUNCTION_0(_hs_type_void, player_training_activate_stealth, player_training_activate_stealth, "guess");
-HS_FUNCTION_4(_hs_type_void, activate_nav_point_flag, hud_unit_activate_nav_point_with_flag, "activates a nav point type <string> attached to (local) player <unit> anchored to a flag with a vertical offset <real>. If the player is not local to the machine, this will fail", _hs_type_navpoint, _hs_type_unit, _hs_type_cutscene_flag, _hs_type_real);
-HS_FUNCTION_4(_hs_type_void, activate_nav_point_object, hud_unit_activate_nav_point_with_object, "activates a nav point type <string> attached to (local) player <unit> anchored to an object with a vertical offset <real>. If the player is not local to the machine, this will fail", _hs_type_navpoint, _hs_type_unit, _hs_type_object, _hs_type_real);
-HS_FUNCTION_4(_hs_type_void, activate_team_nav_point_flag, hud_activate_team_nav_point_with_flag, "activates a nav point type <string> attached to a team anchored to a flag with a vertical offset <real>. If the player is not local to the machine, this will fail", _hs_type_navpoint, _hs_type_enum_team, _hs_type_cutscene_flag, _hs_type_real);
-HS_FUNCTION_4(_hs_type_void, activate_team_nav_point_object, hud_activate_team_nav_point_with_object, "activates a nav point type <string> attached to a team anchored to an object with a vertical offset <real>. If the player is not local to the machine, this will fail", _hs_type_navpoint, _hs_type_enum_team, _hs_type_object, _hs_type_real);
-HS_FUNCTION_2(_hs_type_void, deactivate_nav_point_flag, hud_unit_deactivate_nav_point_with_flag, "deactivates a nav point type attached to a player <unit> anchored to a flag", _hs_type_unit, _hs_type_cutscene_flag);
-HS_FUNCTION_2(_hs_type_void, deactivate_nav_point_object, hud_unit_deactivate_nav_point_with_object, "deactivates a nav point type attached to a player <unit> anchored to an object", _hs_type_unit, _hs_type_object);
-HS_FUNCTION_2(_hs_type_void, deactivate_team_nav_point_flag, hud_deactivate_team_nav_point_with_flag, "deactivates a nav point type attached to a team anchored to a flag", _hs_type_enum_team, _hs_type_cutscene_flag);
-HS_FUNCTION_2(_hs_type_void, deactivate_team_nav_point_object, hud_deactivate_team_nav_point_with_object, "deactivates a nav point type attached to a team anchored to an object", _hs_type_enum_team, _hs_type_object);
+HS_FUNCTION_STUB_4(_hs_type_void, activate_nav_point_flag, hud_unit_activate_nav_point_with_flag, "activates a nav point type <string> attached to (local) player <unit> anchored to a flag with a vertical offset <real>. If the player is not local to the machine, this will fail", _hs_type_navpoint, _hs_type_unit, _hs_type_cutscene_flag, _hs_type_real);
+HS_FUNCTION_STUB_4(_hs_type_void, activate_nav_point_object, hud_unit_activate_nav_point_with_object, "activates a nav point type <string> attached to (local) player <unit> anchored to an object with a vertical offset <real>. If the player is not local to the machine, this will fail", _hs_type_navpoint, _hs_type_unit, _hs_type_object, _hs_type_real);
+HS_FUNCTION_STUB_4(_hs_type_void, activate_team_nav_point_flag, hud_activate_team_nav_point_with_flag, "activates a nav point type <string> attached to a team anchored to a flag with a vertical offset <real>. If the player is not local to the machine, this will fail", _hs_type_navpoint, _hs_type_enum_team, _hs_type_cutscene_flag, _hs_type_real);
+HS_FUNCTION_STUB_4(_hs_type_void, activate_team_nav_point_object, hud_activate_team_nav_point_with_object, "activates a nav point type <string> attached to a team anchored to an object with a vertical offset <real>. If the player is not local to the machine, this will fail", _hs_type_navpoint, _hs_type_enum_team, _hs_type_object, _hs_type_real);
+HS_FUNCTION_STUB_2(_hs_type_void, deactivate_nav_point_flag, hud_unit_deactivate_nav_point_with_flag, "deactivates a nav point type attached to a player <unit> anchored to a flag", _hs_type_unit, _hs_type_cutscene_flag);
+HS_FUNCTION_STUB_2(_hs_type_void, deactivate_nav_point_object, hud_unit_deactivate_nav_point_with_object, "deactivates a nav point type attached to a player <unit> anchored to an object", _hs_type_unit, _hs_type_object);
+HS_FUNCTION_STUB_2(_hs_type_void, deactivate_team_nav_point_flag, hud_deactivate_team_nav_point_with_flag, "deactivates a nav point type attached to a team anchored to a flag", _hs_type_enum_team, _hs_type_cutscene_flag);
+HS_FUNCTION_STUB_2(_hs_type_void, deactivate_team_nav_point_object, hud_deactivate_team_nav_point_with_object, "deactivates a nav point type attached to a team anchored to an object", _hs_type_enum_team, _hs_type_object);
 HS_FUNCTION_0(_hs_type_void, cls, terminal_clear, "clears console text from the screen");
 HS_FUNCTION_1(_hs_type_void, error_overflow_suppression, errors_overflow_suppression_enable, "enables or disables the suppression of error spamming", _hs_type_boolean);
 HS_FUNCTION_TAG_1(_hs_type_void, error_geometry_show, error_report_show_substring, "highlights all error geometry with a name that includes the given substring", _hs_type_string);
@@ -1600,7 +1722,7 @@ HS_FUNCTION_TAG_0(_hs_type_void, error_geometry_hide_all, error_report_hide_all,
 HS_FUNCTION_TAG_0(_hs_type_void, error_geometry_list, error_report_list, "prints out a list of all error geometry types and counts");
 HS_FUNCTION_3(_hs_type_void, player_effect_set_max_translation, scripted_player_effect_set_translation, "<x> <y> <z>", _hs_type_real, _hs_type_real, _hs_type_real);
 HS_FUNCTION_3(_hs_type_void, player_effect_set_max_rotation, scripted_player_effect_set_rotation, "<yaw> <pitch> <roll>", _hs_type_real, _hs_type_real, _hs_type_real);
-HS_FUNCTION_2(_hs_type_void, player_effect_set_max_rumble, scripted_player_effect_set_rumble, "<left> <right>", _hs_type_real, _hs_type_real);
+HS_FUNCTION_2(_hs_type_void, player_effect_set_max_vibration, scripted_player_effect_set_rumble, "<left> <right>", _hs_type_real, _hs_type_real);
 HS_FUNCTION_2(_hs_type_void, player_effect_start, scripted_player_effect_start, "<max_intensity> <attack time>", _hs_type_real, _hs_type_real);
 HS_FUNCTION_1(_hs_type_void, player_effect_stop, scripted_player_effect_stop, "<decay>", _hs_type_real);
 HS_FUNCTION_STUB_1(_hs_type_void, hud_show_health, scripted_hud_show_health, "hides/shows the health panel", _hs_type_boolean);
@@ -1611,15 +1733,15 @@ HS_FUNCTION_STUB_1(_hs_type_void, hud_show_motion_sensor, scripted_hud_show_moti
 HS_FUNCTION_STUB_1(_hs_type_void, hud_blink_motion_sensor, scripted_hud_blink_motion_sensor, "starts/stops manual blinking of the motion sensor panel", _hs_type_boolean);
 HS_FUNCTION_STUB_1(_hs_type_void, hud_show_crosshair, scripted_hud_show_crosshair, "hides/shows the weapon crosshair", _hs_type_boolean);
 HS_FUNCTION_STUB_1(_hs_type_void, hud_show_ammo, scripted_hud_show_ammo, "hides/shows the weapon/grenade ammo counter", _hs_type_boolean);
-HS_FUNCTION_0(_hs_type_void, hud_clear_messages, scripted_hud_messages_clear, "clears all non-state messages on the hud");
-HS_FUNCTION_1(_hs_type_void, hud_set_help_text, scripted_hud_set_state_message, "displays <message> as the help text", _hs_type_hud_message);
-HS_FUNCTION_1(_hs_type_void, hud_set_objective_text, scripted_hud_set_objective, "sets <message> as the current objective", _hs_type_hud_message);
-HS_FUNCTION_2(_hs_type_void, hud_set_timer_time, scripted_hud_set_timer_time, "sets the time for the timer to <short> minutes and <short> seconds, and starts and displays timer", _hs_type_short_integer, _hs_type_short_integer);
-HS_FUNCTION_2(_hs_type_void, hud_set_timer_warning_time, scripted_hud_set_timer_warning_cutoff, "sets the warning time for the timer to <short> minutes and <short> seconds", _hs_type_short_integer, _hs_type_short_integer);
-HS_FUNCTION_3(_hs_type_void, hud_set_timer_position, scripted_hud_set_timer_position, "sets the timer upper left position to (x, y)=>(<short>, <short>)", _hs_type_short_integer, _hs_type_short_integer, _hs_type_enum_hud_corner);
-HS_FUNCTION_1(_hs_type_void, show_hud_timer, scripted_hud_show_timer, "displays the hud timer", _hs_type_boolean);
-HS_FUNCTION_1(_hs_type_void, pause_hud_timer, scripted_hud_pause_timer, "pauses or unpauses the hud timer", _hs_type_boolean);
-HS_FUNCTION_0(_hs_type_short_integer, hud_get_timer_ticks, scripted_hud_get_timer_hs_ticks, "returns the ticks left on the hud timer");
+HS_FUNCTION_STUB_0(_hs_type_void, hud_clear_messages, scripted_hud_messages_clear, "clears all non-state messages on the hud");
+HS_FUNCTION_STUB_1(_hs_type_void, hud_set_help_text, scripted_hud_set_state_message, "displays <message> as the help text", _hs_type_hud_message);
+HS_FUNCTION_STUB_1(_hs_type_void, hud_set_objective_text, scripted_hud_set_objective, "sets <message> as the current objective", _hs_type_hud_message);
+HS_FUNCTION_STUB_2(_hs_type_void, hud_set_timer_time, scripted_hud_set_timer_time, "sets the time for the timer to <short> minutes and <short> seconds, and starts and displays timer", _hs_type_short_integer, _hs_type_short_integer);
+HS_FUNCTION_STUB_2(_hs_type_void, hud_set_timer_warning_time, scripted_hud_set_timer_warning_cutoff, "sets the warning time for the timer to <short> minutes and <short> seconds", _hs_type_short_integer, _hs_type_short_integer);
+HS_FUNCTION_STUB_3(_hs_type_void, hud_set_timer_position, scripted_hud_set_timer_position, "sets the timer upper left position to (x, y)=>(<short>, <short>)", _hs_type_short_integer, _hs_type_short_integer, _hs_type_enum_hud_corner);
+HS_FUNCTION_STUB_1(_hs_type_void, show_hud_timer, scripted_hud_show_timer, "displays the hud timer", _hs_type_boolean);
+HS_FUNCTION_STUB_1(_hs_type_void, pause_hud_timer, scripted_hud_pause_timer, "pauses or unpauses the hud timer", _hs_type_boolean);
+HS_FUNCTION_STUB_0(_hs_type_short_integer, hud_get_timer_ticks, scripted_hud_get_timer_hs_ticks, "returns the ticks left on the hud timer");
 HS_FUNCTION_1(_hs_type_void, time_code_show, scripted_time_code_show, "shows the time code timer", _hs_type_boolean);
 HS_FUNCTION_1(_hs_type_void, time_code_start, scripted_time_code_start, "starts/stops the time code timer", _hs_type_boolean);
 HS_FUNCTION_0(_hs_type_void, time_code_reset, scripted_time_code_reset, "resets the time code timer");
@@ -1640,6 +1762,10 @@ HS_FUNCTION_3(_hs_type_void, rasterizer_f3, rasterizer_f3, "", _hs_type_real, _h
 HS_FUNCTION_4(_hs_type_void, rasterizer_f4, rasterizer_f4, "", _hs_type_real, _hs_type_real, _hs_type_real, _hs_type_real);
 HS_FUNCTION_5(_hs_type_void, rasterizer_f5, rasterizer_f5, "", _hs_type_real, _hs_type_real, _hs_type_real, _hs_type_real, _hs_type_real);
 HS_FUNCTION_6(_hs_type_void, rasterizer_f6, rasterizer_f6, "", _hs_type_real, _hs_type_real, _hs_type_real, _hs_type_real, _hs_type_real, _hs_type_real);
+HS_FUNCTION_1(_hs_type_void, rasterizer_decal_depth_bias, rasterizer_decal_depth_bias, "sets the depth bias offset for decals", _hs_type_real);
+HS_FUNCTION_1(_hs_type_void, rasterizer_decal_depth_bias_slope_scale, rasterizer_decal_depth_bias_slope_scale, "sets the depth bias slope scale for decals", _hs_type_real);
+HS_FUNCTION_1(_hs_type_void, rasterizer_hud_ten_foot, rasterizer_hud_ten_foot, "sets the 10 foot HUD experience implementation", _hs_type_short_integer);
+HS_FUNCTION_1(_hs_type_void, rasterizer_blur, rasterizer_blur, "sets the blur (0=disabled, 1=4x, 2=16x)", _hs_type_short_integer);
 HS_FUNCTION_4(_hs_type_void, rasterizer_solid_model_color, rasterizer_solid_model_color, "", _hs_type_real, _hs_type_real, _hs_type_real, _hs_type_real);
 HS_FUNCTION_4(_hs_type_void, rasterizer_solid_structure_color, rasterizer_solid_structure_color, "", _hs_type_real, _hs_type_real, _hs_type_real, _hs_type_real);
 HS_FUNCTION_4(_hs_type_void, rasterizer_solid_structure_instanced_geometry_color, rasterizer_solid_structure_instanced_geometry_color, "", _hs_type_real, _hs_type_real, _hs_type_real, _hs_type_real);
@@ -1648,8 +1774,6 @@ HS_FUNCTION_4(_hs_type_void, rasterizer_solid_decorator_color, rasterizer_solid_
 HS_FUNCTION_4(_hs_type_void, rasterizer_solid_decorator_model_color, rasterizer_solid_decorator_model_color, "", _hs_type_real, _hs_type_real, _hs_type_real, _hs_type_real);
 HS_FUNCTION_4(_hs_type_void, rasterizer_solid_decorator_decal_color, rasterizer_solid_decorator_decal_color, "", _hs_type_real, _hs_type_real, _hs_type_real, _hs_type_real);
 HS_FUNCTION_4(_hs_type_void, rasterizer_solid_decorator_sprite_color, rasterizer_solid_decorator_sprite_color, "", _hs_type_real, _hs_type_real, _hs_type_real, _hs_type_real);
-HS_FUNCTION_1(_hs_type_void, rasterizer_ui_progress_start, rasterizer_ui_progress_start, "", _hs_type_real);
-HS_FUNCTION_0(_hs_type_void, rasterizer_ui_progress_stop, rasterizer_ui_progress_stop, "");
 HS_FUNCTION_TAG_0(_hs_type_void, decorator_rebuild_all, decorator_rebuild_all, "");
 HS_FUNCTION_2(_hs_type_void, script_screen_effect_set_value, rasterizer_script_screen_effect_set_value, "sets a screen effect script value", _hs_type_short_integer, _hs_type_real);
 HS_FUNCTION_1(_hs_type_void, cinematic_screen_effect_start, rasterizer_screen_effect_start, "starts screen effect pass TRUE to clear", _hs_type_boolean);
@@ -1671,63 +1795,62 @@ HS_FUNCTION_6(_hs_type_void, player_profile_create, player_profile_create_from_c
 HS_FUNCTION_DEBUG_1(_hs_type_void, player_profile_create_corrupt, player_profile_create_and_corrupt_from_command_line, "create a corrupt player profile, for ui testing", _hs_type_string);
 HS_FUNCTION_0(_hs_type_boolean, player_has_skills, game_arcani_get_unlockability, "Are you the best?");
 HS_FUNCTION_1(_hs_type_void, player_has_mad_secret_skills, game_arcani_unlock_stylus, "You are the best!", _hs_type_long_integer);
-HS_FUNCTION_DEBUG_0(_hs_type_void, controller_invert_look, user_interface_controller_hack_invert_look_all_controllers, "invert look on all attached controllers");
-HS_FUNCTION_DEBUG_1(_hs_type_void, controller_look_speed, user_interface_controller_hack_look_speed_all_controllers, "set look speed for all attached controllers", _hs_type_short_integer);
+HS_FUNCTION_STUB_0(_hs_type_void, controller_invert_look, user_interface_controller_hack_invert_look_all_controllers, "invert look on all attached controllers");
+HS_FUNCTION_STUB_1(_hs_type_void, controller_look_speed, user_interface_controller_hack_look_speed_all_controllers, "set look speed for all attached controllers", _hs_type_short_integer);
 HS_FUNCTION_1(_hs_type_void, controller_set_look_invert, player0_controller_set_look_invert, "invert player0's look", _hs_type_boolean);
 HS_FUNCTION_0(_hs_type_boolean, controller_get_look_invert, player0_controller_get_look_invert, "returns TRUE if player0's look pitch is inverted");
-HS_FUNCTION_1(_hs_type_void, controller_unlock_solo_levels, user_interface_controller_unlock_all_single_player_levels, "unlocks all the solo player levels for <controller index>'s profile", _hs_type_short_integer);
+HS_FUNCTION_STUB_1(_hs_type_void, controller_unlock_solo_levels, user_interface_controller_unlock_all_single_player_levels, "unlocks all the solo player levels for <controller index>'s profile", _hs_type_short_integer);
 HS_FUNCTION_1(_hs_type_long_integer, user_interface_controller_get_last_level_played, hs_user_interface_controller_get_last_level_played, "returns index of last completed solo level for profile index passed in", _hs_type_short_integer);
-HS_FUNCTION_0(_hs_type_void, ui_debug_load_main_menu, debug_user_interface_load_main_menu, "loads the main menu screen");
-HS_FUNCTION_1(_hs_type_void, ui_debug_text_bounds, debug_enable_text_bounds, "toggle rendering of ui text boundaries", _hs_type_boolean);
-HS_FUNCTION_1(_hs_type_void, ui_debug_show_title_safe_bounds, debug_render_title_safe_bounds, "toggle display of title safe boundary", _hs_type_boolean);
-HS_FUNCTION_1(_hs_type_void, ui_debug_element_bounds, set_debug_frame_element_bounds, "toggle rendering of widget tag block bounds", _hs_type_boolean);
-HS_FUNCTION_DEBUG_1(_hs_type_void, ui_debug_screen_tag, user_interface_test_screen, "test a ui screen", _hs_type_string);
-HS_FUNCTION_DEBUG_0(_hs_type_void, ui_transition_out_console_window, user_interface_test_transition_out_console_screen, "transition out any ui on the console window");
-HS_FUNCTION_DEBUG_1(_hs_type_void, ui_debug_show_screen_tag_path, user_interface_debug_set_display_screen_tag_path, "display tag path of screens as they load", _hs_type_boolean);
-HS_FUNCTION_1(_hs_type_void, ui_debug_show_current_screen_tag, user_interface_debug_show_current_screen_tag, "displays the current tag path on a specified channel", _hs_type_string);
-HS_FUNCTION_1(_hs_type_void, ui_set_beta, user_interface_set_beta_version, "set ui beta testing on/off", _hs_type_boolean);
-HS_FUNCTION_1(_hs_type_void, ui_memory_dump, user_interface_memory_dump, "dump the UI memory tracked allocations to a specified file", _hs_type_string);
-HS_FUNCTION_1(_hs_type_void, ui_set_automation_mode, hs_user_interface_set_automation_mode, "set ui automation mode", _hs_type_string);
-HS_FUNCTION_1(_hs_type_void, ui_set_automation_hopper_type, user_interface_set_automation_hopper_type, "set ui / mp automation hopper", _hs_type_short_integer);
-HS_FUNCTION_2(_hs_type_void, ui_set_automation_variant_type_and_map, user_interface_set_automation_variant_type_and_map, "set ui / mp automation variant and mp map", _hs_type_short_integer, _hs_type_long_integer);
-HS_FUNCTION_1(_hs_type_void, ui_set_automation_desired_local_user_count, user_interface_set_automation_desired_local_user_count, "set ui / mp automation desired local user count", _hs_type_short_integer);
-HS_FUNCTION_1(_hs_type_void, ui_set_automation_desired_desired_network_game_player_count, user_interface_set_automation_desired_desired_network_game_player_count, "set ui / mp automation desired network game player count", _hs_type_short_integer);
-HS_FUNCTION_1(_hs_type_void, ui_set_automation_desired_network_game_length_seconds, user_interface_set_automation_desired_network_game_length_seconds, "set ui / mp automation desired game time length", _hs_type_long_integer);
-HS_FUNCTION_1(_hs_type_void, ui_set_automation_desired_network_session_name, user_interface_set_automation_desired_network_session_name, "set ui / mp automation desired session name", _hs_type_string);
-HS_FUNCTION_2(_hs_type_void, ui_set_automation_desired_controller_team, user_interface_set_automation_desired_controller_team, "set desired mp team for a controller", _hs_type_short_integer, _hs_type_short_integer);
-HS_FUNCTION_4(_hs_type_void, ui_set_automation_desired_controller_player_profile, user_interface_set_automation_desired_controller_player_profile, "set desired player profile and gamertag for a controller", _hs_type_short_integer, _hs_type_string, _hs_type_string, _hs_type_boolean);
-HS_FUNCTION_2(_hs_type_void, ui_set_automation_desired_controller_guest_count, user_interface_set_automation_desired_controller_guest_count, "sign in a specified number of guests for a particular controller", _hs_type_short_integer, _hs_type_short_integer);
-HS_FUNCTION_0(_hs_type_void, objectives_clear, user_interface_objectives_clear, "clears the mission objectives.");
-HS_FUNCTION_1(_hs_type_void, objectives_show_up_to, user_interface_objectives_show_up_to, "show objectives 0..n", _hs_type_long_integer);
-HS_FUNCTION_1(_hs_type_void, objectives_finish_up_to, user_interface_objectives_finish_up_to, "mark objectives 0..n as complete", _hs_type_long_integer);
-HS_FUNCTION_1(_hs_type_void, input_suppress_rumble, input_feedback_suppress, "disable the friggin' rumble", _hs_type_boolean);
-HS_FUNCTION_0(_hs_type_void, update_remote_camera, remote_camera_force_update, "force synchronization of remote machine camera");
-HS_FUNCTION_1(_hs_type_void, net_status_filter, network_status_filter, "filters the set of network status to display", _hs_type_string);
-HS_FUNCTION_0(_hs_type_void, net_sim_reset, network_simulation_reset, "network simulation: resets the simulation state");
-HS_FUNCTION_0(_hs_type_void, net_sim_spike_now, network_simulation_start_latency_spike, "network simulation: starts a latency spike immediately");
-HS_FUNCTION_0(_hs_type_void, net_sim_dropspike_now, network_simulation_start_loss_spike, "network simulation: starts a packet loss spike immediately");
-HS_FUNCTION_0(_hs_type_void, net_test_ping, network_test_ping, "network test: sends a ping");
-HS_FUNCTION_0(_hs_type_void, net_test_channel_loopback, network_test_channels_loopback, "network test: creates loopback channels");
-HS_FUNCTION_0(_hs_type_void, net_test_channel_delete, network_test_channels_delete, "network test: deletes all channels");
-HS_FUNCTION_0(_hs_type_void, net_test_leave_squad, network_test_leave_squad, "network test: leave current squad");
-HS_FUNCTION_1(_hs_type_void, net_test_delegate_host, network_test_host_handoff, "network test: delegate hosting to the specified player", _hs_type_long_integer);
-HS_FUNCTION_1(_hs_type_void, net_test_delegate_leader, network_test_delegate_leadership, "network test: delegate leadership to the specified player", _hs_type_long_integer);
-HS_FUNCTION_1(_hs_type_void, net_test_map_name, network_test_set_map_name, "network test: sets the name of the scenario to play", _hs_type_string);
-HS_FUNCTION_1(_hs_type_void, net_test_campaign_difficulty, network_test_set_campaign_difficulty, "network test: sets the difficulty of the campaign game to play", _hs_type_short_integer);
-HS_FUNCTION_1(_hs_type_void, net_test_player_color, network_test_set_player_color, "network test: temporarily sets the color for all local players", _hs_type_long_integer);
-HS_FUNCTION_0(_hs_type_void, net_test_reset_objects, network_test_reset_objects, "network test: resets all objects on the map");
-HS_FUNCTION_0(_hs_type_void, net_test_fatal_error, simulation_fatal_error, "creates a fatal simulation error");
-HS_FUNCTION_0(_hs_type_void, net_test_matchmaking_hopper_list, network_test_hopper_list, "network test: lists all available hoppers");
-HS_FUNCTION_1(_hs_type_void, net_test_matchmaking_hopper_print, network_test_hopper_print, "network test: prints out the maps, games and frequencies for a hopper", _hs_type_long_integer);
-HS_FUNCTION_2(_hs_type_void, net_test_matchmaking_hopper_set_game, network_test_hopper_set_game, "network test: retrieves a specific game within a hopper and sets it into an arranged game", _hs_type_long_integer, _hs_type_long_integer);
-HS_FUNCTION_1(_hs_type_void, net_set_machine_name, network_set_machine_name_ascii, "sets the nickname of your xbox", _hs_type_string);
-HS_FUNCTION_2(_hs_type_void, net_event_display_category, network_event_set_display_level_by_name, "sets the display level for a named category of network events", _hs_type_string, _hs_type_enum_network_event);
-HS_FUNCTION_2(_hs_type_void, net_event_log_category, network_event_set_log_level_by_name, "sets the log level for a named category of network events", _hs_type_string, _hs_type_enum_network_event);
-HS_FUNCTION_1(_hs_type_void, net_event_list_categories, network_event_dump_categories, "lists all categories that exist under a particular category string", _hs_type_string);
-HS_FUNCTION_0(_hs_type_void, online_task_list, online_task_display_active_tasks, "lists all active online tasks");
-HS_FUNCTION_1(_hs_type_void, play_bink_movie, play_bink_movie, "um...", _hs_type_string);
-HS_FUNCTION_0(_hs_type_void, play_credits, play_credits_movie, "ur...");
-HS_FUNCTION_0(_hs_type_long_integer, bink_time, bink_playback_time_left_hs_ticks, "uh...");
+HS_FUNCTION_STUB_0(_hs_type_void, ui_load_main_menu, debug_user_interface_load_main_menu, "loads the main menu screen");
+HS_FUNCTION_STUB_1(_hs_type_void, ui_text_bounds, debug_enable_text_bounds, "toggle rendering of ui text boundaries", _hs_type_boolean);
+HS_FUNCTION_STUB_1(_hs_type_void, ui_show_title_safe_bounds, debug_render_title_safe_bounds, "toggle display of title safe boundary", _hs_type_boolean);
+HS_FUNCTION_STUB_1(_hs_type_void, ui_element_bounds, set_debug_frame_element_bounds, "toggle rendering of widget tag block bounds", _hs_type_boolean);
+HS_FUNCTION_STUB_1(_hs_type_void, ui_screen_tag, user_interface_test_screen, "test a ui screen", _hs_type_string);
+HS_FUNCTION_STUB_0(_hs_type_void, ui_transition_out_console_window, user_interface_test_transition_out_console_screen, "transition out any ui on the console window");
+HS_FUNCTION_STUB_1(_hs_type_void, ui_show_screen_tag_path, user_interface_debug_set_display_screen_tag_path, "display tag path of screens as they load", _hs_type_boolean);
+HS_FUNCTION_STUB_1(_hs_type_void, ui_show_current_screen_tag, user_interface_debug_show_current_screen_tag, "displays the current tag path on a specified channel", _hs_type_string);
+HS_FUNCTION_STUB_1(_hs_type_void, ui_set_beta, user_interface_set_beta_version, "set ui beta testing on/off", _hs_type_boolean);
+HS_FUNCTION_STUB_1(_hs_type_void, ui_memory_dump, user_interface_memory_dump, "dump the UI memory tracked allocations to a specified file", _hs_type_string);
+HS_FUNCTION_STUB_1(_hs_type_void, ui_set_automation_mode, hs_user_interface_set_automation_mode, "set ui automation mode", _hs_type_string);
+HS_FUNCTION_STUB_1(_hs_type_void, ui_set_automation_hopper_type, user_interface_set_automation_hopper_type, "set ui / mp automation hopper", _hs_type_short_integer);
+HS_FUNCTION_STUB_2(_hs_type_void, ui_set_automation_variant_type_and_map, user_interface_set_automation_variant_type_and_map, "set ui / mp automation variant and mp map", _hs_type_short_integer, _hs_type_long_integer);
+HS_FUNCTION_STUB_1(_hs_type_void, ui_set_automation_desired_local_user_count, user_interface_set_automation_desired_local_user_count, "set ui / mp automation desired local user count", _hs_type_short_integer);
+HS_FUNCTION_STUB_1(_hs_type_void, ui_set_automation_desired_desired_network_game_player_count, user_interface_set_automation_desired_desired_network_game_player_count, "set ui / mp automation desired network game player count", _hs_type_short_integer);
+HS_FUNCTION_STUB_1(_hs_type_void, ui_set_automation_desired_network_game_length_seconds, user_interface_set_automation_desired_network_game_length_seconds, "set ui / mp automation desired game time length", _hs_type_long_integer);
+HS_FUNCTION_STUB_1(_hs_type_void, ui_set_automation_desired_network_session_name, user_interface_set_automation_desired_network_session_name, "set ui / mp automation desired session name", _hs_type_string);
+HS_FUNCTION_STUB_2(_hs_type_void, ui_set_automation_desired_controller_team, user_interface_set_automation_desired_controller_team, "set desired mp team for a controller", _hs_type_short_integer, _hs_type_short_integer);
+HS_FUNCTION_STUB_3(_hs_type_void, ui_set_automation_desired_controller_player_profile, user_interface_set_automation_desired_controller_player_profile, "set desired player profile and gamertag for a controller", _hs_type_short_integer, _hs_type_string, _hs_type_string);
+HS_FUNCTION_STUB_0(_hs_type_void, objectives_clear, user_interface_objectives_clear, "clears the mission objectives.");
+HS_FUNCTION_STUB_1(_hs_type_void, objectives_show_up_to, user_interface_objectives_show_up_to, "show objectives 0..n", _hs_type_long_integer);
+HS_FUNCTION_STUB_1(_hs_type_void, objectives_finish_up_to, user_interface_objectives_finish_up_to, "mark objectives 0..n as complete", _hs_type_long_integer);
+HS_FUNCTION_1(_hs_type_void, input_suppress_vibration, input_feedback_suppress, "disable the friggin' vibration", _hs_type_boolean);
+HS_FUNCTION_STUB_0(_hs_type_void, update_remote_camera, remote_camera_force_update, "force synchronization of remote machine camera");
+HS_FUNCTION_STUB_1(_hs_type_void, net_status_filter, network_status_filter, "filters the set of network status to display", _hs_type_string);
+HS_FUNCTION_STUB_0(_hs_type_void, net_sim_reset, network_simulation_reset, "network simulation: resets the simulation state");
+HS_FUNCTION_STUB_0(_hs_type_void, net_sim_spike_now, network_simulation_start_latency_spike, "network simulation: starts a latency spike immediately");
+HS_FUNCTION_STUB_0(_hs_type_void, net_sim_dropspike_now, network_simulation_start_loss_spike, "network simulation: starts a packet loss spike immediately");
+HS_FUNCTION_STUB_0(_hs_type_void, net_ping, network_test_ping, "network test: sends a ping");
+HS_FUNCTION_STUB_0(_hs_type_void, net_channel_loopback, network_test_channels_loopback, "network test: creates loopback channels");
+HS_FUNCTION_STUB_0(_hs_type_void, net_channel_delete, network_test_channels_delete, "network test: deletes all channels");
+HS_FUNCTION_STUB_0(_hs_type_void, net_leave_squad, network_test_leave_squad, "network test: leave current squad");
+HS_FUNCTION_STUB_1(_hs_type_void, net_delegate_host, network_test_host_handoff, "network test: delegate hosting to the specified player", _hs_type_long_integer);
+HS_FUNCTION_STUB_1(_hs_type_void, net_delegate_leader, network_test_delegate_leadership, "network test: delegate leadership to the specified player", _hs_type_long_integer);
+HS_FUNCTION_STUB_1(_hs_type_void, net_map_name, network_test_set_map_name, "network test: sets the name of the scenario to play", _hs_type_string);
+HS_FUNCTION_STUB_1(_hs_type_void, net_campaign_difficulty, network_test_set_campaign_difficulty, "network test: sets the difficulty of the campaign game to play", _hs_type_short_integer);
+HS_FUNCTION_STUB_1(_hs_type_void, net_player_color, network_test_set_player_color, "network test: temporarily sets the color for all local players", _hs_type_long_integer);
+HS_FUNCTION_STUB_0(_hs_type_void, net_reset_objects, network_test_reset_objects, "network test: resets all objects on the map");
+HS_FUNCTION_STUB_0(_hs_type_void, net_fatal_error, simulation_fatal_error, "creates a fatal simulation error");
+HS_FUNCTION_STUB_0(_hs_type_void, net_matchmaking_hopper_list, network_test_hopper_list, "network test: lists all available hoppers");
+HS_FUNCTION_STUB_1(_hs_type_void, net_matchmaking_hopper_print, network_test_hopper_print, "network test: prints out the maps, games and frequencies for a hopper", _hs_type_long_integer);
+HS_FUNCTION_STUB_2(_hs_type_void, net_matchmaking_hopper_set_game, network_test_hopper_set_game, "network test: retrieves a specific game within a hopper and sets it into an arranged game", _hs_type_long_integer, _hs_type_long_integer);
+HS_FUNCTION_STUB_1(_hs_type_void, net_set_machine_name, network_set_machine_name_ascii, "sets the nickname of your xbox", _hs_type_string);
+HS_FUNCTION_STUB_2(_hs_type_void, net_event_display_category, network_event_set_display_level_by_name, "sets the display level for a named category of network events", _hs_type_string, _hs_type_enum_network_event);
+HS_FUNCTION_STUB_2(_hs_type_void, net_event_log_category, network_event_set_log_level_by_name, "sets the log level for a named category of network events", _hs_type_string, _hs_type_enum_network_event);
+HS_FUNCTION_STUB_1(_hs_type_void, net_event_list_categories, network_event_dump_categories, "lists all categories that exist under a particular category string", _hs_type_string);
+HS_FUNCTION_STUB_0(_hs_type_void, online_task_list, online_task_display_active_tasks, "lists all active online tasks");
+HS_FUNCTION_STUB_1(_hs_type_void, play_bink_movie, play_bink_movie, "um...", _hs_type_string);
+HS_FUNCTION_STUB_0(_hs_type_void, play_credits, play_credits_movie, "ur...");
+HS_FUNCTION_STUB_0(_hs_type_boolean, bink_done, bink_playback_done, "returns true if the movie is done playing");
 HS_FUNCTION_1(_hs_type_void, set_global_doppler_factor, platform_sound_set_global_doppler_factor, "new doppler factor: <real>", _hs_type_real);
 HS_FUNCTION_2(_hs_type_void, set_global_mixbin_headroom, platform_sound_set_global_mixbin_headroom, "blah", _hs_type_long_integer, _hs_type_long_integer);
 HS_FUNCTION_DEBUG_2(_hs_type_void, debug_sound_environment_source_parameter, platform_sound_set_sound_environment_source_parameter, "blah", _hs_type_long_integer, _hs_type_real);
@@ -1757,35 +1880,15 @@ HS_FUNCTION_0(_hs_type_void, rasterizer_layers_overdraw_z, rasterizer_profile_la
 HS_FUNCTION_0(_hs_type_void, rasterizer_layers_overdraw, rasterizer_profile_layers_overdraw, "toggles layer overdraw with z compare off");
 HS_FUNCTION_5(_hs_type_void, test_memory_allocators, test_memory_allocators, "performs tests on different memory allocators", _hs_type_long_integer, _hs_type_short_integer, _hs_type_short_integer, _hs_type_short_integer, _hs_type_long_integer);
 HS_FUNCTION_6(_hs_type_void, test_memory_allocators, test_memory_allocators_dump_to_file, "performs tests on different memory allocators and saves the results", _hs_type_long_integer, _hs_type_short_integer, _hs_type_short_integer, _hs_type_short_integer, _hs_type_long_integer, _hs_type_string);
-HS_FUNCTION_XBOX_0(_hs_type_void, display_video_standard, test_display_video_standard, "displays the video standard the game is in");
-HS_FUNCTION_DEBUG_1(_hs_type_void, test_xcr_monkey_enable, test_xcr_monkey_enable, "enable/disable controller monkeys for all in game players", _hs_type_boolean);
+HS_FUNCTION_0(_hs_type_void, display_video_standard, test_display_video_standard, "displays the video standard the game is in");
+HS_FUNCTION_STUB_1(_hs_type_void, test_xcr_monkey_enable, test_xcr_monkey_enable, "enable/disable controller monkeys for all in game players", _hs_type_boolean);
 HS_FUNCTION_1(_hs_type_void, test_web_map_snapshot, test_web_map_snapshot, "takes two special screenshots and saves them, along with the camera information, as <name>.tif, <name>_secondary.tif and <name>_camera.txt", _hs_type_string);
 HS_FUNCTION_1(_hs_type_void, test_telnet_status_enable, test_telnet_status_enable, "enable/disable status events being sent to the telnet console", _hs_type_boolean);
 HS_FUNCTION_1(_hs_type_void, test_telnet_status_interval, test_telnet_status_interval, "sets the interval that status events are sent to the telnet console.", _hs_type_long_integer);
-HS_FUNCTION_1(_hs_type_void, webstats_disable, network_webstats_disable, "disables webstats", _hs_type_boolean);
-HS_FUNCTION_1(_hs_type_void, webstats_test_submit, network_webstats_test_submit, "submits a string to webstats upload", _hs_type_string);
+HS_FUNCTION_STUB_1(_hs_type_void, webstats_disable, network_webstats_disable, "disables webstats", _hs_type_boolean);
+HS_FUNCTION_STUB_1(_hs_type_void, webstats_submit, network_webstats_test_submit, "submits a string to webstats upload", _hs_type_string);
 
-inline void network_webstats_test_submit(char const *player_name)
-{
-	s_game_results game_results;
-
-	csmemset(&game_results, 0, sizeof(game_results));
-	game_results.players[0].exists = true;
-	for (long character_index = 0; character_index < strlen(player_name) + 1; character_index++)
-	{
-		game_results.players[0].configuration.name[character_index] = player_name[character_index];
-	}
-	game_results.statistics.player[0].statistics[0].value = 13;
-	game_results.statistics.player[0].medals[0].value = 14;
-	game_results.statistics.player[0].damage[0].valid = true;
-	game_results.statistics.player[0].damage[0].statistics[0].value = 15;
-	game_results.statistics.player_vs_player[0][0].statistics[0].value = 16;
-	game_results.statistics.team[0].statistics[0].value = 17;
-	game_results.statistics.team[k_maximum_teams - 1].statistics[k_game_results_statistic_count - 1].value = 18;
-	network_webstats_submit_game_results(&game_results);
-}
-
-HS_FUNCTION_1(_hs_type_void, netdebug_prefer_internet, netdebug_prefer_internet, "hints to the netdebug code that that we're on the internet", _hs_type_boolean);
+HS_FUNCTION_STUB_1(_hs_type_void, netdebug_prefer_internet, netdebug_prefer_internet, "hints to the netdebug code that that we're on the internet", _hs_type_boolean);
 HS_FUNCTION_1(_hs_type_void, script_temporary_disable_lightmap_shadows, rasterizer_disable_lightmap_shadows, "disable lightmap shadows", _hs_type_boolean);
 
 inline void rasterizer_disable_lightmap_shadows(bool disable)
@@ -1811,15 +1914,10 @@ HS_FUNCTION_1(_hs_type_void, bug_now, create_and_upload_bug_files, "uploads file
 HS_FUNCTION_1(_hs_type_void, bug_now_lite, create_and_upload_bug_files_no_minidump, "uploads files (w/ no minidump) for bug <name>", _hs_type_string);
 HS_FUNCTION_1(_hs_type_void, bug_now_auto, create_and_upload_bug_files_auto_name, "uploads bug files, auto named <include_minidump>", _hs_type_boolean);
 HS_FUNCTION_2(_hs_type_object_list, object_list_children, object_list_children_by_definition, "returns list of child objects by definition.", _hs_type_object, _hs_type_object_definition);
-HS_FUNCTION_2(_hs_type_void, voice_set_outgoing_channel_count, voice_set_outgoing_channel_count, "sets the outgoing channel count <in-game> <out-of-game>", _hs_type_long_integer, _hs_type_long_integer);
-HS_FUNCTION_1(_hs_type_void, voice_set_voice_repeater_peer_index, voice_set_voice_repeater_peer_index, "sets the repeater peer index", _hs_type_long_integer);
-HS_FUNCTION_2(_hs_type_void, voice_debug_spatalization, voice_debug_spatalization, "debug voice spatalization", _hs_type_long_integer, _hs_type_long_integer);
-HS_FUNCTION_1(_hs_type_void, voice_set_volume_range, voice_set_volume_range, "sets the proximity volume range", _hs_type_long_integer);
-HS_FUNCTION_1(_hs_type_void, voice_set_volume_base, voice_set_volume_base, "sets the proximity volume base", _hs_type_long_integer);
-HS_FUNCTION_1(_hs_type_void, voice_set_proximity_linear, voice_set_proximity_linear, "sets the proximity spatalization", _hs_type_boolean);
-HS_FUNCTION_3(_hs_type_void, voice_set_mute, voice_set_mute, "mute a player", _hs_type_long_integer, _hs_type_long_integer, _hs_type_boolean);
-HS_FUNCTION_2(_hs_type_void, net_leaderboard_clear, network_test_leaderboard_clear, "<hopper> <user index> clears the stats for the given hopper and user", _hs_type_long_integer, _hs_type_long_integer);
-HS_FUNCTION_4(_hs_type_void, net_leaderboard_set, network_test_leaderboard_set, "<hopper index> <user index> <stat index> <value> sets the stat for the given leaderboard and user", _hs_type_long_integer, _hs_type_long_integer, _hs_type_long_integer, _hs_type_long_integer);
+HS_FUNCTION_STUB_2(_hs_type_void, voice_set_outgoing_channel_count, voice_set_outgoing_channel_count, "sets the outgoing channel count <in-game> <out-of-game>", _hs_type_long_integer, _hs_type_long_integer);
+HS_FUNCTION_STUB_1(_hs_type_void, voice_set_voice_repeater_peer_index, voice_set_voice_repeater_peer_index, "sets the repeater peer index", _hs_type_long_integer);
+HS_FUNCTION_STUB_2(_hs_type_void, net_leaderboard_clear, network_test_leaderboard_clear, "<hopper> <user index> clears the stats for the given hopper and user", _hs_type_long_integer, _hs_type_long_integer);
+HS_FUNCTION_STUB_4(_hs_type_void, net_leaderboard_set, network_test_leaderboard_set, "<hopper index> <user index> <stat index> <value> sets the stat for the given leaderboard and user", _hs_type_long_integer, _hs_type_long_integer, _hs_type_long_integer, _hs_type_long_integer);
 HS_FUNCTION_TAG_0(_hs_type_void, dump_loaded_tags, dump_loaded_tags, "dump a list of open tags to <map_name>_tags.txt");
 HS_FUNCTION_3(_hs_type_long_integer, interpolator_start, hs_interpolator_start, "<name> <final value> <time>", _hs_type_string_id, _hs_type_real, _hs_type_real);
 HS_FUNCTION_3(_hs_type_long_integer, interpolator_start_smooth, hs_interpolator_start_smooth, "<name> <final value> <time>", _hs_type_string_id, _hs_type_real, _hs_type_real);
@@ -1842,14 +1940,7 @@ HS_FUNCTION_3(_hs_type_real, interpolator_evaluate_at_time_delta, hs_interpolato
 HS_FUNCTION_0(_hs_type_void, interpolator_stop_all, hs_interpolator_stop_all, "");
 HS_FUNCTION_0(_hs_type_void, interpolator_restart_all, hs_interpolator_restart_all, "");
 HS_FUNCTION_0(_hs_type_void, interpolator_flip, hs_interpolator_flip_last_interpolator, "");
-HS_FUNCTION_TAG_1(_hs_type_void, set_pc_runtime_language, scripting_set_runtime_platform_language_from_string, "sets the pc language from a string", _hs_type_string);
 
-#ifdef TAG_BUILD
-inline void scripting_set_runtime_platform_language_from_string(char const *language_name)
-{
-	runtime_platform_select_language(language_name);
-}
-#endif
 HS_FUNCTION_1(_hs_type_void, weather_start, hs_weather_start, "<time>", _hs_type_real);
 
 inline void hs_weather_start(real transition_time)
@@ -1878,7 +1969,7 @@ HS_FUNCTION_1(_hs_type_void, vehicle_enable_ghost_effects, vehicle_enable_ghost_
 HS_FUNCTION_1(_hs_type_void, ice_cream_flavor_stock, ice_cream_flavor_stock, "", _hs_type_long_integer);
 HS_FUNCTION_1(_hs_type_boolean, ice_cream_flavor_available, ice_cream_flavor_available, "", _hs_type_long_integer);
 HS_FUNCTION_6(_hs_type_void, set_global_sound_environment, scripting_game_sound_set_global_environment, "this is your brain on drugs", _hs_type_real, _hs_type_real, _hs_type_real, _hs_type_real, _hs_type_long_integer, _hs_type_real);
-HS_FUNCTION_XBOX_0(_hs_type_void, reset_dsp_image, platform_sound_reset_dsp_image, "if we ever need to use this someone is getting fired");
+HS_FUNCTION_STUB_0(_hs_type_void, reset_dsp_image, platform_sound_reset_dsp_image, "if we ever need to use this someone is getting fired");
 HS_FUNCTION_0(_hs_type_void, game_save_cinematic_skip, game_save_cinematic_skip, "don't use this, except in one place.");
 HS_FUNCTION_0(_hs_type_void, cinematic_outro_start, cinematic_outro_start, "flag this cutscene as an outro cutscene");
 HS_FUNCTION_1(_hs_type_void, cinematic_enable_ambience_details, scripting_game_sound_enable_ambience_details, "enable/disable ambience details in cinematics", _hs_type_boolean);
@@ -1902,15 +1993,32 @@ HS_FUNCTION_1(_hs_type_void, rasterizer_bloom_override_brightness_alpha, rasteri
 HS_FUNCTION_1(_hs_type_void, rasterizer_bloom_override_max_factor_alpha, rasterizer_bloom_override_max_factor_alpha, "max factor alpha", _hs_type_real);
 HS_FUNCTION_0(_hs_type_void, cache_block_for_one_frame, observer_block_for_one_frame, "call this to force texture and geometry cache to block until satiated");
 HS_FUNCTION_0(_hs_type_void, sound_suppress_ambience_update_on_revert, scripting_game_sound_suppress_ambience_update_on_revert, "call this when transitioning between two cinematics so ambience won't fade in between the skips");
-HS_FUNCTION_1(_hs_type_void, ui_test_error_ok, user_interface_test_error_ok, "test error code display w/ ok dialog", _hs_type_short_integer);
-HS_FUNCTION_1(_hs_type_void, ui_test_error_ok_cancel, user_interface_test_error_ok_cancel, "test error code display w/ ok-cancel dialog", _hs_type_short_integer);
-HS_FUNCTION_1(_hs_type_void, ui_test_confirmation, user_interface_test_confirmation, "test confirmation dialog display", _hs_type_short_integer);
+HS_FUNCTION_STUB_1(_hs_type_void, ui_error_ok, user_interface_test_error_ok, "test error code display w/ ok dialog", _hs_type_short_integer);
+HS_FUNCTION_STUB_1(_hs_type_void, ui_error_ok_cancel, user_interface_test_error_ok_cancel, "test error code display w/ ok-cancel dialog", _hs_type_short_integer);
+HS_FUNCTION_STUB_1(_hs_type_void, ui_confirmation, user_interface_test_confirmation, "test confirmation dialog display", _hs_type_short_integer);
 HS_FUNCTION_0(_hs_type_void, cinematic_lightmap_shadow_disable, hs_disable_cinematic_lightmap_shadow, "turn off lightmap shadow in cinematics");
 HS_FUNCTION_0(_hs_type_void, cinematic_lightmap_shadow_enable, hs_enable_cinematic_lightmap_shadow, "turn on lightmap shadow in cinematics");
 HS_FUNCTION_2(_hs_type_void, predict_animation, precache_animation_by_name, "begin loading an animation for the graph provided", _hs_type_animation_graph, _hs_type_string_id);
-HS_FUNCTION_0(_hs_type_void, clan_data_cache_flush, clan_data_cache_flush, "flush clan data cache and stuff");
+HS_FUNCTION_STUB_0(_hs_type_void, clan_data_cache_flush, clan_data_cache_flush, "flush clan data cache and stuff");
 #ifdef TAG_BUILD
-HS_FUNCTION_3(_hs_type_void, online_message_send, online_message_send_test, "send a message from <controller_from> to <controller_to>", _hs_type_long_integer, _hs_type_long_integer, _hs_type_string);
+HS_FUNCTION_STUB_3(_hs_type_void, online_message_send, online_message_send_test, "send a message from <controller_from> to <controller_to>", _hs_type_long_integer, _hs_type_long_integer, _hs_type_string);
+HS_FUNCTION_STUB_0(_hs_type_void, test_web_event_local_cheater, test_web_event_local_cheater, "claims that the local box is a cheater");
+HS_FUNCTION_STUB_1(_hs_type_void, test_web_event_remote_cheater, test_web_event_remote_cheater, "<gamertag> claims that a remote player is a cheater", _hs_type_string);
+HS_FUNCTION_STUB_0(_hs_type_void, test_cheating_detect, test_cheating_detect, "tells our servers that the local box is cheating");
+HS_FUNCTION_STUB_2(_hs_type_void, test_network_storage_simulate, test_network_storage_simulate, "<hopper/ban/motd/network> <none/download/fail>", _hs_type_string, _hs_type_string);
+HS_FUNCTION_0(_hs_type_void, scenario_dump_scenario_signature_enable, scenario_dump_scenario_signature_enable, "enable signature dumps");
+HS_FUNCTION_0(_hs_type_void, scenario_force_signature_failure_enable, scenario_force_signature_failure_enable, "enable forcing signature failure");
+HS_FUNCTION_0(_hs_type_void, scenario_force_name_failure_enable, scenario_force_name_failure_enable, "enable forcing name failure");
+HS_FUNCTION_0(_hs_type_void, scenario_ignore_failures_enable, scenario_ignore_failures_enable, "enable ignoring failure");
+HS_FUNCTION_0(_hs_type_void, scenario_dump_scenario_signature_disable, scenario_dump_scenario_signature_disable, "disable signature dumps");
+HS_FUNCTION_0(_hs_type_void, scenario_force_signature_failure_disable, scenario_force_signature_failure_disable, "disable forcing signature failure");
+HS_FUNCTION_0(_hs_type_void, scenario_force_name_failure_disable, scenario_force_name_failure_disable, "disable forcing name failure");
+HS_FUNCTION_0(_hs_type_void, scenario_ignore_failures_disable, scenario_ignore_failures_disable, "disable ignoring failures");
+HS_FUNCTION_0(_hs_type_void, loading_screen_fade_to_white, loading_screen_fade_to_white, "sets the next loading screen to just fade to white");
+HS_FUNCTION_1(_hs_type_void, rasterizer_debug_frame_usage, rasterizer_debug_frame_usage, "spew texture usage data per frame", _hs_type_boolean);
+HS_FUNCTION_1(_hs_type_void, rasterizer_debug_crap_pixel_shader, rasterizer_debug_crap_pixel_shader, "spew texture usage data per frame", _hs_type_boolean);
+HS_FUNCTION_0(_hs_type_void, enable_render_light_suppressor, enable_render_light_suppressor, "enables the code that constrains the max # active lights");
+HS_FUNCTION_0(_hs_type_void, disable_render_light_suppressor, disable_render_light_suppressor, "disables the code that constrains the max # active lights");
 #else
 HS_FUNCTION_STUB_3(_hs_type_void, online_message_send, online_message_send_test, "send a message from <controller_from> to <controller_to>", _hs_type_long_integer, _hs_type_long_integer, _hs_type_string);
 #endif
@@ -2212,6 +2320,7 @@ hs_function_definition const *hs_function_table[] =
 	&ai_scripting_place_in_vehicle_definition,
 	&ai_scripting_cannot_die_definition,
 	&ai_scripting_vitality_pinned_definition,
+	&ai_scripting_overcomes_oversteer_definition,
 	&ai_scripting_kill_definition,
 	&ai_scripting_kill_silent_definition,
 	&ai_scripting_erase_definition,
@@ -2374,8 +2483,6 @@ hs_function_definition const *hs_function_table[] =
 	&scripted_camera_predict_resources_at_frame_definition,
 	&scripted_camera_predict_resources_at_point_definition,
 	&scripted_camera_set_first_person_definition,
-	&scripted_camera_set_placement_relative_definition,
-	&scripted_camera_set_placement_absolute_definition,
 	&scripted_camera_time_in_hs_ticks_definition,
 	&scripted_camera_set_field_of_view_definition,
 	&scripted_camera_set_pan_definition,
@@ -2538,6 +2645,8 @@ hs_function_definition const *hs_function_table[] =
 	&platform_sound_set_debug_sound_environment_parameter_definition,
 	&scripted_game_sound_player_effects_set_global_effect_definition,
 	&scripted_game_sound_player_effects_set_global_effect_scale_definition,
+	&sound_set_trace_callback_level_definition,
+	&sound_dump_miles_debug_definition,
 	&vehicle_hover_definition,
 	&vehicle_count_bipeds_killed_definition,
 	&biped_ragdoll_definition,
@@ -2610,6 +2719,10 @@ hs_function_definition const *hs_function_table[] =
 	&rasterizer_f4_definition,
 	&rasterizer_f5_definition,
 	&rasterizer_f6_definition,
+	&rasterizer_decal_depth_bias_definition,
+	&rasterizer_decal_depth_bias_slope_scale_definition,
+	&rasterizer_hud_ten_foot_definition,
+	&rasterizer_blur_definition,
 	&rasterizer_solid_model_color_definition,
 	&rasterizer_solid_structure_color_definition,
 	&rasterizer_solid_structure_instanced_geometry_color_definition,
@@ -2618,8 +2731,6 @@ hs_function_definition const *hs_function_table[] =
 	&rasterizer_solid_decorator_model_color_definition,
 	&rasterizer_solid_decorator_decal_color_definition,
 	&rasterizer_solid_decorator_sprite_color_definition,
-	&rasterizer_ui_progress_start_definition,
-	&rasterizer_ui_progress_stop_definition,
 	&decorator_rebuild_all_definition,
 	&rasterizer_script_screen_effect_set_value_definition,
 	&rasterizer_screen_effect_start_definition,
@@ -2666,7 +2777,6 @@ hs_function_definition const *hs_function_table[] =
 	&user_interface_set_automation_desired_network_session_name_definition,
 	&user_interface_set_automation_desired_controller_team_definition,
 	&user_interface_set_automation_desired_controller_player_profile_definition,
-	&user_interface_set_automation_desired_controller_guest_count_definition,
 	&user_interface_objectives_clear_definition,
 	&user_interface_objectives_show_up_to_definition,
 	&user_interface_objectives_finish_up_to_definition,
@@ -2697,7 +2807,7 @@ hs_function_definition const *hs_function_table[] =
 	&online_task_display_active_tasks_definition,
 	&play_bink_movie_definition,
 	&play_credits_movie_definition,
-	&bink_playback_time_left_hs_ticks_definition,
+	&bink_playback_done_definition,
 	&platform_sound_set_global_doppler_factor_definition,
 	&platform_sound_set_global_mixbin_headroom_definition,
 	&platform_sound_set_sound_environment_source_parameter_definition,
@@ -2756,11 +2866,6 @@ hs_function_definition const *hs_function_table[] =
 	&object_list_children_by_definition_definition,
 	&voice_set_outgoing_channel_count_definition,
 	&voice_set_voice_repeater_peer_index_definition,
-	&voice_debug_spatalization_definition,
-	&voice_set_volume_range_definition,
-	&voice_set_volume_base_definition,
-	&voice_set_proximity_linear_definition,
-	&voice_set_mute_definition,
 	&network_test_leaderboard_clear_definition,
 	&network_test_leaderboard_set_definition,
 	&dump_loaded_tags_definition,
@@ -2785,7 +2890,6 @@ hs_function_definition const *hs_function_table[] =
 	&hs_interpolator_stop_all_definition,
 	&hs_interpolator_restart_all_definition,
 	&hs_interpolator_flip_last_interpolator_definition,
-	&scripting_set_runtime_platform_language_from_string_definition,
 	&hs_weather_start_definition,
 	&hs_weather_stop_definition,
 	&hs_weather_set_intensity_definition,
@@ -2827,7 +2931,24 @@ hs_function_definition const *hs_function_table[] =
 	&hs_enable_cinematic_lightmap_shadow_definition,
 	&precache_animation_by_name_definition,
 	&clan_data_cache_flush_definition,
-	&online_message_send_test_definition
+	&online_message_send_test_definition,
+	&test_web_event_local_cheater_definition,
+	&test_web_event_remote_cheater_definition,
+	&test_cheating_detect_definition,
+	&test_network_storage_simulate_definition,
+	&scenario_dump_scenario_signature_enable_definition,
+	&scenario_force_signature_failure_enable_definition,
+	&scenario_force_name_failure_enable_definition,
+	&scenario_ignore_failures_enable_definition,
+	&scenario_dump_scenario_signature_disable_definition,
+	&scenario_force_signature_failure_disable_definition,
+	&scenario_force_name_failure_disable_definition,
+	&scenario_ignore_failures_disable_definition,
+	&loading_screen_fade_to_white_definition,
+	&rasterizer_debug_frame_usage_definition,
+	&rasterizer_debug_crap_pixel_shader_definition,
+	&enable_render_light_suppressor_definition,
+	&disable_render_light_suppressor_definition
 };
 
 long const hs_function_table_count = NUMBEROF(hs_function_table);

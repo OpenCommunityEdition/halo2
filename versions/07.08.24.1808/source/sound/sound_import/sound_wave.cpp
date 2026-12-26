@@ -182,10 +182,8 @@ unsigned char sound_file_wave_info_get(s_file_reference *file, sound_file_info *
 
 					break;
 				}
-				else
-				{
-					offset += sizeof(chunk_length) + ((chunk_length & 1) ? chunk_length + 1 : chunk_length);
-				}
+
+				offset += sizeof(chunk_length) + ((chunk_length & 1) ? chunk_length + 1 : chunk_length);
 			}
 		}
 
@@ -226,10 +224,8 @@ unsigned char sound_file_wave_raw_data_get(s_file_reference *file, long *size, v
 
 					break;
 				}
-				else
-				{
-					offset += sizeof(chunk_length) + ((chunk_length & 1) ? chunk_length + 1 : chunk_length);
-				}
+
+				offset += sizeof(chunk_length) + ((chunk_length & 1) ? chunk_length + 1 : chunk_length);
 			}
 		}
 

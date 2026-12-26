@@ -5,6 +5,7 @@
 /* ---------- headers */
 
 #include "guerilla/FieldCComboBox.h"
+#include "guerilla/enum_items.h"
 #include "guerilla/field_dialog_named.h"
 #include "guerilla/resource.h"
 
@@ -32,6 +33,7 @@ protected:
 	DECLARE_MESSAGE_MAP()
 
 	FieldCComboBox m_enum;
+	c_enum_items m_items;
 };
 
 #endif // __ENUM_DIALOG_H__

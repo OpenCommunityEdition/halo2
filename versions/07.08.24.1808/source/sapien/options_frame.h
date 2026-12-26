@@ -4,8 +4,13 @@
 
 /* ---------- headers */
 
+#include "architect/h2alang/h2alang.h"
 #include "sapien/ide_window_config.h"
 #include "sapien/options_view.h"
+
+/* ---------- constants */
+
+#define OPTIONS_FRAME_H "e:\\h2v\\main\\source\\h2sapien\\options_frame.h"
 
 /* ---------- types */
 
@@ -16,8 +21,17 @@ public:
 	DECLARE_FRAME_WND_CLASS(NULL, 0)
 
 	COptionsMainFrame() :
-		CIDEWindowConfig("options_window_rect")
+		CIDEWindowConfig(L"options_window_rect")
 	{
+	}
+
+	~COptionsMainFrame()
+	{
+		if (m_hWnd)
+		{
+			DestroyWindow();
+		}
+		m_hWnd = NULL;
 	}
 
 	virtual BOOL PreTranslateMessage(MSG *pMsg)
@@ -47,13 +61,13 @@ public:
 		MESSAGE_HANDLER(WM_FORWARDMSG, OnForwardMsg)
 		CHAIN_MSG_MAP(CUpdateUI<COptionsMainFrame>)
 		CHAIN_MSG_MAP(CMDIChildWindowImpl<COptionsMainFrame>)
-	END_MSG_MAP()
+	match_end_msg_map(OPTIONS_FRAME_H, 55)
 
 	LRESULT OnCreate(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
 		load_window_pref(*this);
 		SetMenu(NULL);
-		SetWindowText("Tool window");
+		SetWindowText(c_string_resource(2108).c_str());
 		m_hWndClient = m_view.Create(m_hWnd, rcDefault, NULL, WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN, WS_EX_CLIENTEDGE);
 
 		return 0;

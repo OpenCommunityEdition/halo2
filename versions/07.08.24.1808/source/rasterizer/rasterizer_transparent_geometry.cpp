@@ -1,7 +1,5 @@
 /* ---------- headers */
 
-#include <stdio.h>
-
 #include "cseries/cseries.h"
 #include "cseries/allocation.h"
 #include "cseries/cseries_errors.h"
@@ -20,6 +18,8 @@
 #include "scenario/scenario.h"
 #include "structures/structure_bsp_definitions.h"
 #include "tag_files/tag_groups.h"
+
+#include <stdio.h>
 
 /* ---------- constants */
 
@@ -67,8 +67,10 @@ bool rasterizer_transparent_geometry_initialize(void)
 	rasterizer_transparent_globals.sorted_node_indices = (word *)match_malloc(THIS_FILE, 60, RASTERIZER_MAXIMUM_TRANSPARENT_NODES*sizeof(word));
 	rasterizer_transparent_globals.report_overflow = true;
 
-	if (!rasterizer_transparent_globals.nodes)
+	if (!rasterizer_transparent_globals.nodes || !rasterizer_transparent_globals.sorted_node_indices)
 	{
+		match_free(THIS_FILE, 65, rasterizer_transparent_globals.nodes);
+		match_free(THIS_FILE, 66, rasterizer_transparent_globals.sorted_node_indices);
 		error(_error_silent, "### ERROR failed to allocate transparent nodes");
 		success = false;
 	}
@@ -76,7 +78,7 @@ bool rasterizer_transparent_geometry_initialize(void)
 	rasterizer_transparent_geometry_reset();
 
 	transparent_plane_hash_table.create("transparent planes", 4096, 2048, transparent_plane_hash_table_hash_function, transparent_plane_hash_table_compare_function,
-		THIS_FILE, 78, g_normal_allocation);
+		THIS_FILE, 80, g_normal_allocation);
 	match_vassert(THIS_FILE, 81, transparent_plane_hash_table.created(), "failed to create transparent plane hashtable");
 
 	return success;
@@ -85,13 +87,12 @@ bool rasterizer_transparent_geometry_initialize(void)
 void rasterizer_transparent_geometry_initialize_for_new_structure_bsp(void)
 {
 	structure_bsp *structure = global_structure_bsp_get();
-	long plane_index;
 
 	if (transparent_plane_hash_table.created())
 	{
-		for (plane_index = 0; plane_index < structure->transparent_planes.count; plane_index++)
+		for (long plane_index = 0; plane_index < structure->transparent_planes.count; plane_index++)
 		{
-			s_transparent_plane const *transparent_plane = TAG_BLOCK_GET_ELEMENT(&structure->transparent_planes, plane_index, s_transparent_plane);
+			s_transparent_plane const *transparent_plane = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 95, structure)->transparent_planes, plane_index, s_transparent_plane);
 
 			transparent_plane_hash_table.add(transparent_plane, &transparent_plane->plane);
 		}
@@ -151,21 +152,11 @@ s_rasterizer_transparent_node *rasterizer_transparent_geometry_new_node(void)
 	{
 		node = &rasterizer_transparent_globals.nodes[rasterizer_transparent_globals.node_count];
 		rasterizer_transparent_globals.node_count++;
-		/* The size of the pointer: only the first member is cleared. */
-		csmemset(node, 0, sizeof(node));
+		csmemset(node, 0, sizeof(*node));
 		node->has_sort_plane = false;
 	}
 	else if (rasterizer_transparent_globals.report_overflow)
 	{
-#if defined(DEBUG) && defined(_XBOX)
-		static bool overflow_reported = false;
-
-		if (!overflow_reported)
-		{
-			error(_error_silent, "### ERROR blew RASTERIZER_MAXIMUM_TRANSPARENT_NODES (max= %d)", RASTERIZER_MAXIMUM_TRANSPARENT_NODES);
-			overflow_reported = true;
-		}
-#endif
 		rasterizer_transparent_globals.report_overflow = false;
 	}
 
@@ -192,11 +183,13 @@ void rasterizer_transparent_geometry_dispose(void)
 
 	if (rasterizer_transparent_globals.nodes)
 	{
-		match_free(THIS_FILE, 211, rasterizer_transparent_globals.nodes);
-		match_free(THIS_FILE, 212, rasterizer_transparent_globals.sorted_node_indices);
+		match_free(THIS_FILE, 213, rasterizer_transparent_globals.nodes);
+		match_free(THIS_FILE, 214, rasterizer_transparent_globals.sorted_node_indices);
+		rasterizer_transparent_globals.nodes = NULL;
+		rasterizer_transparent_globals.sorted_node_indices = NULL;
 	}
 
-	transparent_plane_hash_table.dispose(THIS_FILE, 215);
+	transparent_plane_hash_table.dispose(THIS_FILE, 220);
 }
 
 void rasterizer_transparent_geometry_insert_marker(void)
@@ -253,7 +246,7 @@ void rasterizer_transparent_geometry_draw(void)
 				color = global_real_argb_grey;
 				render_debug_point(true, &node->centroid, 0.2f, color);
 			}
-			sprintf(z_sort_str, "%f", node->z_sort);
+			sprintf_s(z_sort_str, sizeof(z_sort_str), "%f", node->z_sort);
 			render_debug_string_at_point(&node->centroid, z_sort_str, color);
 		}
 
@@ -352,8 +345,8 @@ bool rasterizer_submit_transparent_dynamic_geometry(rasterizer_transparent_rende
 
 	if (node)
 	{
+		real_vector3d forward;
 		s_rasterizer_transparent_dynamic_node_func_data *context_data = (s_rasterizer_transparent_dynamic_node_func_data *)node->render_func_data;
-		real_vector3d camera_to_centroid;
 
 		match_assert(THIS_FILE, 420, sizeof(s_rasterizer_transparent_dynamic_node_func_data)<=k_rasterizer_transparent_node_data_size);
 
@@ -375,8 +368,8 @@ bool rasterizer_submit_transparent_dynamic_geometry(rasterizer_transparent_rende
 		node->sort_order = 0;
 		node->render_func = rasterizer_transparent_dynamic_node_render_func;
 
-		vector_from_points3d(&global_window_parameters.camera.position, centroid, &camera_to_centroid);
-		node->z_sort = -dot_product3d(&global_window_parameters.camera.forward, &camera_to_centroid);
+		vector_from_points3d(&global_window_parameters.camera.position, centroid, &forward);
+		node->z_sort = -dot_product3d(&global_window_parameters.camera.forward, &forward);
 		node->centroid = *centroid;
 
 		if (name)
@@ -405,14 +398,14 @@ static bool compare_transparent_nodes(short node_index_a, short node_index_b, vo
 			real camera_distance_a = dot_product3d((real_vector3d const *)&render.camera.position, &node_a->sort_plane.n);
 			real centroid_distance_a = dot_product3d((real_vector3d const *)&node_b->centroid, &node_a->sort_plane.n);
 
-			result = (node_a->sort_plane.d > camera_distance_a) != (node_a->sort_plane.d > centroid_distance_a) ? 1 : -1;
+			result = (camera_distance_a < node_a->sort_plane.d) != (centroid_distance_a < node_a->sort_plane.d) ? 1 : -1;
 		}
 		else if (node_b->has_sort_plane)
 		{
 			real camera_distance_b = dot_product3d((real_vector3d const *)&render.camera.position, &node_b->sort_plane.n);
 			real centroid_distance_b = dot_product3d((real_vector3d const *)&node_a->centroid, &node_b->sort_plane.n);
 
-			result = (node_b->sort_plane.d > camera_distance_b) != (node_b->sort_plane.d > centroid_distance_b) ? -1 : 1;
+			result = (camera_distance_b < node_b->sort_plane.d) != (centroid_distance_b < node_b->sort_plane.d) ? -1 : 1;
 		}
 		else
 		{

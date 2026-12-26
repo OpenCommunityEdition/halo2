@@ -41,7 +41,6 @@ void connected_centroid_builder::build(array_template<connected_point> const *po
 {
 	array_template<connected_centroid_node_influence> node_influences;
 	array_template<connected_centroid_node_influence> node_influence_sums;
-	long i;
 
 	match_assert(THIS_FILE, 47, points);
 	match_assert(THIS_FILE, 48, point_indices && point_indices->count>0);
@@ -59,7 +58,7 @@ void connected_centroid_builder::build(array_template<connected_point> const *po
 		*out_average_position = *global_origin3d;
 	}
 
-	for (i = 0; i < point_indices->count; i++)
+	for (long i = 0; i < point_indices->count; i++)
 	{
 		long point_index = *point_indices->get_element(i);
 		connected_point const *point = points->get_element(point_index);
@@ -89,9 +88,7 @@ void connected_centroid_builder::build(array_template<connected_point> const *po
 
 		if (out_node_indices)
 		{
-			long node_num;
-
-			for (node_num = 0; node_num < MAXIMUM_NODE_INDICES_PER_CONNECTED_POINT; node_num++)
+			for (long node_num = 0; node_num < MAXIMUM_NODE_INDICES_PER_CONNECTED_POINT; node_num++)
 			{
 				if (point->node_indices[node_num] != NONE && point->node_weights[node_num] > _real_epsilon)
 				{
@@ -124,7 +121,7 @@ void connected_centroid_builder::build(array_template<connected_point> const *po
 	{
 		connected_centroid_node_influence *sum = NULL;
 
-		for (i = 0; i < node_influences.count; i++)
+		for (long i = 0; i < node_influences.count; i++)
 		{
 			connected_centroid_node_influence const *influence = node_influences.get_element(i);
 
@@ -136,6 +133,8 @@ void connected_centroid_builder::build(array_template<connected_point> const *po
 				sum->node_index = influence->node_index;
 			}
 
+			match_assert(THIS_FILE, 149, sum);
+
 			sum->weight += influence->weight;
 		}
 
@@ -145,6 +144,7 @@ void connected_centroid_builder::build(array_template<connected_point> const *po
 	if (out_node_indices)
 	{
 		real weight_sum = 0.0f;
+		long i;
 
 		if (node_influence_sums.count > max_node_indices)
 		{
@@ -172,7 +172,9 @@ void connected_centroid_builder::build(array_template<connected_point> const *po
 		{
 			for (i = 0; i < node_influence_sums.count; i++)
 			{
-				out_node_weights[i] = node_influence_sums.get_element(i)->weight / weight_sum;
+				connected_centroid_node_influence const *influence = node_influence_sums.get_element(i);
+
+				out_node_weights[i] = influence->weight / weight_sum;
 			}
 
 			for (; i < max_node_indices; i++)

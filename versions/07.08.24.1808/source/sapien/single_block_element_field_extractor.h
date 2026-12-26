@@ -28,8 +28,6 @@ public:
 	virtual bool can_edit();
 
 private:
-	void reset_block_interfaces();
-
 	long m_block_offset;
 	get_element_index_proc m_element_index_proc;
 	__int64 m_parent_tag_offset;

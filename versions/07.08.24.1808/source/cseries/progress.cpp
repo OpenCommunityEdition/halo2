@@ -13,7 +13,7 @@ struct s_progress_globals
 	progress_callbacks custom_callbacks;
 	bool disable_callbacks;
 	bool currently_valid;
-	char description[PROGRESS_STRING_LENGTH + 1];
+	wchar_t description[PROGRESS_STRING_LENGTH + 1];
 	long last_progress;
 	long last_milliseconds;
 };
@@ -53,11 +53,11 @@ void progress_disable_callbacks(bool disabled)
 	progress_globals.disable_callbacks = disabled;
 }
 
-void progress_new(char const *description)
+void progress_new(wchar_t const *description)
 {
 	progress_done();
 	progress_globals.currently_valid = true;
-	csstrnzcpy(progress_globals.description, description, sizeof(progress_globals.description));
+	csstrnzcpy(progress_globals.description, description, NUMBEROF(progress_globals.description));
 	progress_globals.last_progress = NONE;
 	progress_globals.last_milliseconds = 0;
 
@@ -79,14 +79,14 @@ long progress_update(long current_amount, long total_amount)
 	return progress_update_with_description(current_amount, total_amount, NULL);
 }
 
-long progress_update_with_description(long current_amount, long total_amount, char const *optional_description)
+long progress_update_with_description(long current_amount, long total_amount, wchar_t const *optional_description)
 {
 	long milliseconds = system_milliseconds();
-	long progress;
+	real progress;
 
 	current_amount = PIN(current_amount, 0, total_amount);
 	total_amount = MAX(total_amount, 1);
-	progress = 100 * current_amount / total_amount;
+	progress = (real)current_amount / total_amount * 100.0;
 
 	if (progress_globals.currently_valid)
 	{

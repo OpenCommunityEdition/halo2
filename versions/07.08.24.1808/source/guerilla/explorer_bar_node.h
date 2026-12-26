@@ -4,6 +4,7 @@
 
 /* ---------- headers */
 
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "source_control/source_control.h"
 
@@ -15,7 +16,7 @@
 
 /* ---------- constants */
 
-#define EXPLORER_BAR_NODE_H "..\\..\\source\\guerilla\\explorer_bar_node.h"
+#define EXPLORER_BAR_NODE_H "e:\\h2v\\main\\source\\h2guerilla\\explorer_bar_node.h"
 
 enum
 {
@@ -74,16 +75,30 @@ struct node_directory : public node_base
 		CancelIo(change_directory);
 	}
 
+	/* opens the directory and waits for changes at the completion port; the name is a guess */
+	void open(char const* path, HANDLE completion_port, read_directory_changes_function read_directory_changes)
+	{
+		if (read_directory_changes)
+		{
+			change_directory = CreateFile(c_string_converter(path).get_wide(), FILE_LIST_DIRECTORY, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OVERLAPPED, NULL);
+			CreateIoCompletionPort(change_directory, completion_port, (ULONG_PTR)tree_item, 1);
+			csmemset(&change_overlapped, 0, sizeof(change_overlapped));
+
+			BOOL success = read_directory_changes(change_directory, NULL, 0, FALSE, FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_DIR_NAME, NULL, &change_overlapped, NULL);
+
+			match_vwarn(EXPLORER_BAR_NODE_H, 177, success, "set yer working directory, punk!");
+		}
+	}
+
 	void watch_changes(read_directory_changes_function read_directory_changes)
 	{
 		if (change_directory != INVALID_HANDLE_VALUE)
 		{
 			csmemset(&change_overlapped, 0, sizeof(change_overlapped));
 
-			if (!read_directory_changes(change_directory, NULL, 0, FALSE, FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_DIR_NAME, NULL, &change_overlapped, NULL))
-			{
-				match_vwarn(EXPLORER_BAR_NODE_H, 180, false, "blah");
-			}
+			BOOL success = read_directory_changes(change_directory, NULL, 0, FALSE, FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_DIR_NAME, NULL, &change_overlapped, NULL);
+
+			match_vwarn(EXPLORER_BAR_NODE_H, 199, success, "blah");
 		}
 	}
 

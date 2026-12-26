@@ -14,7 +14,8 @@
 class c_tag_description
 {
 public:
-	c_tag_description(unsigned long group_tag, CAtlString name);
+	c_tag_description(unsigned long group_tag, CAtlStringW name);
+	c_tag_description(unsigned long group_tag, CAtlStringA name);
 
 	bool operator<(c_tag_description const& other) const
 	{
@@ -39,7 +40,7 @@ public:
 		return less;
 	}
 
-	CAtlString name;
+	CAtlStringW name;
 	unsigned long group_tag;
 	unsigned long name_checksum;
 };

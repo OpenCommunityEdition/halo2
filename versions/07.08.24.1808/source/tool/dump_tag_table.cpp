@@ -2,6 +2,7 @@
 
 #include "cseries/cseries.h"
 #include "tool/dump_tag_table.h"
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries_errors.h"
 #include "tag_files/tag_file_index.h"
 #include "tag_files/tag_groups.h"
@@ -59,20 +60,20 @@ void dump_tag_table(char **arguments)
 
 	if (!tag_proc)
 	{
-		error(_error_silent, "### ERROR unknown tag type '%s': choose one of the following:", arguments[0]);
+		error(_error_silent, c_string_resource(2857).c_str(), c_string_converter(arguments[0]).get_wide());
 		for (definition = tag_procs; definition->name; definition++)
 		{
-			error(_error_silent, "  %s", definition->name);
+			error(_error_silent, c_string_resource(2858).c_str(), c_string_converter(definition->name).get_wide());
 		}
 	}
-	else
+
+	if (tag_proc)
 	{
 		char filename[1024];
 		FILE *dump_file;
 
 		csnzprintf(filename, sizeof(filename), "%s_dump.txt", tag_proc->name);
-		dump_file = fopen(filename, "wt");
-		if (dump_file)
+		if (!fopen_s(&dump_file, filename, "wt"))
 		{
 			void *index = tag_file_index_build(NULL, NULL, NULL, false);
 
@@ -81,7 +82,7 @@ void dump_tag_table(char **arguments)
 				tag_file_index_iterator iterator;
 				tag_file_index_file file;
 
-				printf("dumping tags of type '%s'...\n", tag_proc->name);
+				wprintf(c_string_resource(2859).c_str(), c_string_converter(tag_proc->name).get_wide());
 
 				match_assert(THIS_FILE, 153, tag_proc->tag_proc);
 				tag_proc->tag_proc(dump_file, NONE);
@@ -93,7 +94,7 @@ void dump_tag_table(char **arguments)
 
 					if (tag_index != NONE)
 					{
-						printf("dumping %s...\n", tag_get_name(tag_index));
+						wprintf(c_string_resource(2860).c_str(), c_string_converter(tag_get_name(tag_index)).get_wide());
 						tag_proc->tag_proc(dump_file, tag_index);
 						tag_unload(tag_index);
 					}
@@ -103,14 +104,17 @@ void dump_tag_table(char **arguments)
 			}
 			else
 			{
-				error(_error_silent, "### ERROR couldn't build tag index!");
+				error(_error_silent, c_string_resource(2861).c_str());
 			}
 
-			fclose(dump_file);
+			if (dump_file)
+			{
+				fclose(dump_file);
+			}
 		}
 		else
 		{
-			error(_error_silent, "### ERROR couldn't write to dump file %s", filename);
+			error(_error_silent, c_string_resource(2862).c_str(), c_string_converter(filename).get_wide());
 		}
 	}
 }

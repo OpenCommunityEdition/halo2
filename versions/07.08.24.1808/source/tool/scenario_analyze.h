@@ -4,7 +4,7 @@
 
 /* ---------- prototypes */
 
-void scenario_analyze(char **arguments);
+void scenario_analyze(wchar_t **arguments);
 void create_scenario_patch_file(char **arguments);
 
 #endif // __SCENARIO_ANALYZE_H__

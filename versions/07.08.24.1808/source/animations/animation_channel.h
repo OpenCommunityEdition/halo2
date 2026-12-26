@@ -10,7 +10,7 @@
 
 /* ---------- constants */
 
-#define ANIMATION_CHANNEL_H "..\\..\\source\\animations\\animation_channel.h"
+#define ANIMATION_CHANNEL_H "e:\\h2v\\main\\source\\animations\\animation_channel.h"
 
 enum
 {

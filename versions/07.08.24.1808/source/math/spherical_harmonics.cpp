@@ -3,6 +3,10 @@
 #include "cseries/cseries.h"
 #include "math/spherical_harmonics.h"
 
+/* ---------- constants */
+
+#define THIS_FILE "..\\math\\spherical_harmonics.cpp"
+
 /* ---------- public code */
 
 /* The variables t1, t2 ... are common subexpressions of the generated formulas. */
@@ -426,8 +430,10 @@ real *sh_rotate_z(real *out, unsigned long order, real angle, real const *in)
 	return out;
 }
 
-real *sh_scale(real *out, unsigned long order, real const *in, real scale)
+real *sh_scale(real *out, unsigned long out_length, unsigned long order, real const *in, unsigned long in_length, real scale)
 {
+	match_assert(THIS_FILE, 481, out_length >= order*order && in_length >= order*order);
+
 	unsigned long i;
 	real const fscale = scale;
 	unsigned long const num_coeff = order * order;
@@ -440,8 +446,10 @@ real *sh_scale(real *out, unsigned long order, real const *in, real scale)
 	return out;
 }
 
-real *sh_add(real *out, unsigned long order, real const *pa, real const *pb)
+real *sh_add(real *out, unsigned long out_length, unsigned long order, real const *pa, unsigned long pa_length, real const *pb, unsigned long pb_length)
 {
+	match_assert(THIS_FILE, 496, out_length >= order*order && pa_length >= order*order && pb_length >= order*order);
+
 	unsigned long i;
 	unsigned long const num_coeff = order * order;
 
@@ -453,8 +461,10 @@ real *sh_add(real *out, unsigned long order, real const *pa, real const *pb)
 	return out;
 }
 
-real sh_dot(unsigned long order, real const *pa, real const *pb)
+real sh_dot(unsigned long order, real const *pa, unsigned long pa_length, real const *pb, unsigned long pb_length)
 {
+	match_assert(THIS_FILE, 509, pa_length >= order*order && pb_length >= order*order);
+
 	unsigned long i;
 	real ret_val = pa[0] * pb[0];
 	unsigned long const num_coeff = order * order;
@@ -724,7 +734,7 @@ bool sh_eval_cone_light(unsigned long order, real_vector3d const *pdir, real rad
 	return true;
 }
 
-bool sh_eval_hemisphere_light(unsigned long order, real_vector3d const *pdir, real_rgb_color top, real_rgb_color bottom, real *r_out, real *g_out, real *b_out)
+bool sh_eval_hemisphere_light(unsigned long order, real_vector3d const *pdir, real_rgb_color const &top, real_rgb_color const &bottom, real *r_out, real *g_out, real *b_out)
 {
 	real_vector3d yvec;
 	SH_MATH_UTILITY::matrix4x4 mat;

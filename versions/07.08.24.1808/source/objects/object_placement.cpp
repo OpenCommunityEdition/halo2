@@ -5,6 +5,7 @@
 #include "editor/editor_stubs.h"
 #endif
 #include "cseries/cseries.h"
+#include "architect/h2alang/h2alang.h"
 #include "cseries/progress.h"
 #include "cutscene/cinematics.h"
 #include "game/game.h"
@@ -183,7 +184,7 @@ void object_placement_initialize_for_new_structure_bsp(void)
 {
 	match_assert(THIS_FILE, 131, global_structure_bsp_index==object_placement_globals->placed_structure_bsp_index);
 
-	progress_new("placing objects on bsp");
+	progress_new(c_string_resource(0x139f).c_str());
 #ifdef TAG_BUILD
 	havok_shapes_clear_mopp_object_index_array();
 	object_placement_reconnect_to_map_internal();
@@ -568,6 +569,7 @@ bool object_placement_inside_structure_bsp(e_object_type object_type, s_scenario
 		scenario *scenario = global_scenario_get();
 		tag_block *scenario_palette = scenario_get_object_type_scenario_palette(scenario, object_type);
 		scenario_object_palette_entry *palette_entry = TAG_BLOCK_GET_ELEMENT(scenario_palette, scenario_object->header.palette_entry_index, scenario_object_palette_entry);
+		match_assert(THIS_FILE, 870, palette_entry);
 
 		if (palette_entry->reference.index != NONE)
 		{
@@ -931,7 +933,7 @@ static bool valid_object_creation_position(long object_definition_index, real_po
 	match_assert(THIS_FILE, 1347, object_definition_index!=NONE);
 	match_assert(THIS_FILE, 1348, position);
 	match_assert(THIS_FILE, 1349, forward);
-	match_assert(THIS_FILE, 1335, up);
+	match_assert(THIS_FILE, 1350, up);
 
 	bool inside_bsp = scenario_leaf_index_from_point(position) != NONE;
 
@@ -1019,7 +1021,7 @@ void scenario_placement_postprocess_object_names(scenario *scenario, bool for_ed
 					{
 						if (scenario_object->header.name_index >= 0 && scenario_object->header.name_index < scenario->object_names.count)
 						{
-							scenario_object_name *object_name = TAG_BLOCK_GET_ELEMENT(&scenario->object_names, name_index, scenario_object_name);
+							scenario_object_name *object_name = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1069, scenario)->object_names, name_index, scenario_object_name);
 
 							object_name->runtime_object_type = object_type;
 							object_name->runtime_scenario_datum_index = scenario_datum_index;
@@ -1056,7 +1058,7 @@ void object_placement_reindex_scenario_datums(e_object_type object_type, long *o
 		{
 			short *scenario_datum_index = &object->object.scenario_datum_index;
 
-			match_assert(THIS_FILE, 472, object->object.scenario_datum_index!=NONE);
+			match_assert(THIS_FILE, 975, object->object.scenario_datum_index!=NONE);
 
 			object_type_unplace(iterator.get_index());
 			*scenario_datum_index = (short)old_scenario_datum_index_map[*scenario_datum_index];
@@ -1167,7 +1169,7 @@ static void object_placement_reconnect_to_map_internal(void)
 				match_assert(THIS_FILE, 1487, object->object.scenario_datum_index!=NONE);
 
 				key = std::lower_bound(object_id_key_list.get_elements(), lookups_end, object->object.object_identifier, s_scenario_object_lookup_compare());
-				match_assert(THIS_FILE, 1474, key);
+				match_assert(THIS_FILE, 1489, key);
 
 				if (key != lookups_end)
 				{

@@ -68,28 +68,33 @@ void wind_dispose_from_old_map(void)
 
 void wind_update(void)
 {
-	short i;
 	structure_bsp *structure = global_structure_bsp_get();
+	short i;
 
 	match_assert(THIS_FILE, 89, wind_globals.initialized);
 	wind_globals.time++;
 
 	for (i = 0; i < structure->weather_palette.count; i++)
 	{
-		structure_weather_palette_entry *weather = TAG_BLOCK_GET_ELEMENT(&structure->weather_palette, i, structure_weather_palette_entry);
+		structure_weather_palette_entry *weather = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 95, structure)->weather_palette, i, structure_weather_palette_entry);
 		wind_state *wind = &wind_globals.wind_states[i];
+
+		match_assert(THIS_FILE, 97, wind);
 
 		if (weather->wind.index != NONE)
 		{
-			real_euler_angles2d direction;
 			wind_definition *wind_definition = (struct wind_definition *)tag_get(WIND_DEFINITION_TAG, weather->wind.index);
-			real variance_change = 0.01f;
+			real variance_change;
+			real_euler_angles2d direction;
 
-			wind->velocity_variance += _random_range(get_local_random_seed_address(), NULL, THIS_FILE, 105, 0, 2) ? variance_change : -variance_change;
+			match_assert(THIS_FILE, 102, wind_definition);
+			variance_change = 0.01f;
+
+			wind->velocity_variance += _random_range(get_local_random_seed_address(), NULL, THIS_FILE, 107, 0, 2) ? variance_change : -variance_change;
 			wind->velocity_variance = PIN(wind->velocity_variance, 0.0f, 1.0f);
-			wind->angular_variance.pitch += _random_range(get_local_random_seed_address(), NULL, THIS_FILE, 107, 0, 2) ? variance_change : -variance_change;
+			wind->angular_variance.pitch += _random_range(get_local_random_seed_address(), NULL, THIS_FILE, 109, 0, 2) ? variance_change : -variance_change;
 			wind->angular_variance.pitch = PIN(wind->angular_variance.pitch, -1.0f, 1.0f);
-			wind->angular_variance.yaw += _random_range(get_local_random_seed_address(), NULL, THIS_FILE, 109, 0, 2) ? variance_change : -variance_change;
+			wind->angular_variance.yaw += _random_range(get_local_random_seed_address(), NULL, THIS_FILE, 111, 0, 2) ? variance_change : -variance_change;
 			wind->angular_variance.yaw = PIN(wind->angular_variance.yaw, -1.0f, 1.0f);
 			wind->velocity = wind_definition->velocity_lower_bound + (wind_definition->velocity_upper_bound - wind_definition->velocity_lower_bound) * wind->velocity_variance;
 			euler_angles2d_from_vector3d(&direction, &weather->wind_direction);
@@ -127,7 +132,7 @@ bool scenario_get_current(location const *location, real_point3d const *position
 	{
 		structure_bsp *structure = global_structure_bsp_get();
 
-		weather_palette_index = TAG_BLOCK_GET_ELEMENT(&structure->clusters, location->cluster_index, structure_cluster)->weather_palette_index;
+		weather_palette_index = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 179, structure)->clusters, location->cluster_index, structure_cluster)->weather_palette_index;
 	}
 
 	scenario_get_current_from_weather_palette(position, wind_vector, flags, weather_palette_index);
@@ -141,13 +146,19 @@ void scenario_get_current_from_weather_palette(real_point3d const *position, rea
 	{
 		wind_state *wind = &wind_globals.wind_states[weather_palette_index];
 
+		match_assert(THIS_FILE, 231, wind);
+
 		if (wind->valid)
 		{
+			structure_weather_palette_entry *palette_entry = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 235, global_structure_bsp_get())->weather_palette, weather_palette_index, structure_weather_palette_entry);
+			wind_definition *wind_definition;
+			real local_variation_weight;
 			real_vector3d wind_variance;
-			structure_weather_palette_entry *palette_entry = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->weather_palette, weather_palette_index, structure_weather_palette_entry);
-			wind_definition *wind_definition = (struct wind_definition *)tag_get(WIND_DEFINITION_TAG, palette_entry->wind.index);
-			real local_variation_weight = TEST_FLAG(flags, _scenario_current_simple_bit) ? 0.0f : wind_definition->local_variation_weight;
 
+			match_assert(THIS_FILE, 236, palette_entry);
+			wind_definition = (struct wind_definition *)tag_get(WIND_DEFINITION_TAG, palette_entry->wind.index);
+			match_assert(THIS_FILE, 238, wind_definition);
+			local_variation_weight = TEST_FLAG(flags, _scenario_current_simple_bit) ? 0.0f : wind_definition->local_variation_weight;
 			wind_variance_get(position, &wind_variance, wind_definition->local_variation_rate, wind->velocity * wind_definition->local_variation_weight);
 			current_vector->i = (1.0f - local_variation_weight) * wind->velocity3d.i + wind_variance.i;
 			current_vector->j = (1.0f - local_variation_weight) * wind->velocity3d.j + wind_variance.j;
@@ -176,16 +187,16 @@ void scenario_get_current_from_weather_palette(real_point3d const *position, rea
 static void wind_variance_initialize(void)
 {
 	short i;
-	short j;
 	short k;
 	real const h = 1.0f;
 	real const sample_step = 1.0f / WIND_VARIANCE_RESOLUTION_PER_CONTROL_POINT;
+	short j;
 
 	for (i = 0; i < NUMBER_OF_WIND_VARIANCE_BOX_CONTROL_POINTS; i++)
 	{
 		for (k = 0; k < 3; k++)
 		{
-			_random_direction3d(get_random_seed_address(), "wind-direction-variance", THIS_FILE, 276, &wind_globals.variance[k][i * WIND_VARIANCE_RESOLUTION_PER_CONTROL_POINT]);
+			_random_direction3d(get_random_seed_address(), "wind-direction-variance", THIS_FILE, 281, &wind_globals.variance[k][i * WIND_VARIANCE_RESOLUTION_PER_CONTROL_POINT]);
 		}
 	}
 
@@ -195,8 +206,8 @@ static void wind_variance_initialize(void)
 		{
 			for (k = 0; k < 3; k++)
 			{
-				word control_point_indices[4];
 				real t = i * h + j * sample_step;
+				word control_point_indices[4];
 
 				control_point_indices[0] = (i - 1) & (NUMBER_OF_WIND_VARIANCE_BOX_CONTROL_POINTS - 1);
 				control_point_indices[1] = i;
@@ -218,9 +229,9 @@ static void wind_variance_initialize(void)
 
 static void wind_variance_get(real_point3d const *position, real_vector3d *wind, real wind_local_variation_rate, real max_magnitude)
 {
-	short i;
 	real const slope[3] = {0.1f, 0.2f, 0.07f};
 	real scale = max_magnitude / 3.0f;
+	short i;
 
 	*wind = *global_zero_vector3d;
 

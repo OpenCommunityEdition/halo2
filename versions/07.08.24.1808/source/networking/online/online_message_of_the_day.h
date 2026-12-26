@@ -10,11 +10,11 @@
 
 /* ---------- types */
 
-struct s_single_message_of_the_day : public c_static_wchar_string<256>
+struct s_single_message_of_the_day : public c_static_wchar_string<512>
 {
 };
 
-struct s_single_match_faq_message : public c_static_wchar_string<256>
+struct s_single_match_faq_message : public c_static_wchar_string<512>
 {
 };
 

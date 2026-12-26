@@ -81,8 +81,8 @@ public:
 		s_game_variant const *variant,
 		c_text_widget *widget,
 		long option_index,
-		c_static_wchar_string<256> *separator,
-		c_static_wchar_string<256> *option_text);
+		c_static_wchar_string<512> *separator,
+		c_static_wchar_string<512> *option_text);
 
 	static void next_game_is_quickmatch()
 	{
@@ -138,7 +138,7 @@ private:
 	bool m_last_could_change_teams;
 	bool m_sign_in_screens_disposed;
 	s_desired_team_mode m_desired_team_modes[k_number_of_controllers];
-	c_static_wchar_string<256> m_quick_option_strings[k_pregame_lobby_quick_option_count];
+	c_static_wchar_string<512> m_quick_option_strings[k_pregame_lobby_quick_option_count];
 	long m_last_countdown_timer;
 	unsigned long m_countdown_start_time;
 	short m_flavor_items_pane_index;

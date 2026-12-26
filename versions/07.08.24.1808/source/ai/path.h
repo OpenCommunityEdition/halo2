@@ -14,7 +14,7 @@
 
 /* ---------- constants */
 
-#define PATH_H "..\\..\\source\\ai\\path.h"
+#define PATH_H "e:\\h2v\\main\\source\\ai\\path.h"
 
 enum
 {

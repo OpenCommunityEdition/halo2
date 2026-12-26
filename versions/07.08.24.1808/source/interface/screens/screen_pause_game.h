@@ -83,7 +83,7 @@ public:
 
 private:
 	c_pause_game_list m_list;
-	c_static_wchar_string<256> m_objectives_string;
+	c_static_wchar_string<512> m_objectives_string;
 };
 
 #endif // __SCREEN_PAUSE_GAME_H__

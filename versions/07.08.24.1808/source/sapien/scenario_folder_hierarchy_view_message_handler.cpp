@@ -59,6 +59,11 @@ class c_scenario_folder_hierarchy_view_message_handler : public self_registered_
 private:
 	virtual bool can_handle_type(s_hierarchy_view_message_descriptor const &descriptor)
 	{
+		if (!descriptor.extractor)
+		{
+			return false;
+		}
+
 		return editor_folders_exist((long)descriptor.extractor->get_tag_offset()) || extractor_is_scenario_folder(descriptor.extractor);
 	}
 
@@ -92,7 +97,8 @@ private:
 							{
 								message.menu_items->push_back(s_hierarchy_menu_item(NULL, LONG_MAX, 0, "", NONE));
 
-								tag_block_interface *folder_block = message.extractor->get_tag_block()->resolve_block_reference(&g_scenario_editor_folder_block);
+								tag_block_interface *block = message.extractor->get_tag_block();
+								tag_block_interface *folder_block = block->resolve_block_reference(&g_scenario_editor_folder_block);
 
 								for (long index = 0; index < folder_count; index++)
 								{
@@ -124,6 +130,19 @@ private:
 			{
 				switch (message.selected_menu_item->command)
 				{
+				case _scenario_folder_command_move_to_folder:
+					{
+						tag_block_interface *block = message.extractor->get_tag_block();
+
+						if (block && message.from_list_view == true)
+						{
+							editor_facade_push_ui_state();
+							editor_folders_set_folder(block, message.selected_items, message.selected_menu_item->data);
+							editor_facade_pop_ui_state();
+						}
+					}
+					break;
+
 				case _scenario_folder_command_new_folder:
 					{
 						tag_block_interface *block = message.extractor->get_tag_block();
@@ -165,21 +184,15 @@ private:
 					{
 						c_filtered_block_field_extractor *folder_extractor = assert_cast<c_filtered_block_field_extractor *>(message.extractor);
 						bit_vector filtered_elements(folder_extractor->get_count());
-						e_shell_user_choice choice;
 
 						for (long index = 0, count = folder_extractor->get_count(); index < count; index++)
 						{
 							filtered_elements.set_flag(index, folder_extractor->can_display_element(index));
 						}
 
-						if (filtered_elements.first_set_flag() != NONE)
-						{
-							choice = shell_ask_user("Would you like to delete all the items in this folder?", "", _shell_query_yes_no_cancel);
-						}
-						else
-						{
-							choice = _shell_user_yes;
-						}
+						e_shell_user_choice choice = filtered_elements.first_set_flag() != NONE ?
+							shell_ask_user("Would you like to delete all the items in this folder?", "", _shell_query_yes_no_cancel) :
+							_shell_user_yes;
 
 						if (choice != _shell_user_cancel)
 						{
@@ -192,19 +205,6 @@ private:
 							}
 
 							editor_folders_remove_folder(folder_extractor->get_filter_value());
-							editor_facade_pop_ui_state();
-						}
-					}
-					break;
-
-				case _scenario_folder_command_move_to_folder:
-					{
-						tag_block_interface *block = message.extractor->get_tag_block();
-
-						if (block && message.from_list_view == true)
-						{
-							editor_facade_push_ui_state();
-							editor_folders_set_folder(block, message.selected_items, message.selected_menu_item->data);
 							editor_facade_pop_ui_state();
 						}
 					}

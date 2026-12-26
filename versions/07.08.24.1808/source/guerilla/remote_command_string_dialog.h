@@ -26,7 +26,7 @@ protected:
 
 	DECLARE_MESSAGE_MAP()
 
-	CString m_value;
+	CStringA m_value;
 };
 
 #endif // __REMOTE_COMMAND_STRING_DIALOG_H__

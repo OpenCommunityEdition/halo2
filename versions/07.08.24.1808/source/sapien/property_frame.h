@@ -4,9 +4,14 @@
 
 /* ---------- headers */
 
+#include "architect/h2alang/h2alang.h"
 #include "sapien/editor_facade_interface.h"
 #include "sapien/ide_window_config.h"
 #include "sapien/property_view.h"
+
+/* ---------- constants */
+
+#define PROPERTY_FRAME_H "e:\\h2v\\main\\source\\h2sapien\\property_frame.h"
 
 /* ---------- types */
 
@@ -17,8 +22,17 @@ public:
 	DECLARE_FRAME_WND_CLASS(NULL, 0)
 
 	CPropertyMainFrame() :
-		CIDEWindowConfig("property_window_rect")
+		CIDEWindowConfig(L"property_window_rect")
 	{
+	}
+
+	~CPropertyMainFrame()
+	{
+		if (m_hWnd)
+		{
+			DestroyWindow();
+		}
+		m_hWnd = NULL;
 	}
 
 	virtual BOOL PreTranslateMessage(MSG *pMsg)
@@ -56,18 +70,18 @@ public:
 		MESSAGE_HANDLER(WM_FORWARDMSG, OnForwardMsg)
 		CHAIN_MSG_MAP(CUpdateUI<CPropertyMainFrame>)
 		CHAIN_MSG_MAP(CMDIChildWindowImpl<CPropertyMainFrame>)
-	END_MSG_MAP()
+	match_end_msg_map(PROPERTY_FRAME_H, 69)
 
 	LRESULT OnCreate(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
 		load_window_pref(*this);
 		SetMenu(NULL);
 		CreateSimpleStatusBar();
-		SetWindowText("Properties palette");
+		SetWindowText(c_string_resource(2107).c_str());
 		m_hWndClient = m_view.Create(m_hWnd, rcDefault, NULL, WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN, WS_EX_CLIENTEDGE);
 		UISetCheck(ATL_IDW_STATUS_BAR, TRUE);
 		global_editor_facade->add_view(&m_view);
-		m_view.m_status_bar = m_hWndStatusBar;
+		m_view.m_status_bar.Attach(m_hWndStatusBar);
 
 		return 0;
 	}

@@ -15,7 +15,7 @@
 
 /* ---------- constants */
 
-#define SCREEN_CLAN_OPTIONS_DIALOG_H "..\\..\\source\\interface\\screens\\screen_clan_options_dialog.h"
+#define SCREEN_CLAN_OPTIONS_DIALOG_H "e:\\h2v\\main\\source\\interface\\screens\\screen_clan_options_dialog.h"
 
 enum e_clan_option
 {

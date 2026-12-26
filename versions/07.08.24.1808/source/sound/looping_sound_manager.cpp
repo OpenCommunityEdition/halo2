@@ -819,7 +819,7 @@ static void looping_sound_stop(long looping_sound_identifier, long sound_datum_i
 	s_looping_sound_component_track_data const *track_data = (s_looping_sound_component_track_data const *)sound->track_data;
 	long loop_track_index = track_data->track_index;
 
-	match_assert(THIS_FILE, 1005, IN_RANGE(loop_track_index, 0, (long)NUMBEROF(loop->tracks)-1));
+	match_assert(THIS_FILE, 1007, IN_RANGE(loop_track_index, 0, (long)NUMBEROF(loop->tracks)-1));
 
 	long next_primary_sound_index = NONE;
 
@@ -893,7 +893,7 @@ static long looping_sound_new(long definition_index, unsigned long playback_flag
 			{
 				looping_sound_detail_datum *detail = &loop->details[detail_index];
 				looping_sound_detail *detail_definition = TAG_BLOCK_GET_ELEMENT(&loop_definition->details, detail_index, looping_sound_detail);
-				real period = TEST_BIT(detail_definition->flags, _detail_start_immediately_bit) ? 0.0f : _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 1093, detail_definition->period_lower_bound, detail_definition->period_upper_bound);
+				real period = TEST_BIT(detail_definition->flags, _detail_start_immediately_bit) ? 0.0f : _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 1095, detail_definition->period_lower_bound, detail_definition->period_upper_bound);
 
 				detail->next_play_time = (long)(g_sound_manager_globals->render_time + 1000.0f * period);
 			}
@@ -1096,7 +1096,7 @@ void process_looping_sounds(bool game_sound_updated_this_frame)
 
 								if (detail_sound_index != NONE || reason == _sound_impulse_skipped)
 								{
-									real period = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 1423, detail_definition->period_lower_bound, detail_definition->period_upper_bound);
+									real period = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 1427, detail_definition->period_lower_bound, detail_definition->period_upper_bound);
 
 									detail->next_play_time = (long)(g_sound_manager_globals->render_time + 1000.0f * period);
 								}
@@ -1171,7 +1171,7 @@ static long looping_sound_new_sound(long looping_sound_index, long definition_in
 				sound->listener_index = (char)listener_index;
 				sound->flags.clear();
 				/* Both bounds are the lower one, so the pitch is never random. */
-				sound->pitch = _real_random_range(in_out_random_seed, NULL, THIS_FILE, 1530, playback->pitch_bounds.lower_bound, playback->pitch_bounds.lower_bound);
+				sound->pitch = _real_random_range(in_out_random_seed, NULL, THIS_FILE, 1534, playback->pitch_bounds.lower_bound, playback->pitch_bounds.lower_bound);
 				sound->gain_db = track_definition->gain_db;
 				sound->random_seed = *in_out_random_seed;
 				sound->source_identifier = looping_sound_index;
@@ -1809,7 +1809,7 @@ static bool detail_sound_build_impulse_definition(looping_sound_detail *detail_d
 
 		if (active_user_count > 0)
 		{
-			long user_skip_count = _random_range(get_local_random_seed_address(), NULL, THIS_FILE, 2406, 0, (short)active_user_count);
+			long user_skip_count = _random_range(get_local_random_seed_address(), NULL, THIS_FILE, 2414, 0, (short)active_user_count);
 			long user_index;
 
 			for (user_index = players_first_active_user(); user_skip_count > 0; user_skip_count--)
@@ -1842,14 +1842,14 @@ static bool detail_sound_build_impulse_definition(looping_sound_detail *detail_d
 
 static void detail_sound_random_offset(looping_sound_detail *detail_definition, real_vector3d *offset)
 {
-	real random_distance = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 2452, detail_definition->distance_lower_bound, detail_definition->distance_upper_bound);
+	real random_distance = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 2460, detail_definition->distance_lower_bound, detail_definition->distance_upper_bound);
 
 	real_euler_angles2d random_angles;
 
 	if (random_distance != 0.0f)
 	{
-		random_angles.pitch = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 2456, detail_definition->phi_lower_bound, detail_definition->phi_upper_bound);
-		random_angles.yaw = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 2457, detail_definition->theta_lower_bound, detail_definition->theta_upper_bound);
+		random_angles.pitch = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 2464, detail_definition->phi_lower_bound, detail_definition->phi_upper_bound);
+		random_angles.yaw = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 2465, detail_definition->theta_lower_bound, detail_definition->theta_upper_bound);
 
 		vector3d_from_euler_angles2d(offset, &random_angles);
 		offset->i *= random_distance;

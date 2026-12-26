@@ -2,6 +2,7 @@
 
 #include "cseries/cseries.h"
 #include "tool/import_vertex_shaders.h"
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/debug_memory.h"
 #include "rasterizer/rasterizer_vertex_shader_definitions.h"
@@ -11,6 +12,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 /* ---------- constants */
 
@@ -19,90 +21,203 @@
 #define VERTEX_SHADER_PREFERENCES_FILE_NAME "vsh-prefs.txt"
 #define VERTEX_SHADER_SOURCE_EXTENSION ".vsh"
 #define VERTEX_SHADER_COMBINED_SOURCE_EXTENSION ".vsc"
-#define VERTEX_SHADER_BINARY_EXTENSION ".xvu"
+#define VERTEX_SHADER_SOURCE_DIRECTORY "source\\rasterizer\\dx9"
+#define VERTEX_SHADER_TEMPORARY_DIRECTORY "temp\\vertex_shaders_dx9"
+#define VERTEX_SHADER_TAG_DIRECTORY "rasterizer\\vertex_shaders_dx9"
 
 enum
 {
-	k_maximum_vertex_shaders = 512,
+	k_maximum_vertex_shaders = 1024,
+	k_maximum_vertex_shader_errors = 100,
 	k_vertex_shader_name_length = 256,
 	k_vertex_shader_path_length = 512,
 	k_vertex_shader_command_length = 2048,
-	k_vertex_shader_bytes_per_line = 16
+	k_vertex_shader_error_length = 512,
+	k_vertex_shader_longs_per_line = 4,
+	k_hardcoded_vertex_shader_prefix_length = 3 // HC_
 };
-
-/* ---------- macros */
-
-#define PLATFORM_NAME(xbox) ((xbox) ? "xbox" : "dx8")
-#define PLATFORM_SOURCE_DIRECTORY(xbox) ((xbox) ? "source\\rasterizer\\xbox" : "source\\rasterizer\\dx8")
-#define PLATFORM_TEMPORARY_DIRECTORY(xbox) ((xbox) ? "temp\\vertex_shaders_xbox" : "temp\\vertex_shaders_dx8")
-#define PLATFORM_TAG_DIRECTORY(xbox) ((xbox) ? "rasterizer\\vertex_shaders_xbox" : "rasterizer\\vertex_shaders_dx8")
-#define PLATFORM_ASSEMBLER_OPTIONS(xbox) ((xbox) ? "-l" : "-t")
 
 /* ---------- prototypes */
 
-static void import_vertex_shader_tag(char const *temporary_directory, char const *name, char const *tag_name, word platform);
-static void vertex_shaders_h(bool xbox);
-static void vertex_shaders_cpp(bool xbox);
-static void import_vertex_shader_tags(char const *source_directory_path, char const *temp_directory_path, char const *tag_directory_path);
-static void import_vertex_shader_source(char const *source_directory, char const *temporary_directory, bool optimizations);
+static unsigned long read_output_swizzles(FILE *file);
+static bool set_output_swizzles(char const *name, c_vertex_shader_definition *definition, unsigned long output_swizzles);
+static bool output_swizzle_is_valid(unsigned long swizzle);
+static void import_vertex_shaders_for_platform(long platform, char const *name);
+static bool import_vertex_shader_tag(char const *temporary_directory, char const *name, char const *tag_name, long platform);
+static char const *get_platform_name(long platform);
+static void vertex_shaders_h(s_file_reference *file);
+static void vertex_shaders_cpp(s_file_reference *file);
 
 /* ---------- globals */
 
 static bool vertex_shader_optimizations = true;
+static long const swizzle_components[] = { 0, 1, 2, 3 };
+static char const *output_register_names[] = { "oT0", "oT1", "oT2", "oT3", "oD0", "oD1" };
+static long const output_register_first_components[] = { 8, 12, 16, 20, 0, 4 };
+
 static unsigned long vertex_shader_sizes[k_maximum_vertex_shaders];
 static char vertex_shader_names[k_maximum_vertex_shaders][k_vertex_shader_name_length];
 static long vertex_shader_count;
+static char vertex_shader_errors[k_maximum_vertex_shader_errors][k_vertex_shader_error_length];
 
 /* ---------- public code */
 
+/* only the shaders with arguments[0] in their name */
 void import_vertex_shaders(char **arguments)
 {
-	bool xbox = !strcmp(arguments[0], "xbox");
-	char temp_directory_path[k_vertex_shader_path_length];
-	char tag_directory_path[k_vertex_shader_path_length];
-	char source_directory_path[k_vertex_shader_path_length];
-	char clear_command[k_vertex_shader_name_length];
-	FILE *vsh_prefs;
+	long platform = _vertex_shader_platform_pc;
 
-	csnzprintf(temp_directory_path, sizeof(temp_directory_path), "%s", PLATFORM_TEMPORARY_DIRECTORY(xbox));
-	csnzprintf(tag_directory_path, sizeof(tag_directory_path), "%s", PLATFORM_TAG_DIRECTORY(xbox));
-	csnzprintf(source_directory_path, sizeof(source_directory_path), "%s\\vertex_shaders_%s", PLATFORM_SOURCE_DIRECTORY(xbox), PLATFORM_NAME(xbox));
+	import_vertex_shaders_for_platform(platform, arguments[0]);
+}
 
-	match_vassert(THIS_FILE, 68, !strcmp(arguments[0], "xbox") || !strcmp(arguments[0], "pc"), "### FATAL_ERROR must specify 'xbox' or 'pc'");
+void import_all_vertex_shaders(char **arguments)
+{
+	long platform = _vertex_shader_platform_pc;
 
-	vsh_prefs = fopen(VERTEX_SHADER_PREFERENCES_FILE_NAME, "r");
-	if (vsh_prefs)
-	{
-		char tempbuf[1024];
-
-		printf("loading vsh-prefs...\n");
-		fgets(tempbuf, sizeof(tempbuf) - 1, vsh_prefs);
-		if (strstr(tempbuf, "optimizations off"))
-		{
-			vertex_shader_optimizations = false;
-			printf("-> disabling optimizations\n");
-		}
-		fclose(vsh_prefs);
-	}
-
-	csnzprintf(clear_command, sizeof(clear_command), "erase /Q %s\\*.*", temp_directory_path);
-	match_vassert(THIS_FILE, 101, !system(clear_command), "### FATAL_ERROR failed to clean shader directory - talk to cuban");
-
-	if (xbox)
-	{
-		import_vertex_shader_tags(source_directory_path, temp_directory_path, tag_directory_path);
-	}
-	else
-	{
-		import_vertex_shader_source(source_directory_path, temp_directory_path, vertex_shader_optimizations);
-	}
+	import_vertex_shaders_for_platform(platform, NULL);
 }
 
 /* ---------- private code */
 
-/* reads what _vertex_shader_import.py wrote: the classifications, their vertex attributes and their compiled shaders */
-static void import_vertex_shader_tag(char const *temporary_directory, char const *name, char const *tag_name, word platform)
+/* reads lines such as "oT0.rgb": the components of the output registers that a shader writes */
+static unsigned long read_output_swizzles(FILE *file)
 {
+	long num_swizzle_lines;
+	unsigned long output_swizzles = 0;
+	long line_index;
+
+	fscanf(file, "%d\n", &num_swizzle_lines);
+
+	for (line_index = 0; line_index < num_swizzle_lines; line_index++)
+	{
+		char line[80];
+		long register_index;
+		long first_component;
+		char const *character;
+
+		fgets(line, sizeof(line), file);
+		register_index = line[2] - '0';
+		first_component = 0;
+
+		if (line[1] == 'T')
+		{
+			switch (register_index)
+			{
+			case 0:
+				first_component = 8;
+				break;
+
+			case 1:
+				first_component = 12;
+				break;
+
+			case 2:
+				first_component = 16;
+				break;
+
+			case 3:
+				first_component = 20;
+				break;
+
+			default:
+				match_assert(THIS_FILE, 84, false);
+				break;
+			}
+		}
+		else if (line[1] == 'D')
+		{
+			switch (register_index)
+			{
+			case 0:
+				first_component = 0;
+				break;
+
+			case 1:
+				first_component = 4;
+				break;
+			}
+		}
+		else
+		{
+			match_assert(THIS_FILE, 98, false);
+		}
+
+		for (character = &line[4]; *character; character++)
+		{
+			long component = NONE;
+
+			switch (*character)
+			{
+			case 'r':
+				component = 0;
+				break;
+
+			case 'g':
+				component = 1;
+				break;
+
+			case 'b':
+				component = 2;
+				break;
+
+			case 'a':
+				component = 3;
+				break;
+			}
+
+			if (component != NONE)
+			{
+				output_swizzles |= FLAG(first_component + component);
+			}
+		}
+	}
+
+	return output_swizzles;
+}
+
+static bool set_output_swizzles(char const *name, c_vertex_shader_definition *definition, unsigned long output_swizzles)
+{
+	bool success = true;
+	unsigned long register_index;
+
+	definition->clear_output_swizzles();
+
+	for (register_index = 0; register_index < NUMBEROF(output_register_names); register_index++)
+	{
+		long first_component = output_register_first_components[register_index];
+		unsigned long component_index;
+
+		if (!output_swizzle_is_valid((output_swizzles >> first_component) & 0xF))
+		{
+			error(_error_silent, c_string_resource(3111).c_str(), c_string_converter(name).get_wide(), c_string_converter(output_register_names[register_index]).get_wide());
+			success = false;
+		}
+
+		for (component_index = 0; component_index < NUMBEROF(swizzle_components); component_index++)
+		{
+			long component = swizzle_components[component_index];
+			unsigned long flag = FLAG(first_component + component);
+
+			if (output_swizzles & flag)
+			{
+				definition->add_output_swizzle(first_component, component);
+			}
+		}
+	}
+
+	return success;
+}
+
+/* nothing, r, rg, rgb or rgba */
+static bool output_swizzle_is_valid(unsigned long swizzle)
+{
+	return swizzle == 0 || swizzle == 1 || swizzle == 3 || swizzle == 7 || swizzle == 15;
+}
+
+/* reads what _vertex_shader_import.py wrote: the classifications, their output swizzles and their compiled shaders */
+static bool import_vertex_shader_tag(char const *temporary_directory, char const *name, char const *tag_name, long platform)
+{
+	bool success = true;
 	char const *k_classification_names[] =
 	{
 		"world",
@@ -119,10 +234,13 @@ static void import_vertex_shader_tag(char const *temporary_directory, char const
 		"horizontal"
 	};
 	char output_file_name[k_vertex_shader_name_length];
+	unsigned long compiled_shader[c_vertex_shader_classification::k_maximum_vertex_shader_size / sizeof(unsigned long)];
 	FILE *output_file;
 
 	csnzprintf(output_file_name, sizeof(output_file_name), "%s\\%s.output", temporary_directory, name);
-	output_file = fopen(output_file_name, "r");
+	output_file = NULL;
+	fopen_s(&output_file, output_file_name, "r");
+
 	if (output_file)
 	{
 		long tag_index = tag_new(VERTEX_SHADER_DEFINITION_TAG, tag_name);
@@ -130,30 +248,30 @@ static void import_vertex_shader_tag(char const *temporary_directory, char const
 		if (tag_index != NONE)
 		{
 			long number_of_classifications = 0;
-			c_vertex_shader_definition *definition = (c_vertex_shader_definition *)tag_get(VERTEX_SHADER_DEFINITION_TAG, tag_index);
+			unsigned long output_swizzles = 0;
+			c_vertex_shader_definition *definition = c_vertex_shader_definition::get_for_editing(tag_index);
 			long classification_index;
 
-			definition->set_platform(platform);
+			definition->set_platform((word)platform);
 			fscanf(output_file, "%d\n", &number_of_classifications);
 
 			for (classification_index = 0; classification_index < number_of_classifications; classification_index++)
 			{
 				char classification_name[k_vertex_shader_name_length];
-				char path[k_vertex_shader_path_length];
-				unsigned long compiled_shader[c_vertex_shader_classification::k_maximum_vertex_shader_size / sizeof(unsigned long)];
-				c_vertex_shader_classification *classification;
 				unsigned long shader_class;
-				long attribute_count;
-				long attribute_index;
 				long number_of_shader_dwords;
+				c_vertex_shader_classification *classification;
+				unsigned long classification_output_swizzles;
 				long shader_offset;
+				char path[k_vertex_shader_path_length];
 				FILE *fcode;
-				long code_size;
-				char *code;
 
-				fscanf(output_file, "%s\n", classification_name);
+				fscanf(output_file, "%s\n", classification_name, sizeof(classification_name));
+
 				for (shader_class = 0; shader_class < NUMBEROF(k_classification_names); shader_class++)
 				{
+					classification_name[sizeof(classification_name) - 1] = '\0';
+
 					if (!strcmp(k_classification_names[shader_class], classification_name))
 					{
 						if (shader_class >= definition->get_classification_count())
@@ -164,237 +282,124 @@ static void import_vertex_shader_tag(char const *temporary_directory, char const
 						break;
 					}
 				}
+
 				match_assert(THIS_FILE, 274, shader_class<NUMBEROF(k_classification_names));
 
 				classification = definition->get_classification(shader_class);
-				classification->delete_vertex_attributes();
+				classification_output_swizzles = read_output_swizzles(output_file);
 
-				fscanf(output_file, "%d\n", &attribute_count);
-				for (attribute_index = 0; attribute_index < attribute_count; attribute_index++)
+				if (classification_index == 0)
 				{
-					long attribute;
-					long reg;
-
-					fscanf(output_file, "%d %d\n", &attribute, &reg);
-					match_assert(THIS_FILE, 195, reg==attribute_index);
-					classification->add_vertex_attribute((word)attribute);
+					output_swizzles = classification_output_swizzles;
+				}
+				else if (output_swizzles != classification_output_swizzles)
+				{
+					error(_error_silent, c_string_resource(3112).c_str());
 				}
 
 				fscanf(output_file, "%d\n", &number_of_shader_dwords);
+
 				for (shader_offset = 0; shader_offset < number_of_shader_dwords; shader_offset++)
 				{
 					fscanf(output_file, "%ud\n", &compiled_shader[shader_offset]);
 				}
 
-				csnzprintf(path, sizeof(path), "temp\\vertex_shaders_xbox\\%s__%s.vsh", name, k_classification_names[shader_class]);
-				fcode = fopen(path, "rb");
+				csnzprintf(path, sizeof(path), "temp\\vertex_shaders_%s\\%s__%s.vsh", get_platform_name(platform), name, k_classification_names[shader_class]);
+				fcode = NULL;
+				fopen_s(&fcode, path, "rb");
 				match_assert(THIS_FILE, 305, fcode);
-				fseek(fcode, 0, SEEK_END);
-				code_size = ftell(fcode);
-				rewind(fcode);
-				code = (char *)debug_malloc(code_size, 0, THIS_FILE, 218, NULL, NULL, NULL);
-				fread(code, code_size, 1, fcode);
-				code[code_size - 1] = '\0';
-				fclose(fcode);
 
-				classification->set_shader(compiled_shader, number_of_shader_dwords * sizeof(unsigned long), code, code_size - 1);
-				match_free(THIS_FILE, 228, code);
+				if (fseek(fcode, 0, SEEK_END) == 0)
+				{
+					long code_size = ftell(fcode);
+					char *code;
+
+					rewind(fcode);
+					code = (char *)match_malloc(THIS_FILE, 311, code_size);
+					fread(code, code_size, 1, fcode);
+					code[code_size - 1] = '\0';
+					fclose(fcode);
+
+					classification->set_shader(compiled_shader, number_of_shader_dwords * sizeof(unsigned long), code, code_size - 1);
+					match_free(THIS_FILE, 321, code);
+				}
+				else
+				{
+					fclose(fcode);
+					fclose(output_file);
+					error(_error_silent, c_string_resource(5186).c_str());
+
+					return false;
+				}
 			}
 
+			success = set_output_swizzles(name, definition, output_swizzles);
 			tag_save(tag_index);
+		}
+		else
+		{
+			error(_error_silent, c_string_resource(3113).c_str());
+			success = false;
 		}
 
 		fclose(output_file);
 	}
-}
-
-static void vertex_shaders_h(bool xbox)
-{
-	char path[k_vertex_shader_path_length];
-	s_file_reference file;
-	unsigned long error_code;
-
-	csnzprintf(path, sizeof(path), "%s\\rasterizer_%s_vertex_shaders.h", PLATFORM_SOURCE_DIRECTORY(xbox), PLATFORM_NAME(xbox));
-	if (file_reference_create_from_path(&file, path, false) && file_open(&file, FLAG(_permission_write_bit), &error_code))
-	{
-		long shader_index;
-
-		if (xbox)
-		{
-			file_printf(&file, "/*\n");
-			file_printf(&file, "RASTERIZER_XBOX_VERTEX_SHADERS.H\n");
-			file_printf(&file, "December 6, 2000 12:15:09 PM\n");
-			file_printf(&file, "\ttemplate created.\n");
-			file_printf(&file, "*/\n");
-			file_printf(&file, "\n");
-			file_printf(&file, "#include \"cseries\\platform.h\"\n");
-			file_printf(&file, "#ifdef XBOX\n");
-			file_printf(&file, "\n");
-			file_printf(&file, "#ifndef __RASTERIZER_XBOX_VERTEX_SHADERS_H__\n");
-			file_printf(&file, "#define __RASTERIZER_XBOX_VERTEX_SHADERS_H__\n");
-		}
-		else
-		{
-			file_printf(&file, "/*\n");
-			file_printf(&file, "RASTERIZER_DX8_VERTEX_SHADERS.H\n");
-			file_printf(&file, "December 6, 2000 12:15:09 PM\n");
-			file_printf(&file, "\ttemplate created.\n");
-			file_printf(&file, "*/\n");
-			file_printf(&file, "\n");
-			file_printf(&file, "#include \"cseries\\platform.h\"\n");
-			file_printf(&file, "#ifndef xbox\n");
-			file_printf(&file, "\n");
-			file_printf(&file, "#ifndef __RASTERIZER_DX8_VERTEX_SHADERS_H__\n");
-			file_printf(&file, "#define __RASTERIZER_DX8_VERTEX_SHADERS_H__\n");
-		}
-		file_printf(&file, "#pragma once\n");
-		file_printf(&file, "\n");
-		file_printf(&file, "enum // vertex shaders\n");
-		file_printf(&file, "{\n");
-		for (shader_index = 0; shader_index < vertex_shader_count; shader_index++)
-		{
-			file_printf(&file, "\t/*%03d*/_vertex_shader_%s,\n", shader_index, vertex_shader_names[shader_index]);
-		}
-		file_printf(&file, "\tNUMBER_OF_VERTEX_SHADERS\n");
-		file_printf(&file, "};\n");
-		file_printf(&file, "\n");
-		file_printf(&file, "struct vertex_shader_desc\n");
-		file_printf(&file, "{\n");
-		file_printf(&file, "\tconst unsigned long *declaration;\n");
-		file_printf(&file, "\tconst unsigned long *code;\n");
-		file_printf(&file, "\tunsigned long handle;\n");
-		file_printf(&file, "\tunsigned long size;\n");
-		file_printf(&file, "\tunsigned long vertex_declaration_index;\n");
-		file_printf(&file, "};\n");
-		file_printf(&file, "\n");
-		file_printf(&file, "extern struct vertex_shader_desc vertex_shader_table[NUMBER_OF_VERTEX_SHADERS];\n");
-		file_printf(&file, "\n");
-		if (xbox)
-		{
-			file_printf(&file, "#endif // __RASTERIZER_XBOX_VERTEX_SHADERS_H__\n");
-			file_printf(&file, "\n");
-			file_printf(&file, "#endif // xbox\n");
-		}
-		else
-		{
-			file_printf(&file, "#endif // __RASTERIZER_DX8_VERTEX_SHADERS_H__\n");
-			file_printf(&file, "\n");
-			file_printf(&file, "#endif // xbox\n");
-		}
-
-		file_close(&file);
-	}
 	else
 	{
-		error(_error_silent, "### ERROR failed to create vertex shader header file\n(maybe you haven't checked out the file?)");
+		error(_error_silent, c_string_resource(3114).c_str());
+		success = false;
 	}
+
+	return success;
 }
 
-static void vertex_shaders_cpp(bool xbox)
+/* shaders whose name begins with HC are hard-coded: they go into the source of the rasterizer and not into tags */
+static void import_vertex_shaders_for_platform(long platform, char const *name)
 {
-	char path[k_vertex_shader_path_length];
-	s_file_reference file;
-	unsigned long error_code;
-	long total_size = 0;
-
-	csnzprintf(path, sizeof(path), "%s\\rasterizer_%s_vertex_shaders.cpp", PLATFORM_SOURCE_DIRECTORY(xbox), PLATFORM_NAME(xbox));
-	if (file_reference_create_from_path(&file, path, false) && file_open(&file, FLAG(_permission_write_bit), &error_code))
-	{
-		long shader_index;
-
-		if (xbox)
-		{
-			file_printf(&file, "/*\n");
-			file_printf(&file, "RASTERIZER_XBOX_VERTEX_SHADERS.CPP\n");
-			file_printf(&file, "*/\n");
-			file_printf(&file, "\n");
-			file_printf(&file, "#include \"cseries\\platform.h\"\n");
-			file_printf(&file, "#ifdef XBOX\n");
-			file_printf(&file, "#include \"rasterizer\\xbox\\rasterizer_xbox.h\"\n");
-			file_printf(&file, "\n");
-		}
-		else
-		{
-			file_printf(&file, "/*\n");
-			file_printf(&file, "RASTERIZER_DX8_VERTEX_SHADERS.CPP\n");
-			file_printf(&file, "*/\n");
-			file_printf(&file, "\n");
-			file_printf(&file, "#include \"cseries\\platform.h\"\n");
-			file_printf(&file, "#ifndef xbox\n");
-			file_printf(&file, "#include \"rasterizer\\dx8\\rasterizer_dx8.h\"\n");
-			file_printf(&file, "\n");
-		}
-
-		for (shader_index = 0; shader_index < vertex_shader_count; shader_index++)
-		{
-			char name[k_vertex_shader_name_length];
-			s_file_reference code_file;
-			unsigned long size;
-			byte *code;
-			unsigned long offset;
-
-			csnzprintf(name, sizeof(name), "%s\\%s%s", PLATFORM_TEMPORARY_DIRECTORY(xbox), vertex_shader_names[shader_index], VERTEX_SHADER_BINARY_EXTENSION);
-			file_reference_create_from_path(&code_file, name, false);
-			code = (byte *)file_read_into_memory(&code_file, &size);
-			match_vassert(THIS_FILE, 401, code, "### FATAL_ERROR out of memory");
-			vertex_shader_sizes[shader_index] = size;
-
-			file_printf(&file, "static const unsigned long vertex_shader_code_%s[]=\n", vertex_shader_names[shader_index]);
-			file_printf(&file, "{\n");
-			for (offset = 0; offset < size; offset += k_vertex_shader_bytes_per_line)
-			{
-				long line_offset;
-
-				file_printf(&file, "\t");
-				for (line_offset = 0; line_offset < k_vertex_shader_bytes_per_line && offset + line_offset < size; line_offset += sizeof(unsigned long))
-				{
-					file_printf(&file, "0x%08lx, ", *(unsigned long *)&code[offset + line_offset]);
-				}
-				file_printf(&file, "\n");
-			}
-			file_printf(&file, "};\n");
-			file_printf(&file, "\n");
-
-			match_free(THIS_FILE, 424, code);
-			printf("%s (%d bytes)\n", vertex_shader_names[shader_index], size);
-			total_size += size;
-		}
-
-		file_printf(&file, "struct vertex_shader_desc vertex_shader_table[NUMBER_OF_VERTEX_SHADERS]=\n");
-		file_printf(&file, "{\n");
-		for (shader_index = 0; shader_index < vertex_shader_count; shader_index++)
-		{
-			file_printf(&file, "\t{ NULL, vertex_shader_code_%s, NONE, %d, NONE },\n", vertex_shader_names[shader_index], vertex_shader_sizes[shader_index]);
-		}
-		file_printf(&file, "};\n");
-		file_printf(&file, "\n");
-		printf("total: %d vertex shaders (%d bytes)\n", vertex_shader_count, total_size);
-
-		if (xbox)
-		{
-			file_printf(&file, "#endif // xbox\n");
-		}
-		else
-		{
-			file_printf(&file, "#endif // xbox\n");
-		}
-
-		file_close(&file);
-	}
-	else
-	{
-		error(_error_silent, "### ERROR failed to create vertex shader source file\n(maybe you haven't checked out the file?)");
-	}
-}
-
-static void import_vertex_shader_tags(char const *source_directory_path, char const *temp_directory_path, char const *tag_directory_path)
-{
+	long const maximum_error_count = k_maximum_vertex_shader_errors;
+	long error_count = 0;
+	bool success = true;
+	char temp_directory_path[k_vertex_shader_path_length];
+	char tag_directory_path[k_vertex_shader_path_length];
+	char source_directory_path[k_vertex_shader_path_length];
+	FILE *vsh_prefs;
+	char tempbuf[1024];
+	char clear_command[k_vertex_shader_name_length];
 	s_find_file_data vertex_shader_find_file_data;
 	s_file_reference directory;
 	s_file_reference file;
 
+	csnzprintf(temp_directory_path, sizeof(temp_directory_path), "%s", VERTEX_SHADER_TEMPORARY_DIRECTORY);
+	csnzprintf(tag_directory_path, sizeof(tag_directory_path), "%s", VERTEX_SHADER_TAG_DIRECTORY);
+	csnzprintf(source_directory_path, sizeof(source_directory_path), "%s\\vertex_shaders_dx9", VERTEX_SHADER_SOURCE_DIRECTORY);
+
+	vsh_prefs = NULL;
+	fopen_s(&vsh_prefs, VERTEX_SHADER_PREFERENCES_FILE_NAME, "r");
+
+	if (vsh_prefs)
+	{
+		wprintf(c_string_resource(3115).c_str());
+		fgets(tempbuf, sizeof(tempbuf) - 1, vsh_prefs);
+
+		if (strstr(tempbuf, "optimizations off"))
+		{
+			vertex_shader_optimizations = false;
+			wprintf(c_string_resource(3116).c_str());
+		}
+
+		fclose(vsh_prefs);
+	}
+
+	csnzprintf(clear_command, sizeof(clear_command), "erase /Q %s\\*.*", temp_directory_path);
+
+	if (system(clear_command))
+	{
+		match_vassert(THIS_FILE, 408, false, "### FATAL_ERROR failed to clean shader directory - talk to cuban");
+	}
+
 	file_reference_create_from_path(&directory, source_directory_path, true);
-	find_files_start(&vertex_shader_find_file_data, FLAG(_find_files_recursive_bit), &directory);
+	find_files_start(&vertex_shader_find_file_data, 0, &directory);
+
 	while (find_files_next(&vertex_shader_find_file_data, &file, NULL))
 	{
 		char full_name_buffer[k_vertex_shader_name_length];
@@ -402,132 +407,272 @@ static void import_vertex_shader_tags(char const *source_directory_path, char co
 
 		file_reference_get_name(&file, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), full_name_buffer);
 		file_reference_get_name(&file, FLAG(_name_filename_bit), tag_name_buffer);
-		if (full_name_buffer[0] != '_')
+
+		if (full_name_buffer[0] != '_' && (!name || strstr(full_name_buffer, name)))
 		{
-			char *extension = strstr(full_name_buffer, VERTEX_SHADER_COMBINED_SOURCE_EXTENSION);
+			char *extension;
+			bool hardcoded = full_name_buffer[0] == 'H' && full_name_buffer[1] == 'C';
+
+			extension = strstr(full_name_buffer, VERTEX_SHADER_COMBINED_SOURCE_EXTENSION);
 
 			if (extension && !extension[strlen(VERTEX_SHADER_SOURCE_EXTENSION)])
 			{
 				char tag_file_name[k_vertex_shader_name_length];
 
 				csnzprintf(tag_file_name, sizeof(tag_file_name), "%s\\%s", tag_directory_path, tag_name_buffer);
-				if (!tag_file_read_only(VERTEX_SHADER_DEFINITION_TAG, tag_file_name))
+
+				if (hardcoded || !tag_file_read_only(VERTEX_SHADER_DEFINITION_TAG, tag_file_name))
 				{
 					char system_command[k_vertex_shader_command_length];
 
-					csnzprintf(system_command, sizeof(system_command), "python %s\\_vertex_shader_import.py %s/%s %s", source_directory_path, source_directory_path, full_name_buffer, temp_directory_path);
+					csnzprintf(system_command, sizeof(system_command), "python %s\\_vertex_shader_import.py %s %s/%s %s", source_directory_path, get_platform_name(platform), source_directory_path, full_name_buffer, temp_directory_path);
+
 					if (system(system_command))
 					{
-						match_vassert(THIS_FILE, 522, false, "### FATAL_ERROR couldn't launch python, or python failed - talk to cuban");
+						error(_error_silent, c_string_resource(3117).c_str());
+						csnzprintf(vertex_shader_errors[error_count++], k_vertex_shader_error_length, "assembly failed: %s", full_name_buffer);
+
+						if (error_count == maximum_error_count)
+						{
+							error(_error_silent, c_string_resource(3118).c_str());
+							break;
+						}
 					}
-					else
+					else if (hardcoded)
 					{
-						import_vertex_shader_tag(temp_directory_path, tag_name_buffer, tag_file_name, _vertex_shader_platform_xbox);
+						char *name_extension;
+
+						match_vassert(THIS_FILE, 478, vertex_shader_count < k_maximum_vertex_shaders, "### FATAL_ERROR too many hardcoded vertex shaders - talk to jimge");
+						strncpy_s(vertex_shader_names[vertex_shader_count], full_name_buffer, k_vertex_shader_name_length);
+						name_extension = strrchr(vertex_shader_names[vertex_shader_count], '.');
+
+						if (name_extension)
+						{
+							*name_extension = '\0';
+						}
+
+						vertex_shader_count++;
+					}
+					else if (!import_vertex_shader_tag(temp_directory_path, tag_name_buffer, tag_file_name, platform))
+					{
+						csnzprintf(vertex_shader_errors[error_count++], k_vertex_shader_error_length, "assembly failed: %s", full_name_buffer);
+
+						if (error_count == maximum_error_count)
+						{
+							error(_error_silent, c_string_resource(3118).c_str());
+							break;
+						}
 					}
 				}
 			}
 		}
 	}
+
 	find_files_end(&vertex_shader_find_file_data);
+
+	if (vertex_shader_count)
+	{
+		char path[k_vertex_shader_path_length];
+		s_file_reference h_file;
+		s_file_reference cpp_file;
+
+		csnzprintf(path, sizeof(path), "%s\\rasterizer_dx9_vertex_shaders.h", VERTEX_SHADER_SOURCE_DIRECTORY);
+		file_reference_create_from_path(&h_file, path, false);
+		csnzprintf(path, sizeof(path), "%s\\rasterizer_dx9_vertex_shaders.cpp", VERTEX_SHADER_SOURCE_DIRECTORY);
+		file_reference_create_from_path(&cpp_file, path, false);
+
+		if (file_read_only(&h_file) || file_read_only(&cpp_file))
+		{
+			error(_error_silent, c_string_resource(3119).c_str());
+			error_count++;
+		}
+		else
+		{
+			vertex_shaders_h(&h_file);
+			vertex_shaders_cpp(&cpp_file);
+		}
+	}
+
+	for (long error_index = 0; error_index < error_count; error_index++)
+	{
+		error(_error_silent, c_string_resource(2990).c_str(), c_string_converter(vertex_shader_errors[error_index]).get_wide());
+	}
+
+	error(_error_silent, c_string_resource(3120).c_str(), error_count);
 }
 
-static void import_vertex_shader_source(char const *source_directory, char const *temporary_directory, bool optimizations)
+static char const *get_platform_name(long platform)
 {
-	bool success = true;
-	char command[k_vertex_shader_command_length];
-	char name[k_vertex_shader_name_length];
-	long shader_index;
-
-	// copy the source files to the temporary directory, and expand the combined ones there
+	switch (platform)
 	{
-		s_find_file_data find_data;
-		s_file_reference directory;
-		s_file_reference file;
+	case _vertex_shader_platform_xbox:
+		return "xbox";
 
-		file_reference_create_from_path(&directory, source_directory, true);
-		find_files_start(&find_data, FLAG(_find_files_recursive_bit), &directory);
-		while (find_files_next(&find_data, &file, NULL))
-		{
-			file_reference_get_name(&file, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), name);
-			if (name[0] != '_')
-			{
-				char *extension = strstr(name, VERTEX_SHADER_SOURCE_EXTENSION);
+	case _vertex_shader_platform_pc:
+		return "dx9";
 
-				if (extension && !extension[strlen(VERTEX_SHADER_SOURCE_EXTENSION)])
-				{
-					unsigned long size = 0;
-					void *source = file_read_into_memory(&file, &size);
-					unsigned long error_code = 0;
-					s_file_reference destination_file;
-					char path[k_vertex_shader_path_length];
-
-					csnzprintf(path, sizeof(path), "%s\\%s", temporary_directory, name);
-					success = success &&
-						file_reference_create_from_path(&destination_file, path, false) &&
-						file_create(&destination_file) &&
-						file_open(&destination_file, FLAG(_permission_write_bit), &error_code) &&
-						file_write(&destination_file, size, source) &&
-						file_close(&destination_file);
-					match_vassert(THIS_FILE, 587, success, "### FATAL_ERROR failed to copy vertex shader source - talk to cuban");
-					match_free(THIS_FILE, 588, source);
-				}
-
-				extension = strstr(name, VERTEX_SHADER_COMBINED_SOURCE_EXTENSION);
-				if (extension && !extension[strlen(VERTEX_SHADER_SOURCE_EXTENSION)])
-				{
-					csnzprintf(command, sizeof(command), "python %s\\_vertex_shader_expand.py %s/%s %s", source_directory, source_directory, name, temporary_directory);
-					match_vassert(THIS_FILE, 612, !system(command), "### FATAL_ERROR couldn't launch python, or python failed - talk to cuban");
-				}
-			}
-		}
-		find_files_end(&find_data);
+	default:
+		match_assert(THIS_FILE, 567, false);
+		return "";
 	}
+}
 
-	// collect the names of the shaders
+static void vertex_shaders_h(s_file_reference *file)
+{
+	unsigned long error_code;
+
+	if (file_create(file) && file_open(file, FLAG(_permission_write_bit), &error_code))
 	{
-		s_find_file_data find_data;
-		s_file_reference directory;
-		s_file_reference file;
+		long shader_index;
 
-		file_reference_create_from_path(&directory, temporary_directory, true);
-		find_files_start(&find_data, FLAG(_find_files_recursive_bit), &directory);
-		while (find_files_next(&find_data, &file, NULL))
+		file_printf(file, "/*\n");
+		file_printf(file, "RASTERIZER_DX9_VERTEX_SHADERS.H\n");
+		file_printf(file, "March 21, 2006 4:51:00 PM\n");
+		file_printf(file, "\ttemplate created.\n");
+		file_printf(file, "*/\n");
+		file_printf(file, "\n");
+		file_printf(file, "#include \"cseries\\platform.h\"\n");
+		file_printf(file, "\n");
+		file_printf(file, "#ifndef __RASTERIZER_DX9_VERTEX_SHADERS_H__\n");
+		file_printf(file, "#define __RASTERIZER_DX9_VERTEX_SHADERS_H__\n");
+		file_printf(file, "#pragma once\n");
+		file_printf(file, "\n");
+		file_printf(file, "enum // vertex shaders\n");
+		file_printf(file, "{\n");
+
+		for (shader_index = 0; shader_index < vertex_shader_count; shader_index++)
 		{
-			file_reference_get_name(&file, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), name);
-			if (name[0] != '_')
-			{
-				char *extension = strstr(name, VERTEX_SHADER_SOURCE_EXTENSION);
-
-				if (extension && !extension[strlen(VERTEX_SHADER_SOURCE_EXTENSION)])
-				{
-					*extension = '\0';
-					match_vassert(THIS_FILE, 645, vertex_shader_count < k_maximum_vertex_shaders, "### FATAL_ERROR too many vertex shaders - talk to cuban");
-					strncpy(vertex_shader_names[vertex_shader_count++], name, k_vertex_shader_name_length);
-				}
-			}
+			file_printf(file, "\t/*%03d*/_vertex_shader_%s,\n", shader_index, vertex_shader_names[shader_index]);
 		}
-		find_files_end(&find_data);
-	}
 
-	for (shader_index = 0; shader_index < vertex_shader_count; shader_index++)
-	{
-		csnzprintf(command, sizeof(command), "xsasm %s-nologo %s %s\\%s%s", optimizations ? "" : "-Od ", PLATFORM_ASSEMBLER_OPTIONS(false), PLATFORM_TEMPORARY_DIRECTORY(false), vertex_shader_names[shader_index], VERTEX_SHADER_SOURCE_EXTENSION);
-		if (system(command))
-		{
-			error(_error_silent, "### ERROR failed to assemble vertex shader \"%s\"", vertex_shader_names[shader_index]);
-			success = false;
-		}
-	}
+		file_printf(file, "\tNUMBER_OF_VERTEX_SHADERS\n");
+		file_printf(file, "};\n");
+		file_printf(file, "\n");
+		file_printf(file, "struct vertex_shader_desc\n");
+		file_printf(file, "{\n");
+		file_printf(file, "\tstruct IDirect3DVertexShader9 *shader;\n");
+		file_printf(file, "\tconst unsigned long *code;\n");
+		file_printf(file, "};\n");
+		file_printf(file, "\n");
+		file_printf(file, "extern struct vertex_shader_desc vertex_shader_table[NUMBER_OF_VERTEX_SHADERS];\n");
+		file_printf(file, "\n");
+		file_printf(file, "#endif // __RASTERIZER_DX9_VERTEX_SHADERS_H__\n");
 
-	if (success)
-	{
-		vertex_shaders_h(false);
-		vertex_shaders_cpp(false);
-		printf("vertex shader import done!\n");
+		file_close(file);
 	}
 	else
 	{
-		error(_error_silent, "### ERROR vertex shader import FAILED!");
+		error(_error_silent, c_string_resource(3121).c_str());
 	}
 }
 
+static void vertex_shaders_cpp(s_file_reference *file)
+{
+	unsigned long error_code;
+	long total_size = 0;
+
+	if (file_create(file) && file_open(file, FLAG(_permission_write_bit), &error_code))
+	{
+		long shader_index;
+
+		file_printf(file, "/*\n");
+		file_printf(file, "RASTERIZER_DX9_VERTEX_SHADERS.CPP\n");
+		file_printf(file, "*/\n");
+		file_printf(file, "\n");
+		file_printf(file, "#include \"cseries\\platform.h\"\n");
+		file_printf(file, "#include \"rasterizer\\dx9\\rasterizer_dx9.h\"\n");
+		file_printf(file, "#include \"rasterizer\\dx9\\rasterizer_dx9_vertex_shaders.h\"\n");
+		file_printf(file, "\n");
+
+		for (shader_index = 0; shader_index < vertex_shader_count; shader_index++)
+		{
+			char const *name = vertex_shader_names[shader_index];
+			char full_name_buffer[k_vertex_shader_name_length];
+			FILE *output_file;
+
+			csnzprintf(full_name_buffer, sizeof(full_name_buffer), "%s\\%s.output", VERTEX_SHADER_TEMPORARY_DIRECTORY, name);
+			output_file = NULL;
+			fopen_s(&output_file, full_name_buffer, "r");
+
+			if (!output_file)
+			{
+				match_vassert(THIS_FILE, 665, false, "### FATAL_ERROR - can't open intermediate output file");
+			}
+			else
+			{
+				long number_of_classifications;
+				char classification_name[k_vertex_shader_name_length];
+				unsigned long number_of_instructions;
+				unsigned long compiled_shader[c_vertex_shader_classification::k_maximum_vertex_shader_size / sizeof(unsigned long)];
+				long index;
+				unsigned long offset;
+				long n;
+				long size;
+
+				fscanf(output_file, "%ld", &number_of_classifications);
+
+				if (number_of_classifications != 1)
+				{
+					error(_error_silent, c_string_resource(3123).c_str());
+				}
+
+				fscanf(output_file, "%s\n", classification_name, sizeof(classification_name));
+				fscanf(output_file, "%ld", &number_of_instructions);
+
+				if (number_of_instructions > NUMBEROF(compiled_shader))
+				{
+					match_vassert(THIS_FILE, 687, false, "### FATAL_ERROR shader is too long!");
+				}
+
+				for (index = 0; index < number_of_instructions; index++)
+				{
+					n = fscanf(output_file, "%ld", &compiled_shader[index]);
+					match_assert(THIS_FILE, 695, n == 1);
+				}
+
+				fclose(output_file);
+
+				file_printf(file, "static const unsigned long vertex_shader_code_%s[]=\n", name + k_hardcoded_vertex_shader_prefix_length);
+				file_printf(file, "{\n");
+
+				for (offset = 0; offset < number_of_instructions; offset += k_vertex_shader_longs_per_line)
+				{
+					file_printf(file, "\t");
+
+					for (index = 0; index < k_vertex_shader_longs_per_line && index + offset < number_of_instructions; index++)
+					{
+						file_printf(file, "0x%08lx, ", compiled_shader[index + offset]);
+					}
+
+					file_printf(file, "\n");
+				}
+
+				file_printf(file, "};\n");
+				file_printf(file, "\n");
+
+				size = number_of_instructions * sizeof(unsigned long);
+				vertex_shader_sizes[shader_index] = size;
+				wprintf(c_string_resource(3124).c_str(), name, size);
+				total_size += size;
+			}
+		}
+
+		file_printf(file, "struct vertex_shader_desc vertex_shader_table[NUMBER_OF_VERTEX_SHADERS]=\n");
+		file_printf(file, "{\n");
+
+		for (shader_index = 0; shader_index < vertex_shader_count; shader_index++)
+		{
+			file_printf(file, "\t{ NULL, vertex_shader_code_%s },\n", vertex_shader_names[shader_index], vertex_shader_sizes[shader_index]);
+		}
+
+		file_printf(file, "};\n");
+		file_printf(file, "\n");
+		wprintf(c_string_resource(3125).c_str(), vertex_shader_count, total_size);
+
+		file_close(file);
+	}
+	else
+	{
+		error(_error_silent, c_string_resource(3126).c_str());
+	}
+}

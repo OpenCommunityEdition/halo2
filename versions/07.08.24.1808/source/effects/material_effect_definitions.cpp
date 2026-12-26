@@ -217,7 +217,7 @@ static void material_effect_convert_old_materials(s_material_effect *material_ef
 
 	for (long material_index = 0; material_index < material_count; material_index++)
 	{
-		s_material_effect_material_old *old_material = TAG_BLOCK_GET_ELEMENT(&material_effect->old_materials, material_index, s_material_effect_material_old);
+		s_material_effect_material_old *old_material = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 140, material_effect)->old_materials, material_index, s_material_effect_material_old);
 
 		if (old_material->material_name == _string_id_empty_string && material_index >= 0 && material_index < game_globals->old_materials.count)
 		{

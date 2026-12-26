@@ -66,12 +66,12 @@ void devices_initialize(void)
 {
 	if (game_in_editor())
 	{
-		device_groups_data = data_new("device groups", MAXIMUM_EDITOR_DEVICE_GROUPS, sizeof(device_group_datum), 0, THIS_FILE, 95, g_normal_allocation);
+		device_groups_data = data_new("device groups", MAXIMUM_EDITOR_DEVICE_GROUPS, sizeof(device_group_datum), 0, THIS_FILE, 98, g_normal_allocation);
 		device_groups_non_gamestate = true;
 	}
 	else
 	{
-		device_groups_data = data_new("device groups", MAXIMUM_DEVICE_GROUPS_PER_MAP, sizeof(device_group_datum), 0, THIS_FILE, 100, g_gamestate_allocation);
+		device_groups_data = data_new("device groups", MAXIMUM_DEVICE_GROUPS_PER_MAP, sizeof(device_group_datum), 0, THIS_FILE, 103, g_gamestate_allocation);
 		device_groups_non_gamestate = false;
 	}
 
@@ -84,7 +84,7 @@ void devices_dispose(void)
 	{
 		if (device_groups_data != NULL)
 		{
-			data_dispose(device_groups_data, THIS_FILE, 115);
+			data_dispose(device_groups_data, THIS_FILE, 118);
 			device_groups_data = NULL;
 		}
 		device_groups_non_gamestate = false;
@@ -900,7 +900,7 @@ static void create_initial_device_groups(void)
 
 	for (long group_index = 0; group_index < scenario->device_groups.count; group_index++)
 	{
-		scenario_device_group *device_group = TAG_BLOCK_GET_ELEMENT(&scenario->device_groups, group_index, scenario_device_group);
+		scenario_device_group *device_group = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1196, scenario)->device_groups, group_index, scenario_device_group);
 		unsigned long flags = 0;
 
 		if (TEST_BIT(device_group->flags, _scenario_device_group_can_change_only_once_bit))

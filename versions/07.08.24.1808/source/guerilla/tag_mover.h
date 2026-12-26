@@ -18,10 +18,6 @@ public:
 	void add_directory(char const* directory, std::vector<unsigned long> const* group_tags);
 
 	bool choose_directory(bool copy);
-	bool confirm(bool copy);
-
-	void copy_tags();
-	void move_tags();
 
 private:
 	struct tag_entry

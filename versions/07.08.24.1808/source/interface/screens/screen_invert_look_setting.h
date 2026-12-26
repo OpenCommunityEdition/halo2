@@ -14,7 +14,7 @@
 
 /* ---------- constants */
 
-#define SCREEN_INVERT_LOOK_SETTING_H "..\\..\\source\\interface\\screens\\screen_invert_look_setting.h"
+#define SCREEN_INVERT_LOOK_SETTING_H "e:\\h2v\\main\\source\\interface\\screens\\screen_invert_look_setting.h"
 
 enum
 {

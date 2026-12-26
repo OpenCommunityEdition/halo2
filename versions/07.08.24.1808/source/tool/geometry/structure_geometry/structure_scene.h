@@ -38,7 +38,7 @@ struct structure_poop_definition
 	structure_poop_definition();
 	~structure_poop_definition();
 
-	char name[256];
+	wchar_t name[256];
 	real_orientation orientation;
 	intermediate_geometry *render_geometry;
 	intermediate_geometry *collision_geometry;
@@ -48,7 +48,7 @@ struct structure_poop_definition
 struct structure_poop_instance
 {
 	bool not_in_lightprobes;                      /* ^ */
-	char name[256];
+	wchar_t name[256];
 	long definition_index;
 	long pathfinding_policy;
 	long lightmapping_policy;

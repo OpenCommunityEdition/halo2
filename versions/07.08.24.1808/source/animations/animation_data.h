@@ -11,7 +11,7 @@
 
 /* ---------- constants */
 
-#define ANIMATION_DATA_H "..\\..\\source\\animations\\animation_data.h"
+#define ANIMATION_DATA_H "e:\\h2v\\main\\source\\animations\\animation_data.h"
 
 /* ---------- types */
 
@@ -138,10 +138,6 @@ public:
 		clear();
 	}
 
-	~c_animation_data_sizes()
-	{
-	}
-
 	void clear()
 	{
 		m_static_node_flags = 0;
@@ -214,37 +210,37 @@ public:
 
 	long get_old_animated_node_flags_data_offset() const
 	{
-		return m_static_node_flags;
+		return get_old_static_node_flags_data_offset() + m_static_node_flags;
 	}
 
 	long get_old_movement_data_offset() const
 	{
-		return m_static_node_flags + m_animated_node_flags;
+		return get_old_animated_node_flags_data_offset() + m_animated_node_flags;
 	}
 
 	long get_old_pill_offset_data_offset() const
 	{
-		return m_static_node_flags + m_animated_node_flags + m_movement_data;
+		return get_old_movement_data_offset() + m_movement_data;
 	}
 
 	long get_old_default_data_offset() const
 	{
-		return m_static_node_flags + m_animated_node_flags + m_movement_data + m_pill_offset_data;
+		return get_old_pill_offset_data_offset() + m_pill_offset_data;
 	}
 
 	long get_old_uncompressed_data_offset() const
 	{
-		return m_static_node_flags + m_animated_node_flags + m_movement_data + m_pill_offset_data + m_default_data;
+		return get_old_default_data_offset() + m_default_data;
 	}
 
 	long get_old_compressed_data_offset() const
 	{
-		return m_static_node_flags + m_animated_node_flags + m_movement_data + m_pill_offset_data + m_default_data + m_uncompressed_data;
+		return get_old_uncompressed_data_offset() + m_uncompressed_data;
 	}
 
 	long get_old_total_size() const
 	{
-		return m_static_node_flags + m_animated_node_flags + m_movement_data + m_pill_offset_data + m_default_data + m_uncompressed_data + m_compressed_data;
+		return get_old_compressed_data_offset() + m_compressed_data;
 	}
 #endif
 
@@ -274,10 +270,6 @@ public:
 	{
 	}
 
-	~c_animation_data()
-	{
-	}
-
 	void setup(byte const *data_address, long node_count, long movement_data_type, long frame_count, c_animation_data_sizes const *data_sizes);
 
 	bool valid() const
@@ -292,6 +284,8 @@ public:
 
 	long total_size() const
 	{
+		match_assert(ANIMATION_DATA_H, 214, m_data_sizes);
+
 		return m_data_sizes->total_size();
 	}
 
@@ -303,77 +297,103 @@ public:
 #ifdef TAG_BUILD
 	bool contains_uncompressed_data() const
 	{
+		match_assert(ANIMATION_DATA_H, 225, m_data_sizes);
+
 		return m_data_sizes->contains_uncompressed_data();
 	}
 #endif
 
 	bool contains_default_data() const
 	{
+		match_assert(ANIMATION_DATA_H, 231, m_data_sizes);
+
 		return m_data_sizes->contains_default_data();
 	}
 
 	bool contains_movement_data() const
 	{
+		match_assert(ANIMATION_DATA_H, 237, m_data_sizes);
+
 		return m_data_sizes->contains_movement_data();
 	}
 
 	bool contains_pill_offset_data() const
 	{
+		match_assert(ANIMATION_DATA_H, 243, m_data_sizes);
+
 		return m_data_sizes->contains_pill_offset_data();
 	}
 
 	bool contains_animated_node_flags_data() const
 	{
+		match_assert(ANIMATION_DATA_H, 249, m_data_sizes);
+
 		return m_data_sizes->contains_animated_node_flags_data();
 	}
 
 	bool contains_static_node_flags_data() const
 	{
+		match_assert(ANIMATION_DATA_H, 255, m_data_sizes);
+
 		return m_data_sizes->contains_static_node_flags_data();
 	}
 
 	long get_static_node_flags_data_size() const
 	{
+		match_assert(ANIMATION_DATA_H, 261, m_data_sizes);
+
 		return m_data_sizes->get_static_node_flags_data_size();
 	}
 
 	long get_animated_node_flags_data_size() const
 	{
+		match_assert(ANIMATION_DATA_H, 267, m_data_sizes);
+
 		return m_data_sizes->get_animated_node_flags_data_size();
 	}
 
 #ifdef TAG_BUILD
 	long get_movement_data_size() const
 	{
+		match_assert(ANIMATION_DATA_H, 273, m_data_sizes);
+
 		return m_data_sizes->get_movement_data_size();
 	}
 
 	long get_pill_offset_data_size() const
 	{
+		match_assert(ANIMATION_DATA_H, 279, m_data_sizes);
+
 		return m_data_sizes->get_pill_offset_data_size();
 	}
 
 	long get_default_data_size() const
 	{
+		match_assert(ANIMATION_DATA_H, 285, m_data_sizes);
+
 		return m_data_sizes->get_default_data_size();
 	}
 
 	long get_uncompressed_data_size() const
 	{
+		match_assert(ANIMATION_DATA_H, 291, m_data_sizes);
+
 		return m_data_sizes->get_uncompressed_data_size();
 	}
 
 	long get_compressed_data_size() const
 	{
+		match_assert(ANIMATION_DATA_H, 297, m_data_sizes);
+
 		return m_data_sizes->get_compressed_data_size();
 	}
 #endif
 
 	byte const *get_data(long offset, long size) const
 	{
-		match_assert(ANIMATION_DATA_H, 289, valid());
-		match_assert(ANIMATION_DATA_H, 290, size>0);
-		match_assert(ANIMATION_DATA_H, 291, offset+size <= total_size());
+		match_assert(ANIMATION_DATA_H, 303, valid());
+		match_assert(ANIMATION_DATA_H, 304, size>0);
+		match_assert(ANIMATION_DATA_H, 305, offset+size <= total_size());
 
 		return m_data + offset;
 	}
@@ -386,108 +406,134 @@ public:
 
 		offset = flag_bytes * flag_offset + offset;
 		component_size = size / k_total_orientation_components;
-		match_assert(ANIMATION_DATA_H, 301, component_size*3== size);
+		match_assert(ANIMATION_DATA_H, 315, component_size*3== size);
 
 		return get_data(offset, component_size);
 	}
 
 	byte const *get_compressed_data() const
 	{
+		match_assert(ANIMATION_DATA_H, 321, m_data_sizes);
+
 		return get_data(m_data_sizes->get_compressed_data_offset(), m_data_sizes->get_compressed_data_size());
 	}
 
 	byte const *get_default_data() const
 	{
+		match_assert(ANIMATION_DATA_H, 333, m_data_sizes);
+
 		return get_data(m_data_sizes->get_default_data_offset(), m_data_sizes->get_default_data_size());
 	}
 
 	byte const *get_movement_data() const
 	{
+		match_assert(ANIMATION_DATA_H, 339, m_data_sizes);
+
 		return get_data(m_data_sizes->get_movement_data_offset(), m_data_sizes->get_movement_data_size());
 	}
 
 #ifdef TAG_BUILD
 	byte const *get_uncompressed_data() const
 	{
+		match_assert(ANIMATION_DATA_H, 327, m_data_sizes);
+
 		return get_data(m_data_sizes->get_uncompressed_data_offset(), m_data_sizes->get_uncompressed_data_size());
 	}
 #endif
 
 	byte const *get_pill_offset_data() const
 	{
+		match_assert(ANIMATION_DATA_H, 345, m_data_sizes);
+
 		return get_data(m_data_sizes->get_pill_offset_data_offset(), m_data_sizes->get_pill_offset_data_size());
 	}
 
 	byte const *get_animated_node_flags_data() const
 	{
+		match_assert(ANIMATION_DATA_H, 351, m_data_sizes);
+
 		return get_data(m_data_sizes->get_animated_node_flags_data_offset(), m_data_sizes->get_animated_node_flags_data_size());
 	}
 
 	byte const *get_static_node_flags_data() const
 	{
+		match_assert(ANIMATION_DATA_H, 357, m_data_sizes);
+
 		return get_data(m_data_sizes->get_static_node_flags_data_offset(), m_data_sizes->get_static_node_flags_data_size());
 	}
 
 	unsigned long const *get_animated_rotation_flags() const
 	{
+		match_assert(ANIMATION_DATA_H, 363, m_data_sizes);
+
 		return (unsigned long const *)get_flag_data(m_data_sizes->get_animated_node_flags_data_offset(), m_data_sizes->get_animated_node_flags_data_size(), _orientation_component_rotation);
 	}
 
 	unsigned long const *get_animated_translation_flags() const
 	{
+		match_assert(ANIMATION_DATA_H, 369, m_data_sizes);
+
 		return (unsigned long const *)get_flag_data(m_data_sizes->get_animated_node_flags_data_offset(), m_data_sizes->get_animated_node_flags_data_size(), _orientation_component_translation);
 	}
 
 	unsigned long const *get_animated_scale_flags() const
 	{
+		match_assert(ANIMATION_DATA_H, 375, m_data_sizes);
+
 		return (unsigned long const *)get_flag_data(m_data_sizes->get_animated_node_flags_data_offset(), m_data_sizes->get_animated_node_flags_data_size(), _orientation_component_scale);
 	}
 
 	unsigned long const *get_static_rotation_flags() const
 	{
+		match_assert(ANIMATION_DATA_H, 381, m_data_sizes);
+
 		return (unsigned long const *)get_flag_data(m_data_sizes->get_static_node_flags_data_offset(), m_data_sizes->get_static_node_flags_data_size(), _orientation_component_rotation);
 	}
 
 	unsigned long const *get_static_translation_flags() const
 	{
+		match_assert(ANIMATION_DATA_H, 387, m_data_sizes);
+
 		return (unsigned long const *)get_flag_data(m_data_sizes->get_static_node_flags_data_offset(), m_data_sizes->get_static_node_flags_data_size(), _orientation_component_translation);
 	}
 
 	unsigned long const *get_static_scale_flags() const
 	{
+		match_assert(ANIMATION_DATA_H, 393, m_data_sizes);
+
 		return (unsigned long const *)get_flag_data(m_data_sizes->get_static_node_flags_data_offset(), m_data_sizes->get_static_node_flags_data_size(), _orientation_component_scale);
 	}
 
 #ifdef TAG_BUILD
 	bool node_contains_animated_rotation_data(short node_index) const
 	{
-		return BIT_VECTOR_TEST_FLAG(get_animated_rotation_flags(), node_index);
+		return BIT_VECTOR_TEST_FLAG(match_pointer(ANIMATION_DATA_H, 399, get_animated_rotation_flags()), node_index);
 	}
 
 	bool node_contains_animated_scale_data(short node_index) const
 	{
-		return BIT_VECTOR_TEST_FLAG(get_animated_scale_flags(), node_index);
+		return BIT_VECTOR_TEST_FLAG(match_pointer(ANIMATION_DATA_H, 409, get_animated_scale_flags()), node_index);
 	}
 
 	bool node_contains_static_rotation_data(short node_index) const
 	{
-		return BIT_VECTOR_TEST_FLAG(get_static_rotation_flags(), node_index);
+		return BIT_VECTOR_TEST_FLAG(match_pointer(ANIMATION_DATA_H, 414, get_static_rotation_flags()), node_index);
 	}
 
 	bool node_contains_static_translation_data(short node_index) const
 	{
-		return BIT_VECTOR_TEST_FLAG(get_static_translation_flags(), node_index);
+		return BIT_VECTOR_TEST_FLAG(match_pointer(ANIMATION_DATA_H, 419, get_static_translation_flags()), node_index);
 	}
 
 	bool node_contains_static_scale_data(short node_index) const
 	{
-		return BIT_VECTOR_TEST_FLAG(get_static_scale_flags(), node_index);
+		return BIT_VECTOR_TEST_FLAG(match_pointer(ANIMATION_DATA_H, 424, get_static_scale_flags()), node_index);
 	}
 #endif
 
 	bool node_contains_animated_translation_data(short node_index) const
 	{
-		return BIT_VECTOR_TEST_FLAG(get_animated_translation_flags(), node_index);
+		return BIT_VECTOR_TEST_FLAG(match_pointer(ANIMATION_DATA_H, 404, get_animated_translation_flags()), node_index);
 	}
 
 	void *get_frame_info(short frame_index, short type_size) const;

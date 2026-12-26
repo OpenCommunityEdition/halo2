@@ -405,6 +405,11 @@ public:
 		return m_indices.count;
 	}
 
+	static c_decorator_set_definition *get_writable(long definition_index)
+	{
+		return (c_decorator_set_definition *)tag_get(DECORATOR_SET_DEFINITION_TAG, definition_index);
+	}
+
 	void append_model_indices(word const *indices, long count);
 	void append_model_vertices(s_decorator_model_vertex const *vertices, long count);
 	void delete_model_geometry();

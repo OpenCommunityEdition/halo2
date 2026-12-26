@@ -35,7 +35,7 @@ void font_cache_delete(void);
 void font_cache_debug_render(void);
 void font_cache_idle_status_lines(void);
 void font_cache_idle(void);
-bool font_cache_get_pixels(e_character_data_index character_data_index, c_static_array<unsigned short, 4096> *pixel_buffer);
+bool font_cache_get_pixels(e_character_data_index character_data_index, c_static_array<unsigned short, 32768> *pixel_buffer);
 s_font_character const *font_cache_character_load(e_font_id font, utf32 character);
 s_font_character const *font_cache_character_precache(e_font_id font, utf32 character);
 s_font_character const *font_cache_cahracter_loaded(e_font_id font, utf32 character);

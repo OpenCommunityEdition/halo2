@@ -6,12 +6,13 @@
 
 #include "cseries/cseries.h"
 #include "memory/array.h"
+#include "toolbox/misc_helpers.h"
 
 /* ---------- constants */
 
 /* property_field_factory.cpp included this header by its full path. */
 #ifndef UTILITY_WRAPPERS_H
-#define UTILITY_WRAPPERS_H "..\\..\\source\\sapien\\utility_wrappers.h"
+#define UTILITY_WRAPPERS_H "e:\\h2v\\main\\source\\h2sapien\\utility_wrappers.h"
 #endif
 
 enum e_iterator_direction
@@ -54,7 +55,7 @@ struct dynamic_array_wrapper : public dynamic_array
 
 	t_type &operator[](long index)
 	{
-		t_type *retval = (t_type *)dynamic_array_get_element(this, index, sizeof(t_type));
+		t_type *retval = get_element(index);
 
 		match_assert(UTILITY_WRAPPERS_H, 119, retval);
 
@@ -63,11 +64,36 @@ struct dynamic_array_wrapper : public dynamic_array
 
 	t_type const &operator[](long index) const
 	{
-		t_type const *retval = (t_type const *)dynamic_array_get_element(this, index, sizeof(t_type));
+		t_type const *retval = get_element(index);
 
 		match_assert(UTILITY_WRAPPERS_H, 126, retval);
 
 		return *retval;
+	}
+
+	t_type *get_element(long index)
+	{
+		return (t_type *)dynamic_array_get_element(this, index, sizeof(t_type));
+	}
+
+	t_type const *get_element(long index) const
+	{
+		return (t_type const *)dynamic_array_get_element(this, index, sizeof(t_type));
+	}
+
+	long add_element()
+	{
+		return dynamic_array_add_element(this);
+	}
+
+	void delete_element(long index)
+	{
+		dynamic_array_delete_element(this, index);
+	}
+
+	void swap_elements(dynamic_array_wrapper<t_type> &other)
+	{
+		dynamic_array_swap_elements(this, &other);
 	}
 
 	iterator begin()
@@ -95,54 +121,20 @@ struct dynamic_array_wrapper : public dynamic_array
 		return count;
 	}
 
-	void resize(long new_count)
+	bool resize(long new_count)
 	{
-		dynamic_array_resize(this, new_count);
+		return dynamic_array_resize(this, new_count);
 	}
 
 	void push_back(t_type const &value)
 	{
-		(*this)[dynamic_array_add_element(this)] = value;
+		(*this)[add_element()] = value;
 	}
 
 	void erase(iterator iter)
 	{
 		dynamic_array_delete_element(this, iter - begin());
 	}
-};
-
-/* Sets a flag for as long as it exists, unless somebody else has set it already. toolbox/misc_helpers.h has a class of the same name whose constructor
-has an assertion, so no file can include both. The common name is inferred: the calls of property_field_color_handler.cpp, which uses the
-other class, go to this constructor in the program, because the linker keeps only one of two functions with the same name. */
-class c_reentrancy_guard
-{
-public:
-	c_reentrancy_guard(bool *cookie) :
-		m_cookie(cookie),
-		m_already_entered(*cookie)
-	{
-		if (!m_already_entered)
-		{
-			*m_cookie = true;
-		}
-	}
-
-	~c_reentrancy_guard()
-	{
-		if (!m_already_entered)
-		{
-			*m_cookie = false;
-		}
-	}
-
-	bool already_entered() const
-	{
-		return m_already_entered;
-	}
-
-private:
-	bool *m_cookie;
-	bool m_already_entered;
 };
 
 /* Goes through the flags of a vector that are set: next() is called before each of them. */

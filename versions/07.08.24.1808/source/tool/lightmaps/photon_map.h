@@ -62,10 +62,10 @@ public:
 		byte pitch_index = m_pitch + 127;
 		byte yaw_index = m_yaw + 127;
 
-		match_assert("c:\\halo2\\source\\tool\\lightmaps\\photon_map.h", 55, m_pitch!=CHAR_MIN);
-		match_assert("c:\\halo2\\source\\tool\\lightmaps\\photon_map.h", 56, m_yaw!=CHAR_MIN);
+		match_assert("e:\\h2v\\main\\source\\h2tool\\lightmaps\\photon_map.h", 55, m_pitch!=CHAR_MIN);
+		match_assert("e:\\h2v\\main\\source\\h2tool\\lightmaps\\photon_map.h", 56, m_yaw!=CHAR_MIN);
 
-		match_assert("c:\\halo2\\source\\tool\\lightmaps\\photon_map.h", 58, vector_table);
+		match_assert("e:\\h2v\\main\\source\\h2tool\\lightmaps\\photon_map.h", 58, vector_table);
 		*vector = vector_table[(yaw_index << 8) + pitch_index];
 	}
 
@@ -167,6 +167,11 @@ public:
 	real_rectangle3d const *get_bounds() const
 	{
 		return &m_bounds;
+	}
+
+	long get_photon_count() const
+	{
+		return m_photon_count;
 	}
 
 private:

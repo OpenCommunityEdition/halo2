@@ -51,6 +51,11 @@ enum
 	NUMBER_OF_GAME_DIFFICULTY_VALUES
 };
 
+/* ---------- macros */
+
+#define game_globals_get_camera(globals) TAG_BLOCK_GET_ELEMENT(&(globals)->camera, 0, s_game_globals_camera)
+#define game_globals_get_player_control(globals) TAG_BLOCK_GET_ELEMENT(&(globals)->player_control, 0, s_game_globals_player_control)
+
 /* ---------- types */
 
 struct s_game_globals_rasterizer_data
@@ -354,6 +359,26 @@ void game_globals_discard_unused_resources(e_scenario_type scenario_type, s_game
 enum e_scenario_type;
 
 void game_globals_discard_unused_resources(e_scenario_type scenario_type, s_game_globals *game_globals);
+#endif
+
+/* ---------- inline code */
+
+#ifdef TAG_BUILD
+/* the name is a guess */
+template<typename t_type>
+t_type *game_globals_get_block_element(s_game_globals *gg, long block_offset, long index)
+{
+	match_assert("e:\\h2v\\main\\source\\game\\game_globals.h", 755, gg);
+
+	if (((tag_block *)((byte *)gg + block_offset))->count)
+	{
+		return TAG_BLOCK_GET_ELEMENT((tag_block *)((byte *)gg + block_offset), index, t_type);
+	}
+
+	return NULL;
+}
+
+#define GAME_GLOBALS_GET_BLOCK_ELEMENT(gg, block, index, type) game_globals_get_block_element<type>(gg, offsetof(s_game_globals, block), index)
 #endif
 
 #endif // __GAME_GLOBALS_H__

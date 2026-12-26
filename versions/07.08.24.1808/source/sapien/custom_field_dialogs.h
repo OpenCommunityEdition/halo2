@@ -10,7 +10,7 @@
 
 /* ---------- prototypes */
 
-void initialize_custom_field_dialog_maps(std::map<const void *, field_info_dialog_factory *> *factory_map);
+void initialize_custom_field_dialog_maps(std::map<unsigned long, field_info_dialog_factory *> *factory_map);
 
 /* ---------- globals */
 

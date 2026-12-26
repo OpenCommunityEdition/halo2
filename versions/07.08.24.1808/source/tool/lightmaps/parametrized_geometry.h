@@ -10,7 +10,7 @@
 
 /* ---------- types */
 
-class c_lightmap_intermediate_geometry;
+class c_lightmap_geometry;
 struct s_parametrize_data;
 struct s_triangle_candidate;
 
@@ -55,7 +55,7 @@ public:
 		}
 		else
 		{
-			match_assert("..\\..\\source\\tool\\lightmaps\\parametrized_geometry.h", 58, m_vertex_indices[1]==vertex_index);
+			match_assert("e:\\h2v\\main\\source\\h2tool\\lightmaps\\parametrized_geometry.h", 58, m_vertex_indices[1]==vertex_index);
 			other_vertex_index = m_vertex_indices[0];
 		}
 
@@ -85,7 +85,7 @@ class c_parameterized_geometry
 public:
 	c_parameterized_geometry();
 
-	void prepare(c_lightmap_intermediate_geometry *intermediate_geometry);
+	void prepare(c_lightmap_geometry *intermediate_geometry);
 	void parametrize();
 	void get_worldspace_data(long triangle_index, real u, real v, real_point3d *position, real_vector3d *normal, real_vector3d *geometric_normal, real_matrix4x3 const *transform, bool *unrasterized);
 
@@ -149,7 +149,7 @@ public:
 	c_lightmap_block_array<c_parameterized_vertex> m_vertices;
 	c_lightmap_block_array<c_parameterized_edge> m_edges;
 	c_lightmap_block_array<c_parameterized_triangle> m_triangles;
-	c_lightmap_intermediate_geometry *m_intermediate_geometry;
+	c_lightmap_geometry *m_intermediate_geometry;
 };
 
 #endif // __PARAMETRIZED_GEOMETRY_H__

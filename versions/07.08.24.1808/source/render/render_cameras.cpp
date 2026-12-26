@@ -112,8 +112,8 @@ void render_view_compute_bounds(point2d const *view_array_size, point2d const *v
 	long const border_size = 4;
 	rectangle2d screen_bounds;
 	rectangle2d frame_bounds;
-	point2d cell_size;
 	rectangle2d view_bounds;
+	point2d view_dimensions;
 
 	match_assert(THIS_FILE, 225, (view_size->x >= 1) && (view_size->y >= 1));
 	match_assert(THIS_FILE, 226, (view_location->x >= 0) && (view_location->x + view_size->x <= view_array_size->x));
@@ -123,12 +123,12 @@ void render_view_compute_bounds(point2d const *view_array_size, point2d const *v
 
 	render_view_compute_fullscreen_bounds(&screen_bounds, &frame_bounds);
 
-	cell_size.x = (frame_bounds.x1 - frame_bounds.x0) / view_array_size->x;
-	cell_size.y = (frame_bounds.y1 - frame_bounds.y0) / view_array_size->y;
-	view_bounds.x0 = frame_bounds.x0 + cell_size.x * view_location->x;
-	view_bounds.x1 = frame_bounds.x0 + cell_size.x * (view_location->x + view_size->x);
-	view_bounds.y0 = frame_bounds.y0 + cell_size.y * view_location->y;
-	view_bounds.y1 = frame_bounds.y0 + cell_size.y * (view_location->y + view_size->y);
+	view_dimensions.x = (frame_bounds.x1 - frame_bounds.x0) / view_array_size->x;
+	view_dimensions.y = (frame_bounds.y1 - frame_bounds.y0) / view_array_size->y;
+	view_bounds.x0 = frame_bounds.x0 + view_dimensions.x * view_location->x;
+	view_bounds.x1 = frame_bounds.x0 + view_dimensions.x * (view_location->x + view_size->x);
+	view_bounds.y0 = frame_bounds.y0 + view_dimensions.y * view_location->y;
+	view_bounds.y1 = frame_bounds.y0 + view_dimensions.y * (view_location->y + view_size->y);
 
 	*out_viewport_bounds = view_bounds;
 	*out_window_bounds = view_bounds;
@@ -182,8 +182,7 @@ void render_camera_build(render_camera *camera, s_observer_result const *observe
 
 	if (observer != NULL)
 	{
-		static real const k_full_view_fov_scale = 0.785f;
-		real fov_scale = k_full_view_fov_scale;
+		real fov_scale = 0.785f;
 
 		camera->position = observer->position;
 		camera->forward = observer->forward;
@@ -195,17 +194,15 @@ void render_camera_build(render_camera *camera, s_observer_result const *observe
 
 		if (view_size != NULL && view_array_size != NULL)
 		{
-			real const k_wide_view_fov_scale = 0.5f;
-			real const k_tall_view_fov_scale = 0.8f;
 			long aspect_percentage = view_size->x * 100 * view_array_size->y / (view_array_size->x * view_size->y);
 
 			if (aspect_percentage == 200)
 			{
-				fov_scale = k_wide_view_fov_scale;
+				fov_scale = 0.5f;
 			}
 			else if (aspect_percentage == 50)
 			{
-				fov_scale = k_tall_view_fov_scale;
+				fov_scale = 0.8f;
 			}
 		}
 
@@ -247,14 +244,14 @@ void render_camera_mirror(render_camera const *camera, render_mirror const *mirr
 
 	match_assert(THIS_FILE, 400, camera->viewport_bounds.x0==0);
 	match_assert(THIS_FILE, 401, camera->viewport_bounds.y0==0);
-	match_assert(THIS_FILE, 402, camera->viewport_bounds.x1==RASTERIZER_TARGET_WIDTH);
-	match_assert(THIS_FILE, 403, camera->viewport_bounds.y1==RASTERIZER_TARGET_HEIGHT);
+	match_assert(THIS_FILE, 402, camera->viewport_bounds.x1==rasterizer_get_target_width());
+	match_assert(THIS_FILE, 403, camera->viewport_bounds.y1==rasterizer_get_target_height());
 
 	if (mirror->index_of_refraction == 0.0f)
 	{
-		real_plane3d adjusted_plane;
 		real const minimum_reflection_dot = 0.0125f;
 		real const reflection_adjust_factor = 0.005859375f;
+		real_plane3d adjusted_plane;
 
 		if (fabs(dot_product3d(&plane.n, &camera->forward)) < minimum_reflection_dot)
 		{
@@ -312,8 +309,8 @@ bool render_camera_build_viewport_frustum_bounds(render_camera const *camera, re
 		rectangle2d const *viewport_bounds = &camera->viewport_bounds;
 		rectangle2d const *window_bounds = &camera->window_bounds;
 		real viewport_height_over_width = (real)(viewport_bounds->y1 - viewport_bounds->y0) / (real)(viewport_bounds->x1 - viewport_bounds->x0);
-		real_point2d window_center;
 		real_point2d window_scale;
+		real_point2d window_center;
 
 		window_center.x = (real)(window_bounds->x0 + window_bounds->x1) / 2.0f;
 		window_center.y = (real)(window_bounds->y0 + window_bounds->y1) / 2.0f;
@@ -348,14 +345,13 @@ bool render_camera_build_viewport_frustum_bounds(render_camera const *camera, re
 	}
 	else if (camera->jitter_view)
 	{
-		real_vector2d jitter;
+		real jitter_x = camera->jitter_offset.i * ((frustum_bounds->x1 - frustum_bounds->x0) / (real)rasterizer_get_target_width());
+		real jitter_y = camera->jitter_offset.j * ((frustum_bounds->y1 - frustum_bounds->y0) / (real)rasterizer_get_target_height());
 
-		jitter.i = camera->jitter_offset.i * ((frustum_bounds->x1 - frustum_bounds->x0) / (real)RASTERIZER_TARGET_WIDTH);
-		jitter.j = camera->jitter_offset.j * ((frustum_bounds->y1 - frustum_bounds->y0) / (real)RASTERIZER_TARGET_HEIGHT);
-		frustum_bounds->x0 += jitter.i;
-		frustum_bounds->x1 += jitter.i;
-		frustum_bounds->y0 -= jitter.j;
-		frustum_bounds->y1 -= jitter.j;
+		frustum_bounds->x0 += jitter_x;
+		frustum_bounds->x1 += jitter_x;
+		frustum_bounds->y0 -= jitter_y;
+		frustum_bounds->y1 -= jitter_y;
 	}
 
 	return true;
@@ -437,8 +433,6 @@ void render_camera_build_view_parameters(render_camera const *camera, real_recta
 
 	if (rasterizer_get_is_widescreen())
 	{
-		viewport_aspect *= 4.0f / 3.0f;
-
 		if (cinematic_in_progress())
 		{
 			real tangent_horizontal_field_of_view_over_two = tangent_vertical_field_of_view_over_two * (4.0f / 3.0f);
@@ -808,18 +802,11 @@ void render_camera_screen_to_view(render_camera const *camera, render_projection
 	real height = (real)(viewport_bounds->y1 - viewport_bounds->y0);
 	real_point2d normalized_point;
 
-	normalized_point.x = (screen_point->x / width - (real)viewport_bounds->x0 - 0.5f) * 2.0f;
-	normalized_point.y = (screen_point->y / height - (real)viewport_bounds->y0 - 0.5f) * 2.0f;
+	normalized_point.x = 2.0f * (screen_point->x / width - (real)viewport_bounds->x0 - 0.5f);
+	normalized_point.y = 2.0f * (screen_point->y / height - (real)viewport_bounds->y0 - 0.5f);
 	view_vector->i = (normalized_point.x - projection->projection_matrix[2][0]) / projection->projection_matrix[0][0];
 	view_vector->j = -(normalized_point.y + projection->projection_matrix[2][1]) / projection->projection_matrix[1][1];
 	view_vector->k = -1.0f;
-
-	if (false)
-	{
-		real_point2d check_screen_point;
-
-		match_assert(THIS_FILE, 1162, !render_camera_view_to_screen(camera, projection, viewport_bounds, (const real_point3d *) view_vector, &check_screen_point) || distance2d(screen_point, &check_screen_point) < _real_epsilon);
-	}
 }
 
 void render_camera_screen_to_world(render_camera const *camera, render_projection const *projection, real_point2d const *screen_point, real_point3d *world_point, real_vector3d *world_vector)
@@ -840,10 +827,10 @@ void render_camera_screen_to_world(render_camera const *camera, render_projectio
 
 bool render_camera_project_vector_to_screen(real_vector3d const *world_vector, real_point3d const *world_point, real_matrix4x3 const *world_to_view, real_vector2d const *projection_scale, bool use_perspective, bool use_projection_scale, real_vector2d *result)
 {
-	real one_over_z[2] = { 0.0f, 0.0f };
 	real_point3d view_points[2];
-	bool on_screen = true;
 	real_point3d p_temp;
+	real one_over_z[2] = { 0.0f, 0.0f };
+	bool on_screen = true;
 
 	match_assert(THIS_FILE, 1207, world_vector);
 	match_assert(THIS_FILE, 1208, world_point || !use_perspective);
@@ -911,6 +898,8 @@ bool render_camera_project_vector_to_screen(real_vector3d const *world_vector, r
 		on_screen = false;
 	}
 
+	result->j = -result->j;
+
 	return on_screen && (result->i != 0.0f || result->j != 0.0f);
 }
 
@@ -918,9 +907,9 @@ void render_debug_camera_projection(void)
 {
 	if (debug_camera_projection)
 	{
-		real_point3d projection_grid[3][3];
 		render_camera const *camera = &render.camera;
 		render_projection const *projection = &render.projection;
+		real_point3d projection_grid[3][3];
 		long i;
 		long j;
 

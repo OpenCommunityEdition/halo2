@@ -28,7 +28,6 @@ bool rasterizer_vertex_buffer_new(rasterizer_vertex_buffer *vertex_buffer, raste
 	match_assert(THIS_FILE, 38, declaration);
 	match_assert(THIS_FILE, 39, actual_vertex_offset_bytes>=0);
 
-	csmemset(vertex_buffer, 0, sizeof(*vertex_buffer));
 	if (count > 0 && rasterizer_is_initialized())
 	{
 		byte stride= rasterizer_vertex_get_stride_from_declaration(declaration);
@@ -55,6 +54,7 @@ bool rasterizer_vertex_buffer_new(rasterizer_vertex_buffer *vertex_buffer, raste
 			vertex_buffer->count= (word)count;
 			vertex_buffer->actual_vertex_offset_bytes= 0;
 			vertex_buffer->default_vertex_offset_bytes= default_vertex_offset_bytes;
+			vertex_buffer->base_address= (void *)vertex_data;
 			if (cpu_access)
 			{
 				success= success && rasterizer_vertex_buffer_allocate_cpu_access(vertex_buffer, count, stride, extra_size);
@@ -66,7 +66,10 @@ bool rasterizer_vertex_buffer_new(rasterizer_vertex_buffer *vertex_buffer, raste
 				{
 					if (rasterizer_vertex_buffer_offsets_available())
 					{
-						rasterizer_vertex_buffer_apply_offset(vertex_buffer, actual_vertex_offset_bytes, false);
+						if (vertex_data)
+						{
+							rasterizer_vertex_buffer_apply_offset(vertex_buffer, actual_vertex_offset_bytes, false);
+						}
 					}
 					else
 					{
@@ -75,7 +78,7 @@ bool rasterizer_vertex_buffer_new(rasterizer_vertex_buffer *vertex_buffer, raste
 				}
 				if (vertex_data)
 				{
-					rasterizer_vertex_buffer_write_vertices(vertex_buffer, 0, count, vertex_data, vertex_data_size);
+					rasterizer_vertex_buffer_write_vertices(vertex_buffer, 0, count, vertex_buffer->base_address, vertex_data_size);
 				}
 			}
 			else
@@ -87,11 +90,13 @@ bool rasterizer_vertex_buffer_new(rasterizer_vertex_buffer *vertex_buffer, raste
 
 		if (!success)
 		{
+			csmemset(vertex_buffer, 0, sizeof(*vertex_buffer));
 			error(_error_silent, "### ERROR failed to create vertex buffer hardware format");
 		}
 	}
 	else
 	{
+		csmemset(vertex_buffer, 0, sizeof(*vertex_buffer));
 		success= false;
 	}
 
@@ -113,12 +118,12 @@ bool rasterizer_vertex_buffer_write_vertices(rasterizer_vertex_buffer *vertex_bu
 		long data_size= 0;
 
 		match_assert(THIS_FILE, 166, rasterizer_vertex_buffer_valid_range(vertex_buffer, first_vertex_index, vertex_count));
-		match_assert(THIS_FILE, 160, vertex_data_size==vertex_count*vertex_buffer->stride);
+		match_assert(THIS_FILE, 167, vertex_data_size>=vertex_count*vertex_buffer->stride);
 
 		if (rasterizer_vertex_buffer_lock(vertex_buffer, first_vertex_index, vertex_count, &data, &data_size))
 		{
 			match_assert(THIS_FILE, 176, data);
-			match_assert(THIS_FILE, 170, data_size==vertex_data_size);
+			match_assert(THIS_FILE, 177, data_size<=vertex_data_size);
 
 			csmemcpy(data, vertex_data, vertex_data_size);
 			success= rasterizer_vertex_buffer_unlock(vertex_buffer);
@@ -134,8 +139,6 @@ void rasterizer_vertex_buffer_delete(rasterizer_vertex_buffer *vertex_buffer)
 	{
 		if (vertex_buffer->hardware_format)
 		{
-			rasterizer_vertex_buffer_remove_offset(vertex_buffer);
-			rasterizer_deallocate_vertex_buffer(vertex_buffer->hardware_format);
 			vertex_buffer->hardware_format= NULL;
 		}
 		rasterizer_vertex_buffer_deallocate_cpu_access(vertex_buffer);

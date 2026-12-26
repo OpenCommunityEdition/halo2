@@ -33,12 +33,12 @@ public:
 		m_offset(NONE),
 		m_size(NONE)
 	{
-		switch (field->type)
+		switch (m_field->type)
 		{
 		case _field_real_point3d:
 		{
 			real_point3d const *old_point = static_cast<real_point3d const *>(old_data);
-			real_point3d const *new_point = static_cast<real_point3d const *>(new_data);
+			real_point3d const *new_point = static_cast<real_point3d const *>(m_data);
 
 			m_size = sizeof(real);
 
@@ -83,7 +83,7 @@ public:
 				match_assert(THIS_FILE, 75, m_size!=NONE);
 				if (m_offset != NONE)
 				{
-					csmemcpy(static_cast<byte *>(data) + m_offset, static_cast<byte const *>(m_data) + m_offset, m_size);
+					csmemcpy(offset_pointer(data, m_offset), offset_pointer(m_data, m_offset), m_size);
 				}
 				break;
 			case _field_long_flags:
@@ -129,27 +129,28 @@ public:
 		{
 			return TRUE;
 		}
-	END_MSG_MAP()
+	match_end_msg_map(THIS_FILE, 147)
 
 	virtual void reset_address(void *address)
 	{
 		this->address = address;
 		if (!updating)
 		{
-			void *data = NULL;
+			byte *data = NULL;
 
-			if (address)
+			if (this->address)
 			{
-				long size = tag_field_size(dialog_data.field_info->field);
+				long size = FLOOR(tag_field_size(dialog_data.field_info->field), 1);
 
-				data = _alloca(size);
-				csmemcpy(data, this->address, size);
+				data = new byte[size];
+				memcpy_s(data, size, this->address, size);
 			}
 			updating = true;
 			dialog_data.initialized = false;
 			notify_handler(false, dialog_data.field_info->field, data, *this, 0, 0, 0);
-			Invalidate();
+			InvalidateRect(NULL);
 			::EnumChildWindows(*this, EnumChildProc, is_field_writable(dialog_data.field_info, this->address));
+			delete[] data;
 			updating = false;
 		}
 
@@ -173,7 +174,7 @@ public:
 	{
 		if (::GetWindowLong(window, GWL_USERDATA) == TRUE)
 		{
-			::SendMessage(window, EM_SETREADONLY, enable == 0, 0);
+			CEdit(window).SetReadOnly(enable == 0);
 		}
 		else if (enable != ::IsWindowEnabled(window))
 		{
@@ -186,8 +187,8 @@ public:
 
 	virtual void create(field_information *field, HWND window, property_view_interface *view)
 	{
-		parent_view_ = view;
-		m_hWnd = window;
+		field_info_dialog_base::create(field, window, view);
+		Attach(window);
 		field_type = field->field->type;
 		address = field->address;
 		notify_handler = field_handlers[field_type].exchange;
@@ -201,7 +202,7 @@ public:
 		{
 			WNDCLASS edit_class;
 
-			if (::GetClassInfo(NULL, "Edit", &edit_class))
+			if (::GetClassInfo(NULL, _T("Edit"), &edit_class))
 			{
 				edit_window_class = ::RegisterClass(&edit_class);
 			}
@@ -217,16 +218,17 @@ public:
 		updating = true;
 		::EnumChildWindows(*this, EnumChildProc, is_field_writable(dialog_data.field_info, address));
 
-		void *data = NULL;
+		byte *data = NULL;
 
 		if (address)
 		{
-			long size = tag_field_size(dialog_data.field_info->field);
+			long size = FLOOR(tag_field_size(dialog_data.field_info->field), 1);
 
-			data = _alloca(size);
-			csmemcpy(data, address, size);
+			data = new byte[size];
+			memcpy_s(data, size, address, size);
 		}
 		notify_handler(false, dialog_data.field_info->field, data, *this, 0, 0, 0);
+		delete[] data;
 		updating = false;
 
 		return TRUE;
@@ -234,26 +236,24 @@ public:
 
 	LRESULT OnCommand(UINT message, WPARAM wparam, LPARAM lparam, BOOL &handled)
 	{
-		short notification = HIWORD(wparam);
-
-		if (notification == EN_CHANGE || notification == 0)
+		if (HIWORD(wparam) == EN_KILLFOCUS || HIWORD(wparam) == 0)
 		{
 			handled = !updating;
 			if (!updating)
 			{
-				void *data = NULL;
-				long size;
-				bool changed;
-
 				updating = true;
-				size = tag_field_size(dialog_data.field_info->field);
+
+				bool changed = false;
+				byte *data = NULL;
+				long size = tag_field_size(dialog_data.field_info->field);
+
 				if (address)
 				{
-					data = _alloca(size);
-					csmemcpy(data, address, size);
+					data = new byte[size];
+					memcpy_s(data, size, address, size);
 				}
 				notify_handler(true, dialog_data.field_info->field, data, *this, message, wparam, lparam);
-				changed = data && notification != EN_SETFOCUS ? csmemcmp(data, address, size) != 0 : false;
+				changed = data && HIWORD(wparam) != EN_SETFOCUS ? csmemcmp(data, address, size) != 0 : false;
 				::EnumChildWindows(*this, EnumChildProc, is_field_writable(dialog_data.field_info, address));
 				if (changed)
 				{
@@ -261,6 +261,10 @@ public:
 
 					parent_view()->update_field(dialog_data.field_info->field, address, &updater);
 					parent_view()->set_modified();
+				}
+				if (data)
+				{
+					delete[] data;
 				}
 				updating = false;
 			}
@@ -271,14 +275,15 @@ public:
 
 	LRESULT OnColorControl(UINT message, WPARAM wparam, LPARAM lparam, BOOL &handled)
 	{
-		CWindow window = *this;
-		LRESULT result = ::DefWindowProc(window, message, wparam, lparam);
+		LRESULT result = ::DefWindowProc(*this, message, wparam, lparam);
 
 		if (field_type != NONE)
 		{
 			CDCHandle dc = (HDC)wparam;
 
-			dc.SetTextColor(parent_view()->can_display_field_data(dialog_data.field_info->field, address) ? RGB(0, 0, 0) : RGB(128, 128, 128));
+			COLORREF color = parent_view()->can_display_field_data(dialog_data.field_info->field, address) ? RGB(0, 0, 0) : RGB(128, 128, 128);
+
+			dc.SetTextColor(color);
 			dc.SetBkMode(TRANSPARENT);
 		}
 
@@ -293,9 +298,17 @@ private:
 	bool updating;
 	field_dialog_data dialog_data;
 
-	/* nothing uses these: only the constructor of the first and the size of the class are known */
-	CWindow unknown28;
-	long unknown2C[6];
+	/* nothing uses these: only the constructor and the size are known */
+	struct s_unknown
+	{
+		s_unknown() :
+			unknown0(0)
+		{
+		}
+
+		long unknown0;
+		long unknown4[6];
+	} unknown28;
 };
 
 /* ---------- code */

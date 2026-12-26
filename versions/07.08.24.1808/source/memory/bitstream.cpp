@@ -60,7 +60,7 @@ static char const *g_bitstream_value_names[] =
 
 long c_bitstream::get_space_used_in_bits() const
 {
-	match_assert(THIS_FILE, 88, writing());
+	match_assert(THIS_FILE, 93, writing());
 
 	return m_current_bit_position;
 }
@@ -221,7 +221,7 @@ void c_bitstream::pop_position(bool reset_to_pushed_state)
 #ifdef DEBUG
 void c_bitstream::write_identifier(char const *debug_string)
 {
-	match_assert(THIS_FILE, 305, writing());
+	match_assert(THIS_FILE, 310, writing());
 
 	if (m_structure_descriptions_enabled)
 	{
@@ -232,7 +232,7 @@ void c_bitstream::write_identifier(char const *debug_string)
 
 void c_bitstream::read_identifier(char const *debug_string)
 {
-	match_assert(THIS_FILE, 322, reading());
+	match_assert(THIS_FILE, 327, reading());
 
 	if (m_structure_descriptions_enabled)
 	{
@@ -278,7 +278,7 @@ void c_bitstream::begin_writing(long data_size_alignment, long bitstream_debug_m
 
 void c_bitstream::begin_reading()
 {
-	match_assert(THIS_FILE, 390, !writing());
+	match_assert(THIS_FILE, 395, !writing());
 
 	reset(_bitstream_state_read);
 }
@@ -386,7 +386,7 @@ void c_bitstream::data_is_untrusted(bool untrusted_data)
 
 void c_bitstream::discard_remaining_data()
 {
-	match_assert(THIS_FILE, 543, reading());
+	match_assert(THIS_FILE, 548, reading());
 
 	if (m_structure_descriptions_enabled && m_structure_descriptions_available)
 	{
@@ -398,7 +398,7 @@ void c_bitstream::discard_remaining_data()
 
 void c_bitstream::write_integer(char const *debug_string, unsigned long value, long size_in_bits)
 {
-	match_assert(THIS_FILE, 617, writing());
+	match_assert(THIS_FILE, 570, writing());
 	match_assert(THIS_FILE, 618, size_in_bits>0 && size_in_bits<=LONG_BITS);
 
 	if (size_in_bits < LONG_BITS && value >= FLAG(size_in_bits))
@@ -594,7 +594,7 @@ void c_bitstream::write_secure_address(char const *debug_string, s_transport_sec
 
 void c_bitstream::axes_compute_reference_internal(real_vector3d const *up, real_vector3d *forward_reference, real_vector3d *left_reference)
 {
-	match_assert(THIS_FILE, 831, up);
+	match_assert(THIS_FILE, 904, up);
 	match_assert(THIS_FILE, 905, forward_reference);
 	match_assert(THIS_FILE, 906, left_reference);
 	match_assert_valid_real_normal3d(THIS_FILE, 907, up);
@@ -648,7 +648,7 @@ void c_bitstream::angle_to_axes_internal(real_vector3d const *up, real angle, re
 	real_vector3d forward_reference;
 	real_vector3d left_reference;
 
-	match_assert(THIS_FILE, 905, up);
+	match_assert(THIS_FILE, 978, up);
 	match_assert(THIS_FILE, 979, forward);
 
 	axes_compute_reference_internal(up, &forward_reference, &left_reference);
@@ -796,7 +796,7 @@ void c_bitstream::write_axes(char const *debug_string, real_vector3d const *forw
 
 unsigned long c_bitstream::read_integer(char const *debug_string, long size_in_bits)
 {
-	match_assert(THIS_FILE, 1291, reading());
+	match_assert(THIS_FILE, 1250, reading());
 	match_assert(THIS_FILE, 1292, size_in_bits>0 && size_in_bits<=LONG_BITS);
 
 	if (m_structure_descriptions_enabled)
@@ -1016,7 +1016,7 @@ void c_bitstream::read_secure_address(char const *debug_string, s_transport_secu
 {
 	long const size_in_bits = SIZEOF_BITS(s_transport_secure_address);
 
-	match_assert(THIS_FILE, 1462, reading());
+	match_assert(THIS_FILE, 1644, reading());
 	match_assert(THIS_FILE, 1463, address);
 
 	if (m_structure_descriptions_enabled)

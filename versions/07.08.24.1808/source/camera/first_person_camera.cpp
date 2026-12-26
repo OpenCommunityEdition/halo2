@@ -54,7 +54,7 @@ void first_person_camera_deterministic(long unit_index, real_point3d *position, 
 		if (vehicle)
 		{
 			vehicle_definition const *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
-			unit_seat const *seat = TAG_BLOCK_GET_ELEMENT(&vehicle_definition->unit.seats, unit->unit.parent_seat_index, unit_seat);
+			unit_seat const *seat = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 68, vehicle_definition)->unit.seats, unit->unit.parent_seat_index, unit_seat);
 
 			if (seat->flags.test(_unit_seat_slave_first_person_camera_bit))
 			{
@@ -102,7 +102,7 @@ static void first_person_camera_for_unit_and_vector(long unit_index, real_vector
 			if (vehicle)
 			{
 				vehicle_definition const *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
-				unit_seat const *seat = TAG_BLOCK_GET_ELEMENT(&vehicle_definition->unit.seats, unit->unit.parent_seat_index, unit_seat);
+				unit_seat const *seat = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 121, vehicle_definition)->unit.seats, unit->unit.parent_seat_index, unit_seat);
 
 				if (seat->flags.test(_unit_seat_slave_first_person_camera_bit))
 				{
@@ -139,7 +139,7 @@ static void first_person_camera_for_unit_and_vector(long unit_index, real_vector
 void first_person_camera_update(void *camera_data, s_camera_control const *controls, s_observer_command *result)
 {
 	s_first_person_camera *camera = (s_first_person_camera *)camera_data;
-	long unit_index = players_user_is_active(controls->user_index) ? player_get(player_index_from_user_index(controls->user_index))->unit_index : NONE;
+	long unit_index = player_get_unit_index_from_user_index(controls->user_index);
 
 	match_assert(THIS_FILE, 190, camera);
 	match_assert(THIS_FILE, 191, result);

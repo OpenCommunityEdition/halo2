@@ -17,13 +17,6 @@
 
 #define THIS_FILE "..\\geometry\\geometry_section_mopp.cpp"
 
-/* ---------- inline functions */
-
-inline real_rectangle3d const *geometry_part_get_bounds(geometry_part const *part)
-{
-	return &part->bounds;
-}
-
 /* ---------- public code */
 
 c_geometry_section_shape::c_geometry_section_shape(geometry_section *section, geometry_section_info const *section_info, e_geometry_section_shape_type type) :
@@ -54,13 +47,15 @@ c_geometry_section_part_subpart_shape::c_geometry_section_part_subpart_shape(geo
 
 void c_geometry_section_shape::getAabb(hkTransform const &local_to_world, hkReal tolerance, hkAabb &out) const
 {
-	real_rectangle3d bounds = *global_null_rectangle3d;
 	hkVector4 center;
 	hkVector4 half_extent;
+	real_rectangle3d bounds = *global_null_rectangle3d;
 
 	for (long part_index = 0; part_index < m_section->parts.count; part_index++)
 	{
-		real_rectangle3d_enclose_rectangle(&bounds, geometry_part_get_bounds(TAG_BLOCK_GET_ELEMENT(&m_section->parts, part_index, geometry_part)));
+		geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&m_section->parts, part_index, geometry_part);
+
+		real_rectangle3d_enclose_rectangle(&bounds, &part->bounds);
 	}
 
 	center.set((bounds.x0 + bounds.x1) * 0.5f, (bounds.y0 + bounds.y1) * 0.5f, (bounds.z0 + bounds.z1) * 0.5f);
@@ -106,13 +101,15 @@ hkShape const *c_geometry_section_shape::getChildShape(hkShapeKey key, AllocBuff
 
 void c_geometry_section_subpart_shape::getAabb(hkTransform const &local_to_world, hkReal tolerance, hkAabb &out) const
 {
-	geometry_subpart const *subpart = TAG_BLOCK_GET_ELEMENT(&m_section->subparts, m_index, geometry_subpart);
-	geometry_visibility const *visibility_bounds = TAG_BLOCK_GET_ELEMENT(&m_section->visibility_bounds, subpart->visibility_bounds_index, geometry_visibility);
 	hkVector4 center;
 	hkVector4 half_extent;
+	geometry_subpart const *subpart = TAG_BLOCK_GET_ELEMENT(&m_section->subparts, m_index, geometry_subpart);
+	match_assert(THIS_FILE, 121, subpart);
+	geometry_visibility const *visibility = TAG_BLOCK_GET_ELEMENT(&m_section->visibility_bounds, subpart->visibility_bounds_index, geometry_visibility);
+	match_assert(THIS_FILE, 123, visibility);
 
-	center.set(visibility_bounds->position.x, visibility_bounds->position.y, visibility_bounds->position.z);
-	half_extent.set(visibility_bounds->radius, visibility_bounds->radius, visibility_bounds->radius);
+	center.set(visibility->position.x, visibility->position.y, visibility->position.z);
+	half_extent.set(visibility->radius, visibility->radius, visibility->radius);
 	match_assert(THIS_FILE, 128, IN_RANGE(half_extent(_x), _real_epsilon, 10000.0f));
 	match_assert(THIS_FILE, 129, IN_RANGE(half_extent(_y), _real_epsilon, 10000.0f));
 	match_assert(THIS_FILE, 130, IN_RANGE(half_extent(_z), _real_epsilon, 10000.0f));
@@ -124,6 +121,7 @@ int c_geometry_section_subpart_shape::getNumChildShapes() const
 {
 	geometry_subpart const *subpart = TAG_BLOCK_GET_ELEMENT(&m_section->subparts, m_index, geometry_subpart);
 
+	match_assert(THIS_FILE, 139, subpart);
 	match_assert(THIS_FILE, 140, subpart->indices_length>0);
 
 	return subpart->indices_length / 3;
@@ -131,18 +129,26 @@ int c_geometry_section_subpart_shape::getNumChildShapes() const
 
 hkShape const *c_geometry_section_subpart_shape::getChildShape(hkShapeKey key, AllocBuffer &buffer) const
 {
-	word starting_index = (word)(TAG_BLOCK_GET_ELEMENT(&m_section->subparts, m_index, geometry_subpart)->indices_start_index + 3 * (short)key);
+	geometry_subpart const *subpart = TAG_BLOCK_GET_ELEMENT(&m_section->subparts, m_index, geometry_subpart);
+	match_assert(THIS_FILE, 167, subpart);
+
+	word starting_index = (word)(subpart->indices_start_index + 3 * key);
+	word const *indices;
 	word triangle_indices[3];
-	hkVector4 points[3];
 
 	match_assert(THIS_FILE, 169, starting_index>=0 && starting_index<m_section->indices.count-2);
-	triangle_indices[0] = ((word const *)m_section->indices.address)[starting_index];
-	triangle_indices[1] = ((word const *)m_section->indices.address)[starting_index + 1];
-	triangle_indices[2] = ((word const *)m_section->indices.address)[starting_index + 2];
+	indices = (word const *)tag_block_get_address(&m_section->indices);
+	triangle_indices[0] = indices[starting_index];
+	triangle_indices[1] = indices[starting_index + 1];
+	triangle_indices[2] = indices[starting_index + 2];
+
+	hkVector4 points[3];
 
 	for (long vertex_index = 0; vertex_index < 3; vertex_index++)
 	{
-		real_point3d const *vertex = &TAG_BLOCK_GET_ELEMENT(&m_section->raw_vertices, triangle_indices[vertex_index], geometry_vertex)->point.position;
+		geometry_vertex const *raw_vertex = TAG_BLOCK_GET_ELEMENT(&m_section->raw_vertices, triangle_indices[vertex_index], geometry_vertex);
+		match_assert(THIS_FILE, 199, raw_vertex);
+		real_point3d const *vertex = &raw_vertex->point.position;
 
 		match_assert_valid_real_point3d(THIS_FILE, 202, vertex);
 		match_assert(THIS_FILE, 204, IN_RANGE(vertex->x, -10000.f, 10000.0f));
@@ -157,18 +163,18 @@ hkShape const *c_geometry_section_subpart_shape::getChildShape(hkShapeKey key, A
 
 void c_geometry_section_part_shape::getAabb(hkTransform const &local_to_world, hkReal tolerance, hkAabb &out) const
 {
-	geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&m_section->parts, m_index, geometry_part);
-	real_rectangle3d const *bounds = geometry_part_get_bounds(part);
 	hkVector4 center;
 	hkVector4 half_extent;
+	geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&m_section->parts, m_index, geometry_part);
 
+	match_assert(THIS_FILE, 233, part);
 	center.set(part->position.x, part->position.y, part->position.z);
 
 	/* This is the center of the bounds, not their extent, but it is what the original has. */
 	half_extent.set(
-		(bounds->x1 - bounds->x0) * 0.5f + bounds->x0,
-		(bounds->y1 - bounds->y0) * 0.5f + bounds->y0,
-		(bounds->z1 - bounds->z0) * 0.5f + bounds->z0);
+		(part->bounds.x1 - part->bounds.x0) * 0.5f + part->bounds.x0,
+		(part->bounds.y1 - part->bounds.y0) * 0.5f + part->bounds.y0,
+		(part->bounds.z1 - part->bounds.z0) * 0.5f + part->bounds.z0);
 	match_assert(THIS_FILE, 240, IN_RANGE(half_extent(_x), _real_epsilon, 10000.0f));
 	match_assert(THIS_FILE, 241, IN_RANGE(half_extent(_y), _real_epsilon, 10000.0f));
 	match_assert(THIS_FILE, 242, IN_RANGE(half_extent(_z), _real_epsilon, 10000.0f));
@@ -180,6 +186,7 @@ int c_geometry_section_part_shape::getNumChildShapes() const
 {
 	geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&m_section->parts, m_index, geometry_part);
 
+	match_assert(THIS_FILE, 251, part);
 	match_assert(THIS_FILE, 252, part->indices_length>0);
 
 	return part->indices_length / 3;
@@ -187,23 +194,31 @@ int c_geometry_section_part_shape::getNumChildShapes() const
 
 hkShape const *c_geometry_section_part_shape::getChildShape(hkShapeKey key, AllocBuffer &buffer) const
 {
-	word starting_index = (word)(TAG_BLOCK_GET_ELEMENT(&m_section->parts, m_index, geometry_part)->indices_start_index + 3 * (short)key);
-	word triangle_indices[3];
-	hkVector4 points[3];
+	geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&m_section->parts, m_index, geometry_part);
+	match_assert(THIS_FILE, 279, part);
 
-	match_assert(THIS_FILE, 273, starting_index>=0 && starting_index<m_section->indices.count-2);
-	triangle_indices[0] = ((word const *)m_section->indices.address)[starting_index];
-	triangle_indices[1] = ((word const *)m_section->indices.address)[starting_index + 1];
-	triangle_indices[2] = ((word const *)m_section->indices.address)[starting_index + 2];
+	word starting_index = (word)(part->indices_start_index + 3 * key);
+	word const *indices;
+	word triangle_indices[3];
+
+	match_assert(THIS_FILE, 281, starting_index>=0 && starting_index<m_section->indices.count-2);
+	indices = (word const *)tag_block_get_address(&m_section->indices);
+	triangle_indices[0] = indices[starting_index];
+	triangle_indices[1] = indices[starting_index + 1];
+	triangle_indices[2] = indices[starting_index + 2];
+
+	hkVector4 points[3];
 
 	for (long vertex_index = 0; vertex_index < 3; vertex_index++)
 	{
-		real_point3d const *vertex = &TAG_BLOCK_GET_ELEMENT(&m_section->raw_vertices, triangle_indices[vertex_index], geometry_vertex)->point.position;
+		geometry_vertex const *raw_vertex = TAG_BLOCK_GET_ELEMENT(&m_section->raw_vertices, triangle_indices[vertex_index], geometry_vertex);
+		match_assert(THIS_FILE, 311, raw_vertex);
+		real_point3d const *vertex = &raw_vertex->point.position;
 
-		match_assert_valid_real_point3d(THIS_FILE, 305, vertex);
-		match_assert(THIS_FILE, 307, IN_RANGE(vertex->x, -10000.f, 10000.0f));
-		match_assert(THIS_FILE, 308, IN_RANGE(vertex->y, -10000.f, 10000.0f));
-		match_assert(THIS_FILE, 309, IN_RANGE(vertex->z, -10000.f, 10000.0f));
+		match_assert_valid_real_point3d(THIS_FILE, 314, vertex);
+		match_assert(THIS_FILE, 316, IN_RANGE(vertex->x, -10000.f, 10000.0f));
+		match_assert(THIS_FILE, 317, IN_RANGE(vertex->y, -10000.f, 10000.0f));
+		match_assert(THIS_FILE, 318, IN_RANGE(vertex->z, -10000.f, 10000.0f));
 
 		points[vertex_index].set(vertex->x, vertex->y, vertex->z);
 	}
@@ -213,33 +228,39 @@ hkShape const *c_geometry_section_part_shape::getChildShape(hkShapeKey key, Allo
 
 void c_geometry_section_part_subpart_shape::getAabb(hkTransform const &local_to_world, hkReal tolerance, hkAabb &out) const
 {
-	geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&m_section->parts, m_index, geometry_part);
-	real_rectangle3d const *bounds = geometry_part_get_bounds(part);
 	hkVector4 center;
 	hkVector4 half_extent;
+	geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&m_section->parts, m_index, geometry_part);
 
+	match_assert(THIS_FILE, 345, part);
 	center.set(part->position.x, part->position.y, part->position.z);
 
 	/* This is the center of the bounds, not their extent, but it is what the original has. */
 	half_extent.set(
-		(bounds->x1 - bounds->x0) * 0.5f + bounds->x0,
-		(bounds->y1 - bounds->y0) * 0.5f + bounds->y0,
-		(bounds->z1 - bounds->z0) * 0.5f + bounds->z0);
-	match_assert(THIS_FILE, 342, IN_RANGE(half_extent(_x), _real_epsilon, 10000.0f));
-	match_assert(THIS_FILE, 343, IN_RANGE(half_extent(_y), _real_epsilon, 10000.0f));
-	match_assert(THIS_FILE, 344, IN_RANGE(half_extent(_z), _real_epsilon, 10000.0f));
+		(part->bounds.x1 - part->bounds.x0) * 0.5f + part->bounds.x0,
+		(part->bounds.y1 - part->bounds.y0) * 0.5f + part->bounds.y0,
+		(part->bounds.z1 - part->bounds.z0) * 0.5f + part->bounds.z0);
+	match_assert(THIS_FILE, 352, IN_RANGE(half_extent(_x), _real_epsilon, 10000.0f));
+	match_assert(THIS_FILE, 353, IN_RANGE(half_extent(_y), _real_epsilon, 10000.0f));
+	match_assert(THIS_FILE, 354, IN_RANGE(half_extent(_z), _real_epsilon, 10000.0f));
 
 	hkAabbUtil::calcAabb(local_to_world, half_extent, center, tolerance, out);
 }
 
 int c_geometry_section_part_subpart_shape::getNumChildShapes() const
 {
-	return TAG_BLOCK_GET_ELEMENT(&m_section->parts, m_index, geometry_part)->subpart_count;
+	geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&m_section->parts, m_index, geometry_part);
+
+	match_assert(THIS_FILE, 363, part);
+
+	return part->subpart_count;
 }
 
 hkShape const *c_geometry_section_part_subpart_shape::getChildShape(hkShapeKey key, AllocBuffer &buffer) const
 {
 	geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&m_section->parts, m_index, geometry_part);
+
+	match_assert(THIS_FILE, 393, part);
 
 	return new (buffer) c_geometry_section_subpart_shape(m_section, m_section_info, key + part->first_subpart_index);
 }

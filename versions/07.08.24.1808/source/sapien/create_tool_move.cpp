@@ -19,7 +19,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE ".\\create_tool_move.cpp"
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\create_tool_move.cpp"
 
 #define RESET_OBJECT_Z_OFFSET (1.0f / 4096.0f)
 

@@ -32,8 +32,6 @@
 
 #define PHYSICS_DEFINITION_TAG 'phys'
 
-static string_id const _string_id_wildcard = (string_id)0x08000712;
-
 enum
 {
 	k_model_error_length = 256,
@@ -599,6 +597,7 @@ static bool model_damage_section_block_match(tag_field const *field, tag_block_d
 static void model_strip_variant(long model_index, char const *variant_name)
 {
 	s_model_definition *model = model_definition_get(model_index);
+	match_assert(THIS_FILE, 1033, model);
 	long variant_index;
 
 	for (variant_index = 0; variant_index < model->variants.count; variant_index++)
@@ -638,8 +637,10 @@ static c_global_material_type model_find_material_type_from_shaders(long render_
 	if (render_model_index != NONE)
 	{
 		char const *material_name_string = string_id_get_string_const(material_name);
+		match_assert(THIS_FILE, 1224, material_name_string);
 		unsigned long name_length = strlen(material_name_string);
 		render_model_definition *render_model = render_model_definition_get(render_model_index);
+		match_assert(THIS_FILE, 1228, render_model);
 		long material_count = render_model->materials.count;
 		long material_index;
 
@@ -696,6 +697,7 @@ static void model_lod_set_default_distances(real *max_distances)
 static void model_postprocess_lod(long model_index)
 {
 	s_model_definition *model = model_definition_get(model_index);
+	match_assert(THIS_FILE, 1292, model);
 	bool distances_set = false;
 	long detail_level;
 
@@ -737,6 +739,7 @@ static void model_postprocess_lod(long model_index)
 static void model_postprocess_build_regions_from_render_model(long model_index)
 {
 	s_model_definition *model = model_definition_get(model_index);
+	match_assert(THIS_FILE, 1343, model);
 	render_model_definition *render_model = render_model_definition_get(model->render_model.index);
 	long region_index;
 	long node_index;
@@ -791,6 +794,7 @@ static void model_postprocess_build_regions_from_render_model(long model_index)
 static void model_postprocess_build_regions_from_collision_model(long model_index)
 {
 	s_model_definition *model = model_definition_get(model_index);
+	match_assert(THIS_FILE, 1415, model);
 	collision_model_definition *collision_model = collision_model_definition_get(model->collision_model.index);
 	long region_index;
 	long node_index;
@@ -845,6 +849,7 @@ static void model_postprocess_build_regions_from_collision_model(long model_inde
 static void model_postprocess_validate_collision_model(long model_index)
 {
 	s_model_definition *model = model_definition_get(model_index);
+	match_assert(THIS_FILE, 1489, model);
 
 	if (model->collision_model.index != NONE)
 	{
@@ -962,7 +967,7 @@ static void model_postprocess_validate_collision_model(long model_index)
 					if (TAG_BLOCK_GET_ELEMENT(&collision_model->materials, collision_material_index, collision_model_material)->name == material->name)
 					{
 						material->runtime_collision_material_index = (short)collision_material_index;
-						BIT_VECTOR_SET_FLAG(matched_collision_materials, collision_material_index, true);
+						BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 1634, matched_collision_materials), collision_material_index, true);
 						break;
 					}
 				}
@@ -977,7 +982,7 @@ static void model_postprocess_validate_collision_model(long model_index)
 			{
 				collision_model_material *collision_material = TAG_BLOCK_GET_ELEMENT(&collision_model->materials, material_index, collision_model_material);
 
-				if (!BIT_VECTOR_TEST_FLAG(matched_collision_materials, material_index))
+				if (!BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 1655, matched_collision_materials), material_index))
 				{
 					error(_error_category_objects, _error_silent, "### WARNING model '%s' does not define material type for collision material '%s'", tag_get_name(model_index), string_id_get_string_const(collision_material->name));
 				}
@@ -996,6 +1001,7 @@ done:
 static void model_postprocess_validate_animation_graph(long model_index)
 {
 	s_model_definition *model = model_definition_get(model_index);
+	match_assert(THIS_FILE, 1681, model);
 
 	if (model->animation_graph.index != NONE)
 	{
@@ -1121,9 +1127,9 @@ static void model_postprocess_variant_states(long model_index, long variant_inde
 
 		match_assert(THIS_FILE, 2689, flattened_state_index>=0 && flattened_state_index<flattened_state_count);
 
-		if (!BIT_VECTOR_TEST_FLAG(used_flattened_state_flags, flattened_state_index))
+		if (!BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 2691, used_flattened_state_flags), flattened_state_index))
 		{
-			BIT_VECTOR_SET_FLAG(used_flattened_state_flags, flattened_state_index, true);
+			BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 2693, used_flattened_state_flags), flattened_state_index, true);
 
 			if (variant_state->permutation_name == _string_id_empty_string)
 			{
@@ -1167,6 +1173,7 @@ static void model_postprocess_variant_states(long model_index, long variant_inde
 static void model_postprocess_clean_variants(long model_index)
 {
 	s_model_definition *model = model_definition_get(model_index);
+	match_assert(THIS_FILE, 2752, model);
 	long variant_index;
 
 	for (variant_index = model->variants.count - 1; variant_index >= 0; variant_index--)
@@ -1318,6 +1325,7 @@ static void model_postprocess_scenario_load_parameters(long model_index)
 static void model_postprocess_build_materials_from_collision_model(long model_index)
 {
 	s_model_definition *model = model_definition_get(model_index);
+	match_assert(THIS_FILE, 1088, model);
 	long collision_model_index = model->collision_model.index;
 	bool collision_model_loaded = false;
 
@@ -1381,6 +1389,7 @@ static void model_postprocess_build_materials_from_collision_model(long model_in
 static void model_postprocess_materials(long model_index)
 {
 	s_model_definition *model = model_definition_get(model_index);
+	match_assert(THIS_FILE, 1163, model);
 	long material_index;
 
 	for (material_index = 0; material_index < model->materials.count; material_index++)
@@ -1434,13 +1443,13 @@ static void model_postprocess_variant_inherit_permutations_recursive(long model_
 	{
 		if (variant_region->parent_variant_index != variant_index)
 		{
-			if (!BIT_VECTOR_TEST_FLAG(used_variant_bitvector, variant_region->parent_variant_index))
+			if (!BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 2307, used_variant_bitvector), variant_region->parent_variant_index))
 			{
 				s_model_variant *parent_variant = TAG_BLOCK_GET_ELEMENT(&model->variants, variant_region->parent_variant_index, s_model_variant);
 				long parent_region_index = NONE;
 				long parent_variant_region_index;
 
-				BIT_VECTOR_SET_FLAG(used_variant_bitvector, variant_region->parent_variant_index, true);
+				BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 2313, used_variant_bitvector), variant_region->parent_variant_index, true);
 
 				for (parent_variant_region_index = 0; parent_variant_region_index < parent_variant->regions.count; parent_variant_region_index++)
 				{
@@ -1666,7 +1675,7 @@ static bool compare_permutation_states(long a, long b, void const *compare_data)
 {
 	c_permutation_states const *permutation_states = (c_permutation_states const *)compare_data;
 
-	match_assert(THIS_FILE, 1731, compare_data!=NULL);
+	match_assert(THIS_FILE, 1761, compare_data!=NULL);
 
 	bool result = true;
 	s_model_variant_state const *state_a = &(*permutation_states)[a];
@@ -1694,6 +1703,7 @@ static bool compare_permutation_states(long a, long b, void const *compare_data)
 static bool model_region_sort_permutations_by_state(long model_index, long region_index, c_permutation_order *permutation_order)
 {
 	s_model_definition *model = model_definition_get(model_index);
+	match_assert(THIS_FILE, 1793, model);
 	char perumutation_map_not_valid_reason[1024] = "";
 	bool region_found = false;
 
@@ -1818,6 +1828,7 @@ static bool model_region_sort_permutations_by_state(long model_index, long regio
 static void model_postprocess_validate_physics_model(long model_index)
 {
 	s_model_definition *model = model_definition_get(model_index);
+	match_assert(THIS_FILE, 1945, model);
 
 	if (model->physics_model.index != NONE)
 	{
@@ -1993,6 +2004,7 @@ done:
 static void model_postprocess_variant_inheritance(long model_index)
 {
 	s_model_definition *model = model_definition_get(model_index);
+	match_assert(THIS_FILE, 2167, model);
 	long variant_index;
 
 	for (variant_index = 0; variant_index < model->variants.count; variant_index++)
@@ -2026,7 +2038,7 @@ static void model_postprocess_variant_inheritance(long model_index)
 			unsigned long used_variant_bitvector[BIT_VECTOR_SIZE_IN_LONGS(k_maximum_variants_per_model)];
 
 			csmemset(used_variant_bitvector, 0, sizeof(used_variant_bitvector));
-			BIT_VECTOR_SET_FLAG(used_variant_bitvector, variant_index, true);
+			BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 2206, used_variant_bitvector), variant_index, true);
 			model_postprocess_variant_inherit_permutations_recursive(model_index, variant_index, region_index, used_variant_bitvector);
 		}
 	}
@@ -2103,12 +2115,12 @@ static void model_postprocess_variant_regions(long model_index, long variant_ind
 		s_model_variant_region *variant_region = TAG_BLOCK_GET_ELEMENT(&variant->regions, region_index, s_model_variant_region);
 		long runtime_region_index = model_find_region_by_name(model_index, variant_region->region_name);
 
-		if (runtime_region_index != NONE && !BIT_VECTOR_TEST_FLAG(used_region_bitvector, runtime_region_index))
+		if (runtime_region_index != NONE && !BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 2571, used_region_bitvector), runtime_region_index))
 		{
 			variant->runtime_variant_region_indices[runtime_region_index] = (char)valid_region_count;
 			valid_region_count++;
 			variant_region->runtime_region_index = (char)runtime_region_index;
-			BIT_VECTOR_SET_FLAG(used_region_bitvector, runtime_region_index, true);
+			BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 2575, used_region_bitvector), runtime_region_index, true);
 			model_postprocess_variant_permutations(model_index, variant_index, region_index);
 		}
 		else
@@ -2126,6 +2138,7 @@ static void model_postprocess_variant_regions(long model_index, long variant_ind
 static void model_postprocess_variants(long model_index)
 {
 	s_model_definition *model = model_definition_get(model_index);
+	match_assert(THIS_FILE, 2505, model);
 	string_id variant_names[k_maximum_variants_per_model];
 	long variant_index;
 

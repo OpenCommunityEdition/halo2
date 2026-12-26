@@ -13,7 +13,6 @@
 static real const k_flying_stationary_velocity = 0.5f;
 static real const k_flying_stationary_throttle = 0.01f;
 static real const k_flying_turning_bank_requirement = 0.3f;
-static real const k_degrees_to_radians = _pi / 180.0f;
 static real k_flying_stationary_angular_velocity = k_degrees_to_radians * 2.0f;
 
 /* ---------- public code */

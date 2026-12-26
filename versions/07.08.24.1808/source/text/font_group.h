@@ -14,9 +14,9 @@ enum
 	k_font_version = 0xF0000001,
 	k_font_maximum_kerned_character = 255,
 	k_font_maximum_number_of_kerning_pairs = 96,
-	k_font_character_maximum_bitmap_width = 128,
+	k_font_character_maximum_bitmap_width = 256,
 	k_font_character_maximum_bitmap_height = 128,
-	k_font_maximum_packed_byte_count = 4096
+	k_font_maximum_packed_byte_count = 8192
 };
 
 enum e_font_id
@@ -34,6 +34,7 @@ enum e_font_id
 	_hud_number_font,
 	_subtitle_font,
 	_main_menu_font,
+	_unknown_font11, // 2007 has twelve fonts; the name of the last one is not in the programs
 	k_public_font_id_count
 };
 

@@ -19,6 +19,6 @@ public:
 
 /* ---------- prototypes */
 
-void draw_combo_box_item(DRAWITEMSTRUCT* draw_item, const char* text);
+void draw_combo_box_item(DRAWITEMSTRUCT* draw_item, const wchar_t* text);
 
 #endif // __DIALOG_UTILITIES_H__

@@ -6,7 +6,7 @@
 
 enum
 {
-	NUMBER_OF_TAG_GROUPS = 118
+	NUMBER_OF_TAG_GROUPS = 120
 };
 
 /* ---------- forward declarations */
@@ -63,6 +63,7 @@ extern tag_group shader_template_group;
 extern tag_group shader_light_response_group;
 extern tag_group shader_pass_group;
 extern tag_group vertex_shader_group;
+extern tag_group pixel_shader_group;
 extern tag_group decorator_set_group;
 extern tag_group decorators_group;
 extern tag_group sky_group;
@@ -133,5 +134,6 @@ extern tag_group sound_mix_group;
 extern tag_group sound_dialogue_constants_group;
 extern tag_group sound_cache_file_gestalt_group;
 extern tag_group cache_file_sound_group;
+extern tag_group mouse_cursor_definition_group;
 
 #endif // __TAG_GROUP_LIST_H__

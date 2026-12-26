@@ -5,6 +5,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries_errors.h"
 #include "memory/array.h"
 
@@ -25,21 +26,27 @@ public:
 	/* splits original_name ("bone_pelvis_atr_extra") into prefix, name and postfix */
 	void name_unify();
 
-	char name[MAXIMUM_INTERMEDIATE_SKELETON_NODE_NAME_LENGTH];
+	wchar_t name[MAXIMUM_INTERMEDIATE_SKELETON_NODE_NAME_LENGTH];
 	long parent_node_index;
 	long first_child_node_index;
 	long next_sibling_node_index;
-	char original_name[MAXIMUM_INTERMEDIATE_SKELETON_NODE_NAME_LENGTH];
-	char prefix[MAXIMUM_INTERMEDIATE_SKELETON_NODE_NAME_LENGTH];
-	char postfix[MAXIMUM_INTERMEDIATE_SKELETON_NODE_NAME_LENGTH];
+	wchar_t original_name[MAXIMUM_INTERMEDIATE_SKELETON_NODE_NAME_LENGTH];
+	wchar_t prefix[MAXIMUM_INTERMEDIATE_SKELETON_NODE_NAME_LENGTH];
+	wchar_t postfix[MAXIMUM_INTERMEDIATE_SKELETON_NODE_NAME_LENGTH];
 };
 
 /* the hierarchy of the nodes of a geometry, an animation or an animation graph, with unified names and in an order that is the same for all of them */
 class intermediate_skeleton
 {
 public:
+	/* the names of these three are ours */
+	long get_sorted_index(long original_index);
+	long get_original_index(long sorted_index);
+	intermediate_skeleton_node *get_node(long node_index);
+
 	intermediate_skeleton();
 
+	long get_root_node_index();
 	unsigned long get_checksum();
 	bool process_sorted_order();
 
@@ -83,71 +90,78 @@ public:
 template<typename t_node>
 bool intermediate_skeleton::create(t_node *source_nodes, long node_count)
 {
+	bool success = true;
 	bool has_parent_indices;
+	bool has_child_sibling_indices;
 	bool has_child_indices;
 	bool has_sibling_indices;
-	bool has_child_sibling_indices;
-	bool result;
-	long source_index;
-	short node_index;
 
 	root_node_index = NONE;
-	has_parent_indices = false;
-	has_child_indices = false;
-	has_sibling_indices = false;
 
 	has_parent_indices = false;
+	has_child_sibling_indices = false;
 	has_child_indices = false;
 	has_sibling_indices = false;
-	for (source_index = 0; source_index < node_count; source_index++)
+	for (long source_index = 0; source_index < node_count; source_index++)
 	{
-		has_parent_indices = has_parent_indices || source_nodes[source_index].parent_node_index != NONE;
-		has_child_indices = has_child_indices || source_nodes[source_index].first_child_node_index != NONE;
-		has_sibling_indices = has_sibling_indices || source_nodes[source_index].next_sibling_node_index != NONE;
+		t_node *source_node = &source_nodes[source_index];
+
+		has_parent_indices = has_parent_indices || source_node->parent_node_index != NONE;
+		has_child_indices = has_child_indices || source_node->first_child_node_index != NONE;
+		has_sibling_indices = has_sibling_indices || source_node->next_sibling_node_index != NONE;
 	}
 	has_child_sibling_indices = has_child_indices || has_sibling_indices;
 
 	if (node_count > 1 && !has_parent_indices && !has_child_sibling_indices)
 	{
-		error(_error_silent, "### ERROR no hierarchy information");
-		return false;
+		error(_error_silent, c_string_resource(3891).c_str());
+		success = false;
 	}
 
-	nodes.resize_fill(node_count, 0);
-	for (node_index = 0; node_index < node_count; node_index++)
+	if (success)
 	{
-		intermediate_skeleton_node *node = &nodes[node_index];
-		t_node *source_node = &source_nodes[node_index];
-
-		csstrnzcpy(node->original_name, source_node->name, sizeof(node->original_name));
-		node->name_unify();
-		node->parent_node_index = source_node->parent_node_index;
-		node->first_child_node_index = source_node->first_child_node_index;
-		node->next_sibling_node_index = source_node->next_sibling_node_index;
-	}
-
-	if (!has_parent_indices && has_child_sibling_indices)
-	{
-		update_parent_index_from_child_sibling_indices();
-	}
-	fix_clavicle_parenting();
-	fix_thigh_parenting();
-	update_child_sibling_indices_from_parent_index();
-
-	result = remove_duplicate_node_names();
-	if (result)
-	{
-		bool found_root_node = find_root_node(&root_node_index);
-
-		if (found_root_node)
+		nodes.resize(node_count);
+		for (short node_index = 0; node_index < node_count; node_index++)
 		{
-			compute_checksum();
-			created = true;
+			intermediate_skeleton_node *node = &nodes.elements[node_index];
+			t_node *source_node = &source_nodes[node_index];
+
+			csstrnzcpy(node->original_name, source_node->name, NUMBEROF(node->original_name));
+			node->name_unify();
+			node->parent_node_index = source_node->parent_node_index;
+			node->first_child_node_index = source_node->first_child_node_index;
+			node->next_sibling_node_index = source_node->next_sibling_node_index;
 		}
-		result = found_root_node;
 	}
 
-	return result;
+	if (success)
+	{
+		if (!has_parent_indices && has_child_sibling_indices)
+		{
+			update_parent_index_from_child_sibling_indices();
+		}
+		fix_clavicle_parenting();
+		fix_thigh_parenting();
+		update_child_sibling_indices_from_parent_index();
+	}
+
+	if (success)
+	{
+		success = remove_duplicate_node_names();
+	}
+
+	if (success)
+	{
+		success = find_root_node(&root_node_index);
+	}
+
+	if (success)
+	{
+		compute_checksum();
+		created = true;
+	}
+
+	return success;
 }
 
 template<typename t_node>
@@ -177,7 +191,7 @@ bool intermediate_skeleton::process_match(t_node *source_nodes, long node_count)
 
 		for (source_index = 0; source_index < source_skeleton.nodes.size(); source_index++)
 		{
-			if (!strcmp(node->name, source_skeleton.nodes.element(source_index).name))
+			if (!wcscmp(node->name, source_skeleton.nodes.element(source_index).name))
 			{
 				original_to_sorted_indices[node_index] = source_index;
 				sorted_to_original_indices[source_index] = node_index;
@@ -196,32 +210,34 @@ bool intermediate_skeleton::apply_array_reorder(t_element *elements, long elemen
 {
 	if (sorted_to_original_indices.size() > 0)
 	{
-		array_template<t_element> reordered_elements;
-		unsigned long index;
+		array_template<t_element> new_nodes;
 
-		reordered_elements.resize_fill(element_count, 0);
-		for (index = 0; index < nodes.size(); index++)
+		new_nodes.resize(element_count);
+		for (unsigned long index = 0; index < nodes.size(); index++)
 		{
-			t_element *reordered_element = &reordered_elements[index];
+			t_element *new_node = &new_nodes.elements[index];
 
-			if (sorted_to_original_indices[index] != NONE)
+			if (sorted_to_original_indices.elements[index] != NONE)
 			{
-				t_element const *element = &elements[sorted_to_original_indices[index]];
+				t_element const *element = &elements[sorted_to_original_indices.elements[index]];
 
-				csmemcpy(reordered_element, element, sizeof(t_element));
+				csmemcpy(new_node, element, sizeof(t_element));
 			}
 		}
-		for (index = 0; index < nodes.size(); index++)
+		for (unsigned long index = 0; index < nodes.size(); index++)
 		{
-			t_element const *reordered_element = &reordered_elements[index];
+			t_element *element = &elements[index];
+			t_element const *new_node = &new_nodes.elements[index];
 
-			csmemcpy(&elements[index], reordered_element, sizeof(t_element));
+			csmemcpy(element, new_node, sizeof(t_element));
 		}
 
 		return true;
 	}
-
-	return false;
+	else
+	{
+		return false;
+	}
 }
 
 template<typename t_node>
@@ -232,10 +248,10 @@ bool intermediate_skeleton::apply_node_remap(t_node *source_nodes, long node_cou
 	apply_array_reorder(source_nodes, node_count);
 	for (node_index = 0; node_index < nodes.size(); node_index++)
 	{
-		intermediate_skeleton_node *node = &nodes[node_index];
+		intermediate_skeleton_node *node = &nodes.elements[node_index];
 		t_node *source_node = &source_nodes[node_index];
 
-		csstrnzcpy(source_node->name, node->name, sizeof(source_node->name));
+		csstrnzcpy(source_node->name, node->name, NUMBEROF(source_node->name));
 		source_node->parent_node_index = node->parent_node_index;
 		source_node->next_sibling_node_index = node->next_sibling_node_index;
 		source_node->first_child_node_index = node->first_child_node_index;

@@ -39,7 +39,7 @@ enum e_dsound_mixbin
 
 /* ---------- macros */
 
-#define PLATFORM_SOUND_EFFECTS_XBOX_H "..\\..\\source\\sound\\platform_sound_effects_xbox.h"
+#define PLATFORM_SOUND_EFFECTS_XBOX_H "e:\\h2v\\main\\source\\sound\\platform_sound_effects_xbox.h"
 
 /* ---------- forward declarations */
 

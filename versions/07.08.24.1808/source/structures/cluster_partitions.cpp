@@ -1,5 +1,6 @@
 /* ---------- headers */
 
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
 #include "memory/data.h"
@@ -32,15 +33,15 @@ void cluster_partition_new(cluster_partition *partition, char const *name, long 
 	char buffer[256];
 
 	partition->cluster_first_data_references = (long *)game_state_malloc(name, "cluster references", MAXIMUM_CLUSTERS_PER_STRUCTURE * sizeof(long));
-	partition->data_reference_data = reference_list_new(csnzprintf(buffer, sizeof(buffer), "cluster %s", name), payload_size, MAXIMUM_DATUM_REFERENCES_PER_MAP);
-	partition->cluster_reference_data = reference_list_new(csnzprintf(buffer, sizeof(buffer), "%s cluster", name), 0, MAXIMUM_CLUSTER_REFERENCES_PER_MAP);
+	partition->data_reference_data = reference_list_new(csnzprintf(buffer, sizeof(buffer), sizeof(buffer), "cluster %s", name), payload_size, MAXIMUM_DATUM_REFERENCES_PER_MAP);
+	partition->cluster_reference_data = reference_list_new(csnzprintf(buffer, sizeof(buffer), sizeof(buffer), "%s cluster", name), 0, MAXIMUM_CLUSTER_REFERENCES_PER_MAP);
 
 	if (partition->cluster_first_data_references && partition->cluster_reference_data && partition->data_reference_data)
 	{
 	}
 	else
 	{
-		error(_error_log, "couldn't allocate %s cluster partition globals", name);
+		error(_error_log, c_string_resource(2637).c_str(), c_string_converter(name).get_wide()); /* couldn't allocate %s cluster partition globals */
 		match_halt(THIS_FILE, 56);
 	}
 }
@@ -86,8 +87,8 @@ void cluster_partition_delete(cluster_partition *partition)
 void cluster_partition_reconnect(cluster_partition *partition, long datum_index, long *first_cluster_reference, real_point3d const *position, real radius, location const *location, unsigned long const *override_cluster_bitvector, long payload_size, void const *payload, bool *cluster_overflow)
 {
 	short spanning_cluster_indices[MAXIMUM_CLUSTERS_PER_DATUM];
-	short cluster_index_count;
 	short actual_cluster_count;
+	short cluster_index_count;
 	short cluster_index_index;
 
 	match_assert(THIS_FILE, 122, partition);

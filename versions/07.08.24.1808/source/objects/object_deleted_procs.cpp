@@ -1,7 +1,6 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "ai/ai.h"
 #include "effects/effects.h"
 #include "game/game_engine.h"
 #include "game/players.h"
@@ -17,7 +16,6 @@ object_deleted_proc object_deleted_procs[] =
 {
 	objects_handle_deleted_object,
 	lights_handle_deleted_object,
-	ai_handle_deleted_object,
 	players_handle_deleted_object,
 	first_person_weapons_handle_deleted_object,
 	game_engine_handle_deleted_object,

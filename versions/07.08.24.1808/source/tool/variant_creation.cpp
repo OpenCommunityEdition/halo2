@@ -1,5 +1,6 @@
 /* ---------- headers */
 
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/debug_memory.h"
@@ -72,19 +73,19 @@ struct s_variant_enum_value
 
 /* ---------- prototypes */
 
-static void create_variant(char const *game_variant_type, char const *variant_description, char const *description_file_path, char const *variant_file_path);
+static void create_variant(c_static_string<128> const *game_variant_type, c_static_string<128> const *variant_description, c_static_string<256> const *description_file_path, c_static_string<256> const *variant_file_path);
 static void print_variant_help(void);
 static void clear_variant(s_game_variant *variant, e_game_variant_type variant_type);
-static void set_variant_name(s_game_variant *variant, char const *variant_description);
-static bool read_description_file(char const *description_file_path);
+static void set_variant_name(s_game_variant *variant, c_static_string<128> const *variant_description);
+static bool read_description_file(c_static_string<256> const *description_file_path);
 static bool read_description(s_file_reference *description_file);
-static bool parse_description(char *buffer);
-static bool write_variant(char const *variant_file_path, s_game_variant *variant);
-static s_variant_field const *find_variant_field(char const *field_string);
-static void set_variant_field(s_variant_field const *variant_field, char const *field_value);
-static s_variant_type_name const *find_variant_type(char const *game_variant_type);
-long find_enum_value(char const *field_value);
-long set_named_bit(long value, char const *field_value);
+static bool parse_description(wchar_t *buffer);
+static bool write_variant(s_game_variant *variant, c_static_string<256> const *variant_file_path);
+static s_variant_field const *find_variant_field(c_static_string<128> const *field_string);
+static void set_variant_field(s_variant_field const *variant_field, c_static_string<128> const *field_value);
+static s_variant_type_name const *find_variant_type(c_static_string<128> const *game_variant_type);
+long find_enum_value(c_static_string<128> const *field_value);
+long set_named_bit(unsigned long value, c_static_string<128> const *field_value);
 
 /* ---------- globals */
 
@@ -268,7 +269,6 @@ static s_variant_enum_value const k_variant_enum_values[] =
 	{ "_game_engine_starting_weapon_plasma_sword", 17 },
 	{ "_game_engine_starting_weapon_brute_plasma_rifle", 18 },
 	{ "_game_engine_starting_weapon_sentinel_beam", 19 },
-	{ "_game_engine_starting_weapon_sentinel_rpg", 20 },
 	{ "_ctf_engine_sudden_death_bit", 1 },
 	{ "_ctf_engine_flag_can_be_returned_bit", 2 },
 	{ "_ctf_engine_flag_at_home_to_score_bit", 3 },
@@ -323,29 +323,30 @@ void variant_creation(char const * const *arguments)
 {
 	c_static_string<128> game_variant_type;
 	c_static_string<128> variant_description;
-	c_static_string<256> description_file_path;
-	c_static_string<256> variant_file_path;
+	c_static_string<256> description_file;
+	c_static_string<256> output_variant_file;
 
-	game_variant_type = c_static_string<128>(arguments[0]);
-	variant_description = c_static_string<128>(arguments[1]);
-	description_file_path = c_static_string<256>(arguments[2]);
-	variant_file_path = c_static_string<256>(arguments[3]);
+	game_variant_type = arguments[0];
+	variant_description = arguments[1];
+	description_file = arguments[2];
+	output_variant_file = arguments[3];
 
-	create_variant(game_variant_type, variant_description, description_file_path, variant_file_path);
+	create_variant(&game_variant_type, &variant_description, &description_file, &output_variant_file);
 }
 
 /* ---------- private code */
 
-static void create_variant(char const *game_variant_type, char const *variant_description, char const *description_file_path, char const *variant_file_path)
+static void create_variant(c_static_string<128> const *game_variant_type, c_static_string<128> const *variant_description, c_static_string<256> const *description_file_path, c_static_string<256> const *variant_file_path)
 {
 	bool success = false;
+	s_variant_type_name const *variant_type = NULL;
 
 	match_assert(THIS_FILE, 490, game_variant_type);
 	match_assert(THIS_FILE, 491, variant_description);
 	match_assert(THIS_FILE, 492, description_file_path);
 	match_assert(THIS_FILE, 493, variant_file_path);
 
-	s_variant_type_name const *variant_type = find_variant_type(game_variant_type);
+	variant_type = find_variant_type(game_variant_type);
 
 	if (variant_type)
 	{
@@ -354,11 +355,12 @@ static void create_variant(char const *game_variant_type, char const *variant_de
 		clear_variant(&variant_from_description, variant_type->type);
 		set_variant_name(&variant_from_description, variant_description);
 
-		success = read_description_file(description_file_path) && write_variant(variant_file_path, &variant_from_description);
+		success = read_description_file(description_file_path);
+		success = success && write_variant(&variant_from_description, variant_file_path);
 	}
 	else
 	{
-		error(_error_silent, "incorrect game variant type provided: %s", game_variant_type);
+		error(_error_silent, c_string_resource(3254).c_str(), c_string_converter(game_variant_type->get_string()).get_wide());
 		print_variant_help();
 	}
 
@@ -367,7 +369,7 @@ static void create_variant(char const *game_variant_type, char const *variant_de
 
 static void print_variant_help(void)
 {
-	long index;
+	unsigned long index = 0;
 
 	console_printf("valid game variant types:");
 
@@ -432,27 +434,25 @@ static void clear_variant(s_game_variant *variant, e_game_variant_type variant_t
 	}
 }
 
-static void set_variant_name(s_game_variant *variant, char const *variant_description)
+static void set_variant_name(s_game_variant *variant, c_static_string<128> const *variant_description)
 {
-	wchar_t unicode_description[128];
-
-	unicode_description[0] = L'\0';
+	c_static_wchar_string<128> unicode_description;
 
 	match_assert(THIS_FILE, 574, variant);
 	match_assert(THIS_FILE, 575, variant_description);
 
-	ascii_string_to_wchar_string(variant_description, unicode_description, NUMBEROF(unicode_description));
-	ustrnzcpy(variant->name, unicode_description, k_game_variant_name_length);
+	unicode_description.set_char(variant_description->get_string());
+	ustrncpy(variant->name, unicode_description.get_string(), k_game_variant_name_length);
 }
 
-static bool read_description_file(char const *description_file_path)
+static bool read_description_file(c_static_string<256> const *description_file_path)
 {
 	bool success = false;
 	s_file_reference description_file_reference;
 
 	match_assert(THIS_FILE, 589, description_file_path);
 
-	file_reference_create_from_path(&description_file_reference, description_file_path, false);
+	file_reference_create_from_path(&description_file_reference, description_file_path->get_string(), false);
 
 	if (file_exists(&description_file_reference))
 	{
@@ -460,24 +460,24 @@ static bool read_description_file(char const *description_file_path)
 	}
 	else
 	{
-		error(_error_silent, "description file does not exist");
-		console_printf("file: %s does not exist", description_file_path);
+		error(_error_silent, c_string_resource(3255).c_str());
+		console_printf("file: %s does not exist", description_file_path->get_string());
 	}
 
 	return success;
 }
 
-static bool write_variant(char const *variant_file_path, s_game_variant *variant)
+static bool write_variant(s_game_variant *variant, c_static_string<256> const *variant_file_path)
 {
 	bool success = false;
-	unsigned long file_open_error = 0;
 	s_file_reference variant_file_reference;
+	unsigned long file_open_error = 0;
 
 	match_assert(THIS_FILE, 616, variant);
 	match_assert(THIS_FILE, 617, variant_file_path);
 
 	game_engine_variant_validate(variant);
-	file_reference_create_from_path(&variant_file_reference, variant_file_path, false);
+	file_reference_create_from_path(&variant_file_reference, variant_file_path->get_string(), false);
 
 	if (file_create(&variant_file_reference) && file_open(&variant_file_reference, FLAG(_permission_write_bit), &file_open_error))
 	{
@@ -489,23 +489,26 @@ static bool write_variant(char const *variant_file_path, s_game_variant *variant
 	return success;
 }
 
-static s_variant_field const *find_variant_field(char const *field_string)
+static s_variant_field const *find_variant_field(c_static_string<128> const *field_string)
 {
+	s_variant_field const *variant_field = NULL;
+
 	match_assert(THIS_FILE, 642, field_string);
 
-	for (long index = 0; index < NUMBEROF(k_variant_fields); index++)
+	for (unsigned long index = 0; index < NUMBEROF(k_variant_fields); index++)
 	{
-		if (strcmp_debug(field_string, k_variant_fields[index].name) == 0)
+		if (field_string->is_equal(k_variant_fields[index].name))
 		{
-			return &k_variant_fields[index].field;
+			variant_field = &k_variant_fields[index].field;
+			break;
 		}
 	}
 
-	return NULL;
+	return variant_field;
 }
 
 template<typename t_type>
-static void set_field_value(s_variant_field const *variant_field, char const *field_value, t_type *out_value)
+static void set_field_value(s_variant_field const *variant_field, c_static_string<128> const *field_value, t_type *out_value)
 {
 	match_assert(THIS_FILE, 860, variant_field);
 	match_assert(THIS_FILE, 861, field_value);
@@ -514,11 +517,11 @@ static void set_field_value(s_variant_field const *variant_field, char const *fi
 	switch (variant_field->value_type)
 	{
 		case _description_variant_value_number:
-			*out_value = (t_type)atol(field_value);
+			*out_value = (t_type)atol(field_value->get_string());
 			break;
 
 		case _description_variant_value_bit:
-			*out_value = (t_type)set_named_bit((long)*out_value, field_value);
+			*out_value = (t_type)set_named_bit((unsigned long)*out_value, field_value);
 			break;
 
 		case _description_variant_value_enum:
@@ -531,7 +534,7 @@ static void set_field_value(s_variant_field const *variant_field, char const *fi
 	}
 }
 
-static void set_variant_field(s_variant_field const *variant_field, char const *field_value)
+static void set_variant_field(s_variant_field const *variant_field, c_static_string<128> const *field_value)
 {
 	match_assert(THIS_FILE, 661, variant_field);
 	match_assert(THIS_FILE, 662, field_value);
@@ -541,20 +544,36 @@ static void set_variant_field(s_variant_field const *variant_field, char const *
 	switch (variant_field->field_type)
 	{
 		case _description_variant_type_short:
-			set_field_value(variant_field, field_value, (short *)variant_field->field);
+		{
+			short *out_value = (short *)variant_field->field;
+
+			set_field_value(variant_field, field_value, out_value);
 			break;
+		}
 
 		case _description_variant_type_long:
-			set_field_value(variant_field, field_value, (long *)variant_field->field);
+		{
+			long *out_value = (long *)variant_field->field;
+
+			set_field_value(variant_field, field_value, out_value);
 			break;
+		}
 
 		case _description_variant_type_dword:
-			set_field_value(variant_field, field_value, (unsigned long *)variant_field->field);
+		{
+			unsigned long *out_value = (unsigned long *)variant_field->field;
+
+			set_field_value(variant_field, field_value, out_value);
 			break;
+		}
 
 		case _description_variant_type_char:
-			set_field_value(variant_field, field_value, (char *)variant_field->field);
+		{
+			char *out_value = (char *)variant_field->field;
+
+			set_field_value(variant_field, field_value, out_value);
 			break;
+		}
 
 		case _description_variant_type_boolean:
 		{
@@ -567,8 +586,12 @@ static void set_variant_field(s_variant_field const *variant_field, char const *
 		}
 
 		case _description_variant_type_real:
-			set_field_value(variant_field, field_value, (real *)variant_field->field);
+		{
+			real *out_value = (real *)variant_field->field;
+
+			set_field_value(variant_field, field_value, out_value);
 			break;
+		}
 
 		default:
 			match_vassert(THIS_FILE, 713, false, "unreachable");
@@ -579,21 +602,24 @@ static void set_variant_field(s_variant_field const *variant_field, char const *
 static bool read_description(s_file_reference *description_file)
 {
 	bool success = false;
+	unsigned long size = 0;
 	unsigned long file_open_error = 0;
+	wchar_t *buffer = NULL;
 
 	match_assert(THIS_FILE, 728, description_file);
 
 	if (file_open(description_file, FLAG(_permission_read_bit), &file_open_error))
 	{
-		unsigned long size = file_get_eof(description_file);
-		char *buffer = (char *)debug_malloc(size + 1, 0, THIS_FILE, 733, NULL, NULL, NULL);
+		size = file_get_eof(description_file);
+		/* an original bug: the text is wide, so this is too small for the end that is written behind it */
+		buffer = (wchar_t *)debug_malloc(size + 1, 0, THIS_FILE, 734, NULL, NULL, NULL);
 
 		if (buffer)
 		{
 			file_read(description_file, size, true, buffer);
-			buffer[size] = '\0';
+			buffer[size] = L'\0';
 			success = parse_description(buffer);
-			debug_free(buffer, THIS_FILE, 743);
+			debug_free(buffer, THIS_FILE, 744);
 		}
 
 		file_close(description_file);
@@ -603,51 +629,56 @@ static bool read_description(s_file_reference *description_file)
 }
 
 /* the description is a list of names of fields, each with its value behind it */
-static bool parse_description(char *buffer)
+static bool parse_description(wchar_t *buffer)
 {
 	bool success = true;
-	bool found;
 	c_string_parser string_parser;
-	char temp_string[128] = "";
+	bool found = true;
+	wchar_t temp_string[128] = L"";
 	c_static_string<128> field_name;
 	c_static_string<128> field_value;
+	s_variant_field const *variant_field = NULL;
 
 	match_assert(THIS_FILE, 764, buffer);
 
 	string_parser.set_text(buffer);
 
-	do
+	while (found)
 	{
-		found = string_parser.get_string(temp_string, sizeof(temp_string));
+		found = string_parser.get_string(temp_string, NUMBEROF(temp_string));
 
 		if (found)
 		{
-			field_name = c_static_string<128>(temp_string);
-			found = string_parser.get_string(temp_string, sizeof(temp_string));
+			field_name = temp_string;
+			found = string_parser.get_string(temp_string, NUMBEROF(temp_string));
 
 			if (found)
 			{
-				field_value = c_static_string<128>(temp_string);
-
-				s_variant_field const *variant_field = find_variant_field(field_name);
-
-				if (variant_field)
-				{
-					set_variant_field(variant_field, field_value);
-				}
-				else
-				{
-					success = false;
-					error(_error_silent, "invalid field found: %s", field_name.get_string());
-				}
+				field_value = temp_string;
 			}
 		}
-	} while (success && found);
+
+		if (found)
+		{
+			variant_field = find_variant_field(&field_name);
+
+			if (variant_field)
+			{
+				set_variant_field(variant_field, &field_value);
+			}
+			else
+			{
+				found = false;
+				success = false;
+				error(_error_silent, c_string_resource(3256).c_str(), c_string_converter(field_name.get_string()).get_wide());
+			}
+		}
+	}
 
 	return success;
 }
 
-static s_variant_type_name const *find_variant_type(char const *game_variant_type)
+static s_variant_type_name const *find_variant_type(c_static_string<128> const *game_variant_type)
 {
 	s_variant_type_name const *variant_type = NULL;
 
@@ -655,7 +686,7 @@ static s_variant_type_name const *find_variant_type(char const *game_variant_typ
 
 	for (unsigned long index = 0; index < NUMBEROF(k_variant_types); index++)
 	{
-		if (strcmp_debug(game_variant_type, k_variant_types[index].name) == 0)
+		if (game_variant_type->is_equal(k_variant_types[index].name))
 		{
 			variant_type = &k_variant_types[index];
 			break;
@@ -665,7 +696,7 @@ static s_variant_type_name const *find_variant_type(char const *game_variant_typ
 	return variant_type;
 }
 
-long set_named_bit(long value, char const *field_value)
+long set_named_bit(unsigned long value, c_static_string<128> const *field_value)
 {
 	long result = 0;
 
@@ -673,12 +704,13 @@ long set_named_bit(long value, char const *field_value)
 
 	for (unsigned long index = 0; index < NUMBEROF(k_variant_enum_values); index++)
 	{
-		if (strcmp_debug(field_value, k_variant_enum_values[index].name) == 0)
+		if (field_value->is_equal(k_variant_enum_values[index].name))
 		{
 			c_flags<unsigned long, unsigned long, LONG_BITS> temp_flags;
 
+			temp_flags.set_unsafe(value);
 			temp_flags.set(k_variant_enum_values[index].value, true);
-			result = value | temp_flags.get_unsafe();
+			result = temp_flags.get_unsafe();
 			break;
 		}
 	}
@@ -686,7 +718,7 @@ long set_named_bit(long value, char const *field_value)
 	return result;
 }
 
-long find_enum_value(char const *field_value)
+long find_enum_value(c_static_string<128> const *field_value)
 {
 	long value = 0;
 
@@ -694,7 +726,7 @@ long find_enum_value(char const *field_value)
 
 	for (unsigned long index = 0; index < NUMBEROF(k_variant_enum_values); index++)
 	{
-		if (strcmp_debug(field_value, k_variant_enum_values[index].name) == 0)
+		if (field_value->is_equal(k_variant_enum_values[index].name))
 		{
 			value = k_variant_enum_values[index].value;
 			break;

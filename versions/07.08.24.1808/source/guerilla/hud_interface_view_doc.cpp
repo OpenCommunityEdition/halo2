@@ -24,9 +24,14 @@ struct hud_interface_bitmap_info
 
 hud_interface_view_doc *hud_interface_view_doc::global_doc = NULL;
 
+#undef THIS_FILE
+#define THIS_FILE ".\\hud_interface_view_doc.cpp"
+
 /* ---------- message map */
 
+#define new match_debug_new(27)
 IMPLEMENT_DYNCREATE(hud_interface_view_doc, CDocument)
+#undef new
 
 BEGIN_MESSAGE_MAP(hud_interface_view_doc, CDocument)
 END_MESSAGE_MAP()

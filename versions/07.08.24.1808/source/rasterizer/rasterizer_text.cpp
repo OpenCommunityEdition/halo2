@@ -27,9 +27,9 @@
 
 enum
 {
-	k_hardware_character_count = 512,
-	k_hardware_character_cache_bitmap_width = 256,
-	k_hardware_character_cache_bitmap_height = 256,
+	k_hardware_character_count = 1024,
+	k_hardware_character_cache_bitmap_width = 512,
+	k_hardware_character_cache_bitmap_height = 512,
 	k_maximum_utf32_string_length = 2048
 };
 
@@ -107,12 +107,8 @@ bool rasterizer_text_cache_is_initialized(void)
 bool rasterizer_text_cache_initialize(void)
 {
 	bool success = true;
-	word bitmap_flags = 0;
 	bitmap_data *bitmap;
-
-#ifdef _XBOX
-	bitmap_flags = FLAG(_bitmap_linear_bit) | FLAG(_bitmap_preallocated_bit);
-#endif
+	word bitmap_flags = 0;
 
 	match_assert(THIS_FILE, 156, !hardware_character_cache_globals.initialized);
 
@@ -169,6 +165,14 @@ void rasterizer_draw_string(rectangle2d const *bounds, rectangle2d const *clip_b
 	rasterizer_draw_utf32_string(bounds, clip_bounds, cursor, height_adjust, utf32_string, color, false);
 }
 
+void rasterizer_draw_utf8_string(rectangle2d const *bounds, rectangle2d const *clip_bounds, point2d *cursor, short height_adjust, char const *string, real_rgb_color const *color)
+{
+	utf32 utf32_string[k_maximum_utf32_string_length];
+
+	utf8_string_to_utf32_string(string, utf32_string, NUMBEROF(utf32_string));
+	rasterizer_draw_utf32_string(bounds, clip_bounds, cursor, height_adjust, utf32_string, color, false);
+}
+
 void rasterizer_draw_utf32_string(rectangle2d const *bounds, rectangle2d const *clip_bounds, point2d *cursor, short height_adjust, utf32 const *string, bool use_shader)
 {
 	rasterizer_draw_utf32_string_scaled(bounds, clip_bounds, cursor, height_adjust, string, 1.0f, NULL, NULL, use_shader);
@@ -189,9 +193,9 @@ void rasterizer_draw_utf32_string_scaled(rectangle2d const *bounds, rectangle2d 
 		if (rasterizer_debug_options.draw_dynamic_screen_geometry && global_window_parameters.rasterizer_target == _rasterizer_target_render_primary)
 		{
 			rasterizer_dynamic_screen_geometry_parameters parameters;
-			rectangle2d adjusted_bounds;
-			rectangle2d clipped_bounds;
 			bitmap_data *bitmap;
+			rectangle2d adjusted_bounds;
+			rectangle2d adjusted_clip;
 
 			magic_number++;
 			match_assert(THIS_FILE, 308, string);
@@ -211,12 +215,12 @@ void rasterizer_draw_utf32_string_scaled(rectangle2d const *bounds, rectangle2d 
 
 				if (!clip_bounds)
 				{
-					clipped_bounds = render.camera.viewport_bounds;
-					offset_rectangle2d(&clipped_bounds, -render.camera.viewport_bounds.x0, -render.camera.viewport_bounds.y0);
+					adjusted_clip = render.camera.viewport_bounds;
+					offset_rectangle2d(&adjusted_clip, -render.camera.viewport_bounds.x0, -render.camera.viewport_bounds.y0);
 				}
 				else
 				{
-					set_rectangle2d(&clipped_bounds,
+					set_rectangle2d(&adjusted_clip,
 						FLOOR(clip_bounds->x0, 0),
 						FLOOR(clip_bounds->y0, 0),
 						MIN(render.camera.viewport_bounds.x1 - render.camera.viewport_bounds.x0, clip_bounds->x1),
@@ -250,7 +254,7 @@ void rasterizer_draw_utf32_string_scaled(rectangle2d const *bounds, rectangle2d 
 				}
 
 				rasterizer_text_begin(&parameters);
-				draw_utf32_string(rasterizer_draw_character, &adjusted_bounds, cursor, &clipped_bounds, height_adjust, scale, string);
+				draw_utf32_string(rasterizer_draw_character, &adjusted_bounds, cursor, &adjusted_clip, height_adjust, scale, string);
 				rasterizer_text_end();
 			}
 		}
@@ -339,19 +343,19 @@ static void rasterizer_draw_character_internal(s_hardware_character *hardware_ch
 {
 	short cache_bitmap_x0 = hardware_character->x0;
 	short cache_bitmap_y0 = hardware_character->y0;
-	dynamic_screen_vertex vertices[4];
+	dynamic_screen_vertex vertices[6];
 
 	cache_bitmap_x0 += x;
 	cache_bitmap_y0 += y;
-	vertices[0].color = vertices[1].color = vertices[2].color = vertices[3].color = color;
-	vertices[0].position.x = vertices[3].position.x = origin.x;
-	vertices[1].position.x = vertices[2].position.x = origin.x + dx * scale;
-	vertices[0].position.y = vertices[1].position.y = origin.y;
-	vertices[2].position.y = vertices[3].position.y = origin.y + dy * scale;
-	vertices[0].texcoord.u = vertices[3].texcoord.u = cache_bitmap_x0;
-	vertices[1].texcoord.u = vertices[2].texcoord.u = cache_bitmap_x0 + dx;
-	vertices[0].texcoord.v = vertices[1].texcoord.v = cache_bitmap_y0;
-	vertices[2].texcoord.v = vertices[3].texcoord.v = cache_bitmap_y0 + dy;
+	vertices[0].color = vertices[1].color = vertices[2].color = vertices[3].color = vertices[4].color = vertices[5].color = color;
+	vertices[0].position.x = vertices[2].position.x = vertices[3].position.x = origin.x;
+	vertices[1].position.x = vertices[4].position.x = vertices[5].position.x = origin.x + dx * scale;
+	vertices[0].position.y = vertices[1].position.y = vertices[4].position.y = origin.y;
+	vertices[2].position.y = vertices[3].position.y = vertices[5].position.y = origin.y + dy * scale;
+	vertices[0].texcoord.u = vertices[2].texcoord.u = vertices[3].texcoord.u = cache_bitmap_x0;
+	vertices[1].texcoord.u = vertices[4].texcoord.u = vertices[5].texcoord.u = cache_bitmap_x0 + dx;
+	vertices[0].texcoord.v = vertices[1].texcoord.v = vertices[4].texcoord.v = cache_bitmap_y0;
+	vertices[2].texcoord.v = vertices[3].texcoord.v = vertices[5].texcoord.v = cache_bitmap_y0 + dy;
 
 	if (!permutation_proc || permutation_proc(vertices, permutation_context))
 	{
@@ -416,19 +420,10 @@ static void verify_hardware_character(long hardware_character_index)
 
 static void cache_hardware_format_character(e_character_data_index character_data_index)
 {
+	bool cached = false;
 	long hardware_character_index = character_data_get_hardware_block_index(character_data_index);
 
 	match_assert(THIS_FILE, 652, hardware_character_cache_globals.initialized);
-#ifdef TAG_BUILD
-	verify_hardware_character(hardware_character_index);
-
-	if (hardware_character_index != NONE)
-	{
-		return;
-	}
-	{
-#else
-	bool cached = false;
 
 	verify_hardware_character(hardware_character_index);
 
@@ -439,10 +434,10 @@ static void cache_hardware_format_character(e_character_data_index character_dat
 
 	if (!cached)
 	{
-#endif
 		s_font_character const *font_character = character_data_get_character(character_data_index);
 		bool characters_flushed = false;
 
+		match_assert(THIS_FILE, 667, font_character);
 		match_assert(THIS_FILE, 668, font_character->bitmap_width<=k_hardware_character_cache_bitmap_width);
 		match_assert(THIS_FILE, 669, font_character->bitmap_height<=k_hardware_character_cache_bitmap_height);
 
@@ -511,7 +506,7 @@ static void cache_hardware_format_character(e_character_data_index character_dat
 		{
 			s_hardware_character *hardware_character = &hardware_character_cache_globals.hardware_character_data[hardware_character_cache_globals.write_index];
 			bool pixels_read = false;
-			c_static_array<word, 4096> buffer;
+			c_static_array<word, 32768> buffer;
 
 			character_data_set_hardware_block_index(character_data_index, hardware_character_cache_globals.write_index);
 			hardware_character->character_data_index = character_data_index;
@@ -528,21 +523,18 @@ static void cache_hardware_format_character(e_character_data_index character_dat
 			{
 				c_profile_section_scoped profile_scope_font_cache_changed_rect(&profile_section_font_cache_changed_rect);
 				e_rasterizer_texture_lock lock = _rasterizer_texture_lock_no_overwrite;
+				long pitch;
 				void *base_address = NULL;
 				word const *source = buffer.get_elements();
-				long pitch;
 
-				if (!rasterizer_frame_is_software() && characters_flushed)
+				if (characters_flushed)
 				{
+					rasterizer_text_draw_and_flush();
 					lock = _rasterizer_texture_lock_wait;
 				}
 
-#ifdef TAG_BUILD
 				base_address = bitmap_2d_address(hardware_character_cache_globals.bitmap, 0, 0, 0);
 				pitch = hardware_character_cache_globals.bitmap->width * sizeof(word);
-#else
-				base_address = rasterizer_texture_lock(hardware_character_cache_globals.bitmap, lock, &pitch);
-#endif
 				if (base_address)
 				{
 					long source_index = 0;
@@ -579,11 +571,7 @@ static void cache_hardware_format_character(e_character_data_index character_dat
 						source_index += font_character->bitmap_width;
 					}
 
-#ifdef TAG_BUILD
 					rasterizer_bitmap_2d_changed_rect(hardware_character_cache_globals.bitmap, &dirty_rect, true);
-#else
-					rasterizer_texture_unlock(hardware_character_cache_globals.bitmap);
-#endif
 				}
 			}
 
@@ -639,10 +627,6 @@ void rasterizer_draw_wchar_string_shader(rectangle2d const *bounds, wchar_t cons
 
 void dump_live_font(void)
 {
-	s_file_reference file;
-
-	file_reference_create_from_path(&file, "live_font.tif", false);
-	tiff_export(&file, hardware_character_cache_globals.bitmap);
 }
 
 #ifdef DEBUG

@@ -67,19 +67,64 @@
 
 /* ---------- constants */
 
-#define THIS_FILE ".\\new_hierarchy_items.cpp"
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\new_hierarchy_items.cpp"
 
+/* The names of the nodes are strings of h2alang.dll in 2007. The identifiers are ours, the texts those of 2004. */
 enum
 {
-	/* in an argument list the compiler takes the name of the member for the structure of the same name */
-	k_script_data_block_offset = offsetof(scenario, cs_script_data)
+	_string_node_mission = 0x1286, // Mission
+	_string_node_objects = 0x1287, // Objects
+	_string_node_devices = 0x1288, // Devices
+	_string_node_machines = 0x1289, // Machines
+	_string_node_controls = 0x128a, // Controls
+	_string_node_light_fixtures = 0x128b, // Light fixtures
+	_string_node_device_groups = 0x128c, // Device groups
+	_string_node_scenery = 0x128d, // Scenery
+	_string_node_crates = 0x128e, // Crates
+	_string_node_sound_scenery = 0x128f, // Sound scenery
+	_string_node_lighting_data = 0x1290, // Lighting Data
+	_string_node_lights = 0x1291, // Lights
+	_string_node_game_data = 0x1292, // Game Data
+	_string_node_player_starting_points = 0x1293, // Player starting points
+	_string_node_spawn_data = 0x1294, // Spawn data
+	_string_node_respawn_zones = 0x1295, // Respawn zones
+	_string_node_initial_spawn_zones = 0x1296, // Initial spawn zones
+	_string_node_trigger_volumes = 0x1297, // Trigger Volumes
+	_string_node_netgame_flags = 0x1298, // Netgame flags
+	_string_node_netgame_equipment = 0x1299, // Netgame equipment
+	_string_node_starting_profiles = 0x129a, // Starting profiles
+	_string_node_decals = 0x129b, // Decals
+	_string_node_comment_flags = 0x129c, // Comment flags
+	_string_node_structure_data = 0x129d, // Structure Data
+	_string_node_cluster_palettes = 0x129e, // Cluster palettes
+	_string_node_background_sound_palette = 0x129f, // Background sound
+	_string_node_sound_environment_palette = 0x12a0, // Sound environment
+	_string_node_weather_palette = 0x12a1, // Weather
+	_string_node_atmospheric_fog_palette = 0x12a2, // Atmospheric fog
+	_string_node_cluster_points = 0x12a3, // Cluster Points
+	_string_node_cluster_background_sounds = 0x12a4, // Background sound
+	_string_node_cluster_sound_environments = 0x12a5, // Sound environment
+	_string_node_cluster_weather = 0x12a6, // Weather
+	_string_node_cluster_atmospheric_fog = 0x12a7, // Atmospheric fog
+	_string_node_spherical_harmonic_lighting = 0x12a8, // Spherical harmonic lighting
+	_string_node_lighting_points = 0x12a9, // Lighting points
+	_string_node_decorator_brush = 0x12aa, // Decorator brush
+	_string_node_projected_decals = 0x12ab, // Projected decals
+	_string_node_pvs_debug = 0x12ac, // PVS debug
+	_string_node_collision_planes = 0x12ad, // Collision planes
+	_string_node_structure_painter = 0x12ae, // Structure painter
+	_string_node_world_ruler = 0x12af, // World ruler
 };
 
 /* The node helper of a collection of objects in the blocks of the scenario. */
 #define GET_OBJECT_HELPER(collection_helper) get_object_helper_internal(collection_helper, object_collection, object_picker)
 
 /* The tags of the nodes are how the editor finds them, so each may be used once only. */
-#define ADD_NODE_TAG(line, tag) match_vassert(THIS_FILE, line, node_tags.insert(tag).second, "using duplicate node in hierarchy tags... this will fuck up so much shit")
+#define ADD_NODE_TAG(line, tag) \
+	if (!node_tag_set.insert(tag).second) \
+	{ \
+		match_vassert(THIS_FILE, __LINE__Var + line, false, "using duplicate node in hierarchy tags... this will fuck up so much shit"); \
+	}
 
 /* ---------- types */
 
@@ -135,6 +180,12 @@ long get_structure_bsp_element_index()
 	return global_structure_bsp_index_get();
 }
 
+/* Nobody calls it: the name is a guess. */
+long get_structure_bsp_tag_index()
+{
+	return global_structure_bsp_index_get() != NONE ? global_structure_bsp_tag_index_get() : NONE;
+}
+
 void initialize_trigger_volume(long index, void *element)
 {
 	scenario_trigger_volume *trigger_volume = (scenario_trigger_volume *)element;
@@ -146,47 +197,14 @@ void initialize_trigger_volume(long index, void *element)
 	trigger_volume->extents.k = 1.0f;
 }
 
-/* Names a new point after the first number that no other point of the set has. */
+/* Without the nodes of the AI nobody uses it, and nothing is left of it. */
 void initialize_cs_point_name(tag_block *block, void *element)
 {
-	if (block && block->count)
-	{
-		byte *last_element = (byte *)tag_block_get_element(block, block->count - 1);
-
-		if ((byte *)block->address <= (byte *)element && (byte *)element <= last_element)
-		{
-			cs_point *point = (cs_point *)element;
-			long point_index = ((unsigned long)element - (unsigned long)block->address) / sizeof(cs_point);
-			bit_vector used_numbers;
-
-			used_numbers.resize(block->count);
-
-			for (long index = 0; index < block->count; index++)
-			{
-				if (index != point_index)
-				{
-					cs_point *other_point = TAG_BLOCK_GET_ELEMENT(block, index, cs_point);
-					long number;
-
-					if (sscanf(other_point->name, "p%d", &number))
-					{
-						if (PIN(number, 0, block->count - 1) == number)
-						{
-							used_numbers.set_flag(number, true);
-						}
-					}
-				}
-			}
-
-			used_numbers.toggle_range(0, block->count - 1);
-
-			csnzprintf(point->name, sizeof(point->name), "p%d", used_numbers.first_set_flag());
-		}
-	}
 }
 
 static scenario_object_node_helper *get_object_helper_internal(boost::shared_ptr<scenario_object_collection_helper> &collection_helper, boost::shared_ptr<scenario_object_collection> &collection, const boost::shared_ptr<scenario_object_picker_container> &picker)
 {
+	match_line_base(293);
 	boost::shared_ptr<scenario_object_node_helper> &helper = object_helper_map[collection_helper.get()];
 
 	if (helper.get() == NULL)
@@ -196,11 +214,14 @@ static scenario_object_node_helper *get_object_helper_internal(boost::shared_ptr
 		helper.swap(new_helper);
 	}
 
+	match_assert(THIS_FILE, __LINE__Var + 9, helper.get());
+
 	return helper.get();
 }
 
 generic_node_information_factory *get_entire_hierarchy()
 {
+	match_line_base(312);
 	static boost::shared_ptr<create_tool_implementation> create_tool(new create_tool_implementation());
 	static boost::shared_ptr<field_extractor_factory> null_extractor(new null_field_extractor_factory());
 	static boost::shared_ptr<scenario_object_collection> object_collection(new scenario_object_collection());
@@ -208,15 +229,10 @@ generic_node_information_factory *get_entire_hierarchy()
 	static boost::shared_ptr<trigger_volume_picker> volume_picker(new trigger_volume_picker(*object_collection));
 	static boost::shared_ptr<c_scenario_placement_object_picker> placement_object_picker(new c_scenario_placement_object_picker(*object_collection));
 	static boost::shared_ptr<c_scenario_sound_scenery_picker> sound_scenery_picker(new c_scenario_sound_scenery_picker(*object_collection));
-	static boost::shared_ptr<fire_point_picker> firing_position_picker(new fire_point_picker(*object_collection));
 	static boost::shared_ptr<c_editor_collision_plane_picker> collision_plane_picker(new c_editor_collision_plane_picker());
 	static boost::shared_ptr<c_spawn_area_picker> spawn_area_picker(new c_spawn_area_picker(*object_collection));
 	static boost::shared_ptr<light_volume_picker> light_picker(new light_volume_picker(*object_collection));
 	static boost::shared_ptr<scenario_decal_picker> decal_picker(new scenario_decal_picker(*object_collection));
-	static boost::shared_ptr<c_ai_hint_quad_picker> jump_hint_picker(new c_ai_hint_quad_picker(*object_collection));
-	static boost::shared_ptr<c_ai_hint_line_picker> climb_hint_picker(new c_ai_hint_line_picker(*object_collection));
-	static boost::shared_ptr<c_ai_hint_well_picker> well_hint_picker(new c_ai_hint_well_picker(*object_collection));
-	static boost::shared_ptr<c_ai_flight_hint_picker> flight_hint_picker(new c_ai_flight_hint_picker(*object_collection));
 	static boost::shared_ptr<c_projection_volume_picker> projection_volume_picker(new c_projection_volume_picker(*object_collection));
 	static boost::shared_ptr<c_projection_volume_default_picker> projection_volume_default_picker(new c_projection_volume_default_picker(*object_collection, false));
 	static boost::shared_ptr<object_picker_container_composite> projection_volume_composite_picker(new object_picker_container_composite(object_picker_composite_init().add_picker(projection_volume_picker.get()).add_default_picker(projection_volume_default_picker.get())));
@@ -226,535 +242,281 @@ generic_node_information_factory *get_entire_hierarchy()
 	static boost::shared_ptr<object_picker_container_composite> spawn_area_composite_picker(new object_picker_container_composite(object_picker_composite_init().add_picker(spawn_area_picker.get()).add_default_picker(object_picker.get())));
 	static scenario_object_node_helper trigger_volume_node_helper(trigger_volume_helper, object_collection, trigger_volume_composite_picker);
 	static scenario_object_node_helper object_node_helper(scenario_object_helper, object_collection, object_composite_picker);
-	static scenario_object_node_helper biped_node_helper(scenario_biped_helper, object_collection, object_composite_picker);
 	static scenario_object_node_helper sound_scenery_node_helper(scenario_object_helper, object_collection, sound_scenery_composite_picker);
 	static scenario_object_node_helper spawn_zone_node_helper(static_spawn_zone_helper, object_collection, spawn_area_composite_picker);
-	static scenario_object_node_helper firing_position_node_helper(firing_position_helper, object_collection, firing_position_picker);
 	static scenario_object_node_helper light_volume_node_helper(light_volume_helper, object_collection, light_picker);
 	static scenario_object_node_helper decal_node_helper(scenario_decal_helper, object_collection, decal_picker);
-	static scenario_object_node_helper jump_hint_node_helper(ai_hint_parallelogram_helper, object_collection, jump_hint_picker);
-	static scenario_object_node_helper climb_hint_node_helper(ai_hint_line_segment_helper, object_collection, climb_hint_picker);
-	static scenario_object_node_helper well_hint_node_helper(ai_hint_well_helper, object_collection, well_hint_picker);
-	static scenario_object_node_helper flight_hint_node_helper(ai_hint_flight_helper, object_collection, flight_hint_picker);
 	static scenario_object_node_helper collision_plane_node_helper(editor_collision_plane_helper, object_collection, collision_plane_picker);
 	static scenario_object_node_helper projected_decal_node_helper(decorator_projected_decal_helper, object_collection, projection_volume_composite_picker);
 	static scenario_object_node_helper lighting_point_node_helper(generic_position_helper, object_collection, object_picker);
-	static scenario_object_node_helper flock_source_node_helper(flock_source_helper, object_collection, object_picker);
-	static scenario_object_node_helper flock_sink_node_helper(flock_sink_helper, object_collection, object_picker);
-	static boost::shared_ptr<animation_recorder_tool> animation_recorder(new animation_recorder_tool());
 	static boost::shared_ptr<zone_visual_info> zone_visual(new zone_visual_info());
 	static boost::shared_ptr<area_visual_info> area_visual(new area_visual_info());
-	static boost::shared_ptr<squad_visual_info> squad_visual(new squad_visual_info());
 
-	std::set<unsigned long> node_tags;
+	std::set<unsigned long> node_tag_set;
 
-	ADD_NODE_TAG(436, 'miss');
+	ADD_NODE_TAG(64, 'miss')
 	static generic_node_information_factory mission(
 		node_factory_initialization_data().set_parent(NULL).set_view_types(5).set_extractor(new tag_field_extractor_factory(get_scenario_tag_index, SCENARIO_GROUP_TAG)).set_user_interface(NULL),
-		node_information_constant_data().set_node_name("Mission").set_visual_type(0).set_edit_flags(0).set_node_tag('miss'));
+		node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_mission)).set_visual_type(0).set_edit_flags(0).set_node_tag('miss'));
 
-	ADD_NODE_TAG(442, 'obj ');
+	ADD_NODE_TAG(67, 'obj ')
 	static generic_node_information_factory objects(
 		node_factory_initialization_data().set_parent(mission).set_view_types(5).set_extractor(null_extractor).set_user_interface(NULL),
-		node_information_constant_data().set_node_name("Objects").set_visual_type(0).set_edit_flags(0).set_node_tag('obj '));
+		node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_objects)).set_visual_type(0).set_edit_flags(0).set_node_tag('obj '));
 
-	ADD_NODE_TAG(443, 'devi');
+	ADD_NODE_TAG(68, 'devi')
 	static generic_node_information_factory devices(
 		node_factory_initialization_data().set_parent(objects).set_view_types(5).set_extractor(null_extractor).set_user_interface(NULL),
-		node_information_constant_data().set_node_name("Devices").set_visual_type(0).set_edit_flags(0).set_node_tag('devi'));
+		node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_devices)).set_visual_type(0).set_edit_flags(0).set_node_tag('devi'));
 
-	ADD_NODE_TAG(444, 'mach');
+	ADD_NODE_TAG(69, 'mach')
 	static scenario_object_node_information_factory machines(
 		&object_node_helper,
 		new scenario_block_field_extractor_factory(offsetof(scenario, machines), _object_type_machine, NULL),
 		node_factory_initialization_data().set_parent(devices).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-		node_information_constant_data().set_node_name("Machines").set_visual_type(0).set_node_tag('mach'));
+		node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_machines)).set_visual_type(0).set_node_tag('mach'));
 
-	ADD_NODE_TAG(445, 'ctrl');
+	ADD_NODE_TAG(70, 'ctrl')
 	static scenario_object_node_information_factory controls(
 		&object_node_helper,
 		new scenario_block_field_extractor_factory(offsetof(scenario, controls), _object_type_control, NULL),
 		node_factory_initialization_data().set_parent(devices).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-		node_information_constant_data().set_node_name("Controls").set_visual_type(0).set_node_tag('ctrl'));
+		node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_controls)).set_visual_type(0).set_node_tag('ctrl'));
 
-	ADD_NODE_TAG(446, 'lifx');
+	ADD_NODE_TAG(71, 'lifx')
 	static scenario_object_node_information_factory light_fixtures(
 		&object_node_helper,
 		new scenario_block_field_extractor_factory(offsetof(scenario, light_fixtures), _object_type_light_fixture, NULL),
 		node_factory_initialization_data().set_parent(devices).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-		node_information_constant_data().set_node_name("Light fixtures").set_visual_type(0).set_node_tag('lifx'));
+		node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_light_fixtures)).set_visual_type(0).set_node_tag('lifx'));
 
-	ADD_NODE_TAG(447, 'devg');
+	ADD_NODE_TAG(72, 'devg')
 	static block_node_information_factory device_groups(
 		new block_field_extractor_factory(3, offsetof(scenario, device_groups), NULL, NULL),
 		node_factory_initialization_data().set_parent(devices).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(NULL).set_visual_info(NULL),
-		node_information_constant_data().set_node_name("Device groups").set_visual_type(0).set_edit_flags(0).set_node_tag('devg'));
+		node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_device_groups)).set_visual_type(0).set_edit_flags(0).set_node_tag('devg'));
 
-	ADD_NODE_TAG(449, 'item');
-	static generic_node_information_factory items(
-		node_factory_initialization_data().set_parent(objects).set_view_types(5).set_extractor(null_extractor).set_user_interface(NULL),
-		node_information_constant_data().set_node_name("Items").set_visual_type(0).set_edit_flags(0).set_node_tag('item'));
-
-	ADD_NODE_TAG(450, 'equi');
-	static scenario_object_node_information_factory equipment(
-		&object_node_helper,
-		new scenario_block_field_extractor_factory(offsetof(scenario, equipment), _object_type_equipment, NULL),
-		node_factory_initialization_data().set_parent(items).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-		node_information_constant_data().set_node_name("Equipment").set_visual_type(0).set_node_tag('equi'));
-
-	ADD_NODE_TAG(451, 'weap');
-	static scenario_object_node_information_factory weapons(
-		&object_node_helper,
-		new scenario_block_field_extractor_factory(offsetof(scenario, weapons), _object_type_weapon, NULL),
-		node_factory_initialization_data().set_parent(items).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-		node_information_constant_data().set_node_name("Weapons").set_visual_type(0).set_node_tag('weap'));
-
-	ADD_NODE_TAG(453, 'unit');
-	static generic_node_information_factory units(
-		node_factory_initialization_data().set_parent(objects).set_view_types(5).set_extractor(null_extractor).set_user_interface(NULL),
-		node_information_constant_data().set_node_name("Units").set_visual_type(0).set_edit_flags(0).set_node_tag('unit'));
-
-	ADD_NODE_TAG(454, 'bipd');
-	static scenario_object_node_information_factory bipeds(
-		&biped_node_helper,
-		new scenario_block_field_extractor_factory(offsetof(scenario, bipeds), _object_type_biped, NULL),
-		node_factory_initialization_data().set_parent(units).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-		node_information_constant_data().set_node_name("Bipeds").set_visual_type(0).set_node_tag('bipd'));
-
-	ADD_NODE_TAG(455, 'vehi');
-	static scenario_object_node_information_factory vehicles(
-		&object_node_helper,
-		new scenario_block_field_extractor_factory(offsetof(scenario, vehicles), _object_type_vehicle, NULL),
-		node_factory_initialization_data().set_parent(units).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-		node_information_constant_data().set_node_name("Vehicles").set_visual_type(0).set_node_tag('vehi'));
-
-	ADD_NODE_TAG(457, 'scen');
+	ADD_NODE_TAG(73, 'scen')
 	static scenario_object_node_information_factory scenery(
 		&object_node_helper,
 		new scenario_block_field_extractor_factory(offsetof(scenario, scenery), _object_type_scenery, NULL),
 		node_factory_initialization_data().set_parent(objects).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-		node_information_constant_data().set_node_name("Scenery").set_visual_type(0).set_node_tag('scen'));
+		node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_scenery)).set_visual_type(0).set_node_tag('scen'));
 
-	ADD_NODE_TAG(458, 'blok');
+	ADD_NODE_TAG(74, 'blok')
 	static scenario_object_node_information_factory crates(
 		&object_node_helper,
 		new scenario_block_field_extractor_factory(offsetof(scenario, crates), _object_type_crate, NULL),
 		node_factory_initialization_data().set_parent(objects).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-		node_information_constant_data().set_node_name("Crates").set_visual_type(0).set_node_tag('blok'));
+		node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_crates)).set_visual_type(0).set_node_tag('blok'));
 
-	ADD_NODE_TAG(459, 'crea');
-	static scenario_object_node_information_factory creatures(
-		&object_node_helper,
-		new scenario_block_field_extractor_factory(offsetof(scenario, creatures), _object_type_creature, NULL),
-		node_factory_initialization_data().set_parent(objects).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-		node_information_constant_data().set_node_name("Creatures").set_visual_type(0).set_node_tag('crea'));
-
-	ADD_NODE_TAG(460, 'sscn');
+	ADD_NODE_TAG(75, 'sscn')
 	static scenario_object_node_information_factory sound_scenery(
 		&sound_scenery_node_helper,
 		new scenario_block_field_extractor_factory(offsetof(scenario, sound_scenery), _object_type_sound_scenery, NULL),
 		node_factory_initialization_data().set_parent(objects).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-		node_information_constant_data().set_node_name("Sound scenery").set_visual_type(0).set_node_tag('sscn'));
+		node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_sound_scenery)).set_visual_type(0).set_node_tag('sscn'));
 
-	ADD_NODE_TAG(462, 'ldat');
+	ADD_NODE_TAG(78, 'ldat')
 	static generic_node_information_factory lighting_data(
 		node_factory_initialization_data().set_parent(mission).set_view_types(5).set_extractor(null_extractor).set_user_interface(NULL),
-		node_information_constant_data().set_node_name("Lighting Data").set_visual_type(0).set_edit_flags(0).set_node_tag('ldat'));
+		node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_lighting_data)).set_visual_type(0).set_edit_flags(0).set_node_tag('ldat'));
 
-	ADD_NODE_TAG(463, 'livl');
+	ADD_NODE_TAG(79, 'livl')
 	static scenario_object_node_information_factory lights(
 		&light_volume_node_helper,
 		new scenario_block_field_extractor_factory(offsetof(scenario, lights), NONE, 'ligh', NULL),
 		node_factory_initialization_data().set_parent(lighting_data).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-		node_information_constant_data().set_node_name("Lights").set_visual_type(0).set_node_tag('livl'));
+		node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_lights)).set_visual_type(0).set_node_tag('livl'));
 
-	ADD_NODE_TAG(465, 'aifl');
-	static generic_node_information_factory ai(
-		node_factory_initialization_data().set_parent(mission).set_view_types(5).set_extractor(null_extractor).set_user_interface(NULL),
-		node_information_constant_data().set_node_name("AI").set_visual_type(0).set_edit_flags(0).set_node_tag('aifl'));
-
-	ADD_NODE_TAG(466, 'sqgp');
-	static block_node_information_factory squad_groups(
-		new block_field_extractor_factory(3, offsetof(scenario, ai_squad_groups), NULL, NULL),
-		node_factory_initialization_data().set_parent(ai).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(NULL).set_visual_info(NULL),
-		node_information_constant_data().set_node_name("Squad groups").set_visual_type(0).set_edit_flags(0).set_node_tag('sqgp'));
-
-	ADD_NODE_TAG(468, 'sqad');
-	static block_node_information_factory squads(
-		new block_field_extractor_factory(3, offsetof(scenario, ai_squads), NULL, NULL),
-		node_information_constant_data().set_node_name("Squads").set_visual_type(0).set_node_tag('sqad'),
-		node_factory_initialization_data().set_parent(ai).set_view_types(0xFD).set_extractor(new block_element_field_extractor_factory()).set_user_interface(NULL).set_visual_info(squad_visual),
-		node_information_constant_data().set_node_name(NULL).set_visual_type(1).set_node_tag('sqad'));
-
-	ADD_NODE_TAG(469, 'aspt');
-	static scenario_object_node_information_factory starting_points(
-		GET_OBJECT_HELPER(actor_starting_location_helper),
-		new block_field_extractor_factory(14, offsetof(squad_definition, starting_locations), NULL, NULL),
-		node_factory_initialization_data().set_parent(squads).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-		node_information_constant_data().set_node_name("Starting points").set_visual_type(0).set_node_tag('aspt'));
-
-	ADD_NODE_TAG(471, 'zone');
-	static block_node_information_factory zones(
-		new block_field_extractor_factory(3, offsetof(scenario, ai_zones), NULL, NULL),
-		node_information_constant_data().set_node_name("Zones").set_visual_type(0).set_node_tag('zone'),
-		node_factory_initialization_data().set_parent(ai).set_view_types(0xFD).set_extractor(new block_element_field_extractor_factory()).set_user_interface(NULL).set_visual_info(zone_visual),
-		node_information_constant_data().set_node_name(NULL).set_visual_type(1).set_node_tag('zone'));
-
-	ADD_NODE_TAG(472, 'frpt');
-	static scenario_object_node_information_factory firing_positions(
-		&firing_position_node_helper,
-		new c_firing_position_field_extractor_factory(14, offsetof(zone_definition, firing_points), NULL, NULL),
-		node_factory_initialization_data().set_parent(zones).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-		node_information_constant_data().set_node_name("Firing positions").set_visual_type(0).set_node_tag('frpt'));
-
-	ADD_NODE_TAG(473, 'area');
-	static block_node_information_factory areas(
-		new block_field_extractor_factory(3, offsetof(zone_definition, areas), NULL, NULL),
-		node_factory_initialization_data().set_parent(zones).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(NULL).set_visual_info(area_visual),
-		node_information_constant_data().set_node_name("Areas").set_visual_type(0).set_edit_flags(0).set_node_tag('area'));
-
-	ADD_NODE_TAG(475, 'ordr');
-	static block_node_information_factory orders(
-		new block_field_extractor_factory(27, offsetof(scenario, ai_orders), NULL, NULL),
-		node_factory_initialization_data().set_parent(ai).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(NULL).set_visual_info(NULL),
-		node_information_constant_data().set_node_name("Orders").set_visual_type(0).set_edit_flags(1).set_node_tag('ordr'));
-
-	ADD_NODE_TAG(477, 'aitr');
-	static block_node_information_factory triggers(
-		new block_field_extractor_factory(3, offsetof(scenario, ai_triggers), NULL, NULL),
-		node_factory_initialization_data().set_parent(ai).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(NULL).set_visual_info(NULL),
-		node_information_constant_data().set_node_name("Triggers").set_visual_type(0).set_edit_flags(1).set_node_tag('aitr'));
-
-	ADD_NODE_TAG(479, 'cssc');
-	static generic_node_information_factory script_data(
-		node_factory_initialization_data().set_parent(ai).set_view_types(5).set_extractor(new c_single_block_element_field_extractor_factory(k_script_data_block_offset, NULL)).set_user_interface(NULL),
-		node_information_constant_data().set_node_name("Script data").set_visual_type(0).set_edit_flags(0).set_node_tag('cssc'));
-
-	ADD_NODE_TAG(480, 'csps');
-	static block_node_information_factory point_sets(
-		new block_field_extractor_factory(3, offsetof(cs_script_data, point_sets), NULL, NULL),
-		node_information_constant_data().set_node_name("Point sets").set_visual_type(0).set_node_tag('csps'),
-		node_factory_initialization_data().set_parent(script_data).set_view_types(0xFD).set_extractor(new block_element_field_extractor_factory()).set_user_interface(NULL).set_visual_info(NULL),
-		node_information_constant_data().set_node_name(NULL).set_visual_type(1).set_node_tag('csps'));
-
-	ADD_NODE_TAG(481, 'cspt');
-	static scenario_object_node_information_factory points(
-		GET_OBJECT_HELPER(cs_point_helper),
-		new block_field_extractor_factory(6, offsetof(cs_point_set, point_data), NULL, initialize_cs_point_name),
-		node_factory_initialization_data().set_parent(point_sets).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-		node_information_constant_data().set_node_name("Points").set_visual_type(0).set_node_tag('cspt'));
-
-	ADD_NODE_TAG(483, 'mscn');
-	static block_node_information_factory scenes(
-		new block_field_extractor_factory(27, offsetof(scenario, ai_mission_dialogue_scenes), NULL, NULL),
-		node_factory_initialization_data().set_parent(ai).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(NULL).set_visual_info(NULL),
-		node_information_constant_data().set_node_name("Scenes").set_visual_type(0).set_edit_flags(1).set_node_tag('mscn'));
-
-	ADD_NODE_TAG(490, 'airf');
-	static generic_node_information_factory ai_references(
-		node_factory_initialization_data().set_parent(ai).set_view_types(5).set_extractor(null_extractor).set_user_interface(NULL),
-		node_information_constant_data().set_node_name("References").set_visual_type(0).set_edit_flags(0).set_node_tag('airf'));
-
-	ADD_NODE_TAG(491, 'aian');
-	static block_node_information_factory ai_animations(
-		new block_field_extractor_factory(3, offsetof(scenario, ai_animation_references), NULL, NULL),
-		node_factory_initialization_data().set_parent(ai_references).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(NULL).set_visual_info(NULL),
-		node_information_constant_data().set_node_name("Animations").set_visual_type(0).set_edit_flags(0).set_node_tag('aian'));
-
-	ADD_NODE_TAG(492, 'aisc');
-	static block_node_information_factory ai_scripts(
-		new block_field_extractor_factory(3, offsetof(scenario, ai_script_references), NULL, NULL),
-		node_factory_initialization_data().set_parent(ai_references).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(NULL).set_visual_info(NULL),
-		node_information_constant_data().set_node_name("Scripts").set_visual_type(0).set_edit_flags(0).set_node_tag('aisc'));
-
-	ADD_NODE_TAG(493, 'airc');
-	static block_node_information_factory ai_recordings(
-		new block_field_extractor_factory(3, offsetof(scenario, ai_recording_references), NULL, NULL),
-		node_factory_initialization_data().set_parent(ai_references).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(NULL).set_visual_info(NULL),
-		node_information_constant_data().set_node_name("Recordings").set_visual_type(0).set_edit_flags(0).set_node_tag('airc'));
-
-	ADD_NODE_TAG(501, 'aipt');
-	static generic_node_information_factory pathfinding(
-		node_factory_initialization_data().set_parent(ai).set_view_types(6).set_extractor(new c_single_block_element_field_extractor_factory(offsetof(scenario, ai_pathfinding_data), get_structure_bsp_element_index)).set_user_interface(NULL),
-		node_information_constant_data().set_node_name("Pathfinding data").set_visual_type(0).set_edit_flags(0).set_node_tag('aipt'));
-
-	ADD_NODE_TAG(502, 'ptht');
-	static generic_node_information_factory hints(
-		node_factory_initialization_data().set_parent(pathfinding).set_view_types(5).set_extractor(new c_single_block_element_field_extractor_factory(offsetof(pathfinding_data, user_hints), NULL)).set_user_interface(NULL),
-		node_information_constant_data().set_node_name("Hints").set_visual_type(0).set_edit_flags(0).set_node_tag('ptht'));
-
-	ADD_NODE_TAG(503, 'well');
-	static scenario_object_node_information_factory well_hints(
-		&well_hint_node_helper,
-		new block_field_extractor_factory(14, offsetof(user_hint_data, well_hints), NULL, NULL),
-		node_factory_initialization_data().set_parent(hints).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-		node_information_constant_data().set_node_name("Well hints").set_visual_type(0).set_node_tag('well'));
-
-	ADD_NODE_TAG(504, 'jmht');
-	static scenario_object_node_information_factory jump_hints(
-		&jump_hint_node_helper,
-		new block_field_extractor_factory(14, offsetof(user_hint_data, jump_hints), NULL, NULL),
-		node_factory_initialization_data().set_parent(hints).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-		node_information_constant_data().set_node_name("Jump hints").set_visual_type(0).set_node_tag('jmht'));
-
-	ADD_NODE_TAG(505, 'clht');
-	static scenario_object_node_information_factory climb_hints(
-		&climb_hint_node_helper,
-		new block_field_extractor_factory(14, offsetof(user_hint_data, climb_hints), NULL, NULL),
-		node_factory_initialization_data().set_parent(hints).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-		node_information_constant_data().set_node_name("Climb hints").set_visual_type(0).set_node_tag('clht'));
-
-	ADD_NODE_TAG(506, 'fly!');
-	static scenario_object_node_information_factory flight_hints(
-		&flight_hint_node_helper,
-		new block_field_extractor_factory(14, offsetof(user_hint_data, flight_hints), NULL, NULL),
-		node_factory_initialization_data().set_parent(hints).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-		node_information_constant_data().set_node_name("Flight hints").set_visual_type(0).set_node_tag('fly!'));
-
-	ADD_NODE_TAG(508, 'flok');
-	static block_node_information_factory flocks(
-		new block_field_extractor_factory(3, offsetof(scenario, ai_flocks), NULL, NULL),
-		node_information_constant_data().set_node_name("Flocks").set_visual_type(0).set_node_tag('flok'),
-		node_factory_initialization_data().set_parent(ai).set_view_types(0xFD).set_extractor(new block_element_field_extractor_factory()).set_user_interface(NULL).set_visual_info(NULL),
-		node_information_constant_data().set_node_name(NULL).set_visual_type(1).set_node_tag('flok'));
-
-	ADD_NODE_TAG(509, 'flsr');
-	static scenario_object_node_information_factory flock_sources(
-		&flock_source_node_helper,
-		new block_field_extractor_factory(14, offsetof(flock_definition, sources), NULL, NULL),
-		node_factory_initialization_data().set_parent(flocks).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-		node_information_constant_data().set_node_name("Sources").set_visual_type(0).set_node_tag('flsr'));
-
-	ADD_NODE_TAG(510, 'flsn');
-	static scenario_object_node_information_factory flock_sinks(
-		&flock_sink_node_helper,
-		new block_field_extractor_factory(14, offsetof(flock_definition, sinks), NULL, NULL),
-		node_factory_initialization_data().set_parent(flocks).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-		node_information_constant_data().set_node_name("Sinks").set_visual_type(0).set_node_tag('flsn'));
-
-	ADD_NODE_TAG(512, 'gdat');
+	ADD_NODE_TAG(82, 'gdat')
 	static generic_node_information_factory game_data(
 		node_factory_initialization_data().set_parent(mission).set_view_types(5).set_extractor(null_extractor).set_user_interface(NULL),
-		node_information_constant_data().set_node_name("Game Data").set_visual_type(0).set_edit_flags(0).set_node_tag('gdat'));
+		node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_game_data)).set_visual_type(0).set_edit_flags(0).set_node_tag('gdat'));
 
-	ADD_NODE_TAG(513, 'pstp');
+	ADD_NODE_TAG(83, 'pstp')
 	static scenario_object_node_information_factory player_starting_points(
 		GET_OBJECT_HELPER(starting_position_helper),
 		new block_field_extractor_factory(14, offsetof(scenario, players), NULL, NULL),
 		node_factory_initialization_data().set_parent(game_data).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-		node_information_constant_data().set_node_name("Player starting points").set_visual_type(0).set_node_tag('pstp'));
+		node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_player_starting_points)).set_visual_type(0).set_node_tag('pstp'));
 
-	ADD_NODE_TAG(514, 'spdt');
+	ADD_NODE_TAG(84, 'spdt')
 	static generic_node_information_factory spawn_data(
 		node_factory_initialization_data().set_parent(game_data).set_view_types(5).set_extractor(new c_single_block_element_field_extractor_factory(offsetof(scenario, spawn_data), NULL)).set_user_interface(NULL),
-		node_information_constant_data().set_node_name("Spawn data").set_visual_type(0).set_edit_flags(0).set_node_tag('spdt'));
+		node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_spawn_data)).set_visual_type(0).set_edit_flags(0).set_node_tag('spdt'));
 
-	ADD_NODE_TAG(515, 'ispz');
+	ADD_NODE_TAG(85, 'ispz')
 	static scenario_object_node_information_factory respawn_zones(
 		&spawn_zone_node_helper,
 		new block_field_extractor_factory(14, offsetof(s_scenario_spawn_data, scenario_respawn_zones), NULL, NULL),
 		node_factory_initialization_data().set_parent(spawn_data).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-		node_information_constant_data().set_node_name("Respawn zones").set_visual_type(0).set_node_tag('ispz'));
+		node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_respawn_zones)).set_visual_type(0).set_node_tag('ispz'));
 
-	ADD_NODE_TAG(516, 'rspz');
+	ADD_NODE_TAG(86, 'rspz')
 	static scenario_object_node_information_factory initial_spawn_zones(
 		&spawn_zone_node_helper,
 		new block_field_extractor_factory(14, offsetof(s_scenario_spawn_data, scenario_initial_spawn_zones), NULL, NULL),
 		node_factory_initialization_data().set_parent(spawn_data).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-		node_information_constant_data().set_node_name("Initial spawn zones").set_visual_type(0).set_node_tag('rspz'));
+		node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_initial_spawn_zones)).set_visual_type(0).set_node_tag('rspz'));
 
-	ADD_NODE_TAG(517, 'trvl');
+	ADD_NODE_TAG(87, 'trvl')
 	static scenario_object_node_information_factory trigger_volumes(
 		&trigger_volume_node_helper,
 		new block_field_extractor_factory(6, offsetof(scenario, trigger_volumes), initialize_trigger_volume, NULL),
 		node_factory_initialization_data().set_parent(game_data).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-		node_information_constant_data().set_node_name("Trigger Volumes").set_visual_type(0).set_node_tag('trvl'));
+		node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_trigger_volumes)).set_visual_type(0).set_node_tag('trvl'));
 
-	ADD_NODE_TAG(518, 'recd');
-	static block_node_information_factory recordings(
-		new block_field_extractor_factory(2, offsetof(scenario, recorded_animations), NULL, NULL),
-		node_factory_initialization_data().set_parent(game_data).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(animation_recorder).set_visual_info(NULL),
-		node_information_constant_data().set_node_name("Recordings").set_visual_type(0).set_edit_flags(0).set_node_tag('recd'));
-
-	ADD_NODE_TAG(519, 'cflg');
-	static scenario_object_node_information_factory flags(
-		GET_OBJECT_HELPER(cutscene_flag_helper),
-		new block_field_extractor_factory(14, offsetof(scenario, cutscene_flags), NULL, NULL),
-		node_factory_initialization_data().set_parent(game_data).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-		node_information_constant_data().set_node_name("Flags").set_visual_type(0).set_node_tag('cflg'));
-
-	ADD_NODE_TAG(520, 'cmpt');
-	static block_node_information_factory camera_points(
-		new block_field_extractor_factory(3, offsetof(scenario, cutscene_camera_points), NULL, NULL),
-		node_factory_initialization_data().set_parent(game_data).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(NULL).set_visual_info(NULL),
-		node_information_constant_data().set_node_name("Camera points").set_visual_type(0).set_edit_flags(0).set_node_tag('cmpt'));
-
-	ADD_NODE_TAG(521, 'chap');
-	static block_node_information_factory chapter_titles(
-		new block_field_extractor_factory(3, offsetof(scenario, cutscene_chapter_titles), NULL, NULL),
-		node_factory_initialization_data().set_parent(game_data).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(NULL).set_visual_info(NULL),
-		node_information_constant_data().set_node_name("Chapter titles").set_visual_type(0).set_edit_flags(0).set_node_tag('chap'));
-
-	ADD_NODE_TAG(522, 'ntfl');
+	ADD_NODE_TAG(88, 'ntfl')
 	static scenario_object_node_information_factory netgame_flags(
 		GET_OBJECT_HELPER(netgame_flag_helper),
 		new block_field_extractor_factory(14, offsetof(scenario, netgame_flags), NULL, NULL),
 		node_factory_initialization_data().set_parent(game_data).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-		node_information_constant_data().set_node_name("Netgame flags").set_visual_type(0).set_node_tag('ntfl'));
+		node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_netgame_flags)).set_visual_type(0).set_node_tag('ntfl'));
 
-	ADD_NODE_TAG(523, 'nteq');
+	ADD_NODE_TAG(89, 'nteq')
 	static scenario_object_node_information_factory netgame_equipment(
 		GET_OBJECT_HELPER(netgame_equipment_helper),
 		new block_field_extractor_factory(14, offsetof(scenario, netgame_equipment), NULL, NULL),
 		node_factory_initialization_data().set_parent(game_data).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-		node_information_constant_data().set_node_name("Netgame equipment").set_visual_type(0).set_node_tag('nteq'));
+		node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_netgame_equipment)).set_visual_type(0).set_node_tag('nteq'));
 
-	ADD_NODE_TAG(524, 'stpr');
+	ADD_NODE_TAG(90, 'stpr')
 	static block_node_information_factory starting_profiles(
 		new block_field_extractor_factory(3, offsetof(scenario, starting_profiles), NULL, NULL),
 		node_factory_initialization_data().set_parent(game_data).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(NULL).set_visual_info(NULL),
-		node_information_constant_data().set_node_name("Starting profiles").set_visual_type(0).set_edit_flags(0).set_node_tag('stpr'));
+		node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_starting_profiles)).set_visual_type(0).set_edit_flags(0).set_node_tag('stpr'));
 
-	ADD_NODE_TAG(525, 'decl');
+	ADD_NODE_TAG(91, 'decl')
 	static scenario_object_node_information_factory decals(
 		&decal_node_helper,
 		new scenario_block_field_extractor_factory(offsetof(scenario, decals), NONE, 'deca', NULL),
 		node_factory_initialization_data().set_parent(game_data).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-		node_information_constant_data().set_node_name("Decals").set_visual_type(0).set_node_tag('decl'));
+		node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_decals)).set_visual_type(0).set_node_tag('decl'));
 
-	ADD_NODE_TAG(526, 'play');
-	static generic_node_information_factory player_simulation(
-		node_factory_initialization_data().set_parent(game_data).set_view_types(5).set_extractor(null_extractor).set_user_interface(NULL),
-		node_information_constant_data().set_node_name("Player simulation").set_visual_type(0).set_edit_flags(0).set_node_tag('play'));
-
-	ADD_NODE_TAG(527, '/**/');
+	ADD_NODE_TAG(92, '/**/')
 	static scenario_object_node_information_factory comment_flags(
 		GET_OBJECT_HELPER(editor_comment_helper),
 		new block_field_extractor_factory(14, offsetof(scenario, comments), NULL, NULL),
 		node_factory_initialization_data().set_parent(game_data).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-		node_information_constant_data().set_node_name("Comment flags").set_visual_type(0).set_node_tag('/**/'));
+		node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_comment_flags)).set_visual_type(0).set_node_tag('/**/'));
 
 	/* without a view there is no structure to work on */
 	if (!editor_globals.no_render)
 	{
-		ADD_NODE_TAG(532, 'stru');
+		ADD_NODE_TAG(97, 'stru')
 		static generic_node_information_factory structure_data(
 			node_factory_initialization_data().set_parent(mission).set_view_types(5).set_extractor(null_extractor).set_user_interface(NULL),
-			node_information_constant_data().set_node_name("Structure Data").set_visual_type(0).set_edit_flags(0).set_node_tag('stru'));
+			node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_structure_data)).set_visual_type(0).set_edit_flags(0).set_node_tag('stru'));
 
-		ADD_NODE_TAG(533, 'clpl');
+		ADD_NODE_TAG(98, 'clpl')
 		static generic_node_information_factory cluster_palettes(
 			node_factory_initialization_data().set_parent(structure_data).set_view_types(5).set_extractor(null_extractor).set_user_interface(NULL),
-			node_information_constant_data().set_node_name("Cluster palettes").set_visual_type(0).set_edit_flags(0).set_node_tag('clpl'));
+			node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_cluster_palettes)).set_visual_type(0).set_edit_flags(0).set_node_tag('clpl'));
 
-		ADD_NODE_TAG(534, 'bksp');
+		ADD_NODE_TAG(99, 'bksp')
 		static block_node_information_factory background_sound_palette(
 			new block_field_extractor_factory(3, offsetof(scenario, background_sound_palette), NULL, NULL),
 			node_factory_initialization_data().set_parent(cluster_palettes).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(NULL).set_visual_info(NULL),
-			node_information_constant_data().set_node_name("Background sound").set_visual_type(0).set_edit_flags(0).set_node_tag('bksp'));
+			node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_background_sound_palette)).set_visual_type(0).set_edit_flags(0).set_node_tag('bksp'));
 
-		ADD_NODE_TAG(535, 'snep');
+		ADD_NODE_TAG(100, 'snep')
 		static block_node_information_factory sound_environment_palette(
 			new block_field_extractor_factory(3, offsetof(scenario, sound_environment_palette), NULL, NULL),
 			node_factory_initialization_data().set_parent(cluster_palettes).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(NULL).set_visual_info(NULL),
-			node_information_constant_data().set_node_name("Sound environment").set_visual_type(0).set_edit_flags(0).set_node_tag('snep'));
+			node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_sound_environment_palette)).set_visual_type(0).set_edit_flags(0).set_node_tag('snep'));
 
-		ADD_NODE_TAG(536, 'wtrp');
+		ADD_NODE_TAG(101, 'wtrp')
 		static block_node_information_factory weather_palette(
 			new block_field_extractor_factory(3, offsetof(scenario, weather_palette), NULL, NULL),
 			node_factory_initialization_data().set_parent(cluster_palettes).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(NULL).set_visual_info(NULL),
-			node_information_constant_data().set_node_name("Weather").set_visual_type(0).set_edit_flags(0).set_node_tag('wtrp'));
+			node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_weather_palette)).set_visual_type(0).set_edit_flags(0).set_node_tag('wtrp'));
 
-		ADD_NODE_TAG(537, 'fogp');
+		ADD_NODE_TAG(102, 'fogp')
 		static block_node_information_factory atmospheric_fog_palette(
 			new block_field_extractor_factory(3, offsetof(scenario, atmospheric_fog_palette), NULL, NULL),
 			node_factory_initialization_data().set_parent(cluster_palettes).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(NULL).set_visual_info(NULL),
-			node_information_constant_data().set_node_name("Atmospheric fog").set_visual_type(0).set_edit_flags(1).set_node_tag('fogp'));
+			node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_atmospheric_fog_palette)).set_visual_type(0).set_edit_flags(1).set_node_tag('fogp'));
 
-		ADD_NODE_TAG(539, 'clpt');
+		ADD_NODE_TAG(103, 'clpt')
 		static generic_node_information_factory cluster_points(
 			node_factory_initialization_data().set_parent(structure_data).set_view_types(6).set_extractor(new c_single_block_element_field_extractor_factory(offsetof(scenario, cluster_data), get_structure_bsp_element_index)).set_user_interface(NULL),
-			node_information_constant_data().set_node_name("Cluster Points").set_visual_type(0).set_edit_flags(0).set_node_tag('clpt'));
+			node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_cluster_points)).set_visual_type(0).set_edit_flags(0).set_node_tag('clpt'));
 
-		ADD_NODE_TAG(540, 'bkst');
+		ADD_NODE_TAG(104, 'bkst')
 		static block_node_information_factory cluster_background_sounds(
 			new block_field_extractor_factory(0, offsetof(scenario_cluster_data, background_sounds), NULL, NULL),
 			node_factory_initialization_data().set_parent(cluster_points).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(NULL).set_visual_info(NULL),
-			node_information_constant_data().set_node_name("Background sound").set_visual_type(0).set_edit_flags(0).set_node_tag('bkst'));
+			node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_cluster_background_sounds)).set_visual_type(0).set_edit_flags(0).set_node_tag('bkst'));
 
-		ADD_NODE_TAG(541, 'snpt');
+		ADD_NODE_TAG(105, 'snpt')
 		static block_node_information_factory cluster_sound_environments(
 			new block_field_extractor_factory(0, offsetof(scenario_cluster_data, sound_environments), NULL, NULL),
 			node_factory_initialization_data().set_parent(cluster_points).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(NULL).set_visual_info(NULL),
-			node_information_constant_data().set_node_name("Sound environment").set_visual_type(0).set_edit_flags(0).set_node_tag('snpt'));
+			node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_cluster_sound_environments)).set_visual_type(0).set_edit_flags(0).set_node_tag('snpt'));
 
-		ADD_NODE_TAG(542, 'wtpt');
+		ADD_NODE_TAG(106, 'wtpt')
 		static block_node_information_factory cluster_weather(
 			new block_field_extractor_factory(0, offsetof(scenario_cluster_data, weather_properties), NULL, NULL),
 			node_factory_initialization_data().set_parent(cluster_points).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(NULL).set_visual_info(NULL),
-			node_information_constant_data().set_node_name("Weather").set_visual_type(0).set_edit_flags(0).set_node_tag('wtpt'));
+			node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_cluster_weather)).set_visual_type(0).set_edit_flags(0).set_node_tag('wtpt'));
 
-		ADD_NODE_TAG(543, 'fgpt');
+		ADD_NODE_TAG(107, 'fgpt')
 		static block_node_information_factory cluster_atmospheric_fog(
 			new block_field_extractor_factory(0, offsetof(scenario_cluster_data, atmospheric_fog_properties), NULL, NULL),
 			node_factory_initialization_data().set_parent(cluster_points).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(NULL).set_visual_info(NULL),
-			node_information_constant_data().set_node_name("Atmospheric fog").set_visual_type(0).set_edit_flags(0).set_node_tag('fgpt'));
+			node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_cluster_atmospheric_fog)).set_visual_type(0).set_edit_flags(0).set_node_tag('fgpt'));
 
-		ADD_NODE_TAG(545, 'shl!');
+		ADD_NODE_TAG(108, 'shl!')
 		static generic_node_information_factory spherical_harmonic_lighting(
 			node_factory_initialization_data().set_parent(structure_data).set_view_types(6).set_extractor(new c_single_block_element_field_extractor_factory(offsetof(scenario, structure_bsp_lighting), get_structure_bsp_element_index)).set_user_interface(NULL),
-			node_information_constant_data().set_node_name("Spherical harmonic lighting").set_visual_type(0).set_edit_flags(0).set_node_tag('shl!'));
+			node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_spherical_harmonic_lighting)).set_visual_type(0).set_edit_flags(0).set_node_tag('shl!'));
 
-		ADD_NODE_TAG(546, 'slpt');
+		ADD_NODE_TAG(109, 'slpt')
 		static scenario_object_node_information_factory lighting_points(
 			&lighting_point_node_helper,
 			new block_field_extractor_factory(14, offsetof(scenario_structure_bsp_lighting, lighting_points), NULL, NULL),
 			node_factory_initialization_data().set_parent(spherical_harmonic_lighting).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-			node_information_constant_data().set_node_name("Lighting points").set_visual_type(0).set_node_tag('slpt'));
+			node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_lighting_points)).set_visual_type(0).set_node_tag('slpt'));
 
-		ADD_NODE_TAG(548, 'deco');
+		ADD_NODE_TAG(110, 'deco')
 		static generic_node_information_factory decorator_brush(
 			node_factory_initialization_data().set_parent(structure_data).set_view_types(5).set_extractor(new c_static_element_field_extractor_factory(&g_decorator_paint_options, g_decorator_paint_options_fields, decorator_paint_option_can_be_displayed)).set_user_interface(NULL),
-			node_information_constant_data().set_node_name("Decorator brush").set_visual_type(0).set_edit_flags(0).set_node_tag('deco'));
+			node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_decorator_brush)).set_visual_type(0).set_edit_flags(0).set_node_tag('deco'));
 
-		ADD_NODE_TAG(549, 'dcpx');
+		ADD_NODE_TAG(111, 'dcpx')
 		static generic_node_information_factory decorator_placement(
 			node_factory_initialization_data().set_parent(structure_data).set_view_types(1).set_extractor(new c_single_block_element_field_extractor_factory(offsetof(scenario, decorators), NULL)).set_user_interface(NULL),
 			node_information_constant_data().set_node_name("").set_visual_type(NONE).set_edit_flags(0).set_node_tag('dcpx'));
 
-		ADD_NODE_TAG(550, 'prdc');
+		ADD_NODE_TAG(112, 'prdc')
 		static scenario_object_node_information_factory projected_decals(
 			&projected_decal_node_helper,
 			new c_decorator_decal_field_extractor_factory(6, c_decorator_placement_definition::get_decal_block_offset(), NULL, NULL),
 			node_factory_initialization_data().set_parent(decorator_placement).set_view_types(0xE4).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-			node_information_constant_data().set_node_name("Projected decals").set_visual_type(0).set_node_tag('prdc'));
+			node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_projected_decals)).set_visual_type(0).set_node_tag('prdc'));
 
-		ADD_NODE_TAG(552, 'pvs!');
+		ADD_NODE_TAG(113, 'pvs!')
 		static generic_node_information_factory pvs_debug(
 			node_factory_initialization_data().set_parent(structure_data).set_view_types(5).set_extractor(null_extractor).set_user_interface(NULL),
-			node_information_constant_data().set_node_name("PVS debug").set_visual_type(0).set_edit_flags(0).set_node_tag('pvs!'));
+			node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_pvs_debug)).set_visual_type(0).set_edit_flags(0).set_node_tag('pvs!'));
 
-		ADD_NODE_TAG(559, 'colp');
+		ADD_NODE_TAG(114, 'colp')
 		static scenario_object_node_information_factory collision_planes(
 			&collision_plane_node_helper,
 			new static_block_field_extractor_factory(14, &editor_collision_planes),
 			node_factory_initialization_data().set_parent(structure_data).set_view_types(0xEC).set_extractor(new block_element_field_extractor_factory()).set_user_interface(create_tool),
-			node_information_constant_data().set_node_name("Collision planes").set_visual_type(0).set_node_tag('colp'));
+			node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_collision_planes)).set_visual_type(0).set_node_tag('colp'));
 
-		ADD_NODE_TAG(561, 'hehe');
+		ADD_NODE_TAG(115, 'hehe')
 		static generic_node_information_factory structure_painter(
 			node_factory_initialization_data().set_parent(structure_data).set_view_types(5).set_extractor(null_extractor).set_user_interface(NULL),
-			node_information_constant_data().set_node_name("Structure painter").set_visual_type(0).set_edit_flags(0).set_node_tag('hehe'));
+			node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_structure_painter)).set_visual_type(0).set_edit_flags(0).set_node_tag('hehe'));
 
-		ADD_NODE_TAG(562, 'pth!');
-		static generic_node_information_factory pathfinding_debug(
-			node_factory_initialization_data().set_parent(structure_data).set_view_types(5).set_extractor(null_extractor).set_user_interface(NULL),
-			node_information_constant_data().set_node_name("Pathfinding debug").set_visual_type(0).set_edit_flags(0).set_node_tag('pth!'));
-
-		ADD_NODE_TAG(563, 'rul!');
+		ADD_NODE_TAG(116, 'rul!')
 		static generic_node_information_factory world_ruler(
 			node_factory_initialization_data().set_parent(structure_data).set_view_types(5).set_extractor(null_extractor).set_user_interface(NULL),
-			node_information_constant_data().set_node_name("World ruler").set_visual_type(0).set_edit_flags(0).set_node_tag('rul!'));
+			node_information_constant_data().set_node_name(MAKEINTRESOURCEA(_string_node_world_ruler)).set_visual_type(0).set_edit_flags(0).set_node_tag('rul!'));
 	}
 
 	return &mission;

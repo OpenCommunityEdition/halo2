@@ -11,7 +11,7 @@
 /* ---------- constants */
 
 #ifndef AI_HINT_BASE_PICKER_H
-#define AI_HINT_BASE_PICKER_H "..\\..\\source\\sapien\\ai_hint_base_picker.h"
+#define AI_HINT_BASE_PICKER_H "e:\\h2v\\main\\source\\h2sapien\\ai_hint_base_picker.h"
 #endif
 
 /* ---------- types */

@@ -26,10 +26,6 @@ public:
 		m_graph = NULL;
 	}
 
-	~c_animation_search_path_iterator()
-	{
-	}
-
 	void begin(c_model_animation_graph const *graph, string_id mode, string_id weapon_class, string_id weapon_type);
 	c_weapon_type const *get_next_weapon_type(string_id *result_mode, string_id *result_weapon_class, string_id *result_weapon_type);
 

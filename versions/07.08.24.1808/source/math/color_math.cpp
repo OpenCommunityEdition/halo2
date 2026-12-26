@@ -85,10 +85,7 @@ real brightness_to_luminance(real brightness, real white_reference, real black_r
 	real normalized_luminance;
 
 	brightness = PIN(brightness, 0.0f, 1.0f);
-	real numerator = -brightness;
-	real denominator = (brightness * schlick_parameter - brightness - schlick_parameter);
-
-	normalized_luminance = numerator / denominator;
+	normalized_luminance = -brightness / (brightness * schlick_parameter - brightness - schlick_parameter);
 
 	return (white_reference - black_reference) * normalized_luminance + black_reference;
 }
@@ -142,11 +139,9 @@ void color_to_radiance(real_linear_rgb_color const *color, real_rgb_radiance *ra
 
 real real_rgb_color_brightness(real_rgb_color const *color)
 {
-	real const red_weight = 0.299f;
-	real const green_weight = 0.587f;
-	real const blue_weight = 0.114f;
+	real const k_rgb_brightness_coefficients[3] = { 0.299f, 0.587f, 0.114f };
 
-	return red_weight * color->red + green_weight * color->green + blue_weight * color->blue;
+	return k_rgb_brightness_coefficients[0] * color->red + k_rgb_brightness_coefficients[1] * color->green + k_rgb_brightness_coefficients[2] * color->blue;
 }
 
 hsv_color *rgb_color_to_hsv_color(rgb_color const *rgb, hsv_color *hsv)
@@ -154,10 +149,10 @@ hsv_color *rgb_color_to_hsv_color(rgb_color const *rgb, hsv_color *hsv)
 	real r = (real)rgb->red / UNSIGNED_SHORT_MAX;
 	real g = (real)rgb->green / UNSIGNED_SHORT_MAX;
 	real b = (real)rgb->blue / UNSIGNED_SHORT_MAX;
+	real h, s, v;
 	real maximum = MAX(r, MAX(g, b));
 	real minimum = MIN(r, MIN(g, b));
 	real difference = maximum - minimum;
-	real h, s, v;
 
 	match_assert(THIS_FILE, 242, rgb);
 	match_assert(THIS_FILE, 243, hsv);
@@ -174,15 +169,15 @@ hsv_color *rgb_color_to_hsv_color(rgb_color const *rgb, hsv_color *hsv)
 	{
 		if (r == maximum)
 		{
-			h = (g - b) / difference + 0.0f;
+			h = 0.0f + (g - b) / difference;
 		}
 		else if (g == maximum)
 		{
-			h = (b - r) / difference + 2.0f;
+			h = 2.0f + (b - r) / difference;
 		}
 		else
 		{
-			h = (r - g) / difference + 4.0f;
+			h = 4.0f + (r - g) / difference;
 		}
 
 		h *= 1.0f / 6.0f;
@@ -201,8 +196,8 @@ hsv_color *rgb_color_to_hsv_color(rgb_color const *rgb, hsv_color *hsv)
 
 rgb_color *hsv_color_to_rgb_color(hsv_color const *hsv, rgb_color *rgb)
 {
-	real r, g, b;
 	real h, s, v;
+	real r, g, b;
 
 	match_assert(THIS_FILE, 290, rgb);
 	match_assert(THIS_FILE, 291, hsv);
@@ -232,7 +227,7 @@ rgb_color *hsv_color_to_rgb_color(hsv_color const *hsv, rgb_color *rgb)
 		case 2: r = p; g = v; b = t; break;
 		case 3: r = p; g = q; b = v; break;
 		case 4: r = t; g = p; b = v; break;
-		default: match_unreachable(THIS_FILE, 321);
+		default: match_unreachable(THIS_FILE, 321); do { } while (0); // a macro of the original without content
 		case 5: r = v; g = p; b = q; break;
 		}
 	}
@@ -265,15 +260,15 @@ real_hsv_color *real_rgb_color_to_real_hsv_color(real_rgb_color const *rgb, real
 	{
 		if (rgb->red == maximum)
 		{
-			hsv->hue = (rgb->green - rgb->blue) / difference + 0.0f;
+			hsv->hue = 0.0f + (rgb->green - rgb->blue) / difference;
 		}
 		else if (rgb->green == maximum)
 		{
-			hsv->hue = (rgb->blue - rgb->red) / difference + 2.0f;
+			hsv->hue = 2.0f + (rgb->blue - rgb->red) / difference;
 		}
 		else
 		{
-			hsv->hue = (rgb->red - rgb->green) / difference + 4.0f;
+			hsv->hue = 4.0f + (rgb->red - rgb->green) / difference;
 		}
 
 		hsv->hue /= 6.0f;
@@ -313,7 +308,7 @@ real_rgb_color *real_hsv_color_to_real_rgb_color(real_hsv_color const *hsv, real
 		case 2: rgb->red = p; rgb->green = hsv->value; rgb->blue = t; break;
 		case 3: rgb->red = p; rgb->green = q; rgb->blue = hsv->value; break;
 		case 4: rgb->red = t; rgb->green = p; rgb->blue = hsv->value; break;
-		default: match_unreachable(THIS_FILE, 412);
+		default: match_unreachable(THIS_FILE, 412); do { } while (0);
 		case 5: rgb->red = hsv->value; rgb->green = p; rgb->blue = q; break;
 		}
 	}

@@ -666,7 +666,7 @@ bool user_interface_dialog_any_error_active_any_window(e_user_interface_channel 
 bool user_interface_dialog_error_active(e_user_interface_channel channel_type, e_window_index window_index, e_ui_error error_code);
 bool user_interface_active_map_switch_preventing_dialog();
 void user_interface_launching_single_player_campaign(bool launching);
-void button_key_type_get_string(e_button_key key_type, c_static_wchar_string<256> *out_string);
+void button_key_type_get_string(e_button_key key_type, c_static_wchar_string<512> *out_string);
 string_id color_index_to_string_id(c_player_color_index color_index);
 string_id emblem_index_to_string_id(byte emblem_index);
 string_id foreground_emblem_index_to_string_id(byte foreground_emblem_index);

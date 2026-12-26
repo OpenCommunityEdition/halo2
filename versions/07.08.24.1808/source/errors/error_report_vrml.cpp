@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries_errors.h"
 #include "errors/error_report.h"
 #include "tag_files/tag_groups.h"
@@ -20,28 +21,29 @@
 /* ---------- prototypes */
 
 static void write_vrml_file_vertices(FILE *file, error_report_category const *category, error_report const *report);
+static void write_vrml_file_vectors(FILE *file, error_report_category const *category, error_report const *report);
 static void write_vrml_file_lines(FILE *file, error_report_category const *category, error_report const *report);
 static void write_vrml_file_triangles(FILE *file, error_report_category const *category, error_report const *report);
 static void write_vrml_file_quads(FILE *file, error_report_category const *category, error_report const *report);
 
 /* ---------- code */
 
-bool error_report_state::write_to_vrml_file(char const *filename) const
+bool error_report_state::write_to_vrml_file(char const *name) const
 {
+	long pass_index;
 	bool success = true;
 
-	if (!filename || strlen(filename) == 0)
+	if (!name || strlen(name) == 0)
 	{
-		filename = "errors";
+		name = "errors";
 	}
 
 	/* the errors, then those that are not critical */
-	for (long pass_index = 0; pass_index < 2; pass_index++)
+	for (pass_index = 0; pass_index < 2; pass_index++)
 	{
 		long report_count = 0;
-		long category_index;
 
-		for (category_index = 0; category_index < report_categories.count; category_index++)
+		for (long category_index = 0; category_index < report_categories.count; category_index++)
 		{
 			error_report_category const *category = TAG_BLOCK_GET_ELEMENT(&report_categories, category_index, error_report_category);
 
@@ -58,29 +60,27 @@ bool error_report_state::write_to_vrml_file(char const *filename) const
 
 		if (report_count > 0)
 		{
-			char path[256];
-			char *extension;
 			FILE *vrml_file;
+			char filename[256];
+			char *extension;
 
-			csstrnzcpy(path, filename, sizeof(path));
-			extension = strrchr(path, '.');
+			csstrnzcpy(filename, name, sizeof(filename));
+			extension = strrchr(filename, '.');
 			if (extension)
 			{
 				*extension = 0;
 			}
 			if (pass_index == 1)
 			{
-				csstrnzcat(path, "_warnings", sizeof(path));
+				csstrnzcat(filename, "_warnings", sizeof(filename));
 			}
-			csstrnzcat(path, ".wrl", sizeof(path));
+			csstrnzcat(filename, ".wrl", sizeof(filename));
 
-			vrml_file = fopen(path, "w");
-
-			if (vrml_file)
+			if (fopen_s(&vrml_file, filename, "w") == 0)
 			{
 				fprintf(vrml_file, "#VRML V2.0 utf8\n\n");
 
-				for (category_index = 0; category_index < report_categories.count; category_index++)
+				for (long category_index = 0; category_index < report_categories.count; category_index++)
 				{
 					error_report_category const *category = TAG_BLOCK_GET_ELEMENT(&report_categories, category_index, error_report_category);
 
@@ -93,6 +93,11 @@ bool error_report_state::write_to_vrml_file(char const *filename) const
 							if (report->vertices.count > 0)
 							{
 								write_vrml_file_vertices(vrml_file, category, report);
+							}
+
+							if (report->vectors.count > 0)
+							{
+								write_vrml_file_vectors(vrml_file, category, report);
 							}
 
 							if (report->lines.count > 0)
@@ -117,7 +122,7 @@ bool error_report_state::write_to_vrml_file(char const *filename) const
 			}
 			else
 			{
-				error(_error_silent, "### WARNING couldn't open the vrml file '%s' (make sure it isn't read-only)", path);
+				error(_error_silent, c_string_resource(2823).c_str(), c_string_converter(filename).get_wide());
 				success = false;
 			}
 		}
@@ -136,8 +141,7 @@ static void write_vrml_file_vertices(FILE *file, error_report_category const *ca
 
 	for (i = 0; i < report->vertices.count; i++)
 	{
-		error_report_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&report->vertices, i, error_report_vertex);
-		real_argb_color const *color = &vertex->color;
+		real_argb_color const *color = &TAG_BLOCK_GET_ELEMENT(&report->vertices, i, error_report_vertex)->color;
 
 		fprintf(file, "\t\t\t\t%f %f %f%s\n", color->red, color->green, color->blue, VRML_SEPARATOR(i, report->vertices.count));
 	}
@@ -156,6 +160,11 @@ static void write_vrml_file_vertices(FILE *file, error_report_category const *ca
 	fprintf(file, "\t\t\t]\n\t\t}\n\t}\n}\n");
 }
 
+static void write_vrml_file_vectors(FILE *file, error_report_category const *category, error_report const *report)
+{
+	/* vectors are not written */
+}
+
 static void write_vrml_file_lines(FILE *file, error_report_category const *category, error_report const *report)
 {
 	long i;
@@ -164,8 +173,7 @@ static void write_vrml_file_lines(FILE *file, error_report_category const *categ
 
 	for (i = 0; i < report->lines.count; i++)
 	{
-		error_report_line const *line = TAG_BLOCK_GET_ELEMENT(&report->lines, i, error_report_line);
-		real_argb_color const *color = &line->color;
+		real_argb_color const *color = &TAG_BLOCK_GET_ELEMENT(&report->lines, i, error_report_line)->color;
 
 		fprintf(file, "\t\t\t\t%f %f %f%s\n", color->red, color->green, color->blue, VRML_SEPARATOR(i, report->lines.count));
 	}
@@ -175,10 +183,12 @@ static void write_vrml_file_lines(FILE *file, error_report_category const *categ
 	for (i = 0; i < report->lines.count; i++)
 	{
 		error_report_line const *line = TAG_BLOCK_GET_ELEMENT(&report->lines, i, error_report_line);
+		real_point3d const *point0 = &line->points[0].position;
+		real_point3d const *point1 = &line->points[1].position;
 
 		fprintf(file, "\t\t\t\t%f %f %f, %f %f %f%s\n",
-			line->points[0].position.x * k_vrml_units_per_world_unit, line->points[0].position.y * k_vrml_units_per_world_unit, line->points[0].position.z * k_vrml_units_per_world_unit,
-			line->points[1].position.x * k_vrml_units_per_world_unit, line->points[1].position.y * k_vrml_units_per_world_unit, line->points[1].position.z * k_vrml_units_per_world_unit,
+			point0->x * k_vrml_units_per_world_unit, point0->y * k_vrml_units_per_world_unit, point0->z * k_vrml_units_per_world_unit,
+			point1->x * k_vrml_units_per_world_unit, point1->y * k_vrml_units_per_world_unit, point1->z * k_vrml_units_per_world_unit,
 			VRML_SEPARATOR(i, report->lines.count));
 	}
 
@@ -200,8 +210,7 @@ static void write_vrml_file_triangles(FILE *file, error_report_category const *c
 
 	for (i = 0; i < report->triangles.count; i++)
 	{
-		error_report_triangle const *triangle = TAG_BLOCK_GET_ELEMENT(&report->triangles, i, error_report_triangle);
-		real_argb_color const *color = &triangle->color;
+		real_argb_color const *color = &TAG_BLOCK_GET_ELEMENT(&report->triangles, i, error_report_triangle)->color;
 
 		fprintf(file, "\t\t\t\t%f %f %f%s\n", color->red, color->green, color->blue, VRML_SEPARATOR(i, report->triangles.count));
 	}
@@ -211,11 +220,14 @@ static void write_vrml_file_triangles(FILE *file, error_report_category const *c
 	for (i = 0; i < report->triangles.count; i++)
 	{
 		error_report_triangle const *triangle = TAG_BLOCK_GET_ELEMENT(&report->triangles, i, error_report_triangle);
+		real_point3d const *point0 = &triangle->points[0].position;
+		real_point3d const *point1 = &triangle->points[1].position;
+		real_point3d const *point2 = &triangle->points[2].position;
 
 		fprintf(file, "\t\t\t\t%f %f %f, %f %f %f, %f %f %f%s\n",
-			triangle->points[0].position.x * k_vrml_units_per_world_unit, triangle->points[0].position.y * k_vrml_units_per_world_unit, triangle->points[0].position.z * k_vrml_units_per_world_unit,
-			triangle->points[1].position.x * k_vrml_units_per_world_unit, triangle->points[1].position.y * k_vrml_units_per_world_unit, triangle->points[1].position.z * k_vrml_units_per_world_unit,
-			triangle->points[2].position.x * k_vrml_units_per_world_unit, triangle->points[2].position.y * k_vrml_units_per_world_unit, triangle->points[2].position.z * k_vrml_units_per_world_unit,
+			point0->x * k_vrml_units_per_world_unit, point0->y * k_vrml_units_per_world_unit, point0->z * k_vrml_units_per_world_unit,
+			point1->x * k_vrml_units_per_world_unit, point1->y * k_vrml_units_per_world_unit, point1->z * k_vrml_units_per_world_unit,
+			point2->x * k_vrml_units_per_world_unit, point2->y * k_vrml_units_per_world_unit, point2->z * k_vrml_units_per_world_unit,
 			VRML_SEPARATOR(i, report->triangles.count));
 	}
 
@@ -237,8 +249,7 @@ static void write_vrml_file_quads(FILE *file, error_report_category const *categ
 
 	for (i = 0; i < report->quads.count; i++)
 	{
-		error_report_quad const *quad = TAG_BLOCK_GET_ELEMENT(&report->quads, i, error_report_quad);
-		real_argb_color const *color = &quad->color;
+		real_argb_color const *color = &TAG_BLOCK_GET_ELEMENT(&report->quads, i, error_report_quad)->color;
 
 		fprintf(file, "\t\t\t\t%f %f %f%s\n", color->red, color->green, color->blue, VRML_SEPARATOR(i, report->quads.count));
 	}
@@ -248,12 +259,16 @@ static void write_vrml_file_quads(FILE *file, error_report_category const *categ
 	for (i = 0; i < report->quads.count; i++)
 	{
 		error_report_quad const *quad = TAG_BLOCK_GET_ELEMENT(&report->quads, i, error_report_quad);
+		real_point3d const *point0 = &quad->points[0].position;
+		real_point3d const *point1 = &quad->points[1].position;
+		real_point3d const *point2 = &quad->points[2].position;
+		real_point3d const *point3 = &quad->points[3].position;
 
 		fprintf(file, "\t\t\t\t%f %f %f, %f %f %f, %f %f %f, %f %f %f%s\n",
-			quad->points[0].position.x * k_vrml_units_per_world_unit, quad->points[0].position.y * k_vrml_units_per_world_unit, quad->points[0].position.z * k_vrml_units_per_world_unit,
-			quad->points[1].position.x * k_vrml_units_per_world_unit, quad->points[1].position.y * k_vrml_units_per_world_unit, quad->points[1].position.z * k_vrml_units_per_world_unit,
-			quad->points[2].position.x * k_vrml_units_per_world_unit, quad->points[2].position.y * k_vrml_units_per_world_unit, quad->points[2].position.z * k_vrml_units_per_world_unit,
-			quad->points[3].position.x * k_vrml_units_per_world_unit, quad->points[3].position.y * k_vrml_units_per_world_unit, quad->points[3].position.z * k_vrml_units_per_world_unit,
+			point0->x * k_vrml_units_per_world_unit, point0->y * k_vrml_units_per_world_unit, point0->z * k_vrml_units_per_world_unit,
+			point1->x * k_vrml_units_per_world_unit, point1->y * k_vrml_units_per_world_unit, point1->z * k_vrml_units_per_world_unit,
+			point2->x * k_vrml_units_per_world_unit, point2->y * k_vrml_units_per_world_unit, point2->z * k_vrml_units_per_world_unit,
+			point3->x * k_vrml_units_per_world_unit, point3->y * k_vrml_units_per_world_unit, point3->z * k_vrml_units_per_world_unit,
 			VRML_SEPARATOR(i, report->quads.count));
 	}
 

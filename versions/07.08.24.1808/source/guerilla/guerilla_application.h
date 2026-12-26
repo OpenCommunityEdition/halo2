@@ -35,11 +35,6 @@ public:
 	void remove_idle_handler(idle_handler* handler);
 	bool should_save_silently();
 
-	bool is_loading_workspace()
-	{
-		return m_loading_workspace;
-	}
-
 	void refresh_tag(char const* path);
 
 	afx_msg void OnFileRefresh();
@@ -53,10 +48,10 @@ public:
 	CMultiDocTemplate* bitmap_template;
 	CMultiDocTemplate* hud_interface_template;
 	CMultiDocTemplate* remote_command_template;
-	CMultiDocTemplate* ai_dialogue_template;
 	CImageList m_tag_image_list;
 	CImageList m_source_control_image_list;
 	CImageList m_unknown_image_list;
+	bool m_loading_workspace;
 
 protected:
 	virtual BOOL InitInstance();
@@ -100,7 +95,6 @@ private:
 	void save_workspace(CString path);
 	void start_command_server_thread();
 
-	bool m_loading_workspace;
 	bool m_save_silently;
 	bool m_initialized;
 	bool m_xsync_running;
@@ -111,14 +105,17 @@ private:
 
 extern guerilla_application guerilla;
 
+/* set by "-d" on the command line with a .bitmap: the bitmap is shown at once, all other windows open minimized. The name is a guess. */
+extern bool g_display_bitmap_only;
+
 /* ---------- prototypes/GUERILLA_APPLICATION.CPP */
 
 void print_vss_error(char* error_message);
 CString path_get_default_directory(unsigned long group_tag);
 CString get_root_directory();
-int path_to_name_and_group(char const* path, CString& name, tag_group const** group);
+int path_to_name_and_group(wchar_t const* path, CString& name, tag_group const** group);
 CString path_from_name_and_group(char const* name, tag_group const* group);
-void path_set_relative_path(char const* path);
+void path_set_relative_path(wchar_t const* path);
 bool tag_get_new_name(unsigned long group_tag, char const* name, CString& new_name, CString& new_path);
 void find_and_open_referrent_tags(unsigned long group_tag, char const* name);
 void copy_text_to_clipboard(CString text);

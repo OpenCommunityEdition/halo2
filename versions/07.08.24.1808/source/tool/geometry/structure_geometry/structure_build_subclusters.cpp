@@ -17,12 +17,14 @@ long g_maximum_structure_subcluster_volume = 4;
 
 bool structure_builder::build_subclusters()
 {
+	bool success = true;
+
 	match_assert(THIS_FILE, 32, !TEST_BIT(status_flags, _structure_builder_status_built_subclusters_bit));
 
 	build_geometry_subclusters(&clusters, &connected_triangle_subcluster_indices, connected, g_maximum_structure_subcluster_volume, not_in_world_section_index, true, TEST_BIT(parameter_flags, _structure_builder_parameter_verbose_bit));
 	SET_FLAG(status_flags, _structure_builder_status_built_subclusters_bit, true);
 
-	return true;
+	return success;
 }
 
 bool structure_builder::divide_geometry_by_subclusters()

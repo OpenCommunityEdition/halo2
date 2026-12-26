@@ -405,7 +405,7 @@ void c_light_transport_manager::direct_radiance_at_point(i_nug_owner *proxy, lon
 
 	if (proxy && triangle_index != NONE)
 	{
-		c_lightmap_intermediate_geometry const *lightmap_geometry = NULL;
+		c_lightmap_geometry const *lightmap_geometry = NULL;
 
 		proxy->get_geometry(NULL, &lightmap_geometry);
 		dislikes_photons = lightmap_geometry->triangle_dislikes_photons(triangle_index);

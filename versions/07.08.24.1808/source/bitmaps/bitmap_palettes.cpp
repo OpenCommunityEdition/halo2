@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "architect/h2alang/h2alang.h"
 #include "bitmaps/bitmap_palettes.h"
 
 #ifndef _XBOX
@@ -235,7 +236,7 @@ bool bitmap_palettize(bitmap_data const *source_bitmap, bool vectors, bool dithe
 	}
 	else
 	{
-		error(_error_silent, "### OUT OF MEMORY bitmap_palettize: could not allocate error term array");
+		error(_error_silent, c_string_resource(2381).c_str());
 
 		return false;
 	}

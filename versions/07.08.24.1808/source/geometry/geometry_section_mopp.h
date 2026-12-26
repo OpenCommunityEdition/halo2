@@ -53,15 +53,9 @@ public:
 
 	virtual bool is_valid_key(hkShapeKey key) const
 	{
-		return CEILING(key, (hkShapeKey)(getNumChildShapes() - 1)) == key;
+		return _tmpl_IN_RANGE<long>(key, 0, getNumChildShapes() - 1);
 	}
 
-	geometry_section *get_section() const
-	{
-		return m_section;
-	}
-
-protected:
 	geometry_section *m_section;
 	geometry_section_info const *m_section_info;
 	e_geometry_section_shape_type m_type;
@@ -73,6 +67,10 @@ class c_geometry_section_subpart_shape :
 {
 public:
 	c_geometry_section_subpart_shape(geometry_section *section, geometry_section_info const *section_info, long index);
+
+	virtual ~c_geometry_section_subpart_shape()
+	{
+	}
 
 	virtual void getAabb(hkTransform const &local_to_world, hkReal tolerance, hkAabb &out) const;
 	virtual int getNumChildShapes() const;
@@ -91,7 +89,7 @@ public:
 
 	virtual bool is_valid_key(hkShapeKey key) const
 	{
-		return CEILING(key, (hkShapeKey)(getNumChildShapes() - 1)) == key;
+		return _tmpl_IN_RANGE<long>(key, 0, getNumChildShapes() - 1);
 	}
 
 protected:
@@ -105,6 +103,10 @@ class c_geometry_section_part_shape :
 public:
 	c_geometry_section_part_shape(geometry_section *section, geometry_section_info const *section_info, long index);
 
+	virtual ~c_geometry_section_part_shape()
+	{
+	}
+
 	virtual void getAabb(hkTransform const &local_to_world, hkReal tolerance, hkAabb &out) const;
 	virtual int getNumChildShapes() const;
 
@@ -122,7 +124,7 @@ public:
 
 	virtual bool is_valid_key(hkShapeKey key) const
 	{
-		return CEILING(key, (hkShapeKey)(getNumChildShapes() - 1)) == key;
+		return _tmpl_IN_RANGE<long>(key, 0, getNumChildShapes() - 1);
 	}
 
 protected:
@@ -136,6 +138,10 @@ class c_geometry_section_part_subpart_shape :
 public:
 	c_geometry_section_part_subpart_shape(geometry_section *section, geometry_section_info const *section_info, long index);
 
+	virtual ~c_geometry_section_part_subpart_shape()
+	{
+	}
+
 	virtual void getAabb(hkTransform const &local_to_world, hkReal tolerance, hkAabb &out) const;
 	virtual int getNumChildShapes() const;
 
@@ -153,7 +159,7 @@ public:
 
 	virtual bool is_valid_key(hkShapeKey key) const
 	{
-		return CEILING(key, (hkShapeKey)(getNumChildShapes() - 1)) == key;
+		return _tmpl_IN_RANGE<long>(key, 0, getNumChildShapes() - 1);
 	}
 
 protected:

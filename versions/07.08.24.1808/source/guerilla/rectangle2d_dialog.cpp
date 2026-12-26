@@ -8,9 +8,18 @@
 #include "math/integer_math.h"
 #include "tag_files/tag_groups.h"
 
+#undef THIS_FILE
+#define THIS_FILE ".\\rectangle2d_dialog.cpp"
+
 /* ---------- message map */
 
+#define new match_debug_new(16)
 IMPLEMENT_DYNCREATE(rectangle2d_dialog, field_dialog_named)
+#undef new
+
+rectangle2d_dialog::rectangle2d_dialog()
+{
+}
 
 BEGIN_MESSAGE_MAP(rectangle2d_dialog, field_dialog_named)
 	ON_EN_CHANGE(IDC_RECTANGLE2D_Y0, SetModifiedFlag)
@@ -41,8 +50,4 @@ void rectangle2d_dialog::DoDataExchange(CDataExchange* data_exchange)
 BOOL rectangle2d_dialog::create(CWnd* parent, field_information* field)
 {
 	return field_dialog_named::create(parent, IDD, field, _field_rectangle2d);
-}
-
-rectangle2d_dialog::rectangle2d_dialog()
-{
 }

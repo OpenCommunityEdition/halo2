@@ -4,6 +4,6 @@
 
 /* ---------- prototypes */
 
-void import_physics_model(char **arguments);
+void import_physics_model(wchar_t **arguments);
 
 #endif // __IMPORT_PHYSICS_MODEL_H__

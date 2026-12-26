@@ -778,9 +778,9 @@ unsigned char transition_function_tables[k_transition_functions_count][FUNCTION_
 void byte_table_writer(FILE *stream, void *ptr, long i, long j)
 {
 	unsigned char const *bp = (unsigned char const *)ptr;
-	long values_per_line = 4;
 	long x;
 	long y;
+	long values_per_line = 4;
 
 	fprintf(stream, "{\n");
 
@@ -846,6 +846,7 @@ real periodic_function_evaluate(short function_type, real time)
 			time *= function_period;
 		}
 
+		time = fmod(time, (real)FUNCTION_TABLE_SIZE);
 		fractional_time = fmod(time, 1.0f);
 		integer_time = real_to_long_round(time - fractional_time) & (FUNCTION_TABLE_SIZE - 1);
 

@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "guerilla/model_bulk_import_dialog.h"
 #include "guerilla/tag_import_classes.h"
@@ -9,15 +10,25 @@
 #include "tag_files/tag_groups.h"
 #include "tool/tags_interface.h"
 
+#undef THIS_FILE
+#define THIS_FILE ".\\model_bulk_import_dialog.cpp"
+
 /* ---------- message map */
 
+#define new match_debug_new(17)
 IMPLEMENT_DYNCREATE(c_model_bulk_import_dialog, field_dialog)
+#undef new
 
 BEGIN_MESSAGE_MAP(c_model_bulk_import_dialog, field_dialog)
 	ON_BN_CLICKED(IDC_MODEL_BULK_IMPORT, OnImport)
 END_MESSAGE_MAP()
 
 /* ---------- code */
+
+void c_model_bulk_import_dialog::DoDataExchange(CDataExchange* data_exchange)
+{
+	CDialog::DoDataExchange(data_exchange);
+}
 
 int c_model_bulk_import_dialog::create(CWnd* parent, field_information* field_info)
 {
@@ -30,14 +41,18 @@ void c_model_bulk_import_dialog::OnImport()
 
 	if (tags_interface::tag_get_modified(field_info->tag_info->tag_index))
 	{
-		int answer = AfxMessageBox("This model tag has changed. Would you like to save it before bulk import?\n(not saving will revert changes before importing)", MB_YESNOCANCEL);
+		int answer = AfxMessageBox(c_string_resource(82).c_str(), MB_YESNOCANCEL);
 
 		if (answer == IDYES)
 		{
-			if (!field_info->tag_info->tag_save(NULL))
+			if (field_info->tag_info->tag_save(NULL))
 			{
-				AfxMessageBox("Couldn't save tag before bulk import");
-				return;
+				import = true;
+			}
+			else
+			{
+				AfxMessageBox(c_string_resource(83).c_str());
+				import = false;
 			}
 		}
 		else

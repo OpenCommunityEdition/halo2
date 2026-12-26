@@ -37,6 +37,10 @@ public:
 	bool build_vertex_tangent_space(real smoothing_tolerance);
 	void clear_error_reports(void);
 
+	/* the names of these two are guesses */
+	void silence_error_reports(void);
+	void print_error_report_summaries(void);
+
 private:
 	void begin_triangle_tangent_space(void);
 	void end_triangle_tangent_space(void);
@@ -46,6 +50,7 @@ private:
 
 	long build_tangent_space_axes(real_vector3d const *u, real_vector3d const *v, real_vector2d const *s, real_vector2d const *t, long *out_error, real_vector3d *out_binormal, real_vector3d *out_tangent, bool *out_mirrored) const;
 	long build_tangent_space(long triangle_index, real_vector3d const *normal, real_vector3d const *u, real_vector3d const *v, long tangent_space_type, long texcoord_index, real maximum_skew, long *out_error, real_vector3d *out_tangent, bool *out_mirrored, real *out_skew) const;
+	bool tangent_spaces_must_be_split(connected_triangle_tangent_space const *a, connected_triangle_tangent_space const *b) const;
 	bool vertex_has_tangent_space(long vertex_index, long tangent_space_index) const;
 	bool vertex_find_extreme_associated_triangles(long vertex_index, long tangent_space_index, real smoothing_cosine, long *const results) const;
 

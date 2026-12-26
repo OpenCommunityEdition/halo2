@@ -2,7 +2,7 @@
 with other definitions of the macros, for the classes, their data, their methods and the functions that create them. The first argument of each
 macro is the line of the original. The assertions show the lines, the commands and the texts; the names of the macros and of the members are ours. */
 
-#define REMOTE_COMMANDS_FILE "..\\..\\source\\hs\\remote\\hs_remote_commands.h"
+#define REMOTE_COMMANDS_FILE "e:\\h2v\\main\\source\\hs\\remote\\hs_remote_commands.h"
 
 BEGIN_REMOTE_TAG_COMMANDS(12, sound_looping_commands, sound_looping)
 	REMOTE_LAYOUT(13, begin_vertical)

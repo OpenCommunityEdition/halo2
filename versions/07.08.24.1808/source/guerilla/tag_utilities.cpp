@@ -1,6 +1,10 @@
 /* ---------- headers */
 
+#ifdef SAPIEN_BUILD
+#include "sapien/stdafx.h"
+#else
 #include "stdafx.h"
+#endif
 #include <atlstr.h>
 #include "cseries/cseries.h"
 #include "tag_files/tag_groups.h"
@@ -20,11 +24,12 @@ bool tag_valid_for_tag_reference(tag_reference_definition const *definition, uns
 	// the group tag itself is not compared with the list, only the list's entries with the definition
 	if (!valid && definition->group_tags)
 	{
-		unsigned long const *valid_group_tag;
+		unsigned long const *valid_group_tag = definition->group_tags;
 
-		for (valid_group_tag = definition->group_tags; !valid && *valid_group_tag != NONE; valid_group_tag++)
+		while (!valid && *valid_group_tag != NONE)
 		{
 			valid = tag_is_of_tag(*valid_group_tag, definition->group_tag);
+			valid_group_tag++;
 		}
 	}
 
@@ -71,8 +76,11 @@ unsigned long tag_reference_definition_get_group_tag(tag_reference_definition co
 	}
 	else
 	{
-		tag_to_string(group_tag, name.GetBuffer(5));
-		name.ReleaseBuffer();
+		CStringA nameA(name);
+
+		tag_to_string(group_tag, nameA.GetBuffer(5));
+		nameA.ReleaseBuffer();
+		name = nameA;
 	}
 
 	return name;

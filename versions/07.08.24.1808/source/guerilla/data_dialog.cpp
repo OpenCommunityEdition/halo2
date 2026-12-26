@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "guerilla/data_dialog.h"
 #include "cseries/cseries_errors.h"
@@ -21,14 +22,9 @@ static CFont g_text_font;
 
 /* ---------- message map */
 
+#define new match_debug_new(24)
 IMPLEMENT_DYNCREATE(data_dialog, field_dialog_named)
-
-BEGIN_MESSAGE_MAP(data_dialog, field_dialog)
-	ON_EN_CHANGE(IDC_DATA_TEXT, SetModifiedFlag)
-	ON_BN_CLICKED(IDC_DATA_OPEN_AS_TEXT, OnOpenAsText)
-END_MESSAGE_MAP()
-
-/* ---------- code */
+#undef new
 
 data_dialog::data_dialog() :
 	m_is_text(true),
@@ -40,21 +36,23 @@ data_dialog::~data_dialog()
 {
 	if (m_text)
 	{
-		match_free(THIS_FILE, 40, m_text);
+		match_free(THIS_FILE, 43, m_text);
 	}
 }
 
-int data_dialog::create(CWnd* parent, field_information* field)
-{
-	return field_dialog_named::create(parent, data_dialog::IDD, field, _field_data);
-}
+BEGIN_MESSAGE_MAP(data_dialog, field_dialog)
+	ON_EN_CHANGE(IDC_DATA_TEXT, SetModifiedFlag)
+	ON_BN_CLICKED(IDC_DATA_OPEN_AS_TEXT, OnOpenAsText)
+END_MESSAGE_MAP()
+
+/* ---------- code */
 
 void data_dialog::DoDataExchange(CDataExchange* data_exchange)
 {
 	field_dialog_named::DoDataExchange(data_exchange);
 	DDX_Control(data_exchange, IDC_DATA_SIZE, m_size_edit);
 
-	m_is_text = TEST_FLAG(static_cast<tag_data_definition const*>(field_info->field->definition)->flags, _tag_data_is_text_bit);
+	m_is_text = (static_cast<tag_data_definition const*>(field_info->field->definition)->flags & FLAG(_tag_data_is_text_bit));
 	if (m_is_text)
 	{
 		DDX_Control(data_exchange, IDC_DATA_TEXT, m_text_edit);
@@ -64,7 +62,7 @@ void data_dialog::DoDataExchange(CDataExchange* data_exchange)
 		{
 			if (!g_text_font.GetSafeHandle())
 			{
-				g_text_font.CreateFont(-11, 0, 0, 0, FW_NORMAL, 0, 0, 0, 0, 0, 0, 0, FF_MODERN | MONO_FONT, "");
+				g_text_font.CreateFont(-11, 0, 0, 0, FW_NORMAL, 0, 0, 0, 0, 0, 0, 0, FF_MODERN | MONO_FONT, _T(""));
 			}
 			m_text_edit.SetFont(&g_text_font);
 
@@ -90,7 +88,7 @@ void data_dialog::DoDataExchange(CDataExchange* data_exchange)
 			{
 				if (static_cast<tag_data*>(field_info->address)->size)
 				{
-					lstrcpyn(m_text, static_cast<char*>(static_cast<tag_data*>(field_info->address)->address), static_cast<tag_data*>(field_info->address)->size);
+					strncpy_s(m_text, static_cast<tag_data*>(field_info->address)->definition->maximum_size, static_cast<char*>(tag_data_get_address(static_cast<tag_data*>(field_info->address))), static_cast<tag_data*>(field_info->address)->size);
 					m_text[MIN(static_cast<tag_data*>(field_info->address)->size, static_cast<tag_data_definition const*>(field_info->field->definition)->maximum_size - 1)] = 0;
 				}
 				else
@@ -99,15 +97,17 @@ void data_dialog::DoDataExchange(CDataExchange* data_exchange)
 				}
 			}
 
-			DDX_Text(data_exchange, IDC_DATA_TEXT, m_text, static_cast<tag_data*>(field_info->address)->definition->maximum_size);
+			CString data_as_string_S(m_text);
+
+			DDX_Text(data_exchange, IDC_DATA_TEXT, data_as_string_S.GetBuffer(static_cast<tag_data*>(field_info->address)->definition->maximum_size), static_cast<tag_data*>(field_info->address)->definition->maximum_size);
+			data_as_string_S.ReleaseBuffer();
+			strncpy_s(m_text, static_cast<tag_data*>(field_info->address)->definition->maximum_size, c_string_converter(data_as_string_S).get_utf8(), data_as_string_S.GetLength());
 
 			if (data_exchange->m_bSaveAndValidate && can_be_modified())
 			{
-				long data_size = lstrlen(m_text) + 1;
-
-				if (tag_data_resize(static_cast<tag_data*>(field_info->address), data_size))
+				if (tag_data_resize(static_cast<tag_data*>(field_info->address), csstrnlen(m_text, static_cast<tag_data*>(field_info->address)->definition->maximum_size) + 1))
 				{
-					lstrcpyn(static_cast<char*>(static_cast<tag_data*>(field_info->address)->address), m_text, static_cast<tag_data*>(field_info->address)->size);
+					strncpy_s(static_cast<char*>(tag_data_get_address(static_cast<tag_data*>(field_info->address))), static_cast<tag_data*>(field_info->address)->size, m_text, static_cast<tag_data*>(field_info->address)->size);
 				}
 				else
 				{
@@ -118,13 +118,26 @@ void data_dialog::DoDataExchange(CDataExchange* data_exchange)
 			m_open_button.EnableWindow(TRUE);
 		}
 
-		long size = static_cast<tag_data*>(field_info->address)->size;
+		long data_size = static_cast<tag_data*>(field_info->address)->size;
 		BOOL save_and_validate = data_exchange->m_bSaveAndValidate;
 
 		data_exchange->m_bSaveAndValidate = FALSE;
-		TolerantDDX_Text(data_exchange, IDC_DATA_SIZE, size);
+		TolerantDDX_Text(data_exchange, IDC_DATA_SIZE, data_size);
 		data_exchange->m_bSaveAndValidate = save_and_validate;
 	}
+}
+
+int data_dialog::create(CWnd* parent, field_information* field)
+{
+	int result = field_dialog_named::create(parent, data_dialog::IDD, field, _field_data);
+
+	if (result)
+	{
+		GetDlgItem(IDC_DATA_OPEN_AS_TEXT)->SetWindowText(c_string_resource(26).c_str());
+		GetDlgItem(IDC_DATA_BYTES_LABEL)->SetWindowText(c_string_resource(27).c_str());
+	}
+
+	return result;
 }
 
 BOOL data_dialog::OnInitDialog()
@@ -136,14 +149,12 @@ BOOL data_dialog::OnInitDialog()
 		CRect dialog_bounds;
 		CRect size_bounds;
 
-		GetWindowRect(&dialog_bounds);
-		m_size_edit.GetWindowRect(&size_bounds);
+		GetWindowRect(dialog_bounds);
+		m_size_edit.GetWindowRect(size_bounds);
 
-		CSize edit_size = size_bounds.Size();
-		CSize dialog_size = dialog_bounds.Size();
 		long border = 2 * (size_bounds.top - dialog_bounds.top);
 
-		SetWindowPos(NULL, 0, 0, dialog_size.cx, edit_size.cy + border, SWP_NOMOVE | SWP_NOZORDER | SWP_SHOWWINDOW);
+		SetWindowPos(NULL, 0, 0, dialog_bounds.Size().cx, border + size_bounds.Size().cy, SWP_NOMOVE | SWP_NOZORDER | SWP_SHOWWINDOW);
 	}
 	else
 	{
@@ -158,10 +169,10 @@ void data_dialog::OnOpenAsText()
 {
 	if (m_is_text)
 	{
-		s_file_reference temp_directory_reference;
 		s_file_reference text_file;
-		char text_file_path[256];
 		unsigned long error_code;
+		char text_file_path[256];
+		s_file_reference temp_directory_reference;
 
 		file_reference_create_from_path(&temp_directory_reference, "you_can_delete_me\\haha.txt", false);
 		file_create_parent_directories_if_not_present(&temp_directory_reference);
@@ -178,7 +189,7 @@ void data_dialog::OnOpenAsText()
 				file_write(&text_file, strlen(m_text), m_text) &&
 				file_close(&text_file))
 			{
-				ShellExecute(*this, "open", text_file_path, NULL, NULL, SW_SHOWNORMAL);
+				ShellExecute(*this, _T("open"), c_string_converter(text_file_path).get_wide(), NULL, NULL, SW_SHOWNORMAL);
 			}
 		}
 	}

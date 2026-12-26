@@ -563,7 +563,7 @@ void cinematic_render(void)
 
 				if (string_list_index != NONE)
 				{
-					c_static_wchar_string<256> title_text;
+					c_static_wchar_string<512> title_text;
 					bool ready;
 
 					string_list_get_normal_string(string_list_index, title->name, &title_text);
@@ -794,7 +794,7 @@ static void subtitle_render(void)
 
 			if (subtitle->string)
 			{
-				c_static_wchar_string<256> string;
+				c_static_wchar_string<512> string;
 
 				string_list_get_normal_string(scenario->subtitles.index, subtitle->string, &string);
 				subtitle_ready = precache_wchar_string(string);
@@ -816,7 +816,7 @@ static void subtitle_render(void)
 
 			if (subtitle->string && subtitle_ready)
 			{
-				c_static_wchar_string<256> string;
+				c_static_wchar_string<512> string;
 				real_argb_color color;
 
 				color.alpha = subtitle_compute_alpha(subtitle);
@@ -914,7 +914,7 @@ static void subtitle_add(string_id subtitle, real duration)
 
 	if (scenario)
 	{
-		c_static_wchar_string<256> string;
+		c_static_wchar_string<512> string;
 
 		string_list_get_normal_string(scenario->subtitles.index, subtitle, &string);
 

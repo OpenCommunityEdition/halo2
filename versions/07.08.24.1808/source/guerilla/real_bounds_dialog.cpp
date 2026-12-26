@@ -1,15 +1,25 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "architect/h2alang/h2alang.h"
 #include "guerilla/real_bounds_dialog.h"
 #include "guerilla/tag_information.h"
 #include "guerilla/tolerant_data_exchange.h"
 #include "math/color_math.h"
 #include "tag_files/tag_field_values.h"
 
+#undef THIS_FILE
+#define THIS_FILE ".\\real_bounds_dialog.cpp"
+
 /* ---------- message map */
 
+#define new match_debug_new(16)
 IMPLEMENT_DYNCREATE(real_bounds_dialog, field_dialog)
+#undef new
+
+real_bounds_dialog::real_bounds_dialog()
+{
+}
 
 BEGIN_MESSAGE_MAP(real_bounds_dialog, field_dialog_named_with_units)
 	ON_EN_CHANGE(IDC_REAL_LOWER_BOUND, SetModifiedFlag)
@@ -17,15 +27,6 @@ BEGIN_MESSAGE_MAP(real_bounds_dialog, field_dialog_named_with_units)
 END_MESSAGE_MAP()
 
 /* ---------- code */
-
-real_bounds_dialog::real_bounds_dialog()
-{
-}
-
-int real_bounds_dialog::create(CWnd* parent, field_information* field_info)
-{
-	return field_dialog_named_with_units::create(parent, IDD, field_info, _field_real_bounds);
-}
 
 void real_bounds_dialog::DoDataExchange(CDataExchange* data_exchange)
 {
@@ -50,4 +51,16 @@ void real_bounds_dialog::DoDataExchange(CDataExchange* data_exchange)
 			tag_field_set_real(field_info->field, field_info->address, 1, upper_bound_value);
 		}
 	}
+}
+
+int real_bounds_dialog::create(CWnd* parent, field_information* field_info)
+{
+	BOOL result = field_dialog_named_with_units::create(parent, IDD, field_info, _field_real_bounds);
+
+	if (result)
+	{
+		GetDlgItem(IDC_BOUNDS_TO_LABEL)->SetWindowText(c_string_resource(3).c_str());
+	}
+
+	return result;
 }

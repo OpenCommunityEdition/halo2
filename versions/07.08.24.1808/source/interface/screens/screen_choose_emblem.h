@@ -88,7 +88,7 @@ public:
 			break;
 
 		default:
-			match_unreachable("..\\..\\source\\interface\\screens\\screen_choose_emblem.h", 77);
+			match_unreachable("e:\\h2v\\main\\source\\interface\\screens\\screen_choose_emblem.h", 77);
 			break;
 		}
 
@@ -97,9 +97,9 @@ public:
 
 	static c_screen_widget *load_foreground(c_screen_widget_setup_parameters *parameters)
 	{
-		c_screen_choose_emblem *screen = UI_NEW("..\\..\\source\\interface\\screens\\screen_choose_emblem.h", 85)
+		c_screen_choose_emblem *screen = UI_NEW("e:\\h2v\\main\\source\\interface\\screens\\screen_choose_emblem.h", 85)
 			c_screen_choose_emblem(_emblem_component_foreground, parameters->m_channel, parameters->m_window_index, parameters->m_controller_mask);
-		match_assert("..\\..\\source\\interface\\screens\\screen_choose_emblem.h", 86, screen != NULL);
+		match_assert("e:\\h2v\\main\\source\\interface\\screens\\screen_choose_emblem.h", 86, screen != NULL);
 		screen->set_allocated(true);
 		user_interface_advance_to_screen(screen, parameters);
 		return screen;
@@ -107,9 +107,9 @@ public:
 
 	static c_screen_widget *load_background(c_screen_widget_setup_parameters *parameters)
 	{
-		c_screen_choose_emblem *screen = UI_NEW("..\\..\\source\\interface\\screens\\screen_choose_emblem.h", 95)
+		c_screen_choose_emblem *screen = UI_NEW("e:\\h2v\\main\\source\\interface\\screens\\screen_choose_emblem.h", 95)
 			c_screen_choose_emblem(_emblem_component_background, parameters->m_channel, parameters->m_window_index, parameters->m_controller_mask);
-		match_assert("..\\..\\source\\interface\\screens\\screen_choose_emblem.h", 96, screen != NULL);
+		match_assert("e:\\h2v\\main\\source\\interface\\screens\\screen_choose_emblem.h", 96, screen != NULL);
 		screen->set_allocated(true);
 		user_interface_advance_to_screen(screen, parameters);
 		return screen;
@@ -130,7 +130,7 @@ public:
 			break;
 
 		default:
-			match_unreachable("..\\..\\source\\interface\\screens\\screen_choose_emblem.h", 127);
+			match_unreachable("e:\\h2v\\main\\source\\interface\\screens\\screen_choose_emblem.h", 127);
 			break;
 		}
 

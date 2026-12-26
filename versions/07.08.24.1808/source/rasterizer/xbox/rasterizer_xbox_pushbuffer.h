@@ -10,7 +10,7 @@
 
 /* ---------- constants */
 
-#define RASTERIZER_XBOX_PUSHBUFFER_H "..\\..\\source\\rasterizer\\xbox\\rasterizer_xbox_pushbuffer.h"
+#define RASTERIZER_XBOX_PUSHBUFFER_H "e:\\h2v\\main\\source\\rasterizer\\xbox\\rasterizer_xbox_pushbuffer.h"
 
 /* The vertex attribute methods of the push-buffer. */
 enum

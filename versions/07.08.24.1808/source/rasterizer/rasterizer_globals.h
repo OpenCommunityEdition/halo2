@@ -456,22 +456,47 @@ struct rasterizer_device_parameters
 	bool soft_display_filter;
 };
 
+/* s_rasterizer_globals.display_mode */
+enum
+{
+	_rasterizer_display_mode_fullscreen = 0,
+	_rasterizer_display_mode_windowed,
+	_rasterizer_display_mode_borderless
+};
+
+/* Textures that are drawn once while a map loads, so that they are in video memory when they are needed. */
+struct s_rasterizer_texture_preload_queue
+{
+	bitmap_data *bitmaps[1024];
+	unsigned long first_index;
+	unsigned long count;
+};
+
 struct s_rasterizer_globals
 {
 	bool initialized;
-	bool gpu_crashed;
+	bool use_d3d9_ex;
+	long (__stdcall *Direct3DCreate9Ex)(unsigned int sdk_version, struct IDirect3D9Ex **d3d);
+	long width;
+	long height;
 	rectangle2d screen_bounds;
 	rectangle2d frame_bounds;
+	short offset_x;
+	short offset_y;
+	real aspect_scale;
+	byte unknown28[0x8]; /* 0x28 */
 	__int64 frame_index;
-	byte unknown20[0x8]; /* 0x20 */
+	byte unknown38[0x8]; /* 0x38 */
 	__int64 volatile vblank_index;
 	__int64 volatile last_swap_vblank_index;
-	short vblank_rate;
+	short refresh_rate;
+	long back_buffer_format;
+	long depth_stencil_format;
+	short display_width;
+	short display_height;
 	bool widescreen;
-	bool letterbox;
-	bool pal;
-	bool hdtv;
-	bool progressive;
+	bool unknown61; /* 0x61 */
+	long display_mode;
 	rasterizer_device_parameters device_parameters;
 	rasterizer_clip_planes clip_planes;
 	real z_near_value;
@@ -484,7 +509,21 @@ struct s_rasterizer_globals
 	long texture_widths[4];
 	long texture_heights[4];
 	real_vector3d camera_forward;
+	real unknownC0; /* 0xC0 */
+	real unknownC4; /* 0xC4 */
+	real unknownC8; /* 0xC8 */
+	real unknownCC; /* 0xCC */
 	real frame_dt;
+	bool device_lost;
+	bool unknownD5; /* 0xD5 */
+	real render_scale;
+	long bloom_quality;
+	bool unknownE0; /* 0xE0 */
+	bool unknownE1; /* 0xE1 */
+	s_rasterizer_texture_preload_queue texture_preload_queue;
+	bool saved_display_settings_valid;
+	bool display_settings_changed;
+	unsigned long saved_display_settings[0x37]; /* a DEVMODEW */
 };
 
 /* ---------- prototypes */
@@ -502,8 +541,12 @@ void rasterizer_get_z_planes(real *z_near, real *z_far);
 bool rasterizer_screenshot_in_progress(void);
 real rasterizer_screenshot_mipmap_lod_bias(void);
 void rasterizer_globals_initialize(void);
-void rasterizer_globals_set_bounds(long x, long y, real scale);
+void rasterizer_globals_set_bounds(long width, long height, long border_x, long border_y, short offset_x, short offset_y, real aspect_scale, real scale);
+void rasterizer_globals_unused(long unused0, long unused1);
+void rasterizer_set_bloom_quality(long bloom_quality);
 bool rasterizer_multiple_page_screenshot_in_progress(void);
+long rasterizer_get_target_width(void);
+long rasterizer_get_target_height(void);
 
 /* ---------- globals */
 

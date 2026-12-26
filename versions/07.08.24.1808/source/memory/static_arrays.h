@@ -13,7 +13,18 @@
 
 /* ---------- constants */
 
-#define STATIC_ARRAYS_H "..\\..\\source\\memory\\static_arrays.h"
+#define STATIC_ARRAYS_H "e:\\h2v\\main\\source\\memory\\static_arrays.h"
+
+/* ---------- prototypes */
+
+/* as in winnls.h and winbase.h, for the files that do not include windows.h */
+extern "C" __declspec(dllimport) int __stdcall WideCharToMultiByte(unsigned int code_page, unsigned long flags, wchar_t const *wide_string, int wide_length, char *string, int length, char const *default_character, int *used_default_character);
+extern "C" __declspec(dllimport) void __stdcall RaiseException(unsigned long exception_code, unsigned long exception_flags, unsigned long argument_count, unsigned long const *arguments);
+
+/* ---------- globals */
+
+/* invalid flags raise an exception in place of an assertion; the name is not known */
+extern bool g_invalid_flags_raise_exception;
 
 /* ---------- types */
 
@@ -88,21 +99,21 @@ public:
 
 	bool empty() const
 	{
-		match_assert(STATIC_ARRAYS_H, 38, valid());
+		match_assert(STATIC_ARRAYS_H, 57, valid());
 
 		return m_count == 0;
 	}
 
 	bool full() const
 	{
-		match_assert(STATIC_ARRAYS_H, 39, valid());
+		match_assert(STATIC_ARRAYS_H, 58, valid());
 
 		return m_count == k_maximum_count;
 	}
 
 	long push()
 	{
-		match_assert(STATIC_ARRAYS_H, 40, !full());
+		match_assert(STATIC_ARRAYS_H, 59, !full());
 
 		return m_count++;
 	}
@@ -114,28 +125,28 @@ public:
 
 	void pop()
 	{
-		match_assert(STATIC_ARRAYS_H, 42, !empty());
+		match_assert(STATIC_ARRAYS_H, 61, !empty());
 
 		m_count--;
 	}
 
 	long top() const
 	{
-		match_assert(STATIC_ARRAYS_H, 43, !empty());
+		match_assert(STATIC_ARRAYS_H, 62, !empty());
 
 		return m_count - 1;
 	}
 
 	t_type const *get(long index) const
 	{
-		match_assert(STATIC_ARRAYS_H, 45, index>=0 && index<m_count && m_count<=k_maximum_count);
+		match_assert(STATIC_ARRAYS_H, 64, index>=0 && index<m_count && m_count<=k_maximum_count);
 
 		return &m_elements[index];
 	}
 
 	t_type *get(long index)
 	{
-		match_assert(STATIC_ARRAYS_H, 46, index>=0 && index<m_count && m_count<=k_maximum_count);
+		match_assert(STATIC_ARRAYS_H, 65, index>=0 && index<m_count && m_count<=k_maximum_count);
 
 		return &m_elements[index];
 	}
@@ -181,7 +192,7 @@ public:
 
 	t_type *allocate(long count)
 	{
-		match_assert(STATIC_ARRAYS_H, 70, remaining()>=count);
+		match_assert(STATIC_ARRAYS_H, 89, remaining()>=count);
 
 		t_type *result = &m_elements[m_count];
 		m_count = m_count + count;
@@ -200,7 +211,7 @@ public:
 	{
 		long index = elements - m_elements;
 
-		match_assert(STATIC_ARRAYS_H, 72, index>=0&&index<m_count);
+		match_assert(STATIC_ARRAYS_H, 91, index>=0&&index<m_count);
 
 		m_count = index;
 	}
@@ -269,7 +280,7 @@ public:
 
 	bool test(t_type bit) const
 	{
-		match_assert(STATIC_ARRAYS_H, 585, valid_bit(bit));
+		match_assert(STATIC_ARRAYS_H, 623, valid_bit(bit));
 
 		bool result = TEST_FLAG(m_flags, bit);
 
@@ -278,7 +289,7 @@ public:
 
 	bool test_range(t_type start_bit, t_type end_bit) const
 	{
-		match_assert(STATIC_ARRAYS_H, 596, valid_bit(start_bit) && valid_bit(end_bit) && (start_bit <= end_bit));
+		match_assert(STATIC_ARRAYS_H, 634, valid_bit(start_bit) && valid_bit(end_bit) && (start_bit <= end_bit));
 
 		unsigned long mask = MASK(end_bit + 1 - start_bit) << start_bit;
 		bool result = TEST_MASK(m_flags, mask);
@@ -288,7 +299,7 @@ public:
 
 	void set(t_type bit, bool value)
 	{
-		match_assert(STATIC_ARRAYS_H, 608, valid_bit(bit));
+		match_assert(STATIC_ARRAYS_H, 646, valid_bit(bit));
 
 		if (value)
 		{
@@ -302,14 +313,14 @@ public:
 
 	void toggle(t_type bit)
 	{
-		match_assert(STATIC_ARRAYS_H, 626, valid_bit(bit));
+		match_assert(STATIC_ARRAYS_H, 664, valid_bit(bit));
 
 		m_flags ^= FLAG(bit);
 	}
 
 	bool valid() const
 	{
-		bool result = (m_flags >> k_maximum_count) == 0;
+		bool result = (m_flags >> (k_maximum_count - 1)) <= 1;
 
 		return result;
 	}
@@ -328,7 +339,22 @@ public:
 	{
 		m_flags = flags;
 
-		match_assert(STATIC_ARRAYS_H, 685, valid());
+		if (g_invalid_flags_raise_exception)
+		{
+			if (!valid())
+			{
+				if (is_debugger_present())
+				{
+					debug_break();
+				}
+
+				RaiseException(0xC1000011, 0, 0, NULL);
+			}
+		}
+		else
+		{
+			match_assert(STATIC_ARRAYS_H, 727, (valid()));
+		}
 	}
 
 private:
@@ -360,7 +386,7 @@ public:
 
 	void fill(long count, byte value)
 	{
-		match_assert(STATIC_ARRAYS_H, 714, count>=0 && count<=k_maximum_count);
+		match_assert(STATIC_ARRAYS_H, 770, count>=0 && count<=k_maximum_count);
 
 		csmemset(m_flags, value, BIT_VECTOR_SIZE_IN_LONGS(count) * sizeof(unsigned long));
 	}
@@ -372,7 +398,7 @@ public:
 
 	void clear_range(long count)
 	{
-		match_assert(STATIC_ARRAYS_H, 831, (count >= 0) && (count <= k_maximum_count));
+		match_assert(STATIC_ARRAYS_H, 887, (count >= 0) && (count <= k_maximum_count));
 
 		csmemset(m_flags, 0, BIT_VECTOR_SIZE_IN_LONGS(count) * sizeof(unsigned long));
 	}
@@ -384,7 +410,7 @@ public:
 
 	void set_range(long count)
 	{
-		match_assert(STATIC_ARRAYS_H, 820, (count >= 0) && (count <= k_maximum_count));
+		match_assert(STATIC_ARRAYS_H, 876, (count >= 0) && (count <= k_maximum_count));
 
 		csmemset(m_flags, -1, BIT_VECTOR_SIZE_IN_LONGS(count) * sizeof(unsigned long));
 	}
@@ -394,7 +420,7 @@ public:
 		unsigned long const *bits_a = vector_a->get_bits_direct();
 		unsigned long const *bits_b = vector_b->get_bits_direct();
 
-		match_assert(STATIC_ARRAYS_H, 787, (count >= 0) && (count <= k_maximum_count));
+		match_assert(STATIC_ARRAYS_H, 843, (count >= 0) && (count <= k_maximum_count));
 
 		for (long long_index = 0; long_index < BIT_VECTOR_SIZE_IN_LONGS(count); long_index++)
 		{
@@ -409,7 +435,7 @@ public:
 
 	void and(c_static_flags const *vector_a)
 	{
-		match_assert(STATIC_ARRAYS_H, 851, vector_a);
+		match_assert(STATIC_ARRAYS_H, 909, vector_a);
 
 		long word_count = BIT_VECTOR_SIZE_IN_LONGS(k_maximum_count);
 		for (long i = 0; i < word_count; i++)
@@ -439,7 +465,7 @@ public:
 
 	void keep_range(long count)
 	{
-		match_assert(STATIC_ARRAYS_H, 900, count>=0 && count<=k_maximum_count);
+		match_assert(STATIC_ARRAYS_H, 958, count>=0 && count<=k_maximum_count);
 
 		long final_word = BIT_VECTOR_SIZE_IN_LONGS(count) - 1;
 		long word_count = BIT_VECTOR_SIZE_IN_LONGS(k_maximum_count);
@@ -472,9 +498,9 @@ public:
 
 	void set(long index, bool value)
 	{
-		match_assert(STATIC_ARRAYS_H, 725, index>=0 && index<k_maximum_count);
+		match_assert(STATIC_ARRAYS_H, 781, index>=0 && index<k_maximum_count);
 
-		BIT_VECTOR_SET_FLAG(m_flags, index, value);
+		BIT_VECTOR_SET_FLAG(match_pointer(STATIC_ARRAYS_H, 782, m_flags), index, value);
 	}
 
 	bool test(long index) const;
@@ -486,14 +512,14 @@ public:
 
 	void set_bits_direct_destructive(long count, unsigned long const *bits)
 	{
-		match_assert(STATIC_ARRAYS_H, 757, IN_RANGE(count, 0, k_maximum_count));
+		match_assert(STATIC_ARRAYS_H, 813, IN_RANGE(count, 0, k_maximum_count));
 
 		csmemcpy(m_flags, bits, BIT_VECTOR_SIZE_IN_LONGS(count) * sizeof(unsigned long));
 	}
 
 	long highest_bit_set_in_range(long count) const
 	{
-		match_assert(STATIC_ARRAYS_H, 972, count>=0 && count<=k_maximum_count);
+		match_assert(STATIC_ARRAYS_H, 1033, count>=0 && count<=k_maximum_count);
 
 		return bit_vector_highest_bit_set(m_flags, count);
 	}
@@ -518,9 +544,9 @@ private:
 template<long k_maximum_count>
 bool c_static_flags<k_maximum_count>::test(long index) const
 {
-	match_assert(STATIC_ARRAYS_H, 733, index>=0 && index<k_maximum_count);
+	match_assert(STATIC_ARRAYS_H, 789, index>=0 && index<k_maximum_count);
 
-	return BIT_VECTOR_TEST_FLAG(m_flags, index);
+	return BIT_VECTOR_TEST_FLAG(match_pointer(STATIC_ARRAYS_H, 791, m_flags), index);
 }
 
 template<long k_maximum_count>
@@ -533,6 +559,11 @@ public:
 	}
 
 	c_static_string(char const *string)
+	{
+		set(string);
+	}
+
+	c_static_string(wchar_t const *string)
 	{
 		set(string);
 	}
@@ -580,9 +611,9 @@ public:
 	{
 		long result = NONE;
 
-		match_assert(STATIC_ARRAYS_H, 401, string);
+		match_assert(STATIC_ARRAYS_H, 430, string);
 
-		if (index < length())
+		if (index >= 0 && index < length())
 		{
 			char const *substring = strstr(&m_string[index], string);
 			if (substring != NULL)
@@ -598,7 +629,7 @@ public:
 	{
 		bool success = false;
 
-		if (index >= 0 && count > 0 && index + count <= length())
+		if (index >= 0 && count > 0 && index + count >= count && index + count <= length())
 		{
 			csstrnzcpy(destination->m_string, get_string() + index, MIN(count + 1, k_maximum_count));
 			success = true;
@@ -610,6 +641,12 @@ public:
 	void set(char const *string)
 	{
 		csstrnzcpy(m_string, string, k_maximum_count);
+	}
+
+	void set(wchar_t const *string)
+	{
+		/* 65001 is CP_UTF8 */
+		WideCharToMultiByte(65001, 0, string, -1, m_string, k_maximum_count, NULL, NULL);
 	}
 
 #ifdef STATIC_STRING_HAS_VPRINT
@@ -630,10 +667,10 @@ public:
 	{
 		va_list arglist;
 
-		match_assert(STATIC_ARRAYS_H, 325, format);
+		match_assert(STATIC_ARRAYS_H, 354, format);
 
 		va_start(arglist, format);
-		cvsnzprintf(m_string, k_maximum_count, format, arglist);
+		cvsnzprintf(m_string, k_maximum_count, k_maximum_count, format, arglist);
 		va_end(arglist);
 
 		return m_string;
@@ -644,8 +681,8 @@ public:
 		va_list arglist;
 		long current_length = length();
 
-		match_assert(STATIC_ARRAYS_H, 352, format);
-		match_assert(STATIC_ARRAYS_H, 353, current_length>=0 && current_length<NUMBEROF(m_string));
+		match_assert(STATIC_ARRAYS_H, 381, format);
+		match_assert(STATIC_ARRAYS_H, 382, current_length>=0 && current_length<NUMBEROF(m_string));
 
 		va_start(arglist, format);
 		cvsnzprintf(m_string + current_length, k_maximum_count - current_length, format, arglist);
@@ -714,7 +751,7 @@ public:
 	{
 		va_list arglist;
 
-		match_assert(STATIC_ARRAYS_H, 554, format);
+		match_assert(STATIC_ARRAYS_H, 592, format);
 
 		va_start(arglist, format);
 		uvsnzprintf(m_string, k_maximum_count, format, arglist);
@@ -728,8 +765,8 @@ public:
 		va_list arglist;
 		long current_length = length();
 
-		match_assert(STATIC_ARRAYS_H, 524, format);
-		match_assert(STATIC_ARRAYS_H, 525, current_length>=0 && current_length<NUMBEROF(m_string));
+		match_assert(STATIC_ARRAYS_H, 555, format);
+		match_assert(STATIC_ARRAYS_H, 556, current_length>=0 && current_length<NUMBEROF(m_string));
 
 		va_start(arglist, format);
 		uvsnzprintf(m_string + current_length, k_maximum_count - current_length, format, arglist);

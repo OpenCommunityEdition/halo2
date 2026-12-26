@@ -8,7 +8,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE ".\\property_field_factory.cpp"
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\property_field_factory.cpp"
 
 /* ---------- code */
 
@@ -16,7 +16,9 @@ field_dialog_factory::field_dialog_factory(field_info_dialog_create_function fun
 	field_type(field_type),
 	func(func)
 {
-	match_assert(THIS_FILE, 15, func);
+	match_line_base(11);
+
+	match_assert(THIS_FILE, __LINE__Var + 4, func);
 }
 
 field_dialog_factory::~field_dialog_factory()
@@ -30,11 +32,13 @@ int field_dialog_factory::get_dialog_id(field_information *field)
 
 field_info_dialog_handler *field_dialog_factory::create(field_information *new_field_info, HWND window, property_view_interface *view)
 {
-	match_assert(THIS_FILE, 31, field_type==new_field_info->field->type||field_type==NONE);
+	match_line_base(30);
+
+	match_assert(THIS_FILE, __LINE__Var + 1, field_type==new_field_info->field->type||field_type==NONE);
 
 	field_info_dialog_base *dialog = func(new_field_info);
 
-	match_assert(THIS_FILE, 33, dialog);
+	match_assert(THIS_FILE, __LINE__Var + 3, dialog);
 
 	dialog->create(new_field_info, window, view);
 

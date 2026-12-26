@@ -1,5 +1,6 @@
 /* ---------- headers */
 
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "cseries/progress.h"
 #include "errors/error_report.h"
@@ -40,8 +41,8 @@ static real const k_maximum_joined_portal_area_ratio = 1.25f;
 class c_portal_plane_chopper : public bsp_polygon_chopper
 {
 public:
-	c_portal_plane_chopper(structure_builder &builder) :
-		bsp_polygon_chopper(builder.collision->bsp3d_nodes.count, builder.collision->bsp3d_nodes.get_elements(), builder.collision->planes.count, builder.collision->planes.get_elements(), -BSP3D_EPSILON, false, false),
+	c_portal_plane_chopper(structure_builder &builder, real epsilon, bool snap_to_plane, bool scale_epsilon) :
+		bsp_polygon_chopper(builder.collision->bsp3d_nodes.count, builder.collision->bsp3d_nodes.get_elements(), builder.collision->planes.count, builder.collision->planes.get_elements(), epsilon, snap_to_plane, scale_epsilon),
 		m_builder(&builder)
 	{
 	}
@@ -64,9 +65,9 @@ public:
 			long triangle_designator = portal_plane->connected_triangle_designators.element(index);
 			long triangle_index = PORTAL_PLANE_TRIANGLE_DESIGNATOR_INDEX(triangle_designator);
 			connected_triangle const *triangle = m_builder->connected->triangles.get_element(triangle_index);
+			long plane_designator;
 			real_polygon3d polygon;
 			long vertex_index;
-			long plane_designator;
 
 			polygon.resize(k_vertices_per_triangle_count);
 			for (vertex_index = 0; vertex_index<k_vertices_per_triangle_count; vertex_index++)
@@ -77,7 +78,14 @@ public:
 				polygon.element(vertex_index) = point->position;
 			}
 
-			plane_designator = PORTAL_PLANE_TRIANGLE_DESIGNATOR_REVERSED(triangle_designator) ? (portal_plane->bsp_plane_designator ^ LONG_MIN) : portal_plane->bsp_plane_designator;
+			if (PORTAL_PLANE_TRIANGLE_DESIGNATOR_REVERSED(triangle_designator))
+			{
+				plane_designator = (portal_plane->bsp_plane_designator ^ LONG_MIN);
+			}
+			else
+			{
+				plane_designator = portal_plane->bsp_plane_designator;
+			}
 
 			m_chopping_infinite_plane = false;
 			m_triangle_designator = triangle_designator;
@@ -90,33 +98,30 @@ public:
 	long chop_infinite_plane(long portal_plane_index)
 	{
 		structure_builder_portal_plane const *portal_plane = m_builder->portal_planes.get_element(portal_plane_index);
-		real_polygon3d polygon;
+		real_polygon3d infinite_plane_polygon;
+		real_rectangle2d infinite_2d_bounds;
 		real_rectangle3d const *world_bounds = &m_builder->collision->world_bounds;
-		real_rectangle2d bounds;
+		real_point2d points[4];
 
 		match_assert(THIS_FILE, 150, (portal_plane->plane_projection >= _x) && (portal_plane->plane_projection <= _z));
 
-		bounds.x0 = world_bounds->m[global_projection3d_mappings[portal_plane->plane_projection][portal_plane->plane_projection_sign][0]][0];
-		bounds.x1 = world_bounds->m[global_projection3d_mappings[portal_plane->plane_projection][portal_plane->plane_projection_sign][0]][1];
-		bounds.y0 = world_bounds->m[global_projection3d_mappings[portal_plane->plane_projection][portal_plane->plane_projection_sign][1]][0];
-		bounds.y1 = world_bounds->m[global_projection3d_mappings[portal_plane->plane_projection][portal_plane->plane_projection_sign][1]][1];
+		infinite_2d_bounds.x0 = world_bounds->m[global_projection3d_mappings[portal_plane->plane_projection][portal_plane->plane_projection_sign][0]][0];
+		infinite_2d_bounds.x1 = world_bounds->m[global_projection3d_mappings[portal_plane->plane_projection][portal_plane->plane_projection_sign][0]][1];
+		infinite_2d_bounds.y0 = world_bounds->m[global_projection3d_mappings[portal_plane->plane_projection][portal_plane->plane_projection_sign][1]][0];
+		infinite_2d_bounds.y1 = world_bounds->m[global_projection3d_mappings[portal_plane->plane_projection][portal_plane->plane_projection_sign][1]][1];
 
-		{
-			real_point2d points[4];
+		set_real_point2d(&points[0], infinite_2d_bounds.x0, infinite_2d_bounds.y0);
+		set_real_point2d(&points[1], infinite_2d_bounds.x1, infinite_2d_bounds.y0);
+		set_real_point2d(&points[2], infinite_2d_bounds.x1, infinite_2d_bounds.y1);
+		set_real_point2d(&points[3], infinite_2d_bounds.x0, infinite_2d_bounds.y1);
 
-			set_real_point2d(&points[0], bounds.x0, bounds.y0);
-			set_real_point2d(&points[1], bounds.x1, bounds.y0);
-			set_real_point2d(&points[2], bounds.x1, bounds.y1);
-			set_real_point2d(&points[3], bounds.x0, bounds.y1);
-
-			polygon.resize(4);
-			project_polygon2d(4, points, &portal_plane->plane, portal_plane->plane_projection, portal_plane->plane_projection_sign, polygon.get_elements());
-		}
+		infinite_plane_polygon.resize(4);
+		project_polygon2d(4, points, &portal_plane->plane, portal_plane->plane_projection, portal_plane->plane_projection_sign, infinite_plane_polygon.get_elements());
 
 		m_portal_plane_index = portal_plane_index;
 		m_infinite_plane_fragment_count = 0;
 		m_chopping_infinite_plane = true;
-		chop(polygon, portal_plane->bsp_plane_designator);
+		chop(infinite_plane_polygon, portal_plane->bsp_plane_designator);
 
 		return m_infinite_plane_fragment_count;
 	}
@@ -150,18 +155,14 @@ class c_portal_plane_leaf_cutter : public c_portal_plane_chopper
 {
 public:
 	c_portal_plane_leaf_cutter(structure_builder &builder) :
-		c_portal_plane_chopper(builder)
+		c_portal_plane_chopper(builder, -BSP3D_EPSILON, false, false)
 	{
 	}
 
 	void cut_leaves(long portal_plane_index)
 	{
 		m_leaf_triangle_areas.resize(m_builder->collision->leaf_count);
-		if (m_leaf_triangle_areas.count>0)
-		{
-			csmemset(m_leaf_triangle_areas.get_elements(), 0, m_leaf_triangle_areas.element_size*m_leaf_triangle_areas.count);
-		}
-
+		m_leaf_triangle_areas.fill(0);
 		chop_triangles(portal_plane_index);
 		chop_infinite_plane(portal_plane_index);
 	}
@@ -185,15 +186,20 @@ private:
 		if (leaf_index!=NONE && on_node_index==NONE)
 		{
 			structure_builder_portal_plane const *portal_plane = m_builder->portal_planes.get_element(m_portal_plane_index);
+			bool split_leaf = false;
 			real leaf_area;
 			real triangle_area;
+			real minimum_triangle_area;
 
 			match_assert(THIS_FILE, 220, current_depth > 0);
 			match_assert(THIS_FILE, 221, portal_plane->bsp_plane_designator != NONE);
 
 			leaf_area = polygon.area(portal_plane->plane);
 			triangle_area = m_leaf_triangle_areas.element(leaf_index);
-			if (triangle_area>=k_minimum_leaf_coverage*leaf_area)
+			minimum_triangle_area = k_minimum_leaf_coverage*leaf_area;
+			split_leaf = minimum_triangle_area<=triangle_area;
+
+			if (split_leaf)
 			{
 				m_builder->collision->split_leaf(node_stack[current_depth-1], leaf_index, PORTAL_PLANE_DESIGNATOR_INDEX(portal_plane->bsp_plane_designator));
 				update_array_references();
@@ -230,9 +236,9 @@ public:
 			long triangle_designator = portal_plane->connected_triangle_designators.element(index);
 			long triangle_index = PORTAL_PLANE_TRIANGLE_DESIGNATOR_INDEX(triangle_designator);
 			connected_triangle const *triangle = m_builder->connected->triangles.get_element(triangle_index);
+			long plane_designator;
 			real_polygon3d polygon;
 			long vertex_index;
-			long plane_designator;
 
 			polygon.resize(k_vertices_per_triangle_count);
 			for (vertex_index = 0; vertex_index<k_vertices_per_triangle_count; vertex_index++)
@@ -256,13 +262,11 @@ public:
 
 			/* the triangle a little too small finds the connections, a little too large what closes them */
 			m_closes_connection = false;
-			epsilon = BSP3D_EPSILON;
-			snap_to_plane = false;
+			set_epsilon(BSP3D_EPSILON, false);
 			build_connections(polygon, plane_designator);
 
 			m_closes_connection = true;
-			epsilon = -BSP3D_EPSILON;
-			snap_to_plane = false;
+			set_epsilon(-BSP3D_EPSILON, false);
 			build_connections(polygon, plane_designator);
 		}
 
@@ -272,10 +276,7 @@ public:
 private:
 	virtual void connection_handler(long below_leaf_index, long above_leaf_index, real_polygon3d const &polygon)
 	{
-		real_point3d const *points = polygon.get_elements();
-		long point_count = polygon.count;
-
-		m_add_fragment(*m_builder, m_portal_plane_index, below_leaf_index, above_leaf_index, point_count, points, m_closes_connection, polygon.area(polygon_plane));
+		m_add_fragment(*m_builder, m_portal_plane_index, below_leaf_index, above_leaf_index, polygon.size(), polygon.get_elements(), m_closes_connection, polygon.area(polygon_plane));
 	}
 
 	structure_builder *m_builder;
@@ -317,18 +318,17 @@ bool structure_builder::valid_portal_comparison(structure_builder_portal const *
 
 bool structure_builder::collect_valid_portals()
 {
+	bool success = true;
 	array_template<long> old_portal_indices;
 	array_template<long> new_portal_indices;
-	bool found_invalid;
-	long index;
-	long cluster_index;
-	long designator_index;
 
 	old_portal_indices.resize(portals.count);
 	new_portal_indices.resize(portals.count);
 	portals.map_sort(valid_portal_comparison, NULL, &old_portal_indices, &new_portal_indices);
 
-	found_invalid = false;
+	long index;
+	bool found_invalid = false;
+
 	valid_portal_count = 0;
 	for (index = 0; index<portals.count; index++)
 	{
@@ -345,16 +345,20 @@ bool structure_builder::collect_valid_portals()
 		}
 	}
 
+	long cluster_index;
+
 	for (cluster_index = 0; cluster_index<clusters.count; cluster_index++)
 	{
 		structure_builder_cluster *cluster = clusters.get_element(cluster_index);
+		long designator_index;
 
 		for (designator_index = 0; designator_index<cluster->portal_designators.count; designator_index++)
 		{
 			long portal_designator = cluster->portal_designators.element(designator_index);
+			long portal_index = PORTAL_DESIGNATOR_INDEX(portal_designator);
 			bool portal_side = PORTAL_DESIGNATOR_REVERSED(portal_designator);
-			long portal_index = new_portal_indices.element(PORTAL_DESIGNATOR_INDEX(portal_designator));
 
+			portal_index = new_portal_indices.element(portal_index);
 			match_assert(THIS_FILE, 433, (portal_index >= 0) && (portal_index < valid_portal_count));
 
 			cluster->portal_designators.element(designator_index) = PORTAL_DESIGNATOR(portal_index, portal_side);
@@ -364,7 +368,7 @@ bool structure_builder::collect_valid_portals()
 	assert_portals_valid();
 	assert_clusters_valid();
 
-	return true;
+	return success;
 }
 
 void structure_builder::discard_portal(long portal_index)
@@ -399,11 +403,12 @@ void structure_builder::discard_portal(long portal_index)
 
 bool structure_builder::build_portal_planes()
 {
+	bool success = true;
 	long triangle_index;
 
 	match_assert(THIS_FILE, 497, !TEST_BIT(status_flags, _structure_builder_status_found_portal_planes_bit));
 
-	progress_new("building portal planes");
+	progress_new(c_string_resource(0x135f).c_str());
 	for (triangle_index = 0; triangle_index<connected->triangles.count; triangle_index++)
 	{
 		connected_triangle const *triangle = connected->triangles.get_element(triangle_index);
@@ -414,13 +419,12 @@ bool structure_builder::build_portal_planes()
 			bool one_way = TEST_FLAG(material->flags, _connected_material_portal_one_way_bit);
 			long plane_index = TRIANGLE_PLANE_DESIGNATOR_INDEX(triangle->plane_designator);
 			bool plane_reversed = TRIANGLE_PLANE_DESIGNATOR_REVERSED(triangle->plane_designator);
-			bool triangle_reversed = false;
-			structure_builder_portal_plane *portal_plane;
 			long portal_plane_index;
+			bool triangle_reversed = false;
 
 			for (portal_plane_index = 0; portal_plane_index<portal_planes.count; portal_plane_index++)
 			{
-				portal_plane = portal_planes.get_element(portal_plane_index);
+				structure_builder_portal_plane const *portal_plane = portal_planes.get_element(portal_plane_index);
 
 				/* the triangles of a one-way portal must face the same way */
 				if ((one_way ?
@@ -436,6 +440,7 @@ bool structure_builder::build_portal_planes()
 			if (!portal_planes.is_valid_index(portal_plane_index))
 			{
 				connected_plane const *plane = connected->planes.get_element(plane_index);
+				structure_builder_portal_plane *portal_plane;
 
 				portal_plane_index = portal_planes.new_element_index();
 				portal_plane = portal_planes.get_element(portal_plane_index);
@@ -454,24 +459,24 @@ bool structure_builder::build_portal_planes()
 				triangle_reversed = false;
 			}
 
-			portal_plane = portal_planes.get_element(portal_plane_index);
-			portal_plane->connected_triangle_designators.new_element() = PORTAL_PLANE_TRIANGLE_DESIGNATOR(triangle_index, triangle_reversed);
+			portal_planes.element(portal_plane_index).connected_triangle_designators.new_element() = PORTAL_PLANE_TRIANGLE_DESIGNATOR(triangle_index, triangle_reversed);
 		}
 	}
 
 	SET_FLAG(status_flags, _structure_builder_status_found_portal_planes_bit, true);
 
-	return true;
+	return success;
 }
 
 bool structure_builder::cut_leaves_by_portal_planes()
 {
+	bool success = true;
 	c_portal_plane_leaf_cutter leaf_cutter(*this);
 	long portal_plane_index;
 
 	match_assert(THIS_FILE, 580, !TEST_BIT(status_flags, _structure_builder_status_cut_leaves_by_portal_planes_bit));
 
-	progress_new("cutting leaves by portal planes");
+	progress_new(c_string_resource(0x1360).c_str());
 	for (portal_plane_index = 0; portal_plane_index<portal_planes.count; portal_plane_index++)
 	{
 		progress_update(portal_plane_index, portal_planes.count);
@@ -481,17 +486,18 @@ bool structure_builder::cut_leaves_by_portal_planes()
 
 	SET_FLAG(status_flags, _structure_builder_status_cut_leaves_by_portal_planes_bit, true);
 
-	return true;
+	return success;
 }
 
 bool structure_builder::build_portal_fragments()
 {
+	bool success = true;
 	c_portal_plane_fragment_builder fragment_builder(*this, add_portal_fragment);
 	long portal_plane_index;
 
 	match_assert(THIS_FILE, 606, !TEST_BIT(status_flags, _structure_builder_status_built_portal_fragments_bit));
 
-	progress_new("building portal fragments");
+	progress_new(c_string_resource(0x1361).c_str());
 	for (portal_plane_index = 0; portal_plane_index<portal_planes.count; portal_plane_index++)
 	{
 		progress_update(portal_plane_index, portal_planes.count);
@@ -501,7 +507,7 @@ bool structure_builder::build_portal_fragments()
 
 	SET_FLAG(status_flags, _structure_builder_status_built_portal_fragments_bit, true);
 
-	return true;
+	return success;
 }
 
 void structure_builder::add_portal_fragment(structure_builder &builder, long portal_plane_index, long leaf0_index, long leaf1_index, long point_count, real_point3d const *points, bool closes_connection, real fragment_area)
@@ -533,7 +539,7 @@ void structure_builder::add_portal_fragment(structure_builder &builder, long por
 	match_assert(THIS_FILE, 666, points);
 
 	fragment->point_count = point_count;
-	fragment->first_point_index = portal_plane->fragment_points.count;
+	fragment->first_point_index = portal_plane->fragment_points.size();
 	portal_plane->fragment_points.append(points, point_count);
 
 	fragment->color_indices[0] = NONE;
@@ -543,6 +549,7 @@ void structure_builder::add_portal_fragment(structure_builder &builder, long por
 
 bool structure_builder::collect_portal_fragments()
 {
+	bool success = true;
 	long portal_plane_index;
 
 	match_assert(THIS_FILE, 716, TEST_BIT(status_flags, _structure_builder_status_colored_fragments_bit));
@@ -551,7 +558,7 @@ bool structure_builder::collect_portal_fragments()
 	leak_portal_plane_index = NONE;
 	leak_fragment_index = NONE;
 
-	progress_new("collecting portal fragments");
+	progress_new(c_string_resource(0x1362).c_str());
 	for (portal_plane_index = 0; portal_plane_index<portal_planes.count; portal_plane_index++)
 	{
 		structure_builder_portal_plane *portal_plane = portal_planes.get_element(portal_plane_index);
@@ -573,12 +580,11 @@ bool structure_builder::collect_portal_fragments()
 
 				if (fragment_clusters[0]!=fragment_clusters[1])
 				{
-					structure_builder_portal *portal;
 					long portal_index;
 
 					for (portal_index = 0; portal_index<portals.count; portal_index++)
 					{
-						portal = portals.get_element(portal_index);
+						structure_builder_portal const *portal = portals.get_element(portal_index);
 
 						if (portal->portal_plane_index==portal_plane_index &&
 							portal->adjacent_colors[0]==fragment->color_indices[0] &&
@@ -590,8 +596,8 @@ bool structure_builder::collect_portal_fragments()
 
 					if (!portals.is_valid_index(portal_index))
 					{
+						structure_builder_portal *portal;
 						connected_material const *material = connected->materials.get_element(portal_plane->connected_material_index);
-						unsigned long flags;
 
 						portal_index = portals.new_element_index();
 						portal = portals.get_element(portal_index);
@@ -600,32 +606,13 @@ bool structure_builder::collect_portal_fragments()
 						portal->plane_projection_sign = portal_plane->plane_projection_sign;
 						portal->bsp_plane_designator = portal_plane->bsp_plane_designator;
 
-						if (TEST_FLAG(material->flags, _connected_material_portal_one_way_bit) && !PORTAL_PLANE_DESIGNATOR_REVERSED(portal->bsp_plane_designator))
-						{
-							flags = FLAG(_cluster_portal_one_way_bit);
-						}
-						else if (TEST_FLAG(material->flags, _connected_material_portal_door_bit))
-						{
-							flags = FLAG(_cluster_portal_door_bit);
-						}
-						else if (TEST_FLAG(material->flags, _connected_material_portal_no_way_bit))
-						{
-							flags = FLAG(_cluster_portal_no_way_bit);
-						}
-						else if (TEST_FLAG(material->flags, _connected_material_portal_deafening_bit))
-						{
-							flags = FLAG(_cluster_portal_ai_deafening_bit);
-						}
-						else if (TEST_FLAG(material->flags, _connected_material_portal_one_way_bit) == true && PORTAL_PLANE_DESIGNATOR_REVERSED(portal->bsp_plane_designator))
-						{
-							flags = FLAG(_cluster_portal_one_way_reversed_bit);
-						}
-						else
-						{
-							flags = TEST_FLAG(material->flags, _connected_material_portal_one_way_reversed_bit) * FLAG(_cluster_portal_blocks_sound_bit);
-						}
-
-						portal->flags = flags;
+						portal->flags =
+							(TEST_FLAG(material->flags, _connected_material_portal_door_bit) ? FLAG(_cluster_portal_door_bit) : 0) |
+							(TEST_FLAG(material->flags, _connected_material_portal_one_way_bit) && !PORTAL_PLANE_DESIGNATOR_REVERSED(portal->bsp_plane_designator) ? FLAG(_cluster_portal_one_way_bit) : 0) |
+							(TEST_FLAG(material->flags, _connected_material_portal_no_way_bit) ? FLAG(_cluster_portal_no_way_bit) : 0) |
+							(TEST_FLAG(material->flags, _connected_material_portal_deafening_bit) ? FLAG(_cluster_portal_ai_deafening_bit) : 0) |
+							(TEST_FLAG(material->flags, _connected_material_portal_one_way_bit) && PORTAL_PLANE_DESIGNATOR_REVERSED(portal->bsp_plane_designator) ? FLAG(_cluster_portal_one_way_reversed_bit) : 0) |
+							(TEST_FLAG(material->flags, _connected_material_portal_one_way_reversed_bit) ? FLAG(_cluster_portal_blocks_sound_bit) : 0);
 						portal->portal_plane_index = portal_plane_index;
 						portal->adjacent_colors[0] = fragment->color_indices[0];
 						portal->adjacent_colors[1] = fragment->color_indices[1];
@@ -637,7 +624,8 @@ bool structure_builder::collect_portal_fragments()
 						clusters.element(portal->cluster_indices[1]).portal_designators.new_element() = PORTAL_DESIGNATOR(portal_index, true);
 					}
 
-					portal = portals.get_element(portal_index);
+					structure_builder_portal *portal = portals.get_element(portal_index);
+
 					fragment->portal_index = portal_index;
 					portal->fragment_indices.new_element() = fragment_index;
 					portal->points.append(portal_plane->fragment_points.get_element(fragment->first_point_index), fragment->point_count);
@@ -671,7 +659,7 @@ bool structure_builder::collect_portal_fragments()
 
 	SET_FLAG(status_flags, _structure_builder_status_collected_fragments_bit, true);
 
-	return true;
+	return success;
 }
 
 bool structure_builder::find_portal_leak(long portal_plane_index, long fragment_index, long leaf0_index, long leaf1_index)
@@ -681,10 +669,10 @@ bool structure_builder::find_portal_leak(long portal_plane_index, long fragment_
 	array_template<real_point3d> leaf_points;
 	array_template<real_point3d> connection_points;
 	array_template<visited_leaf_storage> path_storage;
+	long path_length;
+	bool found_leak = false;
 	structure_builder_leaf const *leaf0;
 	structure_builder_leaf const *leaf1;
-	bool found_leak = false;
-	long path_length;
 
 	match_assert(THIS_FILE, 900, TEST_BIT(status_flags, _structure_builder_status_built_leaf_map_bit));
 	match_assert(THIS_FILE, 901, TEST_BIT(status_flags, _structure_builder_status_built_clusters_bit));
@@ -715,22 +703,23 @@ bool structure_builder::find_portal_leak(long portal_plane_index, long fragment_
 	{
 		found_leak = true;
 
-		if (leak_portal_plane_index!=portal_plane_index || leak_path_length>path_length)
-		{
-			leak_portal_plane_index = portal_plane_index;
-			leak_fragment_index = fragment_index;
-			leak_path_length = path_length;
-			leak_leaf_indices[0] = leaf0_index;
-			leak_leaf_indices[1] = leaf1_index;
-			leak_path_leaf_indices.swap(&leaf_indices);
-			leak_path_connection_indices.swap(&connection_indices);
-			leak_path_leaf_points.swap(&leaf_points);
-			leak_path_connection_points.swap(&connection_points);
-		}
-		else
+		if (leak_portal_plane_index==portal_plane_index && leak_path_length<=path_length)
 		{
 			found_leak = false;
 		}
+	}
+
+	if (found_leak)
+	{
+		leak_portal_plane_index = portal_plane_index;
+		leak_fragment_index = fragment_index;
+		leak_path_length = path_length;
+		leak_leaf_indices[0] = leaf0_index;
+		leak_leaf_indices[1] = leaf1_index;
+		leak_path_leaf_indices.swap(&leaf_indices);
+		leak_path_connection_indices.swap(&connection_indices);
+		leak_path_leaf_points.swap(&leaf_points);
+		leak_path_connection_points.swap(&connection_points);
 	}
 
 	return found_leak;
@@ -778,12 +767,13 @@ void structure_builder::generate_portal_leak_geometry(long portal_plane_index)
 
 bool structure_builder::join_portals()
 {
+	bool success = true;
 	long portal_index;
 
 	match_assert(THIS_FILE, 997, TEST_BIT(status_flags, _structure_builder_status_collected_fragments_bit));
 	match_assert(THIS_FILE, 998, !TEST_BIT(status_flags, _structure_builder_status_joined_portals_bit));
 
-	progress_new("joining portals");
+	progress_new(c_string_resource(0x1363).c_str());
 	for (portal_index = 0; portal_index<portals.count; portal_index++)
 	{
 		structure_builder_portal *portal = portals.get_element(portal_index);
@@ -857,7 +847,7 @@ bool structure_builder::join_portals()
 								real test_area = (real)fabs(polygon2d_area(test_hull_vertices2d.count, test_hull_vertices2d.get_elements()));
 								real joined_area = (real)fabs(polygon2d_area(joined_hull_vertices2d.count, joined_hull_vertices2d.get_elements()));
 
-								if (joined_area<(test_area+area)*k_maximum_joined_portal_area_ratio)
+								if (joined_area<(real)((area+test_area)*k_maximum_joined_portal_area_ratio))
 								{
 									current_vertices.swap(&joined_vertices);
 									current_vertices2d.swap(&joined_vertices2d);
@@ -882,14 +872,14 @@ bool structure_builder::join_portals()
 	SET_FLAG(status_flags, _structure_builder_status_joined_portals_bit, true);
 	assert_portals_valid();
 
-	return true;
+	return success;
 }
 
 bool structure_builder::build_portal_convex_hull(long portal_index, array_template<real_point3d> const *portal_vertices, array_template<real_point2d> *vertices2d, array_template<real_point3d> *hull_vertices, array_template<real_point2d> *hull_vertices2d)
 {
 	array_template<short> convex_hull_indices;
-	bool result = false;
 	long convex_hull_count;
+	bool result = false;
 
 	match_assert(THIS_FILE, 1128, portal_vertices);
 	match_assert(THIS_FILE, 1129, vertices2d);

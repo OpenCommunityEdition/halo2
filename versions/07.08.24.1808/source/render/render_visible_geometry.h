@@ -8,7 +8,7 @@
 
 /* ---------- constants */
 
-#define RENDER_VISIBLE_GEOMETRY_H "..\\..\\source\\render\\render_visible_geometry.h"
+#define RENDER_VISIBLE_GEOMETRY_H "e:\\h2v\\main\\source\\render\\render_visible_geometry.h"
 
 enum
 {

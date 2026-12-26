@@ -34,12 +34,12 @@ public:
 		return csstricmp(entries->get_element(a)->name, entries->get_element(b)->name) < 0;
 	}
 
-	bool operator()(long a, char const *b) const
+	bool operator()(long a, wchar_t const *b) const
 	{
 		return csstricmp(entries->get_element(a)->name, b) < 0;
 	}
 
-	bool operator()(char const *a, long b) const
+	bool operator()(wchar_t const *a, long b) const
 	{
 		return csstricmp(a, entries->get_element(b)->name) < 0;
 	}
@@ -93,7 +93,7 @@ long c_string_editor_base::get_child(long item, long child_index) const
 	return string_editor_item_new(result, result != index && entries.get_element(result)->child_count > 0);
 }
 
-bool c_string_editor_base::get_string(long item, char *string, unsigned long size) const
+bool c_string_editor_base::get_string(long item, wchar_t *string, unsigned long size) const
 {
 	bool success = false;
 	long index = string_editor_item_get_index(item);
@@ -124,14 +124,14 @@ long c_string_editor_base::add_root(long child_count)
 	root_entry = entries.get_element(root_index);
 	root_entry->child_count = child_count;
 	root_entry->first_child_index = entries.count;
-	csstrnzcpy(root_entry->name, "<root>", sizeof(root_entry->name));
+	csstrnzcpy(root_entry->name, L"<root>", NUMBEROF(root_entry->name));
 	root_entry->selectable = false;
 	entries.resize(entries.count + child_count);
 
 	return root_index;
 }
 
-long c_string_editor_base::add_child(long parent_index, long child_index, long child_count, char const *string_entry_name, bool selectable)
+long c_string_editor_base::add_child(long parent_index, long child_index, long child_count, wchar_t const *string_entry_name, bool selectable)
 {
 	s_string_entry *parent_string_entry = entries.get_element(parent_index);
 	s_string_entry *child_entry;
@@ -145,7 +145,7 @@ long c_string_editor_base::add_child(long parent_index, long child_index, long c
 
 	child_entry->child_count = child_count;
 	child_entry->first_child_index = entries.count;
-	csstrnzcpy(child_entry->name, string_entry_name, sizeof(child_entry->name));
+	csstrnzcpy(child_entry->name, string_entry_name, NUMBEROF(child_entry->name));
 	child_entry->selectable = selectable;
 
 	if (child_count > 0)
@@ -156,7 +156,7 @@ long c_string_editor_base::add_child(long parent_index, long child_index, long c
 	return index;
 }
 
-void c_string_editor_base::add_string(long parent_index, long child_index, char const *name)
+void c_string_editor_base::add_string(long parent_index, long child_index, wchar_t const *name)
 {
 	add_child(parent_index, child_index, 0, name, false);
 }
@@ -187,7 +187,7 @@ void c_string_editor_base::sort(void)
 	std::sort(sorted_indices.begin(), sorted_indices.end(), c_string_entry_compare(&entries));
 }
 
-bool c_string_editor_base::string_exists(char const *string) const
+bool c_string_editor_base::string_exists(wchar_t const *string) const
 {
 	return std::binary_search(const_cast<array_template<long> &>(sorted_indices).begin(), const_cast<array_template<long> &>(sorted_indices).end(), string, c_string_entry_compare(&entries));
 }

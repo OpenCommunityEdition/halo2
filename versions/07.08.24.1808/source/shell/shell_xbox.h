@@ -40,8 +40,8 @@ struct window_data
 	HWND__ *hWndPresentTarget;
 	int nCmdShow;
 	void *MainWndProc;
-	char class_name[64];
-	char window_title[64];
+	wchar_t class_name[64];
+	wchar_t window_title[64];
 };
 
 /* ---------- prototypes */

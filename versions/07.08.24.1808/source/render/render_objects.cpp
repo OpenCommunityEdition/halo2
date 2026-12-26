@@ -72,7 +72,7 @@ s_data_array *cached_object_render_states;
 
 void render_objects_initialize(void)
 {
-	cached_object_render_states = data_new("cached object render states", k_maximum_cached_object_render_states, sizeof(object_render_state), 0, THIS_FILE, 102, g_gamestate_allocation);
+	cached_object_render_states = data_new("cached object render states", k_maximum_cached_object_render_states, sizeof(object_render_state), 0, THIS_FILE, 96, g_gamestate_allocation);
 	match_assert(THIS_FILE, 97, cached_object_render_states);
 	render_object_globals.first_person_camera_object_index = NONE;
 }
@@ -149,7 +149,9 @@ short render_object_get_render_model_count(long object_index, bool first_person)
 {
 	object_datum const *object = object_get(object_index);
 	object_definition const *object_definition = object_definition_get(object->definition_index);
+	match_assert(THIS_FILE, 215, object_definition);
 	s_model_definition const *model_definition = model_definition_get(object_definition->object.model.index);
+	match_assert(THIS_FILE, 224, model_definition);
 	short count;
 
 	if (first_person)
@@ -278,7 +280,9 @@ void render_object_get_render_model_from_index(long object_index, bool first_per
 	{
 		object_datum const *object = object_get(object_index);
 		object_definition const *object_definition = object_definition_get(object->definition_index);
+		match_assert(THIS_FILE, 365, object_definition);
 		s_model_definition const *model_definition = model_definition_get(object_definition->object.model.index);
+		match_assert(THIS_FILE, 367, model_definition);
 		render_model_definition const *render_model = (render_model_definition *)tag_get(RENDER_MODEL_DEFINITION_TAG, model_definition->render_model.index);
 
 		match_assert(THIS_FILE, 371, render_model_index_index==0);
@@ -297,6 +301,7 @@ void render_objects_cache_first_person_models(void)
 	{
 		render_first_person_model const *first_person_model = &render_object_globals.first_person_models[model_index];
 		render_model_definition const *render_model = (render_model_definition *)tag_get(RENDER_MODEL_DEFINITION_TAG, first_person_model->render_model_index);
+		match_assert(THIS_FILE, 390, render_model);
 
 		for (long section_index = 0; section_index < render_model->sections.count; section_index++)
 		{
@@ -313,6 +318,7 @@ void render_objects_cache_first_person_models(void)
 			{
 				s_shader_definition const *shader = (s_shader_definition *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
 				s_shader_postprocess_definition_new const *postprocess_def = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
+				match_assert(THIS_FILE, 406, postprocess_def);
 
 				for (long postprocess_bitmap_index = 0; postprocess_bitmap_index < postprocess_def->bitmaps.count; postprocess_bitmap_index++)
 				{
@@ -324,7 +330,7 @@ void render_objects_cache_first_person_models(void)
 
 						for (long bitmap_index = 0; bitmap_index < bitmap_group->bitmaps.count; bitmap_index++)
 						{
-							bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&bitmap_group->bitmaps, bitmap_index, bitmap_data);
+							bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 417, bitmap_group)->bitmaps, bitmap_index, bitmap_data);
 
 							if (bitmap)
 							{
@@ -524,7 +530,7 @@ render_lighting *object_update_cached_render_lighting(long object_index, real le
 	else if (object->object.structure_bsp_fake_lightprobe_block_index != NONE)
 	{
 		structure_bsp *bsp = global_structure_bsp_get();
-		s_object_fake_lightprobe *fake_lightprobe = TAG_BLOCK_GET_ELEMENT(&bsp->object_fake_lightprobes, object->object.structure_bsp_fake_lightprobe_block_index, s_object_fake_lightprobe);
+		s_object_fake_lightprobe *fake_lightprobe = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 653, bsp)->object_fake_lightprobes, object->object.structure_bsp_fake_lightprobe_block_index, s_object_fake_lightprobe);
 
 		lighting = &fake_lightprobe->lighting;
 
@@ -881,6 +887,7 @@ static void object_refresh_lighting(long render_state_index, long object_index, 
 				{
 					object_datum const *object = object_get(state->object_index);
 					object_definition const *definition = object_definition_get(object->definition_index);
+					match_assert(THIS_FILE, 1057, definition);
 
 					object_type = definition->object.type;
 
@@ -1001,6 +1008,7 @@ void render_model_compute_region_section_indices(long object_index, long render_
 		if (permutation_index != NONE)
 		{
 			render_model_permutation const *permutation = TAG_BLOCK_GET_ELEMENT(&region->permutations, PIN(permutation_index, 0, region->permutations.count - 1), render_model_permutation);
+			match_assert(THIS_FILE, 1213, permutation);
 			long section_index = permutation->section_indices[level_of_detail];
 
 			match_assert(THIS_FILE, 1216, section_index>=0 && section_index<render_model->sections.count);

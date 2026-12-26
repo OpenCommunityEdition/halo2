@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "guerilla/color_dialog.h"
 #include "guerilla/resource.h"
@@ -13,6 +14,7 @@
 
 /* ---------- constants */
 
+#undef THIS_FILE
 #define THIS_FILE ".\\color_dialog.cpp"
 
 enum
@@ -30,21 +32,6 @@ struct color_dialog_style_definition
 {
 	short number_of_fields;
 	const char* labels[MAXIMUM_NUMBER_OF_COLOR_DIALOG_FIELDS];
-};
-
-/* the Windows dialog for colors */
-class c_custom_color_dialog : public CColorDialog
-{
-protected:
-	virtual LRESULT WindowProc(UINT message, WPARAM wparam, LPARAM lparam)
-	{
-		return CColorDialog::WindowProc(message, wparam, lparam);
-	}
-
-	virtual void OnCancel();
-	afx_msg void OnValueChanged(UINT control_id);
-
-	DECLARE_MESSAGE_MAP()
 };
 
 /* ---------- globals */
@@ -75,12 +62,13 @@ color_dialog_style_definition styles[NUMBER_OF_COLOR_DIALOG_STYLES] =
 
 /* ---------- message map */
 
-/* the edit controls of the Windows dialog for hue, saturation, luminosity, red, green and blue */
-BEGIN_MESSAGE_MAP(c_custom_color_dialog, CColorDialog)
-	ON_CONTROL_RANGE(EN_CHANGE, 703, 708, OnValueChanged)
-END_MESSAGE_MAP()
-
+#define new match_debug_new(48)
 IMPLEMENT_DYNCREATE(color_dialog, field_dialog_named)
+#undef new
+
+color_dialog::color_dialog()
+{
+}
 
 BEGIN_MESSAGE_MAP(color_dialog, field_dialog)
 	ON_BN_CLICKED(IDC_COLOR_BUTTON, OnColor)
@@ -93,27 +81,15 @@ END_MESSAGE_MAP()
 
 /* ---------- code */
 
-void c_custom_color_dialog::OnValueChanged(UINT control_id)
-{
-	Default();
-}
-
-void c_custom_color_dialog::OnCancel()
-{
-	CColorDialog::OnCancel();
-}
-
-color_dialog::color_dialog()
-{
-}
-
 void color_dialog::DoDataExchange(CDataExchange* data_exchange)
 {
 	match_assert(THIS_FILE, 75, style>=0 && style<NUMBER_OF_COLOR_DIALOG_STYLES);
 
 	field_dialog_named::DoDataExchange(data_exchange);
 
-	for (short i = 0; i < (m_created ? styles[style].number_of_fields : MAXIMUM_NUMBER_OF_COLOR_DIALOG_FIELDS); i++)
+	short i;
+
+	for (i = 0; i < (m_created ? styles[style].number_of_fields : MAXIMUM_NUMBER_OF_COLOR_DIALOG_FIELDS); i++)
 	{
 		DDX_Control(data_exchange, edit_ids[i], m_edits[i]);
 	}
@@ -122,10 +98,10 @@ void color_dialog::DoDataExchange(CDataExchange* data_exchange)
 
 	if (!m_created)
 	{
-		for (short i = 0; i < MAXIMUM_NUMBER_OF_COLOR_DIALOG_FIELDS; i++)
+		for (i = 0; i < MAXIMUM_NUMBER_OF_COLOR_DIALOG_FIELDS; i++)
 		{
 			DDX_Control(data_exchange, label_ids[i], m_labels[i]);
-			m_labels[i].SetWindowText(styles[style].labels[i]);
+			m_labels[i].SetWindowText(c_string_resource(styles[style].labels[i]).c_str());
 		}
 	}
 
@@ -133,7 +109,7 @@ void color_dialog::DoDataExchange(CDataExchange* data_exchange)
 
 	if (field_info->address)
 	{
-		for (short i = 0; i < styles[style].number_of_fields; i++)
+		for (i = 0; i < styles[style].number_of_fields; i++)
 		{
 			if (m_is_real)
 			{
@@ -142,11 +118,11 @@ void color_dialog::DoDataExchange(CDataExchange* data_exchange)
 			}
 			else
 			{
-				TolerantDDX_Text(data_exchange, edit_ids[i], ((BYTE*)field_info->address)[(styles[style].number_of_fields - i + 3) % 4]);
+				TolerantDDX_Text(data_exchange, edit_ids[i], ((BYTE*)field_info->address)[(styles[style].number_of_fields + 3 - i) % 4]);
 			}
 		}
 
-		m_color_button.InvalidateRect(NULL, FALSE);
+		m_color_button.Invalidate(FALSE);
 	}
 }
 
@@ -224,8 +200,6 @@ void color_dialog::convert(BOOL from_field, real_argb_color* color)
 	}
 	else
 	{
-		unsigned long pixel;
-
 		switch (field_info->field->type)
 		{
 		case _field_real_rgb_color:
@@ -242,12 +216,10 @@ void color_dialog::convert(BOOL from_field, real_argb_color* color)
 			*(real*)field_info->address = color->alpha;
 			break;
 		case _field_rgb_color:
-			pixel = real_rgb_color_to_pixel32(&color->rgb);
-			*(unsigned long*)field_info->address = pixel;
+			*(unsigned long*)field_info->address = real_rgb_color_to_pixel32(&color->rgb);
 			break;
 		case _field_argb_color:
-			pixel = real_argb_color_to_pixel32(color);
-			*(unsigned long*)field_info->address = pixel;
+			*(unsigned long*)field_info->address = real_argb_color_to_pixel32(color);
 			break;
 		default:
 			match_halt(THIS_FILE, 220);
@@ -256,10 +228,40 @@ void color_dialog::convert(BOOL from_field, real_argb_color* color)
 	}
 }
 
+/* the Windows dialog for colors */
+class c_custom_color_dialog : public CColorDialog
+{
+protected:
+	virtual LRESULT WindowProc(UINT message, WPARAM wparam, LPARAM lparam)
+	{
+		return CColorDialog::WindowProc(message, wparam, lparam);
+	}
+
+	virtual void OnCancel();
+	afx_msg void OnValueChanged(UINT control_id);
+
+	DECLARE_MESSAGE_MAP()
+};
+
+/* the edit controls of the Windows dialog for hue, saturation, luminosity, red, green and blue */
+BEGIN_MESSAGE_MAP(c_custom_color_dialog, CColorDialog)
+	ON_CONTROL_RANGE(EN_CHANGE, 703, 708, OnValueChanged)
+END_MESSAGE_MAP()
+
+void c_custom_color_dialog::OnValueChanged(UINT control_id)
+{
+	Default();
+}
+
+void c_custom_color_dialog::OnCancel()
+{
+	CColorDialog::OnCancel();
+}
+
 void color_dialog::OnColor()
 {
-	c_custom_color_dialog picker;
 	real_argb_color color;
+	c_custom_color_dialog picker;
 
 	update(TRUE);
 	convert(TRUE, &color);
@@ -284,8 +286,8 @@ void color_dialog::OnDrawItem(int control_id, LPDRAWITEMSTRUCT draw_item)
 		CDC* dc = CDC::FromHandle(draw_item->hDC);
 		CRect bounds = draw_item->rcItem;
 		COLORREF outer_top_left;
-		COLORREF outer_bottom_right;
 		COLORREF inner_top_left;
+		COLORREF outer_bottom_right;
 		COLORREF inner_bottom_right;
 
 		if (draw_item->itemState & ODS_SELECTED)
@@ -303,10 +305,10 @@ void color_dialog::OnDrawItem(int control_id, LPDRAWITEMSTRUCT draw_item)
 			inner_bottom_right = GetSysColor(COLOR_3DSHADOW);
 		}
 
-		dc->FillSolidRect(bounds, GetSysColor(COLOR_3DFACE));
-		dc->Draw3dRect(bounds, outer_top_left, outer_bottom_right);
+		dc->FillSolidRect(&bounds, GetSysColor(COLOR_3DFACE));
+		dc->Draw3dRect(&bounds, outer_top_left, outer_bottom_right);
 		bounds.DeflateRect(1, 1);
-		dc->Draw3dRect(bounds, inner_top_left, inner_bottom_right);
+		dc->Draw3dRect(&bounds, inner_top_left, inner_bottom_right);
 
 		if (field_info->address)
 		{
@@ -314,7 +316,7 @@ void color_dialog::OnDrawItem(int control_id, LPDRAWITEMSTRUCT draw_item)
 
 			convert(TRUE, &color);
 			bounds.DeflateRect(1, 1);
-			dc->FillSolidRect(bounds, RGB(color.red * 255.0f + 0.5f, color.green * 255.0f + 0.5f, color.blue * 255.0f + 0.5f));
+			dc->FillSolidRect(&bounds, RGB(color.red * 255.0f + 0.5f, color.green * 255.0f + 0.5f, color.blue * 255.0f + 0.5f));
 		}
 	}
 	else

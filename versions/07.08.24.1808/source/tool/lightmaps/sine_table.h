@@ -9,7 +9,7 @@
 
 /* ---------- constants */
 
-#define SINE_TABLE_FILE "..\\..\\source\\tool\\lightmaps\\sine_table.h"
+#define SINE_TABLE_FILE "e:\\h2v\\main\\source\\h2tool\\lightmaps\\sine_table.h"
 
 /* An angle is a short here, a full circle has 0x10000 steps. */
 enum

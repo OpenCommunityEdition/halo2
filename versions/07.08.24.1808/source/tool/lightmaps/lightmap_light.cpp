@@ -352,7 +352,7 @@ bool c_point_light_lightmap_light::submit_scenario_light(long light_index)
 
 	if (light->scenario_light_index != NONE)
 	{
-		s_scenario_light const *scenario_light = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->lights, light->scenario_light_index, s_scenario_light const);
+		s_scenario_light const *scenario_light = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 430, global_scenario_get())->lights, light->scenario_light_index, s_scenario_light const);
 
 		scenario_half_life = scenario_light->light.lightmap_half_life;
 		scenario_scale = scenario_light->light.lightmap_light_scale == 0.0f ? 1.0f : scenario_light->light.lightmap_light_scale;
@@ -856,8 +856,8 @@ void c_surface_lightmap_light::stratified_random_point_on_surface(long sample_in
 
 	do
 	{
-		u = _real_random(get_random_seed_address(), "lightmap-surface", THIS_FILE, 1375);
-		v = _real_random(get_random_seed_address(), "lightmap-surface", THIS_FILE, 1376);
+		u = _real_random(get_random_seed_address(), "match_pointer(THIS_FILE, 1375, lightmap-surface)", THIS_FILE, 1375);
+		v = _real_random(get_random_seed_address(), "match_pointer(THIS_FILE, 1376, lightmap-surface)", THIS_FILE, 1376);
 	}
 	while (u + v >= 1.0f);
 
@@ -1008,7 +1008,7 @@ void c_giant_quad_lightmap_light::mark_sky_relevance(long u_index, long v_index)
 			{
 				if (u >= 0 && u < m_u_sample_count)
 				{
-					BIT_VECTOR_SET_FLAG(m_sky_relevance_bitvector, v * m_u_sample_count + u, true);
+					BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 1438, m_sky_relevance_bitvector), v * m_u_sample_count + u, true);
 				}
 			}
 		}
@@ -1020,7 +1020,7 @@ bool c_giant_quad_lightmap_light::test_sky_relevance(long u_index, long v_index)
 	match_assert(THIS_FILE, 1510, u_index>=0 && u_index<m_u_sample_count);
 	match_assert(THIS_FILE, 1511, v_index>=0 && v_index<m_v_sample_count);
 
-	return BIT_VECTOR_TEST_FLAG(m_sky_relevance_bitvector, v_index * m_u_sample_count + u_index);
+	return BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 1513, m_sky_relevance_bitvector), v_index * m_u_sample_count + u_index);
 }
 
 long c_giant_quad_lightmap_light::count_relevant_samples()
@@ -1227,7 +1227,7 @@ void c_sun_lightmap_light::prt_radiance_along_ray(s_nu_grid_ray const *ray, s_nu
 	radiance->red = radiance->green = radiance->blue = 0.0f;
 	if (hit->type == _nu_grid_hit_type_sky)
 	{
-		c_lightmap_intermediate_geometry const *geometry = lightmap_hit_get_geometry(hit);
+		c_lightmap_geometry const *geometry = lightmap_hit_get_geometry(hit);
 
 		if (geometry && geometry->m_triangles[hit->triangle_index].m_sky_region_index == m_sky_region_index)
 		{
@@ -1253,7 +1253,7 @@ void c_sun_lightmap_light::prt_radiance_along_ray(s_nu_grid_ray const *ray, s_nu
 /* Returns false if no light comes through this region of the sky. */
 bool c_sun_lightmap_light::submit_sky_sun(long sky_region_index, real_vector3d const *direction, real_rgb_radiance const *radiance, real angular_radius, bool casts_direct_light, bool casts_indirect_light)
 {
-	collision_bsp const *bsp = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->collision_bsp, 0, collision_bsp const);
+	collision_bsp const *bsp = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1252, global_structure_bsp_get())->collision_bsp, 0, collision_bsp const);
 	real_vector3d sun_vector = *direction;
 	bool success = false;
 	real quad_area = photon_quad_from_vector(sky_region_index, &sun_vector, m_quad);
@@ -1464,7 +1464,7 @@ void c_lightmap_light_glowing_surface_builder::build_lights(bool checkerboard)
 /* Returns the area of the quad, and zero if the region has no triangles. */
 static real photon_quad_from_vector(long sky_region_index, real_vector3d const *direction, real_point3d *quad)
 {
-	c_lightmap_intermediate_geometry const *geometry = global_lightmap_control.world_proxy->m_structure_proxy->m_parameterized_geometry->m_intermediate_geometry;
+	c_lightmap_geometry const *geometry = global_lightmap_control.world_proxy->m_structure_proxy->m_parameterized_geometry->m_intermediate_geometry;
 	real_rectangle3d basis_level_bounds = *global_null_rectangle3d;
 	real area = 0.0f;
 	long sky_triangle_count = 0;
@@ -1475,7 +1475,7 @@ static real photon_quad_from_vector(long sky_region_index, real_vector3d const *
 	compute_basis_from_normal(direction, &basis);
 	for (long triangle_index = 0; triangle_index < triangle_count; triangle_index++)
 	{
-		c_lightmap_intermediate_triangle const *triangle = &geometry->m_triangles[triangle_index];
+		c_lightmap_triangle const *triangle = &geometry->m_triangles[triangle_index];
 		c_lightmap_mesh_triangle const *mesh_triangle = &geometry->m_mesh_triangles[triangle_index];
 
 		if (triangle->m_sky_region_index == sky_region_index)

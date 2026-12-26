@@ -193,7 +193,7 @@ struct scenario_environment_object
 
 /* ---------- prototypes */
 
-bool scenario_write_patch_file(long scenario_index);
+bool scenario_write_patch_file(long scenario_index, unsigned long checksum);
 bool scenario_write_patch_file_for_global_scenario(void);
 void scenario_attach_structure_bsp(long scenario_index, long structure_bsp_index, short structure_bsp_reference_index);
 

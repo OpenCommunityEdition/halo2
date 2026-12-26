@@ -11,7 +11,7 @@
 
 /* ---------- constants */
 
-#define SIMULATION_VIEW_TELEMETRY_H "..\\..\\source\\simulation\\simulation_view_telemetry.h"
+#define SIMULATION_VIEW_TELEMETRY_H "e:\\h2v\\main\\source\\simulation\\simulation_view_telemetry.h"
 
 /* ---------- forward declarations */
 

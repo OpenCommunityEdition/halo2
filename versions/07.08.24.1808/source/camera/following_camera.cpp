@@ -106,7 +106,7 @@ static s_unit_camera *unit_camera_get(long unit_index)
 		if (parent_unit)
 		{
 			vehicle_definition *vehicle_definition = vehicle_definition_get(parent_unit->definition_index);
-			unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&vehicle_definition->unit.seats, unit->unit.parent_seat_index, unit_seat);
+			unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 60, vehicle_definition)->unit.seats, unit->unit.parent_seat_index, unit_seat);
 
 			if (seat->flags.test(_unit_seat_driver_bit)
 				|| seat->flags.test(_unit_seat_invisible_bit)
@@ -119,7 +119,7 @@ static s_unit_camera *unit_camera_get(long unit_index)
 
 	if (!camera)
 	{
-		camera = &unit_definition_get(unit->definition_index)->unit.camera;
+		camera = &match_pointer(THIS_FILE, 73, unit_definition_get(unit->definition_index))->unit.camera;
 	}
 
 	return camera;
@@ -129,11 +129,11 @@ static void camera_track_splut(s_unit_camera const *camera, real t, real_vector3
 {
 	long desired_index = use_secondary_camera_track ? _unit_camera_track_tight : _unit_camera_track_loose;
 	s_unit_camera_track *unit_camera_track = camera->unit_camera_tracks.count != 0
-		? TAG_BLOCK_GET_ELEMENT(&camera->unit_camera_tracks, MIN(desired_index, camera->unit_camera_tracks.count - 1), s_unit_camera_track)
+		? TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 88, camera)->unit_camera_tracks, MIN(desired_index, camera->unit_camera_tracks.count - 1), s_unit_camera_track)
 		: NULL;
 	long camera_track_index = unit_camera_track && unit_camera_track->track.index != NONE
 		? unit_camera_track->track.index
-		: TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->camera, 0, s_game_globals_camera)->default_unit_camera_track.index;
+		: match_pointer(THIS_FILE, 89, game_globals_get_camera(scenario_get_game_globals()))->default_unit_camera_track.index;
 	s_camera_track_definition const *camera_track = (s_camera_track_definition *)tag_get(CAMERA_TRACK_TAG, camera_track_index);
 
 	if (camera_track && camera_track->control_points.count >= k_camera_track_spline_point_count)
@@ -193,10 +193,12 @@ static real compute_t_from_pitch(s_unit_camera const *camera, real desired_pitch
 	real const min_delta = 0.001f;
 	real result;
 
+	match_assert(THIS_FILE, 161, (upper_t - lower_t) > min_delta);
+
 	while (upper_t - lower_t > min_delta)
 	{
-		real_vector3d orientation_vector;
 		real_euler_angles2d angles;
+		real_vector3d orientation_vector;
 
 		result = (upper_t + lower_t) / 2.0f;
 		camera_track_splut(camera, result, &orientation_vector, NULL, use_secondary_camera_track);
@@ -248,7 +250,7 @@ void following_camera_update(void *camera_data, s_camera_control const *controls
 		bool tight_track;
 
 		{
-			bool crouched = TEST_FLAG(unit->unit.control_flags, _unit_control_crouch_modifier_bit) || TEST_FLAG(unit->unit.control_flags, _unit_control_jump_bit);
+			bool crouched = TEST_BIT_64(unit->unit.control_flags, _unit_control_crouch_modifier_bit) || TEST_BIT_64(unit->unit.control_flags, _unit_control_jump_bit);
 
 			if (crouched != camera->crouched)
 			{
@@ -279,7 +281,9 @@ void following_camera_update(void *camera_data, s_camera_control const *controls
 		}
 
 #ifdef TAG_BUILD
-		camera->distance_scale = PIN(camera->distance_scale - controls->wheel_delta * 0.05f, 0.0f, 5.0f);
+		real const wheel_scale = -0.05f;
+
+		camera->distance_scale = PIN(controls->wheel_delta * wheel_scale + camera->distance_scale, 0.0f, 5.0f);
 		if (controls->wheel_delta != 0.0f)
 		{
 			result->distance_flags = FLAG(_observer_time_valid_bit);

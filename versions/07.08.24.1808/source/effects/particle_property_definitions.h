@@ -90,7 +90,7 @@ private:
 
 #ifdef TAG_BUILD
 
-static void particle_property_set_default(c_particle_property *property, long input_index, long range_input_index, long function_type, real range_min, real range_max)
+static void particle_property_set_default(c_particle_property *property, long function_type, long input_index, long range_input_index, real range_min, real range_max)
 {
 	property->set_input_index((short)input_index);
 	property->set_range_input_index((short)range_input_index);

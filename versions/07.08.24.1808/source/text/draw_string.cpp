@@ -15,7 +15,10 @@
 
 enum
 {
-	k_maximum_draw_string_buffer_size = 2048
+	k_maximum_draw_string_buffer_size = 2048,
+
+	k_low_resolution_screen_width = 800,
+	k_low_resolution_screen_height = 600
 };
 
 enum e_parse_string_state
@@ -26,6 +29,12 @@ enum e_parse_string_state
 	_parsed_end_of_column,
 	_parsed_justification_change,
 	_parsed_character,
+	/* the text on the icon of a keyboard key (these four names are ours) */
+	_parsed_key_text_measuring,
+	_parsed_key_text_drawing,
+	_parsed_key_text_done,
+	_parsed_key_text_none,
+
 	k_parse_string_states_count
 };
 
@@ -37,9 +46,9 @@ enum e_parse_string_state
 	((unsigned long)(255.0f * green) << 8) | \
 	(unsigned long)(255.0f * blue))
 
-/* ---------- types */
+static real const k_truncated_space = 32.0f;
 
-#pragma pack(push, 1)
+/* ---------- types */
 
 struct s_parse_string_state
 {
@@ -47,6 +56,7 @@ struct s_parse_string_state
 	s_font_header const *font_header;
 	utf32 const *string;
 	short string_index;
+	short truncated_string_index;
 	short style;
 	short justification;
 	utf32 character;
@@ -55,11 +65,17 @@ struct s_parse_string_state
 	bool wrap_horizontally;
 	e_parse_string_state result;
 	e_parse_string_state previous_result;
+
+	/* the text on the icon of a keyboard key is measured first, then drawn in the middle of the icon */
+	e_parse_string_state key_text_state;
+	real key_text_width;
+	real key_icon_width;
+	long key_text_string_index;
+	real key_icon_end_x;
+
 	unsigned long color;
 	unsigned long shadow_color;
 };
-
-#pragma pack(pop)
 
 struct s_line_results
 {
@@ -76,6 +92,12 @@ struct s_text_bounds_globals
 
 /* ---------- prototypes */
 
+/* of rasterizer_settings.cpp */
+long rasterizer_settings_get_screen_width(void);
+long rasterizer_settings_get_screen_height(void);
+
+static e_font_id font_get_low_resolution_font(e_font_id normal_font);
+static void color_reduce_overbright(real_argb_color *color);
 static void text_bounds_draw_character(
 	s_parse_string_state *parse_state,
 	e_font_id font,
@@ -91,7 +113,7 @@ static void text_bounds_draw_character(
 	real scale,
 	draw_character_permutation_proc permutation_proc,
 	void *permutation_context);
-static s_line_results build_one_line_of_text_to_draw(real_point2d const *cursor, real_rectangle2d const *local_bounds, real scale, s_parse_string_state *parse_state);
+static s_line_results build_one_line_of_text_to_draw(real_point2d const *cursor, real_rectangle2d const *local_bounds, real scale, long justification, s_parse_string_state *parse_state);
 static e_font_id font_get_style(e_font_id font, short style);
 static bool parse_string_new(
 	s_parse_string_state *parse_state,
@@ -125,6 +147,34 @@ static s_text_bounds_globals text_bounds_globals;
 s_font_drawing_globals font_drawing_globals;
 
 /* ---------- code */
+
+/* Every font stands for itself: the table is there, but nothing is in it. */
+static e_font_id font_get_low_resolution_font(e_font_id normal_font)
+{
+	struct
+	{
+		e_font_id normal_font;
+		e_font_id low_resolution_font;
+	} font_table_lookup[] =
+	{
+		{ _terminal_font, _terminal_font },
+		{ _body_text_font, _body_text_font },
+		{ _title_font, _title_font },
+		{ _super_large_font, _super_large_font },
+		{ _large_body_text_font, _large_body_text_font },
+		{ _split_screen_hud_message_font, _split_screen_hud_message_font },
+		{ _full_screen_hud_message_font, _full_screen_hud_message_font },
+		{ _english_body_text_font, _english_body_text_font },
+		{ _hud_number_font, _hud_number_font },
+		{ _subtitle_font, _subtitle_font },
+		{ _main_menu_font, _main_menu_font },
+		{ _unknown_font11, _unknown_font11 }
+	};
+
+	match_assert(THIS_FILE, 147, NUMBEROF(font_table_lookup) >= normal_font);
+
+	return font_table_lookup[normal_font].low_resolution_font;
+}
 
 void draw_string_initialize(void)
 {
@@ -165,8 +215,8 @@ void draw_wchar_string_compute_bounds(rectangle2d const *bounds, wchar_t const *
 
 void draw_utf32_string_compute_bounds(rectangle2d const *bounds, utf32 const *string, rectangle2d *text_bounds, rectangle2d *cursor_bounds, real scale)
 {
-	point2d cursor;
 	s_font_header const *font_header = font_get_header(font_get_style(font_drawing_globals.current_font, font_drawing_globals.current_style));
+	point2d cursor;
 
 	text_bounds_globals.bounds.x0 = text_bounds_globals.bounds.y0 = SHORT_MAX;
 	text_bounds_globals.bounds.x1 = text_bounds_globals.bounds.y1 = SHORT_MIN;
@@ -271,29 +321,34 @@ void draw_string_set_color_allow_overbright(real_argb_color const *color)
 	}
 }
 
-void draw_string_set_color(real_argb_color const *color)
+static void color_reduce_overbright(real_argb_color *color)
 {
-	real_argb_color use_color = *color;
 	real intensity_threshold = 0.68f;
 	bool is_overbright = true;
 
-	is_overbright &= use_color.red > intensity_threshold;
-	is_overbright &= use_color.green > intensity_threshold;
-	is_overbright &= use_color.blue > intensity_threshold;
+	is_overbright &= color->red > intensity_threshold;
+	is_overbright &= color->green > intensity_threshold;
+	is_overbright &= color->blue > intensity_threshold;
 
 	if (is_overbright)
 	{
-		real white = MIN(use_color.red, MIN(use_color.green, use_color.blue));
+		real white = MIN(color->red, MIN(color->green, color->blue));
 		real adjustment;
 
 		white = PIN(white, intensity_threshold, 1.0f);
 		adjustment = intensity_threshold / white;
-		use_color.red *= adjustment;
-		use_color.green *= adjustment;
-		use_color.blue *= adjustment;
+		color->red *= adjustment;
+		color->green *= adjustment;
+		color->blue *= adjustment;
 	}
+}
 
-	draw_string_set_color_allow_overbright(&use_color);
+void draw_string_set_color(real_argb_color const *in_color)
+{
+	real_argb_color color = *in_color;
+
+	color_reduce_overbright(&color);
+	draw_string_set_color_allow_overbright(&color);
 }
 
 void draw_string_set_shadow_color(real_argb_color const *shadow_color)
@@ -322,14 +377,14 @@ void draw_string_set_permutation_proc(draw_character_permutation_proc permutatio
 
 void draw_string_get_color(real_argb_color *color)
 {
-	match_assert(THIS_FILE, 362, color);
+	match_assert(THIS_FILE, 423, color);
 
 	*color = font_drawing_globals.current_color;
 }
 
 bool draw_string_get_shadow_color(real_argb_color *color)
 {
-	match_assert(THIS_FILE, 369, color);
+	match_assert(THIS_FILE, 430, color);
 
 	*color = font_drawing_globals.current_shadow_color;
 
@@ -342,7 +397,7 @@ void draw_string_set_font(e_font_id font)
 	font_drawing_globals.current_font = font;
 }
 
-void draw_string_set_format(e_text_style style, e_text_justification justification, unsigned long flags)
+void draw_string_set_format(e_text_style style, e_text_justification justification, unsigned long flags, bool truncate_text)
 {
 	match_assert(THIS_FILE, 451, VALID_BITS(flags, k_text_flags_count));
 	match_assert(THIS_FILE, 452, style==_text_style_plain || (style>=0 && style<k_text_style_count));
@@ -351,14 +406,25 @@ void draw_string_set_format(e_text_style style, e_text_justification justificati
 	font_drawing_globals.current_style = style;
 	font_drawing_globals.current_justification = justification;
 	font_drawing_globals.current_flags = flags;
+	font_drawing_globals.truncate_text = truncate_text;
 }
 
-void draw_string_set_draw_mode(e_font_id font, e_text_style style, e_text_justification justification, unsigned long flags, real_argb_color const *color, real_argb_color const *shadow_color)
+void draw_string_set_draw_mode(e_font_id font, e_text_style style, e_text_justification justification, unsigned long flags, real_argb_color const *color, real_argb_color const *shadow_color, bool truncate_text)
 {
 	draw_string_set_font(font);
 	draw_string_set_color(color);
 	draw_string_set_shadow_color(shadow_color);
-	draw_string_set_format(style, justification, flags);
+	draw_string_set_format(style, justification, flags, truncate_text);
+}
+
+/* Nobody calls it; the name and the first two parameters are ours. */
+real_argb_color *draw_string_get_white(e_font_id font, e_text_style style, real_argb_color *color)
+{
+	color->red = global_real_rgb_white->red;
+	color->green = global_real_rgb_white->green;
+	color->blue = global_real_rgb_white->blue;
+
+	return color;
 }
 
 bool precache_string_for_font(char const *string, e_font_id font)
@@ -385,8 +451,8 @@ bool precache_wchar_string_for_font(wchar_t const *string, e_font_id font)
 
 bool precache_utf32_string_for_font(utf32 const *string, e_font_id font)
 {
-	bool string_ready = true;
 	s_parse_string_state parse_state;
+	bool string_ready = true;
 
 	if (parse_string_new(&parse_state, string, font_drawing_globals.current_flags, font, font_drawing_globals.current_style, font_drawing_globals.current_justification,
 		&font_drawing_globals.current_color, &font_drawing_globals.has_shadow_color, &font_drawing_globals.current_shadow_color))
@@ -434,12 +500,12 @@ void draw_utf32_string(
 	real scale,
 	utf32 const *string)
 {
-	s_parse_string_state parse_state;
-	real_point2d cursor;
 	short tab_stop_index = 0;
 	short line_count = 0;
 	short tab_stop_line_count = 0;
 	short maximum_tab_stop_line_count = 0;
+	s_parse_string_state parse_state;
+	real_point2d cursor;
 
 	match_assert(THIS_FILE, 744, bounds);
 	match_assert(THIS_FILE, 745, string);
@@ -452,15 +518,15 @@ void draw_utf32_string(
 	{
 		do
 		{
-			s_line_results line_result;
-			real_rectangle2d line_bounds;
 			long justification = parse_state.justification;
 			long start_index = parse_state.string_index;
+			real_rectangle2d local_bounds;
+			s_line_results line_results;
 
-			line_bounds.x0 = bounds->x0;
-			line_bounds.x1 = bounds->x1;
-			line_bounds.y0 = bounds->y0;
-			line_bounds.y1 = bounds->y1;
+			local_bounds.x0 = bounds->x0;
+			local_bounds.x1 = bounds->x1;
+			local_bounds.y0 = bounds->y0;
+			local_bounds.y1 = bounds->y1;
 
 			if (font_drawing_globals.tab_stop_count > 0)
 			{
@@ -468,52 +534,66 @@ void draw_utf32_string(
 
 				if (tab_stop_index)
 				{
-					line_bounds.x0 = font_drawing_globals.tab_stops[tab_stop_index - 1] * scale;
+					local_bounds.x0 = font_drawing_globals.tab_stops[tab_stop_index - 1];
 				}
 				else if (line_count)
 				{
-					line_bounds.x0 += font_drawing_globals.paragraph_indent * scale;
+					local_bounds.x0 += font_drawing_globals.paragraph_indent;
 				}
 				else
 				{
-					line_bounds.x0 += font_drawing_globals.initial_indent * scale;
+					local_bounds.x0 += font_drawing_globals.initial_indent;
 				}
 
 				if (tab_stop_index < font_drawing_globals.tab_stop_count)
 				{
-					line_bounds.x1 = font_drawing_globals.tab_stops[tab_stop_index] * scale;
+					local_bounds.x1 = font_drawing_globals.tab_stops[tab_stop_index] * scale;
 				}
 			}
 			else
 			{
 				if (line_count)
 				{
-					line_bounds.x0 += font_drawing_globals.paragraph_indent * scale;
+					local_bounds.x0 += font_drawing_globals.paragraph_indent * scale;
 				}
 				else
 				{
-					line_bounds.x0 += font_drawing_globals.initial_indent * scale;
+					local_bounds.x0 += font_drawing_globals.initial_indent * scale;
 				}
 			}
 
-			cursor.x = line_bounds.x0 + (parse_state.font_header->leading_width * scale);
-			cursor.y = line_bounds.y0 + ((parse_state.font_header->ascending_height + (line_count + tab_stop_line_count) *
+			cursor.x = local_bounds.x0 + (parse_state.font_header->leading_width * scale);
+			cursor.y = local_bounds.y0 + ((parse_state.font_header->ascending_height + (line_count + tab_stop_line_count) *
 				(parse_state.font_header->ascending_height + parse_state.font_header->descending_height + height_adjust + parse_state.font_header->leading_height)) * scale);
 
-			line_result = build_one_line_of_text_to_draw(&cursor, &line_bounds, scale, &parse_state);
+			line_results = build_one_line_of_text_to_draw(&cursor, &local_bounds, scale, justification, &parse_state);
 
 			switch (justification)
 			{
+			case _text_justification_left:
+				break;
+
 			case _text_justification_center:
-				cursor.x = line_bounds.x0 + (line_bounds.x1 - line_bounds.x0 - line_result.width) * 0.5f;
+				cursor.x = local_bounds.x0 + (local_bounds.x1 - local_bounds.x0 - line_results.width) * 0.5f;
 				break;
 
 			case _text_justification_right:
-				cursor.x = line_bounds.x0 + (line_bounds.x1 - line_bounds.x0) - line_result.width - parse_state.font_header->leading_width;
+				cursor.x = local_bounds.x0 + (local_bounds.x1 - local_bounds.x0) - line_results.width - parse_state.font_header->leading_width;
+				break;
+
+			case _text_justification_left_show_end:
+				{
+					real right_justified_x = local_bounds.x0 + (local_bounds.x1 - local_bounds.x0) - line_results.width - parse_state.font_header->leading_width;
+
+					if (right_justified_x < cursor.x)
+					{
+						cursor.x = right_justified_x;
+					}
+				}
 				break;
 			}
 
-			if (cursor.y < line_bounds.y1)
+			if (cursor.y < local_bounds.y1)
 			{
 				real_rectangle2d real_clip;
 				real_rectangle2d const *clip_reference;
@@ -531,9 +611,9 @@ void draw_utf32_string(
 					clip_reference = NULL;
 				}
 
-				draw_utf32_string_partial(draw_character, &cursor, &line_bounds, clip_reference, parse_state.color, parse_state.shadow_color, string, (short)start_index, (short)line_result.length, scale);
+				draw_utf32_string_partial(draw_character, &cursor, &local_bounds, clip_reference, parse_state.color, parse_state.shadow_color, string, (short)start_index, (short)line_results.length, scale);
 			}
-			parse_state.string_index = (short)line_result.length;
+			parse_state.string_index = (short)line_results.length;
 
 			switch (parse_state.result)
 			{
@@ -581,16 +661,21 @@ void draw_utf32_string(
 	}
 }
 
-static s_line_results build_one_line_of_text_to_draw(real_point2d const *cursor, real_rectangle2d const *local_bounds, real scale, s_parse_string_state *parse_state)
+static s_line_results build_one_line_of_text_to_draw(real_point2d const *cursor, real_rectangle2d const *local_bounds, real scale, long justification, s_parse_string_state *parse_state)
 {
+	s_line_results results;
 	e_parse_string_state last_parse_state_result = _parsed_none;
 	long line_length = 0;
 	real line_width = 0.0f;
+	real truncated_line_width;
 	long word_wrap_length = 0;
 	real word_wrap_width;
+
+	parse_state->truncated_string_index = NONE;
+
 	long characters_in_span = 0;
 	bool done = false;
-	s_line_results results;
+	real truncated_space = scale * k_truncated_space;
 
 	while (!done)
 	{
@@ -614,10 +699,27 @@ static s_line_results build_one_line_of_text_to_draw(real_point2d const *cursor,
 					word_wrap_width = line_width;
 				}
 
-				if (cursor->x + line_width + kerning_offset + initial_offset + character_bitmap_width < local_bounds->x1 || characters_in_span == 0)
+				if (cursor->x + line_width + kerning_offset + initial_offset + character_bitmap_width < local_bounds->x1 || characters_in_span == 0 || justification == _text_justification_left_show_end)
 				{
-					line_width += kerning_offset + initial_offset + character_width;
-					characters_in_span++;
+					if (font_drawing_globals.truncate_text && parse_state->truncated_string_index == NONE &&
+						cursor->x + line_width + kerning_offset + initial_offset + character_bitmap_width > local_bounds->x1 - truncated_space)
+					{
+						parse_state->truncated_string_index = parse_state->string_index - 1;
+						truncated_line_width = line_width + kerning_offset + initial_offset + character_width;
+					}
+					else
+					{
+						line_width += kerning_offset + initial_offset + character_width;
+						characters_in_span++;
+					}
+				}
+				else if (font_drawing_globals.truncate_text)
+				{
+					done = true;
+					wrap = true;
+					line_length = parse_state->truncated_string_index;
+					parse_state->result = _parsed_end_of_string;
+					line_width = truncated_line_width;
 				}
 				else if (TEST_FLAG(font_drawing_globals.current_flags, _draw_text_wrap_horizontally_bit))
 				{
@@ -628,6 +730,24 @@ static s_line_results build_one_line_of_text_to_draw(real_point2d const *cursor,
 						wrap = true;
 					}
 					done = true;
+				}
+
+				/* the text on the icon of a key takes no space of its own */
+				if (!done && utf32_is_key_icon(parse_state->character))
+				{
+					parse_string(parse_state);
+					while (!done && !utf32_is_key_icon(parse_state->character))
+					{
+						if (parse_state->result == _parsed_end_of_string)
+						{
+							done = true;
+							continue;
+						}
+
+						parse_string(parse_state);
+					}
+					line_length = parse_state->string_index;
+					continue;
 				}
 			}
 		}
@@ -668,11 +788,18 @@ static bool parse_string_new(
 	bool const *has_shadow_color,
 	real_argb_color const *shadow_color)
 {
+	bool low_resolution = false;
+
+	if (rasterizer_settings_get_screen_width() <= k_low_resolution_screen_width && rasterizer_settings_get_screen_height() <= k_low_resolution_screen_height)
+	{
+		low_resolution = true;
+	}
+
 	match_assert(THIS_FILE, 988, style==_text_style_plain || (style>=0 && style<k_text_style_count));
 	match_assert(THIS_FILE, 989, justification>=0 && justification<k_text_justifications_count);
 
 	csmemset(parse_state, 0, sizeof(*parse_state));
-	parse_state->font = font;
+	parse_state->font = low_resolution ? font_get_low_resolution_font(font) : font;
 	parse_state->string = string;
 	parse_state->string_index = 0;
 	parse_state->style = style;
@@ -688,6 +815,12 @@ static bool parse_string_new(
 	{
 		parse_state->shadow_color = 0;
 	}
+	parse_state->key_text_state = _parsed_key_text_none;
+	parse_state->key_text_width = 0.0f;
+	parse_state->key_icon_width = 0.0f;
+	parse_state->key_text_string_index = 0;
+	parse_state->key_icon_end_x = 0.0f;
+	parse_state->truncated_string_index = 0;
 
 	return parse_string_state_recache_font_header(parse_state);
 }
@@ -762,7 +895,7 @@ static e_parse_string_state parse_string(s_parse_string_state *parse_state)
 		break;
 	}
 
-	parse_state->previous_result = parse_state->result;
+	parse_state->previous_result = parse_state->string_index - 1 != 0 ? parse_state->result : result;
 	parse_state->character = character;
 	parse_state->result = result;
 
@@ -786,25 +919,6 @@ static void draw_utf32_string_partial(
 	real clip_right = SHORT_MAX;
 	real clip_bottom = SHORT_MAX;
 
-	if (bounds)
-	{
-		if (bounds->x0 > clip_left)
-		{
-			clip_left = bounds->x0;
-		}
-		if (bounds->x1 < clip_right)
-		{
-			clip_right = bounds->x1;
-		}
-		if (bounds->y0 > clip_top)
-		{
-			clip_top = bounds->y0;
-		}
-		if (bounds->y1 < clip_bottom)
-		{
-			clip_bottom = bounds->y1;
-		}
-	}
 
 	if (clip)
 	{
@@ -854,16 +968,18 @@ static void draw_utf32_string_partial(
 
 				if (character)
 				{
+					real screen_x;
+					real screen_y;
 					real source_dx = 0.0f;
 					real source_dy = 0.0f;
 					real width = character->bitmap_width;
 					real height = character->bitmap_height;
 					real kerning_offset = font_get_kerning_pair_offset(parse_state.font_header, parse_state.previous_character.character, parse_state.character.character) * scale;
 					real initial_offset = character->initial_offset * scale;
-					real screen_x = initial_offset + kerning_offset + cursor->x;
-					real screen_y = cursor->y - character->bitmap_origin_y * scale;
+					screen_x = initial_offset + kerning_offset + cursor->x;
+					screen_y = cursor->y - character->bitmap_origin_y * scale;
 
-					if (screen_x + width > clip_right)
+					if (screen_x + width * scale > clip_right)
 					{
 						width = clip_right - screen_x;
 					}
@@ -874,7 +990,7 @@ static void draw_utf32_string_partial(
 						width -= source_dx;
 					}
 
-					if (screen_y + height > clip_bottom)
+					if (screen_y + height * scale > clip_bottom)
 					{
 						height = clip_bottom - screen_y;
 					}
@@ -883,6 +999,39 @@ static void draw_utf32_string_partial(
 						source_dy = clip_top - screen_y;
 						screen_y = clip_top;
 						height -= source_dy;
+					}
+
+					if (parse_state.key_text_state != _parsed_key_text_done && parse_state.key_text_state != _parsed_key_text_drawing && utf32_is_key_icon(parse_state.previous_character))
+					{
+						parse_state.key_text_state = _parsed_key_text_measuring;
+						parse_state.key_text_string_index = parse_state.string_index - 1;
+					}
+
+					if (parse_state.key_text_state == _parsed_key_text_measuring && utf32_is_key_icon(parse_state.character))
+					{
+						parse_state.key_text_state = _parsed_key_text_drawing;
+						parse_state.string_index = parse_state.key_text_string_index;
+						cursor->x += (parse_state.key_icon_width - parse_state.key_text_width) / 2.0f;
+						continue;
+					}
+
+					if (parse_state.key_text_state == _parsed_key_text_measuring)
+					{
+						parse_state.key_text_width += scale * width + initial_offset + kerning_offset;
+						continue;
+					}
+
+					if (parse_state.key_text_state == _parsed_key_text_drawing && utf32_is_key_icon(parse_state.character))
+					{
+						parse_state.key_text_state = _parsed_key_text_done;
+						cursor->x = parse_state.key_icon_end_x;
+						parse_state.key_text_width = 0.0f;
+						continue;
+					}
+
+					if (parse_state.key_text_state == _parsed_key_text_done)
+					{
+						parse_state.key_text_state = _parsed_key_text_none;
 					}
 
 					if (width > 0.0f && height > 0.0f)
@@ -898,7 +1047,15 @@ static void draw_utf32_string_partial(
 							font_drawing_globals.permutation_proc, font_drawing_globals.permutation_context);
 					}
 
-					cursor->x += character->character_width * scale + initial_offset + kerning_offset;
+					if (!utf32_is_key_icon(parse_state.character))
+					{
+						cursor->x += character->character_width * scale + initial_offset + kerning_offset;
+					}
+					else
+					{
+						parse_state.key_icon_end_x = character->character_width * scale + cursor->x + initial_offset + kerning_offset;
+						parse_state.key_icon_width = character->bitmap_width * scale;
+					}
 				}
 			}
 		}

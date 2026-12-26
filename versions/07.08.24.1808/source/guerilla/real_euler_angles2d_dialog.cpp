@@ -7,9 +7,18 @@
 #include "guerilla/tolerant_data_exchange.h"
 #include "math/real_math.h"
 
+#undef THIS_FILE
+#define THIS_FILE ".\\real_euler_angles2d_dialog.cpp"
+
 /* ---------- message map */
 
+#define new match_debug_new(16)
 IMPLEMENT_DYNCREATE(real_euler_angles2d_dialog, field_dialog_named)
+#undef new
+
+real_euler_angles2d_dialog::real_euler_angles2d_dialog()
+{
+}
 
 BEGIN_MESSAGE_MAP(real_euler_angles2d_dialog, field_dialog)
 	ON_EN_CHANGE(IDC_REAL_EULER_ANGLES2D_YAW, SetModifiedFlag)
@@ -43,8 +52,4 @@ void real_euler_angles2d_dialog::DoDataExchange(CDataExchange* data_exchange)
 int real_euler_angles2d_dialog::create(CWnd* parent, field_information* field_info)
 {
 	return field_dialog_named::create(parent, IDD, field_info, _field_real_euler_angles2d);
-}
-
-real_euler_angles2d_dialog::real_euler_angles2d_dialog()
-{
 }

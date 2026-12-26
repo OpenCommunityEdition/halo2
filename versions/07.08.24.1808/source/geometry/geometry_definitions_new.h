@@ -239,6 +239,24 @@ struct geometry_raw_vertex
 
 #endif
 
+#ifdef TAG_BUILD
+
+/* The lowest and the highest vertex that a part or subpart uses. The names of this structure and the next are ours. */
+struct geometry_index_range
+{
+	long first_vertex_index;
+	long last_vertex_index;
+};
+
+struct geometry_section_index_buffer
+{
+	long hardware_index_buffer;
+	geometry_index_range *part_ranges;
+	geometry_index_range *subpart_ranges;
+};
+
+#endif
+
 struct geometry_section
 {
 	/* geometry_part */
@@ -265,8 +283,8 @@ struct geometry_section
 	tag_block vertex_buffers;
 
 #ifdef TAG_BUILD
-	/* a Direct3D index buffer, only on the PC */
-	void *index_buffer;
+	/* only on the PC */
+	geometry_section_index_buffer *index_buffer;
 #else
 	byte unknown40[0x4];
 #endif
@@ -374,6 +392,8 @@ real geometry_postprocess_analyze_uv_space_per_world_unit(real *uv_space_per_wor
 bool geometry_postprocess(long tag_index, geometry_section *geometry, geometry_section_info const *section_info);
 void geometry_section_move(geometry_section *destination, geometry_section *source);
 void geometry_delete(geometry_section *geometry);
+void geometry_section_index_buffer_new(geometry_section *geometry);
+void geometry_section_index_buffer_delete(geometry_section_index_buffer **index_buffer);
 #endif
 
 long geometry_classification_get_max_nodes_per_vertex(long classification);

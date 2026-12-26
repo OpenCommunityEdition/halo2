@@ -11,6 +11,7 @@
 /* ---------- types */
 
 class c_remote_command_field_dialog;
+class tag_document;
 
 /* The remote commands for a tag, or those that a c_hs_remote_command_document has opened, with a dialog for each of their fields. */
 class tag_remote_command_view : public CFormView
@@ -35,6 +36,9 @@ protected:
 
 	/* The real name is not known. */
 	virtual BOOL create_field_dialogs(CSize* size, CPoint* position);
+
+	/* The name is ours. */
+	tag_document* get_tag_document();
 
 	DECLARE_MESSAGE_MAP()
 

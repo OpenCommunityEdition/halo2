@@ -39,8 +39,8 @@ public:
 
 protected:
 	virtual void *get_element_address_internal();
-	virtual void get_element_name_internal(char *buffer, long buffer_size);
-	virtual void get_field_value_name_internal(tag_field const *field, long field_offset, char *buffer, long buffer_size);
+	virtual void get_element_name_internal(wchar_t *buffer, long buffer_size);
+	virtual void get_field_value_name_internal(tag_field const *field, long field_offset, wchar_t *buffer, long buffer_size);
 
 private:
 	unsigned long m_group_tag;

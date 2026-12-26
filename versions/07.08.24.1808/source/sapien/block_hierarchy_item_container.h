@@ -22,7 +22,7 @@ public:
 
 	virtual void reset_data();
 
-	virtual void get_node_name(char *name, long maximum_length);
+	virtual void get_node_name(wchar_t *name, long maximum_length);
 
 	virtual void delete_child_nodes();
 

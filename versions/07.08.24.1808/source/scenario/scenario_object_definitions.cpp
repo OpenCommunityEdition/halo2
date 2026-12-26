@@ -258,24 +258,24 @@ public:
 
 	static bool load_old_type(unsigned long version, tag_field const *old_fields, long old_count, long old_size, void *old_address, tag_field const *new_fields, long new_count, long new_size, void *new_address)
 	{
-		match_assert(THIS_FILE, 143, old_count==new_count);
-		match_assert(THIS_FILE, 144, old_count==1);
+		match_assert(THIS_FILE, 149, old_count==new_count);
+		match_assert(THIS_FILE, 150, old_count==1);
 
 		if (version != k_old_version)
 		{
-			match_halt(THIS_FILE, 149);
+			match_halt(THIS_FILE, 155);
 			return false;
 		}
 
 		if (old_size != sizeof(t_old_type))
 		{
-			match_halt(THIS_FILE, 156);
+			match_halt(THIS_FILE, 162);
 			return false;
 		}
 
 		if (new_size != sizeof(t_new_type))
 		{
-			match_halt(THIS_FILE, 163);
+			match_halt(THIS_FILE, 169);
 			return false;
 		}
 
@@ -290,24 +290,24 @@ class c_scenario_object_id_translator
 public:
 	static bool load_old_type(unsigned long version, tag_field const *old_fields, long old_count, long old_size, void *old_address, tag_field const *new_fields, long new_count, long new_size, void *new_address)
 	{
-		match_assert(THIS_FILE, 175, old_count==new_count);
-		match_assert(THIS_FILE, 176, old_count==1);
+		match_assert(THIS_FILE, 181, old_count==new_count);
+		match_assert(THIS_FILE, 182, old_count==1);
 
 		if (version != k_old_version)
-		{
-			match_halt(THIS_FILE, 181);
-			return false;
-		}
-
-		if (old_size != sizeof(t_old_type))
 		{
 			match_halt(THIS_FILE, 187);
 			return false;
 		}
 
+		if (old_size != sizeof(t_old_type))
+		{
+			match_halt(THIS_FILE, 193);
+			return false;
+		}
+
 		if (new_size != sizeof(t_new_type))
 		{
-			match_halt(THIS_FILE, 194);
+			match_halt(THIS_FILE, 200);
 			return false;
 		}
 
@@ -1377,7 +1377,7 @@ static bool scenario_object_datum_update(unsigned long version, tag_field const 
 		return true;
 	}
 
-	match_halt(THIS_FILE, 415);
+	match_halt(THIS_FILE, 561);
 
 	return false;
 }
@@ -1440,7 +1440,7 @@ static bool scenario_scenery_update_from_v3(unsigned long version, tag_field con
 		return true;
 	}
 
-	match_assert(THIS_FILE, 677, 0);
+	match_assert(THIS_FILE, 932, 0);
 
 	return false;
 }
@@ -1470,7 +1470,7 @@ static bool scenario_machine_update_from_v2(unsigned long version, tag_field con
 		return scenario_object_translate((s_scenario_machine_v2 *)old_address, (s_scenario_machine *)new_address);
 	}
 
-	match_assert(THIS_FILE, 1251, 0);
+	match_assert(THIS_FILE, 1693, 0);
 
 	return false;
 }
@@ -1488,7 +1488,7 @@ static char *scenario_object_format_proc(long tag_index, tag_block *block, long 
 
 		if (scenario_object->header.name_index < scenario->object_names.count)
 		{
-			name = TAG_BLOCK_GET_ELEMENT(&scenario->object_names, scenario_object->header.name_index, scenario_object_name)->name;
+			name = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 2317, scenario)->object_names, scenario_object->header.name_index, scenario_object_name)->name;
 		}
 		else
 		{
@@ -1500,7 +1500,7 @@ static char *scenario_object_format_proc(long tag_index, tag_block *block, long 
 		name = "";
 	}
 
-	csnzprintf(string, string_size, "%s ", name);
+	csnzprintf(string, string_size, string_size, "%s ", name);
 
 	if (scenario_object->header.palette_entry_index != NONE)
 	{

@@ -84,9 +84,9 @@ public:
 
 	static c_screen_widget *load_specified(c_screen_widget_setup_parameters *parameters, e_object_change_color_index target_color)
 	{
-		c_screen_choose_color *screen = UI_NEW("..\\..\\source\\interface\\screens\\screen_choose_player_color.h", 64)
+		c_screen_choose_color *screen = UI_NEW("e:\\h2v\\main\\source\\interface\\screens\\screen_choose_player_color.h", 64)
 			c_screen_choose_color(parameters->m_channel, parameters->m_window_index, parameters->m_controller_mask);
-		match_assert("..\\..\\source\\interface\\screens\\screen_choose_player_color.h", 65, screen != NULL);
+		match_assert("e:\\h2v\\main\\source\\interface\\screens\\screen_choose_player_color.h", 65, screen != NULL);
 		screen->set_allocated(true);
 		screen->set_target_color(target_color);
 		user_interface_advance_to_screen(screen, parameters);

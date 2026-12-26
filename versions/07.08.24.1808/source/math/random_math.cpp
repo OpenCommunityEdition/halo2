@@ -52,7 +52,7 @@ static real_vector3d const random_direction_table[RANDOM_DIRECTION_TABLE_SIZE] =
 void random_math_initialize(void)
 {
 	random_globals = (s_random_math_globals *)game_state_malloc("random math", "globals", sizeof(s_random_math_globals));
-	match_assert(THIS_FILE, 62, random_globals);
+	match_malloc_assert(THIS_FILE, 62, random_globals);
 
 	random_globals->random_seed = DEFAULT_RANDOM_SEED;
 	random_globals->local_random_seed = generate_random_seed();

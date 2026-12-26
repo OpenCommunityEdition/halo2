@@ -37,7 +37,7 @@ enum
 /* The type of c_collision_surface_shape. */
 #define HK_SHAPE_COLLISION_SURFACE HK_SHAPE_USER0
 
-#define HAVOK_SHAPES_H "..\\..\\source\\physics\\havok_shapes.h"
+#define HAVOK_SHAPES_H "e:\\h2v\\main\\source\\physics\\havok_shapes.h"
 
 /* ---------- forward declarations */
 

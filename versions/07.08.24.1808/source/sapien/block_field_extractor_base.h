@@ -45,8 +45,8 @@ public:
 	virtual long get_count();
 	virtual bool can_display_element(long index);
 	virtual void *get_element_address(long index);
-	virtual void get_name(long index, char *name, long maximum_length);
-	virtual void get_field_value_name(long index, tag_field const *field, long field_offset, char *name, long maximum_length);
+	virtual void get_name(long index, wchar_t *name, long maximum_length);
+	virtual void get_field_value_name(long index, tag_field const *field, long field_offset, wchar_t *name, long maximum_length);
 	virtual long add_item();
 	virtual void delete_selection(delete_item_transaction const &transaction);
 	virtual void verify();

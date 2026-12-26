@@ -62,7 +62,7 @@ void scenario_interpolators_initialize(void)
 {
 	scenario_interpolator_globals = (s_scenario_interpolator_globals *)game_state_malloc("scenario interpolator globals", NULL, sizeof(s_scenario_interpolator_globals));
 
-	match_assert(THIS_FILE, 134, scenario_interpolator_globals);
+	match_assert(THIS_FILE, 110, scenario_interpolator_globals);
 }
 
 void scenario_interpolators_dispose(void)
@@ -92,7 +92,7 @@ void scenario_interpolators_frame_update(real dt)
 		for (i = 0; i < global_scenario->interpolators.count; i++)
 		{
 			s_scenario_interpolator_state *state = &scenario_interpolator_globals->states[i];
-			s_scenario_interpolator const *interpolator = TAG_BLOCK_GET_ELEMENT(&global_scenario->interpolators, i, s_scenario_interpolator);
+			s_scenario_interpolator const *interpolator = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 177, global_scenario)->interpolators, i, s_scenario_interpolator);
 
 			if (TEST_BIT(state->flags, _scenario_interpolator_state_active_bit))
 			{
@@ -124,12 +124,12 @@ void scenario_interpolators_frame_update(real dt)
 		for (i = 0; i < global_scenario->interpolators.count; i++)
 		{
 			s_scenario_interpolator_state *state = &scenario_interpolator_globals->states[i];
-			s_scenario_interpolator const *interpolator = TAG_BLOCK_GET_ELEMENT(&global_scenario->interpolators, i, s_scenario_interpolator);
+			s_scenario_interpolator const *interpolator = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 211, global_scenario)->interpolators, i, s_scenario_interpolator);
 
 			if (TEST_BIT(state->flags, _scenario_interpolator_state_active_bit) && IN_RANGE(interpolator->runtime_accelerator_interpolator_index, 0, global_scenario->interpolators.count - 1))
 			{
 				s_scenario_interpolator_state const *accelerator_state = &scenario_interpolator_globals->states[interpolator->runtime_accelerator_interpolator_index];
-				s_scenario_interpolator const *accelerator = TAG_BLOCK_GET_ELEMENT(&global_scenario->interpolators, interpolator->runtime_accelerator_interpolator_index, s_scenario_interpolator);
+				s_scenario_interpolator const *accelerator = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 217, global_scenario)->interpolators, interpolator->runtime_accelerator_interpolator_index, s_scenario_interpolator);
 
 				if (accelerator->runtime_accelerator_interpolator_index == NONE && accelerator->runtime_multiplier_interpolator_index == NONE)
 				{
@@ -165,13 +165,13 @@ real scenario_interpolator_evaluate_at(long interpolator_index, real value_in)
 
 	if (state != NULL)
 	{
-		s_scenario_interpolator const *interpolator = TAG_BLOCK_GET_ELEMENT(&global_scenario->interpolators, interpolator_index, s_scenario_interpolator);
+		s_scenario_interpolator const *interpolator = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 262, global_scenario)->interpolators, interpolator_index, s_scenario_interpolator);
 
 		value_in += state->phase;
 
 		if (IN_RANGE(interpolator->runtime_multiplier_interpolator_index, 0, global_scenario->interpolators.count - 1))
 		{
-			s_scenario_interpolator const *multiplier = TAG_BLOCK_GET_ELEMENT(&global_scenario->interpolators, interpolator->runtime_multiplier_interpolator_index, s_scenario_interpolator);
+			s_scenario_interpolator const *multiplier = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 270, global_scenario)->interpolators, interpolator->runtime_multiplier_interpolator_index, s_scenario_interpolator);
 
 			if (multiplier->runtime_multiplier_interpolator_index == NONE)
 			{

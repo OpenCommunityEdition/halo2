@@ -6,9 +6,14 @@
 #include "guerilla/tolerant_data_exchange.h"
 #include "hs/hs_remote.h"
 
+#undef THIS_FILE
+#define THIS_FILE ".\\remote_command_real_dialog.cpp"
+
 /* ---------- message map */
 
+#define new match_debug_new(14)
 IMPLEMENT_DYNCREATE(c_remote_command_real_dialog, c_remote_command_field_dialog)
+#undef new
 
 BEGIN_MESSAGE_MAP(c_remote_command_real_dialog, CDialog)
 	ON_EN_CHANGE(IDC_REMOTE_COMMAND_VALUE, on_change)
@@ -17,24 +22,32 @@ END_MESSAGE_MAP()
 
 /* ---------- code */
 
+// the names of these two are ours
+inline long real_to_slider_position(s_hs_remote_real_bounds const* bounds, real value)
+{
+	return (long)((value - bounds->lower) / (bounds->upper - bounds->lower) * bounds->step_count);
+}
+
+inline real slider_position_to_real(s_hs_remote_real_bounds const* bounds, long position)
+{
+	return (real)position / bounds->step_count * (bounds->upper - bounds->lower) + bounds->lower;
+}
+
 void c_remote_command_real_dialog::DoDataExchange(CDataExchange* data_exchange)
 {
 	c_remote_command_field_dialog::DoDataExchange(data_exchange);
 
 	if (m_bounds)
 	{
-		int temp_value = (int)((m_value - m_bounds->lower) / (m_bounds->upper - m_bounds->lower) * m_bounds->step_count);
+		int temp_value = real_to_slider_position(m_bounds, m_value);
 
 		DDX_Slider(data_exchange, IDC_REMOTE_COMMAND_SLIDER, temp_value);
 
-		real temp_real_value = (real)temp_value / m_bounds->step_count * (m_bounds->upper - m_bounds->lower) + m_bounds->lower;
+		real temp_real_value = slider_position_to_real(m_bounds, temp_value);
 
 		if (data_exchange->m_bSaveAndValidate)
 		{
-			real new_value = temp_real_value;
-			bool active = m_view->commands_active();
-
-			if (m_field->set_value(active, _hs_remote_type_real, &new_value))
+			if (m_field->set_real(m_view->commands_active(), temp_real_value))
 			{
 				m_value = temp_real_value;
 			}
@@ -43,7 +56,7 @@ void c_remote_command_real_dialog::DoDataExchange(CDataExchange* data_exchange)
 				BOOL save_and_validate = data_exchange->m_bSaveAndValidate;
 
 				data_exchange->m_bSaveAndValidate = FALSE;
-				temp_value = (int)((m_value - m_bounds->lower) / (m_bounds->upper - m_bounds->lower) * m_bounds->step_count);
+				temp_value = real_to_slider_position(m_bounds, m_value);
 				temp_real_value = m_value;
 				DDX_Slider(data_exchange, IDC_REMOTE_COMMAND_SLIDER, temp_value);
 				data_exchange->m_bSaveAndValidate = save_and_validate;
@@ -64,10 +77,7 @@ void c_remote_command_real_dialog::DoDataExchange(CDataExchange* data_exchange)
 
 		if (data_exchange->m_bSaveAndValidate)
 		{
-			real new_value = temp_value;
-			bool active = m_view->commands_active();
-
-			if (m_field->set_value(active, _hs_remote_type_real, &new_value))
+			if (m_field->set_real(m_view->commands_active(), temp_value))
 			{
 				m_value = temp_value;
 			}
@@ -105,7 +115,7 @@ bool c_remote_command_real_dialog::create(tag_remote_command_view* view, c_hs_re
 
 bool c_remote_command_real_dialog::size_recursive(tag_remote_command_view* view, CPoint* position)
 {
-	m_bounds = (s_hs_remote_real_bounds const*)m_field->get_data(_hs_remote_type_real);
+	m_bounds = m_field->get_real_bounds();
 	m_field->get_real(&m_value);
 
 	if (m_bounds)

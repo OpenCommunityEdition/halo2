@@ -68,7 +68,7 @@ struct bsp_sorter_s
 
 bool structure_builder::sort_bsp()
 {
-	bool success;
+	bool success = true;
 
 	match_assert(THIS_FILE, 74, !TEST_BIT(status_flags, _structure_builder_status_sorted_bsp_bit));
 	match_assert(THIS_FILE, 75, TEST_BIT(status_flags, _structure_builder_status_final_portals_and_clusters_bit));
@@ -76,24 +76,24 @@ bool structure_builder::sort_bsp()
 	{
 		bsp_sorter_s sorter(*this);
 
-		success = false;
 		sorter.sort_nodes();
 		sorter.sort_planes();
+		success = success && sorter.sort_leaves();
 
-		if (sorter.sort_leaves())
+		if (success)
 		{
 			sorter.update_nodes();
 			sorter.update_plane_mappings();
 			update_portal_planes(&sorter.plane_remap_table);
 			leaf_map_update_indices(&leaf_map,
-				sorter.node_remap_table.count, sorter.node_remap_table.elements,
-				sorter.plane_remap_table.count, sorter.plane_remap_table.elements,
-				sorter.leaf_remap_table.count, sorter.leaf_remap_table.elements);
+				sorter.node_remap_table.count, sorter.node_remap_table.get_elements(),
+				sorter.plane_remap_table.count, sorter.plane_remap_table.get_elements(),
+				sorter.leaf_remap_table.count, sorter.leaf_remap_table.get_elements());
 			original_leaf_indices.swap(&sorter.original_leaf_indices);
 			leaf_remap_table.swap(&sorter.leaf_remap_table);
 			collision->assert_bsp_valid();
 			collision->assert_plane_mappings_valid();
-			success = success || collision->check_bsp();
+			success = success && collision->check_bsp();
 		}
 	}
 
@@ -134,11 +134,12 @@ long bsp_sorter_s::sort_nodes_recursive(long node_index, long &sorted_node_count
 {
 	if (!LARGE_BSP3D_DESIGNATOR_FLAG(node_index))
 	{
-		large_bsp3d_node const &node = nodes.element(node_index);
+		long original_node_index = node_index;
+		large_bsp3d_node const &node = nodes.element(original_node_index);
 		long sorted_node_index = sorted_node_count++;
 		large_bsp3d_node &sorted_node = sorted_nodes.element(sorted_node_index);
 
-		node_remap_table.element(node_index) = sorted_node_index;
+		node_remap_table.element(original_node_index) = sorted_node_index;
 		sorted_node.plane_index = node.plane_index;
 		sorted_node.child_indices[0] = sort_nodes_recursive(node.child_indices[0], sorted_node_count, sorted_nodes);
 		sorted_node.child_indices[1] = sort_nodes_recursive(node.child_indices[1], sorted_node_count, sorted_nodes);
@@ -151,13 +152,12 @@ long bsp_sorter_s::sort_nodes_recursive(long node_index, long &sorted_node_count
 void bsp_sorter_s::sort_planes()
 {
 	array_template<real_plane3d> sorted_planes;
-	long sorted_plane_count;
-	long node_index;
-	long plane_index;
 
 	plane_remap_table.resize_fill(planes.count, NONE);
 	sorted_planes.resize(planes.count);
-	sorted_plane_count = 0;
+
+	long sorted_plane_count = 0;
+	long node_index;
 
 	for (node_index = 0; node_index < nodes.count; node_index++)
 	{
@@ -173,6 +173,8 @@ void bsp_sorter_s::sort_planes()
 
 	if (sorted_plane_count < sorted_planes.count)
 	{
+		long plane_index;
+
 		for (plane_index = 0; plane_index < planes.count; plane_index++)
 		{
 			long &sorted_plane_index = plane_remap_table.element(plane_index);
@@ -199,8 +201,8 @@ void bsp_sorter_s::sort_planes()
 
 bool bsp_sorter_s::sort_leaves()
 {
-	bool success = true;
 	array_template<long> leaf_indices;
+	bool success = true;
 	long leaf_index;
 
 	leaf_indices.resize(leaves.count);
@@ -210,7 +212,7 @@ bool bsp_sorter_s::sort_leaves()
 		leaf_indices.element(leaf_index) = leaf_index;
 	}
 
-	qsort_4byte(leaf_indices.elements, leaf_indices.count, compare_leaf_indices, &leaves);
+	qsort_4byte(leaf_indices.get_elements(), leaf_indices.count, compare_leaf_indices, &leaves);
 
 	{
 		array_template<structure_builder_leaf> sorted_leaves;
@@ -227,19 +229,15 @@ bool bsp_sorter_s::sort_leaves()
 			long original_leaf_index = leaf_indices.element(sorted_leaf_index);
 
 			/* the elements have blocks of their own: swap them, so that each one is disposed of once */
-			{
-				structure_builder_leaf *leaf = leaves.get_element(original_leaf_index);
-				structure_builder_leaf *sorted_leaf = sorted_leaves.get_element(sorted_leaf_index);
+			structure_builder_leaf *original_leaf = leaves.get_element(original_leaf_index);
+			structure_builder_leaf *sorted_leaf = sorted_leaves.get_element(sorted_leaf_index);
 
-				SWAP_BYTES(leaf, sorted_leaf, sizeof(structure_builder_leaf));
-			}
+			SWAP_BYTES(original_leaf, sorted_leaf, sizeof(structure_builder_leaf));
 
-			{
-				map_leaf *leaf = TAG_BLOCK_GET_ELEMENT(&leaf_map.leaves, LARGE_BSP3D_DESIGNATOR_INDEX(original_leaf_index), map_leaf);
-				map_leaf *sorted_leaf = TAG_BLOCK_GET_ELEMENT(&sorted_leaf_map_leaves, sorted_leaf_index, map_leaf);
+			map_leaf *original_map_leaf = TAG_BLOCK_GET_ELEMENT(&leaf_map.leaves, LARGE_BSP3D_DESIGNATOR_INDEX(original_leaf_index), map_leaf);
+			map_leaf *sorted_map_leaf = TAG_BLOCK_GET_ELEMENT(&sorted_leaf_map_leaves, sorted_leaf_index, map_leaf);
 
-				SWAP_BYTES(leaf, sorted_leaf, sizeof(map_leaf));
-			}
+			SWAP_BYTES(original_map_leaf, sorted_map_leaf, sizeof(map_leaf));
 
 			leaf_remap_table.element(original_leaf_index) = sorted_leaf_index;
 		}
@@ -263,7 +261,6 @@ bool bsp_sorter_s::compare_leaf_indices(long leaf_index0, long leaf_index1, void
 void bsp_sorter_s::update_nodes()
 {
 	long node_index;
-	long child_index;
 
 	for (node_index = 0; node_index < nodes.count; node_index++)
 	{
@@ -271,13 +268,18 @@ void bsp_sorter_s::update_nodes()
 
 		node.plane_index = plane_remap_table.element(node.plane_index);
 
-		for (child_index = 0; child_index < NUMBEROF(node.child_indices); child_index++)
+		long child_index;
+
+		for (child_index = 0; child_index < 2; child_index++)
 		{
-			long child = node.child_indices[child_index];
+			long &child = node.child_indices[child_index];
 
 			if (LARGE_BSP3D_DESIGNATOR_FLAG(child) && child != NONE)
 			{
-				node.child_indices[child_index] = leaf_remap_table.element(LARGE_BSP3D_DESIGNATOR_INDEX(child)) | FLAG(31);
+				long leaf_index = LARGE_BSP3D_DESIGNATOR_INDEX(child);
+				long sorted_leaf_index = leaf_remap_table.element(leaf_index);
+
+				child = sorted_leaf_index | FLAG(31);
 			}
 		}
 	}

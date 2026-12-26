@@ -22,7 +22,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE ".\\fire_point_picker.cpp"
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\fire_point_picker.cpp"
 
 #define FIRE_POINT_MARKER_SIZE 0.25f
 #define FIRE_POINT_MARKER_HEIGHT 0.05f

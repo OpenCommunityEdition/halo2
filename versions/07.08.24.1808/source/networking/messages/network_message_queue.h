@@ -70,7 +70,7 @@ public:
 
 	void *operator new(unsigned int size, void *address)
 	{
-		match_assert("..\\..\\source\\networking\\messages\\network_message_queue.h", 84, size==sizeof(c_network_message_queue));
+		match_assert("e:\\h2v\\main\\source\\networking\\messages\\network_message_queue.h", 84, size==sizeof(c_network_message_queue));
 		return address;
 	}
 

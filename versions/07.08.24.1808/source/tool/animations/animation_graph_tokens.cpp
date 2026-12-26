@@ -26,7 +26,10 @@ enum e_token_match
 static bool parse_transition_token(char const *token, long *variant);
 bool animation_token_matches(char const *label, char const *token, long match_type);
 long animation_token_list_find(char const *token, s_animation_token_list const *list, long match_type);
+long animation_damage_direction_from_string_id(string_id direction);
 long animation_damage_region_from_string_id(string_id region);
+static long animation_transition_direction_from_string_id(string_id direction);
+static long animation_transition_region_from_string_id(string_id region);
 
 /* ---------- globals */
 
@@ -81,6 +84,102 @@ static s_animation_token_list size_tokens = { NUMBEROF(size_token_strings), size
 
 /* ---------- code */
 
+c_animation_graph_tokens::c_animation_graph_tokens()
+{
+	m_token_count = 0;
+	m_transition_variant = NONE;
+	clear();
+}
+
+c_animation_graph_tokens::c_animation_graph_tokens(char const *name)
+{
+	m_token_count = 0;
+	m_transition_variant = NONE;
+	set(name);
+}
+
+void c_animation_graph_tokens::clear()
+{
+	m_token_count = 0;
+	m_transition_variant = NONE;
+	m_name = _string_id_invalid;
+}
+
+void c_animation_graph_tokens::set_name(char const *name)
+{
+	char local_string[128];
+	char *start;
+	char *character;
+	char *device;
+
+	m_transition_variant = NONE;
+	strncpy_s(local_string, sizeof(local_string), name, sizeof(local_string));
+
+	start = local_string;
+	while (*start == ' ')
+	{
+		start++;
+	}
+
+	character = &local_string[strlen(local_string) - 1];
+	while (character >= local_string && *character == ' ')
+	{
+		character--;
+	}
+	character[1] = '\0';
+
+	for (character = start; *character; character++)
+	{
+		if (*character == ' ')
+		{
+			*character = ':';
+		}
+	}
+
+	device = strstr(local_string, "device_");
+	if (device == local_string)
+	{
+		device[6] = ':';
+	}
+
+	m_name = string_id_new(start);
+}
+
+void c_animation_graph_tokens::build_tokens()
+{
+	m_token_count = 0;
+	m_transition_variant = NONE;
+
+	if (m_name != _string_id_invalid)
+	{
+		char local_string[128];
+		char *string;
+		bool done;
+
+		string_id_get_string(m_name, local_string);
+		string = local_string;
+		done = false;
+
+		for (long i = 0; i < k_max_tokens_in_set && !done; i++)
+		{
+			char *context = NULL;
+			char *token = strtok_s(string, ":", &context);
+
+			string = NULL;
+			if (token == NULL || strncmp(token, "var", strlen("var")) == 0)
+			{
+				done = true;
+			}
+			else if (m_token_count < k_max_tokens_in_set)
+			{
+				m_token_count++;
+				m_tokens[i] = string_id_new(token);
+				parse_transition_token(token, &m_transition_variant);
+			}
+		}
+	}
+}
+
 static bool parse_transition_token(char const *token, long *variant)
 {
 	bool result;
@@ -89,7 +188,7 @@ static bool parse_transition_token(char const *token, long *variant)
 	if (result)
 	{
 		*variant = 0;
-		if (strlen(token) == 2)
+		if (result && strlen(token) == 2)
 		{
 			switch (token[1])
 			{
@@ -115,80 +214,37 @@ static bool parse_transition_token(char const *token, long *variant)
 	return result;
 }
 
-void c_animation_graph_tokens::set_name(char const *name)
+void c_animation_graph_tokens::set(char const *name)
 {
-	char local_string[128];
-	char *start;
-	char *end;
-	char *character;
-
-	m_transition_variant = NONE;
-	strncpy(local_string, name, sizeof(local_string));
-
-	start = local_string;
-	while (*start == ' ')
-	{
-		start++;
-	}
-
-	end = &local_string[strlen(local_string) - 1];
-	while (end >= local_string && *end == ' ')
-	{
-		end--;
-	}
-	end[1] = '\0';
-
-	for (character = start; *character; character++)
-	{
-		if (*character == ' ')
-		{
-			*character = ':';
-		}
-	}
-
-	character = strstr(local_string, "device_");
-	if (character == local_string)
-	{
-		character[6] = ':';
-	}
-
-	m_name = string_id_new(start);
+	set_name(name);
+	build_tokens();
 }
 
-void c_animation_graph_tokens::build_tokens()
+void c_animation_graph_tokens::set(string_id name)
 {
-	m_token_count = 0;
-	m_transition_variant = NONE;
+	set_name(string_id_get_string_const(name));
+	build_tokens();
+}
 
-	if (m_name != _string_id_invalid)
+void c_animation_graph_tokens::append(string_id name)
+{
+	append(string_id_get_string_const(name));
+}
+
+void c_animation_graph_tokens::append(char const *name)
+{
+	if (m_token_count > 0)
 	{
-		char local_string[128];
-		char *string;
-		bool done;
+		char new_string[127];
 
-		string_id_get_string(m_name, local_string);
-		string = local_string;
-		done = false;
-
-		for (long i = 0; i < k_max_tokens_in_set && !done; i++)
-		{
-			char *token = strtok_debug(string, ":");
-
-			string = NULL;
-			if (token && strncmp(token, "var", strlen("var")))
-			{
-				if (m_token_count < k_max_tokens_in_set)
-				{
-					m_token_count++;
-					m_tokens[i] = string_id_new(token);
-					parse_transition_token(token, &m_transition_variant);
-				}
-			}
-			else
-			{
-				done = true;
-			}
-		}
+		csnzprintf(new_string, sizeof(new_string), "%s%s%s", get_name_string(), ":", name);
+		set_name(new_string);
+		build_tokens();
+	}
+	else
+	{
+		set_name(name);
+		build_tokens();
 	}
 }
 
@@ -255,60 +311,61 @@ long c_animation_graph_tokens::get_token_type(unsigned long index) const
 	string_id token = get_token(index);
 	char const *token_string = get_token_string(index);
 	long transition_type;
+	bool is_transition = parse_transition_token(token_string, &transition_type);
 
-	if (parse_transition_token(token_string, &transition_type))
+	if (is_transition)
 	{
 		return _animation_token_transition;
 	}
-	if (token == _string_id_any)
+	else if (token == _string_id_any)
 	{
 		return _animation_token_any;
 	}
-	if (token == _string_id_first_person)
+	else if (token == _string_id_first_person)
 	{
 		return _animation_token_first_person;
 	}
-	if (token == _string_id_weapon)
+	else if (token == _string_id_weapon)
 	{
 		return _animation_token_weapon;
 	}
-	if (token == _string_id_vehicle)
+	else if (token == _string_id_vehicle)
 	{
 		return _animation_token_vehicle;
 	}
-	if (token == _string_id_suspension || token == _string_id_tread)
+	else if (token == _string_id_suspension || token == _string_id_tread)
 	{
 		return _animation_token_vehicle_part;
 	}
-	if (token == _string_id_device)
+	else if (token == _string_id_device)
 	{
 		return _animation_token_device;
 	}
-	if (token == _string_id_object)
+	else if (token == _string_id_object)
 	{
 		return _animation_token_object;
 	}
-	if (animation_token_list_find(token_string, &action_tokens, _token_match_prefix) != NONE)
+	else if (animation_token_list_find(token_string, &action_tokens, _token_match_prefix) != NONE)
 	{
 		return _animation_token_action;
 	}
-	if (animation_token_list_find(token_string, &animation_damage_type_tokens, _token_match_exact) != NONE)
+	else if (animation_token_list_find(token_string, &animation_damage_type_tokens, _token_match_exact) != NONE)
 	{
 		return _animation_token_damage;
 	}
-	if (animation_token_list_find(token_string, &replacement_tokens, _token_match_prefix) != NONE && token != _string_id_throw_grenade && token != _string_id_throw_overheated)
+	else if (animation_token_list_find(token_string, &replacement_tokens, _token_match_prefix) != NONE && token != _string_id_throw_grenade && token != _string_id_throw_overheated)
 	{
 		return _animation_token_replacement;
 	}
-	if (animation_token_list_find(token_string, &overlay_tokens, _token_match_prefix) != NONE)
+	else if (animation_token_list_find(token_string, &overlay_tokens, _token_match_prefix) != NONE)
 	{
 		return _animation_token_overlay;
 	}
-	if (animation_token_list_find(token_string, &size_tokens, _token_match_exact) != NONE)
+	else if (animation_token_list_find(token_string, &size_tokens, _token_match_exact) != NONE)
 	{
 		return _animation_token_size;
 	}
-	if (animation_token_list_find(token_string, &speed_tokens, _token_match_exact) != NONE)
+	else if (animation_token_list_find(token_string, &speed_tokens, _token_match_exact) != NONE)
 	{
 		return _animation_token_speed;
 	}
@@ -345,6 +402,143 @@ void c_animation_graph_tokens::insert_token(unsigned long insert_at, string_id t
 		m_tokens[insert_at] = token;
 		m_token_count++;
 	}
+}
+
+void c_animation_graph_tokens::add_default_tokens()
+{
+	add_default_tokens_at(0);
+}
+
+void c_animation_graph_tokens::add_default_tokens_at(unsigned long index)
+{
+	long count = m_token_count - index;
+	long transition_index = find_token_type(_animation_token_transition);
+	long type;
+
+	if (transition_index != NONE)
+	{
+		count = transition_index - index;
+	}
+	if (animation_transition_region_from_string_id(m_tokens[index + count - 1]) != NONE)
+	{
+		count--;
+	}
+	if (animation_transition_direction_from_string_id(m_tokens[index + count - 1]) != NONE)
+	{
+		count--;
+	}
+
+	type = get_token_type(index);
+	if (type == _animation_token_damage)
+	{
+		insert_token(index, _string_id_any);
+		insert_token(index, _string_id_any);
+		insert_token(index, _string_id_any);
+	}
+	else if (type == _animation_token_first_person)
+	{
+		if (get_token_count() > index + 1 && get_token(index + 1) == _string_id_dual)
+		{
+			m_tokens[index] = _string_id_any;
+			insert_token(index + 2, _string_id_any);
+		}
+		else
+		{
+			m_tokens[index] = _string_id_any;
+			insert_token(index, _string_id_any);
+			insert_token(index, _string_id_any);
+		}
+	}
+	else if (type == _animation_token_vehicle || type == _animation_token_weapon || type == _animation_token_device)
+	{
+		m_tokens[index] = _string_id_any;
+		insert_token(index, _string_id_any);
+		insert_token(index, _string_id_any);
+	}
+	else if (count > 1 && (type == _animation_token_none || type == _animation_token_any))
+	{
+		type = get_token_type(index + 1);
+
+		if (count == 2)
+		{
+			insert_token(index + 1, _string_id_any);
+			insert_token(index + 1, _string_id_any);
+		}
+		else if (count == 3)
+		{
+			insert_token(index + 2, _string_id_any);
+		}
+	}
+}
+
+long c_animation_graph_tokens::get_damage_direction(unsigned long index) const
+{
+	if (index < m_token_count)
+	{
+		match_assert(THIS_FILE, 491, index < k_max_tokens_in_set);
+
+		return animation_damage_direction_from_string_id(m_tokens[index]);
+	}
+
+	return NONE;
+}
+
+long c_animation_graph_tokens::get_damage_region(unsigned long index) const
+{
+	if (index < m_token_count)
+	{
+		match_assert(THIS_FILE, 501, index < k_max_tokens_in_set);
+
+		return animation_damage_region_from_string_id(m_tokens[index]);
+	}
+
+	return NONE;
+}
+
+long c_animation_graph_tokens::get_transition_direction(unsigned long index) const
+{
+	if (index < m_token_count)
+	{
+		match_assert(THIS_FILE, 511, index < k_max_tokens_in_set);
+
+		return animation_transition_direction_from_string_id(m_tokens[index]);
+	}
+
+	return NONE;
+}
+
+long c_animation_graph_tokens::get_transition_region(unsigned long index) const
+{
+	if (index < m_token_count)
+	{
+		match_assert(THIS_FILE, 521, index < k_max_tokens_in_set);
+
+		return animation_transition_region_from_string_id(m_tokens[index]);
+	}
+
+	return NONE;
+}
+
+long animation_damage_direction_from_string_id(string_id direction)
+{
+	if (direction == _string_id_front)
+	{
+		return _animation_damage_direction_front;
+	}
+	if (direction == _string_id_left)
+	{
+		return _animation_damage_direction_left;
+	}
+	if (direction == _string_id_right)
+	{
+		return _animation_damage_direction_right;
+	}
+	if (direction == _string_id_back)
+	{
+		return _animation_damage_direction_back;
+	}
+
+	return NONE;
 }
 
 long animation_damage_region_from_string_id(string_id region)
@@ -390,7 +584,24 @@ long animation_damage_region_from_string_id(string_id region)
 		return 9;
 	}
 
-	return region == _string_id_r_foot ? 10 : NONE;
+	if (region == _string_id_r_foot)
+	{
+		return 10;
+	}
+
+	return NONE;
+}
+
+static long animation_transition_direction_from_string_id(string_id direction)
+{
+	long result = animation_damage_direction_from_string_id(direction);
+
+	return result;
+}
+
+static long animation_transition_region_from_string_id(string_id region)
+{
+	return animation_damage_region_from_string_id(region);
 }
 
 string_id c_animation_graph_tokens::combine_tokens(long start_index, long index_count) const
@@ -407,10 +618,10 @@ string_id c_animation_graph_tokens::combine_tokens(long start_index, long index_
 
 		if (i > 0)
 		{
-			strncat_debug(source_name, ":", sizeof(source_name) - strlen(source_name));
+			strncat_s(source_name, sizeof(source_name), ":", sizeof(source_name) - strlen(source_name));
 		}
 		token = get_token_string(start_index + i);
-		strncat_debug(source_name, token, sizeof(source_name) - strlen(source_name));
+		strncat_s(source_name, sizeof(source_name), token, sizeof(source_name) - strlen(source_name));
 	}
 
 	return string_id_new(source_name);
@@ -458,14 +669,15 @@ void c_animation_graph_tokens::convert_old_names()
 		char default_delimiter[] = "_";
 		char const *separators = default_delimiter;
 
-		if (strstr(local_string, ":"))
+		if (strstr(string, ":"))
 		{
 			separators = ":";
 		}
 
 		for (long i = 0; i < k_max_tokens_in_set && !done; i++)
 		{
-			char *next_token = strtok_debug(string, separators);
+			char *context = NULL;
+			char *next_token = strtok_s(string, separators, &context);
 
 			string = NULL;
 			if (next_token == NULL)
@@ -507,117 +719,4 @@ void c_animation_graph_tokens::convert_old_names()
 
 		m_name = string_id_new(new_string);
 	}
-}
-
-c_animation_graph_tokens::c_animation_graph_tokens(char const *name)
-{
-	m_token_count = 0;
-	m_transition_variant = NONE;
-	set_name(name);
-	build_tokens();
-}
-
-void c_animation_graph_tokens::add_default_tokens_at(unsigned long index)
-{
-	long count = m_token_count - index;
-	long transition_index = find_token_type(_animation_token_transition);
-	long type;
-
-	if (transition_index != NONE)
-	{
-		count = transition_index - index;
-	}
-	if (animation_damage_region_from_string_id(m_tokens[index + count - 1]) != NONE)
-	{
-		count--;
-	}
-	if (m_tokens[index + count - 1] == _string_id_front
-		|| m_tokens[index + count - 1] == _string_id_left
-		|| m_tokens[index + count - 1] == _string_id_right
-		|| m_tokens[index + count - 1] == _string_id_back)
-	{
-		count--;
-	}
-
-	type = get_token_type(index);
-	if (type == _animation_token_damage)
-	{
-		insert_token(index, _string_id_any);
-		insert_token(index, _string_id_any);
-		insert_token(index, _string_id_any);
-	}
-	else if (type == _animation_token_first_person)
-	{
-		if (m_token_count > index + 1 && get_token(index + 1) == _string_id_dual)
-		{
-			m_tokens[index] = _string_id_any;
-			insert_token(index + 2, _string_id_any);
-		}
-		else
-		{
-			m_tokens[index] = _string_id_any;
-			insert_token(index, _string_id_any);
-			insert_token(index, _string_id_any);
-		}
-	}
-	else if (type == _animation_token_vehicle || type == _animation_token_weapon || type == _animation_token_device)
-	{
-		m_tokens[index] = _string_id_any;
-		insert_token(index, _string_id_any);
-		insert_token(index, _string_id_any);
-	}
-	else if (count > 1 && (type == _animation_token_none || type == _animation_token_any))
-	{
-		get_token_type(index + 1);
-
-		if (count == 2)
-		{
-			insert_token(index + 1, _string_id_any);
-			insert_token(index + 1, _string_id_any);
-		}
-		else if (count == 3)
-		{
-			insert_token(index + 2, _string_id_any);
-		}
-	}
-}
-
-long c_animation_graph_tokens::get_damage_region(unsigned long index) const
-{
-	if (index < m_token_count)
-	{
-		return animation_damage_region_from_string_id(m_tokens[index]);
-	}
-
-	return NONE;
-}
-
-long c_animation_graph_tokens::get_damage_direction(unsigned long index) const
-{
-	if (index < m_token_count)
-	{
-		string_id token = m_tokens[index];
-
-		if (token == _string_id_front)
-		{
-			return _animation_damage_direction_front;
-		}
-		if (token == _string_id_left)
-		{
-			return _animation_damage_direction_left;
-		}
-		if (token == _string_id_right)
-		{
-			return _animation_damage_direction_right;
-		}
-
-		return token == _string_id_back ? _animation_damage_direction_back : NONE;
-	}
-
-	return NONE;
-}
-
-void c_animation_graph_tokens::add_default_tokens()
-{
-	add_default_tokens_at(0);
 }

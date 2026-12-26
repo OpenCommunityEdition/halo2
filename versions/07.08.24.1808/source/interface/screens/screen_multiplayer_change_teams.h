@@ -13,7 +13,7 @@
 
 /* ---------- constants */
 
-#define SCREEN_MULTIPLAYER_CHANGE_TEAMS_H "..\\..\\source\\interface\\screens\\screen_multiplayer_change_teams.h"
+#define SCREEN_MULTIPLAYER_CHANGE_TEAMS_H "e:\\h2v\\main\\source\\interface\\screens\\screen_multiplayer_change_teams.h"
 
 enum
 {

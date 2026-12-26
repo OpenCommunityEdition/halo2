@@ -1,5 +1,6 @@
 /* ---------- headers */
 
+#include "architect/h2alang/h2alang.h"
 #include "cache/cache_files.h"
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
@@ -30,8 +31,8 @@ void import_damage_table(char **arguments)
 {
 	if (tag_exists(GAME_GLOBALS_DEFINITION_TAG, "globals\\globals") && !tag_file_read_only(GAME_GLOBALS_DEFINITION_TAG, "globals\\globals"))
 	{
-		s_file_reference damage_table_reference;
 		unsigned long file_error_code;
+		s_file_reference damage_table_reference;
 
 		file_reference_create_from_path(&damage_table_reference, "data\\globals\\armor_vs_damage.csv", false);
 
@@ -44,8 +45,6 @@ void import_damage_table(char **arguments)
 			long globals_index = tag_load(GAME_GLOBALS_DEFINITION_TAG, "globals\\globals", FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_without_children_bit));
 			s_game_globals *globals = (s_game_globals *)tag_get(GAME_GLOBALS_DEFINITION_TAG, globals_index);
 			s_damage_globals_definition *damage_table;
-			char damage_group_string[128];
-			long row;
 
 			tag_block_delete_all_elements(&globals->damage_table);
 			tag_block_add_element(&globals->damage_table);
@@ -63,7 +62,7 @@ void import_damage_table(char **arguments)
 					console_warning("ignoring first entry in damage table: '%s'", damage_type_string);
 				}
 
-				while (!damage_table_parser.at_end_of_line())
+				while (!damage_table_parser.end_of_line)
 				{
 					long group_index;
 
@@ -78,40 +77,44 @@ void import_damage_table(char **arguments)
 					}
 					else
 					{
-						error(_error_silent, "### ERROR could not add damage group '%s'", damage_type_string);
+						error(_error_silent, c_string_resource(3047).c_str(), c_string_converter(damage_type_string).get_wide());
 						success = false;
 						break;
 					}
 				}
 			}
 
-			// every other line has the name of an armor, and its modifier for each group
-			for (row = FIRST_DATA_ROW; damage_table_parser.try_to_advance_line(); row++)
-			{
-				char armor_type_string[128];
-				string_id armor_name;
+			char armor_type_string[128];
+			long damage_group_count = damage_table->damage_groups.count;
 
+			// every other line has the name of an armor, and its modifier for each group
+			long row = FIRST_DATA_ROW;
+
+			while (damage_table_parser.try_to_advance_line())
+			{
 				damage_table_parser.get_string(armor_type_string, sizeof(armor_type_string), ',');
-				armor_name = string_id_new(armor_type_string);
+
+				string_id armor_name = string_id_new(armor_type_string);
+
 
 				if (armor_name != _string_id_empty_string)
 				{
-					for (long group_index = 0; !damage_table_parser.at_end_of_line(); group_index++)
+					long group_index = 0;
+
+					while (!damage_table_parser.end_of_line)
 					{
-						s_damage_group_definition *group;
-						long modifier_index;
 						real damage_modifier;
 
 						damage_table_parser.get_real(&damage_modifier, ',');
 
-						if (!damage_table_parser.last_field_valid())
+						if (!damage_table_parser.valid)
 						{
 							console_warning("cell (%d, %d) has an invalid modifier number", row, group_index + FIRST_DATA_COLUMN);
 							damage_modifier = 1.0f;
 						}
 
-						group = TAG_BLOCK_GET_ELEMENT(&damage_table->damage_groups, group_index, s_damage_group_definition);
-						modifier_index = tag_block_add_element(&group->armor_modifiers);
+						s_damage_group_definition *group = TAG_BLOCK_GET_ELEMENT(&damage_table->damage_groups, group_index, s_damage_group_definition);
+						long modifier_index = tag_block_add_element(&group->armor_modifiers);
 
 						if (modifier_index != NONE)
 						{
@@ -122,17 +125,23 @@ void import_damage_table(char **arguments)
 						}
 						else
 						{
+							char damage_group_string[128];
+
 							string_id_get_string(group->name, damage_group_string);
-							error(_error_silent, "### ERROR could not add armor '%s' to damage group '%s'", armor_type_string, damage_group_string);
+							error(_error_silent, c_string_resource(3048).c_str(), c_string_converter(armor_type_string).get_wide(), c_string_converter(damage_group_string).get_wide());
 							success = false;
 							break;
 						}
+
+						group_index++;
 					}
 				}
 				else
 				{
 					console_warning("ignoring row %d with empty armor name", row);
 				}
+
+				row++;
 			}
 
 			if (success && tag_save(globals_index))
@@ -141,7 +150,7 @@ void import_damage_table(char **arguments)
 			}
 			else
 			{
-				error(_error_silent, "### ERROR couldn't update global damage table");
+				error(_error_silent, c_string_resource(3049).c_str());
 			}
 
 			tag_unload(globals_index);
@@ -149,11 +158,11 @@ void import_damage_table(char **arguments)
 		}
 		else
 		{
-			error(_error_silent, "### ERROR could not find 'data\\globals\\armor_vs_damage.csv' to update damage table");
+			error(_error_silent, c_string_resource(3050).c_str());
 		}
 	}
 	else
 	{
-		error(_error_silent, "### ERROR game globals not checked out");
+		error(_error_silent, c_string_resource(3051).c_str());
 	}
 }

@@ -1,6 +1,6 @@
 /* ---------- constants */
 
-#define LOOPING_SOUND_DETAIL_DEFINITION_INL "..\\..\\source\\sound\\looping_sound_detail_definition.inl"
+#define LOOPING_SOUND_DETAIL_DEFINITION_INL "e:\\h2v\\main\\source\\sound\\looping_sound_detail_definition.inl"
 
 /* ---------- types */
 

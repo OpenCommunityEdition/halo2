@@ -15,7 +15,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE ".\\block_tree_view_node.cpp"
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\block_tree_view_node.cpp"
 
 enum
 {
@@ -47,12 +47,33 @@ public:
 	{
 	}
 
+	/* The names of these two are guesses. */
+	void remove()
+	{
+		global_field_editing_blackboard->remove_handler(this);
+	}
+
+	void add()
+	{
+		global_field_editing_blackboard->add_handler(this);
+	}
+
 private:
 	block_tree_view_node *m_node;
 	block_field_extractor_base *m_extractor;
 };
 
 /* ---------- code */
+
+block_tree_view_node::block_tree_view_node(hierarchy_item_container *container, block_field_extractor_base *extractor, block_node_information_factory *factory) :
+	hierarchy_contained_item(container),
+	m_factory(factory),
+	m_extractor(extractor),
+	m_filtered_extractor(dynamic_cast<c_filtered_block_field_extractor *>(extractor)),
+	m_resetting(false)
+{
+	m_edit_handler.reset(new c_filtered_tree_node_edit_handler(this, extractor));
+}
 
 bool c_filtered_tree_node_edit_handler::can_handle_type(field_editing_descriptor const &descriptor)
 {
@@ -71,44 +92,17 @@ void c_filtered_tree_node_edit_handler::process_post(field_editing_message const
 	}
 }
 
-dword *block_tree_view_node::save_node_path(dword *path, long path_length)
+block_tree_view_node::~block_tree_view_node()
 {
-	dword *result = save_node_path_internal(path, path_length, container);
+	long count = child_items.size();
 
-	if (result && path_length - (result - path) > 0)
+	for (long index = 0; index < count; index++)
 	{
-		*result++ = TREE_NODE_PATH_TAG;
+		delete child_items[index];
+		child_items[index] = NULL;
 	}
 
-	return result;
-}
-
-void block_tree_view_node::on_delete_item(CTreelistviewView &view, delete_item_transaction const &transaction)
-{
-	reset_data();
-}
-
-void block_tree_view_node::on_node_set_focus(CTreelistviewView &view)
-{
-	if (m_edit_handler.get())
-	{
-		global_field_editing_blackboard->remove_handler(m_edit_handler.get());
-	}
-
-	reset_data();
-}
-
-void block_tree_view_node::on_node_lose_focus(CTreelistviewView &view)
-{
-	if (m_edit_handler.get())
-	{
-		global_field_editing_blackboard->add_handler(m_edit_handler.get());
-	}
-}
-
-HTREEITEM block_tree_view_node::get_last_tree_item()
-{
-	return child_items.size() > 0 ? (*(child_items.end() - 1))->tree_item : CTreeItem();
+	child_items.resize(0);
 }
 
 new_hierarchy_item *block_tree_view_node::find_node(dword const *path, long path_length)
@@ -117,12 +111,28 @@ new_hierarchy_item *block_tree_view_node::find_node(dword const *path, long path
 
 	if (path_length > 1 && *path == TREE_NODE_PATH_TAG)
 	{
+		long index;
 		long count = child_items.size();
 
-		for (long index = 0; index < count && !result; index++)
+		for (index = 0; index < count && !result; index++)
 		{
 			result = child_items[index]->find_node(path + 1, path_length - 1);
 		}
+	}
+
+	return result;
+}
+
+dword *block_tree_view_node::save_node_path(dword *path, long path_length)
+{
+	dword *result = save_node_path_internal(path, path_length, container);
+
+	path_length = result ? path_length - (result - path) : 0;
+
+	if (path_length > 0 && result)
+	{
+		*result = TREE_NODE_PATH_TAG;
+		result++;
 	}
 
 	return result;
@@ -141,14 +151,15 @@ void block_tree_view_node::add_children(long count)
 
 	child_items.resize(child_index + count);
 
-	for (; count > 0; count--)
+	while (count > 0)
 	{
-		long item_index = m_filtered_extractor ? m_displayed_items.element(child_index) : child_index;
+		long item_index = get_item_index(child_index);
 
 		child_items[child_index] = m_factory->create_and_populate_block_hierarchy(container->tree_item, insert_after, this, container->node_info.get(), item_index);
 		child_items[child_index]->set_index(item_index);
-		insert_after = child_items[child_index]->tree_item.m_hTreeItem;
+		insert_after = child_items[child_index]->tree_item;
 		child_index++;
+		count--;
 	}
 }
 
@@ -162,7 +173,81 @@ void block_tree_view_node::on_new_item(CTreelistviewView &view, new_item_transac
 	}
 }
 
-__forceinline void block_tree_view_node::delete_children()
+void block_tree_view_node::on_delete_item(CTreelistviewView &view, delete_item_transaction const &transaction)
+{
+	reset_data();
+}
+
+void block_tree_view_node::remove_child_node(new_hierarchy_item *child)
+{
+	match_line_base(192);
+
+	match_assert(THIS_FILE, __LINE__Var + 2, dynamic_cast<block_hierarchy_item_container *>(child));
+
+	block_hierarchy_item_container *true_child = static_cast<block_hierarchy_item_container *>(child);
+	dynamic_array_wrapper<block_hierarchy_item_container *>::iterator iterator = std::find(child_items.begin(), child_items.end(), true_child);
+
+	remove_child(iterator - child_items.begin());
+	reset_data();
+}
+
+void block_tree_view_node::on_node_set_focus(CTreelistviewView &view)
+{
+	if (m_edit_handler.get())
+	{
+		m_edit_handler->remove();
+	}
+
+	reset_data();
+}
+
+void block_tree_view_node::on_node_lose_focus(CTreelistviewView &view)
+{
+	if (m_edit_handler.get())
+	{
+		m_edit_handler->add();
+	}
+}
+
+void block_tree_view_node::reset_data()
+{
+	match_line_base(230);
+
+	if (!m_resetting)
+	{
+		m_resetting = true;
+
+		update_displayed_items();
+
+		long old_count = child_items.size();
+		long block_count = get_item_count();
+		long index;
+
+		if (old_count > block_count)
+		{
+			for (index = old_count - 1; index >= block_count; index--)
+			{
+				child_items[index]->on_delete_node();
+			}
+		}
+		else if (old_count < block_count)
+		{
+			add_children(block_count - old_count);
+		}
+
+		match_assert(THIS_FILE, __LINE__Var + 21, child_items.size()==block_count);
+
+		for (index = 0; index < block_count; index++)
+		{
+			child_items[index]->set_index(get_item_index(index));
+		}
+
+		container->add_child_count(block_count - old_count);
+		m_resetting = false;
+	}
+}
+
+void block_tree_view_node::dispose_data(CTreelistviewView &view)
 {
 	long count = child_items.size();
 
@@ -175,40 +260,32 @@ __forceinline void block_tree_view_node::delete_children()
 	child_items.resize(0);
 }
 
-void block_tree_view_node::dispose_data(CTreelistviewView &view)
-{
-	delete_children();
-}
-
 void block_tree_view_node::remove_child(long index)
 {
-	match_assert(THIS_FILE, 280, index>=0 && index<child_items.size());
+	match_line_base(279);
+
+	match_assert(THIS_FILE, __LINE__Var + 1, index>=0 && index<child_items.size());
 
 	delete child_items[index];
-	dynamic_array_delete_element(&child_items, index);
+	child_items.delete_element(index);
 }
 
-void block_tree_view_node::remove_child_node(new_hierarchy_item *child)
+void block_tree_view_node::on_update(CTreelistviewView &view, bit_vector const &selected_items)
 {
-	match_assert(THIS_FILE, 194, dynamic_cast<block_hierarchy_item_container *>(child));
+	for (long item_index = selected_items.first_set_flag(); item_index != NONE; item_index = selected_items.next_set_flag(item_index))
+	{
+		long child_index = find_child_index(item_index);
 
-	remove_child(std::find(child_items.begin(), child_items.end(), child) - child_items.begin());
-	reset_data();
+		if (child_index != NONE)
+		{
+			child_items[child_index]->invalidate_name();
+		}
+	}
 }
 
-block_tree_view_node::block_tree_view_node(hierarchy_item_container *container, block_field_extractor_base *extractor, block_node_information_factory *factory) :
-	hierarchy_contained_item(container),
-	m_factory(factory),
-	m_extractor(extractor),
-	m_filtered_extractor(dynamic_cast<c_filtered_block_field_extractor *>(extractor)),
-	m_resetting(false)
+HTREEITEM block_tree_view_node::get_last_tree_item()
 {
-	m_edit_handler.reset(new c_filtered_tree_node_edit_handler(this, extractor));
-}
-
-block_tree_view_node::~block_tree_view_node()
-{
-	delete_children();
+	return child_items.size() > 0 ? (*(child_items.end() - 1))->tree_item : CTreeItem();
 }
 
 void block_tree_view_node::update_displayed_items()
@@ -221,13 +298,18 @@ void block_tree_view_node::update_displayed_items()
 		{
 			if (m_filtered_extractor->can_display_element(item_index))
 			{
-				m_displayed_items.add_element(&item_index);
+				m_displayed_items.new_element() = item_index;
 			}
 		}
 	}
 }
 
-long block_tree_view_node::find_child_index(long item_index)
+long block_tree_view_node::get_item_index(long child_index) const
+{
+	return m_filtered_extractor ? m_displayed_items.element(child_index) : child_index;
+}
+
+long block_tree_view_node::find_child_index(long item_index) const
 {
 	long result = NONE;
 
@@ -248,52 +330,7 @@ long block_tree_view_node::find_child_index(long item_index)
 	return result;
 }
 
-void block_tree_view_node::reset_data()
+long block_tree_view_node::get_item_count() const
 {
-	if (!m_resetting)
-	{
-		m_resetting = true;
-
-		update_displayed_items();
-
-		long old_count = child_items.size();
-		long block_count = m_filtered_extractor ? m_displayed_items.size() : m_extractor->get_count();
-
-		if (old_count > block_count)
-		{
-			for (long index = old_count - 1; index >= block_count; index--)
-			{
-				child_items[index]->on_delete_node();
-			}
-		}
-		else if (old_count < block_count)
-		{
-			add_children(block_count - old_count);
-		}
-
-		match_assert(THIS_FILE, 251, child_items.size()==block_count);
-
-		for (long child_index = 0; child_index < block_count; child_index++)
-		{
-			block_hierarchy_item_container *child_item = child_items[child_index];
-
-			child_item->set_index(m_filtered_extractor ? m_displayed_items.element(child_index) : child_index);
-		}
-
-		container->add_child_count(block_count - old_count);
-		m_resetting = false;
-	}
-}
-
-void block_tree_view_node::on_update(CTreelistviewView &view, bit_vector const &selected_items)
-{
-	for (long item_index = selected_items.first_set_flag(); item_index != NONE; item_index = selected_items.next_set_flag(item_index))
-	{
-		long child_index = find_child_index(item_index);
-
-		if (child_index != NONE)
-		{
-			child_items[child_index]->invalidate_name();
-		}
-	}
+	return m_filtered_extractor ? m_displayed_items.size() : m_extractor->get_count();
 }

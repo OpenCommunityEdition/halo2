@@ -45,10 +45,11 @@ long tool_tag_block_add_element_internal(tag_block *block, char const *file, lon
 void tool_duplicate_recursive_tag_block_elements_internal(tag_block const *source_block, tag_block *destination_block, char const *file, long line);
 void tool_tag_data_resize_internal(tag_data *data, unsigned long size, char const *size_string, char const *file, long line);
 
-bool tool_build_paths(char const *source_name, char const *data_directory_name, s_file_reference *directory, char *tag_directory_name, char *tag_name);
+bool tool_build_paths(wchar_t const *source_name, char const *data_directory_name, s_file_reference *directory, wchar_t *tag_directory_name, wchar_t *tag_name);
 bool tool_import_file_needed(tag_block const *import_info_block, s_file_reference const *file);
 bool tool_import_files_needed(tag_block const *import_info_block, import_definition const *definitions, short definition_count, s_file_reference const *directory);
 
+import_definition *get_import_definition_from_definitions(import_definition *definitions, short definition_count, s_file_reference const *file);
 bool use_import_definitions(import_definition *definitions, short definition_count, s_file_reference const *directory, void *user_data, bool only_last_file);
 void data_change_watch_with_import_definitions(import_definition *definitions, short definition_count, s_file_reference const *directory, void *user_data);
 

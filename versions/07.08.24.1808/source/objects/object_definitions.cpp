@@ -373,6 +373,7 @@ static char *format_change_color(long tag_index, tag_block *block, long change_c
 static bool object_postprocess(long tag_index, bool for_editing)
 {
 	object_definition *object_definition = object_definition_get(tag_index);
+	match_assert(THIS_FILE, 456, object_definition);
 
 	object_definition->object.runtime_flags = 0;
 	object_definition->object.type = object_type_from_definition_index(tag_index);
@@ -481,7 +482,7 @@ static bool object_postprocess(long tag_index, bool for_editing)
 
 		for (change_color_index = 0; change_color_index < object_definition->object.change_colors.count; change_color_index++)
 		{
-			object_change_color_definition *change_color = TAG_BLOCK_GET_ELEMENT(&object_definition->object.change_colors, change_color_index, object_change_color_definition);
+			object_change_color_definition *change_color = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 570, object_definition)->object.change_colors, change_color_index, object_change_color_definition);
 			long function_index;
 
 			if (change_color->initial_permutations.count > 0)
@@ -491,7 +492,7 @@ static bool object_postprocess(long tag_index, bool for_editing)
 
 				for (permutation_index = 0; permutation_index < change_color->initial_permutations.count; permutation_index++)
 				{
-					struct object_change_color_initial_permutation *permutation = TAG_BLOCK_GET_ELEMENT(&change_color->initial_permutations, permutation_index, struct object_change_color_initial_permutation);
+					struct object_change_color_initial_permutation *permutation = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 580, change_color)->initial_permutations, permutation_index, struct object_change_color_initial_permutation);
 
 					if (permutation->weight > 0.0f)
 					{
@@ -507,7 +508,7 @@ static bool object_postprocess(long tag_index, bool for_editing)
 				{
 					for (permutation_index = 0; permutation_index < change_color->initial_permutations.count; permutation_index++)
 					{
-						TAG_BLOCK_GET_ELEMENT(&change_color->initial_permutations, permutation_index, struct object_change_color_initial_permutation)->weight = 1.0f;
+						TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 597, change_color)->initial_permutations, permutation_index, struct object_change_color_initial_permutation)->weight = 1.0f;
 					}
 				}
 			}
@@ -516,7 +517,7 @@ static bool object_postprocess(long tag_index, bool for_editing)
 			{
 				for (function_index = 0; function_index < change_color->functions.count; function_index++)
 				{
-					struct object_change_color_function *function = TAG_BLOCK_GET_ELEMENT(&change_color->functions, function_index, struct object_change_color_function);
+					struct object_change_color_function *function = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 611, change_color)->functions, function_index, struct object_change_color_function);
 
 					if (function->scaled_by != _string_id_empty_string)
 					{

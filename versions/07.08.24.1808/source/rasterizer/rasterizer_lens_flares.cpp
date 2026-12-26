@@ -50,7 +50,6 @@ enum
 };
 
 static real const k_sqrt2 = 1.4142135f;
-static real const k_degrees_to_radians = 0.017453292f;
 
 /* ---------- types */
 

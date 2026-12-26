@@ -167,6 +167,7 @@ void render_submit_dynamic_geometry(
 		{
 			s_game_globals_rasterizer_data const *data = scenario_get_game_globals()->rasterizer_data.count ?
 				TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->rasterizer_data, 0, s_game_globals_rasterizer_data) : NULL;
+			match_assert(THIS_FILE, 164, data);
 
 			level_of_detail_bias = 0;
 			if (data->default_shader.index != NONE)
@@ -322,6 +323,7 @@ void render_create_section_part_render_primitive(
 	s_render_visible_section *visible_section = render_visible_geometry_get_section((short)array_index);
 	geometry_section *geometry_section = render_visible_geometry_get_geometry_section((short)array_index, TEST_FLAG(visible_section->flags, _render_visible_section_instanced_geometry_bit), false);
 	geometry_part *part = TAG_BLOCK_GET_ELEMENT(&geometry_section->parts, part_index, geometry_part);
+	match_assert(THIS_FILE, 411, part);
 	long user_data = (screen_pixels_div_4 << 24) | (array_index << 8) | part_index;
 	real screen_pixels = render_submit_calculate_lod_screen_pixels(screen_pixels_div_4, part_info->lod_mipmap_magic_number);
 
@@ -436,6 +438,7 @@ void render_submit_shader_and_part_to_primitive(
 	real_plane3d const *plane)
 {
 	s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, shader_index);
+	match_assert(THIS_FILE, 529, shader);
 	unsigned long available_layers = 0;
 	long shader_level_of_detail;
 
@@ -642,11 +645,12 @@ void render_submit_lens_flares_and_light_volumes(short collection_type, long obj
 	{
 		object_datum *object = object_get(object_index);
 		object_definition *object_definition = object_definition_get(object->definition_index);
+		match_assert(THIS_FILE, 750, object_definition);
 		long lens_flare_marker_index = 0;
 
 		for (long attachment_index = 0; attachment_index < object_definition->object.attachments.count; attachment_index++)
 		{
-			object_attachment_definition *attachment = TAG_BLOCK_GET_ELEMENT(&object_definition->object.attachments, attachment_index, object_attachment_definition);
+			object_attachment_definition *attachment = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 756, object_definition)->object.attachments, attachment_index, object_attachment_definition);
 
 			if ((attachment->type.group_tag == LENS_FLARE_DEFINITION_TAG ||
 				attachment->type.group_tag == LIGHT_VOLUME_DEFINITION_TAG ||
@@ -926,8 +930,8 @@ static void active_camo_group_render_callback_function(byte *user_data)
 	{
 		long model_group_index = user_data[model_group_index_index + 1];
 
-		match_assert(THIS_FILE, 984, model_group_index>=0 && model_group_index<render_section_visibility_get_model_group_count());
-		match_assert(THIS_FILE, 985, model_group_index!=(long)k_render_visible_section_model_group_none);
+		match_assert(THIS_FILE, 1007, model_group_index>=0 && model_group_index<render_section_visibility_get_model_group_count());
+		match_assert(THIS_FILE, 1008, model_group_index!=(long)k_render_visible_section_model_group_none);
 
 		render_section_visibility_create_group_render_primitives(
 			_visibility_collection_type_camera,

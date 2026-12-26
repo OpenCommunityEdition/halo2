@@ -37,9 +37,9 @@ void serialize_array(c_serializer *serializer, char const *name, array_template<
 	long count;
 	long index;
 
-	match_assert("..\\..\\source\\tool\\serialize.h", 131, serializer);
-	match_assert("..\\..\\source\\tool\\serialize.h", 132, name);
-	match_assert("..\\..\\source\\tool\\serialize.h", 133, array);
+	match_assert("e:\\h2v\\main\\source\\h2tool\\serialize.h", 131, serializer);
+	match_assert("e:\\h2v\\main\\source\\h2tool\\serialize.h", 132, name);
+	match_assert("e:\\h2v\\main\\source\\h2tool\\serialize.h", 133, array);
 
 	csnzprintf(namebuf, sizeof(namebuf), "array %s", name);
 	serializer->begin_block(namebuf);

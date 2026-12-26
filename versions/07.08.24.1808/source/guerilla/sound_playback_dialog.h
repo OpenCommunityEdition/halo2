@@ -38,6 +38,7 @@ protected:
 	afx_msg void OnPlay();
 	afx_msg void OnStop();
 	afx_msg void OnAltTrack();
+	void reset_alt_track_button();
 
 	DECLARE_MESSAGE_MAP()
 

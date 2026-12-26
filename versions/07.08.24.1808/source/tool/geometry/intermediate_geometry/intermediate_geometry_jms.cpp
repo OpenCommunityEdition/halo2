@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/debug_memory.h"
 #include "tool/geometry/intermediate_geometry/intermediate_geometry.h"
@@ -11,6 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <wchar.h>
 
 /* ---------- constants */
 
@@ -65,14 +67,13 @@ static long const jms_versions[] =
 
 bool intermediate_geometry::parse()
 {
-	unsigned long size;
-	char *string = (char *)file_read_into_memory(&file, &size);
+	unsigned long data_size;
+	wchar_t *file_data = (wchar_t *)file_read_into_memory_with_null_padding(&file, &data_size, sizeof(wchar_t));
 
 	parse_success = true;
-	if (string)
+	if (file_data)
 	{
-		string[size - 1] = '\0';
-		string_parser.set_text(string);
+		string_parser.set_text(file_data);
 
 		parse_success = parse_success && parse_version();
 		if (parse_success)
@@ -118,23 +119,23 @@ bool intermediate_geometry::parse()
 
 		if (!parse_success)
 		{
-			char const *string_parser_error = string_parser.error;
+			char const *string_parser_error = string_parser.get_error();
 
 			if (parse_error[0])
 			{
-				error(_error_silent, "### ERROR %s", parse_error);
+				error(_error_silent, c_string_resource(2990).c_str(), c_string_converter(parse_error).get_wide());
 			}
 			else if (string_parser_error[0])
 			{
-				error(_error_silent, "### ERROR %s", string_parser_error);
+				error(_error_silent, c_string_resource(2990).c_str(), c_string_converter(string_parser_error).get_wide());
 			}
 			else
 			{
-				error(_error_silent, "### ERROR unknown error");
+				error(_error_silent, c_string_resource(3666).c_str());
 			}
 		}
 
-		match_free(THIS_FILE, 122, string);
+		match_free(THIS_FILE, 124, file_data);
 	}
 
 	return parse_success;
@@ -142,17 +143,17 @@ bool intermediate_geometry::parse()
 
 bool intermediate_geometry::parse_version()
 {
-	char version_string[MAXIMUM_JMS_NUMBER_LENGTH];
+	wchar_t version_string[MAXIMUM_JMS_NUMBER_LENGTH];
 
 	match_assert(THIS_FILE, 135, parse_success);
 
-	parse_success = parse_success && string_parser.get_string(version_string, sizeof(version_string));
+	parse_success = parse_success && string_parser.get_string(version_string, NUMBEROF(version_string));
 	if (parse_success)
 	{
 		bool known_version = false;
 		long version_index;
 
-		version = atoi(version_string);
+		version = _wtoi(version_string);
 		for (version_index = 0; version_index < NUMBEROF(jms_versions); version_index++)
 		{
 			if (version == jms_versions[version_index])
@@ -194,7 +195,7 @@ bool intermediate_geometry::parse_nodes()
 		{
 			intermediate_node *node = nodes.get_element(node_index);
 
-			parse_success = parse_success && string_parser.get_string(node->name, sizeof(node->name));
+			parse_success = parse_success && string_parser.get_string(node->name, NUMBEROF(node->name));
 			if (version <= _last_jms_version_without_worldspace_nodes)
 			{
 				parse_success = parse_success && string_parser.get_long(&node->first_child_node_index);
@@ -230,45 +231,45 @@ bool intermediate_geometry::parse_materials()
 		for (material_index = 0; parse_success && material_index < material_count; material_index++)
 		{
 			intermediate_material *material = materials.get_element(material_index);
-			char path[MAXIMUM_INTERMEDIATE_PATH_LENGTH] = "\n";
+			wchar_t path[MAXIMUM_INTERMEDIATE_PATH_LENGTH] = L"\n";
 
-			parse_success = parse_success && string_parser.get_string(material->shader_name, sizeof(material->shader_name));
+			parse_success = parse_success && string_parser.get_string(material->shader_name, NUMBEROF(material->shader_name));
 			if (version <= _last_jms_version_without_worldspace_nodes)
 			{
-				parse_success = parse_success && string_parser.get_string(path, sizeof(path));
+				parse_success = parse_success && string_parser.get_string(path, NUMBEROF(path));
 			}
 
 			if (parse_success)
 			{
 				if (version > _last_jms_version_without_instances)
 				{
-					char string[MAXIMUM_INTERMEDIATE_NAME_LENGTH];
-					char const *material_name = string;
+					wchar_t material_name[MAXIMUM_INTERMEDIATE_NAME_LENGTH];
+					wchar_t const *name = material_name;
 
 					/* "(slot) name" */
-					parse_success = parse_success && string_parser.get_string(string, sizeof(string));
+					parse_success = parse_success && string_parser.get_string(material_name, NUMBEROF(material_name));
 					if (parse_success)
 					{
-						if (string[0] == '(')
+						if (material_name[0] == '(')
 						{
-							char const *slot_end = strchr(string, ')');
+							wchar_t const *slot_end = wcschr(material_name, ')');
 
 							if (slot_end)
 							{
-								material_name = slot_end + 1;
-								while (isspace(*material_name))
+								name = slot_end + 1;
+								while (isspace(*name))
 								{
-									material_name++;
+									name++;
 								}
 							}
 						}
 
-						csstrnzcpy(material->name, material_name, sizeof(material->name));
+						csstrnzcpy(material->name, name, NUMBEROF(material->name));
 					}
 				}
 				else
 				{
-					csstrnzcpy(material->name, tag_name_strip_path(path), sizeof(material->name));
+					csstrnzcpy(material->name, tag_name_strip_path(path), NUMBEROF(material->name));
 				}
 			}
 		}
@@ -294,8 +295,8 @@ bool intermediate_geometry::parse_markers()
 			intermediate_marker *marker = markers.get_element(marker_index);
 			long region_index;
 
-			csstrnzcpy(marker->jms_name, name, sizeof(marker->jms_name));
-			parse_success = parse_success && string_parser.get_string(marker->name, sizeof(marker->name));
+			csstrnzcpy(marker->jms_name, name, NUMBEROF(marker->jms_name));
+			parse_success = parse_success && string_parser.get_string(marker->name, NUMBEROF(marker->name));
 			if (parse_success && version <= _last_jms_version_without_worldspace_nodes && version > _last_jms_version_without_regions)
 			{
 				string_parser.get_long(&region_index);
@@ -331,19 +332,30 @@ bool intermediate_geometry::parse_instance_paths()
 			{
 				intermediate_instance_path *path = instance_paths.get_element(path_index);
 
-				parse_success = parse_success && string_parser.get_string(path->path, sizeof(path->path));
+				parse_success = parse_success && string_parser.get_string(path->path, NUMBEROF(path->path));
 				if (version > _last_jms_version_without_instance_names)
 				{
-					parse_success = parse_success && string_parser.get_string(path->name, sizeof(path->name));
+					parse_success = parse_success && string_parser.get_string(path->name, NUMBEROF(path->name));
 				}
 				else if (parse_success)
 				{
-					s_file_reference source_file;
 					char source_name[k_maximum_filename_length];
+					s_file_reference source_file;
+					char path_char[k_maximum_filename_length];
 
-					file_reference_create_from_path(&source_file, path->path, false);
+					if (!WideCharToMultiByte(CP_UTF8, 0, path->path, -1, path_char, sizeof(path_char), NULL, NULL))
+					{
+						match_assert(THIS_FILE, 390, false);
+					}
+
+					file_reference_create_from_path(&source_file, path_char, false);
 					file_reference_get_name(&source_file, FLAG(_name_filename_bit), source_name);
-					csstrnzcpy(path->name, source_name, sizeof(path->name));
+
+					/* an original bug: this was meant for the name, which stays empty */
+					if (!MultiByteToWideChar(CP_UTF8, 0, source_name, -1, path->path, NUMBEROF(path->path)))
+					{
+						match_assert(THIS_FILE, 398, false);
+					}
 				}
 			}
 		}
@@ -370,7 +382,7 @@ bool intermediate_geometry::parse_instance_markers()
 			{
 				intermediate_instance_marker *marker = instance_markers.get_element(marker_index);
 
-				parse_success = parse_success && string_parser.get_string(marker->name, sizeof(marker->name));
+				parse_success = parse_success && string_parser.get_string(marker->name, NUMBEROF(marker->name));
 				if (parse_success && version > _last_jms_version_without_instance_identifiers)
 				{
 					parse_success = parse_success && string_parser.get_long(&marker->unique_identifier);
@@ -396,9 +408,9 @@ bool intermediate_geometry::parse_regions()
 		parse_success = parse_success && string_parser.get_count("region", &region_count);
 		for (region_index = 0; parse_success && region_index < region_count; region_index++)
 		{
-			char region_name[MAXIMUM_INTERMEDIATE_NAME_LENGTH];
+			wchar_t region_name[MAXIMUM_INTERMEDIATE_NAME_LENGTH];
 
-			parse_success = parse_success && string_parser.get_string(region_name, sizeof(region_name));
+			parse_success = parse_success && string_parser.get_string(region_name, NUMBEROF(region_name));
 		}
 	}
 	else
@@ -426,16 +438,16 @@ bool intermediate_geometry::parse_vertices()
 			intermediate_vertex *vertex = vertices.get_element(vertex_index);
 			long region_index;
 
-			if (version <= _last_jms_version_without_regions)
+			if (version > _last_jms_version_without_regions)
+			{
+			}
+			else
 			{
 				parse_success = parse_success && string_parser.get_long(&region_index);
 			}
 
 			if (parse_success)
 			{
-				long index;
-				long texcoord_count;
-
 				csmemset(vertex->node_indices, NONE, sizeof(vertex->node_indices));
 				csmemset(vertex->node_weights, 0, sizeof(vertex->node_weights));
 
@@ -459,7 +471,7 @@ bool intermediate_geometry::parse_vertices()
 					{
 						if (version > _last_jms_version_without_multiple_node_weights)
 						{
-							for (index = 2; parse_success && index < MAXIMUM_NODES_PER_INTERMEDIATE_VERTEX; index++)
+							for (long index = 2; parse_success && index < MAXIMUM_NODES_PER_INTERMEDIATE_VERTEX; index++)
 							{
 								parse_success = parse_success && string_parser.get_long(&vertex->node_indices[index]);
 								parse_success = parse_success && string_parser.get_real(&vertex->node_weights[index]);
@@ -468,7 +480,7 @@ bool intermediate_geometry::parse_vertices()
 						else
 						{
 							vertex->node_weights[0] = 1.0f - vertex->node_weights[1];
-							for (index = 2; index < MAXIMUM_NODES_PER_INTERMEDIATE_VERTEX; index++)
+							for (long index = 2; index < MAXIMUM_NODES_PER_INTERMEDIATE_VERTEX; index++)
 							{
 								vertex->node_indices[index] = NONE;
 								vertex->node_weights[index] = 0.0f;
@@ -481,16 +493,17 @@ bool intermediate_geometry::parse_vertices()
 					{
 						if (version > _last_jms_version_without_multiple_texcoords)
 						{
-							for (index = 1; parse_success && index < MAXIMUM_TEXCOORDS_PER_INTERMEDIATE_VERTEX; index++)
+							for (long index = 1; parse_success && index < MAXIMUM_TEXCOORDS_PER_INTERMEDIATE_VERTEX; index++)
 							{
 								parse_success = parse_success && parse_real_texcoord(&vertex->texcoords[index]);
 							}
 						}
 						else
 						{
-							vertex->texcoords[1] = *global_origin2d;
-							vertex->texcoords[2] = *global_origin2d;
-							vertex->texcoords[3] = *global_origin2d;
+							for (long index = 1; index < MAXIMUM_TEXCOORDS_PER_INTERMEDIATE_VERTEX; index++)
+							{
+								vertex->texcoords[index] = *global_origin2d;
+							}
 						}
 					}
 
@@ -503,29 +516,36 @@ bool intermediate_geometry::parse_vertices()
 				}
 				else
 				{
-					long influences_count;
+					{
+						long influences_count;
+						long influence_index;
 
-					parse_success = parse_success && string_parser.get_long(&influences_count);
-					for (index = 0; parse_success && index < influences_count; index++)
-					{
-						parse_success = parse_success && string_parser.get_long(&vertex->node_indices[index]);
-						parse_success = parse_success && string_parser.get_real(&vertex->node_weights[index]);
+						parse_success = parse_success && string_parser.get_long(&influences_count);
+						for (influence_index = 0; parse_success && influence_index < influences_count; influence_index++)
+						{
+							parse_success = parse_success && string_parser.get_long(&vertex->node_indices[influence_index]);
+							parse_success = parse_success && string_parser.get_real(&vertex->node_weights[influence_index]);
+						}
+						for (; influence_index < MAXIMUM_NODES_PER_INTERMEDIATE_VERTEX; influence_index++)
+						{
+							vertex->node_indices[influence_index] = NONE;
+							vertex->node_weights[influence_index] = 0.0f;
+						}
 					}
-					for (; index < MAXIMUM_NODES_PER_INTERMEDIATE_VERTEX; index++)
 					{
-						vertex->node_indices[index] = NONE;
-						vertex->node_weights[index] = 0.0f;
-					}
+						long texcoord_count;
+						long texcoord_index;
 
-					parse_success = parse_success && string_parser.get_long(&texcoord_count);
-					for (index = 0; parse_success && index < texcoord_count; index++)
-					{
-						parse_success = parse_success && parse_real_texcoord(&vertex->texcoords[index]);
-					}
-					for (; index < MAXIMUM_TEXCOORDS_PER_INTERMEDIATE_VERTEX; index++)
-					{
-						vertex->texcoords[index].x = 0.0f;
-						vertex->texcoords[index].y = 1.0f;
+						parse_success = parse_success && string_parser.get_long(&texcoord_count);
+						for (texcoord_index = 0; parse_success && texcoord_index < texcoord_count; texcoord_index++)
+						{
+							parse_success = parse_success && parse_real_texcoord(&vertex->texcoords[texcoord_index]);
+						}
+						for (; texcoord_index < MAXIMUM_TEXCOORDS_PER_INTERMEDIATE_VERTEX; texcoord_index++)
+						{
+							vertex->texcoords[texcoord_index].x = 0.0f;
+							vertex->texcoords[texcoord_index].y = 1.0f;
+						}
 					}
 				}
 			}
@@ -598,6 +618,7 @@ bool intermediate_geometry::parse_real_point3d(real_point3d *result)
 
 bool intermediate_geometry::parse_real_orientation(real_orientation *result)
 {
+	bool const engine_right_handed = true;
 	bool right_handed = version > _last_jms_version_without_worldspace_nodes;
 
 	match_assert(THIS_FILE, 715, parse_success);
@@ -608,7 +629,7 @@ bool intermediate_geometry::parse_real_orientation(real_orientation *result)
 	parse_success = parse_success && parse_real_point3d(&result->translation);
 	if (parse_success)
 	{
-		if (right_handed != true)
+		if (right_handed != engine_right_handed)
 		{
 			negate_vector3d(&result->rotation.v, &result->rotation.v);
 		}
@@ -651,7 +672,7 @@ bool intermediate_geometry::parse_spheres()
 		{
 			intermediate_sphere *sphere = spheres.get_element(sphere_index);
 
-			parse_success = parse_success && string_parser.get_string(sphere->name, sizeof(sphere->name));
+			parse_success = parse_success && string_parser.get_string(sphere->name, NUMBEROF(sphere->name));
 			parse_success = parse_success && string_parser.get_long(&sphere->node_index);
 			if (version > _last_jms_version_without_physics_materials)
 			{
@@ -688,7 +709,7 @@ bool intermediate_geometry::parse_boxes()
 		{
 			intermediate_box *box = boxes.get_element(box_index);
 
-			parse_success = parse_success && string_parser.get_string(box->name, sizeof(box->name));
+			parse_success = parse_success && string_parser.get_string(box->name, NUMBEROF(box->name));
 			parse_success = parse_success && string_parser.get_long(&box->node_index);
 			if (version > _last_jms_version_without_physics_materials)
 			{
@@ -729,7 +750,7 @@ bool intermediate_geometry::parse_capsules()
 		{
 			intermediate_capsule *capsule = capsules.get_element(capsule_index);
 
-			parse_success = parse_success && string_parser.get_string(capsule->name, sizeof(capsule->name));
+			parse_success = parse_success && string_parser.get_string(capsule->name, NUMBEROF(capsule->name));
 			parse_success = parse_success && string_parser.get_long(&capsule->node_index);
 			if (version > _last_jms_version_without_physics_materials)
 			{
@@ -767,10 +788,8 @@ bool intermediate_geometry::parse_convex_shapes()
 		for (convex_shape_index = 0; parse_success && convex_shape_index < object_count; convex_shape_index++)
 		{
 			intermediate_convex_shape *convex_shape = convex_shapes.get_element(convex_shape_index);
-			long total_vertices;
-			long point_index;
 
-			parse_success = parse_success && string_parser.get_string(convex_shape->name, sizeof(convex_shape->name));
+			parse_success = parse_success && string_parser.get_string(convex_shape->name, NUMBEROF(convex_shape->name));
 			parse_success = parse_success && string_parser.get_long(&convex_shape->node_index);
 			if (version > _last_jms_version_without_physics_materials)
 			{
@@ -781,6 +800,10 @@ bool intermediate_geometry::parse_convex_shapes()
 				convex_shape->material_index = NONE;
 			}
 			parse_success = parse_success && parse_real_orientation(&convex_shape->orientation);
+
+			long total_vertices = 0;
+			long point_index;
+
 			parse_success = parse_success && string_parser.get_long(&total_vertices);
 
 			convex_shape->points.resize_fill(total_vertices, NONE);
@@ -813,7 +836,7 @@ bool intermediate_geometry::parse_hinge_constraints()
 		{
 			intermediate_hinge_constraint *constraint = hinge_constraints.get_element(constraint_index);
 
-			parse_success = parse_success && string_parser.get_string(constraint->name, sizeof(constraint->name));
+			parse_success = parse_success && string_parser.get_string(constraint->name, NUMBEROF(constraint->name));
 			parse_success = parse_success && string_parser.get_long(&constraint->node_index_a);
 			parse_success = parse_success && string_parser.get_long(&constraint->node_index_b);
 			parse_success = parse_success && parse_real_orientation(&constraint->orientation_a);
@@ -845,7 +868,7 @@ bool intermediate_geometry::parse_ragdoll_constraints()
 		{
 			intermediate_ragdoll_constraint *constraint = ragdoll_constraints.get_element(constraint_index);
 
-			parse_success = parse_success && string_parser.get_string(constraint->name, sizeof(constraint->name));
+			parse_success = parse_success && string_parser.get_string(constraint->name, NUMBEROF(constraint->name));
 			parse_success = parse_success && string_parser.get_long(&constraint->node_index_a);
 			parse_success = parse_success && string_parser.get_long(&constraint->node_index_b);
 			parse_success = parse_success && parse_real_orientation(&constraint->orientation_a);
@@ -879,7 +902,7 @@ bool intermediate_geometry::parse_car_wheel_constraints()
 		{
 			intermediate_car_wheel_constraint *constraint = car_wheel_constraints.get_element(constraint_index);
 
-			parse_success = parse_success && string_parser.get_string(constraint->name, sizeof(constraint->name));
+			parse_success = parse_success && string_parser.get_string(constraint->name, NUMBEROF(constraint->name));
 			parse_success = parse_success && string_parser.get_long(&constraint->node_index_a);
 			parse_success = parse_success && string_parser.get_long(&constraint->node_index_b);
 			parse_success = parse_success && parse_real_orientation(&constraint->orientation_a);
@@ -913,7 +936,7 @@ bool intermediate_geometry::parse_point_to_point_constraints()
 		{
 			intermediate_point_to_point_constraint *constraint = point_to_point_constraints.get_element(constraint_index);
 
-			parse_success = parse_success && string_parser.get_string(constraint->name, sizeof(constraint->name));
+			parse_success = parse_success && string_parser.get_string(constraint->name, NUMBEROF(constraint->name));
 			parse_success = parse_success && string_parser.get_long(&constraint->node_index_a);
 			parse_success = parse_success && string_parser.get_long(&constraint->node_index_b);
 			parse_success = parse_success && parse_real_orientation(&constraint->orientation_a);
@@ -949,7 +972,7 @@ bool intermediate_geometry::parse_prismatic_constraints()
 		{
 			intermediate_prismatic_constraint *constraint = prismatic_constraints.get_element(constraint_index);
 
-			parse_success = parse_success && string_parser.get_string(constraint->name, sizeof(constraint->name));
+			parse_success = parse_success && string_parser.get_string(constraint->name, NUMBEROF(constraint->name));
 			parse_success = parse_success && string_parser.get_long(&constraint->node_index_a);
 			parse_success = parse_success && string_parser.get_long(&constraint->node_index_b);
 			parse_success = parse_success && parse_real_orientation(&constraint->orientation_a);
@@ -1002,28 +1025,31 @@ bool intermediate_geometry::build_bounding_sphere()
 
 	if (bounding_sphere.type == _intermediate_bounding_sphere_type_none && vertices.count)
 	{
-		intermediate_vertex const *first_vertex = vertices.get_element(0);
-		real_point3d maximum = first_vertex->position;
-		real_point3d minimum = first_vertex->position;
-		long vertex_index;
+		real_point3d box_min;
+		real_point3d box_max;
 
-		for (vertex_index = 1; vertex_index < vertices.count; vertex_index++)
+		intermediate_vertex const *first_vertex = vertices.get_element(0);
+
+		box_max = first_vertex->position;
+		box_min = box_max;
+
+		for (long vertex_index = 1; vertex_index < vertices.count; vertex_index++)
 		{
 			real_point3d const *position = &vertices.get_element(vertex_index)->position;
 
-			maximum.x = MAX(maximum.x, position->x);
-			maximum.y = MAX(maximum.y, position->y);
-			maximum.z = MAX(maximum.z, position->z);
-			minimum.x = MIN(minimum.x, position->x);
-			minimum.y = MIN(minimum.y, position->y);
-			minimum.z = MIN(minimum.z, position->z);
+			box_max.x = MAX(box_max.x, position->x);
+			box_max.y = MAX(box_max.y, position->y);
+			box_max.z = MAX(box_max.z, position->z);
+			box_min.x = MIN(box_min.x, position->x);
+			box_min.y = MIN(box_min.y, position->y);
+			box_min.z = MIN(box_min.z, position->z);
 		}
 
 		bounding_sphere.type = _intermediate_bounding_sphere_type_computed;
-		bounding_sphere.center.x = (minimum.x + maximum.x) * 0.5f;
-		bounding_sphere.center.y = (minimum.y + maximum.y) * 0.5f;
-		bounding_sphere.center.z = (minimum.z + maximum.z) * 0.5f;
-		bounding_sphere.radius = distance3d(&bounding_sphere.center, &maximum);
+		bounding_sphere.center.x = (box_min.x + box_max.x) * 0.5f;
+		bounding_sphere.center.y = (box_min.y + box_max.y) * 0.5f;
+		bounding_sphere.center.z = (box_min.z + box_max.z) * 0.5f;
+		bounding_sphere.radius = distance3d(&bounding_sphere.center, &box_max);
 	}
 
 	return true;

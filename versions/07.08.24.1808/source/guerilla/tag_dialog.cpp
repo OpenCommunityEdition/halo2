@@ -7,9 +7,16 @@
 #include "guerilla/tag_information.h"
 #include "tag_files/tag_groups.h"
 
+/* ---------- constants */
+
+#undef THIS_FILE
+#define THIS_FILE ".\\tag_dialog.cpp"
+
 /* ---------- message map */
 
+#define new match_debug_new(16)
 IMPLEMENT_DYNCREATE(tag_dialog, field_dialog_named)
+#undef new
 
 BEGIN_MESSAGE_MAP(tag_dialog, field_dialog)
 	ON_EN_CHANGE(IDC_TAG_EDIT, SetModifiedFlag)
@@ -52,7 +59,7 @@ void tag_dialog::DoDataExchange(CDataExchange* data_exchange)
 	}
 	else if (!data_exchange->m_bSaveAndValidate)
 	{
-		m_edit.SetWindowText("");
+		m_edit.SetWindowText(_T(""));
 	}
 }
 

@@ -9,7 +9,7 @@
 
 /* ---------- constants */
 
-#define REPLICATION_EVENT_H "..\\..\\source\\networking\\replication\\replication_event.h"
+#define REPLICATION_EVENT_H "e:\\h2v\\main\\source\\networking\\replication\\replication_event.h"
 
 enum
 {

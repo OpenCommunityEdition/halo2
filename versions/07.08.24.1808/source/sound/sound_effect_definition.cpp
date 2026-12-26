@@ -26,9 +26,6 @@ enum
 	k_maximum_sound_effect_hardware_format_size = 1024
 };
 
-/* "time" */
-static string_id const k_time_input_name = (string_id)0x04000552;
-
 /* ---------- types */
 
 struct s_sound_effect_override_parameter_v1
@@ -41,9 +38,9 @@ struct s_sound_effect_override_parameter_v1
 /* ---------- prototypes */
 
 static bool convert_sound_effect_override_parameters_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
-static void sound_effect_override_parameter_construct(s_sound_effect_override_parameter *parameter);
-static void sound_effect_template_parameter_construct(s_sound_effect_template_parameter_definition *parameter);
-static void sound_effect_template_sound_input_construct(s_sound_effect_template_sound_input_definition *sound_input);
+static void sound_effect_override_parameter_construct(void *element);
+static void sound_effect_template_parameter_construct(void *element);
+static void sound_effect_template_sound_input_construct(void *element);
 static bool convert_sound_effect_template(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 bool sound_effect_template_postprocess(long tag_index, bool for_editing);
 
@@ -233,6 +230,7 @@ static bool convert_sound_effect_override_parameters_v1(unsigned long version, t
 	match_assert(THIS_FILE, 141, old_element_size==sizeof(s_sound_effect_override_parameter_v1));
 	match_assert(THIS_FILE, 142, new_element_size==sizeof(s_sound_effect_override_parameter));
 
+	bool success = true;
 	s_sound_effect_override_parameter_v1 const *old_parameter = (s_sound_effect_override_parameter_v1 const *)old_elements;
 	s_sound_effect_override_parameter *new_parameter = (s_sound_effect_override_parameter *)new_elements;
 
@@ -242,38 +240,40 @@ static bool convert_sound_effect_override_parameters_v1(unsigned long version, t
 	new_parameter->function_value.set_function_type(c_function_definition::_function_type_constant);
 	new_parameter->function_value.set_color_graph_type(0);
 	new_parameter->function_value.set_constant(0, old_parameter->integer_value != 0 ? (real)old_parameter->integer_value : old_parameter->real_value != 0.0f ? old_parameter->real_value : 0.0f);
-	new_parameter->input = k_time_input_name;
+	new_parameter->input = _string_id_time;
 	new_parameter->time_period = 1.0f;
 	new_parameter->name = old_parameter->name;
 
-	return true;
+	return success;
 }
 
-static void sound_effect_override_parameter_construct(s_sound_effect_override_parameter *parameter)
+static void sound_effect_override_parameter_construct(void *element)
 {
+	s_sound_effect_override_parameter *parameter = (s_sound_effect_override_parameter *)element;
+
 	parameter->time_period = 1.0f;
-	parameter->input = k_time_input_name;
+	parameter->input = _string_id_time;
 }
 
-static void sound_effect_template_parameter_construct(s_sound_effect_template_parameter_definition *parameter)
+static void sound_effect_template_parameter_construct(void *element)
 {
-	c_function_definition *function = &parameter->default_function;
+	s_sound_effect_template_parameter_definition *parameter = (s_sound_effect_template_parameter_definition *)element;
 
-	function->set_function_type(c_function_definition::_function_type_constant);
-	function->set_ranged(false);
+	parameter->default_function.set_function_type(c_function_definition::_function_type_constant);
+	parameter->default_function.set_ranged(false);
 }
 
-static void sound_effect_template_sound_input_construct(s_sound_effect_template_sound_input_definition *sound_input)
+static void sound_effect_template_sound_input_construct(void *element)
 {
-	c_function_definition *function = &sound_input->low_frequency_sound;
+	s_sound_effect_template_sound_input_definition *sound_input = (s_sound_effect_template_sound_input_definition *)element;
 
-	function->set_function_type(c_function_definition::_function_type_periodic);
-	function->set_ranged(false);
-	function->set_function_index(0, 2);
-	function->set_amplitude_range_min(0, 0.0f);
-	function->set_amplitude_range_max(0, 1.0f);
-	function->set_clamp_range_min(0.0f);
-	function->set_clamp_range_max(1.0f);
+	sound_input->low_frequency_sound.set_function_type(c_function_definition::_function_type_periodic);
+	sound_input->low_frequency_sound.set_ranged(false);
+	sound_input->low_frequency_sound.set_function_index(0, 2);
+	sound_input->low_frequency_sound.set_amplitude_range_min(0, 0.0f);
+	sound_input->low_frequency_sound.set_amplitude_range_max(0, 1.0f);
+	sound_input->low_frequency_sound.set_clamp_range_min(0.0f);
+	sound_input->low_frequency_sound.set_clamp_range_max(1.0f);
 	sound_input->time_period = 1.0f;
 }
 
@@ -287,13 +287,14 @@ static bool convert_sound_effect_template(unsigned long version, tag_field const
 	match_assert(THIS_FILE, 356, new_element_size==sizeof(s_sound_effect_template_collection));
 
 	bool success = false;
+	s_sound_effect_template_definition const *old_template = (s_sound_effect_template_definition const *)old_elements;
 	s_sound_effect_template_collection *collection = (s_sound_effect_template_collection *)new_elements;
 
 	tag_block_initialize(&collection->templates, &sound_effect_templates_block);
 
 	if (tag_block_add_element(&collection->templates) == 0)
 	{
-		csmemcpy(TAG_BLOCK_GET_ELEMENT(&collection->templates, 0, s_sound_effect_template_definition), old_elements, sizeof(s_sound_effect_template_definition));
+		csmemcpy(TAG_BLOCK_GET_ELEMENT(&collection->templates, 0, s_sound_effect_template_definition), old_template, sizeof(s_sound_effect_template_definition));
 		success = true;
 	}
 

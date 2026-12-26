@@ -7,7 +7,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE ".\\hierarchy_item_base.cpp"
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\hierarchy_item_base.cpp"
 
 /* ---------- code */
 
@@ -43,7 +43,9 @@ void hierarchy_item_base::on_delete_node()
 
 void hierarchy_item_base::remove_child_node(new_hierarchy_item *child)
 {
-	match_assert(THIS_FILE, 53, FALSE);
+	match_line_base(52);
+
+	match_assert(THIS_FILE, __LINE__Var + 1, FALSE);
 }
 
 void hierarchy_item_base::on_item_get_disp_info(CTreelistviewView &view, LVITEM &item)
@@ -93,7 +95,8 @@ dword *hierarchy_item_base::save_node_path_internal(dword *path, long path_lengt
 
 	if (parent)
 	{
-		result = parent->save_node_path(path, path_length);
+		result = parent->save_node_path(result, path_length);
+		path_length = result ? path_length - (result - path) : 0;
 	}
 
 	return result;

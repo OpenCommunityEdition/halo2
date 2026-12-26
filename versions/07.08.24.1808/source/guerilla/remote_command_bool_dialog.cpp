@@ -1,13 +1,19 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "architect/h2alang/h2alang.h"
 #include "guerilla/remote_command_bool_dialog.h"
 #include "guerilla/tag_remote_command_view.h"
 #include "hs/hs_remote.h"
 
+#undef THIS_FILE
+#define THIS_FILE ".\\remote_command_bool_dialog.cpp"
+
 /* ---------- message map */
 
+#define new match_debug_new(17)
 IMPLEMENT_DYNCREATE(c_remote_command_bool_dialog, c_remote_command_field_dialog)
+#undef new
 
 BEGIN_MESSAGE_MAP(c_remote_command_bool_dialog, CDialog)
 	ON_BN_CLICKED(IDC_REMOTE_COMMAND_BOOL, on_change)
@@ -27,7 +33,7 @@ bool c_remote_command_bool_dialog::size_recursive(tag_remote_command_view* view,
 
 	if (check_box)
 	{
-		check_box->SetWindowText(m_field->get_name());
+		check_box->SetWindowText(c_string_converter(m_field->get_name()).get_wide());
 	}
 
 	return c_remote_command_field_dialog::size_recursive(view, position);
@@ -43,10 +49,7 @@ void c_remote_command_bool_dialog::DoDataExchange(CDataExchange* data_exchange)
 
 	if (data_exchange->m_bSaveAndValidate)
 	{
-		bool value = check_value == BST_CHECKED;
-		bool active = m_view->commands_active();
-
-		if (m_field->set_value(active, _hs_remote_type_bool, &value))
+		if (m_field->set_bool(m_view->commands_active(), check_value == BST_CHECKED))
 		{
 			m_value = check_value == BST_CHECKED;
 		}

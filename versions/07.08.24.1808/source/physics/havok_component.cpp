@@ -578,7 +578,9 @@ void c_havok_contact_point::update_contact_point_properties(hkContactPointProper
 	if (TEST_FLAG(_object_mask_vehicle, object_get_type(object_index)))
 	{
 		vehicle_datum *vehicle = vehicle_get(object_index);
+		match_assert(THIS_FILE, 711, vehicle);
 		vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
+		match_assert(THIS_FILE, 713, vehicle_definition);
 		if (vehicle_definition->vehicle.flags.test(_vehicle_frictionless_with_driver_bit))
 		{
 			has_friciton_override = vehicle->unit.motion_control_unit_index != NONE || vehicle->unit.flags.test(_unit_actively_controlled_bit);
@@ -1611,7 +1613,7 @@ bool c_havok_component::is_active()
 
 bool c_havok_component::is_active(long rigid_body_index)
 {
-	match_assert(THIS_FILE, 2622, havok_can_modify_state());
+	match_assert(THIS_FILE, 2602, havok_can_modify_state());
 	return get_rigid_body(rigid_body_index)->isActive();
 }
 
@@ -1773,6 +1775,7 @@ static bool entity_belongs_in_phantom(long havok_component_index, long body_havo
 		s_model_definition *model = (s_model_definition *)tag_get(MODEL_DEFINITION_TAG, object_definition->object.model.index);
 		s_physics_model_definition *physics_model = (s_physics_model_definition *)tag_get(PHYSICS_MODEL_DEFINITION_TAG, model->physics_model.index);
 		s_physics_model_material *material = TAG_BLOCK_GET_ELEMENT(&physics_model->materials, physics_model_material_index, s_physics_model_material);
+		match_assert(THIS_FILE, 2753, material);
 		s_physics_model_phantom_type *phantom_type = TAG_BLOCK_GET_ELEMENT(&physics_model->phantom_types, material->phantom_type_block_index, s_physics_model_phantom_type);
 		c_havok_component *body_havok_component = havok_component_get(body_havok_component_index);
 		object_header_datum *body_object_header = DATUM_GET(object_header_data, body_havok_component->get_object_index(), object_header_datum);
@@ -1891,6 +1894,7 @@ void c_havok_component::update_phantoms(real power)
 			{
 				s_body_in_phantom *body = &(*m_bodies_in_phantom)[body_index];
 				s_physics_model_material *material = TAG_BLOCK_GET_ELEMENT(&physics_model->materials, body->physics_model_material_index, s_physics_model_material);
+				match_assert(THIS_FILE, 3061, material);
 				s_physics_model_phantom_type *phantom_type = TAG_BLOCK_GET_ELEMENT(&physics_model->phantom_types, material->phantom_type_block_index, s_physics_model_phantom_type);
 				object_datum *body_object = body->object_index != NONE ? object_try_and_get(body->object_index) : NULL;
 				bool updated = false;
@@ -2278,6 +2282,7 @@ void c_havok_component::scale_constraint_limits(long constraint_index, real scal
 	case _physics_model_constraint_type_limited_hinge:
 	{
 		s_physics_model_limited_hinge_constraint *limited_hinge_definition = TAG_BLOCK_GET_ELEMENT(&physics_model->limited_hinge_constraints, constraint->get_constraint_type_index(), s_physics_model_limited_hinge_constraint);
+		match_assert(THIS_FILE, 3546, limited_hinge_definition);
 		hkLimitedHingeConstraint *limited_hinge_constraint = static_cast<hkLimitedHingeConstraint *>(constraint->get_constraint());
 		limited_hinge_constraint->setMaxFrictionTorque(scale * (friction != 0.0f ? friction : limited_hinge_definition->limit_friction));
 		limited_hinge_constraint->setMinAngularLimit(scale * k_degrees_to_radians * MIN(-limited_hinge_definition->limit_min_angle, -limited_hinge_definition->limit_max_angle));
@@ -2287,6 +2292,7 @@ void c_havok_component::scale_constraint_limits(long constraint_index, real scal
 	case _physics_model_constraint_type_ragdoll:
 	{
 		s_physics_model_ragdoll_constraint *ragdoll_definition = TAG_BLOCK_GET_ELEMENT(&physics_model->ragdoll_constraints, constraint->get_constraint_type_index(), s_physics_model_ragdoll_constraint);
+		match_assert(THIS_FILE, 3558, ragdoll_definition);
 		hkRagdollConstraint *ragdoll_constraint = static_cast<hkRagdollConstraint *>(constraint->get_constraint());
 		ragdoll_constraint->setTwistMinAngularLimit(scale * k_degrees_to_radians * MIN(ragdoll_definition->min_twist, ragdoll_definition->max_twist));
 		ragdoll_constraint->setTwistMaxAngularLimit(scale * k_degrees_to_radians * MAX(ragdoll_definition->min_twist, ragdoll_definition->max_twist));
@@ -2345,7 +2351,7 @@ void c_havok_component::body_slam_object_node_matrices(c_static_flags<MAXIMUM_NO
 		nodes_to_be_physically_controlled.clear();
 		if (object_can_interpolate(get_object_index()))
 		{
-			node_orientations = (real_orientation *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(get_object_index(), object, &object->object.node_orientations, sizeof(real_orientation), &node_orientations_count);
+			node_orientations = (real_orientation *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(get_object_index(), object, &match_pointer(THIS_FILE, 3658, object)->object.node_orientations, sizeof(real_orientation), &node_orientations_count);
 		}
 
 		for (long rigid_body_index = 0; rigid_body_index < get_rigid_body_count(); rigid_body_index++)
@@ -2918,7 +2924,7 @@ long c_havok_component::c_constraint::get_result_count()
 real c_havok_component::c_constraint::get_result(long result_index)
 {
 	match_assert(THIS_FILE, 1451, m_constraint!=NULL);
-	match_assert(THIS_FILE, 1430, IN_RANGE(result_index, 0, m_constraint->getNumSolverResults()-1));
+	match_assert(THIS_FILE, 1452, IN_RANGE(result_index, 0, m_constraint->getNumSolverResults()-1));
 	match_assert(THIS_FILE, 1453, havok_can_modify_state());
 	return m_constraint->getSolverResults()[result_index].getImpulseApplied();
 }
@@ -3164,7 +3170,7 @@ void c_havok_component::remove_contact_point(long contact_point_index)
 	c_havok_contact_point *contact_point = get_contact_point(contact_point_index);
 	long rigid_body_index_a = contact_point->get_rigid_body_index_a();
 	bool conveyor_surface = contact_point->is_conveyor_surface();
-	match_assert(THIS_FILE, 1678, havok_can_modify_state());
+	match_assert(THIS_FILE, 1630, havok_can_modify_state());
 
 	if (contact_point->get_impact_datum_index() != NONE)
 	{
@@ -3265,6 +3271,7 @@ void c_havok_component::c_rigid_body::update_conveyor_belt_state(long rigid_body
 		if (contact_point->get_rigid_body_index_a() == rigid_body_index && contact_point->is_conveyor_surface() && conveyor_surface_count < max_conveyor_surface_count)
 		{
 			collision_surface *surface = TAG_BLOCK_GET_ELEMENT(&global_collision_bsp_get()->surfaces, contact_point->get_contact_surfce_index(), collision_surface);
+			match_assert(THIS_FILE, 6466, surface);
 			bool found = false;
 
 			match_assert(THIS_FILE, 6461, conveyor_surface_count<max_conveyor_surface_count);
@@ -3458,6 +3465,7 @@ void c_havok_component::build_biped_component()
 {
 	biped_datum *biped = biped_get(get_object_index());
 	biped_definition *definition = biped_definition_get(biped->definition_index);
+	match_assert(THIS_FILE, 5445, definition);
 	s_model_definition *model_definition = (s_model_definition *)tag_get(MODEL_DEFINITION_TAG, definition->object.model.index);
 	bool const crouching = biped->unit.flags.test(_unit_crouching_bit) || biped_is_running_invisible_crouched_uber_melee(get_object_index());
 	bool const is_dead = biped->biped.physics.get_mode() == c_character_physics_component::_mode_dead;
@@ -3606,7 +3614,7 @@ e_rigid_body_size c_havok_component::build_physics_model_component(bool force_fi
 				}
 			}
 
-			match_assert(THIS_FILE, 4658, IN_RANGE(rigid_body_index, 0, static_cast<long>(NUMBEROF(rigid_body_motion_types))-1));
+			match_assert(THIS_FILE, 4700, IN_RANGE(rigid_body_index, 0, static_cast<long>(NUMBEROF(rigid_body_motion_types))-1));
 
 			rigid_body_motion_types[rigid_body_index] = motion_type;
 		}
@@ -3626,7 +3634,7 @@ e_rigid_body_size c_havok_component::build_physics_model_component(bool force_fi
 			{
 				e_rigid_body_size local_rigid_body_size = _rigid_body_size_default;
 
-				match_assert(THIS_FILE, 4687, IN_RANGE(construction_templates_count, 0, static_cast<long>(NUMBEROF(construction_templates))-1));
+				match_assert(THIS_FILE, 4729, IN_RANGE(construction_templates_count, 0, static_cast<long>(NUMBEROF(construction_templates))-1));
 
 				if (build_physics_model_rigid_body_for_node(&instance, use_sweep_shape, node_index, &local_rigid_body_size, &nodes_currently_in_graph_bit_vector, rigid_body_motion_types, &mapping, &construction_templates[construction_templates_count]))
 				{
@@ -4027,8 +4035,8 @@ void c_havok_component::generate_rigidly_constrained_shape_list_recursive(s_phys
 							long rigid_body_index = mapping->get_rigid_body_index(node_index, 0);
 							long alt_rigid_body_index = mapping->get_rigid_body_index(alt_node_index, 0);
 
-							match_assert(THIS_FILE, 5207, IN_RANGE(rigid_body_index, 0, instance->physics_model->rigid_bodies.count-1));
-							match_assert(THIS_FILE, 5208, IN_RANGE(alt_rigid_body_index, 0, instance->physics_model->rigid_bodies.count-1));
+							match_assert(THIS_FILE, 5252, IN_RANGE(rigid_body_index, 0, instance->physics_model->rigid_bodies.count-1));
+							match_assert(THIS_FILE, 5253, IN_RANGE(alt_rigid_body_index, 0, instance->physics_model->rigid_bodies.count-1));
 
 							if (rigid_body_motion_types[rigid_body_index] == hkRigidBodyCinfo::MOTION_FIXED || rigid_body_motion_types[alt_rigid_body_index] == hkRigidBodyCinfo::MOTION_FIXED)
 							{
@@ -4071,6 +4079,7 @@ void c_havok_component::generate_rigidly_constrained_shape_list_recursive(s_phys
 static long convert_rigid_body_index_to_alternate_no_phantom_version(s_physics_model_instance const *instance, bool phantom_power_was_off_last_update, long rigid_body_index, bool *has_rigid_body_with_no_phantom_power_version, bool *using_rigid_body_no_phantom_power_version)
 {
 	s_physics_model_rigid_body *rigid_body = TAG_BLOCK_GET_ELEMENT(&instance->physics_model->rigid_bodies, rigid_body_index, s_physics_model_rigid_body);
+	match_assert(THIS_FILE, 5127, rigid_body);
 	long converted_rigid_body_index = rigid_body_index;
 
 	match_assert(THIS_FILE, 5121, has_rigid_body_with_no_phantom_power_version!=NULL);
@@ -4105,6 +4114,7 @@ void c_havok_component::postprocess_physics_model_havok_component(s_physics_mode
 		{
 			long physics_model_rigid_body_index = get_physics_model_rigid_body_index(rigid_body_index, 0);
 			s_physics_model_rigid_body *rigid_body = TAG_BLOCK_GET_ELEMENT(&instance->physics_model->rigid_bodies, physics_model_rigid_body_index, s_physics_model_rigid_body);
+			match_assert(THIS_FILE, 5417, rigid_body);
 			if (rigid_body->node_index == NONE)
 			{
 				m_object_postion_controlling_rigid_body_index = rigid_body_index;
@@ -4741,7 +4751,7 @@ static hkConvexSweepShape *build_sweep_shape(hkConvexShape const *convex_shape, 
 {
 	hkConvexSweepShape *sweep_shape = new hkConvexSweepShape(convex_shape, rigid_body, 10.0f);
 	hkConvexSweepShapeCinfo construction_info;
-	match_assert(THIS_FILE, 5785, havok_can_modify_state());
+	match_assert(THIS_FILE, 5751, havok_can_modify_state());
 
 	construction_info.m_childShape = convex_shape;
 	construction_info.m_maxLinearVelocity = maximum_linear_velocity;

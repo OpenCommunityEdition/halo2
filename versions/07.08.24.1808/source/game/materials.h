@@ -11,7 +11,7 @@
 
 /* ---------- constants */
 
-#define MATERIALS_H "..\\..\\source\\game\\materials.h"
+#define MATERIALS_H "e:\\h2v\\main\\source\\game\\materials.h"
 
 enum e_sweetener_size
 {
@@ -84,7 +84,7 @@ public:
 			m_index = 0;
 			break;
 		default:
-			match_unreachable(MATERIALS_H, 261);
+			match_unreachable(MATERIALS_H, 266);
 			break;
 		}
 	}
@@ -108,13 +108,13 @@ public:
 
 	bool valid() const
 	{
-		match_assert(MATERIALS_H, 277, m_index == NONE || m_index >= 0);
+		match_assert(MATERIALS_H, 282, m_index == NONE || m_index >= 0);
 
 		return m_index != NONE;
 	}
 
 #ifdef TAG_BUILD
-	long get_index() const
+	short get_index() const
 	{
 		return m_index;
 	}

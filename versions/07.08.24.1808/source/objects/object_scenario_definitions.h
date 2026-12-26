@@ -62,7 +62,7 @@ struct s_scenario_object_datum
 	word manual_bsp_flags;
 	c_object_identifier object_identifier;
 	c_enum<e_scenario_object_bsp_placement_policy, char, _scenario_object_bsp_placement_default, k_number_of_scenario_object_bsp_placement_policies> bsp_placement_policy;
-	char pad;
+	char pad[1]; /* a character array: it gives the functions with a light of the scenario among their locals their security cookie */
 	short editor_folder_index;
 };
 

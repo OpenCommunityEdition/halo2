@@ -8,7 +8,7 @@
 
 /* ---------- constants */
 
-#define STOP_WATCH_H "..\\..\\source\\toolbox\\stop_watch.h"
+#define STOP_WATCH_H "e:\\h2v\\main\\source\\toolbox\\stop_watch.h"
 
 /* ---------- types */
 

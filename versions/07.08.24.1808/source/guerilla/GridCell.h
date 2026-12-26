@@ -47,6 +47,7 @@ class CGridCell : public CGridCellBase
 public:
 	CGridCell();
 	virtual ~CGridCell();
+	void operator=(const CGridCell& cell);
 
 // Attributes
 public:
@@ -123,10 +124,10 @@ public:
 	virtual void  SetHeight(int nHeight)                { m_Size.cy = nHeight;   }
 
 	// Disable these properties
-	virtual void     SetData(LPARAM /*lParam*/)             { ASSERT(FALSE);         }
-	virtual void     SetState(DWORD /*nState*/)             { ASSERT(FALSE);         }
+	virtual void     SetData(LPARAM /*lParam*/)             { match_afx_assert("e:\\h2v\\main\\source\\h2guerilla\\GridCell.h", 126, FALSE);         }
+	virtual void     SetState(DWORD /*nState*/)             { match_afx_assert("e:\\h2v\\main\\source\\h2guerilla\\GridCell.h", 127, FALSE);         }
 	virtual DWORD    GetState() const                       { return CGridCell::GetState()|GVIS_READONLY; }
-	virtual void     SetCoords( int /*row*/, int /*col*/)   { ASSERT(FALSE);         }
+	virtual void     SetCoords( int /*row*/, int /*col*/)   { match_afx_assert("e:\\h2v\\main\\source\\h2guerilla\\GridCell.h", 129, FALSE);         }
 	virtual void     SetFont(const LOGFONT* /*plf*/);
 	virtual LOGFONT* GetFont() const;
 	virtual CFont*   GetFontObject() const;

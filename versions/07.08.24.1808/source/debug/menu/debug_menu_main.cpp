@@ -23,8 +23,8 @@
 #define DEBUG_MENU_INIT_FILENAME "d:\\debug_menu_init.txt"
 #define DEBUG_MENU_USER_INIT_FILENAME "d:\\debug_menu_user_init.txt"
 #else
-#define DEBUG_MENU_INIT_FILENAME "bin\\debug_menu_init.txt"
-#define DEBUG_MENU_USER_INIT_FILENAME "bin\\debug_menu_user_init.txt"
+#define DEBUG_MENU_INIT_FILENAME "debug_menu_init.txt"
+#define DEBUG_MENU_USER_INIT_FILENAME "debug_menu_user_init.txt"
 #endif
 
 /* ---------- classes */
@@ -145,13 +145,13 @@ void debug_menu_update(void)
 
 		if (!console_is_active())
 		{
-			toggle_open = input_key_frames_down(_key_home) == 1
+			toggle_open = input_key_frames_down(_key_page_up) == 1
 				|| (state.button_frames[_gamepad_binary_button_back] == 1 && state.button_frames[_gamepad_binary_button_start])
 				|| (state.button_frames[_gamepad_binary_button_back] && state.button_frames[_gamepad_binary_button_start] == 1);
 		}
 		else
 		{
-			toggle_open = input_key_frames_down(_key_home) == 1
+			toggle_open = input_key_frames_down(_key_page_up) == 1
 				|| state.button_frames[_gamepad_binary_button_back] == 1;
 		}
 

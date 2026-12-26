@@ -30,6 +30,8 @@ public:
 protected:
 	virtual void DoDataExchange(CDataExchange* data_exchange);
 
+	void value_changed(int control_id);
+
 	DECLARE_MESSAGE_MAP()
 
 	long m_value;

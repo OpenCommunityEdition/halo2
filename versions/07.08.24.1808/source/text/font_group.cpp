@@ -84,14 +84,13 @@ struct font_load_task
 	e_font_index font;
 	long unused;
 	char filename[k_maximum_font_name + 1];
+	long unused2[2];
 };
 
 /* ---------- prototypes */
 
 static char *get_font_table_name(char *font_table_name, long size);
-#ifndef TAG_BUILD
 static bool cache_files_copy_fonts(void);
-#endif // TAG_BUILD
 static e_language get_font_table_language(void);
 static void get_dvd_font_directory(s_file_reference *file_reference);
 static void get_hard_drive_font_directory(s_file_reference *file_reference);
@@ -122,14 +121,6 @@ static bool g_fonts_initialized;
 
 /* ---------- code */
 
-#ifdef TAG_BUILD
-/* the tag programs read the fonts where they are */
-inline bool cache_files_copy_fonts(void)
-{
-	return true;
-}
-#endif // TAG_BUILD
-
 void font_initialize_emergancy(void)
 {
 	font_cache_flush();
@@ -154,17 +145,13 @@ void font_initialize(void)
 		csmemset(font_header_globals, 0, sizeof(font_header_globals));
 
 		success = cache_files_copy_fonts();
-		if (!success)
-		{
-			damaged_media_halt_and_display_error();
-		}
 
 		c_static_string<256> full_file_name;
 		char font_table_name[256];
-		char buffer[k_maximum_font_table_size];
-		bool volatile async_success;
-		unsigned long volatile file_size;
 		bool volatile done;
+		bool volatile async_success;
+		char buffer[k_maximum_font_table_size];
+		unsigned long volatile file_size;
 
 		get_font_table_name(font_table_name, sizeof(font_table_name));
 		full_file_name.set(k_hard_drive_font_directory);
@@ -174,11 +161,11 @@ void font_initialize(void)
 
 		if (async_success)
 		{
+			char *font_name;
 			long font_table_index = 0;
 			e_font_index internal_font_index = _first_font_index;
-			char *font_name_table[k_public_font_id_count] = { NULL };
 			csstrtok_data data;
-			char *font_name;
+			char *font_name_table[k_public_font_id_count] = { NULL };
 
 			file_size = MIN(file_size, sizeof(buffer) - 1);
 			buffer[file_size] = '\0';
@@ -246,8 +233,8 @@ static char *get_font_table_name(char *font_table_name, long size)
 
 		if (g_font_table_language == _language_invalid)
 		{
-			c_static_string<256> path;
 			s_file_reference file_reference;
+			c_static_string<256> path;
 
 			path.set(k_dvd_font_directory);
 			path.append(name.get_string());
@@ -275,7 +262,15 @@ static char *get_font_table_name(char *font_table_name, long size)
 	return font_table_name;
 }
 
-#ifndef TAG_BUILD
+#ifdef TAG_BUILD
+/* the tag programs read the fonts where they are */
+static bool cache_files_copy_fonts(void)
+{
+	bool success = true;
+
+	return success;
+}
+#else
 static bool cache_files_copy_fonts(void)
 {
 	bool success = true;
@@ -568,8 +563,8 @@ static void font_load(e_font_index font, char const *filename, bool blocking)
 	match_assert(THIS_FILE, 692, !font_header_globals[font].loading_finished);
 
 	s_font_header_global *header = &font_header_globals[font];
-	e_async_priority priority = blocking ? _async_priority_blocking_generic : _async_priority_important_non_blocking;
 	font_load_task task;
+	e_async_priority priority = blocking ? _async_priority_blocking_generic : _async_priority_important_non_blocking;
 
 	header->loading_started = true;
 	csmemset(&task, 0, sizeof(task));
@@ -614,14 +609,14 @@ static e_async_completion font_load_callback(s_async_task *in_task)
 
 	if (!file_handle_is_valid(header->file))
 	{
-		char full_file_name[256];
 #ifdef TAG_BUILD
 		unsigned long share_mode = FILE_SHARE_READ;
 #else
 		unsigned long share_mode = 0;
 #endif // TAG_BUILD
+		char full_file_name[256];
 
-		csnzprintf(full_file_name, sizeof(full_file_name), "%s%s", k_hard_drive_font_directory, file_name);
+		csnzprintf(full_file_name, sizeof(full_file_name), sizeof(full_file_name), "%s%s", k_hard_drive_font_directory, file_name);
 		header->file.handle = CreateFile(full_file_name, GENERIC_READ, share_mode, NULL, OPEN_EXISTING, FILE_FLAG_RANDOM_ACCESS, NULL);
 		if (!file_handle_is_valid(header->file))
 		{
@@ -701,7 +696,7 @@ short font_get_kerning_pair_offset(s_font_header const *header, unsigned long fi
 
 	if (header && first_character && second_character &&
 		first_character <= k_font_maximum_kerned_character && second_character <= k_font_maximum_kerned_character &&
-		BIT_VECTOR_TEST_FLAG(header->character_has_kerning_pair, first_character))
+		BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 807, header->character_has_kerning_pair), first_character))
 	{
 		long kerning_pair_index = 0;
 
@@ -754,9 +749,9 @@ long font_pack_character_pixels(long size, word *in_src, void *in_dst)
 		long run_length = get_run_length(pen_color, src, characters_remaining, true);
 		long run_length_plus_one = characters_remaining > 1 ? get_run_length(pen_color, src + 1, characters_remaining - 1, true) : 0;
 		byte encoding = encode_pixel(*src);
-		bool has_color = pen_color != (*src & k_font_pixel_color_mask);
 		e_font_character_pack_mode pack_mode;
 		e_pack_single_extra extra;
+		bool has_color = pen_color != (*src & k_font_pixel_color_mask);
 
 		if (characters_remaining > 1 && !has_color)
 		{
@@ -1063,16 +1058,17 @@ e_font_index font_get_font_index(e_font_id font)
 
 s_file_handle font_index_get_file(e_font_index font_index)
 {
+	s_file_handle result;
 	s_font_header const *header = font_get_header_internal(font_index);
-	s_file_handle file;
 
-	invalidate_file_handle(&file);
+	invalidate_file_handle(&result);
 	if (header)
 	{
-		file = font_header_globals[font_index].file;
+		match_assert(THIS_FILE, 1302, IN_RANGE(font_index, 0, k_maximum_font_index_count-1));
+		result = font_header_globals[font_index].file;
 	}
 
-	return file;
+	return result;
 }
 
 void font_idle(void)
@@ -1104,9 +1100,9 @@ void font_character_validate(s_font_character *character)
 	match_assert(THIS_FILE, 1348, character->bitmap_width < k_font_character_maximum_bitmap_width);
 	match_assert(THIS_FILE, 1349, character->bitmap_height < k_font_character_maximum_bitmap_height);
 
-	match_assert(THIS_FILE, 1346, character->initial_offset < 128);
-	match_assert(THIS_FILE, 1347, character->bitmap_origin_y < 128);
-	match_assert(THIS_FILE, 1348, character->character_width < 128);
+	match_assert(THIS_FILE, 1351, character->initial_offset < k_font_character_maximum_bitmap_width);
+	match_assert(THIS_FILE, 1352, character->bitmap_origin_y < k_font_character_maximum_bitmap_height);
+	match_assert(THIS_FILE, 1353, character->character_width < k_font_character_maximum_bitmap_width);
 	match_assert(THIS_FILE, 1354, character->pixel_address >= 0);
 	match_assert(THIS_FILE, 1355, character->pixel_address < (128 * MEG));
 }

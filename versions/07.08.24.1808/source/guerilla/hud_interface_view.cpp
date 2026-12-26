@@ -13,9 +13,14 @@ enum
 	HUD_INTERFACE_VIEW_TEST_NUMBER = 981
 };
 
+#undef THIS_FILE
+#define THIS_FILE ".\\hud_interface_view.cpp"
+
 /* ---------- message map */
 
+#define new match_debug_new(24)
 IMPLEMENT_DYNCREATE(hud_interface_view, CView)
+#undef new
 
 BEGIN_MESSAGE_MAP(hud_interface_view, CView)
 	ON_WM_SETFOCUS()

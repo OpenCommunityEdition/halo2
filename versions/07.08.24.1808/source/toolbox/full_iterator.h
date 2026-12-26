@@ -58,7 +58,7 @@ struct full_const_iterator
 
 	operator void const *() const
 	{
-		return current == last ? NULL : this;
+		return current != last ? this : NULL;
 	}
 
 	full_const_iterator &operator++()
@@ -73,7 +73,7 @@ struct full_const_iterator
 		return *current;
 	}
 
-	iterator operator->() const
+	iterator const &operator->() const
 	{
 		return current;
 	}

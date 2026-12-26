@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "architect/h2alang/h2alang.h"
 #include "guerilla/block_index_dialog.h"
 #include "guerilla/dialog_utilities.h"
 #include "guerilla/tag_view.h"
@@ -8,6 +9,9 @@
 #include "guerilla/tag_information.h"
 #include "cseries/cseries.h"
 #include "tag_files/tag_groups.h"
+
+#undef THIS_FILE
+#define THIS_FILE ".\\block_index_dialog.cpp"
 
 /* ---------- constants */
 
@@ -28,6 +32,14 @@ static tag_block* tag_block_index_resolve_internal(field_information* field_info
 
 /* ---------- message map */
 
+#define new match_debug_new(18)
+IMPLEMENT_DYNCREATE(block_index_dialog, field_dialog_named)
+#undef new
+
+block_index_dialog::block_index_dialog()
+{
+}
+
 BEGIN_MESSAGE_MAP(block_index_dialog, field_dialog)
 	ON_CBN_DROPDOWN(IDC_BLOCK_INDEX, OnBlockIndexDropdown)
 	ON_CBN_SELENDOK(IDC_BLOCK_INDEX, OnBlockIndexSelectionOK)
@@ -40,47 +52,18 @@ END_MESSAGE_MAP()
 
 /* ---------- code */
 
-IMPLEMENT_DYNCREATE(block_index_dialog, field_dialog_named)
-
-block_index_dialog::block_index_dialog()
-{
-}
-
-BOOL block_index_dialog::create(CWnd* parent, field_information* field)
-{
-	BOOL result = field_dialog_named::create(parent, block_index_dialog::IDD, field, field->field->type);
-
-	if (result)
-	{
-		m_goto_button.ShowWindow(FIELD_IS_CUSTOM_BLOCK_INDEX(field_info->field) ? SW_HIDE : SW_SHOW);
-	}
-
-	return result;
-}
-
 long block_index_dialog::get_selection()
 {
-	long block_index = NONE;
+	long selection = field_info->address ? tag_field_get_block_index(field_info->field, field_info->address) : NONE;
 
-	if (field_info->address)
-	{
-		block_index = tag_field_get_block_index(field_info->field, field_info->address);
-	}
+	selection = selection != NONE ? selection + 1 : 0;
 
-	return block_index != NONE ? block_index + 1 : 0;
+	return selection;
 }
 
 void block_index_dialog::set_selection(long selection)
 {
-	if (selection > 0)
-	{
-		selection--;
-	}
-	else
-	{
-		selection = NONE;
-	}
-
+	selection = selection > 0 ? selection - 1 : NONE;
 	tag_field_set_block_index(field_info->field, field_info->address, selection);
 }
 
@@ -99,7 +82,8 @@ void block_index_dialog::DoDataExchange(CDataExchange* data_exchange)
 		{
 			long selection = m_block_index.GetCurSel();
 
-			set_selection(MIN(selection, block->count));
+			selection = MIN(selection, block ? block->count : 0);
+			set_selection(selection);
 		}
 	}
 	else
@@ -112,8 +96,51 @@ void block_index_dialog::DoDataExchange(CDataExchange* data_exchange)
 	m_goto_button.EnableWindow(!FIELD_IS_CUSTOM_BLOCK_INDEX(field_info->field));
 }
 
+static tag_block* tag_block_index_resolve_internal(field_information* field_info)
+{
+	tag_block* block = NULL;
+
+	if (field_info->address)
+	{
+		block_information* block_info = NULL;
+
+		if (!block_info && field_info->address)
+		{
+			block_info = field_info->tag_info->tag_block_index_resolve(field_info);
+		}
+
+		if (block_info)
+		{
+			block = block_info->get_block();
+		}
+		else if (FIELD_IS_CUSTOM_BLOCK_INDEX(field_info->field))
+		{
+			block = tag_block_index_resolve(field_info->tag_info->tag_index, field_info->field, field_info->address, offset_pointer(field_info->address, -field_info->parent_element_offset()));
+		}
+	}
+
+	return block;
+}
+
+BOOL block_index_dialog::create(CWnd* parent, field_information* field)
+{
+	match_afx_assert(THIS_FILE, 131, (field->field->type >= _field_char_block_index && field->field->type <= _field_long_block_index) ||
+		(field->field->type >= _field_char_block_index_custom_search && field->field->type <= _field_long_block_index_custom_search));
+
+	BOOL result = field_dialog_named::create(parent, block_index_dialog::IDD, field, field->field->type);
+
+	if (result)
+	{
+		m_goto_button.ShowWindow(FIELD_IS_CUSTOM_BLOCK_INDEX(field_info->field) ? SW_HIDE : SW_SHOW);
+	}
+
+	return result;
+}
+
 void block_index_dialog::OnBlockIndexDropdown()
 {
+	match_afx_assert(THIS_FILE, 148, field_info->address);
+
 	tag_block* block = tag_block_index_resolve_internal(field_info);
 
 	if (block)
@@ -125,7 +152,9 @@ void block_index_dialog::OnBlockIndexDropdown()
 			m_block_index.InitStorage(block->count + 1, 0);
 		}
 
-		for (index = m_block_index.GetCount(); index > block->count; index--)
+		int item_count = m_block_index.GetCount();
+
+		for (index = item_count; index > block->count; index--)
 		{
 			m_block_index.DeleteString(index);
 		}
@@ -141,6 +170,8 @@ void block_index_dialog::OnBlockIndexDropdown()
 
 void block_index_dialog::OnBlockIndexSelectionOK()
 {
+	match_afx_assert(THIS_FILE, 181, field_info->address);
+
 	int selection = m_block_index.GetCurSel();
 
 	if (selection != get_selection())
@@ -157,7 +188,7 @@ void block_index_dialog::OnDrawItem(int control_id, LPDRAWITEMSTRUCT draw_item)
 		{
 			if (draw_item->itemID != NONE || TEST_FLAG(draw_item->itemState, ODS_COMBOBOXEDIT_BIT))
 			{
-				char block_name[MAXIMUM_BLOCK_ELEMENT_NAME_LENGTH] = "";
+				wchar_t block_name[MAXIMUM_BLOCK_ELEMENT_NAME_LENGTH] = L"";
 				long item_index = TEST_FLAG(draw_item->itemState, ODS_COMBOBOXEDIT_BIT) ? get_selection() : draw_item->itemID;
 				tag_block* block = tag_block_index_resolve_internal(field_info);
 
@@ -165,7 +196,7 @@ void block_index_dialog::OnDrawItem(int control_id, LPDRAWITEMSTRUCT draw_item)
 				{
 					if (item_index == 0)
 					{
-						csstrnzcpy(block_name, "NONE", MAXIMUM_BLOCK_ELEMENT_NAME_LENGTH);
+						csstrnzcpy(block_name, c_string_resource(21).c_str(), MAXIMUM_BLOCK_ELEMENT_NAME_LENGTH);
 					}
 					else if (item_index - 1 < block->count)
 					{
@@ -191,9 +222,9 @@ void block_index_dialog::OnSelchangeBlockIndex()
 	{
 		int block_index = m_block_index.GetCurSel() - 1;
 
-		if (block_index >= block->count)
+		if (block_index >= (block ? block->count : 0))
 		{
-			m_block_index.SetCurSel(block->count);
+			m_block_index.SetCurSel(block ? block->count : 0);
 			m_block_index.Invalidate(FALSE);
 		}
 	}
@@ -216,59 +247,32 @@ void block_index_dialog::OnGoto()
 {
 	block_information* block_info = field_info->tag_info->tag_block_index_resolve(field_info);
 
-	if (block_info)
+	if (block_info && block_info->dialog)
 	{
 		field_dialog* dialog = block_info->dialog;
+		CWnd* window = dialog->GetDlgItem(IDC_BLOCK_LIST);
 
-		if (dialog)
+		if (window && !window->IsWindowEnabled())
 		{
-			CWnd* window = dialog->GetDlgItem(IDC_BLOCK_LIST);
+			window = dialog->GetNextDlgTabItem(window);
+		}
 
-			if (window)
+		if (window)
+		{
+			m_field_parent->save_undo_state();
+			dialog->GotoDlgCtrl(window);
+
+			if (block_info)
 			{
-				if (!window->IsWindowEnabled())
+				long block_index = tag_field_get_block_index(field_info->field, field_info->address);
+
+				if (block_index != NONE)
 				{
-					window = dialog->GetNextDlgTabItem(NULL);
+					block_info->set_element(block_index);
 				}
 
-				if (window)
-				{
-					m_field_parent->save_undo_state();
-					dialog->GotoDlgCtrl(window);
-
-					long block_index = tag_field_get_block_index(field_info->field, field_info->address);
-
-					if (block_index != NONE)
-					{
-						block_info->set_element(block_index);
-					}
-
-					dialog->update(FALSE);
-				}
+				dialog->update(FALSE);
 			}
 		}
 	}
-}
-
-/* ---------- private code */
-
-static tag_block* tag_block_index_resolve_internal(field_information* field_info)
-{
-	tag_block* block = NULL;
-
-	if (field_info->address)
-	{
-		block_information* block_info = field_info->tag_info->tag_block_index_resolve(field_info);
-
-		if (block_info)
-		{
-			block = block_info->get_block();
-		}
-		else if (FIELD_IS_CUSTOM_BLOCK_INDEX(field_info->field))
-		{
-			block = tag_block_index_resolve(field_info->tag_info->tag_index, field_info->field, field_info->address, offset_pointer(field_info->address, -field_info->parent_element_offset()));
-		}
-	}
-
-	return block;
 }

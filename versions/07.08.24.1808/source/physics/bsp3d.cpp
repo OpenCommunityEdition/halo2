@@ -37,6 +37,7 @@ long bsp3d_test_point(
 	do
 	{
 		bsp3d_node const *node = TAG_BLOCK_GET_ELEMENT(&bsp->nodes, node_index & k_bsp3d_child_index_mask, bsp3d_node);
+		match_assert(THIS_FILE, 26, node);
 		real_plane3d const *plane = TAG_BLOCK_GET_ELEMENT(&bsp->planes, node->plane_index, real_plane3d);
 
 		node_index = node->get_child_index(plane3d_distance_to_point(plane, point) >= 0.0f);
@@ -56,12 +57,13 @@ long bsp3d_clip_line_to_leaves(
 {
 	long intersected_leaf_count = 0;
 	bsp3d_node const *node = TAG_BLOCK_GET_ELEMENT(&bsp->nodes, node_index, bsp3d_node);
+	match_assert(THIS_FILE, 48, node);
 	real_plane3d const *plane = TAG_BLOCK_GET_ELEMENT(&bsp->planes, node->plane_index, real_plane3d);
+	real_point3d intersection;
 	real p0_d = plane3d_distance_to_point(plane, p0);
 	real p1_d = plane3d_distance_to_point(plane, p1);
 	bool p0_flags[2];
 	bool p1_flags[2];
-	real_point3d intersection;
 	short child_index;
 
 	p0_flags[_bsp3d_plane_test_back] = p0_d < -BSP3D_PLANE_EPSILON;
@@ -130,12 +132,18 @@ real_plane3d *bsp3d_get_plane_from_designator(
 {
 	real_plane3d *plane = TAG_BLOCK_GET_ELEMENT(&bsp->planes, plane_designator & k_bsp3d_plane_designator_index_mask, real_plane3d);
 
+	if (!plane)
+	{
+		return NULL;
+	}
+
 	if (plane_designator & k_bsp3d_plane_designator_back_flag)
 	{
 		plane3d_negate(plane, result);
 	}
 	else
 	{
+		match_assert(THIS_FILE, 241, plane);
 		*result = *plane;
 	}
 
@@ -182,6 +190,7 @@ static long bsp3d_clip_polygon_to_leaves_recursive(
 {
 	long intersected_leaf_count = 0;
 	bsp3d_node const *node = TAG_BLOCK_GET_ELEMENT(&bsp->nodes, node_index, bsp3d_node);
+	match_assert(THIS_FILE, 140, node);
 	real_plane3d const *plane = TAG_BLOCK_GET_ELEMENT(&bsp->planes, node->plane_index, real_plane3d);
 	real_point3d clipped_polygon_storage[2][MAXIMUM_VERTICES_PER_CLIPPED_POLYGON];
 	real_point3d const *clipped_polygons[2];

@@ -67,6 +67,7 @@ struct decal_datum
 	byte unknown28[0x1];
 	char bitmap_index;
 	short quad_count;
+	short triangle_count;
 	long definition_index;
 	long prev_decal_index;
 	long next_decal_index;

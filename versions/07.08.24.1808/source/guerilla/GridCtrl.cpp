@@ -32,11 +32,8 @@
 // that you have found/implemented and I will fix/incorporate them into
 // this file.
 //
-//  Changed for guerilla: cells are released instead of deleted and get their row
-//  and column with each call, title tips are shown by the grid, the state of an
-//  item has a mask, some cells can refuse the focus, columns can be deleted
-//  without redrawing, and the parent gets no cache hints.
-//
+//  Changed for guerilla: cells are released, not deleted, and get their row and column with each call, title tips are shown
+//  by the grid, the state of an item has a mask, some cells refuse the focus, columns can go without a redraw.
 //  History:
 //  --------
 //  This control is constantly evolving, sometimes due to new features that I
@@ -182,12 +179,18 @@
 // OLE stuff for clipboard operations
 #include <afxadv.h>            // For CSharedFile
 #include <afxconv.h>           // For LPTSTR -> LPSTR macros
+#include <math.h>              // For abs of a long
 
 #ifdef _DEBUG
-#define new DEBUG_NEW
 #undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
+static char THIS_FILE[] = ".\\GridCtrl.cpp";
 #endif
+
+// MFC's CATCH and TRACE0 with the line of the original
+#define match_catch(line, type, e) } catch (type* e) \
+	{ match_afx_assert(THIS_FILE, line, e->IsKindOf(RUNTIME_CLASS(type))); \
+		_afxExceptionLink.m_pException = e;
+#define match_trace0(line, text) ATL::CTraceFileAndLineInfo(".\\GridCtrl.cpp", line)(_T("%s"), _T(text))
 
 // Spit out some messages as a sanity check for programmers
 #ifdef GRIDCONTROL_NO_TITLETIPS
@@ -204,7 +207,9 @@ static char THIS_FILE[] = __FILE__;
 #endif
 
 
+#define new match_debug_new(204)
 IMPLEMENT_DYNCREATE(CGridCtrl, CWnd)
+#undef new
 
 
 // Get the number of lines to scroll with each mouse wheel notch
@@ -473,6 +478,7 @@ void CGridCtrl::SetupDefaultCells()
 	m_cellFixedRowColDef.SetGrid(this);     // Cell for area overlapped by fixed columns/rows
 
 	m_cellDefault.SetTextClr(m_crWindowText);
+	m_cellDefault.SetTextClr(RGB(0, 255, 0));
 	m_cellDefault.SetBackClr(m_crWindowColour);
 	m_cellFixedColDef.SetTextClr(m_crWindowText);
 	m_cellFixedColDef.SetBackClr(m_cr3DFace);
@@ -516,6 +522,22 @@ LRESULT CGridCtrl::SendMessageToParent(int nRow, int nCol, int nMessage) const
 		return 0;
 }
 
+LRESULT CGridCtrl::SendNotifyToParent(int nMessage, NMHDR* pHeader) const
+{
+	if (!IsWindow(m_hWnd))
+		return 0;
+
+	pHeader->hwndFrom = m_hWnd;
+	pHeader->idFrom   = GetDlgCtrlID();
+	pHeader->code     = nMessage;
+
+	CWnd *pOwner = GetOwner();
+	if (pOwner && IsWindow(pOwner->m_hWnd))
+		return pOwner->SendMessage(WM_NOTIFY, GetDlgCtrlID(), (LPARAM)pHeader);
+	else
+		return 0;
+}
+
 // Send a request to the parent to return information on a given cell
 LRESULT CGridCtrl::SendDisplayRequestToParent(GV_DISPINFO* pDisplayInfo) const
 {
@@ -536,42 +558,9 @@ LRESULT CGridCtrl::SendDisplayRequestToParent(GV_DISPINFO* pDisplayInfo) const
 }
 
 // Send a hint to the parent about caching information
-LRESULT CGridCtrl::SendNotifyToParent(int nMessage, NMHDR* pHeader) const
-{
-	if (!IsWindow(m_hWnd))
-		return 0;
-
-	pHeader->hwndFrom = m_hWnd;
-	pHeader->idFrom   = GetDlgCtrlID();
-	pHeader->code     = nMessage;
-
-	CWnd *pOwner = GetOwner();
-	if (pOwner && IsWindow(pOwner->m_hWnd))
-		return pOwner->SendMessage(WM_NOTIFY, GetDlgCtrlID(), (LPARAM)pHeader);
-	else
-		return 0;
-}
-
 LRESULT CGridCtrl::SendCacheHintToParent(const CCellRange& range) const
 {
-	if (!IsWindow(m_hWnd))
-		return 0;
-
-	GV_CACHEHINT CacheHint;
-
-	// Fix up the message headers
-	CacheHint.hdr.hwndFrom = m_hWnd;
-	CacheHint.hdr.idFrom   = GetDlgCtrlID();
-	CacheHint.hdr.code     = GVN_ODCACHEHINT;
-
-	CacheHint.range = range;
-
-	// Send the message
-	CWnd *pOwner = GetOwner();
-	if (pOwner && IsWindow(pOwner->m_hWnd))
-		return pOwner->SendMessage(WM_NOTIFY, CacheHint.hdr.idFrom, (LPARAM)&CacheHint);
-	else
-		return 0;
+	return 0;
 }
 
 BEGIN_MESSAGE_MAP(CGridCtrl, CWnd)
@@ -736,11 +725,6 @@ void CGridCtrl::OnSize(UINT nType, int cx, int cy)
 	bAlreadyInsideThisProcedure = FALSE;
 }
 
-void CGridCtrl::OnKillFocus(CWnd* pNewWnd)
-{
-	CWnd::OnKillFocus(pNewWnd);
-}
-
 UINT CGridCtrl::OnGetDlgCode()
 {
 	UINT nCode = DLGC_WANTARROWS | DLGC_WANTCHARS; // DLGC_WANTALLKEYS; //
@@ -811,7 +795,7 @@ void CGridCtrl::OnCaptureChanged(CWnd *pWnd)
 
 #if (_MFC_VER >= 0x0421) || (_WIN32_WCE >= 210)
 // If system settings change, then redo colours
-void CGridCtrl::OnSettingChange(UINT uFlags, LPCTSTR lpszSection)
+void CGridCtrl::OnSettingChange(UINT uFlags, CString lpszSection)
 {
 	CWnd::OnSettingChange(uFlags, lpszSection);
 
@@ -851,7 +835,6 @@ void CGridCtrl::OnSettingChange(UINT uFlags, LPCTSTR lpszSection)
 // TODO: decrease timer interval over time to speed up selection over time
 void CGridCtrl::OnTimer(UINT nIDEvent)
 {
-	ASSERT(nIDEvent == WM_LBUTTONDOWN);
 	if (nIDEvent != WM_LBUTTONDOWN)
 		return;
 
@@ -1288,11 +1271,6 @@ void CGridCtrl::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
 	}
 }
 
-void CGridCtrl::OnKeyUp(UINT nChar, UINT nRepCnt, UINT nFlags)
-{
-	CWnd::OnKeyUp(nChar, nRepCnt, nFlags);
-}
-
 void CGridCtrl::OnSysKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
 {
 #ifdef GRIDCONTROL_USE_TITLETIPS
@@ -1636,7 +1614,11 @@ void CGridCtrl::OnDraw(CDC* pDC)
 	int maxVisibleRow = VisCellRange.GetMaxRow(),
 		maxVisibleCol = VisCellRange.GetMaxCol();
 
+	if (GetVirtualMode())
+		SendCacheHintToParent(VisCellRange);
+
 	// draw top-left cells 0..m_nFixedRows-1, 0..m_nFixedCols-1
+	rect.bottom = -1;
 	for (row = 0; row < m_nFixedRows; row++)
 	{
 		rect.top = rect.bottom+1;
@@ -1779,6 +1761,10 @@ void CGridCtrl::OnDraw(CDC* pDC)
 	}
 
 	pDC->SelectStockObject(NULL_PEN);
+
+	// Let parent know it can discard it's data if it needs to.
+	if (GetVirtualMode())
+		SendCacheHintToParent(CCellRange(-1,-1,-1,-1));
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -1924,6 +1910,19 @@ BOOL CGridCtrl::RedrawColumn(int col)
 	return bResult;
 }
 
+
+// Remembers the selected cells, they are added to the next selection
+void CGridCtrl::SaveCurrentCellSelection()
+{
+	m_PrevSelectedCellMap.RemoveAll();
+	for (POSITION pos = m_SelectedCellMap.GetStartPosition(); pos != NULL; )
+	{
+		DWORD key;
+		CCellID cell;
+		m_SelectedCellMap.GetNextAssoc(pos, key, (CCellID&)cell);
+		m_PrevSelectedCellMap.SetAt(key, cell);
+	}
+}
 
 // Sets the currently selected cell, returning the previous current cell
 CCellID CGridCtrl::SetFocusCell(int nRow, int nCol)
@@ -2142,19 +2141,6 @@ void CGridCtrl::SetSelectedRange(int nMinRow, int nMinCol, int nMaxRow, int nMax
 		ReleaseDC(pDC);
 }
 
-// Remembers the selected cells, they are added to the next selection
-void CGridCtrl::SaveCurrentCellSelection()
-{
-	m_PrevSelectedCellMap.RemoveAll();
-	for (POSITION pos = m_SelectedCellMap.GetStartPosition(); pos != NULL; )
-	{
-		DWORD key;
-		CCellID cell;
-		m_SelectedCellMap.GetNextAssoc(pos, key, (CCellID&)cell);
-		m_PrevSelectedCellMap.SetAt(key, cell);
-	}
-}
-
 // selects all cells
 void CGridCtrl::SelectAllCells()
 {
@@ -2333,6 +2319,9 @@ COleDataSource* CGridCtrl::CopyTextFromGrid()
 	if (!IsValid(Selection))
 		return NULL;
 
+	if (GetVirtualMode())
+		SendCacheHintToParent(Selection);
+
 	// Write to shared file (REMEBER: CF_TEXT is ANSI, not UNICODE, so we need to convert)
 	CSharedFile sf(GMEM_MOVEABLE | GMEM_DDESHARE | GMEM_ZEROINIT);
 
@@ -2375,6 +2364,9 @@ COleDataSource* CGridCtrl::CopyTextFromGrid()
 		sf.Write(&c, 1);
 	}
 
+	if (GetVirtualMode())
+		SendCacheHintToParent(CCellRange(-1,-1,-1,-1));
+
 	DWORD dwLen = (DWORD) sf.GetLength();
 	HGLOBAL hMem = sf.Detach();
 	if (!hMem)
@@ -2385,7 +2377,7 @@ COleDataSource* CGridCtrl::CopyTextFromGrid()
 		return NULL;
 
 	// Cache data
-	COleDataSource* pSource = new COleDataSource();
+	COleDataSource* pSource = match_debug_new(2414) COleDataSource();
 	pSource->CacheGlobalData(CF_TEXT, hMem);
 
 	return pSource;
@@ -2403,7 +2395,7 @@ BOOL CGridCtrl::PasteTextToGrid(CCellID cell, COleDataObject* pDataObject)
 
 	// CF_TEXT is ANSI text, so we need to allocate a char* buffer
 	// to hold this.
-	LPSTR szBuffer = new char[::GlobalSize(hmem)];
+	LPSTR szBuffer = match_debug_new(2432) char[::GlobalSize(hmem)];
 	if (!szBuffer)
 		return FALSE;
 
@@ -2412,7 +2404,7 @@ BOOL CGridCtrl::PasteTextToGrid(CCellID cell, COleDataObject* pDataObject)
 
 	// Now store in generic TCHAR form so we no longer have to deal with
 	// ANSI/UNICODE problems
-	CString strText = szBuffer;
+	CString strText(szBuffer);
 	delete[] szBuffer;
 
 	// Parse text data and set in cells...
@@ -2668,7 +2660,7 @@ void CGridCtrl::OnEditPaste()
 	if ( IsItemEditing(cell.row, cell.col) )
 	{
 		CGridCellBase* pCell = GetCell(cell.row, cell.col);
-		ASSERT(pCell);
+		match_afx_assert(THIS_FILE, 2698, pCell);
 		if (!pCell) return;
 
 		CWnd* pEditWnd = pCell->GetEditWnd();
@@ -3136,7 +3128,7 @@ void CGridCtrl::ResetScrollBars()
 		m_nHScrollMax = 0;
 	}
 
-	ASSERT(m_nVScrollMax < INT_MAX && m_nHScrollMax < INT_MAX); // This should be fine
+	match_afx_assert(THIS_FILE, 3173, m_nVScrollMax < INT_MAX && m_nHScrollMax < INT_MAX); // This should be fine
 
 	/* Old code - CJM
 	SCROLLINFO si;
@@ -3169,55 +3161,6 @@ void CGridCtrl::ResetScrollBars()
 
 ////////////////////////////////////////////////////////////////////////////////////
 // Row/Column position functions
-
-// returns the top left point of the cell. Returns FALSE if cell not visible.
-CString CGridCtrl::GetCellTipText(int nRow, int nCol)
-{
-	CString tip_text;
-
-	CGridCellBase* pCell = GetCell(nRow, nCol);
-	if (pCell)
-		tip_text = pCell->GetTipText();
-
-	return tip_text;
-}
-
-BOOL CGridCtrl::GetCellTipTextRect(int nRow, int nCol, LPRECT pRect)
-{
-	BOOL bResult = FALSE;
-
-	CGridCellBase* pCell = GetCell(nRow, nCol);
-	if (pCell)
-		bResult = pCell->GetTipTextRect(pRect);
-
-	return bResult;
-}
-
-// Shows the title tip of a cell. Returns FALSE if the cell has none.
-BOOL CGridCtrl::DisplayTipText(int nRow, int nCol)
-{
-	CGridCellBase* pCell = GetCell(nRow, nCol);
-	BOOL bResult = FALSE;
-	if (pCell)
-	{
-		CRect TextRect, CellRect;
-		CString szTipText = GetCellTipText(nRow, nCol);
-		if (!m_bRMouseButtonDown
-			&& szTipText && szTipText[0]
-			&& !pCell->IsEditing()
-			&& GetCellRect(nRow, nCol, &TextRect)
-			&& GetCellTipTextRect(nRow, nCol, &TextRect)
-			&& GetCellRect(nRow, nCol, CellRect) )
-		{
-			m_TitleTip.Show(TextRect, szTipText, 0, CellRect,
-							pCell->GetFont(), GetTitleTipTextClr(), GetTitleTipBackClr(),
-							NULL, NULL, NULL, TRUE);
-			bResult = TRUE;
-		}
-	}
-
-	return bResult;
-}
 
 BOOL CGridCtrl::GetCellOrigin(int nRow, int nCol, LPPOINT p)
 {
@@ -3403,7 +3346,7 @@ BOOL CGridCtrl::SetFixedRowCount(int nFixedRows)
 	if (m_nFixedRows == nFixedRows)
 		return TRUE;
 
-	ASSERT(nFixedRows >= 0);
+	match_afx_assert(THIS_FILE, 3392, nFixedRows >= 0);
 
 	ResetSelectedRange();
 
@@ -3459,7 +3402,7 @@ BOOL CGridCtrl::SetFixedColumnCount(int nFixedCols)
 	if (m_nFixedCols == nFixedCols)
 		return TRUE;
 
-	ASSERT(nFixedCols >= 0);
+	match_afx_assert(THIS_FILE, 3448, nFixedCols >= 0);
 
 	if (nFixedCols > GetColumnCount())
 		if (!SetColumnCount(nFixedCols))
@@ -3487,20 +3430,18 @@ BOOL CGridCtrl::SetFixedColumnCount(int nFixedCols)
 		}
 		else
 		{
-			{ // Scope limit i,j
-				for (int i = 0; i < GetFixedRowCount(); i++)
-					for (int j = nFixedCols; j < m_nFixedCols; j++)
-						SetItemState(i, j, GetItemState(i, j) & ~GVIS_FIXEDCOL );
-			}
-			{// Scope limit i,j
-				for (int i = GetFixedRowCount(); i < GetRowCount(); i++)
-					for (int j = nFixedCols; j < m_nFixedCols; j++)
-					{
-						SetItemState(i, j, GetItemState(i, j) & ~(GVIS_FIXED | GVIS_FIXEDCOL) );
-						SetItemBkColour(i, j, CLR_DEFAULT );
-						SetItemFgColour(i, j, CLR_DEFAULT );
-					}
-			}
+			int i;
+			for (i = 0; i < GetFixedRowCount(); i++)
+				for (int j = nFixedCols; j < m_nFixedCols; j++)
+					SetItemState(i, j, GetItemState(i, j) & ~GVIS_FIXEDCOL );
+
+			for (i = GetFixedRowCount(); i < GetRowCount(); i++)
+				for (int j = nFixedCols; j < m_nFixedCols; j++)
+				{
+					SetItemState(i, j, GetItemState(i, j) & ~(GVIS_FIXED | GVIS_FIXEDCOL) );
+					SetItemBkColour(i, j, CLR_DEFAULT );
+					SetItemFgColour(i, j, CLR_DEFAULT );
+				}
 		}
 	}
 
@@ -3515,7 +3456,7 @@ BOOL CGridCtrl::SetRowCount(int nRows)
 {
 	BOOL bResult = TRUE;
 
-	ASSERT(nRows >= 0);
+	match_afx_assert(THIS_FILE, 3502, nRows >= 0);
 	if (nRows == GetRowCount())
 		return bResult;
 
@@ -3580,7 +3521,7 @@ BOOL CGridCtrl::SetRowCount(int nRows)
 				{
 					m_arRowHeights[row] = m_cellDefault.GetHeight();
 
-					m_RowData[row] = new GRID_ROW;
+					m_RowData[row] = match_debug_new(3567) GRID_ROW;
 					m_RowData[row]->SetSize(m_nCols);
 					for (int col = 0; col < m_nCols; col++)
 					{
@@ -3593,7 +3534,7 @@ BOOL CGridCtrl::SetRowCount(int nRows)
 			}
 		}
 	}
-	CATCH (CMemoryException, e)
+	match_catch(3580, CMemoryException, e)
 	{
 		e->ReportError();
 		bResult = FALSE;
@@ -3611,7 +3552,7 @@ BOOL CGridCtrl::SetColumnCount(int nCols)
 {
 	BOOL bResult = TRUE;
 
-	ASSERT(nCols >= 0);
+	match_afx_assert(THIS_FILE, 3598, nCols >= 0);
 
 	if (nCols == GetColumnCount())
 		return bResult;
@@ -3671,7 +3612,7 @@ BOOL CGridCtrl::SetColumnCount(int nCols)
 		// else    // check for selected cell ranges
 		//    ResetSelectedRange();
 	}
-	CATCH (CMemoryException, e)
+	match_catch(3659, CMemoryException, e)
 	{
 		e->ReportError();
 		bResult = FALSE;
@@ -3697,7 +3638,7 @@ int CGridCtrl::InsertColumn(CString strHeading,
 	{
 
 		// TODO: Fix it so column insertion works for in the fixed column area
-		ASSERT(FALSE);
+		match_afx_assert(THIS_FILE, 3685, FALSE);
 		return -1;
 	}
 
@@ -3752,7 +3693,7 @@ int CGridCtrl::InsertColumn(CString strHeading,
 			}
 		}
 	}
-	CATCH (CMemoryException, e)
+	match_catch(3740, CMemoryException, e)
 	{
 		e->ReportError();
 		return FALSE;
@@ -3786,7 +3727,7 @@ int CGridCtrl::InsertRow(CString strHeading, int nRow /* = -1 */)
 	if (nRow >= 0 && nRow < m_nFixedRows)
 	{
 		// TODO: Fix it so column insertion works for in the fixed row area
-		ASSERT(FALSE);
+		match_afx_assert(THIS_FILE, 3776, FALSE);
 		return -1;
 	}
 
@@ -3811,19 +3752,19 @@ int CGridCtrl::InsertRow(CString strHeading, int nRow /* = -1 */)
 			nRow = m_nRows;
 			m_arRowHeights.Add(0);
 			if (!GetVirtualMode())
-				m_RowData.Add(new GRID_ROW);
+				m_RowData.Add(match_debug_new(3801) GRID_ROW);
 		}
 		else
 		{
 			m_arRowHeights.InsertAt(nRow, (UINT)0);
 			if (!GetVirtualMode())
-				m_RowData.InsertAt(nRow, new GRID_ROW);
+				m_RowData.InsertAt(nRow, match_debug_new(3807) GRID_ROW);
 		}
 
 		if (!GetVirtualMode())
 			m_RowData[nRow]->SetSize(m_nCols);
 	}
-	CATCH (CMemoryException, e)
+	match_catch(3813, CMemoryException, e)
 	{
 		e->ReportError();
 		return FALSE;
@@ -3866,39 +3807,12 @@ int CGridCtrl::InsertRow(CString strHeading, int nRow /* = -1 */)
 ///////////////////////////////////////////////////////////////////////////////
 // Cell creation stuff
 
-BOOL CGridCtrl::SetCellType(int nRow, int nCol, CRuntimeClass* pRuntimeClass)
-{
-	if (GetVirtualMode())
-		return FALSE;
-
-	ASSERT(IsValid(nRow, nCol));
-	if (!IsValid(nRow, nCol))
-		return FALSE;
-
-	if (!pRuntimeClass->IsDerivedFrom(RUNTIME_CLASS(CGridCellBase)))
-	{
-		ASSERT( FALSE);
-		return FALSE;
-	}
-
-	CGridCellBase* pNewCell = (CGridCellBase*) pRuntimeClass->CreateObject();
-
-	CGridCellBase* pCurrCell = GetCell(nRow, nCol);
-	if (pCurrCell)
-		*pNewCell = *pCurrCell;
-
-	SetCell(nRow, nCol, pNewCell);
-	delete pCurrCell;
-
-	return TRUE;
-}
-
 BOOL CGridCtrl::SetDefaultCellType( CRuntimeClass* pRuntimeClass)
 {
-	ASSERT( pRuntimeClass != NULL );
+	match_afx_assert(THIS_FILE, 3886,  pRuntimeClass != NULL );
 	if (!pRuntimeClass->IsDerivedFrom(RUNTIME_CLASS(CGridCellBase)))
 	{
-		ASSERT( FALSE);
+		match_afx_assert(THIS_FILE, 3889,  FALSE);
 		return FALSE;
 	}
 	m_pRtcDefault = pRuntimeClass;
@@ -3908,11 +3822,11 @@ BOOL CGridCtrl::SetDefaultCellType( CRuntimeClass* pRuntimeClass)
 // Creates a new grid cell and performs any necessary initialisation
 /*virtual*/ CGridCellBase* CGridCtrl::CreateCell(int nRow, int nCol)
 {
-	ASSERT(!GetVirtualMode());
+	match_afx_assert(THIS_FILE, 3899, !GetVirtualMode());
 
 	if (!m_pRtcDefault || !m_pRtcDefault->IsDerivedFrom(RUNTIME_CLASS(CGridCellBase)))
 	{
-		ASSERT( FALSE);
+		match_afx_assert(THIS_FILE, 3903,  FALSE);
 		return NULL;
 	}
 	CGridCellBase* pCell = (CGridCellBase*) m_pRtcDefault->CreateObject();
@@ -3936,7 +3850,7 @@ BOOL CGridCtrl::SetDefaultCellType( CRuntimeClass* pRuntimeClass)
 /*virtual*/ void CGridCtrl::DestroyCell(int nRow, int nCol)
 {
 	// Should NEVER get here in virtual mode.
-	ASSERT(!GetVirtualMode());
+	match_afx_assert(THIS_FILE, 3927, !GetVirtualMode());
 
 	// Set the cells state to 0. If the cell is selected, this
 	// will remove the cell from the selected list.
@@ -4221,25 +4135,6 @@ void CGridCtrl::SetCompareFunction(PFNLVCOMPARE pfnCompare)
 	m_pfnCompare = pfnCompare;
 }
 
-// Sorts on a given column using the cell text and using the specified comparison
-// function
-BOOL CGridCtrl::SetCell(int nRow, int nCol, CGridCellBase* pCell)
-{
-	if (GetVirtualMode())
-		return FALSE;
-
-	if (nRow < 0 || nRow >= m_nRows || nCol < 0 || nCol >= m_nCols)
-		return FALSE;
-
-	GRID_ROW* pRow = m_RowData[nRow];
-	if (!pRow) return FALSE;
-
-	pCell->SetCoords( nRow, nCol);
-	pRow->SetAt(nCol, pCell);
-
-	return TRUE;
-}
-
 BOOL CGridCtrl::SortItems(int nCol, BOOL bAscending, LPARAM data /* = 0 */)
 {
 	SetSortColumn(nCol);
@@ -4272,7 +4167,7 @@ int CALLBACK CGridCtrl::pfnCellTextCompare(LPARAM lParam1, LPARAM lParam2, LPARA
 	CGridCellBase* pCell2 = (CGridCellBase*) lParam2;
 	if (!pCell1 || !pCell2) return 0;
 
-	return strcmp(pCell1->GetText(), pCell2->GetText());
+	return _tcscmp(pCell1->GetText(), pCell2->GetText());
 }
 
 int CALLBACK CGridCtrl::pfnCellNumericCompare(LPARAM lParam1, LPARAM lParam2, LPARAM lParamSort)
@@ -4368,61 +4263,6 @@ BOOL CGridCtrl::SortItems(PFNLVCOMPARE pfnCompare, int nCol, BOOL bAscending, LP
 	return TRUE;
 }
 
-/////////////////////////////////////////////////////////////////////////////
-// CGridCtrl data functions
-CGridCellBase* CGridCtrl::GetCell(int nRow, int nCol) const
-{
-	if (nRow < 0 || nRow >= m_nRows || nCol < 0 || nCol >= m_nCols)
-		return NULL;
-
-	if (GetVirtualMode())
-	{
-		CGridCellBase* pCell = GetDefaultCell(nRow < m_nFixedRows, nCol < m_nFixedCols);
-		static GV_DISPINFO gvdi;
-		gvdi.item.row     = nRow;
-		gvdi.item.col     = nCol;
-		gvdi.item.mask    = 0xFFFFFFFF;
-		gvdi.item.nState  = 0;
-		gvdi.item.nFormat = pCell->GetFormat();
-		gvdi.item.iImage  = pCell->GetImage();
-		gvdi.item.crBkClr = pCell->GetBackClr();
-		gvdi.item.crFgClr = pCell->GetTextClr();
-		gvdi.item.lParam  = pCell->GetData();
-		memcpy(&gvdi.item.lfFont, pCell->GetFont(), sizeof(LOGFONT));
-		gvdi.item.nMargin = pCell->GetMargin();
-		gvdi.item.strText.Empty();
-
-		// Fix the state bits
-		if (IsCellSelected(nRow, nCol))   gvdi.item.nState |= GVIS_SELECTED;
-		if (nRow < GetFixedRowCount())    gvdi.item.nState |= (GVIS_FIXED | GVIS_FIXEDROW);
-		if (nCol < GetFixedColumnCount()) gvdi.item.nState |= (GVIS_FIXED | GVIS_FIXEDCOL);
-		if (GetFocusCell() == CCellID(nRow, nCol)) gvdi.item.nState |= GVIS_FOCUSED;
-		
-		if (m_pfnCallback)
-			m_pfnCallback(&gvdi, m_lParam);
-		else
-			SendDisplayRequestToParent(&gvdi);
-
-		static CGridCell cell;
-		cell.SetState(gvdi.item.nState);
-		cell.SetFormat(gvdi.item.nFormat);
-		cell.SetImage(gvdi.item.iImage);
-		cell.SetBackClr(gvdi.item.crBkClr);
-		cell.SetTextClr(gvdi.item.crFgClr);
-		cell.SetData(gvdi.item.lParam);
-		cell.SetFont(&(gvdi.item.lfFont));
-		cell.SetMargin(gvdi.item.nMargin);
-		cell.SetText(gvdi.item.strText);
-		cell.SetGrid((CGridCtrl*)this);
-
-		return (CGridCellBase*) &cell;
-	}
-
-	GRID_ROW* pRow = m_RowData[nRow];
-	if (!pRow) return NULL;
-	return pRow->GetAt(nCol);
-}
-
 BOOL CGridCtrl::SetItem(const GV_ITEM* pItem)
 {
 	if (!pItem || GetVirtualMode())
@@ -4505,7 +4345,7 @@ BOOL CGridCtrl::SetItemText(int nRow, int nCol, CString str)
 
 #if !defined(_WIN32_WCE) || (_WIN32_WCE >= 210)
 // EFW - 06/13/99 - Added to support printf-style formatting codes
-BOOL CGridCtrl::SetItemTextFmt(int nRow, int nCol, LPCTSTR szFmt, ...)
+BOOL CGridCtrl::SetItemTextFmt(int nRow, int nCol, CString szFmt, ...)
 {
 	if (GetVirtualMode())
 		return FALSE;
@@ -4545,7 +4385,7 @@ BOOL CGridCtrl::SetItemTextFmtID(int nRow, int nCol, UINT nID, ...)
 
 	// Format the message text
 	va_start(argptr, nID);
-	VERIFY(strFmt.LoadString(nID));
+	match_afx_assert(THIS_FILE, 4464, strFmt.LoadString(nID));
 	strText.FormatV(strFmt, argptr);
 	va_end(argptr);
 
@@ -4596,7 +4436,7 @@ BOOL CGridCtrl::SetItemImage(int nRow, int nCol, int iImage)
 int CGridCtrl::GetItemImage(int nRow, int nCol) const
 {
 	CGridCellBase* pCell = GetCell(nRow, nCol);
-	ASSERT(pCell);
+	match_afx_assert(THIS_FILE, 4515, pCell);
 	if (!pCell)
 		return -1;
 
@@ -4631,7 +4471,7 @@ BOOL CGridCtrl::SetItemState(int nRow, int nCol, UINT state, UINT mask)
 		return FALSE;
 
 	CGridCellBase* pCell = GetCell(nRow, nCol);
-	ASSERT(pCell);
+	match_afx_assert(THIS_FILE, 4548, pCell);
 	if (!pCell)
 		return FALSE;
 
@@ -4644,7 +4484,7 @@ BOOL CGridCtrl::SetItemState(int nRow, int nCol, UINT state, UINT mask)
 UINT CGridCtrl::GetItemState(int nRow, int nCol, UINT mask) const
 {
 	CGridCellBase* pCell = GetCell(nRow, nCol);
-	ASSERT(pCell);
+	match_afx_assert(THIS_FILE, 4561, pCell);
 	if (!pCell)
 		return 0;
 
@@ -4657,7 +4497,7 @@ BOOL CGridCtrl::SetItemFormat(int nRow, int nCol, UINT nFormat)
 		return FALSE;
 
 	CGridCellBase* pCell = GetCell(nRow, nCol);
-	ASSERT(pCell);
+	match_afx_assert(THIS_FILE, 4574, pCell);
 	if (!pCell)
 		return FALSE;
 
@@ -4668,7 +4508,7 @@ BOOL CGridCtrl::SetItemFormat(int nRow, int nCol, UINT nFormat)
 UINT CGridCtrl::GetItemFormat(int nRow, int nCol) const
 {
 	CGridCellBase* pCell = GetCell(nRow, nCol);
-	ASSERT(pCell);
+	match_afx_assert(THIS_FILE, 4585, pCell);
 	if (!pCell)
 		return 0;
 
@@ -4681,7 +4521,7 @@ BOOL CGridCtrl::SetItemBkColour(int nRow, int nCol, COLORREF cr /* = CLR_DEFAULT
 		return FALSE;
 
 	CGridCellBase* pCell = GetCell(nRow, nCol);
-	ASSERT(pCell);
+	match_afx_assert(THIS_FILE, 4598, pCell);
 	if (!pCell)
 		return FALSE;
 
@@ -4692,7 +4532,7 @@ BOOL CGridCtrl::SetItemBkColour(int nRow, int nCol, COLORREF cr /* = CLR_DEFAULT
 COLORREF CGridCtrl::GetItemBkColour(int nRow, int nCol) const
 {
 	CGridCellBase* pCell = GetCell(nRow, nCol);
-	ASSERT(pCell);
+	match_afx_assert(THIS_FILE, 4609, pCell);
 	if (!pCell)
 		return 0;
 
@@ -4705,7 +4545,7 @@ BOOL CGridCtrl::SetItemFgColour(int nRow, int nCol, COLORREF cr /* = CLR_DEFAULT
 		return FALSE;
 
 	CGridCellBase* pCell = GetCell(nRow, nCol);
-	ASSERT(pCell);
+	match_afx_assert(THIS_FILE, 4622, pCell);
 	if (!pCell)
 		return FALSE;
 
@@ -4716,7 +4556,7 @@ BOOL CGridCtrl::SetItemFgColour(int nRow, int nCol, COLORREF cr /* = CLR_DEFAULT
 COLORREF CGridCtrl::GetItemFgColour(int nRow, int nCol) const
 {
 	CGridCellBase* pCell = GetCell(nRow, nCol);
-	ASSERT(pCell);
+	match_afx_assert(THIS_FILE, 4633, pCell);
 	if (!pCell)
 		return 0;
 
@@ -4729,7 +4569,7 @@ BOOL CGridCtrl::SetItemFont(int nRow, int nCol, const LOGFONT* plf)
 		return FALSE;
 
 	CGridCellBase* pCell = GetCell(nRow, nCol);
-	ASSERT(pCell);
+	match_afx_assert(THIS_FILE, 4646, pCell);
 	if (!pCell)
 		return FALSE;
 
@@ -4741,7 +4581,7 @@ BOOL CGridCtrl::SetItemFont(int nRow, int nCol, const LOGFONT* plf)
 const LOGFONT* CGridCtrl::GetItemFont(int nRow, int nCol)
 {
 	CGridCellBase* pCell = GetCell(nRow, nCol);
-	ASSERT(pCell);
+	match_afx_assert(THIS_FILE, 4658, pCell);
 	if (!pCell)
 		return GetDefaultCell(nRow < GetFixedRowCount(), nCol < GetFixedColumnCount())->GetFont();
 
@@ -4751,7 +4591,7 @@ const LOGFONT* CGridCtrl::GetItemFont(int nRow, int nCol)
 BOOL CGridCtrl::IsItemEditing(int nRow, int nCol)
 {
 	CGridCellBase* pCell = GetCell(nRow, nCol);
-	ASSERT(pCell);
+	match_afx_assert(THIS_FILE, 4668, pCell);
 	if (!pCell)
 		return FALSE;
 
@@ -4783,7 +4623,7 @@ long CGridCtrl::GetVirtualHeight() const
 
 int CGridCtrl::GetRowHeight(int nRow) const
 {
-	ASSERT(nRow >= 0 && nRow < m_nRows);
+	match_afx_assert(THIS_FILE, 4700, nRow >= 0 && nRow < m_nRows);
 	if (nRow < 0 || nRow >= m_nRows)
 		return -1;
 
@@ -4792,7 +4632,7 @@ int CGridCtrl::GetRowHeight(int nRow) const
 
 int CGridCtrl::GetColumnWidth(int nCol) const
 {
-	ASSERT(nCol >= 0 && nCol < m_nCols);
+	match_afx_assert(THIS_FILE, 4709, nCol >= 0 && nCol < m_nCols);
 	if (nCol < 0 || nCol >= m_nCols)
 		return -1;
 
@@ -4801,7 +4641,7 @@ int CGridCtrl::GetColumnWidth(int nCol) const
 
 BOOL CGridCtrl::SetRowHeight(int nRow, int height)
 {
-	ASSERT(nRow >= 0 && nRow < m_nRows && height >= 0);
+	match_afx_assert(THIS_FILE, 4718, nRow >= 0 && nRow < m_nRows && height >= 0);
 	if (nRow < 0 || nRow >= m_nRows || height < 0)
 		return FALSE;
 
@@ -4814,7 +4654,7 @@ BOOL CGridCtrl::SetRowHeight(int nRow, int height)
 
 BOOL CGridCtrl::SetColumnWidth(int nCol, int width)
 {
-	ASSERT(nCol >= 0 && nCol < m_nCols && width >= 0);
+	match_afx_assert(THIS_FILE, 4732, nCol >= 0 && nCol < m_nCols && width >= 0);
 	if (nCol < 0 || nCol >= m_nCols || width < 0)
 		return FALSE;
 
@@ -4845,7 +4685,7 @@ int CGridCtrl::GetFixedColumnWidth() const
 BOOL CGridCtrl::AutoSizeColumn(int nCol, UINT nAutoSizeStyle /*=GVS_DEFAULT*/,
 							   BOOL bResetScroll /*=TRUE*/)
 {
-	ASSERT(nCol >= 0 && nCol < m_nCols);
+	match_afx_assert(THIS_FILE, 4763, nCol >= 0 && nCol < m_nCols);
 	if (nCol < 0 || nCol >= m_nCols)
 		return FALSE;
 
@@ -4860,12 +4700,15 @@ BOOL CGridCtrl::AutoSizeColumn(int nCol, UINT nAutoSizeStyle /*=GVS_DEFAULT*/,
 
 	int nWidth = 0;
 
-	ASSERT(GVS_DEFAULT <= nAutoSizeStyle && nAutoSizeStyle <= GVS_BOTH);
+	match_afx_assert(THIS_FILE, 4778, GVS_DEFAULT <= nAutoSizeStyle && nAutoSizeStyle <= GVS_BOTH);
 	if (nAutoSizeStyle == GVS_DEFAULT)
 		nAutoSizeStyle = GetAutoSizeStyle();
 
 	int nStartRow = (nAutoSizeStyle & GVS_HEADER)? 0 : GetFixedRowCount();
 	int nEndRow   = (nAutoSizeStyle & GVS_DATA)? GetRowCount()-1 : GetFixedRowCount()-1;
+
+	if (GetVirtualMode())
+		SendCacheHintToParent(CCellRange(nStartRow, nCol, nEndRow, nCol));
 
 	for (int nRow = nStartRow; nRow <= nEndRow; nRow++)
 	{
@@ -4875,6 +4718,9 @@ BOOL CGridCtrl::AutoSizeColumn(int nCol, UINT nAutoSizeStyle /*=GVS_DEFAULT*/,
 		if (size.cx > nWidth)
 			nWidth = size.cx;
 	}
+
+	if (GetVirtualMode())
+		SendCacheHintToParent(CCellRange(-1,-1,-1,-1));
 
 	m_arColWidths[nCol] = nWidth;
 
@@ -4887,7 +4733,7 @@ BOOL CGridCtrl::AutoSizeColumn(int nCol, UINT nAutoSizeStyle /*=GVS_DEFAULT*/,
 
 BOOL CGridCtrl::AutoSizeRow(int nRow, BOOL bResetScroll /*=TRUE*/)
 {
-	ASSERT(nRow >= 0 && nRow < m_nRows);
+	match_afx_assert(THIS_FILE, 4811, nRow >= 0 && nRow < m_nRows);
 	if (nRow < 0 || nRow >= m_nRows)
 		return FALSE;
 
@@ -4903,6 +4749,9 @@ BOOL CGridCtrl::AutoSizeRow(int nRow, BOOL bResetScroll /*=TRUE*/)
 	int nHeight = 0;
 	int nNumColumns = GetColumnCount();
 
+	if (GetVirtualMode())
+		SendCacheHintToParent(CCellRange(nRow, 0, nRow, nNumColumns));
+
 	for (int nCol = 0; nCol < nNumColumns; nCol++)
 	{
 		CGridCellBase* pCell = GetCell(nRow, nCol);
@@ -4912,6 +4761,9 @@ BOOL CGridCtrl::AutoSizeRow(int nRow, BOOL bResetScroll /*=TRUE*/)
 			nHeight = size.cy;
 	}
 	m_arRowHeights[nRow] = nHeight;
+
+	if (GetVirtualMode())
+		SendCacheHintToParent(CCellRange(-1,-1,-1,-1));
 
 	ReleaseDC(pDC);
 	if (bResetScroll)
@@ -4956,12 +4808,15 @@ void CGridCtrl::AutoSize(UINT nAutoSizeStyle /*=GVS_DEFAULT*/)
 
 	int nCol, nRow;
 
-	ASSERT(GVS_DEFAULT <= nAutoSizeStyle && nAutoSizeStyle <= GVS_BOTH);
+	match_afx_assert(THIS_FILE, 4886, GVS_DEFAULT <= nAutoSizeStyle && nAutoSizeStyle <= GVS_BOTH);
 	if (nAutoSizeStyle == GVS_DEFAULT)
 		nAutoSizeStyle = GetAutoSizeStyle();
 
 	int nStartRow = (nAutoSizeStyle & GVS_HEADER)? 0 : GetFixedRowCount();
 	int nEndRow   = (nAutoSizeStyle & GVS_DATA)? GetRowCount()-1 : GetFixedRowCount()-1;
+
+	if (GetVirtualMode())
+		SendCacheHintToParent(CCellRange(nStartRow, 0, nEndRow, nNumColumns));
 
 	// Row initialisation - only work on rows whose height is > 0
 	for (nRow = nStartRow; nRow <= nEndRow; nRow++)
@@ -4993,6 +4848,9 @@ void CGridCtrl::AutoSize(UINT nAutoSizeStyle /*=GVS_DEFAULT*/)
 			}
 		}
 	}
+
+	if (GetVirtualMode())
+		SendCacheHintToParent(CCellRange(-1,-1,-1,-1));
 
 	ReleaseDC(pDC);
 
@@ -5519,7 +5377,7 @@ BOOL CGridCtrl::InvalidateCellRect(const int row, const int col)
 
 BOOL CGridCtrl::InvalidateCellRect(const CCellRange& cellRange)
 {
-	ASSERT(IsValid(cellRange));
+	match_afx_assert(THIS_FILE, 5465, IsValid(cellRange));
 	if (!::IsWindow(GetSafeHwnd()) || !m_bAllowDraw)
 		return FALSE;
 
@@ -5534,6 +5392,55 @@ BOOL CGridCtrl::InvalidateCellRect(const CCellRange& cellRange)
 	InvalidateRect(rect, TRUE);
 
 	return TRUE;
+}
+
+// returns the top left point of the cell. Returns FALSE if cell not visible.
+CString CGridCtrl::GetCellTipText(int nRow, int nCol)
+{
+	CString tip_text;
+
+	CGridCellBase* pCell = GetCell(nRow, nCol);
+	if (pCell)
+		tip_text = pCell->GetTipText();
+
+	return tip_text;
+}
+
+BOOL CGridCtrl::GetCellTipTextRect(int nRow, int nCol, LPRECT pRect)
+{
+	BOOL bResult = FALSE;
+
+	CGridCellBase* pCell = GetCell(nRow, nCol);
+	if (pCell)
+		bResult = pCell->GetTipTextRect(pRect);
+
+	return bResult;
+}
+
+// Shows the title tip of a cell. Returns FALSE if the cell has none.
+BOOL CGridCtrl::DisplayTipText(int nRow, int nCol)
+{
+	CGridCellBase* pCell = GetCell(nRow, nCol);
+	BOOL bResult = FALSE;
+	CRect TextRect, CellRect;
+	if (pCell)
+	{
+		CString szTipText = GetCellTipText(nRow, nCol);
+		if (!m_bRMouseButtonDown
+			&& szTipText && szTipText[0]
+			&& !pCell->IsEditing()
+			&& GetCellRect(nRow, nCol, &TextRect)
+			&& GetCellTipTextRect(nRow, nCol, &TextRect)
+			&& GetCellRect(nRow, nCol, CellRect) )
+		{
+			m_TitleTip.Show(TextRect, szTipText, 0, CellRect,
+							pCell->GetFont(), GetTitleTipTextClr(), GetTitleTipBackClr(),
+							NULL, NULL, NULL, TRUE);
+			bResult = TRUE;
+		}
+	}
+
+	return bResult;
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -5595,9 +5502,10 @@ void CGridCtrl::OnMouseMove(UINT /*nFlags*/, CPoint point)
 		(m_bLMouseButtonDown && m_MouseMode == MOUSE_NOTHING))
 	{
 		// Let the last cell know that the cursor has left it.
-		CCellID idNewCell = GetCellFromPt(point);
+		BOOL bCellChanged = FALSE;
+		CCellID idCurrentCell = GetCellFromPt(point);
 		CCellID last_cell = GetCellFromPt(m_LastMousePoint);
-		BOOL bCellChanged = idNewCell != last_cell;
+		bCellChanged = idCurrentCell != last_cell;
 		if (bCellChanged)
 		{
 			CGridCellBase* pLastCell = GetCell(last_cell.row, last_cell.col);
@@ -5767,7 +5675,7 @@ CPoint CGridCtrl::GetCellRelativePoint(int nRow, int nCol, const CPoint& point)
 
 void CGridCtrl::OnLButtonDblClk(UINT nFlags, CPoint point)
 {
-	TRACE0("CGridCtrl::OnLButtonDblClk\n");
+	match_trace0(5773, "CGridCtrl::OnLButtonDblClk\n");
 
 	CCellID cell = GetCellFromPt(point);
 	if( !IsValid( cell) )
@@ -6326,6 +6234,28 @@ void CGridCtrl::OnLButtonUp(UINT nFlags, CPoint point)
 	if (pOwner && IsWindow(pOwner->m_hWnd))
 		pOwner->PostMessage(WM_COMMAND, MAKELONG(GetDlgCtrlID(), BN_CLICKED),
 		(LPARAM) GetSafeHwnd());
+
+	// A left click on this one cell counts as a right click, too. Why it is this cell the code does not say.
+	if (m_LeftClickDownCell.row == 3 && m_LeftClickDownCell.col == 2)
+	{
+		CCellID FocusCell;
+		FocusCell = GetCellFromPt(point);
+
+		// If not a valid cell, pass -1 for row and column
+		if(!IsValid(FocusCell))
+			SendMessageToParent(-1, -1, NM_RCLICK);
+		else
+		{
+			SetFocusCell(FocusCell);
+
+			// tell the cell about it
+			CGridCellBase* pCell = GetCell(FocusCell.row, FocusCell.col);
+			if (pCell)
+				pCell->OnRClick(FocusCell.row, FocusCell.col, GetCellRelativePoint( FocusCell.row, FocusCell.col, point) );
+
+			SendMessageToParent(FocusCell.row, FocusCell.col, NM_RCLICK);
+		}
+	}
 }
 
 #ifndef _WIN32_WCE
@@ -6352,21 +6282,6 @@ void CGridCtrl::OnRButtonUp(UINT nFlags, CPoint point)
 	FocusCell = GetCellFromPt(point);
 
 	EndEditing();        // Auto-destroy any InPlaceEdit's
-
-	// If not a valid cell, pass -1 for row and column
-	if(!IsValid(FocusCell))
-		SendMessageToParent(-1, -1, NM_RCLICK);
-	else
-	{
-		SetFocusCell(FocusCell);
-
-		// tell the cell about it
-		CGridCellBase* pCell = GetCell(FocusCell.row, FocusCell.col);
-		if (pCell)
-			pCell->OnRClick(FocusCell.row, FocusCell.col, GetCellRelativePoint( FocusCell.row, FocusCell.col, point) );
-
-		SendMessageToParent(FocusCell.row, FocusCell.col, NM_RCLICK);
-	}
 }
 #endif
 
@@ -6485,7 +6400,7 @@ void CGridCtrl::OnBeginPrinting(CDC *pDC, CPrintInfo *pInfo)
 	// fit on a page, so we can in turn determine how many printed
 	// pages represent the entire document.
 
-	ASSERT(pDC && pInfo);
+	match_afx_assert(THIS_FILE, 6522, pDC && pInfo);
 	if (!pDC || !pInfo) return;
 
 	// Get a DC for the current window (will be a screen DC for print previewing)
@@ -6497,7 +6412,7 @@ void CGridCtrl::OnBeginPrinting(CDC *pDC, CPrintInfo *pInfo)
 
 	// Create the printer font
 	int nFontSize = -10;
-	CString strFontName = "Arial";
+	CString strFontName = _T("Arial");
 	m_PrinterFont.CreateFont(nFontSize, 0,0,0, FW_NORMAL, 0,0,0, DEFAULT_CHARSET,
 							 OUT_CHARACTER_PRECIS, CLIP_CHARACTER_PRECIS, DEFAULT_QUALITY,
 							 DEFAULT_PITCH | FF_DONTCARE, strFontName);
@@ -6952,9 +6867,9 @@ void CGridCtrl::PrintHeader(CDC *pDC, CPrintInfo *pInfo)
 	LOGFONT lf;
 
 	//create bold font for header and footer
-	VERIFY(m_PrinterFont.GetLogFont(&lf));
+	match_afx_assert(THIS_FILE, 6989, m_PrinterFont.GetLogFont(&lf));
 	lf.lfWeight = FW_BOLD;
-	VERIFY(BoldFont.CreateFontIndirect(&lf));
+	match_afx_assert(THIS_FILE, 6991, BoldFont.CreateFontIndirect(&lf));
 
 	CFont *pNormalFont = pDC->SelectObject(&BoldFont);
 	int nPrevBkMode = pDC->SetBkMode(TRANSPARENT);
@@ -7031,7 +6946,7 @@ void CGridCtrl::OnEndPrinting(CDC* /*pDC*/, CPrintInfo* /*pInfo*/)
 /////////////////////////////////////////////////////////////////////////////
 // CGridCtrl persistance
 
-BOOL CGridCtrl::Save(LPCTSTR filename, TCHAR chSeparator/*=_T(',')*/)
+BOOL CGridCtrl::Save(CString filename, TCHAR chSeparator/*=_T(',')*/)
 {
 	CStdioFile File;
 	CFileException ex;
@@ -7058,7 +6973,7 @@ BOOL CGridCtrl::Save(LPCTSTR filename, TCHAR chSeparator/*=_T(',')*/)
 		File.Close();
 	}
 
-	CATCH (CFileException, e)
+	match_catch(7095, CFileException, e)
 	{
 		AfxMessageBox(_T("Unable to save grid list"));
 		return FALSE;
@@ -7068,7 +6983,7 @@ BOOL CGridCtrl::Save(LPCTSTR filename, TCHAR chSeparator/*=_T(',')*/)
 	return TRUE;
 }
 
-BOOL CGridCtrl::Load(LPCTSTR filename, TCHAR chSeparator/*=_T(',')*/)
+BOOL CGridCtrl::Load(CString filename, TCHAR chSeparator/*=_T(',')*/)
 {
 	if (GetVirtualMode())
 		return FALSE;
@@ -7158,7 +7073,7 @@ BOOL CGridCtrl::Load(LPCTSTR filename, TCHAR chSeparator/*=_T(',')*/)
 		File.Close();
 	}
 
-	CATCH (CFileException, e)
+	match_catch(7195, CFileException, e)
 	{
 		AfxMessageBox(_T("Unable to load grid data"));
 		return FALSE;
@@ -7193,7 +7108,7 @@ CImageList* CGridCtrl::CreateDragImage(CPoint *pHotSpot)
 
 	// Create a new imagelist (the caller of this function has responsibility
 	// for deleting this list)
-	CImageList* pList = new CImageList;
+	CImageList* pList = match_debug_new(7230) CImageList;
 	if (!pList || !pList->Create(rect.Width(), rect.Height(), ILC_MASK, 1, 1))
 	{
 		if (pList)
@@ -7364,7 +7279,7 @@ void CGridCtrl::OnEndEditCell(int nRow, int nCol, CString str, LPARAM lParam)
 BOOL CGridCtrl::ValidateEdit(int nRow, int nCol, CString str)
 {
 	CGridCellBase* pCell = GetCell(nRow, nCol);
-	ASSERT(pCell);
+	match_afx_assert(THIS_FILE, 7401, pCell);
 	if (!pCell)
 		return TRUE;
 
@@ -7378,9 +7293,88 @@ CString CGridCtrl::GetItemText(int nRow, int nCol) const
 		return _T("");
 
 	CGridCellBase* pCell = GetCell(nRow, nCol);
-	ASSERT(pCell);
+	match_afx_assert(THIS_FILE, 7415, pCell);
 	if (!pCell)
 		return _T("");
 
 	return pCell->GetText();
+}
+
+void CGridCtrl::OnKillFocus(CWnd* pNewWnd)
+{
+	CWnd::OnKillFocus(pNewWnd);
+}
+
+/////////////////////////////////////////////////////////////////////////////
+// CGridCtrl data functions
+CGridCellBase* CGridCtrl::GetCell(int nRow, int nCol) const
+{
+	if (nRow < 0 || nRow >= m_nRows || nCol < 0 || nCol >= m_nCols)
+		return NULL;
+
+	if (GetVirtualMode())
+	{
+		CGridCellBase* pCell = GetDefaultCell(nRow < m_nFixedRows, nCol < m_nFixedCols);
+		static GV_DISPINFO gvdi;
+		gvdi.item.row     = nRow;
+		gvdi.item.col     = nCol;
+		gvdi.item.mask    = 0xFFFFFFFF;
+		gvdi.item.nState  = 0;
+		gvdi.item.nFormat = pCell->GetFormat();
+		gvdi.item.iImage  = pCell->GetImage();
+		gvdi.item.crBkClr = pCell->GetBackClr();
+		gvdi.item.crFgClr = pCell->GetTextClr();
+		gvdi.item.lParam  = pCell->GetData();
+		memcpy(&gvdi.item.lfFont, pCell->GetFont(), sizeof(LOGFONT));
+		gvdi.item.nMargin = pCell->GetMargin();
+		gvdi.item.strText.Empty();
+
+		// Fix the state bits
+		if (IsCellSelected(nRow, nCol))   gvdi.item.nState |= GVIS_SELECTED;
+		if (nRow < GetFixedRowCount())    gvdi.item.nState |= (GVIS_FIXED | GVIS_FIXEDROW);
+		if (nCol < GetFixedColumnCount()) gvdi.item.nState |= (GVIS_FIXED | GVIS_FIXEDCOL);
+		if (GetFocusCell() == CCellID(nRow, nCol)) gvdi.item.nState |= GVIS_FOCUSED;
+		
+		if (m_pfnCallback)
+			m_pfnCallback(&gvdi, m_lParam);
+		else
+			SendDisplayRequestToParent(&gvdi);
+
+		static CGridCell cell;
+		cell.SetState(gvdi.item.nState);
+		cell.SetFormat(gvdi.item.nFormat);
+		cell.SetImage(gvdi.item.iImage);
+		cell.SetBackClr(gvdi.item.crBkClr);
+		cell.SetTextClr(gvdi.item.crFgClr);
+		cell.SetData(gvdi.item.lParam);
+		cell.SetFont(&(gvdi.item.lfFont));
+		cell.SetMargin(gvdi.item.nMargin);
+		cell.SetText(gvdi.item.strText);
+		cell.SetGrid((CGridCtrl*)this);
+
+		return (CGridCellBase*) &cell;
+	}
+
+	GRID_ROW* pRow = m_RowData[nRow];
+	if (!pRow) return NULL;
+	return pRow->GetAt(nCol);
+}
+
+// Sorts on a given column using the cell text and using the specified comparison
+// function
+BOOL CGridCtrl::SetCell(int nRow, int nCol, CGridCellBase* pCell)
+{
+	if (GetVirtualMode())
+		return FALSE;
+
+	if (nRow < 0 || nRow >= m_nRows || nCol < 0 || nCol >= m_nCols)
+		return FALSE;
+
+	GRID_ROW* pRow = m_RowData[nRow];
+	if (!pRow) return FALSE;
+
+	pCell->SetCoords( nRow, nCol);
+	pRow->SetAt(nCol, pCell);
+
+	return TRUE;
 }

@@ -7,6 +7,8 @@
 #include "cseries/cseries_errors.h"
 #include "cseries/debug_memory.h"
 #include "cseries/sort.h"
+#include "filesys/pc_file_system.h"
+#include "filesys/pc_save_game.h"
 #include "input/controllers.h"
 #include "input/input.h"
 #include "input/input_xbox.h"
@@ -14,7 +16,6 @@
 #include "memory/wrapped_arrays.h"
 #include "saved_games/game_variant.h"
 #include "saved_games/player_profile.h"
-#include "saved_games/playlist.h"
 #include "saved_games/saved_game_files.h"
 #include "saved_games/saved_game_files_async_windows.h"
 #include "tag_files/files.h"
@@ -37,20 +38,14 @@ enum
 	k_maximum_tracked_saved_game_files = 4,
 	k_enumerated_salt_count = 512,
 	k_auxilary_buffer_size = 0x20000,
-	k_memory_unit_pathname_length = 8,
-	k_storage_block_size = 16384,
-	k_saved_game_overhead_cluster_count = 6,
+	k_storage_block_size = 1024,
 	k_metadata_image_size = 4096
 };
 
 #define SAVED_GAME_FILE_INDEX_MASK(field) FLAG_RANGE(_saved_game_file_index_##field##_first_bit, _saved_game_file_index_##field##_last_bit)
 
-#ifdef _XBOX
-#define SAVED_GAME_FILES_DIRECTORY "n:\\sgf"
-#else
 #define SAVED_GAME_FILES_DIRECTORY "bin\\saved_game_files"
 #define XCALCSIG_SIGNATURE_SIZE 20
-#endif
 
 enum
 {
@@ -162,7 +157,6 @@ static void saved_game_files_memory_initialize_internal(c_allocation_base *alloc
 static void saved_game_files_memory_dispose_internal(c_allocation_base *allocation);
 static bool saved_game_get_checksum(void const *buffer, long buffer_size, s_saved_game_checksum *checksum);
 static bool saved_game_index_compare(long a, long b, void const *context);
-static bool find_and_create_directory_if_necessary(char *directory_path);
 static bool memory_unit_has_changed(e_memory_unit memory_unit);
 static void enumerate_memory_unit(e_memory_unit memory_unit, s_saved_game_file_memory_unit_map *memory_unit_map);
 static void enumerate_default_player_profiles(void);
@@ -175,10 +169,8 @@ static string_id saved_game_file_get_display_id(e_saved_game_file_type saved_gam
 static void saved_game_files_set_last_error(e_saved_game_file_error error);
 static void parse_full_saved_game_display_name(wchar_t const *full_display_name, e_saved_game_file_type saved_game_file_type, c_enum<e_language, char, 0, k_language_count> *out_language, c_static_wchar_string<17> *out_display_name);
 static bool must_synchronize_metadata_display_name_with_name(long saved_game_file_index, wchar_t const *new_game_display_name);
-#ifdef _XBOX
 static long saved_game_files_get_certifiable_total_saved_game_files_count(e_memory_unit memory_unit);
-#endif
-static void string_list_get_hardcoded_normal_string_by_language(long string_list_index, string_id string, e_language language, c_static_wchar_string<256> *buffer);
+static void string_list_get_hardcoded_normal_string_by_language(long string_list_index, string_id string, e_language language, c_static_wchar_string<512> *buffer);
 static wchar_t const *get_hardcoded_player_profile_display_name_string(e_language language);
 static wchar_t const *get_hardcoded_slayer_display_name_string(e_language language);
 static wchar_t const *get_hardcoded_koth_display_name_string(e_language language);
@@ -215,11 +207,6 @@ s_saved_game_files_globals g_saved_game_files_globals = { 0 };
 
 void saved_game_files_initialize(void)
 {
-	if (!find_and_create_directory_if_necessary(SAVED_GAME_FILES_DIRECTORY))
-	{
-		error(_error_silent, "failed to find/create '%s' directory", SAVED_GAME_FILES_DIRECTORY);
-	}
-
 	csmemset(&g_saved_game_files_globals, 0, sizeof(g_saved_game_files_globals));
 	g_saved_game_files_globals.cached_saved_game_files_valid = false;
 	g_saved_game_files_globals.async_io_complete = true;
@@ -228,7 +215,6 @@ void saved_game_files_initialize(void)
 	g_saved_game_files_globals.saved_game_file_index_salt = k_first_saved_game_file_index_salt;
 	player_profiles_initialize();
 	game_variants_initialize();
-	playlists_initialize();
 	g_saved_game_files_globals.initialized = true;
 	g_saved_game_files_globals.memory_initialized_for_game = false;
 	g_saved_game_files_globals.saved_game_file_metadata_update_done = true;
@@ -251,7 +237,6 @@ void saved_game_files_dispose(void)
 		wait_for_async_io_completion();
 		player_profiles_dispose();
 		game_variants_dispose();
-		playlists_dispose();
 		g_saved_game_files_globals.initialized = false;
 		g_saved_game_files_globals.saved_game_defaults_index = NONE;
 	}
@@ -308,7 +293,7 @@ void saved_game_files_initialize_from_main_menu(long saved_game_defaults_index)
 			{
 				for (e_language language = _language_english; language < k_language_count; ++language)
 				{
-					c_static_wchar_string<256> prefix_string;
+					c_static_wchar_string<512> prefix_string;
 
 					string_list_get_hardcoded_normal_string_by_language(saved_game_defaults_index, display_id, language, &prefix_string);
 					if (prefix_string.length() > maximum_prefix_length)
@@ -395,7 +380,7 @@ static void saved_game_files_memory_initialize_internal(c_allocation_base *alloc
 	match_assert(THIS_FILE, 446, g_saved_game_main_menu_globals==NULL);
 	match_assert(THIS_FILE, 447, allocation);
 
-	void *storage = allocation->ALLOCATE(sizeof(s_saved_game_files_main_menu_globals), THIS_FILE, 446, "saved game globals", "main menu", NULL);
+	void *storage = allocation->ALLOCATE(sizeof(s_saved_game_files_main_menu_globals), THIS_FILE, 449, "saved game globals", "main menu", NULL);
 	match_assert(THIS_FILE, 450, storage);
 
 	g_saved_game_main_menu_globals = new(storage) s_saved_game_files_main_menu_globals;
@@ -411,7 +396,7 @@ static void saved_game_files_memory_dispose_internal(c_allocation_base *allocati
 
 	if (g_saved_game_main_menu_globals != NULL)
 	{
-		allocation->DEALLOCATE(g_saved_game_main_menu_globals, THIS_FILE, 467);
+		allocation->DEALLOCATE(g_saved_game_main_menu_globals, THIS_FILE, 470);
 		g_saved_game_main_menu_globals = NULL;
 	}
 }
@@ -541,11 +526,10 @@ long create_enumerated_saved_game_file(e_saved_game_file_type saved_game_file_ty
 {
 	long saved_game_file_index = NONE;
 
-	match_assert(THIS_FILE, 626, display_name!=NULL);
+	match_assert(THIS_FILE, 629, display_name!=NULL);
 
 	wait_for_async_io_completion();
 
-#ifdef _XBOX
 	if (g_saved_game_main_menu_globals)
 	{
 		long total_count = saved_game_files_get_certifiable_total_saved_game_files_count(_memory_unit_hard_drive);
@@ -558,52 +542,54 @@ long create_enumerated_saved_game_file(e_saved_game_file_type saved_game_file_ty
 
 			if (get_saved_game_full_display_name(display_name, saved_game_file_type, current_language, &full_display_name))
 			{
-				char directory_path[256] = "";
-				DWORD error_code;
-				char root_path[k_memory_unit_pathname_length];
+				char ascii_mu_path[MAX_PATH];
+				wchar_t directory_path[MAX_PATH] = L"";
+				unsigned long error_code;
 
-				saved_game_files_build_ascii_memory_unit_pathname(_memory_unit_hard_drive, root_path, sizeof(root_path));
+				saved_game_files_build_ascii_memory_unit_pathname(_memory_unit_hard_drive, ascii_mu_path, sizeof(ascii_mu_path));
 
 				DEBUG_XBOX_MEMORY_CONSUMER("XCreateSaveGame", 649);
-				error_code = XCreateSaveGame(root_path, full_display_name, CREATE_NEW, 0, directory_path, sizeof(directory_path));
+				error_code = XCreateSaveGame(ascii_mu_path, full_display_name.get_string(), CREATE_NEW, 0, directory_path, NUMBEROF(directory_path));
 				xbox_memory_consumer_end();
 
 				if (error_code == ERROR_SUCCESS)
 				{
-					c_static_string<256> full_path;
-					s_enumerated_saved_game_file data;
+					c_static_wchar_string<256> full_path;
+					s_enumerated_saved_game_file enumerated_file;
 					bool delete_saved_game = true;
-					s_file_reference saved_game_file;
+					s_file_reference file_ref;
 
-					csmemset(&data, 0, sizeof(data));
-					data.display_name.set(display_name);
-					data.type = saved_game_file_type;
-					data.original_language = current_language;
-					data.directory_path.set(directory_path);
+					csmemset(&enumerated_file, 0, sizeof(enumerated_file));
+					enumerated_file.display_name.set(display_name);
+					enumerated_file.type = saved_game_file_type;
+					enumerated_file.original_language = current_language;
+					enumerated_file.directory_path.set(directory_path);
 
-					get_saved_game_full_path(data.directory_path, saved_game_file_type, &full_path);
+					get_saved_game_full_path(enumerated_file.directory_path, saved_game_file_type, &full_path);
 
-					if (file_reference_create_from_path(&saved_game_file, full_path, false) &&
-						file_create(&saved_game_file) &&
+					c_static_string<256> full_path_char(full_path.get_string());
+
+					if (file_reference_create_from_path(&file_ref, full_path_char.get_string(), false) &&
+						file_create(&file_ref) &&
 						saved_game_create_metadata_image(directory_path, saved_game_file_type))
 					{
-						long enumerated_index;
+						long profile_index;
 
-						if (append_cached_saved_game_file_entry(_memory_unit_hard_drive, &data, &enumerated_index))
+						if (append_cached_saved_game_file_entry(_memory_unit_hard_drive, &enumerated_file, &profile_index))
 						{
-							saved_game_file_index = build_saved_game_file_index(saved_game_file_type, _memory_unit_hard_drive, enumerated_index, g_saved_game_main_menu_globals->saved_game_file_index_salt, false);
+							saved_game_file_index = build_saved_game_file_index(saved_game_file_type, _memory_unit_hard_drive, profile_index, g_saved_game_main_menu_globals->saved_game_file_index_salt, false);
 							delete_saved_game = false;
 						}
 					}
 
 					if (delete_saved_game)
 					{
-						c_static_wchar_string<128> delete_display_name;
+						c_static_wchar_string<128> local_full_display_name;
 
-						get_saved_game_full_display_name(display_name, saved_game_file_type, data.original_language, &delete_display_name);
+						get_saved_game_full_display_name(display_name, saved_game_file_type, enumerated_file.original_language, &local_full_display_name);
 
 						DEBUG_XBOX_MEMORY_CONSUMER("XDeleteSaveGame", 699);
-						if (XDeleteSaveGame(root_path, delete_display_name) != ERROR_SUCCESS)
+						if (XDeleteSaveGame(ascii_mu_path, local_full_display_name.get_string()) != ERROR_SUCCESS)
 						{
 							error(_error_silent, "XDeleteSaveGame() failed... ghost meta data likely");
 						}
@@ -644,7 +630,6 @@ long create_enumerated_saved_game_file(e_saved_game_file_type saved_game_file_ty
 			saved_game_files_set_last_error(_saved_game_file_error_no_free_slots);
 		}
 	}
-#endif
 
 	return saved_game_file_index;
 }
@@ -655,7 +640,6 @@ void delete_enumerated_saved_game_file(long saved_game_file_index)
 	{
 		wait_for_async_io_completion();
 
-#ifdef _XBOX
 		e_saved_game_file_type saved_game_file_type = type_from_saved_game_file_index(saved_game_file_index);
 		e_memory_unit memory_unit = memory_unit_from_saved_game_file_index(saved_game_file_index);
 		s_enumerated_saved_game_file file;
@@ -664,17 +648,17 @@ void delete_enumerated_saved_game_file(long saved_game_file_index)
 		{
 			if (!saved_game_is_default_from_saved_game_file_index(saved_game_file_index))
 			{
-				char root_path[k_memory_unit_pathname_length] = "";
-				char drive_letter;
+				char ascii[MAX_PATH] = "";
+				char unused_drive_letter;
 
-				if (input_gamepad_has_memory_unit(memory_unit, &drive_letter))
+				if (input_gamepad_has_memory_unit(memory_unit, &unused_drive_letter))
 				{
 					c_static_wchar_string<128> full_display_name;
 
 					get_saved_game_full_display_name(file.display_name, saved_game_file_type, file.original_language, &full_display_name);
 
 					DEBUG_XBOX_MEMORY_CONSUMER("XDeleteSaveGame", 776);
-					if (XDeleteSaveGame(saved_game_files_build_ascii_memory_unit_pathname(memory_unit, root_path, sizeof(root_path)), full_display_name) == ERROR_SUCCESS)
+					if (XDeleteSaveGame(saved_game_files_build_ascii_memory_unit_pathname(memory_unit, ascii, sizeof(ascii)), full_display_name.get_string()) == ERROR_SUCCESS)
 					{
 					}
 					else
@@ -687,8 +671,6 @@ void delete_enumerated_saved_game_file(long saved_game_file_index)
 
 			remove_cached_saved_game_file_entry(saved_game_file_index);
 		}
-#endif
-
 	}
 }
 
@@ -698,20 +680,23 @@ bool saved_game_file_open(s_file_reference *saved_game_file, long saved_game_fil
 
 	if (!saved_game_is_default_from_saved_game_file_index(saved_game_file_index))
 	{
-		c_static_string<256> full_path;
+		c_static_wchar_string<256> full_path;
 		e_saved_game_file_type saved_game_file_type = type_from_saved_game_file_index(saved_game_file_index);
 		e_memory_unit memory_unit = memory_unit_from_saved_game_file_index(saved_game_file_index);
 		s_enumerated_saved_game_file data;
-		char unused_drive_letter;
 		unsigned long file_error_code;
+		char unused_drive_letter;
 
 		match_assert(THIS_FILE, 818, saved_game_file!=NULL);
+
+		/* a bug of the original: the path is converted before it is known */
+		c_static_string<256> full_path_char(full_path.get_string());
 
 		if (input_gamepad_has_memory_unit(memory_unit, &unused_drive_letter) &&
 			get_cached_saved_game_file_entry(saved_game_file_index, &data) &&
 			saved_game_file_type == data.type &&
 			get_saved_game_full_path(data.directory_path, saved_game_file_type, &full_path) &&
-			file_reference_create_from_path(saved_game_file, full_path, false) &&
+			file_reference_create_from_path(saved_game_file, full_path_char.get_string(), false) &&
 			file_open(saved_game_file, FLAG(_permission_read_bit) | FLAG(_permission_write_bit), &file_error_code))
 		{
 			success = true;
@@ -733,30 +718,31 @@ void saved_game_files_notify_memory_unit_changed(e_memory_unit memory_unit)
 
 bool saved_game_file_get_useable_untitled_saved_game_file_name(e_saved_game_file_type saved_game_file_type, wchar_t *const display_name)
 {
-	char drive_letter;
+	char unused_drive_letter;
 
 	match_assert(THIS_FILE, 859, display_name!=NULL);
 
 	*display_name = L'\0';
 
-	if (input_gamepad_has_memory_unit(_memory_unit_hard_drive, &drive_letter))
+	if (input_gamepad_has_memory_unit(_memory_unit_hard_drive, &unused_drive_letter))
 	{
-#ifdef _XBOX
-		char root_path[k_memory_unit_pathname_length] = "";
-		char directory_path[256] = "";
+		char ascii[MAX_PATH] = "";
+		wchar_t directory_path[MAX_PATH] = L"";
 		long index;
 
-		saved_game_files_build_ascii_memory_unit_pathname(_memory_unit_hard_drive, root_path, sizeof(root_path));
+		saved_game_files_build_ascii_memory_unit_pathname(_memory_unit_hard_drive, ascii, sizeof(ascii));
 
 		for (index = 0; index < k_maximum_untitled_saved_games; index++)
 		{
+			unsigned long error_code;
+
 			usnzprintf(display_name, k_saved_game_file_display_name_length, L"Halo%04d", index + 1);
 
 			c_static_wchar_string<128> full_display_name;
 			get_saved_game_full_display_name(display_name, saved_game_file_type, g_saved_game_files_globals.current_language, &full_display_name);
 
 			DEBUG_XBOX_MEMORY_CONSUMER("XCreateSaveGame", 874);
-			DWORD error_code = XCreateSaveGame(root_path, full_display_name, OPEN_EXISTING, 0, directory_path, sizeof(directory_path));
+			error_code = XCreateSaveGame(ascii, full_display_name.get_string(), OPEN_EXISTING, 0, directory_path, NUMBEROF(directory_path));
 			xbox_memory_consumer_end();
 
 			if (error_code == ERROR_SUCCESS)
@@ -774,14 +760,12 @@ bool saved_game_file_get_useable_untitled_saved_game_file_name(e_saved_game_file
 			error(_error_silent, "%d untitled saved games! clean up your hard drive!!", k_maximum_untitled_saved_games);
 			*display_name = L'\0';
 		}
-#endif
-
 	}
 
 	return *display_name != L'\0';
 }
 
-bool saved_game_file_get_path_to_enclosing_directory(long saved_game_file_index, c_static_string<256> *out_full_path)
+bool saved_game_file_get_path_to_enclosing_directory(long saved_game_file_index, c_static_wchar_string<256> *out_full_path)
 {
 	bool success = false;
 
@@ -810,7 +794,7 @@ bool saved_game_file_get_path_to_enclosing_directory(long saved_game_file_index,
 	return success;
 }
 
-bool saved_game_file_get_auxilary_file_path(long saved_game_file_index, c_static_string<256> *out_full_path)
+bool saved_game_file_get_auxilary_file_path(long saved_game_file_index, c_static_wchar_string<256> *out_full_path)
 {
 	bool success = false;
 
@@ -818,7 +802,7 @@ bool saved_game_file_get_auxilary_file_path(long saved_game_file_index, c_static
 
 	if (saved_game_file_get_path_to_enclosing_directory(saved_game_file_index, out_full_path))
 	{
-		out_full_path->append("auxilary.bin");
+		out_full_path->append(L"auxilary.bin");
 		success = true;
 	}
 
@@ -829,24 +813,22 @@ bool saved_game_file_name_unique(e_saved_game_file_type saved_game_file_type, wc
 {
 	bool unique = false;
 
-#ifdef _XBOX
 	if (display_name && *display_name && g_saved_game_main_menu_globals)
 	{
+		char unused_drive_letter;
 		e_memory_unit memory_unit = _memory_unit_hard_drive;
-		char drive_letter;
 
-		if (input_gamepad_has_memory_unit(memory_unit, &drive_letter))
+		if (input_gamepad_has_memory_unit(memory_unit, &unused_drive_letter))
 		{
-			char directory_path[256] = "";
+			char ascii[MAX_PATH] = "";
+			wchar_t directory_path[MAX_PATH] = L"";
+			unsigned long error_code;
 			c_static_wchar_string<128> full_display_name;
-			DWORD error_code;
 
 			if (get_saved_game_full_display_name(display_name, saved_game_file_type, g_saved_game_files_globals.current_language, &full_display_name))
 			{
-				char root_path[k_memory_unit_pathname_length];
-
 				DEBUG_XBOX_MEMORY_CONSUMER("XCreateSaveGame", 993);
-				error_code = XCreateSaveGame(saved_game_files_build_ascii_memory_unit_pathname(_memory_unit_hard_drive, root_path, sizeof(root_path)), full_display_name, OPEN_EXISTING, 0, directory_path, sizeof(directory_path));
+				error_code = XCreateSaveGame(saved_game_files_build_ascii_memory_unit_pathname(_memory_unit_hard_drive, ascii, sizeof(ascii)), full_display_name.get_string(), OPEN_EXISTING, 0, directory_path, NUMBEROF(directory_path));
 				xbox_memory_consumer_end();
 
 				if (error_code != ERROR_SUCCESS)
@@ -856,21 +838,19 @@ bool saved_game_file_name_unique(e_saved_game_file_type saved_game_file_type, wc
 			}
 		}
 	}
-#endif
 
 	return unique;
 }
 
 bool saved_game_verify_checksum(void const *buffer, long buffer_size)
 {
+	s_saved_game_checksum checksum;
 	bool valid = false;
 
 	match_assert(THIS_FILE, 1074, buffer_size > sizeof(s_saved_game_checksum));
 
 	if (buffer_size > sizeof(s_saved_game_checksum))
 	{
-		s_saved_game_checksum checksum;
-
 		valid = saved_game_get_checksum(offset_pointer(buffer, sizeof(s_saved_game_checksum)), buffer_size - sizeof(s_saved_game_checksum), &checksum);
 		if (valid)
 		{
@@ -884,36 +864,11 @@ bool saved_game_verify_checksum(void const *buffer, long buffer_size)
 static bool saved_game_get_checksum(void const *buffer, long buffer_size, s_saved_game_checksum *checksum)
 {
 	bool success = true;
-#ifdef _XBOX
-	HANDLE handle;
-#endif
 
 	match_assert(THIS_FILE, 1025, buffer!=NULL);
 	match_assert(THIS_FILE, 1026, buffer_size>0);
 
 	csmemset(checksum, 0, sizeof(*checksum));
-
-#ifdef _XBOX
-	DEBUG_XBOX_MEMORY_CONSUMER("XCalculateSignature", 1030);
-	handle = XCalculateSignatureBegin(XCALCSIG_FLAG_SAVE_GAME);
-	if (handle == INVALID_HANDLE_VALUE)
-	{
-		success = false;
-	}
-	else
-	{
-		if (XCalculateSignatureUpdate(handle, (byte const *)buffer, buffer_size) != ERROR_SUCCESS)
-		{
-			success = false;
-		}
-
-		if (XCalculateSignatureEnd(handle, checksum) != ERROR_SUCCESS)
-		{
-			success = false;
-		}
-	}
-	xbox_memory_consumer_end();
-#endif
 
 	if (!success)
 	{
@@ -1018,13 +973,15 @@ bool saved_game_file_read_nonblocking(long saved_game_file_index, void *buffer, 
 	else
 	{
 		s_enumerated_saved_game_file file;
-		c_static_string<256> full_path;
+		c_static_wchar_string<256> full_path;
 
 		if (get_cached_saved_game_file_entry(saved_game_file_index, &file) &&
 			file.original_language != _language_invalid &&
 			get_saved_game_full_path(file.directory_path, file.type, &full_path))
 		{
-			success = saved_game_async_queue_read(full_path, buffer, size, false, in_out_completion);
+			c_static_string<256> full_path_char(full_path.get_string());
+
+			success = saved_game_async_queue_read(full_path_char.get_string(), buffer, size, false, in_out_completion);
 		}
 	}
 
@@ -1047,44 +1004,21 @@ static bool saved_game_index_compare(long a, long b, void const *context)
 	return result;
 }
 
+/* The drive of a memory unit is that of the directory with the saved games. */
 char *saved_game_files_build_ascii_memory_unit_pathname(e_memory_unit memory_unit, char *buffer, short buffer_length)
 {
-	char drive_letter;
+	wchar_t buffer_wide[MAX_PATH] = L"";
 
-	match_assert(THIS_FILE, 1251, memory_unit<k_number_of_supported_memory_units);
-	match_assert(THIS_FILE, 1252, buffer!=NULL);
-	match_assert(THIS_FILE, 1253, buffer_length>0);
-
-	if (input_gamepad_has_memory_unit(memory_unit, &drive_letter))
+	if (buffer_length < MAX_PATH || !pc_file_system_get_root(_file_type_saved_games, buffer_wide))
 	{
-		csnzprintf(buffer, buffer_length, "%c:\\", drive_letter);
+		*buffer = '\0';
 	}
 	else
 	{
-		buffer[0] = '\0';
+		WideCharToMultiByte(CP_UTF8, 0, buffer_wide, -1, buffer, buffer_length, NULL, NULL);
 	}
 
 	return buffer;
-}
-
-static bool find_and_create_directory_if_necessary(char *directory_path)
-{
-	bool success = true;
-	s_file_reference directory;
-
-	if (file_reference_create_from_path(&directory, directory_path, true))
-	{
-		if (!file_exists(&directory) && !file_create(&directory))
-		{
-			success = false;
-		}
-	}
-	else
-	{
-		success = false;
-	}
-
-	return success;
 }
 
 static bool memory_unit_has_changed(e_memory_unit memory_unit)
@@ -1094,37 +1028,39 @@ static bool memory_unit_has_changed(e_memory_unit memory_unit)
 
 static void enumerate_memory_unit(e_memory_unit memory_unit, s_saved_game_file_memory_unit_map *memory_unit_map)
 {
-	char drive_letter;
+	char unused_drive_letter;
 
-	if (input_gamepad_has_memory_unit(memory_unit, &drive_letter))
+	if (input_gamepad_has_memory_unit(memory_unit, &unused_drive_letter))
 	{
-		c_saved_game_file_initializer saved_game_file_initializer(memory_unit_map);
-#ifdef _XBOX
-		XGAME_FIND_DATA find_data;
-		char root[k_memory_unit_pathname_length] = "";
+		c_saved_game_file_initializer memory_unit_map_initializer(memory_unit_map);
+		char ascii_path[MAX_PATH] = "";
+		XGAME_FIND_DATA game_data;
 		HANDLE saved_game_handle;
 		BOOL valid;
 
 		DEBUG_XBOX_MEMORY_CONSUMER("iterating_through_saved_game_files", 1313);
 
-		saved_game_handle = XFindFirstSaveGame(saved_game_files_build_ascii_memory_unit_pathname(memory_unit, root, sizeof(root)), &find_data);
-		for (valid = saved_game_handle != INVALID_HANDLE_VALUE ? true : false; valid; valid = XFindNextSaveGame(saved_game_handle, &find_data))
+		saved_game_handle = XFindFirstSaveGame(saved_game_files_build_ascii_memory_unit_pathname(memory_unit, ascii_path, sizeof(ascii_path)), &game_data);
+		for (valid = saved_game_handle != INVALID_HANDLE_VALUE ? true : false; valid; valid = XFindNextSaveGame(saved_game_handle, &game_data))
 		{
 			s_enumerated_saved_game_file file;
 			s_file_reference file_ref;
 			bool found = false;
 
 			csmemset(&file, 0, sizeof(file));
-			file.directory_path.set(find_data.szSaveGameDirectory);
+			file.directory_path.set(game_data.szSaveGameDirectory);
 
-			for (e_saved_game_file_type type = _saved_game_file_type_player_profile; type < k_number_of_saved_game_file_types; type++)
+			for (e_saved_game_file_type file_type = _saved_game_file_type_player_profile; file_type < k_number_of_saved_game_file_types; file_type++)
 			{
-				c_static_string<256> full_path;
+				c_static_wchar_string<256> full_path;
 
-				get_saved_game_full_path(file.directory_path, type, &full_path);
-				if (file_reference_create_from_path(&file_ref, full_path, false) && file_exists(&file_ref))
+				get_saved_game_full_path(file.directory_path, file_type, &full_path);
+
+				c_static_string<256> full_path_char(full_path.get_string());
+
+				if (file_reference_create_from_path(&file_ref, full_path_char.get_string(), false) && file_exists(&file_ref))
 				{
-					file.type = type;
+					file.type = file_type;
 					found = true;
 					break;
 				}
@@ -1132,8 +1068,8 @@ static void enumerate_memory_unit(e_memory_unit memory_unit, s_saved_game_file_m
 
 			if (found)
 			{
-				parse_full_saved_game_display_name(find_data.szSaveGameName, file.type, &file.original_language, &file.display_name);
-				if (saved_game_file_initializer.add_saved_game_file(&file))
+				parse_full_saved_game_display_name(game_data.szSaveGameName, file.type, &file.original_language, &file.display_name);
+				if (memory_unit_map_initializer.add_saved_game_file(&file))
 				{
 				}
 				else
@@ -1147,7 +1083,7 @@ static void enumerate_memory_unit(e_memory_unit memory_unit, s_saved_game_file_m
 				char ascii_message[256];
 
 				usnzprintf(message, NUMBEROF(message), L"unrecognized saved game file found by XFindNextSaveGame(): display name= '%s' path= '%hs'",
-					find_data.szSaveGameName, find_data.wfd.cFileName);
+					game_data.szSaveGameName, game_data.wfd.cFileName);
 				wchar_string_to_ascii_string(message, ascii_message, NUMBEROF(ascii_message));
 				error(_error_silent, ascii_message);
 			}
@@ -1159,9 +1095,12 @@ static void enumerate_memory_unit(e_memory_unit memory_unit, s_saved_game_file_m
 		}
 
 		xbox_memory_consumer_end();
-#endif
-
 	}
+}
+
+/* An empty function here; that it is this one is a guess, it has the calls that xbox_memory_consumer_end had in 2004. */
+void xbox_memory_consumer_end(void)
+{
 }
 
 static void enumerate_default_player_profiles(void)
@@ -1172,7 +1111,7 @@ static void enumerate_default_player_profiles(void)
 
 		default_file.saved_game_file_type = _saved_game_file_type_player_profile;
 
-		c_static_wchar_string<256> default_name_string;
+		c_static_wchar_string<512> default_name_string;
 
 		string_list_get_hardcoded_normal_string_by_language(
 			g_saved_game_files_globals.saved_game_defaults_index,
@@ -1295,7 +1234,7 @@ static bool append_cached_saved_game_file_entry(e_memory_unit memory_unit, s_enu
 {
 	bool result = false;
 
-	match_assert(THIS_FILE, 1521, file);
+	match_assert(THIS_FILE, 1543, file);
 
 	if (g_saved_game_main_menu_globals)
 	{
@@ -1468,22 +1407,21 @@ e_game_variant_type game_variant_type_from_file_type(e_saved_game_file_type type
 	return variant_type;
 }
 
-char const *saved_game_file_get_file_name(e_saved_game_file_type type)
+wchar_t const *saved_game_file_get_file_name(e_saved_game_file_type type)
 {
-	char const *name = "unknown";
-	char const *file_names[] =
+	wchar_t const *name = L"unknown";
+	wchar_t const *file_names[] =
 	{
-		"profile",
-		"slayer",
-		"koth",
-		"race",
-		"oddball",
-		"juggernaut",
-		"headhunter",
-		"ctf",
-		"assault",
-		"territories",
-		"playlist"
+		L"profile",
+		L"slayer",
+		L"koth",
+		L"race",
+		L"oddball",
+		L"juggernaut",
+		L"headhunter",
+		L"ctf",
+		L"assault",
+		L"territories"
 	};
 
 	if (type >= 0 && type < NUMBEROF(file_names))
@@ -1508,8 +1446,7 @@ static string_id saved_game_file_get_display_id(e_saved_game_file_type saved_gam
 		_string_id_headhunter_display_name,
 		_string_id_ctf_display_name,
 		_string_id_assault_display_name,
-		_string_id_territories_display_name,
-		_string_id_playlist_display_name
+		_string_id_territories_display_name
 	};
 
 	if (saved_game_file_type >= 0 && saved_game_file_type < NUMBEROF(display_ids))
@@ -1583,36 +1520,22 @@ long saved_game_files_compute_storage_block_count(e_saved_game_file_type saved_g
 
 long saved_game_files_compute_storage_block_count_direct(long size)
 {
-#ifdef _XBOX
-	char pathname[k_memory_unit_pathname_length];
-	long overhead_size;
-
-	saved_game_files_build_ascii_memory_unit_pathname(_memory_unit_hard_drive, pathname, sizeof(pathname));
-	overhead_size = XGetDiskClusterSize(pathname) * k_saved_game_overhead_cluster_count;
-
-	return (size + overhead_size + k_storage_block_size - 1) / k_storage_block_size;
-#else
-	return 0;
-#endif
+	return (size + k_storage_block_size - 1) / k_storage_block_size;
 }
 
 bool saved_game_files_sufficient_storage_block_available(long block_count)
 {
-#ifdef _XBOX
-	char pathname[k_memory_unit_pathname_length];
-	ULARGE_INTEGER free_bytes_available;
-	ULARGE_INTEGER total_bytes;
-	ULARGE_INTEGER total_free_bytes;
-	long required_bytes = block_count * k_storage_block_size;
+	long storage_bytes_required = block_count * k_storage_block_size;
+	char ascii_mu_path[MAX_PATH];
+	ULARGE_INTEGER storage_bytes_available;
+	ULARGE_INTEGER unused_bytes_total;
+	ULARGE_INTEGER unused_free_bytes_total;
 	BOOL success;
 
-	saved_game_files_build_ascii_memory_unit_pathname(_memory_unit_hard_drive, pathname, sizeof(pathname));
-	success = GetDiskFreeSpaceEx(pathname, &free_bytes_available, &total_bytes, &total_free_bytes);
+	saved_game_files_build_ascii_memory_unit_pathname(_memory_unit_hard_drive, ascii_mu_path, sizeof(ascii_mu_path));
+	success = GetDiskFreeSpaceExA(ascii_mu_path, &storage_bytes_available, &unused_bytes_total, &unused_free_bytes_total);
 
-	return success && free_bytes_available.QuadPart >= required_bytes;
-#else
-	return true;
-#endif
+	return success && storage_bytes_available.QuadPart >= storage_bytes_required;
 }
 
 bool saved_game_files_verify_storage_requirements(void)
@@ -1620,7 +1543,7 @@ bool saved_game_files_verify_storage_requirements(void)
 	return true;
 }
 
-bool get_saved_game_full_path(char const *in_directory_path, e_saved_game_file_type saved_game_file_type, c_static_string<256> *out_full_path)
+bool get_saved_game_full_path(wchar_t const *in_directory_path, e_saved_game_file_type saved_game_file_type, c_static_wchar_string<256> *out_full_path)
 {
 	match_assert(THIS_FILE, 1957, in_directory_path);
 	match_assert(THIS_FILE, 1958, out_full_path);
@@ -1640,7 +1563,7 @@ bool get_saved_game_full_display_name(wchar_t const *display_name, e_saved_game_
 
 	out_full_display_name->clear();
 
-	c_static_wchar_string<256> prefix_string;
+	c_static_wchar_string<512> prefix_string;
 	prefix_string.clear();
 
 	if (language != _language_invalid)
@@ -1672,8 +1595,8 @@ static void parse_full_saved_game_display_name(wchar_t const *full_display_name,
 	string_id display_id;
 	long language;
 
-	match_assert(THIS_FILE, 1981, full_display_name);
-	match_assert(THIS_FILE, 1982, out_display_name);
+	match_assert(THIS_FILE, 2007, full_display_name);
+	match_assert(THIS_FILE, 2008, out_display_name);
 
 	*out_language = _language_invalid;
 	out_display_name->set(full_display_name);
@@ -1685,9 +1608,9 @@ static void parse_full_saved_game_display_name(wchar_t const *full_display_name,
 	{
 		e_language actual_language = (e_language)((language + language_index) % k_language_count);
 
-		match_assert(THIS_FILE, 1994, IN_RANGE(actual_language, k_first_language, k_language_count-1));
+		match_assert(THIS_FILE, 2020, IN_RANGE(actual_language, k_first_language, k_language_count-1));
 
-		c_static_wchar_string<256> prefix;
+		c_static_wchar_string<512> prefix;
 		string_list_get_hardcoded_normal_string_by_language(g_saved_game_files_globals.saved_game_defaults_index, display_id, actual_language, &prefix);
 		prefix.append(k_dashboard_separator_string);
 
@@ -1702,7 +1625,7 @@ static void parse_full_saved_game_display_name(wchar_t const *full_display_name,
 	}
 }
 
-bool saved_game_create_metadata_image(char const *directory_path, e_saved_game_file_type saved_game_file_type)
+bool saved_game_create_metadata_image(wchar_t const *directory_path, e_saved_game_file_type saved_game_file_type)
 {
 	bool success = false;
 	byte const *metadata_image = NULL;
@@ -1720,14 +1643,14 @@ bool saved_game_create_metadata_image(char const *directory_path, e_saved_game_f
 	}
 	else
 	{
-		c_static_string<256> image_full_path;
 		s_file_reference image_file;
 		unsigned long error_code;
+		c_static_string<256> image_full_path;
 
 		image_full_path.set(directory_path);
 		image_full_path.append("SaveImage.xbx");
 
-		success = file_reference_create_from_path(&image_file, image_full_path, false) &&
+		success = file_reference_create_from_path(&image_file, image_full_path.get_string(), false) &&
 			file_create(&image_file) &&
 			file_open(&image_file, FLAG(_permission_write_bit), &error_code) &&
 			file_write(&image_file, metadata_image_size, metadata_image) &&
@@ -1837,7 +1760,7 @@ long saved_game_files_refresh_tracked_saved_game(long saved_game_file_index)
 					while (enumerator.next(&file, &enumerated_index))
 					{
 						if (file.type == saved_game_file_type &&
-							strncmp_debug(tracked_file->saved_game_file.directory_path, file.directory_path, sizeof(file.directory_path)) == 0)
+							wcsncmp(tracked_file->saved_game_file.directory_path, file.directory_path, MAX_PATH) == 0)
 						{
 							match_assert(THIS_FILE, 2196, file.original_language==tracked_file->saved_game_file.original_language);
 
@@ -1854,12 +1777,9 @@ long saved_game_files_refresh_tracked_saved_game(long saved_game_file_index)
 			}
 		}
 
-		match_assert(THIS_FILE, 2188, new_saved_game_file_index!=NONE);
-
-		saved_game_files_remove_tracked_saved_game(saved_game_file_index);
-
 		if (new_saved_game_file_index != NONE)
 		{
+			saved_game_files_remove_tracked_saved_game(saved_game_file_index);
 			saved_game_files_add_tracked_saved_game(new_saved_game_file_index);
 		}
 	}
@@ -1882,14 +1802,14 @@ long saved_game_files_refresh_tracked_saved_game(long saved_game_file_index)
 			s_enumerated_saved_game_file file;
 			bool found_entry = get_cached_saved_game_file_entry(saved_game_file_index, &file);
 
-			match_assert(THIS_FILE, 2218, found_entry);
-			match_assert(THIS_FILE, 2243, file.type==saved_game_file_type);
+			if (found_entry)
+			{
+				match_assert(THIS_FILE, 2243, file.type==saved_game_file_type);
 
-			new_saved_game_file_index = saved_game_file_index;
+				new_saved_game_file_index = saved_game_file_index;
+			}
 		}
 	}
-
-	match_assert(THIS_FILE, 2225, new_saved_game_file_index!=NONE);
 
 	return new_saved_game_file_index;
 }
@@ -2059,9 +1979,6 @@ long saved_game_file_size(e_saved_game_file_type saved_game_file_type)
 	case _saved_game_file_type_game_variant_territories:
 		size = sizeof(s_game_variant);
 		break;
-	case _saved_game_file_type_playlist:
-		size = sizeof(s_game_variant_playlist);
-		break;
 	default:
 		match_unreachable(THIS_FILE, 2440);
 	}
@@ -2075,7 +1992,7 @@ bool saved_game_file_read_auxilary_data_nonblocking(long saved_game_file_index, 
 	match_assert(THIS_FILE, 2455, completion);
 
 	bool success = false;
-	c_static_string<256> auxilary_filename;
+	c_static_wchar_string<256> auxilary_filename;
 
 	if (saved_game_file_get_auxilary_file_path(saved_game_file_index, &auxilary_filename))
 	{
@@ -2090,7 +2007,7 @@ bool saved_game_file_write_auxilary_data_nonblocking(long saved_game_file_index,
 	match_assert(THIS_FILE, 2476, completion);
 
 	bool success = false;
-	c_static_string<256> auxilary_filename;
+	c_static_wchar_string<256> auxilary_filename;
 
 	if (saved_game_file_get_auxilary_file_path(saved_game_file_index, &auxilary_filename))
 	{
@@ -2110,36 +2027,14 @@ bool saved_game_file_read_non_roamable_title_data_nonblocking(void *buffer, long
 	return saved_game_async_queue_title_read(buffer, size, completion);
 }
 
-#ifdef _XBOX
 static long saved_game_files_get_certifiable_total_saved_game_files_count(e_memory_unit memory_unit)
 {
 	long count = 0;
-	char pathname[k_memory_unit_pathname_length] = "";
-	XGAME_FIND_DATA saved_game_data;
-	HANDLE handle;
-	BOOL file_found;
-
-	DEBUG_XBOX_MEMORY_CONSUMER("iterating_through_saved_game_files", 2489);
-
-	handle = XFindFirstSaveGame(saved_game_files_build_ascii_memory_unit_pathname(memory_unit, pathname, sizeof(pathname)), &saved_game_data);
-
-	for (file_found = handle != INVALID_HANDLE_VALUE ? true : false; file_found; file_found = XFindNextSaveGame(handle, &saved_game_data))
-	{
-		count++;
-	}
-
-	if (handle != INVALID_HANDLE_VALUE && !XFindClose(handle))
-	{
-		error(_error_silent, "XFindClose() failed");
-	}
-
-	xbox_memory_consumer_end();
 
 	return count;
 }
-#endif
 
-static void string_list_get_hardcoded_normal_string_by_language(long string_list_index, string_id string, e_language language, c_static_wchar_string<256> *buffer)
+static void string_list_get_hardcoded_normal_string_by_language(long string_list_index, string_id string, e_language language, c_static_wchar_string<512> *buffer)
 {
 	wchar_t const *hardcoded_string = L"";
 
@@ -2191,7 +2086,7 @@ static void string_list_get_hardcoded_normal_string_by_language(long string_list
 #ifdef DEBUG
 	if (string_list_index != NONE)
 	{
-		c_static_wchar_string<256> old_string;
+		c_static_wchar_string<512> old_string;
 
 		string_list_get_normal_string_by_language(string_list_index, string, language, &old_string);
 		match_assert(THIS_FILE, 3066, ustrcmp(buffer->get_string(), old_string.get_string()) == 0);
@@ -2665,4 +2560,10 @@ static wchar_t const *get_hardcoded_default_player_profile_name_string(e_languag
 	}
 
 	return string;
+}
+
+/* the directory of all saved games, in a buffer of MAX_PATH characters; the name is ours, nothing in the tools calls it */
+bool saved_game_files_get_root_directory(wchar_t *full_path)
+{
+	return pc_file_system_get_path(_file_type_saved_games, NULL, full_path, false);
 }

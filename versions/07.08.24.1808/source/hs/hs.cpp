@@ -1,11 +1,11 @@
 /* ---------- headers */
 
+#include "cseries/cseries.h"
+
 #include <stddef.h>
 #include <stdio.h>
 #include <ctype.h>
 #include <string.h>
-
-#include "cseries/cseries.h"
 #include "ai/actor_types.h"
 #include "ai/ai.h"
 #include "ai/ai_orders.h"
@@ -14,6 +14,7 @@
 #include "ai/cl_engine.h"
 #include "ai/squads.h"
 #include "ai/zone.h"
+#include "architect/h2alang/h2alang.h"
 #include "cache/cache_files.h"
 #include "cseries/allocation.h"
 #include "cseries/cseries_errors.h"
@@ -387,20 +388,84 @@ void hs_initialize(void)
 	match_vassert(THIS_FILE, 329, hs_object_type_masks[NUMBER_OF_HS_OBJECT_TYPES - 1], "you can't add an hs object type without defining its mask");
 	match_vassert(THIS_FILE, 330, hs_type_names[NUMBER_OF_HS_NODE_TYPES - 1], "you can't add an hs type without defining its name.");
 
-	g_hs_syntax_data = data_new_disconnected("script node", k_maximum_hs_syntax_nodes_per_scenario, sizeof(hs_syntax_node), 0, THIS_FILE, 324, g_normal_allocation);
+	g_hs_syntax_data = data_new_disconnected("script node", k_maximum_hs_syntax_nodes_per_scenario, sizeof(hs_syntax_node), 0, THIS_FILE, 332, g_normal_allocation);
 	object_lists_initialize();
 	hs_runtime_initialize();
 	hs_initialize_for_new_map();
 }
 
+#ifdef TAG_BUILD
+
+bool hs_scenario_clean(scenario *scenario)
+{
+	bool had_scripts = scenario->hs_scripts.count > 0;
+
+	tag_block_delete_all_elements(&scenario->hs_scripts);
+
+	return had_scripts;
+}
+
+bool hs_scenario_merge(scenario *master, scenario const *slave)
+{
+	short slave_source_file_index;
+	bool success = true;
+
+	for (slave_source_file_index = 0; slave_source_file_index < slave->hs_source_files.count; slave_source_file_index++)
+	{
+		hs_source_file *slave_source_file = TAG_BLOCK_GET_ELEMENT(&slave->hs_source_files, slave_source_file_index, hs_source_file);
+		short master_source_file_index;
+
+		for (master_source_file_index = 0; master_source_file_index < master->hs_source_files.count; master_source_file_index++)
+		{
+			hs_source_file *master_source_file = TAG_BLOCK_GET_ELEMENT(&master->hs_source_files, master_source_file_index, hs_source_file);
+
+			if (!csstricmp(slave_source_file->name, master_source_file->name))
+			{
+				break;
+			}
+		}
+
+		if (master_source_file_index == master->hs_source_files.count)
+		{
+			master_source_file_index = tag_block_add_element(&master->hs_source_files);
+
+			if (master_source_file_index != NONE)
+			{
+				hs_source_file *master_source_file = TAG_BLOCK_GET_ELEMENT(&master->hs_source_files, master_source_file_index, hs_source_file);
+
+				csstrnzcpy(master_source_file->name, slave_source_file->name, sizeof(master_source_file->name));
+
+				if (tag_data_resize(&master_source_file->source, slave_source_file->source.size))
+				{
+					csmemcpy(tag_data_get_address(&master_source_file->source), tag_data_get_address(&slave_source_file->source), slave_source_file->source.size);
+				}
+				else
+				{
+					success = false;
+				}
+			}
+			else
+			{
+				success = false;
+			}
+		}
+	}
+
+	hs_scenario_clean(master);
+
+	return success;
+}
+
+#endif
+
 bool hs_scenario_postprocess(bool hack)
 {
+	bool success = true;
 	char const *error_message;
 	char const *error_source;
-	bool scenarios_merged;
-	bool success = true;
 	scenario *scenario = global_scenario_get();
 	s_data_array *old_syntax_data = g_hs_syntax_data;
+	bool scenarios_merged;
 
 	if (scenario->hs_syntax_datums.count == 0)
 	{
@@ -409,7 +474,7 @@ bool hs_scenario_postprocess(bool hack)
 
 	if (TEST_BIT(g_hs_syntax_data->flags, _data_array_disconnected_bit))
 	{
-		data_connect(g_hs_syntax_data, scenario->hs_syntax_datums.count, scenario->hs_syntax_datums.address);
+		data_connect(g_hs_syntax_data, scenario->hs_syntax_datums.count, tag_block_get_address(&scenario->hs_syntax_datums));
 	}
 
 	scenarios_merged = scenario->hs_scripts.count == 0 && scenario->hs_source_files.count > 0;
@@ -463,9 +528,7 @@ bool hs_scenario_postprocess(bool hack)
 	}
 #endif
 
-	if (scenario->hs_scripts.count)
-	{
-	}
+
 
 	if (hack)
 	{
@@ -503,68 +566,6 @@ void hs_dispose_from_old_map(void)
 	object_lists_dispose_from_old_map();
 }
 
-#ifdef TAG_BUILD
-
-bool hs_scenario_clean(scenario *scenario)
-{
-	bool had_scripts = scenario->hs_scripts.count > 0;
-
-	tag_block_delete_all_elements(&scenario->hs_scripts);
-
-	return had_scripts;
-}
-
-bool hs_scenario_merge(scenario *master, scenario const *slave)
-{
-	short slave_source_file_index;
-	bool success = true;
-
-	for (slave_source_file_index = 0; slave_source_file_index < slave->hs_source_files.count; slave_source_file_index++)
-	{
-		short master_source_file_index;
-		hs_source_file *slave_source_file = TAG_BLOCK_GET_ELEMENT(&slave->hs_source_files, slave_source_file_index, hs_source_file);
-
-		for (master_source_file_index = 0; master_source_file_index < master->hs_source_files.count; master_source_file_index++)
-		{
-			if (!csstricmp(slave_source_file->name, TAG_BLOCK_GET_ELEMENT(&master->hs_source_files, master_source_file_index, hs_source_file)->name))
-			{
-				break;
-			}
-		}
-
-		if (master_source_file_index == master->hs_source_files.count)
-		{
-			short new_source_file_index = tag_block_add_element(&master->hs_source_files);
-
-			if (new_source_file_index != NONE)
-			{
-				hs_source_file *master_source_file = TAG_BLOCK_GET_ELEMENT(&master->hs_source_files, new_source_file_index, hs_source_file);
-
-				csstrnzcpy(master_source_file->name, slave_source_file->name, sizeof(master_source_file->name));
-
-				if (tag_data_resize(&master_source_file->source, slave_source_file->source.size))
-				{
-					csmemcpy(master_source_file->source.address, slave_source_file->source.address, slave_source_file->source.size);
-				}
-				else
-				{
-					success = false;
-				}
-			}
-			else
-			{
-				success = false;
-			}
-		}
-	}
-
-	hs_scenario_clean(master);
-
-	return success;
-}
-
-#endif
-
 void hs_reset_time(long previous_time)
 {
 	hs_runtime_reset_time(previous_time);
@@ -572,7 +573,7 @@ void hs_reset_time(long previous_time)
 
 void hs_dispose(void)
 {
-	data_dispose(g_hs_syntax_data, THIS_FILE, 557);
+	data_dispose(g_hs_syntax_data, THIS_FILE, 568);
 	hs_runtime_dispose();
 	object_lists_dispose();
 }
@@ -655,8 +656,8 @@ short hs_find_script_by_name(char const *name)
 {
 	if (global_scenario_index != NONE)
 	{
-		short script_index;
 		scenario *scenario = global_scenario_get();
+		short script_index;
 
 		for (script_index = 0; script_index < scenario->hs_scripts.count; script_index++)
 		{
@@ -676,8 +677,8 @@ short hs_find_tag_reference_by_index(long tag_index)
 {
 	if (global_scenario_index != NONE)
 	{
-		short reference_index;
 		scenario *scenario = global_scenario_get();
+		short reference_index;
 
 		for (reference_index = 0; reference_index < scenario->hs_references.count; reference_index++)
 		{
@@ -706,11 +707,11 @@ short hs_global_get_type(short designator)
 {
 	if (designator & FLAG(HS_GLOBAL_DESIGNATOR_EXTERNAL_BIT))
 	{
-		return hs_global_external_get(HS_GLOBAL_INDEX(designator))->type;
+		return match_pointer(THIS_FILE, 731, HS_GLOBAL_EXTERNAL_GET(HS_GLOBAL_INDEX(designator)))->type;
 	}
 	else
 	{
-		return TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->hs_globals, HS_GLOBAL_INDEX(designator), hs_global_internal)->type;
+		return match_pointer(THIS_FILE, 735, HS_GLOBAL_INTERNAL_GET(HS_GLOBAL_INDEX(designator)))->type;
 	}
 }
 
@@ -718,11 +719,11 @@ char const *hs_global_get_name(short designator)
 {
 	if (designator & FLAG(HS_GLOBAL_DESIGNATOR_EXTERNAL_BIT))
 	{
-		return hs_global_external_get(HS_GLOBAL_INDEX(designator))->name;
+		return match_pointer(THIS_FILE, 745, HS_GLOBAL_EXTERNAL_GET(HS_GLOBAL_INDEX(designator)))->name;
 	}
 	else
 	{
-		return TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->hs_globals, HS_GLOBAL_INDEX(designator), hs_global_internal)->name;
+		return match_pointer(THIS_FILE, 749, HS_GLOBAL_INTERNAL_GET(HS_GLOBAL_INDEX(designator)))->name;
 	}
 }
 
@@ -732,7 +733,7 @@ short hs_find_global_by_name(char const *name)
 
 	for (global_index = 0; global_index < k_hs_external_global_count; global_index++)
 	{
-		if (!csstricmp(name, hs_global_external_get(global_index)->name))
+		if (!csstricmp(name, match_pointer(THIS_FILE, 760, HS_GLOBAL_EXTERNAL_GET(global_index))->name))
 		{
 			return HS_GLOBAL_INDEX(global_index) | FLAG(HS_GLOBAL_DESIGNATOR_EXTERNAL_BIT);
 		}
@@ -744,7 +745,7 @@ short hs_find_global_by_name(char const *name)
 
 		for (global_index = 0; global_index < scenario->hs_globals.count; global_index++)
 		{
-			if (!csstricmp(name, TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->hs_globals, global_index, hs_global_internal)->name))
+			if (!csstricmp(name, match_pointer(THIS_FILE, 769, HS_GLOBAL_INTERNAL_GET(global_index))->name))
 			{
 				return HS_GLOBAL_INDEX(global_index);
 			}
@@ -879,40 +880,6 @@ static void hs_enumerate_variable_names(void)
 
 static void hs_enumerate_ai_names(void)
 {
-	if (global_scenario_index != NONE)
-	{
-		scenario *scenario = global_scenario_get();
-
-		for (long squad_index = 0; squad_index < scenario->ai_squads.count; squad_index++)
-		{
-			hs_tokens_enumerate_add_string(TAG_BLOCK_GET_ELEMENT(&scenario->ai_squads, squad_index, squad_definition)->name);
-		}
-
-		for (long squad_group_index = 0; squad_group_index < scenario->ai_squad_groups.count; squad_group_index++)
-		{
-			hs_tokens_enumerate_add_string(TAG_BLOCK_GET_ELEMENT(&scenario->ai_squad_groups, squad_group_index, squad_group_definition)->name);
-		}
-
-		for (long zone_index = 0; zone_index < scenario->ai_zones.count; zone_index++)
-		{
-			hs_tokens_enumerate_add_string(TAG_BLOCK_GET_ELEMENT(&scenario->ai_zones, zone_index, zone_definition)->name);
-		}
-
-		for (long order_index = 0; order_index < scenario->ai_orders.count; order_index++)
-		{
-			hs_tokens_enumerate_add_string(TAG_BLOCK_GET_ELEMENT(&scenario->ai_orders, order_index, orders_definition)->name);
-		}
-
-		if (scenario->cs_script_data.count > 0)
-		{
-			cs_script_data *sdata = cs_scenario_get_script_data(scenario);
-
-			for (long cs_index = 0; cs_index < sdata->point_sets.count; cs_index++)
-			{
-				hs_tokens_enumerate_add_string(cs_get_point_set(cs_index)->name);
-			}
-		}
-	}
 }
 
 static void hs_enumerate_ai_command_list_names(void)
@@ -939,10 +906,6 @@ static void hs_enumerate_ai_command_script_names(void)
 
 static void hs_enumerate_ai_behavior_names(void)
 {
-	for (short c = 0; c < NUMBER_OF_BEHAVIORS; c++)
-	{
-		hs_tokens_enumerate_add_string(behavior_names[c]);
-	}
 }
 
 static void hs_enumerate_starting_profile_names(void)
@@ -952,7 +915,6 @@ static void hs_enumerate_starting_profile_names(void)
 
 static void hs_enumerate_conversation_names(void)
 {
-	hs_enumerate_scenario_data(offsetof(scenario, ai_conversations), offsetof(ai_conversation, name), sizeof(ai_conversation));
 }
 
 static void hs_enumerate_object_names(void)
@@ -987,27 +949,10 @@ static void hs_enumerate_cutscene_recording_names(void)
 
 static void hs_enumerate_navpoints(void)
 {
-	if (global_scenario_index != NONE && interface_get_tag_index(_interface_hud_globals) != NONE)
-	{
-		hud_globals_definition *hud_globals = (hud_globals_definition *)tag_get(HUD_GLOBALS_DEFINITION_TAG, interface_get_tag_index(_interface_hud_globals));
-
-		hs_enumerate_block_data(&hud_globals->waypoint.arrows, offsetof(hud_waypoint_arrow, name), sizeof(hud_waypoint_arrow));
-	}
 }
 
 static void hs_enumerate_hud_messages(void)
 {
-	if (global_scenario_index != NONE)
-	{
-		long hud_messages_index = global_scenario_get()->hud_messages.index;
-
-		if (hud_messages_index != NONE)
-		{
-			hud_state_messages *hud_messages = (hud_state_messages *)tag_get(HUD_STATE_MESSAGES_TAG, hud_messages_index);
-
-			hs_enumerate_block_data(&hud_messages->messages, offsetof(hud_state_message_definition, name), sizeof(hud_state_message_definition));
-		}
-	}
 }
 
 short hs_tokens_enumerate(char const *substring, long type_flags, char const **results, short maximum_count)
@@ -1054,8 +999,8 @@ bool hs_initialize_source_file(hs_source_file *source_file, s_file_reference *fi
 		{
 			if (tag_data_resize(&source_file->source, source_bytes + 1))
 			{
-				char name[256];
 				char *destination = (char *)tag_data_get_pointer(&source_file->source, 0, source_bytes + 1);
+				char name[256];
 
 				csmemcpy(destination, source, source_bytes);
 				destination[source_bytes] = '\0';
@@ -1070,7 +1015,7 @@ bool hs_initialize_source_file(hs_source_file *source_file, s_file_reference *fi
 
 			if (source)
 			{
-				match_free(THIS_FILE, 1233, source);
+				match_free(THIS_FILE, 1256, source);
 			}
 		}
 #else
@@ -1107,8 +1052,8 @@ bool hs_initialize_source_file(hs_source_file *source_file, s_file_reference *fi
 bool hs_rebuild_source_file(hs_source_file *source_file, s_file_reference const *directory)
 {
 	bool success = false;
-	s_file_reference script_file;
 	char script_file_name[256];
+	s_file_reference script_file;
 
 	csstrnzcpy(script_file_name, source_file->name, sizeof(script_file_name));
 	csstrnzcat(script_file_name, ".hsc", sizeof(script_file_name));
@@ -1163,13 +1108,13 @@ void hs_help(char const *function_name)
 
 void hs_doc(void)
 {
-	FILE *file = fopen("hs_doc.txt", "w");
+	FILE *file;
+	char printbuffer[2048];
 
-	if (file)
+	if (fopen_s(&file, "hs_doc.txt", "w") == 0)
 	{
 		for (long function_index = 0; function_index < hs_function_table_count; function_index++)
 		{
-			char printbuffer[2048];
 
 			hs_get_function_parameters_string((short)function_index, printbuffer, sizeof(printbuffer));
 			fprintf(file, "%s\r\n", printbuffer);
@@ -1183,11 +1128,11 @@ void hs_doc(void)
 
 bool hs_compile_and_evaluate(char const *expression, bool interactive)
 {
-	char expressionbuf[HS_MAXIMUM_DYNAMIC_SOURCE_DATA_BYTES];
-	bool success = false;
-	bool empty;
-	char *source;
 	long expression_index;
+	char expressionbuf[HS_MAXIMUM_DYNAMIC_SOURCE_DATA_BYTES];
+	bool empty;
+	bool success = false;
+	char *source;
 
 	random_seed_allow_use();
 	csstrnzcpy(expressionbuf, expression, sizeof(expressionbuf));
@@ -1203,7 +1148,7 @@ bool hs_compile_and_evaluate(char const *expression, bool interactive)
 
 	for (source = expressionbuf; *source; source++)
 	{
-		if (!isspace(*source))
+		if (!isspace((byte)*source))
 		{
 			empty = false;
 			break;
@@ -1212,11 +1157,11 @@ bool hs_compile_and_evaluate(char const *expression, bool interactive)
 
 	if (!empty)
 	{
+		char fakery_buffer[HS_MAXIMUM_DYNAMIC_SOURCE_DATA_BYTES];
 		char const *error_message;
 		char const *error_source;
-		char fakery_buffer[HS_MAXIMUM_DYNAMIC_SOURCE_DATA_BYTES];
 		short fakery_type = _hs_fakery_none;
-		hs_syntax_node temporary_nodes[MAXIMUM_TEMPORARY_HS_SYNTAX_NODES];
+		hs_syntax_node temporary_syntax_data[MAXIMUM_TEMPORARY_HS_SYNTAX_NODES];
 		bool use_temporary_syntax_data;
 
 		if (g_hs_syntax_data && g_hs_syntax_data->valid && hs_runtime_safe_to_gc())
@@ -1225,14 +1170,15 @@ bool hs_compile_and_evaluate(char const *expression, bool interactive)
 		}
 
 		hs_compile_initialize(false);
+		match_assert(THIS_FILE, 1596, g_hs_syntax_data);
 
 		use_temporary_syntax_data = false;
 		use_temporary_syntax_data |= TEST_BIT(g_hs_syntax_data->flags, _data_array_disconnected_bit);
 
 		if (use_temporary_syntax_data)
 		{
-			csmemset(temporary_nodes, 0, sizeof(temporary_nodes));
-			data_connect(g_hs_syntax_data, NUMBEROF(temporary_nodes), temporary_nodes);
+			csmemset(temporary_syntax_data, 0, sizeof(temporary_syntax_data));
+			data_connect(g_hs_syntax_data, NUMBEROF(temporary_syntax_data), temporary_syntax_data);
 		}
 
 		if (expressionbuf[0] != '(')
@@ -1292,7 +1238,7 @@ bool hs_compile_and_evaluate(char const *expression, bool interactive)
 			hs_compile_source_error(NULL, error_message, error_source, expression);
 		}
 
-		if (g_hs_syntax_data->data == temporary_nodes)
+		if (g_hs_syntax_data->data == temporary_syntax_data)
 		{
 			data_disconnect(g_hs_syntax_data);
 		}
@@ -1369,16 +1315,15 @@ void hs_rebuild_and_compile(char *error_buffer, long buffer_length)
 	g_error_buffer_length = 0;
 	hs_dispose_from_old_map();
 	hs_initialize_for_new_map();
-	ai_handle_script_verification(false);
 }
 
 static bool hs_compile_source(bool fail_on_error)
 {
-	short source_index;
 	scenario *scenario = global_scenario_get();
+	short source_index;
 	bool success = true;
 
-	progress_new("compiling scripts");
+	progress_new(c_string_resource(0x13a7).c_str());
 	hs_compile_initialize(true);
 
 	if (g_error_output_buffer)
@@ -1389,9 +1334,9 @@ static bool hs_compile_source(bool fail_on_error)
 	for (source_index = 0; source_index < scenario->hs_source_files.count; source_index++)
 	{
 		hs_source_file *source_file = TAG_BLOCK_GET_ELEMENT(&scenario->hs_source_files, source_index, hs_source_file);
-		char *script_source = (char *)tag_data_get_pointer(&source_file->source, 0, source_file->source.size);
 		char const *error_message;
 		char const *error_source;
+		char *script_source = (char *)tag_data_get_pointer(&source_file->source, 0, source_file->source.size);
 
 		if (script_source)
 		{
@@ -1489,7 +1434,7 @@ void resize_scenario_syntax_data(long count)
 
 		if (connected)
 		{
-			data_connect(g_hs_syntax_data, scenario->hs_syntax_datums.count, scenario->hs_syntax_datums.address);
+			data_connect(g_hs_syntax_data, scenario->hs_syntax_datums.count, tag_block_get_address(&scenario->hs_syntax_datums));
 		}
 	}
 #endif

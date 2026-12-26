@@ -233,7 +233,7 @@ void c_animation_channel::set_frame_time(real frame_time)
 	c_model_animation const *animation = get_animation();
 	match_assert(THIS_FILE, 250, animation);
 
-	m_frame_time = PIN(frame_time, 0.0f, animation->get_max_frame_time());
+	m_frame_time = _tmpl_PIN(frame_time, 0.0f, animation->get_max_frame_time());
 
 	if (playing())
 	{
@@ -885,15 +885,11 @@ void c_animation_channel::apply_weighted_node_orientations(render_model_definiti
 
 		compute_node_orientations(get_graph(), get_animation_id(), node_orientations_count, m_frame_time, weight, get_node_remap_data(), combined_mask, out_node_orientations, subframe_accurate);
 
-		if (profile_callback)
+		if (profile_callback && combined_mask)
 		{
 			real time_msec = animation_timer.total_elapsed_time_in_seconds() * 1000.0f;
 			profile_callback(profile_user_data, get_graph(), get_animation_id(), combined_mask->get_bits_direct(), time_msec);
 		}
-	}
-	else
-	{
-		get_graph()->precache_animation(get_animation_id());
 	}
 }
 
@@ -924,7 +920,7 @@ void c_animation_channel::apply_weighted_blend_screen_node_orientations(real yaw
 
 		compute_node_orientations_from_blend_screen(get_graph(), get_animation_id(), node_orientations_count, yaw, pitch, aim_bounds, weight, get_node_remap_data(), combined_mask, orientation_list);
 
-		if (profile_callback)
+		if (profile_callback && combined_mask)
 		{
 			real time_msec = animation_timer.total_elapsed_time_in_seconds() * 1000.0f;
 			profile_callback(profile_user_data, get_graph(), get_animation_id(), combined_mask->get_bits_direct(), time_msec);
@@ -954,7 +950,7 @@ void c_animation_channel::apply_weighted_node_orientations_at_fractional_time(re
 
 	compute_node_orientations_at_fractional_time(get_graph(), get_animation_id(), node_orientations_count, fractional_time, weight, get_node_remap_data(), combined_mask, out_node_orientations);
 
-	if (profile_callback)
+	if (profile_callback && combined_mask)
 	{
 		real time_msec = animation_timer.total_elapsed_time_in_seconds() * 1000.0f;
 		profile_callback(profile_user_data, get_graph(), get_animation_id(), combined_mask->get_bits_direct(), time_msec);
@@ -964,8 +960,9 @@ void c_animation_channel::apply_weighted_node_orientations_at_fractional_time(re
 bool c_animation_channel::aiming_screen_attached() const
 {
 	c_model_animation const *animation = get_animation();
+	match_assert(THIS_FILE, 1303, animation);
 
-	return animation->blend_screen_index != NONE;
+	return animation && animation->blend_screen_index != NONE;
 }
 
 bool c_animation_channel::animation_allows_interpolation_in() const
@@ -1022,9 +1019,9 @@ void c_animation_channel::get_keyframe_translation(real frame_time, short adjust
 	c_animation_data animation_data;
 	get_animation_data(&animation_data);
 
+	real_orientation orientation;
 	byte const *data = animation_data.get_compressed_data();
 	long frame_index = real_to_long_chop(frame_time);
-	real_orientation orientation;
 
 	codec_system_decompress_translation_component((s_animation_codec_header const *)data, adjusted_node_index, frame_index, frame_index, 1.0f, 0.0f, &orientation);
 	*translation = orientation.translation;

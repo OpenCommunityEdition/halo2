@@ -13,7 +13,7 @@
 
 /* ---------- constants */
 
-#define SCREEN_MP_ALPHA_LEGAL_WARNING_H "..\\..\\source\\interface\\screens\\screen_mp_alpha_legal_warning.h"
+#define SCREEN_MP_ALPHA_LEGAL_WARNING_H "e:\\h2v\\main\\source\\interface\\screens\\screen_mp_alpha_legal_warning.h"
 
 enum
 {

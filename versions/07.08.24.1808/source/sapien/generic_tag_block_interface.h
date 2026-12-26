@@ -35,8 +35,8 @@ public:
 	virtual long add_element();
 	virtual bool swap_elements(long first_index, long second_index);
 	virtual bool reorder_elements(long const *old_index_to_new_index_map, long new_count);
-	virtual void get_element_name(long index, char *name, long maximum_length);
-	virtual void get_field_value_name(long index, tag_field const *field, long field_offset, char *name, long maximum_length);
+	virtual void get_element_name(long index, wchar_t *name, long maximum_length);
+	virtual void get_field_value_name(long index, tag_field const *field, long field_offset, wchar_t *name, long maximum_length);
 	virtual bool matches_real_block(tag_block const *real_block) const;
 	virtual long get_real_block_index(long index, tag_block const *real_block) const;
 

@@ -1,5 +1,6 @@
 /* ---------- headers */
 
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/progress.h"
@@ -16,6 +17,7 @@
 
 #include <math.h>
 #include <stdio.h>
+#include <wchar.h>
 
 /* ---------- constants */
 
@@ -34,7 +36,9 @@ struct triangle_cluster_axe_s : public bsp_polygon_chopper
 
 	long chop(long triangle_index);
 	bool triangle_should_be_chopped(long triangle_index);
+	long get_bsp_plane_designator(long connected_plane_designator);
 	bool triangle_intersects_portal(long triangle_index, long portal_index, real epsilon);
+	bool triangle_should_be_inside_bsp(long triangle_index);
 	virtual void leaf_handler(long leaf_index, real_polygon3d const &polygon, long on_node_index);
 
 	connected_geometry *connected;
@@ -77,13 +81,20 @@ bool triangle_cluster_axe_s::triangle_should_be_chopped(long triangle_index)
 	return TEST_FLAG(material.flags, _connected_material_render_bit) || TEST_FLAG(material.flags, _connected_material_collision_bit);
 }
 
+long triangle_cluster_axe_s::get_bsp_plane_designator(long connected_plane_designator)
+{
+	long bsp_plane_index = connected_to_bsp_plane_indices.element(TRIANGLE_PLANE_DESIGNATOR_INDEX(connected_plane_designator));
+
+	return bsp_plane_index != NONE ? LARGE_BSP3D_DESIGNATOR(bsp_plane_index, TRIANGLE_PLANE_DESIGNATOR_REVERSED(connected_plane_designator)) : NONE;
+}
+
 bool triangle_cluster_axe_s::triangle_intersects_portal(long triangle_index, long portal_index, real epsilon)
 {
 	connected_triangle const &triangle = connected->triangles.element(triangle_index);
 	structure_builder_portal const &portal = portals.element(portal_index);
+	real_point3d points[k_vertices_per_line_count];
 	bool intersects = false;
 	long point_count = 0;
-	real_point3d points[k_vertices_per_line_count];
 	real_point3d const *point0 = &connected->points.element(connected->vertices.element(triangle.vertex_indices[k_vertices_per_triangle_count - 1]).point_index).position;
 	real distance0 = plane3d_distance_to_point(&portal.plane, point0);
 	bool below0 = distance0 < -epsilon;
@@ -104,8 +115,7 @@ bool triangle_cluster_axe_s::triangle_intersects_portal(long triangle_index, lon
 
 			if (point_count < k_vertices_per_line_count)
 			{
-				points_interpolate(point0, point1, distance0 / (distance0 - distance1), &points[point_count]);
-				point_count++;
+				points_interpolate(point0, point1, (real)(distance0 / (distance0 - distance1)), &points[point_count++]);
 			}
 		}
 		else if (!below1 && !above1 && point_count < k_vertices_per_line_count)
@@ -123,11 +133,20 @@ bool triangle_cluster_axe_s::triangle_intersects_portal(long triangle_index, lon
 	if (intersects)
 	{
 		match_assert(THIS_FILE, 132, point_count==k_vertices_per_line_count);
-
-		return true;
+	}
+	else
+	{
+		return false;
 	}
 
-	return false;
+	return true;
+}
+
+bool triangle_cluster_axe_s::triangle_should_be_inside_bsp(long triangle_index)
+{
+	connected_material const &material = connected->materials.element(connected->triangles.element(triangle_index).material_index);
+
+	return verbose || TEST_FLAG(material.flags, _connected_material_structure_bit);
 }
 
 void triangle_cluster_axe_s::leaf_handler(long leaf_index, real_polygon3d const &polygon, long on_node_index)
@@ -138,8 +157,8 @@ void triangle_cluster_axe_s::leaf_handler(long leaf_index, real_polygon3d const 
 
 		if (debug)
 		{
-			error(_error_silent, "### chopthrowing! triangle %d leaf %d [pre-sorted index %d] %s cluster %d -> area %f",
-				triangle_index, leaf_index, original_leaf_indices.element(leaf_index), on_node_index == NONE ? "" : " (on node)", cluster_index, polygon.area(triangle_plane));
+			error(_error_silent, c_string_resource(3755).c_str(),
+				triangle_index, leaf_index, original_leaf_indices.element(leaf_index), on_node_index == NONE ? L"" : c_string_resource(0x1394).c_str(), cluster_index, polygon.area(triangle_plane));
 		}
 
 		leaf_count++;
@@ -155,32 +174,25 @@ long triangle_cluster_axe_s::chop(long triangle_index)
 
 	if (triangle_should_be_chopped(triangle_index))
 	{
-		if (!cluster_areas.count)
+		if (cluster_areas.count == 0)
 		{
 			cluster_areas.resize_fill(clusters.count, 0);
 		}
 		else
 		{
-			array_template<real> *areas = &cluster_areas;
-
-			if (areas->count > 0)
-			{
-				csmemset(areas->elements, 0, areas->element_size * areas->count);
-			}
+			cluster_areas.fill(0);
 		}
 
 		this->triangle_index = triangle_index;
 
 		while (true)
 		{
+			bool split = false;
 			real primary_area = 0.0f;
 			long primary_cluster_index = NONE;
 			real_polygon3d polygon;
 			connected_triangle const &triangle = connected->triangles.element(triangle_index);
-			long connected_plane_designator = triangle.plane_designator;
-			long bsp_plane_index = connected_to_bsp_plane_indices.element(TRIANGLE_PLANE_DESIGNATOR_INDEX(connected_plane_designator));
-			long bsp_plane_designator = bsp_plane_index != NONE ? LARGE_BSP3D_DESIGNATOR(bsp_plane_index, TRIANGLE_PLANE_DESIGNATOR_REVERSED(connected_plane_designator)) : NONE;
-			bool split = false;
+			long bsp_plane_designator = get_bsp_plane_designator(triangle.plane_designator);
 
 			polygon.resize(k_vertices_per_triangle_count);
 			polygon.element(0) = connected->points.element(connected->vertices.element(triangle.vertex_indices[0]).point_index).position;
@@ -197,14 +209,12 @@ long triangle_cluster_axe_s::chop(long triangle_index)
 			}
 
 			leaf_count = 0;
-			epsilon = 0.0f;
-			snap_to_plane = false;
+			set_epsilon(0.0f, false);
 			bsp_polygon_chopper::chop(polygon, bsp_plane_designator);
 
 			if (leaf_count == 0 && cluster_index == NONE)
 			{
-				epsilon = -_bsp3d_epsilon;
-				snap_to_plane = false;
+				set_epsilon(-_bsp3d_epsilon, false);
 				bsp_polygon_chopper::chop(polygon, bsp_plane_designator);
 
 				if (verbose && leaf_count > 0)
@@ -272,6 +282,7 @@ long triangle_cluster_axe_s::chop(long triangle_index)
 						if (portal.cluster_indices[!portal_side] == secondary_cluster_index && triangle_intersects_portal(triangle_index, portal_index, _bsp3d_epsilon))
 						{
 							real_plane3d split_plane;
+							bool should_split = true;
 
 							if (portal_side)
 							{
@@ -288,11 +299,11 @@ long triangle_cluster_axe_s::chop(long triangle_index)
 								real max_distance;
 
 								polygon.distance(split_plane, min_distance, max_distance);
-								error(_error_silent, "### testing! triangle #%d vs portal #%d (current count %d) with cluster areas #%d/%f #%d/%f and plane distances [%f, %f]",
+								error(_error_silent, c_string_resource(3753).c_str(),
 									triangle_index, portal_index, split_count, primary_cluster_index, primary_area, secondary_cluster_index, secondary_area, min_distance, max_distance);
 							}
 
-							if (primary_area * 0.01f > secondary_area)
+							if (secondary_area < primary_area * 0.01f)
 							{
 								real min_distance;
 								real max_distance;
@@ -311,11 +322,11 @@ long triangle_cluster_axe_s::chop(long triangle_index)
 								}
 							}
 
-							if (connected->split_triangle_by_plane(triangle_index, &split_plane, _bsp3d_epsilon))
+							if (should_split && connected->split_triangle_by_plane(triangle_index, &split_plane, _bsp3d_epsilon))
 							{
 								if (debug)
 								{
-									error(_error_silent, "### chopping! triangle #%d (primary cluster #%d/%f) split to secondary cluster #%d/%f portal #%d",
+									error(_error_silent, c_string_resource(3754).c_str(),
 										this->triangle_index, primary_cluster_index, primary_area, secondary_cluster_index, secondary_area, portal_index);
 								}
 
@@ -337,9 +348,7 @@ long triangle_cluster_axe_s::chop(long triangle_index)
 
 		if (cluster_index == NONE)
 		{
-			connected_material const &material = connected->materials.element(connected->triangles.element(triangle_index).material_index);
-
-			if (verbose || TEST_FLAG(material.flags, _connected_material_structure_bit))
+			if (triangle_should_be_inside_bsp(triangle_index))
 			{
 				long report_index = match_report_warning(THIS_FILE, 428)(connected->error_state, "triangle outside bsp", "triangle #%d didn't chop into any clusters", triangle_index);
 
@@ -361,16 +370,18 @@ long triangle_cluster_axe_s::chop(long triangle_index)
 
 bool structure_builder::chop_triangles()
 {
+	bool success = true;
+
 	match_assert(THIS_FILE, 580, !TEST_BIT(status_flags, _structure_builder_status_chopped_triangles_bit));
 
 	{
 		triangle_cluster_axe_s triangle_cluster_axe(*this);
+		long triangle_index;
 		long chopped_triangle_count = 0;
 		long split_count = 0;
 		long maximum_split_count = 0;
-		long triangle_index;
 
-		progress_new("chopping triangles");
+		progress_new(c_string_resource(0x1350).c_str());
 
 		/* the triangles that are split off are added to the end */
 		for (triangle_index = 0; triangle_index < connected->triangles.count; triangle_index++)
@@ -391,7 +402,7 @@ bool structure_builder::chop_triangles()
 
 		if (TEST_FLAG(parameter_flags, _structure_builder_parameter_verbose_bit))
 		{
-			printf("chopped %d triangles by %d planes (max splits %d)\n", chopped_triangle_count, split_count, maximum_split_count);
+			wprintf(c_string_resource(3756).c_str(), chopped_triangle_count, split_count, maximum_split_count);
 		}
 	}
 
@@ -400,5 +411,5 @@ bool structure_builder::chop_triangles()
 
 	SET_FLAG(status_flags, _structure_builder_status_chopped_triangles_bit, true);
 
-	return true;
+	return success;
 }

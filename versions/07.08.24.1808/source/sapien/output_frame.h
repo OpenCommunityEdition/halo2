@@ -4,10 +4,15 @@
 
 /* ---------- headers */
 
+#include "architect/h2alang/h2alang.h"
 #include "sapien/editor_facade_interface.h"
 #include "sapien/editor_update.h"
 #include "sapien/ide_window_config.h"
 #include "sapien/output_view.h"
+
+/* ---------- constants */
+
+#define OUTPUT_FRAME_H "e:\\h2v\\main\\source\\h2sapien\\output_frame.h"
 
 /* ---------- types */
 
@@ -18,13 +23,27 @@ public:
 	DECLARE_FRAME_WND_CLASS(NULL, 0)
 
 	COutputMainFrame() :
-		CIDEWindowConfig("output_window_rect")
+		CIDEWindowConfig(L"output_window_rect")
 	{
+	}
+
+	~COutputMainFrame()
+	{
+		if (m_hWnd)
+		{
+			DestroyWindow();
+		}
+		m_hWnd = NULL;
 	}
 
 	virtual BOOL PreTranslateMessage(MSG *pMsg)
 	{
-		return CMDIChildWindowImpl<COutputMainFrame>::PreTranslateMessage(pMsg);
+		if (CMDIChildWindowImpl<COutputMainFrame>::PreTranslateMessage(pMsg))
+		{
+			return TRUE;
+		}
+
+		return FALSE;
 	}
 
 	virtual BOOL OnIdle()
@@ -44,13 +63,13 @@ public:
 		MESSAGE_HANDLER(WM_FORWARDMSG, OnForwardMsg)
 		CHAIN_MSG_MAP(CUpdateUI<COutputMainFrame>)
 		CHAIN_MSG_MAP(CMDIChildWindowImpl<COutputMainFrame>)
-	END_MSG_MAP()
+	match_end_msg_map(OUTPUT_FRAME_H, 55)
 
 	LRESULT OnCreate(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
 		load_window_pref(*this);
 		SetMenu(NULL);
-		SetWindowText("Output window");
+		SetWindowText(c_string_resource(2109).c_str());
 		m_hWndClient = m_view.Create(m_hWnd, rcDefault, NULL,
 			WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN | WS_VSCROLL | WS_HSCROLL | ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY | ES_WANTRETURN, WS_EX_CLIENTEDGE);
 		global_editor_facade->add_view(&m_view);
@@ -77,7 +96,14 @@ public:
 
 	LRESULT OnForwardMsg(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
-		return CMDIChildWindowImpl<COutputMainFrame>::PreTranslateMessage((MSG *)lParam);
+		MSG *pMsg = (MSG *)lParam;
+
+		if (CMDIChildWindowImpl<COutputMainFrame>::PreTranslateMessage(pMsg))
+		{
+			return TRUE;
+		}
+
+		return FALSE;
 	}
 
 	COutputView m_view;

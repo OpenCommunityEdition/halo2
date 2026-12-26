@@ -3,6 +3,7 @@
 #include "stdafx.h"
 #include "sapien/tag_helpers.h"
 
+#include "architect/h2alang/h2alang.h"
 #include "tag_files/tag_groups.h"
 #include "tool/tags_interface.h"
 
@@ -10,12 +11,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE ".\\tag_helpers.cpp"
-
-enum
-{
-	MAXIMUM_TAG_REFERENCE_GROUPS = 64
-};
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\tag_helpers.cpp"
 
 /* ---------- prototypes */
 
@@ -27,8 +23,9 @@ static BOOL path_to_name_and_group(char const *path, CString &name, tag_group co
 
 static short build_tag_reference_groups(tag_reference_definition const &definition, short maximum_group_count, tag_group const *groups[])
 {
+	match_line_base(92);
+
 	short group_count = 0;
-	short child_index;
 
 	if (definition.group_tag != NONE)
 	{
@@ -36,20 +33,20 @@ static short build_tag_reference_groups(tag_reference_definition const &definiti
 
 		if (group)
 		{
-			match_assert(THIS_FILE, 100, group_count<maximum_group_count);
+			match_assert(THIS_FILE, __LINE__Var + 11, group_count<maximum_group_count);
 
 			if (group_count < maximum_group_count)
 			{
 				groups[group_count++] = group;
 			}
 
-			for (child_index = 0; child_index < group->child_count; child_index++)
+			for (short child_index = 0; child_index < group->child_count; child_index++)
 			{
 				tag_group const *child_group = tag_group_get(group->child_tags[child_index]);
 
 				if (child_group)
 				{
-					match_assert(THIS_FILE, 109, group_count<maximum_group_count);
+					match_assert(THIS_FILE, __LINE__Var + 20, group_count<maximum_group_count);
 
 					if (group_count < maximum_group_count)
 					{
@@ -61,28 +58,26 @@ static short build_tag_reference_groups(tag_reference_definition const &definiti
 	}
 	else if (definition.group_tags && definition.group_tags[0] != NONE)
 	{
-		short index;
-
-		for (index = 0; definition.group_tags[index] != NONE; index++)
+		for (short index = 0; definition.group_tags[index] != NONE; index++)
 		{
 			tag_group const *group = tag_group_get(definition.group_tags[index]);
 
 			if (group)
 			{
-				match_assert(THIS_FILE, 127, group_count<maximum_group_count);
+				match_assert(THIS_FILE, __LINE__Var + 38, group_count<maximum_group_count);
 
 				if (group_count < maximum_group_count)
 				{
 					groups[group_count++] = group;
 				}
 
-				for (child_index = 0; child_index < group->child_count; child_index++)
+				for (short child_index = 0; child_index < group->child_count; child_index++)
 				{
 					tag_group const *child_group = tag_group_get(group->child_tags[child_index]);
 
 					if (child_group)
 					{
-						match_assert(THIS_FILE, 136, group_count<maximum_group_count);
+						match_assert(THIS_FILE, __LINE__Var + 47, group_count<maximum_group_count);
 
 						if (group_count < maximum_group_count)
 						{
@@ -99,7 +94,7 @@ static short build_tag_reference_groups(tag_reference_definition const &definiti
 
 		for (group = tag_group_get_next(NULL); group; group = tag_group_get_next(group))
 		{
-			match_assert(THIS_FILE, 149, group_count<maximum_group_count);
+			match_assert(THIS_FILE, __LINE__Var + 60, group_count<maximum_group_count);
 
 			if (group_count < maximum_group_count)
 			{
@@ -145,17 +140,18 @@ static BOOL path_to_name_and_group(char const *path, CString &name, tag_group co
 	directory.MakeLower();
 	directory += "\\tags\\";
 
-	if (name.Find(directory) == 0)
+	int index = name.Find(directory);
+
+	if (index == 0)
 	{
-		int extension_index;
-
 		name.Delete(0, directory.GetLength());
-		extension_index = name.ReverseFind('.');
+		index = name.ReverseFind('.');
 
-		if (extension_index != -1)
+		if (index != -1)
 		{
-			*group = tags_interface::find_tag_group(name.Right(name.GetLength() - extension_index - 1));
-			name = name.Left(extension_index);
+			*group = tags_interface::find_tag_group(c_string_converter(name.Right(name.GetLength() - index - 1)).get_utf8());
+			name = name.Left(index)
+;
 
 			return *group != NULL;
 		}
@@ -168,14 +164,13 @@ bool browse_for_tag_reference(tag_reference_definition const &definition, tag_re
 {
 	CString filter;
 	bool success = false;
-	tag_group const *groups[MAXIMUM_TAG_REFERENCE_GROUPS];
-	short group_count = build_tag_reference_groups(definition, MAXIMUM_TAG_REFERENCE_GROUPS, groups);
-	short group_index;
-	char *separator;
+	short const maximum_group_count = 64;
+	tag_group const *groups[maximum_group_count];
+	short group_count = build_tag_reference_groups(definition, maximum_group_count, groups);
 
 	filter += "tags";
 
-	for (group_index = 0; group_index < group_count; group_index++)
+	for (short group_index = 0; group_index < group_count; group_index++)
 	{
 		filter += group_index == 0 ? "|" : ";";
 		filter += "*.";
@@ -184,44 +179,37 @@ bool browse_for_tag_reference(tag_reference_definition const &definition, tag_re
 
 	filter += "||";
 
-	separator = filter.GetBuffer(filter.GetLength() + 1);
+	TCHAR *buffer = filter.GetBuffer(filter.GetLength() + 1);
+	TCHAR *separator = buffer;
 
-	for (separator = strchr(separator, '|'); separator; separator = strchr(separator + 1, '|'))
+	while ((separator = _tcschr(separator, '|')) != NULL)
 	{
-		*separator = '\0';
+		*separator++ = '\0';
 	}
 
 	{
 		CString path = path_from_name_and_group(reference->name, tag_group_get(reference->group_tag));
 		CFileDialog file_box(TRUE, NULL, path, OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR | OFN_HIDEREADONLY, filter);
 
-		do
+		while (!success && file_box.DoModal() == IDOK)
 		{
-			if (file_box.DoModal() == IDOK)
+			CString name;
+			tag_group const *group;
+
+			if (path_to_name_and_group(c_string_converter(file_box.m_ofn.lpstrFile).get_utf8(), name, &group) &&
+				std::find(groups, groups + group_count, group) != groups + group_count)
 			{
-				CString name;
-				tag_group const *group;
-
-				if (path_to_name_and_group(file_box.m_ofn.lpstrFile, name, &group) &&
-					std::find(groups, groups + group_count, group) != groups + group_count)
-				{
-					tag_reference_set(reference, group->group_tag, name);
-					success = true;
-				}
-				else
-				{
-					CString msgbox_text;
-
-					msgbox_text.Format("'%s' is not a valid tag", file_box.m_ofn.lpstrFile);
-					MessageBox(NULL, msgbox_text, "Ooops", MB_OK);
-				}
+				tag_reference_set(reference, group->group_tag, c_string_converter(name).get_utf8());
+				success = true;
 			}
 			else
 			{
-				break;
+				CString msgbox_text;
+
+				msgbox_text.Format(_T("'%s' is not a valid tag"), file_box.m_ofn.lpstrFile);
+				MessageBox(NULL, msgbox_text, c_string_resource(585).c_str(), MB_OK);
 			}
 		}
-		while (!success);
 	}
 
 	filter.ReleaseBuffer();

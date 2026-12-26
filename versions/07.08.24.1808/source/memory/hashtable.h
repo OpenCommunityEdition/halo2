@@ -8,7 +8,7 @@
 
 /* ---------- constants */
 
-#define HASHTABLE_H "..\\..\\source\\memory\\hashtable.h"
+#define HASHTABLE_H "e:\\h2v\\main\\source\\memory\\hashtable.h"
 
 /* ---------- macros */
 
@@ -76,20 +76,24 @@ public:
 	{
 		if (m_hash_table)
 		{
-			hash_table_dispose(m_hash_table, HASHTABLE_H, 126);
+			hash_table_dispose(m_hash_table, HASHTABLE_H, 132);
 		}
 	}
 
 	bool create(char const *name, long number_of_buckets, long maximum_elements, hash_table_hash_function hash_function, hash_table_compare_function compare_function, char const *file, long line, c_allocation_base *allocation)
 	{
-		match_assert(HASHTABLE_H, 142, m_hash_table == NULL);
+		match_assert(HASHTABLE_H, 148, m_hash_table == NULL);
 		m_hash_table = hash_table_new(name, sizeof(t_type), number_of_buckets, maximum_elements, hash_function, compare_function, file, line, allocation);
 		return m_hash_table != NULL;
 	}
 
 	void dispose(char const *file, long line)
 	{
-		hash_table_dispose(m_hash_table, file, line);
+		if (m_hash_table)
+		{
+			hash_table_dispose(m_hash_table, file, line);
+		}
+
 		m_hash_table = NULL;
 	}
 

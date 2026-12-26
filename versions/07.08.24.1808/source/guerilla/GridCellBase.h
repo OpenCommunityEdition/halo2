@@ -88,36 +88,36 @@ public:
 
 // Attributes
 public:
-	virtual void SetText(CString /* szText */)          { }
-	virtual void SetImage(int /* nImage */)             { }
-	virtual void SetData(LPARAM /* lParam */)           { }
+	virtual void SetText(CString /* szText */) { match_afx_assert("e:\\h2v\\main\\source\\h2guerilla\\GridCellBase.h", 93, FALSE); }
+	virtual void SetImage(int /* nImage */) { match_afx_assert("e:\\h2v\\main\\source\\h2guerilla\\GridCellBase.h", 94, FALSE); }
+	virtual void SetData(LPARAM /* lParam */) { match_afx_assert("e:\\h2v\\main\\source\\h2guerilla\\GridCellBase.h", 95, FALSE); }
 	virtual void SetState(DWORD nState)                     { m_nState = nState; }
-	virtual void SetFormat(DWORD /* nFormat */)         { }
-	virtual void SetTextClr(COLORREF /* clr */)         { }
-	virtual void SetBackClr(COLORREF /* clr */)         { }
-	virtual void SetFont(const LOGFONT* /* plf */)      { }
-	virtual void SetMargin( UINT /* nMargin */)         { }
-	virtual void SetGrid(CGridCtrl* /* pGrid */)        { }
-	virtual void SetCoords( int /* nRow */, int /* nCol */){ }
+	virtual void SetFormat(DWORD /* nFormat */) { match_afx_assert("e:\\h2v\\main\\source\\h2guerilla\\GridCellBase.h", 97, FALSE); }
+	virtual void SetTextClr(COLORREF /* clr */) { match_afx_assert("e:\\h2v\\main\\source\\h2guerilla\\GridCellBase.h", 98, FALSE); }
+	virtual void SetBackClr(COLORREF /* clr */) { match_afx_assert("e:\\h2v\\main\\source\\h2guerilla\\GridCellBase.h", 99, FALSE); }
+	virtual void SetFont(const LOGFONT* /* plf */) { match_afx_assert("e:\\h2v\\main\\source\\h2guerilla\\GridCellBase.h", 100, FALSE); }
+	virtual void SetMargin( UINT /* nMargin */) { match_afx_assert("e:\\h2v\\main\\source\\h2guerilla\\GridCellBase.h", 101, FALSE); }
+	virtual void SetGrid(CGridCtrl* /* pGrid */) { match_afx_assert("e:\\h2v\\main\\source\\h2guerilla\\GridCellBase.h", 102, FALSE); }
+	virtual void SetCoords( int /* nRow */, int /* nCol */) { match_afx_assert("e:\\h2v\\main\\source\\h2guerilla\\GridCellBase.h", 103, FALSE); }
 
-	virtual CString    GetText()       const            { return _T(""); }
+	virtual CString    GetText()       const { match_afx_assert("e:\\h2v\\main\\source\\h2guerilla\\GridCellBase.h", 105, FALSE); return _T(""); }
 	virtual CString    GetTipText()    const                { return GetText(); } // may override TitleTip return
-	virtual int        GetImage()      const            { return -1; }
-	virtual LPARAM     GetData()       const            { return 0; }
+	virtual int        GetImage()      const { match_afx_assert("e:\\h2v\\main\\source\\h2guerilla\\GridCellBase.h", 107, FALSE); return -1; }
+	virtual LPARAM     GetData()       const { match_afx_assert("e:\\h2v\\main\\source\\h2guerilla\\GridCellBase.h", 108, FALSE); return 0; }
 	virtual DWORD      GetState()      const                { return m_nState;  }
-	virtual DWORD      GetFormat()     const            { return 0; }
-	virtual COLORREF   GetTextClr()    const            { return 0; }
-	virtual COLORREF   GetBackClr()    const            { return 0; }
-	virtual LOGFONT  * GetFont()       const            { return NULL; }
-	virtual CFont    * GetFontObject() const            { return NULL; }
-	virtual CGridCtrl* GetGrid()       const            { return NULL; }
-	virtual CWnd     * GetEditWnd()    const            { return NULL; }
-	virtual UINT       GetMargin()     const            { return 0; }
+	virtual DWORD      GetFormat()     const { match_afx_assert("e:\\h2v\\main\\source\\h2guerilla\\GridCellBase.h", 110, FALSE); return 0; }
+	virtual COLORREF   GetTextClr()    const { match_afx_assert("e:\\h2v\\main\\source\\h2guerilla\\GridCellBase.h", 111, FALSE); return 0; }
+	virtual COLORREF   GetBackClr()    const { match_afx_assert("e:\\h2v\\main\\source\\h2guerilla\\GridCellBase.h", 112, FALSE); return 0; }
+	virtual LOGFONT  * GetFont()       const { match_afx_assert("e:\\h2v\\main\\source\\h2guerilla\\GridCellBase.h", 113, FALSE); return NULL; }
+	virtual CFont    * GetFontObject() const { match_afx_assert("e:\\h2v\\main\\source\\h2guerilla\\GridCellBase.h", 114, FALSE); return NULL; }
+	virtual CGridCtrl* GetGrid()       const { match_afx_assert("e:\\h2v\\main\\source\\h2guerilla\\GridCellBase.h", 115, FALSE); return NULL; }
+	virtual CWnd     * GetEditWnd()    const { match_afx_assert("e:\\h2v\\main\\source\\h2guerilla\\GridCellBase.h", 116, FALSE); return NULL; }
+	virtual UINT       GetMargin()     const { match_afx_assert("e:\\h2v\\main\\source\\h2guerilla\\GridCellBase.h", 117, FALSE); return 0; }
 
 	virtual CGridCellBase* GetDefaultCell() const;
 
-	virtual BOOL IsDefaultFont()       const            { return FALSE; }
-	virtual BOOL IsEditing()           const            { return FALSE; }
+	virtual BOOL IsDefaultFont()       const { match_afx_assert("e:\\h2v\\main\\source\\h2guerilla\\GridCellBase.h", 121, FALSE); return FALSE; }
+	virtual BOOL IsEditing()           const { match_afx_assert("e:\\h2v\\main\\source\\h2guerilla\\GridCellBase.h", 122, FALSE); return FALSE; }
 	virtual BOOL IsFocused()           const                { return (m_nState & GVIS_FOCUSED);  }
 	virtual BOOL IsFixed()             const                { return (m_nState & GVIS_FIXED);    }
 	virtual BOOL IsFixedCol()          const                { return (m_nState & GVIS_FIXEDCOL); }
@@ -145,7 +145,7 @@ public:
 
 	// Editing
 	virtual BOOL Edit( int /* nRow */, int /* nCol */, CRect /* rect */, CPoint /* point */,
-					   UINT /* nID */, UINT /* nChar */) { ASSERT( FALSE); return FALSE;}
+					   UINT /* nID */, UINT /* nChar */) { match_afx_assert("e:\\h2v\\main\\source\\h2guerilla\\GridCellBase.h", 152, FALSE); return FALSE;}
 	virtual BOOL ValidateEdit(CString str);
 	virtual void EndEdit() {}
 

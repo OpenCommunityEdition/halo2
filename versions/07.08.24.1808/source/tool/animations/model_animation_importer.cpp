@@ -1212,7 +1212,7 @@ bool c_model_animation_importer::build_static_data(unsigned long const *animated
 		{
 			real_quaternion const *rotation = &intermediate_first_frame_node->orientation.rotation;
 
-			match_vassert(THIS_FILE, 2345, valid_real_quaternion(&intermediate_first_frame_node->orientation.rotation), csnzprintf(temporary, sizeof(temporary),
+			match_vassert(THIS_FILE, 2345, valid_real_quaternion(&intermediate_first_frame_node->orientation.rotation), csnzprintf(temporary, sizeof(temporary), sizeof(temporary),
 				"%s: assert_valid_real_quaternion(%f, %f, %f / %f)", "&intermediate_first_frame_node->orientation.rotation", rotation->v.i, rotation->v.j, rotation->v.k, rotation->w));
 
 			if (!model_node
@@ -1257,7 +1257,7 @@ bool c_model_animation_importer::build_static_data(unsigned long const *animated
 
 		if (!BIT_VECTOR_TEST_FLAG(animated_scale_flags, node_index))
 		{
-			match_vassert(THIS_FILE, 2383, valid_real(intermediate_first_frame_node->orientation.scale), csnzprintf(temporary, sizeof(temporary),
+			match_vassert(THIS_FILE, 2383, valid_real(intermediate_first_frame_node->orientation.scale), csnzprintf(temporary, sizeof(temporary), sizeof(temporary),
 				"%s: assert_valid_real(0x%08X %f)", "intermediate_first_frame_node->orientation.scale", *(long const *)&intermediate_first_frame_node->orientation.scale, intermediate_first_frame_node->orientation.scale));
 
 			if (!model_node || !realcmp(intermediate_first_frame_node->orientation.scale, 1.0f))

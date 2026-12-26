@@ -2,6 +2,10 @@
 #define __OPTIONS_VIEW_H__
 #pragma once
 
+/* ---------- constants */
+
+#define OPTIONS_VIEW_H "e:\\h2v\\main\\source\\h2sapien\\options_view.h"
+
 /* ---------- types */
 
 /* An empty dialog that hands its messages to the message map of the tool whose options it shows. */
@@ -22,15 +26,23 @@ public:
 		return ::CreateDialogParam(_AtlBaseModule.GetResourceInstance(), MAKEINTRESOURCE(dialog_id), parent, StartDialogProc, NULL);
 	}
 
-	virtual BOOL ProcessWindowMessage(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT &lResult, DWORD dwMsgMapID = 0)
+	BOOL DestroyWindow()
 	{
-		if (dwMsgMapID == 0 && m_message_map)
+		match_atlassert(OPTIONS_VIEW_H, 30, ::IsWindow(m_hWnd));
+
+		BOOL result = ::DestroyWindow(m_hWnd);
+
+		m_message_map = NULL;
+
+		return result;
+	}
+
+	BEGIN_MSG_MAP(COptionsDialog)
+		if (m_message_map)
 		{
 			m_message_map->ProcessWindowMessage(hWnd, uMsg, wParam, lParam, lResult, 0);
 		}
-
-		return FALSE;
-	}
+	match_end_msg_map(OPTIONS_VIEW_H, 12)
 
 	CMessageMap *m_message_map;
 };
@@ -55,7 +67,7 @@ public:
 		MESSAGE_HANDLER(WM_CREATE, OnCreate)
 		MESSAGE_HANDLER(WM_DESTROY, OnDestroy)
 		MESSAGE_HANDLER(WM_ERASEBKGND, OnEraseBackground)
-	END_MSG_MAP()
+	match_end_msg_map(OPTIONS_VIEW_H, 56)
 
 	LRESULT OnCreate(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{

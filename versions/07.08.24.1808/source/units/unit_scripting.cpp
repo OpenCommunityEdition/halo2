@@ -757,7 +757,7 @@ void unit_scripting_set_animation_mode(long unit_index, string_id animation_mode
 	if (unit_index != NONE)
 	{
 		unit_datum *unit = unit_get(unit_index);
-		s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+		s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 889, unit)->unit.animation_storage);
 
 		unit_animation->forced_animation_mode_name = animation_mode_id;
 	}
@@ -854,7 +854,7 @@ static bool unit_start_user_animation_private(long unit_index, long animation_gr
 
 		if (unit_animation_set_custom_animation(unit_index, animation_graph_index, animation_name_id, enable_looping, object_custom_animations_hold_on_last_frame()))
 		{
-			s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+			s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 1010, unit)->unit.animation_storage);
 
 			object_set_always_active(unit_index, true);
 			if (interpolate)
@@ -937,7 +937,7 @@ void unit_stop_custom_animation(long unit_index, string_id seat_name)
 	if (unit_index != NONE)
 	{
 		unit_datum *unit = unit_get(unit_index);
-		s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+		s_unit_animation *unit_animation = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 1148, unit)->unit.animation_storage);
 
 		if (unit_animation->flags.test(_unit_animation_custom_bit))
 		{
@@ -974,7 +974,7 @@ void unit_stop_custom_animation(long unit_index, string_id seat_name)
 				}
 			}
 
-			c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
+			c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 1196, unit)->object.animation_manager);
 			animation_manager->pause_playback(false);
 			unit_animation_set_seat_weapons_and_state(unit_index, seat_name, primary_weapon_class, primary_weapon_name, _string_id_idle, 0.0f, FLAG(_allow_default_state_bit), true);
 

@@ -150,7 +150,7 @@ static long _game_engine_play_multiplayer_sound(long sound_tag_index)
 
 static void push_queued_sound(long sound_tag_index, long delay_in_ticks)
 {
-	if (multiplayer_sound_globals.queued_sound_count < k_maximum_queued_sounds)
+	if (multiplayer_sound_globals.queued_sound_count >= 0 && multiplayer_sound_globals.queued_sound_count < k_maximum_queued_sounds)
 	{
 		multiplayer_sound_globals.queued_sounds[multiplayer_sound_globals.queued_sound_count].sound_tag_index = sound_tag_index;
 		multiplayer_sound_globals.queued_sounds[multiplayer_sound_globals.queued_sound_count].delay_ticks = (short)delay_in_ticks;
@@ -165,8 +165,8 @@ static s_recent_sound_event *get_sound_event(s_game_engine_event_data const *eve
 	long current_time = game_time_get();
 	long best_index = NONE;
 	long best_time = NONE;
-	bool reset_event = true;
 	long index;
+	bool reset_event = true;
 
 	for (index = 0; index < k_maximum_recent_sound_events; index++)
 	{
@@ -176,12 +176,14 @@ static s_recent_sound_event *get_sound_event(s_game_engine_event_data const *eve
 			reset_event = false;
 			break;
 		}
-
-		long time_ago = current_time - multiplayer_sound_globals.recent_sound_events[index].event_time;
-		if (time_ago > best_time)
+		else
 		{
-			best_time = time_ago;
-			best_index = index;
+			long time_ago = current_time - multiplayer_sound_globals.recent_sound_events[index].event_time;
+			if (time_ago > best_time)
+			{
+				best_time = time_ago;
+				best_index = index;
+			}
 		}
 	}
 
@@ -211,7 +213,7 @@ static bool sound_can_be_played(s_recent_sound_event *sound_event, long sound_ta
 		{
 			break;
 		}
-		if (sound_event->sound_indices[sound_index] == NONE)
+		else if (sound_event->sound_indices[sound_index] == NONE)
 		{
 			sound_event->sound_indices[sound_index] = sound_tag_index;
 			can_be_played = true;

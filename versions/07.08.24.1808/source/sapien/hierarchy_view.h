@@ -11,6 +11,8 @@
 
 /* ---------- constants */
 
+#define HIERARCHY_VIEW_H "e:\\h2v\\main\\source\\h2sapien\\hierarchy_view.h"
+
 #define WM_REFRESH_MANUALLY (WM_USER + 0xFEA)
 
 enum
@@ -148,7 +150,12 @@ public:
 		COMMAND_ID_HANDLER(0x8005, OnAddItem)
 		COMMAND_ID_HANDLER(0x8007, OnDelete)
 		CHAIN_MSG_MAP(CSplitterWindow)
-	END_MSG_MAP()
+	match_end_msg_map(HIERARCHY_VIEW_H, 124)
+
+	BOOL PreTranslateMessage(MSG *pMsg)
+	{
+		return FALSE;
+	}
 
 	LRESULT OnCreate(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled);
 	LRESULT OnDestroy(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled);

@@ -26,6 +26,7 @@ void main_save_core(void);
 void main_load_core(void);
 void main_load_core_name(char const *core_name);
 void main_switch_structure_bsp(short new_structure_bsp_index);
+void main_update_pending_structure_bsp_switch(void);
 void main_user_interface_save_files(void);
 void main_run_demos(void);
 bool main_time_halted(void);

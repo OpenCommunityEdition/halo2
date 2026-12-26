@@ -16,7 +16,7 @@ class c_editor_block_filter
 public:
 	virtual long get_value_count() = 0;
 	virtual long get_value(long index) = 0;
-	virtual void get_value_name(long index, char *name, unsigned long name_size) = 0;
+	virtual void get_value_name(long index, wchar_t *name, unsigned long name_size) = 0;
 	virtual bool element_has_value(void const *element, long value) = 0;
 	virtual void element_set_value(void *element, long value) = 0;
 };

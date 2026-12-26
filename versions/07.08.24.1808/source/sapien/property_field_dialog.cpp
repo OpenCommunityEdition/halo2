@@ -10,21 +10,22 @@
 
 /* ---------- constants */
 
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\property_field_dialog.cpp"
+
 #define IDC_FIELD_VALUE 0x65
 #define IDC_FIELD_NAME 0x154
 #define IDC_FIELD_UNITS 0x17f
 
 /* ---------- code */
 
-void CFieldDialog::reset_address(void *address)
-{
-	handler->reset_address(address);
-}
-
 BOOL CFieldDialog::ProcessWindowMessage(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT &lResult, DWORD dwMsgMapID)
 {
-	if (dwMsgMapID == 0)
+	match_line_base(18);
+	BOOL bHandled = TRUE;
+
+	switch (dwMsgMapID)
 	{
+	case 0:
 		if (!handler && field_type != NONE)
 		{
 			handler = get_field_class_factory(field_info)->create(field_info, *this, view);
@@ -34,19 +35,81 @@ BOOL CFieldDialog::ProcessWindowMessage(HWND hWnd, UINT uMsg, WPARAM wParam, LPA
 		{
 			return TRUE;
 		}
-	}
+	match_end_msg_map(THIS_FILE, __LINE__Var + 9)
 
-	return FALSE;
+CFieldDialog::CFieldDialog() :
+	handler(NULL)
+{
+}
+
+CFieldDialog::~CFieldDialog()
+{
+	Dispose();
 }
 
 BOOL CFieldDialog::PreTranslateMessage(MSG *pMsg)
 {
-	if (PIN(pMsg->message, WM_MOUSEFIRST, WM_MOUSELAST) != pMsg->message && IsDialogMessage(pMsg))
+	return PIN(pMsg->message, WM_MOUSEFIRST, WM_MOUSELAST) != pMsg->message && IsDialogMessage(pMsg);
+}
+
+HWND CFieldDialog::Create(field_information *new_field_info, HWND hWndParent, property_view_interface *property_view)
+{
+	match_line_base(45);
+
+	match_assert(THIS_FILE, __LINE__Var + 1, new_field_info);
+	match_assert(THIS_FILE, __LINE__Var + 2, hWndParent);
+	view = property_view;
+	field_info = new_field_info;
+	field_type = new_field_info->field->type;
+
+	int dialog_id = get_field_class_factory(field_info)->get_dialog_id(field_info);
+	HWND retval = CDynamicIDDialogImpl<CFieldDialog>::Create(dialog_id, hWndParent);
+
+	match_assert(THIS_FILE, __LINE__Var + 16, retval);
+	if (retval)
 	{
-		return TRUE;
+		reset_field_name();
+
+		HWND edit = GetDlgItem(IDC_FIELD_VALUE);
+
+		if (edit)
+		{
+			string_edit.SubclassWindow(edit);
+		}
 	}
 
-	return FALSE;
+	return retval;
+}
+
+void CFieldDialog::reset_address(void *address)
+{
+	handler->reset_address(address);
+}
+
+void CFieldDialog::reset_field_name()
+{
+	if (field_info->field->type != _field_custom)
+	{
+		HWND name_window = GetDlgItem(IDC_FIELD_NAME);
+
+		if (name_window)
+		{
+			CStatic name(name_window);
+			TCHAR buf[256];
+
+			name.SetWindowText(field_info->get_visible_name(buf, NUMBEROF(buf) - 1));
+		}
+
+		HWND units_window = GetDlgItem(IDC_FIELD_UNITS);
+
+		if (units_window)
+		{
+			CStatic name(units_window);
+			TCHAR buf[256];
+
+			name.SetWindowText(field_info->get_units(buf, NUMBEROF(buf) - 1));
+		}
+	}
 }
 
 bool CFieldDialog::handle_activate()
@@ -64,6 +127,8 @@ bool CFieldDialog::handle_activate()
 
 void CFieldDialog::Dispose()
 {
+	match_line_base(113);
+
 	if (m_hWnd)
 	{
 		SendMessage(WM_CLOSE);
@@ -72,69 +137,13 @@ void CFieldDialog::Dispose()
 		handler = NULL;
 		field_type = NONE;
 
-		if (::DestroyWindow(m_hWnd))
+		if (DestroyWindow())
 		{
 			m_hWnd = NULL;
 		}
-	}
-}
-
-void CFieldDialog::reset_field_name()
-{
-	if (field_info->field->type != _field_custom)
-	{
-		char buf[256];
-		CWindow name = GetDlgItem(IDC_FIELD_NAME);
-
-		if (name.m_hWnd)
+		else
 		{
-			name.SetWindowText(field_info->get_visible_name(buf, sizeof(buf) - 1));
-		}
-
-		CWindow units = GetDlgItem(IDC_FIELD_UNITS);
-
-		if (units.m_hWnd)
-		{
-			units.SetWindowText(field_info->get_units(buf, sizeof(buf) - 1));
+			match_assert(THIS_FILE, __LINE__Var + 15, 0);
 		}
 	}
-}
-
-BOOL CTagStringEdit::PreTranslateMessage(MSG *pMsg)
-{
-	return FALSE;
-}
-
-CFieldDialog::CFieldDialog() :
-	handler(NULL)
-{
-}
-
-CFieldDialog::~CFieldDialog()
-{
-	Dispose();
-}
-
-HWND CFieldDialog::Create(field_information *field, HWND parent, property_view_interface *property_view)
-{
-	view = property_view;
-	field_info = field;
-	field_type = field->field->type;
-
-	int dialog_id = get_field_class_factory(field_info)->get_dialog_id(field_info);
-	HWND window = CDynamicIDDialogImpl<CFieldDialog>::Create(dialog_id, parent);
-
-	if (window)
-	{
-		reset_field_name();
-
-		HWND edit = GetDlgItem(IDC_FIELD_VALUE);
-
-		if (edit)
-		{
-			string_edit.SubclassWindow(edit);
-		}
-	}
-
-	return window;
 }

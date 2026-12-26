@@ -51,10 +51,6 @@ public:
 		m_flags = source.m_flags;
 	}
 
-	~c_interpolator_control()
-	{
-	}
-
 	c_interpolator_control &operator=(c_interpolator_control const &source)
 	{
 		m_ticks_elapsed = source.m_ticks_elapsed;

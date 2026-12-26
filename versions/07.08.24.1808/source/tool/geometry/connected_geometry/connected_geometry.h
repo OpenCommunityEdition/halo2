@@ -44,7 +44,6 @@ enum
 
 	EDGE_TRIANGLE_DESIGNATOR_INDEX_MASK = 0x1FFFFFFF,
 	EDGE_TRIANGLE_DESIGNATOR_EDGE_SHIFT = 29,
-	EDGE_TRIANGLE_DESIGNATOR_EDGE_MASK = 3,
 	EDGE_TRIANGLE_DESIGNATOR_SECONDARY_INDEX_BITS = 2,
 	EDGE_TRIANGLE_DESIGNATOR_SECONDARY_INDEX_RANGE = 3,
 	EDGE_TRIANGLE_DESIGNATOR_HAS_FLAG = true,
@@ -208,20 +207,24 @@ enum
 
 /* ---------- macros */
 
-#define POINT_EDGE_DESIGNATOR(edge_index, endpoint) (((edge_index) & POINT_EDGE_DESIGNATOR_INDEX_MASK) | ((endpoint) << POINT_EDGE_DESIGNATOR_ENDPOINT_SHIFT))
-#define POINT_EDGE_DESIGNATOR_INDEX(designator) ((designator) & POINT_EDGE_DESIGNATOR_INDEX_MASK)
-#define POINT_EDGE_DESIGNATOR_ENDPOINT(designator) (static_cast<long>(static_cast<unsigned long>(designator) >> POINT_EDGE_DESIGNATOR_ENDPOINT_SHIFT))
+#define POINT_EDGE_DESIGNATOR_ENDPOINT_MASK 0x80000000UL
+#define VERTEX_TRIANGLE_DESIGNATOR_VERTEX_MASK 0xC0000000UL
+#define EDGE_TRIANGLE_DESIGNATOR_EDGE_MASK 0x60000000UL
 
-#define VERTEX_TRIANGLE_DESIGNATOR(triangle_index, vertex) (((triangle_index) & VERTEX_TRIANGLE_DESIGNATOR_INDEX_MASK) | ((vertex) << VERTEX_TRIANGLE_DESIGNATOR_VERTEX_SHIFT))
+#define POINT_EDGE_DESIGNATOR(edge_index, endpoint) (((edge_index) & POINT_EDGE_DESIGNATOR_INDEX_MASK) | (((endpoint) << POINT_EDGE_DESIGNATOR_ENDPOINT_SHIFT) & POINT_EDGE_DESIGNATOR_ENDPOINT_MASK))
+#define POINT_EDGE_DESIGNATOR_INDEX(designator) ((designator) & POINT_EDGE_DESIGNATOR_INDEX_MASK)
+#define POINT_EDGE_DESIGNATOR_ENDPOINT(designator) (((designator) & POINT_EDGE_DESIGNATOR_ENDPOINT_MASK) >> POINT_EDGE_DESIGNATOR_ENDPOINT_SHIFT)
+
+#define VERTEX_TRIANGLE_DESIGNATOR(triangle_index, vertex) (((triangle_index) & VERTEX_TRIANGLE_DESIGNATOR_INDEX_MASK) | (((vertex) << VERTEX_TRIANGLE_DESIGNATOR_VERTEX_SHIFT) & VERTEX_TRIANGLE_DESIGNATOR_VERTEX_MASK))
 #define VERTEX_TRIANGLE_DESIGNATOR_INDEX(designator) ((designator) & VERTEX_TRIANGLE_DESIGNATOR_INDEX_MASK)
-#define VERTEX_TRIANGLE_DESIGNATOR_VERTEX(designator) (static_cast<long>(static_cast<unsigned long>(designator) >> VERTEX_TRIANGLE_DESIGNATOR_VERTEX_SHIFT))
+#define VERTEX_TRIANGLE_DESIGNATOR_VERTEX(designator) (((designator) & VERTEX_TRIANGLE_DESIGNATOR_VERTEX_MASK) >> VERTEX_TRIANGLE_DESIGNATOR_VERTEX_SHIFT)
 
 #define EDGE_TRIANGLE_DESIGNATOR(triangle_index, edge, reversed) \
 	(((triangle_index) & EDGE_TRIANGLE_DESIGNATOR_INDEX_MASK) | \
-	(((edge) & EDGE_TRIANGLE_DESIGNATOR_EDGE_MASK) << EDGE_TRIANGLE_DESIGNATOR_EDGE_SHIFT) | \
+	(((edge) << EDGE_TRIANGLE_DESIGNATOR_EDGE_SHIFT) & EDGE_TRIANGLE_DESIGNATOR_EDGE_MASK) | \
 	((reversed) ? LONG_MIN : 0))
 #define EDGE_TRIANGLE_DESIGNATOR_INDEX(designator) ((designator) & EDGE_TRIANGLE_DESIGNATOR_INDEX_MASK)
-#define EDGE_TRIANGLE_DESIGNATOR_EDGE(designator) (static_cast<long>((static_cast<unsigned long>(designator) >> EDGE_TRIANGLE_DESIGNATOR_EDGE_SHIFT) & EDGE_TRIANGLE_DESIGNATOR_EDGE_MASK))
+#define EDGE_TRIANGLE_DESIGNATOR_EDGE(designator) (((designator) & EDGE_TRIANGLE_DESIGNATOR_EDGE_MASK) >> EDGE_TRIANGLE_DESIGNATOR_EDGE_SHIFT)
 #define EDGE_TRIANGLE_DESIGNATOR_REVERSED(designator) (((designator) & LONG_MIN) != 0)
 
 #define TRIANGLE_EDGE_DESIGNATOR(edge_index, reversed) (((edge_index) & TRIANGLE_EDGE_DESIGNATOR_INDEX_MASK) | ((reversed) ? LONG_MIN : 0))
@@ -291,14 +294,14 @@ struct connected_geometry_summary
 
 struct connected_permutation
 {
-	char name[32];
+	wchar_t name[32];
 	array_template<long> section_indices;
 	long LOD_section_indices[MAXIMUM_LOD_SECTIONS_PER_CONNECTED_PERMUTATION];
 };
 
 struct connected_region
 {
-	char name[32];
+	wchar_t name[32];
 	array_template<connected_permutation> permutations;
 };
 
@@ -318,16 +321,16 @@ struct connected_material
 	real_vector3d conveyor_u;
 	real_vector3d conveyor_v;
 	long plane_designator; /* of a transparent material that is separated by plane */
-	char name[32];
+	wchar_t name[32];
 	long shader_group_tag;
-	char shader_tag_path[256];
+	wchar_t shader_tag_path[256];
 	long material_permutation_index;
 	array_template<connected_material_property> properties;
 
 	/* the first material of 3ds Max that this one comes from */
 	long original_parsed_intermediate_material_index;
-	char original_material_name[256];
-	char original_shader_name[256];
+	wchar_t original_material_name[256];
+	wchar_t original_shader_name[256];
 };
 
 struct connected_material_tangent_space_info
@@ -339,7 +342,7 @@ struct connected_material_tangent_space_info
 
 struct connected_node
 {
-	char name[32];
+	wchar_t name[32];
 	long parent_node_index;
 	long first_child_node_index;
 	long next_sibling_node_index;
@@ -350,8 +353,8 @@ struct connected_node
 
 struct connected_marker
 {
-	char name[32];
-	char jms_filename[256];
+	wchar_t name[32];
+	wchar_t jms_filename[256];
 	long region_index;
 	long permutation_index;
 	long node_index;
@@ -360,17 +363,17 @@ struct connected_marker
 
 struct connected_environment_object_palette_entry
 {
-	char name[256];
+	wchar_t name[256];
 };
 
 struct connected_environment_object
 {
-	char name[32];
+	wchar_t name[32];
 	real_orientation orientation;
 	long xref_path_index;
 	long unique_identifier;
 	long object_definition_tag;
-	char object_name[32];
+	wchar_t object_name[32];
 };
 
 struct connected_point
@@ -429,8 +432,8 @@ struct connected_plane
 
 struct connected_section
 {
-	char name[256];
-	char intermediate_material_name[256];
+	wchar_t name[256];
+	wchar_t intermediate_material_name[256];
 	array_template<s_file_reference> jms_files;
 	bool empty;
 	long region_index;
@@ -472,21 +475,21 @@ struct parsed_intermediate_material
 	long desired_geometry_classification;
 	long texcoord_usage;
 	unsigned long flags;
-	char region_name[32];
-	char permutation_name[32];
+	wchar_t region_name[32];
+	wchar_t permutation_name[32];
 	long highest_LOD_index;
 	long material_permutation_index;
 	array_template<connected_material_property> properties;
-	char parsed_material_name[256];
-	char parsed_shader_name[256];
-	char original_material_name[256];
-	char original_shader_name[256];
+	wchar_t parsed_material_name[256];
+	wchar_t parsed_shader_name[256];
+	wchar_t original_material_name[256];
+	wchar_t original_shader_name[256];
 };
 
 struct shader_collection
 {
-	char name[32];
-	char directory[256];
+	wchar_t name[32];
+	wchar_t directory[256];
 	bool named_collection;
 	bool invalid_directory;
 	bool invalid_directory_warn_on_use;
@@ -513,12 +516,12 @@ public:
 	connected_geometry(void);
 	~connected_geometry(void);
 
-	void setup(char const *name, char const *tag_path, real_orientation const *orientation_to_model_space, error_report_state *error_state, unsigned long parameter_flags);
+	void setup(wchar_t const *name, wchar_t const *tag_path, real_orientation const *orientation_to_model_space, error_report_state *error_state, unsigned long parameter_flags);
 	bool process(connected_geometry_process_parameters const *parameters);
 	bool organize(long organize_flags, array_template<long> *point_remap_table, array_template<long> *vertex_remap_table, array_template<long> *edge_remap_table, array_template<long> *triangle_remap_table);
 
 	void divide_section_into_clusters(long section_index, long region_count, long cluster_count);
-	void name_region_recursive(long region_index, char const *name);
+	void name_region_recursive(long region_index, wchar_t const *name);
 	bool create_rendered_sky_geometry(long section_index);
 	bool split_triangle_by_plane(long triangle_index, real_plane3d const *plane, real epsilon);
 
@@ -548,7 +551,7 @@ public:
 
 	/* ---------- prototypes/CONNECTED_GEOMETRY_SHADER.CPP */
 
-	bool locate_shader(char const *shader_name, s_file_reference const *referring_file, long *out_shader_tag_group, char *out_shader_path);
+	bool locate_shader(wchar_t const *shader_name, s_file_reference const *referring_file, long *out_shader_tag_group, wchar_t *out_shader_path);
 
 private:
 	/* ---------- prototypes/CONNECTED_GEOMETRY.CPP */
@@ -562,12 +565,12 @@ private:
 	void compute_world_bounds(void);
 	connected_material_tangent_space_info const *material_get_tangent_space(long material_index, long tangent_space_index) const;
 
-	long add_region(char const *region_name);
-	long get_region(char const *region_name, bool create, bool *created);
-	long region_add_permutation(long region_index, char const *permutation_name);
-	long region_get_permutation(long region_index, char const *permutation_name, bool create, bool *created);
-	long add_material(long type, unsigned long flags, long texcoord_usage, char const *name, long shader_group_tag, char const *shader_path, long permutation_index, array_template<connected_material_property> const *properties);
-	long get_material(long type, unsigned long flags, long texcoord_usage, char const *name, long shader_group_tag, char const *shader_path, long permutation_index, array_template<connected_material_property> const *properties, bool create, bool *created);
+	long add_region(wchar_t const *region_name);
+	long get_region(wchar_t const *region_name, bool create, bool *created);
+	long region_add_permutation(long region_index, wchar_t const *permutation_name);
+	long region_get_permutation(long region_index, wchar_t const *permutation_name, bool create, bool *created);
+	long add_material(long type, unsigned long flags, long texcoord_usage, wchar_t const *name, long shader_group_tag, wchar_t const *shader_path, long permutation_index, array_template<connected_material_property> const *properties);
+	long get_material(long type, unsigned long flags, long texcoord_usage, wchar_t const *name, long shader_group_tag, wchar_t const *shader_path, long permutation_index, array_template<connected_material_property> const *properties, bool create, bool *created);
 	long add_section(long region_index, long permutation_index, long highest_LOD_index, long node_index);
 	long get_section(long region_index, long permutation_index, long highest_LOD_index, long node_index, bool create, bool *created);
 	long section_add_jms_file(long section_index, s_file_reference const *file);
@@ -651,13 +654,13 @@ private:
 	void apply_orientation_to_model_space(void);
 	void section_merge_temporary_geometry(long section_index);
 
-	void munge_legacy_shader_name(char *material_name, char *shader_name) const;
-	long parse_intermediate_material_type(char const *original_name, char *name, bool name_is_material) const;
-	void parse_intermediate_material_properties(char const *original_name, char *name, bool name_is_material, array_template<connected_material_property> *properties) const;
-	unsigned long parse_intermediate_material_flags(char *name) const;
-	void copy_parsed_name(char *parsed_name, char *out_name, long out_name_size) const;
-	bool parse_intermediate_material_name(char const *material_name, char const *shader_name, bool parse_region_and_permutation, bool use_default_region_and_permutation, parsed_intermediate_material *out_material) const;
-	unsigned long compute_material_flags(long material_type, long parsed_flags, char const *material_name, char const *shader_name, bool silent, bool has_shader, bool shader_is_transparent) const;
+	void munge_legacy_shader_name(wchar_t *material_name, wchar_t *shader_name) const;
+	long parse_intermediate_material_type(wchar_t const *original_name, wchar_t *name, bool name_is_material) const;
+	void parse_intermediate_material_properties(wchar_t const *original_name, wchar_t *name, bool name_is_material, array_template<connected_material_property> *properties) const;
+	unsigned long parse_intermediate_material_flags(wchar_t *name) const;
+	void copy_parsed_name(wchar_t *parsed_name, wchar_t *out_name, long out_name_size) const;
+	bool parse_intermediate_material_name(wchar_t const *material_name, wchar_t const *shader_name, bool parse_region_and_permutation, bool use_default_region_and_permutation, parsed_intermediate_material *out_material) const;
+	unsigned long compute_material_flags(long material_type, long parsed_flags, wchar_t const *material_name, wchar_t const *shader_name, bool silent, bool has_shader, bool shader_is_transparent) const;
 
 	bool add_intermediate_materials(intermediate_geometry const *intermediate_geometry);
 	bool create_materials(intermediate_geometry const *intermediate_geometry);
@@ -673,13 +676,13 @@ private:
 	void load_shader_collections(s_file_reference const *referring_file);
 	void delete_shader_collections(void);
 	bool prepare_shader_collection(long collection_index);
-	long find_shader_in_collection(long collection_index, char const *shader_name, long *out_shader_tag_group, char *out_shader_path);
+	long find_shader_in_collection(long collection_index, wchar_t const *shader_name, long *out_shader_tag_group, wchar_t *out_shader_path);
 	void ensure_valid_shaders(void);
 	bool ensure_valid_shader(connected_material *material);
 
 public:
-	char name[256];
-	char tag_path[256];
+	wchar_t name[256];
+	wchar_t tag_path[256];
 	error_report_state *error_state;
 	unsigned long status_flags;
 	unsigned long parameter_flags;

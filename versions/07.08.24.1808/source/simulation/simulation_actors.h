@@ -50,14 +50,14 @@ public:
 
 	long get_control_index() const
 	{
-		match_assert("..\\..\\source\\simulation\\simulation_actors.h", 107, exists());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_actors.h", 107, exists());
 
 		return m_simulation_actor_index + k_maximum_players;
 	}
 
 	long get_unit_index() const
 	{
-		match_assert("..\\..\\source\\simulation\\simulation_actors.h", 115, exists());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_actors.h", 115, exists());
 
 		return m_unit_index;
 	}

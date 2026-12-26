@@ -69,11 +69,11 @@ short rectangle2d_height(rectangle2d const *rectangle)
 
 rectangle2d *scale_rectangle2d(rectangle2d const *bounds, rectangle2d const *source, rectangle2d *destination, short scale)
 {
-	rectangle2d new_rectangle;
 	short bounds_width = rectangle2d_width(bounds);
 	short bounds_height = rectangle2d_height(bounds);
 	short source_width = rectangle2d_width(source);
 	short source_height = rectangle2d_height(source);
+	rectangle2d new_rectangle;
 	short new_width;
 	short new_height;
 
@@ -118,12 +118,12 @@ rectangle2d *offset_rectangle2d(rectangle2d *rectangle, short dx, short dy)
 
 rectangle2d *adjust_rectangle2d(rectangle2d const *bounds, rectangle2d const *source, rectangle2d *destination, short mode)
 {
-	rectangle2d new_rectangle;
-
 	short bounds_width = rectangle2d_width(bounds);
 	short bounds_height = rectangle2d_height(bounds);
 	short source_width = rectangle2d_width(source);
 	short source_height = rectangle2d_height(source);
+	rectangle2d new_rectangle;
+
 	new_rectangle = *source;
 	switch (mode)
 	{
@@ -278,8 +278,8 @@ unsigned long ceiling_power2(unsigned long x)
 unsigned long integer_square_root(unsigned long k)
 {
 	unsigned long r = 0;
-	unsigned long m = 0x40000000;
 	unsigned long nr;
+	unsigned long m = 0x40000000;
 
 	do
 	{
@@ -305,8 +305,8 @@ unsigned long integer_square_root(unsigned long k)
 
 bool bit_vector_and(long count, unsigned long const *v0, unsigned long const *v1, unsigned long *result)
 {
-	long index;
 	bool non_zero_intersection = false;
+	long index;
 
 	match_assert(THIS_FILE, 462, v0 && v1);
 
@@ -358,8 +358,8 @@ long bit_vector_count_bits(unsigned long const *vector, long count)
 	match_assert(THIS_FILE, 515, vector);
 
 	long long_count = BIT_VECTOR_SIZE_IN_LONGS(count);
-	long result = 0;
 	long index;
+	long result = 0;
 
 	for (index = 0; index < long_count - 1; index++)
 	{
@@ -384,8 +384,8 @@ long bit_vector_lowest_bit_set(unsigned long const *vector, long count)
 	match_assert(THIS_FILE, 544, vector);
 
 	long long_count = BIT_VECTOR_SIZE_IN_LONGS(count);
-	long result = NONE;
 	long index;
+	long result = NONE;
 
 	for (index = 0; result == NONE && index < long_count - 1; index++)
 	{
@@ -421,8 +421,8 @@ long bit_vector_highest_bit_set(unsigned long const *vector, long count)
 	match_assert(THIS_FILE, 584, vector);
 
 	long long_count = BIT_VECTOR_SIZE_IN_LONGS(count);
-	long result = NONE;
 	long index;
+	long result = NONE;
 
 	long bits_in_last_long = count & (LONG_BITS - 1);
 	unsigned long mask = UNSIGNED_LONG_MAX;

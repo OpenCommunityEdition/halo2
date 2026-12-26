@@ -283,7 +283,7 @@ static void havok_dump_camera()
 
 static void havok_dump_polygons(collision_bsp *bsp)
 {
-	match_assert(THIS_FILE, 338, bsp);
+	match_assert(THIS_FILE, 319, bsp);
 
 	long surface_count = bsp->surfaces.count;
 

@@ -22,7 +22,7 @@ enum
 	k_level_bitmap_width = 220,
 	k_level_bitmap_height = 207,
 
-	k_scenario_patch_file_version = 2
+	k_scenario_patch_file_version = 3
 };
 
 enum e_multiplayer_ui_level_bit
@@ -89,6 +89,13 @@ struct s_runtime_levels_definition
 	tag_block campaign_levels;
 };
 
+/* A file of patches begins with this in version 3. */
+struct s_scenario_patch_file_header
+{
+	long version;
+	long patch_count;
+};
+
 /* What a downloaded map adds to the level definitions, with the pixels of its bitmap. */
 struct s_scenario_patch_file
 {
@@ -96,6 +103,7 @@ struct s_scenario_patch_file
 	unsigned long checksum;
 	e_scenario_type scenario_type;
 	char scenario_file[k_level_path_length];
+	long unknown10C; /* new in 2007 */
 	e_map_id map_id;
 	e_campaign_id campaign_id;
 	wchar_t name[k_language_count][k_level_name_length];

@@ -16,7 +16,7 @@ public:
 	c_reentrancy_guard(bool *cookie) :
 		m_cookie(cookie)
 	{
-		match_assert("..\\..\\source\\toolbox\\misc_helpers.h", 24, cookie);
+		match_assert("e:\\h2v\\main\\source\\toolbox\\misc_helpers.h", 24, cookie);
 		m_already_entered = *cookie;
 		if (!m_already_entered)
 		{
@@ -28,13 +28,18 @@ public:
 	{
 		if (!m_already_entered)
 		{
-			*m_cookie = false;
+			*m_cookie = m_already_entered;
 		}
 	}
 
 	bool already_entered(void) const
 	{
 		return m_already_entered;
+	}
+
+	bool entered(void) const
+	{
+		return !m_already_entered;
 	}
 
 private:
@@ -48,7 +53,7 @@ private:
 char const *path_add_parent_directory(char const *original_path, char const *stripped_path);
 
 #ifndef _XBOX
-bool string_to_color(char const *string, union real_argb_color *out_color);
+bool string_to_color(wchar_t const *string, union real_argb_color *out_color);
 
 /* the names of these are not known */
 void xbox_reboot_cold(void);

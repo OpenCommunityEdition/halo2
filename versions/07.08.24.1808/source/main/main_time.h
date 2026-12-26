@@ -13,6 +13,7 @@ real main_time_update(void);
 __int64 main_time_get_absolute(void);
 long main_time_get_absolute_rate(void);
 long main_time_get_native_tick_rate(void);
+long main_time_get_tick_limit_factor(void);
 void main_time_throttle(void);
 void main_time_frame_rate_display(void);
 void main_time_frame_rate_debug(void);

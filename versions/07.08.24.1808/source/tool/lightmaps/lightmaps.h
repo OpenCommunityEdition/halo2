@@ -139,7 +139,7 @@ public:
 		unsigned long seconds = total_seconds - total_minutes * 60;
 		unsigned long minutes = total_minutes - hours * 60;
 
-		match_assert("..\\..\\source\\tool\\lightmaps\\lightmaps.h", 176, write_location);
+		match_assert("e:\\h2v\\main\\source\\h2tool\\lightmaps\\lightmaps.h", 176, write_location);
 		csnzprintf(write_location, maximum_length, "%.2d:%.2d:%.2d [h:m:s]", hours, minutes, seconds);
 	}
 
@@ -153,7 +153,7 @@ public:
 		char status_string[1024];
 		unsigned long memory_used;
 
-		match_assert("..\\..\\source\\tool\\lightmaps\\lightmaps.h", 193, m_log_file);
+		match_assert("e:\\h2v\\main\\source\\h2tool\\lightmaps\\lightmaps.h", 193, m_log_file);
 		system_memory_information_get(&mem_info);
 		write_time(m_last_update_time, time, relative_delta, sizeof(relative_delta));
 		write_time(m_start_time, time, absolute_delta, sizeof(absolute_delta));
@@ -166,7 +166,7 @@ public:
 		}
 		else
 		{
-			match_assert("..\\..\\source\\tool\\lightmaps\\lightmaps.h", 215, update_text);
+			match_assert("e:\\h2v\\main\\source\\h2tool\\lightmaps\\lightmaps.h", 215, update_text);
 			csnzprintf(status_string, sizeof(status_string), "Finished %s in %s (%s total)", update_text, relative_delta, absolute_delta);
 		}
 		fprintf(m_log_file, "%s\r\n", status_string);
@@ -254,14 +254,15 @@ void lightmap_print_quality_settings(bool show_hidden);
 void gather_lights();
 long dispose_light_transport_managers();
 
-void generate_lightmaps(char **arguments);
-void generate_lightmaps_merge(char **arguments);
-void generate_lightmaps_slave(char **arguments);
-void generate_light_probes(char **arguments);
-void generate_lightmaps_debug(char **arguments);
-void generate_render_model_lightmaps(char **arguments);
+void generate_lightmaps(wchar_t **arguments);
+void generate_lightmaps_merge(wchar_t **arguments);
+void generate_lightmaps_slave(wchar_t **arguments);
+void generate_light_probes(wchar_t **arguments);
+void generate_lightmaps_debug(wchar_t **arguments);
+void generate_render_model_lightmaps(wchar_t **arguments);
 
 bool lightmap_point_is_outside_geometry(real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal);
+void incident_radiosity_estimate(class i_nug_owner *proxy, real_point3d const *point, real_vector3d const *normal, real_vector3d *incident_radiosity);
 void compute_light_value(long triangle_index, real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, real_rgb_radiance *result, bool unused, real_vector3d *incident_direction);
 
 /* ---------- globals */
@@ -275,7 +276,7 @@ extern geometry_vertex_buffer_interface const lightmap_vertex_buffer_interface;
 /* true with the given probability */
 inline bool lightmap_roulette(real probability)
 {
-	if (_real_random(get_random_seed_address(), "lightmap-roulette", "..\\..\\source\\tool\\lightmaps\\lightmaps.h", 76) < probability)
+	if (_real_random(get_random_seed_address(), "lightmap-roulette", "e:\\h2v\\main\\source\\h2tool\\lightmaps\\lightmaps.h", 76) < probability)
 	{
 		return true;
 	}
@@ -289,7 +290,7 @@ inline bool lightmap_progress_is_visible()
 	return global_lightmap_control.role != _lightmap_role_merge && global_lightmap_control.role != _lightmap_role_slave;
 }
 
-inline void lightmap_progress_new(char const *description)
+inline void lightmap_progress_new(wchar_t const *description)
 {
 	if (lightmap_progress_is_visible())
 	{
@@ -316,8 +317,8 @@ inline void lightmap_progress_done()
 /* Its sign tells on which side the two lines pass each other. */
 inline real plucker_coordinates_product(s_plucker_coordinates const *plucker_coordinates_a, s_plucker_coordinates const *plucker_coordinates_b)
 {
-	match_assert("c:\\halo2\\source\\tool\\lightmaps\\lightmaps.h", 512, plucker_coordinates_a);
-	match_assert("c:\\halo2\\source\\tool\\lightmaps\\lightmaps.h", 513, plucker_coordinates_b);
+	match_assert("e:\\h2v\\main\\source\\h2tool\\lightmaps\\lightmaps.h", 512, plucker_coordinates_a);
+	match_assert("e:\\h2v\\main\\source\\h2tool\\lightmaps\\lightmaps.h", 513, plucker_coordinates_b);
 
 	return plucker_coordinates_a->elements[0] * plucker_coordinates_b->elements[4]
 		+ plucker_coordinates_a->elements[1] * plucker_coordinates_b->elements[5]

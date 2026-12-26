@@ -8,26 +8,56 @@
 
 /* ---------- constants */
 
-#define THIS_FILE ".\\single_element_block_base.cpp"
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\single_element_block_base.cpp"
 
 /* ---------- code */
 
+single_element_block_base::single_element_block_base() :
+	m_child_block_interface(NULL),
+	m_default_block_interface(NULL)
+{
+
+}
+
+single_element_block_base::~single_element_block_base()
+{
+	reset_default_blocks();
+}
+
+bool single_element_block_base::is_physical_block() const
+{
+	return false;
+}
+
 void *single_element_block_base::get_element(long index)
 {
-	match_vwarn(THIS_FILE, 34, index == 0, NULL);
+	match_line_base(31);
+	if (index != 0)
+	{
+		match_vwarn(THIS_FILE, __LINE__Var + 3, false, NULL);
+	}
 
 	return get_element_address_internal();
 }
 
-void single_element_block_base::get_element_name(long index, char *buffer, long buffer_size)
+void single_element_block_base::get_element_name(long index, wchar_t *buffer, long buffer_size)
 {
-	match_vwarn(THIS_FILE, 47, index == 0, NULL);
+	match_line_base(44);
+	if (index != 0)
+	{
+		match_vwarn(THIS_FILE, __LINE__Var + 3, false, NULL);
+	}
+
 	get_element_name_internal(buffer, buffer_size);
 }
 
-void single_element_block_base::get_field_value_name(long index, tag_field const *field, long field_offset, char *buffer, long buffer_size)
+void single_element_block_base::get_field_value_name(long index, tag_field const *field, long field_offset, wchar_t *buffer, long buffer_size)
 {
-	match_vwarn(THIS_FILE, 64, index == 0, NULL);
+	match_line_base(61);
+	if (index != 0)
+	{
+		match_vwarn(THIS_FILE, __LINE__Var + 3, false, NULL);
+	}
 
 	get_field_value_name_internal(field, field_offset, buffer, buffer_size);
 }
@@ -39,48 +69,60 @@ long single_element_block_base::count() const
 
 bool single_element_block_base::full() const
 {
-	match_vwarn(THIS_FILE, 82, false, NULL);
+	match_line_base(81);
+	match_vwarn(THIS_FILE, __LINE__Var + 1, false, NULL);
 
 	return true;
 }
 
 void single_element_block_base::delete_elements(bit_vector const &elements)
 {
-	match_vwarn(THIS_FILE, 89, false, NULL);
+	match_line_base(88);
+	match_vwarn(THIS_FILE, __LINE__Var + 1, false, NULL);
 }
 
 long single_element_block_base::duplicate_element(long index)
 {
-	match_vwarn(THIS_FILE, 96, false, NULL);
+	match_line_base(95);
+	match_vwarn(THIS_FILE, __LINE__Var + 1, false, NULL);
 
 	return NONE;
 }
 
 long single_element_block_base::insert_element(long index)
 {
-	match_vwarn(THIS_FILE, 103, false, NULL);
+	match_line_base(102);
+	match_vwarn(THIS_FILE, __LINE__Var + 1, false, NULL);
 
 	return NONE;
 }
 
 long single_element_block_base::add_element()
 {
-	match_vwarn(THIS_FILE, 110, false, NULL);
+	match_line_base(109);
+	match_vwarn(THIS_FILE, __LINE__Var + 1, false, NULL);
 
 	return NONE;
 }
 
 bool single_element_block_base::swap_elements(long index0, long index1)
 {
-	match_vwarn(THIS_FILE, 118, false, NULL);
+	match_line_base(117);
+	match_vwarn(THIS_FILE, __LINE__Var + 1, false, NULL);
 
 	return false;
 }
 
 bool single_element_block_base::reorder_elements(long const *old_index_to_new_index_map, long count)
 {
-	match_vwarn(THIS_FILE, 126, false, NULL);
+	match_line_base(125);
+	match_vwarn(THIS_FILE, __LINE__Var + 1, false, NULL);
 
+	return false;
+}
+
+bool single_element_block_base::matches_real_block(tag_block const *block) const
+{
 	return false;
 }
 
@@ -101,17 +143,19 @@ void single_element_block_base::add_child_block_interface(tag_block_interface *c
 
 void single_element_block_base::set_sibling_block_interface(tag_block_interface *sibling)
 {
-	match_vwarn(THIS_FILE, 159, false, NULL);
+	match_line_base(158);
+	match_vwarn(THIS_FILE, __LINE__Var + 1, false, NULL);
 }
 
 void single_element_block_base::remove_child_block_interface(tag_block_interface *child)
 {
+	tag_block_interface *block_interface = m_child_block_interface;
 	tag_block_interface *previous_block_interface = NULL;
-	tag_block_interface *block_interface;
 
-	for (block_interface = m_child_block_interface; block_interface && block_interface != child; block_interface = block_interface->get_sibling_block_interface())
+	while (block_interface && block_interface != child)
 	{
 		previous_block_interface = block_interface;
+		block_interface = block_interface->get_sibling_block_interface();
 	}
 
 	if (block_interface)
@@ -129,16 +173,22 @@ void single_element_block_base::remove_child_block_interface(tag_block_interface
 	}
 }
 
+tag_block_interface *single_element_block_base::get_child_block_interface()
+{
+	return m_child_block_interface;
+}
+
+tag_block_interface *single_element_block_base::get_sibling_block_interface()
+{
+	return NULL;
+}
+
 tag_block_interface *single_element_block_base::resolve_block_reference_on_failure(tag_block_definition const *definition)
 {
 	tag_block_interface *block_interface;
 
-	for (block_interface = m_default_block_interface; block_interface; block_interface = block_interface->get_sibling_block_interface())
+	for (block_interface = m_default_block_interface; block_interface && block_interface->get_definition() != definition; block_interface = block_interface->get_sibling_block_interface())
 	{
-		if (block_interface->get_definition() == definition)
-		{
-			break;
-		}
 	}
 
 	if (!block_interface)
@@ -180,17 +230,6 @@ void single_element_block_base::reset_default_blocks()
 		m_default_block_interface = m_default_block_interface->get_sibling_block_interface();
 		delete block_interface;
 	}
-}
-
-single_element_block_base::single_element_block_base() :
-	m_child_block_interface(NULL),
-	m_default_block_interface(NULL)
-{
-}
-
-single_element_block_base::~single_element_block_base()
-{
-	reset_default_blocks();
 }
 
 void single_element_block_base::get_block_element_references(dynamic_array_wrapper<long> *out_block_element_references)

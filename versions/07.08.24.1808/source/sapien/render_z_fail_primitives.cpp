@@ -11,6 +11,8 @@
 
 /* ---------- constants */
 
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\render_z_fail_primitives.cpp"
+
 enum
 {
 	NUMBER_OF_VERTICES_PER_TRIANGLE = 3,
@@ -26,45 +28,65 @@ inline real fast_abs(real x);
 
 /* ---------- code */
 
+/* Where the vector from a point meets a plane, or its end when it does not get there. Nothing calls it; the names are made up. */
+bool plane3d_intersect_vector(real_plane3d const *plane, real_point3d const *point, real_vector3d const *vector, real_point3d *intersection)
+{
+	real fraction = 1.0f;
+	real distance = plane3d_distance_to_point(plane, point);
+	real delta = dot_product3d(&plane->n, vector);
+
+	if (SGN(distance) != SGN(delta + distance) && fast_abs(delta) > 0.001f)
+	{
+		fraction = fast_abs(distance / delta) + 0.001f;
+	}
+
+	point_from_line3d(point, vector, fraction, intersection);
+
+	return fraction < 1.0f;
+}
+
 /* Draws the polygon where it is, and once more, fainter, so close to the camera that nothing hides it. */
 void render_polygon_z_fail_transparent(real_point3d const *points, long point_count, real_argb_color const &color)
 {
+	match_line_base(43);
+
 	if (valid_polygon3d(point_count, points))
 	{
-		real_argb_color z_fail_color;
 		real_plane3d near_clip_plane;
+		real_argb_color z_fail_color;
 
-		near_clip_plane.d = -editor_render_camera.z_near;
 		set_real_vector3d(&near_clip_plane.n, 0.0f, 0.0f, 1.0f);
+		near_clip_plane.d = -editor_render_camera.z_near;
 		matrix4x3_transform_plane(&editor_render_projection.view_to_world, &near_clip_plane, &near_clip_plane);
 
 		z_fail_color = color;
-		z_fail_color.alpha *= 0.5f;
+		z_fail_color.alpha /= 2.0f;
 
 		long maximum_clipped_point_count = 2 * point_count + 2;
-		real_point3d *clipped_points = (real_point3d *)_alloca(maximum_clipped_point_count * sizeof(real_point3d));
-		long clipped_point_count = plane3d_clip_polygon(&near_clip_plane, false, 0.001f, point_count, points, maximum_clipped_point_count, clipped_points);
+		real_point3d *clipped_poly = new real_point3d[maximum_clipped_point_count];
+
+		match_assert(THIS_FILE, __LINE__Var + 14, clipped_poly);
+
+		long clipped_point_count = plane3d_clip_polygon(&near_clip_plane, false, 0.001f, point_count, points, maximum_clipped_point_count, clipped_poly);
 
 		for (long point_index = 0; point_index < clipped_point_count; point_index++)
 		{
 			real_vector3d vector;
 
-			vector_from_points3d(&editor_render_camera.position, &clipped_points[point_index], &vector);
+			vector_from_points3d(&editor_render_camera.position, &clipped_poly[point_index], &vector);
 
-			real distance = dot_product3d(&near_clip_plane.n, &vector);
-
-			distance = MAX(fast_abs(distance), 0.001f);
-
+			real distance = MAX(fast_abs(dot_product3d(&vector, &near_clip_plane.n)), 0.001f);
 			real depth = distance / (editor_render_camera.z_far - editor_render_camera.z_near);
 
 			depth = MAX(depth, 0.001f) + editor_render_camera.z_near;
 
 			scale_vector3d(&vector, 1.0f / distance, &vector);
-			point_from_line3d(&editor_render_camera.position, &vector, depth, &clipped_points[point_index]);
+			point_from_line3d(&editor_render_camera.position, &vector, depth, &clipped_poly[point_index]);
 		}
 
-		render_debug_polygon(clipped_points, clipped_point_count, &z_fail_color);
+		render_debug_polygon(clipped_poly, clipped_point_count, &z_fail_color);
 		render_debug_polygon(points, point_count, &color);
+		delete[] clipped_poly;
 	}
 }
 
@@ -72,22 +94,21 @@ void render_line_z_fail_transparent(real_point3d const &point0, real_point3d con
 {
 	real_argb_color z_fail_color = color;
 	real_point3d triangle[NUMBER_OF_VERTICES_PER_TRIANGLE];
-	real_point3d clipped_triangle[NUMBER_OF_VERTICES_PER_TRIANGLE + 1];
 	real_plane3d near_clip_plane;
 
-	z_fail_color.alpha *= 0.5f;
-
-	near_clip_plane.d = -editor_render_camera.z_near;
+	z_fail_color.alpha /= 2.0f;
 
 	triangle[0] = point0;
 	triangle[1] = point1;
 	triangle[2] = editor_render_camera.position;
 
 	set_real_vector3d(&near_clip_plane.n, 0.0f, 0.0f, 1.0f);
+	near_clip_plane.d = -editor_render_camera.z_near;
 	matrix4x3_transform_plane(&editor_render_projection.view_to_world, &near_clip_plane, &near_clip_plane);
 
 	if (valid_polygon3d(NUMBER_OF_VERTICES_PER_TRIANGLE, triangle))
 	{
+		real_point3d clipped_triangle[NUMBER_OF_VERTICES_PER_TRIANGLE + 1];
 		long clipped_point_count = plane3d_clip_polygon(&near_clip_plane, false, 0.001f, NUMBER_OF_VERTICES_PER_TRIANGLE, triangle, NUMBER_OF_VERTICES_PER_TRIANGLE + 1, clipped_triangle);
 
 		render_debug_polygon_edges(clipped_triangle, clipped_point_count, &z_fail_color);
@@ -147,7 +168,7 @@ void z_fail_transparent_marker_renderer::render_handle(real_point3d const &posit
 			{ 2, 3, 5, 4 }
 		};
 
-		for (long face = 0; face < NUMBER_OF_FACES_PER_CUBE; face++)
+		for (long face = 0; face < NUMBEROF(corner_indices); face++)
 		{
 			render_quad_z_fail_transparent(NULL, box_points[corner_indices[face][0]], box_points[corner_indices[face][1]], box_points[corner_indices[face][2]], box_points[corner_indices[face][3]], color, pure_black);
 		}
@@ -171,7 +192,7 @@ void z_fail_transparent_marker_renderer::render_handle(real_point3d const &posit
 			{ 6, 7 }
 		};
 
-		for (long edge = 0; edge < NUMBER_OF_EDGES_PER_CUBE; edge++)
+		for (long edge = 0; edge < NUMBEROF(edge_indices); edge++)
 		{
 			render_line_z_fail_transparent(box_points[edge_indices[edge][0]], box_points[edge_indices[edge][1]], color);
 		}

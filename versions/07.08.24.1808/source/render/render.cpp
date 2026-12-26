@@ -43,6 +43,9 @@
 #include "rasterizer/rasterizer_profile.h"
 #include "rasterizer/rasterizer_text.h"
 #include "rasterizer/rasterizer_transparent_geometry.h"
+#include "rasterizer/dx9/rasterizer_dx9.h"
+#include "rasterizer/dx9/rasterizer_dx9_errors.h"
+#include "rasterizer/dx9/rasterizer_dx9_submit.h"
 #include "rasterizer/xbox/rasterizer_xbox_main.h"
 #include "rasterizer/xbox/rasterizer_xbox_screen_effect.h"
 #include "rasterizer/xbox/rasterizer_xbox_shader_submit_new.h"
@@ -99,6 +102,26 @@ static void render_fullscreen_text(char const *text, real_rgb_color const *text_
 
 /* ---------- globals */
 
+real g_shader_and_mipmap_lod_scale = 0.85f;
+
+/* What render_set_quality chooses. All names but the first are made up, after the code that uses them; what the ones marked with a question mark do is unknown: nothing in these programs reads them. */
+long g_render_quality_unknown0 = 4; /* ? */
+long g_shadow_buffer_resolution = 256;
+long g_render_quality_unknown1 = 1; /* ? */
+long g_dynamic_environment_map_resolution = 128;
+long g_autoexposure_width = 64;
+long g_autoexposure_height = 48;
+long g_autoexposure_gamma_lut_width = 64;
+long g_autoexposure_gamma_lut_height = 64;
+real g_sun_glow_scale = 0.2f;
+long g_render_quality_unknown2 = 128; /* ? */
+long g_render_quality_unknown3 = 4; /* ? */
+long g_motion_sensor_resolution = 128;
+long g_active_camo_divisor = 2;
+long g_convolution_divisor = 2;
+long g_water_target_height = 360;
+long g_bloom_target_height = 180;
+
 bool render_environment_enabled = true;
 bool render_objects_enabled = true;
 bool render_instanced_geometry_enabled = true;
@@ -112,7 +135,6 @@ bool render_contrails_enabled = true;
 bool render_particles_enabled = true;
 bool render_particle_systems_enabled = true;
 bool render_weather_particle_systems_enabled = true;
-real g_shader_and_mipmap_lod_scale = 0.85f;
 
 render_parameters render = { 0 };
 s_render_globals render_globals = { 0 };
@@ -124,6 +146,7 @@ long global_profile_lights_total = 0;
 long global_profile_lights_active = 0;
 long global_profile_objects_lit = 0;
 long global_profile_objects_shadow_casting = 0;
+long g_low_quality_bitmaps = 0; /* the name is made up; bitmaps leave out their largest mipmap then */
 
 /* ---------- code */
 
@@ -137,7 +160,7 @@ void render_initialize(void)
 	csmemset(render_globals.camera_leaf_indices, NONE, sizeof(render_globals.camera_leaf_indices));
 
 	c_render_primitive_list::initialize_for_game();
-	system_debug_memory_internal("after c_render_primitive_list::initialize_for_game()", THIS_FILE, 188);
+	system_debug_memory_internal("after c_render_primitive_list::initialize_for_game()", THIS_FILE, 193);
 	render_objects_initialize();
 	shader_initialize_for_game();
 	c_weather_scripting::allocate_save_game_data();
@@ -204,14 +227,13 @@ void render_frame(long frame_type, long window_count, long player_window_count, 
 	render_globals.player_window_arrangement = player_window_arrangement;
 
 	render_frame_begin(player_window_count);
+	rasterizer_submit_render_target(global_d3d_surface_render_primary, (void const *)NONE, true);
 
 	rasterizer_frame_begin_parameters parameters;
 	csmemset(&parameters, 0, sizeof(parameters));
 	parameters.frame_type = frame_type;
 	parameters.time = render_time_get();
 	rasterizer_frame_begin(&parameters);
-
-	user_interface_render_begin();
 
 	for (window_index = 0; window_index < window_count; window_index++)
 	{
@@ -233,7 +255,6 @@ void render_frame(long frame_type, long window_count, long player_window_count, 
 		}
 	}
 
-	user_interface_render_end();
 	rasterizer_postprocess_frame();
 	rasterizer_frame_end();
 
@@ -265,12 +286,12 @@ bool render_structure_find_camera(render_camera const *camera, long *out_cluster
 	match_assert(THIS_FILE, 402, out_cluster_index);
 	match_assert(THIS_FILE, 403, out_leaf_index);
 
-	long leaf_index = bsp3d_test_point(&TAG_BLOCK_GET_ELEMENT(&structure->collision_bsp, 0, collision_bsp)->bsp3d, 0, &camera->position);
+	long leaf_index = bsp3d_test_point(&TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 406, structure)->collision_bsp, 0, collision_bsp)->bsp3d, 0, &camera->position);
 
 	if (leaf_index != NONE)
 	{
 		*out_leaf_index = leaf_index;
-		*out_cluster_index = TAG_BLOCK_GET_ELEMENT(&structure->leaves, leaf_index, structure_leaf)->cluster_index;
+		*out_cluster_index = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 411, structure)->leaves, leaf_index, structure_leaf)->cluster_index;
 		result = true;
 	}
 	else if (*out_leaf_index < 0 || *out_leaf_index >= structure->leaves.count ||
@@ -285,13 +306,13 @@ bool render_structure_find_camera(render_camera const *camera, long *out_cluster
 
 void render_player_window(render_window *window, bool is_texture_camera)
 {
+	real_rectangle2d frustum_bounds;
 	long cluster_index;
 	long leaf_index;
 	bool lost_camera;
-	long visible_sky_index;
 	bool visible_sky_model;
+	long visible_sky_index;
 	s_render_fog fog;
-	real_rectangle2d viewport_frustum_bounds;
 	bool has_mirror = false;
 	e_controller_index controller_index = k_no_controller;
 	bool vision_mode_enabled = false;
@@ -321,14 +342,14 @@ void render_player_window(render_window *window, bool is_texture_camera)
 	}
 
 	{
-		real_rgb_color sky_color = global_real_argb_white->rgb;
-		bool sky_color_active = false;
-		visible_sky_model = structure_get_sky(cluster_index, &visible_sky_index, &sky_color, &sky_color_active);
+		real_rgb_color clear_color = global_real_argb_white->rgb;
+		bool clear_color_active = false;
+		visible_sky_model = structure_get_sky(cluster_index, &visible_sky_index, &clear_color, &clear_color_active);
 
 		scenario_get_fog(cluster_index, &window->render_camera.position, &window->render_camera.forward, visible_sky_model, render_fog_enabled, &fog);
-		if (sky_color_active)
+		if (clear_color_active)
 		{
-			fog.clear_color = sky_color;
+			fog.clear_color = clear_color;
 		}
 	}
 
@@ -337,7 +358,7 @@ void render_player_window(render_window *window, bool is_texture_camera)
 		window->render_camera.z_far = fog.view_max_distance;
 	}
 
-	render_camera_build_viewport_frustum_bounds(&window->render_camera, &viewport_frustum_bounds);
+	render_camera_build_viewport_frustum_bounds(&window->render_camera, &frustum_bounds);
 
 	match_assert(THIS_FILE, 518, !memcmp(&window->render_camera.viewport_bounds, &window->rasterizer_camera.viewport_bounds, sizeof(rectangle2d)));
 	match_assert(THIS_FILE, 519, !memcmp(&window->render_camera.window_bounds, &window->rasterizer_camera.window_bounds, sizeof(rectangle2d)));
@@ -372,7 +393,7 @@ void render_player_window(render_window *window, bool is_texture_camera)
 			cluster_index,
 			leaf_index,
 			lost_camera,
-			&viewport_frustum_bounds,
+			&frustum_bounds,
 			_rasterizer_target_render_primary,
 			window->user_index,
 			controller_index,
@@ -423,7 +444,7 @@ static void render_view(
 
 	render_globals.view_index++;
 
-	match_assert(THIS_FILE, 705, fog);
+	match_assert(THIS_FILE, 747, fog);
 
 	render.player_window_index = player_window_index;
 	render.camera_cluster_index = cluster_index;
@@ -468,16 +489,10 @@ static void render_view(
 	parameters.vision_mode = vision_mode;
 
 	success = rasterizer_window_begin(&parameters);
-#ifdef _XBOX
 	rasterizer_xbox_setup_window_level_of_detail_constants();
-#endif
 
 	if (!success)
 	{
-	}
-	else if (bink_playback_in_progress())
-	{
-		bink_playback_render();
 	}
 	else
 	{
@@ -488,27 +503,61 @@ static void render_view(
 		render_view_visibility_compute(user_index);
 		rasterizer_render_scene(is_texture_camera);
 
+		bool success = true;
+		IDirect3DSurface9 *pPassTarget = NULL;
+
+		if (rasterizer_back_buffer_copy_enabled())
+		{
+			pPassTarget = global_d3d_surface_back_buffer_copy;
+			pPassTarget->AddRef();
+		}
+		else
+		{
+			RASTERIZER_DX9_CALL(global_d3d_device->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &pPassTarget));
+		}
+		rasterizer_submit_render_target(pPassTarget, (void const *)NONE, true);
+		if (pPassTarget)
+		{
+			pPassTarget->Release();
+			pPassTarget = NULL;
+		}
+
 		rasterizer_profile_begin(_rasterizer_profile_interface);
 		rasterizer_profile_insert_section_begin("interface", NULL);
 		rasterizer_set_stencil_mode(_rasterizer_stencil_mode_none);
 		rasterizer_set_stipple_mode(_rasterizer_stipple_mode_disabled);
-		interface_draw_screen();
 		rasterizer_screen_flash();
-		user_interface_render(controller_index, k_no_window, &rasterizer_camera->viewport_bounds);
+
+		if (rasterizer_back_buffer_copy_enabled())
+		{
+			pPassTarget = global_d3d_surface_back_buffer_copy;
+			pPassTarget->AddRef();
+		}
+		else
+		{
+			RASTERIZER_DX9_CALL(global_d3d_device->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &pPassTarget));
+		}
+		rasterizer_submit_render_target(pPassTarget, (void const *)NONE, true);
+		if (pPassTarget)
+		{
+			pPassTarget->Release();
+			pPassTarget = NULL;
+		}
+
+		rasterizer_interface_draw();
 		rasterizer_profile_insert_section_end();
 		rasterizer_profile_end(_rasterizer_profile_interface);
 
 		rasterizer_profile_begin(_rasterizer_profile_debug);
 		rasterizer_profile_insert_section_begin("debug", NULL);
 		render_debug_begin(true);
-#ifdef DEBUG
 		render_scene_geometry_profile(_visibility_collection_type_camera, _render_layer_error_report);
-#endif
 		render_debug_structure_draw();
 		render_debug_clients();
 		render_debug_end(true);
 		rasterizer_profile_insert_section_end();
 		rasterizer_profile_end(_rasterizer_profile_debug);
+		rasterizer_submit_renderstate(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
 	}
 
 	rasterizer_window_end();
@@ -548,6 +597,79 @@ static void render_view_visibility_compute(long user_index)
 	rasterizer_profile_insert_section_end();
 }
 
+/* Nothing calls this one; its name is a guess. In 2004 its first part was in render_scene. */
+void render_first_person(long scene_type, bool draw_transparent_geometry, bool draw_lens_flares, bool draw_bloom, long render_pass, long depth_range, real depth)
+{
+	static real first_person_z_far = 1.0f;
+
+	global_rasterizer_state.first_person = true;
+
+	if (render.user_index != NONE && director_get_perspective(render.user_index) == _director_perspective_first_person)
+	{
+		long unit_index = player_get_unit_index_from_user_index(render.user_index);
+
+		if (unit_index != NONE)
+		{
+			long weapon_index = unit_get_current_primary_weapon(unit_index);
+
+			if (weapon_index != NONE)
+			{
+				weapon_datum *weapon = weapon_get(weapon_index);
+
+				if (weapon->definition_index != NONE)
+				{
+					weapon_definition *definition = weapon_definition_get(weapon->definition_index);
+
+					if (definition->weapon.first_person_scope_size.i != 0.0f && definition->weapon.first_person_scope_size.j != 0.0f)
+					{
+						rasterizer_first_person_scope_copy_to_aux1(&definition->weapon.first_person_scope_size);
+					}
+				}
+			}
+		}
+	}
+
+	real_rectangle2d frustum_bounds;
+
+	rasterizer_set_target(_rasterizer_target_render_primary, 0, true);
+	rasterizer_clear(FLAG(_rasterizer_clear_stencil_bit), 0, 1.0f, 0);
+	rasterizer_sun_glows_draw(_rasterizer_target_render_primary);
+	rasterizer_clear(FLAG(_rasterizer_clear_z_bit), 0, 1.0f, 0);
+
+	real z_near = rasterizer_globals.clip_planes.z_near;
+	real z_far = rasterizer_globals.clip_planes.z_far;
+
+	rasterizer_globals.clip_planes.z_near = global_window_parameters.camera.z_near = render.camera.z_near = 0.015625f;
+	rasterizer_globals.clip_planes.z_far = global_window_parameters.camera.z_far = render.camera.z_far = first_person_z_far;
+	render_camera_build_viewport_frustum_bounds(&render.camera, &frustum_bounds);
+	render_camera_build_projection(&render.camera, &frustum_bounds, &render.projection);
+	rasterizer_setup_windows_vertex_shader_constants(false, render.camera, render.projection, NONE);
+	global_window_parameters.projection = render.projection;
+
+	c_first_person_model_renderer::render_visible_sections(render_pass, false);
+	c_first_person_model_renderer::render_lit_sections(render_pass);
+	c_first_person_model_renderer::render_visible_sections(render_pass, true);
+
+	global_rasterizer_state.first_person = false;
+	g_rasterizer_stencil_mode_locked = false;
+	rasterizer_set_stencil_mode(9);
+	rasterizer_set_target(_rasterizer_target_render_primary, 0, true);
+	rasterizer_clear(FLAG(_rasterizer_clear_target_alpha_bit), 0, 1.0f, 0);
+	rasterizer_set_stencil_mode(_rasterizer_stencil_mode_none);
+
+	if (draw_bloom && depth_range != _render_scene_depth_range_near)
+	{
+		render_scene_geometry_profile(_visibility_collection_type_camera, _render_layer_selfibloomination);
+	}
+
+	rasterizer_globals.clip_planes.z_near = render.camera.z_near = z_near;
+	rasterizer_globals.clip_planes.z_far = render.camera.z_far = z_far;
+	render_camera_build_viewport_frustum_bounds(&render.camera, &frustum_bounds);
+	render_camera_build_projection(&render.camera, &frustum_bounds, &render.projection);
+	rasterizer_setup_windows_vertex_shader_constants(false, render.camera, render.projection, NONE);
+	global_window_parameters.projection = render.projection;
+}
+
 void render_scene(long scene_type, bool draw_transparent_geometry, bool draw_lens_flares, bool draw_bloom, long render_pass, long depth_range, real depth)
 {
 	static profile_section profile_section_render_scene = { "render_scene", NONE, true };
@@ -563,9 +685,18 @@ void render_scene(long scene_type, bool draw_transparent_geometry, bool draw_len
 	parameters.depth = depth;
 	rasterizer_scene_begin(&parameters);
 
-	if (!rasterizer_ui_progress_draw() && !game_engine_suppress_render_scene())
+	if (!rasterizer_ui_progress_draw())
 	{
+		if (global_window_parameters.fog.draw_sky && depth_range != _render_scene_depth_range_near && scene_type != _render_scene_type_ui)
+		{
+			rasterizer_set_stencil_mode(_rasterizer_stencil_mode_none);
+			render_sky();
+		}
+
 		render_submit_create_visible_render_primitives(render_pass);
+
+		real FogCalcInAlphaTrue[4] = { 1.0f, 0.0f, global_window_parameters.camera.z_far - global_window_parameters.camera.z_near, 1.0f };
+		rasterizer_submit_pixel_shader_constants(16, FogCalcInAlphaTrue, 1, true);
 
 		if (scene_type == _render_scene_type_debug_view)
 		{
@@ -575,9 +706,14 @@ void render_scene(long scene_type, bool draw_transparent_geometry, bool draw_len
 		{
 			if (scene_type == _render_scene_type_normal || scene_type == _render_scene_type_ui)
 			{
-				render_scene_geometry_profile(_visibility_collection_type_camera, _render_layer_texaccum);
+				if (rasterizer_globals.unknownE1)
+				{
+					g_rasterizer_z_target_mode = 2;
+				}
+
 				render_scene_geometry_profile(_visibility_collection_type_camera, _render_layer_lightmap_indirect);
 				render_scene_geometry_profile(_visibility_collection_type_camera, _render_layer_sh_prt);
+				g_rasterizer_z_target_mode = 0;
 				render_scene_geometry_profile(_visibility_collection_type_camera, _render_layer_environment_map);
 				render_scene_geometry_profile(_visibility_collection_type_camera, _render_layer_decal);
 				render_decals(_decal_layer_lit_alpha_blend_prelight);
@@ -594,7 +730,6 @@ void render_scene(long scene_type, bool draw_transparent_geometry, bool draw_len
 			}
 			else
 			{
-				render_scene_geometry_profile(_visibility_collection_type_camera, _render_layer_texaccum);
 				render_scene_geometry_profile(_visibility_collection_type_camera, _render_layer_lightmap_indirect);
 				render_scene_geometry_profile(_visibility_collection_type_camera, _render_layer_sh_prt);
 				render_scene_geometry_profile(_visibility_collection_type_camera, _render_layer_overlay);
@@ -602,26 +737,39 @@ void render_scene(long scene_type, bool draw_transparent_geometry, bool draw_len
 
 			if (scene_type != _render_scene_type_ui)
 			{
-				if (global_window_parameters.fog.draw_sky && depth_range != _render_scene_depth_range_near)
+				if (render_fog_enabled && depth_range != _render_scene_depth_range_near)
 				{
-					rasterizer_set_stencil_mode(_rasterizer_stencil_mode_sky);
-					render_sky();
-					rasterizer_set_stencil_mode(_rasterizer_stencil_mode_none);
+					render_scene_geometry_profile(_visibility_collection_type_camera, _render_layer_fog);
+
+					if (!rasterizer_globals.unknownE1)
+					{
+						real FogCalcInAlphaTrue[4] = { 1.0f, 0.0f, global_window_parameters.camera.z_far - global_window_parameters.camera.z_near, 1.0f };
+
+						rasterizer_set_target(_rasterizer_target_z, 0, true);
+						global_d3d_device->Clear(0, NULL, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, 0xFFFFFFFF, 1.0f, 0);
+						g_rasterizer_z_target_mode = 1;
+						rasterizer_submit_pixel_shader_constants(16, FogCalcInAlphaTrue, 1, true);
+						render_scene_geometry_profile(_visibility_collection_type_camera, _render_layer_lightmap_indirect);
+						render_scene_geometry_profile(_visibility_collection_type_camera, _render_layer_sh_prt);
+					}
+					else
+					{
+						bool success = true;
+
+						RASTERIZER_DX9_CALL(global_d3d_device->StretchRect(global_d3d_surface_render_z_as_target_z, NULL, global_d3d_surface_z_as_target, NULL, D3DTEXF_LINEAR));
+					}
 				}
+
+				g_rasterizer_z_target_mode = 0;
 
 				if (render_fog_enabled && depth_range != _render_scene_depth_range_near)
 				{
-#ifdef _XBOX
 					rasterizer_fog_draw_fullscreen_atmospheric_fog();
-#endif
-					render_scene_geometry_profile(_visibility_collection_type_camera, _render_layer_fog);
 				}
 
 				if (rasterizer_debug_options.water)
 				{
-#ifdef _XBOX
 					c_water_renderer::reset_refraction_state();
-#endif
 
 					if (!TEST_BIT(render.fog.camera_immersion_flags, _scenario_atmospheric_fog_camera_immersion_disable_water_bit))
 					{
@@ -640,15 +788,11 @@ void render_scene(long scene_type, bool draw_transparent_geometry, bool draw_len
 				{
 					if (render.fog.patchy_fog_sort_behind_transparents)
 					{
-#ifdef _XBOX
 						rasterizer_fog_draw_fullscreen_patchy_fog(true, true);
-#endif
 					}
 					else if (render_section_visibility_get_model_group_count() > 0)
 					{
-#ifdef _XBOX
 						rasterizer_fog_draw_fullscreen_patchy_fog(true, false);
-#endif
 					}
 				}
 
@@ -663,16 +807,29 @@ void render_scene(long scene_type, bool draw_transparent_geometry, bool draw_len
 				}
 			}
 
-			liquid_render_submit_all();
-			c_weather_renderer::render_weather();
+			if (scene_type != _render_scene_type_ui)
+			{
+				liquid_render_submit_all();
+				c_weather_renderer::render_weather();
+			}
+
 			render_scene_geometry_profile(_visibility_collection_type_camera, _render_layer_transparent);
-			game_engine_render();
-			render_contrails_normal();
+
+			if (scene_type != _render_scene_type_ui)
+			{
+				game_engine_render();
+				render_contrails_normal();
+			}
 
 			if (draw_transparent_geometry)
 			{
 				rasterizer_transparent_geometry_draw();
 				rasterizer_transparent_geometry_stop();
+			}
+
+			if (rasterizer_debug_options.lens_flares_occluded_by_active_camo && depth_range != _render_scene_depth_range_near)
+			{
+				render_submit_lens_flare_occlusion_tests(draw_lens_flares);
 			}
 
 			if (scene_type != _render_scene_type_ui)
@@ -685,75 +842,47 @@ void render_scene(long scene_type, bool draw_transparent_geometry, bool draw_len
 					}
 					else if (render_section_visibility_get_model_group_count() > 0)
 					{
-#ifdef _XBOX
 						rasterizer_fog_draw_fullscreen_patchy_fog(false, true);
-#endif
 					}
-#ifdef _XBOX
 					else
 					{
 						rasterizer_fog_draw_fullscreen_patchy_fog(true, true);
 					}
-#endif
 				}
+			}
 
-#ifdef _XBOX
-				global_rasterizer_state.first_person = true;
+			if (draw_bloom && depth_range != _render_scene_depth_range_near)
+			{
+				render_scene_geometry_profile(_visibility_collection_type_camera, _render_layer_selfibloomination);
+			}
 
-				if (render.user_index != NONE && director_get_perspective(render.user_index) == _director_perspective_first_person)
+			if (depth_range != _render_scene_depth_range_near)
+			{
+				rasterizer_occlusion_update_visibility_test_results();
+			}
+
+			if (draw_lens_flares)
+			{
+				rasterizer_lens_flares_draw(_rasterizer_target_render_primary);
+			}
+
+			rasterizer_submit_renderstate(D3DRS_FILLMODE, D3DFILL_SOLID);
+			rasterizer_render_debug();
+			render_debug_decal_recent_instances();
+			rasterizer_submit_renderstate(D3DRS_FILLMODE, rasterizer_debug_options.wireframe_enabled ? D3DFILL_WIREFRAME : D3DFILL_SOLID);
+			rasterizer_sun_glows_draw(_rasterizer_target_render_primary);
+			rasterizer_submit_renderstate(D3DRS_FILLMODE, D3DFILL_SOLID);
+
+			if (depth_range != _render_scene_depth_range_near)
+			{
+				if (scene_type != _render_scene_type_ui)
 				{
-					long unit_index = players_user_is_active(render.user_index) ? player_get(player_index_from_user_index(render.user_index))->unit_index : NONE;
-
-					if (unit_index != NONE)
-					{
-						long weapon_index = unit_get_current_primary_weapon(unit_index);
-
-						if (weapon_index != NONE)
-						{
-							weapon_datum *weapon = weapon_get(weapon_index);
-
-							if (weapon->definition_index != NONE)
-							{
-								weapon_definition *definition = weapon_definition_get(weapon->definition_index);
-
-								if (definition->weapon.first_person_scope_size.i != 0.0f && definition->weapon.first_person_scope_size.j != 0.0f)
-								{
-									rasterizer_first_person_scope_copy_to_aux1(&definition->weapon.first_person_scope_size);
-								}
-							}
-						}
-					}
-				}
-
-				c_first_person_model_renderer::render_visible_sections(render_pass, false);
-				c_first_person_model_renderer::render_lit_sections(render_pass);
-				c_first_person_model_renderer::render_visible_sections(render_pass, true);
-				if (draw_transparent_geometry)
-				{
-					c_first_person_model_renderer::render_transparency();
-				}
-
-				global_rasterizer_state.first_person = false;
-#endif
-
-				if (rasterizer_debug_options.lens_flares_occluded_by_active_camo && depth_range != _render_scene_depth_range_near)
-				{
-					render_submit_lens_flare_occlusion_tests(draw_lens_flares);
-				}
-
-				if (draw_bloom && depth_range != _render_scene_depth_range_near)
-				{
-					render_scene_geometry_profile(_visibility_collection_type_camera, _render_layer_selfibloomination);
-				}
-
-				if (depth_range != _render_scene_depth_range_near)
-				{
-					rasterizer_occlusion_update_visibility_test_results();
 					rasterizer_postprocess_scene(scene_type, draw_lens_flares, draw_bloom);
 				}
-
-				render_debug_decal_recent_instances();
-				rasterizer_render_debug();
+			}
+			else
+			{
+				match_assert(THIS_FILE, 1406, false);
 			}
 		}
 	}
@@ -829,20 +958,23 @@ void initialize_default_shader_extern_info(shader_extern_info *info)
 	info->active_camo_amount = 0;
 	info->skinning_memory_index = NONE;
 
-	for (long i = 0; i < 3; i++)
-	{
-		info->lighting.ambient_color.n[i] = 0.09f;
-		info->lighting.distant_lights[0].color.n[i] = 0.12f;
-		info->lighting.distant_lights[1].color.n[i] = 0.09f;
-	}
+	info->lighting.ambient_color.n[0] = 0.09f;
+	info->lighting.distant_lights[0].color.n[0] = 0.12f;
+	info->lighting.distant_lights[1].color.n[0] = 0.09f;
+	info->lighting.ambient_color.n[1] = 0.09f;
+	info->lighting.distant_lights[0].color.n[1] = 0.12f;
+	info->lighting.distant_lights[1].color.n[1] = 0.09f;
+	info->lighting.ambient_color.n[2] = 0.09f;
+	info->lighting.distant_lights[0].color.n[2] = 0.12f;
+	info->lighting.distant_lights[1].color.n[2] = 0.09f;
 
 	info->lighting.radiosity_accuracy = 0.4f;
 	info->lighting.shadow_opacity = 0.4f;
 
-	real_euler_angles2d light_angles;
-	light_angles.pitch = -0.4f * _pi;
-	light_angles.yaw = 0.0f;
-	vector3d_from_euler_angles2d(&info->lighting.distant_lights[0].direction, &light_angles);
+	real_euler_angles2d direction;
+	direction.pitch = -0.4f * _pi;
+	direction.yaw = 0.0f;
+	vector3d_from_euler_angles2d(&info->lighting.distant_lights[0].direction, &direction);
 	negate_vector3d(&info->lighting.distant_lights[0].direction, &info->lighting.distant_lights[1].direction);
 	info->lighting.shadow_vector = info->lighting.distant_lights[0].direction;
 	info->lighting.cinematic_light_index = NONE;
@@ -860,66 +992,104 @@ static void render_frame_begin(long player_window_count)
 	{
 		render_visibility_reset_visible_clusters_for_frame();
 	}
+
+	if (rasterizer_globals.unknownE1)
+	{
+		rasterizer_submit_render_target(global_d3d_surface_render_z_as_target_z, (void const *)NONE, true);
+		global_d3d_device->Clear(0, NULL, D3DCLEAR_TARGET, 0xFFFFFFFF, 1.0f, 0);
+	}
 }
 
-void render_compute_split_screen_lod_parameters(long player_window_count, point2d const *view_size)
+/* The name is a guess: the argument is the level of detail of the settings, 0 is the best one. */
+void render_set_quality(long level_of_detail)
 {
-	switch (player_window_count)
+	g_shader_and_mipmap_lod_scale = 0.85f;
+	render.split_screen_lod.light_shadows_enabled = true;
+	render.split_screen_lod.splitscreen_lights_only = false;
+	render.split_screen_lod.window_scale = 1.0f;
+	render.split_screen_lod.maximum_level_of_detail = 4;
+	render.split_screen_lod.draw_environment_maps = true;
+	render.split_screen_lod.draw_selfibloomination = true;
+	render.split_screen_lod.draw_overlays = true;
+	render.split_screen_lod.draw_decorators = true;
+	render.split_screen_lod.object_screen_pixels_scale = 1.0f;
+
+	switch (level_of_detail)
 	{
 		default:
 		{
-			g_shader_and_mipmap_lod_scale = 0.85f;
-			render.split_screen_lod.light_shadows_enabled = true;
-			render.split_screen_lod.splitscreen_lights_only = false;
-			render.split_screen_lod.window_scale = 1.0f;
-			render.split_screen_lod.maximum_level_of_detail = 4;
-			render.split_screen_lod.draw_environment_maps = true;
-			render.split_screen_lod.draw_selfibloomination = true;
-			render.split_screen_lod.draw_overlays = true;
-			render.split_screen_lod.draw_decorators = true;
-			render.split_screen_lod.object_screen_pixels_scale = 1.0f;
+			g_low_quality_bitmaps = 0;
+			render_fog_enabled = true;
+			g_render_quality_unknown0 = 4;
+			g_shadow_buffer_resolution = 1024;
+			g_render_quality_unknown1 = 1;
+			g_dynamic_environment_map_resolution = 128;
+			g_autoexposure_width = 64;
+			g_autoexposure_height = 48;
+			g_autoexposure_gamma_lut_width = 64;
+			g_autoexposure_gamma_lut_height = 64;
+			g_sun_glow_scale = 0.2f;
+			g_render_quality_unknown2 = 128;
+			g_render_quality_unknown3 = 4;
+			g_motion_sensor_resolution = 128;
+			g_active_camo_divisor = 2;
+			g_convolution_divisor = 2;
+			g_water_target_height = 480;
+			g_bloom_target_height = 360;
+			rasterizer_set_bloom_quality(2);
+			break;
+		}
+		case 1:
+		{
+			g_low_quality_bitmaps = 0;
+			g_render_quality_unknown0 = 4;
+			g_shadow_buffer_resolution = 512;
+			g_render_quality_unknown1 = 1;
+			g_dynamic_environment_map_resolution = 128;
+			g_autoexposure_width = 64;
+			g_autoexposure_height = 48;
+			g_autoexposure_gamma_lut_width = 64;
+			g_autoexposure_gamma_lut_height = 64;
+			g_sun_glow_scale = 0.2f;
+			g_render_quality_unknown2 = 128;
+			g_render_quality_unknown3 = 4;
+			g_motion_sensor_resolution = 128;
+			g_active_camo_divisor = 2;
+			g_convolution_divisor = 2;
+			g_water_target_height = 240;
+			g_bloom_target_height = 180;
+			rasterizer_set_bloom_quality(1);
 			break;
 		}
 		case 2:
 		{
+			g_low_quality_bitmaps = 1;
 			g_shader_and_mipmap_lod_scale = 0.3f;
 			render.split_screen_lod.light_shadows_enabled = false;
-			render.split_screen_lod.splitscreen_lights_only = true;
+			render.split_screen_lod.splitscreen_lights_only = false;
 			render.split_screen_lod.window_scale = 0.5f;
 			render.split_screen_lod.maximum_level_of_detail = 3;
 			render.split_screen_lod.draw_environment_maps = false;
 			render.split_screen_lod.draw_selfibloomination = false;
-			render.split_screen_lod.draw_overlays = false;
 			render.split_screen_lod.draw_decorators = false;
 			render.split_screen_lod.object_screen_pixels_scale = 0.8f;
-			break;
-		}
-		case 3:
-		{
-			g_shader_and_mipmap_lod_scale = 0.3f;
-			render.split_screen_lod.light_shadows_enabled = false;
-			render.split_screen_lod.splitscreen_lights_only = true;
-			render.split_screen_lod.window_scale = 0.5f;
-			render.split_screen_lod.maximum_level_of_detail = 3;
-			render.split_screen_lod.draw_environment_maps = false;
-			render.split_screen_lod.draw_selfibloomination = false;
-			render.split_screen_lod.draw_overlays = false;
-			render.split_screen_lod.draw_decorators = false;
-			render.split_screen_lod.object_screen_pixels_scale = 0.8f;
-			break;
-		}
-		case 4:
-		{
-			g_shader_and_mipmap_lod_scale = 0.25f;
-			render.split_screen_lod.light_shadows_enabled = false;
-			render.split_screen_lod.splitscreen_lights_only = true;
-			render.split_screen_lod.window_scale = 0.25f;
-			render.split_screen_lod.maximum_level_of_detail = 2;
-			render.split_screen_lod.draw_environment_maps = false;
-			render.split_screen_lod.draw_selfibloomination = false;
-			render.split_screen_lod.draw_overlays = false;
-			render.split_screen_lod.draw_decorators = false;
-			render.split_screen_lod.object_screen_pixels_scale = 0.7f;
+			g_render_quality_unknown0 = 4;
+			g_shadow_buffer_resolution = 256;
+			g_render_quality_unknown1 = 1;
+			g_dynamic_environment_map_resolution = 128;
+			g_autoexposure_width = 64;
+			g_autoexposure_height = 48;
+			g_autoexposure_gamma_lut_width = 64;
+			g_autoexposure_gamma_lut_height = 64;
+			g_sun_glow_scale = 0.2f;
+			g_render_quality_unknown2 = 128;
+			g_render_quality_unknown3 = 4;
+			g_motion_sensor_resolution = 128;
+			g_active_camo_divisor = 2;
+			g_convolution_divisor = 2;
+			g_water_target_height = 240;
+			g_bloom_target_height = 180;
+			rasterizer_set_bloom_quality(1);
 			break;
 		}
 	}
@@ -927,9 +1097,9 @@ void render_compute_split_screen_lod_parameters(long player_window_count, point2
 
 void render_ui_view(short x0, short y0, short x1, short y1, real_vector3d *camera_forward, real_vector3d *camera_up, real_point3d *camera_position, real camera_field_of_view)
 {
-	rasterizer_window_begin_parameters parameters;
-	real_rectangle2d frustum_bounds;
 	location camera_location;
+	real_rectangle2d frustum_bounds;
+	rasterizer_window_begin_parameters parameters;
 
 	match_assert(THIS_FILE, 1711, camera_field_of_view < _pi - _real_epsilon);
 	match_assert(THIS_FILE, 1712, camera_field_of_view > _real_epsilon);
@@ -957,6 +1127,7 @@ void render_ui_view(short x0, short y0, short x1, short y1, real_vector3d *camer
 	parameters.screen_flash.type = _render_screen_flash_type_none;
 	parameters.screen_effect.type = 0;
 	parameters.vision_mode = false;
+	parameters.is_texture_camera = false;
 	render_camera_build_viewport_frustum_bounds(&parameters.camera, &frustum_bounds);
 	render_camera_build_projection(&parameters.camera, &frustum_bounds, &parameters.projection);
 
@@ -976,11 +1147,42 @@ void render_ui_view(short x0, short y0, short x1, short y1, real_vector3d *camer
 	render_camera_build_projection(&render.camera, &frustum_bounds, &render.projection);
 
 	render_prepare_for_window();
+
+	IDirect3DSurface9 *pPassTarget = NULL;
+
+	if (rasterizer_back_buffer_copy_enabled())
+	{
+		pPassTarget = global_d3d_surface_back_buffer_copy;
+		pPassTarget->AddRef();
+	}
+	else
+	{
+		global_d3d_device->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &pPassTarget);
+	}
+
 	rasterizer_window_begin(&parameters);
+
+	RECT uiLocation;
+	uiLocation.left = x0;
+	uiLocation.right = x1;
+	uiLocation.top = y0;
+	uiLocation.bottom = y1;
+
+	bool success = true;
+	RASTERIZER_DX9_CALL(global_d3d_device->StretchRect(pPassTarget, &uiLocation, global_d3d_surface_render_primary, &uiLocation, D3DTEXF_LINEAR));
+
+	rasterizer_globals.unknownD5 = false;
+	rasterizer_set_target(_rasterizer_target_render_primary, 0, true);
+	rasterizer_clear(FLAG(_rasterizer_clear_z_bit), 0, 1.0f, 0);
 	render_scene(_render_scene_type_ui, true, false, false, _render_pass_all, _render_scene_depth_range_all, 0.0f);
+	rasterizer_globals.unknownD5 = true;
+
+	RASTERIZER_DX9_CALL(global_d3d_device->StretchRect(global_d3d_surface_render_primary, &uiLocation, pPassTarget, &uiLocation, D3DTEXF_LINEAR));
+
 	rasterizer_window_end();
 
 	render.is_ui_view = false;
+	pPassTarget->Release();
 }
 
 static void render_nonplayer_window(render_window *window)
@@ -1013,7 +1215,7 @@ static void render_nonplayer_window(render_window *window)
 		{
 			static profile_section profile_section_render_debug = { "render_debug", NONE, true };
 
-			interface_draw_fullscreen_overlays();
+			rasterizer_submit_renderstate(D3DRS_FILLMODE, D3DFILL_SOLID);
 
 			profile_attribute_enter_private(_profile_system_frame, _profile_frame_subsystem_render_debug);
 			profile_enter(profile_section_render_debug);
@@ -1028,7 +1230,6 @@ static void render_nonplayer_window(render_window *window)
 			render_debug_debug_menu();
 			font_cache_debug_render();
 			data_mine_render_mission_segment();
-			bandwidth_profiler_render();
 			render_debug_end(false);
 
 			profile_exit(profile_section_render_debug);
@@ -1049,19 +1250,19 @@ void render_fullscreen_text_proc(s_render_fullscreen_text_context *context)
 
 static void render_fullscreen_text(char const *text, real_rgb_color const *text_color, real_rgb_color const *shadow_color)
 {
-	rectangle2d bounds;
-	point2d cursor;
-	real_argb_color argb_color;
-	real_argb_color shadow_argb_color_storage;
 	short height_adjust = -4;
 	short line_feed = -1;
+	real_argb_color text_argb_color;
+	real_argb_color shadow_argb_color_storage;
 	real_argb_color const *shadow_reference = NULL;
+	point2d cursor;
+	rectangle2d bounds;
 
 	cursor.x = 0;
 	cursor.y = 0;
 
-	argb_color.rgb = !text_color ? *global_real_rgb_white : *text_color;
-	argb_color.alpha = 1.0f;
+	text_argb_color.rgb = !text_color ? *global_real_rgb_white : *text_color;
+	text_argb_color.alpha = 1.0f;
 	if (shadow_color)
 	{
 		shadow_argb_color_storage.rgb = *shadow_color;
@@ -1069,7 +1270,7 @@ static void render_fullscreen_text(char const *text, real_rgb_color const *text_
 		shadow_reference = &shadow_argb_color_storage;
 	}
 
-	draw_string_set_draw_mode(_terminal_font, _text_style_plain, _text_justification_left, 0, &argb_color, shadow_reference);
+	draw_string_set_draw_mode(_terminal_font, _text_style_plain, _text_justification_left, 0, &text_argb_color, shadow_reference);
 	draw_string_set_tab_stops(NULL, 0);
 	rasterizer_get_frame_bounds(&bounds);
 
@@ -1078,7 +1279,7 @@ static void render_fullscreen_text(char const *text, real_rgb_color const *text_
 
 	if (text)
 	{
-		rasterizer_draw_string(&bounds, NULL, &cursor, height_adjust, text);
+		rasterizer_draw_string(&bounds, NULL, &cursor, height_adjust, text, NULL);
 		bounds.y0 = cursor.y + line_feed;
 	}
 }
@@ -1105,14 +1306,7 @@ void render_frame_pregame(render_window const *window)
 	rasterizer_parameters.clear_color = *global_real_rgb_black;
 	rasterizer_window_begin(&rasterizer_parameters);
 
-	if (bink_playback_in_progress())
-	{
-		bink_playback_render();
-	}
-
-	user_interface_render_begin();
-	user_interface_render(k_no_controller, _console_window, &window->rasterizer_camera.viewport_bounds);
-	user_interface_render_end();
+	rasterizer_interface_draw();
 
 	if (!main_game_change_in_progress())
 	{
@@ -1130,10 +1324,10 @@ void render_frame_pregame(render_window const *window)
 	main_time_frame_rate_display();
 
 	{
-	real blocking_load_progress;
-	if (main_blocking_load_in_progress(&blocking_load_progress))
+	real progress;
+	if (main_blocking_load_in_progress(&progress))
 	{
-		rasterizer_progress_bar_display(blocking_load_progress);
+		rasterizer_progress_bar_display(progress);
 	}
 	}
 
@@ -1145,14 +1339,14 @@ void render_frame_pregame(render_window const *window)
 
 void render_blank_frame(void (*render_proc)(void *context), void *context, real_rgb_color const *background_color)
 {
-	rasterizer_frame_begin_parameters parameters;
+	rasterizer_frame_begin_parameters frame_parameters;
 	rasterizer_window_begin_parameters window_parameters;
 
 	render_globals.frame_index++;
 
-	csmemset(&parameters, 0, sizeof(parameters));
-	parameters.frame_type = _render_frame_blank;
-	rasterizer_frame_begin(&parameters);
+	csmemset(&frame_parameters, 0, sizeof(frame_parameters));
+	frame_parameters.frame_type = _render_frame_blank;
+	rasterizer_frame_begin(&frame_parameters);
 
 	csmemset(&window_parameters, 0, sizeof(window_parameters));
 	window_parameters.rasterizer_target = _rasterizer_target_render_primary;

@@ -23,18 +23,25 @@ public:
 		set_token_delimiters(k_default_token_delimiters);
 	}
 
-	void set_token_delimiters(char const *delimiters);
-	void set_text(char *new_text);
+	void set_token_delimiters(wchar_t const *delimiters);
+	void append_token_delimiters(wchar_t const *delimiters);
+	wchar_t const *get_token_delimiters(void) const;
+	void set_text(wchar_t *new_text);
 
 	bool get_count(char const *type_string, long *result);
 	bool get_long(long *result);
 	bool get_real(real *result);
-	bool get_string(char *result, long length);
+	bool get_string(wchar_t *result, long length);
 
-	static char const *k_default_token_delimiters;
+	char const *get_error(void) const
+	{
+		return error;
+	}
 
-	char *text;
-	char token_delimiters[k_string_parser_maximum_delimiters + 1];
+	static wchar_t const *k_default_token_delimiters;
+
+	wchar_t *text;
+	wchar_t token_delimiters[k_string_parser_maximum_delimiters + 1];
 	bool parse_success;
 	char error[k_string_parser_error_length + 1];
 };

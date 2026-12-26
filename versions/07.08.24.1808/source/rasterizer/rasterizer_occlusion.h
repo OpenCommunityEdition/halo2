@@ -54,6 +54,7 @@ real rasterizer_occlusion_get_persistent_occlusion_fraction(void const *occlusio
 long rasterizer_occlusion_get_attachment_type(void const *occlusion_data);
 bool rasterizer_occlusion_query(long occlusion_index, s_rasterizer_occlusion_attachment_info *attachment, void *user_data, long *user_data_size, s_rasterizer_occlusion_result *result);
 void rasterizer_occlusion_clear(long player_window_index, long attachment_type_mask, long attachment_index);
+bool rasterizer_occlusion_set_sphere(union real_point3d const *center, real radius, void *occlusion_data);
 long rasterizer_occlusion_get_count(void);
 
 #endif // __RASTERIZER_OCCLUSION_H__

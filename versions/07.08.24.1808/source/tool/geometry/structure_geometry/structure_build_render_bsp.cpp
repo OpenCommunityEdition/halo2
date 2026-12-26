@@ -1,5 +1,6 @@
 /* ---------- headers */
 
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "cseries/progress.h"
 #include "errors/error_report.h"
@@ -14,6 +15,7 @@
 #include "tool/geometry/render_geometry/render_geometry.h"
 
 #include <stdio.h>
+#include <wchar.h>
 
 /* ---------- constants */
 
@@ -40,7 +42,7 @@ class triangle_thrower : public bsp_polygon_chopper
 {
 public:
 	triangle_thrower(structure_builder &builder) :
-		bsp_polygon_chopper(builder.collision->bsp3d_nodes.count, &builder.collision->bsp3d_nodes[0], builder.collision->planes.count, &builder.collision->planes[0], _bsp3d_epsilon, true, false),
+		bsp_polygon_chopper(builder.collision->bsp3d_nodes.count, builder.collision->bsp3d_nodes.get_elements(), builder.collision->planes.count, builder.collision->planes.get_elements(), _bsp3d_epsilon, true, false),
 		builder(builder),
 		verbose(TEST_FLAG(builder.parameter_flags, _structure_builder_parameter_verbose_bit)),
 		debug(false)
@@ -51,14 +53,6 @@ public:
 
 private:
 	virtual void leaf_handler(long leaf_index, real_polygon3d const &polygon, long on_node_index);
-
-	void reset_counts()
-	{
-		hit_leaf_count = 0;
-		wrong_cluster_count = 0;
-		not_on_plane_count = 0;
-		alternate_cluster_index = NONE;
-	}
 
 	structure_builder &builder;
 	bool verbose;
@@ -93,7 +87,7 @@ bool structure_builder::build_render_bsp()
 
 	if (TEST_FLAG(parameter_flags, _structure_builder_parameter_verbose_bit))
 	{
-		printf("building render bsp...\n");
+		wprintf(c_string_resource(3772).c_str());
 	}
 
 	match_assert(THIS_FILE, 31, !TEST_BIT(status_flags, _structure_builder_status_built_render_bsp_bit));
@@ -109,6 +103,23 @@ bool structure_builder::build_render_bsp()
 	}
 
 	SET_FLAG(status_flags, _structure_builder_status_built_render_bsp_bit, true);
+
+	return success;
+}
+
+bool structure_builder::build_render_leaves()
+{
+	triangle_thrower thrower(*this);
+	long triangle_index;
+	bool success = true;
+
+	progress_new(c_string_resource(0x1364).c_str());
+	for (triangle_index = 0; triangle_index < connected->triangles.count; triangle_index++)
+	{
+		progress_update(triangle_index, connected->triangles.count);
+		thrower.throw_triangle(triangle_index);
+	}
+	progress_done();
 
 	return success;
 }
@@ -142,8 +153,7 @@ void triangle_thrower::leaf_handler(long leaf_index, real_polygon3d const &polyg
 
 			if (TEST_FLAG(material->flags, _connected_material_render_bit))
 			{
-				long reference_index = leaf->surface_references.new_element_index();
-				leaf_surface_reference *surface_reference = leaf->surface_references.get_element(reference_index);
+				leaf_surface_reference *surface_reference = leaf->surface_references.get_new_element();
 				long point_index;
 
 				surface_reference->connected_triangle_index = triangle_index;
@@ -205,7 +215,7 @@ void triangle_thrower::leaf_handler(long leaf_index, real_polygon3d const &polyg
 				{
 					long report_index = match_report_error(THIS_FILE, 159)(builder.error_state, "two different skies touching", "leaf #%d contains both skies #%d and #%d", leaf_index, leaf->sky_index, material->material_permutation_index);
 
-					builder.error_state->add_polygon(report_index, &polygon[0], polygon.count, global_real_argb_blue);
+					builder.error_state->add_polygon(report_index, polygon.get_elements(), polygon.count, global_real_argb_blue);
 				}
 			}
 
@@ -227,7 +237,7 @@ void triangle_thrower::leaf_handler(long leaf_index, real_polygon3d const &polyg
 				{
 					long report_index = match_report_error(THIS_FILE, 194)(builder.error_state, "two different media touching", "leaf #%d contains both media #%d and #%d", leaf_index, leaf->media_index, material->material_permutation_index);
 
-					builder.error_state->add_polygon(report_index, &polygon[0], polygon.count, global_real_argb_blue);
+					builder.error_state->add_polygon(report_index, polygon.get_elements(), polygon.count, global_real_argb_blue);
 				}
 				else if (leaf->media_plane_designator != triangle->plane_designator)
 				{
@@ -239,7 +249,7 @@ void triangle_thrower::leaf_handler(long leaf_index, real_polygon3d const &polyg
 						TRIANGLE_PLANE_DESIGNATOR_INDEX(triangle->plane_designator),
 						TRIANGLE_PLANE_DESIGNATOR_REVERSED(triangle->plane_designator) ? "(flipped)" : "");
 
-					builder.error_state->add_polygon(report_index, &polygon[0], polygon.count, global_real_argb_blue);
+					builder.error_state->add_polygon(report_index, polygon.get_elements(), polygon.count, global_real_argb_blue);
 				}
 			}
 
@@ -248,14 +258,14 @@ void triangle_thrower::leaf_handler(long leaf_index, real_polygon3d const &polyg
 
 		if (debug)
 		{
-			error(_error_silent, "### render bsp! triangle #%d leaf #%d [pre-sorted #%d]%s cluster #%d area %f -> %s",
+			error(_error_silent, c_string_resource(3773).c_str(),
 				triangle_index,
 				leaf_index,
 				builder.original_leaf_indices.element(leaf_index),
-				on_node_index == NONE ? "" : " (on node)",
+				on_node_index == NONE ? L"" : c_string_resource(0x1395).c_str(),
 				leaf->cluster_index,
 				polygon.area(plane),
-				wrong_cluster ? "wrong-cluster" : (not_on_plane ? "not-on-plane" : "hit-leaf"));
+				wrong_cluster ? c_string_resource(3774) : (not_on_plane ? c_string_resource(3775) : c_string_resource(3776)));
 		}
 	}
 }
@@ -267,20 +277,25 @@ long triangle_thrower::throw_triangle(long triangle_index)
 	long original_section_index = triangle->section_index;
 
 	this->triangle_index = triangle_index;
-	reset_counts();
+	hit_leaf_count = 0;
+	wrong_cluster_count = 0;
+	not_on_plane_count = 0;
+	alternate_cluster_index = NONE;
 
 	if (TEST_FLAG(material->flags, _connected_material_render_bit) || material->type == _connected_material_type_sky || material->type == _connected_material_type_media)
 	{
-		real_polygon3d polygon;
-		long first_pass_wrong_cluster_count;
-		long first_pass_not_on_plane_count;
 		long triangle_vertex_index;
 		long pass_index;
+		real_polygon3d polygon;
+		long rejected_wrong_cluster_count;
+		long rejected_not_on_plane_count;
 
 		polygon.resize(k_vertices_per_triangle_count);
 		for (triangle_vertex_index = 0; triangle_vertex_index < k_vertices_per_triangle_count; triangle_vertex_index++)
 		{
-			polygon.element(triangle_vertex_index) = builder.connected->points.get_element(builder.connected->vertices.get_element(triangle->vertex_indices[triangle_vertex_index])->point_index)->position;
+			long point_index = builder.connected->vertices.get_element(triangle->vertex_indices[triangle_vertex_index])->point_index;
+
+			polygon.element(triangle_vertex_index) = builder.connected->points.get_element(point_index)->position;
 		}
 
 		if (TRIANGLE_PLANE_DESIGNATOR_REVERSED(triangle->plane_designator))
@@ -305,37 +320,40 @@ long triangle_thrower::throw_triangle(long triangle_index)
 
 			if (pass_index == _triangle_thrower_pass_exact)
 			{
-				epsilon = _bsp3d_epsilon;
-				snap_to_plane = true;
+				set_epsilon(_bsp3d_epsilon, true);
 				try_alternate_cluster = false;
 			}
 			else if (pass_index == _triangle_thrower_pass_normal)
 			{
-				epsilon = -_bsp3d_epsilon;
-				snap_to_plane = false;
+				set_epsilon(-_bsp3d_epsilon, false);
 				try_alternate_cluster = true;
 			}
 			else
 			{
-				epsilon = -1.0f / 256.0f;
-				snap_to_plane = false;
-				ignore_plane = true;
+				set_epsilon(-1.0f / 256.0f, false);
 				try_alternate_cluster = true;
+				ignore_plane = true;
 			}
 
-			reset_counts();
+			hit_leaf_count = 0;
+			wrong_cluster_count = 0;
+			not_on_plane_count = 0;
+			alternate_cluster_index = NONE;
 			chop(polygon, bsp_plane_designator);
 
 			if (pass_index == _triangle_thrower_pass_exact)
 			{
-				first_pass_wrong_cluster_count = wrong_cluster_count;
-				first_pass_not_on_plane_count = not_on_plane_count;
+				rejected_wrong_cluster_count = wrong_cluster_count;
+				rejected_not_on_plane_count = not_on_plane_count;
 			}
 
 			if (try_alternate_cluster && hit_leaf_count == 0 && alternate_cluster_index != NONE)
 			{
 				triangle->section_index = alternate_cluster_index;
-				reset_counts();
+				hit_leaf_count = 0;
+				wrong_cluster_count = 0;
+				not_on_plane_count = 0;
+				alternate_cluster_index = NONE;
 				chop(polygon, bsp_plane_designator);
 
 				if (verbose)
@@ -344,13 +362,13 @@ long triangle_thrower::throw_triangle(long triangle_index)
 					{
 						long report_index = match_report_warning(THIS_FILE, 362)(builder.error_state, "triangle outside its cluster", "triangle #%d (chopped to section #%d) doesn't touch that cluster - reassigned (%s pass) into cluster #%d", this->triangle_index, original_section_index, pass_index > _triangle_thrower_pass_normal ? "sloppy" : "normal", triangle->section_index);
 
-						builder.error_state->add_polygon(report_index, &polygon[0], polygon.count, global_real_argb_pink);
+						builder.error_state->add_polygon(report_index, polygon.get_elements(), polygon.count, global_real_argb_pink);
 					}
 					else if (hit_leaf_count == 0)
 					{
 						long report_index = match_report_error(THIS_FILE, 376)(builder.error_state, "triangle missed alternate cluster", "triangle #%d (chopped to section #%d) missed (%s pass) primary cluster #%d AND the alternate cluster #%d", this->triangle_index, original_section_index, pass_index > _triangle_thrower_pass_normal ? "sloppy" : "normal", triangle->section_index);
 
-						builder.error_state->add_polygon(report_index, &polygon[0], polygon.count, global_real_argb_yellow);
+						builder.error_state->add_polygon(report_index, polygon.get_elements(), polygon.count, global_real_argb_yellow);
 					}
 				}
 			}
@@ -359,9 +377,9 @@ long triangle_thrower::throw_triangle(long triangle_index)
 			{
 				if (verbose && pass_index > 0)
 				{
-					long report_index = match_report_warning(THIS_FILE, 396)(builder.error_state, "triangle missed leaves", "triangle #%d didn't hit any render leaves on pass 0 (%d rejected wrongcluster, %d rejected notonplane) but successfully hit %d on pass %d", this->triangle_index, first_pass_wrong_cluster_count, first_pass_not_on_plane_count, hit_leaf_count, pass_index);
+					long report_index = match_report_warning(THIS_FILE, 396)(builder.error_state, "triangle missed leaves", "triangle #%d didn't hit any render leaves on pass 0 (%d rejected wrongcluster, %d rejected notonplane) but successfully hit %d on pass %d", this->triangle_index, rejected_wrong_cluster_count, rejected_not_on_plane_count, hit_leaf_count, pass_index);
 
-					builder.error_state->add_polygon(report_index, &polygon[0], polygon.count, global_real_argb_magenta);
+					builder.error_state->add_polygon(report_index, polygon.get_elements(), polygon.count, global_real_argb_magenta);
 				}
 				break;
 			}
@@ -372,13 +390,13 @@ long triangle_thrower::throw_triangle(long triangle_index)
 			long report_index = match_report_warning(THIS_FILE, 415)(builder.error_state, "triangle thrown outside bsp", "triangle #%d didn't land in any render leaves", this->triangle_index);
 
 			builder.error_state->set_report_flags(report_index, FLAG(_error_report_non_critical_bit));
-			builder.error_state->add_polygon(report_index, &polygon[0], polygon.count, global_real_argb_cyan);
+			builder.error_state->add_polygon(report_index, polygon.get_elements(), polygon.count, global_real_argb_cyan);
 		}
 		else if (debug)
 		{
 			long report_index = match_report_warning(THIS_FILE, 426)(builder.error_state, "triangle hit leaves", "triangle #%d hit %d render leaves in cluster #%d (original #%d) on pass #%d (%d rejected wrongcluster, %d rejected notonplane)", this->triangle_index, hit_leaf_count, triangle->section_index, original_section_index, pass_index, wrong_cluster_count, not_on_plane_count);
 
-			builder.error_state->add_polygon(report_index, &polygon[0], polygon.count, global_real_argb_white);
+			builder.error_state->add_polygon(report_index, polygon.get_elements(), polygon.count, global_real_argb_white);
 		}
 	}
 
@@ -391,24 +409,65 @@ long triangle_thrower::throw_triangle(long triangle_index)
 	return hit_leaf_count;
 }
 
-bool structure_builder::build_render_leaves()
+void structure_builder::compress_node_bounds(long node_index, real_rectangle3d const *parent_bounds)
 {
-	triangle_thrower thrower(*this);
-	long triangle_index;
+	large_bsp3d_node const *collision_node = collision->bsp3d_nodes.get_element(node_index);
+	structure_builder_node *node = nodes.get_element(node_index);
+	real_rectangle3d approximate_world_bounds;
+	short child;
 
-	progress_new("throwing triangles");
-	for (triangle_index = 0; triangle_index < connected->triangles.count; triangle_index++)
+	quantize_real_to_byte_rectangle3d(parent_bounds, &node->bounds, &node->compressed_bounds);
+	dequantize_byte_to_real_rectangle3d(parent_bounds, &node->compressed_bounds, &approximate_world_bounds);
+
+	for (child = 0; child < 2; child++)
 	{
-		progress_update(triangle_index, connected->triangles.count);
-		thrower.throw_triangle(triangle_index);
-	}
-	progress_done();
+		if (LARGE_BSP3D_CHILD_INDEX_IS_LEAF(collision_node->child_indices[child]))
+		{
+			if (collision_node->child_indices[child] != NONE)
+			{
+				structure_builder_leaf *leaf = leaves.get_element(LARGE_BSP3D_DESIGNATOR_INDEX(collision_node->child_indices[child]));
 
-	return true;
+				quantize_real_to_byte_rectangle3d(&approximate_world_bounds, &leaf->bounds, &leaf->compressed_bounds);
+			}
+		}
+		else
+		{
+			compress_node_bounds(collision_node->child_indices[child], &approximate_world_bounds);
+		}
+	}
+}
+
+/* sets the bounds to what the game will get out of the compressed ones; nobody calls it */
+void structure_builder::decompress_node_bounds(long node_index, real_rectangle3d const *parent_bounds)
+{
+	large_bsp3d_node const *collision_node = collision->bsp3d_nodes.get_element(node_index);
+	structure_builder_node *node = nodes.get_element(node_index);
+	short child;
+
+	dequantize_byte_to_real_rectangle3d(parent_bounds, &node->compressed_bounds, &node->bounds);
+
+	for (child = 0; child < 2; child++)
+	{
+		if (LARGE_BSP3D_CHILD_INDEX_IS_LEAF(collision_node->child_indices[child]))
+		{
+			if (collision_node->child_indices[child] != NONE)
+			{
+				structure_builder_leaf *leaf = leaves.get_element(LARGE_BSP3D_DESIGNATOR_INDEX(collision_node->child_indices[child]));
+
+				dequantize_byte_to_real_rectangle3d(&node->bounds, &leaf->compressed_bounds, &leaf->bounds);
+			}
+		}
+		else
+		{
+			decompress_node_bounds(collision_node->child_indices[child], &node->bounds);
+		}
+	}
 }
 
 bool structure_builder::build_render_nodes()
 {
+	bool success = true;
+
 	nodes.resize(collision->bsp3d_nodes.count);
 
 	world_bounds = *global_null_rectangle3d;
@@ -419,7 +478,7 @@ bool structure_builder::build_render_nodes()
 	}
 	compress_node_bounds(0, &world_bounds);
 
-	return true;
+	return success;
 }
 
 void structure_builder::expand_node_bounds_recursive(long node_index, real_rectangle3d *parent_bounds)
@@ -428,8 +487,9 @@ void structure_builder::expand_node_bounds_recursive(long node_index, real_recta
 
 	if (!LARGE_BSP3D_CHILD_INDEX_IS_LEAF(node_index))
 	{
-		large_bsp3d_node const *collision_node = collision->bsp3d_nodes.get_element(node_index);
-		structure_builder_node *node = nodes.get_element(node_index);
+		long bsp3d_node_index = node_index;
+		large_bsp3d_node const *collision_node = collision->bsp3d_nodes.get_element(bsp3d_node_index);
+		structure_builder_node *node = nodes.get_element(bsp3d_node_index);
 
 		node->bounds = *global_null_rectangle3d;
 		expand_node_bounds_recursive(collision_node->child_indices[0], &node->bounds);
@@ -438,7 +498,10 @@ void structure_builder::expand_node_bounds_recursive(long node_index, real_recta
 	}
 	else if (node_index != NONE)
 	{
-		bounds = &leaves.get_element(LARGE_BSP3D_LEAF_INDEX_FROM_CHILD_INDEX(node_index))->bounds;
+		long leaf_index = LARGE_BSP3D_DESIGNATOR_INDEX(node_index);
+		structure_builder_leaf *leaf = leaves.get_element(leaf_index);
+
+		bounds = &leaf->bounds;
 	}
 
 	if (bounds)
@@ -449,35 +512,5 @@ void structure_builder::expand_node_bounds_recursive(long node_index, real_recta
 		parent_bounds->y1 = MAX(parent_bounds->y1, bounds->y1);
 		parent_bounds->z0 = MIN(parent_bounds->z0, bounds->z0);
 		parent_bounds->z1 = MAX(parent_bounds->z1, bounds->z1);
-	}
-}
-
-void structure_builder::compress_node_bounds(long node_index, real_rectangle3d const *parent_bounds)
-{
-	large_bsp3d_node const *collision_node = collision->bsp3d_nodes.get_element(node_index);
-	structure_builder_node *node = nodes.get_element(node_index);
-	real_rectangle3d approximate_world_bounds;
-	long child;
-
-	quantize_real_to_byte_rectangle3d(parent_bounds, &node->bounds, &node->compressed_bounds);
-	dequantize_byte_to_real_rectangle3d(parent_bounds, &node->compressed_bounds, &approximate_world_bounds);
-
-	for (child = 0; child < 2; child++)
-	{
-		long child_index = collision_node->child_indices[child];
-
-		if (LARGE_BSP3D_CHILD_INDEX_IS_LEAF(child_index))
-		{
-			if (child_index != NONE)
-			{
-				structure_builder_leaf *leaf = leaves.get_element(LARGE_BSP3D_LEAF_INDEX_FROM_CHILD_INDEX(child_index));
-
-				quantize_real_to_byte_rectangle3d(&approximate_world_bounds, &leaf->bounds, &leaf->compressed_bounds);
-			}
-		}
-		else
-		{
-			compress_node_bounds(child_index, &approximate_world_bounds);
-		}
 	}
 }

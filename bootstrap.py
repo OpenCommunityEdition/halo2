@@ -60,12 +60,15 @@ COMPILERS = {  # version of cl: its folder in build/compilers, URL, SHA-256. `co
     # Visual C++ .NET 2002. Its c1xx.dll and c2.dll are those of Xbox SDK 4627 and 5344.
     "13.00.9466": ("vc70-13.00.9466", "https://archive.org/download/compiler-microsoft-visual-c-cl-7.0-win32/msvc7.0.tar.gz",
                    "9b995af7ff4b31f7d8cc91194f54e21a0a07ff6be360a94e9aa3686649b3f072"),
-    # Visual C++ 2005 without a service pack, with its Platform SDK, MFC and ATL 8.0: the compiler of Halo 2 Vista.
+    # Visual C++ 2005 with Service Pack 1: the compiler of Halo 2 Vista. At the end of a catch block it stores the state, the one without does not.
+    "14.00.50727.762": ("vc80sp1-14.00.50727.762", "https://archive.org/download/compiler-microsoft-visual-c-cl-8.0sp1-win32/"
+                        "0d6f444cfc120e4e62a092726844fa310c74b1bc.zip", "216e5de0ef91b32147b4f58652c4f68aa64f47503b8219e3bb8a1bce99837a26"),
+    # The same without the service pack: only its MFC and ATL 8.0 and its Platform SDK are used.
     "14.00.50727.42": ("vc80-14.00.50727.42", "https://archive.org/download/compiler-microsoft-visual-c-cl-8.0-win32/"
                        "d6c4aa208c8345c78a9f68ba6ef911ee94c6a6e1.zip", "51c33ecf8a340f39b97ee722e35634a064fc72ca7c246d7d5b307e80e1981def"),
 }
 # The folders of headers in a package that has more than `include`
-HEADER_FOLDERS = {"14.00.50727.42": ["include", "atlmfc/include", "platformsdk/include"]}
+HEADER_FOLDERS = {"14.00.50727.42": ["atlmfc/include", "platformsdk/include"]}
 
 
 def load_json(path):
@@ -188,7 +191,7 @@ def make_dlls(version):
     for name, exports in WIBO_DLLS.items():
         # The linker of 7.1 cannot make the second one under wibo. Only precompiled headers need it.
         # That of 2005 uses more of it than this has, and gets along with wibo's own.
-        if (bin_ / f"{name}.dll").exists() or version in (DEFAULT_COMPILER, "14.00.50727.42") and name == "advapi32":
+        if (bin_ / f"{name}.dll").exists() or version in (DEFAULT_COMPILER, "14.00.50727.42", "14.00.50727.762") and name == "advapi32":
             continue
         with tempfile.TemporaryDirectory(dir="build") as temp:
             shutil.copyfile(f"tools/{name}.c", Path(temp) / f"{name}.c")
@@ -399,7 +402,7 @@ def includes_for(folder=""):
 
 
 # Where Havok's headers do not compile with a newer compiler: (header, text, text instead). The changed copies go to build/generated.
-HAVOK_CHANGES = {"14.00.50727.42": [("hkbase/memory/hkMemory.h", "char* HK_ALIGNED_VARIABLE(m_current, 16);", "HK_ALIGNED_VARIABLE(char* m_current, 16);")]}
+HAVOK_CHANGES = {"14.00.50727.762": [("hkbase/memory/hkMemory.h", "char* HK_ALIGNED_VARIABLE(m_current, 16);", "HK_ALIGNED_VARIABLE(char* m_current, 16);")]}
 
 
 def change_havok(version):

@@ -115,7 +115,7 @@ void c_debug_menu::update()
 	{
 		short seleted_item = NONE;
 
-		for (short key = _key_1; key <= _key_0; key++)
+		for (short key = _key_0; key <= _key_9; key++)
 		{
 			if (input_key_frames_down(key) == 1)
 			{
@@ -306,8 +306,8 @@ void c_debug_menu::render_background(point2d const &position)
 
 void c_debug_menu::render_title(point2d const &position)
 {
-	real alpha = get_enabled() ? 0.7f : 0.1f;
 	rectangle2d bounds;
+	real alpha = get_enabled() ? 0.7f : 0.1f;
 
 	debug_menu_draw_rect(
 		position.x,
@@ -435,7 +435,6 @@ void c_debug_menu::render_items(point2d const &position, short start_index, shor
 	for (short item_index = start_index; item_index <= end_index && item_index < get_num_items(); item_index++)
 	{
 		c_debug_menu_item *item = get_item(item_index);
-		point2d render_position;
 
 		if (item->get_active())
 		{
@@ -449,6 +448,8 @@ void c_debug_menu::render_items(point2d const &position, short start_index, shor
 				alpha,
 				item->get_background_color());
 		}
+
+		point2d render_position;
 
 		set_point2d(
 			&render_position,
@@ -501,7 +502,7 @@ c_debug_menu_item *c_debug_menu::get_item(short item_index)
 {
 	match_assert(THIS_FILE, 480, get_num_items() >= 0 && get_num_items() < k_max_items);
 	match_assert(THIS_FILE, 481, m_items[item_index] != NULL);
-	match_assert(THIS_FILE, 484, IN_RANGE(item_index, 0, get_num_items()));
+	match_assert(THIS_FILE, 482, _tmpl_IN_RANGE<int>(item_index, 0, get_num_items()));
 
 	return m_items[item_index];
 }

@@ -16,7 +16,7 @@
 /* ---------- constants */
 
 #ifndef LIGHTMAP_MEMORY_FILE
-#define LIGHTMAP_MEMORY_FILE "..\\..\\source\\tool\\lightmaps\\lightmap_memory.h"
+#define LIGHTMAP_MEMORY_FILE "e:\\h2v\\main\\source\\h2tool\\lightmaps\\lightmap_memory.h"
 #endif
 
 enum
@@ -44,6 +44,10 @@ public:
 	};
 
 	c_lightmap_allocator()
+	{
+	}
+
+	c_lightmap_allocator(c_lightmap_allocator const &)
 	{
 	}
 
@@ -147,14 +151,14 @@ public:
 
 	T const &operator[](long offset) const
 	{
-		match_assert(LIGHTMAP_MEMORY_FILE, 100, offset>=0 && offset<m_element_count);
+		match_assert(LIGHTMAP_MEMORY_FILE, 118, offset>=0 && offset<m_element_count);
 
 		return m_elements[offset];
 	}
 
 	long push_back(T const &element)
 	{
-		match_assert(LIGHTMAP_MEMORY_FILE, 113, m_element_count<max_count);
+		match_assert(LIGHTMAP_MEMORY_FILE, 131, m_element_count<max_count);
 		m_elements[m_element_count] = element;
 
 		return m_element_count++;
@@ -202,7 +206,7 @@ public:
 		{
 			push_back(element);
 		}
-		match_assert(LIGHTMAP_MEMORY_FILE, 191, m_element_count==new_size);
+		match_assert(LIGHTMAP_MEMORY_FILE, 209, m_element_count==new_size);
 	}
 
 	void clear()
@@ -211,7 +215,7 @@ public:
 
 		for (long block_index = 0; block_index < block_count; block_index++)
 		{
-			match_delete_array(LIGHTMAP_MEMORY_FILE, 204, m_blocks[block_index]);
+			match_delete_array(LIGHTMAP_MEMORY_FILE, 222, m_blocks[block_index]);
 		}
 		m_blocks.resize(0);
 		m_block_count = 0;
@@ -220,34 +224,36 @@ public:
 
 	T const &operator[](long offset) const
 	{
-		long block_index = offset >> block_bits;
-		long element_index = offset & (k_elements_per_block - 1);
-
-		match_assert(LIGHTMAP_MEMORY_FILE, 239, offset<m_element_count);
-
-		return m_blocks[block_index][element_index];
+		return *get_element(offset);
 	}
 
 	T &operator[](long offset)
 	{
-		long block_index = offset >> block_bits;
-		long element_index = offset & (k_elements_per_block - 1);
-
-		match_assert(LIGHTMAP_MEMORY_FILE, 251, offset<m_element_count);
-
-		T *block = m_blocks[block_index];
-
-		return block[element_index];
+		return *get_element(offset);
 	}
 
 	T const *get_element(long offset) const
 	{
-		return &(*this)[offset];
+		long block_index = offset >> block_bits;
+		long element_index = offset & (k_elements_per_block - 1);
+
+		match_assert(LIGHTMAP_MEMORY_FILE, 257, offset<m_element_count);
+
+		T *block = m_blocks[block_index];
+
+		return &block[element_index];
 	}
 
 	T *get_element(long offset)
 	{
-		return &(*this)[offset];
+		long block_index = offset >> block_bits;
+		long element_index = offset & (k_elements_per_block - 1);
+
+		match_assert(LIGHTMAP_MEMORY_FILE, 269, offset<m_element_count);
+
+		T *block = m_blocks[block_index];
+
+		return &block[element_index];
 	}
 
 	long push_back(T const &element)
@@ -257,18 +263,21 @@ public:
 
 		if (block_index >= m_block_count)
 		{
-			T *block = match_new_array(LIGHTMAP_MEMORY_FILE, 280, T, k_elements_per_block);
+			T *new_block = match_new_array(LIGHTMAP_MEMORY_FILE, 298, T, k_elements_per_block);
 
-			if (!block)
+			if (!new_block)
 			{
 				printf("ERROR: lightmapper ran out of memory!  you sick bastard!\n");
 				exit(-1);
 			}
-			m_blocks.push_back(block);
+			m_blocks.push_back(new_block);
 			m_block_count++;
-			match_assert(LIGHTMAP_MEMORY_FILE, 291, m_block_count==m_blocks.size());
+			match_assert(LIGHTMAP_MEMORY_FILE, 309, m_block_count==m_blocks.size());
 		}
-		m_blocks[block_index][element_index] = element;
+
+		T *block = m_blocks[block_index];
+
+		block[element_index] = element;
 
 		return m_element_count++;
 	}

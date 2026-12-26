@@ -10,11 +10,17 @@
 #include "sapien/hierarchy_frame.h"
 #include "sapien/options_frame.h"
 #include "sapien/output_frame.h"
+#include "sapien/preferences.h"
 #include "sapien/property_frame.h"
 #include "sapien/resource.h"
+#include "sapien/validation.h"
 #include "shell/shell.h"
 
 #include <boost/scoped_ptr.hpp>
+
+/* ---------- constants */
+
+#define MAIN_FRAME_H "e:\\h2v\\main\\source\\h2sapien\\mainfrm.h"
 
 /* ---------- types */
 
@@ -25,9 +31,18 @@ public:
 	DECLARE_FRAME_WND_CLASS(NULL, IDR_MAINFRAME)
 
 	CMainFrame() :
-		CIDEWindowConfig("main_window_frame"),
+		CIDEWindowConfig(L"main_window_frame"),
 		m_xbox_resync_running(false)
 	{
+	}
+
+	~CMainFrame()
+	{
+		if (m_hWnd)
+		{
+			DestroyWindow();
+		}
+		m_hWnd = NULL;
 	}
 
 	virtual BOOL PreTranslateMessage(MSG *pMsg)
@@ -74,8 +89,7 @@ public:
 		if (uMsg == WM_ACTIVATEAPP)
 		{
 			shell_application_pause(wParam == FALSE);
-
-			return FALSE;
+			break;
 		}
 		MESSAGE_HANDLER(WM_CREATE, OnCreate)
 		MESSAGE_HANDLER(WM_CLOSE, OnClose)
@@ -84,14 +98,9 @@ public:
 		COMMAND_ID_HANDLER(ID_FILE_OPEN, OnFileOpen)
 		COMMAND_ID_HANDLER(ID_FILE_SAVE, OnFileSave)
 		COMMAND_ID_HANDLER(ID_FILE_SAVE_AS, OnFileSaveAs)
-		COMMAND_ID_HANDLER(ID_FILE_XSYNC, OnFileXSync)
-		COMMAND_ID_HANDLER(ID_XBOX_RESYNC, OnXboxResync)
 		COMMAND_ID_HANDLER(ID_FILE_REVERT, OnFileRevert)
-		COMMAND_ID_HANDLER(ID_XBOX_CONNECT, OnXboxConnect)
 		COMMAND_ID_HANDLER(ID_FILE_EXPORT_NAMES, OnFileExportNames)
 		COMMAND_ID_HANDLER(ID_FILE_COMPILE, OnFileCompile)
-		COMMAND_ID_HANDLER(ID_SCENARIO_SPLIT_RESOURCES, OnFileSplitResources)
-		COMMAND_ID_HANDLER(ID_SCENARIO_SPLIT_SCRIPTS, OnFileSplitScripts)
 		COMMAND_ID_HANDLER(ID_SCENARIO_ADD_SCRIPT, OnScenarioAddScript)
 		COMMAND_ID_HANDLER(ID_SCENARIO_SPLIT_AI, OnScenarioSplitAi)
 		COMMAND_ID_HANDLER(ID_SCENARIO_SET_ACTIVE_AI, OnScenarioSetActiveAi)
@@ -120,6 +129,8 @@ public:
 		COMMAND_ID_HANDLER(ID_NAVIGATE_BACK, OnNavigate)
 		COMMAND_ID_HANDLER(ID_FILE_IMPORT_COMMENTS, OnFileImportComments)
 		COMMAND_ID_HANDLER(ID_OUTPUT_CLEAR, OnOutputClear)
+		COMMAND_ID_HANDLER(ID_EDIT_PREFERENCES, OnEditPreferences)
+		COMMAND_ID_HANDLER(ID_HELP_CONTENTS, OnHelpContents)
 		CHAIN_MSG_MAP(CUpdateUI<CMainFrame>)
 		CHAIN_MSG_MAP(CMDIFrameWindowImpl<CMainFrame>)
 		if (uMsg == WM_COMMAND)
@@ -128,12 +139,12 @@ public:
 			{
 				return TRUE;
 			}
-			if (m_folder_menu.get() != NULL && m_folder_menu->on_command(LOWORD(wParam)))
+			else if (m_folder_menu.get() != NULL && m_folder_menu->on_command(LOWORD(wParam)))
 			{
 				return TRUE;
 			}
 		}
-	END_MSG_MAP()
+	match_end_msg_map(MAIN_FRAME_H, 136)
 
 	LRESULT OnCreate(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled);
 	LRESULT OnClose(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled);
@@ -185,6 +196,8 @@ public:
 	LRESULT OnNavigate(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled);
 	LRESULT OnFileImportComments(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled);
 	LRESULT OnOutputClear(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled);
+	LRESULT OnEditPreferences(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled);
+	LRESULT OnHelpContents(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled);
 
 	CMDICommandBarCtrl m_CmdBar;
 	bit_vector unknown_174;
@@ -193,6 +206,8 @@ public:
 	CPropertyMainFrame m_property_frame;
 	COptionsMainFrame m_options_frame;
 	COutputMainFrame m_output_frame;
+	CWarningDlg m_warning_dialog;
+	CPreferencesDlg m_preferences_dialog;
 	boost::scoped_ptr<c_manual_accelerator_handler> m_folder_menu;
 	bool m_xbox_resync_running;
 };

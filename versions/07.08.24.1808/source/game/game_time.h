@@ -17,6 +17,7 @@ real game_seconds_to_ticks_real(real seconds);
 bool game_time_get_paused(void);
 long game_tick_rate(void);
 real game_time_get_speed(void);
+real game_time_until_next_tick(void);
 void game_time_set_paused(bool paused);
 void game_time_set_speed(real speed);
 void game_time_update(real world_dt, real *elapsed_game_dt, long *elapsed_game_ticks);

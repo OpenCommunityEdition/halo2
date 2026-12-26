@@ -5,6 +5,10 @@
 #include "sound/sound_manager.h"
 #include "sound/sound_scenery.h"
 
+/* ---------- constants */
+
+#define THIS_FILE "..\\sound\\sound_scenery.cpp"
+
 /* ---------- public code */
 
 bool sound_scenery_new(long object_index, object_placement_data *data, bool *out_of_memory)
@@ -31,8 +35,8 @@ void sound_scenery_place(long object_index, s_scenario_sound_scenery *scenario_s
 
 void sound_scenery_render_debug(long sound_scenery_index)
 {
-	sound_scenery_datum *sound_scenery = sound_scenery_get(sound_scenery_index);
-	sound_scenery_definition *sound_scenery_definition = sound_scenery_definition_get(sound_scenery->definition_index);
+	sound_scenery_datum *sound_scenery = match_pointer(THIS_FILE, 43, sound_scenery_get(sound_scenery_index));
+	sound_scenery_definition *sound_scenery_definition = match_pointer(THIS_FILE, 44, sound_scenery_definition_get(sound_scenery->definition_index));
 	real minimum_distance = sound_scenery->sound_scenery.override_minimum_distance > 0.0f ?
 		sound_scenery->sound_scenery.override_minimum_distance : sound_scenery_definition->sound_scenery.runtime_minimum_distance;
 	real maximum_distance = sound_scenery->sound_scenery.override_maximum_distance > 0.0f ?

@@ -1,6 +1,6 @@
 /* The remote commands of the mixing boards. This file has no guard: see hs_remote_commands.h, which has commands for tags instead. */
 
-#define REMOTE_COMMANDS_FILE "..\\..\\source\\hs\\remote\\hs_remote_cinematic_mixing_board_commands.h"
+#define REMOTE_COMMANDS_FILE "e:\\h2v\\main\\source\\hs\\remote\\hs_remote_cinematic_mixing_board_commands.h"
 
 /* its values are sent when one of them changes */
 #define VALUE_FLAGS FLAG(_hs_remote_field_read_only_bit)

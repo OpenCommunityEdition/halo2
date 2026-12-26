@@ -6,10 +6,10 @@
 #include "game/game.h"
 #include "game/game_options.h"
 #include "game/game_time.h"
-#include "main/main_screenshot.h"
+#include "main/main_time.h"
 #include "math/real_math.h"
 #include "saved_games/game_state.h"
-#include "simulation/simulation.h"
+#include "shell/shell.h"
 #include "tag_files/tag_files.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -55,6 +55,7 @@ struct s_game_time_statistics
 bool game_time_initialized(void);
 void game_time_set(long game_time);
 
+static bool game_time_movie_recording(void);
 static void game_time_set_rate_scale_direct(real rate_scale);
 static void game_time_statistics_start(void);
 static void game_time_statistics_frame(real world_dt, real game_dt, real ticks_desired, long ticks_target, long ticks_limit, long ticks_available, long ticks_elapsed, real ticks_leftover, bool discontinuity);
@@ -129,8 +130,6 @@ long game_time_get(void)
 void game_time_set(long game_time)
 {
 	match_assert(THIS_FILE, 172, game_time_globals && game_time_globals->initialized);
-	match_assert(THIS_FILE, 169, game_is_networked() && !simulation_in_progress());
-
 	match_assert(THIS_FILE, 177, game_time>=0);
 	game_time_globals->time = game_time;
 }
@@ -185,27 +184,20 @@ void game_time_update(real world_dt, real *elapsed_game_dt, long *elapsed_game_t
 			match_world_time = true;
 		}
 
-		if (game_is_networked() || game_is_playback())
-		{
-			game_ticks_limit = simulation_time_get_maximum_available(&match_network_time);
-		}
-		else
-		{
-			game_ticks_limit = 5 * game_time_globals->tick_rate;
-		}
+		game_ticks_limit = main_time_get_tick_limit_factor() * game_time_globals->tick_rate;
 
 		if (match_network_time || match_world_time)
 		{
 		}
 		else
 		{
-			real speed_limit = PIN(game_time_get_speed(), 1.0f, 5.0f);
-			long speed_limit_ticks = real_to_long_round(2.0f * speed_limit);
+			real speed_limit = _tmpl_PIN<real>(game_time_get_speed(), 1.0f, 5.0f);
+			long speed_limit_ticks = real_to_long_round((real)main_time_get_tick_limit_factor() * speed_limit);
 
 			game_ticks_limit = MIN(game_ticks_limit, speed_limit_ticks);
 		}
 
-		if (debug_game_time_lock || movie_recording())
+		if (debug_game_time_lock || game_time_movie_recording())
 		{
 			game_dt = game_time_globals->tick_length;
 			game_ticks_desired = 1.0f;
@@ -215,7 +207,34 @@ void game_time_update(real world_dt, real *elapsed_game_dt, long *elapsed_game_t
 		{
 			game_dt = game_time_get_speed() * world_dt;
 			game_ticks_desired = (real)game_time_globals->tick_rate * game_dt + game_time_globals->leftover_ticks;
-			game_ticks_target = real_to_long_chop(game_ticks_desired);
+			game_ticks_target = real_to_long_chop(game_ticks_desired + k_real_epsilon);
+
+			if (campaign_cinematic_in_progress() && main_time_get_native_tick_rate() > 30)
+			{
+				if (shell_command_line_flag_is_set(_shell_command_line_flag_25))
+				{
+					game_ticks_target = MIN(game_ticks_target, 2);
+					game_ticks_desired = MIN(game_ticks_desired, 2.0f);
+				}
+
+				if (game_ticks_target > 0)
+				{
+					if ((game_time_get() + game_ticks_target) & 1)
+					{
+						game_ticks_target -= 1;
+					}
+
+					if ((game_time_get() + game_ticks_limit) & 1)
+					{
+						game_ticks_limit -= 1;
+					}
+				}
+			}
+			else if (shell_command_line_flag_is_set(_shell_command_line_flag_25))
+			{
+				game_ticks_target = 1;
+				game_ticks_desired = 1.0f;
+			}
 		}
 
 		if (match_network_time)
@@ -289,6 +308,12 @@ void game_time_update(real world_dt, real *elapsed_game_dt, long *elapsed_game_t
 	}
 }
 
+/* the name is a guess: 2004 asks movie_recording() where this is called */
+static bool game_time_movie_recording(void)
+{
+	return false;
+}
+
 void game_time_discard(long desired_ticks, long actual_ticks, real *elapsed_game_dt)
 {
 	match_assert(THIS_FILE, 460, game_time_globals);
@@ -306,7 +331,7 @@ void game_time_discard(long desired_ticks, long actual_ticks, real *elapsed_game
 	{
 		real lost_dt = game_ticks_to_seconds((real)(desired_ticks - actual_ticks));
 
-		match_assert(THIS_FILE, 441, *elapsed_game_dt-lost_dt>-_real_epsilon);
+		match_assert(THIS_FILE, 493, *elapsed_game_dt-lost_dt>-(_real_epsilon + game_tick_length()));
 		*elapsed_game_dt = MAX(*elapsed_game_dt - lost_dt, 0.0f);
 	}
 }
@@ -431,13 +456,22 @@ long game_seconds_to_ticks_round(real seconds)
 	return real_to_long_round((real)game_time_globals->tick_rate * seconds);
 }
 
+/* the name is a guess */
+real game_time_until_next_tick(void)
+{
+	match_assert(THIS_FILE, 645, game_time_globals);
+	match_assert(THIS_FILE, 646, game_time_globals->initialized);
+
+	return MAX(game_time_globals->tick_length - game_time_globals->leftover_ticks / (real)game_time_globals->tick_rate, 0.0);
+}
+
 static void game_time_statistics_start(void)
 {
 	if (debug_game_time_statistics)
 	{
 		if (!game_time_statistics.file)
 		{
-			game_time_statistics.file = fopen(GAME_TIME_STATISTICS_FILE_NAME, "w");
+			fopen_s(&game_time_statistics.file, GAME_TIME_STATISTICS_FILE_NAME, "w");
 		}
 
 		game_time_statistics.active = true;
@@ -472,7 +506,7 @@ static void game_time_statistics_frame(real world_dt, real game_dt, real ticks_d
 				char date_string[256];
 
 				system_get_date_and_time(date_string, sizeof(date_string), false);
-				fprintf(game_time_statistics.file, "\nSTATISTICS FOR %s %s\n", tag_name_strip_path(game_options_get()->scenario_path), date_string);
+				fprintf(game_time_statistics.file, "\nSTATISTICS FOR %S %s\n", tag_name_strip_path(game_options_get()->scenario_path), date_string);
 				fprintf(game_time_statistics.file, "  time= game time, msec= milliseconds elapsed, w-dt= elapsed world dt, g-dt= elapsed game dt\n");
 				fprintf(game_time_statistics.file, "  ticks= real desired ticks, tgt= target updates, lim= limit of updates, avl= currently available updates\n");
 				fprintf(game_time_statistics.file, "  ela= actual elapsed ticks, left= leftover fractional tick, d= discontinuity\n");

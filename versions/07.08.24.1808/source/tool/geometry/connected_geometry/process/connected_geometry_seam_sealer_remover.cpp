@@ -1,5 +1,6 @@
 /* ---------- headers */
 
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "cseries/progress.h"
 #include "tool/geometry/connected_geometry/connected_geometry.h"
@@ -27,6 +28,8 @@ connected_seam_sealer_remover::~connected_seam_sealer_remover(void)
 /* A seam sealer is a closed volume. One that has a side without a neighbor in the same volume is only a loose sheet, which stays. */
 bool connected_seam_sealer_remover::remove(void)
 {
+	bool success = true;
+
 	begin();
 
 	if (geometry->triangles.count > 0)
@@ -44,7 +47,7 @@ bool connected_seam_sealer_remover::remove(void)
 
 			seam_sealer_keep_flags.resize_fill(BIT_VECTOR_SIZE_IN_LONGS(seam_sealer_count), 0);
 
-			progress_new("marking seam sealers");
+			progress_new(c_string_resource(0x130d).c_str());
 			for (triangle_index = 0; triangle_index < geometry->triangles.count; triangle_index++)
 			{
 				long segment_index = segment_finder.triangle_segment_indices.element(triangle_index);
@@ -53,9 +56,14 @@ bool connected_seam_sealer_remover::remove(void)
 				if (segment_index != NONE)
 				{
 					match_assert(THIS_FILE, 77, segment_index>=0 && segment_index<seam_sealer_count);
-					if (!seam_sealer_keep_flags.bit_vector_test_flag(segment_index))
+					if (seam_sealer_keep_flags.bit_vector_test_flag(segment_index))
+					{
+						/* already known to stay */
+					}
+					else
 					{
 						connected_triangle const *triangle = geometry->triangles.get_element(triangle_index);
+						bool open_edge_found = false;
 
 						for (long triangle_edge = 0; triangle_edge < k_edges_per_triangle_count; triangle_edge++)
 						{
@@ -66,22 +74,32 @@ bool connected_seam_sealer_remover::remove(void)
 
 							for (long i = 0; i < edge->adjacent_triangle_designators.count; i++)
 							{
-								long neighbor_triangle_index = EDGE_TRIANGLE_DESIGNATOR_INDEX(edge->adjacent_triangle_designators.element(i));
+								long neighbor_triangle_designator = *edge->adjacent_triangle_designators.get_element(i);
+								long neighbor_triangle_index = EDGE_TRIANGLE_DESIGNATOR_INDEX(neighbor_triangle_designator);
 
-								if (neighbor_triangle_index != triangle_index
-									&& segment_finder.triangle_segment_indices.element(neighbor_triangle_index) == segment_index)
+								if (neighbor_triangle_index != triangle_index)
 								{
-									found_neighbor = true;
-									break;
+									long neighbor_segment_index = segment_finder.triangle_segment_indices.element(neighbor_triangle_index);
+
+									if (neighbor_segment_index == segment_index)
+									{
+										found_neighbor = true;
+										break;
+									}
 								}
 							}
 
 							if (!found_neighbor)
 							{
-								seam_sealer_keep_flags.bit_vector_set_flag(segment_index, true);
-								open_seam_sealer_count++;
+								open_edge_found = true;
 								break;
 							}
+						}
+
+						if (open_edge_found)
+						{
+							seam_sealer_keep_flags.bit_vector_set_flag(segment_index, true);
+							open_seam_sealer_count++;
 						}
 					}
 				}
@@ -90,7 +108,7 @@ bool connected_seam_sealer_remover::remove(void)
 
 			if (open_seam_sealer_count < seam_sealer_count)
 			{
-				progress_new("removing seam sealers");
+				progress_new(c_string_resource(0x130e).c_str());
 				for (triangle_index = 0; triangle_index < geometry->triangles.count; triangle_index++)
 				{
 					long segment_index = segment_finder.triangle_segment_indices.element(triangle_index);
@@ -112,7 +130,7 @@ bool connected_seam_sealer_remover::remove(void)
 
 	end();
 
-	return true;
+	return success;
 }
 
 void connected_seam_sealer_remover::begin(void)

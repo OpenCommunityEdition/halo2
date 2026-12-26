@@ -10,7 +10,7 @@
 
 /* ---------- types */
 
-typedef std::map<void const *, field_info_dialog_factory *> field_info_dialog_factory_map;
+typedef std::map<unsigned long, field_info_dialog_factory *> field_info_dialog_factory_map;
 
 /* Makes the dialogs of the fields whose definition has a factory of its own. */
 class custom_dialog_factory : public field_info_dialog_factory
@@ -25,10 +25,11 @@ public:
 	bool can_handle_field(field_information const *field);
 
 private:
+	unsigned long get_key(field_information const *field);
 	field_info_dialog_factory *get_factory(field_information const *field);
 
 	short field_type;
-	std::map<field_info_dialog_handler *, void const *> handler_definitions;
+	std::map<field_info_dialog_handler *, unsigned long> handler_keys;
 	field_info_dialog_factory_map factories;
 };
 

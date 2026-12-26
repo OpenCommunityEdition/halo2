@@ -61,12 +61,18 @@ void bsp_line_chopper::chop_recursive(long child_index, real t0, real t1)
 {
 	if (!LARGE_BSP3D_CHILD_INDEX_IS_LEAF(child_index))
 	{
-		large_bsp3d_node const &node = get_node(child_index);
-		long plane_index = node.plane_index;
-		long child_indices[2] = { node.child_indices[0], node.child_indices[1] };
+		long node_index = child_index;
+		long plane_index;
+		long child_indices[2];
+		large_bsp3d_node const &node = get_node(node_index);
+
+		plane_index = node.plane_index;
+		child_indices[0] = node.child_indices[0];
+		child_indices[1] = node.child_indices[1];
+
 		real_plane3d const &plane = get_plane(plane_index);
 		real distance = plane3d_distance_to_point(&plane, point);
-		real slope = vector->i * plane.n.i + vector->j * plane.n.j + vector->k * plane.n.k;
+		real slope = dot_product3d(vector, &plane.n);
 		real distance0 = slope * t0 + distance;
 		real distance1 = slope * t1 + distance;
 		bool below = distance0 + epsilon < 0.0f || distance1 + epsilon < 0.0f;
@@ -76,20 +82,20 @@ void bsp_line_chopper::chop_recursive(long child_index, real t0, real t1)
 		{
 			bool upward = slope > 0.0f;
 			real offset = snap_to_plane ? 0.0f : (upward ? -epsilon : epsilon);
-			real first_t1 = slope != 0.0f ? -((distance - offset) / slope) : t1;
-			real second_t0 = slope != 0.0f ? -((offset + distance) / slope) : t0;
+			real first_t1 = slope != 0.0f ? -(distance - offset) / slope : t1;
+			real second_t0 = slope != 0.0f ? -(distance + offset) / slope : t0;
 
-			push_node(child_index, !upward);
+			push_node(node_index, !upward);
 			chop_recursive(child_indices[!upward], t0, PIN(first_t1, t0, t1));
 			pop_node();
 
-			push_node(child_index, upward);
+			push_node(node_index, upward);
 			chop_recursive(child_indices[upward], PIN(second_t0, t0, t1), t1);
 			pop_node();
 		}
 		else
 		{
-			push_node(child_index, above);
+			push_node(node_index, above);
 			chop_recursive(child_indices[above], t0, t1);
 			pop_node();
 		}
@@ -111,9 +117,9 @@ void bsp_polygon_chopper::chop(real_polygon3d const &polygon, long polygon_plane
 	if (node_count > 0 && polygon.count > 0)
 	{
 		this->polygon_plane_designator = polygon_plane_designator;
-		if (polygon_plane_designator != NONE)
+		if (this->polygon_plane_designator != NONE)
 		{
-			polygon_plane = get_plane(LARGE_BSP3D_DESIGNATOR_INDEX(polygon_plane_designator));
+			polygon_plane = get_plane(LARGE_BSP3D_DESIGNATOR_INDEX(this->polygon_plane_designator));
 			if (LARGE_BSP3D_DESIGNATOR_FLAG(this->polygon_plane_designator))
 			{
 				plane3d_negate(&polygon_plane, &polygon_plane);
@@ -133,13 +139,15 @@ bool bsp_polygon_chopper::chop_polygon(long plane_index, real_polygon3d const &p
 	{
 		if (LARGE_BSP3D_DESIGNATOR_FLAG(polygon_plane_designator))
 		{
-			below_polygon = polygon;
+			below_polygon.resize(polygon.count);
+			csmemcpy(below_polygon.get_elements(), polygon.get_elements(), polygon.count * polygon.element_size);
 			match_assert(THIS_FILE, 267, above_polygon.count==0);
 		}
 		else
 		{
 			match_assert(THIS_FILE, 272, below_polygon.count==0);
-			above_polygon = polygon;
+			above_polygon.resize(polygon.count);
+			csmemcpy(above_polygon.get_elements(), polygon.get_elements(), polygon.count * polygon.element_size);
 		}
 	}
 	else
@@ -173,30 +181,35 @@ void bsp_polygon_chopper::chop_recursive(long child_index, real_polygon3d const 
 {
 	if (!LARGE_BSP3D_CHILD_INDEX_IS_LEAF(child_index))
 	{
+		long node_index = child_index;
 		real_polygon3d below_polygon;
 		real_polygon3d above_polygon;
-		large_bsp3d_node const &node = get_node(child_index);
-		long plane_index = node.plane_index;
-		long child_indices[2] = { node.child_indices[0], node.child_indices[1] };
+		long plane_index;
+		long child_indices[2];
 		bool done = false;
+		large_bsp3d_node const &node = get_node(node_index);
+
+		plane_index = node.plane_index;
+		child_indices[0] = node.child_indices[0];
+		child_indices[1] = node.child_indices[1];
 
 		if (chop_polygon(plane_index, polygon, below_polygon, above_polygon))
 		{
-			on_node_index = child_index;
-			done = node_handler(child_index, polygon);
+			on_node_index = node_index;
+			done = node_handler(on_node_index, polygon);
 		}
 
 		if (!done)
 		{
 			if (below_polygon.count > 0)
 			{
-				push_node(child_index, false);
+				push_node(node_index, false);
 				chop_recursive(child_indices[0], below_polygon, on_node_index);
 				pop_node();
 			}
 			if (above_polygon.count > 0)
 			{
-				push_node(child_index, true);
+				push_node(node_index, true);
 				chop_recursive(child_indices[1], above_polygon, on_node_index);
 				pop_node();
 			}
@@ -204,7 +217,9 @@ void bsp_polygon_chopper::chop_recursive(long child_index, real_polygon3d const 
 	}
 	else
 	{
-		leaf_handler(LARGE_BSP3D_LEAF_INDEX_FROM_CHILD_INDEX(child_index), polygon, on_node_index);
+		long leaf_index = LARGE_BSP3D_LEAF_INDEX_FROM_CHILD_INDEX(child_index);
+
+		leaf_handler(leaf_index, polygon, on_node_index);
 	}
 }
 
@@ -237,10 +252,15 @@ void bsp_connection_builder::build_connections_recursive(long child_index, real_
 		long node_index = child_index;
 		real_polygon3d below_polygon;
 		real_polygon3d above_polygon;
+		long plane_index;
+		long child_indices[2];
+		bool polygon_on_plane;
 		large_bsp3d_node const &node = get_node(node_index);
-		long plane_index = node.plane_index;
-		long child_indices[2] = { node.child_indices[0], node.child_indices[1] };
-		bool polygon_on_plane = chop_polygon(plane_index, polygon, below_polygon, above_polygon);
+
+		plane_index = node.plane_index;
+		child_indices[0] = node.child_indices[0];
+		child_indices[1] = node.child_indices[1];
+		polygon_on_plane = chop_polygon(plane_index, polygon, below_polygon, above_polygon);
 
 		match_assert(THIS_FILE, 417, !polygon_on_plane);
 
@@ -259,7 +279,7 @@ void bsp_connection_builder::build_connections_recursive(long child_index, real_
 	}
 	else if (child_index != NONE)
 	{
-		long leaf_index = LARGE_BSP3D_LEAF_INDEX_FROM_CHILD_INDEX(child_index);
+		long leaf_index = LARGE_BSP3D_DESIGNATOR_INDEX(child_index);
 
 		if (below_leaf_index == NONE)
 		{

@@ -15,7 +15,7 @@
 enum
 {
 	k_maximum_players = 16,
-	k_maximum_machines = 16
+	k_maximum_machines = 17
 };
 
 enum e_game_mode
@@ -131,7 +131,7 @@ struct s_machine_identifier
 
 struct s_player_identifier
 {
-	byte identifier[12];
+	byte identifier[8];
 };
 
 struct s_clan_identifier
@@ -151,10 +151,6 @@ struct s_player_configuration
 	char overall_skill;
 	char is_griefer;
 	char bungienet_user_role;
-	long hopper;
-	short hopper_adjusted_skill_level;
-	short hopper_skill_level;
-	long hopper_experience;
 };
 
 struct s_date_and_time

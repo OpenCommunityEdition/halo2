@@ -17,7 +17,7 @@ public:
 	virtual new_hierarchy_item *find_node(dword const *path, long path_length);
 	virtual dword *save_node_path(dword *path, long path_length);
 
-	virtual void get_node_name(char *name, long maximum_length);
+	virtual void get_node_name(wchar_t *name, long maximum_length);
 
 	/* The name is a guess: the folder gets the value that its elements have in the field. */
 	virtual void set_filter_value(long filter_value);

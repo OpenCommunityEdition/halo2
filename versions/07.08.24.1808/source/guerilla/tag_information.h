@@ -69,21 +69,21 @@ public:
 	virtual void copy_to_address(void *destination) const;
 	virtual void reset_field(void *field_address);
 	virtual void reset_address(void *element_address);
-	virtual char *get_visible_name(char *string, short maximum_length);
-	virtual char *get_units(char *string, short maximum_length);
-	virtual char *get_help(char *string, short maximum_length);
-	virtual char *get_color(char *string, short maximum_length);
+	virtual wchar_t *get_visible_name(wchar_t *string, short maximum_length);
+	virtual wchar_t *get_units(wchar_t *string, short maximum_length);
+	virtual wchar_t *get_help(wchar_t *string, short maximum_length);
+	virtual wchar_t *get_color(wchar_t *string, short maximum_length);
 	virtual bool is_read_only() const;
-	virtual bool is_read_only(char const *name) const;
+	virtual bool is_read_only(wchar_t const *name) const;
 	virtual bool is_really_read_only() const;
 	virtual bool is_block_name() const;
 	virtual bool is_invisible() const;
-	static char *unpack_name_field(char *string, char const *name, short maximum_length, char separator);
+	static wchar_t *unpack_name_field(wchar_t *string, char const *name, short maximum_length, char separator);
 	virtual void print(c_formatted_output *output, char const *indent, void const *field_address);
 	virtual void parse(file_parser *parser, void *field_address);
 	virtual bool is_printable();
 	virtual bool verify_parser(file_parser *parser);
-	virtual char *to_string(char *string, short maximum_length, char separator, void const *field_address, bool verbose);
+	virtual wchar_t *to_string(wchar_t *string, short maximum_length, char separator, void const *field_address, bool verbose);
 	virtual long field_size() const;
 
 	virtual long parent_element_offset() const
@@ -123,14 +123,15 @@ public:
 
 	static bool verify_text_header(file_parser *parser, long element_index);
 	static bool verify_text_footer(file_parser *parser, long element_index);
-	static void print_text_header(c_formatted_output *output, char const *indent, long element_index);
-	static void print_text_footer(c_formatted_output *output, char const *indent, long element_index);
+	static void print_text_header(s_file_reference *file, char const *indent, long element_index);
+	static void print_text_footer(s_file_reference *file, char const *indent, long element_index);
 
 	field_information *get_first_child_field();
 	field_information *get_first_child_field_filtered(bool (*filter)(field_information *));
 	field_information *get_first_printable_child_field();
 
 	void set_element(long new_index);
+	void set_element_index(long new_index);
 
 	long get_element();
 
@@ -160,6 +161,11 @@ public:
 		return block_name_field;
 	}
 
+	/* what the list of elements shows for one of them; the names of these three are guesses */
+	wchar_t *format_element_name(long tag_index, long index, wchar_t *string, short maximum_length, tag_block *block);
+	bool has_format_procedure() const;
+	bool is_block_name_field(field_information const *child_field) const;
+
 	bool block_name_uses_block_index() const;
 
 protected:
@@ -186,12 +192,15 @@ class tag_information
 public:
 	tag_information();
 	virtual ~tag_information();
-	virtual bool tag_new(unsigned long group_tag, char const *name);
-	virtual bool tag_open(unsigned long group_tag, char const *name);
-	virtual bool tag_save(char const *name);
+	virtual bool tag_new(unsigned long group_tag, wchar_t const *name);
+	virtual bool tag_open(unsigned long group_tag, wchar_t const *name, wchar_t const *new_root_directory);
+	virtual bool tag_save(wchar_t const *name, wchar_t const *path);
 	virtual bool tag_reset();
 	virtual void tag_resync();
 	virtual void tag_close();
+
+	/* shows the tag of a reference; the fields stay when it is of the same group. The name is a guess */
+	bool set_tag_reference(tag_reference *reference);
 
 	bool tag_import(char const *path);
 	bool tag_export(char const *path);
@@ -229,6 +238,9 @@ public:
 	field_information *get_first_printable_field();
 	int filtered_field_count(bool (*filter)(field_information *));
 
+	/* makes the fields for an element of a block; the name is a guess */
+	field_information *create_element_fields(block_information *parent_field, tag_field_set const *field_set, void *address);
+
 	/* the tag as a block of one element */
 	block_information *get_root_block()
 	{
@@ -257,26 +269,20 @@ protected:
 
 private:
 	bool create_tag_fields();
+	bool resync_tag_fields(tag_field *group_fields, void *address);
+	bool resync_tag_fields_recursive(field_information *first_field, tag_field *fields, void *address);
 	void parse(file_parser *parser);
 	void delete_element_recursive(tag_block *block, long index);
 	block_information *find_block_information(field_information *first_field, tag_block_definition const *definition);
 
-	void delete_tag_fields()
-	{
-		if (root_block)
-		{
-			root_block->first_child_field = NULL;
-			delete root_block;
-			root_block = NULL;
-		}
-
-		destroy_tag_field_information(fields);
-		fields = NULL;
-	}
+	void delete_tag_fields();
 
 public:
 	tag_doc_interface *document;
 	long tag_index;
+
+	/* the folder with the tags folder of this tag, MAX_PATH characters; the name is a guess */
+	wchar_t *root_directory;
 
 protected:
 	unsigned long group_tag;

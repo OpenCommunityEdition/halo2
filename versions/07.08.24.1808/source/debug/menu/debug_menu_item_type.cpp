@@ -63,8 +63,8 @@ void c_debug_menu_item_type::render(point2d const &position)
 
 void c_debug_menu_item_type::render_value(point2d const &position)
 {
-	char buffer[1025];
 	rectangle2d bounds;
+	char buffer[1025];
 
 	to_string(buffer, sizeof(buffer) - 1);
 	set_rectangle2d(&bounds, position.x + 2, position.y, position.x + 60, position.y + get_menu()->get_item_height());

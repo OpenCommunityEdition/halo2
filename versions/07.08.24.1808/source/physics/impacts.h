@@ -11,7 +11,7 @@
 
 /* ---------- constants */
 
-#define IMPACTS_H "..\\..\\source\\physics\\impacts.h"
+#define IMPACTS_H "e:\\h2v\\main\\source\\physics\\impacts.h"
 
 enum
 {

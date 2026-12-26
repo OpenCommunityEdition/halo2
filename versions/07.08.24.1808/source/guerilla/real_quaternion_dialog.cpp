@@ -8,9 +8,18 @@
 #include "math/real_math.h"
 #include "tag_files/tag_groups.h"
 
+#undef THIS_FILE
+#define THIS_FILE ".\\real_quaternion_dialog.cpp"
+
 /* ---------- message map */
 
+#define new match_debug_new(16)
 IMPLEMENT_DYNCREATE(real_quaternion_dialog, field_dialog)
+#undef new
+
+real_quaternion_dialog::real_quaternion_dialog()
+{
+}
 
 BEGIN_MESSAGE_MAP(real_quaternion_dialog, field_dialog)
 	ON_EN_CHANGE(IDC_REAL_QUATERNION_I, SetModifiedFlag)
@@ -20,15 +29,6 @@ BEGIN_MESSAGE_MAP(real_quaternion_dialog, field_dialog)
 END_MESSAGE_MAP()
 
 /* ---------- code */
-
-real_quaternion_dialog::real_quaternion_dialog()
-{
-}
-
-int real_quaternion_dialog::create(CWnd* parent, field_information* field_info)
-{
-	return field_dialog_named::create(parent, IDD, field_info, _field_real_quaternion);
-}
 
 void real_quaternion_dialog::DoDataExchange(CDataExchange* data_exchange)
 {
@@ -46,4 +46,9 @@ void real_quaternion_dialog::DoDataExchange(CDataExchange* data_exchange)
 		TolerantDDX_Text(data_exchange, IDC_REAL_QUATERNION_K, ((real_quaternion*)field_info->address)->v.k);
 		TolerantDDX_Text(data_exchange, IDC_REAL_QUATERNION_W, ((real_quaternion*)field_info->address)->w);
 	}
+}
+
+int real_quaternion_dialog::create(CWnd* parent, field_information* field_info)
+{
+	return field_dialog_named::create(parent, IDD, field_info, _field_real_quaternion);
 }

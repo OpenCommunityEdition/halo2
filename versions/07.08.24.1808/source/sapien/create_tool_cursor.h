@@ -40,6 +40,8 @@ struct editor_collision_result
 
 bool editor_collision_test_vector(real_point3d const *point, real_vector3d const *vector, unsigned long flags, long ignored_object_index, editor_collision_result *result);
 void editor_get_inverse_transform_point(real_point2d const *cursor_pos, real_point3d *world_pos, real_vector3d *world_vec);
+void editor_get_inverse_transform_cursor(real_point3d *world_pos, real_vector3d *world_vec);
+void editor_get_inverse_transform_point_from_lparam(long lparam, real_point3d *world_pos, real_vector3d *world_vec);
 real editor_get_world_size(real_point3d const &position, real minimum_size, real size);
 bool editor_get_cursor_world_point(real_point2d const *cursor_pos, real_point3d *world_pos);
 bool editor_get_cursor_world_point_from_lparam(long lparam, real_point3d *world_pos);

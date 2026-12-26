@@ -112,7 +112,7 @@ public:
 	s_window_pane_reference const *get_primary_pane_definition();
 	s_user_interface_screen_widget_definition const *get_screen_definition();
 	short get_screen_level_animation_index();
-	void get_string_by_string_id(string_id id, c_static_wchar_string<256> *out_string);
+	void get_string_by_string_id(string_id id, c_static_wchar_string<512> *out_string);
 	real_rgb_color get_text_color();
 	real get_transitional_overlay_alpha_from_current_animation();
 	void remove_all_flavor_items();

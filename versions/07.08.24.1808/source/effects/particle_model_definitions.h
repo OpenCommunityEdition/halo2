@@ -54,7 +54,7 @@ public:
 		m_name = name;
 	}
 
-	static char *format(long tag_index, tag_block *block, long element_index, char *string, long string_size);
+	static wchar_t *format(long tag_index, tag_block *block, long element_index, wchar_t *string, long string_size);
 #endif
 
 private:
@@ -112,6 +112,10 @@ public:
 		return &m_triangle_buffer;
 	}
 
+	long get_index_buffer(void) const;
+	void create_index_buffer(void);
+	void delete_index_buffer(void);
+
 	void add_indices(word const *indices, long count);
 	void add_vertices(s_particle_model_vertex const *vertices, long count);
 	void clear(void);
@@ -160,7 +164,7 @@ public:
 
 	unsigned short const *get_indices(void) const
 	{
-		return (unsigned short const *)m_indices.address;
+		return (unsigned short const *)tag_block_get_address(&m_indices);
 	}
 
 #ifdef TAG_BUILD
@@ -216,9 +220,7 @@ private:
 #endif
 	long m_unknown_flags;
 	unsigned long m_used_particle_states;
-#ifndef TAG_BUILD
-	byte unknownDC[0x4];
-#endif
+	long m_index_buffer;
 };
 
 #endif // __PARTICLE_MODEL_DEFINITIONS_H__

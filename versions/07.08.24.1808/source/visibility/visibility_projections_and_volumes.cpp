@@ -189,7 +189,8 @@ bool visibility_volumes_intersect(visibility_projection const *light_projection,
 	if (camera_volume->plane_index != NONE)
 	{
 		structure_bsp const *structure = global_structure_bsp_get();
-		real_plane3d const *plane = TAG_BLOCK_GET_ELEMENT(&TAG_BLOCK_GET_ELEMENT(&structure->collision_bsp, 0, collision_bsp)->bsp3d.planes, camera_volume->plane_index, real_plane3d);
+		real_plane3d const *plane = TAG_BLOCK_GET_ELEMENT(&TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 252, structure)->collision_bsp, 0, collision_bsp)->bsp3d.planes, camera_volume->plane_index, real_plane3d);
+		match_assert(THIS_FILE, 259, plane);
 		long point_index;
 
 		for (point_index = 0; point_index < k_vertices_per_quadrilateral_count; point_index++)

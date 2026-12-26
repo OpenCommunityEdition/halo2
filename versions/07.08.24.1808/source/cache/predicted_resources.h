@@ -146,8 +146,8 @@ bool predicted_resources_precache_important(tag_block *predicted_resources);
 /* The other platforms predict nothing. */
 inline long hs_get_prediction_ticks_ahead(void) { return 0; }
 inline void hs_predict_model_section(long render_model_index, long section_index) {}
-inline void hs_predict_structure_section(short structure_bsp_index, long section_index, bool is_instance) {}
-inline void hs_predict_lightmap_bucket(short structure_bsp_index, long bucket_index) {}
+inline void hs_predict_structure_section(long structure_bsp_index, long section_index, bool is_instance) {}
+inline void hs_predict_lightmap_bucket(long structure_bsp_index, long bucket_index) {}
 inline void hs_predict_bitmap(long bitmap_group_index, long bitmap_index) {}
 inline bool predicted_resources_precache_all(tag_block *predicted_resources) { return true; }
 inline bool predicted_resources_precache_low(tag_block *predicted_resources) { return true; }

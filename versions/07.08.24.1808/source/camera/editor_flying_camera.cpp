@@ -127,8 +127,8 @@ void editor_camera_new(s_flying_camera *camera, long local_player_index)
 
 void editor_camera_get_focus(real_point3d *position, real_euler_angles2d *angles)
 {
-	match_assert(THIS_FILE, 149, position);
-	match_assert(THIS_FILE, 150, angles);
+	match_assert(THIS_FILE, 154, position);
+	match_assert(THIS_FILE, 155, angles);
 
 	*position = editor_camera_focus.position;
 	*angles = editor_camera_focus.angles;

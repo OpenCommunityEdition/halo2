@@ -4,6 +4,7 @@
 #include "guerilla/tag_header_grid_cell.h"
 
 #include <algorithm>
+#include <iterator>
 
 /* ---------- code */
 
@@ -15,7 +16,10 @@ tag_header_grid_cell::tag_header_grid_cell(edit_grid_header_parent* parent, char
 	m_valid_buttons(0)
 {
 	m_button_tips.SetSize(button_count);
-	std::copy(button_tips, button_tips + button_count, m_button_tips.GetData());
+
+	stdext::checked_array_iterator<CString*> checked_iter(m_button_tips.GetData(), m_button_tips.GetSize());
+
+	std::copy(button_tips, button_tips + button_count, checked_iter);
 }
 
 void tag_header_grid_cell::set_valid_buttons(DWORD valid_buttons)
@@ -31,6 +35,30 @@ CSize tag_header_grid_cell::GetCellExtent(int row, int column, CDC* dc)
 BOOL tag_header_grid_cell::Draw(CDC* dc, int row, int column, CRect rectangle, BOOL erase_background)
 {
 	return m_parent->DrawColumnHeader(dc, row, column, rectangle, m_active_buttons, m_valid_buttons, erase_background);
+}
+
+CString tag_header_grid_cell::GetButtonTipText() const
+{
+	CString tip_text;
+
+	if (m_active_buttons)
+	{
+		int button_index;
+
+		for (button_index = 0; button_index < m_button_tips.GetSize(); button_index++)
+		{
+			if (m_active_buttons & (1 << button_index))
+			{
+				break;
+			}
+		}
+		if (button_index < m_button_tips.GetSize())
+		{
+			tip_text = m_button_tips[button_index];
+		}
+	}
+
+	return tip_text;
 }
 
 void tag_header_grid_cell::OnClick(int row, int column, CPoint point)
@@ -70,28 +98,4 @@ void tag_header_grid_cell::OnMouseLeave(int row, int column, CPoint point)
 {
 	m_active_buttons = 0;
 	m_parent->InvalidateCell(row, column);
-}
-
-CString tag_header_grid_cell::GetButtonTipText() const
-{
-	CString tip_text;
-
-	if (m_active_buttons)
-	{
-		int button_index;
-
-		for (button_index = 0; button_index < m_button_tips.GetSize(); button_index++)
-		{
-			if (m_active_buttons & (1 << button_index))
-			{
-				break;
-			}
-		}
-		if (button_index < m_button_tips.GetSize())
-		{
-			tip_text = m_button_tips[button_index];
-		}
-	}
-
-	return tip_text;
 }

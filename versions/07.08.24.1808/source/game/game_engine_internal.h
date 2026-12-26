@@ -145,7 +145,7 @@ public:
 	virtual long get_time_left_in_ticks(long time_left, bool during_update, bool allow_overtime) const;
 	virtual long get_primary_team_index() const;
 	virtual bool team_is_enemy(short our_team, short other_team) const;
-	virtual void score_header_string(c_static_wchar_string<256> *text) const;
+	virtual void score_header_string(c_static_wchar_string<512> *text) const;
 	virtual void player_damaged_player(long attacking_player_index, long damaged_player_index, bool friendly_fire) const;
 	virtual void player_killed_player(long killing_player_index, long dead_player_index, bool friendly_fire, long kill_announcement) const;
 	virtual long player_killed_player_get_kill_message(long killing_player_index, long dead_player_index, bool friendly_fire) const;

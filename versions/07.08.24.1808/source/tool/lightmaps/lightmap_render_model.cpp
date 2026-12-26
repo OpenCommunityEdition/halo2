@@ -23,6 +23,7 @@
 #include "tool/lightmaps/nu_grid.h"
 #include "tool/lightmaps/photon_map.h"
 #include "tool/tool.h"
+#include "architect/h2alang/h2alang.h"
 
 #include <stdio.h>
 
@@ -106,7 +107,7 @@ inline render_model_section *get_section(long render_model_index, long section_i
 static bool import_render_model(long render_model_index, long level_of_detail, c_world_proxy *world_proxy)
 {
 	render_model_definition *render_model = (render_model_definition *)tag_get(RENDER_MODEL_DEFINITION_TAG, render_model_index);
-	c_lightmap_intermediate_geometry *geometry = match_new(THIS_FILE, 271, c_lightmap_intermediate_geometry);
+	c_lightmap_geometry *geometry = match_new(THIS_FILE, 271, c_lightmap_geometry);
 	tag_block const *materials = &render_model->materials;
 	tag_block const *regions;
 	bool found_new_section;
@@ -117,7 +118,7 @@ static bool import_render_model(long render_model_index, long level_of_detail, c
 	found_new_section = false;
 	regions = &render_model->regions;
 	region_count = regions->count;
-	lightmap_progress_new("importing render model for LOD");
+	lightmap_progress_new(c_string_resource(4972).c_str());
 	for (region_index = 0; region_index < region_count; region_index++)
 	{
 		long section_index = get_first_permutation(regions, region_index)->section_indices[level_of_detail];
@@ -163,7 +164,7 @@ static bool import_render_model(long render_model_index, long level_of_detail, c
 			section_proxy = match_new(THIS_FILE, 343, c_render_model_section_proxy);
 			section_proxy->m_section_index = section_index;
 			world_proxy->m_structure_proxy->m_render_model_sections.push_back(section_proxy);
-			world_proxy->m_structure_proxy->m_render_model_section_vertices.push_back(match_new(THIS_FILE, 348, c_lightmap_vector<s_rasterized_vertex>));
+			world_proxy->m_structure_proxy->m_render_model_section_vertices.push_back(match_new(THIS_FILE, 348, c_lightmap_vector<s_per_vertex_lightmap_data>));
 		}
 
 		for (region_index = 0; region_index < region_count; region_index++)
@@ -190,7 +191,7 @@ static void write_to_render_model(long render_model_index)
 	for (long section_proxy_index = 0; section_proxy_index < section_proxy_count; section_proxy_index++)
 	{
 		c_render_model_section_proxy const *section_proxy = proxy->m_render_model_sections[section_proxy_index];
-		std::vector<s_rasterized_vertex, c_lightmap_allocator<s_rasterized_vertex > > const *lightmap_vertices = proxy->m_render_model_section_vertices[section_proxy_index];
+		std::vector<s_per_vertex_lightmap_data, c_lightmap_allocator<s_per_vertex_lightmap_data > > const *lightmap_vertices = proxy->m_render_model_section_vertices[section_proxy_index];
 
 		if (section_proxy && lightmap_vertices)
 		{
@@ -210,8 +211,8 @@ static void write_to_render_model(long render_model_index)
 
 			for (long lightmap_vertex_index = 0; lightmap_vertex_index < lightmap_vertex_count; lightmap_vertex_index++)
 			{
-				s_rasterized_vertex const *rasterized_vertex = &(*lightmap_vertices)[lightmap_vertex_index];
-				c_lightmap_intermediate_vertex const *lightmap_vertex = &proxy->m_intermediate_geometry->m_intermediate_vertices[rasterized_vertex->vertex_index];
+				s_per_vertex_lightmap_data const *rasterized_vertex = &(*lightmap_vertices)[lightmap_vertex_index];
+				c_lightmap_vertex const *lightmap_vertex = &proxy->m_intermediate_geometry->m_intermediate_vertices[rasterized_vertex->vertex_index];
 
 				match_assert(THIS_FILE, 452, lightmap_vertex->m_section_index==section_proxy->m_section_index);
 				*(real_rgb_color *)raw_vertices[lightmap_vertex->m_section_vertex_index].primary_lightmap_color = rasterized_vertex->color;
@@ -245,7 +246,7 @@ void render_render_model_level_of_detail_lightmaps(long source_index, long rende
 		printf("done computing r.e. entries\n");
 		global_lightmap_control.world_proxy->prepare_rasterization();
 		printf("done computing i.i. entries\n");
-		lightmap_progress_new("rasterizing");
+		lightmap_progress_new(c_string_resource(5145).c_str());
 		global_lightmap_control.world_proxy->rasterize();
 		lightmap_progress_done();
 		printf("done rasterizing\n");

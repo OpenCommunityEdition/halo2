@@ -12,7 +12,7 @@
 
 /* ---------- constants */
 
-#define ARRAY_H "..\\..\\source\\memory\\array.h"
+#define ARRAY_H "e:\\h2v\\main\\source\\memory\\array.h"
 
 #define MAXIMUM_ARRAY_SIZE 0x8000000
 
@@ -103,6 +103,16 @@ struct array_template
 		return begin() + size();
 	}
 
+	t_type const *begin() const
+	{
+		return size() != 0 ? get_element(0) : NULL;
+	}
+
+	t_type const *end() const
+	{
+		return begin() + size();
+	}
+
 	bool is_valid_index(long index) const
 	{
 		return VALID_INDEX(index, count);
@@ -120,7 +130,14 @@ struct array_template
 
 	t_type *try_and_get_element(long index)
 	{
-		return is_valid_index(index) ? get_element(index) : NULL;
+		if (is_valid_index(index))
+		{
+			return (t_type *)dynamic_array_get_element((dynamic_array const *)this, index, sizeof(t_type));
+		}
+		else
+		{
+			return NULL;
+		}
 	}
 
 	t_type &element(long index)
@@ -178,7 +195,9 @@ struct array_template
 
 		if (index != NONE)
 		{
-			element(index) = *source;
+			t_type *element = (t_type *)dynamic_array_get_element((dynamic_array const *)this, index, sizeof(t_type));
+
+			*element = *source;
 		}
 
 		return index;
@@ -194,14 +213,19 @@ struct array_template
 		return element(new_element_index());
 	}
 
-	t_type &insert_element(long index)
+	void insert_element_index(long index)
 	{
 		if (!dynamic_array_insert_element((dynamic_array *)this, index))
 		{
 			throw_out_of_memory();
 		}
 
-		new (get_element(index)) t_type;
+		new (dynamic_array_get_element((dynamic_array const *)this, index, sizeof(t_type))) t_type;
+	}
+
+	t_type &insert_element(long index)
+	{
+		insert_element_index(index);
 
 		return element(index);
 	}
@@ -230,9 +254,9 @@ struct array_template
 
 	void bit_vector_resize(long bit_count)
 	{
-		match_assert(ARRAY_H, 219, bit_count>=0);
+		match_assert(ARRAY_H, 225, bit_count>=0);
 
-		resize_fill(BIT_VECTOR_SIZE_IN_LONGS(bit_count), 0);
+		resize(BIT_VECTOR_SIZE_IN_LONGS(bit_count));
 
 		if (bit_count > 0)
 		{
@@ -242,21 +266,21 @@ struct array_template
 
 	bool bit_vector_test_flag(long bit) const
 	{
-		match_assert(ARRAY_H, 250, bit>=0 && bit<count*LONG_BITS);
+		match_assert(ARRAY_H, 256, bit>=0 && bit<count*LONG_BITS);
 
-		return BIT_VECTOR_TEST_FLAG((unsigned long const *)elements, bit);
+		return BIT_VECTOR_TEST_FLAG(match_pointer(ARRAY_H, 258, elements), bit);
 	}
 
 	void bit_vector_set_flag(long bit, bool value)
 	{
-		match_assert(ARRAY_H, 259, bit>=0 && bit<count*LONG_BITS);
+		match_assert(ARRAY_H, 265, bit>=0 && bit<count*LONG_BITS);
 
-		BIT_VECTOR_SET_FLAG((unsigned long *)elements, bit, value);
+		BIT_VECTOR_SET_FLAG(match_pointer(ARRAY_H, 267, elements), bit, value);
 	}
 
 	void clear()
 	{
-		resize_fill(0, 0);
+		resize(0);
 	}
 
 	void resize(long new_count)
@@ -277,7 +301,7 @@ struct array_template
 		long old_count = count;
 		long index;
 
-		match_assert(ARRAY_H, 284, (new_count >= 0) && (new_count < MAXIMUM_ARRAY_SIZE));
+		match_assert(ARRAY_H, 290, (new_count >= 0) && (new_count < MAXIMUM_ARRAY_SIZE));
 
 		for (index = new_count; index < old_count; index++)
 		{
@@ -291,7 +315,7 @@ struct array_template
 
 		for (index = old_count; index < new_count; index++)
 		{
-			new (get_element(index)) t_type;
+			new (dynamic_array_get_element((dynamic_array const *)this, index, sizeof(t_type))) t_type;
 		}
 	}
 
@@ -299,7 +323,7 @@ struct array_template
 	{
 		long old_count = count;
 
-		match_assert(ARRAY_H, 302, add_count>=0);
+		match_assert(ARRAY_H, 308, add_count>=0);
 
 		resize_fill(count + add_count, fill);
 
@@ -313,37 +337,45 @@ struct array_template
 	}
 #endif
 
+	static void swap(array_template<t_type> *array0, array_template<t_type> *array1)
+	{
+		dynamic_array_swap_elements((dynamic_array *)array0, (dynamic_array *)array1);
+	}
+
 	void swap(array_template<t_type> *other)
 	{
-		dynamic_array_swap_elements((dynamic_array *)this, (dynamic_array *)other);
+		swap(this, other);
 	}
 
 	/* takes the elements of an array, which is empty afterwards */
 	void move_from(array_template<t_type> *source)
 	{
-		clear();
-		dynamic_array_swap_elements((dynamic_array *)this, (dynamic_array *)source);
+		source->clear();
+		swap(source, this);
 	}
 
-	__forceinline void copy_from(void const *source, long source_count)
+	void copy_from(void const *source, long source_count)
 	{
 		resize(source_count);
 
-		match_assert(ARRAY_H, 348, source);
+		if (source_count > 0)
+		{
+			match_assert(ARRAY_H, 354, source);
 
-		csmemcpy(elements, source, count * element_size);
+			csmemcpy(elements, source, count * element_size);
+		}
 	}
 
 	void copy_from(array_template<t_type> const *source)
 	{
-		match_assert(ARRAY_H, 356, source);
+		match_assert(ARRAY_H, 362, source);
 
-		resize_fill(source->count, 0);
+		resize(source->count);
 
 		if (source->count > 0)
 		{
-			match_assert(ARRAY_H, 360, source->count>=count);
-			match_assert(ARRAY_H, 361, source->element_size==element_size);
+			match_assert(ARRAY_H, 366, source->count>=count);
+			match_assert(ARRAY_H, 367, source->element_size==element_size);
 
 			csmemcpy(elements, source->elements, count * element_size);
 		}
@@ -355,24 +387,24 @@ struct array_template
 		{
 			long old_count = count;
 
-			match_assert(ARRAY_H, 374, source);
+			match_assert(ARRAY_H, 380, source);
 
-			grow_fill(source_count, 0);
+			grow(source_count);
 			csmemcpy(get_element(old_count), source, source_count * element_size);
 		}
 	}
 
 	void append(array_template<t_type> const *source)
 	{
-		match_assert(ARRAY_H, 383, source);
+		match_assert(ARRAY_H, 389, source);
 
 		if (source->count > 0)
 		{
 			long old_count = count;
 
-			match_assert(ARRAY_H, 388, source->element_size==element_size);
+			match_assert(ARRAY_H, 394, source->element_size==element_size);
 
-			grow_fill(source->count, 0);
+			grow(source->count);
 			csmemcpy(get_element(old_count), source->elements, source->count * element_size);
 		}
 	}
@@ -385,9 +417,9 @@ struct array_template
 	/* sorts the elements; inverse_map_table: old index of each new element, forward_map_table: new index of each old element */
 	void map_sort(bool (*compare)(t_type const *a, t_type const *b, void const *compare_data), void const *compare_data, array_template<long> *inverse_map_table, array_template<long> *forward_map_table)
 	{
-		match_assert(ARRAY_H, 426, inverse_map_table);
+		match_assert(ARRAY_H, 432, inverse_map_table);
 
-		inverse_map_table->resize_fill(count, 0);
+		inverse_map_table->resize(count);
 
 		if (forward_map_table)
 		{
@@ -406,44 +438,46 @@ struct array_template
 				inverse_map_table->element(index) = index;
 			}
 
-			data.element_base = elements;
+			data.element_base = get_elements();
 			data.element_count = count;
 			data.element_size = element_size;
 			data.compare_data = compare_data;
 			data.compare = (sort_elements_compare_function)compare;
 
-			qsort_4byte(inverse_map_table->elements, count, map_sort_compare_function, &data);
+			qsort_4byte(inverse_map_table->get_elements(), count, map_sort_compare_function, &data);
 
 			temp_buffer = new byte[count * element_size];
 
-			match_assert(ARRAY_H, 463, temp_buffer);
+			match_assert(ARRAY_H, 469, temp_buffer);
 
 			for (index = 0; index < count; index++)
 			{
 				long map_index = inverse_map_table->element(index);
 
-				match_assert(ARRAY_H, 470, map_index>=0 && map_index<count);
+				match_assert(ARRAY_H, 476, map_index>=0 && map_index<count);
 
 				csmemcpy(temp_buffer + index * element_size, get_element(map_index), element_size);
 
 				if (forward_map_table)
 				{
-					match_assert(ARRAY_H, 478, forward_map_table->element(map_index)==NONE);
+					match_assert(ARRAY_H, 484, forward_map_table->element(map_index)==NONE);
 
 					forward_map_table->element(map_index) = index;
 				}
 			}
 
-			csmemcpy(elements, temp_buffer, count * element_size);
+			csmemcpy(get_elements(), temp_buffer, count * element_size);
 			delete [] temp_buffer;
 		}
 	}
 
 	long search(void const *key, long (*const compare)(void const *key, void const *element, void const *compare_data), void const *compare_data)
 	{
-		match_assert(ARRAY_H, 505, key);
+		match_assert(ARRAY_H, 511, key);
 
-		return bsearch_elements(key, elements, count, element_size, compare, compare_data);
+		long index = bsearch_elements(key, elements, count, element_size, compare, compare_data);
+
+		return index;
 	}
 
 	long element_size;

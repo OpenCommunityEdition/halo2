@@ -27,7 +27,7 @@ END_EASYSIZE_MAP
 /* ---------- code */
 
 property_tree_dialog_base::property_tree_dialog_base(long template_id, CWnd* parent) :
-	CDialog(template_id == -1 ? property_tree_dialog_base::IDD : template_id, parent)
+	CDialog(template_id != -1 ? template_id : property_tree_dialog_base::IDD, parent)
 {
 }
 

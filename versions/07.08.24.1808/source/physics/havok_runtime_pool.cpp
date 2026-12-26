@@ -356,14 +356,15 @@ HK_FORCE_INLINE void c_runtime_pool::putOnFreeList(void *p, int row)
 	m_size_statistics[row].m_blocks_in_use--;
 
 	hkMemoryElem *me = static_cast<hkMemoryElem *>(p);
+	match_vassert(THIS_FILE, 377, row >= 0 && row < _countof(m_free_list), "row >=0 && row < _countof( m_free_list )");
 	me->m_next = m_free_list[row];
 	m_free_list[row] = me;
 }
 
 HK_FORCE_INLINE void *c_runtime_pool::allocate_and_chop_page(int nbytes, int srcrow)
 {
-	match_hk_assert(THIS_FILE, 382, 0x5a8f8fbb, nbytes <= HK_MEMORY_MAX_SIZE_LARGE_BLOCK);
-	match_assert(THIS_FILE, 383, IN_RANGE(srcrow, 0, static_cast<long>(NUMBEROF(m_row_to_size_lut))-1));
+	match_hk_assert(THIS_FILE, 384, 0x5a8f8fbb, nbytes <= HK_MEMORY_MAX_SIZE_LARGE_BLOCK);
+	match_assert(THIS_FILE, 385, _tmpl_IN_RANGE<long>(srcrow, 0, static_cast<long>(NUMBEROF(m_row_to_size_lut))-1));
 
 	if (nbytes <= HK_MEMORY_MAX_SIZE_SMALL_BLOCK)
 	{
@@ -552,7 +553,7 @@ void c_runtime_pool::printMemoryClassTree(hkOstream *c, int id, int level)
 void c_runtime_pool::printStatistics(hkOstream *c)
 {
 #if HK_CONFIG_MEMORY_STATS == HK_CONFIG_MEMORY_STATS_ENABLED
-	match_hk_assert(THIS_FILE, 631, 0x4c53d323, c!=HK_NULL);
+	match_hk_assert(THIS_FILE, 633, 0x4c53d323, c!=HK_NULL);
 
 	c->printf("\nMemory allocated by the Operating System for the Pool\n");
 	c->printf("*****************************************************\n");
@@ -653,7 +654,7 @@ void c_runtime_pool::updateStatsAllocate(int nbytes, HK_MEMORY_CLASS cl)
 
 	info = getInfo(cl);
 
-	match_hk_assert2(THIS_FILE, 732, 0x39efcaad, info!=HK_NULL, "Memory class identifier represents unknown class");
+	match_hk_assert2(THIS_FILE, 734, 0x39efcaad, info!=HK_NULL, "Memory class identifier represents unknown class");
 
 	if (nbytes <= HK_MEMORY_MAX_SIZE_LARGE_BLOCK)
 	{
@@ -688,7 +689,7 @@ void c_runtime_pool::updateStatsDeallocate(int nbytes, HK_MEMORY_CLASS cl)
 #if HK_CONFIG_MEMORY_STATS == HK_CONFIG_MEMORY_STATS_ENABLED
 	hkMemoryClassInfo *info = getInfo(cl);
 
-	match_hk_assert2(THIS_FILE, 765, 0x207584f7, info!=HK_NULL, "Memory class identifier represents unknown class");
+	match_hk_assert2(THIS_FILE, 767, 0x207584f7, info!=HK_NULL, "Memory class identifier represents unknown class");
 	if (nbytes <= HK_MEMORY_MAX_SIZE_LARGE_BLOCK)
 	{
 		int row = getRow(nbytes);
@@ -729,6 +730,8 @@ void c_runtime_pool::undoPropogate()
 
 void *c_runtime_pool::allocate(int nbytes, HK_MEMORY_CLASS cl)
 {
+	match_assert(THIS_FILE, 828, nbytes + hkSizeOf(hkMemorySizeInfo) >= nbytes);
+
 	hkMemorySizeInfo *x = static_cast<hkMemorySizeInfo *>(allocateChunk(nbytes + hkSizeOf(hkMemorySizeInfo), cl));
 
 	if (x)
@@ -738,8 +741,10 @@ void *c_runtime_pool::allocate(int nbytes, HK_MEMORY_CLASS cl)
 		x->m_class = cl;
 		return static_cast<void *>(x + 1);
 	}
-
-	return NULL;
+	else
+	{
+		return NULL;
+	}
 }
 
 void c_runtime_pool::deallocate(void *p)
@@ -747,7 +752,7 @@ void c_runtime_pool::deallocate(void *p)
 	match_assert(THIS_FILE, 848, p!=NULL);
 
 	hkMemorySizeInfo *x = static_cast<hkMemorySizeInfo *>(p) - 1;
-	match_hk_assert(THIS_FILE, 848, 0x3ecd6554, x->m_magic == MAGIC_MEMORY_WITH_SIZE);
+	match_hk_assert(THIS_FILE, 852, 0x3ecd6554, x->m_magic == MAGIC_MEMORY_WITH_SIZE);
 	x->m_magic = 0xdeadbeef;
 	deallocateChunk(static_cast<void *>(x),
 		x->m_size + hkSizeOf(hkMemorySizeInfo),
@@ -756,6 +761,8 @@ void c_runtime_pool::deallocate(void *p)
 
 void *c_runtime_pool::alignedAllocate(int alignment, int nbytes, HK_MEMORY_CLASS cl)
 {
+	match_assert(THIS_FILE, 865, alignment + nbytes >= nbytes && alignment+nbytes+hkSizeOf(hkMemorySizeInfo) >= hkSizeOf(hkMemorySizeInfo) && alignment+nbytes+hkSizeOf(hkMemorySizeInfo) < INT_MAX);
+
 	char *unaligned = reinterpret_cast<char *>(allocateChunk(alignment + nbytes + hkSizeOf(hkMemorySizeInfo), cl));
 
 	if (unaligned)
@@ -769,8 +776,10 @@ void *c_runtime_pool::alignedAllocate(int alignment, int nbytes, HK_MEMORY_CLASS
 
 		return static_cast<void *>(aligned);
 	}
-
-	return NULL;
+	else
+	{
+		return NULL;
+	}
 }
 
 void c_runtime_pool::alignedDeallocate(void *p)
@@ -778,7 +787,7 @@ void c_runtime_pool::alignedDeallocate(void *p)
 	match_assert(THIS_FILE, 893, p!=NULL);
 
 	hkMemorySizeInfo *x = static_cast<hkMemorySizeInfo *>(p) - 1;
-	match_hk_assert(THIS_FILE, 889, 0x5158bde7, x->m_magic == MAGIC_MEMORY_WITH_SIZE);
+	match_hk_assert(THIS_FILE, 897, 0x5158bde7, x->m_magic == MAGIC_MEMORY_WITH_SIZE);
 	x->m_magic = 0xdeadbeef;
 
 	char *unaligned = reinterpret_cast<char *>(p) - x->m_alignedOffset;
@@ -792,7 +801,7 @@ void *c_runtime_pool::allocateChunk(int nbytes, HK_MEMORY_CLASS cl)
 {
 	updateStatsAllocate(nbytes, cl);
 
-	if (nbytes <= HK_MEMORY_MAX_SIZE_LARGE_BLOCK)
+	if (nbytes >= 0 && nbytes <= HK_MEMORY_MAX_SIZE_LARGE_BLOCK)
 	{
 		int row = getRow(nbytes);
 		m_size_statistics[row].m_blocks_in_use++;
@@ -806,8 +815,10 @@ void *c_runtime_pool::allocateChunk(int nbytes, HK_MEMORY_CLASS cl)
 		}
 		return allocate_and_chop_page(nbytes, row);
 	}
-
-	return NULL;
+	else
+	{
+		return NULL;
+	}
 }
 
 void c_runtime_pool::deallocateChunk(void *p, int nbytes, HK_MEMORY_CLASS cl)
@@ -816,7 +827,7 @@ void c_runtime_pool::deallocateChunk(void *p, int nbytes, HK_MEMORY_CLASS cl)
 
 	updateStatsDeallocate(nbytes, cl);
 
-	if (nbytes <= HK_MEMORY_MAX_SIZE_LARGE_BLOCK)
+	if (nbytes >= 0 && nbytes <= HK_MEMORY_MAX_SIZE_LARGE_BLOCK)
 	{
 		int row = getRow(nbytes);
 		putOnFreeList(record_chopped_allocation_state_change(p, row, false), row);
@@ -943,8 +954,10 @@ e_havok_memory_condition_type havok_get_runtime_pool_memory_condition_type(hkMem
 
 		return havok_memory_condition_type;
 	}
-
-	return _havok_memory_condition_type_green;
+	else
+	{
+		return _havok_memory_condition_type_green;
+	}
 }
 
 /* ---------- private code */

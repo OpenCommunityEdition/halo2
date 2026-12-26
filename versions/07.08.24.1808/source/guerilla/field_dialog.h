@@ -46,7 +46,7 @@ protected:
 	friend class tag_view;
 
 	virtual bool can_be_modified();
-	virtual bool can_field_name_be_modified(const char* name);
+	virtual bool can_field_name_be_modified(const wchar_t* name);
 	virtual int post_create_initialize(tag_view_interface* view);
 	virtual int size_recursive(tag_view_interface* view, CPoint* position);
 	virtual void set_height(int height);
@@ -57,12 +57,14 @@ protected:
 	void set_field_parent(tag_view_interface* parent);
 	void CheckEnablement(CDataExchange* data_exchange);
 	bool is_visible();
+	field_dialog* get_parent_field_dialog();
 
 	virtual void DoDataExchange(CDataExchange* data_exchange);
 	virtual BOOL OnInitDialog();
 	virtual BOOL PreTranslateMessage(MSG* message);
 	virtual void PostNcDestroy();
 
+	afx_msg void OnEnable(BOOL enable);
 	afx_msg void OnPaint();
 	afx_msg void OnWindowPosChanging(WINDOWPOS* window_position);
 

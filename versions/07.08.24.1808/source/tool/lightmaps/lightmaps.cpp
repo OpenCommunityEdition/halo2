@@ -1298,7 +1298,7 @@ bool lightmap_quality_setting_is_valid(char const *quality_setting, bool show_hi
 }
 
 /* Renders what a point sees into a cube map and finds the spherical harmonics that come closest to it. */
-static void compute_light_probe(real_point3d const *point, real *red_coefficients, real *green_coefficients, real *blue_coefficients, real_vector3d *mean_direction, real_rgb_radiance *mean_radiance, char const *name)
+static void compute_light_probe(real_point3d const *point, real (&red_coefficients)[k_light_probe_coefficient_count], real (&green_coefficients)[k_light_probe_coefficient_count], real (&blue_coefficients)[k_light_probe_coefficient_count], real_vector3d *mean_direction, real_rgb_radiance *mean_radiance, char const *name)
 {
 	real total_solid_angle = 0.0f;
 	real total_brightness = 0.0f;

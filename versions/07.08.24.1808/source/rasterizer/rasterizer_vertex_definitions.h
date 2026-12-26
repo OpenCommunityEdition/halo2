@@ -67,7 +67,6 @@ enum e_rasterizer_vertex_declaration
 {
 	_rasterizer_vertex_declaration_none = 0,
 	_rasterizer_vertex_declaration_rigid,
-	_rasterizer_vertex_declaration_rigid_compressed,
 	_rasterizer_vertex_declaration_skinned_1_node,
 	_rasterizer_vertex_declaration_skinned_1_node_compressed,
 	_rasterizer_vertex_declaration_skinned_2_nodes,
@@ -128,8 +127,21 @@ enum e_rasterizer_vertex_declaration
 	_rasterizer_vertex_declaration_particle_model,
 	_rasterizer_vertex_declaration_particle_model_compressed,
 	_rasterizer_vertex_declaration_dynamic_screen_transformed_no_color,
+	_rasterizer_vertex_declaration_dynamic_screen_transformed_5_texcoords,
+	_rasterizer_vertex_declaration_dynamic_screen_2_texcoords,
+	_rasterizer_vertex_declaration_interpolators_0,
+	_rasterizer_vertex_declaration_interpolators_1,
+	_rasterizer_vertex_declaration_interpolators_2,
+	_rasterizer_vertex_declaration_interpolators_3,
+	_rasterizer_vertex_declaration_interpolators_4,
+	_rasterizer_vertex_declaration_interpolators_5,
+	_rasterizer_vertex_declaration_interpolators_6,
+	_rasterizer_vertex_declaration_interpolators_7,
 
-	NUMBER_OF_RASTERIZER_VERTEX_DECLARATIONS
+	NUMBER_OF_RASTERIZER_VERTEX_DECLARATIONS,
+
+	/* gone in 2007, for code that is not converted yet */
+	_rasterizer_vertex_declaration_rigid_compressed
 };
 
 enum
@@ -157,7 +169,7 @@ class c_vertex_fragment_real_vector2d
 public:
 	void set(real *src)
 	{
-		match_assert("..\\..\\source\\rasterizer\\rasterizer_vertex_definitions.h", 286, src);
+		match_assert("e:\\h2v\\main\\source\\rasterizer\\rasterizer_vertex_definitions.h", 326, src);
 
 		m_values[0] = src[0];
 		m_values[1] = src[1];
@@ -172,7 +184,7 @@ class c_vertex_fragment_real_vector3d
 public:
 	void set(real *src)
 	{
-		match_assert("..\\..\\source\\rasterizer\\rasterizer_vertex_definitions.h", 306, src);
+		match_assert("e:\\h2v\\main\\source\\rasterizer\\rasterizer_vertex_definitions.h", 346, src);
 
 		m_values[0] = src[0];
 		m_values[1] = src[1];
@@ -188,14 +200,14 @@ class c_vertex_fragment_color
 public:
 	void get(unsigned long *dest) const
 	{
-		match_assert("..\\..\\source\\rasterizer\\rasterizer_vertex_definitions.h", 383, dest);
+		match_assert("e:\\h2v\\main\\source\\rasterizer\\rasterizer_vertex_definitions.h", 383, dest);
 
 		dest[0] = m_values[0];
 	}
 
 	void set(unsigned long *src)
 	{
-		match_assert("..\\..\\source\\rasterizer\\rasterizer_vertex_definitions.h", 348, src);
+		match_assert("e:\\h2v\\main\\source\\rasterizer\\rasterizer_vertex_definitions.h", 388, src);
 
 		m_values[0] = src[0];
 	}

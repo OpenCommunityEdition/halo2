@@ -38,7 +38,7 @@ public:
 	{
 		return m_filter_value;
 	}
-	virtual void get_folder_name(char *name, long maximum_length);
+	virtual void get_folder_name(wchar_t *name, long maximum_length);
 	virtual void set_filter_value(long filter_value);
 
 private:

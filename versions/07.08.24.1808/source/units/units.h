@@ -228,7 +228,7 @@ struct _unit_datum
 	long player_index;
 	long last_player_index;
 	long game_time_at_last_unit_effect;
-	unsigned long control_flags;                     /* e_unit_control_flags */
+	unsigned __int64 control_flags;                  /* e_unit_control_flags */
 	string_id desired_animation_seat;
 	real_vector3d desired_facing_vector;
 	real_vector3d desired_aiming_vector;
@@ -245,7 +245,7 @@ struct _unit_datum
 	real secondary_trigger;
 	s_aim_assist_targeting_result aim_assist_data;
 	long persistent_control_timer;
-	unsigned long persistent_control_flags;
+	unsigned __int64 persistent_control_flags;       /* e_unit_control_flags */
 	unsigned char flaming_death_delay;
 	char weapon_drop_delay_ticks;
 	char left_eye_node;
@@ -373,7 +373,6 @@ struct s_scenario_unit_datum
 #define unit_try_and_get(index) ((unit_datum *)object_try_and_get_and_verify_type(index, _object_mask_unit))
 #define unit_get_current_primary_weapon(unit_index) unit_inventory_get_weapon(unit_index, unit_get(unit_index)->unit.current_weapon_set.weapon_indices[_unit_weapon_set_primary])
 #define unit_get_current_secondary_weapon(unit_index) unit_inventory_get_weapon(unit_index, unit_get(unit_index)->unit.current_weapon_set.weapon_indices[_unit_weapon_set_secondary])
-#define user_index_from_unit_index(unit_index) (player_index_from_unit_index(unit_index) == NONE ? NONE : player_get(player_index_from_unit_index(unit_index))->user_index)
 
 /* ---------- forward declarations */
 
@@ -427,7 +426,7 @@ bool unit_update(long unit_index);
 bool unit_post_update(long unit_index, unit_animation_control_data const *control_data);
 bool unit_compute_function_value(long unit_index, string_id function, real *value, bool *active);
 void unit_control_clear(unit_control_data *data);
-void unit_persistent_control(long unit_index, long persistent_control_timer, unsigned long persistent_control_flags);
+void unit_persistent_control(long unit_index, long persistent_control_timer, unsigned __int64 persistent_control_flags);
 bool unit_is_in_seat_transition(long unit_index);
 long unit_get_ultimate_motion_control_unit_index(long unit_index);
 string_id unit_get_best_seat_entrance_animation(long unit_index, long parent_unit_index, short seat_index, real_point3d *seat_marker_pos, real_point3d *animation_start_pos);
@@ -483,6 +482,10 @@ void unit_detach_from_parent(long object_index);
 bool unit_seat_filled(long parent_object_index, short seat_index);
 bool unit_seat_is_driver(long vehicle_index, short seat_index);
 bool unit_seat_is_gunner(long vehicle_index, short seat_index);
+bool unit_seat_allows_noncombatants(long vehicle_index, short seat_index);
+bool unit_is_in_vehicle(long unit_index);
+bool unit_is_in_flying_vehicle(long unit_index);
+bool unit_can_reach_item(long unit_index, long item_index);
 bool unit_seat_allow_noncombatants(long vehicle_index, short seat_index);
 void unit_update_driver_and_gunner(long parent_object_index);
 long unit_get_current_equipment(long unit_index);

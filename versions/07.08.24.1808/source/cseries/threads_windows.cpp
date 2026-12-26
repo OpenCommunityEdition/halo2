@@ -33,57 +33,28 @@ bool is_main_thread(void)
 
 s_mutex_handle mutex_create(void)
 {
-	s_mutex_handle mutex;
+	s_mutex_handle result;
 
-	mutex.handle = CreateMutex(NULL, FALSE, NULL);
+	result.handle = new CRITICAL_SECTION;
+	InitializeCriticalSection((CRITICAL_SECTION *)result.handle);
 
-	return mutex;
+	return result;
 }
 
 void mutex_dispose(s_mutex_handle mutex)
 {
-	CloseHandle(mutex.handle);
+	DeleteCriticalSection((CRITICAL_SECTION *)mutex.handle);
+	delete (CRITICAL_SECTION *)mutex.handle;
 }
 
 void mutex_take(s_mutex_handle mutex)
 {
-	bool success = wait_for_single_object_internal(mutex.handle, INFINITE);
-
-	match_assert(THIS_FILE, 76, success);
-}
-
-static bool wait_for_single_object_internal(void *handle, unsigned long timeout_in_milliseconds)
-{
-	unsigned long result = WaitForSingleObject(handle, timeout_in_milliseconds);
-	bool success = false;
-
-	switch (result)
-	{
-	case WAIT_TIMEOUT:
-		success = false;
-		break;
-	case WAIT_ABANDONED:
-		match_vassert(THIS_FILE, 58, false, "some thread terminated before releasing a sychronization primative");
-		success = true;
-		break;
-	case WAIT_OBJECT_0:
-		success = true;
-		break;
-	default:
-		match_unreachable(THIS_FILE, 65);
-		break;
-	}
-
-	match_assert(THIS_FILE, 69, (success) || (timeout_in_milliseconds != INFINITE));
-
-	return success;
+	EnterCriticalSection((CRITICAL_SECTION *)mutex.handle);
 }
 
 void mutex_release(s_mutex_handle mutex)
 {
-	BOOL success = ReleaseMutex(mutex.handle);
-
-	match_assert(THIS_FILE, 94, success);
+	LeaveCriticalSection((CRITICAL_SECTION *)mutex.handle);
 }
 
 bool mutex_valid(s_mutex_handle mutex)
@@ -196,9 +167,38 @@ s_event_handle event_create(void)
 
 void event_wait(s_event_handle event)
 {
-	bool success = wait_for_single_object_internal(event.handle, INFINITE);
+	bool success = false;
 
-	match_assert(THIS_FILE, 238, success);
+	success = wait_for_single_object_internal(event.handle, INFINITE);
+
+	match_assert(THIS_FILE, 236, success);
+}
+
+static bool wait_for_single_object_internal(void *handle, unsigned long timeout_in_milliseconds)
+{
+	unsigned long result = WaitForSingleObject(handle, timeout_in_milliseconds);
+	bool success = false;
+
+	switch (result)
+	{
+	case WAIT_TIMEOUT:
+		success = false;
+		break;
+	case WAIT_ABANDONED:
+		match_vassert(THIS_FILE, 58, false, "some thread terminated before releasing a sychronization primative");
+		success = true;
+		break;
+	case WAIT_OBJECT_0:
+		success = true;
+		break;
+	default:
+		match_unreachable(THIS_FILE, 65);
+		break;
+	}
+
+	match_assert(THIS_FILE, 69, (success) || (timeout_in_milliseconds != INFINITE));
+
+	return success;
 }
 
 bool event_wait_timeout(s_event_handle event, unsigned long timeout_in_milliseconds)
@@ -210,23 +210,29 @@ bool event_wait_timeout(s_event_handle event, unsigned long timeout_in_milliseco
 
 void event_set(s_event_handle event)
 {
-	BOOL success = SetEvent(event.handle);
+	BOOL success = FALSE;
 
-	match_assert(THIS_FILE, 256, success);
+	success = SetEvent(event.handle);
+
+	match_assert(THIS_FILE, 255, success);
 }
 
 void event_reset(s_event_handle event)
 {
-	BOOL success = ResetEvent(event.handle);
+	BOOL success = FALSE;
+
+	success = ResetEvent(event.handle);
 
 	match_assert(THIS_FILE, 265, success);
 }
 
 void event_dispose(s_event_handle event)
 {
-	BOOL success = CloseHandle(event.handle);
+	BOOL success = FALSE;
 
-	match_assert(THIS_FILE, 274, success);
+	success = CloseHandle(event.handle);
+
+	match_assert(THIS_FILE, 275, success);
 }
 
 bool event_valid(s_event_handle event)

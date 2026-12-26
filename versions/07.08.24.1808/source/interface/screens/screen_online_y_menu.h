@@ -50,7 +50,7 @@ public:
 
 protected:
 	bool m_is_clanmates_pane;
-	c_static_wchar_string<256> m_display_name;
+	c_static_wchar_string<512> m_display_name;
 };
 
 class c_screen_online_menu_friends_list_pane : public c_screen_online_menu_pane

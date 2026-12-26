@@ -5,22 +5,20 @@
 #include "cseries/async_helpers.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/debug_memory.h"
+#include "filesys/pc_save_game.h"
 #include "memory/static_arrays.h"
 #include "saved_games/saved_game_files.h"
 #include "saved_games/saved_game_files_async_windows.h"
 #include "tag_files/files.h"
 
 #include "cseries/system_headers.h"
+#include <wincrypt.h>
 
 /* ---------- constants */
 
 #define THIS_FILE "..\\saved_games\\saved_game_files_async_windows.cpp"
 
-#ifdef _XBOX
-#define NON_ROAMABLE_TITLE_DATA_PATH "t:\\blam"
-#else
 #define NON_ROAMABLE_TITLE_DATA_PATH "bin\\blam"
-#endif
 
 enum e_saved_game_read_auxilary_state
 {
@@ -158,8 +156,8 @@ static e_async_completion saved_game_read_async_callback(s_async_task *task, voi
 
 bool saved_game_async_queue_write(c_saved_game_metadata_updater *metadata_updater, void const *buffer, long size, bool non_roamable, s_saved_game_io_completion *completion)
 {
-	s_saved_game_write_context write_context;
 	c_saved_game_metadata_updater *completion_metadata_updater;
+	s_saved_game_write_context context;
 	long async_task_id;
 
 	match_assert(THIS_FILE, 158, metadata_updater);
@@ -169,16 +167,16 @@ bool saved_game_async_queue_write(c_saved_game_metadata_updater *metadata_update
 	completion_metadata_updater = get_metadata_updater_pointer(completion);
 	match_assert(THIS_FILE, 165, completion_metadata_updater==metadata_updater);
 
-	write_context.buffer = buffer;
-	write_context.size = size;
-	write_context.non_roamable = non_roamable;
-	write_context.completion_reference = completion;
+	context.buffer = buffer;
+	context.size = size;
+	context.non_roamable = non_roamable;
+	context.completion_reference = completion;
 
 	completion->cancel = false;
 	completion->success = false;
 	completion->progress = -1.0f;
 
-	async_task_id = async_queue_simple_callback(saved_game_write_async_callback, &write_context, sizeof(write_context), _async_priority_important_non_blocking, &completion->done);
+	async_task_id = async_queue_simple_callback(saved_game_write_async_callback, &context, sizeof(context), _async_priority_important_non_blocking, &completion->done);
 
 	return async_task_id != INVALID_ASYNC_TASK_ID;
 }
@@ -203,12 +201,14 @@ static e_async_completion saved_game_write_async_callback(s_async_task *task, vo
 		{
 			context->completion_reference->error = _saved_game_file_error_unknown;
 
-			c_static_string<256> full_filepath;
 			s_file_reference saved_game_file;
+			c_static_wchar_string<256> full_filepath;
 
 			metadata_updater->get_full_file_path(&full_filepath);
 
-			if (file_reference_create_from_path(&saved_game_file, full_filepath, false))
+			c_static_string<256> full_filepath_char(full_filepath.get_string());
+
+			if (file_reference_create_from_path(&saved_game_file, full_filepath_char.get_string(), false))
 			{
 				saved_game_write_file_async_internal(&saved_game_file, context->buffer, context->size, context->non_roamable, context->completion_reference);
 			}
@@ -287,31 +287,29 @@ bool c_saved_game_metadata_updater::create_saved_game()
 	e_language display_language = get_current_language();
 	unsigned long error_code = (unsigned long)E_FAIL;
 	c_static_wchar_string<128> full_game_display_name;
-	char directory_path[256] = "";
+	wchar_t directory_path[MAX_PATH] = L"";
 
 	get_saved_game_full_display_name(m_new_display_name, type, display_language, &full_game_display_name);
 
-#ifdef _XBOX
-	{
-		e_memory_unit memory_unit = memory_unit_from_saved_game_file_index(m_saved_game_file_index);
-		char drive[8];
+	e_memory_unit memory_unit = memory_unit_from_saved_game_file_index(m_saved_game_file_index);
+	char ascii_drive[MAX_PATH];
 
-		DEBUG_XBOX_MEMORY_CONSUMER("XCreateSaveGame", 265);
-		error_code = XCreateSaveGame(saved_game_files_build_ascii_memory_unit_pathname(memory_unit, drive, sizeof(drive)), full_game_display_name, CREATE_NEW, 0, directory_path, sizeof(directory_path));
-		xbox_memory_consumer_end();
-	}
-#endif
+	DEBUG_XBOX_MEMORY_CONSUMER("XCreateSaveGame", 265);
+	error_code = XCreateSaveGame(saved_game_files_build_ascii_memory_unit_pathname(memory_unit, ascii_drive, sizeof(ascii_drive)), full_game_display_name.get_string(), CREATE_NEW, 0, directory_path, NUMBEROF(directory_path));
+	xbox_memory_consumer_end();
 
 	if (error_code == ERROR_SUCCESS)
 	{
-		c_static_string<256> new_path;
-		c_static_string<20> new_directory_path(directory_path);
 		s_file_reference new_file;
+		c_static_wchar_string<256> new_path;
+		c_static_wchar_string<260> new_directory_path(directory_path);
 		unsigned long file_error_code;
 
 		get_saved_game_full_path(new_directory_path, type, &new_path);
 
-		if (file_reference_create_from_path(&new_file, new_path, false) &&
+		c_static_string<256> new_path_char(new_path.get_string());
+
+		if (file_reference_create_from_path(&new_file, new_path_char.get_string(), false) &&
 			file_create(&new_file) &&
 			file_open(&new_file, FLAG(_permission_write_bit), &file_error_code))
 		{
@@ -342,10 +340,10 @@ bool c_saved_game_metadata_updater::create_auxilary_data(bool *out_start_auxilar
 	match_assert(THIS_FILE, 321, out_start_auxilary_copy);
 
 	bool success = false;
-	c_static_string<256> auxilary_source_path(m_original_directory_path);
+	c_static_wchar_string<256> auxilary_source_path(m_original_directory_path);
 
-	auxilary_source_path.append("auxilary.bin");
-	m_original_auxilary_file = CreateFile(auxilary_source_path, GENERIC_READ, 0, NULL, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, NULL);
+	auxilary_source_path.append(L"auxilary.bin");
+	m_original_auxilary_file = CreateFileW(auxilary_source_path, GENERIC_READ, 0, NULL, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, NULL);
 
 	if (m_original_auxilary_file == INVALID_HANDLE_VALUE)
 	{
@@ -354,10 +352,10 @@ bool c_saved_game_metadata_updater::create_auxilary_data(bool *out_start_auxilar
 	}
 	else
 	{
-		c_static_string<256> auxilary_destination_path(m_save_file.directory_path);
+		c_static_wchar_string<256> auxilary_destination_path(m_save_file.directory_path);
 
-		auxilary_destination_path.append("auxilary.bin");
-		m_new_auxilary_file = CreateFile(auxilary_destination_path, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_FLAG_SEQUENTIAL_SCAN, NULL);
+		auxilary_destination_path.append(L"auxilary.bin");
+		m_new_auxilary_file = CreateFileW(auxilary_destination_path, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_FLAG_SEQUENTIAL_SCAN, NULL);
 
 		if (m_new_auxilary_file != INVALID_HANDLE_VALUE)
 		{
@@ -438,7 +436,7 @@ void c_saved_game_metadata_updater::cleanup_old_save(bool success)
 {
 	e_memory_unit memory_unit = memory_unit_from_saved_game_file_index(m_saved_game_file_index);
 	e_saved_game_file_type type = type_from_saved_game_file_index(m_saved_game_file_index);
-	char ascii_drive[8];
+	char ascii_drive[MAX_PATH];
 
 	saved_game_files_build_ascii_memory_unit_pathname(memory_unit, ascii_drive, sizeof(ascii_drive));
 
@@ -448,14 +446,12 @@ void c_saved_game_metadata_updater::cleanup_old_save(bool success)
 
 		get_saved_game_full_display_name(m_save_file.display_name, type, m_save_file.original_language, &full_display_name);
 
-#ifdef _XBOX
 		DEBUG_XBOX_MEMORY_CONSUMER("XDeleteSaveGame", 424);
-		if (XDeleteSaveGame(ascii_drive, full_display_name) != ERROR_SUCCESS)
+		if (XDeleteSaveGame(ascii_drive, full_display_name.get_string()) != ERROR_SUCCESS)
 		{
 			error(_error_silent, "XDeleteSaveGame() failed to delete old saved game metadata in rename_metadata_display_name()... ghost meta-data likely");
 		}
 		xbox_memory_consumer_end();
-#endif
 
 		m_save_file.display_name.set(m_new_display_name);
 		m_save_file.original_language = get_current_language();
@@ -467,14 +463,12 @@ void c_saved_game_metadata_updater::cleanup_old_save(bool success)
 
 		get_saved_game_full_display_name(m_new_display_name, type, get_current_language(), &full_display_name);
 
-#ifdef _XBOX
 		DEBUG_XBOX_MEMORY_CONSUMER("XDeleteSaveGame", 445);
-		if (XDeleteSaveGame(ascii_drive, full_display_name) != ERROR_SUCCESS)
+		if (XDeleteSaveGame(ascii_drive, full_display_name.get_string()) != ERROR_SUCCESS)
 		{
 			error(_error_silent, "XDeleteSaveGame() failed to delete empty saved game metadata in rename_metadata_display_name()... ghost meta-data likely");
 		}
 		xbox_memory_consumer_end();
-#endif
 	}
 
 	*m_done = true;
@@ -488,8 +482,8 @@ void c_saved_game_metadata_updater::cleanup_files()
 		m_original_auxilary_file = INVALID_HANDLE_VALUE;
 	}
 
-	/* This compares with the wrong value, and resets the wrong file. */
-	if (m_new_auxilary_file != NULL)
+	/* This resets the wrong file. */
+	if (m_new_auxilary_file != INVALID_HANDLE_VALUE)
 	{
 		CloseHandle(m_new_auxilary_file);
 		m_original_auxilary_file = INVALID_HANDLE_VALUE;
@@ -601,13 +595,13 @@ bool c_saved_game_metadata_updater::update(e_saved_game_file_error *out_file_err
 	return done;
 }
 
-void c_saved_game_metadata_updater::get_full_file_path(c_static_string<256> *out_full_path)
+void c_saved_game_metadata_updater::get_full_file_path(c_static_wchar_string<256> *out_full_path)
 {
 	match_assert(THIS_FILE, 585, out_full_path);
 
 	if (m_title_data)
 	{
-		out_full_path->set(NON_ROAMABLE_TITLE_DATA_PATH);
+		out_full_path->set_char(NON_ROAMABLE_TITLE_DATA_PATH);
 	}
 	else
 	{
@@ -623,7 +617,7 @@ c_saved_game_metadata_updater *get_metadata_updater_pointer(s_saved_game_io_comp
 }
 
 bool saved_game_async_queue_auxilary_read(
-	char const *full_path,
+	wchar_t const *full_path,
 	void *header,
 	long header_size,
 	void *data,
@@ -642,7 +636,11 @@ bool saved_game_async_queue_auxilary_read(
 	completion->success = false;
 	completion->progress = 0.0f;
 	completion->error = _saved_game_file_error_unknown;
-	csstrnzcpy(completion->full_path, full_path, sizeof(completion->full_path));
+
+	if (WideCharToMultiByte(CP_UTF8, 0, full_path, -1, completion->full_path, sizeof(completion->full_path), NULL, NULL) == 0)
+	{
+		match_assert(THIS_FILE, 802, false);
+	}
 
 	context.header = header;
 	context.header_size = header_size;
@@ -669,11 +667,7 @@ static e_async_completion saved_game_read_auxilary_async_callback(
 	s_saved_game_read_auxilary_context *context = (s_saved_game_read_auxilary_context *)data;
 	match_assert(THIS_FILE, 642, context->completion_reference);
 
-#ifdef _XBOX
-	real total_size = (real)(context->header_size + context->data_size + sizeof(XCALCSIG_SIGNATURE));
-#else
 	real total_size = (real)(context->header_size + context->data_size);
-#endif
 	e_async_completion result = _async_completion_done;
 
 	context->completion_reference->error = _saved_game_file_error_unknown;
@@ -684,22 +678,15 @@ static e_async_completion saved_game_read_auxilary_async_callback(
 		{
 		case _saved_game_read_auxilary_state_header:
 		{
+			wchar_t wide_extra_storage[sizeof(context->completion_reference->full_path)];
+			bool converted = MultiByteToWideChar(CP_UTF8, 0, context->completion_reference->full_path, -1, wide_extra_storage, NUMBEROF(wide_extra_storage)) != 0;
 			unsigned long bytes_read;
 
-			context->file_handle = CreateFileA(context->completion_reference->full_path, GENERIC_READ, 0, NULL, OPEN_ALWAYS, 0, NULL);
+			context->file_handle = converted ? CreateFileW(wide_extra_storage, GENERIC_READ, 0, NULL, OPEN_ALWAYS, 0, NULL) : INVALID_HANDLE_VALUE;
 			if (context->file_handle != INVALID_HANDLE_VALUE &&
 				ReadFile(context->file_handle, context->header, context->header_size, &bytes_read, NULL) &&
 				bytes_read == context->header_size)
 			{
-#ifdef _XBOX
-				DEBUG_XBOX_MEMORY_CONSUMER("XCalculateSignatureBegin", 663);
-				context->signature_handle = XCalculateSignatureBegin(context->non_roamable ? XCALCSIG_FLAG_NON_ROAMABLE : 0);
-				xbox_memory_consumer_end();
-
-				if (context->signature_handle != INVALID_HANDLE_VALUE &&
-					(context->header_size == 0 ||
-					XCalculateSignatureUpdate(context->signature_handle, (byte *)context->header, context->header_size) == ERROR_SUCCESS))
-#endif
 				{
 					context->completion_reference->progress = context->header_size / total_size;
 					context->state = _saved_game_read_auxilary_state_data;
@@ -712,8 +699,9 @@ static e_async_completion saved_game_read_auxilary_async_callback(
 		case _saved_game_read_auxilary_state_data:
 			if (context->data_bytes_read < context->data_size)
 			{
-				void *read_buffer;
 				unsigned long size;
+				void *read_buffer;
+				unsigned long buffer_size;
 				unsigned long file_offset;
 				unsigned long bytes_read;
 
@@ -725,7 +713,7 @@ static e_async_completion saved_game_read_auxilary_async_callback(
 				else
 				{
 					read_buffer = async_get_buffer(task, NULL);
-					unsigned long buffer_size = async_get_buffer_size();
+					buffer_size = async_get_buffer_size();
 					size = MIN(buffer_size, context->data_size - context->data_bytes_read);
 				}
 
@@ -733,9 +721,6 @@ static e_async_completion saved_game_read_auxilary_async_callback(
 				if (SetFilePointer(context->file_handle, file_offset, NULL, FILE_BEGIN) == file_offset &&
 					ReadFile(context->file_handle, read_buffer, size, &bytes_read, NULL) &&
 					bytes_read == size
-#ifdef _XBOX
-					&& XCalculateSignatureUpdate(context->signature_handle, (byte *)read_buffer, bytes_read) == ERROR_SUCCESS
-#endif
 					)
 				{
 					context->data_bytes_read += bytes_read;
@@ -756,25 +741,7 @@ static e_async_completion saved_game_read_auxilary_async_callback(
 
 		case _saved_game_read_auxilary_state_signature:
 		{
-#ifdef _XBOX
-			XCALCSIG_SIGNATURE file_signature;
-			XCALCSIG_SIGNATURE data_signature;
-			unsigned long bytes_read;
-			unsigned long signature_offset = context->header_size + context->data_size;
-
-			if (SetFilePointer(context->file_handle, context->header_size + context->data_size, NULL, FILE_BEGIN) == signature_offset &&
-				ReadFile(context->file_handle, &file_signature, sizeof(file_signature), &bytes_read, NULL) &&
-				bytes_read == sizeof(file_signature))
-			{
-				if (XCalculateSignatureEnd(context->signature_handle, &data_signature) == ERROR_SUCCESS)
-				{
-					context->completion_reference->success = csmemcmp(&data_signature, &file_signature, sizeof(data_signature)) == 0;
-				}
-				context->signature_handle = INVALID_HANDLE_VALUE;
-			}
-#else
 			context->completion_reference->success = true;
-#endif
 			context->completion_reference->progress = 1.0f;
 			break;
 		}
@@ -791,19 +758,13 @@ static e_async_completion saved_game_read_auxilary_async_callback(
 		{
 			CloseHandle(context->file_handle);
 		}
-#ifdef _XBOX
-		if (context->signature_handle != INVALID_HANDLE_VALUE)
-		{
-			XCalculateSignatureEnd(context->signature_handle, NULL);
-		}
-#endif
 	}
 
 	return result;
 }
 
 bool saved_game_async_queue_auxilary_write(
-	char const *full_path,
+	wchar_t const *full_path,
 	void const *header,
 	long header_size,
 	void const *data,
@@ -822,7 +783,11 @@ bool saved_game_async_queue_auxilary_write(
 	completion->success = false;
 	completion->progress = -1.0f;
 	completion->error = _saved_game_file_error_unknown;
-	csstrnzcpy(completion->full_path, full_path, sizeof(completion->full_path));
+
+	if (WideCharToMultiByte(CP_UTF8, 0, full_path, -1, completion->full_path, sizeof(completion->full_path), NULL, NULL) == 0)
+	{
+		match_assert(THIS_FILE, 1090, false);
+	}
 
 	context.state = _saved_game_write_auxilary_state_open;
 	context.header = header;
@@ -845,9 +810,9 @@ static e_async_completion saved_game_write_auxilary_async_callback(
 	void *data,
 	long data_size)
 {
-	match_assert(THIS_FILE, 848, data_size==sizeof(s_saved_game_write_auxilary_context));
+	match_assert(THIS_FILE, 859, data_size==sizeof(s_saved_game_write_auxilary_context));
 	s_saved_game_write_auxilary_context *context = (s_saved_game_write_auxilary_context *)data;
-	match_assert(THIS_FILE, 850, context->completion_reference);
+	match_assert(THIS_FILE, 861, context->completion_reference);
 
 	e_async_completion result = _async_completion_done;
 
@@ -856,7 +821,11 @@ static e_async_completion saved_game_write_auxilary_async_callback(
 	switch (context->state)
 	{
 	case _saved_game_write_auxilary_state_open:
-		context->file_handle = CreateFileA(context->completion_reference->full_path, GENERIC_WRITE, 0, NULL, OPEN_ALWAYS, 0, NULL);
+	{
+		wchar_t wide_extra_storage[sizeof(context->completion_reference->full_path)];
+		bool converted = MultiByteToWideChar(CP_UTF8, 0, context->completion_reference->full_path, -1, wide_extra_storage, NUMBEROF(wide_extra_storage)) != 0;
+
+		context->file_handle = converted ? CreateFileW(wide_extra_storage, GENERIC_WRITE, 0, NULL, OPEN_ALWAYS, 0, NULL) : INVALID_HANDLE_VALUE;
 		if (context->file_handle != INVALID_HANDLE_VALUE)
 		{
 			if (context->clear_file)
@@ -864,11 +833,7 @@ static e_async_completion saved_game_write_auxilary_async_callback(
 				unsigned long file_size = GetFileSize(context->file_handle, NULL);
 				if (file_size != INVALID_FILE_SIZE)
 				{
-#ifdef _XBOX
-					unsigned long required_size = context->header_size + context->data_size + sizeof(XCALCSIG_SIGNATURE);
-#else
 					unsigned long required_size = context->header_size + context->data_size;
-#endif
 					if (file_size < required_size)
 					{
 						context->state = _saved_game_write_auxilary_state_data;
@@ -883,14 +848,6 @@ static e_async_completion saved_game_write_auxilary_async_callback(
 			}
 			else
 			{
-#ifdef _XBOX
-				DEBUG_XBOX_MEMORY_CONSUMER("XCalculateSignatureBegin", 889);
-				context->signature_handle = XCalculateSignatureBegin(context->non_roamable ? XCALCSIG_FLAG_NON_ROAMABLE : 0);
-				xbox_memory_consumer_end();
-
-				if (context->signature_handle != INVALID_HANDLE_VALUE &&
-					XCalculateSignatureUpdate(context->signature_handle, (byte const *)context->header, context->header_size) == ERROR_SUCCESS)
-#endif
 				{
 					context->state = _saved_game_write_auxilary_state_data;
 				}
@@ -927,6 +884,7 @@ static e_async_completion saved_game_write_auxilary_async_callback(
 			}
 		}
 		break;
+	}
 
 	case _saved_game_write_auxilary_state_data:
 		if (context->clear_file)
@@ -959,9 +917,6 @@ static e_async_completion saved_game_write_auxilary_async_callback(
 			if (SetFilePointer(context->file_handle, offset, NULL, FILE_BEGIN) == offset &&
 				WriteFile(context->file_handle, source_buffer, write_size, &bytes_written, NULL) &&
 				bytes_written == write_size
-#ifdef _XBOX
-				&& XCalculateSignatureUpdate(context->signature_handle, (byte const *)source_buffer, bytes_written) == ERROR_SUCCESS
-#endif
 				)
 			{
 				context->state = _saved_game_write_auxilary_state_header;
@@ -992,28 +947,6 @@ static e_async_completion saved_game_write_auxilary_async_callback(
 
 	case _saved_game_write_auxilary_state_signature:
 	{
-#ifdef _XBOX
-		XCALCSIG_SIGNATURE signature;
-		bool signature_valid = true;
-		unsigned long signature_offset;
-		unsigned long bytes_written;
-
-		if (context->clear_file)
-		{
-			csmemset(&signature, 0, sizeof(signature));
-		}
-		else
-		{
-			signature_valid = XCalculateSignatureEnd(context->signature_handle, &signature) == ERROR_SUCCESS;
-			context->signature_handle = INVALID_HANDLE_VALUE;
-		}
-
-		signature_offset = context->header_size + context->data_size;
-		if (signature_valid &&
-			SetFilePointer(context->file_handle, signature_offset, NULL, FILE_BEGIN) == signature_offset &&
-			WriteFile(context->file_handle, &signature, sizeof(signature), &bytes_written, NULL) &&
-			bytes_written == sizeof(signature))
-#endif
 		{
 			context->completion_reference->error = _saved_game_file_error_none;
 			context->completion_reference->success = true;
@@ -1022,7 +955,7 @@ static e_async_completion saved_game_write_auxilary_async_callback(
 	}
 
 	default:
-		match_unreachable(THIS_FILE, 1031);
+		match_unreachable(THIS_FILE, 1047);
 		break;
 	}
 
@@ -1032,17 +965,12 @@ static e_async_completion saved_game_write_auxilary_async_callback(
 		{
 			CloseHandle(context->file_handle);
 		}
-#ifdef _XBOX
-		if (context->signature_handle != INVALID_HANDLE_VALUE)
-		{
-			XCalculateSignatureEnd(context->signature_handle, NULL);
-		}
-#endif
 	}
 
 	return result;
 }
 
+/* The files are encrypted for the user or the computer. A file of the expected size that is not is taken as it is. */
 void saved_game_read_file_async_internal(
 	s_file_reference *file,
 	void *data,
@@ -1050,41 +978,50 @@ void saved_game_read_file_async_internal(
 	bool non_roamable,
 	s_mini_saved_game_io_completion *completion)
 {
-	unsigned long error;
+	unsigned long file_error_code;
 
 	match_assert(THIS_FILE, 1121, file);
-	match_assert(THIS_FILE, 1102, data || data_size==0);
+	match_assert(THIS_FILE, 1122, data);
 	match_assert(THIS_FILE, 1123, completion);
 
-	if (file_open(file, FLAG(_permission_read_bit) | FLAG(_file_open_silent_bit), &error))
+	if (file_open(file, FLAG(_permission_read_bit) | FLAG(_file_open_silent_bit), &file_error_code))
 	{
-		completion->error = _saved_game_file_error_corrupt;
-		if (file_read(file, data_size, true, data))
-		{
-#ifdef _XBOX
-			DEBUG_XBOX_MEMORY_CONSUMER("XCalculateSignatureBegin", 1113);
-			HANDLE signature_handle = XCalculateSignatureBegin(non_roamable ? XCALCSIG_FLAG_NON_ROAMABLE : 0);
-			if (signature_handle != INVALID_HANDLE_VALUE)
-			{
-				XCALCSIG_SIGNATURE file_signature;
-				XCALCSIG_SIGNATURE signature;
-				unsigned long result;
+		unsigned long file_size;
 
-				XCalculateSignatureUpdate(signature_handle, (byte *)data, data_size);
-				result = XCalculateSignatureEnd(signature_handle, &signature);
-				if (result == ERROR_SUCCESS &&
-					file_read_from_position(file, data_size, sizeof(file_signature), false, &file_signature) &&
-					csmemcmp(&signature, &file_signature, sizeof(signature)) == 0)
+		completion->error = _saved_game_file_error_corrupt;
+		file_size = 0;
+		if (file_get_size(file, &file_size))
+		{
+			DATA_BLOB usable_data = { 0 };
+			DATA_BLOB encrypted_data = { 0 };
+
+			encrypted_data.cbData = file_size;
+			encrypted_data.pbData = (byte *)match_malloc(THIS_FILE, 1164, file_size);
+			if (encrypted_data.pbData)
+			{
+				if (file_read(file, file_size, true, encrypted_data.pbData))
 				{
-					completion->success = true;
-					completion->error = _saved_game_file_error_none;
+					if (CryptUnprotectData(&encrypted_data, NULL, NULL, NULL, NULL, CRYPTPROTECT_UI_FORBIDDEN, &usable_data))
+					{
+						if (usable_data.cbData == data_size)
+						{
+							csmemcpy(data, usable_data.pbData, data_size);
+							completion->success = true;
+							completion->error = _saved_game_file_error_none;
+						}
+						LocalFree(usable_data.pbData);
+					}
+
+					if (!completion->success && file_size == data_size)
+					{
+						usable_data = encrypted_data;
+						csmemcpy(data, usable_data.pbData, data_size);
+						completion->success = true;
+						completion->error = _saved_game_file_error_none;
+					}
 				}
+				match_free(THIS_FILE, 1195, encrypted_data.pbData);
 			}
-			xbox_memory_consumer_end();
-#else
-			completion->success = true;
-			completion->error = _saved_game_file_error_none;
-#endif
 		}
 		file_close(file);
 	}
@@ -1105,31 +1042,22 @@ void saved_game_write_file_async_internal(
 
 	if (file_open(file, FLAG(_permission_write_bit), &file_error_code))
 	{
-		completion->error = _saved_game_file_error_need_more_space;
-		if (file_write(file, data_size, data))
-		{
-#ifdef _XBOX
-			DEBUG_XBOX_MEMORY_CONSUMER("XCalculateSignatureBegin", 1166);
-			HANDLE signature_handle = XCalculateSignatureBegin(non_roamable ? XCALCSIG_FLAG_NON_ROAMABLE : 0);
-			if (signature_handle != INVALID_HANDLE_VALUE)
-			{
-				XCALCSIG_SIGNATURE signature;
-				unsigned long result;
+		DATA_BLOB raw_data;
 
-				XCalculateSignatureUpdate(signature_handle, (byte const *)data, data_size);
-				result = XCalculateSignatureEnd(signature_handle, &signature);
-				if (result == ERROR_SUCCESS &&
-					file_write_to_position(file, data_size, sizeof(signature), &signature))
-				{
-					completion->success = true;
-					completion->error = _saved_game_file_error_none;
-				}
+		completion->error = _saved_game_file_error_need_more_space;
+		raw_data.cbData = data_size;
+		raw_data.pbData = (byte *)data;
+
+		DATA_BLOB encrypted_data = { 0 };
+		unsigned long flags = non_roamable ? 0 : CRYPTPROTECT_LOCAL_MACHINE;
+		if (CryptProtectData(&raw_data, NULL, NULL, NULL, NULL, flags, &encrypted_data))
+		{
+			if (file_write(file, encrypted_data.cbData, encrypted_data.pbData))
+			{
+				completion->success = true;
+				completion->error = _saved_game_file_error_none;
 			}
-			xbox_memory_consumer_end();
-#else
-			completion->success = true;
-			completion->error = _saved_game_file_error_none;
-#endif
+			LocalFree(encrypted_data.pbData);
 		}
 		file_close(file);
 	}

@@ -4,11 +4,22 @@
 
 /* ---------- headers */
 
+#include "architect/h2alang/h2alang.h"
 #include "sapien/blam_cpp_to_c_thunks.h"
 #include "sapien/d3dview.h"
 #include "sapien/editor_facade_interface.h"
 #include "sapien/editor_windows.h"
 #include "sapien/ide_window_config.h"
+
+/* ---------- constants */
+
+#define CHILD_FRAME_H "e:\\h2v\\main\\source\\h2sapien\\childfrm.h"
+
+/* ---------- prototypes */
+
+/* in rasterizer_settings.cpp, the names are ours */
+void rasterizer_settings_set_window_size(long width, long height);
+void rasterizer_settings_apply(bool force, bool a2);
 
 /* ---------- types */
 
@@ -19,7 +30,7 @@ public:
 	DECLARE_FRAME_WND_CLASS(NULL, 0)
 
 	CChildFrame() :
-		CIDEWindowConfig("main_window_rect")
+		CIDEWindowConfig(L"main_window_rect")
 	{
 	}
 
@@ -29,53 +40,55 @@ public:
 		MESSAGE_HANDLER(WM_DESTROY, OnDestroy)
 		MESSAGE_HANDLER(WM_MDIRESTORE, OnMDIRestore)
 		MESSAGE_HANDLER(WM_FORWARDMSG, OnForwardMsg)
+		MESSAGE_HANDLER(WM_SIZE, OnSize)
 		CHAIN_MSG_MAP(CMDIChildWindowImpl<CChildFrame>)
 		CHAIN_MSG_MAP_MEMBER(m_view)
-	END_MSG_MAP()
+	match_end_msg_map(CHILD_FRAME_H, 44)
 
 	LRESULT OnCreate(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
 		m_hWndClient = m_view.Create(m_hWnd, rcDefault, NULL, WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN, WS_EX_CLIENTEDGE);
-		SetWindowText("Game window");
+		SetWindowText(c_string_resource(2105).c_str());
 		CreateSimpleStatusBar();
 		m_status_bar = m_hWndStatusBar;
-		load_window_pref(m_hWnd);
+		load_window_pref(*this);
 
+		CRect client;
+
+		GetClientRect(&client);
+		if (client.Width() <= 0 || client.Height() <= 0)
 		{
-			CRect client_rect;
+			CRect rect;
+			SIZE screen = get_render_screen_dimensions();
 
-			GetClientRect(&client_rect);
-			if (client_rect.Width() <= 0 || client_rect.Height() <= 0)
-			{
-				CRect window_rect;
-				CSize render_size = get_render_screen_dimensions();
-
-				GetWindowRect(&window_rect);
-				UpdateBarsPosition(client_rect);
-				window_rect.right += render_size.cx - client_rect.right;
-				window_rect.bottom += render_size.cy - client_rect.bottom;
-				window_rect.right -= window_rect.left;
-				window_rect.bottom -= window_rect.top;
-				window_rect.left = 0;
-				window_rect.top = 0;
-				MoveWindow(&window_rect);
-				UpdateLayout();
-			}
+			GetWindowRect(&rect);
+			UpdateBarsPosition(client);
+			rect.right -= client.right - screen.cx;
+			rect.bottom -= client.bottom - screen.cy;
+			rect.right = rect.Width();
+			rect.bottom = rect.Height();
+			rect.top = rect.left = 0;
+			MoveWindow(&rect);
+			UpdateLayout();
 		}
+		GetClientRect(&client);
+		rasterizer_settings_set_window_size(client.right - client.left, client.bottom - client.top);
+		rasterizer_settings_apply(false, false);
+
+		CRect rect;
+		int widths[3];
+
+		m_status_bar.SetSimple(FALSE);
+		m_status_bar.GetClientRect(&rect);
+		for (int index = 0; index < NUMBEROF(widths) - 1; index++)
 		{
-			CRect client_rect;
-			int parts[3];
-
-			m_status_bar.SetSimple(FALSE);
-			m_status_bar.GetClientRect(&client_rect);
-			parts[0] = client_rect.Width() / 3u;
-			parts[1] = 2 * client_rect.Width() / 3u;
-			parts[2] = -1;
-			m_status_bar.SetParts(3, parts);
-			m_status_bar.SetText(0, "Boogasdga");
-			m_status_bar.SetText(1, "Hello");
-			m_status_bar.SetText(2, "Blah");
+			widths[index] = rect.Width() * (index + 1) / NUMBEROF(widths);
 		}
+		widths[NUMBEROF(widths) - 1] = -1;
+		m_status_bar.SetParts(NUMBEROF(widths), widths);
+		m_status_bar.SetText(0, c_string_resource(5191).c_str());
+		m_status_bar.SetText(1, c_string_resource(5192).c_str());
+		m_status_bar.SetText(2, c_string_resource(5193).c_str());
 		editor_set_main_status_bar(m_status_bar);
 		global_editor_facade->add_view(&m_view);
 
@@ -108,7 +121,25 @@ public:
 
 	LRESULT OnForwardMsg(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
-		return CMDIChildWindowImpl<CChildFrame>::PreTranslateMessage((MSG *)lParam);
+		MSG *pMsg = (MSG *)lParam;
+
+		if (CMDIChildWindowImpl<CChildFrame>::PreTranslateMessage(pMsg))
+		{
+			return TRUE;
+		}
+
+		return m_view.PreTranslateMessage(pMsg);
+	}
+
+	LRESULT OnSize(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
+	{
+		long width = LOWORD(lParam);
+		long height = HIWORD(lParam);
+
+		rasterizer_settings_set_window_size(width, height);
+		rasterizer_settings_apply(false, false);
+
+		return CMDIChildWindowImpl<CChildFrame>::OnSize(uMsg, wParam, lParam, bHandled);
 	}
 
 	CMdid3dView m_view;

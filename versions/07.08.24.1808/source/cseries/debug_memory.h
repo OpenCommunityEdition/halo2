@@ -8,12 +8,8 @@
 
 /* ---------- macros */
 
-/* THIS_FILE is the one of the file that uses it. */
-#define DEBUG_XBOX_MEMORY_CONSUMER(name, line) \
-	do \
-	{ \
-		debug_xbox_memory_consumer(name, THIS_FILE, line); \
-	} while (0)
+/* only an empty loop is left of it on the PC */
+#define DEBUG_XBOX_MEMORY_CONSUMER(name, line) do { } while (0)
 
 /* The original file and line are spelled out: they are part of the code being matched. */
 #define match_malloc(file, line, size) debug_malloc(size, false, file, line, NULL, NULL, NULL)

@@ -18,21 +18,9 @@ custom_dialog_factory::custom_dialog_factory(void (*initialize_factories)(field_
 	initialize_factories(&factories);
 }
 
-field_info_dialog_factory *custom_dialog_factory::get_factory(field_information const *field)
+int custom_dialog_factory::get_dialog_id(field_information *field)
 {
-	field_info_dialog_factory *factory;
-	void const *definition = (void const *)field->field->id;
-
-	if (factories.find(definition) != factories.end())
-	{
-		factory = factories[definition];
-	}
-	else
-	{
-		factory = &default_field_info_handler_class_factory;
-	}
-
-	return factory;
+	return get_factory(field)->get_dialog_id(field);
 }
 
 bool custom_dialog_factory::can_handle_field(field_information const *field)
@@ -40,34 +28,52 @@ bool custom_dialog_factory::can_handle_field(field_information const *field)
 	return get_factory(field) != &default_field_info_handler_class_factory;
 }
 
-int custom_dialog_factory::get_dialog_id(field_information *field)
-{
-	return get_factory(field)->get_dialog_id(field);
-}
-
 field_info_dialog_handler *custom_dialog_factory::create(field_information *field, HWND window, property_view_interface *view)
 {
-	field_info_dialog_handler *handler = get_factory(field)->create(field, window, view);
-	void const *definition = (void const *)field->field->id;
+	field_info_dialog_factory *factory = get_factory(field);
+	field_info_dialog_handler *handler = factory->create(field, window, view);
+	unsigned long key = get_key(field);
 
-	handler_definitions[handler] = definition;
+	handler_keys[handler] = key;
 
 	return handler;
 }
 
 void custom_dialog_factory::dispose(field_info_dialog_handler *handler)
 {
-	void const *definition = handler_definitions[handler];
+	unsigned long key = handler_keys[handler];
 
-	if (definition)
+	if (key)
 	{
-		if (factories.find(definition) != factories.end())
+		if (factories.find(key) != factories.end())
 		{
-			factories[definition]->dispose(handler);
+			factories[key]->dispose(handler);
 		}
 		else
 		{
 			default_field_info_handler_class_factory.dispose(handler);
 		}
 	}
+}
+
+unsigned long custom_dialog_factory::get_key(field_information const *field)
+{
+	return field->field->id;
+}
+
+field_info_dialog_factory *custom_dialog_factory::get_factory(field_information const *field)
+{
+	unsigned long key = get_key(field);
+	field_info_dialog_factory *factory = NULL;
+
+	if (factories.find(key) != factories.end())
+	{
+		factory = factories[key];
+	}
+	else
+	{
+		factory = &default_field_info_handler_class_factory;
+	}
+
+	return factory;
 }

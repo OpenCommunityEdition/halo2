@@ -56,7 +56,7 @@ public:
 
 	long get_completion_hresult()
 	{
-		match_assert("..\\..\\source\\interface\\screens\\screen_xbox_live_task_progress_dialog.h", 77, m_update_function==NULL);
+		match_assert("e:\\h2v\\main\\source\\interface\\screens\\screen_xbox_live_task_progress_dialog.h", 77, m_update_function==NULL);
 		return m_completion_hresult;
 	}
 

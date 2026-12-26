@@ -277,6 +277,7 @@ struct weapon_interface_state
 
 void weapons_fire_barrels(void);
 void weapon_fire_barrels(long weapon_index);
+void weapon_barrel_increase_error(long weapon_index, long barrel_index);
 long weapon_place(long weapon_index, s_scenario_weapon *scenario_weapon);
 bool weapon_new(long weapon_index, object_placement_data *data, bool *out_of_memory);
 bool weapon_update(long weapon_index);

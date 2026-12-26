@@ -29,6 +29,7 @@ enum e_async_category
 	_async_category_cache_file_animation,
 	_async_category_text,
 	_async_category_saved_games,
+	_async_category_map_file_hash,
 	k_async_category_count
 };
 
@@ -63,7 +64,7 @@ enum e_yield_reason
 /* Every kind of task has its own struct of at most this size. */
 struct s_async_task
 {
-	long data[10];
+	long data[12];
 };
 
 /* An assert spells it like this. */

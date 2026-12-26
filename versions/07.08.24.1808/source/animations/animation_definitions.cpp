@@ -12,7 +12,9 @@
 #include "animations/codecs/compression_tools.h"
 #endif
 #include "animations/codecs/quantized_data_types.h"
-#include "cache/animation_cache.h"
+#ifdef TAG_BUILD
+#include "architect/h2alang/h2alang.h"
+#endif
 #include "cache/cache_files.h"
 #ifdef TAG_BUILD
 #include "geometry/geometry_block.h"
@@ -230,6 +232,38 @@ struct model_animation_v3
 	tag_block object_space_nodes; /* s_object_space_node_data */
 };
 
+struct model_animation_v4
+{
+	string_id name;
+	unsigned long node_list_checksum;
+	unsigned long production_checksum;
+	unsigned long import_checksum;
+	char animation_type;
+	char frame_info_type;
+	char blend_screen_index;
+	byte node_count;
+	short frame_count;
+	byte internal_flags;
+	byte production_flags;
+	word playback_flags;
+	char desired_compression_setting;
+	char current_compression_setting;
+	real weight;
+	long parent_graph_index;
+	long parent_graph_block_index;
+	long parent_graph_block_offset;
+	short parent_graph_starting_index;
+	short private_loop_frame_index;
+	short runtime_parent_animation_index;
+	short next_animation_index;
+	tag_data animation_tag_data;
+	c_animation_data_sizes data_sizes;
+	tag_block frame_events; /* s_frame_event */
+	tag_block sound_events; /* s_sound_event */
+	tag_block effect_events; /* s_effect_event */
+	tag_block object_space_nodes; /* s_object_space_node_data */
+};
+
 class c_animation_graph_resources_v0
 {
 public:
@@ -270,14 +304,13 @@ static bool convert_model_animation_v0(unsigned long version, tag_field const *o
 static bool convert_model_animation_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 static bool convert_model_animation_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 static bool convert_model_animation_v3(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
+static bool convert_model_animation_v4(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 static bool convert_animation_graph_resources_v0(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 static bool convert_animation_graph_resources_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 static long align_animation_data_offset(long offset);
 char const *string_list_get_string(string_list const *list, short index);
-static void animation_cache_block_construct(void *element);
-static void animation_cache_block_delete_element(tag_block *block, long element_index);
-static char *damage_region_block_format(long tag_index, tag_block *block, long element_index, char *string, long string_size);
-static char *damage_direction_block_format(long tag_index, tag_block *block, long element_index, char *string, long string_size);
+static wchar_t *damage_region_block_format(long tag_index, tag_block *block, long element_index, wchar_t *string, long string_size);
+static wchar_t *damage_direction_block_format(long tag_index, tag_block *block, long element_index, wchar_t *string, long string_size);
 static long play_animation_on_player(long tag_index, __int64 field_offset);
 static bool model_animation_graph_postprocess(long tag_index, bool for_editing);
 static bool model_animation_graph_prepare_to_save(long tag_index);
@@ -288,7 +321,7 @@ static void increment_animation_subgraphs(tag_block *block, long element_index);
 static void inherit_named_block(tag_block const *src, tag_block *dest);
 static void mark_animation_unused(c_model_animation_graph *graph, c_model_animation *animation, c_animation_id *animation_id, long data);
 static void adjust_animation_id_for_removal(c_model_animation_graph *graph, c_model_animation *animation, c_animation_id *animation_id, long data);
-static bool string_id_in_array(string_id name, array_template<string_id> *names);
+static bool string_id_in_array(array_template<string_id> *names, string_id name);
 #endif
 
 /* ---------- globals */
@@ -305,7 +338,6 @@ static profile_section profile_section_find_named_block_entry_with_size = { "fin
 #ifdef TAG_BUILD
 static profile_section profile_section_get_local_animation_data = { "get_animation_data", NONE, true };
 #endif
-static profile_section profile_section_precache_animation = { "precache_animation", NONE, true };
 static profile_section profile_section_get_animation_data = { "get_animation_data", NONE, true };
 
 #ifdef TAG_BUILD
@@ -590,12 +622,6 @@ TAG_STRUCT(quantized_orientation_struct, 'qoSS', "", sizeof(c_quantized_orientat
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(quantized_orientation_block, 1024, sizeof(c_quantized_orientation), NULL, NULL, NULL)
-{
-	{ _field_struct, "orientation*", &quantized_orientation_struct },
-	FIELD_TERMINATOR
-};
-
 TAG_BLOCK(object_space_node_data_block_v0, k_max_nodes_per_animation, sizeof(struct s_object_space_node_data_v0), NULL, NULL, NULL)
 {
 	{ _field_short_integer, "node_index*" },
@@ -611,16 +637,6 @@ TAG_BLOCK(object_space_node_data_block, k_max_nodes_per_animation, sizeof(struct
 	{ _field_short_integer, "node_index*" },
 	{ _field_word_flags, "component flags", &object_space_node_component_flags },
 	{ _field_struct, "orientation*", &quantized_orientation_struct },
-	FIELD_TERMINATOR
-};
-
-TAG_BLOCK_CONSTRUCTED(static, animation_cache_block, "animation_cache_block", 1024, sizeof(struct s_animation_block_info), NULL, NULL, animation_cache_block_construct, animation_cache_block_delete_element)
-{
-	{ _field_long_integer, "owner_tag_index" },
-	{ _field_long_integer, "animation_block_size" },
-	{ _field_long_integer, "animation_block_offset" },
-	{ _field_long_integer, "runtime_cache_block_index" },
-	{ _field_long_integer, "written to cache" },
 	FIELD_TERMINATOR
 };
 
@@ -757,6 +773,39 @@ static tag_field animation_pool_v3_fields[] =
 	FIELD_TERMINATOR
 };
 
+static tag_field animation_pool_v4_fields[] =
+{
+	{ _field_string_id, "name*^" },
+	{ _field_long_integer, "node list checksum*" },
+	{ _field_long_integer, "production checksum*" },
+	{ _field_long_integer, "import_checksum*" },
+	{ _field_char_enum, "type*", &animation_pool_type_enum },
+	{ _field_char_enum, "frame info type*", &animation_pool_frame_info_type_enum },
+	{ _field_char_block_index, "blend screen", &animation_blend_screen_block },
+	{ _field_char_integer, "node count*" },
+	{ _field_short_integer, "frame count*" },
+	{ _field_byte_flags, "internal flags*", &animation_pool_internal_flags },
+	{ _field_byte_flags, "production flags", &animation_pool_production_flags },
+	{ _field_word_flags, "playback flags", &animation_pool_playback_flags },
+	{ _field_char_enum, "desired compression", &animation_compression_setting_enum },
+	{ _field_char_enum, "current compression*", &animation_compression_setting_enum },
+	{ _field_real, "weight" },
+	{ _field_long_integer, "parent graph index!" },
+	{ _field_long_integer, "parent graph block index!" },
+	{ _field_long_integer, "parent graph block offset!" },
+	{ _field_short_integer, "parent graph starting point index!" },
+	{ _field_short_integer, "loop frame index" },
+	{ _field_short_block_index, "parent animation*!", &animation_pool_block },
+	{ _field_short_block_index, "next animation*!", &animation_pool_block },
+	{ _field_data, "animation data*!", &aligned_animation_data_definition },
+	{ _field_struct, "data sizes*!", &packed_data_sizes_struct },
+	{ _field_block, "frame events|ABCDCC", &animation_frame_event_block },
+	{ _field_block, "sound events|ABCDCC", &animation_sound_event_block },
+	{ _field_block, "effect events|ABCDCC", &animation_effect_event_block },
+	{ _field_block, "object-space parent nodes|ABCDCC", &object_space_node_data_block },
+	FIELD_TERMINATOR
+};
+
 static tag_field animation_pool_fields[] =
 {
 	{ _field_string_id, "name*^" },
@@ -775,13 +824,10 @@ static tag_field animation_pool_fields[] =
 	{ _field_char_enum, "desired compression", &animation_compression_setting_enum },
 	{ _field_char_enum, "current compression*", &animation_compression_setting_enum },
 	{ _field_real, "weight" },
-	{ _field_long_integer, "" },
-	{ _field_long_integer, "" },
-	{ _field_long_integer, "" },
-	{ _field_short_integer, "" },
 	{ _field_short_integer, "loop frame index" },
 	{ _field_short_block_index, "", &animation_pool_block },
 	{ _field_short_block_index, "", &animation_pool_block },
+	FIELD_PAD(2),
 	{ _field_data, "", &aligned_animation_data_definition },
 	{ _field_struct, "", &packed_data_sizes_struct },
 	{ _field_block, "frame events|ABCDCC", &animation_frame_event_block },
@@ -797,6 +843,7 @@ static tag_field_set animation_pool_block_field_sets[] =
 	TAG_FIELD_SET(animation_pool_v1_fields, 1, convert_model_animation_v1, sizeof(struct model_animation_v1)),
 	TAG_FIELD_SET(animation_pool_v2_fields, 2, convert_model_animation_v2, sizeof(struct model_animation_v2)),
 	TAG_FIELD_SET(animation_pool_v3_fields, 3, convert_model_animation_v3, sizeof(struct model_animation_v3)),
+	TAG_FIELD_SET(animation_pool_v4_fields, 4, convert_model_animation_v4, sizeof(struct model_animation_v4)),
 	TAG_FIELD_SET(animation_pool_fields, 4, NULL, sizeof(c_model_animation))
 };
 
@@ -1099,8 +1146,6 @@ static tag_field model_animation_graph_block_fields[] =
 	FIELD_EXPLANATION("RESULTS OF THE LAST IMPORT", ""),
 	{ _field_data, "last import results*", &error_report_string_data },
 	{ _field_block, "additional node data", &additional_node_data_block },
-	{ _field_block, "animation_cache_block", &animation_cache_block },
-	{ _field_block, "animation_starting_point_block", &quantized_orientation_block },
 	FIELD_TERMINATOR
 };
 
@@ -1125,13 +1170,12 @@ char const *string_list_get_string(string_list const *list, short index)
 	match_assert(THIS_FILE, 120, index >= 0);
 	match_assert(THIS_FILE, 121, index < list->count);
 
-	char const *string = list->strings[index];
-
-	return string ? string : "#<invalid>";
+	return list->strings[index] ? list->strings[index] : "#<invalid>";
 }
 
 static bool convert_animation_graph_node_v0(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
+	bool success = true;
 	animation_graph_node_v0 *old_element = (animation_graph_node_v0 *)old_elements;
 	animation_graph_node *new_element = (animation_graph_node *)new_elements;
 
@@ -1151,11 +1195,12 @@ static bool convert_animation_graph_node_v0(unsigned long version, tag_field con
 	new_element->range = old_element->range;
 	new_element->z_pos = old_element->z_pos;
 
-	return true;
+	return success;
 }
 
 static bool convert_effect_event_v0(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
+	bool success = true;
 	s_effect_event_v0 *old_element = (s_effect_event_v0 *)old_elements;
 	s_effect_event *new_element = (s_effect_event *)new_elements;
 
@@ -1169,7 +1214,7 @@ static bool convert_effect_event_v0(unsigned long version, tag_field const *old_
 	new_element->effect_index = old_element->effect_index;
 	new_element->frame_index = old_element->frame_index;
 
-	return true;
+	return success;
 }
 
 template<typename t_type>
@@ -1190,6 +1235,7 @@ void move_block_elements(tag_block *destination_block, tag_block *source_block)
 
 static bool convert_model_animation_v0(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
+	bool success = true;
 	model_animation_v0 *old_element = (model_animation_v0 *)old_elements;
 	c_model_animation *new_element = (c_model_animation *)new_elements;
 
@@ -1229,21 +1275,19 @@ static bool convert_model_animation_v0(unsigned long version, tag_field const *o
 
 	if (old_element->animation_tag_data.size)
 	{
-		csmemcpy(new_element->animation_tag_data.address, old_element->animation_tag_data.address, old_element->animation_tag_data.size);
+		csmemcpy(tag_data_get_address(&new_element->animation_tag_data), tag_data_get_address(&old_element->animation_tag_data), old_element->animation_tag_data.size);
 	}
 
 	tag_data_resize(&old_element->animation_tag_data, 0);
 	move_block_elements<s_frame_event>(&new_element->frame_events, &old_element->frame_events);
 	move_block_elements<s_sound_event>(&new_element->sound_events, &old_element->sound_events);
-	new_element->parent_graph_block_index = NONE;
-	new_element->parent_graph_starting_index = NONE;
-	new_element->parent_graph_block_offset = 0;
 
-	return true;
+	return success;
 }
 
 static bool convert_model_animation_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
+	bool success = true;
 	model_animation_v1 *old_element = (model_animation_v1 *)old_elements;
 	c_model_animation *new_element = (c_model_animation *)new_elements;
 
@@ -1277,21 +1321,19 @@ static bool convert_model_animation_v1(unsigned long version, tag_field const *o
 
 	if (old_element->animation_tag_data.size)
 	{
-		csmemcpy(new_element->animation_tag_data.address, old_element->animation_tag_data.address, old_element->animation_tag_data.size);
+		csmemcpy(tag_data_get_address(&new_element->animation_tag_data), tag_data_get_address(&old_element->animation_tag_data), old_element->animation_tag_data.size);
 	}
 
 	tag_data_resize(&old_element->animation_tag_data, 0);
 	move_block_elements<s_frame_event>(&new_element->frame_events, &old_element->frame_events);
 	move_block_elements<s_sound_event>(&new_element->sound_events, &old_element->sound_events);
-	new_element->parent_graph_block_index = NONE;
-	new_element->parent_graph_starting_index = NONE;
-	new_element->parent_graph_block_offset = 0;
 
-	return true;
+	return success;
 }
 
 static bool convert_model_animation_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
+	bool success = true;
 	model_animation_v2 *old_element = (model_animation_v2 *)old_elements;
 	c_model_animation *new_element = (c_model_animation *)new_elements;
 
@@ -1317,9 +1359,6 @@ static bool convert_model_animation_v2(unsigned long version, tag_field const *o
 	new_element->desired_compression_setting = old_element->desired_compression_setting;
 	new_element->current_compression_setting = old_element->current_compression_setting;
 	new_element->weight = old_element->weight;
-	new_element->parent_graph_block_index = NONE;
-	new_element->parent_graph_block_offset = 0;
-	new_element->parent_graph_starting_index = NONE;
 	new_element->private_loop_frame_index = old_element->loop_frame_index;
 	new_element->runtime_parent_animation_index = old_element->runtime_parent_animation_index;
 	new_element->next_animation_index = old_element->next_animation_index;
@@ -1328,7 +1367,7 @@ static bool convert_model_animation_v2(unsigned long version, tag_field const *o
 
 	if (old_element->animation_tag_data.size)
 	{
-		csmemcpy(new_element->animation_tag_data.address, old_element->animation_tag_data.address, old_element->animation_tag_data.size);
+		csmemcpy(tag_data_get_address(&new_element->animation_tag_data), tag_data_get_address(&old_element->animation_tag_data), old_element->animation_tag_data.size);
 	}
 
 	tag_data_resize(&old_element->animation_tag_data, 0);
@@ -1337,58 +1376,56 @@ static bool convert_model_animation_v2(unsigned long version, tag_field const *o
 	move_block_elements<s_effect_event>(&new_element->effect_events, &old_element->effect_events);
 	tag_block_resize(&new_element->object_space_nodes, 0);
 
-	long node_index = 0;
-
-	if (old_element->object_space_nodes.count > 0)
+	for (long node_index = 0; node_index < old_element->object_space_nodes.count; node_index++)
 	{
-		for (; node_index < old_element->object_space_nodes.count; node_index++)
+		s_object_space_node_data_v0 const *old_node = TAG_BLOCK_GET_ELEMENT(&old_element->object_space_nodes, node_index, s_object_space_node_data_v0);
+		bool valid_node = false;
+
+		if (old_node->node_index >= 0 && old_node->node_index < old_element->node_count &&
+			old_node->component_flags < FLAG(k_total_orientation_components) && valid_real_orientation(&old_node->orientation))
 		{
-			s_object_space_node_data_v0 const *old_node = TAG_BLOCK_GET_ELEMENT(&old_element->object_space_nodes, node_index, s_object_space_node_data_v0);
+			tag_block_resize(&new_element->object_space_nodes, new_element->object_space_nodes.count + 1);
 
-			if (old_node->node_index >= 0 && old_node->node_index < old_element->node_count &&
-				old_node->component_flags < FLAG(k_total_orientation_components) && valid_real_orientation(&old_node->orientation))
+			s_object_space_node_data *new_node = TAG_BLOCK_GET_ELEMENT(&new_element->object_space_nodes, new_element->object_space_nodes.count - 1, s_object_space_node_data);
+
+			new_node->node_index = old_node->node_index;
+			new_node->component_flags = old_node->component_flags;
+
+			real_orientation orientation = *global_identity_orientation;
+
+			if (TEST_FLAG(old_node->component_flags, _orientation_component_rotation))
 			{
-				tag_block_resize(&new_element->object_space_nodes, new_element->object_space_nodes.count + 1);
-
-				s_object_space_node_data *new_node = TAG_BLOCK_GET_ELEMENT(&new_element->object_space_nodes, new_element->object_space_nodes.count - 1, s_object_space_node_data);
-
-				new_node->node_index = old_node->node_index;
-				new_node->component_flags = old_node->component_flags;
-
-				real_orientation orientation = *global_identity_orientation;
-
-				if (TEST_FLAG(old_node->component_flags, _orientation_component_rotation))
-				{
-					orientation.rotation = old_node->orientation.rotation;
-				}
-
-				if (TEST_FLAG(old_node->component_flags, _orientation_component_translation))
-				{
-					orientation.translation = old_node->orientation.translation;
-				}
-
-				if (TEST_FLAG(old_node->component_flags, _orientation_component_scale))
-				{
-					orientation.scale = old_node->orientation.scale;
-				}
-
-				new_node->orientation.compress(&orientation);
+				orientation.rotation = old_node->orientation.rotation;
 			}
-			else
+
+			if (TEST_FLAG(old_node->component_flags, _orientation_component_translation))
 			{
-				error(_error_category_animation, _error_silent, "discounted object-space node orientation for %s", string_id_get_string_const(new_element->name));
+				orientation.translation = old_node->orientation.translation;
 			}
+
+			if (TEST_FLAG(old_node->component_flags, _orientation_component_scale))
+			{
+				orientation.scale = old_node->orientation.scale;
+			}
+
+			new_node->orientation.compress(&orientation);
+			valid_node = true;
+		}
+
+		if (!valid_node)
+		{
+			error(_error_category_animation, _error_silent, "discounted object-space node orientation for %s", string_id_get_string_const(new_element->name));
 		}
 	}
 
-
 	tag_block_resize(&old_element->object_space_nodes, 0);
 
-	return true;
+	return success;
 }
 
 static bool convert_model_animation_v3(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
+	bool success = true;
 	model_animation_v3 *old_element = (model_animation_v3 *)old_elements;
 	c_model_animation *new_element = (c_model_animation *)new_elements;
 
@@ -1414,9 +1451,6 @@ static bool convert_model_animation_v3(unsigned long version, tag_field const *o
 	new_element->desired_compression_setting = old_element->desired_compression_setting;
 	new_element->current_compression_setting = old_element->current_compression_setting;
 	new_element->weight = old_element->weight;
-	new_element->parent_graph_block_index = old_element->parent_graph_block_index;
-	new_element->parent_graph_block_offset = old_element->parent_graph_block_offset;
-	new_element->parent_graph_starting_index = old_element->parent_graph_starting_index;
 	new_element->private_loop_frame_index = old_element->private_loop_frame_index;
 	new_element->runtime_parent_animation_index = old_element->runtime_parent_animation_index;
 	new_element->next_animation_index = old_element->next_animation_index;
@@ -1425,7 +1459,7 @@ static bool convert_model_animation_v3(unsigned long version, tag_field const *o
 
 	if (old_element->animation_tag_data.size)
 	{
-		csmemcpy(new_element->animation_tag_data.address, old_element->animation_tag_data.address, old_element->animation_tag_data.size);
+		csmemcpy(tag_data_get_address(&new_element->animation_tag_data), tag_data_get_address(&old_element->animation_tag_data), old_element->animation_tag_data.size);
 	}
 
 	tag_data_resize(&old_element->animation_tag_data, 0);
@@ -1434,37 +1468,74 @@ static bool convert_model_animation_v3(unsigned long version, tag_field const *o
 	move_block_elements<s_effect_event>(&new_element->effect_events, &old_element->effect_events);
 	move_block_elements<s_object_space_node_data>(&new_element->object_space_nodes, &old_element->object_space_nodes);
 
-	return true;
+	return success;
 }
 
-static void animation_cache_block_construct(void *element)
+static bool convert_model_animation_v4(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
-	animation_cache_block_new((s_animation_block_info *)element);
+	bool success = true;
+	model_animation_v4 *old_element = (model_animation_v4 *)old_elements;
+	c_model_animation *new_element = (c_model_animation *)new_elements;
+
+	match_assert(THIS_FILE, 1371, version==4);
+	match_assert(THIS_FILE, 1372, old_fields==animation_pool_v4_fields);
+	match_assert(THIS_FILE, 1373, old_element_size==sizeof(struct model_animation_v4));
+	match_assert(THIS_FILE, 1374, new_fields==animation_pool_fields);
+	match_assert(THIS_FILE, 1375, new_element_size==sizeof(c_model_animation));
+	match_assert(THIS_FILE, 1376, old_count==new_count);
+
+	new_element->name = old_element->name;
+	new_element->node_list_checksum = old_element->node_list_checksum;
+	new_element->production_checksum = old_element->production_checksum;
+	new_element->import_checksum = old_element->import_checksum;
+	new_element->animation_type = old_element->animation_type;
+	new_element->frame_info_type = old_element->frame_info_type;
+	new_element->blend_screen_index = old_element->blend_screen_index;
+	new_element->node_count = old_element->node_count;
+	new_element->frame_count = old_element->frame_count;
+	new_element->internal_flags = old_element->internal_flags & ~FLAG(_animation_written_to_cache_bit);
+	new_element->production_flags = old_element->production_flags;
+	new_element->playback_flags = old_element->playback_flags;
+	new_element->desired_compression_setting = old_element->desired_compression_setting;
+	new_element->current_compression_setting = old_element->current_compression_setting;
+	new_element->weight = old_element->weight;
+	new_element->private_loop_frame_index = old_element->private_loop_frame_index;
+	new_element->runtime_parent_animation_index = old_element->runtime_parent_animation_index;
+	new_element->next_animation_index = old_element->next_animation_index;
+	csmemcpy(&new_element->data_sizes, &old_element->data_sizes, sizeof(new_element->data_sizes));
+	tag_data_resize(&new_element->animation_tag_data, old_element->animation_tag_data.size);
+
+	if (old_element->animation_tag_data.size)
+	{
+		csmemcpy(tag_data_get_address(&new_element->animation_tag_data), tag_data_get_address(&old_element->animation_tag_data), old_element->animation_tag_data.size);
+	}
+
+	tag_data_resize(&old_element->animation_tag_data, 0);
+	move_block_elements<s_frame_event>(&new_element->frame_events, &old_element->frame_events);
+	move_block_elements<s_sound_event>(&new_element->sound_events, &old_element->sound_events);
+	move_block_elements<s_effect_event>(&new_element->effect_events, &old_element->effect_events);
+	move_block_elements<s_object_space_node_data>(&new_element->object_space_nodes, &old_element->object_space_nodes);
+
+	return success;
 }
 
-static void animation_cache_block_delete_element(tag_block *block, long element_index)
+static wchar_t *damage_region_block_format(long tag_index, tag_block *block, long element_index, wchar_t *string, long string_size)
 {
-	animation_cache_block_delete(TAG_BLOCK_GET_ELEMENT(block, element_index, s_animation_block_info));
-}
-
-static char *damage_region_block_format(long tag_index, tag_block *block, long element_index, char *string, long string_size)
-{
-	csstrnzcpy(string, string_list_get_string(&animation_damage_region_list, (short)element_index), string_size);
+	csstrnzcpy(string, c_string_resource(string_list_get_string(&animation_damage_region_list, (short)element_index)).c_str(), string_size);
 
 	return string;
 }
 
-static char *damage_direction_block_format(long tag_index, tag_block *block, long element_index, char *string, long string_size)
+static wchar_t *damage_direction_block_format(long tag_index, tag_block *block, long element_index, wchar_t *string, long string_size)
 {
-	csstrnzcpy(string, string_list_get_string(&animation_damage_direction_list, (short)element_index), string_size);
+	csstrnzcpy(string, c_string_resource(string_list_get_string(&animation_damage_direction_list, (short)element_index)).c_str(), string_size);
 
 	return string;
 }
 
 static bool convert_animation_graph_resources_v0(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
-	c_animation_graph_resources_v0 *old_element = (c_animation_graph_resources_v0 *)old_elements;
-	c_animation_graph_resources *new_element = (c_animation_graph_resources *)new_elements;
+	bool success = true;
 
 	match_assert(THIS_FILE, 2053, version==0);
 	match_assert(THIS_FILE, 2054, old_fields==animation_resources_fields_v0);
@@ -1472,6 +1543,9 @@ static bool convert_animation_graph_resources_v0(unsigned long version, tag_fiel
 	match_assert(THIS_FILE, 2056, new_fields==animation_resources_fields);
 	match_assert(THIS_FILE, 2057, new_element_size==sizeof(c_animation_graph_resources));
 	match_assert(THIS_FILE, 2058, old_count==new_count);
+
+	c_animation_graph_resources_v0 *old_element = (c_animation_graph_resources_v0 *)old_elements;
+	c_animation_graph_resources *new_element = (c_animation_graph_resources *)new_elements;
 
 	new_element->inheritance_flags = 0;
 	new_element->flags = (byte)old_element->flags;
@@ -1482,13 +1556,12 @@ static bool convert_animation_graph_resources_v0(unsigned long version, tag_fiel
 	tag_block_move(&new_element->blend_screens, &old_element->blend_screens);
 	tag_block_move(&new_element->animations, &old_element->animations);
 
-	return true;
+	return success;
 }
 
 static bool convert_animation_graph_resources_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
-	c_animation_graph_resources_v1 *old_element = (c_animation_graph_resources_v1 *)old_elements;
-	c_animation_graph_resources *new_element = (c_animation_graph_resources *)new_elements;
+	bool success = true;
 
 	match_assert(THIS_FILE, 2088, version==1);
 	match_assert(THIS_FILE, 2089, old_fields==animation_resources_fields_v1);
@@ -1496,6 +1569,9 @@ static bool convert_animation_graph_resources_v1(unsigned long version, tag_fiel
 	match_assert(THIS_FILE, 2091, new_fields==animation_resources_fields);
 	match_assert(THIS_FILE, 2092, new_element_size==sizeof(c_animation_graph_resources));
 	match_assert(THIS_FILE, 2093, old_count==new_count);
+
+	c_animation_graph_resources_v1 *old_element = (c_animation_graph_resources_v1 *)old_elements;
+	c_animation_graph_resources *new_element = (c_animation_graph_resources *)new_elements;
 
 	new_element->inheritance_flags = old_element->inheritance_flags;
 	new_element->flags = old_element->flags;
@@ -1506,7 +1582,7 @@ static bool convert_animation_graph_resources_v1(unsigned long version, tag_fiel
 	tag_block_move(&new_element->blend_screens, &old_element->blend_screens);
 	tag_block_move(&new_element->animations, &old_element->animations);
 
-	return true;
+	return success;
 }
 
 /* the button beside an animation in guerilla: the game that is connected plays the animation */
@@ -1563,7 +1639,7 @@ static bool model_animation_graph_postprocess_for_sync(long tag_index, c_tag_fil
 
 	match_vassert(THIS_FILE, 2211, animation_graph, "failed to locate c_model_animation_graph\n");
 
-	if (animation_graph->prepare_for_cache(tag_index, true) && animation_graph->write_to_cache(tag_index, tag_file_cache_writer))
+	if (animation_graph->prepare_for_cache(tag_index, true))
 	{
 		success = true;
 	}
@@ -1597,27 +1673,26 @@ string_id *find_or_add_named_block_entry(tag_block *block, string_id label)
 
 bool add_transition_destination(tag_block *block, string_id label, s_animation_transition_destination const *destination)
 {
-	bool success = false;
-
 	match_assert(THIS_FILE, 2309, block);
 	match_assert(THIS_FILE, 2310, block->definition->field_sets->field_ptr->type == _field_string_id);
 
+	s_animation_transition_destination *entry = NULL;
 	long index = find_named_block_entry_index(block, label);
 	bool found = false;
 
 	while (index != NONE && !found)
 	{
-		s_animation_transition_destination const *entry = (s_animation_transition_destination const *)tag_block_get_element(block, index);
+		entry = (s_animation_transition_destination *)tag_block_get_element(block, index);
 
-		if (entry->state.transition_type == destination->state.transition_type &&
-			entry->state.index_a == destination->state.index_a &&
-			entry->state.index_b == destination->state.index_b)
+		if (entry->state.transition_type != destination->state.transition_type ||
+			entry->state.index_a != destination->state.index_a ||
+			entry->state.index_b != destination->state.index_b)
 		{
-			found = true;
+			index = find_next_named_block_entry_index(block, label, index);
 		}
 		else
 		{
-			index = find_next_named_block_entry_index(block, label, index);
+			found = true;
 		}
 	}
 
@@ -1628,13 +1703,13 @@ bool add_transition_destination(tag_block *block, string_id label, s_animation_t
 
 	if (index != NONE)
 	{
-		void *entry = tag_block_get_element(block, index);
-
+		entry = (s_animation_transition_destination *)tag_block_get_element(block, index);
 		csmemcpy(entry, destination, sizeof(*destination));
-		success = true;
+
+		return true;
 	}
 
-	return success;
+	return false;
 }
 
 bool set_animation_id_in_block(tag_block const *block, long index, short subgraph, short animation_index)
@@ -1670,10 +1745,8 @@ bool set_animation_entry_in_block(tag_block const *block, long index, string_id 
 	return success;
 }
 
-bool c_model_animation::clear()
+void c_model_animation::clear()
 {
-	bool success;
-
 	name = (string_id)NONE;
 	animation_type = NONE;
 	frame_info_type = NONE;
@@ -1695,13 +1768,8 @@ bool c_model_animation::clear()
 	tag_block_resize(&frame_events, 0);
 	tag_block_resize(&sound_events, 0);
 	tag_block_resize(&effect_events, 0);
-	success = tag_block_resize(&object_space_nodes, 0);
-	parent_graph_block_index = NONE;
-	parent_graph_starting_index = NONE;
+	tag_block_resize(&object_space_nodes, 0);
 	import_checksum = 0;
-	parent_graph_block_offset = 0;
-
-	return success;
 }
 
 static void append_animation_data(byte **destination, void const *source, long size)
@@ -1728,7 +1796,9 @@ bool c_model_animation::insert_animation_data(dynamic_array const *data, char da
 		{
 			if (tag_data_resize(&animation_tag_data, copy_size))
 			{
-				csmemcpy(animation_tag_data.address, new_data, copy_size);
+				byte *dest_address = (byte *)tag_data_get_address(&animation_tag_data);
+
+				append_animation_data(&dest_address, new_data, copy_size);
 
 				switch (data_type)
 				{
@@ -1845,7 +1915,7 @@ bool c_model_animation::insert_animation_data(dynamic_array const *data, char da
 
 			if (tag_data_resize(&animation_tag_data, new_size + copy_size))
 			{
-				byte *dest_address = (byte *)animation_tag_data.address;
+				byte *dest_address = (byte *)tag_data_get_address(&animation_tag_data);
 
 				switch (data_type)
 				{
@@ -2000,7 +2070,6 @@ bool c_model_animation::remove_animation_data(char data_type)
 		}
 
 		long new_size = animation_tag_data.size;
-		long old_size = new_size;
 
 		switch (data_type)
 		{
@@ -2027,11 +2096,18 @@ bool c_model_animation::remove_animation_data(char data_type)
 			break;
 		}
 
-		if (!old_size || tag_data_resize(&animation_tag_data, new_size))
+		bool resized = true;
+
+		if (animation_tag_data.size)
+		{
+			resized = tag_data_resize(&animation_tag_data, new_size);
+		}
+
+		if (resized)
 		{
 			result = true;
 
-			byte *dest_address = (byte *)animation_tag_data.address;
+			byte *dest_address = (byte *)tag_data_get_address(&animation_tag_data);
 
 			switch (data_type)
 			{
@@ -2096,8 +2172,9 @@ bool c_model_animation::remove_animation_data(char data_type)
 				append_animation_data(&dest_address, movement_data, animation_data.get_movement_data_size());
 				append_animation_data(&dest_address, pill_offset_data, animation_data.get_pill_offset_data_size());
 				append_animation_data(&dest_address, uncompressed_data, animation_data.get_uncompressed_data_size());
-				playback_flags &= ~(FLAG(_disable_interpolation_in_bit) | FLAG(_disable_weapon_ik_bit));
 				data_sizes.set_compressed_data_size(0);
+				SET_FLAG(playback_flags, _disable_interpolation_in_bit, false);
+				SET_FLAG(playback_flags, _disable_weapon_ik_bit, false);
 				break;
 			default:
 				match_unreachable(THIS_FILE, 2880);
@@ -2119,6 +2196,8 @@ bool c_model_animation::remove_animation_data(char data_type)
 
 bool c_model_animation::set_animated_node_flags(unsigned long const *rotation_flags, unsigned long const *translation_flags, unsigned long const *scale_flags, long size_in_longs)
 {
+	bool result = false;
+
 	match_assert(THIS_FILE, 2936, size_in_longs == (long)BIT_VECTOR_SIZE_IN_LONGS(node_count));
 
 	long total_size_in_longs = k_total_orientation_components * BIT_VECTOR_SIZE_IN_LONGS(node_count);
@@ -2128,16 +2207,17 @@ bool c_model_animation::set_animated_node_flags(unsigned long const *rotation_fl
 	dynamic_array_resize_fill(&data, total_size_in_longs, 0);
 
 	unsigned long *flags = (unsigned long *)dynamic_array_get_element(&data, 0, sizeof(unsigned long));
-	long scale_offset = 2 * size_in_longs;
+	long translation_offset = size_in_longs;
+	long scale_offset = size_in_longs + size_in_longs;
 
 	for (long index = 0; index < size_in_longs; index++)
 	{
 		flags[index] = rotation_flags[index];
-		flags[size_in_longs + index] = translation_flags[index];
-		flags[scale_offset + index] = scale_flags[index];
+		flags[index + translation_offset] = translation_flags[index];
+		flags[index + scale_offset] = scale_flags[index];
 	}
 
-	bool result = insert_animation_data(&data, _animation_animated_node_flags_data);
+	result = insert_animation_data(&data, _animation_animated_node_flags_data);
 
 	dynamic_array_delete(&data);
 
@@ -2146,6 +2226,8 @@ bool c_model_animation::set_animated_node_flags(unsigned long const *rotation_fl
 
 bool c_model_animation::set_static_node_flags(unsigned long const *rotation_flags, unsigned long const *translation_flags, unsigned long const *scale_flags, long size_in_longs)
 {
+	bool result = false;
+
 	match_assert(THIS_FILE, 2970, size_in_longs == (long)BIT_VECTOR_SIZE_IN_LONGS(node_count));
 
 	long total_size_in_longs = k_total_orientation_components * BIT_VECTOR_SIZE_IN_LONGS(node_count);
@@ -2155,16 +2237,17 @@ bool c_model_animation::set_static_node_flags(unsigned long const *rotation_flag
 	dynamic_array_resize_fill(&data, total_size_in_longs, 0);
 
 	unsigned long *flags = (unsigned long *)dynamic_array_get_element(&data, 0, sizeof(unsigned long));
-	long scale_offset = 2 * size_in_longs;
+	long translation_offset = size_in_longs;
+	long scale_offset = size_in_longs + size_in_longs;
 
 	for (long index = 0; index < size_in_longs; index++)
 	{
 		flags[index] = rotation_flags[index];
-		flags[size_in_longs + index] = translation_flags[index];
-		flags[scale_offset + index] = scale_flags[index];
+		flags[index + translation_offset] = translation_flags[index];
+		flags[index + scale_offset] = scale_flags[index];
 	}
 
-	bool result = insert_animation_data(&data, _animation_static_node_flags_data);
+	result = insert_animation_data(&data, _animation_static_node_flags_data);
 
 	dynamic_array_delete(&data);
 
@@ -2244,6 +2327,8 @@ void c_model_animation_graph::get_xaxis_offsets(c_animation_id animation_id, rea
 	if (animation_data.contains_movement_data())
 	{
 		real const *frame_info = (real const *)animation_data.get_movement_data();
+
+		match_assert(THIS_FILE, 3080, animation);
 		short primary_keyframe_index = animation->get_primary_key_frame_index();
 
 		/* This only steps over one real in every frame, however many the frame has. */
@@ -2521,7 +2606,7 @@ c_model_animation_graph const *c_model_animation_graph::get(long index)
 {
 	c_model_animation_graph const *graph = (c_model_animation_graph const *)tag_get(MODEL_ANIMATION_GRAPH_TAG, index);
 
-	match_assert(THIS_FILE, 3399, graph->test_inheritance_list());
+	match_assert(THIS_FILE, 3557, graph && graph->test_inheritance_list());
 
 	return graph;
 }
@@ -2581,11 +2666,6 @@ c_model_animation const *c_model_animation_graph::get_animation(c_animation_id a
 		}
 	}
 
-	if (result)
-	{
-		precache_animation(animation_id);
-	}
-
 	return result;
 }
 
@@ -2611,7 +2691,6 @@ animation_aiming_screen_bounds const *c_model_animation_graph::get_blend_screen_
 
 	if (animation_id.valid())
 	{
-		precache_animation(animation_id);
 
 		if (animation_id.subgraph() != NONE)
 		{
@@ -2681,8 +2760,6 @@ s_animation_inheritence const *c_model_animation_graph::get_node_remap_data_for_
 
 	if (animation_id.valid() && animation_id.subgraph() >= 0 && animation_id.subgraph() < runtime_data.inheritence_block.count)
 	{
-		precache_animation(animation_id);
-
 		s_animation_inheritence const *this_data = TAG_BLOCK_GET_ELEMENT(&runtime_data.inheritence_block, animation_id.subgraph(), s_animation_inheritence);
 
 		match_assert(THIS_FILE, 3714, this_data->inherited_tag_reference.index!=NONE);
@@ -2690,8 +2767,8 @@ s_animation_inheritence const *c_model_animation_graph::get_node_remap_data_for_
 		if (this_data->inherited_tag_reference.index != NONE
 			&& this_data->node_remap_flags.count > 0
 			&& this_data->node_remap.count > 0
-			&& this_data->node_remap_flags.address
-			&& this_data->node_remap.address)
+			&& this_data->node_remap_flags.offset_from_base_address != NONE
+			&& this_data->node_remap.offset_from_base_address != NONE)
 		{
 			inheritence_data = this_data;
 		}
@@ -2960,12 +3037,6 @@ c_animation_id c_model_animation_graph::find_action(string_id mode_name, string_
 			*actual_weapon_type_name = search_weapon_type_name;
 		}
 
-		if (animation_id.valid())
-		{
-			precache_animation(animation_id);
-			precache_animations_in_precache_lists(mode_name, weapon_class_name, weapon_name, true, false);
-			precache_animations_in_precache_lists(search_mode_name, search_weapon_class_name, search_weapon_type_name, true, false);
-		}
 	}
 
 	return animation_id;
@@ -3011,12 +3082,6 @@ c_animation_id c_model_animation_graph::find_overlay(string_id mode_name, string
 			*actual_weapon_type_name = search_weapon_type_name;
 		}
 
-		if (animation_id.valid())
-		{
-			precache_animation(animation_id);
-			precache_animations_in_precache_lists(mode_name, weapon_class_name, weapon_name, true, false);
-			precache_animations_in_precache_lists(search_mode_name, search_weapon_class_name, search_weapon_type_name, true, false);
-		}
 	}
 
 	return animation_id;
@@ -3062,10 +3127,6 @@ c_animation_id c_model_animation_graph::find_damage_animation(string_id mode_nam
 			*actual_weapon_type_name = search_weapon_type_name;
 		}
 
-		if (animation_id.valid())
-		{
-			precache_animation(animation_id);
-		}
 	}
 
 	return animation_id;
@@ -3096,11 +3157,6 @@ c_animation_id c_model_animation_graph::find_transition(string_id mode_name, str
 			}
 		}
 
-		if (animation_id.valid())
-		{
-			precache_animation(animation_id);
-			precache_animations_in_precache_lists(dest_mode, search_weapon_class_name, search_weapon_type_name, true, false);
-		}
 	}
 
 	return animation_id;
@@ -3121,11 +3177,6 @@ bool c_model_animation_graph::find_next_object_overlay(object_overlay_iterator *
 		iterator->object_function_reference = overlay->object_function_reference;
 		iterator->mode = overlay->mode;
 		iterator->animation_id = overlay->animation;
-
-		if (iterator->animation_id.valid())
-		{
-			precache_animation(iterator->animation_id);
-		}
 
 		return true;
 	}
@@ -3155,11 +3206,6 @@ bool c_model_animation_graph::find_next_vehicle_suspension(suspension_animation_
 		iterator->destroyed_compression_distance = suspension->destroyed_compression_distance;
 		iterator->destroyed_extension_distance = suspension->destroyed_extension_distance;
 		iterator->destroyed_offset = suspension->destroyed_offset;
-
-		if (iterator->animation_id.valid())
-		{
-			precache_animation(iterator->animation_id);
-		}
 
 		return true;
 	}
@@ -3212,9 +3258,11 @@ bool c_model_animation_graph::find_next_mode_ik_point(ik_point_iterator *iterato
 
 				return true;
 			}
-
-			/* an original bug: next_index is not set back to 0, so the next pass skips as many points as this one had */
-			iterator->pass++;
+			else
+			{
+				/* an original bug: next_index is not set back to 0, so the next pass skips as many points as this one had */
+				iterator->pass++;
+			}
 		}
 		else
 		{
@@ -3276,9 +3324,11 @@ bool c_model_animation_graph::find_next_weapon_ik_point(ik_point_iterator *itera
 
 				return true;
 			}
-
-			/* an original bug: next_index is not set back to 0, so the next pass skips as many points as this one had */
-			iterator->pass++;
+			else
+			{
+				/* an original bug: next_index is not set back to 0, so the next pass skips as many points as this one had */
+				iterator->pass++;
+			}
 		}
 		else
 		{
@@ -3322,11 +3372,6 @@ c_animation_id c_model_animation_graph::find_animation(string_id name) const
 				graph = NULL;
 			}
 		}
-	}
-
-	if (animation_id.valid())
-	{
-		precache_animation(animation_id);
 	}
 
 	return animation_id;
@@ -3462,16 +3507,20 @@ long c_model_animation_graph::find_node_with_flags(unsigned long flags) const
 	return NONE;
 }
 
-bool c_model_animation_graph::build_model_mapping_table(long model_index, long *model_node_count, long *model_node_indices_to_animation_node_indices) const
+bool c_model_animation_graph::build_model_mapping_table(long model_index, long *model_node_count, long *model_node_indices_to_animation_node_indices, unsigned long model_node_indices_to_animation_node_indices_count) const
 {
 	render_model_definition const *model = (render_model_definition const *)tag_get(RENDER_MODEL_DEFINITION_TAG, model_index);
-	bool success = true;
 	long model_node_index;
+
+	match_assert(THIS_FILE, 4562, model);
+
+	bool success = true;
 
 	match_assert(THIS_FILE, 4567, model_node_count);
 	match_assert(THIS_FILE, 4568, model_node_indices_to_animation_node_indices);
 
 	*model_node_count = model->nodes.count;
+	match_assert(THIS_FILE, 4572, model->nodes.count <= model_node_indices_to_animation_node_indices_count);
 
 	for (model_node_index = 0; model_node_index < model->nodes.count; model_node_index++)
 	{
@@ -3489,6 +3538,7 @@ bool c_model_animation_graph::build_model_mapping_table(long model_index, long *
 			}
 		}
 
+		match_assert(THIS_FILE, 4596, model_node_index >=0 && model_node_index < model_node_indices_to_animation_node_indices_count);
 		model_node_indices_to_animation_node_indices[model_node_index] = matching_animation_graph_node_index;
 
 		if (matching_animation_graph_node_index == NONE)
@@ -3560,46 +3610,51 @@ void c_model_animation_graph::sort_animations(short *output_list, unsigned long 
 {
 	unsigned long total_animations = resources.animations.count;
 
+	unsigned long index;
+	unsigned long test_index;
+	short *old_indices = NULL;
+
 	match_assert(THIS_FILE, 4638, !output_list || buffer_size>=total_animations);
 
 	/* one more than there are, so that it is never empty */
-	short *old_indices = new short[total_animations + 1];
-	unsigned long index;
+	old_indices = new short[total_animations + 1];
 
 	for (index = 0; index < total_animations; index++)
 	{
 		old_indices[index] = (short)index;
 	}
 
-	for (unsigned long index_a = 0; index_a < total_animations - 1; index_a++)
+	for (index = 0; index < total_animations - 1; index++)
 	{
-		for (unsigned long index_b = index_a + 1; index_b < total_animations; index_b++)
+		for (test_index = index + 1; test_index < total_animations; test_index++)
 		{
-			c_model_animation const *animation_a = get_local_writable_animation(index_a);
-			c_model_animation const *animation_b = get_local_writable_animation(index_b);
+			c_model_animation const *animation_a = get_local_writable_animation(index);
+			c_model_animation const *animation_b = get_local_writable_animation(test_index);
 			char const *name = string_id_get_string_const(animation_a->name);
 			char const *test_name = string_id_get_string_const(animation_b->name);
 
+			match_assert(THIS_FILE, 4659, name && test_name);
+
 			if (strcmp(name, test_name) > 0)
 			{
-				tag_block_swap_elements(&resources.animations, index_a, index_b);
-				long swap_index = old_indices[index_a];
+				tag_block_swap_elements(&resources.animations, index, test_index);
+				long swap_index = old_indices[index];
 
-				old_indices[index_a] = old_indices[index_b];
-				old_indices[index_b] = (short)swap_index;
+				old_indices[index] = old_indices[test_index];
+				old_indices[test_index] = (short)swap_index;
 			}
 		}
 	}
 
 	if (output_list)
 	{
-		for (unsigned long old_index = 0; old_index < total_animations; old_index++)
+		for (index = 0; index < total_animations; index++)
 		{
-			for (index = 0; index < total_animations; index++)
+			for (unsigned long new_index = 0; new_index < total_animations; new_index++)
 			{
-				if (old_indices[index] == old_index)
+				if (old_indices[new_index] == index)
 				{
-					output_list[old_index] = (short)index;
+					output_list[index] = (short)new_index;
 				}
 			}
 		}
@@ -3640,6 +3695,7 @@ void c_model_animation_graph::build_variation_links()
 {
 	long total_animations = resources.animations.count;
 	long index;
+	long test_index;
 
 	for (index = 0; index < total_animations; index++)
 	{
@@ -3657,28 +3713,31 @@ void c_model_animation_graph::build_variation_links()
 		{
 			char animation_name[128];
 			char rev_animation_name[128];
-			long compare_length;
 
 			string_id_get_string(animation->name, animation_name);
 			string_id_get_string(animation->name, rev_animation_name);
 			_strrev(rev_animation_name);
 
 			char const *reversed_suffix = strstr(rev_animation_name, reversed_variation_suffix);
+			long compare_length = strlen(animation_name);
 
-			compare_length = strlen(animation_name);
 			if (reversed_suffix)
 			{
-				compare_length -= reversed_suffix - rev_animation_name;
+				long suffix_length = reversed_suffix - rev_animation_name;
+
+				compare_length -= suffix_length;
 			}
 			else
 			{
-				strncat_debug(animation_name, variation_suffix, sizeof(animation_name) - strlen(variation_suffix));
+				strncat_s(animation_name, sizeof(animation_name), variation_suffix, sizeof(animation_name) - strlen(variation_suffix));
 				compare_length = strlen(animation_name);
 			}
 
+			long parent_index = index;
+			c_model_animation *parent_animation = animation;
 			c_model_animation *previous_animation = animation;
 
-			for (long test_index = 0; test_index < total_animations; test_index++)
+			for (test_index = 0; test_index < total_animations; test_index++)
 			{
 				if (test_index != index)
 				{
@@ -3693,10 +3752,10 @@ void c_model_animation_graph::build_variation_links()
 							match_assert(THIS_FILE, 4787, test_index >=0 && test_index<total_animations);
 
 							previous_animation->next_animation_index = (short)test_index;
-							test_animation->runtime_parent_animation_index = (short)index;
+							test_animation->runtime_parent_animation_index = (short)parent_index;
 							previous_animation = test_animation;
-							animation->weight = MAX(animation->weight, k_real_epsilon);
-							test_animation->weight = MAX(test_animation->weight, k_real_epsilon);
+							parent_animation->weight = MAX(parent_animation->weight, 0.0001f);
+							test_animation->weight = MAX(test_animation->weight, 0.0001f);
 						}
 					}
 				}
@@ -3723,27 +3782,27 @@ void c_model_animation_graph::normalize_variation_weights()
 			{
 				c_model_animation *variation = get_local_writable_animation(variation_index);
 
-				variation->weight = MAX(variation->weight, k_real_epsilon);
+				variation->weight = MAX(variation->weight, 0.0001f);
 				total_weight += variation->weight;
 				variation_index = variation->next_animation_index;
 			}
 
 			real cumulative_weight = 0.0f;
-			c_model_animation *last_variation = NULL;
 
 			variation_index = index;
 
 			while (variation_index != NONE)
 			{
-				last_variation = get_local_writable_animation(variation_index);
-				cumulative_weight += last_variation->weight;
-				last_variation->weight = (1.0f / total_weight) * cumulative_weight;
-				variation_index = last_variation->next_animation_index;
-			}
+				c_model_animation *variation = get_local_writable_animation(variation_index);
 
-			if (last_variation)
-			{
-				last_variation->weight = 1.0f;
+				cumulative_weight += variation->weight;
+				variation->weight = cumulative_weight / total_weight;
+				variation_index = variation->next_animation_index;
+
+				if (variation_index == NONE)
+				{
+					variation->weight = 1.0f;
+				}
 			}
 		}
 	}
@@ -3763,11 +3822,13 @@ static void sort_named_block(tag_block *block)
 	{
 		for (index_a = 0; index_a < count - 1; index_a++)
 		{
-			string_id name_a = *(string_id *)tag_block_get_element(block, index_a);
+			string_id const *entry_a = (string_id const *)tag_block_get_element(block, index_a);
+			string_id name_a = *entry_a;
 
 			for (index_b = index_a + 1; index_b < count; index_b++)
 			{
-				string_id name_b = *(string_id *)tag_block_get_element(block, index_b);
+				string_id const *entry_b = (string_id const *)tag_block_get_element(block, index_b);
+				string_id name_b = *entry_b;
 
 				if (name_a > name_b)
 				{
@@ -3781,26 +3842,32 @@ static void sort_named_block(tag_block *block)
 	{
 		bool found_any = false;
 
-		for (index_a = 0; index_a < count; index_a++)
+		for (index_b = 0; index_b < count; index_b++)
 		{
-			if (*(string_id *)tag_block_get_element(block, index_a) == _string_id_any)
+			string_id const *entry = (string_id const *)tag_block_get_element(block, index_b);
+
+			if (*entry == _string_id_any)
 			{
 				found_any = true;
 
-				if (index_a > 0)
+				if (index_b > 0)
 				{
-					tag_block_swap_elements(block, index_a, 0);
+					tag_block_swap_elements(block, index_b, 0);
 				}
 			}
 		}
 
 		for (index_a = found_any ? 1 : 0; index_a < count - 1; index_a++)
 		{
-			char const *top_name = string_id_get_string_const(*(string_id *)tag_block_get_element(block, index_a));
+			string_id const *top_entry = (string_id const *)tag_block_get_element(block, index_a);
+			char const *top_name = string_id_get_string_const(*top_entry);
 
 			for (index_b = index_a + 1; index_b < count; index_b++)
 			{
-				char const *test_name = string_id_get_string_const(*(string_id *)tag_block_get_element(block, index_b));
+				string_id const *test_entry = (string_id const *)tag_block_get_element(block, index_b);
+				char const *test_name = string_id_get_string_const(*test_entry);
+
+				match_assert(THIS_FILE, 4915, top_name && test_name);
 
 				if (strcmp(top_name, test_name) > 0)
 				{
@@ -3816,42 +3883,40 @@ static void sort_named_block(tag_block *block)
 bool c_model_animation_graph::build_node_remap(long graph_index, long parent_graph_index, s_animation_inheritence *inheritence_data, c_model_animation_graph const *parent_graph) const
 {
 	bool result = false;
-	tag_block const *parent_nodes = &parent_graph->resources.node_list;
 
-	if (parent_nodes->count > 0)
+	if (parent_graph->resources.node_list.count > 0)
 	{
 		result = true;
 
-		tag_block *node_remap = &inheritence_data->node_remap;
-		long parent_node_index;
-
 		inheritence_data->inheritance_flags = resources.inheritance_flags;
-		tag_block_resize(node_remap, parent_nodes->count);
-		tag_block_resize(&inheritence_data->node_remap_flags, BIT_VECTOR_SIZE_IN_LONGS(parent_nodes->count));
+		tag_block_resize(&inheritence_data->node_remap, parent_graph->resources.node_list.count);
+		tag_block_resize(&inheritence_data->node_remap_flags, BIT_VECTOR_SIZE_IN_LONGS(parent_graph->resources.node_list.count));
 
-		unsigned long *node_bit_vector = (unsigned long *)inheritence_data->node_remap_flags.address;
+		unsigned long *node_bit_vector = (unsigned long *)tag_block_get_address(&inheritence_data->node_remap_flags);
 
-		csmemset(node_bit_vector, 0, BIT_VECTOR_SIZE_IN_LONGS(parent_nodes->count) * sizeof(unsigned long));
+		csmemset(node_bit_vector, 0, BIT_VECTOR_SIZE_IN_LONGS(parent_graph->resources.node_list.count) * sizeof(unsigned long));
 
-		for (parent_node_index = 0; parent_node_index < node_remap->count; parent_node_index++)
+		for (long parent_node_index = 0; parent_node_index < inheritence_data->node_remap.count; parent_node_index++)
 		{
-			*TAG_BLOCK_GET_ELEMENT(node_remap, parent_node_index, short) = NONE;
+			short *remapped_node_index = TAG_BLOCK_GET_ELEMENT(&inheritence_data->node_remap, parent_node_index, short);
+
+			*remapped_node_index = NONE;
 		}
 
 		inheritence_data->z_scale = 1.0f;
 
 		if (resources.node_list.count > 0)
 		{
-			animation_graph_node const *parent_root = TAG_BLOCK_GET_ELEMENT(parent_nodes, 0, animation_graph_node);
-			animation_graph_node const *root = TAG_BLOCK_GET_ELEMENT(&resources.node_list, 0, animation_graph_node);
+			animation_graph_node const *parent_root = parent_graph->get_node(0);
+			animation_graph_node const *root = get_node(0);
 
 			inheritence_data->z_scale = parent_root->z_pos != 0.0f ? root->z_pos / parent_root->z_pos : 1.0f;
 		}
 
-		for (parent_node_index = 0; parent_node_index < parent_nodes->count; parent_node_index++)
+		for (long parent_node_index = 0; parent_node_index < parent_graph->resources.node_list.count; parent_node_index++)
 		{
-			animation_graph_node const *parent_node = TAG_BLOCK_GET_ELEMENT(parent_nodes, parent_node_index, animation_graph_node);
-			short *remapped_node_index = TAG_BLOCK_GET_ELEMENT(node_remap, parent_node_index, short);
+			animation_graph_node const *parent_node = parent_graph->get_node(parent_node_index);
+			short *remapped_node_index = TAG_BLOCK_GET_ELEMENT(&inheritence_data->node_remap, parent_node_index, short);
 
 			*remapped_node_index = NONE;
 
@@ -3864,16 +3929,16 @@ bool c_model_animation_graph::build_node_remap(long graph_index, long parent_gra
 					animation_graph_node const *node_parent = node->parent_node_index >= 0 ? get_node(node->parent_node_index) : NULL;
 					animation_graph_node const *parent_node_parent = parent_node->parent_node_index >= 0 ? parent_graph->get_node(parent_node->parent_node_index) : NULL;
 
-					if (node_parent && parent_node_parent && node_parent->name != parent_node_parent->name)
+					if (!node_parent || !parent_node_parent || node_parent->name == parent_node_parent->name)
+					{
+						*remapped_node_index = (short)node_index;
+						BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 4993, node_bit_vector), parent_node_index, true);
+					}
+					else
 					{
 						error(_error_category_animation, _error_silent, "Failed to inherit graph [%s] from graph [%s]. Node %s appears in both graphs, but has different parents in each.",
 							tag_get_name(parent_graph_index), tag_get_name(graph_index), string_id_get_string_const(node->name));
 						result = false;
-					}
-					else
-					{
-						*remapped_node_index = (short)node_index;
-						BIT_VECTOR_SET_FLAG(node_bit_vector, parent_node_index, true);
 					}
 				}
 			}
@@ -3881,22 +3946,22 @@ bool c_model_animation_graph::build_node_remap(long graph_index, long parent_gra
 
 		if (result)
 		{
-			bool found_common_node = false;
+			result = false;
 
-			for (parent_node_index = 0; parent_node_index < node_remap->count; parent_node_index++)
+			for (long parent_node_index = 0; parent_node_index < inheritence_data->node_remap.count; parent_node_index++)
 			{
-				if (*TAG_BLOCK_GET_ELEMENT(node_remap, parent_node_index, short) != NONE && BIT_VECTOR_TEST_FLAG(node_bit_vector, parent_node_index))
+				short const *remapped_node_index = TAG_BLOCK_GET_ELEMENT(&inheritence_data->node_remap, parent_node_index, short);
+
+				if (*remapped_node_index != NONE && BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 5019, node_bit_vector), parent_node_index))
 				{
-					found_common_node = true;
+					result = true;
 				}
 			}
 
-			if (!found_common_node)
+			if (!result)
 			{
 				error(_error_category_animation, _error_silent, "Animation graph %s inherits %s, but they share no common nodes", tag_get_name(graph_index), tag_get_name(parent_graph_index));
 			}
-
-			result = found_common_node;
 		}
 	}
 
@@ -3935,8 +4000,8 @@ void c_model_animation_graph::build_inheritance_list(long graph_index)
 				match_assert(THIS_FILE, 5075, inheritence_data->inherited_tag_reference.index != NONE);
 				match_assert(THIS_FILE, 5076, inheritence_data->node_remap.count> 0);
 				match_assert(THIS_FILE, 5077, inheritence_data->node_remap_flags.count> 0);
-				match_assert(THIS_FILE, 4901, inheritence_data->node_remap.address);
-				match_assert(THIS_FILE, 4902, inheritence_data->node_remap_flags.address);
+				match_assert(THIS_FILE, 5078, inheritence_data->node_remap.offset_from_base_address!=NONE);
+				match_assert(THIS_FILE, 5079, inheritence_data->node_remap_flags.offset_from_base_address!=NONE);
 			}
 
 			graph = parent_graph;
@@ -3948,12 +4013,10 @@ void c_model_animation_graph::build_inheritance_list(long graph_index)
 /* which class each weapon belongs to */
 void c_model_animation_graph::build_weapon_list()
 {
-	tag_block *weapon_block = &runtime_data.weapon_block;
+	tag_block_delete_all_elements(&runtime_data.weapon_block);
 
-	tag_block_delete_all_elements(weapon_block);
-
-	long listing_index = tag_block_add_element(weapon_block);
-	s_weapon_class_listing *listing = (s_weapon_class_listing *)tag_block_get_element(weapon_block, listing_index);
+	long listing_index = tag_block_add_element(&runtime_data.weapon_block);
+	s_weapon_class_listing *listing = (s_weapon_class_listing *)tag_block_get_element(&runtime_data.weapon_block, listing_index);
 
 	listing->weapon_name = _string_id_any;
 	listing->weapon_class = _string_id_any;
@@ -3972,33 +4035,36 @@ void c_model_animation_graph::build_weapon_list()
 
 				if (weapon_type->name != _string_id_any)
 				{
-					listing = (s_weapon_class_listing *)find_named_block_entry_with_size(weapon_block, weapon_type->name, sizeof(s_weapon_class_listing));
+					s_weapon_class_listing *existing_listing = (s_weapon_class_listing *)find_named_block_entry_with_size(&runtime_data.weapon_block, weapon_type->name, sizeof(s_weapon_class_listing));
 
-					if (!listing)
+					if (!existing_listing)
 					{
-						listing = (s_weapon_class_listing *)tag_block_get_element(weapon_block, tag_block_add_element(weapon_block));
-						listing->weapon_name = weapon_type->name;
-						listing->weapon_class = weapon_class->name;
+						long new_listing_index = tag_block_add_element(&runtime_data.weapon_block);
+						s_weapon_class_listing *new_listing = (s_weapon_class_listing *)tag_block_get_element(&runtime_data.weapon_block, new_listing_index);
+
+						new_listing->weapon_name = weapon_type->name;
+						new_listing->weapon_class = weapon_class->name;
 					}
-					else if (listing->weapon_class == _string_id_any || listing->weapon_class == _string_id_dual)
+					else if (existing_listing->weapon_class == _string_id_any || existing_listing->weapon_class == _string_id_dual)
 					{
-						listing->weapon_class = weapon_class->name;
+						existing_listing->weapon_class = weapon_class->name;
 					}
 				}
 			}
 		}
 	}
 
-	sort_named_block(weapon_block);
+	sort_named_block(&runtime_data.weapon_block);
 }
 
 /* the animations of an element that comes from the parent are in the next graph of the inheritance list */
 static void increment_animation_subgraphs(tag_block *block, long element_index)
 {
 	tag_block_definition const *definition = block->definition;
+	void *element = tag_block_get_element(block, element_index);
 	tag_field_scan_state source;
 
-	tag_field_scan_state_new(&source, definition->current_field_set->field_ptr, tag_block_get_element(block, element_index));
+	tag_field_scan_state_new(&source, definition->current_field_set->field_ptr, element);
 	tag_field_scan_state_add_all_field_types(&source);
 
 	while (tag_field_scan(&source))
@@ -4007,21 +4073,24 @@ static void increment_animation_subgraphs(tag_block *block, long element_index)
 		{
 			c_animation_id *animation_index = (c_animation_id *)source.address;
 
-			if (animation_index->valid())
+			match_assert(THIS_FILE, 5159, animation_index);
+
+			if (animation_index->index() != NONE)
 			{
 				animation_index->set_subgraph(animation_index->subgraph() + 1);
 			}
 
 			break;
 		}
-
-		if (source.field->type == _field_struct)
+		else if (source.field->type == _field_struct)
 		{
-			if (((tag_struct_definition const *)source.field->definition)->tag == 'ANII')
+			tag_struct_definition const *struct_definition = (tag_struct_definition const *)source.field->definition;
+
+			if (struct_definition->tag == 'ANII')
 			{
 				c_animation_id *animation_index = (c_animation_id *)source.address;
 
-				if (animation_index->valid())
+				if (animation_index->index() != NONE)
 				{
 					animation_index->set_subgraph(animation_index->subgraph() + 1);
 				}
@@ -4043,7 +4112,7 @@ static void increment_animation_subgraphs(tag_block *block, long element_index)
 /* adds the elements whose names the destination does not have */
 static void inherit_named_block(tag_block const *src, tag_block *dest)
 {
-	match_assert(THIS_FILE, 5018, src);
+	match_assert(THIS_FILE, 5197, src);
 	match_assert(THIS_FILE, 5198, dest);
 	match_assert(THIS_FILE, 5200, src->definition->field_sets->field_ptr->type == _field_string_id);
 	match_assert(THIS_FILE, 5201, dest->definition->field_sets->field_ptr->type == _field_string_id);
@@ -4052,9 +4121,11 @@ static void inherit_named_block(tag_block const *src, tag_block *dest)
 	{
 		string_id const *source_name = (string_id const *)tag_block_get_element(src, source_index);
 
-		if (find_named_block_entry_index(dest, *source_name) == NONE)
+		long destination_index = find_named_block_entry_index(dest, *source_name);
+
+		if (destination_index == NONE)
 		{
-			long destination_index = tag_block_add_element(dest);
+			destination_index = tag_block_add_element(dest);
 
 			duplicate_recursive_tag_block(src, source_index, dest, destination_index);
 			increment_animation_subgraphs(dest, destination_index);
@@ -4063,11 +4134,12 @@ static void inherit_named_block(tag_block const *src, tag_block *dest)
 }
 
 /* the name of the index in the block is element_index */
-#define DELETE_ELEMENTS_NOT_USED_ON_PLAYER(block, animation_id) \
+#define DELETE_ELEMENTS_NOT_USED_ON_PLAYER(element_index, block, type, animation_id) \
 	{ \
-		long element_index = 0; \
+		element_index = 0; \
 		while (element_index < (block)->count) \
 		{ \
+			type const *element = TAG_BLOCK_GET_ELEMENT(block, element_index, type); \
 			c_model_animation const *animation = get_animation(animation_id); \
 			if (animation && TEST_BIT(animation->production_flags, _animation_do_not_inherit_for_player_graphs_bit)) \
 			{ \
@@ -4084,8 +4156,10 @@ void c_model_animation_graph::remove_animations_not_used_on_player()
 {
 	if (TEST_BIT(resources.inheritance_flags, k_inherit_for_use_on_player))
 	{
-		DELETE_ELEMENTS_NOT_USED_ON_PLAYER(&contents.suspensions, TAG_BLOCK_GET_ELEMENT(&contents.suspensions, element_index, c_vehicle_suspension)->animation);
-		DELETE_ELEMENTS_NOT_USED_ON_PLAYER(&contents.object_overlays, TAG_BLOCK_GET_ELEMENT(&contents.object_overlays, element_index, s_object_overlay)->animation);
+		long suspension_index;
+		DELETE_ELEMENTS_NOT_USED_ON_PLAYER(suspension_index, &contents.suspensions, c_vehicle_suspension, element->animation);
+		long overlay_index;
+		DELETE_ELEMENTS_NOT_USED_ON_PLAYER(overlay_index, &contents.object_overlays, s_object_overlay, element->animation);
 
 		for (long mode_index = 0; mode_index < contents.modes.count; mode_index++)
 		{
@@ -4098,9 +4172,10 @@ void c_model_animation_graph::remove_animations_not_used_on_player()
 				for (long type_index = 0; type_index < weapon_class->types.count; type_index++)
 				{
 					c_weapon_type *weapon_type = (c_weapon_type *)tag_block_get_element(&weapon_class->types, type_index);
+					long element_index;
 
-					DELETE_ELEMENTS_NOT_USED_ON_PLAYER(&weapon_type->actions, TAG_BLOCK_GET_ELEMENT(&weapon_type->actions, element_index, s_animation_entry)->animation);
-					DELETE_ELEMENTS_NOT_USED_ON_PLAYER(&weapon_type->overlays, TAG_BLOCK_GET_ELEMENT(&weapon_type->overlays, element_index, s_animation_entry)->animation);
+					DELETE_ELEMENTS_NOT_USED_ON_PLAYER(element_index, &weapon_type->actions, s_animation_entry, element->animation);
+					DELETE_ELEMENTS_NOT_USED_ON_PLAYER(element_index, &weapon_type->overlays, s_animation_entry, element->animation);
 
 					for (long damage_index = 0; damage_index < weapon_type->damage_animations.count; damage_index++)
 					{
@@ -4110,7 +4185,7 @@ void c_model_animation_graph::remove_animations_not_used_on_player()
 						{
 							s_animation_damage_direction *damage_direction = TAG_BLOCK_GET_ELEMENT(&damage_actions->direction, direction_index, s_animation_damage_direction);
 
-							DELETE_ELEMENTS_NOT_USED_ON_PLAYER(&damage_direction->region, *TAG_BLOCK_GET_ELEMENT(&damage_direction->region, element_index, c_animation_id));
+							DELETE_ELEMENTS_NOT_USED_ON_PLAYER(element_index, &damage_direction->region, c_animation_id, *element);
 						}
 					}
 
@@ -4118,7 +4193,7 @@ void c_model_animation_graph::remove_animations_not_used_on_player()
 					{
 						s_animation_transition_source *transition = TAG_BLOCK_GET_ELEMENT(&weapon_type->transitions, transition_index, s_animation_transition_source);
 
-						DELETE_ELEMENTS_NOT_USED_ON_PLAYER(&transition->destinations, TAG_BLOCK_GET_ELEMENT(&transition->destinations, element_index, s_animation_transition_destination)->animation);
+						DELETE_ELEMENTS_NOT_USED_ON_PLAYER(element_index, &transition->destinations, s_animation_transition_destination, element->animation);
 					}
 				}
 			}
@@ -4198,7 +4273,7 @@ void c_model_animation_graph::inherit_contents()
 
 bool c_model_animation_graph::recompress_animations(long graph_index, bool force, bool compress)
 {
-	long animation_index;
+	bool result = true;
 
 	if (resources.compression_codec_version == 0 || resources.compression_codec_version == 1)
 	{
@@ -4215,11 +4290,13 @@ bool c_model_animation_graph::recompress_animations(long graph_index, bool force
 		error(_error_category_animation, _error_silent, "Animation graph [%s] required recompression during post-process. Please re-import the graph.", tag_get_name(graph_index));
 	}
 
-	for (animation_index = 0; animation_index < resources.animations.count; animation_index++)
+	for (long animation_index = 0; animation_index < resources.animations.count; animation_index++)
 	{
 		c_model_animation *animation = get_local_writable_animation(animation_index);
 
-		if (!(animation->internal_flags & (FLAG(_animation_written_to_cache_bit) | FLAG(_animation_compression_disabled_bit))))
+		match_assert(THIS_FILE, 5443, animation);
+
+		if (!TEST_BIT(animation->internal_flags, _animation_compression_disabled_bit))
 		{
 			if (animation->contains_compressed_data() && animation->contains_uncompressed_data())
 			{
@@ -4230,10 +4307,12 @@ bool c_model_animation_graph::recompress_animations(long graph_index, bool force
 					animation->get_local_animation_data(&animation_data);
 					animation->desired_compression_setting = _animation_compression_best_accuracy;
 
-					if (((s_animation_codec_header const *)animation_data.get_compressed_data())->compression_type != _blend_screen_codec)
+					s_animation_codec_header const *header = (s_animation_codec_header const *)animation_data.get_compressed_data();
+
+					if (header->compression_type != _blend_screen_codec)
 					{
 						animation->desired_compression_setting = _animation_compression_best_accuracy;
-						compress_animation(graph_index, animation, animation->desired_compression_setting);
+						compress_animation(graph_index, animation, _animation_compression_best_accuracy);
 					}
 				}
 			}
@@ -4241,10 +4320,12 @@ bool c_model_animation_graph::recompress_animations(long graph_index, bool force
 			{
 				char const *name = string_id_get_string_const(animation->name);
 
+				match_assert(THIS_FILE, 5471, name);
+
 				if (strstr(name, ":acc_") && animation->frame_count < 10)
 				{
 					animation->desired_compression_setting = _animation_compression_best_accuracy;
-					compress_animation(graph_index, animation, animation->desired_compression_setting);
+					compress_animation(graph_index, animation, _animation_compression_best_accuracy);
 				}
 			}
 		}
@@ -4254,29 +4335,26 @@ bool c_model_animation_graph::recompress_animations(long graph_index, bool force
 
 	if (compress || force)
 	{
-		for (animation_index = 0; animation_index < resources.animations.count; animation_index++)
+		for (long animation_index = 0; animation_index < resources.animations.count; animation_index++)
 		{
 			c_model_animation *animation = get_local_writable_animation(animation_index);
 
-			if (!TEST_BIT(animation->internal_flags, _animation_written_to_cache_bit))
+			if ((!TEST_BIT(animation->internal_flags, _animation_compression_disabled_bit) && animation->current_compression_setting != animation->desired_compression_setting) || force)
 			{
-				if ((!TEST_BIT(animation->internal_flags, _animation_compression_disabled_bit) && animation->current_compression_setting != animation->desired_compression_setting) || force)
-				{
-					total_recompressed++;
-					compress_animation(graph_index, animation, animation->desired_compression_setting);
-				}
+				total_recompressed++;
+				compress_animation(graph_index, animation, animation->desired_compression_setting);
 			}
 		}
+	}
 
-		if (total_recompressed > 0)
-		{
-			error(_error_category_animation, _error_silent, "Animation graph [%s] had %i animations recompressed. Re-import the graph to avoid this operation.", tag_get_name(graph_index), total_recompressed);
-		}
+	if (total_recompressed > 0)
+	{
+		error(_error_category_animation, _error_silent, "Animation graph [%s] had %i animations recompressed. Re-import the graph to avoid this operation.", tag_get_name(graph_index), total_recompressed);
 	}
 
 	resources.compression_codec_version = k_current_animation_codec_pack;
 
-	return true;
+	return result;
 }
 
 bool c_model_animation_graph::prepare_to_save(long graph_index)
@@ -4286,10 +4364,9 @@ bool c_model_animation_graph::prepare_to_save(long graph_index)
 
 void c_model_animation_graph::rebuild_inheritance(long graph_index)
 {
-	update_parent_graph_index(graph_index);
 	inherit_contents();
 	build_weapon_list();
-	contents.sort();
+	sort_contents();
 }
 
 void c_model_animation_graph::remove_data_not_used_at_runtime()
@@ -4298,11 +4375,13 @@ void c_model_animation_graph::remove_data_not_used_at_runtime()
 	{
 		c_model_animation *animation = get_local_writable_animation(animation_index);
 
+		match_assert(THIS_FILE, 6021, animation);
+
 		if (!TEST_BIT(animation->internal_flags, _animation_written_to_cache_bit))
 		{
 			animation->remove_uncompressed_data();
 
-			if (animation->animation_type != _animation_base)
+			if (animation->get_animation_type() != _animation_base)
 			{
 				animation->remove_default_data();
 				animation->remove_static_node_flags();
@@ -4315,9 +4394,6 @@ bool c_model_animation_graph::postprocess(long graph_index, bool for_editing)
 {
 	bool result = true;
 
-	clear_precache_lists();
-	update_parent_graph_index(graph_index);
-
 	if (!TEST_BIT(resources.flags, k_imported_with_codec_compressors_bit) || !resources.compression_codec_version)
 	{
 		choose_desired_compression_settings();
@@ -4327,18 +4403,18 @@ bool c_model_animation_graph::postprocess(long graph_index, bool for_editing)
 	{
 		c_model_animation *animation = get_local_writable_animation(animation_index);
 
+		match_assert(THIS_FILE, 5545, animation);
+
 		if (animation->animation_tag_data.size > 0)
 		{
 			SET_BIT(animation->internal_flags, _animation_written_to_cache_bit, false);
 		}
-
-		animation->parent_graph_starting_index = NONE;
 	}
 
 	tag_block_resize(&runtime_data.inheritence_block, 0);
 	tag_block_resize(&runtime_data.weapon_block, 0);
-	csmemset(&runtime_data.left_arm_bit_vector, 0, sizeof(runtime_data.left_arm_bit_vector));
-	csmemset(&runtime_data.right_arm_bit_vector, 0, sizeof(runtime_data.right_arm_bit_vector));
+	runtime_data.left_arm_bit_vector.clear();
+	runtime_data.right_arm_bit_vector.clear();
 
 	result &= convert_old_animation_data_order(graph_index);
 
@@ -4397,12 +4473,12 @@ static void mark_animation_unused(c_model_animation_graph *graph, c_model_animat
 		{
 			match_assert(THIS_FILE, 5656, process_animation_id.valid());
 
-			animation = graph->get_local_writable_animation(process_animation_id.index());
+			c_model_animation *local_animation = graph->get_local_writable_animation(process_animation_id.index());
 
-			match_assert(THIS_FILE, 5467, animation);
+			match_assert(THIS_FILE, 5658, local_animation);
 
-			process_animation_id.set_index(animation->next_animation_index);
-			SET_BIT(animation->internal_flags, _animation_unused_bit, data);
+			process_animation_id.set_index(local_animation->next_animation_index);
+			SET_BIT(local_animation->internal_flags, _animation_unused_bit, (bool)(data != 0));
 		}
 	}
 }
@@ -4548,12 +4624,15 @@ void c_model_animation_graph::cull_graph_and_parents(long graph_index, s_file_re
 	for (long index = 0; index < runtime_data.inheritence_block.count; index++)
 	{
 		s_animation_inheritence const *inheritence_data = TAG_BLOCK_GET_ELEMENT(&runtime_data.inheritence_block, index, s_animation_inheritence);
-		long inherited_graph_index = inheritence_data->inherited_tag_reference.index;
 
-		if (inherited_graph_index != NONE && inheritence_data->node_remap.count > 0 && inheritence_data->node_remap_flags.count > 0)
+		if (inheritence_data->inherited_tag_reference.index != NONE && inheritence_data->node_remap.count > 0 && inheritence_data->node_remap_flags.count > 0)
 		{
-			file_printf(file, "PROCESSING SUBGRAPH %s\r\n", tag_get_name(inherited_graph_index));
-			get_writable(inheritence_data->inherited_tag_reference.index)->cull_graph_and_parents(inheritence_data->inherited_tag_reference.index, file, seat_array, class_array, weapon_array);
+			file_printf(file, "PROCESSING SUBGRAPH %s\r\n", tag_get_name(inheritence_data->inherited_tag_reference.index));
+
+			c_model_animation_graph *graph = get_writable(inheritence_data->inherited_tag_reference.index);
+
+			match_assert(THIS_FILE, 5809, graph);
+			graph->cull_graph_and_parents(inheritence_data->inherited_tag_reference.index, file, seat_array, class_array, weapon_array);
 		}
 	}
 
@@ -4561,16 +4640,17 @@ void c_model_animation_graph::cull_graph_and_parents(long graph_index, s_file_re
 	{
 		SET_BIT(resources.flags, k_prepared_for_cache_bit, true);
 		cull_unused_animations(file, seat_array, class_array, weapon_array);
-		build_animation_starting_points();
 		rebuild_inheritance(graph_index);
 	}
 }
 
-static bool string_id_in_array(string_id name, array_template<string_id> *names)
+static bool string_id_in_array(array_template<string_id> *names, string_id name)
 {
 	for (string_id *element = names->begin(); element != names->end(); element++)
 	{
-		if (*element == name)
+		string_id const *array_name = element;
+
+		if (*array_name == name)
 		{
 			return true;
 		}
@@ -4581,11 +4661,13 @@ static bool string_id_in_array(string_id name, array_template<string_id> *names)
 
 void c_model_animation_graph::cull_unused_animations(s_file_reference *file, array_template<string_id> *seat_array, array_template<string_id> *class_array, array_template<string_id> *weapon_array)
 {
-	if (resources.animations.count > 0)
-	{
-		long mode_index;
+	long total_animations = resources.animations.count;
 
-		for (long animation_index = 0; animation_index < resources.animations.count; animation_index++)
+	if (total_animations > 0)
+	{
+		long animation_index;
+
+		for (animation_index = 0; animation_index < resources.animations.count; animation_index++)
 		{
 			c_model_animation *animation = TAG_BLOCK_GET_ELEMENT(&resources.animations, animation_index, c_model_animation);
 
@@ -4595,13 +4677,13 @@ void c_model_animation_graph::cull_unused_animations(s_file_reference *file, arr
 		/* everything that is used is marked before the culling, and what is still used loses the mark behind it */
 		for_each_animation_id(mark_animation_unused, true);
 
-		mode_index = 0;
+		long mode_index = 0;
 
 		while (mode_index < contents.modes.count)
 		{
 			c_animation_mode const *mode = TAG_BLOCK_GET_ELEMENT(&contents.modes, mode_index, c_animation_mode);
 
-			if (string_id_in_array(mode->name, seat_array))
+			if (string_id_in_array(seat_array, mode->name))
 			{
 				mode_index++;
 			}
@@ -4630,7 +4712,7 @@ void c_model_animation_graph::cull_unused_animations(s_file_reference *file, arr
 				{
 					c_weapon_type const *weapon_type = (c_weapon_type const *)tag_block_get_element(&weapon_class->types, type_index);
 
-					if (string_id_in_array(weapon_type->name, weapon_array))
+					if (string_id_in_array(weapon_array, weapon_type->name))
 					{
 						type_index++;
 					}
@@ -4660,12 +4742,12 @@ void c_model_animation_graph::cull_unused_animations(s_file_reference *file, arr
 
 				if (weapon_class->types.count == 1)
 				{
-					only_type_name = ((c_weapon_type const *)tag_block_get_element(&weapon_class->types, 0))->name;
+					c_weapon_type const *weapon_type = (c_weapon_type const *)tag_block_get_element(&weapon_class->types, 0);
+
+					only_type_name = weapon_type->name;
 				}
 
-				string_id class_name = weapon_class->name;
-
-				if (string_id_in_array(class_name, class_array) || weapon_class->types.count > 1 || only_type_name != _string_id_any)
+				if (string_id_in_array(class_array, weapon_class->name) || weapon_class->types.count > 1 || only_type_name != _string_id_any)
 				{
 					class_index++;
 				}
@@ -4688,7 +4770,7 @@ void c_model_animation_graph::cull_unused_animations(s_file_reference *file, arr
 		/* volatile, and another variable than final_count below: inferred from Halo 2 Vista (August 2007), the name is ours */
 		volatile long current_count = resources.animations.count;
 
-		long animation_index = 0;
+		animation_index = 0;
 
 		while (animation_index < resources.animations.count)
 		{
@@ -4714,15 +4796,13 @@ void c_model_animation_graph::cull_unused_animations(s_file_reference *file, arr
 
 void c_model_animation_graph::remove_animation(s_file_reference *file, long animation_index)
 {
-	c_model_animation *animation;
-
 	for_each_animation_id(adjust_animation_id_for_removal, animation_index);
 
 	for (long index = 0; index < resources.animations.count; index++)
 	{
 		if (index != animation_index)
 		{
-			animation = TAG_BLOCK_GET_ELEMENT(&resources.animations, index, c_model_animation);
+			c_model_animation *animation = TAG_BLOCK_GET_ELEMENT(&resources.animations, index, c_model_animation);
 
 			if (animation->next_animation_index > animation_index)
 			{
@@ -4736,7 +4816,7 @@ void c_model_animation_graph::remove_animation(s_file_reference *file, long anim
 		}
 	}
 
-	animation = TAG_BLOCK_GET_ELEMENT(&resources.animations, animation_index, c_model_animation);
+	c_model_animation *animation = TAG_BLOCK_GET_ELEMENT(&resources.animations, animation_index, c_model_animation);
 
 	if (file)
 	{
@@ -4794,11 +4874,12 @@ void c_model_animation_graph::remove_unused_blend_screens()
 		{
 			s_animation_blend_screen const *blend_screen = (s_animation_blend_screen const *)tag_block_get_element(&resources.blend_screens, index);
 			bool block_is_used = false;
-			long animation_index;
 
-			for (animation_index = 0; animation_index < resources.animations.count; animation_index++)
+			for (long animation_index = 0; animation_index < resources.animations.count; animation_index++)
 			{
-				if (get_local_animation(animation_index)->blend_screen_index == index)
+				c_model_animation const *animation = get_local_animation(animation_index);
+
+				if (animation->blend_screen_index == index)
 				{
 					block_is_used = true;
 				}
@@ -4815,7 +4896,7 @@ void c_model_animation_graph::remove_unused_blend_screens()
 			{
 				tag_block_delete_element(&resources.blend_screens, index);
 
-				for (animation_index = 0; animation_index < resources.animations.count; animation_index++)
+				for (long animation_index = 0; animation_index < resources.animations.count; animation_index++)
 				{
 					c_model_animation *animation = get_local_writable_animation(animation_index);
 
@@ -4862,7 +4943,9 @@ void c_model_animation_graph_contents::sort()
 
 			for (long type_index = 0; type_index < weapon_class->types.count; type_index++)
 			{
-				((c_weapon_type *)tag_block_get_element(&weapon_class->types, type_index))->sort();
+				c_weapon_type *weapon_type = (c_weapon_type *)tag_block_get_element(&weapon_class->types, type_index);
+
+				weapon_type->sort();
 			}
 		}
 	}
@@ -4873,12 +4956,14 @@ long find_next_named_block_entry_index(tag_block const *block, string_id label, 
 	match_assert(THIS_FILE, 6183, block);
 	match_assert(THIS_FILE, 6184, block->definition->field_sets->field_ptr->type == _field_string_id);
 
-	long result = NONE;
 	long count = block->count;
+	long result = NONE;
 
 	for (long index = previous_index + 1; result == NONE && index < count; index++)
 	{
-		if (*(string_id const *)tag_block_get_element(block, index) == label)
+		string_id const *entry = (string_id const *)tag_block_get_element(block, index);
+
+		if (*entry == label)
 		{
 			result = index;
 		}
@@ -4933,13 +5018,7 @@ void c_model_animation_graph::report_unverified_sounds(long graph_index)
 	for (long animation_index = 0; animation_index < total_animations; animation_index++)
 	{
 		c_model_animation const *animation = get_local_writable_animation(animation_index);
-
-		if (animation->production_checksum &&
-			TEST_BIT(animation->production_flags, _animation_verify_sound_events_bit) &&
-			!TEST_BIT(animation->production_flags, _animation_do_not_monitor_changes_bit))
-		{
-			error(_error_category_animation_audio_content, _error_silent, "Animation '%s' in graph [%s] needs to have its sound assets verified.", string_id_get_string_const(animation->name), tag_get_name(graph_index));
-		}
+		/* 2004 reported the sounds that nobody had verified here: gone, but animation is still fetched */
 	}
 }
 #endif // TAG_BUILD
@@ -5003,11 +5082,11 @@ c_animation_id c_model_animation_graph::choose_random_permutation(c_animation_id
 
 				if (randomness_affects_game_state)
 				{
-					random_number = _real_random(get_random_seed_address(), "animation-permutation", THIS_FILE, 6163);
+					random_number = _real_random(get_random_seed_address(), "match_pointer(THIS_FILE, 6361, animation-permutation)", THIS_FILE, 6361);
 				}
 				else
 				{
-					random_number = _real_random(get_local_random_seed_address(), NULL, THIS_FILE, 6167);
+					random_number = _real_random(get_local_random_seed_address(), NULL, THIS_FILE, 6365);
 				}
 
 				while (animation->next_animation_index != NONE)
@@ -5027,10 +5106,6 @@ c_animation_id c_model_animation_graph::choose_random_permutation(c_animation_id
 
 		match_assert(THIS_FILE, 6387, animation_id.valid());
 
-		if (animation_id.valid())
-		{
-			precache_animation(animation_id);
-		}
 	}
 
 	return animation_id;
@@ -5043,6 +5118,8 @@ long c_model_animation_graph::count_max_chain_length_below_node(long node_index)
 	if (node_index != NONE)
 	{
 		animation_graph_node const *node = get_node(node_index);
+
+		match_assert(THIS_FILE, 6408, node);
 
 		if (node->first_child_node_index != NONE)
 		{
@@ -5068,6 +5145,8 @@ long c_model_animation_graph::count_chain_length_above_node(long node_index) con
 {
 	long result = 0;
 	animation_graph_node const *node = get_node(node_index);
+
+	match_assert(THIS_FILE, 6433, node);
 
 	if (node->parent_node_index != NONE)
 	{
@@ -5097,10 +5176,10 @@ void c_model_animation_graph::validate_blend_screens(long graph_index)
 
 			if (bounds)
 			{
-				long yaw_frame_count = bounds->negative_yaw_frame_count + bounds->positive_yaw_frame_count + 1;
 				long pitch_frame_count = bounds->negative_pitch_frame_count + bounds->positive_pitch_frame_count + 1;
+				long yaw_frame_count = bounds->negative_yaw_frame_count + bounds->positive_yaw_frame_count + 1;
 
-				if (yaw_frame_count * pitch_frame_count != animation->frame_count)
+				if (pitch_frame_count * yaw_frame_count != animation->frame_count)
 				{
 					error(_error_category_animation, _error_silent, "Animation '%s' in graph [%s] linked to an invalid blend screen. (The blend screen dimensions do not match the frame count of the animation)",
 						string_id_get_string_const(animation->name), tag_get_name(graph_index));
@@ -5128,7 +5207,6 @@ bool c_model_animation_graph::prepare_for_cache(long graph_index, bool compress)
 	if (convert_old_animation_data_order(graph_index) && recompress_animations(graph_index, false, compress))
 	{
 		remove_data_not_used_at_runtime();
-		build_animation_starting_points();
 		success = true;
 	}
 
@@ -5205,7 +5283,7 @@ bool c_model_animation::validate_old_default_data() const
 
 		for (long node_index = 0; node_index < node_count; node_index++)
 		{
-			if (!animation_data.contains_static_node_flags_data() || BIT_VECTOR_TEST_FLAG((unsigned long const *)animation_data.get_static_node_flags_data(), node_index))
+			if (!animation_data.contains_static_node_flags_data() || BIT_VECTOR_TEST_FLAG((unsigned long const *)match_pointer(THIS_FILE, 6633, animation_data.get_static_node_flags_data()), node_index))
 			{
 				if (!animation_data.node_contains_animated_rotation_data((short)node_index))
 				{
@@ -5251,7 +5329,9 @@ bool c_model_animation::convert_old_uncompressed_data()
 
 	get_local_animation_data(&animation_data);
 
-	if (data_sizes.contains_uncompressed_data())
+	long uncompressed_data_size = get_uncompressed_data_size();
+
+	if (uncompressed_data_size)
 	{
 		if (validate_old_uncompressed_data())
 		{
@@ -5297,50 +5377,54 @@ bool c_model_animation::convert_old_uncompressed_data()
 			{
 				for (node_index = 0; node_index < node_count; node_index++)
 				{
-					short short_node_index = (short)node_index;
-
-					if (animation_data.node_contains_animated_rotation_data(short_node_index))
+					if (animation_data.node_contains_animated_rotation_data((short)node_index))
 					{
 						real_quaternion rotation;
 
-						((c_quantized_quaternion_8byte const *)old_uncompressed_data)->decompress(&rotation);
+						c_quantized_quaternion_8byte const *compressed_rotation = (c_quantized_quaternion_8byte const *)old_uncompressed_data;
+
+						compressed_rotation->decompress(&rotation);
 						quaternion_normalize(&rotation);
 
-						if (!valid_real_quaternion(&rotation))
+						if (valid_real_quaternion(&rotation))
+						{
+							node_rotations[node_index].append(&rotation, sizeof(rotation));
+							old_uncompressed_data += sizeof(c_quantized_quaternion_8byte);
+						}
+						else
 						{
 							error(_error_category_animation, _error_silent, "Animation '%s' contained a bad rotation value. Reimport the animation graph.", string_id_get_string_const(name));
 							return false;
 						}
-
-						node_rotations[node_index].append(&rotation, sizeof(rotation));
-						old_uncompressed_data += sizeof(c_quantized_quaternion_8byte);
 					}
 
 					/* The original looks at the address of the data (and at what is behind it on the stack) instead of the data here. */
 					if (animation_data.node_contains_animated_translation_data((short)node_index))
 					{
-						if (!valid_real_vector3d((real_vector3d const *)&old_uncompressed_data))
+						if (valid_real_point3d((real_point3d const *)&old_uncompressed_data))
+						{
+							node_translations[node_index].append(old_uncompressed_data, sizeof(real_point3d));
+							old_uncompressed_data += sizeof(real_point3d);
+						}
+						else
 						{
 							error(_error_category_animation, _error_silent, "Animation '%s' contained a bad translation value. Reimport the animation graph.", string_id_get_string_const(name));
 							return false;
 						}
-
-						node_translations[node_index].append(old_uncompressed_data, sizeof(real_point3d));
-						old_uncompressed_data += sizeof(real_point3d);
 					}
 
 					if (animation_data.node_contains_animated_scale_data((short)node_index))
 					{
-						real scale = *(real const *)&old_uncompressed_data;
-
-						if (!valid_real(scale))
+						if (valid_real(*(real const *)&old_uncompressed_data))
+						{
+							node_scales[node_index].append(old_uncompressed_data, sizeof(real));
+							old_uncompressed_data += sizeof(real);
+						}
+						else
 						{
 							error(_error_category_animation, _error_silent, "Animation '%s' contained a bad scale value. Reimport the animation graph.", string_id_get_string_const(name));
 							return false;
 						}
-
-						node_scales[node_index].append(old_uncompressed_data, sizeof(real));
-						old_uncompressed_data += sizeof(real);
 					}
 				}
 			}
@@ -5352,9 +5436,11 @@ bool c_model_animation::convert_old_uncompressed_data()
 					for (long frame = 1; frame < frame_count; frame++)
 					{
 						real_quaternion *rotations = (real_quaternion *)node_rotations[node_index].elements;
+						real_quaternion const *previous_rotation = &rotations[frame - 1];
 						real_quaternion *rotation = &rotations[frame];
+						real dot = quaternions_dot(previous_rotation, rotation);
 
-						if (quaternions_dot(&rotations[frame - 1], rotation) < 0.0f)
+						if (dot < 0.0f)
 						{
 							rotation->v.i = -rotation->v.i;
 							rotation->v.j = -rotation->v.j;
@@ -5365,7 +5451,7 @@ bool c_model_animation::convert_old_uncompressed_data()
 				}
 			}
 
-			if (old_uncompressed_data - animation_data.get_uncompressed_data() == data_sizes.get_uncompressed_data_size())
+			if (old_uncompressed_data - animation_data.get_uncompressed_data() == get_uncompressed_data_size())
 			{
 				/* The header has more members than there is room for in front of the rotations. */
 				new_uncompressed_data.resize(sizeof(s_animation_codec_header));
@@ -5389,9 +5475,9 @@ bool c_model_animation::convert_old_uncompressed_data()
 				match_assert(THIS_FILE, 6816, total_nodes_with_animated_translation== bit_vector_count_bits(translation_flags, node_count));
 				match_assert(THIS_FILE, 6817, total_nodes_with_animated_scale== bit_vector_count_bits(scale_flags, node_count));
 
-				long total_rotation_data_size = total_nodes_with_animated_rotation * frame_count * sizeof(real_quaternion);
-				long total_translation_data_size = total_nodes_with_animated_translation * frame_count * sizeof(real_point3d);
-				long total_scale_data_size = total_nodes_with_animated_scale * frame_count * sizeof(real);
+				long total_rotation_data_size = total_nodes_with_animated_rotation * sizeof(real_quaternion) * frame_count;
+				long total_translation_data_size = total_nodes_with_animated_translation * sizeof(real_point3d) * frame_count;
+				long total_scale_data_size = total_nodes_with_animated_scale * sizeof(real) * frame_count;
 				long total_data_size = sizeof(s_animation_codec_header) + total_rotation_data_size + total_translation_data_size + total_scale_data_size;
 				s_fullframe_codec_header *animation_header = (s_fullframe_codec_header *)new_uncompressed_data.elements;
 
@@ -5480,7 +5566,7 @@ bool c_model_animation::convert_old_default_data()
 			long flag_count = BIT_VECTOR_SIZE_IN_LONGS(node_count);
 			array_template<unsigned long> static_flags;
 
-			static_flags.resize(k_total_orientation_components * flag_count);
+			static_flags.resize_fill(k_total_orientation_components * flag_count, 0);
 
 			unsigned long *static_rotation_flags = &static_flags.elements[0];
 			unsigned long *static_translation_flags = &static_flags.elements[flag_count];
@@ -5492,18 +5578,20 @@ bool c_model_animation::convert_old_default_data()
 
 			for (node_index = 0; node_index < node_count; node_index++)
 			{
-				if (!animation_data.contains_static_node_flags_data() || BIT_VECTOR_TEST_FLAG((unsigned long const *)animation_data.get_static_node_flags_data(), node_index))
+				if (!animation_data.contains_static_node_flags_data() || BIT_VECTOR_TEST_FLAG((unsigned long const *)match_pointer(THIS_FILE, 6924, animation_data.get_static_node_flags_data()), node_index))
 				{
 					if (!animation_data.node_contains_animated_rotation_data((short)node_index))
 					{
 						real_quaternion rotation;
 
-						((c_quantized_quaternion_8byte const *)default_data)->decompress(&rotation);
+						c_quantized_quaternion_8byte const *compressed_rotation = (c_quantized_quaternion_8byte const *)default_data;
+
+						compressed_rotation->decompress(&rotation);
 						quaternion_normalize(&rotation);
 						default_data += sizeof(c_quantized_quaternion_8byte);
 						node_rotations[node_index].append(&rotation, sizeof(rotation));
 						total_static_rotations++;
-						BIT_VECTOR_SET_FLAG(static_rotation_flags, node_index, true);
+						BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 6937, static_rotation_flags), node_index, true);
 					}
 
 					if (!animation_data.node_contains_animated_translation_data((short)node_index))
@@ -5511,7 +5599,7 @@ bool c_model_animation::convert_old_default_data()
 						node_translations[node_index].append(default_data, sizeof(real_point3d));
 						default_data += sizeof(real_point3d);
 						total_static_translations++;
-						BIT_VECTOR_SET_FLAG(static_translation_flags, node_index, true);
+						BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 6944, static_translation_flags), node_index, true);
 					}
 
 					if (!animation_data.node_contains_animated_scale_data((short)node_index))
@@ -5519,12 +5607,15 @@ bool c_model_animation::convert_old_default_data()
 						node_scales[node_index].append(default_data, sizeof(real));
 						default_data += sizeof(real);
 						total_static_scales++;
-						BIT_VECTOR_SET_FLAG(static_scale_flags, node_index, true);
+						BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 6951, static_scale_flags), node_index, true);
 					}
 				}
 			}
 
-			if (default_data - animation_data.get_default_data() == data_sizes.get_default_data_size())
+			long old_default_data_size = get_default_data_size();
+			long converted_data_size = default_data - animation_data.get_default_data();
+
+			if (converted_data_size == old_default_data_size)
 			{
 				remove_default_data();
 				new_static_data.resize(sizeof(s_fullframe_codec_header));
@@ -5617,22 +5708,25 @@ bool c_model_animation_graph::convert_old_animation_data_order(long graph_index)
 		for (long animation_index = 0; animation_index < resources.animations.count; animation_index++)
 		{
 			c_model_animation *animation = get_local_writable_animation(animation_index);
+
+			match_assert(THIS_FILE, 7086, animation);
+
 			long old_data_size = animation->animation_tag_data.size;
 
 			if (old_data_size > 0)
 			{
 				byte *temp_buffer = (byte *)match_malloc(THIS_FILE, 7092, old_data_size);
 
-				match_assert(THIS_FILE, 6886, temp_buffer);
+				match_malloc_assert(THIS_FILE, 7093, temp_buffer);
 
-				csmemcpy(temp_buffer, animation->animation_tag_data.address, old_data_size);
+				csmemcpy(temp_buffer, tag_data_get_address(&animation->animation_tag_data), old_data_size);
 
 				c_animation_data_sizes old_sizes;
 
 				csmemcpy(&old_sizes, &animation->data_sizes, sizeof(old_sizes));
 
-				long header_growth = sizeof(s_fullframe_codec_header) - sizeof(s_animation_codec_header);
 				long old_static_data_size = old_sizes.get_default_data_size();
+				long header_growth = sizeof(s_fullframe_codec_header) - sizeof(s_animation_codec_header);
 				long aligned_static_data_size = align_animation_data_offset(old_static_data_size + header_growth);
 
 				match_assert(THIS_FILE, 7104, aligned_static_data_size>=old_static_data_size);
@@ -5644,19 +5738,19 @@ bool c_model_animation_graph::convert_old_animation_data_order(long graph_index)
 
 				tag_data_resize(&animation->animation_tag_data, animation->data_sizes.total_size());
 
-				byte *new_data = (byte *)animation->animation_tag_data.address;
+				byte *new_data = (byte *)tag_data_get_address(&animation->animation_tag_data);
 
-				if (old_sizes.contains_default_data())
+				if (old_sizes.get_default_data_size())
 				{
-					s_fullframe_codec_header *new_header = (s_fullframe_codec_header *)new_data;
+					long new_static_data_offset = animation->data_sizes.get_default_data_offset();
 					long old_static_data_offset = old_sizes.get_old_default_data_offset();
 
-					csmemset(new_data, 0, animation->data_sizes.get_default_data_size());
+					csmemset(new_data + new_static_data_offset, 0, animation->data_sizes.get_default_data_size());
+					csmemcpy(new_data + new_static_data_offset, temp_buffer + old_static_data_offset, sizeof(s_animation_codec_header));
+					csmemcpy(new_data + new_static_data_offset + sizeof(s_fullframe_codec_header), temp_buffer + old_static_data_offset + sizeof(s_animation_codec_header), old_sizes.get_default_data_size() - sizeof(s_animation_codec_header));
 
-					byte const *old_static_data = temp_buffer + old_static_data_offset;
+					s_fullframe_codec_header *new_header = (s_fullframe_codec_header *)new_data;
 
-					csmemcpy(new_data, old_static_data, sizeof(s_animation_codec_header));
-					csmemcpy(new_data + sizeof(s_fullframe_codec_header), old_static_data + sizeof(s_animation_codec_header), old_sizes.get_default_data_size() - sizeof(s_animation_codec_header));
 					new_header->scale_offset += header_growth;
 					new_header->translation_offset += header_growth;
 				}
@@ -5691,7 +5785,7 @@ bool c_model_animation_graph::convert_old_animation_data_order(long graph_index)
 					csmemcpy(new_data + animation->data_sizes.get_uncompressed_data_offset(), temp_buffer + old_sizes.get_old_uncompressed_data_offset(), old_sizes.get_uncompressed_data_size());
 				}
 
-				match_free(THIS_FILE, 6970, temp_buffer);
+				match_free(THIS_FILE, 7177, temp_buffer);
 			}
 		}
 	}
@@ -5712,18 +5806,21 @@ void c_model_animation_graph::choose_desired_compression_settings()
 	{
 		c_model_animation *animation = get_local_writable_animation(animation_index);
 
+		match_assert(THIS_FILE, 7240, animation);
+
 		animation->choose_desired_compression_setting();
 	}
 }
 
 void c_model_animation::choose_desired_compression_setting()
 {
-	char const *searchable_name;
-
 	desired_compression_setting = _animation_compression_best_score;
-	searchable_name = get_name();
 
-	if (strstr(searchable_name, string_id_get_string_const(_string_id_first_person)) && strstr(searchable_name, string_id_get_string_const(_string_id_idle)))
+	char const *searchable_name = string_id_get_string_const(name);
+
+	match_assert(THIS_FILE, 7250, searchable_name);
+
+	if (strstr(searchable_name, match_pointer(THIS_FILE, 7253, string_id_get_string_const(_string_id_first_person))) && strstr(searchable_name, match_pointer(THIS_FILE, 7254, string_id_get_string_const(_string_id_idle))))
 	{
 		desired_compression_setting = _animation_compression_best_accuracy;
 	}
@@ -5780,6 +5877,8 @@ static void set_left_arm_node_flags_recursive(c_model_animation_graph *graph, lo
 	{
 		animation_graph_node *node = graph->get_node(node_index);
 
+		match_assert(THIS_FILE, 7421, node);
+
 		SET_FLAG(node->model_flags, k_animation_node_model_left_arm_bit, true);
 		set_left_arm_node_flags_recursive(graph, node->first_child_node_index);
 		set_left_arm_node_flags_recursive(graph, node->next_sibling_node_index);
@@ -5798,6 +5897,8 @@ void c_model_animation_graph::build_left_arm_node_flags()
 	if (node_index != NONE)
 	{
 		animation_graph_node *node = get_node(node_index);
+
+		match_assert(THIS_FILE, 7443, node);
 
 		SET_FLAG(node->model_flags, k_animation_node_model_left_arm_bit, true);
 		set_left_arm_node_flags_recursive(this, node->first_child_node_index);
@@ -5854,379 +5955,14 @@ byte const *c_model_animation_graph::get_animation_data_address_from_local_anima
 	byte const *result = NULL;
 	c_model_animation const *animation = get_local_animation(local_index);
 
-	if (TEST_FLAG(animation->internal_flags, _animation_written_to_cache_bit))
-	{
-		match_assert(THIS_FILE, 7317, animation->animation_tag_data.size == 0);
-		match_assert(THIS_FILE, 7318, animation->parent_graph_block_index != NONE);
-		match_assert(THIS_FILE, 7319, animation->parent_graph_block_index < animation_cache_blocks.count);
+	match_assert(THIS_FILE, 7529, animation);
+	match_assert(THIS_FILE, 7550, animation->animation_tag_data.size != 0);
 
-		s_animation_block_info *subblock_info = TAG_BLOCK_GET_ELEMENT(&animation_cache_blocks, animation->parent_graph_block_index, s_animation_block_info);
-
-		match_assert(THIS_FILE, 7323, subblock_info->written_to_cache== true);
-		match_assert(THIS_FILE, 7324, animation->parent_graph_block_offset>=0);
-		match_assert(THIS_FILE, 7325, animation->parent_graph_block_offset + animation->data_sizes.total_size() <= subblock_info->animation_block_size);
-
-		result = (byte const *)animation_cache_retrieve_data(subblock_info, animation->name);
-		result += animation->parent_graph_block_offset;
-	}
-	else
-	{
-		match_assert(THIS_FILE, 7550, animation->animation_tag_data.size != 0);
-
-		result = (byte const *)tag_data_get_pointer(&animation->animation_tag_data, 0, 0);
-	}
+	result = (byte const *)tag_data_get_pointer(&animation->animation_tag_data, 0, 0);
 
 	match_assert(THIS_FILE, 7554, result!=NULL);
 
 	return result;
-}
-
-byte const *c_model_animation_graph::get_animation_data_address(string_id animation_name, long subblock_index) const
-{
-	match_assert(THIS_FILE, 7345, subblock_index != NONE);
-	match_assert(THIS_FILE, 7346, subblock_index < animation_cache_blocks.count);
-
-	byte const *result = NULL;
-	s_animation_block_info *subblock_info = TAG_BLOCK_GET_ELEMENT(&animation_cache_blocks, subblock_index, s_animation_block_info);
-
-	match_assert(THIS_FILE, 7351, subblock_info->written_to_cache== true);
-
-	result = (byte const *)animation_cache_retrieve_data(subblock_info, animation_name);
-
-	return result;
-}
-
-void c_model_animation_graph::precache_animation_data_from_local_animation(long local_index) const
-{
-	match_assert(THIS_FILE, 7375, local_index>=0 && local_index<resources.animations.count);
-
-	c_model_animation const *animation = get_local_animation(local_index);
-
-	if (TEST_FLAG(animation->internal_flags, _animation_written_to_cache_bit))
-	{
-		match_assert(THIS_FILE, 7381, animation->parent_graph_block_index != NONE);
-		match_assert(THIS_FILE, 7382, animation->animation_tag_data.size == 0);
-
-		precache_animation_data(animation->parent_graph_block_index, true);
-	}
-}
-
-void c_model_animation_graph::precache_animation_data(long subblock_index, bool important) const
-{
-	match_assert(THIS_FILE, 7392, subblock_index != NONE);
-	match_assert(THIS_FILE, 7393, subblock_index < animation_cache_blocks.count);
-
-	s_animation_block_info *subblock_info = TAG_BLOCK_GET_ELEMENT(&animation_cache_blocks, subblock_index, s_animation_block_info);
-
-	if (subblock_info->written_to_cache)
-	{
-		animation_cache_preload_data(subblock_info, important);
-	}
-}
-
-#ifdef TAG_BUILD
-
-s_animation_block_info *c_model_animation_graph::new_animation_cache_block(long graph_index, array_template<byte> const *animation_cache)
-{
-	long block_index = tag_block_add_element(&animation_cache_blocks);
-
-	match_vassert(THIS_FILE, 7411, block_index != NONE, "not enough maximum blocks in the animation_cache_blocks tag block");
-
-	s_animation_block_info *animation_info = TAG_BLOCK_GET_ELEMENT(&animation_cache_blocks, animation_cache_blocks.count - 1, s_animation_block_info);
-
-	animation_info->owner_tag_index = graph_index;
-	animation_info->animation_block_offset = animation_cache->size();
-	animation_info->animation_block_size = 0;
-	animation_info->runtime_cache_block_index = NONE;
-	animation_info->written_to_cache = false;
-
-	return animation_info;
-}
-
-/* animations share a block of the cache until it has 32K */
-void c_model_animation_graph::add_animation_to_cache(long graph_index, c_animation_id animation_id, array_template<byte> *animation_cache)
-{
-	if (animation_id.valid() && animation_id.subgraph() == NONE)
-	{
-		c_model_animation *animation = get_local_writable_animation(animation_id.index());
-
-		if (animation->parent_graph_block_index == NONE)
-		{
-			s_animation_block_info *animation_info = NULL;
-			long write_offset = 0;
-			bool new_block_required = true;
-
-			if (animation_cache_blocks.count > 0)
-			{
-				animation_info = TAG_BLOCK_GET_ELEMENT(&animation_cache_blocks, animation_cache_blocks.count - 1, s_animation_block_info);
-
-				long proposed_write_offset = align_animation_data_offset(animation_info->animation_block_size);
-
-				match_assert(THIS_FILE, 7449, proposed_write_offset >= animation_info->animation_block_size);
-
-				if (proposed_write_offset + animation->animation_tag_data.size < k_maximum_shared_animation_block_size)
-				{
-					write_offset = proposed_write_offset;
-					new_block_required = false;
-				}
-			}
-
-			if (new_block_required)
-			{
-				new_animation_cache_block(graph_index, animation_cache);
-				animation_info = TAG_BLOCK_GET_ELEMENT(&animation_cache_blocks, animation_cache_blocks.count - 1, s_animation_block_info);
-				write_offset = 0;
-				match_assert(THIS_FILE, 7464, animation_info->animation_block_size == 0);
-			}
-
-			long alignment_padding = write_offset - animation_info->animation_block_size;
-
-			match_assert(THIS_FILE, 7472, alignment_padding <= k_animation_alignment_mask);
-
-			animation->parent_graph_block_index = animation_cache_blocks.count - 1;
-			animation->parent_graph_block_offset = write_offset;
-			animation_info->animation_block_size = write_offset + animation->animation_tag_data.size;
-
-			if (alignment_padding > 0)
-			{
-				animation_cache->grow(alignment_padding);
-			}
-
-			animation_cache->append(animation->animation_tag_data.address, animation->animation_tag_data.size);
-		}
-	}
-}
-
-/* the animations that are used together are next to each other */
-void c_model_animation_graph::build_animation_cache(long graph_index, array_template<byte> *animation_cache)
-{
-	long index;
-
-	animation_cache->resize(0);
-	tag_block_resize(&animation_cache_blocks, 0);
-
-	for (index = 0; index < resources.animations.count; index++)
-	{
-		c_model_animation *animation = get_local_writable_animation(index);
-
-		animation->parent_graph_block_index = NONE;
-		SET_BIT(animation->internal_flags, _animation_written_to_cache_bit, false);
-	}
-
-	for (index = 0; index < contents.suspensions.count; index++)
-	{
-		c_vehicle_suspension const *suspension = TAG_BLOCK_GET_ELEMENT(&contents.suspensions, index, c_vehicle_suspension);
-
-		add_animation_to_cache(graph_index, suspension->animation, animation_cache);
-	}
-
-	for (index = 0; index < contents.object_overlays.count; index++)
-	{
-		s_object_overlay const *object_overlay = TAG_BLOCK_GET_ELEMENT(&contents.object_overlays, index, s_object_overlay);
-
-		add_animation_to_cache(graph_index, object_overlay->animation, animation_cache);
-	}
-
-	for (long mode_index = 0; mode_index < contents.modes.count; mode_index++)
-	{
-		c_animation_mode const *mode = (c_animation_mode const *)tag_block_get_element(&contents.modes, mode_index);
-
-		for (long class_index = 0; class_index < mode->weapon_class.count; class_index++)
-		{
-			c_weapon_class const *weapon_class = (c_weapon_class const *)tag_block_get_element(&mode->weapon_class, class_index);
-
-			for (long type_index = 0; type_index < weapon_class->types.count; type_index++)
-			{
-				c_weapon_type const *weapon_type = (c_weapon_type const *)tag_block_get_element(&weapon_class->types, type_index);
-
-				for (index = 0; index < weapon_type->actions.count; index++)
-				{
-					s_animation_entry const *action = TAG_BLOCK_GET_ELEMENT(&weapon_type->actions, index, s_animation_entry);
-
-					add_animation_to_cache(graph_index, action->animation, animation_cache);
-				}
-
-				for (index = 0; index < weapon_type->overlays.count; index++)
-				{
-					s_animation_entry const *overlay = TAG_BLOCK_GET_ELEMENT(&weapon_type->overlays, index, s_animation_entry);
-
-					add_animation_to_cache(graph_index, overlay->animation, animation_cache);
-				}
-
-				for (index = 0; index < weapon_type->damage_animations.count; index++)
-				{
-					s_animation_damage_actions const *damage_actions = TAG_BLOCK_GET_ELEMENT(&weapon_type->damage_animations, index, s_animation_damage_actions);
-
-					for (long direction_index = 0; direction_index < damage_actions->direction.count; direction_index++)
-					{
-						s_animation_damage_direction const *damage_direction = TAG_BLOCK_GET_ELEMENT(&damage_actions->direction, direction_index, s_animation_damage_direction);
-
-						for (long region_index = 0; region_index < damage_direction->region.count; region_index++)
-						{
-							add_animation_to_cache(graph_index, *TAG_BLOCK_GET_ELEMENT(&damage_direction->region, region_index, c_animation_id), animation_cache);
-						}
-					}
-				}
-
-				for (index = 0; index < weapon_type->transitions.count; index++)
-				{
-					s_animation_transition_source const *transition = TAG_BLOCK_GET_ELEMENT(&weapon_type->transitions, index, s_animation_transition_source);
-
-					for (long destination_index = 0; destination_index < transition->destinations.count; destination_index++)
-					{
-						s_animation_transition_destination const *destination = TAG_BLOCK_GET_ELEMENT(&transition->destinations, destination_index, s_animation_transition_destination);
-
-						add_animation_to_cache(graph_index, destination->animation, animation_cache);
-					}
-				}
-			}
-		}
-	}
-
-	c_animation_id animation_id;
-
-	animation_id.set_index(0);
-
-	for (index = 0; index < resources.animations.count; index++)
-	{
-		animation_id.set_index((short)index);
-		add_animation_to_cache(graph_index, animation_id, animation_cache);
-	}
-}
-
-void c_model_animation_graph::release_animation_data_written_to_cache()
-{
-	for (long animation_index = 0; animation_index < resources.animations.count; animation_index++)
-	{
-		c_model_animation *animation = get_local_writable_animation(animation_index);
-
-		SET_BIT(animation->internal_flags, _animation_written_to_cache_bit, false);
-
-		if (animation->parent_graph_block_index != NONE && animation_block_written_to_cache(animation->parent_graph_block_index))
-		{
-			SET_BIT(animation->internal_flags, _animation_written_to_cache_bit, true);
-			tag_data_resize(&animation->animation_tag_data, 0);
-		}
-	}
-}
-
-bool c_model_animation_graph::write_to_cache(long graph_index, c_tag_file_cache_writer *tag_file_cache_writer)
-{
-	match_assert(THIS_FILE, 7633, tag_file_cache_writer);
-
-	if (!TEST_BIT(resources.flags, k_written_to_cache_bit))
-	{
-		match_assert(THIS_FILE, 7640, !g_cache_file_build_in_progress || TEST_BIT(resources.flags, k_prepared_for_cache_bit));
-
-		array_template<byte> temp_animation_cache;
-
-		temp_animation_cache.clear();
-		build_animation_cache(graph_index, &temp_animation_cache);
-
-		bool success = true;
-
-		for (long block_index = 0; success && block_index < animation_cache_blocks.count; block_index++)
-		{
-			s_animation_block_info *animation_block = TAG_BLOCK_GET_ELEMENT(&animation_cache_blocks, block_index, s_animation_block_info);
-
-			if (animation_block->animation_block_size > 0)
-			{
-				match_assert(THIS_FILE, 7655, animation_block->animation_block_size + animation_block->animation_block_offset <= temp_animation_cache.size());
-
-				long cache_file_offset = 0;
-
-				byte const *block_data = temp_animation_cache.elements + animation_block->animation_block_offset;
-
-				if (!tag_file_cache_writer->write(6, block_data, animation_block->animation_block_size, &cache_file_offset))
-				{
-					error(_error_category_animation, _error_silent, "failed to add animation graph to dynamic cache file.\n");
-					success = false;
-					break;
-				}
-
-				animation_block->animation_block_offset = cache_file_offset;
-				animation_block->written_to_cache = true;
-			}
-		}
-
-		temp_animation_cache.resize(0);
-		SET_BIT(resources.flags, k_written_to_cache_bit, true);
-		release_animation_data_written_to_cache();
-		build_precache_lists();
-	}
-
-	return true;
-}
-
-/* the root of the first frame of each animation, for which the game does not have to read the animation from the disk */
-void c_model_animation_graph::build_animation_starting_points()
-{
-	tag_block_resize(&animation_starting_points, 0);
-
-	for (long animation_index = 0; animation_index < resources.animations.count; animation_index++)
-	{
-		c_model_animation *animation = get_local_writable_animation(animation_index);
-
-		animation->parent_graph_starting_index = NONE;
-
-		if (animation->animation_type == _animation_base && animation->frame_info_type == _animation_frame_info_none)
-		{
-			long starting_point_index = tag_block_add_element(&animation_starting_points);
-
-			if (starting_point_index != NONE)
-			{
-				real_orientation orientation = *global_identity_orientation;
-				real_orientation decompressed;
-				c_animation_id animation_id;
-
-				animation_id.set_index((short)animation_index);
-				compute_node_orientations(this, animation_id, 1, 0.0f, 1.0f, NULL, NULL, &orientation, false);
-
-				c_quantized_orientation *starting_point = TAG_BLOCK_GET_ELEMENT(&animation_starting_points, starting_point_index, c_quantized_orientation);
-
-				starting_point->compress(&orientation);
-				starting_point->decompress(&decompressed);
-
-				match_assert(THIS_FILE, 7757, realcmp(orientation.rotation.v.i, decompressed.rotation.v.i));
-				match_assert(THIS_FILE, 7758, realcmp(orientation.rotation.v.j, decompressed.rotation.v.j));
-				match_assert(THIS_FILE, 7759, realcmp(orientation.rotation.v.k, decompressed.rotation.v.k));
-				match_assert(THIS_FILE, 7760, realcmp(orientation.rotation.w, decompressed.rotation.w));
-				match_assert(THIS_FILE, 7761, realcmp(orientation.translation.x, decompressed.translation.x));
-				match_assert(THIS_FILE, 7762, realcmp(orientation.translation.y, decompressed.translation.y));
-				match_assert(THIS_FILE, 7763, realcmp(orientation.translation.z, decompressed.translation.z));
-				match_assert(THIS_FILE, 7764, realcmp(orientation.scale, decompressed.scale));
-			}
-
-			animation->parent_graph_starting_index = (short)starting_point_index;
-		}
-	}
-}
-
-bool c_model_animation_graph::animation_block_written_to_cache(long subblock_index) const
-{
-	match_assert(THIS_FILE, 7776, subblock_index != NONE);
-	match_assert(THIS_FILE, 7777, subblock_index < animation_cache_blocks.count);
-
-	bool written_to_cache = false;
-	s_animation_block_info const *animation_info = TAG_BLOCK_GET_ELEMENT(&animation_cache_blocks, subblock_index, s_animation_block_info);
-
-	if (animation_info->written_to_cache)
-	{
-		written_to_cache = true;
-	}
-
-	return written_to_cache;
-}
-#endif // TAG_BUILD
-
-void c_model_animation_graph::update_parent_graph_index(long graph_index)
-{
-	for (long subblock_index = 0; subblock_index < animation_cache_blocks.count; subblock_index++)
-	{
-		s_animation_block_info *subblock_info = TAG_BLOCK_GET_ELEMENT(&animation_cache_blocks, subblock_index, s_animation_block_info);
-
-		subblock_info->owner_tag_index = graph_index;
-	}
 }
 
 void c_model_animation_graph::get_graph_and_animation(c_animation_id animation_id, c_model_animation_graph const **graph, c_model_animation const **animation) const
@@ -6260,29 +5996,17 @@ bool c_model_animation_graph::get_animation_starting_point(c_animation_id animat
 
 	c_model_animation_graph const *graph;
 	c_model_animation const *animation;
-	bool result = false;
+	real frame_time = 0.0f;
 
 	get_graph_and_animation(animation_id, &graph, &animation);
 
 	match_assert(THIS_FILE, 8073, graph);
 	match_assert(THIS_FILE, 8074, animation);
 
-	if (animation->parent_graph_starting_index != NONE)
-	{
-		match_assert(THIS_FILE, 7849, animation->parent_graph_starting_index<graph->animation_starting_points.count);
+	/* 2004 had the first orientations of all animations ready in the graph */
+	compute_node_orientations(this, animation_id, 1, frame_time, 1.0f, get_node_remap_data_for_animation(NONE, animation_id), NULL, orientation, true);
 
-		c_quantized_orientation const *starting_point = TAG_BLOCK_GET_ELEMENT(&graph->animation_starting_points, animation->parent_graph_starting_index, c_quantized_orientation const);
-
-		starting_point->decompress(orientation);
-		precache_animation(animation_id);
-		result = true;
-	}
-	else
-	{
-		*orientation = *global_identity_orientation;
-	}
-
-	return result;
+	return true;
 }
 
 bool c_model_animation_graph::test_inheritance_list() const
@@ -6296,70 +6020,14 @@ bool c_model_animation_graph::test_inheritance_list() const
 		if (this_data->inherited_tag_reference.index == NONE ||
 			this_data->node_remap_flags.count <= 0 ||
 			this_data->node_remap.count <= 0 ||
-			this_data->node_remap_flags.address == NULL ||
-			this_data->node_remap.address == NULL)
+			this_data->node_remap_flags.offset_from_base_address == NONE ||
+			this_data->node_remap.offset_from_base_address == NONE)
 		{
 			result = false;
 		}
 	}
 
 	return result;
-}
-
-void c_model_animation_graph::precache_animation(c_animation_id animation_id) const
-{
-	c_profile_section_scoped profile_scope_precache_animation(&profile_section_precache_animation);
-
-	if (!animation_cache_unavailable() && animation_id.valid())
-	{
-		c_model_animation_graph const *local_graph = this;
-
-		if (animation_id.subgraph() != NONE)
-		{
-			local_graph = get_inherited_graph(animation_id.subgraph());
-		}
-
-		c_model_animation const *animation = local_graph->get_local_animation(animation_id.index());
-
-		if (animation->runtime_parent_animation_index != NONE)
-		{
-			animation = local_graph->get_local_animation(animation->runtime_parent_animation_index);
-		}
-
-		local_graph->precache_animation_data_from_local_animation(animation_id.index());
-
-		while (animation->next_animation_index != NONE)
-		{
-			local_graph->precache_animation_data_from_local_animation(animation->next_animation_index);
-			animation = local_graph->get_local_animation(animation->next_animation_index);
-		}
-	}
-}
-
-void c_model_animation_graph::precache_all_local_animations() const
-{
-	for (long subblock_index = 0; subblock_index < animation_cache_blocks.count; subblock_index++)
-	{
-		s_animation_block_info *subblock_info = TAG_BLOCK_GET_ELEMENT(&animation_cache_blocks, subblock_index, s_animation_block_info);
-
-		if (subblock_info->written_to_cache)
-		{
-			animation_cache_preload_data(subblock_info, false);
-		}
-	}
-}
-
-void c_model_animation_graph::precache_all_animations() const
-{
-	precache_all_local_animations();
-
-	for (long subgraph_index = 0; subgraph_index < runtime_data.inheritence_block.count; subgraph_index++)
-	{
-		c_model_animation_graph const *subgraph = get_inherited_graph(subgraph_index);
-
-		match_assert(THIS_FILE, 7946, subgraph);
-		subgraph->precache_all_local_animations();
-	}
 }
 
 void c_model_animation::get_local_animation_data(c_animation_data *animation_data) const
@@ -6415,299 +6083,3 @@ void animation_graph_flag_deterministic_nodes(long animation_graph_index, c_stat
 		flags->set(origin_marker_node, true);
 	}
 }
-
-bool animation_graph_verify_cached_data(long animation_graph_index)
-{
-	bool result = true;
-
-	return result;
-}
-
-void c_model_animation_graph::internal_precache_animations_for_weapon_type(string_id mode_name, string_id weapon_class_name, string_id weapon_type_name, bool high_priority, bool low_priority) const
-{
-	if (high_priority || low_priority)
-	{
-		c_weapon_type const *weapon_type = find_weapon_type(mode_name, weapon_class_name, weapon_type_name);
-
-		if (weapon_type != NULL)
-		{
-			if (high_priority)
-			{
-				for (long high_index = 0; high_index < weapon_type->high_precache_list.count; high_index++)
-				{
-					long const *subblock_index = TAG_BLOCK_GET_ELEMENT(&weapon_type->high_precache_list, high_index, long const);
-
-					precache_animation_data(*subblock_index, true);
-				}
-			}
-
-			if (low_priority)
-			{
-				for (long low_index = 0; low_index < weapon_type->low_precache_list.count; low_index++)
-				{
-					long const *subblock_index = TAG_BLOCK_GET_ELEMENT(&weapon_type->low_precache_list, low_index, long const);
-
-					precache_animation_data(*subblock_index, false);
-				}
-			}
-		}
-	}
-}
-
-void c_model_animation_graph::internal_precache_local_animations(string_id mode_name, string_id weapon_class_name, string_id weapon_type_name, bool high_priority, bool low_priority) const
-{
-	if (high_priority || low_priority)
-	{
-		internal_precache_animations_for_weapon_type(mode_name, weapon_class_name, weapon_type_name, high_priority, low_priority);
-		internal_precache_animations_for_weapon_type(mode_name, weapon_class_name, _string_id_any, high_priority, low_priority);
-		internal_precache_animations_for_weapon_type(mode_name, _string_id_any, weapon_type_name, high_priority, low_priority);
-		internal_precache_animations_for_weapon_type(mode_name, _string_id_any, _string_id_any, high_priority, low_priority);
-		internal_precache_animations_for_weapon_type(_string_id_any, _string_id_any, _string_id_any, high_priority, low_priority);
-	}
-}
-
-void c_model_animation_graph::precache_animations_in_precache_lists(string_id mode_name, string_id weapon_class_name, string_id weapon_type_name, bool high_priority, bool low_priority) const
-{
-	if (high_priority || low_priority)
-	{
-		internal_precache_local_animations(mode_name, weapon_class_name, weapon_type_name, high_priority, low_priority);
-
-		for (long subgraph_index = 0; subgraph_index < runtime_data.inheritence_block.count; subgraph_index++)
-		{
-			c_model_animation_graph const *subgraph = get_inherited_graph(subgraph_index);
-
-			match_assert(THIS_FILE, 8101, subgraph);
-			subgraph->internal_precache_local_animations(mode_name, weapon_class_name, weapon_type_name, high_priority, low_priority);
-		}
-	}
-}
-
-#ifdef TAG_BUILD
-
-void c_model_animation_graph::add_animation_to_precache_list(tag_block *precache_list, c_animation_id animation_id) const
-{
-	if (animation_id.valid() && animation_id.subgraph() == NONE)
-	{
-		c_model_animation const *animation = get_local_animation(animation_id.index());
-
-		if (animation && animation->parent_graph_block_index != NONE && animation_block_written_to_cache(animation->parent_graph_block_index))
-		{
-			long subblock_index = animation->parent_graph_block_index;
-			bool found = false;
-
-			for (long index = 0; index < precache_list->count && !found; index++)
-			{
-				if (*TAG_BLOCK_GET_ELEMENT(precache_list, index, long) == subblock_index)
-				{
-					found = true;
-				}
-			}
-
-			if (!found)
-			{
-				long new_index = tag_block_add_element(precache_list);
-
-				if (new_index != NONE)
-				{
-					*TAG_BLOCK_GET_ELEMENT(precache_list, new_index, long) = subblock_index;
-				}
-			}
-		}
-	}
-}
-
-void c_model_animation_graph::add_animation_and_variations_to_precache_list(tag_block *precache_list, c_animation_id animation_id) const
-{
-	if (animation_id.valid() && animation_id.subgraph() == NONE)
-	{
-		animation_id = find_top_of_variation_chain(animation_id);
-
-		match_assert(THIS_FILE, 8163, animation_id.index() >= 0 && animation_id.index()<resources.animations.count);
-
-		c_model_animation const *animation = get_local_animation(animation_id.index());
-
-		add_animation_to_precache_list(precache_list, animation_id);
-
-		/* The original adds the first animation again for each variation. */
-		while (animation->next_animation_index != NONE)
-		{
-			animation = get_local_animation(animation->next_animation_index);
-			add_animation_to_precache_list(precache_list, animation_id);
-		}
-	}
-}
-
-void c_model_animation_graph::build_precache_lists_for_weapon_type(string_id mode_name, string_id weapon_class_name, string_id weapon_type_name, c_weapon_type *weapon_type) const
-{
-	tag_block *high_precache_list = &weapon_type->high_precache_list;
-	c_animation_id animation_id;
-	long index;
-
-	tag_block_resize(high_precache_list, 0);
-
-	tag_block *low_precache_list = &weapon_type->low_precache_list;
-
-	tag_block_resize(low_precache_list, 0);
-
-	animation_id = find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_idle, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_look, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_grip, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_aim_still_up, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_aim_still_down, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_aim_move_up, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_aim_move_down, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-	animation_id = find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_turn_left, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-	animation_id = find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_turn_right, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-	animation_id = find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_move_front, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-	animation_id = find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_move_back, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-	animation_id = find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_move_left, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-	animation_id = find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_move_right, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-	animation_id = find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_walk_front, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-	animation_id = find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_walk_back, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-	animation_id = find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_walk_left, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-	animation_id = find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_walk_right, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-	animation_id = find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_airborne, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-	animation_id = find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_enter, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-	animation_id = find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_exit, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-	animation_id = find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_ready, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-	animation_id = find_action(mode_name, weapon_class_name, weapon_type_name, _string_id_put_away, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_acc_front_back, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_acc_left_right, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_acc_up_down, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_fire_1, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_fire_2, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_reload_1, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_reload_2, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_reload_empty, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_reload_full, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_landing_dead, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-	animation_id = find_overlay(mode_name, weapon_class_name, weapon_type_name, _string_id_airborne_dead, NULL, NULL, NULL);
-	add_animation_and_variations_to_precache_list(high_precache_list, animation_id);
-
-	for (index = 0; index < weapon_type->actions.count; index++)
-	{
-		s_animation_entry const *action = TAG_BLOCK_GET_ELEMENT(&weapon_type->actions, index, s_animation_entry);
-
-		add_animation_and_variations_to_precache_list(low_precache_list, action->animation);
-	}
-
-	for (index = 0; index < weapon_type->overlays.count; index++)
-	{
-		s_animation_entry const *overlay = TAG_BLOCK_GET_ELEMENT(&weapon_type->overlays, index, s_animation_entry);
-
-		add_animation_and_variations_to_precache_list(low_precache_list, overlay->animation);
-	}
-
-	for (index = 0; index < weapon_type->damage_animations.count; index++)
-	{
-		s_animation_damage_actions const *damage_actions = TAG_BLOCK_GET_ELEMENT(&weapon_type->damage_animations, index, s_animation_damage_actions);
-
-		for (long direction_index = 0; direction_index < damage_actions->direction.count; direction_index++)
-		{
-			s_animation_damage_direction const *damage_direction = TAG_BLOCK_GET_ELEMENT(&damage_actions->direction, direction_index, s_animation_damage_direction);
-
-			for (long region_index = 0; region_index < damage_direction->region.count; region_index++)
-			{
-				add_animation_and_variations_to_precache_list(low_precache_list, *TAG_BLOCK_GET_ELEMENT(&damage_direction->region, region_index, c_animation_id));
-			}
-		}
-	}
-
-	for (index = 0; index < weapon_type->transitions.count; index++)
-	{
-		s_animation_transition_source const *transition = TAG_BLOCK_GET_ELEMENT(&weapon_type->transitions, index, s_animation_transition_source);
-
-		for (long destination_index = 0; destination_index < transition->destinations.count; destination_index++)
-		{
-			s_animation_transition_destination const *destination = TAG_BLOCK_GET_ELEMENT(&transition->destinations, destination_index, s_animation_transition_destination);
-
-			add_animation_and_variations_to_precache_list(low_precache_list, destination->animation);
-		}
-	}
-}
-
-void c_model_animation_graph::build_precache_lists()
-{
-	for (long mode_index = 0; mode_index < contents.modes.count; mode_index++)
-	{
-		c_animation_mode *mode = (c_animation_mode *)tag_block_get_element(&contents.modes, mode_index);
-
-		for (long class_index = 0; class_index < mode->weapon_class.count; class_index++)
-		{
-			c_weapon_class *weapon_class = (c_weapon_class *)tag_block_get_element(&mode->weapon_class, class_index);
-
-			for (long type_index = 0; type_index < weapon_class->types.count; type_index++)
-			{
-				c_weapon_type *weapon_type = (c_weapon_type *)tag_block_get_element(&weapon_class->types, type_index);
-
-				build_precache_lists_for_weapon_type(mode->name, weapon_class->name, weapon_type->name, weapon_type);
-			}
-		}
-	}
-}
-#endif // TAG_BUILD
-
-void precache_animation_by_name(long animation_graph_index, string_id animation_name)
-{
-	if (animation_graph_index != NONE)
-	{
-		c_model_animation_graph const *graph = c_model_animation_graph::get(animation_graph_index);
-		graph->find_animation(animation_name);
-	}
-}
-
-#ifdef TAG_BUILD
-
-void c_model_animation_graph::clear_precache_lists()
-{
-	for (long mode_index = 0; mode_index < contents.modes.count; mode_index++)
-	{
-		c_animation_mode *mode = (c_animation_mode *)tag_block_get_element(&contents.modes, mode_index);
-
-		for (long class_index = 0; class_index < mode->weapon_class.count; class_index++)
-		{
-			c_weapon_class *weapon_class = (c_weapon_class *)tag_block_get_element(&mode->weapon_class, class_index);
-
-			for (long type_index = 0; type_index < weapon_class->types.count; type_index++)
-			{
-				c_weapon_type *weapon_type = (c_weapon_type *)tag_block_get_element(&weapon_class->types, type_index);
-
-				tag_block_resize(&weapon_type->high_precache_list, 0);
-				tag_block_resize(&weapon_type->low_precache_list, 0);
-			}
-		}
-	}
-}
-#endif // TAG_BUILD

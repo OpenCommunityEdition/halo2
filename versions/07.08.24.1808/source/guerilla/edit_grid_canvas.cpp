@@ -54,7 +54,8 @@ DWORD edit_grid_header_canvas::OnColumnHeaderButtonDown(int row, int column, CPo
 
 	if (button != NONE && TEST_FLAG(valid_buttons, button))
 	{
-		active_buttons = FLAG(button) | HEADER_BUTTON_PRESSED;
+		SET_FLAG(active_buttons, button, TRUE);
+		SET_MASK(active_buttons, HEADER_BUTTON_PRESSED, TRUE);
 	}
 
 	return active_buttons;
@@ -65,18 +66,10 @@ DWORD edit_grid_header_canvas::OnColumnHeaderButtonUp(int row, int column, CPoin
 	DWORD active_buttons = 0;
 	int button = m_header.button_from_point(point.x, point.y);
 
-	if (button != NONE)
+	if (button != NONE && TEST_FLAG(valid_buttons, button))
 	{
-		active_buttons = FLAG(button);
-
-		if (active_buttons & valid_buttons)
-		{
-			m_grid->PostMessage(m_header.command_from_button(button), column);
-		}
-		else
-		{
-			active_buttons = 0;
-		}
+		SET_FLAG(active_buttons, button, TRUE);
+		m_grid->PostMessage(m_header.command_from_button(button), column);
 	}
 
 	return active_buttons;
@@ -89,30 +82,24 @@ DWORD edit_grid_header_canvas::OnColumnHeaderMouseOver(int row, int column, CPoi
 
 	if (button != NONE && TEST_FLAG(valid_buttons, button))
 	{
-		new_active_buttons = FLAG(button);
+		SET_FLAG(new_active_buttons, button, TRUE);
 	}
 
-	if (active_buttons & HEADER_BUTTON_PRESSED)
-	{
-		new_active_buttons |= HEADER_BUTTON_PRESSED;
-	}
-	else
-	{
-		new_active_buttons &= ~HEADER_BUTTON_PRESSED;
-	}
+	SET_MASK(new_active_buttons, HEADER_BUTTON_PRESSED, active_buttons & HEADER_BUTTON_PRESSED);
 
 	return new_active_buttons;
 }
 
 BOOL edit_grid_header_canvas::DrawColumnHeader(CDC* dc, int row, int column, CRect& rectangle, DWORD active_buttons, DWORD valid_buttons, BOOL erase_background) const
 {
-	bool pressed = (active_buttons & HEADER_BUTTON_PRESSED) != 0;
-	DWORD buttons = active_buttons & valid_buttons & ~HEADER_BUTTON_PRESSED;
+	bool pressed = TEST_MASK(active_buttons, HEADER_BUTTON_PRESSED);
+
+	SET_MASK(active_buttons, HEADER_BUTTON_PRESSED, FALSE);
+
 	int selected_button = NONE;
 
-	while (buttons)
+	for (DWORD buttons = valid_buttons & active_buttons; buttons; buttons >>= 1)
 	{
-		buttons >>= 1;
 		selected_button++;
 	}
 
@@ -154,8 +141,8 @@ void edit_grid_cell_canvas::GetTextRect(int row, int column, CRect& rectangle)
 
 			CSize size = default_cell->GetTextExtent(0, 0, text);
 
-			rectangle.right = rectangle.left + size.cx;
-			rectangle.bottom = rectangle.bottom + size.cy;
+			rectangle.right += size.cx - rectangle.Width();
+			rectangle.bottom += size.cy;
 		}
 	}
 	else

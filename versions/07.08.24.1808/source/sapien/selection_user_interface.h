@@ -11,7 +11,7 @@ struct delete_item_transaction;
 struct select_item_transaction;
 
 /* What a tool does in the game view: the view hands it the changes of the selection, the mouse and the keyboard. */
-class __declspec(novtable) selection_user_interface
+class selection_user_interface
 {
 public:
 	virtual void activate() = 0;

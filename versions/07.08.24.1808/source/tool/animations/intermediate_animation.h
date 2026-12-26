@@ -41,6 +41,7 @@ enum
 enum string_id;
 struct animation;
 struct s_file_reference;
+struct tag_block;
 
 class intermediate_animation_frame_node
 {
@@ -81,7 +82,7 @@ class intermediate_animation_actor_node
 public:
 	intermediate_animation_actor_node()
 	{
-		name[0] = '\0';
+		name[0] = L'\0';
 		parent_node_index = NONE;
 		first_child_node_index = NONE;
 		next_sibling_node_index = NONE;
@@ -120,7 +121,7 @@ public:
 		}
 	}
 
-	char name[32];
+	wchar_t name[32];
 	short parent_node_index;
 	short first_child_node_index;
 	short next_sibling_node_index;
@@ -128,7 +129,7 @@ public:
 	bool child_touches_world;
 	bool descendant_touches_world;
 	array_template<short> keyframe_frame_indices[NUMBER_OF_INTERMEDIATE_ANIMATION_STREAMS];
-	array_template<long> unknown_50;
+	array_template<real> unknown_50;
 };
 
 class intermediate_animation_actor
@@ -136,15 +137,21 @@ class intermediate_animation_actor
 public:
 	intermediate_animation_actor()
 	{
-		name[0] = '\0';
+		name[0] = L'\0';
 		node_count = NONE;
 		node_list_checksum = 0;
 		biped_control_orientations.clear();
 	}
 
+	/* the name is a guess */
+	bool has_biped_control_orientations() const
+	{
+		return biped_control_orientations.size() > 0;
+	}
+
 	real_orientation *get_biped_control_orientation(long frame_index);
 
-	char name[32];
+	wchar_t name[64];
 	short node_count;
 	long node_list_checksum;
 	array_template<intermediate_animation_frame> frames;
@@ -177,9 +184,11 @@ public:
 
 intermediate_animation *intermediate_animation_new_from_jma(s_file_reference *file);
 void intermediate_animation_delete(intermediate_animation *animation);
+void intermediate_actor_build_animation_nodes(tag_block *animation_node_block, intermediate_animation_actor const *intermediate_actor);
 void intermediate_actor_get_animated_node_flags(long animation_type, unsigned long *translation_flags, unsigned long *rotation_flags, unsigned long *scale_flags, long bit_count, intermediate_animation_actor const *actor);
 bool intermediate_actor_build_frame_info(long frame_info_type, long animation_type, long frame_count, dynamic_array *frame_info_data, intermediate_animation_actor *intermediate_actor, string_id root_node_name);
 bool intermediate_actor_build_uncompressed_data(unsigned long const *translation_flags, unsigned long const *rotation_flags, unsigned long const *scale_flags, array_template<byte> *uncompressed_data, long node_count, long frame_count, long animation_type, intermediate_animation_actor const *intermediate_actor);
+unsigned long intermediate_actor_compute_checksum(intermediate_animation_actor const *actor);
 
 /* ---------- globals */
 

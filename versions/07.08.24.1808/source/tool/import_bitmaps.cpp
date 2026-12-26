@@ -1,12 +1,14 @@
 /* ---------- headers */
 
+#include "architect/h2alang/h2alang.h"
 #include "bitmaps/bitmap_extract.h"
 #include "bitmaps/bitmap_group.h"
 #include "bitmaps/bitmaps.h"
-#include "bitmaps/tiff_file.h"
+#include "bitmaps/targa_file.h"
 #include "cache/cache_files.h"
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
+#include "cseries/cseries_windows.h"
 #include "cseries/debug_memory.h"
 #include "tag_files/files.h"
 #include "tag_files/tag_files.h"
@@ -15,8 +17,12 @@
 #include "tool/import_bitmaps.h"
 #include "tool/tool.h"
 
+#include <shlwapi.h>
 #include <stdio.h>
 #include <string.h>
+#include <string>
+#include <vector>
+#include <wchar.h>
 
 /* ---------- constants */
 
@@ -28,6 +34,10 @@ enum
 };
 
 /* ---------- prototypes */
+
+/* tool 0x6d49a0 (bmp_file.obj) and 0x6b81c0 (GDI+, for all other formats); they return the error, their names are ours */
+wchar_t const *bmp_import(s_file_reference *file, bitmap_data **bitmap);
+wchar_t const *gdiplus_import(s_file_reference *file, bitmap_data **bitmap);
 
 static bool bitmap_group_from_data_file(s_file_reference const *data_file, s_file_reference *tag_file);
 static bool import_tif(s_file_reference *file, void *user_data);
@@ -43,77 +53,86 @@ static void copy_sequence_names(long destination_index, long source_index);
 static import_definition import_bitmaps_definitions[] =
 {
 	{ "tif", import_tif, NULL, bitmap_group_from_data_file },
-	{ "tiff", import_tif, NULL, bitmap_group_from_data_file }
+	{ "tiff", import_tif, NULL, bitmap_group_from_data_file },
+	{ "tga", import_tif, NULL, bitmap_group_from_data_file },
+	{ "jpg", import_tif, NULL, bitmap_group_from_data_file },
+	{ "bmp", import_tif, NULL, bitmap_group_from_data_file }
 };
 
 static import_definition import_bitmaps_with_type_definitions[] =
 {
 	{ "tif", import_tif_with_format, NULL, bitmap_group_from_data_file },
-	{ "tiff", import_tif_with_format, NULL, bitmap_group_from_data_file }
+	{ "tiff", import_tif_with_format, NULL, bitmap_group_from_data_file },
+	{ "tga", import_tif_with_format, NULL, bitmap_group_from_data_file },
+	{ "jpg", import_tif_with_format, NULL, bitmap_group_from_data_file },
+	{ "bmp", import_tif_with_format, NULL, bitmap_group_from_data_file }
 };
 
 static import_definition monitor_changed_bitmaps_definitions[] =
 {
 	{ "tif", import_tif_on_change, NULL, bitmap_group_from_data_file },
-	{ "tiff", import_tif_on_change, NULL, bitmap_group_from_data_file }
+	{ "tiff", import_tif_on_change, NULL, bitmap_group_from_data_file },
+	{ "tga", import_tif_on_change, NULL, bitmap_group_from_data_file },
+	{ "jpg", import_tif_on_change, NULL, bitmap_group_from_data_file },
+	{ "bmp", import_tif_on_change, NULL, bitmap_group_from_data_file }
 };
 
-static char tag_directory_name[k_maximum_filename_length];
+static wchar_t tag_directory_name[k_maximum_filename_length];
 static bool write_debug_plate;
 
 /* ---------- code */
 
-void import_bitmaps(char **arguments)
+void import_bitmaps(wchar_t **arguments)
 {
-	s_file_reference directory;
+	s_file_reference data_reference;
 
-	if (tool_build_paths(arguments[0], NULL, &directory, tag_directory_name, NULL))
+	if (tool_build_paths(arguments[0], NULL, &data_reference, tag_directory_name, NULL))
 	{
-		use_import_definitions(import_bitmaps_definitions, NUMBEROF(import_bitmaps_definitions), &directory, NULL, false);
+		use_import_definitions(import_bitmaps_definitions, NUMBEROF(import_bitmaps_definitions), &data_reference, NULL, false);
 	}
 }
 
-void import_bitmaps_with_type(char **arguments)
+void import_bitmaps_with_type(wchar_t **arguments)
 {
-	s_file_reference directory;
-	long type = NONE;
+	s_file_reference data_reference;
+	short desired_type = NONE;
 
-	if (strcmp(arguments[1], "2d") == 0)
+	if (wcscmp(arguments[1], L"2d") == 0)
 	{
-		type = _bitmap_group_type_2d_textures;
+		desired_type = _bitmap_group_type_2d_textures;
 	}
-	else if (strcmp(arguments[1], "3d") == 0)
+	else if (wcscmp(arguments[1], L"3d") == 0)
 	{
-		type = _bitmap_group_type_3d_textures;
+		desired_type = _bitmap_group_type_3d_textures;
 	}
-	else if (strcmp(arguments[1], "cubemaps") == 0)
+	else if (wcscmp(arguments[1], L"cubemaps") == 0)
 	{
-		type = _bitmap_group_type_cube_maps;
+		desired_type = _bitmap_group_type_cube_maps;
 	}
-	else if (strcmp(arguments[1], "sprites") == 0)
+	else if (wcscmp(arguments[1], L"sprites") == 0)
 	{
-		type = _bitmap_group_type_sprites;
+		desired_type = _bitmap_group_type_sprites;
 	}
-	else if (strcmp(arguments[1], "interface") == 0)
+	else if (wcscmp(arguments[1], L"interface") == 0)
 	{
-		type = _bitmap_group_type_interface_bitmaps;
+		desired_type = _bitmap_group_type_interface_bitmaps;
 	}
 
-	if (tool_build_paths(arguments[0], NULL, &directory, tag_directory_name, NULL))
+	if (tool_build_paths(arguments[0], NULL, &data_reference, tag_directory_name, NULL))
 	{
-		use_import_definitions(import_bitmaps_with_type_definitions, NUMBEROF(import_bitmaps_with_type_definitions), &directory, &type, false);
+		use_import_definitions(import_bitmaps_with_type_definitions, NUMBEROF(import_bitmaps_with_type_definitions), &data_reference, &desired_type, false);
 	}
 }
 
-void monitor_changed_bitmaps(char **arguments)
+void monitor_changed_bitmaps(wchar_t **arguments)
 {
-	s_file_reference directory;
+	s_file_reference data_reference;
 
-	file_reference_create_from_path(&directory, "data", true);
-	data_change_watch_with_import_definitions(monitor_changed_bitmaps_definitions, NUMBEROF(monitor_changed_bitmaps_definitions), &directory, NULL);
+	file_reference_create_from_path(&data_reference, "data", true);
+	data_change_watch_with_import_definitions(monitor_changed_bitmaps_definitions, NUMBEROF(monitor_changed_bitmaps_definitions), &data_reference, NULL);
 }
 
-void import_bitmaps_debug(char **arguments)
+void import_bitmaps_debug(wchar_t **arguments)
 {
 	write_debug_plate = true;
 	import_bitmaps(arguments);
@@ -125,30 +144,28 @@ static char *bitmap_tag_name_from_file(s_file_reference const *file, char *tag_n
 
 	file_reference_get_name(file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), filename);
 
-	return csnzprintf(tag_name, tag_name_size, "%s", strchr(filename, '\\') + 1);
+	return csnzprintf(tag_name, tag_name_size, "%s", strstr(filename, "\\data\\") + 6);
 }
 
 static bool tif_newer_than_bitmap(s_file_reference const *file)
 {
 	bool newer = true;
-	char data_name[k_maximum_filename_length];
 	char tag_name[k_maximum_filename_length];
-	char tag_path[k_maximum_filename_length];
+	char tag_file_name[k_maximum_filename_length];
 	s_file_reference tag_file;
 
-	file_reference_get_name(file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), data_name);
-	csnzprintf(tag_name, sizeof(tag_name), "%s", strchr(data_name, '\\') + 1);
-	tag_file_get_path(BITMAP_GROUP_TAG, tag_name, tag_path);
-	file_reference_create_from_path(&tag_file, tag_path, false);
+	bitmap_tag_name_from_file(file, tag_name, sizeof(tag_name));
+	tag_file_get_path(BITMAP_GROUP_TAG, tag_name, tag_file_name);
+	file_reference_create_from_path(&tag_file, tag_file_name, false);
 
 	if (file_exists(&tag_file))
 	{
-		file_last_modification_date tag_date;
-		file_last_modification_date data_date;
+		file_last_modification_date tag_file_modify_date;
+		file_last_modification_date image_file_modify_date;
 
-		file_get_last_modification_date(&tag_file, &tag_date);
-		file_get_last_modification_date(file, &data_date);
-		newer = file_compare_last_modification_dates(&tag_date, &data_date) < 0;
+		file_get_last_modification_date(&tag_file, &tag_file_modify_date);
+		file_get_last_modification_date(file, &image_file_modify_date);
+		newer = file_compare_last_modification_dates(&tag_file_modify_date, &image_file_modify_date) < 0;
 	}
 
 	return newer;
@@ -161,11 +178,11 @@ static void copy_sequence_names(long destination_index, long source_index)
 
 	for (short sequence_index = 0; sequence_index < destination_group->sequences.count; sequence_index++)
 	{
-		bitmap_group_sequence *destination_sequence = TAG_BLOCK_GET_ELEMENT(&destination_group->sequences, sequence_index, bitmap_group_sequence);
+		bitmap_group_sequence *destination_sequence = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 544, destination_group)->sequences, sequence_index, bitmap_group_sequence);
 
 		if (sequence_index < source_group->sequences.count)
 		{
-			bitmap_group_sequence *source_sequence = TAG_BLOCK_GET_ELEMENT(&source_group->sequences, sequence_index, bitmap_group_sequence);
+			bitmap_group_sequence *source_sequence = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 548, source_group)->sequences, sequence_index, bitmap_group_sequence);
 
 			csstrnzcpy(destination_sequence->name, source_sequence->name, sizeof(destination_sequence->name));
 			destination_sequence->name[sizeof(destination_sequence->name) - 1] = '\0';
@@ -180,11 +197,9 @@ static void copy_sequence_names(long destination_index, long source_index)
 
 static bool bitmap_group_from_data_file(s_file_reference const *data_file, s_file_reference *tag_file)
 {
-	char data_name[k_maximum_filename_length];
 	char tag_name[k_maximum_filename_length];
 
-	file_reference_get_name(data_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), data_name);
-	csnzprintf(tag_name, sizeof(tag_name), "%s", strchr(data_name, '\\') + 1);
+	bitmap_tag_name_from_file(data_file, tag_name, sizeof(tag_name));
 	tag_file_get_file_reference(tag_file, BITMAP_GROUP_TAG, tag_name);
 
 	return file_exists(tag_file);
@@ -192,18 +207,32 @@ static bool bitmap_group_from_data_file(s_file_reference const *data_file, s_fil
 
 static bool import_bitmap_group(s_file_reference *file, bool retrying, bool warn_if_read_only, short type)
 {
+	/* a bitmap that is there in two formats is imported once; the name is ours */
+	static std::vector<std::string> imported_paths;
 	bool success = false;
-	bitmap_data *plate;
-	char const *tiff_error;
-	char tag_name[k_maximum_filename_length];
+	bitmap_data *plate = NULL;
+	char path[k_maximum_filename_length];
 
-	file_reference_get_path(file, tag_name);
+	file_reference_get_path(file, path);
 
-	if (strstr(tag_name, "--.tif"))
+	if (strstr(path, "--.tif"))
 	{
-		printf("skipping...\n");
+		wprintf(c_string_resource(2983).c_str());
 
 		return true;
+	}
+
+	PathRemoveExtensionA(path);
+
+	for (unsigned long path_index = 0; path_index < imported_paths.size(); path_index++)
+	{
+		if (strcmp(path, imported_paths[path_index].c_str()) == 0)
+		{
+			file_reference_get_path(file, path);
+			wprintf(c_string_resource(2984).c_str());
+
+			return true;
+		}
 	}
 
 	switch (type)
@@ -220,14 +249,40 @@ static bool import_bitmap_group(s_file_reference *file, bool retrying, bool warn
 			break;
 	}
 
-	tiff_error = tiff_import(file, &plate, NULL, _bitmap_format_a8r8g8b8);
+	char filename[k_maximum_filename_length];
+	wchar_t filename_wide[k_maximum_filename_length];
 
-	if (!tiff_error)
+	file_reference_get_name(file, FLAG(_name_extension_bit), filename);
+
+	wchar_t const *import_error = NULL;
+
+	if (strstr(filename, "tga"))
 	{
-		char filename[k_maximum_filename_length];
+		plate = targa_import(file);
+
+		if (!plate)
+		{
+			char actual_filename[k_maximum_filename_length];
+
+			file_reference_get_name(file, FLAG(_name_filename_bit), actual_filename);
+			wcsncpy(filename_wide, c_string_converter(actual_filename).get_wide(), NUMBEROF(filename_wide));
+			import_error = filename_wide;
+		}
+	}
+	else if (strstr(filename, "bmp"))
+	{
+		import_error = bmp_import(file, &plate);
+	}
+	else
+	{
+		import_error = gdiplus_import(file, &plate);
+	}
+
+	if (!import_error && plate)
+	{
+		char tag_name[k_maximum_filename_length];
 		long old_group_index;
 		long group_index;
-		bitmap_group *group;
 
 		file_reference_get_name(file, FLAG(_name_filename_bit), filename);
 		bitmap_tag_name_from_file(file, tag_name, sizeof(tag_name));
@@ -237,7 +292,9 @@ static bool import_bitmap_group(s_file_reference *file, bool retrying, bool warn
 		{
 			group_index = tag_new(BITMAP_GROUP_TAG, tag_name);
 			old_group_index = NONE;
-			group = bitmap_group_get(group_index);
+
+			bitmap_group *group = bitmap_group_get(group_index);
+
 			group->type = type;
 			group->usage = _bitmap_group_usage_default;
 
@@ -257,7 +314,7 @@ static bool import_bitmap_group(s_file_reference *file, bool retrying, bool warn
 				if (height > plate->height)
 				{
 					plate->height = (short)height;
-					plate->base_address = debug_realloc(plate->base_address, sizeof(pixel32) * plate->height * plate->width, 0, THIS_FILE, 320, NULL, NULL, NULL);
+					plate->base_address = debug_realloc(plate->base_address, sizeof(pixel32) * (plate->width * plate->height), 0, THIS_FILE, 461, NULL, NULL, NULL);
 				}
 			}
 		}
@@ -266,13 +323,15 @@ static bool import_bitmap_group(s_file_reference *file, bool retrying, bool warn
 			// the old one stays until its names are copied
 			tag_rename(old_group_index, "");
 			group_index = tag_load(BITMAP_GROUP_TAG, tag_name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
-			group = bitmap_group_get(group_index);
+
+			bitmap_group *group = bitmap_group_get(group_index);
+
 			tag_block_resize(&group->sequences, 0);
 		}
 
 		if (tool_can_save_tag(group_index, true))
 		{
-			group = bitmap_group_get(group_index);
+			bitmap_group *group = bitmap_group_get(group_index);
 
 			if (bitmaps_extract_from_plate(plate, group, write_debug_plate ? filename : NULL))
 			{
@@ -289,15 +348,15 @@ static bool import_bitmap_group(s_file_reference *file, bool retrying, bool warn
 				else
 				{
 					tag_save(group_index);
-					error(_error_silent, "### ERROR no bitmaps imported for group '%s'", tag_get_name(group_index));
+					error(_error_silent, c_string_resource(2985).c_str(), c_string_converter(tag_get_name(group_index)).get_wide());
 				}
 			}
 
 			tag_unload(group_index);
 		}
-		else if (warn_if_read_only)
+		else
 		{
-			error(_error_silent, "### WARNING: could not import bitmap '%s', as it is not checked out", tag_name);
+			error(_error_silent, c_string_resource(2986).c_str(), c_string_converter(tag_name).get_wide());
 		}
 
 		if (old_group_index != NONE)
@@ -309,22 +368,38 @@ static bool import_bitmap_group(s_file_reference *file, bool retrying, bool warn
 	}
 	else if (!retrying)
 	{
-		error(_error_silent, "### WARNING: failed to open TIFF: %s", tiff_error);
+		error(_error_silent, c_string_resource(2987).c_str(), c_string_converter(import_error).get_wide());
 	}
+
+	if (success)
+	{
+		file_reference_get_path(file, filename);
+		PathRemoveExtensionA(filename);
+
+		std::string path(filename);
+
+		imported_paths.push_back(path);
+	}
+
+	wprintf(c_string_resource(2870).c_str());
 
 	return success;
 }
 
 static bool import_tif(s_file_reference *file, void *user_data)
 {
-	import_bitmap_group(file, false, false, NONE);
+	short type = NONE;
+
+	import_bitmap_group(file, false, false, type);
 
 	return true;
 }
 
 static bool import_tif_with_format(s_file_reference *file, void *user_data)
 {
-	import_bitmap_group(file, false, false, *(short *)user_data);
+	short type = *(short *)user_data;
+
+	import_bitmap_group(file, false, false, type);
 
 	return true;
 }
@@ -333,13 +408,14 @@ static bool import_tif_on_change(s_file_reference *file, void *user_data)
 {
 	bool success = false;
 	long attempt_count = 0;
+	short type = NONE;
 
 	if (tif_newer_than_bitmap(file))
 	{
 		// the program that saves the file may still have it open
 		do
 		{
-			success = import_bitmap_group(file, true, true, NONE);
+			success = import_bitmap_group(file, true, true, type);
 			attempt_count++;
 		} while (!success && attempt_count < MAXIMUM_IMPORT_ATTEMPTS);
 	}

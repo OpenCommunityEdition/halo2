@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "guerilla/function_grid_field_editor.h"
 #include "guerilla/GridCtrl.h"
@@ -25,14 +26,6 @@
 
 /* ---------- types */
 
-/* Inferred: the dialog for a color takes 4 bytes more on the stack of start_editing than a CColorDialog, nothing there touches them, and no other vtable
-	is stored. What the member was is not known. */
-class AFX_NOVTABLE c_function_color_dialog : public CColorDialog
-{
-public:
-	long m_unknown;
-};
-
 class c_function_box_dialog :
 	public CDialog,
 	public c_function_dialog_parent,
@@ -54,8 +47,15 @@ public:
 		m_tag_index = tag_index;
 		m_function = function;
 		m_field = field;
-		m_tag_info.tag_open(tag_get_group_tag(tag_index), tag_get_name(tag_index));
-		m_tag_info.set_document(this);
+
+		wchar_t name_wide[MAX_PATH];
+
+		if (!MultiByteToWideChar(CP_UTF8, 0, tag_get_name(tag_index), -1, name_wide, NUMBEROF(name_wide)))
+		{
+			match_assert(THIS_FILE, 89, false);
+		}
+		m_tag_info.tag_open(tag_get_group_tag(tag_index), name_wide, m_tag_info.root_directory);
+		m_tag_info.document = this;
 		match_assert(THIS_FILE, 93, m_tag_info.tag_index==m_tag_index);
 	}
 
@@ -72,11 +72,6 @@ public:
 	virtual void set_modified(bool modified)
 	{
 		m_modified = modified;
-	}
-
-	bool get_modified() const
-	{
-		return m_modified;
 	}
 
 	virtual void on_child_size_change(CWnd* child, const CSize& old_size, const CSize& new_size)
@@ -98,10 +93,11 @@ public:
 
 	virtual BOOL OnInitDialog()
 	{
+		CDialog::OnInitDialog();
+
 		CRect window_rect;
 		CRect client_rect;
 
-		CDialog::OnInitDialog();
 		GetWindowRect(window_rect);
 		ScreenToClient(window_rect);
 		GetClientRect(client_rect);
@@ -116,16 +112,18 @@ public:
 
 			create_children_recursive(m_tag_info.get_first_field(), this, &field_size, &next_position, &first_child);
 		}
-		SetWindowPos(NULL, 0, 0, non_client_size.cx + field_size.cx, non_client_size.cy + field_size.cy, SWP_NOMOVE | SWP_NOZORDER | SWP_NOOWNERZORDER);
-		SetWindowText(m_field->name);
+		SetWindowPos(NULL, 0, 0, field_size.cx + non_client_size.cx, non_client_size.cy + field_size.cy, SWP_NOMOVE | SWP_NOZORDER | SWP_NOOWNERZORDER);
+		SetWindowText(c_string_converter(m_field->name).get_wide());
 		return TRUE;
 	}
 
 protected:
 	virtual void resize_self_on_child_size_change(const CSize& old_size, const CSize& new_size);
 
-private:
+public:
 	bool m_modified;
+
+private:
 	c_function_tag_information m_tag_info;
 	c_function_dialog m_function_dialog;
 	long m_tag_index;
@@ -139,46 +137,33 @@ void c_function_box_dialog::resize_self_on_child_size_change(const CSize& old_si
 {
 }
 
-void get_function_cell_layout(long tag_index, c_function_editor_definition* editor_definition, c_function_definition* function, const CRect& cell_rect, unsigned char flags, CRect* part_rects)
+void get_function_cell_layout(long tag_index, c_function_editor_definition* editor_definition, c_function_definition* function, const CRect& cell_rect, unsigned long flags, s_function_cell_layout* layout)
 {
-	csmemset(part_rects, 0, k_function_cell_part_count * sizeof(CRect));
+	csmemset(layout, 0, sizeof(*layout));
 
-	CRect render_rect(cell_rect);
+	CRect render_rect = cell_rect;
 
-	part_rects[_function_cell_part_dialog_button] = CRect(CPoint(cell_rect.right - cell_rect.Height(), cell_rect.top), CPoint(cell_rect.right, cell_rect.bottom));
+	layout->part_rects[_function_cell_part_dialog_button] = CRect(CPoint(cell_rect.right - cell_rect.Height(), cell_rect.top), CPoint(cell_rect.right, cell_rect.bottom));
 
 	if (function)
 	{
 		long color_count = function->get_color_count();
-		real graph_fraction;
-		bool has_range;
+		bool has_range = function && editor_definition && editor_definition->function_parameter_valid(tag_index, function, _function_parameter_range) &&
+			(!TEST_FLAG(flags, _function_cell_layout_read_only_bit) || function->get_graph_count() == 2);
+		real graph_fraction = has_range ? 0.5f : 1.0f;
+		real color_fraction = 0.33333334f;
 
-		if (editor_definition && editor_definition->function_parameter_valid(tag_index, function, _function_parameter_range) &&
-			(!TEST_FLAG(flags, _function_cell_layout_read_only_bit) || function->get_graph_count() == 2))
-		{
-			graph_fraction = 0.5f;
-			has_range = true;
-		}
-		else
-		{
-			graph_fraction = 1.0f;
-			has_range = false;
-		}
-
-		part_rects[_function_cell_part_graph] = render_rect;
-
-		real width = (real)render_rect.Width();
-
-		part_rects[_function_cell_part_graph].right = part_rects[_function_cell_part_graph].left + width * graph_fraction;
+		layout->part_rects[_function_cell_part_graph] = render_rect;
+		layout->part_rects[_function_cell_part_graph].right = layout->part_rects[_function_cell_part_graph].left + render_rect.Width() * graph_fraction;
 
 		if (color_count > 0)
 		{
 			for (long i = 0; i < color_count; i++)
 			{
-				part_rects[_function_cell_part_first_color + i] = render_rect;
-				part_rects[_function_cell_part_first_color + i].right -= width * 0.6666666f;
-				part_rects[_function_cell_part_first_color + i].top += i * render_rect.Height() / color_count;
-				part_rects[_function_cell_part_first_color + i].bottom -= (color_count - i - 1) * render_rect.Height() / color_count;
+				layout->part_rects[_function_cell_part_first_color + i] = render_rect;
+				layout->part_rects[_function_cell_part_first_color + i].right -= render_rect.Width() * (1.0f - color_fraction);
+				layout->part_rects[_function_cell_part_first_color + i].top += i * render_rect.Height() / color_count;
+				layout->part_rects[_function_cell_part_first_color + i].bottom -= (color_count - i - 1) * render_rect.Height() / color_count;
 			}
 		}
 
@@ -187,41 +172,42 @@ void get_function_cell_layout(long tag_index, c_function_editor_definition* edit
 
 		if (has_range)
 		{
-			unsigned char row_count = function->get_color_count() == 0 ? function->get_graph_count() : function->get_color_count();
+			long range_left = render_rect.left;
+			long row_count = function->get_color_count() == 0 ? function->get_graph_count() : function->get_color_count();
 			long row_height = render_rect.Height() / row_count;
 
-			part_rects[_function_cell_part_ranged_button] = CRect(CPoint(render_rect.left, render_rect.top + 1), CSize(row_height - 1, row_height - 1));
-			part_rects[_function_cell_part_range_input] = CRect(CPoint(render_rect.left + row_height + 2, render_rect.top), CPoint(render_rect.right, render_rect.top + row_height));
+			layout->part_rects[_function_cell_part_ranged_button] = CRect(CPoint(range_left, render_rect.top + 1), CSize(row_height - 1, row_height - 1));
+			layout->part_rects[_function_cell_part_range_input] = CRect(CPoint(range_left + row_height + 2, render_rect.top), CPoint(render_rect.right, render_rect.top + row_height));
 		}
 	}
 }
 
 static CString range_block_command(CString text, int index)
 {
-	char tag_buffer[5];
 	CString formatted_string;
+	char tag_buffer[5];
 
-	formatted_string.Format("%s%c%d%c%s%c%d", tag_to_string(FUNCTION_GRID_COMMAND_ID, tag_buffer), ',', _function_cell_part_range_input, ',', (LPCTSTR)text, ',', index - 1);
+	formatted_string.Format(L"%s%c%d%c%s%c%d", c_string_converter(tag_to_string(FUNCTION_GRID_COMMAND_ID, tag_buffer)).get_wide(), ',', _function_cell_part_range_input, ',', text, ',', index - 1);
 
 	return formatted_string;
 }
 
 static CString range_string_command(CString text, int index)
 {
-	char tag_buffer[5];
 	CString formatted_string;
+	char tag_buffer[5];
 
-	formatted_string.Format("%s%c%d%c%s%c%d", tag_to_string(FUNCTION_GRID_COMMAND_ID, tag_buffer), ',', _function_cell_part_range_input, ',', (LPCTSTR)text, ',', index);
+	formatted_string.Format(L"%s%c%d%c%s%c%d", c_string_converter(tag_to_string(FUNCTION_GRID_COMMAND_ID, tag_buffer)).get_wide(), ',', _function_cell_part_range_input, ',', text, ',', index);
 
 	return formatted_string;
 }
 
 static CString one_value_command(CString text)
 {
-	char tag_buffer[5];
 	CString formatted_string;
+	char tag_buffer[5];
 
-	formatted_string.Format("%s%c%d%c%d%c", tag_to_string(FUNCTION_GRID_COMMAND_ID, tag_buffer), ',', _function_cell_part_graph, ',', 1, ',');
+	formatted_string.Format(L"%s%c%d%c%d%c", c_string_converter(tag_to_string(FUNCTION_GRID_COMMAND_ID, tag_buffer)).get_wide(), ',', _function_cell_part_graph, ',', 1, ',');
 	formatted_string += text;
 
 	return formatted_string;
@@ -229,10 +215,10 @@ static CString one_value_command(CString text)
 
 static CString two_values_command(CString text)
 {
-	char tag_buffer[5];
 	CString formatted_string;
+	char tag_buffer[5];
 
-	formatted_string.Format("%s%c%d%c%d%c", tag_to_string(FUNCTION_GRID_COMMAND_ID, tag_buffer), ',', _function_cell_part_graph, ',', 2, ',');
+	formatted_string.Format(L"%s%c%d%c%d%c", c_string_converter(tag_to_string(FUNCTION_GRID_COMMAND_ID, tag_buffer)).get_wide(), ',', _function_cell_part_graph, ',', 2, ',');
 	formatted_string += text;
 
 	return formatted_string;
@@ -254,11 +240,11 @@ void c_function_grid_field_editor::start_editing(CGridCtrl* grid, const RECT& re
 		{
 			long tag_index = ui_state->get_tag_index_from_column(logical_column);
 			c_function_editor_definition* editor_definition = (c_function_editor_definition*)field->field->definition;
+			s_function_cell_layout edit_bounds;
 			c_function_definition* function = (c_function_definition*)field->address;
-			CRect edit_bounds[k_function_cell_part_count];
 
 			editor_definition->initialize();
-			get_function_cell_layout(tag_index, editor_definition, function, CRect(rectangle), 0, edit_bounds);
+			get_function_cell_layout(tag_index, editor_definition, function, rectangle, 0, &edit_bounds);
 
 			long part = NONE;
 
@@ -272,7 +258,7 @@ void c_function_grid_field_editor::start_editing(CGridCtrl* grid, const RECT& re
 
 					for (part = 0; part < k_function_cell_part_count; part++)
 					{
-						if (edit_bounds[part].PtInRect(edit_point))
+						if (edit_bounds.part_rects[part].PtInRect(edit_point))
 						{
 							break;
 						}
@@ -300,43 +286,45 @@ void c_function_grid_field_editor::start_editing(CGridCtrl* grid, const RECT& re
 				{
 					m_active = true;
 
-					unsigned char graph_count = function->get_graph_count();
-
-					if (graph_count > 0 && graph_count <= c_function_definition::k_maximum_graph_count)
+					switch (function->get_graph_count())
 					{
-						CRect rc(edit_bounds[_function_cell_part_graph]);
+					case 1:
+					case 2:
+					{
+						CRect rc(edit_bounds.part_rects[_function_cell_part_graph]);
 						CStringArray string_list;
 						CStringArray headers;
 
 						switch (function->get_graph_count())
 						{
 						case 1:
-							headers.Add("value:  ");
+							headers.Add(c_string_resource(64).c_str());
 							break;
 						case 2:
-							headers.Add("low:  ");
-							headers.Add("high: ");
+							headers.Add(c_string_resource(65).c_str());
+							headers.Add(c_string_resource(66).c_str());
 							break;
 						}
 
 						CString value;
 
-						value.Format("%f", function->get_clamp_range_min());
+						value.Format(L"%f", function->get_clamp_range_min());
 						string_list.Add(value);
 						if (function->get_graph_count() == 2)
 						{
-							value.Format("%f", function->get_clamp_range_max());
+							value.Format(L"%f", function->get_clamp_range_max());
 							string_list.Add(value);
 						}
 
 						CTextValidator* validator = get_text_validator(_field_real);
 
 						match_assert(THIS_FILE, 288, validator);
-						new CInPlaceEditList(grid, rc, CBS_DROPDOWNLIST, IDC_INPLACE_CONTROL, row, column, headers, string_list, character, ',', validator, function->get_graph_count() == 1 ? one_value_command : two_values_command);
+						match_debug_new(290) CInPlaceEditList(grid, rc, CBS_DROPDOWNLIST, IDC_INPLACE_CONTROL, row, column, headers, string_list, character, ',', validator, function->get_graph_count() == 1 ? one_value_command : two_values_command);
+						break;
 					}
-					else
-					{
+					default:
 						m_active = false;
+						break;
 					}
 				}
 				break;
@@ -347,20 +335,20 @@ void c_function_grid_field_editor::start_editing(CGridCtrl* grid, const RECT& re
 			case _function_cell_part_last_color:
 				if (function->get_function_type() == c_function_definition::_function_type_constant && function->get_color_graph_type() != c_function_definition::_function_color_graph_type_scalar)
 				{
-					pixel32 color = function->get_color((unsigned char)part - _function_cell_part_first_color);
-					c_function_color_dialog picker;
+					pixel32 color = function->get_color(part - _function_cell_part_first_color);
+					CColorDialog picker;
 
 					picker.m_cc.Flags |= CC_RGBINIT | CC_FULLOPEN;
 					picker.m_cc.rgbResult = RGB((color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff);
 
 					if (picker.DoModal() == IDOK)
 					{
-						COLORREF result = picker.GetColor();
-						pixel32 new_color = ((((0xffffff00 | GetRValue(result)) << 8) | GetGValue(result)) << 8) | GetBValue(result);
-						char tag_buffer[5];
-						CString color_string;
+						color = 0xff000000 | (GetRValue(picker.m_cc.rgbResult) << 16) | (GetGValue(picker.m_cc.rgbResult) << 8) | GetBValue(picker.m_cc.rgbResult);
 
-						color_string.Format("%s%c%d%c%d", tag_to_string(FUNCTION_GRID_COMMAND_ID, tag_buffer), ',', part, ',', new_color);
+						CString color_string;
+						char tag_buffer[5];
+
+						color_string.Format(L"%s%c%d%c%d", c_string_resource(tag_to_string(FUNCTION_GRID_COMMAND_ID, tag_buffer)), ',', part, ',', color);
 						grid->SetItemText(row, column, color_string);
 					}
 					modified = true;
@@ -375,11 +363,11 @@ void c_function_grid_field_editor::start_editing(CGridCtrl* grid, const RECT& re
 			case _function_cell_part_range_input:
 			{
 				s_function_value_definition value_definition;
-				char range_string[256];
+				wchar_t range_string[255];
 				long range_index;
 
 				if (editor_definition->get_parameter_definition(tag_index, function, _function_parameter_range, &value_definition) &&
-					editor_definition->get_function_parameter_value_index(tag_index, function, _function_parameter_range, range_string, sizeof(range_string) - 1, &range_index))
+					editor_definition->get_function_parameter_value_index(tag_index, function, _function_parameter_range, range_string, NUMBEROF(range_string), &range_index))
 				{
 					switch (value_definition.type)
 					{
@@ -389,7 +377,7 @@ void c_function_grid_field_editor::start_editing(CGridCtrl* grid, const RECT& re
 
 						if (block)
 						{
-							new CInPlaceList(grid, edit_bounds[_function_cell_part_range_input], CBS_DROPDOWNLIST, IDC_INPLACE_CONTROL, row, column, new block_string_list(tag_index, block, true), range_index + 1, character, range_block_command);
+							match_debug_new(386) CInPlaceList(grid, edit_bounds.part_rects[_function_cell_part_range_input], CBS_DROPDOWNLIST, IDC_INPLACE_CONTROL, row, column, match_debug_new(393) block_string_list(tag_index, block, true), range_index + 1, character, range_block_command);
 						}
 						break;
 					}
@@ -430,7 +418,7 @@ void c_function_grid_field_editor::start_editing(CGridCtrl* grid, const RECT& re
 							break;
 						}
 
-						new CInPlaceList(grid, edit_bounds[_function_cell_part_range_input], value_definition.type == _function_value_string ? CBS_DROPDOWN : CBS_DROPDOWNLIST, IDC_INPLACE_CONTROL, row, column, string_list, range_string, character, range_string_command);
+						match_debug_new(439) CInPlaceList(grid, edit_bounds.part_rects[_function_cell_part_range_input], value_definition.type == _function_value_string ? CBS_DROPDOWN : CBS_DROPDOWNLIST, IDC_INPLACE_CONTROL, row, column, string_list, range_string, character, range_string_command);
 						break;
 					}
 					}
@@ -447,7 +435,7 @@ void c_function_grid_field_editor::start_editing(CGridCtrl* grid, const RECT& re
 				c_function_box_dialog dlg(grid, ui_state->get_tag_index_from_column(logical_column), field->address, field->field);
 
 				dlg.DoModal();
-				modified = dlg.get_modified();
+				modified = dlg.m_modified;
 			}
 		}
 

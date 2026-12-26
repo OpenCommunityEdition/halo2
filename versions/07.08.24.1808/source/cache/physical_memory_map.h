@@ -115,9 +115,9 @@ public:
 	virtual void *ALLOCATE(unsigned int size, char const *file, long line, char const *type, char const *subtype, char const *name)
 	{
 #ifdef DEBUG
-		void *result = _physical_memory_malloc(m_memory_stage, m_name, size, FLAG(_physical_memory_minidump_bit), "..\\..\\source\\cache\\physical_memory_map.h", 176);
+		void *result = _physical_memory_malloc(m_memory_stage, m_name, size, FLAG(_physical_memory_minidump_bit), "e:\\h2v\\main\\source\\cache\\physical_memory_map.h", 177);
 #else
-		void *result = _physical_memory_malloc(_memory_stage_map_configuration, "physical memory", size, FLAG(_physical_memory_minidump_bit), "..\\..\\source\\cache\\physical_memory_map.h", 205);
+		void *result = _physical_memory_malloc(_memory_stage_map_configuration, "physical memory", size, FLAG(_physical_memory_minidump_bit), "e:\\h2v\\main\\source\\cache\\physical_memory_map.h", 205);
 #endif
 
 		return result;
@@ -125,7 +125,7 @@ public:
 
 	virtual void DEALLOCATE(void *pointer, char const *file, long line)
 	{
-		match_physical_memory_free("..\\..\\source\\cache\\physical_memory_map.h", 186, pointer);
+		match_physical_memory_free("e:\\h2v\\main\\source\\cache\\physical_memory_map.h", 187, pointer);
 	}
 
 private:

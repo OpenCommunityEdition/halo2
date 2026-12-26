@@ -44,14 +44,15 @@ public:
 			{
 				hkCollidable *collA = collidablePairs[i].getCollidableA();
 				hkCollidable *collB = collidablePairs[i].getCollidableB();
-				hkRigidBody const *rba = hkGetRigidBody(collA);
-				hkRigidBody const *rbb = hkGetRigidBody(collB);
-				match_assert(THIS_FILE, 49, rba!=NULL && rbb!=NULL);
+				hkRigidBody const *rba0 = hkGetRigidBody(collA);
+				hkRigidBody const *rbb0 = hkGetRigidBody(collB);
+				match_assert(THIS_FILE, 51, rba0!=NULL && rbb0!=NULL);
 
 				if ((island->getWorld()->getCollisionFilter() == HK_NULL) ||
 					(island->getWorld()->getCollisionFilter()->isCollisionEnabled(*collA, *collB)))
 				{
-					hkContactMgrFactory *factory = island->getWorld()->getCollisionInput()->m_dispatcher->getContactMgrFactory(rba->getMaterial().getResponseType(), rbb->getMaterial().getResponseType());
+					match_assert(THIS_FILE, 56, collA && collB);
+					hkContactMgrFactory *factory = island->getWorld()->getCollisionInput()->m_dispatcher->getContactMgrFactory(rba0->getMaterial().getResponseType(), rbb0->getMaterial().getResponseType());
 					hkContactMgr *mgr = factory->createContactMgr(*collA, *collB, *island->getWorld()->getCollisionInput());
 
 					collidablePairs[i].m_collisionAgent = island->getWorld()->getCollisionInput()->m_dispatcher->getNewCollisionAgent(*collA, *collB, *island->getWorld()->getCollisionInput(), mgr);
@@ -62,12 +63,12 @@ public:
 					}
 					else
 					{
-						hkRigidBody const *rba = hkGetRigidBody(collA);
-						hkRigidBody const *rbb = hkGetRigidBody(collB);
-						match_assert(THIS_FILE, 73, rba!=NULL && rbb!=NULL);
+						hkRigidBody const *rba1 = hkGetRigidBody(collA);
+						hkRigidBody const *rbb1 = hkGetRigidBody(collB);
+						match_assert(THIS_FILE, 77, rba1!=NULL && rbb1!=NULL);
 
-						if (((rba->getMotionType() == hkRigidBodyCinfo::MOTION_KEYFRAMED) || rba->isFixed()) &&
-							((rbb->getMotionType() == hkRigidBodyCinfo::MOTION_KEYFRAMED) || rbb->isFixed()))
+						if (((rba1->getMotionType() == hkRigidBodyCinfo::MOTION_KEYFRAMED) || rba1->isFixed()) &&
+							((rbb1->getMotionType() == hkRigidBodyCinfo::MOTION_KEYFRAMED) || rbb1->isFixed()))
 						{
 							collidablePairs[i].m_internalData = -1;
 						}
@@ -241,8 +242,8 @@ void havok_simulation_island_cleanup_resources()
 								bool delete_object = pass_index > 0 || (!TEST_FLAG(_object_mask_biped, object_header->type) && !TEST_FLAG(_object_mask_machine, object_header->type));
 								bool found = false;
 
-								match_assert(THIS_FILE, 291, IN_RANGE(delete_object_count, 0, static_cast<long>(NUMBEROF(delete_object_indexes))-1));
-								match_assert(THIS_FILE, 292, IN_RANGE(reset_object_count, 0, static_cast<long>(NUMBEROF(reset_object_indexes))-1));
+								match_assert(THIS_FILE, 295, _tmpl_IN_RANGE<long>(delete_object_count, 0, static_cast<long>(NUMBEROF(delete_object_indexes))-1));
+								match_assert(THIS_FILE, 296, _tmpl_IN_RANGE<long>(reset_object_count, 0, static_cast<long>(NUMBEROF(reset_object_indexes))-1));
 
 								for (long delete_index = 0; delete_index < delete_object_count; delete_index++)
 								{
@@ -266,13 +267,13 @@ void havok_simulation_island_cleanup_resources()
 								{
 									if (delete_object)
 									{
-										match_assert(THIS_FILE, 318, IN_RANGE(delete_object_count, 0, static_cast<long>(NUMBEROF(delete_object_indexes))-1));
+										match_assert(THIS_FILE, 322, _tmpl_IN_RANGE<long>(delete_object_count, 0, static_cast<long>(NUMBEROF(delete_object_indexes))-1));
 										delete_object_indexes[delete_object_count] = object_index;
 										delete_object_count++;
 									}
 									else
 									{
-										match_assert(THIS_FILE, 325, IN_RANGE(reset_object_count, 0, static_cast<long>(NUMBEROF(reset_object_indexes))-1));
+										match_assert(THIS_FILE, 329, _tmpl_IN_RANGE<long>(reset_object_count, 0, static_cast<long>(NUMBEROF(reset_object_indexes))-1));
 										reset_object_indexes[reset_object_count] = object_index;
 										reset_object_count++;
 									}
@@ -287,13 +288,13 @@ void havok_simulation_island_cleanup_resources()
 					}
 
 					match_assert(THIS_FILE, 344, delete_object_count+reset_object_count > 0);
-					match_assert(THIS_FILE, 341, IN_RANGE(delete_object_count, 0, static_cast<long>(NUMBEROF(delete_object_indexes))));
+					match_assert(THIS_FILE, 345, _tmpl_IN_RANGE<long>(delete_object_count, 0, static_cast<long>(NUMBEROF(delete_object_indexes))));
 
 					for (long delete_index = 0; delete_index < delete_object_count; delete_index++)
 					{
 						long object_index = delete_object_indexes[delete_index];
 						object_datum *object = object_get(object_index);
-						bool predicted = simulation_query_object_is_predicted(object_index);
+						bool const predicted = false; /* the tools have no simulation that predicts */
 
 						error(_error_silent, "had to %s object (%s) due to it consuming too much memory during the collison phase at {%f, %f, %f}",
 							predicted ? "disable simulation of" : "delete",
@@ -314,7 +315,7 @@ void havok_simulation_island_cleanup_resources()
 						}
 					}
 
-					match_assert(THIS_FILE, 364, IN_RANGE(reset_object_count, 0, static_cast<long>(NUMBEROF(reset_object_indexes))));
+					match_assert(THIS_FILE, 372, _tmpl_IN_RANGE<long>(reset_object_count, 0, static_cast<long>(NUMBEROF(reset_object_indexes))));
 
 					for (long reset_index = 0; reset_index < reset_object_count; reset_index++)
 					{
@@ -331,7 +332,7 @@ void havok_simulation_island_cleanup_resources()
 						object_reconnect_to_physics(object_index);
 					}
 
-					match_assert(THIS_FILE, 377, IN_RANGE(reset_object_count, 0,static_cast<long>(NUMBEROF(reset_object_indexes))-1));
+					match_assert(THIS_FILE, 385, _tmpl_IN_RANGE<long>(reset_object_count, 0,static_cast<long>(NUMBEROF(reset_object_indexes))-1));
 				}
 			}
 		}

@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "architect/h2alang/h2alang.h"
 #include "cseries/track_memory.h"
 #include "guerilla/child_dialog_layout_manager.h"
 #include "guerilla/hs_remote_command_document.h"
@@ -18,6 +19,7 @@
 
 /* ---------- constants */
 
+#undef THIS_FILE
 #define THIS_FILE ".\\tag_remote_command_view.cpp"
 
 /* ---------- globals */
@@ -39,7 +41,9 @@ static CRuntimeClass* field_dialog_classes[] =
 
 /* ---------- code */
 
+#define new match_debug_new(50)
 IMPLEMENT_DYNCREATE(tag_remote_command_view, CFormView)
+#undef new
 
 BEGIN_MESSAGE_MAP(tag_remote_command_view, CFormView)
 END_MESSAGE_MAP()
@@ -67,10 +71,20 @@ tag_remote_command_view::~tag_remote_command_view()
 			}
 		}
 
-		match_delete(THIS_FILE, 73, board);
+		match_delete(THIS_FILE, 76, board);
 	}
 
-	m_boards.resize(0);
+	m_boards.clear();
+}
+
+void tag_remote_command_view::on_change(c_remote_command_field_dialog* dialog)
+{
+	dialog->update(m_commands_active, &m_commands_active);
+}
+
+bool tag_remote_command_view::commands_active()
+{
+	return m_commands_active;
 }
 
 BOOL tag_remote_command_view::create_field_dialogs(CSize* size, CPoint* position)
@@ -80,7 +94,7 @@ BOOL tag_remote_command_view::create_field_dialogs(CSize* size, CPoint* position
 	for (long board_index = 0, board_count = m_boards.size(); board_index < board_count; board_index++)
 	{
 		c_hs_remote_tag_commands* board = m_boards.element(board_index);
-		tag_document* document = dynamic_cast<tag_document*>(GetDocument());
+		tag_document* document = get_tag_document();
 
 		board->set_tag_index(document ? document->m_tag_information.tag_index : NONE);
 
@@ -98,17 +112,19 @@ BOOL tag_remote_command_view::create_field_dialogs(CSize* size, CPoint* position
 			{
 				c_remote_command_field_dialog* dialog = (c_remote_command_field_dialog*)dialog_class->CreateObject();
 
-				if (!dialog || !dialog->create(this, field) || !dialog->size_recursive(this, position))
+				if (dialog && dialog->create(this, field) && dialog->size_recursive(this, position))
+				{
+					CRect bounds;
+
+					dialog->GetWindowRect(&bounds);
+					ScreenToClient(&bounds);
+					layout_manager.update_position_and_bounds(bounds, size, position);
+				}
+				else
 				{
 					result = FALSE;
 					break;
 				}
-
-				CRect bounds;
-
-				dialog->GetWindowRect(&bounds);
-				ScreenToClient(&bounds);
-				layout_manager.update_position_and_bounds(bounds, size, position);
 			}
 		}
 	}
@@ -116,13 +132,20 @@ BOOL tag_remote_command_view::create_field_dialogs(CSize* size, CPoint* position
 	return result;
 }
 
+tag_document* tag_remote_command_view::get_tag_document()
+{
+	return dynamic_cast<tag_document*>(GetDocument());
+}
+
 void tag_remote_command_view::OnInitialUpdate()
 {
 	if (m_boards.size() == 0)
 	{
-		if (dynamic_cast<tag_document*>(GetDocument()))
+		tag_document* document = get_tag_document();
+
+		if (document)
 		{
-			unsigned long group_tag = dynamic_cast<tag_document*>(GetDocument())->m_tag_information.get_group_tag();
+			unsigned long group_tag = get_tag_document()->m_tag_information.get_group_tag();
 
 			hs_remote_boards_new_for_tag_group(group_tag, &m_boards);
 		}
@@ -132,9 +155,7 @@ void tag_remote_command_view::OnInitialUpdate()
 
 			match_assert(THIS_FILE, 171, remote_doc);
 
-			char const* name = remote_doc->get_name();
-
-			hs_remote_boards_new_for_name(name, &m_boards);
+			hs_remote_boards_new_for_name(c_string_converter(remote_doc->m_name).get_utf8(), &m_boards);
 		}
 
 		CSize size(5, 5);
@@ -143,7 +164,8 @@ void tag_remote_command_view::OnInitialUpdate()
 		{
 			CPoint position(5, 5);
 
-			create_field_dialogs(&size, &position);
+			BOOL result = create_field_dialogs(&size, &position);
+
 			size.cy += 5;
 			SetScrollSizes(MM_TEXT, size);
 		}
@@ -154,21 +176,6 @@ void tag_remote_command_view::OnInitialUpdate()
 
 BOOL tag_remote_command_view::OnCmdMsg(UINT id, int code, void* extra, AFX_CMDHANDLERINFO* handler_info)
 {
-	if (CFormView::OnCmdMsg(id, code, extra, handler_info) ||
-		GetParentFrame()->CCmdTarget::OnCmdMsg(id, code, extra, handler_info))
-	{
-		return TRUE;
-	}
-
-	return FALSE;
-}
-
-void tag_remote_command_view::on_change(c_remote_command_field_dialog* dialog)
-{
-	dialog->update(m_commands_active, &m_commands_active);
-}
-
-bool tag_remote_command_view::commands_active()
-{
-	return m_commands_active;
+	return CFormView::OnCmdMsg(id, code, extra, handler_info) ||
+		GetParentFrame()->CCmdTarget::OnCmdMsg(id, code, extra, handler_info);
 }

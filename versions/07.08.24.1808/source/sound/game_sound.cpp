@@ -63,7 +63,6 @@
 
 #define THIS_FILE "..\\sound\\game_sound.cpp"
 
-static real const k_degrees_to_radians = _pi / 180.0f;
 
 enum e_game_looping_sound_flag
 {
@@ -566,7 +565,7 @@ void game_sound_initialize(void)
 {
 	status_lines_initialize(background_sound_meters, &background_sound_meter_display, NUMBEROF(background_sound_meters));
 
-	game_looping_sound_data = data_new("object looping sounds", k_maximum_game_looping_sounds, sizeof(game_looping_sound_datum), 0, THIS_FILE, 567, g_gamestate_allocation);
+	game_looping_sound_data = data_new("object looping sounds", k_maximum_game_looping_sounds, sizeof(game_looping_sound_datum), 0, THIS_FILE, 610, g_gamestate_allocation);
 	game_sound_globals = (s_game_sound_globals *)game_state_malloc("game sound globals", NULL, sizeof(s_game_sound_globals));
 
 	status_lines_initialize(reverb_meters, &debug_sound_environment, NUMBEROF(reverb_meters));
@@ -2110,7 +2109,7 @@ static void game_sound_play_fog_event(long fog_definition_index, e_fog_sound_eve
 	{
 		s_planar_fog_definition *fog = planar_fog_definition_get(fog_definition_index);
 
-		match_assert(THIS_FILE, 2449, IN_RANGE(fog_event, 0, (long)NUMBEROF(fog->sound_events)-1));
+		match_assert(THIS_FILE, 2574, IN_RANGE(fog_event, 0, (long)NUMBEROF(fog->sound_events)-1));
 
 		if (fog->sound_events[fog_event].index != NONE)
 		{

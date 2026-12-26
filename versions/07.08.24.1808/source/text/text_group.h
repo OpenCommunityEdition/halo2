@@ -65,10 +65,10 @@ public:
 	c_language_pack();
 
 	bool unload_data();
-	bool load_data();
+	bool load_data(e_language language);
 	bool multilingual_unicode_string_list_test_string(string_id string, long start_index, long count);
 	void string_list_get_string(string_id string, wchar_t *buffer, long buffer_count, long start_index, long count);
-	void string_list_get_normal_string(string_id string, c_static_wchar_string<256> *buffer, long start_index, long count);
+	void string_list_get_normal_string(string_id string, c_static_wchar_string<512> *buffer, long start_index, long count);
 
 #ifdef TAG_BUILD
 	/* used while a cache file is built */
@@ -147,9 +147,9 @@ struct s_format_table
 /* ---------- prototypes */
 
 bool multilingual_unicode_string_list_test_string(long tag_index, string_id string);
-void string_list_get_normal_string(long tag_index, string_id string, c_static_wchar_string<256> *buffer);
+void string_list_get_normal_string(long tag_index, string_id string, c_static_wchar_string<512> *buffer);
 void string_list_get_string(long tag_index, string_id string, wchar_t *buffer, long buffer_count);
-void string_list_get_normal_string_by_language(long tag_index, string_id string, e_language language, c_static_wchar_string<256> *buffer);
+void string_list_get_normal_string_by_language(long tag_index, string_id string, e_language language, c_static_wchar_string<512> *buffer);
 void string_list_get_string_by_language(long tag_index, string_id string, e_language language, wchar_t *buffer, long buffer_count);
 long string_list_get_count(long tag_index);
 e_format_type find_format_type(s_format_table const *table, wchar_t const *string);

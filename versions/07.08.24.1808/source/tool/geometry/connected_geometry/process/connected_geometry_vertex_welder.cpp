@@ -1,16 +1,22 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "architect/h2alang/h2alang.h"
 #include "cseries/progress.h"
 #include "math/real_math.h"
 #include "tool/geometry/connected_geometry/connected_geometry.h"
 #include "tool/geometry/connected_geometry/process/connected_geometry_vertex_welder.h"
 
+#include <math.h>
 #include <stdio.h>
+#include <wchar.h>
 
 /* ---------- constants */
 
 #define THIS_FILE ".\\geometry\\connected_geometry\\process\\connected_geometry_vertex_welder.cpp"
+
+static real const k_radians_per_degree = _pi / 180.0f;
+static real const k_degrees_per_radian = 180.0f / _pi;
 
 /* ---------- code */
 
@@ -28,19 +34,20 @@ connected_vertex_welder::~connected_vertex_welder(void)
 
 bool connected_vertex_welder::weld(real const *const texcoord_tolerances, real normal_tolerance)
 {
-	long const smallest_real = 1;
-	long texcoord_index;
+	bool success = true;
+	long const smallest_real_bits = 1;
+	real smallest_real = *(real *)&smallest_real_bits;
 
 	match_assert(THIS_FILE, 47, texcoord_tolerances);
 	match_assert(THIS_FILE, 48, normal_tolerance>=0.0f && normal_tolerance<=180.0f);
 
-	for (texcoord_index = 0; texcoord_index < MAXIMUM_TEXCOORDS_PER_CONNECTED_VERTEX; texcoord_index++)
+	for (long texcoord_index = 0; texcoord_index < MAXIMUM_TEXCOORDS_PER_CONNECTED_VERTEX; texcoord_index++)
 	{
 		match_assert(THIS_FILE, 52, texcoord_tolerances[texcoord_index]>=0.0f);
-		this->texcoord_tolerances[texcoord_index] = MAX(*(real *)&smallest_real, texcoord_tolerances[texcoord_index]);
+		this->texcoord_tolerances[texcoord_index] = MAX(smallest_real, texcoord_tolerances[texcoord_index]);
 	}
 
-	normal_tolerance_cosine = PIN(cosine(normal_tolerance * (_pi / 180.0f)), -1.0f, 1.0f);
+	normal_tolerance_cosine = PIN(cosf(k_radians_per_degree * normal_tolerance), -1.0f, 1.0f);
 
 	begin();
 
@@ -56,7 +63,7 @@ bool connected_vertex_welder::weld(real const *const texcoord_tolerances, real n
 
 	end();
 
-	return true;
+	return success;
 }
 
 void connected_vertex_welder::begin(void)
@@ -78,7 +85,7 @@ void connected_vertex_welder::begin(void)
 
 void connected_vertex_welder::weld_vertices(void)
 {
-	progress_new("welding vertices");
+	progress_new(c_string_resource(5119).c_str());
 	for (long point_index = 0; point_index < geometry->points.count; point_index++)
 	{
 		connected_point const *point = geometry->points.get_element(point_index);
@@ -101,25 +108,21 @@ void connected_vertex_welder::weld_vertices(void)
 					{
 						connected_vertex const *vertex2 = geometry->vertices.get_element(vertex_index2);
 						real dt[MAXIMUM_TEXCOORDS_PER_CONNECTED_VERTEX];
+						real normal_cosine;
 						bool weld = true;
 
 						for (long texcoord_index = 0; texcoord_index < MAXIMUM_TEXCOORDS_PER_CONNECTED_VERTEX; texcoord_index++)
 						{
-							real u_delta = vertex2->texcoords[texcoord_index].u - vertex->texcoords[texcoord_index].u;
-							real v_delta = vertex2->texcoords[texcoord_index].v - vertex->texcoords[texcoord_index].v;
+							real u_delta = fabsf(vertex2->texcoords[texcoord_index].u - vertex->texcoords[texcoord_index].u);
+							real v_delta = fabsf(vertex2->texcoords[texcoord_index].v - vertex->texcoords[texcoord_index].v);
 
-							u_delta = fabs(u_delta);
-							v_delta = fabs(v_delta);
-
-							real texcoord_delta = MAX(u_delta, v_delta);
-
-							dt[texcoord_index] = texcoord_delta;
-							if (texcoord_delta > 0.0f)
+							dt[texcoord_index] = MAX(u_delta, v_delta);
+							if (dt[texcoord_index] > 0.0f)
 							{
 								diagnostics.active_texcoord_count = MAX(texcoord_index + 1, diagnostics.active_texcoord_count);
 							}
 
-							if (texcoord_delta >= texcoord_tolerances[texcoord_index])
+							if (dt[texcoord_index] >= texcoord_tolerances[texcoord_index])
 							{
 								weld = false;
 								break;
@@ -128,55 +131,58 @@ void connected_vertex_welder::weld_vertices(void)
 
 						if (weld)
 						{
-							real normal_cosine = PIN(dot_product3d(&vertex2->normal, &vertex->normal), -1.0f, 1.0f);
+							normal_cosine = PIN(dot_product3d(&vertex2->normal, &vertex->normal), -1.0f, 1.0f);
 
-							if (!(normal_cosine <= normal_tolerance_cosine
-								|| (normal_cosine == normal_tolerance_cosine && normal_tolerance_cosine == 1.0f)))
+							if (normal_cosine <= normal_tolerance_cosine
+								|| (normal_cosine == normal_tolerance_cosine && normal_tolerance_cosine == 1.0f))
 							{
-								geometry->merge_vertex(vertex_index2, vertex_index);
-								match_assert(THIS_FILE, 176, !geometry->is_vertex_discarded(vertex_index));
-								match_assert(THIS_FILE, 177, geometry->is_vertex_discarded(vertex_index2));
-								j--;
+								weld = false;
+							}
+						}
 
-								real normal_delta = (real)acos(normal_cosine);
-								normal_delta *= 57.2957795f;
-								diagnostics.normal_merge_delta_sum += normal_delta;
-								diagnostics.maximum_normal_merge_delta = MAX(normal_delta, diagnostics.maximum_normal_merge_delta);
-								if (normal_cosine != 1.0f)
+						if (weld)
+						{
+							geometry->merge_vertex(vertex_index2, vertex_index);
+							match_assert(THIS_FILE, 176, !geometry->is_vertex_discarded(vertex_index));
+							match_assert(THIS_FILE, 177, geometry->is_vertex_discarded(vertex_index2));
+							j--;
+
+							real normal_delta = acosf(normal_cosine) * k_degrees_per_radian;
+
+							diagnostics.normal_merge_delta_sum += normal_delta;
+							diagnostics.maximum_normal_merge_delta = MAX(normal_delta, diagnostics.maximum_normal_merge_delta);
+							if (normal_cosine != 1.0f)
+							{
+								if (diagnostics.minimum_normal_merge_delta == 0.0f)
 								{
-									if (diagnostics.minimum_normal_merge_delta == 0.0f)
+									diagnostics.minimum_normal_merge_delta = normal_delta;
+								}
+								else
+								{
+									diagnostics.minimum_normal_merge_delta = MIN(normal_delta, diagnostics.minimum_normal_merge_delta);
+								}
+								diagnostics.normal_merge_count++;
+							}
+
+							for (long texcoord_index = 0; texcoord_index < MAXIMUM_TEXCOORDS_PER_CONNECTED_VERTEX; texcoord_index++)
+							{
+								diagnostics.texcoord_merge_delta_sums[texcoord_index] += dt[texcoord_index];
+								diagnostics.maximum_texcoord_merge_deltas[texcoord_index] = MAX(dt[texcoord_index], diagnostics.maximum_texcoord_merge_deltas[texcoord_index]);
+								if (dt[texcoord_index] > 0.0f)
+								{
+									if (diagnostics.minimum_texcoord_merge_deltas[texcoord_index] == 0.0f)
 									{
-										diagnostics.minimum_normal_merge_delta = normal_delta;
+										diagnostics.minimum_texcoord_merge_deltas[texcoord_index] = dt[texcoord_index];
 									}
 									else
 									{
-										diagnostics.minimum_normal_merge_delta = MIN(normal_delta, diagnostics.minimum_normal_merge_delta);
+										diagnostics.minimum_texcoord_merge_deltas[texcoord_index] = MIN(dt[texcoord_index], diagnostics.minimum_texcoord_merge_deltas[texcoord_index]);
 									}
-									diagnostics.normal_merge_count++;
+									diagnostics.texcoord_merge_counts[texcoord_index]++;
 								}
-
-								for (long texcoord_index = 0; texcoord_index < MAXIMUM_TEXCOORDS_PER_CONNECTED_VERTEX; texcoord_index++)
-								{
-									real texcoord_delta = dt[texcoord_index];
-
-									diagnostics.texcoord_merge_delta_sums[texcoord_index] += texcoord_delta;
-									diagnostics.maximum_texcoord_merge_deltas[texcoord_index] = MAX(texcoord_delta, diagnostics.maximum_texcoord_merge_deltas[texcoord_index]);
-									if (texcoord_delta > 0.0f)
-									{
-										if (diagnostics.minimum_texcoord_merge_deltas[texcoord_index] == 0.0f)
-										{
-											diagnostics.minimum_texcoord_merge_deltas[texcoord_index] = texcoord_delta;
-										}
-										else
-										{
-											diagnostics.minimum_texcoord_merge_deltas[texcoord_index] = MIN(texcoord_delta, diagnostics.minimum_texcoord_merge_deltas[texcoord_index]);
-										}
-										diagnostics.texcoord_merge_counts[texcoord_index]++;
-									}
-								}
-
-								diagnostics.vertex_weld_count++;
 							}
+
+							diagnostics.vertex_weld_count++;
 						}
 					}
 				}
@@ -188,7 +194,7 @@ void connected_vertex_welder::weld_vertices(void)
 
 void connected_vertex_welder::reassign_point_section_indices(void)
 {
-	progress_new("reassigning point section indices");
+	progress_new(c_string_resource(5120).c_str());
 	for (long point_index = 0; point_index < geometry->points.count; point_index++)
 	{
 		connected_point *point = geometry->points.get_element(point_index);
@@ -220,23 +226,20 @@ void connected_vertex_welder::print_diagnostics(void)
 	match_assert(THIS_FILE, 287, geometry);
 	match_assert(THIS_FILE, 288, TEST_BIT(geometry->status_flags, _connected_geometry_status_welded_vertices_bit));
 
-	printf("vertex welder diagnostics:\r\n");
+	wprintf(c_string_resource(3642).c_str());
 	for (texcoord_index = 0; texcoord_index < MAXIMUM_TEXCOORDS_PER_CONNECTED_VERTEX; texcoord_index++)
 	{
-		printf("\ttexcoord#%d tolerance....................%f\r\n", texcoord_index, diagnostics.texcoord_tolerances[texcoord_index]);
+		wprintf(c_string_resource(3643).c_str(), texcoord_index, diagnostics.texcoord_tolerances[texcoord_index]);
 	}
-	printf("\tnormal tolerance........................%f (degrees)\r\n"
-		"\tactive texcoord channels................%d\r\n",
+	wprintf(c_string_resource(3644).c_str(),
 		diagnostics.normal_tolerance,
 		diagnostics.active_texcoord_count);
 	for (texcoord_index = 0; texcoord_index < MAXIMUM_TEXCOORDS_PER_CONNECTED_VERTEX; texcoord_index++)
 	{
-		printf("\ttexcoord#%d merge count (non-trivial)....%d\r\n", texcoord_index, diagnostics.texcoord_merge_counts[texcoord_index]);
+		wprintf(c_string_resource(3646).c_str(), texcoord_index, diagnostics.texcoord_merge_counts[texcoord_index]);
 		if (diagnostics.texcoord_merge_counts[texcoord_index] > 0)
 		{
-			printf("\ttexcoord#%d merge deltas (avg, non-zero).%f\r\n"
-				"\ttexcoord#%d merge deltas (min, non-zero).%f\r\n"
-				"\ttexcoord#%d merge deltas (max)...........%f\r\n",
+			wprintf(c_string_resource(3647).c_str(),
 				texcoord_index,
 				diagnostics.texcoord_merge_delta_sums[texcoord_index] / diagnostics.texcoord_merge_counts[texcoord_index],
 				texcoord_index,
@@ -245,19 +248,15 @@ void connected_vertex_welder::print_diagnostics(void)
 				diagnostics.maximum_texcoord_merge_deltas[texcoord_index]);
 		}
 	}
-	printf("\tnormal merge count (non-trivial)........%d\r\n", diagnostics.normal_merge_count);
+	wprintf(c_string_resource(3650).c_str(), diagnostics.normal_merge_count);
 	if (diagnostics.normal_merge_count > 0)
 	{
-		printf("\tnormal merge deltas (avg, non-zero).....%f (degrees)\r\n"
-			"\tnormal merge deltas (min, non-zero).....%f (degrees)\r\n"
-			"\tnormal merge deltas (max)...............%f (degrees)\r\n",
+		wprintf(c_string_resource(3651).c_str(),
 			diagnostics.normal_merge_delta_sum / diagnostics.normal_merge_count,
 			diagnostics.minimum_normal_merge_delta,
 			diagnostics.maximum_normal_merge_delta);
 	}
-	printf("\tinitial vertex count....................%d\r\n"
-		"\tvertex weld count.......................%d\r\n"
-		"\tvertices welded per point (max).........%d\r\n",
+	wprintf(c_string_resource(3932).c_str(),
 		diagnostics.initial_vertex_count,
 		diagnostics.vertex_weld_count,
 		diagnostics.maximum_vertices_welded_per_point);

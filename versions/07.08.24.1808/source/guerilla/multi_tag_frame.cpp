@@ -13,9 +13,14 @@
 
 #define GRID_CONTROL_NODE_NAME "GRID_CONTROL"
 
+#undef THIS_FILE
+#define THIS_FILE ".\\multi_tag_frame.cpp"
+
 /* ---------- message map */
 
+#define new match_debug_new(24)
 IMPLEMENT_DYNCREATE(multi_tag_frame, base_guerilla_child_frame)
+#undef new
 
 BEGIN_MESSAGE_MAP(multi_tag_frame, base_guerilla_child_frame)
 	ON_WM_ERASEBKGND()

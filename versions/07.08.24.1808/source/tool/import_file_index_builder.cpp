@@ -68,7 +68,5 @@ void sync_files(s_file_reference const *file_references, long file_reference_cou
 	index_builder.user_data = &context;
 	index_builder.next_proc = import_file_index_builder_next;
 	index_builder.reset_proc = import_file_index_builder_reset;
-	index_builder.update_existing_files = true;
-
-	tag_files_sync_custom(flags, &index_builder);
+	index_builder.update_existing_files = true; // and that is all: tag_files_sync_custom is gone in 2007
 }

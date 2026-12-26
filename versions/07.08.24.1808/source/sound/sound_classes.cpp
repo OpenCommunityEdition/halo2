@@ -1,6 +1,9 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#ifdef TAG_BUILD
+#include "architect/h2alang/h2alang.h"
+#endif
 #include "cache/cache_files.h"
 #include "game/game_globals.h"
 #include "hs/hs.h"
@@ -10,8 +13,6 @@
 #include "sound/sound_definitions.h"
 #ifdef TAG_BUILD
 #include "cseries/cseries_errors.h"
-#include "networking/tools/remote_command.h"
-#include "sound/sound_remote.h"
 #include "tag_files/tag_field_values.h"
 #include "tag_files/tag_groups.h"
 #include "toolbox/tag_helpers.h"
@@ -46,7 +47,7 @@ struct sound_class_datum
 /* ---------- prototypes */
 
 #ifdef TAG_BUILD
-static char *sound_class_format(long tag_index, tag_block *block, long class_index, char *string, long string_size);
+static wchar_t *sound_class_format(long tag_index, tag_block *block, long class_index, wchar_t *string, long string_size);
 static long sound_class_command_update_gain_bounds(long tag_index, __int64 offset);
 static bool sound_classes_postprocess(long sound_classes_index, bool for_editing);
 #endif
@@ -118,106 +119,111 @@ char const *sound_class_names[NUMBER_OF_SOUND_CLASSES] =
 };
 
 #ifdef TAG_BUILD
+/* the names of these three are guesses */
+static real_decibel const k_default_gain_lower_bound_db = { -20.0f };
+static real_decibel const k_dialog_reverb_gain_db = { -14.0f };
+static real_decibel const k_vehicle_engine_reverb_gain_db = { -20.0f };
+
 /* what a new tag of sound classes begins with */
 static sound_class_definition const default_sound_class_definitions[NUMBER_OF_SOUND_CLASSES] =
 {
 	/* projectile_impact */
-	{ 6, 4, 100, 0, 0, 4, _sound_cache_miss_mode_discard, { -6.0206f }, { -64.0f }, 1.4f, 8.0f, { 0.0f } },
+	{ 6, 4, 100, 0, 0, 4, _sound_cache_miss_mode_discard, k_half_amplitude_sound_gain_db, k_minimum_sound_gain_db, 1.4f, 8.0f, k_unity_sound_gain_db, k_unity_sound_gain_db },
 	/* projectile_detonation */
-	{ 4, 1, 200, 0, 0, 5, _sound_cache_miss_mode_postpone, { -6.0206f }, { -64.0f }, 8.0f, 120.0f, { 0.0f } },
+	{ 4, 1, 200, 0, 0, 5, _sound_cache_miss_mode_postpone, k_half_amplitude_sound_gain_db, k_minimum_sound_gain_db, 8.0f, 120.0f, k_unity_sound_gain_db, k_unity_sound_gain_db },
 	/* projectile_flyby */
-	{ 6, 4, 100, 0, 0, 4, _sound_cache_miss_mode_discard, { -6.0206f }, { -64.0f }, 1.4f, 8.0f, { 0.0f } },
+	{ 6, 4, 100, 0, 0, 4, _sound_cache_miss_mode_discard, k_half_amplitude_sound_gain_db, k_minimum_sound_gain_db, 1.4f, 8.0f, k_unity_sound_gain_db, k_unity_sound_gain_db },
 	{ 0 }, /* unused */
 	/* weapon_fire */
-	{ 8, 2, 0, 0, 0, 4, _sound_cache_miss_mode_postpone, { -6.0206f }, { -64.0f }, 4.0f, 70.0f, { 0.0f } },
+	{ 8, 2, 0, 0, 0, 4, _sound_cache_miss_mode_postpone, k_half_amplitude_sound_gain_db, k_minimum_sound_gain_db, 4.0f, 70.0f, k_unity_sound_gain_db, k_unity_sound_gain_db },
 	/* weapon_ready */
-	{ 4, 1, 500, FLAG(_sound_class_stops_with_object_bit), 0, 4, _sound_cache_miss_mode_postpone, { -6.0206f }, { -64.0f }, 1.0f, 9.0f, { 0.0f } },
+	{ 4, 1, 500, FLAG(_sound_class_stops_with_object_bit), 0, 4, _sound_cache_miss_mode_postpone, k_half_amplitude_sound_gain_db, k_minimum_sound_gain_db, 1.0f, 9.0f, k_unity_sound_gain_db, k_unity_sound_gain_db },
 	/* weapon_reload */
-	{ 8, 2, 500, FLAG(_sound_class_stops_with_object_bit), 0, 4, _sound_cache_miss_mode_postpone, { -6.0206f }, { -64.0f }, 1.0f, 9.0f, { 0.0f } },
+	{ 8, 2, 500, FLAG(_sound_class_stops_with_object_bit), 0, 4, _sound_cache_miss_mode_postpone, k_half_amplitude_sound_gain_db, k_minimum_sound_gain_db, 1.0f, 9.0f, k_unity_sound_gain_db, k_unity_sound_gain_db },
 	/* weapon_empty */
-	{ 4, 1, 60, 0, 0, 4, _sound_cache_miss_mode_postpone, { -6.0206f }, { -64.0f }, 1.0f, 9.0f, { 0.0f } },
+	{ 4, 1, 60, 0, 0, 4, _sound_cache_miss_mode_postpone, k_half_amplitude_sound_gain_db, k_minimum_sound_gain_db, 1.0f, 9.0f, k_unity_sound_gain_db, k_unity_sound_gain_db },
 	/* weapon_charge */
-	{ 4, 1, 500, 0, 0, 4, _sound_cache_miss_mode_postpone, { -6.0206f }, { -64.0f }, 1.0f, 9.0f, { 0.0f } },
+	{ 4, 1, 500, 0, 0, 4, _sound_cache_miss_mode_postpone, k_half_amplitude_sound_gain_db, k_minimum_sound_gain_db, 1.0f, 9.0f, k_unity_sound_gain_db, k_unity_sound_gain_db },
 	/* weapon_overheat */
-	{ 4, 1, 500, 0, 0, 4, _sound_cache_miss_mode_postpone, { -6.0206f }, { -64.0f }, 1.0f, 9.0f, { 0.0f } },
+	{ 4, 1, 500, 0, 0, 4, _sound_cache_miss_mode_postpone, k_half_amplitude_sound_gain_db, k_minimum_sound_gain_db, 1.0f, 9.0f, k_unity_sound_gain_db, k_unity_sound_gain_db },
 	/* weapon_idle */
-	{ 4, 1, 500, FLAG(_sound_class_stops_with_object_bit), 0, 4, _sound_cache_miss_mode_postpone, { -6.0206f }, { -64.0f }, 1.0f, 9.0f, { 0.0f } },
+	{ 4, 1, 500, FLAG(_sound_class_stops_with_object_bit), 0, 4, _sound_cache_miss_mode_postpone, k_half_amplitude_sound_gain_db, k_minimum_sound_gain_db, 1.0f, 9.0f, k_unity_sound_gain_db, k_unity_sound_gain_db },
 	/* weapon_melee */
-	{ 4, 1, 500, 0, 0, 4, _sound_cache_miss_mode_postpone, { -6.0206f }, { -64.0f }, 1.0f, 9.0f, { 0.0f } },
+	{ 4, 1, 500, 0, 0, 4, _sound_cache_miss_mode_postpone, k_half_amplitude_sound_gain_db, k_minimum_sound_gain_db, 1.0f, 9.0f, k_unity_sound_gain_db, k_unity_sound_gain_db },
 	/* weapon_animation */
-	{ 4, 1, 500, FLAG(_sound_class_stops_with_object_bit), 0, 4, _sound_cache_miss_mode_postpone, { -6.0206f }, { -64.0f }, 1.0f, 9.0f, { 0.0f } },
+	{ 4, 1, 500, FLAG(_sound_class_stops_with_object_bit), 0, 4, _sound_cache_miss_mode_postpone, k_half_amplitude_sound_gain_db, k_minimum_sound_gain_db, 1.0f, 9.0f, k_unity_sound_gain_db, k_unity_sound_gain_db },
 	/* object_impacts */
-	{ 4, 1, 100, 0, 0, 3, _sound_cache_miss_mode_postpone, { -6.0206f }, { -64.0f }, 0.5f, 3.0f, { -20.0f } },
+	{ 4, 1, 100, 0, 0, 3, _sound_cache_miss_mode_postpone, k_half_amplitude_sound_gain_db, k_minimum_sound_gain_db, 0.5f, 3.0f, k_default_gain_lower_bound_db, k_unity_sound_gain_db },
 	/* particle_impacts */
-	{ 4, 1, 100, 0, 0, 3, _sound_cache_miss_mode_discard, { -6.0206f }, { -64.0f }, 0.5f, 3.0f, { -20.0f } },
+	{ 4, 1, 100, 0, 0, 3, _sound_cache_miss_mode_discard, k_half_amplitude_sound_gain_db, k_minimum_sound_gain_db, 0.5f, 3.0f, k_default_gain_lower_bound_db, k_unity_sound_gain_db },
 	/* unused */
-	{ 4, 1, 1000, 0, 0, 3, _sound_cache_miss_mode_discard, { -6.0206f }, { -64.0f }, 0.5f, 3.0f, { -20.0f } },
+	{ 4, 1, 1000, 0, 0, 3, _sound_cache_miss_mode_discard, k_half_amplitude_sound_gain_db, k_minimum_sound_gain_db, 0.5f, 3.0f, k_default_gain_lower_bound_db, k_unity_sound_gain_db },
 	{ 0 }, /* unused */
 	{ 0 }, /* unused */
 	/* unit_footsteps */
-	{ 4, 1, 200, 0, 0, 3, _sound_cache_miss_mode_discard, { -6.0206f }, { -64.0f }, 0.9f, 10.0f, { 0.0f } },
+	{ 4, 1, 200, 0, 0, 3, _sound_cache_miss_mode_discard, k_half_amplitude_sound_gain_db, k_minimum_sound_gain_db, 0.9f, 10.0f, k_unity_sound_gain_db, k_unity_sound_gain_db },
 	/* unit_dialog */
-	{ 4, 1, 100, FLAG(_sound_class_speech_bit) | FLAG(_sound_class_multilingual_bit), 0, 3, _sound_cache_miss_mode_postpone, { -14.0f }, { -64.0f }, 3.0f, 20.0f, { -20.0f } },
+	{ 4, 1, 100, FLAG(_sound_class_speech_bit) | FLAG(_sound_class_multilingual_bit), 0, 3, _sound_cache_miss_mode_postpone, k_dialog_reverb_gain_db, k_minimum_sound_gain_db, 3.0f, 20.0f, k_default_gain_lower_bound_db, k_unity_sound_gain_db },
 	/* unit_animation */
-	{ 8, 2, 500, FLAG(_sound_class_stops_with_object_bit), 0, 4, _sound_cache_miss_mode_postpone, { -6.0206f }, { -64.0f }, 1.0f, 9.0f, { 0.0f } },
+	{ 8, 2, 500, FLAG(_sound_class_stops_with_object_bit), 0, 4, _sound_cache_miss_mode_postpone, k_half_amplitude_sound_gain_db, k_minimum_sound_gain_db, 1.0f, 9.0f, k_unity_sound_gain_db, k_unity_sound_gain_db },
 	{ 0 }, /* unused */
 	/* vehicle_collision */
-	{ 4, 2, 400, 0, 0, 3, _sound_cache_miss_mode_discard, { -6.0206f }, { -64.0f }, 1.4f, 8.0f, { 0.0f } },
+	{ 4, 2, 400, 0, 0, 3, _sound_cache_miss_mode_discard, k_half_amplitude_sound_gain_db, k_minimum_sound_gain_db, 1.4f, 8.0f, k_unity_sound_gain_db, k_unity_sound_gain_db },
 	/* vehicle_engine */
-	{ 8, 3, 100, 0, 0, 3, _sound_cache_miss_mode_postpone, { -20.0f }, { -64.0f }, 1.4f, 8.0f, { 0.0f } },
+	{ 8, 3, 100, 0, 0, 3, _sound_cache_miss_mode_postpone, k_vehicle_engine_reverb_gain_db, k_minimum_sound_gain_db, 1.4f, 8.0f, k_unity_sound_gain_db, k_unity_sound_gain_db },
 	/* vehicle_animation */
-	{ 10, 2, 500, FLAG(_sound_class_stops_with_object_bit), 0, 4, _sound_cache_miss_mode_postpone, { -6.0206f }, { -64.0f }, 1.0f, 9.0f, { 0.0f } },
+	{ 10, 2, 500, FLAG(_sound_class_stops_with_object_bit), 0, 4, _sound_cache_miss_mode_postpone, k_half_amplitude_sound_gain_db, k_minimum_sound_gain_db, 1.0f, 9.0f, k_unity_sound_gain_db, k_unity_sound_gain_db },
 	{ 0 }, /* unused */
 	/* device_door */
-	{ 4, 1, 100, 0, 0, 2, _sound_cache_miss_mode_postpone, { -6.0206f }, { -64.0f }, 0.9f, 5.0f, { 0.0f } },
+	{ 4, 1, 100, 0, 0, 2, _sound_cache_miss_mode_postpone, k_half_amplitude_sound_gain_db, k_minimum_sound_gain_db, 0.9f, 5.0f, k_unity_sound_gain_db, k_unity_sound_gain_db },
 	/* unused */
-	{ 4, 1, 100, 0, 0, 2, _sound_cache_miss_mode_postpone, { -6.0206f }, { -64.0f }, 0.9f, 5.0f, { 0.0f } },
+	{ 4, 1, 100, 0, 0, 2, _sound_cache_miss_mode_postpone, k_half_amplitude_sound_gain_db, k_minimum_sound_gain_db, 0.9f, 5.0f, k_unity_sound_gain_db, k_unity_sound_gain_db },
 	/* device_machinery */
-	{ 4, 1, 100, 0, 0, 1, _sound_cache_miss_mode_postpone, { -6.0206f }, { -64.0f }, 0.9f, 5.0f, { 0.0f } },
+	{ 4, 1, 100, 0, 0, 1, _sound_cache_miss_mode_postpone, k_half_amplitude_sound_gain_db, k_minimum_sound_gain_db, 0.9f, 5.0f, k_unity_sound_gain_db, k_unity_sound_gain_db },
 	/* device_stationary */
-	{ 4, 1, 100, 0, 0, 1, _sound_cache_miss_mode_postpone, { -6.0206f }, { -64.0f }, 0.9f, 5.0f, { 0.0f } },
+	{ 4, 1, 100, 0, 0, 1, _sound_cache_miss_mode_postpone, k_half_amplitude_sound_gain_db, k_minimum_sound_gain_db, 0.9f, 5.0f, k_unity_sound_gain_db, k_unity_sound_gain_db },
 	{ 0 }, /* unused */
 	{ 0 }, /* unused */
 	/* music */
-	{ 4, 4, 100, FLAG(_sound_class_scripted_bit), 0, 2, _sound_cache_miss_mode_postpone, { -64.0f }, { -64.0f }, 0.9f, 5.0f, { -20.0f } },
+	{ 4, 4, 100, FLAG(_sound_class_scripted_bit), 0, 2, _sound_cache_miss_mode_postpone, k_minimum_sound_gain_db, k_minimum_sound_gain_db, 0.9f, 5.0f, k_default_gain_lower_bound_db, k_unity_sound_gain_db },
 	/* ambient_nature */
-	{ 4, 1, 100, 0, 0, 1, _sound_cache_miss_mode_postpone, { -64.0f }, { -64.0f }, 0.9f, 5.0f, { -20.0f } },
+	{ 4, 1, 100, 0, 0, 1, _sound_cache_miss_mode_postpone, k_minimum_sound_gain_db, k_minimum_sound_gain_db, 0.9f, 5.0f, k_default_gain_lower_bound_db, k_unity_sound_gain_db },
 	/* ambient_machinery */
-	{ 4, 1, 100, 0, 0, 1, _sound_cache_miss_mode_postpone, { -64.0f }, { -64.0f }, 0.9f, 5.0f, { -20.0f } },
+	{ 4, 1, 100, 0, 0, 1, _sound_cache_miss_mode_postpone, k_minimum_sound_gain_db, k_minimum_sound_gain_db, 0.9f, 5.0f, k_default_gain_lower_bound_db, k_unity_sound_gain_db },
 	/* unused */
-	{ 4, 1, 100, 0, 0, 1, _sound_cache_miss_mode_postpone, { -64.0f }, { -64.0f }, 0.5f, 3.0f, { -20.0f } },
+	{ 4, 1, 100, 0, 0, 1, _sound_cache_miss_mode_postpone, k_minimum_sound_gain_db, k_minimum_sound_gain_db, 0.5f, 3.0f, k_default_gain_lower_bound_db, k_unity_sound_gain_db },
 	/* huge_ass */
-	{ 4, 1, 100, 0, 0, 1, _sound_cache_miss_mode_postpone, { 0.0f }, { -64.0f }, 100.0f, 300.0f, { 0.0f } },
+	{ 4, 1, 100, 0, 0, 1, _sound_cache_miss_mode_postpone, k_unity_sound_gain_db, k_minimum_sound_gain_db, 100.0f, 300.0f, k_unity_sound_gain_db, k_unity_sound_gain_db },
 	/* object_looping */
-	{ 4, 1, 100, 0, 0, 3, _sound_cache_miss_mode_postpone, { -6.0206f }, { -64.0f }, 0.5f, 3.0f, { -20.0f } },
+	{ 4, 1, 100, 0, 0, 3, _sound_cache_miss_mode_postpone, k_half_amplitude_sound_gain_db, k_minimum_sound_gain_db, 0.5f, 3.0f, k_default_gain_lower_bound_db, k_unity_sound_gain_db },
 	/* cinematic_music */
-	{ 4, 4, 100, FLAG(_sound_class_scripted_bit), 0, 2, _sound_cache_miss_mode_postpone, { -64.0f }, { -64.0f }, 0.9f, 5.0f, { -20.0f } },
+	{ 4, 4, 100, FLAG(_sound_class_scripted_bit), 0, 2, _sound_cache_miss_mode_postpone, k_minimum_sound_gain_db, k_minimum_sound_gain_db, 0.9f, 5.0f, k_default_gain_lower_bound_db, k_unity_sound_gain_db },
 	/* unused */
-	{ 4, 1, 100, 0, 0, 4, _sound_cache_miss_mode_postpone, { -64.0f }, { -64.0f }, 0.5f, 3.0f, { 0.0f } },
+	{ 4, 1, 100, 0, 0, 4, _sound_cache_miss_mode_postpone, k_minimum_sound_gain_db, k_minimum_sound_gain_db, 0.5f, 3.0f, k_unity_sound_gain_db, k_unity_sound_gain_db },
 	{ 0 }, /* unused */
 	{ 0 }, /* unused */
 	{ 0 }, /* unused */
 	{ 0 }, /* unused */
 	/* unused */
-	{ 4, 4, 100, FLAG(_sound_class_speech_bit) | FLAG(_sound_class_scripted_bit) | FLAG(_sound_class_multilingual_bit), 0, 6, _sound_cache_miss_mode_postpone, { -14.0f }, { -64.0f }, 3.0f, 20.0f, { -20.0f } },
+	{ 4, 4, 100, FLAG(_sound_class_speech_bit) | FLAG(_sound_class_scripted_bit) | FLAG(_sound_class_multilingual_bit), 0, 6, _sound_cache_miss_mode_postpone, k_dialog_reverb_gain_db, k_minimum_sound_gain_db, 3.0f, 20.0f, k_default_gain_lower_bound_db, k_unity_sound_gain_db },
 	/* cortana_mission */
-	{ 4, 4, 100, FLAG(_sound_class_speech_bit) | FLAG(_sound_class_scripted_bit) | FLAG(_sound_class_multilingual_bit), 0, 6, _sound_cache_miss_mode_postpone, { -64.0f }, { -64.0f }, 3.0f, 20.0f, { -20.0f } },
+	{ 4, 4, 100, FLAG(_sound_class_speech_bit) | FLAG(_sound_class_scripted_bit) | FLAG(_sound_class_multilingual_bit), 0, 6, _sound_cache_miss_mode_postpone, k_minimum_sound_gain_db, k_minimum_sound_gain_db, 3.0f, 20.0f, k_default_gain_lower_bound_db, k_unity_sound_gain_db },
 	/* cortana_cinematic */
-	{ 4, 4, 100, FLAG(_sound_class_speech_bit) | FLAG(_sound_class_scripted_bit) | FLAG(_sound_class_multilingual_bit), 0, 5, _sound_cache_miss_mode_postpone, { -64.0f }, { -64.0f }, 3.0f, 20.0f, { -20.0f } },
+	{ 4, 4, 100, FLAG(_sound_class_speech_bit) | FLAG(_sound_class_scripted_bit) | FLAG(_sound_class_multilingual_bit), 0, 5, _sound_cache_miss_mode_postpone, k_minimum_sound_gain_db, k_minimum_sound_gain_db, 3.0f, 20.0f, k_default_gain_lower_bound_db, k_unity_sound_gain_db },
 	/* mission_dialog */
-	{ 4, 4, 100, FLAG(_sound_class_speech_bit) | FLAG(_sound_class_scripted_bit) | FLAG(_sound_class_multilingual_bit), 0, 6, _sound_cache_miss_mode_postpone, { -14.0f }, { -64.0f }, 3.0f, 20.0f, { -20.0f } },
+	{ 4, 4, 100, FLAG(_sound_class_speech_bit) | FLAG(_sound_class_scripted_bit) | FLAG(_sound_class_multilingual_bit), 0, 6, _sound_cache_miss_mode_postpone, k_dialog_reverb_gain_db, k_minimum_sound_gain_db, 3.0f, 20.0f, k_default_gain_lower_bound_db, k_unity_sound_gain_db },
 	/* cinematic_dialog */
-	{ 4, 4, 100, FLAG(_sound_class_speech_bit) | FLAG(_sound_class_scripted_bit) | FLAG(_sound_class_multilingual_bit), 0, 6, _sound_cache_miss_mode_postpone, { -14.0f }, { -64.0f }, 3.0f, 20.0f, { -20.0f } },
+	{ 4, 4, 100, FLAG(_sound_class_speech_bit) | FLAG(_sound_class_scripted_bit) | FLAG(_sound_class_multilingual_bit), 0, 6, _sound_cache_miss_mode_postpone, k_dialog_reverb_gain_db, k_minimum_sound_gain_db, 3.0f, 20.0f, k_default_gain_lower_bound_db, k_unity_sound_gain_db },
 	/* scripted_cinematic_foley */
-	{ 4, 4, 100, FLAG(_sound_class_scripted_bit), 0, 2, _sound_cache_miss_mode_postpone, { -64.0f }, { -64.0f }, 0.9f, 5.0f, { -20.0f } },
+	{ 4, 4, 100, FLAG(_sound_class_scripted_bit), 0, 2, _sound_cache_miss_mode_postpone, k_minimum_sound_gain_db, k_minimum_sound_gain_db, 0.9f, 5.0f, k_default_gain_lower_bound_db, k_unity_sound_gain_db },
 	/* game_event */
-	{ 4, 1, 100, 0, 0, 5, _sound_cache_miss_mode_postpone, { 0.0f }, { -64.0f }, 3.0f, 20.0f, { 0.0f } },
+	{ 4, 1, 100, 0, 0, 5, _sound_cache_miss_mode_postpone, k_unity_sound_gain_db, k_minimum_sound_gain_db, 3.0f, 20.0f, k_unity_sound_gain_db, k_unity_sound_gain_db },
 	/* ui */
-	{ 4, 1, 100, 0, 0, 5, _sound_cache_miss_mode_postpone, { 0.0f }, { -64.0f }, 3.0f, 20.0f, { 0.0f } },
+	{ 4, 1, 100, 0, 0, 5, _sound_cache_miss_mode_postpone, k_unity_sound_gain_db, k_minimum_sound_gain_db, 3.0f, 20.0f, k_unity_sound_gain_db, k_unity_sound_gain_db },
 	/* test */
-	{ 16, 16, 100, 0, 0, 0, _sound_cache_miss_mode_postpone, { 0.0f }, { -64.0f }, 1.0f, 1000.0f, { 0.0f } },
+	{ 16, 16, 100, 0, 0, 0, _sound_cache_miss_mode_postpone, k_unity_sound_gain_db, k_minimum_sound_gain_db, 1.0f, 1000.0f, k_unity_sound_gain_db, k_unity_sound_gain_db },
 	/* multilingual_test */
-	{ 16, 16, 100, FLAG(_sound_class_multilingual_bit), 0, 0, _sound_cache_miss_mode_postpone, { 0.0f }, { -64.0f }, 1.0f, 1000.0f, { 0.0f } }
+	{ 16, 16, 100, FLAG(_sound_class_multilingual_bit), 0, 0, _sound_cache_miss_mode_postpone, k_unity_sound_gain_db, k_minimum_sound_gain_db, 1.0f, 1000.0f, k_unity_sound_gain_db, k_unity_sound_gain_db }
 };
 #endif
 
@@ -321,15 +327,15 @@ TAG_GROUP_WITH_BLOCK(sound_classes, SOUND_CLASS_GROUP_TAG, 1, FLAG(_tag_group_ca
 
 #ifdef TAG_BUILD
 
-static char *sound_class_format(long tag_index, tag_block *block, long class_index, char *string, long string_size)
+static wchar_t *sound_class_format(long tag_index, tag_block *block, long class_index, wchar_t *string, long string_size)
 {
 	if (IN_RANGE(class_index, 0, NUMBER_OF_SOUND_CLASSES))
 	{
-		csstrnzcpy(string, sound_class_names[class_index], string_size);
+		csstrnzcpy(string, c_string_resource(sound_class_names[class_index]).c_str(), string_size);
 	}
 	else
 	{
-		csstrnzcpy(string, "<invalid>", string_size);
+		csstrnzcpy(string, c_string_resource(1478).c_str(), string_size);
 	}
 
 	return string;
@@ -340,7 +346,7 @@ static bool sound_classes_postprocess(long sound_classes_index, bool for_editing
 	bool success = true;
 	s_sound_classes_definition *sound_classes = (s_sound_classes_definition *)tag_get(SOUND_CLASS_GROUP_TAG, sound_classes_index);
 
-	if (!for_editing || sound_classes->sound_classes.count < NUMBER_OF_SOUND_CLASSES)
+	if (!for_editing || match_pointer(THIS_FILE, 325, sound_classes)->sound_classes.count < NUMBER_OF_SOUND_CLASSES)
 	{
 		success = tag_block_resize(&sound_classes->sound_classes, NUMBER_OF_SOUND_CLASSES);
 	}
@@ -371,11 +377,15 @@ static bool sound_classes_postprocess(long sound_classes_index, bool for_editing
 					}
 
 					definition->internal_flags = default_sound_class_definitions[class_index].internal_flags;
-					definition->internal_flags |= FLAG(_sound_class_valid_bit) | FLAG(_sound_class_valid_doppler_factor_bit) | FLAG(_sound_class_valid_transmission_multiplier_bit);
+					SET_BIT(definition->internal_flags, _sound_class_valid_bit, true);
+					SET_BIT(definition->internal_flags, _sound_class_valid_doppler_factor_bit, true);
+					SET_BIT(definition->internal_flags, _sound_class_valid_transmission_multiplier_bit, true);
 				}
 				else
 				{
-					definition->internal_flags &= ~(FLAG(_sound_class_valid_bit) | FLAG(_sound_class_valid_doppler_factor_bit) | FLAG(_sound_class_valid_transmission_multiplier_bit));
+					SET_BIT(definition->internal_flags, _sound_class_valid_bit, false);
+					SET_BIT(definition->internal_flags, _sound_class_valid_doppler_factor_bit, false);
+					SET_BIT(definition->internal_flags, _sound_class_valid_transmission_multiplier_bit, false);
 				}
 
 				clamp_decibel_fields(sound_classes_index, sound_class_block.current_field_set->field_ptr, definition, sizeof(*definition));
@@ -400,22 +410,7 @@ static long sound_class_command_update_gain_bounds(long tag_index, __int64 offse
 {
 	long result = _tag_edit_command_done;
 
-	if (remote_command_connected())
-	{
-		s_sound_classes_definition const *sound_classes = (s_sound_classes_definition const *)tag_get(SOUND_CLASS_GROUP_TAG, tag_index);
-		s_tag_block_offset_result class_result;
-
-		if (tag_find_block_from_offset(tag_index, offset, &class_result) && class_result.block && IN_RANGE(class_result.element_index, 0, class_result.block->count - 1) && class_result.block->definition == &sound_class_block)
-		{
-			sound_class_definition const *definition = TAG_BLOCK_GET_ELEMENT(&sound_classes->sound_classes, class_result.element_index, sound_class_definition);
-
-			remote_sound_set_tag_parameter(tag_index, _sound_class_update_gain_bounds, class_result.element_index, NONE, definition->gain_lower_bound_db.to_real(), definition->gain_upper_bound_db.to_real(), 0.0f);
-		}
-	}
-	else
-	{
-		result = _tag_edit_command_not_connected;
-	}
+	result = _tag_edit_command_not_connected;
 
 	return result;
 }
@@ -424,9 +419,7 @@ static long sound_class_command_update_gain_bounds(long tag_index, __int64 offse
 
 sound_class_definition const *sound_class_get(short class_index)
 {
-	s_sound_globals_definition const *sound_globals = scenario_get_game_globals()->sound_globals.count != 0 ?
-		TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->sound_globals, 0, s_sound_globals_definition) :
-		NULL;
+	s_sound_globals_definition const *sound_globals = GAME_GLOBALS_GET_BLOCK_ELEMENT(scenario_get_game_globals(), sound_globals, 0, s_sound_globals_definition);
 
 	match_assert(THIS_FILE, 512, sound_globals);
 	match_assert(THIS_FILE, 513, sound_globals->sound_classes_reference.index!=NONE);
@@ -436,6 +429,7 @@ sound_class_definition const *sound_class_get(short class_index)
 	s_sound_classes_definition const *sound_classes = (s_sound_classes_definition const *)tag_get(SOUND_CLASS_GROUP_TAG, sound_globals->sound_classes_reference.index);
 	sound_class_definition const *definition = TAG_BLOCK_GET_ELEMENT(&sound_classes->sound_classes, class_index, sound_class_definition);
 
+	match_assert(THIS_FILE, 520, definition);
 	match_assert(THIS_FILE, 521, definition->maximum_number_per_definition<=MAXIMUM_SOUND_INSTANCES_PER_DEFINITION);
 	match_assert(THIS_FILE, 522, definition->maximum_number_per_object<=MAXIMUM_SOUND_INSTANCES_PER_OBJECT_PER_DEFINITION);
 	match_assert(THIS_FILE, 523, TEST_BIT(definition->internal_flags, _sound_class_valid_bit));
@@ -616,6 +610,8 @@ void sound_classes_definition_handle_parameter_update(long tag_index, long param
 		{
 			case _sound_class_update_gain_bounds:
 			{
+				match_assert(THIS_FILE, 781, sound_classes);
+
 				if (IN_RANGE(parameter_index, 0, sound_classes->sound_classes.count - 1))
 				{
 					sound_class_definition *class_definition = TAG_BLOCK_GET_ELEMENT(&sound_classes->sound_classes, parameter_index, sound_class_definition);

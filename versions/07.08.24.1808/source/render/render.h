@@ -195,7 +195,9 @@ void render_frame_present_depth_buffer(bitmap_data *depth_bitmap);
 void render_frame_pregame(render_window const *window);
 void render_blank_frame(void (*render_proc)(void *context), void *context, real_rgb_color const *background_color);
 void render_fullscreen_text_proc(s_render_fullscreen_text_context *context);
-void render_compute_split_screen_lod_parameters(long player_window_count, point2d const *view_size);
+void render_compute_split_screen_lod_parameters(long player_window_count, point2d const *view_size); /* gone in 2007; for main_render.cpp until it is converted */
+void render_set_quality(long level_of_detail);
+void render_first_person(long scene_type, bool draw_transparent_geometry, bool draw_lens_flares, bool draw_bloom, long render_pass, long depth_range, real depth);
 
 /* ---------- globals */
 
@@ -204,6 +206,8 @@ extern long global_profile_lights_total;
 extern long global_profile_lights_active;
 extern long global_profile_objects_lit;
 extern long global_profile_objects_shadow_casting;
+extern long g_render_low_quality;
+extern long g_render_low_quality;
 extern bool render_environment_enabled;
 extern bool render_objects_enabled;
 extern bool render_instanced_geometry_enabled;
@@ -223,5 +227,20 @@ extern bool render_disable_screen_effects_not_first_person;
 extern bool shader_submit_record_globals_active;
 extern bool shader_submit_record_globals_active_verbose;
 extern real g_shader_and_mipmap_lod_scale;
+extern long g_low_quality_bitmaps;
+
+/* chosen by render_set_quality; see render.cpp */
+extern long g_shadow_buffer_resolution;
+extern long g_dynamic_environment_map_resolution;
+extern long g_autoexposure_width;
+extern long g_autoexposure_height;
+extern long g_autoexposure_gamma_lut_width;
+extern long g_autoexposure_gamma_lut_height;
+extern real g_sun_glow_scale;
+extern long g_motion_sensor_resolution;
+extern long g_active_camo_divisor;
+extern long g_convolution_divisor;
+extern long g_water_target_height;
+extern long g_bloom_target_height;
 
 #endif // __RENDER_H__

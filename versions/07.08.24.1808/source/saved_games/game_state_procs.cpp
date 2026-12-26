@@ -43,7 +43,6 @@ void portal_activation_initialize_for_saved_game(long game_state_proc_flags);
 static game_state_before_save_proc before_save_procs[] =
 {
 	havok_save_to_game_state,
-	simulation_notify_gamestate_flush,
 	observer_initialize_before_saved_game,
 	player_training_handle_saved_game
 };
@@ -57,9 +56,7 @@ static game_state_before_load_proc before_load_procs[] =
 {
 	havok_save_to_game_state,
 	game_state_reset_mapping,
-	game_sound_clear,
-	bink_playback_prepare_for_game_state_load,
-	simulation_prepare_to_load_saved_game
+	game_sound_clear
 };
 
 static game_state_after_load_proc after_load_procs[] =
@@ -70,17 +67,14 @@ static game_state_after_load_proc after_load_procs[] =
 	game_sound_restore,
 	observer_initialize_for_saved_game,
 	players_initialize_for_saved_game,
-	simulation_initialize_for_saved_game,
 	rasterizer_decals_update_function_pointers,
 	render_objects_reset_render_state,
 	recorded_animations_clear_debug_storage,
-	ai_debug_initialize_for_new_map,
 	structure_detail_objects_flush,
 	game_state_set_revert_time,
 	director_initialize_for_saved_game,
 	hud_messaging_initialize_for_saved_game,
 	havok_load_from_game_state,
-	ai_initialize_for_saved_game,
 	decals_update_indices,
 	observer_initialize_after_load_saved_game,
 	game_save_initialize_for_saved_game,
@@ -91,6 +85,13 @@ static game_state_after_load_proc after_load_procs[] =
 };
 
 /* ---------- public code */
+
+#ifdef TAG_BUILD
+/* The tools have no hud. The name is a guess: this procedure has the place that hud_messaging_initialize_for_saved_game had in 2004. */
+void hud_messaging_initialize_for_saved_game(long game_state_proc_flags)
+{
+}
+#endif
 
 void game_state_call_before_save_procs(long game_state_proc_flags)
 {

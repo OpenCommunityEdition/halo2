@@ -269,7 +269,7 @@ void sound_initialize(void)
 					short channel_index = 0;
 					short type_index;
 
-					system_debug_memory_internal("after sound platform initialize", THIS_FILE, 325);
+					system_debug_memory_internal("after sound platform initialize", THIS_FILE, 377);
 
 					g_sound_manager_globals->used_sources.fill(MAXIMUM_SOUND_SOURCES, 0);
 					g_sound_manager_globals->used_voices.fill(MAXIMUM_SOUND_VOICES, 0);
@@ -1254,7 +1254,7 @@ static bool sound_definition_can_start_new_impulse_sound(long definition_index, 
 		sound_definition const *definition = sound_definition_get(definition_index);
 
 		reason = _sound_impulse_skipped;
-		if (_real_random(get_local_random_seed_address(), NULL, THIS_FILE, 1487) > sound_definition_skip_fraction(definition, source->scale))
+		if (_real_random(get_local_random_seed_address(), NULL, THIS_FILE, 1538) > sound_definition_skip_fraction(definition, source->scale))
 		{
 			reason = _sound_impulse_silent;
 			if (sound_definition_is_playable(definition_index, source))
@@ -1579,7 +1579,7 @@ static void refresh_listener(bool update_global_listener)
 					{
 						unit_datum const *parent_unit = unit_get(unit->object.parent_object_index);
 						unit_definition const *parent_definition = unit_definition_get(parent_unit->definition_index);
-						unit_seat const *seat = TAG_BLOCK_GET_ELEMENT(&parent_definition->unit.seats, unit->unit.parent_seat_index, unit_seat);
+						unit_seat const *seat = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1996, parent_definition)->unit.seats, unit->unit.parent_seat_index, unit_seat);
 						real_point3d head_position;
 						real_quaternion rotation;
 
@@ -2000,13 +2000,13 @@ static void prioritize_sounds(void)
 				case _sound_cache_miss_mode_postpone:
 					break;
 				default:
-					match_warn(THIS_FILE, 2439, 0);
+					match_warn(THIS_FILE, 2535, 0);
 				}
 			}
 		}
 		else
 		{
-			match_assert(THIS_FILE, 2449, sound->flags.test(_sound_delayed_bit) || sound_class_get(sound_definition_get(sound->definition_index)->class_index)->cache_miss_mode==_sound_cache_miss_mode_postpone);
+			match_assert(THIS_FILE, 2545, sound->flags.test(_sound_delayed_bit) || sound_class_get(sound_definition_get(sound->definition_index)->class_index)->cache_miss_mode==_sound_cache_miss_mode_postpone);
 		}
 	}
 }
@@ -2910,7 +2910,7 @@ static void channel_update_spatialization(short channel_index, real_decibel *in_
 			else
 			{
 				s_sound_listener const *listener = sound_manager_get_listener(sound->listener_index);
-				match_assert(THIS_FILE, 3515, listener->valid);
+				match_assert(THIS_FILE, 3566, listener->valid);
 
 				out_output_parameters->rolloff_factor = sound_source_calculate_location_rolloff_factor(&sound->source, sound->definition_index, &transformed_location.position, &forward);
 

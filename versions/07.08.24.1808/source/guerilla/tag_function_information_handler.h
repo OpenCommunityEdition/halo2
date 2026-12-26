@@ -50,9 +50,19 @@ public:
 		}
 	}
 
+	static c_startup_list_datum* get_first()
+	{
+		return g_first;
+	}
+
 	c_startup_list_datum* get_next() const
 	{
 		return m_next;
+	}
+
+	type* get_datum()
+	{
+		return static_cast<type*>(this);
 	}
 
 protected:

@@ -15,6 +15,12 @@
 
 enum
 {
+	/* the tags of the shared maps begin here */
+	FIRST_SHARED_TAG_INSTANCE_INDEX = 10000
+};
+
+enum
+{
 	k_cache_file_header_signature = 'head',
 	k_cache_file_footer_signature = 'foot',
 	k_cache_file_tags_header_signature = 'tags',
@@ -63,6 +69,9 @@ struct s_cache_file_header
 	long tags_header_size;
 	long tag_data_size;
 	long total_tags_size;
+	long unknown20;
+	long shared_tag_dependencies_offset;          /* the names of these three and of the gestalt are guesses */
+	long shared_tag_dependencies_size;
 	c_static_string<256> path;
 	c_static_string<32> build_number;
 	short scenario_type;
@@ -90,7 +99,11 @@ struct s_cache_file_header
 	long debug_tag_name_data_size;
 	long debug_tag_name_index_offset;
 	unsigned long realtime_checksum;
-	byte unused[0x528];
+	long unknown2e0;
+	long custom_sound_gestalt_index;
+	byte unknown2e8[8];
+	unsigned long patch_checksum;                 /* goes into the patch file of the scenario; the name is a guess */
+	byte unused[0x508];
 	long footer_signature;
 };
 
@@ -154,7 +167,7 @@ bool cache_file_header_verify(s_cache_file_header *header, char const *name, boo
 bool cache_file_header_verify_and_version(s_cache_file_header *header, char const *name, bool fatal);
 bool cache_file_tag_group_is_read_only(unsigned long group_tag);
 s_cache_file_header const *cache_files_get_header(void);
-bool scenario_tags_load(char const *name);
+bool scenario_tags_load(char const *name, long attempt, bool *done);
 void scenario_tags_unload(void);
 bool scenario_structure_bsp_load(short structure_bsp_index, scenario_structure_bsp_reference *reference);
 void scenario_structure_bsp_unload(short structure_bsp_index, scenario_structure_bsp_reference *reference);

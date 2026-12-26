@@ -17,7 +17,7 @@
 
 /* ---------- constants */
 
-#define HAVOK_LISTENERS_H "..\\..\\source\\physics\\havok_listeners.h"
+#define HAVOK_LISTENERS_H "e:\\h2v\\main\\source\\physics\\havok_listeners.h"
 
 /* ---------- forward declarations */
 

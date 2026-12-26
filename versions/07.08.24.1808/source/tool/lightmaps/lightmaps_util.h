@@ -12,7 +12,7 @@
 /* ---------- types */
 
 struct bitmap_data;
-class c_lightmap_intermediate_geometry;
+class c_lightmap_geometry;
 class c_lightmap_light;
 class c_lightmap_material;
 
@@ -44,7 +44,7 @@ bool lightmap_hit_dislikes_photons(s_nu_grid_hit const *hit);
 void lightmap_hit_get_reflectance(s_nu_grid_hit const *hit, real_linear_rgb_color *reflectance, real lod);
 real lightmap_hit_get_diffuse_scale(s_nu_grid_hit const *hit);
 c_lightmap_material const *lightmap_hit_get_material(s_nu_grid_hit const *hit);
-c_lightmap_intermediate_geometry const *lightmap_hit_get_geometry(s_nu_grid_hit const *hit);
+c_lightmap_geometry const *lightmap_hit_get_geometry(s_nu_grid_hit const *hit);
 
 void lightmap_add_light(c_lightmap_light *light);
 void build_sky_lights(long sky_index, long sky_definition_index);
@@ -59,5 +59,8 @@ void plucker_coordinates_from_points(real_point3d const *v0, real_point3d const 
 /* true if a marker in the structure takes the cluster out of the lightmaps */
 bool lightmap_cluster_is_unlit(long cluster_index);
 bool lightmap_cluster_is_unrasterized(long cluster_index);
+
+/* prints nothing in this build */
+void lightmap_report_memory_usage(char const *description, long size, long depth);
 
 #endif // __LIGHTMAPS_UTIL_H__

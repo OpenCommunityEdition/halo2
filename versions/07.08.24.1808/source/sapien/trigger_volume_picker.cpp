@@ -18,6 +18,8 @@
 
 /* ---------- constants */
 
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\trigger_volume_picker.cpp"
+
 enum
 {
 	NUMBER_OF_TRIGGER_VOLUME_SIDES = 6
@@ -35,6 +37,8 @@ public:
 	real_vector3d extents;
 	real_vector3d world_extents;
 	real_rectangle3d bounds;
+
+	bool vector_intersects_side(long side, real_point3d const *point, real_vector3d const *vector, real_point3d *hit_point) const;
 };
 
 /* Moves one side of a trigger volume along its axis. */
@@ -44,6 +48,11 @@ public:
 	trigger_volume_move_side_task(scenario_object_collection &collection) :
 		m_collection(collection)
 	{
+	}
+
+	void set_side(long side)
+	{
+		m_side = side;
 	}
 
 	virtual void initialize(create_tool_interface *tool, point2d const &screen_point);
@@ -67,10 +76,10 @@ trigger_volume_picker_datum::trigger_volume_picker_datum(long trigger_volume_ind
 	world_extents(volume.extents)
 {
 	bounds.x0 = 0.0f;
-	bounds.x1 = extents.i;
 	bounds.y0 = 0.0f;
-	bounds.y1 = extents.j;
 	bounds.z0 = 0.0f;
+	bounds.x1 = extents.i;
+	bounds.y1 = extents.j;
 	bounds.z1 = extents.k;
 
 	if (!scenario_trigger_volume_get_matrix(trigger_volume_index, &matrix))
@@ -87,6 +96,21 @@ trigger_volume_picker::trigger_volume_picker(scenario_object_collection &collect
 {
 }
 
+static bool trigger_volume_side_hit_test(trigger_volume_picker_datum const &datum, long side, real_point3d const *point, real_vector3d const *vector, real_point3d *hit_point)
+{
+	return datum.vector_intersects_side(side, point, vector, hit_point);
+}
+
+bool trigger_volume_picker_datum::vector_intersects_side(long side, real_point3d const *point, real_vector3d const *vector, real_point3d *hit_point) const
+{
+	return vector_intersects_bounding_box_face(point, vector, &matrix, &bounds, side, hit_point);
+}
+
+long trigger_volume_picker::get_default_type() const
+{
+	return 0;
+}
+
 long trigger_volume_picker::hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *min_distsq) const
 {
 	long selection_type = NONE;
@@ -94,11 +118,13 @@ long trigger_volume_picker::hit_test(long object_index, real_point3d const &orig
 	if (marker_config.custom)
 	{
 		trigger_volume_picker_datum datum(object_index, *(scenario_trigger_volume *)m_collection.get_element_direct_only_use_for_extreme_measures(object_index, &scenario_trigger_volume_block));
+		long side;
 		real_point3d hit_pt;
 
-		for (long side = 0; side < NUMBER_OF_TRIGGER_VOLUME_SIDES; side++)
+		for (side = 0; side < 
+NUMBER_OF_TRIGGER_VOLUME_SIDES; side++)
 		{
-			if (vector_intersects_bounding_box_face(&origin, &direction, &datum.matrix, &datum.bounds, side, &hit_pt))
+			if (trigger_volume_side_hit_test(datum, side, &origin, &direction, &hit_pt))
 			{
 				update_selection_type(&selection_type, 0, side, origin, hit_pt, min_distsq);
 			}
@@ -115,9 +141,10 @@ long trigger_volume_picker::hit_test(long object_index, real_point3d const &orig
 
 create_tool_move_task *trigger_volume_picker::get_move_task(long selection_type) const
 {
-	match_assert(".\\trigger_volume_picker.cpp", 141, is_valid_selection_type(selection_type));
+	match_line_base(140);
+	match_assert(THIS_FILE, __LINE__Var + 1, is_valid_selection_type(selection_type));
 
-	m_move_side_task->m_side = selection_type;
+	m_move_side_task->set_side(selection_type);
 
 	return m_move_side_task.get();
 }
@@ -142,14 +169,19 @@ bool trigger_volume_picker::initialize_object(long object_index, editor_collisio
 	return true;
 }
 
+void trigger_volume_picker::position_object(long object_index, editor_collision_result const &collision) const
+{
+}
+
 bool trigger_volume_picker::get_render_sphere(long object_index, real_point3d *position, real *radius) const
 {
-	match_assert(".\\trigger_volume_picker.cpp", 180, position);
-	match_assert(".\\trigger_volume_picker.cpp", 181, radius);
+	match_line_base(179);
+	match_assert(THIS_FILE, __LINE__Var + 1, position);
+	match_assert(THIS_FILE, __LINE__Var + 2, radius);
 
 	trigger_volume_picker_datum datum(object_index, *(scenario_trigger_volume *)m_collection.get_element_direct_only_use_for_extreme_measures(object_index, &scenario_trigger_volume_block));
 
-	*radius = magnitude3d(&datum.world_extents) * 0.5f;
+	*radius = magnitude3d(&datum.world_extents) / 2.0;
 	point_from_line3d(&datum.matrix.position, &datum.world_extents, 0.5f, position);
 
 	return true;
@@ -170,12 +202,13 @@ long trigger_volume_picker::get_picker_count() const
 void trigger_volume_move_side_task::initialize(create_tool_interface *tool, point2d const &screen_point)
 {
 	long object_index = tool->get_focus_index();
-	trigger_volume_picker_datum datum(object_index, *(scenario_trigger_volume *)m_collection.get_element_direct_only_use_for_extreme_measures(object_index, &scenario_trigger_volume_block));
 	real_point3d world_pos;
 	real_vector3d world_vec;
+	scenario_trigger_volume *volume = (scenario_trigger_volume *)m_collection.get_element_direct_only_use_for_extreme_measures(object_index, &scenario_trigger_volume_block);
+	trigger_volume_picker_datum datum(object_index, *volume);
 
 	global_game_view->inverse_transform_screen_point(screen_point, &world_pos, &world_vec);
-	vector_intersects_bounding_box_face(&world_pos, &world_vec, &datum.matrix, &datum.bounds, m_side, &m_hit_point);
+	datum.vector_intersects_side(m_side, &world_pos, &world_vec, &m_hit_point);
 
 	long axis = m_side / 2;
 	long far_side = m_side % 2;
@@ -201,7 +234,7 @@ void trigger_volume_move_side_task::move_to(create_tool_interface *tool, point2d
 	real distance = m_translate_task.get_offset();
 	scenario_trigger_volume *volume = (scenario_trigger_volume *)m_collection.get_element_direct_only_use_for_extreme_measures(object_index, &scenario_trigger_volume_block);
 
-	if (distance + volume->extents.n[axis] < marker_config.collision_radius)
+	if (volume->extents.n[axis] + distance < marker_config.collision_radius)
 	{
 		distance = marker_config.collision_radius - volume->extents.n[axis];
 	}

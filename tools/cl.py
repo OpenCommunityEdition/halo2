@@ -246,7 +246,7 @@ def main():
             messages.append(line)
     if result.returncode == 0:
         link_names(obj)
-        if any("vc80-" in part for part in command):
+        if any("vc80sp1-" in part for part in command):
             mark_padding(obj)
         cache.save(obj, headers, messages)
         folded.rewrite(obj, folded.load(folded_names(obj)))

@@ -14,7 +14,7 @@
 
 /* ---------- constants */
 
-#define SCREEN_MAIN_MENU_H "..\\..\\source\\interface\\screens\\screen_main_menu.h"
+#define SCREEN_MAIN_MENU_H "e:\\h2v\\main\\source\\interface\\screens\\screen_main_menu.h"
 
 enum e_main_menu_item
 {

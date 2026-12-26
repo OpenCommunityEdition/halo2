@@ -66,14 +66,16 @@ struct game_options
 	long game_mode;
 	char game_simulation;
 	char game_network_type;
+	short unknown06;
 	short game_tick_rate;
 	unsigned __int64 game_instance;
 	unsigned long random_seed;
+	byte unknown1C[0x64];
 	e_campaign_id campaign_id;
 	e_map_id map_id;
-	char scenario_path[260];
+	wchar_t scenario_path[260];
 	short initial_bsp_index;
-	byte unknown122[2];
+	byte unknown292[2];
 	bool load_level_only;
 	char dump_machine_index;
 	bool dump_object_log;
@@ -82,7 +84,6 @@ struct game_options
 	short campaign_difficulty;
 	bool campaign_is_cooperative;
 	bool campaign_allow_persistent_storage;
-	e_network_game_hopper hopper;
 	s_game_variant game_variant;
 	e_main_menu_entry_point main_menu_entry_point;
 	game_machine_options machines;

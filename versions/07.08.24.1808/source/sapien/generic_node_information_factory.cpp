@@ -12,7 +12,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE ".\\generic_node_information_factory.cpp"
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\generic_node_information_factory.cpp"
 
 /* the bits of edit_flags */
 enum
@@ -21,7 +21,7 @@ enum
 };
 
 /* the bits of view_types */
-enum
+enum e_node_view_type
 {
 	_node_view_type_organizer= 0,
 	_node_view_type_try_and_get_organizer,
@@ -30,6 +30,8 @@ enum
 	/* five more than there are nodes for */
 	NUMBER_OF_NODE_VIEW_TYPES= 8
 };
+
+inline ENUM_PREFIX_INCREMENT(e_node_view_type)
 
 /* ---------- code */
 
@@ -52,9 +54,11 @@ generic_node_information_factory::generic_node_information_factory(node_factory_
 
 void generic_node_information_factory::create_hierarchy_node_views(hierarchy_item_container *associated_node, unsigned long view_types)
 {
-	for (long type = 0; type < NUMBER_OF_NODE_VIEW_TYPES; type++)
+	match_line_base(67);
+
+	for (e_node_view_type type = _node_view_type_organizer; type < NUMBER_OF_NODE_VIEW_TYPES; ++type)
 	{
-		if (view_types & (this->view_types & FLAG(type)))
+		if ((this->view_types & view_types) & FLAG(type))
 		{
 			hierarchy_item_base *new_item = NULL;
 
@@ -73,7 +77,7 @@ void generic_node_information_factory::create_hierarchy_node_views(hierarchy_ite
 				continue;
 			}
 
-			match_assert(THIS_FILE, 91, new_item);
+			match_assert(THIS_FILE, __LINE__Var + 24, new_item);
 
 			associated_node->items.push_back(new_item);
 		}
@@ -82,8 +86,10 @@ void generic_node_information_factory::create_hierarchy_node_views(hierarchy_ite
 
 void generic_node_information_factory::create_instance_and_populate_hierarchy(hierarchy_item_container *associated_node, node_information_facade *parent_node_info, unsigned long view_types)
 {
-	match_assert(THIS_FILE, 37, extractor_factory.get());
-	match_assert(THIS_FILE, 38, associated_node);
+	match_line_base(36);
+
+	match_assert(THIS_FILE, __LINE__Var + 1, extractor_factory.get());
+	match_assert(THIS_FILE, __LINE__Var + 2, associated_node);
 
 	generic_node_information_facade *node_info = new generic_node_information_facade(
 		node_information_instance_data()
@@ -92,8 +98,8 @@ void generic_node_information_factory::create_instance_and_populate_hierarchy(hi
 			.set_visual_info(visual_info),
 		*this);
 
-	match_assert(THIS_FILE, 47, node_info);
-	match_assert(THIS_FILE, 48, !associated_node->node_info.get());
+	match_assert(THIS_FILE, __LINE__Var + 11, node_info);
+	match_assert(THIS_FILE, __LINE__Var + 12, !associated_node->node_info.get());
 
 	populate_new_node_info(node_info);
 	associated_node->node_info.reset(node_info);

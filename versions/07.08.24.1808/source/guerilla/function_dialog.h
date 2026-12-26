@@ -37,7 +37,7 @@ public:
 	c_function_dialog(c_function_dialog_parent* parent);
 	virtual ~c_function_dialog();
 
-	virtual bool create(long tag_index, c_function_editor_definition* editor_definition, const char* name, CWnd* parent);
+	virtual bool create(long tag_index, c_function_editor_definition* editor_definition, const wchar_t* name, CWnd* parent);
 	void set_function(c_function_definition* function, bool enable);
 
 	virtual c_function_definition* get_function();
@@ -96,16 +96,12 @@ private:
 	void reset_function_type_controls();
 	void reset_function_context_controls();
 	void reset_input_value_controls();
+	void reset_value_controls(); // the name is a guess
+	void reset_controls(); // the name is a guess
 	void reset_color_buttons();
 	void reset_layout_rects();
 	void reset_value_spinners();
 	void on_graph_draw(CDC* dc);
-	void redraw_graph()
-	{
-		CClientDC dc(this);
-
-		on_graph_draw(&dc);
-	}
 	void update_function_graph();
 	void update_window_size();
 	void update_output_text(const CRect& rect, const CPoint& point, e_function_graph_rect graph_rect, real_point2d* out_point);

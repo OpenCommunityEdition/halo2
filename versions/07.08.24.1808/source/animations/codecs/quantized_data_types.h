@@ -10,7 +10,7 @@
 
 /* ---------- macros */
 
-#define QUANTIZED_DATA_TYPES_H "..\\..\\source\\animations\\codecs\\quantized_data_types.h"
+#define QUANTIZED_DATA_TYPES_H "e:\\h2v\\main\\source\\animations\\codecs\\quantized_data_types.h"
 
 /* ---------- code */
 
@@ -148,9 +148,11 @@ public:
 	{
 		match_assert(QUANTIZED_DATA_TYPES_H, 161, next_quaternion);
 
+		real range = t + v;
+		real inverse_range = approximate_reciprocal(range);
 		real_quaternion temp;
 
-		t *= approximate_reciprocal(t + v);
+		t *= inverse_range;
 		decompress(real_data);
 		next_quaternion->decompress(&temp);
 		fast_short_arc_quaternion_interpolate_and_normalize(real_data, &temp, t, real_data);

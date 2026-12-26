@@ -142,7 +142,7 @@ void havok_shapes_initialize_for_new_map()
 
 	for (long scenery_index = 0; scenery_index < scenario->scenery.count; scenery_index++)
 	{
-		s_scenario_scenery *scenario_scenery = TAG_BLOCK_GET_ELEMENT(&scenario->scenery, scenery_index, s_scenario_scenery);
+		s_scenario_scenery *scenario_scenery = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 107, scenario)->scenery, scenery_index, s_scenario_scenery);
 
 		scenario_scenery->scenery.havok_mopp_index = 0;
 	}
@@ -182,7 +182,7 @@ void havok_shapes_initialize_mopp_object_index_array()
 
 	for (long scenery_index = 0; scenery_index < scenario->scenery.count; scenery_index++)
 	{
-		s_scenario_scenery *scenario_scenery = TAG_BLOCK_GET_ELEMENT(&scenario->scenery, scenery_index, s_scenario_scenery);
+		s_scenario_scenery *scenario_scenery = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 161, scenario)->scenery, scenery_index, s_scenario_scenery);
 
 		if (g_scenery_placements_dirty)
 		{
@@ -213,7 +213,7 @@ void havok_shapes_initialize_mopp_object_index_array()
 			scenery_datum *scenery = scenery_get(object_index);
 			if (scenery->object.scenario_datum_index != NONE)
 			{
-				s_scenario_scenery *scenario_scenery = TAG_BLOCK_GET_ELEMENT(&scenario->scenery, scenery->object.scenario_datum_index, s_scenario_scenery);
+				s_scenario_scenery *scenario_scenery = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 200, scenario)->scenery, scenery->object.scenario_datum_index, s_scenario_scenery);
 
 				if (scenario_object_can_be_placed_in_active_bsp(_object_type_scenery, (s_scenario_object const *)scenario_scenery, 1))
 				{
@@ -233,7 +233,7 @@ void havok_shapes_initialize_mopp_object_index_array()
 
 						scenery_mopp_indexes_in_use_bit_vector.set(next_mopp_index, true);
 						havok_mopp_index = next_mopp_index;
-						scenario_scenery->scenery.havok_mopp_index = (short)(havok_mopp_index + 1);
+						scenario_scenery->scenery.havok_mopp_index = (short)(next_mopp_index + 1);
 					}
 #endif
 
@@ -299,8 +299,8 @@ void verify_mopp_objects_list()
 	}
 
 	scenario *scenario = global_scenario_get();
-	c_static_flags<MAXIMUM_SCENERY_DATUMS_PER_SCENARIO> scenery_mopp_indexes_in_use_bit_vector;
 	c_data_iterator<object_header_datum> object_header_iterator;
+	c_static_flags<MAXIMUM_SCENERY_DATUMS_PER_SCENARIO> scenery_mopp_indexes_in_use_bit_vector;
 
 	scenery_mopp_indexes_in_use_bit_vector.clear();
 	object_header_iterator.begin(object_header_data);
@@ -315,7 +315,7 @@ void verify_mopp_objects_list()
 			scenery_datum *scenery = scenery_get(object_index);
 			if (scenery->object.scenario_datum_index != NONE)
 			{
-				s_scenario_scenery *scenario_scenery = TAG_BLOCK_GET_ELEMENT(&scenario->scenery, scenery->object.scenario_datum_index, s_scenario_scenery);
+				s_scenario_scenery *scenario_scenery = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 316, scenario)->scenery, scenery->object.scenario_datum_index, s_scenario_scenery);
 				long havok_mopp_index = scenario_scenery->scenery.havok_mopp_index - 1;
 
 				if (havok_mopp_index != NONE && c_environment_surface_shape::get_object_array_index(havok_mopp_index) == NONE)
@@ -442,6 +442,8 @@ c_collision_surface_shape::c_collision_surface_shape(collision_bsp const *bsp, b
 	m_model_definition_index(model_definition_index)
 {
 	collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, collision_surface);
+	match_assert(THIS_FILE, 440, surface);
+
 	long first_edge_index = surface->first_edge_index;
 	long edge_index = first_edge_index;
 
@@ -449,8 +451,11 @@ c_collision_surface_shape::c_collision_surface_shape(collision_bsp const *bsp, b
 	{
 		collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, collision_edge);
 		bool edge_is_reversed = edge->surface_indices[1] == surface_index;
+		match_assert(THIS_FILE, 448, edge);
+
 		real_point3d const *p = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[edge_is_reversed], collision_vertex)->point;
 		real_point3d q;
+		match_assert(THIS_FILE, 450, p);
 
 		if (transform != NULL)
 		{
@@ -495,49 +500,48 @@ void c_collision_surface_shape::getAabb(hkTransform const &local_to_world, hkRea
 
 hkSphere const *c_collision_surface_shape::getCollisionSpheres(hkSphere *sphere_buffer) const
 {
-	match_unreachable(THIS_FILE, 500);
+	match_unreachable(THIS_FILE, 504);
 
 	return NULL;
 }
 
 void c_collision_surface_shape::getCollisionSpheresInfo(hkCollisionSpheresInfo &info) const
 {
-	match_unreachable(THIS_FILE, 519);
+	match_unreachable(THIS_FILE, 523);
 }
 
 hkBool c_collision_surface_shape::castRay(hkShapeRayCastInput const &input, hkShapeRayCastOutput &output) const
 {
 	hkBool result(false);
-	real_point3d ray_start;
-	real_point3d end;
-	real_vector3d ray_vector;
-
-	real_point3d_from_hkVector4(&ray_start, &input.m_from);
-	real_point3d_from_hkVector4(&end, &input.m_to);
-	vector_from_points3d(&ray_start, &end, &ray_vector);
-
-	match_assert(THIS_FILE, 546, get_vertex_count()>=3);
-
-	real_point3d p0;
-	real_point3d p1;
-	real_point3d p2;
+	real_point3d point0;
+	real_point3d point1;
+	real_point3d point2;
 	real_vector3d vector0;
 	real_vector3d vector1;
 	real_plane3d plane;
+	real_point3d localized_ray_start;
+	real_point3d ray_start;
+	real_point3d ray_end;
+	real_vector3d ray_vector;
 
-	real_point3d_from_hkVector4(&p0, get_vertex(0));
-	real_point3d_from_hkVector4(&p1, get_vertex(1));
-	real_point3d_from_hkVector4(&p2, get_vertex(2));
-	vector_from_points3d(&p0, &p1, &vector0);
-	vector_from_points3d(&p0, &p2, &vector1);
+	real_point3d_from_hkVector4(&ray_start, &input.m_from);
+	real_point3d_from_hkVector4(&ray_end, &input.m_to);
+	vector_from_points3d(&ray_start, &ray_end, &ray_vector);
+
+	match_assert(THIS_FILE, 546, get_vertex_count()>=3);
+
+	real_point3d_from_hkVector4(&point0, get_vertex(0));
+	real_point3d_from_hkVector4(&point1, get_vertex(1));
+	real_point3d_from_hkVector4(&point2, get_vertex(2));
+	vector_from_points3d(&point0, &point1, &vector0);
+	vector_from_points3d(&point0, &point2, &vector1);
 	cross_product3d(&vector0, &vector1, &plane.n);
 	normalize3d(&plane.n);
 	plane.d = 0.0f;
 
-	real_point3d localized_ray_start;
-	localized_ray_start.x = ray_start.x - p0.x;
-	localized_ray_start.y = ray_start.y - p0.y;
-	localized_ray_start.z = ray_start.z - p0.z;
+	localized_ray_start.x = ray_start.x - point0.x;
+	localized_ray_start.y = ray_start.y - point0.y;
+	localized_ray_start.z = ray_start.z - point0.z;
 
 	real t = vector_intersect_plane3d(&localized_ray_start, &ray_vector, &plane);
 
@@ -546,8 +550,8 @@ hkBool c_collision_surface_shape::castRay(hkShapeRayCastInput const &input, hkSh
 		long projection_axis = projection_from_vector3d(&plane.n);
 		bool projection_sign = projection_sign_from_vector3d(&plane.n, projection_axis);
 		real_point3d contact_point;
-		real_point2d contact_point2d;
 		real_point2d convex_hull[MAXIMUM_VERTICES_PER_COLLISION_SURFACE];
+		real_point2d contact_point2d;
 
 		point_from_line3d(&ray_start, &ray_vector, t, &contact_point);
 		project_point3d(&contact_point, projection_axis, projection_sign, &contact_point2d);
@@ -570,7 +574,7 @@ hkBool c_collision_surface_shape::castRay(hkShapeRayCastInput const &input, hkSh
 
 void c_collision_surface_shape::getFirstVertex(hkVector4 &vertex) const
 {
-	match_assert(THIS_FILE, 592, m_points[0].getInt24W()==0);
+	match_assert(THIS_FILE, 596, m_points[0].getInt24W()==0);
 
 	vertex = m_points[0];
 }
@@ -633,7 +637,7 @@ c_global_material_type c_collision_surface_shape::get_global_material_type() con
 	}
 	else if (m_material_index != NONE)
 	{
-		structure_collision_material const *collision_material = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->collision_materials, m_material_index, structure_collision_material);
+		structure_collision_material const *collision_material = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 675, global_structure_bsp_get())->collision_materials, m_material_index, structure_collision_material);
 
 		global_material_type = collision_material->runtime_global_material_type;
 	}
@@ -655,7 +659,7 @@ long c_collision_surface_shape::get_vertex_count() const
 
 hkVector4 const *c_collision_surface_shape::get_vertex(long vertex_index) const
 {
-	match_assert(THIS_FILE, 696, IN_RANGE(vertex_index, 0, get_vertex_count()-1));
+	match_assert(THIS_FILE, 700, _tmpl_IN_RANGE<long>(vertex_index, 0, get_vertex_count()-1));
 
 	return &m_points[vertex_index];
 }
@@ -769,16 +773,18 @@ void c_environment_mopp_bv_tree_shape::query_sphere(hkSphere const &sphere, hkAr
 
 			if (identifier_value == c_environment_surface_shape::_identifier_key_poop)
 			{
-				structure_instanced_geometry_instance const *instance = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_instances, index_value, structure_instanced_geometry_instance);
-				structure_instanced_geometry_definition const *definition = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition);
+				structure_instanced_geometry_instance const *instanced_geometry_instance = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_instances, index_value, structure_instanced_geometry_instance);
+				match_assert(THIS_FILE, 844, instanced_geometry_instance);
+				structure_instanced_geometry_definition const *instanced_geometry_definition = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_definitions, instanced_geometry_instance->definition_block_index, structure_instanced_geometry_definition);
+				match_assert(THIS_FILE, 846, instanced_geometry_definition);
 
-				if (definition->bsp.surfaces.count <= k_sub_index_key_maximum_count)
+				if (instanced_geometry_definition->bsp.surfaces.count <= k_sub_index_key_maximum_count)
 				{
-					s_collision_bsp_physics_definition const *bsp_physics = TAG_BLOCK_GET_ELEMENT(&definition->bsp_physics, 0, s_collision_bsp_physics_definition);
+					s_collision_bsp_physics_definition const *bsp_physics = TAG_BLOCK_GET_ELEMENT(&instanced_geometry_definition->bsp_physics, 0, s_collision_bsp_physics_definition);
 					hkTransform instanced_geometry_transform;
 					hkVector4 sphere_position(sphere.getPosition());
 
-					hkTransform_from_matrix4x3(&instanced_geometry_transform, &instance->world_transform);
+					hkTransform_from_matrix4x3(&instanced_geometry_transform, &instanced_geometry_instance->world_transform);
 					sphere_position.setTransformedInversePos(instanced_geometry_transform, sphere_position);
 
 					hits.removeAtAndCopy(hit_index);
@@ -827,16 +833,18 @@ void c_environment_mopp_bv_tree_shape::queryObb(hkTransform const &bounding_volu
 
 		if (identifier_value == c_environment_surface_shape::_identifier_key_poop)
 		{
-			structure_instanced_geometry_instance const *instance = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_instances, index_value, structure_instanced_geometry_instance);
-			structure_instanced_geometry_definition const *definition = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition);
+			structure_instanced_geometry_instance const *instanced_geometry_instance = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_instances, index_value, structure_instanced_geometry_instance);
+			match_assert(THIS_FILE, 914, instanced_geometry_instance);
+			structure_instanced_geometry_definition const *instanced_geometry_definition = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_definitions, instanced_geometry_instance->definition_block_index, structure_instanced_geometry_definition);
+			match_assert(THIS_FILE, 916, instanced_geometry_definition);
 
-			if (definition->bsp.surfaces.count <= k_sub_index_key_maximum_count)
+			if (instanced_geometry_definition->bsp.surfaces.count <= k_sub_index_key_maximum_count)
 			{
-				s_collision_bsp_physics_definition const *bsp_physics = TAG_BLOCK_GET_ELEMENT(&definition->bsp_physics, 0, s_collision_bsp_physics_definition);
+				s_collision_bsp_physics_definition const *bsp_physics = TAG_BLOCK_GET_ELEMENT(&instanced_geometry_definition->bsp_physics, 0, s_collision_bsp_physics_definition);
 				hkTransform instanced_geometry_transform;
 				hkTransform obb_transform;
 
-				hkTransform_from_matrix4x3(&instanced_geometry_transform, &instance->world_transform);
+				hkTransform_from_matrix4x3(&instanced_geometry_transform, &instanced_geometry_instance->world_transform);
 				obb_transform.setMulInverseMul(instanced_geometry_transform, bounding_volume_to_world);
 
 				hits.removeAtAndCopy(hit_index);
@@ -879,19 +887,21 @@ void c_environment_mopp_bv_tree_shape::queryAabb(hkAabb const &aabb, hkArray<hkS
 
 		if (identifier_value == c_environment_surface_shape::_identifier_key_poop)
 		{
-			structure_instanced_geometry_instance const *instance = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_instances, index_value, structure_instanced_geometry_instance);
-			structure_instanced_geometry_definition const *definition = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition);
+			structure_instanced_geometry_instance const *instanced_geometry_instance = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_instances, index_value, structure_instanced_geometry_instance);
+			match_assert(THIS_FILE, 972, instanced_geometry_instance);
+			structure_instanced_geometry_definition const *instanced_geometry_definition = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_definitions, instanced_geometry_instance->definition_block_index, structure_instanced_geometry_definition);
+			match_assert(THIS_FILE, 974, instanced_geometry_definition);
 
-			if (definition->bsp.surfaces.count <= k_sub_index_key_maximum_count)
+			if (instanced_geometry_definition->bsp.surfaces.count <= k_sub_index_key_maximum_count)
 			{
-				s_collision_bsp_physics_definition const *bsp_physics = TAG_BLOCK_GET_ELEMENT(&definition->bsp_physics, 0, s_collision_bsp_physics_definition);
+				s_collision_bsp_physics_definition const *bsp_physics = TAG_BLOCK_GET_ELEMENT(&instanced_geometry_definition->bsp_physics, 0, s_collision_bsp_physics_definition);
 				hkTransform instanced_geometry_transform;
 				hkTransform aabb_transform;
 				hkTransform obb_transform;
 				hkVector4 extent;
 				hkVector4 half_extent;
 
-				hkTransform_from_matrix4x3(&instanced_geometry_transform, &instance->world_transform);
+				hkTransform_from_matrix4x3(&instanced_geometry_transform, &instanced_geometry_instance->world_transform);
 				extent.setSub4(aabb.m_max, aabb.m_min);
 				half_extent.setMul4(0.5f, extent);
 				aabb_transform.setIdentity();
@@ -964,7 +974,7 @@ c_environment_surface_shape::c_environment_surface_shape() :
 
 	for (long scenario_scenery_index = 0; scenario_scenery_index < scenario->scenery.count; scenario_scenery_index++)
 	{
-		s_scenario_scenery *scenario_scenery = TAG_BLOCK_GET_ELEMENT(&scenario->scenery, scenario_scenery_index, s_scenario_scenery);
+		s_scenario_scenery *scenario_scenery = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1076, scenario)->scenery, scenario_scenery_index, s_scenario_scenery);
 
 		long havok_mopp_index = scenario_scenery->scenery.havok_mopp_index - 1;
 
@@ -1029,6 +1039,7 @@ hkShape const *c_environment_surface_shape::get_child_object_shape(hkShapeKey ke
 	long object_index = get_object_array_index(index_key);
 	object_datum *object = object_get(object_index);
 	object_definition const *object_defintion = object_definition_get(object->definition_index);
+	match_assert(THIS_FILE, 1157, object_defintion);
 	s_model_definition const *model = model_definition_get(object_defintion->object.model.index);
 	s_model_region const *region = TAG_BLOCK_GET_ELEMENT(&model->runtime_regions, region_index, s_model_region);
 	s_model_permutation const *permutation = TAG_BLOCK_GET_ELEMENT(&region->permutations, permutation_index, s_model_permutation);
@@ -1062,7 +1073,9 @@ hkShape const *c_environment_surface_shape::get_child_object_shape(hkShapeKey ke
 		match_assert(THIS_FILE, 1190, identifier_key == _identifier_key_physics_model);
 
 		s_physics_model_instance instance;
-		bool result = physics_model_instance_new(&instance, object_index);
+		bool result = false;
+
+		result = physics_model_instance_new(&instance, object_index);
 
 		match_assert(THIS_FILE, 1198, result);
 
@@ -1096,31 +1109,31 @@ inline long c_environment_surface_shape::get_object_array_count()
 	long scenario_scenery_datum_element_size;
 	tag_block *scenario_scenery_datums = scenario_get_object_type_scenario_datums(global_scenario_get(), _object_type_scenery, &scenario_scenery_datum_element_size);
 
-	match_assert(THIS_FILE, 1218, IN_RANGE(scenario_scenery_datums->count, 0, static_cast<long>(NUMBEROF(g_havok_shape_globals->object_indexes_in_mopp))));
+	match_assert(THIS_FILE, 1231, _tmpl_IN_RANGE<long>(scenario_scenery_datums->count, 0, static_cast<long>(NUMBEROF(g_havok_shape_globals->object_indexes_in_mopp))));
 
 	return scenario_scenery_datums->count;
 }
 
 long c_environment_surface_shape::get_object_array_index(long array_index)
 {
-	match_assert(THIS_FILE, 1226, IN_RANGE(array_index, 0, static_cast<long>(NUMBEROF(g_havok_shape_globals->object_indexes_in_mopp))));
+	match_assert(THIS_FILE, 1239, _tmpl_IN_RANGE<long>(array_index, 0, static_cast<long>(NUMBEROF(g_havok_shape_globals->object_indexes_in_mopp))));
 
 	return g_havok_shape_globals->object_indexes_in_mopp[array_index];
 }
 
 inline void c_environment_surface_shape::set_object_array_index(long array_index, long object_index)
 {
-	match_assert(THIS_FILE, 1235, IN_RANGE(array_index, 0, static_cast<long>(NUMBEROF(g_havok_shape_globals->object_indexes_in_mopp))));
+	match_assert(THIS_FILE, 1248, _tmpl_IN_RANGE<long>(array_index, 0, static_cast<long>(NUMBEROF(g_havok_shape_globals->object_indexes_in_mopp))));
 
 	g_havok_shape_globals->object_indexes_in_mopp[array_index] = object_index;
 }
 
 bool c_environment_surface_shape::is_key_alive(hkShapeKey key) const
 {
-	bool alive = true;
 	long index_key;
 	long sub_index_key;
 	long identifier_key;
+	bool alive = true;
 
 	values_from_shape_key(&index_key, &sub_index_key, &identifier_key, key);
 
@@ -1130,10 +1143,16 @@ bool c_environment_surface_shape::is_key_alive(hkShapeKey key) const
 	{
 		structure_bsp *structure_bsp = global_structure_bsp_get();
 		structure_instanced_geometry_instance const *instanced_geometry_instance = TAG_BLOCK_GET_ELEMENT(&structure_bsp->instanced_geometry_instances, index_key, structure_instanced_geometry_instance);
+		match_assert(THIS_FILE, 1271, instanced_geometry_instance);
 		structure_instanced_geometry_definition const *instanced_geometry_definition = TAG_BLOCK_GET_ELEMENT(&structure_bsp->instanced_geometry_definitions, instanced_geometry_instance->definition_block_index, structure_instanced_geometry_definition);
 		collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&instanced_geometry_definition->bsp.surfaces, sub_index_key, collision_surface);
 
-		if (NOT_BUILDING_MOPP_CODE() && TEST_BIT(surface->flags, _collision_surface_breakable_bit))
+		if (!NOT_BUILDING_MOPP_CODE())
+		{
+			break;
+		}
+
+		if (TEST_BIT(surface->flags, _collision_surface_breakable_bit))
 		{
 			if (!breakable_surface_extant(index_key, surface->breakable_surface_index))
 			{
@@ -1148,7 +1167,13 @@ bool c_environment_surface_shape::is_key_alive(hkShapeKey key) const
 	{
 		collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&global_collision_bsp_get()->surfaces, index_key, collision_surface);
 
-		if (NOT_BUILDING_MOPP_CODE() && TEST_BIT(surface->flags, _collision_surface_breakable_bit))
+		if (!NOT_BUILDING_MOPP_CODE())
+		{
+			break;
+		}
+		match_assert(THIS_FILE, 1296, surface);
+
+		if (TEST_BIT(surface->flags, _collision_surface_breakable_bit))
 		{
 			if (!breakable_surface_extant(NONE, surface->breakable_surface_index))
 			{
@@ -1178,10 +1203,10 @@ bool c_environment_surface_shape::is_key_alive(hkShapeKey key) const
 		}
 		else if (NOT_BUILDING_MOPP_CODE())
 		{
-			long region_index;
-			long permutation_index;
 			long region_count;
 			char *region_permutation_indices;
+			long region_index;
+			long permutation_index;
 
 			match_assert(THIS_FILE, 1331, index_key==scenery_get_mopp_index(object_index));
 
@@ -1240,8 +1265,8 @@ void c_environment_surface_shape::verify_child_shapes()
 		AllocBuffer buffer;
 		hkShape const *shape = getChildShape(key, buffer);
 		hkTransform identity_transform;
-		hkAabb aabb;
 		real_rectangle3d rectangle;
+		hkAabb aabb;
 
 		identity_transform.setIdentity();
 		shape->getAabb(identity_transform, 0.0f, aabb);
@@ -1250,10 +1275,11 @@ void c_environment_surface_shape::verify_child_shapes()
 
 		if (is_havok_convex_shape(shape))
 		{
+			hkConvexShape const *convex_shape = static_cast<hkConvexShape const *>(shape);
 			hkVector4 first_vertex;
 			real_vector3d halo_first_vertex;
 
-			static_cast<hkConvexShape const *>(shape)->getFirstVertex(first_vertex);
+			convex_shape->getFirstVertex(first_vertex);
 			real_vector3d_from_hkVector4(&halo_first_vertex, &first_vertex);
 		}
 
@@ -1276,9 +1302,9 @@ void c_environment_surface_shape::verify_child_shapes()
 
 			for (long vertex_index = 0; vertex_index < surface_shape->get_vertex_count(); vertex_index++)
 			{
-				real_vector3d point;
+				real_vector3d vertex;
 
-				real_vector3d_from_hkVector4(&point, surface_shape->get_vertex(vertex_index));
+				real_vector3d_from_hkVector4(&vertex, surface_shape->get_vertex(vertex_index));
 			}
 		}
 		break;
@@ -1305,7 +1331,7 @@ void c_environment_surface_shape::verify_child_shapes()
 int c_environment_surface_shape::getNumChildShapes() const
 {
 #ifdef TAG_BUILD
-	return get_bsp_surface_count(global_collision_bsp_get()) + m_scenery_shape_count + m_poop_shape_count;
+	return get_bsp_surface_count(global_collision_bsp_get()) + m_poop_shape_count + m_scenery_shape_count;
 #else
 	match_unreachable(THIS_FILE, 1502);
 
@@ -1376,7 +1402,9 @@ inline long c_environment_surface_shape::get_next_valid_scenery_sub_index(long o
 	if (scenery_has_physics_model(object_index))
 	{
 		s_physics_model_instance instance;
-		bool result = physics_model_instance_new(&instance, object_index);
+		bool result = false;
+
+		result = physics_model_instance_new(&instance, object_index);
 
 		match_assert(THIS_FILE, 1592, result);
 
@@ -1483,6 +1511,7 @@ hkShapeKey c_environment_surface_shape::getNextKey(hkShapeKey old_key) const
 			{
 				structure_instanced_geometry_instance const *instanced_geometry_instance = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_instances, index_key + 1, structure_instanced_geometry_instance);
 				structure_instanced_geometry_definition const *instanced_geometry_definition = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_definitions, instanced_geometry_instance->definition_block_index, structure_instanced_geometry_definition);
+				match_assert(THIS_FILE, 1699, instanced_geometry_definition);
 
 				if (instanced_geometry_definition->bsp.surfaces.count > 0)
 				{
@@ -1605,6 +1634,7 @@ hkShape const *c_environment_surface_shape::getChildShape(hkShapeKey key, AllocB
 			match_assert(THIS_FILE, 1833, sizeof(c_collision_surface_shape)<=HK_GET_SHAPE_BUFFER_SIZE);
 
 			collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&global_collision_bsp_get()->surfaces, index_key, collision_surface);
+			match_assert(THIS_FILE, 1837, surface);
 
 			match_assert(THIS_FILE, 1841, m_building_mopp_code || !TEST_BIT(surface->flags, _collision_surface_breakable_bit) || breakable_surface_extant(NONE, surface->breakable_surface_index));
 
@@ -1613,6 +1643,7 @@ hkShape const *c_environment_surface_shape::getChildShape(hkShapeKey key, AllocB
 		else if (identifier_key == _identifier_key_poop)
 		{
 			structure_instanced_geometry_instance const *instanced_geometry_instance = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_instances, index_key, structure_instanced_geometry_instance);
+			match_assert(THIS_FILE, 1851, instanced_geometry_instance);
 			structure_instanced_geometry_definition const *instanced_geometry_definition = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_definitions, instanced_geometry_instance->definition_block_index, structure_instanced_geometry_definition);
 			s_collision_bsp_physics_definition const *collision_bsp_physics_definition = TAG_BLOCK_GET_ELEMENT(&instanced_geometry_definition->bsp_physics, 0, s_collision_bsp_physics_definition);
 			hkShape const *sub_shape = &collision_bsp_physics_definition->convex_welder_shape;
@@ -1646,7 +1677,7 @@ hkShape const *c_environment_surface_shape::getChildShape(hkShapeKey key, AllocB
 		{
 		public:
 			/* for the asserts of the allocator */
-#line 1864 "\\halo2\\source\\physics\\havok_shapes.cpp"
+#line 1885 "..\\physics\\havok_shapes.cpp"
 			HK_DECLARE_NONVIRTUAL_CLASS_ALLOCATOR(HK_MEMORY_CLASS_CDINFO, c_null_shape);
 
 			virtual void getAabb(hkTransform const &local_to_world, hkReal tolerance, hkAabb &out) const

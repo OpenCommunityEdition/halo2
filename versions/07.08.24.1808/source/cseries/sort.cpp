@@ -219,7 +219,7 @@ long bsearch_4byte(long key_val, long const *base, long count, bsearch_4byte_com
 		{
 			return ptr - base;
 		}
-		if (cmp_val > 0)
+		else if (cmp_val > 0)
 		{
 			base_ptr = ptr + 1;
 			limit--;
@@ -244,7 +244,7 @@ long bsearch_elements(void const *key_val, void const *base, long count, long el
 		{
 			return (ptr - (char const *)base) / element_size;
 		}
-		if (cmp_val > 0)
+		else if (cmp_val > 0)
 		{
 			base_ptr = ptr + element_size;
 			limit--;
@@ -259,11 +259,11 @@ long bsearch_elements(void const *key_val, void const *base, long count, long el
 template<typename t_type>
 void templated_sort<t_type>::qsort(t_type *base, unsigned long num, bool (*compare)(t_type, t_type, void const *), void const *compare_data)
 {
+	t_type swap_space;
 	t_type *lo, *hi;
 	t_type *mid;
 	t_type *loguy, *higuy;
 	unsigned long size;
-	t_type swap_space;
 	t_type *lostk[k_sort_stack_size], *histk[k_sort_stack_size];
 	long stkptr;
 
@@ -271,104 +271,106 @@ void templated_sort<t_type>::qsort(t_type *base, unsigned long num, bool (*compa
 	{
 		return;
 	}
+	else
+	{
+		stkptr = 0;
 
-	stkptr = 0;
-
-	lo = base;
-	hi = base + num - 1;
+		lo = base;
+		hi = base + num - 1;
 
 recurse:
 
-	size = (hi - lo) + 1;
+		size = (hi - lo) + 1;
 
-	if (size <= k_sort_cutoff)
-	{
-		shortsort(lo, hi, compare, compare_data);
-	}
-	else
-	{
-		mid = lo + size / 2;
-		swap_space = *mid;
-		*mid = *lo;
-		*lo = swap_space;
-
-		loguy = lo;
-		higuy = hi + 1;
-
-		for (;;)
+		if (size <= k_sort_cutoff)
 		{
-			do
-			{
-				loguy++;
-			}
-			while (loguy <= hi && !compare(*loguy, *lo, compare_data));
-
-			do
-			{
-				higuy--;
-			}
-			while (higuy > lo && !compare(*lo, *higuy, compare_data));
-
-			if (higuy < loguy)
-			{
-				break;
-			}
-
-			swap_space = *loguy;
-			*loguy = *higuy;
-			*higuy = swap_space;
-		}
-
-		swap_space = *lo;
-		*lo = *higuy;
-		*higuy = swap_space;
-
-		if (higuy - 1 - lo >= hi - loguy)
-		{
-			if (lo + 1 < higuy)
-			{
-				lostk[stkptr] = lo;
-				histk[stkptr] = higuy - 1;
-				++stkptr;
-			}
-
-			if (loguy < hi)
-			{
-				lo = loguy;
-				goto recurse;
-			}
+			shortsort(lo, hi, compare, compare_data);
 		}
 		else
 		{
-			if (loguy < hi)
+			mid = lo + size / 2;
+			swap_space = *mid;
+			*mid = *lo;
+			*lo = swap_space;
+
+			loguy = lo;
+			higuy = hi + 1;
+
+			for (;;)
 			{
-				lostk[stkptr] = loguy;
-				histk[stkptr] = hi;
-				++stkptr;
+				do
+				{
+					loguy++;
+				}
+				while (loguy <= hi && !compare(*loguy, *lo, compare_data));
+
+				do
+				{
+					higuy--;
+				}
+				while (higuy > lo && !compare(*lo, *higuy, compare_data));
+
+				if (higuy < loguy)
+				{
+					break;
+				}
+
+				swap_space = *loguy;
+				*loguy = *higuy;
+				*higuy = swap_space;
 			}
 
-			if (lo + 1 < higuy)
+			swap_space = *lo;
+			*lo = *higuy;
+			*higuy = swap_space;
+
+			if (higuy - 1 - lo >= hi - loguy)
 			{
-				hi = higuy - 1;
-				goto recurse;
+				if (lo + 1 < higuy)
+				{
+					lostk[stkptr] = lo;
+					histk[stkptr] = higuy - 1;
+					++stkptr;
+				}
+
+				if (loguy < hi)
+				{
+					lo = loguy;
+					goto recurse;
+				}
+			}
+			else
+			{
+				if (loguy < hi)
+				{
+					lostk[stkptr] = loguy;
+					histk[stkptr] = hi;
+					++stkptr;
+				}
+
+				if (lo + 1 < higuy)
+				{
+					hi = higuy - 1;
+					goto recurse;
+				}
 			}
 		}
-	}
 
-	--stkptr;
-	if (stkptr >= 0)
-	{
-		lo = lostk[stkptr];
-		hi = histk[stkptr];
-		goto recurse;
+		--stkptr;
+		if (stkptr >= 0)
+		{
+			lo = lostk[stkptr];
+			hi = histk[stkptr];
+			goto recurse;
+		}
 	}
 }
 
 template<typename t_type>
 void templated_sort<t_type>::shortsort(t_type *lo, t_type *hi, bool (*compare)(t_type, t_type, void const *), void const *compare_data)
 {
-	t_type *p, *max;
 	t_type swap_space;
+	t_type *p, *max;
 
 	while (hi > lo)
 	{

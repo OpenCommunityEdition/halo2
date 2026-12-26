@@ -17,7 +17,6 @@
 /* ---------- globals */
 
 static real const orbiting_camera_latency = 0.5f;
-static real const orbiting_camera_z_offset = 0.52f;
 
 /* ---------- public code */
 
@@ -37,8 +36,8 @@ void orbiting_camera_update(void *camera_data, s_camera_control const *controls,
 
 	if (controls->active)
 	{
-		camera->orientation.yaw -= controls->facing_delta.yaw;
-		camera->orientation.pitch = PIN(camera->orientation.pitch - controls->facing_delta.pitch, -ORBITING_CAMERA_MAXIMUM_PITCH, ORBITING_CAMERA_MAXIMUM_PITCH);
+		camera->orientation.yaw += controls->facing_delta.yaw;
+		camera->orientation.pitch = PIN(camera->orientation.pitch + controls->facing_delta.pitch, -ORBITING_CAMERA_MAXIMUM_PITCH, ORBITING_CAMERA_MAXIMUM_PITCH);
 		director_inhibit_input(controls->user_index);
 	}
 
@@ -50,7 +49,6 @@ void orbiting_camera_update(void *camera_data, s_camera_control const *controls,
 		vector3d_from_euler_angles2d(&result->forward, &camera->orientation);
 		generate_up_vector3d(&result->forward, &result->up);
 		object_get_velocities(camera_info.unit_index, &result->focus_velocity, NULL);
-		result->focus_position.z += orbiting_camera_z_offset;
 		result->flags = FLAG(_observer_command_valid_bit);
 	}
 

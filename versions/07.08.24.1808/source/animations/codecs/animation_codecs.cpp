@@ -137,7 +137,7 @@ bool compress_animation(long graph_index, c_model_animation *animation, long com
 
 				if (compress_animation_with_codec(codec, graph, animation, &compressed_buffer[codec]))
 				{
-					s_animation_codec_header *header = (s_animation_codec_header *)compressed_buffer[codec].get_elements();
+					s_animation_codec_header *header = (s_animation_codec_header *)compressed_buffer[codec].elements;
 
 					if (header)
 					{
@@ -243,25 +243,22 @@ bool compress_animation(long graph_index, c_model_animation *animation, long com
 			}
 		}
 
+		if (compression_setting == _animation_compression_best_accuracy)
+		{
+			success = animation->set_compressed_data((dynamic_array const *)&compressed_buffer[best_accuracy_codec]);
+		}
+		else if (compression_setting == _animation_compression_best_compression)
+		{
+			success = animation->set_compressed_data((dynamic_array const *)&compressed_buffer[best_compressing_codec]);
+		}
+		else if (compression_setting == _animation_compression_best_score)
+		{
+			success = animation->set_compressed_data((dynamic_array const *)&compressed_buffer[best_overall_scoring_codec]);
+		}
+
 		if (!success)
 		{
-			if (compression_setting == _animation_compression_best_accuracy)
-			{
-				success = animation->set_compressed_data((dynamic_array const *)&compressed_buffer[best_accuracy_codec]);
-			}
-			else if (compression_setting == _animation_compression_best_compression)
-			{
-				success = animation->set_compressed_data((dynamic_array const *)&compressed_buffer[best_compressing_codec]);
-			}
-			else if (compression_setting == _animation_compression_best_score)
-			{
-				success = animation->set_compressed_data((dynamic_array const *)&compressed_buffer[best_overall_scoring_codec]);
-			}
-
-			if (!success)
-			{
-				animation->remove_compressed_data();
-			}
+			animation->remove_compressed_data();
 		}
 
 		animation_compression_log_animation(graph, animation);
@@ -396,13 +393,19 @@ void decompress_node_orientation(c_model_animation_graph const *graph, c_model_a
 /* gives an orientation, which is relative to a node's parent, the orientations of all parents */
 void decompress_node_orientation_to_root(c_model_animation_graph const *graph, c_model_animation const *animation, s_animation_codec_header const *compression_header, long node_index, unsigned long frame_index, real_orientation *orientation)
 {
-	for (long parent_node_index = graph->get_node(node_index)->parent_node_index; parent_node_index != NONE; parent_node_index = graph->get_node(parent_node_index)->parent_node_index)
+	animation_graph_node const *node = graph->get_node(node_index);
+	long parent_node_index = node->parent_node_index;
+
+	while (parent_node_index != NONE)
 	{
 		real_orientation parent_orientation;
 
 		decompress_node_orientation(graph, animation, compression_header, parent_node_index, frame_index, &parent_orientation);
 		orientations_multiply(&parent_orientation, orientation, orientation);
 		quaternion_normalize(&orientation->rotation);
+
+		animation_graph_node const *parent_node = graph->get_node(parent_node_index);
+		parent_node_index = parent_node->parent_node_index;
 	}
 }
 #endif
@@ -433,9 +436,7 @@ static bool compress_animation_with_codec(long codec, c_model_animation_graph co
 
 static real compute_compression_rate(c_model_animation const *animation, array_template<byte> const *compressed_data)
 {
-	real compressed_size = (real)compressed_data->count;
-
-	return compressed_size / animation->get_uncompressed_data_size();
+	return (real)compressed_data->count / animation->get_uncompressed_data_size();
 }
 
 /* the largest distance of a node's bounds from the place where they are without compression */
@@ -449,7 +450,7 @@ static real compute_compression_error(c_model_animation_graph const *graph, c_mo
 	animation->get_local_animation_data(&animation_data);
 
 	s_animation_codec_header const *original_header = (s_animation_codec_header const *)animation_data.get_uncompressed_data();
-	s_animation_codec_header const *compressed_header = (s_animation_codec_header const *)compressed_data->get_elements();
+	s_animation_codec_header const *compressed_header = (s_animation_codec_header const *)compressed_data->elements;
 	real error_squared = 0.0f;
 
 	if (compressed_data->count)

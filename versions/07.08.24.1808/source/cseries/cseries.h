@@ -2,6 +2,9 @@
 #define __CSERIES_H__
 #pragma once
 
+/* the checks of the containers of the standard library have an empty loop at their end: the headers of 2007 defined this one so, those of Visual C++ 2005 as nothing */
+#define __analysis_assume(expression) do { } while (0)
+
 /* ---------- headers */
 
 #include <limits.h>
@@ -129,18 +132,36 @@ typedef float real;
 #define IN_RANGE_INCLUSIVE(value, begin, end) ((value) >= (begin) && (value) <= (end))
 #define VALID_INDEX(index, count) ((index) >= 0 && (index) < (count))
 
+template<typename t_type>
+inline bool _tmpl_IN_RANGE(t_type value, t_type begin, t_type end)
+{
+	return IN_RANGE(value, begin, end);
+}
+
+template<typename t_type>
+inline t_type _tmpl_FLOOR(t_type value, t_type floor)
+{
+	return FLOOR(value, floor);
+}
+
+template<typename t_type>
+inline t_type _tmpl_MIN(t_type a, t_type b)
+{
+	return MIN(a, b);
+}
+
 #define FLAG(bit) (1 << (bit))
 #define FLAG_64(bit) ((unsigned __int64)1 << (bit))
-#define FLAG_RANGE(first_bit, last_bit) ((FLAG((last_bit) + 1 - (first_bit)) - 1) << (first_bit))
+#define FLAG_RANGE(first_bit, last_bit) ((((FLAG((last_bit) - (first_bit)) - 1) << 1) | 1) << (first_bit))
 #define TEST_FLAG(flags, bit) (((flags) & FLAG(bit)) != 0)
 #define TEST_MASK(flags, mask) (((flags) & (mask)) != 0)
 #define TEST_BIT(flags, bit) (((flags) & FLAG(bit)) != 0)
 #define TEST_BIT_64(flags, bit) (((flags) & FLAG_64(bit)) != 0)
 #define SET_FLAG(flags, bit, value) ((value) ? ((flags) |= FLAG(bit)) : ((flags) &= ~FLAG(bit)))
-#define VALID_BITS(flags, count) (!((count) < SIZEOF_BITS(flags) && ((flags) >> (count)) != 0))
+#define VALID_BITS(flags, count) (!((count) < SIZEOF_BITS(flags) && ((flags) >> ((count) - 1) >> 1) != 0))
 #define SET_BIT(flags, bit, value) SET_FLAG(flags, bit, value)
 #define SET_BIT_64(flags, bit, value) ((value) ? ((flags) |= FLAG_64(bit)) : ((flags) &= ~FLAG_64(bit)))
-#define MASK(count) (FLAG(count) - 1)
+#define MASK(count) (((FLAG((count) - 1) - 1) << 1) | 1)
 
 #define BIT_VECTOR_SIZE_IN_LONGS(bit_count) ((((bit_count)+(LONG_BITS-1))>>LONG_BITS_BITS))
 #ifdef TAG_BUILD
@@ -186,22 +207,47 @@ typedef float real;
 		} \
 	} while (0)
 
+/* 2007: a pointer that is checked where it is used, match_pointer(file, line, structure)->clusters. Both names are ours. */
+template<typename t_type>
+inline t_type *check_pointer(t_type *pointer, char const *string, char const *file, long line)
+{
+	if (!pointer)
+	{
+		display_assert(string, file, line, true);
+		halt(true);
+	}
+
+	return pointer;
+}
+
+#define match_pointer(file, line, pointer) check_pointer(pointer, #pointer, file, line)
+
 /* The original file and line are spelled out: they are part of the code being matched.
    The v variants take a message, usually csnzprintf(temporary, sizeof(temporary), "...", ...). */
 #define match_assert(file, line, expression) match_display_assert(file, line, expression, #expression, true)
 #define match_vassert(file, line, expression, string) match_display_assert(file, line, expression, string, true)
 #define match_unreachable(file, line) match_vassert(file, line, false, "unreachable")
 #define match_halt(file, line) match_vassert(file, line, false, "halt()")
+#define match_malloc_assert(file, line, pointer) match_vassert(file, line, pointer, false ? NULL : #pointer)
 #define match_warn(file, line, expression) match_display_assert(file, line, expression, #expression, false)
 #define match_vwarn(file, line, expression, string) match_display_assert(file, line, expression, string, false)
+
+// sapien's own files were compiled with /ZI: there __LINE__ is not a number but a variable of the function plus the distance from its first line
+#ifdef SAPIEN_BUILD
+#define match_line_base(line) static long __LINE__Var = line
+#else
+#define match_line_base(line) enum { __LINE__Var = line }
+#endif
 
 #else
 
 #define match_display_assert(file, line, expression, string, fatal) do {} while (0)
 #define match_assert(file, line, expression) do {} while (0)
 #define match_vassert(file, line, expression, string) do {} while (0)
+#define match_pointer(file, line, pointer) (pointer)
 #define match_unreachable(file, line) __assume(0)
 #define match_halt(file, line) do {} while (0)
+#define match_malloc_assert(file, line, pointer) do {} while (0)
 #define match_warn(file, line, expression) do {} while (0)
 #define match_vwarn(file, line, expression, string) do {} while (0)
 
@@ -242,23 +288,40 @@ struct csstrtok_data
 	char *next_string;
 };
 
+struct csstrtok_wide_data
+{
+	wchar_t *next_string;
+};
+
+struct csstrtok_native_wide_data
+{
+	__wchar_t *next_string;
+};
+
 /* ---------- prototypes */
 
 void cseries_initialize(void);
 void cseries_dispose(void);
 int csstricmp(char const *s1, char const *s2);
+int csstricmp(__wchar_t const *s1, __wchar_t const *s2);
+int csstricmp(wchar_t const *s1, wchar_t const *s2);
 int csstrnicmp(char const *s1, char const *s2, unsigned int count);
 char *csstristr(char const *haystack, char const *needle);
 char *csstrnupr(char *s, unsigned int size);
+wchar_t *csstrnupr(wchar_t *s, unsigned int size);
 char *csstrnlwr(char *s, unsigned int size);
 char *csstrtok(char *s, char const *delimiters, bool skip_multiple_delimiters, csstrtok_data *data);
+__wchar_t *csstrtok(__wchar_t *s, __wchar_t const *delimiters, bool skip_multiple_delimiters, csstrtok_native_wide_data *data);
+wchar_t *csstrtok(wchar_t *s, wchar_t const *delimiters, bool skip_multiple_delimiters, csstrtok_wide_data *data);
 char *csnzappendf(char *buffer, unsigned int size, char const *format, ...);
+wchar_t *csnzappendf(wchar_t *buffer, unsigned int size, wchar_t const *format, ...);
+char *csnzappendf(char *buffer, unsigned int buffer_size, unsigned int size, char const *format, ...);
 unsigned long string_to_tag(char const *s);
 unsigned long string_hash(char const *s);
 e_language get_current_language(void);
 char const *get_language_suffix(e_language language);
 char const *get_current_language_suffix(void);
-char const *get_language_display_name(e_language language);
+wchar_t const *get_language_display_name(e_language language);
 void get_localized_data_directory_name(e_language language, char *buffer, long count);
 e_region get_current_region(void);
 unsigned long get_xbox_region_from_e_region(e_region region);
@@ -281,10 +344,21 @@ void system_exit(int code);
 void memory_set_protection(void *address, long size, e_memory_protection protection);
 char *tag_to_string(unsigned long t, char *s);
 char *csstrnzcpy(char *s1, char const *s2, unsigned int size);
+char *csstrnzcpy(char *s1, unsigned int size, char const *s2, unsigned int count);
+wchar_t *csstrnzcpy(wchar_t *s1, wchar_t const *s2, unsigned int size);
+wchar_t *csstrnzcpy(wchar_t *s1, unsigned int size, wchar_t const *s2, unsigned int count);
 char *csstrnzcat(char *s1, char const *s2, unsigned int size);
+wchar_t *csstrnzcat(wchar_t *s1, wchar_t const *s2, unsigned int size);
 unsigned int csstrnlen(char const *s, unsigned int size);
+unsigned int csstrnlen(wchar_t const *s, unsigned int size);
 int __cdecl cvsnzprintf(char *buffer, unsigned int size, char const *format, char *arglist);
+int __cdecl cvsnzprintf(wchar_t *buffer, unsigned int size, wchar_t const *format, char *arglist);
+int __cdecl cvsnzprintf(char *buffer, unsigned int buffer_size, unsigned int size, char const *format, char *arglist);
+int __cdecl cvsnzprintf(wchar_t *buffer, unsigned int buffer_size, unsigned int size, wchar_t const *format, char *arglist);
 char *csnzprintf(char *buffer, unsigned int size, char const *format, ...);
+wchar_t *csnzprintf(wchar_t *buffer, unsigned int size, wchar_t const *format, ...);
+char *csnzprintf(char *buffer, unsigned int buffer_size, unsigned int size, char const *format, ...);
+wchar_t *csnzprintf(wchar_t *buffer, unsigned int buffer_size, unsigned int size, wchar_t const *format, ...);
 
 #ifdef DEBUG
 extern "C"

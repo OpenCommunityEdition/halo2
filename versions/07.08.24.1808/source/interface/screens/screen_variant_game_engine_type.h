@@ -123,7 +123,7 @@ public:
 
 	static c_screen_widget *load_for_editing(c_screen_widget_setup_parameters *parameters)
 	{
-		c_screen_game_engine_category *screen = UI_NEW("..\\..\\source\\interface\\screens\\screen_variant_game_engine_type.h", 97) c_screen_game_engine_category(
+		c_screen_game_engine_category *screen = UI_NEW("e:\\h2v\\main\\source\\interface\\screens\\screen_variant_game_engine_type.h", 97) c_screen_game_engine_category(
 			parameters->m_channel,
 			parameters->m_window_index,
 			parameters->m_controller_mask,
@@ -131,7 +131,7 @@ public:
 			true,
 			false,
 			false);
-		match_assert("..\\..\\source\\interface\\screens\\screen_variant_game_engine_type.h", 105, screen != NULL);
+		match_assert("e:\\h2v\\main\\source\\interface\\screens\\screen_variant_game_engine_type.h", 105, screen != NULL);
 		screen->set_allocated(true);
 		user_interface_advance_to_screen(screen, parameters);
 		return screen;
@@ -139,7 +139,7 @@ public:
 
 	static c_screen_widget *load_for_creating(c_screen_widget_setup_parameters *parameters)
 	{
-		c_screen_game_engine_category *screen = UI_NEW("..\\..\\source\\interface\\screens\\screen_variant_game_engine_type.h", 114) c_screen_game_engine_category(
+		c_screen_game_engine_category *screen = UI_NEW("e:\\h2v\\main\\source\\interface\\screens\\screen_variant_game_engine_type.h", 114) c_screen_game_engine_category(
 			parameters->m_channel,
 			parameters->m_window_index,
 			parameters->m_controller_mask,
@@ -147,7 +147,7 @@ public:
 			false,
 			true,
 			false);
-		match_assert("..\\..\\source\\interface\\screens\\screen_variant_game_engine_type.h", 122, screen != NULL);
+		match_assert("e:\\h2v\\main\\source\\interface\\screens\\screen_variant_game_engine_type.h", 122, screen != NULL);
 		screen->set_allocated(true);
 		user_interface_advance_to_screen(screen, parameters);
 		return screen;
@@ -155,7 +155,7 @@ public:
 
 	static c_screen_widget *load_for_play(c_screen_widget_setup_parameters *parameters)
 	{
-		c_screen_game_engine_category *screen = UI_NEW("..\\..\\source\\interface\\screens\\screen_variant_game_engine_type.h", 131) c_screen_game_engine_category(
+		c_screen_game_engine_category *screen = UI_NEW("e:\\h2v\\main\\source\\interface\\screens\\screen_variant_game_engine_type.h", 131) c_screen_game_engine_category(
 			parameters->m_channel,
 			parameters->m_window_index,
 			parameters->m_controller_mask,
@@ -163,7 +163,7 @@ public:
 			false,
 			false,
 			false);
-		match_assert("..\\..\\source\\interface\\screens\\screen_variant_game_engine_type.h", 139, screen != NULL);
+		match_assert("e:\\h2v\\main\\source\\interface\\screens\\screen_variant_game_engine_type.h", 139, screen != NULL);
 		screen->set_allocated(true);
 		user_interface_advance_to_screen(screen, parameters);
 		return screen;
@@ -171,7 +171,7 @@ public:
 
 	static c_screen_widget *load_for_playlist_editing(c_screen_widget_setup_parameters *parameters)
 	{
-		c_screen_game_engine_category *screen = UI_NEW("..\\..\\source\\interface\\screens\\screen_variant_game_engine_type.h", 148) c_screen_game_engine_category(
+		c_screen_game_engine_category *screen = UI_NEW("e:\\h2v\\main\\source\\interface\\screens\\screen_variant_game_engine_type.h", 148) c_screen_game_engine_category(
 			parameters->m_channel,
 			parameters->m_window_index,
 			parameters->m_controller_mask,
@@ -179,7 +179,7 @@ public:
 			false,
 			false,
 			true);
-		match_assert("..\\..\\source\\interface\\screens\\screen_variant_game_engine_type.h", 156, screen != NULL);
+		match_assert("e:\\h2v\\main\\source\\interface\\screens\\screen_variant_game_engine_type.h", 156, screen != NULL);
 		screen->set_allocated(true);
 		user_interface_advance_to_screen(screen, parameters);
 		return screen;

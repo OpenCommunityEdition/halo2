@@ -6,6 +6,7 @@
 
 #include "cseries/cseries.h"
 #include "memory/array.h"
+#include "memory/static_arrays.h"
 
 /* ---------- forward declarations */
 
@@ -23,14 +24,9 @@ struct sound_file_info
 
 struct sound_file_marker
 {
-	sound_file_marker()
-	{
-		name[0] = '\0';
-	}
-
 	long id;
 	long position;
-	char name[256];
+	c_static_string<255> name;
 };
 
 /* ---------- prototypes */

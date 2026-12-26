@@ -60,7 +60,7 @@ void render_texture_camera_set_object_marker(long object_index, string_id marker
 		if (object_index != NONE)
 		{
 			object_datum *object = object_get(object_index);
-			scenario_object_name *object_name_element = TAG_BLOCK_GET_ELEMENT(&scenario->object_names, object->object.name_index, scenario_object_name);
+			scenario_object_name *object_name_element = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 67, scenario)->object_names, object->object.name_index, scenario_object_name);
 
 			csstrnzcpy(render_texture_camera_globals.object_name, object_name_element->name, sizeof(render_texture_camera_globals.object_name));
 			render_texture_camera_globals.marker_name = marker_id;
@@ -153,7 +153,7 @@ static bool render_texture_camera_get_matrix(real_matrix4x3 *out_matrix)
 
 		if (object && object->object.name_index != NONE)
 		{
-			scenario_object_name *object_name = TAG_BLOCK_GET_ELEMENT(&scenario->object_names, object->object.name_index, scenario_object_name);
+			scenario_object_name *object_name = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 126, scenario)->object_names, object->object.name_index, scenario_object_name);
 
 			if (strncmp(object_name->name, render_texture_camera_globals.object_name, sizeof(render_texture_camera_globals.object_name)) == 0)
 			{

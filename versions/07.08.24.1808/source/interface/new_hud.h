@@ -177,7 +177,7 @@ bool scripted_show_hud(bool show);
 void new_hud_clear_user_last_known_good(long user_index);
 real_rgb_color const *default_hud_color(long user_index);
 real get_global_hud_fade(long user_index);
-void hud_get_string(string_id id, c_static_wchar_string<256> *out_string);
+void hud_get_string(string_id id, c_static_wchar_string<512> *out_string);
 void set_global_hud_betrayer_index(long betrayer_index);
 void scripted_hud_set_fade(real alpha, real seconds);
 void new_hud_initialize(void);
@@ -198,7 +198,7 @@ void set_global_hud_emblem_player_index(long player_index);
 void set_global_hud_player_rank_index(short new_rank_index);
 long get_global_hud_quantity(void);
 long get_global_hud_betrayer_index(void);
-void new_hud_get_scoreboard_string(e_utf32 character, c_static_wchar_string<256> *out_string);
+void new_hud_get_scoreboard_string(e_utf32 character, c_static_wchar_string<512> *out_string);
 void scripted_hud_show_crosshair(bool show);
 void scripted_hud_show_ammo(bool show);
 

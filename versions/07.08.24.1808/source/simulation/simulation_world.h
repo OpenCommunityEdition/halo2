@@ -64,7 +64,7 @@ class c_simulation_distributed_world
 public:
 	void *operator new(unsigned int size, void *address)
 	{
-		match_assert("..\\..\\source\\simulation\\simulation_world.h", 377, size==sizeof(c_simulation_distributed_world));
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_world.h", 377, size==sizeof(c_simulation_distributed_world));
 
 		return address;
 	}
@@ -106,25 +106,25 @@ public:
 
 	bool is_local() const
 	{
-		match_assert("..\\..\\source\\simulation\\simulation_world.h", 421, exists());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_world.h", 421, exists());
 
 		bool is_local = m_world_type == _simulation_world_type_local;
 
-		match_assert("..\\..\\source\\simulation\\simulation_world.h", 429, !is_local || m_view_count==0);
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_world.h", 429, !is_local || m_view_count==0);
 
 		return is_local;
 	}
 
 	bool is_authority() const
 	{
-		match_assert("..\\..\\source\\simulation\\simulation_world.h", 438, exists());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_world.h", 438, exists());
 
 		return m_world_type != _simulation_world_type_synchronous_client && m_world_type != _simulation_world_type_distributed_client;
 	}
 
 	bool is_playback() const
 	{
-		match_assert("..\\..\\source\\simulation\\simulation_world.h", 446, exists());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_world.h", 446, exists());
 
 		return false;
 	}
@@ -133,7 +133,7 @@ public:
 	{
 		bool connected = false;
 
-		match_assert("..\\..\\source\\simulation\\simulation_world.h", 460, exists());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_world.h", 460, exists());
 
 		switch (m_world_state)
 		{
@@ -149,21 +149,21 @@ public:
 
 	bool is_joining() const
 	{
-		match_assert("..\\..\\source\\simulation\\simulation_world.h", 477, exists());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_world.h", 477, exists());
 
 		return m_world_state == _simulation_world_state_joining;
 	}
 
 	bool is_active() const
 	{
-		match_assert("..\\..\\source\\simulation\\simulation_world.h", 485, exists());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_world.h", 485, exists());
 
 		return m_world_state == _simulation_world_state_active;
 	}
 
 	bool is_dead() const
 	{
-		match_assert("..\\..\\source\\simulation\\simulation_world.h", 493, exists());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_world.h", 493, exists());
 
 		return m_world_state == _simulation_world_state_dead;
 	}
@@ -172,7 +172,7 @@ public:
 	{
 		bool runs_simulation = true;
 
-		match_assert("..\\..\\source\\simulation\\simulation_world.h", 504, exists());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_world.h", 504, exists());
 
 		switch (m_world_type)
 		{
@@ -188,7 +188,7 @@ public:
 	{
 		bool out_of_sync = false;
 
-		match_assert("..\\..\\source\\simulation\\simulation_world.h", 524, exists());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_world.h", 524, exists());
 
 		if (!is_authority())
 		{
@@ -200,85 +200,85 @@ public:
 
 	long get_world_type() const
 	{
-		match_assert("..\\..\\source\\simulation\\simulation_world.h", 537, exists());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_world.h", 537, exists());
 
 		return m_world_type;
 	}
 
 	bool is_distributed() const
 	{
-		match_assert("..\\..\\source\\simulation\\simulation_world.h", 545, exists());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_world.h", 545, exists());
 
 		return m_world_type == _simulation_world_type_distributed_authority || m_world_type == _simulation_world_type_distributed_client;
 	}
 
 	long get_next_update_number() const
 	{
-		match_assert("..\\..\\source\\simulation\\simulation_world.h", 554, exists());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_world.h", 554, exists());
 
 		return m_next_update_number;
 	}
 
 	long get_time() const
 	{
-		match_assert("..\\..\\source\\simulation\\simulation_world.h", 562, exists());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_world.h", 562, exists());
 
 		return game_time_get();
 	}
 
 	long get_state() const
 	{
-		match_assert("..\\..\\source\\simulation\\simulation_world.h", 570, exists());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_world.h", 570, exists());
 
 		return m_world_state;
 	}
 
 	bool attached_to_map() const
 	{
-		match_assert("..\\..\\source\\simulation\\simulation_world.h", 578, exists());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_world.h", 578, exists());
 
 		return m_attached_to_map;
 	}
 
 	bool time_running()
 	{
-		match_assert("..\\..\\source\\simulation\\simulation_world.h", 586, exists());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_world.h", 586, exists());
 
 		return m_time_running;
 	}
 
 	c_replication_entity_manager *get_entity_manager()
 	{
-		match_assert("..\\..\\source\\simulation\\simulation_world.h", 593, exists());
-		match_assert("..\\..\\source\\simulation\\simulation_world.h", 594, is_distributed());
-		match_assert("..\\..\\source\\simulation\\simulation_world.h", 595, m_distributed_world);
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_world.h", 593, exists());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_world.h", 594, is_distributed());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_world.h", 595, m_distributed_world);
 
 		return &m_distributed_world->m_entity_manager;
 	}
 
 	c_replication_event_manager *get_event_manager()
 	{
-		match_assert("..\\..\\source\\simulation\\simulation_world.h", 602, exists());
-		match_assert("..\\..\\source\\simulation\\simulation_world.h", 603, is_distributed());
-		match_assert("..\\..\\source\\simulation\\simulation_world.h", 604, m_distributed_world);
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_world.h", 602, exists());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_world.h", 603, is_distributed());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_world.h", 604, m_distributed_world);
 
 		return &m_distributed_world->m_event_manager;
 	}
 
 	c_simulation_entity_database *get_entity_database()
 	{
-		match_assert("..\\..\\source\\simulation\\simulation_world.h", 611, exists());
-		match_assert("..\\..\\source\\simulation\\simulation_world.h", 612, is_distributed());
-		match_assert("..\\..\\source\\simulation\\simulation_world.h", 613, m_distributed_world);
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_world.h", 611, exists());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_world.h", 612, is_distributed());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_world.h", 613, m_distributed_world);
 
 		return &m_distributed_world->m_entity_database;
 	}
 
 	c_simulation_event_handler *get_event_handler()
 	{
-		match_assert("..\\..\\source\\simulation\\simulation_world.h", 620, exists());
-		match_assert("..\\..\\source\\simulation\\simulation_world.h", 621, is_distributed());
-		match_assert("..\\..\\source\\simulation\\simulation_world.h", 622, m_distributed_world);
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_world.h", 620, exists());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_world.h", 621, is_distributed());
+		match_assert("e:\\h2v\\main\\source\\simulation\\simulation_world.h", 622, m_distributed_world);
 
 		return &m_distributed_world->m_event_handler;
 	}

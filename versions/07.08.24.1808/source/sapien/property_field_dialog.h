@@ -2,6 +2,11 @@
 #define __PROPERTY_FIELD_DIALOG_H__
 #pragma once
 
+/* ---------- constants */
+
+/* the lines of the checks in the two classes at the top are those of this file */
+#define PROPERTY_VIEW_H "e:\\h2v\\main\\source\\h2sapien\\property_view.h"
+
 /* ---------- types */
 
 class field_information;
@@ -13,28 +18,45 @@ template<class T, class TBase = CWindow>
 class ATL_NO_VTABLE CDynamicIDDialogImpl : public CDialogImplBaseT<TBase>
 {
 public:
+	CDynamicIDDialogImpl() :
+		m_bModal(false)
+	{
+	}
+
 	HWND Create(int dialog_id, HWND hWndParent, LPARAM dwInitParam = NULL)
 	{
-		_AtlWinModule.AddCreateWndData(&m_thunk.cd, (CDialogImplBaseT<TBase> *)this);
+		match_atlassert(PROPERTY_VIEW_H, 51, m_hWnd == 0);
+		_Module.AddCreateWndData(&m_thunk.cd, (CDialogImplBaseT<TBase> *)this);
+		m_bModal = false;
+		HWND hWnd = ::CreateDialogParam(_Module.GetResourceInstance(), MAKEINTRESOURCE(dialog_id), hWndParent, T::StartDialogProc, dwInitParam);
+		match_atlassert(PROPERTY_VIEW_H, 58, m_hWnd == hWnd);
 
-		return ::CreateDialogParam(_AtlBaseModule.GetResourceInstance(), MAKEINTRESOURCE(dialog_id), hWndParent, T::StartDialogProc, dwInitParam);
+		return hWnd;
 	}
 
 	BOOL DestroyWindow()
 	{
+		match_atlassert(PROPERTY_VIEW_H, 68, ::IsWindow(m_hWnd));
+		match_atlassert(PROPERTY_VIEW_H, 69, !m_bModal);
+
 		return ::DestroyWindow(m_hWnd);
 	}
+
+	bool m_bModal;
 };
 
 /* The edit control of a tag path or a string: it takes no slashes. */
 class CTagStringEdit : public CWindowImpl<CTagStringEdit, CEdit>
 {
 public:
-	virtual BOOL PreTranslateMessage(MSG *pMsg);
+	virtual BOOL PreTranslateMessage(MSG *pMsg)
+	{
+		return FALSE;
+	}
 
 	BEGIN_MSG_MAP(CTagStringEdit)
 		MESSAGE_HANDLER(WM_CHAR, OnChar)
-	END_MSG_MAP()
+	match_end_msg_map(PROPERTY_VIEW_H, 84)
 
 	LRESULT OnChar(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{

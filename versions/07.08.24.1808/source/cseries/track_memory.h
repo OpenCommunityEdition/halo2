@@ -18,20 +18,10 @@
 
 inline void *operator new(unsigned int size, char const *file, long line, long alignment_bits)
 {
-	return debug_malloc(size, alignment_bits, file, line, NULL, NULL, NULL);
+	return debug_malloc(size, 0, file, line, NULL, NULL, NULL);
 }
 
 inline void operator delete(void *pointer, char const *file, long line, long alignment_bits)
-{
-	debug_free(pointer, file, line);
-}
-
-inline void *operator new[](unsigned int size, char const *file, long line, long alignment_bits)
-{
-	return debug_malloc(size, alignment_bits, file, line, NULL, NULL, NULL);
-}
-
-inline void operator delete[](void *pointer, char const *file, long line, long alignment_bits)
 {
 	debug_free(pointer, file, line);
 }
@@ -41,7 +31,7 @@ inline void operator delete[](void *pointer, char const *file, long line, long a
 /* Destroys an object and frees it. */
 template<typename T> void track_delete_internal(char const *file, long line, T *ptr)
 {
-	match_assert("..\\..\\source\\cseries\\cseries.h", 1448, ptr);
+	match_assert("e:\\h2v\\main\\source\\cseries\\cseries.h", 1664, ptr);
 
 	ptr->~T();
 	debug_free(ptr, file, line);
@@ -52,15 +42,15 @@ template<typename T> void track_delete_array_internal(char const *file, long lin
 {
 	long *offset_pointer = (long *)ptr - 1;
 
-	match_assert("..\\..\\source\\cseries\\cseries.h", 1457, ptr);
-	match_assert("..\\..\\source\\cseries\\cseries.h", 1674, offset_pointer);
+	match_assert("e:\\h2v\\main\\source\\cseries\\cseries.h", 1673, ptr);
+	match_assert("e:\\h2v\\main\\source\\cseries\\cseries.h", 1674, offset_pointer);
 
 	if (debug_pointer_valid(offset_pointer))
 	{
 		unsigned int size = debug_get_used_memory_size(offset_pointer, file, line);
 		long array_count = *offset_pointer;
 
-		match_assert("..\\..\\source\\cseries\\cseries.h", 1684, size == sizeof(long) + array_count * sizeof(T));
+		match_assert("e:\\h2v\\main\\source\\cseries\\cseries.h", 1684, size == sizeof(long) + array_count * sizeof(T));
 
 		for (long index = 0; index < array_count; index++)
 		{

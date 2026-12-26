@@ -106,7 +106,7 @@ real c_particle_system::shader_context_function(long user_data, string_id functi
 void c_particle_system::initialize_for_game()
 {
 	match_vassert(THIS_FILE, 149, g_particle_system_data_array == NULL, "c_particle_system::initialize_for_game - already initialized");
-	g_particle_system_data_array = data_new("particle_system", k_max_allowed, sizeof(c_particle_system), 0, THIS_FILE, 152, g_gamestate_allocation);
+	g_particle_system_data_array = data_new("particle_system", k_max_allowed, sizeof(c_particle_system), 0, THIS_FILE, 151, g_gamestate_allocation);
 	c_particle::initialize_for_game();
 	c_particle_emitter::initialize_for_game();
 	c_particle_location::initialize_for_game();
@@ -203,7 +203,7 @@ long c_particle_system::create(c_particle_system_definition const *definition, l
 			SET_FLAG(system->m_flags, _system_looping_particle_bit, definition->get_looping_particle());
 			for (long i = 0; i < k_random_seed_count_per_particle_system; i++)
 			{
-				system->m_random_seeds[i] = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 274, 0.0f, 1.0f);
+				system->m_random_seeds[i] = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 283, 0.0f, 1.0f);
 			}
 			system->m_effect_index = effect_index;
 			system->m_tag_definition_index = tag_definition_index;

@@ -9,7 +9,7 @@
 
 /* ---------- constants */
 
-#define RENDER_PRIMITIVE_H "..\\..\\source\\render\\render_primitive.h"
+#define RENDER_PRIMITIVE_H "e:\\h2v\\main\\source\\render\\render_primitive.h"
 
 enum e_render_primitive_list_type
 {

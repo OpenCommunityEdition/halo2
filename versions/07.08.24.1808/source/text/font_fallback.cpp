@@ -5,6 +5,8 @@
 
 /* ---------- constants */
 
+#define THIS_FILE "..\\text\\font_fallback.cpp"
+
 /* Where the parts of the font file are in its data. */
 enum
 {
@@ -33,6 +35,8 @@ byte const *k_fallback_font_pixel_base = k_fallback_font_data;
 long fallback_read(void *buffer, unsigned long offset, long count)
 {
 	long bytes_read = 0;
+
+	match_assert(THIS_FILE, 0x874a, count > 0);
 
 	/* an original bug: this should be <=, so the pixels of the last character of the font are never read */
 	if (offset + count < sizeof(k_fallback_font_data))

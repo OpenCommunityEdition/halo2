@@ -8,6 +8,7 @@
 
 #include <boost/shared_ptr.hpp>
 #include <deque>
+#include <utility>
 
 /* ---------- types */
 
@@ -32,6 +33,8 @@ public:
 	virtual void on_block_element_modified(tag_block* block, long element_index) = 0;
 	virtual void save_undo_state() = 0;
 	virtual CPoint get_scroll_offset() = 0;
+
+	void unused();
 
 protected:
 	virtual void resize_self_on_child_size_change(const CSize& old_size, const CSize& new_size) = 0;
@@ -80,34 +83,8 @@ protected:
 		field_dialog* focus_dialog;
 	};
 
-	/* the block that the user has changed, until the timer has run out */
-	struct s_modified_block
-	{
-		s_modified_block() :
-			element_index(NONE),
-			definition(NULL)
-		{
-		}
-
-		s_modified_block(tag_block_definition const* block_definition, long index) :
-			element_index(index),
-			definition(block_definition)
-		{
-		}
-
-		bool valid() const
-		{
-			return element_index != NONE && definition;
-		}
-
-		bool operator!=(s_modified_block const& other) const
-		{
-			return element_index != other.element_index || definition != other.definition;
-		}
-
-		long element_index;
-		tag_block_definition const* definition;
-	};
+	/* the element and the block that the user has changed, until the timer has run out */
+	typedef std::pair<long, tag_block_definition const*> modified_block;
 
 	typedef boost::shared_ptr<s_navigation_focus> navigation_focus_ptr;
 	typedef std::deque<navigation_focus_ptr> navigation_focus_stack;
@@ -118,10 +95,11 @@ protected:
 	void set_navigation_focus(navigation_focus_ptr focus);
 	void update_block_index_fields(tag_block_definition const* block_definition, long element_index, field_information* parent, field_information* first_field);
 	void update_modified_block();
+	void reset_scroll_to_focus();
 
 	virtual void resize_self_on_child_size_change(const CSize& old_size, const CSize& new_size);
 
-	tag_document* GetDocument() { return reinterpret_cast<tag_document*>(m_pDocument); }
+	tag_document* GetDocument() { return reinterpret_cast<tag_document*>(CFormView::GetDocument()); }
 
 	afx_msg void OnPageDown();
 	afx_msg void OnPageUp();
@@ -151,7 +129,7 @@ protected:
 	field_dialog* m_first_field_dialog;
 	CPoint m_scroll_offset;
 	BOOL m_scroll_to_focus;
-	s_modified_block m_modified_block;
+	modified_block m_modified_block;
 	CSize m_scroll_size;
 	bool m_scroll_size_changed;
 	navigation_focus_stack m_back_stack;

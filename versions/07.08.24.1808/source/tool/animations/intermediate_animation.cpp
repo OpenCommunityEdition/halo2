@@ -1,7 +1,7 @@
 /* ---------- headers */
 
-#include <ctype.h>
 #include "cseries/cseries.h"
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/debug_memory.h"
 #include "cseries/track_memory.h"
@@ -15,7 +15,9 @@
 #include "animations/animation_definitions.h"
 #include "tag_files/string_ids.h"
 #include "tag_files/tag_groups.h"
+#include <ctype.h>
 #include <stdio.h>
+#include <wchar.h>
 
 /* ---------- constants */
 
@@ -43,40 +45,32 @@ struct s_uncompressed_animation_header
 
 static void intermediate_animation_actor_delete(intermediate_animation const *animation, intermediate_animation_actor *actor);
 static void intermediate_animation_frame_delete(intermediate_animation_actor const *actor, intermediate_animation_frame *frame);
-static void parse_animation(char const *data, intermediate_animation *animation);
-static void parse_actor(char const *data, intermediate_animation *animation, intermediate_animation_actor *actor);
-static void parse_frame(char const *data, intermediate_animation_actor const *actor, intermediate_animation_frame *frame);
-static void parse_actor_node(char const *data, intermediate_animation_actor_node *node);
-static void parse_frame_node(char const *data, intermediate_animation_frame_node *node);
-static void parse_orientation(char const *data, real_orientation *orientation);
-static void parse_string(char *string, unsigned long string_size);
+static void parse_animation(wchar_t *data, intermediate_animation *animation);
+static void parse_actor(wchar_t *data, intermediate_animation *animation, intermediate_animation_actor *actor);
+static void parse_frame(wchar_t *data, intermediate_animation_actor const *actor, intermediate_animation_frame *frame);
+static void parse_actor_node(wchar_t *data, intermediate_animation_actor_node *node);
+static void parse_orientation(wchar_t *data, real_orientation *orientation);
+static void parse_frame_node(wchar_t *data, intermediate_animation_frame_node *node);
+static bool parse_version_number(wchar_t *data);
+static void skip_string();
+static void parse_integer(short *value);
+static void parse_integer(long *value);
+static void parse_real(real *value);
+static void parse_string(wchar_t *string, unsigned long string_size);
 static void fix__actor_nodes(intermediate_animation_actor *actor);
 static bool fix__actor_orientations(intermediate_animation_actor *actor);
+static bool intermediate_actor_get_movement_vector(intermediate_animation_actor *intermediate_actor, long frame_count, real_vector3d *movement_vector);
+static void copy_translation(long animation_type, real_point3d const *translation, real_point3d const *base_translation, real_point3d *destination);
+static void copy_rotation(long animation_type, real_quaternion const *rotation, real_quaternion const *base_rotation, real_quaternion *destination);
+static void copy_scale(long animation_type, real scale, real base_scale, real *destination);
 
 /* ---------- globals */
 
 long global_version_number;
 static bool global_parse_error;
+static wchar_t *global_parse_context;
 
 /* ---------- code */
-
-static __forceinline long parse_integer()
-{
-	char parsed_string[MAXIMUM_PARSED_STRING_LENGTH];
-
-	parse_string(parsed_string, sizeof(parsed_string));
-
-	return atoi(parsed_string);
-}
-
-static __forceinline real parse_real()
-{
-	char parsed_string[MAXIMUM_PARSED_STRING_LENGTH];
-
-	parse_string(parsed_string, sizeof(parsed_string));
-
-	return atof(parsed_string);
-}
 
 intermediate_animation *intermediate_animation_new_from_jma(s_file_reference *file)
 {
@@ -90,33 +84,35 @@ intermediate_animation *intermediate_animation_new_from_jma(s_file_reference *fi
 
 		if (data)
 		{
+			byte const *bytes;
 			unsigned long i;
 
 			animation->file_checksum = 0;
+			bytes = (byte const *)data;
 			for (i = 0; i<data_size; i++)
 			{
-				animation->file_checksum += (byte)data[i];
+				animation->file_checksum += bytes[i];
 			}
 			data[data_size-1] = '\0';
 
 			file_reference_get_name(file, FLAG(_name_parent_directory_bit), animation->parent_directory_name);
 			file_reference_get_name(file, FLAG(_name_filename_bit), animation->name);
 
-			parse_animation(data, animation);
+			parse_animation((wchar_t *)data, animation);
 
 			if (!global_parse_error)
 			{
 				success = true;
 			}
 
-			match_free(THIS_FILE, 165, data);
+			match_free(THIS_FILE, 172, data);
 		}
+	}
 
-		if (!success)
-		{
-			intermediate_animation_delete(animation);
-			animation = NULL;
-		}
+	if (!success && animation)
+	{
+		intermediate_animation_delete(animation);
+		animation = NULL;
 	}
 
 	return animation;
@@ -132,13 +128,13 @@ void intermediate_animation_delete(intermediate_animation *animation)
 
 		for (actor_index = 0; actor_index<animation->actors.count; actor_index++)
 		{
-			intermediate_animation_actor_delete(animation, &animation->actors[actor_index]);
+			intermediate_animation_actor_delete(animation, &animation->actors.elements[actor_index]);
 		}
 
-		animation->actors.resize_fill(0, 0);
+		animation->actors.clear();
 	}
 
-	match_delete(THIS_FILE, 228, animation);
+	match_delete(THIS_FILE, 235, animation);
 }
 
 static void intermediate_animation_actor_delete(intermediate_animation const *animation, intermediate_animation_actor *actor)
@@ -152,10 +148,10 @@ static void intermediate_animation_actor_delete(intermediate_animation const *an
 
 		for (frame_index = 0; frame_index<actor->frames.count; frame_index++)
 		{
-			intermediate_animation_frame_delete(actor, &actor->frames[frame_index]);
+			intermediate_animation_frame_delete(actor, &actor->frames.elements[frame_index]);
 		}
 
-		actor->frames.resize_fill(0, 0);
+		actor->frames.clear();
 	}
 }
 
@@ -166,35 +162,27 @@ static void intermediate_animation_frame_delete(intermediate_animation_actor con
 
 	if (actor->node_count)
 	{
-		frame->nodes.resize_fill(0, 0);
+		frame->nodes.clear();
 	}
 }
 
-static void parse_animation(char const *data, intermediate_animation *animation)
+static void parse_animation(wchar_t *data, intermediate_animation *animation)
 {
-	char *token;
-	long version_number;
-
 	match_assert(THIS_FILE, 283, data);
 	match_assert(THIS_FILE, 284, animation);
 
-	token = strtok_debug(const_cast<char *>(data), "\n\r\t");
-
-	if (token && (version_number = atoi(token))>=FIRST_INTERMEDIATE_ANIMATION_VERSION && version_number<=INTERMEDIATE_ANIMATION_BIPED_CONTROL_VERSION)
+	if (parse_version_number(data))
 	{
 		short actor_count;
 
-		global_version_number = version_number;
-		global_parse_error = false;
-
-		if (version_number>=INTERMEDIATE_ANIMATION_VERSION)
+		if (global_version_number>=INTERMEDIATE_ANIMATION_VERSION)
 		{
-			animation->export_time = parse_integer();
+			parse_integer(&animation->export_time);
 		}
 
-		animation->frame_count = parse_integer();
-		animation->frame_rate = parse_real();
-		actor_count = parse_integer();
+		parse_integer(&animation->frame_count);
+		parse_real(&animation->frame_rate);
+		parse_integer(&actor_count);
 
 		if (animation->frame_count>0 && animation->frame_count<MAXIMUM_FRAMES_PER_INTERMEDIATE_ANIMATION)
 		{
@@ -202,46 +190,48 @@ static void parse_animation(char const *data, intermediate_animation *animation)
 			{
 				short actor_index;
 
-				animation->actors.resize_fill(actor_count, 0);
+				animation->actors.resize(actor_count);
 
 				for (actor_index = 0; !global_parse_error && actor_index<actor_count; actor_index++)
 				{
-					parse_actor(data, animation, &animation->actors[actor_index]);
+					intermediate_animation_actor *actor = &animation->actors.elements[actor_index];
+
+					parse_actor(data, animation, actor);
 				}
 			}
 			else
 			{
-				error(_error_category_animation, _error_silent, "### ERROR too many actors in animation.\n");
-				animation->actors.count = 0;
+				error(_error_category_animation, _error_silent, c_string_resource(3262).c_str());
 				global_parse_error = true;
+				animation->actors.count = 0;
 			}
 		}
 		else
 		{
-			error(_error_category_animation, _error_silent, "### ERROR too many frames in animation.\n");
-			animation->actors.count = 0;
+			error(_error_category_animation, _error_silent, c_string_resource(3263).c_str());
 			global_parse_error = true;
+			animation->actors.count = 0;
 		}
 	}
 	else
 	{
-		error(_error_category_animation, _error_silent, "### ERROR wrong version number.\n");
+		error(_error_category_animation, _error_silent, c_string_resource(3264).c_str());
 		global_parse_error = true;
 	}
 }
 
-static void parse_actor(char const *data, intermediate_animation *animation, intermediate_animation_actor *actor)
+static void parse_actor(wchar_t *data, intermediate_animation *animation, intermediate_animation_actor *actor)
 {
 	match_assert(THIS_FILE, 340, data);
 	match_assert(THIS_FILE, 341, animation);
 	match_assert(THIS_FILE, 342, actor);
 
-	parse_string(actor->name, sizeof(actor->name));
-	actor->node_count = parse_integer();
+	parse_string(actor->name, NUMBEROF(actor->name));
+	parse_integer(&actor->node_count);
 
 	if (global_version_number<INTERMEDIATE_ANIMATION_VERSION)
 	{
-		actor->node_list_checksum = parse_integer();
+		parse_integer(&actor->node_list_checksum);
 	}
 	else
 	{
@@ -250,65 +240,61 @@ static void parse_actor(char const *data, intermediate_animation *animation, int
 
 	if (actor->node_count>0 && actor->node_count<MAXIMUM_NODES_PER_INTERMEDIATE_ANIMATION)
 	{
-		short node_index;
-		short frame_index;
-
 		if (global_version_number>INTERMEDIATE_ANIMATION_NODE_NAMES_VERSION)
 		{
-			actor->nodes.resize_fill(actor->node_count, 0);
+			actor->nodes.resize(actor->node_count);
 
-			for (node_index = 0; !global_parse_error && node_index<actor->node_count; node_index++)
+			for (short node_index = 0; !global_parse_error && node_index<actor->node_count; node_index++)
 			{
-				parse_actor_node(data, &actor->nodes[node_index]);
+				parse_actor_node(data, &actor->nodes.elements[node_index]);
 			}
 		}
 		else if (global_version_number>FIRST_INTERMEDIATE_ANIMATION_VERSION)
 		{
-			for (node_index = 0; node_index<actor->node_count; node_index++)
+			for (short node_index = 0; node_index<actor->node_count; node_index++)
 			{
-				char string[MAXIMUM_PARSED_STRING_LENGTH];
-
-				parse_string(string, sizeof(string));
+				skip_string();
 			}
 		}
 
-		actor->frames.resize_fill(animation->frame_count, 0);
+		actor->frames.resize(animation->frame_count);
 
-		for (frame_index = 0; !global_parse_error && frame_index<animation->frame_count; frame_index++)
+		for (short frame_index = 0; !global_parse_error && frame_index<animation->frame_count; frame_index++)
 		{
-			parse_frame(data, actor, &actor->frames[frame_index]);
+			parse_frame(data, actor, &actor->frames.elements[frame_index]);
 		}
 
 		actor->biped_control_orientations.clear();
-		if (!global_parse_error)
+		if (!global_parse_error && global_version_number>=INTERMEDIATE_ANIMATION_BIPED_CONTROL_VERSION)
 		{
-			if (global_version_number>=INTERMEDIATE_ANIMATION_BIPED_CONTROL_VERSION && parse_integer())
-			{
-				long orientation_index;
+			long biped_control_node_found = 0;
 
-				actor->biped_control_orientations.resize_fill(animation->frame_count, 0);
-				for (orientation_index = 0; !global_parse_error && orientation_index<animation->frame_count; orientation_index++)
+			parse_integer(&biped_control_node_found);
+			if (biped_control_node_found)
+			{
+				actor->biped_control_orientations.resize(animation->frame_count);
+				for (long orientation_index = 0; !global_parse_error && orientation_index<animation->frame_count; orientation_index++)
 				{
 					parse_orientation(data, actor->biped_control_orientations.get_element(orientation_index));
 				}
 			}
+		}
 
-			if (!global_parse_error)
-			{
-				fix__actor_nodes(actor);
-			}
+		if (!global_parse_error)
+		{
+			fix__actor_nodes(actor);
 		}
 	}
 	else
 	{
-		error(_error_category_animation, _error_silent, "### ERROR too many nodes in actor.\n");
-		actor->node_count = 0;
+		error(_error_category_animation, _error_silent, c_string_resource(3265).c_str());
 		global_parse_error = true;
+		actor->node_count = 0;
 		animation->frame_count = 0;
 	}
 }
 
-static void parse_frame(char const *data, intermediate_animation_actor const *actor, intermediate_animation_frame *frame)
+static void parse_frame(wchar_t *data, intermediate_animation_actor const *actor, intermediate_animation_frame *frame)
 {
 	short node_index;
 
@@ -316,76 +302,144 @@ static void parse_frame(char const *data, intermediate_animation_actor const *ac
 	match_assert(THIS_FILE, 438, actor);
 	match_assert(THIS_FILE, 439, frame);
 
-	frame->nodes.resize_fill(actor->node_count, 0);
+	frame->nodes.resize(actor->node_count);
 
 	for (node_index = 0; !global_parse_error && node_index<actor->node_count; node_index++)
 	{
-		parse_frame_node(data, &frame->nodes[node_index]);
+		intermediate_animation_frame_node *node = &frame->nodes.elements[node_index];
+
+		parse_frame_node(data, node);
 	}
 }
 
-static void parse_actor_node(char const *data, intermediate_animation_actor_node *node)
+static void parse_actor_node(wchar_t *data, intermediate_animation_actor_node *node)
 {
 	match_assert(THIS_FILE, 458, data);
 	match_assert(THIS_FILE, 459, node);
 
-	parse_string(node->name, sizeof(node->name));
+	parse_string(node->name, NUMBEROF(node->name));
 
 	if (global_version_number<INTERMEDIATE_ANIMATION_VERSION)
 	{
-		node->first_child_node_index = parse_integer();
-		node->next_sibling_node_index = parse_integer();
+		parse_integer(&node->first_child_node_index);
+		parse_integer(&node->next_sibling_node_index);
 		node->parent_node_index = NONE;
 	}
 	else
 	{
-		node->parent_node_index = parse_integer();
+		parse_integer(&node->parent_node_index);
 		node->first_child_node_index = NONE;
 		node->next_sibling_node_index = NONE;
 	}
 }
 
-static void parse_orientation(char const *data, real_orientation *orientation)
+static void parse_orientation(wchar_t *data, real_orientation *orientation)
 {
-	bool new_version = global_version_number>=INTERMEDIATE_ANIMATION_VERSION;
+	bool new_version = true;
+	bool file_version = global_version_number>=INTERMEDIATE_ANIMATION_VERSION;
 
 	match_assert(THIS_FILE, 485, data);
 	match_assert(THIS_FILE, 486, orientation);
 
-	orientation->translation.x = parse_real();
-	orientation->translation.y = parse_real();
-	orientation->translation.z = parse_real();
+	parse_real(&orientation->translation.x);
+	parse_real(&orientation->translation.y);
+	parse_real(&orientation->translation.z);
 
 	orientation->translation.x *= EXPORTED_UNITS_TO_WORLD_UNITS;
 	orientation->translation.y *= EXPORTED_UNITS_TO_WORLD_UNITS;
 	orientation->translation.z *= EXPORTED_UNITS_TO_WORLD_UNITS;
 
-	orientation->rotation.v.i = parse_real();
-	orientation->rotation.v.j = parse_real();
-	orientation->rotation.v.k = parse_real();
-	orientation->rotation.w = parse_real();
+	parse_real(&orientation->rotation.v.i);
+	parse_real(&orientation->rotation.v.j);
+	parse_real(&orientation->rotation.v.k);
+	parse_real(&orientation->rotation.w);
 
-	if (new_version!=true)
+	if (new_version!=file_version)
 	{
 		orientation->rotation.w *= -1.0f;
 	}
 
 	quaternion_normalize(&orientation->rotation);
 
-	orientation->scale = parse_real();
+	parse_real(&orientation->scale);
 }
 
-static void parse_frame_node(char const *data, intermediate_animation_frame_node *node)
+static void parse_frame_node(wchar_t *data, intermediate_animation_frame_node *node)
 {
+	bool new_version = true;
+	bool file_version = global_version_number>=INTERMEDIATE_ANIMATION_VERSION;
+
 	match_assert(THIS_FILE, 521, data);
 	match_assert(THIS_FILE, 522, node);
 
 	parse_orientation(data, &node->orientation);
 }
 
-static void parse_string(char *string, unsigned long string_size)
+static bool parse_version_number(wchar_t *data)
 {
-	char *token = strtok_debug(NULL, "\n\r\t");
+	wchar_t *token;
+	bool success;
+
+	global_parse_context = NULL;
+	token = wcstok_s(data, L"\n\r\t", &global_parse_context);
+	success = false;
+
+	if (token)
+	{
+		long version_number = _wtoi(token);
+
+		switch (version_number)
+		{
+			case FIRST_INTERMEDIATE_ANIMATION_VERSION:
+			case INTERMEDIATE_ANIMATION_NODE_NAMES_VERSION:
+			case INTERMEDIATE_ANIMATION_NODE_HIERARCHY_VERSION:
+			case 16393:
+			case INTERMEDIATE_ANIMATION_VERSION:
+			case INTERMEDIATE_ANIMATION_BIPED_CONTROL_VERSION:
+				global_version_number = version_number;
+				global_parse_error = false;
+				success = true;
+				break;
+		}
+	}
+
+	return success;
+}
+
+static void skip_string()
+{
+	wchar_t parsed_string[MAXIMUM_PARSED_STRING_LENGTH];
+
+	parse_string(parsed_string, NUMBEROF(parsed_string));
+}
+
+static void parse_integer(short *value)
+{
+	wchar_t parsed_string[MAXIMUM_PARSED_STRING_LENGTH];
+
+	parse_string(parsed_string, NUMBEROF(parsed_string));
+	*value = _wtoi(parsed_string);
+}
+
+static void parse_integer(long *value)
+{
+	wchar_t parsed_string[MAXIMUM_PARSED_STRING_LENGTH];
+
+	parse_string(parsed_string, NUMBEROF(parsed_string));
+	*value = _wtoi(parsed_string);
+}
+
+static void parse_real(real *value)
+{
+	wchar_t parsed_string[MAXIMUM_PARSED_STRING_LENGTH];
+
+	parse_string(parsed_string, NUMBEROF(parsed_string));
+	*value = _wtof(parsed_string);
+}
+
+static void parse_string(wchar_t *string, unsigned long string_size)
+{
+	wchar_t *token = wcstok_s(NULL, L"\n\r\t", &global_parse_context);
 
 	if (token)
 	{
@@ -393,21 +447,21 @@ static void parse_string(char *string, unsigned long string_size)
 		short index;
 
 		csstrnzcpy(string, token, string_size);
-		csstrnlwr(string, string_size);
+		_wcslwr_s(string, string_size);
 		found_character = false;
 
-		for (index = strlen(string)-1; index>=0; index--)
+		for (index = wcslen(string)-1; index>=0; index--)
 		{
 			if (!isprint(string[index]))
 			{
-				string[index] = '_';
+				string[index] = L'_';
 			}
 
 			if (isspace(string[index]))
 			{
 				if (!found_character)
 				{
-					string[index] = '\0';
+					string[index] = L'\0';
 				}
 			}
 			else
@@ -416,20 +470,20 @@ static void parse_string(char *string, unsigned long string_size)
 			}
 		}
 
-		if (string[0]=='\0')
+		if (string[0]==L'\0')
 		{
-			csstrnzcpy(string, "<empty string>", string_size);
+			csstrnzcpy(string, L"<empty string>", string_size);
 		}
 	}
 	else
 	{
 		if (!global_parse_error)
 		{
-			error(_error_category_animation, _error_silent, "### ERROR reached end of file during parse.\n");
+			error(_error_category_animation, _error_silent, c_string_resource(3266).c_str());
 		}
 
 		global_parse_error = true;
-		csstrnzcpy(string, "<eof>", string_size);
+		csstrnzcpy(string, L"<eof>", string_size);
 	}
 }
 
@@ -439,16 +493,16 @@ static void fix__actor_nodes(intermediate_animation_actor *actor)
 		intermediate_skeleton skeleton;
 		long frame_index;
 
-		skeleton.create(&actor->nodes[0], actor->nodes.count);
+		skeleton.create(actor->nodes.elements, actor->nodes.count);
 		skeleton.process_sorted_order();
-		skeleton.apply_node_remap(&actor->nodes[0], actor->nodes.count);
+		skeleton.apply_node_remap(actor->nodes.elements, actor->nodes.count);
 		actor->node_list_checksum = skeleton.get_checksum();
 
 		for (frame_index = 0; frame_index<actor->frames.count; frame_index++)
 		{
-			intermediate_animation_frame *frame = &actor->frames[frame_index];
+			intermediate_animation_frame *frame = &actor->frames.elements[frame_index];
 
-			skeleton.apply_array_reorder(&frame->nodes[0], frame->nodes.count);
+			skeleton.apply_array_reorder(frame->nodes.elements, frame->nodes.count);
 		}
 	}
 
@@ -462,15 +516,14 @@ static void fix__actor_nodes(intermediate_animation_actor *actor)
 static bool fix__actor_orientations(intermediate_animation_actor *actor)
 {
 	short frame_index;
-	short node_index;
 
 	for (frame_index = 0; frame_index<actor->frames.count; frame_index++)
 	{
-		intermediate_animation_frame *frame = &actor->frames[frame_index];
+		intermediate_animation_frame *frame = &actor->frames.elements[frame_index];
 
-		for (node_index = 0; node_index<actor->node_count; node_index++)
+		for (short node_index = 0; node_index<actor->node_count; node_index++)
 		{
-			intermediate_animation_frame_node *node = &frame->nodes[node_index];
+			intermediate_animation_frame_node *node = &frame->nodes.elements[node_index];
 
 			node->exported_orientation = node->orientation;
 		}
@@ -480,11 +533,11 @@ static bool fix__actor_orientations(intermediate_animation_actor *actor)
 	{
 		for (frame_index = 0; frame_index<actor->frames.count; frame_index++)
 		{
-			intermediate_animation_frame *frame = &actor->frames[frame_index];
-			for (node_index = actor->node_count-1; node_index>=0; node_index--)
+			intermediate_animation_frame *frame = &actor->frames.elements[frame_index];
+			for (short node_index = actor->node_count-1; node_index>=0; node_index--)
 			{
-				intermediate_animation_frame_node *child_frame_node = &frame->nodes[node_index];
-				intermediate_animation_actor_node *child_actor_node = &actor->nodes[node_index];
+				intermediate_animation_frame_node *child_frame_node = &frame->nodes.elements[node_index];
+				intermediate_animation_actor_node *child_actor_node = &actor->nodes.elements[node_index];
 
 				if (node_index!=child_actor_node->parent_node_index && child_actor_node->parent_node_index!=NONE)
 				{
@@ -493,7 +546,7 @@ static bool fix__actor_orientations(intermediate_animation_actor *actor)
 
 					match_assert(THIS_FILE, 690, node_index > child_actor_node->parent_node_index);
 
-					parent_frame_node = &frame->nodes[child_actor_node->parent_node_index];
+					parent_frame_node = &frame->nodes.elements[child_actor_node->parent_node_index];
 					orientation_inverse(&parent_frame_node->orientation, &orient_parent_to_world);
 					orientations_multiply(&orient_parent_to_world, &child_frame_node->orientation, &child_frame_node->orientation);
 				}
@@ -504,75 +557,6 @@ static bool fix__actor_orientations(intermediate_animation_actor *actor)
 	}
 
 	return false;
-}
-
-void intermediate_actor_get_animated_node_flags(long animation_type, unsigned long *translation_flags, unsigned long *rotation_flags, unsigned long *scale_flags, long bit_count, intermediate_animation_actor const *actor)
-{
-	long frame_count;
-	long flags_size;
-	long node_count;
-	intermediate_animation_frame const *first_frame;
-
-	match_assert(THIS_FILE, 1480, actor);
-
-	frame_count = actor->frames.count - 1;
-	node_count = actor->node_count;
-	first_frame = actor->frames.elements;
-	flags_size = BIT_VECTOR_SIZE_IN_LONGS(bit_count) * sizeof(unsigned long);
-
-	csmemset(translation_flags, 0, flags_size);
-	csmemset(rotation_flags, 0, flags_size);
-	csmemset(scale_flags, 0, flags_size);
-
-	for (short node_index = 0; node_index<node_count; node_index++)
-	{
-		real_orientation const *first_orientation = &first_frame->nodes.elements[node_index].orientation;
-		bool translation_constant = true;
-		bool rotation_constant = true;
-		bool scale_constant = true;
-
-		for (short frame_index = 0; frame_index<frame_count; frame_index++)
-		{
-			/* the first frame of an overlay or replacement is its base */
-			long actor_frame_index = animation_type==_animation_base ? frame_index : frame_index + 1;
-			real_orientation const *orientation = &actor->frames.elements[actor_frame_index].nodes.elements[node_index].orientation;
-
-			rotation_constant &= realcmp(first_orientation->rotation.w, orientation->rotation.w)
-				&& realcmp(first_orientation->rotation.v.i, orientation->rotation.v.i)
-				&& realcmp(first_orientation->rotation.v.j, orientation->rotation.v.j)
-				&& realcmp(first_orientation->rotation.v.k, orientation->rotation.v.k);
-			translation_constant &= realcmp(first_orientation->translation.x, orientation->translation.x)
-				&& realcmp(first_orientation->translation.y, orientation->translation.y)
-				&& realcmp(first_orientation->translation.z, orientation->translation.z);
-			scale_constant &= realcmp(first_orientation->scale, orientation->scale);
-		}
-
-		BIT_VECTOR_SET_FLAG(rotation_flags, node_index, !rotation_constant);
-		BIT_VECTOR_SET_FLAG(translation_flags, node_index, !translation_constant);
-		BIT_VECTOR_SET_FLAG(scale_flags, node_index, !scale_constant);
-	}
-}
-
-/* the rotation of an overlay is relative to its first frame */
-static void copy_rotation(long animation_type, real_quaternion const *rotation, real_quaternion *destination, real_quaternion const *base_rotation)
-{
-	match_assert(THIS_FILE, 1559, destination);
-
-	real_quaternion result;
-
-	if (animation_type==_animation_overlay)
-	{
-		real_quaternion inv_ref = *base_rotation;
-
-		quaternion_inverse(&inv_ref);
-		quaternions_multiply(&inv_ref, rotation, &result);
-	}
-	else
-	{
-		result = *rotation;
-	}
-
-	*destination = result;
 }
 
 real_orientation *intermediate_animation_actor::get_biped_control_orientation(long frame_index)
@@ -594,19 +578,25 @@ void intermediate_actor_get_movement_orientations(intermediate_animation_actor *
 	*first_orientation = NULL;
 	*orientation_to_adjust = NULL;
 
-	if (intermediate_actor->biped_control_orientations.size() > 0)
+	if (intermediate_actor->has_biped_control_orientations())
 	{
 		*frame_orientation = intermediate_actor->get_biped_control_orientation(frame_index);
 		*next_orientation = intermediate_actor->get_biped_control_orientation(frame_index + 1);
 		*first_orientation = intermediate_actor->get_biped_control_orientation(0);
-		*orientation_to_adjust = &intermediate_actor->frames.elements[frame_index + 1].nodes.elements->orientation;
+
+		intermediate_animation_frame *next_frame = &intermediate_actor->frames.elements[frame_index + 1];
+		intermediate_animation_frame_node *next_node = next_frame->nodes.elements;
+
+		*orientation_to_adjust = &next_node->orientation;
 	}
 	else
 	{
-		intermediate_animation_frame *frames = intermediate_actor->frames.elements;
-		intermediate_animation_frame_node *first_node = frames[0].nodes.elements;
-		intermediate_animation_frame_node *frame_node = frames[frame_index].nodes.elements;
-		intermediate_animation_frame_node *next_node = frames[frame_index + 1].nodes.elements;
+		intermediate_animation_frame *first_frame = intermediate_actor->frames.elements;
+		intermediate_animation_frame_node *first_node = first_frame->nodes.elements;
+		intermediate_animation_frame *frame = &intermediate_actor->frames.elements[frame_index];
+		intermediate_animation_frame *next_frame = &intermediate_actor->frames.elements[frame_index + 1];
+		intermediate_animation_frame_node *frame_node = frame->nodes.elements;
+		intermediate_animation_frame_node *next_node = next_frame->nodes.elements;
 
 		*frame_orientation = &frame_node->orientation;
 		*next_orientation = &next_node->orientation;
@@ -666,8 +656,11 @@ void intermediate_actor_extract_frame_movement(intermediate_animation_actor *int
 	}
 	else if (movement_vector)
 	{
-		scale_vector3d(movement_vector, dot_product3d(&relative_move, movement_vector), &relative_move);
-		scale_vector3d(movement_vector, dot_product3d(&total_move, movement_vector), &total_move);
+		real distance = dot_product3d(&relative_move, movement_vector);
+
+		scale_vector3d(movement_vector, distance, &relative_move);
+		distance = dot_product3d(&total_move, movement_vector);
+		scale_vector3d(movement_vector, distance, &total_move);
 	}
 
 	*translation_result = relative_move;
@@ -688,7 +681,9 @@ void intermediate_actor_extract_frame_movement(intermediate_animation_actor *int
 		real_point3d adjustment_euler;
 		real_quaternion adjustment_quaternion;
 
-		set_real_point3d(&adjustment_euler, 0.0f, -total_yaw, 0.0f);
+		adjustment_euler.x = 0.0f;
+		adjustment_euler.y = -total_yaw;
+		adjustment_euler.z = 0.0f;
 		quaternion_from_euler_angles(&adjustment_quaternion, &adjustment_euler);
 		quaternions_multiply(&adjustment_quaternion, &next_orientation->rotation, &next_orientation->rotation);
 		if (orientation_to_adjust)
@@ -698,53 +693,54 @@ void intermediate_actor_extract_frame_movement(intermediate_animation_actor *int
 	}
 }
 
-/* true if the actor moves along a straight line */
-static bool intermediate_actor_get_movement_vector(intermediate_animation_actor *intermediate_actor, real_vector3d *movement_vector, long frame_count)
+/* the name is made up; nothing calls this */
+void intermediate_actor_build_animation_nodes(tag_block *animation_node_block, intermediate_animation_actor const *intermediate_actor)
 {
-	bool straight = true;
+	match_assert(THIS_FILE, 1239, animation_node_block);
+	match_assert(THIS_FILE, 1240, intermediate_actor);
 
-	match_assert(THIS_FILE, 1273, intermediate_actor);
-	match_assert(THIS_FILE, 1274, movement_vector);
-
-	set_real_vector3d(movement_vector, 0.0f, 0.0f, 0.0f);
-
-	real_orientation *frame_orientation = NULL;
-	real_orientation *next_orientation = NULL;
-	real_orientation *first_orientation = NULL;
-	real_orientation *orientation_to_adjust;
-
-	intermediate_actor_get_movement_orientations(intermediate_actor, (short)(frame_count - 1), &frame_orientation, &next_orientation, &first_orientation, &orientation_to_adjust);
-	vector_from_points3d(&first_orientation->translation, &next_orientation->translation, movement_vector);
-
-	for (long frame_index = 0; straight && frame_index<frame_count - 1; frame_index++)
+	if (tag_block_resize(animation_node_block, intermediate_actor->nodes.count))
 	{
-		intermediate_actor_get_movement_orientations(intermediate_actor, (short)frame_index, &frame_orientation, &next_orientation, &first_orientation, &orientation_to_adjust);
-		if (square_root(point_to_line_distance_squared3d(&next_orientation->translation, &first_orientation->translation, movement_vector)) > 0.1f)
+		for (short node_index = 0; node_index<intermediate_actor->nodes.count; node_index++)
 		{
-			straight = false;
+			animation_graph_node *animation_node = TAG_BLOCK_GET_ELEMENT(animation_node_block, node_index, animation_graph_node);
+			intermediate_animation_actor_node const *actor_node = &intermediate_actor->nodes.elements[node_index];
+			char name_char[MAX_PATH];
+
+			if (!WideCharToMultiByte(CP_UTF8, 0, actor_node->name, -1, name_char, sizeof(name_char), NULL, NULL))
+			{
+				match_assert(THIS_FILE, 1254, false);
+			}
+
+			animation_node->name = string_id_new(name_char);
+			animation_node->first_child_node_index = actor_node->first_child_node_index;
+			animation_node->next_sibling_node_index = actor_node->next_sibling_node_index;
+			animation_node->parent_node_index = actor_node->parent_node_index;
 		}
 	}
-
-	normalize3d(movement_vector);
-
-	return straight;
 }
 
 bool intermediate_actor_build_frame_info(long frame_info_type, long animation_type, long frame_count, dynamic_array *frame_info_data, intermediate_animation_actor *intermediate_actor, string_id root_node_name)
 {
 	bool result = true;
-	real_vector3d direction_vector;
-	real_vector3d *movement_vector;
-	string_id actor_root_node_name;
+	short frame_index;
+	intermediate_animation_frame *first_frame = intermediate_actor->frames.elements;
+	char name_char[MAX_PATH];
 
 	dynamic_array_resize(frame_info_data, 0);
-	actor_root_node_name = string_id_new(intermediate_actor->nodes.get_element(0)->name);
-	movement_vector = intermediate_actor_get_movement_vector(intermediate_actor, &direction_vector, frame_count) ? &direction_vector : NULL;
+
+	if (!WideCharToMultiByte(CP_UTF8, 0, intermediate_actor->nodes.get_element(0)->name, -1, name_char, sizeof(name_char), NULL, NULL))
+	{
+		match_assert(THIS_FILE, 1338, false);
+	}
+
+	string_id actor_root_node_name = string_id_new(name_char);
+	real_vector3d direction_vector;
+	bool straight = intermediate_actor_get_movement_vector(intermediate_actor, frame_count, &direction_vector);
+	real_vector3d *movement_vector = straight ? &direction_vector : NULL;
 
 	if (root_node_name==_string_id_invalid || actor_root_node_name==root_node_name)
 	{
-		short frame_index;
-
 		switch (frame_info_type)
 		{
 			case _animation_frame_info_none:
@@ -771,7 +767,7 @@ bool intermediate_actor_build_frame_info(long frame_info_type, long animation_ty
 				}
 				else
 				{
-					printf("failed to allocate xy-translation frame data");
+					wprintf(c_string_resource(3268).c_str());
 					result = false;
 				}
 				break;
@@ -795,7 +791,7 @@ bool intermediate_actor_build_frame_info(long frame_info_type, long animation_ty
 				}
 				else
 				{
-					printf("failed to allocate xy-translation yaw-rotation frame data");
+					wprintf(c_string_resource(3269).c_str());
 					result = false;
 				}
 				break;
@@ -814,7 +810,7 @@ bool intermediate_actor_build_frame_info(long frame_info_type, long animation_ty
 				}
 				else
 				{
-					printf("failed to allocate xyz-translation yaw-rotation frame data");
+					wprintf(c_string_resource(3270).c_str());
 					result = false;
 				}
 				break;
@@ -824,22 +820,106 @@ bool intermediate_actor_build_frame_info(long frame_info_type, long animation_ty
 	return result;
 }
 
+/* true if the actor moves along a straight line */
+static bool intermediate_actor_get_movement_vector(intermediate_animation_actor *intermediate_actor, long frame_count, real_vector3d *movement_vector)
+{
+	bool straight = true;
+
+	match_assert(THIS_FILE, 1273, intermediate_actor);
+	match_assert(THIS_FILE, 1274, movement_vector);
+
+	set_real_vector3d(movement_vector, 0.0f, 0.0f, 0.0f);
+
+	real_orientation *frame_orientation = NULL;
+	real_orientation *next_orientation = NULL;
+	real_orientation *first_orientation = NULL;
+	real_orientation *orientation_to_adjust = NULL;
+
+	intermediate_actor_get_movement_orientations(intermediate_actor, (short)(frame_count - 1), &frame_orientation, &next_orientation, &first_orientation, &orientation_to_adjust);
+	vector_from_points3d(&first_orientation->translation, &next_orientation->translation, movement_vector);
+
+	for (long frame_index = 0; straight && frame_index<frame_count - 1; frame_index++)
+	{
+		intermediate_actor_get_movement_orientations(intermediate_actor, (short)frame_index, &frame_orientation, &next_orientation, &first_orientation, &orientation_to_adjust);
+
+		real distance = point_to_line_distance3d(&next_orientation->translation, &first_orientation->translation, movement_vector);
+
+		if (distance > 0.1f)
+		{
+			straight = false;
+		}
+	}
+
+	normalize3d(movement_vector);
+
+	return straight;
+}
+
+void intermediate_actor_get_animated_node_flags(long animation_type, unsigned long *translation_flags, unsigned long *rotation_flags, unsigned long *scale_flags, long bit_count, intermediate_animation_actor const *actor)
+{
+	long frame_count;
+	long node_count;
+	intermediate_animation_frame const *first_frame;
+
+	match_assert(THIS_FILE, 1480, actor);
+
+	frame_count = actor->frames.count - 1;
+	node_count = actor->node_count;
+	first_frame = actor->frames.elements;
+
+	csmemset(translation_flags, 0, BIT_VECTOR_SIZE_IN_BYTES(bit_count));
+	csmemset(rotation_flags, 0, BIT_VECTOR_SIZE_IN_BYTES(bit_count));
+	csmemset(scale_flags, 0, BIT_VECTOR_SIZE_IN_BYTES(bit_count));
+
+	for (short node_index = 0; node_index<node_count; node_index++)
+	{
+		intermediate_animation_frame_node const *first_node = &first_frame->nodes.elements[node_index];
+		bool translation_constant = true;
+		bool rotation_constant = true;
+		bool scale_constant = true;
+
+		for (short frame_index = 0; frame_index<frame_count; frame_index++)
+		{
+			/* the first frame of an overlay or replacement is its base */
+			intermediate_animation_frame const *frame = &actor->frames.elements[animation_type!=_animation_base ? frame_index + 1 : frame_index];
+			intermediate_animation_frame_node const *node = &frame->nodes.elements[node_index];
+
+			rotation_constant &= realcmp(first_node->orientation.rotation.w, node->orientation.rotation.w)
+				&& realcmp(first_node->orientation.rotation.v.i, node->orientation.rotation.v.i)
+				&& realcmp(first_node->orientation.rotation.v.j, node->orientation.rotation.v.j)
+				&& realcmp(first_node->orientation.rotation.v.k, node->orientation.rotation.v.k);
+			translation_constant &= realcmp(first_node->orientation.translation.x, node->orientation.translation.x)
+				&& realcmp(first_node->orientation.translation.y, node->orientation.translation.y)
+				&& realcmp(first_node->orientation.translation.z, node->orientation.translation.z);
+			scale_constant &= realcmp(first_node->orientation.scale, node->orientation.scale);
+		}
+
+		BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 1525, rotation_flags), node_index, !rotation_constant);
+		BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 1526, translation_flags), node_index, !translation_constant);
+		BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 1527, scale_flags), node_index, !scale_constant);
+	}
+}
+
 bool intermediate_actor_build_uncompressed_data(unsigned long const *translation_flags, unsigned long const *rotation_flags, unsigned long const *scale_flags, array_template<byte> *uncompressed_data, long node_count, long frame_count, long animation_type, intermediate_animation_actor const *intermediate_actor)
 {
+	bool result = true;
 	intermediate_animation_frame const *first_frame = intermediate_actor->frames.elements;
+	long node_index;
+	long frame_index;
 	long total_rotated_nodes = bit_vector_count_bits(rotation_flags, node_count);
 	long total_translated_nodes = bit_vector_count_bits(translation_flags, node_count);
 	long total_scaled_nodes = bit_vector_count_bits(scale_flags, node_count);
-	long animated_rotation_size = frame_count * total_rotated_nodes * sizeof(real_quaternion);
-	long animated_translation_size = frame_count * total_translated_nodes * sizeof(real_point3d);
-	long total_animated_data_size = sizeof(s_uncompressed_animation_header) + animated_rotation_size + animated_translation_size + frame_count * total_scaled_nodes * sizeof(real);
+	long animated_rotation_size = total_rotated_nodes * sizeof(real_quaternion) * frame_count;
+	long animated_translation_size = total_translated_nodes * sizeof(real_point3d) * frame_count;
+	long animated_scale_size = total_scaled_nodes * sizeof(real) * frame_count;
+	long total_animated_data_size = sizeof(s_uncompressed_animation_header) + animated_rotation_size + animated_translation_size + animated_scale_size;
 	s_uncompressed_animation_header *animation_header;
-	real_quaternion *animated_rotation_data;
 	real_quaternion *animated_rotation_data_start;
+	real_point3d *animated_translation_data_start;
+	real *animated_scale_data_start;
+	real_quaternion *animated_rotation_data;
 	real_point3d *animated_translation_data;
 	real *animated_scale_data;
-	long node_index;
-	long frame_index;
 
 	uncompressed_data->resize(total_animated_data_size);
 	animation_header = (s_uncompressed_animation_header *)uncompressed_data->elements;
@@ -854,33 +934,42 @@ bool intermediate_actor_build_uncompressed_data(unsigned long const *translation
 	animation_header->translation_stride = frame_count * sizeof(real_point3d);
 	animation_header->scale_stride = frame_count * sizeof(real);
 
-	animated_rotation_data_start = (real_quaternion *)((long)uncompressed_data->elements + sizeof(*animation_header));
+	animated_rotation_data_start = (real_quaternion *)(uncompressed_data->elements + sizeof(*animation_header));
+	animated_translation_data_start = (real_point3d *)(uncompressed_data->elements + animation_header->header.translation_offset);
+	animated_scale_data_start = (real *)(uncompressed_data->elements + animation_header->header.scale_offset);
 	animated_rotation_data = animated_rotation_data_start;
-	animated_translation_data = (real_point3d *)(uncompressed_data->elements + animation_header->header.translation_offset);
-	animated_scale_data = (real *)(uncompressed_data->elements + animation_header->header.scale_offset);
+	animated_translation_data = animated_translation_data_start;
+	animated_scale_data = animated_scale_data_start;
 
 	for (node_index = 0; node_index<node_count; node_index++)
 	{
-		if (BIT_VECTOR_TEST_FLAG(rotation_flags, node_index))
+		if (BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 1651, rotation_flags), node_index))
 		{
 			for (frame_index = 0; frame_index<frame_count; frame_index++)
 			{
-				long actor_frame_index = animation_type!=_animation_base ? frame_index + 1 : frame_index;
+				intermediate_animation_frame const *frame = &intermediate_actor->frames.elements[animation_type!=_animation_base ? frame_index + 1 : frame_index];
+				intermediate_animation_frame_node const *first_node = &first_frame->nodes.elements[node_index];
+				intermediate_animation_frame_node const *node = &frame->nodes.elements[node_index];
 
-				copy_rotation(animation_type, &intermediate_actor->frames.elements[actor_frame_index].nodes.elements[node_index].orientation.rotation, animated_rotation_data, &first_frame->nodes.elements[node_index].orientation.rotation);
+				copy_rotation(animation_type, &node->orientation.rotation, &first_node->orientation.rotation, animated_rotation_data);
 
 				/* the shorter way from the frame before */
-				if (frame_index>0 && quaternions_dot(animated_rotation_data - 1, animated_rotation_data)<0.0f)
+				if (frame_index>0)
 				{
+					real_quaternion const *previous_rotation = animated_rotation_data - 1;
 					real_quaternion *rotation = animated_rotation_data;
+					real dot = quaternions_dot(previous_rotation, rotation);
 
-					rotation->v.i = -rotation->v.i;
-					rotation->v.j = -rotation->v.j;
-					rotation->v.k = -rotation->v.k;
-					rotation->w = -rotation->w;
+					if (dot<0.0f)
+					{
+						rotation->v.i = -rotation->v.i;
+						rotation->v.j = -rotation->v.j;
+						rotation->v.k = -rotation->v.k;
+						rotation->w = -rotation->w;
+					}
 				}
 
-				match_vassert(THIS_FILE, 1677, valid_real_quaternion(animated_rotation_data), csnzprintf(temporary, sizeof(temporary),
+				match_vassert(THIS_FILE, 1677, valid_real_quaternion(animated_rotation_data), csnzprintf(temporary, sizeof(temporary), sizeof(temporary),
 					"%s: assert_valid_real_quaternion(%f, %f, %f / %f)", "animated_rotation_data", animated_rotation_data->v.i, animated_rotation_data->v.j, animated_rotation_data->v.k, animated_rotation_data->w));
 				animated_rotation_data++;
 				match_assert(THIS_FILE, 1679, (long)animated_rotation_data-(long)animated_rotation_data_start <= animated_rotation_size);
@@ -891,24 +980,15 @@ bool intermediate_actor_build_uncompressed_data(unsigned long const *translation
 
 	for (node_index = 0; node_index<node_count; node_index++)
 	{
-		if (BIT_VECTOR_TEST_FLAG(translation_flags, node_index))
+		if (BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 1688, translation_flags), node_index))
 		{
 			for (frame_index = 0; frame_index<frame_count; frame_index++)
 			{
-				long actor_frame_index = animation_type!=_animation_base ? frame_index + 1 : frame_index;
-				real_point3d const *first_translation = &first_frame->nodes.elements[node_index].orientation.translation;
-				real_point3d const *translation = &intermediate_actor->frames.elements[actor_frame_index].nodes.elements[node_index].orientation.translation;
+				intermediate_animation_frame const *frame = &intermediate_actor->frames.elements[animation_type!=_animation_base ? frame_index + 1 : frame_index];
+				intermediate_animation_frame_node const *first_node = &first_frame->nodes.elements[node_index];
+				intermediate_animation_frame_node const *node = &frame->nodes.elements[node_index];
 
-				if (animation_type==_animation_overlay)
-				{
-					animated_translation_data->x = translation->x - first_translation->x;
-					animated_translation_data->y = translation->y - first_translation->y;
-					animated_translation_data->z = translation->z - first_translation->z;
-				}
-				else
-				{
-					*animated_translation_data = *translation;
-				}
+				copy_translation(animation_type, &node->orientation.translation, &first_node->orientation.translation, animated_translation_data);
 				match_assert_valid_real_point3d(THIS_FILE, 1697, animated_translation_data);
 				animated_translation_data++;
 			}
@@ -918,28 +998,101 @@ bool intermediate_actor_build_uncompressed_data(unsigned long const *translation
 
 	for (node_index = 0; node_index<node_count; node_index++)
 	{
-		if (BIT_VECTOR_TEST_FLAG(scale_flags, node_index))
+		if (BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 1707, scale_flags), node_index))
 		{
 			for (frame_index = 0; frame_index<frame_count; frame_index++)
 			{
-				long actor_frame_index = animation_type!=_animation_base ? frame_index + 1 : frame_index;
-				real scale = intermediate_actor->frames.elements[actor_frame_index].nodes.elements[node_index].orientation.scale;
+				intermediate_animation_frame const *frame = &intermediate_actor->frames.elements[animation_type!=_animation_base ? frame_index + 1 : frame_index];
+				intermediate_animation_frame_node const *first_node = &first_frame->nodes.elements[node_index];
+				intermediate_animation_frame_node const *node = &frame->nodes.elements[node_index];
 
-				if (animation_type==_animation_overlay)
-				{
-					*animated_scale_data = scale / first_frame->nodes.elements[node_index].orientation.scale;
-				}
-				else
-				{
-					*animated_scale_data = scale;
-				}
-				match_vassert(THIS_FILE, 1716, valid_real(*animated_scale_data), csnzprintf(temporary, sizeof(temporary),
-					"%s: assert_valid_real(0x%08X %f)", "*animated_scale_data", *(long *)animated_scale_data, *animated_scale_data));
+				copy_scale(animation_type, node->orientation.scale, first_node->orientation.scale, animated_scale_data);
+				match_assert_valid_real(THIS_FILE, 1716, *animated_scale_data);
 				animated_scale_data++;
 			}
 		}
 	}
 	match_assert(THIS_FILE, 1721, (byte*)animated_scale_data - (byte*)animation_header == total_animated_data_size);
 
-	return true;
+	return result;
+}
+
+static void copy_translation(long animation_type, real_point3d const *translation, real_point3d const *base_translation, real_point3d *destination)
+{
+	if (animation_type==_animation_overlay)
+	{
+		destination->x = translation->x - base_translation->x;
+		destination->y = translation->y - base_translation->y;
+		destination->z = translation->z - base_translation->z;
+	}
+	else
+	{
+		*destination = *translation;
+	}
+}
+
+/* the rotation of an overlay is relative to its first frame */
+static void copy_rotation(long animation_type, real_quaternion const *rotation, real_quaternion const *base_rotation, real_quaternion *destination)
+{
+	match_assert(THIS_FILE, 1559, destination);
+
+	real_quaternion result;
+
+	if (animation_type==_animation_overlay)
+	{
+		real_quaternion inv_ref = *base_rotation;
+
+		quaternion_inverse(&inv_ref);
+		quaternions_multiply(&inv_ref, rotation, &result);
+	}
+	else
+	{
+		result = *rotation;
+	}
+
+	*destination = result;
+}
+
+static void copy_scale(long animation_type, real scale, real base_scale, real *destination)
+{
+	if (animation_type==_animation_overlay)
+	{
+		*destination = scale / base_scale;
+	}
+	else
+	{
+		*destination = scale;
+	}
+}
+
+/* the name is made up; nothing calls this */
+unsigned long intermediate_actor_compute_checksum(intermediate_animation_actor const *actor)
+{
+	unsigned long checksum = 0;
+
+	match_assert(THIS_FILE, 1731, actor);
+
+	long frame_count = actor->frames.count - 1;
+
+	for (long frame_index = 0; frame_index<frame_count; frame_index++)
+	{
+		intermediate_animation_frame const *frame = actor->frames.get_element(frame_index);
+		long node_count = frame->nodes.count;
+
+		for (long node_index = 0; node_index<frame->nodes.count; node_index++)
+		{
+			unsigned long const *orientation = (unsigned long const *)frame->nodes.get_element(node_index);
+
+			checksum += orientation[0];
+			checksum += orientation[1];
+			checksum += orientation[2];
+			checksum += orientation[3];
+			checksum += orientation[4];
+			checksum += orientation[5];
+			checksum += orientation[6];
+			checksum += orientation[7];
+		}
+	}
+
+	return checksum;
 }

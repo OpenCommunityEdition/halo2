@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "architect/h2alang/h2alang.h"
 #include "bitmaps/bitmap_macros.h"
 #include "bitmaps/bitmaps.h"
 #include "bitmaps/targa_file.h"
@@ -105,7 +106,7 @@ bool targa_export(s_file_reference *file, bitmap_data const *bitmap)
 			break;
 
 		default:
-			error(_error_silent, "unsupported pixel format");
+			error(_error_silent, c_string_resource(2394).c_str());
 			image_bytes_per_pixel = 0;
 			break;
 		}
@@ -321,7 +322,7 @@ bitmap_data *targa_import(s_file_reference *file)
 
 					if (!success)
 					{
-						error(_error_silent, "tga file does not appear to be valid");
+						error(_error_silent, c_string_resource(2395).c_str());
 
 						bitmap_delete(bitmap);
 						bitmap = NULL;
@@ -332,7 +333,7 @@ bitmap_data *targa_import(s_file_reference *file)
 	}
 	else
 	{
-		error(_error_silent, "file not found");
+		error(_error_silent, c_string_resource(2396).c_str());
 	}
 
 	return bitmap;

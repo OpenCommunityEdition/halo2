@@ -1,14 +1,24 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "architect/h2alang/h2alang.h"
 #include "guerilla/real_fraction_bounds_dialog.h"
 #include "guerilla/tag_information.h"
 #include "guerilla/tolerant_data_exchange.h"
 #include "tag_files/tag_groups.h"
 
+#undef THIS_FILE
+#define THIS_FILE ".\\real_fraction_bounds_dialog.cpp"
+
 /* ---------- message map */
 
+#define new match_debug_new(20)
 IMPLEMENT_DYNCREATE(real_fraction_bounds_dialog, field_dialog_named_with_units)
+#undef new
+
+real_fraction_bounds_dialog::real_fraction_bounds_dialog()
+{
+}
 
 BEGIN_MESSAGE_MAP(real_fraction_bounds_dialog, field_dialog)
 	ON_EN_CHANGE(IDC_REAL_FRACTION_LOWER_BOUND, SetModifiedFlag)
@@ -31,21 +41,20 @@ void real_fraction_bounds_dialog::DoDataExchange(CDataExchange* data_exchange)
 
 		if (data_exchange->m_bSaveAndValidate)
 		{
-			real* bounds = (real*)field_info->address;
-
-			if (PIN(bounds[0], 0.0f, 1.0f) != bounds[0])
+			if (((real*)field_info->address)[0] != PIN(((real*)field_info->address)[0], 0.0f, 1.0f))
 			{
-				((real*)field_info->address)[0] = PIN(bounds[0], 0.0f, 1.0f);
+				((real*)field_info->address)[0] = PIN(((real*)field_info->address)[0], 0.0f, 1.0f);
 				data_exchange->m_bSaveAndValidate = FALSE;
 				TolerantDDX_Text(data_exchange, IDC_REAL_FRACTION_LOWER_BOUND, ((real*)field_info->address)[0]);
 				data_exchange->m_bSaveAndValidate = TRUE;
 			}
+		}
 
-			bounds = (real*)field_info->address;
-
-			if (PIN(bounds[1], 0.0f, 1.0f) != bounds[1])
+		if (data_exchange->m_bSaveAndValidate)
+		{
+			if (((real*)field_info->address)[1] != PIN(((real*)field_info->address)[1], 0.0f, 1.0f))
 			{
-				((real*)field_info->address)[1] = PIN(bounds[1], 0.0f, 1.0f);
+				((real*)field_info->address)[1] = PIN(((real*)field_info->address)[1], 0.0f, 1.0f);
 				data_exchange->m_bSaveAndValidate = FALSE;
 				TolerantDDX_Text(data_exchange, IDC_REAL_FRACTION_UPPER_BOUND, ((real*)field_info->address)[1]);
 				data_exchange->m_bSaveAndValidate = TRUE;
@@ -56,9 +65,12 @@ void real_fraction_bounds_dialog::DoDataExchange(CDataExchange* data_exchange)
 
 BOOL real_fraction_bounds_dialog::create(CWnd* parent, field_information* field_info)
 {
-	return field_dialog_named_with_units::create(parent, IDD, field_info, _field_real_fraction_bounds);
-}
+	BOOL result = field_dialog_named_with_units::create(parent, IDD, field_info, _field_real_fraction_bounds);
 
-real_fraction_bounds_dialog::real_fraction_bounds_dialog()
-{
+	if (result)
+	{
+		GetDlgItem(IDC_BOUNDS_TO_LABEL)->SetWindowText(c_string_resource(3).c_str());
+	}
+
+	return result;
 }

@@ -23,6 +23,7 @@ enum e_sound_encoding;
 enum e_sound_sample_rate;
 enum string_id;
 struct real_decibel;
+struct s_cache_file_header;
 struct s_platform_sound_playback_definition;
 struct s_sound_definition_playback_parameters;
 struct s_sound_definition_scale_modifiers;
@@ -134,8 +135,8 @@ struct s_sound_cache_file_gestalt_definition
 /* ---------- prototypes */
 
 #ifdef TAG_BUILD
-bool cache_file_sound_definitions_create_gestalt(void);
-bool cache_file_sound_definitions_build_gestalt(void);
+bool cache_file_sound_definitions_create_gestalt(s_cache_file_header *header, bool build_for_shared);
+bool cache_file_sound_definitions_build_gestalt(s_cache_file_header *header, bool build_for_shared);
 #endif
 void cache_file_sound_definitions_initialize_for_new_map(void);
 void cache_file_sound_definitions_dispose_from_old_map(void);

@@ -31,12 +31,9 @@ public:
 #ifdef TAG_BUILD
 	enum
 	{
-		k_register_count = 16,
-		k_maximum_vertex_shader_size = 2048
+		k_maximum_vertex_shader_size = 8192
 	};
 
-	void delete_vertex_attributes(void);
-	void add_vertex_attribute(word vertex_attribute);
 	void set_shader(void const *shader, unsigned long size_in_bytes, char const *code, long code_size);
 	void clear(void);
 
@@ -51,36 +48,25 @@ public:
 		return m_compiled_shader.size >> 4;
 	}
 
-	unsigned long get_register_count(void) const
+	/* of 2004, for callers that are not converted yet: the vertex attributes are gone in 2007 */
+	long get_attribute_register_index(long attribute) const
 	{
 		return m_vertex_attributes.count;
 	}
 
 	unsigned long get_register_attribute(unsigned long register_index) const
 	{
-		match_assert("..\\..\\source\\rasterizer\\rasterizer_vertex_shader_definitions.h", 119, register_index<m_vertex_attributes.count);
+		match_assert("e:\\h2v\\main\\source\\rasterizer\\rasterizer_vertex_shader_definitions.h", 119, register_index<m_vertex_attributes.count);
 
 		return *TAG_BLOCK_GET_ELEMENT(&m_vertex_attributes, register_index, word const);
 	}
 
 	long get_attribute_register_index(long attribute) const
 	{
-		long register_index = NONE;
-
-		for (long i = 0; i < m_vertex_attributes.count; i++)
-		{
-			if (*TAG_BLOCK_GET_ELEMENT(&m_vertex_attributes, i, word) == attribute)
-			{
-				register_index = i;
-				break;
-			}
-		}
-
-		return register_index;
+		return NONE;
 	}
 
-	long unknown0;
-	tag_block m_vertex_attributes;
+	struct IDirect3DVertexShader9 *m_handle;
 	tag_data m_compiled_shader;
 	tag_data m_code; // the source, which only the tag files have
 };
@@ -123,9 +109,26 @@ public:
 		return TAG_BLOCK_GET_ELEMENT(&m_classifications, classification_index, c_vertex_shader_classification);
 	}
 
+	void clear_output_swizzles(void)
+	{
+		m_output_swizzles = 0;
+	}
+
+	void add_output_swizzle(long first_component, long component)
+	{
+		long bit = first_component + component;
+
+		m_output_swizzles |= FLAG(bit);
+	}
+
+	static c_vertex_shader_definition *get_for_editing(long definition_index)
+	{
+		return (c_vertex_shader_definition *)tag_get(VERTEX_SHADER_DEFINITION_TAG, definition_index);
+	}
+
 	void set_platform(word platform)
 	{
-		match_assert("..\\..\\source\\rasterizer\\rasterizer_vertex_shader_definitions.h", 233, platform<k_vertex_shader_platform_count);
+		match_assert("e:\\h2v\\main\\source\\rasterizer\\rasterizer_vertex_shader_definitions.h", 233, platform<k_vertex_shader_platform_count);
 
 		m_platform = platform;
 	}
@@ -135,6 +138,7 @@ private:
 	word m_platform;
 	byte unknown2[2];
 	tag_block m_classifications;
+	unsigned long m_output_swizzles; // one bit for each component of oD0, oD1, oT0 to oT3 that the shader writes
 };
 
 #endif // __RASTERIZER_VERTEX_SHADER_DEFINITIONS_H__

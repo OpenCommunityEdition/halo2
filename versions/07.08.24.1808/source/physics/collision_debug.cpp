@@ -239,8 +239,8 @@ void collision_debug_render(void)
 				else if (collision.type == _collision_result_instanced_geometry)
 				{
 					structure_bsp *structure = global_structure_bsp_get();
-					structure_instanced_geometry_instance *instanced_geometry_instance = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_instances, collision.instanced_geometry_instance_index, structure_instanced_geometry_instance);
-					structure_instanced_geometry_definition *geometry_definition = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, instanced_geometry_instance->definition_block_index, structure_instanced_geometry_definition);
+					structure_instanced_geometry_instance *instanced_geometry_instance = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 286, structure)->instanced_geometry_instances, collision.instanced_geometry_instance_index, structure_instanced_geometry_instance);
+					structure_instanced_geometry_definition *geometry_definition = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 287, structure)->instanced_geometry_definitions, instanced_geometry_instance->definition_block_index, structure_instanced_geometry_definition);
 
 					bsp = &geometry_definition->bsp;
 					matrix = &instanced_geometry_instance->world_transform;
@@ -443,13 +443,13 @@ void collision_debug_render(void)
 						v.k = x * i.k + k.k + y * row_step.k;
 						if (collision_test_vector(flags, &render.camera.position, &v, ignore_object_index, NONE, &collision))
 						{
-							BIT_VECTOR_SET_FLAG(saved_flags, y * COLLISION_DEBUG_SPRAY_COLUMNS + x, true);
+							BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 464, saved_flags), y * COLLISION_DEBUG_SPRAY_COLUMNS + x, true);
 							saved_points[y][x] = collision.point;
 							saved_normals[y][x] = collision.plane.n;
 						}
 						else
 						{
-							BIT_VECTOR_SET_FLAG(saved_flags, y * COLLISION_DEBUG_SPRAY_COLUMNS + x, false);
+							BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 470, saved_flags), y * COLLISION_DEBUG_SPRAY_COLUMNS + x, false);
 						}
 					}
 				}
@@ -459,7 +459,7 @@ void collision_debug_render(void)
 			{
 				for (short x = 0; x < COLLISION_DEBUG_SPRAY_COLUMNS; x++)
 				{
-					if (BIT_VECTOR_TEST_FLAG(saved_flags, y * COLLISION_DEBUG_SPRAY_COLUMNS + x))
+					if (BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 487, saved_flags), y * COLLISION_DEBUG_SPRAY_COLUMNS + x))
 					{
 						render_debug_point(true, &saved_points[y][x], 0.03125f, global_real_argb_red);
 						render_debug_vector(true, &saved_points[y][x], &saved_normals[y][x], 0.0625f, global_real_argb_red);

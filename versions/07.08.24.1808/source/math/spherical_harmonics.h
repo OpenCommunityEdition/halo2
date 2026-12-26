@@ -44,16 +44,23 @@ namespace SH_MATH_UTILITY
 real *sh_eval_direction(real *out, unsigned long order, real_vector3d const *game_world_dir);
 real *sh_rotate(real *out, unsigned long order, real_matrix3x3 const *matrix, real const *in);
 real *sh_rotate_z(real *out, unsigned long order, real angle, real const *in);
-real *sh_scale(real *out, unsigned long order, real const *in, real scale);
-real *sh_add(real *out, unsigned long order, real const *pa, real const *pb);
-real sh_dot(unsigned long order, real const *pa, real const *pb);
+real *sh_scale(real *out, unsigned long out_length, unsigned long order, real const *in, unsigned long in_length, real scale);
+real *sh_add(real *out, unsigned long out_length, unsigned long order, real const *pa, unsigned long pa_length, real const *pb, unsigned long pb_length);
+real sh_dot(unsigned long order, real const *pa, unsigned long pa_length, real const *pb, unsigned long pb_length);
 real sh_dot_order3(real const *pa, real const *pb);
 bool sh_eval_directional_light(unsigned long order, real_vector3d const *dir, real r_intensity, real g_intensity, real b_intensity, real *r_out, real *g_out, real *b_out);
 bool sh_eval_spherical_light(unsigned long order, real_vector3d const *pos, real radius, real r_intensity, real g_intensity, real b_intensity, real *r_out, real *g_out, real *b_out);
 bool sh_eval_cone_light(unsigned long order, real_vector3d const *pdir, real radius, real r_intensity, real g_intensity, real b_intensity, real *r_out, real *g_out, real *b_out);
-bool sh_eval_hemisphere_light(unsigned long order, real_vector3d const *pdir, real_rgb_color top, real_rgb_color bottom, real *r_out, real *g_out, real *b_out);
+bool sh_eval_hemisphere_light(unsigned long order, real_vector3d const *pdir, real_rgb_color const &top, real_rgb_color const &bottom, real *r_out, real *g_out, real *b_out);
 
 /* ---------- inline code */
+
+/* the sizes of the arrays go along since 2007; that this is a template is a guess after the one copy of sapien, which passes 9 twice */
+template<unsigned long k_out_length, unsigned long k_in_length>
+inline real *sh_scale(real (&out)[k_out_length], unsigned long order, real const (&in)[k_in_length], real scale)
+{
+	return sh_scale(out, k_out_length, order, in, k_in_length, scale);
+}
 
 namespace SH_MATH_UTILITY
 {

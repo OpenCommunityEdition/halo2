@@ -4,8 +4,10 @@
 #include "tool/string_parser.h"
 
 #include <ctype.h>
+#include <float.h>
 #include <stdlib.h>
 #include <string.h>
+#include <windows.h>
 
 /* ---------- constants */
 
@@ -13,7 +15,7 @@
 
 /* ---------- globals */
 
-char const *c_string_parser::k_default_token_delimiters = "\n\r\t";
+wchar_t const *c_string_parser::k_default_token_delimiters = L"\n\r\t";
 
 /* ---------- code */
 
@@ -35,15 +37,15 @@ bool c_string_parser::get_count(char const *type_string, long *result)
 
 bool c_string_parser::get_long(long *result)
 {
-	char parsed_string[32];
+	wchar_t parsed_string[32];
 
 	match_assert(THIS_FILE, 42, parse_success);
 	match_assert(THIS_FILE, 43, result);
 
-	parse_success = parse_success && get_string(parsed_string, sizeof(parsed_string));
+	parse_success = parse_success && get_string(parsed_string, NUMBEROF(parsed_string));
 	if (parse_success)
 	{
-		*result = atoi(parsed_string);
+		*result = _wtoi(parsed_string);
 	}
 
 	return parse_success;
@@ -51,94 +53,108 @@ bool c_string_parser::get_long(long *result)
 
 bool c_string_parser::get_real(real *result)
 {
-	char parsed_string[32];
+	wchar_t parsed_string[32];
 
 	match_assert(THIS_FILE, 60, parse_success);
 	match_assert(THIS_FILE, 61, result);
 
-	parse_success = parse_success && get_string(parsed_string, sizeof(parsed_string));
+	parse_success = parse_success && get_string(parsed_string, NUMBEROF(parsed_string));
 	if (parse_success)
 	{
-		*result = (real)atof(parsed_string);
+		__try
+		{
+			*result = (real)_wtof(parsed_string);
+		}
+		__except (GetExceptionCode() >= EXCEPTION_FLT_DENORMAL_OPERAND && GetExceptionCode() <= EXCEPTION_FLT_UNDERFLOW ? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_SEARCH)
+		{
+			_clearfp();
+			*result = 0.f;
+			parse_success = false;
+			csnzprintf(error, sizeof(error), "invalid float");
+		}
 	}
 
 	return parse_success;
 }
 
-void c_string_parser::set_text(char *new_text)
+void c_string_parser::set_text(wchar_t *new_text)
 {
 	match_assert(THIS_FILE, 89, parse_success);
 	text = new_text;
 }
 
-void c_string_parser::set_token_delimiters(char const *delimiters)
+bool c_string_parser::get_string(wchar_t *result, long length)
 {
-	csstrnzcpy(token_delimiters, "", sizeof(token_delimiters));
-	csstrnzcat(token_delimiters, delimiters, sizeof(token_delimiters));
-}
+	wchar_t *token = NULL;
+	bool skip_line;
 
-bool c_string_parser::get_string(char *result, long length)
-{
 	match_assert(THIS_FILE, 103, result);
 	match_assert(THIS_FILE, 104, length>=0);
-
-	char *token = NULL;
 
 	if (parse_success && text)
 	{
 		do
 		{
-			char *token_end = strpbrk(text, "\n\r");
-			char *character = text;
+			if (!text)
+			{
+				parse_success = false;
+				token = NULL;
+				break;
+			}
+
+			wchar_t *token_end = (wchar_t *)wcspbrk((wchar_t const *)text, L"\n\r");
+			wchar_t *character = text;
 
 			token = text;
 			text = NULL;
-			while (character != token_end && *character && !isgraph(*character))
+			skip_line = false;
+			while (character != token_end && *character && !iswgraph(*character))
 			{
 				character++;
 				token++;
 			}
 
-			if (*character != ';' && *character != '/' && *character != '}' && *character != '{' && character != token_end)
+			if (*character == L';' || *character == L'/' || *character == L'}' || *character == L'{' || character == token_end)
 			{
-				char *new_token_end = strpbrk(token, token_delimiters);
+				skip_line = true;
+				if (token_end)
+				{
+					text = token_end + wcsspn(token_end, L"\n\r");
+				}
+			}
+			else
+			{
+				wchar_t *new_token_end = (wchar_t *)wcspbrk((wchar_t const *)token, token_delimiters);
 
+				match_assert(THIS_FILE, 153, !new_token_end || new_token_end<=token_end);
 				if (new_token_end)
 				{
-					match_assert(THIS_FILE, 153, !new_token_end || new_token_end<=token_end);
-					*new_token_end++ = '\0';
-					text = new_token_end + strspn(new_token_end, token_delimiters);
+					*new_token_end++ = L'\0';
+					text = new_token_end + wcsspn(new_token_end, token_delimiters);
 				}
-
-				break;
 			}
-
-			if (token_end)
-			{
-				text = token_end + strspn(token_end, "\n\r");
-			}
-		} while (token);
+		} while (skip_line && token);
 	}
 
 	if (token)
 	{
 		csstrnzcpy(result, token, length);
-		csstrnlwr(result, length);
+		_wcslwr_s(result, length);
 
 		bool found_end = false;
 
-		for (long index = strlen(result) - 1; index >= 0; index--)
+		for (long index = wcslen(result) - 1; index >= 0; index--)
 		{
-			if (!isprint(result[index]))
+			if (!iswprint(result[index]))
 			{
-				result[index] = '_';
+				result[index] = L'_';
 			}
 
-			if (isspace(result[index]))
+			if (iswspace(result[index]))
 			{
 				if (!found_end)
 				{
-					result[index] = '\0';
+					result[index] = L'\0';
 				}
 			}
 			else
@@ -147,9 +163,9 @@ bool c_string_parser::get_string(char *result, long length)
 			}
 		}
 
-		if (!strlen(result))
+		if (!wcslen(result))
 		{
-			csstrnzcpy(result, "<empty string>", length);
+			csstrnzcpy(result, L"<empty string>", length);
 		}
 	}
 	else
@@ -159,4 +175,20 @@ bool c_string_parser::get_string(char *result, long length)
 	}
 
 	return parse_success;
+}
+
+wchar_t const *c_string_parser::get_token_delimiters(void) const
+{
+	return token_delimiters;
+}
+
+void c_string_parser::set_token_delimiters(wchar_t const *delimiters)
+{
+	csstrnzcpy(token_delimiters, L"", NUMBEROF(token_delimiters));
+	append_token_delimiters(delimiters);
+}
+
+void c_string_parser::append_token_delimiters(wchar_t const *delimiters)
+{
+	csstrnzcat(token_delimiters, delimiters, NUMBEROF(token_delimiters));
 }

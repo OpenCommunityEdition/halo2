@@ -23,7 +23,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE ".\\scenario_block_field_extractor.cpp"
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\scenario_block_field_extractor.cpp"
 
 /* ---------- prototypes */
 
@@ -32,7 +32,6 @@ long scenario_new_object_identifier(long tag_index, e_object_type object_type);
 /* in editor.cpp */
 bool editor_structure_bsp_is_active(void);
 
-static void object_try_to_delete(long object_index);
 bool can_edit_block_field(block_interface_wrapper<s_scenario_object> const &block, bit_vector const &selection, bool (*can_edit_element)(s_scenario_object const *scenario_object));
 bool can_edit_scenario_object_type(s_scenario_object const *scenario_object);
 bool can_edit_scenario_object_transform(s_scenario_object const *scenario_object);
@@ -49,56 +48,54 @@ static array_template<long> *g_editor_object_indices[k_object_types_count];
 
 e_object_type object_type_from_block_interface(tag_block_interface *block_interface)
 {
-	e_object_type result = (e_object_type)NONE;
+	e_object_type object_type = (e_object_type)NONE;
 
 	if (block_interface)
 	{
-		long object_type;
-
-		for (object_type = 0; object_type < k_object_types_count; ++object_type)
+		for (object_type = _object_type_biped; object_type < k_object_types_count; ++object_type)
 		{
-			object_type_definition *definition = object_type_definition_get((e_object_type)object_type);
+			object_type_definition *definition = object_type_definition_get(object_type);
 
-			if (definition->placement_tag_block_offset != NONE)
+			if (definition->placement_tag_block_offset != NONE &&
+				block_interface->matches_real_block(scenario_get_object_type_scenario_datums(global_scenario_get(), object_type, NULL)))
 			{
-				if (block_interface->matches_real_block(scenario_get_object_type_scenario_datums(global_scenario_get(), (e_object_type)object_type, NULL)))
-				{
-					break;
-				}
+				break;
 			}
 		}
 
-		result = (e_object_type)(object_type == k_object_types_count ? NONE : object_type);
+		if (object_type == k_object_types_count)
+		{
+			object_type = (e_object_type)NONE;
+		}
 	}
 
-	return result;
+	return object_type;
 }
 
 e_object_type object_type_from_block(tag_block const *block)
 {
-	e_object_type result = (e_object_type)NONE;
+	e_object_type object_type = (e_object_type)NONE;
 
 	if (block)
 	{
-		long object_type;
-
-		for (object_type = 0; object_type < k_object_types_count; ++object_type)
+		for (object_type = _object_type_biped; object_type < k_object_types_count; ++object_type)
 		{
-			object_type_definition *definition = object_type_definition_get((e_object_type)object_type);
+			object_type_definition *definition = object_type_definition_get(object_type);
 
-			if (definition->placement_tag_block_offset != NONE)
+			if (definition->placement_tag_block_offset != NONE &&
+				block == scenario_get_object_type_scenario_datums(global_scenario_get(), object_type, NULL))
 			{
-				if (block == scenario_get_object_type_scenario_datums(global_scenario_get(), (e_object_type)object_type, NULL))
-				{
-					break;
-				}
+				break;
 			}
 		}
 
-		result = (e_object_type)(object_type == k_object_types_count ? NONE : object_type);
+		if (object_type == k_object_types_count)
+		{
+			object_type = (e_object_type)NONE;
+		}
 	}
 
-	return result;
+	return object_type;
 }
 
 void scenario_block_field_extractor::set_selection(select_item_transaction const &transaction)
@@ -117,6 +114,11 @@ void scenario_block_field_extractor::deactivate()
 {
 	global_type_list->set_active_palette(NONE);
 	block_field_extractor::deactivate();
+}
+
+bool scenario_block_field_extractor::has_object_type() const
+{
+	return IN_RANGE(m_object_type, 0, k_object_types_count - 1);
 }
 
 scenario_block_field_extractor_factory::scenario_block_field_extractor_factory(long block_offset, e_object_type object_type, block_element_initialize_function initialize_element) :
@@ -165,14 +167,6 @@ void editor_orphan_object(e_object_type object_type, long scenario_datum_index)
 	}
 }
 
-static void object_try_to_delete(long object_index)
-{
-	if (object_try_and_get(object_index))
-	{
-		object_delete(object_index);
-	}
-}
-
 void editor_register_new_object(e_object_type object_type, long scenario_datum_index, long object_index)
 {
 	if (IN_RANGE(object_type, 0, k_object_types_count - 1) && g_editor_object_indices[object_type] && IN_RANGE(scenario_datum_index, 0, g_editor_object_indices[object_type]->count - 1))
@@ -201,15 +195,15 @@ bool scenario_block_field_extractor::can_display_field(tag_field const *field)
 		case 'poin':
 			result = TEST_FLAG(~0UL, m_object_type);
 			break;
-		case 'mbsp':
-			scenario_object = (s_scenario_object const *)get_address();
-			result = scenario_object->object.bsp_placement_policy == _scenario_object_bsp_placement_manual_flags;
-			break;
 		case 'orie':
 			result = TEST_FLAG(~0UL, m_object_type);
 			break;
 		case 'scal':
 			result = TEST_FLAG(~FLAG(_object_type_sound_scenery), m_object_type);
+			break;
+		case 'mbsp':
+			scenario_object = (s_scenario_object const *)get_address();
+			result = scenario_object->object.bsp_placement_policy == _scenario_object_bsp_placement_manual_flags;
 			break;
 		}
 	}
@@ -220,50 +214,49 @@ bool scenario_block_field_extractor::can_display_field(tag_field const *field)
 bool scenario_block_field_extractor::can_display_element(long index)
 {
 	s_scenario_object const *scenario_object = (s_scenario_object const *)get_element_address(index);
-	bool result;
-
-	if (m_object_type == NONE ||
+	bool result = m_object_type == NONE ||
 		scenario_object->object.object_identifier.get_source() != _object_source_structure_object ||
 		scenario_object->object.bsp_placement_policy == _scenario_object_bsp_placement_manual_flags ||
-		scenario_object_can_be_placed_in_active_bsp(m_object_type, scenario_object, editor_include_not_automatically_placed_objects ? FLAG(0) : 0))
-	{
-		result = true;
+		scenario_object_can_be_placed_in_active_bsp(m_object_type, scenario_object, editor_include_not_automatically_placed_objects ? FLAG(0) : 0);
 
-		/* what cannot move belongs to the structure bsp in which it was placed */
-		if (m_object_type != NONE &&
-			scenario_object->object.object_identifier.get_source() == _object_source_editor &&
-			scenario_object->object.bsp_placement_policy == _scenario_object_bsp_placement_default &&
-			!TEST_FLAG(FLAG(_object_type_biped) | FLAG(_object_type_vehicle) | FLAG(_object_type_weapon) | FLAG(_object_type_equipment) | FLAG(_object_type_garbage) | FLAG(_object_type_crate) | FLAG(_object_type_creature), m_object_type))
-		{
-			short origin_bsp_index = scenario_object->object.object_identifier.get_origin_bsp();
-
-			result = origin_bsp_index == NONE || origin_bsp_index == global_structure_bsp_index_get();
-		}
-	}
-	else
+	/* what cannot move belongs to the structure bsp in which it was placed */
+	if (result &&
+		m_object_type != NONE &&
+		scenario_object->object.object_identifier.get_source() == _object_source_editor &&
+		scenario_object->object.bsp_placement_policy == _scenario_object_bsp_placement_default &&
+		!TEST_FLAG(FLAG(_object_type_biped) | FLAG(_object_type_vehicle) | FLAG(_object_type_weapon) | FLAG(_object_type_equipment) | FLAG(_object_type_garbage) | FLAG(_object_type_crate) | FLAG(_object_type_creature), m_object_type))
 	{
-		result = false;
+		result = scenario_object->object.object_identifier.get_origin_bsp() == NONE ||
+			scenario_object->object.object_identifier.get_origin_bsp() == global_structure_bsp_index_get();
 	}
 
 	return result;
 }
 
-void scenario_block_field_extractor::get_field_value_name(long index, tag_field const *field, long field_offset, char *name, long maximum_length)
+void scenario_block_field_extractor::get_field_value_name(long index, tag_field const *field, long field_offset, wchar_t *name, long maximum_length)
 {
-	if (field->id != 'name')
+	switch (field->id)
 	{
+	case 'name':
+		{
+			void const *element = get_element_address(index);
+			void const *address = offset_pointer(element, field_offset);
+			long block_index = tag_field_get_block_index(field, address);
+
+			if (block_index != NONE)
+			{
+				block_field_extractor::get_field_value_name(index, field, field_offset, name, maximum_length);
+			}
+			else
+			{
+				csstrnzcpy(name, "~", maximum_length);
+			}
+		}
+		break;
+
+	default:
 		block_field_extractor::get_field_value_name(index, field, field_offset, name, maximum_length);
-	}
-	else
-	{
-		if (tag_field_get_block_index(field, (byte const *)get_element_address(index) + field_offset) != NONE)
-		{
-			block_field_extractor::get_field_value_name(index, field, field_offset, name, maximum_length);
-		}
-		else
-		{
-			csstrnzcpy(name, "~", maximum_length);
-		}
+		break;
 	}
 }
 
@@ -281,7 +274,13 @@ void scenario_block_field_extractor::delete_selection(delete_item_transaction co
 {
 	for (long index = transaction.deleted_items.last_set_flag(); index != NONE; index = transaction.deleted_items.prev_set_flag(index))
 	{
-		object_try_to_delete(object_indices.element(index));
+		long object_index = object_indices.element(index);
+
+		if (object_try_and_get(object_index))
+		{
+			object_delete(object_index);
+		}
+
 		object_indices.delete_element(index);
 	}
 
@@ -293,7 +292,12 @@ long scenario_block_field_extractor::index_from_object_index(long object_index)
 {
 	long index = std::find(object_indices.begin(), object_indices.end(), object_index) - object_indices.begin();
 
-	return IN_RANGE(index, 0, object_indices.count - 1) ? index : NONE;
+	if (!IN_RANGE(index, 0, (long)object_indices.size() - 1))
+	{
+		index = NONE;
+	}
+
+	return index;
 }
 
 void scenario_block_field_extractor::synchronize_object(long index)
@@ -355,6 +359,8 @@ bool scenario_block_field_extractor::can_edit_field_data(tag_field const *field,
 
 void scenario_block_field_extractor::initialize_for_new_map()
 {
+	match_line_base(178);
+
 	block_field_extractor::initialize_for_new_map();
 	type_definition = m_object_type != NONE ? object_type_definition_get(m_object_type) : NULL;
 
@@ -362,7 +368,7 @@ void scenario_block_field_extractor::initialize_for_new_map()
 	{
 		tag_block *scenario_datums = scenario_get_object_type_scenario_datums(global_scenario_get(), m_object_type, NULL);
 
-		match_warn(THIS_FILE, 186, get_tag_block()->matches_real_block(scenario_datums));
+		match_warn(THIS_FILE, __LINE__Var + 8, get_tag_block()->matches_real_block(scenario_datums));
 	}
 
 	object_indices.resize(get_tag_block()->count());
@@ -373,7 +379,7 @@ void scenario_block_field_extractor::synchronize_objects()
 {
 	long count = get_count();
 	block_interface_wrapper<s_scenario_object> const object_block(get_tag_block());
-	long old_count = object_indices.count;
+	long old_count = object_indices.size();
 
 	object_indices.resize(count);
 
@@ -411,7 +417,7 @@ long scenario_block_field_extractor::add_item()
 
 		scenario_object->header.name_index = NONE;
 
-		if (IN_RANGE(m_object_type, 0, k_object_types_count - 1))
+		if (has_object_type())
 		{
 			scenario_object->object.object_identifier.create_from_scenario(m_object_type, scenario_new_object_identifier(global_scenario_index, m_object_type));
 			scenario_object->object.object_identifier.set_origin_bsp(global_structure_bsp_index_get());
@@ -433,9 +439,11 @@ scenario_block_field_extractor::scenario_block_field_extractor(field_information
 	m_object_type(object_type),
 	group_tag(group_tag)
 {
-	if (IN_RANGE(m_object_type, 0, k_object_types_count - 1))
+	match_line_base(151);
+
+	if (has_object_type())
 	{
-		match_assert(THIS_FILE, 158, g_editor_object_indices[m_object_type]==NULL);
+		match_assert(THIS_FILE, __LINE__Var + 7, g_editor_object_indices[m_object_type]==NULL);
 
 		g_editor_object_indices[m_object_type] = &object_indices;
 	}
@@ -443,9 +451,11 @@ scenario_block_field_extractor::scenario_block_field_extractor(field_information
 
 scenario_block_field_extractor::~scenario_block_field_extractor()
 {
-	if (IN_RANGE(m_object_type, 0, k_object_types_count - 1))
+	match_line_base(166);
+
+	if (has_object_type())
 	{
-		match_assert(THIS_FILE, 169, g_editor_object_indices[m_object_type]==&object_indices);
+		match_assert(THIS_FILE, __LINE__Var + 3, g_editor_object_indices[m_object_type]==&object_indices);
 
 		g_editor_object_indices[m_object_type] = NULL;
 	}
@@ -453,13 +463,22 @@ scenario_block_field_extractor::~scenario_block_field_extractor()
 
 block_field_extractor *scenario_block_field_extractor_factory::create(field_information_extractor *parent)
 {
+	match_line_base(542);
+
 	initialize_block_data(parent);
 
-	block_field_extractor *field_extractor = editor_globals.no_render ?
-		new block_field_extractor(parent, 6, block_offset, block_data) :
-		new scenario_block_field_extractor(parent, block_offset, block_data, m_object_type, group_tag);
+	block_field_extractor *field_extractor = NULL;
 
-	match_assert(THIS_FILE, 556, field_extractor);
+	if (editor_globals.no_render)
+	{
+		field_extractor = new block_field_extractor(parent, 6, block_offset, block_data);
+	}
+	else
+	{
+		field_extractor = new scenario_block_field_extractor(parent, block_offset, block_data, m_object_type, group_tag);
+	}
+
+	match_assert(THIS_FILE, __LINE__Var + 14, field_extractor);
 
 	if (parent)
 	{

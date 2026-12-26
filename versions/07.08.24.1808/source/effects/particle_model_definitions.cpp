@@ -15,14 +15,11 @@
 #include "rasterizer/rasterizer_globals.h"
 #include "rasterizer/rasterizer_vertex_definitions.h"
 #include "rasterizer/rasterizer_vertex_shader_definitions.h"
-#ifdef _XBOX
-#include "rasterizer/xbox/rasterizer_xbox_shader_submit.h"
+#include "rasterizer/dx9/rasterizer_dx9.h"
+#include "rasterizer/dx9/rasterizer_dx9_submit.h"
 #include "rasterizer/xbox/rasterizer_xbox_shader_submit_new.h"
-#include "rasterizer/xbox/rasterizer_xbox_submit.h"
-#else
-#include "rasterizer/dx8/rasterizer_dx8.h"
-#endif
 #include "render/shader_extern_info.h"
+#include "shell/shell.h"
 #include "shaders/shader_definitions.h"
 #include "shaders/shader_postprocess_definitions.h"
 
@@ -38,6 +35,7 @@
 
 #ifndef _XBOX
 #include <stdio.h>
+#include "architect/h2alang/h2alang.h"
 #endif
 
 /* ---------- constants */
@@ -47,12 +45,7 @@
 enum
 {
 	/* The rows of the matrix that places a model. */
-#ifdef _XBOX
-	k_particle_model_transform_register = 12
-#else
-	k_particle_model_transform_register = 9,
-	k_particle_model_vertex_shader_index = 16
-#endif
+	k_particle_model_transform_register = 204
 };
 
 /* ---------- types */
@@ -65,9 +58,7 @@ struct s_particle_model_render_context
 
 /* ---------- globals */
 
-#ifdef _XBOX
 static shader_extern_info g_particle_model_extern_info;
-#endif
 
 #ifdef TAG_BUILD
 
@@ -145,6 +136,7 @@ static tag_field particle_model_block_fields[] =
 	{ _field_struct, "geometry section info", &global_geometry_block_info_struct },
 	FIELD_PAD(16),
 	FIELD_PAD(8),
+	FIELD_PAD(4),
 	FIELD_TERMINATOR
 };
 
@@ -200,7 +192,7 @@ long c_particle_model_definition_interface::get_effect_location_count(void) cons
 
 effect_location_definition const *c_particle_model_definition_interface::get_effect_locations(void) const
 {
-	return (effect_location_definition const *)m_definition->m_locations.address;
+	return (effect_location_definition const *)tag_block_get_address(&m_definition->m_locations);
 }
 
 s_shader_postprocess_definition_new const *c_particle_model_definition_interface::get_postprocess_definition(void) const
@@ -266,8 +258,6 @@ void c_particle_model_definition_interface::set_tag_index(
 	m_definition = c_particle_model_definition::get(tag_index);
 }
 
-#ifdef _XBOX
-
 void c_particle_model_definition::render_particles(
 	c_particle_system const *system,
 	c_particle_location const *location,
@@ -277,10 +267,8 @@ void c_particle_model_definition::render_particles(
 {
 	long const shader_implementation_index = 1;
 	s_shader_pass_postprocess_implementation_new const *pass_implementation = shader_get_pass_implementation(m_shader.index, 0, layer_index, pass_index, shader_implementation_index);
-	c_vertex_shader_definition const *vertex_shader = c_vertex_shader_definition::get(pass_implementation->vertex_shader_index);
-	c_vertex_shader_classification const *classification = vertex_shader->get_classification(_geometry_classification_rigid);
-	c_particle_state_list particle_states;
 	s_particle_model_render_context callback_data;
+	c_particle_state_list particle_states;
 
 	if (loaded_in_cache())
 	{
@@ -296,7 +284,6 @@ void c_particle_model_definition::render_particles(
 		rasterizer_shader_submit(m_shader.index, 0, layer_index, pass_index, shader_implementation_index, 10000.0f);
 
 		callback_data.definition = this;
-		callback_data.color_register_index = classification->get_attribute_register_index(_rasterizer_vertex_attribute_color);
 
 		particle_states.set_particle_system(system);
 		particle_states.set_particle_location(location);
@@ -304,50 +291,6 @@ void c_particle_model_definition::render_particles(
 		::render_particles(system, location, &particle_states, render_callback, &callback_data);
 	}
 }
-
-#else
-
-void c_particle_model_definition::render_particles(
-	c_particle_system const *system,
-	c_particle_location const *location,
-	long shader_index,
-	long layer_index,
-	long pass_index) const
-{
-	c_particle_state_list particle_states;
-
-	if (loaded_in_cache())
-	{
-		rasterizer_vertex_buffer const *vertex_buffer = get_vertex_buffer();
-		s_particle_model_render_context callback_data;
-
-		rasterizer_set_vertex_shader(k_particle_model_vertex_shader_index);
-		IDirect3DDevice8_SetStreamSource(global_d3d_device, 0, (IDirect3DVertexBuffer8 *)vertex_buffer->hardware_format, vertex_buffer->stride);
-		IDirect3DDevice8_SetIndices(global_d3d_device, (IDirect3DIndexBuffer8 *)get_triangle_buffer()->hardware_format, 0);
-		IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_ALPHABLENDENABLE, TRUE);
-		IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_TEXTUREFACTOR, 0x80808080);
-		IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_BLENDOP, D3DBLENDOP_ADD);
-		IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
-		IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
-		IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_ZWRITEENABLE, FALSE);
-		IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
-		IDirect3DDevice8_SetTextureStageState(global_d3d_device, 0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
-		IDirect3DDevice8_SetTextureStageState(global_d3d_device, 0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
-		IDirect3DDevice8_SetTextureStageState(global_d3d_device, 0, D3DTSS_COLORARG1, D3DTA_TFACTOR);
-		IDirect3DDevice8_SetTextureStageState(global_d3d_device, 0, D3DTSS_ALPHAARG1, D3DTA_TFACTOR);
-		IDirect3DDevice8_SetTextureStageState(global_d3d_device, 1, D3DTSS_COLOROP, D3DTOP_DISABLE);
-		IDirect3DDevice8_SetTextureStageState(global_d3d_device, 1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
-
-		callback_data.definition = this;
-
-		particle_states.set_particle_system(system);
-		particle_states.set_particle_location(location);
-		particle_states.update_states(m_used_particle_states & (c_particle_state::k_all_states & ~c_particle_state::k_particle_states));
-		::render_particles(system, location, &particle_states, render_callback, &callback_data);
-	}
-}
-
-#endif
 
 void c_particle_model_definition::render_callback(
 	c_particle const *particle,
@@ -369,9 +312,6 @@ void c_particle_model_definition::render_callback(
 	real scale_z;
 	real sine_theta;
 	real cos_theta;
-#ifdef _XBOX
-	unsigned short const *indices;
-#endif
 
 	particle_states->update_states(definition->m_used_particle_states & c_particle_state::k_particle_states);
 	rotation = definition->m_rotation.evaluate(particle_states) * (2.0f * _pi);
@@ -425,43 +365,37 @@ void c_particle_model_definition::render_callback(
 
 	matrix3x3_multiply(&orientation, &rotate, &rotate);
 
-#ifdef _XBOX
-	indices = definition->get_indices();
-	D3DDevice::SetVertexData4f(k_particle_model_transform_register, rotate.forward.i, rotate.left.i, rotate.up.i, position.x);
-	D3DDevice::SetVertexData4f(k_particle_model_transform_register + 1, rotate.forward.j, rotate.left.j, rotate.up.j, position.y);
-	D3DDevice::SetVertexData4f(k_particle_model_transform_register + 2, rotate.forward.k, rotate.left.k, rotate.up.k, position.z);
+	real matrix[4][4];
 
-	if (context->color_register_index != NONE)
-	{
-		D3DDevice::SetVertexData4f(context->color_register_index, tint_color.red, tint_color.green, tint_color.blue, tint_color.alpha);
-	}
-
-	rasterizer_submit_indices(D3DPT_TRIANGLELIST, indices + model.get_index_start(), model.get_index_count(), definition->m_shader.index);
-#else
-	{
-		real matrix[3][4];
-
-		matrix[0][0] = rotate.forward.i;
-		matrix[0][1] = rotate.left.i;
-		matrix[0][2] = rotate.up.i;
-		matrix[0][3] = position.x;
-		matrix[1][0] = rotate.forward.j;
-		matrix[1][1] = rotate.left.j;
-		matrix[1][2] = rotate.up.j;
-		matrix[1][3] = position.y;
-		matrix[2][0] = rotate.forward.k;
-		matrix[2][1] = rotate.left.k;
-		matrix[2][2] = rotate.up.k;
-		matrix[2][3] = position.z;
-		IDirect3DDevice8_SetVertexShaderConstant(global_d3d_device, k_particle_model_transform_register, matrix, NUMBEROF(matrix));
-		IDirect3DDevice8_DrawIndexedPrimitive(global_d3d_device, D3DPT_TRIANGLELIST, 0, definition->get_vertex_count(), model.get_index_start(), model.get_index_count() / 3);
-	}
-#endif
+	matrix[0][0] = rotate.forward.i;
+	matrix[0][1] = rotate.left.i;
+	matrix[0][2] = rotate.up.i;
+	matrix[0][3] = position.x;
+	matrix[1][0] = rotate.forward.j;
+	matrix[1][1] = rotate.left.j;
+	matrix[1][2] = rotate.up.j;
+	matrix[1][3] = position.y;
+	matrix[2][0] = rotate.forward.k;
+	matrix[2][1] = rotate.left.k;
+	matrix[2][2] = rotate.up.k;
+	matrix[2][3] = position.z;
+	matrix[3][0] = tint_color.red;
+	matrix[3][1] = tint_color.green;
+	matrix[3][2] = tint_color.blue;
+	matrix[3][3] = tint_color.alpha;
+	rasterizer_submit_vertex_shader_constants(k_particle_model_transform_register, matrix, NUMBEROF(matrix), true);
+	match_assert(THIS_FILE, 317, &model);
+	rasterizer_submit_indices(D3DPT_TRIANGLELIST, definition->get_index_buffer(), model.get_index_start(), model.get_index_count(), 0, definition->get_vertex_count() - 1, definition->m_shader.index);
 }
 
 bool c_particle_model_definition::loaded_in_cache(void) const
 {
 	return geometry_cache_block_load((geometry_block_info *)&m_geometry_block_info);
+}
+
+long c_particle_model_definition::get_index_buffer(void) const
+{
+	return m_index_buffer;
 }
 
 c_particle_model_definition::s_cached_data *c_particle_model_definition::get_cached_data(void) const
@@ -536,16 +470,16 @@ void c_particle_model_definition::delete_model(
 	tag_block_delete_element(&m_models, model_index);
 }
 
-char *c_particle_model::format(
+wchar_t *c_particle_model::format(
 	long tag_index,
 	tag_block *block,
 	long element_index,
-	char *string,
+	wchar_t *string,
 	long string_size)
 {
 	c_particle_model const *model = TAG_BLOCK_GET_ELEMENT(block, element_index, c_particle_model const);
 
-	_snprintf(string, string_size, "%d: %s", element_index, string_id_get_string_const(model->m_name));
+	_snwprintf_s(string, string_size, _TRUNCATE, L"%d: %s", element_index, c_string_converter(string_id_get_string_const(model->m_name)).get_wide());
 
 	return string;
 }
@@ -553,23 +487,27 @@ char *c_particle_model::format(
 void c_particle_model_definition::construct(
 	c_particle_model_definition *definition)
 {
-	particle_property_set_default(&definition->m_scale_x, c_particle_state::_particle_age, c_particle_state::_particle_random_seed_1, c_function_definition::_function_type_constant, 1.0f, 1.0f);
-	particle_property_set_default(&definition->m_scale_y, c_particle_state::_particle_age, c_particle_state::_particle_random_seed_1, c_function_definition::_function_type_constant, 1.0f, 1.0f);
-	particle_property_set_default(&definition->m_scale_z, c_particle_state::_particle_age, c_particle_state::_particle_random_seed_1, c_function_definition::_function_type_constant, 1.0f, 1.0f);
-	particle_property_set_default(&definition->m_rotation, c_particle_state::_particle_rotation, c_particle_state::_particle_random_seed_1, c_function_definition::_function_type_identity, 0.0f, 1.0f);
+	c_particle_model_definition *particle_model = definition;
+
+	particle_property_set_default(&particle_model->m_scale_x, c_function_definition::_function_type_constant, c_particle_state::_particle_age, c_particle_state::_particle_random_seed_1, 1.0f, 1.0f);
+	particle_property_set_default(&particle_model->m_scale_y, c_function_definition::_function_type_constant, c_particle_state::_particle_age, c_particle_state::_particle_random_seed_1, 1.0f, 1.0f);
+	particle_property_set_default(&particle_model->m_scale_z, c_function_definition::_function_type_constant, c_particle_state::_particle_age, c_particle_state::_particle_random_seed_1, 1.0f, 1.0f);
+	particle_property_set_default(&particle_model->m_rotation, c_function_definition::_function_type_identity, c_particle_state::_particle_rotation, c_particle_state::_particle_random_seed_1, 0.0f, 1.0f);
 }
 
 bool c_particle_model_definition::postprocess(
 	long tag_index,
 	bool for_editing)
 {
-	c_particle_model_definition *particle_model = (c_particle_model_definition *)tag_get(PARTICLE_MODEL_DEFINITION_TAG, tag_index);
+	c_particle_model_definition *particle_model = get_writable(tag_index);
+
+	match_assert(THIS_FILE, 339, particle_model);
 
 	if (!for_editing)
 	{
 		geometry_vertex_buffer_interface const *vertex_buffer_interface = geometry_vertex_buffer_interface_get();
-		rasterizer_vertex_declaration const *declaration = rasterizer_vertex_get_declaration(
-			get_runtime_platform_type() == _runtime_platform_xbox ? _rasterizer_vertex_declaration_particle_model_compressed : _rasterizer_vertex_declaration_particle_model);
+		long declaration_index = get_runtime_platform_type() == _runtime_platform_xbox ? _rasterizer_vertex_declaration_particle_model_compressed : _rasterizer_vertex_declaration_particle_model;
+		rasterizer_vertex_declaration const *declaration = rasterizer_vertex_get_declaration(declaration_index);
 		s_cached_data *cached_data;
 
 		tag_block_resize(&particle_model->m_cached_data, 0);
@@ -633,18 +571,11 @@ bool c_particle_model_definition::postprocess(
 					vertex_buffer_interface->vertex_buffer_unlock(&cached_data->vertex_buffer);
 				}
 			}
-
-			if (get_runtime_platform_type() == _runtime_platform_not_xbox)
-			{
-				rasterizer_triangle_buffer_new(&particle_model->m_triangle_buffer, 0, particle_model->m_indices.count / 3, particle_model->m_indices.address);
-			}
 		}
 
-		if (get_runtime_platform_type() == _runtime_platform_xbox)
-		{
-			geometry_section_build_block_info(tag_index, &particle_model->m_cached_data, &particle_model->m_geometry_block_info);
-			geometry_section_prepare_for_cache(tag_index, particle_model, sizeof(c_particle_model_definition), &particle_model->m_cached_data, &particle_model->m_geometry_block_info, _tag_file_cache_invalid, NULL);
-		}
+		geometry_section_build_block_info(tag_index, &particle_model->m_cached_data, &particle_model->m_geometry_block_info);
+		geometry_section_prepare_for_cache(tag_index, particle_model, sizeof(c_particle_model_definition), &particle_model->m_cached_data, &particle_model->m_geometry_block_info, _tag_file_cache_invalid, NULL);
+		particle_model->m_geometry_block_info.flags.set(_geometry_block_is_not_section_bit, true);
 
 		particle_model->m_scale_x.postprocess(true);
 		particle_model->m_scale_y.postprocess(true);
@@ -656,12 +587,19 @@ bool c_particle_model_definition::postprocess(
 		particle_model->m_used_particle_states |= particle_model->m_scale_y.get_used_particle_states();
 		particle_model->m_used_particle_states |= particle_model->m_scale_z.get_used_particle_states();
 		particle_model->m_used_particle_states |= particle_model->m_rotation.get_used_particle_states();
+
+		if (!is_dedicated_server() && shell_application_type() != 0)
+		{
+			particle_model->create_index_buffer();
+		}
 	}
 	else
 	{
 		if (particle_model->m_cached_data.count > 0)
 		{
-			particle_model->get_cached_data()->vertex_buffer.hardware_format = NULL;
+			s_cached_data *cached_data = particle_model->get_cached_data();
+
+			cached_data->vertex_buffer.hardware_format = NULL;
 		}
 		particle_model->m_triangle_buffer.hardware_format = NULL;
 	}
@@ -669,11 +607,29 @@ bool c_particle_model_definition::postprocess(
 	return true;
 }
 
+void c_particle_model_definition::create_index_buffer(void)
+{
+	if (get_index_count() && (m_index_buffer == NONE || m_index_buffer == 0))
+	{
+		unsigned short const *indices = (unsigned short const *)tag_block_get_address(&m_indices);
+
+		if (indices)
+		{
+			rasterizer_index_buffer_new(get_index_count(), indices, &m_index_buffer);
+		}
+	}
+}
+
 void c_particle_model_definition::delete_element(
 	tag_block *block,
 	long element_index)
 {
 	c_particle_model_definition *definition = TAG_BLOCK_GET_ELEMENT(block, element_index, c_particle_model_definition);
+
+	if (!is_dedicated_server() && shell_application_type() != 0)
+	{
+		definition->delete_index_buffer();
+	}
 
 	geometry_cache_block_delete(&definition->m_geometry_block_info);
 
@@ -685,13 +641,15 @@ void c_particle_model_definition::delete_element(
 		vertex_buffer_interface->vertex_buffer_delete(&cached_data->vertex_buffer);
 		cached_data->vertex_buffer.hardware_format = NULL;
 	}
+}
 
-	if (get_runtime_platform_type() == _runtime_platform_not_xbox)
+void c_particle_model_definition::delete_index_buffer(void)
+{
+	if (m_index_buffer != NONE || m_index_buffer == 0)
 	{
-		rasterizer_triangle_buffer_delete(&definition->m_triangle_buffer);
+		rasterizer_index_buffer_delete(m_index_buffer);
+		m_index_buffer = NONE;
 	}
-
-	definition->m_triangle_buffer.hardware_format = NULL;
 }
 
 #endif

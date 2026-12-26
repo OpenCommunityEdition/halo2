@@ -19,6 +19,7 @@ class c_tag_template_reference_information : public field_information
 	friend class c_tag_with_template_information;
 
 public:
+	virtual unsigned long get_field_render_flags(void* address, void* default_address) const;
 	virtual void* fixup_address(void* address, field_address_type type) const;
 	virtual void reset_field(void* address);
 
@@ -82,19 +83,6 @@ protected:
 	s_tag_template_parameter_help m_help[k_tag_template_help_type_count];
 	unsigned long m_help_valid_flags;
 	unsigned long m_help_refreshed_flags;
-};
-
-/* the parameters of a tag that its template does not have */
-class c_tag_template_parameter_block_information : public block_information
-{
-	friend class c_tag_with_template_information;
-
-public:
-	c_tag_template_parameter_block_information(block_information* parent, tag_block* block, c_tag_with_template_information* tag_info);
-	virtual void* fixup_address(void* address, field_address_type type) const;
-
-protected:
-	tag_field m_field;
 };
 
 class c_tag_with_template_information : public tag_information

@@ -74,7 +74,7 @@ inline char const *online_friend_get_gamertag(_XONLINE_FRIEND const *online_frie
 /* ---------- prototypes */
 
 void online_menu_clear_driver_clan_data();
-void online_menu_clan_member_privilege_level_to_string(e_game_clan_privilege_level privilege_level, c_static_wchar_string<256> *out_string);
+void online_menu_clan_member_privilege_level_to_string(e_game_clan_privilege_level privilege_level, c_static_wchar_string<512> *out_string);
 void online_menu_force_data_refresh();
 void online_menu_friend_datum_to_online_friend(s_online_menu_friend_datum const *datum, _XONLINE_FRIEND *out_friend);
 bool online_menu_get_clan(s_online_clan *clan);

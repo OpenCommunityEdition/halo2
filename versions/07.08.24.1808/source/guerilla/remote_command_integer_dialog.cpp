@@ -7,9 +7,14 @@
 #include "guerilla/tolerant_data_exchange.h"
 #include "hs/hs_remote.h"
 
+#undef THIS_FILE
+#define THIS_FILE ".\\remote_command_integer_dialog.cpp"
+
 /* ---------- message map */
 
+#define new match_debug_new(14)
 IMPLEMENT_DYNCREATE(c_remote_command_integer_dialog, c_remote_command_field_dialog)
+#undef new
 
 BEGIN_MESSAGE_MAP(c_remote_command_integer_dialog, CDialog)
 	ON_EN_CHANGE(IDC_REMOTE_COMMAND_INTEGER, OnChangeText)
@@ -43,7 +48,7 @@ bool c_remote_command_integer_dialog::create(tag_remote_command_view* view, c_hs
 
 bool c_remote_command_integer_dialog::size_recursive(tag_remote_command_view* view, CPoint* position)
 {
-	m_bounds = static_cast<s_hs_remote_long_bounds const*>(m_field->get_data(_hs_remote_type_long));
+	m_bounds = m_field->get_long_bounds();
 	m_field->get_long(&m_value);
 
 	if (m_bounds)
@@ -80,13 +85,7 @@ void c_remote_command_integer_dialog::OnHScroll(UINT code, UINT position, CScrol
 	if (scroll_bar && scroll_bar->GetDlgCtrlID() == IDC_REMOTE_COMMAND_SLIDER)
 	{
 		m_value = m_slider.GetPos();
-		SetDlgItemInt(IDC_REMOTE_COMMAND_INTEGER, m_value);
-
-		long value = m_value;
-		bool active = m_view->commands_active();
-
-		m_field->set_value(active, _hs_remote_type_long, &value);
-		on_change();
+		value_changed(IDC_REMOTE_COMMAND_SLIDER);
 	}
 	else
 	{
@@ -98,14 +97,22 @@ void c_remote_command_integer_dialog::OnChangeText()
 {
 	m_value = GetDlgItemInt(IDC_REMOTE_COMMAND_INTEGER);
 
-	if (m_bounds)
+	value_changed(IDC_REMOTE_COMMAND_INTEGER);
+}
+
+// the other controls and the command get the value that one control changed
+void c_remote_command_integer_dialog::value_changed(int control_id)
+{
+	if (control_id != IDC_REMOTE_COMMAND_INTEGER)
+	{
+		SetDlgItemInt(IDC_REMOTE_COMMAND_INTEGER, m_value);
+	}
+
+	if (m_bounds && control_id != IDC_REMOTE_COMMAND_SLIDER)
 	{
 		m_slider.SetPos(m_value);
 	}
 
-	long value = m_value;
-	bool active = m_view->commands_active();
-
-	m_field->set_value(active, _hs_remote_type_long, &value);
+	m_field->set_long(m_view->commands_active(), m_value);
 	on_change();
 }

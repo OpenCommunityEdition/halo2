@@ -217,10 +217,10 @@ CInPlaceList::CInPlaceList(CWnd* pParent, CRect& rect, DWORD dwStyle, UINT nID, 
 		{
 		case VK_LBUTTON:
 		case VK_RETURN:
-			m_edit.SetSel((int)strlen(m_sInitText), -1);
+			m_edit.SetSel((int)_tcslen(m_sInitText), -1);
 			return;
 		case VK_BACK:
-			m_edit.SetSel((int)strlen(m_sInitText), -1);
+			m_edit.SetSel((int)_tcslen(m_sInitText), -1);
 			break;
 		case VK_DOWN:
 		case VK_UP:
@@ -268,7 +268,7 @@ CInPlaceList::CInPlaceList(CWnd* pParent, CRect& rect, DWORD dwStyle, UINT nID, 
 	InitStorage(string_count, 1);
 	for (int i = 0; i < string_count; i++)
 	{
-		AddString("");
+		AddString(_T(""));
 	}
 	SetCurSel(selected_index);
 
@@ -319,10 +319,10 @@ CInPlaceList::CInPlaceList(CWnd* pParent, CRect& rect, DWORD dwStyle, UINT nID, 
 		{
 		case VK_LBUTTON:
 		case VK_RETURN:
-			m_edit.SetSel((int)strlen(m_sInitText), -1);
+			m_edit.SetSel((int)_tcslen(m_sInitText), -1);
 			return;
 		case VK_BACK:
-			m_edit.SetSel((int)strlen(m_sInitText), -1);
+			m_edit.SetSel((int)_tcslen(m_sInitText), -1);
 			break;
 		case VK_DOWN:
 		case VK_UP:

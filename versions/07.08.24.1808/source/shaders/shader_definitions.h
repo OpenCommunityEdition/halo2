@@ -316,10 +316,8 @@ struct s_shader_definition
 	real lightmap_specular_brightness;
 	real lightmap_ambient_bias;
 	tag_block postprocess_properties;
-#ifndef TAG_BUILD
 	real added_depth_bias_offset;
 	real added_depth_bias_slope_scale;
-#endif
 };
 
 #ifdef TAG_BUILD
@@ -334,6 +332,12 @@ enum
 {
 	_shader_pass_runtime_postprocessed_bit = 0,
 	_shader_pass_runtime_invalid_bit
+};
+
+enum
+{
+	_shader_light_response_runtime_postprocessed_bit = 0,
+	_shader_light_response_runtime_invalid_bit
 };
 
 struct s_shader_light_response_definition
@@ -476,6 +480,7 @@ struct s_shader_pass_implementation
 	tag_block vertex_shader_constants;
 	tag_data pixel_shader_code;
 	s_shader_state state;
+	tag_reference pixel_shader;
 };
 #endif
 
@@ -501,8 +506,68 @@ struct s_shader_template_postprocess_implementation_new
 	s_tag_block_index vertex_constants;
 };
 
+#ifdef TAG_BUILD
+/* the names of the fields of these four are not in the programs, they are ours */
+
+/* The versions of a pixel shader, each compiled with other definitions. */
+enum e_pixel_shader_version
+{
+	_pixel_shader_version_regular = 0,
+	_pixel_shader_version_z_prime,
+	_pixel_shader_version_multiple_render_targets,
+	k_pixel_shader_version_count
+};
+
+struct s_pixel_shader_constant_defaults
+{
+	unsigned long value;
+};
+
+struct s_pixel_shader
+{
+	s_pixel_shader_constant_defaults *get_constant_defaults(long index)
+	{
+		return TAG_BLOCK_GET_ELEMENT(&constant_defaults, index, s_pixel_shader_constant_defaults);
+	}
+
+	void set_code(long version, void const *data, long size)
+	{
+		tag_data_resize(&code[version], size);
+		csmemcpy(tag_data_get_address(&code[version]), data, size);
+	}
+
+	unsigned long runtime_shaders[k_pixel_shader_version_count];
+	tag_block constant_defaults;
+	tag_data code[k_pixel_shader_version_count];
+};
+
+/* One of the switch externs that select the pixel shader, and what one step of its value adds to the index. */
+struct s_pixel_shader_extern_map
+{
+	char switch_extern_index;
+	byte case_scale;
+};
+
+struct s_pixel_shader_index
+{
+	byte shader_index;
+};
+#endif
+
 struct s_shader_pass_postprocess_implementation_new
 {
+#ifdef TAG_BUILD
+	s_pixel_shader_extern_map *get_pixel_shader_extern_map(long index)
+	{
+		return TAG_BLOCK_GET_ELEMENT(&pixel_shader_extern_map, index, s_pixel_shader_extern_map);
+	}
+
+	s_pixel_shader_index *get_pixel_shader_index(long index)
+	{
+		return TAG_BLOCK_GET_ELEMENT(&pixel_shader_indices, index, s_pixel_shader_index);
+	}
+
+#endif
 	s_tag_block_index textures;
 	s_tag_block_index render_states;
 	s_tag_block_index texture_states;
@@ -537,6 +602,11 @@ struct s_shader_pass_postprocess_implementation_new
 	s_tag_block_index vs_constant_info;
 	s_tag_block_index render_state_info;
 	s_tag_block_index texture_state_info;
+#ifdef TAG_BUILD
+	tag_block pixel_shaders;
+	tag_block pixel_shader_extern_map;
+	tag_block pixel_shader_indices;
+#endif
 };
 
 #pragma pack(pop)
@@ -547,6 +617,52 @@ struct s_render_state
 {
 	byte state_index;
 	unsigned long value;
+};
+
+#pragma pack(pop)
+
+#pragma pack(push, 1)
+
+struct s_vertex_shader_constant_info
+{
+	word constant_index : 4;
+	word register_bank : 1;
+	word component_mask : 5;
+	word transform_index : 3;
+	word texture_stage_index : 3;
+};
+
+struct s_pixel_shader_constant_info
+{
+	byte constant_index : 5;
+	byte component_mask : 3;
+	byte scale_bias : 1;
+	byte value_function : 3;
+	byte pad : 4;
+};
+
+/* What a constant or state is, without what sets it. */
+struct s_shader_constant_info
+{
+	union
+	{
+		s_vertex_shader_constant_info vertex_constant;
+		s_pixel_shader_constant_info pixel_constant;
+
+		struct
+		{
+			byte render_state;
+			byte parameter_type;
+			byte unused;
+		} render_state;
+
+		struct
+		{
+			byte texture_stage_index;
+			byte texture_state;
+			byte parameter_type;
+		} texture_state;
+	};
 };
 
 #pragma pack(pop)
@@ -565,27 +681,9 @@ struct s_shader_template_postprocess_remapping_new
 
 		struct
 		{
-			word constant_index : 4;
-			word register_bank : 1;
-			word component_mask : 5;
-			word transform_index : 3;
-			word texture_stage_index : 3;
-			byte unused;
+			s_shader_constant_info info;
 			byte source_index;
-		} vertex_constant;
-
-		struct
-		{
-			word fragment_index : 3;
-			word permutation_index : 3;
-			word combiner_stage_index : 4;
-			word constant_index : 1;
-			word pad : 5;
-			byte component_mask : 3;
-			byte value_function : 3;
-			byte pad2 : 2;
-			byte source_index;
-		} pixel_constant;
+		};
 	};
 };
 
@@ -598,22 +696,22 @@ struct s_shader_template_postprocess_definition_new
 
 	s_tag_block_index const *get_layer(long index) const
 	{
-		return (s_tag_block_index const *)layers.address + index;
+		return TAG_BLOCK_GET_ELEMENT(&layers, index, s_tag_block_index);
 	}
 
 	s_shader_template_postprocess_pass_new const *get_pass(long index) const
 	{
-		return (s_shader_template_postprocess_pass_new const *)passes.address + index;
+		return TAG_BLOCK_GET_ELEMENT(&passes, index, s_shader_template_postprocess_pass_new);
 	}
 
 	s_shader_template_postprocess_implementation_new const *get_implementation(long index) const
 	{
-		return (s_shader_template_postprocess_implementation_new const *)implementations.address + index;
+		return TAG_BLOCK_GET_ELEMENT(&implementations, index, s_shader_template_postprocess_implementation_new);
 	}
 
 	s_shader_template_postprocess_remapping_new const *get_remapping(long index) const
 	{
-		return (s_shader_template_postprocess_remapping_new const *)remappings.address + index;
+		return TAG_BLOCK_GET_ELEMENT(&remappings, index, s_shader_template_postprocess_remapping_new);
 	}
 
 	tag_block levels_of_detail;
@@ -631,14 +729,18 @@ struct s_shader_pass_postprocess_texture_new
 	byte flags;
 };
 
+#pragma pack(push, 1)
+
+/* the places of the first three states and of border_color, mipmap_lod_bias and color_sign are those of build_texture_states */
+#pragma pack(push, 1)
+
+/* the places of the first three states and of border_color, mipmap_lod_bias and color_sign are those of build_texture_states */
 struct s_shader_pass_postprocess_texture_state
 {
 	byte unused_filter : 4;
 	byte minification_filter : 4;
 	byte magnification_filter : 4;
 	byte mipmap_filter : 4;
-	byte alpha_kill : 4;
-	byte color_key_operation : 4;
 	byte maximum_anisotropy : 4;
 	byte maximum_mipmap_level : 4;
 	union
@@ -652,65 +754,33 @@ struct s_shader_pass_postprocess_texture_state
 
 		byte address[3];
 	};
+	byte unused6;
 	unsigned long border_color;
-	unsigned long color_key_color;
-	unsigned long color_sign;
 	real mipmap_lod_bias;
+	byte unusedf[5];
+	unsigned long color_sign;
 };
+
+#pragma pack(pop)
+
+#pragma pack(pop)
 
 /* A constant or state that the game supplies. */
 struct s_shader_pass_postprocess_extern_new
 {
-	union
-	{
-		struct
-		{
-			word constant_index : 4;
-			word register_bank : 1;
-			word component_mask : 5;
-			word pad : 3;
-			word texture_stage_index : 3;
-			byte unused;
-			byte extern_index;
-		} vertex_constant;
-
-		struct
-		{
-			word fragment_index : 3;
-			word permutation_index : 3;
-			word combiner_stage_index : 4;
-			word constant_index : 1;
-			word scale_bias : 1;
-			word pad : 4;
-			byte component_mask : 3;
-			byte value_function : 3;
-			byte pad2 : 2;
-			byte extern_index;
-		} pixel_constant;
-
-		struct
-		{
-			byte render_state;
-			byte parameter_type;
-			byte unused;
-			byte extern_index;
-		} render_state;
-
-		struct
-		{
-			byte texture_stage_index;
-			byte texture_state;
-			byte parameter_type;
-			byte extern_index;
-		} texture_state;
-	};
+	s_shader_constant_info info;
+	byte extern_index;
 };
+
+#pragma pack(push, 1)
 
 struct s_pixel_shader_fragment
 {
-	short switch_parameter_index;
+	char switch_parameter_index;
 	s_tag_block_index permutations;
 };
+
+#pragma pack(pop)
 
 struct s_pixel_shader_permutation_new
 {
@@ -743,50 +813,6 @@ struct s_shader_pass_postprocess_constant_new
 	byte function_index;
 };
 
-/* What a constant or state is, without what sets it. */
-struct s_shader_constant_info
-{
-	union
-	{
-		struct
-		{
-			word constant_index : 4;
-			word register_bank : 1;
-			word component_mask : 5;
-			word transform_index : 3;
-			word texture_stage_index : 3;
-			byte unused;
-		} vertex_constant;
-
-		struct
-		{
-			word fragment_index : 3;
-			word permutation_index : 3;
-			word combiner_stage_index : 4;
-			word constant_index : 1;
-			word scale_bias : 1;
-			word pad : 4;
-			byte component_mask : 3;
-			byte value_function : 3;
-			byte pad2 : 2;
-		} pixel_constant;
-
-		struct
-		{
-			byte render_state;
-			byte parameter_type;
-			byte unused;
-		} render_state;
-
-		struct
-		{
-			byte texture_stage_index;
-			byte texture_state;
-			byte parameter_type;
-		} texture_state;
-	};
-};
-
 struct s_shader_pass_postprocess_constant_info_new
 {
 	string_id parameter_name;
@@ -800,53 +826,53 @@ struct s_shader_pass_postprocess_definition_new
 {
 	s_shader_pass_postprocess_implementation_new const *get_implementation(long index) const
 	{
-		return (s_shader_pass_postprocess_implementation_new const *)implementations.address + index;
+		return TAG_BLOCK_GET_ELEMENT(&implementations, index, s_shader_pass_postprocess_implementation_new);
 	}
 
 	s_shader_pass_postprocess_texture_new const *get_texture(long index) const
 	{
-		return (s_shader_pass_postprocess_texture_new const *)textures.address + index;
+		return TAG_BLOCK_GET_ELEMENT(&textures, index, s_shader_pass_postprocess_texture_new);
 	}
 
 	s_render_state const *get_render_state(long index) const
 	{
-		return (s_render_state const *)render_states.address + index;
+		return TAG_BLOCK_GET_ELEMENT(&render_states, index, s_render_state);
 	}
 
 	s_shader_pass_postprocess_texture_state const *get_texture_state(long index) const
 	{
-		return (s_shader_pass_postprocess_texture_state const *)texture_states.address + index;
+		return TAG_BLOCK_GET_ELEMENT(&texture_states, index, s_shader_pass_postprocess_texture_state);
 	}
 
 	s_pixel_shader_fragment const *get_ps_fragment(long index) const
 	{
-		return (s_pixel_shader_fragment const *)ps_fragments.address + index;
+		return TAG_BLOCK_GET_ELEMENT(&ps_fragments, index, s_pixel_shader_fragment);
 	}
 
 	s_pixel_shader_permutation_new const *get_ps_permutation(long index) const
 	{
-		return (s_pixel_shader_permutation_new const *)ps_permutations.address + index;
+		return TAG_BLOCK_GET_ELEMENT(&ps_permutations, index, s_pixel_shader_permutation_new);
 	}
 
 	s_pixel_shader_combiner const *get_ps_combiner(long index) const
 	{
-		return (s_pixel_shader_combiner const *)ps_combiners.address + index;
+		return TAG_BLOCK_GET_ELEMENT(&ps_combiners, index, s_pixel_shader_combiner);
 	}
 
 	s_shader_pass_postprocess_extern_new const *get_extern(long index) const
 	{
-		return (s_shader_pass_postprocess_extern_new const *)externs.address + index;
+		return TAG_BLOCK_GET_ELEMENT(&externs, index, s_shader_pass_postprocess_extern_new);
 	}
 
 #ifdef TAG_BUILD
 	s_shader_pass_postprocess_constant_new const *get_constant(long index) const
 	{
-		return (s_shader_pass_postprocess_constant_new const *)constants.address + index;
+		return TAG_BLOCK_GET_ELEMENT(&constants, index, s_shader_pass_postprocess_constant_new);
 	}
 
 	s_shader_pass_postprocess_constant_info_new const *get_constant_info(long index) const
 	{
-		return (s_shader_pass_postprocess_constant_info_new const *)constant_info.address + index;
+		return TAG_BLOCK_GET_ELEMENT(&constant_info, index, s_shader_pass_postprocess_constant_info_new);
 	}
 #endif
 
@@ -924,43 +950,9 @@ struct s_shader_postprocess_animated_parameter_reference
 
 		struct
 		{
-			word constant_index : 4;
-			word register_bank : 1;
-			word component_mask : 5;
-			word transform_index : 3;
-			word texture_stage_index : 3;
-			byte unused;
+			s_shader_constant_info info;
 			byte parameter_index;
-		} vertex_constant;
-
-		struct
-		{
-			word fragment_index : 3;
-			word permutation_index : 3;
-			word combiner_stage_index : 4;
-			word constant_index : 1;
-			word pad : 5;
-			byte component_mask : 3;
-			byte value_function : 3;
-			byte pad2 : 2;
-			byte parameter_index;
-		} pixel_constant;
-
-		struct
-		{
-			byte render_state;
-			byte parameter_type;
-			byte unused;
-			byte parameter_index;
-		} render_state;
-
-		struct
-		{
-			byte texture_stage_index;
-			byte texture_state;
-			byte parameter_type;
-			byte parameter_index;
-		} texture_state;
+		};
 	};
 };
 
@@ -984,17 +976,17 @@ struct s_shader_postprocess_definition_new
 {
 	s_shader_postprocess_bitmap_new const *get_bitmap(long index) const
 	{
-		return (s_shader_postprocess_bitmap_new const *)bitmaps.address + index;
+		return TAG_BLOCK_GET_ELEMENT(&bitmaps, index, s_shader_postprocess_bitmap_new);
 	}
 
 	unsigned long const *get_pixel_constant(long index) const
 	{
-		return (unsigned long const *)pixel_constants.address + index;
+		return TAG_BLOCK_GET_ELEMENT(&pixel_constants, index, unsigned long);
 	}
 
 	real_vector4d const *get_vertex_constant(long index) const
 	{
-		return (real_vector4d const *)vertex_constants.address + index;
+		return TAG_BLOCK_GET_ELEMENT(&vertex_constants, index, real_vector4d);
 	}
 
 	s_shader_postprocess_level_of_detail_new const *get_level_of_detail(long index) const

@@ -14,7 +14,7 @@
 
 /* ---------- constants */
 
-#define SCREEN_HANDICAP_SETTING_H "..\\..\\source\\interface\\screens\\screen_handicap_setting.h"
+#define SCREEN_HANDICAP_SETTING_H "e:\\h2v\\main\\source\\interface\\screens\\screen_handicap_setting.h"
 
 /* ---------- classes */
 

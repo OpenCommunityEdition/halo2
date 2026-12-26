@@ -171,6 +171,10 @@ bool game_variant_get_blocking(long saved_game_file_index, s_game_variant *varia
 		if (saved_game_file_read_blocking(saved_game_file_index, variant, sizeof(*variant)))
 		{
 			result = game_engine_variant_is_valid(variant);
+			if (result)
+			{
+				SET_FLAG(variant->flags, _game_variant_built_in_bit, game_variant_is_default(saved_game_file_index));
+			}
 		}
 	}
 
@@ -200,8 +204,8 @@ bool game_variant_get_by_name(wchar_t const *saved_game_file_name, s_game_varian
 	{
 		for (long file_type_index = k_first_game_variant_saved_game_file_type; file_type_index <= k_last_game_variant_saved_game_file_type && !result; file_type_index++)
 		{
-			long profile_indices[k_maximum_enumerated_saved_game_files_any_type_per_memory_unit];
 			e_saved_game_file_type saved_game_file_type = (e_saved_game_file_type)file_type_index;
+			long profile_indices[k_maximum_enumerated_saved_game_files_any_type_per_memory_unit];
 			word number_of_profiles = k_maximum_enumerated_saved_game_files_any_type_per_memory_unit;
 
 			game_variants_enumerate_available_to_controller(k_any_controller, saved_game_file_type, &number_of_profiles, profile_indices);

@@ -78,7 +78,7 @@ struct structure_builder_summary
 
 struct temporary_environment_object_palette_entry
 {
-	char name[256];
+	wchar_t name[256];
 };
 
 /* A designator is an index with its highest bit set for the other side: of a triangle, an edge, a plane or a portal. */
@@ -236,6 +236,8 @@ private:
 	/* structure_builder.cpp */
 	void print_cluster_diagnostics(char const *description) const;
 	void print_render_bsp_diagnostics() const;
+	long count_leaf_surface_references(long leaf_index, long *surface_reference_count, array_template<long> const *triangle_side_table, long unused) const;
+	long count_surface_references(array_template<long> const *triangle_side_table) const;
 
 	/* structure_build_portals.cpp */
 	void discard_portal(long portal_index);
@@ -264,6 +266,7 @@ private:
 	long color_portal_adjacent_leaf(long portal_plane_index, bool leaf_above_plane, long leaf_index, long connection_index, long color_index);
 	bool connection_adjacent_to_portal(long portal_plane_index, bool leaf_above_plane, bool leaf_adjacent, long connection_index);
 	bool build_clusters();
+	long new_cluster();
 	void grow_cluster(long cluster_index, long leaf_index);
 	bool fix_degenerate_clusters();
 	static bool degenerate_cluster_comparison(structure_builder_cluster const *cluster0, structure_builder_cluster const *cluster1, void const *data);
@@ -276,9 +279,10 @@ private:
 	bool build_render_nodes();
 	void expand_node_bounds_recursive(long node_index, real_rectangle3d *parent_bounds);
 	void compress_node_bounds(long node_index, real_rectangle3d const *parent_bounds);
+	void decompress_node_bounds(long node_index, real_rectangle3d const *parent_bounds);
 
 public:
-	char name[32];
+	wchar_t name[32];
 	unsigned long parameter_flags;
 	unsigned long status_flags;
 

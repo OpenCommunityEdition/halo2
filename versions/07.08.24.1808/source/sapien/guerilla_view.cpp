@@ -14,7 +14,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE ".\\guerilla_view.cpp"
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\guerilla_view.cpp"
 
 #define DIALOG_WINDOW_POSITION_FLAGS (SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW | SWP_NOOWNERZORDER)
 
@@ -42,13 +42,15 @@ const tag_field *CGuerillaView::get_property_fields()
 
 const tag_field *CGuerillaView::get_master_tag_field(const tag_field *field)
 {
+	match_line_base(86);
+
 	const tag_field *master_field = field;
 
 	if (master_fields != property_fields)
 	{
 		long field_index = field - property_fields;
 
-		match_assert(THIS_FILE, 90, field_index>=0 && field_index<custom_field_count);
+		match_assert(THIS_FILE, __LINE__Var + 5, field_index>=0 && field_index<custom_field_count);
 
 		master_field = &master_fields[field_index];
 	}
@@ -59,6 +61,8 @@ const tag_field *CGuerillaView::get_master_tag_field(const tag_field *field)
 /* Fields of one's own may only change how the fields of the tag look, not where they are. */
 void CGuerillaView::validate_custom_fields(const tag_field *fields)
 {
+	match_line_base(100);
+
 	tag_field_scan_state master_state;
 	tag_field_scan_state new_state;
 
@@ -71,18 +75,18 @@ void CGuerillaView::validate_custom_fields(const tag_field *fields)
 	{
 		bool new_state_scan_result = tag_field_scan(&new_state);
 
-		match_assert(THIS_FILE, 112, new_state_scan_result);
-		match_assert(THIS_FILE, 113, master_state.next_field_index==new_state.next_field_index);
-		match_assert(THIS_FILE, 114, master_state.base_address_offset==new_state.base_address_offset);
-		match_assert(THIS_FILE, 115, master_state.size==new_state.size);
+		match_assert(THIS_FILE, __LINE__Var + 13, new_state_scan_result);
+		match_assert(THIS_FILE, __LINE__Var + 14, master_state.next_field_index==new_state.next_field_index);
+		match_assert(THIS_FILE, __LINE__Var + 15, master_state.base_address_offset==new_state.base_address_offset);
+		match_assert(THIS_FILE, __LINE__Var + 16, master_state.size==new_state.size);
 	}
 
 	tag_field_scan(&new_state);
 
-	match_assert(THIS_FILE, 119, master_state.done && new_state.done);
-	match_assert(THIS_FILE, 120, master_state.next_field_index==new_state.next_field_index);
-	match_assert(THIS_FILE, 121, master_state.base_address_offset==new_state.base_address_offset);
-	match_assert(THIS_FILE, 122, master_state.size==new_state.size);
+	match_assert(THIS_FILE, __LINE__Var + 20, master_state.done && new_state.done);
+	match_assert(THIS_FILE, __LINE__Var + 21, master_state.next_field_index==new_state.next_field_index);
+	match_assert(THIS_FILE, __LINE__Var + 22, master_state.base_address_offset==new_state.base_address_offset);
+	match_assert(THIS_FILE, __LINE__Var + 23, master_state.size==new_state.size);
 
 	custom_field_count = master_state.next_field_index;
 }
@@ -204,6 +208,8 @@ void CGuerillaView::activate()
 
 void CGuerillaView::UpdateLayout()
 {
+	match_line_base(196);
+
 	if (m_dlg.size() > 0)
 	{
 		HDWP dwp;
@@ -213,7 +219,7 @@ void CGuerillaView::UpdateLayout()
 		m_size = CSize(0, 0);
 
 		dwp = BeginDeferWindowPos(tag_info.filtered_field_count(dialog_field_filter));
-		match_assert(THIS_FILE, 206, dwp);
+		match_assert(THIS_FILE, __LINE__Var + 12, dwp);
 
 		dialog_count = m_dlg.size();
 
@@ -254,6 +260,8 @@ void CGuerillaView::UpdateLayout()
 
 void CGuerillaView::reset_addresses()
 {
+	match_line_base(344);
+
 	if (tag_info.get_document())
 	{
 		field_information *field_info;
@@ -264,15 +272,15 @@ void CGuerillaView::reset_addresses()
 
 		for (field_info = tag_info.get_first_field_filtered(dialog_field_filter); field_info; field_info = field_info->get_next_field_filtered(dialog_field_filter))
 		{
-			match_assert(THIS_FILE, 349, field_info);
-			match_assert(THIS_FILE, 350, m_dlg.element(i).field_info==field_info);
+			match_assert(THIS_FILE, __LINE__Var + 12, field_info);
+			match_assert(THIS_FILE, __LINE__Var + 13, m_dlg.element(i).field_info==field_info);
 
 			m_dlg.element(i).reset_address(field_info->address);
 			m_dlg.element(i).reset_field_name();
 			i++;
 		}
 
-		match_assert(THIS_FILE, 358, i==tag_info.filtered_field_count(dialog_field_filter));
+		match_assert(THIS_FILE, __LINE__Var + 21, i==tag_info.filtered_field_count(dialog_field_filter));
 	}
 }
 
@@ -312,6 +320,8 @@ LRESULT CGuerillaView::OnDestroy(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &
 
 void CGuerillaView::ResetPropertyDialogs(long tag_index, const tag_field *fields, void *data, bool include_blocks)
 {
+	match_line_base(285);
+
 	bool changed = fields && (include_blocks || data) &&
 		(tag_index != this->tag_index || fields != property_fields || data != field_data);
 
@@ -343,7 +353,7 @@ void CGuerillaView::ResetPropertyDialogs(long tag_index, const tag_field *fields
 				{
 					HWND dlg_window = dialog->Create(field_info, *static_cast<CWindow *>(this), this);
 
-					match_assert(THIS_FILE, 314, dlg_window);
+					match_assert(THIS_FILE, __LINE__Var + 36, dlg_window);
 
 					dialog->SetWindowLong(GWL_STYLE, dialog->GetWindowLong(GWL_STYLE) | WS_CHILD | WS_CLIPSIBLINGS);
 					dialog++;

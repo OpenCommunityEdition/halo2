@@ -11,7 +11,7 @@
 
 /* ---------- constants */
 
-#define FILE_HELPERS_H "..\\..\\source\\toolbox\\file_helpers.h"
+#define FILE_HELPERS_H "e:\\h2v\\main\\source\\toolbox\\file_helpers.h"
 
 /* ---------- classes */
 
@@ -39,20 +39,21 @@ public:
 
 	virtual void printf(char const *format, ...)
 	{
-		bool success = true;
 		va_list arguments;
 
 		va_start(arguments, format);
 		if (!append(format, arguments))
 		{
 			flush();
-			success = append(format, arguments);
-		}
-		if (!success)
-		{
-			match_vwarn(FILE_HELPERS_H, 56, false, "output was greater than buffered output size");
-			match_assert(FILE_HELPERS_H, 59, m_text_length==0);
-			file_vprintf(m_file, format, arguments);
+
+			bool success = append(format, arguments);
+
+			match_vwarn(FILE_HELPERS_H, 56, success, "output was greater than buffered output size");
+			if (!success)
+			{
+				match_assert(FILE_HELPERS_H, 59, m_text_length==0);
+				file_vprintf(m_file, format, arguments);
+			}
 		}
 		va_end(arguments);
 	}
@@ -60,7 +61,8 @@ public:
 private:
 	bool append(char const *format, va_list arguments)
 	{
-		long length = cvsnzprintf(m_text + m_text_length, sizeof(m_text) - m_text_length, format, arguments);
+		long offset = m_text_length;
+		long length = cvsnzprintf(m_text + offset, sizeof(m_text) - offset, sizeof(m_text) - offset, format, arguments);
 
 		if (length != -1)
 		{

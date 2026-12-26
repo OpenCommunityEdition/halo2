@@ -64,9 +64,9 @@ public:
 
 	static c_screen_widget *load(c_screen_widget_setup_parameters *parameters)
 	{
-		c_screen_xbox_live_appear_offline *screen = UI_NEW("..\\..\\source\\interface\\screens\\screen_appear_offline.h", 59)
+		c_screen_xbox_live_appear_offline *screen = UI_NEW("e:\\h2v\\main\\source\\interface\\screens\\screen_appear_offline.h", 59)
 			c_screen_xbox_live_appear_offline(parameters->m_channel, parameters->m_window_index, parameters->m_controller_mask);
-		match_assert("..\\..\\source\\interface\\screens\\screen_appear_offline.h", 60, screen != NULL);
+		match_assert("e:\\h2v\\main\\source\\interface\\screens\\screen_appear_offline.h", 60, screen != NULL);
 		screen->set_allocated(true);
 		user_interface_advance_to_screen(screen, parameters);
 		return screen;

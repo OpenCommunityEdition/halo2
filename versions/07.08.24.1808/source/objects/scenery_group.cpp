@@ -138,7 +138,7 @@ static bool convert_scenery_v1(unsigned long version, tag_field const *old_field
 		new_scenery->scenery.lightmapping_policy = _scenery_lightmapping_policy_per_vertex;
 		break;
 	default:
-		match_unreachable(THIS_FILE, 148);
+		match_unreachable(THIS_FILE, 151);
 		break;
 	}
 
@@ -157,7 +157,7 @@ static bool convert_scenery_v1(unsigned long version, tag_field const *old_field
 		new_scenery->scenery.pathfinding_policy = _scenery_pathfinding_policy_none;
 		break;
 	default:
-		match_unreachable(THIS_FILE, 166);
+		match_unreachable(THIS_FILE, 169);
 		break;
 	}
 
@@ -188,7 +188,7 @@ static bool convert_scenery_v2(unsigned long version, tag_field const *old_field
 		new_scenery->scenery.pathfinding_policy = _scenery_pathfinding_policy_none;
 		break;
 	default:
-		match_unreachable(THIS_FILE, 207);
+		match_unreachable(THIS_FILE, 210);
 		break;
 	}
 
@@ -197,17 +197,23 @@ static bool convert_scenery_v2(unsigned long version, tag_field const *old_field
 
 static bool scenery_postprocess(long tag_index, bool for_editing)
 {
-	scenery_definition const *definition = (scenery_definition const *)tag_get(SCENERY_DEFINITION_TAG, tag_index);
+	scenery_definition const *scenery_definition = (struct scenery_definition const *)tag_get(SCENERY_DEFINITION_TAG, tag_index);
+	bool success = true;
 
-	if (!for_editing && definition->object.model.index != NONE)
+	if (!for_editing)
 	{
-		s_model_definition const *model = (s_model_definition const *)tag_get(MODEL_DEFINITION_TAG, definition->object.model.index);
+		match_assert(THIS_FILE, 235, scenery_definition);
 
-		if (model->physics_model.index == NONE && model->collision_model.index != NONE)
+		if (scenery_definition->object.model.index != NONE)
 		{
-			collision_model_build_bsp_physics(model->collision_model.index, definition->object.model.index);
+			s_model_definition const *model = (s_model_definition const *)tag_get(MODEL_DEFINITION_TAG, scenery_definition->object.model.index);
+
+			if (model->physics_model.index == NONE && model->collision_model.index != NONE)
+			{
+				collision_model_build_bsp_physics(model->collision_model.index, scenery_definition->object.model.index);
+			}
 		}
 	}
 
-	return true;
+	return success;
 }

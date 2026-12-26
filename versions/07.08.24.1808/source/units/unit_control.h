@@ -13,6 +13,8 @@ enum e_unit_control_flags
 {
 	_unit_control_crouch_modifier_bit = 0,
 	_unit_control_jump_bit,
+	_unit_control_vehicle_trick_bit,                 /* new in 2007, as the next; both names are made up after the vehicle flags that they set */
+	_unit_control_vehicle_brake_bit,
 	_unit_control_vision_mode_bit,
 	_unit_control_exact_facing_bit,
 	_unit_control_use_equipment_bit,
@@ -75,7 +77,7 @@ struct unit_control_data
 	s_unit_weapon_set weapon_set;
 	short grenade_index;
 	short zoom_level;
-	unsigned long control_flags;                     /* e_unit_control_flags */
+	unsigned __int64 control_flags;                  /* e_unit_control_flags */
 	real_vector3d throttle;
 	real primary_trigger;
 	real secondary_trigger;

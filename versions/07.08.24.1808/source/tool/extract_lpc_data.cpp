@@ -40,82 +40,17 @@ bool sound_file_aiff_write(s_file_reference *file, sound_file_info const *info, 
 
 /* ---------- structures */
 
-struct s_autocorrelation
-{
-	s_autocorrelation(short const *samples_begin, short const *samples_end) :
-		begin(samples_begin),
-		end(samples_end)
-	{
-	}
-
-	double get_value(int lag)
-	{
-		double sum = 0.0;
-		short const *samples_end = end - lag;
-
-		for (short const *sample = begin; sample != samples_end; sample++)
-		{
-			sum += sample[0] * sample[lag];
-		}
-
-		return sum / (end - begin);
-	}
-
-	short const *begin;
-	short const *end;
-};
-
-/* Takes from every sample what the one before predicts. */
-struct s_sample_difference
-{
-	s_sample_difference(short const *samples_begin, short const *samples_end) :
-		last_sample(0)
-	{
-		s_autocorrelation autocorrelation(samples_begin, samples_end);
-		real power = (real)autocorrelation.get_value(0);
-
-		coefficient = autocorrelation.get_value(1) / power;
-	}
-
-	short operator()(short sample)
-	{
-		short result = (short)(sample - last_sample * coefficient);
-
-		last_sample = sample;
-
-		return result;
-	}
-
-	short last_sample;
-	double coefficient;
-};
-
-/* Adds up what it is given. The code shows a structure with nothing but the sum, handed over by value; its name and that of accumulate_products are ours. */
-struct s_running_sum
-{
-	s_running_sum() :
-		sum(0.0)
-	{
-	}
-
-	void operator()(double value)
-	{
-		sum += value;
-	}
-
-	double sum;
-};
-
-/* An iterator over the numbers themselves, for the algorithms of the library. */
-class counting_iterator : public std::iterator<std::forward_iterator_tag, int, int>
+/* An iterator over the values themselves (numbers or pointers), for the algorithms of the library. */
+template <typename t_type>
+class counting_iterator : public std::iterator<std::forward_iterator_tag, t_type, int>
 {
 public:
-	counting_iterator(int value) :
+	counting_iterator(t_type value) :
 		value(value)
 	{
 	}
 
-	int const& operator*() const
+	t_type const& operator*() const
 	{
 		return value;
 	}
@@ -134,13 +69,120 @@ public:
 
 	bool operator!=(counting_iterator const& other) const
 	{
-		return !(*this == other);
+		return value != other.value;
 	}
 
 private:
-	int value;
+	t_type value;
 };
 
+template <typename t_type>
+inline counting_iterator<t_type> make_counting_iterator(t_type const& value)
+{
+	return counting_iterator<t_type>(value);
+}
+
+/* An output iterator that adds up everything that is written to it. Its name and those of the other templates here are ours. */
+template <typename t_type>
+class accumulating_iterator
+{
+public:
+	typedef std::output_iterator_tag iterator_category;
+	typedef void value_type;
+	typedef void difference_type;
+	typedef void distance_type;
+	typedef void pointer;
+	typedef void reference;
+
+	accumulating_iterator(t_type const& initial_value) :
+		sum(initial_value)
+	{
+	}
+
+	accumulating_iterator& operator=(t_type const& value)
+	{
+		sum += value;
+
+		return *this;
+	}
+
+	accumulating_iterator& operator*()
+	{
+		return *this;
+	}
+
+	accumulating_iterator& operator++()
+	{
+		return *this;
+	}
+
+	t_type const& get_value() const
+	{
+		return sum;
+	}
+
+private:
+	t_type sum;
+};
+
+struct s_autocorrelation_sum
+{
+	s_autocorrelation_sum(int lag) :
+		lag(lag)
+	{
+	}
+
+	double operator()(double sum, short const *sample) const
+	{
+		return sum + sample[0] * sample[lag];
+	}
+
+	int lag;
+};
+
+struct s_autocorrelation
+{
+	s_autocorrelation(short const *samples_begin, short const *samples_end) :
+		begin(samples_begin),
+		end(samples_end)
+	{
+	}
+
+	double get_value(int lag)
+	{
+		return std::accumulate(make_counting_iterator(begin), make_counting_iterator(end - lag), 0.0, s_autocorrelation_sum(lag)) / (end - begin);
+	}
+
+	short const *begin;
+	short const *end;
+};
+
+/* Takes from every sample what the one before predicts. */
+struct s_sample_difference
+{
+	s_sample_difference(short const *samples_begin, short const *samples_end) :
+		last_sample(0)
+	{
+		s_autocorrelation auto_calc(samples_begin, samples_end);
+
+		real power = (real)auto_calc.get_value(0);
+		real correlation = (real)auto_calc.get_value(1);
+
+		coefficient = correlation / power;
+	}
+
+	short operator()(short sample)
+	{
+		short result = (short)(sample - last_sample * coefficient);
+
+		last_sample = sample;
+
+		return result;
+	}
+
+	short last_sample;
+	double coefficient;
+};
 /* Predicts a sample from the ones before it (linear predictive coding). */
 class c_lpc_filter
 {
@@ -178,19 +220,6 @@ void compute_autocorrelation(short const *samples_begin, short const *samples_en
 real compute_lpc_weights(std::vector<double> const &autocorrelation_values, std::vector<double> *output_weights);
 void compute_lpc_spectrum(std::vector<double> const &weights, std::vector<std::complex<double> > *output_spectrum);
 
-/* ---------- private code */
-
-template <typename t_iterator0, typename t_iterator1, typename t_function>
-static double accumulate_products(t_iterator0 begin0, t_iterator0 end0, t_iterator1 begin1, t_function function)
-{
-	for (; begin0 != end0; ++begin0, ++begin1)
-	{
-		function(*begin0 * *begin1);
-	}
-
-	return function.sum;
-}
-
 /* ---------- code */
 
 void extract_lpc_data_argv(char **argv)
@@ -212,21 +241,14 @@ void compute_autocorrelation(short const *samples_begin, short const *samples_en
 	std::vector<double> &autocorrelation_values = *output_values;
 	s_autocorrelation auto_calc(samples_begin, samples_end);
 
-	int value_count = autocorrelation_values.size();
-	std::transform(counting_iterator(0), counting_iterator(value_count), autocorrelation_values.begin(), boost::bind(&s_autocorrelation::get_value, &auto_calc, _1));
+	std::transform(make_counting_iterator(0), make_counting_iterator<int>(autocorrelation_values.size()), autocorrelation_values.begin(), boost::bind(&s_autocorrelation::get_value, &auto_calc, _1));
 
+	int i;
 	int count = autocorrelation_values.size();
 
-	for (int i = 0; i < count; i++)
+	for (i = 0; i < count; i++)
 	{
-		double val = 0.0;
-
-		for (short const *sample = samples_begin; sample != samples_end - i; sample++)
-		{
-			val += sample[0] * sample[i];
-		}
-
-		val *= 1.0 / (samples_end - samples_begin);
+		double val = std::accumulate(make_counting_iterator(samples_begin), make_counting_iterator(samples_end - i), 0.0, s_autocorrelation_sum(i)) / (samples_end - samples_begin);
 
 		match_assert(THIS_FILE, 263, realcmp(autocorrelation_values[i], val));
 	}
@@ -235,31 +257,40 @@ void compute_autocorrelation(short const *samples_begin, short const *samples_en
 /* The recursion of Levinson and Durbin. Returns the error that is left. */
 real compute_lpc_weights(std::vector<double> const &autocorrelation_values, std::vector<double> *output_weights)
 {
+	real residual_error = 0.0f; // not used; the name is ours
+
 	match_assert(THIS_FILE, 273, output_weights);
 
-	int num_weights = output_weights->size();
+	std::vector<double> &weights = *output_weights;
+	int num_weights = weights.size();
 
 	match_assert(THIS_FILE, 278, num_weights+1==autocorrelation_values.size());
 
+	int i;
+	int weight_count = num_weights;
 	double error = autocorrelation_values[0];
-	std::vector<double> old_weights(num_weights, 0.0);
+	std::vector<double> old_weights(weight_count);
 
 	if (valid_real((real)error) && error > 0.0)
 	{
 		real initial_error = (real)error;
 
-		for (int i = 0; i < num_weights; i++)
+		for (i = 0; i < weight_count; i++)
 		{
-			double last_error;
-			double reflection;
+			std::swap(old_weights, weights);
 
-			old_weights.swap(*output_weights);
+			double reflection = -std::transform(old_weights.begin(), old_weights.begin() + i, autocorrelation_values.rend() - i - 1, accumulating_iterator<double>(0.0), std::multiplies<double>()).get_value();
 
-			reflection = (autocorrelation_values[i + 1] + (-accumulate_products(old_weights.begin(), old_weights.begin() + i, autocorrelation_values.rend() - i - 1, s_running_sum()))) / error;
-			(*output_weights)[i] = reflection;
-			std::transform(old_weights.begin(), old_weights.begin() + i, std::reverse_iterator<std::vector<double>::iterator>(old_weights.begin() + i), output_weights->begin(), boost::bind(std::plus<double>(), _1, boost::bind(std::multiplies<double>(), -reflection, _2)));
+			reflection += autocorrelation_values[i + 1];
+			reflection /= error;
+			weights[i] = reflection;
 
-			last_error = error;
+			std::vector<double>::iterator end = old_weights.begin() + i;
+
+			std::transform(old_weights.begin(), end, old_weights.rend() - i, weights.begin(), boost::bind(std::plus<double>(), _1, boost::bind(std::multiplies<double>(), -reflection, _2)));
+
+			real last_error = (real)error;
+
 			error = (1.0 - reflection * reflection) * error;
 
 			match_warn(THIS_FILE, 320, error/last_error<=1+_real_epsilon);
@@ -276,36 +307,50 @@ void compute_lpc_spectrum(std::vector<double> const &weights, std::vector<std::c
 {
 	match_assert(THIS_FILE, 379, output_spectrum);
 
-	int spectrum_size = output_spectrum->size();
+	std::vector<std::complex<double> > &spectrum = *output_spectrum;
+	int i;
+	int spectrum_size = spectrum.size();
 
-	for (int i = 1; i <= spectrum_size; i++)
+	for (i = 1; i <= spectrum_size; i++)
 	{
+		int j;
 		int weight_count = weights.size();
 		std::complex<double> z_sum(0.0, 0.0);
-		std::complex<double> z_val = std::exp(std::complex<double>(0.0, i * _pi / (double)spectrum_size));
+		std::complex<double> z_val(0.0, 0.0);
 
-		for (int j = 0; j < weight_count; j++)
+		z_val = std::exp(std::complex<double>(0.0, i * _pi / spectrum_size));
+
+		for (j = 0; j < weight_count; j++)
 		{
 			z_sum += weights[j] * std::pow(z_val, -(j + 1));
 		}
 
-		(*output_spectrum)[i - 1] = 1.0 / (1.0 - z_sum);
+		spectrum[i - 1] = 1.0 / (1.0 - z_sum);
 	}
 }
 
 /* ---------- code/c_lpc_filter */
 
 c_lpc_filter::c_lpc_filter(int weight_count, unsigned int spectrum_size, short const *samples_begin, short const *samples_end) :
-	m_weights(weight_count, 0.0),
-	m_autocorrelation_values(weight_count + 1, 0.0),
-	m_spectrum(spectrum_size, std::complex<double>(0.0, 0.0)),
+	m_weights(weight_count),
+	m_autocorrelation_values(weight_count + 1),
+	m_spectrum(spectrum_size),
 	m_gain(0.0f)
 {
+	if (true)
 	{
 		std::vector<short> filtered_samples(samples_end - samples_begin);
 
 		std::transform(samples_begin, samples_end, filtered_samples.begin(), s_sample_difference(samples_begin, samples_end));
-		compute_autocorrelation(&filtered_samples[0], &filtered_samples[filtered_samples.size()], &m_autocorrelation_values);
+
+		short const *filtered_begin = &filtered_samples[0];
+		short const *filtered_end = filtered_begin + filtered_samples.size();
+
+		compute_autocorrelation(filtered_begin, filtered_end, &m_autocorrelation_values);
+	}
+	else
+	{
+		compute_autocorrelation(samples_begin, samples_end, &m_autocorrelation_values);
 	}
 
 	m_error = compute_lpc_weights(m_autocorrelation_values, &m_weights);
@@ -319,27 +364,23 @@ void c_lpc_filter::synthesize(short const *samples_begin, short const *samples_e
 
 	for (short const *sample = samples_begin; sample != samples_end; sample++, output_samples++)
 	{
-		double prediction = std::inner_product(previous_output.rbegin(), previous_output.rend(), m_weights.begin(), 0.0);
-		double predicted_sample = *sample + prediction;
+		double predicted_sample = std::transform(previous_output.rbegin(), previous_output.rend(), m_weights.begin(), accumulating_iterator<double>(0.0), std::multiplies<double>()).get_value();
 
-		predicted_sample /= (real)scale * m_gain;
+		predicted_sample = *sample + predicted_sample;
+		predicted_sample /= scale * m_gain;
 		previous_output.erase(previous_output.begin());
+		previous_output.push_back((int)predicted_sample);
 
-		int value = (int)predicted_sample;
-
-		previous_output.push_back(value);
-
-		*output_samples = (short)PIN(value, SHORT_MIN, SHORT_MAX);
+		*output_samples = (short)PIN((int)predicted_sample, SHORT_MIN, SHORT_MAX);
 	}
 }
 
 /* ---------- code/c_lpc_data */
 
-/* Nothing calls it and the linker dropped it, but it is why the object has _random_range. Inferred from the unoptimized tool
-of Halo 2 Vista (August 2007), which still has it, in line 449; the name is ours. */
+/* Nothing calls it; the name is ours. */
 short random_noise_sample(void)
 {
-	return local_random_range(NULL, -512, 511);
+	return _random_range(get_local_random_seed_address(), NULL, THIS_FILE, 449, -512, 511);
 }
 
 c_lpc_data::c_lpc_data(s_file_reference *file, int weight_count, int filters_per_second) :
@@ -352,15 +393,16 @@ c_lpc_data::c_lpc_data(s_file_reference *file, int weight_count, int filters_per
 	sound_raw_sample_data_get(file, &m_sound_info, &m_sound_size, &samples[0]);
 
 	std::vector<short> synthesized_samples(samples.size());
+	short *synthesized_output_start = &synthesized_samples[0];
 	short const *sample_start = &samples[0];
 
 	m_samples_per_filter = m_filters_per_second ? m_sound_info.samples_per_second / m_filters_per_second : m_sound_info.samples_per_second;
 
 	for (unsigned int i = 0; i < synthesized_samples.size(); i++)
 	{
-		real period = m_sound_info.samples_per_second / SYNTHESIZED_FREQUENCY;
+		real frequency = SYNTHESIZED_FREQUENCY;
 
-		synthesized_samples[i] = (short)((fmodf((real)(int)i, period) / (period + period) - 1.0f) * 32767.0f);
+		synthesized_samples[i] = (short)((fmod((real)(int)i, m_sound_info.samples_per_second / frequency) / (m_sound_info.samples_per_second / frequency * 2.0f) - 1.0f) * 32767.0f);
 	}
 
 	for (unsigned int offset = 0; offset < samples.size(); offset += m_samples_per_filter)
@@ -380,16 +422,13 @@ c_lpc_data::c_lpc_data(s_file_reference *file, int weight_count, int filters_per
 			for (int sample_index = 0; sample_index < filter_sample_length; sample_index++)
 			{
 				/* a Hamming window */
-				real window = (real)cos(sample_index * (2.0f * _pi) / (real)(filter_sample_length - 1));
-
-				window_samples.element(sample_index) = (short)((0.54f - window * 0.46f) * sample_input_start[sample_index]);
+				window_samples.element(sample_index) = (short)(sample_input_start[sample_index] * (0.54f - cosine(sample_index * (2.0f * _pi) / (filter_sample_length - 1)) * 0.46f));
 			}
 
 			boost::shared_ptr<c_lpc_filter> filter(new c_lpc_filter(m_weight_count, k_lpc_spectrum_size, window_samples.begin(), window_samples.end()));
 
 			m_filters.push_back(filter);
 
-			short *synthesized_output_start = &synthesized_samples[0];
 			short *sample_output_start = synthesized_output_start + offset;
 
 			match_assert(THIS_FILE, 486, sample_output_start-synthesized_output_start<synthesized_samples.size());
@@ -405,6 +444,6 @@ c_lpc_data::c_lpc_data(s_file_reference *file, int weight_count, int filters_per
 		file_reference_create(&out_sound_file, 0);
 		file_reference_set_name(&out_sound_file, "test.aif");
 		file_create(&out_sound_file);
-		sound_file_aiff_write(&out_sound_file, &m_sound_info, m_sound_size, &synthesized_samples[0]);
+		sound_file_aiff_write(&out_sound_file, &m_sound_info, m_sound_size, synthesized_output_start);
 	}
 }

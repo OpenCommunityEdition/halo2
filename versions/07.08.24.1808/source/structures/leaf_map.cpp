@@ -1,5 +1,6 @@
 /* ---------- headers */
 
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/debug_memory.h"
@@ -12,6 +13,9 @@
 #include "structures/leaf_map.h"
 #include "tag_files/tag_groups.h"
 
+#include <windows.h>
+#include <psapi.h>
+
 /* ---------- constants */
 
 #define THIS_FILE "..\\structures\\leaf_map.cpp"
@@ -23,7 +27,9 @@ enum
 	MAXIMUM_CONNECTIONS_PER_MAP_LEAF = 512,
 	MAXIMUM_VERTICES_PER_LEAF_CONNECTION = 64,
 	MAXIMUM_RENDER_DEBUG_LEAF_STORAGE = 2048,
-	MAXIMUM_RENDER_DEBUG_LEAF_PATH_LENGTH = 256
+	MAXIMUM_RENDER_DEBUG_LEAF_PATH_LENGTH = 256,
+	/* the names of this one and of leaf_map_out_of_memory are ours */
+	MAXIMUM_LEAF_MAP_WORKING_SET_SIZE = 200 * MEG
 };
 
 #define MINIMUM_CONNECTION_AREA (1.0f / 65536.0f)
@@ -91,6 +97,7 @@ static void leaf_map_family_mark(leaf_map const *map, unsigned long *marked_leav
 /* ---------- globals */
 
 static profile_section leaf_map_new_section = { "leaf_map_new", NONE, true };
+static bool leaf_map_out_of_memory;
 
 TAG_BLOCK(map_leaf_face_vertex_block, MAXIMUM_VERTICES_PER_LEAF_CONNECTION, sizeof(real_point3d), NULL, NULL, NULL)
 {
@@ -138,7 +145,7 @@ GLOBAL_TAG_BLOCK(global_leaf_connection_block, MAXIMUM_CONNECTIONS_PER_LEAF_MAP,
 
 void leaf_map_initialize(leaf_map *map)
 {
-	match_assert(THIS_FILE, 127, map);
+	match_assert(THIS_FILE, 141, map);
 
 	csmemset(map, 0, sizeof(*map));
 	tag_block_initialize(&map->leaves, &global_map_leaf_block);
@@ -149,7 +156,7 @@ bool leaf_map_new(leaf_map *map, leaf_map_input_data const *input, real epsilon)
 {
 	bool success = true;
 
-	match_assert(THIS_FILE, 143, map);
+	match_assert(THIS_FILE, 157, map);
 	match_assert(THIS_FILE, 158, input);
 
 	profile_enter(leaf_map_new_section);
@@ -157,16 +164,15 @@ bool leaf_map_new(leaf_map *map, leaf_map_input_data const *input, real epsilon)
 	tag_block_resize(&map->connections, 0);
 	tag_block_resize(&map->leaves, 0);
 
-	if (tag_block_resize(&map->leaves, input->leaf_count))
-	{
-		if (input->bsp3d_node_count > 0)
-		{
-			success = build_leaf_map(map, input, epsilon) && remove_sliver_connections(map, input) && build_leaf_connection_designators(map);
-		}
-	}
-	else
+	if (!tag_block_resize(&map->leaves, input->leaf_count))
 	{
 		success = false;
+	}
+	else if (input->bsp3d_node_count > 0)
+	{
+		success = success && build_leaf_map(map, input, epsilon);
+		success = success && remove_sliver_connections(map, input);
+		success = success && build_leaf_connection_designators(map);
 	}
 
 	profile_exit(leaf_map_new_section);
@@ -220,7 +226,7 @@ static large_bsp3d_node const *get_bsp_node(leaf_map_input_data const *input, lo
 	match_assert(THIS_FILE, 241, input);
 	match_assert(THIS_FILE, 242, input->bsp3d_nodes);
 	match_assert(THIS_FILE, 243, input->bsp3d_node_count>=0);
-	match_vassert(THIS_FILE, 245, VALID_INDEX(node_index, input->bsp3d_node_count), csnzprintf(temporary, sizeof(temporary), "leaf map: #%d is not a valid bsp node index in [#0,#%d)", node_index, input->bsp3d_node_count));
+	match_vassert(THIS_FILE, 245, VALID_INDEX(node_index, input->bsp3d_node_count), csnzprintf(temporary, sizeof(temporary), sizeof(temporary), "leaf map: #%d is not a valid bsp node index in [#0,#%d)", node_index, input->bsp3d_node_count));
 
 	return &input->bsp3d_nodes[node_index];
 }
@@ -230,18 +236,20 @@ static real_plane3d const *get_bsp_plane(leaf_map_input_data const *input, long 
 	match_assert(THIS_FILE, 254, input);
 	match_assert(THIS_FILE, 255, input->bsp3d_planes);
 	match_assert(THIS_FILE, 256, input->bsp3d_plane_count>=0);
-	match_vassert(THIS_FILE, 258, VALID_INDEX(plane_index, input->bsp3d_plane_count), csnzprintf(temporary, sizeof(temporary), "leaf map: #%d is not a valid bsp plane index in [#0,#%d)", plane_index, input->bsp3d_plane_count));
+	match_vassert(THIS_FILE, 258, VALID_INDEX(plane_index, input->bsp3d_plane_count), csnzprintf(temporary, sizeof(temporary), sizeof(temporary), "leaf map: #%d is not a valid bsp plane index in [#0,#%d)", plane_index, input->bsp3d_plane_count));
 
 	return &input->bsp3d_planes[plane_index];
 }
 
 static bool build_leaf_map(leaf_map *map, leaf_map_input_data const *input, real epsilon)
 {
-	build_leaf_map_data *data = (build_leaf_map_data *)match_malloc(THIS_FILE, 280, sizeof(build_leaf_map_data));
+	build_leaf_map_data *data;
+	bool success = true;
+
+	data = (build_leaf_map_data *)match_malloc(THIS_FILE, 280, sizeof(build_leaf_map_data));
+
 	if (data)
 	{
-		bool success;
-
 		data->map = map;
 		data->input = input;
 		data->epsilon = epsilon;
@@ -250,42 +258,57 @@ static bool build_leaf_map(leaf_map *map, leaf_map_input_data const *input, real
 		data->plane_count = 0;
 		data->face_sets[0].face_count = 0;
 
-		progress_new("building leaf map");
+		progress_new(c_string_resource(5027).c_str()); /* building leaf map */
 		success = build_leaf_map_recursive(data, 0);
 		progress_done();
 
-		match_free(THIS_FILE, 287, data);
-
-		return success;
+		match_free(THIS_FILE, 306, data);
+	}
+	else
+	{
+		error(_error_silent, c_string_resource(2641).c_str()); /* ### OUT OF MEMORY couldn't allocate leaf map building structure */
+		success = false;
 	}
 
-	error(_error_silent, "### OUT OF MEMORY couldn't allocate leaf map building structure");
-
-	return false;
+	return success;
 }
 
 static bool build_leaf_map_recursive(build_leaf_map_data *data, long node_index)
 {
+	HANDLE process = GetCurrentProcess();
+	PROCESS_MEMORY_COUNTERS pmc;
+
+	if (!GetProcessMemoryInfo(process, &pmc, sizeof(pmc)))
+	{
+		leaf_map_out_of_memory = true;
+	}
+	else if (pmc.PeakWorkingSetSize > MAXIMUM_LEAF_MAP_WORKING_SET_SIZE)
+	{
+		leaf_map_out_of_memory = true;
+	}
+
+	if (leaf_map_out_of_memory)
+	{
+		return false;
+	}
+
 	large_bsp3d_node const *node = get_bsp_node(data->input, node_index);
 	bool success = true;
+	long point_count;
+	real_point3d points[MAXIMUM_VERTICES_PER_LEAF_CONNECTION];
 	build_leaf_map_face_set *parent_face_set;
 	build_leaf_map_face_set *face_set;
-	build_leaf_map_face *node_face;
 	short child_number;
+	build_leaf_map_face *node_face;
 
 	progress_update(data->progress_node_index, data->progress_node_count);
 	data->progress_node_index++;
 
+	build_leaf_map_node_face(data, node->plane_index, true, &point_count, points);
+
+	if (!bsp3d_build_back_and_front_connections(data, node_index, point_count, points))
 	{
-		long point_count;
-		real_point3d points[MAXIMUM_VERTICES_PER_LEAF_CONNECTION];
-
-		build_leaf_map_node_face(data, node->plane_index, true, &point_count, points);
-
-		if (!bsp3d_build_back_and_front_connections(data, node_index, point_count, points))
-		{
-			success = false;
-		}
+		success = false;
 	}
 
 	parent_face_set = &data->face_sets[data->plane_count];
@@ -302,7 +325,6 @@ static bool build_leaf_map_recursive(build_leaf_map_data *data, long node_index)
 	{
 		long plane_designator = LARGE_BSP3D_DESIGNATOR(node->plane_index, child_number == 0);
 		long face_index;
-		long child_index;
 
 		face_set->faces[face_set->face_count - 1].plane_designator = plane_designator;
 
@@ -310,33 +332,31 @@ static bool build_leaf_map_recursive(build_leaf_map_data *data, long node_index)
 
 		for (face_index = 0; face_index < parent_face_set->face_count; face_index++)
 		{
+			build_leaf_map_face *parent_face = &parent_face_set->faces[face_index];
 			build_leaf_map_face *face = &face_set->faces[face_index];
 
-			*face = parent_face_set->faces[face_index];
+			*face = *parent_face;
 			build_leaf_map_clip_face(data, LARGE_BSP3D_DESIGNATOR_INDEX(face->plane_designator), false, &face->vertex_count, face->vertices, plane_designator);
 		}
 
 		match_assert(THIS_FILE, 406, data->plane_count>=0 && data->plane_count<MAXIMUM_BSP3D_DEPTH);
 		data->plane_designators[data->plane_count++] = plane_designator;
 
-		child_index = node->child_indices[child_number];
-
-		if (!LARGE_BSP3D_CHILD_INDEX_IS_LEAF(child_index))
+		if (!LARGE_BSP3D_CHILD_INDEX_IS_LEAF(node->child_indices[child_number]))
 		{
-			if (!build_leaf_map_recursive(data, child_index))
+			if (!build_leaf_map_recursive(data, node->child_indices[child_number]))
 			{
-				return false;
+				success = false;
+				break;
 			}
 		}
-		else if (child_index != NONE)
+		else if (node->child_indices[child_number] != NONE && !build_leaf_map_leaf_faces(data, LARGE_BSP3D_DESIGNATOR_INDEX(node->child_indices[child_number])))
 		{
-			if (!build_leaf_map_leaf_faces(data, LARGE_BSP3D_DESIGNATOR_INDEX(child_index)))
-			{
-				return false;
-			}
+			success = false;
+			break;
 		}
 
-		data->plane_count--;
+		data->plane_count = data->plane_count - 1;
 		match_assert(THIS_FILE, 430, data->plane_count>=0 && data->plane_count<MAXIMUM_BSP3D_DEPTH);
 	}
 
@@ -359,15 +379,18 @@ static long leaf_map_clip_polygon(leaf_map_input_data const *input, real epsilon
 static void build_leaf_map_clip_face(build_leaf_map_data const *data, long plane_index, bool connection, long *face_vertex_count, real_point3d *face_vertices, long clip_plane_designator)
 {
 	real_point3d clipped_points[MAXIMUM_VERTICES_PER_LEAF_CONNECTION];
+	long clipped_point_count;
 
 	match_assert(THIS_FILE, 471, face_vertex_count);
 	match_assert(THIS_FILE, 472, face_vertices);
 
-	*face_vertex_count = leaf_map_clip_polygon(data->input, connection ? data->epsilon : -data->epsilon, connection, plane_index, *face_vertex_count, face_vertices, clip_plane_designator, clipped_points);
+	clipped_point_count = leaf_map_clip_polygon(data->input, connection ? data->epsilon : -data->epsilon, connection, plane_index, *face_vertex_count, face_vertices, clip_plane_designator, clipped_points);
 
-	if (*face_vertex_count > 0)
+	*face_vertex_count = clipped_point_count;
+
+	if (clipped_point_count > 0)
 	{
-		csmemcpy(face_vertices, clipped_points, *face_vertex_count * sizeof(real_point3d));
+		csmemcpy(face_vertices, clipped_points, clipped_point_count * sizeof(real_point3d));
 	}
 }
 
@@ -445,30 +468,33 @@ static bool bsp3d_build_front_connections(bsp3d_clip_connection_data const *data
 static bool bsp3d_build_single_connection(bsp3d_clip_connection_data const *data, long leaf_index, long vertex_count, real_point3d const *vertices)
 {
 	long connection_index = tag_block_add_element(&data->map->connections);
-	leaf_connection *connection;
 
 	if (connection_index == NONE)
 	{
 		return false;
 	}
-
-	connection = TAG_BLOCK_GET_ELEMENT(&data->map->connections, connection_index, leaf_connection);
-
-	match_assert(THIS_FILE, 608, (data->build_connections_to_leaf_index >= 0) && (data->build_connections_to_leaf_index < data->input->leaf_count));
-	match_assert(THIS_FILE, 609, (leaf_index >= 0) && (leaf_index < data->input->leaf_count));
-	match_assert(THIS_FILE, 610, data->build_connections_to_leaf_index != leaf_index);
-
-	connection->plane_index = data->plane_index;
-	connection->leaf_indices[0] = data->build_connections_to_leaf_index;
-	connection->leaf_indices[1] = leaf_index;
-	connection->area = polygon3d_area(vertex_count, vertices, &get_bsp_plane(data->input, data->plane_index)->n);
-
-	if (!tag_block_resize(&connection->vertices, vertex_count))
+	else
 	{
-		return false;
-	}
+		leaf_connection *connection = TAG_BLOCK_GET_ELEMENT(&data->map->connections, connection_index, leaf_connection);
 
-	csmemcpy(connection->vertices.address, vertices, vertex_count * sizeof(real_point3d));
+		match_assert(THIS_FILE, 608, (data->build_connections_to_leaf_index >= 0) && (data->build_connections_to_leaf_index < data->input->leaf_count));
+		match_assert(THIS_FILE, 609, (leaf_index >= 0) && (leaf_index < data->input->leaf_count));
+		match_assert(THIS_FILE, 610, data->build_connections_to_leaf_index != leaf_index);
+
+		connection->plane_index = data->plane_index;
+		connection->leaf_indices[0] = data->build_connections_to_leaf_index;
+		connection->leaf_indices[1] = leaf_index;
+		connection->area = polygon3d_area(vertex_count, vertices, &get_bsp_plane(data->input, data->plane_index)->n);
+
+		if (!tag_block_resize(&connection->vertices, vertex_count))
+		{
+			return false;
+		}
+		else
+		{
+			csmemcpy(tag_block_get_address(&connection->vertices), vertices, vertex_count * sizeof(real_point3d));
+		}
+	}
 
 	return true;
 }
@@ -508,7 +534,6 @@ static bool build_leaf_map_leaf_faces(build_leaf_map_data *data, long leaf_index
 	build_leaf_map_face_set const *face_set = &data->face_sets[data->plane_count];
 	long face_count = 0;
 	bool success = true;
-	long used_face_count;
 	long face_index;
 
 	for (face_index = 0; face_index < face_set->face_count; face_index++)
@@ -521,39 +546,43 @@ static bool build_leaf_map_leaf_faces(build_leaf_map_data *data, long leaf_index
 
 	if (face_count == 0)
 	{
-		error(_error_silent, "### WARNING leaf #%d in leaf map had no valid faces (%d total in face set)", leaf_index, face_set->face_count);
+		error(_error_silent, c_string_resource(2642).c_str(), leaf_index, face_set->face_count); /* ### WARNING leaf #%d in leaf map had no valid faces (%d total in face set) */
 	}
 
 	if (!tag_block_resize(&leaf->faces, face_count))
 	{
-		error(_error_silent, "### OUT OF MEMORY couldn't allocate %d leaf faces", face_count);
-		return false;
+		error(_error_silent, c_string_resource(2643).c_str(), face_count); /* ### OUT OF MEMORY couldn't allocate %d leaf faces */
+		success = false;
 	}
-
-	used_face_count = 0;
-
-	for (face_index = 0; face_index < face_set->face_count; face_index++)
+	else
 	{
-		build_leaf_map_face const *face = &face_set->faces[face_index];
+		long face_index;
+		long used_face_count = 0;
 
-		if (face->vertex_count > 0)
+		for (face_index = 0; face_index < face_set->face_count; face_index++)
 		{
-			map_leaf_face *leaf_face = TAG_BLOCK_GET_ELEMENT(&leaf->faces, used_face_count++, map_leaf_face);
-
-			leaf_face->plane_designator = face->plane_designator;
-
-			if (!tag_block_resize(&leaf_face->vertices, face->vertex_count))
+			if (face_set->faces[face_index].vertex_count > 0)
 			{
-				error(_error_silent, "### OUT OF MEMORY couldn't allocate %d leaf face vertices", face->vertex_count);
-				success = false;
-				break;
+				build_leaf_map_face const *face = &face_set->faces[face_index];
+				map_leaf_face *leaf_face = TAG_BLOCK_GET_ELEMENT(&leaf->faces, used_face_count++, map_leaf_face);
+
+				leaf_face->plane_designator = face->plane_designator;
+
+				if (!tag_block_resize(&leaf_face->vertices, face->vertex_count))
+				{
+					error(_error_silent, c_string_resource(2644).c_str(), face->vertex_count); /* ### OUT OF MEMORY couldn't allocate %d leaf face vertices */
+					success = false;
+					break;
+				}
+				else
+				{
+					csmemcpy(tag_block_get_address(&leaf_face->vertices), face->vertices, face->vertex_count * sizeof(real_point3d));
+				}
 			}
-
-			csmemcpy(leaf_face->vertices.address, face->vertices, face->vertex_count * sizeof(real_point3d));
 		}
-	}
 
-	match_assert(THIS_FILE, 740, used_face_count == face_count);
+		match_assert(THIS_FILE, 740, used_face_count == face_count);
+	}
 
 	return success;
 }
@@ -565,7 +594,7 @@ static bool remove_sliver_connections(leaf_map *map, leaf_map_input_data const *
 		long used_connection_count = 0;
 		long connection_index;
 
-		progress_new("removing sliver connections");
+		progress_new(c_string_resource(5028).c_str()); /* removing sliver connections */
 
 		for (connection_index = 0; connection_index < map->connections.count; connection_index++)
 		{
@@ -573,7 +602,7 @@ static bool remove_sliver_connections(leaf_map *map, leaf_map_input_data const *
 
 			progress_update(connection_index, map->connections.count);
 
-			if (leaf_map_detect_sliver_connection(map, connection->area, connection->vertices.count, (real_point3d const *)connection->vertices.address))
+			if (leaf_map_detect_sliver_connection(map, connection->area, connection->vertices.count, (real_point3d const *)tag_block_get_address(&connection->vertices)))
 			{
 				connection->plane_index = NONE;
 				connection->leaf_indices[0] = NONE;
@@ -591,7 +620,7 @@ static bool remove_sliver_connections(leaf_map *map, leaf_map_input_data const *
 					connection->leaf_indices[0] = NONE;
 					connection->leaf_indices[1] = NONE;
 					connection->vertices.count = 0;
-					connection->vertices.address = NULL;
+					connection->vertices.offset_from_base_address = NONE;
 				}
 			}
 		}
@@ -622,7 +651,7 @@ static bool build_leaf_connection_designators(leaf_map *map)
 {
 	long connection_index;
 
-	progress_new("building leaf connections");
+	progress_new(c_string_resource(5029).c_str()); /* building leaf connections */
 
 	for (connection_index = 0; connection_index < map->connections.count; connection_index++)
 	{
@@ -640,8 +669,10 @@ static bool build_leaf_connection_designators(leaf_map *map)
 			{
 				return false;
 			}
-
-			*TAG_BLOCK_GET_ELEMENT(&leaf->connection_designators, connection_designator_index, long) = connection_index;
+			else
+			{
+				*TAG_BLOCK_GET_ELEMENT(&leaf->connection_designators, connection_designator_index, long) = connection_index;
+			}
 		}
 	}
 
@@ -663,7 +694,6 @@ void leaf_map_get_leaf_bounds(leaf_map const *map, long leaf_index, real_point3d
 	if (leaf->faces.count > 0)
 	{
 		real_rectangle3d bounds = *global_null_rectangle3d;
-		real_point3d maximum;
 		short face_index;
 
 		for (face_index = 0; face_index < leaf->faces.count; face_index++)
@@ -710,6 +740,9 @@ void leaf_map_get_leaf_bounds(leaf_map const *map, long leaf_index, real_point3d
 		bounding_sphere_center->x = (bounds.x0 + bounds.x1) * 0.5f;
 		bounding_sphere_center->y = (bounds.y0 + bounds.y1) * 0.5f;
 		bounding_sphere_center->z = (bounds.z0 + bounds.z1) * 0.5f;
+
+		real_point3d maximum;
+
 		maximum.x = bounds.x1;
 		maximum.y = bounds.y1;
 		maximum.z = bounds.z1;
@@ -717,7 +750,7 @@ void leaf_map_get_leaf_bounds(leaf_map const *map, long leaf_index, real_point3d
 	}
 	else
 	{
-		error(_error_silent, "### WARNING tried to get bounds for leaf #%d with no faces in leaf map", leaf_index);
+		error(_error_silent, c_string_resource(2647).c_str(), leaf_index); /* ### WARNING tried to get bounds for leaf #%d with no faces in leaf map */
 		*bounding_sphere_center = *global_origin3d;
 		*bounding_sphere_radius = 0.1f;
 	}
@@ -726,7 +759,7 @@ void leaf_map_get_leaf_bounds(leaf_map const *map, long leaf_index, real_point3d
 void leaf_map_close_connection(leaf_map *map, long connection_index)
 {
 	leaf_connection const *connection = TAG_BLOCK_GET_ELEMENT(&map->connections, connection_index, leaf_connection);
-	long side;
+	short side;
 
 	for (side = 0; side < 2; side++)
 	{
@@ -739,7 +772,7 @@ void leaf_map_close_connection(leaf_map *map, long connection_index)
 
 			if ((*connection_designator & k_leaf_connection_designator_index_mask) == connection_index)
 			{
-				*connection_designator |= k_leaf_connection_designator_closed_flag;
+				*connection_designator = LARGE_BSP3D_DESIGNATOR(*connection_designator & k_leaf_connection_designator_index_mask, true);
 				break;
 			}
 		}
@@ -759,7 +792,7 @@ bool leaf_map_closure(leaf_map const *map, unsigned long const *marked_leaves, u
 
 	for (leaf_index = 0; leaf_index < map->leaves.count; leaf_index++)
 	{
-		if (BIT_VECTOR_TEST_FLAG(result, leaf_index))
+		if (BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 1396, result), leaf_index))
 		{
 			leaf_map_family_mark(map, result, leaf_index);
 		}
@@ -778,9 +811,9 @@ static void leaf_map_family_mark(leaf_map const *map, unsigned long *marked_leav
 		leaf_connection const *connection = TAG_BLOCK_GET_ELEMENT(&map->connections, *TAG_BLOCK_GET_ELEMENT(&leaf->connection_designators, designator_index, long) & k_leaf_connection_designator_index_mask, leaf_connection);
 		long other_leaf_index = connection->leaf_indices[0] == leaf_index ? connection->leaf_indices[1] : connection->leaf_indices[0];
 
-		if (!BIT_VECTOR_TEST_FLAG(marked_leaves, other_leaf_index))
+		if (!BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 1419, marked_leaves), other_leaf_index))
 		{
-			BIT_VECTOR_SET_FLAG(marked_leaves, other_leaf_index, true);
+			BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 1421, marked_leaves), other_leaf_index, true);
 			leaf_map_family_mark(map, marked_leaves, other_leaf_index);
 		}
 	}
@@ -802,9 +835,7 @@ void render_debug_leaf_connection(leaf_map const *map, long connection_index, bo
 	{
 		if (draw_outline)
 		{
-			long next_vertex_index = vertex_index + 1 < connection->vertices.count ? vertex_index + 1 : 0;
-
-			render_debug_line(true, TAG_BLOCK_GET_ELEMENT(&connection->vertices, vertex_index, real_point3d), TAG_BLOCK_GET_ELEMENT(&connection->vertices, next_vertex_index, real_point3d), global_real_argb_red);
+			render_debug_line(true, TAG_BLOCK_GET_ELEMENT(&connection->vertices, vertex_index, real_point3d), TAG_BLOCK_GET_ELEMENT(&connection->vertices, vertex_index + 1 < connection->vertices.count ? vertex_index + 1 : 0, real_point3d), global_real_argb_red);
 		}
 
 		if (draw_faces && vertex_index >= 1 && vertex_index + 1 < connection->vertices.count)
@@ -818,38 +849,29 @@ long leaf_map_find_path(leaf_map const *map, long leaf0_index, long leaf1_index,
 {
 	unsigned long visited_leaves[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_LEAVES_PER_BSP3D)];
 	short read = 0;
-	short write;
+	short write = 0;
 	bool found_path = false;
 	long found_path_length = 0;
+	visited_leaf_storage *first_entry;
 
 	match_assert(THIS_FILE, 1635, leaf0_index>=0 && leaf0_index<map->leaves.count);
 	match_assert(THIS_FILE, 1636, leaf1_index>=0 && leaf1_index<map->leaves.count);
 	match_assert(THIS_FILE, 1637, leaf0_index!=leaf1_index);
 	match_assert(THIS_FILE, 1639, map->leaves.count<=MAXIMUM_LEAVES_PER_BSP3D);
 
-	write = 0;
 	csmemset(visited_leaves, 0, BIT_VECTOR_SIZE_IN_LONGS(map->leaves.count) * sizeof(unsigned long));
-	write++;
-	BIT_VECTOR_SET_FLAG(visited_leaves, leaf0_index, true);
-	leaf_storage[0].leaf_index = leaf0_index;
-	leaf_storage[0].previous_entry_index = NONE;
-	leaf_storage[0].path_depth = 0;
-	leaf_storage[0].connection_index = NONE;
+	first_entry = &leaf_storage[write++];
+	BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 1645, visited_leaves), leaf0_index, true);
+	first_entry->leaf_index = leaf0_index;
+	first_entry->previous_entry_index = NONE;
+	first_entry->path_depth = 0;
+	first_entry->connection_index = NONE;
 
-	while (read < write && write < maximum_leaf_storage)
+	while (read < write && write < maximum_leaf_storage && leaf_storage[read].path_depth < maximum_path_length - 1 && !found_path)
 	{
-		visited_leaf_storage const *read_entry = &leaf_storage[read];
-		map_leaf const *leaf;
-		long leaf_index;
+		long leaf_index = leaf_storage[read].leaf_index;
+		map_leaf const *leaf = TAG_BLOCK_GET_ELEMENT(&map->leaves, LARGE_BSP3D_DESIGNATOR_INDEX(leaf_index), map_leaf);
 		long connection_designator_index;
-
-		if (read_entry->path_depth >= maximum_path_length - 1 || found_path)
-		{
-			break;
-		}
-
-		leaf_index = read_entry->leaf_index;
-		leaf = TAG_BLOCK_GET_ELEMENT(&map->leaves, LARGE_BSP3D_DESIGNATOR_INDEX(leaf_index), map_leaf);
 
 		for (connection_designator_index = 0; connection_designator_index < leaf->connection_designators.count; connection_designator_index++)
 		{
@@ -861,7 +883,7 @@ long leaf_map_find_path(leaf_map const *map, long leaf0_index, long leaf1_index,
 				leaf_connection const *connection = TAG_BLOCK_GET_ELEMENT(&map->connections, connection_index, leaf_connection);
 				long next_leaf_index = connection->leaf_indices[0] == leaf_index ? connection->leaf_indices[1] : connection->leaf_indices[0];
 
-				if (!BIT_VECTOR_TEST_FLAG(visited_leaves, next_leaf_index))
+				if (!BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 1668, visited_leaves), next_leaf_index))
 				{
 					visited_leaf_storage *write_entry = &leaf_storage[write++];
 
@@ -869,9 +891,9 @@ long leaf_map_find_path(leaf_map const *map, long leaf0_index, long leaf1_index,
 
 					write_entry->leaf_index = next_leaf_index;
 					write_entry->previous_entry_index = read;
-					write_entry->path_depth = read_entry->path_depth + 1;
+					write_entry->path_depth = leaf_storage[read].path_depth + 1;
 					write_entry->connection_index = connection_index;
-					BIT_VECTOR_SET_FLAG(visited_leaves, next_leaf_index, true);
+					BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 1678, visited_leaves), next_leaf_index, true);
 				}
 
 				if (next_leaf_index == leaf1_index)
@@ -879,15 +901,14 @@ long leaf_map_find_path(leaf_map const *map, long leaf0_index, long leaf1_index,
 					found_path = true;
 					break;
 				}
-
-				if (write >= maximum_leaf_storage)
+				else if (write >= maximum_leaf_storage)
 				{
 					break;
 				}
 			}
 		}
 
-		read++;
+		read = read + 1;
 	}
 
 	match_assert(THIS_FILE, 1696, write>0 && write<=maximum_leaf_storage);
@@ -921,22 +942,13 @@ long leaf_map_find_path(leaf_map const *map, long leaf0_index, long leaf1_index,
 
 					for (vertex_index = 0; vertex_index < face->vertices.count; vertex_index++)
 					{
-						real_point3d const *vertex = TAG_BLOCK_GET_ELEMENT(&face->vertices, vertex_index, real_point3d);
-
-						leaf_center.x += vertex->x;
-						leaf_center.y += vertex->y;
-						leaf_center.z += vertex->z;
+						add_vectors3d((real_vector3d const *)&leaf_center, TAG_BLOCK_GET_ELEMENT(&face->vertices, vertex_index, real_vector3d), (real_vector3d *)&leaf_center);
 					}
 
 					total_vertex_count += face->vertices.count;
 				}
 
-				{
-					double scale = 1.0f / total_vertex_count;
-					path_leaf_centroids[current_path_depth].x = leaf_center.x * scale;
-					path_leaf_centroids[current_path_depth].y = leaf_center.y * scale;
-					path_leaf_centroids[current_path_depth].z = leaf_center.z * scale;
-				}
+				scale_vector3d((real_vector3d const *)&leaf_center, 1.0f / total_vertex_count, (real_vector3d *)&path_leaf_centroids[current_path_depth]);
 			}
 
 			if (leaf_entry->connection_index != NONE)
@@ -947,19 +959,10 @@ long leaf_map_find_path(leaf_map const *map, long leaf0_index, long leaf1_index,
 
 				for (vertex_index = 0; vertex_index < connection->vertices.count; vertex_index++)
 				{
-					real_point3d const *vertex = TAG_BLOCK_GET_ELEMENT(&connection->vertices, vertex_index, real_point3d);
-
-					connection_center.x += vertex->x;
-					connection_center.y += vertex->y;
-					connection_center.z += vertex->z;
+					add_vectors3d((real_vector3d const *)&connection_center, TAG_BLOCK_GET_ELEMENT(&connection->vertices, vertex_index, real_vector3d), (real_vector3d *)&connection_center);
 				}
 
-				{
-					double scale = 1.0f / connection->vertices.count;
-					path_connection_centroids[current_path_depth].x = connection_center.x * scale;
-					path_connection_centroids[current_path_depth].y = connection_center.y * scale;
-					path_connection_centroids[current_path_depth].z = connection_center.z * scale;
-				}
+				scale_vector3d((real_vector3d const *)&connection_center, 1.0f / connection->vertices.count, (real_vector3d *)&path_connection_centroids[current_path_depth]);
 			}
 			else
 			{
@@ -995,9 +998,7 @@ void render_debug_leaf(leaf_map const *map, long leaf_index, bool draw_outline, 
 			{
 				if (draw_outline)
 				{
-					long next_vertex_index = vertex_index + 1 < face->vertices.count ? vertex_index + 1 : 0;
-
-					render_debug_line(true, TAG_BLOCK_GET_ELEMENT(&face->vertices, vertex_index, real_point3d), TAG_BLOCK_GET_ELEMENT(&face->vertices, next_vertex_index, real_point3d), global_real_argb_white);
+					render_debug_line(true, TAG_BLOCK_GET_ELEMENT(&face->vertices, vertex_index, real_point3d), TAG_BLOCK_GET_ELEMENT(&face->vertices, vertex_index + 1 < face->vertices.count ? vertex_index + 1 : 0, real_point3d), global_real_argb_white);
 				}
 
 				if (draw_faces && vertex_index >= 1 && vertex_index + 1 < face->vertices.count)
@@ -1033,17 +1034,8 @@ void render_debug_leaf_path(leaf_map const *map, long leaf0_index, long leaf1_in
 	{
 		for (path_index = 0; path_index < path_length; path_index++)
 		{
-			map_leaf const *leaf;
-			long designator_index;
-
 			render_debug_point(true, &leaf_points[path_index], 0.125f, global_real_argb_green);
-
-			leaf = TAG_BLOCK_GET_ELEMENT(&map->leaves, leaf_indices[path_index] & k_leaf_connection_designator_index_mask, map_leaf);
-
-			for (designator_index = 0; designator_index < leaf->connection_designators.count; designator_index++)
-			{
-				render_debug_leaf_connection(map, *TAG_BLOCK_GET_ELEMENT(&leaf->connection_designators, designator_index, long), true, false);
-			}
+			render_debug_leaf(map, leaf_indices[path_index], false, false, true, false);
 
 			if (path_index > 0)
 			{

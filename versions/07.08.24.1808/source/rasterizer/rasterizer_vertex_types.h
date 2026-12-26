@@ -13,7 +13,6 @@ enum e_rasterizer_vertex_type
 {
 	_rasterizer_vertex_type_none = 0,
 	_rasterizer_vertex_type_rigid,
-	_rasterizer_vertex_type_rigid_compressed,
 	_rasterizer_vertex_type_skinned_1_node,
 	_rasterizer_vertex_type_skinned_1_node_compressed,
 	_rasterizer_vertex_type_skinned_2_nodes,
@@ -42,7 +41,10 @@ enum e_rasterizer_vertex_type
 	_rasterizer_vertex_type_texcoord_tangent_space,
 	_rasterizer_vertex_type_texcoord_tangent_space_compressed,
 
-	NUMBER_OF_RASTERIZER_VERTEX_TYPES
+	NUMBER_OF_RASTERIZER_VERTEX_TYPES,
+
+	/* gone in 2007, for code that is not converted yet */
+	_rasterizer_vertex_type_rigid_compressed
 };
 
 /* ---------- prototypes */

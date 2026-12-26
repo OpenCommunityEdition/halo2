@@ -21,7 +21,7 @@ public:
 
 	~c_model_animation_container()
 	{
-		match_assert("..\\..\\source\\tool\\animations\\model_animation_container.h", 55, m_tag_index==NONE);
+		match_assert("e:\\h2v\\main\\source\\h2tool\\animations\\model_animation_container.h", 55, m_tag_index==NONE);
 	}
 
 	bool open_for_reading(char const *name);
@@ -49,7 +49,7 @@ public:
 	{
 		if (tag_is_open())
 		{
-			match_assert("..\\..\\source\\tool\\animations\\model_animation_container.h", 83, TEST_BIT(m_flags, _open_for_writing));
+			match_assert("e:\\h2v\\main\\source\\h2tool\\animations\\model_animation_container.h", 83, TEST_BIT(m_flags, _open_for_writing));
 
 			return c_model_animation_graph::get_writable(m_tag_index);
 		}

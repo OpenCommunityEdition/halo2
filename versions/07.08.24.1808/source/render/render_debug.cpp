@@ -15,6 +15,7 @@
 #include "render/render_debug.h"
 #include "render/render_visibility.h"
 #include "text/draw_string.h"
+#include "text/unicode.h"
 
 #include <stdarg.h>
 
@@ -315,7 +316,7 @@ void render_debug_notify_game_tick_end(void)
 
 real_argb_color const *render_debug_random_color(real_argb_color *color)
 {
-	return render_debug_unique_color(_random(get_local_random_seed_address(), NULL, THIS_FILE, 359), color);
+	return render_debug_unique_color(_random(get_local_random_seed_address(), NULL, THIS_FILE, 363), color);
 }
 
 real_argb_color const *render_debug_unique_color(long index, real_argb_color *color)
@@ -330,10 +331,10 @@ real_argb_color const *render_debug_unique_color(long index, real_argb_color *co
 void render_debug_spray(void (*collision_proc)(collision_result *, void *), long collision_flags, long x_count, long y_count, void *context)
 {
 	real const k_collision_debug_length = 100.0f;
-	real_rectangle2d bounds;
 	real_vector3d basis[3];
 	short x;
 	short y;
+	real_rectangle2d bounds;
 
 	match_assert(THIS_FILE, 387, collision_proc);
 
@@ -355,8 +356,8 @@ void render_debug_spray(void (*collision_proc)(collision_result *, void *), long
 	{
 		for (x = 0; x < x_count; x++)
 		{
-			real_vector3d cast_direction;
 			collision_result collision;
+			real_vector3d cast_direction;
 
 			cast_direction.i = x * basis[0].i + y * basis[1].i + basis[2].i;
 			cast_direction.j = x * basis[0].j + y * basis[1].j + basis[2].j;
@@ -387,8 +388,8 @@ void render_debug_point2d(bool immediate, real_plane3d const *plane, short proje
 void render_debug_line2d(bool immediate, real_plane3d const *plane, short projection_axis, bool projection_sign, real_point2d const *p0, real_point2d const *p1, real_argb_color const *color, real offset)
 {
 	match_assert(THIS_FILE, 463, plane);
-	match_assert(THIS_FILE, 460, p0);
-	match_assert(THIS_FILE, 461, p1);
+	match_assert(THIS_FILE, 464, p0);
+	match_assert(THIS_FILE, 465, p1);
 	match_assert(THIS_FILE, 466, color);
 
 	real_point3d q0;
@@ -937,11 +938,13 @@ void render_debug_box_outline_oriented(bool immediate, real_rectangle3d const *b
 
 void render_debug_box_outline_unclipped(bool immediate, real_rectangle3d const *bounds, real_argb_color const *color)
 {
+	real_point3d corners[k_box_corner_count];
+	real_vector3d camera_vectors[k_box_corner_count];
+	long corner_index;
 	long distance = 0;
 
 	match_assert(THIS_FILE, 1204, bounds);
 
-	real_point3d corners[k_box_corner_count];
 	corners[0].x = bounds->x0;
 	corners[0].y = bounds->y0;
 	corners[0].z = bounds->z0;
@@ -966,9 +969,6 @@ void render_debug_box_outline_unclipped(bool immediate, real_rectangle3d const *
 	corners[7].x = bounds->x1;
 	corners[7].y = bounds->y1;
 	corners[7].z = bounds->z1;
-
-	real_vector3d camera_vectors[k_box_corner_count];
-	long corner_index;
 
 	for (corner_index = 0; corner_index < k_box_corner_count; corner_index++)
 	{
@@ -1059,25 +1059,27 @@ void render_debug_cone_outline(bool immediate, real_point3d const *origin, real_
 {
 	long const k_side_count = 10;
 
+	real_vector3d circle_up;
+	real_vector3d circle_left;
+	real_point3d circle_center;
+	real_point3d circle_corners[k_side_count];
+	long corner_index;
+	real circle_radius;
+	real length_along_center;
 	real_vector3d local_center = *center;
+
 	normalize3d(&local_center);
 
-	real circle_radius = sin(cone_angle) * length_along_edge;
-	real length_along_center = cos(cone_angle) * length_along_edge;
+	circle_radius = sin(cone_angle) * length_along_edge;
+	length_along_center = cos(cone_angle) * length_along_edge;
 
-	real_point3d circle_center;
 	point_from_line3d(origin, &local_center, length_along_center, &circle_center);
 
-	real_vector3d circle_up;
 	perpendicular3d(&local_center, &circle_up);
 	normalize3d(&circle_up);
 
-	real_vector3d circle_left;
 	cross_product3d(&circle_up, &local_center, &circle_left);
 	normalize3d(&circle_left);
-
-	real_point3d circle_corners[k_side_count];
-	long corner_index;
 
 	for (corner_index = 0; corner_index < k_side_count; corner_index++)
 	{
@@ -1111,6 +1113,24 @@ void render_debug_string_at_point(real_point3d const *point, char const *string,
 	render_debug_add_cache_entry(_cache_entry_type_string_at_point, string, point, color);
 }
 
+void render_debug_string_at_point(real_point3d const *point, wchar_t const *string, real_argb_color const *color)
+{
+	match_assert(THIS_FILE, 1431, point);
+	match_assert(THIS_FILE, 1432, string);
+	match_assert(THIS_FILE, 1433, color);
+
+	/* One byte for each character is too little when the text is not plain ASCII. */
+	long utf8_string_size = wcslen(string) + 1;
+	utf8 *utf8_string = new utf8[utf8_string_size];
+
+	match_assert(THIS_FILE, 1438, utf8_string);
+
+	wchar_string_to_utf8_string(string, utf8_string, utf8_string_size);
+	render_debug_add_cache_entry(_cache_entry_type_string_at_point, (char const *)utf8_string, point, color);
+
+	delete[] utf8_string;
+}
+
 /* ---------- private code */
 
 static void render_debug_cache_sort(void)
@@ -1131,7 +1151,7 @@ static bool render_debug_cache_sort_function(void const *p0, void const *p1, voi
 	{
 		return false;
 	}
-	if (entry0->layer > entry1->layer)
+	else if (entry0->layer > entry1->layer)
 	{
 		return true;
 	}
@@ -1140,7 +1160,7 @@ static bool render_debug_cache_sort_function(void const *p0, void const *p1, voi
 	{
 		return false;
 	}
-	if (type_list[entry0->type] > type_list[entry1->type])
+	else if (type_list[entry0->type] > type_list[entry1->type])
 	{
 		return true;
 	}
@@ -1149,7 +1169,7 @@ static bool render_debug_cache_sort_function(void const *p0, void const *p1, voi
 	{
 		return false;
 	}
-	if (entry0->sort_key > entry1->sort_key)
+	else if (entry0->sort_key > entry1->sort_key)
 	{
 		return true;
 	}
@@ -1253,19 +1273,18 @@ static void render_debug_cache_draw(bool render_game_tick_cache)
 
 static void render_debug_string_immediate(short const *tab_stops, short tab_stop_count, char const *string)
 {
-	short old_tab_stop_count = font_drawing_globals.tab_stop_count;
 	short old_tab_stops[k_maximum_number_of_tab_stops];
+	short old_tab_stop_count = font_drawing_globals.tab_stop_count;
 
-	/* This copies only half of the tab stops: the size is in bytes. */
 	if (old_tab_stop_count > 0)
 	{
-		csmemcpy(old_tab_stops, font_drawing_globals.tab_stops, old_tab_stop_count);
+		match_assert(THIS_FILE, 1386, old_tab_stop_count*sizeof(short) <= sizeof(old_tab_stops));
+		csmemcpy(old_tab_stops, font_drawing_globals.tab_stops, old_tab_stop_count * sizeof(short));
 	}
 
 	match_assert(THIS_FILE, 1390, string);
 
 	draw_string_set_tab_stops(tab_stops, tab_stop_count);
-	interface_set_bitmap_text_draw_mode(0, _text_style_plain, _text_justification_left, 0, 5, 0);
 	rasterizer_debug_end();
 	rasterizer_draw_string(NULL, NULL, NULL, 0, string);
 	rasterizer_debug_begin(true);
@@ -1283,13 +1302,19 @@ static void render_debug_string_at_point_immediate(real_point3d const *point, ch
 	if (render_camera_world_to_screen(&render.camera, &render.projection, point, &screen_point))
 	{
 		rectangle2d bounds;
+		real_argb_color draw_color;
+		real_argb_color shadow_color;
 
 		bounds.x0 = (short)(screen_point.x - render.camera.viewport_bounds.x0);
 		bounds.y0 = (short)(screen_point.y - render.camera.viewport_bounds.y0);
 		bounds.x1 = SHORT_MAX;
 		bounds.y1 = SHORT_MAX;
 
-		interface_set_bitmap_text_draw_mode(0, _text_style_plain, _text_justification_left, 0, 5, 0);
+		draw_color = *color;
+		shadow_color.rgb = *global_real_rgb_black;
+		shadow_color.alpha = draw_color.alpha;
+
+		draw_string_set_draw_mode((e_font_id)0, _text_style_plain, _text_justification_left, 0, &draw_color, &shadow_color);
 		draw_string_set_color(color);
 		rasterizer_draw_string(&bounds, NULL, NULL, 0, string);
 	}
@@ -1504,10 +1529,10 @@ static char const *render_debug_add_cache_string(char const *string)
 
 	if (!cache_string)
 	{
-		if (render_debug_globals.cache_string_length < MAXIMUM_CACHE_STRING_LENGTH)
+		if (render_debug_globals.cache_string_length >= 0 && render_debug_globals.cache_string_length < MAXIMUM_CACHE_STRING_LENGTH)
 		{
 			cache_string = &render_debug_globals.cache_string[render_debug_globals.cache_string_length];
-			strncpy(cache_string, string, MAXIMUM_CACHE_STRING_LENGTH - render_debug_globals.cache_string_length);
+			strncpy_s(cache_string, MAXIMUM_CACHE_STRING_LENGTH - render_debug_globals.cache_string_length, string, MAXIMUM_CACHE_STRING_LENGTH - render_debug_globals.cache_string_length - 1);
 			render_debug_globals.cache_string[MAXIMUM_CACHE_STRING_LENGTH] = 0;
 
 			render_debug_globals.cache_string_length += strlen(string) + 1;
@@ -1537,7 +1562,7 @@ static void render_debug_build_circle_points(real radius, real_point2d *points)
 
 	set_real_point2d(&points[0], radius, 0.0f);
 
-	for (point_index = 0; point_index + 1 < CIRCLE_DIVISIONS; point_index++)
+	for (point_index = 0; point_index < CIRCLE_DIVISIONS; point_index++)
 	{
 		rotate_vector2d((real_vector2d const *)&points[point_index], sine_angle, cosine_angle, (real_vector2d *)&points[point_index + 1]);
 	}

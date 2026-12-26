@@ -124,7 +124,7 @@ protected:
 	void format_status_text_for_online_user(_XONLINE_FRIEND const *online_friend);
 	void format_status_text_for_online_mgs(_XONLINE_FRIEND const *online_friend, s_halo_state_data const *friend_state_data);
 	void format_status_text_for_online_halo(_XONLINE_FRIEND const *online_friend, s_halo_state_data const *friend_state_data);
-	bool get_time_string(c_static_wchar_string<256> *status_string, s_halo_state_data const *friend_state_data);
+	bool get_time_string(c_static_wchar_string<512> *status_string, s_halo_state_data const *friend_state_data);
 	void format_status_text_for_offline_user();
 
 private:

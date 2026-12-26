@@ -18,7 +18,7 @@
 
 /* ---------- constants */
 
-#define HS_REMOTE_TYPES_H "..\\..\\source\\hs\\remote\\hs_remote_types.h"
+#define HS_REMOTE_TYPES_H "e:\\h2v\\main\\source\\hs\\remote\\hs_remote_types.h"
 
 /* what a control of a mixing board is: a hs_remote_type or one of these, which only change the layout. The names are guesses. */
 enum
@@ -157,7 +157,7 @@ public:
 		switch (m_type)
 		{
 			case _hs_remote_type_string:
-				csstrnzcpy(string, m_value.string_value ? *m_value.string_value : CString(""), string_size);
+				csstrnzcpy(string, m_value.string_value ? *m_value.string_value : CStringA(""), string_size);
 				break;
 
 			case _hs_remote_type_bool:
@@ -312,7 +312,7 @@ protected:
 		switch (m_type)
 		{
 			case _hs_remote_type_string:
-				m_value.string_value = new CString;
+				m_value.string_value = new CStringA;
 				break;
 
 			case _hs_remote_type_bool:
@@ -356,7 +356,7 @@ protected:
 	hs_remote_type m_type;
 	union
 	{
-		CString *string_value;
+		CStringA *string_value;
 		bool bool_value;
 		real real_value;
 		long long_value;

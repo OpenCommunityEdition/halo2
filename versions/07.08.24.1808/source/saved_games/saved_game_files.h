@@ -21,7 +21,6 @@ enum e_saved_game_file_type
 	_saved_game_file_type_game_variant_ctf,
 	_saved_game_file_type_game_variant_assault,
 	_saved_game_file_type_game_variant_territories,
-	_saved_game_file_type_playlist,
 	k_number_of_saved_game_file_types,
 
 	k_first_game_variant_saved_game_file_type = _saved_game_file_type_game_variant_slayer,
@@ -70,7 +69,7 @@ struct s_game_variant;
 
 struct s_enumerated_saved_game_file
 {
-	c_static_string<20> directory_path;
+	c_static_wchar_string<260> directory_path;
 	c_static_wchar_string<17> display_name;
 	e_saved_game_file_type type;
 	byte unused;
@@ -88,7 +87,7 @@ struct s_mini_saved_game_io_completion
 struct s_saved_game_io_completion : public s_mini_saved_game_io_completion
 {
 	/* a write keeps its c_saved_game_metadata_updater here, see get_metadata_updater_pointer */
-	char full_path[256];
+	char full_path[2048];
 	real volatile progress;
 };
 
@@ -98,6 +97,7 @@ void saved_game_files_initialize(void);
 void saved_game_files_initialize_for_new_map(void);
 void saved_game_files_dispose_from_old_map(void);
 void saved_game_files_dispose(void);
+bool saved_game_files_get_root_directory(wchar_t *full_path);
 void saved_game_files_update(void);
 void saved_game_files_make_up_to_date(void);
 void saved_game_files_dirty_tracked_files(void);
@@ -126,7 +126,7 @@ bool update_cached_saved_game_file_entry(long saved_game_file_index, s_enumerate
 e_saved_game_file_type game_variant_get_file_type(s_game_variant const *variant);
 e_saved_game_file_type saved_game_file_type_from_game_variant_type(e_game_variant_type variant_type);
 e_game_variant_type game_variant_type_from_file_type(e_saved_game_file_type type);
-char const *saved_game_file_get_file_name(e_saved_game_file_type type);
+wchar_t const *saved_game_file_get_file_name(e_saved_game_file_type type);
 bool saved_game_is_default_from_saved_game_file_index(long saved_game_file_index);
 short enumerated_index_from_saved_game_file_index(long saved_game_file_index);
 e_memory_unit memory_unit_from_saved_game_file_index(long saved_game_file_index);
@@ -138,7 +138,7 @@ long saved_game_files_compute_storage_block_count(e_saved_game_file_type saved_g
 long saved_game_files_compute_storage_block_count_direct(long size);
 bool saved_game_files_sufficient_storage_block_available(long block_count);
 bool saved_game_files_verify_storage_requirements(void);
-bool saved_game_create_metadata_image(char const *directory_path, e_saved_game_file_type saved_game_file_type);
+bool saved_game_create_metadata_image(wchar_t const *directory_path, e_saved_game_file_type saved_game_file_type);
 void saved_game_files_add_default_game_variant(s_game_variant const *default_variant);
 void saved_game_files_add_tracked_saved_game(long saved_game_file_index);
 long saved_game_files_refresh_tracked_saved_game(long saved_game_file_index);
@@ -153,9 +153,9 @@ bool saved_game_file_read_auxilary_data_nonblocking(long saved_game_file_index, 
 bool saved_game_file_write_auxilary_data_nonblocking(long saved_game_file_index, void const *header, long header_size, void const *data, long data_size, s_saved_game_io_completion *completion);
 bool saved_game_file_write_non_roamable_title_data_nonblocking(void const *buffer, long size, s_mini_saved_game_io_completion *completion);
 bool saved_game_file_read_non_roamable_title_data_nonblocking(void *buffer, long size, s_mini_saved_game_io_completion *completion);
-bool saved_game_file_get_path_to_enclosing_directory(long saved_game_file_index, c_static_string<256> *out_full_path);
-bool saved_game_file_get_auxilary_file_path(long saved_game_file_index, c_static_string<256> *out_full_path);
-bool get_saved_game_full_path(char const *in_directory_path, e_saved_game_file_type saved_game_file_type, c_static_string<256> *out_full_path);
+bool saved_game_file_get_path_to_enclosing_directory(long saved_game_file_index, c_static_wchar_string<256> *out_full_path);
+bool saved_game_file_get_auxilary_file_path(long saved_game_file_index, c_static_wchar_string<256> *out_full_path);
+bool get_saved_game_full_path(wchar_t const *in_directory_path, e_saved_game_file_type saved_game_file_type, c_static_wchar_string<256> *out_full_path);
 bool get_saved_game_full_display_name(wchar_t const *display_name, e_saved_game_file_type saved_game_file_type, e_language language, c_static_wchar_string<128> *out_full_display_name);
 
 #endif // __SAVED_GAME_FILES_H__

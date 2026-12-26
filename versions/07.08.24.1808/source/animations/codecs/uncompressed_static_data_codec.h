@@ -11,7 +11,7 @@
 
 /* ---------- constants */
 
-#define UNCOMPRESSED_STATIC_DATA_CODEC_H "..\\..\\source\\animations\\codecs\\uncompressed_static_data_codec.h"
+#define UNCOMPRESSED_STATIC_DATA_CODEC_H "e:\\h2v\\main\\source\\animations\\codecs\\uncompressed_static_data_codec.h"
 
 /* ---------- classes */
 

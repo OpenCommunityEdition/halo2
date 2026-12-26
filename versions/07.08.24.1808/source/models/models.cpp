@@ -51,6 +51,8 @@ long model_find_variant_by_name(long model_index, string_id variant_name)
 	{
 		s_model_definition const *model = model_definition_get(model_index);
 
+		match_assert(THIS_FILE, 52, model);
+
 		if (variant_name == _string_id_empty_string)
 		{
 			if (model->variants.count > 0)
@@ -90,6 +92,8 @@ long model_find_region_by_name(long model_index, string_id region_name)
 		s_model_definition const *model = model_definition_get(model_index);
 		long region_index;
 
+		match_assert(THIS_FILE, 99, model);
+
 		for (region_index = 0; region_index < model->runtime_regions.count; region_index++)
 		{
 			s_model_region const *region = TAG_BLOCK_GET_ELEMENT(&model->runtime_regions, region_index, s_model_region const);
@@ -114,6 +118,8 @@ long model_find_permutation_by_name(long model_index, long region_index, string_
 		s_model_definition const *model = model_definition_get(model_index);
 		s_model_region const *region = TAG_BLOCK_GET_ELEMENT(&model->runtime_regions, region_index, s_model_region const);
 		long permutation_index;
+
+		match_assert(THIS_FILE, 135, region);
 
 		for (permutation_index = 0; permutation_index < region->permutations.count; permutation_index++)
 		{
@@ -141,7 +147,7 @@ void model_set_region_permutation_direct(long model_index, long region_index, lo
 		s_model_definition const *model_definition = model_definition_get(model_index);
 		s_model_region const *model_region = TAG_BLOCK_GET_ELEMENT(&model_definition->runtime_regions, region_index, s_model_region const);
 
-		match_assert(THIS_FILE, 166, permutation_index < model_region->permutations.count);
+		match_assert(THIS_FILE, 172, model_region && permutation_index < model_region->permutations.count);
 	}
 
 	region_permutation_indices[region_index] = (char)permutation_index;
@@ -151,15 +157,22 @@ void model_set_region_permutation_direct(long model_index, long region_index, lo
 	region_information[region_index].looping_effect_index = NONE;
 }
 
-void model_select_initial_permutation(long model_index, long variant_index, char *region_permutation_indices, object_region_information *region_information, long disabled_regions)
+void model_select_initial_permutation(long model_index, long variant_index, long region_count, char *region_permutation_indices, object_region_information *region_information, long disabled_regions)
 {
 	s_model_definition const *model = model_definition_get(model_index);
 	long region_index;
 
+	match_assert(THIS_FILE, 195, model);
 	match_assert(THIS_FILE, 199, region_information);
 
 	for (region_index = 0; region_index < model->runtime_regions.count; region_index++)
 	{
+		if (region_index >= region_count)
+		{
+			match_assert(THIS_FILE, 206, false);
+			break;
+		}
+
 		region_permutation_indices[region_index] = NONE;
 		region_information[region_index].variant_permutation_index = NONE;
 		region_information[region_index].region_state = _model_state_default;
@@ -169,6 +182,12 @@ void model_select_initial_permutation(long model_index, long variant_index, char
 
 	for (region_index = 0; region_index < model->runtime_regions.count; region_index++)
 	{
+		if (region_index >= region_count)
+		{
+			match_assert(THIS_FILE, 221, false);
+			break;
+		}
+
 		s_model_region const *region = TAG_BLOCK_GET_ELEMENT(&model->runtime_regions, region_index, s_model_region const);
 		s_model_permutation_possibility possibilities[MAXIMUM_PERMUTATIONS_PER_MODEL_REGION];
 		long possibility_count = 0;
@@ -246,9 +265,11 @@ void model_select_initial_permutation(long model_index, long variant_index, char
 	}
 }
 
-bool model_set_state_or_property_per_region(long object_index, long model_index, long variant_index, long specified_region_index, long model_state, bool force_new_state, long property_flag_index, short region_property_flag_value_bit_vector, char *region_permutation_indices, object_region_information *region_information)
+bool model_set_state_or_property_per_region(long object_index, long model_index, long variant_index, long specified_region_index, long model_state, bool force_new_state, long property_flag_index, short region_property_flag_value_bit_vector, long region_count, char *region_permutation_indices, object_region_information *region_information)
 {
 	s_model_definition const *model = model_definition_get(model_index);
+	match_assert(THIS_FILE, 320, model);
+
 	bool set_state = false;
 
 	match_assert(THIS_FILE, 325, region_information);
@@ -256,6 +277,12 @@ bool model_set_state_or_property_per_region(long object_index, long model_index,
 
 	for (long region_index = 0; region_index < model->runtime_regions.count; region_index++)
 	{
+		if (region_index >= region_count)
+		{
+			match_assert(THIS_FILE, 332, false);
+			break;
+		}
+
 		s_model_region const *region = TAG_BLOCK_GET_ELEMENT(&model->runtime_regions, region_index, s_model_region const);
 		long desired_state = model_state == NONE ? region_information[region_index].region_state : model_state;
 		long desired_state_flags = region_information[region_index].region_state_properties;
@@ -283,6 +310,7 @@ bool model_set_state_or_property_per_region(long object_index, long model_index,
 				model_find_permutation_possibilities(variant_region, region_information[region_index].variant_permutation_index, desired_state, desired_state_flags, false, &possibility_count, NUMBEROF(possibilities), possibilities);
 			}
 
+			if (possibility_count > 0)
 			{
 				long possibility_index = model_select_permutation_possibility(possibility_count, possibilities);
 
@@ -337,6 +365,9 @@ bool model_set_state_or_property_per_region(long object_index, long model_index,
 long model_find_region_by_physics_region_index(long model_index, long physics_model_region_index)
 {
 	s_model_definition const *model = model_definition_get(model_index);
+
+	match_assert(THIS_FILE, 427, model);
+
 	long region_count = model->runtime_regions.count;
 	long found_region_index = NONE;
 	long region_index;
@@ -358,6 +389,9 @@ long model_find_region_by_physics_region_index(long model_index, long physics_mo
 void model_adjust_node_matrices_children_recursive(render_model_definition const *render_model, real_matrix4x3 const *adjustment_matrix, long root_node_index, long node_matrices_count, real_matrix4x3 *node_matrices)
 {
 	render_model_node const *node = TAG_BLOCK_GET_ELEMENT(&render_model->nodes, root_node_index, render_model_node const);
+
+	match_assert(THIS_FILE, 457, node);
+
 	long node_index = node->first_child_node_index;
 
 	while (node_index >= 0 && node_index < render_model->nodes.count && node_index < node_matrices_count)
@@ -404,7 +438,7 @@ void model_node_matrices_from_orientations(render_model_definition const *render
 	match_assert(THIS_FILE, 519, node_orientations);
 	match_assert(THIS_FILE, 520, origin);
 	match_assert(THIS_FILE, 521, forward);
-	match_assert(THIS_FILE, 485, up);
+	match_assert(THIS_FILE, 522, up);
 	match_assert(THIS_FILE, 524, node_matrices_count==render_model->nodes.count);
 	match_assert(THIS_FILE, 525, node_orientations_count==render_model->nodes.count);
 
@@ -460,6 +494,8 @@ long model_find_node(long model_index, string_id name)
 	{
 		s_model_definition const *model_definition = model_definition_get(model_index);
 
+		match_assert(THIS_FILE, 582, model_definition);
+
 		for (long node_index = 0; node_index < model_definition->runtime_nodes.count; node_index++)
 		{
 			s_model_node const *node = TAG_BLOCK_GET_ELEMENT(&model_definition->runtime_nodes, node_index, s_model_node const);
@@ -506,6 +542,7 @@ static long model_find_variant_region_by_region_index(long model_index, long var
 		s_model_variant const *variant = TAG_BLOCK_GET_ELEMENT(&model->variants, variant_index, s_model_variant const);
 
 		match_assert(THIS_FILE, 644, region_index>=0 && region_index<model->runtime_regions.count);
+		match_assert(THIS_FILE, 646, variant);
 
 		variant_region_index = variant->runtime_variant_region_indices[region_index];
 	}
@@ -516,12 +553,12 @@ static long model_find_variant_region_by_region_index(long model_index, long var
 /* Asks for the state without its properties when no permutation has them. */
 static void model_find_permutation_possibilities(s_model_variant_region const *variant_region, long required_variant_permutation_index, long model_state, long state_property_flags, bool allow_random_selection, long *possibility_count, long maximum_possibility_count, s_model_permutation_possibility *possibilities)
 {
-	long tries = 1;
 	long variant_permutation_index;
+	long tries = 1;
 
 	match_assert(THIS_FILE, 669, variant_region);
 	match_assert(THIS_FILE, 670, possibility_count);
-	match_assert(THIS_FILE, 631, *possibility_count <= maximum_possibility_count);
+	match_assert(THIS_FILE, 671, *possibility_count < maximum_possibility_count);
 	match_assert(THIS_FILE, 672, possibilities);
 
 	while (tries--)
@@ -540,7 +577,7 @@ static void model_find_permutation_possibilities(s_model_variant_region const *v
 
 				if (allow_random_selection && variant_permutation->states.count > 0)
 				{
-					real random_result = _real_random(get_random_seed_address(), "random permutation selection", THIS_FILE, 653);
+					real random_result = _real_random(get_random_seed_address(), "random permutation selection", THIS_FILE, 693);
 					real accumulation = 0.0f;
 					long variant_state_index;
 
@@ -558,8 +595,10 @@ static void model_find_permutation_possibilities(s_model_variant_region const *v
 							found_possibility = true;
 							break;
 						}
-
-						accumulation += variant_state->initial_probability;
+						else
+						{
+							accumulation += variant_state->initial_probability;
+						}
 					}
 
 					if (!found_possibility)
@@ -629,6 +668,8 @@ static long model_select_permutation_possibility(long possibility_count, s_model
 	else if (possibility_count > 1)
 	{
 		real probability_sum = 0.0f;
+		real cumulative_probability;
+		real p;
 		long i;
 
 		for (i = 0; i < possibility_count; i++)
@@ -636,8 +677,8 @@ static long model_select_permutation_possibility(long possibility_count, s_model
 			probability_sum = (probability_sum + possibilities[i].probability);
 		}
 
-		real p = _real_random(get_random_seed_address(), "model-permutation", THIS_FILE, 779) * probability_sum;
-		real cumulative_probability = 0.0f;
+		p = _real_random(get_random_seed_address(), "model-permutation", THIS_FILE, 819) * probability_sum;
+		cumulative_probability = 0.0f;
 
 		for (i = 0; i < possibility_count; i++)
 		{
@@ -656,8 +697,12 @@ static long model_select_permutation_possibility(long possibility_count, s_model
 
 bool model_has_animation(long model_index)
 {
+	bool has_animation;
 	s_model_definition const *model_definition = model_definition_get(model_index);
-	bool has_animation = model_definition->animation_graph.index != NONE;
+
+	match_assert(THIS_FILE, 843, model_definition);
+
+	has_animation = model_definition->animation_graph.index != NONE;
 
 	return has_animation;
 }
@@ -665,6 +710,9 @@ bool model_has_animation(long model_index)
 render_model_definition *model_get_render_model(long model_index)
 {
 	s_model_definition const *model_definition = model_definition_get(model_index);
+
+	match_assert(THIS_FILE, 853, model_definition);
+
 	render_model_definition *render_model = render_model_definition_get(model_definition->render_model.index);
 
 	return render_model;
@@ -673,6 +721,8 @@ render_model_definition *model_get_render_model(long model_index)
 long model_get_animation_graph_index(long model_index)
 {
 	s_model_definition const *model_definition = model_definition_get(model_index);
+
+	match_assert(THIS_FILE, 863, model_definition);
 
 	return model_definition->animation_graph.index;
 }

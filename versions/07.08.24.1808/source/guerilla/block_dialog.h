@@ -49,30 +49,12 @@ protected:
 	virtual void SetModifiedFlag();
 	virtual void DoDataExchange(CDataExchange* data_exchange);
 
-	block_information* get_block_information()
-	{
-		return static_cast<block_information*>(field_info);
-	}
-
-	tag_block* get_block()
-	{
-		return static_cast<tag_block*>(field_info->address);
-	}
-
-	long get_element_count()
-	{
-		tag_block* block = get_block();
-
-		return block ? block->count : 0;
-	}
+	long get_element_index_from_list(long list_index);
+	long get_list_index_from_element(long element_index);
 
 	/* the number of elements in the list: a sorted block may show fewer than it has */
-	long get_list_count()
-	{
-		return m_sorted_elements.get() ? m_sorted_elements->size() : get_element_count();
-	}
+	long get_list_count();
 
-	long get_element_index_from_list(long list_index);
 	void change_element(int delta);
 	void update_block_list();
 	void refresh_block_list();
@@ -90,7 +72,6 @@ protected:
 	afx_msg void OnDrawItem(int control_id, LPDRAWITEMSTRUCT draw_item);
 	afx_msg void OnSelchangeBlock();
 	afx_msg void OnMeasureItem(int control_id, LPMEASUREITEMSTRUCT measure_item);
-	afx_msg void OnEnable(BOOL enable);
 	afx_msg void OnToggleBlock();
 	afx_msg void OnToggleWide();
 	afx_msg void OnWindowPosChanged(WINDOWPOS* window_position);

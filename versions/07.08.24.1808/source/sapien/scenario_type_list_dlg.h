@@ -172,7 +172,7 @@ public:
 
 			if (init_list[i].group_tag == active_palette)
 			{
-				match_warn("..\\..\\source\\sapien\\scenario_type_list_dlg.h", 183, active_type==NONE);
+				match_warn("e:\\h2v\\main\\source\\h2sapien\\scenario_type_list_dlg.h", 183, active_type==NONE);
 				type_list.SetCurSel(i);
 				active_type = i;
 			}

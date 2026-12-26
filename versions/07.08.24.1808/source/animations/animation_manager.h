@@ -217,7 +217,7 @@ public:
 	void node_matrices_from_orientations(real_matrix4x3 *out_node_matrices, real_orientation const *node_orientations, real_matrix4x3 const *root_matrix) const;
 	void node_matrices_from_orientations_with_reparenting(real_matrix4x3 *out_node_matrices, real_orientation const *node_orientations, real_matrix4x3 const *root_matrix, short child_node_index, short alternate_parent_node_index) const;
 	c_model_animation const *get_animation(c_animation_id animation_id) const;
-	bool build_model_mapping_table(long model_index, long *model_node_count, long *model_node_indices_to_animation_node_indices);
+	bool build_model_mapping_table(long model_index, long *model_node_count, long *model_node_indices_to_animation_node_indices, unsigned long model_node_indices_to_animation_node_indices_count);
 	long find_node(string_id node_name) const;
 	animation_graph_sound_reference const *get_sound_reference(long index) const;
 	s_animation_inheritence const *get_node_remap_data(c_animation_id animation_id) const;
@@ -264,10 +264,6 @@ public:
 	bool blended_animation_underway() const;
 	real get_animation_blend_scale() const;
 	void go_to_end_of_state_animation();
-	void precache_goal(string_id mode_name, string_id weapon_class_name, string_id weapon_type_name, bool precache_high, bool precache_low) const;
-	void precache_animation_by_id(c_animation_id animation_id) const;
-	void precache_animation_by_name(string_id animation_name) const;
-	void precache_current_goal(bool precache_high, bool precache_low) const;
 
 private:
 	friend class c_animation_channel;

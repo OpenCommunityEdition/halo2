@@ -9,7 +9,7 @@
 
 /* ---------- constants */
 
-#define REPLICATION_ENTITY_MANAGER_H "..\\..\\source\\networking\\replication\\replication_entity_manager.h"
+#define REPLICATION_ENTITY_MANAGER_H "e:\\h2v\\main\\source\\networking\\replication\\replication_entity_manager.h"
 
 enum
 {

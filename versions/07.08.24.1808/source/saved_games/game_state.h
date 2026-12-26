@@ -67,7 +67,7 @@ bool game_state_debug_server_file_uploading_enabled(void);
 long game_state_upload_debug_init(long maximum_file_count, s_file_reference *out_file_list);
 void game_state_upload_debug_cleanup(void);
 void game_state_get_core_file_reference(char const *core_name, s_file_reference *file);
-bool create_file_from_buffer(char const *file_name, char const *file_contents);
+bool create_file_from_buffer(char const *file_name, wchar_t const *file_contents);
 void game_state_set_revert_time(long game_state_proc_flags);
 void game_state_restore_internal(long game_state_proc_flags);
 bool game_state_make_valid_persistent_storage(long saved_game_file_index);

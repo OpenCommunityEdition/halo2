@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "guerilla/structured_resource.h"
 #include "guerilla/tag_import_classes.h"
@@ -16,6 +17,12 @@
 #include <boost/bind.hpp>
 #include <boost/shared_ptr.hpp>
 
+/* ---------- constants */
+
+// the file has another name in 2007
+#undef THIS_FILE
+#define THIS_FILE ".\\tag_import_definitions.cpp"
+
 /* ---------- types */
 
 class simple_directory_importer;
@@ -26,7 +33,7 @@ struct simple_import_definition
 	typedef simple_directory_importer importer_type;
 	typedef CString (*argument_proc)(simple_import_definition const* definition, char const* tag_name, unsigned long group_tag, long selection);
 
-	char const* name;
+	wchar_t const* name;
 	unsigned long group_tag;
 	argument_proc get_argument;
 	long option_count;
@@ -47,8 +54,8 @@ public:
 	{
 		structured_resource_node::iterator self_node = node.add_child(m_definition->name);
 
-		(*self_node)["ENABLED"] << m_enabled;
-		(*self_node)["SELECTION"] << m_selection;
+		(*self_node)[L"ENABLED"] << m_enabled;
+		(*self_node)[L"SELECTION"] << m_selection;
 	}
 
 	virtual void load_preferences(structured_resource_node const& node)
@@ -57,8 +64,8 @@ public:
 
 		if (self_node)
 		{
-			(*self_node)["ENABLED"] >> m_enabled;
-			(*self_node)["SELECTION"] >> m_selection;
+			(*self_node)[L"ENABLED"] >> m_enabled;
+			(*self_node)[L"SELECTION"] >> m_selection;
 		}
 	}
 
@@ -74,20 +81,27 @@ public:
 	{
 		if (!enabled)
 		{
-			options = options->add_option_group(_import_option_label, group_tag == m_definition->group_tag ? m_definition->name : tag_group_get(group_tag)->name, NULL, false);
-			options->set_option_label(tag_name);
+			wchar_t name_wide[MAX_PATH];
+
+			if (!MultiByteToWideChar(CP_UTF8, 0, tag_group_get(group_tag)->name, -1, name_wide, NUMBEROF(name_wide)))
+			{
+				match_assert(THIS_FILE, 164, false);
+			}
+
+			options = options->add_option_group(_import_option_label, c_string_converter(group_tag != m_definition->group_tag ? name_wide : m_definition->name).get_wide(), NULL, false);
+			options->set_option_label(c_string_converter(tag_name).get_wide());
 			m_enabled = true;
 		}
 
 		if (m_definition->option_count)
 		{
-			boost::shared_ptr<import_options> option = options->add_option_group(_import_option_list, m_definition->name, &m_enabled, false);
+			boost::shared_ptr<import_options> option = options->add_option_group(_import_option_list, c_string_converter(m_definition->name).get_wide(), &m_enabled, false);
 
 			option->set_option_list(m_definition->options, m_definition->option_count, &m_selection);
 		}
 		else
 		{
-			options->add_option_group(_import_option_group, m_definition->name, &m_enabled, false);
+			options->add_option_group(_import_option_group, c_string_converter(m_definition->name).get_wide(), &m_enabled, false);
 		}
 	}
 
@@ -168,7 +182,7 @@ char const* animation_import_option_names[] =
 
 simple_import_definition animation_import_definition =
 {
-	"model_animation_graph",
+	L"#name",
 	'jmad',
 	animation_arg_from_tag,
 	NUMBEROF(animation_import_option_names),
@@ -183,7 +197,7 @@ char const* bitmaps_import_option_names[] =
 
 simple_import_definition bitmaps_import_definition =
 {
-	"bitmaps",
+	L"#name",
 	'bitm',
 	bitmaps_arg_from_tag,
 	NUMBEROF(bitmaps_import_option_names),
@@ -197,7 +211,7 @@ char const* model_import_option_names[] =
 
 simple_import_definition model_import_definition =
 {
-	"model",
+	L"#name",
 	'hlmt',
 	model_arg_from_tag,
 	NUMBEROF(model_import_option_names),
@@ -211,7 +225,7 @@ char const* render_model_import_option_names[] =
 
 simple_import_definition render_model_import_definition =
 {
-	"render_model",
+	L"#name",
 	'mode',
 	render_model_arg_from_tag,
 	NUMBEROF(render_model_import_option_names),
@@ -225,7 +239,7 @@ char const* collision_model_import_option_names[] =
 
 simple_import_definition collision_model_import_definition =
 {
-	"collision_model",
+	L"#name",
 	'coll',
 	collision_model_arg_from_tag,
 	NUMBEROF(collision_model_import_option_names),
@@ -239,7 +253,7 @@ char const* physics_import_option_names[] =
 
 simple_import_definition physics_import_definition =
 {
-	"physics",
+	L"#name",
 	'phys',
 	physics_arg_from_tag,
 	NUMBEROF(physics_import_option_names),
@@ -253,7 +267,7 @@ char const* physics_model_import_option_names[] =
 
 simple_import_definition physics_model_import_definition =
 {
-	"physics_model",
+	L"#name",
 	'phmo',
 	physics_model_arg_from_tag,
 	NUMBEROF(physics_model_import_option_names),
@@ -268,17 +282,111 @@ import_factory_list global_import_class_list(import_factory_list()
 
 /* ---------- code */
 
-boost::shared_ptr<import_class_factory_impl<simple_import_definition> > get_factory_from_definition(simple_import_definition const& definition)
+template<typename t_type>
+inline bool in_range(t_type const& value, t_type const& minimum, t_type const& maximum)
 {
-	static std::map<simple_import_definition const*, boost::shared_ptr<import_class_factory_impl<simple_import_definition> > > factories;
-	boost::shared_ptr<import_class_factory_impl<simple_import_definition> >& factory = factories[&definition];
+	return minimum <= value && value <= maximum;
+}
 
-	if (factory.get() == NULL)
+CString tag_name_get_path(char const* tag_name)
+{
+	char const* name = tag_name_strip_path(tag_name);
+	CString retval;
+
+	if (name == tag_name)
 	{
-		factory.reset(new import_class_factory_impl<simple_import_definition>(&definition));
+		retval = ".";
+	}
+	else
+	{
+		retval = CString(tag_name, name - 1 - tag_name);
 	}
 
-	return factory;
+	return retval;
+}
+
+CString animation_arg_from_tag(simple_import_definition const* definition, char const* tag_name, unsigned long group_tag, long selection)
+{
+	CString retval(_T(""));
+
+	if (in_range(selection, 0l, definition->option_count) && group_tag == 'jmad')
+	{
+		retval.Format(_T("%s \"%s\""), CString(definition->options[selection]), tag_name_get_path(tag_name));
+	}
+
+	return retval;
+}
+
+CString bitmaps_arg_from_tag(simple_import_definition const* definition, char const* tag_name, unsigned long group_tag, long selection)
+{
+	CString retval(_T(""));
+
+	if (in_range(selection, 0l, definition->option_count) && group_tag == 'bitm')
+	{
+		retval.Format(_T("%s \"%s\""), CString(definition->options[selection]), tag_name_get_path(tag_name));
+	}
+
+	return retval;
+}
+
+CString model_arg_from_tag(simple_import_definition const* definition, char const* tag_name, unsigned long group_tag, long selection)
+{
+	CString retval(_T(""));
+
+	if (in_range(selection, 0l, definition->option_count) && group_tag == 'hlmt')
+	{
+		retval.Format(_T("%s \"%s\""), CString(definition->options[selection]), tag_name_get_path(tag_name));
+	}
+
+	return retval;
+}
+
+CString render_model_arg_from_tag(simple_import_definition const* definition, char const* tag_name, unsigned long group_tag, long selection)
+{
+	CString retval(_T(""));
+
+	if (in_range(selection, 0l, definition->option_count) && group_tag == 'mode')
+	{
+		retval.Format(_T("%s \"%s\""), CString(definition->options[selection]), tag_name_get_path(tag_name));
+	}
+
+	return retval;
+}
+
+CString collision_model_arg_from_tag(simple_import_definition const* definition, char const* tag_name, unsigned long group_tag, long selection)
+{
+	CString retval(_T(""));
+
+	if (in_range(selection, 0l, definition->option_count) && group_tag == 'coll')
+	{
+		retval.Format(_T("%s \"%s\""), CString(definition->options[selection]), tag_name_get_path(tag_name));
+	}
+
+	return retval;
+}
+
+CString physics_arg_from_tag(simple_import_definition const* definition, char const* tag_name, unsigned long group_tag, long selection)
+{
+	CString retval(_T(""));
+
+	if (in_range(selection, 0l, definition->option_count) && group_tag == 'phys')
+	{
+		retval.Format(_T("%s \"%s\""), CString(definition->options[selection]), tag_name_get_path(tag_name));
+	}
+
+	return retval;
+}
+
+CString physics_model_arg_from_tag(simple_import_definition const* definition, char const* tag_name, unsigned long group_tag, long selection)
+{
+	CString retval(_T(""));
+
+	if (in_range(selection, 0l, definition->option_count) && group_tag == 'phmo')
+	{
+		retval.Format(_T("%s \"%s\""), CString(definition->options[selection]), tag_name_get_path(tag_name));
+	}
+
+	return retval;
 }
 
 bool tag_has_import_class(unsigned long group_tag)
@@ -297,103 +405,15 @@ boost::shared_ptr<importer> get_import_class(unsigned long group_tag)
 	return iter != end ? (*iter)->create() : boost::shared_ptr<importer>(static_cast<importer*>(NULL));
 }
 
-CString tag_name_get_path(char const* tag_name)
+boost::shared_ptr<import_class_factory_impl<simple_import_definition> > get_factory_from_definition(simple_import_definition const& definition)
 {
-	char const* name = tag_name_strip_path(tag_name);
-	CString retval;
+	static std::map<simple_import_definition const*, boost::shared_ptr<import_class_factory_impl<simple_import_definition> > > factories;
+	boost::shared_ptr<import_class_factory_impl<simple_import_definition> >& factory = factories[&definition];
 
-	if (name == tag_name)
+	if (factory.get() == NULL)
 	{
-		retval = ".";
-	}
-	else
-	{
-		retval = CString(tag_name, name - tag_name - 1);
+		factory.reset(new import_class_factory_impl<simple_import_definition>(&definition));
 	}
 
-	return retval;
-}
-
-CString animation_arg_from_tag(simple_import_definition const* definition, char const* tag_name, unsigned long group_tag, long selection)
-{
-	CString retval("");
-
-	if (selection >= 0 && selection <= definition->option_count && group_tag == 'jmad')
-	{
-		retval.Format("%s \"%s\"", definition->options[selection], tag_name_get_path(tag_name));
-	}
-
-	return retval;
-}
-
-CString bitmaps_arg_from_tag(simple_import_definition const* definition, char const* tag_name, unsigned long group_tag, long selection)
-{
-	CString retval("");
-
-	if (selection >= 0 && selection <= definition->option_count && group_tag == 'bitm')
-	{
-		retval.Format("%s \"%s\"", definition->options[selection], tag_name_get_path(tag_name));
-	}
-
-	return retval;
-}
-
-CString model_arg_from_tag(simple_import_definition const* definition, char const* tag_name, unsigned long group_tag, long selection)
-{
-	CString retval("");
-
-	if (selection >= 0 && selection <= definition->option_count && group_tag == 'hlmt')
-	{
-		retval.Format("%s \"%s\"", definition->options[selection], tag_name_get_path(tag_name));
-	}
-
-	return retval;
-}
-
-CString render_model_arg_from_tag(simple_import_definition const* definition, char const* tag_name, unsigned long group_tag, long selection)
-{
-	CString retval("");
-
-	if (selection >= 0 && selection <= definition->option_count && group_tag == 'mode')
-	{
-		retval.Format("%s \"%s\"", definition->options[selection], tag_name_get_path(tag_name));
-	}
-
-	return retval;
-}
-
-CString collision_model_arg_from_tag(simple_import_definition const* definition, char const* tag_name, unsigned long group_tag, long selection)
-{
-	CString retval("");
-
-	if (selection >= 0 && selection <= definition->option_count && group_tag == 'coll')
-	{
-		retval.Format("%s \"%s\"", definition->options[selection], tag_name_get_path(tag_name));
-	}
-
-	return retval;
-}
-
-CString physics_arg_from_tag(simple_import_definition const* definition, char const* tag_name, unsigned long group_tag, long selection)
-{
-	CString retval("");
-
-	if (selection >= 0 && selection <= definition->option_count && group_tag == 'phys')
-	{
-		retval.Format("%s \"%s\"", definition->options[selection], tag_name_get_path(tag_name));
-	}
-
-	return retval;
-}
-
-CString physics_model_arg_from_tag(simple_import_definition const* definition, char const* tag_name, unsigned long group_tag, long selection)
-{
-	CString retval("");
-
-	if (selection >= 0 && selection <= definition->option_count && group_tag == 'phmo')
-	{
-		retval.Format("%s \"%s\"", definition->options[selection], tag_name_get_path(tag_name));
-	}
-
-	return retval;
+	return factory;
 }

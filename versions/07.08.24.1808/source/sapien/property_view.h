@@ -9,6 +9,10 @@
 #include "sapien/editor_view_undo.h"
 #include "sapien/guerilla_view.h"
 
+/* ---------- constants */
+
+#define PROPERTY_VIEW_H "e:\\h2v\\main\\source\\h2sapien\\property_view.h"
+
 /* ---------- types */
 
 /* How far the property view is scrolled. */
@@ -18,8 +22,7 @@ public:
 	virtual void read_from_file(structured_resource_node const &node);
 	virtual void write_to_file(structured_resource_node *node) const;
 
-	int scroll_x;
-	int scroll_y;
+	CPoint scroll;
 };
 
 /* The view that shows the fields of the selected items. */
@@ -52,7 +55,7 @@ public:
 	BEGIN_MSG_MAP(CDialogScrollView)
 		MESSAGE_HANDLER(WM_CREATE, OnCreate)
 		CHAIN_MSG_MAP(CGuerillaView)
-	END_MSG_MAP()
+	match_end_msg_map(PROPERTY_VIEW_H, 188)
 
 	LRESULT OnCreate(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled);
 

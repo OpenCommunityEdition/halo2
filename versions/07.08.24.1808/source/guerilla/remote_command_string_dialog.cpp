@@ -12,9 +12,14 @@ enum
 	MAXIMUM_REMOTE_STRING_LENGTH = 261
 };
 
+#undef THIS_FILE
+#define THIS_FILE ".\\remote_command_string_dialog.cpp"
+
 /* ---------- message map */
 
+#define new match_debug_new(14)
 IMPLEMENT_DYNCREATE(c_remote_command_string_dialog, c_remote_command_field_dialog)
+#undef new
 
 BEGIN_MESSAGE_MAP(c_remote_command_string_dialog, c_remote_command_field_dialog)
 	ON_EN_CHANGE(IDC_REMOTE_COMMAND_STRING, on_change)
@@ -28,14 +33,11 @@ void c_remote_command_string_dialog::DoDataExchange(CDataExchange* data_exchange
 
 	if (data_exchange->m_bSaveAndValidate)
 	{
-		CString temp_value = m_value;
+		CStringA temp_value = m_value;
 
-		DDX_Text(data_exchange, IDC_REMOTE_COMMAND_STRING, temp_value);
+		DDX_Text(data_exchange, IDC_REMOTE_COMMAND_STRING, CString(temp_value));
 
-		const char* string = temp_value;
-		bool active = m_view->commands_active();
-
-		if (m_field->set_value(active, _hs_remote_type_string, string))
+		if (m_field->set_string(m_view->commands_active(), temp_value))
 		{
 			m_value = temp_value;
 		}
@@ -44,7 +46,7 @@ void c_remote_command_string_dialog::DoDataExchange(CDataExchange* data_exchange
 			BOOL save_and_validate = data_exchange->m_bSaveAndValidate;
 
 			data_exchange->m_bSaveAndValidate = FALSE;
-			DDX_Text(data_exchange, IDC_REMOTE_COMMAND_STRING, m_value);
+			DDX_Text(data_exchange, IDC_REMOTE_COMMAND_STRING, CString(m_value));
 			data_exchange->m_bSaveAndValidate = save_and_validate;
 		}
 	}
@@ -53,7 +55,7 @@ void c_remote_command_string_dialog::DoDataExchange(CDataExchange* data_exchange
 		m_field->get_string(m_value.GetBuffer(MAXIMUM_REMOTE_STRING_LENGTH), MAXIMUM_REMOTE_STRING_LENGTH);
 		m_value.ReleaseBuffer();
 
-		CString temp_value = m_value;
+		CString temp_value(m_value);
 
 		DDX_Text(data_exchange, IDC_REMOTE_COMMAND_STRING, temp_value);
 	}

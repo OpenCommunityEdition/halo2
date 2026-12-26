@@ -30,17 +30,17 @@ class persist_data_holder
 public:
 	struct comp_str
 	{
-		comp_str(char const *id) :
+		comp_str(wchar_t const *id) :
 			id(id)
 		{
 		}
 
 		bool operator()(editor_scenario_data *object) const
 		{
-			return strcmp(object->get_id(), id) == 0;
+			return wcscmp(object->get_id(), id) == 0;
 		}
 
-		char const *id;
+		wchar_t const *id;
 	};
 
 	void add(editor_scenario_data *object)
@@ -58,12 +58,23 @@ public:
 
 		if (iter != persist_objects.end())
 		{
-			persist_objects.erase(iter);
+			persist_objects.delete_element(iter - persist_objects.begin());
 		}
 	}
 
-	void archive(structured_resource_node &node);
-	void extract(structured_resource_node const &node);
+	void extract(structured_resource_node const &node)
+	{
+		for (long index = 0; index < persist_objects.size(); index++)
+		{
+			try
+			{
+				persist_objects[index]->extract(node[persist_objects[index]->get_id()]);
+			}
+			catch (...)
+			{
+			}
+		}
+	}
 
 private:
 	dynamic_array_wrapper<editor_scenario_data *> persist_objects;
@@ -71,12 +82,54 @@ private:
 
 struct editor_persist_globals
 {
-	CString get_node_name(char const *name);
-	void load();
-	void save();
+	void initialize()
+	{
+	}
+
+	void dispose()
+	{
+	}
+
+	CString get_node_name(wchar_t const *name)
+	{
+		CString node_map_name(name);
+
+		node_map_name.Replace('\\', '_');
+		node_map_name.Replace('$', '_');
+
+		return node_map_name;
+	}
+
+	void load()
+	{
+		if (!MultiByteToWideChar(CP_UTF8, 0, tag_get_name(global_scenario_index), -1, map_name, NUMBEROF(map_name)))
+		{
+			match_assert(THIS_FILE, 102, false);
+		}
+
+		structured_resource_document config(L"prefs\\sapien.cfg");
+		structured_resource_node const *data = config.load_data();
+
+		if (data)
+		{
+			try
+			{
+				extract_holder((*data)[L"MAP_PERSIST_DATA"][get_node_name(map_name)], holders[_persist_data_type_configuration]);
+			}
+			catch (...)
+			{
+			}
+		}
+	}
+
+	/* the name is a guess */
+	void extract_holder(structured_resource_node const &node, persist_data_holder &holder)
+	{
+		holder.extract(node);
+	}
 
 	persist_data_holder holders[NUMBER_OF_EDITOR_PERSIST_TYPES];
-	char map_name[256];
+	wchar_t map_name[256];
 };
 
 /* the position of the camera in each map */
@@ -94,17 +147,17 @@ public:
 		editor_deregister_scenario_data(this, _persist_data_type_configuration);
 	}
 
-	virtual char const *get_id()
+	virtual wchar_t const *get_id()
 	{
-		return "map_editor_camera_point";
+		return L"map_editor_camera_point";
 	}
 	virtual void archive(structured_resource_node &node)
 	{
 		real_euler_angles2d orientation = { 0.0f, 0.0f };
 
 		euler_angles2d_from_vector3d(&orientation, &editor_render_camera.forward);
-		node["POSITION"] << editor_render_camera.position;
-		node["ORIENTATION"] << orientation;
+		node[L"POSITION"] << editor_render_camera.position;
+		node[L"ORIENTATION"] << orientation;
 	}
 	virtual void extract(structured_resource_node const &node)
 	{
@@ -112,8 +165,8 @@ public:
 		real_point3d position = { 0.0f, 0.0f, 0.0f };
 		real_euler_angles2d orientation = { 0.0f, 0.0f };
 
-		safe_node["POSITION"] >> position;
-		safe_node["ORIENTATION"] >> orientation;
+		safe_node[L"POSITION"] >> position;
+		safe_node[L"ORIENTATION"] >> orientation;
 
 		render.camera.position = position;
 		editor_camera_set_position(&position, &orientation);
@@ -128,112 +181,61 @@ static editor_camera_point_proxy camera_point_data;
 
 /* ---------- code */
 
-void persist_data_holder::archive(structured_resource_node &node)
-{
-	for (long index = 0; index < persist_objects.size(); index++)
-	{
-		persist_objects[index]->archive(node[persist_objects[index]->get_id()]);
-	}
-}
-
-void persist_data_holder::extract(structured_resource_node const &node)
-{
-	for (long index = 0; index < persist_objects.size(); index++)
-	{
-		try
-		{
-			persist_objects[index]->extract(node[persist_objects[index]->get_id()]);
-		}
-		catch (...)
-		{
-		}
-	}
-}
-
 inline structured_resource_node &operator<<(structured_resource_node &node, real_point3d const &point)
 {
-	node["X"] << point.x;
-	node["Y"] << point.y;
-	node["Z"] << point.z;
+	node[L"X"] << point.x;
+	node[L"Y"] << point.y;
+	node[L"Z"] << point.z;
 
 	return node;
 }
 
 inline structured_resource_node &operator<<(structured_resource_node &node, real_euler_angles2d const &angles)
 {
-	node["YAW"] << angles.yaw;
-	node["PITCH"] << angles.pitch;
+	node[L"YAW"] << angles.yaw;
+	node[L"PITCH"] << angles.pitch;
 
 	return node;
 }
 
 void editor_register_scenario_data(editor_scenario_data *object, persist_data_type type)
 {
-	match_assert(THIS_FILE, 254, type>=0&&type<NUMBER_OF_EDITOR_PERSIST_TYPES);
+	match_line_base(260);
+
+	match_assert(THIS_FILE, __LINE__Var + 1, type>=0&&type<NUMBER_OF_EDITOR_PERSIST_TYPES);
 
 	persist_globals.holders[type].add(object);
 }
 
 void editor_deregister_scenario_data(editor_scenario_data *object, persist_data_type type)
 {
-	match_assert(THIS_FILE, 263, type>=0&&type<NUMBER_OF_EDITOR_PERSIST_TYPES);
+	match_line_base(269);
+
+	match_assert(THIS_FILE, __LINE__Var + 1, type>=0&&type<NUMBER_OF_EDITOR_PERSIST_TYPES);
 
 	persist_globals.holders[type].remove(object);
 }
 
 inline structured_resource_node_reader const &operator>>(structured_resource_node_reader const &node, real_point3d &point)
 {
-	node["X"] >> point.x;
-	node["Y"] >> point.y;
-	node["Z"] >> point.z;
+	node[L"X"] >> point.x;
+	node[L"Y"] >> point.y;
+	node[L"Z"] >> point.z;
 
 	return node;
 }
 
 inline structured_resource_node_reader const &operator>>(structured_resource_node_reader const &node, real_euler_angles2d &angles)
 {
-	node["YAW"] >> angles.yaw;
-	node["PITCH"] >> angles.pitch;
+	node[L"YAW"] >> angles.yaw;
+	node[L"PITCH"] >> angles.pitch;
 
 	return node;
 }
 
-CString editor_persist_globals::get_node_name(char const *name)
+void editor_initialize_persist_data()
 {
-	CString node_map_name(name);
-
-	node_map_name.Replace('\\', '_');
-	node_map_name.Replace('$', '_');
-
-	return node_map_name;
-}
-
-void editor_persist_globals::load()
-{
-	csstrnzcpy(map_name, tag_get_name(global_scenario_index), sizeof(map_name));
-
-	structured_resource_document config("prefs\\sapien.cfg");
-	structured_resource_node const *data = config.load_data();
-
-	if (data)
-	{
-		try
-		{
-			holders[_persist_data_type_configuration].extract((*data)["MAP_PERSIST_DATA"][get_node_name(map_name)]);
-		}
-		catch (...)
-		{
-		}
-	}
-}
-
-void editor_persist_globals::save()
-{
-	structured_resource_document config("prefs\\sapien.cfg");
-	structured_resource_node &data = config.edit_existing_data();
-
-	holders[_persist_data_type_configuration].archive(data["MAP_PERSIST_DATA"][get_node_name(old_map_name)]);
-	config.save_data();
+	persist_globals.initialize();
 }
 
 void editor_initialize_persist_data_for_new_map()
@@ -241,7 +243,12 @@ void editor_initialize_persist_data_for_new_map()
 	persist_globals.load();
 }
 
+/* since 2007 nothing is saved any more */
 void editor_dispose_persist_data_for_new_map()
 {
-	persist_globals.save();
+}
+
+void editor_dispose_persist_data()
+{
+	persist_globals.dispose();
 }

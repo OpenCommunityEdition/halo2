@@ -48,14 +48,13 @@ real_argb_color const *c_debug_menu_item::get_background_color()
 		long const period = 80;
 		real fade = (real)(time % period) / (real)(period - 1);
 
-		fade = fade < 0.5f ? fade * 2.0f : 1.0f - (fade - 0.5f) * 2.0f;
+		fade = fade < 0.5f ? fade * 2.0f : 1.0f - 2.0f * (fade - 0.5f);
 		fade = (fade * 0.4f) + 0.05f;
 
 		color.alpha = 1.0f;
-		for (short channel_index = 0; channel_index < 3; channel_index++)
-		{
-			color.rgb.n[channel_index] = (debug_real_argb_tv_white->rgb.n[channel_index] * fade) + (global_real_argb_black->rgb.n[channel_index] * (1.0f - fade));
-		}
+		color.red = (debug_real_argb_tv_white->red * fade) + (global_real_argb_black->red * (1.0f - fade));
+		color.green = (debug_real_argb_tv_white->green * fade) + (global_real_argb_black->green * (1.0f - fade));
+		color.blue = (debug_real_argb_tv_white->blue * fade) + (global_real_argb_black->blue * (1.0f - fade));
 
 		return &color;
 	}

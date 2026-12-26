@@ -4,7 +4,7 @@
 
 /* ---------- prototypes/MODEL_ANIMATION_PRODUCTION_STATUS.CPP */
 
-void model_animation_status(char **arguments);
-void model_animation_count(char **arguments);
+void model_animation_status(wchar_t **arguments);
+void model_animation_count(wchar_t **arguments);
 
 #endif // __MODEL_ANIMATION_PRODUCTION_STATUS_H__

@@ -4,6 +4,7 @@
 
 /* ---------- headers */
 
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "guerilla/tag_import_interfaces.h"
 
@@ -17,15 +18,16 @@ public:
 	{
 	}
 
-	virtual void add_error_message(const char* message)
+	virtual void add_error_message(const wchar_t* message)
 	{
-		if (strlen(message))
+		if (wcslen(message))
 		{
 			if (m_header_pending)
 			{
 				if (m_first_message)
 				{
-					m_output = "Tool output:\r\n";
+					m_output = c_string_resource(81).c_str();
+					m_output += "\r\n";
 					m_first_message = false;
 				}
 				else
@@ -33,11 +35,11 @@ public:
 					m_output += "\r\n";
 				}
 
-				m_output += m_header + "\r\n";
+				m_output += m_header + CString("\r\n");
 				m_header_pending = false;
 			}
 
-			m_output += "\t";
+			m_output += _T("\t");
 			m_output += message;
 			m_output += "\r\n";
 		}

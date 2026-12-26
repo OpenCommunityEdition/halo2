@@ -353,7 +353,7 @@ bool resource_database_find_or_add(s_resource_database *database, void const *da
 		s_resource_database_bucket *new_bucket = resource_database_get_bucket(database, database->count);
 
 		csmemset(new_bucket, 0, sizeof(*new_bucket));
-		new_bucket->data = database->allocation->ALLOCATE(data_size, THIS_FILE, 360, "resource database", NULL, database->name);
+		new_bucket->data = database->allocation->ALLOCATE(data_size, THIS_FILE, 365, "resource database", NULL, database->name);
 
 		if (new_bucket->data)
 		{
@@ -372,7 +372,7 @@ bool resource_database_find_or_add(s_resource_database *database, void const *da
 			}
 			else
 			{
-				database->allocation->DEALLOCATE(new_bucket->data, THIS_FILE, 385);
+				database->allocation->DEALLOCATE(new_bucket->data, THIS_FILE, 390);
 			}
 		}
 	}

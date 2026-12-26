@@ -1,5 +1,6 @@
 /* ---------- headers */
 
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "cseries/progress.h"
 #include "tool/geometry/connected_geometry/connected_geometry.h"
@@ -27,6 +28,8 @@ connected_breakable_surface_builder::~connected_breakable_surface_builder(void)
 /* Every breakable surface gets a material of its own. */
 bool connected_breakable_surface_builder::build(void)
 {
+	bool success = true;
+
 	begin();
 
 	if (geometry->triangles.count > 0)
@@ -41,7 +44,7 @@ bool connected_breakable_surface_builder::build(void)
 				array_template<long> breakable_surface_material_indices;
 				long breakable_surface_count = segment_finder.segment_count;
 
-				progress_new("building breakable surfaces");
+				progress_new(c_string_resource(0x12ef).c_str());
 				breakable_surface_material_indices.resize_fill(breakable_surface_count, NONE);
 				for (long triangle_index = 0; triangle_index < geometry->triangles.count; triangle_index++)
 				{
@@ -60,7 +63,7 @@ bool connected_breakable_surface_builder::build(void)
 							if (geometry->materials.get_element(triangle->material_index)->breakable_surface_index == NONE)
 							{
 								new_material_index = triangle->material_index;
-								new_material = geometry->materials.get_element(new_material_index);
+								new_material = geometry->materials.get_element(triangle->material_index);
 							}
 							else
 							{
@@ -81,7 +84,7 @@ bool connected_breakable_surface_builder::build(void)
 				progress_done();
 			}
 
-			progress_new("reassigning vertex material indices");
+			progress_new(c_string_resource(0x12f0).c_str());
 			for (long vertex_index = 0; vertex_index < geometry->vertices.count; vertex_index++)
 			{
 				connected_vertex *vertex = geometry->vertices.get_element(vertex_index);
@@ -95,7 +98,7 @@ bool connected_breakable_surface_builder::build(void)
 
 	end();
 
-	return true;
+	return success;
 }
 
 void connected_breakable_surface_builder::begin(void)

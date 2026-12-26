@@ -338,7 +338,7 @@ void render_section_visibility_set_model_group_count(long model_group_count)
 
 long render_section_visibility_get_model_group_type(long model_group_index)
 {
-	match_assert(THIS_FILE, 413, model_group_index>=0 && model_group_index<g_render_visible_globals.model_group_count);
+	match_assert(THIS_FILE, 360, model_group_index>=0 && model_group_index<g_render_visible_globals.model_group_count);
 
 	s_render_visible_model_group_info const *info = &g_render_visible_globals.model_group_info[model_group_index];
 
@@ -394,6 +394,7 @@ static unsigned long render_visible_geometry_get_lighting_model(long render_mode
 			if (lightmap_instance_index != k_render_visible_section_lightmap_instance_none)
 			{
 				render_model_definition *model = (render_model_definition *)tag_get(RENDER_MODEL_DEFINITION_TAG, render_model_index);
+				match_assert(THIS_FILE, 414, model);
 				lightmap_scenery_object_info *object_info = TAG_BLOCK_GET_ELEMENT(&group->scenery_object_infos, lightmap_instance_index, lightmap_scenery_object_info);
 
 				if (model->runtime_import_info_checksum == object_info->render_model_checksum)

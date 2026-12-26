@@ -2,16 +2,19 @@
 
 #include "cseries/cseries.h"
 #include "cache/cache_files.h"
+#include "camera/director.h"
 #include "cseries/cseries_errors.h"
 #include "data_mining/data_mining.h"
 #include "effects/lens_flare_definitions.h"
+#include "game/players.h"
 #include "memory/static_arrays.h"
+#include "physics/collisions.h"
+#include "rasterizer/dx9/rasterizer_dx9.h"
 #include "rasterizer/rasterizer_globals.h"
 #include "rasterizer/rasterizer_occlusion.h"
 #include "render/render.h"
 #include "tag_files/tag_group_tags.h"
 
-#include "cseries/system_headers.h"
 
 /* ---------- constants */
 
@@ -38,7 +41,7 @@ enum
 
 	k_rasterizer_occlusion_user_data_size= 24,
 
-	k_rasterizer_occlusion_d3d_visibility_test_frame_count= 3,
+	k_rasterizer_occlusion_d3d_visibility_test_frame_count= 6,
 	k_rasterizer_occlusion_d3d_visibility_test_latency= 2,
 	k_rasterizer_maximum_d3d_visibility_test_indices= 0x4000,
 
@@ -75,22 +78,25 @@ struct s_rasterizer_occlusion
 	unsigned long valid_for_this_frame_flag:1;
 	unsigned long user_data_size:5;
 	unsigned long child_occlusion_index:k_rasterizer_occlusion_index_bits;
-	unsigned long total_pixel_count:16;
 
+	unsigned long total_pixel_count;
 	byte user_data[k_rasterizer_occlusion_user_data_size];
+	IDirect3DQuery9 *d3d_queries[k_rasterizer_occlusion_d3d_visibility_test_frame_count];
+	real_point3d center;
+	real radius;
 	long first_submission_frame_index;
 	long last_submission_frame_index;
 	long visibility_test_frame_index;
 	long visibility_result_frame_index;
-	long visible_pixel_count;
-	unsigned __int64 visibility_result_timestamp;
-	byte unknown40[0x8]; /* 0x40 */
+	unsigned long visible_pixel_count;
+	long unknown60; /* 0x60 */
 };
 
 struct s_rasterizer_occlusion_globals
 {
 	bool enabled;
 	bool visibility_tests_enabled;
+	bool d3d_queries_unavailable; /* the collision model of the world stands in for them */
 	s_rasterizer_occlusion occlusions[k_maximum_rasterizer_occlusions];
 	long occlusion_count;
 	c_static_flags<k_maximum_rasterizer_occlusions> d3d_visibility_test_flags[k_rasterizer_occlusion_d3d_visibility_test_frame_count];
@@ -112,6 +118,87 @@ static real const k_persistent_occlusion_scale_inverse= 1.0f/(k_persistent_occlu
 
 /* ---------- public code */
 
+/* what is drawn where there are no occlusion queries: all of the pixels, or none when something is in front of the center */
+static long rasterizer_occlusion_get_pixel_count_from_collision(
+	s_rasterizer_occlusion const *occlusion)
+{
+	unsigned long flags= 0;
+
+	SET_FLAG(flags, _collision_test_structure_bit, true);
+	SET_FLAG(flags, _collision_test_media_bit, true);
+	SET_FLAG(flags, _collision_test_instanced_geometry_bit, true);
+	SET_FLAG(flags, _collision_test_objects_bit, true);
+	SET_FLAG(flags, _collision_test_front_facing_surfaces_bit, true);
+	SET_FLAG(flags, _collision_test_objects_bipeds_bit, true);
+	SET_FLAG(flags, _collision_test_objects_vehicles_bit, true);
+	SET_FLAG(flags, _collision_test_objects_weapons_bit, true);
+	SET_FLAG(flags, _collision_test_objects_equipment_bit, true);
+	SET_FLAG(flags, _collision_test_objects_scenery_bit, true);
+	SET_FLAG(flags, _collision_test_objects_machines_bit, true);
+	SET_FLAG(flags, _collision_test_objects_controls_bit, true);
+	SET_FLAG(flags, _collision_test_objects_light_fixtures_bit, true);
+	SET_FLAG(flags, _collision_test_objects_crates_bit, true);
+	SET_FLAG(flags, _collision_test_objects_creatures_bit, true);
+	SET_FLAG(flags, _collision_test_objects_garbage_bit, true);
+	SET_FLAG(flags, _collision_test_ignore_two_sided_surfaces_bit, true);
+	SET_FLAG(flags, _collision_test_ignore_invisible_surfaces_bit, true);
+
+	real_point3d point= render.camera.position;
+	real_vector3d vector;
+
+	vector_from_points3d(&render.camera.position, &occlusion->center, &vector);
+
+	real distance_squared= magnitude_squared3d(&vector);
+	real radius_squared= occlusion->radius * occlusion->radius;
+	long pixel_count= occlusion->total_pixel_count;
+
+	if (distance_squared<radius_squared)
+	{
+		return pixel_count;
+	}
+
+	real_vector3d horiz_vect;
+
+	cross_product3d(&render.camera.forward, &render.camera.up, &horiz_vect);
+
+	real depth= dot_product3d(&vector, &render.camera.forward);
+	real vertical_distance= fabs(dot_product3d(&vector, &render.camera.up)) * 0.98;
+	real horizontal_distance= fabs(dot_product3d(&vector, &horiz_vect)) * 0.98;
+
+	if (depth<0.000001)
+	{
+		return 0;
+	}
+
+	if (vertical_distance / depth>render.projection.projection_bounds.y1)
+	{
+		return 0;
+	}
+
+	if (horizontal_distance / depth>render.projection.projection_bounds.x1)
+	{
+		return 0;
+	}
+
+	long ignore_object_index= NONE;
+
+	if (render.user_index!=NONE && director_get_perspective(render.user_index)==_director_perspective_first_person)
+	{
+		ignore_object_index= player_get_unit_index_from_user_index(render.user_index);
+	}
+
+	collision_result collision;
+
+	if (collision_test_vector(flags, &point, &vector, ignore_object_index, NONE, &collision) &&
+		collision.material_index!=NONE &&
+		collision.t * collision.t<(distance_squared - radius_squared) / distance_squared)
+	{
+		pixel_count= 0;
+	}
+
+	return pixel_count;
+}
+
 void rasterizer_occlusion_initialize(
 	void)
 {
@@ -131,15 +218,40 @@ void rasterizer_occlusion_initialize_for_new_map(
 	void)
 {
 	csmemset(&g_rasterizer_occlusion_globals, 0, sizeof(g_rasterizer_occlusion_globals));
+	g_rasterizer_occlusion_globals.d3d_queries_unavailable= g_render_low_quality!=0;
 	for (long occlusion_index= 0; occlusion_index<k_maximum_rasterizer_occlusions; occlusion_index++)
 	{
 		rasterizer_occlusion_clear_at_index(occlusion_index);
+		if (global_d3d_device)
+		{
+			for (long query_index= 0; query_index<NUMBEROF(g_rasterizer_occlusion_globals.occlusions[occlusion_index].d3d_queries) && !g_rasterizer_occlusion_globals.d3d_queries_unavailable; query_index++)
+			{
+				HRESULT hresult= E_FAIL;
+
+				hresult= global_d3d_device->CreateQuery(D3DQUERYTYPE_OCCLUSION, &g_rasterizer_occlusion_globals.occlusions[occlusion_index].d3d_queries[query_index]);
+				if (FAILED(hresult))
+				{
+					g_rasterizer_occlusion_globals.d3d_queries_unavailable= true;
+				}
+			}
+		}
 	}
 }
 
 void rasterizer_occlusion_dispose_from_old_map(
 	void)
 {
+	for (long occlusion_index= 0; occlusion_index<k_maximum_rasterizer_occlusions; occlusion_index++)
+	{
+		for (long query_index= 0; query_index<NUMBEROF(g_rasterizer_occlusion_globals.occlusions[occlusion_index].d3d_queries); query_index++)
+		{
+			if (g_rasterizer_occlusion_globals.occlusions[occlusion_index].d3d_queries[query_index])
+			{
+				g_rasterizer_occlusion_globals.occlusions[occlusion_index].d3d_queries[query_index]->Release();
+				g_rasterizer_occlusion_globals.occlusions[occlusion_index].d3d_queries[query_index]= NULL;
+			}
+		}
+	}
 }
 
 void rasterizer_occlusion_frame_begin(
@@ -218,184 +330,104 @@ void rasterizer_occlusion_update_visibility_test_results(
 		match_assert(THIS_FILE, 407, player_window_index>=0 && player_window_index<MAXIMUM_PLAYER_WINDOWS);
 		match_assert(THIS_FILE, 408, player_window_index==g_rasterizer_occlusion_globals.player_window_index);
 
-		if (frame_index>g_rasterizer_occlusion_globals.frame_index_at_last_update[player_window_index])
+		long test_frame= (frame_index + 1) % k_rasterizer_occlusion_d3d_visibility_test_frame_count;
+
+		for (long occlusion_index= 0; occlusion_index<g_rasterizer_occlusion_globals.occlusion_count; occlusion_index++)
 		{
-			long test_frame= (frame_index + 1) % k_rasterizer_occlusion_d3d_visibility_test_frame_count;
+			s_rasterizer_occlusion *occlusion= &g_rasterizer_occlusion_globals.occlusions[occlusion_index];
 
-			for (long occlusion_index= 0; occlusion_index<g_rasterizer_occlusion_globals.occlusion_count; occlusion_index++)
+			match_assert(THIS_FILE, 420, occlusion_index>=0 && occlusion_index<NUMBEROF(g_rasterizer_occlusion_globals.occlusions));
+
+			if (player_window_index==occlusion->player_window_index)
 			{
-				s_rasterizer_occlusion *occlusion= &g_rasterizer_occlusion_globals.occlusions[occlusion_index];
-
-				match_assert(THIS_FILE, 420, occlusion_index>=0 && occlusion_index<NUMBEROF(g_rasterizer_occlusion_globals.occlusions));
-
-				if (player_window_index==occlusion->player_window_index)
+				if (occlusion->valid_for_this_frame_flag)
 				{
-					if (occlusion->valid_for_this_frame_flag)
+					DWORD zpass_pixel_count= 0;
+					HRESULT hresult= D3D_OK;
+
+					match_assert(THIS_FILE, 428, occlusion->in_use_flag);
+
+					if (!g_rasterizer_occlusion_globals.d3d_visibility_test_flags[test_frame].test(occlusion_index) || g_rasterizer_occlusion_globals.d3d_queries_unavailable)
 					{
-#ifdef _XBOX
-						bool done= false;
-						bool success= true;
-						long visible_pixel_count= 0;
-						unsigned __int64 timestamp= 0;
-
-						match_assert(THIS_FILE, 326, occlusion->in_use_flag);
-
-						if (g_rasterizer_occlusion_globals.d3d_visibility_test_flags[test_frame].test(occlusion_index))
-						{
-							long d3d_visibility_test_index= occlusion_index * k_rasterizer_occlusion_d3d_visibility_test_frame_count + test_frame;
-							HRESULT hresult= D3D_OK;
-
-							match_assert(THIS_FILE, 333, d3d_visibility_test_index>=0 && d3d_visibility_test_index<k_rasterizer_maximum_d3d_visibility_test_indices);
-
-							if (occlusion->last_submission_frame_index!=frame_index ||
-								occlusion->first_submission_frame_index>frame_index - k_rasterizer_occlusion_d3d_visibility_test_latency)
-							{
-								static s_rasterizer_occlusion_warning_throttle throttle= { k_rasterizer_occlusion_maximum_warnings, 0 };
-
-								if (throttle.warnings_left>0 && throttle.last_warning_frame_index<rasterizer_globals.frame_index - k_rasterizer_occlusion_warning_frame_interval)
-								{
-									char warning[512];
-
-									throttle.warnings_left--;
-									throttle.last_warning_frame_index= rasterizer_globals.frame_index;
-									csnzprintf(warning, sizeof(warning), "### WARNING occlusion #%d frame index appears to be wrong when updating visibility test\n"
-										"    current frame index= %d\n"
-										"    at first submission= %d (should be at least %d behind)\n"
-										"    at last submission=  %d (should be the same as current frame index)",
-										occlusion_index,
-										frame_index,
-										occlusion->first_submission_frame_index,
-										k_rasterizer_occlusion_d3d_visibility_test_latency,
-										occlusion->last_submission_frame_index);
-								}
-							}
-							else
-							{
-								hresult= D3DDevice::GetVisibilityTestResult(d3d_visibility_test_index, (UINT *)&visible_pixel_count, &timestamp);
-							}
-
-							if (hresult!=D3D_OK)
-							{
-								static s_rasterizer_occlusion_warning_throttle throttle= { k_rasterizer_occlusion_maximum_warnings, 0 };
-
-								if (throttle.warnings_left>0 && throttle.last_warning_frame_index<rasterizer_globals.frame_index - k_rasterizer_occlusion_warning_frame_interval)
-								{
-									char warning[512];
-
-									throttle.warnings_left--;
-									throttle.last_warning_frame_index= rasterizer_globals.frame_index;
-									csnzprintf(warning, sizeof(warning), "### WARNING occlusion #%d GetVisibilityTestResult() failed\n"
-										"    current frame index= %d\n"
-										"    at first submission= %d\n"
-										"    at last submission=  %d\n"
-										"    D3D HRESULT=         %d%s",
-										occlusion_index,
-										frame_index,
-										occlusion->first_submission_frame_index,
-										occlusion->last_submission_frame_index,
-										hresult,
-										hresult==D3DERR_TESTINCOMPLETE ? " (TESTINCOMPLETE)" : "");
-								}
-
-								success= false;
-								done= true;
-							}
-						}
-						else
-						{
-							done= true;
-						}
-
-						occlusion->visibility_result_frame_index= frame_index;
-						occlusion->visible_pixel_count= visible_pixel_count;
-						occlusion->visibility_result_timestamp= timestamp;
-
-						if (done)
-						{
-							/* keep the previous persistent occlusion */
-						}
-						else if (occlusion->total_pixel_count>0)
-						{
-							real visibility= PIN((real)visible_pixel_count / (real)occlusion->total_pixel_count, 0.0f, 1.0f);
-							unsigned long persistent_occlusion= (unsigned long)PIN(visibility * k_persistent_occlusion_scale, 0.0f, k_persistent_occlusion_scale - 1.0f);
-
-							if (TEST_FLAG(k_rasterizer_occlusion_fading_attachment_types, occlusion->type) || occlusion->type==_rasterizer_occlusion_attachment_type_lens_flare_inner)
-							{
-								long *tag_index= (long *)occlusion->user_data;
-								bool fade_in_more_quickly= false;
-								bool fade_out_more_quickly= false;
-
-								if (occlusion->user_data_size>=k_rasterizer_occlusion_user_data_size && *tag_index!=NONE)
-								{
-									s_lens_flare_definition *definition= (s_lens_flare_definition *)tag_get(LENS_FLARE_DEFINITION_TAG, *tag_index);
-
-									fade_in_more_quickly= TEST_FLAG(definition->flags, _lens_flare_fade_in_more_quickly_bit);
-									fade_out_more_quickly= TEST_FLAG(definition->flags, _lens_flare_fade_out_more_quickly_bit);
-								}
-
-								if (occlusion->persistent_occlusion>persistent_occlusion)
-								{
-									if (fade_out_more_quickly)
-									{
-										occlusion->persistent_occlusion= (occlusion->persistent_occlusion + persistent_occlusion * 15) >> 4;
-									}
-									else
-									{
-										occlusion->persistent_occlusion= (occlusion->persistent_occlusion + persistent_occlusion) >> 1;
-									}
-								}
-								else if (occlusion->persistent_occlusion<persistent_occlusion)
-								{
-									if (fade_in_more_quickly)
-									{
-										occlusion->persistent_occlusion= (occlusion->persistent_occlusion + persistent_occlusion) >> 1;
-									}
-									else
-									{
-										occlusion->persistent_occlusion= (occlusion->persistent_occlusion * 7 + persistent_occlusion) >> 3;
-									}
-								}
-							}
-							else
-							{
-								occlusion->persistent_occlusion= persistent_occlusion;
-							}
-
-							if (visible_pixel_count>0)
-							{
-								occlusion->persistent_occlusion= MAX(1, occlusion->persistent_occlusion);
-							}
-						}
-						else
-						{
-							occlusion->persistent_occlusion= 0;
-						}
-#endif
+						zpass_pixel_count= rasterizer_occlusion_get_pixel_count_from_collision(occlusion);
 					}
 					else
 					{
-						rasterizer_occlusion_clear_at_index(occlusion_index);
+						hresult= g_rasterizer_occlusion_globals.occlusions[occlusion_index].d3d_queries[test_frame]->GetData(&zpass_pixel_count, sizeof(zpass_pixel_count), D3DGETDATA_FLUSH);
+						if (hresult!=D3D_OK)
+						{
+							continue;
+						}
+					}
+
+					occlusion->visibility_result_frame_index= frame_index;
+					occlusion->visible_pixel_count= zpass_pixel_count;
+
+					if (occlusion->total_pixel_count>0)
+					{
+						real visibility= PIN((real)zpass_pixel_count / (real)occlusion->total_pixel_count, 0.0f, 1.0f);
+						unsigned long persistent_occlusion= (unsigned long)PIN(visibility * k_persistent_occlusion_scale, 0.0f, k_persistent_occlusion_scale - 1.0f);
+
+						if (TEST_FLAG(k_rasterizer_occlusion_fading_attachment_types, occlusion->type) || occlusion->type==_rasterizer_occlusion_attachment_type_lens_flare_inner)
+						{
+							long *tag_index= (long *)occlusion->user_data;
+							bool fade_in_more_quickly= false;
+							bool fade_out_more_quickly= false;
+
+							if (occlusion->user_data_size>=k_rasterizer_occlusion_user_data_size && *tag_index!=NONE)
+							{
+								s_lens_flare_definition *definition= (s_lens_flare_definition *)tag_get(LENS_FLARE_DEFINITION_TAG, *tag_index);
+
+								fade_in_more_quickly= TEST_FLAG(definition->flags, _lens_flare_fade_in_more_quickly_bit);
+								fade_out_more_quickly= TEST_FLAG(definition->flags, _lens_flare_fade_out_more_quickly_bit);
+							}
+
+							if (occlusion->persistent_occlusion>persistent_occlusion)
+							{
+								if (fade_out_more_quickly)
+								{
+									occlusion->persistent_occlusion= (occlusion->persistent_occlusion + persistent_occlusion * 15) >> 4;
+								}
+								else
+								{
+									occlusion->persistent_occlusion= (occlusion->persistent_occlusion + persistent_occlusion) >> 1;
+								}
+							}
+							else if (occlusion->persistent_occlusion<persistent_occlusion)
+							{
+								if (fade_in_more_quickly)
+								{
+									occlusion->persistent_occlusion= (occlusion->persistent_occlusion + persistent_occlusion) >> 1;
+								}
+								else
+								{
+									occlusion->persistent_occlusion= (occlusion->persistent_occlusion * 7 + persistent_occlusion) >> 3;
+								}
+							}
+						}
+						else
+						{
+							occlusion->persistent_occlusion= persistent_occlusion;
+						}
+
+						if (zpass_pixel_count>0)
+						{
+							occlusion->persistent_occlusion= MAX(1, occlusion->persistent_occlusion);
+						}
+					}
+					else
+					{
+						occlusion->persistent_occlusion= 0;
 					}
 				}
-			}
-
-			g_rasterizer_occlusion_globals.frame_index_at_last_update[player_window_index]= frame_index;
-		}
-		else
-		{
-			static s_rasterizer_occlusion_warning_throttle throttle= { k_rasterizer_occlusion_maximum_warnings, 0 };
-
-			if (throttle.warnings_left>0 && throttle.last_warning_frame_index<rasterizer_globals.frame_index - k_rasterizer_occlusion_warning_frame_interval)
-			{
-				char warning[512];
-
-				throttle.warnings_left--;
-				throttle.last_warning_frame_index= rasterizer_globals.frame_index;
-				csnzprintf(warning, sizeof(warning), "rasterizer_occlusion_update_visibility_test_results() called multiple times in a window");
-				error(_error_log, warning);
-				data_mine_insert_memory_usage(warning, 0);
+				else
+				{
+					rasterizer_occlusion_clear_at_index(occlusion_index);
+				}
 			}
 		}
+
+		g_rasterizer_occlusion_globals.frame_index_at_last_update[player_window_index]= frame_index;
 	}
 }
 
@@ -579,13 +611,13 @@ void rasterizer_occlusion_iterate(
 	long (*callback_func)(void const *occlusion_data, void *user_data))
 {
 	long frame_index= rasterizer_globals.frame_index;
+	HRESULT hresult= D3D_OK;
 
 	if (g_rasterizer_occlusion_globals.enabled &&
 		g_rasterizer_occlusion_globals.frame_index_at_last_frame_begin==frame_index &&
 		g_rasterizer_occlusion_globals.player_window_index!=NONE &&
 		g_rasterizer_occlusion_globals.player_window_index==player_window_index)
 	{
-		long index;
 		long test_frame= frame_index % k_rasterizer_occlusion_d3d_visibility_test_frame_count;
 
 		match_assert(THIS_FILE, 776, player_window_index>=0 && player_window_index<MAXIMUM_PLAYER_WINDOWS);
@@ -597,13 +629,16 @@ void rasterizer_occlusion_iterate(
 			occlusion_index_count= g_rasterizer_occlusion_globals.occlusion_count;
 		}
 
-		for (index= 0; index<occlusion_index_count; index++)
+		for (long index= 0; index<occlusion_index_count; index++)
 		{
 			long occlusion_index= occlusion_indices ? occlusion_indices[index] : index;
 			s_rasterizer_occlusion *occlusion= &g_rasterizer_occlusion_globals.occlusions[occlusion_index];
 
 			match_assert(THIS_FILE, 790, occlusion_index>=0 && occlusion_index<NUMBEROF(g_rasterizer_occlusion_globals.occlusions));
 			match_assert(THIS_FILE, 791, occlusion_index<g_rasterizer_occlusion_globals.occlusion_count);
+
+			bool d3d_failed_on_begin_visibility_test= false;
+			bool d3d_failed_on_end_visibility_test= false;
 
 			if (occlusion->valid_for_this_frame_flag)
 			{
@@ -613,129 +648,59 @@ void rasterizer_occlusion_iterate(
 				{
 					if (submit_visibility_tests)
 					{
-#ifdef _XBOX
-						long d3d_visibility_test_index= occlusion_index * k_rasterizer_occlusion_d3d_visibility_test_frame_count + test_frame;
-						bool skip_submit= false;
-						HRESULT hresult= D3D_OK;
-
-						match_assert(THIS_FILE, 776, d3d_visibility_test_index>=0 && d3d_visibility_test_index<k_rasterizer_maximum_d3d_visibility_test_indices);
-
-						if (g_rasterizer_occlusion_globals.d3d_visibility_test_flags[test_frame].test(occlusion_index))
+						if (!g_rasterizer_occlusion_globals.d3d_queries_unavailable && hresult==D3D_OK)
 						{
-							UINT visible_pixel_count= 0;
-							ULONGLONG timestamp= 0;
-
-							hresult= D3DDevice::GetVisibilityTestResult(d3d_visibility_test_index, &visible_pixel_count, &timestamp);
+							hresult= g_rasterizer_occlusion_globals.occlusions[occlusion_index].d3d_queries[test_frame]->Issue(D3DISSUE_BEGIN);
 							if (hresult!=D3D_OK)
 							{
-								static s_rasterizer_occlusion_warning_throttle throttle= { k_rasterizer_occlusion_maximum_warnings, 0 };
-
-								if (throttle.warnings_left>0 && throttle.last_warning_frame_index<rasterizer_globals.frame_index - k_rasterizer_occlusion_warning_frame_interval)
-								{
-									char warning[512];
-
-									throttle.warnings_left--;
-									throttle.last_warning_frame_index= rasterizer_globals.frame_index;
-									csnzprintf(warning, sizeof(warning), "### WARNING occlusion #%d tried to submit a d3d visibility test while the current one was incomplete\n"
-										"    current frame index= %d\n"
-										"    at first submission= %d\n"
-										"    at last submission=  %d\n"
-										"    D3D HRESULT=         %d%s",
-										occlusion_index,
-										frame_index,
-										occlusion->first_submission_frame_index,
-										occlusion->last_submission_frame_index,
-										hresult,
-										hresult==D3DERR_TESTINCOMPLETE ? " (TESTINCOMPLETE)" : "");
-								}
-
-								skip_submit= true;
+								d3d_failed_on_begin_visibility_test= true;
 							}
 						}
 
-						if (!skip_submit)
+						if (hresult==D3D_OK)
 						{
-							bool d3d_failed_on_begin_visibility_test= false;
-							BOOL d3d_failed_on_end_visibility_test= false;
-							long total_pixel_count= 0;
-
-							if (occlusion->visibility_test_frame_index>=frame_index)
+							occlusion->total_pixel_count= callback_func(occlusion, occlusion->user_data);
+							if (!g_rasterizer_occlusion_globals.d3d_queries_unavailable)
 							{
-								static s_rasterizer_occlusion_warning_throttle throttle= { k_rasterizer_occlusion_maximum_warnings, 0 };
-
-								if (throttle.warnings_left>0 && throttle.last_warning_frame_index<rasterizer_globals.frame_index - k_rasterizer_occlusion_warning_frame_interval)
-								{
-									char warning[512];
-
-									throttle.warnings_left--;
-									throttle.last_warning_frame_index= rasterizer_globals.frame_index;
-									csnzprintf(warning, sizeof(warning), "### WARNING occlusion #%d frame index appears to be wrong when submitting d3d visibility test\n"
-										"(maybe multiple systems are calling into rasterizer_occlusion_iterate()?\n"
-										"    current frame index= %d\n"
-										"    at first submission= %d\n"
-										"    at last submission=  %d\n"
-										"    D3D HRESULT=         %d",
-										occlusion_index,
-										frame_index,
-										occlusion->first_submission_frame_index,
-										occlusion->last_submission_frame_index,
-										hresult);
-								}
-							}
-
-							if (hresult==D3D_OK)
-							{
-								hresult= D3DDevice::BeginVisibilityTest();
-								if (hresult!=D3D_OK)
-								{
-									d3d_failed_on_begin_visibility_test= true;
-								}
-							}
-
-							if (hresult==D3D_OK)
-							{
-								total_pixel_count= callback_func(occlusion, occlusion->user_data);
-								hresult= D3DDevice::EndVisibilityTest(d3d_visibility_test_index);
+								hresult= g_rasterizer_occlusion_globals.occlusions[occlusion_index].d3d_queries[test_frame]->Issue(D3DISSUE_END);
 								if (hresult!=D3D_OK)
 								{
 									d3d_failed_on_end_visibility_test= true;
 								}
 							}
+						}
 
-							occlusion->visibility_test_frame_index= frame_index;
-							occlusion->total_pixel_count= PIN(total_pixel_count, 0, UNSIGNED_SHORT_MAX);
+						occlusion->visibility_test_frame_index= frame_index;
 
-							if (hresult==D3D_OK)
+						if (hresult==D3D_OK)
+						{
+							g_rasterizer_occlusion_globals.d3d_visibility_test_flags[test_frame].set(occlusion_index, true);
+						}
+						else
+						{
+							static s_rasterizer_occlusion_warning_throttle throttle= { k_rasterizer_occlusion_maximum_warnings, 0 };
+
+							match_assert(THIS_FILE, 840, d3d_failed_on_begin_visibility_test || d3d_failed_on_end_visibility_test);
+
+							if (throttle.warnings_left>0 && throttle.last_warning_frame_index<rasterizer_globals.frame_index - k_rasterizer_occlusion_warning_frame_interval)
 							{
-								g_rasterizer_occlusion_globals.d3d_visibility_test_flags[test_frame].set(occlusion_index, true);
-							}
-							else
-							{
-								static s_rasterizer_occlusion_warning_throttle throttle= { k_rasterizer_occlusion_maximum_warnings, 0 };
+								char message[512];
 
-								match_assert(THIS_FILE, 890, d3d_failed_on_begin_visibility_test || d3d_failed_on_end_visibility_test);
-
-								if (throttle.warnings_left>0 && throttle.last_warning_frame_index<rasterizer_globals.frame_index - k_rasterizer_occlusion_warning_frame_interval)
-								{
-									char warning[512];
-
-									throttle.warnings_left--;
-									throttle.last_warning_frame_index= rasterizer_globals.frame_index;
-									csnzprintf(warning, sizeof(warning), "### WARNING occlusion #%d %sVisibilityTest() failed\n"
-										"    current frame index= %d\n"
-										"    at first submission= %d\n"
-										"    at last submission=  %d\n"
-										"    D3D HRESULT=         %d",
-										occlusion_index,
-										d3d_failed_on_begin_visibility_test ? "Begin" : "End",
-										frame_index,
-										occlusion->first_submission_frame_index,
-										occlusion->last_submission_frame_index,
-										hresult);
-								}
+								throttle.warnings_left--;
+								throttle.last_warning_frame_index= rasterizer_globals.frame_index;
+								csnzprintf(message, sizeof(message), "### WARNING occlusion #%d %sVisibilityTest() failed\n"
+									"    current frame index= %d\n"
+									"    at first submission= %d\n"
+									"    at last submission=  %d\n"
+									"    D3D HRESULT=         %d",
+									occlusion_index,
+									d3d_failed_on_begin_visibility_test ? "Begin" : "End",
+									frame_index,
+									occlusion->first_submission_frame_index,
+									occlusion->last_submission_frame_index,
+									hresult);
 							}
 						}
-#endif
 					}
 					else
 					{
@@ -906,6 +871,21 @@ void rasterizer_occlusion_clear(
 	}
 }
 
+bool rasterizer_occlusion_set_sphere(
+	real_point3d const *center,
+	real radius,
+	void *occlusion_data)
+{
+	s_rasterizer_occlusion *occlusion= (s_rasterizer_occlusion *)occlusion_data;
+
+	match_assert(THIS_FILE, 1069, occlusion_data);
+
+	set_real_point3d(&occlusion->center, center->x, center->y, center->z);
+	occlusion->radius= radius;
+
+	return g_rasterizer_occlusion_globals.d3d_queries_unavailable;
+}
+
 long rasterizer_occlusion_get_count(
 	void)
 {
@@ -917,16 +897,19 @@ long rasterizer_occlusion_get_count(
 static void rasterizer_occlusion_clear_at_index(
 	long occlusion_index)
 {
-	long history_index;
 	s_rasterizer_occlusion *occlusion= &g_rasterizer_occlusion_globals.occlusions[occlusion_index];
 
 	match_assert(THIS_FILE, 1092, occlusion_index>=0 && occlusion_index<NUMBEROF(g_rasterizer_occlusion_globals.occlusions));
 
-	for (history_index= 0; history_index<k_rasterizer_occlusion_d3d_visibility_test_frame_count; history_index++)
+	for (long history_index= 0; history_index<k_rasterizer_occlusion_d3d_visibility_test_frame_count; history_index++)
 	{
 		g_rasterizer_occlusion_globals.d3d_visibility_test_flags[history_index].set(occlusion_index, false);
 	}
 
+	IDirect3DQuery9 *query[k_rasterizer_occlusion_d3d_visibility_test_frame_count];
+
+	csmemcpy(query, occlusion->d3d_queries, sizeof(query));
 	csmemset(occlusion, 0, sizeof(*occlusion));
+	csmemcpy(occlusion->d3d_queries, query, sizeof(query));
 	occlusion->child_occlusion_index= k_rasterizer_occlusion_index_none;
 }

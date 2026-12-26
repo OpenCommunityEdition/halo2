@@ -18,25 +18,32 @@
 
 short name_index_from_object_index(long object_index)
 {
-	return object_get(object_index)->object.name_index;
+	object_datum const *object = object_get(object_index);
+
+	return object->object.name_index;
 }
 
 void editor_reregister_objects(void)
 {
 	scenario *scenario = global_scenario_get();
 
-	for (long object_type = 0; object_type < NUMBER_OF_OBJECT_TYPES; object_type++)
+	for (e_object_type object_type = (e_object_type)0; object_type < NUMBER_OF_OBJECT_TYPES; ++object_type)
 	{
-		if (object_type_definition_get((e_object_type)object_type)->placement_tag_block_offset != NONE)
+		object_type_definition const *definition = object_type_definition_get(object_type);
+
+		if (definition->placement_tag_block_offset != NONE)
 		{
-			tag_block *datums = scenario_get_object_type_scenario_datums(scenario, (e_object_type)object_type, NULL);
+			tag_block *datums = scenario_get_object_type_scenario_datums(scenario, object_type, NULL);
 
 			for (long datum_index = 0; datum_index < datums->count; datum_index++)
 			{
 				s_scenario_object *scenario_object = (s_scenario_object *)tag_block_get_element(datums, datum_index);
 
-				editor_orphan_object((e_object_type)object_type, datum_index);
-				editor_register_new_object((e_object_type)object_type, datum_index, scenario_object->object.object_identifier.find_object_index());
+				editor_orphan_object(object_type, datum_index);
+
+				long object_index = scenario_object->object.object_identifier.find_object_index();
+
+				editor_register_new_object(object_type, datum_index, object_index);
 			}
 		}
 	}

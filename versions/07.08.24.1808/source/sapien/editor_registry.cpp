@@ -6,7 +6,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE ".\\editor_registry.cpp"
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\editor_registry.cpp"
 
 /* ---------- globals */
 
@@ -14,76 +14,82 @@ static HKEY editor_registry_key;
 
 /* ---------- code */
 
-#pragma optimize("", off)
-
 void editor_initialize_registry(void)
 {
-	DWORD ignored;
-	HKEY software_handle;
-	HKEY bungie_handle;
-	HKEY sapien_handle;
-	unsigned long test_value;
+	match_line_base(10);
+
+	HKEY hSoftKey;
+	HKEY hCompanyKey;
+	HKEY hAppKey;
+	DWORD dw;
+	unsigned long blah;
 
 	GetCurrentDirectory(MAX_PATH, current_directory);
+	hCompanyKey = NULL;
+	hAppKey = NULL;
 
-	if (RegOpenKeyEx(HKEY_CURRENT_USER, "software", 0, KEY_READ | KEY_WRITE, &software_handle) == ERROR_SUCCESS)
+	if (RegOpenKeyEx(HKEY_CURRENT_USER, _T("software"), 0, KEY_READ | KEY_WRITE, &hSoftKey) == ERROR_SUCCESS)
 	{
-		if (RegCreateKeyEx(software_handle, "bungie", 0, NULL, REG_OPTION_NON_VOLATILE, KEY_READ | KEY_WRITE, NULL, &bungie_handle, &ignored) == ERROR_SUCCESS)
+		if (RegCreateKeyEx(hSoftKey, _T("bungie"), 0, NULL, REG_OPTION_NON_VOLATILE, KEY_READ | KEY_WRITE, NULL, &hCompanyKey, &dw) == ERROR_SUCCESS)
 		{
-			RegCreateKeyEx(bungie_handle, "sapien", 0, NULL, REG_OPTION_NON_VOLATILE, KEY_READ | KEY_WRITE, NULL, &sapien_handle, &ignored);
+			RegCreateKeyEx(hCompanyKey, _T("sapien"), 0, NULL, REG_OPTION_NON_VOLATILE, KEY_READ | KEY_WRITE, NULL, &hAppKey, &dw);
 		}
 	}
 
-	if (software_handle)
+	if (hSoftKey)
 	{
-		RegCloseKey(software_handle);
+		RegCloseKey(hSoftKey);
 	}
 
-	if (bungie_handle)
+	if (hCompanyKey)
 	{
-		RegCloseKey(bungie_handle);
+		RegCloseKey(hCompanyKey);
 	}
 
-	if (sapien_handle)
+	if (hAppKey)
 	{
-		editor_registry_key = sapien_handle;
+		editor_registry_key = hAppKey;
 	}
 
-	test_value = 0;
-	editor_set_registry_data("blah", 0xDEADBEEF);
-	editor_get_registry_data("blah", &test_value);
-	match_vwarn(THIS_FILE, 45, test_value == 0xDEADBEEF, "### BENIGN (but let mat know) Uhh, something screwy is happening with the registry...");
+	blah = 0;
+	editor_set_registry_data(_T("blah"), 0xDEADBEEF);
+	editor_get_registry_data(_T("blah"), &blah);
+	match_vwarn(THIS_FILE, __LINE__Var + 35, blah == 0xDEADBEEF, "### BENIGN (but let mat know) Uhh, something screwy is happening with the registry...");
 }
 
-#pragma optimize("", on)
-
-bool editor_get_registry_binary(char const *name, void *data, int size)
+bool editor_get_registry_binary(wchar_t const *name, void *data, int size)
 {
+	match_line_base(51);
+
+	DWORD expected_size = size;
 	DWORD read = size;
 	DWORD type = REG_BINARY;
+	LONG result = RegQueryValueEx(editor_registry_key, name, NULL, &type, (BYTE *)data, &read);
 
-	if (RegQueryValueEx(editor_registry_key, name, NULL, &type, (BYTE *)data, &read) == ERROR_SUCCESS)
+	if (result == ERROR_SUCCESS)
 	{
-		match_assert(THIS_FILE, 60, type==REG_BINARY);
+		match_assert(THIS_FILE, __LINE__Var + 9, type==REG_BINARY);
 
-		return read == size;
+		return read == expected_size;
 	}
 
 	return false;
 }
 
-bool editor_set_registry_binary(char const *name, void const *data, int size)
+bool editor_set_registry_binary(wchar_t const *name, void const *data, int size)
 {
 	return RegSetValueEx(editor_registry_key, name, 0, REG_BINARY, (BYTE const *)data, size) == ERROR_SUCCESS;
 }
 
-bool editor_get_registry_string(char const *name, char *string, int *size)
+bool editor_get_registry_string(wchar_t const *name, wchar_t *string, int *size)
 {
+	match_line_base(72);
+
 	LONG read = *size;
 
 	if (RegQueryValue(editor_registry_key, name, string, &read) == ERROR_SUCCESS)
 	{
-		match_assert(THIS_FILE, 77, read<=*size);
+		match_assert(THIS_FILE, __LINE__Var + 5, read<=*size);
 
 		return read <= *size;
 	}
@@ -91,7 +97,7 @@ bool editor_get_registry_string(char const *name, char *string, int *size)
 	return false;
 }
 
-bool editor_set_registry_string(char const *name, char *string)
+bool editor_set_registry_string(wchar_t const *name, wchar_t const *string)
 {
-	return RegSetValue(editor_registry_key, name, REG_SZ, string, strlen(string)) == ERROR_SUCCESS;
+	return RegSetValue(editor_registry_key, name, REG_SZ, string, wcslen(string)) == ERROR_SUCCESS;
 }

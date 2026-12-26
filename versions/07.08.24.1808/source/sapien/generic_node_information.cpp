@@ -13,7 +13,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE ".\\generic_node_information.cpp"
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\generic_node_information.cpp"
 
 /* ---------- code */
 
@@ -75,12 +75,7 @@ field_information_extractor *generic_node_information_facade::get_field_extracto
 
 selection_user_interface *generic_node_information_facade::get_user_interface()
 {
-	if (!editor_globals.no_render)
-	{
-		return user_interface.get();
-	}
-
-	return NULL;
+	return !editor_globals.no_render ? user_interface.get() : NULL;
 }
 
 visual_node_info *generic_node_information_facade::get_visual_info()
@@ -161,22 +156,12 @@ long generic_node_information_facade::get_count()
 
 bool generic_node_information_facade::can_edit()
 {
-	if (get_field_extractor())
-	{
-		return extractor->can_edit();
-	}
-
-	return false;
+	return get_field_extractor() ? extractor->can_edit() : false;
 }
 
 bool generic_node_information_facade::can_display()
 {
-	if (get_field_extractor())
-	{
-		return extractor->can_display();
-	}
-
-	return false;
+	return get_field_extractor() ? extractor->can_display() : false;
 }
 
 bool generic_node_information_facade::should_enumerate_blocks()
@@ -191,7 +176,9 @@ bool generic_node_information_facade::is_block()
 
 void generic_node_information_facade::add_helper(node_information_helper *helper)
 {
-	match_assert(THIS_FILE, 31, helper);
+	match_line_base(30);
+
+	match_assert(THIS_FILE, __LINE__Var + 1, helper);
 
 	helpers.push_back(helper);
 }

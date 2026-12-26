@@ -201,6 +201,10 @@ enum
 #define HS_TYPE_IS_OBJECT(type) ((type)>=FIRST_HS_OBJECT_TYPE && (type)<=LAST_HS_OBJECT_TYPE)
 #define HS_TYPE_IS_OBJECT_NAME(type) ((type)>=FIRST_HS_OBJECT_NAME_TYPE && (type)<=LAST_HS_OBJECT_NAME_TYPE)
 
+#define HS_FUNCTION_GET(function_index) hs_function_get(function_index)
+#define HS_GLOBAL_EXTERNAL_GET(global_index) hs_global_external_get(global_index)
+#define HS_GLOBAL_INTERNAL_GET(global_index) TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->hs_globals, global_index, hs_global_internal)
+
 #define HS_GLOBAL_INDEX(designator) ((designator) & MASK(HS_GLOBAL_DESIGNATOR_EXTERNAL_BIT))
 
 /* ---------- types */

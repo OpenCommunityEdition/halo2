@@ -17,10 +17,6 @@ public:
 		m_index = NONE;
 	}
 
-	~c_animation_id()
-	{
-	}
-
 	void clear()
 	{
 		m_subgraph = NONE;

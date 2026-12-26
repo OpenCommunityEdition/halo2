@@ -78,7 +78,7 @@ public:
 	}
 
 private:
-	void append_report(char const *prefix, char const *format, char **arguments);
+	void append_report(char const *prefix, char const *format, wchar_t **arguments);
 	void print(long message_type, char const *format, ...);
 	void print_results();
 	bool prepare_graph(c_model_animation_graph *graph);
@@ -122,14 +122,14 @@ private:
 
 /* ---------- prototypes/MODEL_ANIMATION_IMPORTER.CPP */
 
-void model_animation_reset_compression(char **arguments);
-void import_model_animations(char **arguments);
-void import_model_animations_uncompressed(char **arguments);
-void import_model_animations_verbose(char **arguments);
-void import_model_animations_reset(char **arguments);
-void import_first_person_model_animations(char **arguments);
-void import_first_person_model_animations_uncompressed(char **arguments);
-void import_first_person_model_animations_verbose(char **arguments);
-void reimport_model_animations(char **arguments);
+void model_animation_reset_compression(wchar_t **arguments);
+void import_model_animations(wchar_t **arguments);
+void import_model_animations_uncompressed(wchar_t **arguments);
+void import_model_animations_verbose(wchar_t **arguments);
+void import_model_animations_reset(wchar_t **arguments);
+void import_first_person_model_animations(wchar_t **arguments);
+void import_first_person_model_animations_uncompressed(wchar_t **arguments);
+void import_first_person_model_animations_verbose(wchar_t **arguments);
+void reimport_model_animations(wchar_t **arguments);
 
 #endif // __MODEL_ANIMATION_IMPORTER_H__

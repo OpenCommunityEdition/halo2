@@ -96,7 +96,7 @@ void game_engine_update_teleporters(void);
 void game_engine_set_event_effect_player_and_team(long player_index, s_game_engine_event_data *event_data);
 void handle_scenario_default_starting_equipment(long unit_index, long *frag_grenade_count, long *plasma_grenade_count);
 void build_multiplayer_string(wchar_t const *raw_string, s_game_engine_event_data const *event_data, long buffer_size, wchar_t *buffer);
-void game_engine_get_team_name(long team_index, c_static_wchar_string<256> *name);
+void game_engine_get_team_name(long team_index, c_static_wchar_string<512> *name);
 long game_engine_get_game_object_definition_index(long game_object_index);
 long game_engine_get_carried_multiplayer_weapon_index(long player_index, long multiplayer_type);
 bool game_engine_point_within_disc(real_point3d const *point, real_point3d const *center, real radius, real lower_height, real upper_height);
@@ -105,6 +105,6 @@ void game_engine_render_ring(long shader_index, short part_index, long level_of_
 void game_engine_handle_time_messages(long player_index, long new_score);
 long player_get_composite_score(long player_index);
 void display_teleporter_blocked_message(long player_index);
-void game_engine_get_scenario_string(string_id string, c_static_wchar_string<256> *text);
+void game_engine_get_scenario_string(string_id string, c_static_wchar_string<512> *text);
 
 #endif // __GAME_ENGINE_UTIL_H__

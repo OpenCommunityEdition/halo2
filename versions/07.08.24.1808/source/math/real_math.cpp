@@ -5,6 +5,7 @@
 #include "math/periodic_functions.h"
 #include "math/color_math.h"
 #include "math/real_math.h"
+#include "shell/shell.h"
 
 #include <xmmintrin.h>
 
@@ -130,21 +131,17 @@ void real_math_dispose(void)
 void real_math_reset_precision(void)
 {
 	unsigned long control_word = _CW_DEFAULT;
-#ifdef DEBUG
-	control_word &= ~(_EM_INVALID | _EM_ZERODIVIDE | _EM_OVERFLOW);
-#endif
+
+	if (shell_application_type() != _shell_application_game)
+	{
+		control_word &= ~(_EM_INVALID | _EM_ZERODIVIDE | _EM_OVERFLOW);
+	}
+
 	_control87(control_word, 0xFFFFF);
 
-#ifdef DEBUG
 	__asm fwait
 
-#ifdef _XBOX
-	unsigned long mxcsr = _mm_getcsr();
-	mxcsr &= ~_MM_EXCEPT_MASK;
-	mxcsr &= ~(_MM_MASK_INVALID | _MM_MASK_DIV_ZERO | _MM_MASK_OVERFLOW);
-	_mm_setcsr(mxcsr);
-#endif
-#endif
+	_MM_SET_EXCEPTION_MASK(_MM_MASK_MASK);
 }
 
 real signed_angle_between_vectors2d(real_vector2d const *a, real_vector2d const *b)
@@ -390,8 +387,8 @@ void fast_normals_interpolate(real_vector3d const *a, real_vector3d const *b, re
 
 void normals_interpolate(real_vector3d const *a, real_vector3d const *b, real t, real_vector3d *result)
 {
-	real_vector3d c;
 	real angle = angle_between_vectors3d(a, b);
+	real_vector3d c;
 	if (t <= 0.5f)
 	{
 		angle = angle * t;
@@ -485,17 +482,14 @@ real_vector3d *reflect_vector3d(real_vector3d const *incident, real_vector3d con
 
 real_vector3d *refract_vector3d(real_vector3d const *incident, real_vector3d const *normal, real coefficient_of_refraction, real_vector3d *refraction)
 {
-	real refraction_scale;
-
 	real incident_magnitude = magnitude3d(incident);
 	real one_over_incident_magnitude = 1.0f / incident_magnitude;
-
 	real sine_incident = cross_product_magnitude3d(incident, normal) * one_over_incident_magnitude;
 	real cosine_incident = dot_product3d(incident, normal) * one_over_incident_magnitude;
 	real sine_refraction = coefficient_of_refraction * sine_incident;
 	real cosine_refraction = square_root(1.0f - sine_refraction * sine_refraction);
-
 	real delta = (sine_incident * cosine_refraction + cosine_incident * sine_refraction) / sine_refraction;
+	real refraction_scale;
 
 	refraction->i = delta * normal->i + incident->i;
 	refraction->j = delta * normal->j + incident->j;
@@ -512,8 +506,8 @@ real_vector3d *refract_vector3d(real_vector3d const *incident, real_vector3d con
 
 void component_vectors_from_normal3d(real_vector3d const *vector, real_vector3d const *normal, real_vector3d *parallel, real_vector3d *perpendicular)
 {
-	real_vector3d storage;
 	real vn = vector->i * normal->i + vector->j * normal->j + vector->k * normal->k;
+	real_vector3d storage;
 
 	if (parallel == NULL)
 	{
@@ -762,13 +756,13 @@ void quaternion_transform_point(real_quaternion const *q, real_point3d const *p,
 
 real compute_angle_between_quaternions(real_quaternion const *q0, real_quaternion const *q1)
 {
-	match_assert(THIS_FILE, 1133, q0);
-	match_assert(THIS_FILE, 1134, q1);
+	match_assert(THIS_FILE, 1140, q0);
+	match_assert(THIS_FILE, 1141, q1);
 
 	real angle = quaternions_dot(q0, q1);
 	angle = PIN(angle, -1.0f, 1.0f);
 	angle = fabsf(angle);
-	angle = 2.0f * acos(angle);
+	angle = acos(angle) * 2.0f;
 	return angle;
 }
 
@@ -858,7 +852,7 @@ void vectors3d_from_euler_angles3d(real_vector3d *forward, real_vector3d *up, re
 	real_point3d dummy;
 
 	match_assert(THIS_FILE, 1273, forward);
-	match_assert(THIS_FILE, 1267, up);
+	match_assert(THIS_FILE, 1274, up);
 	match_assert(THIS_FILE, 1275, angles);
 
 	matrix4x3_rotation_from_angles(&matrix, angles->yaw, angles->pitch, angles->roll);
@@ -871,7 +865,7 @@ void vectors3d_from_euler_angles2d(real_vector3d *forward, real_vector3d *up, re
 	real_point3d dummy;
 
 	match_assert(THIS_FILE, 1291, forward);
-	match_assert(THIS_FILE, 1285, up);
+	match_assert(THIS_FILE, 1292, up);
 	match_assert(THIS_FILE, 1293, angles);
 
 	matrix4x3_rotation_from_angles(&matrix, angles->yaw, angles->pitch, 0.0f);
@@ -908,9 +902,9 @@ bool point_in_pill2d(real_point2d const *point, real_point2d const *base, real_v
 
 real point_to_line_distance_squared3d(real_point3d const *point, real_point3d const *base, real_vector3d const *height)
 {
-	real t;
 	real distance_squared;
 	real_vector3d v;
+	real t;
 
 	if (magnitude_squared3d(height) > k_real_epsilon)
 	{
@@ -931,13 +925,13 @@ real point_to_line_distance_squared3d(real_point3d const *point, real_point3d co
 
 real vector_to_line_distance_squared3d(real_point3d const *point, real_vector3d const *vector, real_point3d const *base, real_vector3d const *height)
 {
+	real_vector3d v;
+	real_vector3d n;
+	real nn;
 	real t0;
 	real t1;
-	real_point3d p1;
-	real nn;
 	real_point3d p0;
-	real_vector3d n;
-	real_vector3d v;
+	real_point3d p1;
 
 	vector_from_points3d(point, base, &v);
 	cross_product3d(vector, height, &n);
@@ -1064,11 +1058,11 @@ bool sphere_test_vector3d(real_point3d const *center, real radius, real_point3d 
 
 bool pill_test_vector3d(real_point3d const *base, real height, real width, real_point3d const *point, real_vector3d const *vector, real *t_reference, real_vector3d *normal)
 {
-	real t;
-	real xv;
 	bool hit = false;
-	real xx_rr;
+	real t;
 	real_vector2d x;
+	real xv;
+	real xx_rr;
 
 	vector_from_points2d((real_point2d const *)base, (real_point2d const *)point, &x);
 	xv = dot_product2d(&x, (real_vector2d const *)vector);
@@ -1165,8 +1159,10 @@ bool fast_vector_intersects_sphere(real_point3d const *point, real_vector3d cons
 				{
 					return true;
 				}
-
-				return neg_a_minus_b_over_2 * neg_a_minus_b_over_2 < disc_over_4;
+				else
+				{
+					return neg_a_minus_b_over_2 * neg_a_minus_b_over_2 < disc_over_4;
+				}
 			}
 		}
 	}
@@ -1258,18 +1254,18 @@ bool point_in_triangle2d(real_point2d const *point, real_point2d const *p0, real
 
 bool point_in_triangle3d(real_point3d const *point, real_point3d const *p0, real_point3d const *p1, real_point3d const *p2, real *s, real *t)
 {
-	real_vector3d x;
+	real_vector3d v1;
 	real_vector3d e0;
 	real_vector3d e1;
 	real_vector3d n;
 
-	vector_from_points3d(p0, point, &x);
+	vector_from_points3d(p0, point, &v1);
 	vector_from_points3d(p0, p1, &e0);
 	vector_from_points3d(p0, p2, &e1);
 	cross_product3d(&e0, &e1, &n);
 
-	real dot = dot_product3d(&x, &n);
-	if (dot * dot < magnitude_squared3d(&n) * k_real_epsilon)
+	real dot = dot_product3d(&v1, &n);
+	if (dot * dot < k_real_epsilon * magnitude_squared3d(&n))
 	{
 		short projection_axis = projection_from_vector3d(&n);
 		bool projection_sign = projection_sign_from_vector3d(&n, projection_axis);
@@ -1277,7 +1273,7 @@ bool point_in_triangle3d(real_point3d const *point, real_point3d const *p0, real
 		real_vector2d p;
 
 		project_point3d((real_point3d const *)&e0, projection_axis, projection_sign, (real_point2d *)&u);
-		project_point3d((real_point3d const *)&x, projection_axis, projection_sign, (real_point2d *)&p);
+		project_point3d((real_point3d const *)&v1, projection_axis, projection_sign, (real_point2d *)&p);
 
 		{
 			real up = cross_product2d(&u, &p);
@@ -1787,12 +1783,12 @@ bool vector_intersects_rectangle3d(real_point3d const *point, real_vector3d cons
 
 bool vector_intersects_triangle2d(real_point2d const *point, real_vector2d const *vector, real_point2d const *p0, real_point2d const *p1, real_point2d const *p2)
 {
+	real t_in = 0.0f;
+	real t_out = 1.0f;
 	real_vector2d v;
 	real_vector2d e;
 	real x;
 	real c;
-	real t_in = 0.0f;
-	real t_out = 1.0f;
 
 	vector_from_points2d(p0, point, &v);
 	vector_from_points2d(p0, p1, &e);
@@ -1901,11 +1897,11 @@ bool vector_intersects_triangle2d(real_point2d const *point, real_vector2d const
 
 bool vector_intersects_triangle3d(real_point3d const *point, real_vector3d const *vector, real_point3d const *p0, real_point3d const *p1, real_point3d const *p2, real *t_reference, real *u_reference, real *v_reference)
 {
+	bool hit = false;
 	real_vector3d e0;
 	real_vector3d e1;
 	real_vector3d n;
 	real d;
-	bool hit = false;
 
 	vector_from_points3d(p0, p1, &e0);
 	vector_from_points3d(p0, p2, &e1);
@@ -1979,9 +1975,9 @@ bool sphere_intersects_rectangle3d(real_point3d const *center, real radius, real
 
 bool circle_intersects_triangle2d(real_point2d const *center, real radius, real_point2d const *p0, real_point2d const *p1, real_point2d const *p2)
 {
+	bool in = true;
 	real_vector2d v;
 	real_vector2d e;
-	bool in = true;
 
 	vector_from_points2d(p0, center, &v);
 	vector_from_points2d(p0, p1, &e);
@@ -2134,8 +2130,8 @@ bool sphere_intersects_cone3d(real_point3d const *center, real radius, real_poin
 
 bool circle_intersects_sector2d(real_point2d const *center, real radius, real_point2d const *base, real_vector2d const *direction, real distance, real sine, real cosine)
 {
-	match_assert(THIS_FILE, 2703, sine>0.0f && cosine>=0.0f);
-	match_assert_valid_real_sine_cosine(THIS_FILE, 2704, sine, cosine);
+	match_assert(THIS_FILE, 2710, sine>0.0f && cosine>=0.0f);
+	match_assert_valid_real_sine_cosine(THIS_FILE, 2711, sine, cosine);
 
 	real_vector2d v;
 	vector_from_points2d(base, center, &v);
@@ -2165,8 +2161,8 @@ bool sphere_intersects_sector3d(real_point3d const *center, real radius, real_po
 	real_vector3d v;
 	real vd;
 
-	match_assert(THIS_FILE, 2741, sine>0.0f && cosine>=0.0f);
-	match_assert_valid_real_sine_cosine(THIS_FILE, 2742, sine, cosine);
+	match_assert(THIS_FILE, 2748, sine>0.0f && cosine>=0.0f);
+	match_assert_valid_real_sine_cosine(THIS_FILE, 2749, sine, cosine);
 
 	vector_from_points3d(base, center, &v);
 	vd = dot_product3d(&v, direction);
@@ -2191,9 +2187,9 @@ bool sphere_intersects_sector3d(real_point3d const *center, real radius, real_po
 
 bool pill_intersects_rectangle2d(real_point2d const *base, real_vector2d const *height, real width, real_rectangle2d const *bounds)
 {
-	real_vector2d e;
 	bool in = true;
 	real_point2d p;
+	real_vector2d e;
 
 	if (base->x < bounds->x0)
 	{
@@ -2257,9 +2253,9 @@ bool pill_intersects_rectangle3d(real_point3d const *base, real_vector3d const *
 
 bool pill_intersects_triangle2d(real_point2d const *base, real_vector2d const *height, real width, real_point2d const *p0, real_point2d const *p1, real_point2d const *p2)
 {
-	real_vector2d e;
 	bool in = true;
 	real_vector2d v;
+	real_vector2d e;
 
 	vector_from_points2d(p0, base, &v);
 	vector_from_points2d(p0, p1, &e);
@@ -2306,14 +2302,14 @@ bool pill_intersects_triangle2d(real_point2d const *base, real_vector2d const *h
 bool pill_intersects_triangle3d(real_point3d const *base, real_vector3d const *height, real width, real_point3d const *p0, real_point3d const *p1, real_point3d const *p2)
 {
 	bool outside = false;
-	real t;
-	real_vector3d e1;
 	real_vector3d e0;
-	real_vector3d n;
+	real_vector3d e1;
 	real_vector3d e2;
 	real_vector3d v;
-	real vn;
+	real_vector3d n;
+	real t;
 	real_point3d p;
+	real vn;
 
 	vector_from_points3d(p0, p1, &e0);
 	vector_from_points3d(p1, p2, &e1);
@@ -2384,6 +2380,11 @@ bool point_from_lines2d(real_point2d const *p0, real_vector2d const *v0, real_po
 	if (denominator == 0.0f)
 	{
 		lines_intersect = false;
+
+		if (s_numerator == 0.0f)
+		{
+			/* the original compares and does nothing: the lines are the same */
+		}
 	}
 	else
 	{
@@ -2460,8 +2461,9 @@ void accelerate_to_velocity(real *position_reference, real *velocity_reference, 
 	{
 		real position = *position_reference;
 		real velocity = *velocity_reference;
+		real velocity_delta;
 		real maximum_velocity_delta = acceleration_maximum * dt;
-		real velocity_delta = velocity_desired - velocity;
+		velocity_delta = velocity_desired - velocity;
 
 		if (fabs(velocity_delta) > maximum_velocity_delta)
 		{
@@ -2585,15 +2587,15 @@ void angular_accelerate_to_position(real_vector3d *position, real_vector3d const
 	}
 	else
 	{
-		bool exact = false;
-		real angle;
 		real angular_velocity_magnitude_desired_squared;
 		real angular_velocity_magnitude_desired;
+		real instantaneous_acceleration_magnitude_maximum;
+		real instantaneous_acceleration_magnitude_desired_squared;
+		real instantaneous_acceleration_magnitude_desired;
 		real_vector3d angular_velocity_desired;
 		real_vector3d instantaneous_acceleration_desired;
-		real instantaneous_acceleration_magnitude_desired_squared;
-		real instantaneous_acceleration_magnitude_maximum;
-		real instantaneous_acceleration_magnitude_desired;
+		real angle;
+		bool exact = false;
 
 		match_assert(THIS_FILE, 3212, angular_acceleration_magnitude_maximum>0.0f);
 		match_assert(THIS_FILE, 3213, angular_velocity_magnitude_maximum>0.0f);
@@ -2671,10 +2673,12 @@ bool accelerate_to_velocity3d(real_vector3d *velocity, real_vector3d const *velo
 
 		return false;
 	}
+	else
+	{
+		*velocity = *velocity_desired;
 
-	*velocity = *velocity_desired;
-
-	return true;
+		return true;
+	}
 }
 
 bool accerate_to_position3d(real_point3d *position, real_vector3d *velocity, real_point3d *position_desired, real velocity_maximum, real acceleration_maximum)
@@ -2700,10 +2704,12 @@ bool accerate_to_position3d(real_point3d *position, real_vector3d *velocity, rea
 
 		return true;
 	}
+	else
+	{
+		add_vectors3d((real_vector3d *)position, velocity, (real_vector3d *)position);
 
-	add_vectors3d((real_vector3d *)position, velocity, (real_vector3d *)position);
-
-	return false;
+		return false;
+	}
 }
 
 unsigned char quantize_real_to_byte_lower_bound(real min, real max, real value)
@@ -2812,8 +2818,8 @@ long quantize_real(real value, real min_value, real max_value, long size_in_bits
 
 real dequantize_real(long quantized_value, real min_value, real max_value, long size_in_bits, bool exact_midpoint)
 {
-	long step_count;
 	real value;
+	long step_count;
 
 	match_assert(THIS_FILE, 3479, size_in_bits>0);
 	match_assert(THIS_FILE, 3480, max_value>min_value);
@@ -2875,11 +2881,11 @@ void dequantize_real_point3d(long_point3d const *point_quantization, real_rectan
 
 bool real_rectangle2d_compute_intersection(real_rectangle2d const *a, real_rectangle2d const *b, real_rectangle2d *result)
 {
-	bool valid_intersection = true;
 	real_rectangle2d temporary_storage;
+	bool valid_intersection = true;
 
-	match_assert(THIS_FILE, 3542, a);
-	match_assert(THIS_FILE, 3543, b);
+	match_assert(THIS_FILE, 3549, a);
+	match_assert(THIS_FILE, 3550, b);
 
 	temporary_storage.x0 = MAX(a->x0, b->x0);
 	temporary_storage.x1 = MIN(a->x1, b->x1);
@@ -2900,11 +2906,11 @@ bool real_rectangle2d_compute_intersection(real_rectangle2d const *a, real_recta
 
 bool real_rectangle3d_compute_intersection(real_rectangle3d const *a, real_rectangle3d const *b, real_rectangle3d *result)
 {
-	bool valid_intersection = true;
 	real_rectangle3d temporary_storage;
+	bool valid_intersection = true;
 
-	match_assert(THIS_FILE, 3571, a);
-	match_assert(THIS_FILE, 3572, b);
+	match_assert(THIS_FILE, 3578, a);
+	match_assert(THIS_FILE, 3579, b);
 
 	temporary_storage.x0 = MAX(a->x0, b->x0);
 	temporary_storage.x1 = MIN(a->x1, b->x1);
@@ -3004,9 +3010,9 @@ real_rectangle3d *real_rectangle3d_enclose_rectangle(real_rectangle3d *bounds, r
 
 void rectangle2d_compute_nearest_point(real_rectangle2d const *bounds, real_point2d const *point, real_point2d *closest_point)
 {
-	match_assert(THIS_FILE, 3703, bounds);
-	match_assert(THIS_FILE, 3704, point);
-	match_assert(THIS_FILE, 3705, closest_point);
+	match_assert(THIS_FILE, 3710, bounds);
+	match_assert(THIS_FILE, 3711, point);
+	match_assert(THIS_FILE, 3712, closest_point);
 
 	for (long dimension_index = 0; dimension_index < 2; dimension_index++)
 	{
@@ -3027,9 +3033,9 @@ void rectangle2d_compute_nearest_point(real_rectangle2d const *bounds, real_poin
 
 void rectangle3d_compute_nearest_point(real_rectangle3d const *bounds, real_point3d const *point, real_point3d *closest_point)
 {
-	match_assert(THIS_FILE, 3733, bounds);
-	match_assert(THIS_FILE, 3734, point);
-	match_assert(THIS_FILE, 3735, closest_point);
+	match_assert(THIS_FILE, 3740, bounds);
+	match_assert(THIS_FILE, 3741, point);
+	match_assert(THIS_FILE, 3742, closest_point);
 
 	for (long dimension_index = 0; dimension_index < 3; dimension_index++)
 	{
@@ -3083,8 +3089,6 @@ long rectangle3d_build_vertices(real_rectangle3d const *bounds, long maximum_ver
 
 long rectangle3d_build_edges(real_rectangle3d const *bounds, long maximum_edge_count, real_point3d (*const edges)[2])
 {
-	real_point3d vertices[k_vertices_per_cube_count];
-	long edge_index;
 	long const line_vertex_indices[k_edges_per_cube_count][2] =
 	{
 		{ 0, 2 },
@@ -3100,6 +3104,8 @@ long rectangle3d_build_edges(real_rectangle3d const *bounds, long maximum_edge_c
 		{ 7, 6 },
 		{ 6, 4 }
 	};
+	real_point3d vertices[k_vertices_per_cube_count];
+	long edge_index;
 
 	match_assert(THIS_FILE, 3801, bounds);
 	match_assert(THIS_FILE, 3802, maximum_edge_count >= k_edges_per_cube_count);
@@ -3121,8 +3127,6 @@ long rectangle3d_build_edges(real_rectangle3d const *bounds, long maximum_edge_c
 
 long rectangle3d_build_faces(real_rectangle3d const *bounds, long maximum_face_count, real_point3d (*const faces)[4])
 {
-	real_point3d vertices[k_vertices_per_cube_count];
-	long face_index;
 	long const face_vertex_indices[k_faces_per_cube_count][4] =
 	{
 		{ 0, 2, 3, 1 },
@@ -3132,6 +3136,8 @@ long rectangle3d_build_faces(real_rectangle3d const *bounds, long maximum_face_c
 		{ 0, 4, 6, 2 },
 		{ 4, 5, 7, 6 }
 	};
+	real_point3d vertices[k_vertices_per_cube_count];
+	long face_index;
 
 	match_assert(THIS_FILE, 3837, bounds);
 	match_assert(THIS_FILE, 3838, maximum_face_count >= k_faces_per_cube_count);
@@ -3239,8 +3245,8 @@ real polygon3d_perimeter(long point_count, real_point3d const *const points)
 
 real polygon2d_area(long point_count, real_point2d const *const points)
 {
-	long point_index;
 	real area = 0.0f;
+	long point_index;
 
 	match_assert(THIS_FILE, 3972, valid_polygon2d(point_count, points));
 
@@ -3259,8 +3265,8 @@ real polygon2d_area(long point_count, real_point2d const *const points)
 
 real polygon3d_area(long point_count, real_point3d const *const points, real_vector3d const *normal)
 {
-	long point_index;
 	real area = 0.0f;
+	long point_index;
 
 	match_assert(THIS_FILE, 3995, valid_polygon3d(point_count, points));
 	match_assert_valid_real_normal3d(THIS_FILE, 3996, normal);
@@ -3338,6 +3344,9 @@ long plane2d_clip_polygon(real_plane2d const *plane, bool clip_above, real epsil
 	if (point_count > 0)
 	{
 		real offset = clip_above ? epsilon : -epsilon;
+
+		match_assert(THIS_FILE, 4112, points);
+
 		real_point2d const *last_point = &points[point_count - 1];
 		real last_distance = plane2d_distance_to_point(plane, last_point) - offset;
 		bool last_above = last_distance >= 0.0f;
@@ -3395,6 +3404,9 @@ long plane3d_clip_polygon(real_plane3d const *plane, bool clip_above, real epsil
 	if (point_count > 0)
 	{
 		real offset = clip_above ? epsilon : -epsilon;
+
+		match_assert(THIS_FILE, 4171, points);
+
 		real_point3d const *last_point = &points[point_count - 1];
 		real last_distance = plane3d_distance_to_point(plane, last_point) - offset;
 		bool last_above = last_distance >= 0.0f;
@@ -3551,10 +3563,12 @@ bool find_closest_point_on_2planes(real_point3d const *point, real_plane3d const
 		double denominator = l.n[ax_p];
 		match_assert(THIS_FILE, 4362, abs(denominator)>0.0);
 
-		double d0 = plane0->d - dot_product3d((double_vector3d const *)&double_point, &normal0);
-		double d1 = plane1->d - dot_product3d((double_vector3d const *)&double_point, &normal1);
-
 		double_point3d p;
+		double_point3d q;
+		double d0 = plane0->d - (double_point.x * normal0.i + double_point.y * normal0.j + double_point.z * normal0.k);
+		double d1 = plane1->d - (double_point.x * normal1.i + double_point.y * normal1.j + double_point.z * normal1.k);
+		double t;
+
 		p.n[ax_p] = 0.0;
 		p.n[ax_s0] = -(d1 * normal0.n[ax_s1] - d0 * normal1.n[ax_s1]) / denominator;
 		p.n[ax_s1] = (d1 * normal0.n[ax_s0] - d0 * normal1.n[ax_s0]) / denominator;
@@ -3562,7 +3576,6 @@ bool find_closest_point_on_2planes(real_point3d const *point, real_plane3d const
 		match_assert(THIS_FILE, 4374, abs(p.x*normal0.i + p.y*normal0.j + p.z*normal0.k - d0) < k_real_epsilon);
 		match_assert(THIS_FILE, 4375, abs(p.x*normal1.i + p.y*normal1.j + p.z*normal1.k - d1) < k_real_epsilon);
 
-		double_point3d q;
 		q.x = p.x + double_point.x;
 		q.y = p.y + double_point.y;
 		q.z = p.z + double_point.z;
@@ -3580,7 +3593,7 @@ bool find_closest_point_on_2planes(real_point3d const *point, real_plane3d const
 #endif
 
 		/* an original bug: l is no unit vector and t is not divided by its squared length, so the result stops short of the closest point */
-		double t = (double_point.x * l.i + double_point.y * l.j + double_point.z * l.k) - (q.x * l.i + q.y * l.j + q.z * l.k);
+		t = dot_product3d((double_vector3d const *)&double_point, &l) - dot_product3d((double_vector3d const *)&q, &l);
 
 		result->x = (real)(t * l.i + q.x);
 		result->y = (real)(t * l.j + q.y);
@@ -3794,14 +3807,19 @@ void matrix4x3_inverse_kinematics_adjust_matrices(real_matrix4x3 *desired_hand_m
 		match_assert(THIS_FILE, 4623, elbow_to_hand_distance>0.0f);
 		match_assert(THIS_FILE, 4624, shoulder_to_hand_distance>0.0f);
 
-		real triangle_height = 0.0f;
-
 		real_vector3d shoulder_to_elbow_hint;
+		real_vector3d plane_i;
+		real_vector3d plane_j;
+		real_vector3d plane_k;
+		real shoulder_to_elbow_triangle_base;
+		real elbow_to_hand_triangle_base;
+		real triangle_height = 0.0f;
+		real_point3d elbow_position;
+
 		shoulder_to_elbow_hint.i = elbow_matrix->position.x - shoulder_matrix->position.x;
 		shoulder_to_elbow_hint.j = elbow_matrix->position.y - shoulder_matrix->position.y;
 		shoulder_to_elbow_hint.k = elbow_matrix->position.z - shoulder_matrix->position.z;
 
-		real_vector3d plane_i;
 		{
 			real one_over_shoulder_to_hand_distance = 1.0f / shoulder_to_hand_distance;
 
@@ -3810,11 +3828,9 @@ void matrix4x3_inverse_kinematics_adjust_matrices(real_matrix4x3 *desired_hand_m
 			plane_i.k = (desired_hand_matrix->position.z - shoulder_matrix->position.z) * one_over_shoulder_to_hand_distance;
 		}
 
-		real_vector3d plane_k;
 		cross_product3d(&plane_i, &shoulder_to_elbow_hint, &plane_k);
 		normalize3d(&plane_k);
 
-		real_vector3d plane_j;
 		cross_product3d(&plane_k, &plane_i, &plane_j);
 
 		{
@@ -3830,9 +3846,9 @@ void matrix4x3_inverse_kinematics_adjust_matrices(real_matrix4x3 *desired_hand_m
 			}
 		}
 
-		real shoulder_to_elbow_triangle_base = (shoulder_to_elbow_distance * shoulder_to_elbow_distance + shoulder_to_hand_distance * shoulder_to_hand_distance
+		shoulder_to_elbow_triangle_base = (shoulder_to_elbow_distance * shoulder_to_elbow_distance + shoulder_to_hand_distance * shoulder_to_hand_distance
 			- elbow_to_hand_distance * elbow_to_hand_distance) / (2.0f * shoulder_to_hand_distance);
-		real elbow_to_hand_triangle_base = shoulder_to_hand_distance - shoulder_to_elbow_triangle_base;
+		elbow_to_hand_triangle_base = shoulder_to_hand_distance - shoulder_to_elbow_triangle_base;
 
 		{
 			real triangle_height_squared = shoulder_to_elbow_distance * shoulder_to_elbow_distance - shoulder_to_elbow_triangle_base * shoulder_to_elbow_triangle_base;
@@ -3846,8 +3862,6 @@ void matrix4x3_inverse_kinematics_adjust_matrices(real_matrix4x3 *desired_hand_m
 				triangle_height = 0.0f;
 			}
 		}
-
-		real_point3d elbow_position;
 
 		{
 			real_vector3d *x_axis = &shoulder_matrix->forward;

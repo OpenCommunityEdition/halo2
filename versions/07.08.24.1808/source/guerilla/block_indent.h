@@ -16,6 +16,7 @@ public:
 	void set_draw_top_line(BOOL draw_top_line);
 
 	virtual WNDPROC* GetSuperWndProcAddr();
+	virtual void PostNcDestroy();
 
 private:
 	afx_msg BOOL OnEraseBkgnd(CDC* dc);

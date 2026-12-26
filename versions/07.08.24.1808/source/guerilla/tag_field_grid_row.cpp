@@ -27,15 +27,15 @@ BOOL tag_field_grid_row::GetTextRect(int row, int column, LPRECT rect)
 	return TRUE;
 }
 
+CSize tag_field_grid_row::GetTextExtent(int row, int column, LPCTSTR text, CDC* dc)
+{
+	CRect temp(0, 0, 0, 0);
+
+	m_parent->GetTextRect(row, NONE, temp);
+	return temp.Size();
+}
+
 CSize tag_field_grid_row::GetCellExtent(int row, int column, CDC* dc)
 {
 	return GetTextExtent(row, column, NULL, dc);
-}
-
-CSize tag_field_grid_row::GetTextExtent(int row, int column, LPCTSTR text, CDC* dc)
-{
-	CRect rect(0, 0, 0, 0);
-
-	m_parent->GetTextRect(row, NONE, rect);
-	return rect.Size();
 }

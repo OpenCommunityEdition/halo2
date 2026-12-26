@@ -147,6 +147,7 @@ struct player_datum
 	byte unknown1C6[0x12];
 	s_player_shot_info shot_info[k_shot_entries_per_player];
 	short spawn_count;
+	long unknown200;
 };
 
 struct s_player_information
@@ -224,6 +225,7 @@ void player_positions_detach_from_map(void);
 long player_new(long player_array_index, game_player_options const *options);
 void player_set_configuration(long player_index, s_player_configuration const *configuration_data);
 void player_left_game(long player_index);
+void player_set_unlicensed(long user_index);
 void player_rejoined_game(long player_index, game_player_options const *options);
 void player_swap(long player1_index, long player2_index);
 void player_delete(long player_index);
@@ -286,12 +288,14 @@ void player_information_initialize(s_player_information *player_data);
 long players_first_active_user(void);
 bool players_user_is_active(long user_index);
 long player_index_from_user_index(long user_index);
+long player_get_unit_index_from_user_index(long user_index);
 long player_index_from_controller_index(e_controller_index controller_index);
 long players_next_active_user(long user_index);
 void player_input_enable(bool enable);
 long players_user_active_count(void);
 void players_initialize_for_saved_game(long game_state_proc_flags);
 long player_index_from_unit_index(long unit_index);
+long user_index_from_unit_index(long unit_index);
 void player_appearance_initialize(s_player_appearance *player_appearance);
 bool player_appearance_valid(s_player_appearance const *player_appearance);
 bool player_input_enabled(void);

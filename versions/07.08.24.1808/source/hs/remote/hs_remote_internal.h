@@ -11,7 +11,7 @@
 
 /* ---------- constants */
 
-#define HS_REMOTE_INTERNAL_H "..\\..\\source\\hs\\remote\\hs_remote_internal.h"
+#define HS_REMOTE_INTERNAL_H "e:\\h2v\\main\\source\\hs\\remote\\hs_remote_internal.h"
 
 /* the names are guesses, after what the methods do with them */
 enum

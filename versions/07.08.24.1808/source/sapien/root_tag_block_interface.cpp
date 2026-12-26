@@ -9,7 +9,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE ".\\root_tag_block_interface.cpp"
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\root_tag_block_interface.cpp"
 
 /* ---------- globals */
 
@@ -25,6 +25,8 @@ root_tag_block_interface::root_tag_block_interface(unsigned long group_tag) :
 
 void root_tag_block_interface::reset_tag_index(long in_tag_index)
 {
+	match_line_base(38);
+
 	if (tag_index != NONE)
 	{
 		root_block_interfaces.erase(tag_index);
@@ -32,9 +34,9 @@ void root_tag_block_interface::reset_tag_index(long in_tag_index)
 
 	tag_index = in_tag_index;
 
-	if (tag_index != NONE)
+	if (in_tag_index != NONE)
 	{
-		match_assert(THIS_FILE, 48, tag_get_group_tag(in_tag_index)==m_group_tag);
+		match_assert(THIS_FILE, __LINE__Var + 10, tag_get_group_tag(in_tag_index)==m_group_tag);
 		root_block_interfaces[tag_index] = this;
 	}
 
@@ -43,8 +45,10 @@ void root_tag_block_interface::reset_tag_index(long in_tag_index)
 
 tag_block_definition const *root_tag_block_interface::get_definition() const
 {
-	match_assert(THIS_FILE, 57, m_group_tag!=NONE);
-	match_assert(THIS_FILE, 58, tag_group_get(m_group_tag));
+	match_line_base(56);
+
+	match_assert(THIS_FILE, __LINE__Var + 1, m_group_tag!=NONE);
+	match_assert(THIS_FILE, __LINE__Var + 2, tag_group_get(m_group_tag));
 
 	return tag_group_get(m_group_tag)->header_block_definition;
 }
@@ -81,14 +85,18 @@ bool root_tag_block_interface::reorder_block_references(tag_block *block, long c
 	return success;
 }
 
-void root_tag_block_interface::get_element_name_internal(char *buffer, long buffer_size)
+void root_tag_block_interface::get_element_name_internal(wchar_t *buffer, long buffer_size)
 {
-	match_vwarn(THIS_FILE, 122, false, NULL);
+	match_line_base(121);
+
+	match_vwarn(THIS_FILE, __LINE__Var + 1, false, NULL);
 }
 
-void root_tag_block_interface::get_field_value_name_internal(tag_field const *field, long field_offset, char *buffer, long buffer_size)
+void root_tag_block_interface::get_field_value_name_internal(tag_field const *field, long field_offset, wchar_t *buffer, long buffer_size)
 {
-	match_vwarn(THIS_FILE, 133, false, NULL);
+	match_line_base(132);
+
+	match_vwarn(THIS_FILE, __LINE__Var + 1, false, NULL);
 }
 
 tag_block_interface *find_block_interface(long tag_index, tag_block_definition const *definition)

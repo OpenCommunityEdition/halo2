@@ -57,7 +57,7 @@ void c_dialog_control_list::hide(CWnd* dialog) const
 	}
 }
 
-void draw_combo_box_item(DRAWITEMSTRUCT* draw_item, const char* text)
+void draw_combo_box_item(DRAWITEMSTRUCT* draw_item, const wchar_t* text)
 {
 	CDC dc;
 

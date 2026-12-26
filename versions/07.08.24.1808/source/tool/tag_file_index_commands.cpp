@@ -22,6 +22,7 @@ void analyze_tag_file_index(char **arguments)
 
 	if (tag_file_system_read_index(&persist_stream, &header, &index))
 	{
+		bool success = false; // not used
 		tag_file_index_iterator iterator;
 		tag_file_index_file file;
 
@@ -46,6 +47,7 @@ void dump_tag_file_index(char **arguments)
 
 	if (tag_file_system_read_index(&persist_stream, &header, &index))
 	{
+		bool success = false; // not used
 		tag_file_index_iterator iterator;
 		tag_file_index_file file;
 

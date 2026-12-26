@@ -118,6 +118,7 @@ bool collision_instanced_geometry_cluster_test_vector(long cluster_index, unsign
 	bool hit = false;
 	structure_bsp *structure_bsp = global_structure_bsp_get();
 	structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, cluster_index, structure_cluster);
+	match_assert(THIS_FILE, 275, cluster);
 
 	if (cluster->collision_mopp_code.size > 0)
 	{
@@ -272,7 +273,7 @@ int c_cluster_instanced_geometry_shape::getNumChildShapes() const
 #ifdef TAG_BUILD
 	for (long index = 0; index < m_cluster->instanced_geometry_indices.count; index++)
 	{
-		long instance_index = *TAG_BLOCK_GET_ELEMENT(&m_cluster->instanced_geometry_indices, index, short);
+		long instance_index = *TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 378, m_cluster)->instanced_geometry_indices, index, short);
 
 		if (instanced_geometry_instance_is_collidable(m_structure_bsp, instance_index))
 		{
@@ -293,7 +294,7 @@ hkShapeKey c_cluster_instanced_geometry_shape::getFirstKey() const
 #ifdef TAG_BUILD
 	for (long index = 0; index < m_cluster->instanced_geometry_indices.count; index++)
 	{
-		long instance_index = *TAG_BLOCK_GET_ELEMENT(&m_cluster->instanced_geometry_indices, index, short);
+		long instance_index = *TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 399, m_cluster)->instanced_geometry_indices, index, short);
 
 		if (instanced_geometry_instance_is_collidable(m_structure_bsp, instance_index))
 		{
@@ -315,13 +316,13 @@ hkShapeKey c_cluster_instanced_geometry_shape::getNextKey(hkShapeKey old_key) co
 #ifdef TAG_BUILD
 	for (long index = 0; index < m_cluster->instanced_geometry_indices.count; index++)
 	{
-		long instance_index = *TAG_BLOCK_GET_ELEMENT(&m_cluster->instanced_geometry_indices, index, short);
+		long instance_index = *TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 422, m_cluster)->instanced_geometry_indices, index, short);
 
 		if (key_from_instance_index(instance_index) == old_key)
 		{
 			for (long next_index = index + 1; next_index < m_cluster->instanced_geometry_indices.count; next_index++)
 			{
-				long next_instance_index = *TAG_BLOCK_GET_ELEMENT(&m_cluster->instanced_geometry_indices, next_index, short);
+				long next_instance_index = *TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 428, m_cluster)->instanced_geometry_indices, next_index, short);
 
 				if (instanced_geometry_instance_is_collidable(m_structure_bsp, next_instance_index))
 				{

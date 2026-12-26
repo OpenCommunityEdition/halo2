@@ -23,10 +23,10 @@ class CRealTextValidator : public CTextValidator
 public:
 	virtual bool IsValidText(CString text)
 	{
-		char* end;
+		TCHAR* end;
 
-		strtod(text, &end);
-		return (end && !*end) || text == "." || text == "-" || text == "-.";
+		_tcstod(text, &end);
+		return (end && !*end) || text == _T(".") || text == _T("-") || text == _T("-.");
 	}
 };
 
@@ -35,10 +35,10 @@ class CRealFractionTextValidator : public CTextValidator
 public:
 	virtual bool IsValidText(CString text)
 	{
-		char* end;
-		real value = (real)strtod(text, &end);
+		TCHAR* end;
+		real value = (real)_tcstod(text, &end);
 
-		return (0.0f <= value && value <= 1.0f && end && !*end) || text == "." || text == "-" || text == "-.";
+		return (0.0f <= value && value <= 1.0f && end && !*end) || text == _T(".") || text == _T("-") || text == _T("-.");
 	}
 };
 

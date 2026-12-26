@@ -367,9 +367,9 @@ void CInPlaceEditList::update_edit_box(UINT character)
 		{
 		case VK_LBUTTON:
 		case VK_RETURN:
-			m_edit.SetSel((int)strlen(m_values[0]), -1);
+			m_edit.SetSel((int)_tcslen(m_values[0]), -1);
 		case VK_BACK:
-			m_edit.SetSel((int)strlen(m_values[0]), -1);
+			m_edit.SetSel((int)_tcslen(m_values[0]), -1);
 		case VK_DOWN:
 		case VK_UP:
 		case VK_RIGHT:

@@ -68,14 +68,14 @@ void object_early_movers_initialize(void)
 
 void object_early_movers_dispose(void)
 {
-	match_assert(THIS_FILE, 61, g_object_early_movers_globals!=NULL);
+	match_assert(THIS_FILE, 62, g_object_early_movers_globals!=NULL);
 
 	g_object_early_movers_globals = NULL;
 }
 
 void object_early_movers_initialize_for_new_map(void)
 {
-	match_assert(THIS_FILE, 72, g_object_early_movers_globals!=NULL);
+	match_assert(THIS_FILE, 62, g_object_early_movers_globals!=NULL);
 	match_assert(THIS_FILE, 73, !g_object_early_movers_globals->map_initialized);
 
 	csmemset(g_object_early_movers_globals, 0, sizeof(s_object_early_movers_globals));
@@ -98,6 +98,7 @@ void object_early_mover_new(long early_mover_object_index)
 
 	object_datum *object = object_get(early_mover_object_index);
 	object_definition *object_definition = (::object_definition *)tag_get(OBJECT_DEFINITION_TAG, object->definition_index);
+	match_assert(THIS_FILE, 102, object_definition);
 
 	if (object_definition->object.flags.test(_object_early_mover_bit))
 	{
@@ -121,6 +122,7 @@ void object_early_mover_delete(long early_mover_object_index)
 
 	object_datum *early_mover_object = object_get(early_mover_object_index);
 	object_definition *object_definition = (::object_definition *)tag_get(OBJECT_DEFINITION_TAG, early_mover_object->definition_index);
+	match_assert(THIS_FILE, 130, object_definition);
 
 	if (object_definition->object.flags.test(_object_early_mover_bit))
 	{
@@ -239,6 +241,7 @@ void object_early_mover_move(long early_mover_object_index, long early_mover_arr
 	{
 		c_havok_component *early_mover_havok_component = havok_component_get(early_mover_object->object.havok_component_index);
 		object_definition *local_space_object_definition = (object_definition *)tag_get(OBJECT_DEFINITION_TAG, early_mover_object->definition_index);
+		match_assert(THIS_FILE, 260, local_space_object_definition);
 		s_model_definition *model = (s_model_definition *)tag_get(MODEL_DEFINITION_TAG, local_space_object_definition->object.model.index);
 
 		if (model->physics_model.index != NONE)
@@ -427,7 +430,7 @@ bool object_get_early_mover_local_space_velcotiy(long object_index, real_vector3
 				object_datum *early_mover_object = object_get(early_mover_object_index);
 				object_definition *early_mover_object_definition = (object_definition *)tag_get(OBJECT_DEFINITION_TAG, early_mover_object->definition_index);
 
-				if (!localized_physics_early_movers_only || early_mover_object_definition->object.flags.test(_object_early_mover_localized_physics_bit))
+				if (!localized_physics_early_movers_only || match_pointer(THIS_FILE, 473, early_mover_object_definition)->object.flags.test(_object_early_mover_localized_physics_bit))
 				{
 					if (meta->valid_frame_transform)
 					{
@@ -491,7 +494,7 @@ bool object_is_valid_early_mover(long early_mover_object_index, bool localized_p
 				object_datum *early_mover_object = object_get(early_mover_object_index);
 				object_definition *early_mover_object_definition = (object_definition *)tag_get(OBJECT_DEFINITION_TAG, early_mover_object->definition_index);
 
-				if (!localized_phyiscs_early_movers_only || early_mover_object_definition->object.flags.test(_object_early_mover_localized_physics_bit))
+				if (!localized_phyiscs_early_movers_only || match_pointer(THIS_FILE, 545, early_mover_object_definition)->object.flags.test(_object_early_mover_localized_physics_bit))
 				{
 					found = true;
 				}

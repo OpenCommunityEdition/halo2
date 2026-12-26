@@ -9,7 +9,7 @@
 
 /* ---------- constants */
 
-#define WRAPPED_ARRAYS_H "..\\..\\source\\memory\\wrapped_arrays.h"
+#define WRAPPED_ARRAYS_H "e:\\h2v\\main\\source\\memory\\wrapped_arrays.h"
 
 /* ---------- classes */
 

@@ -135,11 +135,11 @@ long antenna_new(long antenna_definition_index, long object_index)
 
 					if (vertex_definition->sequence_index >= 0 && vertex_definition->sequence_index < bitmap_group->sequences.count)
 					{
-						bitmap_group_sequence *sequence = TAG_BLOCK_GET_ELEMENT(&bitmap_group->sequences, vertex_definition->sequence_index, bitmap_group_sequence);
+						bitmap_group_sequence *sequence = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 167, bitmap_group)->sequences, vertex_definition->sequence_index, bitmap_group_sequence);
 
 						if (sequence->sprites.count)
 						{
-							bitmap_group_sprite *sprite = TAG_BLOCK_GET_ELEMENT(&sequence->sprites, 0, bitmap_group_sprite);
+							bitmap_group_sprite *sprite = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 171, sequence)->sprites, 0, bitmap_group_sprite);
 							bitmap_data *bitmap = bitmap_group_try_and_get_bitmap(antenna_definition->texture.index, sprite->bitmap_index);
 
 							if (bitmap)

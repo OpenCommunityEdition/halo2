@@ -9,7 +9,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE ".\\tag_field_extractor.cpp"
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\tag_field_extractor.cpp"
 
 /* ---------- code */
 
@@ -17,8 +17,10 @@ tag_field_extractor::tag_field_extractor(field_information_extractor *parent, ge
 	field_extractor_base(parent),
 	root_block(group_tag)
 {
+	match_line_base(11);
+
 	get_tag_index_thunk = tag_index_thunk;
-	match_assert(THIS_FILE, 16, get_tag_index_thunk);
+	match_assert(THIS_FILE, __LINE__Var + 5, get_tag_index_thunk);
 
 	root_block.reset_tag_index(get_tag_index_thunk());
 }
@@ -40,10 +42,12 @@ void tag_field_extractor::reset()
 
 	root_block.reset_tag_index(tag_index);
 
-	if (tag_index != NONE)
+	if (tag_index == NONE)
 	{
-		field_extractor_base::reset();
+		return;
 	}
+
+	field_extractor_base::reset();
 }
 
 tag_field const *tag_field_extractor::get_fields()
@@ -73,15 +77,19 @@ __int64 tag_field_extractor::get_tag_offset()
 
 void tag_field_extractor::set_selection(long index, bit_vector const &selected_items)
 {
-	match_assert(THIS_FILE, 87, selected_items.size()==1);
+	match_line_base(86);
+	match_assert(THIS_FILE, __LINE__Var + 1, selected_items.size()==1);
 }
 
 void tag_field_extractor::update(tag_field const *field, void const *address, c_selection_updater const &updater, bit_vector const &selected_items)
 {
+	match_line_base(95);
+
 	field_extractor_base::update(field, address, updater, selected_items);
 
-	match_assert(THIS_FILE, 99, selected_items.size()==1);
-	match_assert(THIS_FILE, 100, selected_items.get_flag(0));
+	match_assert(THIS_FILE, __LINE__Var + 4, selected_items.size()==1);
+	match_assert(THIS_FILE, __LINE__Var + 5, 
+selected_items.get_flag(0));
 }
 
 bool tag_field_extractor::can_edit()

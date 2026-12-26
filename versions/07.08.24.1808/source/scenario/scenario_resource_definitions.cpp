@@ -875,19 +875,19 @@ bool scenario_has_split_resources(struct scenario const *scenario)
 bool scenario_has_split_scenario_resources(struct scenario const *scenario)
 {
 	return scenario_has_split_resources(scenario)
-		&& TAG_BLOCK_GET_ELEMENT(&scenario->scenario_resources, 0, scenario_resources_definition)->references.count > 0;
+		&& TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 4130, scenario)->scenario_resources, 0, scenario_resources_definition)->references.count > 0;
 }
 
 bool scenario_has_split_hs_source(struct scenario const *scenario)
 {
 	return scenario_has_split_resources(scenario)
-		&& TAG_BLOCK_GET_ELEMENT(&scenario->scenario_resources, 0, scenario_resources_definition)->script_sources.count;
+		&& TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 4136, scenario)->scenario_resources, 0, scenario_resources_definition)->script_sources.count;
 }
 
 bool scenario_has_split_ai_resources(struct scenario const *scenario)
 {
 	return scenario_has_split_resources(scenario)
-		&& TAG_BLOCK_GET_ELEMENT(&scenario->scenario_resources, 0, scenario_resources_definition)->ai_resources.count;
+		&& TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 4142, scenario)->scenario_resources, 0, scenario_resources_definition)->ai_resources.count;
 }
 
 char const *scenario_get_ai_type_name(scenario_ai_resource_type type)
@@ -1458,7 +1458,7 @@ bool scenario_set_active_ai_resource(long scenario_index, scenario_ai_resource_t
 	if (IN_RANGE(type, 0, k_number_of_scenario_ai_types - 1) && scenario_has_split_ai_resources(scenario_index))
 	{
 		struct scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
-		scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&scenario->scenario_resources, 0, scenario_resources_definition);
+		scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 5928, scenario)->scenario_resources, 0, scenario_resources_definition);
 
 		if (type < resources->ai_resources.count)
 		{
@@ -1505,7 +1505,7 @@ bool scenario_save_ai_resource(long scenario_index, scenario_ai_resource_type ty
 				if (success)
 				{
 					struct scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
-					scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&scenario->scenario_resources, 0, scenario_resources_definition);
+					scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 5934, scenario)->scenario_resources, 0, scenario_resources_definition);
 
 					if (type < resources->ai_resources.count)
 					{
@@ -1552,7 +1552,7 @@ bool scenario_split_ai_resources(long scenario_index, scenario_ai_resource_type 
 	{
 		bool scenario_exists = tag_exists(tag_get_group_tag(scenario_index), tag_get_name(scenario_index));
 		struct scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
-		tag_block *ai_resources = &TAG_BLOCK_GET_ELEMENT(&scenario->scenario_resources, 0, scenario_resources_definition)->ai_resources;
+		tag_block *ai_resources = &TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 6074, scenario)->scenario_resources, 0, scenario_resources_definition)->ai_resources;
 
 		if (ai_resources->count < k_number_of_scenario_ai_types || !scenario_exists)
 		{
@@ -1626,7 +1626,7 @@ bool scenario_merge_ai_resources(long scenario_index, bool for_editing)
 		if (!for_editing)
 		{
 			struct scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
-			scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&scenario->scenario_resources, 0, scenario_resources_definition);
+			scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 6107, scenario)->scenario_resources, 0, scenario_resources_definition);
 			long type;
 
 			for (type = 0; type < resources->ai_resources.count; type++)
@@ -1706,7 +1706,7 @@ static bool scenario_resource_type_writeable(long scenario_index, long type, boo
 
 	if (scenario->scenario_resources.count)
 	{
-		scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&scenario->scenario_resources, 0, scenario_resources_definition);
+		scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 6182, scenario)->scenario_resources, 0, scenario_resources_definition);
 
 		if (IN_RANGE(type, 0, resources->references.count - 1))
 		{
@@ -2258,7 +2258,7 @@ void scenario_delete_data_in_resources(struct scenario *scenario)
 {
 	if (scenario_has_split_scenario_resources(scenario))
 	{
-		scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&scenario->scenario_resources, 0, scenario_resources_definition);
+		scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 6987, scenario)->scenario_resources, 0, scenario_resources_definition);
 		long count = resources->references.count;
 		long type;
 
@@ -2318,7 +2318,7 @@ bool scenario_load_scenario_resources_for_editing(long scenario_index)
 	if (scenario_has_split_scenario_resources(scenario_index))
 	{
 		struct scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
-		scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&scenario->scenario_resources, 0, scenario_resources_definition);
+		scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7494, scenario)->scenario_resources, 0, scenario_resources_definition);
 		long count;
 		long type;
 
@@ -2375,7 +2375,7 @@ bool scenario_merge_scenario_resources(long scenario_index)
 	if (scenario_has_split_scenario_resources(scenario_index))
 	{
 		struct scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
-		scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&scenario->scenario_resources, 0, scenario_resources_definition);
+		scenario_resources_definition *resources = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7537, scenario)->scenario_resources, 0, scenario_resources_definition);
 		c_static_flags<k_maximum_scenario_object_names> stale_object_names;
 		c_static_flags<k_maximum_scenario_object_names> stale_environment_objects;
 		c_static_flags<k_maximum_scenario_editor_folders> stale_editor_folders;
@@ -2471,13 +2471,13 @@ bool scenario_cluster_data_is_out_of_date(long scenario_index, long cluster_data
 	c_tag_group_dependencies_untracked suppress_scenario_dependency;
 	bool out_of_date = false;
 	struct scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
-	scenario_structure_bsp_reference *bsp_reference = TAG_BLOCK_GET_ELEMENT(&scenario->structure_bsp_references, cluster_data_index, scenario_structure_bsp_reference);
+	scenario_structure_bsp_reference *bsp_reference = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7623, scenario)->structure_bsp_references, cluster_data_index, scenario_structure_bsp_reference);
 	long structure_bsp_index = tag_loaded(bsp_reference->structure_bsp.group_tag, bsp_reference->structure_bsp.name);
 
 	if (structure_bsp_index != NONE)
 	{
 		structure_bsp *structure = (structure_bsp *)tag_get(STRUCTURE_BSP_TAG, structure_bsp_index);
-		s_scenario_cluster_data *cluster_data = TAG_BLOCK_GET_ELEMENT(&scenario->cluster_data, cluster_data_index, s_scenario_cluster_data);
+		s_scenario_cluster_data *cluster_data = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7865, scenario)->cluster_data, cluster_data_index, s_scenario_cluster_data);
 
 		out_of_date = cluster_data->structure_bsp_checksum != structure->import_info_checksum
 			|| cluster_data->cluster_centroids.count != structure->clusters.count;
@@ -2489,12 +2489,12 @@ bool scenario_cluster_data_is_out_of_date(long scenario_index, long cluster_data
 void scenario_update_cluster_data(long scenario_index, long cluster_data_index)
 {
 	struct scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
-	scenario_structure_bsp_reference *bsp_reference = TAG_BLOCK_GET_ELEMENT(&scenario->structure_bsp_references, cluster_data_index, scenario_structure_bsp_reference);
+	scenario_structure_bsp_reference *bsp_reference = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7893, scenario)->structure_bsp_references, cluster_data_index, scenario_structure_bsp_reference);
 
 	if (bsp_reference->structure_bsp.index != NONE)
 	{
 		structure_bsp *structure = (structure_bsp *)tag_get(STRUCTURE_BSP_TAG, bsp_reference->structure_bsp.index);
-		s_scenario_cluster_data *cluster_data = TAG_BLOCK_GET_ELEMENT(&scenario->cluster_data, cluster_data_index, s_scenario_cluster_data);
+		s_scenario_cluster_data *cluster_data = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7907, scenario)->cluster_data, cluster_data_index, s_scenario_cluster_data);
 
 		if (scenario_cluster_data_is_out_of_date(scenario_index, cluster_data_index))
 		{
@@ -2555,7 +2555,7 @@ bool scenario_add_hs_source(long scenario_index, char const *name)
 
 	if (scenario->scenario_resources.count)
 	{
-		script_sources = &TAG_BLOCK_GET_ELEMENT(&scenario->scenario_resources, 0, scenario_resources_definition)->script_sources;
+		script_sources = &TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7914, scenario)->scenario_resources, 0, scenario_resources_definition)->script_sources;
 
 		if (script_sources->count >= 1)
 		{
@@ -2698,7 +2698,7 @@ bool scenario_rebuild_hs_source(long scenario_index)
 	}
 	else
 	{
-		tag_block *script_sources = &TAG_BLOCK_GET_ELEMENT(&scenario->scenario_resources, 0, scenario_resources_definition)->script_sources;
+		tag_block *script_sources = &TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7976, scenario)->scenario_resources, 0, scenario_resources_definition)->script_sources;
 		long count = script_sources->count;
 		long source_index;
 
@@ -2743,7 +2743,7 @@ bool scenario_split_hs_source(long scenario_index)
 
 		if (scenario_resource_make_valid_for_scenario(scenario_index))
 		{
-			tag_block *script_sources = &TAG_BLOCK_GET_ELEMENT(&scenario->scenario_resources, 0, scenario_resources_definition)->script_sources;
+			tag_block *script_sources = &TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7982, scenario)->scenario_resources, 0, scenario_resources_definition)->script_sources;
 
 			if (!script_sources->count)
 			{
@@ -2760,7 +2760,7 @@ bool scenario_split_hs_source(long scenario_index)
 				for (source_index = 0; source_index < count; source_index++)
 				{
 					tag_reference *reference = TAG_BLOCK_GET_ELEMENT(script_sources, source_index, tag_reference);
-					hs_source_file *source_file = TAG_BLOCK_GET_ELEMENT(&scenario->hs_source_files, source_index, hs_source_file);
+					hs_source_file *source_file = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 7997, scenario)->hs_source_files, source_index, hs_source_file);
 					char script_path[k_maximum_filename_length];
 
 					if (source_index == 0)
@@ -2847,7 +2847,7 @@ void scenario_rename_ai_resources(long scenario_index)
 	if (scenario_has_split_ai_resources(scenario_index))
 	{
 		struct scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
-		tag_block *ai_resources = &TAG_BLOCK_GET_ELEMENT(&scenario->scenario_resources, 0, scenario_resources_definition)->ai_resources;
+		tag_block *ai_resources = &TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 8003, scenario)->scenario_resources, 0, scenario_resources_definition)->ai_resources;
 		long index;
 
 		for (index = 0; index < MIN(k_number_of_scenario_ai_types, ai_resources->count); index++)

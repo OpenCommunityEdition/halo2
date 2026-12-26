@@ -360,7 +360,7 @@ extern real_rgb_color const *global_real_rgb_violet;
 inline real_rgb_color *set_real_rgb_color(real_rgb_color *color, real red, real green, real blue)
 {
 	/* The assert names real_math.h as its file. */
-	match_assert(REAL_MATH_H, 2152, color);
+	match_assert(REAL_MATH_H, 2179, color);
 
 	color->red = red;
 	color->green = green;

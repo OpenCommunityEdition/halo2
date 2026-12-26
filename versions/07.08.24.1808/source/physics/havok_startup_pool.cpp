@@ -13,7 +13,7 @@
 
 enum
 {
-	k_startup_pool_size = 0x15000
+	k_startup_pool_size = 0xd2000
 };
 
 /* ---------- types */

@@ -41,9 +41,11 @@ struct s_campaign_ui_level_definition;
 struct s_multiplayer_ui_level_definition;
 struct s_data_array;
 struct s_scenario_patch_file;
+struct s_scenario_patch_file_header;
 
 /* ---------- prototypes */
 
+bool verify_patch_file_header(s_scenario_patch_file_header const *header);
 bool verify_patch_file(s_scenario_patch_file *patch_file);
 void levels_initialize(void);
 void levels_dispose(void);

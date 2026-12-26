@@ -121,6 +121,7 @@ static void render_section_visibility_debug_draw_subparts(long array_index)
 	real_matrix4x3 temp;
 	s_render_visible_section *render_visible_section = render_visible_geometry_get_section((short)array_index);
 	geometry_section *geometry_section = render_visible_geometry_get_geometry_section((short)array_index, TEST_BIT(render_visible_section->flags, _render_visible_section_instanced_geometry_bit), false);
+	match_assert(THIS_FILE, 149, geometry_section);
 	geometry_compression_info *geometry_compression = NULL;
 
 	if (render_visible_section->geometry_index != NONE)
@@ -134,7 +135,7 @@ static void render_section_visibility_debug_draw_subparts(long array_index)
 
 	for (long subpart_index = 0; subpart_index < geometry_section->subparts.count; subpart_index++)
 	{
-		if (BIT_VECTOR_TEST_FLAG(render_visible_section->subpart_visible_bitvector, subpart_index))
+		if (BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 152, render_visible_section->subpart_visible_bitvector), subpart_index))
 		{
 			geometry_subpart *subpart = TAG_BLOCK_GET_ELEMENT(&geometry_section->subparts, subpart_index, geometry_subpart);
 
@@ -257,7 +258,7 @@ geometry_section *render_visible_geometry_get_geometry_section(short array_index
 
 			if (!load || geometry_cache_block_load(&cluster->block_info))
 			{
-				structure_cluster_data *cluster_data = TAG_BLOCK_GET_ELEMENT(&cluster->cluster_data, 0, structure_cluster_data);
+				structure_cluster_data *cluster_data = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 277, cluster)->cluster_data, 0, structure_cluster_data);
 
 				geometry_section = &cluster_data->section;
 			}
@@ -493,6 +494,7 @@ static void render_section_visibility_compute_section_subparts_frustums(short ar
 	{
 		real_matrix4x3 matrices[MAXIMUM_NODES_PER_MODEL];
 		render_model_definition *render_model = (render_model_definition *)tag_get(RENDER_MODEL_DEFINITION_TAG, render_visible_section->geometry_index);
+		match_assert(THIS_FILE, 586, render_model);
 		unsigned long *subpart_visibility_bitvector = render_visible_section->subpart_visible_bitvector;
 		long object_index = render_visible_section->extern_info->context;
 		long node_count;
@@ -513,7 +515,7 @@ static void render_section_visibility_compute_section_subparts_frustums(short ar
 
 		for (long subpart_index = 0; subpart_index < geometry_section->subparts.count; subpart_index++)
 		{
-			if (!BIT_VECTOR_TEST_FLAG(subpart_visibility_bitvector, subpart_index))
+			if (!BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 613, subpart_visibility_bitvector), subpart_index))
 			{
 				geometry_subpart *subpart = TAG_BLOCK_GET_ELEMENT(&geometry_section->subparts, subpart_index, geometry_subpart);
 				geometry_visibility *visibility = TAG_BLOCK_GET_ELEMENT(&geometry_section->visibility_bounds, subpart->visibility_bounds_index, geometry_visibility);
@@ -526,7 +528,7 @@ static void render_section_visibility_compute_section_subparts_frustums(short ar
 				if (visibility_region_test_sphere(region, region_cluster_index, &center, visibility->radius, &fully_contained))
 				{
 					SET_BIT(render_visible_section->flags, _render_visible_section_visible_bit, true);
-					BIT_VECTOR_SET_FLAG(subpart_visibility_bitvector, subpart_index, true);
+					BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 629, subpart_visibility_bitvector), subpart_index, true);
 				}
 			}
 		}
@@ -583,7 +585,7 @@ static void render_section_visibility_compute_section_subparts_sphere(short arra
 
 			for (long subpart_index = 0; subpart_index < geometry_section->subparts.count; subpart_index++)
 			{
-				if (!BIT_VECTOR_TEST_FLAG(subpart_visibility_bitvector, subpart_index))
+				if (!BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 695, subpart_visibility_bitvector), subpart_index))
 				{
 					bool visible = true;
 					geometry_subpart *subpart = TAG_BLOCK_GET_ELEMENT(&geometry_section->subparts, subpart_index, geometry_subpart);
@@ -591,6 +593,7 @@ static void render_section_visibility_compute_section_subparts_sphere(short arra
 					if (subpart->visibility_bounds_index != UNSIGNED_SHORT_MAX)
 					{
 						geometry_visibility *visibility = TAG_BLOCK_GET_ELEMENT(&geometry_section->visibility_bounds, subpart->visibility_bounds_index, geometry_visibility);
+						match_assert(THIS_FILE, 703, visibility);
 						real_point3d center = visibility->position;
 
 						if (render_visible_section->geometry_index != NONE)
@@ -626,7 +629,7 @@ static void render_section_visibility_compute_section_subparts_sphere(short arra
 					if (visible)
 					{
 						SET_BIT(render_visible_section->flags, _render_visible_section_visible_bit, true);
-						BIT_VECTOR_SET_FLAG(subpart_visibility_bitvector, subpart_index, true);
+						BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 739, subpart_visibility_bitvector), subpart_index, true);
 					}
 				}
 			}
@@ -638,6 +641,8 @@ static void convert_subpart_keys_to_subparts(long array_index, bool optimized, h
 {
 	s_render_visible_section *render_visible_section = render_visible_geometry_get_section((short)array_index);
 	geometry_section *geometry_section = render_visible_geometry_get_geometry_section((short)array_index, TEST_BIT(render_visible_section->flags, _render_visible_section_instanced_geometry_bit), false);
+	match_assert(THIS_FILE, 776, geometry_section);
+	match_assert(THIS_FILE, 768, geometry_section);
 	unsigned long *subpart_visibility_bitvector = render_visible_section->subpart_visible_bitvector;
 
 	match_assert(THIS_FILE, 758, subpart_visibility_bitvector);
@@ -655,7 +660,7 @@ static void convert_subpart_keys_to_subparts(long array_index, bool optimized, h
 
 			match_assert(THIS_FILE, 769, subpart_index>=0 && subpart_index<geometry_section->subparts.count);
 
-			BIT_VECTOR_SET_FLAG(subpart_visibility_bitvector, subpart_index, true);
+			BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 771, subpart_visibility_bitvector), subpart_index, true);
 		}
 		else
 		{
@@ -675,7 +680,7 @@ static void convert_subpart_keys_to_subparts(long array_index, bool optimized, h
 
 				match_assert(THIS_FILE, 788, real_subpart_index>=0 && real_subpart_index<geometry_section->subparts.count);
 
-				BIT_VECTOR_SET_FLAG(subpart_visibility_bitvector, real_subpart_index, true);
+				BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 789, subpart_visibility_bitvector), real_subpart_index, true);
 			}
 
 			key_count++;
@@ -688,7 +693,7 @@ static void convert_subpart_keys_to_subparts(long array_index, bool optimized, h
 
 		match_assert(THIS_FILE, 800, subpart_index>=0 && subpart_index<geometry_section->subparts.count);
 
-		BIT_VECTOR_SET_FLAG(subpart_visibility_bitvector, subpart_index, true);
+		BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 802, subpart_visibility_bitvector), subpart_index, true);
 	}
 }
 
@@ -696,6 +701,7 @@ static void convert_part_keys_to_subparts(long array_index, bool optimized, hkAr
 {
 	s_render_visible_section *render_visible_section = render_visible_geometry_get_section((short)array_index);
 	geometry_section *geometry_section = render_visible_geometry_get_geometry_section((short)array_index, TEST_BIT(render_visible_section->flags, _render_visible_section_instanced_geometry_bit), false);
+	match_assert(THIS_FILE, 840, geometry_section);
 	unsigned long *subpart_visibility_bitvector = render_visible_section->subpart_visible_bitvector;
 
 	match_assert(THIS_FILE, 817, subpart_visibility_bitvector);
@@ -716,7 +722,7 @@ static void convert_part_keys_to_subparts(long array_index, bool optimized, hkAr
 			{
 				match_assert(THIS_FILE, 832, subpart_index>=0 && subpart_index<geometry_section->subparts.count);
 
-				BIT_VECTOR_SET_FLAG(subpart_visibility_bitvector, subpart_index, true);
+				BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 833, subpart_visibility_bitvector), subpart_index, true);
 			}
 		}
 		else
@@ -738,7 +744,7 @@ static void convert_part_keys_to_subparts(long array_index, bool optimized, hkAr
 				{
 					match_assert(THIS_FILE, 853, subpart_index>=0 && subpart_index<geometry_section->subparts.count);
 
-					BIT_VECTOR_SET_FLAG(subpart_visibility_bitvector, subpart_index, true);
+					BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 854, subpart_visibility_bitvector), subpart_index, true);
 				}
 			}
 
@@ -757,7 +763,7 @@ static void convert_part_keys_to_subparts(long array_index, bool optimized, hkAr
 		{
 			match_assert(THIS_FILE, 871, subpart_index>=0 && subpart_index<geometry_section->subparts.count);
 
-			BIT_VECTOR_SET_FLAG(subpart_visibility_bitvector, subpart_index, true);
+			BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 872, subpart_visibility_bitvector), subpart_index, true);
 		}
 	}
 }
@@ -771,6 +777,7 @@ inline bool render_visible_geometry_get_geometry_section_part_info(short array_i
 	if (geometry_section)
 	{
 		geometry_part *part = TAG_BLOCK_GET_ELEMENT(&geometry_section->parts, part_index, geometry_part);
+		match_assert(THIS_FILE, 896, part);
 		geometry_material *material = NULL;
 
 		valid = true;
@@ -787,7 +794,7 @@ inline bool render_visible_geometry_get_geometry_section_part_info(short array_i
 		{
 			structure_bsp *structure = global_structure_bsp_get();
 
-			material = TAG_BLOCK_GET_ELEMENT(&structure->materials, part->material_index, geometry_material);
+			material = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 909, structure)->materials, part->material_index, geometry_material);
 
 			long instance_index = render_visible_section->lightmap_instance_index == MASK(k_packed_lightmap_instance_bit_count) ? NONE : render_visible_section->lightmap_instance_index;
 			long breakable_surface_index = (byte)material->breakable_surface_index == UNSIGNED_CHAR_MAX ? NONE : (byte)material->breakable_surface_index;
@@ -899,10 +906,11 @@ bool render_visible_geometry_part_is_visible(long array_index, long part_index, 
 
 		geometry_section *geometry_section = render_visible_geometry_get_geometry_section((short)array_index, TEST_BIT(render_visible_section->flags, _render_visible_section_instanced_geometry_bit), false);
 		geometry_part *part = TAG_BLOCK_GET_ELEMENT(&geometry_section->parts, part_index, geometry_part);
+		match_assert(THIS_FILE, 1053, part);
 
 		for (long subpart_index = part->first_subpart_index; subpart_index < part->first_subpart_index + part->subpart_count && !visible; subpart_index++)
 		{
-			visible = BIT_VECTOR_TEST_FLAG(subpart_bitvector, subpart_index);
+			visible = BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 1056, subpart_bitvector), subpart_index);
 		}
 	}
 

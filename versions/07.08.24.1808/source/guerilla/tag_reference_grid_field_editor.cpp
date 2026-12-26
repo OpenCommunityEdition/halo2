@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "architect/h2alang/h2alang.h"
 #include "guerilla/GridCtrl.h"
 #include "cseries/cseries.h"
 #include "tag_files/tag_groups.h"
@@ -10,16 +11,17 @@
 #include "guerilla/tag_utilities.h"
 
 #include <afxdlgs.h>
-#include <malloc.h>
 
 /* ---------- constants */
+
+#undef THIS_FILE
+#define THIS_FILE ".\\tag_reference_grid_field_editor.cpp"
 
 enum
 {
 	/* the grid sets this bit instead of sending a character when the user presses a button in the cell */
 	_edit_cell_as_custom_bit = 31,
 
-	MAXIMUM_REFERENCED_GROUPS = 128,
 	MAXIMUM_FILE_NAME_LENGTH = 255
 };
 
@@ -29,12 +31,14 @@ static short build_groups(const tag_reference_definition* definition, short maxi
 {
 	short group_count = 0;
 
+	match_afx_assert(THIS_FILE, 24, definition);
 	if (definition->group_tag != NONE)
 	{
 		const tag_group* group = tag_group_get(definition->group_tag);
 
 		if (group)
 		{
+			match_afx_assert(THIS_FILE, 34, group_count < maximum_group_count);
 			if (group_count < maximum_group_count)
 			{
 				groups[group_count++] = group;
@@ -43,9 +47,13 @@ static short build_groups(const tag_reference_definition* definition, short maxi
 			{
 				const tag_group* child_group = tag_group_get(group->child_tags[child_index]);
 
-				if (child_group && !child_group->child_count && group_count < maximum_group_count)
+				if (child_group && !child_group->child_count)
 				{
-					groups[group_count++] = child_group;
+					match_afx_assert(THIS_FILE, 44, group_count < maximum_group_count);
+					if (group_count < maximum_group_count)
+					{
+						groups[group_count++] = child_group;
+					}
 				}
 			}
 		}
@@ -58,6 +66,7 @@ static short build_groups(const tag_reference_definition* definition, short maxi
 
 			if (group)
 			{
+				match_afx_assert(THIS_FILE, 62, group_count < maximum_group_count);
 				if (group_count < maximum_group_count)
 				{
 					groups[group_count++] = group;
@@ -66,9 +75,13 @@ static short build_groups(const tag_reference_definition* definition, short maxi
 				{
 					const tag_group* child_group = tag_group_get(group->child_tags[child_index]);
 
-					if (child_group && !child_group->child_count && group_count < maximum_group_count)
+					if (child_group && !child_group->child_count)
 					{
-						groups[group_count++] = child_group;
+						match_afx_assert(THIS_FILE, 72, group_count < maximum_group_count);
+						if (group_count < maximum_group_count)
+						{
+							groups[group_count++] = child_group;
+						}
 					}
 				}
 			}
@@ -76,13 +89,15 @@ static short build_groups(const tag_reference_definition* definition, short maxi
 	}
 	else
 	{
-		const tag_group* group = NULL;
-
-		while ((group = tag_group_get_next(group)) != NULL)
+		for (const tag_group* group = tag_group_get_next(NULL); group; group = tag_group_get_next(group))
 		{
-			if (!group->child_count && group_count < maximum_group_count)
+			if (!group->child_count)
 			{
-				groups[group_count++] = group;
+				match_afx_assert(THIS_FILE, 87, group_count < maximum_group_count);
+				if (group_count < maximum_group_count)
+				{
+					groups[group_count++] = group;
+				}
 			}
 		}
 	}
@@ -97,19 +112,20 @@ bool tag_reference_grid_field_editor::can_edit_cell(bool read_only, unsigned int
 
 void tag_reference_grid_field_editor::start_editing(CGridCtrl* grid, const RECT& rectangle, long row, long column, field_information* field, edit_grid_ui_state* ui_state, edit_grid_visual_state* visual_state, unsigned int first_character)
 {
-	const tag_reference* reference = (const tag_reference*)field->address;
-
-	if (reference)
+	if (field->address)
 	{
+		const tag_reference* reference = (const tag_reference*)field->address;
+
 		if (TEST_FLAG(first_character, _edit_cell_as_custom_bit))
 		{
 			CString filter;
 
 			{
-				const tag_group* groups[MAXIMUM_REFERENCED_GROUPS];
-				short group_count = build_groups((const tag_reference_definition*)field->field->definition, MAXIMUM_REFERENCED_GROUPS, groups);
+				const short maximum_group_count = 128;
+				const tag_group* groups[maximum_group_count];
+				short group_count = build_groups((const tag_reference_definition*)field->field->definition, maximum_group_count, groups);
 
-				filter += "tags";
+				filter += c_string_resource(25).c_str();
 				for (short index = 0; index < group_count; index++)
 				{
 					filter += index == 0 ? "|" : ";";
@@ -123,12 +139,15 @@ void tag_reference_grid_field_editor::start_editing(CGridCtrl* grid, const RECT&
 				CString path = path_from_name_and_group(reference->name, tag_group_get(reference->group_tag));
 				CFileDialog file_box(TRUE, NULL, path, OFN_ENABLESIZING | OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_FILEMUSTEXIST, filter);
 				CString default_path = path_get_default_directory(tag_reference_definition_get_group_tag((const tag_reference_definition*)field->field->definition));
+				wchar_t* reference_lpstrFile = NULL;
 
 				if (!reference->name_length)
 				{
 					file_box.GetOFN().lpstrInitialDir = default_path;
-					file_box.GetOFN().lpstrFile = (char*)_alloca(MAXIMUM_FILE_NAME_LENGTH + 1);
-					file_box.GetOFN().lpstrFile[0] = '\0';
+					reference_lpstrFile = new wchar_t[MAXIMUM_FILE_NAME_LENGTH + 1];
+					match_assert(THIS_FILE, 152, reference_lpstrFile != NULL);
+					file_box.GetOFN().lpstrFile = reference_lpstrFile;
+					file_box.GetOFN().lpstrFile[0] = 0;
 					file_box.GetOFN().nMaxFile = MAXIMUM_FILE_NAME_LENGTH;
 				}
 				if (file_box.DoModal() == IDOK)
@@ -136,14 +155,20 @@ void tag_reference_grid_field_editor::start_editing(CGridCtrl* grid, const RECT&
 					CString name;
 					const tag_group* group;
 
-					if (path_to_name_and_group(file_box.GetPathName(), name, &group))
+					if (path_to_name_and_group(c_string_converter(file_box.GetPathName()).get_wide(), name, &group))
 					{
 						char tag_buffer[5];
+						CString relative_path;
 
-						CString relative_path = name + "," + tag_to_string(group->group_tag, tag_buffer);
+						relative_path.Format(_T("%s,%s"), name, c_string_converter(tag_to_string(group->group_tag, tag_buffer)).get_wide());
 
 						grid->SetItemText(row, column, relative_path);
 					}
+				}
+
+				if (reference_lpstrFile)
+				{
+					delete[] reference_lpstrFile;
 				}
 			}
 		}

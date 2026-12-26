@@ -49,7 +49,7 @@ enum e_sound_fade_mode
 
 #define sound_get(index) (DATUM_GET(g_sound_data, index, sound_datum))
 
-#define SOUND_MANAGER_INTERNALS_H "..\\..\\source\\sound\\sound_manager_internals.h"
+#define SOUND_MANAGER_INTERNALS_H "e:\\h2v\\main\\source\\sound\\sound_manager_internals.h"
 
 #define sound_get_playing_permutation(sound) sound_pitch_range_get_permutation(sound_definition_get_pitch_range(sound_definition_get((sound)->definition_index), (sound)->pitch_range_index), (sound)->permutation_index)
 

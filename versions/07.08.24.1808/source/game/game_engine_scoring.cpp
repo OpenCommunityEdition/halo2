@@ -75,10 +75,10 @@ void game_engine_scoring_initialize_for_new_round(void)
 
 long game_engine_scoring_get_player_compound_rank(long player_index, long scoring_type, short excluded_team_index)
 {
+	c_data_iterator<player_datum> player_iterator;
 	long players_ahead = 0;
 	long players_tied = 0;
 	char const *key_set = game_engine_scoring_get_key_set_from_scoring_type(scoring_type);
-	c_data_iterator<player_datum> player_iterator;
 
 	player_iterator.begin(player_data);
 	while (player_iterator.next())
@@ -135,8 +135,8 @@ void game_engine_scoring_build_score_list(s_game_engine_score_list *out_list, lo
 
 	{
 		c_data_iterator<player_datum> player_iterator;
-		s_game_engine_scoring_context context;
 		long player_num;
+		s_game_engine_scoring_context context;
 
 		player_iterator.begin(player_data);
 		while (player_iterator.next())
@@ -234,6 +234,7 @@ static long game_engine_scoring_compare_players_by_key_set(long player_index_a, 
 static long game_engine_scoring_compare_players_by_key(long player_index_a, long player_index_b, char key, bool building_list_for_display)
 {
 	c_game_statborg *statborg = game_engine_get_statborg();
+	match_assert(THIS_FILE, 315, statborg);
 	player_datum *player_a = player_get(player_index_a);
 	player_datum *player_b = player_get(player_index_b);
 	long compare_result = 0;
@@ -262,8 +263,7 @@ static long game_engine_scoring_compare_players_by_key(long player_index_a, long
 		compare_result = statborg->get_player_stat(player_index_b, _statborg_entry_round_score) - statborg->get_player_stat(player_index_a, _statborg_entry_round_score);
 		break;
 	case _game_engine_rank_compare_key_total_score:
-		compare_result = (statborg->get_player_stat(player_index_b, _statborg_entry_total_score) + statborg->get_player_stat(player_index_b, _statborg_entry_round_score)) -
-			(statborg->get_player_stat(player_index_a, _statborg_entry_total_score) + statborg->get_player_stat(player_index_a, _statborg_entry_round_score));
+		compare_result = statborg->get_player_stat(player_index_b, _statborg_entry_total_score) - statborg->get_player_stat(player_index_a, _statborg_entry_total_score);
 		break;
 	case _game_engine_rank_compare_key_kills:
 		compare_result = statborg->get_player_stat(player_index_b, _statborg_entry_kills) - statborg->get_player_stat(player_index_a, _statborg_entry_kills);
@@ -306,22 +306,27 @@ static long game_engine_scoring_compare_teams_by_key(long team_index_a, long tea
 			compare_result = !game_engine_team_is_out_of_lives(team_index_b) - !game_engine_team_is_out_of_lives(team_index_a);
 			break;
 		case _game_engine_rank_compare_key_team_rounds_won:
+			match_assert(THIS_FILE, 419, statborg);
 			compare_result = statborg->get_team_stat(team_index_b, _statborg_entry_rounds_won) - statborg->get_team_stat(team_index_a, _statborg_entry_rounds_won);
 			break;
 		case _game_engine_rank_compare_key_team_round_score:
+			match_assert(THIS_FILE, 425, statborg);
 			compare_result = statborg->get_team_stat(team_index_b, _statborg_entry_round_score) - statborg->get_team_stat(team_index_a, _statborg_entry_round_score);
 			break;
 		case _game_engine_rank_compare_key_team_total_score:
-			compare_result = (statborg->get_team_stat(team_index_b, _statborg_entry_total_score) + statborg->get_team_stat(team_index_b, _statborg_entry_round_score)) -
-				(statborg->get_team_stat(team_index_a, _statborg_entry_total_score) + statborg->get_team_stat(team_index_a, _statborg_entry_round_score));
+			match_assert(THIS_FILE, 431, statborg);
+			compare_result = statborg->get_team_stat(team_index_b, _statborg_entry_total_score) - statborg->get_team_stat(team_index_a, _statborg_entry_total_score);
 			break;
 		case _game_engine_rank_compare_key_team_kills:
+			match_assert(THIS_FILE, 437, statborg);
 			compare_result = statborg->get_team_stat(team_index_b, _statborg_entry_kills) - statborg->get_team_stat(team_index_a, _statborg_entry_kills);
 			break;
 		case _game_engine_rank_compare_key_team_deaths:
+			match_assert(THIS_FILE, 443, statborg);
 			compare_result = statborg->get_team_stat(team_index_a, _statborg_entry_deaths) - statborg->get_team_stat(team_index_b, _statborg_entry_deaths);
 			break;
 		case _game_engine_rank_compare_key_team_assists:
+			match_assert(THIS_FILE, 449, statborg);
 			compare_result = statborg->get_team_stat(team_index_b, _statborg_entry_assists) - statborg->get_team_stat(team_index_a, _statborg_entry_assists);
 			break;
 		case _game_engine_rank_compare_key_team_index:
@@ -443,10 +448,10 @@ static bool game_engine_scoring_sort_teams_compare_function(short team_index_a, 
 
 static long game_engine_scoring_build_player_compound_rank_from_score_list(long player_index, s_game_engine_score_list *list, long scoring_type)
 {
+	long player_num;
 	long players_ahead = 0;
 	long players_tied = 0;
 	char const *key_set = game_engine_scoring_get_key_set_from_scoring_type(scoring_type);
-	long player_num;
 
 	for (player_num = 0; player_num < list->player_count; player_num++)
 	{
@@ -477,10 +482,10 @@ static long game_engine_scoring_build_player_compound_rank_from_score_list(long 
 
 static long game_engine_scoring_build_team_compound_rank_from_score_list(long team_index, s_game_engine_score_list *list, long scoring_type)
 {
+	long team_num;
 	long teams_ahead = 0;
 	long teams_tied = 0;
 	char const *key_set = game_engine_scoring_get_key_set_from_scoring_type(scoring_type);
-	long team_num;
 
 	for (team_num = 0; team_num < list->team_count; team_num++)
 	{
@@ -631,8 +636,8 @@ static void game_engine_scoring_update_leaders_internal(s_game_engine_score_list
 
 static long game_engine_scoring_get_player_compound_rank_from_score_list(long player_index, s_game_engine_score_list *list)
 {
-	long result = NONE;
 	long player_num;
+	long result = NONE;
 
 	for (player_num = 0; player_num < k_maximum_players; player_num++)
 	{
@@ -648,8 +653,8 @@ static long game_engine_scoring_get_player_compound_rank_from_score_list(long pl
 
 static long game_engine_scoring_get_team_compound_rank_from_score_list(long team_index, s_game_engine_score_list *list)
 {
-	long result = NONE;
 	long team_num;
+	long result = NONE;
 
 	for (team_num = 0; team_num < k_multiplayer_team_count; team_num++)
 	{

@@ -30,7 +30,7 @@ public:
 	// constructor sets up the memory DC
 	CMemDC(CDC* pDC) : CDC()
 	{
-		ASSERT(pDC != NULL);
+		match_afx_assert("e:\\h2v\\main\\source\\h2guerilla\\MemDC.h", 33, pDC != NULL);
 
 		m_pDC = pDC;
 		m_pOldBitmap = NULL;

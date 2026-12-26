@@ -43,7 +43,7 @@ public:
 	virtual void dispose_data(CTreelistviewView &view);
 
 	virtual void for_each_item(void (*function)(new_hierarchy_item *item, long data), long data);
-	virtual void get_node_name(char *name, long maximum_length);
+	virtual void get_node_name(wchar_t *name, long maximum_length);
 
 	/* Where in the tree the first node of `item` goes. */
 	virtual HTREEITEM get_insert_after(hierarchy_item_base *item);

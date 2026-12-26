@@ -16,46 +16,46 @@ static void computeHierarchyChecksumRecursive(array_template<intermediate_skelet
 
 /* ---------- code */
 
-static unsigned long low_bits_mask(long bit_count)
+/* to the right when bit_count is negative */
+static void rotate_left(unsigned long *value, long bit_count)
 {
+	if (bit_count == 0)
+	{
+		return;
+	}
+
+	bool left = bit_count > 0;
+	long shift = left ? bit_count : -bit_count;
 	unsigned long mask = 0;
 
-	while (bit_count-- > 0)
+	for (long bit_index = 0; bit_index < shift; bit_index++)
 	{
 		mask = (mask << 1) | 1;
 	}
 
-	return mask;
-}
-
-static void rotate_left(unsigned long *value, long bit_count)
-{
-	if (bit_count > 0)
+	if (left)
 	{
-		unsigned long mask = low_bits_mask(bit_count);
+		unsigned long carried_bits = (*value >> (LONG_BITS - shift)) & mask;
 
-		*value = (*value << bit_count) | ((*value >> (LONG_BITS - bit_count)) & mask);
+		*value = (*value << shift) | carried_bits;
+	}
+	else
+	{
+		unsigned long carried_bits = (*value & mask) << (LONG_BITS - shift);
+
+		*value = (*value >> shift) | carried_bits;
 	}
 }
 
-static void rotate_right(unsigned long *value, long bit_count)
-{
-	if (bit_count > 0)
-	{
-		unsigned long mask = low_bits_mask(bit_count);
-
-		*value = (*value >> bit_count) | ((*value & mask) << (LONG_BITS - bit_count));
-	}
-}
-
-static unsigned long compute_string_checksum(char const *string)
+static unsigned long compute_string_checksum(wchar_t const *string)
 {
 	unsigned long checksum = 0;
 
-	for (; *string; string++)
+	while (*string)
 	{
 		rotate_left(&checksum, 1);
 		checksum += *string;
+		string++;
 	}
 
 	return checksum;
@@ -74,7 +74,7 @@ static void computeHierarchyChecksumRecursive(array_template<intermediate_skelet
 		computeHierarchyChecksumRecursive(nodes, child_node_index, checksum);
 	}
 
-	rotate_right(checksum, HIERARCHY_CHECKSUM_CHILD_ROTATION_BITS);
+	rotate_left(checksum, -HIERARCHY_CHECKSUM_CHILD_ROTATION_BITS);
 }
 
 void intermediate_skeleton::compute_checksum()

@@ -77,6 +77,8 @@ s_shader_light_response_definition const *shader_get_light_response_definition(l
 	{
 		s_shader_template_definition const *shader_template = (s_shader_template_definition const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
 
+		match_assert(THIS_FILE, 126, shader_template);
+
 		if (shader_template->light_response.index != NONE)
 		{
 			light_response = (s_shader_light_response_definition const *)tag_get(SHADER_LIGHT_RESPONSE_DEFINITION_TAG, shader_template->light_response.index);
@@ -107,6 +109,8 @@ s_shader_template_parameter const *shader_template_get_default_parameter_by_name
 {
 	s_shader_template_definition const *shader_template = (s_shader_template_definition const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
 	long category_index;
+
+	match_assert(THIS_FILE, 166, shader_template);
 
 	for (category_index = 0; category_index < shader_template->categories.count; category_index++)
 	{
@@ -188,6 +192,8 @@ string_id shader_template_get_property_name(long shader_template_index, long pro
 	s_shader_template_definition const *shader_template = (s_shader_template_definition const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
 	long property_index;
 
+	match_assert(THIS_FILE, 265, shader_template);
+
 	for (property_index = 0; property_index < shader_template->properties.count; property_index++)
 	{
 		s_shader_template_property const *property = TAG_BLOCK_GET_ELEMENT(&shader_template->properties, property_index, s_shader_template_property);
@@ -206,8 +212,12 @@ string_id shader_template_get_property_name(long shader_template_index, long pro
 bool shader_transparency_from_template(long shader_template_index)
 {
 	s_shader_template_definition const *shader_template = (s_shader_template_definition const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
-	bool has_opaque_passes = false;
-	bool has_transparent_passes = false;
+	bool has_opaque_passes;
+	bool has_transparent_passes;
+
+	match_assert(THIS_FILE, 339, shader_template);
+	has_opaque_passes = false;
+	has_transparent_passes = false;
 
 	for (long level_of_detail_index = 0; level_of_detail_index < shader_template->levels_of_detail.count; level_of_detail_index++)
 	{
@@ -240,8 +250,9 @@ bool shader_transparency_from_path(char const *tag_path)
 
 	if (*tag_path)
 	{
+		unsigned long const flags = FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit);
 		bool shader_was_loaded = tag_loaded(SHADER_DEFINITION_TAG, tag_path) != NONE;
-		long shader_index = tag_load(SHADER_DEFINITION_TAG, tag_path, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
+		long shader_index = tag_load(SHADER_DEFINITION_TAG, tag_path, flags);
 
 		if (shader_index != NONE)
 		{
@@ -254,7 +265,7 @@ bool shader_transparency_from_path(char const *tag_path)
 			else if (*shader->shader_template.name)
 			{
 				bool shader_template_was_loaded = tag_loaded(SHADER_TEMPLATE_DEFINITION_TAG, shader->shader_template.name) != NONE;
-				long shader_template_index = tag_load(SHADER_TEMPLATE_DEFINITION_TAG, shader->shader_template.name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
+				long shader_template_index = tag_load(SHADER_TEMPLATE_DEFINITION_TAG, shader->shader_template.name, flags);
 
 				if (shader_template_index != NONE)
 				{
@@ -286,6 +297,18 @@ long shader_bitmap_type_from_texture_mode(long texture_mode)
 	case _pixel_shader_texture_mode_2d:
 		bitmap_type = _bitmap_type_2d;
 		break;
+	case _pixel_shader_texture_mode_3d:
+		bitmap_type = _bitmap_type_3d;
+		break;
+	case _pixel_shader_texture_mode_cube_map:
+		bitmap_type = _bitmap_type_cube_map;
+		break;
+	case _pixel_shader_texture_mode_passthrough:
+		bitmap_type = NONE;
+		break;
+	case _pixel_shader_texture_mode_texkill:
+		bitmap_type = NONE;
+		break;
 	case _pixel_shader_texture_mode_2d_dependent_ar:
 		bitmap_type = _bitmap_type_2d;
 		break;
@@ -298,26 +321,23 @@ long shader_bitmap_type_from_texture_mode(long texture_mode)
 	case _pixel_shader_texture_mode_2d_bumpenv_luminance:
 		bitmap_type = _bitmap_type_2d;
 		break;
-	case _pixel_shader_texture_mode_dot_product_2d:
-		bitmap_type = _bitmap_type_2d;
-		break;
-	case _pixel_shader_texture_mode_dot_product_zw:
-		bitmap_type = _bitmap_type_2d;
-		break;
-	case _pixel_shader_texture_mode_3d:
-		bitmap_type = _bitmap_type_3d;
-		break;
 	case _pixel_shader_texture_mode_3d_brdf:
 		bitmap_type = _bitmap_type_3d;
+		break;
+	case _pixel_shader_texture_mode_dot_product:
+		bitmap_type = NONE;
+		break;
+	case _pixel_shader_texture_mode_dot_product_2d:
+		bitmap_type = _bitmap_type_2d;
 		break;
 	case _pixel_shader_texture_mode_dot_product_3d:
 		bitmap_type = _bitmap_type_3d;
 		break;
-	case _pixel_shader_texture_mode_cube_map:
-		bitmap_type = _bitmap_type_cube_map;
-		break;
 	case _pixel_shader_texture_mode_dot_product_cube_map:
 		bitmap_type = _bitmap_type_cube_map;
+		break;
+	case _pixel_shader_texture_mode_dot_product_zw:
+		bitmap_type = _bitmap_type_2d;
 		break;
 	case _pixel_shader_texture_mode_dot_reflect_diffuse:
 		bitmap_type = _bitmap_type_cube_map;
@@ -327,15 +347,6 @@ long shader_bitmap_type_from_texture_mode(long texture_mode)
 		break;
 	case _pixel_shader_texture_mode_dot_reflect_specular_const:
 		bitmap_type = _bitmap_type_cube_map;
-		break;
-	case _pixel_shader_texture_mode_passthrough:
-		bitmap_type = NONE;
-		break;
-	case _pixel_shader_texture_mode_texkill:
-		bitmap_type = NONE;
-		break;
-	case _pixel_shader_texture_mode_dot_product:
-		bitmap_type = NONE;
 		break;
 	case _pixel_shader_texture_mode_none:
 		bitmap_type = NONE;
@@ -352,7 +363,11 @@ long shader_bitmap_type_from_texture_mode(long texture_mode)
 void shader_get_bitmap_tag_indices(long shader_index, long maximum_bitmap_count, long *bitmap_count, long *bitmap_indices)
 {
 	s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, shader_index);
-	s_shader_template_definition const *shader_template = (s_shader_template_definition const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader->shader_template.index);
+	s_shader_template_definition const *shader_template;
+
+	match_assert(THIS_FILE, 288, shader);
+	shader_template = (s_shader_template_definition const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader->shader_template.index);
+	match_assert(THIS_FILE, 290, shader_template);
 
 	for (long parameter_index = 0; parameter_index < shader->parameters.count; parameter_index++)
 	{
@@ -432,6 +447,8 @@ bool shader_get_bitmap_by_name(tag_block const *shader_parameter_block, long sha
 			s_shader_pass_definition const *shader_pass = (s_shader_pass_definition const *)tag_get(SHADER_PASS_DEFINITION_TAG, shader_pass_index);
 			s_shader_pass_parameter const *parameter = TAG_BLOCK_GET_ELEMENT(&shader_pass->parameters, parameter_index, s_shader_pass_parameter);
 
+			match_assert(THIS_FILE, 554, parameter);
+
 			if (parameter->default_bitmap.index != NONE)
 			{
 				*bitmap_group_index = parameter->default_bitmap.index;
@@ -488,6 +505,7 @@ bool shader_get_value_by_name(tag_block const *shader_parameter_block, long shad
 				s_shader_pass_definition const *shader_pass = (s_shader_pass_definition const *)tag_get(SHADER_PASS_DEFINITION_TAG, shader_pass_index);
 				s_shader_pass_parameter const *parameter = TAG_BLOCK_GET_ELEMENT(&shader_pass->parameters, parameter_index, s_shader_pass_parameter);
 
+				match_assert(THIS_FILE, 623, parameter);
 				*result = parameter->default_value;
 				found = true;
 			}
@@ -542,6 +560,7 @@ bool shader_get_color_by_name(tag_block const *shader_parameter_block, long shad
 				s_shader_pass_definition const *shader_pass = (s_shader_pass_definition const *)tag_get(SHADER_PASS_DEFINITION_TAG, shader_pass_index);
 				s_shader_pass_parameter const *parameter = TAG_BLOCK_GET_ELEMENT(&shader_pass->parameters, parameter_index, s_shader_pass_parameter);
 
+				match_assert(THIS_FILE, 690, parameter);
 				*result = parameter->default_color;
 				found = true;
 			}
@@ -644,6 +663,7 @@ void shader_get_property(tag_block const *shader_parameter_block, long shader_te
 	s_shader_template_definition const *shader_template = (s_shader_template_definition const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
 	long property_index;
 
+	match_assert(THIS_FILE, 814, shader_template);
 	match_assert(THIS_FILE, 817, shader_parameter_block);
 	match_assert(THIS_FILE, 818, result);
 
@@ -712,6 +732,9 @@ bool shader_get_bitmap_2D_animation_slope(long shader_index, e_shader_bitmap_pro
 			if (overlay_reference->type == _shader_animation_type_bitmap_translation_x || overlay_reference->type == _shader_animation_type_bitmap_translation_y)
 			{
 				s_shader_postprocess_overlay_new const *overlay = postprocess->get_overlay(overlay_reference->overlay_index);
+				real initial;
+				real final;
+				real slope;
 				real period = 1.0f;
 
 				if (overlay->time_period != 0.0f)
@@ -719,9 +742,9 @@ bool shader_get_bitmap_2D_animation_slope(long shader_index, e_shader_bitmap_pro
 					period = overlay->time_period;
 				}
 
-				real initial = overlay->function.map_to_output_range(overlay->function.evaluate(0.0f, 0.0f));
-				real final = overlay->function.map_to_output_range(overlay->function.evaluate(1.0f, 0.0f));
-				real slope = (final - initial) / period;
+				initial = overlay->function.map_to_output_range(overlay->function.evaluate(0.0f, 0.0f));
+				final = overlay->function.map_to_output_range(overlay->function.evaluate(1.0f, 0.0f));
+				slope = (final - initial) / period;
 
 				switch (overlay_reference->type)
 				{
@@ -1009,6 +1032,7 @@ long shader_template_find_default_parameter_by_name(long shader_template_index, 
 	s_shader_template_definition const *shader_template = (s_shader_template_definition const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
 	long index;
 
+	match_assert(THIS_FILE, 1240, shader_template);
 	match_assert(THIS_FILE, 1243, category_index);
 
 	for (index = 0; index < shader_template->categories.count; index++)
@@ -1037,6 +1061,8 @@ long shader_pass_find_default_parameter_by_name(long shader_pass_index, long par
 	long result = NONE;
 	s_shader_pass_definition const *shader_pass = (s_shader_pass_definition const *)tag_get(SHADER_PASS_DEFINITION_TAG, shader_pass_index);
 	long parameter_index;
+
+	match_assert(THIS_FILE, 1275, shader_pass);
 
 	for (parameter_index = 0; parameter_index < shader_pass->parameters.count; parameter_index++)
 	{
@@ -1125,6 +1151,7 @@ long shader_runtime_bitmap_type_from_texture_extern(long texture_extern)
 		break;
 	case _shader_texture_extern_light_falloff_or_gel:
 		match_vassert(THIS_FILE, 1384, false, "filthy hobbitses are eating the E3 light taco, bleeeach!!");
+		__analysis_assume(false);
 	default:
 		match_unreachable(THIS_FILE, 1387);
 	}

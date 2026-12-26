@@ -1,5 +1,6 @@
 /* ---------- headers */
 
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "bitmaps/bitmap_group.h"
 #include "cseries/cseries_errors.h"
@@ -119,7 +120,7 @@ void postprocess_detail_objects(scenario *scenario, structure_detail_object_data
 
 		for (layer_index = 0; layer_index < scenario->detail_object_collection_palette.count; layer_index++)
 		{
-			long collection_index = TAG_BLOCK_GET_ELEMENT(&scenario->detail_object_collection_palette, layer_index, scenario_detail_object_collection_palette_entry)->collection.index;
+			long collection_index = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 32, scenario)->detail_object_collection_palette, layer_index, scenario_detail_object_collection_palette_entry)->collection.index;
 
 			match_assert(THIS_FILE, 33, layer_index<MAXIMUM_DETAIL_OBJECT_LAYERS_PER_STRUCTURE);
 			collections[layer_index] = collection_index == NONE ? NULL : detail_object_collection_definition_get(collection_index);
@@ -127,22 +128,17 @@ void postprocess_detail_objects(scenario *scenario, structure_detail_object_data
 
 		for (cell_index = 0; cell_index < detail_object_data->cells.count; cell_index++)
 		{
-			detail_object_cell_definition *cell = TAG_BLOCK_GET_ELEMENT(&detail_object_data->cells, cell_index, detail_object_cell_definition);
+			detail_object_cell_definition *cell = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 39, detail_object_data)->cells, cell_index, detail_object_cell_definition);
 			short cell_layer_index = 0;
 
 			for (layer_index = 0; layer_index < scenario->detail_object_collection_palette.count; layer_index++)
 			{
-				if (TEST_FLAG(cell->valid_layers, layer_index))
+				if (TEST_FLAG(cell->valid_layers, layer_index) && collections[layer_index])
 				{
-					detail_object_collection_definition *collection = collections[layer_index];
+					real_vector4d *z_reference_vector = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 47, detail_object_data)->detail_object_z_reference_vectors, cell->count_index + cell_layer_index, real_vector4d);
 
-					if (collection)
-					{
-						real_vector4d *z_reference_vector = TAG_BLOCK_GET_ELEMENT(&detail_object_data->detail_object_z_reference_vectors, cell->count_index + cell_layer_index, real_vector4d);
-
-						z_reference_vector->l += collection->global_z_offset / DETAIL_OBJECT_CELL_SIZE;
-						cell_layer_index++;
-					}
+					z_reference_vector->l = collections[layer_index]->global_z_offset / DETAIL_OBJECT_CELL_SIZE + z_reference_vector->l;
+					cell_layer_index++;
 				}
 			}
 		}
@@ -159,33 +155,36 @@ static bool postprocess_detail_object_collection(long tag_index, bool for_editin
 	{
 		detail_object_collection_definition *collection = detail_object_collection_definition_get(tag_index);
 
+		match_assert(THIS_FILE, 68, collection);
+
 		if (collection->map.index != NONE)
 		{
 			bitmap_group *bitmap_group = bitmap_group_get(collection->map.index);
-			char const *error_string = NULL;
+			char const *error_str = NULL;
 			short type_index;
 
 			for (type_index = 0; type_index < collection->type_definitions.count; type_index++)
 			{
 				detail_object_type_definition *type = TAG_BLOCK_GET_ELEMENT(&collection->type_definitions, type_index, detail_object_type_definition);
 
-				success = success && postprocess_detail_object_type(bitmap_group, type, &error_string);
+				success = success && postprocess_detail_object_type(bitmap_group, type, &error_str);
 
-				if (!success && error_string)
+				if (!success && error_str)
 				{
-					error(_error_silent, "detail_object_type %s: %s", type->name, error_string);
+					/* detail_object_type %s: %s */
+					error(_error_silent, c_string_resource(2638).c_str(), c_string_converter(type->name).get_wide(), c_string_converter(error_str).get_wide());
 				}
 			}
 		}
 		else
 		{
-			error(_error_silent, "bitmap '%s' does not exist", collection->map.name);
+			error(_error_silent, c_string_resource(2639).c_str(), c_string_converter(collection->map.name).get_wide()); /* bitmap '%s' does not exist */
 			success = false;
 		}
 
 		if (!success)
 		{
-			error(_error_silent, "error loading detail_object_collection '%s'", tag_get_name(tag_index));
+			error(_error_silent, c_string_resource(2640).c_str(), c_string_converter(tag_get_name(tag_index)).get_wide()); /* error loading detail_object_collection '%s' */
 		}
 	}
 
@@ -194,29 +193,28 @@ static bool postprocess_detail_object_collection(long tag_index, bool for_editin
 
 static bool postprocess_detail_object_type(bitmap_group *bitmap_group, detail_object_type_definition *type, char const **error_string)
 {
-	bool success;
+	bool success = true;
 
 	*error_string = NULL;
 
-	if (type->sequence_index < bitmap_group->sequences.count)
+	if (!VALID_INDEX(type->sequence_index, bitmap_group->sequences.count))
 	{
-		bitmap_group_sequence *sequence = TAG_BLOCK_GET_ELEMENT(&bitmap_group->sequences, type->sequence_index, bitmap_group_sequence);
+		success = false;
+		*error_string = "type does not reference a valid sequence";
+	}
+	else
+	{
+		bitmap_group_sequence *sequence = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 129, bitmap_group)->sequences, type->sequence_index, bitmap_group_sequence);
 		short sequence_index;
 
 		type->first_frame_index = 0;
 
 		for (sequence_index = 0; sequence_index < type->sequence_index; sequence_index++)
 		{
-			type->first_frame_index += (byte)TAG_BLOCK_GET_ELEMENT(&bitmap_group->sequences, sequence_index, bitmap_group_sequence)->sprites.count;
+			type->first_frame_index += TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 135, bitmap_group)->sequences, sequence_index, bitmap_group_sequence)->sprites.count;
 		}
 
 		type->frame_count = (byte)sequence->sprites.count;
-		success = true;
-	}
-	else
-	{
-		success = false;
-		*error_string = "type does not reference a valid sequence";
 	}
 
 	return success;

@@ -9,7 +9,7 @@
 
 /* ---------- constants */
 
-#define REPLICATION_EVENT_MANAGER_H "..\\..\\source\\networking\\replication\\replication_event_manager.h"
+#define REPLICATION_EVENT_MANAGER_H "e:\\h2v\\main\\source\\networking\\replication\\replication_event_manager.h"
 
 /* ---------- forward declarations */
 

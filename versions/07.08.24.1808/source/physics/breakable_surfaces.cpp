@@ -255,8 +255,8 @@ void breakable_surface_damage(long instanced_geometry_instance_index, long break
 
 		if (instanced_geometry_instance_index != NONE)
 		{
-			structure_instanced_geometry_instance *instanced_geometry_instance = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_instances, instanced_geometry_instance_index, structure_instanced_geometry_instance);
-			structure_instanced_geometry_definition *instanced_geometry_definition = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, instanced_geometry_instance->definition_block_index, structure_instanced_geometry_definition);
+			structure_instanced_geometry_instance *instanced_geometry_instance = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 349, structure)->instanced_geometry_instances, instanced_geometry_instance_index, structure_instanced_geometry_instance);
+			structure_instanced_geometry_definition *instanced_geometry_definition = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 353, structure)->instanced_geometry_definitions, instanced_geometry_instance->definition_block_index, structure_instanced_geometry_definition);
 
 			bsp = &instanced_geometry_definition->bsp;
 		}
@@ -278,7 +278,7 @@ void breakable_surface_damage(long instanced_geometry_instance_index, long break
 			if (breakable_surface_definition->maximum_vitality > 0.0f)
 			{
 				struct damage_definition *damage_definition = &damage_effect_definition_get(damage_data->definition_index)->damage;
-				real raw_damage = (_real_random_range(get_random_seed_address(), "breakable-surface-damage", THIS_FILE, 361, damage_definition->damage_lower_bound, damage_definition->damage_upper_bound) - damage_definition->damage_minimum) * damage_data->scale + damage_definition->damage_minimum;
+				real raw_damage = (_real_random_range(get_random_seed_address(), "breakable-surface-damage", THIS_FILE, 366, damage_definition->damage_lower_bound, damage_definition->damage_upper_bound) - damage_definition->damage_minimum) * damage_data->scale + damage_definition->damage_minimum;
 				real armored_damage = damage_armor_table_lookup(damage_definition->general_damage, damage_definition->specific_damage, material->general_armor, material->specific_armor) * raw_damage;
 				real normalized_damage = armored_damage / breakable_surface_definition->maximum_vitality;
 				bool const collision_damage = TEST_BIT(damage_data->flags, _damage_collision_bit);
@@ -286,7 +286,7 @@ void breakable_surface_damage(long instanced_geometry_instance_index, long break
 
 				if (collision_damage ?
 					breakable_surface_definition->maximum_vitality <= k_damage_make_this_shit_stronger :
-					normalized_damage >= _real_random(get_random_seed_address(), "breakable-surface-damage", THIS_FILE, 367))
+					normalized_damage >= _real_random(get_random_seed_address(), "breakable-surface-damage", THIS_FILE, 372))
 				{
 					BIT_VECTOR_SET_FLAG((unsigned long *)breakable_surface_flags_get(instanced_geometry_instance_index), breakable_surface_index, false);
 					breakable_surface_effect(instanced_geometry_instance_index, breakable_surface_index, damage_data, seed_surface_index);
@@ -514,7 +514,8 @@ static void breakable_surface_effect(long instanced_geometry_instance_index, lon
 		}
 		else
 		{
-			structure_instanced_geometry_instance *instanced_geometry_instance = TAG_BLOCK_GET_ELEMENT(&structure_bsp->instanced_geometry_instances, instanced_geometry_instance_index, structure_instanced_geometry_instance);
+			structure_instanced_geometry_instance *instanced_geometry_instance = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 713, structure_bsp)->instanced_geometry_instances, instanced_geometry_instance_index, structure_instanced_geometry_instance);
+			match_assert(THIS_FILE, 702, instanced_geometry_instance);
 			structure_instanced_geometry_definition *instanced_geometry_definition = TAG_BLOCK_GET_ELEMENT(&structure_bsp->instanced_geometry_definitions, instanced_geometry_instance->definition_block_index, structure_instanced_geometry_definition);
 
 			collision_bsp = &instanced_geometry_definition->bsp;
@@ -523,6 +524,7 @@ static void breakable_surface_effect(long instanced_geometry_instance_index, lon
 
 		{
 			collision_surface *surface = TAG_BLOCK_GET_ELEMENT(&collision_bsp->surfaces, seed_surface_index, collision_surface);
+			match_assert(THIS_FILE, 712, surface);
 			structure_collision_material *collision_material = TAG_BLOCK_GET_ELEMENT(&structure_bsp->collision_materials, surface->material_index, structure_collision_material);
 
 			match_assert(THIS_FILE, 715, surface->breakable_surface_index==breakable_surface_index);
@@ -693,8 +695,8 @@ static void breakable_surface_effect(long instanced_geometry_instance_index, lon
 									real_point2d position_2d_test;
 									real const k_randomness = 0.75f;
 									real_point2d jitter;
-									jitter.x = (_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 853, -k_randomness, k_randomness));
-									jitter.y = (_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 854, -k_randomness, k_randomness));
+									jitter.x = (_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 903, -k_randomness, k_randomness));
+									jitter.y = (_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 904, -k_randomness, k_randomness));
 
 									point_from_line3d(&position, &s_plane.n, (particle_x + jitter.x) * particle_spacing, &position);
 									point_from_line3d(&position, &v_plane.n, (particle_y + jitter.y) * particle_spacing, &position);
@@ -812,12 +814,13 @@ static void breakable_surfaces_create_distributed_networking_groups(void)
 
 	for (long cluster_index = 0; cluster_index < structure->clusters.count; cluster_index++)
 	{
-		structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
+		structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1106, structure)->clusters, cluster_index, structure_cluster);
 
 		for (long cluster_instance_index = 0; cluster_instance_index < cluster->instanced_geometry_indices.count; cluster_instance_index++)
 		{
-			long instanced_geometry_instance_index = *TAG_BLOCK_GET_ELEMENT(&cluster->instanced_geometry_indices, cluster_instance_index, short);
+			long instanced_geometry_instance_index = *TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1110, cluster)->instanced_geometry_indices, cluster_instance_index, short);
 			structure_instanced_geometry_instance *instance = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_instances, instanced_geometry_instance_index, structure_instanced_geometry_instance);
+			match_assert(THIS_FILE, 1112, instance);
 			structure_instanced_geometry_definition *definition = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition);
 
 			for (long surface_index = 0; surface_index < definition->bsp.surfaces.count; surface_index++)

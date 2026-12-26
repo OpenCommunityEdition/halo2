@@ -407,7 +407,7 @@ struct s_model_node
 
 struct s_model_object_data
 {
-	short bounding_sphere_type;
+	word bounding_sphere_type;
 	short pad02;
 	real_point3d bounding_sphere_offset;
 	real bounding_sphere_radius;

@@ -7,6 +7,12 @@
 
 #include "cseries/system_headers.h"
 
+#include "architect/architect_directories.h"
+#include "architect/h2alang/h2alang.h"
+
+#include <shlobj.h>
+#include <shlwapi.h>
+
 /* ---------- constants */
 
 #define THIS_FILE "..\\tag_files\\files_windows.cpp"
@@ -27,7 +33,8 @@ enum
 
 enum
 {
-	_file_attribute_readonly_bit = 0
+	_file_attribute_readonly_bit = 0,
+	_file_attribute_hidden_bit
 };
 
 /* ---------- types */
@@ -47,12 +54,12 @@ struct find_files_state
 	char path[k_maximum_filename_length];
 	char search_spec[k_maximum_filename_length];
 	HANDLE handles[MAXIMUM_SEARCH_DEPTH];
-	WIN32_FIND_DATA data;
+	WIN32_FIND_DATAW data;
 };
 
 /* ---------- prototypes */
 
-static void file_error(char const *function_name, s_file_reference const *file);
+static void file_error(wchar_t const *function_name, s_file_reference const *file);
 
 /* ---------- globals */
 
@@ -102,10 +109,10 @@ bool file_location_is_valid(short location)
 
 	if (location > _file_reference_application_relative)
 	{
-		char location_volume_name_copy[k_maximum_filename_length] = "";
-		char drive_name[DRIVE_NAME_LENGTH] = "?:\\";
 		unsigned long logical_drives;
 		short drive_index;
+		char drive_name[DRIVE_NAME_LENGTH] = "?:\\";
+		char location_volume_name_copy[k_maximum_filename_length] = "";
 
 		csstrnzcpy(location_volume_name_copy, file_location_volume_names[location], sizeof(location_volume_name_copy));
 		csstrnlwr(location_volume_name_copy, sizeof(location_volume_name_copy));
@@ -115,22 +122,26 @@ bool file_location_is_valid(short location)
 		{
 			drive_name[0] = 'A' + drive_index;
 
-			if (TEST_FLAG(logical_drives, drive_index) && GetDriveType(drive_name) == DRIVE_CDROM)
+			if (TEST_FLAG(logical_drives, drive_index) && GetDriveTypeA(drive_name) == DRIVE_CDROM)
 			{
 				char drive_volume_name[k_maximum_filename_length] = "";
 
-				if (GetVolumeInformation(drive_name, drive_volume_name, k_maximum_filename_length, NULL, NULL, NULL, NULL, 0))
+				if (GetVolumeInformationA(drive_name, drive_volume_name, k_maximum_filename_length, NULL, NULL, NULL, NULL, 0))
 				{
 					csstrnlwr(drive_volume_name, sizeof(drive_volume_name));
 
 					if (strcmp(location_volume_name_copy, drive_volume_name) == 0)
 					{
 						valid = true;
-						file_last_cd_drive_name[0] = drive_name[0];
 						break;
 					}
 				}
 			}
+		}
+
+		if (valid)
+		{
+			file_last_cd_drive_name[0] = drive_name[0];
 		}
 	}
 	else
@@ -144,31 +155,92 @@ bool file_location_is_valid(short location)
 
 bool file_create(s_file_reference *file)
 {
-	c_file_windows_profile_timer profile_timer(_file_timer_type_create);
+	c_file_windows_profile_timer __function_timer(_file_timer_type_create);
 	s_windows_file_reference_info const *info = (s_windows_file_reference_info const *)file_reference_get_info(file);
 	char full_path[k_maximum_filename_length] = "";
+	wchar_t full_path_wide[k_maximum_filename_length] = L"";
 	bool success = false;
+	wchar_t path_wide[k_maximum_filename_length] = L"";
 
-	file_location_get_full_path(info->location, info->path, full_path);
+	if (!MultiByteToWideChar(CP_UTF8, 0, info->path, -1, path_wide, k_maximum_filename_length))
+	{
+		match_assert(THIS_FILE, 261, false);
+	}
 
 	if (TEST_BIT(info->flags, _has_filename_bit))
 	{
-		HANDLE file_handle = CreateFile(full_path, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+		wchar_t file_directory[k_maximum_filename_length];
+		HANDLE file_handle;
 
+		if (PathIsRelativeW(path_wide))
+		{
+			if (architect_get_root_directory(full_path, k_maximum_filename_length))
+			{
+				strcat_s(full_path, k_maximum_filename_length, "\\");
+				strcat_s(full_path, k_maximum_filename_length, info->path);
+			}
+			else
+			{
+				file_location_get_full_path(info->location, info->path, full_path);
+			}
+		}
+		else
+		{
+			strcpy_s(full_path, k_maximum_filename_length, info->path);
+		}
+
+		if (!MultiByteToWideChar(CP_UTF8, 0, full_path, -1, full_path_wide, k_maximum_filename_length))
+		{
+			match_assert(THIS_FILE, 288, false);
+		}
+
+		wcscpy_s(file_directory, k_maximum_filename_length, full_path_wide);
+		PathRemoveFileSpecW(file_directory);
+		if (!PathFileExistsW(file_directory))
+		{
+			SHCreateDirectoryExW(NULL, file_directory, NULL);
+		}
+
+		file_handle = CreateFileW(full_path_wide, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
 		if (file_handle != INVALID_HANDLE_VALUE)
 		{
 			CloseHandle(file_handle);
 			success = true;
 		}
 	}
-	else if (CreateDirectory(full_path, NULL))
+	else
 	{
-		success = true;
+		if (PathIsRelativeW(path_wide))
+		{
+			if (architect_get_root_directory(full_path, k_maximum_filename_length))
+			{
+				strcat_s(full_path, k_maximum_filename_length, "\\");
+				strcat_s(full_path, k_maximum_filename_length, info->path);
+			}
+			else
+			{
+				file_location_get_full_path(info->location, info->path, full_path);
+			}
+		}
+		else
+		{
+			file_location_get_full_path(info->location, info->path, full_path);
+		}
+
+		if (!MultiByteToWideChar(CP_UTF8, 0, full_path, -1, full_path_wide, k_maximum_filename_length))
+		{
+			match_assert(THIS_FILE, 338, false);
+		}
+
+		if (!PathFileExistsW(full_path_wide) && SHCreateDirectoryExW(NULL, full_path_wide, NULL) == ERROR_SUCCESS)
+		{
+			success = true;
+		}
 	}
 
 	if (!success)
 	{
-		file_error("file_create", file);
+		file_error(c_string_resource(0x1019).c_str(), file); // "file_create"
 	}
 
 	return success;
@@ -176,22 +248,28 @@ bool file_create(s_file_reference *file)
 
 bool file_set_writeable(s_file_reference *file, bool writeable)
 {
-	c_file_windows_profile_timer profile_timer(_file_timer_type_set_writeable);
+	c_file_windows_profile_timer __function_timer(_file_timer_type_set_writeable);
 	s_windows_file_reference_info const *info = (s_windows_file_reference_info const *)file_reference_get_info(file);
 	char full_path[k_maximum_filename_length] = "";
+	wchar_t full_path_wide[k_maximum_filename_length] = L"";
 	bool success = false;
 
 	file_location_get_full_path(info->location, info->path, full_path);
 
+	if (!MultiByteToWideChar(CP_UTF8, 0, full_path, -1, full_path_wide, k_maximum_filename_length))
+	{
+		match_assert(THIS_FILE, 369, false);
+	}
+
 	if (TEST_BIT(info->flags, _has_filename_bit))
 	{
-		unsigned long file_attributes = GetFileAttributes(full_path);
+		unsigned long file_attributes = GetFileAttributesW(full_path_wide);
 
 		if (file_attributes != NONE)
 		{
 			SET_BIT(file_attributes, _file_attribute_readonly_bit, !writeable);
 
-			if (SetFileAttributes(full_path, file_attributes))
+			if (SetFileAttributesW(full_path_wide, file_attributes))
 			{
 				success = true;
 			}
@@ -204,7 +282,37 @@ bool file_set_writeable(s_file_reference *file, bool writeable)
 
 	if (!success)
 	{
-		file_error("file_set_writeable", file);
+		file_error(c_string_resource(0x101a).c_str(), file); // "file_set_writeable"
+	}
+
+	return success;
+}
+
+bool file_set_hidden(s_file_reference *file, bool hidden)
+{
+	c_file_windows_profile_timer __function_timer(_file_timer_type_set_hidden);
+	s_windows_file_reference_info const *info = (s_windows_file_reference_info const *)file_reference_get_info(file);
+	char full_path[k_maximum_filename_length] = "";
+	wchar_t full_path_wide[k_maximum_filename_length] = L"";
+	bool success = false;
+	unsigned long file_attributes;
+
+	file_location_get_full_path(info->location, info->path, full_path);
+
+	if (!MultiByteToWideChar(CP_UTF8, 0, full_path, -1, full_path_wide, k_maximum_filename_length))
+	{
+		match_assert(THIS_FILE, 411, false);
+	}
+
+	file_attributes = GetFileAttributesW(full_path_wide);
+	if (file_attributes != NONE)
+	{
+		SET_BIT(file_attributes, _file_attribute_hidden_bit, hidden);
+
+		if (SetFileAttributesW(full_path_wide, file_attributes))
+		{
+			success = true;
+		}
 	}
 
 	return success;
@@ -212,28 +320,34 @@ bool file_set_writeable(s_file_reference *file, bool writeable)
 
 bool file_delete(s_file_reference *file)
 {
-	c_file_windows_profile_timer profile_timer(_file_timer_type_delete);
+	c_file_windows_profile_timer __function_timer(_file_timer_type_delete);
 	s_windows_file_reference_info const *info = (s_windows_file_reference_info const *)file_reference_get_info(file);
 	char full_path[k_maximum_filename_length] = "";
+	wchar_t full_path_wide[k_maximum_filename_length] = L"";
 	bool success = false;
 
 	file_location_get_full_path(info->location, info->path, full_path);
 
+	if (!MultiByteToWideChar(CP_UTF8, 0, full_path, -1, full_path_wide, k_maximum_filename_length))
+	{
+		match_assert(THIS_FILE, 445, false);
+	}
+
 	if (TEST_BIT(info->flags, _has_filename_bit))
 	{
-		if (SetFileAttributes(full_path, FILE_ATTRIBUTE_NORMAL) && DeleteFile(full_path))
+		if (SetFileAttributesW(full_path_wide, FILE_ATTRIBUTE_NORMAL) && DeleteFileW(full_path_wide))
 		{
 			success = true;
 		}
 	}
-	else if (RemoveDirectory(full_path))
+	else if (RemoveDirectoryW(full_path_wide))
 	{
 		success = true;
 	}
 
 	if (!success)
 	{
-		file_error("file_delete", file);
+		file_error(c_string_resource(0x101b).c_str(), file); // "file_delete"
 	}
 
 	return success;
@@ -241,20 +355,26 @@ bool file_delete(s_file_reference *file)
 
 bool file_exists(s_file_reference const *file)
 {
-	c_file_windows_profile_timer profile_timer(_file_timer_type_exists);
+	c_file_windows_profile_timer __function_timer(_file_timer_type_exists);
 	s_windows_file_reference_info const *info = (s_windows_file_reference_info const *)file_reference_get_info((s_file_reference *)file);
 	char full_path[k_maximum_filename_length] = "";
+	wchar_t full_path_wide[k_maximum_filename_length] = L"";
 	bool success = false;
 
 	file_location_get_full_path(info->location, info->path, full_path);
 
-	if (GetFileAttributes(full_path) != NONE)
+	if (!MultiByteToWideChar(CP_UTF8, 0, full_path, -1, full_path_wide, k_maximum_filename_length))
+	{
+		match_assert(THIS_FILE, 485, false);
+	}
+
+	if (GetFileAttributesW(full_path_wide) != NONE)
 	{
 		success = true;
 	}
 	else if (GetLastError() != ERROR_FILE_NOT_FOUND && GetLastError() != ERROR_PATH_NOT_FOUND)
 	{
-		file_error("file_exists", file);
+		file_error(c_string_resource(0x101c).c_str(), file); // "file_exists"
 	}
 
 	return success;
@@ -262,10 +382,12 @@ bool file_exists(s_file_reference const *file)
 
 bool file_rename(s_file_reference *file, char const *name)
 {
-	c_file_windows_profile_timer profile_timer(_file_timer_type_rename);
+	c_file_windows_profile_timer __function_timer(_file_timer_type_rename);
 	s_windows_file_reference_info *info = (s_windows_file_reference_info *)file_reference_get_info(file);
 	char old_full_path[k_maximum_filename_length] = "";
+	wchar_t old_full_path_wide[k_maximum_filename_length] = L"";
 	char new_full_path[k_maximum_filename_length] = "";
+	wchar_t new_full_path_wide[k_maximum_filename_length] = L"";
 	bool success = false;
 
 	file_location_get_full_path(info->location, info->path, old_full_path);
@@ -273,7 +395,17 @@ bool file_rename(s_file_reference *file, char const *name)
 	file_path_remove_name(new_full_path);
 	file_path_add_name(new_full_path, name);
 
-	if (MoveFile(old_full_path, new_full_path))
+	if (!MultiByteToWideChar(CP_UTF8, 0, old_full_path, -1, old_full_path_wide, k_maximum_filename_length))
+	{
+		match_assert(THIS_FILE, 526, false);
+	}
+
+	if (!MultiByteToWideChar(CP_UTF8, 0, new_full_path, -1, new_full_path_wide, k_maximum_filename_length))
+	{
+		match_assert(THIS_FILE, 530, false);
+	}
+
+	if (MoveFileW(old_full_path_wide, new_full_path_wide))
 	{
 		file_path_remove_name(info->path);
 		file_path_add_name(info->path, name);
@@ -285,17 +417,29 @@ bool file_rename(s_file_reference *file, char const *name)
 
 bool file_copy_to(s_file_reference const *source_file, s_file_reference const *destination_file, bool overwrite)
 {
-	c_file_windows_profile_timer profile_timer(_file_timer_type_copy_to);
+	c_file_windows_profile_timer __function_timer(_file_timer_type_copy_to);
 	s_windows_file_reference_info const *source_info = (s_windows_file_reference_info const *)file_reference_get_info((s_file_reference *)source_file);
 	s_windows_file_reference_info const *dest_info = (s_windows_file_reference_info const *)file_reference_get_info((s_file_reference *)destination_file);
 	char source_full_path[k_maximum_filename_length] = "";
+	wchar_t source_full_path_wide[k_maximum_filename_length] = L"";
 	char dest_full_path[k_maximum_filename_length] = "";
+	wchar_t dest_full_path_wide[k_maximum_filename_length] = L"";
 	bool success = false;
 
 	file_location_get_full_path(source_info->location, source_info->path, source_full_path);
 	file_location_get_full_path(dest_info->location, dest_info->path, dest_full_path);
 
-	if (CopyFile(source_full_path, dest_full_path, !overwrite))
+	if (!MultiByteToWideChar(CP_UTF8, 0, source_full_path, -1, source_full_path_wide, k_maximum_filename_length))
+	{
+		match_assert(THIS_FILE, 562, false);
+	}
+
+	if (!MultiByteToWideChar(CP_UTF8, 0, dest_full_path, -1, dest_full_path_wide, k_maximum_filename_length))
+	{
+		match_assert(THIS_FILE, 566, false);
+	}
+
+	if (CopyFileW(source_full_path_wide, dest_full_path_wide, !overwrite))
 	{
 		success = true;
 	}
@@ -312,9 +456,10 @@ bool file_is_directory(s_file_reference const *file)
 
 bool file_open(s_file_reference *file, unsigned long flags, unsigned long *pErrorCode)
 {
-	c_file_windows_profile_timer profile_timer(_file_timer_type_open);
+	c_file_windows_profile_timer __function_timer(_file_timer_type_open);
 	s_windows_file_reference_info *info = (s_windows_file_reference_info *)file_reference_get_info(file);
 	char full_path[k_maximum_filename_length] = "";
+	wchar_t full_path_wide[k_maximum_filename_length] = L"";
 	unsigned long permission = 0;
 	unsigned long share_mode = 0;
 	unsigned long file_attributes = FILE_ATTRIBUTE_NORMAL;
@@ -329,7 +474,35 @@ bool file_open(s_file_reference *file, unsigned long flags, unsigned long *pErro
 	match_assert(THIS_FILE, 604, TEST_BIT(flags, _permission_write_bit) || !TEST_BIT(flags, _permission_write_allow_read_bit));
 	match_assert(THIS_FILE, 605, !(TEST_BIT(flags, _file_open_random_access_bit) && TEST_BIT(flags, _file_open_sequential_scan_bit)));
 
-	file_location_get_full_path(info->location, info->path, full_path);
+	if (TEST_BIT(flags, _permission_write_bit))
+	{
+		wchar_t path_wide[k_maximum_filename_length] = L"";
+
+		if (!MultiByteToWideChar(CP_UTF8, 0, info->path, -1, path_wide, k_maximum_filename_length))
+		{
+			match_assert(THIS_FILE, 616, false);
+		}
+
+		if (PathIsRelativeW(path_wide))
+		{
+			if (architect_get_root_directory(full_path, k_maximum_filename_length))
+			{
+				csnzprintf(full_path, sizeof(full_path), "%s\\%s", full_path, info->path);
+			}
+			else
+			{
+				file_location_get_full_path(info->location, info->path, full_path);
+			}
+		}
+		else
+		{
+			strcpy_s(full_path, k_maximum_filename_length, info->path);
+		}
+	}
+	else
+	{
+		file_location_get_full_path(info->location, info->path, full_path);
+	}
 
 	if (TEST_BIT(flags, _permission_read_bit))
 	{
@@ -370,7 +543,12 @@ bool file_open(s_file_reference *file, unsigned long flags, unsigned long *pErro
 		file_attributes = FILE_FLAG_SEQUENTIAL_SCAN;
 	}
 
-	file_handle = CreateFile(full_path, permission, share_mode, NULL, OPEN_EXISTING, file_attributes, NULL);
+	if (!MultiByteToWideChar(CP_UTF8, 0, full_path, -1, full_path_wide, k_maximum_filename_length))
+	{
+		match_assert(THIS_FILE, 682, false);
+	}
+
+	file_handle = CreateFileW(full_path_wide, permission, share_mode, NULL, OPEN_EXISTING, file_attributes, NULL);
 
 	if (file_handle == INVALID_HANDLE_VALUE)
 	{
@@ -424,7 +602,7 @@ bool file_open(s_file_reference *file, unsigned long flags, unsigned long *pErro
 
 	if (!success && !TEST_BIT(flags, _file_open_silent_bit))
 	{
-		file_error("file_open", file);
+		file_error(c_string_resource(0x101d).c_str(), file); // "file_open"
 	}
 
 	return success;
@@ -432,7 +610,7 @@ bool file_open(s_file_reference *file, unsigned long flags, unsigned long *pErro
 
 bool file_close(s_file_reference *file)
 {
-	c_file_windows_profile_timer profile_timer(_file_timer_type_close);
+	c_file_windows_profile_timer __function_timer(_file_timer_type_close);
 	s_windows_file_reference_info *info = (s_windows_file_reference_info *)file_reference_get_info(file);
 	bool success = false;
 
@@ -445,7 +623,7 @@ bool file_close(s_file_reference *file)
 
 	if (!success)
 	{
-		file_error("file_close", file);
+		file_error(c_string_resource(0x101e).c_str(), file); // "file_close"
 	}
 
 	return success;
@@ -460,9 +638,9 @@ unsigned long file_get_position(s_file_reference const *file)
 
 bool file_set_position(s_file_reference *file, unsigned long position, bool silent)
 {
-	c_file_windows_profile_timer profile_timer(_file_timer_type_set_position);
-	s_windows_file_reference_info *info = (s_windows_file_reference_info *)file_reference_get_info(file);
+	c_file_windows_profile_timer __function_timer(_file_timer_type_set_position);
 	bool success;
+	s_windows_file_reference_info *info = (s_windows_file_reference_info *)file_reference_get_info(file);
 
 	if (info->file_location == position)
 	{
@@ -475,7 +653,7 @@ bool file_set_position(s_file_reference *file, unsigned long position, bool sile
 
 		if (!success && !silent)
 		{
-			file_error("file_set_position", file);
+			file_error(c_string_resource(0x101f).c_str(), file); // "file_set_position"
 		}
 	}
 
@@ -484,13 +662,13 @@ bool file_set_position(s_file_reference *file, unsigned long position, bool sile
 
 unsigned long file_get_eof(s_file_reference const *file)
 {
-	c_file_windows_profile_timer profile_timer(_file_timer_type_get_eof);
+	c_file_windows_profile_timer __function_timer(_file_timer_type_get_eof);
 	s_windows_file_reference_info const *info = (s_windows_file_reference_info const *)file_reference_get_info((s_file_reference *)file);
 	unsigned long file_length = GetFileSize(info->file_handle, NULL);
 
 	if (file_length == INVALID_FILE_SIZE)
 	{
-		file_error("file_get_eof", file);
+		file_error(c_string_resource(0x1020).c_str(), file); // "file_get_eof"
 	}
 
 	return file_length;
@@ -498,13 +676,13 @@ unsigned long file_get_eof(s_file_reference const *file)
 
 bool file_set_eof(s_file_reference *file, unsigned long position)
 {
-	c_file_windows_profile_timer profile_timer(_file_timer_type_set_eof);
+	c_file_windows_profile_timer __function_timer(_file_timer_type_set_eof);
 	s_windows_file_reference_info const *info = (s_windows_file_reference_info const *)file_reference_get_info(file);
 	bool success = file_set_position(file, position, false) && SetEndOfFile(info->file_handle);
 
 	if (!success)
 	{
-		file_error("file_set_eof", file);
+		file_error(c_string_resource(0x1021).c_str(), file); // "file_set_eof"
 	}
 
 	return success;
@@ -515,7 +693,7 @@ bool file_read(s_file_reference *file, unsigned long count, bool silent, void *b
 	static c_stop_watch between_reads_stop_watch;
 
 	__int64 cycles_between_reads = between_reads_stop_watch.stop();
-	c_file_windows_profile_timer profile_timer(_file_timer_type_read);
+	c_file_windows_profile_timer __function_timer(_file_timer_type_read);
 	s_windows_file_reference_info *info = (s_windows_file_reference_info *)file_reference_get_info(file);
 	unsigned long bytes_read;
 	bool success = false;
@@ -538,10 +716,10 @@ bool file_read(s_file_reference *file, unsigned long count, bool silent, void *b
 
 	if (!success && !silent)
 	{
-		file_error("file_read", file);
+		file_error(c_string_resource(0x1022).c_str(), file); // "file_read"
 	}
 
-	__int64 read_duration = profile_timer.total_elapsed_time_in_cycles();
+	__int64 read_duration = __function_timer.total_elapsed_time_in_cycles();
 
 	file_timers[_file_timer_type_between_reads] += MIN(cycles_between_reads, read_duration);
 	between_reads_stop_watch.start();
@@ -551,7 +729,7 @@ bool file_read(s_file_reference *file, unsigned long count, bool silent, void *b
 
 bool file_write(s_file_reference *file, unsigned long count, void const *buffer)
 {
-	c_file_windows_profile_timer profile_timer(_file_timer_type_write);
+	c_file_windows_profile_timer __function_timer(_file_timer_type_write);
 	s_windows_file_reference_info *info = (s_windows_file_reference_info *)file_reference_get_info(file);
 	unsigned long bytes_written;
 	bool success = false;
@@ -567,7 +745,7 @@ bool file_write(s_file_reference *file, unsigned long count, void const *buffer)
 
 	if (!success)
 	{
-		file_error("file_write", file);
+		file_error(c_string_resource(0x1023).c_str(), file); // "file_write"
 	}
 
 	return success;
@@ -585,9 +763,10 @@ bool file_write_to_position(s_file_reference *file, unsigned long position, unsi
 
 bool file_get_last_modification_date(s_file_reference const *file, s_file_last_modification_date *date)
 {
-	c_file_windows_profile_timer profile_timer(_file_timer_type_get_last_modification_date);
+	c_file_windows_profile_timer __function_timer(_file_timer_type_get_last_modification_date);
 	s_windows_file_reference_info const *info = (s_windows_file_reference_info const *)file_reference_get_info((s_file_reference *)file);
 	char full_path[k_maximum_filename_length] = "";
+	wchar_t full_path_wide[k_maximum_filename_length] = L"";
 	bool success = false;
 	WIN32_FILE_ATTRIBUTE_DATA data;
 
@@ -595,7 +774,12 @@ bool file_get_last_modification_date(s_file_reference const *file, s_file_last_m
 	match_assert(THIS_FILE, 948, sizeof(file_last_modification_date)>=sizeof(FILETIME));
 	file_location_get_full_path(info->location, info->path, full_path);
 
-	if (GetFileAttributesEx(full_path, GetFileExInfoStandard, &data))
+	if (!MultiByteToWideChar(CP_UTF8, 0, full_path, -1, full_path_wide, k_maximum_filename_length))
+	{
+		match_assert(THIS_FILE, 953, false);
+	}
+
+	if (GetFileAttributesExW(full_path_wide, GetFileExInfoStandard, &data))
 	{
 		csmemcpy(date, &data.ftLastWriteTime, sizeof(*date));
 		success = true;
@@ -603,7 +787,7 @@ bool file_get_last_modification_date(s_file_reference const *file, s_file_last_m
 
 	if (!success)
 	{
-		file_error("file_get_last_modification_date", file);
+		file_error(c_string_resource(0x1024).c_str(), file); // "file_get_last_modification_date"
 	}
 
 	return success;
@@ -630,9 +814,10 @@ void get_current_file_time(s_file_last_modification_date *date)
 
 bool file_get_size(s_file_reference const *file, unsigned long *size)
 {
-	c_file_windows_profile_timer profile_timer(_file_timer_type_get_size);
+	c_file_windows_profile_timer __function_timer(_file_timer_type_get_size);
 	s_windows_file_reference_info const *info = (s_windows_file_reference_info const *)file_reference_get_info((s_file_reference *)file);
 	char full_path[k_maximum_filename_length] = "";
+	wchar_t full_path_wide[k_maximum_filename_length] = L"";
 	bool success = false;
 	WIN32_FILE_ATTRIBUTE_DATA data;
 
@@ -640,7 +825,12 @@ bool file_get_size(s_file_reference const *file, unsigned long *size)
 
 	file_location_get_full_path(info->location, info->path, full_path);
 
-	if (GetFileAttributesEx(full_path, GetFileExInfoStandard, &data))
+	if (!MultiByteToWideChar(CP_UTF8, 0, full_path, -1, full_path_wide, k_maximum_filename_length))
+	{
+		match_assert(THIS_FILE, 1017, false);
+	}
+
+	if (GetFileAttributesExW(full_path_wide, GetFileExInfoStandard, &data))
 	{
 		*size = data.nFileSizeLow;
 		success = true;
@@ -648,7 +838,7 @@ bool file_get_size(s_file_reference const *file, unsigned long *size)
 
 	if (!success)
 	{
-		file_error("file_get_size", file);
+		file_error(c_string_resource(0x1025).c_str(), file); // "file_get_size"
 	}
 
 	return success;
@@ -697,87 +887,190 @@ void find_files_end(s_find_file_data *in_find_file_data)
 	}
 }
 
+/* A relative path is looked for in several directories one after the other. */
 bool find_files_next(s_find_file_data *in_find_file_data, s_file_reference *file, s_file_last_modification_date *date)
 {
+	static wchar_t search_directory[MAX_PATH];
+	static bool search_active;
+	static unsigned long search_directory_index;
+
 	find_files_state *active_find_file_state = (find_files_state *)in_find_file_data;
 	short depth = active_find_file_state->depth;
 	char *path = active_find_file_state->path;
 	HANDLE *handles = active_find_file_state->handles;
-	WIN32_FIND_DATA *data = &active_find_file_state->data;
+	WIN32_FIND_DATAW *data = &active_find_file_state->data;
 	char full_path[k_maximum_filename_length] = "";
+	wchar_t full_path_wide[k_maximum_filename_length] = L"";
 	bool success = false;
+	char tag_path[MAX_PATH];
+	wchar_t tag_path_wide[MAX_PATH];
 
-	while (depth >= 0)
+	strcpy_s(tag_path, MAX_PATH, path);
+	if (!MultiByteToWideChar(CP_UTF8, 0, tag_path, -1, tag_path_wide, MAX_PATH))
 	{
-		if (handles[depth] == INVALID_HANDLE_VALUE)
-		{
-			file_location_get_full_path(active_find_file_state->location, path, full_path);
-			file_path_add_name(full_path, active_find_file_state->search_spec);
-			handles[depth] = FindFirstFile(full_path, data);
+		match_assert(THIS_FILE, 1213, false);
+	}
 
+	while (!success && search_directory_index < 4)
+	{
+		if (!search_active)
+		{
+			bool directory_found = false;
+
+			if (PathIsRelativeW(tag_path_wide))
+			{
+				switch (++search_directory_index)
+				{
+					case 1:
+						directory_found = architect_get_override_directory(search_directory, MAX_PATH);
+						break;
+					case 2:
+					{
+						wchar_t previous_path[MAX_PATH];
+
+						wcscpy_s(previous_path, MAX_PATH, search_directory);
+						directory_found = architect_get_personal_directory(search_directory, MAX_PATH);
+						if (directory_found)
+						{
+							directory_found = wcscmp(search_directory, previous_path) != 0;
+						}
+						break;
+					}
+					case 3:
+					{
+						wchar_t tag_dir[MAX_PATH];
+
+						architect_get_override_directory(tag_dir, MAX_PATH);
+						directory_found = architect_get_tools_directory(search_directory, MAX_PATH);
+						if (directory_found)
+						{
+							directory_found = wcscmp(search_directory, tag_dir) != 0;
+						}
+						break;
+					}
+				}
+
+				if (directory_found)
+				{
+					strcpy_s(path, k_maximum_filename_length, tag_path);
+					csnzprintf(full_path, sizeof(full_path), "%s\\%s", c_string_converter(search_directory).get_utf8(), path);
+					search_active = true;
+				}
+				else
+				{
+					continue;
+				}
+			}
+			else
+			{
+				csnzprintf(full_path, sizeof(full_path), "%s\\", tag_path);
+				if (search_directory_index == 3)
+				{
+					return false;
+				}
+
+				search_directory_index = 3;
+				search_active = true;
+			}
+
+			file_path_add_name(full_path, active_find_file_state->search_spec);
+			depth = active_find_file_state->depth;
+
+			if (!MultiByteToWideChar(CP_UTF8, 0, full_path, -1, full_path_wide, k_maximum_filename_length))
+			{
+				match_assert(THIS_FILE, 1300, false);
+			}
+
+			handles[depth] = FindFirstFileW(full_path_wide, data);
 			if (handles[depth] == INVALID_HANDLE_VALUE)
 			{
 				file_path_remove_name(path);
 				depth -= 1;
+				search_active = false;
 				continue;
 			}
-		}
-		else if (!FindNextFile(handles[depth], data))
-		{
-			FindClose(handles[depth]);
-			handles[depth] = INVALID_HANDLE_VALUE;
-			file_path_remove_name(path);
-			depth -= 1;
-			continue;
-		}
-
-		if (data->dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
-		{
-			if (strcmp(data->cFileName, ".") != 0 && strcmp(data->cFileName, "..") != 0)
+			else
 			{
-				bool added_path = false;
-
-				if (TEST_BIT(active_find_file_state->flags, _find_files_recursive_bit))
-				{
-					file_path_add_name(path, data->cFileName);
-					added_path = true;
-					depth += 1;
-				}
-
-				if (TEST_BIT(active_find_file_state->flags, _find_files_enumerate_directories_bit) || TEST_BIT(active_find_file_state->flags, _find_files_enumerate_files_with_directories_bit))
-				{
-					file_reference_create(file, active_find_file_state->location);
-					file_reference_add_directory(file, path);
-
-					if (!added_path)
-					{
-						file_reference_add_directory(file, data->cFileName);
-					}
-
-					if (date)
-					{
-						csmemcpy(date, &data->ftLastWriteTime, sizeof(*date));
-					}
-
-					success = true;
-					break;
-				}
+				goto found_file;
 			}
 		}
-		else if (TEST_BIT(active_find_file_state->flags, _find_files_enumerate_files_with_directories_bit) || !TEST_BIT(active_find_file_state->flags, _find_files_enumerate_directories_bit))
-		{
-			file_reference_create(file, active_find_file_state->location);
-			file_reference_add_directory(file, path);
-			file_reference_set_name(file, data->cFileName);
 
-			if (date)
+		while (depth >= 0)
+		{
+			char cFileName[MAX_PATH];
+
+			if (!FindNextFileW(handles[depth], data))
 			{
-				csmemcpy(date, &data->ftLastWriteTime, sizeof(*date));
+				FindClose(handles[depth]);
+				handles[depth] = INVALID_HANDLE_VALUE;
+				file_path_remove_name(path);
+				depth -= 1;
+				if (depth < 0)
+				{
+					search_active = false;
+				}
+				continue;
 			}
 
-			success = true;
-			break;
+found_file:
+			if (!WideCharToMultiByte(CP_UTF8, 0, data->cFileName, -1, cFileName, MAX_PATH, NULL, NULL))
+			{
+				match_assert(THIS_FILE, 1341, false);
+			}
+
+			if (data->dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+			{
+				if (wcscmp(data->cFileName, L".") != 0 && wcscmp(data->cFileName, L"..") != 0)
+				{
+					bool added_path = false;
+
+					if (TEST_BIT(active_find_file_state->flags, _find_files_recursive_bit))
+					{
+						file_path_add_name(path, cFileName);
+						added_path = true;
+						depth += 1;
+					}
+
+					if (TEST_BIT(active_find_file_state->flags, _find_files_enumerate_directories_bit) || TEST_BIT(active_find_file_state->flags, _find_files_enumerate_files_with_directories_bit))
+					{
+						file_reference_create(file, active_find_file_state->location);
+						file_reference_add_directory(file, path);
+
+						if (!added_path)
+						{
+							file_reference_add_directory(file, cFileName);
+						}
+
+						if (date)
+						{
+							csmemcpy(date, &data->ftLastWriteTime, sizeof(*date));
+						}
+
+						success = true;
+						break;
+					}
+				}
+			}
+			else if (TEST_BIT(active_find_file_state->flags, _find_files_enumerate_files_with_directories_bit) || !TEST_BIT(active_find_file_state->flags, _find_files_enumerate_directories_bit))
+			{
+				file_reference_create(file, active_find_file_state->location);
+				file_reference_add_directory(file, path);
+				file_reference_set_name(file, cFileName);
+
+				if (date)
+				{
+					csmemcpy(date, &data->ftLastWriteTime, sizeof(*date));
+				}
+
+				success = true;
+				break;
+			}
 		}
+	}
+
+	if (!success)
+	{
+		search_directory_index = 0;
 	}
 
 	active_find_file_state->depth = depth;
@@ -802,7 +1095,7 @@ void file_path_add_name(char *path, char const *name)
 			dwPathLen++;
 		}
 
-		strncpy(path_end, name, k_maximum_filename_length - dwPathLen);
+		strncpy_s(path_end, k_maximum_filename_length - dwPathLen, name, k_maximum_filename_length - dwPathLen);
 		path[k_maximum_filename_length - 1] = '\0';
 	}
 }
@@ -824,7 +1117,7 @@ void file_path_add_extension(char *path, char const *extension)
 			dwPathLen++;
 		}
 
-		strncpy(path_end, extension, k_maximum_filename_length - dwPathLen);
+		strncpy_s(path_end, k_maximum_filename_length - dwPathLen, extension, k_maximum_filename_length - dwPathLen);
 		path[k_maximum_filename_length - 1] = '\0';
 	}
 }
@@ -892,14 +1185,6 @@ void file_location_get_full_path(short location, char const *path, char *full_pa
 
 	full_path[0] = '\0';
 
-#ifdef _XBOX
-	if (!string_is_absolute_path(path))
-	{
-		csstrnzcpy(full_path, "d:\\", k_maximum_filename_length);
-	}
-
-	csstrnzcat(full_path, path, k_maximum_filename_length);
-#else // _XBOX
 	if (location > _file_reference_application_relative)
 	{
 		match_assert(THIS_FILE, 1550, DRIVE_NAME_LENGTH+strlen(path)<k_maximum_filename_length);
@@ -908,14 +1193,33 @@ void file_location_get_full_path(short location, char const *path, char *full_pa
 	}
 	else
 	{
-		csstrnzcpy(full_path, path, k_maximum_filename_length);
+		wchar_t path_wide[MAX_PATH];
+		wchar_t full_path_wide[MAX_PATH];
+
+		if (!MultiByteToWideChar(CP_UTF8, 0, path, -1, path_wide, MAX_PATH))
+		{
+			match_assert(THIS_FILE, 1565, false);
+		}
+
+		if (!MultiByteToWideChar(CP_UTF8, 0, full_path, -1, full_path_wide, MAX_PATH))
+		{
+			match_assert(THIS_FILE, 1569, false);
+		}
+
+		if (!architect_find_file(path_wide, full_path_wide))
+		{
+			csstrnzcpy(full_path, path, k_maximum_filename_length);
+		}
+		else if (!WideCharToMultiByte(CP_UTF8, 0, full_path_wide, -1, full_path, k_maximum_filename_length, NULL, NULL))
+		{
+			match_assert(THIS_FILE, 1580, false);
+		}
 	}
-#endif // _XBOX
 }
 
 bool file_read_only(s_file_reference const *file)
 {
-	c_file_windows_profile_timer profile_timer(_file_timer_type_read_only);
+	c_file_windows_profile_timer __function_timer(_file_timer_type_read_only);
 	s_windows_file_reference_info const *info = (s_windows_file_reference_info const *)file_reference_get_info((s_file_reference *)file);
 	bool read_only = false;
 	unsigned long file_attributes;
@@ -937,9 +1241,16 @@ bool file_read_only(s_file_reference const *file)
 	else
 	{
 		char full_path[k_maximum_filename_length];
+		wchar_t full_path_wide[k_maximum_filename_length];
 
 		file_location_get_full_path(info->location, info->path, full_path);
-		file_attributes = GetFileAttributes(full_path);
+
+		if (!MultiByteToWideChar(CP_UTF8, 0, full_path, -1, full_path_wide, k_maximum_filename_length))
+		{
+			match_assert(THIS_FILE, 1622, false);
+		}
+
+		file_attributes = GetFileAttributesW(full_path_wide);
 	}
 
 	if (file_attributes != NONE && (file_attributes & FILE_ATTRIBUTE_READONLY))
@@ -957,7 +1268,7 @@ bool file_reference_create_temporary(s_file_reference *out_file)
 #ifndef _XBOX
 	char temporary_file_name[MAX_PATH + 1];
 
-	success = GetTempFileName(".", "blam", 0, temporary_file_name) != 0;
+	success = GetTempFileNameA(".", "blam", 0, temporary_file_name) != 0;
 	if (success)
 	{
 		file_reference_create_from_path(out_file, temporary_file_name, false);
@@ -974,7 +1285,7 @@ bool file_reference_create_temporary_from_path(s_file_reference *out_file, char 
 #ifndef _XBOX
 	char temporary_file_name[MAX_PATH + 1];
 
-	success = GetTempFileName(path, "blam", 0, temporary_file_name) != 0;
+	success = GetTempFileNameA(path, "blam", 0, temporary_file_name) != 0;
 	if (success)
 	{
 		file_reference_create_from_path(out_file, temporary_file_name, false);
@@ -1000,19 +1311,14 @@ __int64 file_timer_query(e_file_timer_type timer)
 	return file_timers[timer];
 }
 
-static void file_error(char const *function_name, s_file_reference const *file)
+static void file_error(wchar_t const *function_name, s_file_reference const *file)
 {
 	s_windows_file_reference_info const *info = (s_windows_file_reference_info const *)file_reference_get_info((s_file_reference *)file);
 	unsigned long windows_error = GetLastError();
+	wchar_t tempstring[2048];
 
-#ifdef _XBOX
-	error(_error_silent, "%s('%s') error 0x%08x", function_name, info->path, windows_error);
-#else // _XBOX
-	char tempstring[2048];
-
-	FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS | FORMAT_MESSAGE_MAX_WIDTH_MASK, NULL, windows_error, 0, tempstring, sizeof(tempstring), NULL);
-	error(_error_silent, "%s('%s') error 0x%08x '%s'", function_name, info->path, windows_error, tempstring);
-#endif // _XBOX
+	FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS | FORMAT_MESSAGE_MAX_WIDTH_MASK, NULL, windows_error, 0, tempstring, sizeof(tempstring), NULL);
+	error(_error_silent, c_string_resource(0x1027).c_str(), c_string_converter(function_name).get_wide(), c_string_converter(info->path).get_wide(), windows_error, tempstring); // "%s('%s') error 0x%08x '%s'"
 	SetLastError(ERROR_SUCCESS);
 }
 

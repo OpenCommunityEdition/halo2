@@ -4,7 +4,7 @@
 
 /* ---------- constants */
 
-#define RESOURCE_DATABASE_H "..\\..\\source\\memory\\resource_database.h"
+#define RESOURCE_DATABASE_H "e:\\h2v\\main\\source\\memory\\resource_database.h"
 
 /* ---------- forward declarations */
 

@@ -10,7 +10,7 @@
 
 /* ---------- constants */
 
-#define BITMAPS_INLINES_H "..\\..\\source\\bitmaps\\bitmaps_inlines.h"
+#define BITMAPS_INLINES_H "e:\\h2v\\main\\source\\bitmaps\\bitmaps_inlines.h"
 
 /* ---------- inline code */
 

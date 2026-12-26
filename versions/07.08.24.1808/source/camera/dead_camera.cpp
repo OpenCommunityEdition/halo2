@@ -79,8 +79,8 @@ void dead_camera_new(s_dead_camera *camera, long user_index, long unit_index)
 long find_an_object(void)
 {
 	long object_index = NONE;
-	unsigned long type_mask = FLAG(_object_type_scenery);
 	c_object_iterator<object_datum> object_iterator;
+	unsigned long type_mask = FLAG(_object_type_scenery);
 
 	object_iterator.begin(type_mask, 0);
 	while (object_iterator.next())
@@ -128,9 +128,9 @@ void dead_camera_advance(s_dead_camera *camera)
 
 static bool player_has_allies(long player_index)
 {
-	c_data_iterator<player_datum> player_iterator;
 	long team_index = player_get(player_index)->configuration.team_index;
 	bool has_allies = false;
+	c_data_iterator<player_datum> player_iterator;
 
 	player_iterator.begin(player_data);
 	while (player_iterator.next())
@@ -149,9 +149,9 @@ static bool player_has_allies(long player_index)
 
 static long player_get_next_player_with_a_unit(long player_index, long old_player_index, bool match_team)
 {
-	c_data_iterator<player_datum> player_iterator;
 	long team_index = match_team ? player_get(player_index)->configuration.team_index : NONE;
 	long found_player_index = NONE;
+	c_data_iterator<player_datum> player_iterator;
 
 	player_iterator.begin(player_data);
 	while (player_iterator.next())

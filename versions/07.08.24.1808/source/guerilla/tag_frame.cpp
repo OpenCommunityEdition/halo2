@@ -30,17 +30,9 @@ END_MESSAGE_MAP()
 
 BOOL c_tag_frame_splitter::CreateView(int row, int column, CRuntimeClass* view_class, SIZE size, CCreateContext* context)
 {
-	BOOL result;
+	BOOL result = FALSE;
 
-	if (m_remote_view && m_remote_view->IsKindOf(view_class))
-	{
-		match_assert(THIS_FILE, 51, m_remote_view->GetDlgCtrlID()==0);
-
-		m_remote_view->SetDlgCtrlID(IdFromRowCol(row, column));
-		m_remote_view->ShowWindow(SW_SHOW);
-		result = TRUE;
-	}
-	else
+	if (!m_remote_view || !m_remote_view->IsKindOf(view_class))
 	{
 		result = CSplitterWnd::CreateView(row, column, view_class, size, context);
 
@@ -54,6 +46,14 @@ BOOL c_tag_frame_splitter::CreateView(int row, int column, CRuntimeClass* view_c
 
 			m_remote_view = remote_view;
 		}
+	}
+	else
+	{
+		match_assert(THIS_FILE, 51, m_remote_view->GetDlgCtrlID()==0);
+
+		m_remote_view->SetDlgCtrlID(IdFromRowCol(row, column));
+		m_remote_view->ShowWindow(SW_SHOW);
+		result = TRUE;
 	}
 
 	return result;
@@ -93,9 +93,7 @@ BOOL c_tag_frame_splitter::SplitRow(int position)
 			first_pane->SetDlgCtrlID(0);
 			for (int row = 1; row < m_nRows; row++)
 			{
-				int id = IdFromRowCol(row - 1, column);
-
-				GetPane(row, column)->SetDlgCtrlID(id);
+				GetPane(row, column)->SetDlgCtrlID(IdFromRowCol(row - 1, column));
 			}
 			first_pane->SetDlgCtrlID(IdFromRowCol(m_nRows - 1, column));
 		}
@@ -120,14 +118,18 @@ BOOL c_tag_frame_splitter::SplitRow(int position)
 			}
 		}
 
-		SetRowInfo(0, ((CScrollView*)m_remote_view)->GetTotalSize().cy, 1);
+		CSize remote_size = ((CScrollView*)m_remote_view)->GetTotalSize();
+
+		SetRowInfo(0, remote_size.cy, 1);
 		RecalcLayout();
 	}
 
 	return result;
 }
 
+#define new match_debug_new(130)
 IMPLEMENT_DYNCREATE(tag_frame, base_guerilla_child_frame)
+#undef new
 
 tag_frame::tag_frame() :
 	m_split(true)
@@ -147,12 +149,95 @@ BOOL tag_frame::OnCreateClient(LPCREATESTRUCT create_struct, CCreateContext* con
 			return FALSE;
 		}
 
-		m_splitter.set_dynamic_view_class(RUNTIME_CLASS(tag_remote_command_view));
+		m_splitter.m_pDynamicViewClass = RUNTIME_CLASS(tag_remote_command_view);
 
 		return TRUE;
 	}
+	else
+	{
+		return base_guerilla_child_frame::OnCreateClient(create_struct, context);
+	}
+}
 
-	return base_guerilla_child_frame::OnCreateClient(create_struct, context);
+/* own name: the view with the fields of the tag */
+CScrollView* tag_frame::get_scroll_view()
+{
+	CWnd* view;
+
+	if (m_split)
+	{
+		view = m_splitter.GetPane(m_splitter.GetRowCount() - 1, 0);
+	}
+	else
+	{
+		view = GetActiveView();
+	}
+
+	return (CScrollView*)view;
+}
+
+void tag_frame::save_preferences(structured_resource_node& node)
+{
+	tag_document* document = dynamic_cast<tag_document*>(GetActiveDocument());
+
+	if (document)
+	{
+		tag_information* tag_info = &document->m_tag_information;
+		long block_states[MAXIMUM_BLOCK_STATES];
+
+		node[L"SCROLL_POSITION"] << get_scroll_view()->GetScrollPosition();
+
+		short block_state_count = tag_info->get_first_field()->save_block_states(block_states, MAXIMUM_BLOCK_STATES);
+		short state_index;
+		structured_resource_node::iterator block_state_node = node.add_child(L"BLOCK_STATES");
+
+		(*block_state_node)[L"BLOCK_STATE_COUNT"] << block_state_count;
+		for (state_index = 0; state_index < block_state_count; state_index++)
+		{
+			*block_state_node->add_child(L"BLOCK_STATE") << block_states[state_index];
+		}
+	}
+}
+
+void tag_frame::load_preferences(const structured_resource_node& node)
+{
+	tag_document* document = dynamic_cast<tag_document*>(GetActiveDocument());
+
+	if (document)
+	{
+		try
+		{
+			CScrollView* view = get_scroll_view();
+			CPoint scroll_position;
+
+			node[L"SCROLL_POSITION"] >> scroll_position;
+			view->ScrollToPosition(scroll_position);
+		}
+		catch (...)
+		{
+		}
+
+		try
+		{
+			long block_states[MAXIMUM_BLOCK_STATES] = { 0 };
+			const structured_resource_node& states = node[L"BLOCK_STATES"];
+			short block_state_count;
+
+			states[L"BLOCK_STATE_COUNT"] >> block_state_count;
+
+			structured_resource_node::const_iterator block_state_value = states.get_first_child(L"BLOCK_STATE");
+
+			for (short state_index = 0; block_state_value && state_index < block_state_count; ++block_state_value, state_index++)
+			{
+				*block_state_value >> block_states[state_index];
+			}
+			document->m_tag_information.get_first_field()->restore_block_states(block_states, block_state_count);
+			document->synchronize_block_states(FALSE);
+		}
+		catch (...)
+		{
+		}
+	}
 }
 
 void tag_frame::OnUpdateViewRemoteCommandView(CCmdUI* command_ui)
@@ -160,7 +245,9 @@ void tag_frame::OnUpdateViewRemoteCommandView(CCmdUI* command_ui)
 	command_ui->Enable(m_split);
 	if (m_split)
 	{
-		command_ui->SetCheck(m_splitter.GetPane(0, 0)->IsWindowVisible());
+		CWnd* pane = m_splitter.GetPane(0, 0);
+
+		command_ui->SetCheck(pane->IsWindowVisible());
 	}
 }
 
@@ -182,70 +269,6 @@ void tag_frame::toggle_split()
 		else
 		{
 			m_splitter.SplitRow(40);
-		}
-	}
-}
-
-void tag_frame::save_preferences(structured_resource_node& node)
-{
-	tag_document* document = dynamic_cast<tag_document*>(GetActiveDocument());
-
-	if (document)
-	{
-		tag_information* tag_info = &document->m_tag_information;
-		CScrollView* view = m_split ? (CScrollView*)m_splitter.GetPane(m_splitter.GetRowCount() - 1, 0) : (CScrollView*)GetActiveView();
-		long block_states[MAXIMUM_BLOCK_STATES];
-
-		node["SCROLL_POSITION"] << view->GetScrollPosition();
-
-		short block_state_count = tag_info->get_first_field()->save_block_states(block_states, MAXIMUM_BLOCK_STATES);
-		structured_resource_node::iterator block_state_node = node.add_child("BLOCK_STATES");
-
-		(*block_state_node)["BLOCK_STATE_COUNT"] << block_state_count;
-		for (short state_index = 0; state_index < block_state_count; state_index++)
-		{
-			*(*block_state_node).add_child("BLOCK_STATE") << block_states[state_index];
-		}
-	}
-}
-
-void tag_frame::load_preferences(const structured_resource_node& node)
-{
-	tag_document* document = dynamic_cast<tag_document*>(GetActiveDocument());
-
-	if (document)
-	{
-		try
-		{
-			CScrollView* view = m_split ? (CScrollView*)m_splitter.GetPane(m_splitter.GetRowCount() - 1, 0) : (CScrollView*)GetActiveView();
-			POINT scroll_position;
-
-			node["SCROLL_POSITION"] >> scroll_position;
-			view->ScrollToPosition(scroll_position);
-		}
-		catch (...)
-		{
-		}
-
-		try
-		{
-			long block_states[MAXIMUM_BLOCK_STATES] = { 0 };
-			const structured_resource_node& states = node["BLOCK_STATES"];
-			short block_state_count;
-
-			states["BLOCK_STATE_COUNT"] >> block_state_count;
-
-			structured_resource_node::const_iterator block_state_value = states.get_first_child("BLOCK_STATE");
-
-			for (short state_index = 0; block_state_value && state_index < block_state_count; ++block_state_value, state_index++)
-			{
-				*block_state_value >> block_states[state_index];
-			}
-			document->m_tag_information.get_first_field()->restore_block_states(block_states, block_state_count);
-			document->synchronize_block_states(FALSE);
-		}
-		catch (...)
-		{
 		}
 	}
 }

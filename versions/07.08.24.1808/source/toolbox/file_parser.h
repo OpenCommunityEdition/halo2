@@ -60,7 +60,10 @@ private:
 	virtual void verify_long_integer(char *string);
 	virtual void verify_real(char *string);
 
+public:
 	bool error;
+
+private:
 	bool current_version;
 	bool end_of_line;
 	char *data;
@@ -88,7 +91,7 @@ protected:
 	virtual void verify_long_integer(char *string);
 	virtual void verify_real(char *string);
 
-private:
+public:
 	bool valid;
 };
 

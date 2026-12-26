@@ -52,6 +52,7 @@ enum
 
 class connected_geometry;
 class error_report_state;
+union real_argb_color;
 
 /* what is needed to fit a plane through points */
 struct plane_fit_info
@@ -224,8 +225,12 @@ private:
 	void end();
 	void print_merge_diagnostics(long merge_phase) const;
 	void print_diagnostics() const;
+	void debug_moved_points() const;
 	void update_diagnostics();
 	void update_diagnostics_for_point(long point_index);
+	void debug_diagnostics() const;
+	void debug_point(long point_index, bool report) const;
+	void debug_planes(char const *description, bool use_original_plane) const;
 
 	void analyze_initial_points();
 	long generate_starting_plane(long triangle_index);
@@ -236,6 +241,7 @@ private:
 	void remove_point_from_plane(long point_designator, long plane_index);
 	void remove_triangle_from_plane(long triangle_index);
 
+	void debug_plane_triangles(long plane_index, char const *name, real_argb_color const *color, bool use_moved_points) const;
 	bool merge_planes(long plane_index, long other_plane_index, long merge_phase);
 	void add_plane_to_grid(long plane_index, plane_merge_info const *merge_info, plane_grid *grid) const;
 	long merge_plane_in_bucket(long plane_index, plane_merge_info const *merge_info, bool portal, long merge_phase, plane_bucket *bucket);
@@ -243,13 +249,16 @@ private:
 	void calculate_bucket_grid_diagnostics(plane_grid const *grid, grid_diagnostics *diagnostics) const;
 	long globally_merge_planes(long merge_phase);
 
+	void debug_initial_planes() const;
 	void find_correct_planes();
 	void reset_movement_pass();
 	void begin_move_pass(long pass_index);
 	long accept_points();
+	void update_finished_points();
 	void find_incorrect_planes();
 
 	bool should_move_point(real_point3d const *original_position, real_point3d const *solution_position, long plane_count, real original_error, real solution_error, real distance, real distance_tolerance) const;
+	void move_point_0plane(moved_point *point) const;
 	void move_point_1plane(moved_point *point, long plane_index) const;
 	void move_point_2plane(moved_point *point, long plane_index0, long plane_index1) const;
 	void move_point_3plane(moved_point *point, long plane_index0, long plane_index1, long plane_index2) const;
@@ -263,6 +272,7 @@ private:
 	void copy_plane_fit_information(plane_fit_info *dest_fit, plane_fit_info const *src_fit) const;
 	void add_point_to_plane_fit_information(plane_fit_info *fit_info, long point_index, real_point3d const *point) const;
 	void remove_point_from_plane_fit_information(plane_fit_info *fit_info, long point_index, real_point3d const *point) const;
+	bool debug_plane_fit() const;
 	bool find_plane_normal_by_singular_value_decomposition(array_template<double_point3d> const *points, double_point3d const *centroid, bool force_plane_generation, double_vector3d *out_normal) const;
 	bool least_squares_fit_plane_through_points(plane_fit_info const *fit_info, real_plane3d const *original_plane, bool force_plane_generation, real_plane3d *out_plane) const;
 	bool rebuild_plane_equation(long plane_index);
@@ -282,8 +292,8 @@ private:
 	bool plane3d_from_points_precise(real_plane3d *plane, real_point3d const *point0, real_point3d const *point1, real_point3d const *point2);
 	void plane3d_from_points_robust(real_plane3d *plane, real_point3d const *point0, real_point3d const *point1, real_point3d const *point2, real_vector3d const *normal0, real_vector3d const *normal1, real_vector3d const *normal2);
 
-	static void plane_builder_progress_new(char const *description, void *data);
-	static void plane_builder_progress_done(char const *description, void *data);
+	static void plane_builder_progress_new(wchar_t const *description, void *data);
+	static void plane_builder_progress_done(wchar_t const *description, void *data);
 
 	plane_builder_diagnostics diagnostics;
 

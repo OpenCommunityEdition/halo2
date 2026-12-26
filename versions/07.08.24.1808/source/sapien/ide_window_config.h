@@ -12,18 +12,20 @@
 class CIDEWindowConfig
 {
 public:
-	CIDEWindowConfig(char const *registry_name) :
+	CIDEWindowConfig(wchar_t const *registry_name) :
 		m_registry_name(registry_name)
 	{
 	}
 
 	bool load_window_pref(HWND window)
 	{
-		CRect window_rect;
+		CRect rect;
 
-		if (editor_get_registry_data(m_registry_name, &window_rect))
+		if (editor_get_registry_data(m_registry_name, &rect))
 		{
-			CWindow(window).MoveWindow(&window_rect);
+			CWindow win(window);
+
+			win.MoveWindow(&rect);
 
 			return true;
 		}
@@ -33,17 +35,17 @@ public:
 
 	void save_window_pref(HWND window)
 	{
-		CRect window_rect;
+		CRect rect;
 		HWND parent = GetParent(window);
 
-		GetWindowRect(window, &window_rect);
-		ScreenToClient(parent, (POINT *)&window_rect.left);
-		ScreenToClient(parent, (POINT *)&window_rect.right);
-		editor_set_registry_binary(m_registry_name, &window_rect, sizeof(window_rect));
+		GetWindowRect(window, &rect);
+		ScreenToClient(parent, (POINT *)&rect);
+		ScreenToClient(parent, (POINT *)&rect + 1);
+		editor_set_registry_data(m_registry_name, rect);
 	}
 
-private:
-	char const *m_registry_name;
+protected:
+	wchar_t const *m_registry_name;
 };
 
 #endif // __IDE_WINDOW_CONFIG_H__

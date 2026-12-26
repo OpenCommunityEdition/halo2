@@ -124,5 +124,5 @@ void damage_reporting_get_description(byte damage_reporting_info, char *buffer, 
 	match_assert(THIS_FILE, 172, temp_info.type>=0 && temp_info.type<k_damage_reporting_type_count);
 	match_assert(THIS_FILE, 173, temp_info.modifier>=0 && temp_info.modifier<k_damage_reporting_modifier_count);
 
-	sprintf(buffer, "%s %s", type_names[temp_info.type], modifier_names[temp_info.modifier]);
+	_snprintf_s(buffer, buffer_size, _TRUNCATE, "%s %s", type_names[temp_info.type], modifier_names[temp_info.modifier]);
 }

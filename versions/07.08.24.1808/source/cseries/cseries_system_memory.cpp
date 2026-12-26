@@ -18,7 +18,6 @@
 #else
 #define USE_GUARD_PAGES false
 #endif
-#define VALIDATE_SYSTEM_HEAP false
 
 enum
 {
@@ -29,7 +28,7 @@ enum
 #endif
 	k_physical_memory_page_size_bits = 12,
 
-	k_windows_guard_page_protection = PAGE_READONLY
+	k_windows_guard_page_protection = PAGE_NOACCESS
 };
 
 /* ---------- macros */
@@ -44,10 +43,6 @@ static unsigned int system_get_used_memory_size_internal(void *adjusted_pointer)
 
 void system_heap_validate(void)
 {
-	if (VALIDATE_SYSTEM_HEAP)
-	{
-		match_assert(THIS_FILE, 42, HeapValidate(GetProcessHeap(), 0, NULL));
-	}
 }
 
 void *system_malloc(unsigned int size)
@@ -71,12 +66,12 @@ void *system_malloc(unsigned int size)
 	}
 	else
 	{
-		result = VirtualAlloc(NULL, allocation_size, MEM_COMMIT | MEM_TOP_DOWN, PAGE_READWRITE);
+		result = VirtualAlloc(NULL, allocation_size, MEM_COMMIT, PAGE_READWRITE);
 		if (!result)
 		{
 			unsigned long error = GetLastError();
 
-			error = error;
+			error = 0;
 		}
 	}
 
@@ -84,8 +79,8 @@ void *system_malloc(unsigned int size)
 	{
 		if (USE_GUARD_PAGES)
 		{
-			memory_set_protection(result, k_physical_memory_page_size, _memory_protection_readonly);
-			memory_set_protection(offset_pointer(result, allocation_size - k_physical_memory_page_size), k_physical_memory_page_size, _memory_protection_readonly);
+			memory_set_protection(result, k_physical_memory_page_size, _memory_protection_noaccess);
+			memory_set_protection(offset_pointer(result, allocation_size - k_physical_memory_page_size), k_physical_memory_page_size, _memory_protection_noaccess);
 			result = offset_pointer(result, k_physical_memory_page_size);
 		}
 
@@ -128,7 +123,7 @@ void *system_realloc(void *pointer, unsigned int size)
 #ifdef _XBOX
 	if (size > 0 && !USE_SYSTEM_HEAP)
 #else
-	if (size > 0)
+	if (size > 0 && USE_SYSTEM_HEAP)
 #endif
 	{
 		void *adjusted_pointer = pointer;
@@ -254,7 +249,9 @@ static unsigned int system_get_used_memory_size_internal(void *adjusted_pointer)
 	else
 	{
 		MEMORY_BASIC_INFORMATION memory_basic_information;
-		unsigned int structure_size = VirtualQuery(adjusted_pointer, &memory_basic_information, sizeof(memory_basic_information));
+		unsigned int structure_size = NONE;
+
+		structure_size = VirtualQuery(adjusted_pointer, &memory_basic_information, sizeof(memory_basic_information));
 
 		match_assert(THIS_FILE, 268, structure_size == sizeof(memory_basic_information));
 		result = memory_basic_information.RegionSize;

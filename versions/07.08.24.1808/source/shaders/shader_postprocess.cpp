@@ -27,24 +27,36 @@ static s_shader_template_parameter const *shader_postprocess_get_parameter_from_
 
 bool shader_postprocess_build(long shader_index, tag_block const *shader_parameter_block, long shader_template_index, long light_response_index, tag_block *result_property_block, tag_block *result)
 {
+	bool success = true;
 	s_shader_template_definition *shader_template = (s_shader_template_definition *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
 	s_shader_light_response_definition const *light_response = shader_get_light_response_definition(shader_template_index, light_response_index);
 	tag_block template_parameter_block;
+	long level_of_detail_count = 0;
 
 	match_assert(THIS_FILE, 591, shader_parameter_block);
 	match_assert(THIS_FILE, 592, result);
 
 	tag_block_resize(result, 0);
+	level_of_detail_count = shader_template->levels_of_detail.count;
+
+	if (light_response)
+	{
+		level_of_detail_count = MAX(light_response->levels_of_detail.count, level_of_detail_count);
+	}
 
 	/* the last level of detail is good for every distance */
 	if (shader_template->levels_of_detail.count > 0)
 	{
-		TAG_BLOCK_GET_ELEMENT(&shader_template->levels_of_detail, shader_template->levels_of_detail.count - 1, s_shader_template_level_of_detail)->projected_diameter = 0.0f;
+		s_shader_template_level_of_detail *level_of_detail = TAG_BLOCK_GET_ELEMENT(&shader_template->levels_of_detail, shader_template->levels_of_detail.count - 1, s_shader_template_level_of_detail);
+
+		level_of_detail->projected_diameter = 0.0f;
 	}
 
 	csmemset(&template_parameter_block, 0, sizeof(template_parameter_block));
 
-	for (long category_index = 0; category_index < shader_template->categories.count; category_index++)
+	long category_index;
+
+	for (category_index = 0; category_index < shader_template->categories.count; category_index++)
 	{
 		s_shader_template_category const *category = TAG_BLOCK_GET_ELEMENT(&shader_template->categories, category_index, s_shader_template_category);
 
@@ -53,7 +65,10 @@ bool shader_postprocess_build(long shader_index, tag_block const *shader_paramet
 			tag_block_initialize(&template_parameter_block, category->parameters.definition);
 		}
 
-		if (!duplicate_recursive_tag_block_elements(&category->parameters, &template_parameter_block))
+		if (duplicate_recursive_tag_block_elements(&category->parameters, &template_parameter_block))
+		{
+		}
+		else
 		{
 			match_unreachable(THIS_FILE, 636);
 		}
@@ -61,7 +76,7 @@ bool shader_postprocess_build(long shader_index, tag_block const *shader_paramet
 
 	if (light_response)
 	{
-		for (long category_index = 0; category_index < light_response->categories.count; category_index++)
+		for (category_index = 0; category_index < light_response->categories.count; category_index++)
 		{
 			s_shader_template_category const *category = TAG_BLOCK_GET_ELEMENT(&light_response->categories, category_index, s_shader_template_category);
 
@@ -70,7 +85,10 @@ bool shader_postprocess_build(long shader_index, tag_block const *shader_paramet
 				tag_block_initialize(&template_parameter_block, category->parameters.definition);
 			}
 
-			if (!duplicate_recursive_tag_block_elements(&category->parameters, &template_parameter_block))
+			if (duplicate_recursive_tag_block_elements(&category->parameters, &template_parameter_block))
+			{
+			}
+			else
 			{
 				match_unreachable(THIS_FILE, 659);
 			}
@@ -87,6 +105,7 @@ bool shader_postprocess_build(long shader_index, tag_block const *shader_paramet
 
 	if (result_property_block)
 	{
+		s_shader_properties *properties = NULL;
 		string_id diffuse_map_name = shader_template_get_property_name(shader_template_index, _shader_property_type_diffuse_map);
 		string_id lightmap_emissive_map_name = shader_template_get_property_name(shader_template_index, _shader_property_type_lightmap_emissive_map);
 		string_id lightmap_emissive_color_name = shader_template_get_property_name(shader_template_index, _shader_property_type_lightmap_emissive_color);
@@ -112,22 +131,30 @@ bool shader_postprocess_build(long shader_index, tag_block const *shader_paramet
 		tag_reference const *lightmap_translucent_map = (tag_reference const *)shader_get_parameter_address_by_name(shader_parameter_block, shader_template_index, _shader_parameter_type_bitmap, lightmap_translucent_map_name);
 		real_rgb_color const *lightmap_translucent_color = (real_rgb_color const *)shader_get_parameter_address_by_name(shader_parameter_block, shader_template_index, _shader_parameter_type_color, lightmap_translucent_color_name);
 		real const *lightmap_translucent_alpha = (real const *)shader_get_parameter_address_by_name(shader_parameter_block, shader_template_index, _shader_parameter_type_value, lightmap_translucent_alpha_name);
-		s_shader_properties *properties;
-
 		match_assert(THIS_FILE, 757, result_property_block->count==0);
 		tag_block_resize(result_property_block, 1);
 		properties = TAG_BLOCK_GET_ELEMENT(result_property_block, 0, s_shader_properties);
 
-		if (diffuse_map && diffuse_map->index != NONE)
+		if (diffuse_map)
 		{
-			tag_reference_set(&properties->diffuse_map, BITMAP_GROUP_TAG, diffuse_map->name);
-			properties->diffuse_map.index = diffuse_map->index;
+			tag_reference const *bitmap = diffuse_map;
+
+			if (bitmap->index != NONE)
+			{
+				tag_reference_set(&properties->diffuse_map, BITMAP_GROUP_TAG, bitmap->name);
+				properties->diffuse_map.index = bitmap->index;
+			}
 		}
 
-		if (lightmap_emissive_map && lightmap_emissive_map->index != NONE)
+		if (lightmap_emissive_map)
 		{
-			tag_reference_set(&properties->lightmap_emissive_map, BITMAP_GROUP_TAG, lightmap_emissive_map->name);
-			properties->lightmap_emissive_map.index = lightmap_emissive_map->index;
+			tag_reference const *bitmap = lightmap_emissive_map;
+
+			if (bitmap->index != NONE)
+			{
+				tag_reference_set(&properties->lightmap_emissive_map, BITMAP_GROUP_TAG, bitmap->name);
+				properties->lightmap_emissive_map.index = bitmap->index;
+			}
 		}
 
 		if (lightmap_emissive_color)
@@ -160,16 +187,26 @@ bool shader_postprocess_build(long shader_index, tag_block const *shader_paramet
 			properties->lightmap_foliage_scale = *lightmap_foliage_scale;
 		}
 
-		if (lightmap_alphatest_map && lightmap_alphatest_map->index != NONE)
+		if (lightmap_alphatest_map)
 		{
-			tag_reference_set(&properties->alphatest_map, BITMAP_GROUP_TAG, lightmap_alphatest_map->name);
-			properties->alphatest_map.index = lightmap_alphatest_map->index;
+			tag_reference const *bitmap = lightmap_alphatest_map;
+
+			if (bitmap->index != NONE)
+			{
+				tag_reference_set(&properties->alphatest_map, BITMAP_GROUP_TAG, bitmap->name);
+				properties->alphatest_map.index = bitmap->index;
+			}
 		}
 
-		if (lightmap_translucent_map && lightmap_translucent_map->index != NONE)
+		if (lightmap_translucent_map)
 		{
-			tag_reference_set(&properties->translucent_map, BITMAP_GROUP_TAG, lightmap_translucent_map->name);
-			properties->translucent_map.index = lightmap_translucent_map->index;
+			tag_reference const *bitmap = lightmap_translucent_map;
+
+			if (bitmap->index != NONE)
+			{
+				tag_reference_set(&properties->translucent_map, BITMAP_GROUP_TAG, bitmap->name);
+				properties->translucent_map.index = bitmap->index;
+			}
 		}
 
 		if (lightmap_translucent_color)
@@ -183,7 +220,7 @@ bool shader_postprocess_build(long shader_index, tag_block const *shader_paramet
 		}
 	}
 
-	return true;
+	return success;
 }
 
 void shader_postprocess_remove_unused_parameters(long shader_index, tag_block *shader_parameter_block, long shader_template_index, long light_response_index)
@@ -194,6 +231,7 @@ void shader_postprocess_remove_unused_parameters(long shader_index, tag_block *s
 	{
 		s_shader_template_definition const *shader_template = (s_shader_template_definition const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
 		s_shader_light_response_definition const *light_response = shader_get_light_response_definition(shader_template_index, light_response_index);
+		long deleted_parameter_count = 0;
 
 		for (long parameter_index = shader_parameter_block->count - 1; parameter_index >= 0; parameter_index--)
 		{
@@ -210,8 +248,8 @@ void shader_postprocess_remove_unused_parameters(long shader_index, tag_block *s
 				long deleted_animation_property_types[k_number_of_shader_animation_property_types];
 				long deleted_animation_property_count = 0;
 				unsigned long bitmap_animation_flags = 0;
-				bool animated = false;
 				bool animation_is_constant = true;
+				bool animated = false;
 
 				if (TEST_FLAG(template_parameter->flags, _shader_template_parameter_animated_bit))
 				{
@@ -287,6 +325,34 @@ void shader_postprocess_remove_unused_parameters(long shader_index, tag_block *s
 					SET_FLAG(parameter->flags, _shader_parameter_animation_is_constant_bit, true);
 				}
 
+				/* nobody reads the name any more */
+				if (deleted_animation_property_count > 0)
+				{
+					for (long deleted_animation_property_index = 0; deleted_animation_property_index < deleted_animation_property_count; deleted_animation_property_index++)
+					{
+						long animation_property_type = deleted_animation_property_types[deleted_animation_property_index];
+						char const *animation_property_name = "UNKNOWN";
+
+						switch (animation_property_type)
+						{
+						case _shader_animation_type_bitmap_scale_uniform: animation_property_name = "bitmap scale uniform"; break;
+						case _shader_animation_type_bitmap_scale_x: animation_property_name = "bitmap scale x"; break;
+						case _shader_animation_type_bitmap_scale_y: animation_property_name = "bitmap scale y"; break;
+						case _shader_animation_type_bitmap_scale_z: animation_property_name = "bitmap scale z"; break;
+						case _shader_animation_type_bitmap_translation_x: animation_property_name = "bitmap translation x"; break;
+						case _shader_animation_type_bitmap_translation_y: animation_property_name = "bitmap translation y"; break;
+						case _shader_animation_type_bitmap_translation_z: animation_property_name = "bitmap translation z"; break;
+						case _shader_animation_type_bitmap_rotation_angle: animation_property_name = "bitmap rotation angle"; break;
+						case _shader_animation_type_bitmap_rotation_axis_x: animation_property_name = "bitmap rotation axis i"; break;
+						case _shader_animation_type_bitmap_rotation_axis_y: animation_property_name = "bitmap rotation axis j"; break;
+						case _shader_animation_type_bitmap_rotation_axis_z: animation_property_name = "bitmap rotation axis k"; break;
+						case _shader_animation_type_value: animation_property_name = "value"; break;
+						case _shader_animation_type_color: animation_property_name = "color"; break;
+						case _shader_animation_type_bitmap_index: animation_property_name = "bitmap index"; break;
+						}
+					}
+				}
+
 				if (parameter->type == _shader_parameter_type_bitmap)
 				{
 					parameter->value = template_parameter->bitmap_scale;
@@ -295,6 +361,7 @@ void shader_postprocess_remove_unused_parameters(long shader_index, tag_block *s
 			else
 			{
 				tag_block_delete_element(shader_parameter_block, parameter_index);
+				deleted_parameter_count++;
 			}
 		}
 	}
@@ -303,6 +370,8 @@ void shader_postprocess_remove_unused_parameters(long shader_index, tag_block *s
 void shader_pass_postprocess_remove_unused_parameters(long shader_pass_index)
 {
 	s_shader_pass_definition *pass = (s_shader_pass_definition *)tag_get(SHADER_PASS_DEFINITION_TAG, shader_pass_index);
+
+	match_assert(THIS_FILE, 857, pass);
 
 	for (long parameter_index = pass->parameters.count - 1; parameter_index >= 0; parameter_index--)
 	{

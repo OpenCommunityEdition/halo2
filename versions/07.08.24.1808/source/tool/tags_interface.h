@@ -2,18 +2,6 @@
 #define __TAGS_INTERFACE_H__
 #pragma once
 
-/* ---------- constants */
-
-/* what a notify callback is told */
-enum
-{
-	_tag_notify_modified = 0,
-	_tag_notify_reloaded,
-	_tag_notify_saving,
-	_tag_notify_saved,
-	_tag_notify_closed
-};
-
 /* ---------- types */
 
 struct tag_group;
@@ -22,18 +10,29 @@ struct tag_group;
 class tags_interface
 {
 public:
-	static bool initialize();
+	/* what a notify callback is told */
+	enum e_tag_notification
+	{
+		_tag_notify_modified = 0,
+		_tag_notify_reloaded,
+		_tag_notify_saving,
+		_tag_notify_saved,
+		_tag_notify_closed
+	};
+
+	static void initialize();
 	static void dispose();
 
 	static long tag_loaded(unsigned long group_tag, char const *name);
-	static long tag_new(unsigned long group_tag, char const *name);
-	static long tag_open(unsigned long group_tag, char const *path);
-	static long tag_open_weak(unsigned long group_tag, char const *name);
+	static long tag_new(unsigned long group_tag, wchar_t const *name);
+	static long tag_open(unsigned long group_tag, wchar_t const *path);
+	static long tag_open_weak(unsigned long group_tag, wchar_t const *name);
 	static void tag_add_reference(long tag_index); // one more tag_close is needed; the name is a guess
+	static void tag_add_weak_reference(long tag_index); // the name is a guess
 	static void tag_close(long tag_index);
 	static void tag_close_weak(long tag_index);
 	static void tag_reload(long tag_index);
-	static bool tag_save(long tag_index, char const *name = NULL); // with a name the tag is renamed first
+	static bool tag_save(long tag_index, wchar_t const *name = NULL); // with a name the tag is renamed first
 
 	static void tag_set_modified(long tag_index, bool modified);
 	static bool tag_get_modified(long tag_index);
@@ -52,6 +51,20 @@ public:
 	static void resume_notifications();
 
 	static tag_group const *find_tag_group(char const *name);
+
+#ifdef TOOL_BUILD
+	/* tool has an older copy of this file, in which the names of tags are not wide */
+	static long tag_new(unsigned long group_tag, char const *name);
+	static long tag_open(unsigned long group_tag, char const *path);
+	static long tag_open_weak(unsigned long group_tag, char const *name);
+	static bool tag_save(long tag_index, char const *name);
+#endif
+};
+
+/* for ai_dialogue_view.cpp */
+enum
+{
+	_tag_notify_reloaded = tags_interface::_tag_notify_reloaded
 };
 
 /* ---------- prototypes */
@@ -60,6 +73,6 @@ public:
 void tags_interface_reload_changed_tags();
 
 /* renames a tag and remembers the date of its file */
-bool tag_rename_open_tag(long tag_index, char const *new_tag_name);
+bool tag_rename_open_tag(long tag_index, wchar_t const *new_tag_name);
 
 #endif // __TAGS_INTERFACE_H__

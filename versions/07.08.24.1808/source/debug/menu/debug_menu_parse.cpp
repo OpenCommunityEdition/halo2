@@ -230,19 +230,19 @@ static s_parser_state g_parser_state;
 void debug_menu_parse(c_debug_menu *root_menu, char const *file_name)
 {
 	FILE *file;
+	char error_message[1024];
 
 	match_assert(THIS_FILE, 900, file_name != NULL);
 	match_assert(THIS_FILE, 901, root_menu != NULL);
 
-	file = fopen(file_name, "rt");
-	if (file != NULL)
+	file = NULL;
+	if (fopen_s(&file, file_name, "rt") == 0)
 	{
 		long size;
-		long read_size;
-		long line_count;
 		char *buffer;
 		char *file_data;
-		char error_message[1024];
+		long line_count;
+		long read_size;
 
 		fseek(file, 0, SEEK_END);
 		size = ftell(file);
@@ -259,7 +259,7 @@ void debug_menu_parse(c_debug_menu *root_menu, char const *file_name)
 
 		debug_menu_build_recursive((char const *&)file_data, root_menu, &line_count, error_message, sizeof(error_message));
 
-		match_free(THIS_FILE, 921, buffer);
+		match_free(THIS_FILE, 926, buffer);
 	}
 }
 
@@ -269,10 +269,10 @@ static char const *debug_menu_build_recursive(char const *&file, c_debug_menu *m
 {
 	char const *error_result = NULL;
 	char const *error_sub_string = NULL;
+	char subroutine_error_buffer[1024];
 	int const stack_size = 10;
 	int stack_index = 0;
 	e_parse_state parse_stack[stack_size];
-	char subroutine_error_buffer[1024];
 
 	GET_STATE = _parse_state_none;
 	g_parser_state.reset();
@@ -328,7 +328,10 @@ static char const *debug_menu_build_recursive(char const *&file, c_debug_menu *m
 				{
 					PARSE_ERROR("can not use escape sequences outside of string declaration");
 				}
-				PUSH_STATE(279, _parse_state_reading_escape_character);
+				else
+				{
+					PUSH_STATE(279, _parse_state_reading_escape_character);
+				}
 			}
 			else
 			{
@@ -374,7 +377,10 @@ static char const *debug_menu_build_recursive(char const *&file, c_debug_menu *m
 				{
 					PARSE_ERROR("unexpected symbol less than");
 				}
-				PUSH_STATE(329, _parse_state_reading_tag);
+				else
+				{
+					PUSH_STATE(329, _parse_state_reading_tag);
+				}
 				g_parser_state.reset();
 				break;
 
@@ -439,7 +445,10 @@ static char const *debug_menu_build_recursive(char const *&file, c_debug_menu *m
 				{
 					PARSE_ERROR("unexpected symbol back slash");
 				}
-				PUSH_STATE(399, _parse_state_reading_close_tag);
+				else
+				{
+					PUSH_STATE(399, _parse_state_reading_close_tag);
+				}
 				break;
 
 			case _symbol_forward_slash:
@@ -453,8 +462,11 @@ static char const *debug_menu_build_recursive(char const *&file, c_debug_menu *m
 				{
 					PARSE_ERROR("= sign expected");
 				}
-				PARSE_VERIFY(GET_STATE == _parse_state_reading_property);
-				PUSH_STATE(417, _parse_state_reading_property_found_eqauls);
+				else
+				{
+					PARSE_VERIFY(GET_STATE == _parse_state_reading_property);
+					PUSH_STATE(417, _parse_state_reading_property_found_eqauls);
+				}
 				break;
 
 			case _symbol_quote:

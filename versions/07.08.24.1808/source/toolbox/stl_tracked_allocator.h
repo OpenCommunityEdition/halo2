@@ -11,7 +11,7 @@
 
 /* ---------- constants */
 
-#define STL_TRACKED_ALLOCATOR_H "..\\..\\source\\toolbox\\stl_tracked_allocator.h"
+#define STL_TRACKED_ALLOCATOR_H "e:\\h2v\\main\\source\\toolbox\\stl_tracked_allocator.h"
 
 /* ---------- classes */
 

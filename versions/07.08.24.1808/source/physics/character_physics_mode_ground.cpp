@@ -28,7 +28,6 @@ static bool contact_point_within_range(real_point3d const *position, real collis
 
 static real const k_ground_adhesion_velocity = 0.234f;
 static real const k_clipping_velocity_z_scale = 30.0f;
-static real const k_degrees_to_radians = _pi / 180.0f;
 static real const k_minimum_contact_point_distance = -0.1f;
 static real const k_minimum_localized_contact_point_distance = -0.25f;
 static real const k_maximum_airborne_contact_point_distance = 0.1f;

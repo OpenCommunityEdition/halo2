@@ -7,7 +7,7 @@
 #include "sapien/recorded_animation_compress.h"
 
 /* The allocations of the library were tracked, too. */
-#define XLOCALE "C:\\Program Files\\Microsoft Visual Studio .NET 2003\\VC7\\INCLUDE\\xlocale"
+#define XLOCALE "e:\\h2v\\main\\external_libraries\\vs2005\\crt\\inc\\xlocale"
 #define free(pointer) match_free(XLOCALE, __LINE__, pointer)
 
 #include <fstream>
@@ -40,23 +40,23 @@ enum
 /* ---------- macros */
 
 #define WRITE_VECTOR_DIFFERENCE(vector_flags) \
-if (delta_yaw >= CHAR_MIN && delta_yaw <= CHAR_MAX && delta_pitch >= CHAR_MIN && delta_pitch <= CHAR_MAX) \
+if (delta_yaw < CHAR_MIN || delta_yaw > CHAR_MAX || delta_pitch < CHAR_MIN || delta_pitch > CHAR_MAX) \
 { \
-	vector_char_difference_data event_data; \
+	vector_short_difference_data data; \
 	\
-	event_data.delta_yaw = (char)delta_yaw; \
-	event_data.delta_pitch = (char)delta_pitch; \
-	write_header(_playback_vector_char_difference_set + (vector_flags)); \
-	write_to_stream(event_data); \
+	data.delta_yaw = delta_yaw; \
+	data.delta_pitch = delta_pitch; \
+	write_header(_playback_vector_short_difference_set + (vector_flags)); \
+	write_to_stream(data); \
 } \
 else \
 { \
-	vector_short_difference_data event_data; \
+	vector_char_difference_data data; \
 	\
-	event_data.delta_yaw = delta_yaw; \
-	event_data.delta_pitch = delta_pitch; \
-	write_header(_playback_vector_short_difference_set + (vector_flags)); \
-	write_to_stream(event_data); \
+	data.delta_yaw = (char)delta_yaw; \
+	data.delta_pitch = (char)delta_pitch; \
+	write_header(_playback_vector_char_difference_set + (vector_flags)); \
+	write_to_stream(data); \
 }
 
 #define UPDATE_VECTOR(name) \
@@ -70,22 +70,17 @@ if (m_successful && control.name##_vector != m_control.name##_vector) \
 	{ \
 		short delta_yaw = controller.yaw - m_controller.name##_control.yaw; \
 		short delta_pitch = controller.pitch - m_controller.name##_control.pitch; \
-		long wrapped_magnitude; \
 		\
 		if (delta_yaw > 0) \
 		{ \
-			wrapped_magnitude = abs(delta_yaw - k_controller_full_circle); \
-			\
-			if (abs(delta_yaw) > wrapped_magnitude) \
+			if (abs(delta_yaw) > abs(delta_yaw - k_controller_full_circle)) \
 			{ \
 				delta_yaw -= k_controller_full_circle; \
 			} \
 		} \
 		else \
 		{ \
-			wrapped_magnitude = abs(delta_yaw + k_controller_full_circle); \
-			\
-			if (abs(delta_yaw) > wrapped_magnitude) \
+			if (abs(delta_yaw) > abs(delta_yaw + k_controller_full_circle)) \
 			{ \
 				delta_yaw += k_controller_full_circle; \
 			} \
@@ -101,6 +96,7 @@ if (m_successful && control.name##_vector != m_control.name##_vector) \
 
 /* Does not look for the shorter way around the circle. */
 #define UPDATE_COMMON_VECTOR(name, vector_flags) \
+if (m_successful) \
 { \
 	direction_playback_controller controller; \
 	\
@@ -124,7 +120,9 @@ static void print_##name(animation_event_v1 const *anim_event, std::ofstream &st
 { \
 	match_assert(THIS_FILE, line, anim_event); \
 	match_assert(THIS_FILE, line, anim_event->type==_playback_v1_##name##_set); \
-	stream << ((name##_set_event_v1 const *)anim_event)->member; \
+	name##_set_event_v1 const *event = (name##_set_event_v1 const *)anim_event; \
+	\
+	stream << event->member; \
 }
 
 /* ---------- types */
@@ -246,6 +244,11 @@ print_event_proc print_funcs[] =
 
 namespace hack
 {
+	bool operator!=(real_vector2d const &a, real_vector2d const &b)
+	{
+		return !(realcmp(a.i, b.i) && realcmp(a.j, b.j));
+	}
+
 	bool operator!=(real_vector3d const &a, real_vector3d const &b)
 	{
 		return !(realcmp(a.i, b.i) && realcmp(a.j, b.j) && realcmp(a.k, b.k));
@@ -253,29 +256,6 @@ namespace hack
 }
 
 using namespace hack;
-
-static void compress_vector_to_controller(real_vector3d const &vector, direction_playback_controller &controller)
-{
-	real_euler_angles2d t;
-
-	euler_angles2d_from_vector3d(&t, &vector);
-	controller.yaw = (short)floor(t.yaw * (k_controller_full_circle / (2.0f * _pi)) + 0.5f);
-	controller.pitch = (short)floor(t.pitch * (k_controller_full_circle / (2.0f * _pi)) + 0.5f);
-}
-
-static void uncompress_vector_from_controller(real_vector3d &vector, direction_playback_controller const &controller)
-{
-	real_euler_angles2d t;
-
-	t.yaw = controller.yaw * (2.0f * _pi) / k_controller_full_circle;
-	t.pitch = controller.pitch * (2.0f * _pi) / k_controller_full_circle;
-	vector3d_from_euler_angles2d(&vector, &t);
-}
-
-bool animation_compressor::recording_successful()
-{
-	return m_successful;
-}
 
 void animation_compressor::start_recording_stream(unit_control_data &control)
 {
@@ -286,7 +266,7 @@ void animation_compressor::start_recording_stream(unit_control_data &control)
 	compress_vector_to_controller(control.aiming_vector, m_controller.aiming_control);
 	compress_vector_to_controller(control.looking_vector, m_controller.looking_control);
 
-	m_successful = m_successful && grow_stream(sizeof(unit_control_data));
+	m_successful = m_successful && grow_stream(m_stream_size + sizeof(unit_control_data));
 
 	if (m_successful)
 	{
@@ -297,49 +277,65 @@ void animation_compressor::start_recording_stream(unit_control_data &control)
 	}
 
 	write_to_stream(m_controller);
-	m_time_delta = 0;
+	time_delta = 0;
+}
+
+static void compress_vector_to_controller(real_vector3d const &vector, direction_playback_controller &controller)
+{
+	real_euler_angles2d t;
+
+	euler_angles2d_from_vector3d(&t, &vector);
+	controller.yaw = (short)floor(t.yaw / (2.0f * _pi) * k_controller_full_circle + 0.5f);
+	controller.pitch = (short)floor(t.pitch / (2.0f * _pi) * k_controller_full_circle + 0.5f);
+}
+
+void animation_compressor::end_recording()
+{
+	write_header(_playback_end);
 }
 
 bool animation_compressor::write_header(byte event_type)
 {
+	match_line_base(125);
 	animation_event_header header;
 
 	header.event_type = event_type;
 
-	if (m_time_delta == 0)
+	if (time_delta == 0)
 	{
 		header.event_time_type = _time_delta_zero;
 		write_to_stream(header);
 	}
-	else if (m_time_delta == 1)
+	else if (time_delta == 1)
 	{
 		header.event_time_type = _time_delta_one;
 		write_to_stream(header);
 	}
-	else if (m_time_delta <= UNSIGNED_CHAR_MAX)
+	else if (time_delta <= UNSIGNED_CHAR_MAX)
 	{
-		long time_delta = m_time_delta;
-
-		match_assert(THIS_FILE, 140, time_delta>1);
+		match_assert(THIS_FILE, __LINE__Var + 15, time_delta>1);
 		header.event_time_type = _time_delta_byte;
 		write_to_stream(header);
-		write_to_stream((byte)m_time_delta);
+		write_to_stream((byte)time_delta);
 	}
 	else
 	{
+		match_assert(THIS_FILE, __LINE__Var + 23, time_delta>UNSIGNED_CHAR_MAX);
 		header.event_time_type = _time_delta_word;
 		write_to_stream(header);
-		write_to_stream((word)m_time_delta);
+		write_to_stream((word)time_delta);
 	}
 
-	m_time_delta = 0;
+	time_delta = 0;
 
 	return m_successful;
 }
 
 void animation_compressor::update_frame(unit_control_data &control)
 {
-	m_time_delta++;
+	match_line_base(161);
+
+	time_delta++;
 
 	if (m_successful && control.animation_seat != m_control.animation_seat)
 	{
@@ -404,10 +400,10 @@ void animation_compressor::update_frame(unit_control_data &control)
 
 	if (m_successful)
 	{
-		short common_flags = 0;
 		real facing_aiming = dot_product3d(&control.facing_vector, &control.aiming_vector);
 		real facing_looking = dot_product3d(&control.facing_vector, &control.looking_vector);
 		real aiming_looking = dot_product3d(&control.aiming_vector, &control.looking_vector);
+		short common_flags = 0;
 
 		SET_FLAG(common_flags, _facing_and_aiming_bit, facing_aiming > SAME_DIRECTION_COSINE);
 		SET_FLAG(common_flags, _facing_and_looking_bit, facing_looking > SAME_DIRECTION_COSINE);
@@ -454,24 +450,28 @@ void animation_compressor::update_frame(unit_control_data &control)
 			break;
 
 		default:
-			match_unreachable(THIS_FILE, 338);
+			match_unreachable(THIS_FILE, __LINE__Var + 177);
 		}
 	}
 
-	if (m_time_delta == UNSIGNED_SHORT_MAX)
+	if (time_delta == UNSIGNED_SHORT_MAX)
 	{
 		write_header(_playback_nothing);
 	}
 }
 
-void animation_compressor::end_recording()
+static void uncompress_vector_from_controller(real_vector3d &vector, direction_playback_controller const &controller)
 {
-	write_header(_playback_end);
+	real_euler_angles2d t;
+
+	t.yaw = controller.yaw * (2.0f * _pi) / k_controller_full_circle;
+	t.pitch = controller.pitch * (2.0f * _pi) / k_controller_full_circle;
+	vector3d_from_euler_angles2d(&vector, &t);
 }
 
-char *animation_compressor::stream()
+bool animation_compressor::recording_successful()
 {
-	return &m_stream[0];
+	return m_successful;
 }
 
 long animation_compressor::stream_size()
@@ -479,70 +479,23 @@ long animation_compressor::stream_size()
 	return m_stream_size;
 }
 
+char *animation_compressor::stream()
+{
+	return &m_stream[0];
+}
+
+/* empty in 2007 */
 static void analyze_stream_v1(char const *stream)
 {
-	long event_count[NUMBER_OF_KNOWN_PLAYBACK_V1_EVENTS] = {0};
-	long total_size = sizeof(unit_control_data);
-	long header_size = 0;
-	word maximum_time_delta = 0;
-	long zero_time_deltas = 0;
-	long one_time_deltas = 0;
-	long total_ticks = 0;
-	long total_events = 0;
-	animation_event_v1 const *anim_event;
-
-	stream += sizeof(unit_control_data);
-
-	do
-	{
-		anim_event = (animation_event_v1 const *)stream;
-		event_count[anim_event->type]++;
-		stream += event_size[anim_event->type];
-		total_size += event_size[anim_event->type];
-		maximum_time_delta = MAX(maximum_time_delta, anim_event->time_delta);
-
-		if (anim_event->time_delta == 0)
-		{
-			zero_time_deltas++;
-		}
-
-		if (anim_event->time_delta == 1)
-		{
-			one_time_deltas++;
-		}
-
-		total_ticks += anim_event->time_delta;
-		total_events++;
-	}
-	while (anim_event->type != _playback_v1_end);
-
-	CString message;
-
-	for (long event_type = 0; event_type < NUMBEROF(event_size); event_type++)
-	{
-		if (event_count[event_type])
-		{
-			CString line;
-
-			line.Format("Event %s: %d, size: %d\n", event_name[event_type], event_count[event_type], event_count[event_type] * (event_size[event_type] - sizeof(animation_event_v1)));
-			message += line;
-			header_size += event_count[event_type] * sizeof(animation_event_v1);
-		}
-	}
-
-	CString totals;
-
-	totals.Format("\n\nTotal size: %d\nMax time_delta: %d\nEvent header size: %d\nZero time delta bloat: %d\nOne time delta bloat: %d\nTotal ticks: %d\nEvents: %d",
-		total_size, maximum_time_delta, header_size, zero_time_deltas * sizeof(word), one_time_deltas * sizeof(word), total_ticks, total_events);
-	message += totals;
-	MessageBox(NULL, message, NULL, MB_OK);
 }
 
 namespace dump
 {
 	inline std::ostream &operator<<(std::ostream &stream, real_vector2d const &vector)
 	{
-		return stream << "x:\t" << vector.i << "\ty:\t" << vector.j;
+		stream << "x:\t" << vector.i << "\ty:\t" << vector.j;
+
+		return stream;
 	}
 
 	std::ostream &operator<<(std::ostream &stream, real_vector3d const &vector)
@@ -554,7 +507,7 @@ namespace dump
 
 	std::ostream &operator<<(std::ostream &stream, real_euler_angles2d const &angles)
 	{
-		stream << "yaw:\t" << (real)(angles.yaw * (k_controller_full_circle / (2.0f * _pi))) << "\tpitch:\t" << (real)(angles.pitch * (k_controller_full_circle / (2.0f * _pi)));
+		stream << "yaw:\t" << (real)(angles.yaw / (2.0f * _pi) * k_controller_full_circle) << "\tpitch:\t" << (real)(angles.pitch / (2.0f * _pi) * k_controller_full_circle);
 
 		return stream;
 	}
@@ -562,26 +515,34 @@ namespace dump
 
 using namespace dump;
 
-PRINT_EVENT(528, animation_seat, animation_seat)
-PRINT_EVENT(529, aiming_speed, aiming_speed)
-PRINT_EVENT(530, control_flags, control_flags)
-PRINT_EVENT(531, primary_weapon_index, weapon_index)
-PRINT_EVENT(532, secondary_weapon_index, weapon_index)
-PRINT_EVENT(533, throttle, throttle)
-PRINT_EVENT(534, facing_vector, facing_vector)
-PRINT_EVENT(535, aiming_vector, aiming_vector)
-PRINT_EVENT(536, looking_vector, looking_vector)
+PRINT_EVENT(530, animation_seat, animation_seat)
+PRINT_EVENT(531, aiming_speed, aiming_speed)
+PRINT_EVENT(532, control_flags, control_flags)
+PRINT_EVENT(533, primary_weapon_index, weapon_index)
+PRINT_EVENT(534, secondary_weapon_index, weapon_index)
+PRINT_EVENT(535, throttle, throttle)
+PRINT_EVENT(536, facing_vector, facing_vector)
+PRINT_EVENT(537, aiming_vector, aiming_vector)
+PRINT_EVENT(538, looking_vector, looking_vector)
 
 void print_multi_vector(animation_event_v1 const *anim_event, std::ofstream &stream)
 {
-	match_assert(THIS_FILE, 540, anim_event);
-	stream << ((multi_vector_set_event_v1 const *)anim_event)->vector;
+	match_line_base(541);
+
+	match_assert(THIS_FILE, __LINE__Var + 1, anim_event);
+	multi_vector_set_event_v1 const *event = (multi_vector_set_event_v1 const *)anim_event;
+
+	stream << event->vector;
 }
 
 void print_angle_vector(animation_event_v1 const *anim_event, std::ofstream &stream)
 {
-	match_assert(THIS_FILE, 548, anim_event);
-	stream << ((angle_vector_set_event_v1 const *)anim_event)->angles;
+	match_line_base(549);
+
+	match_assert(THIS_FILE, __LINE__Var + 1, anim_event);
+	angle_vector_set_event_v1 const *event = (angle_vector_set_event_v1 const *)anim_event;
+
+	stream << event->angles;
 }
 
 static void dump_stream_v1(char const *stream, char const *file_name)

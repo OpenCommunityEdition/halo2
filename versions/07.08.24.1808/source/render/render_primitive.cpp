@@ -55,7 +55,7 @@ void c_render_primitive_list::initialize(short max_primitive_count)
 
 	m_max_primitive_count = max_primitive_count;
 	m_primitive_count = 0;
-	m_primitives = (s_render_primitive *)debug_malloc(m_max_primitive_count * sizeof(s_render_primitive), 0, THIS_FILE, 71, NULL, NULL, NULL);
+	m_primitives = (s_render_primitive *)debug_malloc(m_max_primitive_count * sizeof(s_render_primitive), 0, THIS_FILE, 72, NULL, NULL, NULL);
 	match_assert(THIS_FILE, 72, m_primitives);
 }
 
@@ -63,7 +63,7 @@ void c_render_primitive_list::dispose()
 {
 	if (m_primitives)
 	{
-		debug_free(m_primitives, THIS_FILE, 79);
+		debug_free(m_primitives, THIS_FILE, 80);
 		m_primitives = NULL;
 	}
 }

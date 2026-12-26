@@ -68,22 +68,22 @@ public:
 		editor_deregister_scenario_data(this, _persist_data_type_configuration);
 	}
 
-	virtual char const *get_id()
+	virtual wchar_t const *get_id()
 	{
-		return "decorator_brush_options";
+		return L"decorator_brush_options";
 	}
 
 	virtual void archive(structured_resource_node &node)
 	{
-		node["left_button_brush"] << g_decorator_paint_options.left_button_brush;
-		node["right_button_brush"] << g_decorator_paint_options.right_button_brush;
+		node[L"left_button_brush"] << g_decorator_paint_options.left_button_brush;
+		node[L"right_button_brush"] << g_decorator_paint_options.right_button_brush;
 	}
 
 	virtual void extract(structured_resource_node const &node)
 	{
 		try
 		{
-			node["left_button_brush"] >> g_decorator_paint_options.left_button_brush;
+			node[L"left_button_brush"] >> g_decorator_paint_options.left_button_brush;
 		}
 		catch (...)
 		{
@@ -91,7 +91,7 @@ public:
 
 		try
 		{
-			node["right_button_brush"] >> g_decorator_paint_options.right_button_brush;
+			node[L"right_button_brush"] >> g_decorator_paint_options.right_button_brush;
 		}
 		catch (...)
 		{
@@ -206,13 +206,13 @@ bool decorator_placements_can_be_edited(void)
 bool decorator_paint_option_can_be_displayed(tag_field const *field)
 {
 	bool can_be_displayed = false;
-	bool block_in_resource;
+	bool decorator_split_out;
 
-	scenario_block_writeable(global_scenario_index, &decorator_placement_definition_block, &block_in_resource);
+	scenario_block_writeable(global_scenario_index, &decorator_placement_definition_block, &decorator_split_out);
 
 	if (decorator_placements_can_be_edited())
 	{
-		if (!(field->id & ~MASK(NUMBER_OF_DECORATOR_PAINT_OPTION_BITS)))
+		if (!(NUMBER_OF_DECORATOR_PAINT_OPTION_BITS > 0 && (field->id >> (NUMBER_OF_DECORATOR_PAINT_OPTION_BITS - 1)) >> 1))
 		{
 			if (TEST_FLAG(field->id, _decorator_paint_option_left_button_bit))
 			{
@@ -232,7 +232,11 @@ bool decorator_paint_option_can_be_displayed(tag_field const *field)
 			can_be_displayed = true;
 		}
 	}
-	else if ((field->id == 'mono' && !block_in_resource) || (field->id == 'splt' && block_in_resource))
+	else if (field->id == 'mono' && !decorator_split_out)
+	{
+		can_be_displayed = true;
+	}
+	else if (field->id == 'splt' && decorator_split_out)
 	{
 		can_be_displayed = true;
 	}
@@ -352,16 +356,16 @@ void decorator_brush_apply(real_point3d const *point, real_vector3d const *norma
 
 inline structured_resource_node &operator<<(structured_resource_node &node, s_decorator_brush_options const &brush)
 {
-	node["brush_type"] << brush.brush_type;
-	node["common_options"]["inner_radius"] << brush.inner_radius;
-	node["common_options"]["outer_radius"] << brush.outer_radius;
-	node["airbrush_options"]["painting_rate"] << brush.painting_rate;
-	node["density_options"]["desired_density"] << brush.desired_density;
-	node["scale_options"]["scale_inner"] << brush.scale.min;
-	node["scale_options"]["scale_outer"] << brush.scale.max;
-	node["scale_options"]["noise"] << brush.noise;
-	node["scale_delta_options"]["scale_inner"] << brush.scale_delta.min;
-	node["scale_delta_options"]["scale_outer"] << brush.scale_delta.max;
+	node[L"brush_type"] << brush.brush_type;
+	node[L"common_options"][L"inner_radius"] << brush.inner_radius;
+	node[L"common_options"][L"outer_radius"] << brush.outer_radius;
+	node[L"airbrush_options"][L"painting_rate"] << brush.painting_rate;
+	node[L"density_options"][L"desired_density"] << brush.desired_density;
+	node[L"scale_options"][L"scale_inner"] << brush.scale.min;
+	node[L"scale_options"][L"scale_outer"] << brush.scale.max;
+	node[L"scale_options"][L"noise"] << brush.noise;
+	node[L"scale_delta_options"][L"scale_inner"] << brush.scale_delta.min;
+	node[L"scale_delta_options"][L"scale_outer"] << brush.scale_delta.max;
 
 	return node;
 }
@@ -373,16 +377,16 @@ void editor_decorator_brush_initialize(void)
 
 inline structured_resource_node_reader const &operator>>(structured_resource_node_reader const &node, s_decorator_brush_options &brush)
 {
-	node["brush_type"] >> brush.brush_type;
-	node["common_options"]["inner_radius"] >> brush.inner_radius;
-	node["common_options"]["outer_radius"] >> brush.outer_radius;
-	node["airbrush_options"]["painting_rate"] >> brush.painting_rate;
-	node["density_options"]["desired_density"] >> brush.desired_density;
-	node["scale_options"]["scale_inner"] >> brush.scale.min;
-	node["scale_options"]["scale_outer"] >> brush.scale.max;
-	node["scale_options"]["noise"] >> brush.noise;
-	node["scale_delta_options"]["scale_inner"] >> brush.scale_delta.min;
-	node["scale_delta_options"]["scale_outer"] >> brush.scale_delta.max;
+	node[L"brush_type"] >> brush.brush_type;
+	node[L"common_options"][L"inner_radius"] >> brush.inner_radius;
+	node[L"common_options"][L"outer_radius"] >> brush.outer_radius;
+	node[L"airbrush_options"][L"painting_rate"] >> brush.painting_rate;
+	node[L"density_options"][L"desired_density"] >> brush.desired_density;
+	node[L"scale_options"][L"scale_inner"] >> brush.scale.min;
+	node[L"scale_options"][L"scale_outer"] >> brush.scale.max;
+	node[L"scale_options"][L"noise"] >> brush.noise;
+	node[L"scale_delta_options"][L"scale_inner"] >> brush.scale_delta.min;
+	node[L"scale_delta_options"][L"scale_outer"] >> brush.scale_delta.max;
 
 	return node;
 }

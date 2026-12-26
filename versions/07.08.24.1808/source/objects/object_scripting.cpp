@@ -61,14 +61,14 @@ void object_scripting_initialize(void)
 
 void object_scripting_dispose(void)
 {
-	match_assert(THIS_FILE, 60, g_object_scripting_state!=NULL);
+	match_assert(THIS_FILE, 61, g_object_scripting_state!=NULL);
 
 	g_object_scripting_state = NULL;
 }
 
 void object_scripting_initialize_for_new_map(void)
 {
-	match_assert(THIS_FILE, 71, g_object_scripting_state!=NULL);
+	match_assert(THIS_FILE, 61, g_object_scripting_state!=NULL);
 	match_assert(THIS_FILE, 72, !g_object_scripting_state->map_initialized);
 
 	for (long variable_index = 0; variable_index < NUMBEROF(g_object_scripting_state->variable_owner_indexes); variable_index++)
@@ -187,7 +187,7 @@ void object_scripting_set_function_variable(long object_index, string_id functio
 			}
 		}
 
-		match_assert(THIS_FILE, 215, IN_RANGE(working_variable_index, 0, static_cast<long>(NUMBEROF(g_object_scripting_state->variables))-1));
+		match_assert(THIS_FILE, 216, IN_RANGE(working_variable_index, 0, static_cast<long>(NUMBEROF(g_object_scripting_state->variables))-1));
 
 		{
 			object_datum *object = object_get(object_index);

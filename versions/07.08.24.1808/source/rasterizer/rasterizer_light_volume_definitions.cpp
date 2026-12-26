@@ -25,7 +25,6 @@ enum
 };
 
 #ifdef TAG_BUILD
-static real const k_degrees_to_radians = _pi / 180.0f;
 #endif // TAG_BUILD
 
 /* ---------- types */

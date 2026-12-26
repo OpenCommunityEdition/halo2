@@ -401,7 +401,7 @@ union real_rgb_color;
 #ifdef TAG_BUILD
 
 typedef bool (*postprocess_block_proc)(long tag_index, void *element, bool for_editing);
-typedef char *(*format_block_proc)(long tag_index, tag_block *block, long element_index, char *string, long string_size);
+typedef wchar_t *(*format_block_proc)(long tag_index, tag_block *block, long element_index, wchar_t *string, long string_size);
 typedef void (*construct_block_element_proc)(void *element);
 typedef void (*delete_block_proc)(tag_block *block, long element_index);
 typedef void (*handle_missing_tag_proc)(unsigned long parent_group_tag, char const *parent_name, unsigned long load_flags, unsigned long group_tag, char const *name, long *tag_index);
@@ -545,7 +545,11 @@ struct tag_group
 struct tag_block
 {
 	long count;
-	void *address;
+	union
+	{
+		void *address; // of 2004, for code that is not converted yet
+		long offset_from_base_address;
+	};
 	tag_block_definition const *definition;
 };
 
@@ -554,7 +558,11 @@ struct tag_data
 	long size;
 	unsigned long flags;
 	long stream_position;
-	void *address;
+	union
+	{
+		void *address; // of 2004, for code that is not converted yet
+		long offset_from_base_address;
+	};
 	tag_data_definition *definition;
 };
 
@@ -564,6 +572,20 @@ struct tag_reference
 	char *name;
 	long name_length;
 	long index;
+};
+
+/* the tags that are in the shared maps, sorted by group and name */
+struct s_shared_tag
+{
+	unsigned long group_tag;
+	char name[256];
+	long tag_index;
+};
+
+struct s_shared_tag_list
+{
+	s_shared_tag tags[10000];
+	long count;
 };
 
 #else
@@ -624,6 +646,8 @@ void *tag_block_get_range_with_size(tag_block const *block, long index, long cou
 /* tag groups */
 void tag_groups_initialize(void);
 void tag_groups_dispose(void);
+void tag_groups_initialize_for_shared_tags(s_shared_tag_list const *shared_tags);
+void tag_groups_dispose_shared_tags(void);
 void tag_groups_dispose_from_old_map(void);
 void tag_groups_unload_all(void);
 void tag_groups_temporary_register(long group_count, tag_group const **group_list);
@@ -737,5 +761,9 @@ unsigned int string_id_length(string_id id);
 void string_id_get_pointers(char ***strings, long *count);
 
 #endif // TAG_BUILD
+
+/* ---------- headers */
+
+#include "tag_files/tag_group_access.h"
 
 #endif // __TAG_GROUPS_H__

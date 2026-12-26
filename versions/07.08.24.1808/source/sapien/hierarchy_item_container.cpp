@@ -6,11 +6,13 @@
 #include "sapien/node_information_facade.h"
 #include "sapien/node_information_factory.h"
 
+#include "architect/h2alang/h2alang.h"
+
 #include <algorithm>
 
 /* ---------- constants */
 
-#define THIS_FILE ".\\hierarchy_item_container.cpp"
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\hierarchy_item_container.cpp"
 
 /* ---------- code */
 
@@ -21,7 +23,7 @@ hierarchy_item_container::hierarchy_item_container(WTL::CTreeItem const &parent_
 {
 	if (!uses_parent_tree_item)
 	{
-		tree_item = parent_item.GetTreeView()->InsertItem(0, NULL, 0, 0, 0, 0, 0, parent_item.m_hTreeItem, insert_after);
+		tree_item = parent_item.m_pTreeView->InsertItem(0, NULL, 0, 0, 0, 0, 0, parent_item.m_hTreeItem, insert_after);
 	}
 	else
 	{
@@ -44,6 +46,8 @@ hierarchy_item_container::hierarchy_item_container(WTL::CTreeItem const &parent_
 
 hierarchy_item_container::~hierarchy_item_container()
 {
+	match_line_base(55);
+
 	long item_count = items.size();
 
 	for (long item_index = 0; item_index < item_count; item_index++)
@@ -56,13 +60,13 @@ hierarchy_item_container::~hierarchy_item_container()
 
 	if (!uses_parent_tree_item)
 	{
-		match_assert(THIS_FILE, 67, tree_item.GetData()==(DWORD_PTR)this);
+		match_assert(THIS_FILE, __LINE__Var + 12, tree_item.GetData()==(DWORD_PTR)this);
 
 		tree_item.Delete();
 	}
 	else
 	{
-		tree_item = WTL::CTreeItem();
+		tree_item = WTL::CTreeItem(NULL, NULL);
 	}
 }
 
@@ -82,21 +86,20 @@ new_hierarchy_item *hierarchy_item_container::find_node(dword const *path, long 
 
 	if (path_length > 0 && *path == node_info->get_node_tag())
 	{
+		result = this;
+
 		if (path_length > 1)
 		{
-			new_hierarchy_item *item = NULL;
+			long item_index;
 			long item_count = items.size();
+			new_hierarchy_item *item = NULL;
 
-			for (long item_index = 0; item_index < item_count && !item; item_index++)
+			for (item_index = 0; item_index < item_count && !item; item_index++)
 			{
 				item = items[item_index]->find_node(path + 1, path_length - 1);
 			}
 
 			result = item;
-		}
-		else
-		{
-			result = this;
 		}
 	}
 
@@ -107,14 +110,12 @@ dword *hierarchy_item_container::save_node_path(dword *path, long path_length)
 {
 	dword *result = save_node_path_internal(path, path_length, parent);
 
-	if (result)
-	{
-		path_length -= result - path;
+	path_length = result ? path_length - (result - path) : 0;
 
-		if (path_length > 0)
-		{
-			*result++ = node_info->get_node_tag();
-		}
+	if (path_length > 0 && result)
+	{
+		*result = node_info->get_node_tag();
+		result++;
 	}
 
 	return result;
@@ -152,7 +153,9 @@ void hierarchy_item_container::on_node_lose_focus(CTreelistviewView &view)
 
 void hierarchy_item_container::on_delete_node()
 {
-	match_assert(THIS_FILE, 187, FALSE);
+	match_line_base(185);
+
+	match_assert(THIS_FILE, __LINE__Var + 2, FALSE);
 
 	return;
 }
@@ -237,9 +240,9 @@ void hierarchy_item_container::for_each_item(void (*function)(new_hierarchy_item
 	return;
 }
 
-void hierarchy_item_container::get_node_name(char *name, long maximum_length)
+void hierarchy_item_container::get_node_name(wchar_t *name, long maximum_length)
 {
-	csstrnzcpy(name, node_info->get_node_name(), maximum_length);
+	csstrnzcpy(name, c_string_resource(node_info->get_node_name()).c_str(), maximum_length);
 
 	return;
 }
@@ -307,7 +310,7 @@ void hierarchy_item_container::add_child_count(long count)
 		TVITEM tvi;
 
 		tvi.cChildren = child_count;
-		tvi.hItem = tree_item.m_hTreeItem;
+		tvi.hItem = tree_item;
 		tvi.mask = TVIF_HANDLE | TVIF_CHILDREN;
 		tree_item.GetTreeView()->SetItem(&tvi);
 	}

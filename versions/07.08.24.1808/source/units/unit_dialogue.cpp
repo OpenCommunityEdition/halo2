@@ -80,7 +80,7 @@ bool unit_can_vocalize(long unit_index, short vocalization_index, long *sound_de
 	{
 		s_dialogue_definition const *dialogue_definition = dialogue_definition_get(unit_speech->dialogue_index);
 
-		if (vocalization_index >= 0 && vocalization_index < dialogue_definition->vocalizations.count)
+		if (vocalization_index >= 0 && vocalization_index < match_pointer(THIS_FILE, 173, dialogue_definition)->vocalizations.count)
 		{
 			s_vocalization_sound *sound_ref = TAG_BLOCK_GET_ELEMENT(&dialogue_definition->vocalizations, vocalization_index, s_vocalization_sound);
 
@@ -97,19 +97,6 @@ bool unit_can_vocalize(long unit_index, short vocalization_index, long *sound_de
 	{
 		*sound_definition_index_ref = sound_definition_index;
 	}
-
-#ifdef DEBUG
-	if (!result && ai_debug.dialogue_test_mode)
-	{
-		ai_dialogue_definitions const *dialogue_globals = ai_dialogue_globals_get();
-		struct vocalization *vocalization = TAG_BLOCK_GET_ELEMENT(&dialogue_globals->vocalizations, vocalization_index, struct vocalization);
-
-		if (vocalization->sample_line)
-		{
-			result = true;
-		}
-	}
-#endif
 
 	return result;
 }
@@ -131,11 +118,7 @@ bool unit_test_speech(long unit_index, short priority, short vocalization_index,
 		unit_can_vocalize(unit_index, vocalization_index, &sound_definition_index);
 	}
 
-#ifdef DEBUG
-	if (sound_definition_index != NONE || ai_debug.dialogue_test_mode || vocalization_index == NONE)
-#else
 	if (sound_definition_index != NONE || vocalization_index == NONE)
-#endif
 	{
 		if (!unit->object.damage_flags.test(_object_dead_bit) || priority == _dialogue_priority_death)
 		{
@@ -235,13 +218,6 @@ void unit_speak(long unit_index, unit_speech_item *speech_item)
 		unit_speech->post_delay_timer = unit_speech->current.pause_time;
 		unit_speech->ai_delay_timer = unit_speech->current.ai_notification_delay;
 		unit_speech->sound_timer = unit_dialogue_get_speech_duration(speech_item->priority, unit_speech->current.sound_definition_index, &speech_item->deterministic_permutation);
-
-#ifdef DEBUG
-		if (unit_speech->current.sound_definition_index != NONE && !ai_globals->dialogue_enabled)
-		{
-			unit_speech->current.sound_definition_index = NONE;
-		}
-#endif
 	}
 
 	profile_exit(profile_section_unit_speak);
@@ -264,7 +240,6 @@ void unit_notify_impulse_sound(long unit_index, long sound_definition_index, lon
 		speech.sound_definition_index = sound_definition_index;
 		speech.pause_time = (short)game_seconds_to_ticks_round(0.8f);
 		speech.vocalization_record_index = NONE;
-		ai_information_packet_new(&speech.ai);
 		unit_speak(unit_index, &speech);
 	}
 
@@ -272,7 +247,6 @@ void unit_notify_impulse_sound(long unit_index, long sound_definition_index, lon
 	{
 		unit_speech->impulse_sound_index = impulse_sound_index;
 		unit_speech->played = true;
-		ai_dialogue_started(unit_index, _dialogue_priority_scripted, NONE, NONE, &unit_speech->current.ai);
 	}
 }
 
@@ -300,6 +274,7 @@ bool unit_make_damage_sound(long unit_index, long damage_effect_definition_index
 		if (damage_effect_definition_index != NONE)
 		{
 			s_damage_effect_definition const *damage_definition = damage_effect_definition_get(damage_effect_definition_index);
+			match_assert(THIS_FILE, 439, damage_definition);
 
 			damage_category = damage_definition->damage.category;
 			flaming_override = TEST_BIT(damage_definition->damage.flags, _damage_causes_flaming_death_bit);
@@ -318,11 +293,9 @@ bool unit_make_damage_sound(long unit_index, long damage_effect_definition_index
 				flying = damage_effect_definition->damage.instantaneous_acceleration >= 2.0f;
 			}
 
+			/* what the ai made of all this is gone in 2007, the tests stayed */
 			if (actor_index != NONE)
 			{
-				actor_datum const *actor = actor_get(actor_index);
-
-				violent = actor->state.combat_status >= _actor_combat_status_definite;
 			}
 			else if (unit->object.recent_body_damage > body_damage + 0.2f)
 			{
@@ -331,34 +304,12 @@ bool unit_make_damage_sound(long unit_index, long damage_effect_definition_index
 
 			if (damage_category == _damage_category_flame || flaming_override)
 			{
-				vocalization_type = _vocalization_death_tormented;
 			}
 			else if (damage_category == _damage_category_falling)
 			{
 				if (game_is_predicted())
 				{
-					vocalization_type = _vocalization_death_default;
 				}
-				else
-				{
-					vocalization_type = _vocalization_death_impact;
-				}
-			}
-			else if (damage_category == _damage_category_grenade || damage_category == _damage_category_highexplosive || damage_category == _damage_category_vehicle)
-			{
-				vocalization_type = _vocalization_death_massive;
-			}
-			else if (!violent && damage_category == _damage_category_melee)
-			{
-				vocalization_type = _vocalization_death_silent;
-			}
-			else if (died_instantly)
-			{
-				vocalization_type = _vocalization_death_headshot;
-			}
-			else
-			{
-				vocalization_type = _vocalization_death_default;
 			}
 		}
 		else if (unit_speech->damage_major_timer == 0)
@@ -372,66 +323,24 @@ bool unit_make_damage_sound(long unit_index, long damage_effect_definition_index
 
 			if (damage_category == _damage_category_falling)
 			{
-				vocalization_type = _vocalization_pain_impact;
 			}
 			else if (pain_major)
 			{
 				if (pain_body)
 				{
-					real chance = _real_random(get_random_seed_address(), "unit-play-body-pain-sound", THIS_FILE, 503);
+					real chance = _real_random(get_random_seed_address(), "unit-play-body-pain-sound", THIS_FILE, 550);
 
 					if (chance < k_chance_of_playing_pain_medium_on_major_damage)
 					{
-						vocalization_type = _vocalization_pain_medium;
 					}
-					else
-					{
-						vocalization_type = _vocalization_pain_major;
-					}
-				}
-				else
-				{
-					vocalization_type = _vocalization_pain_shield;
 				}
 			}
 			else if (unit_speech->damage_minor_timer == 0 && unit_speech->damage_minor_sounds < k_maximum_damage_minor_sounds)
 			{
 				if (unit_speech->current.priority == _dialogue_priority_none
-					|| _real_random(get_random_seed_address(), "unit-minor-damage-chance", THIS_FILE, 522) < 0.4f)
+					|| _real_random(get_random_seed_address(), "unit-minor-damage-chance", THIS_FILE, 575) < 0.4f)
 				{
-					if (pain_body)
-					{
-						vocalization_type = _vocalization_pain_default;
-					}
-					else
-					{
-						vocalization_type = _vocalization_pain_shield;
-					}
 				}
-			}
-		}
-
-		if (vocalization_type != NONE)
-		{
-			short vocalization_index = NONE;
-			long sound_definition_index = NONE;
-			short priority = died ? _dialogue_priority_death : _dialogue_priority_involuntary;
-
-			vocalization_index = ai_dialogue_get_involuntary_vocalization_index(vocalization_type);
-
-			if (vocalization_index != NONE && unit_test_speech(unit_index, priority, vocalization_index, NULL, &sound_definition_index))
-			{
-				unit_speech_item speech;
-
-				csmemset(&speech, 0, sizeof(speech));
-				speech.priority = priority;
-				speech.vocalization_index = vocalization_index;
-				speech.sound_definition_index = sound_definition_index;
-				speech.pause_time = (short)game_seconds_to_ticks_round(0.25f);
-				speech.vocalization_record_index = NONE;
-				ai_information_packet_new(&speech.ai);
-				unit_speak(unit_index, &speech);
-				spoke = true;
 			}
 		}
 	}
@@ -470,8 +379,6 @@ bool unit_scream(long unit_index, short scream_type, short vocalization_index, s
 	if (vocalization_index == NONE)
 	{
 		match_assert(THIS_FILE, 671, scream_type != NONE);
-
-		vocalization_index = ai_dialogue_get_involuntary_vocalization_index(scream_type);
 	}
 
 	if (vocalization_index != NONE)
@@ -488,15 +395,6 @@ bool unit_scream(long unit_index, short scream_type, short vocalization_index, s
 			speech.sound_definition_index = sound_definition_index;
 			speech.pause_time = (short)game_seconds_to_ticks_round(0.25f);
 			speech.vocalization_record_index = NONE;
-
-			if (ai_packet)
-			{
-				speech.ai = *ai_packet;
-			}
-			else
-			{
-				ai_information_packet_new(&speech.ai);
-			}
 
 			unit_speak(unit_index, &speech);
 			result = true;
@@ -553,7 +451,6 @@ void unit_dialogue_update(long unit_index)
 				insert_unit_dialogue_data_mine_event(unit_index, unit_speech, unit_speech->impulse_sound_index != NONE);
 			}
 
-			ai_dialogue_started(unit_index, unit_speech->current.priority, unit_speech->current.vocalization_index, unit_speech->current.vocalization_record_index, &unit_speech->current.ai);
 			unit_speech->played = true;
 		}
 
@@ -589,7 +486,6 @@ void unit_dialogue_update(long unit_index)
 
 	if (unit_speech->current.priority > _dialogue_priority_none && unit_speech->ai_delay_timer == 0 && !unit_speech->notified_ai)
 	{
-		ai_dialogue_notify(unit_index, unit_speech->current.priority, unit_speech->current.vocalization_index, unit_speech->current.vocalization_record_index, &unit_speech->current.ai);
 		unit_speech->notified_ai = true;
 	}
 
@@ -597,11 +493,9 @@ void unit_dialogue_update(long unit_index)
 	{
 		if (!unit_speech->notified_ai)
 		{
-			ai_dialogue_notify(unit_index, unit_speech->current.priority, unit_speech->current.vocalization_index, unit_speech->current.vocalization_record_index, &unit_speech->current.ai);
 			unit_speech->notified_ai = true;
 		}
 
-		ai_dialogue_finished(unit_index, unit_speech->current.priority, unit_speech->current.vocalization_index, unit_speech->current.vocalization_record_index, &unit_speech->current.ai);
 		unit_speech->current.priority = _dialogue_priority_none;
 	}
 
@@ -615,7 +509,6 @@ void unit_dialogue_interrupt(long unit_index)
 
 	if (unit_speech->current.vocalization_record_index != NONE)
 	{
-		ai_dialogue_queue_vocalization_interrupted(unit_index, unit_speech->current.vocalization_record_index);
 	}
 
 	unit_speech->current.priority = _dialogue_priority_none;
@@ -699,6 +592,7 @@ void unit_dialogue_setup(long unit_index, string_id variant_name)
 	unit_datum *unit = unit_get(unit_index);
 	s_unit_speech *unit_speech = (s_unit_speech *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.speech_storage);
 	struct unit_definition const *unit_definition = unit_definition_get(unit->definition_index);
+	match_assert(THIS_FILE, 996, unit_definition);
 	s_model_definition const *model = model_definition_get(unit_definition->object.model.index);
 
 	unit_speech->dialogue_index = model->default_dialogue.index;

@@ -29,7 +29,7 @@ public:
 	bool get_readonly() { return m_readonly; }
 
 protected:
-	virtual void to_string(char *string, long size) { strncpy(string, "overload toString", size); }
+	virtual void to_string(char *string, long size) { strncpy_s(string, sizeof("overload toString"), "overload toString", size); }
 	virtual void render_value(point2d const &position);
 
 private:
@@ -69,9 +69,9 @@ protected:
 	}
 
 private:
-	short m_min;
-	short m_max;
-	short m_inc;
+	short const m_min;
+	short const m_max;
+	short const m_inc;
 };
 
 class c_debug_menu_item_type_long :
@@ -90,9 +90,9 @@ protected:
 	}
 
 private:
-	long m_min;
-	long m_max;
-	long m_inc;
+	long const m_min;
+	long const m_max;
+	long const m_inc;
 };
 
 class c_debug_menu_item_type_real :
@@ -111,9 +111,9 @@ protected:
 	}
 
 private:
-	real m_min;
-	real m_max;
-	real m_inc;
+	real const m_min;
+	real const m_max;
+	real const m_inc;
 };
 
 #endif // __DEBUG_MENU_ITEM_TYPE_H__

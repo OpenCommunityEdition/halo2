@@ -10,7 +10,7 @@
 
 /* ---------- constants */
 
-#define HAVOK_MEMORY_POOL_H "..\\..\\source\\physics\\havok_memory_pool.h"
+#define HAVOK_MEMORY_POOL_H "e:\\h2v\\main\\source\\physics\\havok_memory_pool.h"
 
 enum e_havok_memory_condition_type
 {
@@ -75,7 +75,7 @@ protected:
 		{
 		}
 
-		char *m_current;
+		__declspec(align(16)) char *m_current;
 		int m_freebytes;
 		Stack *m_prev;
 		char *m_base;
@@ -307,6 +307,7 @@ inline void c_havok_memory_pool::printStatistics(hkOstream *c)
 
 inline void c_havok_memory_pool::getStatSynopsis(hkMemoryStatistics *in)
 {
+	match_vassert(HAVOK_MEMORY_POOL_H, 187, false, "hkMemoryStatistics data is not set");
 }
 
 inline bool c_havok_memory_pool::can_create_additional_allocation_record()
@@ -325,7 +326,7 @@ inline bool c_havok_memory_pool::can_create_additional_allocation_record()
 
 inline c_havok_memory_pool::s_allocation *c_havok_memory_pool::get_allocation(long allocation_index)
 {
-	match_assert(HAVOK_MEMORY_POOL_H, 208, IN_RANGE(allocation_index, 0, m_current_allocation_count-1));
+	match_assert(HAVOK_MEMORY_POOL_H, 209, IN_RANGE(allocation_index, 0, m_current_allocation_count-1));
 
 	return &reinterpret_cast<s_allocation *>(m_buffer + m_buffer_count)[-allocation_index - 1];
 }
@@ -347,21 +348,21 @@ inline void c_havok_memory_pool::debug_verify_allocations()
 		long start = get_allocation(allocation_index)->address;
 		long count = get_allocation(allocation_index)->count;
 
-		match_assert(HAVOK_MEMORY_POOL_H, 235, count>=0);
-		match_assert(HAVOK_MEMORY_POOL_H, 236, IN_RANGE(start, 0, calculate_buffer_count()));
-		match_assert(HAVOK_MEMORY_POOL_H, 237, IN_RANGE(start+count, 0, calculate_buffer_count()));
-		match_assert(HAVOK_MEMORY_POOL_H, 238, start>=last_end);
+		match_assert(HAVOK_MEMORY_POOL_H, 236, count>=0);
+		match_assert(HAVOK_MEMORY_POOL_H, 237, IN_RANGE(start, 0, calculate_buffer_count()));
+		match_assert(HAVOK_MEMORY_POOL_H, 238, IN_RANGE(start+count, 0, calculate_buffer_count()));
+		match_assert(HAVOK_MEMORY_POOL_H, 239, start>=last_end);
 
 		last_end = start + count;
 	}
 
-	match_assert(HAVOK_MEMORY_POOL_H, 243, m_buffer_count-last_end-m_current_allocation_count*sizeof(s_allocation)>=0);
+	match_assert(HAVOK_MEMORY_POOL_H, 244, m_buffer_count-last_end-m_current_allocation_count*sizeof(s_allocation)>=0);
 #endif
 }
 
 inline void *c_havok_memory_pool::alignedAllocateInSpace(s_allocation *allocation, long alignment, long nbytes, long start_address, long end_address)
 {
-	match_assert(HAVOK_MEMORY_POOL_H, 256, allocation!=NULL);
+	match_assert(HAVOK_MEMORY_POOL_H, 257, allocation!=NULL);
 
 	void *result = NULL;
 
@@ -393,7 +394,7 @@ inline void *c_havok_memory_pool::alignedAllocateInSpace(s_allocation *allocatio
 			}
 			break;
 		default:
-			match_unreachable(HAVOK_MEMORY_POOL_H, 292);
+			match_unreachable(HAVOK_MEMORY_POOL_H, 293);
 			break;
 		}
 	}
@@ -405,7 +406,7 @@ inline long c_havok_memory_pool::calculate_next_buffer_count()
 {
 	long count = m_buffer_count - (m_current_allocation_count + 1) * sizeof(s_allocation);
 
-	match_assert(HAVOK_MEMORY_POOL_H, 305, count>0);
+	match_assert(HAVOK_MEMORY_POOL_H, 306, count>0);
 
 	return count;
 }
@@ -414,7 +415,7 @@ inline long c_havok_memory_pool::calculate_buffer_count()
 {
 	long count = m_buffer_count - m_current_allocation_count * sizeof(s_allocation);
 
-	match_assert(HAVOK_MEMORY_POOL_H, 315, count>0);
+	match_assert(HAVOK_MEMORY_POOL_H, 316, count>0);
 
 	return count;
 }

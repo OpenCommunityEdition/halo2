@@ -35,6 +35,7 @@ struct terminal_gets_state
 bool terminal_gets_active(void);
 bool terminal_gets_begin(terminal_gets_state *state);
 void terminal_printf(real_argb_color const *color, char const *format, ...);
+void terminal_printf(real_argb_color const *color, wchar_t const *format, ...);
 void terminal_initialize(void);
 void terminal_dispose(void);
 void terminal_output_to_console(bool console_output);

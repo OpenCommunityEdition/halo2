@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "architect/h2alang/h2alang.h"
 #include "guerilla/sound_permutation_dialog.h"
 #include "guerilla/tag_field_control_helpers.h"
 #include "guerilla/tag_information.h"
@@ -16,9 +17,14 @@ extern enum_definition sound_language_enum;
 extern tag_block_definition sound_permutation_raw_info_block;
 extern tag_block_definition sound_permutations_block;
 
+#undef THIS_FILE
+#define THIS_FILE ".\\sound_permutation_dialog.cpp"
+
 /* ---------- message map */
 
+#define new match_debug_new(23)
 IMPLEMENT_DYNCREATE(c_sound_permutation_dialog, field_dialog)
+#undef new
 
 BEGIN_MESSAGE_MAP(c_sound_permutation_dialog, field_dialog)
 	ON_BN_CLICKED(IDC_DATA_PLAY, OnPlay)
@@ -63,20 +69,21 @@ s_sound_permutation_raw_info* c_sound_permutation_dialog::get_raw_info()
 	{
 		block_information* block_info = field_info->get_parent_field();
 
-		if (block_info->get_block_definition() == &sound_permutations_block)
+		if (block_info->field->definition == &sound_permutations_block)
 		{
 			long permutation_index = block_info->get_element();
 
 			if (permutation_index != NONE)
 			{
-				tag_get(SOUND_DEFINITION_TAG, field_info->tag_info->get_tag_index());
-
+				long tag_index = field_info->tag_info->tag_index;
+				sound_definition* sound = (sound_definition*)tag_get(SOUND_DEFINITION_TAG, tag_index);
 				s_sound_permutation* permutation = TAG_BLOCK_GET_ELEMENT(block_info->get_block(), permutation_index, s_sound_permutation);
+				e_language language = (e_language)tag_field_combo_get_enum_value(&m_language);
 
-				raw_info = sound_definition_try_and_get_permutation_raw_info(field_info->tag_info->tag_index, permutation->permutation_info_index, (e_language)tag_field_combo_get_enum_value(&m_language));
+				raw_info = sound_definition_try_and_get_permutation_raw_info(field_info->tag_info->tag_index, permutation->permutation_info_index, language);
 			}
 		}
-		else if (block_info->get_block_definition() == &sound_permutation_raw_info_block)
+		else if (block_info->field->definition == &sound_permutation_raw_info_block)
 		{
 			long raw_info_index = block_info->get_element();
 
@@ -98,12 +105,13 @@ void c_sound_permutation_dialog::OnPlay()
 {
 	if (field_info->tag_info->get_group_tag() == SOUND_DEFINITION_TAG)
 	{
-		sound_definition* sound = (sound_definition*)tag_get(SOUND_DEFINITION_TAG, field_info->tag_info->get_tag_index());
+		long tag_index = field_info->tag_info->tag_index;
+		sound_definition* sound = (sound_definition*)tag_get(SOUND_DEFINITION_TAG, tag_index);
 		s_sound_permutation_raw_info* raw_info = get_raw_info();
 
 		if (raw_info)
 		{
-			m_player.play(raw_info->samples.address, raw_info->samples.size, sound->sample_rate, sound->encoding, sound->compression);
+			m_player.play(tag_data_get_address(&raw_info->samples), raw_info->samples.size, sound->sample_rate, sound->encoding, sound->compression);
 		}
 	}
 }
@@ -117,18 +125,17 @@ void c_sound_permutation_dialog::update_permutation()
 {
 	m_player.stop();
 
-	real length = 0.0f;
+	real sample_time = 0.0f;
 	string_id name = _string_id_empty_string;
 
 	if (field_info->tag_info->get_group_tag() == SOUND_DEFINITION_TAG)
 	{
 		block_information* block_info = field_info->get_parent_field();
 
-		if (block_info->get_block_definition() == &sound_permutations_block)
+		if (block_info->field->definition == &sound_permutations_block)
 		{
 			long permutation_index = block_info->get_element();
-			block_information* pitch_range_info = block_info->get_parent_field();
-			long pitch_range_index = pitch_range_info->get_element();
+			long pitch_range_index = block_info->get_parent_field()->get_element();
 
 			if (pitch_range_index != NONE && permutation_index != NONE)
 			{
@@ -139,25 +146,27 @@ void c_sound_permutation_dialog::update_permutation()
 					sound_definition* sound = (sound_definition*)tag_get(SOUND_DEFINITION_TAG, field_info->tag_info->tag_index);
 					s_sound_pitch_range* pitch_range = sound_definition_get_pitch_range(sound, pitch_range_index);
 
-					length = sound_pitch_range_get_default_sample_time(sound, pitch_range, raw_info->samples.size);
-					length *= 0.001f;
+					sample_time = sound_pitch_range_get_default_sample_time(sound, pitch_range, raw_info->samples.size);
+					sample_time /= 1000;
 				}
 
 				s_sound_permutation* permutation = TAG_BLOCK_GET_ELEMENT(block_info->get_block(), permutation_index, s_sound_permutation);
 
-				name = sound_definition_get_current_permutation_raw_info(field_info->tag_info->tag_index, permutation->permutation_info_index)->skip_fraction_name;
+				s_sound_permutation_raw_info* current_raw_info = sound_definition_get_current_permutation_raw_info(field_info->tag_info->tag_index, permutation->permutation_info_index);
+
+				name = current_raw_info->skip_fraction_name;
 			}
 		}
 	}
 
 	{
-		CString length_text;
+		CString sample_time_text;
 
-		length_text.Format("%.4f", length);
-		m_length.SetWindowText(length_text);
+		sample_time_text.Format(_T("%.4f"), sample_time);
+		m_length.SetWindowText(sample_time_text);
 	}
 
-	m_name.SetWindowText(string_id_get_string_const(name));
+	m_name.SetWindowText(c_string_converter(string_id_get_string_const(name)).get_wide());
 }
 
 void c_sound_permutation_dialog::OnSelchangeLanguage()

@@ -39,13 +39,16 @@
 #include "guerilla/GridCtrl.h"
 
 #ifdef _DEBUG
-#define new DEBUG_NEW
 #undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
+static char THIS_FILE[] = ".\\GridCell.cpp";
 #endif
 
+#define new match_debug_new(44)
 IMPLEMENT_DYNCREATE(CGridCell, CGridCellBase)
+#undef new
+#define new match_debug_new(45)
 IMPLEMENT_DYNCREATE(CGridDefaultCell, CGridCell)
+#undef new
 
 /////////////////////////////////////////////////////////////////////////////
 // GridCell
@@ -59,6 +62,11 @@ CGridCell::CGridCell()
 CGridCell::~CGridCell()
 {
 	delete m_plfFont;
+}
+
+void CGridCell::operator=(const CGridCell& cell)
+{
+	CGridCellBase::operator=(cell);
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -93,7 +101,7 @@ void CGridCell::SetFont(const LOGFONT* plf)
 	else
 	{
 		if (!m_plfFont)
-			m_plfFont = new LOGFONT;
+			m_plfFont = match_debug_new(98) LOGFONT;
 		if (m_plfFont)
 			csmemcpy(m_plfFont, plf, sizeof(LOGFONT));
 	}
@@ -183,7 +191,7 @@ BOOL CGridCell::Edit(int nRow, int nCol, CRect rect, CPoint /* point */, UINT nI
 
 		// InPlaceEdit auto-deletes itself
 		CGridCtrl* pGrid = GetGrid();
-		m_pEditWnd = new CInPlaceEdit(pGrid, rect, dwStyle, nID, nRow, nCol, GetText(), nChar, NULL);
+		m_pEditWnd = match_debug_new(188) CInPlaceEdit(pGrid, rect, dwStyle, nID, nRow, nCol, GetText(), nChar, NULL);
 	}
 	return TRUE;
 }
@@ -220,9 +228,14 @@ CGridDefaultCell::CGridDefaultCell()
 	GetObject(GetStockObject(SYSTEM_FONT), sizeof(LOGFONT), &lf);
 	SetFont(&lf);
 #else // not CE
-	NONCLIENTMETRICS ncm;
-	ncm.cbSize = sizeof(NONCLIENTMETRICS);
-	VERIFY(SystemParametersInfo(SPI_GETNONCLIENTMETRICS, sizeof(NONCLIENTMETRICS), &ncm, 0));
+	// that of the headers for Windows Vista, which has one more member at the end
+	struct NONCLIENTMETRICS_VISTA : NONCLIENTMETRICS
+	{
+		int iPaddedBorderWidth;
+	};
+	NONCLIENTMETRICS_VISTA ncm;
+	ncm.cbSize = sizeof(ncm);
+	match_afx_assert(THIS_FILE, 227, SystemParametersInfo(SPI_GETNONCLIENTMETRICS, sizeof(ncm), &ncm, 0));
 	SetFont(&(ncm.lfMessageFont));
 #endif
 }
@@ -234,7 +247,7 @@ CGridDefaultCell::~CGridDefaultCell()
 
 void CGridDefaultCell::SetFont(const LOGFONT* plf)
 {
-	ASSERT(plf);
+	match_afx_assert(THIS_FILE, 239, plf);
 
 	if (!plf) return;
 

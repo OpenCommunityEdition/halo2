@@ -16,7 +16,9 @@
 
 /* ---------- message map */
 
+#define new match_debug_new(16)
 IMPLEMENT_DYNCREATE(hud_interface_show_dialog, field_dialog)
+#undef new
 
 BEGIN_MESSAGE_MAP(hud_interface_show_dialog, field_dialog)
 	ON_BN_CLICKED(IDC_SHOW_HUD, OnShowHud)
@@ -31,6 +33,7 @@ BOOL hud_interface_show_dialog::create(CWnd* parent, field_information* field)
 
 void hud_interface_show_dialog::DoDataExchange(CDataExchange* data_exchange)
 {
+	CDialog::DoDataExchange(data_exchange);
 }
 
 void hud_interface_show_dialog::OnShowHud()
@@ -47,7 +50,8 @@ void hud_interface_show_dialog::OnShowHud()
 
 			POSITION pos = hud_interface_view_doc::global_doc->GetFirstViewPosition();
 
-			hud_interface_view_doc::global_doc->GetNextView(pos)->SetFocus();
+			CView* view = hud_interface_view_doc::global_doc->GetNextView(pos);
+			view->SetFocus();
 		}
 		else
 		{

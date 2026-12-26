@@ -1431,7 +1431,7 @@ real game_difficulty_get_team_value(short value_type, short team_index)
 long game_globals_get_weapon(s_game_globals *globals, long weapon_index)
 {
 	s_multiplayer_globals_definition *multiplayer_globals = (s_multiplayer_globals_definition *)tag_get(MULTIPLAYER_GLOBALS_DEFINITION_TAG, globals->multiplayer_globals.index);
-	s_multiplayer_runtime_globals_definition *runtime_globals = TAG_BLOCK_GET_ELEMENT(&multiplayer_globals->runtime, 0, s_multiplayer_runtime_globals_definition);
+	s_multiplayer_runtime_globals_definition *runtime_globals = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1874, multiplayer_globals)->runtime, 0, s_multiplayer_runtime_globals_definition);
 	tag_reference *weapon_selection = TAG_BLOCK_GET_ELEMENT(&runtime_globals->weapons, weapon_index, tag_reference);
 	long weapon_definition_index = weapon_selection->index;
 

@@ -10,7 +10,7 @@
 
 /* ---------- constants */
 
-#define ONLINE_TASK_H "..\\..\\source\\networking\\online\\online_task.h"
+#define ONLINE_TASK_H "e:\\h2v\\main\\source\\networking\\online\\online_task.h"
 
 enum e_online_task_type
 {

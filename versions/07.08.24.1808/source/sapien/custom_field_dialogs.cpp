@@ -688,7 +688,7 @@ public:
 	class c_variant_menu : public c_dynamic_context_menu
 	{
 	public:
-		c_variant_menu(HWND parent, POINT point, object_definition const *definition) :
+		c_variant_menu(HWND parent, CPoint point, object_definition const *definition) :
 			c_dynamic_context_menu(parent, point),
 			m_selected_variant(NONE)
 		{
@@ -702,7 +702,7 @@ public:
 				{
 					s_model_variant const *variant = TAG_BLOCK_GET_ELEMENT(&model->variants, variant_index, s_model_variant);
 
-					add_item(menu.m_hMenu, variant->name, string_id_get_string_const(variant->name));
+					add_item(menu, variant->name, string_id_get_string_const(variant->name));
 				}
 			}
 		}
@@ -713,7 +713,7 @@ public:
 		}
 
 	protected:
-		virtual void on_open_submenu(HMENU menu, long value, long index)
+		virtual void on_open_submenu(CMenuHandle menu, long value, long index)
 		{
 		}
 
@@ -1248,18 +1248,18 @@ bool on_scenario_object_editing_flags_update(unsigned long flags, long bit_index
 	return true;
 }
 
-void initialize_custom_field_dialog_maps(std::map<const void *, field_info_dialog_factory *> *factory_map)
+void initialize_custom_field_dialog_maps(std::map<unsigned long, field_info_dialog_factory *> *factory_map)
 {
-	(*factory_map)[(const void *)'cfpf'] = &firing_point_offset_factory;
-	(*factory_map)[(const void *)'blah'] = &decal_alignment_factory;
-	(*factory_map)[(const void *)'hsbl'] = &hs_string_factory;
-	(*factory_map)[(const void *)'lflg'] = &light_volume_editing_flags_factory;
-	(*factory_map)[(const void *)'allg'] = &light_volume_alpha_factory;
-	(*factory_map)[(const void *)'vari'] = &object_variant_string_factory;
-	(*factory_map)[(const void *)'cmed'] = &camera_point_editing_flags_factory;
-	(*factory_map)[(const void *)'name'] = object_name_handler_factory;
-	(*factory_map)[(const void *)'path'] = &scenery_default_pathfinding_factory;
-	(*factory_map)[(const void *)'obed'] = &scenario_object_editing_flags_factory;
-	(*factory_map)[(const void *)'dset'] = &decorator_set_factory;
-	(*factory_map)[(const void *)'mbsp'] = &manual_bsp_flags_factory;
+	(*factory_map)['cfpf'] = &firing_point_offset_factory;
+	(*factory_map)['blah'] = &decal_alignment_factory;
+	(*factory_map)['hsbl'] = &hs_string_factory;
+	(*factory_map)['lflg'] = &light_volume_editing_flags_factory;
+	(*factory_map)['allg'] = &light_volume_alpha_factory;
+	(*factory_map)['vari'] = &object_variant_string_factory;
+	(*factory_map)['cmed'] = &camera_point_editing_flags_factory;
+	(*factory_map)['name'] = object_name_handler_factory;
+	(*factory_map)['path'] = &scenery_default_pathfinding_factory;
+	(*factory_map)['obed'] = &scenario_object_editing_flags_factory;
+	(*factory_map)['dset'] = &decorator_set_factory;
+	(*factory_map)['mbsp'] = &manual_bsp_flags_factory;
 }

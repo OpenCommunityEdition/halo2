@@ -22,7 +22,7 @@ public:
 	};
 
 	long count();
-	bool format_element(long tag_index, long element_index, char *buffer, long buffer_size);
+	bool format_element(long tag_index, long element_index, wchar_t *buffer, long buffer_size);
 
 	e_type m_type;
 	union

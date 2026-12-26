@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "guerilla/string_dialog.h"
 #include "guerilla/tag_information.h"
@@ -8,13 +9,20 @@
 #include "tag_files/tag_groups.h"
 #include "tag_files/tag_string_editor.h"
 
+/* ---------- constants */
+
+#undef THIS_FILE
+#define THIS_FILE ".\\string_dialog.cpp"
+
 /* ---------- prototypes */
 
-static c_string_editor_definition* get_string_editor(field_information* field_info);
+static c_string_editor_definition* get_string_editor(tag_field const* field);
 
 /* ---------- message map */
 
+#define new match_debug_new(23)
 IMPLEMENT_DYNCREATE(string_dialog, field_dialog_named)
+#undef new
 
 BEGIN_MESSAGE_MAP(string_dialog, field_dialog)
 	ON_WM_RBUTTONDOWN()
@@ -44,7 +52,7 @@ int string_dialog::create(CWnd* parent, field_information* field_info)
 
 			for (int index = 0; index < string_list->count; index++)
 			{
-				combo_box->AddString(string_list->strings[index]);
+				combo_box->AddString(c_string_converter(string_list->strings[index]).get_wide());
 			}
 		}
 	}
@@ -60,7 +68,7 @@ void string_dialog::DoDataExchange(CDataExchange* data_exchange)
 
 	if (field_info->address)
 	{
-		c_string_editor_definition* string_editor = get_string_editor(field_info);
+		c_string_editor_definition* string_editor = get_string_editor(field_info->field);
 
 		if (string_editor)
 		{
@@ -68,16 +76,19 @@ void string_dialog::DoDataExchange(CDataExchange* data_exchange)
 		}
 
 		long maximum_length = tag_field_max_string_size(field_info->field);
+		CStringA tempA;
 		CString temp;
 
-		tag_field_get_string(field_info->field, field_info->address, temp.GetBuffer(maximum_length + 1), maximum_length + 1);
-		temp.ReleaseBuffer();
+		tag_field_get_string(field_info->field, field_info->address, tempA.GetBuffer(maximum_length + 1), maximum_length + 1);
+		tempA.ReleaseBuffer();
+		temp = tempA;
 
 		bool was_valid = string_editor ? string_editor->string_exists(temp) : true;
 
 		DDX_Text(data_exchange, IDC_STRING_EDIT, temp);
 		DDV_MaxChars(data_exchange, temp, maximum_length);
-		tag_field_set_string(field_info->field, field_info->address, temp);
+		tempA = temp;
+		tag_field_set_string(field_info->field, field_info->address, tempA);
 
 		bool is_valid = string_editor ? string_editor->string_exists(temp) : true;
 
@@ -92,7 +103,7 @@ void string_dialog::OnRButtonDown(UINT flags, CPoint position)
 {
 	if (field_info->address && can_be_modified())
 	{
-		c_string_editor_definition* string_editor = get_string_editor(field_info);
+		c_string_editor_definition* string_editor = get_string_editor(field_info->field);
 
 		if (string_editor)
 		{
@@ -102,9 +113,9 @@ void string_dialog::OnRButtonDown(UINT flags, CPoint position)
 
 			CString selected_text = string_menu.get_string();
 
-			if (selected_text.GetLength())
+			if (!selected_text.IsEmpty())
 			{
-				tag_field_set_string(field_info->field, field_info->address, selected_text);
+				tag_field_set_string(field_info->field, field_info->address, c_string_converter(selected_text).get_utf8());
 				update(FALSE);
 				SetModifiedFlag();
 			}
@@ -119,19 +130,19 @@ HBRUSH string_dialog::OnCtlColor(CDC* dc, CWnd* window, UINT control_type)
 
 	if (field_info->address)
 	{
-		c_string_editor_definition* string_editor = get_string_editor(field_info);
+		c_string_editor_definition* string_editor = get_string_editor(field_info->field);
 
 		if (string_editor)
 		{
 			string_editor->initialize(field_info->tag_info->tag_index);
 
 			long maximum_length = tag_field_max_string_size(field_info->field);
-			CString temp;
+			CStringA temp;
 
 			tag_field_get_string(field_info->field, field_info->address, temp.GetBuffer(maximum_length + 1), maximum_length + 1);
 			temp.ReleaseBuffer();
 
-			if (window->GetDlgCtrlID() == IDC_STRING_EDIT && !string_editor->string_exists(temp))
+			if (window->GetDlgCtrlID() == IDC_STRING_EDIT && !string_editor->string_exists(CString(temp)))
 			{
 				dc->SetTextColor(RGB(255, 0, 0));
 			}
@@ -143,9 +154,7 @@ HBRUSH string_dialog::OnCtlColor(CDC* dc, CWnd* window, UINT control_type)
 
 /* ---------- private code */
 
-static c_string_editor_definition* get_string_editor(field_information* field_info)
+static c_string_editor_definition* get_string_editor(tag_field const* field)
 {
-	const tag_field* field = field_info->field;
-
 	return field->definition && field->id == TAG_STRING_EDITOR_ID ? static_cast<c_string_editor_definition*>(const_cast<void*>(field->definition)) : NULL;
 }

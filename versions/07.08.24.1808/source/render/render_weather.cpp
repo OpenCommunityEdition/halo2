@@ -258,15 +258,15 @@ void c_animated_background_plate::reset()
 		m_window_states[i].maximum_speeds[0] = magnitude3d(&m_move_speeds[0]);
 		m_window_states[i].maximum_speeds[1] = magnitude3d(&m_move_speeds[1]);
 		m_window_states[i].maximum_speeds[2] = magnitude3d(&m_move_speeds[2]);
-		m_window_states[i].wanders[0].i = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 307, -1.0f, 1.0f);
-		m_window_states[i].wanders[0].j = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 308, -1.0f, 1.0f);
-		m_window_states[i].wanders[0].k = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 309, -1.0f, 1.0f);
-		m_window_states[i].wanders[1].i = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 310, -1.0f, 1.0f);
-		m_window_states[i].wanders[1].j = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 311, -1.0f, 1.0f);
-		m_window_states[i].wanders[1].k = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 312, -1.0f, 1.0f);
-		m_window_states[i].wanders[2].i = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 313, -1.0f, 1.0f);
-		m_window_states[i].wanders[2].j = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 314, -1.0f, 1.0f);
-		m_window_states[i].wanders[2].k = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 315, -1.0f, 1.0f);
+		m_window_states[i].wanders[0].i = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 297, -1.0f, 1.0f);
+		m_window_states[i].wanders[0].j = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 298, -1.0f, 1.0f);
+		m_window_states[i].wanders[0].k = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 299, -1.0f, 1.0f);
+		m_window_states[i].wanders[1].i = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 300, -1.0f, 1.0f);
+		m_window_states[i].wanders[1].j = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 301, -1.0f, 1.0f);
+		m_window_states[i].wanders[1].k = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 302, -1.0f, 1.0f);
+		m_window_states[i].wanders[2].i = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 303, -1.0f, 1.0f);
+		m_window_states[i].wanders[2].j = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 304, -1.0f, 1.0f);
+		m_window_states[i].wanders[2].k = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 305, -1.0f, 1.0f);
 	}
 }
 
@@ -1389,7 +1389,7 @@ bool c_particle_system_lite::initialize()
 				m_maximum_mass = 0.8f;
 			}
 
-			particle_state->mass = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 1939, m_minimum_mass, m_maximum_mass);
+			particle_state->mass = _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 1647, m_minimum_mass, m_maximum_mass);
 			particle_state->velocity.i = f_random_01() * m_initial_velocity.i;
 			particle_state->velocity.j = f_random_01() * m_initial_velocity.j;
 			particle_state->velocity.k = (f_random_01() * m_initial_velocity.k);

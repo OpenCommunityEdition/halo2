@@ -354,14 +354,14 @@ void c_decorator_placement_definition::choose_projected_decal_permutation(s_deco
 
 		if (bitmaps->sequences.count > 0)
 		{
-			bitmap_group_sequence const *sequence = TAG_BLOCK_GET_ELEMENT(&bitmaps->sequences, permutation.get_index(), bitmap_group_sequence);
+			bitmap_group_sequence const *sequence = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 625, bitmaps)->sequences, permutation.get_index(), bitmap_group_sequence);
 
 			if (sequence->sprites.count > 0)
 			{
 				short sprite_count = (short)sequence->sprites.count;
 
 				sprite_count--;
-				decal.sprite_index = (byte)_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 626, 0, sprite_count);
+				decal.sprite_index = (byte)_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 628, 0, sprite_count);
 			}
 		}
 	}
@@ -560,9 +560,9 @@ void c_decorator_brush::add_placement(
 		placement.y = (unsigned long)((point->y - cell_y * k_decorator_block_size) * k_decorator_block_inverse_size * DECORATOR_POSITION_XY_STEPS);
 		placement.z = (unsigned long)((point->z - cell_z * k_decorator_block_size) * k_decorator_block_inverse_size * DECORATOR_POSITION_Z_STEPS);
 		placement.compressed_up = compress_up_vector(normal->i, normal->j, normal->k);
-		placement.compressed_rotation = permutation.upright() ? 8 : compress_rotation(_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 441, 0.0f, 1.0f));
-		placement.compressed_scale = compress_scale(_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 442, 0.0f, 1.0f));
-		placement.tint_interpolation = _random_range(get_local_random_seed_address(), NULL, THIS_FILE, 443, 0, 7);
+		placement.compressed_rotation = permutation.upright() ? 8 : compress_rotation(_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 686, 0.0f, 1.0f));
+		placement.compressed_scale = compress_scale(_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 687, 0.0f, 1.0f));
+		placement.tint_interpolation = _random_range(get_local_random_seed_address(), NULL, THIS_FILE, 725, 0, 7);
 		placement.lightmap_color = 0xff808080;
 		placement.tint_color = 0xffffffff;
 		placement.compressed_light_direction = compress_light_vector(0.0f, 0.0f, -1.0f);
@@ -596,8 +596,8 @@ void decorator_brush_airbrush(
 		perpendicular3d(&brush_direction, &up);
 		cross_product3d(&brush_direction, &up, &left);
 
-		distance = (_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 684, 0.0f, radius));
-		angle = (_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 685, 0.0f, k_full_circle));
+		distance = (_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 775, 0.0f, radius));
+		angle = (_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 812, 0.0f, k_full_circle));
 
 		target_position = *point;
 		scale_vector3d(&up, sin(angle) * distance, &up);
@@ -634,7 +634,7 @@ void decorator_brush_airbrush_erase(
 		count = g_decorator_brush.select(point, &brush_direction, radius, false);
 		if (count > 0)
 		{
-			g_decorator_brush.delete_selected_placement(_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 723, 0, (short)(count - 1)));
+			g_decorator_brush.delete_selected_placement(_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 888, 0, (short)(count - 1)));
 		}
 
 		g_decorator_brush.end();
@@ -681,7 +681,7 @@ void decorator_brush_density(
 
 				for (long index = 0; index < delete_count; index++)
 				{
-					g_decorator_brush.delete_selected_placement(_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 773, 0, (short)(count - 1)));
+					g_decorator_brush.delete_selected_placement(_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 922, 0, (short)(count - 1)));
 					count--;
 				}
 			}
@@ -718,7 +718,7 @@ void decorator_brush_change_permutation(
 			s_decorator_placement placement = g_decorator_brush.get_selected_placement(index);
 
 			placement.permutation_index = g_decorator_brush.choose_permutation();
-			placement.tint_interpolation = _random_range(get_local_random_seed_address(), NULL, THIS_FILE, 810, 0, 8);
+			placement.tint_interpolation = _random_range(get_local_random_seed_address(), NULL, THIS_FILE, 955, 0, 8);
 			g_decorator_brush.set_selected_placement(index, placement);
 		}
 
@@ -785,7 +785,7 @@ void decorator_brush_set_scale(
 			s_decorator_placement placement = g_decorator_brush.get_selected_placement(index);
 
 			/* the macro draws up to three random numbers */
-			placement.compressed_scale = compress_scale(PIN(scale + _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 886, -variation, variation), 0.0f, 1.0f));
+			placement.compressed_scale = compress_scale(PIN(scale + _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 984, -variation, variation), 0.0f, 1.0f));
 			g_decorator_brush.set_selected_placement(index, placement);
 		}
 

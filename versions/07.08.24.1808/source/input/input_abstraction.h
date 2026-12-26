@@ -10,6 +10,7 @@
 
 enum e_controller_index;
 union real_euler_angles2d;
+struct s_controller_settings;
 
 /* ---------- constants */
 
@@ -113,6 +114,48 @@ struct game_input_state
 	bool triggers_swapped;
 };
 
+/* the preferences of 2007 with the keyboard; the names of the members are ours */
+enum
+{
+	MAX_BUTTONS_PER_CONTROL = 8,
+	k_input_control_count = 57
+};
+
+struct s_input_control
+{
+	long button_count;
+	struct
+	{
+		long device;
+		long button;
+		long modifier;
+	} buttons[MAX_BUTTONS_PER_CONTROL];
+};
+
+struct s_input_preferences
+{
+	real yaw_rate;
+	real pitch_rate;
+	real default_yaw_rate;
+	real default_pitch_rate;
+	bool unknown10;
+	bool unknown11;
+	bool unknown12;
+	s_input_control controls[k_input_control_count];
+	long unknown1658;
+	real unknown165C;
+	real unknown1660;
+	real unknown1664;
+	real unknown1668;
+	real unknown166C;
+	bool unknown1670;
+	real unknown1674;
+	word unknown1678;
+	word unknown167A;
+	word unknown167C;
+	word unknown167E;
+};
+
 /* ---------- prototypes */
 
 void input_abstraction_initialize(void);
@@ -125,6 +168,8 @@ void input_abstraction_set_controller_preferences(e_controller_index controller_
 void input_abstraction_get_input_state(e_controller_index controller_index, game_input_state *input_state);
 void input_abstraction_update_device_changes(unsigned long device_change_flags);
 void input_abstraction_get_player_look_angular_velocity(e_controller_index controller_index, real_euler_angles2d *angular_velocity);
+bool input_abstraction_get_default_preferences(s_input_preferences *preferences, short joystick_preset, byte button_preset, byte keyboard_preset, bool caller_handles_failures);
+void input_abstraction_preferences_to_controller_settings(s_input_preferences const *preferences, s_controller_settings *controller_settings);
 
 /* ---------- globals */
 

@@ -99,27 +99,18 @@ static rasterizer_vertex_declaration const rasterizer_vertex_declaration_table[N
 		}
 	},
 	{
-		_rasterizer_vertex_declaration_rigid_compressed,
-		{
-			{ _rasterizer_vertex_attribute_position, _vertex_element_type_normalized_short3 },
-			{ _rasterizer_vertex_attribute_terminator },
-		}
-	},
-	{
 		_rasterizer_vertex_declaration_skinned_1_node,
 		{
 			{ _rasterizer_vertex_attribute_position, _vertex_element_type_float3 },
-			{ _rasterizer_vertex_attribute_node_indices, _vertex_element_type_byte1 },
-			{ _rasterizer_vertex_attribute_skip_bytes, 3 },
+			{ _rasterizer_vertex_attribute_node_indices, _vertex_element_type_byte4 },
 			{ _rasterizer_vertex_attribute_terminator },
 		}
 	},
 	{
 		_rasterizer_vertex_declaration_skinned_1_node_compressed,
 		{
-			{ _rasterizer_vertex_attribute_position, _vertex_element_type_normalized_short3 },
-			{ _rasterizer_vertex_attribute_node_indices, _vertex_element_type_byte1 },
-			{ _rasterizer_vertex_attribute_skip_bytes, 1 },
+			{ _rasterizer_vertex_attribute_position, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_node_indices, _vertex_element_type_byte4 },
 			{ _rasterizer_vertex_attribute_terminator },
 		}
 	},
@@ -127,18 +118,17 @@ static rasterizer_vertex_declaration const rasterizer_vertex_declaration_table[N
 		_rasterizer_vertex_declaration_skinned_2_nodes,
 		{
 			{ _rasterizer_vertex_attribute_position, _vertex_element_type_float3 },
-			{ _rasterizer_vertex_attribute_node_indices, _vertex_element_type_byte2 },
-			{ _rasterizer_vertex_attribute_node_weights, _vertex_element_type_byte2 },
+			{ _rasterizer_vertex_attribute_node_indices, _vertex_element_type_byte4 },
+			{ _rasterizer_vertex_attribute_node_weights, _vertex_element_type_byte4 },
 			{ _rasterizer_vertex_attribute_terminator },
 		}
 	},
 	{
 		_rasterizer_vertex_declaration_skinned_2_nodes_compressed,
 		{
-			{ _rasterizer_vertex_attribute_position, _vertex_element_type_normalized_short3 },
-			{ _rasterizer_vertex_attribute_skip_bytes, 2 },
-			{ _rasterizer_vertex_attribute_node_indices, _vertex_element_type_byte2 },
-			{ _rasterizer_vertex_attribute_node_weights, _vertex_element_type_byte2 },
+			{ _rasterizer_vertex_attribute_position, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_node_indices, _vertex_element_type_byte4 },
+			{ _rasterizer_vertex_attribute_node_weights, _vertex_element_type_byte4 },
 			{ _rasterizer_vertex_attribute_terminator },
 		}
 	},
@@ -146,19 +136,17 @@ static rasterizer_vertex_declaration const rasterizer_vertex_declaration_table[N
 		_rasterizer_vertex_declaration_skinned_3_nodes,
 		{
 			{ _rasterizer_vertex_attribute_position, _vertex_element_type_float3 },
-			{ _rasterizer_vertex_attribute_node_indices, _vertex_element_type_byte3 },
-			{ _rasterizer_vertex_attribute_skip_bytes, 1 },
-			{ _rasterizer_vertex_attribute_node_weights, _vertex_element_type_byte3 },
-			{ _rasterizer_vertex_attribute_skip_bytes, 1 },
+			{ _rasterizer_vertex_attribute_node_indices, _vertex_element_type_byte4 },
+			{ _rasterizer_vertex_attribute_node_weights, _vertex_element_type_byte4 },
 			{ _rasterizer_vertex_attribute_terminator },
 		}
 	},
 	{
 		_rasterizer_vertex_declaration_skinned_3_nodes_compressed,
 		{
-			{ _rasterizer_vertex_attribute_position, _vertex_element_type_normalized_short3 },
-			{ _rasterizer_vertex_attribute_node_indices, _vertex_element_type_byte3 },
-			{ _rasterizer_vertex_attribute_node_weights, _vertex_element_type_byte3 },
+			{ _rasterizer_vertex_attribute_position, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_node_indices, _vertex_element_type_byte4 },
+			{ _rasterizer_vertex_attribute_node_weights, _vertex_element_type_byte4 },
 			{ _rasterizer_vertex_attribute_terminator },
 		}
 	},
@@ -174,8 +162,7 @@ static rasterizer_vertex_declaration const rasterizer_vertex_declaration_table[N
 	{
 		_rasterizer_vertex_declaration_skinned_4_nodes_compressed,
 		{
-			{ _rasterizer_vertex_attribute_position, _vertex_element_type_normalized_short3 },
-			{ _rasterizer_vertex_attribute_skip_bytes, 2 },
+			{ _rasterizer_vertex_attribute_position, _vertex_element_type_float3 },
 			{ _rasterizer_vertex_attribute_node_indices, _vertex_element_type_byte4 },
 			{ _rasterizer_vertex_attribute_node_weights, _vertex_element_type_byte4 },
 			{ _rasterizer_vertex_attribute_terminator },
@@ -184,23 +171,23 @@ static rasterizer_vertex_declaration const rasterizer_vertex_declaration_table[N
 	{
 		_rasterizer_vertex_declaration_skinning_1_node,
 		{
-			{ _rasterizer_vertex_attribute_node_indices, _vertex_element_type_byte1 },
+			{ _rasterizer_vertex_attribute_node_indices, _vertex_element_type_byte4 },
 			{ _rasterizer_vertex_attribute_terminator },
 		}
 	},
 	{
 		_rasterizer_vertex_declaration_skinning_2_nodes,
 		{
-			{ _rasterizer_vertex_attribute_node_indices, _vertex_element_type_byte2 },
-			{ _rasterizer_vertex_attribute_node_weights, _vertex_element_type_byte2 },
+			{ _rasterizer_vertex_attribute_node_indices, _vertex_element_type_byte4 },
+			{ _rasterizer_vertex_attribute_node_weights, _vertex_element_type_byte4 },
 			{ _rasterizer_vertex_attribute_terminator },
 		}
 	},
 	{
 		_rasterizer_vertex_declaration_skinning_3_nodes,
 		{
-			{ _rasterizer_vertex_attribute_node_indices, _vertex_element_type_byte3 },
-			{ _rasterizer_vertex_attribute_node_weights, _vertex_element_type_byte3 },
+			{ _rasterizer_vertex_attribute_node_indices, _vertex_element_type_byte4 },
+			{ _rasterizer_vertex_attribute_node_weights, _vertex_element_type_byte4 },
 			{ _rasterizer_vertex_attribute_terminator },
 		}
 	},
@@ -315,9 +302,9 @@ static rasterizer_vertex_declaration const rasterizer_vertex_declaration_table[N
 	{
 		_rasterizer_vertex_declaration_tangent_space_compressed,
 		{
-			{ _rasterizer_vertex_attribute_normal, _vertex_element_type_normalized_packed3 },
-			{ _rasterizer_vertex_attribute_binormal, _vertex_element_type_normalized_packed3 },
-			{ _rasterizer_vertex_attribute_tangent, _vertex_element_type_normalized_packed3 },
+			{ _rasterizer_vertex_attribute_normal, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_binormal, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_tangent, _vertex_element_type_float3 },
 			{ _rasterizer_vertex_attribute_terminator },
 		}
 	},
@@ -331,7 +318,7 @@ static rasterizer_vertex_declaration const rasterizer_vertex_declaration_table[N
 	{
 		_rasterizer_vertex_declaration_anisotropic_binormal_compressed,
 		{
-			{ _rasterizer_vertex_attribute_anisotropic_binormal, _vertex_element_type_normalized_packed3 },
+			{ _rasterizer_vertex_attribute_anisotropic_binormal, _vertex_element_type_float3 },
 			{ _rasterizer_vertex_attribute_terminator },
 		}
 	},
@@ -345,7 +332,7 @@ static rasterizer_vertex_declaration const rasterizer_vertex_declaration_table[N
 	{
 		_rasterizer_vertex_declaration_secondary_texcoord_compressed,
 		{
-			{ _rasterizer_vertex_attribute_secondary_texcoord, _vertex_element_type_normalized_short2 },
+			{ _rasterizer_vertex_attribute_secondary_texcoord, _vertex_element_type_float2 },
 			{ _rasterizer_vertex_attribute_terminator },
 		}
 	},
@@ -353,15 +340,15 @@ static rasterizer_vertex_declaration const rasterizer_vertex_declaration_table[N
 		_rasterizer_vertex_declaration_texcoord_normal,
 		{
 			{ _rasterizer_vertex_attribute_texcoord, _vertex_element_type_float2 },
-			{ _rasterizer_vertex_attribute_normal, _vertex_element_type_normalized_packed3 },
+			{ _rasterizer_vertex_attribute_normal, _vertex_element_type_float3 },
 			{ _rasterizer_vertex_attribute_terminator },
 		}
 	},
 	{
 		_rasterizer_vertex_declaration_texcoord_normal_compressed,
 		{
-			{ _rasterizer_vertex_attribute_texcoord, _vertex_element_type_normalized_short2 },
-			{ _rasterizer_vertex_attribute_normal, _vertex_element_type_normalized_packed3 },
+			{ _rasterizer_vertex_attribute_texcoord, _vertex_element_type_float2 },
+			{ _rasterizer_vertex_attribute_normal, _vertex_element_type_float3 },
 			{ _rasterizer_vertex_attribute_terminator },
 		}
 	},
@@ -369,9 +356,9 @@ static rasterizer_vertex_declaration const rasterizer_vertex_declaration_table[N
 		_rasterizer_vertex_declaration_texcoord_tangent_space,
 		{
 			{ _rasterizer_vertex_attribute_texcoord, _vertex_element_type_float2 },
-			{ _rasterizer_vertex_attribute_normal, _vertex_element_type_normalized_packed3 },
-			{ _rasterizer_vertex_attribute_binormal, _vertex_element_type_normalized_packed3 },
-			{ _rasterizer_vertex_attribute_tangent, _vertex_element_type_normalized_packed3 },
+			{ _rasterizer_vertex_attribute_normal, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_binormal, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_tangent, _vertex_element_type_float3 },
 			{ _rasterizer_vertex_attribute_terminator },
 		}
 	},
@@ -418,11 +405,7 @@ static rasterizer_vertex_declaration const rasterizer_vertex_declaration_table[N
 		_rasterizer_vertex_declaration_dynamic_unlit_compressed,
 		{
 			{ _rasterizer_vertex_attribute_position, _vertex_element_type_float3 },
-#ifdef TAG_BUILD
 			{ _rasterizer_vertex_attribute_texcoord, _vertex_element_type_float2 },
-#else
-			{ _rasterizer_vertex_attribute_texcoord, _vertex_element_type_normalized_short2 },
-#endif
 			{ _rasterizer_vertex_attribute_color, _vertex_element_type_color },
 			{ _rasterizer_vertex_attribute_terminator },
 		}
@@ -479,7 +462,7 @@ static rasterizer_vertex_declaration const rasterizer_vertex_declaration_table[N
 		_rasterizer_vertex_declaration_decal,
 		{
 			{ _rasterizer_vertex_attribute_position, _vertex_element_type_float3 },
-			{ _rasterizer_vertex_attribute_texcoord, _vertex_element_type_normalized_packed3 },
+			{ _rasterizer_vertex_attribute_texcoord, _vertex_element_type_normalized_short2 },
 			{ _rasterizer_vertex_attribute_terminator },
 		}
 	},
@@ -493,14 +476,14 @@ static rasterizer_vertex_declaration const rasterizer_vertex_declaration_table[N
 	{
 		_rasterizer_vertex_declaration_color_compressed,
 		{
-			{ _rasterizer_vertex_attribute_color, _vertex_element_type_byte3 },
+			{ _rasterizer_vertex_attribute_color, _vertex_element_type_byte4 },
 			{ _rasterizer_vertex_attribute_terminator },
 		}
 	},
 	{
 		_rasterizer_vertex_declaration_incident_radiosity_compressed,
 		{
-			{ _rasterizer_vertex_attribute_incident_radiosity, _vertex_element_type_normalized_packed3 },
+			{ _rasterizer_vertex_attribute_incident_radiosity, _vertex_element_type_float3 },
 			{ _rasterizer_vertex_attribute_terminator },
 		}
 	},
@@ -588,7 +571,7 @@ static rasterizer_vertex_declaration const rasterizer_vertex_declaration_table[N
 	{
 		_rasterizer_vertex_declaration_pca_weights_compressed,
 		{
-			{ _rasterizer_vertex_attribute_pca_cluster_id, _vertex_element_type_short1 },
+			{ _rasterizer_vertex_attribute_pca_cluster_id, _vertex_element_type_float1 },
 			{ _rasterizer_vertex_attribute_pca_weights, _vertex_element_type_normalized_short4 },
 			{ _rasterizer_vertex_attribute_terminator },
 		}
@@ -639,7 +622,120 @@ static rasterizer_vertex_declaration const rasterizer_vertex_declaration_table[N
 		_rasterizer_vertex_declaration_dynamic_screen_transformed_no_color,
 		{
 			{ _rasterizer_vertex_attribute_position, _vertex_element_type_float4 },
+			{ _rasterizer_vertex_attribute_color, _vertex_element_type_color },
+			{ _rasterizer_vertex_attribute_terminator },
+		}
+	},
+	{
+		_rasterizer_vertex_declaration_dynamic_screen_transformed_5_texcoords,
+		{
+			{ _rasterizer_vertex_attribute_position, _vertex_element_type_float4 },
 			{ _rasterizer_vertex_attribute_texcoord, _vertex_element_type_float2 },
+			{ _rasterizer_vertex_attribute_secondary_texcoord, _vertex_element_type_float2 },
+			{ _rasterizer_vertex_attribute_secondary_isq_select, _vertex_element_type_float2 },
+			{ _rasterizer_vertex_attribute_dsq_plane, _vertex_element_type_float2 },
+			{ _rasterizer_vertex_attribute_terminator },
+		}
+	},
+	{
+		_rasterizer_vertex_declaration_dynamic_screen_2_texcoords,
+		{
+			{ _rasterizer_vertex_attribute_position, _vertex_element_type_float2 },
+			{ _rasterizer_vertex_attribute_texcoord, _vertex_element_type_float2 },
+			{ _rasterizer_vertex_attribute_secondary_texcoord, _vertex_element_type_float2 },
+			{ _rasterizer_vertex_attribute_color, _vertex_element_type_color },
+			{ _rasterizer_vertex_attribute_terminator },
+		}
+	},
+	{
+		_rasterizer_vertex_declaration_interpolators_0,
+		{
+			{ _rasterizer_vertex_attribute_position, _vertex_element_type_float4 },
+			{ _rasterizer_vertex_attribute_color, _vertex_element_type_color },
+			{ _rasterizer_vertex_attribute_terminator },
+		}
+	},
+	{
+		_rasterizer_vertex_declaration_interpolators_1,
+		{
+			{ _rasterizer_vertex_attribute_position, _vertex_element_type_float4 },
+			{ _rasterizer_vertex_attribute_texcoord, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_color, _vertex_element_type_color },
+			{ _rasterizer_vertex_attribute_terminator },
+		}
+	},
+	{
+		_rasterizer_vertex_declaration_interpolators_2,
+		{
+			{ _rasterizer_vertex_attribute_position, _vertex_element_type_float4 },
+			{ _rasterizer_vertex_attribute_texcoord, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_secondary_texcoord, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_color, _vertex_element_type_color },
+			{ _rasterizer_vertex_attribute_terminator },
+		}
+	},
+	{
+		_rasterizer_vertex_declaration_interpolators_3,
+		{
+			{ _rasterizer_vertex_attribute_position, _vertex_element_type_float4 },
+			{ _rasterizer_vertex_attribute_texcoord, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_secondary_texcoord, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_secondary_isq_select, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_color, _vertex_element_type_color },
+			{ _rasterizer_vertex_attribute_terminator },
+		}
+	},
+	{
+		_rasterizer_vertex_declaration_interpolators_4,
+		{
+			{ _rasterizer_vertex_attribute_position, _vertex_element_type_float4 },
+			{ _rasterizer_vertex_attribute_texcoord, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_secondary_texcoord, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_secondary_isq_select, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_dsq_plane, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_color, _vertex_element_type_color },
+			{ _rasterizer_vertex_attribute_terminator },
+		}
+	},
+	{
+		_rasterizer_vertex_declaration_interpolators_5,
+		{
+			{ _rasterizer_vertex_attribute_position, _vertex_element_type_float4 },
+			{ _rasterizer_vertex_attribute_texcoord, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_secondary_texcoord, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_secondary_isq_select, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_dsq_plane, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_billboard_offset, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_color, _vertex_element_type_color },
+			{ _rasterizer_vertex_attribute_terminator },
+		}
+	},
+	{
+		_rasterizer_vertex_declaration_interpolators_6,
+		{
+			{ _rasterizer_vertex_attribute_position, _vertex_element_type_float4 },
+			{ _rasterizer_vertex_attribute_texcoord, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_secondary_texcoord, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_secondary_isq_select, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_dsq_plane, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_billboard_offset, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_billboard_axis, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_color, _vertex_element_type_color },
+			{ _rasterizer_vertex_attribute_terminator },
+		}
+	},
+	{
+		_rasterizer_vertex_declaration_interpolators_7,
+		{
+			{ _rasterizer_vertex_attribute_position, _vertex_element_type_float4 },
+			{ _rasterizer_vertex_attribute_texcoord, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_secondary_texcoord, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_secondary_isq_select, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_dsq_plane, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_billboard_offset, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_billboard_axis, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_pca_cluster_id, _vertex_element_type_float3 },
+			{ _rasterizer_vertex_attribute_color, _vertex_element_type_color },
 			{ _rasterizer_vertex_attribute_terminator },
 		}
 	},
@@ -1131,7 +1227,7 @@ long rasterizer_vertex_get_declaration_from_buffer_index(
 			switch (geometry_classification)
 			{
 			case _geometry_classification_rigid:
-				vertex_declaration_index= _rasterizer_vertex_declaration_rigid_compressed;
+				vertex_declaration_index= _rasterizer_vertex_declaration_rigid;
 				break;
 			case _geometry_classification_rigid_boned:
 				vertex_declaration_index= _rasterizer_vertex_declaration_skinned_1_node_compressed;
@@ -1314,9 +1410,6 @@ long rasterizer_vertex_get_type_from_declaration_index(
 	case _rasterizer_vertex_declaration_rigid:
 		type= _rasterizer_vertex_type_rigid;
 		break;
-	case _rasterizer_vertex_declaration_rigid_compressed:
-		type= _rasterizer_vertex_type_rigid_compressed;
-		break;
 	case _rasterizer_vertex_declaration_skinned_1_node:
 		type= _rasterizer_vertex_type_skinned_1_node;
 		break;
@@ -1357,7 +1450,7 @@ long rasterizer_vertex_get_type_from_declaration_index(
 		type= _rasterizer_vertex_type_rigid;
 		break;
 	case _rasterizer_vertex_declaration_secondary_rigid_compressed:
-		type= _rasterizer_vertex_type_rigid_compressed;
+		type= _rasterizer_vertex_type_rigid;
 		break;
 	case _rasterizer_vertex_declaration_secondary_skinned_1_node:
 		type= _rasterizer_vertex_type_skinned_1_node;
@@ -1372,7 +1465,7 @@ long rasterizer_vertex_get_type_from_declaration_index(
 		type= _rasterizer_vertex_type_rigid_dsq_plane;
 		break;
 	case _rasterizer_vertex_declaration_rigid_dsq_plane_compressed:
-		type= _rasterizer_vertex_type_rigid_dsq_plane_compressed;
+		type= _rasterizer_vertex_type_rigid_dsq_plane;
 		break;
 	case _rasterizer_vertex_declaration_skinned_1_node_dsq_plane:
 		type= _rasterizer_vertex_type_skinned_1_node_dsq_plane;
@@ -1422,7 +1515,7 @@ long rasterizer_vertex_get_type_from_declaration_index(
 byte compress_real_to_int8(
 	real z)
 {
-	match_assert(THIS_FILE, 1391, z>=0.0f && z<=1.0f);
+	match_assert(THIS_FILE, 1499, z>=0.0f && z<=1.0f);
 
 	return (byte)real_to_long_round(z*255.0f);
 }
@@ -1454,8 +1547,8 @@ unsigned long compress_real_vector3d_to_int32(
 	long j;
 	long k;
 
-	match_assert(THIS_FILE, 1535, v);
-	match_vassert(THIS_FILE, 1427, v->i>=-1.0f && v->i<=1.0f && v->j>=-1.0f && v->j<=1.0f && v->k>=-1.0f && v->k<=1.0f,
+	match_assert(THIS_FILE, 1526, v);
+	match_vassert(THIS_FILE, 1535, v->i>=-1.0f && v->i<=1.0f && v->j>=-1.0f && v->j<=1.0f && v->k>=-1.0f && v->k<=1.0f,
 		csnzprintf(temporary, sizeof(temporary), "invalid vector= [%f %f %f] 0x%x%x%x", v->i, v->j, v->k,
 		*(unsigned long *)&v->i, *(unsigned long *)&v->j, *(unsigned long *)&v->k));
 
@@ -1473,7 +1566,7 @@ unsigned long compress_real_vector3d_to_int32_clamp(
 	long j;
 	long k;
 
-	match_assert(THIS_FILE, 1455, v);
+	match_assert(THIS_FILE, 1563, v);
 
 	i= real_to_long_floor(PIN(v->i, -1.0f, 1.0f)*1023.5f)&0x7ff;
 	j= real_to_long_floor(PIN(v->j, -1.0f, 1.0f)*1023.5f)&0x7ff;
@@ -1491,7 +1584,7 @@ real uncompress_int8_to_real(
 real uncompress_int16_to_real(
 	short i)
 {
-	return (2.0f*i + 1.0f)/65535.0f;
+	return (i*2.0f + 1.0f)/65535.0f;
 }
 
 void uncompress_int32_to_real_vector3d(
@@ -1500,8 +1593,7 @@ void uncompress_int32_to_real_vector3d(
 {
 	match_assert(THIS_FILE, 1616, result);
 
-	real value = (real)(long)((i&0x7ff)<<21);
-	result->i= (value/1048576.0f + 1.0f)/2047.0f;
+	result->i= ((real)(long)((i&0x7ff)<<21)/1048576.0f + 1.0f)/2047.0f;
 	i>>= 11;
 	result->j= ((real)(long)((i&0x7ff)<<21)/1048576.0f + 1.0f)/2047.0f;
 	i>>= 11;

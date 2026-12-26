@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries_errors.h"
 #include "editor/editor_stubs.h"
 #include "hs/hs.h"
@@ -13,24 +14,68 @@
 
 #include <set>
 
+/* ---------- prototypes */
+
+bool hs_scenario_clean(scenario *scenario);
+
 /* ---------- classes */
 
 /* Stops the scripts when elements of a block that they refer to are deleted or moved. */
 class c_hs_referenced_block_edit_handler : public self_registered_post_handler<field_editing_message, field_editing_descriptor>
 {
 public:
-	/* offsets of the blocks in the scenario */
-	std::set<long> m_block_offsets;
+	void clear()
+	{
+		m_block_offsets.clear();
+	}
+
+	void add(long block_offset)
+	{
+		m_block_offsets.insert(block_offset);
+	}
 
 private:
-	virtual bool can_handle_type(field_editing_descriptor const &descriptor);
-	virtual void process_post(field_editing_message const &message);
-	virtual void cleanup_handler();
+	virtual bool can_handle_type(field_editing_descriptor const &descriptor)
+	{
+		bool result = false;
+
+		if (descriptor.block)
+		{
+			scenario *scenario = global_scenario_get();
+
+			for (std::set<long>::const_iterator iter = m_block_offsets.begin(), end = m_block_offsets.end(); !result && iter != end; ++iter)
+			{
+				tag_block const *block = (tag_block const *)offset_pointer(scenario, *iter);
+
+				result = descriptor.block->matches_real_block(block);
+			}
+		}
+
+		return result;
+	}
+
+	virtual void cleanup_handler()
+	{
+	}
+
+	virtual void process_post(field_editing_message const &message)
+	{
+		switch (message.type)
+		{
+		case _field_editing_message_items_deleted:
+		case _field_editing_message_items_moved:
+			if (hs_scenario_clean(global_scenario_get()))
+			{
+				hs_runtime_dirty();
+				error(_error_silent, c_string_resource(0x1015).c_str()); // stopping HS due to content changes
+			}
+			break;
+		}
+	}
+
+	/* offsets of the blocks in the scenario */
+	std::set<long> m_block_offsets;
 };
-
-/* ---------- prototypes */
-
-bool hs_scenario_clean(scenario *scenario);
 
 /* ---------- globals */
 
@@ -40,52 +85,15 @@ static c_hs_referenced_block_edit_handler global_hs_referenced_block_edit_handle
 
 void editor_reset_script_referenced_blocks(void)
 {
-	global_hs_referenced_block_edit_handler.m_block_offsets.clear();
+	global_hs_referenced_block_edit_handler.clear();
 }
 
 void editor_register_script_referenced_block(tag_block *block)
 {
 	scenario *scenario = global_scenario_try_and_get();
 
-	if (scenario && IN_RANGE((char *)block, (char *)scenario, (char *)(scenario + 1) - 1))
+	if (scenario && IN_RANGE((void const *)block, (void const *)scenario, offset_pointer((void const *)scenario, sizeof(*scenario) - 1)))
 	{
-		global_hs_referenced_block_edit_handler.m_block_offsets.insert((char *)block - (char *)scenario);
+		global_hs_referenced_block_edit_handler.add(pointer_difference(scenario, block));
 	}
-}
-
-void c_hs_referenced_block_edit_handler::process_post(field_editing_message const &message)
-{
-	switch (message.type)
-	{
-	case _field_editing_message_items_deleted:
-	case _field_editing_message_items_moved:
-		if (hs_scenario_clean(global_scenario_get()))
-		{
-			hs_runtime_dirty();
-			error(_error_silent, "stopping HS due to content changes");
-		}
-		break;
-	}
-}
-
-void c_hs_referenced_block_edit_handler::cleanup_handler()
-{
-}
-
-bool c_hs_referenced_block_edit_handler::can_handle_type(field_editing_descriptor const &descriptor)
-{
-	bool result = false;
-
-	if (descriptor.block)
-	{
-		scenario *scenario = global_scenario_get();
-		std::set<long>::const_iterator end = m_block_offsets.end();
-
-		for (std::set<long>::const_iterator offset = m_block_offsets.begin(); !result && offset != end; ++offset)
-		{
-			result = descriptor.block->matches_real_block((tag_block const *)((char *)scenario + *offset));
-		}
-	}
-
-	return result;
 }

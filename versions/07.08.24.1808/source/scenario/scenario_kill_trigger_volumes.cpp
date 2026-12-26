@@ -45,8 +45,8 @@ void scenario_kill_trigger_volumes_dispose(void)
 
 void scenario_kill_trigger_volumes_initialize_for_new_map(void)
 {
-	match_assert(THIS_FILE, 48, g_scenario_kill_trigger_volumes_state!=NULL);
-	match_assert(THIS_FILE, 49, !g_scenario_kill_trigger_volumes_state->map_initialized);
+	match_assert(THIS_FILE, 52, g_scenario_kill_trigger_volumes_state!=NULL);
+	match_assert(THIS_FILE, 53, !g_scenario_kill_trigger_volumes_state->map_initialized);
 
 	csmemset(g_scenario_kill_trigger_volumes_state->inactive_volumes_bit_vector, 0, sizeof(g_scenario_kill_trigger_volumes_state->inactive_volumes_bit_vector));
 	g_scenario_kill_trigger_volumes_state->map_initialized = true;
@@ -54,27 +54,27 @@ void scenario_kill_trigger_volumes_initialize_for_new_map(void)
 
 void scenario_kill_trigger_volumes_dispose_from_old_map(void)
 {
-	match_assert(THIS_FILE, 60, g_scenario_kill_trigger_volumes_state!=NULL);
-	match_assert(THIS_FILE, 61, g_scenario_kill_trigger_volumes_state->map_initialized);
+	match_assert(THIS_FILE, 64, g_scenario_kill_trigger_volumes_state!=NULL);
+	match_assert(THIS_FILE, 65, g_scenario_kill_trigger_volumes_state->map_initialized);
 
 	g_scenario_kill_trigger_volumes_state->map_initialized = false;
 }
 
 void scenario_kill_trigger_volume_enable(long trigger_volume_index)
 {
-	match_assert(THIS_FILE, 71, g_scenario_kill_trigger_volumes_state!=NULL);
-	match_assert(THIS_FILE, 72, g_scenario_kill_trigger_volumes_state->map_initialized);
+	match_assert(THIS_FILE, 75, g_scenario_kill_trigger_volumes_state!=NULL);
+	match_assert(THIS_FILE, 76, g_scenario_kill_trigger_volumes_state->map_initialized);
 
 	if (trigger_volume_index != NONE)
 	{
 		scenario const *scenario = global_scenario_get();
-		scenario_trigger_volume const *trigger = TAG_BLOCK_GET_ELEMENT(&scenario->trigger_volumes, trigger_volume_index, scenario_trigger_volume const);
+		scenario_trigger_volume const *trigger = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 81, scenario)->trigger_volumes, trigger_volume_index, scenario_trigger_volume const);
 
 		if (trigger->kill_trigger_volume_index != NONE)
 		{
-			match_assert(THIS_FILE, 81, IN_RANGE(trigger->kill_trigger_volume_index, 0, MAXIMUM_TRIGGER_VOLUMES_PER_SCENARIO-1));
+			match_assert(THIS_FILE, 86, IN_RANGE(trigger->kill_trigger_volume_index, 0, MAXIMUM_TRIGGER_VOLUMES_PER_SCENARIO-1));
 
-			BIT_VECTOR_SET_FLAG(g_scenario_kill_trigger_volumes_state->inactive_volumes_bit_vector, trigger->kill_trigger_volume_index, false);
+			BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 88, g_scenario_kill_trigger_volumes_state->inactive_volumes_bit_vector), trigger->kill_trigger_volume_index, false);
 		}
 		else
 		{
@@ -85,19 +85,19 @@ void scenario_kill_trigger_volume_enable(long trigger_volume_index)
 
 void scenario_kill_trigger_volume_disable(long trigger_volume_index)
 {
-	match_assert(THIS_FILE, 97, g_scenario_kill_trigger_volumes_state!=NULL);
-	match_assert(THIS_FILE, 98, g_scenario_kill_trigger_volumes_state->map_initialized);
+	match_assert(THIS_FILE, 106, g_scenario_kill_trigger_volumes_state!=NULL);
+	match_assert(THIS_FILE, 107, g_scenario_kill_trigger_volumes_state->map_initialized);
 
 	if (trigger_volume_index != NONE)
 	{
 		scenario const *scenario = global_scenario_get();
-		scenario_trigger_volume const *trigger = TAG_BLOCK_GET_ELEMENT(&scenario->trigger_volumes, trigger_volume_index, scenario_trigger_volume const);
+		scenario_trigger_volume const *trigger = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 112, scenario)->trigger_volumes, trigger_volume_index, scenario_trigger_volume const);
 
 		if (trigger->kill_trigger_volume_index != NONE)
 		{
-			match_assert(THIS_FILE, 107, IN_RANGE(trigger->kill_trigger_volume_index, 0, MAXIMUM_TRIGGER_VOLUMES_PER_SCENARIO-1));
+			match_assert(THIS_FILE, 117, IN_RANGE(trigger->kill_trigger_volume_index, 0, MAXIMUM_TRIGGER_VOLUMES_PER_SCENARIO-1));
 
-			BIT_VECTOR_SET_FLAG(g_scenario_kill_trigger_volumes_state->inactive_volumes_bit_vector, trigger->kill_trigger_volume_index, true);
+			BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 119, g_scenario_kill_trigger_volumes_state->inactive_volumes_bit_vector), trigger->kill_trigger_volume_index, true);
 		}
 		else
 		{
@@ -118,9 +118,9 @@ bool scenario_kill_trigger_volume_test_object(long object_index)
 
 		match_assert(THIS_FILE, 145, IN_RANGE(kill_trigger_index, 0, MAXIMUM_TRIGGER_VOLUMES_PER_SCENARIO-1));
 
-		if (!BIT_VECTOR_TEST_FLAG(g_scenario_kill_trigger_volumes_state->inactive_volumes_bit_vector, kill_trigger_index))
+		if (!BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 147, g_scenario_kill_trigger_volumes_state->inactive_volumes_bit_vector), kill_trigger_index))
 		{
-			s_scenario_kill_trigger_volume const *scenario_kill_trigger_volume = TAG_BLOCK_GET_ELEMENT(&scenario->kill_trigger_volumes, kill_trigger_index, s_scenario_kill_trigger_volume const);
+			s_scenario_kill_trigger_volume const *scenario_kill_trigger_volume = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 149, scenario)->kill_trigger_volumes, kill_trigger_index, s_scenario_kill_trigger_volume const);
 
 			if (scenario_kill_trigger_volume->trigger_volume_index != NONE)
 			{

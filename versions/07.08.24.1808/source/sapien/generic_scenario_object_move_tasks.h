@@ -6,6 +6,9 @@
 
 #include "math/real_math.h"
 #include "sapien/create_tool_move_task.h"
+#include "sapien/undo_redo_translation.h"
+
+#include <boost/shared_ptr.hpp>
 
 /* ---------- types */
 
@@ -27,6 +30,7 @@ private:
 	scenario_object_collection &m_collection;
 	real_point3d m_position;
 	real m_initial_distance;
+	boost::shared_ptr<c_undo_redo_translation> m_undo;
 };
 
 /* Turns the selected objects in one plane of the object that has the focus. */
@@ -50,6 +54,7 @@ private:
 	real_plane3d m_rotation_plane;
 	real_point3d m_center;
 	real_vector3d m_planar_vector;
+	boost::shared_ptr<c_undo_redo_translation> m_undo;
 };
 
 /* Moves the selected objects to the place in the level below the mouse. */
@@ -63,6 +68,7 @@ public:
 
 protected:
 	scenario_object_collection &m_collection;
+	boost::shared_ptr<c_undo_redo_translation> m_undo;
 };
 
 /* ---------- prototypes */

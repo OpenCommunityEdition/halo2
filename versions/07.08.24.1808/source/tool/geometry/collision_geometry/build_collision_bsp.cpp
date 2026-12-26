@@ -1,5 +1,6 @@
 /* ---------- headers */
 
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "cseries/progress.h"
 #include "errors/error_report.h"
@@ -27,10 +28,6 @@ enum
 	_surface_below_plane_bit = 0,
 	_surface_above_plane_bit
 };
-
-/* ---------- macros */
-
-#define BSP2D_SPLIT_COST(below_count, above_count) (abs((below_count) - (above_count)) + 2 * ((below_count) + (above_count)))
 
 /* ---------- types */
 
@@ -68,7 +65,7 @@ struct leaf_s
 /* Chops the surfaces into the leaves. */
 struct surface_axe_s : public bsp_polygon_chopper
 {
-	surface_axe_s(collision_geometry *geometry, array_template<leaf_s> *leaves)
+	surface_axe_s(collision_geometry const *geometry, array_template<leaf_s> *leaves)
 		: bsp_polygon_chopper(geometry->bsp3d_nodes.count, geometry->bsp3d_nodes.get_elements(), geometry->planes.count, geometry->planes.get_elements(), -BSP3D_EPSILON, false, false),
 		geometry(geometry),
 		leaves(leaves)
@@ -78,12 +75,10 @@ struct surface_axe_s : public bsp_polygon_chopper
 	void chop(long surface_index)
 	{
 		real_polygon3d polygon;
-		long point_count;
 
 		this->surface_index = surface_index;
 		polygon.resize(MAXIMUM_VERTICES_PER_COLLISION_SURFACE);
-		point_count = geometry->collision_surface_polygon(surface_index, polygon.elements);
-		polygon.resize(point_count);
+		polygon.resize(geometry->collision_surface_polygon(surface_index, polygon.get_elements()));
 		bsp_polygon_chopper::chop(polygon, geometry->surfaces.element(surface_index).plane_designator);
 	}
 
@@ -91,13 +86,14 @@ struct surface_axe_s : public bsp_polygon_chopper
 	{
 		if (leaf_index != NONE && on_node_index != NONE)
 		{
-			surface_plane_s &surface_plane = leaves->element(leaf_index).get_surface_plane(polygon_plane_designator);
+			leaf_s &leaf = leaves->element(leaf_index);
+			surface_plane_s &surface_plane = leaf.get_surface_plane(polygon_plane_designator);
 
 			surface_plane.surface_indices.new_element() = surface_index;
 		}
 	}
 
-	collision_geometry *geometry;
+	collision_geometry const *geometry;
 	array_template<leaf_s> *leaves;
 	long surface_index;
 };
@@ -128,6 +124,8 @@ struct collision_bsp_engineer_s
 
 bool collision_geometry::build_collision_bsp()
 {
+	bool success = false;
+
 	match_assert(THIS_FILE, 133, !TEST_BIT(status_flags, _collision_geometry_status_built_collision_bsp_bit));
 
 	{
@@ -138,13 +136,16 @@ bool collision_geometry::build_collision_bsp()
 
 		if (TEST_FLAG(parameter_flags, _collision_geometry_verbose_bit))
 		{
-			printf("built collision bsp - %d leaves %d bsp2d nodes %d bsp2d references\n", leaves.count, bsp2d_nodes.count, bsp2d_references.count);
+			// "built collision bsp - %d leaves %d bsp2d nodes %d bsp2d references\n"
+			wprintf(c_string_resource(3458).c_str(), leaves.count, bsp2d_nodes.count, bsp2d_references.count);
 		}
+
+		success = true;
 	}
 
 	SET_FLAG(status_flags, _collision_geometry_status_built_collision_bsp_bit, true);
 
-	return true;
+	return success;
 }
 
 void collision_bsp_engineer_s::build_leaves()
@@ -155,7 +156,7 @@ void collision_bsp_engineer_s::build_leaves()
 
 		leaves.resize(geometry.leaf_count);
 
-		progress_new("building initial leaves...");
+		progress_new(c_string_resource(5068).c_str()); // "building initial leaves..."
 		for (long surface_index = 0; surface_index < geometry.surfaces.count; surface_index++)
 		{
 			progress_update(surface_index, geometry.surfaces.count);
@@ -177,7 +178,7 @@ void collision_bsp_engineer_s::build_collision_leaves()
 	geometry.leaves.resize(geometry.leaf_count);
 	overlapping_surface_flags.resize(BIT_VECTOR_SIZE_IN_LONGS(geometry.surfaces.count));
 
-	progress_new("building collision leaves...");
+	progress_new(c_string_resource(5069).c_str()); // "building collision leaves..."
 	for (long leaf_index = 0; leaf_index < geometry.leaf_count; leaf_index++)
 	{
 		leaf_s &leaf = leaves.element(leaf_index);
@@ -215,9 +216,9 @@ word collision_bsp_engineer_s::build_leaf_flags(leaf_s const &leaf)
 
 		for (long surface_index = 0; surface_index < surface_plane.surface_indices.count; surface_index++)
 		{
-			large_collision_surface const &surface = geometry.surfaces.element(surface_plane.surface_indices.element(surface_index));
+			long collision_surface_index = *surface_plane.surface_indices.get_element(surface_index);
 
-			if (TEST_FLAG(surface.flags, _collision_surface_two_sided_bit))
+			if (TEST_FLAG(geometry.surfaces.element(collision_surface_index).flags, _collision_surface_two_sided_bit))
 			{
 				SET_FLAG(flags, _collision_leaf_contains_two_sided_bit, true);
 				break;
@@ -231,22 +232,18 @@ word collision_bsp_engineer_s::build_leaf_flags(leaf_s const &leaf)
 /* Returns a child index: of a node, or of the only surface. */
 long collision_bsp_engineer_s::build_bsp2d(short projection, bool projection_sign, array_template<long> &surface_indices)
 {
+	long child_index = NONE;
 	bool reported = false;
 	real_plane2d plane;
-	long child_index;
 
 	/* Surfaces that no plane divides lie on top of each other: drop the smallest ones. */
 	while (surface_indices.count > 1 && !find_splitting_plane(projection, projection_sign, surface_indices, plane))
 	{
-		long smallest_index;
-		real smallest_area;
-		long index;
-
 		if (!reported)
 		{
 			long report_index = NONE;
 
-			for (index = 0; index < surface_indices.count; index++)
+			for (long index = 0; index < surface_indices.count; index++)
 			{
 				long surface_index = surface_indices.element(index);
 
@@ -261,6 +258,7 @@ long collision_bsp_engineer_s::build_bsp2d(short projection, bool projection_sig
 						{
 							long string_surface_index = surface_indices.element(string_index);
 							array_template<long> const &triangle_designators = geometry.surface_to_connected_triangle_designators.element(string_surface_index).triangle_designators;
+							long unused = 0; // the original has a local here that it only clears
 
 							if (string_index > 0)
 							{
@@ -270,7 +268,7 @@ long collision_bsp_engineer_s::build_bsp2d(short projection, bool projection_sig
 
 							for (long triangle_index = 0; triangle_index < triangle_designators.count; triangle_index++)
 							{
-								long triangle_designator = triangle_designators.element(triangle_index);
+								long triangle_designator = *triangle_designators.get_element(triangle_index);
 								long connected_triangle_index = LARGE_BSP3D_DESIGNATOR_INDEX(triangle_designator);
 								bool reversed = LARGE_BSP3D_DESIGNATOR_FLAG(triangle_designator);
 
@@ -289,7 +287,7 @@ long collision_bsp_engineer_s::build_bsp2d(short projection, bool projection_sig
 							}
 						}
 
-						report_index = match_report_warning(THIS_FILE, 327)(geometry.error_state, "overlapping surfaces", "(surfaces %s) - may be caused by t-junctions or slivers from the triangle chopper", surface_string);
+						report_index = match_report_warning(THIS_FILE, 328)(geometry.error_state, "overlapping surfaces", "(surfaces %s) - may be caused by t-junctions or slivers from the triangle chopper", surface_string);
 					}
 
 					geometry.error_add_collision_surface(report_index, surface_index, global_real_argb_red);
@@ -303,9 +301,10 @@ long collision_bsp_engineer_s::build_bsp2d(short projection, bool projection_sig
 			}
 		}
 
-		smallest_area = REAL_MAX;
-		smallest_index = NONE;
-		for (index = 0; index < surface_indices.count; index++)
+		real smallest_area = REAL_MAX;
+		long smallest_index = NONE;
+
+		for (long index = 0; index < surface_indices.count; index++)
 		{
 			real area = geometry.collision_surface_area(surface_indices.element(index));
 
@@ -323,13 +322,11 @@ long collision_bsp_engineer_s::build_bsp2d(short projection, bool projection_sig
 		long node_index = geometry.bsp2d_nodes.new_element_index();
 		array_template<long> below_surface_indices;
 		array_template<long> above_surface_indices;
-		long below_child_index;
-		long above_child_index;
 
 		build_surface_indices(projection, projection_sign, surface_indices, plane, below_surface_indices, above_surface_indices);
-		below_child_index = build_bsp2d(projection, projection_sign, below_surface_indices);
-		above_child_index = build_bsp2d(projection, projection_sign, above_surface_indices);
 
+		long below_child_index = build_bsp2d(projection, projection_sign, below_surface_indices);
+		long above_child_index = build_bsp2d(projection, projection_sign, above_surface_indices);
 		large_bsp2d_node &node = geometry.bsp2d_nodes.element(node_index);
 
 		node.plane = plane;
@@ -352,7 +349,7 @@ bool collision_bsp_engineer_s::find_splitting_plane(short projection, bool proje
 
 	for (long index = 0; index < surface_indices.count; index++)
 	{
-		long surface_index = surface_indices.element(index);
+		long surface_index = *surface_indices.get_element(index);
 		long first_edge_index = geometry.surfaces.element(surface_index).first_edge_index;
 		long edge_index = first_edge_index;
 
@@ -363,13 +360,13 @@ bool collision_bsp_engineer_s::find_splitting_plane(short projection, bool proje
 			real_point2d p0;
 			real_point2d p1;
 			real_plane2d edge_plane;
-			double cost;
 
 			project_point3d(&geometry.vertices.element(edge.vertex_indices[edge_side]).point, projection, projection_sign, &p0);
 			project_point3d(&geometry.vertices.element(edge.vertex_indices[!edge_side]).point, projection, projection_sign, &p1);
 			plane2d_from_points(&edge_plane, &p0, &p1);
 
-			cost = compute_split_cost(projection, projection_sign, surface_indices, edge_plane);
+			double cost = compute_split_cost(projection, projection_sign, surface_indices, edge_plane);
+
 			if (best_cost > cost)
 			{
 				best_cost = cost;
@@ -393,7 +390,7 @@ double collision_bsp_engineer_s::compute_split_cost(short projection, bool proje
 
 	for (long index = 0; index < surface_indices.count; index++)
 	{
-		byte flags = test_surface(plane, projection, projection_sign, surface_indices.element(index));
+		byte flags = test_surface(plane, projection, projection_sign, *surface_indices.get_element(index));
 
 		if (TEST_FLAG(flags, _surface_below_plane_bit))
 		{
@@ -407,7 +404,7 @@ double collision_bsp_engineer_s::compute_split_cost(short projection, bool proje
 
 	if (below_count > 0 && below_count < surface_indices.count && above_count > 0 && above_count < surface_indices.count)
 	{
-		cost = BSP2D_SPLIT_COST(below_count, above_count);
+		cost = bsp_plane_split_cost(below_count, above_count);
 	}
 
 	return cost;
@@ -417,7 +414,7 @@ void collision_bsp_engineer_s::build_surface_indices(short projection, bool proj
 {
 	for (long index = 0; index < surface_indices.count; index++)
 	{
-		long surface_index = surface_indices.element(index);
+		long surface_index = *surface_indices.get_element(index);
 		byte flags = test_surface(plane, projection, projection_sign, surface_index);
 
 		if (TEST_FLAG(flags, _surface_below_plane_bit))

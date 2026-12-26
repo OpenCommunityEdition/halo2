@@ -4,6 +4,7 @@
 
 /* ---------- headers */
 
+#include "architect/h2alang/h2alang.h"
 #include "guerilla/InPlaceList.h"
 #include "tag_files/tag_groups.h"
 #include "tool/tag_block_format_element.h"
@@ -55,20 +56,14 @@ public:
 	virtual CString get_string(long index)
 	{
 		CString str;
+		long element_index = m_has_none ? index - 1 : index;
+		wchar_t* name = format_block_element_name(m_tag_index, m_block, element_index, str.GetBuffer(MAXIMUM_CELL_TEXT_LENGTH), MAXIMUM_CELL_TEXT_LENGTH);
 
-		if (m_has_none)
-		{
-			index--;
-		}
-
-		char* buffer = str.GetBuffer(MAXIMUM_CELL_TEXT_LENGTH);
-
-		if (!format_block_element_name(m_tag_index, m_block, index, buffer, MAXIMUM_CELL_TEXT_LENGTH))
-		{
-			csstrnzcpy(buffer, index == NONE ? "NONE" : "BAD", MAXIMUM_CELL_TEXT_LENGTH);
-		}
-		buffer[MAXIMUM_CELL_TEXT_LENGTH - 1] = '\0';
 		str.ReleaseBuffer();
+		if (!name)
+		{
+			str = (element_index == NONE ? c_string_resource(21) : c_string_resource(582)).c_str();
+		}
 
 		return str;
 	}

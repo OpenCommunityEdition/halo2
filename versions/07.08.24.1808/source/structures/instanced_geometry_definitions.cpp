@@ -203,11 +203,13 @@ bool structure_instanced_geometry_definition_postprocess(long tag_index, structu
 
 			geometry_block_info_initialize(&definition->block_info);
 
-			success = geometry_postprocess(tag_index, &render_data->section, &definition->section_info);
-
-			if (success)
+			if (geometry_postprocess(tag_index, &render_data->section, &definition->section_info))
 			{
 				get_runtime_platform_type();
+			}
+			else
+			{
+				success = false;
 			}
 
 			success = success && geometry_section_build_block_info(tag_index, &definition->render_data, &definition->block_info);
@@ -225,8 +227,8 @@ bool structure_instanced_geometry_definition_postprocess(long tag_index, structu
 
 static bool load_old_structure_instanced_geometry_render_info(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
-	structure_instanced_geometry_render_info_v1 *old_render_info = (structure_instanced_geometry_render_info_v1 *)old_elements;
 	structure_instanced_geometry_render_info *new_render_info = (structure_instanced_geometry_render_info *)new_elements;
+	structure_instanced_geometry_render_info_v1 *old_render_info = (structure_instanced_geometry_render_info_v1 *)old_elements;
 	structure_cluster_data *render_data;
 	structure_cluster_data_old *old_render_data;
 
@@ -236,6 +238,12 @@ static bool load_old_structure_instanced_geometry_render_info(unsigned long vers
 	tag_block_resize(&new_render_info->render_data, 1);
 	render_data = TAG_BLOCK_GET_ELEMENT(&new_render_info->render_data, 0, structure_cluster_data);
 	old_render_data = TAG_BLOCK_GET_ELEMENT(&old_render_info->render_data, 0, structure_cluster_data_old);
+
+	if (!old_render_data)
+	{
+		return false;
+	}
+
 	geometry_section_move(&render_data->section, &old_render_data->section);
 	geometry_section_build_subparts_from_subclusters(&render_data->section, old_render_data, &old_render_info->subclusters, &new_render_info->index_reorder_table);
 	tag_block_resize(&old_render_data->strip_segment_references, 0);
@@ -255,7 +263,9 @@ static void structure_instanced_geometry_definition_delete(tag_block *block, lon
 
 	if (definition->render_data.count > 0)
 	{
-		geometry_delete(&TAG_BLOCK_GET_ELEMENT(&definition->render_data, 0, structure_cluster_data)->section);
+		structure_cluster_data *render_data = TAG_BLOCK_GET_ELEMENT(&definition->render_data, 0, structure_cluster_data);
+
+		geometry_delete(&render_data->section);
 	}
 }
 

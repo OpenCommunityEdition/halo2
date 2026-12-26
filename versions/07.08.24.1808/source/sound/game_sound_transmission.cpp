@@ -128,7 +128,7 @@ void game_sound_calculate_obstruction(long listener_index, s_game_sound_obstruct
 		}
 	}
 
-	collision_log_end_user(THIS_FILE, 669);
+	collision_log_end_user(THIS_FILE, 597);
 }
 
 bool sound_occluded_simply(long user_index, s_sound_source const *source, real occlusion_multiplier)

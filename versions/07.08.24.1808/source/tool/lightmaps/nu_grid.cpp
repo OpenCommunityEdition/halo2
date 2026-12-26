@@ -54,7 +54,7 @@ struct s_nu_grid_ray_test
 class c_nu_grid_mesh
 {
 public:
-	c_nu_grid_mesh(c_lightmap_intermediate_geometry const *geometry, long section_index, bool only_sky);
+	c_nu_grid_mesh(c_lightmap_geometry const *geometry, long section_index, bool only_sky);
 
 	bool test_ray(long triangle_index, s_nu_grid_ray_test const *ray_test, s_nu_grid_ray const *ray, s_nu_grid_hit *hit) const;
 	void finish_hit(s_nu_grid_ray const *ray, s_nu_grid_hit *hit) const;
@@ -66,7 +66,7 @@ public:
 		return &m_geometry->m_mesh_triangles[triangle_index + m_first_triangle_index];
 	}
 
-	c_lightmap_intermediate_geometry const *m_geometry;
+	c_lightmap_geometry const *m_geometry;
 	long m_section_index;
 	long m_first_triangle_index;
 	long m_triangle_count;
@@ -124,7 +124,7 @@ static bool __cdecl nu_grid_cell_hash_entry_compare(void const *a, void const *b
 
 /* ---------- code: c_nu_grid_mesh */
 
-c_nu_grid_mesh::c_nu_grid_mesh(c_lightmap_intermediate_geometry const *geometry, long section_index, bool only_sky)
+c_nu_grid_mesh::c_nu_grid_mesh(c_lightmap_geometry const *geometry, long section_index, bool only_sky)
 {
 	long triangle_count = geometry->m_mesh_triangles.size();
 
@@ -230,7 +230,7 @@ bool c_nu_grid_mesh::test_ray(long triangle_index, s_nu_grid_ray_test const *ray
 				if (triangle->m_material_index == NONE)
 				{
 					hit->type = _nu_grid_hit_type_sky;
-					c_lightmap_intermediate_triangle const &geometry_triangle = m_geometry->m_triangles[triangle_index + m_first_triangle_index];
+					c_lightmap_triangle const &geometry_triangle = m_geometry->m_triangles[triangle_index + m_first_triangle_index];
 
 					if (!ray->ignore_sky && (ray->sky_region_index == NONE || geometry_triangle.m_sky_region_index == ray->sky_region_index))
 					{
@@ -533,7 +533,7 @@ bool c_nug::test_ray_from_origin(s_nu_grid_ray_origin const *ray_origin, s_nu_gr
 
 			if (m_cell_hash.find(&current_key, &data))
 			{
-				s_nu_grid_cell const *cell = &m_cells[*data];
+				s_nug_cell const *cell = &m_cells[*data];
 				long reference_index = cell->first_reference_index;
 				long reference_count = cell->reference_count;
 				bool found = false;
@@ -665,7 +665,7 @@ void c_nug::get_bounds(real_rectangle3d *bounds)
 	*bounds = m_bounds;
 }
 
-void c_nug::add_geometry(c_lightmap_intermediate_geometry const *geometry, long section_index, bool only_sky)
+void c_nug::add_geometry(c_lightmap_geometry const *geometry, long section_index, bool only_sky)
 {
 	match_assert(THIS_FILE, 557, !m_built);
 	match_assert(THIS_FILE, 558, !m_mesh);
@@ -861,7 +861,7 @@ bool c_nug::build(bool print_statistics)
 										new_cell_index = find_duplicate_cell(x_index, y_index, z_index, &*cell_designators.begin(), cell_reference_count);
 										if (new_cell_index == NONE)
 										{
-											s_nu_grid_cell new_cell;
+											s_nug_cell new_cell;
 
 											new_cell_index = m_cells.size();
 											g_nu_grid_cell_bounds.push_back(cell_bounds);
@@ -1026,7 +1026,7 @@ long c_nug::find_duplicate_cell(long x, long y, long z, long const *references, 
 
 					if (m_cell_hash.find_unsorted(nug_designator_build(other_x, other_y, other_z, m_maximum_dimension), &cell_index))
 					{
-						s_nu_grid_cell const *cell = &m_cells[*cell_index];
+						s_nug_cell const *cell = &m_cells[*cell_index];
 
 						if (cell->reference_count == reference_count && !csmemcmp(&m_references[cell->first_reference_index], references, reference_count * sizeof(long)))
 						{
@@ -1098,11 +1098,6 @@ void c_nug_instance::get_bounds(real_rectangle3d *bounds)
 		matrix4x3_transform_point(&m_transform, &corners[vertex_index], &corners[vertex_index]);
 		real_rectangle3d_enclose_point(bounds, &corners[vertex_index]);
 	}
-}
-
-i_nug_owner *c_nug_instance::get_owner()
-{
-	return m_owner;
 }
 
 /* ---------- code: triangles and rectangles */

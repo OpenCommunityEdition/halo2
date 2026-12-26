@@ -8,9 +8,18 @@
 #include "math/real_math.h"
 #include "tag_files/tag_groups.h"
 
+#undef THIS_FILE
+#define THIS_FILE ".\\real_vector2d_dialog.cpp"
+
 /* ---------- message map */
 
+#define new match_debug_new(16)
 IMPLEMENT_DYNCREATE(real_vector2d_dialog, field_dialog_named_with_units)
+#undef new
+
+real_vector2d_dialog::real_vector2d_dialog()
+{
+}
 
 BEGIN_MESSAGE_MAP(real_vector2d_dialog, field_dialog_named_with_units)
 	ON_EN_CHANGE(IDC_REAL_VECTOR2D_I, SetModifiedFlag)
@@ -18,15 +27,6 @@ BEGIN_MESSAGE_MAP(real_vector2d_dialog, field_dialog_named_with_units)
 END_MESSAGE_MAP()
 
 /* ---------- code */
-
-real_vector2d_dialog::real_vector2d_dialog()
-{
-}
-
-BOOL real_vector2d_dialog::create(CWnd* parent, field_information* new_field_info)
-{
-	return field_dialog_named_with_units::create(parent, IDD, new_field_info, _field_real_vector2d);
-}
 
 void real_vector2d_dialog::DoDataExchange(CDataExchange* data_exchange)
 {
@@ -40,4 +40,9 @@ void real_vector2d_dialog::DoDataExchange(CDataExchange* data_exchange)
 		TolerantDDX_Text(data_exchange, IDC_REAL_VECTOR2D_I, ((real_vector2d*)field_info->address)->i);
 		TolerantDDX_Text(data_exchange, IDC_REAL_VECTOR2D_J, ((real_vector2d*)field_info->address)->j);
 	}
+}
+
+BOOL real_vector2d_dialog::create(CWnd* parent, field_information* new_field_info)
+{
+	return field_dialog_named_with_units::create(parent, IDD, new_field_info, _field_real_vector2d);
 }

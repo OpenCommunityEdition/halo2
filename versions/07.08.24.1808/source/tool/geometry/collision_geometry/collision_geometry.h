@@ -169,7 +169,7 @@ public:
 	void write_collision_geometry_to_tag(collision_bsp *bsp, array_template<long> const *material_remap_table) const;
 	void write_collision_bsp_to_tag(collision_bsp *bsp) const;
 
-	long get_bsp_plane(long connected_plane_designator);
+	long get_bsp_plane(long connected_plane_designator) const;
 	long bsp3d_find_maximum_depth(long node_index) const;
 	long collision_surface_polygon(long surface_index, real_point3d *const points) const;
 	real collision_surface_area(long surface_index) const;
@@ -182,6 +182,8 @@ private:
 	static bool material_index_compare_function(long const *material_index0, long const *material_index1, void const *compare_data);
 
 	long add_collision_vertex(long connected_point_index);
+	long add_collision_edge(long connected_edge_index, long surface_index, bool reversed, long vertex0_index, long vertex1_index);
+	long new_edge(long connected_edge_index);
 	long add_surface_to_edge(long edge_index, bool collision_edge_side, long surface_index, long vertex0_index, long vertex1_index);
 	long add_collision_surface(long connected_triangle_index, bool reversed);
 
@@ -197,7 +199,7 @@ private:
 	void fix_element_indices();
 
 public:
-	char name[32];
+	wchar_t name[32];
 	unsigned long parameter_flags;
 	unsigned long status_flags;
 	real_rectangle3d world_bounds;
@@ -237,5 +239,13 @@ public:
 
 	long unknown_128;
 };
+
+/* ---------- inline code */
+
+/* of a plane that leaves so many polygons on its sides; the name is ours */
+inline double bsp_plane_split_cost(long below_count, long above_count)
+{
+	return 2 * (below_count + above_count) + abs(below_count - above_count);
+}
 
 #endif // __COLLISION_GEOMETRY_H__

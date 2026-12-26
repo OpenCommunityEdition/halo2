@@ -17,11 +17,11 @@ static field_information_handler_map g_field_information_handlers;
 
 c_field_information_handler* c_field_information_handler::find_handler(tag_field const* field)
 {
-	if (g_field_information_handlers.empty())
+	if (!g_field_information_handlers.size() && get_first())
 	{
-		for (c_startup_list_datum<c_field_information_handler>* datum = g_first; datum; datum = datum->get_next())
+		for (c_startup_list_datum<c_field_information_handler>* datum = get_first(); datum; datum = datum->get_next())
 		{
-			c_field_information_handler* info_handler = static_cast<c_field_information_handler*>(datum);
+			c_field_information_handler* info_handler = datum->get_datum();
 
 			g_field_information_handlers.insert(field_information_handler_map::value_type(info_handler->get_field_id(), info_handler));
 		}
@@ -29,7 +29,7 @@ c_field_information_handler* c_field_information_handler::find_handler(tag_field
 
 	c_field_information_handler* result = NULL;
 
-	if (!g_field_information_handlers.empty())
+	if (g_field_information_handlers.size())
 	{
 		std::pair<field_information_handler_map::const_iterator, field_information_handler_map::const_iterator> handler_range = g_field_information_handlers.equal_range(field->id);
 

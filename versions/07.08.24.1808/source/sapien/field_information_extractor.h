@@ -44,7 +44,7 @@ public:
 	virtual void deactivate() = 0;
 };
 
-class field_extractor_factory
+class __declspec(novtable) field_extractor_factory
 {
 public:
 	virtual field_information_extractor *create(field_information_extractor *parent) = 0;

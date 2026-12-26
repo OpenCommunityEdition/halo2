@@ -914,6 +914,7 @@ render_model_section_data const *render_model_section_get_cached_section_data(re
 void render_model_definition_get_node_orientation(render_model_definition const *definition, short node_index, real_orientation *output)
 {
 	render_model_node const *node = TAG_BLOCK_GET_ELEMENT(&definition->nodes, node_index, render_model_node);
+	match_assert(THIS_FILE, 1244, node);
 
 	output->rotation = node->default_rotation;
 	output->translation = node->default_translation;
@@ -923,6 +924,7 @@ void render_model_definition_get_node_orientation(render_model_definition const 
 void render_model_flag_deterministic_nodes(long render_model_definition_index, c_static_flags<MAXIMUM_NODES_PER_MODEL> *flags)
 {
 	render_model_definition const *render_model = render_model_definition_get(render_model_definition_index);
+	match_assert(THIS_FILE, 1258, render_model);
 
 	for (long marker_group_index = 0; marker_group_index < render_model->marker_groups.count; marker_group_index++)
 	{
@@ -999,6 +1001,7 @@ void render_model_flag_sections_which_require_render_only_nodes(long render_mode
 	match_assert(THIS_FILE, 1341, section_flags);
 
 	render_model_definition const *render_model = render_model_definition_get(render_model_definition_index);
+	match_assert(THIS_FILE, 1344, render_model);
 	long region_index;
 
 	for (region_index = 0; region_index < render_model->regions.count; region_index++)
@@ -1018,6 +1021,7 @@ void render_model_flag_sections_which_require_render_only_nodes(long render_mode
 				if (section_index != NONE && !section_flags->test(section_index))
 				{
 					render_model_section const *section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, section_index, render_model_section);
+					match_assert(THIS_FILE, 1367, section);
 
 					if (section->section_data.count > 0)
 					{

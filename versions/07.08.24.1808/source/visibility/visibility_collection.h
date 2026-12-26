@@ -12,7 +12,7 @@
 
 /* ---------- constants */
 
-#define VISIBILITY_COLLECTION_H "..\\..\\source\\visibility\\visibility_collection.h"
+#define VISIBILITY_COLLECTION_H "e:\\h2v\\main\\source\\visibility\\visibility_collection.h"
 
 enum e_collection_type
 {

@@ -16,6 +16,7 @@
 #ifdef _XBOX
 #include "rasterizer/xbox/rasterizer_xbox_shader_submit_new.h"
 #endif
+#include "render/render.h"
 #include "render/render_submit.h"
 #include "render/shader_extern_info.h"
 #include "shaders/shader_definitions.h"
@@ -36,7 +37,7 @@ enum
 };
 
 #ifdef TAG_BUILD
-#define THIS_FILE "\\halo2\\source\\effects\\particle_definitions.cpp"
+#define THIS_FILE "..\\effects\\particle_definitions.cpp"
 #endif
 
 /* ---------- types */
@@ -200,7 +201,7 @@ long c_particle_sprite_definition_interface::get_effect_location_count(void) con
 
 effect_location_definition const *c_particle_sprite_definition_interface::get_effect_locations(void) const
 {
-	return (effect_location_definition const *)m_definition->m_locations.address;
+	return (effect_location_definition const *)tag_block_get_address(&m_definition->m_locations);
 }
 
 s_shader_postprocess_definition_new const *c_particle_sprite_definition_interface::get_postprocess_definition(void) const
@@ -275,6 +276,11 @@ void c_particle_definition::render_particles(
 	long layer_index,
 	long pass_index) const
 {
+	if (!render_particles_enabled)
+	{
+		return;
+	}
+
 	bool valid = true;
 
 	if (m_postprocess_definition.count > 0)
@@ -288,10 +294,10 @@ void c_particle_definition::render_particles(
 
 		if (rasterizer_particle_group_begin(m_billboard_type, 0, shader_index, layer_index, pass_index, global_identity4x3))
 		{
+			s_particle_render_context callback_data;
 			c_particle_state_list particle_states;
 			s_shader_postprocess_definition_new const *postprocess_definition = get_postprocess_definition();
 			long bitmap_group_index = NONE;
-			s_particle_render_context callback_data;
 
 			render_submit_profile_increment(_render_submit_profile_type_visible, _render_submit_geometry_type_particles, _render_submit_attribute_count);
 			render_submit_profile_increment(_render_submit_profile_type_visible, _render_submit_geometry_type_particles, _render_submit_attribute_primitives);
@@ -314,12 +320,12 @@ void c_particle_definition::render_particles(
 
 					if (callback_data.bitmap_group->sequences.count > 0)
 					{
-						callback_data.bitmap_sequence = TAG_BLOCK_GET_ELEMENT(&callback_data.bitmap_group->sequences, callback_data.definition->m_first_sequence_index % callback_data.bitmap_group->sequences.count, bitmap_group_sequence);
+						callback_data.bitmap_sequence = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 252, callback_data.bitmap_group)->sequences, callback_data.definition->m_first_sequence_index % callback_data.bitmap_group->sequences.count, bitmap_group_sequence);
 					}
 
 					if (callback_data.bitmap_group->bitmaps.count > 0)
 					{
-						bitmap_data const *bitmap = TAG_BLOCK_GET_ELEMENT(&callback_data.bitmap_group->bitmaps, 0, bitmap_data);
+						bitmap_data const *bitmap = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 257, callback_data.bitmap_group)->bitmaps, 0, bitmap_data);
 
 						if (bitmap->width != bitmap->height)
 						{
@@ -357,18 +363,18 @@ void c_particle_definition::render_callback(
 {
 	s_particle_render_context *render_data = (s_particle_render_context *)user_data;
 	c_particle_definition const *definition = render_data->definition;
-	unsigned long particle_pixel;
-	real next_frame_blend = 0.0f;
-	real rotation = 0.0f;
 	real_argb_color local_color;
+	unsigned long particle_pixel;
 	real_rectangle2d texture0_bounds;
 	real_rectangle2d texture1_bounds;
 	real_point2d registration_point;
+	real next_frame_blend = 0.0f;
 
 	/* The corner of each frame in the bitmap and its size, then the same of the sprite around the position. */
 	real_vector4d texcoord0_expand;
 	real_vector4d texcoord1_expand;
 	real_vector4d corner_expand;
+	real rotation = 0.0f;
 
 	particle_states->update_states(definition->m_used_particle_states & c_particle_state::k_particle_states);
 	rotation = definition->m_rotation.evaluate(particle_states) * (2.0f * _pi);
@@ -388,10 +394,10 @@ void c_particle_definition::render_callback(
 	local_color.red *= tint_color.red;
 	local_color.green *= tint_color.green;
 	local_color.blue *= tint_color.blue;
-	local_color.alpha = PIN(local_color.alpha, 0.0f, 1.0f);
 	local_color.red = PIN(local_color.red, 0.0f, 1.0f);
 	local_color.green = PIN(local_color.green, 0.0f, 1.0f);
 	local_color.blue = PIN(local_color.blue, 0.0f, 1.0f);
+	local_color.alpha = PIN(local_color.alpha, 0.0f, 1.0f);
 	particle_pixel = real_argb_color_to_pixel32(&local_color);
 
 	if (TEST_BIT(definition->m_flags, _particle_runtime_single_sprite_bit))
@@ -423,7 +429,7 @@ void c_particle_definition::render_callback(
 				long sequence_index = definition->m_first_sequence_index + particle->m_random_seed[1] % FLOOR(definition->m_sequence_count, 1);
 
 				sequence_index = PIN(sequence_index, 0, render_data->bitmap_group->sequences.count - 1);
-				render_data->bitmap_sequence = TAG_BLOCK_GET_ELEMENT(&render_data->bitmap_group->sequences, sequence_index, bitmap_group_sequence);
+				render_data->bitmap_sequence = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 370, render_data->bitmap_group)->sequences, sequence_index, bitmap_group_sequence);
 			}
 
 			if (render_data->bitmap_sequence)
@@ -440,8 +446,8 @@ void c_particle_definition::render_callback(
 					real real_frame_index = sprite_count * definition->m_frame_index.evaluate(particle_states);
 					long frame_index = real_to_long_floor(real_frame_index);
 					long next_frame_index = frame_index + 1;
-					bitmap_group_sprite const *this_sprite = TAG_BLOCK_GET_ELEMENT(&render_data->bitmap_sequence->sprites, frame_index % render_data->bitmap_sequence->sprites.count, bitmap_group_sprite);
-					bitmap_group_sprite const *next_sprite = TAG_BLOCK_GET_ELEMENT(&render_data->bitmap_sequence->sprites, next_frame_index % render_data->bitmap_sequence->sprites.count, bitmap_group_sprite);
+					bitmap_group_sprite const *this_sprite = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 386, render_data->bitmap_sequence)->sprites, frame_index % render_data->bitmap_sequence->sprites.count, bitmap_group_sprite);
+					bitmap_group_sprite const *next_sprite = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 387, render_data->bitmap_sequence)->sprites, next_frame_index % render_data->bitmap_sequence->sprites.count, bitmap_group_sprite);
 
 					if (!TEST_BIT(definition->m_flags, _particle_disable_frame_blending_bit))
 					{
@@ -544,18 +550,20 @@ s_shader_postprocess_definition_new const *c_particle_definition::get_postproces
 void c_particle_definition::construct(
 	c_particle_definition *definition)
 {
-	tag_reference_set(&definition->m_shader_template, SHADER_TEMPLATE_DEFINITION_TAG, "shaders\\shader_templates\\transparent\\particle_additive");
+	c_particle_definition *particle_def = definition;
 
-	particle_property_set_default(&definition->m_color, c_particle_state::_particle_age, c_particle_state::_particle_random_seed_1, c_function_definition::_function_type_constant, 0.0f, 1.0f);
-	definition->m_color.get_function().set_color_graph_type(c_function_definition::_function_color_graph_type_two_color);
-	definition->m_color.get_function().set_color(0, 0xffffffff);
-	definition->m_color.get_function().set_color(1, 0xffffffff);
-	definition->m_color.get_function().set_color(2, 0xffffffff);
-	definition->m_color.get_function().set_color(3, 0xffffffff);
-	particle_property_set_default(&definition->m_alpha, c_particle_state::_particle_age, c_particle_state::_particle_random_seed_1, c_function_definition::_function_type_constant, 1.0f, 1.0f);
-	particle_property_set_default(&definition->m_scale, c_particle_state::_particle_age, c_particle_state::_particle_random_seed_1, c_function_definition::_function_type_constant, 1.0f, 1.0f);
-	particle_property_set_default(&definition->m_rotation, c_particle_state::_particle_rotation, c_particle_state::_particle_random_seed_1, c_function_definition::_function_type_identity, 0.0f, 1.0f);
-	particle_property_set_default(&definition->m_frame_index, c_particle_state::_particle_age, c_particle_state::_particle_random_seed_1, c_function_definition::_function_type_identity, 0.0f, 1.0f);
+	tag_reference_set(&particle_def->m_shader_template, SHADER_TEMPLATE_DEFINITION_TAG, "shaders\\shader_templates\\transparent\\particle_additive");
+
+	particle_property_set_default(&particle_def->m_color, c_function_definition::_function_type_constant, c_particle_state::_particle_age, c_particle_state::_particle_random_seed_1, 0.0f, 1.0f);
+	particle_def->m_color.get_function().set_color_graph_type(c_function_definition::_function_color_graph_type_two_color);
+	particle_def->m_color.get_function().set_color(0, 0xffffffff);
+	particle_def->m_color.get_function().set_color(1, 0xffffffff);
+	particle_def->m_color.get_function().set_color(2, 0xffffffff);
+	particle_def->m_color.get_function().set_color(3, 0xffffffff);
+	particle_property_set_default(&particle_def->m_alpha, c_function_definition::_function_type_constant, c_particle_state::_particle_age, c_particle_state::_particle_random_seed_1, 1.0f, 1.0f);
+	particle_property_set_default(&particle_def->m_scale, c_function_definition::_function_type_constant, c_particle_state::_particle_age, c_particle_state::_particle_random_seed_1, 1.0f, 1.0f);
+	particle_property_set_default(&particle_def->m_rotation, c_function_definition::_function_type_identity, c_particle_state::_particle_rotation, c_particle_state::_particle_random_seed_1, 0.0f, 1.0f);
+	particle_property_set_default(&particle_def->m_frame_index, c_function_definition::_function_type_identity, c_particle_state::_particle_age, c_particle_state::_particle_random_seed_1, 0.0f, 1.0f);
 }
 
 bool c_particle_definition::postprocess(
@@ -564,30 +572,30 @@ bool c_particle_definition::postprocess(
 {
 	if (!for_editing)
 	{
+		bool success = true;
 		c_particle_definition *particle_def = (c_particle_definition *)tag_get(PARTICLE_DEFINITION_TAG, tag_index);
 
-		bool success = false;
+		match_assert(THIS_FILE, 554, particle_def);
 
 		if (particle_def->m_shader_template.index != NONE)
 		{
-			success = shader_postprocess(tag_index, &particle_def->m_shader_parameters, particle_def->m_shader_template.index, 0, &particle_def->m_postprocess_definition);
+			success = shader_postprocess(tag_index, particle_def->get_shader_parameters(), particle_def->m_shader_template.index, 0, &particle_def->m_postprocess_definition);
 		}
 		else
 		{
+			success = false;
 			error(_error_silent, "###ERROR particle '%s' does not have a shader template", tag_get_name(tag_index));
 		}
 
 		if (success)
 		{
 			/* a particle that is never visible was not meant */
-			c_function_definition &alpha = particle_def->m_alpha.get_function();
-
-			if (realcmp(alpha.get_clamp_range_min(), 0.0f) && realcmp(alpha.get_clamp_range_max(), 0.0f))
+			if (realcmp(particle_def->m_alpha.get_function().get_clamp_range_min(), 0.0f) && realcmp(particle_def->m_alpha.get_function().get_clamp_range_max(), 0.0f))
 			{
-				alpha.set_function_type(c_function_definition::_function_type_constant);
-				alpha.set_ranged(false);
-				alpha.set_clamp_range_min(1.0f);
-				alpha.set_clamp_range_max(1.0f);
+				particle_def->m_alpha.get_function().set_function_type(c_function_definition::_function_type_constant);
+				particle_def->m_alpha.get_function().set_ranged(false);
+				particle_def->m_alpha.get_function().set_clamp_range_min(1.0f);
+				particle_def->m_alpha.get_function().set_clamp_range_max(1.0f);
 			}
 
 			particle_def->m_alpha.postprocess(true);
@@ -612,8 +620,10 @@ bool c_particle_definition::postprocess(
 
 		return success && particle_def->m_postprocess_definition.count > 0;
 	}
-
-	return true;
+	else
+	{
+		return true;
+	}
 }
 
 /* one vertex shader for each billboard style */
@@ -649,14 +659,10 @@ long c_particle_definition::get_vertex_shader_index(void) const
 /* When every particle shows the same sprite, its corners are calculated only once. */
 void c_particle_definition::calculate_runtime_sprite(void)
 {
-	s_shader_postprocess_definition_new const *postprocess_definition;
 	bool select_random_sequence = TEST_BIT(m_flags, _particle_select_random_sequence_bit);
 	bool animated = !m_frame_index.get_function().is_constant() && m_frame_index.get_output_modifier_type() == c_particle_property::_output_modifier_none;
-	bool several_sprites = false;
-	long bitmap_group_index;
-
-	postprocess_definition = get_postprocess_definition();
-	bitmap_group_index = postprocess_definition->get_bitmap_property(_shader_bitmap_property_diffuse_map)->bitmap_index;
+	s_shader_postprocess_definition_new const *postprocess_definition = get_postprocess_definition();
+	long bitmap_group_index = postprocess_definition->get_bitmap_property(_shader_bitmap_property_diffuse_map)->bitmap_index;
 
 	if (bitmap_group_index != NONE)
 	{
@@ -664,20 +670,37 @@ void c_particle_definition::calculate_runtime_sprite(void)
 
 		if (bitmap_group_index != NONE)
 		{
-			bitmap_group const *bitmap_group = (struct bitmap_group const *)tag_get(BITMAP_GROUP_TAG, bitmap_group_index);
+			bitmap_group *bitmap_group = (struct bitmap_group *)tag_get(BITMAP_GROUP_TAG, bitmap_group_index);
+
+			match_assert(THIS_FILE, 629, bitmap_group);
 
 			if (bitmap_group->sequences.count > 0)
 			{
-				bitmap_group_sequence const *sequence = TAG_BLOCK_GET_ELEMENT(&bitmap_group->sequences, m_first_sequence_index % bitmap_group->sequences.count, bitmap_group_sequence);
-				bool several_frames = animated && sequence->sprites.count > 1;
-				bool several_sequences = select_random_sequence && bitmap_group->sequences.count > 1;
+				long sequence_index = m_first_sequence_index % bitmap_group->sequences.count;
+				bitmap_group_sequence const *sequence = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 634, bitmap_group)->sequences, sequence_index, bitmap_group_sequence);
 
-				several_sprites = several_frames || several_sequences;
+				animated = animated && sequence->sprites.count > 1;
+				select_random_sequence = select_random_sequence && bitmap_group->sequences.count > 1;
+			}
+			else
+			{
+				animated = false;
+				select_random_sequence = false;
 			}
 		}
+		else
+		{
+			animated = false;
+			select_random_sequence = false;
+		}
+	}
+	else
+	{
+		animated = false;
+		select_random_sequence = false;
 	}
 
-	if (!several_sprites)
+	if (!animated && !select_random_sequence)
 	{
 		real frame = m_frame_index.get_function().evaluate_and_map_to_output_range(0.0f, 0.0f);
 		real aspect_ratio = 1.0f;
@@ -694,7 +717,7 @@ void c_particle_definition::calculate_runtime_sprite(void)
 
 			if (group->bitmaps.count > 0)
 			{
-				bitmap_data const *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, 0, bitmap_data);
+				bitmap_data const *bitmap = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 677, group)->bitmaps, 0, bitmap_data);
 
 				if (bitmap->width != bitmap->height)
 				{
@@ -704,7 +727,8 @@ void c_particle_definition::calculate_runtime_sprite(void)
 
 			if (group->sequences.count > 0)
 			{
-				bitmap_group_sequence const *sequence = TAG_BLOCK_GET_ELEMENT(&group->sequences, m_first_sequence_index % group->sequences.count, bitmap_group_sequence);
+				long sequence_index = m_first_sequence_index % group->sequences.count;
+				bitmap_group_sequence *sequence = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 688, group)->sequences, sequence_index, bitmap_group_sequence);
 				long sprite_count = sequence->sprites.count;
 
 				if (TEST_BIT(m_flags, _particle_frame_animation_one_shot_bit))
@@ -714,7 +738,9 @@ void c_particle_definition::calculate_runtime_sprite(void)
 
 				if (sprite_count > 0)
 				{
-					bitmap_group_sprite const *sprite = TAG_BLOCK_GET_ELEMENT(&sequence->sprites, real_to_long_floor(sprite_count * frame) % sequence->sprites.count, bitmap_group_sprite);
+					real real_frame_index = sprite_count * frame;
+					long frame_index = real_to_long_floor(real_frame_index);
+					bitmap_group_sprite const *sprite = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 699, sequence)->sprites, frame_index % sequence->sprites.count, bitmap_group_sprite);
 
 					m_sprite_bounds = sprite->bounds;
 					registration_point = sprite->registration_point;

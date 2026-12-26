@@ -659,7 +659,8 @@ static void build_fog_zone_immersion(structure_bsp *structure, connected_geometr
 
 						if (adjacent_fog_plane && adjacent_immersion == _fog_immersion_intersected)
 						{
-							real distance = plane3d_distance_to_point(&adjacent_fog_plane->plane, vertex);
+							real_point3d const *point = vertex;
+							real distance = plane3d_distance_to_point(&adjacent_fog_plane->plane, point);
 
 							if (distance < -k_real_epsilon)
 							{

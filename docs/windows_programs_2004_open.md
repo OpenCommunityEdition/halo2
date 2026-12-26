@@ -1,6 +1,6 @@
 # What still differs in the Windows programs of September 27 2004
 
-State of December 26 2026, from a complete build: 210 different functions, 60,604 bytes. Where nothing else is said the function is written, does the
+State of December 26 2026, from a complete build: 207 different functions, 56,396 bytes. Where nothing else is said the function is written, does the
 same as the original, and differs in registers, stack slots or the order of instructions. [windows_programs_2004.md](windows_programs_2004.md#state)
 tells what decides that.
 
@@ -18,15 +18,12 @@ tells what decides that.
 | `update_potentially_audible_looping_sound` | `sound/game_sound.cpp` | blam, sapien | 1,097 | two stack slots with equal weight |
 | `start_editing` | `guerilla/function_grid_field_editor.cpp` | guerilla | 1,800 | one stack slot of 4 bytes |
 | `cull_unused_animations` | `animations/animation_definitions.cpp` | blam, tool | 895 | 3 of 319: one use of `final_count` that leaves no code is missing |
-| `rasterize_subcharts` | `tool/lightmaps/texture_atlas.cpp` | tool | 1,581 | 12 to 26 instructions; about 3,000 forms |
-| `reduce` | `tool/lightmaps/texture_atlas.cpp` | tool | 1,563 | the structure is not the original's yet |
 | `merge_radiance_bitmaps` | `tool/lightmaps/lightmaps_util.cpp` | tool | 1,548 | 3 of 528: base and index exchanged |
 | `extract_mipmap_chain` | `bitmaps/bitmap_extract.cpp` | blam, tool | 758 | 29 of 278, a shared sum |
 | `compute_indirect_illumination_entries` | `tool/lightmaps/lightmap_intermediate_geometry.cpp` | tool | 1,291 | 13 of 446: the order of three stores, two slots, one x87 order |
 | `bitmap_2d_alpha_bleed` | `bitmaps/bitmap_utilities.cpp` | blam, tool | 628 | two reloads exchanged |
 | `get_node_ref` | `guerilla/structured_resource.cpp` | sapien, guerilla | 622 | the operator of `_bstr_t` is inlined in the original; see project.md |
 | `tag_file_get_file_reference` | `tag_files/tag_files.cpp` | blam, tool, sapien, guerilla | 269 | 2 of 106, registers; about 7,000 forms |
-| `rasterize` | `tool/lightmaps/texture_atlas.cpp` | tool | 1,064 | registers and slots |
 | `compute_lpc_weights` | `tool/extract_lpc_data.cpp` | tool | 899 | the type that holds the running sum is not known |
 | `get_cell_click_character` | `guerilla/edit_grid_field_renderer.cpp` | guerilla | 614 | 6 of 235, two loads exchanged |
 | `geometry_section_add_resource` | `geometry/geometry_block.cpp` | blam, tool, sapien, guerilla | 148 | 6 of 56: the constant 2 stays in a register in the original |
@@ -59,7 +56,6 @@ choice of registers or places on the stack is another. Some of it is older than 
 - `tool/extract_lpc_data.cpp`: complete. compute_autocorrelation and compute_lpc_weights used iterators and functors of boost (counting_iterator, probably lambda) that are not in our headers; written as loops and own functors
 - `tool/geometry/connected_geometry/process/connected_geometry_edge_builder.cpp`: rectangle3d_center, append and grow_fill of array_template<long>, bit_vector_resize of array_template<unsigned long>: nothing in the file that we know uses them. The original had about 570 more lines before build (its first assertion moved from line 64 to 638 since May 2003), probably functions that the linker dropped
 - `tool/lightmaps/lightmap_intermediate_geometry.cpp`: compute_indirect_illumination_entries: the original does not know that the entry is still 0 when there are no managers (it goes to the assertion, ours past it), and `this` and the step have each other's slot; places and forms of the zeros, scopes of the entry, a helper for the sum tried
-- `tool/lightmaps/lightmap_proxy.cpp`: build_geometry_buckets: one address in the first inlined find_geometry_bucket, `[index + base]` for `[base + index]`; `begin()`, the type of the member or parameter and the scope of the index do not change it
+- `tool/lightmaps/lightmap_proxy.cpp`: build_geometry_buckets: one address in the first inlined find_geometry_bucket, `[index + base]` for `[base + index]`; `begin()`, pointers, references, the type of the member or parameter, a function that is not a member, the scope of the index, declarations and statements in front do not change it
 - `tool/lightmaps/lightmaps.cpp`: compute_light_probe: the instructions are right, only stack slots differ. Their order depends on how many locals are in memory (one more or less turns it), not on names, order or loops; the file name in a block of its own puts the first four right, but joins it with the ray
-- `tool/lightmaps/texture_atlas.cpp`: rasterize: `this` stays in ebx, ours has the flag there or reads it first; rasterize_subcharts: neighbor_y and the bit vector change registers (nesting and order of the tests tried); reduce: registers, and the original computes the address of a copied neighbor once
-- `tool/lightmaps/lightmaps_util.cpp`: complete but for `half_to_real` (0x4daa40, a copy of the inline function in bitmaps.cpp; nothing in the object calls it, so its user was dropped by the linker) and merge_radiance_bitmaps (two addresses in the loop over incident lights, `[base + index]` for `[index + base]`; pointers, order and casts tried)
+- `tool/lightmaps/lightmaps_util.cpp`: complete but for `half_to_real` (0x4daa40, a copy of the inline function in bitmaps.cpp; nothing in the object calls it, so its user was dropped by the linker) and merge_radiance_bitmaps (two addresses in the loop over incident lights, `[base + index]` for `[index + base]`; pointers, order, casts, declarations, the form of `add`, of the count and of the loop tried: none turns them)

@@ -1,5 +1,6 @@
 /* ---------- headers */
 
+#define LIMITS_ARE_ENUMERATORS
 #include "cseries/cseries.h"
 #include "bitmaps/bitmap_group.h"
 #include "editor/function_editor_definitions.h"

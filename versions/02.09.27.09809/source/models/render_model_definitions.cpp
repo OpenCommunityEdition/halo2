@@ -1,5 +1,6 @@
 /* ---------- headers */
 
+#define LIMITS_ARE_ENUMERATORS
 #include "cseries/cseries.h"
 #include "cache/cache_files.h"
 #include "cache/geometry_cache.h"

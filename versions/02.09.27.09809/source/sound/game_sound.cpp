@@ -4087,6 +4087,8 @@ static long sound_effect_collection_find_playback(long sound_effect_collection_i
 	return playback_index;
 }
 
+/* A stand-in: the unoptimized build of Sep 15 has a local for the identifier and one return. Written like that, two stack slots of
+   update_potentially_audible_looping_sound change places in the Windows programs; the cause is not known. */
 static long generate_game_looping_sound_controller_identifier(long game_looping_sound_index, long object_index)
 {
 	if (object_index == NONE)

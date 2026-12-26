@@ -160,6 +160,8 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 	s_scenario_scenery const *scenery = TAG_BLOCK_GET_ELEMENT(&scenario->scenery, scenery_object_index, s_scenario_scenery const);
 	short palette_entry_index = scenery->header.palette_entry_index;
 	long object_index = scenery->object.object_identifier.find_object_index();
+	/* A stand-in, together with the tests in front of the three loops over the regions below that repeat the condition of the loop: they only
+	   decide what the compiler inlines. What the original has instead is not known. */
 	bool valid = palette_entry_index >= 0 && palette_entry_index < scenario->scenery_palette.count && object_index != NONE && !scenery->object.placement_flags.test((e_scenario_object_placement_flags)0);
 
 	if (!valid)

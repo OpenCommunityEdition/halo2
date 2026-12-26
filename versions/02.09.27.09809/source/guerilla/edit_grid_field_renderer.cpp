@@ -65,16 +65,12 @@ long get_cell_click_character(edit_grid_ui_state* ui_state, long row, long colum
 					if (field->field->id == 'sted')
 					{
 						character = button == 2 ? 1 : NONE;
-						break;
+					}
+					else
+					{
+						character = point.x - text_rect.left > text_rect.Width() - text_rect.Height() ? button == 2 : NONE;
 					}
 				}
-				else
-				{
-					break;
-				}
-
-			default:
-				character = point.x - text_rect.left > text_rect.Width() - text_rect.Height() ? button == 2 : NONE;
 				break;
 
 			case _field_long_flags:
@@ -128,6 +124,10 @@ long get_cell_click_character(edit_grid_ui_state* ui_state, long row, long colum
 				character = button_rect.PtInRect(point) ? button == 2 : NONE;
 				break;
 			}
+
+			default:
+				character = point.x - text_rect.left > text_rect.Width() - text_rect.Height() ? button == 2 : NONE;
+				break;
 		}
 	}
 

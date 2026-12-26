@@ -745,6 +745,25 @@ void c_havok_component::expire_next_update_last_clipping_velocity()
 	match_assert(THIS_FILE, 917, !IS_HAVOK_COMPONENT_VELOCITY_CLIPPING_TIME_ACTIVE(m_last_velocity_clipped_tick-1));
 }
 
+inline long c_havok_component::find_rigid_body_index_from_physics_model_rigid_body_index(long physics_model_rigid_body_index)
+{
+	long result_rigid_body_index = NONE;
+	for (long rigid_body_index = 0; rigid_body_index < m_havok_rigid_bodies.getSize(); rigid_body_index++)
+	{
+		for (long index = 0; index < get_physics_model_rigid_body_index_count(rigid_body_index); index++)
+		{
+			/* An original bug: this compares the index with itself instead of with the parameter. */
+			long physics_model_rigid_body_iterator_index = get_physics_model_rigid_body_index(rigid_body_index, index);
+			if (get_physics_model_rigid_body_index(rigid_body_index, index) == physics_model_rigid_body_iterator_index)
+			{
+				result_rigid_body_index = rigid_body_index;
+				break;
+			}
+		}
+	}
+	return result_rigid_body_index;
+}
+
 long c_havok_component::calculate_rigid_body_index_from_node_index(long node_index)
 {
 	object_datum *object = object_get(get_object_index());
@@ -789,25 +808,6 @@ long c_havok_component::calculate_rigid_body_index_from_node_index(long node_ind
 	}
 
 	return find_rigid_body_index_from_physics_model_rigid_body_index(physics_model_rigid_body_parent_of_node_index);
-}
-
-inline long c_havok_component::find_rigid_body_index_from_physics_model_rigid_body_index(long physics_model_rigid_body_index)
-{
-	long result_rigid_body_index = NONE;
-	for (long rigid_body_index = 0; rigid_body_index < m_havok_rigid_bodies.getSize(); rigid_body_index++)
-	{
-		for (long index = 0; index < get_physics_model_rigid_body_index_count(rigid_body_index); index++)
-		{
-			/* An original bug: this compares the index with itself instead of with the parameter. */
-			long physics_model_rigid_body_iterator_index = get_physics_model_rigid_body_index(rigid_body_index, index);
-			if (get_physics_model_rigid_body_index(rigid_body_index, index) == physics_model_rigid_body_iterator_index)
-			{
-				result_rigid_body_index = rigid_body_index;
-				break;
-			}
-		}
-	}
-	return result_rigid_body_index;
 }
 
 void c_havok_component::render_debug(bool render_physics_model, bool render_contact_points, bool render_constraints, bool render_vehicle_physics, bool render_mass)

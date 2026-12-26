@@ -7,8 +7,6 @@ file's own name is a guess. */
 
 /* ---------- headers */
 
-#include "cseries/debug_memory.h"
-
 #include <windows.h>
 #include <atldef.h>
 #include <malloc.h>
@@ -20,8 +18,14 @@ file's own name is a guess. */
 
 /* ---------- macros */
 
-#define malloc(size) match_malloc(ATL_FILE, __LINE__, size)
-#define free(pointer) match_free(ATL_FILE, __LINE__, pointer)
+#define malloc(size) debug_malloc(size, false, ATL_FILE, __LINE__, NULL, NULL, NULL)
+#define free(pointer) debug_free(pointer, ATL_FILE, __LINE__)
+
+/* ---------- prototypes */
+
+/* as in cseries/debug_memory.h, which brings the macros of cseries.h for memset and the like: ATL does not know them */
+void *debug_malloc(unsigned int size, long alignment_bits, char const *source_file, long source_line, char const *type, char const *subtype, char const *name);
+void debug_free(void *pointer, char const *source_file, long source_line);
 
 /* ---------- headers of ATL */
 

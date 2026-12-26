@@ -102,10 +102,10 @@ TAG_GROUP(particle_physics, PARTICLE_MOVEMENT_DEFINITION_TAG, 1, sizeof(c_partic
 /* the order in which the controllers of a definition work */
 static long particle_controller_order[c_particle_controller::k_type_count] =
 {
+	c_particle_controller::_type_physics,
 	c_particle_controller::_type_wind,
 	c_particle_controller::_type_flocking,
-	c_particle_controller::_type_collider,
-	c_particle_controller::_type_physics
+	c_particle_controller::_type_collider
 };
 
 #endif

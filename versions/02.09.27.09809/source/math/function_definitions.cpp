@@ -180,7 +180,7 @@ static tag_field_set mapping_function_field_sets[] =
 	TAG_FIELD_SET(function_definition_fields_v2, 0, NULL, sizeof(c_function_definition))
 };
 
-TAG_BLOCK_WITH_FIELD_SETS(mapping_function_block, "mapping_function", 1, mapping_function_field_sets, c_function_definition::postprocess, NULL, c_function_definition::initialize_element, NULL);
+TAG_BLOCK_DEFINITION(mapping_function_block, "mapping_function", 1, mapping_function_field_sets, c_function_definition::postprocess, NULL, c_function_definition::initialize_element, NULL, NULL);
 
 tag_struct_definition mapping_function = { "mapping_function", 'MAPP', "Mapping", &mapping_function_block };
 

@@ -410,7 +410,11 @@ static rasterizer_vertex_declaration const rasterizer_vertex_declaration_table[N
 		_rasterizer_vertex_declaration_dynamic_unlit_compressed,
 		{
 			{ _rasterizer_vertex_attribute_position, _vertex_element_type_float3 },
+#ifdef TAG_BUILD
+			{ _rasterizer_vertex_attribute_texcoord, _vertex_element_type_float2 },
+#else
 			{ _rasterizer_vertex_attribute_texcoord, _vertex_element_type_normalized_short2 },
+#endif
 			{ _rasterizer_vertex_attribute_color, _vertex_element_type_color },
 			{ _rasterizer_vertex_attribute_terminator },
 		}

@@ -12,10 +12,11 @@
 
 #define THIS_FILE "\\halo2\\source\\ai\\cs_scenario_definitions.cpp"
 
+#define MAXIMUM_POINT_SETS_PER_MAP 200
+#define MAXIMUM_POINTS_PER_SET 20
+
 enum
 {
-	MAXIMUM_POINT_SETS_PER_MAP = 200,
-	MAXIMUM_POINTS_PER_SET = 20,
 	NUMBER_OF_CS_POINT_SET_FLAGS = 2
 };
 

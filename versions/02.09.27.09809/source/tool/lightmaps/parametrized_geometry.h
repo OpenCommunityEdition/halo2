@@ -140,7 +140,7 @@ public:
 	c_lightmap_block_array<c_lightmap_static_array<long, k_maximum_edges_per_intermediate_edge> > m_intermediate_edge_edge_indices;
 
 	/* for every triangle of the intermediate geometry, its index in m_triangles */
-	c_lightmap_vector<long> m_intermediate_triangle_triangle_indices;
+	std::vector<long, c_lightmap_allocator<long > > m_intermediate_triangle_triangle_indices;
 
 	c_lightmap_block_array<c_parameterized_vertex> m_vertices;
 	c_lightmap_block_array<c_parameterized_edge> m_edges;

@@ -170,9 +170,9 @@ private:
 	void stratified_random_point_on_surface(long sample_index, long sample_count, real_point3d *point, real_vector3d *normal, real_point2d *texcoord) const;
 	real compute_luminance() const;
 
-	c_lightmap_vector<s_lightmap_light_vertex> m_vertices;
-	c_lightmap_vector<s_lightmap_light_triangle> m_triangles;
-	c_lightmap_vector<long> m_vertex_indices;
+	std::vector<s_lightmap_light_vertex, c_lightmap_allocator<s_lightmap_light_vertex > > m_vertices;
+	std::vector<s_lightmap_light_triangle, c_lightmap_allocator<s_lightmap_light_triangle > > m_triangles;
+	std::vector<long, c_lightmap_allocator<long > > m_vertex_indices;
 	real m_area;
 	real m_bounding_radius;
 	real_point3d m_center;
@@ -268,9 +268,9 @@ public:
 	void build_lights(bool checkerboard);
 
 private:
-	c_lightmap_vector<s_lightmap_light_vertex> m_vertices;
-	c_lightmap_vector<s_lightmap_light_triangle> m_triangles;
-	c_lightmap_vector<long> m_vertex_indices;
+	std::vector<s_lightmap_light_vertex, c_lightmap_allocator<s_lightmap_light_vertex > > m_vertices;
+	std::vector<s_lightmap_light_triangle, c_lightmap_allocator<s_lightmap_light_triangle > > m_triangles;
+	std::vector<long, c_lightmap_allocator<long > > m_vertex_indices;
 	long m_emissive_map_index;
 	real m_emissive_power;
 	real_linear_rgb_color m_color;

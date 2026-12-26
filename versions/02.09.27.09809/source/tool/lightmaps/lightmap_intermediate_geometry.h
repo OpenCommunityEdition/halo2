@@ -306,16 +306,16 @@ private:
 
 public:
 	real_matrix4x3 m_transform;
-	c_lightmap_vector<c_lightmap_intermediate_vertex> m_intermediate_vertices;
-	c_lightmap_vector<c_lightmap_mesh_vertex> m_vertices;
-	c_lightmap_vector<c_lightmap_intermediate_edge> m_edges;
-	c_lightmap_vector<c_lightmap_intermediate_triangle> m_triangles;
-	c_lightmap_vector<c_lightmap_mesh_triangle> m_mesh_triangles;
-	c_lightmap_vector<c_lightmap_material> m_materials;
+	std::vector<c_lightmap_intermediate_vertex, c_lightmap_allocator<c_lightmap_intermediate_vertex > > m_intermediate_vertices;
+	std::vector<c_lightmap_mesh_vertex, c_lightmap_allocator<c_lightmap_mesh_vertex > > m_vertices;
+	std::vector<c_lightmap_intermediate_edge, c_lightmap_allocator<c_lightmap_intermediate_edge > > m_edges;
+	std::vector<c_lightmap_intermediate_triangle, c_lightmap_allocator<c_lightmap_intermediate_triangle > > m_triangles;
+	std::vector<c_lightmap_mesh_triangle, c_lightmap_allocator<c_lightmap_mesh_triangle > > m_mesh_triangles;
+	std::vector<c_lightmap_material, c_lightmap_allocator<c_lightmap_material > > m_materials;
 
 	/* the triangles of the sky have their region instead of a section */
-	c_lightmap_vector<long> m_sky_region_to_sky_index;
-	c_lightmap_vector<bool> m_sky_region_is_checkerboard;
+	std::vector<long, c_lightmap_allocator<long > > m_sky_region_to_sky_index;
+	std::vector<bool, c_lightmap_allocator<bool > > m_sky_region_is_checkerboard;
 
 	long m_maximum_section_index;
 	long m_object_index;

@@ -116,7 +116,7 @@ private:
 		return (nug_designator ^ ((nug_designator ^ (nug_designator >> 6)) >> 7)) & 0xFF;
 	}
 
-	c_lightmap_vector<s_nu_grid_cell_hash_entry> m_buckets[k_nu_grid_cell_hash_bucket_count];
+	std::vector<s_nu_grid_cell_hash_entry, c_lightmap_allocator<s_nu_grid_cell_hash_entry > > m_buckets[k_nu_grid_cell_hash_bucket_count];
 };
 
 class c_nu_grid : public c_nu_grid_element
@@ -154,9 +154,9 @@ public:
 
 private:
 	c_nu_grid_mesh *m_mesh;
-	c_lightmap_vector<c_nu_grid_element *> m_elements;
-	c_lightmap_vector<s_nu_grid_cell> m_cells;
-	c_lightmap_vector<dword> m_references;
+	std::vector<c_nu_grid_element *, c_lightmap_allocator<c_nu_grid_element * > > m_elements;
+	std::vector<s_nu_grid_cell, c_lightmap_allocator<s_nu_grid_cell > > m_cells;
+	std::vector<dword, c_lightmap_allocator<dword > > m_references;
 	c_nu_grid_cell_hash m_cell_hash;
 	bool m_built;
 	long m_grid_dim[3];

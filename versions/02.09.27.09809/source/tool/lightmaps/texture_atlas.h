@@ -91,13 +91,13 @@ public:
 	void reduce(real maximum_difference);
 	void find_empty_subboxes();
 
-	c_lightmap_vector<long> m_triangle_indices;
+	std::vector<long, c_lightmap_allocator<long > > m_triangle_indices;
 	long_rectangle2d m_bounds;
 	real_rectangle2d m_real_bounds;
 	real_rectangle2d m_packed_bounds;
 	long m_material_index;
-	c_lightmap_vector<real_rgb_radiance> m_pixels;
-	c_lightmap_vector<long_rectangle2d> m_empty_subboxes;
+	std::vector<real_rgb_radiance, c_lightmap_allocator<real_rgb_radiance > > m_pixels;
+	std::vector<long_rectangle2d, c_lightmap_allocator<long_rectangle2d > > m_empty_subboxes;
 
 	/* the subchart in whose empty subbox this one lies */
 	c_texture_chart_subchart *m_parent;
@@ -164,7 +164,7 @@ public:
 	c_parameterized_geometry *m_parameterized_geometry;
 
 	/* for every triangle of the parameterized geometry */
-	c_lightmap_vector<long> m_parameterized_triangle_triangle_indices;
+	std::vector<long, c_lightmap_allocator<long > > m_parameterized_triangle_triangle_indices;
 
 private:
 	void find_neighbor_fragments(s_get_pixel_color_data *data);
@@ -186,7 +186,7 @@ public:
 	void pack(long unused);
 	long rasterize(long bitmap_group_index);
 
-	c_lightmap_vector<c_texture_chart *> m_charts;
+	std::vector<c_texture_chart *, c_lightmap_allocator<c_texture_chart * > > m_charts;
 	real m_width;
 	real m_height;
 	c_parameterized_geometry *m_parameterized_geometry;

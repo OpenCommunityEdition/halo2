@@ -42,7 +42,7 @@ public:
 	real m_search_distance;
 	long m_radiance_estimate_minimum_photon_count;
 	long m_radiance_estimate_photon_count;
-	c_lightmap_vector<c_lightmap_light *> m_lights;
+	std::vector<c_lightmap_light *, c_lightmap_allocator<c_lightmap_light * > > m_lights;
 	long m_photon_map_index;
 };
 

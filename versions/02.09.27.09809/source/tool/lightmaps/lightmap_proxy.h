@@ -38,6 +38,11 @@ struct s_vertex_incident_light
 {
 	s_vertex_incident_light()
 	{
+		clear();
+	}
+
+	void clear()
+	{
 		luminance = 0.0f;
 		direction = *global_zero_vector3d;
 		weight = 0.0f;
@@ -87,14 +92,14 @@ struct s_vertex_radiance
 		weight = 0.0f;
 	}
 
-	bool is_valid() const
+	bool is_invalid() const
 	{
-		return weight > -1.0f;
+		return weight <= -1.0f;
 	}
 
 	void add(real_rgb_radiance const *color, real color_weight)
 	{
-		if (is_valid())
+		if (!is_invalid())
 		{
 			radiance.red += color->red;
 			radiance.green += color->green;
@@ -148,19 +153,12 @@ struct c_texture_chart_reference
 /* A vertex of a lightmap, as the tag has it. */
 struct s_lightmap_section_vertex
 {
-	s_lightmap_section_vertex()
-	{
-		intermediate_vertex_index = 0;
-		texcoord.x = texcoord.y = 0.0f;
-		incident_direction.i = incident_direction.j = incident_direction.k = 0.0f;
-	}
-
 	long intermediate_vertex_index;
 	real_point2d texcoord;
 	real_vector3d incident_direction;
 };
 
-typedef c_lightmap_vector<s_lightmap_section_vertex> c_lightmap_section_vertices;
+typedef std::vector<s_lightmap_section_vertex, c_lightmap_allocator<s_lightmap_section_vertex > > c_lightmap_section_vertices;
 
 /* The colors of the vertices, or the pixels, of a part of a geometry. */
 struct s_section_lightmap
@@ -176,11 +174,11 @@ struct s_section_lightmap
 		}
 	}
 
-	void build_vertices(real_matrix4x3 const *transform, long vertex_count, c_vertex_incident_lights const *incident_lights, c_lightmap_vector<c_texture_chart *> *charts, c_lightmap_section_vertices *vertices, c_lightmap_section_vertices *new_vertices, c_lightmap_vector<word> *triangle_list, c_lightmap_vector<long> *new_vertex_source_indices);
-	void write_to_tag(real_matrix4x3 const *transform, c_vertex_incident_lights const *incident_lights, long vertex_count, geometry_section const *source_section, geometry_section_info const *source_info, lightmap_geometry_section *section, structure_lightmap_render_info *render_info, bool per_vertex);
+	void build_vertices(real_matrix4x3 const *transform, long vertex_count, c_vertex_incident_lights *incident_lights, std::vector<c_texture_chart *, c_lightmap_allocator<c_texture_chart * > > *charts, c_lightmap_section_vertices *vertices, c_lightmap_section_vertices *new_vertices, std::vector<word, c_lightmap_allocator<word > > *triangle_list, std::vector<long, c_lightmap_allocator<long > > *new_vertex_source_indices);
+	void write_to_tag(real_matrix4x3 const *transform, c_vertex_incident_lights *incident_lights, long vertex_count, geometry_section const *source_section, geometry_section_info const *source_info, lightmap_geometry_section *section, structure_lightmap_render_info *render_info, bool per_vertex);
 
 	/* for every part of the section, NULL if it has no lightmap */
-	c_lightmap_vector<c_texture_chart_reference *> m_chart_references;
+	std::vector<c_texture_chart_reference *, c_lightmap_allocator<c_texture_chart_reference * > > m_chart_references;
 	c_texture_atlas *m_atlas;
 };
 
@@ -210,7 +208,7 @@ public:
 	c_structure_proxy *m_structure_proxy;
 
 	/* one for every light transport manager */
-	c_lightmap_vector<c_photon_map *> m_photon_maps;
+	std::vector<c_photon_map *, c_lightmap_allocator<c_photon_map * > > m_photon_maps;
 };
 
 struct s_rasterized_vertex
@@ -270,15 +268,15 @@ public:
 		return m_parameterized_geometry ? m_parameterized_geometry->m_intermediate_geometry : m_intermediate_geometry;
 	}
 
-	c_lightmap_vector<c_section_proxy *> m_sections;
-	c_lightmap_vector<c_render_model_section_proxy *> m_render_model_sections;
-	c_lightmap_vector<c_lightmap_vector<s_rasterized_vertex> *> m_render_model_section_vertices;
+	std::vector<c_section_proxy *, c_lightmap_allocator<c_section_proxy * > > m_sections;
+	std::vector<c_render_model_section_proxy *, c_lightmap_allocator<c_render_model_section_proxy * > > m_render_model_sections;
+	std::vector<std::vector<s_rasterized_vertex, c_lightmap_allocator<s_rasterized_vertex > > *, c_lightmap_allocator<std::vector<s_rasterized_vertex, c_lightmap_allocator<s_rasterized_vertex > > * > > m_render_model_section_vertices;
 	c_parameterized_geometry *m_parameterized_geometry;
 	c_lightmap_intermediate_geometry *m_intermediate_geometry;
 	c_nu_grid *m_grid;
 	c_indirect_illumination_entries m_indirect_illumination_entries;
 	c_vertex_incident_lights m_incident_lights;
-	c_lightmap_vector<c_photon_map *> m_photon_maps;
+	std::vector<c_photon_map *, c_lightmap_allocator<c_photon_map * > > m_photon_maps;
 };
 
 /* A piece of geometry that is in the structure more than once. */
@@ -320,8 +318,8 @@ public:
 
 	/* only if the lightmap is per vertex */
 	c_vertex_radiances m_vertex_radiances;
-	c_lightmap_vector<long> m_cluster_indices;
-	c_lightmap_vector<c_photon_map *> m_photon_maps;
+	std::vector<long, c_lightmap_allocator<long > > m_cluster_indices;
+	std::vector<c_photon_map *, c_lightmap_allocator<c_photon_map * > > m_photon_maps;
 };
 
 /* What all instances of a geometry have in common. */
@@ -363,12 +361,6 @@ struct s_scenery_section
 /* Where the vertices of a section are. */
 struct s_scenery_section_bucket_reference
 {
-	s_scenery_section_bucket_reference()
-	{
-		bucket_index = 0;
-		first_vertex_index = 0;
-	}
-
 	long bucket_index;
 	long first_vertex_index;
 };
@@ -402,49 +394,42 @@ public:
 
 	c_object_identifier m_object_identifier;
 	long m_render_model_checksum;
-	c_lightmap_vector<s_scenery_section_bucket_reference *> m_bucket_references;
+	std::vector<s_scenery_section_bucket_reference *, c_lightmap_allocator<s_scenery_section_bucket_reference * > > m_bucket_references;
 	real_point3d m_position;
 	long m_cluster_index;
 	long m_scenery_object_index;
 	long m_import_info_checksum;
 	long m_render_model_section_count;
-	c_lightmap_vector<s_scenery_section> m_sections;
-	c_lightmap_vector<s_section_lightmap *> m_lightmaps;
-	c_lightmap_vector<c_lightmap_vector<s_rasterized_vertex> *> m_vertices;
-	c_lightmap_vector<c_nu_grid *> m_section_grids;
+	std::vector<s_scenery_section, c_lightmap_allocator<s_scenery_section > > m_sections;
+	std::vector<s_section_lightmap *, c_lightmap_allocator<s_section_lightmap * > > m_lightmaps;
+	std::vector<std::vector<s_rasterized_vertex, c_lightmap_allocator<s_rasterized_vertex > > *, c_lightmap_allocator<std::vector<s_rasterized_vertex, c_lightmap_allocator<s_rasterized_vertex > > * > > m_vertices;
+	std::vector<c_nu_grid *, c_lightmap_allocator<c_nu_grid * > > m_section_grids;
 	c_lightmap_intermediate_geometry *m_intermediate_geometry;
 	c_nu_grid *m_grid;
 	c_indirect_illumination_entries m_indirect_illumination_entries;
 	c_vertex_incident_lights m_incident_lights;
-	c_lightmap_vector<c_photon_map *> m_photon_maps;
+	std::vector<c_photon_map *, c_lightmap_allocator<c_photon_map * > > m_photon_maps;
 };
 
 /* The 256 colors that some atlases share. */
 class c_section_palette
 {
 public:
-	bool has_cluster(c_lightmap_vector<long> const *cluster_indices) const;
+	bool has_cluster(std::vector<long, c_lightmap_allocator<long > > const *cluster_indices) const;
 	void build(bool sample_few_pixels, bool include_neighbors);
-	void build_and_get_errors(c_lightmap_vector<real> *errors);
+	void build_and_get_errors(std::vector<real, c_lightmap_allocator<real > > *errors);
 	void write_output_bitmaps(long palette_index, bool sample_few_pixels);
 
-	c_lightmap_vector<unsigned long> m_colors;
-	c_lightmap_vector<c_texture_atlas *> m_atlases;
+	std::vector<unsigned long, c_lightmap_allocator<unsigned long > > m_colors;
+	std::vector<c_texture_atlas *, c_lightmap_allocator<c_texture_atlas * > > m_atlases;
 
 	/* the error of every atlas when it had a palette for itself */
-	c_lightmap_vector<real> m_errors;
-	c_lightmap_vector<long> m_cluster_indices;
+	std::vector<real, c_lightmap_allocator<real > > m_errors;
+	std::vector<long, c_lightmap_allocator<long > > m_cluster_indices;
 };
 
 struct s_geometry_bucket_vertex
 {
-	s_geometry_bucket_vertex()
-	{
-		has_color = false;
-		color.red = color.green = color.blue = 0.0f;
-		incident_direction.i = incident_direction.j = incident_direction.k = 0.0f;
-	}
-
 	bool has_color;
 	real_rgb_color color;
 	real_vector3d incident_direction;
@@ -461,7 +446,7 @@ struct s_geometry_bucket
 	/* the colors are in a bitmap */
 	long incident_direction_only;
 	unsigned long cluster_bit_vector[16];
-	c_lightmap_vector<s_geometry_bucket_vertex> vertices;
+	std::vector<s_geometry_bucket_vertex, c_lightmap_allocator<s_geometry_bucket_vertex > > vertices;
 };
 
 /* Everything in the level that gets light. */
@@ -512,22 +497,22 @@ public:
 	void find_lights_near_point(long photon_map_index, real search_distance, real_point3d const *point, unsigned long *light_bit_vector);
 
 	c_structure_proxy *m_structure_proxy;
-	c_lightmap_vector<c_section_palette> m_palettes;
+	std::vector<c_section_palette, c_lightmap_allocator<c_section_palette > > m_palettes;
 
 	/* for everything that gets no light */
 	c_section_palette m_unlit_palette;
-	c_lightmap_vector<c_scenery_object_proxy *> m_scenery_objects;
-	c_lightmap_vector<s_instanced_geometry_definition *> m_instanced_geometry_definitions;
-	c_lightmap_vector<c_instanced_geometry_proxy *> m_instanced_geometries;
-	c_lightmap_vector<s_geometry_bucket> m_geometry_buckets;
+	std::vector<c_scenery_object_proxy *, c_lightmap_allocator<c_scenery_object_proxy * > > m_scenery_objects;
+	std::vector<s_instanced_geometry_definition *, c_lightmap_allocator<s_instanced_geometry_definition * > > m_instanced_geometry_definitions;
+	std::vector<c_instanced_geometry_proxy *, c_lightmap_allocator<c_instanced_geometry_proxy * > > m_instanced_geometries;
+	std::vector<s_geometry_bucket, c_lightmap_allocator<s_geometry_bucket > > m_geometry_buckets;
 
 	/* of the objects that are only in the way of the light */
-	c_lightmap_vector<c_nu_grid *> m_blocking_grids;
-	c_lightmap_vector<c_lightmap_intermediate_geometry *> m_blocking_geometries;
+	std::vector<c_nu_grid *, c_lightmap_allocator<c_nu_grid * > > m_blocking_grids;
+	std::vector<c_lightmap_intermediate_geometry *, c_lightmap_allocator<c_lightmap_intermediate_geometry * > > m_blocking_geometries;
 
 private:
-	void add_atlas_to_palette(c_texture_atlas *atlas, long cluster_index, c_lightmap_vector<long> const *cluster_indices, bool unlit);
-	long find_or_add_geometry_bucket(bool incident_direction_only, unsigned long const *cluster_bit_vector, long vertex_count);
+	void add_atlas_to_palette(c_texture_atlas *atlas, long cluster_index, std::vector<long, c_lightmap_allocator<long > > const *cluster_indices, bool unlit);
+	long find_geometry_bucket(long incident_direction_only, unsigned long const *cluster_bit_vector, long vertex_count) const;
 	void build_geometry_buckets();
 };
 

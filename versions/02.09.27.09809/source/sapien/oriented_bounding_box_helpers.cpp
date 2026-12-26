@@ -15,22 +15,26 @@
 static void get_bounding_box_face_points(real_rectangle3d const *bounds, real_matrix4x3 const *matrix, real_point3d *points, long face_index)
 {
 	long side = face_index % 2;
-	short axis0 = face_index / 2;
-	short axis1 = (axis0 + 1) % 3;
-	short axis2 = (axis0 + 2) % 3;
+	long axis0 = face_index / 2;
+	long axis1 = (axis0 + 1) % 3;
+	long low1 = axis1 * 2;
+	long high1 = axis1 * 2 + 1;
+	long axis2 = (axis0 + 2) % 3;
+	long low2 = axis2 * 2;
+	long high2 = axis2 * 2 + 1;
 
 	points[0].n[axis0] = bounds->n[axis0 * 2 + side];
-	points[0].n[axis1] = bounds->n[axis1 * 2 + 0];
-	points[0].n[axis2] = bounds->n[axis2 * 2 + 0];
+	points[0].n[axis1] = bounds->n[low1];
+	points[0].n[axis2] = bounds->n[low2];
 	points[1].n[axis0] = bounds->n[axis0 * 2 + side];
-	points[1].n[axis1] = bounds->n[axis1 * 2 + 1];
-	points[1].n[axis2] = bounds->n[axis2 * 2 + 0];
+	points[1].n[axis1] = bounds->n[high1];
+	points[1].n[axis2] = bounds->n[low2];
 	points[2].n[axis0] = bounds->n[axis0 * 2 + side];
-	points[2].n[axis1] = bounds->n[axis1 * 2 + 1];
-	points[2].n[axis2] = bounds->n[axis2 * 2 + 1];
+	points[2].n[axis1] = bounds->n[high1];
+	points[2].n[axis2] = bounds->n[high2];
 	points[3].n[axis0] = bounds->n[axis0 * 2 + side];
-	points[3].n[axis1] = bounds->n[axis1 * 2 + 0];
-	points[3].n[axis2] = bounds->n[axis2 * 2 + 1];
+	points[3].n[axis1] = bounds->n[low1];
+	points[3].n[axis2] = bounds->n[high2];
 
 	matrix4x3_transform_points(matrix, 4, points, points);
 }

@@ -41,13 +41,18 @@ public:
 	virtual bool save_tag(long column) = 0;
 	virtual void close_tag(long column) = 0;
 	virtual void reset_fields() = 0;
+};
+
+class c_tag_with_template_grid_info : public tag_grid_info
+{
+public:
 	virtual void set_template_block_offset(__int64 block_offset) = 0;
 };
 
 /* ---------- prototypes */
 
 tag_grid_info* create_tag_grid_info(const s_tag_grid_definition* definition);
-tag_grid_info* create_tag_with_template_grid_info(const s_tag_grid_definition* definition, boost::shared_ptr<c_tag_template_interface> template_interface);
+c_tag_with_template_grid_info* create_tag_with_template_grid_info(const s_tag_grid_definition* definition, boost::shared_ptr<c_tag_template_interface> template_interface);
 edit_grid_tag_info* create_block_grid_info(const boost::shared_ptr<tag_block_path>& block_path);
 
 #endif // __EDIT_GRID_TAG_INFO_H__

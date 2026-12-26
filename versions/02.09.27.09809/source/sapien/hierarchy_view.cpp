@@ -401,7 +401,7 @@ void CTreelistviewView::leave_tree_item(HTREEITEM tree_item)
 	m_active_tree_item = NULL;
 }
 
-void CTreelistviewView::reset(editor_view_undo_collection const *undo_collection)
+void CTreelistviewView::reset(editor_view_persist_collection const *undo_collection)
 {
 	HWND window = UnsubclassWindow();
 
@@ -450,7 +450,7 @@ void CTreelistviewView::reset(editor_view_undo_collection const *undo_collection
 	m_tree_view.Invalidate(FALSE);
 }
 
-void CTreelistviewView::add_undo_state(editor_view_undo_collection *undo_collection, bool redo)
+void CTreelistviewView::add_undo_state(editor_view_persist_collection *undo_collection, bool redo)
 {
 	boost::shared_ptr<hierarchy_view_undo_state> undo_state(new hierarchy_view_undo_state);
 

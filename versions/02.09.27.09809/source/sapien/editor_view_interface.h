@@ -5,7 +5,7 @@
 /* ---------- types */
 
 class bit_vector;
-class editor_view_undo_collection;
+class editor_view_persist_collection;
 
 struct new_item_transaction;
 struct delete_item_transaction;
@@ -19,8 +19,8 @@ public:
 	virtual void initialize_for_new_map() = 0;
 	virtual void dispose_from_old_map() = 0;
 	virtual void update(bit_vector const &selected_items) = 0;
-	virtual void reset(editor_view_undo_collection const *undo_collection) = 0;
-	virtual void add_undo_state(editor_view_undo_collection *undo_collection, bool redo) = 0;
+	virtual void reset(editor_view_persist_collection const *undo_collection) = 0;
+	virtual void add_undo_state(editor_view_persist_collection *undo_collection, bool redo) = 0;
 	virtual void on_new_item(new_item_transaction const &transaction) = 0;
 	virtual void on_delete_selected_items(delete_item_transaction const &transaction) = 0;
 	virtual void on_set_selection(select_item_transaction const &transaction) = 0;

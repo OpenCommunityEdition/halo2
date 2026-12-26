@@ -187,7 +187,7 @@ public:
 
 	virtual void archive(structured_resource_node &node)
 	{
-		editor_facade_undo_collection collection;
+		c_editor_facade_persist_collection collection;
 
 		std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::add_undo_state, _1, &collection, false));
 	}
@@ -891,7 +891,7 @@ public:
 	}
 
 private:
-	class editor_facade_undo_collection : public editor_view_undo_collection
+	class c_editor_facade_persist_collection : public editor_view_persist_collection
 	{
 	public:
 		virtual void add_undo_info(type_info const &view_type, boost::shared_ptr<editor_view_undo_state> undo_state)
@@ -921,7 +921,7 @@ private:
 	struct facade_undo_state
 	{
 		CString scenario_name;
-		editor_facade_undo_collection undo_collection;
+		c_editor_facade_persist_collection undo_collection;
 		bit_vector selection;
 		long focus_index;
 		long file_index;
@@ -1023,7 +1023,7 @@ private:
 		return 1;
 	}
 
-	void reset_views_internal(editor_view_undo_collection const *undo_collection, bit_vector const &items, long index)
+	void reset_views_internal(editor_view_persist_collection const *undo_collection, bit_vector const &items, long index)
 	{
 		root_information->reset();
 

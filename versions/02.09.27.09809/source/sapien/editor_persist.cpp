@@ -80,11 +80,11 @@ struct editor_persist_globals
 };
 
 /* the position of the camera in each map */
-class editor_camera_point_data :
+class editor_camera_point_proxy :
 	public editor_scenario_data
 {
 public:
-	editor_camera_point_data()
+	editor_camera_point_proxy()
 	{
 		editor_register_scenario_data(this, _persist_data_type_configuration);
 	}
@@ -119,7 +119,7 @@ public:
 /* ---------- globals */
 
 static editor_persist_globals persist_globals;
-static editor_camera_point_data camera_point_data;
+static editor_camera_point_proxy camera_point_data;
 
 /* ---------- code */
 

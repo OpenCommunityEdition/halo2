@@ -246,7 +246,7 @@ void CMdid3dView::update(bit_vector const &selected_items)
 	}
 }
 
-void CMdid3dView::reset(editor_view_undo_collection const *undo_collection)
+void CMdid3dView::reset(editor_view_persist_collection const *undo_collection)
 {
 	if (m_user_interface)
 	{
@@ -254,7 +254,7 @@ void CMdid3dView::reset(editor_view_undo_collection const *undo_collection)
 	}
 }
 
-void CMdid3dView::add_undo_state(editor_view_undo_collection *undo_collection, bool redo)
+void CMdid3dView::add_undo_state(editor_view_persist_collection *undo_collection, bool redo)
 {
 }
 

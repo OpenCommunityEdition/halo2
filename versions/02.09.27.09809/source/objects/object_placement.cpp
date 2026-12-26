@@ -1203,7 +1203,9 @@ static void object_placement_reconnect_to_map_internal(void)
 					bool persistent_state = scenario_object_has_persistent_state(scenario_object);
 					bool always_placed = scenario_object->header.name_index != NONE || get_runtime_object_placement_policy(scenario_object) != _object_bsp_placement_policy_only_on_origin_bsp;
 
-					if (automatic && (persistent_state || always_placed))
+					bool place = automatic && (persistent_state || always_placed);
+
+					if (place)
 					{
 						object_new_from_scenario(object_type, lookup->scenario_datum_index, scenario_object, scenario_palette, true);
 						placed_flags.set(lookup_index, true);

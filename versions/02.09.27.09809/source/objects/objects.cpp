@@ -7639,26 +7639,25 @@ static long recursive_object_adder(long object_index, bool (*add_object_function
 
 	if (object_count >= maximum_count)
 	{
-		/* no room for more */
+		goto exit;
 	}
-	else
+
+	if (!add_object_function || add_object_function(object_index, custom_data))
 	{
-		if (!add_object_function || add_object_function(object_index, custom_data))
-		{
-			object_indices[object_count++] = object_index;
-		}
-
-		if (object->object.first_child_object_index != NONE)
-		{
-			object_count = recursive_object_adder(object->object.first_child_object_index, add_object_function, custom_data, object_count, maximum_count, object_indices);
-		}
-
-		if (object->object.next_object_index != NONE)
-		{
-			object_count = recursive_object_adder(object->object.next_object_index, add_object_function, custom_data, object_count, maximum_count, object_indices);
-		}
+		object_indices[object_count++] = object_index;
 	}
 
+	if (object->object.first_child_object_index != NONE)
+	{
+		object_count = recursive_object_adder(object->object.first_child_object_index, add_object_function, custom_data, object_count, maximum_count, object_indices);
+	}
+
+	if (object->object.next_object_index != NONE)
+	{
+		object_count = recursive_object_adder(object->object.next_object_index, add_object_function, custom_data, object_count, maximum_count, object_indices);
+	}
+
+exit:
 	return object_count;
 }
 
@@ -8136,7 +8135,8 @@ static void object_recreate(long object_index)
 
 			while (child_object_index != NONE)
 			{
-				long next_object_index = object_get(child_object_index)->object.next_object_index;
+				object_datum *child_object = object_get(child_object_index);
+				long next_object_index = child_object->object.next_object_index;
 
 				object_detach(child_object_index);
 				child_object_index = next_object_index;

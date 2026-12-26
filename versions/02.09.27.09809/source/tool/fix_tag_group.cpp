@@ -1307,12 +1307,17 @@ static bool fix_bitmap(char const *name, long tag_index, long old_tag_index)
 				has_color = true;
 			case _bitmap_format_a8y8:
 				has_alpha = true;
+				break;
 			case _bitmap_format_a8:
 			case _bitmap_format_y8:
 			case _bitmap_format_ay8:
 			case _bitmap_format_dxt1:
 			case _bitmap_format_dxt3:
 			case _bitmap_format_dxt5:
+				break;
+			default:
+				/* always true, so the program does not have its text: that and the line are inferred */
+				match_assert(THIS_FILE, 3060, "unsupported bitmap format");
 				break;
 		}
 

@@ -112,6 +112,7 @@
             "versions/02.09.27.09809/source/tool/sounds/process_sounds.cpp": "executable/process_sounds.obj",
             "versions/02.09.27.09809/source/tool/string_parser.cpp": "executable/string_parser.obj",
             "versions/02.09.27.09809/source/tool/tag_block_format_element.cpp": "executable/tag_block_format_element.obj",
+            "versions/02.09.27.09809/source/tool/tags_interface.cpp": "executable/tags_interface.obj",
             "versions/02.09.27.09809/source/tool/tag_file_index_commands.cpp": "executable/tag_file_index_commands.obj",
             "versions/02.09.27.09809/source/tool/tool.cpp": "executable/tool.obj",
             "versions/02.09.27.09809/source/tool/variant_creation.cpp": "executable/variant_creation.obj",

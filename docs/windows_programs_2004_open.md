@@ -161,7 +161,7 @@ A function that is not listed here and differs has not been looked at closely. S
 - `toolbox/misc_helpers.cpp`: string_to_color, tag_helpers.cpp tag_find_block_from_offset: registers and order of the exits
 - `toolbox/simple_persist_streams.cpp`: read_chunks: the original calls the constructor of the nested stream, ours is inlined; tried order of functions, temporary
 - `toolbox/tag_helpers.cpp`: find_recursive: original reads tag_field.type as a word (cmp word ptr [eax],0x27), ours as a long since tag_field.type is long: is it a short with a pad?
-- `units/vehicles.cpp`: update_human_plane_physics: one swapped `fxch/fmul` in physics_variable_speed_from_fraction (inlined, throttle.k); order of factors, explicit ?: ruled out; update_alien_scout_physics: `mov edi, [ebp+8]` three instructions later than ours at the end of the torque part; nothing else
+- `units/vehicles.cpp`: update_alien_scout_physics: `mov edi, [ebp+8]` three instructions later than ours at the end of the torque part; nothing else
 - `visibility/visibility_collection.cpp`: create_render_visible_sections_from_object: only stack slots, the original has 4 bytes less of locals
 - `visibility/visibility_portal_activation.cpp`: portal_activation_door_portal_search_for_doors: complete; the original walks the sorted indices with a pointer and a counter that runs down, only registers and slots differ
 

@@ -24,7 +24,7 @@ public:
 /* ---------- prototypes */
 
 void render_line_z_fail_transparent(real_point3d const &point0, real_point3d const &point1, real_argb_color const &color);
-void render_quad_z_fail_transparent(bitmap_data *bitmap, real_point3d const &point0, real_point3d const &point1, real_point3d const &point2, real_point3d const &point3, real_argb_color const &color, real_argb_color const &line_color, bool unknown7 = false, long unknown8 = NONE);
+void render_quad_z_fail_transparent(bitmap_data *bitmap, real_point3d const &point0, real_point3d const &point1, real_point3d const &point2, real_point3d const &point3, real_argb_color const &color, real_argb_color const &line_color, long unknown7 = -4, long unknown8 = NONE);
 void render_polygon_z_fail_transparent(real_point3d const *points, long point_count, real_argb_color const &color);
 
 #endif // __RENDER_Z_FAIL_PRIMITIVES_H__

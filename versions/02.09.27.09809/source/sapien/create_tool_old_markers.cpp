@@ -16,6 +16,10 @@
 static real const k_minimum_axis_marker_angle = 15.0f * _pi / 180.0f;
 static real const k_maximum_plane_marker_angle = 75.0f * _pi / 180.0f;
 
+/* ---------- prototypes */
+
+inline real fast_abs(real x);
+
 /* ---------- globals */
 
 static real_argb_color disabled_marker_color = { 1.0f, 0.3f, 0.3f, 0.3f };
@@ -107,7 +111,7 @@ void render_marker_plane(marker_renderer const *renderer, real_quaternion const 
 	normal.n[(marker - _marker_axis_y) % 3] = 1.0f;
 	quaternion_transform_point(rotation, (real_point3d const *)&normal, (real_point3d *)&normal);
 
-	if (selected || fabs(cos(angle_between_vectors3d(&view_direction, &normal))) > cos(k_maximum_plane_marker_angle))
+	if (selected || fast_abs(cos(angle_between_vectors3d(&view_direction, &normal))) > cos(k_maximum_plane_marker_angle))
 	{
 		real side_length = length * 0.70710677f;
 		real_point3d corner = { 0.0f, 0.0f, 0.0f };
@@ -162,31 +166,37 @@ void render_marker_horizontal_plane(marker_renderer const *renderer, real_quater
 	vector_from_points3d(camera_position, position, &view_direction);
 	normalize3d(&view_direction);
 
-	if (selected || fabs(cos(angle_between_vectors3d(&view_direction, global_up3d))) > cos(k_maximum_plane_marker_angle))
+	if (selected || fast_abs(cos(angle_between_vectors3d(&view_direction, global_up3d))) > cos(k_maximum_plane_marker_angle))
 	{
 		real side_length = editor_get_world_size(*position, size, marker_config.axis_length) * 0.70710677f;
-		real_point3d corner = { side_length, side_length, 0.0f };
-		real_point3d forward_point = { side_length, 0.0f, 0.0f };
-		real_point3d left_point = { 0.0f, side_length, 0.0f };
+		real_point3d corner = { 0.0f, 0.0f, 0.0f };
+		real_point3d axis_points[2] =
+		{
+			{ side_length, 0.0f, 0.0f },
+			{ 0.0f, side_length, 0.0f }
+		};
+
+		corner.x = side_length;
+		corner.y = side_length;
 		real_matrix4x3 matrix;
 
 		matrix4x3_rotation_from_quaternion(&matrix, rotation);
 		matrix4x3_rotation_from_angles(&matrix, signed_angle_between_vectors2d(global_left2d, (real_vector2d const *)&matrix.left), 0.0f, 0.0f);
 
 		matrix4x3_transform_point(&matrix, &corner, &corner);
-		matrix4x3_transform_point(&matrix, &forward_point, &forward_point);
-		matrix4x3_transform_point(&matrix, &left_point, &left_point);
+		matrix4x3_transform_point(&matrix, &axis_points[0], &axis_points[0]);
+		matrix4x3_transform_point(&matrix, &axis_points[1], &axis_points[1]);
 
-		add_vectors3d((real_vector3d const *)&forward_point, (real_vector3d const *)position, (real_vector3d *)&forward_point);
-		add_vectors3d((real_vector3d const *)&left_point, (real_vector3d const *)position, (real_vector3d *)&left_point);
+		add_vectors3d((real_vector3d const *)&axis_points[0], (real_vector3d const *)position, (real_vector3d *)&axis_points[0]);
+		add_vectors3d((real_vector3d const *)&axis_points[1], (real_vector3d const *)position, (real_vector3d *)&axis_points[1]);
 		add_vectors3d((real_vector3d const *)&corner, (real_vector3d const *)position, (real_vector3d *)&corner);
 
 		real scale = selected ? marker_config.selected_plane_scale : 1.0f;
 
-		hack_vectors_interpolate((real_vector3d const *)&corner, (real_vector3d const *)&forward_point, scale * marker_config.plane_interpolation, (real_vector3d *)&forward_point);
-		hack_vectors_interpolate((real_vector3d const *)&corner, (real_vector3d const *)&left_point, scale * marker_config.plane_interpolation, (real_vector3d *)&left_point);
+		hack_vectors_interpolate((real_vector3d const *)&corner, (real_vector3d const *)&axis_points[0], scale * marker_config.plane_interpolation, (real_vector3d *)&axis_points[0]);
+		hack_vectors_interpolate((real_vector3d const *)&corner, (real_vector3d const *)&axis_points[1], scale * marker_config.plane_interpolation, (real_vector3d *)&axis_points[1]);
 
-		renderer->render_triangle(corner, forward_point, left_point, *color);
+		renderer->render_triangle(corner, axis_points[0], axis_points[1], *color);
 	}
 
 	profile_exit(profile_section_editor_render_plane_marker);
@@ -215,4 +225,11 @@ void default_marker_renderer::render_line(real_point3d const &point0, real_point
 void default_marker_renderer::render_triangle(real_point3d const &point0, real_point3d const &point1, real_point3d const &point2, real_argb_color const &color) const
 {
 	render_debug_triangle(true, &point0, &point1, &point2, &color);
+}
+
+inline real fast_abs(real x)
+{
+	*(unsigned long *)&x &= 0x7fffffff;
+
+	return x;
 }

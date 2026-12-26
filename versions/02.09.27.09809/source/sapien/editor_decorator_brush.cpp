@@ -5,6 +5,7 @@
 
 #include "math/color_math.h"
 #include "decorators/decorator_brushes.h"
+#include "decorators/decorators.h"
 #include "guerilla/structured_resource.h"
 #include "sapien/editor_can_edit.h"
 #include "sapien/editor_facade_interface.h"

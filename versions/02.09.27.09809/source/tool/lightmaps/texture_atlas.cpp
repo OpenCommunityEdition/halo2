@@ -254,16 +254,8 @@ static bool triangles_touch2d(real_point2d const *triangle0, real_point2d const 
 		real_point2d const *triangle;
 		real_point2d const *other_triangle;
 
-		if (pass_index)
-		{
-			triangle = triangle0;
-			other_triangle = triangle1;
-		}
-		else
-		{
-			triangle = triangle1;
-			other_triangle = triangle0;
-		}
+		triangle = pass_index ? triangle0 : triangle1;
+		other_triangle = pass_index ? triangle1 : triangle0;
 
 		for (long edge_index = 0; edge_index < 3; edge_index++)
 		{

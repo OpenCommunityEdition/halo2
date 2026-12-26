@@ -1838,7 +1838,6 @@ base 00400000
 0043e100 f code executable:explorer_tree_bar.obj ??A?$map@V?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@JU?$less@V?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@@std@@V?$allocator@U?$pair@$$CBV?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@J@std@@@4@@std@@QAEAAJABV?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@@Z
 0043e1b0 f code executable:explorer_tree_bar.obj ?push_back@?$vector@JV?$allocator@J@std@@@std@@QAEXABJ@Z
 0043e1b0 f code executable:explorer_tree_bar.obj ?push_back@?$vector@KV?$allocator@K@std@@@std@@QAEXABK@Z
-0043e1b0 f code executable:tag_block_path.obj ?push_back@?$vector@PAVblock_information@@V?$allocator@PAVblock_information@@@std@@@std@@QAEXABQAVblock_information@@@Z
 0043e200 f code executable:explorer_tree_bar.obj ?_Tidy@?$deque@Utag_filter@@V?$allocator@Utag_filter@@@std@@@std@@IAEXXZ
 0043e280 f code executable:explorer_tree_bar.obj ?_Tidy@?$vector@Utag_entry@tag_mover@@V?$allocator@Utag_entry@tag_mover@@@std@@@std@@IAEXXZ
 0043e2c0 f code executable:explorer_tree_bar.obj ?_Destroy@?$vector@Utag_filter@@V?$allocator@Utag_filter@@@std@@@std@@IAEXPAUtag_filter@@0@Z
@@ -2565,7 +2564,6 @@ base 00400000
 004559f0 f hand executable:model_bulk_import_dialog.obj ?OnImport@c_model_bulk_import_dialog@@IAEXXZ
 00455b00 f hand executable:model_bulk_import_dialog.obj ?CreateObject@c_model_bulk_import_dialog@@SGPAVCObject@@XZ
 00455b60 f code executable:editor_tag_command_dialog.obj ??1c_editor_tag_command_dialog@@UAE@XZ
-00455b60 f ref executable:tag_reference_dialog.obj ??1c_tag_reference_edit@@UAE@XZ
 00455b70 f code executable:sound_permutation_dialog.obj ?sound_samples_per_second@@YAJF@Z
 00455be0 f hand executable:sound_permutation_dialog.obj ?format_enum_callback@c_wave_out_player@@CGHPAUHACMDRIVERID__@@PAUtACMFORMATDETAILSA@@KK@Z
 00455bf0 f hand executable:sound_permutation_dialog.obj ?open@c_wave_out_player@@AAE_NFJJ@Z
@@ -3166,7 +3164,6 @@ base 00400000
 00469c30 f hand executable:function_dc.obj ??1c_function_dc@@UAE@XZ
 00469c90 f hand executable:function_dc.obj ?clear@c_function_dc@@QAEXXZ
 00469ca0 f code executable:function_dc.obj ??0c_function_dc@@QAE@PAVCDC@@ABVCSize@@1@Z
-00469dc0 f code executable:gridcell.obj ??_GCFont@@UAEPAXI@Z
 00469dc0 f hand executable:function_dc.obj ??_Gc_function_dc@@UAEPAXI@Z
 00469df0 f code executable:function_dialog.obj ??1c_function_dialog@@UAE@XZ
 0046a020 f code executable:function_dialog.obj ?GetMessageMap@c_function_dialog@@MBEPBUAFX_MSGMAP@@XZ
@@ -8527,6 +8524,10 @@ base 00400000
 005d81e0 fs code objectslibWin32Tag_Debug:damage.obj ?area_effect_damage_consider_object@@YA_NJPBUs_damage_data@@@Z
 005d8290 fs code objectslibWin32Tag_Debug:damage.obj ?get_player_index_from_object_or_parents@@YAJJ@Z
 005d82e0 f hand objectslibWin32Tag_Debug:damage.obj ??1c_bitstream@@QAE@XZ
+005d82e0 f hand objectslibWin32Tag_Debug:damage.obj ?animation_compression_log_animation@@YAXPBVc_model_animation_graph@@PBVc_model_animation@@@Z
+005d82e0 f hand objectslibWin32Tag_Debug:damage.obj ?animation_compression_log_printf@@YAXPBDZZ
+005d82e0 f hand objectslibWin32Tag_Debug:damage.obj ?animation_compression_log_end@@YAXXZ
+005d82e0 f hand objectslibWin32Tag_Debug:damage.obj ?animation_compression_log_begin@@YAXPBD@Z
 005d82e0 f hand objectslibWin32Tag_Debug:damage.obj ??1c_environment_light_suppressor@@QAE@XZ
 005d82e0 f hand objectslibWin32Tag_Debug:damage.obj ??1c_hash@@QAE@XZ
 005d82e0 f hand objectslibWin32Tag_Debug:damage.obj ??1c_network_time_statistics@@QAE@XZ
@@ -24336,7 +24337,6 @@ base 00400000
 00a37068 d ref -:- ??_C@_0BD@HLPDMJGF@out_function_point?$AA@
 00a3707c d ref -:- ??_C@_0L@CLIOFBMN@m_function?$AA@
 00a3708c d ref -:- ??_7?$counted_base_impl@PAVc_default_function_task@@U?$checked_deleter@Vc_default_function_task@@@boost@@@detail@boost@@6B@
-00a37098 d ref -:- ??_7?$counted_base_impl@PAV?$import_class_factory_impl@Usimple_import_definition@@@@U?$checked_deleter@V?$import_class_factory_impl@Usimple_import_definition@@@@@boost@@@detail@boost@@6B@
 00a37098 d ref -:- ??_7?$counted_base_impl@PAV?$light_volume_attribute@Treal_vector3d@@@@U?$checked_deleter@V?$light_volume_attribute@Treal_vector3d@@@@@boost@@@detail@boost@@6B@
 00a37098 d ref -:- ??_7?$counted_base_impl@PAV?$member_light_volume_attribute@M@@U?$checked_deleter@V?$member_light_volume_attribute@M@@@boost@@@detail@boost@@6B@
 00a37098 d ref -:- ??_7?$counted_base_impl@PAV?$member_light_volume_attribute@Treal_point3d@@@@U?$checked_deleter@V?$member_light_volume_attribute@Treal_point3d@@@@@boost@@@detail@boost@@6B@
@@ -24426,7 +24426,7 @@ base 00400000
 00a38678 d ref -:- ??_C@_04DONFEANM@list?$AA@
 00a38734 d ref -:- ??_7?$import_class_factory_impl@Usimple_import_definition@@@@6B@
 00a38740 d ref -:- ??_7?$counted_base_impl@PAVimporter@@U?$checked_deleter@Vimporter@@@boost@@@detail@boost@@6B@
-00a3874c d hand -:- ??_7?$counted_base_impl@PAV?$import_class_factory_impl@Usimple_import_definition@@@@U?$checked_deleter@V?$import_class_facto6B@
+00a3874c d hand -:- ??_7?$counted_base_impl@PAV?$import_class_factory_impl@Usimple_import_definition@@@@U?$checked_deleter@V?$import_class_factory_impl@Usimple_import_definition@@@@@boost@@@detail@boost@@6B@
 00a38758 d ref -:- ??_7simple_directory_importer@@6B@
 00a3876c d ref -:- ??_7?$counted_base_impl@PAVsimple_directory_importer@@U?$checked_deleter@Vsimple_directory_importer@@@boost@@@detail@boost@@6B@
 00a38774 d ref -:- ??_C@_09FCNMPPO@SELECTION?$AA@
@@ -35587,7 +35587,6 @@ base 00400000
 00b223b0 d ref -:- ??_C@_0HP@NIGBNOOO@structure_physics?9?$DOmopp_code?4siz@
 00b22430 d ref -:- ??_C@_0DJ@PFEEAKBN@havok?5couldn?8t?5create?5mopp?5code?5@
 00b2246c d ref -:- ??_C@_0BI@EFGPBMHF@environment_shape?$CB?$DNNULL?$AA@
-00b22484 d ref -:- ??_7hkBvTreeShape@@6B@
 00b22484 d ref -:- ??_7hkConvexWelderShape@@6B@
 00b224ac d ref -:- ??_C@_0BP@BFJPEPMJ@havok?5profiling?5already?5active?$AA@
 00b224cc d ref -:- ??_C@_0BL@MANBOLJJ@havok?5profiling?5not?5active?$AA@
@@ -36909,8 +36908,8 @@ base 00400000
 00b3537c d ref -:- ??_C@_0BF@IDMIMAG@rigid_body_a?5?$CB?$DN?5NULL?$AA@
 00b35980 d ref -:- ??_7c_capsule_shape@@6B@
 00b359c0 d ref -:- ??_7hkConvexShape@@6B@
-00b35a00 d ref -:- ??_7hkSphereShape@@6B@
-00b35a40 d ref -:- ??_7hkCapsuleShape@@6B@
+00b35a00 d hand -:- ??_7hkCapsuleShape@@6B@
+00b35a40 d hand -:- ??_7hkSphereShape@@6B@
 00b35a80 d ref -:- ??_7hkTransformShape@@6B@
 00b35aa8 d ref -:- ??_7c_sphere_shape@@6B@
 00b35ae8 d ref -:- ??_7c_transform_shape@@6B@
@@ -37679,7 +37678,7 @@ base 00400000
 00b52b58 d ref -:- ??_C@_0DJ@LJMPHIBM@size?$DN?$DNblock?9?$DOdefinition?9?$DOcurrent@
 00b52b94 d ref -:- ??_C@_0CE@EALHELHH@reference?9?$DOconstraint_type_index@
 00b52bb8 d ref -:- ??_7hkBvShape@@6B@
-00b52be0 d ref -:- ??_7hkMultiSphereShape@@6B@
+00b52be0 d hand -:- ??_7hkBvTreeShape@@6B@
 00b52c14 d ref -:- ??_C@_0DO@NNEJDPMN@new_element_size?5?$DN?$DN?5sizeof?$CIstruc@
 00b52c58 d ref -:- ??_C@_0EB@MAGECLJL@old_element_size?5?$DN?$DN?5sizeof?$CIstruc@
 00b52c9c d ref -:- ??_C@_0DL@BGLHMMLO@IN_RANGE?$CIshape_type?0?50?0?5k_physic@

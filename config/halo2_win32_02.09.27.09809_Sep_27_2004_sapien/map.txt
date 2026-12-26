@@ -10117,6 +10117,13 @@ base 00400000
 006430b0 f code objectslibWin32Tag_Debug:object_scripting.obj ?object_at_marker@@YAJJW4string_id@@@Z
 00643150 f code objectslibWin32Tag_Debug:object_scripting.obj ?object_scripting_set_velocity2@@YAXJMMM@Z
 00643240 f hand objectslibWin32Tag_Debug:object_scripting.obj ??1c_bitstream@@QAE@XZ
+00643240 f hand objectslibWin32Tag_Debug:object_scripting.obj ?animation_compression_log_animation@@YAXPBVc_model_animation_graph@@PBVc_model_animation@@@Z
+00643240 f hand objectslibWin32Tag_Debug:object_scripting.obj ?animation_compression_log_printf@@YAXPBDZZ
+00643240 f hand objectslibWin32Tag_Debug:object_scripting.obj ?animation_compression_log_end@@YAXXZ
+00643240 f hand objectslibWin32Tag_Debug:object_scripting.obj ?animation_compression_log_begin@@YAXPBD@Z
+00643240 f hand objectslibWin32Tag_Debug:object_scripting.obj ?editor_names_render@@YAXXZ
+00643240 f hand objectslibWin32Tag_Debug:object_scripting.obj ?editor_dispose_save_data_for_old_map@@YAXXZ
+00643240 f hand objectslibWin32Tag_Debug:object_scripting.obj ?editor_initialize_persist_data@@YAXXZ
 00643240 f hand objectslibWin32Tag_Debug:object_scripting.obj ??1c_environment_light_suppressor@@QAE@XZ
 00643240 f hand objectslibWin32Tag_Debug:object_scripting.obj ??1c_hash@@QAE@XZ
 00643240 f hand objectslibWin32Tag_Debug:object_scripting.obj ??1c_network_time_statistics@@QAE@XZ
@@ -38331,7 +38338,6 @@ base 00400000
 00b25ed0 d ref -:- ??_C@_0HP@NIGBNOOO@structure_physics?9?$DOmopp_code?4siz@
 00b25f50 d ref -:- ??_C@_0DJ@PFEEAKBN@havok?5couldn?8t?5create?5mopp?5code?5@
 00b25f8c d ref -:- ??_C@_0BI@EFGPBMHF@environment_shape?$CB?$DNNULL?$AA@
-00b25fa4 d ref -:- ??_7hkBvTreeShape@@6B@
 00b25fa4 d ref -:- ??_7hkConvexWelderShape@@6B@
 00b25fcc d ref -:- ??_C@_0BP@BFJPEPMJ@havok?5profiling?5already?5active?$AA@
 00b25fec d ref -:- ??_C@_0BL@MANBOLJJ@havok?5profiling?5not?5active?$AA@
@@ -41251,8 +41257,8 @@ base 00400000
 00b80cfc d ref -:- ??_C@_0BF@ODALDHAF@rigid_body_b?5?$CB?$DN?5NULL?$AA@
 00b80d14 d ref -:- ??_C@_0BF@IDMIMAG@rigid_body_a?5?$CB?$DN?5NULL?$AA@
 00b81318 d ref -:- ??_7c_capsule_shape@@6B@
-00b81358 d ref -:- ??_7hkSphereShape@@6B@
-00b81398 d ref -:- ??_7hkCapsuleShape@@6B@
+00b81358 d hand -:- ??_7hkCapsuleShape@@6B@
+00b81398 d hand -:- ??_7hkSphereShape@@6B@
 00b813d8 d ref -:- ??_7hkTransformShape@@6B@
 00b81400 d ref -:- ??_7c_sphere_shape@@6B@
 00b81440 d ref -:- ??_7c_transform_shape@@6B@
@@ -41807,7 +41813,7 @@ base 00400000
 00b90e20 d ref -:- ??_C@_0DJ@LJMPHIBM@size?$DN?$DNblock?9?$DOdefinition?9?$DOcurrent@
 00b90e5c d ref -:- ??_C@_0CE@EALHELHH@reference?9?$DOconstraint_type_index@
 00b90e80 d ref -:- ??_7hkBvShape@@6B@
-00b90ea8 d ref -:- ??_7hkMultiSphereShape@@6B@
+00b90ea8 d hand -:- ??_7hkBvTreeShape@@6B@
 00b90edc d ref -:- ??_C@_0DO@NNEJDPMN@new_element_size?5?$DN?$DN?5sizeof?$CIstruc@
 00b90f20 d ref -:- ??_C@_0EB@MAGECLJL@old_element_size?5?$DN?$DN?5sizeof?$CIstruc@
 00b90f64 d ref -:- ??_C@_0DL@BGLHMMLO@IN_RANGE?$CIshape_type?0?50?0?5k_physic@

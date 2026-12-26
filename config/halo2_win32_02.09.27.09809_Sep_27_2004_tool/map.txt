@@ -3082,7 +3082,7 @@ base 00400000
 004bc4e0 f code executable:lightmap_intermediate_geometry.obj ?get_triangle_neighbors@c_lightmap_intermediate_geometry@@QBEXJPAJ@Z
 004bc5e0 f code executable:lightmap_intermediate_geometry.obj ??$copy_backward@Viterator@?$vector@_NV?$c_lightmap_allocator@_N@@@std@@V123@@std@@YA?AViterator@?$vector@_NV?$c_lightmap_allocator@_N@@@0@V120@00@Z
 004bc620 f code executable:lightmap_intermediate_geometry.obj ?compute_two_sided_triangles@c_lightmap_intermediate_geometry@@AAEXXZ
-004bc720 f hand executable:lightmap_intermediate_geometry.obj ?get_indirect_illumination@c_lightmap_intermediate_geometry@@QBEXPBV?$c_lightmap_block_array@Us_indirect_illumination_entry@@@@JMMJPATreal_rgb_color@@@Z
+004bc720 d hand -:- ?get_indirect_illumination@c_lightmap_intermediate_geometry@@QBEXPBV?$c_lightmap_block_array@Us_indirect_illumination_entry@@$04@@JMMJPAUreal_rgb_radiance@@@Z
 004bcc10 f hand executable:lightmap_intermediate_geometry.obj ?_Insert_n@?$vector@Vc_lightmap_material@@V?$c_lightmap_allocator@Vc_lightmap_material@@@@@std@@IAEXViterator@12@IABVc_lightmap_material@@@Z
 004bcee0 f hand executable:lightmap_intermediate_geometry.obj ?_Xlen@?$vector@_NV?$c_lightmap_allocator@_N@@@std@@IBEXXZ
 004bcf60 f hand executable:lightmap_intermediate_geometry.obj ?_Xlen@?$vector@IV?$c_lightmap_allocator@I@@@std@@IBEXXZ
@@ -3138,7 +3138,7 @@ base 00400000
 004c0240 f code executable:lightmap_intermediate_geometry.obj ?insert@?$vector@_NV?$c_lightmap_allocator@_N@@@std@@QAE?AViterator@12@V312@_N@Z
 004c02f0 f hand executable:lightmap_intermediate_geometry.obj ?_Insert@?$_Tree@V?$_Tmap_traits@JV?$vector@JV?$c_lightmap_allocator@J@@@std@@U?$less@J@2@V?$allocator@U?$pair@$$CBJV?$vector@JV?$c_lightmap_allocator@J@@@std@@@std@@@2@$0A@@std@@@std@@IAE?AViterator@12@_NPAU_Node@?$_Tree_nod@V?$_Tmap_traits@JV?$vector@JV?$c_lightmap_allocator@J@@@std@@U?$less@J@2@V?$allocator@U?$pair@$$CBJV?$vector@JV?$c_lightmap_allocator@J@@@std@@@std@@@2@$0A@@std@@@2@ABU?$pair@$$CBJV?$vector@JV?$c_lightmap_allocator@J@@@std@@@2@@Z
 004c04a0 f code executable:lightmap_intermediate_geometry.obj ?finish_building@c_lightmap_intermediate_geometry@@QAE_NPAUtag_block@@J@Z
-004c04e0 f hand executable:lightmap_intermediate_geometry.obj ?compute_indirect_illumination_entries@c_lightmap_intermediate_geometry@@QAEXPAVc_lightmap_proxy@@PAV?$c_lightmap_block_array@Us_indirect_illumination_entry@@@@PBUreal_matrix4x3@@PBD_N@Z
+004c04e0 d hand -:- ?compute_indirect_illumination_entries@c_lightmap_intermediate_geometry@@QAEXPAVc_lightmap_proxy@@PAV?$c_lightmap_block_array@Us_indirect_illumination_entry@@$04@@PBUreal_matrix4x3@@PBD_N@Z
 004c09f0 f hand executable:lightmap_intermediate_geometry.obj ?insert@?$_Tree@V?$_Tmap_traits@JV?$vector@JV?$c_lightmap_allocator@J@@@std@@U?$less@J@2@V?$allocator@U?$pair@$$CBJV?$vector@JV?$c_lightmap_allocator@J@@@std@@@std@@@2@$0A@@std@@@std@@QAE?AU?$pair@Viterator@?$_Tree@V?$_Tmap_traits@JV?$vector@JV?$c_lightmap_allocator@J@@@std@@U?$less@J@2@V?$allocator@U?$pair@$$CBJV?$vector@JV?$c_lightmap_allocator@J@@@std@@@std@@@2@$0A@@std@@@std@@_N@2@ABU?$pair@$$CBJV?$vector@JV?$c_lightmap_allocator@J@@@std@@@2@@Z
 004c0ab0 f hand executable:lightmap_intermediate_geometry.obj ??1?$_Tree@V?$_Tmap_traits@JV?$vector@JV?$c_lightmap_allocator@J@@@std@@U?$less@J@2@V?$allocator@U?$pair@$$CBJV?$vector@JV?$c_lightmap_allocator@J@@@std@@@std@@@2@$0A@@std@@@std@@QAE@XZ
 004c0af0 f hand executable:lightmap_intermediate_geometry.obj ?insert@?$_Tree@V?$_Tmap_traits@JV?$vector@JV?$c_lightmap_allocator@J@@@std@@U?$less@J@2@V?$allocator@U?$pair@$$CBJV?$vector@JV?$c_lightmap_allocator@J@@@std@@@std@@@2@$0A@@std@@@std@@QAE?AViterator@12@V312@ABU?$pair@$$CBJV?$vector@JV?$c_lightmap_allocator@J@@@std@@@2@@Z
@@ -15555,6 +15555,9 @@ base 00400000
 0081a970 f code blamlibWin32Tag_Debug:game_state.obj ?game_state_dispose@@YAXXZ
 0081a9a0 f code blamlibWin32Tag_Debug:game_state.obj ?game_state_initialize_for_new_structure_bsp@@YAXXZ
 0081a9c0 f hand blamlibWin32Tag_Debug:game_state.obj ??1c_bitstream@@QAE@XZ
+0081a9c0 f hand blamlibWin32Tag_Debug:game_state.obj ?animation_compression_log_animation@@YAXPBVc_model_animation_graph@@PBVc_model_animation@@@Z
+0081a9c0 f hand blamlibWin32Tag_Debug:game_state.obj ?animation_compression_log_printf@@YAXPBDZZ
+0081a9c0 f hand blamlibWin32Tag_Debug:game_state.obj ?animation_compression_log_end@@YAXXZ
 0081a9c0 f hand blamlibWin32Tag_Debug:game_state.obj ??1c_environment_light_suppressor@@QAE@XZ
 0081a9c0 f hand blamlibWin32Tag_Debug:game_state.obj ??1c_hash@@QAE@XZ
 0081a9c0 f hand blamlibWin32Tag_Debug:game_state.obj ??1c_network_time_statistics@@QAE@XZ

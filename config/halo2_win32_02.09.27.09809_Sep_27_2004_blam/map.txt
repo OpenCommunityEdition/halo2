@@ -7737,7 +7737,7 @@ base 00400000
 005e5270 f hand blamlibWin32Tag_Debug:cseries_windows.obj ?system_malloc_aligned@@YAPAXIJ@Z
 005e5580 f code blamlibWin32Tag_Debug:cseries_windows.obj ?system_free_aligned@@YAXPAX@Z
 005e5610 f hand blamlibWin32Tag_Debug:cseries_windows.obj ?system_realloc_aligned@@YAPAXPAXIJ@Z
-005e5a00 f hand blamlibWin32Tag_Debug:cseries.obj ??0c_system_allocation@@QAE@XZ
+005e5a00 d hand -:- ??0c_allocation_base@@QAE@XZ
 005e5a10 f hand blamlibWin32Tag_Debug:cseries.obj ??0c_normal_allocation@@QAE@XZ
 005e5a20 f hand blamlibWin32Tag_Debug:cseries.obj ??0c_no_allocation@@QAE@XZ
 005e5a30 f code blamlibWin32Tag_Debug:cseries.obj ?cseries_initialize@@YAXXZ
@@ -7777,7 +7777,7 @@ base 00400000
 005e87c0 f hand blamlibWin32Tag_Debug:cseries.obj ?get_current_region@@YA?AW4e_region@@XZ
 005e87e0 f code blamlibWin32Tag_Debug:cseries.obj ?get_xbox_region_from_e_region@@YAKW4e_region@@@Z
 005e87f0 f code blamlibWin32Tag_Debug:cseries.obj ?get_e_region_from_xbox_region@@YA?AW4e_region@@K@Z
-005e8800 f hand blamlibWin32Tag_Debug:cseries.obj ??0c_allocation_base@@QAE@XZ
+005e8800 d hand -:- ??0c_system_allocation@@QAE@XZ
 005e8810 f code blamlibWin32Tag_Debug:cseries.obj ?csstristr@@YAPADPBD0@Z
 005e8890 f code blamlibWin32Tag_Debug:cseries.obj ?csstrnzcpy@@YAPADPADPBDI@Z
 005e8ad0 f code blamlibWin32Tag_Debug:cseries.obj ?csstrnzcat@@YAPADPADPBDI@Z
@@ -14698,9 +14698,9 @@ base 00400000
 00744c10 f code blamlibWin32Tag_Debug:character_physics_definitions.obj ?getNumVertices@hkConvexShape@@UBEHXZ
 00744c20 f code blamlibWin32Tag_Debug:character_physics_definitions.obj ??_GhkConvexShape@@UAEPAXI@Z
 00744c50 f hand blamlibWin32Tag_Debug:character_physics_definitions.obj ??0hkSphereShape@@QAE@_N@Z
-00744c70 f hand blamlibWin32Tag_Debug:character_physics_definitions.obj ??_GhkSphereShape@@UAEPAXI@Z
+00744c70 d hand -:- ??_GhkCapsuleShape@@UAEPAXI@Z
 00744ca0 f hand blamlibWin32Tag_Debug:character_physics_definitions.obj ??0hkCapsuleShape@@QAE@_N@Z
-00744cc0 f hand blamlibWin32Tag_Debug:character_physics_definitions.obj ??_GhkCapsuleShape@@UAEPAXI@Z
+00744cc0 d hand -:- ??_GhkSphereShape@@UAEPAXI@Z
 00744cf0 f code blamlibWin32Tag_Debug:character_physics_definitions.obj ??2hkTransformShape@@SAPAXIPAX@Z
 00744d20 f code blamlibWin32Tag_Debug:character_physics_definitions.obj ??0hkTransformShape@@QAE@_NPAXPAVhkShape@@@Z
 00744d50 f code blamlibWin32Tag_Debug:character_physics_definitions.obj ??_GhkTransformShape@@UAEPAXI@Z
@@ -43047,8 +43047,8 @@ base 00400000
 00c0c680 d ref -:- ??_7c_capsule_shape@@6B@
 00c0c6c0 d ref -:- ??_7hkSphereRepShape@@6B@
 00c0c6f0 d ref -:- ??_7hkConvexShape@@6B@
-00c0c730 d ref -:- ??_7hkSphereShape@@6B@
-00c0c770 d ref -:- ??_7hkCapsuleShape@@6B@
+00c0c730 d hand -:- ??_7hkCapsuleShape@@6B@
+00c0c770 d hand -:- ??_7hkSphereShape@@6B@
 00c0c7b0 d ref -:- ??_C@_0BO@EOBMKIHD@n?5?$DN?$DN?5sizeof?$CIhkTransformShape?$CJ?$AA@
 00c0c7d0 d ref -:- ??_C@_0FK@EONJMKLN@?4?4?2?4?4?2external_libraries?2havok2?2@
 00c0c82c d ref -:- ??_7hkTransformShape@@6B@

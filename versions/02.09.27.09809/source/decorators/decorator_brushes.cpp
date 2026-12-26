@@ -96,6 +96,7 @@ public:
 	void end();
 	void undo();
 	void clear_undo();
+	void finish();
 
 	byte choose_permutation() const;
 	void get_axis(real_vector3d const *normal, real_vector3d *axis) const;
@@ -116,7 +117,7 @@ public:
 private:
 	c_decorator_set_definition const *get_decorator_set() const;
 	void get_bounds(real_point3d const *point, real_vector3d const *axis, real radius, real height, real_rectangle3d *bounds) const;
-	void unknown0(long, long, long);
+	void add_undo(long type, s_decorator_placement_reference const &reference, s_decorator_placement const &placement);
 	void clear_modified_cache_blocks();
 	void add_modified_cache_block(long cache_block_index, long cell_x, long cell_y, long cell_z);
 };
@@ -130,8 +131,8 @@ static c_decorator_brush g_decorator_brush;
 
 /* ---------- public code */
 
-/* blam.exe has this function here. Nothing calls it and no map names it: name and parameters are unknown. */
-void decorator_brush_unknown0(void)
+/* Does nothing. That it is a method, which only decorator_brush_finish calls, is inferred from the Vista build of August 2007; the name is made up. */
+void c_decorator_brush::finish()
 {
 }
 
@@ -503,7 +504,7 @@ void c_decorator_brush::set_selected_placement(
 	c_decorator_placement_definition &placement_definition = c_decorator_placement_definition::get_for_editing();
 	c_decorator_cache_block &cache_block = placement_definition.get_decorator_cache_block(selection.reference.cache_block_index);
 
-	cache_block.get_placement(selection.reference.placement_index);
+	add_undo(_decorator_undo_changed, selection.reference, cache_block.get_placement(selection.reference.placement_index));
 	add_modified_cache_block(selection.reference.cache_block_index, selection.cell_x, selection.cell_y, selection.cell_z);
 	cache_block.set_placement(selection.reference.placement_index, placement);
 }
@@ -514,7 +515,7 @@ void c_decorator_brush::delete_selected_placement(long selection_index)
 	c_decorator_placement_definition &placement_definition = c_decorator_placement_definition::get_for_editing();
 	c_decorator_cache_block &cache_block = placement_definition.get_decorator_cache_block(selection.reference.cache_block_index);
 
-	cache_block.get_placement(selection.reference.placement_index);
+	add_undo(_decorator_undo_deleted, selection.reference, cache_block.get_placement(selection.reference.placement_index));
 	add_modified_cache_block(selection.reference.cache_block_index, selection.cell_x, selection.cell_y, selection.cell_z);
 	cache_block.delete_placement(selection.reference.placement_index);
 	placement_definition.placement_was_deleted(selection.reference);
@@ -569,6 +570,7 @@ void c_decorator_brush::add_placement(
 		placement_definition.update_placement_lighting(placement, cell_x, cell_y, cell_z);
 
 		reference = placement_definition.add_placement(placement, cell_x, cell_y, cell_z, m_type.decorator_set_index);
+		add_undo(_decorator_undo_added, reference, placement);
 		add_modified_cache_block(reference.cache_block_index, cell_x, cell_y, cell_z);
 	}
 }
@@ -1019,13 +1021,19 @@ void c_decorator_brush::undo()
 	m_undo.clear();
 }
 
-/* blam.exe has these two functions here. Nothing calls them and no map names them: names, class and parameters are unknown. */
-void c_decorator_brush::unknown0(long, long, long)
+/* Nothing fills the list for undo any more. The parameters and the callers are inferred from the Vista build of August 2007, the name from the types that
+	the callers give. */
+void c_decorator_brush::add_undo(
+	long type,
+	s_decorator_placement_reference const &reference,
+	s_decorator_placement const &placement)
 {
 }
 
-void decorator_brush_unknown1(void)
+/* Sapien calls it when the buttons of the mouse are released. The name is made up. */
+void decorator_brush_finish(void)
 {
+	g_decorator_brush.finish();
 }
 
 void decorator_brush_set(

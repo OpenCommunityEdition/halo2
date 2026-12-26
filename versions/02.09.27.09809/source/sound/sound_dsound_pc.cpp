@@ -531,7 +531,8 @@ void platform_sound_voice_update_properties(long voice_index, s_platform_sound_v
 {
 }
 
-/* blam.exe has this function here. Nothing calls it and no map names it: name and parameters are unknown. */
+/* blam.exe has this function here. Nothing calls it and no map names it: name and parameters are unknown. In May 2003 platform_sound_voice_set_properties
+	stood in front of platform_sound_voice_initialize_properties, which the game no longer has. */
 void platform_sound_unknown0(void)
 {
 }

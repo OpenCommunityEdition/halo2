@@ -19,7 +19,7 @@ State of December 26 2026: every function and every file of the four programs ma
 [windows_programs_2004_open.md](windows_programs_2004_open.md).
 
 The linker dropped much code, so what used some of the functions had to be made up; it is marked in the source. `blam.exe` has functions of 1 to 9
-bytes that nobody calls and no map names: 21 of them have the name `unknown`.
+bytes that nobody calls and no map names: 7 of them have the name `unknown`.
 
 **What decides whether a function matches** when its code is right, found out on these programs:
 

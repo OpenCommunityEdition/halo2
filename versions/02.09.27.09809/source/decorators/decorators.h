@@ -284,6 +284,7 @@ public:
 	void merge_groups();
 	void split_groups_by_cluster();
 	void split_large_groups();
+	void print_status(char const *title);
 
 	long get_cell(long cell_x, long cell_y, long cell_z);
 	long get_cell(real_point3d const &point);

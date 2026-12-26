@@ -55,11 +55,6 @@ private:
 	long task;
 };
 
-/* ---------- prototypes/EDITOR_DECORATOR_BRUSH.CPP */
-
-/* does nothing; its original name is not known */
-void decorator_brush_finish(void);
-
 /* ---------- globals */
 
 static c_decorator_paint_game_view_message_handler global_decorator_paint_game_view_message_handler;

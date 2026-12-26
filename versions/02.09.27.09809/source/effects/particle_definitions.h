@@ -73,9 +73,10 @@ public:
 		return &m_shader_template;
 	}
 
-	tag_reference const *get_shader_template(void) const
+	/* the name is a guess: blam.exe has a method for rasterizer_particle_group_begin that returns the long at 0x10 */
+	char const *get_shader_template_name(void) const
 	{
-		return &m_shader_template;
+		return m_shader_template.name;
 	}
 #endif
 

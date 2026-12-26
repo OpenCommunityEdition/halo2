@@ -16,6 +16,18 @@
 
 #define THIS_FILE "\\halo2\\source\\models\\model_skinning.cpp"
 
+/* ---------- macros */
+
+/* Only the Xbox has something to prefetch with, see sse_prefetch_L1 of collision_bsp.cpp. That the function is one for prefetching is inferred from the
+	Vista build of August 2007, which calls an empty function with these addresses; its name is a guess. */
+#ifdef _XBOX
+#define sse_prefetch(address) _mm_prefetch((char const *)(address), _MM_HINT_T0)
+#else
+inline void sse_prefetch(void const *address)
+{
+}
+#endif
+
 /* ---------- prototypes */
 
 static void model_skinning_matrix_from_real_matrix4x3(s_model_skinning_matrix *result, real_matrix4x3 const *matrix);
@@ -26,13 +38,6 @@ static void real_matrix4x3_from_model_skinning_matrix(real_matrix4x3 *result, s_
 bool debug_render_model_skinning_disable = false;
 
 /* ---------- public code */
-
-#ifdef TAG_BUILD
-/* blam.exe has this function here. Nothing calls it and no map names it: name and parameters are unknown. */
-void model_skinning_unknown0(void)
-{
-}
-#endif
 
 long render_model_get_skinning_matrix_count(long render_model_index, long level_of_detail, byte const *region_section_indices)
 {
@@ -97,17 +102,13 @@ long render_model_build_skinning_for_base_nodes(long render_model_index, real_ma
 
 	for (long node_index = 0; node_index < render_model->nodes.count; node_index++)
 	{
-#ifdef _XBOX
-		_mm_prefetch((char const *)(&object_node_matrices[node_index] + 1), _MM_HINT_T0);
-		_mm_prefetch((char const *)(&object_node_matrices[node_index] + 1) + 32, _MM_HINT_T0);
-#endif
+		sse_prefetch((char const *)(&object_node_matrices[node_index] + 1));
+		sse_prefetch((char const *)(&object_node_matrices[node_index] + 1) + 32);
 
 		render_model_node const *node = TAG_BLOCK_GET_ELEMENT(&render_model->nodes, node_index, render_model_node);
 
-#ifdef _XBOX
-		_mm_prefetch((char const *)&(node + 1)->default_inverse_matrix, _MM_HINT_T0);
-		_mm_prefetch((char const *)&(node + 1)->default_inverse_matrix + 32, _MM_HINT_T0);
-#endif
+		sse_prefetch((char const *)&(node + 1)->default_inverse_matrix);
+		sse_prefetch((char const *)&(node + 1)->default_inverse_matrix + 32);
 
 		s_model_skinning_matrix *base_node_matrix = &base_node_matrices[node_index];
 

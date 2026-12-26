@@ -603,14 +603,13 @@ void c_decorator_placement_definition::for_each_cell_helper(
 	}
 }
 
-/* Adds the placements of a cell to the counts of the types. */
-#ifdef TAG_BUILD
-/* blam.exe has this function here. Nothing calls it and no map names it: name and parameter are unknown, and so is whether it is a member of a class. */
-void __stdcall decorators_unknown0(long)
+/* Its code was taken out; count_decorators_of_cell is what is left of it. Class, parameter and callers are inferred from the Vista build of August 2007,
+	the name from the texts that build_for_structure_bsp gives it. */
+void c_decorator_placement_definition::print_status(char const *title)
 {
 }
-#endif
 
+/* Adds the placements of a cell to the counts of the types. */
 void count_decorators_of_cell(
 	c_decorator_placement_definition &placement_definition,
 	c_decorator_cell_collection &collection,
@@ -2858,10 +2857,15 @@ void c_decorator_placement_definition::build_for_structure_bsp()
 	dest_bounds.z1 = real_to_long_ceiling(global_structure_bsp->world_bounds.z1 * k_decorator_block_inverse_size);
 
 	placement_definition->add_placements_in_bounds(source, dest_bounds);
+	placement_definition->print_status("DECORATORS STATUS: pre bsp culling");
 	placement_definition->merge_groups();
+	placement_definition->print_status("DECORATORS STATUS: after merging");
 	placement_definition->split_groups_by_cluster();
+	placement_definition->print_status("DECORATORS STATUS: after visibility calculations");
 	placement_definition->split_large_groups();
+	placement_definition->print_status("DECORATORS STATUS: after optimize group size");
 	placement_definition->rebuild(true, true, true);
+	placement_definition->print_status("DECORATORS STATUS: after rebuild all");
 
 	if (placement_definition->m_decorator_cell_collections.count == 0)
 	{

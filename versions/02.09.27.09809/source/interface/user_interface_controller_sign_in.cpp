@@ -5,6 +5,7 @@
 #include "input/controllers.h"
 #include "interface/online_processes/login_and_qos_process.h"
 #include "interface/screens/screen_error_dialog.h"
+#include "networking/online/voice_xbox.h"
 #include "interface/screens/screen_xbox_live_task_progress_dialog.h"
 #include "interface/user_interface.h"
 #include "interface/user_interface_channel.h"
@@ -19,7 +20,6 @@
 #include "networking/online/online_task.h"
 #include "networking/online/online_task_xbox.h"
 #include "networking/online/online_xbox.h"
-#include "networking/online/voice_xbox.h"
 #include "saved_games/player_profile.h"
 
 /* ---------- constants */
@@ -39,13 +39,6 @@
 unsigned long c_controller_sign_in_setup::m_logon_last_completed_time;
 
 /* ---------- public code */
-
-#ifdef TAG_BUILD
-/* blam.exe has this function here. Nothing calls it and no map names it: name and parameters are unknown. */
-void user_interface_controller_sign_in_unknown0(void)
-{
-}
-#endif
 
 c_controller_sign_in_setup::c_controller_sign_in_setup(void)
 {
@@ -225,9 +218,7 @@ void c_controller_sign_in_setup::sign_out_internal(void)
 			{
 				user_interface_controller_clear_profile(m_controller_index);
 				user_interface_controller_xbox_live_account_set_signed_in(m_controller_index, false);
-#ifdef _XBOX
 				voice_dispose_voice_engine();
-#endif
 				online_mutelist_dispose(m_controller_index);
 
 				long task_index = online_logout_one_controller(m_controller_index);
@@ -269,9 +260,7 @@ void c_controller_sign_in_setup::sign_in_to_live_internal(void)
 
 	if (!user_interface_active_on_channel_in_any_window(_user_interface_channel_game_error))
 	{
-#ifdef _XBOX
 		voice_dispose_voice_engine();
-#endif
 
 		long task_index = online_logon_one_controller(m_controller_index, &m_online_user);
 
@@ -407,9 +396,7 @@ void c_controller_sign_in_setup::sign_in_to_or_out_from_live_succeeded(void)
 
 void c_controller_sign_in_setup::sign_in_to_live_failed(void)
 {
-#ifdef _XBOX
 	voice_initialize_voice_engine();
-#endif
 	m_state = _sign_in_state_none;
 
 	if (m_completion_callback != NULL)
@@ -422,9 +409,7 @@ void c_controller_sign_in_setup::sign_out_of_live_failed(void)
 {
 	user_interface_controller_reset_all_guests_of_controller(m_controller_index);
 	user_interface_controller_reset(m_controller_index);
-#ifdef _XBOX
 	voice_initialize_voice_engine();
-#endif
 	m_state = _sign_in_state_none;
 
 	if (m_completion_callback != NULL)

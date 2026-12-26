@@ -321,7 +321,8 @@ bool rasterizer_decorator_sprite_build(long shader_index, short primitive_list_i
 	return false;
 }
 
-/* blam.exe has this function here. Nothing calls it and no map names it: name and parameters are unknown. */
+/* blam.exe has this function here. Nothing calls it and no map names it: name and parameters are unknown. It stands between two inline functions of which
+	only rasterizer_decorator_model_render has need (fast_normalize3d and set_real_vector4d), so it may be one as well. */
 bool rasterizer_visible_section_unknown0(void)
 {
 	return false;

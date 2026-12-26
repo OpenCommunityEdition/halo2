@@ -970,11 +970,11 @@ void guerilla_application::OnFileRebootXboxToGame()
 
 void guerilla_application::OnFileRefresh()
 {
-	POSITION pos = tag_template->GetFirstDocPosition();
+	POSITION position = tag_template->GetFirstDocPosition();
 
-	while (pos)
+	while (position)
 	{
-		CDocument* document = tag_template->GetNextDoc(pos);
+		CDocument* document = tag_template->GetNextDoc(position);
 
 		if (document->IsKindOf(RUNTIME_CLASS(tag_document)))
 		{
@@ -1444,7 +1444,7 @@ void path_set_relative_path(char const* path)
 
 CString extract_file_name(IDataObject* data_object, long index)
 {
-	CString drop_data;
+	CString file_name;
 	CComPtr<IMalloc> shell_malloc;
 
 	SHGetMalloc(&shell_malloc);
@@ -1455,23 +1455,23 @@ CString extract_file_name(IDataObject* data_object, long index)
 
 	CComQIPtr<IDataObject> data(data_object);
 	CLIPFORMAT shell_format = RegisterClipboardFormat(CFSTR_SHELLIDLIST);
-	CComPtr<IEnumFORMATETC> srpFormatEnum;
+	CComPtr<IEnumFORMATETC> enumerator;
 	FORMATETC format;
-	ULONG count;
+	ULONG fetched;
 
-	data_object->EnumFormatEtc(DATADIR_GET, &srpFormatEnum);
-	srpFormatEnum->Reset();
+	data_object->EnumFormatEtc(DATADIR_GET, &enumerator);
+	enumerator->Reset();
 
-	while (SUCCEEDED(srpFormatEnum->Next(1, &format, &count)) && count)
+	while (SUCCEEDED(enumerator->Next(1, &format, &fetched)) && fetched)
 	{
-		CString clip_format;
+		CString format_name;
 
-		clip_format.ReleaseBuffer(GetClipboardFormatName(format.cfFormat, clip_format.GetBuffer(MAX_PATH), MAX_PATH));
+		format_name.ReleaseBuffer(GetClipboardFormatName(format.cfFormat, format_name.GetBuffer(MAX_PATH), MAX_PATH));
 
 		if (format.cfFormat == shell_format)
 		{
 			STGMEDIUM stg;
-			STRRET ret;
+			STRRET name;
 
 			data_object->GetData(&format, &stg);
 			match_assert(THIS_FILE, 1548, stg.tymed==TYMED_HGLOBAL);
@@ -1480,31 +1480,31 @@ CString extract_file_name(IDataObject* data_object, long index)
 
 			{
 				LPCITEMIDLIST folder_id_list = (LPCITEMIDLIST)((char*)id_lists + id_lists->aoffset[0]);
-				CComPtr<IShellFolder> parent_folder;
+				CComPtr<IShellFolder> folder;
 
-				if (FAILED(desktop->BindToObject(folder_id_list, NULL, IID_IShellFolder, (void**)&parent_folder)))
+				if (FAILED(desktop->BindToObject(folder_id_list, NULL, IID_IShellFolder, (void**)&folder)))
 				{
-					parent_folder = desktop;
+					folder = desktop;
 				}
 
 				LPCITEMIDLIST id_list = (LPCITEMIDLIST)((char*)id_lists + id_lists->aoffset[index + 1]);
 
-				parent_folder->GetDisplayNameOf(id_list, SHGDN_FORPARSING, &ret);
+				folder->GetDisplayNameOf(id_list, SHGDN_FORPARSING, &name);
 			}
 
-			switch (ret.uType)
+			switch (name.uType)
 			{
 			case STRRET_WSTR:
-				drop_data = ret.pOleStr;
-				shell_malloc->Free(ret.pOleStr);
+				file_name = name.pOleStr;
+				shell_malloc->Free(name.pOleStr);
 				break;
 			case STRRET_OFFSET:
 				match_assert(THIS_FILE, 1575, FALSE);
 				break;
 			case STRRET_CSTR:
 				// the arguments are the wrong way round in the original, too
-				lstrcpyn(ret.cStr, drop_data.GetBuffer(MAX_PATH + 1), MAX_PATH + 1);
-				drop_data.ReleaseBuffer();
+				lstrcpyn(name.cStr, file_name.GetBuffer(MAX_PATH + 1), MAX_PATH + 1);
+				file_name.ReleaseBuffer();
 				break;
 			default:
 				match_unreachable(THIS_FILE, 1584);
@@ -1517,7 +1517,7 @@ CString extract_file_name(IDataObject* data_object, long index)
 		}
 	}
 
-	return drop_data;
+	return file_name;
 }
 
 void guerilla_application::load_workspace(CString path)
@@ -1649,33 +1649,6 @@ void guerilla_application::OnFileSaveWorkspace()
 	}
 }
 
-/* Reconstructed: extract_text_from_data_object had a call here that does nothing. The numbers of its exception states show three objects with destructors,
-	one inside the other, in code that the compiler removed. What that code was is a guess, after the loop in extract_file_name. */
-static inline void dump_data_object_formats(IDataObject* data_object)
-{
-	if (false)
-	{
-		CComPtr<IEnumFORMATETC> enumerator;
-		FORMATETC format;
-		ULONG fetched;
-
-		data_object->EnumFormatEtc(DATADIR_GET, &enumerator);
-		enumerator->Reset();
-
-		while (SUCCEEDED(enumerator->Next(1, &format, &fetched)) && fetched)
-		{
-			CString format_name;
-
-			format_name.ReleaseBuffer(GetClipboardFormatName(format.cfFormat, format_name.GetBuffer(MAX_PATH), MAX_PATH));
-
-			CString message;
-
-			message.Format("format %d: %s\n", format.cfFormat, static_cast<char const*>(format_name));
-			OutputDebugString(message);
-		}
-	}
-}
-
 CString extract_text_from_data_object(IDataObject* data_object)
 {
 	tag_group const* group;
@@ -1684,6 +1657,30 @@ CString extract_text_from_data_object(IDataObject* data_object)
 
 	if (srpDataObj)
 	{
+		/* The numbers of the exception states show three objects with destructors, one inside the other, in code that the compiler removed. The code itself
+			is inferred from the Vista build of August 2007, where it is still there and still never runs. */
+		if (false)
+		{
+			CComPtr<IEnumFORMATETC> srpFormatEnum;
+			CString drop_data;
+
+			srpDataObj->EnumFormatEtc(DATADIR_GET, &srpFormatEnum);
+			srpFormatEnum->Reset();
+
+			FORMATETC format;
+			ULONG count;
+
+			while (SUCCEEDED(srpFormatEnum->Next(1, &format, &count)) && count)
+			{
+				CString format_name;
+
+				GetClipboardFormatName(format.cfFormat, format_name.GetBuffer(MAX_PATH), MAX_PATH);
+				format_name.ReleaseBuffer();
+				drop_data += format_name;
+				drop_data += '\n';
+			}
+		}
+
 		FORMATETC format;
 		STGMEDIUM stg;
 
@@ -1703,7 +1700,6 @@ CString extract_text_from_data_object(IDataObject* data_object)
 		}
 		else
 		{
-			dump_data_object_formats(srpDataObj);
 			text = extract_file_name(srpDataObj, 0);
 
 			tag_field field = { _field_tag_reference, "", NULL, 0 };
@@ -1711,13 +1707,13 @@ CString extract_text_from_data_object(IDataObject* data_object)
 
 			if (path_to_name_and_group(text, name, &group))
 			{
-				tag_reference temp_reference = { 0 };
+				tag_reference reference = { 0 };
 
-				temp_reference.group_tag = group->group_tag;
-				temp_reference.name = name.GetBuffer(MAX_PATH);
-				temp_reference.index = NONE;
-				temp_reference.name_length = 0;
-				text = format_field_name(NONE, &field, &temp_reference, NULL, temporary, 255, true, ',');
+				reference.group_tag = group->group_tag;
+				reference.name = name.GetBuffer(MAX_PATH);
+				reference.index = NONE;
+				reference.name_length = 0;
+				text = format_field_name(NONE, &field, &reference, NULL, temporary, 255, true, ',');
 				name.ReleaseBuffer();
 			}
 		}
@@ -1728,11 +1724,11 @@ CString extract_text_from_data_object(IDataObject* data_object)
 
 CString get_text_from_clipboard()
 {
-	CComPtr<IDataObject> srpDataObj;
+	CComPtr<IDataObject> data_object;
 
-	OleGetClipboard(&srpDataObj);
+	OleGetClipboard(&data_object);
 
-	return extract_text_from_data_object(srpDataObj);
+	return extract_text_from_data_object(data_object);
 }
 
 void copy_text_to_clipboard(CString text)
@@ -1847,19 +1843,19 @@ bool tag_get_new_name(unsigned long group_tag, char const* name, CString& new_na
 	match_assert(THIS_FILE, 2049, group);
 
 	CString filter = CString(group->name) + CString(" tags|*.") + CString(group->name) + CString("||");
-	CFileDialog file_box(FALSE, group->name, path_from_name_and_group(name, group), OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_ENABLESIZING | OFN_OVERWRITEPROMPT, filter);
+	CFileDialog dialog(FALSE, group->name, path_from_name_and_group(name, group), OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_ENABLESIZING | OFN_OVERWRITEPROMPT, filter);
 
-	if (file_box.DoModal() == IDOK)
+	if (dialog.DoModal() == IDOK)
 	{
 		CString path_name;
-		tag_group const* test_group;
+		tag_group const* path_group;
 
-		if (path_to_name_and_group(file_box.GetPathName(), path_name, &test_group))
+		if (path_to_name_and_group(dialog.GetPathName(), path_name, &path_group))
 		{
-			if (test_group == group)
+			if (path_group == group)
 			{
 				new_name = path_name;
-				new_path = file_box.GetPathName();
+				new_path = dialog.GetPathName();
 				success = true;
 			}
 			else

@@ -138,9 +138,15 @@ void voice_set_controller_output_preference(e_controller_index controller_index,
 inline void voice_set_controller_output_preference(e_controller_index controller_index, e_voice_output_setting preference) {}
 #endif
 void voice_clear_controller_preferences(e_controller_index controller_index);
+#ifdef _XBOX
 void voice_initialize_voice_engine(void);
 void voice_dispose_voice_engine(void);
 void network_process_voice_data(void const *voice_data, long size);
+#else
+inline void voice_initialize_voice_engine(void) {}
+inline void voice_dispose_voice_engine(void) {}
+inline void network_process_voice_data(void const *voice_data, long size) {}
+#endif
 #ifdef _XBOX
 void voice_initialize(void);
 #else

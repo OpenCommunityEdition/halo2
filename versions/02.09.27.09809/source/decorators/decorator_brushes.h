@@ -12,6 +12,7 @@
 void decorator_brush_set(byte decorator_set_index, byte class_index, char permutation_index);
 void decorator_brush_get(byte *decorator_set_index, byte *class_index, char *permutation_index);
 void decorator_brush_clear_undo(void);
+void decorator_brush_finish(void);
 void decorator_brush_undo(void);
 void decorator_rebuild_all(void);
 

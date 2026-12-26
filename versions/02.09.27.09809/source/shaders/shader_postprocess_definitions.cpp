@@ -21,6 +21,7 @@
 #include "shaders/pixel_shader_processing/pixel_shader_builder.h"
 #include "shaders/pixel_shader_processing/pixel_shader_parser.h"
 #include "shaders/pixel_shader_processing/xbox_pixel_shader.h"
+#include "shaders/shader_postprocess.h"
 #include "shaders/shaders.h"
 #include "shaders/xbox_shader_states.h"
 
@@ -337,6 +338,7 @@ private:
 	void add_texture(word stage_index, char parameter_index, short extern_index);
 	bool add_pixel_constant(string_id parameter_name, s_shader_constant_info const *constant);
 	bool add_vertex_constant(string_id parameter_name, s_shader_constant_info const *constant);
+	void add_bitmap_transform(char parameter_index, byte bitmap_transform_index, real value);
 	void build_extern_list(array_template<s_shader_pass_parameter> const *parameters, tag_block *output_list, unsigned long *required_externs, long extern_type) const;
 	s_shader_postprocess_implementation_new *get_implementation(s_shader_postprocess_definition_new *shader, long level_of_detail, long layer, long pass, long implementation) const;
 
@@ -355,6 +357,8 @@ private:
 	long find_constant(array_template<s_shader_pass_postprocess_constant_new> const *constants, string_id parameter_name, long component_mask, long function_index, long scale_by_texture_stage) const;
 	long find_pixel_constant(string_id parameter_name, long component_mask, long function_index) const;
 	long find_vertex_constant(string_id parameter_name, long component_mask, long scale_by_texture_stage) const;
+	long find_overlay(s_shader_postprocess_definition_new const *shader, c_function_definition const *function, string_id input_name, string_id range_name, real time_period) const;
+	long find_constant_overlay(s_shader_postprocess_definition_new const *shader, real value) const;
 	long find_animated_parameter(string_id name) const;
 	long find_or_add_animated_parameter(string_id name);
 
@@ -6088,20 +6092,10 @@ bool c_shader_postprocess_builder_new::parameter_is_dynamic(s_shader_parameter c
 	return result;
 }
 
-/* blam.exe has these three functions here. Nothing calls them and no map names them: names and parameters are unknown, and so is whether they are
-	members of the class: a declaration there changes the registers of add_template_parameters. */
-void __stdcall shader_postprocess_unknown0(long, long, long)
+/* Nothing calls it and no map names it. That it is a method with three parameters which stands between add_vertex_constant and build_extern_list is
+	inferred from the Vista build of August 2007; its name is that of the method at the same place in c_shader_postprocess_builder. */
+void c_shader_postprocess_builder_new::add_bitmap_transform(char parameter_index, byte bitmap_transform_index, real value)
 {
-}
-
-long __stdcall shader_postprocess_unknown1(long, long, long, long, long)
-{
-	return NONE;
-}
-
-long __stdcall shader_postprocess_unknown2(long, long)
-{
-	return NONE;
 }
 
 string_id c_shader_postprocess_builder_new::get_property_parameter_name(s_shader_template_definition const *shader_template, long property_type) const
@@ -6119,17 +6113,35 @@ string_id c_shader_postprocess_builder_new::get_property_parameter_name(s_shader
 	return (string_id)0;
 }
 
+/* The search for an overlay that is there already was never written or taken out. The class, the parameters and the callers of these two are inferred from
+	the Vista build of August 2007, the names from what add_overlay and add_constant_overlay do with the result. */
+long c_shader_postprocess_builder_new::find_overlay(s_shader_postprocess_definition_new const *shader, c_function_definition const *function, string_id input_name, string_id range_name, real time_period) const
+{
+	return NONE;
+}
+
+long c_shader_postprocess_builder_new::find_constant_overlay(s_shader_postprocess_definition_new const *shader, real value) const
+{
+	return NONE;
+}
+
 void c_shader_postprocess_builder_new::add_overlay(s_shader_postprocess_definition_new *shader, s_tag_block_index *overlay_references, s_shader_animation_property const *animation_property) const
 {
+	long overlay_index = find_overlay(shader, &animation_property->function, animation_property->input_name, animation_property->range_name, animation_property->time_period);
 	long transform_type = get_bitmap_transform_type(animation_property->type);
-	long overlay_index = tag_block_add_element(&shader->overlays);
-	s_shader_postprocess_overlay_new *overlay = TAG_BLOCK_GET_ELEMENT(&shader->overlays, overlay_index, s_shader_postprocess_overlay_new);
 	s_shader_postprocess_overlay_reference *reference;
 
-	overlay->function.duplicate(&animation_property->function);
-	overlay->input_name = animation_property->input_name;
-	overlay->range_name = animation_property->range_name;
-	overlay->time_period = fabs(animation_property->time_period) < k_real_epsilon ? 1.0f : animation_property->time_period;
+	if (overlay_index == NONE)
+	{
+		overlay_index = tag_block_add_element(&shader->overlays);
+
+		s_shader_postprocess_overlay_new *overlay = TAG_BLOCK_GET_ELEMENT(&shader->overlays, overlay_index, s_shader_postprocess_overlay_new);
+
+		overlay->function.duplicate(&animation_property->function);
+		overlay->input_name = animation_property->input_name;
+		overlay->range_name = animation_property->range_name;
+		overlay->time_period = fabs(animation_property->time_period) < k_real_epsilon ? 1.0f : animation_property->time_period;
+	}
 
 	reference = tag_block_index_add_element<s_shader_postprocess_overlay_reference>(&shader->overlay_references, *overlay_references);
 	reference->overlay_index = (short)overlay_index;
@@ -6149,17 +6161,23 @@ void c_shader_postprocess_builder_new::add_overlay(s_shader_postprocess_definiti
 
 void c_shader_postprocess_builder_new::add_constant_overlay(s_shader_postprocess_definition_new *shader, s_tag_block_index *overlay_references, short type, real value) const
 {
-	long overlay_index = tag_block_add_element(&shader->overlays);
-	s_shader_postprocess_overlay_new *overlay = TAG_BLOCK_GET_ELEMENT(&shader->overlays, overlay_index, s_shader_postprocess_overlay_new);
+	long overlay_index = find_constant_overlay(shader, value);
 	s_shader_postprocess_overlay_reference *reference;
 
-	overlay->function.set_function_type(c_function_definition::_function_type_constant);
-	overlay->function.set_ranged(false);
-	overlay->function.set_clamp_range_min(value);
-	overlay->function.set_clamp_range_max(value);
-	overlay->input_name = (string_id)0;
-	overlay->range_name = (string_id)0;
-	overlay->time_period = 1.0f;
+	if (overlay_index == NONE)
+	{
+		overlay_index = tag_block_add_element(&shader->overlays);
+
+		s_shader_postprocess_overlay_new *overlay = TAG_BLOCK_GET_ELEMENT(&shader->overlays, overlay_index, s_shader_postprocess_overlay_new);
+
+		overlay->function.set_function_type(c_function_definition::_function_type_constant);
+		overlay->function.set_ranged(false);
+		overlay->function.set_clamp_range_min(value);
+		overlay->function.set_clamp_range_max(value);
+		overlay->input_name = (string_id)0;
+		overlay->range_name = (string_id)0;
+		overlay->time_period = 1.0f;
+	}
 
 	reference = tag_block_index_add_element<s_shader_postprocess_overlay_reference>(&shader->overlay_references, *overlay_references);
 	reference->overlay_index = (short)overlay_index;
@@ -6168,17 +6186,23 @@ void c_shader_postprocess_builder_new::add_constant_overlay(s_shader_postprocess
 
 void c_shader_postprocess_builder_new::add_constant_value_overlay(s_shader_postprocess_definition_new *shader, s_tag_block_index *overlay_references, real value) const
 {
-	long overlay_index = tag_block_add_element(&shader->overlays);
-	s_shader_postprocess_overlay_new *overlay = TAG_BLOCK_GET_ELEMENT(&shader->overlays, overlay_index, s_shader_postprocess_overlay_new);
+	long overlay_index = find_constant_overlay(shader, value);
 	s_shader_postprocess_overlay_reference *reference;
 
-	overlay->function.set_function_type(c_function_definition::_function_type_constant);
-	overlay->function.set_ranged(false);
-	overlay->function.set_clamp_range_min(value);
-	overlay->function.set_clamp_range_max(value);
-	overlay->input_name = (string_id)0;
-	overlay->range_name = (string_id)0;
-	overlay->time_period = 1.0f;
+	if (overlay_index == NONE)
+	{
+		overlay_index = tag_block_add_element(&shader->overlays);
+
+		s_shader_postprocess_overlay_new *overlay = TAG_BLOCK_GET_ELEMENT(&shader->overlays, overlay_index, s_shader_postprocess_overlay_new);
+
+		overlay->function.set_function_type(c_function_definition::_function_type_constant);
+		overlay->function.set_ranged(false);
+		overlay->function.set_clamp_range_min(value);
+		overlay->function.set_clamp_range_max(value);
+		overlay->input_name = (string_id)0;
+		overlay->range_name = (string_id)0;
+		overlay->time_period = 1.0f;
+	}
 
 	reference = tag_block_index_add_element<s_shader_postprocess_overlay_reference>(&shader->overlay_references, *overlay_references);
 	reference->overlay_index = (short)overlay_index;

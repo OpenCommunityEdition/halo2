@@ -10,6 +10,7 @@
 #include "rasterizer/xbox/rasterizer_xbox_dynamic_geometry.h"
 #include "rasterizer/xbox/rasterizer_xbox_main.h"
 #include "rasterizer/xbox/rasterizer_xbox_particles.h"
+#include "render/render_debug.h"
 #include "shaders/shader_definitions.h"
 #include "tag_files/tag_groups.h"
 
@@ -133,7 +134,7 @@ bool rasterizer_particle_group_begin(
 	IDirect3DDevice8_SetTextureStageState(global_d3d_device, 0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
 	IDirect3DDevice8_SetTextureStageState(global_d3d_device, 1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
 
-	char const *shader_template_name = definition->get_shader_template()->name;
+	char const *shader_template_name = definition->get_shader_template_name();
 
 	if (strstr(shader_template_name, "add"))
 	{
@@ -199,6 +200,20 @@ bool rasterizer_particle_group_begin(
 	rasterizer_upload_particle_system_constants();
 
 	return true;
+}
+
+void rasterizer_particle_group_add_directionless(
+	real_point3d const *position,
+	real scale,
+	real rotation,
+	unsigned long color,
+	real_rectangle2d const *texcoords)
+{
+	render_debug_point(true, position, 0.5f, global_real_argb_cyan);
+}
+
+void rasterizer_particle_group_setup(void)
+{
 }
 
 void rasterizer_particle_group_add_directed(

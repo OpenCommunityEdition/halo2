@@ -531,10 +531,13 @@ bool structure_lightmap_postprocess_section_group(long tag_index, structure_ligh
 }
 
 #ifdef TAG_BUILD
-/* blam.exe has this function here. Nothing calls it and no map names it: name and parameters are unknown. */
+/* Nothing calls it and no map names it: name and parameters are unknown. The Vista build of August 2007 has it at the same place, there it returns a
+	variable, and nothing calls it either. */
 bool structure_lightmap_unknown0(void)
 {
-	return true;
+	bool success = true;
+
+	return success;
 }
 #endif
 

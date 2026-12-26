@@ -32,26 +32,6 @@ void c_object_function_string_editor::dispose(void)
 	clear();
 }
 
-/* blam.exe has this function here. Nothing calls it and no map names it: name and parameters are unknown. */
-/* blam.exe has a constructor and a function here that set the first long of their object to 0. No map names them: class and names are unknown. */
-struct s_object_function_string_editor_unknown
-{
-	s_object_function_string_editor_unknown();
-	void reset();
-
-	long unknown0;
-};
-
-s_object_function_string_editor_unknown::s_object_function_string_editor_unknown() :
-	unknown0(0)
-{
-}
-
-void s_object_function_string_editor_unknown::reset()
-{
-	unknown0 = 0;
-}
-
 void c_object_function_string_editor::initialize(long tag_index)
 {
 	unsigned long group_tag;
@@ -60,6 +40,8 @@ void c_object_function_string_editor::initialize(long tag_index)
 	long menu_count;
 	long menu_index;
 	long root_index;
+	/* Not used. The variable is inferred from the Vista build of August 2007, which has its name and size; the type of the flags is a guess. */
+	c_flags<e_object_type, unsigned long, NUMBER_OF_OBJECT_TYPES> valid_object_flags;
 
 	clear();
 

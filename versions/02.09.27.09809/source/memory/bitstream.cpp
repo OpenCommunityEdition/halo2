@@ -328,7 +328,7 @@ void c_bitstream::finish_reading()
 			m_current_bit_position, m_data_size_bytes * CHAR_BITS);
 	}
 
-	if (m_current_bit_position < m_data_size_bytes * CHAR_BITS)
+	if (m_current_bit_position < (m_data_size_bytes << 3))
 	{
 		long byte_index;
 

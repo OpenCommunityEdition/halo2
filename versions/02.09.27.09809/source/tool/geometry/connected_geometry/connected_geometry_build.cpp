@@ -1214,7 +1214,7 @@ unsigned long connected_geometry::compute_material_flags(long material_type, lon
 			}
 		}
 
-		if (!shader_is_transparent && !TEST_FLAG(parsed_flags, _parsed_material_breakable_bit) && !TEST_FLAG(parsed_flags, _parsed_material_no_shadow_bit) && !TEST_FLAG(parsed_flags, _parsed_material_lightmap_only_bit))
+		if (!TEST_FLAG(parsed_flags, _parsed_material_no_shadow_bit) && !TEST_FLAG(parsed_flags, _parsed_material_breakable_bit) && !TEST_FLAG(parsed_flags, _parsed_material_lightmap_only_bit) && !shader_is_transparent)
 		{
 			SET_FLAG(material_flags, _connected_material_render_shadow_casting_bit, true);
 		}
@@ -2132,7 +2132,6 @@ bool connected_geometry::add_environment_objects(intermediate_geometry const *in
 	long first_palette_index = environment_object_palette.count;
 	long first_object_index;
 	long palette_index;
-	long object_index;
 
 	environment_object_palette.resize(first_palette_index + intermediate_geometry->instance_paths.count);
 
@@ -2186,6 +2185,7 @@ bool connected_geometry::add_environment_objects(intermediate_geometry const *in
 	}
 
 	{
+		long object_index;
 		c_hash_table<long, char> object_names;
 		bool object_names_valid = object_names.create("structure object names", 0x8000, 0x4000, string_hash_table_hash_function, string_hash_table_compare_function, THIS_FILE, 2698, g_normal_allocation);
 
@@ -2196,10 +2196,9 @@ bool connected_geometry::add_environment_objects(intermediate_geometry const *in
 		{
 			intermediate_instance_marker const *instance_marker = intermediate_geometry->instance_markers.get_element(object_index);
 			connected_environment_object *object = environment_objects.get_element(first_object_index + object_index);
-			char const *type_name;
+			object->palette_index = first_palette_index + instance_marker->path_index;
 			char const *object_name;
 
-			object->palette_index = first_palette_index + instance_marker->path_index;
 			object->unique_id = instance_marker->unique_identifier;
 			object->orientation = instance_marker->orientation;
 			object->object_definition_tag = NONE;
@@ -2207,7 +2206,7 @@ bool connected_geometry::add_environment_objects(intermediate_geometry const *in
 			csstrnzcpy(object->object_name, "", sizeof(object->object_name));
 
 			/* ?type? */
-			type_name = strchr(instance_marker->name, '?');
+			char const *type_name = strchr(instance_marker->name, '?');
 
 			if (type_name)
 			{

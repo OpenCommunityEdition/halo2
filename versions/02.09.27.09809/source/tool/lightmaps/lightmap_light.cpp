@@ -119,39 +119,43 @@ void c_point_lightmap_light::get_gel_color(real_vector3d const *vector, real_lin
 		{
 			real_matrix4x3 matrix;
 			real_vector3d local_vector;
-			real_vector3d local_origin;
-			real origin_y;
-			real origin_z;
+			real_vector2d origin;
 
 			matrix4x3_from_point_and_vectors(&matrix, &m_light->origin, &m_light->state.forward, &m_light->state.up);
 			matrix4x3_inverse_transform_vector(&matrix, vector, &local_vector);
-			vector_from_points3d(&m_light->origin, &m_geometry.intermediate.origin, &local_origin);
-			matrix4x3_inverse_transform_vector(&matrix, &local_origin, &local_origin);
 
-			if (local_origin.i < -k_light_plane_epsilon)
 			{
-				origin_y = local_origin.j / local_origin.i;
-				origin_z = local_origin.k / local_origin.i;
-			}
-			else
-			{
-				origin_y = 0.0f;
-				origin_z = 0.0f;
+				real_vector3d local_origin;
+
+				vector_from_points3d(&m_light->origin, &m_geometry.intermediate.origin, &local_origin);
+				matrix4x3_inverse_transform_vector(&matrix, &local_origin, &local_origin);
+
+				if (local_origin.i < -k_light_plane_epsilon)
+				{
+					origin.i = local_origin.j / local_origin.i;
+					origin.j = local_origin.k / local_origin.i;
+				}
+				else
+				{
+					origin.i = 0.0f;
+					origin.j = 0.0f;
+				}
 			}
 
 			if (local_vector.i < -k_light_plane_epsilon)
 			{
 				real_vector2d const *projection = &m_geometry.intermediate.frustum.projection;
-				real y = local_vector.j / local_vector.i - origin_y;
-				real z = local_vector.k / local_vector.i - origin_z;
+				real_vector2d offset;
+				offset.i = local_vector.j / local_vector.i - origin.i;
+				offset.j = local_vector.k / local_vector.i - origin.j;
 				real u;
 				real v;
 				bool inside = false;
 
-				if (fabs(y) < projection->i && fabs(z) < projection->j)
+				if (fabs(offset.i) < projection->i && fabs(offset.j) < projection->j)
 				{
-					u = (y + projection->i) / (projection->i + projection->i);
-					v = (z + projection->j) / (projection->j + projection->j);
+					u = (offset.i + projection->i) / (projection->i + projection->i);
+					v = (offset.j + projection->j) / (projection->j + projection->j);
 					inside = u >= 0.0f && u < 1.0f && v >= 0.0f && v < 1.0f;
 				}
 

@@ -15,7 +15,6 @@
 #include "game/game_globals.h"
 #include "math/real_math.h"
 #include "memory/array.h"
-#include "objects/objects.h"
 #include "rasterizer/rasterizer_globals.h"
 #include "rasterizer/rasterizer_vertex_shader_definitions.h"
 #include "render/render_layers.h"

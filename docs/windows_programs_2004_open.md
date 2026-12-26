@@ -56,12 +56,11 @@ types, simulation_definition_index_*, `static __forceinline` parts of functions)
 
 ## Tables of the Windows programs that the source does not have
 
-They stand in the data of all four programs (0xd71cb4 and 0xde3e2c were looked up in blam.exe only). No code or data in blam.exe refers to them, except
+They stand in the data of all four programs. No code or data in blam.exe refers to them, except
 where it is said, so nothing gives their names, and they are left out instead of being named freely. The addresses are those of blam.exe. "Behind" names the file whose tables stand in front.
 
 | Address | Behind | Contents |
 |---|---|---|
-| 0xd71cb4 | `objects/widgets/cloth.cpp` | a tag reference to `snd!` |
 | 0xd737e0 | `items/weapon_definitions.cpp` | primary barrel, secondary barrel |
 | 0xd79bdc | `objects/object_definitions.cpp` | clip, clip and normalize, scale to fit; behind it tag references to `ligh` (0xd79be8) and `cont` (0xd79bf0) |
 | 0xdb84cc | `math/convex_hulls.cpp` | invalid, per vertex scenery, per pixel cluster, poop definition, poop instance; only the two field lists of the next line use it |
@@ -73,7 +72,6 @@ where it is said, so nothing gives their names, and they are left out instead of
 | 0xdccb10 | `scenario/scenario_object_definitions.cpp` | bsp 0 to bsp 15 |
 | 0xdd2ad8 | `ai/character_definitions.cpp` | never, visible target, seek cover |
 | 0xddd4c0 | `ai/squads.cpp` | normal, none, random, sgt johnson, sgt lehto |
-| 0xde1b6c | `sound/sound_definitions.cpp` | (empty), front_speakers, rear_speakers, center_speakers |
 | 0xde3e2c | `ai/ai_scenario_definitions.cpp` | three flags of a conversation's participant: optional, has alternate, is alternate, each with an explanation |
 | 0xde3e7c | `ai/ai_scenario_definitions.cpp` | friendly actor, disembodied, in player's vehicle, not in a vehicle, prefer sergeant, any actor, radio unit, radio sergeant |
 | 0xdf7170 | `ai/styles.cpp` | 32 empty names |

@@ -69,22 +69,18 @@ static bool count_animated_nodes(long animation_graph_index, c_model_animation *
 	if (animation->data_sizes.contains_animated_node_flags_data())
 	{
 		c_animation_data animation_data;
-		unsigned long const *rotation_flags;
-		unsigned long const *translation_flags;
-		unsigned long const *scale_flags;
-		long node_count;
-
 		animation->get_local_animation_data(&animation_data);
-		rotation_flags = animation_data.get_animated_rotation_flags();
-		translation_flags = animation_data.get_animated_translation_flags();
-		scale_flags = animation_data.get_animated_scale_flags();
+
+		unsigned long const *rotation_flags = animation_data.get_animated_rotation_flags();
+		unsigned long const *translation_flags = animation_data.get_animated_translation_flags();
+		unsigned long const *scale_flags = animation_data.get_animated_scale_flags();
 		long rotation_count = 0;
 		long translation_count = 0;
 		long scale_count = 0;
+		long node_index = 0;
+		long node_count = animation->node_count;
 
-		node_count = animation->node_count;
-
-		for (long node_index = 0; node_index < node_count; node_index++)
+		for (; node_index < node_count; node_index++)
 		{
 			rotation_count += BIT_VECTOR_TEST_FLAG(rotation_flags, node_index);
 			translation_count += BIT_VECTOR_TEST_FLAG(translation_flags, node_index);

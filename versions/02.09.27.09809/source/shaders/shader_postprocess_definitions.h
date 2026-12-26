@@ -49,8 +49,6 @@ struct s_shader_pass_postprocess_implementation_new;
 
 #ifdef TAG_BUILD
 bool shader_postprocess(long shader_index, tag_block const *shader_parameters, long shader_template_index, tag_block const *postprocess_properties, tag_block *postprocess_definition);
-bool shader_template_postprocess(long shader_template_index);
-bool shader_pass_postprocess(long shader_pass_index);
 #endif
 
 void shader_initialize_for_game(void);

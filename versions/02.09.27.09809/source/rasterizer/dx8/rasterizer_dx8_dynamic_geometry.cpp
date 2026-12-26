@@ -137,17 +137,22 @@ long rasterizer_dynamic_geometry_allocate(long usage, long primitive_type, long 
 			RASTERIZER_DX8_CALL_STRING(IDirect3DVertexBuffer8_Unlock(dynamic_geometry_globals.vertex_buffers[vertex_declaration_index]), "Unlock");
 
 			datum->type= _rasterizer_dynamic_geometry_type_temporary;
+			datum->vertex_count= (word)vertex_count;
 			datum->usage= (short)usage;
 			datum->primitive_type= (short)primitive_type;
 			datum->vertex_declaration_index= (byte)vertex_declaration_index;
 			datum->vertex_size= (byte)vertex_size;
-			datum->vertex_count= (word)vertex_count;
 			datum->first_vertex_index= dynamic_geometry_globals.vertex_counts[vertex_declaration_index];
 			dynamic_geometry_globals.vertex_counts[vertex_declaration_index]+= vertex_count;
 		}
 	}
 
 	return dynamic_geometry_index;
+}
+
+long rasterizer_dynamic_geometry_temporary_fastpath_new(long primitive_type, long vertex_declaration_index, long vertex_size, long vertex_count, long index_count)
+{
+	return 0;
 }
 
 long rasterizer_dynamic_geometry_new(long type, long usage, long primitive_type, long vertex_declaration_index, long vertex_size, long vertex_count, dynamic_geometry_builder vertex_builder, long index_count, dynamic_geometry_builder index_builder, void *data)
@@ -174,12 +179,10 @@ long rasterizer_dynamic_geometry_new(long type, long usage, long primitive_type,
 		if (dynamic_geometry_globals.geometry_count<MAXIMUM_DYNAMIC_GEOMETRIES_PER_FRAME)
 		{
 			void *vertices= NULL;
-			IDirect3DVertexBuffer8 **vertex_buffer= &dynamic_geometry_globals.vertex_buffers[vertex_declaration_index];
-			long *first_vertex_index= &dynamic_geometry_globals.vertex_counts[vertex_declaration_index];
 
-			if (!*vertex_buffer)
+			if (!dynamic_geometry_globals.vertex_buffers[vertex_declaration_index])
 			{
-				RASTERIZER_DX8_CALL_STRING(IDirect3DDevice8_CreateVertexBuffer(global_d3d_device, MAXIMUM_DYNAMIC_VERTICES_PER_VERTEX_BUFFER*vertex_size, D3DUSAGE_DYNAMIC | D3DUSAGE_WRITEONLY, 0, D3DPOOL_DEFAULT, vertex_buffer), "CreateVertexBuffer");
+				RASTERIZER_DX8_CALL_STRING(IDirect3DDevice8_CreateVertexBuffer(global_d3d_device, MAXIMUM_DYNAMIC_VERTICES_PER_VERTEX_BUFFER*vertex_size, D3DUSAGE_DYNAMIC | D3DUSAGE_WRITEONLY, 0, D3DPOOL_DEFAULT, &dynamic_geometry_globals.vertex_buffers[vertex_declaration_index]), "CreateVertexBuffer");
 
 				if (!success)
 				{
@@ -187,7 +190,9 @@ long rasterizer_dynamic_geometry_new(long type, long usage, long primitive_type,
 				}
 			}
 
-			if (vertex_count>MAXIMUM_DYNAMIC_VERTICES_PER_VERTEX_BUFFER - *first_vertex_index)
+			long first_vertex_index= dynamic_geometry_globals.vertex_counts[vertex_declaration_index];
+
+			if (vertex_count>MAXIMUM_DYNAMIC_VERTICES_PER_VERTEX_BUFFER - first_vertex_index)
 			{
 				static bool first_time= true;
 
@@ -197,13 +202,13 @@ long rasterizer_dynamic_geometry_new(long type, long usage, long primitive_type,
 					error(_error_silent, "###ERROR: rasterizer_dynamic_geometry_new ran out of vertices");
 				}
 			}
-			else if (*first_vertex_index==0)
+			else if (first_vertex_index==0)
 			{
-				RASTERIZER_DX8_CALL_STRING(IDirect3DVertexBuffer8_Lock(*vertex_buffer, 0, vertex_count*vertex_size, (BYTE **)&vertices, D3DLOCK_DISCARD), "Lock");
+				RASTERIZER_DX8_CALL_STRING(IDirect3DVertexBuffer8_Lock(dynamic_geometry_globals.vertex_buffers[vertex_declaration_index], 0, vertex_count*vertex_size, (BYTE **)&vertices, D3DLOCK_DISCARD), "Lock");
 			}
 			else
 			{
-				RASTERIZER_DX8_CALL_STRING(IDirect3DVertexBuffer8_Lock(*vertex_buffer, *first_vertex_index*vertex_size, vertex_count*vertex_size, (BYTE **)&vertices, D3DLOCK_NOOVERWRITE), "Lock");
+				RASTERIZER_DX8_CALL_STRING(IDirect3DVertexBuffer8_Lock(dynamic_geometry_globals.vertex_buffers[vertex_declaration_index], first_vertex_index*vertex_size, vertex_count*vertex_size, (BYTE **)&vertices, D3DLOCK_NOOVERWRITE), "Lock");
 			}
 
 			if (vertices)
@@ -213,16 +218,16 @@ long rasterizer_dynamic_geometry_new(long type, long usage, long primitive_type,
 				dynamic_geometry_index= dynamic_geometry_globals.geometry_count++;
 				datum= &dynamic_geometry_globals.geometries[dynamic_geometry_index];
 				vertex_builder(vertices, vertex_count*vertex_size, data);
-				RASTERIZER_DX8_CALL_STRING(IDirect3DVertexBuffer8_Unlock(*vertex_buffer), "Unlock");
+				RASTERIZER_DX8_CALL_STRING(IDirect3DVertexBuffer8_Unlock(dynamic_geometry_globals.vertex_buffers[vertex_declaration_index]), "Unlock");
 
 				datum->type= _rasterizer_dynamic_geometry_type_temporary;
+				datum->vertex_count= (word)vertex_count;
 				datum->usage= (short)usage;
 				datum->primitive_type= (short)primitive_type;
 				datum->vertex_declaration_index= (byte)vertex_declaration_index;
 				datum->vertex_size= (byte)vertex_size;
-				datum->vertex_count= (word)vertex_count;
-				datum->first_vertex_index= *first_vertex_index;
-				*first_vertex_index+= vertex_count;
+				datum->first_vertex_index= dynamic_geometry_globals.vertex_counts[vertex_declaration_index];
+				dynamic_geometry_globals.vertex_counts[vertex_declaration_index]+= vertex_count;
 			}
 		}
 	}
@@ -289,6 +294,14 @@ bool rasterizer_dynamic_geometry_draw_indexed_submit(long geometry_index, long i
 }
 
 void rasterizer_dynamic_geometry_submit_shaders(long shader_index, long implementation_index, long level_of_detail, long layer_index, long pass_index)
+{
+}
+
+void rasterizer_dynamic_geometry_lock_vertex_buffer(long geometry_index)
+{
+}
+
+void rasterizer_dynamic_geometry_unlock_vertex_buffer(long geometry_index)
 {
 }
 

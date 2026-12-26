@@ -35,6 +35,8 @@ enum
 
 /* ---------- prototypes */
 
+bool shader_template_postprocess(long shader_template_index);
+bool shader_pass_postprocess(long shader_pass_index);
 static bool shader_postprocess(long shader_index, bool for_editing);
 static bool shader_template_postprocess(long shader_template_index, bool for_editing);
 static bool shader_pass_postprocess(long shader_pass_index, bool for_editing);

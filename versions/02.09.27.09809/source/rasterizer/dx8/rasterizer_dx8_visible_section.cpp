@@ -243,7 +243,8 @@ void rasterizer_visible_section_part_render(long shader_index, short primitive_l
 
 					RASTERIZER_DX8_CALL_STRING(IDirect3DDevice8_SetIndices(global_d3d_device, index_buffer, 0), "global_d3d_device->SetIndices( index_buffer, 0)");
 
-					is_strip = TEST_BIT(render_visible_section->flags, _render_visible_section_is_strip_bit) && !TEST_BIT(part->flags, _geometry_part_no_strips_bit);
+					is_strip = TEST_BIT(render_visible_section->flags, _render_visible_section_is_strip_bit);
+					is_strip = is_strip && !TEST_BIT(part->flags, _geometry_part_no_strips_bit);
 					section_info = render_visible_geometry_get_geometry_section_info((short)visible_index, instanced_geometry);
 					RASTERIZER_DX8_CALL_STRING(IDirect3DDevice8_DrawIndexedPrimitive(global_d3d_device, is_strip ? D3DPT_TRIANGLESTRIP : D3DPT_TRIANGLELIST, 0, section_info->total_vertex_count, part->strip_start_index, is_strip ? part->strip_length - 2 : part->strip_length / 3), "global_d3d_device->DrawIndexedPrimitive( is_strip ? D3DPT_TRIANGLESTRIP : D3DPT_TRIANGLELIST, 0, section_info->total_vertex_count, part->indices_start_index, is_strip ? part->indices_length-2 : part->indices_length/3)");
 				}
@@ -625,6 +626,8 @@ void rasterizer_decorator_model_render(long shader_index, short primitive_list_i
 	s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, shader_index);
 	rasterizer_vertex_buffer const *vertex_buffer;
 	real_point3d cell_offset;
+	real skinning_matrix[3][4];
+	real_matrix4x3 matrix;
 	long bitmap_group_index;
 	long placement_offset;
 
@@ -692,7 +695,8 @@ void rasterizer_decorator_model_render(long shader_index, short primitive_list_i
 
 						if (!game_in_editor())
 						{
-							real fade = distance_squared3d(&render.camera.position, &position) - block_areas[permutation.get_fade_distance()];
+							real distance_squared = distance_squared3d(&render.camera.position, &position);
+							real fade = distance_squared - block_areas[permutation.get_fade_distance()];
 
 							if (fade > 0.0f)
 							{
@@ -709,8 +713,6 @@ void rasterizer_decorator_model_render(long shader_index, short primitive_list_i
 
 						if (visible && scale > 0.0f)
 						{
-							real_matrix4x3 matrix;
-
 							if (permutation.align_to_normal())
 							{
 								real angle = decompress_rotation(placement.compressed_rotation) * k_full_circle;
@@ -726,7 +728,7 @@ void rasterizer_decorator_model_render(long shader_index, short primitive_list_i
 
 								matrix.forward.i = tangent_vector.i * cos_angle + binormal_vector.i * sin_angle;
 								matrix.forward.j = tangent_vector.j * cos_angle + binormal_vector.j * sin_angle;
-								matrix.forward.k = tangent_vector.k * cos_angle + binormal_vector.k * sin_angle;
+								matrix.forward.k = tangent_vector.k * cos_angle + (binormal_vector.k * sin_angle);
 								matrix.left.i = -tangent_vector.i * sin_angle + binormal_vector.i * cos_angle;
 								matrix.left.j = -tangent_vector.j * sin_angle + binormal_vector.j * cos_angle;
 								matrix.left.k = -tangent_vector.k * sin_angle + binormal_vector.k * cos_angle;
@@ -738,17 +740,21 @@ void rasterizer_decorator_model_render(long shader_index, short primitive_list_i
 
 							matrix.position = position;
 
-							{
-								real skinning_matrix[3][4] =
-								{
-									{ matrix.forward.i * scale, matrix.left.i * scale, matrix.up.i * scale, matrix.position.x },
-									{ matrix.forward.j * scale, matrix.left.j * scale, matrix.up.j * scale, matrix.position.y },
-									{ matrix.forward.k * scale, matrix.left.k * scale, matrix.up.k * scale, matrix.position.z }
-								};
+							skinning_matrix[0][0] = matrix.forward.i * scale;
+							skinning_matrix[0][1] = matrix.left.i * scale;
+							skinning_matrix[0][2] = matrix.up.i * scale;
+							skinning_matrix[0][3] = matrix.position.x;
+							skinning_matrix[1][0] = matrix.forward.j * scale;
+							skinning_matrix[1][1] = matrix.left.j * scale;
+							skinning_matrix[1][2] = matrix.up.j * scale;
+							skinning_matrix[1][3] = matrix.position.y;
+							skinning_matrix[2][0] = matrix.forward.k * scale;
+							skinning_matrix[2][1] = matrix.left.k * scale;
+							skinning_matrix[2][2] = matrix.up.k * scale;
+							skinning_matrix[2][3] = matrix.position.z;
 
-								IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_TEXTUREFACTOR, placement.lightmap_color);
-								IDirect3DDevice8_SetVertexShaderConstant(global_d3d_device, VSH_CONSTANTS__NODEMATRIX_OFFSET, skinning_matrix, 3);
-							}
+							IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_TEXTUREFACTOR, placement.lightmap_color);
+							IDirect3DDevice8_SetVertexShaderConstant(global_d3d_device, VSH_CONSTANTS__NODEMATRIX_OFFSET, skinning_matrix, 3);
 
 							IDirect3DDevice8_DrawIndexedPrimitive(global_d3d_device, D3DPT_TRIANGLELIST, 0, decorator_set->get_vertex_count(), model.get_index_start(), model.get_index_count() / 3);
 						}

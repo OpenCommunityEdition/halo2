@@ -9,10 +9,13 @@
 #ifdef TAG_BUILD
 #include "bitmaps/bitmap_group.h"
 #include "bitmaps/bitmaps.h"
+#include "cache/geometry_cache.h"
+#include "cache/texture_cache.h"
 #include "cseries/sort.h"
 #include "game/game_globals.h"
 #include "math/real_math.h"
 #include "memory/array.h"
+#include "objects/objects.h"
 #include "rasterizer/rasterizer_globals.h"
 #include "rasterizer/rasterizer_vertex_shader_definitions.h"
 #include "render/render_layers.h"
@@ -226,8 +229,8 @@ private:
 	void add_render_state_parameter(word constant, string_id parameter_name);
 	void add_texture_stage_state_parameter(byte stage_index, word constant, string_id parameter_name);
 	void add_texture(word stage_index, char parameter_index, short extern_index);
-	void add_vn_constant(byte register_index, char parameter_index, byte component_mask, char scale_by_texture_stage);
-	void add_cn_constant(byte register_index, char parameter_index, byte component_mask, char scale_by_texture_stage);
+	void add_vn_constant(word register_index, short parameter_index, word component_mask, short scale_by_texture_stage);
+	void add_cn_constant(word register_index, short parameter_index, word component_mask, short scale_by_texture_stage);
 	void add_bitmap_transform(char parameter_index, byte bitmap_transform_index, real value);
 	void build_extern_list(array_template<s_shader_pass_parameter> const *parameters, tag_block *output_list, unsigned long *required_externs, long extern_type) const;
 
@@ -761,54 +764,50 @@ c_shader_postprocess_builder::~c_shader_postprocess_builder(void)
 
 bool c_shader_postprocess_builder::build_shader(s_shader_postprocess_level_of_detail *level_of_detail, s_shader_postprocess_implementation *implementation, char const *name)
 {
+	bool success = false;
+
 	m_from_shader = true;
 
-	if (!level_of_detail || !implementation)
+	if (level_of_detail && implementation)
 	{
-		return false;
-	}
+		m_name = name;
 
-	m_name = name;
+		if (build_gpu_state(&level_of_detail->gpu_state, &implementation->gpu_constant_state, false, true) &&
+			build_gpu_state(&level_of_detail->gpu_state, &implementation->gpu_volatile_state, true, true) &&
+			build_implementation(level_of_detail, implementation, &level_of_detail->gpu_state, &implementation->gpu_constant_state, &implementation->gpu_volatile_state))
+		{
+			success = true;
+		}
 
-	if (build_gpu_state(&level_of_detail->gpu_state, &implementation->gpu_constant_state, false, true) &&
-		build_gpu_state(&level_of_detail->gpu_state, &implementation->gpu_volatile_state, true, true) &&
-		build_implementation(level_of_detail, implementation, &level_of_detail->gpu_state, &implementation->gpu_constant_state, &implementation->gpu_volatile_state))
-	{
 		m_name = NULL;
-
-		return true;
 	}
 
-	m_name = NULL;
-
-	return false;
+	return success;
 }
 
 bool c_shader_postprocess_builder::build_pass(s_shader_pass_postprocess_implementation *pass_implementation, char const *name)
 {
-	if (!pass_implementation)
-	{
-		return false;
-	}
+	bool success = false;
 
-	m_name = name;
-	pass_implementation->bitmap_parameter_count = (short)m_bitmap_parameters.size();
-	m_pass_postprocess_implementation = pass_implementation;
-	csmemset(pass_implementation->texture_extern_flags, 0, sizeof(pass_implementation->texture_extern_flags));
-
-	if (build_gpu_state(&pass_implementation->gpu_state, &pass_implementation->gpu_constant_state, false, false) &&
-		build_gpu_state(&pass_implementation->gpu_state, &pass_implementation->gpu_volatile_state, true, false) &&
-		build_default_render_states(&pass_implementation->gpu_state, &pass_implementation->gpu_constant_state, &pass_implementation->gpu_volatile_state, &pass_implementation->gpu_default_state) &&
-		build_pass_implementation(pass_implementation))
+	if (pass_implementation)
 	{
+		m_name = name;
+		pass_implementation->bitmap_parameter_count = (short)m_bitmap_parameters.size();
+		m_pass_postprocess_implementation = pass_implementation;
+		csmemset(pass_implementation->texture_extern_flags, 0, sizeof(pass_implementation->texture_extern_flags));
+
+		if (build_gpu_state(&pass_implementation->gpu_state, &pass_implementation->gpu_constant_state, false, false) &&
+			build_gpu_state(&pass_implementation->gpu_state, &pass_implementation->gpu_volatile_state, true, false) &&
+			build_default_render_states(&pass_implementation->gpu_state, &pass_implementation->gpu_constant_state, &pass_implementation->gpu_volatile_state, &pass_implementation->gpu_default_state) &&
+			build_pass_implementation(pass_implementation))
+		{
+			success = true;
+		}
+
 		m_name = NULL;
-
-		return true;
 	}
 
-	m_name = NULL;
-
-	return false;
+	return success;
 }
 
 void c_shader_postprocess_builder::clear(void)
@@ -918,7 +917,7 @@ void c_shader_postprocess_builder::add_pass_parameters(tag_block const *pass_par
 	match_assert(THIS_FILE, 1498, m_color_parameters.size()==0);
 	match_assert(THIS_FILE, 1499, m_switch_parameters.size()==0);
 
-	if (pass_parameters)
+	if (pass_parameters && pass_parameters->count > 0)
 	{
 		for (long parameter_index = 0; parameter_index < pass_parameters->count; parameter_index++)
 		{
@@ -1526,7 +1525,12 @@ bool c_shader_postprocess_builder::build_textures(void)
 		s_shader_pass_texture const *texture = TAG_BLOCK_GET_ELEMENT(&m_source_implementation->textures, texture_index, s_shader_pass_texture);
 		long parameter_index = find_parameter(&m_bitmap_parameters, texture->source_parameter_name);
 		bool from_shader = texture->source_parameter_name != 0 && parameter_index != NONE && texture->source_extern == _shader_texture_extern_none;
-		bool dynamic = k_shader_texture_extern_definitions[texture->source_extern].dynamic || bitmap_is_dynamic(texture_index);
+		bool dynamic = k_shader_texture_extern_definitions[texture->source_extern].dynamic;
+
+		if (bitmap_is_dynamic(texture_index))
+		{
+			dynamic = true;
+		}
 
 		if (from_shader == m_from_shader && dynamic == m_dynamic)
 		{
@@ -1544,8 +1548,8 @@ bool c_shader_postprocess_builder::build_vertex_shader_constants(void)
 		s_shader_pass_constant const *constant = TAG_BLOCK_GET_ELEMENT(&m_source_implementation->vertex_shader_constants, constant_index, s_shader_pass_constant);
 		s_shader_parameter const *shader_parameter = get_shader_parameter(constant->parameter_name);
 		s_shader_template_parameter const *template_parameter = get_template_parameter(constant->parameter_name);
-		array_template<s_shader_pass_parameter> *parameters;
-		long parameter_index;
+		array_template<s_shader_pass_parameter> *parameters = NULL;
+		long parameter_index = NONE;
 
 		switch (get_parameter_type_from_component_mask(constant->component_mask))
 		{
@@ -1556,34 +1560,28 @@ bool c_shader_postprocess_builder::build_vertex_shader_constants(void)
 			match_unreachable(THIS_FILE, 2272);
 		}
 
-		parameter_index = find_parameter(parameters, constant->parameter_name);
+		if (parameters)
+		{
+				parameter_index = find_parameter(parameters, constant->parameter_name);
+		}
 
 		if (parameter_index != NONE)
 		{
 			s_shader_pass_parameter const *parameter = parameters->get_element(parameter_index);
-			bool from_shader = parameter->source_extern == 0;
-			bool dynamic;
-
-			if (from_shader)
-			{
-				dynamic = parameter_is_dynamic(shader_parameter, template_parameter);
-			}
-			else
-			{
-				dynamic = extern_is_dynamic(parameter->source_extern);
-				from_shader = extern_depends_on_shader(parameter->source_extern);
-			}
+			bool use_shader = parameter->source_extern == 0;
+			bool dynamic = use_shader ? parameter_is_dynamic(shader_parameter, template_parameter) : extern_is_dynamic(parameter->source_extern);
+			bool from_shader = use_shader ? use_shader : extern_depends_on_shader(parameter->source_extern);
 
 			if (from_shader == m_from_shader && dynamic == m_dynamic)
 			{
-				long scale_by_texture_stage = constant->scale_by_texture_stage - 1;
+				short scale_by_texture_stage = constant->scale_by_texture_stage - 1;
 
-				if (constant->scale_by_texture_stage != 0)
+				if (scale_by_texture_stage != NONE)
 				{
 					if (scale_by_texture_stage < m_source_implementation->textures.count)
 					{
 						s_shader_pass_texture const *texture = TAG_BLOCK_GET_ELEMENT(&m_source_implementation->textures, scale_by_texture_stage, s_shader_pass_texture);
-						long bitmap_parameter_index = find_parameter(&m_bitmap_parameters, texture->source_parameter_name);
+						short bitmap_parameter_index = find_parameter(&m_bitmap_parameters, texture->source_parameter_name);
 
 						if (bitmap_parameter_index != NONE)
 						{
@@ -1607,10 +1605,10 @@ bool c_shader_postprocess_builder::build_vertex_shader_constants(void)
 				switch (constant->register_bank)
 				{
 				case _shader_vertex_constant_bank_vn:
-					add_vn_constant((byte)constant->register_index, (char)parameter_index, (byte)constant->component_mask, (char)scale_by_texture_stage);
+					add_vn_constant(constant->register_index, (short)parameter_index, constant->component_mask, scale_by_texture_stage);
 					break;
 				case _shader_vertex_constant_bank_cn:
-					add_cn_constant((byte)constant->register_index, (char)parameter_index, (byte)constant->component_mask, (char)scale_by_texture_stage);
+					add_cn_constant(constant->register_index, (short)parameter_index, constant->component_mask, scale_by_texture_stage);
 					break;
 				default:
 					match_unreachable(THIS_FILE, 2331);
@@ -2009,7 +2007,6 @@ void c_shader_postprocess_builder::get_parameter_values(s_shader_bitmap_transfor
 	s_shader_postprocess_bitmap_transform const *bitmap_transform;
 	s_shader_postprocess_value const *value;
 	s_shader_postprocess_color const *color;
-	long index;
 
 	match_assert(THIS_FILE, 2756, m_level_of_detail!=NULL);
 	match_assert(THIS_FILE, 2757, m_shader_implementation!=NULL);
@@ -2018,19 +2015,19 @@ void c_shader_postprocess_builder::get_parameter_values(s_shader_bitmap_transfor
 	value = (s_shader_postprocess_value const *)m_level_of_detail->values.address + m_shader_implementation->values.start_index;
 	color = (s_shader_postprocess_color const *)m_level_of_detail->colors.address + m_shader_implementation->colors.start_index;
 
-	for (index = 0; index < m_shader_implementation->bitmap_transforms.count; index++)
+	for (long index = 0; index < m_shader_implementation->bitmap_transforms.count; index++)
 	{
 		bitmap_transforms[(byte)bitmap_transform->parameter_index].n[bitmap_transform->bitmap_transform_index] = bitmap_transform->value;
 		bitmap_transform++;
 	}
 
-	for (index = 0; index < m_shader_implementation->values.count; index++)
+	for (long index = 0; index < m_shader_implementation->values.count; index++)
 	{
 		values[(byte)value->parameter_index] = value->value;
 		value++;
 	}
 
-	for (index = 0; index < m_shader_implementation->colors.count; index++)
+	for (long index = 0; index < m_shader_implementation->colors.count; index++)
 	{
 		colors[(byte)color->parameter_index] = color->color;
 		color++;
@@ -2862,7 +2859,7 @@ bool c_shader_postprocess_builder::build_default_render_states(s_shader_gpu_stat
 	csmemset(default_state, 0, sizeof(*default_state));
 	default_state->render_states.start_index = gpu_state->render_states.count;
 
-	for (long state_index = 0; state_index < NUMBEROF(states) - 1; state_index++)
+	for (long state_index = 0; state_index < 2; state_index++)
 	{
 		s_tag_block_index *render_states = &states[state_index]->render_states;
 		long render_state_index = 0;
@@ -3139,7 +3136,9 @@ bool c_shader_postprocess_builder::parameter_is_dynamic(s_shader_parameter const
 		{
 			if (TEST_FLAG(template_parameter->flags, _shader_template_parameter_animated_bit) && shader_parameter->animation_properties.count > 0)
 			{
-				result = !TAG_BLOCK_GET_ELEMENT(&shader_parameter->animation_properties, 0, s_shader_animation_property)->function.is_constant();
+				s_shader_animation_property const *animation_property = TAG_BLOCK_GET_ELEMENT(&shader_parameter->animation_properties, 0, s_shader_animation_property);
+
+				result = !animation_property->function.is_constant();
 			}
 		}
 		else
@@ -3316,29 +3315,29 @@ void c_shader_postprocess_builder::add_texture(word stage_index, char parameter_
 	}
 }
 
-void c_shader_postprocess_builder::add_vn_constant(byte register_index, char parameter_index, byte component_mask, char scale_by_texture_stage)
+void c_shader_postprocess_builder::add_vn_constant(word register_index, short parameter_index, word component_mask, short scale_by_texture_stage)
 {
 	s_vertex_shader_constant *constant = tag_block_index_add_element<s_vertex_shader_constant>(&m_gpu_state->vn_constants, m_gpu_state_reference->vn_constants);
 
 	if (constant)
 	{
-		constant->register_index = register_index;
-		constant->parameter_index = parameter_index;
-		constant->component_mask = component_mask;
-		constant->scale_by_texture_stage = scale_by_texture_stage;
+		constant->register_index = (byte)register_index;
+		constant->parameter_index = (char)parameter_index;
+		constant->component_mask = (byte)component_mask;
+		constant->scale_by_texture_stage = (char)scale_by_texture_stage;
 	}
 }
 
-void c_shader_postprocess_builder::add_cn_constant(byte register_index, char parameter_index, byte component_mask, char scale_by_texture_stage)
+void c_shader_postprocess_builder::add_cn_constant(word register_index, short parameter_index, word component_mask, short scale_by_texture_stage)
 {
 	s_vertex_shader_constant *constant = tag_block_index_add_element<s_vertex_shader_constant>(&m_gpu_state->cn_constants, m_gpu_state_reference->cn_constants);
 
 	if (constant)
 	{
-		constant->register_index = register_index;
-		constant->parameter_index = parameter_index;
-		constant->component_mask = component_mask;
-		constant->scale_by_texture_stage = scale_by_texture_stage;
+		constant->register_index = (byte)register_index;
+		constant->parameter_index = (char)parameter_index;
+		constant->component_mask = (byte)component_mask;
+		constant->scale_by_texture_stage = (char)scale_by_texture_stage;
 	}
 }
 
@@ -6050,7 +6049,9 @@ bool c_shader_postprocess_builder_new::parameter_is_dynamic(s_shader_parameter c
 		{
 			if (TEST_FLAG(template_parameter->flags, _shader_template_parameter_animated_bit) && shader_parameter->animation_properties.count > 0)
 			{
-				result = !TAG_BLOCK_GET_ELEMENT(&shader_parameter->animation_properties, 0, s_shader_animation_property)->function.is_constant();
+				s_shader_animation_property const *animation_property = TAG_BLOCK_GET_ELEMENT(&shader_parameter->animation_properties, 0, s_shader_animation_property);
+
+				result = !animation_property->function.is_constant();
 			}
 		}
 		else

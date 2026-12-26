@@ -289,15 +289,15 @@ void rasterizer_debug_dispose(void)
 	{
 		rasterizer_debug_end();
 	}
-	if (local_d3d_vertex_buffer)
-	{
-		rasterizer_deallocate_vertex_buffer(local_d3d_vertex_buffer);
-		local_d3d_vertex_buffer= NULL;
-	}
 	if (rasterizer_dx8_globals.cached_d3d_vertex_buffer)
 	{
 		rasterizer_deallocate_vertex_buffer(rasterizer_dx8_globals.cached_d3d_vertex_buffer);
 		rasterizer_dx8_globals.cached_d3d_vertex_buffer= NULL;
+	}
+	if (local_d3d_vertex_buffer)
+	{
+		rasterizer_deallocate_vertex_buffer(local_d3d_vertex_buffer);
+		local_d3d_vertex_buffer= NULL;
 	}
 }
 

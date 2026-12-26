@@ -9,7 +9,7 @@
 
 /* ---------- globals */
 
-geometry_cache_debug_options_definition geometry_cache_debug_options = { false, false, false, false, true, false, true };
+geometry_cache_debug_options_definition geometry_cache_debug_options = { false, false, false, false, false, false, false };
 
 /* ---------- code */
 

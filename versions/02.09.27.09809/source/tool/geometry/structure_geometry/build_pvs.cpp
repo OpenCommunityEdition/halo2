@@ -56,7 +56,7 @@ static void add_sky_owner_clusters_to_pvs(structure_bsp *structure);
 
 /* ---------- globals */
 
-static profile_section build_pvs_section = { "build_pvs" };
+static profile_section build_pvs_section = { "build_pvs", NONE, true };
 
 /* ---------- code */
 

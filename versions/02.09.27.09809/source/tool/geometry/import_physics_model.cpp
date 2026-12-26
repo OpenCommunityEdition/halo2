@@ -159,7 +159,7 @@ hkShape const *invalid_shape = (hkShape const *)NONE;
 import_definition physics_model_import_definitions[] =
 {
 	{ "jms", c_physics_model_engineer::import_jms, NULL, NULL },
-	{ "jma", c_physics_model_engineer::import_jma, NULL, NULL }
+	{ "jmh", c_physics_model_engineer::import_jma, NULL, NULL }
 };
 
 /* ---------- code */

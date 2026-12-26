@@ -225,12 +225,7 @@ void block_dialog::OnNextBlockElement()
 
 long block_dialog::get_element_index_from_list(long list_index)
 {
-	if (m_sorted_elements.get())
-	{
-		list_index = m_sorted_elements->get_element_index(list_index);
-	}
-
-	return list_index;
+	return m_sorted_elements.get() ? m_sorted_elements->get_element_index(list_index) : list_index;
 }
 
 void block_dialog::OnDrawItem(int control_id, LPDRAWITEMSTRUCT draw_item)
@@ -468,10 +463,10 @@ void block_dialog::OnBlockSelectionOK()
 	long list_index = MIN(m_block_list.GetCurSel(), element_count - 1);
 	long element_index = get_element_index_from_list(list_index);
 
-	if (element_index != get_block_information()->get_element() && update(TRUE))
+	if (element_index != static_cast<block_information*>(field_info)->get_element() && update(TRUE))
 	{
 		postprocess();
-		get_block_information()->set_element(element_index);
+		static_cast<block_information*>(field_info)->set_element(element_index);
 		update(FALSE);
 	}
 }

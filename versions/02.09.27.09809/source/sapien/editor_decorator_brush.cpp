@@ -135,7 +135,7 @@ tag_field const g_decorator_paint_options_fields[] =
 
 	FIELD_EXPLANATION("LEFT BUTTON BRUSH OPTIONS", ""),
 	{ _field_long_enum, "left button brush", &decorator_brush_type_enum, 'enum' },
-	{ _field_real, "inner radius", NULL, FLAG(_decorator_paint_option_left_button_bit) | k_decorator_paint_option_radius_flags },
+	{ _field_real, "inner radius", NULL, FLAG(_decorator_paint_option_left_button_bit) },
 	{ _field_real, "outer radius", NULL, FLAG(_decorator_paint_option_left_button_bit) | k_decorator_paint_option_radius_flags },
 	{ _field_real, "\0paint rate (per second)", NULL, FLAG(_decorator_paint_option_left_button_bit) | FLAG(_decorator_paint_option_airbrush_bit) },
 	{ _field_real, "density", NULL, FLAG(_decorator_paint_option_left_button_bit) | FLAG(_decorator_paint_option_density_bit) },
@@ -145,7 +145,7 @@ tag_field const g_decorator_paint_options_fields[] =
 
 	FIELD_EXPLANATION("RIGHT BUTTON BRUSH OPTIONS", ""),
 	{ _field_long_enum, "right button brush", &decorator_brush_type_enum, 'enum' },
-	{ _field_real, "inner radius", NULL, FLAG(_decorator_paint_option_right_button_bit) | k_decorator_paint_option_radius_flags },
+	{ _field_real, "inner radius", NULL, FLAG(_decorator_paint_option_right_button_bit) },
 	{ _field_real, "outer radius", NULL, FLAG(_decorator_paint_option_right_button_bit) | k_decorator_paint_option_radius_flags },
 	{ _field_real, "\0paint rate (per second)", NULL, FLAG(_decorator_paint_option_right_button_bit) | FLAG(_decorator_paint_option_airbrush_bit) },
 	{ _field_real, "density", NULL, FLAG(_decorator_paint_option_right_button_bit) | FLAG(_decorator_paint_option_density_bit) },

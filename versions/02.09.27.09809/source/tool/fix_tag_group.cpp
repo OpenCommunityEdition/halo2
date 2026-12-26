@@ -4,6 +4,7 @@
 #include "tool/fix_tag_group.h"
 #include "animations/animation_definitions.h"
 #include "bitmaps/bitmap_extract.h"
+#include "bitmaps/bitmap_macros.h"
 #include "bitmaps/bitmap_group.h"
 #include "bitmaps/bitmaps.h"
 #include "creatures/creature_definitions.h"
@@ -1272,7 +1273,7 @@ static bool fix_shader_pass(char const *name, long tag_index, long old_tag_index
 
 /* The report has two columns, the first one is filled up with dots. */
 #define DESCRIBE_BITMAP() \
-	csnzprintf(description, sizeof(description), "\"%s\" #%d (%s, %dx%d, %dkB)", name, bitmap_index, bitmap_format_get_string(bitmap->format), bitmap->width, bitmap->height, bitmap_get_pixel_data_size(bitmap) / 1024); \
+	csnzprintf(description, sizeof(description), "\"%s\" #%d (%s, %dx%d, %dkB)", name, bitmap_index, bitmap_format_get_string(bitmap->format), bitmap->width, bitmap->height, (bitmap_get_pixel_data_size(bitmap) + 1023) / 1024); \
 	while (strlen(description) < k_bitmap_description_columns) \
 	{ \
 		strncat_debug(description, ".", sizeof(description)); \
@@ -1292,9 +1293,9 @@ static bool fix_bitmap(char const *name, long tag_index, long old_tag_index)
 	{
 		bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, bitmap_index, bitmap_data);
 		char description[k_bitmap_description_length];
+		bool is_32_bit = false;
 		bool has_color = false;
 		bool has_alpha = false;
-		bool is_32_bit = false;
 
 		switch (bitmap->format)
 		{
@@ -1346,8 +1347,8 @@ static bool fix_bitmap(char const *name, long tag_index, long old_tag_index)
 				long maximum_blue = 0;
 				long minimum_alpha = 255;
 				long maximum_alpha = 0;
-				long alpha_error = 0;
 				long luminance_error = 0;
+				long alpha_error = 0;
 
 				extract_pixels_from_mipmap(bitmap, copy, 0);
 
@@ -1355,28 +1356,24 @@ static bool fix_bitmap(char const *name, long tag_index, long old_tag_index)
 				{
 					unsigned long pixel = pixels[pixel_index];
 
-					unsigned long red = (pixel >> 16) & 0xff;
-					minimum_red = MIN(red, minimum_red);
-					maximum_red = MAX(red, maximum_red);
+					minimum_red = MIN(PIXEL32_RED(pixel), minimum_red);
+					maximum_red = MAX(PIXEL32_RED(pixel), maximum_red);
 
-					unsigned long green = (pixel >> 8) & 0xff;
-					minimum_green = MIN(green, minimum_green);
-					maximum_green = MAX(green, maximum_green);
+					minimum_green = MIN(PIXEL32_GREEN(pixel), minimum_green);
+					maximum_green = MAX(PIXEL32_GREEN(pixel), maximum_green);
 
-					unsigned long blue = pixel & 0xff;
-					minimum_blue = MIN(blue, minimum_blue);
-					maximum_blue = MAX(blue, maximum_blue);
+					minimum_blue = MIN(PIXEL32_BLUE(pixel), minimum_blue);
+					maximum_blue = MAX(PIXEL32_BLUE(pixel), maximum_blue);
 
-					unsigned long alpha = pixel >> 24;
-					minimum_alpha = MIN(alpha, minimum_alpha);
-					maximum_alpha = MAX(alpha, maximum_alpha);
+					minimum_alpha = MIN(PIXEL32_ALPHA(pixel), minimum_alpha);
+					maximum_alpha = MAX(PIXEL32_ALPHA(pixel), maximum_alpha);
 
-					luminance_error = MAX(ABS((long)(red - green)), luminance_error);
-					luminance_error = MAX(ABS((long)(green - blue)), luminance_error);
-					luminance_error = MAX(ABS((long)(blue - red)), luminance_error);
-					alpha_error = MAX(ABS((long)(red - alpha)), alpha_error);
-					alpha_error = MAX(ABS((long)(green - alpha)), alpha_error);
-					alpha_error = MAX(ABS((long)(blue - alpha)), alpha_error);
+					luminance_error = MAX(ABS((long)(PIXEL32_RED(pixel) - PIXEL32_GREEN(pixel))), luminance_error);
+					luminance_error = MAX(ABS((long)(PIXEL32_GREEN(pixel) - PIXEL32_BLUE(pixel))), luminance_error);
+					luminance_error = MAX(ABS((long)(PIXEL32_BLUE(pixel) - PIXEL32_RED(pixel))), luminance_error);
+					alpha_error = MAX(ABS((long)(PIXEL32_RED(pixel) - PIXEL32_ALPHA(pixel))), alpha_error);
+					alpha_error = MAX(ABS((long)(PIXEL32_GREEN(pixel) - PIXEL32_ALPHA(pixel))), alpha_error);
+					alpha_error = MAX(ABS((long)(PIXEL32_BLUE(pixel) - PIXEL32_ALPHA(pixel))), alpha_error);
 				}
 
 				if (ABS(minimum_red - maximum_red) <= k_bitmap_maximum_error &&

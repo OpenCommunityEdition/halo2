@@ -606,6 +606,11 @@ static bool compare_triangle_indices(void const *p1, void const *p2, void const 
 	return triangle1->m_ymin > triangle2->m_ymin;
 }
 
+inline real half(real x)
+{
+	return x * 0.5f;
+}
+
 /* The light of a part of a pixel. If its center lies on no triangle, other points in it and around it are tried. */
 bool c_texture_chart::get_sample_radiance(s_get_pixel_color_data *data, bool *hit_unlit, bool unlit, real_rectangle2d const *sample_bounds, real_rgb_radiance *radiance, real_matrix4x3 const *transform, bool *solid)
 {
@@ -683,9 +688,9 @@ bool c_texture_chart::get_sample_radiance(s_get_pixel_color_data *data, bool *hi
 						vertex_indices[0] = triangle->m_vertex_indices[0];
 						vertex_indices[1] = triangle->m_vertex_indices[1];
 						vertex_indices[2] = triangle->m_vertex_indices[2];
-						vertex_weights[0] = ((1.0f - u + v) + 1.0f) * 0.5f;
-						vertex_weights[1] = (u + 1.0f) * 0.5f;
-						vertex_weights[2] = (v + 1.0f) * 0.5f;
+						vertex_weights[0] = half((1.0f - u + v) + 1.0f);
+						vertex_weights[1] = half(u + 1.0f);
+						vertex_weights[2] = half(v + 1.0f);
 
 						/* the proxy that is being lit gets to know the light, too */
 						rgb_radiance_to_xyz(radiance, &xyz_radiance);
@@ -863,9 +868,9 @@ void c_texture_chart::get_pixel_radiance(real_point2d const *point, std::list<lo
 								vertex_indices[0] = triangle->m_vertex_indices[0];
 								vertex_indices[1] = triangle->m_vertex_indices[1];
 								vertex_indices[2] = triangle->m_vertex_indices[2];
-								vertex_weights[0] = ((1.0f - u + v) + 1.0f) * 0.5f;
-								vertex_weights[1] = (u + 1.0f) * 0.5f;
-								vertex_weights[2] = (v + 1.0f) * 0.5f;
+								vertex_weights[0] = half((1.0f - u + v) + 1.0f);
+								vertex_weights[1] = half(u + 1.0f);
+								vertex_weights[2] = half(v + 1.0f);
 
 								/* the proxy that is being lit gets to know the light, too */
 								rgb_radiance_to_xyz(&sample_radiance, &xyz_radiance);
@@ -891,15 +896,14 @@ void c_texture_chart::get_pixel_radiance(real_point2d const *point, std::list<lo
 
 			if (sample_count == 0)
 			{
-				radiance->red = 0.0f;
-				radiance->blue = 0.0f;
 				if (solid_sample_count > 0)
 				{
+					radiance->red = radiance->blue = 0.0f;
 					radiance->green = SOLID_PIXEL_GREEN;
 				}
 				else
 				{
-					radiance->green = 0.0f;
+					radiance->red = radiance->green = radiance->blue = 0.0f;
 				}
 			}
 			else if (global_lightmap_control.checkerboard || hit_unlit)

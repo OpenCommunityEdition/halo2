@@ -4943,7 +4943,7 @@ base 00400000
 0056d4e3 fs code blamlibWin32Tag_Debug:new_hud.obj ?new_hud_cinematic_fade_update@@YAXXZ
 0056d583 f code blamlibWin32Tag_Debug:new_hud.obj ?scripted_hud_set_fade@@YAXMM@Z
 0056d602 f code blamlibWin32Tag_Debug:new_hud.obj ?valid_bit@?$c_flags_no_init@W4e_object_data_flags@@K$0CA@@@QBE_NW4e_object_data_flags@@@Z
-0056d602 f code blamlibWin32Tag_Debug:havok_component.obj ?valid_bit@?$c_flags_no_init@W4e_unit_flags@@K$0CA@@@QBE_NW4e_unit_flags@@@Z
+0056d602 f hand blamlibWin32Tag_Debug:motion_sensor.obj ?valid_bit@?$c_flags_no_init@W4e_unit_flags@@K$0CA@@@QBE_NW4e_unit_flags@@@Z
 0056d618 f code blamlibWin32Tag_Debug:user_interface_text.obj ?valid_bit@?$c_flags_no_init@W4e_game_engine_flags@@K$0P@@@QBE_NW4e_game_engine_flags@@@Z
 0056d618 f code blamlibWin32Tag_Debug:new_hud.obj ?valid_bit@?$c_flags_no_init@W4e_object_damage_flags@@G$0P@@@QBE_NW4e_object_damage_flags@@@Z
 0056d62e f code blamlibWin32Tag_Debug:new_hud.obj ?valid_bit@?$c_flags_no_init@W4e_unit_definition_flags@@K$0BN@@@QBE_NW4e_unit_definition_flags@@@Z

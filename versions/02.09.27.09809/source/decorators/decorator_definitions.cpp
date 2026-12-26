@@ -277,6 +277,11 @@ static __forceinline void write_decorator_model_vertex(
 
 #ifdef TAG_BUILD
 
+c_decorator_set_definition *decorator_set_definition_get(long tag_index)
+{
+	return (c_decorator_set_definition *)tag_get(DECORATOR_SET_DEFINITION_TAG, tag_index);
+}
+
 void c_decorator_set_definition::append_model_indices(word const *indices, long count)
 {
 	long first_index = m_indices.count;

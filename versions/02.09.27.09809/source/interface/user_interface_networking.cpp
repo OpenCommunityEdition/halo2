@@ -691,7 +691,9 @@ bool user_interface_matchmaking_initiate()
 {
 	bool result = true;
 
+#ifdef _XBOX
 	cache_file_map_clear_all_failures();
+#endif
 	result = network_life_cycle_initiate_matchmaking();
 
 	return result;

@@ -486,9 +486,9 @@ void block_list_view_node::on_item_get_disp_info(CTreelistviewView &view, LVITEM
 							item.pszText[0] = ' ';
 						}
 					}
-				}
 
-				item.mask |= LVIF_DI_SETITEM;
+					item.mask |= LVIF_DI_SETITEM;
+				}
 			}
 
 			if ((item.mask & LVIF_IMAGE) != 0 && item.iImage == I_IMAGECALLBACK)

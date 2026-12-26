@@ -107,9 +107,11 @@ void bitmap_view_doc::reload_tag(long tag_index)
 
 	for (plate_index = 0; plate_index < tag_indices.GetSize(); plate_index++)
 	{
-		if (tag_indices[plate_index] == tag_index)
+		long plate_tag_index = tag_indices[plate_index];
+
+		if (plate_tag_index == tag_index)
 		{
-			plates[plate_index].load(tag_get_name(tag_indices[plate_index]));
+			plates[plate_index].load(tag_get_name(plate_tag_index));
 		}
 	}
 

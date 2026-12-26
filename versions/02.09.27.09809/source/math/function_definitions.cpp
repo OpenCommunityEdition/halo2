@@ -782,26 +782,28 @@ bool c_function_definition::is_constant(void) const
 	break;
 	case _function_type_transition:
 	{
-		result = realcmp(values[1], values[0]);
-		if (TEST_FLAG(internal->m_flags, _function_flag_range_bit) && result)
+		bool constant = realcmp(values[1], values[0]);
+		if (TEST_FLAG(internal->m_flags, _function_flag_range_bit) && constant)
 		{
 			real value = values[1];
 
 			values += 2;
-			result = realcmp(values[1], values[0]) && realcmp(values[1], value);
+			constant = realcmp(values[1], values[0]) && realcmp(values[1], value);
 		}
+		result = result || constant;
 	}
 	break;
 	case _function_type_exponent:
 	{
-		result = realcmp(values[1], values[0]);
-		if (TEST_FLAG(internal->m_flags, _function_flag_range_bit) && result)
+		bool constant = realcmp(values[1], values[0]);
+		if (TEST_FLAG(internal->m_flags, _function_flag_range_bit) && constant)
 		{
 			real value = values[1];
 
 			values += 3;
-			result = realcmp(values[1], values[0]) && realcmp(values[1], value);
+			constant = realcmp(values[1], values[0]) && realcmp(values[1], value);
 		}
+		result = result || constant;
 	}
 	break;
 	case _function_type_periodic:
@@ -818,31 +820,33 @@ bool c_function_definition::is_constant(void) const
 			constant_function = constant_function && (internal->m_function_index[1] == _periodic_function_one || internal->m_function_index[1] == _periodic_function_zero);
 			constant_range = constant_range && realcmp(values[3], value);
 		}
-		result = constant_range || constant_function;
+		result = result || constant_range || constant_function;
 	}
 	break;
 	case _function_type_linear:
 	{
-		result = realcmp(values[4], 0.0f);
-		if (TEST_FLAG(internal->m_flags, _function_flag_range_bit) && result)
+		bool constant = realcmp(values[4], 0.0f);
+		if (TEST_FLAG(internal->m_flags, _function_flag_range_bit) && constant)
 		{
 			real value = values[5];
 
 			values += 6;
-			result = realcmp(values[4], 0.0f) && realcmp(value, values[5]);
+			constant = realcmp(values[4], 0.0f) && realcmp(value, values[5]);
 		}
+		result = result || constant;
 	}
 	break;
 	case _function_type_linear_key:
 	{
-		result = realcmp(values[17], 0.0f) && realcmp(values[18], 0.0f) && realcmp(values[19], 0.0f);
-		if (TEST_FLAG(internal->m_flags, _function_flag_range_bit) && result)
+		bool constant = realcmp(values[17], 0.0f) && realcmp(values[18], 0.0f) && realcmp(values[19], 0.0f);
+		if (TEST_FLAG(internal->m_flags, _function_flag_range_bit) && constant)
 		{
 			real value = values[16];
 
 			values += 20;
-			result = realcmp(values[17], 0.0f) && realcmp(values[18], 0.0f) && realcmp(values[19], 0.0f) && realcmp(value, values[16]);
+			constant = realcmp(values[17], 0.0f) && realcmp(values[18], 0.0f) && realcmp(values[19], 0.0f) && realcmp(value, values[16]);
 		}
+		result = result || constant;
 	}
 	break;
 	}

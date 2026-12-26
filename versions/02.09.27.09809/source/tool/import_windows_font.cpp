@@ -1102,7 +1102,7 @@ static bool import_font(char const *file_name, char const *option)
 				{
 					unsigned long texture_width = 128;
 					unsigned long texture_height = 128;
-					long maximum_line_height = has_english_font ? MAX(english_line_height, line_height) : line_height;
+					long maximum_line_height = has_english_font ? MAX(line_height, english_line_height) : line_height;
 
 					calculate_font_texture_size(context, font, english_font, maximum_line_height, characters, NUMBER_OF_UTF16_CHARACTERS, &texture_width, &texture_height);
 					DeleteObject(font);

@@ -1,5 +1,7 @@
 /* ---------- headers */
 
+#include "bitmaps/bitmap_group.h"
+#include "bitmaps/bitmap_utilities.h"
 #include "bitmaps/bitmaps.h"
 #include "bitmaps/tiff_file.h"
 #include "cseries/cseries.h"
@@ -1797,9 +1799,15 @@ real *build_noise(long size_x, long size_y, long skip_low_octaves, long skip_hig
 		maximum_octave++;
 	}
 
-	for (octave = 2; octave <= maximum_octave && octave <= maximum_octave - skip_high_octaves; octave++)
+	for (octave = 2; octave <= maximum_octave; octave++)
 	{
 		long frequency = 1 << octave;
+
+		if (octave > maximum_octave - skip_high_octaves)
+		{
+			break;
+		}
+
 		real scale = powf(2.0f - roughness, -(real)(octave - 2));
 		bool skip = octave - 2 < skip_low_octaves;
 
@@ -1928,11 +1936,9 @@ static bool process_convolution(dword const *src_data, dword *dst_data, long siz
 			{
 				for (x = 0; x < size_x; x++)
 				{
-					long address = y * size_x + x;
+					real value = buffers[buffer_index][y * size_x + x];
 
-					real value = buffers[buffer_index][address];
-
-					buffers[buffer_index][address] = PIN(powf(value, exponent) + bias, 0.0f, 1.0f);
+					buffers[buffer_index][y * size_x + x] = PIN(powf(value, exponent) + bias, 0.0f, 1.0f);
 				}
 			}
 
@@ -1944,17 +1950,15 @@ static bool process_convolution(dword const *src_data, dword *dst_data, long siz
 	{
 		for (x = 0; x < size_x; x++)
 		{
-			long address = y * size_x + x;
+			dst_data[y * size_x + x] = BUILD_PIXEL(
+				REAL_TO_CHANNEL(buffers[3][y * size_x + x]),
+				REAL_TO_CHANNEL(buffers[0][y * size_x + x]),
+				REAL_TO_CHANNEL(buffers[1][y * size_x + x]),
+				REAL_TO_CHANNEL(buffers[2][y * size_x + x]));
 
-			dst_data[address] = BUILD_PIXEL(
-				REAL_TO_CHANNEL(buffers[3][address]),
-				REAL_TO_CHANNEL(buffers[0][address]),
-				REAL_TO_CHANNEL(buffers[1][address]),
-				REAL_TO_CHANNEL(buffers[2][address]));
-
-			if ((dst_data[address] & 0xFF) == 0xFF)
+			if ((dst_data[y * size_x + x] & 0xFF) == 0xFF)
 			{
-				dst_data[address]--;
+				dst_data[y * size_x + x]--;
 			}
 		}
 	}
@@ -2129,7 +2133,7 @@ static void build_processed_map(char **arguments, char const *command)
 						real maximum_step = minimum_delta_time != maximum_delta_time ? maximum_delta_time * (1.0f / 256.0f) : 1.0f / 16.0f;
 						real minimum_step = minimum_delta_time != maximum_delta_time ? minimum_delta_time * (1.0f / 256.0f) : 0.0f;
 
-						time_scale = time_scale != 0.0f ? time_scale : 1.0f;
+						real scale = time_scale != 0.0f ? time_scale : 1.0f;
 
 						success = process_trace(
 							(dword const *)source_bitmap->base_address,
@@ -2138,7 +2142,7 @@ static void build_processed_map(char **arguments, char const *command)
 							bitmap->width,
 							bitmap->height,
 							time_bias,
-							time_scale,
+							scale,
 							minimum_step,
 							maximum_step,
 							true,

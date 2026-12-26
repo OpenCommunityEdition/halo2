@@ -59,7 +59,7 @@ struct s_unicode_property
 
 static bool import_unicode_file(s_file_reference *file, void *user_data);
 static bool import_language_file(s_file_reference *file, long tag_index, e_language language, long expected_string_count, long *string_count);
-static bool import_unicode_text(wchar_t const *text, long tag_index, e_language language, long expected_string_count, long *string_count);
+static bool import_unicode_text(long tag_index, e_language language, long expected_string_count, long *string_count, wchar_t const *text);
 static unsigned long process_unicode_text(wchar_t *data, long size, long tag_index);
 static bool text_import_add_string(e_language language, string_id id, wchar_t const *string);
 static void text_import_load_from_tag(s_multilingual_unicode_string_list_group_header const *string_list);
@@ -263,7 +263,7 @@ static bool import_language_file(s_file_reference *file, long tag_index, e_langu
 		{
 			size = process_unicode_text(text, size, tag_index);
 			// the first character is the byte order mark
-			success = import_unicode_text(text + 1, tag_index, language, expected_string_count, string_count);
+			success = import_unicode_text(tag_index, language, expected_string_count, string_count, text + 1);
 		}
 		else
 		{
@@ -281,7 +281,7 @@ static bool import_language_file(s_file_reference *file, long tag_index, e_langu
 }
 
 /* reads lines of the form: identifier = "string" */
-static bool import_unicode_text(wchar_t const *text, long tag_index, e_language language, long expected_string_count, long *string_count)
+static bool import_unicode_text(long tag_index, e_language language, long expected_string_count, long *string_count, wchar_t const *text)
 {
 	bool success = true;
 

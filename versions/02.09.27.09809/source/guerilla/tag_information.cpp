@@ -658,7 +658,7 @@ void block_information::parse_element(long index, file_parser *parser)
 				char visible_name[512];
 				field_information *child_field;
 
-				parser->get_string(field_name, sizeof(field_name), FIELD_DELIMITER);
+				parser->get_string(field_name, sizeof(field_name) - 1, FIELD_DELIMITER);
 
 				if (!strncmp(field_name, end_element_string, END_ELEMENT_STRING_LENGTH))
 				{
@@ -669,7 +669,7 @@ void block_information::parse_element(long index, file_parser *parser)
 					break;
 				}
 
-				parser->get_string(field_type, sizeof(field_type), FIELD_DELIMITER);
+				parser->get_string(field_type, sizeof(field_type) - 1, FIELD_DELIMITER);
 
 				for (child_field = get_first_printable_child_field(); child_field; child_field = child_field->get_next_printable_field())
 				{
@@ -1072,7 +1072,6 @@ bool tag_information::tag_import(char const *path)
 
 bool tag_information::tag_export(char const *path)
 {
-	bool success = false;
 	s_file_reference file;
 	unsigned long error = 0;
 
@@ -1087,10 +1086,11 @@ bool tag_information::tag_export(char const *path)
 		}
 
 		file_close(&file);
-		success = true;
+
+		return true;
 	}
 
-	return success;
+	return false;
 }
 
 void tag_information::print(c_formatted_output *output, char const *indent)
@@ -1147,8 +1147,8 @@ void tag_information::parse(file_parser *parser)
 			char visible_name[512];
 			field_information *field_info;
 
-			parser->get_string(field_name, sizeof(field_name), FIELD_DELIMITER);
-			parser->get_string(field_type, sizeof(field_type), FIELD_DELIMITER);
+			parser->get_string(field_name, sizeof(field_name) - 1, FIELD_DELIMITER);
+			parser->get_string(field_type, sizeof(field_type) - 1, FIELD_DELIMITER);
 
 			for (field_info = get_first_printable_field(); field_info; field_info = field_info->get_next_printable_field())
 			{
@@ -1239,13 +1239,13 @@ block_information *tag_information::find_block_information(field_information *fi
 
 block_information *tag_information::tag_block_index_resolve(field_information const *block_index_field_info)
 {
-	block_information *result = NULL;
-
 	match_assert(THIS_FILE, 1361, block_index_field_info);
 	match_vassert(THIS_FILE, 1364,
 		block_index_field_info->field->type==_field_char_block_index || block_index_field_info->field->type==_field_short_block_index || block_index_field_info->field->type==_field_long_block_index || block_index_field_info->field->type==_field_custom_char_block_index || block_index_field_info->field->type==_field_custom_short_block_index || block_index_field_info->field->type==_field_custom_long_block_index,
 		"block_index_field_info->field->type==_field_char_block_index || block_index_field_info->field->type==_field_short_block_index || block_index_field_info->field->type==_field_long_block_index || block_index_field_info->field->type==_field_char_block_index_custom_search || block_index_field_info->field->type==_field_short_block_index_custom_search || block_index_field_info->field->type==_field_long_block_index_custom_search");
 	match_assert(THIS_FILE, 1365, block_index_field_info->address);
+
+	block_information *result = NULL;
 
 	if (block_index_field_info->field->type == _field_char_block_index || block_index_field_info->field->type == _field_short_block_index || block_index_field_info->field->type == _field_long_block_index)
 	{
@@ -1339,7 +1339,7 @@ bool tag_information::set_field_info(tag_field const *new_fields, void *address,
 	{
 		if (include_blocks || state.field->type != _field_block)
 		{
-			field_information *field_info = new field_information(NULL, state.field, state.base_address_offset, state.size, state.address, this);
+			field_information *field_info = new field_information(NULL, state.field, state.next_offset - state.size, state.size, state.address, this);
 
 			if (!field_info)
 			{
@@ -1438,7 +1438,7 @@ bool tag_information::create_tag_fields_recursive(block_information *parent_fiel
 		{
 			if (state.field->type == _field_block)
 			{
-				block_information *block_info = new block_information(parent_field, state.field, state.base_address_offset, state.size, state.address, this);
+				block_information *block_info = new block_information(parent_field, state.field, state.next_offset - state.size, state.size, state.address, this);
 				tag_field *block_fields;
 				tag_block *block;
 				void *element;
@@ -1464,7 +1464,7 @@ bool tag_information::create_tag_fields_recursive(block_information *parent_fiel
 			}
 			else
 			{
-				field_info = new field_information(parent_field, state.field, state.base_address_offset, state.size, state.address, this);
+				field_info = new field_information(parent_field, state.field, state.next_offset - state.size, state.size, state.address, this);
 				*last_next_field_info = field_info;
 			}
 

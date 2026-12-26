@@ -223,9 +223,8 @@ c_texture_atlas *build_section_atlas(c_parameterized_geometry *parameterized_geo
 	for (long intermediate_triangle_index = 0; intermediate_triangle_index < intermediate_triangle_count; intermediate_triangle_index++)
 	{
 		c_lightmap_intermediate_triangle const *intermediate_triangle = &parameterized_geometry->m_intermediate_geometry->m_triangles[intermediate_triangle_index];
-		c_lightmap_mesh_triangle const *mesh_triangle = &parameterized_geometry->m_intermediate_geometry->m_mesh_triangles[intermediate_triangle_index];
 
-		if (mesh_triangle->test_flag(c_lightmap_mesh_triangle::_opaque_bit))
+		if (parameterized_geometry->m_intermediate_geometry->m_mesh_triangles[intermediate_triangle_index].test_flag(c_lightmap_mesh_triangle::_opaque_bit))
 		{
 			long triangle_index = parameterized_geometry->m_intermediate_triangle_triangle_indices[intermediate_triangle_index];
 
@@ -309,8 +308,8 @@ c_texture_atlas *build_section_atlas(c_parameterized_geometry *parameterized_geo
 						chart_triangle.m_vertex_indices[corner] = chart_vertex_indices[vertex_index];
 					}
 
-					chart_triangle.m_strip_index = intermediate_triangle->m_strip_index;
 					chart_triangle.m_parameterized_triangle_index = triangle_index;
+					chart_triangle.m_strip_index = intermediate_triangle->m_strip_index;
 					chart_triangle.m_section_solid_triangle_index = intermediate_triangle->m_section_solid_triangle_index;
 					chart->m_triangles.push_back(chart_triangle);
 					chart->m_parameterized_triangle_triangle_indices[triangle_index] = chart_triangle_index;

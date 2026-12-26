@@ -434,8 +434,11 @@ void c_texture_chart::get_packed_triangle_vertices(long triangle_index, real_poi
 
 	for (point_index = 0; point_index < 3; point_index++)
 	{
-		points[point_index].x -= subchart->m_real_bounds.x0;
-		points[point_index].y -= subchart->m_real_bounds.y0;
+		real x0 = subchart->m_real_bounds.x0;
+		points[point_index].x -= x0;
+
+		real y0 = subchart->m_real_bounds.y0;
+		points[point_index].y -= y0;
 	}
 
 	if (subchart->m_reduction_count)
@@ -461,10 +464,11 @@ void c_texture_chart::get_packed_triangle_vertices(long triangle_index, real_poi
 
 		for (point_index = 0; point_index < 3; point_index++)
 		{
-			real_point2d *point = &points[point_index];
+			real x0 = subchart->m_packed_bounds.x0;
+			points[point_index].x += x0;
 
-			point->x += subchart->m_packed_bounds.x0;
-			point->y += subchart->m_packed_bounds.y0;
+			real y0 = subchart->m_packed_bounds.y0;
+			points[point_index].y += y0;
 		}
 
 		subchart = subchart->m_parent;

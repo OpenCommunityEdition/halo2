@@ -188,6 +188,25 @@ void c_point_lightmap_light::get_gel_color(real_vector3d const *vector, real_lin
 	}
 }
 
+/* the plane through a lit point */
+inline void light_plane_from_point_and_normal(real_plane3d *plane, real_point3d const *point, real_vector3d const *normal)
+{
+	plane->n = *normal;
+
+	real d = point->x * plane->n.i + point->y * plane->n.j;
+	d += point->z * plane->n.k;
+
+	plane->d = d;
+}
+
+inline real light_plane_distance_to_point(real_plane3d const *plane, real_point3d const *point)
+{
+	real distance = point->y * plane->n.j;
+	distance += point->x * plane->n.i + point->z * plane->n.k;
+
+	return distance - plane->d;
+}
+
 void c_point_lightmap_light::direct_radiance_at_point_internal(real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, s_nu_grid_ray_origin const *ray_origin, long unused, bool use_incident_angle, real_rgb_radiance *radiance, real_vector3d *incident_direction) const
 {
 	radiance->red = radiance->green = radiance->blue = 0.0f;
@@ -224,10 +243,10 @@ void c_point_lightmap_light::direct_radiance_at_point_internal(real_point3d cons
 		}
 
 		vector_from_points3d(point, &light_point, &vector);
-		plane3d_from_point_and_normal(&plane, point, geometric_normal);
+		light_plane_from_point_and_normal(&plane, point, geometric_normal);
 		lightmap_ray_new(point, &vector, false, false, &ray);
 
-		if (plane3d_distance_to_point(&plane, &light_point) > -k_light_plane_epsilon)
+		if (light_plane_distance_to_point(&plane, &light_point) > -k_light_plane_epsilon)
 		{
 			s_nu_grid_hit hit;
 			real_linear_rgb_color transmission;

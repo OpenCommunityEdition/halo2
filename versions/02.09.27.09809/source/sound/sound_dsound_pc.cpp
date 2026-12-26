@@ -363,24 +363,24 @@ bool platform_sound_initialize(s_sound_preferences const *preferences)
 			HACMDRIVERID driver = NULL;
 
 			success = acmDriverAddA(&driver, codec_module, (LPARAM)driver_proc, 0, ACM_DRIVERADDF_FUNCTION) == 0;
+		}
 
-			if (success)
+		if (success)
+		{
+			for (long source_type = 0; source_type < k_number_of_sound_channel_source_types; source_type++)
 			{
-				for (long source_type = 0; source_type < k_number_of_sound_channel_source_types; source_type++)
+				long first_source_index = g_simple_sound_globals.platform_source_count;
+
+				g_simple_sound_globals.source_first_indices[source_type] = g_simple_sound_globals.platform_source_count;
+				g_simple_sound_globals.platform_source_count += preferences->physical_source_counts[source_type];
+
+				for (long source_index = 0; success && source_index < preferences->physical_source_counts[source_type]; source_index++)
 				{
-					short first_source_index = g_simple_sound_globals.platform_source_count;
-
-					g_simple_sound_globals.source_first_indices[source_type] = first_source_index;
-					g_simple_sound_globals.platform_source_count += preferences->physical_source_counts[source_type];
-
-					for (long source_index = 0; success && source_index < preferences->physical_source_counts[source_type]; source_index++)
-					{
-						simple_sound_source_get((short)(first_source_index + source_index))->m_source_type = source_type;
-						success = success && simple_sound_source_get((short)(first_source_index + source_index))->initialize(_sound_sample_rate_44k);
-					}
-
-					g_simple_sound_globals.source_last_indices[source_type] = g_simple_sound_globals.platform_source_count - 1;
+					simple_sound_source_get((short)(first_source_index + source_index))->m_source_type = source_type;
+					success = success && simple_sound_source_get((short)(first_source_index + source_index))->initialize(_sound_sample_rate_44k);
 				}
+
+				g_simple_sound_globals.source_last_indices[source_type] = g_simple_sound_globals.platform_source_count - 1;
 			}
 		}
 	}

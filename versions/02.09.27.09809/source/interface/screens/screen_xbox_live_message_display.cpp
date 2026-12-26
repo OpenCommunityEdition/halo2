@@ -153,7 +153,9 @@ void c_xbox_live_message_display_list::set_current_message(s_message_summary con
 	{
 #ifndef TAG_BUILD
 		bool in_squad = false;
+#ifdef _XBOX
 		in_squad = user_interface_network_player_is_in_squad(reinterpret_cast<s_player_identifier const *>(message));
+#endif
 		bool can_accept_game = !in_squad;
 #endif
 

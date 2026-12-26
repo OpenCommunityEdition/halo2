@@ -1538,23 +1538,23 @@ void generate_pathfinding_hints(pathfinding_data *pf_data)
 								(fabs(start_distance) < k_real_epsilon && fabs(end_distance) > k_real_epsilon) ||
 								(fabs(end_distance) < k_real_epsilon && fabs(start_distance) > k_real_epsilon))
 							{
-								real_plane3d link_plane;
+								real_plane3d plane_through_link;
+								real_plane3d *link_plane = &plane_through_link;
 								real distance;
 
 								vector_from_points3d(start, end, &vector);
 								cross_product3d(&normal, &vector, &cross);
 								normalize3d(&cross);
-								link_plane.n = cross;
-								link_plane.d = dot_product3d(&link_plane.n, (real_vector3d *)start);
+								plane3d_from_point_and_normal(link_plane, start, &cross);
 
-								distance = fabs(plane3d_distance_to_point(&link_plane, &vertex_constructor_get(vertex_index1)->point));
+								distance = fabs(plane3d_distance_to_point(link_plane, &vertex_constructor_get(vertex_index1)->point));
 								if (distance < distance1)
 								{
 									distance1 = distance;
 									hint1->intersection.links.adjacent_object_links[1] = iterator.link_index;
 								}
 
-								distance = fabs(plane3d_distance_to_point(&link_plane, &vertex_constructor_get(vertex_index0)->point));
+								distance = fabs(plane3d_distance_to_point(link_plane, &vertex_constructor_get(vertex_index0)->point));
 								if (distance < distance0)
 								{
 									distance0 = distance;

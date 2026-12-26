@@ -226,7 +226,12 @@ static long g_minimum_group_placement_counts[k_number_of_decorator_types] = { 16
 static long g_maximum_group_radii[k_number_of_decorator_types] = { 2, 4, 4, 4, 4, 4 };
 
 /* the second four are only for cross quads */
-static real_point3d const k_sprite_corners[8] =
+enum
+{
+	k_vertices_per_cross_quad = 8
+};
+
+static real_point3d const k_sprite_corners[k_vertices_per_cross_quad] =
 {
 	{ 0.0f, 0.0f, 0.0f },
 	{ 0.0f, 0.0f, 1.0f },

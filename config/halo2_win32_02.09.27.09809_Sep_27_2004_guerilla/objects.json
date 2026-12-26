@@ -147,6 +147,7 @@
             "versions/02.09.27.09809/source/guerilla/tag_reference_grid_field_editor.cpp": "executable/tag_reference_grid_field_editor.obj",
             "versions/02.09.27.09809/source/guerilla/tag_remote_command_builder.cpp": "executable/tag_remote_command_builder.obj",
             "versions/02.09.27.09809/source/guerilla/tag_remote_command_view.cpp": "executable/tag_remote_command_view.obj",
+            "versions/02.09.27.09809/source/guerilla/tag_select_custom_list_dialog.cpp": "executable/tag_select_custom_list_dialog.obj",
             "versions/02.09.27.09809/source/guerilla/tag_select_dialog.cpp": "executable/tag_select_dialog.obj",
             "versions/02.09.27.09809/source/guerilla/tag_string_context_menu.cpp": "executable/tag_string_context_menu.obj",
             "versions/02.09.27.09809/source/guerilla/tag_template_field_dialog.cpp": "executable/tag_template_field_dialog.obj",

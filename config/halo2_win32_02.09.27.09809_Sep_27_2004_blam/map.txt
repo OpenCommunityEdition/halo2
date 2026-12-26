@@ -31,8 +31,8 @@ base 00400000
 004020d0 f code executable:stack_walk_windows.obj ?stack_walk_with_context@@YAXPAU_iobuf@@FPAU_CONTEXT@@@Z
 00402140 f code executable:stack_walk_windows.obj ?stack_walk@@YAXF@Z
 004021a0 f ref blamlibWin32Tag_Debug:editor_render_stubs.obj ?editor_render_debug@@YAXXZ
-004021b0 f none blamlibWin32Tag_Debug:editor_render_stubs.obj blam04_sub_004021b0
-004021c0 f none blamlibWin32Tag_Debug:editor_render_stubs.obj blam04_sub_004021c0
+004021b0 f hand blamlibWin32Tag_Debug:editor_render_stubs.obj ?editor_render_scene@@YAXJ@Z
+004021c0 f hand blamlibWin32Tag_Debug:editor_render_stubs.obj ?editor_render_ui@@YAXW4e_window_index@@PBUrectangle2d@@@Z
 004021d0 f hand executable:editor_stubs.obj ?game_in_editor@@YA_NXZ
 004021e0 f code executable:editor_stubs.obj ?editor_should_render_object@@YA_NJ@Z
 004021f0 f code executable:editor_stubs.obj ?editor_initialize@@YAXXZ
@@ -442,8 +442,8 @@ base 00400000
 0040f500 f code graphicslibWin32Tag_Debug:rasterizer_transparent_geometry.obj ?rasterizer_submit_transparent_dynamic_geometry@@YA_NP6AXPAE@ZP6A_NPAXK2@Z1JJJJ2JPBTreal_point3d@@PBD@Z
 0040f6e0 fs code graphicslibWin32Tag_Debug:rasterizer_transparent_geometry.obj ?compare_transparent_nodes@@YA_NFFPBX@Z
 0040f880 f code graphicslibWin32Tag_Debug:rasterizer_transparent_geometry.obj ?rasterizer_transparent_geometry_draw@@YAXXZ
-0040fa70 f code graphicslibWin32Tag_Debug:rasterizer_transparent_geometry.obj ?_texture_cache_bitmap_get_hardware_format_very_fast@@YAPAXPAUbitmap_data@@@Z
-0040fa80 f code graphicslibWin32Tag_Debug:rasterizer_transparent_geometry.obj ?texture_cache_bitmap_high_resolution_load@@YAPAXPAUbitmap_data@@@Z
+0040fa70 f code blamlibWin32Tag_Debug:rasterizer_dx8_bitmaps.obj ?_texture_cache_bitmap_get_hardware_format_very_fast@@YAPAXPAUbitmap_data@@@Z
+0040fa80 f code blamlibWin32Tag_Debug:rasterizer_dx8_bitmaps.obj ?texture_cache_bitmap_high_resolution_load@@YAPAXPAUbitmap_data@@@Z
 0040faa0 f hand blamlibWin32Tag_Debug:rasterizer_dx8_bitmaps.obj ?rasterizer_bitmap_2d_changed_rect@@YAXPAUbitmap_data@@PBTrectangle2d@@_N@Z
 0040fc70 fs code blamlibWin32Tag_Debug:rasterizer_dx8_bitmaps.obj ?rasterizer_bitmap_2d_changed@@YAXPAUbitmap_data@@@Z
 0040fe90 fs code blamlibWin32Tag_Debug:rasterizer_dx8_bitmaps.obj ?rasterizer_bitmap_3d_changed@@YAXPAUbitmap_data@@@Z
@@ -479,6 +479,7 @@ base 00400000
 004116b0 f code graphicslibWin32Tag_Debug:rasterizer_memory.obj ?rasterizer_memory_set_cost@@YAXPAUs_rasterizer_memory_cost@@MJJM@Z
 00411900 f code graphicslibWin32Tag_Debug:rasterizer_memory.obj ?rasterizer_memory_allocate_vertex_buffer@@YAJJJJJJ@Z
 00411b60 f ref blamlibWin32Tag_Debug:rasterizer_dx8_errors.obj ?rasterizer_error@@YAXJPBDZZ
+00411dd0 f hand graphicslibWin32Tag_Debug:render_prt.obj ?find_render_model@c_prt_manager@@SAJJ@Z
 00411e10 f code graphicslibWin32Tag_Debug:render_prt.obj ?interpolotate_sh@c_prt_manager@@CAXPBM0JMPAM@Z
 00411ef0 f code graphicslibWin32Tag_Debug:render_prt.obj ?interpolotate_dir@c_prt_manager@@CAXPBTreal_vector3d@@0MPAT2@@Z
 00411f30 f code graphicslibWin32Tag_Debug:render_prt.obj _cosf
@@ -1192,7 +1193,7 @@ base 00400000
 0043c0e0 f hand graphicslibWin32Tag_Debug:decorators.obj ?decompress_scale@@YAMK@Z
 0043c100 f hand graphicslibWin32Tag_Debug:decorators.obj ?decompress_rotation@@YAMK@Z
 0043c120 f hand graphicslibWin32Tag_Debug:decorators.obj ?pow@@YAMMM@Z
-0043c130 f none graphicslibWin32Tag_Debug:decorators.obj blam04_sub_0043c130
+0043c130 f place graphicslibWin32Tag_Debug:decorators.obj ?ceil@@YAMM@Z
 0043c150 f code graphicslibWin32Tag_Debug:decorators.obj _powf
 0043c160 f code graphicslibWin32Tag_Debug:decorators.obj ?get@c_decorator_placement_definition@@SAABV1@XZ
 0043c180 f hand graphicslibWin32Tag_Debug:decorators.obj ?get_for_editing@c_decorator_placement_definition@@SAAAV1@XZ
@@ -1769,6 +1770,7 @@ base 00400000
 0045eb00 f code graphicslibWin32Tag_Debug:rasterizer_debug.obj ?rasterizer_solid_decorator_sprite_color@@YAXMMMM@Z
 0045ec10 f code graphicslibWin32Tag_Debug:rasterizer_debug.obj ?rasterizer_debug_display_bitmap@@YAXPBD@Z
 0045ecc0 f ref graphicslibWin32Tag_Debug:rasterizer_debug.obj ?rasterizer_get_geometry_section_vertex@@YAXPBUgeometry_section@@PBUgeometry_compression_info@@JPATreal_point3d@@PAJ@Z
+0045f020 f hand graphicslibWin32Tag_Debug:rasterizer_debug.obj ?rasterizer_debug_get_cluster_incident_radiosity@@YA_NPBUstructure_lightmap_section@@JPAJ@Z
 0045f120 f code graphicslibWin32Tag_Debug:rasterizer_debug.obj ?rasterizer_debug_string_reset@@YAXXZ
 0045f140 f code graphicslibWin32Tag_Debug:rasterizer_debug.obj ?rasterizer_debug_string_append@@YAXPBD@Z
 0045f190 f code graphicslibWin32Tag_Debug:rasterizer_debug.obj ?rasterizer_debug_string_get@@YAXPADJ@Z
@@ -4873,7 +4875,7 @@ base 00400000
 0051d0f0 f code networkinglibWin32Tag_Debug:replication_encoding.obj ?predicted_aim_assist_compare@@YA_NPBUs_player_predicted_aim_assist@@PAU1@@Z
 0051d1d0 f code networkinglibWin32Tag_Debug:replication_encoding.obj ?player_prediction_minimum_required_bits@@YAJXZ
 0051d1e0 f code networkinglibWin32Tag_Debug:replication_encoding.obj ?limit3d@@YA_NPATreal_vector3d@@M@Z
-0051d240 f none networkinglibWin32Tag_Debug:replication_encoding.obj blam04_sub_0051d240
+0051d240 f place networkinglibWin32Tag_Debug:replication_encoding.obj ?valid_real_vector2d@@YA_NPBTreal_vector2d@@@Z
 0051d280 f code networkinglibWin32Tag_Debug:replication_encoding.obj ?valid_real_euler_angles2d@@YA_NPBTreal_euler_angles2d@@@Z
 0051d300 f code networkinglibWin32Tag_Debug:replication_encoding.obj ?player_motion_compare@@YA_NPBUs_player_motion@@PAU1@@Z
 0051d450 f code networkinglibWin32Tag_Debug:replication_encoding.obj ?player_motion_valid@@YA_NPBUs_player_motion@@@Z
@@ -11483,8 +11485,8 @@ base 00400000
 00696540 f hand blamlibWin32Tag_Debug:particle_system.obj ?get_particle_list@c_particle_emitter@@QBEJXZ
 00696550 f code blamlibWin32Tag_Debug:particle_system.obj ?get_next_emitter@c_particle_emitter@@QBEJXZ
 00696560 f code blamlibWin32Tag_Debug:particle_system.obj ?get@c_particle_location@@SAPAV1@J@Z
-00696580 f place blamlibWin32Tag_Debug:particle_system.obj ?get_first_emitter@c_particle_location@@QBEJXZ
-00696590 f place blamlibWin32Tag_Debug:particle_system.obj ?get_next_location@c_particle_location@@QBEJXZ
+00696580 f hand blamlibWin32Tag_Debug:particle_system.obj ?get_next_location@c_particle_location@@QBEJXZ
+00696590 f hand blamlibWin32Tag_Debug:particle_system.obj ?get_first_emitter@c_particle_location@@QBEJXZ
 006965a0 f code blamlibWin32Tag_Debug:particle_system.obj ?get_position@c_particle_location@@QBEPBTreal_point3d@@XZ
 006965b0 f code blamlibWin32Tag_Debug:particle_system.obj ?get_first_person@c_particle_location@@QBE_NXZ
 006965c0 f code blamlibWin32Tag_Debug:particle_system.obj ?get_bounding_sphere_center@c_particle_location@@QBEPBTreal_point3d@@XZ
@@ -15231,7 +15233,7 @@ base 00400000
 007541b0 f hand blamlibWin32Tag_Debug:animation_manager.obj ??4c_interpolator_control@@QAEAAV0@ABV0@@Z
 007541e0 f code blamlibWin32Tag_Debug:animation_manager.obj ?get_randomness_affects_game_state@c_animation_manager@@QBE_NXZ
 007541f0 f code blamlibWin32Tag_Debug:animation_manager.obj ?set_analog_scale@c_animation_manager@@QAEXM@Z
-00754200 f none blamlibWin32Tag_Debug:animation_manager.obj blam04_sub_00754200
+00754200 f hand blamlibWin32Tag_Debug:animation_manager.obj ?get_analog_scale@c_animation_manager@@QBEMXZ
 00754210 f code blamlibWin32Tag_Debug:animation_manager.obj ?find_matched_state@@YA?AW4string_id@@W41@PAUs_matched_animation_state@@J@Z
 00754240 f code blamlibWin32Tag_Debug:animation_manager.obj ?initialize@c_animation_manager@@QAEXXZ
 007542a0 f code blamlibWin32Tag_Debug:animation_manager.obj ??0c_animation_manager@@QAE@ABV0@@Z
@@ -15735,7 +15737,7 @@ base 00400000
 00771d80 f code blamlibWin32Tag_Debug:animation_definitions.obj ?compress@c_quantized_orientation@@QAEXPBUreal_orientation@@@Z
 00771e00 f code blamlibWin32Tag_Debug:animation_definitions.obj ?decompress@c_quantized_orientation@@QBEXPAUreal_orientation@@@Z
 00771e80 f code blamlibWin32Tag_Debug:animation_definitions.obj ??0c_animation_data_sizes@@QAE@XZ
-00771ea0 f none blamlibWin32Tag_Debug:animation_definitions.obj blam04_sub_00771ea0
+00771ea0 f hand blamlibWin32Tag_Debug:animation_definitions.obj ??1c_animation_data_sizes@@QAE@XZ
 00771eb0 f hand blamlibWin32Tag_Debug:animation_definitions.obj ?contains_uncompressed_data@c_animation_data_sizes@@QBE_NXZ
 00771ec0 f hand blamlibWin32Tag_Debug:animation_definitions.obj ?contains_default_data@c_animation_data_sizes@@QBE_NXZ
 00771ed0 f hand blamlibWin32Tag_Debug:animation_definitions.obj ?contains_pill_offset_data@c_animation_data_sizes@@QBE_NXZ
@@ -16008,7 +16010,7 @@ base 00400000
 0077e6b0 f code blamlibWin32Tag_Debug:animation_definitions.obj ?grow_fill@?$array_template@Urender_vertex@@@@QAEJJJ@Z
 0077e720 f code blamlibWin32Tag_Debug:animation_definitions.obj ?clear@?$array_template@D@@QAEXXZ
 0077e720 f code blamlibWin32Tag_Debug:animation_definitions.obj ?clear@?$array_template@E@@QAEXXZ
-0077e780 f none blamlibWin32Tag_Debug:animation_definitions.obj blam04_sub_0077e780
+0077e780 f hand blamlibWin32Tag_Debug:animation_definitions.obj ?grow@?$array_template@E@@QAEJJ@Z
 0077e7a0 fs code blamlibWin32Tag_Debug:animation_definitions.obj ?model_animation_graph_prepare_to_save@@YA_NJ@Z
 0077e820 f code blamlibWin32Tag_Debug:animation_definitions.obj ?get_xaxis_offsets@c_model_animation_graph@@QBEXVc_animation_id@@PAM1@Z
 0077e8f0 f code blamlibWin32Tag_Debug:animation_definitions.obj ?postprocess@c_model_animation_graph@@QAE_NJ_N@Z
@@ -17649,7 +17651,7 @@ base 00400000
 007d7830 f code blamlibWin32Tag_Debug:cache_file_builder.obj ?get_element@?$array_template@Utag_memory_group@@@@QAEPAUtag_memory_group@@J@Z
 007d7850 f code blamlibWin32Tag_Debug:cache_file_builder.obj ??8const_iterator@?$_Tree@V?$_Tmap_traits@V?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@JU?$less@V?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@@std@@V?$allocator@U?$pair@$$CBV?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@J@std@@@4@$0A@@std@@@std@@QBE_NABV012@@Z
 007d7870 f code blamlibWin32Tag_Debug:cache_file_builder.obj ??8const_iterator@?$_Tree@V?$_Tset_traits@PBUtag_block_definition@@U?$less@PBUtag_block_definition@@@std@@V?$allocator@PBUtag_block_definition@@@3@$0A@@std@@@std@@QBE_NABV012@@Z
-007d7890 f none blamlibWin32Tag_Debug:cache_file_builder.obj blam04_sub_007d7890
+007d7890 f place blamlibWin32Tag_Debug:cache_file_builder.obj ?set_all@?$c_static_array@J$0CHBA@@@QAEXJ@Z
 007d78b0 f place blamlibWin32Tag_Debug:cache_file_builder.obj ?GetSize@?$CSimpleArray@GV?$CSimpleArrayEqualHelper@G@ATL@@@ATL@@QBEHXZ
 007d78c0 f code blamlibWin32Tag_Debug:cache_file_builder.obj ?valid@?$c_static_array@_N$02@@QBE_NJ@Z
 007d78e0 f ref blamlibWin32Tag_Debug:cache_file_builder.obj ?FreeHeap@?$CTempBuffer@D$0IA@VCCRTAllocator@ATL@@@ATL@@AAEXXZ
@@ -20370,8 +20372,8 @@ base 00400000
 00827010 f code blamlibWin32Tag_Debug:particle_model_definitions.obj ?set_range_input_index@c_particle_property@@QAEXF@Z
 00827020 f code blamlibWin32Tag_Debug:particle_model_definitions.obj ?get_model@c_particle_model_definition@@QAEAAVc_particle_model@@J@Z
 00827040 f code blamlibWin32Tag_Debug:particle_model_definitions.obj ?get_model@c_particle_model_definition@@QBEABVc_particle_model@@J@Z
-00827060 f none blamlibWin32Tag_Debug:particle_model_definitions.obj blam04_sub_00827060
-00827070 f none blamlibWin32Tag_Debug:particle_model_definitions.obj blam04_sub_00827070
+00827060 f hand blamlibWin32Tag_Debug:particle_model_definitions.obj ?get_vertex_count@c_particle_model_definition@@QBEJXZ
+00827070 f hand blamlibWin32Tag_Debug:particle_model_definitions.obj ?get_triangle_buffer@c_particle_model_definition@@QBEPBUtriangle_buffer@@XZ
 00827080 f code blamlibWin32Tag_Debug:particle_model_definitions.obj ?set_index_range@c_particle_model@@QAEXGG@Z
 008270a0 f code blamlibWin32Tag_Debug:particle_model_definitions.obj ?set_name@c_particle_model@@QAEXW4string_id@@@Z
 008270b0 f code blamlibWin32Tag_Debug:particle_model_definitions.obj ?get_index_start@c_particle_model@@QBEGXZ
@@ -20403,7 +20405,7 @@ base 00400000
 00827810 f code blamlibWin32Tag_Debug:particle_model_definitions.obj ?new_model@c_particle_model_definition@@QAEJW4string_id@@@Z
 00827860 f code blamlibWin32Tag_Debug:particle_model_definitions.obj ?delete_model@c_particle_model_definition@@QAEXJ@Z
 00827880 f code blamlibWin32Tag_Debug:particle_model_definitions.obj ?format@c_particle_model@@SAPADJPAUtag_block@@JPADJ@Z
-008278c0 f none blamlibWin32Tag_Debug:particle_model_definitions.obj blam04_sub_008278c0  # maybe ?set_constant@c_particle_property@@QAEXFFMM@Z
+008278c0 f hand blamlibWin32Tag_Debug:particle_model_definitions.obj ?particle_property_set_default@@YAXPAVc_particle_property@@JJJMM@Z
 00827920 f code blamlibWin32Tag_Debug:particle_model_definitions.obj ?construct@c_particle_model_definition@@SAXPAV1@@Z
 00827a60 f hand blamlibWin32Tag_Debug:particle_model_definitions.obj ?loaded_in_cache@c_particle_model_definition@@QBE_NXZ
 00827a70 f hand blamlibWin32Tag_Debug:particle_model_definitions.obj ?get_vertex_buffer@c_particle_model_definition@@QBEPBUrasterizer_vertex_buffer@@XZ
@@ -20438,7 +20440,7 @@ base 00400000
 00828310 f code blamlibWin32Tag_Debug:particle_definitions.obj ?get_postprocess_definition@c_particle_definition@@QBEPBUs_shader_postprocess_definition_new@@XZ
 00828330 f hand blamlibWin32Tag_Debug:particle_definitions.obj ?calculate_runtime_sprite@c_particle_definition@@QAEXXZ
 00828650 f hand blamlibWin32Tag_Debug:particle_definitions.obj ?set_shader_template@c_particle_definition@@QAEXPBD@Z
-00828670 f none blamlibWin32Tag_Debug:particle_definitions.obj blam04_sub_00828670
+00828670 f hand blamlibWin32Tag_Debug:particle_definitions.obj ?particle_property_set_default@@YAXPAVc_particle_property@@JJJMM@Z
 008286d0 f code blamlibWin32Tag_Debug:particle_definitions.obj ?construct@c_particle_definition@@SAXPAV1@@Z
 00828890 f hand blamlibWin32Tag_Debug:particle_definitions.obj ?get_vertex_shader_index@c_particle_definition@@QBEJXZ
 008288e0 f code blamlibWin32Tag_Debug:particle_definitions.obj ?get_postprocess_definition@c_particle_sprite_definition_interface@@UBEPBUs_shader_postprocess_definition_new@@XZ
@@ -20448,7 +20450,7 @@ base 00400000
 008292c0 f code blamlibWin32Tag_Debug:particle_definitions.obj ?render@c_particle_sprite_definition_interface@@UBEXPBVc_particle_system@@PBVc_particle_location@@JJ@Z
 008292f0 fs code blamlibWin32Tag_Debug:contrail_definitions.obj ?contrail_point_state_format@@YAPADJPAUtag_block@@JPADJ@Z
 008293c0 fs code blamlibWin32Tag_Debug:contrail_definitions.obj ?contrail_postprocess@@YA_NJPAUcontrail_definition@@_N@Z
-00829450 f none blamlibWin32Tag_Debug:particle_model_definitions.obj blam04_sub_00829450
+00829450 f hand blamlibWin32Tag_Debug:creature_definitions.obj ?creature_postprocess@@YA_NJ_N@Z
 00829520 f code blamlibWin32Tag_Debug:creature_definitions.obj ?creature_definitions_fixup@@YAXJ@Z
 00829550 fs code blamlibWin32Tag_Debug:scenery_group.obj ?convert_scenery_v1@@YA_NKPBUtag_field@@JJPAX0JJ1@Z
 00829680 fs code blamlibWin32Tag_Debug:scenery_group.obj ?convert_scenery_v2@@YA_NKPBUtag_field@@JJPAX0JJ1@Z
@@ -22580,7 +22582,7 @@ base 00400000
 00877290 f code blamlibWin32Tag_Debug:havok_2nd_overflow_pool.obj ??1c_2nd_overflow_pool@@UAE@XZ
 008772a0 f code blamlibWin32Tag_Debug:havok_2nd_overflow_pool.obj ?initialize_2nd_overflow_pool@@YAPAVhkMemory@@PAXPADJ@Z
 008772f0 f code blamlibWin32Tag_Debug:havok_2nd_overflow_pool.obj ?havok_get_2nd_overflow_pool_memory_usage@@YAKPAVhkMemory@@@Z
-00877330 f none blamlibWin32Tag_Debug:particle_property_definitions.obj blam04_sub_00877330
+00877330 f hand blamlibWin32Tag_Debug:particle_property_definitions.obj ?same_for_all_particles@c_particle_state@@SA_NJ@Z
 00877350 f code blamlibWin32Tag_Debug:particle_property_definitions.obj ?get_state_value@c_particle_state_list@@QBEMJ@Z
 008773f0 f code blamlibWin32Tag_Debug:particle_property_definitions.obj ?evaluate@c_particle_property@@QBEMPBVc_particle_state_list@@@Z
 008774b0 f code blamlibWin32Tag_Debug:particle_property_definitions.obj ?evaluate_color@c_particle_property@@QBEKPBVc_particle_state_list@@@Z
@@ -22591,7 +22593,7 @@ base 00400000
 00877790 f hand blamlibWin32Tag_Debug:particle_property_definitions.obj ?same_for_all_particles@c_particle_property@@QBE_NXZ
 00877830 f code blamlibWin32Tag_Debug:particle_emitter.obj ?get_orientation@c_particle_emitter@@QBEPBUreal_matrix3x3@@XZ
 00877840 f code blamlibWin32Tag_Debug:particle_emitter.obj ?get_position@c_particle_emitter@@QBEPBTreal_point3d@@XZ
-00877850 f none blamlibWin32Tag_Debug:particle_emitter.obj blam04_sub_00877850
+00877850 f hand blamlibWin32Tag_Debug:particle_emitter.obj ?get_flags@c_particle_movement_definition@@QBEKXZ
 00877860 f code blamlibWin32Tag_Debug:particle_emitter.obj ?get_emission_shape@c_particle_emitter_definition@@QBEJXZ
 00877870 f code blamlibWin32Tag_Debug:particle_emitter.obj ?get_translational_offset@c_particle_emitter_definition@@QBEABTreal_vector3d@@XZ
 00877880 f code blamlibWin32Tag_Debug:particle_emitter.obj ?get_rotation@c_particle_emitter_definition@@QBEABTreal_euler_angles2d@@XZ
@@ -22599,7 +22601,7 @@ base 00400000
 008778b0 f code blamlibWin32Tag_Debug:particle_emitter.obj ?get_inherit_effect_velocity@c_particle_system_definition@@QBE_NXZ
 008778c0 f code blamlibWin32Tag_Debug:particle_emitter.obj ?get_spread_between_ticks@c_particle_system_definition@@QBE_NXZ
 008778d0 f code blamlibWin32Tag_Debug:particle_emitter.obj ?get_persistent_particle@c_particle_system_definition@@QBE_NXZ
-008778e0 f place blamlibWin32Tag_Debug:particle_emitter.obj ?get_particle_definition_index@c_particle_system_definition@@QBEJXZ
+008778e0 f hand blamlibWin32Tag_Debug:particle_emitter.obj ?get_tag_definition_index@c_particle_system@@QBEJXZ
 008778f0 f code blamlibWin32Tag_Debug:particle_emitter.obj ?get_looping_particle@c_particle_system@@QBE_NXZ
 00877900 f code blamlibWin32Tag_Debug:particle_emitter.obj ?get_was_pulsed@c_particle_system@@QBE_NXZ
 00877910 f code blamlibWin32Tag_Debug:particle_emitter.obj ?set_update_particles@c_particle_system@@QAEX_N@Z
@@ -22657,7 +22659,7 @@ base 00400000
 0087b070 f code blamlibWin32Tag_Debug:particle_system_definitions.obj ?get_particle_definition_interface@c_particle_system_definition@@QBEPBVc_particle_definition_interface@@XZ
 0087b080 f code blamlibWin32Tag_Debug:particle_system_definitions.obj ?get_valid@c_particle_system_definition@@QBE_NXZ
 0087b0b0 f code blamlibWin32Tag_Debug:particle_system_definitions.obj ?calc_lod_amount@c_particle_system_definition@@QBEMM@Z
-0087b140 f none blamlibWin32Tag_Debug:particle_system_definitions.obj blam04_sub_0087b140
+0087b140 f place blamlibWin32Tag_Debug:particle_system_definitions.obj ?particle_property_set_constant@@YAXPAVc_particle_property@@JJMM@Z
 0087b1a0 f hand blamlibWin32Tag_Debug:particle_system_definitions.obj ?construct@c_particle_emitter_definition@@SAXPAV1@@Z
 0087b4c0 f hand blamlibWin32Tag_Debug:particle_system_definitions.obj ?postprocess@c_particle_emitter_definition@@SA_NJPAV1@_N@Z
 0087b600 f hand blamlibWin32Tag_Debug:particle_system_definitions.obj ?convert_v1@c_particle_system_definition@@SA_NKPBUtag_field@@JJPAX0JJ1@Z
@@ -24505,7 +24507,7 @@ base 00400000
 008e2120 f hand blamlibWin32Tag_Debug:sector_environment_objects.obj ?generate_pathfinding_hints@@YAXPAUpathfinding_data@@@Z
 008e2740 f code blamlibWin32Tag_Debug:sector_environment_objects.obj ?find_runtime_environment_objects@@YAJPAUscenario@@PAJJ@Z
 008e2ad0 f code blamlibWin32Tag_Debug:sector_environment_objects.obj ?environment_object_get_object_ref_index@@YAFJ@Z
-008e2b10 f hand blamlibWin32Tag_Debug:sector_environment_objects.obj ?test_environment_object@@YA_NPAUscenario@@FJFPAFPAUcollision_model_bsp_iterator@@@Z
+008e2b10 f hand blamlibWin32Tag_Debug:sector_environment_objects.obj ?test_environment_object@@YA_NPAUscenario@@FJJPAFPAUcollision_model_bsp_iterator@@@Z
 008e2d90 f hand blamlibWin32Tag_Debug:sector_environment_objects.obj ?environment_object_placed_in_bsp@@YA_NPAUscenario@@FF@Z
 008e2f00 f hand blamlibWin32Tag_Debug:sector_environment_objects.obj ?environment_object_get_bounding_sphere@@YA_NPAUscenario@@FPBJPATreal_point3d@@PAM@Z
 008e2ff0 f hand blamlibWin32Tag_Debug:sector_environment_objects.obj ?environment_objects_initialize_pathfinding@@YAXPAUscenario@@FPBJJ@Z
@@ -24660,7 +24662,7 @@ base 00400000
 008efd30 f hand blamlibWin32Tag_Debug:animation_codecs.obj ?compress_animation@?$c_fullframe_codec_template@V?$c_raw_data_wrapper@Ureal_quaternion@@@@V?$c_raw_data_wrapper@Treal_point3d@@@@V?$c_raw_data_wrapper@M@@@@SA_NEPBVc_model_animation_graph@@PAVc_model_animation@@PAU?$array_template@E@@@Z
 008f0260 f code blamlibWin32Tag_Debug:animation_compute_orientations.obj ?fast_quaternion_interpolate_and_normalize@@YAXPBUreal_quaternion@@PAU1@M1@Z
 008f0410 f code blamlibWin32Tag_Debug:animation_compute_orientations.obj ?fast_quaternion_multiply@@YAXPBUreal_quaternion@@0PAU1@@Z
-008f0570 f none blamlibWin32Tag_Debug:animation_compute_orientations.obj blam04_sub_008f0570
+008f0570 f hand blamlibWin32Tag_Debug:animation_compute_orientations.obj ?base_address@c_animation_data@@QBEPBEXZ
 008f0580 fs code blamlibWin32Tag_Debug:animation_compute_orientations.obj ?remap_node_node_orientation_index@@YA_NJPAJ@Z
 008f05d0 f code blamlibWin32Tag_Debug:animation_compute_orientations.obj ?and@?$c_static_flags@$0PP@@@QAEXPBV1@@Z
 008f0680 fs code blamlibWin32Tag_Debug:animation_compute_orientations.obj ??$blend_rotation_into_output_buffer@$0A@@@YAXPAUreal_orientation@@J@Z
@@ -30216,11 +30218,14 @@ base 00400000
 00b14d80 d ref -:- _g_maximum_group_placement_counts
 00b14d98 d ref -:- _g_minimum_group_placement_counts
 00b14db0 d ref -:- _g_maximum_group_radii
+00b14dd4 d ref -:- _k_real_epsilon
 00b14f00 d ref -:- ??_C@_02HNLLPFKA@up?$AA@
 00b14fbc d ref -:- ??_C@_06FNIEFDBE@decals?$AA@
 00b156c8 d ref -:- __real@40f00000
 00b156cc d ref -:- ??_C@_0P@EHDNGBEO@function?$CB?$DNNULL?$AA@
 00b156dc d ref -:- ??_C@_0CI@HHHANMFF@?2halo2?2source?2decorators?2decorat@
+00b15708 d ref -:- _k_sprite_corners
+00b15768 d ref -:- _k_decal_corners
 00b15798 d ref -:- __real@3a83126f
 00b1579c d ref -:- __real@3e000000
 00b157a0 d ref -:- __real@3d088889
@@ -37955,6 +37960,7 @@ base 00400000
 00b84928 d ref -:- ??_C@_06IMIOLHEM@german?$AA@
 00b84930 d ref -:- ??_C@_08IHPNMLGM@japanese?$AA@
 00b8493c d ref -:- ??_C@_07CNNBJDHA@english?$AA@
+00b84944 d hand -:- ??_7c_allocation_base@@6B@
 00b8494c d ref -:- ??_C@_0CD@NLGPOGNB@size?$DO0?5?$CG?$CG?5size?$DMMAXIMUM_STRING_SI@
 00b8499c d ref -:- ??_C@_01IDAFKMJL@_?$AA@
 00b849a0 ds ref -:- _k_category_constants
@@ -43917,6 +43923,7 @@ base 00400000
 00c301d8 d ref -:- ??_C@_0DH@EEGOPHMG@trigger?5?$CFs?5is?5not?5a?5kill?5trigger@
 00c30210 d ref -:- ??_C@_0EI@JOOLJIOG@IN_RANGE?$CIkill_trigger_index?0?50?0?5@
 00c30264 d ref -:- ?hs_object_type_masks@@3QBFB
+00c30270 d ref -:- ?hs_tag_reference_type_group_tags@@3QBJB
 00c302a0 d ref -:- ?hs_type_sizes@@3QBFB
 00c3031c d ref -:- ?_hs_type_boolean_default@@3_NB
 00c30320 d ref -:- ?_hs_type_real_default@@3MB
@@ -44178,6 +44185,7 @@ base 00400000
 00c3aac4 d ref -:- ??_C@_0BC@HLCGCKGL@scenario_tags?4txt?$AA@
 00c3ab28 d ref -:- ??_C@_0CI@HPPBMPHH@?4?4?2?4?4?2source?2memory?2resource_dat@
 00c3ab6c d ref -:- ??_C@_0BM@PGCFNJMB@m_resource_database?5?$CB?$DN?5NULL?$AA@
+00c3abc4 d ref -:- ??_7c_animation_graph_cache_writer@@6B@
 00c3abd0 d ref -:- ??_C@_0CC@MMDICFEA@failed?5to?5create?5the?5shared?5file@
 00c3abf4 d ref -:- ??_C@_0DN@NHMCDIME@added?5?$HM?$HM?5block_virtual_address?$DN?$DN@
 00c3ac34 d ref -:- ??_C@_0CN@OJBOKHNG@block_virtual_address?5?$DM?5virtual_@
@@ -48476,7 +48484,11 @@ base 00400000
 00d45dd8 ds ref -:- _k_decorator_block_half_size
 00d45de4 ds ref -:- _k_decorator_block_fade_distance
 00d45df8 d ref -:- _g_placement_compare_functions
+00d46800 d hand -:- _k_full_circle
+00d46804 d ref -:- _k_half_circle
+00d46808 d ref -:- _k_quarter_circle
 00d46810 ds ref -:- _k_decorator_block_inverse_size
+00d46860 d ref -:- ?triangle_vertex_order@?DN@??build_cache_block@c_decorator_placement_definition@@AAEXJJJJ@Z@4QBJB
 00d46870 ds ref -:- _g_render_layer_names
 00d468d4 d ref -:- _g_render_layer_globals
 00d468d4 ds ref -:- _g_render_layer_globals
@@ -48746,6 +48758,7 @@ base 00400000
 00d6f07c ds ref -:- _matched_movement_states
 00d6f09c d ref -:- ?debug_unit_animation_forced_seat@@3W4string_id@@A
 00d6f0a0 d ref -:- ?enable_eye_tracking@@3_NA
+00d6f0b0 d ref -:- _profile_section_unit_animation_update
 00d6f6c8 ds ref -:- _profile_section_animation_apply_lipsync_data
 00d6fce0 ds ref -:- _profile_section_animation_process_lipsync_data
 00d702f8 ds ref -:- _k_inverse_track_weight_scale
@@ -49641,6 +49654,7 @@ base 00400000
 00e24ec0 ds ref -:- _apply_funcs
 00e25010 ds ref -:- _apply_funcs
 00e282f8 d ref -:- ?hs_external_globals@@3PAPAUhs_global_external@@A
+00e29388 d ref -:- _tag_groups_list
 00e29560 d ref -:- ?hs_type_primitive_parsers@@3PAP6A_NJ@ZA
 00e29700 d ref -:- _button_mappings
 00e29714 ds ref -:- __actor_action_null
@@ -49666,6 +49680,7 @@ base 00400000
 00e2ade8 ds ref -:- _actor_type_definitions
 00e2ae84 ds ref -:- _g_corrupt_player_profile_index
 00e2ae88 ds ref -:- _g_currently_selected_advertised_squad_index
+00e2aee4 d ref -:- ?g_ignore_two_sided_ceilings@@3_NA
 00e2aee8 d ref -:- ?g_codec_descriptions@@3PAVc_codec_description@@A
 00e2b050 d ref -:- ?profile_section_internal_compute_node_orientations@?1??internal_compute_node_orientations@@YAXPBVc_model_animation_graph@@PBVc_model_animation@@PBVc_animation_data@@JMMPBUs_animation_inheritence@@PBV?$c_static_flags@$0PP@@@PAUreal_orientation@@_N6MM@Z@4Uprofile_section@@A
 00e2b050 ds ref -:- ?profile_section_internal_compute_node_orientations@?1??internal_compute_node_orientations@@YAXPBVc_model_animation_graph@@PBVc_model_animation@@PBVc_animation_data@@JMMPBUs_animation_inheritence@@PBV?$c_static_flags@$0PP@@@PAUreal_orientation@@_N6MM@Z@4Uprofile_section@@A
@@ -50016,6 +50031,7 @@ base 00400000
 00f6ab40 d ref -:- _g_missing_geometry_warning_delay
 00f6ab40 ds ref -:- _g_missing_geometry_warning_delay
 00f6ab98 d ref -:- ?rasterizer_debug_string_globals@@3Us_rasterizer_debug_string_globals@@A
+00f6ad98 d hand -:- ?last_error_time@?EN@??rasterizer_get_geometry_section_vertex@@YAXPBUgeometry_section@@PBUgeometry_compression_info@@JPATreal_point3d@@PAJ@Z@4KA
 00f6ad9c d ref -:- ?debug_light_suppressor@@3JA
 00f6ada0 ds ref -:- _lights_exceeded
 00f6adb8 d ref -:- _g_last_single_time
@@ -53630,6 +53646,7 @@ base 00400000
 01121784 ds ref -:- ?k_pitch_angle_bounds@?BO@??aim_eye_matrix_at_world_point@@YAXPBTreal_point3d@@PAUreal_matrix4x3@@1@Z@4MA
 01121788 ds ref -:- ?k_yaw_angle_bounds@?BO@??aim_eye_matrix_at_world_point@@YAXPBTreal_point3d@@PAUreal_matrix4x3@@1@Z@4MA
 0112178c ds ref -:- ?$S27@?BO@??aim_eye_matrix_at_world_point@@YAXPBTreal_point3d@@PAUreal_matrix4x3@@1@Z@4IA
+01121790 d ref -:- ?precache_counter@?JI@??unit_animation_update@@YA_NJPBUunit_animation_control_data@@@Z@4JA
 01121798 d ref -:- ?g_object_early_movers_globals@@3PAUs_object_early_movers_globals@@A
 0112179c d ref -:- ?cloth_data@@3PAUs_data_array@@A
 011217a0 d ref -:- ?render_debug_cloth@@3_NA
@@ -54716,6 +54733,7 @@ base 00400000
 013c6ec8 d hand -:- ?g_environment_object_last_sector_index@@3PAJA
 013c6ecc d hand -:- ?g_environment_object_first_sector_index@@3PAJA
 013c6ed0 d hand -:- ?g_environment_object_used@@3PA_NA
+013c6ed4 d ref -:- ?stop_generating_intersections@@3_NA
 013c6ed8 d ref -:- ?g_gravemind@@3PAUs_gravemind@@A
 013c6ee0 d ref -:- ?compressed_orientations@?1??compute_compression_error@@YAMPBVc_model_animation_graph@@PBVc_model_animation@@PBU?$array_template@E@@@Z@4PAUreal_orientation@@A
 013c6ee0 ds ref -:- ?compressed_orientations@?1??compute_compression_error@@YAMPBVc_model_animation_graph@@PBVc_model_animation@@PBU?$array_template@E@@@Z@4PAUreal_orientation@@A

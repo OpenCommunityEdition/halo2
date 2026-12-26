@@ -97,11 +97,13 @@ extern "C"
 static void store_lipsync_data(tag_data *lipsync_data, s_lipsync_header const *header, array_template<s_lipsync_source_track> const *tracks, array_template<long> const *packed_keys);
 static void file_reference_create_with_extension(s_file_reference *destination, s_file_reference const *source, char const *extension);
 static bool talkback_check(long error);
-static void add_lipsync_track(long target_index, array_template<s_lipsync_source_track> *tracks, array_template<s_lipsync_source_key> *keys, s_lipsync_header const *header, array_template<long> *packed_keys, real maximum_weight);
+static void add_lipsync_track(array_template<s_lipsync_source_track> *tracks, array_template<s_lipsync_source_key> *keys, long target_index, s_lipsync_header const *header, array_template<long> *packed_keys, real maximum_weight);
 static bool import_lipsync_text_file(s_file_reference *file, tag_data *lipsync_data);
 static bool import_lipsync_sound_file(s_file_reference const *file, tag_data *lipsync_data);
 
 /* ---------- globals */
+
+static real const k_lipsync_maximum_head_movement = 10.0f;
 
 /* the targets the faces of the game have */
 static bool const lipsync_target_used[k_maximum_lipsync_targets] =
@@ -118,15 +120,18 @@ static void store_lipsync_data(tag_data *lipsync_data, s_lipsync_header const *h
 {
 	long tracks_size = tracks->count * sizeof(s_lipsync_source_track);
 	long keys_size = packed_keys->count * sizeof(long);
-	byte *data;
+	s_lipsync_header *header_data;
+	s_lipsync_source_track *track_data;
+	long *key_data;
 
 	tag_data_resize(lipsync_data, sizeof(*header) + tracks_size + keys_size);
-	data = (byte *)lipsync_data->address;
-	csmemcpy(data, header, sizeof(*header));
-	((s_lipsync_header *)data)->track_count = (short)tracks->count;
-	data += sizeof(*header);
-	csmemcpy(data, tracks->elements, tracks_size);
-	csmemcpy(data + tracks_size, packed_keys->elements, keys_size);
+	header_data = (s_lipsync_header *)lipsync_data->address;
+	csmemcpy(header_data, header, sizeof(*header));
+	header_data->track_count = (short)tracks->count;
+	track_data = (s_lipsync_source_track *)(header_data + 1);
+	csmemcpy(track_data, tracks->elements, tracks_size);
+	key_data = (long *)((byte *)track_data + tracks_size);
+	csmemcpy(key_data, packed_keys->elements, keys_size);
 }
 
 static void file_reference_create_with_extension(s_file_reference *destination, s_file_reference const *source, char const *extension)
@@ -154,15 +159,14 @@ static bool talkback_check(long error)
 	return true;
 }
 
-static void add_lipsync_track(long target_index, array_template<s_lipsync_source_track> *tracks, array_template<s_lipsync_source_key> *keys, s_lipsync_header const *header, array_template<long> *packed_keys, real maximum_weight)
+static void add_lipsync_track(array_template<s_lipsync_source_track> *tracks, array_template<s_lipsync_source_key> *keys, long target_index, s_lipsync_header const *header, array_template<long> *packed_keys, real maximum_weight)
 {
 	if (target_index < k_maximum_lipsync_targets && lipsync_target_used[target_index])
 	{
-		long track_index = tracks->count;
+		long track_index = tracks->grow_fill(1, 0);
 		s_lipsync_source_track *track;
 		long i;
 
-		tracks->resize_fill(track_index + 1, 0);
 		track = tracks->get_element(track_index);
 		track->key_count = (short)keys->count;
 		track->first_key_index = (short)packed_keys->count;
@@ -172,13 +176,15 @@ static void add_lipsync_track(long target_index, array_template<s_lipsync_source
 		{
 			real scale = lipsync_head_movement_scale;
 
-			if (maximum_weight > 10.0f)
+			if (maximum_weight > k_lipsync_maximum_head_movement)
 			{
-				scale = lipsync_head_movement_scale / maximum_weight * 10.0f;
+				scale = lipsync_head_movement_scale / maximum_weight * k_lipsync_maximum_head_movement;
 			}
 			for (i = 0; i < keys->count; i++)
 			{
-				keys->get_element(i)->weight *= scale;
+				s_lipsync_source_key *key = keys->get_element(i);
+
+				key->weight *= scale;
 			}
 		}
 
@@ -210,11 +216,12 @@ static bool import_lipsync_text_file(s_file_reference *file, tag_data *lipsync_d
 
 	if (text)
 	{
+		text[size - 1] = '\0';
+
 		c_string_parser parser;
 		char string[256];
 		real version;
 
-		text[size - 1] = '\0';
 		parser.set_token_delimiters("\n\r");
 		parser.set_text(text);
 		parser.get_string(string, sizeof(string));
@@ -224,9 +231,9 @@ static bool import_lipsync_text_file(s_file_reference *file, tag_data *lipsync_d
 			s_lipsync_header header;
 			long phoneme_count;
 
+			header.unknown4 = 0;
 			header.track_count = 0;
 			header.version_number = k_lipsync_version_number;
-			header.unknown4 = 0;
 			header.key_time_scale = 0.0f;
 			header.inverse_key_time_scale = 0.0f;
 
@@ -238,7 +245,7 @@ static bool import_lipsync_text_file(s_file_reference *file, tag_data *lipsync_d
 				real duration;
 				long track_count;
 
-				for (; phoneme_count > 0; phoneme_count--)
+				for (long phonemes_left = phoneme_count; phonemes_left > 0; phonemes_left--)
 				{
 					parser.get_string(string, sizeof(string));
 					sscanf(string, "%i %f %f", &phoneme, &start_time, &end_time);
@@ -256,13 +263,16 @@ static bool import_lipsync_text_file(s_file_reference *file, tag_data *lipsync_d
 
 					for (long track_index = 0; track_index < track_count; track_index++)
 					{
-						array_template<s_lipsync_source_key> keys;
 						long key_count;
-						real maximum_weight = 0.0f;
 
 						parser.get_string(string, sizeof(string));
 						parser.get_long(&key_count);
+
+						array_template<s_lipsync_source_key> keys;
+						real maximum_weight;
+
 						keys.clear();
+						maximum_weight = 0.0f;
 
 						if (key_count > 0)
 						{
@@ -280,7 +290,7 @@ static bool import_lipsync_text_file(s_file_reference *file, tag_data *lipsync_d
 							parser.set_token_delimiters("\n\r");
 						}
 
-						add_lipsync_track(track_index, &tracks, &keys, &header, &packed_keys, maximum_weight);
+						add_lipsync_track(&tracks, &keys, track_index, &header, &packed_keys, maximum_weight);
 					}
 
 					store_lipsync_data(lipsync_data, &header, &tracks, &packed_keys);
@@ -296,9 +306,9 @@ static bool import_lipsync_text_file(s_file_reference *file, tag_data *lipsync_d
 
 static bool import_lipsync_sound_file(s_file_reference const *file, tag_data *lipsync_data)
 {
-	void *analysis = NULL;
-	char *text = NULL;
+	void *analysis;
 	char *file_text = NULL;
+	char *text = NULL;
 	unsigned long file_text_size = 0;
 	s_talkback_analysis_settings settings;
 	s_talkback_sound_properties properties;
@@ -361,117 +371,116 @@ static bool import_lipsync_sound_file(s_file_reference const *file, tag_data *li
 			printf(" quality        : %i (%s)\n", properties.quality, properties.quality > 45 ? "good" : "poor");
 			printf(" text           : %.58s%s\n", text ? text : "none", "");
 
-			duration = (real)properties.duration + 1.0f;
+			duration = (real)(properties.duration + 1.0);
 			match_assert(THIS_FILE, 429, duration>0.0f);
+			header.unknown4 = 0;
 			header.track_count = 0;
 			header.version_number = k_lipsync_version_number;
-			header.unknown4 = 0;
 			header.key_time_scale = SHORT_MAX / duration;
 			header.inverse_key_time_scale = duration / SHORT_MAX;
 
+			analysis = NULL;
 			printf("Analyzing with custom configuration...\n");
 			if (talkback_check(talkback_analyze(&analysis, sound_path, text, &settings)))
 			{
-				long target_count = 0;
-				long gesture_count = 0;
+				long count;
 
 				printf("Extracting speech target keys...\n");
-				talkback_check(talkback_get_speech_target_count(analysis, &target_count));
-				if (target_count > 0)
+				count = 0;
+				talkback_check(talkback_get_speech_target_count(analysis, &count));
+				if (count > 0)
 				{
 					array_template<s_lipsync_source_track> tracks;
 					array_template<long> packed_keys;
-					bool success = true;
+					long target_count;
 
-					for (long target_index = 0; success && target_index < target_count; target_index++)
+					for (long target_index = 0; target_index < count; target_index++)
 					{
 						long key_count = 0;
 
-						success = talkback_check(talkback_get_speech_target_key_count(analysis, target_index, &key_count));
-						if (success)
+						if (!talkback_check(talkback_get_speech_target_key_count(analysis, target_index, &key_count)))
 						{
-							array_template<s_lipsync_source_key> keys;
-							real maximum_weight = 0.0f;
-
-							keys.clear();
-							keys.grow_fill(key_count, 0);
-							for (long key_index = 0; key_index < key_count; key_index++)
-							{
-								s_lipsync_source_key *key = keys.get_element(key_index);
-								double time = 0.0;
-								double weight = 0.0;
-								double derivative_in = 0.0;
-								double derivative_out = 0.0;
-
-								success = talkback_check(talkback_get_speech_target_key(analysis, target_index, key_index, &time, &weight, &derivative_in, &derivative_out));
-								if (!success)
-								{
-									break;
-								}
-								key->time = (real)time;
-								key->weight = (real)weight;
-								maximum_weight = MAX(maximum_weight, fabs(weight));
-							}
-
-							if (success)
-							{
-								add_lipsync_track(target_index, &tracks, &keys, &header, &packed_keys, maximum_weight);
-							}
+							goto done;
 						}
+
+						array_template<s_lipsync_source_key> keys;
+						real maximum_weight;
+
+						keys.clear();
+						keys.grow_fill(key_count, 0);
+						maximum_weight = 0.0f;
+						for (long key_index = 0; key_index < key_count; key_index++)
+						{
+							s_lipsync_source_key *key = keys.get_element(key_index);
+							double time = 0.0;
+							double weight = 0.0;
+							double derivative_in = 0.0;
+							double derivative_out = 0.0;
+
+							if (!talkback_check(talkback_get_speech_target_key(analysis, target_index, key_index, &time, &weight, &derivative_in, &derivative_out)))
+							{
+								goto done;
+							}
+							key->time = (real)time;
+							key->weight = (real)weight;
+							maximum_weight = MAX(maximum_weight, (real)fabs(key->weight));
+						}
+
+						add_lipsync_track(&tracks, &keys, target_index, &header, &packed_keys, maximum_weight);
 					}
 
-					if (success)
+					target_count = count;
+					puts("Extracting gesture keys...");
+					count = 0;
+					if (!talkback_check(talkback_get_gesture_count(analysis, &count)))
 					{
-						puts("Extracting gesture keys...");
-						success = talkback_check(talkback_get_gesture_count(analysis, &gesture_count));
+						goto done;
 					}
 
-					for (long gesture_index = 0; success && gesture_index < gesture_count; gesture_index++)
+					for (long gesture_index = 0; gesture_index < count; gesture_index++)
 					{
 						long key_count = 0;
 
-						success = talkback_check(talkback_get_gesture_key_count(analysis, gesture_index, &key_count));
-						if (success)
+						if (!talkback_check(talkback_get_gesture_key_count(analysis, gesture_index, &key_count)))
 						{
-							array_template<s_lipsync_source_key> keys;
-							real maximum_weight = 0.0f;
-
-							keys.clear();
-							keys.grow_fill(key_count, 0);
-							for (long key_index = 0; key_index < key_count; key_index++)
-							{
-								s_lipsync_source_key *key = keys.get_element(key_index);
-								double time = 0.0;
-								double weight = 0.0;
-								double derivative_in = 0.0;
-								double derivative_out = 0.0;
-
-								success = talkback_check(talkback_get_gesture_key(analysis, gesture_index, key_index, &time, &weight, &derivative_in, &derivative_out));
-								if (!success)
-								{
-									break;
-								}
-								key->time = (real)time;
-								key->weight = (real)weight;
-								maximum_weight = MAX(maximum_weight, fabs(weight));
-							}
-
-							if (success)
-							{
-								add_lipsync_track(target_count + gesture_index, &tracks, &keys, &header, &packed_keys, maximum_weight);
-							}
+							goto done;
 						}
+
+						array_template<s_lipsync_source_key> keys;
+						real maximum_weight;
+
+						keys.clear();
+						keys.grow_fill(key_count, 0);
+						maximum_weight = 0.0f;
+						for (long key_index = 0; key_index < key_count; key_index++)
+						{
+							s_lipsync_source_key *key = keys.get_element(key_index);
+							double time = 0.0;
+							double weight = 0.0;
+							double derivative_in = 0.0;
+							double derivative_out = 0.0;
+
+							if (!talkback_check(talkback_get_gesture_key(analysis, gesture_index, key_index, &time, &weight, &derivative_in, &derivative_out)))
+							{
+								goto done;
+							}
+							key->time = (real)time;
+							key->weight = (real)weight;
+							maximum_weight = MAX(maximum_weight, (real)fabs(key->weight));
+						}
+
+						long track_index = target_count + gesture_index;
+
+						add_lipsync_track(&tracks, &keys, track_index, &header, &packed_keys, maximum_weight);
 					}
 
-					if (success)
-					{
-						store_lipsync_data(lipsync_data, &header, &tracks, &packed_keys);
-					}
+					store_lipsync_data(lipsync_data, &header, &tracks, &packed_keys);
 				}
 			}
 		}
 	}
 
+done:
 	if (text)
 	{
 		match_free(THIS_FILE, 572, text);

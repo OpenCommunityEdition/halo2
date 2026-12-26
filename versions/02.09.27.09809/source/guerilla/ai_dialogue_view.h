@@ -36,6 +36,8 @@ protected:
 	virtual void OnDraw(CDC* dc);
 	virtual void OnUpdate(CView* sender, LPARAM hint, CObject* hint_object);
 	virtual BOOL OnPreparePrinting(CPrintInfo* print_info);
+	virtual void OnBeginPrinting(CDC* dc, CPrintInfo* print_info);
+	virtual void OnEndPrinting(CDC* dc, CPrintInfo* print_info);
 
 	afx_msg void OnEditPaste();
 	afx_msg void OnEditCopy();

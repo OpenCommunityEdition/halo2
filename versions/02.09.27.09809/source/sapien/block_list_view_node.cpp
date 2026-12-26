@@ -238,9 +238,9 @@ long block_list_view_node::add_item(long item_index)
 
 void block_list_view_node::set_selection(CTreelistviewView &view, long focus_index, bit_vector const &items)
 {
-	c_updating_lock selection_lock(m_updating);
+	c_reentrancy_guard selection_lock(&m_updating);
 
-	if (!selection_lock.already_set())
+	if (!selection_lock.already_entered())
 	{
 		get_rows_from_items(items, m_queued_selection);
 		m_queued_item_count = m_queued_selection.size();
@@ -326,7 +326,7 @@ void block_list_view_node::sort_items()
 void block_list_view_node::rebuild_list(CTreelistviewView &view, bool restore_selection)
 {
 	{
-		c_updating_lock update_lock(m_updating);
+		c_reentrancy_guard update_lock(&m_updating);
 
 		sort_items();
 
@@ -609,9 +609,9 @@ void block_list_view_node::on_invalidate_items(CTreelistviewView &view, invalida
 
 void block_list_view_node::on_refresh_manually(CTreelistviewView &view)
 {
-	c_updating_lock selection_lock(m_updating);
+	c_reentrancy_guard selection_lock(&m_updating);
 
-	if (!selection_lock.already_set() && m_selection_queued)
+	if (!selection_lock.already_entered() && m_selection_queued)
 	{
 		long focus_index = view.m_list_view.GetNextItem(NONE, LVNI_FOCUSED);
 
@@ -638,9 +638,9 @@ void block_list_view_node::on_list_view_notify(CTreelistviewView &view, NMHDR *n
 		case LVN_ITEMCHANGED:
 		{
 			NMLISTVIEW const *change = (NMLISTVIEW const *)notification;
-			c_updating_lock selection_lock(m_updating);
+			c_reentrancy_guard selection_lock(&m_updating);
 
-			if (!selection_lock.already_set() && (change->uChanged & LVIF_STATE) != 0 && ((change->uNewState ^ change->uOldState) & LVIS_SELECTED) != 0)
+			if (!selection_lock.already_entered() && (change->uChanged & LVIF_STATE) != 0 && ((change->uNewState ^ change->uOldState) & LVIS_SELECTED) != 0)
 			{
 				update_queued_selection();
 

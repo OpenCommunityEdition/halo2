@@ -111,36 +111,38 @@ struct dynamic_array_wrapper : public dynamic_array
 	}
 };
 
-/* Sets a flag for as long as it exists: c_reentrancy_guard without its assertion. */
-class c_updating_lock
+/* Sets a flag for as long as it exists, unless somebody else has set it already. toolbox/misc_helpers.h has a class of the same name whose constructor
+has an assertion, so no file can include both. The common name is inferred: the calls of property_field_color_handler.cpp, which uses the
+other class, go to this constructor in the program, because the linker keeps only one of two functions with the same name. */
+class c_reentrancy_guard
 {
 public:
-	c_updating_lock(bool &flag) :
-		m_flag(flag),
-		m_already_set(flag)
+	c_reentrancy_guard(bool *cookie) :
+		m_cookie(cookie),
+		m_already_entered(*cookie)
 	{
-		if (!m_already_set)
+		if (!m_already_entered)
 		{
-			m_flag = true;
+			*m_cookie = true;
 		}
 	}
 
-	~c_updating_lock()
+	~c_reentrancy_guard()
 	{
-		if (!m_already_set)
+		if (!m_already_entered)
 		{
-			m_flag = false;
+			*m_cookie = false;
 		}
 	}
 
-	bool already_set() const
+	bool already_entered() const
 	{
-		return m_already_set;
+		return m_already_entered;
 	}
 
 private:
-	bool &m_flag;
-	bool m_already_set;
+	bool *m_cookie;
+	bool m_already_entered;
 };
 
 /* Goes through the flags of a vector that are set: next() is called before each of them. */

@@ -543,8 +543,8 @@ base 00400000
 0040f780 f code executable:block_hierarchy_item_container.obj ?on_update@block_hierarchy_item_container@@UAEXAAVCTreelistviewView@@ABVbit_vector@@@Z
 0040f830 f code executable:block_hierarchy_item_container.obj ?find_node@block_hierarchy_item_container@@UAEPAVnew_hierarchy_item@@PBKJ@Z
 0040f8b0 f code executable:block_hierarchy_item_container.obj ?invalidate_name@block_hierarchy_item_container@@UAEXXZ
-0040f900 f hand executable:block_list_view_node.obj ??0c_updating_lock@@QAE@AA_N@Z
-0040f920 f hand executable:block_list_view_node.obj ??1c_updating_lock@@QAE@XZ
+0040f900 f hand executable:block_list_view_node.obj ??0c_reentrancy_guard@@QAE@PA_N@Z
+0040f920 f hand executable:block_list_view_node.obj ??1c_reentrancy_guard@@QAE@XZ
 0040f930 f code executable:block_list_view_node.obj ?update_queued_selection@block_list_view_node@@AAEXXZ
 0040f960 f code executable:block_list_view_node.obj ?SetItemState@?$CListViewCtrlT@VCWindow@ATL@@@WTL@@QAEHHII@Z
 0040f9c0 f code executable:tags_interface.obj ?_Min@?$_Tree@V?$_Tmap_traits@JJU?$less@J@std@@V?$allocator@U?$pair@$$CBJJ@std@@@2@$0A@@std@@@std@@KAPAU_Node@?$_Tree_nod@V?$_Tmap_traits@JJU?$less@J@std@@V?$allocator@U?$pair@$$CBJJ@std@@@2@$0A@@std@@@2@PAU342@@Z

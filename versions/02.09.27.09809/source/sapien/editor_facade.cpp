@@ -679,7 +679,7 @@ public:
 		{
 			push_navigation_state();
 
-			c_updating_lock lock(navigating);
+			c_reentrancy_guard lock(&navigating);
 
 			navigation_info->navigate();
 			navigation_info.reset();
@@ -999,7 +999,7 @@ private:
 
 	void apply_navigation_state(boost::shared_ptr<facade_undo_state> state)
 	{
-		c_updating_lock lock(navigating);
+		c_reentrancy_guard lock(&navigating);
 
 		reset_views_internal(&state->undo_collection, state->selection, state->focus_index);
 	}

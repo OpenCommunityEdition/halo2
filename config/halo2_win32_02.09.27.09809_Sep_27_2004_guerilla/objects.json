@@ -613,6 +613,7 @@
             "versions/02.09.27.09809/source/rasterizer/dx8/rasterizer_dx8_autoexposure.cpp": "blamlibWin32Tag_Debug/rasterizer_dx8_autoexposure.obj",
             "versions/02.09.27.09809/source/rasterizer/dx8/rasterizer_dx8_bitmaps.cpp": "blamlibWin32Tag_Debug/rasterizer_dx8_bitmaps.obj",
             "versions/02.09.27.09809/source/rasterizer/dx8/rasterizer_dx8_debug.cpp": "blamlibWin32Tag_Debug/rasterizer_dx8_debug.obj",
+            "versions/02.09.27.09809/source/rasterizer/dx8/rasterizer_dx8_decals.cpp": "blamlibWin32Tag_Debug/rasterizer_dx8_decals.obj",
             "versions/02.09.27.09809/source/rasterizer/dx8/rasterizer_dx8_dynamic_geometry.cpp": "blamlibWin32Tag_Debug/rasterizer_dx8_dynamic_geometry.obj",
             "versions/02.09.27.09809/source/rasterizer/dx8/rasterizer_dx8_dynavobgeom.cpp": "blamlibWin32Tag_Debug/rasterizer_dx8_dynavobgeom.obj",
             "versions/02.09.27.09809/source/rasterizer/dx8/rasterizer_dx8_errors.cpp": "blamlibWin32Tag_Debug/rasterizer_dx8_errors.obj",

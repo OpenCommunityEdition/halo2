@@ -512,6 +512,14 @@ void c_parameterized_geometry::find_candidates(s_parametrize_data *data, long in
 }
 
 /* Whether the edges meet each other in shared vertices; fills in the candidate. */
+/* The vertex with which the edge begins, seen from the triangle. */
+inline long get_first_vertex_index(c_lightmap_intermediate_geometry const *geometry, long edge_designator)
+{
+	c_lightmap_intermediate_edge const *edge = &geometry->m_edges[TRIANGLE_EDGE_DESIGNATOR_INDEX(edge_designator)];
+
+	return edge->m_vertex_indices[TRIANGLE_EDGE_DESIGNATOR_SIDE(edge_designator) ? 0 : 1];
+}
+
 bool c_parameterized_geometry::permutation_is_valid(long *edge_indices, long *intermediate_edge_designators, s_triangle_candidate *candidate)
 {
 	bool valid = false;
@@ -578,7 +586,7 @@ bool c_parameterized_geometry::permutation_is_valid(long *edge_indices, long *in
 					candidate->vertex_indices[0] = edge->m_vertex_indices[edge_side ? 1 : 0];
 					candidate->vertex_indices[1] = edge->m_vertex_indices[edge_side ? 0 : 1];
 					candidate->vertex_indices[2] = NONE;
-					candidate->new_intermediate_vertex_index = m_intermediate_geometry->m_edges[TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_edge_designators[1])].m_vertex_indices[TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_edge_designators[1]) ? 0 : 1];
+					candidate->new_intermediate_vertex_index = get_first_vertex_index(m_intermediate_geometry, intermediate_edge_designators[1]);
 					candidate->type = _candidate_shares_one_edge;
 					valid = true;
 				}
@@ -609,7 +617,7 @@ bool c_parameterized_geometry::permutation_is_valid(long *edge_indices, long *in
 					candidate->vertex_indices[0] = NONE;
 					candidate->vertex_indices[1] = edge->m_vertex_indices[edge_side ? 1 : 0];
 					candidate->vertex_indices[2] = edge->m_vertex_indices[edge_side ? 0 : 1];
-					candidate->new_intermediate_vertex_index = m_intermediate_geometry->m_edges[TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_edge_designators[2])].m_vertex_indices[TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_edge_designators[2]) ? 0 : 1];
+					candidate->new_intermediate_vertex_index = get_first_vertex_index(m_intermediate_geometry, intermediate_edge_designators[2]);
 					candidate->type = _candidate_shares_one_edge;
 					valid = true;
 				}
@@ -624,7 +632,7 @@ bool c_parameterized_geometry::permutation_is_valid(long *edge_indices, long *in
 				candidate->vertex_indices[0] = edge->m_vertex_indices[edge_side ? 0 : 1];
 				candidate->vertex_indices[1] = NONE;
 				candidate->vertex_indices[2] = edge->m_vertex_indices[edge_side ? 1 : 0];
-				candidate->new_intermediate_vertex_index = m_intermediate_geometry->m_edges[TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_edge_designators[0])].m_vertex_indices[TRIANGLE_EDGE_DESIGNATOR_SIDE(intermediate_edge_designators[0]) ? 0 : 1];
+				candidate->new_intermediate_vertex_index = get_first_vertex_index(m_intermediate_geometry, intermediate_edge_designators[0]);
 				candidate->type = _candidate_shares_one_edge;
 				valid = true;
 			}

@@ -1402,8 +1402,12 @@ void c_function_dialog::update_function_graph()
 			}
 		}
 
-		if (m_function->get_function_type() == c_function_definition::_function_type_spline ||
-			m_function->get_function_type() == c_function_definition::_function_type_spline2)
+		long function_type = m_function->get_function_type();
+
+		switch (function_type)
+		{
+		case c_function_definition::_function_type_spline:
+		case c_function_definition::_function_type_spline2:
 		{
 			long graph_count = m_function->get_graph_count();
 			long first_graph_index = m_point_selected ? m_selected_point.graph_index + 1 : 0;
@@ -1432,6 +1436,8 @@ void c_function_dialog::update_function_graph()
 					m_graph_dc->SelectObject(old_pen);
 				}
 			}
+		}
+			break;
 		}
 
 		{
@@ -1486,9 +1492,7 @@ void c_function_dialog::update_function_graph()
 
 						m_graph_dc->FillSolidRect(x - 3, y - 3, 7, 7, RGB(0xff, 0xff, 0xff));
 
-						unsigned char component = intensity * 255.0f;
-
-						m_graph_dc->FillSolidRect(x - 2, y - 2, 5, 5, graph_index == 0 ? RGB(0, component, 0) : RGB(component, 0, 0));
+						m_graph_dc->FillSolidRect(x - 2, y - 2, 5, 5, graph_index == 0 ? RGB(0, intensity * 255.0f, 0) : RGB(intensity * 255.0f, 0, 0));
 					}
 				}
 			}

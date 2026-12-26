@@ -14,7 +14,6 @@
 
 enum
 {
-	k_light_volume_offset_function_count = 2,
 	k_maximum_sprites_per_light_volume = 256,
 	k_maximum_volumes_per_light_volume_definition = 16
 };
@@ -30,16 +29,6 @@ static real const k_degrees_to_radians = _pi / 180.0f;
 #endif // TAG_BUILD
 
 /* ---------- types */
-
-/* What the iterations for one row of the runtime offsets came to: s_light_volume.unknown68. */
-struct s_light_volume_runtime_offset_results
-{
-	byte unknown0[0x8];
-	long iterations;
-	byte unknownC[0x4];
-	real maximum_delta;
-	real maximum_error;
-};
 
 struct s_light_volume_x_element
 {
@@ -206,8 +195,8 @@ static void light_volume_construct(s_light_volume *volume)
 	volume->x_step_exponent = 0.5f;
 	volume->x_buffer_length = 512;
 	volume->x_buffer_spacing = 32;
-	volume->x_buffer_minimum_iterations = 4;
-	volume->x_buffer_maximum_iterations = 32;
+	volume->x_buffer_min_iterations = 4;
+	volume->x_buffer_max_iterations = 32;
 	volume->x_delta_maximum_error = 0.01f;
 }
 
@@ -238,12 +227,12 @@ bool light_volume_postprocess(long tag_index, s_light_volume *volume, bool for_e
 		volume->x_step_exponent = PIN(volume->x_step_exponent, 0.5f, 0.875f);
 		volume->x_buffer_length = PIN(volume->x_buffer_length, 32, 512);
 		volume->x_buffer_spacing = PIN(volume->x_buffer_spacing, 1, 256);
-		volume->x_buffer_minimum_iterations = PIN(volume->x_buffer_minimum_iterations, 1, 256);
-		volume->x_buffer_maximum_iterations = PIN(volume->x_buffer_maximum_iterations, volume->x_buffer_minimum_iterations, 256);
+		volume->x_buffer_min_iterations = PIN(volume->x_buffer_min_iterations, 1, 256);
+		volume->x_buffer_max_iterations = PIN(volume->x_buffer_max_iterations, volume->x_buffer_min_iterations, 256);
 		volume->x_delta_maximum_error = PIN(volume->x_delta_maximum_error, 0.001f, 0.1f);
 
 		tag_block_resize(&volume->runtime_offsets, 0);
-		csmemset(volume->unknown68, 0, sizeof(volume->unknown68));
+		csmemset(volume->runtime_offset_results, 0, sizeof(volume->runtime_offset_results));
 
 		if (TEST_BIT(volume->flags, _light_volume_force_differential_evaluation_bit))
 		{
@@ -291,8 +280,6 @@ bool light_volume_postprocess(long tag_index, s_light_volume *volume, bool for_e
 					radius_scale = 1.0f / MAX(radius_minimum, radius_maximum);
 				}
 
-				s_light_volume_runtime_offset_results *runtime_offset_results = (s_light_volume_runtime_offset_results *)volume->unknown68;
-
 				csmemset(runtime_offsets, 0, volume->sprite_count * sizeof(s_light_volume_runtime_offset));
 
 				for (long function_index = 0; function_index < k_light_volume_offset_function_count; function_index++)
@@ -302,12 +289,12 @@ bool light_volume_postprocess(long tag_index, s_light_volume *volume, bool for_e
 
 					csmemset(x_buffer, 0, buffer_size);
 
-					for (long iteration = 0; iteration < volume->x_buffer_maximum_iterations; iteration++)
+					for (long iteration = 0; iteration < volume->x_buffer_max_iterations; iteration++)
 					{
 						long element_index;
 
-						runtime_offset_results[function_index].iterations++;
-						match_vassert(THIS_FILE, 163, runtime_offset_results[function_index].iterations <= volume->x_buffer_maximum_iterations, "volume->runtime_offset_results[function_index].iterations<=volume->x_buffer_max_iterations");
+						volume->runtime_offset_results[function_index].iterations++;
+						match_assert(THIS_FILE, 163, volume->runtime_offset_results[function_index].iterations<=volume->x_buffer_max_iterations);
 
 						for (element_index = 0; element_index < buffer_length; element_index++)
 						{
@@ -332,16 +319,16 @@ bool light_volume_postprocess(long tag_index, s_light_volume *volume, bool for_e
 								maximum_error = MAX(maximum_error, error);
 
 								if (element_index == buffer_length - 1 &&
-									(iteration + 1 == volume->x_buffer_maximum_iterations ||
-									(iteration + 1 >= volume->x_buffer_minimum_iterations && maximum_error <= volume->x_delta_maximum_error)))
+									(iteration + 1 == volume->x_buffer_max_iterations ||
+									(iteration + 1 >= volume->x_buffer_min_iterations && maximum_error <= volume->x_delta_maximum_error)))
 								{
 									for (long sprite_index = 0; sprite_index < volume->sprite_count; sprite_index++)
 									{
 										((real *)&runtime_offsets[sprite_index])[function_index] = x_buffer[sprite_index * volume->x_buffer_spacing].x;
 									}
 
-									runtime_offset_results[function_index].maximum_error = maximum_error;
-									runtime_offset_results[function_index].maximum_delta = maximum_delta;
+									volume->runtime_offset_results[function_index].maximum_error = maximum_error;
+									volume->runtime_offset_results[function_index].maximum_delta = maximum_delta;
 									break;
 								}
 							}
@@ -357,7 +344,7 @@ bool light_volume_postprocess(long tag_index, s_light_volume *volume, bool for_e
 						}
 					}
 
-					match_vassert(THIS_FILE, 220, IN_RANGE(runtime_offset_results[function_index].iterations, volume->x_buffer_minimum_iterations, volume->x_buffer_maximum_iterations),
+					match_vassert(THIS_FILE, 220, IN_RANGE(volume->runtime_offset_results[function_index].iterations, volume->x_buffer_min_iterations, volume->x_buffer_max_iterations),
 						"IN_RANGE( volume->runtime_offset_results[function_index].iterations, volume->x_buffer_min_iterations, volume->x_buffer_max_iterations)");
 				}
 

@@ -701,14 +701,13 @@ bool c_parameterized_geometry::candidate_is_valid(s_triangle_candidate *candidat
 		long new_vertex_corner = candidate->vertex_indices[0] == NONE ? 0 : (candidate->vertex_indices[1] == NONE ? 1 : 2);
 		long corner0 = (new_vertex_corner + 1) % k_vertices_per_triangle_count;
 
-		c_parameterized_vertex const *vertex0 = &m_vertices[candidate->vertex_indices[corner0]];
-		points[corner0] = vertex0->m_point;
+		long vertex_index0 = candidate->vertex_indices[corner0];
+		points[corner0] = m_vertices[vertex_index0].m_point;
 
 		long corner1 = (new_vertex_corner + 2) % k_vertices_per_triangle_count;
 
 		long vertex_index1 = candidate->vertex_indices[corner1];
-		c_parameterized_vertex const *vertex1 = &m_vertices[vertex_index1];
-		points[corner1] = vertex1->m_point;
+		points[corner1] = m_vertices[vertex_index1].m_point;
 
 		real_vector3d normal;
 

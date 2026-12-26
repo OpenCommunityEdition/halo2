@@ -179,7 +179,7 @@ static void verify_recursive_tag_block_useless_padding(tag_block const *block);
 static bool resolve_recursive_tag_references(unsigned long parent_group_tag, char const *parent_name, tag_block_definition const *definition, tag_block *block, unsigned long flags);
 static bool verify_recursive_tag_block(tag_block_definition const *definition, tag_block *block, bool report_errors);
 static bool write_recursive_tag_block_children(tag_block *block, long *file_offset);
-static bool tag_valid_for_reload_stage(long tag_index);
+bool tag_valid_for_reload_stage(long tag_index);
 static bool resolve_recursive_tag_reference(unsigned long parent_group_tag, char const *parent_name, tag_reference_definition const *definition, tag_reference *reference, unsigned long flags);
 static bool write_recursive_tag_struct(tag_struct_definition const *definition, void *address, long *file_offset);
 static bool write_recursive_tag_block(tag_block *block, long *file_offset);
@@ -3142,7 +3142,7 @@ static bool write_recursive_tag_block_children(tag_block *block, long *file_offs
 	return success;
 }
 
-static bool tag_valid_for_reload_stage(long tag_index)
+bool tag_valid_for_reload_stage(long tag_index)
 {
 	bool valid = false;
 

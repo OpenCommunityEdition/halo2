@@ -50,8 +50,8 @@ struct s_vehicle_phantom_shape_definition
 #ifdef TAG_BUILD
 /* ---------- tag definitions */
 
-class c_global_material_name_list;
-extern c_global_material_name_list g_global_material_name_list;
+class c_material_string_editor;
+extern c_material_string_editor g_material_string_editor;
 extern s_block_index_custom_search_definition shape_search;
 extern enum_definition global_model_state_enum;
 
@@ -176,7 +176,7 @@ TAG_BLOCK(friction_point_definition_block, k_maximum_friction_points_per_vehicle
 	{ _field_real, "e-brake friction" },
 	{ _field_real, "e-brake moving friction vel diff" },
 	FIELD_PAD(20),
-	{ _field_string_id, "collision global material name", &g_global_material_name_list, 'sted' },
+	{ _field_string_id, "collision global material name", &g_material_string_editor, 'sted' },
 	FIELD_PAD(2),
 	FIELD_EXPLANATION("friction point destruction data", ""),
 	{ _field_enum, "model state destroyed#only need point can destroy flag set", &global_model_state_enum },

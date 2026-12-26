@@ -67,7 +67,7 @@ static TAG_REFERENCE_DEFINITION(lens_flare_reference, LENS_FLARE_DEFINITION_TAG)
 
 extern tag_reference_definition light_volume_reference;
 
-TAG_ENUM(light_type_enum, 4)
+GLOBAL_TAG_ENUM(light_type_enum, 4)
 {
 	"sphere",
 	"orthogonal",

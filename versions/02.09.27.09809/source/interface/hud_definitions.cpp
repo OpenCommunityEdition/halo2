@@ -24,7 +24,7 @@ extern enum_definition shader_framebuffer_blend_functions_enum;
 extern tag_reference_definition global_bitmap_reference;
 extern tag_reference_definition global_screen_effect_reference;
 extern tag_reference_definition global_sound_reference;
-extern tag_reference_definition global_unicode_string_list_reference;
+extern tag_reference_definition global_multilingual_unicode_string_list_reference;
 extern tag_struct_definition global_new_hud_globals_struct;
 
 /* ---------- prototypes */
@@ -369,9 +369,9 @@ TAG_GROUP(hud_globals, HUD_GLOBALS_DEFINITION_TAG, 1, sizeof(struct hud_globals_
 	{ _field_real_argb_color, "icon color" },
 	{ _field_real_argb_color, "text color" },
 	{ _field_real, "text spacing" },
-	{ _field_tag_reference, "item message text", &global_unicode_string_list_reference },
+	{ _field_tag_reference, "item message text", &global_multilingual_unicode_string_list_reference },
 	{ _field_tag_reference, "icon bitmap", &global_bitmap_reference },
-	{ _field_tag_reference, "alternate icon text", &global_unicode_string_list_reference },
+	{ _field_tag_reference, "alternate icon text", &global_multilingual_unicode_string_list_reference },
 	{ _field_block, "button icons", &hud_button_icon_block },
 	FIELD_EXPLANATION("HUD HELP TEXT COLOR", ""),
 	HUD_COLOR_FIELDS,

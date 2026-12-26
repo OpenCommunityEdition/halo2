@@ -736,7 +736,7 @@ TAG_GROUP(scenario_cluster_data_resource, 'clu*', 1, sizeof(s_scenario_cluster_d
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(hs_source_files_block, k_maximum_hs_source_files_per_scenario, sizeof(struct hs_source_file), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(hs_source_files_block, k_maximum_hs_source_files_per_scenario, sizeof(struct hs_source_file), NULL, NULL, NULL)
 {
 	{ _field_string, "name*" },
 	{ _field_data, "source*", &hs_source_data_definition },

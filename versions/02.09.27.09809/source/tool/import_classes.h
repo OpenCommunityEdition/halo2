@@ -86,7 +86,7 @@ static import_class_argument render_prt_arguments[] =
 static import_class render_prt_import_class =
 {
 	"render prt",
-	IMPORT_CLASS_PROC(render_prt),
+	IMPORT_CLASS_PROC(import_render_model_prt),
 	render_prt_arguments,
 	NUMBEROF(render_prt_arguments),
 	true
@@ -164,7 +164,7 @@ static import_class_argument old_physics_arguments[] =
 static import_class old_physics_import_class =
 {
 	"old physics",
-	IMPORT_CLASS_PROC(import_physics_argv),
+	IMPORT_CLASS_PROC(verify_collision_directory),
 	old_physics_arguments,
 	NUMBEROF(old_physics_arguments),
 	false
@@ -210,7 +210,7 @@ static import_class_argument model_animations_arguments[] =
 static import_class model_animations_import_class =
 {
 	"model animations",
-	IMPORT_CLASS_PROC(model_animations),
+	IMPORT_CLASS_PROC(import_model_animations),
 	model_animations_arguments,
 	NUMBEROF(model_animations_arguments),
 	false
@@ -224,7 +224,7 @@ static import_class_argument model_animations_uncompressed_arguments[] =
 static import_class model_animations_uncompressed_import_class =
 {
 	"model animations uncompressed",
-	IMPORT_CLASS_PROC(model_animations_uncompressed),
+	IMPORT_CLASS_PROC(import_model_animations_uncompressed),
 	model_animations_uncompressed_arguments,
 	NUMBEROF(model_animations_uncompressed_arguments),
 	false
@@ -238,7 +238,7 @@ static import_class_argument model_animations_verbose_arguments[] =
 static import_class model_animations_verbose_import_class =
 {
 	"model animations verbose",
-	IMPORT_CLASS_PROC(model_animations_verbose),
+	IMPORT_CLASS_PROC(import_model_animations_verbose),
 	model_animations_verbose_arguments,
 	NUMBEROF(model_animations_verbose_arguments),
 	false
@@ -252,7 +252,7 @@ static import_class_argument model_animations_reset_arguments[] =
 static import_class model_animations_reset_import_class =
 {
 	"model animations reset",
-	IMPORT_CLASS_PROC(model_animations_reset),
+	IMPORT_CLASS_PROC(import_model_animations_reset),
 	model_animations_reset_arguments,
 	NUMBEROF(model_animations_reset_arguments),
 	false
@@ -272,7 +272,7 @@ static import_class_argument fp_model_animations_arguments[] =
 static import_class fp_model_animations_import_class =
 {
 	"fp model animations",
-	IMPORT_CLASS_PROC(fp_model_animations),
+	IMPORT_CLASS_PROC(import_first_person_model_animations),
 	fp_model_animations_arguments,
 	NUMBEROF(fp_model_animations_arguments),
 	false
@@ -288,7 +288,7 @@ static import_class_argument fp_model_animations_uncompressed_arguments[] =
 static import_class fp_model_animations_uncompressed_import_class =
 {
 	"fp model animations uncompressed",
-	IMPORT_CLASS_PROC(fp_model_animations_uncompressed),
+	IMPORT_CLASS_PROC(import_first_person_model_animations_uncompressed),
 	fp_model_animations_uncompressed_arguments,
 	NUMBEROF(fp_model_animations_uncompressed_arguments),
 	false
@@ -304,7 +304,7 @@ static import_class_argument fp_model_animations_verbose_arguments[] =
 static import_class fp_model_animations_verbose_import_class =
 {
 	"fp model animations verbose",
-	IMPORT_CLASS_PROC(fp_model_animations_verbose),
+	IMPORT_CLASS_PROC(import_first_person_model_animations_verbose),
 	fp_model_animations_verbose_arguments,
 	NUMBEROF(fp_model_animations_verbose_arguments),
 	false
@@ -320,7 +320,7 @@ static import_class_argument fp_model_animations_reset_arguments[] =
 static import_class fp_model_animations_reset_import_class =
 {
 	"fp model animations reset",
-	IMPORT_CLASS_PROC(fp_model_animations_reset),
+	IMPORT_CLASS_PROC(import_model_animations_reset),
 	fp_model_animations_reset_arguments,
 	NUMBEROF(fp_model_animations_reset_arguments),
 	false
@@ -578,7 +578,7 @@ static import_class_argument lightmaps_debug_arguments[] =
 static import_class lightmaps_debug_import_class =
 {
 	"lightmaps_debug",
-	IMPORT_CLASS_PROC(lightmaps_debug),
+	IMPORT_CLASS_PROC(generate_lightmaps_debug),
 	lightmaps_debug_arguments,
 	NUMBEROF(lightmaps_debug_arguments),
 	true
@@ -610,7 +610,7 @@ static import_class_argument lightprobes_arguments[] =
 static import_class lightprobes_import_class =
 {
 	"lightprobes",
-	IMPORT_CLASS_PROC(lightprobes),
+	IMPORT_CLASS_PROC(generate_light_probes),
 	lightprobes_arguments,
 	NUMBEROF(lightprobes_arguments),
 	true
@@ -628,7 +628,7 @@ static import_class_argument lightmap_slave_arguments[] =
 static import_class lightmap_slave_import_class =
 {
 	"lightmap_slave",
-	IMPORT_CLASS_PROC(lightmap_slave),
+	IMPORT_CLASS_PROC(generate_lightmaps_slave),
 	lightmap_slave_arguments,
 	NUMBEROF(lightmap_slave_arguments),
 	true
@@ -644,7 +644,7 @@ static import_class_argument lightmap_merge_arguments[] =
 static import_class lightmap_merge_import_class =
 {
 	"lightmap_merge",
-	IMPORT_CLASS_PROC(lightmap_merge),
+	IMPORT_CLASS_PROC(generate_lightmaps_merge),
 	lightmap_merge_arguments,
 	NUMBEROF(lightmap_merge_arguments),
 	true
@@ -658,7 +658,7 @@ static import_class_argument lightmap_rendermodel_arguments[] =
 static import_class lightmap_rendermodel_import_class =
 {
 	"lightmap_rendermodel",
-	IMPORT_CLASS_PROC(lightmap_rendermodel),
+	IMPORT_CLASS_PROC(generate_render_model_lightmaps),
 	lightmap_rendermodel_arguments,
 	NUMBEROF(lightmap_rendermodel_arguments),
 	true
@@ -787,7 +787,7 @@ static import_class_argument extract_lpc_data_arguments[] =
 static import_class extract_lpc_data_import_class =
 {
 	"extract lpc data",
-	IMPORT_CLASS_PROC(extract_lpc_data),
+	IMPORT_CLASS_PROC(extract_lpc_data_argv),
 	extract_lpc_data_arguments,
 	NUMBEROF(extract_lpc_data_arguments),
 	false
@@ -1221,7 +1221,7 @@ static import_class_argument rebuild_structure_audibility_arguments[] =
 static import_class rebuild_structure_audibility_import_class =
 {
 	"rebuild structure audibility",
-	IMPORT_CLASS_PROC(rebuild_structure_audibility),
+	IMPORT_CLASS_PROC(rebuild_structure_audibility_argv),
 	rebuild_structure_audibility_arguments,
 	NUMBEROF(rebuild_structure_audibility_arguments),
 	false
@@ -1475,7 +1475,7 @@ static import_class_argument build_cache_file_sync_arguments[] =
 static import_class build_cache_file_sync_import_class =
 {
 	"build cache file sync",
-	IMPORT_CLASS_PROC(build_cache_file_sync),
+	IMPORT_CLASS_PROC(build_cache_file_for_scenario_and_sync),
 	build_cache_file_sync_arguments,
 	NUMBEROF(build_cache_file_sync_arguments),
 	false
@@ -1489,7 +1489,7 @@ static import_class_argument build_cache_file_run_arguments[] =
 static import_class build_cache_file_run_import_class =
 {
 	"build cache file run",
-	IMPORT_CLASS_PROC(build_cache_file_run),
+	IMPORT_CLASS_PROC(build_cache_file_for_scenario_and_run),
 	build_cache_file_run_arguments,
 	NUMBEROF(build_cache_file_run_arguments),
 	false
@@ -1604,7 +1604,7 @@ static import_class_argument strip_tag_files_arguments[] =
 static import_class strip_tag_files_import_class =
 {
 	"strip tag files",
-	IMPORT_CLASS_PROC(strip_tag_files),
+	IMPORT_CLASS_PROC(strip_single_tag_file),
 	strip_tag_files_arguments,
 	0,
 	false
@@ -1943,7 +1943,7 @@ static import_class_argument dialogue_import_arguments[] =
 static import_class dialogue_import_import_class =
 {
 	"dialogue import",
-	IMPORT_CLASS_PROC(dialogue_import),
+	IMPORT_CLASS_PROC(import_dialogue),
 	dialogue_import_arguments,
 	NUMBEROF(dialogue_import_arguments),
 	false
@@ -1957,7 +1957,7 @@ static import_class_argument mission_dialogue_import_arguments[] =
 static import_class mission_dialogue_import_import_class =
 {
 	"mission dialogue import",
-	IMPORT_CLASS_PROC(mission_dialogue_import),
+	IMPORT_CLASS_PROC(import_mission_dialogue),
 	mission_dialogue_import_arguments,
 	NUMBEROF(mission_dialogue_import_arguments),
 	false

@@ -174,7 +174,7 @@ TAG_BLOCK_NAMED(shader_animation_property_block, "animation property", k_number_
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK_NAMED(global_shader_parameter_block, "parameter", k_maximum_parameters_per_shader, sizeof(s_shader_parameter), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK_NAMED(global_shader_parameter_block, "parameter", k_maximum_parameters_per_shader, sizeof(s_shader_parameter), NULL, NULL, NULL)
 {
 	{ _field_string_id, "name^" },
 	{ _field_enum, "type", &global_shader_parameter_type_enum },

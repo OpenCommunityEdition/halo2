@@ -175,8 +175,8 @@ static bool shape_block_definition_can_match_field(tag_field const *field, tag_b
 
 /* ---------- globals */
 
-class c_global_material_name_list;
-extern c_global_material_name_list g_global_material_name_list;
+class c_material_string_editor;
+extern c_material_string_editor g_material_string_editor;
 extern tag_block_definition global_error_report_categories_block;
 extern tag_block_definition global_tag_import_info_block;
 extern tag_block_definition nodes_block;
@@ -283,8 +283,8 @@ TAG_BLOCK(physics_model_node_constraint_edge_block, k_maximum_node_constraint_ed
 	{ _field_short_block_index, "node a*", &nodes_block },
 	{ _field_short_block_index, "node b*", &nodes_block },
 	{ _field_block, "constraints*", &physics_model_constraint_edge_constraint_block },
-	{ _field_string_id, "node a material#if you don't fill this out we will pluck the material from the first primitive, of the first rigid body attached to node a", &g_global_material_name_list, 'sted' },
-	{ _field_string_id, "node b material#if you don't fill this out we will pluck the material from the first primitive, of the first rigid body attached to node b, if node b is none we use whatever material a has", &g_global_material_name_list, 'sted' },
+	{ _field_string_id, "node a material#if you don't fill this out we will pluck the material from the first primitive, of the first rigid body attached to node a", &g_material_string_editor, 'sted' },
+	{ _field_string_id, "node b material#if you don't fill this out we will pluck the material from the first primitive, of the first rigid body attached to node b, if node b is none we use whatever material a has", &g_material_string_editor, 'sted' },
 	FIELD_TERMINATOR
 };
 
@@ -536,13 +536,13 @@ TAG_FLAGS(material_flags, NUMBER_OF_PHYSICS_MODEL_MATERIAL_FLAGS)
 TAG_BLOCK(materials_block, k_maximum_materials_per_physics_model, sizeof(s_physics_model_material), NULL, material_format, NULL)
 {
 	{ _field_string_id, "name^*" },
-	{ _field_string_id, "global material name", &g_global_material_name_list, 'sted' },
+	{ _field_string_id, "global material name", &g_material_string_editor, 'sted' },
 	{ _field_short_block_index, "phantom type", &phantom_types_block },
 	{ _field_word_flags, "flags", &material_flags },
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK_ALIGNED(spheres_block, k_maximum_shapes_per_physics_model, sizeof(s_physics_model_sphere), 4, NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK_ALIGNED(spheres_block, k_maximum_shapes_per_physics_model, sizeof(s_physics_model_sphere), 4, NULL, NULL, NULL)
 {
 	{ _field_string_id, "name^*" },
 	{ _field_short_block_index, "material*", &materials_block },
@@ -599,7 +599,7 @@ TAG_BLOCK_ALIGNED(multi_spheres_block, k_maximum_shapes_per_physics_model, sizeo
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK_ALIGNED(pills_block, k_maximum_shapes_per_physics_model, sizeof(s_physics_model_pill), 4, NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK_ALIGNED(pills_block, k_maximum_shapes_per_physics_model, sizeof(s_physics_model_pill), 4, NULL, NULL, NULL)
 {
 	{ _field_string_id, "name^*" },
 	{ _field_short_block_index, "material*", &materials_block },

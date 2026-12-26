@@ -41,7 +41,7 @@ static bool material_postprocess(long tag_index, void *element, bool for_editing
 
 extern enum_definition global_material_type_enum;
 
-extern tag_reference_definition global_null_reference;
+extern tag_reference_definition any_tag_reference;
 extern tag_reference_definition global_material_effects_reference;
 
 static TAG_REFERENCE_DEFINITION(material_old_material_physics_reference, MATERIAL_PHYSICS_DEFINITION_TAG);
@@ -109,14 +109,14 @@ TAG_STRUCT_HEADERLESS(static, materials_sweeteners_struct, 'msst', "sweet, sweet
 	{ _field_tag_reference, "sound sweetener rolling", &global_looping_sound_reference },
 	{ _field_tag_reference, "sound sweetener grinding", &global_looping_sound_reference },
 	{ _field_tag_reference, "sound sweetener (melee)", &global_sound_reference },
-	{ _field_tag_reference, "", &global_null_reference },
+	{ _field_tag_reference, "", &any_tag_reference },
 	{ _field_tag_reference, "effect sweetener (small)", &global_effect_reference },
 	{ _field_tag_reference, "effect sweetener (medium)", &global_effect_reference },
 	{ _field_tag_reference, "effect sweetener (large)", &global_effect_reference },
 	{ _field_tag_reference, "effect sweetener rolling", &global_effect_reference },
 	{ _field_tag_reference, "effect sweetener grinding", &global_effect_reference },
 	{ _field_tag_reference, "effect sweetener (melee)", &global_effect_reference },
-	{ _field_tag_reference, "", &global_null_reference },
+	{ _field_tag_reference, "", &any_tag_reference },
 	FIELD_EXPLANATION("sweetener inheritance flags", "when a sweetener inheritance flag is set the sound\\effect is not inherited from the parent material.  If you leave the sweetener blank and set the flag than no effect\\sound will play"),
 	{ _field_long_flags, "sweetener inheritance flags", &sweetener_inheritance_flags },
 	FIELD_TERMINATOR

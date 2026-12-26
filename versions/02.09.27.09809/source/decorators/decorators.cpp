@@ -219,7 +219,7 @@ static TAG_BLOCK_WITH_FIELD_SETS(decorators_block, "decorators", 1, decorators_b
 
 TAG_GROUP_WITH_BLOCK(decorators, DECORATORS_DEFINITION_TAG, 1, 0, NONE, NULL, decorators_block);
 
-TAG_BLOCK_CONSTRUCTED(static, decorator_placement_definition_block, "decorator_placement_definition_block", 1, sizeof(c_decorator_placement_definition), NULL, NULL, c_decorator_placement_definition::new_block_proc, NULL)
+TAG_BLOCK_CONSTRUCTED(extern, decorator_placement_definition_block, "decorator_placement_definition_block", 1, sizeof(c_decorator_placement_definition), NULL, NULL, c_decorator_placement_definition::new_block_proc, NULL)
 {
 	{ _field_real_point3d, "grid origin" },
 	{ _field_long_integer, "cell count per dimension" },

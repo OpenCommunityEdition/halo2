@@ -96,7 +96,7 @@ TAG_ENUM(style_status_decay_option_enum, k_style_combat_status_count)
 	"Latch at Combat"
 };
 
-TAG_ENUM(style_attitude_enum, k_style_attitude_count)
+GLOBAL_TAG_ENUM(style_attitude_enum, k_style_attitude_count)
 {
 	"Normal",
 	"Timid",

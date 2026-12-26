@@ -74,11 +74,11 @@ static bool object_postprocess(long tag_index, bool for_runtime);
 /* ---------- globals */
 
 /* the names of the functions that an object of this type has, for the editor of the string ids; the first knows those of the tag itself, too */
-class c_object_function_list;
-extern c_object_function_list g_object_export_function_list;
-extern c_object_function_list g_object_import_function_list;
+class c_object_function_string_editor;
+extern c_object_function_string_editor g_object_function_string_editor;
+extern c_object_function_string_editor g_object_type_function_string_editor;
 
-extern enum_definition global_jump_height_enum;
+extern enum_definition character_jump_height_enum;
 extern tag_block_definition predicted_resource_block;
 extern tag_reference_definition global_effect_reference;
 extern tag_reference_definition global_material_effects_reference;
@@ -112,9 +112,9 @@ TAG_BLOCK(old_object_function_block, 4, sizeof(s_old_object_function_definition)
 TAG_BLOCK_CONSTRUCTED(static, object_function_block, "object_function_block", k_maximum_object_functions, sizeof(s_object_function_definition), object_function_postprocess, NULL, object_function_initialize, NULL)
 {
 	{ _field_long_flags, "flags", &object_function_flags },
-	{ _field_string_id, "import name", &g_object_import_function_list, 'sted' },
+	{ _field_string_id, "import name", &g_object_type_function_string_editor, 'sted' },
 	{ _field_string_id, "export name" },
-	{ _field_string_id, "turn off with#if the specified function is off, so is this function", &g_object_import_function_list, 'sted' },
+	{ _field_string_id, "turn off with#if the specified function is off, so is this function", &g_object_type_function_string_editor, 'sted' },
 	{ _field_real, "min value#function must exceed this value (after mapping) to be active 0. means do nothing" },
 	{ _field_custom, "default function", &g_default_function_editor, 'fned' },
 	{ _field_struct, "default function", &mapping_function },
@@ -132,8 +132,8 @@ TAG_BLOCK(object_attachment_block, k_maximum_number_of_attachments_per_object, s
 	FIELD_USELESS_PAD(4),
 	{ _field_enum, "change color", &global_object_change_color_enum },
 	FIELD_PAD(2),
-	{ _field_string_id, "primary scale", &g_object_export_function_list, 'sted' },
-	{ _field_string_id, "secondary scale", &g_object_export_function_list, 'sted' },
+	{ _field_string_id, "primary scale", &g_object_function_string_editor, 'sted' },
+	{ _field_string_id, "secondary scale", &g_object_function_string_editor, 'sted' },
 	FIELD_USELESS_PAD(8),
 	FIELD_TERMINATOR
 };
@@ -182,7 +182,7 @@ TAG_BLOCK(object_change_colors, k_object_change_color_count, sizeof(struct objec
 	FIELD_TERMINATOR
 };
 
-TAG_ENUM(object_ai_size_enum, NUMBER_OF_OBJECT_AI_SIZES)
+GLOBAL_TAG_ENUM(object_ai_size_enum, NUMBER_OF_OBJECT_AI_SIZES)
 {
 	"default",
 	"tiny",
@@ -206,7 +206,7 @@ TAG_BLOCK(object_ai_properties_block, 1, sizeof(struct object_ai_properties), NU
 	{ _field_string_id, "ai type name#used for combat dialogue, etc." },
 	FIELD_PAD(4),
 	{ _field_enum, "ai size", &object_ai_size_enum },
-	{ _field_enum, "leap jump speed", &global_jump_height_enum },
+	{ _field_enum, "leap jump speed", &character_jump_height_enum },
 	FIELD_TERMINATOR
 };
 

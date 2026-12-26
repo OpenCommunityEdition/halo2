@@ -161,8 +161,8 @@ bool test_environment_object(scenario *scenario, short object_reference_index, l
 
 #ifdef TAG_BUILD
 
-extern enum_definition character_movement_jump_height_enum;
-extern char const *character_movement_jump_height_enum_strings[];
+extern enum_definition character_jump_height_enum;
+extern char const *character_jump_height_enum_strings[];
 extern char const *object_ai_size_enum_strings[];
 
 static bool translate_user_hint_point_v1_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
@@ -349,7 +349,7 @@ TAG_BLOCK(user_hint_jump_block, 200, sizeof(struct user_hint_jump), NULL, NULL, 
 {
 	{ _field_word_flags, "Flags", &user_hint_line_segment_flags },
 	{ _field_short_block_index, "geometry index*", &user_hint_parallelogram_block },
-	{ _field_enum, "force jump height", &character_movement_jump_height_enum },
+	{ _field_enum, "force jump height", &character_jump_height_enum },
 	{ _field_word_flags, "control flags", &user_hint_jump_control_flags },
 	FIELD_TERMINATOR
 };
@@ -422,7 +422,7 @@ static tag_field_set pathfinding_hints_block_field_sets[] =
 	TAG_FIELD_SET(hints_v2, 0, NULL, sizeof(struct pathfinding_hint_data))
 };
 
-static TAG_BLOCK_WITH_FIELD_SETS(pathfinding_hints_block, "pathfinding_hints_block", SHORT_MAX, pathfinding_hints_block_field_sets, NULL, NULL, NULL, NULL);
+TAG_BLOCK_WITH_FIELD_SETS(pathfinding_hints_block, "pathfinding_hints_block", SHORT_MAX, pathfinding_hints_block_field_sets, NULL, NULL, NULL, NULL);
 
 TAG_FLAGS(special_movement_flags, 7)
 {
@@ -2695,7 +2695,7 @@ void ai_render_object_properties(void)
 			ai_debug_drawstack_setup(&object->object.bounding_sphere_center);
 			render_debug_string_at_point(
 				ai_debug_drawstack(),
-				csnzprintf(string, sizeof(string), "leap size: %s", character_movement_jump_height_enum_strings[properties->leap_jump_speed]),
+				csnzprintf(string, sizeof(string), "leap size: %s", character_jump_height_enum_strings[properties->leap_jump_speed]),
 				global_real_argb_blue);
 			render_debug_string_at_point(ai_debug_drawstack(), object_ai_size_enum_strings[properties->ai_size], global_real_argb_blue);
 		}

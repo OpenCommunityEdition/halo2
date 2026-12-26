@@ -919,9 +919,21 @@ void c_lightmap_intermediate_geometry::compute_indirect_illumination_entries(c_l
 					real_point3d position;
 					real_vector3d normal;
 
-					entry.radiance.red = entry.radiance.green = entry.radiance.blue = 0.0f;
-					shade_vector3d((real_vector3d const *)&m_vertices[mesh_triangle->m_vertex_indices[0]].m_position, (real_vector3d const *)&m_vertices[mesh_triangle->m_vertex_indices[1]].m_position, (real_vector3d const *)&m_vertices[mesh_triangle->m_vertex_indices[2]].m_position, u, v, (real_vector3d *)&position);
-					shade_vector3d(&m_vertices[mesh_triangle->m_vertex_indices[0]].m_normal, &m_vertices[mesh_triangle->m_vertex_indices[1]].m_normal, &m_vertices[mesh_triangle->m_vertex_indices[2]].m_normal, u, v, &normal);
+					set_real_vector3d((real_vector3d *)&entry.radiance, 0.0f, 0.0f, 0.0f);
+					shade_vector3d(
+						(real_vector3d const *)&m_vertices[mesh_triangle->m_vertex_indices[0]].m_position,
+						(real_vector3d const *)&m_vertices[mesh_triangle->m_vertex_indices[1]].m_position,
+						(real_vector3d const *)&m_vertices[mesh_triangle->m_vertex_indices[2]].m_position,
+						u,
+						v,
+						(real_vector3d *)&position);
+					shade_vector3d(
+						&m_vertices[mesh_triangle->m_vertex_indices[0]].m_normal,
+						&m_vertices[mesh_triangle->m_vertex_indices[1]].m_normal,
+						&m_vertices[mesh_triangle->m_vertex_indices[2]].m_normal,
+						u,
+						v,
+						&normal);
 					point_from_line3d(&position, &normal, INDIRECT_ILLUMINATION_SURFACE_OFFSET, &position);
 					matrix4x3_transform_point(transform, &position, &position);
 					matrix4x3_transform_vector(transform, &normal, &normal);
@@ -935,9 +947,7 @@ void c_lightmap_intermediate_geometry::compute_indirect_illumination_entries(c_l
 							real_rgb_radiance radiance;
 
 							global_lightmap_control.light_transport_managers[manager_index]->indirect_radiance_estimate(triangle_proxy, &position, &normal, &radiance);
-							entry.radiance.red += radiance.red;
-							entry.radiance.green += radiance.green;
-							entry.radiance.blue += radiance.blue;
+							add_vectors3d((real_vector3d const *)&entry.radiance, (real_vector3d const *)&radiance, (real_vector3d *)&entry.radiance);
 						}
 						match_assert(THIS_FILE, 872, entry.radiance.red>=0.f && entry.radiance.green>=0.f && entry.radiance.blue>=0.f);
 					}

@@ -479,12 +479,6 @@ public:
 	void palettize();
 	void write_to_tag(long structure_lightmap_index);
 
-	/* the section, or the structure for a triangle that belongs to none */
-	c_lightmap_proxy *get_section_proxy(long section_index)
-	{
-		return section_index < m_structure_proxy->m_sections.size() ? (c_lightmap_proxy *)m_structure_proxy->m_sections[section_index] : m_structure_proxy;
-	}
-
 	/* sets the bits of the lights that have photons near the point */
 	void find_lights_near_point(long photon_map_index, real search_distance, real_point3d const *point, unsigned long *light_bit_vector);
 

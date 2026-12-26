@@ -561,7 +561,6 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 				bool success = true;
 				std::vector<string_id> variant_region_names;
 				real_matrix4x3 transform;
-				long region_index;
 
 				if (model->variants.count)
 				{
@@ -584,7 +583,7 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 					{
 						s_model_variant_region const *model_region = TAG_BLOCK_GET_ELEMENT(&variant->regions, variant_region_index, s_model_variant_region const);
 
-						for (region_index = 0; region_index < render_model->regions.count; region_index++)
+						for (long region_index = 0; region_index < render_model->regions.count; region_index++)
 						{
 							render_model_region const *region = TAG_BLOCK_GET_ELEMENT(&render_model->regions, region_index, render_model_region const);
 
@@ -643,8 +642,8 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 														success = geometry->add_section(&section_data->section, section_index, &transform, false, culled, unlit) && success;
 													}
 													new_section.region_index = (short)region_index;
-													new_section.level_of_detail_flags = (word)FLAG(level_of_detail);
 													new_section.permutation_flags = state_flags;
+													new_section.level_of_detail_flags = (word)FLAG(level_of_detail);
 													new_section.section_index = (short)section_index;
 													proxy->m_sections.push_back(new_section);
 												}
@@ -659,7 +658,7 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 
 				/* and the regions of the model that the variant does not name */
 				match_assert(THIS_FILE, 431, render_model->regions.count);
-				for (region_index = 0; region_index < render_model->regions.count; region_index++)
+				for (long region_index = 0; region_index < render_model->regions.count; region_index++)
 				{
 					render_model_region const *r_model_region = TAG_BLOCK_GET_ELEMENT(&render_model->regions, region_index, render_model_region const);
 					bool in_variant = false;
@@ -703,8 +702,8 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 										success = geometry->add_section(&section_data->section, section_index, &transform, false, culled, unlit) && success;
 									}
 									new_section.region_index = (short)region_index;
-									new_section.level_of_detail_flags = (word)FLAG(level_of_detail);
 									new_section.permutation_flags = FLAG(0);
+									new_section.level_of_detail_flags = (word)FLAG(level_of_detail);
 									new_section.section_index = (short)section_index;
 									proxy->m_sections.push_back(new_section);
 								}
@@ -716,12 +715,10 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 				if (success)
 				{
 					c_nu_grid *grid = match_new(THIS_FILE, 525, c_nu_grid)(k_scenery_object_grid_dimension);
-					long section_count;
-					long scenery_section_index;
 
 					geometry->finish_building(NULL, scenery_object_index);
-					section_count = proxy->m_sections.size();
-					for (scenery_section_index = 0; scenery_section_index < section_count; scenery_section_index++)
+					long section_count = proxy->m_sections.size();
+					for (long scenery_section_index = 0; scenery_section_index < section_count; scenery_section_index++)
 					{
 						s_scenery_section const *scenery_section = &proxy->m_sections[scenery_section_index];
 						c_nu_grid *section_grid = match_new(THIS_FILE, 536, c_nu_grid)(k_scenery_object_grid_dimension);
@@ -768,10 +765,11 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 							world_proxy->m_structure_proxy->m_grid->add_element(grid);
 						}
 
-						section_count = proxy->m_sections.size();
-						for (scenery_section_index = 0; scenery_section_index < section_count; scenery_section_index++)
+						long lightmap_count = proxy->m_sections.size();
+						for (long scenery_section_index = 0; scenery_section_index < lightmap_count; scenery_section_index++)
 						{
-							render_model_section const *section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, proxy->m_sections[scenery_section_index].section_index, render_model_section const);
+							long section_index = proxy->m_sections[scenery_section_index].section_index;
+							render_model_section const *section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, section_index, render_model_section const);
 
 							if (section->section_data.count > 0)
 							{

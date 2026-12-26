@@ -264,10 +264,7 @@ import_factory_list global_import_class_list(import_factory_list()
 	<< get_factory_from_definition(animation_import_definition)
 	<< get_factory_from_definition(bitmaps_import_definition)
 	<< get_factory_from_definition(model_import_definition)
-	<< get_factory_from_definition(render_model_import_definition)
-	<< get_factory_from_definition(collision_model_import_definition)
-	<< get_factory_from_definition(physics_import_definition)
-	<< get_factory_from_definition(physics_model_import_definition));
+	<< get_factory_from_definition(physics_import_definition));
 
 /* ---------- code */
 

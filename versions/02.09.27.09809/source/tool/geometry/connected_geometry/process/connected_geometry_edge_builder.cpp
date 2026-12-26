@@ -37,6 +37,31 @@ connected_edge_builder::~connected_edge_builder(void)
 {
 }
 
+/* Reconstructed: rectangle3d_center, append and grow_fill of array_template<long> and bit_vector_resize of array_template<unsigned long> stand in
+	the object, but what used them was dropped by the linker, with about 570 lines in front of build(). Name, parameters and code of this function
+	are a guess, after what uses these four elsewhere in the tool: it collects the edges that meet the points in a box. */
+void connected_geometry_find_edges_in_bounds(connected_geometry const *geometry, real_rectangle3d const *bounds, real_point3d *center, array_template<long> *edge_designators, array_template<unsigned long> *edge_flags)
+{
+	rectangle3d_center(bounds, center);
+
+	for (long point_index = 0; point_index < geometry->points.count; point_index++)
+	{
+		connected_point const *point = geometry->points.get_element(point_index);
+
+		if (point_in_rectangle3d(&point->position, bounds))
+		{
+			edge_designators->append(&point->adjacent_edge_designators);
+		}
+	}
+
+	edge_flags->bit_vector_resize(geometry->edges.count);
+
+	for (long index = 0; index < edge_designators->count; index++)
+	{
+		edge_flags->bit_vector_set_flag(POINT_EDGE_DESIGNATOR_INDEX(edge_designators->element(index)), true);
+	}
+}
+
 bool connected_edge_builder::build(void)
 {
 	array_template<connected_edge_builder_element> point_elements;

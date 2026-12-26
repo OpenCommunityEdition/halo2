@@ -40,7 +40,7 @@ base 00400000
 004026e0 fs code executable:export_tag_to_xml.obj ?get_temporary_tag_path@@YA?AV?$c_static_string@$0BAE@@@V1@@Z
 004027d0 fs code executable:export_tag_to_xml.obj ?export_tag@@YAXPBDPAVc_formatted_output@@0@Z
 00402b60 f code executable:export_tag_to_xml.obj ?export_tag_to_xml@@YAXPAPAD@Z
-00402d00 f code executable:export_tag_to_xml.obj ?_random_range@@YAFPAKPBD1KFF@Z
+00402d00 f hand executable:extract_lpc_data.obj ?_random_range@@YAFPAKPBD1KFF@Z
 00402d50 f code executable:extract_lpc_data.obj ?_Isnan@?$_Ctraits@N@std@@SA_NN@Z
 00402d70 f code executable:extract_lpc_data.obj ??0scoped_lock@lightweight_mutex@detail@boost@@QAE@AAV123@@Z
 00402db0 f code executable:extract_lpc_data.obj ??1scoped_lock@lightweight_mutex@detail@boost@@QAE@XZ
@@ -106,7 +106,6 @@ base 00400000
 00404150 f code executable:extract_lpc_data.obj ?_Growmap@?$deque@V?$shared_ptr@Vc_lpc_filter@@@boost@@V?$allocator@V?$shared_ptr@Vc_lpc_filter@@@boost@@@std@@@std@@IAEXI@Z
 004042a0 f ref executable:extract_lpc_data.obj ?_Insert_n@?$vector@FV?$allocator@F@std@@@std@@IAEXViterator@12@IABF@Z
 00404480 f code executable:extract_lpc_data.obj ?_Buy@?$vector@HV?$allocator@H@std@@@std@@IAE_NI@Z
-00404480 f code executable:lightmap_datum.obj ?_Buy@?$vector@W4string_id@@V?$allocator@W4string_id@@@std@@@std@@IAE_NI@Z
 004044e0 f ref executable:extract_lpc_data.obj ?_Insert_n@?$vector@HV?$allocator@H@std@@@std@@IAEXViterator@12@IABH@Z
 004046c0 f code executable:extract_lpc_data.obj ?push_back@?$deque@V?$shared_ptr@Vc_lpc_filter@@@boost@@V?$allocator@V?$shared_ptr@Vc_lpc_filter@@@boost@@@std@@@std@@QAEXABV?$shared_ptr@Vc_lpc_filter@@@boost@@@Z
 00404740 f code executable:extract_lpc_data.obj ?_Construct_n@?$vector@NV?$allocator@N@std@@@std@@QAEXIABN@Z
@@ -1486,7 +1485,7 @@ base 00400000
 004564e0 f code executable:connected_geometry_edge_builder.obj ?begin@connected_edge_builder@@AAEXXZ
 004565d0 f code executable:connected_geometry_edge_builder.obj ?print_diagnostics@connected_edge_builder@@AAEXXZ
 00456660 f code executable:connected_geometry_edge_builder.obj ?rectangle3d_center@@YAPATreal_point3d@@PBTreal_rectangle3d@@PAT1@@Z
-004566a0 f hand executable:lipsync_track_importer.obj ?grow_fill@?$array_template@J@@QAEJJJ@Z
+004566a0 f hand executable:connected_geometry_edge_builder.obj ?grow_fill@?$array_template@J@@QAEJJJ@Z
 004566a0 f code executable:lipsync_track_importer.obj ?grow_fill@?$array_template@Us_lipsync_source_track@@@@QAEJJJ@Z
 00456710 f code executable:connected_geometry_edge_builder.obj ?append@?$array_template@J@@QAEXPBU1@@Z
 004567d0 f code executable:connected_geometry_edge_builder.obj ?bit_vector_resize@?$array_template@K@@QAEXJ@Z
@@ -2845,6 +2844,7 @@ base 00400000
 004b51f0 f hand executable:lightmap_datum.obj ?_Ufill@?$vector@W4string_id@@V?$allocator@W4string_id@@@std@@@std@@IAEPAW4string_id@@PAW43@IABW43@@Z
 004b5220 f code executable:lightmap_datum.obj ??1c_glowing_surface_light_builder@@QAE@XZ
 004b52d0 f code executable:lightmap_datum.obj ??1?$vector@_NV?$c_lightmap_allocator@_N@@@std@@QAE@XZ
+004b5310 f hand executable:lightmap_datum.obj ?_Xlen@?$vector@JV?$c_lightmap_allocator@J@@@std@@IBEXXZ
 004b5310 f hand executable:lightmap_datum.obj ?_Xlen@?$vector@PAUc_texture_chart_reference@@V?$c_lightmap_allocator@PAUc_texture_chart_reference@@@@@std@@IBEXXZ
 004b5310 f hand executable:lightmap_datum.obj ?_Xlen@?$vector@PAUs_indirect_illumination_entry@@V?$c_lightmap_allocator@PAUs_indirect_illumination_entry@@@@@std@@IBEXXZ
 004b5310 f hand executable:lightmap_datum.obj ?_Xlen@?$vector@PAUs_instanced_geometry_definition@@V?$c_lightmap_allocator@PAUs_instanced_geometry_definition@@@@@std@@IBEXXZ
@@ -3069,7 +3069,6 @@ base 00400000
 004bcc10 f hand executable:lightmap_intermediate_geometry.obj ?_Insert_n@?$vector@Vc_lightmap_material@@V?$c_lightmap_allocator@Vc_lightmap_material@@@@@std@@IAEXViterator@12@IABVc_lightmap_material@@@Z
 004bcee0 f hand executable:lightmap_intermediate_geometry.obj ?_Xlen@?$vector@_NV?$c_lightmap_allocator@_N@@@std@@IBEXXZ
 004bcf60 f hand executable:lightmap_intermediate_geometry.obj ?_Xlen@?$vector@IV?$c_lightmap_allocator@I@@@std@@IBEXXZ
-004bcf60 f hand executable:lightmap_intermediate_geometry.obj ?_Xlen@?$vector@JV?$c_lightmap_allocator@J@@@std@@IBEXXZ
 004bcf60 f hand executable:lightmap_intermediate_geometry.obj ?_Xlen@?$vector@Vc_lightmap_intermediate_edge@@V?$c_lightmap_allocator@Vc_lightmap_intermediate_edge@@@@@std@@IBEXXZ
 004bcf60 f hand executable:lightmap_intermediate_geometry.obj ?_Xlen@?$vector@Vc_lightmap_intermediate_triangle@@V?$c_lightmap_allocator@Vc_lightmap_intermediate_triangle@@@@@std@@IBEXXZ
 004bcf60 f hand executable:lightmap_intermediate_geometry.obj ?_Xlen@?$vector@Vc_lightmap_intermediate_vertex@@V?$c_lightmap_allocator@Vc_lightmap_intermediate_vertex@@@@@std@@IBEXXZ
@@ -3746,7 +3745,6 @@ base 00400000
 004d7d50 f code executable:tags_interface.obj ?_Insert@?$_Tree@V?$_Tmap_traits@JJU?$less@J@std@@V?$allocator@U?$pair@$$CBJJ@std@@@2@$0A@@std@@@std@@IAE?AViterator@12@_NPAU_Node@?$_Tree_nod@V?$_Tmap_traits@JJU?$less@J@std@@V?$allocator@U?$pair@$$CBJJ@std@@@2@$0A@@std@@@2@ABU?$pair@$$CBJJ@2@@Z
 004d7f00 f code executable:lightmaps.obj ?erase@?$_Tree@V?$_Tmap_traits@HPADU?$less@H@std@@V?$allocator@U?$pair@$$CBHPAD@std@@@2@$0A@@std@@@std@@QAE?AViterator@12@V312@@Z
 004d81d0 f code executable:lightmaps.obj ?_Buy@?$vector@Ureal_rgb_radiance@@V?$c_lightmap_allocator@Ureal_rgb_radiance@@@@@std@@IAE_NI@Z
-004d81d0 f code executable:lightmap_intermediate_geometry.obj ?_Buy@?$vector@Vc_lightmap_intermediate_vertex@@V?$c_lightmap_allocator@Vc_lightmap_intermediate_vertex@@@@@std@@IAE_NI@Z
 004d8220 f code executable:lightmaps.obj ?insert@?$_Tree@V?$_Tmap_traits@HPADU?$less@H@std@@V?$allocator@U?$pair@$$CBHPAD@std@@@2@$0A@@std@@@std@@QAE?AU?$pair@Viterator@?$_Tree@V?$_Tmap_traits@HPADU?$less@H@std@@V?$allocator@U?$pair@$$CBHPAD@std@@@2@$0A@@std@@@std@@_N@2@ABU?$pair@$$CBHPAD@2@@Z
 004d8220 f code executable:tags_interface.obj ?insert@?$_Tree@V?$_Tmap_traits@JJU?$less@J@std@@V?$allocator@U?$pair@$$CBJJ@std@@@2@$0A@@std@@@std@@QAE?AU?$pair@Viterator@?$_Tree@V?$_Tmap_traits@JJU?$less@J@std@@V?$allocator@U?$pair@$$CBJJ@std@@@2@$0A@@std@@@std@@_N@2@ABU?$pair@$$CBJJ@2@@Z
 004d82e0 f code executable:lightmaps.obj ?erase@?$_Tree@V?$_Tmap_traits@HPADU?$less@H@std@@V?$allocator@U?$pair@$$CBHPAD@std@@@2@$0A@@std@@@std@@QAE?AViterator@12@V312@0@Z

@@ -453,7 +453,13 @@ static long extended_real_to_long(byte const *bytes)
 	}
 	else
 	{
-		if (exponent == 0x7FFF)
+		/* The branch for NaN is made up, Apple tests only the exponent. It leaves no code, but without it the compiler jumps
+		   past the test of the exponent when it knows that it is 0, and the original does not. */
+		if (((high_mantissa & 0x7FFFFFFF) != 0 || low_mantissa != 0) && exponent == 0x7FFF)
+		{
+			f = HUGE_VAL;
+		}
+		else if (exponent == 0x7FFF)
 		{
 			f = HUGE_VAL;
 		}

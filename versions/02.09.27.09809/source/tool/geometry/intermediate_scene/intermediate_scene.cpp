@@ -376,7 +376,7 @@ long intermediate_scene::create_scaled_definition(long definition_index, real sc
 	return scaled_definition_index;
 }
 
-void intermediate_scene::assert_valid() const
+void intermediate_scene::assert_valid()
 {
 	long material_index;
 	long definition_index;

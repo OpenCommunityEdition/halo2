@@ -631,6 +631,13 @@ public:
 		return m_string;
 	}
 
+#ifdef TAG_BUILD
+	void vprint(char const *format, va_list arguments)
+	{
+		cvsnzprintf(m_string, k_maximum_count, format, arguments);
+	}
+#endif
+
 	char const *append_print(char const *format, ...)
 	{
 		va_list arglist;

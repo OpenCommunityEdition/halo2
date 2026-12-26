@@ -204,6 +204,12 @@ struct tag_memory_group
 /* How often the blocks of a definition are in the cache file, and what they take. */
 struct s_block_memory
 {
+	s_block_memory() :
+		count(0),
+		size(0)
+	{
+	}
+
 	long count;
 	long size;
 };
@@ -385,9 +391,9 @@ static bool log_file_open;
 static long total_string_size;
 static long shared_block_size;
 static byte *tags_stream;
-static c_resource_database<unsigned long> shared_block_database;
 
 static s_cache_file_sharing_globals sharing_globals;
+static c_resource_database<unsigned long> shared_block_database;
 static bool report_resource_database_size = true;
 
 static char const *shared_resource_database_paths[k_shared_resource_database_type_count] =
@@ -419,6 +425,13 @@ static std::map<tag_data_definition const *, long> shared_tag_data;
 static std::map<tag_block_definition const *, s_block_memory> tag_block_memory;
 
 /* ---------- code */
+
+static unsigned long align_virtual_address(unsigned long address, long alignment_bits)
+{
+	unsigned long mask = MASK(alignment_bits);
+
+	return (address + mask) & ~mask;
+}
 
 static inline byte *align_stream(byte *stream)
 {
@@ -1379,15 +1392,15 @@ void build_cache_file_printf(char const *format, ...)
 /* also into the log of the build, if there is one */
 static void build_cache_file_vprintf(char const *format, va_list arguments)
 {
-	char buffer[1024];
+	c_static_string<1024> buffer;
 
-	buffer[0] = '\0';
-	cvsnzprintf(buffer, sizeof(buffer), format, arguments);
-	printf("%s", buffer);
+	buffer.clear();
+	buffer.vprint(format, arguments);
+	printf("%s", buffer.get_string());
 
 	if (log_file_open)
 	{
-		file_printf(&log_file, "%s\r\n", buffer);
+		file_printf(&log_file, "%s\r\n", buffer.get_string());
 	}
 }
 
@@ -1615,10 +1628,16 @@ void dump_block_memory(void)
 }
 
 /* Blocks and data with the same contents are in the cache file only once. The syntax and the strings of the scripts are written to at run time. */
-static __forceinline bool can_share_definition(unsigned long group_tag, void const *definition)
+static bool can_share_definition(unsigned long group_tag, void const *definition)
 {
-	return cache_file_tag_group_is_read_only(group_tag) &&
-		(group_tag != SCENARIO_GROUP_TAG || (definition != &syntax_datum_block && definition != &hs_string_data_definition));
+	bool can_share = cache_file_tag_group_is_read_only(group_tag);
+
+	if (can_share && group_tag == SCENARIO_GROUP_TAG && (definition == &syntax_datum_block || definition == &hs_string_data_definition))
+	{
+		can_share = false;
+	}
+
+	return can_share;
 }
 
 static bool find_shared_block(void const *block, long block_size, unsigned long virtual_base_address, unsigned long *in_out_virtual_base_address)
@@ -1659,7 +1678,7 @@ byte *cache_file_builder_stream_tag_block(long tag_index, tag_block *block, unsi
 
 	if (block->definition->current_field_set->alignment_bits && !TEST_BIT(flags, _cache_file_builder_stream_for_non_fixed_address_bit))
 	{
-		unsigned long aligned_address = ALIGN_UP(*in_out_virtual_base_address, block->definition->current_field_set->alignment_bits);
+		unsigned long aligned_address = align_virtual_address(*in_out_virtual_base_address, block->definition->current_field_set->alignment_bits);
 
 		stream += aligned_address - *in_out_virtual_base_address;
 		*in_out_virtual_base_address = aligned_address;
@@ -1667,9 +1686,9 @@ byte *cache_file_builder_stream_tag_block(long tag_index, tag_block *block, unsi
 
 	unsigned long virtual_base_address = *in_out_virtual_base_address;
 	byte *stream_start = stream;
-	long string_size = 0;
 	long padding_size = 0;
 	long useless_padding_size = 0;
+	long string_size = 0;
 	tag_field_scan_state state;
 
 	tag_field_scan_state_new(&state, block->definition->current_field_set->field_ptr, NULL);
@@ -1706,9 +1725,9 @@ byte *cache_file_builder_stream_tag_block(long tag_index, tag_block *block, unsi
 	}
 
 	padding_size *= block->count;
-	useless_padding_size *= block->count;
 	string_size *= block->count;
 	total_string_size += string_size;
+	useless_padding_size *= block->count;
 
 	stream = align_stream(stream + block->definition->current_field_set->cache_file_element_size * block->count);
 	long elements_size = (stream - stream_start + 3) & ~3;
@@ -1737,7 +1756,9 @@ byte *cache_file_builder_stream_tag_block(long tag_index, tag_block *block, unsi
 					{
 						if (!TEST_BIT(source_data->definition->flags, 2))
 						{
-							if (stream_children && source_data->size > 0 && source_data->address)
+							bool has_data = stream_children && source_data->size > 0 && source_data->address;
+
+							if (has_data)
 							{
 								bool shared = false;
 								byte *data_stream = stream;
@@ -1745,7 +1766,7 @@ byte *cache_file_builder_stream_tag_block(long tag_index, tag_block *block, unsi
 
 								if (source_data->definition->alignment_bits)
 								{
-									unsigned long aligned_address = ALIGN_UP(data_address, source_data->definition->alignment_bits);
+									unsigned long aligned_address = align_virtual_address(data_address, source_data->definition->alignment_bits);
 
 									stream += aligned_address - data_address;
 									data_address = aligned_address;
@@ -1861,7 +1882,7 @@ byte *cache_file_builder_stream_tag_block(long tag_index, tag_block *block, unsi
 				{
 					long cached_file_size = block->definition->current_field_set->cache_file_element_size - state.field_cache_file_offset;
 					long actual_field_size = tag_field_size(state.field);
-					long field_copy_size = MIN(actual_field_size, cached_file_size);
+					long field_copy_size = MIN(cached_file_size, actual_field_size);
 
 					if (state.field->type == _field_pad && state.field->id == 'algn')
 					{
@@ -2273,13 +2294,13 @@ static bool build_cache_file_begin_sharing(s_cache_file_header *header)
 
 	sharing_globals.scenario_type = scenario->type;
 
-	for (long database_type = 0; database_type < k_shared_resource_database_type_count; database_type++)
+	for (e_shared_resource_database_type database_type = _shared_resource_database_type_ui; database_type < k_shared_resource_database_type_count; database_type++)
 	{
 		sharing_globals.databases[database_type].create("shared resource database", 32000, THIS_FILE, 1836, g_normal_allocation);
 
-		if (scenario_uses_shared_resource_database((e_shared_resource_database_type)database_type))
+		if (scenario_uses_shared_resource_database(database_type))
 		{
-			sharing_globals.database_valid[database_type] = shared_resource_database_read((e_shared_resource_database_type)database_type, &shared_headers[database_type]);
+			sharing_globals.database_valid[database_type] = shared_resource_database_read(database_type, &shared_headers[database_type]);
 		}
 		else
 		{
@@ -2304,11 +2325,11 @@ static bool build_cache_file_begin_sharing(s_cache_file_header *header)
 
 static bool build_cache_file_end_sharing(s_cache_file_header const *header)
 {
-	for (long database_type = 0; database_type < k_shared_resource_database_type_count; database_type++)
+	for (e_shared_resource_database_type database_type = _shared_resource_database_type_ui; database_type < k_shared_resource_database_type_count; database_type++)
 	{
 		if (get_own_shared_resource_database_type() == database_type)
 		{
-			shared_resource_database_write((e_shared_resource_database_type)database_type, header);
+			shared_resource_database_write(database_type, header);
 		}
 
 		sharing_globals.databases[database_type].dispose(THIS_FILE, 3601);
@@ -2442,6 +2463,11 @@ static bool build_cache_file_add_debug_tag_names(s_cache_file_header *header, ch
 	return success;
 }
 
+static void stream_tag(long tag_index, bool for_cache_file, byte *stream, unsigned long *in_out_virtual_base_address, long *out_size)
+{
+	*out_size = cache_file_builder_stream_tag_block(tag_index, tag_get_root_block(tag_index), for_cache_file ? 1 : 0, stream, stream, in_out_virtual_base_address) - stream;
+}
+
 static unsigned long build_cache_file_stream_structure_bsp(s_cache_file_structure_bsp_header *header, scenario_structure_bsp_reference const *reference, bool for_cache_file, unsigned long virtual_base_address)
 {
 	match_assert(THIS_FILE, 2801, reference->structure_bsp.index!=NONE);
@@ -2453,29 +2479,29 @@ static unsigned long build_cache_file_stream_structure_bsp(s_cache_file_structur
 	shared_block_database.reset();
 
 	unsigned long address = virtual_base_address + (stream - (byte *)header);
-	long structure_bsp_index = reference->structure_bsp.index;
+	long size;
 
-	stream = align_stream(cache_file_builder_stream_tag_block(structure_bsp_index, tag_get_root_block(structure_bsp_index), for_cache_file ? 1 : 0, stream, stream, &address));
+	stream_tag(reference->structure_bsp.index, for_cache_file, stream, &address, &size);
+	stream = align_stream(stream + size);
 	header->structure_bsp_address = address;
 
-	long structure_lightmap_index = reference->structure_lightmap.index;
-
-	if (structure_lightmap_index != NONE)
+	if (reference->structure_lightmap.index != NONE)
 	{
 		unsigned long lightmap_address = virtual_base_address + (stream - (byte *)header);
 
-		stream = align_stream(cache_file_builder_stream_tag_block(structure_lightmap_index, tag_get_root_block(structure_lightmap_index), for_cache_file ? 1 : 0, stream, stream, &lightmap_address));
+		stream_tag(reference->structure_lightmap.index, for_cache_file, stream, &lightmap_address, &size);
+		stream = align_stream(stream + size);
 		header->structure_lightmap_address = lightmap_address;
 	}
 
 	shared_block_database.reset();
 
-	unsigned long size = ALIGN_UP(stream - (byte *)header, 12);
+	unsigned long header_size = ALIGN_UP(stream - (byte *)header, 12);
 
 	shared_block_size = 0;
-	header->size = size;
+	header->size = header_size;
 
-	return size;
+	return header_size;
 }
 
 static bool build_cache_file_add_structure_bsps(void *scratch, long tags_header_size, long *out_maximum_structure_bsp_size)
@@ -2767,7 +2793,7 @@ static e_add_resource_result build_cache_file_add_shared_resource(void *context,
 	e_shared_resource_database_type own_type = get_own_shared_resource_database_type();
 	long result;
 
-	for (long database_type = 0; database_type < k_shared_resource_database_type_count; database_type++)
+	for (e_shared_resource_database_type database_type = _shared_resource_database_type_ui; database_type < k_shared_resource_database_type_count; database_type++)
 	{
 		if ((own_type == database_type || sharing_globals.database_valid[database_type]) && result_offset == NONE)
 		{
@@ -2852,15 +2878,14 @@ class c_animation_graph_cache_writer : public c_tag_file_cache_writer
 public:
 	virtual bool write_data(long section, void const *address, long size, unsigned long *offset)
 	{
-		bool success = true;
-
-		if (!build_cache_file_add_shared_resource(NULL, address, size, (long *)offset))
+		if (build_cache_file_add_shared_resource(NULL, address, size, (long *)offset))
 		{
-			build_cache_file_printf("failed to add animation graph to cache file.\n");
-			success = false;
+			return true;
 		}
 
-		return success;
+		build_cache_file_printf("failed to add animation graph to cache file.\n");
+
+		return false;
 	}
 };
 
@@ -3241,19 +3266,6 @@ static bool build_cache_file_add_animation_blocks(void)
 	return true;
 }
 
-static inline void lightmap_render_info_attach_palette(structure_lightmap_group *group, bitmap_group *bitmaps, structure_lightmap_render_info const *render_info)
-{
-	if (render_info->bitmap_index != NONE
-		&& render_info->palette_index != NONE
-		&& render_info->bitmap_index < bitmaps->bitmaps.count
-		&& render_info->palette_index < group->section_palettes.count)
-	{
-		bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&bitmaps->bitmaps, render_info->bitmap_index, bitmap_data);
-
-		bitmap->hardware_format_lruv_age = (long)tag_block_get_element(&group->section_palettes, render_info->palette_index);
-	}
-}
-
 /* While the low detail pixels are made, a bitmap of a lightmap has its palette in hardware_format_lruv_age. */
 static void lightmap_bitmaps_attach_palettes(void)
 {
@@ -3275,12 +3287,32 @@ static void lightmap_bitmaps_attach_palettes(void)
 
 				for (long render_info_index = 0; render_info_index < group->clusters.count; render_info_index++)
 				{
-					lightmap_render_info_attach_palette(group, bitmaps, TAG_BLOCK_GET_ELEMENT(&group->cluster_render_infos, render_info_index, structure_lightmap_render_info));
+					structure_lightmap_render_info *render_info = TAG_BLOCK_GET_ELEMENT(&group->cluster_render_infos, render_info_index, structure_lightmap_render_info);
+
+					if (render_info->bitmap_index != NONE
+						&& render_info->palette_index != NONE
+						&& render_info->bitmap_index < bitmaps->bitmaps.count
+						&& render_info->palette_index < group->section_palettes.count)
+					{
+						bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&bitmaps->bitmaps, render_info->bitmap_index, bitmap_data);
+
+						bitmap->hardware_format_lruv_age = (long)tag_block_get_element(&group->section_palettes, render_info->palette_index);
+					}
 				}
 
 				for (long render_info_index = 0; render_info_index < group->instance_render_infos.count; render_info_index++)
 				{
-					lightmap_render_info_attach_palette(group, bitmaps, TAG_BLOCK_GET_ELEMENT(&group->instance_render_infos, render_info_index, structure_lightmap_render_info));
+					structure_lightmap_render_info *render_info = TAG_BLOCK_GET_ELEMENT(&group->instance_render_infos, render_info_index, structure_lightmap_render_info);
+
+					if (render_info->bitmap_index != NONE
+						&& render_info->palette_index != NONE
+						&& render_info->bitmap_index < bitmaps->bitmaps.count
+						&& render_info->palette_index < group->section_palettes.count)
+					{
+						bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&bitmaps->bitmaps, render_info->bitmap_index, bitmap_data);
+
+						bitmap->hardware_format_lruv_age = (long)tag_block_get_element(&group->section_palettes, render_info->palette_index);
+					}
 				}
 			}
 		}

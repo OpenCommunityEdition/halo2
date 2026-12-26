@@ -552,16 +552,18 @@ public:
 
 		if (flag_count > 0)
 		{
-			CRect rect;
+			{
+				CRect rect;
 
-			frame.GetClientRect(&rect);
-			frame.ClientToScreen(&rect);
-			ScreenToClient((POINT *)&rect.left);
-			ScreenToClient((POINT *)&rect.right);
+				frame.GetClientRect(&rect);
+				frame.ClientToScreen(&rect);
+				ScreenToClient((POINT *)&rect.left);
+				ScreenToClient((POINT *)&rect.right);
 
-			bounds = rect;
-			bounds.left += 2;
-			bounds.bottom = bounds.top + flag_height;
+				bounds = rect;
+				bounds.left += 2;
+				bounds.bottom = bounds.top + flag_height;
+			}
 
 			for (long bit_index = 0; bit_index < flag_count; bit_index++)
 			{

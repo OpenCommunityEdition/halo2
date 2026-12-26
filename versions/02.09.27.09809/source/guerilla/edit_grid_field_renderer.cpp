@@ -40,10 +40,11 @@ static void get_cell_text_rect(CRect const& cell_rect, CRect& text_rect)
 
 long get_cell_click_character(edit_grid_ui_state* ui_state, long row, long column, field_information* field, void* data, CRect const& cell_rect, CPoint point, long button)
 {
-	long character = NONE;
 	CRect text_rect;
 
 	get_cell_text_rect(cell_rect, text_rect);
+
+	long character = NONE;
 	unsigned long render_flags = field->get_field_render_flags(NULL, NULL);
 	c_field_information_handler* handler = c_field_information_handler::find_handler(field->field);
 
@@ -366,10 +367,15 @@ void render_cell_data(CDC* dc, CRect const& cell_rect, long row, long column, fi
 					case _field_custom_short_block_index:
 					case _field_long_block_index:
 					case _field_custom_long_block_index:
-						if (TEST_FLAG(render_flags, _field_render_read_only_bit))
+						if (!TEST_FLAG(render_flags, _field_render_read_only_bit))
 						{
-							break;
+							CRect button_rect(text_rect);
+
+							button_rect.left = button_rect.right - button_rect.Height();
+							text_rect.right -= button_rect.Height();
+							dc->DrawFrameControl(button_rect, DFC_SCROLL, DFCS_SCROLLDOWN);
 						}
+						break;
 
 					case _field_block:
 					{

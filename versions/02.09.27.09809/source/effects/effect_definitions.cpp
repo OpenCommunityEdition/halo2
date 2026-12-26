@@ -67,7 +67,7 @@ static void effect_delete_unused_locations(long tag_index);
 
 /* ---------- globals */
 
-static unsigned long const effect_part_type_group_tags[] =
+static unsigned long effect_part_type_group_tags[] =
 {
 	DAMAGE_EFFECT_DEFINITION_TAG,
 	OBJECT_DEFINITION_TAG,

@@ -67,7 +67,7 @@ TAG_ENUM(sound_effect_function_input_enum, 3)
 
 static TAG_REFERENCE_DEFINITION(sound_effect_struct_definition_reference, SOUND_EFFECT_TEMPLATE_DEFINITION_TAG);
 
-static unsigned long const sound_effect_component_sound_reference_group_tags[] = { LOOPING_SOUND_DEFINITION_TAG, SOUND_DEFINITION_TAG, NONE };
+static unsigned long sound_effect_component_sound_reference_group_tags[] = { LOOPING_SOUND_DEFINITION_TAG, SOUND_DEFINITION_TAG, NONE };
 static tag_reference_definition sound_effect_component_sound_reference = { 0, NONE, sound_effect_component_sound_reference_group_tags };
 
 TAG_FLAGS(sound_effect_component_flags, 6)

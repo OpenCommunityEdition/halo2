@@ -80,12 +80,12 @@ static char const *material_effect_names[k_material_effect_type_count] =
 	"ricochet/bounce dud (projectile)"
 };
 
-static unsigned long const material_effect_or_sound_reference_group_tags[] = { SOUND_DEFINITION_TAG, LOOPING_SOUND_DEFINITION_TAG, EFFECT_DEFINITION_TAG, NONE };
+static unsigned long material_effect_or_sound_reference_group_tags[] = { SOUND_DEFINITION_TAG, LOOPING_SOUND_DEFINITION_TAG, EFFECT_DEFINITION_TAG, NONE };
 static tag_reference_definition material_effect_or_sound_reference = { 4, NONE, material_effect_or_sound_reference_group_tags };
 
 TAG_REFERENCE_DEFINITION(global_material_effects_reference, MATERIAL_EFFECTS_DEFINITION_TAG);
 
-static unsigned long const material_effect_sound_reference_group_tags[] = { SOUND_DEFINITION_TAG, LOOPING_SOUND_DEFINITION_TAG, NONE };
+static unsigned long material_effect_sound_reference_group_tags[] = { SOUND_DEFINITION_TAG, LOOPING_SOUND_DEFINITION_TAG, NONE };
 static tag_reference_definition material_effect_sound_reference = { 4, NONE, material_effect_sound_reference_group_tags };
 
 TAG_ENUM(material_effect_sweetener_mode_enum, k_sweetener_mode_count)

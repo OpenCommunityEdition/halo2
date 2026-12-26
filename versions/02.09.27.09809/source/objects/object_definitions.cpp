@@ -134,7 +134,7 @@ TAG_BLOCK_CONSTRUCTED(static, object_function_block, "object_function_block", k_
 	FIELD_TERMINATOR
 };
 
-static unsigned long const object_attachment_type_reference_group_tags[] = { LIGHT_DEFINITION_TAG, LIGHT_VOLUME_DEFINITION_TAG, LIQUID_DEFINITION_TAG, CONTRAIL_DEFINITION_TAG, EFFECT_DEFINITION_TAG, LOOPING_SOUND_DEFINITION_TAG, LENS_FLARE_DEFINITION_TAG, NONE };
+static unsigned long object_attachment_type_reference_group_tags[] = { LIGHT_DEFINITION_TAG, LIGHT_VOLUME_DEFINITION_TAG, LIQUID_DEFINITION_TAG, CONTRAIL_DEFINITION_TAG, EFFECT_DEFINITION_TAG, LOOPING_SOUND_DEFINITION_TAG, LENS_FLARE_DEFINITION_TAG, NONE };
 static tag_reference_definition object_attachment_type_reference = { 0, NONE, object_attachment_type_reference_group_tags };
 
 TAG_BLOCK(object_attachment_block, k_maximum_number_of_attachments_per_object, sizeof(struct object_attachment_definition), NULL, NULL, NULL)
@@ -150,7 +150,7 @@ TAG_BLOCK(object_attachment_block, k_maximum_number_of_attachments_per_object, s
 	FIELD_TERMINATOR
 };
 
-static unsigned long const object_widget_reference_group_tags[] = { ANTENNA_DEFINITION_TAG, 'devo', 'whip', 'BooM', LIQUID_DEFINITION_TAG, NONE };
+static unsigned long object_widget_reference_group_tags[] = { ANTENNA_DEFINITION_TAG, 'devo', 'whip', 'BooM', LIQUID_DEFINITION_TAG, NONE };
 static tag_reference_definition object_widget_reference = { 0, NONE, object_widget_reference_group_tags };
 
 TAG_BLOCK(object_widget_block, MAXIMUM_WIDGETS_PER_OBJECT, sizeof(struct object_definition_widget), NULL, NULL, NULL)

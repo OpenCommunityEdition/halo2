@@ -93,7 +93,7 @@ GLOBAL_TAG_ENUM(particle_billboard_style_enum, 5)
 	"horizontal"
 };
 
-static unsigned long const particle_effect_group_tags[] = { EFFECT_DEFINITION_TAG, SOUND_DEFINITION_TAG, MATERIAL_EFFECTS_DEFINITION_TAG, NONE };
+static unsigned long particle_effect_group_tags[] = { EFFECT_DEFINITION_TAG, SOUND_DEFINITION_TAG, MATERIAL_EFFECTS_DEFINITION_TAG, NONE };
 static tag_reference_definition particle_effect_reference = { 0, NONE, particle_effect_group_tags };
 
 TAG_BLOCK_WITH_FIELDS_FULL(static, particle_block, "particle", particle_block_fields, 1, sizeof(c_particle_definition), 0, NULL, NULL, c_particle_definition::construct, NULL, NULL);

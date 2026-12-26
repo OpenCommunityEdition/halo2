@@ -88,7 +88,7 @@ TAG_ENUM(particle_emission_shape_enum, c_particle_emitter_definition::k_emission
 
 static TAG_REFERENCE_DEFINITION(particle_emitter_physics_reference, PARTICLE_MOVEMENT_DEFINITION_TAG);
 
-static unsigned long const particle_system_particle_reference_group_tags[] = { PARTICLE_DEFINITION_TAG, PARTICLE_MODEL_DEFINITION_TAG, NONE };
+static unsigned long particle_system_particle_reference_group_tags[] = { PARTICLE_DEFINITION_TAG, PARTICLE_MODEL_DEFINITION_TAG, NONE };
 static tag_reference_definition particle_system_particle_reference = { 0, NONE, particle_system_particle_reference_group_tags };
 
 TAG_BLOCK_CONSTRUCTED(static, particle_system_emitter_definition_block, "particle_system_emitter_definition_block", c_particle_system_definition::k_maximum_emitters_per_definition, sizeof(c_particle_emitter_definition), c_particle_emitter_definition::postprocess, NULL, c_particle_emitter_definition::construct, NULL)

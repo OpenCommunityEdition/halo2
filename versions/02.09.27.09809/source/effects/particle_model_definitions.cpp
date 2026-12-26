@@ -79,7 +79,7 @@ extern tag_struct_definition global_geometry_block_info_struct;
 extern tag_block_definition particle_system_definition_block_new;
 extern tag_struct_definition particle_property_scalar_struct_new;
 
-static unsigned long const particle_model_effect_group_tags[] = { EFFECT_DEFINITION_TAG, SOUND_DEFINITION_TAG, MATERIAL_EFFECTS_DEFINITION_TAG, NONE };
+static unsigned long particle_model_effect_group_tags[] = { EFFECT_DEFINITION_TAG, SOUND_DEFINITION_TAG, MATERIAL_EFFECTS_DEFINITION_TAG, NONE };
 static tag_reference_definition particle_model_effect_reference = { 0, NONE, particle_model_effect_group_tags };
 
 TAG_BLOCK(particle_models_block, c_particle_model::k_maximum_count, sizeof(c_particle_model), NULL, c_particle_model::format, NULL)

@@ -493,7 +493,7 @@ extern tag_reference_definition global_equipment_reference;
 
 static tag_reference_definition weapon_actor_firing_parameters_reference = { 2, CHARACTER_DEFINITION_TAG };
 
-static unsigned long const weapon_effect_reference_group_tags[] = { SOUND_DEFINITION_TAG, EFFECT_DEFINITION_TAG, NONE };
+static unsigned long weapon_effect_reference_group_tags[] = { SOUND_DEFINITION_TAG, EFFECT_DEFINITION_TAG, NONE };
 static tag_reference_definition weapon_effect_reference = { 0, NONE, weapon_effect_reference_group_tags };
 
 static TAG_REFERENCE_DEFINITION(weapon_deployed_vehicle_reference, VEHICLE_DEFINITION_TAG);

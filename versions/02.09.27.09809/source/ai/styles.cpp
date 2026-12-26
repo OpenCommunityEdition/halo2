@@ -84,6 +84,14 @@ static flags_definition style_behaviors3_flags = { LONG_BITS, &behavior_names[2 
 static flags_definition style_behaviors4_flags = { LONG_BITS, &behavior_names[3 * LONG_BITS] };
 static flags_definition style_behaviors5_flags = { LONG_BITS, &behavior_names[4 * LONG_BITS] };
 
+TAG_FLAGS(style_unused_behaviors_flags, LONG_BITS)
+{
+	"", "", "", "", "", "", "", "",
+	"", "", "", "", "", "", "", "",
+	"", "", "", "", "", "", "", "",
+	"", "", "", "", "", "", "", ""
+};
+
 TAG_FLAGS(style_control_flags, k_style_control_flags_count)
 {
 	"New behaviors default to ON"

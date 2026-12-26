@@ -69,11 +69,10 @@ where it is said, so nothing gives their names, and they are left out instead of
 | 0xdc82b8 | `animations/animation_definitions.cpp` | a list of fields without a block: node_index*, component flags, orientation* |
 | 0xdc94ac | `animations/animation_definitions.cpp` | s_ping, h_ping, s_kill, h_kill |
 | 0xdccb10 | `scenario/scenario_object_definitions.cpp` | bsp 0 to bsp 15 |
-| 0xdf7170 | `ai/styles.cpp` | 32 empty names |
 | 0xe004d8 | `effects/decal_definitions.cpp` | primary, secondary, light, alpha-tested, water |
 | 0xe2b6b4 | `game/multiplayer_event_definitions.cpp` | general, flavor, slayer, ctf, oddball, unused, king, unused, juggernaut, territories, assault |
 
-Others of this kind are in our source since it has them for May 2003: in `objects/object_definitions.cpp` (the reference behind the one to `ligh` takes `cont` and `effe`), `ai/character_definitions.cpp`, `ai/squads.cpp`, `ai/ai_scenario_definitions.cpp`. Static variables
+Others of this kind are in our source since it has them for May 2003: in `objects/object_definitions.cpp` (the reference behind the one to `ligh` takes `cont` and `effe`), `ai/character_definitions.cpp`, `ai/squads.cpp`, `ai/ai_scenario_definitions.cpp`, `ai/styles.cpp`. Static variables
 are in none of the maps of May 2003 (see [project.md](project.md#the-prototype-of-may-2003)), so these names are carried over, not proven. The contents are those of September 2004. Alone the
 tables cost no function. The enumerators that our May 2003 has for them are left out, and the numbers of names are written as numbers. In the headers, where May 2003 has them, they cost exact functions of blam:
 

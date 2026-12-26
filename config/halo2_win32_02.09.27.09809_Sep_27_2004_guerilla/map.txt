@@ -44059,6 +44059,8 @@ base 00400000
 00d12e50 ds ref -:- _scenario_resource_private_definitions
 00d15af0 d ref -:- ?global_style_status_mapping@@3PAFA
 00d15af8 d ref -:- ?global_attitude_names@@3PAPBDA
+00d15bf8 ds hand blamlibWin32Tag_Debug:styles.obj _style_unused_behaviors_flags_strings
+00d15c78 ds hand blamlibWin32Tag_Debug:styles.obj _style_unused_behaviors_flags
 00d16078 ds hand blamlibWin32Tag_Debug:garbage_definitions.obj _garbage_block_fields
 00d16098 ds hand blamlibWin32Tag_Debug:garbage_definitions.obj _garbage_block_field_sets
 00d160e4 ds hand blamlibWin32Tag_Debug:garbage_definitions.obj _garbage_block

@@ -47838,6 +47838,8 @@ base 00400000
 00d65bb0 d ref -:- ?dialogue_priority_enum@@3Uenum_definition@@A
 00d67fa0 d ref -:- ?global_style_status_mapping@@3PAFA
 00d67fa8 d ref -:- ?global_attitude_names@@3PAPBDA
+00d680a8 ds hand blamlibWin32Tag_Debug:styles.obj _style_unused_behaviors_flags_strings
+00d68128 ds hand blamlibWin32Tag_Debug:styles.obj _style_unused_behaviors_flags
 00d68528 ds hand blamlibWin32Tag_Debug:garbage_definitions.obj _garbage_block_fields
 00d68548 ds hand blamlibWin32Tag_Debug:garbage_definitions.obj _garbage_block_field_sets
 00d68594 ds hand blamlibWin32Tag_Debug:garbage_definitions.obj _garbage_block

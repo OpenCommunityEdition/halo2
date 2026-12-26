@@ -51637,6 +51637,8 @@ base 00400000
 00df4cdc d ref -:- ?dialogue_emotion_enum@@3Uenum_definition@@A
 00df6fe8 d ref -:- ?global_style_status_mapping@@3PAFA
 00df6ff0 d ref -:- ?global_attitude_names@@3PAPBDA
+00df70f0 ds hand blamlibWin32Tag_Debug:styles.obj _style_unused_behaviors_flags_strings
+00df7170 ds hand blamlibWin32Tag_Debug:styles.obj _style_unused_behaviors_flags
 00df7570 ds hand blamlibWin32Tag_Debug:garbage_definitions.obj _garbage_block_fields
 00df7590 ds hand blamlibWin32Tag_Debug:garbage_definitions.obj _garbage_block_field_sets
 00df75dc ds hand blamlibWin32Tag_Debug:garbage_definitions.obj _garbage_block

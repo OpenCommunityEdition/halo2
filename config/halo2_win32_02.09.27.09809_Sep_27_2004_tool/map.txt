@@ -47161,6 +47161,8 @@ base 00400000
 00d95cf8 ds hand blamlibWin32Tag_Debug:character_definitions.obj _character_grenade_stimulus_type_enum
 00d97208 d ref -:- ?global_style_status_mapping@@3PAFA
 00d97210 d ref -:- ?global_attitude_names@@3PAPBDA
+00d97310 ds hand blamlibWin32Tag_Debug:styles.obj _style_unused_behaviors_flags_strings
+00d97390 ds hand blamlibWin32Tag_Debug:styles.obj _style_unused_behaviors_flags
 00d977d0 d ref -:- _material_effect_names
 00d977d0 ds ref -:- _material_effect_names
 00d98938 ds hand blamlibWin32Tag_Debug:multiplayer_scenario_description.obj _scenario_description_block_fields

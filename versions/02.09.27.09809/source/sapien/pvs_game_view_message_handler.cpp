@@ -46,6 +46,7 @@ protected:
 			break;
 		}
 	}
+
 	virtual void cleanup_handler();
 	virtual void get_clusters(bit_vector &clusters) = 0;
 

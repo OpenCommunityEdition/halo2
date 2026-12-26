@@ -200,11 +200,11 @@ static bool triangle_intersects_rectangle3d(real_plane3d const *plane, real_poin
 	vector_from_points3d(p0, p2, &edges[1]);
 	vector_from_points3d(p1, p2, &edges[2]);
 
-	triangle_min = triangle_max = dot_product3d((real_vector3d const *)p0, &plane->n);
+	triangle_max = triangle_min = dot_product3d((real_vector3d const *)p0, &plane->n);
 	project_rectangle(bounds, &plane->n, &bounds_min, &bounds_max);
 	if (triangle_min - 0.001f > bounds_max || bounds_min - 0.001f > triangle_max)
 	{
-		return intersects;
+		goto done;
 	}
 
 	for (long dim_index = 0; dim_index < 3; dim_index++)
@@ -217,7 +217,7 @@ static bool triangle_intersects_rectangle3d(real_plane3d const *plane, real_poin
 		project_triangle(p0, p1, p2, &unit_vector, &triangle_min, &triangle_max);
 		if (triangle_min - 0.001f > bounds_max || bounds_min - 0.001f > triangle_max)
 		{
-			return intersects;
+			goto done;
 		}
 	}
 
@@ -235,13 +235,14 @@ static bool triangle_intersects_rectangle3d(real_plane3d const *plane, real_poin
 			project_rectangle(bounds, &axis, &bounds_min, &bounds_max);
 			if (triangle_min - 0.001f > bounds_max || bounds_min - 0.001f > triangle_max)
 			{
-				return intersects;
+				goto done;
 			}
 		}
 	}
 
 	intersects = true;
 
+done:
 	return intersects;
 }
 

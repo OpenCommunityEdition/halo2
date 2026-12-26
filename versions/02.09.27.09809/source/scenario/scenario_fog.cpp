@@ -882,10 +882,10 @@ static void fog_mix_real_values(byte const *source_a_ptr, real source_a_weight, 
 		for (long offset = 0; offset < mixer_control->size; offset += sizeof(real))
 		{
 			long value_offset = mixer_control->offset + offset;
-			real value = source_a_weight * *(real const *)(source_a_ptr + value_offset);
+			real source_a = *(real const *)(source_a_ptr + value_offset);
+			real source_b = *(real const *)(source_b_ptr + value_offset);
 
-			value += source_b_weight * *(real const *)(source_b_ptr + value_offset);
-			*(real *)(destination_ptr + value_offset) = value;
+			*(real *)(destination_ptr + value_offset) = source_b * source_b_weight + source_a * source_a_weight;
 		}
 	}
 }

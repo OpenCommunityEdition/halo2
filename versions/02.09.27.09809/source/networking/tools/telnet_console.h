@@ -10,7 +10,17 @@
 
 void telnet_console_print(char *string);
 void telnet_console_process(void);
+#ifdef _XBOX
 void telnet_console_initialize(void);
 void telnet_console_dispose(void);
+#else
+inline void telnet_console_initialize(void)
+{
+}
+
+inline void telnet_console_dispose(void)
+{
+}
+#endif
 
 #endif // __TELNET_CONSOLE_H__

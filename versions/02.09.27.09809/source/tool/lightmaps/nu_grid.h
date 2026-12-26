@@ -116,7 +116,7 @@ private:
 		return (nug_designator ^ ((nug_designator ^ (nug_designator >> 6)) >> 7)) & 0xFF;
 	}
 
-	std::vector<s_nu_grid_cell_hash_entry, c_lightmap_allocator<s_nu_grid_cell_hash_entry > > m_buckets[k_nu_grid_cell_hash_bucket_count];
+	c_lightmap_vector<s_nu_grid_cell_hash_entry> m_buckets[k_nu_grid_cell_hash_bucket_count];
 };
 
 class c_nu_grid : public c_nu_grid_element

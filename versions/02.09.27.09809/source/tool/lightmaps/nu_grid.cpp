@@ -669,11 +669,11 @@ bool c_nu_grid::test_ray_from_origin(s_nu_grid_ray_origin const *ray_origin, s_n
 {
 	long nug_designator = ray_origin->nug_designator;
 	real_point3d entry_point = ray->position;
-	real maximum_distance = ray->maximum_distance;
 	real minimum_distance = ray->minimum_distance;
-	real current_minimum_distance = ray->minimum_distance;
-	real entry_distance = 0.0f;
+	real maximum_distance = ray->maximum_distance;
 	bool result = false;
+	real entry_distance = 0.0f;
+	real current_minimum_distance = ray->minimum_distance;
 	s_nu_grid_ray_test ray_test;
 
 	{
@@ -823,20 +823,24 @@ bool c_nu_grid::test_ray_from_origin(s_nu_grid_ray_origin const *ray_origin, s_n
 			{
 				break;
 			}
-			if (signs[dim_index] < 0.0f)
+			if (signs[dim_index] >= 0.0f)
+			{
+				if (++indices[dim_index] >= m_grid_dim[dim_index])
+				{
+					break;
+				}
+			}
+			else
 			{
 				if (--indices[dim_index] < 0)
 				{
 					break;
 				}
 			}
-			else if (++indices[dim_index] >= m_grid_dim[dim_index])
-			{
-				break;
-			}
 
+			real cell_end = m_cell_planes[indices[dim_index]][dim_index];
 			real cell_begin = indices[dim_index] == 0 ? m_bounds.m[dim_index][0] : m_cell_planes[indices[dim_index] - 1][dim_index];
-			real delta_t = (m_cell_planes[indices[dim_index]][dim_index] - cell_begin) * inverse_direction[dim_index] * signs[dim_index];
+			real delta_t = (cell_end - cell_begin) * inverse_direction[dim_index] * signs[dim_index];
 
 			match_assert(THIS_FILE, 454, delta_t>=0.0f);
 			current_minimum_distance = next_distances[dim_index];

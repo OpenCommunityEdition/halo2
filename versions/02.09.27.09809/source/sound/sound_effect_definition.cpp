@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "editor/function_editor_definitions.h"
 #include "math/function_definitions.h"
 #include "sound/sound_effect_definitions.h"
 #include "sound/sound_effect_template_definitions.h"
@@ -45,10 +46,22 @@ bool sound_effect_template_postprocess(long tag_index, bool for_editing);
 
 /* ---------- globals */
 
-/* The second member of the fields 'fned', 'fnin' and 'fnir' is an object of the editor, not known yet. */
-
 extern tag_struct_definition mapping_function;
 extern tag_block_definition platform_sound_effect_collection_block;
+extern tag_block_definition sound_effect_override_parameters_block;
+extern tag_block_definition sound_effect_template_additional_sound_input_block;
+
+static c_function_default_scalar_editor sound_effect_override_function_editor(&sound_effect_override_parameters_block);
+/* no field uses this one */
+static c_function_default_scalar_editor_without_parameters sound_effect_override_function_editor_without_parameters(&sound_effect_override_parameters_block);
+static c_function_default_scalar_editor sound_effect_template_sound_input_function_editor(&sound_effect_template_additional_sound_input_block);
+
+TAG_ENUM(sound_effect_function_input_enum, 3)
+{
+	"time",
+	"scale",
+	"rolloff"
+};
 
 static TAG_REFERENCE_DEFINITION(sound_effect_struct_definition_reference, SOUND_EFFECT_TEMPLATE_DEFINITION_TAG);
 
@@ -84,12 +97,12 @@ static tag_field g_sound_effect_override_parameters_fields_v1[] =
 static tag_field g_sound_effect_override_parameters_fields_v2[] =
 {
 	{ _field_string_id, "name" },
-	{ _field_string_id, "input", NULL, 'fnin' },
-	{ _field_string_id, "range", NULL, 'fnir' },
+	{ _field_string_id, "input", &sound_effect_function_input_enum, 'fnin' },
+	{ _field_string_id, "range", &sound_effect_function_input_enum, 'fnir' },
 	{ _field_real, "time period: seconds", NULL, 'fn**' },
 	{ _field_long_integer, "integer value" },
 	{ _field_real, "real value" },
-	{ _field_custom, "sound effect value", NULL, 'fned' },
+	{ _field_custom, "sound effect value", &sound_effect_override_function_editor, 'fned' },
 	{ _field_struct, "function value", &mapping_function },
 	FIELD_TERMINATOR
 };
@@ -100,7 +113,7 @@ static tag_field_set sound_effect_override_parameters_block_field_sets[] =
 	TAG_FIELD_SET(g_sound_effect_override_parameters_fields_v2, 0, NULL, sizeof(s_sound_effect_override_parameter))
 };
 
-static TAG_BLOCK_DEFINITION(sound_effect_override_parameters_block, "sound_effect_override_parameters_block", k_maximum_number_of_sound_effect_parameters, sound_effect_override_parameters_block_field_sets, NULL, NULL, sound_effect_override_parameter_construct, NULL, NULL);
+TAG_BLOCK_DEFINITION(sound_effect_override_parameters_block, "sound_effect_override_parameters_block", k_maximum_number_of_sound_effect_parameters, sound_effect_override_parameters_block_field_sets, NULL, NULL, sound_effect_override_parameter_construct, NULL, NULL);
 
 TAG_BLOCK(sound_effect_overrides_block, 128, sizeof(s_sound_effect_override_collection), NULL, NULL, NULL)
 {
@@ -150,7 +163,7 @@ TAG_BLOCK_CONSTRUCTED(static, sound_effect_template_parameter_block, "sound_effe
 	{ _field_long_integer, "hardware offset" },
 	{ _field_long_integer, "default enum integer value" },
 	{ _field_real, "default scalar value" },
-	{ _field_custom, "default function", NULL, 'fned' },
+	{ _field_custom, "default function", &g_default_function_editor, 'fned' },
 	{ _field_struct, "default function", &mapping_function },
 	{ _field_real, "minimum scalar value" },
 	{ _field_real, "maximum scalar value" },
@@ -171,10 +184,10 @@ TAG_BLOCK(sound_effect_templates_block, k_maximum_number_of_sound_effect_templat
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK_CONSTRUCTED(static, sound_effect_template_additional_sound_input_block, "sound_effect_template_additional_sound_input_block", 1, sizeof(s_sound_effect_template_sound_input_definition), NULL, NULL, sound_effect_template_sound_input_construct, NULL)
+TAG_BLOCK_CONSTRUCTED(extern, sound_effect_template_additional_sound_input_block, "sound_effect_template_additional_sound_input_block", 1, sizeof(s_sound_effect_template_sound_input_definition), NULL, NULL, sound_effect_template_sound_input_construct, NULL)
 {
 	{ _field_string_id, "dsp effect" },
-	{ _field_custom, "low frequency sound", NULL, 'fned' },
+	{ _field_custom, "low frequency sound", &sound_effect_template_sound_input_function_editor, 'fned' },
 	{ _field_struct, "low frequency sound", &mapping_function },
 	{ _field_real, "time period: seconds", NULL, 'fn**' },
 	FIELD_TERMINATOR

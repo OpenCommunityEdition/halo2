@@ -1699,9 +1699,9 @@ firing_position_ref actor_select_firing_position_internal(
 			}
 			if (evaluation_context->find_direction_from_target)
 			{
-				for (short firing_position_index = 0; firing_position_index < num_firing_positions; firing_position_index++)
+				firing_position *firing_position = fp_array;
+				for (short firing_position_index = 0; firing_position_index < num_firing_positions; firing_position_index++, firing_position++)
 				{
-					firing_position *firing_position = &fp_array[firing_position_index];
 					vector_from_points3d(&evaluation_context->target_point, &firing_position->world_position, &firing_position->direction_from_target);
 					normalize3d(&firing_position->direction_from_target);
 				}

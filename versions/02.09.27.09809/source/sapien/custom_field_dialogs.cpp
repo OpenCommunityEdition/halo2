@@ -144,13 +144,13 @@ public:
 	{
 		if (!updating)
 		{
-			char text[MAXIMUM_STRING_LENGTH] = "";
-
 			string = (char *)address;
 
-			if (string)
+			char text[MAXIMUM_STRING_LENGTH] = "";
+
+			if (address)
 			{
-				tag_field_get_string(field->field, string, text, sizeof(text));
+				tag_field_get_string(field->field, address, text, sizeof(text));
 			}
 
 			updating = true;
@@ -197,7 +197,10 @@ public:
 	{
 		edit = GetDlgItem(IDC_STRING_EDIT);
 		edit.SetLimitText(tag_field_max_string_size(field->field));
-		::SetWindowText(GetDlgItem(IDC_FIELD_NAME), name);
+
+		CWindow name_window = GetDlgItem(IDC_FIELD_NAME);
+
+		name_window.SetWindowText(name);
 
 		return 0;
 	}
@@ -255,9 +258,11 @@ public:
 
 				for (long variant_index = 0; variant_index < model->variants.count; variant_index++)
 				{
-					string_id name = TAG_BLOCK_GET_ELEMENT(&model->variants, variant_index, s_model_variant)->name;
+					s_model_variant const *variant = TAG_BLOCK_GET_ELEMENT(&model->variants, variant_index, s_model_variant);
 
-					add_item(menu, name, string_id_get_string_const(name));
+					char const *name = string_id_get_string_const(variant->name);
+
+					add_item(menu, variant->name, name);
 				}
 			}
 		}
@@ -318,8 +323,8 @@ public:
 
 			if (definitions.size() == 1)
 			{
-				POINT point = { GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
-				c_variant_menu menu(m_hWnd, point, *definitions.begin());
+				object_definition *definition = *definitions.begin();
+				c_variant_menu menu(m_hWnd, CPoint(lParam), definition);
 
 				menu.run();
 
@@ -458,7 +463,7 @@ public:
 	BEGIN_MSG_MAP(decal_alignment_dialog)
 		m_hWnd = hWnd;
 		MESSAGE_HANDLER(WM_INITDIALOG, OnInitDialog)
-		COMMAND_CODE_HANDLER(CBN_SELENDOK, OnSelectionChange)
+		COMMAND_CODE_HANDLER(CBN_SELCHANGE, OnSelectionChange)
 	END_MSG_MAP()
 
 	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
@@ -504,8 +509,7 @@ public:
 	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
 		CStatic frame;
-		CRect rect;
-		RECT bounds;
+		CRect bounds;
 		HFONT font = GetFont();
 		long flag_count = get_flag_count();
 
@@ -515,7 +519,7 @@ public:
 
 		flag_template.GetWindowRect(&bounds);
 
-		long flag_height = bounds.bottom - bounds.top;
+		long flag_height = bounds.Height();
 
 		flag_template.ShowWindow(SW_HIDE);
 
@@ -523,12 +527,14 @@ public:
 
 		if (flag_count > 0)
 		{
+			CRect client_rect;
+
 			frame_template.GetWindowRect(&bounds);
-			frame_template.GetClientRect(&rect);
+			frame_template.GetClientRect(&client_rect);
 			GetParent().ScreenToClient((POINT *)&bounds.left);
 			GetParent().ScreenToClient((POINT *)&bounds.right);
 
-			long border_height = (bounds.bottom - bounds.top) - rect.Height();
+			long border_height = bounds.Height() - client_rect.Height();
 
 			bounds.bottom = bounds.top + flag_count * flag_height + border_height;
 			frame.Create(m_hWnd, bounds, NULL, WS_CHILD | WS_VISIBLE, WS_EX_CLIENTEDGE);
@@ -548,6 +554,8 @@ public:
 
 		if (flag_count > 0)
 		{
+			CRect rect;
+
 			frame.GetClientRect(&rect);
 			frame.ClientToScreen(&rect);
 			ScreenToClient((POINT *)&rect.left);
@@ -566,7 +574,7 @@ public:
 				button.Create(m_hWnd, bounds, flag_name, WS_CHILD | WS_VISIBLE | BS_FLAT | (is_button ? BS_PUSHBUTTON : BS_AUTOCHECKBOX) | (bit_index == 0 ? WS_GROUP | WS_TABSTOP : 0));
 				button.SetWindowLong(GWL_ID, FIRST_FLAG_BUTTON_ID + bit_index);
 				button.SetFont(font);
-				::OffsetRect(&bounds, 0, flag_height);
+				bounds.OffsetRect(CSize(0, flag_height));
 				button.Invalidate();
 				button.SetWindowPos(frame, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE);
 			}
@@ -583,22 +591,26 @@ public:
 		{
 			if (uMsg == WM_CTLCOLORSTATIC)
 			{
-				::SetBkMode((HDC)wParam, TRANSPARENT);
+				CDCHandle dc = (HDC)wParam;
+
+				dc.SetBkMode(TRANSPARENT);
 
 				if (!can_display_flag(control_id - FIRST_FLAG_BUTTON_ID))
 				{
-					::SetTextColor((HDC)wParam, RGB(128, 128, 128));
+					dc.SetTextColor(RGB(128, 128, 128));
 				}
 
 				return (LRESULT)::GetSysColorBrush(COLOR_WINDOW);
 			}
 			else if (uMsg == WM_CTLCOLORBTN)
 			{
-				::SetBkMode((HDC)wParam, TRANSPARENT);
+				CDCHandle dc = (HDC)wParam;
+
+				dc.SetBkMode(TRANSPARENT);
 
 				if (!can_display_flag(control_id - FIRST_FLAG_BUTTON_ID))
 				{
-					::SetTextColor((HDC)wParam, RGB(128, 128, 128));
+					dc.SetTextColor(RGB(128, 128, 128));
 				}
 
 				return (LRESULT)::GetStockObject(WHITE_BRUSH);
@@ -649,7 +661,7 @@ protected:
 			CWindow button = GetDlgItem(FIRST_FLAG_BUTTON_ID + bit_index);
 			bool editable = TEST_FLAG(editable_flags, bit_index);
 
-			if (editable != button.IsWindowEnabled())
+			if (editable != (button.IsWindowEnabled() != FALSE))
 			{
 				button.Invalidate();
 				button.EnableWindow(editable);
@@ -700,7 +712,7 @@ public:
 
 		for (long bit_index = 0; bit_index < get_flag_count(); bit_index++)
 		{
-			::InvalidateRect(GetDlgItem(FIRST_FLAG_BUTTON_ID + bit_index), NULL, FALSE);
+			CWindow(GetDlgItem(FIRST_FLAG_BUTTON_ID + bit_index)).InvalidateRect(NULL, FALSE);
 		}
 	}
 
@@ -857,36 +869,39 @@ public:
 				if (block->get_definition() == &scenario_scenery_block)
 				{
 					tag_block_interface *palette = block->resolve_block_reference(&scenario_scenery_palette_block);
-					long palette_count = palette->count();
-					bit_vector palette_indices(palette_count);
-					long index;
 
-					for (index = selected_items.first_set_flag(); index != NONE; index = selected_items.next_set_flag(index))
 					{
-						long palette_index = ((s_scenario_object const *)block->get_element(index))->header.palette_entry_index;
+						long palette_count = palette->count();
+						bit_vector palette_indices(palette_count);
+						long index;
 
-						if (IN_RANGE(palette_index, 0, palette_count - 1))
+						for (index = selected_items.first_set_flag(); index != NONE; index = selected_items.next_set_flag(index))
 						{
-							palette_indices.set_flag(palette_index, true);
-						}
-					}
+							short palette_index = ((s_scenario_object const *)block->get_element(index))->header.palette_entry_index;
 
-					for (index = palette_indices.first_set_flag(); index != NONE; index = palette_indices.next_set_flag(index))
-					{
-						long scenery_index = ((tag_reference const *)palette->get_element(index))->index;
-
-						if (scenery_index != NONE)
-						{
-							long scenery_policy = ((scenery_definition const *)tag_get(SCENERY_DEFINITION_TAG, scenery_index))->scenery.pathfinding_policy;
-
-							if (policy == NONE)
+							if (IN_RANGE(palette_index, 0, palette_count - 1))
 							{
-								policy = scenery_policy;
+								palette_indices.set_flag(palette_index, true);
 							}
-							else if (policy != scenery_policy)
+						}
+
+						for (index = palette_indices.first_set_flag(); index != NONE; index = palette_indices.next_set_flag(index))
+						{
+							long scenery_index = ((tag_reference const *)palette->get_element(index))->index;
+
+							if (scenery_index != NONE)
 							{
-								policy = NONE;
-								break;
+								scenery_definition const *definition = (scenery_definition const *)tag_get(SCENERY_DEFINITION_TAG, scenery_index);
+
+								if (policy == NONE)
+								{
+									policy = definition->scenery.pathfinding_policy;
+								}
+								else if (policy != definition->scenery.pathfinding_policy)
+								{
+									policy = NONE;
+									break;
+								}
 							}
 						}
 					}
@@ -983,7 +998,10 @@ public:
 		if (m_brush)
 		{
 			m_brush->class_index = m_class_indices.element(m_classes.GetCurSel());
-			update_classes(parent_view_->resolve_block_reference(&scenario_decorator_set_palette_entry_block), false, true);
+
+			tag_block_interface *palette = parent_view_->resolve_block_reference(&scenario_decorator_set_palette_entry_block);
+
+			update_classes(palette, false, true);
 		}
 
 		return 0;
@@ -1035,9 +1053,8 @@ private:
 			if (m_brush && palette)
 			{
 				long selection = NONE;
-				long palette_count = palette->count();
 
-				for (long palette_index = 0; palette_index < palette_count; palette_index++)
+				for (long palette_index = 0, palette_count = palette->count(); palette_index < palette_count; palette_index++)
 				{
 					tag_reference const *set = (tag_reference const *)palette->get_element(palette_index);
 
@@ -1062,7 +1079,14 @@ private:
 				}
 
 				m_sets.SetCurSel(selection);
-				m_brush->palette_index = selection == NONE ? NONE : m_palette_indices.element(selection);
+				if (selection != NONE)
+				{
+					m_brush->palette_index = m_palette_indices.element(selection);
+				}
+				else
+				{
+					m_brush->palette_index = NONE;
+				}
 			}
 		}
 
@@ -1111,7 +1135,14 @@ private:
 					}
 
 					m_classes.SetCurSel(selection);
-					m_brush->class_index = selection == NONE ? NONE : m_class_indices.element(selection);
+					if (selection != NONE)
+					{
+						m_brush->class_index = m_class_indices.element(selection);
+					}
+					else
+					{
+						m_brush->class_index = NONE;
+					}
 				}
 			}
 		}

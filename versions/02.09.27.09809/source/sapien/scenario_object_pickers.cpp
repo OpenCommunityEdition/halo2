@@ -393,9 +393,11 @@ long c_scenario_object_picker_container_base::hit_test(long object_index, real_p
 	object.collection = &get_collection();
 	object.object_index = object_index;
 	ray.origin = origin;
-	ray.direction = direction;
 
 	long selection_type = NONE;
+
+	ray.direction = direction;
+
 	unsigned long active_picker_flags = get_active_picker_flags();
 
 	for (long type = 0, picker_count = get_picker_count(); type < picker_count; type++)

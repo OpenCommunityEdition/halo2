@@ -15,9 +15,9 @@
 static void get_bounding_box_face_points(real_rectangle3d const *bounds, real_matrix4x3 const *matrix, long face_index, real_point3d *points)
 {
 	long side = face_index % 2;
-	long axis0 = face_index / 2;
-	long axis1 = (axis0 + 1) % 3;
-	long axis2 = (axis0 + 2) % 3;
+	short axis0 = face_index / 2;
+	short axis1 = (axis0 + 1) % 3;
+	short axis2 = (axis0 + 2) % 3;
 
 	points[0].n[axis0] = bounds->n[axis0 * 2 + side];
 	points[0].n[axis1] = bounds->n[axis1 * 2 + 0];

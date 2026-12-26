@@ -54,6 +54,7 @@ extern render_camera editor_render_camera;
 extern editor_data editor_globals;
 extern char old_map_name[];
 extern bool editor_map_is_loaded;
+extern bool editor_is_switching_structure_bsp;
 
 /* ---------- templates */
 

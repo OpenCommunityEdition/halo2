@@ -29,6 +29,23 @@ c_dynamic_context_menu::~c_dynamic_context_menu()
 	::DestroyWindow(m_hWnd);
 }
 
+void c_dynamic_context_menu::run()
+{
+	POINT point = { 0, 0 };
+
+	ClientToScreen(&point);
+	ShowWindow(SW_SHOW);
+
+	long item_index = m_menu.TrackPopupMenu(TPM_RETURNCMD | TPM_RIGHTBUTTON, point.x, point.y, m_hWnd);
+
+	ShowWindow(SW_HIDE);
+
+	if (item_index)
+	{
+		on_select_item(m_item_values[item_index]);
+	}
+}
+
 CMenuHandle c_dynamic_context_menu::get_menu() const
 {
 	return m_menu.m_hMenu;

@@ -55,8 +55,6 @@ void scenario_build_bsp_switch_triggers(long scenario_index, bool verbose);
 
 /* ---------- globals */
 
-/* in editor.cpp */
-extern bool editor_is_switching_structure_bsp;
 static c_player_simulation_game_view_message_handler global_player_simulation_game_view_message_handler;
 
 /* ---------- code */

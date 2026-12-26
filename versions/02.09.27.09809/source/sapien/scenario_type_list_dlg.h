@@ -78,44 +78,24 @@ public:
 		MESSAGE_HANDLER(WM_MOVE, OnMove)
 	END_MSG_MAP()
 
-	/* Works out where the lists are on the screen, but does nothing with it. */
-	LRESULT OnMove(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
+	LRESULT OnCloseCmd(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 	{
-		if (initialized)
-		{
-			CRect window_rect;
-			CRect client_rect;
+		CRect window_rect;
 
-			GetWindowRect(&window_rect);
-			window_rect.top += list_offset;
-			GetClientRect(&client_rect);
-			ClientToScreen(&client_rect);
-			client_rect.top = window_rect.top;
-		}
-
-		return TRUE;
-	}
-
-	LRESULT OnMoving(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
-	{
-		CRect client_rect;
-
-		GetClientRect(&client_rect);
-
-		return TRUE;
-	}
-
-	LRESULT OnTypeClassChanged(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
-	{
-		CComboBox classes = GetDlgItem(_scenario_type_list_classes);
-		int selected_index = classes.GetCurSel();
+		GetWindowRect(&window_rect);
+		editor_set_registry_data("type_list_rect", window_rect);
 
 		for (int i = 0; i < NUMBEROF(type_lists); i++)
 		{
-			type_lists[i].ShowWindow(i == selected_index ? SW_SHOW : SW_HIDE);
+			type_lists[i].OnCloseCmd(wNotifyCode, wID, hWndCtl, bHandled);
+			type_lists[i].DestroyWindow();
 		}
 
-		return TRUE;
+		_Module.GetMessageLoop()->RemoveMessageFilter(this);
+		DestroyWindow();
+		global_editor_facade->reset_views(true);
+
+		return 0;
 	}
 
 	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
@@ -225,24 +205,44 @@ public:
 		return TRUE;
 	}
 
-	LRESULT OnCloseCmd(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
+	/* Works out where the lists are on the screen, but does nothing with it. */
+	LRESULT OnMove(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
-		CRect window_rect;
+		if (initialized)
+		{
+			CRect window_rect;
+			CRect client_rect;
 
-		GetWindowRect(&window_rect);
-		editor_set_registry_data("type_list_rect", window_rect);
+			GetWindowRect(&window_rect);
+			window_rect.top += list_offset;
+			GetClientRect(&client_rect);
+			ClientToScreen(&client_rect);
+			client_rect.top = window_rect.top;
+		}
+
+		return TRUE;
+	}
+
+	LRESULT OnMoving(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
+	{
+		CRect client_rect;
+
+		GetClientRect(&client_rect);
+
+		return TRUE;
+	}
+
+	LRESULT OnTypeClassChanged(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
+	{
+		CComboBox classes = GetDlgItem(_scenario_type_list_classes);
+		int selected_index = classes.GetCurSel();
 
 		for (int i = 0; i < NUMBEROF(type_lists); i++)
 		{
-			type_lists[i].OnCloseCmd(wNotifyCode, wID, hWndCtl, bHandled);
-			type_lists[i].DestroyWindow();
+			type_lists[i].ShowWindow(i == selected_index ? SW_SHOW : SW_HIDE);
 		}
 
-		_Module.GetMessageLoop()->RemoveMessageFilter(this);
-		DestroyWindow();
-		global_editor_facade->reset_views(true);
-
-		return 0;
+		return TRUE;
 	}
 
 private:

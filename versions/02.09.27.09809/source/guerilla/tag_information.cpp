@@ -1417,6 +1417,7 @@ bool tag_information::create_tag_fields_recursive(block_information *parent_fiel
 {
 	field_information **last_next_field_info = first_created_field;
 	tag_field_scan_state state;
+	bool success = true;
 
 	match_assert(THIS_FILE, 1785, first_created_field);
 	match_assert(THIS_FILE, 1786, *first_created_field==NULL);
@@ -1470,7 +1471,8 @@ bool tag_information::create_tag_fields_recursive(block_information *parent_fiel
 
 			if (!field_info)
 			{
-				return false;
+				success = false;
+				break;
 			}
 		}
 
@@ -1486,5 +1488,5 @@ bool tag_information::create_tag_fields_recursive(block_information *parent_fiel
 		last_next_field_info = &field_info->next_field;
 	}
 
-	return true;
+	return success;
 }

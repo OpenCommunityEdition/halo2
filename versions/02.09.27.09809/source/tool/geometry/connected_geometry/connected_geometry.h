@@ -230,7 +230,7 @@ enum
 
 #define TRIANGLE_PLANE_DESIGNATOR_INDEX_MASK 0x7FFFFFFFUL
 #define TRIANGLE_PLANE_DESIGNATOR(plane_index, reversed) (((plane_index) & TRIANGLE_PLANE_DESIGNATOR_INDEX_MASK) | ((reversed) ? LONG_MIN : 0))
-#define TRIANGLE_PLANE_DESIGNATOR_INDEX(designator) ((designator) & TRIANGLE_PLANE_DESIGNATOR_INDEX_MASK)
+#define TRIANGLE_PLANE_DESIGNATOR_INDEX(designator) ((unsigned long)(designator) & TRIANGLE_PLANE_DESIGNATOR_INDEX_MASK)
 #define TRIANGLE_PLANE_DESIGNATOR_REVERSED(designator) (((designator) & LONG_MIN) != 0)
 
 /* ---------- forward declarations */

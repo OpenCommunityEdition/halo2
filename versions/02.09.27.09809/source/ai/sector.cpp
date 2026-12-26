@@ -1343,7 +1343,7 @@ static bool create_pathfinding_data(scenario *scenario, short structure_bsp_inde
 		}
 		else
 		{
-			error(_error_category_ai, _error_silent, "###AI ERROR: Fatal error building pathfinding for structure bsp #%d (%s), pathfinding is unavailable.", structure_bsp_index, structure_name);
+			error(_error_category_ai, _error_silent, "###AI ERROR: Fatal error building pathfinding for structure bsp #%d (%s), pathfinding is unavailable!", structure_bsp_index, structure_name);
 		}
 	}
 
@@ -3066,7 +3066,7 @@ void sector_link_render_debug_full(long link_index, pathfinding_data const *pf_d
 			sector_render_debug(link->sectors[1], pf_data, global_real_argb_blue);
 		}
 		render_arrow(v0, &normal, length, global_real_argb_green);
-		point_from_line3d(v0, &normal, length / 2.0f, &center);
+		point_from_line3d(v0, &normal, (length / 2.0f), &center);
 		render_debug_string_at_point(&center, csnzprintf(string, sizeof(string), "Link %i", link_index), global_real_argb_green);
 	}
 }

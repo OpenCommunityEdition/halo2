@@ -56,7 +56,7 @@ char const *environment_object_get_name(scenario *scenario, short index);
 static bool environment_object_bsp_iterator_new(long definition_index, collision_model_bsp_iterator *iterator);
 static bool environment_object_get_bounding_sphere(scenario *scenario, short index, long const *object_indices, real_point3d *center, real *radius);
 bool environment_object_placed_in_bsp(scenario *scenario, short index, short bsp_index);
-bool test_environment_object(scenario *scenario, short index, long runtime_object_index, short bsp_index, short *policy_out, collision_model_bsp_iterator *iterator);
+bool test_environment_object(scenario *scenario, short index, long runtime_object_index, long bsp_index, short *policy_out, collision_model_bsp_iterator *iterator);
 static bool create_sectors_from_bsp(scenario *scenario, short environment_object_index, pathfinding_object_reference *object_ref, unsigned long bsp_reference, short node_index, collision_bsp const *bsp, real_matrix4x3 const *matrix, bool cut_out_policy, environment_object_bounds *bounds);
 static bool quick_sphere_sector_intersection(real_point3d const *center, real radius, long sector_index);
 static real point_to_line_segment_distance_squared3d(real_point3d const *point, real_point3d const *base, real_vector3d const *height);
@@ -325,6 +325,23 @@ e_object_type environment_object_get_type(scenario *scenario, short index)
 	return index < scenario->machines.count + scenario->scenery.count ? _object_type_machine : (e_object_type)NONE;
 }
 
+static inline bool environment_object_is_object(scenario *scenario, long index)
+{
+	return ENVIRONMENT_OBJECT_IS_OBJECT(scenario, index);
+}
+
+static inline bool environment_object_is_machine(scenario *scenario, short index)
+{
+	bool result = false;
+
+	if (ENVIRONMENT_OBJECT_IS_MACHINE(scenario, index))
+	{
+		result = true;
+	}
+
+	return result;
+}
+
 short environment_object_get_placement_index(scenario *scenario, short index)
 {
 	short result = index;
@@ -353,7 +370,7 @@ bool generate_sectors_from_environment_objects(scenario *scenario, short structu
 {
 	short object_ref_count = 0;
 	pathfinding_data *pf_data = TAG_BLOCK_GET_ELEMENT(&scenario->ai_pathfinding_data, structure_index, pathfinding_data);
-	short environment_object_index;
+	short index;
 
 	match_assert(THIS_FILE, 434, structure_index == global_structure_bsp_index);
 
@@ -362,8 +379,9 @@ bool generate_sectors_from_environment_objects(scenario *scenario, short structu
 	tag_block_resize(&pf_data->object_refs, object_count);
 	tag_block_resize(&pf_data->instanced_geometry_refs, bsp->instanced_geometry_instances.count);
 
-	for (environment_object_index = 0; environment_object_index < object_count; environment_object_index++)
+	for (index = 0; index < object_count; index++)
 	{
+		long environment_object_index = index;
 		long runtime_object_index = object_indices[environment_object_index];
 		collision_model_bsp_iterator iterator;
 		collision_model_instance instance;
@@ -371,7 +389,7 @@ bool generate_sectors_from_environment_objects(scenario *scenario, short structu
 
 		g_environment_object_first_sector_index[environment_object_index] = NONE;
 		g_environment_object_last_sector_index[environment_object_index] = NONE;
-		g_environment_object_used[environment_object_index] = false;
+		g_environment_object_used[index] = false;
 		g_environment_object_pathfinding_policy[environment_object_index] = _pathfinding_policy_none;
 
 		environment_object_bounds *bounds = &g_environment_object_bounds[environment_object_index];
@@ -384,9 +402,9 @@ bool generate_sectors_from_environment_objects(scenario *scenario, short structu
 		bounds->bounds.z0 = k_real_max;
 		bounds->bounds.z1 = -k_real_max;
 
-		if (ENVIRONMENT_OBJECT_IS_OBJECT(scenario, environment_object_index))
+		if (environment_object_is_object(scenario, environment_object_index))
 		{
-			object_datum *object = NULL;
+			object_datum *object;
 
 			if (runtime_object_index != NONE)
 			{
@@ -425,9 +443,9 @@ bool generate_sectors_from_environment_objects(scenario *scenario, short structu
 			(ENVIRONMENT_OBJECT_IS_POOP(scenario, environment_object_index) || collision_model_instance_new(&instance, runtime_object_index)))
 		{
 			pathfinding_object_reference *object_ref = NULL;
-			bool is_machine = ENVIRONMENT_OBJECT_IS_MACHINE(scenario, environment_object_index);
+			bool is_machine = environment_object_is_machine(scenario, environment_object_index);
 
-			match_vassert(THIS_FILE, 527, object_ref_count < k_maximum_runtime_environment_objects, "###AI ERROR: Too many pathfindable environment objects on bsp. Tell damian to increase the limit.");
+			match_vassert(THIS_FILE, 527, object_ref_count < k_maximum_runtime_environment_objects, "###AI ERROR: Too many pathfindable environment objects on bsp. Tell damian to increase the max allowable!");
 
 			bool cut_out_policy = policy == _pathfinding_policy_cut_out;
 
@@ -462,10 +480,10 @@ bool generate_sectors_from_environment_objects(scenario *scenario, short structu
 				environment_object_set_pathfinding_ref_index(scenario, environment_object_index, pf_data, NONE);
 			}
 
-			g_environment_object_used[environment_object_index] = true;
+			g_environment_object_used[index] = true;
 			g_environment_object_pathfinding_policy[environment_object_index] = policy;
 
-			if (ENVIRONMENT_OBJECT_IS_OBJECT(scenario, environment_object_index))
+			if (environment_object_is_object(scenario, environment_object_index))
 			{
 				while (collision_model_bsp_iterator_next(&iterator))
 				{
@@ -475,7 +493,7 @@ bool generate_sectors_from_environment_objects(scenario *scenario, short structu
 
 					match_assert(THIS_FILE, 576, node_index>=0 && node_index<instance.collision_model->nodes.count);
 
-					create_sectors_from_bsp(scenario, environment_object_index, object_ref, iterator.bsp_reference, (short)node_index, bsp, matrix, cut_out_policy, bounds);
+					create_sectors_from_bsp(scenario, index, object_ref, iterator.bsp_reference, (short)node_index, bsp, matrix, cut_out_policy, bounds);
 				}
 			}
 			else
@@ -485,7 +503,7 @@ bool generate_sectors_from_environment_objects(scenario *scenario, short structu
 				match_assert(THIS_FILE, 600, global_structure_bsp_index == structure_index);
 				match_assert(THIS_FILE, 601, ENVIRONMENT_OBJECT_IS_POOP(scenario, environment_object_index));
 
-				short poop_index = environment_object_get_placement_index(scenario, environment_object_index);
+				short poop_index = environment_object_get_placement_index(scenario, index);
 
 				match_assert(THIS_FILE, 604, (poop_index >= 0) && (poop_index < structure_bsp->instanced_geometry_instances.count));
 
@@ -495,7 +513,7 @@ bool generate_sectors_from_environment_objects(scenario *scenario, short structu
 
 				structure_instanced_geometry_definition *poop_definition = TAG_BLOCK_GET_ELEMENT(&structure_bsp->instanced_geometry_definitions, poop->definition_block_index, structure_instanced_geometry_definition);
 
-				create_sectors_from_bsp(scenario, environment_object_index, object_ref, 0, 0, &poop_definition->collision_bsp, &poop->world_transform, cut_out_policy, bounds);
+				create_sectors_from_bsp(scenario, index, object_ref, 0, 0, &poop_definition->collision_bsp, &poop->world_transform, cut_out_policy, bounds);
 			}
 
 			if (object_ref)
@@ -517,13 +535,15 @@ bool generate_sectors_from_environment_objects(scenario *scenario, short structu
 }
 
 /* Turns a collision bsp into sectors. The sectors of an object that is only cut out are not kept. */
+
 static bool create_sectors_from_bsp(scenario *scenario, short environment_object_index, pathfinding_object_reference *object_ref, unsigned long bsp_reference, short node_index, collision_bsp const *bsp, real_matrix4x3 const *matrix, bool cut_out_policy, environment_object_bounds *bounds)
 {
+	long bsp_index = NONE;
+	long index = environment_object_index;
+	bool is_machine = environment_object_is_machine(scenario, index);
 	long first_sector_index = global_num_sectors;
 	long first_vertex_index = global_num_vertices;
 	long first_link_index = global_num_links;
-	bool is_machine = ENVIRONMENT_OBJECT_IS_MACHINE(scenario, environment_object_index);
-	long bsp_index = NONE;
 	char projection_axis;
 	bool projection_sign;
 	environment_object_bsp_reference *bsp_ref;
@@ -531,10 +551,14 @@ static bool create_sectors_from_bsp(scenario *scenario, short environment_object
 	short edge_index;
 	short surface_index;
 
-	if (!cut_out_policy)
-	{
-		match_assert(THIS_FILE, 267, cut_out_policy || (object_ref != NULL));
+	match_assert(THIS_FILE, 267, cut_out_policy || (object_ref != NULL));
 
+	if (cut_out_policy)
+	{
+		is_machine = false;
+	}
+	else
+	{
 		if (is_machine)
 		{
 			real_vector3d local_up;
@@ -562,10 +586,6 @@ static bool create_sectors_from_bsp(scenario *scenario, short environment_object
 			return false;
 		}
 	}
-	else
-	{
-		is_machine = false;
-	}
 
 	bsp_ref = NULL;
 	if (!cut_out_policy)
@@ -581,7 +601,8 @@ static bool create_sectors_from_bsp(scenario *scenario, short environment_object
 
 	for (vertex_index = 0; vertex_index < bsp->vertices.count; vertex_index++)
 	{
-		sector_vertex *new_vertex = vertex_constructor_get(create_vertex());
+		long new_vertex_index = create_vertex();
+		sector_vertex *new_vertex = vertex_constructor_get(new_vertex_index);
 
 		if (!is_machine)
 		{
@@ -620,7 +641,8 @@ static bool create_sectors_from_bsp(scenario *scenario, short environment_object
 
 	for (edge_index = 0; edge_index < bsp->edges.count; edge_index++)
 	{
-		link_constructor *new_link = link_constructor_get(create_link(edge_index));
+		long new_link_index = create_link(edge_index);
+		link_constructor *new_link = link_constructor_get(new_link_index);
 		collision_edge *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, collision_edge);
 
 		new_link->index = edge->vertex_indices[0] + first_vertex_index;
@@ -665,9 +687,9 @@ static bool create_sectors_from_bsp(scenario *scenario, short environment_object
 				bsp_ref->last_sector_index = sector_index;
 			}
 
-			new_sector->flags = 0;
 			new_sector->first_link_index = surface->first_edge_index + first_link_index;
 			new_sector->object_index = environment_object_index;
+			new_sector->flags = 0;
 			SET_FLAG(new_sector->flags, _sector_mobile, is_machine);
 
 			bsp3d_get_plane_from_designator(&bsp->bsp3d, surface->plane_designator, &plane);
@@ -724,12 +746,13 @@ static bool quick_sphere_sector_intersection(real_point3d const *center, real ra
 bool generate_intersection_links(scenario *scenario, short structure_bsp_index, long const *object_indices, long object_count)
 {
 	char description[70];
-	short environment_object_index;
+	short index;
 
 	progress_new(csnzprintf(description, sizeof(description), "PATHFINDING: Bsp %i: Stitching in pathfindable environment objects", structure_bsp_index));
 
-	for (environment_object_index = 0; environment_object_index < object_count; environment_object_index++)
+	for (index = 0; index < object_count; index++)
 	{
+		long environment_object_index = index;
 		long first_sector;
 		long last_sector;
 
@@ -738,8 +761,8 @@ bool generate_intersection_links(scenario *scenario, short structure_bsp_index, 
 		first_sector = g_environment_object_first_sector_index[environment_object_index];
 		last_sector = g_environment_object_last_sector_index[environment_object_index];
 
-		if (first_sector != NONE && last_sector != NONE && g_environment_object_used[environment_object_index] &&
-			!ENVIRONMENT_OBJECT_IS_MACHINE(scenario, environment_object_index))
+		if (first_sector != NONE && last_sector != NONE && g_environment_object_used[index] &&
+			!environment_object_is_machine(scenario, environment_object_index))
 		{
 			long sector_count = global_num_sectors;
 			long sector_index;
@@ -753,7 +776,7 @@ bool generate_intersection_links(scenario *scenario, short structure_bsp_index, 
 				real radius;
 
 				if ((sector_index < first_sector || TEST_BIT(sector->flags, _sector_source_environment)) &&
-					environment_object_get_bounding_sphere(scenario, environment_object_index, object_indices, &center, &radius) &&
+					environment_object_get_bounding_sphere(scenario, index, object_indices, &center, &radius) &&
 					quick_sphere_sector_intersection(&center, radius, sector_index) &&
 					(!g_ignore_two_sided_ceilings || !sector->two_sided_ceiling))
 				{
@@ -770,7 +793,7 @@ bool generate_intersection_links(scenario *scenario, short structure_bsp_index, 
 
 						match_assert(THIS_FILE, 737, !TEST_BIT(sector1->flags, _sector_source_environment));
 
-						if (!TEST_BIT(sector2->flags, _sector_floor) || (g_ignore_two_sided_ceilings && sector1->two_sided_ceiling))
+						if ((!TEST_BIT(sector1->flags, _sector_floor) && !TEST_BIT(sector2->flags, _sector_floor)) || (g_ignore_two_sided_ceilings && sector1->two_sided_ceiling))
 						{
 							continue;
 						}
@@ -795,7 +818,7 @@ bool generate_intersection_links(scenario *scenario, short structure_bsp_index, 
 						/* the sector itself, then the sectors that were cut from it */
 						for (new_sector_index = sector_index; new_sector_index < new_sector_count; new_sector_index++)
 						{
-							sectors_generate_intersection(object_sector_index, new_sector_index, environment_object_index, make_hints, false);
+							sectors_generate_intersection(object_sector_index, new_sector_index, index, make_hints, false);
 
 							if (stop_generating_intersections)
 							{
@@ -1608,7 +1631,7 @@ bool environment_objects_pathfinding_possible(scenario *scenario, short bsp_inde
 
 			if (machine->device.position != 0.0f)
 			{
-				error(_error_silent, "AI ERROR: Pathfindable machine must be in 0 position to generate pathfinding! (try resetting the map)");
+				error(_error_silent, "AI ERROR: Pathfindable machine must be in 0 position to generate pathfinding! (try resetting your map)");
 				possible = false;
 				break;
 			}
@@ -1640,7 +1663,7 @@ static bool environment_object_bsp_iterator_new(long definition_index, collision
 }
 
 /* Whether an environment object gets sectors, and how. */
-bool test_environment_object(scenario *scenario, short index, long runtime_object_index, short bsp_index, short *policy_out, collision_model_bsp_iterator *iterator)
+bool test_environment_object(scenario *scenario, short index, long runtime_object_index, long bsp_index, short *policy_out, collision_model_bsp_iterator *iterator)
 {
 	bool valid = false;
 	short policy = _pathfinding_policy_none;
@@ -1956,6 +1979,7 @@ void test_link(pathfinding_data *pf_data, long link_index)
 
 bool test_collinearity(real_point3d const *point0, real_point3d const *point1, real_point3d const *point2)
 {
+	bool collinear = false;
 	real_vector3d vector0;
 	real_vector3d vector1;
 	real_vector3d cross;
@@ -1967,10 +1991,10 @@ bool test_collinearity(real_point3d const *point0, real_point3d const *point1, r
 
 	if (magnitude3d(cross_product3d(&vector0, &vector1, &cross)) < 0.05 && dot_product3d(&vector0, &vector1) > 0.0f)
 	{
-		return true;
+		collinear = true;
 	}
 
-	return false;
+	return collinear;
 }
 
 /* Cuts a triangle from a sector: the first vertex of the link is connected with a new vertex inside of the sector. */

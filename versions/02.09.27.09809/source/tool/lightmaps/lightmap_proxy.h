@@ -139,6 +139,11 @@ public:
 
 struct c_texture_chart_reference
 {
+	c_texture_chart_reference()
+	{
+		m_chart = NULL;
+	}
+
 	~c_texture_chart_reference()
 	{
 		if (m_chart)

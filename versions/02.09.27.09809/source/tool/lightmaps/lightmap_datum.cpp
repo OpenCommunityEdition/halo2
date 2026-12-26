@@ -222,11 +222,16 @@ c_texture_atlas *build_section_atlas(c_parameterized_geometry *parameterized_geo
 
 	for (long intermediate_triangle_index = 0; intermediate_triangle_index < intermediate_triangle_count; intermediate_triangle_index++)
 	{
-		if (parameterized_geometry->m_intermediate_geometry->m_mesh_triangles[intermediate_triangle_index].test_flag(c_lightmap_mesh_triangle::_opaque_bit))
+		c_lightmap_intermediate_triangle const *intermediate_triangle = &parameterized_geometry->m_intermediate_geometry->m_triangles[intermediate_triangle_index];
+		c_lightmap_mesh_triangle const *mesh_triangle = &parameterized_geometry->m_intermediate_geometry->m_mesh_triangles[intermediate_triangle_index];
+
+		if (mesh_triangle->test_flag(c_lightmap_mesh_triangle::_opaque_bit))
 		{
 			long triangle_index = parameterized_geometry->m_intermediate_triangle_triangle_indices[intermediate_triangle_index];
 
-			if (parameterized_geometry->m_intermediate_geometry->m_triangles[intermediate_triangle_index].m_section_index == section_index)
+			long triangle_section_index = intermediate_triangle->m_section_index;
+
+			if (section_index == triangle_section_index)
 			{
 				section_triangle_indices.push_back(triangle_index);
 			}
@@ -235,11 +240,12 @@ c_texture_atlas *build_section_atlas(c_parameterized_geometry *parameterized_geo
 
 	long section_triangle_count = section_triangle_indices.size();
 
-	if (section_triangle_count)
+	if (section_triangle_indices.size() > 0)
 	{
+		atlas = match_new(THIS_FILE, 927, c_texture_atlas);
+
 		long part_count = section->parts.count;
 
-		atlas = match_new(THIS_FILE, 927, c_texture_atlas);
 		atlas->m_section_index = section_index;
 		atlas->m_parameterized_geometry = parameterized_geometry;
 		atlas->m_object_index = object_index;
@@ -253,22 +259,24 @@ c_texture_atlas *build_section_atlas(c_parameterized_geometry *parameterized_geo
 			for (long section_triangle_num = 0; section_triangle_num < section_triangle_count; section_triangle_num++)
 			{
 				long triangle_index = section_triangle_indices[section_triangle_num];
-				c_lightmap_intermediate_triangle const *intermediate_triangle = &parameterized_geometry->m_intermediate_geometry->m_triangles[parameterized_geometry->m_triangles[triangle_index].m_intermediate_triangle_index];
+				c_parameterized_triangle const *triangle = &parameterized_geometry->m_triangles[triangle_index];
+				c_lightmap_intermediate_triangle const *intermediate_triangle = &parameterized_geometry->m_intermediate_geometry->m_triangles[triangle->m_intermediate_triangle_index];
 
-				if (intermediate_triangle->m_part_index == part_index)
+				long triangle_part_index = intermediate_triangle->m_part_index;
+
+				if (triangle_part_index == part_index)
 				{
 					part_triangle_indices.push_back(triangle_index);
 				}
 			}
 
 			part_triangle_count = part_triangle_indices.size();
-			if (part_triangle_count)
+			if (part_triangle_indices.size() > 0)
 			{
 				c_lightmap_vector<long> chart_vertex_indices(parameterized_geometry->m_vertices.size(), NONE);
 				c_texture_chart *chart = match_new(THIS_FILE, 961, c_texture_chart);
 				c_texture_chart_reference *chart_reference = match_new(THIS_FILE, 964, c_texture_chart_reference);
 
-				chart_reference->m_chart = NULL;
 				lightmap->m_chart_references.push_back(chart_reference);
 				chart->m_parameterized_triangle_triangle_indices.resize(parameterized_geometry->m_triangles.size(), NONE);
 				chart->m_material_index = part->material_index;

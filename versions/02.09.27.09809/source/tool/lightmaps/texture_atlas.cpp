@@ -1590,13 +1590,13 @@ void c_texture_atlas::pack(long unused)
 				rotated = true;
 			}
 
+			box.rotated = rotated;
 			box.bounds.y0 = 0;
 			box.bounds.x0 = 0;
 			box.bounds.y1 = height;
 			box.bounds.x1 = width;
 			box.chart_index = chart_index;
 			box.subchart_index = subchart_index;
-			box.rotated = rotated;
 			boxes.push_back(box);
 		}
 	}
@@ -1956,10 +1956,9 @@ void c_texture_chart_subchart::find_empty_subboxes()
 
 	for (index = 0; index < seeds.size(); index++)
 	{
-		long seed_y = seeds[index].y;
-		long seed_x = seeds[index].x;
+		long_point2d const *seed = &seeds[index];
 
-		if (pixel_is_empty(seed_x, seed_y))
+		if (pixel_is_empty(seed->x, seed->y))
 		{
 			long_rectangle2d box;
 			long_point2d top;
@@ -1970,10 +1969,10 @@ void c_texture_chart_subchart::find_empty_subboxes()
 			long x;
 			long y;
 
-			box.x0 = seed_x;
-			box.y0 = seed_y;
-			box.x1 = seed_x + 1;
-			box.y1 = seed_y + 1;
+			box.x0 = seed->x;
+			box.y0 = seed->y;
+			box.x1 = seed->x + 1;
+			box.y1 = seed->y + 1;
 
 			do
 			{
@@ -1988,8 +1987,8 @@ void c_texture_chart_subchart::find_empty_subboxes()
 				}
 				if (y == box.y1)
 				{
-					box.x1++;
 					grown = true;
+					box.x1++;
 				}
 
 				for (y = box.y0; y < box.y1; y++)
@@ -2001,8 +2000,8 @@ void c_texture_chart_subchart::find_empty_subboxes()
 				}
 				if (y == box.y1)
 				{
-					box.x0--;
 					grown = true;
+					box.x0--;
 				}
 
 				for (x = box.x0; x < box.x1; x++)
@@ -2014,8 +2013,8 @@ void c_texture_chart_subchart::find_empty_subboxes()
 				}
 				if (x == box.x1)
 				{
-					box.y1++;
 					grown = true;
+					box.y1++;
 				}
 
 				for (x = box.x0; x < box.x1; x++)
@@ -2027,8 +2026,8 @@ void c_texture_chart_subchart::find_empty_subboxes()
 				}
 				if (x == box.x1)
 				{
-					box.y0--;
 					grown = true;
+					box.y0--;
 				}
 			}
 			while (grown);

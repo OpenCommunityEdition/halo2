@@ -5,7 +5,9 @@
 #include "cseries/profile.h"
 #include "cseries/profile_fastcap.h"
 #include "cseries/profile_render.h"
+#ifdef TAG_BUILD
 #include "cseries/sort.h"
+#endif
 #include "cache/cache_files.h"
 #include "game/game.h"
 #include "game/game_engine.h"
